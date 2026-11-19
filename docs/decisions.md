@@ -32,6 +32,16 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   due date. A file that does not parse is shown read-only and never overwritten. Due
   dates are picked from No Date / Today / Tomorrow / One Week Later until the Date Book's
   date picker exists. Overdue items show "!" after the date.
+- **Calculator**: immediate execution (2 + 3 x 4 = 20, like a pocket calculator), 12
+  digits, results of 1e12 or more show Error. Memory is saved as `calc.mem`.
+- **Alarms are an OS service** (`os/alarm.c`): one slot per owner (Clock, later Date
+  Book). The OS loop wakes for the earliest one and programs `hal_rtc_set_alarm()` for
+  sleep. The alert appears over whatever app is open, with OK / Snooze (5 min). Slots
+  live in RAM; owners re-arm them from settings at boot. An alarm that comes due while a
+  menu or dialog is open rings when it closes.
+- **Clock**: one daily alarm (`clock.alarm_on`, `clock.alarm` = minute of day), set with
+  hour/minute -/+ buttons; Set Clock edits the RTC with -/+ per field. The face redraws
+  once a minute. The buzzer/vibration call is a TODO until those drivers exist.
 - **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would) and
   `reboot`/`powercut`.
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on

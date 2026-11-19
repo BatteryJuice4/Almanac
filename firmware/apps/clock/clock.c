@@ -1,0 +1,296 @@
+/*
+ * clock — Clock and daily alarm.
+ *
+ * Shows the time and date (refreshed at each minute boundary, never more often), a
+ * daily alarm (on/off, hour and minute), and Set Clock for the date and time. The alarm
+ * is saved as "clock.alarm_on" / "clock.alarm" (minute of the day) and re-armed at boot by
+ * clock_init(), so it survives reboots. When it rings the OS shows the alert (os/alarm.c)
+ * in whatever app is open.
+ */
+#include "apps/clock/clock.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/icons.h"
+#include "hal.h"
+#include "os/alarm.h"
+#include "os/cfg.h"
+#include "os/dt.h"
+#include "ui/form.h"
+
+#define DEFAULT_ALARM (7 * 60) /* 7:00 am */
+
+/* ---- Alarm service --------------------------------------------------------------------- */
+
+static void arm(void);
+
+static void fired(void)
+{
+    arm(); /* daily: same time tomorrow */
+}
+
+static void arm(void)
+{
+    if (cfg_get_bool("clock.alarm_on", false)) {
+        int minute = (int)cfg_get_int("clock.alarm", DEFAULT_ALARM);
+        alarm_set(ALARM_CLOCK, alarm_next_daily(hal_rtc_get(), minute), "Daily alarm", fired);
+    } else {
+        alarm_set(ALARM_CLOCK, -1, NULL, NULL);
+    }
+}
+
+void clock_init(void)
+{
+    arm();
+}
+
+/* ---- Main view ------------------------------------------------------------------------- */
+
+enum {
+    ID_FACE = 1,
+    ID_ALARM_ON,
+    ID_ALARM_TIME,
+    ID_HOUR_LABEL,
+    ID_HOUR_DN,
+    ID_HOUR_UP,
+    ID_MIN_LABEL,
+    ID_MIN_DN,
+    ID_MIN_UP,
+    ID_SET,
+};
+
+static void face_draw(ui_widget_t *w);
+static ui_gadget_t s_face = {face_draw, NULL};
+static char s_alarm_text[16];
+
+static ui_widget_t s_w[] = {
+    {ID_FACE, UI_GADGET, 0, {0, 20, 240, 66}, NULL, NULL, 0, &s_face},
+    {ID_ALARM_ON, UI_CHECK, 0, {8, 100, 100, 16}, "Daily alarm", NULL, 0, NULL},
+    {ID_ALARM_TIME, UI_LABEL, UI_F_RIGHT, {120, 100, 112, 16}, s_alarm_text, &ui_font_bold, 0,
+     NULL},
+    {ID_HOUR_LABEL, UI_LABEL, UI_F_RIGHT, {8, 126, 44, 18}, "Hour", NULL, 0, NULL},
+    {ID_HOUR_DN, UI_REPEAT, 0, {56, 126, 26, 18}, "-", NULL, 0, NULL},
+    {ID_HOUR_UP, UI_REPEAT, 0, {86, 126, 26, 18}, "+", NULL, 0, NULL},
+    {ID_MIN_LABEL, UI_LABEL, UI_F_RIGHT, {118, 126, 52, 18}, "Minute", NULL, 0, NULL},
+    {ID_MIN_DN, UI_REPEAT, 0, {174, 126, 26, 18}, "-", NULL, 0, NULL},
+    {ID_MIN_UP, UI_REPEAT, 0, {204, 126, 26, 18}, "+", NULL, 0, NULL},
+    {ID_SET, UI_BUTTON, 0, {4, 220, 72, 18}, "Set Clock", NULL, 0, NULL},
+};
+
+static ui_form_t s_form = {
+    .title = "Clock",
+    .widgets = s_w,
+    .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
+};
+
+/* ---- Set Clock view -------------------------------------------------------------------- */
+
+enum {
+    ID_SET_FACE = 1,
+    ID_S_HOUR_L, ID_S_HOUR_DN, ID_S_HOUR_UP,
+    ID_S_MIN_L, ID_S_MIN_DN, ID_S_MIN_UP,
+    ID_S_DAY_L, ID_S_DAY_DN, ID_S_DAY_UP,
+    ID_S_MON_L, ID_S_MON_DN, ID_S_MON_UP,
+    ID_S_YEAR_L, ID_S_YEAR_DN, ID_S_YEAR_UP,
+    ID_S_OK, ID_S_CANCEL,
+};
+
+static void set_face_draw(ui_widget_t *w);
+static ui_gadget_t s_set_face = {set_face_draw, NULL};
+
+#define ROW(y, idl, text, iddn, idup, x)                                                         \
+    {idl, UI_LABEL, UI_F_RIGHT, {x, y, 48, 18}, text, NULL, 0, NULL},                             \
+        {iddn, UI_REPEAT, 0, {(int16_t)(x + 52), y, 26, 18}, "-", NULL, 0, NULL},                \
+        {idup, UI_REPEAT, 0, {(int16_t)(x + 82), y, 26, 18}, "+", NULL, 0, NULL}
+
+static ui_widget_t s_set_w[] = {
+    {ID_SET_FACE, UI_GADGET, 0, {0, 20, 240, 60}, NULL, NULL, 0, &s_set_face},
+    ROW(92, ID_S_HOUR_L, "Hour", ID_S_HOUR_DN, ID_S_HOUR_UP, 4),
+    ROW(92, ID_S_MIN_L, "Minute", ID_S_MIN_DN, ID_S_MIN_UP, 122),
+    ROW(118, ID_S_DAY_L, "Day", ID_S_DAY_DN, ID_S_DAY_UP, 4),
+    ROW(118, ID_S_MON_L, "Month", ID_S_MON_DN, ID_S_MON_UP, 122),
+    ROW(144, ID_S_YEAR_L, "Year", ID_S_YEAR_DN, ID_S_YEAR_UP, 4),
+    {ID_S_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
+    {ID_S_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
+};
+
+static ui_form_t s_set_form = {
+    .title = "Set Clock",
+    .widgets = s_set_w,
+    .count = (int)(sizeof(s_set_w) / sizeof(s_set_w[0])),
+};
+
+/* ---- State ----------------------------------------------------------------------------- */
+
+static ui_form_t *s_cur;
+static dt_t s_edit; /* Set Clock working copy */
+
+static void draw_time_date(ui_rect_t r, const dt_t *t)
+{
+    char tm[16], date[40];
+    dt_format_time(t->hour, t->min, tm, sizeof(tm));
+    snprintf(date, sizeof(date), "%s, %s %d, %d", dt_wday_short[t->wday],
+             dt_month_short[t->month - 1], t->day, t->year);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_large, ui_rect(r.x, r.y + 6, r.w, 26), tm,
+                          ui_role(UI_ROLE_TEXT));
+    ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 36, r.w, 16), date,
+                          ui_role(UI_ROLE_TEXT));
+}
+
+static void face_draw(ui_widget_t *w)
+{
+    dt_t t;
+    dt_from_secs(hal_rtc_get(), &t);
+    draw_time_date(w->r, &t);
+    ui_fb_hline(8, w->r.y + w->r.h - 2, 224, ui_role(UI_ROLE_FRAME));
+}
+
+static void set_face_draw(ui_widget_t *w)
+{
+    draw_time_date(w->r, &s_edit);
+}
+
+static void update_alarm_widgets(bool draw)
+{
+    bool on = cfg_get_bool("clock.alarm_on", false);
+    int minute = (int)cfg_get_int("clock.alarm", DEFAULT_ALARM);
+    dt_format_time(minute / 60, minute % 60, s_alarm_text, sizeof(s_alarm_text));
+    s_w[1].flags = on ? UI_F_ON : 0;
+    for (int i = 2; i <= 8; i++) {
+        uint8_t keep = s_w[i].flags & UI_F_RIGHT;
+        s_w[i].flags = keep | (on ? 0 : UI_F_DISABLED);
+    }
+    if (draw) {
+        for (int i = 1; i <= 8; i++) {
+            ui_form_draw_widget(&s_form, s_w[i].id);
+        }
+    }
+}
+
+/* Repaints the face and schedules the next refresh at the minute boundary. */
+static void tick(bool draw)
+{
+    if (draw && s_cur == &s_form) {
+        ui_form_draw_widget(&s_form, ID_FACE);
+    }
+    int64_t into = hal_rtc_get() % 60;
+    os_set_timeout((int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000));
+}
+
+static void show_main(void)
+{
+    s_cur = &s_form;
+    update_alarm_widgets(false);
+    ui_form_draw(&s_form);
+    tick(false);
+}
+
+static void show_set(void)
+{
+    s_cur = &s_set_form;
+    dt_from_secs(hal_rtc_get(), &s_edit);
+    s_edit.sec = 0;
+    ui_form_draw(&s_set_form);
+}
+
+static void adjust_alarm(int delta_min)
+{
+    int minute = (int)cfg_get_int("clock.alarm", DEFAULT_ALARM);
+    minute = ((minute + delta_min) % 1440 + 1440) % 1440;
+    cfg_set_int("clock.alarm", minute);
+    update_alarm_widgets(true);
+    arm();
+}
+
+static int wrap(int v, int lo, int hi)
+{
+    int n = hi - lo + 1;
+    return ((v - lo) % n + n) % n + lo;
+}
+
+static void adjust_edit(uint16_t id)
+{
+    dt_t *t = &s_edit;
+    switch (id) {
+    case ID_S_HOUR_DN: t->hour = (int8_t)wrap(t->hour - 1, 0, 23); break;
+    case ID_S_HOUR_UP: t->hour = (int8_t)wrap(t->hour + 1, 0, 23); break;
+    case ID_S_MIN_DN: t->min = (int8_t)wrap(t->min - 1, 0, 59); break;
+    case ID_S_MIN_UP: t->min = (int8_t)wrap(t->min + 1, 0, 59); break;
+    case ID_S_MON_DN: t->month = (int8_t)wrap(t->month - 1, 1, 12); break;
+    case ID_S_MON_UP: t->month = (int8_t)wrap(t->month + 1, 1, 12); break;
+    case ID_S_YEAR_DN: t->year = (int16_t)(t->year > 2000 ? t->year - 1 : 2000); break;
+    case ID_S_YEAR_UP: t->year = (int16_t)(t->year < 2099 ? t->year + 1 : 2099); break;
+    default: break;
+    }
+    int dim = dt_days_in_month(t->year, t->month);
+    if (id == ID_S_DAY_DN) {
+        t->day = (int8_t)wrap(t->day - 1, 1, dim);
+    } else if (id == ID_S_DAY_UP) {
+        t->day = (int8_t)wrap(t->day + 1, 1, dim);
+    } else if (t->day > dim) {
+        t->day = (int8_t)dim;
+    }
+    t->wday = (int8_t)dt_weekday(t->year, t->month, t->day);
+    ui_form_draw_widget(&s_set_form, ID_SET_FACE);
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
+
+static void clock_start(void)
+{
+    show_main();
+}
+
+static void clock_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        ui_form_draw(s_cur);
+        return;
+    }
+    if (ui_form_handle(s_cur, e)) {
+        return;
+    }
+    if (e->type == EVT_NIL) {
+        tick(true);
+        return;
+    }
+    bool sel = e->type == EVT_CTL_SELECT || e->type == EVT_CTL_REPEAT;
+    if (!sel) {
+        return;
+    }
+    if (s_cur == &s_form) {
+        switch (e->ctl.id) {
+        case ID_ALARM_ON:
+            cfg_set_bool("clock.alarm_on", e->ctl.value != 0);
+            cfg_save(); /* adjustments are saved when the app stops */
+            update_alarm_widgets(true);
+            arm();
+            break;
+        case ID_HOUR_DN: adjust_alarm(-60); break;
+        case ID_HOUR_UP: adjust_alarm(60); break;
+        case ID_MIN_DN: adjust_alarm(-1); break;
+        case ID_MIN_UP: adjust_alarm(1); break;
+        case ID_SET: show_set(); break;
+        }
+    } else {
+        if (e->ctl.id == ID_S_OK) {
+            hal_rtc_set(dt_to_secs(&s_edit));
+            arm(); /* the alarm's next occurrence depends on the new time */
+            show_main();
+        } else if (e->ctl.id == ID_S_CANCEL) {
+            show_main();
+        } else {
+            adjust_edit(e->ctl.id);
+        }
+    }
+}
+
+const os_app_t clock_app = {
+    .name = "clock",
+    .title = "Clock",
+    .start = clock_start,
+    .handle = clock_handle,
+    .draw_icon = icon_clock,
+};

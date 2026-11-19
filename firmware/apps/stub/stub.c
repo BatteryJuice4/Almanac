@@ -61,6 +61,5 @@ static void stub_handle(const evt_t *e)
 
 STUB(datebook_app, "datebook", "Date Book", NULL, icon_datebook);
 STUB(address_app, "address", "Address", NULL, icon_address);
-STUB(clock_app, "clock", "Clock", NULL, icon_clock);
 STUB(ir_app, "ir", "IR Remote", NULL, icon_ir);
 STUB(mesh_app, "mesh", "Mesh", NULL, icon_mesh);

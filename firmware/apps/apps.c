@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/calc/calc.h"
+#include "apps/clock/clock.h"
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
 #include "apps/memo/memo.h"
@@ -38,4 +39,5 @@ void apps_setup(void)
     os_bind_key(KEY_APP3, &todo_app);
     os_bind_key(KEY_APP4, &memo_app);
     os_bind_key(KEY_CALC, &calc_app);
+    clock_init(); /* re-arm the saved alarm */
 }

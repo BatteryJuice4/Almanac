@@ -1,0 +1,105 @@
+#include "os/alarm.h"
+
+#include <stdio.h>
+
+#include "hal.h"
+#include "os/dt.h"
+#include "ui/form.h"
+
+#define TAG "alarm"
+
+typedef struct {
+    int64_t when; /* -1 = disarmed */
+    char label[ALARM_LABEL_MAX];
+    void (*fired)(void);
+} alarm_t;
+
+static alarm_t s_alarm[ALARM_SLOTS] = {
+    [0 ... ALARM_SLOTS - 1] = {.when = -1},
+};
+
+static void program_rtc(void)
+{
+    hal_rtc_set_alarm(alarm_next());
+}
+
+void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)(void))
+{
+    if ((unsigned)slot >= ALARM_SLOTS) {
+        return;
+    }
+    alarm_t *a = &s_alarm[slot];
+    a->when = when < 0 ? -1 : when;
+    a->fired = fired;
+    snprintf(a->label, sizeof(a->label), "%s", label ? label : "Alarm");
+    if (when >= 0) {
+        dt_t t;
+        dt_from_secs(when, &t);
+        LOG_I(TAG, "slot %d armed for %04d-%02d-%02d %02d:%02d (%s)", slot, t.year, t.month,
+              t.day, t.hour, t.min, a->label);
+    }
+    program_rtc();
+}
+
+int64_t alarm_get(alarm_slot_t slot)
+{
+    return (unsigned)slot < ALARM_SLOTS ? s_alarm[slot].when : -1;
+}
+
+int64_t alarm_next(void)
+{
+    int64_t next = -1;
+    for (int i = 0; i < ALARM_SLOTS; i++) {
+        if (s_alarm[i].when >= 0 && (next < 0 || s_alarm[i].when < next)) {
+            next = s_alarm[i].when;
+        }
+    }
+    return next;
+}
+
+int64_t alarm_next_daily(int64_t now, int minute)
+{
+    int64_t day = (int64_t)dt_day_of(now) * 86400;
+    int64_t t = day + (int64_t)minute * 60;
+    return t > now ? t : t + 86400;
+}
+
+static void ring(alarm_slot_t slot)
+{
+    alarm_t *a = &s_alarm[slot];
+    int64_t when = a->when;
+    char label[ALARM_LABEL_MAX];
+    snprintf(label, sizeof(label), "%s", a->label);
+    void (*fired)(void) = a->fired;
+    a->when = -1;
+    program_rtc();
+
+    dt_t t;
+    dt_from_secs(when, &t);
+    char tm[16], msg[ALARM_LABEL_MAX + 24];
+    dt_format_time(t.hour, t.min, tm, sizeof(tm));
+    snprintf(msg, sizeof(msg), "%s\n%s", label, tm);
+    LOG_I(TAG, "ringing: %s at %s", label, tm);
+    /* Buzzer and vibration motor: driver arrives with the hardware (Phase 1). */
+    int b = ui_alert(UI_ALERT_INFO, "Alarm", msg, "OK|Snooze");
+    if (b == 1) {
+        alarm_set(slot, hal_rtc_get() + ALARM_SNOOZE_S, label, fired);
+        return;
+    }
+    if (fired) {
+        fired();
+    }
+}
+
+bool alarm_check(void)
+{
+    bool any = false;
+    int64_t now = hal_rtc_get();
+    for (int i = 0; i < ALARM_SLOTS; i++) {
+        if (s_alarm[i].when >= 0 && s_alarm[i].when <= now) {
+            ring((alarm_slot_t)i);
+            any = true;
+        }
+    }
+    return any;
+}

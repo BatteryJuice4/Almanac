@@ -1,6 +1,7 @@
 /* test_dt.c — calendar arithmetic and date formatting. */
 #include <string.h>
 
+#include "os/alarm.h"
 #include "os/dt.h"
 #include "test.h"
 
@@ -57,6 +58,18 @@ int main(void)
     CHECK(!dt_parse_iso_date("tomorrow", &y, &m, &d));
     dt_format_iso_date(2026, 3, 4, s, sizeof(s));
     CHECK(!strcmp(s, "2026-03-04"));
+
+    /* Next daily alarm: later today, or tomorrow if the time has passed (or is now). */
+    int64_t day = 1767225600LL; /* 2026-01-01 00:00 */
+    CHECK_EQ(alarm_next_daily(day + 6 * 3600, 7 * 60), day + 7 * 3600);
+    CHECK_EQ(alarm_next_daily(day + 7 * 3600, 7 * 60), day + 86400 + 7 * 3600);
+    CHECK_EQ(alarm_next_daily(day + 23 * 3600, 0), day + 86400);
+    alarm_set(ALARM_DATEBOOK, day + 50, "a", NULL);
+    alarm_set(ALARM_CLOCK, day + 40, "b", NULL);
+    CHECK_EQ(alarm_next(), day + 40);
+    alarm_set(ALARM_CLOCK, -1, NULL, NULL);
+    CHECK_EQ(alarm_next(), day + 50);
+    CHECK_EQ(alarm_get(ALARM_CLOCK), -1);
 
     TEST_MAIN_END();
 }

@@ -14,6 +14,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/json.c
     ${PDA_FIRMWARE_DIR}/os/cfg.c
     ${PDA_FIRMWARE_DIR}/os/dt.c
+    ${PDA_FIRMWARE_DIR}/os/alarm.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
     ${PDA_FIRMWARE_DIR}/ui/font.c
     ${PDA_FIRMWARE_DIR}/ui/draw.c
@@ -25,6 +26,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/icons.c
     ${PDA_FIRMWARE_DIR}/apps/calc/calc.c
     ${PDA_FIRMWARE_DIR}/apps/calc/calc_engine.c
+    ${PDA_FIRMWARE_DIR}/apps/clock/clock.c
     ${PDA_FIRMWARE_DIR}/apps/gallery/gallery.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c

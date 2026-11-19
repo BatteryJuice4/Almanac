@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/alarm.h"
 #include "os/cfg.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
@@ -95,14 +96,24 @@ void os_set_timeout(int32_t ms)
     s_deadline = ms < 0 ? 0 : hal_time_ms() + (uint64_t)ms;
 }
 
-/* Timeout for the next evt_get(): time left until the deadline, or forever. */
+/* Timeout for the next evt_get(): time left until the app's deadline or the next alarm,
+ * or forever. */
 static int32_t next_timeout(void)
 {
-    if (!s_deadline) {
-        return -1;
+    int64_t t = -1;
+    if (s_deadline) {
+        uint64_t now = hal_time_ms();
+        t = now >= s_deadline ? 0 : (int64_t)(s_deadline - now);
     }
-    uint64_t now = hal_time_ms();
-    return now >= s_deadline ? 0 : (int32_t)(s_deadline - now);
+    int64_t a = alarm_next();
+    if (a >= 0) {
+        int64_t ms = (a - hal_rtc_get()) * 1000;
+        ms = ms < 0 ? 0 : ms;
+        if (t < 0 || ms < t) {
+            t = ms;
+        }
+    }
+    return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
 const os_app_t *os_current_app(void)
@@ -222,9 +233,11 @@ static void run_app(const os_app_t *app)
             s_current = NULL;
             return;
         }
+        alarm_check();
         if (e.type == EVT_NIL) {
-            if (s_deadline && hal_time_ms() < s_deadline) {
-                continue; /* woke early with nothing to do */
+            if (!s_deadline || hal_time_ms() < s_deadline) {
+                ui_fb_flush(); /* woke for an alarm, a repaint, or early: nothing for the app */
+                continue;
             }
             s_deadline = 0; /* one-shot */
         }
