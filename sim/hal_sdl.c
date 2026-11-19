@@ -13,6 +13,7 @@
 #include <time.h>
 
 #include "os/evt.h"
+#include "os/os.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -317,7 +318,8 @@ static bool handle_sdl_event(const SDL_Event *ev)
     int x, y;
     switch (ev->type) {
     case SDL_QUIT:
-        return evt_post_simple(EVT_APP_STOP);
+        os_quit();
+        return true;
     case SDL_MOUSEBUTTONDOWN:
         if (ev->button.button != SDL_BUTTON_LEFT) {
             return false;
@@ -353,7 +355,8 @@ static bool handle_sdl_event(const SDL_Event *ev)
         SDL_Keycode k = ev->key.keysym.sym;
         bool down = ev->type == SDL_KEYDOWN;
         if (down && k == SDLK_ESCAPE) {
-            return evt_post_simple(EVT_APP_STOP);
+            os_quit();
+            return true;
         }
         if (down && (k == SDLK_m || k == SDLK_F2)) {
             ui_set_color_mode(!ui_color_mode());
@@ -397,7 +400,7 @@ static void script_finished(void)
     if (!s_script_finished_posted) {
         s_script_finished_posted = true;
         if (g_sim.headless) {
-            evt_post_simple(EVT_APP_STOP);
+            os_quit();
         }
     }
 }

@@ -10,7 +10,9 @@
 #include <string.h>
 #include <time.h>
 
+#include "apps/apps.h"
 #include "os/evt.h"
+#include "os/os.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -255,6 +257,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         LOG_I(TAG, "%s", msg);
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "app") == 0 && argc == 2) {
+        const os_app_t *app = apps_find(argv[1]);
+        if (!app) {
+            fail("unknown app '%s'", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        os_switch_app(app);
+        return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "quit") == 0 && argc == 1) {
         fclose(s_file);

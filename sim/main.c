@@ -6,7 +6,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include "apps/testpattern/testpattern.h"
+#include "apps/apps.h"
 #include "os/os.h"
 #include "sim.h"
 #include "ui/fb.h"
@@ -24,6 +24,7 @@ static void usage(const char *argv0)
             "  --headless            no window; virtual clock; exit when the script ends\n"
             "  --script FILE         run scripted input (see sim/README.md)\n"
             "  --screenshot FILE     save the screen as PNG on exit (F12 in the window)\n"
+            "  --app NAME            first app to run (default testpattern)\n"
             "  --color               start in color mode (default mono)\n"
             "  --zoom N              window scale factor (default 2)\n"
             "  --ref-dir DIR         reference images for 'check' (default %s)\n"
@@ -48,6 +49,7 @@ int main(int argc, char **argv)
         {"headless", no_argument, 0, 'H'},
         {"script", required_argument, 0, 's'},
         {"screenshot", required_argument, 0, 'o'},
+        {"app", required_argument, 0, 'a'},
         {"color", no_argument, 0, 'c'},
         {"zoom", required_argument, 0, 'z'},
         {"ref-dir", required_argument, 0, 'r'},
@@ -60,6 +62,7 @@ int main(int argc, char **argv)
         {0, 0, 0, 0},
     };
     bool start_color = false;
+    const char *app_name = "testpattern";
     const char *power_log_path = NULL;
     g_sim.ref_dir = PDA_SIM_REF_DIR;
     g_sim.out_dir = ".";
@@ -76,6 +79,9 @@ int main(int argc, char **argv)
             break;
         case 'o':
             g_sim.screenshot_path = optarg;
+            break;
+        case 'a':
+            app_name = optarg;
             break;
         case 'c':
             start_color = true;
@@ -123,6 +129,11 @@ int main(int argc, char **argv)
     snprintf(path, sizeof(path), "%s/sd", g_sim.data_dir);
     make_dir(path);
 
+    const os_app_t *first = apps_find(app_name);
+    if (!first) {
+        LOG_E(TAG, "unknown app '%s'", app_name);
+        return 2;
+    }
     if (g_sim.script_path && !script_open(g_sim.script_path)) {
         return 2;
     }
@@ -135,7 +146,7 @@ int main(int argc, char **argv)
 
     os_init();
     ui_set_color_mode(start_color);
-    os_run(&testpattern_app);
+    os_run(first);
 
     int rc = 0;
     if (g_sim.screenshot_path && !sim_screenshot(g_sim.screenshot_path)) {

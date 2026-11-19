@@ -1,0 +1,5 @@
+# Font specimens: std, bold, small, large, and truncation, in mono and color.
+app gallery
+check fonts_mono
+mode color
+check fonts_color

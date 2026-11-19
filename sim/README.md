@@ -24,7 +24,7 @@ Dependencies: SDL2 (or sdl2-compat), libpng, CMake ≥ 3.16.
 | Mouse wheel, `+` / `-` | Brightness thumbwheel (backlight %, shown in the title bar) |
 | `M` or `F2` | Toggle color / mono mode |
 | `F12` | Screenshot (to `--screenshot` path, else `screenshot.png`) |
-| `Esc` or closing the window | Quit (sends `appStop`) |
+| `Esc` or closing the window | Quit (stops the current app) |
 
 The 9-button set is provisional until the enclosure is designed (`firmware/os/evt.h`).
 
@@ -35,6 +35,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--headless` | No window. Time is virtual (starts at 0 ms; wall clock starts 2026-01-01 00:00:00), so runs are deterministic. Exits when the script ends. |
 | `--script FILE` | Scripted input (works with or without a window). |
 | `--screenshot FILE` | Save the panel as PNG on exit. |
+| `--app NAME` | First app to run (default `testpattern`; names in `firmware/apps/apps.c`). |
 | `--color` | Start in color mode (default mono). |
 | `--zoom N` | Window scale (default 2). |
 | `--ref-dir DIR` | Reference images for `check` (default `tests/ui/ref`). |
@@ -52,6 +53,7 @@ of earlier input.
 
 | Command | Effect |
 |---|---|
+| `app NAME` | Switch to an app (stops the current one) |
 | `tap X Y` | Pen down + up at X,Y |
 | `down X Y` / `move X Y` / `up X Y` | Single pen events |
 | `stroke X1 Y1 X2 Y2 ...` | Pen down at the first point, moves through the rest, up at the last |

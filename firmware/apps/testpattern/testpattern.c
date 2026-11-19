@@ -130,7 +130,8 @@ static void tp_handle(const evt_t *e)
 
 const os_app_t testpattern_app = {
     .name = "testpattern",
+    .title = "Test Pattern",
     .start = tp_start,
     .handle = tp_handle,
-    .stop = 0,
+    .flags = OS_APP_HIDDEN,
 };

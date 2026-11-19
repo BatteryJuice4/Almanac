@@ -39,15 +39,22 @@ target_link_libraries(pda-sim PRIVATE pda_shared PkgConfig::SDL2 PkgConfig::PNG 
 enable_testing()
 
 # Host unit tests for non-UI logic. Each links pda_shared plus a tiny fake HAL.
-add_library(pda_test_hal STATIC ${PDA_ROOT}/tests/unit/fake_hal.c)
+add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c)
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb)
+foreach(t test_evt test_fb test_font)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
     add_test(NAME unit.${t} COMMAND ${t})
 endforeach()
+
+# Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_test(NAME assets.fonts_up_to_date
+             COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/fontconv.py --check)
+endif()
 
 # Headless screenshot tests: every tests/ui/*.txt script runs and must pass its checks.
 file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
