@@ -1,12 +1,13 @@
 /*
  * settings — system preferences. Phase 3: the display theme (mono or color), which
- * switches live. Saving settings to flash arrives with storage in Phase 4.
+ * switches live and is saved as "display.color".
  */
 #include "apps/settings/settings.h"
 
 #include <stddef.h>
 
 #include "apps/icons.h"
+#include "os/cfg.h"
 #include "ui/form.h"
 
 enum { ID_DISPLAY = 1, ID_MONO, ID_COLOR, ID_HINT, ID_VERSION };
@@ -49,7 +50,10 @@ static void settings_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_CTL_SELECT && (e->ctl.id == ID_MONO || e->ctl.id == ID_COLOR)) {
-        ui_theme_set_color(e->ctl.id == ID_COLOR); /* posts EVT_REDRAW */
+        bool color = e->ctl.id == ID_COLOR;
+        ui_theme_set_color(color); /* posts EVT_REDRAW */
+        cfg_set_bool("display.color", color);
+        cfg_save();
     }
 }
 

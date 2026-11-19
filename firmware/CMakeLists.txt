@@ -41,11 +41,15 @@ add_executable(pda
     board/board_probe.c
     board/pwr_pstate.c
     board/console.c
+    board/fs_lfs.c
+    ${PDA_ROOT}/third_party/littlefs/lfs.c
+    ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
 
 target_include_directories(pda PRIVATE
     ${PDA_SHARED_INCLUDE_DIRS}
     ${CMAKE_CURRENT_LIST_DIR}/board
+    ${PDA_ROOT}/third_party/littlefs
 )
 
 target_compile_definitions(pda PRIVATE
@@ -53,7 +57,12 @@ target_compile_definitions(pda PRIVATE
     PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
     PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1   # picotool -f can reboot us
     PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=1          # 1200-baud touch -> BOOTSEL
+    LFS_NO_MALLOC        # littlefs: every buffer is static (fs_lfs.c)
+    LFS_NO_DEBUG
 )
+set_source_files_properties(
+    ${PDA_ROOT}/third_party/littlefs/lfs.c ${PDA_ROOT}/third_party/littlefs/lfs_util.c
+    PROPERTIES COMPILE_OPTIONS "-Wno-unused-function")
 target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
 target_link_libraries(pda PRIVATE
@@ -62,6 +71,8 @@ target_link_libraries(pda PRIVATE
     pico_low_power
     pico_aon_timer
     hardware_i2c
+    hardware_flash
+    pico_flash
     hardware_powman
     FreeRTOS-Kernel-Heap4
 )

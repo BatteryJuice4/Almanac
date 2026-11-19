@@ -50,6 +50,65 @@ uint64_t hal_time_ms(void);
 int64_t hal_rtc_get(void);
 void hal_rtc_set(int64_t seconds);
 
+/*
+ * Programs the RTC alarm so the device wakes at `seconds` (same clock as hal_rtc_get);
+ * seconds < 0 disables it. One alarm only: the OS keeps the earliest pending one here.
+ * The OS also wakes itself by timeout, so platforms without an alarm may ignore this.
+ */
+void hal_rtc_set_alarm(int64_t seconds);
+
+/* ---- Storage --------------------------------------------------------------------------- */
+
+/*
+ * Files on two volumes, addressed by absolute paths:
+ *   /flash/...  internal flash (LittleFS on the device; a folder in the simulator)
+ *   /sd/...     microSD card (FAT; may be absent or removed)
+ * Functions return >= 0 on success and a negative HAL_FS_E* code on failure.
+ * hal_fs_rename() replaces an existing target atomically, which is how the OS makes
+ * writes survive power loss (write a temporary file, then rename it over the old one).
+ * Implementations allocate nothing: handles come from small fixed pools.
+ */
+#define HAL_FS_NAME_MAX 64 /* longest file name, including the NUL */
+#define HAL_FS_PATH_MAX 128
+
+enum {
+    HAL_FS_EIO = -1,       /* device error */
+    HAL_FS_ENOENT = -2,    /* no such file or directory */
+    HAL_FS_EEXIST = -3,    /* already exists */
+    HAL_FS_ENOSPC = -4,    /* volume full */
+    HAL_FS_EINVAL = -5,    /* bad path or argument */
+    HAL_FS_EMFILE = -6,    /* no free handle */
+    HAL_FS_ENOVOL = -7,    /* volume not mounted (no card) */
+};
+
+#define HAL_FS_READ  0x1u /* open an existing file for reading */
+#define HAL_FS_WRITE 0x2u /* create or truncate, then write */
+
+typedef struct {
+    char name[HAL_FS_NAME_MAX];
+    bool is_dir;
+    uint32_t size;
+} hal_fs_entry_t;
+
+/* Mounts both volumes (formatting internal flash if it holds no file system). */
+void hal_fs_init(void);
+/* "/flash" or "/sd". */
+bool hal_fs_mounted(const char *volume);
+
+int hal_fs_open(const char *path, unsigned mode);
+int hal_fs_read(int fd, void *buf, int len);
+int hal_fs_write(int fd, const void *buf, int len);
+int hal_fs_close(int fd); /* also reports a failed final write */
+int hal_fs_remove(const char *path); /* files and empty directories */
+int hal_fs_rename(const char *from, const char *to);
+int hal_fs_mkdir(const char *path); /* HAL_FS_EEXIST if it is already there */
+int hal_fs_stat(const char *path, hal_fs_entry_t *out);
+
+/* Directory listing; "." and ".." are never returned. Order is unspecified. */
+int hal_fs_dir_open(const char *path);
+int hal_fs_dir_read(int dh, hal_fs_entry_t *out); /* 1 = entry, 0 = end */
+void hal_fs_dir_close(int dh);
+
 /* ---- Events / power -------------------------------------------------------------------- */
 
 /*

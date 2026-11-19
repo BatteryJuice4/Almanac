@@ -132,6 +132,14 @@ void hal_rtc_set(int64_t seconds)
     LOG_I(TAG, "rtc set to %lld", (long long)seconds);
 }
 
+void hal_rtc_set_alarm(int64_t seconds)
+{
+    /* The OS also wakes itself by timeout, so the simulator only logs the alarm. */
+    if (seconds >= 0) {
+        LOG_D(TAG, "rtc alarm at %lld", (long long)seconds);
+    }
+}
+
 /* ---- Critical sections ----------------------------------------------------------------- */
 
 uint32_t hal_critical_enter(void)

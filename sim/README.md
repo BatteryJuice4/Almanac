@@ -37,12 +37,14 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--script FILE` | Scripted input (works with or without a window). |
 | `--screenshot FILE` | Save the panel as PNG on exit. |
 | `--app NAME` | First app to run (default `launcher`; names in `firmware/apps/apps.c`). |
-| `--color` | Start in color mode (default mono). |
+| `--color` | Start in color mode (default: the saved Settings choice, mono on a fresh device). |
 | `--zoom N` | Window scale (default 2). |
 | `--ref-dir DIR` | Reference images for `check` (default `tests/ui/ref`). |
 | `--out-dir DIR` | Where `<name>.actual.png` goes when a `check` fails. |
 | `--update-refs` | `check` writes the reference instead of comparing. Look at every new image before committing it. |
-| `--data-dir DIR` | Simulated storage root; `flash/` and `sd/` are created inside (default `sim-data`). |
+| `--data-dir DIR` | Simulated storage root (default `sim-data`). `flash/` is the internal flash, `sd/` the microSD card; files there are what the device would store, so you can read or edit them. |
+| `--clean-data` | Empty the storage root first (a fresh device). ctest uses this, with one folder per test. |
+| `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--power-log FILE` | Log every simulated sleep/wake as `<ms> sleep|wake <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 
@@ -85,5 +87,5 @@ flush shows up in tests the same way it would on the memory-in-pixel LCD.
 
 ## Not simulated yet
 
-Battery/charger, alarms firing, storage contents, and the fake Meshtastic module arrive
-with the phases that need them (see CLAUDE.md §5a and §7).
+Battery/charger and the fake Meshtastic module arrive with the phases that need them
+(see CLAUDE.md §5a and §7).

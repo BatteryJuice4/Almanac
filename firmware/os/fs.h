@@ -1,0 +1,71 @@
+/*
+ * fs.h — file helpers on top of the storage HAL: whole-file reads, line reading, and
+ * power-safe writes.
+ *
+ * Every write of user data goes through fs_writer_t: it writes "<path>~" and renames it
+ * over <path> on commit, so a power cut leaves either the old file or the new one.
+ *
+ * User data lives in FS_DATA_DIR in open formats (CLAUDE.md §4):
+ *   memos/NNNN.md   Memo Pad, one Markdown file per memo
+ *   todo.json       To Do List
+ *   datebook.ics    Date Book
+ *   contacts.vcf    Address Book
+ */
+#ifndef PDA_OS_FS_H
+#define PDA_OS_FS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "hal.h"
+
+#define FS_DATA_DIR     "/flash/data"
+#define FS_SETTINGS     "/flash/settings.json"
+
+/* Creates `path` and any missing parents. 0 on success (also if it exists). */
+int fs_mkdirs(const char *path);
+
+/*
+ * Reads a whole file into buf and NUL-terminates it. Returns the length, or a negative
+ * HAL_FS_E* code. A file that does not fit returns HAL_FS_ENOSPC (buf holds the start).
+ */
+int fs_read_file(const char *path, char *buf, int cap);
+
+bool fs_exists(const char *path);
+
+/* ---- Line reader ---- */
+typedef struct {
+    int fd;
+    int pos, len;
+    char buf[256];
+} fs_reader_t;
+
+int fs_reader_open(fs_reader_t *r, const char *path);
+/* Next line without its "\n" / "\r\n". Long lines are cut to cap - 1 (rest dropped).
+ * Returns the length, or -1 at end of file. */
+int fs_reader_line(fs_reader_t *r, char *out, int cap);
+void fs_reader_close(fs_reader_t *r);
+
+/* ---- Power-safe writer ---- */
+typedef struct {
+    int fd;
+    int err; /* first error, 0 if none */
+    int n;   /* bytes buffered */
+    char path[HAL_FS_PATH_MAX];
+    char buf[256];
+} fs_writer_t;
+
+int fs_writer_open(fs_writer_t *w, const char *path);
+void fs_writer_put(fs_writer_t *w, const char *data, int len);
+void fs_writer_puts(fs_writer_t *w, const char *s);
+void fs_writer_printf(fs_writer_t *w, const char *fmt, ...)
+    __attribute__((format(printf, 2, 3)));
+/* Flushes, closes, and replaces the target. Returns 0 or the first error (the old file
+ * is then left untouched). */
+int fs_writer_commit(fs_writer_t *w);
+void fs_writer_abort(fs_writer_t *w);
+
+/* Writes a whole file power-safely. */
+int fs_write_file(const char *path, const char *data, int len);
+
+#endif /* PDA_OS_FS_H */

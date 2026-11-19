@@ -9,3 +9,4 @@
 | FreeRTOS-Kernel (raspberrypi fork) | commit 4f7299d | MIT | firmware | submodule `third_party/FreeRTOS-Kernel` |
 | SDL2 / sdl2-compat | system | zlib | simulator only | system library |
 | libpng | system | libpng license (permissive) | simulator only | system library |
+| littlefs | v2.11.3 | BSD-3-Clause | firmware (internal flash file system) | submodule `third_party/littlefs` |

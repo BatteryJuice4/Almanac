@@ -3,6 +3,8 @@
 #include <stddef.h>
 
 #include "hal.h"
+#include "os/cfg.h"
+#include "ui/theme.h"
 #include "ui/fb.h"
 #include "ui/silk.h"
 
@@ -33,6 +35,13 @@ void os_init(void)
         LOG_W(TAG, "display not present; running without screen");
     }
     hal_lcd_set_mode(ui_color_mode() ? HAL_LCD_MODE_COLOR : HAL_LCD_MODE_MONO);
+
+    hal_fs_init();
+    if (!hal_fs_mounted("/flash")) {
+        LOG_W(TAG, "internal storage unavailable; nothing will be saved");
+    }
+    cfg_load();
+    ui_theme_set_color(cfg_get_bool("display.color", false));
 }
 
 void os_set_home(const os_app_t *home)
@@ -189,6 +198,7 @@ static void run_app(const os_app_t *app)
     if (app->stop) {
         app->stop();
     }
+    cfg_save(); /* settings changed while the app ran: one write per app switch */
     ui_fb_flush();
     LOG_I(TAG, "app '%s' stopped", app->name);
     s_current = NULL;

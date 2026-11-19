@@ -1,5 +1,6 @@
 /* main.c — Pico PDA desktop simulator entry point. */
 #include <errno.h>
+#include <ftw.h>
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +8,7 @@
 #include <sys/stat.h>
 
 #include "apps/apps.h"
+#include "fs_posix.h"
 #include "os/os.h"
 #include "sim.h"
 #include "ui/fb.h"
@@ -26,22 +28,42 @@ static void usage(const char *argv0)
             "  --script FILE         run scripted input (see sim/README.md)\n"
             "  --screenshot FILE     save the screen as PNG on exit (F12 in the window)\n"
             "  --app NAME            first app to run (default launcher)\n"
-            "  --color               start in color mode (default mono)\n"
+            "  --color               start in color mode (default: the saved setting)\n"
             "  --zoom N              window scale factor (default 2)\n"
             "  --ref-dir DIR         reference images for 'check' (default %s)\n"
             "  --out-dir DIR         where failing 'check' images go (default .)\n"
             "  --update-refs         'check' overwrites references instead of comparing\n"
             "  --data-dir DIR        simulated storage root (default sim-data)\n"
+            "  --clean-data          empty the storage root first (fresh device)\n"
+            "  --no-sd               start with no microSD card inserted\n"
             "  --power-log FILE      log every simulated sleep/wake to FILE\n"
             "  -v, --verbose         debug logging\n",
             argv0, PDA_SIM_REF_DIR);
 }
 
+/* mkdir -p */
 static void make_dir(const char *path)
 {
-    if (mkdir(path, 0755) != 0 && errno != EEXIST) {
+    char p[1024];
+    snprintf(p, sizeof(p), "%s", path);
+    for (char *s = strchr(p + 1, '/'); s; s = strchr(s + 1, '/')) {
+        *s = '\0';
+        mkdir(p, 0755);
+        *s = '/';
+    }
+    if (mkdir(p, 0755) != 0 && errno != EEXIST) {
         LOG_W(TAG, "cannot create %s", path);
     }
+}
+
+static int rm_entry(const char *path, const struct stat *st, int flag, struct FTW *ftw)
+{
+    (void)st;
+    (void)flag;
+    if (ftw->level > 0 && remove(path) != 0) {
+        LOG_W(TAG, "cannot remove %s", path);
+    }
+    return 0;
 }
 
 int main(int argc, char **argv)
@@ -58,11 +80,14 @@ int main(int argc, char **argv)
         {"update-refs", no_argument, 0, 'U'},
         {"data-dir", required_argument, 0, 'd'},
         {"power-log", required_argument, 0, 'p'},
+        {"clean-data", no_argument, 0, 'C'},
+        {"no-sd", no_argument, 0, 'S'},
         {"verbose", no_argument, 0, 'v'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0},
     };
     bool start_color = false;
+    bool clean_data = false, no_sd = false;
     const char *app_name = "launcher";
     const char *power_log_path = NULL;
     g_sim.ref_dir = PDA_SIM_REF_DIR;
@@ -105,6 +130,12 @@ int main(int argc, char **argv)
         case 'p':
             power_log_path = optarg;
             break;
+        case 'C':
+            clean_data = true;
+            break;
+        case 'S':
+            no_sd = true;
+            break;
         case 'v':
             g_sim.verbose = true;
             break;
@@ -122,13 +153,21 @@ int main(int argc, char **argv)
         }
     }
 
-    /* Simulated storage: internal flash and microSD map to folders. */
+    /* Simulated storage: internal flash and microSD map to folders. The card counts as
+     * inserted while its folder exists. */
     char path[1024];
     make_dir(g_sim.data_dir);
-    snprintf(path, sizeof(path), "%s/flash", g_sim.data_dir);
-    make_dir(path);
+    if (clean_data) {
+        nftw(g_sim.data_dir, rm_entry, 16, FTW_DEPTH | FTW_PHYS);
+    }
     snprintf(path, sizeof(path), "%s/sd", g_sim.data_dir);
-    make_dir(path);
+    if (no_sd) {
+        nftw(path, rm_entry, 16, FTW_DEPTH | FTW_PHYS);
+        remove(path);
+    } else {
+        make_dir(path);
+    }
+    fs_posix_set_root(g_sim.data_dir);
 
     const os_app_t *first = apps_find(app_name);
     if (!first) {
@@ -147,7 +186,9 @@ int main(int argc, char **argv)
 
     os_init();
     apps_setup();
-    ui_theme_set_color(start_color);
+    if (start_color) {
+        ui_theme_set_color(true); /* not saved: a command-line override */
+    }
     os_run(first);
 
     int rc = 0;

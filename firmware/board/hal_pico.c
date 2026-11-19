@@ -72,6 +72,13 @@ void hal_rtc_set(int64_t seconds)
     s_rtc_base = seconds - (int64_t)(time_us_64() / 1000000);
 }
 
+void hal_rtc_set_alarm(int64_t seconds)
+{
+    /* The RV-3032 driver (Phase 1) programs its alarm here. Until then the OS wakes
+     * itself by timeout, which is enough while Pstate sleep is not in use. */
+    (void)seconds;
+}
+
 /* ---- Events / power -------------------------------------------------------------------- */
 
 void hal_wait_for_event(int32_t timeout_ms)

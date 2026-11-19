@@ -44,6 +44,8 @@ static void cmd_help(void)
            "  key <name>      post a button press (power app1..app4 up down left right\n"
            "                  home menu calc find)\n"
            "  app <name>      switch to an app (launcher, settings, gallery, testpattern...)\n"
+           "  ls [dir]        list a directory (default /flash)\n"
+           "  cat <file>      print a file\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -66,6 +68,43 @@ static void cmd_status(void)
         printf("  %-26s %-15s %s\n", devs[i].name, board_dev_status_name(devs[i].status),
                devs[i].note);
     }
+}
+
+static void cmd_ls(const char *path)
+{
+    int dh = hal_fs_dir_open(path);
+    if (dh < 0) {
+        printf("cannot open %s (%d)\n", path, dh);
+        return;
+    }
+    hal_fs_entry_t e;
+    int n = 0;
+    while (hal_fs_dir_read(dh, &e) == 1) {
+        if (e.is_dir) {
+            printf("  %-40s <dir>\n", e.name);
+        } else {
+            printf("  %-40s %lu\n", e.name, (unsigned long)e.size);
+        }
+        n++;
+    }
+    hal_fs_dir_close(dh);
+    printf("%d entr%s\n", n, n == 1 ? "y" : "ies");
+}
+
+static void cmd_cat(const char *path)
+{
+    int fd = hal_fs_open(path, HAL_FS_READ);
+    if (fd < 0) {
+        printf("cannot open %s (%d)\n", path, fd);
+        return;
+    }
+    char buf[64];
+    int n;
+    while ((n = hal_fs_read(fd, buf, sizeof(buf))) > 0) {
+        fwrite(buf, 1, (size_t)n, stdout);
+    }
+    hal_fs_close(fd);
+    printf("\n");
 }
 
 static void run_command(char *line)
@@ -107,6 +146,10 @@ static void run_command(char *line)
             os_switch_app(app);
             printf("switching to %s\n", app->name);
         }
+    } else if (!strcmp(argv[0], "ls")) {
+        cmd_ls(argc > 1 ? argv[1] : "/flash");
+    } else if (!strcmp(argv[0], "cat") && argc == 2) {
+        cmd_cat(argv[1]);
     } else if (!strcmp(argv[0], "reboot")) {
         printf("rebooting\n");
         stdio_flush();

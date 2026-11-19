@@ -1,0 +1,244 @@
+#include "os/fs.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#define TAG "fs"
+
+int fs_mkdirs(const char *path)
+{
+    char p[HAL_FS_PATH_MAX];
+    int n = snprintf(p, sizeof(p), "%s", path);
+    if (n <= 1 || n >= (int)sizeof(p)) {
+        return HAL_FS_EINVAL;
+    }
+    /* Skip the volume ("/flash"), then create each component. */
+    char *s = strchr(p + 1, '/');
+    while (s) {
+        *s = '\0';
+        int rc = hal_fs_mkdir(p);
+        *s = '/';
+        if (rc < 0 && rc != HAL_FS_EEXIST) {
+            return rc;
+        }
+        s = strchr(s + 1, '/');
+    }
+    int rc = hal_fs_mkdir(p);
+    return rc == HAL_FS_EEXIST ? 0 : rc;
+}
+
+bool fs_exists(const char *path)
+{
+    hal_fs_entry_t e;
+    return hal_fs_stat(path, &e) == 0;
+}
+
+int fs_read_file(const char *path, char *buf, int cap)
+{
+    if (cap <= 0) {
+        return HAL_FS_EINVAL;
+    }
+    int fd = hal_fs_open(path, HAL_FS_READ);
+    if (fd < 0) {
+        buf[0] = '\0';
+        return fd;
+    }
+    int len = 0;
+    for (;;) {
+        int n = hal_fs_read(fd, buf + len, cap - 1 - len);
+        if (n < 0) {
+            len = n;
+            break;
+        }
+        len += n;
+        if (n == 0) {
+            break;
+        }
+        if (len == cap - 1) {
+            char extra;
+            if (hal_fs_read(fd, &extra, 1) > 0) {
+                buf[len] = '\0';
+                hal_fs_close(fd);
+                return HAL_FS_ENOSPC;
+            }
+            break;
+        }
+    }
+    hal_fs_close(fd);
+    buf[len < 0 ? 0 : len] = '\0';
+    return len;
+}
+
+/* ---- Line reader ----------------------------------------------------------------------- */
+
+int fs_reader_open(fs_reader_t *r, const char *path)
+{
+    r->pos = r->len = 0;
+    r->fd = hal_fs_open(path, HAL_FS_READ);
+    return r->fd < 0 ? r->fd : 0;
+}
+
+static int reader_getc(fs_reader_t *r)
+{
+    if (r->pos == r->len) {
+        if (r->fd < 0) {
+            return -1;
+        }
+        int n = hal_fs_read(r->fd, r->buf, (int)sizeof(r->buf));
+        if (n <= 0) {
+            return -1;
+        }
+        r->pos = 0;
+        r->len = n;
+    }
+    return (unsigned char)r->buf[r->pos++];
+}
+
+int fs_reader_line(fs_reader_t *r, char *out, int cap)
+{
+    int n = 0, c;
+    bool any = false;
+    while ((c = reader_getc(r)) >= 0) {
+        any = true;
+        if (c == '\n') {
+            break;
+        }
+        if (n < cap - 1) {
+            out[n++] = (char)c;
+        }
+    }
+    if (!any) {
+        return -1;
+    }
+    if (n > 0 && out[n - 1] == '\r') {
+        n--;
+    }
+    out[n] = '\0';
+    return n;
+}
+
+void fs_reader_close(fs_reader_t *r)
+{
+    if (r->fd >= 0) {
+        hal_fs_close(r->fd);
+        r->fd = -1;
+    }
+}
+
+/* ---- Writer ---------------------------------------------------------------------------- */
+
+static void tmp_path(const fs_writer_t *w, char *out, size_t cap)
+{
+    snprintf(out, cap, "%s~", w->path);
+}
+
+int fs_writer_open(fs_writer_t *w, const char *path)
+{
+    w->n = 0;
+    w->err = 0;
+    w->fd = -1;
+    if (strlen(path) + 2 > sizeof(w->path)) {
+        return w->err = HAL_FS_EINVAL;
+    }
+    snprintf(w->path, sizeof(w->path), "%s", path);
+    char tmp[HAL_FS_PATH_MAX + 1];
+    tmp_path(w, tmp, sizeof(tmp));
+    w->fd = hal_fs_open(tmp, HAL_FS_WRITE);
+    if (w->fd < 0) {
+        w->err = w->fd;
+        LOG_W(TAG, "cannot write %s (%d)", tmp, w->err);
+    }
+    return w->err;
+}
+
+static void writer_flush(fs_writer_t *w)
+{
+    if (w->n && !w->err) {
+        int rc = hal_fs_write(w->fd, w->buf, w->n);
+        if (rc != w->n) {
+            w->err = rc < 0 ? rc : HAL_FS_ENOSPC;
+        }
+    }
+    w->n = 0;
+}
+
+void fs_writer_put(fs_writer_t *w, const char *data, int len)
+{
+    while (len > 0 && !w->err) {
+        int room = (int)sizeof(w->buf) - w->n;
+        int k = len < room ? len : room;
+        memcpy(w->buf + w->n, data, (size_t)k);
+        w->n += k;
+        data += k;
+        len -= k;
+        if (w->n == (int)sizeof(w->buf)) {
+            writer_flush(w);
+        }
+    }
+}
+
+void fs_writer_puts(fs_writer_t *w, const char *s)
+{
+    fs_writer_put(w, s, (int)strlen(s));
+}
+
+void fs_writer_printf(fs_writer_t *w, const char *fmt, ...)
+{
+    char tmp[256];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(tmp, sizeof(tmp), fmt, ap);
+    va_end(ap);
+    if (n >= (int)sizeof(tmp)) {
+        n = (int)sizeof(tmp) - 1; /* callers print short fields only */
+    }
+    if (n > 0) {
+        fs_writer_put(w, tmp, n);
+    }
+}
+
+int fs_writer_commit(fs_writer_t *w)
+{
+    writer_flush(w);
+    char tmp[HAL_FS_PATH_MAX + 1];
+    tmp_path(w, tmp, sizeof(tmp));
+    if (w->fd >= 0) {
+        int rc = hal_fs_close(w->fd);
+        w->fd = -1;
+        if (rc < 0 && !w->err) {
+            w->err = rc;
+        }
+    }
+    if (!w->err) {
+        int rc = hal_fs_rename(tmp, w->path);
+        if (rc < 0) {
+            w->err = rc;
+        }
+    }
+    if (w->err) {
+        LOG_E(TAG, "saving %s failed (%d); old file kept", w->path, w->err);
+        hal_fs_remove(tmp);
+    }
+    return w->err;
+}
+
+void fs_writer_abort(fs_writer_t *w)
+{
+    if (w->fd >= 0) {
+        hal_fs_close(w->fd);
+        w->fd = -1;
+        char tmp[HAL_FS_PATH_MAX + 1];
+        tmp_path(w, tmp, sizeof(tmp));
+        hal_fs_remove(tmp);
+    }
+}
+
+int fs_write_file(const char *path, const char *data, int len)
+{
+    fs_writer_t w;
+    if (fs_writer_open(&w, path) == 0) {
+        fs_writer_put(&w, data, len);
+    }
+    return fs_writer_commit(&w);
+}

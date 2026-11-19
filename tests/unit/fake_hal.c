@@ -41,6 +41,11 @@ void hal_rtc_set(int64_t s)
     (void)s;
 }
 
+void hal_rtc_set_alarm(int64_t s)
+{
+    (void)s;
+}
+
 void hal_wait_for_event(int32_t timeout_ms)
 {
     g_fake_wait_calls++;

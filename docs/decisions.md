@@ -2,6 +2,28 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-19 — Phase 4 storage
+
+- **Storage HAL.** `hal.h` gained a small file API (`hal_fs_*`) on two volumes addressed
+  by path: `/flash/...` (internal flash) and `/sd/...` (microSD). Fixed handle pools,
+  no allocation. Simulator and unit tests: `sim/fs_posix.c` maps them to
+  `<data-dir>/flash` and `<data-dir>/sd` (the card is "inserted" while its folder exists).
+- **Internal flash uses LittleFS v2.11.3** (BSD-3, submodule `third_party/littlefs`),
+  `firmware/board/fs_lfs.c`: the top 1 MB of the Pico 2 W's 4 MB flash
+  (`PDA_FS_SIZE`), 4 KB blocks, `LFS_NO_MALLOC` with static caches, erase/program via
+  `flash_safe_execute()`. It refuses to mount if the firmware image reaches the region.
+  One SDK mutex serialises the UI task and the serial console. **Untested on hardware.**
+- **Power-safe writes:** every save writes `<file>~` and renames it over the target
+  (`os/fs.c`, `fs_writer_t`), so a power cut leaves the old or the new file, never half.
+- **Data folder** `/flash/data/`: `memos/NNNN.md`, `todo.json`, `datebook.ics`,
+  `contacts.vcf` (formats from CLAUDE.md §4).
+- **Settings** live in `/flash/settings.json`, a flat JSON object of short dotted keys
+  (`display.color`, ...). Kept in RAM; saved when an app stops, or right away by code
+  that must not lose a change. Unknown keys survive a rewrite.
+- **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on
+  LittleFS. Options then: expose only the SD card, or keep a FAT image of the data folder
+  for sync. The `/flash/data` path is the only place apps name, so either works.
+
 ## 2026-11-18 — Phase 3 UI toolkit
 
 - **Fonts.** Two hand-drawn originals (`std`: cap height 10, line 16; `small`: cap 7,

@@ -29,6 +29,7 @@ add_executable(pda-sim
     hal_sdl.c
     script.c
     png_io.c
+    fs_posix.c
 )
 target_include_directories(pda-sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(pda-sim PRIVATE ${PDA_WARNINGS})
@@ -39,14 +40,15 @@ target_link_libraries(pda-sim PRIVATE pda_shared PkgConfig::SDL2 PkgConfig::PNG 
 enable_testing()
 
 # Host unit tests for non-UI logic. Each links pda_shared plus a tiny fake HAL.
-add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c)
+add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/fs_posix.c)
+target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form)
+foreach(t test_evt test_fb test_font test_form test_json test_store)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
-    add_test(NAME unit.${t} COMMAND ${t})
+    add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).
@@ -80,6 +82,7 @@ foreach(script ${PDA_UI_SCRIPTS})
         add_test(NAME ${test_name}
                  COMMAND pda-sim --headless --script ${script} ${extra}
                          --out-dir ${CMAKE_CURRENT_BINARY_DIR}
-                         --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data)
+                         --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data/${test_name}
+                         --clean-data)
     endforeach()
 endforeach()
