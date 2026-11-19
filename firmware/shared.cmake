@@ -13,6 +13,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/fs.c
     ${PDA_FIRMWARE_DIR}/os/json.c
     ${PDA_FIRMWARE_DIR}/os/cfg.c
+    ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
     ${PDA_FIRMWARE_DIR}/ui/font.c
     ${PDA_FIRMWARE_DIR}/ui/draw.c
@@ -26,6 +27,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo_db.c
+    ${PDA_FIRMWARE_DIR}/apps/todo/todo.c
+    ${PDA_FIRMWARE_DIR}/apps/todo/todo_db.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c

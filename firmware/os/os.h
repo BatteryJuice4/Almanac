@@ -10,6 +10,7 @@
 #define PDA_OS_OS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "os/evt.h"
@@ -53,6 +54,18 @@ void os_switch_app(const os_app_t *app);
 void os_quit(void);
 
 const os_app_t *os_current_app(void);
+
+/*
+ * App heap: working memory for the running app, all released when it stops. There is no
+ * free(); a mark/release pair returns temporary buffers. Allocations are 8-byte aligned
+ * and zeroed. Returns NULL (and logs) when the heap is full. SRAM for now; it moves to
+ * PSRAM on boards that have it.
+ */
+#define OS_APP_HEAP_SIZE (48u * 1024u)
+void *os_app_alloc(size_t size);
+size_t os_app_heap_mark(void);
+void os_app_heap_release(size_t mark);
+size_t os_app_heap_free(void);
 
 /*
  * Test hook (simulator): returns from os_run() at once without stopping the current app,

@@ -1,0 +1,48 @@
+/*
+ * todo_db.h — To Do List storage: FS_DATA_DIR/todo.json, an array of items:
+ *
+ *   [
+ *     {"text": "Order display samples", "done": false, "priority": 1, "due": "2026-11-20"}
+ *   ]
+ *
+ * "priority" is 1 (highest) to 5; "due" is optional. Other keys are ignored and are not
+ * written back. The list is kept sorted by priority, then due date (undated last), and
+ * otherwise keeps file order.
+ *
+ * If the file cannot be parsed, the list loads empty and todo_db_writable() is false:
+ * saving is refused so a hand-edited file with a typo is never overwritten.
+ */
+#ifndef PDA_APP_TODO_DB_H
+#define PDA_APP_TODO_DB_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define TODO_FILE     "/flash/data/todo.json"
+#define TODO_MAX      100
+#define TODO_TEXT_MAX 96
+#define TODO_NO_DUE   INT32_MIN
+
+typedef struct {
+    char text[TODO_TEXT_MAX];
+    bool done;
+    uint8_t priority; /* 1..5 */
+    int32_t due;      /* dt_days_from_civil(), or TODO_NO_DUE */
+} todo_t;
+
+/* Takes the list's memory from the app heap; call once in the app's start(). */
+bool todo_db_init(void);
+int todo_db_load(void);
+bool todo_db_writable(void);
+int todo_db_save(void);
+int todo_db_count(void);
+todo_t *todo_db_get(int i);
+/* Inserts (sorted). Returns the new index, or -1 if the list is full. */
+int todo_db_add(const todo_t *t);
+void todo_db_remove(int i);
+/* Re-sorts after an edit; returns the item's new index. */
+int todo_db_resort(int i);
+/* Removes completed items; returns how many. */
+int todo_db_purge_done(void);
+
+#endif

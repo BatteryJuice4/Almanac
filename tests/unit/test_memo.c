@@ -9,6 +9,7 @@
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
+    CHECK(memo_db_init());
     char t[MEMO_TITLE_MAX];
 
     memo_title_of("\n  \n# Groceries \nmilk", t, sizeof(t));

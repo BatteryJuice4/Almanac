@@ -12,6 +12,7 @@
 
 #include "apps/apps.h"
 #include "os/evt.h"
+#include "os/fs.h"
 #include "os/os.h"
 #include "sim.h"
 #include "ui/color.h"
@@ -295,6 +296,35 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("type: more than %s characters in one command", "60");
         }
         return SCRIPT_POSTED;
+    }
+    if ((strcmp(cmd, "putfile") == 0 && argc >= 2) || (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
+        /* Change storage behind the OS's back, like a PC editing files over USB sync.
+         * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space. */
+        if (cmd[0] == 'r') {
+            if (hal_fs_remove(argv[1]) < 0) {
+                fail("rmfile: cannot remove %s", argv[1]);
+            }
+            return SCRIPT_CONTINUE;
+        }
+        char text[1024];
+        size_t n = 0;
+        for (int i = 2; i < argc; i++) {
+            for (const char *c = argv[i]; *c && n < sizeof(text) - 2; c++) {
+                char ch = *c;
+                if (ch == '\\' && c[1]) {
+                    c++;
+                    ch = *c == 'n' ? '\n' : *c == 's' ? ' ' : *c;
+                }
+                text[n++] = ch;
+            }
+            if (i + 1 < argc) {
+                text[n++] = ' ';
+            }
+        }
+        if (fs_write_file(argv[1], text, (int)n) < 0) {
+            fail("putfile: cannot write %s", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "app") == 0 && argc == 2) {
         const os_app_t *app = apps_find(argv[1]);

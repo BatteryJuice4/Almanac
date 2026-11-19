@@ -1,0 +1,43 @@
+# themes: both
+# To Do List: empty list, item form, priorities, due dates, completing, overdue,
+# delete completed, and a damaged todo.json opening read-only.
+settime 2026-11-19T09:00
+key app3                    # To Do button
+check todo_empty_$THEME
+tap 24 229                  # New
+type Order display samples
+tap 113 109                 # priority 2
+tap 150 136                 # Due Date popup
+check todo_due_popup_$THEME
+tap 150 169                 # Tomorrow
+check todo_item_$THEME
+tap 22 229                  # OK
+tap 24 229
+type Check RTC footprint
+tap 150 136
+tap 150 153                 # Today
+tap 22 229
+tap 24 229
+type Buy batteries
+tap 180 109                 # priority 5
+tap 22 229
+check todo_list_$THEME
+tap 8 28                    # complete the RTC item (priority 1, due today)
+settime 2026-11-21T09:00    # two days later: the display order is now overdue
+app launcher
+key app3
+check todo_overdue_$THEME
+tap 100 44                  # edit "Order display samples"
+tap 82 109                  # priority 1
+tap 22 229
+check todo_resorted_$THEME
+key menu
+tap 40 42                   # Record > Delete Completed...
+tap 30 220                  # OK
+check todo_purged_$THEME
+putfile /flash/data/todo.json [ {"text": "fixed by hand" oops ]
+app launcher
+key app3
+check todo_damaged_$THEME
+tap 30 220                  # dismiss the warning
+check todo_readonly_$THEME

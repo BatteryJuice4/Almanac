@@ -66,6 +66,8 @@ of earlier input.
 | `mode mono\|color` | Switch the color mode |
 | `backlight PCT` | Set the simulated brightness wheel |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC |
+| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
+| `rmfile PATH` | Delete a file on the simulated storage |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |
 | `expect_pixel X Y COLOR` | Assert one panel pixel (`black blue green cyan red magenta yellow white`) |

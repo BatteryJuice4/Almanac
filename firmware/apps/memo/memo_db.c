@@ -6,6 +6,7 @@
 
 #include "hal.h"
 #include "os/fs.h"
+#include "os/os.h"
 
 #define TAG "memo"
 
@@ -14,8 +15,15 @@ typedef struct {
     char title[MEMO_TITLE_MAX];
 } memo_entry_t;
 
-static memo_entry_t s_memo[MEMO_MAX];
+static memo_entry_t *s_memo; /* MEMO_MAX entries on the app heap */
 static int s_count;
+
+bool memo_db_init(void)
+{
+    s_count = 0;
+    s_memo = os_app_alloc(MEMO_MAX * sizeof(memo_entry_t));
+    return s_memo != NULL;
+}
 
 int memo_db_count(void)
 {
@@ -103,6 +111,9 @@ static bool has_md_suffix(const char *name)
 int memo_db_load(void)
 {
     s_count = 0;
+    if (!s_memo) {
+        return 0;
+    }
     fs_mkdirs(MEMO_DIR);
     int dh = hal_fs_dir_open(MEMO_DIR);
     if (dh < 0) {
@@ -187,6 +198,9 @@ int memo_db_save(int i, const char *text)
     const char *t = text;
     while (*t && is_blank(*t)) {
         t++;
+    }
+    if (!s_memo) {
+        return HAL_FS_EINVAL;
     }
     if (!*t) {
         if (i >= 0) {

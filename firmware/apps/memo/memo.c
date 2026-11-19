@@ -62,8 +62,8 @@ static ui_form_t s_list_form = {
 
 enum { ID_FIELD = 1, ID_FIELD_SCROLL, ID_DONE, ID_DEL, ID_RO };
 
-static char s_text[MEMO_TEXT_MAX];
-static ui_field_t s_field = {s_text, sizeof(s_text), 0, 0, 0, true, true, ID_FIELD_SCROLL};
+static char *s_text; /* MEMO_TEXT_MAX bytes on the app heap */
+static ui_field_t s_field = {NULL, MEMO_TEXT_MAX, 0, 0, 0, true, true, ID_FIELD_SCROLL};
 static ui_scroll_t s_field_scroll;
 static char s_edit_title[32];
 
@@ -177,7 +177,7 @@ static void show_edit(int index)
     s_readonly = false;
     s_text[0] = '\0';
     if (index >= 0) {
-        int rc = memo_db_read(index, s_text, sizeof(s_text));
+        int rc = memo_db_read(index, s_text, MEMO_TEXT_MAX);
         if (rc == HAL_FS_ENOSPC) {
             s_readonly = true;
             LOG_W(TAG, "memo %s is larger than %d bytes; read-only", memo_db_name(index),
@@ -246,6 +246,13 @@ static void new_memo(void)
 
 static void memo_start(void)
 {
+    s_text = os_app_alloc(MEMO_TEXT_MAX);
+    s_field.buf = s_text;
+    if (!s_text || !memo_db_init()) {
+        ui_alert(UI_ALERT_ERROR, "Memo Pad", "Not enough memory.", "OK");
+        os_switch_app(os_home());
+        return;
+    }
     memo_db_load();
     s_table.top = 0;
     show_list(-1);
@@ -253,6 +260,9 @@ static void memo_start(void)
 
 static void memo_stop(void)
 {
+    if (!s_text) {
+        return;
+    }
     save_current();
 }
 

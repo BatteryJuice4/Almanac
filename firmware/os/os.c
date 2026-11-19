@@ -1,6 +1,7 @@
 #include "os/os.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "hal.h"
 #include "os/cfg.h"
@@ -19,6 +20,40 @@ static volatile bool s_quit;
 static volatile bool s_cut; /* simulated power loss: leave without stopping the app */
 static uint64_t s_deadline; /* hal_time_ms() for the next EVT_NIL, 0 = none */
 static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many requests */
+
+static uint8_t s_app_heap[OS_APP_HEAP_SIZE] __attribute__((aligned(8)));
+static size_t s_app_heap_used;
+
+void *os_app_alloc(size_t size)
+{
+    size = (size + 7u) & ~(size_t)7u;
+    if (size > OS_APP_HEAP_SIZE - s_app_heap_used) {
+        LOG_E(TAG, "app heap full: %u bytes wanted, %u free", (unsigned)size,
+              (unsigned)(OS_APP_HEAP_SIZE - s_app_heap_used));
+        return NULL;
+    }
+    void *p = s_app_heap + s_app_heap_used;
+    s_app_heap_used += size;
+    memset(p, 0, size);
+    return p;
+}
+
+size_t os_app_heap_mark(void)
+{
+    return s_app_heap_used;
+}
+
+void os_app_heap_release(size_t mark)
+{
+    if (mark <= s_app_heap_used) {
+        s_app_heap_used = mark;
+    }
+}
+
+size_t os_app_heap_free(void)
+{
+    return OS_APP_HEAP_SIZE - s_app_heap_used;
+}
 
 static void request_stop(void)
 {
@@ -168,6 +203,7 @@ static void run_app(const os_app_t *app)
 {
     s_current = app;
     s_deadline = 0;
+    s_app_heap_used = 0; /* the previous app's memory is gone */
     s_silk_pen = false;
     LOG_I(TAG, "starting app '%s'", app->name);
     if (owns_silkscreen()) {

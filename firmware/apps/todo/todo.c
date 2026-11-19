@@ -1,0 +1,449 @@
+/*
+ * todo — To Do List. A table of items (check box, priority, description, due date) and
+ * an item form for editing.
+ *
+ * Tap a check box to complete an item; tap anywhere else on a row to edit it. New opens
+ * a blank item. Every change is saved at once (the file is small). Items past their due
+ * date show "!" after the date.
+ */
+#include "apps/todo/todo.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/icons.h"
+#include "apps/todo/todo_db.h"
+#include "hal.h"
+#include "os/dt.h"
+#include "ui/form.h"
+
+#define TAG "todo"
+
+enum { CMD_NEW = 1, CMD_PURGE, CMD_DELETE, CMD_ABOUT };
+
+/* ---- List view ------------------------------------------------------------------------- */
+
+enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW, ID_RO };
+
+#define ROW_H     16
+#define LIST_Y    20
+#define LIST_ROWS 12
+#define COL_CHECK 0
+#define COL_PRIO  1
+#define COL_TEXT  2
+#define COL_DUE   3
+
+static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
+
+static const uint8_t s_cols[] = {17, 13, 156, 42};
+static ui_table_t s_table = {0, 4, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
+static ui_scroll_t s_table_scroll;
+
+static ui_widget_t s_list_w[] = {
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+     &s_table_scroll},
+    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
+    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {60, 224, 176, 11}, "File damaged: read-only",
+     &ui_font_small, 0, NULL},
+};
+
+static const ui_menu_item_t s_rec_items[] = {
+    {CMD_NEW, "New To Do", 'N'},
+    {CMD_PURGE, "Delete Completed...", 'E'},
+};
+static const ui_menu_item_t s_opt_items[] = {{CMD_ABOUT, "About To Do List", 0}};
+static const ui_menu_t s_list_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 1}};
+static const ui_menubar_t s_list_menubar = {s_list_menus, 2};
+
+static void list_draw(ui_form_t *f);
+
+static ui_form_t s_list_form = {
+    .title = "To Do List",
+    .widgets = s_list_w,
+    .count = 4,
+    .menu = &s_list_menubar,
+    .draw = list_draw,
+};
+
+/* ---- Item view ------------------------------------------------------------------------- */
+
+enum {
+    ID_DESC_LABEL = 1,
+    ID_DESC,
+    ID_PRIO_LABEL,
+    ID_P1,
+    ID_P2,
+    ID_P3,
+    ID_P4,
+    ID_P5,
+    ID_DUE_LABEL,
+    ID_DUE,
+    ID_OK,
+    ID_CANCEL,
+    ID_DEL,
+};
+
+static char s_desc[TODO_TEXT_MAX];
+static ui_field_t s_desc_field = {s_desc, sizeof(s_desc), 0, 0, 0, true, true, 0};
+
+static const char *const s_due_items[] = {"No Date", "Today", "Tomorrow", "One Week Later"};
+static ui_list_t s_due_list = {s_due_items, 4, 0, 0, NULL};
+static char s_due_text[20];
+
+static ui_widget_t s_item_w[] = {
+    {ID_DESC_LABEL, UI_LABEL, 0, {4, 22, 100, 16}, "Description:", &ui_font_bold, 0, NULL},
+    {ID_DESC, UI_FIELD, 0, {4, 40, 232, 48}, NULL, NULL, 0, &s_desc_field},
+    {ID_PRIO_LABEL, UI_LABEL, UI_F_RIGHT, {4, 100, 70, 18}, "Priority:", &ui_font_bold, 0, NULL},
+    {ID_P1, UI_PUSH, 0, {80, 100, 23, 18}, "1", NULL, 1, NULL},
+    {ID_P2, UI_PUSH, 0, {102, 100, 23, 18}, "2", NULL, 1, NULL},
+    {ID_P3, UI_PUSH, 0, {124, 100, 23, 18}, "3", NULL, 1, NULL},
+    {ID_P4, UI_PUSH, 0, {146, 100, 23, 18}, "4", NULL, 1, NULL},
+    {ID_P5, UI_PUSH, 0, {168, 100, 23, 18}, "5", NULL, 1, NULL},
+    {ID_DUE_LABEL, UI_LABEL, UI_F_RIGHT, {4, 128, 70, 16}, "Due Date:", &ui_font_bold, 0, NULL},
+    {ID_DUE, UI_POPUP, 0, {80, 128, 150, 16}, s_due_text, NULL, 0, &s_due_list},
+    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
+    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
+    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
+};
+
+static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'}};
+static const ui_menu_t s_item_menus[] = {{"Record", s_item_rec, 1}, {"Options", s_opt_items, 1}};
+static const ui_menubar_t s_item_menubar = {s_item_menus, 2};
+
+static ui_form_t s_item_form = {
+    .title = "To Do Item",
+    .widgets = s_item_w,
+    .count = (int)(sizeof(s_item_w) / sizeof(s_item_w[0])),
+    .menu = &s_item_menubar,
+};
+
+/* ---- State ----------------------------------------------------------------------------- */
+
+static ui_form_t *s_form;
+static int s_cur = -1;     /* item being edited; -1 = new */
+static int32_t s_edit_due; /* due date in the item form */
+
+static int32_t today(void)
+{
+    return dt_day_of(hal_rtc_get());
+}
+
+static void save(void)
+{
+    if (todo_db_save() < 0 && todo_db_writable()) {
+        ui_alert(UI_ALERT_ERROR, "To Do List", "Changes could not be saved. Storage may be full.",
+                 "OK");
+    }
+}
+
+/* ---- List ------------------------------------------------------------------------------ */
+
+static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
+{
+    (void)ctx;
+    const todo_t *t = todo_db_get(row);
+    if (!t) {
+        return;
+    }
+    ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    const ui_font_t *f = &ui_font_std;
+    int ty = ui_text_center_y(f, r.y, r.h);
+    char s[16];
+    switch (col) {
+    case COL_CHECK: {
+        int bx = r.x + 4, by = r.y + 3;
+        ui_fb_rect(bx, by, 10, 10, ui_role(UI_ROLE_FRAME));
+        if (t->done) {
+            ui_draw_check(bx + 1, by + 1, ui_role(UI_ROLE_ACCENT));
+        }
+        break;
+    }
+    case COL_PRIO:
+        snprintf(s, sizeof(s), "%d", t->priority);
+        ui_text_draw(f, r.x + 2, ty, s, fg);
+        break;
+    case COL_TEXT:
+        ui_text_draw_trunc(f, r.x + 2, ty, t->text, r.w - 4, fg);
+        break;
+    case COL_DUE:
+        if (t->due != TODO_NO_DUE) {
+            int y, m, d;
+            dt_civil_from_days(t->due, &y, &m, &d);
+            bool late = !t->done && t->due < today();
+            snprintf(s, sizeof(s), "%d/%d%s", m, d, late ? "!" : "");
+            ui_text_draw(&ui_font_small, r.x + r.w - 2 - ui_text_width(&ui_font_small, s),
+                         ui_text_center_y(&ui_font_small, r.y, r.h), s, fg);
+        } else {
+            ui_text_draw(&ui_font_small, r.x + r.w - 10, ui_text_center_y(&ui_font_small, r.y, r.h),
+                         "-", fg);
+        }
+        break;
+    }
+}
+
+static void list_draw(ui_form_t *f)
+{
+    (void)f;
+    if (todo_db_count() == 0) {
+        bool rw = todo_db_writable();
+        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
+                              rw ? "Nothing to do." : "No items could be read.",
+                              ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11),
+                              rw ? "Tap New to add an item." : "Fix data/todo.json on a computer.",
+                              ui_role(UI_ROLE_TEXT));
+    }
+}
+
+static void show_list(int select)
+{
+    s_form = &s_list_form;
+    s_table.rows = (int16_t)todo_db_count();
+    s_table.sel = -1;
+    if (select >= 0 && (select < s_table.top || select >= s_table.top + LIST_ROWS)) {
+        s_table.top = (int16_t)(select - LIST_ROWS / 2);
+    }
+    int max_top = s_table.rows - LIST_ROWS;
+    if (s_table.top > max_top) {
+        s_table.top = (int16_t)max_top;
+    }
+    if (s_table.top < 0) {
+        s_table.top = 0;
+    }
+    s_list_w[3].flags = todo_db_writable() ? (UI_F_RIGHT | UI_F_HIDDEN) : UI_F_RIGHT;
+    s_list_w[2].flags = todo_db_writable() ? 0 : UI_F_DISABLED;
+    ui_form_draw(&s_list_form);
+    ui_form_sync_scrollbars(&s_list_form);
+}
+
+static void list_page(int dir)
+{
+    int max_top = s_table.rows - LIST_ROWS;
+    int top = s_table.top + dir * (LIST_ROWS - 1);
+    top = top > max_top ? max_top : top;
+    top = top < 0 ? 0 : top;
+    if (top != s_table.top) {
+        s_table.top = (int16_t)top;
+        ui_form_draw_widget(&s_list_form, ID_TABLE);
+        ui_form_sync_scrollbars(&s_list_form);
+    }
+}
+
+/* ---- Item ------------------------------------------------------------------------------ */
+
+static void set_due_text(void)
+{
+    if (s_edit_due == TODO_NO_DUE) {
+        snprintf(s_due_text, sizeof(s_due_text), "No Date");
+    } else {
+        int y, m, d;
+        dt_civil_from_days(s_edit_due, &y, &m, &d);
+        dt_format_date_wday(y, m, d, s_due_text, sizeof(s_due_text));
+    }
+    s_item_w[9].text = s_due_text;
+}
+
+static void show_item(int index)
+{
+    const todo_t *t = index >= 0 ? todo_db_get(index) : NULL;
+    s_cur = t ? index : -1;
+    s_form = &s_item_form;
+    snprintf(s_desc, sizeof(s_desc), "%s", t ? t->text : "");
+    s_desc_field.len = (uint16_t)strlen(s_desc);
+    s_desc_field.cursor = s_desc_field.len;
+    s_desc_field.top = 0;
+    int prio = t ? t->priority : 1;
+    for (int p = 1; p <= 5; p++) {
+        s_item_w[2 + p].flags = p == prio ? UI_F_ON : 0;
+    }
+    s_edit_due = t ? t->due : TODO_NO_DUE;
+    set_due_text();
+    s_item_w[12].flags = t ? 0 : UI_F_HIDDEN; /* nothing to delete yet */
+    s_item_form.focus = ID_DESC;
+    ui_form_draw(&s_item_form);
+}
+
+static int edit_priority(void)
+{
+    for (int p = 1; p <= 5; p++) {
+        if (s_item_w[2 + p].flags & UI_F_ON) {
+            return p;
+        }
+    }
+    return 1;
+}
+
+static void item_ok(void)
+{
+    int at = s_cur;
+    bool blank = strspn(s_desc, " \n") == strlen(s_desc);
+    if (blank) {
+        /* An emptied item is removed, a blank new one never added. */
+        if (s_cur >= 0) {
+            todo_db_remove(s_cur);
+            save();
+        }
+        show_list(at);
+        return;
+    }
+    todo_t t;
+    memset(&t, 0, sizeof(t));
+    if (s_cur >= 0) {
+        t = *todo_db_get(s_cur);
+    }
+    snprintf(t.text, sizeof(t.text), "%s", s_desc);
+    for (char *p = t.text; *p; p++) {
+        if (*p == '\n') {
+            *p = ' '; /* descriptions are one line in the file and the list */
+        }
+    }
+    t.priority = (uint8_t)edit_priority();
+    t.due = s_edit_due;
+    if (s_cur >= 0) {
+        *todo_db_get(s_cur) = t;
+        at = todo_db_resort(s_cur);
+    } else {
+        at = todo_db_add(&t);
+        if (at < 0) {
+            ui_alert(UI_ALERT_ERROR, "To Do List", "The list is full.", "OK");
+            show_list(-1);
+            return;
+        }
+    }
+    save();
+    show_list(at);
+}
+
+static void item_delete(void)
+{
+    if (s_cur < 0) {
+        show_list(-1);
+        return;
+    }
+    if (ui_alert(UI_ALERT_CONFIRM, "Delete Item", "Delete this to do item?", "OK|Cancel") != 0) {
+        return;
+    }
+    int at = s_cur;
+    todo_db_remove(s_cur);
+    save();
+    show_list(at < todo_db_count() ? at : todo_db_count() - 1);
+}
+
+static void new_item(void)
+{
+    if (!todo_db_writable()) {
+        return;
+    }
+    show_item(-1);
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
+
+static void todo_start(void)
+{
+    if (!todo_db_init()) {
+        ui_alert(UI_ALERT_ERROR, "To Do List", "Not enough memory.", "OK");
+        os_switch_app(os_home());
+        return;
+    }
+    todo_db_load();
+    s_table.top = 0;
+    show_list(-1);
+    if (!todo_db_writable()) {
+        ui_alert(UI_ALERT_WARNING, "To Do List",
+                 "todo.json could not be read. The list is read-only until the file is fixed.",
+                 "OK");
+    }
+}
+
+static void todo_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        ui_form_draw(s_form);
+        ui_form_sync_scrollbars(s_form);
+        return;
+    }
+    if (ui_form_handle(s_form, e)) {
+        return;
+    }
+    if (e->type == EVT_MENU) {
+        switch (e->ctl.id) {
+        case CMD_NEW:
+            new_item();
+            break;
+        case CMD_DELETE:
+            item_delete();
+            break;
+        case CMD_PURGE:
+            if (todo_db_writable() &&
+                ui_alert(UI_ALERT_CONFIRM, "Delete Completed", "Delete all completed items?",
+                         "OK|Cancel") == 0 &&
+                todo_db_purge_done() > 0) {
+                save();
+                show_list(-1);
+            }
+            break;
+        case CMD_ABOUT:
+            ui_alert(UI_ALERT_INFO, "To Do List", "Items are kept in data/todo.json.", "OK");
+            break;
+        }
+        return;
+    }
+    if (s_form == &s_list_form) {
+        if (e->type == EVT_TBL_SELECT) {
+            todo_t *t = todo_db_get(e->ctl.value);
+            if (t && e->ctl.col == COL_CHECK && todo_db_writable()) {
+                t->done = !t->done;
+                save();
+                ui_form_draw_widget(&s_list_form, ID_TABLE);
+            } else if (t && todo_db_writable()) {
+                show_item(e->ctl.value);
+            }
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
+            new_item();
+        } else if (e->type == EVT_CHAR && e->key.code >= ' ' && todo_db_writable()) {
+            new_item(); /* writing on the list starts a new item */
+            ui_field_insert(&s_item_form, ID_DESC, e->key.code);
+        } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+            list_page(e->key.code == KEY_UP ? -1 : 1);
+        }
+    } else {
+        if (e->type == EVT_CTL_SELECT) {
+            switch (e->ctl.id) {
+            case ID_OK:
+                item_ok();
+                break;
+            case ID_CANCEL:
+                show_list(s_cur);
+                break;
+            case ID_DEL:
+                item_delete();
+                break;
+            }
+        } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_DUE) {
+            static const int8_t offset[] = {0, 0, 1, 7};
+            s_edit_due = e->ctl.value == 0 ? TODO_NO_DUE : today() + offset[e->ctl.value];
+            set_due_text();
+            ui_form_draw_widget(&s_item_form, ID_DUE);
+        }
+    }
+}
+
+static void todo_stop(void)
+{
+    /* List changes are saved as they are made; an open item form is kept, like OK. */
+    if (s_form == &s_item_form && todo_db_writable()) {
+        item_ok();
+    }
+}
+
+const os_app_t todo_app = {
+    .name = "todo",
+    .title = "To Do List",
+    .label = "To Do",
+    .start = todo_start,
+    .handle = todo_handle,
+    .stop = todo_stop,
+    .draw_icon = icon_todo,
+};

@@ -20,6 +20,20 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Settings** live in `/flash/settings.json`, a flat JSON object of short dotted keys
   (`display.color`, ...). Kept in RAM; saved when an app stops, or right away by code
   that must not lose a change. Unknown keys survive a rewrite.
+- **App heap** (`os_app_alloc`): 48 KB that the running app allocates from and that is
+  released in full when it stops (mark/release for temporary buffers, no `free()`).
+  Memo Pad and To Do keep their lists and file buffers there, so apps do not each hold
+  SRAM all the time. It moves to PSRAM on boards that have it.
+- **Memo Pad**: any `*.md` in `data/memos` is a memo; new ones are `NNNN.md`. The title is
+  the first non-blank line without a leading `#`. Saved on Done, app switch, and 3 s
+  after the last change. Memos over 4 KB (from a PC) open read-only, never cut.
+- **To Do List**: `data/todo.json` is an array of `{text, done, priority 1-5, due
+  "YYYY-MM-DD"}`. Other keys are ignored and not written back. Sorted by priority, then
+  due date. A file that does not parse is shown read-only and never overwritten. Due
+  dates are picked from No Date / Today / Tomorrow / One Week Later until the Date Book's
+  date picker exists. Overdue items show "!" after the date.
+- **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would) and
+  `reboot`/`powercut`.
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on
   LittleFS. Options then: expose only the SD card, or keep a FAT image of the data folder
   for sync. The `/flash/data` path is the only place apps name, so either works.

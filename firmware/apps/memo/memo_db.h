@@ -17,6 +17,9 @@
 #define MEMO_TITLE_MAX 32
 #define MEMO_NAME_MAX  40
 
+/* Takes the memo list's memory from the app heap; call once in the app's start(). */
+bool memo_db_init(void);
+
 /* Scans the folder. Returns the number of memos (also memo_db_count()). */
 int memo_db_load(void);
 int memo_db_count(void);
