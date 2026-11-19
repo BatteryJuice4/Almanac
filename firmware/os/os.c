@@ -218,6 +218,7 @@ static void run_app(const os_app_t *app)
     s_silk_pen = false;
     LOG_I(TAG, "starting app '%s'", app->name);
     if (owns_silkscreen()) {
+        ui_silk_reset();
         ui_silk_draw();
     }
     if (app->start) {

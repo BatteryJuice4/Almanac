@@ -22,6 +22,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/form.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c
+    ${PDA_FIRMWARE_DIR}/ui/kbd.c
     ${PDA_FIRMWARE_DIR}/apps/apps.c
     ${PDA_FIRMWARE_DIR}/apps/icons.c
     ${PDA_FIRMWARE_DIR}/apps/calc/calc.c

@@ -22,6 +22,7 @@ Dependencies: SDL2 (or sdl2-compat), libpng, CMake ≥ 3.16.
 | `1` `2` `3` `4` | App buttons 1–4 (Date Book, Address, To Do, Memo) |
 | Arrow keys | Up / Down / Left / Right buttons |
 | `H` `Tab` `C` `F` | Silkscreen soft buttons Home, Menu, Calc, Find (or click them) |
+| Click `abc` / `123` in the writing area | On-screen keyboard (letters / numbers and symbols); **Hide** closes it. This is how to type in the window |
 | Mouse wheel, `+` / `-` | Brightness thumbwheel (backlight %, shown in the title bar) |
 | `M` or `F2` | Toggle color / mono mode |
 | `F12` | Screenshot (to `--screenshot` path, else `screenshot.png`) |

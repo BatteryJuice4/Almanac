@@ -2,8 +2,8 @@
  * silk.h — the silkscreen area below the app area (y 240..399), drawn by the OS.
  *
  * Top row: soft buttons Home, Menu, Calc, Find (they post KEY_HOME etc.). Below: the
- * writing area, split into letters (left) and numbers (right). Stroke recognition
- * arrives in Phase 4; for now the writing area ignores the pen.
+ * writing area, split into letters (left) and numbers (right). Its "abc" / "123" corners
+ * open the on-screen keyboard (ui/kbd.h) in the writing area.
  */
 #ifndef PDA_UI_SILK_H
 #define PDA_UI_SILK_H
@@ -22,5 +22,8 @@ void ui_silk_draw(void);
 
 /* Pen events that started on the silkscreen. */
 void ui_silk_pen(const evt_t *e);
+
+/* Back to the writing area and no pen tracking (the OS calls this when an app starts). */
+void ui_silk_reset(void);
 
 #endif /* PDA_UI_SILK_H */

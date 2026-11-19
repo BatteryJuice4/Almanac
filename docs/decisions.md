@@ -42,6 +42,11 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Clock**: one daily alarm (`clock.alarm_on`, `clock.alarm` = minute of day), set with
   hour/minute -/+ buttons; Set Clock edits the RTC with -/+ per field. The face redraws
   once a minute. The buzzer/vibration call is a TODO until those drivers exist.
+- **On-screen keyboard** lives in the silkscreen writing area (not a dialog): the
+  "abc" / "123" corners open the letters or numbers/symbols layout, keys post
+  `EVT_CHAR` straight into the focused field with the app still visible, Shift is
+  one-shot, Hide (or switching apps) restores the writing area. Four rows of 29 px keys,
+  23 px per key.
 - **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would) and
   `reboot`/`powercut`.
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on

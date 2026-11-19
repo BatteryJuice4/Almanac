@@ -1,0 +1,29 @@
+# themes: both
+# On-screen keyboard in the silkscreen writing area: abc / 123 corners, shift, symbols,
+# return, backspace, hide; switching apps puts the writing area back.
+# Rows are 29 px from y 279; one key is 23 px wide from x 5.
+key app4                    # Memo Pad
+tap 24 229                  # New
+tap 20 388                  # "abc" corner: letters keyboard
+check kbd_alpha_$THEME
+tap 22 352                  # Shift
+check kbd_shift_$THEME
+tap 131 322                 # H
+tap 177 293                 # i
+tap 22 380                  # 123
+check kbd_num_$THEME
+tap 16 293                  # 1
+tap 39 293                  # 2
+tap 166 352                 # !
+tap 218 352                 # Back (removes "!")
+tap 183 380                 # Return
+tap 218 352                 # Back (removes the return)
+tap 102 380                 # space
+tap 22 352                  # abc
+tap 131 293                 # y
+check kbd_typed_$THEME      # "Hi12 y"
+tap 218 380                 # Hide
+check kbd_hidden_$THEME
+tap 220 388                 # "123" corner
+key home                    # switching apps closes the keyboard
+check launcher_$THEME

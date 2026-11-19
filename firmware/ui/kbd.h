@@ -1,0 +1,28 @@
+/*
+ * kbd.h — on-screen keyboard, drawn by the OS in the silkscreen writing area.
+ *
+ * Tapping the "abc" or "123" corner of the writing area swaps it for the letters or the
+ * numbers/symbols keyboard; Hide brings the writing area back. Keys post EVT_CHAR, so text
+ * goes straight into whatever field has the focus, with the app still in view. Shift
+ * applies to the next letter only.
+ */
+#ifndef PDA_UI_KBD_H
+#define PDA_UI_KBD_H
+
+#include <stdbool.h>
+
+#include "os/evt.h"
+#include "ui/fb.h"
+
+typedef enum { UI_KBD_OFF, UI_KBD_ALPHA, UI_KBD_NUM } ui_kbd_mode_t;
+
+ui_kbd_mode_t ui_kbd_mode(void);
+/* Switches mode and redraws the writing area. */
+void ui_kbd_set_mode(ui_kbd_mode_t mode);
+
+/* Draws the keyboard into the writing area (mode must not be OFF). */
+void ui_kbd_draw(void);
+/* Pen events inside the writing area while the keyboard is shown. */
+void ui_kbd_pen(const evt_t *e);
+
+#endif

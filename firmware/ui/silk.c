@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "ui/draw.h"
+#include "ui/kbd.h"
 
 #define BTN_Y   245
 #define BTN_H   28
@@ -24,6 +25,13 @@ static const silk_button_t s_buttons[4] = {
 
 static int s_pressed = -1; /* button index held by the pen */
 static int s_down = -1;    /* button the pen went down on */
+
+/* Where the current pen stroke started. */
+enum { PEN_NONE, PEN_BUTTON, PEN_KBD, PEN_CORNER_ABC, PEN_CORNER_123, PEN_WRITE };
+static int s_pen = PEN_NONE;
+
+#define CORNER_W 34
+#define CORNER_H 18
 
 static ui_rect_t button_rect(int i)
 {
@@ -106,8 +114,13 @@ void ui_silk_draw(void)
         draw_button(i, i == s_pressed);
     }
 
-    /* Writing area with the letters/numbers divider and its tick marks. */
+    /* Writing area with the letters/numbers divider and its tick marks, or the keyboard. */
     ui_rect_t wa = {UI_SILK_WRITE_X, UI_SILK_WRITE_Y, UI_SILK_WRITE_W, UI_SILK_WRITE_H};
+    if (ui_kbd_mode() != UI_KBD_OFF) {
+        ui_kbd_draw();
+        ui_fb_set_clip(&old);
+        return;
+    }
     ui_draw_round_rect(wa, 4, ink);
     int dx = UI_SILK_DIVIDER_X;
     ui_draw_dotted_vline(dx, wa.y + 8, wa.h - 16, ink);
@@ -131,7 +144,73 @@ static int button_at(int x, int y)
     return -1;
 }
 
+static ui_rect_t corner_rect(bool numbers)
+{
+    int x = numbers ? UI_SILK_WRITE_X + UI_SILK_WRITE_W - CORNER_W : UI_SILK_WRITE_X;
+    return ui_rect(x, UI_SILK_WRITE_Y + UI_SILK_WRITE_H - CORNER_H, CORNER_W, CORNER_H);
+}
+
+static bool in_write_area(int x, int y)
+{
+    ui_rect_t wa = {UI_SILK_WRITE_X, UI_SILK_WRITE_Y, UI_SILK_WRITE_W, UI_SILK_WRITE_H};
+    return ui_rect_contains(&wa, x, y);
+}
+
+void ui_silk_reset(void)
+{
+    s_pen = PEN_NONE;
+    s_down = s_pressed = -1;
+    if (ui_kbd_mode() != UI_KBD_OFF) {
+        ui_kbd_set_mode(UI_KBD_OFF); /* redraws */
+    }
+}
+
+static void button_pen(const evt_t *e);
+
 void ui_silk_pen(const evt_t *e)
+{
+    int x = e->pen.x, y = e->pen.y;
+    if (e->type == EVT_PEN_DOWN) {
+        ui_rect_t abc = corner_rect(false), num = corner_rect(true);
+        if (button_at(x, y) >= 0) {
+            s_pen = PEN_BUTTON;
+        } else if (ui_kbd_mode() != UI_KBD_OFF && in_write_area(x, y)) {
+            s_pen = PEN_KBD;
+        } else if (ui_rect_contains(&abc, x, y)) {
+            s_pen = PEN_CORNER_ABC;
+        } else if (ui_rect_contains(&num, x, y)) {
+            s_pen = PEN_CORNER_123;
+        } else if (in_write_area(x, y)) {
+            s_pen = PEN_WRITE; /* strokes: recognizer to come */
+        } else {
+            s_pen = PEN_NONE;
+        }
+    }
+    switch (s_pen) {
+    case PEN_BUTTON:
+        button_pen(e);
+        break;
+    case PEN_KBD:
+        ui_kbd_pen(e);
+        break;
+    case PEN_CORNER_ABC:
+    case PEN_CORNER_123:
+        if (e->type == EVT_PEN_UP) {
+            ui_rect_t r = corner_rect(s_pen == PEN_CORNER_123);
+            if (ui_rect_contains(&r, x, y)) {
+                ui_kbd_set_mode(s_pen == PEN_CORNER_123 ? UI_KBD_NUM : UI_KBD_ALPHA);
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    if (e->type == EVT_PEN_UP) {
+        s_pen = PEN_NONE;
+    }
+}
+
+static void button_pen(const evt_t *e)
 {
     int b = button_at(e->pen.x, e->pen.y);
     switch (e->type) {
