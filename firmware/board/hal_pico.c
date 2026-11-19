@@ -1,0 +1,138 @@
+/*
+ * hal_pico.c — HAL implementation for RP2350 (Pico SDK + FreeRTOS SMP).
+ *
+ * Phase 0: no display or RTC drivers yet. The display reports "absent" so the OS runs
+ * in serial-only test mode; wall-clock time counts from boot.
+ */
+#include <stdio.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "hardware/sync.h"
+#include "pico/stdlib.h"
+
+#include "board.h"
+#include "hal.h"
+
+static spin_lock_t *s_lock;
+static TaskHandle_t s_ui_task;
+static int64_t s_rtc_base; /* seconds at boot (no RTC chip yet) */
+
+void hal_pico_init(void)
+{
+    s_lock = spin_lock_init((uint)spin_lock_claim_unused(true));
+}
+
+void hal_pico_set_ui_task(void *task)
+{
+    s_ui_task = (TaskHandle_t)task;
+}
+
+/* ---- Display (driver arrives in Phase 1) ----------------------------------------------- */
+
+bool hal_lcd_init(void)
+{
+    /* The JDI panel is write-only over SPI, so it cannot be probed. Until the driver
+     * exists (and a board flag says it is fitted) report it absent. */
+    return false;
+}
+
+bool hal_lcd_present(void)
+{
+    return false;
+}
+
+void hal_lcd_set_mode(hal_lcd_mode_t mode)
+{
+    (void)mode;
+}
+
+void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
+{
+    (void)fb;
+    (void)y0;
+    (void)y1;
+}
+
+/* ---- Time ------------------------------------------------------------------------------ */
+
+uint64_t hal_time_ms(void)
+{
+    return time_us_64() / 1000;
+}
+
+int64_t hal_rtc_get(void)
+{
+    return s_rtc_base + (int64_t)(time_us_64() / 1000000);
+}
+
+void hal_rtc_set(int64_t seconds)
+{
+    s_rtc_base = seconds - (int64_t)(time_us_64() / 1000000);
+}
+
+/* ---- Events / power -------------------------------------------------------------------- */
+
+void hal_wait_for_event(int32_t timeout_ms)
+{
+    /* Blocks the UI task; FreeRTOS idles the core (WFI) while nothing is runnable.
+     * Deeper sleep (Pstate) is the power manager's job (Phase 2). */
+    TickType_t ticks = timeout_ms < 0 ? portMAX_DELAY : pdMS_TO_TICKS((uint32_t)timeout_ms);
+    ulTaskNotifyTake(pdTRUE, ticks);
+}
+
+static inline bool in_isr(void)
+{
+    uint32_t ipsr;
+    __asm volatile("mrs %0, ipsr" : "=r"(ipsr));
+    return (ipsr & 0x1FF) != 0;
+}
+
+void hal_signal_event(void)
+{
+    TaskHandle_t t = s_ui_task;
+    if (!t) {
+        return;
+    }
+    if (in_isr()) {
+        BaseType_t woken = pdFALSE;
+        vTaskNotifyGiveFromISR(t, &woken);
+        portYIELD_FROM_ISR(woken);
+    } else {
+        xTaskNotifyGive(t);
+    }
+}
+
+uint32_t hal_critical_enter(void)
+{
+    return spin_lock_blocking(s_lock);
+}
+
+void hal_critical_exit(uint32_t state)
+{
+    spin_unlock(s_lock, state);
+}
+
+/* ---- Logging --------------------------------------------------------------------------- */
+
+void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list ap)
+{
+    static const char lv[] = {'D', 'I', 'W', 'E'};
+#ifndef PDA_LOG_DEBUG
+    if (level == HAL_LOG_DEBUG) {
+        return;
+    }
+#endif
+    printf("[%8llu] %c %s: ", (unsigned long long)hal_time_ms(), lv[level], tag);
+    vprintf(fmt, ap);
+    printf("\n");
+}
+
+void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    hal_vlog(level, tag, fmt, ap);
+    va_end(ap);
+}

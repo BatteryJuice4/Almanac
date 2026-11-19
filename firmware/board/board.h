@@ -1,0 +1,53 @@
+/*
+ * board.h — RP2350 board support: init, device probing, Pstate sleep.
+ * Firmware-only; shared code uses hal.h instead.
+ */
+#ifndef PDA_BOARD_H
+#define PDA_BOARD_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/* ---- hal_pico.c ---- */
+void hal_pico_init(void);
+void hal_pico_set_ui_task(void *task); /* TaskHandle_t of the UI loop */
+
+/* ---- board_probe.c ---- */
+typedef enum {
+    BOARD_DEV_PRESENT,
+    BOARD_DEV_MISSING,
+    BOARD_DEV_UNDETECTABLE, /* no way to probe (e.g. write-only SPI display) */
+    BOARD_DEV_NOT_FITTED,   /* not part of this board revision */
+} board_dev_status_t;
+
+typedef struct {
+    const char *name;
+    board_dev_status_t status;
+    const char *note;
+} board_dev_t;
+
+/* Probes every peripheral once at boot and logs the result. Returns # missing. */
+int board_probe_all(void);
+/* Access the last probe results (for the console `status` command). */
+int board_probe_results(const board_dev_t **out);
+const char *board_dev_status_name(board_dev_status_t s);
+
+/* ---- pwr_pstate.c ---- */
+void pwr_init(void);
+/* Logs whether this boot was a wake from Pstate and if retained SRAM survived. */
+void pwr_report_boot(void);
+bool pwr_woke_from_pstate(void);
+uint32_t pwr_sleep_count(void);
+/*
+ * Enter Pstate (switched core off, SRAM0 retained) for `ms` milliseconds, then reboot
+ * through main(). Does not return on success; returns a PICO_ERROR code otherwise.
+ * Stops core 1 and the scheduler; call from a task.
+ */
+int pwr_pstate_sleep_ms(uint32_t ms);
+/* Error code of a Pstate attempt that failed on the previous boot (0 if none); clears it. */
+int pwr_take_failed_attempt(void);
+
+/* ---- console.c ---- */
+void console_start(void);
+
+#endif /* PDA_BOARD_H */

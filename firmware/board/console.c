@@ -1,0 +1,154 @@
+/*
+ * console.c — serial test console over USB CDC (the "serial-only test mode").
+ *
+ * The task sleeps until stdio reports characters available (no polling).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "hardware/watchdog.h"
+#include "pico/bootrom.h"
+#include "pico/stdlib.h"
+
+#include "board.h"
+#include "hal.h"
+#include "os/evt.h"
+
+#define TAG "con"
+
+static TaskHandle_t s_task;
+
+extern volatile uint32_t g_core_heartbeat[2];
+
+static void chars_available(void *param)
+{
+    (void)param;
+    if (s_task) {
+        BaseType_t woken = pdFALSE;
+        vTaskNotifyGiveFromISR(s_task, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+static void cmd_help(void)
+{
+    printf("commands:\n"
+           "  status          devices, cores, memory, sleep count\n"
+           "  sleep <ms>      Pstate sleep (SRAM0 retained), wake on AON timer\n"
+           "  tap <x> <y>     post a pen tap to the UI loop\n"
+           "  key <name>      post a button press (power app1..app4 up down left right)\n"
+           "  reboot          watchdog reboot\n"
+           "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
+}
+
+static void cmd_status(void)
+{
+    const board_dev_t *devs;
+    int n = board_probe_results(&devs);
+    printf("uptime %llu ms, rtc %lld s\n", (unsigned long long)hal_time_ms(),
+           (long long)hal_rtc_get());
+    printf("core heartbeats: core0=%lu core1=%lu\n", (unsigned long)g_core_heartbeat[0],
+           (unsigned long)g_core_heartbeat[1]);
+    printf("FreeRTOS heap free %u bytes (min ever %u), tasks %u\n",
+           (unsigned)xPortGetFreeHeapSize(), (unsigned)xPortGetMinimumEverFreeHeapSize(),
+           (unsigned)uxTaskGetNumberOfTasks());
+    printf("Pstate sleeps since cold boot: %lu, last boot %s\n", (unsigned long)pwr_sleep_count(),
+           pwr_woke_from_pstate() ? "was a Pstate wake" : "was a cold boot");
+    printf("event queue: %u pending, %u overflows\n", evt_pending(), evt_overflows());
+    for (int i = 0; i < n; i++) {
+        printf("  %-26s %-15s %s\n", devs[i].name, board_dev_status_name(devs[i].status),
+               devs[i].note);
+    }
+}
+
+static void run_command(char *line)
+{
+    char *argv[4] = {0};
+    int argc = 0;
+    for (char *t = strtok(line, " \t"); t && argc < 4; t = strtok(NULL, " \t")) {
+        argv[argc++] = t;
+    }
+    if (argc == 0) {
+        return;
+    }
+    if (!strcmp(argv[0], "help") || !strcmp(argv[0], "?")) {
+        cmd_help();
+    } else if (!strcmp(argv[0], "status")) {
+        cmd_status();
+    } else if (!strcmp(argv[0], "sleep") && argc == 2) {
+        int rc = pwr_pstate_sleep_ms((uint32_t)strtoul(argv[1], NULL, 0));
+        printf("sleep failed: %d\n", rc);
+    } else if (!strcmp(argv[0], "tap") && argc == 3) {
+        int x = atoi(argv[1]), y = atoi(argv[2]);
+        evt_post_pen(EVT_PEN_DOWN, x, y);
+        evt_post_pen(EVT_PEN_UP, x, y);
+        printf("posted tap %d,%d\n", x, y);
+    } else if (!strcmp(argv[0], "key") && argc == 2) {
+        evt_key_t k = evt_key_from_name(argv[1]);
+        if (k == KEY_NONE) {
+            printf("unknown key '%s'\n", argv[1]);
+        } else {
+            evt_post_key(EVT_KEY_DOWN, k);
+            evt_post_key(EVT_KEY_UP, k);
+            printf("posted key %s\n", evt_key_name(k));
+        }
+    } else if (!strcmp(argv[0], "reboot")) {
+        printf("rebooting\n");
+        stdio_flush();
+        vTaskDelay(pdMS_TO_TICKS(50));
+        watchdog_reboot(0, 0, 10);
+    } else if (!strcmp(argv[0], "bootsel")) {
+        printf("rebooting to BOOTSEL\n");
+        stdio_flush();
+        vTaskDelay(pdMS_TO_TICKS(50));
+        reset_usb_boot(0, 0);
+    } else {
+        printf("unknown command; type 'help'\n");
+    }
+}
+
+static void console_task(void *param)
+{
+    (void)param;
+    static char line[96];
+    size_t len = 0;
+
+    stdio_set_chars_available_callback(chars_available, NULL);
+    printf("serial test console ready; type 'help'\n> ");
+
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        int c;
+        while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
+            if (c == '\r' || c == '\n') {
+                if (len == 0 && c == '\n') {
+                    continue; /* swallow the LF of a CRLF */
+                }
+                putchar('\n');
+                line[len] = '\0';
+                run_command(line);
+                len = 0;
+                printf("> ");
+            } else if ((c == 0x7F || c == '\b') && len > 0) {
+                len--;
+                printf("\b \b");
+            } else if (c >= ' ' && c < 0x7F && len < sizeof(line) - 1) {
+                line[len++] = (char)c;
+                putchar(c);
+            }
+        }
+        stdio_flush();
+    }
+}
+
+void console_start(void)
+{
+    /* Core 0: stdio/USB (and therefore Pstate entry) belong to the core that ran
+     * stdio_init_all(). */
+    xTaskCreate(console_task, "console", 1024, NULL, tskIDLE_PRIORITY + 1, &s_task);
+    vTaskCoreAffinitySet(s_task, 1u << 0);
+}

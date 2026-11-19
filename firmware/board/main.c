@@ -1,0 +1,119 @@
+/*
+ * main.c — firmware entry point (RP2350 / Pico 2 W).
+ *
+ * Boot order: HAL + stdio, Pstate wake check, device probe, then FreeRTOS tasks:
+ *   ui        core 0   the shared OS event loop (os/), runs even without a display
+ *   hb0/hb1   core 0/1 heartbeats proving both cores schedule FreeRTOS tasks
+ *   console   core 0   serial test console (status, Pstate sleep, ...)
+ */
+#include <stdio.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "pico/stdlib.h"
+#if LIB_PICO_STDIO_USB
+#include "pico/stdio_usb.h"
+#endif
+
+#include "apps/testpattern/testpattern.h"
+#include "board.h"
+#include "hal.h"
+#include "os/os.h"
+
+#define TAG "main"
+
+#ifndef PDA_VERSION
+#define PDA_VERSION "dev"
+#endif
+
+#define HEARTBEAT_LOG_MS 30000
+
+volatile uint32_t g_core_heartbeat[2];
+
+static void heartbeat_task(void *param)
+{
+    uint32_t want_core = (uint32_t)(uintptr_t)param;
+    uint32_t core = get_core_num();
+    LOG_I(TAG, "heartbeat task running on core %lu%s", (unsigned long)core,
+          core == want_core ? "" : " (WRONG CORE)");
+    TickType_t last = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(1000));
+        g_core_heartbeat[get_core_num()]++;
+        if ((g_core_heartbeat[want_core] % (HEARTBEAT_LOG_MS / 1000)) == 0) {
+            LOG_I(TAG, "core %lu alive (%lu s)", (unsigned long)get_core_num(),
+                  (unsigned long)g_core_heartbeat[want_core]);
+        }
+    }
+}
+
+static void ui_task(void *param)
+{
+    (void)param;
+    hal_pico_set_ui_task(xTaskGetCurrentTaskHandle());
+    os_init();
+    if (!hal_lcd_present()) {
+        LOG_I(TAG, "serial-only test mode: UI loop runs without a screen");
+    }
+    for (;;) {
+        os_run(&testpattern_app);
+    }
+}
+
+int main(void)
+{
+    hal_pico_init();
+    stdio_init_all();
+    pwr_init();
+
+#if LIB_PICO_STDIO_USB
+    /* Give a USB host up to 3 s to open the port so the boot log is not lost. */
+    for (int i = 0; i < 30 && !stdio_usb_connected(); i++) {
+        sleep_ms(100);
+    }
+#endif
+
+    printf("\n");
+    LOG_I(TAG, "Pico PDA firmware %s (%s %s), board %s", PDA_VERSION, __DATE__, __TIME__,
+          PICO_BOARD);
+    pwr_report_boot();
+    int failed = pwr_take_failed_attempt();
+    if (failed) {
+        LOG_E(TAG, "previous Pstate attempt failed with error %d", failed);
+    }
+
+    int missing = board_probe_all();
+    if (missing) {
+        LOG_W(TAG, "%d device(s) missing; continuing in serial-only test mode", missing);
+    }
+
+    TaskHandle_t t;
+    xTaskCreate(ui_task, "ui", 2048, NULL, tskIDLE_PRIORITY + 2, &t);
+    vTaskCoreAffinitySet(t, 1u << 0);
+    xTaskCreate(heartbeat_task, "hb0", 512, (void *)0, tskIDLE_PRIORITY + 1, &t);
+    vTaskCoreAffinitySet(t, 1u << 0);
+    xTaskCreate(heartbeat_task, "hb1", 512, (void *)1, tskIDLE_PRIORITY + 1, &t);
+    vTaskCoreAffinitySet(t, 1u << 1);
+    console_start();
+
+    vTaskStartScheduler();
+    LOG_E(TAG, "scheduler exited");
+    for (;;) {
+        __wfi();
+    }
+}
+
+/* ---- FreeRTOS hooks -------------------------------------------------------------------- */
+
+void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
+{
+    (void)task;
+    printf("FATAL: stack overflow in task %s\n", name);
+    panic("stack overflow");
+}
+
+void vApplicationMallocFailedHook(void)
+{
+    panic("FreeRTOS malloc failed");
+}

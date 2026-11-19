@@ -1,0 +1,80 @@
+cmake_minimum_required(VERSION 3.13)
+
+# Defaults: Rev 0 uses a Pico 2 W module. Override with -DPICO_BOARD=...
+if(NOT DEFINED PICO_BOARD)
+    set(PICO_BOARD pico2_w)
+endif()
+
+get_filename_component(PDA_ROOT ${CMAKE_CURRENT_LIST_DIR}/.. ABSOLUTE)
+
+# Pinned submodules (see third_party/). Environment variables still win if set.
+if(NOT DEFINED PICO_SDK_PATH AND NOT DEFINED ENV{PICO_SDK_PATH})
+    set(PICO_SDK_PATH ${PDA_ROOT}/third_party/pico-sdk)
+endif()
+if(NOT DEFINED FREERTOS_KERNEL_PATH AND NOT DEFINED ENV{FREERTOS_KERNEL_PATH})
+    set(FREERTOS_KERNEL_PATH ${PDA_ROOT}/third_party/FreeRTOS-Kernel)
+endif()
+
+include(pico_sdk_import.cmake)
+include(FreeRTOS_Kernel_import.cmake)
+
+project(pda C CXX ASM)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+pico_sdk_init()
+
+include(${CMAKE_CURRENT_LIST_DIR}/shared.cmake)
+
+execute_process(COMMAND git -C ${PDA_ROOT} describe --always --dirty
+                OUTPUT_VARIABLE PDA_GIT_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET)
+if(NOT PDA_GIT_VERSION)
+    set(PDA_GIT_VERSION "unknown")
+endif()
+
+add_executable(pda
+    ${PDA_SHARED_SOURCES}
+    board/main.c
+    board/hal_pico.c
+    board/board_probe.c
+    board/pwr_pstate.c
+    board/console.c
+)
+
+target_include_directories(pda PRIVATE
+    ${PDA_SHARED_INCLUDE_DIRS}
+    ${CMAKE_CURRENT_LIST_DIR}/board
+)
+
+target_compile_definitions(pda PRIVATE
+    PDA_VERSION="${PDA_GIT_VERSION}"
+    PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
+    PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1   # picotool -f can reboot us
+    PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=1          # 1200-baud touch -> BOOTSEL
+)
+target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+target_link_libraries(pda PRIVATE
+    pico_stdlib
+    pico_multicore
+    pico_low_power
+    pico_aon_timer
+    hardware_i2c
+    hardware_powman
+    FreeRTOS-Kernel-Heap4
+)
+
+pico_enable_stdio_usb(pda 1)
+pico_enable_stdio_uart(pda 0)
+pico_set_program_name(pda "Pico PDA")
+pico_set_program_version(pda "${PDA_GIT_VERSION}")
+pico_add_extra_outputs(pda)
+
+# Report flash/RAM usage after every build (CLAUDE.md §6 rule 8).
+get_filename_component(PDA_TOOLCHAIN_DIR ${CMAKE_C_COMPILER} DIRECTORY)
+find_program(PDA_SIZE arm-none-eabi-size HINTS ${PDA_TOOLCHAIN_DIR} REQUIRED)
+add_custom_command(TARGET pda POST_BUILD
+    COMMAND ${PDA_SIZE} --format=berkeley $<TARGET_FILE:pda>
+    COMMENT "Firmware size (text = flash, data+bss = SRAM):")
