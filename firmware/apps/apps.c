@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/calc/calc.h"
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
 #include "apps/memo/memo.h"

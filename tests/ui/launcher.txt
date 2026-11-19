@@ -14,7 +14,7 @@ check silk_home_pressed_$THEME
 up 30 258                   # back to the launcher
 check launcher_$THEME
 tap 145 258                 # Calc soft button opens the calculator
-check stub_calc_$THEME
+check calc_zero_$THEME
 tap 30 258
 wait 61000                  # the clock in the title tab ticks over
 check launcher_1201_$THEME

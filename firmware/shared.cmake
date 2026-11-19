@@ -23,6 +23,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/silk.c
     ${PDA_FIRMWARE_DIR}/apps/apps.c
     ${PDA_FIRMWARE_DIR}/apps/icons.c
+    ${PDA_FIRMWARE_DIR}/apps/calc/calc.c
+    ${PDA_FIRMWARE_DIR}/apps/calc/calc_engine.c
     ${PDA_FIRMWARE_DIR}/apps/gallery/gallery.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c

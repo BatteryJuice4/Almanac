@@ -1,0 +1,17 @@
+# themes: both
+# Calculator: keypad taps, written characters, memory kept across a reboot, errors.
+key calc                    # Calc soft button
+check calc_zero_$THEME
+tap 145 115                 # 9
+tap 192 115                 # x
+type 12.5=                  # written characters work too
+check calc_result_$THEME
+tap 27 185                  # M+
+tap 73 80                   # C
+check calc_memory_$THEME
+reboot
+key calc
+tap 27 115                  # MR: memory survived the reboot
+check calc_recalled_$THEME
+type /0=
+check calc_error_$THEME
