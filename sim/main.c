@@ -10,6 +10,7 @@
 #include "os/os.h"
 #include "sim.h"
 #include "ui/fb.h"
+#include "ui/theme.h"
 
 #define TAG "sim"
 
@@ -145,7 +146,7 @@ int main(int argc, char **argv)
     }
 
     os_init();
-    ui_set_color_mode(start_color);
+    ui_theme_set_color(start_color);
     os_run(first);
 
     int rc = 0;

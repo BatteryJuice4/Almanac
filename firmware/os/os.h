@@ -10,6 +10,7 @@
 #define PDA_OS_OS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "os/evt.h"
 
@@ -45,5 +46,18 @@ void os_switch_app(const os_app_t *app);
 void os_quit(void);
 
 const os_app_t *os_current_app(void);
+
+/*
+ * System handling that runs before the app sees an event (also inside modal loops):
+ * soft and hardware buttons that switch apps. Returns true if the event was used.
+ */
+bool os_sys_handle(const evt_t *e);
+
+/*
+ * One-shot deadline: `ms` from now the app receives EVT_NIL (other events may arrive
+ * first; the deadline stays). A new call replaces it; ms < 0 cancels. Used for repeating
+ * controls. Never use it for animation: the default is to sleep.
+ */
+void os_set_timeout(int32_t ms);
 
 #endif /* PDA_OS_OS_H */

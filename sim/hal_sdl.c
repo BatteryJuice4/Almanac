@@ -17,6 +17,7 @@
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
+#include "ui/theme.h"
 
 #define TAG "sim"
 
@@ -359,7 +360,7 @@ static bool handle_sdl_event(const SDL_Event *ev)
             return true;
         }
         if (down && (k == SDLK_m || k == SDLK_F2)) {
-            ui_set_color_mode(!ui_color_mode());
+            ui_theme_set_color(!ui_theme_is_color());
             return evt_post_simple(EVT_NIL); /* let the loop flush */
         }
         if (down && (k == SDLK_PLUS || k == SDLK_EQUALS || k == SDLK_KP_PLUS)) {
@@ -406,6 +407,8 @@ static void script_finished(void)
 }
 
 /* Headless: the script is the only source of input; time is virtual. */
+static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeout */
+
 static void wait_headless(int32_t timeout_ms)
 {
     for (;;) {
@@ -413,7 +416,14 @@ static void wait_headless(int32_t timeout_ms)
             return;
         }
         uint32_t wait_ms = 0;
-        script_result_t r = script_active() ? script_step(&wait_ms) : SCRIPT_DONE;
+        script_result_t r;
+        if (s_wait_left) {
+            r = SCRIPT_WAIT;
+            wait_ms = s_wait_left;
+            s_wait_left = 0;
+        } else {
+            r = script_active() ? script_step(&wait_ms) : SCRIPT_DONE;
+        }
         switch (r) {
         case SCRIPT_CONTINUE:
             continue;
@@ -423,6 +433,7 @@ static void wait_headless(int32_t timeout_ms)
             if (timeout_ms >= 0 && wait_ms > (uint32_t)timeout_ms) {
                 /* Woken by the OS timeout before the script's wait ends. */
                 sim_advance_time((uint32_t)timeout_ms);
+                s_wait_left = wait_ms - (uint32_t)timeout_ms;
                 return;
             }
             sim_advance_time(wait_ms);

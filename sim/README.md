@@ -57,18 +57,23 @@ of earlier input.
 | `tap X Y` | Pen down + up at X,Y |
 | `down X Y` / `move X Y` / `up X Y` | Single pen events |
 | `stroke X1 Y1 X2 Y2 ...` | Pen down at the first point, moves through the rest, up at the last |
-| `key NAME [down\|up\|press]` | Button event; `press` (default) = down + up. Names: `power app1 app2 app3 app4 up down left right` |
+| `key NAME [down\|up\|press]` | Button event; `press` (default) = down + up. Names: `power app1 app2 app3 app4 up down left right`, and the silkscreen soft buttons `home menu calc find` |
+| `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space. At most 60 characters per command |
 | `wait MS` | Advance time (virtual in headless mode) |
 | `mode mono\|color` | Switch the color mode |
 | `backlight PCT` | Set the simulated brightness wheel |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC |
 | `screenshot FILE` | Save the panel as PNG |
-| `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail |
+| `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |
 | `expect_pixel X Y COLOR` | Assert one panel pixel (`black blue green cyan red magenta yellow white`) |
 | `log TEXT...` | Print a message |
 | `quit` | End the script now |
 
 The exit status is non-zero if any command failed.
+
+A script whose first line is `# themes: both` is run twice by ctest, once in mono and once
+with `--color`, so one script covers both themes (name its references `foo_$THEME`).
+Regenerate both sets with `--update-refs` with and without `--color`.
 
 ## How the simulated display works
 

@@ -28,6 +28,7 @@ typedef struct {
     const char *name;
     uint8_t height;      /* rows per glyph */
     uint8_t ascent;      /* rows above the baseline */
+    uint8_t cap_height;  /* rows of ink in 'H' (ends at the baseline) */
     uint8_t line_height; /* height + leading */
     uint8_t first;       /* first character code */
     uint8_t count;
@@ -52,6 +53,12 @@ int ui_text_draw_n(const ui_font_t *f, int x, int y, const char *s, int n, ui_co
 static inline int ui_text_draw(const ui_font_t *f, int x, int y, const char *s, ui_color_t c)
 {
     return ui_text_draw_n(f, x, y, s, -1, c);
+}
+
+/* Top y that visually centers capital letters in a box of height h starting at y. */
+static inline int ui_text_center_y(const ui_font_t *f, int y, int h)
+{
+    return y + (h - f->cap_height + 1) / 2 - (f->ascent - f->cap_height);
 }
 
 /* Number of leading bytes of s that fit in max_w pixels. */

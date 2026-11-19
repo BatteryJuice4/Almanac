@@ -173,6 +173,8 @@ def emit(fonts):
         lines.append(f'    .name = "{f.name}",')
         lines.append(f"    .height = {f.height},")
         lines.append(f"    .ascent = {f.ascent},")
+        hrows = [i for i, r in enumerate(f.glyphs[ord("H")]) if "#" in r]
+        lines.append(f"    .cap_height = {hrows[-1] - hrows[0] + 1},")
         lines.append(f"    .line_height = {f.height + f.leading},")
         lines.append(f"    .first = {FIRST},")
         lines.append(f"    .count = {LAST - FIRST + 1},")

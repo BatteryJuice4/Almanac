@@ -11,7 +11,7 @@
 
 static bool s_pen_down;
 static int s_pen_x, s_pen_y;
-static bool s_key_held[KEY_COUNT];
+static bool s_key_held[KEY_HW_COUNT];
 
 /* Silkscreen button grid. */
 #define GRID_X   8
@@ -76,7 +76,7 @@ static void draw_pattern(void)
     ui_fb_fill_rect(0, UI_SILKSCREEN_Y, UI_FB_WIDTH, 2, UI_BLACK);
 
     /* Silkscreen: button cells plus an ink box on the right. */
-    for (int k = 1; k < KEY_COUNT; k++) {
+    for (int k = 1; k < KEY_HW_COUNT; k++) {
         draw_cell((evt_key_t)k);
     }
     ui_fb_rect(164, GRID_Y, 68, 3 * CELL_H + 2 * CELL_GAP, UI_CYAN);
@@ -86,7 +86,7 @@ static void draw_pattern(void)
 static void tp_start(void)
 {
     s_pen_down = false;
-    for (int k = 0; k < KEY_COUNT; k++) {
+    for (int k = 0; k < KEY_HW_COUNT; k++) {
         s_key_held[k] = false;
     }
     draw_pattern();
@@ -113,7 +113,7 @@ static void tp_handle(const evt_t *e)
         break;
     case EVT_KEY_DOWN:
     case EVT_KEY_UP:
-        if (e->key.code > KEY_NONE && e->key.code < KEY_COUNT) {
+        if (e->key.code > KEY_NONE && e->key.code < KEY_HW_COUNT) {
             s_key_held[e->key.code] = (e->type == EVT_KEY_DOWN);
             /* Power button clears the ink. */
             if (e->key.code == KEY_POWER && e->type == EVT_KEY_UP) {

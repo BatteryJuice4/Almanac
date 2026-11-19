@@ -19,6 +19,21 @@ typedef enum {
     EVT_KEY_DOWN, /* key.code is an evt_key_t */
     EVT_KEY_UP,
     EVT_APP_STOP, /* current app must save state and return */
+
+    /* Text input (Graffiti-style strokes, on-screen keyboard): key.code is the character.
+     * '\b' = backspace, '\n' = return. ASCII for now. */
+    EVT_CHAR,
+
+    /* Posted by the UI toolkit (ctl.id = widget id). */
+    EVT_CTL_SELECT,   /* button/push button/checkbox tapped; ctl.value = new state */
+    EVT_CTL_REPEAT,   /* repeating control held (scroll arrows); ctl.value = step */
+    EVT_LST_SELECT,   /* list row chosen; ctl.value = row */
+    EVT_POPUP_SELECT, /* popup trigger's list choice; ctl.value = item */
+    EVT_SCL_CHANGED,  /* scroll bar moved; ctl.value = new position */
+    EVT_TBL_SELECT,   /* table cell tapped; ctl.value = row, ctl.col = column */
+    EVT_FLD_CHANGED,  /* text field contents changed */
+    EVT_MENU,         /* menu command chosen; ctl.id = command id */
+    EVT_REDRAW,       /* theme changed: redraw the whole screen */
     EVT_COUNT
 } evt_type_t;
 
@@ -37,6 +52,13 @@ typedef enum {
     KEY_DOWN,
     KEY_LEFT,
     KEY_RIGHT,
+    KEY_HW_COUNT, /* keys below this are physical buttons */
+
+    /* Silkscreen soft buttons, drawn by the OS below the app area. */
+    KEY_HOME = KEY_HW_COUNT, /* app launcher */
+    KEY_MENU,
+    KEY_CALC,
+    KEY_FIND,
     KEY_COUNT
 } evt_key_t;
 
@@ -49,8 +71,13 @@ typedef struct {
             int16_t x, y;
         } pen;
         struct {
-            uint16_t code; /* evt_key_t */
+            uint16_t code; /* evt_key_t, or a character for EVT_CHAR */
         } key;
+        struct {
+            uint16_t id;   /* widget or menu command id */
+            int16_t value; /* see the event type */
+            int16_t col;   /* EVT_TBL_SELECT column */
+        } ctl;
     };
 } evt_t;
 
@@ -65,6 +92,8 @@ bool evt_post(const evt_t *e);
 bool evt_post_pen(evt_type_t type, int x, int y);
 bool evt_post_key(evt_type_t type, evt_key_t code);
 bool evt_post_simple(evt_type_t type);
+bool evt_post_ctl(evt_type_t type, unsigned id, int value);
+bool evt_post_char(unsigned ch);
 
 /* Non-blocking: returns false if empty. */
 bool evt_poll(evt_t *out);

@@ -42,7 +42,7 @@ enable_testing()
 add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c)
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font)
+foreach(t test_evt test_fb test_font test_form)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
@@ -58,10 +58,28 @@ endif()
 
 # Headless screenshot tests: every tests/ui/*.txt script runs and must pass its checks.
 file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
+# A script whose first line is "# themes: both" runs twice (mono, then --color) and names
+# its references with $THEME.
 foreach(script ${PDA_UI_SCRIPTS})
     get_filename_component(name ${script} NAME_WE)
-    add_test(NAME ui.${name}
-             COMMAND pda-sim --headless --script ${script}
-                     --out-dir ${CMAKE_CURRENT_BINARY_DIR}
-                     --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data)
+    file(STRINGS ${script} first_line LIMIT_COUNT 1)
+    if(first_line MATCHES "^# themes: both")
+        set(variants mono color)
+    else()
+        set(variants single)
+    endif()
+    foreach(v ${variants})
+        set(test_name ui.${name})
+        set(extra)
+        if(NOT v STREQUAL "single")
+            set(test_name ui.${name}.${v})
+            if(v STREQUAL "color")
+                set(extra --color)
+            endif()
+        endif()
+        add_test(NAME ${test_name}
+                 COMMAND pda-sim --headless --script ${script} ${extra}
+                         --out-dir ${CMAKE_CURRENT_BINARY_DIR}
+                         --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data)
+    endforeach()
 endforeach()

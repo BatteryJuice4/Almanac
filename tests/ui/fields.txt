@@ -1,0 +1,15 @@
+# themes: both
+# Single-line and multi-line text fields, insertion point, linked scroll bar.
+app gallery
+key right
+key right
+check fields_$THEME
+tap 233 31              # end of the name field: focus moves there
+type \b\b\b\b\b\b\b\bBabbage
+check field_name_$THEME
+tap 233 68              # scroll the note up two lines
+tap 233 68
+check field_scrolled_$THEME
+tap 6 72                # start of the first visible line
+type Note:\s
+check field_typed_$THEME

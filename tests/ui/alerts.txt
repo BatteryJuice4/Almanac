@@ -1,0 +1,17 @@
+# themes: both
+# Alert dialogs: info, confirm, warning, error; buttons return their index.
+app gallery
+key left
+tap 58 39
+check alert_info_$THEME
+tap 30 220
+tap 170 39
+check alert_confirm_$THEME
+tap 80 220              # Cancel
+tap 58 65
+check alert_warning_$THEME
+tap 30 220
+tap 170 65
+check alert_error_$THEME
+tap 30 220              # Retry
+check alerts_done_$THEME

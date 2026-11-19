@@ -16,6 +16,7 @@
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
+#include "ui/theme.h"
 
 #define TAG      "script"
 #define MAX_ARGS 66
@@ -67,6 +68,19 @@ static int parse_color(const char *s)
         }
     }
     return -1;
+}
+
+/* Replaces "$THEME" in a name with the current theme ("mono" or "color"). */
+static const char *expand_theme(const char *name)
+{
+    static char buf[256];
+    const char *p = strstr(name, "$THEME");
+    if (!p) {
+        return name;
+    }
+    snprintf(buf, sizeof(buf), "%.*s%s%s", (int)(p - name), name,
+             ui_theme_is_color() ? "color" : "mono", p + 6);
+    return buf;
 }
 
 static bool parse_int(const char *s, int *out)
@@ -199,7 +213,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "mode") == 0 && argc == 2 &&
         (strcmp(argv[1], "mono") == 0 || strcmp(argv[1], "color") == 0)) {
-        ui_set_color_mode(argv[1][0] == 'c');
+        ui_theme_set_color(argv[1][0] == 'c');
         evt_post_simple(EVT_NIL); /* wake the loop so it repaints */
         return SCRIPT_POSTED;
     }
@@ -231,7 +245,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "check") == 0 && argc == 2) {
-        cmd_check(argv[1]);
+        cmd_check(expand_theme(argv[1]));
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "expect_pixel") == 0 && argc == 4 && parse_xy(argv + 1, &x, &y)) {
@@ -257,6 +271,30 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         LOG_I(TAG, "%s", msg);
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "type") == 0 && argc >= 2) {
+        /* Characters as if written with strokes. Words are joined by single spaces;
+         * \n = return, \b = backspace, \s = a space. */
+        int posted = 0;
+        for (int i = 1; i < argc; i++) {
+            if (i > 1) {
+                evt_post_char(' ');
+                posted++;
+            }
+            for (const char *c = argv[i]; *c; c++) {
+                unsigned ch = (unsigned char)*c;
+                if (ch == '\\' && c[1]) {
+                    c++;
+                    ch = *c == 'n' ? '\n' : *c == 'b' ? '\b' : *c == 's' ? ' ' : (unsigned char)*c;
+                }
+                evt_post_char(ch);
+                posted++;
+            }
+        }
+        if (posted > EVT_QUEUE_LEN - 4) {
+            fail("type: more than %s characters in one command", "60");
+        }
+        return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "app") == 0 && argc == 2) {
         const os_app_t *app = apps_find(argv[1]);

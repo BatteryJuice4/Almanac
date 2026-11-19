@@ -60,6 +60,21 @@ bool evt_post_simple(evt_type_t type)
     return evt_post(&e);
 }
 
+bool evt_post_ctl(evt_type_t type, unsigned id, int value)
+{
+    evt_t e = {.type = (uint16_t)type, .time_ms = (uint32_t)hal_time_ms()};
+    e.ctl.id = (uint16_t)id;
+    e.ctl.value = (int16_t)value;
+    return evt_post(&e);
+}
+
+bool evt_post_char(unsigned ch)
+{
+    evt_t e = {.type = EVT_CHAR, .time_ms = (uint32_t)hal_time_ms()};
+    e.key.code = (uint16_t)ch;
+    return evt_post(&e);
+}
+
 bool evt_poll(evt_t *out)
 {
     bool ok = false;
@@ -96,13 +111,20 @@ unsigned evt_overflows(void)
     return s_overflows;
 }
 
-static const char *const s_type_names[EVT_COUNT] = {
-    "nil", "penDown", "penMove", "penUp", "keyDown", "keyUp", "appStop",
+static const char *const s_type_names[] = {
+    "nil",        "penDown",   "penMove",      "penUp",      "keyDown",
+    "keyUp",      "appStop",   "char",         "ctlSelect",  "ctlRepeat",
+    "lstSelect",  "popSelect", "sclChanged",   "tblSelect",  "fldChanged",
+    "menu",       "redraw",
 };
 
-static const char *const s_key_names[KEY_COUNT] = {
-    "none", "power", "app1", "app2", "app3", "app4", "up", "down", "left", "right",
+static const char *const s_key_names[] = {
+    "none", "power", "app1", "app2", "app3", "app4", "up",
+    "down", "left",  "right", "home", "menu", "calc", "find",
 };
+
+_Static_assert(sizeof(s_type_names) / sizeof(s_type_names[0]) == EVT_COUNT, "event names");
+_Static_assert(sizeof(s_key_names) / sizeof(s_key_names[0]) == KEY_COUNT, "key names");
 
 const char *evt_type_name(evt_type_t t)
 {

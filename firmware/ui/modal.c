@@ -1,0 +1,470 @@
+/*
+ * modal.c — popup lists, the menu bar, and alerts. Each runs a nested event loop (the
+ * app's handler is blocked meanwhile, as on the classic devices), saves the screen rows
+ * it covers, and puts them back when it closes.
+ */
+#include <string.h>
+
+#include "os/os.h"
+#include "ui/form.h"
+
+static void close_saved(bool saved)
+{
+    if (saved) {
+        ui_fb_restore_rows();
+    } else {
+        /* The save slot was busy (nested modal): let the app repaint. */
+        evt_post_simple(EVT_REDRAW);
+    }
+}
+
+bool ui_modal_get(evt_t *e, int32_t timeout_ms)
+{
+    for (;;) {
+        ui_fb_flush();
+        evt_get(e, timeout_ms);
+        if (e->type == EVT_APP_STOP) {
+            evt_post(e); /* leave it for the app loop */
+            return false;
+        }
+        if (os_sys_handle(e)) {
+            continue;
+        }
+        return true;
+    }
+}
+
+/* ---- Popup list ------------------------------------------------------------------------ */
+
+int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
+{
+    const ui_font_t *fn = &ui_font_std;
+    int rows = list->count < max_rows ? list->count : max_rows;
+    if (rows <= 0) {
+        return -1;
+    }
+    r.h = (int16_t)(rows * fn->line_height + 2);
+    if (r.y + r.h > UI_APP_AREA_H - 2) {
+        r.y = (int16_t)(UI_APP_AREA_H - 2 - r.h);
+    }
+    if (r.y < 0) {
+        r.y = 0;
+    }
+    /* Show the current choice. */
+    if (list->sel >= 0) {
+        if (list->sel < list->top || list->sel >= list->top + rows) {
+            list->top = (int16_t)(list->sel - rows / 2);
+        }
+    }
+    if (list->top > list->count - rows) {
+        list->top = (int16_t)(list->count - rows);
+    }
+    if (list->top < 0) {
+        list->top = 0;
+    }
+
+    ui_widget_t w = {.id = 0, .kind = UI_LIST, .r = r, .data = list};
+    bool saved = ui_fb_save_rows(r.y, r.y + r.h);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_MENU_BG));
+    ui_widget_draw(NULL, &w, false);
+    ui_draw_shadow(r, ui_role(UI_ROLE_MENU_FRAME));
+
+    int result = -1, hilite = -1;
+    bool down_inside = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_PEN_DOWN || e.type == EVT_PEN_MOVE) {
+            bool inside = ui_rect_contains(&r, e.pen.x, e.pen.y);
+            if (e.type == EVT_PEN_DOWN) {
+                down_inside = inside;
+                if (!inside) {
+                    break; /* tap outside: cancel */
+                }
+            }
+            int row = inside ? ui_list_row_at(&w, e.pen.x, e.pen.y) : -1;
+            if (e.type == EVT_PEN_DOWN && (row == UI_LIST_ARROW_UP || row == UI_LIST_ARROW_DOWN)) {
+                ui_list_scroll(&w, row == UI_LIST_ARROW_UP ? -1 : 1);
+                down_inside = false;
+                continue;
+            }
+            if (row < 0) {
+                row = -1;
+            }
+            if (row != hilite && down_inside) {
+                hilite = row;
+                ui_list_draw_rows(&w, hilite);
+            }
+        } else if (e.type == EVT_PEN_UP && down_inside) {
+            if (hilite >= 0 && ui_rect_contains(&r, e.pen.x, e.pen.y)) {
+                result = hilite;
+                break;
+            }
+            down_inside = false;
+        } else if (e.type == EVT_KEY_DOWN &&
+                   (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
+            int dir = e.key.code == KEY_UP ? -1 : 1;
+            hilite = hilite < 0 ? (list->sel >= 0 ? list->sel : 0) : hilite + dir;
+            hilite = hilite < 0 ? 0 : (hilite >= list->count ? list->count - 1 : hilite);
+            if (hilite < list->top) {
+                list->top = (int16_t)hilite;
+            } else if (hilite >= list->top + rows) {
+                list->top = (int16_t)(hilite - rows + 1);
+            }
+            ui_list_draw_rows(&w, hilite);
+        } else if (e.type == EVT_CHAR && e.key.code == '\n' && hilite >= 0) {
+            result = hilite;
+            break;
+        }
+    }
+    close_saved(saved);
+    return result;
+}
+
+/* ---- Menu bar -------------------------------------------------------------------------- */
+
+#define MENU_BAR_H  18
+#define MENU_ROW_H  16
+#define MENU_SEP_H  7
+#define MENU_PAD    8
+
+static int menu_title_x(const ui_menubar_t *mb, int index)
+{
+    int x = 2;
+    for (int i = 0; i < index; i++) {
+        x += ui_text_width(&ui_font_bold, mb->menus[i].title) + 2 * MENU_PAD;
+    }
+    return x;
+}
+
+static int menu_shortcut_w(void)
+{
+    return ui_text_width(&ui_font_std, "/W");
+}
+
+static ui_rect_t menu_pull_rect(const ui_menubar_t *mb, int index)
+{
+    const ui_menu_t *m = &mb->menus[index];
+    int w = 0, h = 2;
+    for (int i = 0; i < m->count; i++) {
+        const ui_menu_item_t *it = &m->items[i];
+        if (it->id == 0) {
+            h += MENU_SEP_H;
+            continue;
+        }
+        int iw = ui_text_width(&ui_font_std, it->label) + (it->shortcut ? 12 + menu_shortcut_w() : 0);
+        w = iw > w ? iw : w;
+        h += MENU_ROW_H;
+    }
+    w += 2 * MENU_PAD;
+    int x = menu_title_x(mb, index) - 2;
+    if (x + w > UI_FB_WIDTH - 2) {
+        x = UI_FB_WIDTH - 2 - w;
+    }
+    return ui_rect(x < 0 ? 0 : x, MENU_BAR_H - 1, w, h);
+}
+
+static int menu_item_y(const ui_menu_t *m, int item, ui_rect_t pr)
+{
+    int y = pr.y + 1;
+    for (int i = 0; i < item; i++) {
+        y += m->items[i].id ? MENU_ROW_H : MENU_SEP_H;
+    }
+    return y;
+}
+
+static void menu_draw_item(const ui_menu_t *m, int i, ui_rect_t pr, bool hilite)
+{
+    const ui_menu_item_t *it = &m->items[i];
+    int y = menu_item_y(m, i, pr);
+    if (it->id == 0) {
+        ui_draw_dotted_hline(pr.x + 2, y + MENU_SEP_H / 2, pr.w - 4, ui_role(UI_ROLE_MENU_FRAME));
+        return;
+    }
+    ui_rect_t row = {pr.x + 1, y, pr.w - 2, MENU_ROW_H};
+    ui_fb_fill_rect(row.x, row.y, row.w, row.h,
+                    ui_role(hilite ? UI_ROLE_SELECT_BG : UI_ROLE_MENU_BG));
+    ui_color_t fg = ui_role(hilite ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT);
+    int ty = ui_text_center_y(&ui_font_std, row.y, row.h);
+    ui_text_draw(&ui_font_std, row.x + MENU_PAD - 1, ty, it->label, fg);
+    if (it->shortcut) {
+        char sc[3] = {'/', it->shortcut, 0};
+        ui_text_draw(&ui_font_std, row.x + row.w - MENU_PAD - menu_shortcut_w(), ty, sc, fg);
+    }
+}
+
+static void menu_draw(const ui_menubar_t *mb, int open, int hilite)
+{
+    /* Bar. */
+    ui_rect_t bar = {0, 0, UI_FB_WIDTH, MENU_BAR_H};
+    ui_fb_fill_rect(bar.x, bar.y, bar.w, bar.h, ui_role(UI_ROLE_MENU_BG));
+    ui_fb_rect(bar.x, bar.y, bar.w, bar.h, ui_role(UI_ROLE_MENU_FRAME));
+    for (int i = 0; i < mb->count; i++) {
+        int x = menu_title_x(mb, i);
+        int tw = ui_text_width(&ui_font_bold, mb->menus[i].title);
+        bool sel = i == open;
+        if (sel) {
+            ui_fb_fill_rect(x, 2, tw + 2 * MENU_PAD - 2, MENU_BAR_H - 4,
+                            ui_role(UI_ROLE_SELECT_BG));
+        }
+        ui_text_draw(&ui_font_bold, x + MENU_PAD - 1, ui_text_center_y(&ui_font_bold, 0, MENU_BAR_H),
+                     mb->menus[i].title, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT));
+    }
+    /* Pull-down. */
+    const ui_menu_t *m = &mb->menus[open];
+    ui_rect_t pr = menu_pull_rect(mb, open);
+    ui_fb_fill_rect(pr.x, pr.y, pr.w, pr.h, ui_role(UI_ROLE_MENU_BG));
+    ui_fb_rect(pr.x, pr.y, pr.w, pr.h, ui_role(UI_ROLE_MENU_FRAME));
+    ui_draw_shadow(pr, ui_role(UI_ROLE_MENU_FRAME));
+    for (int i = 0; i < m->count; i++) {
+        menu_draw_item(m, i, pr, i == hilite);
+    }
+}
+
+static int menu_title_at(const ui_menubar_t *mb, int x, int y)
+{
+    if (y < 0 || y >= MENU_BAR_H) {
+        return -1;
+    }
+    for (int i = 0; i < mb->count; i++) {
+        int x0 = menu_title_x(mb, i);
+        int w = ui_text_width(&ui_font_bold, mb->menus[i].title) + 2 * MENU_PAD;
+        if (x >= x0 - 2 && x < x0 + w - 2) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int menu_item_at(const ui_menu_t *m, ui_rect_t pr, int x, int y)
+{
+    if (!ui_rect_contains(&pr, x, y)) {
+        return -1;
+    }
+    for (int i = 0; i < m->count; i++) {
+        int iy = menu_item_y(m, i, pr);
+        int h = m->items[i].id ? MENU_ROW_H : MENU_SEP_H;
+        if (y >= iy && y < iy + h) {
+            return m->items[i].id ? i : -1;
+        }
+    }
+    return -1;
+}
+
+uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
+{
+    if (!mb || mb->count == 0) {
+        return 0;
+    }
+    int open = (first && *first < mb->count) ? *first : 0;
+    int max_h = MENU_BAR_H;
+    for (int i = 0; i < mb->count; i++) {
+        ui_rect_t pr = menu_pull_rect(mb, i);
+        if (pr.y + pr.h + 1 > max_h) {
+            max_h = pr.y + pr.h + 1;
+        }
+    }
+    bool saved = ui_fb_save_rows(0, max_h);
+    int hilite = -1;
+    menu_draw(mb, open, hilite);
+
+    uint16_t result = 0;
+    bool tracking = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_KEY_DOWN && e.key.code == KEY_MENU) {
+            break;
+        }
+        if (e.type != EVT_PEN_DOWN && e.type != EVT_PEN_MOVE && e.type != EVT_PEN_UP) {
+            continue;
+        }
+        int x = e.pen.x, y = e.pen.y;
+        const ui_menu_t *m = &mb->menus[open];
+        ui_rect_t pr = menu_pull_rect(mb, open);
+        int t = menu_title_at(mb, x, y);
+        int item = menu_item_at(m, pr, x, y);
+        if (e.type == EVT_PEN_DOWN) {
+            if (t < 0 && !ui_rect_contains(&pr, x, y)) {
+                break; /* tap outside closes the menu */
+            }
+            tracking = true;
+        }
+        if (!tracking) {
+            continue;
+        }
+        if (t >= 0 && t != open) {
+            open = t;
+            hilite = -1;
+            if (saved) {
+                ui_fb_peek_rows();
+            }
+            menu_draw(mb, open, hilite);
+            continue;
+        }
+        if (e.type == EVT_PEN_UP) {
+            tracking = false;
+            if (item >= 0) {
+                result = m->items[item].id;
+                break;
+            }
+        } else if (item != hilite) {
+            if (hilite >= 0) {
+                menu_draw_item(m, hilite, pr, false);
+            }
+            hilite = item;
+            if (hilite >= 0) {
+                menu_draw_item(m, hilite, pr, true);
+            }
+        }
+    }
+    if (first) {
+        *first = (uint8_t)open;
+    }
+    close_saved(saved);
+    return result;
+}
+
+/* ---- Alerts ---------------------------------------------------------------------------- */
+
+#define ALERT_MARGIN  2
+#define ALERT_TITLE_H 17
+#define ALERT_ICON    24
+#define ALERT_BTN_H   18
+#define ALERT_MAX_BTN 4
+
+static void draw_alert_icon(ui_alert_kind_t kind, int x, int y)
+{
+    int c = ALERT_ICON / 2;
+    ui_color_t ink = ui_role(kind >= UI_ALERT_WARNING ? UI_ROLE_ALERT_ICON : UI_ROLE_FRAME);
+    ui_color_t paper = ui_role(UI_ROLE_FORM_BG);
+    const char *glyph = "i";
+    switch (kind) {
+    case UI_ALERT_INFO:
+        ui_fill_circle(x + c, y + c, c - 1, ink);
+        break;
+    case UI_ALERT_CONFIRM:
+        ui_fill_circle(x + c, y + c, c - 1, ink);
+        glyph = "?";
+        break;
+    case UI_ALERT_WARNING:
+        /* Triangle. */
+        for (int i = 0; i < ALERT_ICON - 2; i++) {
+            int half = i / 2 + 1;
+            ui_fb_hline(x + c - half, y + 1 + i, 2 * half, ink);
+        }
+        glyph = "!";
+        break;
+    case UI_ALERT_ERROR: {
+        /* Octagon. */
+        int cut = 7;
+        for (int i = 0; i < ALERT_ICON; i++) {
+            int inset = i < cut ? cut - i : (i >= ALERT_ICON - cut ? i - (ALERT_ICON - cut - 1) : 0);
+            ui_fb_hline(x + inset, y + i, ALERT_ICON - 2 * inset, ink);
+        }
+        glyph = "!";
+        break;
+    }
+    }
+    const ui_font_t *f = &ui_font_bold;
+    int gy = kind == UI_ALERT_WARNING ? y + 5 : y + (ALERT_ICON - f->cap_height) / 2 - 1;
+    ui_text_draw(f, x + c - ui_text_width(f, glyph) / 2, gy, glyph, paper);
+}
+
+typedef struct {
+    int x, y;
+} alert_wrap_t;
+
+static void alert_line(void *ctx, const char *start, int len)
+{
+    alert_wrap_t *a = ctx;
+    ui_text_draw_n(&ui_font_std, a->x, a->y, start, len, ui_role(UI_ROLE_TEXT));
+    a->y += ui_font_std.line_height;
+}
+
+int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const char *buttons)
+{
+    /* Split "OK|Cancel" into labels. */
+    char labels[ALERT_MAX_BTN][24];
+    int nb = 0;
+    const char *p = buttons ? buttons : "OK";
+    while (*p && nb < ALERT_MAX_BTN) {
+        size_t n = strcspn(p, "|");
+        size_t m = n < sizeof(labels[0]) - 1 ? n : sizeof(labels[0]) - 1;
+        memcpy(labels[nb], p, m);
+        labels[nb][m] = '\0';
+        nb++;
+        p += n;
+        if (*p == '|') {
+            p++;
+        }
+    }
+
+    int w = UI_FB_WIDTH - 2 * ALERT_MARGIN;
+    int text_x = ALERT_MARGIN + 10 + ALERT_ICON + 10;
+    int text_w = ALERT_MARGIN + w - 8 - text_x;
+    int lines = ui_text_wrap(&ui_font_std, message ? message : "", text_w, NULL, NULL);
+    int body = lines * ui_font_std.line_height;
+    if (body < ALERT_ICON + 2) {
+        body = ALERT_ICON + 2;
+    }
+    int h = ALERT_TITLE_H + 8 + body + 10 + ALERT_BTN_H + 8;
+    ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, w, h};
+
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H),
+                          title ? title : "", ui_role(UI_ROLE_TITLE_TEXT));
+    int by = r.y + ALERT_TITLE_H + 8;
+    draw_alert_icon(kind, ALERT_MARGIN + 10, by);
+    alert_wrap_t wc = {text_x, by};
+    ui_text_wrap(&ui_font_std, message ? message : "", text_w, alert_line, &wc);
+
+    ui_widget_t btn[ALERT_MAX_BTN];
+    int bx = r.x + 8;
+    int bty = r.y + r.h - 8 - ALERT_BTN_H;
+    for (int i = 0; i < nb; i++) {
+        int bw = ui_text_width(&ui_font_std, labels[i]) + 20;
+        if (bw < 46) {
+            bw = 46;
+        }
+        btn[i] = (ui_widget_t){.id = (uint16_t)(i + 1), .kind = UI_BUTTON,
+                               .r = ui_rect(bx, bty, bw, ALERT_BTN_H), .text = labels[i]};
+        ui_widget_draw(NULL, &btn[i], false);
+        bx += bw + 6;
+    }
+
+    int result = -1, track = -1;
+    bool inside = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_PEN_DOWN) {
+            for (int i = 0; i < nb; i++) {
+                if (ui_rect_contains(&btn[i].r, e.pen.x, e.pen.y)) {
+                    track = i;
+                    inside = true;
+                    ui_widget_draw(NULL, &btn[i], true);
+                }
+            }
+        } else if (e.type == EVT_PEN_MOVE && track >= 0) {
+            bool in = ui_rect_contains(&btn[track].r, e.pen.x, e.pen.y);
+            if (in != inside) {
+                inside = in;
+                ui_widget_draw(NULL, &btn[track], in);
+            }
+        } else if (e.type == EVT_PEN_UP && track >= 0) {
+            ui_widget_draw(NULL, &btn[track], false);
+            if (ui_rect_contains(&btn[track].r, e.pen.x, e.pen.y)) {
+                result = track;
+                break;
+            }
+            track = -1;
+        } else if (e.type == EVT_CHAR && e.key.code == '\n') {
+            result = 0; /* return chooses the default (first) button */
+            break;
+        }
+    }
+    close_saved(saved);
+    return result;
+}

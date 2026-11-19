@@ -70,6 +70,15 @@ bool ui_fb_is_dirty(void);
 /* Send dirty rows to the display, one hal_lcd_flush() per contiguous run. */
 void ui_fb_flush(void);
 
+/*
+ * Save-behind for modal UI (menus, alerts, popup lists): copies whole rows y0..y1 so they
+ * can be put back when the modal closes. One slot, up to UI_APP_AREA_H rows. Returns
+ * false if the slot is in use or the range is too big; the caller then repaints instead.
+ */
+bool ui_fb_save_rows(int y0, int y1);
+void ui_fb_restore_rows(void);
+void ui_fb_peek_rows(void); /* put the saved rows back but keep the slot */
+
 /* Color mode (user setting). Switching repaints the whole panel. */
 void ui_set_color_mode(bool color);
 bool ui_color_mode(void);

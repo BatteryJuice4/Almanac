@@ -8,6 +8,9 @@ static uint32_t s_dirty[(UI_FB_HEIGHT + 31) / 32]; /* one bit per row */
 static bool s_any_dirty;
 static bool s_color_mode = false;
 
+static uint8_t s_save[UI_APP_AREA_H * UI_FB_WIDTH / 2];
+static int s_save_y0 = -1, s_save_y1 = -1; /* y0 < 0: slot free */
+
 /* Clip rectangle as half-open bounds. */
 static int s_cx0, s_cy0, s_cx1 = UI_FB_WIDTH, s_cy1 = UI_FB_HEIGHT;
 
@@ -275,6 +278,37 @@ void ui_fb_line(int x0, int y0, int x1, int y1, ui_color_t c)
 void ui_fb_clear(ui_color_t c)
 {
     ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_FB_HEIGHT, c);
+}
+
+/* ---- Save-behind ----------------------------------------------------------------------- */
+
+bool ui_fb_save_rows(int y0, int y1)
+{
+    y0 = clampi(y0, 0, UI_FB_HEIGHT - 1);
+    y1 = clampi(y1, 0, UI_FB_HEIGHT - 1);
+    if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_AREA_H) {
+        return false;
+    }
+    memcpy(s_save, &s_fb[y0 * UI_FB_WIDTH / 2], (size_t)(y1 - y0 + 1) * UI_FB_WIDTH / 2);
+    s_save_y0 = y0;
+    s_save_y1 = y1;
+    return true;
+}
+
+void ui_fb_peek_rows(void)
+{
+    if (s_save_y0 < 0) {
+        return;
+    }
+    memcpy(&s_fb[s_save_y0 * UI_FB_WIDTH / 2], s_save,
+           (size_t)(s_save_y1 - s_save_y0 + 1) * UI_FB_WIDTH / 2);
+    ui_fb_mark_dirty(s_save_y0, s_save_y1);
+}
+
+void ui_fb_restore_rows(void)
+{
+    ui_fb_peek_rows();
+    s_save_y0 = s_save_y1 = -1;
 }
 
 /* ---- Color mode ------------------------------------------------------------------------ */

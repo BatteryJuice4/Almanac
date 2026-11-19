@@ -1,0 +1,28 @@
+# themes: both
+# Buttons, push buttons, check boxes, repeat buttons, labels, popup list, menu bar.
+app gallery
+key right
+check controls_$THEME
+down 34 33              # hold OK: pressed look
+check button_pressed_$THEME
+up 34 33
+tap 82 59               # Week
+tap 20 104              # Alarm on
+tap 20 84               # Show completed off
+down 136 153            # hold +: 1 at once, then every 100 ms after 400 ms
+wait 1000
+up 136 153
+check controls_changed_$THEME
+tap 150 128             # open the category popup
+check popup_$THEME
+tap 150 160             # choose Personal
+check popup_chosen_$THEME
+key menu
+check menu_$THEME
+tap 82 9                # switch to the Edit menu
+check menu_edit_$THEME
+key menu                # close: the screen underneath comes back
+check popup_chosen_$THEME
+tap 40 8                # tapping the title tab also opens the menu
+tap 60 40               # New Item
+check popup_chosen_$THEME
