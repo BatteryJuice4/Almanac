@@ -1,8 +1,11 @@
 /*
  * fb.h — 240x400 palette framebuffer (4 bits per pixel, 48,000 bytes).
  *
- * Drawing marks rows dirty; ui_fb_flush() sends only the dirty rows to the panel, which
- * matches how the memory-in-pixel LCD is updated (whole lines at a time).
+ * Drawing marks rows dirty; ui_fb_flush() sends only the dirty rows to the panel, one
+ * contiguous run at a time, which matches how the memory-in-pixel LCD is updated (whole
+ * lines at a time, any subset of lines per transfer).
+ *
+ * Every primitive is clipped to the current clip rectangle (the whole screen by default).
  */
 #ifndef PDA_UI_FB_H
 #define PDA_UI_FB_H
@@ -22,6 +25,18 @@
 #define UI_SILKSCREEN_Y      240 /* y 240..399: silkscreen / input area */
 #define UI_SILKSCREEN_HEIGHT 160
 
+typedef struct {
+    int16_t x, y, w, h;
+} ui_rect_t;
+
+static inline bool ui_rect_contains(const ui_rect_t *r, int x, int y)
+{
+    return x >= r->x && y >= r->y && x < r->x + r->w && y < r->y + r->h;
+}
+
+/* Intersection of a and b; w/h are 0 if they do not overlap. */
+ui_rect_t ui_rect_intersect(ui_rect_t a, ui_rect_t b);
+
 void ui_fb_init(void);
 const uint8_t *ui_fb_pixels(void);
 
@@ -34,12 +49,25 @@ void ui_fb_rect(int x, int y, int w, int h, ui_color_t c); /* 1-pixel outline */
 void ui_fb_line(int x0, int y0, int x1, int y1, ui_color_t c);
 void ui_fb_clear(ui_color_t c);
 
-/* Dirty tracking. */
-void ui_fb_mark_dirty(int y0, int y1);
+/* 50% checkerboard of `c` over the rectangle (the classic "gray" on a 1-bit screen). */
+void ui_fb_fill_dither(int x, int y, int w, int h, ui_color_t c);
+
+/*
+ * Draw a 1-bit bitmap: set bits are drawn in `fg`, clear bits are left untouched.
+ * Rows are `stride` bytes long, most significant bit first.
+ */
+void ui_fb_bitmap(int x, int y, const uint8_t *bits, int w, int h, int stride, ui_color_t fg);
+
+/* Clipping. NULL restores the whole screen. The rectangle is intersected with the screen. */
+void ui_fb_set_clip(const ui_rect_t *r);
+ui_rect_t ui_fb_get_clip(void);
+
+/* Dirty tracking (per row). */
+void ui_fb_mark_dirty(int y0, int y1); /* inclusive */
 void ui_fb_mark_all_dirty(void);
 bool ui_fb_is_dirty(void);
 
-/* Send dirty rows to the display (no-op without a display). */
+/* Send dirty rows to the display, one hal_lcd_flush() per contiguous run. */
 void ui_fb_flush(void);
 
 /* Color mode (user setting). Switching repaints the whole panel. */

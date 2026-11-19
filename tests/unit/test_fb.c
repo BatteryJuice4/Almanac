@@ -69,5 +69,76 @@ int main(void)
     CHECK_EQ(g_fake_flush_y0, 0);
     CHECK_EQ(g_fake_flush_y1, UI_FB_HEIGHT - 1);
 
+    /* Two separate changes flush as two runs, not everything in between. */
+    int calls = g_fake_flush_calls;
+    ui_fb_set_pixel(0, 10, UI_BLACK);
+    ui_fb_fill_rect(0, 300, 4, 2, UI_BLACK);
+    ui_fb_flush();
+    CHECK_EQ(g_fake_flush_calls, calls + 2);
+    CHECK_EQ(g_fake_flush_y0, 300); /* last run */
+    CHECK_EQ(g_fake_flush_y1, 301);
+
+    /* Clip rectangle. */
+    ui_fb_clear(UI_WHITE);
+    ui_fb_flush();
+    ui_rect_t clip = {20, 20, 10, 10};
+    ui_fb_set_clip(&clip);
+    ui_fb_fill_rect(0, 0, 100, 100, UI_BLACK);
+    ui_fb_set_pixel(5, 5, UI_BLACK);
+    ui_fb_line(0, 25, 100, 25, UI_RED);
+    CHECK_EQ(ui_fb_get_pixel(19, 20), UI_WHITE);
+    CHECK_EQ(ui_fb_get_pixel(20, 20), UI_BLACK);
+    CHECK_EQ(ui_fb_get_pixel(29, 29), UI_BLACK);
+    CHECK_EQ(ui_fb_get_pixel(30, 29), UI_WHITE);
+    CHECK_EQ(ui_fb_get_pixel(5, 5), UI_WHITE);
+    CHECK_EQ(ui_fb_get_pixel(25, 25), UI_RED);
+    CHECK_EQ(ui_fb_get_pixel(31, 25), UI_WHITE);
+    ui_fb_flush();
+    CHECK_EQ(g_fake_flush_y0, 20);
+    CHECK_EQ(g_fake_flush_y1, 29);
+    ui_rect_t got = ui_fb_get_clip();
+    CHECK_EQ(got.x, 20);
+    CHECK_EQ(got.w, 10);
+    ui_rect_t off = {230, 390, 50, 50}; /* clamped to the screen */
+    ui_fb_set_clip(&off);
+    got = ui_fb_get_clip();
+    CHECK_EQ(got.w, 10);
+    CHECK_EQ(got.h, 10);
+    ui_fb_set_clip(NULL);
+    got = ui_fb_get_clip();
+    CHECK_EQ(got.w, UI_FB_WIDTH);
+    CHECK_EQ(got.h, UI_FB_HEIGHT);
+
+    /* Rect intersection. */
+    ui_rect_t a = {0, 0, 10, 10}, b = {5, 8, 10, 10};
+    ui_rect_t i = ui_rect_intersect(a, b);
+    CHECK_EQ(i.x, 5);
+    CHECK_EQ(i.y, 8);
+    CHECK_EQ(i.w, 5);
+    CHECK_EQ(i.h, 2);
+    ui_rect_t far = {50, 50, 1, 1};
+    CHECK_EQ(ui_rect_intersect(a, far).w, 0);
+
+    /* 1-bit bitmap: set bits drawn, clear bits transparent, MSB first, odd width. */
+    ui_fb_clear(UI_GREEN);
+    static const uint8_t bits[] = {0xA0, 0x80, /* row 0: 1010 0000 1 */
+                                   0x40, 0x00}; /* row 1: 0100 0000 0 */
+    ui_fb_bitmap(100, 100, bits, 9, 2, 2, UI_BLUE);
+    CHECK_EQ(ui_fb_get_pixel(100, 100), UI_BLUE);
+    CHECK_EQ(ui_fb_get_pixel(101, 100), UI_GREEN);
+    CHECK_EQ(ui_fb_get_pixel(102, 100), UI_BLUE);
+    CHECK_EQ(ui_fb_get_pixel(108, 100), UI_BLUE);
+    CHECK_EQ(ui_fb_get_pixel(101, 101), UI_BLUE);
+    CHECK_EQ(ui_fb_get_pixel(100, 101), UI_GREEN);
+
+    /* Dither: pixels with even x + y, so adjacent fills line up. */
+    ui_fb_clear(UI_WHITE);
+    ui_fb_fill_dither(11, 11, 4, 4, UI_BLACK);
+    CHECK_EQ(ui_fb_get_pixel(11, 11), UI_BLACK);
+    CHECK_EQ(ui_fb_get_pixel(12, 11), UI_WHITE);
+    CHECK_EQ(ui_fb_get_pixel(11, 12), UI_WHITE);
+    CHECK_EQ(ui_fb_get_pixel(12, 12), UI_BLACK);
+    CHECK_EQ(ui_fb_get_pixel(15, 15), UI_WHITE); /* outside */
+
     TEST_MAIN_END();
 }
