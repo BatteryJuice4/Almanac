@@ -161,7 +161,11 @@ tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial con
 
 Simulator controls and the script language are documented in `sim/README.md`.
 The firmware's USB serial console accepts `help`, `status`, `sleep <ms>`, `tap`, `key`,
-`reboot`, `bootsel`.
+`app <name>`, `reboot`, `bootsel`.
+
+After editing `assets/fonts/*.font`, run `tools/fontconv.py` (a ctest fails if
+`assets/gen/fonts.c` is stale). The hidden `gallery` app (`--app gallery`) shows every
+font and widget; screenshot tests drive it.
 
 ---
 
@@ -298,14 +302,17 @@ Each phase lists what "done" means. Check boxes as they are completed.
   board LEDs/regulators, noted in the log) and the device wakes in < 100 ms.
 
 ### Phase 3 — UI toolkit (in simulator)
-- [ ] Framebuffer + dirty-rect partial updates.
-- [ ] Original bitmap fonts (small, bold, large) at native resolution.
-- [ ] Theme system (mono + color) and a Settings toggle that switches live.
-- [ ] Widgets from §4, menus, alerts, title tab.
-- [ ] Silkscreen area with soft buttons.
-- [ ] Launcher (app grid) in the Palm 3.x style.
+- [x] Framebuffer + dirty-rect partial updates. (Per-row dirty runs: the panel updates
+      whole lines, so rows are the useful granularity.)
+- [x] Original bitmap fonts (small, bold, large) at native resolution. (Plus std; sources
+      in `assets/fonts/`, `tools/fontconv.py` generates `assets/gen/fonts.c`.)
+- [x] Theme system (mono + color) and a Settings toggle that switches live.
+- [x] Widgets from §4, menus, alerts, title tab.
+- [x] Silkscreen area with soft buttons.
+- [x] Launcher (app grid) in the Palm 3.x style.
 - **Done when:** screenshot tests of every widget pass **in both mono and color themes**,
-  and the launcher opens/closes a stub app.
+  and the launcher opens/closes a stub app. (Done 2026-11-18 in the simulator:
+  `tests/ui/{controls,fields,lists,alerts,launcher,settings}.txt`.)
 
 ### Phase 4 — Storage and core apps
 - [ ] LittleFS + microSD FAT; settings store.

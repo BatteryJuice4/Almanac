@@ -133,5 +133,5 @@ const os_app_t testpattern_app = {
     .title = "Test Pattern",
     .start = tp_start,
     .handle = tp_handle,
-    .flags = OS_APP_HIDDEN,
+    .flags = OS_APP_HIDDEN | OS_APP_FULLSCREEN,
 };

@@ -308,6 +308,14 @@ static evt_key_t map_key(SDL_Keycode k)
         return KEY_LEFT;
     case SDLK_RIGHT:
         return KEY_RIGHT;
+    case SDLK_h:
+        return KEY_HOME;
+    case SDLK_TAB:
+        return KEY_MENU;
+    case SDLK_c:
+        return KEY_CALC;
+    case SDLK_f:
+        return KEY_FIND;
     default:
         return KEY_NONE;
     }

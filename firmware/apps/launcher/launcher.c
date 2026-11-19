@@ -1,0 +1,216 @@
+/*
+ * launcher — the home screen. Four columns of icons with their names; tap one to open
+ * the app. The title tab shows the time. Up/down buttons or the scroll bar page through
+ * the grid when there are more than twelve apps.
+ */
+#include "apps/launcher/launcher.h"
+
+#include <stdio.h>
+
+#include "apps/apps.h"
+#include "apps/icons.h"
+#include "hal.h"
+#include "ui/form.h"
+
+#define COLS    4
+#define ROWS    3
+#define CELL_W  57
+#define CELL_H  66
+#define GRID_X  1
+#define GRID_Y  22
+#define MAX_APPS 32
+
+enum { ID_GRID = 1, ID_SCROLL };
+
+static const os_app_t *s_apps[MAX_APPS];
+static int s_count;
+static int s_top_row;
+static int s_pressed = -1; /* app index under the pen */
+static int s_down = -1;    /* app index the pen went down on */
+static char s_title[16];
+
+static void grid_draw(ui_widget_t *w);
+static bool grid_handle(ui_widget_t *w, const evt_t *e);
+
+static ui_gadget_t s_grid = {grid_draw, grid_handle};
+static ui_scroll_t s_scroll;
+
+static ui_widget_t s_w[] = {
+    {ID_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, COLS * CELL_W, ROWS * CELL_H}, NULL, NULL, 0,
+     &s_grid},
+    {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, ROWS * CELL_H}, NULL, NULL, 0, &s_scroll},
+};
+
+static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 2};
+
+void launcher_format_time(int64_t secs, char *out, int size)
+{
+    int64_t day = secs % 86400;
+    if (day < 0) {
+        day += 86400;
+    }
+    int h = (int)(day / 3600), m = (int)(day / 60 % 60);
+    int h12 = h % 12 == 0 ? 12 : h % 12;
+    snprintf(out, (size_t)size, "%d:%02d %s", h12, m, h < 12 ? "am" : "pm");
+}
+
+static void cell_origin(int index, int *x, int *y)
+{
+    int slot = index - s_top_row * COLS;
+    *x = GRID_X + (slot % COLS) * CELL_W;
+    *y = GRID_Y + (slot / COLS) * CELL_H;
+}
+
+static void draw_cell(int index)
+{
+    int x, y;
+    cell_origin(index, &x, &y);
+    bool sel = index == s_pressed;
+    const os_app_t *app = s_apps[index];
+    ui_rect_t r = ui_rect(x + 1, y + 1, CELL_W - 2, CELL_H - 4);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    if (sel) {
+        ui_fill_round_rect(r, 3, ui_role(UI_ROLE_SELECT_BG));
+    }
+    int ix = x + (CELL_W - ICON_SIZE) / 2, iy = y + 6;
+    if (app->draw_icon) {
+        app->draw_icon(ix, iy, sel);
+    } else {
+        icon_generic(ix, iy, sel);
+    }
+    const ui_font_t *f = &ui_font_std;
+    const char *t = app->label ? app->label : (app->title ? app->title : app->name);
+    int tw = ui_text_width(f, t);
+    int maxw = CELL_W + 1; /* may touch the gap between cells */
+    int tx = tw > maxw ? x - 1 : x + (CELL_W - tw) / 2;
+    ui_text_draw_trunc(f, tx, y + 42, t, maxw, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+}
+
+static void grid_draw(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    int first = s_top_row * COLS;
+    for (int i = first; i < s_count && i < first + COLS * ROWS; i++) {
+        draw_cell(i);
+    }
+}
+
+static int app_at(int x, int y)
+{
+    if (x < GRID_X || y < GRID_Y || x >= GRID_X + COLS * CELL_W || y >= GRID_Y + ROWS * CELL_H) {
+        return -1;
+    }
+    int i = (s_top_row + (y - GRID_Y) / CELL_H) * COLS + (x - GRID_X) / CELL_W;
+    return i < s_count ? i : -1;
+}
+
+static bool grid_handle(ui_widget_t *w, const evt_t *e)
+{
+    (void)w;
+    int i = app_at(e->pen.x, e->pen.y);
+    switch (e->type) {
+    case EVT_PEN_DOWN:
+        s_down = s_pressed = i;
+        if (i >= 0) {
+            draw_cell(i);
+        }
+        return true;
+    case EVT_PEN_MOVE:
+        if (s_down >= 0 && (i == s_down) != (s_pressed == s_down)) {
+            s_pressed = i == s_down ? i : -1;
+            draw_cell(s_down);
+        }
+        return true;
+    case EVT_PEN_UP:
+        if (s_down >= 0) {
+            s_pressed = -1;
+            draw_cell(s_down);
+            if (i == s_down) {
+                os_switch_app(s_apps[i]);
+            }
+        }
+        s_down = -1;
+        return true;
+    default:
+        return false;
+    }
+}
+
+static int total_rows(void)
+{
+    return (s_count + COLS - 1) / COLS;
+}
+
+static void update_scroll(void)
+{
+    int max = total_rows() - ROWS;
+    ui_scroll_set(&s_form, ID_SCROLL, s_top_row, 0, max > 0 ? max : 0, ROWS - 1);
+}
+
+static void set_top_row(int row)
+{
+    int max = total_rows() - ROWS;
+    row = row > max ? max : row;
+    row = row < 0 ? 0 : row;
+    if (row != s_top_row) {
+        s_top_row = row;
+        ui_form_draw_widget(&s_form, ID_GRID);
+        update_scroll();
+    }
+}
+
+/* Redraws the time in the tab and schedules the next refresh at the minute boundary. */
+static void refresh_clock(bool draw)
+{
+    int64_t now = hal_rtc_get();
+    launcher_format_time(now, s_title, sizeof(s_title));
+    if (draw) {
+        ui_draw_title(s_title);
+    }
+    int64_t into = now % 60;
+    os_set_timeout((int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000));
+}
+
+static void launcher_start(void)
+{
+    s_count = 0;
+    for (int i = 0; i < apps_builtin_count && s_count < MAX_APPS; i++) {
+        if (!(apps_builtin[i]->flags & OS_APP_HIDDEN)) {
+            s_apps[s_count++] = apps_builtin[i];
+        }
+    }
+    s_pressed = s_down = -1;
+    s_scroll.value = (int16_t)s_top_row;
+    refresh_clock(false);
+    ui_form_draw(&s_form);
+    update_scroll();
+}
+
+static void launcher_handle(const evt_t *e)
+{
+    if (e->type == EVT_NIL) {
+        refresh_clock(true);
+        return;
+    }
+    if (e->type == EVT_REDRAW) {
+        ui_form_draw(&s_form);
+        update_scroll();
+        return;
+    }
+    if (ui_form_handle(&s_form, e)) {
+        return;
+    }
+    if (e->type == EVT_SCL_CHANGED) {
+        set_top_row(e->ctl.value);
+    } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+        set_top_row(s_top_row + (e->key.code == KEY_UP ? -(ROWS - 1) : ROWS - 1));
+    }
+}
+
+const os_app_t launcher_app = {
+    .name = "launcher",
+    .title = "Applications",
+    .start = launcher_start,
+    .handle = launcher_handle,
+    .flags = OS_APP_HIDDEN,
+};

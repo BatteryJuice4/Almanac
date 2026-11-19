@@ -1,4 +1,5 @@
 # Phase 0 test pattern in both themes.
+app testpattern
 mode mono
 check testpattern_mono
 expect_pixel 45 20 black      # blue bar shows black in mono

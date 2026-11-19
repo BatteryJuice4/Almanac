@@ -16,7 +16,8 @@
 #include "pico/stdio_usb.h"
 #endif
 
-#include "apps/testpattern/testpattern.h"
+#include "apps/apps.h"
+#include "apps/launcher/launcher.h"
 #include "board.h"
 #include "hal.h"
 #include "os/os.h"
@@ -53,11 +54,12 @@ static void ui_task(void *param)
     (void)param;
     hal_pico_set_ui_task(xTaskGetCurrentTaskHandle());
     os_init();
+    apps_setup();
     if (!hal_lcd_present()) {
         LOG_I(TAG, "serial-only test mode: UI loop runs without a screen");
     }
     for (;;) {
-        os_run(&testpattern_app);
+        os_run(&launcher_app);
     }
 }
 

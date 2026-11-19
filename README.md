@@ -29,8 +29,9 @@ Arch Linux packages: `cmake ninja sdl2-compat libpng arm-none-eabi-gcc arm-none-
 firmware/hal/      hal.h: the only hardware interface shared code may use
 firmware/board/    RP2350 HAL, pins.h, FreeRTOS config, Pstate sleep, serial console
 firmware/os/       event queue, UI loop
-firmware/ui/       palette framebuffer
-firmware/apps/     apps (Phase 0: testpattern)
+firmware/ui/       framebuffer, fonts, themes, widgets, menus, alerts, silkscreen
+firmware/apps/     launcher, settings, stub apps, gallery (dev), testpattern (dev)
+assets/            font sources and generated C (tools/fontconv.py)
 sim/               SDL2 simulator (same os/ui/apps code)
 tests/unit/        host unit tests (ctest)
 tests/ui/          headless UI scripts; reference images in tests/ui/ref/
@@ -43,4 +44,4 @@ tools/             bootstrap and flashing scripts
 
 Connect to `/dev/ttyACM0` (115200, any baud works over USB CDC). Commands:
 `help`, `status`, `sleep <ms>` (Pstate with SRAM0 retained), `tap <x> <y>`, `key <name>`,
-`reboot`, `bootsel`.
+`app <name>`, `reboot`, `bootsel`.

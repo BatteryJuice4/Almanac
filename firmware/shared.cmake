@@ -16,8 +16,13 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/theme.c
     ${PDA_FIRMWARE_DIR}/ui/form.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
+    ${PDA_FIRMWARE_DIR}/ui/silk.c
     ${PDA_FIRMWARE_DIR}/apps/apps.c
+    ${PDA_FIRMWARE_DIR}/apps/icons.c
     ${PDA_FIRMWARE_DIR}/apps/gallery/gallery.c
+    ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
+    ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
+    ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )

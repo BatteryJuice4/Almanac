@@ -14,15 +14,19 @@
 
 #include "os/evt.h"
 
-#define OS_APP_HIDDEN 0x01u /* not shown in the launcher (developer/test apps) */
+#define OS_APP_HIDDEN     0x01u /* not shown in the launcher (developer/test apps) */
+#define OS_APP_FULLSCREEN 0x02u /* owns the silkscreen and every button (raw test apps) */
 
 typedef struct {
     const char *name;  /* short id, used by scripts and the console */
-    const char *title; /* shown in the launcher */
+    const char *title; /* form title and launcher name */
+    const char *label; /* shorter launcher name if the title does not fit (NULL: title) */
     void (*start)(void);
     void (*handle)(const evt_t *e);
     void (*stop)(void);
     unsigned flags; /* OS_APP_* */
+    /* Draws the 32x32 launcher icon with its top-left at x,y (NULL: generic icon). */
+    void (*draw_icon)(int x, int y, bool selected);
 } os_app_t;
 
 /* Initializes the event queue, framebuffer, and display. Safe without a display. */
@@ -38,6 +42,9 @@ void os_run(const os_app_t *first);
 /* The app a bare EVT_APP_STOP returns to (the launcher). */
 void os_set_home(const os_app_t *home);
 const os_app_t *os_home(void);
+
+/* Binds a button (app buttons, the Calc soft button) to an app it launches. */
+void os_bind_key(evt_key_t key, const os_app_t *app);
 
 /* Asks the current app to stop and starts `app`. Safe to call from inside handle(). */
 void os_switch_app(const os_app_t *app);

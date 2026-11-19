@@ -25,7 +25,7 @@ static void usage(const char *argv0)
             "  --headless            no window; virtual clock; exit when the script ends\n"
             "  --script FILE         run scripted input (see sim/README.md)\n"
             "  --screenshot FILE     save the screen as PNG on exit (F12 in the window)\n"
-            "  --app NAME            first app to run (default testpattern)\n"
+            "  --app NAME            first app to run (default launcher)\n"
             "  --color               start in color mode (default mono)\n"
             "  --zoom N              window scale factor (default 2)\n"
             "  --ref-dir DIR         reference images for 'check' (default %s)\n"
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
         {0, 0, 0, 0},
     };
     bool start_color = false;
-    const char *app_name = "testpattern";
+    const char *app_name = "launcher";
     const char *power_log_path = NULL;
     g_sim.ref_dir = PDA_SIM_REF_DIR;
     g_sim.out_dir = ".";
@@ -146,6 +146,7 @@ int main(int argc, char **argv)
     }
 
     os_init();
+    apps_setup();
     ui_theme_set_color(start_color);
     os_run(first);
 

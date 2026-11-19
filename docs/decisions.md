@@ -2,6 +2,28 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-18 — Phase 3 UI toolkit
+
+- **Fonts.** Two hand-drawn originals (`std`: cap height 10, line 16; `small`: cap 7,
+  line 11). `bold` is std with strokes doubled to the right; `large` is small scaled 2x
+  with EPX smoothing (cap 14, line 22). ASCII only for now.
+- **Color theme** stays mostly black on white: blue titles/frames, cyan selection, red
+  insertion point and warning icons, blue silkscreen ink. Launcher icons gain a few
+  accent colors. Mono uses only black and white.
+- **Insertion point does not blink**, so an idle text field never wakes the CPU.
+- **Modal UI** (menus, alerts, popup lists) runs nested event loops, as the classic
+  devices did, and restores the screen from one 28.8 KB save-behind buffer (app area
+  rows). A nested modal that cannot get the buffer makes the app repaint instead.
+- **Silkscreen layout** (y 240-399): a row of soft buttons Home / Menu / Calc / Find,
+  then the writing area split letters | numbers with "abc" / "123" corners. Drawn by the
+  OS; apps flagged `OS_APP_FULLSCREEN` (the test pattern) own it instead.
+- **App buttons** 1-4 launch Date Book, Address, To Do, Memo Pad; the Calc soft button
+  launches the calculator. Unwritten apps are stubs that say which phase brings them.
+- **Launcher** shows the time in the title tab, refreshed once a minute. Short names
+  (`label`) are used where a title does not fit ("Calc", "To Do"). No categories or
+  battery gauge yet.
+- Settings are not saved yet (storage arrives in Phase 4).
+
 ## 2026-11-18 — Phase 0 foundations
 
 - **HAL location.** The HAL interface lives in `firmware/hal/hal.h` (a directory not listed

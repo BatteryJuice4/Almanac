@@ -4,12 +4,15 @@
 
 #include "hal.h"
 #include "ui/fb.h"
+#include "ui/silk.h"
 
 #define TAG "os"
 
 static const os_app_t *s_current;
 static const os_app_t *s_next;
 static const os_app_t *s_home;
+static const os_app_t *s_key_app[KEY_COUNT];
+static bool s_silk_pen; /* the pen went down on the silkscreen */
 static volatile bool s_quit;
 static uint64_t s_deadline; /* hal_time_ms() for the next EVT_NIL, 0 = none */
 static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many requests */
@@ -77,15 +80,59 @@ void os_quit(void)
     request_stop();
 }
 
+void os_bind_key(evt_key_t key, const os_app_t *app)
+{
+    if ((unsigned)key < KEY_COUNT) {
+        s_key_app[key] = app;
+    }
+}
+
+static bool owns_silkscreen(void)
+{
+    return s_current && !(s_current->flags & OS_APP_FULLSCREEN);
+}
+
 bool os_sys_handle(const evt_t *e)
 {
-    if (e->type == EVT_KEY_DOWN && e->key.code == KEY_HOME) {
-        if (s_home && s_current != s_home) {
-            os_switch_app(s_home);
+    switch (e->type) {
+    case EVT_PEN_DOWN:
+        s_silk_pen = owns_silkscreen() && e->pen.y >= UI_SILKSCREEN_Y;
+        if (s_silk_pen) {
+            ui_silk_pen(e);
         }
-        return true;
+        return s_silk_pen;
+    case EVT_PEN_MOVE:
+    case EVT_PEN_UP:
+        if (s_silk_pen) {
+            ui_silk_pen(e);
+            if (e->type == EVT_PEN_UP) {
+                s_silk_pen = false;
+            }
+            return true;
+        }
+        return false;
+    case EVT_KEY_DOWN:
+        if (e->key.code == KEY_HOME) {
+            if (s_home && s_current != s_home) {
+                os_switch_app(s_home);
+            }
+            return true;
+        }
+        if (e->key.code < KEY_COUNT && s_key_app[e->key.code] && owns_silkscreen()) {
+            if (s_current != s_key_app[e->key.code]) {
+                os_switch_app(s_key_app[e->key.code]);
+            }
+            return true;
+        }
+        return false;
+    case EVT_REDRAW:
+        if (owns_silkscreen()) {
+            ui_silk_draw();
+        }
+        return false; /* the app repaints its own area */
+    default:
+        return false;
     }
-    return false;
 }
 
 static void log_event(const evt_t *e)
@@ -105,7 +152,11 @@ static void run_app(const os_app_t *app)
 {
     s_current = app;
     s_deadline = 0;
+    s_silk_pen = false;
     LOG_I(TAG, "starting app '%s'", app->name);
+    if (owns_silkscreen()) {
+        ui_silk_draw();
+    }
     if (app->start) {
         app->start();
     }

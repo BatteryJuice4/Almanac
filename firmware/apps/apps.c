@@ -3,11 +3,16 @@
 #include <string.h>
 
 #include "apps/gallery/gallery.h"
+#include "apps/launcher/launcher.h"
+#include "apps/settings/settings.h"
+#include "apps/stub/stub.h"
 #include "apps/testpattern/testpattern.h"
 
+/* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
-    &gallery_app,
-    &testpattern_app,
+    &datebook_app, &address_app, &todo_app,     &memo_app,    &calc_app,
+    &clock_app,    &ir_app,      &mesh_app,     &settings_app,
+    &launcher_app, &gallery_app, &testpattern_app,
 };
 
 const int apps_builtin_count = (int)(sizeof(apps_builtin) / sizeof(apps_builtin[0]));
@@ -20,4 +25,14 @@ const os_app_t *apps_find(const char *name)
         }
     }
     return NULL;
+}
+
+void apps_setup(void)
+{
+    os_set_home(&launcher_app);
+    os_bind_key(KEY_APP1, &datebook_app);
+    os_bind_key(KEY_APP2, &address_app);
+    os_bind_key(KEY_APP3, &todo_app);
+    os_bind_key(KEY_APP4, &memo_app);
+    os_bind_key(KEY_CALC, &calc_app);
 }

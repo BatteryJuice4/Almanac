@@ -1,0 +1,25 @@
+/*
+ * icons.h — 32x32 launcher icons for the built-in apps, original line art drawn with
+ * framebuffer primitives. Mono theme: black on white. Color theme: a few accent colors.
+ * `selected` draws the pressed (inverted) look.
+ */
+#ifndef PDA_APPS_ICONS_H
+#define PDA_APPS_ICONS_H
+
+#include <stdbool.h>
+
+#define ICON_SIZE 32
+
+void icon_datebook(int x, int y, bool selected);
+void icon_address(int x, int y, bool selected);
+void icon_todo(int x, int y, bool selected);
+void icon_memo(int x, int y, bool selected);
+void icon_calc(int x, int y, bool selected);
+void icon_clock(int x, int y, bool selected);
+void icon_ir(int x, int y, bool selected);
+void icon_mesh(int x, int y, bool selected);
+void icon_settings(int x, int y, bool selected);
+void icon_gallery(int x, int y, bool selected);
+void icon_generic(int x, int y, bool selected);
+
+#endif

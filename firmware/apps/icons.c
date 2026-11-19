@@ -1,0 +1,187 @@
+#include "apps/icons.h"
+
+#include "ui/draw.h"
+
+/* Ink for a part of an icon: its accent color in the color theme, text color otherwise. */
+static ui_color_t ink(bool sel, ui_color_t accent)
+{
+    if (sel) {
+        return ui_role(UI_ROLE_SELECT_TEXT);
+    }
+    return ui_theme_is_color() ? accent : ui_role(UI_ROLE_TEXT);
+}
+
+static ui_color_t paper(bool sel)
+{
+    return ui_role(sel ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG);
+}
+
+void icon_datebook(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), red = ink(sel, UI_RED);
+    ui_fb_fill_rect(x + 3, y + 7, 26, 23, paper(sel));
+    ui_fb_rect(x + 3, y + 7, 26, 23, k);
+    ui_fb_fill_rect(x + 3, y + 7, 26, 6, red);
+    ui_fb_fill_rect(x + 9, y + 4, 2, 6, k);
+    ui_fb_fill_rect(x + 21, y + 4, 2, 6, k);
+    for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 5; c++) {
+            int cx = x + 6 + c * 4 + c, cy = y + 16 + r * 4;
+            if (r == 1 && c == 2) {
+                ui_fb_fill_rect(cx - 1, cy - 1, 4, 4, red);
+            } else {
+                ui_fb_fill_rect(cx, cy, 2, 2, k);
+            }
+        }
+    }
+}
+
+void icon_address(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), blue = ink(sel, UI_BLUE);
+    ui_rect_t card = ui_rect(x + 2, y + 6, 28, 21);
+    ui_fill_round_rect(card, 2, paper(sel));
+    ui_draw_round_rect(card, 2, k);
+    /* Head and shoulders, cut off by the card's bottom edge. */
+    ui_rect_t old = ui_fb_get_clip();
+    ui_rect_t inner = ui_rect_intersect(old, ui_rect(x + 3, y + 7, 26, 19));
+    ui_fb_set_clip(&inner);
+    ui_fill_circle(x + 10, y + 13, 3, blue);
+    ui_fill_round_rect(ui_rect(x + 5, y + 18, 11, 10), 3, blue);
+    ui_fb_set_clip(&old);
+    for (int i = 0; i < 3; i++) {
+        ui_fb_hline(x + 19, y + 11 + i * 4, i == 2 ? 6 : 9, k);
+    }
+}
+
+void icon_todo(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), green = ink(sel, UI_GREEN);
+    ui_fb_fill_rect(x + 5, y + 3, 22, 27, paper(sel));
+    ui_fb_rect(x + 5, y + 3, 22, 27, k);
+    for (int i = 0; i < 3; i++) {
+        int ry = y + 8 + i * 7;
+        ui_fb_rect(x + 8, ry, 6, 6, k);
+        if (i < 2) {
+            ui_fb_line(x + 9, ry + 2, x + 10, ry + 4, green);
+            ui_fb_line(x + 10, ry + 4, x + 14, ry - 1, green);
+            ui_fb_line(x + 9, ry + 3, x + 10, ry + 5, green);
+            ui_fb_line(x + 10, ry + 5, x + 14, ry, green);
+        }
+        ui_fb_hline(x + 16, ry + 3, 8, k);
+    }
+}
+
+void icon_memo(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK);
+    ui_color_t pad = sel ? paper(sel) : (ui_theme_is_color() ? UI_YELLOW : paper(sel));
+    /* Page with a folded bottom-right corner. */
+    ui_fb_fill_rect(x + 6, y + 4, 20, 25, pad);
+    for (int i = 0; i < 6; i++) {
+        ui_fb_hline(x + 26 - 6 + i, y + 28 - 5 + i, 6 - i, paper(sel));
+    }
+    ui_fb_hline(x + 6, y + 4, 20, k);
+    ui_fb_vline(x + 6, y + 4, 25, k);
+    ui_fb_vline(x + 25, y + 4, 19, k);
+    ui_fb_hline(x + 6, y + 28, 14, k);
+    ui_fb_line(x + 20, y + 28, x + 25, y + 23, k);
+    ui_fb_line(x + 20, y + 23, x + 20, y + 28, k);
+    ui_fb_line(x + 20, y + 23, x + 25, y + 23, k);
+    /* Binding. */
+    ui_fb_fill_rect(x + 6, y + 4, 20, 4, k);
+    for (int i = 0; i < 6; i++) {
+        ui_fb_fill_rect(x + 8 + i * 3, y + 5, 1, 2, pad);
+    }
+    for (int i = 0; i < 4; i++) {
+        ui_fb_hline(x + 9, y + 12 + i * 4, i == 3 ? 8 : 14, k);
+    }
+}
+
+void icon_calc(int x, int y, bool sel)
+{
+    ui_color_t body = ink(sel, UI_BLUE), p = paper(sel);
+    ui_fill_round_rect(ui_rect(x + 7, y + 2, 18, 28), 2, body);
+    ui_fb_fill_rect(x + 9, y + 4, 14, 6, p);
+    ui_fb_hline(x + 15, y + 8, 6, body);
+    for (int r = 0; r < 4; r++) {
+        for (int c = 0; c < 3; c++) {
+            ui_fb_fill_rect(x + 9 + c * 5, y + 12 + r * 4, 4, 3, p);
+        }
+    }
+}
+
+void icon_clock(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), red = ink(sel, UI_RED);
+    ui_fill_circle(x + 16, y + 16, 13, k);
+    ui_fill_circle(x + 16, y + 16, 11, paper(sel));
+    ui_fb_fill_rect(x + 15, y + 6, 2, 3, k);
+    ui_fb_fill_rect(x + 15, y + 24, 2, 3, k);
+    ui_fb_fill_rect(x + 24, y + 15, 3, 2, k);
+    ui_fb_fill_rect(x + 6, y + 15, 3, 2, k);
+    ui_fb_fill_rect(x + 15, y + 9, 2, 8, k);
+    ui_fb_line(x + 16, y + 16, x + 21, y + 20, red);
+    ui_fb_line(x + 16, y + 17, x + 21, y + 21, red);
+}
+
+void icon_ir(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), red = ink(sel, UI_RED), p = paper(sel);
+    ui_fill_round_rect(ui_rect(x + 4, y + 8, 12, 22), 2, k);
+    ui_fb_fill_rect(x + 8, y + 10, 4, 2, red == k ? p : red);
+    for (int r = 0; r < 3; r++) {
+        ui_fb_fill_rect(x + 7, y + 15 + r * 4, 2, 2, p);
+        ui_fb_fill_rect(x + 11, y + 15 + r * 4, 2, 2, p);
+    }
+    for (int i = 0; i < 3; i++) {
+        int x0 = x + 18 + i * 4, h = 3 + i * 3, cy = y + 10;
+        ui_fb_line(x0, cy - h, x0 + 2, cy, red);
+        ui_fb_line(x0 + 2, cy, x0, cy + h, red);
+    }
+}
+
+void icon_mesh(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), node = ink(sel, UI_MAGENTA);
+    const int px[4] = {16, 6, 26, 16}, py[4] = {6, 24, 24, 17};
+    ui_fb_line(x + px[0], y + py[0], x + px[1], y + py[1], k);
+    ui_fb_line(x + px[0], y + py[0], x + px[2], y + py[2], k);
+    ui_fb_line(x + px[1], y + py[1], x + px[2], y + py[2], k);
+    for (int i = 0; i < 3; i++) {
+        ui_fb_line(x + px[3], y + py[3], x + px[i], y + py[i], k);
+    }
+    for (int i = 0; i < 4; i++) {
+        ui_fill_circle(x + px[i], y + py[i], i == 3 ? 2 : 3, node);
+    }
+}
+
+void icon_settings(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK);
+    const ui_color_t knob[3] = {ink(sel, UI_RED), ink(sel, UI_GREEN), ink(sel, UI_BLUE)};
+    const int pos[3] = {10, 21, 15};
+    for (int i = 0; i < 3; i++) {
+        int ty = y + 8 + i * 8;
+        ui_fb_fill_rect(x + 4, ty, 24, 2, k);
+        ui_fb_fill_rect(x + pos[i] - 2, ty - 3, 5, 8, knob[i]);
+    }
+}
+
+void icon_gallery(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK);
+    ui_fb_rect(x + 3, y + 14, 13, 13, k);
+    ui_fill_circle(x + 21, y + 11, 7, ink(sel, UI_CYAN));
+    ui_fb_line(x + 14, y + 29, x + 21, y + 17, ink(sel, UI_GREEN));
+    ui_fb_line(x + 21, y + 17, x + 28, y + 29, ink(sel, UI_GREEN));
+    ui_fb_hline(x + 14, y + 29, 15, ink(sel, UI_GREEN));
+}
+
+void icon_generic(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK);
+    ui_draw_round_rect(ui_rect(x + 4, y + 4, 24, 24), 3, k);
+    ui_draw_round_rect(ui_rect(x + 5, y + 5, 22, 22), 3, k);
+    ui_text_draw(&ui_font_bold, x + 13, y + 9, "?", k);
+}

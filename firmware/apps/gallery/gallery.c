@@ -8,7 +8,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/icons.h"
 #include "ui/form.h"
+#include "ui/silk.h"
 
 /* ---- Fonts page (custom drawing, no widgets) ------------------------------------------- */
 
@@ -265,8 +267,10 @@ static int s_page;
 static void draw_page(void)
 {
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_FB_HEIGHT, ui_role(UI_ROLE_FORM_BG));
     ui_form_draw(s_pages[s_page]);
+    if (s_pages[s_page] != &s_fonts_form) {
+        ui_silk_draw(); /* the fonts page borrows the silkscreen area */
+    }
 }
 
 static void gallery_start(void)
@@ -359,4 +363,5 @@ const os_app_t gallery_app = {
     .start = gallery_start,
     .handle = gallery_handle,
     .flags = OS_APP_HIDDEN,
+    .draw_icon = icon_gallery,
 };

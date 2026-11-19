@@ -1,4 +1,5 @@
 # Stylus ink and button cells, in both themes.
+app testpattern
 mode color
 stroke 20 120 60 140 100 120 140 140 180 120   # ink in the app area
 tap 200 300                                    # dot inside the silkscreen ink box

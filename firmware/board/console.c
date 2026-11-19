@@ -16,6 +16,7 @@
 
 #include "board.h"
 #include "hal.h"
+#include "apps/apps.h"
 #include "os/evt.h"
 
 #define TAG "con"
@@ -40,7 +41,9 @@ static void cmd_help(void)
            "  status          devices, cores, memory, sleep count\n"
            "  sleep <ms>      Pstate sleep (SRAM0 retained), wake on AON timer\n"
            "  tap <x> <y>     post a pen tap to the UI loop\n"
-           "  key <name>      post a button press (power app1..app4 up down left right)\n"
+           "  key <name>      post a button press (power app1..app4 up down left right\n"
+           "                  home menu calc find)\n"
+           "  app <name>      switch to an app (launcher, settings, gallery, testpattern...)\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -95,6 +98,14 @@ static void run_command(char *line)
             evt_post_key(EVT_KEY_DOWN, k);
             evt_post_key(EVT_KEY_UP, k);
             printf("posted key %s\n", evt_key_name(k));
+        }
+    } else if (!strcmp(argv[0], "app") && argc == 2) {
+        const os_app_t *app = apps_find(argv[1]);
+        if (!app) {
+            printf("unknown app '%s'\n", argv[1]);
+        } else {
+            os_switch_app(app);
+            printf("switching to %s\n", app->name);
         }
     } else if (!strcmp(argv[0], "reboot")) {
         printf("rebooting\n");
