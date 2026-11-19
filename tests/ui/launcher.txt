@@ -8,7 +8,7 @@ check stub_datebook_$THEME
 tap 33 225                  # Done returns to the launcher
 check launcher_$THEME
 key app4                    # Memo Pad button
-check stub_memo_$THEME
+check memo_empty_$THEME
 down 30 258                 # hold the Home soft button
 check silk_home_pressed_$THEME
 up 30 258                   # back to the launcher

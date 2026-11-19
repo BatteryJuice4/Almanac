@@ -1,0 +1,32 @@
+# themes: both
+# Memo Pad: empty list, new memo, list, autosave, power cut, reboot, delete.
+key app4                    # Memo Pad button
+check memo_empty_$THEME
+tap 24 229                  # New
+type Shopping list\nmilk, eggs, bread\nbatteries
+check memo_edit_$THEME
+tap 26 229                  # Done saves it
+check memo_list_one_$THEME
+type Ideas                  # writing on the list starts a new memo
+wait 3500                   # autosave after 3 s: title becomes "Memo 2 of 2"
+check memo_autosaved_$THEME
+type \sfor\slater           # not saved yet...
+powercut                    # ...so the battery pull loses it
+key app4
+check memo_after_cut_$THEME
+tap 80 44                   # memo 2 still says just "Ideas"
+check memo_ideas_$THEME
+type \sfor\slater
+reboot                      # a clean switch-off saves
+key app4
+tap 80 44
+check memo_after_reboot_$THEME
+key menu
+tap 40 42                   # Record > Delete Memo...
+check memo_delete_confirm_$THEME
+tap 30 220                  # OK
+check memo_list_one_$THEME
+tap 80 28                   # open memo 1, clear it: an empty memo is deleted
+type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b
+tap 26 229
+check memo_empty_$THEME

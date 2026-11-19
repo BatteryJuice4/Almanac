@@ -4,6 +4,7 @@
 
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
+#include "apps/memo/memo.h"
 #include "apps/settings/settings.h"
 #include "apps/stub/stub.h"
 #include "apps/testpattern/testpattern.h"

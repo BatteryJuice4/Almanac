@@ -20,6 +20,7 @@ typedef struct {
     const char *out_dir;         /* where failing `check` images are written */
     const char *data_dir;        /* sim-data/ (flash/ and sd/ live inside) */
     bool update_refs;
+    bool restart; /* script asked for a reboot or power cut: run the OS again */
     FILE *power_log;
 } sim_config_t;
 

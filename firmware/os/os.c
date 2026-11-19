@@ -16,6 +16,7 @@ static const os_app_t *s_home;
 static const os_app_t *s_key_app[KEY_COUNT];
 static bool s_silk_pen; /* the pen went down on the silkscreen */
 static volatile bool s_quit;
+static volatile bool s_cut; /* simulated power loss: leave without stopping the app */
 static uint64_t s_deadline; /* hal_time_ms() for the next EVT_NIL, 0 = none */
 static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many requests */
 
@@ -87,6 +88,12 @@ void os_quit(void)
 {
     s_quit = true;
     request_stop();
+}
+
+void os_power_cut(void)
+{
+    s_cut = true;
+    evt_post_simple(EVT_NIL); /* wake the loop */
 }
 
 void os_bind_key(evt_key_t key, const os_app_t *app)
@@ -174,6 +181,11 @@ static void run_app(const os_app_t *app)
     for (;;) {
         evt_t e;
         evt_get(&e, next_timeout());
+        if (s_cut) {
+            LOG_W(TAG, "power cut: app '%s' gets no chance to save", app->name);
+            s_current = NULL;
+            return;
+        }
         if (e.type == EVT_NIL) {
             if (s_deadline && hal_time_ms() < s_deadline) {
                 continue; /* woke early with nothing to do */
@@ -208,10 +220,12 @@ void os_run(const os_app_t *first)
 {
     const os_app_t *app = first;
     s_quit = false;
+    s_cut = false;
+    s_stop_posted = false;
     while (app) {
         s_next = NULL;
         run_app(app);
-        if (s_quit) {
+        if (s_quit || s_cut) {
             break;
         }
         if (s_next) {

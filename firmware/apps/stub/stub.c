@@ -62,7 +62,6 @@ static void stub_handle(const evt_t *e)
 STUB(datebook_app, "datebook", "Date Book", NULL, icon_datebook);
 STUB(address_app, "address", "Address", NULL, icon_address);
 STUB(todo_app, "todo", "To Do List", "To Do", icon_todo);
-STUB(memo_app, "memo", "Memo Pad", NULL, icon_memo);
 STUB(calc_app, "calc", "Calculator", "Calc", icon_calc);
 STUB(clock_app, "clock", "Clock", NULL, icon_clock);
 STUB(ir_app, "ir", "IR Remote", NULL, icon_ir);

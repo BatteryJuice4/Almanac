@@ -184,12 +184,19 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    os_init();
-    apps_setup();
-    if (start_color) {
-        ui_theme_set_color(true); /* not saved: a command-line override */
-    }
-    os_run(first);
+    do {
+        g_sim.restart = false;
+        os_init();
+        apps_setup();
+        if (start_color) {
+            ui_theme_set_color(true); /* not saved: a command-line override */
+        }
+        os_run(first);
+        if (g_sim.restart) {
+            LOG_I(TAG, "restarting (script reboot / powercut)");
+            first = os_home();
+        }
+    } while (g_sim.restart);
 
     int rc = 0;
     if (g_sim.screenshot_path && !sim_screenshot(g_sim.screenshot_path)) {

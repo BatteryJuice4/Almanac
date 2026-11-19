@@ -70,6 +70,8 @@ of earlier input.
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |
 | `expect_pixel X Y COLOR` | Assert one panel pixel (`black blue green cyan red magenta yellow white`) |
 | `log TEXT...` | Print a message |
+| `reboot` | Switch off and on: the app stops (and saves), then the OS starts again at the launcher with the same storage |
+| `powercut` | Pull the battery: the OS restarts at once and the app gets no chance to save |
 | `quit` | End the script now |
 
 The exit status is non-zero if any command failed.

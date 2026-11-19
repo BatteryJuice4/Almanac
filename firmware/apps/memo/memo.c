@@ -1,0 +1,328 @@
+/*
+ * memo — Memo Pad. A list of memos (first line of each), and an editor.
+ *
+ * List: tap a memo to edit it, New for a blank one, up/down buttons page the list.
+ * Editor: the memo saves itself on Done, on switching apps, on New, and 3 s after the
+ * last change (so a dead battery loses seconds of typing at most); there is no Save
+ * button. Clearing a memo's text deletes it. A memo too big for the editor (copied in
+ * from a PC) opens read-only so it is never cut short.
+ */
+#include "apps/memo/memo.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/icons.h"
+#include "apps/memo/memo_db.h"
+#include "hal.h"
+#include "ui/form.h"
+
+#define TAG "memo"
+#define AUTOSAVE_MS 3000
+
+enum { CMD_NEW = 1, CMD_DELETE, CMD_ABOUT };
+
+/* ---- List view ------------------------------------------------------------------------- */
+
+enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW };
+
+#define ROW_H    16
+#define LIST_Y   20
+#define LIST_ROWS 12
+
+static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
+
+static const uint8_t s_cols[] = {0};
+static ui_table_t s_table = {0, 1, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
+static ui_scroll_t s_table_scroll;
+
+static ui_widget_t s_list_w[] = {
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+     &s_table_scroll},
+    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
+};
+
+static const ui_menu_item_t s_list_items[] = {{CMD_NEW, "New Memo", 'N'}};
+static const ui_menu_item_t s_opt_items[] = {{CMD_ABOUT, "About Memo Pad", 0}};
+static const ui_menu_t s_list_menus[] = {{"Record", s_list_items, 1}, {"Options", s_opt_items, 1}};
+static const ui_menubar_t s_list_menubar = {s_list_menus, 2};
+
+static void list_draw(ui_form_t *f);
+
+static ui_form_t s_list_form = {
+    .title = "Memo Pad",
+    .widgets = s_list_w,
+    .count = 3,
+    .menu = &s_list_menubar,
+    .draw = list_draw,
+};
+
+/* ---- Edit view ------------------------------------------------------------------------- */
+
+enum { ID_FIELD = 1, ID_FIELD_SCROLL, ID_DONE, ID_DEL, ID_RO };
+
+static char s_text[MEMO_TEXT_MAX];
+static ui_field_t s_field = {s_text, sizeof(s_text), 0, 0, 0, true, true, ID_FIELD_SCROLL};
+static ui_scroll_t s_field_scroll;
+static char s_edit_title[32];
+
+static ui_widget_t s_edit_w[] = {
+    {ID_FIELD, UI_FIELD, 0, {2, 20, 226, 192}, NULL, NULL, 0, &s_field},
+    {ID_FIELD_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_field_scroll},
+    {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
+    {ID_DEL, UI_BUTTON, 0, {54, 220, 54, 18}, "Delete", NULL, 0, NULL},
+    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {112, 224, 124, 11}, "Too long: read-only",
+     &ui_font_small, 0, NULL},
+};
+
+static const ui_menu_item_t s_edit_items[] = {
+    {CMD_NEW, "New Memo", 'N'},
+    {CMD_DELETE, "Delete Memo...", 'D'},
+};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 2}, {"Options", s_opt_items, 1}};
+static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
+
+static ui_form_t s_edit_form = {
+    .title = s_edit_title,
+    .widgets = s_edit_w,
+    .count = 5,
+    .menu = &s_edit_menubar,
+};
+
+/* ---- State ----------------------------------------------------------------------------- */
+
+static ui_form_t *s_form;
+static int s_cur = -1;   /* memo being edited, -1 = new and not yet saved */
+static bool s_dirty;     /* edited since it was loaded */
+static bool s_readonly;
+
+/* ---- List ------------------------------------------------------------------------------ */
+
+static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
+{
+    (void)ctx;
+    (void)col;
+    ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    const ui_font_t *f = &ui_font_std;
+    char num[16];
+    snprintf(num, sizeof(num), "%d.", row + 1);
+    int ty = ui_text_center_y(f, r.y, r.h);
+    int nx = r.x + 26 - ui_text_width(f, num); /* numbers right-aligned */
+    ui_text_draw(f, nx, ty, num, fg);
+    const char *t = memo_db_title(row);
+    ui_text_draw_trunc(f, r.x + 30, ty, t[0] ? t : "(untitled)", r.w - 32, fg);
+}
+
+static void list_draw(ui_form_t *f)
+{
+    (void)f;
+    if (memo_db_count() == 0) {
+        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16), "No memos yet.",
+                              ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11),
+                              "Tap New to write one.", ui_role(UI_ROLE_TEXT));
+    }
+}
+
+static void show_list(int select)
+{
+    s_form = &s_list_form;
+    s_table.rows = (int16_t)memo_db_count();
+    s_table.sel = -1;
+    int max_top = s_table.rows - LIST_ROWS;
+    if (select >= 0 && (select < s_table.top || select >= s_table.top + LIST_ROWS)) {
+        s_table.top = (int16_t)(select - LIST_ROWS / 2);
+    }
+    if (s_table.top > max_top) {
+        s_table.top = (int16_t)max_top;
+    }
+    if (s_table.top < 0) {
+        s_table.top = 0;
+    }
+    s_list_form.focus = 0;
+    ui_form_draw(&s_list_form);
+    ui_form_sync_scrollbars(&s_list_form);
+}
+
+static void list_page(int dir)
+{
+    int max_top = s_table.rows - LIST_ROWS;
+    int top = s_table.top + dir * (LIST_ROWS - 1);
+    top = top > max_top ? max_top : top;
+    top = top < 0 ? 0 : top;
+    if (top != s_table.top) {
+        s_table.top = (int16_t)top;
+        ui_form_draw_widget(&s_list_form, ID_TABLE);
+        ui_form_sync_scrollbars(&s_list_form);
+    }
+}
+
+/* ---- Edit ------------------------------------------------------------------------------ */
+
+static void set_edit_title(void)
+{
+    int n = memo_db_count();
+    if (s_cur < 0) {
+        snprintf(s_edit_title, sizeof(s_edit_title), "New Memo");
+    } else {
+        snprintf(s_edit_title, sizeof(s_edit_title), "Memo %d of %d", s_cur + 1, n);
+    }
+}
+
+static void show_edit(int index)
+{
+    s_cur = index;
+    s_dirty = false;
+    s_readonly = false;
+    s_text[0] = '\0';
+    if (index >= 0) {
+        int rc = memo_db_read(index, s_text, sizeof(s_text));
+        if (rc == HAL_FS_ENOSPC) {
+            s_readonly = true;
+            LOG_W(TAG, "memo %s is larger than %d bytes; read-only", memo_db_name(index),
+                  MEMO_TEXT_MAX - 1);
+        } else if (rc < 0) {
+            ui_alert(UI_ALERT_ERROR, "Memo Pad", "This memo could not be read.", "OK");
+            show_list(index);
+            return;
+        }
+    }
+    s_form = &s_edit_form;
+    s_field.editable = !s_readonly;
+    s_field.len = (uint16_t)strlen(s_text);
+    s_field.cursor = s_readonly ? 0 : s_field.len;
+    s_field.top = 0;
+    s_edit_w[4].flags = s_readonly ? UI_F_RIGHT : (UI_F_RIGHT | UI_F_HIDDEN);
+    set_edit_title();
+    s_edit_form.focus = s_readonly ? 0 : ID_FIELD;
+    ui_form_draw(&s_edit_form);
+    ui_form_sync_scrollbars(&s_edit_form);
+    if (!s_readonly && s_field.len) {
+        /* Start at the end, like resuming a note; ui_field_set_text scrolls there. */
+        ui_field_set_text(&s_edit_form, ID_FIELD, s_text);
+    }
+}
+
+/* Saves the memo being edited. Returns its index afterwards (-1 if it is gone). */
+static int save_current(void)
+{
+    if (s_form != &s_edit_form || s_readonly || !s_dirty) {
+        return s_cur;
+    }
+    int rc = memo_db_save(s_cur, s_text);
+    if (rc < -1) {
+        ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be saved. Storage may be full.",
+                 "OK");
+        return s_cur;
+    }
+    s_dirty = false;
+    s_cur = rc;
+    return rc;
+}
+
+static void delete_current(void)
+{
+    if (ui_alert(UI_ALERT_CONFIRM, "Delete Memo", "Delete the current memo?", "OK|Cancel") != 0) {
+        return;
+    }
+    int at = s_cur;
+    if (s_cur >= 0 && memo_db_delete(s_cur) < 0) {
+        ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be deleted.", "OK");
+        return;
+    }
+    s_dirty = false;
+    s_cur = -1;
+    show_list(at < memo_db_count() ? at : memo_db_count() - 1);
+}
+
+static void new_memo(void)
+{
+    save_current();
+    show_edit(-1);
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
+
+static void memo_start(void)
+{
+    memo_db_load();
+    s_table.top = 0;
+    show_list(-1);
+}
+
+static void memo_stop(void)
+{
+    save_current();
+}
+
+static void about(void)
+{
+    ui_alert(UI_ALERT_INFO, "Memo Pad",
+             "Each memo is a Markdown file in data/memos. Memos save themselves.", "OK");
+}
+
+static void memo_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        ui_form_draw(s_form);
+        ui_form_sync_scrollbars(s_form);
+        return;
+    }
+    if (ui_form_handle(s_form, e)) {
+        return;
+    }
+    if (e->type == EVT_MENU) {
+        switch (e->ctl.id) {
+        case CMD_NEW:
+            new_memo();
+            break;
+        case CMD_DELETE:
+            delete_current();
+            break;
+        case CMD_ABOUT:
+            about();
+            break;
+        }
+        return;
+    }
+    if (s_form == &s_list_form) {
+        if (e->type == EVT_TBL_SELECT) {
+            show_edit(e->ctl.value);
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
+            new_memo();
+        } else if (e->type == EVT_CHAR && e->key.code >= ' ') {
+            /* Writing on the list starts a new memo with that character. */
+            new_memo();
+            ui_field_insert(&s_edit_form, ID_FIELD, e->key.code);
+        } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+            list_page(e->key.code == KEY_UP ? -1 : 1);
+        }
+    } else {
+        if (e->type == EVT_FLD_CHANGED) {
+            s_dirty = true;
+            os_set_timeout(AUTOSAVE_MS);
+        } else if (e->type == EVT_NIL && s_dirty) {
+            int before = s_cur;
+            save_current();
+            if (s_cur != before) {
+                set_edit_title(); /* "New Memo" becomes "Memo n of m" */
+                ui_draw_title(s_edit_title);
+            }
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_DONE) {
+            int at = save_current();
+            show_list(at);
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_DEL) {
+            delete_current();
+        }
+    }
+}
+
+const os_app_t memo_app = {
+    .name = "memo",
+    .title = "Memo Pad",
+    .start = memo_start,
+    .handle = memo_handle,
+    .stop = memo_stop,
+    .draw_icon = icon_memo,
+};

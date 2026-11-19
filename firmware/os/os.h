@@ -55,6 +55,12 @@ void os_quit(void);
 const os_app_t *os_current_app(void);
 
 /*
+ * Test hook (simulator): returns from os_run() at once without stopping the current app,
+ * as if the battery were pulled. Data the app had not saved is lost.
+ */
+void os_power_cut(void);
+
+/*
  * System handling that runs before the app sees an event (also inside modal loops):
  * soft and hardware buttons that switch apps. Returns true if the event was used.
  */

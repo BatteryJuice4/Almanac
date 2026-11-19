@@ -305,6 +305,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         os_switch_app(app);
         return SCRIPT_POSTED;
     }
+    if ((strcmp(cmd, "reboot") == 0 || strcmp(cmd, "powercut") == 0) && argc == 1) {
+        g_sim.restart = true;
+        if (cmd[0] == 'r') {
+            os_quit(); /* the app stops and saves, like switching the device off */
+        } else {
+            os_power_cut(); /* no app stop: unsaved data is lost */
+        }
+        return SCRIPT_POSTED;
+    }
     if (strcmp(cmd, "quit") == 0 && argc == 1) {
         fclose(s_file);
         s_file = NULL;

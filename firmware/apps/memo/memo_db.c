@@ -1,0 +1,244 @@
+#include "apps/memo/memo_db.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "hal.h"
+#include "os/fs.h"
+
+#define TAG "memo"
+
+typedef struct {
+    char name[MEMO_NAME_MAX];
+    char title[MEMO_TITLE_MAX];
+} memo_entry_t;
+
+static memo_entry_t s_memo[MEMO_MAX];
+static int s_count;
+
+int memo_db_count(void)
+{
+    return s_count;
+}
+
+const char *memo_db_title(int i)
+{
+    return (i >= 0 && i < s_count) ? s_memo[i].title : "";
+}
+
+const char *memo_db_name(int i)
+{
+    return (i >= 0 && i < s_count) ? s_memo[i].name : "";
+}
+
+static bool is_blank(char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+void memo_title_of(const char *text, char *out, int cap)
+{
+    const char *p = text;
+    /* First line with something other than whitespace. */
+    for (;;) {
+        const char *q = p;
+        while (*q == ' ' || *q == '\t' || *q == '\r') {
+            q++;
+        }
+        if (*q == '\n') {
+            p = q + 1;
+            continue;
+        }
+        p = q;
+        break;
+    }
+    while (*p == '#') {
+        p++;
+    }
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    int n = 0;
+    while (p[n] && p[n] != '\n' && p[n] != '\r' && n < cap - 1) {
+        out[n] = p[n];
+        n++;
+    }
+    while (n > 0 && is_blank(out[n - 1])) {
+        n--;
+    }
+    out[n] = '\0';
+}
+
+static int path_of(const char *name, char *out, int cap)
+{
+    return snprintf(out, (size_t)cap, MEMO_DIR "/%.*s", MEMO_NAME_MAX - 1, name);
+}
+
+static int cmp_entry(const void *a, const void *b)
+{
+    return strcmp(((const memo_entry_t *)a)->name, ((const memo_entry_t *)b)->name);
+}
+
+/* Reads just enough of a memo file to find its title. */
+static void read_title(memo_entry_t *m)
+{
+    char path[HAL_FS_PATH_MAX], head[160];
+    path_of(m->name, path, sizeof(path));
+    int fd = hal_fs_open(path, HAL_FS_READ);
+    int n = fd >= 0 ? hal_fs_read(fd, head, (int)sizeof(head) - 1) : 0;
+    if (fd >= 0) {
+        hal_fs_close(fd);
+    }
+    head[n > 0 ? n : 0] = '\0';
+    memo_title_of(head, m->title, sizeof(m->title));
+}
+
+static bool has_md_suffix(const char *name)
+{
+    size_t n = strlen(name);
+    return n > 3 && strcmp(name + n - 3, ".md") == 0;
+}
+
+int memo_db_load(void)
+{
+    s_count = 0;
+    fs_mkdirs(MEMO_DIR);
+    int dh = hal_fs_dir_open(MEMO_DIR);
+    if (dh < 0) {
+        LOG_W(TAG, "cannot open %s (%d)", MEMO_DIR, dh);
+        return 0;
+    }
+    hal_fs_entry_t e;
+    int skipped = 0;
+    while (hal_fs_dir_read(dh, &e) == 1) {
+        if (e.is_dir || !has_md_suffix(e.name)) {
+            continue;
+        }
+        if (s_count == MEMO_MAX || strlen(e.name) >= MEMO_NAME_MAX) {
+            skipped++;
+            continue;
+        }
+        memcpy(s_memo[s_count++].name, e.name, strlen(e.name) + 1); /* length checked */
+    }
+    hal_fs_dir_close(dh);
+    if (skipped) {
+        LOG_W(TAG, "%d memo file(s) not listed (too many, or name too long)", skipped);
+    }
+    qsort(s_memo, (size_t)s_count, sizeof(s_memo[0]), cmp_entry);
+    for (int i = 0; i < s_count; i++) {
+        read_title(&s_memo[i]);
+    }
+    return s_count;
+}
+
+int memo_db_read(int i, char *buf, int cap)
+{
+    if (i < 0 || i >= s_count) {
+        return HAL_FS_EINVAL;
+    }
+    char path[HAL_FS_PATH_MAX];
+    path_of(s_memo[i].name, path, sizeof(path));
+    int len = fs_read_file(path, buf, cap);
+    int n = len == HAL_FS_ENOSPC ? (int)strlen(buf) : len;
+    if (n < 0) {
+        return len;
+    }
+    /* CRLF -> LF, then drop the final newline the file format adds. */
+    int w = 0;
+    for (int r = 0; r < n; r++) {
+        if (buf[r] != '\r') {
+            buf[w++] = buf[r];
+        }
+    }
+    if (len != HAL_FS_ENOSPC && w > 0 && buf[w - 1] == '\n') {
+        w--;
+    }
+    buf[w] = '\0';
+    return len == HAL_FS_ENOSPC ? HAL_FS_ENOSPC : w;
+}
+
+/* Next NNNN.md: one more than the largest numeric name. */
+static void new_name(char *out, int cap)
+{
+    long max = 0;
+    for (int i = 0; i < s_count; i++) {
+        char *end;
+        long v = strtol(s_memo[i].name, &end, 10);
+        if (end != s_memo[i].name && strcmp(end, ".md") == 0 && v > max) {
+            max = v;
+        }
+    }
+    snprintf(out, (size_t)cap, "%04ld.md", max + 1);
+}
+
+static int index_of(const char *name)
+{
+    for (int i = 0; i < s_count; i++) {
+        if (strcmp(s_memo[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int memo_db_save(int i, const char *text)
+{
+    const char *t = text;
+    while (*t && is_blank(*t)) {
+        t++;
+    }
+    if (!*t) {
+        if (i >= 0) {
+            memo_db_delete(i);
+        }
+        return -1;
+    }
+    char name[MEMO_NAME_MAX];
+    if (i >= 0 && i < s_count) {
+        snprintf(name, sizeof(name), "%s", s_memo[i].name);
+    } else {
+        if (s_count == MEMO_MAX) {
+            return HAL_FS_ENOSPC;
+        }
+        new_name(name, sizeof(name));
+    }
+    char path[HAL_FS_PATH_MAX];
+    path_of(name, path, sizeof(path));
+    fs_writer_t w;
+    if (fs_writer_open(&w, path) == 0) {
+        size_t n = strlen(text);
+        fs_writer_put(&w, text, (int)n);
+        if (n == 0 || text[n - 1] != '\n') {
+            fs_writer_put(&w, "\n", 1);
+        }
+    }
+    int rc = fs_writer_commit(&w);
+    if (rc < 0) {
+        return rc;
+    }
+    if (i < 0 || i >= s_count) {
+        i = s_count++;
+        snprintf(s_memo[i].name, MEMO_NAME_MAX, "%s", name);
+        qsort(s_memo, (size_t)s_count, sizeof(s_memo[0]), cmp_entry);
+        i = index_of(name);
+    }
+    memo_title_of(text, s_memo[i].title, MEMO_TITLE_MAX);
+    return i;
+}
+
+int memo_db_delete(int i)
+{
+    if (i < 0 || i >= s_count) {
+        return HAL_FS_EINVAL;
+    }
+    char path[HAL_FS_PATH_MAX];
+    path_of(s_memo[i].name, path, sizeof(path));
+    int rc = hal_fs_remove(path);
+    if (rc < 0 && rc != HAL_FS_ENOENT) {
+        return rc;
+    }
+    memmove(&s_memo[i], &s_memo[i + 1], (size_t)(s_count - i - 1) * sizeof(s_memo[0]));
+    s_count--;
+    return 0;
+}
