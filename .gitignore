@@ -1,0 +1,11 @@
+build/
+build-*/
+sim-data/
+*.uf2
+*.elf
+*.bin
+*.dis
+*.map
+/out*.png
+.cache/
+compile_commands.json

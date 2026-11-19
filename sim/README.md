@@ -1,0 +1,81 @@
+# Pico PDA desktop simulator
+
+Runs the same `firmware/os`, `firmware/ui`, and `firmware/apps` code as the device, with
+an SDL2 implementation of the HAL (`firmware/hal/hal.h`).
+
+```bash
+cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
+./build-sim/pda-sim                       # window, 2x zoom, mono
+./build-sim/pda-sim --color --zoom 3
+./build-sim/pda-sim --headless --script tests/ui/input.txt --screenshot out.png
+ctest --test-dir build-sim                # unit tests + every tests/ui/*.txt script
+```
+
+Dependencies: SDL2 (or sdl2-compat), libpng, CMake ≥ 3.16.
+
+## Window controls
+
+| Input | Simulates |
+|---|---|
+| Left mouse button + drag | Stylus (`penDown` / `penMove` / `penUp`) |
+| `P` | Power button |
+| `1` `2` `3` `4` | App buttons 1–4 (Date Book, Address, To Do, Memo) |
+| Arrow keys | Up / Down / Left / Right buttons |
+| Mouse wheel, `+` / `-` | Brightness thumbwheel (backlight %, shown in the title bar) |
+| `M` or `F2` | Toggle color / mono mode |
+| `F12` | Screenshot (to `--screenshot` path, else `screenshot.png`) |
+| `Esc` or closing the window | Quit (sends `appStop`) |
+
+The 9-button set is provisional until the enclosure is designed (`firmware/os/evt.h`).
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `--headless` | No window. Time is virtual (starts at 0 ms; wall clock starts 2026-01-01 00:00:00), so runs are deterministic. Exits when the script ends. |
+| `--script FILE` | Scripted input (works with or without a window). |
+| `--screenshot FILE` | Save the panel as PNG on exit. |
+| `--color` | Start in color mode (default mono). |
+| `--zoom N` | Window scale (default 2). |
+| `--ref-dir DIR` | Reference images for `check` (default `tests/ui/ref`). |
+| `--out-dir DIR` | Where `<name>.actual.png` goes when a `check` fails. |
+| `--update-refs` | `check` writes the reference instead of comparing. Look at every new image before committing it. |
+| `--data-dir DIR` | Simulated storage root; `flash/` and `sd/` are created inside (default `sim-data`). |
+| `--power-log FILE` | Log every simulated sleep/wake as `<ms> sleep|wake <reason>`. |
+| `-v` | Debug logging (events, sleep/wake). |
+
+## Script commands
+
+One command per line; `#` starts a comment. Commands run only when the OS loop is idle
+(its queue is empty and the screen has been flushed), so `check` always sees the result
+of earlier input.
+
+| Command | Effect |
+|---|---|
+| `tap X Y` | Pen down + up at X,Y |
+| `down X Y` / `move X Y` / `up X Y` | Single pen events |
+| `stroke X1 Y1 X2 Y2 ...` | Pen down at the first point, moves through the rest, up at the last |
+| `key NAME [down\|up\|press]` | Button event; `press` (default) = down + up. Names: `power app1 app2 app3 app4 up down left right` |
+| `wait MS` | Advance time (virtual in headless mode) |
+| `mode mono\|color` | Switch the color mode |
+| `backlight PCT` | Set the simulated brightness wheel |
+| `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC |
+| `screenshot FILE` | Save the panel as PNG |
+| `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail |
+| `expect_pixel X Y COLOR` | Assert one panel pixel (`black blue green cyan red magenta yellow white`) |
+| `log TEXT...` | Print a message |
+| `quit` | End the script now |
+
+The exit status is non-zero if any command failed.
+
+## How the simulated display works
+
+The framebuffer holds a palette index per pixel (4 bits). On flush, the simulated panel
+converts the dirty rows to RGB using the current mode: in mono, every color except white
+is shown as black. Screenshots capture the *panel*, not the framebuffer, so a missing
+flush shows up in tests the same way it would on the memory-in-pixel LCD.
+
+## Not simulated yet
+
+Battery/charger, alarms firing, storage contents, and the fake Meshtastic module arrive
+with the phases that need them (see CLAUDE.md §5a and §7).

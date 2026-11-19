@@ -1,0 +1,466 @@
+# CLAUDE.md — Pico PDA
+
+A DIY handheld PDA in the spirit of the Palm IIIxe, built on the Raspberry Pi RP2350.
+This file tells Claude Code what the project is, how it is built, the rules to follow,
+and the order the work should happen in. Keep it up to date as decisions are made.
+
+---
+
+## 1. Project goals
+
+- A pocket PDA that **looks and feels like Palm OS 3.x** (IIIxe era): 1-bit look (optional color), stylus-driven,
+  instant-on, fast, simple.
+- **Battery life measured in weeks**, not hours. The device sleeps almost all the time and
+  wakes instantly on a tap, button, alarm, or module interrupt.
+- Built-in apps: Date Book (calendar), Address Book (contacts), Memo Pad (notes),
+  To Do List, Calculator, Clock/Alarms, IR Remote, Settings, Meshtastic client.
+- **Third-party apps** in Lua (first), later native C/C++/Rust via a stable C ABI
+  (or WebAssembly), loaded from internal flash or microSD.
+- **Expansion modules** (Springboard-style) on a dedicated connector. First module:
+  Meshtastic LoRa.
+
+### Non-goals
+- Not a smartphone. No animations, no web browser.
+- Color is a **user-toggled option**, not the default look. Mono mode must remain a
+  first-class, Palm-faithful experience.
+- No use of real Palm OS code, ROMs, fonts, icons, or trademarks (see §9).
+
+---
+
+## 2. Hardware summary
+
+| Block | Part | Notes |
+|---|---|---|
+| MCU | Rev 0: Pico 2 W module (RP2350A). Rev 1: RP2350B | Dual Cortex-M33 @ 150 MHz, 520 KB SRAM |
+| Flash | W25Q128JV, 16 MB QSPI | Firmware, built-in apps, Lua apps, data |
+| PSRAM | APS6404L, 8 MB QSPI | Screen buffers, Lua heap, app loading |
+| Wi-Fi/BT | Raspberry Pi RM2 (CYW43439) | Power-gated; off unless an app needs it |
+| Display | **JDI LPM027M128C** 2.7", 400×240, 8-color memory-in-pixel (reflective) | Used **portrait: 240×400**. Color mode is a user setting; mono mode draws black/white only |
+| Brightness wheel | Side-mount thumbwheel potentiometer (10k–100k) into an ADC pin | Powered from a GPIO only while sampling (0 µA asleep). Firmware maps it to backlight PWM, and to contrast if the panel supports it |
+| Touch | 4-wire resistive + TSC2007 (I2C) | PENIRQ wakes the MCU |
+| Buttons | Rev 0: 9 buttons via TCA8418 (I2C). Rev 1: direct RP2350B GPIO, diode-ORed to one wake pin | Any button wakes the MCU |
+| RTC | **Micro Crystal RV-3032-C7** (temperature-compensated, built-in crystal) | ±1.5 ppm at 0–50 °C (< 4 s/month), 160 nA. Alarms wake MCU; 1 Hz CLKOUT drives LCD EXTCOMIN; backup switchover + trickle charger for supercap. Still sync time over Wi-Fi/USB when available |
+| Power | BL-5C-style Li-ion, **BQ25185** power-path charger (runs from USB while charging), TPS63802 buck-boost | Fallback charger: TP4056 + P-MOSFET + Schottky load sharing |
+| Battery % | Gated 1M/1M divider into an RP2350 ADC pin | No fuel-gauge chip; divider is switched off while asleep |
+| Storage | microSD (SPI), power-gated | |
+| IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO |
+| Alerts | Piezo buzzer + coin vibration motor | |
+| USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
+| Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
+
+Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
+
+### Cost target
+- **Base device under $100 per unit** at a batch of 10 (current estimate ≈ $95; the
+  display price is an estimate and is the largest single cost, so confirm it first).
+  The Meshtastic module is an optional add-on and is not included.
+- Prefer JLCPCB **basic** parts to avoid extended-part fees. Flag any part that adds more
+  than ~$1 per unit and suggest a cheaper equivalent before using it.
+
+### Screen layout (portrait 240×400)
+- **y 0–239: App area (240×240).** Palm's 160×160 at 1.5× scale.
+- **y 240–399: Silkscreen area (240×160).** Graffiti input box + Home/Menu/Calc/Find
+  soft buttons, drawn by the OS.
+- All UI art is drawn **natively at this resolution**. Never scale 160×160 bitmaps.
+
+### GPIO map
+> TODO: fill in once the schematic is drafted. Every pin assignment lives in
+> `firmware/board/pins.h` and nowhere else. Phase 0 assigns only a **provisional** I2C0
+> on GP4/GP5 for boot-time probing.
+
+---
+
+## 3. Power rules (non-negotiable)
+
+Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
+
+1. Default state is **asleep**. The main loop must idle into the lowest power mode whenever
+   there is no pending work.
+2. Sleep uses **Pstate with SRAM0 retained**. Anything that must survive a battery swap is
+   written to flash, not just kept in RAM.
+3. Wake sources: touch PENIRQ, keypad INT, RTC alarm, expansion INT, USB VBUS.
+4. Every optional peripheral is **power-gated** and off unless in use: RM2, microSD,
+   IR receiver, expansion 3V3, backlight, brightness wheel, battery divider.
+5. When a rail is gated off, drive its signal pins low or high-Z so nothing back-powers it.
+6. Never busy-wait or poll in a loop. Use interrupts, timers, and FreeRTOS blocking calls.
+7. Any change that may affect sleep current must be measured with the Power Profiler
+   Kit II before it is merged. Record results in `docs/power-log.md`.
+
+---
+
+## 4. Software architecture
+
+- **Toolchain:** Pico SDK (C11 / C++17), CMake, `arm-none-eabi-gcc`, `picotool`.
+- **RTOS:** FreeRTOS (RP2350 port, SMP). Core 0 runs the UI/event loop; core 1 is for
+  background work (radio, storage, Lua GC) when needed.
+- **Graphics:** custom framebuffer + Palm-style widget toolkit. No LVGL.
+  - Framebuffer stores a **palette index per pixel** (8-color panel; 4 bits/pixel in RAM
+    is fine, ~48 KB). The display driver packs it into the panel's transfer format.
+  - All UI code draws with **theme roles** (`COLOR_FORM_BG`, `COLOR_TEXT`, `COLOR_ACCENT`,
+    etc.), never raw colors. A **mono theme** maps every role to black or white; a
+    **color theme** maps roles to the 8 panel colors. Toggling color = switching themes.
+  - Apps and Lua get theme roles through `pda.h`; raw colors are allowed but must look
+    acceptable when mono mode forces them to black/white.
+- **Event model:** Palm-like. A single event queue (`penDown`, `penMove`, `penUp`,
+  `keyDown`, `ctlSelect`, `lstSelect`, `menu`, `appStop`, `nilEvent`, etc.).
+  Apps implement `AppStart`, `AppEventLoop`, `AppStop` equivalents.
+- **Widgets:** Form, Label, Button, PushButton, Checkbox, PopupTrigger + List, Field
+  (text input), ScrollBar, Table, Menu bar, Alert dialog, Title tab.
+- **Input:** Graffiti-style single-stroke recognizer in the silkscreen area
+  (our own stroke set, inspired by but not copying Graffiti), plus on-screen keyboard.
+- **Storage:** LittleFS on internal flash; FAT on microSD. User data stored in
+  open formats: `.ics` (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos).
+- **Sync:** USB mass storage exposing the data folder (HotSync replacement).
+- **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
+  future native/Wasm apps all go through this API. Never break it without bumping
+  `PDA_API_VERSION`.
+- **Meshtastic:** runs on the expansion module's own MCU (Seeed XIAO nRF52840 +
+  Wio-SX1262; RAK4631 is an alternative). The PDA talks to it over
+  UART using Meshtastic's serial/protobuf API. Do not port Meshtastic firmware into the PDA.
+
+### Repository layout
+```
+firmware/          RP2350 firmware
+  board/           pins.h, board init, power gating
+  drivers/         mip_lcd (JDI; Sharp-compatible), tsc2007, tca8418 (Rev 0),
+                   buttons_gpio (Rev 1),
+                   rv3032, batt_adc, wheel_adc, backlight, sd, ir, buzzer
+  os/              event queue, power manager, app manager, settings, storage
+  ui/              framebuffer, fonts, widgets, graffiti
+  apps/            built-in apps (one folder each)
+  lua/             Lua VM + pda bindings
+sim/               SDL2 desktop simulator (Linux) — same ui/os/apps code
+sdk/include/pda.h  public app API
+modules/           expansion module firmware & docs
+hardware/          KiCad projects (main board, modules), enclosure STEP files
+assets/            original fonts and icons (source + generated C arrays)
+docs/              parts list, power log, decisions, pin map
+tools/             asset converters, flashing scripts
+```
+
+---
+
+## 5. Build, run, flash
+
+```bash
+# One-time: fetch pinned pico-sdk 2.3.1 + FreeRTOS submodules (firmware only)
+tools/bootstrap.sh
+
+# Simulator (fastest iteration — use this first for all UI work)
+cmake -S sim -B build-sim -G Ninja && cmake --build build-sim && ./build-sim/pda-sim
+./build-sim/pda-sim --headless --script tests/ui/<name>.txt --screenshot out.png
+./build-sim/pda-sim --headless --script tests/ui/<name>.txt --update-refs   # regenerate refs; review them!
+
+# Unit + screenshot tests (host)
+ctest --test-dir build-sim --output-on-failure
+
+# Firmware (prints arm-none-eabi-size after every build)
+cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
+tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial console on /dev/ttyACM0
+```
+
+Simulator controls and the script language are documented in `sim/README.md`.
+The firmware's USB serial console accepts `help`, `status`, `sleep <ms>`, `tap`, `key`,
+`reboot`, `bootsel`.
+
+---
+
+## 5a. Testing without the final hardware
+
+Until the project's parts are bought, all testing uses two free tools: the **SDL desktop
+simulator** and the user's existing **Raspberry Pi Pico 2 W** (bare board, no peripherals).
+Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not add it.
+
+### SDL desktop simulator (`sim/`)
+- Runs the same `os/`, `ui/`, `apps/`, and `lua/` code as the firmware, on Linux.
+- Implements the HAL with simulated devices:
+  - **Display:** 240×400 window showing the palette framebuffer exactly as the JDI panel
+    would (8 colors, or black/white in mono mode). Optional 2× zoom for viewing.
+  - **Touch:** mouse = stylus (press/drag/release → `penDown`/`penMove`/`penUp`).
+  - **Buttons:** 9 keyboard keys mapped to the hardware buttons (document the mapping in
+    `sim/README.md`).
+  - **Brightness wheel:** mouse wheel or `+`/`-` keys.
+  - **RTC:** host clock, with a command to set a fake time and fire alarms instantly.
+  - **Battery / charger:** simulated level and charge state, changeable from the CLI or keys.
+  - **Storage:** internal flash and microSD map to folders on disk
+    (`sim-data/flash/`, `sim-data/sd/`).
+  - **Expansion bus:** a fake Meshtastic module that replays scripted messages, so the
+    client app can be built before the module exists.
+  - **Power:** "sleep" is simulated (screen freezes, events wake it) and every sleep/wake
+    is logged, so power-manager logic can be tested even though current can't be.
+- **Headless mode** for automated checks:
+  `pda-sim --headless --script tests/ui/<name>.txt --screenshot out.png`.
+  Scripts send taps, strokes, keys, and time jumps, then take screenshots or assert text.
+- **Screenshot tests** live in `tests/ui/`, with reference images in `tests/ui/ref/`.
+  Every widget and app screen has a test in both mono and color themes. A change that
+  alters a reference image must say so in the commit message, and the new image must be
+  looked at before it replaces the old one.
+- **Unit tests** for non-UI logic (event queue, settings, `.ics`/`.vcf` parsing, Graffiti
+  recognizer, Meshtastic protobuf handling) run with `ctest` on the host.
+
+### Bare Pico 2 W
+Use it for everything that must run on the real chip but needs no external parts:
+- Firmware builds, boots, and flashes with `picotool`; UF2 update flow.
+- FreeRTOS on **both cores** (the simulator can't prove SMP behavior).
+- USB mass storage (sync) and USB serial logging.
+- Wi-Fi via the onboard CYW43439.
+- PIO programs (IR carrier, button scanning) checked on a GPIO, with an LED if available.
+- Sleep/wake: enter Pstate, wake from BOOTSEL/GPIO or the always-on timer, confirm
+  retained-RAM state survives. Current readings are rough here (the board's own regulator
+  and LED add draw); record them in `docs/power-log.md` as "bare Pico 2 W baseline."
+- Flash/RAM usage with `arm-none-eabi-size` after every firmware build.
+
+The firmware must build and boot on the bare Pico 2 W **with no peripherals attached**:
+drivers for missing devices fail gracefully, log a warning over USB serial, and the OS
+falls back to a serial-only test mode instead of crashing.
+
+When the board is plugged into the user's Linux machine, Claude Code may flash it and
+read its serial output directly (`picotool load -x build/pda.uf2 -f`, then the USB serial
+port, typically `/dev/ttyACM0`).
+
+### What needs real parts (wait for them)
+Display, touch, keypad, RTC, charger, battery divider, brightness wheel, IR receiver,
+microSD socket, and true sleep-current measurement. Until then, these drivers may be
+written against their datasheets but are marked **untested on hardware** in their file
+headers.
+
+---
+
+## 6. How Claude Code should work on this project
+
+1. **Simulator first.** All UI, widget, app, and Lua work is built and verified in `sim/`
+   before touching hardware. After any UI change, render a headless screenshot and look at
+   it before calling the task done. Anything that must run on the real chip is checked on
+   the bare Pico 2 W (§5a).
+2. **Until the parts arrive,** phases may overlap: Phases 3, 4, and 6 can proceed in the
+   simulator while Phase 1 and 2 hardware tasks wait for parts. Hardware-dependent "done
+   when" checks stay unchecked until verified on real parts.
+3. **One milestone at a time** (§7). Do not start the next milestone until the current
+   one's "done when" checks pass, except for the overlap allowed in rule 2.
+4. **Hardware-dependent code stays behind a HAL** (`firmware/board`, `firmware/drivers`).
+   The simulator implements the same HAL with SDL. Shared code must not include Pico SDK
+   headers directly.
+5. **Small commits** with clear messages. Each commit builds for both sim and firmware.
+6. **Ask before** changing: the pin map, the public API (`pda.h`), the file formats, the
+   power architecture, or anything in `hardware/`.
+7. **Verify hardware claims.** When unsure about a chip register, timing, or current figure,
+   say so and point to the datasheet section rather than guessing.
+8. **Memory budget:** keep an eye on SRAM. Large buffers go in PSRAM. Report flash/RAM
+   usage after firmware builds (`arm-none-eabi-size`).
+9. **No dynamic allocation in drivers or ISRs.** Apps and Lua may allocate from the
+   app heap.
+10. **Style:** C11, 4-space indent, `snake_case` for functions/vars, `UPPER_CASE` macros,
+   module prefix on every public symbol (`lcd_`, `ui_`, `evt_`, `pwr_`). Format with the
+   repo's `.clang-format`.
+
+---
+
+## 7. Roadmap (do it in this order)
+
+Each phase lists what "done" means. Check boxes as they are completed.
+
+### Phase 0 — Foundations
+- [x] Repo skeleton, CMake for `sim/` and `firmware/`, `.clang-format`, CI build of both.
+      (CI workflow written in `.github/workflows/build.yml`; not yet run — no remote.)
+- [x] SDL simulator per §5a: 240×400 palette framebuffer window, mouse-as-stylus,
+      keyboard buttons, headless mode with scripted input and screenshots.
+- [ ] Firmware boots on the **bare Pico 2 W** with no peripherals, enters serial-only
+      test mode, and logs which devices are missing. (Code done and builds; needs a run
+      on the board.)
+- [ ] Bare Pico 2 W smoke tests: both cores running FreeRTOS tasks, USB serial logging,
+      Pstate sleep and wake from BOOTSEL or the always-on timer. (Code done: heartbeat
+      tasks on each core, console `sleep <ms>`; needs a run on the board.)
+- **Done when:** both targets build from a clean clone; the sim draws a test pattern in
+  mono and color and saves a headless screenshot; the bare Pico 2 W boots, reports both
+  cores alive over USB serial, and survives a sleep/wake cycle.
+
+### Phase 1 — Breadboard bring-up (Pico 2 W + breakouts)
+- [ ] JDI memory-in-pixel LCD driver (SPI, VCOM toggle, 8-color and mono modes,
+      partial line updates). Verify the command format against the LPM027M128C spec sheet.
+- [ ] TSC2007 touch driver + calibration routine.
+- [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
+      direct-GPIO buttons drop in without app changes.
+- [ ] RV-3032-C7 RTC: time, alarms, 1 Hz CLKOUT, backup switchover + trickle charge.
+- [ ] Battery % from the gated ADC divider (voltage → % lookup table for Li-ion).
+- [ ] BQ25185 charge-status pins read and shown (charging / full / on USB).
+- [ ] Brightness wheel: power pin on → ADC sample → power pin off, a few times a second
+      while awake, never while asleep. Smooth/debounce the reading, map it to backlight
+      PWM, and save the level in settings.
+- [ ] FreeRTOS running, event queue delivering touch/key events.
+- **Done when:** a test app shows touch coordinates, button names, time, and battery % on
+  the real display.
+
+### Phase 2 — Power management
+- [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.
+- [ ] Power gating for SD, IR, RM2, expansion.
+- [ ] Measure and log sleep current.
+- **Done when:** measured sleep current ≤ 0.3 mA on the breadboard rig (excluding breakout
+  board LEDs/regulators, noted in the log) and the device wakes in < 100 ms.
+
+### Phase 3 — UI toolkit (in simulator)
+- [ ] Framebuffer + dirty-rect partial updates.
+- [ ] Original bitmap fonts (small, bold, large) at native resolution.
+- [ ] Theme system (mono + color) and a Settings toggle that switches live.
+- [ ] Widgets from §4, menus, alerts, title tab.
+- [ ] Silkscreen area with soft buttons.
+- [ ] Launcher (app grid) in the Palm 3.x style.
+- **Done when:** screenshot tests of every widget pass **in both mono and color themes**,
+  and the launcher opens/closes a stub app.
+
+### Phase 4 — Storage and core apps
+- [ ] LittleFS + microSD FAT; settings store.
+- [ ] Memo Pad, To Do List, Clock/Alarms, Calculator.
+- [ ] Date Book and Address Book with `.ics` / `.vcf`.
+- [ ] Graffiti-style recognizer + on-screen keyboard.
+- **Done when:** each app works in sim and on hardware; data survives power loss.
+
+### Phase 5 — USB sync and firmware update
+- [ ] USB mass storage exposing the data folder.
+- [ ] UF2 update flow documented; BOOTSEL pinhole works.
+- **Done when:** editing a memo on the PC shows up on the device, and vice versa.
+
+### Phase 6 — App platform
+- [ ] `pda.h` v1 frozen.
+- [ ] Lua VM with sandboxed bindings; app packages (`.pda` folder: `main.lua`,
+      `icon.pbm`, `manifest.json`).
+- [ ] App manager installs/removes apps from flash or SD.
+- **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
+
+### Phase 7 — Radios and IR
+- [ ] RM2 Wi-Fi/BT bring-up (power-gated, on demand).
+- [ ] IR Remote app: learn and replay 38 kHz codes via PIO.
+- **Done when:** IR learns/replays a TV remote; Wi-Fi connects and disconnects cleanly
+  with sleep current unchanged afterward.
+
+### Phase 8 — Expansion modules
+- [ ] Expansion bus driver, module detection via ID EEPROM, hot-plug handling.
+- [ ] Meshtastic module (XIAO nRF52840 + Wio-SX1262) + PDA Meshtastic client app over UART.
+- [ ] GPS, environmental sensor, keyboard sled (later).
+- **Done when:** plugging in the Meshtastic module launches the client; messages send and
+  receive; unplugging is handled gracefully.
+
+### Phase 9 — Custom hardware (see §10 for the PCB workflow)
+- [ ] **Rev 0 carrier board:** Pico 2 W soldered on as a module, plus all peripherals.
+- [ ] Enclosure modeled around the Rev 0 KiCad STEP export; 3D-printed test fits.
+- [ ] Bring-up on Rev 0; re-measure power.
+- [ ] **Rev 1 main board:** bare RP2350 + RM2 + flash + PSRAM, 4-layer.
+- [ ] Bring-up on Rev 1; re-measure power; final enclosure.
+- **Done when:** the full device runs from its own battery on Rev 1 with sleep current
+  ≤ 0.3 mA.
+
+### Phase 10 — Native/Wasm apps (stretch)
+- [ ] Native C/C++/Rust apps via `pda.h` (relocatable loading or flash slots), or a
+      WebAssembly runtime (e.g., WAMR).
+
+---
+
+## 8. Open decisions
+
+Record the outcome in `docs/decisions.md` when resolved.
+
+1. **Display details:** confirm LPM027M128C price, supply voltage, FPC pinout, static
+   current, and availability before the Rev 0 schematic.
+2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
+   controls its brightness).
+3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
+4. **Lua:** Lua 5.4 vs. a smaller variant if RAM is tight.
+
+Resolved:
+- Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user
+  toggle. Same size/resolution as the Sharp LS027B7DH01, which remains a mono fallback.
+- Rev 1 MCU is **RP2350B** (direct-GPIO buttons). Rev 0 keeps the TCA8418 because the
+  Pico 2 W lacks free GPIO.
+- Charger is **BQ25185** (keeps run-from-USB while charging); TP4056 load-sharing circuit
+  is the fallback.
+- Fuel gauge replaced by a gated ADC divider.
+- Brightness/contrast control is a **thumbwheel potentiometer read by firmware**, not an
+  analog control in the display or LED circuit (a permanently powered divider would
+  exceed the sleep budget, and the chosen displays don't take an analog contrast voltage).
+- RTC is **RV-3032-C7** (temperature-compensated). PCF8563 rejected for drift
+  (~1 min/month); accuracy outranks the ~$3 cost difference.
+
+---
+
+## 9. Legal / originality rules
+
+- Do **not** copy Palm OS source, ROMs, fonts, icons, sounds, or Graffiti stroke tables.
+  Recreate the **style** with original artwork and code.
+- Do not use "Palm," "Palm OS," or "Graffiti" in the product name, UI, or code identifiers.
+- PumpkinOS and rePalm may be studied for behavior, but check licenses before reusing
+  any code, and never reuse Palm ROM content.
+- Third-party libraries must have licenses compatible with the project
+  (prefer MIT/BSD/Apache). Track them in `docs/third-party.md`.
+
+---
+
+## 10. Hardware / PCB workflow
+
+### Tools
+- **KiCad 10** (KiCad 9 acceptable) with `kicad-cli` on PATH. Host is Linux.
+- **kicad-happy** Claude Code plugin for design review (schematic analysis, PCB review,
+  EMC pre-compliance, BOM, fab release gate).
+- **Freerouting** for non-critical nets only.
+- Edit KiCad files directly and verify with `kicad-cli`. Do not rely on MCP editing tools.
+
+### Two-revision plan
+- **Rev 0 — carrier board (2-layer OK).** A Pico 2 W is soldered on as a module
+  (castellated pads), so the RP2350 power, flash, crystal, USB, and radio layout are
+  already proven. The carrier holds the display connector, touch, TCA8418 keypad, RTC,
+  charger, buck-boost, battery divider, microSD, IR, buzzer, vibration motor, and
+  expansion connector.
+  Purpose: validate the peripheral circuits, power gating, sleep current, and enclosure.
+- **Rev 1 — full main board (4-layer).** Bare RP2350B + RM2 + W25Q128 flash + APS6404L
+  PSRAM, buttons on direct GPIO with a diode-OR wake line, production display. Start from Raspberry Pi's published RP2350 reference/minimal design and copy its
+  layout for the core-voltage regulator, crystal, flash, and USB as closely as possible.
+
+### Division of labor
+**Claude Code does:**
+- Schematic capture, one functional block at a time, from datasheet reference circuits.
+- Footprint/symbol selection and library management (prefer KiCad stock libraries;
+  JLCPCB basic parts where possible).
+- Proposed component placement (user reviews and adjusts).
+- Routing of non-critical nets (I2C, slow SPI, GPIO, buttons, LEDs, power to light loads).
+- Running ERC, DRC, kicad-happy reviews, and generating fab outputs.
+
+**User does (Claude may advise and review, but does not route these autonomously):**
+- RP2350 core-voltage regulator inductor and its loop (copy the reference layout).
+- QSPI flash and PSRAM traces (short, direct, length-matched where required).
+- RM2 placement and antenna keep-out (no copper on any layer per RM2 datasheet).
+- USB-C D+/D− differential pair (90 Ω, matched, no stubs).
+- Buck-boost regulator power loop and its input/output capacitors.
+- Battery contacts, charger thermal pad, and anything touching the enclosure.
+
+### Rules for every schematic/PCB change
+1. One functional block per change. Describe the block and its source reference circuit
+   (datasheet section or reference design) in the commit message.
+2. Every IC gets the decoupling its datasheet specifies, placed at its pins.
+3. Every power-gated rail gets a load switch from §3, and every signal crossing into a
+   gated domain is checked for back-powering.
+4. Every external connector (USB-C, expansion, battery) gets ESD protection.
+5. After every change, run and fix until clean:
+   ```bash
+   kicad-cli sch erc hardware/<board>/<board>.kicad_sch
+   kicad-cli pcb drc hardware/<board>/<board>.kicad_pcb
+   ```
+   then a kicad-happy schematic/PCB review. Fix all critical/high findings or record why
+   they are accepted in `docs/decisions.md`.
+6. Keep `firmware/board/pins.h` and the schematic in sync. A pin change updates both in
+   the same commit.
+7. Never change board outline, connector positions, or mounting holes without asking;
+   the enclosure depends on them. Export a fresh STEP after any mechanical change.
+
+### Before ordering
+- [ ] ERC and DRC clean.
+- [ ] kicad-happy fab release gate passes (or warnings documented).
+- [ ] Manufacturer's design rules applied (JLCPCB 2- or 4-layer standard capabilities).
+- [ ] BOM has a manufacturer part number for every placed part; JLCPCB part numbers
+      filled in for assembled parts.
+- [ ] STEP export test-fit in the enclosure model.
+- [ ] User has reviewed the critical-section layout list above.
+- Order **5 boards** per revision; treat the first build of each revision as a learning run.
+
+### Bring-up order (both revisions)
+1. Inspect under magnification; check for shorts between rails and ground.
+2. Power from a current-limited bench supply (start ~100 mA limit). Verify 3.3V.
+3. Flash a blink test; then add one driver at a time from Phase 1.
+4. Measure sleep current before declaring the board good. Log it in `docs/power-log.md`.

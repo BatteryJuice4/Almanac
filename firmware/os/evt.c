@@ -1,0 +1,135 @@
+#include "os/evt.h"
+
+#include <ctype.h>
+#include <string.h>
+
+#include "hal.h"
+
+static evt_t s_queue[EVT_QUEUE_LEN];
+static volatile unsigned s_head; /* next slot to write */
+static volatile unsigned s_tail; /* next slot to read */
+static volatile unsigned s_overflows;
+
+_Static_assert((EVT_QUEUE_LEN & (EVT_QUEUE_LEN - 1)) == 0, "EVT_QUEUE_LEN must be 2^n");
+
+void evt_init(void)
+{
+    uint32_t st = hal_critical_enter();
+    s_head = s_tail = 0;
+    s_overflows = 0;
+    hal_critical_exit(st);
+}
+
+bool evt_post(const evt_t *e)
+{
+    bool ok;
+    uint32_t st = hal_critical_enter();
+    if (s_head - s_tail >= EVT_QUEUE_LEN) {
+        s_overflows++;
+        ok = false;
+    } else {
+        s_queue[s_head & (EVT_QUEUE_LEN - 1)] = *e;
+        s_head++;
+        ok = true;
+    }
+    hal_critical_exit(st);
+    if (ok) {
+        hal_signal_event();
+    }
+    return ok;
+}
+
+bool evt_post_pen(evt_type_t type, int x, int y)
+{
+    evt_t e = {.type = (uint16_t)type, .time_ms = (uint32_t)hal_time_ms()};
+    e.pen.x = (int16_t)x;
+    e.pen.y = (int16_t)y;
+    return evt_post(&e);
+}
+
+bool evt_post_key(evt_type_t type, evt_key_t code)
+{
+    evt_t e = {.type = (uint16_t)type, .time_ms = (uint32_t)hal_time_ms()};
+    e.key.code = (uint16_t)code;
+    return evt_post(&e);
+}
+
+bool evt_post_simple(evt_type_t type)
+{
+    evt_t e = {.type = (uint16_t)type, .time_ms = (uint32_t)hal_time_ms()};
+    return evt_post(&e);
+}
+
+bool evt_poll(evt_t *out)
+{
+    bool ok = false;
+    uint32_t st = hal_critical_enter();
+    if (s_head != s_tail) {
+        *out = s_queue[s_tail & (EVT_QUEUE_LEN - 1)];
+        s_tail++;
+        ok = true;
+    }
+    hal_critical_exit(st);
+    return ok;
+}
+
+void evt_get(evt_t *out, int32_t timeout_ms)
+{
+    if (evt_poll(out)) {
+        return;
+    }
+    hal_wait_for_event(timeout_ms);
+    if (!evt_poll(out)) {
+        memset(out, 0, sizeof(*out));
+        out->type = EVT_NIL;
+        out->time_ms = (uint32_t)hal_time_ms();
+    }
+}
+
+unsigned evt_pending(void)
+{
+    return s_head - s_tail;
+}
+
+unsigned evt_overflows(void)
+{
+    return s_overflows;
+}
+
+static const char *const s_type_names[EVT_COUNT] = {
+    "nil", "penDown", "penMove", "penUp", "keyDown", "keyUp", "appStop",
+};
+
+static const char *const s_key_names[KEY_COUNT] = {
+    "none", "power", "app1", "app2", "app3", "app4", "up", "down", "left", "right",
+};
+
+const char *evt_type_name(evt_type_t t)
+{
+    return (unsigned)t < EVT_COUNT ? s_type_names[t] : "?";
+}
+
+const char *evt_key_name(evt_key_t k)
+{
+    return (unsigned)k < KEY_COUNT ? s_key_names[k] : "?";
+}
+
+static bool str_ieq(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return false;
+        }
+    }
+    return *a == *b;
+}
+
+evt_key_t evt_key_from_name(const char *name)
+{
+    for (int k = 1; k < KEY_COUNT; k++) {
+        if (str_ieq(name, s_key_names[k])) {
+            return (evt_key_t)k;
+        }
+    }
+    return KEY_NONE;
+}

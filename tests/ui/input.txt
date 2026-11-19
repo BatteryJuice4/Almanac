@@ -1,0 +1,18 @@
+# Stylus ink and button cells, in both themes.
+mode color
+stroke 20 120 60 140 100 120 140 140 180 120   # ink in the app area
+tap 200 300                                    # dot inside the silkscreen ink box
+key app1 down                                  # hold app1: its cell turns red
+key down down
+wait 100
+check input_color
+expect_pixel 200 300 blue
+mode mono
+check input_mono
+expect_pixel 200 300 black
+key app1 up
+key down up
+key power                                      # power clears ink
+mode color
+expect_pixel 200 300 white
+check testpattern_color                        # back to the plain pattern

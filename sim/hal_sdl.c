@@ -1,0 +1,511 @@
+/*
+ * hal_sdl.c — HAL implementation for the desktop simulator.
+ *
+ * Interactive mode: SDL2 window, mouse = stylus, keyboard = buttons.
+ * Headless mode: no SDL at all; a virtual clock and the input script drive everything,
+ * so runs are fully deterministic.
+ */
+#include <SDL.h>
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+#include "os/evt.h"
+#include "sim.h"
+#include "ui/color.h"
+#include "ui/fb.h"
+
+#define TAG "sim"
+
+sim_config_t g_sim = {.zoom = 2};
+
+/* ---- Panel ----------------------------------------------------------------------------- */
+
+static uint32_t s_panel[HAL_LCD_WIDTH * HAL_LCD_HEIGHT];
+static bool s_panel_color;
+static bool s_panel_changed;
+
+/* ---- Window ---------------------------------------------------------------------------- */
+
+static SDL_Window *s_window;
+static SDL_Renderer *s_renderer;
+static SDL_Texture *s_texture;
+static Uint32 s_wake_event_type;
+
+/* ---- Clock / misc ---------------------------------------------------------------------- */
+
+static uint64_t s_virtual_ms;
+static int64_t s_rtc_offset; /* added to the base clock */
+static int s_backlight = 50;
+static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t s_sleep_count;
+
+/* Headless runs start at a fixed, reproducible wall-clock time. */
+#define HEADLESS_EPOCH 1767225600LL /* 2026-01-01 00:00:00 */
+
+const uint32_t *sim_panel_pixels(void)
+{
+    return s_panel;
+}
+
+bool sim_panel_color_mode(void)
+{
+    return s_panel_color;
+}
+
+/* ---- Display HAL ----------------------------------------------------------------------- */
+
+bool hal_lcd_init(void)
+{
+    for (int i = 0; i < HAL_LCD_WIDTH * HAL_LCD_HEIGHT; i++) {
+        s_panel[i] = 0xFFFFFF;
+    }
+    s_panel_changed = true;
+    return true;
+}
+
+bool hal_lcd_present(void)
+{
+    return true;
+}
+
+void hal_lcd_set_mode(hal_lcd_mode_t mode)
+{
+    s_panel_color = (mode == HAL_LCD_MODE_COLOR);
+}
+
+static void window_present(void);
+
+void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
+{
+    for (int y = y0; y <= y1; y++) {
+        const uint8_t *row = fb + (size_t)y * HAL_LCD_WIDTH / 2;
+        uint32_t *out = s_panel + (size_t)y * HAL_LCD_WIDTH;
+        for (int x = 0; x < HAL_LCD_WIDTH; x++) {
+            uint8_t b = row[x >> 1];
+            ui_color_t c = (x & 1) ? (b >> 4) : (b & 0x0F);
+            out[x] = ui_color_rgb(ui_color_resolve(c, s_panel_color));
+        }
+    }
+    s_panel_changed = true;
+    window_present();
+}
+
+/* ---- Time HAL -------------------------------------------------------------------------- */
+
+uint64_t hal_time_ms(void)
+{
+    if (g_sim.headless) {
+        return s_virtual_ms;
+    }
+    return SDL_GetTicks64();
+}
+
+void sim_advance_time(uint32_t ms)
+{
+    s_virtual_ms += ms;
+}
+
+static int64_t host_local_seconds(void)
+{
+    time_t now = time(NULL);
+    struct tm lt;
+    localtime_r(&now, &lt);
+    return (int64_t)now + lt.tm_gmtoff;
+}
+
+int64_t hal_rtc_get(void)
+{
+    int64_t base =
+        g_sim.headless ? HEADLESS_EPOCH + (int64_t)(s_virtual_ms / 1000) : host_local_seconds();
+    return base + s_rtc_offset;
+}
+
+void hal_rtc_set(int64_t seconds)
+{
+    s_rtc_offset = 0;
+    s_rtc_offset = seconds - hal_rtc_get();
+    LOG_I(TAG, "rtc set to %lld", (long long)seconds);
+}
+
+/* ---- Critical sections ----------------------------------------------------------------- */
+
+uint32_t hal_critical_enter(void)
+{
+    pthread_mutex_lock(&s_lock);
+    return 0;
+}
+
+void hal_critical_exit(uint32_t state)
+{
+    (void)state;
+    pthread_mutex_unlock(&s_lock);
+}
+
+/* ---- Logging --------------------------------------------------------------------------- */
+
+void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list ap)
+{
+    static const char lv[] = {'D', 'I', 'W', 'E'};
+    if (level == HAL_LOG_DEBUG && !g_sim.verbose) {
+        return;
+    }
+    fprintf(stderr, "[%8llu] %c %s: ", (unsigned long long)hal_time_ms(), lv[level], tag);
+    vfprintf(stderr, fmt, ap);
+    fputc('\n', stderr);
+}
+
+void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    hal_vlog(level, tag, fmt, ap);
+    va_end(ap);
+}
+
+/* ---- Power logging --------------------------------------------------------------------- */
+
+static void power_log(const char *what, const char *reason)
+{
+    if (g_sim.power_log) {
+        fprintf(g_sim.power_log, "%llu %s %s\n", (unsigned long long)hal_time_ms(), what,
+                reason ? reason : "");
+    }
+    LOG_D("pwr", "%s %s", what, reason ? reason : "");
+}
+
+/* ---- Window ---------------------------------------------------------------------------- */
+
+static void update_title(void)
+{
+    if (!s_window) {
+        return;
+    }
+    char title[96];
+    snprintf(title, sizeof(title), "Pico PDA sim — %s — backlight %d%%",
+             s_panel_color ? "color" : "mono", s_backlight);
+    SDL_SetWindowTitle(s_window, title);
+}
+
+bool sim_window_open(void)
+{
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+        LOG_E(TAG, "SDL_Init: %s", SDL_GetError());
+        return false;
+    }
+    s_window = SDL_CreateWindow("Pico PDA sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                HAL_LCD_WIDTH * g_sim.zoom, HAL_LCD_HEIGHT * g_sim.zoom, 0);
+    if (!s_window) {
+        LOG_E(TAG, "SDL_CreateWindow: %s", SDL_GetError());
+        return false;
+    }
+    s_renderer = SDL_CreateRenderer(s_window, -1, 0);
+    if (!s_renderer) {
+        LOG_E(TAG, "SDL_CreateRenderer: %s", SDL_GetError());
+        return false;
+    }
+    SDL_RenderSetLogicalSize(s_renderer, HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    s_texture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING,
+                                  HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    s_wake_event_type = SDL_RegisterEvents(1);
+    update_title();
+    return true;
+}
+
+void sim_window_close(void)
+{
+    if (s_texture) {
+        SDL_DestroyTexture(s_texture);
+    }
+    if (s_renderer) {
+        SDL_DestroyRenderer(s_renderer);
+    }
+    if (s_window) {
+        SDL_DestroyWindow(s_window);
+    }
+    s_texture = NULL;
+    s_renderer = NULL;
+    s_window = NULL;
+    if (!g_sim.headless) {
+        SDL_Quit();
+    }
+}
+
+static void window_present(void)
+{
+    if (!s_window || !s_panel_changed) {
+        return;
+    }
+    SDL_UpdateTexture(s_texture, NULL, s_panel, HAL_LCD_WIDTH * (int)sizeof(uint32_t));
+    SDL_RenderClear(s_renderer);
+    SDL_RenderCopy(s_renderer, s_texture, NULL, NULL);
+    SDL_RenderPresent(s_renderer);
+    s_panel_changed = false;
+    update_title();
+}
+
+int sim_backlight(void)
+{
+    return s_backlight;
+}
+
+void sim_set_backlight(int pct)
+{
+    pct = pct < 0 ? 0 : (pct > 100 ? 100 : pct);
+    if (pct != s_backlight) {
+        s_backlight = pct;
+        LOG_I(TAG, "backlight %d%%", pct);
+        update_title();
+    }
+}
+
+bool sim_screenshot(const char *path)
+{
+    bool ok = sim_png_write(path, s_panel, HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    if (ok) {
+        LOG_I(TAG, "screenshot -> %s", path);
+    } else {
+        LOG_E(TAG, "screenshot failed: %s", path);
+    }
+    return ok;
+}
+
+/* ---- Input translation (interactive) --------------------------------------------------- */
+
+static bool s_mouse_down;
+static int s_last_x = -1, s_last_y = -1;
+
+static void mouse_to_screen(int wx, int wy, int *x, int *y)
+{
+    /* Window coordinates -> panel pixels; SDL_RenderSetLogicalSize already maps mouse
+     * coordinates to the logical size. */
+    *x = wx < 0 ? 0 : (wx >= HAL_LCD_WIDTH ? HAL_LCD_WIDTH - 1 : wx);
+    *y = wy < 0 ? 0 : (wy >= HAL_LCD_HEIGHT ? HAL_LCD_HEIGHT - 1 : wy);
+}
+
+static evt_key_t map_key(SDL_Keycode k)
+{
+    switch (k) {
+    case SDLK_p:
+        return KEY_POWER;
+    case SDLK_1:
+        return KEY_APP1;
+    case SDLK_2:
+        return KEY_APP2;
+    case SDLK_3:
+        return KEY_APP3;
+    case SDLK_4:
+        return KEY_APP4;
+    case SDLK_UP:
+        return KEY_UP;
+    case SDLK_DOWN:
+        return KEY_DOWN;
+    case SDLK_LEFT:
+        return KEY_LEFT;
+    case SDLK_RIGHT:
+        return KEY_RIGHT;
+    default:
+        return KEY_NONE;
+    }
+}
+
+/* Returns true if an OS event was posted. */
+static bool handle_sdl_event(const SDL_Event *ev)
+{
+    int x, y;
+    switch (ev->type) {
+    case SDL_QUIT:
+        return evt_post_simple(EVT_APP_STOP);
+    case SDL_MOUSEBUTTONDOWN:
+        if (ev->button.button != SDL_BUTTON_LEFT) {
+            return false;
+        }
+        mouse_to_screen(ev->button.x, ev->button.y, &x, &y);
+        s_mouse_down = true;
+        s_last_x = x;
+        s_last_y = y;
+        return evt_post_pen(EVT_PEN_DOWN, x, y);
+    case SDL_MOUSEMOTION:
+        if (!s_mouse_down) {
+            return false;
+        }
+        mouse_to_screen(ev->motion.x, ev->motion.y, &x, &y);
+        if (x == s_last_x && y == s_last_y) {
+            return false;
+        }
+        s_last_x = x;
+        s_last_y = y;
+        return evt_post_pen(EVT_PEN_MOVE, x, y);
+    case SDL_MOUSEBUTTONUP:
+        if (ev->button.button != SDL_BUTTON_LEFT || !s_mouse_down) {
+            return false;
+        }
+        mouse_to_screen(ev->button.x, ev->button.y, &x, &y);
+        s_mouse_down = false;
+        return evt_post_pen(EVT_PEN_UP, x, y);
+    case SDL_MOUSEWHEEL:
+        sim_set_backlight(s_backlight + ev->wheel.y * 5);
+        return false;
+    case SDL_KEYDOWN:
+    case SDL_KEYUP: {
+        SDL_Keycode k = ev->key.keysym.sym;
+        bool down = ev->type == SDL_KEYDOWN;
+        if (down && k == SDLK_ESCAPE) {
+            return evt_post_simple(EVT_APP_STOP);
+        }
+        if (down && (k == SDLK_m || k == SDLK_F2)) {
+            ui_set_color_mode(!ui_color_mode());
+            return evt_post_simple(EVT_NIL); /* let the loop flush */
+        }
+        if (down && (k == SDLK_PLUS || k == SDLK_EQUALS || k == SDLK_KP_PLUS)) {
+            sim_set_backlight(s_backlight + 5);
+            return false;
+        }
+        if (down && (k == SDLK_MINUS || k == SDLK_KP_MINUS)) {
+            sim_set_backlight(s_backlight - 5);
+            return false;
+        }
+        if (down && k == SDLK_F12) {
+            sim_screenshot(g_sim.screenshot_path ? g_sim.screenshot_path : "screenshot.png");
+            return false;
+        }
+        evt_key_t key = map_key(k);
+        if (key == KEY_NONE || ev->key.repeat) {
+            return false;
+        }
+        return evt_post_key(down ? EVT_KEY_DOWN : EVT_KEY_UP, key);
+    }
+    case SDL_WINDOWEVENT:
+        if (ev->window.event == SDL_WINDOWEVENT_EXPOSED) {
+            s_panel_changed = true;
+            window_present();
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* ---- Event wait (the simulated "sleep") ------------------------------------------------ */
+
+static bool s_script_finished_posted;
+
+static void script_finished(void)
+{
+    if (!s_script_finished_posted) {
+        s_script_finished_posted = true;
+        if (g_sim.headless) {
+            evt_post_simple(EVT_APP_STOP);
+        }
+    }
+}
+
+/* Headless: the script is the only source of input; time is virtual. */
+static void wait_headless(int32_t timeout_ms)
+{
+    for (;;) {
+        if (evt_pending()) {
+            return;
+        }
+        uint32_t wait_ms = 0;
+        script_result_t r = script_active() ? script_step(&wait_ms) : SCRIPT_DONE;
+        switch (r) {
+        case SCRIPT_CONTINUE:
+            continue;
+        case SCRIPT_POSTED:
+            return;
+        case SCRIPT_WAIT:
+            if (timeout_ms >= 0 && wait_ms > (uint32_t)timeout_ms) {
+                /* Woken by the OS timeout before the script's wait ends. */
+                sim_advance_time((uint32_t)timeout_ms);
+                return;
+            }
+            sim_advance_time(wait_ms);
+            return;
+        case SCRIPT_DONE:
+            script_finished();
+            return;
+        }
+    }
+}
+
+static uint64_t s_script_due_ms; /* interactive: when the next script command may run */
+
+static void wait_interactive(int32_t timeout_ms)
+{
+    uint64_t start = hal_time_ms();
+    for (;;) {
+        if (evt_pending()) {
+            return;
+        }
+        uint64_t now = hal_time_ms();
+
+        /* Run due script commands (scripts can drive the interactive window too). */
+        while (script_active() && now >= s_script_due_ms && !evt_pending()) {
+            uint32_t wait_ms = 0;
+            script_result_t r = script_step(&wait_ms);
+            if (r == SCRIPT_WAIT) {
+                s_script_due_ms = now + wait_ms;
+            } else if (r == SCRIPT_DONE) {
+                script_finished();
+                break;
+            } else if (r == SCRIPT_POSTED) {
+                return;
+            }
+        }
+
+        int32_t wait = -1;
+        if (timeout_ms >= 0) {
+            int64_t left = (int64_t)timeout_ms - (int64_t)(now - start);
+            if (left <= 0) {
+                return;
+            }
+            wait = (int32_t)left;
+        }
+        if (script_active() && s_script_due_ms > now) {
+            int32_t due = (int32_t)(s_script_due_ms - now);
+            if (wait < 0 || due < wait) {
+                wait = due;
+            }
+        }
+
+        SDL_Event ev;
+        int got = wait < 0 ? SDL_WaitEvent(&ev) : SDL_WaitEventTimeout(&ev, wait);
+        if (!got) {
+            continue; /* timeout: re-check script / OS timeout */
+        }
+        do {
+            if (ev.type != s_wake_event_type) {
+                handle_sdl_event(&ev);
+            }
+        } while (SDL_PollEvent(&ev));
+    }
+}
+
+void hal_wait_for_event(int32_t timeout_ms)
+{
+    if (evt_pending()) {
+        return;
+    }
+    s_sleep_count++;
+    power_log("sleep", NULL);
+    if (g_sim.headless) {
+        wait_headless(timeout_ms);
+    } else {
+        wait_interactive(timeout_ms);
+    }
+    power_log("wake", evt_pending() ? "event" : "timeout");
+}
+
+void hal_signal_event(void)
+{
+    /* Wakes SDL_WaitEvent if an event is posted from another thread. */
+    if (s_window && s_wake_event_type != (Uint32)-1) {
+        SDL_Event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.type = s_wake_event_type;
+        SDL_PushEvent(&ev);
+    }
+}

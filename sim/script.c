@@ -1,0 +1,294 @@
+/*
+ * script.c — scripted input for headless tests (see sim/README.md for the command list).
+ *
+ * Commands run only while the OS is idle (its queue is empty and it has flushed the
+ * display), so a `check` or `screenshot` always sees the result of earlier input.
+ */
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include "os/evt.h"
+#include "sim.h"
+#include "ui/color.h"
+#include "ui/fb.h"
+
+#define TAG      "script"
+#define MAX_ARGS 66
+
+static FILE *s_file;
+static const char *s_path;
+static int s_line_no;
+static int s_failures;
+
+bool script_open(const char *path)
+{
+    s_file = fopen(path, "r");
+    if (!s_file) {
+        LOG_E(TAG, "cannot open %s", path);
+        return false;
+    }
+    s_path = path;
+    s_line_no = 0;
+    return true;
+}
+
+bool script_active(void)
+{
+    return s_file != NULL;
+}
+
+int script_failures(void)
+{
+    return s_failures;
+}
+
+static void fail(const char *fmt, const char *a)
+{
+    fprintf(stderr, "%s:%d: ", s_path, s_line_no);
+    fprintf(stderr, fmt, a);
+    fputc('\n', stderr);
+    s_failures++;
+}
+
+static const char *const s_color_names[UI_COLOR_COUNT] = {
+    "black", "blue", "green", "cyan", "red", "magenta", "yellow", "white",
+};
+
+static int parse_color(const char *s)
+{
+    for (int i = 0; i < UI_COLOR_COUNT; i++) {
+        if (strcmp(s, s_color_names[i]) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static bool parse_int(const char *s, int *out)
+{
+    char *end;
+    long v = strtol(s, &end, 0);
+    if (end == s || *end) {
+        return false;
+    }
+    *out = (int)v;
+    return true;
+}
+
+static bool parse_xy(char **argv, int *x, int *y)
+{
+    return parse_int(argv[0], x) && parse_int(argv[1], y);
+}
+
+static void path_join(char *out, size_t n, const char *dir, const char *name, const char *ext)
+{
+    snprintf(out, n, "%s/%s%s", dir ? dir : ".", name, ext);
+}
+
+/* Compare the panel with tests/ui/ref/<name>.png. */
+static void cmd_check(const char *name)
+{
+    char ref[1024];
+    path_join(ref, sizeof(ref), g_sim.ref_dir, name, ".png");
+    const uint32_t *panel = sim_panel_pixels();
+
+    if (g_sim.update_refs) {
+        if (sim_png_write(ref, panel, HAL_LCD_WIDTH, HAL_LCD_HEIGHT)) {
+            LOG_I(TAG, "updated reference %s (review it before committing)", ref);
+        } else {
+            fail("could not write reference %s", ref);
+        }
+        return;
+    }
+
+    int w = 0, h = 0;
+    uint32_t *img = sim_png_read(ref, &w, &h);
+    int diff = -1;
+    if (img && w == HAL_LCD_WIDTH && h == HAL_LCD_HEIGHT) {
+        diff = 0;
+        for (int i = 0; i < w * h; i++) {
+            diff += (img[i] & 0xFFFFFF) != (panel[i] & 0xFFFFFF);
+        }
+    }
+    free(img);
+
+    if (diff == 0) {
+        LOG_I(TAG, "check %s: ok", name);
+        return;
+    }
+    char actual[1024];
+    path_join(actual, sizeof(actual), g_sim.out_dir, name, ".actual.png");
+    sim_png_write(actual, panel, HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    if (diff < 0) {
+        fail("check: missing or wrong-size reference %s (run with --update-refs)", ref);
+    } else {
+        char msg[64];
+        snprintf(msg, sizeof(msg), "%d", diff);
+        fail("check: %s pixels differ from reference", msg);
+    }
+    fprintf(stderr, "    actual image written to %s\n", actual);
+}
+
+/* "2026-11-18 09:30:00" or "2026-11-18T09:30:00" -> local seconds since 1970. */
+static bool parse_datetime(const char *date, const char *tod, int64_t *out)
+{
+    struct tm tm = {0};
+    if (sscanf(date, "%d-%d-%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday) != 3) {
+        return false;
+    }
+    if (tod && sscanf(tod, "%d:%d:%d", &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 2) {
+        return false;
+    }
+    tm.tm_year -= 1900;
+    tm.tm_mon -= 1;
+    *out = (int64_t)timegm(&tm); /* treat as local time with no zone */
+    return true;
+}
+
+static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
+{
+    const char *cmd = argv[0];
+    int x, y;
+
+    if (strcmp(cmd, "tap") == 0 && argc == 3 && parse_xy(argv + 1, &x, &y)) {
+        evt_post_pen(EVT_PEN_DOWN, x, y);
+        evt_post_pen(EVT_PEN_UP, x, y);
+        return SCRIPT_POSTED;
+    }
+    if ((strcmp(cmd, "down") == 0 || strcmp(cmd, "move") == 0 || strcmp(cmd, "up") == 0) &&
+        argc == 3 && parse_xy(argv + 1, &x, &y)) {
+        evt_type_t t = cmd[0] == 'd' ? EVT_PEN_DOWN : (cmd[0] == 'm' ? EVT_PEN_MOVE : EVT_PEN_UP);
+        evt_post_pen(t, x, y);
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "stroke") == 0 && argc >= 5 && (argc - 1) % 2 == 0) {
+        int n = (argc - 1) / 2;
+        for (int i = 0; i < n; i++) {
+            if (!parse_xy(argv + 1 + i * 2, &x, &y)) {
+                fail("bad coordinate in '%s'", cmd);
+                return SCRIPT_CONTINUE;
+            }
+            evt_post_pen(i == 0 ? EVT_PEN_DOWN : EVT_PEN_MOVE, x, y);
+        }
+        evt_post_pen(EVT_PEN_UP, x, y);
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "key") == 0 && (argc == 2 || argc == 3)) {
+        evt_key_t k = evt_key_from_name(argv[1]);
+        if (k == KEY_NONE) {
+            fail("unknown key '%s'", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        const char *how = argc == 3 ? argv[2] : "press";
+        if (strcmp(how, "down") == 0 || strcmp(how, "press") == 0) {
+            evt_post_key(EVT_KEY_DOWN, k);
+        }
+        if (strcmp(how, "up") == 0 || strcmp(how, "press") == 0) {
+            evt_post_key(EVT_KEY_UP, k);
+        }
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "wait") == 0 && argc == 2 && parse_int(argv[1], &x) && x >= 0) {
+        *wait_ms = (uint32_t)x;
+        return SCRIPT_WAIT;
+    }
+    if (strcmp(cmd, "mode") == 0 && argc == 2 &&
+        (strcmp(argv[1], "mono") == 0 || strcmp(argv[1], "color") == 0)) {
+        ui_set_color_mode(argv[1][0] == 'c');
+        evt_post_simple(EVT_NIL); /* wake the loop so it repaints */
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "backlight") == 0 && argc == 2 && parse_int(argv[1], &x)) {
+        sim_set_backlight(x);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "settime") == 0 && (argc == 2 || argc == 3)) {
+        char date[32] = {0};
+        const char *tod = argc == 3 ? argv[2] : NULL;
+        snprintf(date, sizeof(date), "%s", argv[1]);
+        char *t = strchr(date, 'T');
+        if (t) {
+            *t = '\0';
+            tod = argv[1] + (t - date) + 1;
+        }
+        int64_t secs;
+        if (!parse_datetime(date, tod, &secs)) {
+            fail("bad date/time '%s'", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        hal_rtc_set(secs);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "screenshot") == 0 && argc == 2) {
+        if (!sim_screenshot(argv[1])) {
+            fail("screenshot failed: %s", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "check") == 0 && argc == 2) {
+        cmd_check(argv[1]);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "expect_pixel") == 0 && argc == 4 && parse_xy(argv + 1, &x, &y)) {
+        int want = parse_color(argv[3]);
+        if (want < 0 || x < 0 || y < 0 || x >= HAL_LCD_WIDTH || y >= HAL_LCD_HEIGHT) {
+            fail("bad expect_pixel arguments near '%s'", argv[3]);
+            return SCRIPT_CONTINUE;
+        }
+        uint32_t got = sim_panel_pixels()[y * HAL_LCD_WIDTH + x] & 0xFFFFFF;
+        if (got != ui_color_rgb((ui_color_t)want)) {
+            char msg[96];
+            snprintf(msg, sizeof(msg), "expect_pixel %d,%d: want %s, got #%06X", x, y, argv[3],
+                     (unsigned)got);
+            fail("%s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "log") == 0) {
+        char msg[512] = {0};
+        for (int i = 1; i < argc; i++) {
+            strncat(msg, argv[i], sizeof(msg) - strlen(msg) - 2);
+            strcat(msg, " ");
+        }
+        LOG_I(TAG, "%s", msg);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "quit") == 0 && argc == 1) {
+        fclose(s_file);
+        s_file = NULL;
+        return SCRIPT_DONE;
+    }
+
+    fail("unknown or malformed command '%s'", cmd);
+    return SCRIPT_CONTINUE;
+}
+
+script_result_t script_step(uint32_t *wait_ms)
+{
+    char line[1024];
+    while (s_file && fgets(line, sizeof(line), s_file)) {
+        s_line_no++;
+        char *hash = strchr(line, '#');
+        if (hash) {
+            *hash = '\0';
+        }
+        char *argv[MAX_ARGS];
+        int argc = 0;
+        for (char *tok = strtok(line, " \t\r\n"); tok && argc < MAX_ARGS;
+             tok = strtok(NULL, " \t\r\n")) {
+            argv[argc++] = tok;
+        }
+        if (argc == 0) {
+            continue;
+        }
+        return run_line(argc, argv, wait_ms);
+    }
+    if (s_file) {
+        fclose(s_file);
+        s_file = NULL;
+    }
+    return SCRIPT_DONE;
+}

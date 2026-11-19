@@ -1,0 +1,74 @@
+/* fake_hal.c — minimal HAL for host unit tests (no display, manual clock). */
+#include <stdio.h>
+
+#include "hal.h"
+
+uint64_t g_fake_time_ms;
+int g_fake_flush_calls;
+int g_fake_flush_y0 = -1, g_fake_flush_y1 = -1;
+int g_fake_wait_calls;
+
+bool hal_lcd_init(void)
+{
+    return true;
+}
+bool hal_lcd_present(void)
+{
+    return true;
+}
+void hal_lcd_set_mode(hal_lcd_mode_t mode)
+{
+    (void)mode;
+}
+void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
+{
+    (void)fb;
+    g_fake_flush_calls++;
+    g_fake_flush_y0 = y0;
+    g_fake_flush_y1 = y1;
+}
+
+uint64_t hal_time_ms(void)
+{
+    return g_fake_time_ms;
+}
+int64_t hal_rtc_get(void)
+{
+    return 0;
+}
+void hal_rtc_set(int64_t s)
+{
+    (void)s;
+}
+
+void hal_wait_for_event(int32_t timeout_ms)
+{
+    g_fake_wait_calls++;
+    if (timeout_ms > 0) {
+        g_fake_time_ms += (uint64_t)timeout_ms;
+    }
+}
+void hal_signal_event(void) {}
+
+uint32_t hal_critical_enter(void)
+{
+    return 0;
+}
+void hal_critical_exit(uint32_t s)
+{
+    (void)s;
+}
+
+void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list ap)
+{
+    (void)level;
+    (void)tag;
+    (void)fmt;
+    (void)ap;
+}
+void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
+{
+    (void)level;
+    (void)tag;
+    (void)fmt;
+}

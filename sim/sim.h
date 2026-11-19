@@ -1,0 +1,64 @@
+/*
+ * sim.h — simulator internals shared between hal_sdl.c, script.c, and main.c.
+ */
+#ifndef PDA_SIM_H
+#define PDA_SIM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+#include "hal.h"
+
+typedef struct {
+    bool headless;
+    int zoom;
+    bool verbose;
+    const char *script_path;
+    const char *screenshot_path; /* written when the sim exits */
+    const char *ref_dir;         /* reference images for `check` */
+    const char *out_dir;         /* where failing `check` images are written */
+    const char *data_dir;        /* sim-data/ (flash/ and sd/ live inside) */
+    bool update_refs;
+    FILE *power_log;
+} sim_config_t;
+
+extern sim_config_t g_sim;
+
+/* ---- Panel (what the simulated LCD is showing, 0xRRGGBB per pixel) ---- */
+const uint32_t *sim_panel_pixels(void);
+bool sim_panel_color_mode(void);
+
+/* ---- Window (interactive mode only) ---- */
+bool sim_window_open(void);
+void sim_window_close(void);
+
+/* ---- Virtual clock (headless) ---- */
+void sim_advance_time(uint32_t ms);
+
+/* ---- Backlight / brightness wheel (0..100) ---- */
+int sim_backlight(void);
+void sim_set_backlight(int pct);
+
+/* ---- PNG ---- */
+bool sim_png_write(const char *path, const uint32_t *rgb, int w, int h);
+/* Returns a malloc'd 0xRRGGBB buffer, or NULL. */
+uint32_t *sim_png_read(const char *path, int *w, int *h);
+
+/* Screenshot of the current panel contents. */
+bool sim_screenshot(const char *path);
+
+/* ---- Script ---- */
+typedef enum {
+    SCRIPT_CONTINUE, /* command done, nothing posted: run the next one */
+    SCRIPT_POSTED,   /* events were posted: let the OS process them */
+    SCRIPT_WAIT,     /* wait *wait_ms before the next command */
+    SCRIPT_DONE,     /* end of script */
+} script_result_t;
+
+bool script_open(const char *path);
+bool script_active(void);
+script_result_t script_step(uint32_t *wait_ms);
+int script_failures(void);
+
+#endif /* PDA_SIM_H */

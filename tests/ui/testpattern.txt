@@ -1,0 +1,9 @@
+# Phase 0 test pattern in both themes.
+mode mono
+check testpattern_mono
+expect_pixel 45 20 black      # blue bar shows black in mono
+expect_pixel 225 20 white     # white bar
+mode color
+check testpattern_color
+expect_pixel 45 20 blue
+expect_pixel 195 20 yellow
