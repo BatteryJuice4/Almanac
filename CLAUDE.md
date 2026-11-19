@@ -315,10 +315,13 @@ Each phase lists what "done" means. Check boxes as they are completed.
   `tests/ui/{controls,fields,lists,alerts,launcher,settings}.txt`.)
 
 ### Phase 4 — Storage and core apps
-- [ ] LittleFS + microSD FAT; settings store.
-- [ ] Memo Pad, To Do List, Clock/Alarms, Calculator.
+- [ ] LittleFS + microSD FAT; settings store. (LittleFS on internal flash and the
+      settings store done; LittleFS untested on hardware; microSD FAT driver not started.)
+- [ ] Memo Pad, To Do List, Clock/Alarms, Calculator. (Done in the simulator with
+      screenshot tests; hardware check pending.)
 - [ ] Date Book and Address Book with `.ics` / `.vcf`.
-- [ ] Graffiti-style recognizer + on-screen keyboard.
+- [ ] Graffiti-style recognizer + on-screen keyboard. (Keyboard done; recognizer not
+      started.)
 - **Done when:** each app works in sim and on hardware; data survives power loss.
 
 ### Phase 5 — USB sync and firmware update
