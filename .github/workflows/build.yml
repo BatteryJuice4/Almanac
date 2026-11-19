@@ -1,0 +1,41 @@
+name: build
+
+on: [push, pull_request]
+
+jobs:
+  sim:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev libpng-dev
+      - name: Build simulator
+        run: cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
+      - name: Unit + screenshot tests
+        run: ctest --test-dir build-sim --output-on-failure
+      - name: Upload failing screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-actual
+          path: build-sim/*.actual.png
+
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: >
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build
+          gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          libusb-1.0-0-dev pkg-config
+      - name: Fetch pinned SDK + FreeRTOS
+        run: tools/bootstrap.sh
+      - name: Build firmware (pico2_w)
+        run: cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pda-firmware
+          path: |
+            build/pda.uf2
+            build/pda.elf

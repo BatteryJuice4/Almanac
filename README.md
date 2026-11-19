@@ -1,0 +1,46 @@
+# Pico PDA
+
+A DIY handheld PDA in the spirit of the classic 1-bit stylus PDAs, built on the Raspberry Pi
+RP2350. See `CLAUDE.md` for goals, hardware, rules, and the roadmap.
+
+## Quick start
+
+```bash
+git clone <repo> && cd Pico-PDA
+tools/bootstrap.sh                       # pinned pico-sdk 2.3.1 + FreeRTOS (firmware only)
+
+# Simulator (needs SDL2, libpng)
+cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
+./build-sim/pda-sim
+ctest --test-dir build-sim
+
+# Firmware for a Pico 2 W (needs arm-none-eabi-gcc + newlib)
+cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
+tools/flash.sh                           # picotool load + serial console
+```
+
+The first firmware configure downloads and builds `picotool` (needs network and libusb).
+
+Arch Linux packages: `cmake ninja sdl2-compat libpng arm-none-eabi-gcc arm-none-eabi-newlib libusb`.
+
+## Layout
+
+```
+firmware/hal/      hal.h: the only hardware interface shared code may use
+firmware/board/    RP2350 HAL, pins.h, FreeRTOS config, Pstate sleep, serial console
+firmware/os/       event queue, UI loop
+firmware/ui/       palette framebuffer
+firmware/apps/     apps (Phase 0: testpattern)
+sim/               SDL2 simulator (same os/ui/apps code)
+tests/unit/        host unit tests (ctest)
+tests/ui/          headless UI scripts; reference images in tests/ui/ref/
+third_party/       pinned submodules: pico-sdk, FreeRTOS-Kernel
+docs/              decisions, power log, third-party licenses
+tools/             bootstrap and flashing scripts
+```
+
+## Firmware serial console
+
+Connect to `/dev/ttyACM0` (115200, any baud works over USB CDC). Commands:
+`help`, `status`, `sleep <ms>` (Pstate with SRAM0 retained), `tap <x> <y>`, `key <name>`,
+`reboot`, `bootsel`.
