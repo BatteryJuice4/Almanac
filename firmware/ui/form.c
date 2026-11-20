@@ -393,6 +393,7 @@ static void draw_table(ui_widget_t *w)
         }
         int y = w->r.y + i * t->row_h;
         bool sel = row == t->sel;
+        ui_fb_set_clip(&old); /* the previous row left a cell's clip */
         if (sel) {
             ui_fb_fill_rect(w->r.x, y, w->r.w, t->row_h, ui_role(UI_ROLE_SELECT_BG));
         }
