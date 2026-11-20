@@ -55,8 +55,9 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   A record with a property too long to edit, or (vCard) in quoted-printable or another
   charset, is view-only instead of being cut. Like todo.json, a file that doesn't parse
   or doesn't fit in memory is shown read-only and never overwritten. Both databases
-  size themselves to whatever app heap is free (about 250 events, or 400 cards, with
-  27 KB of text on the Pico 2 W), so PSRAM later raises the limits with no code change.
+  size themselves to whatever app heap is free (on the Pico 2 W about 230 events with
+  27 KB of text, or 300 cards with 29 KB), so PSRAM later raises the limits with no code
+  change.
 - **Date Book** (`data/datebook.ics`, iCalendar 2.0). Day view with 8:00-6:00 slots in
   12-hour form, untimed events first (diamond), a week bar in the title row, and a month
   view. Event details: description, date and time (pickers), alarm, repeat
