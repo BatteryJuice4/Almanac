@@ -334,10 +334,13 @@ Each phase lists what "done" means. Check boxes as they are completed.
 - **Done when:** editing a memo on the PC shows up on the device, and vice versa.
 
 ### Phase 6 — App platform
-- [ ] `pda.h` v1 frozen.
-- [ ] Lua VM with sandboxed bindings; app packages (`.pda` folder: `main.lua`,
-      `icon.pbm`, `manifest.json`).
-- [ ] App manager installs/removes apps from flash or SD.
+- [ ] `pda.h` v1 frozen. (v1 drafted and implemented in `os/pda_api.c`; awaiting
+      approval to freeze.)
+- [x] Lua VM with sandboxed bindings; app packages (`.pda` folder: `main.lua`,
+      `icon.pbm`, `manifest.json`). (Lua 5.4.7, `firmware/lua/`; API reference in
+      `sdk/README.md`; torture tests in `tests/unit/test_lua.c`.)
+- [x] App manager installs/removes apps from flash or SD. (`os/pkg.c`, launcher App
+      menu; `tests/ui/luaapp.txt`. Done in the simulator; hardware check pending.)
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR
@@ -377,7 +380,6 @@ Record the outcome in `docs/decisions.md` when resolved.
 2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
    controls its brightness).
 3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
-4. **Lua:** Lua 5.4 vs. a smaller variant if RAM is tight.
 
 Resolved:
 - Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user
@@ -390,6 +392,8 @@ Resolved:
 - Brightness/contrast control is a **thumbwheel potentiometer read by firmware**, not an
   analog control in the display or LED circuit (a permanently powered divider would
   exceed the sleep budget, and the chosen displays don't take an analog contrast voltage).
+- Lua is **5.4.7** with a 2 MB app heap in PSRAM (128 KB SRAM on the bare Pico 2 W);
+  sandbox and limits in `docs/decisions.md` (2026-11-20).
 - RTC is **RV-3032-C7** (temperature-compensated). PCF8563 rejected for drift
   (~1 min/month); accuracy outranks the ~$3 cost difference.
 

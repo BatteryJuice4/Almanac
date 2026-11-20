@@ -2,6 +2,57 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-20 — Phase 6 app platform (Lua)
+
+- **Lua 5.4.7** (resolves open decision #4), vendored unmodified. Default number types
+  (64-bit integers, double floats): standard semantics for app authors matter more than
+  speed, and the M33's FPU is single precision anyway. Settings in `lua/lua_user.h`,
+  which `lua.h` includes everywhere through `LUA_USER_H`.
+- **App heap: 2 MB of the final board's 8 MB PSRAM** for the running Lua app, a fresh arena
+  per run (`lua/lua_heap.c`: segregated free lists, coalescing, O(1) bins, no fixed
+  per-object overhead beyond an 8-byte header). PSRAM's other 6 MB stay for framebuffers,
+  app loading, the Meshtastic client's history and future needs. The bare Pico 2 W has no
+  PSRAM, so it uses a 128 KB SRAM arena (`PDA_LUA_HEAP_SIZE`); the simulator uses 2 MB
+  (`--lua-heap`).
+- **Sandbox:** base (no `dofile`/`loadfile`; `load` text-only), string (no `dump`), table,
+  math, utf8, coroutine, `os.time`/`os.clock`, and the `pda` module. No io, os, debug or
+  package library and no bytecode, so an app cannot reach the file system, the VM
+  internals, or a crafted-bytecode exploit. Files go through `pda.read/write` in
+  `/flash/data/apps/<id>/` with strict names; `require` loads only package `.lua` files.
+- **Crash containment** (`lua/lua_rt.c`): every callback runs under `lua_pcall` with a
+  message handler. Errors, out of memory, Lua and C stack overflow stop the app with an
+  "App Error" alert (first line of the message; traceback to the log), close its state,
+  and return to the launcher. A panic longjmps out and abandons the state (its arena is
+  reset anyway).
+- **Watchdog:** a count hook every 1000 VM instructions stops a callback after 5 s of real
+  time (time spent in a modal alert does not count) or 200 M instructions (the headless
+  simulator's clock does not run while Lua does). Once tripped it fails at every
+  instruction, so `pcall` cannot swallow it.
+- **No `__gc` metamethods.** Lua runs finalizers with hooks disabled, so the watchdog
+  could not stop one that loops, at GC time or at close. The sandbox's `setmetatable`
+  refuses a metatable that has `__gc`; `<close>` variables (which do run with hooks)
+  remain for cleanup.
+- **C stack budget.** Lua runs on the UI task. `LUAI_MAXCCALLS` 50 (default 200) and
+  `LUAL_BUFFERSIZE` 128 (512) bound the worst case; Cortex-M33 frame sizes from
+  `-fstack-usage` put the deepest cycle (nested `string.gsub` callbacks, 55 levels with
+  the error-handler allowance) near 45 KB. **The UI task stack is now 56 KB**
+  (`configTOTAL_HEAP_SIZE` 88 KB). `tests/unit/test_lua.c` runs the torture cases on a
+  painted stack and fails if the host high-water mark grows (70 KB optimized x86-64
+  today). Re-measure with `uxTaskGetStackHighWaterMark` on hardware.
+  `LUAI_MAXCCALLS` must stay a multiple of 10 (ldo.c's 10% error allowance is computed
+  as `/ 10 * 11`). `LUAI_MAXSTACK` 10,000 slots so runaway recursion reports "stack
+  overflow" before the heap runs out (each level also costs an ~80-byte CallInfo).
+- **Packages:** `<id>.pda` folders with `main.lua`, `manifest.json` (`name`, `version`,
+  `api`, `author`) and an optional 1-bit PBM icon (P1/P4, up to 32×32). Installed copies
+  in `/flash/apps/`; install copies from `/sd/apps/` to `<id>.new` and then swaps it in,
+  so a power cut never leaves a half-copied app (a stale `.new` is ignored and cleaned
+  up). Reinstall keeps the app's data; delete removes it. Apps needing a newer
+  `api` are refused. Launcher: built-in apps first, then packages by name; an **App** menu
+  with Install from Card… and Delete App….
+- **`pda.h` v1** drafted and implemented (`os/pda_api.c`) with static storage only: 32
+  controls, 4 menus × 10 items, labels copied, field buffers and list items borrowed
+  (the Lua binding anchors them in its registry). Awaiting approval before it is frozen.
+
 ## 2026-11-19 — Phase 4 storage
 
 - **Storage HAL.** `hal.h` gained a small file API (`hal_fs_*`) on two volumes addressed
