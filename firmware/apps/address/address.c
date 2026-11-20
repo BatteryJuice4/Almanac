@@ -1,0 +1,692 @@
+/*
+ * address — Address Book: a name-ordered list with Look Up, a view of one card, and an
+ * edit screen (a table of labelled fields, edited in place) with a separate note page.
+ *
+ * Writing on the list goes into Look Up, which jumps to the first matching name. Every
+ * change is saved at once to data/contacts.vcf (addr_db.c).
+ */
+#include "apps/address/address.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/address/addr_db.h"
+#include "apps/icons.h"
+#include "ui/form.h"
+
+#define TAG "address"
+
+#define ROW_H     16
+#define LIST_Y    19
+#define LIST_ROWS 12
+#define VAL_MAX   128
+#define NOTE_MAX  1500
+#define VIEW_MAX  64 /* lines on the view screen */
+
+enum { CMD_NEW = 1, CMD_DELETE, CMD_ABOUT };
+
+static ui_form_t *s_form;
+static int s_rec = -1; /* card on the view/edit screens, -1 = new */
+
+static char *s_vals[ADDR_EDIT_FIELDS]; /* edit buffers, app heap */
+
+static void save(void)
+{
+    if (addr_db_save() < 0) {
+        ui_alert(UI_ALERT_ERROR, "Address", "Changes could not be saved. Storage may be full.",
+                 "OK");
+    }
+}
+
+static const ui_menu_item_t s_rec_items[] = {{CMD_NEW, "New Address", 'N'},
+                                             {CMD_DELETE, "Delete Address...", 'D'}};
+static const ui_menu_item_t s_opt_items[] = {{CMD_ABOUT, "About Address", 0}};
+static const ui_menu_t s_list_menus[] = {{"Record", s_rec_items, 1}, {"Options", s_opt_items, 1}};
+static const ui_menubar_t s_list_menubar = {s_list_menus, 2};
+static const ui_menu_t s_rec_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 1}};
+static const ui_menubar_t s_rec_menubar = {s_rec_menus, 2};
+
+/* ---- List ------------------------------------------------------------------------------ */
+
+enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_LOOKUP_L, ID_LOOKUP, ID_NEW, ID_RO };
+
+static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
+static void list_draw(ui_form_t *f);
+
+static const uint8_t s_cols[] = {136, 0};
+static ui_table_t s_table = {0, 2, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
+static ui_scroll_t s_table_scroll;
+static char s_lookup[24];
+static ui_field_t s_lookup_field = {s_lookup, sizeof(s_lookup), 0, 0, 0, false, true, 0};
+
+static ui_widget_t s_list_w[] = {
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+     &s_table_scroll},
+    {ID_LOOKUP_L, UI_LABEL, 0, {4, 221, 62, 16}, "Look Up:", &ui_font_bold, 0, NULL},
+    {ID_LOOKUP, UI_FIELD, 0, {68, 221, 100, 16}, NULL, NULL, 0, &s_lookup_field},
+    {ID_NEW, UI_BUTTON, 0, {192, 220, 44, 18}, "New", NULL, 0, NULL},
+    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {120, 205, 116, 11}, "Read-only",
+     &ui_font_small, 0, NULL},
+};
+
+static ui_form_t s_list_form = {
+    .title = "Address",
+    .widgets = s_list_w,
+    .count = (int)(sizeof(s_list_w) / sizeof(s_list_w[0])),
+    .menu = &s_list_menubar,
+    .draw = list_draw,
+};
+
+/* The phone shown in the list, with its kind. */
+static const char *list_phone(int rec, char *kind)
+{
+    static const struct {
+        int f;
+        char k;
+    } order[] = {{ADDR_WORK, 'W'}, {ADDR_MOBILE, 'M'}, {ADDR_HOME, 'H'}, {ADDR_EMAIL, 'E'},
+                 {ADDR_OTHER, 'O'}};
+    for (size_t i = 0; i < sizeof(order) / sizeof(order[0]); i++) {
+        const char *v = addr_db_field(rec, order[i].f);
+        if (*v) {
+            *kind = order[i].k;
+            return v;
+        }
+    }
+    *kind = 0;
+    return "";
+}
+
+static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
+{
+    (void)ctx;
+    int rec = addr_db_sorted(row);
+    if (rec < 0) {
+        return;
+    }
+    ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    const ui_font_t *f = &ui_font_std;
+    int ty = ui_text_center_y(f, r.y, r.h);
+    if (col == 0) {
+        char name[96];
+        addr_db_name(rec, name, sizeof(name));
+        ui_text_draw_trunc(f, r.x + 2, ty, name, r.w - 6, fg);
+        return;
+    }
+    char kind;
+    const char *ph = list_phone(rec, &kind);
+    if (!*ph) {
+        return;
+    }
+    char k[2] = {kind, 0};
+    int kw = ui_text_width(&ui_font_small, "W") + 2;
+    ui_text_draw(&ui_font_small, r.x + r.w - kw, ui_text_center_y(&ui_font_small, r.y, r.h), k,
+                 fg);
+    int pw = ui_text_width(f, ph);
+    int room = r.w - kw - 4;
+    ui_text_draw_trunc(f, r.x + (pw < room ? room - pw : 0), ty, ph, room, fg);
+}
+
+static void list_draw(ui_form_t *f)
+{
+    (void)f;
+    if (addr_db_count() == 0) {
+        bool rw = addr_db_writable();
+        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
+                              rw ? "No addresses yet." : "No cards could be read.",
+                              ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11),
+                              rw ? "Tap New to add one." : "Fix data/contacts.vcf on a computer.",
+                              ui_role(UI_ROLE_TEXT));
+    }
+}
+
+static void list_scroll_to(int pos)
+{
+    int max_top = s_table.rows - LIST_ROWS;
+    if (pos >= 0 && (pos < s_table.top || pos >= s_table.top + LIST_ROWS)) {
+        s_table.top = (int16_t)(pos - LIST_ROWS / 2);
+    }
+    if (s_table.top > max_top) {
+        s_table.top = (int16_t)max_top;
+    }
+    if (s_table.top < 0) {
+        s_table.top = 0;
+    }
+}
+
+static void show_list(int rec)
+{
+    s_form = &s_list_form;
+    s_table.rows = (int16_t)addr_db_count();
+    int pos = rec >= 0 ? addr_db_pos(rec) : -1;
+    s_table.sel = (int16_t)pos;
+    list_scroll_to(pos);
+    s_list_w[5].flags = addr_db_writable() ? (UI_F_RIGHT | UI_F_HIDDEN) : UI_F_RIGHT;
+    s_list_w[4].flags = addr_db_writable() ? 0 : UI_F_DISABLED;
+    s_lookup[0] = '\0';
+    s_lookup_field.len = s_lookup_field.cursor = 0;
+    s_list_form.focus = ID_LOOKUP;
+    ui_form_draw(&s_list_form);
+}
+
+static void list_lookup(void)
+{
+    if (!s_lookup[0] || addr_db_count() == 0) {
+        s_table.sel = -1;
+    } else {
+        int pos = addr_db_lookup(s_lookup);
+        s_table.sel = (int16_t)pos;
+        list_scroll_to(pos);
+    }
+    ui_form_draw_widget(&s_list_form, ID_TABLE);
+    ui_form_sync_scrollbars(&s_list_form);
+}
+
+static void list_page(int dir)
+{
+    int max_top = s_table.rows - LIST_ROWS;
+    int top = s_table.top + dir * (LIST_ROWS - 1);
+    top = top > max_top ? max_top : top;
+    top = top < 0 ? 0 : top;
+    if (top != s_table.top) {
+        s_table.top = (int16_t)top;
+        ui_form_draw_widget(&s_list_form, ID_TABLE);
+        ui_form_sync_scrollbars(&s_list_form);
+    }
+}
+
+/* ---- View ------------------------------------------------------------------------------ */
+
+enum { ID_VIEW = 1, ID_VIEW_SCROLL, ID_DONE, ID_EDIT, ID_VNEW };
+
+typedef struct {
+    const char *label; /* "Work:" or NULL */
+    const char *s;
+    int16_t len;
+    const ui_font_t *f;
+} vline_t;
+
+static vline_t s_lines[VIEW_MAX];
+static int s_nlines, s_vtop;
+static char s_vname[160], s_vcity[160];
+
+static void view_draw(ui_widget_t *w);
+static ui_gadget_t s_view = {view_draw, NULL};
+static ui_scroll_t s_view_scroll;
+
+static ui_widget_t s_view_w[] = {
+    {ID_VIEW, UI_GADGET, 0, {0, LIST_Y, 229, 196}, NULL, NULL, 0, &s_view},
+    {ID_VIEW_SCROLL, UI_SCROLL, UI_F_HIDDEN, {230, LIST_Y, 10, 196}, NULL, NULL, 0,
+     &s_view_scroll},
+    {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
+    {ID_EDIT, UI_BUTTON, 0, {54, 220, 40, 18}, "Edit", NULL, 0, NULL},
+    {ID_VNEW, UI_BUTTON, 0, {100, 220, 40, 18}, "New", NULL, 0, NULL},
+};
+
+static ui_form_t s_view_form = {
+    .title = "Address View",
+    .widgets = s_view_w,
+    .count = (int)(sizeof(s_view_w) / sizeof(s_view_w[0])),
+    .menu = &s_rec_menubar,
+};
+
+#define VIEW_ROWS (196 / 16)
+
+static void add_line(const char *label, const char *s, int len, const ui_font_t *f)
+{
+    if (s_nlines < VIEW_MAX) {
+        s_lines[s_nlines++] = (vline_t){label, s, (int16_t)(len < 0 ? (int)strlen(s) : len), f};
+    }
+}
+
+static void add_gap(void)
+{
+    if (s_nlines > 0 && s_lines[s_nlines - 1].len > 0) {
+        add_line(NULL, "", 0, &ui_font_std);
+    }
+}
+
+static void wrap_line(void *ctx, const char *start, int len)
+{
+    (void)ctx;
+    add_line(NULL, start, len, &ui_font_std);
+}
+
+static void build_view(int rec)
+{
+    s_nlines = 0;
+    const char *first = addr_db_field(rec, ADDR_FIRST), *last = addr_db_field(rec, ADDR_LAST);
+    snprintf(s_vname, sizeof(s_vname), "%s%s%s", first, *first && *last ? " " : "", last);
+    if (s_vname[0]) {
+        add_line(NULL, s_vname, -1, &ui_font_bold);
+    }
+    if (*addr_db_field(rec, ADDR_COMPANY)) {
+        add_line(NULL, addr_db_field(rec, ADDR_COMPANY), -1, s_vname[0] ? &ui_font_std : &ui_font_bold);
+    }
+    if (*addr_db_field(rec, ADDR_TITLE)) {
+        add_line(NULL, addr_db_field(rec, ADDR_TITLE), -1, &ui_font_std);
+    }
+    add_gap();
+    static const struct {
+        int f;
+        const char *label;
+    } phones[] = {{ADDR_WORK, "Work:"},     {ADDR_HOME, "Home:"},  {ADDR_MOBILE, "Mobile:"},
+                  {ADDR_EMAIL, "E-mail:"}, {ADDR_OTHER, "Other:"}};
+    for (size_t i = 0; i < sizeof(phones) / sizeof(phones[0]); i++) {
+        if (*addr_db_field(rec, phones[i].f)) {
+            add_line(phones[i].label, addr_db_field(rec, phones[i].f), -1, &ui_font_std);
+        }
+    }
+    add_gap();
+    if (*addr_db_field(rec, ADDR_STREET)) {
+        ui_text_wrap(&ui_font_std, addr_db_field(rec, ADDR_STREET), 220, wrap_line, NULL);
+    }
+    const char *city = addr_db_field(rec, ADDR_CITY), *st = addr_db_field(rec, ADDR_STATE),
+               *zip = addr_db_field(rec, ADDR_ZIP);
+    snprintf(s_vcity, sizeof(s_vcity), "%s%s%s%s%s", city, *city && *st ? ", " : "", st,
+             (*city || *st) && *zip ? " " : "", zip);
+    if (s_vcity[0]) {
+        add_line(NULL, s_vcity, -1, &ui_font_std);
+    }
+    if (*addr_db_field(rec, ADDR_COUNTRY)) {
+        add_line(NULL, addr_db_field(rec, ADDR_COUNTRY), -1, &ui_font_std);
+    }
+    add_gap();
+    if (*addr_db_field(rec, ADDR_NOTE)) {
+        ui_text_wrap(&ui_font_std, addr_db_field(rec, ADDR_NOTE), 220, wrap_line, NULL);
+    }
+    while (s_nlines > 0 && s_lines[s_nlines - 1].len == 0) {
+        s_nlines--;
+    }
+}
+
+static void view_draw(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_color_t ink = ui_role(UI_ROLE_TEXT);
+    int y = w->r.y + 2;
+    for (int i = s_vtop; i < s_nlines && y + 16 <= w->r.y + w->r.h; i++, y += 16) {
+        const vline_t *l = &s_lines[i];
+        int x = w->r.x + 4;
+        if (l->label) {
+            ui_text_draw(&ui_font_bold, x, y + 3, l->label, ink);
+            x += 60;
+        }
+        ui_text_draw_n(l->f, x, y + 3, l->s, l->len, ink);
+    }
+}
+
+static void view_sync(void)
+{
+    int max = s_nlines - VIEW_ROWS;
+    bool scroll = max > 0;
+    s_view_w[1].flags = scroll ? 0 : UI_F_HIDDEN;
+    if (scroll) {
+        ui_scroll_set(&s_view_form, ID_VIEW_SCROLL, s_vtop, 0, max, VIEW_ROWS - 1);
+    }
+}
+
+static void show_view(int rec)
+{
+    s_rec = rec;
+    s_form = &s_view_form;
+    s_vtop = 0;
+    build_view(rec);
+    view_sync();
+    bool rw = addr_db_writable();
+    s_view_w[3].flags = rw ? 0 : UI_F_DISABLED;
+    s_view_w[4].flags = rw ? 0 : UI_F_DISABLED;
+    ui_form_draw(&s_view_form);
+}
+
+static void view_scroll(int top)
+{
+    int max = s_nlines - VIEW_ROWS;
+    top = top > max ? max : top;
+    top = top < 0 ? 0 : top;
+    if (top != s_vtop) {
+        s_vtop = top;
+        view_sync();
+        ui_form_draw_widget(&s_view_form, ID_VIEW);
+        ui_form_draw_widget(&s_view_form, ID_VIEW_SCROLL);
+    }
+}
+
+/* ---- Edit ------------------------------------------------------------------------------ */
+
+enum { ID_ETABLE = 1, ID_ETABLE_SCROLL, ID_EFIELD, ID_EDONE, ID_ENOTE, ID_EDEL };
+
+#define EDIT_ROWS ADDR_NOTE /* Last name .. Country; the note has its own page */
+
+static const char *const s_labels[EDIT_ROWS] = {
+    "Last name:", "First name:", "Company:", "Title:", "Work:", "Home:", "Mobile:",
+    "E-mail:",    "Other:",      "Address:", "City:",  "State:", "Zip Code:", "Country:"};
+
+static void edit_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
+static const uint8_t s_ecols[] = {76, 0};
+static ui_table_t s_etable = {EDIT_ROWS, 2, 0, -1, ROW_H, s_ecols, edit_cell, NULL,
+                              ID_ETABLE_SCROLL};
+static ui_scroll_t s_etable_scroll;
+static ui_field_t s_efield = {NULL, VAL_MAX, 0, 0, 0, false, true, 0};
+static int s_erow;
+
+static ui_widget_t s_edit_w[] = {
+    {ID_ETABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_etable},
+    {ID_ETABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+     &s_etable_scroll},
+    {ID_EFIELD, UI_FIELD, 0, {78, LIST_Y, 149, ROW_H}, NULL, NULL, 0, &s_efield},
+    {ID_EDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
+    {ID_ENOTE, UI_BUTTON, 0, {54, 220, 42, 18}, "Note", NULL, 0, NULL},
+    {ID_EDEL, UI_BUTTON, 0, {102, 220, 56, 18}, "Delete", NULL, 0, NULL},
+};
+
+static ui_form_t s_edit_form = {
+    .title = "Address Edit",
+    .widgets = s_edit_w,
+    .count = (int)(sizeof(s_edit_w) / sizeof(s_edit_w[0])),
+    .menu = &s_rec_menubar,
+};
+
+static void edit_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
+{
+    (void)ctx;
+    (void)sel;
+    ui_color_t ink = ui_role(UI_ROLE_TEXT);
+    const ui_font_t *f = &ui_font_std;
+    int ty = ui_text_center_y(f, r.y, r.h);
+    if (col == 0) {
+        ui_text_draw(f, r.x + r.w - 4 - ui_text_width(f, s_labels[row]), ty, s_labels[row], ink);
+        return;
+    }
+    if (row != s_erow) {
+        ui_text_draw_trunc(f, r.x + 2, ty, s_vals[row], r.w - 4, ink);
+        ui_draw_dotted_hline(r.x + 2, r.y + r.h - 1, r.w - 4, ui_role(UI_ROLE_FIELD_LINE));
+    }
+}
+
+/* Puts the field on row `row`, scrolling the table if needed. */
+static void edit_goto(int row, bool draw)
+{
+    if (row < 0 || row >= EDIT_ROWS) {
+        return;
+    }
+    s_erow = row;
+    if (row < s_etable.top) {
+        s_etable.top = (int16_t)row;
+    } else if (row >= s_etable.top + LIST_ROWS) {
+        s_etable.top = (int16_t)(row - LIST_ROWS + 1);
+    }
+    s_efield.buf = s_vals[row];
+    s_efield.len = (uint16_t)strlen(s_vals[row]);
+    s_efield.cursor = s_efield.len;
+    s_efield.top = 0;
+    s_edit_w[2].r.y = (int16_t)(LIST_Y + (row - s_etable.top) * ROW_H);
+    s_edit_form.focus = ID_EFIELD;
+    if (draw) {
+        ui_form_draw_widget(&s_edit_form, ID_ETABLE);
+        ui_form_draw_widget(&s_edit_form, ID_EFIELD);
+        ui_form_sync_scrollbars(&s_edit_form);
+    }
+}
+
+static void show_edit(int rec, int row)
+{
+    s_rec = rec;
+    for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
+        snprintf(s_vals[i], i == ADDR_NOTE ? NOTE_MAX : VAL_MAX, "%s",
+                 rec >= 0 ? addr_db_field(rec, i) : "");
+    }
+    s_etable.top = 0;
+    s_etable.sel = -1;
+    s_edit_w[5].flags = rec >= 0 ? 0 : UI_F_HIDDEN;
+    s_form = &s_edit_form;
+    edit_goto(row, false);
+    ui_form_draw(&s_edit_form);
+}
+
+/* Saves the edit screen. Returns the card's index, or -1 if it is gone or was blank. */
+static int edit_commit(void)
+{
+    bool blank = true;
+    for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
+        blank &= s_vals[i][strspn(s_vals[i], " \n")] == '\0';
+    }
+    const char *v[ADDR_EDIT_FIELDS];
+    for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
+        v[i] = s_vals[i];
+    }
+    int rec = s_rec;
+    if (blank) {
+        /* An emptied card is removed; a blank new one is never added. */
+        if (rec >= 0) {
+            addr_db_remove(rec);
+            save();
+        }
+        return -1;
+    }
+    if (rec >= 0) {
+        if (!addr_db_set(rec, v)) {
+            ui_alert(UI_ALERT_ERROR, "Address", "Not enough memory to save this change.", "OK");
+            return rec;
+        }
+    } else {
+        rec = addr_db_add(v);
+        if (rec < 0) {
+            ui_alert(UI_ALERT_ERROR, "Address", "The address book is full.", "OK");
+            return -1;
+        }
+    }
+    if (addr_db_get(rec)->flags & ADDR_F_DIRTY) {
+        save();
+    }
+    return rec;
+}
+
+/* ---- Note ------------------------------------------------------------------------------ */
+
+enum { ID_NOTE = 1, ID_NOTE_SCROLL, ID_NDONE };
+
+static ui_field_t s_nfield = {NULL, NOTE_MAX, 0, 0, 0, true, true, ID_NOTE_SCROLL};
+static ui_scroll_t s_nscroll;
+static ui_widget_t s_note_w[] = {
+    {ID_NOTE, UI_FIELD, 0, {4, 20, 224, 192}, NULL, NULL, 0, &s_nfield},
+    {ID_NOTE_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_nscroll},
+    {ID_NDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
+};
+static ui_form_t s_note_form = {
+    .title = "Note",
+    .widgets = s_note_w,
+    .count = (int)(sizeof(s_note_w) / sizeof(s_note_w[0])),
+};
+
+static void show_note(void)
+{
+    s_nfield.buf = s_vals[ADDR_NOTE];
+    s_nfield.len = (uint16_t)strlen(s_vals[ADDR_NOTE]);
+    s_nfield.cursor = s_nfield.len;
+    s_nfield.top = 0;
+    s_note_form.focus = ID_NOTE;
+    s_form = &s_note_form;
+    ui_form_draw(&s_note_form);
+}
+
+static void back_to_edit(void)
+{
+    s_form = &s_edit_form;
+    edit_goto(s_erow, false);
+    ui_form_draw(&s_edit_form);
+}
+
+/* ---- Actions --------------------------------------------------------------------------- */
+
+static void new_card(void)
+{
+    if (addr_db_writable()) {
+        show_edit(-1, ADDR_LAST);
+    }
+}
+
+static void edit_card(int rec)
+{
+    if (!addr_db_writable()) {
+        return;
+    }
+    if (addr_db_get(rec)->flags & ADDR_F_LOCKED) {
+        ui_alert(UI_ALERT_INFO, "Address",
+                 "This card has a field the device cannot edit (too long, or in an older "
+                 "encoding). It is kept as it is.",
+                 "OK");
+        return;
+    }
+    show_edit(rec, ADDR_LAST);
+}
+
+static void delete_card(void)
+{
+    if (s_rec < 0 || !addr_db_writable()) {
+        show_list(-1);
+        return;
+    }
+    if (ui_alert(UI_ALERT_CONFIRM, "Delete Address", "Delete this address?", "OK|Cancel") != 0) {
+        return;
+    }
+    addr_db_remove(s_rec);
+    save();
+    show_list(-1);
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
+
+static void address_start(void)
+{
+    for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
+        s_vals[i] = os_app_alloc(i == ADDR_NOTE ? NOTE_MAX : VAL_MAX);
+    }
+    if (!s_vals[ADDR_NOTE] || !addr_db_init()) {
+        ui_alert(UI_ALERT_ERROR, "Address", "Not enough memory.", "OK");
+        os_switch_app(os_home());
+        return;
+    }
+    addr_db_load();
+    s_table.top = 0;
+    show_list(-1);
+    if (!addr_db_writable()) {
+        ui_alert(UI_ALERT_WARNING, "Address",
+                 "contacts.vcf could not be read in full. The address book is read-only until "
+                 "the file is fixed.",
+                 "OK");
+    }
+}
+
+static void address_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        if (s_form == &s_edit_form) {
+            edit_goto(s_erow, false);
+        }
+        ui_form_draw(s_form);
+        return;
+    }
+    if (s_form == &s_edit_form && e->type == EVT_CHAR && e->key.code == '\n') {
+        edit_goto(s_erow + 1 < EDIT_ROWS ? s_erow + 1 : 0, true); /* next field */
+        return;
+    }
+    if (ui_form_handle(s_form, e)) {
+        return;
+    }
+    if (e->type == EVT_MENU) {
+        switch (e->ctl.id) {
+        case CMD_NEW:
+            if (s_form == &s_edit_form || s_form == &s_note_form) {
+                edit_commit();
+            }
+            new_card();
+            break;
+        case CMD_DELETE:
+            delete_card();
+            break;
+        case CMD_ABOUT:
+            ui_alert(UI_ALERT_INFO, "Address", "Cards are kept in data/contacts.vcf.", "OK");
+            break;
+        }
+        return;
+    }
+    if (s_form == &s_list_form) {
+        if (e->type == EVT_TBL_SELECT) {
+            int rec = addr_db_sorted(e->ctl.value);
+            if (rec >= 0) {
+                show_view(rec);
+            }
+        } else if (e->type == EVT_FLD_CHANGED && e->ctl.id == ID_LOOKUP) {
+            list_lookup();
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
+            new_card();
+        } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+            list_page(e->key.code == KEY_UP ? -1 : 1);
+        }
+    } else if (s_form == &s_view_form) {
+        if (e->type == EVT_CTL_SELECT) {
+            switch (e->ctl.id) {
+            case ID_DONE: show_list(s_rec); break;
+            case ID_EDIT: edit_card(s_rec); break;
+            case ID_VNEW: new_card(); break;
+            }
+        } else if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_VIEW_SCROLL) {
+            view_scroll(e->ctl.value);
+        } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+            view_scroll(s_vtop + (e->key.code == KEY_UP ? -1 : 1) * (VIEW_ROWS - 1));
+        }
+    } else if (s_form == &s_edit_form) {
+        if (e->type == EVT_TBL_SELECT) {
+            edit_goto(e->ctl.value, true);
+        } else if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_ETABLE_SCROLL) {
+            s_etable.top = (int16_t)e->ctl.value;
+            int row = s_erow < s_etable.top ? s_etable.top
+                      : s_erow >= s_etable.top + LIST_ROWS ? s_etable.top + LIST_ROWS - 1
+                                                            : s_erow;
+            edit_goto(row, true);
+        } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+            edit_goto(s_erow + (e->key.code == KEY_UP ? -1 : 1), true);
+        } else if (e->type == EVT_CTL_SELECT) {
+            switch (e->ctl.id) {
+            case ID_EDONE: {
+                int rec = edit_commit();
+                if (rec >= 0) {
+                    show_view(rec);
+                } else {
+                    show_list(-1);
+                }
+                break;
+            }
+            case ID_ENOTE:
+                show_note();
+                break;
+            case ID_EDEL:
+                delete_card();
+                break;
+            }
+        }
+    } else if (s_form == &s_note_form) {
+        if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NDONE) {
+            back_to_edit();
+        }
+    }
+}
+
+static void address_stop(void)
+{
+    /* An open edit screen is kept, like Done. */
+    if ((s_form == &s_edit_form || s_form == &s_note_form) && addr_db_writable()) {
+        edit_commit();
+    }
+}
+
+const os_app_t address_app = {
+    .name = "address",
+    .title = "Address",
+    .start = address_start,
+    .handle = address_handle,
+    .stop = address_stop,
+    .draw_icon = icon_address,
+};

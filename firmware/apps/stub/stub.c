@@ -26,10 +26,7 @@ static const char *phase_for(const char *name)
     if (strcmp(name, "ir") == 0) {
         return "IR Remote: Phase 7";
     }
-    if (strcmp(name, "mesh") == 0) {
-        return "Mesh client: Phase 8";
-    }
-    return "Core apps: Phase 4";
+    return "Mesh client: Phase 8";
 }
 
 static void stub_start(void)
@@ -59,6 +56,5 @@ static void stub_handle(const evt_t *e)
                           .handle = stub_handle,                                               \
                           .draw_icon = icon}
 
-STUB(address_app, "address", "Address", NULL, icon_address);
 STUB(ir_app, "ir", "IR Remote", NULL, icon_ir);
 STUB(mesh_app, "mesh", "Mesh", NULL, icon_mesh);

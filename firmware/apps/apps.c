@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/address/address.h"
 #include "apps/calc/calc.h"
 #include "apps/clock/clock.h"
 #include "apps/datebook/datebook.h"

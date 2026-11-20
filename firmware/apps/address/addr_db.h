@@ -1,0 +1,89 @@
+/*
+ * addr_db.h — Address Book storage: FS_DATA_DIR/contacts.vcf (vCard 2.1, 3.0 or 4.0).
+ *
+ * Each card becomes a record with the fields below. Cards nobody changed are saved byte
+ * for byte. A changed card is written from its fields, keeping its VERSION and each
+ * property's original parameters (TYPE=...), followed by every line the device does not
+ * use (PHOTO, a second address or e-mail, X-..., quoted-printable fields) exactly as it
+ * was. New cards are vCard 3.0.
+ *
+ * Fields come from: N (last; first; middle; prefix; suffix), FN, ORG (company; units),
+ * TITLE, the first TEL of each kind (CELL -> Mobile, FAX/PAGER/untyped -> Other, WORK,
+ * HOME), the first EMAIL, the first ADR, and NOTE.
+ *
+ * A file that cannot be read, or does not fit in memory, is shown read-only and never
+ * overwritten.
+ */
+#ifndef PDA_APP_ADDR_DB_H
+#define PDA_APP_ADDR_DB_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define ADDR_FILE "/flash/data/contacts.vcf"
+
+/* Fields shown on the device, in edit-screen order, then hidden ones kept for saving. */
+enum {
+    ADDR_LAST,
+    ADDR_FIRST,
+    ADDR_COMPANY,
+    ADDR_TITLE,
+    ADDR_WORK,
+    ADDR_HOME,
+    ADDR_MOBILE,
+    ADDR_EMAIL,
+    ADDR_OTHER,
+    ADDR_STREET,
+    ADDR_CITY,
+    ADDR_STATE,
+    ADDR_ZIP,
+    ADDR_COUNTRY,
+    ADDR_NOTE,
+    ADDR_EDIT_FIELDS, /* fields the app edits */
+    ADDR_MIDDLE = ADDR_EDIT_FIELDS,
+    ADDR_PREFIX,
+    ADDR_SUFFIX,
+    ADDR_FN,
+    ADDR_ORG_REST, /* ORG units, still escaped */
+    ADDR_POBOX,
+    ADDR_EXT,
+    ADDR_VERSION, /* the card's VERSION ("" = new card) */
+    ADDR_FIELDS
+};
+
+#define ADDR_F_DIRTY   0x01
+#define ADDR_F_LOCKED  0x02 /* a field is too long to edit here: view only, kept as is */
+
+typedef struct {
+    uint32_t text; /* ADDR_FIELDS strings, then the properties' parameters */
+    uint32_t raw_off, raw_len;
+    uint16_t x_i, x_n; /* kept lines */
+    uint8_t flags;
+} addr_rec_t;
+
+/* Takes memory from the app heap (all that is free); call once in start(). */
+bool addr_db_init(void);
+int addr_db_load(void);
+bool addr_db_writable(void);
+/* Writes the file and reloads it (records keep their indexes). 0 or HAL_FS_E*. */
+int addr_db_save(void);
+
+int addr_db_count(void);
+const addr_rec_t *addr_db_get(int rec);
+const char *addr_db_field(int rec, int field);
+/* Record at a position in name order. */
+int addr_db_sorted(int pos);
+/* Position in name order of a record, or -1. */
+int addr_db_pos(int rec);
+/* First position whose name starts with `prefix` (case-insensitive), else the nearest. */
+int addr_db_lookup(const char *prefix);
+/* "Last, First", or the company, or "-Unnamed-". */
+void addr_db_name(int rec, char *out, int cap);
+
+/* Replaces the ADDR_EDIT_FIELDS fields (NULL = ""). Returns false if memory is full. */
+bool addr_db_set(int rec, const char *const *fields);
+/* Adds a card. Returns its index or -1. */
+int addr_db_add(const char *const *fields);
+void addr_db_remove(int rec);
+
+#endif /* PDA_APP_ADDR_DB_H */

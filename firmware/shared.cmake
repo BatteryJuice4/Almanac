@@ -39,6 +39,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/todo/todo_db.c
     ${PDA_FIRMWARE_DIR}/apps/datebook/datebook.c
     ${PDA_FIRMWARE_DIR}/apps/datebook/dbk_db.c
+    ${PDA_FIRMWARE_DIR}/apps/address/address.c
+    ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c

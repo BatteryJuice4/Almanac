@@ -1,0 +1,724 @@
+#include "apps/address/addr_db.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "hal.h"
+#include "os/fs.h"
+#include "os/os.h"
+#include "os/strpool.h"
+#include "os/vtext.h"
+
+#define TAG "address"
+
+#define LINE_CAP  2048
+#define ARENA_CAP 3072 /* one card's field values while it is read */
+#define PARAM_MAX 80
+
+/* Properties whose parameters are kept, stored after the fields. */
+enum { P_N, P_FN, P_ORG, P_TITLE, P_WORK, P_HOME, P_MOBILE, P_EMAIL, P_OTHER, P_ADR, P_NOTE,
+       P_COUNT };
+#define RUN_LEN (ADDR_FIELDS + P_COUNT)
+
+typedef struct {
+    uint32_t off, len;
+} range_t;
+
+static struct {
+    addr_rec_t *rec;
+    int n, cap;
+    int16_t *order; /* record indexes in name order */
+    range_t *rg;
+    int rg_n, rg_cap;
+    sp_t pool;
+    char *line;
+    char *arena;
+    bool writable, had_file;
+} s;
+
+/* ---- Names and order ------------------------------------------------------------------- */
+
+static char lower(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+}
+
+static int icmp(const char *a, const char *b)
+{
+    while (*a && lower(*a) == lower(*b)) {
+        a++;
+        b++;
+    }
+    return (unsigned char)lower(*a) - (unsigned char)lower(*b);
+}
+
+static const char *field(int rec, int f)
+{
+    return sp_get(&s.pool, s.rec[rec].text, f);
+}
+
+static const char *param(int rec, int p)
+{
+    return sp_get(&s.pool, s.rec[rec].text, ADDR_FIELDS + p);
+}
+
+/* Sort key: last name, else company, else first name. */
+static const char *key1(int rec)
+{
+    const char *last = field(rec, ADDR_LAST);
+    if (*last) {
+        return last;
+    }
+    const char *co = field(rec, ADDR_COMPANY);
+    return *co ? co : field(rec, ADDR_FIRST);
+}
+
+static int rec_cmp(int a, int b)
+{
+    const char *ka = key1(a), *kb = key1(b);
+    /* Unnamed cards go last. */
+    if (!*ka != !*kb) {
+        return *ka ? -1 : 1;
+    }
+    int c = icmp(ka, kb);
+    if (c == 0) {
+        c = icmp(field(a, ADDR_FIRST), field(b, ADDR_FIRST));
+    }
+    return c != 0 ? c : a - b;
+}
+
+static void sort_order(void)
+{
+    for (int i = 0; i < s.n; i++) {
+        s.order[i] = (int16_t)i;
+    }
+    /* Insertion sort: a few hundred cards, already mostly in order after a save. */
+    for (int i = 1; i < s.n; i++) {
+        int16_t v = s.order[i];
+        int j = i;
+        while (j > 0 && rec_cmp(s.order[j - 1], v) > 0) {
+            s.order[j] = s.order[j - 1];
+            j--;
+        }
+        s.order[j] = v;
+    }
+}
+
+void addr_db_name(int rec, char *out, int cap)
+{
+    const char *last = field(rec, ADDR_LAST), *first = field(rec, ADDR_FIRST);
+    if (*last && *first) {
+        snprintf(out, (size_t)cap, "%s, %s", last, first);
+    } else if (*last || *first) {
+        snprintf(out, (size_t)cap, "%s", *last ? last : first);
+    } else if (*field(rec, ADDR_COMPANY)) {
+        snprintf(out, (size_t)cap, "%s", field(rec, ADDR_COMPANY));
+    } else {
+        snprintf(out, (size_t)cap, "-Unnamed-");
+    }
+}
+
+int addr_db_sorted(int pos)
+{
+    return (pos >= 0 && pos < s.n) ? s.order[pos] : -1;
+}
+
+int addr_db_pos(int rec)
+{
+    for (int i = 0; i < s.n; i++) {
+        if (s.order[i] == rec) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int addr_db_lookup(const char *prefix)
+{
+    size_t n = strlen(prefix);
+    for (int i = 0; i < s.n; i++) {
+        const char *k = key1(s.order[i]);
+        size_t j = 0;
+        while (j < n && k[j] && lower(k[j]) == lower(prefix[j])) {
+            j++;
+        }
+        if (j == n) {
+            return i;
+        }
+        if (*k && icmp(k, prefix) > 0) {
+            return i; /* past where it would be: the nearest */
+        }
+    }
+    return s.n - 1;
+}
+
+/* ---- Reading --------------------------------------------------------------------------- */
+
+typedef struct {
+    const char *val[ADDR_FIELDS];
+    const char *par[P_COUNT];
+    int used;
+    bool full;
+} card_t;
+
+static const char *arena_put(card_t *c, const char *src, int len)
+{
+    if (c->used + len + 1 > ARENA_CAP) {
+        c->full = true;
+        return NULL;
+    }
+    char *p = s.arena + c->used;
+    memcpy(p, src, (size_t)len);
+    p[len] = '\0';
+    c->used += len + 1;
+    return p;
+}
+
+static bool arena_text(card_t *c, int f, const char *escaped)
+{
+    char *dst = s.arena + c->used;
+    int room = ARENA_CAP - c->used;
+    int len = room > 0 ? vt_unescape(escaped, dst, room) : -1;
+    if (len < 0) {
+        c->full = true;
+        return false;
+    }
+    c->val[f] = dst;
+    c->used += len + 1;
+    return true;
+}
+
+static bool arena_comp(card_t *c, int f, const char *value, int index)
+{
+    char *dst = s.arena + c->used;
+    int room = ARENA_CAP - c->used;
+    int len = room > 0 ? vt_component(value, index, dst, room) : -1;
+    if (len < 0) {
+        c->full = true;
+        return false;
+    }
+    c->val[f] = dst;
+    c->used += len + 1;
+    return true;
+}
+
+static bool set_param(card_t *c, int p, const char *params)
+{
+    int len = (int)strlen(params);
+    if (len >= PARAM_MAX) {
+        return false;
+    }
+    c->par[p] = arena_put(c, params, len);
+    return c->par[p] != NULL;
+}
+
+/* Which phone field a TEL goes to. */
+static int tel_field(const char *params)
+{
+    if (vt_has_type(params, "CELL") || vt_has_type(params, "MOBILE")) {
+        return ADDR_MOBILE;
+    }
+    if (vt_has_type(params, "FAX") || vt_has_type(params, "PAGER")) {
+        return ADDR_OTHER;
+    }
+    if (vt_has_type(params, "WORK")) {
+        return ADDR_WORK;
+    }
+    if (vt_has_type(params, "HOME")) {
+        return ADDR_HOME;
+    }
+    return ADDR_OTHER;
+}
+
+static int tel_param(int f)
+{
+    switch (f) {
+    case ADDR_WORK: return P_WORK;
+    case ADDR_HOME: return P_HOME;
+    case ADDR_MOBILE: return P_MOBILE;
+    default: return P_OTHER;
+    }
+}
+
+/* Applies one property. False = not used (kept as a raw line). */
+static bool card_prop(card_t *c, vt_reader_t *r)
+{
+    const char *n = r->name;
+    char enc[24];
+    if (r->bad || vt_param(r->params, "ENCODING", enc, sizeof(enc))) {
+        return false; /* quoted-printable / base64: kept as is */
+    }
+    if (vt_param(r->params, "CHARSET", enc, sizeof(enc)) && icmp(enc, "UTF-8") != 0 &&
+        icmp(enc, "US-ASCII") != 0) {
+        return false;
+    }
+    int used = c->used;
+    bool ok = true;
+    if (!strcmp(n, "N") && !c->val[ADDR_LAST]) {
+        static const int f[5] = {ADDR_LAST, ADDR_FIRST, ADDR_MIDDLE, ADDR_PREFIX, ADDR_SUFFIX};
+        for (int i = 0; i < 5 && ok; i++) {
+            ok = arena_comp(c, f[i], r->value, i);
+        }
+        ok = ok && set_param(c, P_N, r->params);
+    } else if (!strcmp(n, "FN") && !c->val[ADDR_FN]) {
+        ok = arena_text(c, ADDR_FN, r->value) && set_param(c, P_FN, r->params);
+    } else if (!strcmp(n, "ORG") && !c->val[ADDR_COMPANY]) {
+        ok = arena_comp(c, ADDR_COMPANY, r->value, 0);
+        /* Units stay escaped: written back as they were. */
+        const char *p = r->value;
+        while (*p && *p != ';') {
+            p += (*p == '\\' && p[1]) ? 2 : 1;
+        }
+        if (ok && *p == ';') {
+            c->val[ADDR_ORG_REST] = arena_put(c, p + 1, (int)strlen(p + 1));
+            ok = c->val[ADDR_ORG_REST] != NULL;
+        }
+        ok = ok && set_param(c, P_ORG, r->params);
+    } else if (!strcmp(n, "TITLE") && !c->val[ADDR_TITLE]) {
+        ok = arena_text(c, ADDR_TITLE, r->value) && set_param(c, P_TITLE, r->params);
+    } else if (!strcmp(n, "TEL")) {
+        int f = tel_field(r->params);
+        if (c->val[f]) {
+            f = ADDR_OTHER; /* its slot is taken: try Other */
+        }
+        if (c->val[f]) {
+            return false;
+        }
+        const char *v = r->value;
+        if (!strncmp(v, "tel:", 4)) {
+            v += 4; /* vCard 4 URI; put back on saving when VALUE=uri */
+        }
+        ok = arena_text(c, f, v) && set_param(c, tel_param(f), r->params);
+    } else if (!strcmp(n, "EMAIL") && !c->val[ADDR_EMAIL]) {
+        ok = arena_text(c, ADDR_EMAIL, r->value) && set_param(c, P_EMAIL, r->params);
+    } else if (!strcmp(n, "ADR") && !c->val[ADDR_STREET]) {
+        static const int f[7] = {ADDR_POBOX, ADDR_EXT,  ADDR_STREET, ADDR_CITY,
+                                 ADDR_STATE, ADDR_ZIP, ADDR_COUNTRY};
+        for (int i = 0; i < 7 && ok; i++) {
+            ok = arena_comp(c, f[i], r->value, i);
+        }
+        ok = ok && set_param(c, P_ADR, r->params);
+    } else if (!strcmp(n, "VERSION") && !c->val[ADDR_VERSION] && strlen(r->value) < 8) {
+        c->val[ADDR_VERSION] = arena_put(c, r->value, (int)strlen(r->value));
+        ok = c->val[ADDR_VERSION] != NULL;
+    } else if (!strcmp(n, "NOTE") && !c->val[ADDR_NOTE]) {
+        ok = arena_text(c, ADDR_NOTE, r->value) && set_param(c, P_NOTE, r->params);
+    } else {
+        return false;
+    }
+    if (!ok) {
+        /* Did not fit: forget what it set and keep the line as it is. */
+        for (int i = 0; i < ADDR_FIELDS; i++) {
+            if (c->val[i] && c->val[i] >= s.arena + used) {
+                c->val[i] = NULL;
+            }
+        }
+        for (int i = 0; i < P_COUNT; i++) {
+            if (c->par[i] && c->par[i] >= s.arena + used) {
+                c->par[i] = NULL;
+            }
+        }
+        c->used = used;
+        return false;
+    }
+    return true;
+}
+
+static bool keep(uint32_t off, uint32_t len)
+{
+    if (s.rg_n > 0 && s.rg[s.rg_n - 1].off + s.rg[s.rg_n - 1].len == off) {
+        s.rg[s.rg_n - 1].len += len;
+        return true;
+    }
+    if (s.rg_n >= s.rg_cap) {
+        return false;
+    }
+    s.rg[s.rg_n++] = (range_t){off, len};
+    return true;
+}
+
+/* Reads one card (BEGIN line read). Returns 0, or -1 broken, -2 out of memory. */
+static int read_card(vt_reader_t *r)
+{
+    addr_rec_t rec;
+    memset(&rec, 0, sizeof(rec));
+    rec.raw_off = r->start;
+    rec.x_i = (uint16_t)s.rg_n;
+    card_t c;
+    memset(&c, 0, sizeof(c));
+    int depth = 0;
+    uint32_t sub = 0;
+    bool ended = false, full = false;
+    while (vt_next(r)) {
+        if (depth > 0) {
+            if (!r->truncated && !strcmp(r->name, "BEGIN")) {
+                depth++;
+            } else if (!r->truncated && !strcmp(r->name, "END") && --depth == 0) {
+                full |= !keep(sub, r->end - sub);
+            }
+            continue;
+        }
+        if (vt_is_end(r, "VCARD")) {
+            ended = true;
+            break;
+        }
+        if (!r->truncated && !strcmp(r->name, "BEGIN")) {
+            depth = 1; /* nested (vCard 2.1 AGENT): kept as is */
+            sub = r->start;
+            continue;
+        }
+        if (r->truncated || !card_prop(&c, r)) {
+            /* A single-valued property we could not use (too long, quoted-printable...)
+             * would be written twice if the card were edited: make it view-only. */
+            static const struct {
+                const char *name;
+                int f;
+            } single[] = {{"N", ADDR_LAST},       {"FN", ADDR_FN},     {"ORG", ADDR_COMPANY},
+                          {"TITLE", ADDR_TITLE}, {"NOTE", ADDR_NOTE}, {"ADR", ADDR_STREET}};
+            for (size_t i = 0; i < sizeof(single) / sizeof(single[0]); i++) {
+                if (!strcmp(r->name, single[i].name) && !c.val[single[i].f]) {
+                    rec.flags |= ADDR_F_LOCKED;
+                }
+            }
+            c.full = false;
+            full |= !keep(r->start, r->end - r->start);
+        }
+    }
+    if (!ended) {
+        return -1;
+    }
+    rec.raw_len = r->end - rec.raw_off;
+    rec.x_n = (uint16_t)(s.rg_n - rec.x_i);
+    const char *run[RUN_LEN];
+    for (int i = 0; i < ADDR_FIELDS; i++) {
+        run[i] = c.val[i];
+    }
+    for (int i = 0; i < P_COUNT; i++) {
+        run[ADDR_FIELDS + i] = c.par[i];
+    }
+    if (full || s.n >= s.cap) {
+        return -2;
+    }
+    rec.text = sp_add(&s.pool, run, RUN_LEN);
+    if (rec.text == SP_NONE) {
+        return -2;
+    }
+    s.rec[s.n++] = rec;
+    return 0;
+}
+
+/* ---- Database -------------------------------------------------------------------------- */
+
+bool addr_db_init(void)
+{
+    memset(&s, 0, sizeof(s));
+    s.line = os_app_alloc(LINE_CAP);
+    s.arena = os_app_alloc(ARENA_CAP);
+    size_t room = os_app_heap_free();
+    if (!s.line || !s.arena || room < 4096) {
+        return false;
+    }
+    room -= 64;
+    s.cap = (int)(room / 6 / (sizeof(addr_rec_t) + sizeof(int16_t)));
+    s.rg_cap = (int)(room / 12 / sizeof(range_t));
+    s.rec = os_app_alloc((size_t)s.cap * sizeof(addr_rec_t));
+    s.order = os_app_alloc((size_t)s.cap * sizeof(int16_t));
+    s.rg = os_app_alloc((size_t)s.rg_cap * sizeof(range_t));
+    s.pool.cap = (uint32_t)os_app_heap_free() - 16;
+    s.pool.buf = os_app_alloc(s.pool.cap);
+    s.writable = s.pool.buf != NULL;
+    return s.pool.buf != NULL;
+}
+
+int addr_db_load(void)
+{
+    s.n = s.rg_n = 0;
+    s.pool.len = 0;
+    s.had_file = false;
+    s.writable = s.pool.buf != NULL;
+    if (!s.writable) {
+        return 0;
+    }
+    vt_reader_t r;
+    int rc = vt_open(&r, ADDR_FILE, s.line, LINE_CAP);
+    if (rc == HAL_FS_ENOENT) {
+        return 0;
+    }
+    if (rc < 0) {
+        LOG_E(TAG, "cannot read %s (%d); read-only", ADDR_FILE, rc);
+        s.writable = false;
+        return 0;
+    }
+    s.had_file = true;
+    int err = 0;
+    while (!err && vt_next(&r)) {
+        if (vt_is_begin(&r, "VCARD")) {
+            err = read_card(&r);
+        } else {
+            err = -1; /* something that is not a card: do not touch the file */
+        }
+    }
+    vt_close(&r);
+    if (err) {
+        LOG_E(TAG, "%s %s; %d card(s) shown read-only", ADDR_FILE,
+              err == -2 ? "does not fit in memory" : "is not a valid vCard file", s.n);
+        s.writable = false;
+    }
+    sort_order();
+    LOG_I(TAG, "%d cards, %u of %u bytes of text", s.n, (unsigned)s.pool.len,
+          (unsigned)s.pool.cap);
+    return s.n;
+}
+
+bool addr_db_writable(void)
+{
+    return s.writable;
+}
+
+int addr_db_count(void)
+{
+    return s.n;
+}
+
+const addr_rec_t *addr_db_get(int rec)
+{
+    return (rec >= 0 && rec < s.n) ? &s.rec[rec] : NULL;
+}
+
+const char *addr_db_field(int rec, int f)
+{
+    return (rec >= 0 && rec < s.n && f >= 0 && f < ADDR_FIELDS) ? field(rec, f) : "";
+}
+
+/* "Prefix First Middle Last Suffix", or the company. */
+static void make_fn(const char *const *v, char *out, int cap)
+{
+    static const int order[5] = {ADDR_PREFIX, ADDR_FIRST, ADDR_MIDDLE, ADDR_LAST, ADDR_SUFFIX};
+    int n = 0;
+    out[0] = '\0';
+    for (int i = 0; i < 5; i++) {
+        const char *p = v[order[i]] ? v[order[i]] : "";
+        if (*p && n < cap - 1) {
+            n += snprintf(out + n, (size_t)(cap - n), "%s%s", n ? " " : "", p);
+        }
+    }
+    if (!out[0]) {
+        snprintf(out, (size_t)cap, "%s", v[ADDR_COMPANY] ? v[ADDR_COMPANY] : "");
+    }
+}
+
+static bool store(addr_rec_t *rec, const char *const *fields, int old)
+{
+    /* The pool grows as we add: copy the strings we keep first. */
+    static char keep_buf[1024];
+    const char *run[RUN_LEN];
+    int used = 0;
+    for (int i = 0; i < RUN_LEN; i++) {
+        const char *src = NULL;
+        if (i < ADDR_EDIT_FIELDS) {
+            src = fields[i];
+            run[i] = src;
+            continue;
+        }
+        if (old >= 0) {
+            src = sp_get(&s.pool, s.rec[old].text, i);
+        }
+        int len = src ? (int)strlen(src) : 0;
+        if (used + len + 1 > (int)sizeof(keep_buf)) {
+            return false;
+        }
+        memcpy(keep_buf + used, src ? src : "", (size_t)len);
+        keep_buf[used + len] = '\0';
+        run[i] = keep_buf + used;
+        used += len + 1;
+    }
+    /* A name change rewrites the display name (FN). */
+    bool renamed = old < 0;
+    static const int names[] = {ADDR_LAST, ADDR_FIRST, ADDR_COMPANY};
+    for (size_t k = 0; old >= 0 && k < sizeof(names) / sizeof(names[0]); k++) {
+        const char *a = fields[names[k]] ? fields[names[k]] : "";
+        renamed |= strcmp(a, field(old, names[k])) != 0;
+    }
+    char fn[160];
+    if (renamed || !*run[ADDR_FN]) {
+        make_fn(run, fn, sizeof(fn));
+        run[ADDR_FN] = fn;
+    }
+    uint32_t off = sp_add(&s.pool, run, RUN_LEN);
+    if (off == SP_NONE) {
+        return false;
+    }
+    rec->text = off;
+    rec->flags |= ADDR_F_DIRTY;
+    return true;
+}
+
+bool addr_db_set(int rec, const char *const *fields)
+{
+    if (rec < 0 || rec >= s.n) {
+        return false;
+    }
+    bool same = true;
+    for (int i = 0; i < ADDR_EDIT_FIELDS && same; i++) {
+        same = !strcmp(fields[i] ? fields[i] : "", field(rec, i));
+    }
+    if (same) {
+        return true; /* the file keeps the card as it was */
+    }
+    if (!store(&s.rec[rec], fields, rec)) {
+        return false;
+    }
+    sort_order();
+    return true;
+}
+
+int addr_db_add(const char *const *fields)
+{
+    if (s.n >= s.cap) {
+        return -1;
+    }
+    addr_rec_t rec;
+    memset(&rec, 0, sizeof(rec));
+    if (!store(&rec, fields, -1)) {
+        return -1;
+    }
+    s.rec[s.n++] = rec;
+    sort_order();
+    return s.n - 1;
+}
+
+void addr_db_remove(int rec)
+{
+    if (rec >= 0 && rec < s.n) {
+        memmove(&s.rec[rec], &s.rec[rec + 1], (size_t)(s.n - rec - 1) * sizeof(s.rec[0]));
+        s.n--;
+        sort_order();
+    }
+}
+
+/* ---- Saving ---------------------------------------------------------------------------- */
+
+static void prop_name(char *out, int cap, const char *name, const char *params,
+                      const char *def_params)
+{
+    const char *p = *params ? params : def_params;
+    snprintf(out, (size_t)cap, "%s%s%s", name, *p ? ";" : "", p);
+}
+
+static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
+{
+    const addr_rec_t *rec = &s.rec[i];
+    char name[PARAM_MAX + 16];
+    vt_out_t o;
+    /* VERSION first, then our fields (so the first TEL of each kind is ours again when
+     * the file is read back), then the kept lines. */
+    vt_put_raw(w, "BEGIN", "VCARD");
+    vt_put_raw(w, "VERSION", *field(i, ADDR_VERSION) ? field(i, ADDR_VERSION) : "3.0");
+    /* N is required: last; first; middle; prefix; suffix. */
+    prop_name(name, sizeof(name), "N", param(i, P_N), "");
+    vt_begin(&o, w, name);
+    static const int nf[5] = {ADDR_LAST, ADDR_FIRST, ADDR_MIDDLE, ADDR_PREFIX, ADDR_SUFFIX};
+    for (int k = 0; k < 5; k++) {
+        if (k) {
+            vt_raw(&o, ";");
+        }
+        vt_text(&o, field(i, nf[k]));
+    }
+    vt_end(&o);
+    prop_name(name, sizeof(name), "FN", param(i, P_FN), "");
+    vt_put_text(w, name, field(i, ADDR_FN));
+    if (*field(i, ADDR_COMPANY) || *field(i, ADDR_ORG_REST)) {
+        prop_name(name, sizeof(name), "ORG", param(i, P_ORG), "");
+        vt_begin(&o, w, name);
+        vt_text(&o, field(i, ADDR_COMPANY));
+        if (*field(i, ADDR_ORG_REST)) {
+            vt_raw(&o, ";");
+            vt_raw(&o, field(i, ADDR_ORG_REST));
+        }
+        vt_end(&o);
+    }
+    if (*field(i, ADDR_TITLE)) {
+        prop_name(name, sizeof(name), "TITLE", param(i, P_TITLE), "");
+        vt_put_text(w, name, field(i, ADDR_TITLE));
+    }
+    static const struct {
+        int f, p;
+        const char *prop, *def;
+    } tels[] = {
+        {ADDR_WORK, P_WORK, "TEL", "TYPE=WORK,VOICE"},
+        {ADDR_HOME, P_HOME, "TEL", "TYPE=HOME,VOICE"},
+        {ADDR_MOBILE, P_MOBILE, "TEL", "TYPE=CELL"},
+        {ADDR_EMAIL, P_EMAIL, "EMAIL", "TYPE=INTERNET"},
+        {ADDR_OTHER, P_OTHER, "TEL", ""},
+    };
+    for (size_t k = 0; k < sizeof(tels) / sizeof(tels[0]); k++) {
+        const char *v = field(i, tels[k].f);
+        if (!*v) {
+            continue;
+        }
+        const char *par = param(i, tels[k].p);
+        prop_name(name, sizeof(name), tels[k].prop, par, tels[k].def);
+        char val[16];
+        vt_begin(&o, w, name);
+        if (tels[k].f != ADDR_EMAIL && vt_param(par, "VALUE", val, sizeof(val)) &&
+            !strcmp(val, "uri")) {
+            vt_raw(&o, "tel:");
+        }
+        vt_text(&o, v);
+        vt_end(&o);
+    }
+    static const int af[7] = {ADDR_POBOX, ADDR_EXT,  ADDR_STREET, ADDR_CITY,
+                              ADDR_STATE, ADDR_ZIP, ADDR_COUNTRY};
+    bool any = false;
+    for (int k = 0; k < 7; k++) {
+        any |= *field(i, af[k]) != '\0';
+    }
+    if (any) {
+        prop_name(name, sizeof(name), "ADR", param(i, P_ADR), "TYPE=HOME");
+        vt_begin(&o, w, name);
+        for (int k = 0; k < 7; k++) {
+            if (k) {
+                vt_raw(&o, ";");
+            }
+            vt_text(&o, field(i, af[k]));
+        }
+        vt_end(&o);
+    }
+    if (*field(i, ADDR_NOTE)) {
+        prop_name(name, sizeof(name), "NOTE", param(i, P_NOTE), "");
+        vt_put_text(w, name, field(i, ADDR_NOTE));
+    }
+    for (int k = 0; k < rec->x_n; k++) {
+        vt_copy(c, w, s.rg[rec->x_i + k].off, s.rg[rec->x_i + k].len);
+    }
+    vt_put_raw(w, "END", "VCARD");
+}
+
+int addr_db_save(void)
+{
+    if (!s.writable) {
+        return HAL_FS_EINVAL;
+    }
+    fs_mkdirs(FS_DATA_DIR);
+    vt_copy_t c = {.fd = -1};
+    if (s.had_file && vt_copy_open(&c, ADDR_FILE) < 0) {
+        return HAL_FS_EIO;
+    }
+    fs_writer_t w;
+    if (fs_writer_open(&w, ADDR_FILE) == 0) {
+        for (int i = 0; i < s.n; i++) {
+            const addr_rec_t *rec = &s.rec[i];
+            if (rec->raw_len && !(rec->flags & ADDR_F_DIRTY)) {
+                vt_copy(&c, &w, rec->raw_off, rec->raw_len);
+            } else {
+                write_card(&w, &c, i);
+            }
+        }
+    }
+    vt_copy_close(&c);
+    int rc = fs_writer_commit(&w);
+    if (rc == 0) {
+        addr_db_load();
+    }
+    return rc;
+}
