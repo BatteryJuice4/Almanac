@@ -46,6 +46,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--data-dir DIR` | Simulated storage root (default `sim-data`). `flash/` is the internal flash, `sd/` the microSD card; files there are what the device would store, so you can read or edit them. |
 | `--clean-data` | Empty the storage root first (a fresh device). ctest uses this, with one folder per test. |
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
+| `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
 | `--power-log FILE` | Log every simulated sleep/wake as `<ms> sleep|wake <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 

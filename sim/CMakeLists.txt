@@ -61,6 +61,15 @@ if(Python3_FOUND)
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/fontconv.py --check)
 endif()
 
+# SD card images written by the firmware's FAT code must pass dosfstools' checker.
+find_program(FSCK_FAT fsck.fat)
+find_program(MKFS_FAT mkfs.fat)
+if(FSCK_FAT AND MKFS_FAT AND Python3_FOUND)
+    add_test(NAME sd.image_check
+             COMMAND ${PDA_ROOT}/tests/sd/image_check.sh $<TARGET_FILE:pda-sim>
+                     ${CMAKE_CURRENT_BINARY_DIR}/sd-image-check)
+endif()
+
 # Headless screenshot tests: every tests/ui/*.txt script runs and must pass its checks.
 file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
 # A script whose first line is "# themes: both" runs twice (mono, then --color) and names

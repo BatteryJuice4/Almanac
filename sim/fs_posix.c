@@ -4,20 +4,32 @@
  * /flash/... maps to <root>/flash/... and /sd/... to <root>/sd/... . The SD volume
  * counts as "mounted" when its folder exists, so a test can remove the folder to
  * simulate a missing card.
+ *
+ * With fs_posix_set_sd_image() (pda-sim --sd-image FILE), /sd is instead the firmware's
+ * own FAT code (drivers/fat_vol.c) on a disk image: a copy of a real card (dd) or a new
+ * 64 MB image formatted on first use. Its handles start at SD_FD_BASE, as on the device.
  */
 #include <dirent.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
+#include "drivers/fat_vol.h"
 #include "fs_posix.h"
 #include "hal.h"
 
 #define MAX_FILES 8
 #define MAX_DIRS  4
 
+#define SD_FD_BASE 16
+#define IMG_NEW_SECTORS (64u * 2048u) /* 64 MB */
+
 static char s_root[512] = "sim-data";
+static char s_img_path[512];
+static FILE *s_img;
+static fat_blk_t s_img_blk;
 static FILE *s_files[MAX_FILES];
 static DIR *s_dirs[MAX_DIRS];
 
@@ -25,6 +37,66 @@ void fs_posix_set_root(const char *root)
 {
     snprintf(s_root, sizeof(s_root), "%s", root);
 }
+
+/* ---- SD card image ---------------------------------------------------------------------- */
+
+void fs_posix_set_sd_image(const char *path)
+{
+    snprintf(s_img_path, sizeof(s_img_path), "%s", path ? path : "");
+}
+
+static bool img_read(void *ctx, uint32_t lba, uint8_t *buf, uint32_t n)
+{
+    return fseeko(s_img, (off_t)lba * 512, SEEK_SET) == 0 && fread(buf, 512, n, s_img) == n;
+}
+
+static bool img_write(void *ctx, uint32_t lba, const uint8_t *buf, uint32_t n)
+{
+    return fseeko(s_img, (off_t)lba * 512, SEEK_SET) == 0 && fwrite(buf, 512, n, s_img) == n;
+}
+
+static bool img_sync(void *ctx)
+{
+    return fflush(s_img) == 0;
+}
+
+static void img_mount(void)
+{
+    s_img = fopen(s_img_path, "r+b");
+    bool fresh = false;
+    if (!s_img) {
+        s_img = fopen(s_img_path, "w+b");
+        if (!s_img || ftruncate(fileno(s_img), (off_t)IMG_NEW_SECTORS * 512) != 0) {
+            LOG_E("fs", "cannot create SD image %s", s_img_path);
+            return;
+        }
+        fresh = true;
+    }
+    fseeko(s_img, 0, SEEK_END);
+    s_img_blk = (fat_blk_t){NULL, img_read, img_write, img_sync,
+                            (uint32_t)(ftello(s_img) / 512)};
+    if (fresh) {
+        LOG_I("fs", "new SD image %s: formatting %lu MB", s_img_path,
+              (unsigned long)(s_img_blk.sectors / 2048));
+        fat_vol_format(&s_img_blk, false);
+    }
+    fat_vol_mount(&s_img_blk);
+}
+
+static const char *img_path(const char *path)
+{
+    if (s_img && path && strncmp(path, "/sd", 3) == 0 && (path[3] == '/' || path[3] == '\0')) {
+        return path + 3;
+    }
+    return NULL;
+}
+
+static int img_handle(int rc)
+{
+    return rc < 0 ? rc : rc + SD_FD_BASE;
+}
+
+/* ---- Folders ---------------------------------------------------------------------------- */
 
 static int err_code(void)
 {
@@ -78,10 +150,16 @@ void hal_fs_init(void)
     mkdir(s_root, 0755);
     snprintf(p, sizeof(p), "%s/flash", s_root);
     mkdir(p, 0755);
+    if (s_img_path[0] && !s_img) {
+        img_mount();
+    }
 }
 
 bool hal_fs_mounted(const char *volume)
 {
+    if (s_img && strcmp(volume, "/sd") == 0) {
+        return fat_vol_mounted();
+    }
     char p[600];
     struct stat st;
     snprintf(p, sizeof(p), "%s%s", s_root, volume);
@@ -90,6 +168,9 @@ bool hal_fs_mounted(const char *volume)
 
 int hal_fs_open(const char *path, unsigned mode)
 {
+    if (img_path(path)) {
+        return img_handle(fat_vol_open(img_path(path), mode));
+    }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
     if (rc < 0) {
@@ -117,6 +198,9 @@ static FILE *file(int fd)
 
 int hal_fs_read(int fd, void *buf, int len)
 {
+    if (fd >= SD_FD_BASE) {
+        return fat_vol_read(fd - SD_FD_BASE, buf, len);
+    }
     FILE *f = file(fd);
     if (!f || len < 0) {
         return HAL_FS_EINVAL;
@@ -127,6 +211,9 @@ int hal_fs_read(int fd, void *buf, int len)
 
 int hal_fs_write(int fd, const void *buf, int len)
 {
+    if (fd >= SD_FD_BASE) {
+        return fat_vol_write(fd - SD_FD_BASE, buf, len);
+    }
     FILE *f = file(fd);
     if (!f || len < 0) {
         return HAL_FS_EINVAL;
@@ -137,6 +224,9 @@ int hal_fs_write(int fd, const void *buf, int len)
 
 int hal_fs_close(int fd)
 {
+    if (fd >= SD_FD_BASE) {
+        return fat_vol_close(fd - SD_FD_BASE);
+    }
     FILE *f = file(fd);
     if (!f) {
         return HAL_FS_EINVAL;
@@ -153,6 +243,9 @@ static bool is_volume_root(const char *path)
 
 int hal_fs_remove(const char *path)
 {
+    if (img_path(path)) {
+        return fat_vol_remove(img_path(path));
+    }
     char p[600];
     if (path && is_volume_root(path)) {
         return HAL_FS_EINVAL;
@@ -166,6 +259,10 @@ int hal_fs_remove(const char *path)
 
 int hal_fs_rename(const char *from, const char *to)
 {
+    if (img_path(from) || img_path(to)) {
+        return (img_path(from) && img_path(to)) ? fat_vol_rename(img_path(from), img_path(to))
+                                                : HAL_FS_EINVAL;
+    }
     char a[600], b[600];
     if (!from || !to || is_volume_root(from) || is_volume_root(to)) {
         return HAL_FS_EINVAL;
@@ -179,6 +276,9 @@ int hal_fs_rename(const char *from, const char *to)
 
 int hal_fs_mkdir(const char *path)
 {
+    if (img_path(path)) {
+        return fat_vol_mkdir(img_path(path));
+    }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
     if (rc < 0) {
@@ -189,6 +289,9 @@ int hal_fs_mkdir(const char *path)
 
 int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 {
+    if (img_path(path)) {
+        return fat_vol_stat(img_path(path), out);
+    }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
     if (rc < 0) {
@@ -207,6 +310,9 @@ int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 
 int hal_fs_dir_open(const char *path)
 {
+    if (img_path(path)) {
+        return img_handle(fat_vol_dir_open(img_path(path)));
+    }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
     if (rc < 0) {
@@ -229,6 +335,9 @@ int hal_fs_dir_open(const char *path)
 
 int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
 {
+    if (dh >= SD_FD_BASE) {
+        return fat_vol_dir_read(dh - SD_FD_BASE, out);
+    }
     if (dh < 0 || dh >= MAX_DIRS || !s_dirs[dh]) {
         return HAL_FS_EINVAL;
     }
@@ -248,6 +357,10 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
 
 void hal_fs_dir_close(int dh)
 {
+    if (dh >= SD_FD_BASE) {
+        fat_vol_dir_close(dh - SD_FD_BASE);
+        return;
+    }
     if (dh >= 0 && dh < MAX_DIRS && s_dirs[dh]) {
         closedir(s_dirs[dh]);
         s_dirs[dh] = NULL;

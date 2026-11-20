@@ -132,6 +132,30 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
     misread (limit 1%).
   - Sim scripts gain `write TEXT`, which draws each character's real stroke through the
     pen pipeline (capitals use the shift stroke), so UI tests exercise the recognizer.
+- **microSD (FAT).** Three layers, the lower two plain C and tested on the host:
+  - `drivers/sd_spi.c`: SD cards in SPI mode per the SD Physical Layer Simplified Spec
+    v9.10 ch. 7: CMD0/CMD8/ACMD41/CMD58 start-up, SDHC/SDXC and v1/v2 SDSC (MMC
+    rejected), CRC checking on (CMD59) with one retry on a CRC error, multi-block
+    transfers. Busy waits poll for 1 ms, then sleep 1 ms between polls.
+  - `drivers/fat_vol.c`: FatFs R0.16 (patched) over any block device, mirroring
+    `hal_fs_*`. FAT12/16/32 and exFAT, UTF-8 long names (64-byte HAL limit; longer names
+    are hidden from listings). FAT cannot rename over a file atomically, so rename removes
+    the target first; `/sd` is for user files, the OS keeps its data on `/flash`.
+  - `board/sd_pico.c`: SPI0 at 400 kHz for start-up, then 12.5 MHz (breadboard-safe;
+    `PDA_SD_FAST_HZ`). The card is unpowered until the first `/sd` access, and powered
+    down 3 s after the last handle closes and before Pstate sleep; while it is off,
+    CS/SCK/MOSI are driven low and MISO floats with no pull (no back-powering). Card
+    detect is read before each access (no interrupt); a pulled card makes open handles
+    fail with `HAL_FS_ENOVOL`.
+  - Pins (PROVISIONAL, approved 2026-11-19): SPI0 MISO GP16, CS GP17, SCK GP18,
+    MOSI GP19; card detect GP20 (low = card in); power-gate enable GP21. SPI1 stays free
+    for the display.
+  - Tests: `test_sd` runs the driver against a simulated card (all card types, CRC
+    faults, slow and stuck cards, removal) with FAT and exFAT on top; `sd.image_check`
+    has `pda-sim --sd-image` write files to a self-formatted image and to a `mkfs.fat`
+    image, then checks both with `fsck.fat`. That check found the R0.15a FSInfo bug.
+  - UNTESTED ON HARDWARE. Sleep current with the card powered down still needs the PPK2
+    (CLAUDE.md §3 rule 7).
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on
   LittleFS. Options then: expose only the SD card, or keep a FAT image of the data folder
   for sync. The `/flash/data` path is the only place apps name, so either works.

@@ -36,6 +36,7 @@ static void usage(const char *argv0)
             "  --data-dir DIR        simulated storage root (default sim-data)\n"
             "  --clean-data          empty the storage root first (fresh device)\n"
             "  --no-sd               start with no microSD card inserted\n"
+            "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
             "  --power-log FILE      log every simulated sleep/wake to FILE\n"
             "  -v, --verbose         debug logging\n",
             argv0, PDA_SIM_REF_DIR);
@@ -82,6 +83,7 @@ int main(int argc, char **argv)
         {"power-log", required_argument, 0, 'p'},
         {"clean-data", no_argument, 0, 'C'},
         {"no-sd", no_argument, 0, 'S'},
+        {"sd-image", required_argument, 0, 'I'},
         {"verbose", no_argument, 0, 'v'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0},
@@ -135,6 +137,9 @@ int main(int argc, char **argv)
             break;
         case 'S':
             no_sd = true;
+            break;
+        case 'I':
+            fs_posix_set_sd_image(optarg);
             break;
         case 'v':
             g_sim.verbose = true;
