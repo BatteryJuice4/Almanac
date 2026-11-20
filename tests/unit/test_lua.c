@@ -1,0 +1,327 @@
+/*
+ * test_lua.c — the Lua app runtime and sandbox: apps that misbehave in every way we could
+ * think of must be stopped with a clear message, leave the OS working, and leave nothing
+ * behind for the next app.
+ */
+#include <pthread.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "lua/lua_rt.h"
+#include "os/fs.h"
+#include "os/pkg.h"
+#include "test.h"
+#include "test_data.h"
+
+#define DIR "/flash/apps/t.pda"
+
+static char g_err[256];
+static uint8_t *g_stack;
+static size_t g_stack_size;
+
+static size_t stack_used(void)
+{
+    size_t untouched = 0;
+    while (g_stack && untouched < g_stack_size && g_stack[untouched] == 0xA5) {
+        untouched++;
+    }
+    return g_stack_size - untouched;
+}
+static int g_errors;
+
+static void on_error(const char *title, const char *msg)
+{
+    (void)title;
+    snprintf(g_err, sizeof(g_err), "%s", msg);
+    g_errors++;
+}
+
+/* Writes main.lua and starts it. True if the app is running afterwards. */
+static bool run(const char *src)
+{
+    g_err[0] = '\0';
+    fs_write_file(DIR "/main.lua", src, (int)strlen(src));
+    bool ok = lua_rt_start_dir("t", "Test", DIR);
+    if (getenv("STACK_TRACE")) {
+        fprintf(stderr, "  stack %zu after: %.50s\n", stack_used(), src);
+    }
+    if (!ok) {
+        fprintf(stderr, "  (app stopped: %.120s)\n", g_err);
+    }
+    return ok;
+}
+
+static bool err_has(const char *s)
+{
+    if (!strstr(g_err, s)) {
+        fprintf(stderr, "  error was: \"%s\", expected \"%s\"\n", g_err, s);
+        return false;
+    }
+    return true;
+}
+
+static void put(const char *path, const char *text)
+{
+    char dir[128];
+    snprintf(dir, sizeof(dir), "%s", path);
+    *strrchr(dir, '/') = '\0';
+    fs_mkdirs(dir);
+    fs_write_file(path, text, (int)strlen(text));
+}
+
+static void pen(evt_type_t type, int x, int y)
+{
+    evt_t e = {.type = type};
+    e.pen.x = (int16_t)x;
+    e.pen.y = (int16_t)y;
+    lua_rt_handle(&e);
+}
+
+/* The app sets OK = true in a global and the test reads it back through a file. */
+static const char *read_out(void)
+{
+    static char buf[256];
+    int n = fs_read_file("/flash/data/apps/t/out.txt", buf, sizeof(buf) - 1);
+    buf[n > 0 ? n : 0] = '\0';
+    return buf;
+}
+
+static int tests(void)
+{
+    fs_mkdirs(DIR);
+    lua_rt_set_error_hook(on_error);
+    lua_rt_set_limits(2000000, 0); /* fast watchdog: time does not pass in this test */
+
+    /* A well-behaved app: starts, draws, handles the pen, stops. */
+    CHECK(run("local n = 0\n"
+              "return { start = function() pda.title('T') end,\n"
+              "  pen_down = function(x, y) n = n + x + y end,\n"
+              "  stop = function() pda.write('out.txt', tostring(n)) end }"));
+    pen(EVT_PEN_DOWN, 10, 20);
+    pen(EVT_PEN_DOWN, 300, 300); /* below the app area: not for the app */
+    lua_rt_stop();
+    CHECK(!strcmp(read_out(), "30"));
+    CHECK_EQ(g_errors, 0);
+
+    /* Errors at every stage stop the app with the message. */
+    CHECK(!run("error('in chunk')"));
+    CHECK(err_has("in chunk"));
+    CHECK(!run("return 42"));
+    CHECK(err_has("must return the app table"));
+    CHECK(!run("return { start = function() error('in start') end }"));
+    CHECK(err_has("t/main.lua:1: in start"));
+    CHECK(!run("return {"));
+    CHECK(err_has("expected"));
+    CHECK(!run("return { start = function() error({}) end }"));
+    CHECK(err_has("error object is a table"));
+    CHECK(run("return { pen_up = function() local t; t.x = 1 end }"));
+    pen(EVT_PEN_UP, 1, 1);
+    CHECK(!lua_rt_alive());
+    CHECK(err_has("attempt to index a nil value"));
+    lua_rt_stop(); /* after a crash: harmless */
+
+    /* An error in stop() is logged only: the user is already leaving. */
+    int before = g_errors;
+    CHECK(run("return { stop = function() error('late') end }"));
+    lua_rt_stop();
+    CHECK_EQ(g_errors, before);
+
+    /* Runaway code. */
+    CHECK(!run("return { start = function() while true do end end }"));
+    CHECK(err_has("not responding"));
+    CHECK(!run("return { start = function()\n"
+               "  while true do pcall(function() while true do end end) end end }"));
+    CHECK(err_has("not responding")); /* catching the watchdog error does not help */
+    CHECK(!run("return { start = function()\n"
+               "  local co = coroutine.wrap(function() while true do end end) co() end }"));
+    CHECK(err_has("not responding"));
+    CHECK(!run("return { start = function() string.rep('ab', 1 << 40) end }"));
+    CHECK(err_has("too large") || err_has("out of memory"));
+
+    /* Memory and stack exhaustion. */
+    CHECK(!run("local t = {} for i = 1, 1e9 do t[i] = ('x'):rep(100) .. i end"));
+    CHECK(err_has("out of memory"));
+    CHECK(!run("local function f() return 1 + f() end f()"));
+    CHECK(err_has("stack overflow"));
+    CHECK(!run("local function f() coroutine.wrap(f)() end f()")); /* C stack */
+    CHECK(!run("local s = ('('):rep(500) .. ('x'):rep(1) .. (')'):rep(500)\n"
+               "assert(load('return ' .. s))"));
+    CHECK(err_has("overflow") || err_has("too many"));
+    CHECK(run("local function f() pcall(f) end f() return {}")); /* caught at each level */
+    CHECK(!run("local function f(s) return (s:gsub('.', f)) end f('ab')")); /* biggest frames */
+    CHECK(err_has("overflow"));
+    CHECK(!run("local function f() table.sort({1, 2, 3}, function() return f() end) end f()"));
+    CHECK(err_has("overflow"));
+    CHECK(!run("local t = setmetatable({}, {__index = function(t, k) return t[k] end})\n"
+               "return t.x"));
+    CHECK(err_has("overflow"));
+
+    /* After all that the arena still works and a new app gets all of it. */
+    CHECK(run("return {}"));
+    lua_rt_stop();
+    CHECK(lua_rt_heap_peak() < 64 * 1024);
+
+    /* The sandbox: no files, no OS, no debug, no bytecode. */
+    CHECK(run("assert(io == nil and debug == nil and package == nil)\n"
+              "assert(dofile == nil and loadfile == nil and string.dump == nil)\n"
+              "assert(os.execute == nil and os.remove == nil and os.getenv == nil)\n"
+              "assert(type(os.time()) == 'number' and type(os.clock()) == 'number')\n"
+              "assert(load('\\27Lua') == nil)\n"
+              "assert(load('return 1 + 1')() == 2)\n"
+              "local env = {} ; load('x = 5', 'c', 't', env)() ; assert(env.x == 5 and x == nil)\n"
+              "assert(load('x = 1', 'c', 'b') == nil)\n"
+              "assert(collectgarbage('count') > 0)\n"
+              "pda.write('out.txt', 'sandbox ok')\n"
+              "return {}"));
+    CHECK(!strcmp(read_out(), "sandbox ok"));
+    lua_rt_stop();
+
+    /* require: package modules only, loaded once, no path tricks. */
+    fs_mkdirs(DIR "/lib");
+    put(DIR "/lib/m.lua", "N = (N or 0) + 1 return { v = 7 }");
+    CHECK(run("local m = require('lib.m') ; local m2 = require('lib.m')\n"
+              "assert(m.v == 7 and m == m2 and N == 1)\n"
+              "for _, bad in ipairs{'../x', 'lib/m', '', '.m', 'm.', 'a..b'} do\n"
+              "  assert(not pcall(require, bad), bad) end\n"
+              "assert(not pcall(require, 'missing'))\n"
+              "return {}"));
+    CHECK(lua_rt_alive());
+    lua_rt_stop();
+
+    /* Files: the app's own folder only. */
+    CHECK(run("pda.delete('out.txt')\n"
+              "assert(pda.write('a.txt', 'hello'))\n"
+              "assert(pda.read('a.txt') == 'hello')\n"
+              "assert(pda.read('nope.txt') == nil)\n"
+              "for _, bad in ipairs{'../x', '/flash/x', 'a/b', '.hidden', ('x'):rep(40), ''} do\n"
+              "  assert(pda.write(bad, 'x') == nil, bad) end\n"
+              "local f = pda.files() ; assert(#f == 1 and f[1] == 'a.txt')\n"
+              "assert(pda.delete('a.txt') and #pda.files() == 0)\n"
+              "return {}"));
+    lua_rt_stop();
+    CHECK(!fs_exists("/flash/x"));
+    CHECK(!fs_exists("/flash/data/apps/x"));
+
+    /* Finalizers run with hooks off (no watchdog), so the sandbox refuses them. */
+    CHECK(run("assert(not pcall(setmetatable, {}, {__gc = function() while true do end end}))\n"
+              "local mt = {} ; local t = setmetatable({}, mt) ; mt.__gc = print\n"
+              "assert(getmetatable(t) == mt and setmetatable(t, nil) == t)\n"
+              "do local c <close> = setmetatable({}, {__close = function() C = 1 end}) end\n"
+              "assert(C == 1)\n"
+              "return {}"));
+    lua_rt_stop();
+    CHECK(run("return { stop = function()\n" /* a to-be-closed loop at exit is cut off */
+              "  local c <close> = setmetatable({}, {__close = function() while true do end end})\n"
+              "end }"));
+    lua_rt_stop();
+    CHECK(run("return {}")); /* the next app is fine */
+    lua_rt_stop();
+
+    /* Controls: bad arguments are Lua errors, not crashes. */
+    CHECK(run(
+        "assert(not pcall(pda.button, {id = 0}))\n"
+        "pda.button{id = 1, text = 'A'}\n"
+        "assert(not pcall(pda.button, {id = 1}))\n"
+        "for i = 2, 32 do pda.label{id = i, text = 'x'} end\n"
+        "assert(not pcall(pda.label, {id = 99}))\n"
+        "pda.remove(5) ; pda.label{id = 99, text = 'reused'}\n"
+        "assert(not pcall(pda.set, 1000, 'x'))\n"
+        "pda.clear_controls()\n"
+        "pda.list{id = 1, items = {'a', 'b', 3}, sel = 2} ; assert(pda.get(1) == 2)\n"
+        "pda.items(1, {}) ; assert(pda.get(1) == nil)\n"
+        "pda.field{id = 2, text = ('y'):rep(50), max = 10} ; assert(pda.get(2) == ('y'):rep(10))\n"
+        "pda.checkbox{id = 3, on = true} ; assert(pda.get(3) == true)\n"
+        "pda.rect(-100000, -5, 1e6, 1e6) ; pda.line(0, 0, 1e9, -1e9)\n"
+        "assert(not pcall(pda.bitmap, 0, 0, 8, 8, 'short'))\n"
+        "assert(not pcall(pda.text, 0, 0, 'x', 'nofont'))\n"
+        "assert(not pcall(pda.menu, {{'M', {1, 'a'}, {2, 'b'}, {3, 'c'}, {4, 'd'}, {5, 'e'},\n"
+        "  {6, 'f'}, {7, 'g'}, {8, 'h'}, {9, 'i'}, {10, 'j'}, {11, 'k'}}}))\n"
+        "collectgarbage() ; collectgarbage()\n"
+        "pda.write('out.txt', pda.get(1) == nil and 'controls ok' or 'bad')\n"
+        "return {}"));
+    CHECK(!strcmp(read_out(), "controls ok"));
+    lua_rt_stop();
+
+    /* Packages: manifest checks. */
+    pkg_info_t info;
+    put(DIR "/manifest.json", "{\"name\":\"T\",\"version\":\"1\",\"api\":1}");
+    CHECK(pkg_read_manifest(DIR, "t", &info));
+    CHECK(!strcmp(info.name, "T") && info.api == 1);
+    put(DIR "/manifest.json", "{\"name\":\"T\"}");
+    CHECK(!pkg_read_manifest(DIR, "t", &info)); /* no api */
+    put(DIR "/manifest.json", "{\"name\":");
+    CHECK(!pkg_read_manifest(DIR, "t", &info));
+    /* Install from the card, with a sub-folder; replace keeps data; remove deletes it. */
+    put("/sd/apps/x.pda/main.lua", "return {}");
+    put("/sd/apps/x.pda/manifest.json", "{\"name\":\"X\",\"version\":\"2\",\"api\":1}");
+    put("/sd/apps/x.pda/lib/util.lua", "return 1");
+    put("/sd/apps/x.pda/icon.pbm", "P1\n2 2\n1 0\n0 1\n");
+    put("/sd/apps/new.pda/main.lua", "return {}");
+    put("/sd/apps/new.pda/manifest.json", "{\"name\":\"New\",\"api\":99}");
+    pkg_info_t card[4];
+    CHECK_EQ(pkg_list_card(card, 4), 2);
+    CHECK(!strcmp(card[0].name, "New") && !strcmp(card[1].name, "X"));
+    CHECK_EQ(pkg_install("new"), PKG_E_API);
+    CHECK_EQ(pkg_install("x"), 0);
+    CHECK(fs_exists("/flash/apps/x.pda/lib/util.lua"));
+    CHECK(pkg_find("x") && pkg_find("x")->has_icon && pkg_find("x")->icon[15 * 4 + 1] == 0x01 &&
+          pkg_find("x")->icon[16 * 4 + 2] == 0x80); /* 2x2, centred at 15,15 */
+    put("/flash/data/apps/x/save.txt", "data");
+    CHECK_EQ(pkg_install("x"), 0);
+    CHECK(fs_exists("/flash/data/apps/x/save.txt") && !fs_exists("/flash/apps/x.new"));
+    CHECK_EQ(pkg_remove("x"), 0);
+    CHECK(!fs_exists("/flash/apps/x.pda") && !fs_exists("/flash/data/apps/x") && !pkg_find("x"));
+    CHECK(pkg_install("../x") < 0 && pkg_install("missing") < 0);
+
+    CHECK(pkg_valid_id("hello_2-x"));
+    CHECK(!pkg_valid_id("Hello") && !pkg_valid_id("") && !pkg_valid_id("a/b") &&
+          !pkg_valid_id("abcdefghijklmnopqrstuvwxy"));
+
+    return g_test_failures;
+}
+
+/*
+ * C stack budget. Lua runs on the UI task's stack, so the nastiest cases above (C stack
+ * overflow, deep parser nesting, errors unwinding) run on a thread whose stack is painted
+ * first; the untouched part shows the high-water mark. Host frames (x86-64, -O0) are
+ * bigger than the firmware's (Cortex-M33, -O2), so this is an upper bound for the UI task.
+ */
+#define STACK_SIZE (512 * 1024)
+/* Host bounds that catch a regression (say, a higher LUAI_MAXCCALLS). The firmware figure
+ * comes from -fstack-usage instead; see lua/lua_user.h and UI_STACK_WORDS in main.c. */
+#ifdef __OPTIMIZE__
+#define STACK_LIMIT (96 * 1024)
+#else
+#define STACK_LIMIT (320 * 1024)
+#endif
+
+static void *thread_main(void *arg)
+{
+    (void)arg;
+    tests();
+    return NULL;
+}
+
+int main(int argc, char **argv)
+{
+    test_data_setup(argc, argv);
+    static uint8_t stack[STACK_SIZE] __attribute__((aligned(64)));
+    memset(stack, 0xA5, sizeof(stack));
+    g_stack = stack;
+    g_stack_size = sizeof(stack);
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstack(&attr, stack, sizeof(stack));
+    pthread_t t;
+    if (pthread_create(&t, &attr, thread_main, NULL) != 0) {
+        fprintf(stderr, "cannot start the test thread\n");
+        return 2;
+    }
+    pthread_join(t, NULL);
+    size_t used = stack_used(); /* the stack grows down from the end */
+    printf("C stack high-water mark: %zu bytes (host)\n", used);
+    CHECK(used < STACK_LIMIT);
+    TEST_MAIN_END();
+}

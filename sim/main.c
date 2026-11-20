@@ -8,6 +8,8 @@
 #include <sys/stat.h>
 
 #include "apps/apps.h"
+#include "lua/lua_rt.h"
+#include "os/pkg.h"
 #include "fs_posix.h"
 #include "os/os.h"
 #include "sim.h"
@@ -37,6 +39,7 @@ static void usage(const char *argv0)
             "  --clean-data          empty the storage root first (fresh device)\n"
             "  --no-sd               start with no microSD card inserted\n"
             "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
+            "  --lua-heap KB         Lua app arena (default 2048 as on the device; max 2048)\n"
             "  --power-log FILE      log every simulated sleep/wake to FILE\n"
             "  -v, --verbose         debug logging\n",
             argv0, PDA_SIM_REF_DIR);
@@ -84,6 +87,7 @@ int main(int argc, char **argv)
         {"clean-data", no_argument, 0, 'C'},
         {"no-sd", no_argument, 0, 'S'},
         {"sd-image", required_argument, 0, 'I'},
+        {"lua-heap", required_argument, 0, 'L'},
         {"verbose", no_argument, 0, 'v'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0},
@@ -141,6 +145,9 @@ int main(int argc, char **argv)
         case 'I':
             fs_posix_set_sd_image(optarg);
             break;
+        case 'L':
+            g_sim.lua_heap_kb = (unsigned)atoi(optarg);
+            break;
         case 'v':
             g_sim.verbose = true;
             break;
@@ -174,6 +181,8 @@ int main(int argc, char **argv)
     }
     fs_posix_set_root(g_sim.data_dir);
 
+    lua_rt_init(); /* installed apps can be started with --app too */
+    pkg_scan();
     const os_app_t *first = apps_find(app_name);
     if (!first) {
         LOG_E(TAG, "unknown app '%s'", app_name);

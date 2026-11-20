@@ -1,0 +1,293 @@
+/*
+ * pda.h — the Pico PDA app API, version 1.
+ *
+ * STATUS: v1 draft, implemented (firmware/os/pda_api.c) and used by the Lua runtime.
+ * Not frozen yet: it may still change before v1 is declared final.
+ *
+ * Everything a third-party app may use: drawing in the app area, controls and menus in
+ * the system style, events, timers, the clock, and files in the app's own folder. The
+ * Lua `pda` module is a thin layer over these functions, and future native apps (C, C++,
+ * Rust or WebAssembly) will link against exactly this header.
+ *
+ * Compatibility rules:
+ *   - PDA_API_VERSION changes only when something is removed or changes meaning. An app
+ *     built for version N runs on any system whose version is N.
+ *   - PDA_API_REVISION counts additions within a version (new functions, new enum
+ *     values at the end). An app needing revision R checks pda_api_revision() >= R.
+ *   - Numeric values of every enum and constant here are part of the ABI.
+ *
+ * Conventions:
+ *   - Coordinates are pixels in the app area: x 0..239 left to right, y 0..239 top to
+ *     bottom. Drawing is clipped to it; the silkscreen below belongs to the system.
+ *   - Strings are UTF-8 and NUL-terminated. The built-in fonts show ASCII; other
+ *     characters draw as a box.
+ *   - Functions returning int use negative PDA_E_* codes for errors.
+ *   - Everything runs on the UI task. Nothing here is safe to call from another thread.
+ */
+#ifndef PDA_H
+#define PDA_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define PDA_API_VERSION  1
+#define PDA_API_REVISION 0
+
+uint32_t pda_api_version(void);
+uint32_t pda_api_revision(void);
+
+/* ---- Errors ---------------------------------------------------------------------------- */
+
+enum {
+    PDA_OK = 0,
+    PDA_E_IO = -1,    /* storage error */
+    PDA_E_NOENT = -2, /* no such file */
+    PDA_E_EXIST = -3, /* already exists */
+    PDA_E_NOSPC = -4, /* storage full */
+    PDA_E_INVAL = -5, /* bad argument (name, id, size) */
+    PDA_E_LIMIT = -6, /* a fixed limit was reached (controls, menu items, files) */
+    PDA_E_NOMEM = -7, /* out of memory */
+};
+
+/* ---- Screen and colors ----------------------------------------------------------------- */
+
+#define PDA_SCREEN_W 240
+#define PDA_SCREEN_H 240
+
+/*
+ * A color is either one of the panel's 8 colors (0..7) or a theme role (0x80 and up).
+ * Prefer roles: they follow the user's theme, and in mono mode the system shows every
+ * panel color except white as black, so raw colors must still read as black on white.
+ */
+typedef uint8_t pda_color_t;
+
+enum {
+    PDA_BLACK = 0,
+    PDA_BLUE = 1,
+    PDA_GREEN = 2,
+    PDA_CYAN = 3,
+    PDA_RED = 4,
+    PDA_MAGENTA = 5,
+    PDA_YELLOW = 6,
+    PDA_WHITE = 7,
+};
+
+enum {
+    PDA_ROLE_BG = 0x80, /* form background */
+    PDA_ROLE_TEXT,      /* body text */
+    PDA_ROLE_FRAME,     /* outlines and separators */
+    PDA_ROLE_ACCENT,    /* small highlights */
+    PDA_ROLE_SELECT_BG, /* selected or pressed items */
+    PDA_ROLE_SELECT_TEXT,
+    PDA_ROLE_FIELD_LINE, /* dotted underline of text fields */
+    PDA_ROLE_INK,        /* pen ink, sketches */
+    PDA_ROLE_TITLE_BG,   /* the form title tab */
+    PDA_ROLE_TITLE_TEXT,
+};
+
+/* True when the user has chosen the color theme (false: mono). */
+bool pda_color_mode(void);
+
+/* ---- Drawing --------------------------------------------------------------------------- */
+
+typedef enum {
+    PDA_FONT_STD = 0, /* body text */
+    PDA_FONT_BOLD = 1,
+    PDA_FONT_LARGE = 2,
+    PDA_FONT_SMALL = 3, /* captions */
+} pda_font_t;
+
+void pda_clear(pda_color_t c); /* the whole app area */
+void pda_pixel(int x, int y, pda_color_t c);
+void pda_line(int x0, int y0, int x1, int y1, pda_color_t c);
+void pda_rect(int x, int y, int w, int h, pda_color_t c); /* 1-pixel outline */
+void pda_fill_rect(int x, int y, int w, int h, pda_color_t c);
+void pda_round_rect(int x, int y, int w, int h, int radius, pda_color_t c);
+void pda_fill_round_rect(int x, int y, int w, int h, int radius, pda_color_t c);
+void pda_fill_circle(int cx, int cy, int r, pda_color_t c);
+/* 1 bit per pixel, most significant bit leftmost, each row padded to whole bytes; set
+ * bits draw in `c`, clear bits are transparent. */
+void pda_bitmap(int x, int y, int w, int h, const uint8_t *bits, pda_color_t c);
+/* Draws text with its top at y; returns the x just after it. */
+int pda_text(pda_font_t f, int x, int y, const char *s, pda_color_t c);
+int pda_text_width(pda_font_t f, const char *s);
+int pda_font_height(pda_font_t f); /* line height in pixels */
+/* Sets and draws the form's title tab. */
+void pda_title(const char *title);
+
+/* ---- Events ---------------------------------------------------------------------------- */
+
+typedef enum {
+    PDA_EVT_NONE = 0,
+    PDA_EVT_PEN_DOWN = 1, /* x, y (app area; the system keeps pen events below it) */
+    PDA_EVT_PEN_MOVE = 2,
+    PDA_EVT_PEN_UP = 3,
+    PDA_EVT_KEY_DOWN = 4, /* key: pda_key_t */
+    PDA_EVT_KEY_UP = 5,
+    PDA_EVT_CHAR = 6,    /* key: the character ('\b' backspace, '\n' return) */
+    PDA_EVT_CONTROL = 7, /* id, value: a control was used (see pda_ctl_kind_t) */
+    PDA_EVT_MENU = 8,    /* id: the menu command chosen */
+    PDA_EVT_TIMER = 9,   /* the pda_set_timer() deadline passed */
+    PDA_EVT_REDRAW = 10, /* repaint everything (the theme changed) */
+} pda_event_type_t;
+
+/* Keys an app can receive. The power, app and Home buttons belong to the system. */
+typedef enum {
+    PDA_KEY_UP = 1,
+    PDA_KEY_DOWN = 2,
+    PDA_KEY_LEFT = 3,
+    PDA_KEY_RIGHT = 4,
+    PDA_KEY_MENU = 5, /* only when the app has no menu (pda_menu_add) */
+    PDA_KEY_FIND = 6,
+} pda_key_t;
+
+typedef struct {
+    uint16_t type;    /* pda_event_type_t */
+    uint16_t key;     /* PDA_EVT_KEY_*: pda_key_t; PDA_EVT_CHAR: the character */
+    int16_t x, y;     /* pen events */
+    uint16_t id;      /* control id or menu command */
+    int16_t value;    /* control value */
+    uint32_t time_ms; /* when it happened (pda_millis() clock) */
+} pda_event_t;
+
+/* A native app (Phase 10). Lua apps return a table with the same entry points. */
+typedef struct {
+    uint32_t api_version; /* PDA_API_VERSION the app was built for */
+    void (*start)(void);  /* set up controls, draw */
+    void (*event)(const pda_event_t *e);
+    void (*stop)(void); /* save; the app's memory is released afterwards */
+} pda_app_t;
+
+/* One-shot timer: PDA_EVT_TIMER arrives after `ms` (other events may come first).
+ * A new call replaces the old deadline; ms < 0 cancels. The device sleeps between
+ * events, so keep timers infrequent. */
+void pda_set_timer(int32_t ms);
+
+/* Ends the app and returns to the launcher (after `stop` runs). */
+void pda_exit(void);
+
+/* ---- Controls -------------------------------------------------------------------------- */
+
+/*
+ * Controls are system-drawn widgets placed on the app's form, identified by an id
+ * (1..65535) chosen by the app. The system handles the pen on them and sends
+ * PDA_EVT_CONTROL with the control's new value. pda_form_draw() paints the background,
+ * the title and every control; draw custom content after it.
+ */
+typedef enum {
+    PDA_CTL_LABEL = 0,  /* static text */
+    PDA_CTL_BUTTON = 1, /* tap: value 1 */
+    PDA_CTL_PUSH = 2,   /* push button; one per group is on; tap: value 1 */
+    PDA_CTL_CHECK = 3,  /* check box; tap toggles: value 0/1 */
+    PDA_CTL_FIELD = 4,  /* text input; edits: value = text length */
+    PDA_CTL_LIST = 5,   /* list; tap a row: value = row (0-based) */
+    PDA_CTL_POPUP = 6,  /* popup trigger with a list; choice: value = item (0-based) */
+} pda_ctl_kind_t;
+
+#define PDA_MAX_CONTROLS 32
+#define PDA_TEXT_MAX     63 /* longest label / button / check box text (bytes) */
+
+/* Flags for pda_ctl_add(). */
+#define PDA_CTL_F_CENTER    0x01u /* label: centred in its rect */
+#define PDA_CTL_F_RIGHT     0x02u /* label: right-aligned */
+#define PDA_CTL_F_NOFRAME   0x04u /* button without its frame */
+#define PDA_CTL_F_MULTILINE 0x08u /* field: wraps, accepts return */
+#define PDA_CTL_F_READONLY  0x10u /* field: display only */
+
+/* Adds a control. `text` is copied (labels, buttons, push buttons, check boxes).
+ * Fields use pda_ctl_field(), lists and popups pda_ctl_set_items(). */
+int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, const char *text,
+                unsigned flags);
+/* A text field editing the app's buffer `buf` (capacity `cap` including the NUL), which
+ * must stay valid while the control exists. */
+int pda_ctl_field(uint16_t id, int x, int y, int w, int h, char *buf, int cap, unsigned flags);
+/* Removes every control and the title (a new screen). */
+void pda_ctl_clear(void);
+int pda_ctl_remove(uint16_t id);
+int pda_ctl_set_text(uint16_t id, const char *text); /* labels etc.: copied; fields: set */
+int pda_ctl_set_value(uint16_t id, int value);       /* check/push on, list/popup choice */
+int pda_ctl_get_value(uint16_t id);                  /* or a negative PDA_E_* */
+/* List and popup items; the array and strings must stay valid while shown. */
+int pda_ctl_set_items(uint16_t id, const char *const *items, int count);
+int pda_ctl_set_group(uint16_t id, int group); /* push buttons */
+int pda_ctl_set_font(uint16_t id, pda_font_t f);
+int pda_ctl_show(uint16_t id, bool show);
+int pda_ctl_focus(uint16_t id); /* text input goes to this field */
+/* Paints the background, title and controls (and redraws one control). */
+void pda_form_draw(void);
+void pda_ctl_draw(uint16_t id);
+
+/* ---- Menus ----------------------------------------------------------------------------- */
+
+#define PDA_MAX_MENUS      4
+#define PDA_MAX_MENU_ITEMS 10 /* per menu */
+
+/* Adds a command to menu `menu` (created on first use, in order). `shortcut` is a
+ * letter for the command stroke, or 0. Strings are copied. The Menu button opens the
+ * menu bar; a choice sends PDA_EVT_MENU with `id`. */
+int pda_menu_add(const char *menu, uint16_t id, const char *label, char shortcut);
+void pda_menu_clear(void);
+
+/* ---- Dialogs --------------------------------------------------------------------------- */
+
+typedef enum {
+    PDA_ALERT_INFO = 0,
+    PDA_ALERT_CONFIRM = 1,
+    PDA_ALERT_WARNING = 2,
+    PDA_ALERT_ERROR = 3,
+} pda_alert_kind_t;
+
+/* Modal alert; `buttons` like "OK" or "Delete|Cancel". Returns the button index (0 =
+ * leftmost), or -1 if the app is being stopped. */
+int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, const char *buttons);
+
+/* ---- Time ------------------------------------------------------------------------------ */
+
+typedef struct {
+    int16_t year;
+    int8_t month; /* 1..12 */
+    int8_t day;   /* 1..31 */
+    int8_t hour, min, sec;
+    int8_t wday; /* 0 = Sunday */
+} pda_datetime_t;
+
+/* Local wall-clock time (the user's time zone) as seconds since 1970-01-01 00:00. */
+int64_t pda_time(void);
+/* Milliseconds since boot (wraps after 49 days). */
+uint32_t pda_millis(void);
+void pda_datetime(int64_t t, pda_datetime_t *out);
+
+/* ---- Files ----------------------------------------------------------------------------- */
+
+/*
+ * Each app has a private folder; names are plain file names inside it (letters, digits,
+ * '.', '-', '_', up to 31 bytes; no folders). Writes replace the whole file safely: a
+ * power cut leaves the old or the new contents, never a mix. The folder is deleted with
+ * the app.
+ */
+#define PDA_FILE_NAME_MAX 31
+
+int pda_file_read(const char *name, void *buf, int cap); /* bytes read */
+int pda_file_size(const char *name);
+int pda_file_write(const char *name, const void *data, int len);
+int pda_file_remove(const char *name);
+/* The index-th file (0-based, unspecified order): 1 and its name, or 0 past the end. */
+int pda_file_list(int index, char *name, int cap);
+
+/* ---- System ---------------------------------------------------------------------------- */
+
+void pda_log(const char *msg); /* to the debug log (USB serial / simulator console) */
+/* Battery charge 0..100, or -1 if unknown. */
+int pda_battery_percent(void);
+/* A tone on the piezo (no-op where there is none). */
+void pda_beep(int hz, int ms);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PDA_H */

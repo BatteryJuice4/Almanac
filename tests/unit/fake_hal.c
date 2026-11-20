@@ -32,6 +32,13 @@ uint64_t hal_time_ms(void)
 {
     return g_fake_time_ms;
 }
+void *hal_lua_arena(size_t *size)
+{
+    static uint64_t arena[2u * 1024u * 1024u / 8u];
+    *size = sizeof(arena);
+    return arena;
+}
+
 int64_t hal_rtc_get(void)
 {
     return 0;

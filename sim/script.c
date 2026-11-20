@@ -5,6 +5,7 @@
  * display), so a `check` or `screenshot` always sees the result of earlier input.
  */
 #include <ctype.h>
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,6 +15,7 @@
 #include "os/evt.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "os/pkg.h"
 #include "os/tz.h"
 #include "sim.h"
 #include "ui/color.h"
@@ -24,6 +26,45 @@
 
 #define TAG      "script"
 #define MAX_ARGS 66
+
+/* Copies a host folder into simulated storage through the storage HAL (works with
+ * --sd-image too). False on any error. */
+static bool copy_host_dir(const char *from, const char *to)
+{
+    DIR *d = opendir(from);
+    if (!d) {
+        return false;
+    }
+    fs_mkdirs(to);
+    bool ok = true;
+    struct dirent *de;
+    while (ok && (de = readdir(d)) != NULL) {
+        if (de->d_name[0] == '.') {
+            continue;
+        }
+        char a[512], b[HAL_FS_PATH_MAX];
+        snprintf(a, sizeof(a), "%s/%s", from, de->d_name);
+        if ((size_t)snprintf(b, sizeof(b), "%s/%s", to, de->d_name) >= sizeof(b)) {
+            ok = false;
+            break;
+        }
+        DIR *sub = opendir(a);
+        if (sub) {
+            closedir(sub);
+            ok = copy_host_dir(a, b);
+            continue;
+        }
+        FILE *f = fopen(a, "rb");
+        static char buf[64 * 1024];
+        size_t n = f ? fread(buf, 1, sizeof(buf), f) : 0;
+        ok = f && !ferror(f) && feof(f) && fs_write_file(b, buf, (int)n) >= 0;
+        if (f) {
+            fclose(f);
+        }
+    }
+    closedir(d);
+    return ok;
+}
 
 static FILE *s_file;
 static const char *s_path;
@@ -406,6 +447,16 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         if (fs_write_file(argv[1], text, (int)n) < 0) {
             fail("putfile: cannot write %s", argv[1]);
         }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "copydir") == 0 && argc == 3) {
+        /* copydir HOSTDIR PATH: HOSTDIR is relative to the repository root. */
+        char from[512];
+        snprintf(from, sizeof(from), "%s/%s", PDA_SIM_ROOT_DIR, argv[1]);
+        if (!copy_host_dir(from, argv[2])) {
+            fail("copydir: cannot copy %s", argv[1]);
+        }
+        pkg_scan(); /* as after a sync: the launcher sees new apps */
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "app") == 0 && argc == 2) {

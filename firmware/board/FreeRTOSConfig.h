@@ -38,7 +38,7 @@
 /* Memory. Drivers and ISRs never allocate; tasks are created at boot. */
 #define configSUPPORT_STATIC_ALLOCATION  0
 #define configSUPPORT_DYNAMIC_ALLOCATION 1
-#define configTOTAL_HEAP_SIZE            (32 * 1024)
+#define configTOTAL_HEAP_SIZE            (88 * 1024) /* 56 KB of it is the UI task's stack */
 #define configAPPLICATION_ALLOCATED_HEAP 0
 #define configSTACK_DEPTH_TYPE           uint32_t
 

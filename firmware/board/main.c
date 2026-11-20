@@ -22,6 +22,10 @@
 #include "hal.h"
 #include "os/os.h"
 
+/* The UI task also runs Lua apps. Their worst case (55 nested C calls, see
+ * lua/lua_user.h) needs ~45 KB on the Cortex-M33; the rest is for the OS and dialogs. */
+#define UI_STACK_WORDS (56 * 1024 / 4)
+
 #define TAG "main"
 
 #ifndef PDA_VERSION
@@ -91,7 +95,7 @@ int main(void)
     }
 
     TaskHandle_t t;
-    xTaskCreate(ui_task, "ui", 2048, NULL, tskIDLE_PRIORITY + 2, &t);
+    xTaskCreate(ui_task, "ui", UI_STACK_WORDS, NULL, tskIDLE_PRIORITY + 2, &t);
     vTaskCoreAffinitySet(t, 1u << 0);
     xTaskCreate(heartbeat_task, "hb0", 512, (void *)0, tskIDLE_PRIORITY + 1, &t);
     vTaskCoreAffinitySet(t, 1u << 0);

@@ -115,6 +115,15 @@ static int64_t host_utc_seconds(void)
     return (int64_t)time(NULL);
 }
 
+void *hal_lua_arena(size_t *size)
+{
+    /* 2 MB like the final board's PSRAM arena; --lua-heap tries smaller boards. */
+    static uint64_t arena[2u * 1024u * 1024u / 8u];
+    size_t kb = g_sim.lua_heap_kb ? g_sim.lua_heap_kb : 2048u;
+    *size = kb * 1024u < sizeof(arena) ? kb * 1024u : sizeof(arena);
+    return arena;
+}
+
 int64_t hal_rtc_get(void)
 {
     int64_t base =

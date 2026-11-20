@@ -20,6 +20,7 @@ typedef struct {
     const char *out_dir;         /* where failing `check` images are written */
     const char *data_dir;        /* sim-data/ (flash/ and sd/ live inside) */
     bool update_refs;
+    unsigned lua_heap_kb; /* --lua-heap: Lua arena size (default 2048, as on the device) */
     bool restart; /* script asked for a reboot or power cut: run the OS again */
     FILE *power_log;
 } sim_config_t;

@@ -13,6 +13,8 @@
 #include "apps/settings/settings.h"
 #include "apps/stub/stub.h"
 #include "apps/testpattern/testpattern.h"
+#include "lua/lua_rt.h"
+#include "os/pkg.h"
 
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
@@ -30,7 +32,8 @@ const os_app_t *apps_find(const char *name)
             return apps_builtin[i];
         }
     }
-    return NULL;
+    const pkg_t *p = pkg_find(name);
+    return p ? &p->app : NULL;
 }
 
 void apps_setup(void)
@@ -41,6 +44,8 @@ void apps_setup(void)
     os_bind_key(KEY_APP3, &todo_app);
     os_bind_key(KEY_APP4, &memo_app);
     os_bind_key(KEY_CALC, &calc_app);
+    lua_rt_init(); /* installed apps run on the Lua runtime */
+    pkg_scan();
     clock_init(); /* re-arm the saved alarms */
     datebook_init();
 }

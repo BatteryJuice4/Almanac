@@ -1,0 +1,200 @@
+# PDA SDK
+
+Third-party apps for the Pico PDA are written in **Lua 5.4** and run in a sandbox on the
+device. Native apps (C, later Rust or WebAssembly) will use the same API through the C
+header [`include/pda.h`](include/pda.h). The Lua `pda` module below is a thin layer over
+that header, so the two stay in step.
+
+- API version: **1** (`pda.API_VERSION`, `PDA_API_VERSION`). An app declares the version it
+  needs in its manifest; the device refuses apps that need a newer one.
+- Examples: [`examples/hello.pda`](examples/hello.pda) (a tour of the API) and
+  [`examples/crash.pda`](examples/crash.pda) (misbehaves on purpose; used by the tests).
+
+## Packages
+
+An app is a folder named `<id>.pda`:
+
+```
+hello.pda/
+  main.lua        the app (required)
+  manifest.json   name, version, API (required)
+  icon.pbm        launcher icon (optional)
+  ui.lua ...      modules for require(), other read-only files
+```
+
+- `id`: 1–24 characters of `a-z`, `0-9`, `-`, `_`. It names the app's data folder too.
+- `manifest.json`:
+  ```json
+  {"name": "Hello", "version": "1.0", "api": 1, "author": "You"}
+  ```
+  `name` is shown under the icon (keep it short); `api` is required.
+- `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
+  raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
+  launcher shows a generic icon.
+- Folders inside a package may go 3 levels deep.
+
+**Installing:** copy the folder to `apps/` on the microSD card (for example over USB),
+then on the device open the launcher's menu, **App ▸ Install from Card…**, and pick it.
+Installing again replaces the app but keeps its data. **App ▸ Delete App…** removes the
+app and its data. In the simulator, `copydir sdk/examples/hello.pda /sd/apps/hello.pda`
+in a script (or copying into `sim-data/sd/apps/`) puts it on the card;
+`sim-data/flash/apps/` holds installed apps, and `--app <id>` starts one directly.
+
+## The app table
+
+`main.lua` returns a table of functions. All are optional.
+
+| Function | Called when |
+|---|---|
+| `start()` | The app opens. Create controls and menus here. |
+| `draw()` | The screen needs repainting (after `start`, after a dialog the OS could not restore). Controls are drawn first; draw everything else here. |
+| `stop()` | The app closes (another app, the Home button, power off). Save here. |
+| `pen_down(x, y)`, `pen_move(x, y)`, `pen_up(x, y)` | The pen touches the app area outside any control. |
+| `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
+| `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
+| `control(id, value)` | A control was used: buttons give `true`, check boxes and push buttons their new state, lists and popups the chosen row (1-based), fields their text after a change. |
+| `menu(id)` | A menu command was chosen. |
+| `timer()` | The timer set with `pda.timer(ms)` ran out. |
+
+The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
+rows if you set a title. All drawing is clipped to the app area.
+
+## The `pda` module
+
+Colors are optional arguments everywhere. Use the **theme roles** so the app looks right
+in both mono and color mode; the panel colors are also available, and become black or
+white in mono mode.
+
+- Roles: `pda.BG`, `TEXT`, `FRAME`, `ACCENT`, `SELECT_BG`, `SELECT_TEXT`, `FIELD_LINE`,
+  `INK`, `TITLE_BG`, `TITLE_TEXT`.
+- Panel colors: `pda.BLACK`, `BLUE`, `GREEN`, `CYAN`, `RED`, `MAGENTA`, `YELLOW`, `WHITE`.
+- Fonts (strings): `"std"` (default), `"bold"`, `"large"`, `"small"`.
+- `pda.SCREEN_W`, `pda.SCREEN_H` (240), `pda.API_VERSION`, `pda.API_REVISION`.
+
+### Drawing
+
+| Call | |
+|---|---|
+| `pda.clear([color])` | Fill the app area (default `BG`). |
+| `pda.pixel(x, y, [color])` | |
+| `pda.line(x0, y0, x1, y1, [color])` | |
+| `pda.rect(x, y, w, h, [color])` / `pda.fill_rect(...)` | Outline (default `FRAME`) / filled (default `TEXT`). |
+| `pda.round_rect(x, y, w, h, [radius], [color])` / `pda.fill_round_rect(...)` | Radius 0–8, default 4. |
+| `pda.circle(cx, cy, r, [color])` | Filled circle. |
+| `pda.bitmap(x, y, w, h, bits, [color])` | `bits` is a string of rows, `(w + 7) // 8` bytes each, most significant bit first; 1 = draw. |
+| `pda.text(x, y, s, [font], [color])` → end x | `y` is the top of the line. |
+| `pda.text_width(s, [font])`, `pda.font_height([font])` | |
+| `pda.title(s)` | The title tab. |
+| `pda.color_mode()` → boolean | True in color mode. |
+
+### Controls
+
+Controls are made from a table of fields; `id` (1–65535, unique) is required. Sizes
+default to fit the text. At most 32 controls.
+
+```lua
+pda.button  {id = 1, x = 8, y = 30, text = "OK"}
+pda.label   {id = 2, x = 8, y = 50, text = "Name:", font = "bold", align = "left"}
+pda.checkbox{id = 3, x = 8, y = 70, text = "Remind me", on = true}
+pda.push    {id = 4, x = 8, y = 90, w = 30, text = "Day", group = 1, on = true}
+pda.field   {id = 5, x = 60, y = 50, w = 170, text = "", max = 100,
+             multiline = false, readonly = false}
+pda.list    {id = 6, x = 8, y = 110, w = 100, h = 60, items = {"a", "b"}, sel = 1}
+pda.popup   {id = 7, x = 120, y = 110, w = 80, items = {"Low", "High"}, sel = 1}
+```
+
+Other fields: `w`, `h`, `frame = false` (button without its frame), `align = "center"`
+or `"right"` (labels).
+
+| Call | |
+|---|---|
+| `pda.get(id)` | Check box / push button: boolean. List / popup: row (1-based) or nil. Field: text. |
+| `pda.set(id, v)` | The same kinds of value; text for labels and buttons. Redraws the control. |
+| `pda.items(id, list)` | New rows for a list or popup. |
+| `pda.show(id, [visible])`, `pda.focus(id)` | Show or hide; put the cursor in a field. |
+| `pda.remove(id)`, `pda.clear_controls()` | |
+| `pda.draw_controls()` | Repaint every control. |
+
+The first editable field gets the cursor; written and typed characters go to the field
+with the cursor.
+
+### Menus and dialogs
+
+```lua
+pda.menu{
+  {"Record", {1, "New", "N"}, {2, "Delete..."}},
+  {"Options", {10, "About"}},
+}
+```
+
+Up to 4 menus of 10 items: `{id, label, [shortcut letter]}`. `pda.menu(nil)` removes them.
+The menu button or a tap on the title opens them; a choice calls `app.menu(id)`.
+
+`pda.alert(title, [message], [buttons], [kind])` shows a modal alert and returns the
+button pressed (1-based). `buttons` is `"OK"` (default) or `"Yes|No"` etc.; `kind` is
+`"info"` (default), `"confirm"`, `"warning"` or `"error"`.
+
+### Time
+
+| Call | |
+|---|---|
+| `pda.now()` | Local time, seconds since 1970 (in the device's time zone). |
+| `pda.date([t])` | `{year, month, day, hour, min, sec, wday}` for `t` (default now); `wday` 1 = Sunday. |
+| `pda.millis()` | Milliseconds since boot. |
+| `pda.timer(ms)` | Call `app.timer()` once after `ms`; `pda.timer()` cancels. Set it again from `timer()` to repeat. The device sleeps in between. |
+| `os.time()`, `os.clock()` | Standard: UTC seconds; seconds since boot. |
+
+### Files
+
+Each app has a private folder for its own files (on internal flash; deleted with the
+app). Names: up to 31 characters of letters, digits, `.`, `-`, `_`; no folders.
+Writes are power-safe: a file holds the old or the new contents, never a mix.
+
+| Call | |
+|---|---|
+| `pda.read(name)` → string, or nil + message | |
+| `pda.write(name, data)` → true, or nil + message | Up to 1 MB. |
+| `pda.delete(name)` → true, or nil + message | |
+| `pda.files()` → list of names | |
+
+The package folder itself is read-only, and only through `require`.
+
+### System
+
+| Call | |
+|---|---|
+| `pda.exit()` | Back to the launcher. |
+| `pda.log(...)`, `print(...)` | To the debug log (USB serial; the simulator's console). |
+| `pda.beep([hz], [ms])` | Logged only until the buzzer driver exists. |
+| `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
+
+## The sandbox
+
+Available: the Lua base library, `string`, `table`, `math`, `utf8`, `coroutine`, and
+`os.time()` / `os.clock()`. Not available: `io`, `debug`, `package`, the rest of `os`,
+`dofile`, `loadfile`, `string.dump`, and precompiled (binary) chunks. `load` takes source
+text only. `require(name)` loads `name.lua` from the package (`a.b` is `a/b.lua`) once.
+`__gc` metamethods are refused (the OS cannot interrupt a finalizer); use `stop()` or
+`<close>` variables to clean up.
+
+An app cannot crash the device. The app is stopped, with an **App Error** alert giving
+the reason, and the device returns to the launcher, if it:
+
+- raises an error that it does not catch (the first line of the message is shown; the
+  full traceback goes to the log);
+- runs for more than **5 seconds** without returning to the OS ("not responding");
+- uses more memory than the app heap: **2 MB** on the device (in PSRAM), 128 KB on the
+  bare Pico 2 W prototype, 2 MB in the simulator (`--lua-heap KB` to change);
+- recurses too deeply (about 10,000 Lua levels, or 50 nested calls through C functions
+  such as `pcall`, `string.gsub` callbacks or coroutines).
+
+Each run of an app starts with a fresh Lua state: globals do not survive a restart, so
+keep anything that matters in files.
+
+## C API
+
+`include/pda.h` declares the same functions for native code (`pda_text`, `pda_ctl_add`,
+`pda_file_write`, ...), with events delivered as `pda_event_t` to the app's `event`
+callback. Native app loading is a later phase; the header is what the Lua bindings
+use today. `PDA_API_VERSION` changes only when something incompatible changes;
+additions bump `PDA_API_REVISION`.

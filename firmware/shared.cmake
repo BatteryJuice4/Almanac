@@ -18,6 +18,11 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/tz.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
+    ${PDA_FIRMWARE_DIR}/os/pda_api.c
+    ${PDA_FIRMWARE_DIR}/os/pkg.c
+    ${PDA_FIRMWARE_DIR}/lua/lua_heap.c
+    ${PDA_FIRMWARE_DIR}/lua/lua_rt.c
+    ${PDA_FIRMWARE_DIR}/lua/lua_pda.c
     ${PDA_FIRMWARE_DIR}/drivers/sd_spi.c
     ${PDA_FIRMWARE_DIR}/drivers/fat_vol.c
     ${PDA_ROOT_DIR}/third_party/fatfs/ff.c
@@ -40,6 +45,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/clock/clock.c
     ${PDA_FIRMWARE_DIR}/apps/gallery/gallery.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
+    ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_pkg.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo_db.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo.c
@@ -55,11 +61,30 @@ set(PDA_SHARED_SOURCES
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )
 
+# Lua 5.4.7, unmodified. No io/os/package/debug libraries and no linit.c: the app sandbox
+# (lua/lua_rt.c) opens the libraries it allows itself.
+set(PDA_LUA_CORE lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes
+    lparser lstate lstring ltable ltm lundump lvm lzio
+    lauxlib lbaselib lcorolib lmathlib lstrlib ltablib lutf8lib)
+set(PDA_LUA_SOURCES "")
+foreach(f ${PDA_LUA_CORE})
+    list(APPEND PDA_LUA_SOURCES ${PDA_ROOT_DIR}/third_party/lua/${f}.c)
+endforeach()
+list(APPEND PDA_SHARED_SOURCES ${PDA_LUA_SOURCES})
+# Built as shipped, without our warning flags.
+set_source_files_properties(${PDA_LUA_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
+
+# Definitions for every target that builds or links the shared code. LUA_USER_H: lua.h
+# includes our Lua settings (lua/lua_user.h) everywhere it is used.
+set(PDA_SHARED_DEFINITIONS LUA_USER_H="lua/lua_user.h")
+
 set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_FIRMWARE_DIR}
     ${PDA_FIRMWARE_DIR}/hal
     ${PDA_FIRMWARE_DIR}/drivers        # ffconf.h
     ${PDA_ROOT_DIR}/third_party/fatfs
+    ${PDA_ROOT_DIR}/third_party/lua
+    ${PDA_ROOT_DIR}/sdk/include        # pda.h
 )
 
 # Third-party FatFs: built as shipped, without our warning flags.

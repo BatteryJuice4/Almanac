@@ -12,6 +12,7 @@
 
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -108,6 +109,15 @@ int hal_fs_stat(const char *path, hal_fs_entry_t *out);
 int hal_fs_dir_open(const char *path);
 int hal_fs_dir_read(int dh, hal_fs_entry_t *out); /* 1 = entry, 0 = end */
 void hal_fs_dir_close(int dh);
+
+/* ---- App memory ------------------------------------------------------------------------ */
+
+/*
+ * The arena Lua apps run in (lua/lua_heap.h), reused by each app in turn. The final board
+ * puts 2 MB of it in PSRAM; boards without PSRAM give what SRAM they can spare (the
+ * Pico 2 W: 128 KB). Never NULL.
+ */
+void *hal_lua_arena(size_t *size);
 
 /* ---- Events / power -------------------------------------------------------------------- */
 

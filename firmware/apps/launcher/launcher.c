@@ -10,6 +10,7 @@
 #include "apps/apps.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/pkg.h"
 #include "os/tz.h"
 #include "ui/form.h"
 
@@ -22,6 +23,7 @@
 #define MAX_APPS 32
 
 enum { ID_GRID = 1, ID_SCROLL };
+enum { CMD_INSTALL = 1, CMD_DELETE };
 
 static const os_app_t *s_apps[MAX_APPS];
 static int s_count;
@@ -42,7 +44,14 @@ static ui_widget_t s_w[] = {
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, ROWS * CELL_H}, NULL, NULL, 0, &s_scroll},
 };
 
-static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 2};
+static const ui_menu_item_t s_app_items[] = {
+    {CMD_INSTALL, "Install from Card...", 'I'},
+    {CMD_DELETE, "Delete App...", 'D'},
+};
+static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}};
+static const ui_menubar_t s_menubar = {s_menus, 1};
+
+static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 2, .menu = &s_menubar};
 
 void launcher_format_time(int64_t secs, char *out, int size)
 {
@@ -74,7 +83,9 @@ static void draw_cell(int index)
         ui_fill_round_rect(r, 3, ui_role(UI_ROLE_SELECT_BG));
     }
     int ix = x + (CELL_W - ICON_SIZE) / 2, iy = y + 6;
-    if (app->draw_icon) {
+    if (pkg_draw_icon(app, ix, iy, sel)) {
+        /* installed app: its own icon */
+    } else if (app->draw_icon) {
         app->draw_icon(ix, iy, sel);
     } else {
         icon_generic(ix, iy, sel);
@@ -172,7 +183,8 @@ static void refresh_clock(bool draw)
     os_set_timeout((int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000));
 }
 
-static void launcher_start(void)
+/* Built-in apps in their fixed order, then installed apps by name. */
+static void collect_apps(void)
 {
     s_count = 0;
     for (int i = 0; i < apps_builtin_count && s_count < MAX_APPS; i++) {
@@ -180,6 +192,18 @@ static void launcher_start(void)
             s_apps[s_count++] = apps_builtin[i];
         }
     }
+    for (int i = 0; i < pkg_count() && s_count < MAX_APPS; i++) {
+        s_apps[s_count++] = &pkg_get(i)->app;
+    }
+    int max = total_rows() - ROWS;
+    if (s_top_row > (max > 0 ? max : 0)) {
+        s_top_row = max > 0 ? max : 0;
+    }
+}
+
+static void launcher_start(void)
+{
+    collect_apps();
     s_pressed = s_down = -1;
     s_scroll.value = (int16_t)s_top_row;
     refresh_clock(false);
@@ -201,7 +225,15 @@ static void launcher_handle(const evt_t *e)
     if (ui_form_handle(&s_form, e)) {
         return;
     }
-    if (e->type == EVT_SCL_CHANGED) {
+    if (e->type == EVT_MENU) {
+        bool changed = e->ctl.id == CMD_INSTALL ? launcher_install_from_card()
+                                                : launcher_delete_app();
+        if (changed) {
+            collect_apps();
+            ui_form_draw(&s_form);
+            update_scroll();
+        }
+    } else if (e->type == EVT_SCL_CHANGED) {
         set_top_row(e->ctl.value);
     } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
         set_top_row(s_top_row + (e->key.code == KEY_UP ? -(ROWS - 1) : ROWS - 1));

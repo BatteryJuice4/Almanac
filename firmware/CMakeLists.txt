@@ -54,6 +54,7 @@ target_include_directories(pda PRIVATE
 )
 
 target_compile_definitions(pda PRIVATE
+    ${PDA_SHARED_DEFINITIONS}
     PDA_VERSION="${PDA_GIT_VERSION}"
     PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
     PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1   # picotool -f can reboot us

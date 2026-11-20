@@ -1,0 +1,60 @@
+# themes: both
+# Lua app packages: install from the card, run, keep data, survive a crash, delete.
+copydir sdk/examples/hello.pda /sd/apps/hello.pda
+copydir sdk/examples/crash.pda /sd/apps/crash.pda
+wait 100
+
+# Launcher App menu -> Install from Card: the card's apps by name.
+key menu
+check luaapp_menu_$THEME
+tap 40 22
+check luaapp_install_$THEME
+tap 40 66
+tap 36 224
+wait 100
+check luaapp_launcher_$THEME
+
+# Run Hello: controls, list, pen drawing, a menu from Lua.
+tap 86 180
+wait 100
+tap 50 33
+tap 50 33
+tap 40 113
+stroke 130 80 150 100 170 90 200 140
+check luaapp_hello_$THEME
+key menu
+tap 40 36
+check luaapp_about_$THEME
+tap 30 220
+
+# Its data survives leaving and coming back.
+key home
+wait 100
+tap 86 180
+wait 100
+check luaapp_saved_$THEME
+
+# A crashing app stops with an alert; the OS goes back to the launcher.
+key home
+key menu
+tap 40 22
+tap 40 50
+tap 36 224
+wait 100
+tap 86 180
+wait 100
+tap 60 37
+wait 100
+check luaapp_crash_$THEME
+tap 32 220
+wait 100
+
+# Delete App removes Hello and its data.
+key menu
+tap 40 36
+tap 40 66
+tap 36 224
+check luaapp_delete_$THEME
+tap 30 221
+wait 100
+check luaapp_deleted_$THEME

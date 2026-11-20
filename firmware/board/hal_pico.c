@@ -62,6 +62,20 @@ uint64_t hal_time_ms(void)
     return time_us_64() / 1000;
 }
 
+/* ---- App memory ------------------------------------------------------------------------ */
+
+#ifndef PDA_LUA_HEAP_SIZE
+/* The Pico 2 W has no PSRAM: SRAM it can spare. Rev 1 maps 2 MB of the APS6404L here. */
+#define PDA_LUA_HEAP_SIZE (128u * 1024u)
+#endif
+
+void *hal_lua_arena(size_t *size)
+{
+    static uint64_t arena[PDA_LUA_HEAP_SIZE / 8u];
+    *size = sizeof(arena);
+    return arena;
+}
+
 int64_t hal_rtc_get(void)
 {
     return s_rtc_base + (int64_t)(time_us_64() / 1000000);
