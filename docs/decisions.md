@@ -30,12 +30,11 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **To Do List**: `data/todo.json` is an array of `{text, done, priority 1-5, due
   "YYYY-MM-DD"}`. Other keys are ignored and not written back. Sorted by priority, then
   due date. A file that does not parse is shown read-only and never overwritten. Due
-  dates are picked from No Date / Today / Tomorrow / One Week Later until the Date Book's
-  date picker exists. Overdue items show "!" after the date.
+  dates are picked from No Date / Today / Tomorrow / One Week Later, or with the date
+  picker (Choose Date...). Overdue items show "!" after the date.
 - **Calculator**: immediate execution (2 + 3 x 4 = 20, like a pocket calculator), 12
   digits, results of 1e12 or more show Error. Memory is saved as `calc.mem`.
-- **Alarms are an OS service** (`os/alarm.c`): one slot per owner (Clock, later Date
-  Book). The OS loop wakes for the earliest one and programs `hal_rtc_set_alarm()` for
+- **Alarms are an OS service** (`os/alarm.c`): one slot per owner (Clock, Date Book). The OS loop wakes for the earliest one and programs `hal_rtc_set_alarm()` for
   sleep. The alert appears over whatever app is open, with OK / Snooze (5 min). Slots
   live in RAM; owners re-arm them from settings at boot. An alarm that comes due while a
   menu or dialog is open rings when it closes.
@@ -47,6 +46,47 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   `EVT_CHAR` straight into the focused field with the app still visible, Shift is
   one-shot, Hide (or switching apps) restores the writing area. Four rows of 29 px keys,
   23 px per key.
+- **iCalendar / vCard files are edited without losing anything** (`os/vtext.c`). The
+  reader unfolds lines and remembers each line's byte range. On save, records that
+  weren't changed are copied from the old file byte for byte. A changed record is
+  written from its fields and keeps every line the device doesn't use, copied as it was
+  (LOCATION, ATTENDEE, PHOTO, X-..., VTIMEZONE, VTODO). After saving, the database is
+  reloaded from the new file.
+  A record with a property too long to edit, or (vCard) in quoted-printable or another
+  charset, is view-only instead of being cut. Like todo.json, a file that doesn't parse
+  or doesn't fit in memory is shown read-only and never overwritten. Both databases
+  size themselves to whatever app heap is free (about 250 events, or 400 cards, with
+  27 KB of text on the Pico 2 W), so PSRAM later raises the limits with no code change.
+- **Date Book** (`data/datebook.ics`, iCalendar 2.0). Day view with 8:00-6:00 slots in
+  12-hour form, untimed events first (diamond), a week bar in the title row, and a month
+  view. Event details: description, date and time (pickers), alarm, repeat
+  (None/Daily/Weekly/Monthly by date/Yearly), and note.
+  - Rules understood: FREQ, INTERVAL, UNTIL, COUNT, BYDAY (weekly days, or one
+    monthly "2TU"/"-1FR"), and BYMONTHDAY/BYMONTH equal to the start date. Any other
+    rule is kept as it is, and the event shows on its first date only.
+  - Deleting one date of a repeating event adds an EXDATE. Editing a repeating event
+    changes every date; moving its date moves the whole series. Overrides of single
+    dates from other calendars (RECURRENCE-ID) aren't merged: they show as separate
+    events.
+  - Times: there are no time zones on the device. TZID times are taken as local time.
+    UTC ("Z") times are shifted by the `clock.utc_offset` setting (minutes east of UTC,
+    default 0, no screen for it yet). Times written by the device are floating local
+    times.
+  - Reminders use the first VALARM whose TRIGGER is relative to the start, before it.
+    The next reminder is found by scanning the file with about 1 KB of static memory
+    (no app heap), at boot, after one rings, after each save, and after Set Clock (new
+    `alarm_rearm_all()`). Two reminders in the same minute show as one, with "+1".
+- **Address Book** (`data/contacts.vcf`; reads vCard 2.1, 3.0 and 4.0, writes 3.0 for
+  new cards).
+  - Fields: name parts (N), company (ORG), title, Work/Home/Mobile/Other phone, e-mail,
+    one address, and note. A CELL number goes to Mobile; FAX, PAGER and untyped numbers
+    go to Other. A second number of a kind goes to Other if it's free; otherwise it's
+    kept but not shown.
+  - Changed cards keep each property's original TYPE parameters. FN is rewritten only
+    when the name changes.
+  - The list is in name order (last name, else company), with Look Up. Editing is a
+    table of labelled fields edited in place, plus a note page. A card emptied of all
+    fields is deleted.
 - **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would) and
   `reboot`/`powercut`.
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on

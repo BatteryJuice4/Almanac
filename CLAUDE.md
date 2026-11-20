@@ -319,7 +319,8 @@ Each phase lists what "done" means. Check boxes as they are completed.
       settings store done; LittleFS untested on hardware; microSD FAT driver not started.)
 - [ ] Memo Pad, To Do List, Clock/Alarms, Calculator. (Done in the simulator with
       screenshot tests; hardware check pending.)
-- [ ] Date Book and Address Book with `.ics` / `.vcf`.
+- [ ] Date Book and Address Book with `.ics` / `.vcf`. (Done in the simulator with
+      screenshot and unit tests; hardware check pending.)
 - [ ] Graffiti-style recognizer + on-screen keyboard. (Keyboard done; recognizer not
       started.)
 - **Done when:** each app works in sim and on hardware; data survives power loss.
