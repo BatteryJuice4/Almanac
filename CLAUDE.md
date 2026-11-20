@@ -65,8 +65,9 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 
 ### GPIO map
 > TODO: fill in once the schematic is drafted. Every pin assignment lives in
-> `firmware/board/pins.h` and nowhere else. Phase 0 assigns only a **provisional** I2C0
-> on GP4/GP5 for boot-time probing.
+> `firmware/board/pins.h` and nowhere else. Provisional so far: I2C0 on GP4/GP5 for
+> boot-time probing; microSD on SPI0 (GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI, GP20 card
+> detect, GP21 power enable).
 
 ---
 
@@ -315,8 +316,10 @@ Each phase lists what "done" means. Check boxes as they are completed.
   `tests/ui/{controls,fields,lists,alerts,launcher,settings}.txt`.)
 
 ### Phase 4 — Storage and core apps
-- [ ] LittleFS + microSD FAT; settings store. (LittleFS on internal flash and the
-      settings store done; LittleFS untested on hardware; microSD FAT driver not started.)
+- [ ] LittleFS + microSD FAT; settings store. (All written: LittleFS on internal flash,
+      settings store, microSD SPI driver + FatFs with FAT/exFAT. The SD stack is tested on
+      the host against a simulated card and with `fsck.fat`; LittleFS and SD are untested
+      on hardware.)
 - [ ] Memo Pad, To Do List, Clock/Alarms, Calculator. (Done in the simulator with
       screenshot tests; hardware check pending.)
 - [ ] Date Book and Address Book with `.ics` / `.vcf`. (Done in the simulator with

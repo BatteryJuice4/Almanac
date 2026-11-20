@@ -23,6 +23,7 @@
 
 #include "board.h"
 #include "hal.h"
+#include "sd_vol.h"
 
 #define TAG "pwr"
 
@@ -150,6 +151,11 @@ int pwr_pstate_sleep_ms(uint32_t ms)
     for (uint32_t i = 0; i < PATTERN_WORDS; i++) {
         s_persist.pattern[i] = pattern_word(i, s_persist.sleeps);
     }
+
+    /* The card loses power with the rest of the board: unmount it cleanly first. */
+    fs_board_lock();
+    sd_vol_power_off();
+    fs_board_unlock();
 
     LOG_I(TAG, "entering Pstate #%lu for %lu ms (SRAM0 retained); USB will disconnect",
           (unsigned long)s_persist.sleeps, (unsigned long)ms);

@@ -13,7 +13,9 @@
  * caches) is static. The UI task and the serial console both use the file system, so
  * every HAL call holds one static SDK mutex (FreeRTOS-aware via PICO_SYNC_INTEROP).
  *
- * The /sd volume is reported unmounted until the microSD driver exists (Phase 4 hardware).
+ * The /sd volume (FAT/exFAT on the microSD card) is drivers/fat_vol.c over board/sd_pico.c.
+ * Its handles are offset by SD_FD_BASE so one handle space covers both volumes, and the
+ * same lock serialises both.
  */
 #include <stdio.h>
 #include <string.h>
@@ -23,8 +25,10 @@
 #include "pico/flash.h"
 #include "pico/mutex.h"
 
+#include "drivers/fat_vol.h"
 #include "hal.h"
 #include "lfs.h"
+#include "sd_vol.h"
 
 #define TAG "fs"
 
@@ -37,11 +41,11 @@
 #define LOOKAHEAD  32
 #define MAX_FILES  4
 #define MAX_DIRS   2
+#define SD_FD_BASE 16 /* /sd handles: SD_FD_BASE + fat_vol handle */
 
 extern char __flash_binary_end; /* linker symbol: end of the firmware image */
 
 static lfs_t s_lfs;
-auto_init_mutex(s_mutex);
 static bool s_mounted;
 static uint8_t s_read_buf[CACHE_SIZE];
 static uint8_t s_prog_buf[CACHE_SIZE];
@@ -157,7 +161,7 @@ static int map_err(int e)
 static const char *lfs_path(const char *path, int *err)
 {
     if (!path || strncmp(path, "/flash", 6) != 0 || (path[6] != '/' && path[6] != '\0')) {
-        *err = (path && strncmp(path, "/sd", 3) == 0) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
+        *err = HAL_FS_EINVAL;
         return NULL;
     }
     if (!s_mounted) {
@@ -189,11 +193,13 @@ static void fs_init(void)
     } else {
         LOG_E(TAG, "flash mount failed (%d)", rc);
     }
-    LOG_W(TAG, "microSD driver not written yet; /sd unavailable");
 }
 
 bool hal_fs_mounted(const char *volume)
 {
+    if (strcmp(volume, "/sd") == 0) {
+        return sd_vol_available();
+    }
     return strcmp(volume, "/flash") == 0 && s_mounted;
 }
 
@@ -352,6 +358,8 @@ static void fs_dir_close(int dh)
 
 /* ---- Locked entry points --------------------------------------------------------------- */
 
+auto_init_mutex(s_mutex);
+
 static void lock(void)
 {
     mutex_enter_blocking(&s_mutex);
@@ -362,10 +370,61 @@ static void unlock(void)
     mutex_exit(&s_mutex);
 }
 
+bool fs_board_try_lock(void)
+{
+    uint32_t owner;
+    return mutex_try_enter(&s_mutex, &owner);
+}
+
+void fs_board_lock(void)
+{
+    lock();
+}
+
+void fs_board_unlock(void)
+{
+    unlock();
+}
+
+/* The path inside /sd ("" for the root), or NULL if `path` is not on /sd. */
+static const char *sd_path(const char *path)
+{
+    if (path && strncmp(path, "/sd", 3) == 0 && (path[3] == '/' || path[3] == '\0')) {
+        return path + 3;
+    }
+    return NULL;
+}
+
+static bool is_sd_fd(int fd)
+{
+    return fd >= SD_FD_BASE;
+}
+
+/* Runs `expr` on the SD card, between sd_vol_begin() and sd_vol_end(). */
+#define ON_SD(rc, expr)                                                                        \
+    do {                                                                                       \
+        rc = sd_vol_begin();                                                                   \
+        if (rc == 0) {                                                                         \
+            rc = (expr);                                                                       \
+        }                                                                                      \
+        sd_vol_end();                                                                          \
+    } while (0)
+
+static int sd_handle(int rc)
+{
+    return rc < 0 ? rc : rc + SD_FD_BASE;
+}
+
 int hal_fs_open(const char *path, unsigned mode)
 {
     lock();
-    int rc = fs_open(path, mode);
+    int rc;
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, sd_handle(fat_vol_open(sp, mode)));
+    } else {
+        rc = fs_open(path, mode);
+    }
     unlock();
     return rc;
 }
@@ -373,7 +432,15 @@ int hal_fs_open(const char *path, unsigned mode)
 int hal_fs_read(int fd, void *buf, int len)
 {
     lock();
-    int rc = fs_read(fd, buf, len);
+    int rc;
+    if (is_sd_fd(fd)) {
+        ON_SD(rc, fat_vol_read(fd - SD_FD_BASE, buf, len));
+        if (rc == HAL_FS_ENOVOL) {
+            rc = fat_vol_read(fd - SD_FD_BASE, buf, len); /* EINVAL for a bad handle */
+        }
+    } else {
+        rc = fs_read(fd, buf, len);
+    }
     unlock();
     return rc;
 }
@@ -381,7 +448,15 @@ int hal_fs_read(int fd, void *buf, int len)
 int hal_fs_write(int fd, const void *buf, int len)
 {
     lock();
-    int rc = fs_write(fd, buf, len);
+    int rc;
+    if (is_sd_fd(fd)) {
+        ON_SD(rc, fat_vol_write(fd - SD_FD_BASE, buf, len));
+        if (rc == HAL_FS_ENOVOL) {
+            rc = fat_vol_write(fd - SD_FD_BASE, buf, len);
+        }
+    } else {
+        rc = fs_write(fd, buf, len);
+    }
     unlock();
     return rc;
 }
@@ -389,7 +464,14 @@ int hal_fs_write(int fd, const void *buf, int len)
 int hal_fs_close(int fd)
 {
     lock();
-    int rc = fs_close(fd);
+    int rc;
+    if (is_sd_fd(fd)) {
+        sd_vol_begin(); /* notices a pulled card, so close only frees the handle */
+        rc = fat_vol_close(fd - SD_FD_BASE);
+        sd_vol_end();
+    } else {
+        rc = fs_close(fd);
+    }
     unlock();
     return rc;
 }
@@ -397,7 +479,13 @@ int hal_fs_close(int fd)
 int hal_fs_remove(const char *path)
 {
     lock();
-    int rc = fs_remove(path);
+    int rc;
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_remove(sp));
+    } else {
+        rc = fs_remove(path);
+    }
     unlock();
     return rc;
 }
@@ -405,7 +493,15 @@ int hal_fs_remove(const char *path)
 int hal_fs_rename(const char *from, const char *to)
 {
     lock();
-    int rc = fs_rename(from, to);
+    int rc;
+    const char *a = sd_path(from), *b = sd_path(to);
+    if (a && b) {
+        ON_SD(rc, fat_vol_rename(a, b));
+    } else if (a || b) {
+        rc = HAL_FS_EINVAL; /* across volumes: copy instead */
+    } else {
+        rc = fs_rename(from, to);
+    }
     unlock();
     return rc;
 }
@@ -413,7 +509,13 @@ int hal_fs_rename(const char *from, const char *to)
 int hal_fs_mkdir(const char *path)
 {
     lock();
-    int rc = fs_mkdir(path);
+    int rc;
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_mkdir(sp));
+    } else {
+        rc = fs_mkdir(path);
+    }
     unlock();
     return rc;
 }
@@ -421,7 +523,13 @@ int hal_fs_mkdir(const char *path)
 int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 {
     lock();
-    int rc = fs_stat(path, out);
+    int rc;
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_stat(sp, out));
+    } else {
+        rc = fs_stat(path, out);
+    }
     unlock();
     return rc;
 }
@@ -429,7 +537,13 @@ int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 int hal_fs_dir_open(const char *path)
 {
     lock();
-    int rc = fs_dir_open(path);
+    int rc;
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, sd_handle(fat_vol_dir_open(sp)));
+    } else {
+        rc = fs_dir_open(path);
+    }
     unlock();
     return rc;
 }
@@ -437,7 +551,15 @@ int hal_fs_dir_open(const char *path)
 int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
 {
     lock();
-    int rc = fs_dir_read(dh, out);
+    int rc;
+    if (is_sd_fd(dh)) {
+        ON_SD(rc, fat_vol_dir_read(dh - SD_FD_BASE, out));
+        if (rc == HAL_FS_ENOVOL) {
+            rc = fat_vol_dir_read(dh - SD_FD_BASE, out);
+        }
+    } else {
+        rc = fs_dir_read(dh, out);
+    }
     unlock();
     return rc;
 }
@@ -445,7 +567,13 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
 void hal_fs_dir_close(int dh)
 {
     lock();
-    fs_dir_close(dh);
+    if (is_sd_fd(dh)) {
+        sd_vol_begin();
+        fat_vol_dir_close(dh - SD_FD_BASE);
+        sd_vol_end();
+    } else {
+        fs_dir_close(dh);
+    }
     unlock();
 }
 
@@ -453,5 +581,6 @@ void hal_fs_init(void)
 {
     lock();
     fs_init();
+    sd_vol_init();
     unlock();
 }

@@ -42,6 +42,7 @@ add_executable(pda
     board/pwr_pstate.c
     board/console.c
     board/fs_lfs.c
+    board/sd_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -71,6 +72,7 @@ target_link_libraries(pda PRIVATE
     pico_low_power
     pico_aon_timer
     hardware_i2c
+    hardware_spi
     hardware_flash
     pico_flash
     hardware_powman

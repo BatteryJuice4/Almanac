@@ -1,8 +1,8 @@
 /*
  * pins.h — the single source of truth for GPIO assignments.
  *
- * STATUS: PROVISIONAL (Phase 0). Only the pins needed to probe for breakout boards on the
- * bare Pico 2 W are assigned. The full map is decided with the Rev 0 schematic, and any
+ * STATUS: PROVISIONAL. Only the pins needed for breadboard bring-up on the bare Pico 2 W
+ * are assigned (I2C probing, microSD). The full map is decided with the Rev 0 schematic, and any
  * change here must be made together with the schematic (CLAUDE.md §10 rule 6).
  *
  * Pico 2 W reserved pins (do not assign): GP23, GP24, GP25, GP29 are used by the
@@ -22,5 +22,14 @@
 #define I2C_ADDR_TCA8418   0x34 /* TCA8418 datasheet: fixed address */
 #define I2C_ADDR_RV3032    0x51 /* RV-3032-C7 application manual: fixed address */
 #define I2C_ADDR_ID_EEPROM 0x50 /* 24AA02 on expansion modules, A2..A0 = 0 */
+
+/* microSD socket on SPI0 (CLAUDE.md §3: power-gated, off unless in use). */
+#define PIN_SD_MISO  16 /* PROVISIONAL: spi0 RX */
+#define PIN_SD_CS    17 /* PROVISIONAL: driven as a GPIO, not the SPI block's CSn */
+#define PIN_SD_SCK   18 /* PROVISIONAL: spi0 SCK */
+#define PIN_SD_MOSI  19 /* PROVISIONAL: spi0 TX */
+#define PIN_SD_DET   20 /* PROVISIONAL: socket card-detect switch to GND, low = card in */
+#define PIN_SD_PWR   21 /* PROVISIONAL: load switch enable, high = card powered */
+#define PIN_SD_INST  0  /* spi0 */
 
 #endif /* PDA_BOARD_PINS_H */
