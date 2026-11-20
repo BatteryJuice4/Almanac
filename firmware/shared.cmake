@@ -18,6 +18,10 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/tz.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
+    ${PDA_FIRMWARE_DIR}/drivers/sd_spi.c
+    ${PDA_FIRMWARE_DIR}/drivers/fat_vol.c
+    ${PDA_ROOT_DIR}/third_party/fatfs/ff.c
+    ${PDA_ROOT_DIR}/third_party/fatfs/ffunicode.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
     ${PDA_FIRMWARE_DIR}/ui/font.c
     ${PDA_FIRMWARE_DIR}/ui/draw.c
@@ -54,4 +58,11 @@ set(PDA_SHARED_SOURCES
 set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_FIRMWARE_DIR}
     ${PDA_FIRMWARE_DIR}/hal
+    ${PDA_FIRMWARE_DIR}/drivers        # ffconf.h
+    ${PDA_ROOT_DIR}/third_party/fatfs
 )
+
+# Third-party FatFs: built as shipped, without our warning flags.
+set_source_files_properties(
+    ${PDA_ROOT_DIR}/third_party/fatfs/ff.c ${PDA_ROOT_DIR}/third_party/fatfs/ffunicode.c
+    PROPERTIES COMPILE_OPTIONS "-w")

@@ -24,6 +24,7 @@ add_library(pda_shared STATIC ${PDA_SHARED_SOURCES})
 target_include_directories(pda_shared PUBLIC ${PDA_SHARED_INCLUDE_DIRS})
 target_compile_options(pda_shared PRIVATE ${PDA_WARNINGS} -Werror)
 target_link_libraries(pda_shared PUBLIC m)
+target_compile_definitions(pda_shared PUBLIC PDA_FAT_MKFS) # host only: format disk images
 
 add_executable(pda-sim
     main.c
@@ -45,12 +46,13 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
     add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
+target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD card
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).
 find_package(Python3 COMPONENTS Interpreter)

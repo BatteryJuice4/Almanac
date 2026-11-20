@@ -10,3 +10,4 @@
 | SDL2 / sdl2-compat | system | zlib | simulator only | system library |
 | libpng | system | libpng license (permissive) | simulator only | system library |
 | littlefs | v2.11.3 | BSD-3-Clause | firmware (internal flash file system) | submodule `third_party/littlefs` |
+| FatFs (ChaN) | R0.16 + patch-1 (2025-09-13) + patch-2 (2026-07-10, CVE-2026-6682..6688) | FatFs license (1-clause BSD style) | firmware + sim (/sd volume, FAT12/16/32/exFAT) | vendored in `third_party/fatfs` (ff.c, ff.h, ffunicode.c, diskio.h; line endings converted to LF; patches applied, the .diff files kept beside them). Config: `firmware/drivers/ffconf.h`. R0.15a was tried first and rejected: it cannot load FAT32 FSInfo (fixed in R0.15b) |
