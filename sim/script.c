@@ -17,7 +17,9 @@
 #include "os/tz.h"
 #include "sim.h"
 #include "ui/color.h"
+#include "ui/draw.h"
 #include "ui/fb.h"
+#include "ui/stroke.h"
 #include "ui/theme.h"
 
 #define TAG      "script"
@@ -166,6 +168,56 @@ static bool parse_datetime(const char *date, const char *tod, int64_t *out)
     return true;
 }
 
+/* ---- write: characters as real strokes, one per step ----------------------------------- */
+
+static char s_write[256];
+static int s_write_pos = -1;
+static bool s_write_shifted;
+
+static void post_points(const ui_pt_t *p, int n)
+{
+    /* At most 40 events per stroke, so the queue (64) never overflows. */
+    int stride = (n + 39) / 40;
+    evt_post_pen(EVT_PEN_DOWN, p[0].x, p[0].y);
+    for (int i = stride; i < n - 1; i += stride) {
+        evt_post_pen(EVT_PEN_MOVE, p[i].x, p[i].y);
+    }
+    evt_post_pen(EVT_PEN_MOVE, p[n - 1].x, p[n - 1].y);
+    evt_post_pen(EVT_PEN_UP, p[n - 1].x, p[n - 1].y);
+}
+
+static script_result_t write_next(void)
+{
+    char c = s_write[s_write_pos];
+    if (!c) {
+        s_write_pos = -1;
+        return SCRIPT_CONTINUE;
+    }
+    if (c >= 'A' && c <= 'Z' && !s_write_shifted) {
+        ui_pt_t up[] = {{60, 385}, {60, 340}, {61, 295}}; /* shift: a line up */
+        post_points(up, 3);
+        s_write_shifted = true;
+        return SCRIPT_POSTED;
+    }
+    s_write_shifted = false;
+    s_write_pos++;
+    bool numbers = c >= '0' && c <= '9';
+    int ch = (c >= 'A' && c <= 'Z') ? c - 'A' + 'a' : (unsigned char)c;
+    ui_rect_t r = numbers ? ui_rect(162, 292, 56, 80) : ui_rect(28, 292, 72, 80);
+    ui_pt_t p[128];
+    int n = ui_stroke_render(ch, numbers, r, p, 128);
+    if (n == 0) {
+        char cs[2] = {c, 0};
+        fail("write: no stroke for '%s'", cs);
+        return SCRIPT_CONTINUE;
+    }
+    if (n == 1) {
+        p[n++] = p[0]; /* a tap */
+    }
+    post_points(p, n);
+    return SCRIPT_POSTED;
+}
+
 static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
 {
     const char *cmd = argv[0];
@@ -274,6 +326,28 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         LOG_I(TAG, "%s", msg);
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "write") == 0 && argc >= 2) {
+        /* Characters written as strokes in the writing area (the recognizer reads them).
+         * Words are joined by spaces; \n = return, \b = backspace, \s = a space. */
+        size_t n = 0;
+        for (int i = 1; i < argc; i++) {
+            for (const char *c = argv[i]; *c && n < sizeof(s_write) - 2; c++) {
+                char ch = *c;
+                if (ch == '\\' && c[1]) {
+                    c++;
+                    ch = *c == 'n' ? '\n' : *c == 'b' ? '\b' : *c == 's' ? ' ' : *c;
+                }
+                s_write[n++] = ch;
+            }
+            if (i + 1 < argc) {
+                s_write[n++] = ' ';
+            }
+        }
+        s_write[n] = '\0';
+        s_write_pos = 0;
+        s_write_shifted = false;
+        return write_next();
+    }
     if (strcmp(cmd, "type") == 0 && argc >= 2) {
         /* Characters as if written with strokes. Words are joined by single spaces;
          * \n = return, \b = backspace, \s = a space. */
@@ -364,6 +438,12 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
 
 script_result_t script_step(uint32_t *wait_ms)
 {
+    if (s_write_pos >= 0) {
+        script_result_t r = write_next();
+        if (r != SCRIPT_CONTINUE) {
+            return r;
+        }
+    }
     char line[1024];
     while (s_file && fgets(line, sizeof(line), s_file)) {
         s_line_no++;

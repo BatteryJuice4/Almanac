@@ -1,0 +1,21 @@
+# themes: both
+# Handwriting: letters and digits written as strokes in Memo Pad, shift and caps lock,
+# editing gestures, and the stroke help chart.
+key app4                    # Memo Pad
+tap 24 229                  # New
+write Hello world.\n
+write the quick brown fox jumps over a lazy dog\n
+write 0123456789\n
+write Typo\b\b\bes
+check writing_memo_$THEME
+stroke 60 385 60 340 61 295 # shift twice = caps lock
+stroke 60 385 60 340 61 295
+check writing_caps_$THEME
+write \sok
+stroke 60 385 60 340 61 295 # third shift: off again
+write \sdone
+check writing_after_caps_$THEME
+stroke 100 360 100 300 100 200 100 150 # from the writing area up: help chart
+check writing_help_$THEME
+tap 120 120                 # any tap closes it
+check writing_after_help_$THEME

@@ -20,7 +20,7 @@ typedef enum {
     EVT_KEY_UP,
     EVT_APP_STOP, /* current app must save state and return */
 
-    /* Text input (Graffiti-style strokes, on-screen keyboard): key.code is the character.
+    /* Text input (handwriting strokes, on-screen keyboard): key.code is the character.
      * '\b' = backspace, '\n' = return. ASCII for now. */
     EVT_CHAR,
 

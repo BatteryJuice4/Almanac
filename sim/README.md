@@ -62,6 +62,7 @@ of earlier input.
 | `down X Y` / `move X Y` / `up X Y` | Single pen events |
 | `stroke X1 Y1 X2 Y2 ...` | Pen down at the first point, moves through the rest, up at the last |
 | `key NAME [down\|up\|press]` | Button event; `press` (default) = down + up. Names: `power app1 app2 app3 app4 up down left right`, and the silkscreen soft buttons `home menu calc find` |
+| `write TEXT...` | Like `type`, but each character is drawn as its handwriting stroke in the writing area and read by the recognizer (capitals add the shift stroke) |
 | `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space. At most 60 characters per command |
 | `wait MS` | Advance time (virtual in headless mode) |
 | `mode mono\|color` | Switch the color mode |

@@ -27,6 +27,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/silk.c
     ${PDA_FIRMWARE_DIR}/ui/kbd.c
     ${PDA_FIRMWARE_DIR}/ui/pick.c
+    ${PDA_FIRMWARE_DIR}/ui/stroke.c
+    ${PDA_FIRMWARE_DIR}/ui/stroke_help.c
     ${PDA_FIRMWARE_DIR}/apps/apps.c
     ${PDA_FIRMWARE_DIR}/apps/icons.c
     ${PDA_FIRMWARE_DIR}/apps/calc/calc.c

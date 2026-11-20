@@ -4,6 +4,7 @@
 
 #include "ui/draw.h"
 #include "ui/kbd.h"
+#include "ui/stroke.h"
 
 #define BTN_Y   245
 #define BTN_H   28
@@ -32,6 +33,14 @@ static int s_pen = PEN_NONE;
 
 #define CORNER_W 34
 #define CORNER_H 18
+
+/* The stroke being written. */
+#define INK_MAX   256
+#define HELP_RISE 40 /* a stroke ending this far into the app area opens the help chart */
+static ui_pt_t s_ink[INK_MAX];
+static int s_ink_n;
+static bool s_ink_numbers;
+static uint8_t s_shift; /* 0, 1 = next letter capital, 2 = caps lock */
 
 static ui_rect_t button_rect(int i)
 {
@@ -130,6 +139,14 @@ void ui_silk_draw(void)
     int ly = wa.y + wa.h - f->line_height - 2;
     ui_text_draw(f, wa.x + 6, ly, "abc", ink);
     ui_text_draw(f, wa.x + wa.w - 6 - ui_text_width(f, "123"), ly, "123", ink);
+    if (s_shift) {
+        const char *t = s_shift == 2 ? "Caps Lock" : "Shift";
+        ui_draw_arrow_up(wa.x + 6, wa.y + 5, 7, ink);
+        ui_text_draw(f, wa.x + 16, wa.y + 3, t, ink);
+        if (s_shift == 2) {
+            ui_fb_hline(wa.x + 6, wa.y + 10, 7, ink);
+        }
+    }
     ui_fb_set_clip(&old);
 }
 
@@ -160,12 +177,67 @@ void ui_silk_reset(void)
 {
     s_pen = PEN_NONE;
     s_down = s_pressed = -1;
+    s_ink_n = 0;
+    s_shift = 0;
     if (ui_kbd_mode() != UI_KBD_OFF) {
         ui_kbd_set_mode(UI_KBD_OFF); /* redraws */
     }
 }
 
 static void button_pen(const evt_t *e);
+
+static void ink_add(int x, int y)
+{
+    if (s_ink_n == INK_MAX) {
+        /* A long stroke: keep every other point and go on. */
+        for (int i = 0; i < INK_MAX / 2; i++) {
+            s_ink[i] = s_ink[i * 2];
+        }
+        s_ink_n = INK_MAX / 2;
+    }
+    s_ink[s_ink_n++] = (ui_pt_t){(int16_t)x, (int16_t)y};
+    if (s_ink_n >= 2) {
+        /* Ink, two pixels wide, only inside the writing area. */
+        ui_rect_t old = ui_fb_get_clip();
+        ui_rect_t wa = {UI_SILK_WRITE_X + 1, UI_SILK_WRITE_Y + 1, UI_SILK_WRITE_W - 2,
+                        UI_SILK_WRITE_H - 2};
+        ui_fb_set_clip(&wa);
+        ui_pt_t a = s_ink[s_ink_n - 2], b = s_ink[s_ink_n - 1];
+        ui_color_t c = ui_role(UI_ROLE_INK);
+        ui_fb_line(a.x, a.y, b.x, b.y, c);
+        ui_fb_line(a.x + 1, a.y, b.x + 1, b.y, c);
+        ui_fb_set_clip(&old);
+    }
+}
+
+/* The pen left the writing area: read the stroke and type what it was. */
+static void write_end(int x, int y)
+{
+    (void)x;
+    bool help = y < UI_SILKSCREEN_Y - HELP_RISE;
+    int r = (help || s_ink_n == 0)
+                ? UI_STROKE_NONE
+                : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);
+    s_ink_n = 0;
+    int ch = UI_STROKE_NONE;
+    if (r == UI_STROKE_SHIFT) {
+        s_shift = (uint8_t)((s_shift + 1) % 3);
+    } else if (r != UI_STROKE_NONE) {
+        ch = r;
+        if (ch >= 'a' && ch <= 'z' && s_shift) {
+            ch -= 'a' - 'A';
+            if (s_shift == 1) {
+                s_shift = 0;
+            }
+        }
+    }
+    ui_silk_draw(); /* clears the ink, shows the shift state */
+    if (help) {
+        ui_stroke_help();
+    } else if (ch != UI_STROKE_NONE) {
+        evt_post_char((unsigned)ch);
+    }
+}
 
 void ui_silk_pen(const evt_t *e)
 {
@@ -181,7 +253,9 @@ void ui_silk_pen(const evt_t *e)
         } else if (ui_rect_contains(&num, x, y)) {
             s_pen = PEN_CORNER_123;
         } else if (in_write_area(x, y)) {
-            s_pen = PEN_WRITE; /* strokes: recognizer to come */
+            s_pen = PEN_WRITE;
+            s_ink_n = 0;
+            s_ink_numbers = x >= UI_SILK_DIVIDER_X;
         } else {
             s_pen = PEN_NONE;
         }
@@ -192,6 +266,16 @@ void ui_silk_pen(const evt_t *e)
         break;
     case PEN_KBD:
         ui_kbd_pen(e);
+        break;
+    case PEN_WRITE:
+        if (e->type != EVT_PEN_UP || s_ink_n == 0 || s_ink[s_ink_n - 1].x != x ||
+            s_ink[s_ink_n - 1].y != y) {
+            ink_add(x, y);
+        }
+        if (e->type == EVT_PEN_UP) {
+            s_pen = PEN_NONE;
+            write_end(x, y);
+        }
         break;
     case PEN_CORNER_ABC:
     case PEN_CORNER_123:

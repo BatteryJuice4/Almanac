@@ -1,0 +1,369 @@
+#include "ui/stroke.h"
+
+#include <math.h>
+#include <stdlib.h>
+
+#define NPTS      32
+#define RAW_MAX   96
+#define TAP_LEN   6    /* pixels: shorter strokes are taps */
+#define LINE_MIN  12   /* pixels: shorter straight strokes are taps too */
+#define STRAIGHT  0.9f /* chord / length above this: a straight line */
+#define ACCEPT    0.17f /* mean distance (stroke scaled to 1) above this: no match */
+
+#define TURNS     5
+#define TURN_COST 0.005f /* a turned match must be a little better to win */
+
+static const float s_turn_deg[TURNS] = {0, -8, 8, -16, 16};
+
+enum { A_LETTERS = 1, A_NUMBERS = 2, A_BOTH = 3 };
+
+typedef struct {
+    int16_t ch;
+    uint8_t area;
+    uint8_t chart; /* shown in the help chart (the first shape of each character) */
+    const char *path;
+} shape_t;
+
+/*
+ * Paths in a 100 x 100 box, y down. "M x y" starts, "L x y" draws a line, and
+ * "E cx cy rx ry a0 a1" draws an elliptical arc from angle a0 to a1 in degrees
+ * (0 = right, 90 = down; increasing = clockwise on screen). Each segment starts where the
+ * last one ended.
+ */
+static const shape_t s_shapes[] = {
+    {'a', A_LETTERS, 1, "E 42 55 30 36 -15 -375 L 72 100"},
+    {'b', A_LETTERS, 1, "M 22 0 L 22 100 L 22 70 E 48 72 26 27 180 500"},
+    {'c', A_LETTERS, 1, "E 55 50 40 48 -40 -320"},
+    {'d', A_LETTERS, 1, "E 40 62 28 34 -5 -365 L 70 0 L 70 100"},
+    {'e', A_LETTERS, 1, "M 15 55 L 85 55 E 50 55 35 42 0 -310"},
+    {'f', A_LETTERS, 1, "E 70 25 22 22 -20 -180 L 48 100"},
+    {'g', A_LETTERS, 1, "E 42 32 28 30 -15 -375 L 70 82 E 48 82 22 18 0 170"},
+    {'h', A_LETTERS, 1, "M 20 0 L 20 100 L 20 62 E 50 62 30 26 180 360 L 80 100"},
+    {'i', A_LETTERS, 1, "M 50 0 L 50 100"},
+    {'j', A_LETTERS, 1, "M 62 0 L 62 72 E 40 72 22 26 0 170"},
+    {'k', A_LETTERS, 1, "M 22 0 L 22 100 L 22 62 L 78 22 L 30 58 L 85 100"},
+    {'l', A_LETTERS, 1, "M 20 95 L 55 40 L 68 15 L 60 2 L 48 8 L 44 40 L 44 100"},
+    {'m', A_LETTERS, 1,
+     "M 10 100 L 10 35 E 30 45 20 20 180 360 L 50 100 L 50 45 E 70 45 20 20 180 360 L 90 100"},
+    {'n', A_LETTERS, 1, "M 20 100 L 20 35 E 50 50 30 25 180 360 L 80 100"},
+    {'o', A_LETTERS, 1, "E 50 50 40 48 -90 -450"},
+    {'o', A_LETTERS, 0, "E 50 50 40 48 -90 270"},
+    {'p', A_LETTERS, 1, "M 22 20 L 22 100 L 22 42 E 47 42 25 24 180 500"},
+    {'q', A_LETTERS, 1, "E 45 35 30 32 -15 -375 L 74 100 L 92 86"},
+    {'r', A_LETTERS, 1, "M 25 100 L 25 30 E 52 42 27 18 180 310"},
+    {'s', A_LETTERS, 1, "E 50 27 30 23 -20 -270 E 50 73 30 23 -90 160"},
+    {'t', A_LETTERS, 1, "M 32 0 L 32 78 E 54 78 22 22 180 20"},
+    {'t', A_LETTERS, 0, "M 30 0 L 30 100 L 85 100"},
+    {'u', A_LETTERS, 1, "M 15 0 L 15 60 E 45 60 30 38 180 0 L 75 0 L 75 100"},
+    {'v', A_LETTERS, 1, "M 10 0 L 50 100 L 90 0"},
+    {'w', A_LETTERS, 1, "M 5 0 L 27 100 L 50 35 L 73 100 L 95 0"},
+    {'x', A_LETTERS, 1, "M 10 0 L 90 100 L 90 0 L 10 100"},
+    {'y', A_LETTERS, 1, "M 10 0 L 50 50 L 90 0 L 30 130"},
+    {'z', A_LETTERS, 1, "M 10 0 L 90 0 L 10 100 L 90 100"},
+    {'0', A_NUMBERS, 1, "E 50 50 35 48 -90 -450"},
+    {'0', A_NUMBERS, 0, "E 50 50 35 48 -90 270"},
+    {'1', A_NUMBERS, 1, "M 50 0 L 50 100"},
+    {'2', A_NUMBERS, 1, "E 50 30 32 28 -160 15 L 12 100 L 90 100"},
+    {'3', A_NUMBERS, 1, "E 45 27 30 23 -150 90 E 45 73 32 25 -90 150"},
+    {'4', A_NUMBERS, 1, "M 65 0 L 10 65 L 90 65"},
+    {'4', A_NUMBERS, 0, "M 65 0 L 10 65 L 90 65 L 70 65 L 70 100"},
+    {'5', A_NUMBERS, 1, "M 85 0 L 25 0 L 20 45 E 48 68 32 30 -135 150"},
+    {'6', A_NUMBERS, 1,
+     "M 65 0 L 40 15 L 25 40 L 20 65 L 28 88 L 50 100 L 72 90 L 78 70 L 65 55 L 45 55 L 25 68"},
+    {'7', A_NUMBERS, 1, "M 10 0 L 90 0 L 35 100"},
+    {'8', A_NUMBERS, 1,
+     "M 70 8 L 50 0 L 28 10 L 28 32 L 50 50 L 75 68 L 72 92 L 50 100 L 28 92 L 25 68 L 50 50 "
+     "L 72 32 L 70 8"},
+    {'9', A_NUMBERS, 1, "E 45 30 30 28 -15 -375 L 75 100"},
+    {' ', A_BOTH, 1, "M 0 50 L 100 50"},
+    {'\b', A_BOTH, 1, "M 100 50 L 0 50"},
+    {'\n', A_BOTH, 1, "M 100 0 L 100 70 L 0 70"},
+    {UI_STROKE_SHIFT, A_LETTERS, 1, "M 50 100 L 50 0"},
+    {'.', A_BOTH, 1, ""}, /* a tap */
+};
+
+#define SHAPES ((int)(sizeof(s_shapes) / sizeof(s_shapes[0])))
+
+typedef struct {
+    float x, y;
+} fpt_t;
+
+/* ---- Paths ----------------------------------------------------------------------------- */
+
+static bool next_num(const char **p, float *v)
+{
+    char *end;
+    *v = strtof(*p, &end);
+    if (end == *p) {
+        return false;
+    }
+    *p = end;
+    return true;
+}
+
+static int path_points(const char *path, fpt_t *out, int cap)
+{
+    int n = 0;
+    const char *p = path;
+    while (*p && n < cap) {
+        while (*p == ' ') {
+            p++;
+        }
+        char cmd = *p;
+        if (!cmd) {
+            break;
+        }
+        p++;
+        float a[6];
+        int want = cmd == 'E' ? 6 : 2;
+        for (int i = 0; i < want; i++) {
+            if (!next_num(&p, &a[i])) {
+                return n;
+            }
+        }
+        if (cmd == 'E') {
+            float step = a[5] >= a[4] ? 10.0f : -10.0f;
+            int k = (int)(fabsf(a[5] - a[4]) / 10.0f);
+            for (int i = 0; i <= k + 1 && n < cap; i++) {
+                float t = i <= k ? a[4] + step * (float)i : a[5];
+                float r = t * 3.14159265f / 180.0f;
+                out[n++] = (fpt_t){a[0] + a[2] * cosf(r), a[1] + a[3] * sinf(r)};
+            }
+        } else {
+            out[n++] = (fpt_t){a[0], a[1]};
+        }
+    }
+    return n;
+}
+
+/* ---- Matching -------------------------------------------------------------------------- */
+
+static float dist(fpt_t a, fpt_t b)
+{
+    float dx = a.x - b.x, dy = a.y - b.y;
+    return sqrtf(dx * dx + dy * dy);
+}
+
+static float path_len(const fpt_t *p, int n)
+{
+    float l = 0;
+    for (int i = 1; i < n; i++) {
+        l += dist(p[i - 1], p[i]);
+    }
+    return l;
+}
+
+/* NPTS points evenly spaced along the path. */
+static void resample(const fpt_t *in, int n, fpt_t *out)
+{
+    float step = path_len(in, n) / (NPTS - 1);
+    int k = 0;
+    out[k++] = in[0];
+    if (step <= 0) {
+        while (k < NPTS) {
+            out[k++] = in[0];
+        }
+        return;
+    }
+    float acc = 0;
+    fpt_t prev = in[0];
+    for (int i = 1; i < n && k < NPTS; i++) {
+        fpt_t cur = in[i];
+        float d = dist(prev, cur);
+        while (acc + d >= step && k < NPTS) {
+            float t = (step - acc) / d;
+            fpt_t q = {prev.x + t * (cur.x - prev.x), prev.y + t * (cur.y - prev.y)};
+            out[k++] = q;
+            d -= step - acc;
+            prev = q;
+            acc = 0;
+        }
+        acc += d;
+        prev = cur;
+    }
+    while (k < NPTS) {
+        out[k++] = in[n - 1];
+    }
+}
+
+/* Uniform scale to a unit box, centroid at the origin. */
+static void normalize(fpt_t *p)
+{
+    float x0 = p[0].x, x1 = p[0].x, y0 = p[0].y, y1 = p[0].y, cx = 0, cy = 0;
+    for (int i = 0; i < NPTS; i++) {
+        x0 = fminf(x0, p[i].x);
+        x1 = fmaxf(x1, p[i].x);
+        y0 = fminf(y0, p[i].y);
+        y1 = fmaxf(y1, p[i].y);
+    }
+    float s = fmaxf(x1 - x0, y1 - y0);
+    s = s > 0 ? s : 1;
+    for (int i = 0; i < NPTS; i++) {
+        p[i].x /= s;
+        p[i].y /= s;
+        cx += p[i].x;
+        cy += p[i].y;
+    }
+    cx /= NPTS;
+    cy /= NPTS;
+    for (int i = 0; i < NPTS; i++) {
+        p[i].x -= cx;
+        p[i].y -= cy;
+    }
+}
+
+static bool shape_points(const shape_t *sh, fpt_t *out)
+{
+    static fpt_t raw[RAW_MAX];
+    int n = path_points(sh->path, raw, RAW_MAX);
+    if (n < 2) {
+        return false;
+    }
+    resample(raw, n, out);
+    normalize(out);
+    return true;
+}
+
+int ui_stroke_recognize(const ui_pt_t *pts, int n, bool numbers, int *score)
+{
+    if (score) {
+        *score = 1000;
+    }
+    if (n < 1) {
+        return UI_STROKE_NONE;
+    }
+    /* Taps and straight lines first: their shape alone says little. */
+    float len = 0;
+    for (int i = 1; i < n; i++) {
+        float dx = (float)(pts[i].x - pts[i - 1].x), dy = (float)(pts[i].y - pts[i - 1].y);
+        len += sqrtf(dx * dx + dy * dy);
+    }
+    int dx = pts[n - 1].x - pts[0].x, dy = pts[n - 1].y - pts[0].y;
+    float chord = sqrtf((float)(dx * dx + dy * dy));
+    if (len < TAP_LEN || (chord < LINE_MIN && len < LINE_MIN)) {
+        if (score) {
+            *score = 0;
+        }
+        return '.';
+    }
+    if (chord / len >= STRAIGHT) {
+        int ax = abs(dx), ay = abs(dy);
+        int r = UI_STROKE_NONE;
+        if (ax >= 2 * ay) {
+            r = dx > 0 ? ' ' : '\b';
+        } else if (ay >= 2 * ax) {
+            r = dy > 0 ? (numbers ? '1' : 'i') : (numbers ? UI_STROKE_NONE : UI_STROKE_SHIFT);
+        }
+        if (r != UI_STROKE_NONE) {
+            if (score) {
+                *score = 0;
+            }
+            return r;
+        }
+    }
+    /* Template match. */
+    static fpt_t in[NPTS], raw[RAW_MAX]; /* static: keeps the UI task's stack small */
+    int m = 0;
+    int stride = (n + RAW_MAX - 1) / RAW_MAX;
+    for (int i = 0; i < n && m < RAW_MAX; i += stride) {
+        raw[m++] = (fpt_t){(float)pts[i].x, (float)pts[i].y};
+    }
+    if (raw[m - 1].x != pts[n - 1].x || raw[m - 1].y != pts[n - 1].y) {
+        raw[m < RAW_MAX ? m++ : m - 1] = (fpt_t){(float)pts[n - 1].x, (float)pts[n - 1].y};
+    }
+    resample(raw, m, in);
+    normalize(in);
+    /* Handwriting leans: also try the stroke turned a little each way. */
+    static fpt_t turned[TURNS][NPTS];
+    for (int k = 0; k < TURNS; k++) {
+        float r = s_turn_deg[k] * 3.14159265f / 180.0f, c = cosf(r), sn = sinf(r);
+        for (int i = 0; i < NPTS; i++) {
+            turned[k][i] = (fpt_t){in[i].x * c - in[i].y * sn, in[i].x * sn + in[i].y * c};
+        }
+    }
+    int want = numbers ? A_NUMBERS : A_LETTERS;
+    float best = 1e9f;
+    int best_ch = UI_STROKE_NONE;
+    for (int s = 0; s < SHAPES; s++) {
+        static fpt_t t[NPTS];
+        if (!(s_shapes[s].area & want) || !shape_points(&s_shapes[s], t)) {
+            continue;
+        }
+        for (int k = 0; k < TURNS; k++) {
+            float d = 0;
+            for (int i = 0; i < NPTS; i++) {
+                d += dist(turned[k][i], t[i]);
+            }
+            d = d / NPTS + (k ? TURN_COST : 0);
+            if (d < best) {
+                best = d;
+                best_ch = s_shapes[s].ch;
+            }
+        }
+    }
+    if (score) {
+        *score = (int)(best * 1000.0f);
+    }
+    return best <= ACCEPT ? best_ch : UI_STROKE_NONE;
+}
+
+/* ---- Chart ----------------------------------------------------------------------------- */
+
+int ui_stroke_count(void)
+{
+    int n = 0;
+    for (int s = 0; s < SHAPES; s++) {
+        n += s_shapes[s].chart;
+    }
+    return n;
+}
+
+void ui_stroke_entry(int i, int *ch, bool *numbers)
+{
+    for (int s = 0; s < SHAPES; s++) {
+        if (s_shapes[s].chart && i-- == 0) {
+            *ch = s_shapes[s].ch;
+            *numbers = s_shapes[s].area == A_NUMBERS;
+            return;
+        }
+    }
+    *ch = UI_STROKE_NONE;
+    *numbers = false;
+}
+
+int ui_stroke_render(int ch, bool numbers, ui_rect_t r, ui_pt_t *out, int cap)
+{
+    int want = numbers ? A_NUMBERS : A_LETTERS;
+    for (int s = 0; s < SHAPES; s++) {
+        const shape_t *sh = &s_shapes[s];
+        if (sh->ch != ch || !(sh->area & want)) {
+            continue;
+        }
+        if (!sh->path[0]) {
+            if (cap < 1) {
+                return 0;
+            }
+            out[0] = (ui_pt_t){(int16_t)(r.x + r.w / 2), (int16_t)(r.y + r.h / 2)};
+            return 1;
+        }
+        static fpt_t raw[RAW_MAX];
+        int n = path_points(sh->path, raw, RAW_MAX);
+        float x0 = raw[0].x, x1 = raw[0].x, y0 = raw[0].y, y1 = raw[0].y;
+        for (int i = 0; i < n; i++) {
+            x0 = fminf(x0, raw[i].x);
+            x1 = fmaxf(x1, raw[i].x);
+            y0 = fminf(y0, raw[i].y);
+            y1 = fmaxf(y1, raw[i].y);
+        }
+        float sc = fminf((float)(r.w - 1) / fmaxf(x1 - x0, 1), (float)(r.h - 1) / fmaxf(y1 - y0, 1));
+        float ox = (float)r.x + ((float)(r.w - 1) - (x1 - x0) * sc) / 2;
+        float oy = (float)r.y + ((float)(r.h - 1) - (y1 - y0) * sc) / 2;
+        int k = 0;
+        for (int i = 0; i < n && k < cap; i++) {
+            out[k++] = (ui_pt_t){(int16_t)lroundf(ox + (raw[i].x - x0) * sc),
+                                 (int16_t)lroundf(oy + (raw[i].y - y0) * sc)};
+        }
+        return k;
+    }
+    return 0;
+}

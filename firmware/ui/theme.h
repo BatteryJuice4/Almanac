@@ -34,7 +34,7 @@ typedef enum {
     UI_ROLE_ALERT_ICON,    /* warning / error icons */
     UI_ROLE_SILK_BG,       /* silkscreen area below the app area */
     UI_ROLE_SILK_INK,      /* silkscreen graphics and labels */
-    UI_ROLE_INK,           /* pen ink (Graffiti trail, sketches) */
+    UI_ROLE_INK,           /* pen ink (handwriting trail, sketches) */
     UI_ROLE_COUNT
 } ui_role_t;
 

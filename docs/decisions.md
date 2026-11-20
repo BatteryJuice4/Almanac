@@ -114,6 +114,24 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would; `putfile` makes
   missing folders) and `reboot`/`powercut`. `settime` takes local time in the current
   zone.
+- **Handwriting recognizer** (`ui/stroke.c`). Our own single-stroke set, not derived
+  from any existing PDA's stroke table: each letter is one stroke shaped like its
+  lowercase handwritten form (loop + stem for a, cursive loop for l, \|/ path for x,
+  L-shape or hooked t, ...); digits are ordinary handwritten digits written in the right
+  half. Straight lines are gestures: right = space, left = backspace, down then left =
+  return, up = shift (twice = caps lock, three times = off), tap = period. A stroke from
+  the writing area up into the app area opens a help chart drawn from the templates
+  themselves.
+  - Matching: resample to 32 points, uniform scale (keeps aspect, so a line stays a
+    line), centroid at the origin, mean point distance against each template, with the
+    stroke also tried turned ±8° and ±16° for slanted writing. Direction matters. Above
+    a distance of 0.17 the stroke is rejected (nothing typed).
+  - Templates are path strings (lines and elliptical arcs) in flash; points are made on
+    demand into static buffers, so no allocation and about 2 KB of RAM. The unit test
+    writes every shape 45 ways (scale, aspect, slant, shear, jitter): 2 of 1845 are
+    misread (limit 1%).
+  - Sim scripts gain `write TEXT`, which draws each character's real stroke through the
+    pen pipeline (capitals use the shift stroke), so UI tests exercise the recognizer.
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on
   LittleFS. Options then: expose only the SD card, or keep a FAT image of the data folder
   for sync. The `/flash/data` path is the only place apps name, so either works.

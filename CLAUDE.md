@@ -321,8 +321,8 @@ Each phase lists what "done" means. Check boxes as they are completed.
       screenshot tests; hardware check pending.)
 - [ ] Date Book and Address Book with `.ics` / `.vcf`. (Done in the simulator with
       screenshot and unit tests; hardware check pending.)
-- [ ] Graffiti-style recognizer + on-screen keyboard. (Keyboard done; recognizer not
-      started.)
+- [x] Graffiti-style recognizer + on-screen keyboard. (Done in the simulator: our own
+      stroke set in `ui/stroke.c`, help chart, `tests/ui/{keyboard,writing}.txt`.)
 - **Done when:** each app works in sim and on hardware; data survives power loss.
 
 ### Phase 5 — USB sync and firmware update

@@ -1,0 +1,96 @@
+/*
+ * stroke_help.c — the stroke help chart: every shape the recognizer knows, drawn from
+ * its own templates with a dot where the stroke starts. Opened by a stroke from the
+ * writing area up into the app area; any tap or key closes it.
+ */
+#include <stdio.h>
+
+#include "ui/draw.h"
+#include "ui/form.h"
+#include "ui/stroke.h"
+#include "ui/theme.h"
+
+#define COLS    6
+#define CELL_W  40
+#define CELL_H  30
+#define GRID_Y  17
+#define SPEC_Y  (GRID_Y + 6 * CELL_H + 2)
+#define SPEC_W  48
+#define MAX_PTS 128
+
+static void draw_shape(int ch, bool numbers, ui_rect_t r)
+{
+    static ui_pt_t p[MAX_PTS];
+    int n = ui_stroke_render(ch, numbers, r, p, MAX_PTS);
+    ui_color_t ink = ui_role(UI_ROLE_TEXT);
+    for (int i = 1; i < n; i++) {
+        ui_fb_line(p[i - 1].x, p[i - 1].y, p[i].x, p[i].y, ink);
+    }
+    if (n > 0) {
+        ui_fb_fill_rect(p[0].x - 1, p[0].y - 1, 3, 3, ui_role(UI_ROLE_ACCENT));
+    }
+}
+
+static const char *special_name(int ch)
+{
+    switch (ch) {
+    case ' ': return "space";
+    case '\b': return "back";
+    case '\n': return "return";
+    case '.': return "period";
+    default: return "shift";
+    }
+}
+
+static void draw_chart(void)
+{
+    ui_fb_set_clip(NULL);
+    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
+    ui_draw_title("Stroke Help");
+    const ui_font_t *sf = &ui_font_small;
+    ui_color_t text = ui_role(UI_ROLE_TEXT), line = ui_role(UI_ROLE_FIELD_LINE);
+    const char *hint = "Dot = start. Tap to close.";
+    ui_text_draw(sf, UI_FB_WIDTH - 2 - ui_text_width(sf, hint), 3, hint, text);
+    int cell = 0, spec = 0;
+    for (int i = 0; i < ui_stroke_count(); i++) {
+        int ch;
+        bool numbers;
+        ui_stroke_entry(i, &ch, &numbers);
+        bool glyph = (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');
+        if (glyph && cell < COLS * 6) {
+            int x = (cell % COLS) * CELL_W, y = GRID_Y + (cell / COLS) * CELL_H;
+            char s[2] = {(char)ch, 0};
+            ui_text_draw(&ui_font_bold, x + 2, y + 2, s, text);
+            draw_shape(ch, numbers, ui_rect(x + 16, y + 3, 22, 24));
+            cell++;
+        } else if (!glyph && spec < 5) {
+            int x = spec * SPEC_W;
+            const char *nm = special_name(ch);
+            ui_text_draw(sf, x + (SPEC_W - ui_text_width(sf, nm)) / 2, SPEC_Y + 1, nm, text);
+            draw_shape(ch, numbers, ui_rect(x + 10, SPEC_Y + 13, SPEC_W - 20, 22));
+            spec++;
+        }
+    }
+    for (int r = 1; r <= 6; r++) {
+        ui_draw_dotted_hline(0, GRID_Y + r * CELL_H - 1, UI_FB_WIDTH, line);
+    }
+}
+
+void ui_stroke_help(void)
+{
+    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    draw_chart();
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            draw_chart();
+        } else if (e.type == EVT_PEN_UP || e.type == EVT_KEY_DOWN || e.type == EVT_CHAR) {
+            break;
+        }
+    }
+    if (saved) {
+        ui_fb_restore_rows();
+    } else {
+        evt_post_simple(EVT_REDRAW);
+    }
+}
