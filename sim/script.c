@@ -306,7 +306,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             }
             return SCRIPT_CONTINUE;
         }
-        char text[1024];
+        static char text[4096];
         size_t n = 0;
         for (int i = 2; i < argc; i++) {
             for (const char *c = argv[i]; *c && n < sizeof(text) - 2; c++) {
@@ -320,6 +320,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             if (i + 1 < argc) {
                 text[n++] = ' ';
             }
+        }
+        char dir[128];
+        snprintf(dir, sizeof(dir), "%s", argv[1]);
+        char *slash = strrchr(dir, '/');
+        if (slash && slash != dir) {
+            *slash = '\0';
+            fs_mkdirs(dir); /* a PC copying a file makes its folder too */
         }
         if (fs_write_file(argv[1], text, (int)n) < 0) {
             fail("putfile: cannot write %s", argv[1]);
