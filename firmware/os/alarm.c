@@ -1,6 +1,7 @@
 #include "os/alarm.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "hal.h"
 #include "os/dt.h"
@@ -17,6 +18,24 @@ typedef struct {
 static alarm_t s_alarm[ALARM_SLOTS] = {
     [0 ... ALARM_SLOTS - 1] = {.when = -1},
 };
+
+static void (*s_rearm[ALARM_SLOTS])(void);
+
+void alarm_set_rearm(alarm_slot_t slot, void (*rearm)(void))
+{
+    if ((unsigned)slot < ALARM_SLOTS) {
+        s_rearm[slot] = rearm;
+    }
+}
+
+void alarm_rearm_all(void)
+{
+    for (int i = 0; i < ALARM_SLOTS; i++) {
+        if (s_rearm[i]) {
+            s_rearm[i]();
+        }
+    }
+}
 
 static void program_rtc(void)
 {
@@ -78,7 +97,11 @@ static void ring(alarm_slot_t slot)
     dt_from_secs(when, &t);
     char tm[16], msg[ALARM_LABEL_MAX + 24];
     dt_format_time(t.hour, t.min, tm, sizeof(tm));
-    snprintf(msg, sizeof(msg), "%s\n%s", label, tm);
+    if (strchr(label, '\n')) {
+        snprintf(msg, sizeof(msg), "%s", label); /* the owner wrote the whole text */
+    } else {
+        snprintf(msg, sizeof(msg), "%s\n%s", label, tm);
+    }
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     /* Buzzer and vibration motor: driver arrives with the hardware (Phase 1). */
     int b = ui_alert(UI_ALERT_INFO, "Alarm", msg, "OK|Snooze");

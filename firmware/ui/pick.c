@@ -1,0 +1,390 @@
+#include "ui/pick.h"
+
+#include <stdio.h>
+
+#include "hal.h"
+#include "os/dt.h"
+#include "os/os.h"
+#include "ui/form.h"
+
+/* Runs `f` as a modal form: events go to `handle` until it returns false. */
+static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e))
+{
+    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    f->focus = 0;
+    ui_form_draw(f);
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(f);
+            continue;
+        }
+        if (ui_form_handle(f, &e)) {
+            continue;
+        }
+        if (!handle(&e)) {
+            break;
+        }
+    }
+    if (saved) {
+        ui_fb_restore_rows();
+    } else {
+        evt_post_simple(EVT_REDRAW);
+    }
+}
+
+/* ---- Date ------------------------------------------------------------------------------ */
+
+enum {
+    ID_D_PREV = 1,
+    ID_D_YEAR,
+    ID_D_NEXT,
+    ID_D_MON0, /* ..ID_D_MON0 + 11 */
+    ID_D_GRID = ID_D_MON0 + 12,
+    ID_D_CANCEL,
+    ID_D_TODAY,
+};
+
+#define GRID_X  8
+#define GRID_Y  86
+#define CELL_W  32
+#define CELL_H  18
+#define HEAD_H  14
+
+static int s_y, s_m, s_d;
+static bool s_chosen;
+static int s_press = -1; /* day under the pen */
+static char s_year_text[8];
+
+static void grid_draw(ui_widget_t *w);
+static bool grid_handle(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_grid = {grid_draw, grid_handle};
+
+#define MON(i)                                                                                    \
+    {(uint16_t)(ID_D_MON0 + (i)), UI_PUSH, 0,                                                    \
+     {(int16_t)(6 + ((i) % 6) * 38), (int16_t)(44 + ((i) / 6) * 17), 39, 18}, NULL, NULL, 1, NULL}
+
+static ui_widget_t s_date_w[] = {
+    {ID_D_PREV, UI_REPEAT, 0, {70, 21, 22, 18}, "<", &ui_font_bold, 0, NULL},
+    {ID_D_YEAR, UI_LABEL, UI_F_CENTER, {94, 22, 52, 16}, s_year_text, &ui_font_bold, 0, NULL},
+    {ID_D_NEXT, UI_REPEAT, 0, {148, 21, 22, 18}, ">", &ui_font_bold, 0, NULL},
+    MON(0), MON(1), MON(2), MON(3), MON(4), MON(5),
+    MON(6), MON(7), MON(8), MON(9), MON(10), MON(11),
+    {ID_D_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, 7 * CELL_W, HEAD_H + 6 * CELL_H}, NULL, NULL, 0,
+     &s_grid},
+    {ID_D_CANCEL, UI_BUTTON, 0, {4, 220, 56, 18}, "Cancel", NULL, 0, NULL},
+    {ID_D_TODAY, UI_BUTTON, 0, {66, 220, 50, 18}, "Today", NULL, 0, NULL},
+};
+
+static ui_form_t s_date_form = {
+    .widgets = s_date_w,
+    .count = (int)(sizeof(s_date_w) / sizeof(s_date_w[0])),
+};
+
+static int first_col(void)
+{
+    return dt_weekday(s_y, s_m, 1);
+}
+
+static ui_rect_t day_rect(int day)
+{
+    int i = first_col() + day - 1;
+    return ui_rect(GRID_X + (i % 7) * CELL_W, GRID_Y + HEAD_H + (i / 7) * CELL_H, CELL_W, CELL_H);
+}
+
+static void draw_day(int day, bool pressed)
+{
+    ui_rect_t r = day_rect(day);
+    bool sel = day == s_d || pressed;
+    ui_fb_fill_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2,
+                    ui_role(sel ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+    int ty, tm, td;
+    dt_civil_from_days(dt_day_of(hal_rtc_get()), &ty, &tm, &td);
+    if (ty == s_y && tm == s_m && td == day) {
+        ui_fb_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, ui_role(UI_ROLE_FRAME));
+    }
+    char s[12];
+    snprintf(s, sizeof(s), "%d", day);
+    ui_draw_text_centered(&ui_font_std, r, s, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+}
+
+static void grid_draw(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    static const char *const head = "SMTWTFS";
+    for (int c = 0; c < 7; c++) {
+        char s[2] = {head[c], 0};
+        ui_draw_text_centered(&ui_font_bold, ui_rect(GRID_X + c * CELL_W, GRID_Y, CELL_W, HEAD_H - 2),
+                              s, ui_role(UI_ROLE_TEXT));
+    }
+    ui_fb_hline(GRID_X, GRID_Y + HEAD_H - 2, 7 * CELL_W, ui_role(UI_ROLE_FRAME));
+    for (int d = 1; d <= dt_days_in_month(s_y, s_m); d++) {
+        draw_day(d, false);
+    }
+}
+
+static int day_at(int x, int y)
+{
+    for (int d = 1; d <= dt_days_in_month(s_y, s_m); d++) {
+        ui_rect_t r = day_rect(d);
+        if (ui_rect_contains(&r, x, y)) {
+            return d;
+        }
+    }
+    return -1;
+}
+
+static bool grid_handle(ui_widget_t *w, const evt_t *e)
+{
+    (void)w;
+    int d = day_at(e->pen.x, e->pen.y);
+    if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE) {
+        if (d != s_press) {
+            int old = s_press;
+            s_press = d;
+            if (old > 0) {
+                draw_day(old, false);
+            }
+            if (d > 0) {
+                draw_day(d, true);
+            }
+        }
+    } else if (e->type == EVT_PEN_UP) {
+        if (d > 0 && d == s_press) {
+            s_d = d;
+            evt_post_ctl(EVT_CTL_SELECT, ID_D_GRID, d);
+        }
+        s_press = -1;
+    }
+    return true;
+}
+
+static void date_refresh(void)
+{
+    int dim = dt_days_in_month(s_y, s_m);
+    if (s_d > dim) {
+        s_d = dim;
+    }
+    snprintf(s_year_text, sizeof(s_year_text), "%d", s_y);
+    for (int i = 0; i < 12; i++) {
+        ui_form_set_on(&s_date_form, (uint16_t)(ID_D_MON0 + i), i + 1 == s_m);
+    }
+}
+
+static void date_redraw(void)
+{
+    date_refresh();
+    ui_form_draw_widget(&s_date_form, ID_D_YEAR);
+    for (int i = 0; i < 12; i++) {
+        ui_form_draw_widget(&s_date_form, (uint16_t)(ID_D_MON0 + i));
+    }
+    ui_form_draw_widget(&s_date_form, ID_D_GRID);
+}
+
+static void step_month(int dir)
+{
+    s_m += dir;
+    if (s_m < 1) {
+        s_m = 12;
+        s_y--;
+    } else if (s_m > 12) {
+        s_m = 1;
+        s_y++;
+    }
+    s_y = s_y < 1970 ? 1970 : s_y > 2099 ? 2099 : s_y;
+    date_redraw();
+}
+
+static bool date_handle(const evt_t *e)
+{
+    if (e->type == EVT_CTL_REPEAT || (e->type == EVT_CTL_SELECT && e->ctl.id <= ID_D_NEXT)) {
+        if (e->type == EVT_CTL_REPEAT && (e->ctl.id == ID_D_PREV || e->ctl.id == ID_D_NEXT)) {
+            int y = s_y + (e->ctl.id == ID_D_PREV ? -1 : 1);
+            if (y >= 1970 && y <= 2099) {
+                s_y = y;
+                date_redraw();
+            }
+        }
+        return true;
+    }
+    if (e->type == EVT_CTL_SELECT) {
+        if (e->ctl.id >= ID_D_MON0 && e->ctl.id < ID_D_MON0 + 12) {
+            s_m = e->ctl.id - ID_D_MON0 + 1;
+            date_redraw();
+        } else if (e->ctl.id == ID_D_GRID) {
+            s_chosen = true;
+            return false;
+        } else if (e->ctl.id == ID_D_TODAY) {
+            dt_civil_from_days(dt_day_of(hal_rtc_get()), &s_y, &s_m, &s_d);
+            s_chosen = true;
+            return false;
+        } else if (e->ctl.id == ID_D_CANCEL) {
+            return false;
+        }
+    } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+        step_month(e->key.code == KEY_UP ? -1 : 1);
+    }
+    return true;
+}
+
+bool ui_pick_date(const char *title, int *y, int *m, int *d)
+{
+    s_y = *y < 1970 ? 1970 : *y > 2099 ? 2099 : *y;
+    s_m = *m < 1 || *m > 12 ? 1 : *m;
+    s_d = *d < 1 ? 1 : *d;
+    s_chosen = false;
+    s_press = -1;
+    s_date_form.title = title;
+    for (int i = 0; i < 12; i++) {
+        s_date_w[3 + i].text = dt_month_short[i];
+    }
+    date_refresh();
+    run_modal(&s_date_form, date_handle);
+    if (s_chosen) {
+        *y = s_y;
+        *m = s_m;
+        *d = s_d;
+    }
+    return s_chosen;
+}
+
+/* ---- Time ------------------------------------------------------------------------------ */
+
+enum {
+    ID_T_START_L = 1,
+    ID_T_END_L,
+    ID_T_START,
+    ID_T_END,
+    ID_T_HOURS,
+    ID_T_MINS,
+    ID_T_OK,
+    ID_T_CANCEL,
+    ID_T_NONE,
+};
+
+static const char *const s_hour_items[24] = {
+    "12 am", "1 am", "2 am", "3 am", "4 am", "5 am", "6 am", "7 am",
+    "8 am",  "9 am", "10 am", "11 am", "12 pm", "1 pm", "2 pm", "3 pm",
+    "4 pm",  "5 pm", "6 pm", "7 pm", "8 pm", "9 pm", "10 pm", "11 pm",
+};
+static const char *const s_min_items[12] = {"00", "05", "10", "15", "20", "25",
+                                            "30", "35", "40", "45", "50", "55"};
+static ui_list_t s_hours = {s_hour_items, 24, -1, 0, NULL};
+static ui_list_t s_mins = {s_min_items, 12, -1, 0, NULL};
+static char s_start_text[12], s_end_text[12];
+static int s_t[2]; /* start, end */
+static int s_which;
+static bool s_t_done, s_t_none;
+
+static ui_widget_t s_time_w[] = {
+    {ID_T_START_L, UI_LABEL, 0, {14, 21, 90, 11}, "Start Time", &ui_font_small, 0, NULL},
+    {ID_T_END_L, UI_LABEL, 0, {130, 21, 90, 11}, "End Time", &ui_font_small, 0, NULL},
+    {ID_T_START, UI_PUSH, UI_F_ON, {12, 34, 100, 22}, s_start_text, &ui_font_bold, 1, NULL},
+    {ID_T_END, UI_PUSH, 0, {128, 34, 100, 22}, s_end_text, &ui_font_bold, 1, NULL},
+    {ID_T_HOURS, UI_LIST, 0, {40, 64, 70, 146}, NULL, NULL, 0, &s_hours},
+    {ID_T_MINS, UI_LIST, 0, {130, 64, 60, 146}, NULL, NULL, 0, &s_mins},
+    {ID_T_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
+    {ID_T_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
+    {ID_T_NONE, UI_BUTTON, 0, {108, 220, 62, 18}, "No Time", NULL, 0, NULL},
+};
+
+static ui_form_t s_time_form = {
+    .widgets = s_time_w,
+    .count = (int)(sizeof(s_time_w) / sizeof(s_time_w[0])),
+};
+
+static void time_texts(void)
+{
+    dt_format_time(s_t[0] / 60, s_t[0] % 60, s_start_text, sizeof(s_start_text));
+    int e = s_t[1] % 1440;
+    dt_format_time(e / 60, e % 60, s_end_text, sizeof(s_end_text));
+}
+
+static void time_lists(bool draw)
+{
+    int t = s_t[s_which] % 1440;
+    int h = t / 60, mm = t % 60;
+    if (draw) {
+        ui_list_set_sel(&s_time_form, ID_T_HOURS, h);
+        ui_list_set_sel(&s_time_form, ID_T_MINS, mm % 5 == 0 ? mm / 5 : -1);
+    } else {
+        s_hours.sel = (int16_t)h;
+        s_mins.sel = (int16_t)(mm % 5 == 0 ? mm / 5 : -1);
+        s_hours.top = (int16_t)(h > 4 ? (h - 4 > 15 ? 15 : h - 4) : 0);
+        s_mins.top = (int16_t)(mm / 5 > 3 ? 3 : 0);
+    }
+}
+
+static void set_part(int hour, int minute)
+{
+    int t = s_t[s_which] % 1440;
+    int h = hour >= 0 ? hour : t / 60;
+    int mm = minute >= 0 ? minute : t % 60;
+    int v = h * 60 + mm;
+    if (s_which == 0) {
+        int len = s_t[1] - s_t[0];
+        s_t[0] = v;
+        s_t[1] = v + len;
+        if (s_t[1] > 1439 + 1440) {
+            s_t[1] = 1439 + 1440;
+        }
+    } else {
+        /* An end before the start is the next day. */
+        s_t[1] = v < s_t[0] ? v + 1440 : v;
+    }
+    time_texts();
+    ui_form_draw_widget(&s_time_form, ID_T_START);
+    ui_form_draw_widget(&s_time_form, ID_T_END);
+}
+
+static bool time_handle(const evt_t *e)
+{
+    if (e->type == EVT_CTL_SELECT) {
+        switch (e->ctl.id) {
+        case ID_T_START:
+        case ID_T_END:
+            s_which = e->ctl.id == ID_T_END;
+            time_lists(true);
+            break;
+        case ID_T_OK:
+            s_t_done = true;
+            return false;
+        case ID_T_NONE:
+            s_t_done = s_t_none = true;
+            return false;
+        case ID_T_CANCEL:
+            return false;
+        }
+    } else if (e->type == EVT_LST_SELECT) {
+        if (e->ctl.id == ID_T_HOURS) {
+            set_part(e->ctl.value, -1);
+        } else if (e->ctl.id == ID_T_MINS) {
+            set_part(-1, e->ctl.value * 5);
+        }
+    }
+    return true;
+}
+
+bool ui_pick_time(const char *title, int *start, int *end)
+{
+    if (*start < 0) {
+        s_t[0] = 9 * 60;
+        s_t[1] = 10 * 60;
+    } else {
+        s_t[0] = *start;
+        s_t[1] = *end < *start ? *start : *end;
+    }
+    s_which = 0;
+    s_t_done = s_t_none = false;
+    s_time_w[2].flags = UI_F_ON;
+    s_time_w[3].flags = 0;
+    s_time_form.title = title;
+    time_texts();
+    time_lists(false);
+    run_modal(&s_time_form, time_handle);
+    if (s_t_done) {
+        *start = s_t_none ? -1 : s_t[0];
+        *end = s_t_none ? -1 : s_t[1];
+    }
+    return s_t_done;
+}

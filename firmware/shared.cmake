@@ -25,6 +25,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c
     ${PDA_FIRMWARE_DIR}/ui/kbd.c
+    ${PDA_FIRMWARE_DIR}/ui/pick.c
     ${PDA_FIRMWARE_DIR}/apps/apps.c
     ${PDA_FIRMWARE_DIR}/apps/icons.c
     ${PDA_FIRMWARE_DIR}/apps/calc/calc.c
@@ -36,6 +37,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/memo/memo_db.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo_db.c
+    ${PDA_FIRMWARE_DIR}/apps/datebook/datebook.c
+    ${PDA_FIRMWARE_DIR}/apps/datebook/dbk_db.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c

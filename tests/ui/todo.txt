@@ -20,6 +20,11 @@ tap 22 229
 tap 24 229
 type Buy batteries
 tap 180 109                 # priority 5
+tap 150 136                 # Due Date popup
+tap 150 201                 # Choose Date...
+check todo_pick_date_$THEME
+tap 56 181                  # 30
+check todo_item_picked_$THEME
 tap 22 229
 check todo_list_$THEME
 tap 8 28                    # complete the RTC item (priority 1, due today)

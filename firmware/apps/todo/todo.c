@@ -4,7 +4,7 @@
  *
  * Tap a check box to complete an item; tap anywhere else on a row to edit it. New opens
  * a blank item. Every change is saved at once (the file is small). Items past their due
- * date show "!" after the date.
+ * date show "!" after the date. Due dates come from presets or the date picker.
  */
 #include "apps/todo/todo.h"
 
@@ -16,6 +16,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "ui/form.h"
+#include "ui/pick.h"
 
 #define TAG "todo"
 
@@ -87,8 +88,9 @@ enum {
 static char s_desc[TODO_TEXT_MAX];
 static ui_field_t s_desc_field = {s_desc, sizeof(s_desc), 0, 0, 0, true, true, 0};
 
-static const char *const s_due_items[] = {"No Date", "Today", "Tomorrow", "One Week Later"};
-static ui_list_t s_due_list = {s_due_items, 4, 0, 0, NULL};
+static const char *const s_due_items[] = {"No Date", "Today", "Tomorrow", "One Week Later",
+                                          "Choose Date..."};
+static ui_list_t s_due_list = {s_due_items, 5, 0, 0, NULL};
 static char s_due_text[20];
 
 static ui_widget_t s_item_w[] = {
@@ -423,7 +425,16 @@ static void todo_handle(const evt_t *e)
             }
         } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_DUE) {
             static const int8_t offset[] = {0, 0, 1, 7};
-            s_edit_due = e->ctl.value == 0 ? TODO_NO_DUE : today() + offset[e->ctl.value];
+            if (e->ctl.value == 4) {
+                int y, m, d;
+                dt_civil_from_days(s_edit_due == TODO_NO_DUE ? today() : s_edit_due, &y, &m, &d);
+                if (!ui_pick_date("Due Date", &y, &m, &d)) {
+                    return;
+                }
+                s_edit_due = dt_days_from_civil(y, m, d);
+            } else {
+                s_edit_due = e->ctl.value == 0 ? TODO_NO_DUE : today() + offset[e->ctl.value];
+            }
             set_due_text();
             ui_form_draw_widget(&s_item_form, ID_DUE);
         }

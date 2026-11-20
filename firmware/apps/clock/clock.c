@@ -42,6 +42,7 @@ static void arm(void)
 
 void clock_init(void)
 {
+    alarm_set_rearm(ALARM_CLOCK, arm);
     arm();
 }
 
@@ -277,7 +278,7 @@ static void clock_handle(const evt_t *e)
     } else {
         if (e->ctl.id == ID_S_OK) {
             hal_rtc_set(dt_to_secs(&s_edit));
-            arm(); /* the alarm's next occurrence depends on the new time */
+            alarm_rearm_all(); /* every next occurrence depends on the new time */
             show_main();
         } else if (e->ctl.id == ID_S_CANCEL) {
             show_main();

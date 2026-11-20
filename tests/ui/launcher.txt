@@ -3,9 +3,8 @@
 check launcher_$THEME
 down 30 50                  # press Date Book
 check launcher_pressed_$THEME
-up 30 50                    # opens it
-check stub_datebook_$THEME
-tap 33 225                  # Done returns to the launcher
+up 30 50                    # opens it (its screens are covered by datebook.txt)
+key home                    # the Home soft button returns to the launcher
 check launcher_$THEME
 key app4                    # Memo Pad button
 check memo_empty_$THEME

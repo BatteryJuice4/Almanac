@@ -59,7 +59,6 @@ static void stub_handle(const evt_t *e)
                           .handle = stub_handle,                                               \
                           .draw_icon = icon}
 
-STUB(datebook_app, "datebook", "Date Book", NULL, icon_datebook);
 STUB(address_app, "address", "Address", NULL, icon_address);
 STUB(ir_app, "ir", "IR Remote", NULL, icon_ir);
 STUB(mesh_app, "mesh", "Mesh", NULL, icon_mesh);
