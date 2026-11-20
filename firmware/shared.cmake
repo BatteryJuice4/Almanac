@@ -15,6 +15,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/cfg.c
     ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/os/alarm.c
+    ${PDA_FIRMWARE_DIR}/os/vtext.c
+    ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
     ${PDA_FIRMWARE_DIR}/ui/font.c
     ${PDA_FIRMWARE_DIR}/ui/draw.c
