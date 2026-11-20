@@ -5,6 +5,7 @@
 
 #include "hal.h"
 #include "os/dt.h"
+#include "os/tz.h"
 #include "ui/form.h"
 
 #define TAG "alarm"
@@ -53,7 +54,7 @@ void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)
     snprintf(a->label, sizeof(a->label), "%s", label ? label : "Alarm");
     if (when >= 0) {
         dt_t t;
-        dt_from_secs(when, &t);
+        dt_from_secs(tz_local(when), &t);
         LOG_I(TAG, "slot %d armed for %04d-%02d-%02d %02d:%02d (%s)", slot, t.year, t.month,
               t.day, t.hour, t.min, a->label);
     }
@@ -78,9 +79,15 @@ int64_t alarm_next(void)
 
 int64_t alarm_next_daily(int64_t now, int minute)
 {
-    int64_t day = (int64_t)dt_day_of(now) * 86400;
-    int64_t t = day + (int64_t)minute * 60;
-    return t > now ? t : t + 86400;
+    /* Local wall time, so the alarm stays at 7:00 across daylight-saving changes. */
+    int32_t day = dt_day_of(tz_local(now));
+    for (int i = 0; i < 3; i++) {
+        int64_t t = tz_utc((int64_t)(day + i) * 86400 + (int64_t)minute * 60);
+        if (t > now) {
+            return t;
+        }
+    }
+    return now + 86400;
 }
 
 static void ring(alarm_slot_t slot)
@@ -94,7 +101,7 @@ static void ring(alarm_slot_t slot)
     program_rtc();
 
     dt_t t;
-    dt_from_secs(when, &t);
+    dt_from_secs(tz_local(when), &t);
     char tm[16], msg[ALARM_LABEL_MAX + 24];
     dt_format_time(t.hour, t.min, tm, sizeof(tm));
     if (strchr(label, '\n')) {

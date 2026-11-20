@@ -6,25 +6,36 @@
 
 #include "hal.h"
 #include "os/alarm.h"
-#include "os/cfg.h"
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "os/strpool.h"
+#include "os/tz.h"
 #include "os/vtext.h"
 
 #define TAG "datebook"
 
 #define LINE_CAP  (DBK_NOTE_MAX + 300) /* DESCRIPTION: + escapes */
 #define UID_MAX   200
-#define RRULE_MAX 200
+#define RRULE_MAX 256
 #define CAL_MAX   64
 #define SCAN_LINE 512
 #define SCAN_EX   32
+#define SCAN_OV   32
+#define OV_MAX    64
+#define WHEN_MAX  128 /* DTEND, EXDATE, RDATE and RECURRENCE-ID values in one event */
+#define ZONES_MAX 12
+#define TZID_MAX  64
+#define Z_FIRST   2 /* zone numbers of the calendar's TZIDs start here */
 
 typedef struct {
     uint32_t off, len;
 } range_t;
+
+typedef struct {
+    int16_t idx;
+    int32_t day;
+} override_t;
 
 static struct {
     dbk_event_t *ev;
@@ -35,6 +46,10 @@ static struct {
     int rg_n, rg_cap;
     range_t *cal;
     int cal_n;
+    dbk_rule_t *rules;
+    int rule_n, rule_cap;
+    override_t ov[OV_MAX];
+    int ov_n;
     sp_t pool;
     char *line;
     char *tmp[DBK_T_COUNT];
@@ -64,11 +79,6 @@ static int32_t week_of(int32_t day)
     return floor_div((int64_t)day + 3, 7); /* weeks start on Monday (RFC 5545 WKST) */
 }
 
-static int utc_offset_min(void)
-{
-    return (int)cfg_get_int("clock.utc_offset", 0);
-}
-
 static int digits(const char *str, int n)
 {
     int v = 0;
@@ -81,11 +91,12 @@ static int digits(const char *str, int n)
     return v;
 }
 
-/* "20261120" or "20261120T090000[Z]". Minutes = DBK_UNTIMED for a date. */
-static bool parse_when(const char *v, int32_t *day, int16_t *min)
+/* "20261120" or "20261120T090000[Z]" (up to a comma). Minutes = DBK_UNTIMED for a date. */
+static bool parse_when(const char *v, int32_t *day, int16_t *min, bool *utc)
 {
     size_t len = strcspn(v, ",");
-    if (len != 8 && len != 15 && !(len == 16 && v[15] == 'Z')) {
+    *utc = len == 16 && v[15] == 'Z';
+    if (len != 8 && len != 15 && !*utc) {
         return false;
     }
     int y = digits(v, 4), m = digits(v + 4, 2), d = digits(v + 6, 2);
@@ -101,17 +112,10 @@ static bool parse_when(const char *v, int32_t *day, int16_t *min)
         return false;
     }
     int hh = digits(v + 9, 2), mm = digits(v + 11, 2);
-    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || digits(v + 13, 2) < 0) {
         return false;
     }
-    int t = hh * 60 + mm;
-    if (len == 16) {
-        /* UTC: move to local time with the device's offset. */
-        int64_t abs = (int64_t)*day * 1440 + t + utc_offset_min();
-        *day = floor_div(abs, 1440);
-        t = (int)(abs - (int64_t)*day * 1440);
-    }
-    *min = (int16_t)t;
+    *min = (int16_t)(hh * 60 + mm);
     return true;
 }
 
@@ -130,6 +134,14 @@ static void fmt_when(char *out, int cap, int32_t day, int min)
     int y, m, d;
     dt_civil_from_days(day, &y, &m, &d);
     snprintf(out, (size_t)cap, "%04d%02d%02dT%02d%02d00", y, m, d, min / 60, min % 60);
+}
+
+static void fmt_utc(char *out, int cap, int64_t utc)
+{
+    dt_t t;
+    dt_from_secs(utc < 0 ? 0 : utc, &t);
+    snprintf(out, (size_t)cap, "%04d%02d%02dT%02d%02d%02dZ", t.year, t.month, t.day, t.hour,
+             t.min, t.sec);
 }
 
 /* "P1W", "-PT15M", "P1DT2H", "PT0S" -> minutes (sign kept). False if not a duration. */
@@ -173,6 +185,103 @@ static bool parse_duration(const char *v, int32_t *minutes)
     }
     *minutes = sign * total;
     return any;
+}
+
+/* ---- Zones ----------------------------------------------------------------------------- */
+
+typedef struct {
+    char id[TZID_MAX];
+    tz_rule_t rule;
+    bool known;   /* from a VTIMEZONE or the built-in list; else read as device time */
+    bool in_file; /* the calendar has its VTIMEZONE */
+    bool write;   /* a VTIMEZONE must be added on save */
+} zone_t;
+
+typedef struct {
+    zone_t z[ZONES_MAX];
+    int n;
+} zones_t;
+
+static zones_t s_db_zones, s_scan_zones;
+static zones_t *s_zt = &s_db_zones; /* zones the rule functions use */
+
+static zone_t *zone_at(int z)
+{
+    return (z >= Z_FIRST && z - Z_FIRST < s_zt->n) ? &s_zt->z[z - Z_FIRST] : NULL;
+}
+
+/* Zone number for a TZID, added if new; -1 if the table is full or the name too long. */
+static int zone_find(const char *id)
+{
+    if (strlen(id) >= TZID_MAX) {
+        return -1;
+    }
+    for (int i = 0; i < s_zt->n; i++) {
+        if (!strcmp(s_zt->z[i].id, id)) {
+            return Z_FIRST + i;
+        }
+    }
+    if (s_zt->n >= ZONES_MAX) {
+        return -1;
+    }
+    zone_t *z = &s_zt->z[s_zt->n];
+    memset(z, 0, sizeof(*z));
+    snprintf(z->id, sizeof(z->id), "%s", id);
+    int b = tz_find(id);
+    if (b >= 0) {
+        z->known = tz_parse_posix(tz_zones[b].posix, &z->rule);
+    }
+    return Z_FIRST + s_zt->n++;
+}
+
+static int64_t zone_to_utc(int z, int64_t t)
+{
+    if (z == DBK_ZONE_UTC) {
+        return t;
+    }
+    const zone_t *zt = zone_at(z);
+    return (zt && zt->known) ? tz_rule_utc(&zt->rule, t) : tz_utc(t);
+}
+
+static int64_t utc_to_zone(int z, int64_t u)
+{
+    if (z == DBK_ZONE_UTC) {
+        return u;
+    }
+    const zone_t *zt = zone_at(z);
+    return (zt && zt->known) ? tz_rule_local(&zt->rule, u) : tz_local(u);
+}
+
+/* Moves a zone time into another zone (floating = device time). */
+static void conv(int src, int dst, int32_t *day, int16_t *min)
+{
+    if (*min == DBK_UNTIMED || src == dst) {
+        return;
+    }
+    int64_t t = (int64_t)*day * 86400 + (int64_t)*min * 60;
+    t = (dst == DBK_ZONE_FLOAT) ? tz_local(zone_to_utc(src, t))
+        : (src == DBK_ZONE_FLOAT) ? utc_to_zone(dst, tz_utc(t))
+                                  : utc_to_zone(dst, zone_to_utc(src, t));
+    *day = dt_day_of(t);
+    *min = (int16_t)((t - (int64_t)*day * 86400) / 60);
+}
+
+/* The zone a value is written in: "Z", a TZID parameter, or floating. */
+static int value_zone(const char *params, bool utc, bool *bad)
+{
+    if (utc) {
+        return DBK_ZONE_UTC;
+    }
+    char id[TZID_MAX + 1];
+    if (!params || !vt_param(params, "TZID", id, sizeof(id))) {
+        return DBK_ZONE_FLOAT;
+    }
+    int z = zone_find(id);
+    if (z < 0) {
+        *bad = true; /* cannot keep this zone: the event becomes view-only */
+        return DBK_ZONE_FLOAT;
+    }
+    return z;
 }
 
 /* ---- Rules ----------------------------------------------------------------------------- */
@@ -220,6 +329,9 @@ bool dbk_starts_on(const dbk_event_t *e, int32_t day)
     if (day < e->day || day > e->until) {
         return false;
     }
+    if (e->flags & DBK_F_CUSTOM) {
+        return day == e->day || (e->rule && dbk_rule_on(e->rule, e->day, e->start, day));
+    }
     int iv = e->interval ? e->interval : 1;
     switch (e->freq) {
     case DBK_DAILY:
@@ -256,6 +368,17 @@ int32_t dbk_next_start(const dbk_event_t *e, int32_t from)
     }
     if (from > e->until) {
         return DBK_NO_DAY;
+    }
+    if (e->flags & DBK_F_CUSTOM) {
+        if (from == e->day) {
+            return e->day;
+        }
+        if (!e->rule) {
+            return DBK_NO_DAY;
+        }
+        /* A rule that never matches (Feb 30) must not scan to year 9999. */
+        int32_t last = from + 366 * 8;
+        return dbk_rule_next(e->rule, e->day, e->start, from, last < e->until ? last : e->until);
     }
     int iv = e->interval ? e->interval : 1;
     int32_t found = DBK_NO_DAY;
@@ -319,10 +442,81 @@ int32_t dbk_next_start(const dbk_event_t *e, int32_t from)
     return (found != DBK_NO_DAY && found <= e->until) ? found : DBK_NO_DAY;
 }
 
+static bool listed(const int32_t *a, int n, int32_t day)
+{
+    for (int i = 0; i < n; i++) {
+        if (a[i] == day) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool excluded(const dbk_event_t *e, const int32_t *ex, int32_t day)
 {
-    for (int i = 0; ex && i < e->ex_n; i++) {
-        if (ex[e->ex_i + i] == day) {
+    return ex && listed(ex + e->ex_i, e->ex_n + e->hid_n, day);
+}
+
+static const int32_t *rdates(const dbk_event_t *e, const int32_t *ex)
+{
+    return ex ? ex + e->ex_i + e->ex_n + e->hid_n : NULL;
+}
+
+/* An occurrence starts on zone day `day` (rule or RDATE, not excluded). */
+static bool starts_full(const dbk_event_t *e, const int32_t *ex, int32_t day)
+{
+    if (excluded(e, ex, day)) {
+        return false;
+    }
+    return dbk_starts_on(e, day) || (ex && e->rd_n && listed(rdates(e, ex), e->rd_n, day));
+}
+
+/* First occurrence (rule or RDATE) on or after `from`, exclusions not checked. */
+static int32_t next_occ(const dbk_event_t *e, const int32_t *ex, int32_t from)
+{
+    int32_t d = dbk_next_start(e, from);
+    const int32_t *rd = rdates(e, ex);
+    for (int i = 0; rd && i < e->rd_n; i++) {
+        if (rd[i] >= from && (d == DBK_NO_DAY || rd[i] < d)) {
+            d = rd[i];
+        }
+    }
+    return d;
+}
+
+bool dbk_occurs(const dbk_event_t *e, const int32_t *ex, int32_t day, int16_t *start,
+                int32_t *occ)
+{
+    if (e->start == DBK_UNTIMED || e->zone == DBK_ZONE_FLOAT) {
+        int span = (e->start == DBK_UNTIMED && e->span > 1) ? e->span : 1;
+        for (int k = 0; k < span; k++) {
+            if (starts_full(e, ex, day - k)) {
+                if (start) {
+                    *start = e->start;
+                }
+                if (occ) {
+                    *occ = day - k;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+    /* Zones differ by up to 26 hours: look at the zone's neighbouring days too. */
+    static const int8_t order[] = {0, -1, 1, -2, 2};
+    for (int i = 0; i < 5; i++) {
+        int32_t zd = day + order[i];
+        if (!starts_full(e, ex, zd)) {
+            continue;
+        }
+        int64_t t = tz_local(zone_to_utc(e->zone, (int64_t)zd * 86400 + (int64_t)e->start * 60));
+        if (dt_day_of(t) == day) {
+            if (start) {
+                *start = (int16_t)((t - (int64_t)day * 86400) / 60);
+            }
+            if (occ) {
+                *occ = zd;
+            }
             return true;
         }
     }
@@ -331,13 +525,7 @@ static bool excluded(const dbk_event_t *e, const int32_t *ex, int32_t day)
 
 bool dbk_on_day(const dbk_event_t *e, const int32_t *ex, int32_t day)
 {
-    int span = (e->start == DBK_UNTIMED && e->span > 1) ? e->span : 1;
-    for (int k = 0; k < span; k++) {
-        if (dbk_starts_on(e, day - k) && !excluded(e, ex, day - k)) {
-            return true;
-        }
-    }
-    return false;
+    return dbk_occurs(e, ex, day, NULL, NULL);
 }
 
 int64_t dbk_next_alarm(const dbk_event_t *e, const int32_t *ex, int64_t now)
@@ -345,17 +533,23 @@ int64_t dbk_next_alarm(const dbk_event_t *e, const int32_t *ex, int64_t now)
     if (e->alarm == DBK_NO_ALARM) {
         return -1;
     }
-    int start = e->start == DBK_UNTIMED ? 0 : e->start;
-    int64_t lead = (int64_t)e->alarm * 60 - (int64_t)start * 60; /* alarm = day * 86400 - lead */
-    int32_t from = floor_div(now + lead, 86400);
+    bool untimed = e->start == DBK_UNTIMED;
+    int start = untimed ? 0 : e->start;
+    int z = untimed ? DBK_ZONE_FLOAT : e->zone;
+    int64_t lead = (int64_t)e->alarm * 60;
+    int32_t from = dt_day_of(z == DBK_ZONE_FLOAT ? tz_local(now + lead)
+                                                  : utc_to_zone(z, now + lead)) - 1;
     for (int i = 0; i < 400; i++) {
-        int32_t d = dbk_next_start(e, from);
+        int32_t d = next_occ(e, ex, from);
         if (d == DBK_NO_DAY) {
             return -1;
         }
-        int64_t t = (int64_t)d * 86400 - lead;
-        if (t > now && !excluded(e, ex, d)) {
-            return t;
+        if (!excluded(e, ex, d)) {
+            int64_t local = (int64_t)d * 86400 + (int64_t)start * 60;
+            int64_t t = (z == DBK_ZONE_FLOAT ? tz_utc(local) : zone_to_utc(z, local)) - lead;
+            if (t > now) {
+                return t;
+            }
         }
         from = d + 1;
     }
@@ -367,7 +561,11 @@ void dbk_rule_text(const dbk_event_t *e, char *out, int cap)
     static const char *const unit[] = {"", "day", "week", "month", "year"};
     static const char *const once[] = {"None", "Daily", "Weekly", "Monthly", "Yearly"};
     if (e->flags & DBK_F_CUSTOM) {
-        snprintf(out, (size_t)cap, "Custom");
+        if (e->rule) {
+            dbk_rule_describe(e->rule, out, cap);
+        } else {
+            snprintf(out, (size_t)cap, "Custom");
+        }
     } else if (e->freq > DBK_YEARLY) {
         snprintf(out, (size_t)cap, "None");
     } else if (e->interval > 1) {
@@ -377,7 +575,26 @@ void dbk_rule_text(const dbk_event_t *e, char *out, int cap)
     }
 }
 
-/* Parses an RRULE value. False = something we do not handle. */
+/* UNTIL in the event's zone, as the last day a repeat may start. */
+static bool apply_until(dbk_event_t *e, const char *v)
+{
+    int32_t d;
+    int16_t m;
+    bool utc;
+    if (!parse_when(v, &d, &m, &utc)) {
+        return false;
+    }
+    if (e->start != DBK_UNTIMED && m != DBK_UNTIMED) {
+        conv(utc ? DBK_ZONE_UTC : e->zone, e->zone, &d, &m);
+        if (m < e->start) {
+            d--; /* that day's start is after UNTIL */
+        }
+    }
+    e->until = d;
+    return true;
+}
+
+/* Parses an RRULE value into the form's fields. False = a rule the form cannot edit. */
 static bool parse_rule(dbk_event_t *e, const char *rule, int32_t *count)
 {
     char buf[RRULE_MAX];
@@ -418,8 +635,7 @@ static bool parse_rule(dbk_event_t *e, const char *rule, int32_t *count)
             }
             e->interval = (uint8_t)v;
         } else if (!strcmp(tok, "UNTIL")) {
-            int16_t t;
-            if (!parse_when(eq, &e->until, &t)) {
+            if (!apply_until(e, eq)) {
                 return false;
             }
         } else if (!strcmp(tok, "COUNT")) {
@@ -437,7 +653,7 @@ static bool parse_rule(dbk_event_t *e, const char *rule, int32_t *count)
             if (atoi(eq) != m0 || strchr(eq, ',')) {
                 return false;
             }
-        } else if (strcmp(tok, "WKST") != 0) {
+        } else if (strcmp(tok, "WKST") != 0 || strcmp(eq, "MO") != 0) {
             return false;
         }
     }
@@ -503,33 +719,51 @@ static void build_rule(const dbk_event_t *e, char *out, int cap)
                       s_wd_code[first_bit(e->wdays)]);
     }
     if (e->until != DBK_FOREVER) {
-        char d[20];
-        fmt_date(d, sizeof(d), e->until);
-        snprintf(out + n, (size_t)(cap - n), ";UNTIL=%s%s", d,
-                 e->start == DBK_UNTIMED ? "" : "T235959");
+        char d[48];
+        if (e->start == DBK_UNTIMED) {
+            fmt_date(d, sizeof(d), e->until);
+        } else if (e->zone == DBK_ZONE_FLOAT) {
+            fmt_date(d, sizeof(d), e->until);
+            snprintf(d + 8, sizeof(d) - 8, "T235959");
+        } else {
+            /* With a zone, UNTIL must be UTC (RFC 5545 3.3.10). */
+            fmt_utc(d, sizeof(d), zone_to_utc(e->zone, (int64_t)e->until * 86400 + 86399));
+        }
+        snprintf(out + n, (size_t)(cap - n), ";UNTIL=%s", d);
     }
 }
 
 /* ---- Parsing --------------------------------------------------------------------------- */
 
+enum { W_END, W_EX, W_RD, W_RID };
+
+typedef struct {
+    int32_t day;
+    int16_t min;
+    uint8_t zone, kind;
+} when_t;
+
+static when_t s_when[WHEN_MAX]; /* one event's dates until its zone is known */
+
 typedef struct parse parse_t;
 struct parse {
     vt_reader_t r;
-    bool scan; /* alarm scan: no storage, text cut freely */
+    bool scan;       /* no storage, text cut freely */
+    bool zones_pass; /* first pass: read VTIMEZONEs (and note moved dates) */
     char *text[DBK_T_COUNT];
     int text_cap[DBK_T_COUNT];
-    int32_t *ex; /* exclusions: array, used count, capacity */
+    int32_t *ex; /* event dates: array, used count, capacity */
     int *ex_n, ex_cap;
     bool (*keep)(parse_t *p, uint32_t off, uint32_t len, bool calendar);
     bool (*event)(parse_t *p, dbk_event_t *e);
     bool full; /* storage ran out */
     bool broken;
+    int32_t rid;     /* RECURRENCE-ID of the event just read, or DBK_NO_DAY */
+    dbk_rule_t rule; /* the event's custom rule, until event() stores it */
     /* scan results */
     int64_t now, best;
     int same; /* more alarms at `best` */
     char summary[24], when[20];
-    char *label;
-    int label_cap;
 };
 
 static bool add_range(range_t *a, int *n, int cap, uint32_t off, uint32_t len)
@@ -554,8 +788,7 @@ static bool load_keep(parse_t *p, uint32_t off, uint32_t len, bool calendar)
                     : add_range(s.rg, &s.rg_n, s.rg_cap, off, len);
 }
 
-static bool text_prop(parse_t *p, int field, const char *value, dbk_event_t *e,
-                      bool *locked)
+static bool text_prop(parse_t *p, int field, const char *value, bool *locked)
 {
     if (!p->text[field]) {
         return true;
@@ -564,8 +797,254 @@ static bool text_prop(parse_t *p, int field, const char *value, dbk_event_t *e,
         *locked = true; /* too long to edit: shown cut, kept in the file as it is */
         return false;
     }
-    (void)e;
     return true;
+}
+
+/* "+0530", "-0800", "+053000" -> minutes east. */
+static bool parse_utc_offset(const char *v, int *min)
+{
+    size_t len = strlen(v);
+    if ((len != 5 && len != 7) || (v[0] != '+' && v[0] != '-')) {
+        return false;
+    }
+    int h = digits(v + 1, 2), m = digits(v + 3, 2);
+    if (h < 0 || m < 0 || h > 23 || m > 59) {
+        return false;
+    }
+    *min = (v[0] == '-' ? -1 : 1) * (h * 60 + m);
+    return true;
+}
+
+typedef struct {
+    bool used, has_rule, ended;
+    int32_t key; /* DTSTART as YYYYMMDD (Outlook writes 1601), 0 = none */
+    int8_t month;
+    int16_t min;
+    int to;
+    tz_change_t ch;
+} tzsub_t;
+
+/* A STANDARD/DAYLIGHT RRULE as a yearly change; false if it is not one we can follow. */
+static bool sub_rule(const char *v, tzsub_t *sub, int32_t today)
+{
+    dbk_rule_t rr;
+    char until[40];
+    if (!dbk_rule_parse(v, &rr, until, sizeof(until)) || rr.freq != DBK_R_YEARLY ||
+        rr.interval != 1 || rr.n_yd || rr.n_wn || rr.n_sp) {
+        return false;
+    }
+    tz_change_t c = {0};
+    for (int m = 1; m <= 12; m++) {
+        if (rr.bymonth >> m & 1) {
+            if (c.month) {
+                return false; /* one month only */
+            }
+            c.month = (int8_t)m;
+        }
+    }
+    if (rr.n_nth == 1 && !rr.wdays && !rr.mday_pos && !rr.mday_neg) {
+        int n = rr.nth[0].n;
+        c.week = (int8_t)(n > 0 ? (n > 4 ? 5 : n) : (n == -1 ? 5 : 4));
+        c.wday = (int8_t)rr.nth[0].wd;
+    } else if (!rr.n_nth && rr.wdays && !(rr.wdays & (rr.wdays - 1)) && rr.mday_pos) {
+        /* BYMONTHDAY=8,9,...,14;BYDAY=SU: the first Sunday on or after the 8th. */
+        for (int d = 1; d <= 31; d++) {
+            if (rr.mday_pos >> d & 1) {
+                c.after = (int8_t)d;
+                break;
+            }
+        }
+        c.wday = (int8_t)first_bit(rr.wdays);
+        c.week = 1;
+    } else {
+        return false;
+    }
+    sub->ch = c;
+    if (until[0]) {
+        int32_t ud;
+        int16_t um;
+        bool uu;
+        if (parse_when(until, &ud, &um, &uu) && ud < today) {
+            sub->ended = true; /* an old rule, no longer used */
+        }
+    }
+    return true;
+}
+
+/* Reads a VTIMEZONE (BEGIN line already read) into the zone table. */
+static void parse_vtimezone(parse_t *p)
+{
+    vt_reader_t *r = &p->r;
+    char id[TZID_MAX + 1] = "";
+    tzsub_t best[2], cur;
+    memset(best, 0, sizeof(best));
+    memset(&cur, 0, sizeof(cur));
+    int kind = -1, depth = 0;
+    int32_t today = dt_day_of(hal_rtc_get());
+    char rrule[RRULE_MAX] = "";
+    while (vt_next(r)) {
+        if (r->truncated) {
+            continue;
+        }
+        if (!strcmp(r->name, "BEGIN")) {
+            if (kind < 0 && depth == 0 &&
+                (vt_is_begin(r, "STANDARD") || vt_is_begin(r, "DAYLIGHT"))) {
+                kind = vt_is_begin(r, "DAYLIGHT") ? 1 : 0;
+                memset(&cur, 0, sizeof(cur));
+                cur.used = true;
+                rrule[0] = '\0';
+            } else {
+                depth++;
+            }
+            continue;
+        }
+        if (!strcmp(r->name, "END")) {
+            if (depth > 0) {
+                depth--;
+            } else if (kind >= 0) {
+                if (cur.key) {
+                    cur.has_rule = rrule[0] && sub_rule(rrule, &cur, today);
+                    if (cur.has_rule) {
+                        if (!cur.ch.month) {
+                            cur.ch.month = cur.month;
+                        }
+                        cur.ch.minute = cur.min;
+                    }
+                    tzsub_t *b = &best[kind];
+                    bool cur_live = cur.has_rule && !cur.ended;
+                    bool b_live = b->has_rule && !b->ended;
+                    if (!b->used || (cur_live && !b_live) ||
+                        (cur_live == b_live && cur.key >= b->key)) {
+                        *b = cur;
+                    }
+                }
+                kind = -1;
+            } else {
+                break; /* END:VTIMEZONE */
+            }
+            continue;
+        }
+        if (depth) {
+            continue;
+        }
+        if (kind < 0) {
+            if (!strcmp(r->name, "TZID")) {
+                snprintf(id, sizeof(id), "%s", r->value);
+            }
+            continue;
+        }
+        if (!strcmp(r->name, "DTSTART")) {
+            const char *v = r->value;
+            int y = digits(v, 4), m = digits(v + 4, 2), d = digits(v + 6, 2);
+            if (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+                cur.key = y * 10000 + m * 100 + d;
+                cur.month = (int8_t)m;
+                cur.min = 0;
+                if (v[8] == 'T' && digits(v + 9, 4) >= 0) {
+                    cur.min = (int16_t)(digits(v + 9, 2) * 60 + digits(v + 11, 2));
+                }
+            }
+        } else if (!strcmp(r->name, "TZOFFSETTO")) {
+            parse_utc_offset(r->value, &cur.to);
+        } else if (!strcmp(r->name, "RRULE") && strlen(r->value) < sizeof(rrule)) {
+            snprintf(rrule, sizeof(rrule), "%s", r->value);
+        }
+    }
+    const tzsub_t *st = &best[0], *dl = &best[1];
+    if (!id[0]) {
+        return;
+    }
+    int z = zone_find(id);
+    zone_t *zt = zone_at(z);
+    if (!zt) {
+        return;
+    }
+    zt->in_file = true; /* even if empty: never add a second one */
+    if (!st->used && !dl->used) {
+        return;
+    }
+    tz_rule_t tr;
+    memset(&tr, 0, sizeof(tr));
+    bool st_live = st->used && st->has_rule && !st->ended;
+    bool dl_live = dl->used && dl->has_rule && !dl->ended;
+    if (st_live && dl_live) {
+        tr.has_dst = true;
+        tr.std = (int16_t)st->to;
+        tr.dst = (int16_t)dl->to;
+        tr.to_dst = dl->ch;
+        tr.to_std = st->ch;
+    } else {
+        /* A fixed offset: the rule still in use, else the latest one. */
+        const tzsub_t *pick = st_live ? st : dl_live ? dl : !dl->used ? st : !st->used ? dl
+                              : (dl->key > st->key ? dl : st);
+        tr.std = tr.dst = (int16_t)pick->to;
+    }
+    zt->rule = tr;
+    zt->known = true;
+}
+
+static bool add_when(parse_t *p, int *nw, int kind, const char *params, const char *v,
+                     bool *bad)
+{
+    int32_t d;
+    int16_t m;
+    bool utc;
+    if (!parse_when(v, &d, &m, &utc)) {
+        return false;
+    }
+    int z = m == DBK_UNTIMED ? DBK_ZONE_FLOAT : value_zone(params, utc, bad);
+    if (*nw >= WHEN_MAX) {
+        if (!p->scan) {
+            p->full = true;
+        }
+        return true;
+    }
+    s_when[(*nw)++] = (when_t){d, m, (uint8_t)z, (uint8_t)kind};
+    return true;
+}
+
+static bool add_when_list(parse_t *p, int *nw, int kind, const char *params, const char *v,
+                          bool *bad)
+{
+    char type[16];
+    if (vt_param(params, "VALUE", type, sizeof(type)) && !strcmp(type, "PERIOD")) {
+        return false; /* RDATE periods: kept, not shown */
+    }
+    while (*v) {
+        if (!add_when(p, nw, kind, params, v, bad)) {
+            return false;
+        }
+        v = strchr(v, ',');
+        v = v ? v + 1 : "";
+    }
+    return true;
+}
+
+static uint8_t map_freq(int f)
+{
+    switch (f) {
+    case DBK_R_YEARLY: return DBK_YEARLY;
+    case DBK_R_MONTHLY: return DBK_MONTHLY;
+    case DBK_R_WEEKLY: return DBK_WEEKLY;
+    default: return DBK_DAILY;
+    }
+}
+
+/* COUNT: the last start date, found by counting from DTSTART. */
+static void apply_count(dbk_event_t *e, int32_t count)
+{
+    if (count > 3000) {
+        return; /* runs for years: treat as open-ended */
+    }
+    int32_t d = e->day, last = e->day;
+    for (int32_t i = 1; i < count; i++) {
+        d = dbk_next_start(e, d + 1);
+        if (d == DBK_NO_DAY) {
+            break;
+        }
+        last = d;
+    }
+    e->until = last;
 }
 
 /* Reads one VEVENT (BEGIN line already read). */
@@ -583,15 +1062,16 @@ static void parse_event(parse_t *p)
     e.raw_off = r->start;
     e.ex_i = (uint16_t)*p->ex_n;
     e.x_i = (uint16_t)s.rg_n;
+    p->rid = DBK_NO_DAY;
     for (int i = 0; i < DBK_T_COUNT; i++) {
         if (p->text[i]) {
             p->text[i][0] = '\0';
         }
     }
     int ex_start = *p->ex_n, rg_start = s.rg_n;
-    int32_t end_day = DBK_NO_DAY, dur = 0;
-    int16_t end_min = DBK_UNTIMED;
-    bool has_dur = false, locked = false, ended = false;
+    int32_t dur = 0;
+    int nw = 0, zone = DBK_ZONE_FLOAT;
+    bool has_dur = false, locked = false, ended = false, bad_zone = false;
     int depth = 0; /* inside a nested component */
     uint32_t sub_start = 0;
     bool in_alarm = false, alarm_ok = false;
@@ -640,39 +1120,33 @@ static void parse_event(parse_t *p)
                 locked = true;
             }
         } else if (!strcmp(n, "DTSTART")) {
-            used = parse_when(r->value, &e.day, &e.start);
+            bool utc;
+            used = parse_when(r->value, &e.day, &e.start, &utc);
+            if (used) {
+                zone = e.start == DBK_UNTIMED ? DBK_ZONE_FLOAT
+                                              : value_zone(r->params, utc, &bad_zone);
+            }
         } else if (!strcmp(n, "DTEND")) {
-            used = parse_when(r->value, &end_day, &end_min);
+            used = add_when(p, &nw, W_END, r->params, r->value, &bad_zone);
         } else if (!strcmp(n, "DURATION")) {
             used = has_dur = parse_duration(r->value, &dur);
         } else if (!strcmp(n, "SUMMARY")) {
-            used = text_prop(p, DBK_T_SUMMARY, r->value, &e, &locked);
+            used = text_prop(p, DBK_T_SUMMARY, r->value, &locked);
         } else if (!strcmp(n, "DESCRIPTION")) {
-            used = text_prop(p, DBK_T_NOTE, r->value, &e, &locked);
+            used = text_prop(p, DBK_T_NOTE, r->value, &locked);
         } else if (!strcmp(n, "UID")) {
-            used = text_prop(p, DBK_T_UID, r->value, &e, &locked);
+            used = text_prop(p, DBK_T_UID, r->value, &locked);
         } else if (!strcmp(n, "RRULE")) {
             used = p->text[DBK_T_RRULE] && strlen(r->value) < RRULE_MAX;
             if (used) {
                 snprintf(p->text[DBK_T_RRULE], RRULE_MAX, "%s", r->value);
             }
         } else if (!strcmp(n, "EXDATE")) {
-            used = true;
-            for (const char *v = r->value; *v;) {
-                int32_t d;
-                int16_t t;
-                if (!parse_when(v, &d, &t)) {
-                    used = false;
-                    break;
-                }
-                if (*p->ex_n < p->ex_cap) {
-                    p->ex[(*p->ex_n)++] = d;
-                } else if (!p->scan) {
-                    p->full = true;
-                }
-                v = strchr(v, ',');
-                v = v ? v + 1 : "";
-            }
+            used = add_when_list(p, &nw, W_EX, r->params, r->value, &bad_zone);
+        } else if (!strcmp(n, "RDATE")) {
+            add_when_list(p, &nw, W_RD, r->params, r->value, &bad_zone); /* line kept */
+        } else if (!strcmp(n, "RECURRENCE-ID")) {
+            add_when(p, &nw, W_RID, r->params, r->value, &bad_zone); /* line kept */
         } else if (!strcmp(n, "DTSTAMP") || !strcmp(n, "LAST-MODIFIED")) {
             used = true; /* rewritten when the event is saved */
         }
@@ -694,11 +1168,41 @@ static void parse_event(parse_t *p)
         }
         return;
     }
+    e.zone = (uint8_t)zone;
     e.raw_len = raw_end - e.raw_off;
-    e.ex_n = (uint16_t)(*p->ex_n - ex_start);
     e.x_n = (uint16_t)(s.rg_n - rg_start);
+    /* Dates, now that the event's zone is known: excluded ones, then RDATEs. */
+    int32_t end_day = DBK_NO_DAY;
+    int16_t end_min = DBK_UNTIMED;
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < nw; i++) {
+            when_t w = s_when[i];
+            if ((pass == 0) == (w.kind == W_RD)) {
+                continue;
+            }
+            conv(w.zone, zone, &w.day, &w.min);
+            if (w.kind == W_END) {
+                end_day = w.day;
+                end_min = w.min;
+            } else if (w.kind == W_RID) {
+                p->rid = w.day;
+            } else if (*p->ex_n < p->ex_cap) {
+                p->ex[(*p->ex_n)++] = w.day;
+                if (w.kind == W_EX) {
+                    e.ex_n++;
+                } else if (e.rd_n < 255) {
+                    e.rd_n++;
+                }
+            } else if (!p->scan) {
+                p->full = true;
+            }
+        }
+    }
     if (p->scan) {
         e.ex_i = 0;
+    }
+    if (p->rid != DBK_NO_DAY) {
+        e.flags |= DBK_F_MOVED;
     }
     /* End and span. */
     if (e.start == DBK_UNTIMED) {
@@ -717,19 +1221,29 @@ static void parse_event(parse_t *p)
     const char *rule = p->text[DBK_T_RRULE] ? p->text[DBK_T_RRULE] : "";
     if (*rule) {
         int32_t count;
-        if (!parse_rule(&e, rule, &count)) {
-            e.freq = DBK_NONE;
-            e.until = DBK_FOREVER;
-            e.flags |= DBK_F_CUSTOM;
-        } else if (count > 0) {
-            int32_t d = e.day;
-            for (int32_t i = 1; i < count && d != DBK_NO_DAY; i++) {
-                d = dbk_next_start(&e, d + 1);
+        if (parse_rule(&e, rule, &count)) {
+            if (count > 0) {
+                apply_count(&e, count);
             }
-            e.until = d == DBK_NO_DAY ? e.day : d;
+        } else {
+            char until[40];
+            e.flags |= DBK_F_CUSTOM;
+            e.freq = DBK_NONE;
+            e.interval = 1;
+            e.until = DBK_FOREVER;
+            if (dbk_rule_parse(rule, &p->rule, until, sizeof(until)) &&
+                (!until[0] || apply_until(&e, until))) {
+                e.rule = &p->rule;
+                e.freq = map_freq(p->rule.freq);
+                if (p->rule.count) {
+                    apply_count(&e, p->rule.count);
+                }
+            } else {
+                e.until = DBK_FOREVER; /* not understood: first date only, kept as is */
+            }
         }
     }
-    if (locked) {
+    if (locked || bad_zone) {
         e.flags |= DBK_F_LOCKED;
     }
     if (!p->event(p, &e)) {
@@ -754,6 +1268,8 @@ static void parse_file(parse_t *p)
             in_cal = false;
         } else if (vt_is_begin(r, "VEVENT")) {
             parse_event(p);
+        } else if (p->zones_pass && vt_is_begin(r, "VTIMEZONE")) {
+            parse_vtimezone(p);
         } else {
             if (!r->truncated && !strcmp(r->name, "VERSION")) {
                 s.has_version = true;
@@ -766,6 +1282,25 @@ static void parse_file(parse_t *p)
     if (in_cal) {
         p->broken = true; /* cut short */
     }
+}
+
+/* Inserts a moved date into the hidden list of the event whose dates end the array. */
+static bool add_hidden(int32_t *arr, int *used, int cap, dbk_event_t *e, int32_t day)
+{
+    if (*used >= cap || e->hid_n == 255) {
+        return false;
+    }
+    int pos = e->ex_i + e->ex_n + e->hid_n;
+    memmove(&arr[pos + 1], &arr[pos], (size_t)e->rd_n * sizeof(int32_t));
+    arr[pos] = day;
+    e->hid_n++;
+    (*used)++;
+    return true;
+}
+
+static bool repeats(const dbk_event_t *e)
+{
+    return e->freq != DBK_NONE;
 }
 
 /* ---- Database -------------------------------------------------------------------------- */
@@ -783,7 +1318,26 @@ static bool load_event(parse_t *p, dbk_event_t *e)
     if (e->text == SP_NONE) {
         return false;
     }
+    if (e->rule) {
+        if (s.rule_n < s.rule_cap) {
+            s.rules[s.rule_n] = *e->rule;
+            e->rule = &s.rules[s.rule_n++];
+        } else {
+            e->rule = NULL; /* no room: first date only (the rule is still kept) */
+            e->freq = DBK_NONE;
+        }
+    }
+    if (p->rid != DBK_NO_DAY && s.ov_n < OV_MAX) {
+        s.ov[s.ov_n++] = (override_t){(int16_t)s.n, p->rid};
+    }
     s.ev[s.n++] = *e;
+    return true;
+}
+
+static bool skip_event(parse_t *p, dbk_event_t *e)
+{
+    (void)p;
+    (void)e;
     return true;
 }
 
@@ -803,25 +1357,61 @@ bool dbk_db_init(void)
     s.cap = (int)(room / 4 / sizeof(dbk_event_t));
     s.ex_cap = (int)(room / 32 / sizeof(int32_t));
     s.rg_cap = (int)(room / 16 / sizeof(range_t));
+    s.rule_cap = (int)(room / 24 / sizeof(dbk_rule_t));
     s.ev = os_app_alloc((size_t)s.cap * sizeof(dbk_event_t));
     s.ex = os_app_alloc((size_t)s.ex_cap * sizeof(int32_t));
     s.rg = os_app_alloc((size_t)s.rg_cap * sizeof(range_t));
+    s.rules = os_app_alloc((size_t)s.rule_cap * sizeof(dbk_rule_t));
     s.pool.cap = (uint32_t)os_app_heap_free() - 16;
     s.pool.buf = os_app_alloc(s.pool.cap);
     s.writable = s.pool.buf != NULL;
     return s.pool.buf != NULL;
 }
 
+/* Hides each moved date (RECURRENCE-ID) from its series. */
+static void apply_overrides(void)
+{
+    for (int k = 0; k < s.ov_n; k++) {
+        int o = s.ov[k].idx;
+        const char *uid = sp_get(&s.pool, s.ev[o].text, DBK_T_UID);
+        if (!*uid) {
+            continue;
+        }
+        for (int j = 0; j < s.n; j++) {
+            dbk_event_t *e = &s.ev[j];
+            if (j == o || !repeats(e) || (e->flags & DBK_F_MOVED) ||
+                strcmp(sp_get(&s.pool, e->text, DBK_T_UID), uid) != 0) {
+                continue;
+            }
+            int tot = e->ex_n + e->hid_n + e->rd_n;
+            if (e->ex_i + tot != s.ex_n) {
+                /* Move its dates to the end of the array first. */
+                if (s.ex_n + tot + 1 > s.ex_cap) {
+                    break;
+                }
+                memmove(&s.ex[s.ex_n], &s.ex[e->ex_i], (size_t)tot * sizeof(int32_t));
+                e->ex_i = (uint16_t)s.ex_n;
+                s.ex_n += tot;
+            }
+            add_hidden(s.ex, &s.ex_n, s.ex_cap, e, s.ov[k].day);
+            break;
+        }
+    }
+}
+
 int dbk_db_load(void)
 {
-    s.n = s.ex_n = s.rg_n = s.cal_n = 0;
+    s.n = s.ex_n = s.rg_n = s.cal_n = s.rule_n = s.ov_n = 0;
     s.pool.len = 0;
     s.has_version = false;
     s.had_file = false;
     s.writable = s.pool.buf != NULL;
+    s_zt = &s_db_zones;
+    memset(s_zt, 0, sizeof(*s_zt));
     if (!s.writable) {
         return 0;
     }
+    /* Pass 1: the calendar's time zones, wherever they are in the file. */
     parse_t p;
     memset(&p, 0, sizeof(p));
     int rc = vt_open(&p.r, DBK_FILE, s.line, LINE_CAP);
@@ -834,6 +1424,21 @@ int dbk_db_load(void)
         return 0;
     }
     s.had_file = true;
+    int none = 0;
+    p.scan = true;
+    p.zones_pass = true;
+    p.ex_n = &none;
+    p.event = skip_event;
+    parse_file(&p);
+    vt_close(&p.r);
+
+    /* Pass 2: the events. */
+    memset(&p, 0, sizeof(p));
+    s.has_version = false;
+    if (vt_open(&p.r, DBK_FILE, s.line, LINE_CAP) < 0) {
+        s.writable = false;
+        return 0;
+    }
     for (int i = 0; i < DBK_T_COUNT; i++) {
         p.text[i] = s.tmp[i];
         p.text_cap[i] = s_tmp_cap[i];
@@ -845,6 +1450,7 @@ int dbk_db_load(void)
     p.event = load_event;
     parse_file(&p);
     vt_close(&p.r);
+    apply_overrides();
     if (p.full) {
         LOG_E(TAG, "%s does not fit in memory; %d event(s) shown read-only", DBK_FILE, s.n);
         s.writable = false;
@@ -911,7 +1517,15 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     dbk_event_t e = *proto;
     e.raw_off = e.raw_len = 0;
     e.ex_i = e.ex_n = e.x_i = e.x_n = 0;
+    e.hid_n = e.rd_n = 0;
+    e.rule = NULL;
     e.flags = (uint8_t)((e.flags & DBK_F_NEWRULE) | DBK_F_DIRTY);
+    e.zone = DBK_ZONE_FLOAT;
+    if (e.start != DBK_UNTIMED && tz_device_chosen()) {
+        /* Same wall time: the device's zone is the local time the form showed. */
+        int z = zone_find(tz_zones[tz_device_index()].id);
+        e.zone = (uint8_t)(z < 0 ? DBK_ZONE_FLOAT : z);
+    }
     char uid[48];
     snprintf(uid, sizeof(uid), "%08lx-%04x@pico-pda", (unsigned long)hal_rtc_get(),
              (unsigned)((s.seq++ * 7919u + (unsigned)s.n) & 0xffffu));
@@ -923,76 +1537,164 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     return s.n++;
 }
 
+static void remove_at(int i)
+{
+    memmove(&s.ev[i], &s.ev[i + 1], (size_t)(s.n - i - 1) * sizeof(s.ev[0]));
+    s.n--;
+}
+
 void dbk_db_remove(int i)
 {
-    if (i >= 0 && i < s.n) {
-        memmove(&s.ev[i], &s.ev[i + 1], (size_t)(s.n - i - 1) * sizeof(s.ev[0]));
-        s.n--;
+    dbk_event_t *e = dbk_db_get(i);
+    if (!e) {
+        return;
+    }
+    bool series = repeats(e) || (e->flags & DBK_F_CUSTOM);
+    char uid[UID_MAX];
+    snprintf(uid, sizeof(uid), "%s", sp_get(&s.pool, e->text, DBK_T_UID));
+    remove_at(i);
+    for (int j = s.n - 1; series && uid[0] && j >= 0; j--) {
+        if ((s.ev[j].flags & DBK_F_MOVED) &&
+            !strcmp(sp_get(&s.pool, s.ev[j].text, DBK_T_UID), uid)) {
+            remove_at(j);
+        }
     }
 }
 
 bool dbk_db_exclude(int i, int32_t day)
 {
     dbk_event_t *e = dbk_db_get(i);
-    if (!e || s.ex_n + e->ex_n + 1 > s.ex_cap) {
+    int32_t occ = day;
+    if (!e) {
         return false;
     }
-    /* Copy the event's list to the end, then add the date. */
+    dbk_occurs(e, s.ex, day, NULL, &occ);
+    int tot = e->ex_n + e->hid_n + e->rd_n;
+    if (s.ex_n + tot + 1 > s.ex_cap) {
+        return false;
+    }
+    /* Copy the event's dates to the end, with the new exclusion after the others. */
     int at = s.ex_n;
     memmove(&s.ex[at], &s.ex[e->ex_i], (size_t)e->ex_n * sizeof(int32_t));
-    s.ex[at + e->ex_n] = day;
+    s.ex[at + e->ex_n] = occ;
+    memmove(&s.ex[at + e->ex_n + 1], &s.ex[e->ex_i + e->ex_n],
+            (size_t)(e->hid_n + e->rd_n) * sizeof(int32_t));
     e->ex_i = (uint16_t)at;
     e->ex_n++;
-    s.ex_n = at + e->ex_n;
+    s.ex_n = at + tot + 1;
     e->flags |= DBK_F_DIRTY;
     return true;
 }
 
-int dbk_db_day(int32_t day, int16_t *out, int cap)
+int dbk_db_day(int32_t day, int16_t *out, int16_t *start, int cap)
 {
+    static int16_t keys[128];
+    if (cap > 128) {
+        cap = 128;
+    }
     int n = 0;
     for (int i = 0; i < s.n && n < cap; i++) {
-        if (!dbk_on_day(&s.ev[i], s.ex, day)) {
+        int16_t key;
+        if (!dbk_occurs(&s.ev[i], s.ex, day, &key, NULL)) {
             continue;
         }
         /* Insert: untimed first (file order), then by start time. */
-        int key = s.ev[i].start;
         int j = n;
-        while (j > 0 && s.ev[out[j - 1]].start > key) {
+        while (j > 0 && keys[j - 1] > key) {
             out[j] = out[j - 1];
+            keys[j] = keys[j - 1];
             j--;
         }
         out[j] = (int16_t)i;
+        keys[j] = key;
         n++;
+    }
+    if (start) {
+        memcpy(start, keys, (size_t)n * sizeof(int16_t));
     }
     return n;
 }
 
+static void shift_times(dbk_event_t *e, bool to_local)
+{
+    if (e->start == DBK_UNTIMED || e->zone == DBK_ZONE_FLOAT) {
+        return;
+    }
+    int32_t d = e->day;
+    int16_t m = e->start;
+    if (to_local) {
+        conv(e->zone, DBK_ZONE_FLOAT, &d, &m);
+    } else {
+        conv(DBK_ZONE_FLOAT, e->zone, &d, &m);
+    }
+    e->end = (int16_t)(e->end - e->start + m);
+    e->day = d;
+    e->start = m;
+}
+
+void dbk_to_local(dbk_event_t *e)
+{
+    shift_times(e, true);
+}
+
+void dbk_from_local(dbk_event_t *e)
+{
+    shift_times(e, false);
+}
+
+const char *dbk_zone_name(const dbk_event_t *e)
+{
+    const zone_t *z = zone_at(e->zone);
+    return z ? z->id : "";
+}
+
 /* ---- Saving ---------------------------------------------------------------------------- */
+
+/* "DTSTART" / "DTSTART;TZID=Europe/Paris" for a timed event. */
+static void when_prop(char *out, int cap, const char *prop, const dbk_event_t *e)
+{
+    zone_t *z = zone_at(e->zone);
+    if (z) {
+        bool quote = strpbrk(z->id, ":;,") != NULL;
+        snprintf(out, (size_t)cap, quote ? "%s;TZID=\"%s\"" : "%s;TZID=%s", prop, z->id);
+        if (!z->in_file) {
+            z->write = true; /* the calendar needs its VTIMEZONE */
+        }
+    } else {
+        snprintf(out, (size_t)cap, "%s", prop);
+    }
+}
+
+static void when_value(char *out, int cap, const dbk_event_t *e, int32_t day, int min)
+{
+    fmt_when(out, cap, day, min);
+    if (e->zone == DBK_ZONE_UTC) {
+        size_t n = strlen(out);
+        snprintf(out + n, (size_t)cap - n, "Z");
+    }
+}
 
 static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
 {
-    char a[40], b[40];
+    char a[40], b[40], prop[TZID_MAX + 24];
     const char *uid = sp_get(&s.pool, e->text, DBK_T_UID);
     vt_put_raw(w, "BEGIN", "VEVENT");
     vt_put_text(w, "UID", uid);
-    /* DTSTAMP is in UTC. */
-    int64_t now = hal_rtc_get() - (int64_t)utc_offset_min() * 60;
-    dt_t t;
-    dt_from_secs(now < 0 ? 0 : now, &t);
-    snprintf(a, sizeof(a), "%04d%02d%02dT%02d%02d%02dZ", t.year, t.month, t.day, t.hour, t.min,
-             t.sec);
+    fmt_utc(a, sizeof(a), hal_rtc_get());
     vt_put_raw(w, "DTSTAMP", a);
-    if (e->start == DBK_UNTIMED) {
+    bool untimed = e->start == DBK_UNTIMED;
+    if (untimed) {
         fmt_date(a, sizeof(a), e->day);
         fmt_date(b, sizeof(b), e->day + (e->span ? e->span : 1));
         vt_put_raw(w, "DTSTART;VALUE=DATE", a);
         vt_put_raw(w, "DTEND;VALUE=DATE", b);
     } else {
-        fmt_when(a, sizeof(a), e->day, e->start);
-        fmt_when(b, sizeof(b), e->day, e->end);
-        vt_put_raw(w, "DTSTART", a);
-        vt_put_raw(w, "DTEND", b);
+        when_value(a, sizeof(a), e, e->day, e->start);
+        when_value(b, sizeof(b), e, e->day, e->end);
+        when_prop(prop, sizeof(prop), "DTSTART", e);
+        vt_put_raw(w, prop, a);
+        when_prop(prop, sizeof(prop), "DTEND", e);
+        vt_put_raw(w, prop, b);
     }
     vt_put_text(w, "SUMMARY", sp_get(&s.pool, e->text, DBK_T_SUMMARY));
     const char *note = sp_get(&s.pool, e->text, DBK_T_NOTE);
@@ -1009,12 +1711,17 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
     }
     if (e->ex_n) {
         vt_out_t o;
-        vt_begin(&o, w, e->start == DBK_UNTIMED ? "EXDATE;VALUE=DATE" : "EXDATE");
+        if (untimed) {
+            snprintf(prop, sizeof(prop), "EXDATE;VALUE=DATE");
+        } else {
+            when_prop(prop, sizeof(prop), "EXDATE", e);
+        }
+        vt_begin(&o, w, prop);
         for (int i = 0; i < e->ex_n; i++) {
-            if (e->start == DBK_UNTIMED) {
+            if (untimed) {
                 fmt_date(a, sizeof(a), s.ex[e->ex_i + i]);
             } else {
-                fmt_when(a, sizeof(a), s.ex[e->ex_i + i], e->start);
+                when_value(a, sizeof(a), e, s.ex[e->ex_i + i], e->start);
             }
             if (i) {
                 vt_raw(&o, ",");
@@ -1043,6 +1750,75 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
     vt_put_raw(w, "END", "VEVENT");
 }
 
+static void fmt_offset(char *out, int cap, int east)
+{
+    int a = east < 0 ? -east : east;
+    snprintf(out, (size_t)cap, "%c%02d%02d", east < 0 ? '-' : '+', a / 60, a % 60);
+}
+
+/* One STANDARD/DAYLIGHT block for a yearly change, starting in 1970. */
+static void write_change(fs_writer_t *w, const char *kind, int from, int to,
+                         const tz_change_t *c)
+{
+    char a[40], rule[96];
+    int k = floor_div(c->minute, 1440); /* changes at "24:00" or "26:00" move a day on */
+    int minute = c->minute - k * 1440;
+    int wd = ((c->wday + k) % 7 + 7) % 7;
+    int dim = dt_days_in_month(1970, c->month);
+    /* The day in 1970, then the rule as "weekday on or after day N" when shifted. */
+    int base;
+    if (c->after > 0) {
+        base = c->after;
+    } else {
+        base = c->week == 5 ? dim - 6 : (c->week - 1) * 7 + 1;
+    }
+    int lo = base + k;
+    int d = lo + (wd - dt_weekday(1970, c->month, lo < 1 ? 1 : lo > dim ? dim : lo) + 7) % 7;
+    int n = snprintf(rule, sizeof(rule), "FREQ=YEARLY;BYMONTH=%d;", c->month);
+    if (k == 0 && c->after == 0) {
+        snprintf(rule + n, sizeof(rule) - (size_t)n, "BYDAY=%d%s", c->week == 5 ? -1 : c->week,
+                 s_wd_code[wd]);
+    } else {
+        n += snprintf(rule + n, sizeof(rule) - (size_t)n, "BYMONTHDAY=");
+        bool first = true;
+        for (int i = lo; i < lo + 7; i++) {
+            if (i >= 1 && i <= 31) {
+                n += snprintf(rule + n, sizeof(rule) - (size_t)n, "%s%d", first ? "" : ",", i);
+                first = false;
+            }
+        }
+        snprintf(rule + n, sizeof(rule) - (size_t)n, ";BYDAY=%s", s_wd_code[wd]);
+    }
+    vt_put_raw(w, "BEGIN", kind);
+    fmt_when(a, sizeof(a), dt_days_from_civil(1970, c->month, 1) + d - 1, minute);
+    vt_put_raw(w, "DTSTART", a);
+    fmt_offset(a, sizeof(a), from);
+    vt_put_raw(w, "TZOFFSETFROM", a);
+    fmt_offset(a, sizeof(a), to);
+    vt_put_raw(w, "TZOFFSETTO", a);
+    vt_put_raw(w, "RRULE", rule);
+    vt_put_raw(w, "END", kind);
+}
+
+static void write_vtimezone(fs_writer_t *w, const zone_t *z)
+{
+    char a[16];
+    vt_put_raw(w, "BEGIN", "VTIMEZONE");
+    vt_put_raw(w, "TZID", z->id);
+    if (z->rule.has_dst) {
+        write_change(w, "DAYLIGHT", z->rule.std, z->rule.dst, &z->rule.to_dst);
+        write_change(w, "STANDARD", z->rule.dst, z->rule.std, &z->rule.to_std);
+    } else {
+        vt_put_raw(w, "BEGIN", "STANDARD");
+        vt_put_raw(w, "DTSTART", "19700101T000000");
+        fmt_offset(a, sizeof(a), z->rule.std);
+        vt_put_raw(w, "TZOFFSETFROM", a);
+        vt_put_raw(w, "TZOFFSETTO", a);
+        vt_put_raw(w, "END", "STANDARD");
+    }
+    vt_put_raw(w, "END", "VTIMEZONE");
+}
+
 int dbk_db_save(void)
 {
     if (!s.writable) {
@@ -1052,6 +1828,9 @@ int dbk_db_save(void)
     vt_copy_t c = {.fd = -1};
     if (s.had_file && vt_copy_open(&c, DBK_FILE) < 0) {
         return HAL_FS_EIO;
+    }
+    for (int i = 0; i < s_db_zones.n; i++) {
+        s_db_zones.z[i].write = false;
     }
     fs_writer_t w;
     if (fs_writer_open(&w, DBK_FILE) == 0) {
@@ -1076,6 +1855,11 @@ int dbk_db_save(void)
         for (; ci < s.cal_n; ci++) {
             vt_copy(&c, &w, s.cal[ci].off, s.cal[ci].len);
         }
+        for (int i = 0; i < s_db_zones.n; i++) {
+            if (s_db_zones.z[i].write && s_db_zones.z[i].known) {
+                write_vtimezone(&w, &s_db_zones.z[i]);
+            }
+        }
         vt_put_raw(&w, "END", "VCALENDAR");
     }
     vt_copy_close(&c);
@@ -1088,8 +1872,43 @@ int dbk_db_save(void)
 
 /* ---- Alarm scan ------------------------------------------------------------------------ */
 
+static struct {
+    uint32_t uid;
+    int32_t day;
+} s_scan_ov[SCAN_OV];
+static int s_scan_ov_n;
+
+static uint32_t hash_uid(const char *str)
+{
+    uint32_t h = 2166136261u;
+    while (*str) {
+        h = (h ^ (uint8_t)*str++) * 16777619u;
+    }
+    return h;
+}
+
+static bool scan_note_moved(parse_t *p, dbk_event_t *e)
+{
+    (void)e;
+    if (p->rid != DBK_NO_DAY && s_scan_ov_n < SCAN_OV) {
+        s_scan_ov[s_scan_ov_n].uid = hash_uid(p->text[DBK_T_UID]);
+        s_scan_ov[s_scan_ov_n].day = p->rid;
+        s_scan_ov_n++;
+    }
+    *p->ex_n = 0;
+    return true;
+}
+
 static bool scan_event(parse_t *p, dbk_event_t *e)
 {
+    if (repeats(e) && !(e->flags & DBK_F_MOVED) && s_scan_ov_n) {
+        uint32_t h = hash_uid(p->text[DBK_T_UID]);
+        for (int i = 0; i < s_scan_ov_n; i++) {
+            if (s_scan_ov[i].uid == h) {
+                add_hidden(p->ex, p->ex_n, p->ex_cap, e, s_scan_ov[i].day);
+            }
+        }
+    }
     int64_t t = dbk_next_alarm(e, p->ex, p->now);
     if (t >= 0 && t == p->best) {
         p->same++;
@@ -1098,7 +1917,7 @@ static bool scan_event(parse_t *p, dbk_event_t *e)
         p->same = 0;
         /* "Summary\n10:00 am" (or the date for an untimed event): the alert's text. */
         dt_t when;
-        dt_from_secs(t + (int64_t)e->alarm * 60, &when);
+        dt_from_secs(tz_local(t + (int64_t)e->alarm * 60), &when);
         char tm[20];
         if (e->start == DBK_UNTIMED) {
             dt_format_date_wday(when.year, when.month, when.day, tm, sizeof(tm));
@@ -1109,49 +1928,60 @@ static bool scan_event(parse_t *p, dbk_event_t *e)
                  p->text[DBK_T_SUMMARY][0] ? p->text[DBK_T_SUMMARY] : "Event");
         snprintf(p->when, sizeof(p->when), "%s", tm);
     }
-    *p->ex_n = 0; /* exclusions are per event here */
+    *p->ex_n = 0; /* dates are per event here */
     return true;
 }
 
 int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
 {
-    static char line[SCAN_LINE], summary[48], rule[RRULE_MAX];
+    static char line[SCAN_LINE], summary[48], rule[RRULE_MAX], uid[64];
     static int32_t ex[SCAN_EX];
     static int ex_n;
     static parse_t p;
-    memset(&p, 0, sizeof(p));
     label[0] = '\0';
-    if (vt_open(&p.r, DBK_FILE, line, sizeof(line)) < 0) {
-        return -1;
-    }
-    p.scan = true;
-    p.text[DBK_T_SUMMARY] = summary;
-    p.text_cap[DBK_T_SUMMARY] = sizeof(summary);
-    p.text[DBK_T_RRULE] = rule;
-    p.text_cap[DBK_T_RRULE] = sizeof(rule);
-    ex_n = 0;
-    p.ex = ex;
-    p.ex_n = &ex_n;
-    p.ex_cap = SCAN_EX;
-    p.event = scan_event;
-    p.now = now;
-    p.best = -1;
-    p.label = label;
-    p.label_cap = cap;
+    zones_t *keep_zt = s_zt;
     bool keep_version = s.has_version;
     int keep_rg = s.rg_n;
-    parse_file(&p);
-    s.has_version = keep_version; /* the scan must not disturb a loaded database */
-    s.rg_n = keep_rg;
-    vt_close(&p.r);
-    if (p.best >= 0) {
-        char more[8] = "";
-        if (p.same) {
-            snprintf(more, sizeof(more), " +%d", p.same);
+    s_zt = &s_scan_zones;
+    memset(s_zt, 0, sizeof(*s_zt));
+    s_scan_ov_n = 0;
+    int64_t best = -1;
+    /* Pass 1 finds the zones and moved dates; pass 2 the alarms. */
+    for (int pass = 0; pass < 2; pass++) {
+        memset(&p, 0, sizeof(p));
+        if (vt_open(&p.r, DBK_FILE, line, sizeof(line)) < 0) {
+            break;
         }
-        snprintf(label, (size_t)cap, "%s%s\n%s", p.summary, more, p.when);
+        p.scan = true;
+        p.zones_pass = pass == 0;
+        p.text[DBK_T_UID] = uid;
+        p.text_cap[DBK_T_UID] = sizeof(uid);
+        p.text[DBK_T_SUMMARY] = summary;
+        p.text_cap[DBK_T_SUMMARY] = sizeof(summary);
+        p.text[DBK_T_RRULE] = rule;
+        p.text_cap[DBK_T_RRULE] = sizeof(rule);
+        ex_n = 0;
+        p.ex = ex;
+        p.ex_n = &ex_n;
+        p.ex_cap = SCAN_EX;
+        p.event = pass == 0 ? scan_note_moved : scan_event;
+        p.now = now;
+        p.best = -1;
+        parse_file(&p);
+        vt_close(&p.r);
+        if (pass == 1 && p.best >= 0) {
+            best = p.best;
+            char more[8] = "";
+            if (p.same) {
+                snprintf(more, sizeof(more), " +%d", p.same);
+            }
+            snprintf(label, (size_t)cap, "%s%s\n%s", p.summary, more, p.when);
+        }
     }
-    return p.best;
+    s_zt = keep_zt; /* the scan must not disturb a loaded database */
+    s.has_version = keep_version;
+    s.rg_n = keep_rg;
+    return best;
 }
 
 static void alarm_fired(void)

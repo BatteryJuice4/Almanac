@@ -15,6 +15,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/cfg.c
     ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/os/alarm.c
+    ${PDA_FIRMWARE_DIR}/os/tz.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
@@ -39,6 +40,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/todo/todo_db.c
     ${PDA_FIRMWARE_DIR}/apps/datebook/datebook.c
     ${PDA_FIRMWARE_DIR}/apps/datebook/dbk_db.c
+    ${PDA_FIRMWARE_DIR}/apps/datebook/dbk_rule.c
     ${PDA_FIRMWARE_DIR}/apps/address/address.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c

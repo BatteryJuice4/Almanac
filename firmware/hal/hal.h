@@ -46,7 +46,7 @@ void hal_lcd_flush(const uint8_t *fb, int y0, int y1);
 /* Monotonic milliseconds since boot. */
 uint64_t hal_time_ms(void);
 
-/* Wall-clock time, seconds since 1970-01-01 00:00:00 local time (no time zones on a PDA). */
+/* Wall-clock time, seconds since 1970-01-01 00:00:00 UTC (os/tz.c gives local time). */
 int64_t hal_rtc_get(void);
 void hal_rtc_set(int64_t seconds);
 

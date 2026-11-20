@@ -34,7 +34,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 
 | Option | Meaning |
 |---|---|
-| `--headless` | No window. Time is virtual (starts at 0 ms; wall clock starts 2026-01-01 00:00:00), so runs are deterministic. Exits when the script ends. |
+| `--headless` | No window. Time is virtual (starts at 0 ms; wall clock starts 2026-01-01 00:00:00 UTC), so runs are deterministic. With a window, the clock is the host's, shown in the zone set in Settings (UTC until one is chosen). Exits when the script ends. |
 | `--script FILE` | Scripted input (works with or without a window). |
 | `--screenshot FILE` | Save the panel as PNG on exit. |
 | `--app NAME` | First app to run (default `launcher`; names in `firmware/apps/apps.c`). |
@@ -66,8 +66,8 @@ of earlier input.
 | `wait MS` | Advance time (virtual in headless mode) |
 | `mode mono\|color` | Switch the color mode |
 | `backlight PCT` | Set the simulated brightness wheel |
-| `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC |
-| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
+| `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
+| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync, making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

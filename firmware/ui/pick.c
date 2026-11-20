@@ -5,6 +5,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/os.h"
+#include "os/tz.h"
 #include "ui/form.h"
 
 /* Runs `f` as a modal form: events go to `handle` until it returns false. */
@@ -99,7 +100,7 @@ static void draw_day(int day, bool pressed)
     ui_fb_fill_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2,
                     ui_role(sel ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
     int ty, tm, td;
-    dt_civil_from_days(dt_day_of(hal_rtc_get()), &ty, &tm, &td);
+    dt_civil_from_days(dt_day_of(tz_now()), &ty, &tm, &td);
     if (ty == s_y && tm == s_m && td == day) {
         ui_fb_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, ui_role(UI_ROLE_FRAME));
     }
@@ -215,7 +216,7 @@ static bool date_handle(const evt_t *e)
             s_chosen = true;
             return false;
         } else if (e->ctl.id == ID_D_TODAY) {
-            dt_civil_from_days(dt_day_of(hal_rtc_get()), &s_y, &s_m, &s_d);
+            dt_civil_from_days(dt_day_of(tz_now()), &s_y, &s_m, &s_d);
             s_chosen = true;
             return false;
         } else if (e->ctl.id == ID_D_CANCEL) {

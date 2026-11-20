@@ -110,18 +110,15 @@ void sim_advance_time(uint32_t ms)
     s_virtual_ms += ms;
 }
 
-static int64_t host_local_seconds(void)
+static int64_t host_utc_seconds(void)
 {
-    time_t now = time(NULL);
-    struct tm lt;
-    localtime_r(&now, &lt);
-    return (int64_t)now + lt.tm_gmtoff;
+    return (int64_t)time(NULL);
 }
 
 int64_t hal_rtc_get(void)
 {
     int64_t base =
-        g_sim.headless ? HEADLESS_EPOCH + (int64_t)(s_virtual_ms / 1000) : host_local_seconds();
+        g_sim.headless ? HEADLESS_EPOCH + (int64_t)(s_virtual_ms / 1000) : host_utc_seconds();
     return base + s_rtc_offset;
 }
 

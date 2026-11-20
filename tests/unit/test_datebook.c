@@ -6,6 +6,7 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/tz.h"
 #include "test.h"
 #include "test_data.h"
 
@@ -84,10 +85,192 @@ static const char *s_file =
     "END:VEVENT\r\n"
     "END:VCALENDAR\r\n";
 
+static const char *s_zoned =
+    "BEGIN:VCALENDAR\r\n"
+    "VERSION:2.0\r\n"
+    "BEGIN:VEVENT\r\n"
+    "UID:z1\r\n"
+    "DTSTART;TZID=\"Eastern Standard Time\":20261117T090000\r\n"
+    "DTEND;TZID=\"Eastern Standard Time\":20261117T100000\r\n"
+    "RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20261222T140000Z\r\n"
+    "EXDATE;TZID=\"Eastern Standard Time\":20261201T090000\r\n"
+    "RDATE;TZID=\"Eastern Standard Time\":20261119T090000\r\n"
+    "SUMMARY:NY call\r\n"
+    "BEGIN:VALARM\r\n"
+    "ACTION:DISPLAY\r\n"
+    "TRIGGER:-PT10M\r\n"
+    "END:VALARM\r\n"
+    "END:VEVENT\r\n"
+    "BEGIN:VEVENT\r\n"
+    "UID:z1\r\n"
+    "RECURRENCE-ID;TZID=\"Eastern Standard Time\":20261124T090000\r\n"
+    "DTSTART;TZID=\"Eastern Standard Time\":20261124T113000\r\n"
+    "DTEND;TZID=\"Eastern Standard Time\":20261124T123000\r\n"
+    "SUMMARY:NY call (moved)\r\n"
+    "END:VEVENT\r\n"
+    "BEGIN:VEVENT\r\n"
+    "UID:z2\r\n"
+    "DTSTART;TZID=America/New_York:20270302T090000\r\n"
+    "DURATION:PT1H\r\n"
+    "RRULE:FREQ=WEEKLY;COUNT=5\r\n"
+    "SUMMARY:Spring call\r\n"
+    "END:VEVENT\r\n"
+    "BEGIN:VTIMEZONE\r\n"
+    "TZID:Eastern Standard Time\r\n"
+    "BEGIN:STANDARD\r\n"
+    "DTSTART:16010101T020000\r\n"
+    "TZOFFSETFROM:-0400\r\n"
+    "TZOFFSETTO:-0500\r\n"
+    "RRULE:FREQ=YEARLY;BYDAY=1SU;BYMONTH=11\r\n"
+    "END:STANDARD\r\n"
+    "BEGIN:DAYLIGHT\r\n"
+    "DTSTART:16010101T020000\r\n"
+    "TZOFFSETFROM:-0500\r\n"
+    "TZOFFSETTO:-0400\r\n"
+    "RRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\n"
+    "END:DAYLIGHT\r\n"
+    "END:VTIMEZONE\r\n"
+    "END:VCALENDAR\r\n";
+
+static int16_t local_start(int ev, int32_t day)
+{
+    int16_t st = -2;
+    if (!dbk_occurs(dbk_db_get(ev), NULL, day, &st, NULL)) {
+        return -3;
+    }
+    return st;
+}
+
+/* Time zones, RDATE, moved dates, and VTIMEZONEs written for the device's zone. */
+static void test_zones(void)
+{
+    static char out[8192];
+    int16_t idx[16], st[16];
+    tz_set_device(tz_find("Europe/Berlin"));
+    CHECK_EQ(fs_write_file(DBK_FILE, s_zoned, (int)strlen(s_zoned)), 0);
+    CHECK_EQ(dbk_db_load(), 3);
+    CHECK(dbk_db_writable());
+    int ny = find("NY call"), mv = find("NY call (moved)"), sp = find("Spring call");
+    dbk_event_t *e = dbk_db_get(ny);
+    CHECK(e->zone >= 2);
+    CHECK(!strcmp(dbk_zone_name(e), "Eastern Standard Time"));
+    CHECK_EQ(e->start, 9 * 60); /* kept in its own zone */
+    CHECK_EQ(e->until, D(2026, 12, 22));
+    /* 9:00 New York is 15:00 in Berlin (the VTIMEZONE comes after the events). */
+    int n = dbk_db_day(D(2026, 11, 17), idx, st, 16);
+    CHECK_EQ(n, 1);
+    CHECK_EQ(st[0], 15 * 60);
+    n = dbk_db_day(D(2026, 11, 19), idx, st, 16); /* RDATE (a Thursday) */
+    CHECK(n == 1 && idx[0] == ny && st[0] == 15 * 60);
+    CHECK_EQ(dbk_db_day(D(2026, 12, 1), idx, NULL, 16), 0); /* EXDATE */
+    CHECK_EQ(dbk_db_day(D(2026, 12, 22), idx, NULL, 16), 1);
+    CHECK_EQ(dbk_db_day(D(2026, 12, 29), idx, NULL, 16), 0); /* after UNTIL */
+    /* Nov 24 moved to 11:30 New York: only the moved one shows, at 17:30. */
+    n = dbk_db_day(D(2026, 11, 24), idx, st, 16);
+    CHECK_EQ(n, 1);
+    CHECK_EQ(idx[0], mv);
+    CHECK_EQ(st[0], 17 * 60 + 30);
+    CHECK(dbk_db_get(mv)->flags & DBK_F_MOVED);
+
+    /* The US changes clocks two weeks before Europe: 15:00, then 14:00, then 15:00. */
+    CHECK(!strcmp(dbk_zone_name(dbk_db_get(sp)), "America/New_York"));
+    CHECK_EQ(local_start(sp, D(2027, 3, 9)), 15 * 60);
+    CHECK_EQ(local_start(sp, D(2027, 3, 16)), 14 * 60);
+    CHECK_EQ(local_start(sp, D(2027, 3, 23)), 14 * 60);
+    CHECK_EQ(local_start(sp, D(2027, 3, 30)), 15 * 60);
+    CHECK_EQ(dbk_db_get(sp)->until, D(2027, 3, 30)); /* COUNT=5 */
+
+    /* Alarms skip the moved date and the excluded one; the label is in Berlin time. */
+    int64_t now = (int64_t)D(2026, 11, 24) * 86400; /* 00:00 UTC */
+    int64_t want = (int64_t)D(2026, 12, 8) * 86400 + 13 * 3600 + 50 * 60;
+    CHECK_EQ(dbk_next_alarm(dbk_db_get(ny), NULL, now) > 0, 1);
+    char label[40];
+    CHECK_EQ(dbk_scan_next_alarm(now, label, sizeof(label)), want);
+    CHECK(!strcmp(label, "NY call\n3:00 pm"));
+
+    /* Editing in local time keeps the event's zone. */
+    dbk_event_t w = *dbk_db_get(sp);
+    dbk_to_local(&w);
+    CHECK_EQ(w.start, 15 * 60);
+    w.start = 16 * 60; /* 16:00 Berlin = 10:00 New York */
+    w.end = 17 * 60;
+    dbk_from_local(&w);
+    CHECK_EQ(w.start, 10 * 60);
+    CHECK_EQ(w.day, D(2027, 3, 2));
+    *dbk_db_get(sp) = w;
+    CHECK(dbk_db_set_text(sp, "Spring call", ""));
+
+    /* A new event gets the device's zone; both built-in zones get a VTIMEZONE. */
+    dbk_event_t x;
+    memset(&x, 0, sizeof(x));
+    x.day = D(2026, 11, 30);
+    x.start = 8 * 60;
+    x.end = 9 * 60;
+    x.alarm = DBK_NO_ALARM;
+    x.span = 1;
+    x.until = DBK_FOREVER;
+    CHECK(dbk_db_add(&x, "Local", "") >= 0);
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK(strstr(out, "DTSTART;TZID=America/New_York:20270302T100000\r\n"
+                      "DTEND;TZID=America/New_York:20270302T110000\r\n"));
+    CHECK(strstr(out, "RRULE:FREQ=WEEKLY;COUNT=5\r\n"));
+    CHECK(strstr(out, "DTSTART;TZID=Europe/Berlin:20261130T080000\r\n"));
+    CHECK(strstr(out, "BEGIN:VTIMEZONE\r\nTZID:America/New_York\r\n"
+                      "BEGIN:DAYLIGHT\r\nDTSTART:19700308T020000\r\nTZOFFSETFROM:-0500\r\n"
+                      "TZOFFSETTO:-0400\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\n"
+                      "END:DAYLIGHT\r\nBEGIN:STANDARD\r\nDTSTART:19701101T020000\r\n"
+                      "TZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\n"
+                      "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nEND:STANDARD\r\n"
+                      "END:VTIMEZONE\r\n"));
+    CHECK(strstr(out, "TZID:Europe/Berlin\r\nBEGIN:DAYLIGHT\r\nDTSTART:19700329T020000\r\n"));
+    CHECK(strstr(out, "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\n"));
+    CHECK(strstr(out, "TZID:Eastern Standard Time\r\nBEGIN:STANDARD\r\n")); /* kept as is */
+    CHECK(strstr(out, "RECURRENCE-ID;TZID=\"Eastern Standard Time\":20261124T090000\r\n"));
+    /* Reloaded: the zones now come from the file, with the same results. */
+    CHECK_EQ(dbk_db_count(), 4);
+    sp = find("Spring call");
+    CHECK_EQ(local_start(sp, D(2027, 3, 16)), 15 * 60);
+    CHECK_EQ(local_start(sp, D(2027, 3, 30)), 16 * 60);
+    /* Saving again adds no second VTIMEZONE. */
+    CHECK(dbk_db_set_text(find("Local"), "Local 2", ""));
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    const char *first = strstr(out, "TZID:Europe/Berlin\r\nBEGIN");
+    CHECK(first && !strstr(first + 1, "TZID:Europe/Berlin\r\nBEGIN"));
+
+    /* Moving the device: floating times stay, zoned ones follow. */
+    tz_set_device(tz_find("America/New_York"));
+    CHECK_EQ(local_start(sp, D(2027, 3, 16)), 10 * 60);
+    CHECK_EQ(local_start(find("Local 2"), D(2026, 11, 30)), 2 * 60);
+
+    /* Deleting a series removes its moved dates. */
+    dbk_db_remove(find("NY call"));
+    CHECK_EQ(find("NY call (moved)"), -1);
+
+    /* A change "the Friday after the 4th Thursday at 02:00" survives the round trip:
+     * in 2024 that is Mar 29, while the 4th Friday would be Mar 22. */
+    tz_set_device(tz_find("Asia/Jerusalem"));
+    hal_fs_remove(DBK_FILE);
+    CHECK_EQ(dbk_db_load(), 0);
+    x.day = D(2024, 3, 25);
+    x.start = 4 * 60;
+    x.end = 5 * 60;
+    CHECK_EQ(dbk_db_add(&x, "Check", ""), 0);
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK(strstr(out, "RRULE:FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=23,24,25,26,27,28,29;BYDAY=FR\r\n"));
+    tz_set_device(0); /* UTC */
+    CHECK_EQ(dbk_db_load(), 1);
+    CHECK_EQ(local_start(0, D(2024, 3, 25)), 2 * 60); /* still standard time, UTC+2 */
+    tz_set_device(tz_find("Europe/Berlin"));
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
-    cfg_set_int("clock.utc_offset", 60); /* UTC+1 */
+    cfg_set_str("clock.tz", "Europe/Berlin"); /* UTC+1 in November */
+    tz_init();
     CHECK(dbk_db_init());
     fs_mkdirs(FS_DATA_DIR);
 
@@ -126,10 +309,10 @@ int main(int argc, char **argv)
     CHECK_EQ(e->alarm, DBK_NO_ALARM);
     CHECK_EQ(e->until, D(2026, 11, 18)); /* 2, 4, 9, 11, 16, 18 Nov */
     int16_t idx[16];
-    int n = dbk_db_day(D(2026, 11, 2), idx, 16);
+    int n = dbk_db_day(D(2026, 11, 2), idx, NULL, 16);
     CHECK(n == 1 && idx[0] == su);
-    CHECK_EQ(dbk_db_day(D(2026, 11, 4), idx, 16), 0); /* excluded */
-    CHECK_EQ(dbk_db_day(D(2026, 11, 3), idx, 16), 0);
+    CHECK_EQ(dbk_db_day(D(2026, 11, 4), idx, NULL, 16), 0); /* excluded */
+    CHECK_EQ(dbk_db_day(D(2026, 11, 3), idx, NULL, 16), 0);
 
     /* Yearly on Feb 29: leap years only. */
     int ld = find("Leap day");
@@ -137,22 +320,32 @@ int main(int argc, char **argv)
     CHECK_EQ(dbk_next_start(e, D(2025, 1, 1)), D(2028, 2, 29));
     CHECK(!dbk_starts_on(e, D(2027, 2, 28)));
 
-    /* UTC times moved by the offset; last Tuesday of the month. */
+    /* UTC times keep UTC, shown in local time; last Tuesday of the month. */
     int cn = find("Club night");
     e = dbk_db_get(cn);
-    CHECK_EQ(e->start, 19 * 60 + 30);
+    CHECK_EQ(e->zone, DBK_ZONE_UTC);
+    CHECK_EQ(e->start, 18 * 60 + 30);
+    int16_t st;
+    CHECK(dbk_occurs(e, NULL, D(2026, 11, 24), &st, NULL));
+    CHECK_EQ(st, 19 * 60 + 30);
     CHECK_EQ(e->mweek, -1);
     CHECK(dbk_starts_on(e, D(2026, 11, 24)));
     CHECK(dbk_starts_on(e, D(2026, 12, 29)));
     CHECK(!dbk_starts_on(e, D(2026, 12, 22)));
     CHECK_EQ(dbk_next_start(e, D(2027, 2, 24)), DBK_NO_DAY); /* last Tue Feb 2027 = 23rd */
 
-    /* A rule we do not handle: first date only. */
+    /* A rule the form cannot edit: shown in full (first Thursday of each month). */
     int od = find("Odd rule");
     e = dbk_db_get(od);
     CHECK(e->flags & DBK_F_CUSTOM);
+    CHECK(e->rule != NULL);
     CHECK(dbk_starts_on(e, D(2026, 11, 5)));
-    CHECK(!dbk_starts_on(e, D(2026, 12, 3)));
+    CHECK(dbk_starts_on(e, D(2026, 12, 3)));
+    CHECK(!dbk_starts_on(e, D(2026, 12, 10)));
+    CHECK_EQ(dbk_next_start(e, D(2026, 12, 4)), D(2027, 1, 7));
+    char rt[32];
+    dbk_rule_text(e, rt, sizeof(rt));
+    CHECK(!strcmp(rt, "Monthly (custom)"));
 
     /* Day listing: untimed first, then by time. */
     dbk_event_t x;
@@ -166,12 +359,12 @@ int main(int argc, char **argv)
     x.until = DBK_FOREVER;
     int nw = dbk_db_add(&x, "Breakfast", "");
     CHECK_EQ(nw, 6);
-    n = dbk_db_day(D(2026, 11, 24), idx, 16);
+    n = dbk_db_day(D(2026, 11, 24), idx, NULL, 16);
     CHECK_EQ(n, 3);
     CHECK(idx[0] == ts && idx[1] == nw && idx[2] == cn);
 
     /* Alarms: the earliest after now, across events. */
-    int64_t now = dt_to_secs(&(dt_t){.year = 2026, .month = 11, .day = 20, .hour = 8});
+    int64_t now = tz_utc(dt_to_secs(&(dt_t){.year = 2026, .month = 11, .day = 20, .hour = 8}));
     CHECK_EQ(dbk_next_alarm(dbk_db_get(rv), NULL, now), now + 45 * 60);
     CHECK_EQ(dbk_next_alarm(dbk_db_get(rv), NULL, now + 45 * 60), -1);
 
@@ -193,7 +386,8 @@ int main(int argc, char **argv)
     CHECK(strstr(out, "BEGIN:VTODO\r\nSUMMARY:not an event\r\nEND:VTODO\r\n"));
     CHECK(strstr(out, "Odd rule") == NULL);
     /* Changed: written from fields, unknown lines kept. */
-    CHECK(strstr(out, "DTSTART:20261120T100000\r\nDTEND:20261120T110000\r\n"
+    CHECK(strstr(out, "DTSTART;TZID=Europe/Berlin:20261120T100000\r\n"
+                      "DTEND;TZID=Europe/Berlin:20261120T110000\r\n"
                       "SUMMARY:Design review\r\nDESCRIPTION:Bring samples\r\n"
                       "LOCATION:Room 4\r\nBEGIN:VALARM\r\n"));
     CHECK(strstr(out, "TRIGGER:-PT15M\r\n"));
@@ -207,14 +401,15 @@ int main(int argc, char **argv)
     /* Reloaded from the new file, same events in the same order. */
     CHECK_EQ(find("Design review"), rv);
     CHECK_EQ(dbk_db_get(find("Design review"))->start, 10 * 60);
-    CHECK_EQ(dbk_db_day(D(2026, 11, 9), idx, 16), 0);
+    CHECK_EQ(dbk_db_day(D(2026, 11, 9), idx, NULL, 16), 0);
     CHECK_EQ(find("Breakfast"), 5);
 
     /* The alarm scan (no database) agrees. */
     char label[40];
     CHECK_EQ(dbk_scan_next_alarm(now, label, sizeof(label)), now + 105 * 60);
     CHECK(!strcmp(label, "Design review\n10:00 am"));
-    int64_t b = dt_to_secs(&(dt_t){.year = 2026, .month = 11, .day = 24, .hour = 6, .min = 55});
+    int64_t b =
+        tz_utc(dt_to_secs(&(dt_t){.year = 2026, .month = 11, .day = 24, .hour = 6, .min = 55}));
     CHECK_EQ(dbk_scan_next_alarm(now + 2 * 3600, label, sizeof(label)), b);
     CHECK(!strcmp(label, "Breakfast\n7:00 am"));
 
@@ -240,6 +435,8 @@ int main(int argc, char **argv)
     CHECK_EQ(dbk_db_count(), 1);
     CHECK(!strcmp(dbk_db_text(0, DBK_T_SUMMARY), "Board, meeting; agenda"));
     CHECK(dbk_starts_on(dbk_db_get(0), D(2026, 12, 8)));
+
+    test_zones();
 
     /* Damaged: never overwritten. */
     const char *bad = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20261120\r\n";

@@ -1,6 +1,6 @@
 /*
- * dt.h — calendar arithmetic on the RTC's clock (seconds since 1970-01-01 local time;
- * there are no time zones on the device). Proleptic Gregorian, years 1970..9999.
+ * dt.h — calendar arithmetic on local time (seconds since 1970-01-01, as os/tz.h gives
+ * from the RTC's UTC). Proleptic Gregorian, years 1970..9999.
  */
 #ifndef PDA_OS_DT_H
 #define PDA_OS_DT_H

@@ -40,7 +40,7 @@ bool alarm_check(void);
 void alarm_set_rearm(alarm_slot_t slot, void (*rearm)(void));
 void alarm_rearm_all(void);
 
-/* Next time-of-day `minute` (0..1439) strictly after `now`. */
+/* Next local time-of-day `minute` (0..1439) strictly after `now` (both UTC seconds). */
 int64_t alarm_next_daily(int64_t now, int minute);
 
 #endif

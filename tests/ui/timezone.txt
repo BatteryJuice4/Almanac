@@ -1,0 +1,24 @@
+# themes: both
+# Time zones: Settings picks the device's zone, and the Date Book shows each event at its
+# local time. A 9:00 New York meeting, a 14:00 UTC call and a floating 12:00 lunch, seen
+# from Los Angeles in winter: 6:00, 6:00 and 12:00. A custom rule (last weekday of the
+# month) shows on every date it makes.
+settime 2026-11-30T20:00          # UTC (no zone yet): noon in Los Angeles
+putfile /flash/data/datebook.ics BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:t1\nDTSTART;TZID=America/New_York:20261130T090000\nDTEND;TZID=America/New_York:20261130T100000\nSUMMARY:New York meeting\nEND:VEVENT\nBEGIN:VEVENT\nUID:t2\nDTSTART:20261130T140000Z\nDTEND:20261130T143000Z\nSUMMARY:UTC call\nEND:VEVENT\nBEGIN:VEVENT\nUID:t3\nDTSTART:20261130T120000\nDTEND:20261130T130000\nSUMMARY:Lunch (floating)\nEND:VEVENT\nBEGIN:VEVENT\nUID:t4\nDTSTART;VALUE=DATE:20261030\nRRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1\nSUMMARY:Month-end report\nEND:VEVENT\nEND:VCALENDAR\n
+key app1
+check timezone_utc_$THEME     # 14:00, 14:00 and 12:00 in UTC
+key home
+tap 30 180                  # Settings
+tap 150 84                  # Time zone popup
+tap 120 149                 # Los Angeles
+check timezone_settings_$THEME
+key app1
+check timezone_la_$THEME
+tap 120 43                  # the New York meeting
+check timezone_event_$THEME
+tap 70 229                  # Cancel
+tap 120 27                  # the month-end report: a rule the form cannot make
+check timezone_custom_$THEME
+tap 70 229                  # Cancel
+tap 60 229                  # Month
+check timezone_month_$THEME

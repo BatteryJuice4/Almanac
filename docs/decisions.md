@@ -55,28 +55,51 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   A record with a property too long to edit, or (vCard) in quoted-printable or another
   charset, is view-only instead of being cut. Like todo.json, a file that doesn't parse
   or doesn't fit in memory is shown read-only and never overwritten. Both databases
-  size themselves to whatever app heap is free (on the Pico 2 W about 230 events with
-  27 KB of text, or 300 cards with 29 KB), so PSRAM later raises the limits with no code
-  change.
+  size themselves to whatever app heap is free (on the Pico 2 W about 210 events, up to
+  21 of them with custom repeat rules, and 25 KB of text; or 300 cards with 29 KB), so
+  PSRAM later raises the limits with no code change.
 - **Date Book** (`data/datebook.ics`, iCalendar 2.0). Day view with 8:00-6:00 slots in
   12-hour form, untimed events first (diamond), a week bar in the title row, and a month
   view. Event details: description, date and time (pickers), alarm, repeat
   (None/Daily/Weekly/Monthly by date/Yearly), and note.
-  - Rules understood: FREQ, INTERVAL, UNTIL, COUNT, BYDAY (weekly days, or one
-    monthly "2TU"/"-1FR"), and BYMONTHDAY/BYMONTH equal to the start date. Any other
-    rule is kept as it is, and the event shows on its first date only.
+  - Repeat rules: every RRULE part of RFC 5545 is followed (`dbk_rule.c`): BYDAY with
+    ordinals, BYMONTHDAY/BYMONTH lists, BYYEARDAY, BYWEEKNO, BYSETPOS, WKST, COUNT,
+    UNTIL, and HOURLY/MINUTELY/SECONDLY. The device works in whole days: an event shows
+    on each day with an occurrence, at DTSTART's time (BYHOUR/BYMINUTE don't add more
+    times in a day). RDATE adds dates (PERIOD values are kept, not shown). Rules the
+    form can make (every N days/weeks/months/years, weekdays, monthly "2nd Tuesday")
+    are edited there; any other rule shows as "Monthly (custom)" etc., is kept exactly
+    as written, and is replaced only if the user picks a different repeat. A rule with
+    a list longer than 8 entries, or RSCALE/SKIP (RFC 7529), shows on its first date
+    only and is kept.
   - Deleting one date of a repeating event adds an EXDATE. Editing a repeating event
-    changes every date; moving its date moves the whole series. Overrides of single
-    dates from other calendars (RECURRENCE-ID) aren't merged: they show as separate
-    events.
-  - Times: there are no time zones on the device. TZID times are taken as local time.
-    UTC ("Z") times are shifted by the `clock.utc_offset` setting (minutes east of UTC,
-    default 0, no screen for it yet). Times written by the device are floating local
-    times.
+    changes every date; moving its date moves the whole series. A date moved by another
+    calendar (a VEVENT with the same UID and RECURRENCE-ID) replaces that date of the
+    series; deleting the whole series removes its moved dates too.
+  - Times: see "Time zones" below. Each event keeps its zone (TZID, UTC, or floating);
+    an edited event keeps it, and the form shows and takes device local time.
   - Reminders use the first VALARM whose TRIGGER is relative to the start, before it.
     The next reminder is found by scanning the file with about 1 KB of static memory
     (no app heap), at boot, after one rings, after each save, and after Set Clock (new
     `alarm_rearm_all()`). Two reminders in the same minute show as one, with "+1".
+- **Time zones** (`os/tz.c`). The RTC keeps UTC; everything shown is local time in the
+  device's zone, picked in Settings from 67 built-in zones (saved as `clock.tz`, an IANA
+  name) with today's daylight-saving rules in POSIX TZ form. No zone chosen = UTC, and
+  new events stay floating as before. Past rule changes are not kept (not needed for a
+  calendar's future dates). Changing the zone re-arms every alarm; the daily alarm stays
+  at the same wall time across daylight-saving changes.
+  - Calendar files: a TZID is read from the file's VTIMEZONE (Outlook names like
+    "Eastern Standard Time" work), else from the built-in list by IANA name, else taken
+    as device time. Each date of a repeating event is converted on its own, so a weekly
+    9:00 New York call shows at 15:00 in Berlin, then 14:00 during the two weeks when
+    only the US has changed clocks.
+  - A VTIMEZONE is read as its latest STANDARD/DAYLIGHT rules (a yearly "nth weekday"
+    or "weekday on or after day N" change). Up to 12 zones per file; an event in a 13th
+    zone is view-only so its TZID isn't lost.
+  - New timed events get the device's zone, and a VTIMEZONE for it is added at the end
+    of the calendar if the file has none. UNTIL is written in UTC for zoned events, as
+    RFC 5545 requires.
+  - The `clock.utc_offset` setting is gone.
 - **Address Book** (`data/contacts.vcf`; reads vCard 2.1, 3.0 and 4.0, writes 3.0 for
   new cards).
   - Fields: name parts (N), company (ORG), title, Work/Home/Mobile/Other phone, e-mail,
@@ -88,8 +111,9 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   - The list is in name order (last name, else company), with Look Up. Editing is a
     table of labelled fields edited in place, plus a note page. A card emptied of all
     fields is deleted.
-- **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would) and
-  `reboot`/`powercut`.
+- **Sim scripts** gain `putfile`/`rmfile` (edit storage like a PC would; `putfile` makes
+  missing folders) and `reboot`/`powercut`. `settime` takes local time in the current
+  zone.
 - **Open for Phase 5:** USB mass storage needs a FAT volume, but internal data is on
   LittleFS. Options then: expose only the SD card, or keep a FAT image of the data folder
   for sync. The `/flash/data` path is the only place apps name, so either works.

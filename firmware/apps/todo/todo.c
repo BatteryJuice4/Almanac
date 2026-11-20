@@ -15,6 +15,7 @@
 #include "apps/todo/todo_db.h"
 #include "hal.h"
 #include "os/dt.h"
+#include "os/tz.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 
@@ -128,7 +129,7 @@ static int32_t s_edit_due; /* due date in the item form */
 
 static int32_t today(void)
 {
-    return dt_day_of(hal_rtc_get());
+    return dt_day_of(tz_now());
 }
 
 static void save(void)

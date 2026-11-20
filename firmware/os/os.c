@@ -6,6 +6,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
+#include "os/tz.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
 #include "ui/silk.h"
@@ -78,6 +79,7 @@ void os_init(void)
         LOG_W(TAG, "internal storage unavailable; nothing will be saved");
     }
     cfg_load();
+    tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
 }
 

@@ -14,6 +14,7 @@
 #include "os/evt.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "os/tz.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -236,7 +237,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("bad date/time '%s'", argv[1]);
             return SCRIPT_CONTINUE;
         }
-        hal_rtc_set(secs);
+        hal_rtc_set(tz_utc(secs)); /* scripts give local time */
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "screenshot") == 0 && argc == 2) {

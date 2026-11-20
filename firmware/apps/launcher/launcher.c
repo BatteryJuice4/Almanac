@@ -10,6 +10,7 @@
 #include "apps/apps.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/tz.h"
 #include "ui/form.h"
 
 #define COLS    4
@@ -162,7 +163,7 @@ static void set_top_row(int row)
 /* Redraws the time in the tab and schedules the next refresh at the minute boundary. */
 static void refresh_clock(bool draw)
 {
-    int64_t now = hal_rtc_get();
+    int64_t now = tz_now();
     launcher_format_time(now, s_title, sizeof(s_title));
     if (draw) {
         ui_draw_title(s_title);

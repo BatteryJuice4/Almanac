@@ -1,16 +1,24 @@
 /*
- * settings — system preferences. Phase 3: the display theme (mono or color), which
- * switches live and is saved as "display.color".
+ * settings — system preferences: the display theme (mono or color), which switches live
+ * and is saved as "display.color", and the time zone ("clock.tz", see os/tz.h).
  */
 #include "apps/settings/settings.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "apps/icons.h"
+#include "hal.h"
+#include "os/alarm.h"
 #include "os/cfg.h"
+#include "os/tz.h"
 #include "ui/form.h"
 
-enum { ID_DISPLAY = 1, ID_MONO, ID_COLOR, ID_HINT, ID_VERSION };
+enum { ID_DISPLAY = 1, ID_MONO, ID_COLOR, ID_HINT, ID_TZ_L, ID_TZ, ID_TZ_HINT, ID_VERSION };
+
+static const char *s_tz_items[80];
+static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
+static char s_tz_hint[48];
 
 static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
@@ -18,7 +26,10 @@ static ui_widget_t s_w[] = {
     {ID_COLOR, UI_PUSH, 0, {135, 30, 56, 18}, "Color", NULL, 1, NULL},
     {ID_HINT, UI_LABEL, 0, {80, 52, 156, 11}, "Mono is the classic look.", &ui_font_small, 0,
      NULL},
-    {ID_VERSION, UI_LABEL, UI_F_CENTER, {0, 222, 240, 11}, "Pico PDA - Phase 3 preview",
+    {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 76, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
+    {ID_TZ, UI_POPUP, 0, {80, 76, 150, 16}, "", NULL, 0, &s_tz_list},
+    {ID_TZ_HINT, UI_LABEL, 0, {80, 95, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL},
+    {ID_VERSION, UI_LABEL, UI_F_CENTER, {0, 222, 240, 11}, "Pico PDA - Phase 4 preview",
      &ui_font_small, 0, NULL},
 };
 
@@ -35,9 +46,36 @@ static void sync_buttons(void)
     s_w[2].flags = color ? UI_F_ON : 0;
 }
 
+static void sync_tz(void)
+{
+    int i = tz_device_index();
+    const tz_rule_t *r = tz_device();
+    int now = tz_offset(r, hal_rtc_get());
+    char off[16];
+    tz_format_offset(now, off, sizeof(off));
+    if (!tz_device_chosen()) {
+        snprintf(s_tz_hint, sizeof(s_tz_hint), "Not set: times are kept as UTC.");
+    } else if (r->has_dst) {
+        snprintf(s_tz_hint, sizeof(s_tz_hint), "%s now (%s time).", off,
+                 now == r->dst ? "daylight" : "standard");
+    } else {
+        snprintf(s_tz_hint, sizeof(s_tz_hint), "%s, no daylight saving.", off);
+    }
+    s_tz_list.sel = (int16_t)i;
+    s_w[5].text = tz_zones[i].name; /* a popup choice points the trigger at its item */
+}
+
 static void settings_start(void)
 {
+    if (s_tz_list.count == 0) {
+        for (int i = 0; i < tz_zone_count && i < (int)(sizeof(s_tz_items) / sizeof(s_tz_items[0]));
+             i++) {
+            s_tz_items[i] = tz_zones[i].name;
+            s_tz_list.count++;
+        }
+    }
     sync_buttons();
+    sync_tz();
     ui_form_draw(&s_form);
 }
 
@@ -54,6 +92,12 @@ static void settings_handle(const evt_t *e)
         ui_theme_set_color(color); /* posts EVT_REDRAW */
         cfg_set_bool("display.color", color);
         cfg_save();
+    } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_TZ) {
+        tz_set_device(e->ctl.value);
+        alarm_rearm_all(); /* every alarm's UTC time moves */
+        sync_tz();
+        ui_form_draw_widget(&s_form, ID_TZ);
+        ui_form_draw_widget(&s_form, ID_TZ_HINT);
     }
 }
 

@@ -19,6 +19,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/dt.h"
+#include "os/tz.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 
@@ -41,7 +42,7 @@ static int s_month_y, s_month_m;
 
 typedef struct {
     int16_t ev;  /* event index, or -1 for an empty slot */
-    int16_t min; /* slot time */
+    int16_t min; /* slot time, or the event's local start that day (DBK_UNTIMED) */
 } row_t;
 
 static row_t s_rows[MAX_ROWS];
@@ -55,7 +56,7 @@ static char *s_desc, *s_note; /* on the app heap */
 
 static int32_t today(void)
 {
-    return dt_day_of(hal_rtc_get());
+    return dt_day_of(tz_now());
 }
 
 static void save(void)
@@ -154,7 +155,7 @@ static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     const dbk_event_t *e = rw->ev >= 0 ? dbk_db_get(rw->ev) : NULL;
     char s[16];
     if (col == 0) {
-        if (e && e->start == DBK_UNTIMED) {
+        if (e && rw->min == DBK_UNTIMED) {
             /* Diamond for an untimed event. */
             int cx = r.x + 20, cy = r.y + r.h / 2;
             for (int i = 0; i < 4; i++) {
@@ -163,7 +164,7 @@ static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
             }
             return;
         }
-        short_time(e ? e->start : rw->min, s, sizeof(s));
+        short_time(rw->min, s, sizeof(s));
         ui_text_draw(e ? &ui_font_bold : f, r.x + r.w - 4 - ui_text_width(e ? &ui_font_bold : f, s),
                      ty, s, fg);
         return;
@@ -183,26 +184,30 @@ static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 
 static void build_rows(void)
 {
-    int16_t idx[MAX_ROWS];
-    int n = dbk_db_day(s_day, idx, MAX_ROWS);
+    int16_t idx[MAX_ROWS], st[MAX_ROWS];
+    int n = dbk_db_day(s_day, idx, st, MAX_ROWS);
     s_nrows = 0;
     int i = 0;
-    while (i < n && dbk_db_get(idx[i])->start == DBK_UNTIMED) {
-        s_rows[s_nrows++] = (row_t){idx[i++], -1};
+    while (i < n && st[i] == DBK_UNTIMED) {
+        s_rows[s_nrows++] = (row_t){idx[i], st[i]};
+        i++;
     }
     for (int h = FIRST_SLOT; h <= LAST_SLOT && s_nrows < MAX_ROWS; h++) {
-        while (i < n && dbk_db_get(idx[i])->start < h * 60 && s_nrows < MAX_ROWS) {
-            s_rows[s_nrows++] = (row_t){idx[i++], -1};
+        while (i < n && st[i] < h * 60 && s_nrows < MAX_ROWS) {
+            s_rows[s_nrows++] = (row_t){idx[i], st[i]};
+            i++;
         }
-        if (!(i < n && dbk_db_get(idx[i])->start < (h + 1) * 60) && s_nrows < MAX_ROWS) {
+        if (!(i < n && st[i] < (h + 1) * 60) && s_nrows < MAX_ROWS) {
             s_rows[s_nrows++] = (row_t){-1, (int16_t)(h * 60)};
         }
-        while (i < n && dbk_db_get(idx[i])->start < (h + 1) * 60 && s_nrows < MAX_ROWS) {
-            s_rows[s_nrows++] = (row_t){idx[i++], -1};
+        while (i < n && st[i] < (h + 1) * 60 && s_nrows < MAX_ROWS) {
+            s_rows[s_nrows++] = (row_t){idx[i], st[i]};
+            i++;
         }
     }
     while (i < n && s_nrows < MAX_ROWS) {
-        s_rows[s_nrows++] = (row_t){idx[i++], -1};
+        s_rows[s_nrows++] = (row_t){idx[i], st[i]};
+        i++;
     }
 }
 
@@ -359,7 +364,7 @@ static void month_draw_grid(ui_widget_t *w)
         if (day == s_day) {
             ui_fb_rect(x0 + 1, y0 + 1, M_CW - 1, M_CH - 1, frame);
         }
-        int n = dbk_db_day(day, idx, 8);
+        int n = dbk_db_day(day, idx, NULL, 8);
         for (int k = 0; k < n && k < 4; k++) {
             const dbk_event_t *e = dbk_db_get(idx[k]);
             int mx = x0 + 4 + k * 7, my = y0 + M_CH - 7;
@@ -536,6 +541,7 @@ static void show_event(int index, int32_t occ, int start, int end)
     s_occ = occ;
     if (index >= 0) {
         s_work = *dbk_db_get(index);
+        dbk_to_local(&s_work); /* the form shows device time */
         set_field(&s_desc_field, s_desc, dbk_db_text(index, DBK_T_SUMMARY));
         set_field(&s_note_field, s_note, dbk_db_text(index, DBK_T_NOTE));
     } else {
@@ -579,6 +585,16 @@ static void move_rule(dbk_event_t *e, int32_t delta)
     e->flags |= DBK_F_NEWRULE;
 }
 
+/* Weekdays of a new rule move with the date when the event's zone is a day apart. */
+static void rotate_days(dbk_event_t *e, int32_t k)
+{
+    int shift = (int)(((k % 7) + 7) % 7);
+    if (shift && (e->freq == DBK_WEEKLY || (e->freq == DBK_MONTHLY && e->mweek)) && e->wdays) {
+        unsigned m = e->wdays;
+        e->wdays = (uint8_t)(((m << shift) | (m >> (7 - shift))) & 0x7f);
+    }
+}
+
 static void ev_ok(void)
 {
     bool blank = strspn(s_desc, " \n") == strlen(s_desc);
@@ -597,6 +613,11 @@ static void ev_ok(void)
     int32_t view = s_edit_day;
     if (s_cur >= 0) {
         dbk_event_t *e = dbk_db_get(s_cur);
+        int32_t local_day = s_work.day;
+        dbk_from_local(&s_work); /* back to the event's own zone */
+        if (s_work.flags & DBK_F_NEWRULE) {
+            rotate_days(&s_work, s_work.day - local_day); /* days picked in local time */
+        }
         if (!memcmp(e, &s_work, sizeof(s_work)) &&
             !strcmp(s_desc, dbk_db_text(s_cur, DBK_T_SUMMARY)) &&
             !strcmp(s_note, dbk_db_text(s_cur, DBK_T_NOTE))) {
@@ -683,7 +704,7 @@ static void new_event(bool ask_time)
         if (s_day == t) {
             /* Suggest the next hour. */
             dt_t now;
-            dt_from_secs(hal_rtc_get(), &now);
+            dt_from_secs(tz_now(), &now);
             start = now.hour < 23 ? (now.hour + 1) * 60 : -1;
             end = start + 60;
         }

@@ -17,6 +17,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/dt.h"
+#include "os/tz.h"
 #include "ui/form.h"
 
 #define DEFAULT_ALARM (7 * 60) /* 7:00 am */
@@ -143,7 +144,7 @@ static void draw_time_date(ui_rect_t r, const dt_t *t)
 static void face_draw(ui_widget_t *w)
 {
     dt_t t;
-    dt_from_secs(hal_rtc_get(), &t);
+    dt_from_secs(tz_now(), &t);
     draw_time_date(w->r, &t);
     ui_fb_hline(8, w->r.y + w->r.h - 2, 224, ui_role(UI_ROLE_FRAME));
 }
@@ -191,7 +192,7 @@ static void show_main(void)
 static void show_set(void)
 {
     s_cur = &s_set_form;
-    dt_from_secs(hal_rtc_get(), &s_edit);
+    dt_from_secs(tz_now(), &s_edit);
     s_edit.sec = 0;
     ui_form_draw(&s_set_form);
 }
@@ -277,7 +278,7 @@ static void clock_handle(const evt_t *e)
         }
     } else {
         if (e->ctl.id == ID_S_OK) {
-            hal_rtc_set(dt_to_secs(&s_edit));
+            hal_rtc_set(tz_utc(dt_to_secs(&s_edit)));
             alarm_rearm_all(); /* every next occurrence depends on the new time */
             show_main();
         } else if (e->ctl.id == ID_S_CANCEL) {
