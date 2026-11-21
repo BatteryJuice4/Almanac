@@ -1,0 +1,67 @@
+# themes: both
+# Bluetooth: On/Off is the user's choice (outlasts leaving the screen and deep sleep);
+# the name other PDAs see can be changed; Look lists nearby devices. Beaming a memo:
+# from Memo Pad's Record menu to "Sam's PDA" (also when it is busy or away), and
+# receiving one (declined, then accepted: it opens in Memo Pad).
+app settings
+wait 100
+check bt_settings_$THEME
+tap 122 168                 # Bluetooth...
+wait 100
+bt radio off
+check bt_off_$THEME
+tap 99 28                   # On
+wait 50
+bt radio on
+tap 228 51                  # the name field, at its end
+type \s2\n                  # "Pico PDA 2"
+tap 72 224                  # Look
+wait 50
+check bt_nearby_$THEME
+tap 26 224                  # Done: Bluetooth stays on
+wait 100
+bt radio on
+check bt_settings_on_$THEME
+sleep                       # deep sleep turns it off; waking turns it back on
+wait 200
+bt radio on
+
+# Beam a memo.
+key app4
+tap 24 229                  # New
+type Shopping list\nmilk, eggs
+key menu
+tap 40 56                   # Record > Beam Memo
+wait 50
+check bt_beam_pick_$THEME
+bt busy
+tap 28 224                  # Send: Sam's PDA is busy
+wait 50
+check bt_beam_busy_$THEME
+tap 30 220                  # OK
+bt near
+tap 28 224                  # Send again
+wait 50
+check bt_beam_sent_$THEME
+bt sent memo Shopping list\nmilk, eggs
+tap 30 220                  # OK: back in the memo
+bt away
+key menu
+tap 40 56
+wait 50
+check bt_beam_none_$THEME
+tap 162 224                 # Cancel
+bt near
+tap 26 229                  # Done
+
+# Receive memos.
+bt receive memo Lunch?\nNoon at the cafe
+wait 50
+check bt_receive_ask_$THEME
+tap 64 220                  # No
+wait 50
+bt receive memo Lunch?\nNoon at the cafe
+wait 50
+tap 30 220                  # Yes: saved, Memo Pad opens it
+wait 100
+check bt_received_$THEME

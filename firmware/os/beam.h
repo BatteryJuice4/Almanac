@@ -1,0 +1,53 @@
+/*
+ * beam.h — sending a record to another Pico PDA over Bluetooth, and receiving one.
+ *
+ * Wire format (docs/beam.md): a short text header, a blank line, then the record in the
+ * same open format the app stores (a memo's Markdown, ...). Each kind of record is
+ * received by the app that registered it: on "Accept", the running app is stopped (so it
+ * saves), the app's store function saves the record, and that app opens.
+ */
+#ifndef PDA_OS_BEAM_H
+#define PDA_OS_BEAM_H
+
+#include <stdbool.h>
+
+#include "os/evt.h"
+#include "os/os.h"
+
+typedef enum { BEAM_MEMO, BEAM_CONTACT, BEAM_EVENT, BEAM_TODO, BEAM_KINDS } beam_kind_t;
+
+#define BEAM_TITLE_MAX 40
+
+/*
+ * Saves a received record (body is not NUL-terminated). Runs between apps, with the app
+ * heap free for its use. False if it could not be saved; it shows its own alert.
+ */
+typedef bool (*beam_store_fn)(const char *body, int len);
+
+void beam_register(beam_kind_t kind, const os_app_t *app, beam_store_fn store);
+
+/*
+ * Beam UI: turns Bluetooth on if the user agrees, looks for Pico PDAs, lets the user pick
+ * one and sends. Modal; `body` must stay valid until it returns. True if it was sent.
+ */
+bool beam_send(beam_kind_t kind, const char *title, const char *body, int len);
+
+/* Builds a beam into buf (exposed for tests). Returns its length, or -1 if too big. */
+int beam_build(uint8_t *buf, int cap, beam_kind_t kind, const char *title, const char *from,
+               const char *body, int len);
+
+typedef struct {
+    beam_kind_t kind;
+    char title[BEAM_TITLE_MAX + 1];
+    char from[BEAM_TITLE_MAX + 1];
+    const char *body;
+    int len;
+} beam_info_t;
+
+/* Parses a received beam. False if it is not one we understand. */
+bool beam_parse(const uint8_t *data, int len, beam_info_t *out);
+
+/* The OS passes EVT_BT here; true if it was used (a beam arrived and was answered). */
+bool beam_handle(const evt_t *e);
+
+#endif /* PDA_OS_BEAM_H */

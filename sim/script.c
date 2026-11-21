@@ -14,6 +14,7 @@
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
 #include "os/evt.h"
+#include "os/beam.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "os/pkg.h"
@@ -28,6 +29,27 @@
 
 #define TAG      "script"
 #define MAX_ARGS 66
+
+/* Words joined by spaces; \\n = newline, \\s = space (putfile, bt). Returns the length. */
+static int join_words(char **words, int count, char *text, int cap)
+{
+    int n = 0;
+    for (int i = 0; i < count; i++) {
+        for (const char *c = words[i]; *c && n < cap - 2; c++) {
+            char ch = *c;
+            if (ch == '\\' && c[1]) {
+                c++;
+                ch = *c == 'n' ? '\n' : *c == 's' ? ' ' : *c;
+            }
+            text[n++] = ch;
+        }
+        if (i + 1 < count && n < cap - 2) {
+            text[n++] = ' ';
+        }
+    }
+    text[n] = '\0';
+    return n;
+}
 
 /* Copies a host folder into simulated storage through the storage HAL (works with
  * --sd-image too). False on any error. */
@@ -429,20 +451,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             return SCRIPT_CONTINUE;
         }
         static char text[4096];
-        size_t n = 0;
-        for (int i = 2; i < argc; i++) {
-            for (const char *c = argv[i]; *c && n < sizeof(text) - 2; c++) {
-                char ch = *c;
-                if (ch == '\\' && c[1]) {
-                    c++;
-                    ch = *c == 'n' ? '\n' : *c == 's' ? ' ' : *c;
-                }
-                text[n++] = ch;
-            }
-            if (i + 1 < argc) {
-                text[n++] = ' ';
-            }
-        }
+        int n = join_words(argv + 2, argc - 2, text, sizeof(text));
         char dir[128];
         snprintf(dir, sizeof(dir), "%s", argv[1]);
         char *slash = strrchr(dir, '/');
@@ -450,7 +459,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             *slash = '\0';
             fs_mkdirs(dir); /* a PC copying a file makes its folder too */
         }
-        if (fs_write_file(argv[1], text, (int)n) < 0) {
+        if (fs_write_file(argv[1], text, n) < 0) {
             fail("putfile: cannot write %s", argv[1]);
         }
         fs_posix_share_card(shared);
@@ -517,6 +526,49 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         bool on = hal_wifi_state() != HAL_WIFI_OFF;
         if (on != (strcmp(argv[2], "on") == 0)) {
             fail("wifi radio: the radio is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "bt") == 0 && argc == 2 &&
+        (!strcmp(argv[1], "away") || !strcmp(argv[1], "near") || !strcmp(argv[1], "busy"))) {
+        /* the other Pico PDA leaves, comes back, or is busy with another beam */
+        sim_bt_peer(argv[1][0] != 'a', argv[1][1] == 'u');
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "bt") == 0 && argc == 3 && strcmp(argv[1], "radio") == 0) {
+        bool on = hal_bt_state() != HAL_BT_OFF;
+        if (on != (strcmp(argv[2], "on") == 0)) {
+            fail("bt radio: Bluetooth is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "bt") == 0 && argc >= 3 &&
+        (!strcmp(argv[1], "receive") || !strcmp(argv[1], "sent")) && !strcmp(argv[2], "memo")) {
+        /* bt receive memo WORDS...: "Sam's PDA" beams this memo here.
+         * bt sent memo WORDS...: the last beam sent must be this memo.
+         * Words as in putfile (\n = newline, \s = space). */
+        static char text[4096];
+        int n = join_words(argv + 3, argc - 3, text, sizeof(text));
+        static uint8_t beam[HAL_BT_BEAM_MAX];
+        if (argv[1][0] == 'r') {
+            char title[BEAM_TITLE_MAX];
+            const char *nl = strchr(text, '\n');
+            snprintf(title, sizeof(title), "%.*s", nl ? (int)(nl - text) : n, text);
+            int len = beam_build(beam, sizeof(beam), BEAM_MEMO, title, "Sam's PDA", text, n);
+            if (len < 0 || !sim_bt_receive(beam, len)) {
+                fail("bt receive: %s", "this device did not take the beam");
+            }
+            return SCRIPT_POSTED;
+        }
+        int len;
+        const uint8_t *sent = sim_bt_last_sent(&len);
+        beam_info_t info;
+        if (!sent || !beam_parse(sent, len, &info)) {
+            fail("bt sent: %s", "nothing was beamed");
+        } else if (info.kind != BEAM_MEMO || info.len != n || memcmp(info.body, text, (size_t)n)) {
+            char got[96];
+            snprintf(got, sizeof(got), "%.*s", info.len < 90 ? info.len : 90, info.body);
+            fail("bt sent: the beam was \"%s\"", got);
         }
         return SCRIPT_CONTINUE;
     }

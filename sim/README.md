@@ -78,8 +78,12 @@ of earlier input.
 | `ir nec HEX` / `ir raw US...` | A remote sends a NEC code (e.g. `0x20DF10EF`) or raw mark/space microseconds to the IR receiver; it arrives only while the receiver is on (IR Remote's Learn screen) |
 | `ir sent HEX` / `ir sent N` / `ir sent none` | Fail unless the last code sent was that NEC code, had N timings, or nothing was sent |
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
-| `sleep` | Deep sleep and wake, as on the device: the radio is turned off without changing the user's Wi-Fi choice, then the OS restarts (Pstate wakes through `main()`) |
+| `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
+| `bt away` / `bt near` / `bt busy` | The simulated other Pico PDA ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
+| `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |
+| `bt receive memo WORDS...` | "Sam's PDA" beams this memo here (words as in `putfile`). Fails if this device would refuse it (Bluetooth off, or a beam already waiting) |
+| `bt sent memo WORDS...` | Fail unless the last beam sent was exactly this memo |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

@@ -168,11 +168,10 @@ int hal_ir_learned(hal_ir_code_t *out);
  * The radio is powered only between hal_wifi_on() and hal_wifi_off(); the user's On/Off
  * choice is kept by os/net.c, and deep sleep turns the radio off without changing it
  * (the board's sleep code; waking from deep sleep restarts the OS, which turns it back
- * on). Every call returns at once; the work happens in the background and results arrive as EVT_WIFI
- * with ctl.id = HAL_WIFI_EV_* and ctl.value:
- *   HAL_WIFI_EV_STATE    the new state (HAL_WIFI_OFF ... HAL_WIFI_CONNECTED)
- *   HAL_WIFI_EV_SCAN     scan finished; value = networks found (hal_wifi_networks())
- *   HAL_WIFI_EV_CONNECT  connect finished; value = HAL_WIFI_OK or HAL_WIFI_E_*
+ * on). Every call returns at once; the work happens in the background and results arrive as
+ * EVT_WIFI with ctl.id = HAL_WIFI_EV_* and ctl.value: HAL_WIFI_EV_STATE    the new state
+ * (HAL_WIFI_OFF ... HAL_WIFI_CONNECTED) HAL_WIFI_EV_SCAN     scan finished; value = networks found
+ * (hal_wifi_networks()) HAL_WIFI_EV_CONNECT  connect finished; value = HAL_WIFI_OK or HAL_WIFI_E_*
  *   HAL_WIFI_EV_TIME     time request finished; value = HAL_WIFI_OK (hal_wifi_time()) or an
  *                        error
  * Calls that do not fit the current state (scan while off, ...) are ignored.
@@ -223,6 +222,68 @@ bool hal_wifi_address(char *out, int cap);
 void hal_wifi_get_time(void);
 /* UTC seconds from the last successful time request. */
 int64_t hal_wifi_time(void);
+
+/* ---- Bluetooth (Low Energy) ------------------------------------------------------------ */
+/*
+ * Same radio chip as Wi-Fi; the chip is powered while either is on. The user's On/Off
+ * choice is kept by os/bt.c; deep sleep turns Bluetooth off like Wi-Fi. While on, the
+ * device can be found by other Pico PDAs (it advertises the beam service under `name`)
+ * and receives beams.
+ *
+ * Beaming moves one object of up to HAL_BT_BEAM_MAX bytes between two Pico PDAs; what the
+ * bytes mean is os/beam.c's business. There is one beam buffer, holding either the beam
+ * being sent or the one received; while it is taken, incoming beams are answered "busy".
+ * To send: hal_bt_beam_buffer() reserves it, fill it, hal_bt_beam_send(); HAL_BT_EV_SENT
+ * reports the result and frees it (hal_bt_beam_done() frees one reserved but not sent).
+ * A received beam keeps it until hal_bt_beam_done().
+ */
+enum {
+    HAL_BT_OFF,
+    HAL_BT_STARTING,
+    HAL_BT_READY,
+    HAL_BT_SCANNING,
+    HAL_BT_SENDING, /* connecting to another device and writing a beam */
+};
+enum {
+    HAL_BT_EV_STATE = 1, /* value = new HAL_BT_* state */
+    HAL_BT_EV_SCAN,      /* value = devices found */
+    HAL_BT_EV_SENT,      /* value = HAL_BT_OK or HAL_BT_E_* */
+    HAL_BT_EV_RECEIVED,  /* value = bytes; read with hal_bt_beam_received() */
+};
+enum {
+    HAL_BT_OK = 0,
+    HAL_BT_E_NOT_FOUND = -1, /* the other device is gone or did not answer */
+    HAL_BT_E_BUSY = -2,      /* it is holding another beam */
+    HAL_BT_E_FAILED = -3,
+    HAL_BT_E_NO_RADIO = -4,
+    HAL_BT_E_TOO_BIG = -5,
+};
+#define HAL_BT_NAME_MAX 24
+#define HAL_BT_SCAN_MAX 16
+#define HAL_BT_BEAM_MAX 8192
+
+typedef struct {
+    uint8_t addr[6];
+    uint8_t addr_type;
+    bool pda; /* advertises the beam service: a Pico PDA that can receive */
+    int16_t rssi;
+    char name[HAL_BT_NAME_MAX + 1]; /* "" when it gave none */
+} hal_bt_dev_t;
+
+/* Name shown to others, cut to HAL_BT_NAME_MAX; calling it again while on renames. */
+void hal_bt_on(const char *name);
+void hal_bt_off(void);
+int hal_bt_state(void);
+/* Looks around for a few seconds, then HAL_BT_EV_SCAN. pda_only: only Pico PDAs. */
+void hal_bt_scan(bool pda_only);
+int hal_bt_devices(hal_bt_dev_t *out, int cap); /* last scan, strongest first */
+/* Reserves the beam buffer (HAL_BT_BEAM_MAX bytes); NULL while it is taken. */
+uint8_t *hal_bt_beam_buffer(void);
+/* Sends the first `len` bytes of the beam buffer to `to`. False if it cannot start. */
+bool hal_bt_beam_send(const hal_bt_dev_t *to, int len);
+/* The beam received, or NULL; stays valid until hal_bt_beam_done(). */
+const uint8_t *hal_bt_beam_received(int *len);
+void hal_bt_beam_done(void); /* frees the buffer (received, or reserved and not sent) */
 
 /* ---- App memory ------------------------------------------------------------------------ */
 

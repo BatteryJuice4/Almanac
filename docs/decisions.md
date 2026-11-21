@@ -2,6 +2,39 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-20 — Phase 7 Bluetooth, first use: beaming
+
+- **Order of uses (user, 2026-11-20):** beaming between Pico PDAs first, then a wireless
+  keyboard, then a phone link, and others later.
+- **Memory rule (user):** if the firmware needs more SRAM than the Pico 2 W, the
+  Pimoroni Pico Plus 2 (test boards) or the final product has, then find another way:
+  more RAM on the final product, or move what is in SRAM somewhere else (PSRAM). For now
+  everything must fit the Pico 2 W's 520 KB.
+- **Stack:** BTstack from the SDK (`pico_btstack_ble` + `pico_btstack_cyw43`), **BLE
+  only** (Classic costs more memory; add it only for a feature that needs it), one
+  connection at a time, small buffers (`board/bt/btstack_config.h`). License: allowed on
+  the Pico 2 W and the RM2 under the SDK's `LICENSE.RP`; see `docs/third-party.md`.
+- **One chip, one task:** Bluetooth shares the CYW43439 with Wi-Fi. The radio task
+  (`wifi_pico.c`, `board/radio.h`) powers the chip when either is on. Wi-Fi off with
+  Bluetooth on only takes the Wi-Fi interface down. The chip is off when both are off,
+  and deep sleep turns both off without changing the user's settings.
+- **Power:** Bluetooth On/Off is a saved user setting (`bt.on`), like Wi-Fi. While on,
+  the device advertises (connectable, 1 s interval) so other PDAs find it. That draw is
+  unmeasured and goes in `docs/power-log.md` with the board.
+- **Beaming:** our own GATT service and format, specified in `docs/beam.md`. The link is
+  encrypted with LE Secure Connections "just works" and no bonding: passive listeners
+  can't read it, but there is no protection against an active man in the middle (no
+  passkey). Version 1 sends memos. Contacts, events and to-dos come next. A beam is at
+  most 8 KB, received into one static 8 KB buffer that is shared with sending. The
+  receiver is asked before anything is saved.
+- **Pairing keys:** BTstack's flash bank (for bonded keyboards and phones later) would
+  by default sit inside the LittleFS area (top 1 MB) and erase a sector there on first
+  start. It is moved to the 8 KB just below LittleFS
+  (`PICO_FLASH_BANK_STORAGE_OFFSET`). The firmware area shrinks by 8 KB, and
+  `bt_pico.c` refuses to start Bluetooth if the firmware ever grows into it.
+- **Not yet:** pairing UI (it comes with the keyboard), Classic Bluetooth, beaming apps
+  (a `.pda` folder needs packing).
+
 ## 2026-11-20 — Phase 7 Wi-Fi bring-up
 
 - **Stack:** the Pico SDK's `pico_cyw43_arch_lwip_sys_freertos` (CYW43439 driver + lwIP

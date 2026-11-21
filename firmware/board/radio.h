@@ -1,0 +1,35 @@
+/*
+ * radio.h — the CYW43439 chip, shared by Wi-Fi (wifi_pico.c) and Bluetooth (bt_pico.c).
+ *
+ * One "radio" task (wifi_pico.c, core 1) owns the chip: it powers it up when Wi-Fi or
+ * Bluetooth is turned on and off when both are off, and runs every slow command for
+ * both. BTstack and lwIP themselves run in the cyw43 async context (also core 1);
+ * radio_lock() serializes calls into them from other tasks.
+ */
+#ifndef PDA_BOARD_RADIO_H
+#define PDA_BOARD_RADIO_H
+
+#include <stdbool.h>
+
+#include "hal.h"
+
+typedef enum { RADIO_BT_ON, RADIO_BT_OFF, RADIO_BT_SCAN, RADIO_BT_SEND } radio_bt_cmd_t;
+
+/* Any task: queues a Bluetooth command for the radio task. */
+bool radio_bt_command(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, int arg);
+
+/* Radio task: chip power. radio_chip_up() runs bt_pico_stack_init() after a power-up. */
+bool radio_chip_up(void);
+void radio_chip_down_if_idle(void); /* off when neither Wi-Fi nor Bluetooth is on */
+
+/* Any task: the async-context lock. False (and no lock) if the chip never started. */
+bool radio_lock(void);
+void radio_unlock(void);
+
+/* bt_pico.c, called on the radio task. */
+void bt_pico_stack_init(void); /* after each chip power-up: BTstack layers, handlers */
+void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, int arg);
+bool bt_pico_is_on(void);
+void bt_pico_chip_off(void); /* the chip lost power: Bluetooth is off */
+
+#endif /* PDA_BOARD_RADIO_H */

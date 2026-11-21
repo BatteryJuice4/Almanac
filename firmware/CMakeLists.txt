@@ -46,6 +46,7 @@ add_executable(pda
     board/usb_pico.c
     board/ir_pico.c
     board/wifi_pico.c
+    board/bt_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -55,6 +56,7 @@ target_include_directories(pda PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/board
     ${CMAKE_CURRENT_LIST_DIR}/board/usb   # tusb_config.h
     ${CMAKE_CURRENT_LIST_DIR}/board/net   # lwipopts.h
+    ${CMAKE_CURRENT_LIST_DIR}/board/bt    # btstack_config.h
     ${PDA_ROOT}/third_party/littlefs
 )
 
@@ -67,6 +69,10 @@ target_compile_definitions(pda PRIVATE
     PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR=1     # driverless reset interface on Windows
     PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF=2         # its interface number (usb_pico.c)
     PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=1
+    # Flash layout from the top: LittleFS (1 MB), BTstack's pairing keys (8 KB), firmware.
+    # The SDK would put the keys inside the LittleFS area (bt_pico.c).
+    PDA_FS_SIZE=0x100000u
+    "PICO_FLASH_BANK_STORAGE_OFFSET=(PICO_FLASH_SIZE_BYTES-PDA_FS_SIZE-PICO_FLASH_BANK_TOTAL_SIZE)"
     LFS_NO_MALLOC        # littlefs: every buffer is static (fs_lfs.c)
     LFS_NO_DEBUG
 )
@@ -92,7 +98,10 @@ target_link_libraries(pda PRIVATE
     pico_unique_id
     pico_cyw43_arch_lwip_sys_freertos  # Wi-Fi (board/wifi_pico.c)
     pico_lwip_sntp
+    pico_btstack_ble                   # Bluetooth LE (board/bt_pico.c)
+    pico_btstack_cyw43
 )
+pico_btstack_make_gatt_header(pda PRIVATE ${CMAKE_CURRENT_LIST_DIR}/board/bt/pda_beam.gatt)
 
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)
 pico_enable_stdio_usb(pda 0) # board/usb_pico.c has its own CDC stdio driver

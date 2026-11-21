@@ -49,6 +49,7 @@ static void cmd_help(void)
            "  irsend <hex>    send a NEC code on the IR LED (e.g. 0x20DF10EF)\n"
            "  wifi on|off|scan|leave|time   radio power (not saved), scan, leave, ask the time\n"
            "  wifi join <ssid> [password]   join (names without spaces); results are logged\n"
+           "  bt on [name]|off|scan         Bluetooth power (not saved), look around\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -175,6 +176,23 @@ static void cmd_wifi(int argc, char **argv)
     printf("wifi: queued (now %s)\n", st >= 0 && st <= HAL_WIFI_CONNECTED ? states[st] : "?");
 }
 
+/* Bluetooth bring-up without a display: the driver logs every result. */
+static void cmd_bt(int argc, char **argv)
+{
+    const char *sub = argv[1];
+    if (!strcmp(sub, "on")) {
+        hal_bt_on(argc > 2 ? argv[2] : "Pico PDA");
+    } else if (!strcmp(sub, "off")) {
+        hal_bt_off();
+    } else if (!strcmp(sub, "scan")) {
+        hal_bt_scan(false);
+    } else {
+        printf("usage: bt on [name]|off|scan\n");
+        return;
+    }
+    printf("bt: queued (now state %d)\n", hal_bt_state());
+}
+
 static void run_command(char *line)
 {
     char *argv[4] = {0};
@@ -222,6 +240,8 @@ static void run_command(char *line)
         printf(hal_ir_send(&code) ? "sent\n" : "IR busy or unavailable\n");
     } else if (!strcmp(argv[0], "wifi") && argc >= 2) {
         cmd_wifi(argc, argv);
+    } else if (!strcmp(argv[0], "bt") && argc >= 2) {
+        cmd_bt(argc, argv);
     } else if (!strcmp(argv[0], "sdbench")) {
         cmd_sdbench();
     } else if (!strcmp(argv[0], "cat") && argc == 2) {

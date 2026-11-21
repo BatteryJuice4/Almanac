@@ -359,7 +359,12 @@ Each phase lists what "done" means. Check boxes as they are completed.
       Clock over SNTP; Wi-Fi On/Off is a saved user setting (`os/net.c`), turned off
       automatically for deep sleep and back on after waking; lost connections rejoin
       by themselves; console `wifi ...`.
-      Untested on hardware. Bluetooth not started.)
+      Untested on hardware.) Bluetooth LE: BTstack (`board/bt_pico.c`, BLE only, shares
+      the chip and radio task with Wi-Fi), saved On/Off and name (`os/bt.c`), Settings ▸
+      Bluetooth screen (`apps/bluetooth`), **beaming between Pico PDAs** (`os/beam.c`,
+      protocol in `docs/beam.md`; memos so far, Memo Pad ▸ Record ▸ Beam Memo),
+      `tests/ui/bluetooth.txt`, console `bt ...`. Untested on hardware. Next uses, in
+      order: beam contacts/events/to-dos, wireless keyboard (pairing), phone link.
 - [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
       `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,
       `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `board/ir_pico.c` + `ir.pio`

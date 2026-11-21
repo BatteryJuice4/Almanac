@@ -7,9 +7,11 @@
  * Power (CLAUDE.md §3): the radio is powered only between hal_wifi_on() and
  * hal_wifi_off(); when that happens is the user's choice (os/net.c). Off is
  * cyw43_arch_deinit(), which ends in cyw43_init() driving WL_REG_ON low (cyw43-driver
- * src/cyw43_ctrl.c), so the chip is unpowered, not idle. Deep sleep calls
- * wifi_pico_sleep_off() first (pwr_pstate.c): Pstate cuts the radio's SPI and its task's
- * core. Its pins (GP23 WL_ON, GP24 data, GP25 CS, GP29 clock) are fixed by the Pico 2 W.
+ * src/cyw43_ctrl.c), so the chip is unpowered, not idle. The chip is shared with
+ * Bluetooth (radio.h): Wi-Fi off while Bluetooth is on only takes the Wi-Fi interface
+ * down. Deep sleep calls wifi_pico_sleep_off() first (pwr_pstate.c), which turns both
+ * off: Pstate cuts the radio's SPI and its task's core. Its pins (GP23 WL_ON, GP24 data, GP25 CS,
+ * GP29 clock) are fixed by the Pico 2 W.
  *
  * Lost connection: lwIP's link callback (LWIP_NETIF_LINK_CALLBACK) queues a check; if the
  * chip confirms the link is gone the state drops to READY and the task rejoins the same
@@ -40,6 +42,7 @@
 #include "pico/async_context_freertos.h"
 #include "pico/cyw43_arch.h"
 #include "queue.h"
+#include "radio.h"
 #include "semphr.h"
 #include "task.h"
 
@@ -61,13 +64,18 @@ typedef enum {
     CMD_CONNECT,
     CMD_DISCONNECT,
     CMD_TIME,
-    CMD_LINK_CHECK
+    CMD_LINK_CHECK,
+    CMD_BT,        /* bt_pico_run(bt, ssid = name, dev, arg) */
+    CMD_SLEEP_OFF, /* deep sleep: Wi-Fi and Bluetooth off, chip unpowered */
 } cmd_kind_t;
 
 typedef struct {
     cmd_kind_t kind;
     char ssid[HAL_WIFI_SSID_MAX + 1];
     char pass[HAL_WIFI_PASS_MAX + 1];
+    radio_bt_cmd_t bt;
+    int arg;
+    hal_bt_dev_t dev;
 } cmd_t;
 
 static QueueHandle_t s_queue;
@@ -75,6 +83,7 @@ static TaskHandle_t s_task;
 static volatile int s_state = HAL_WIFI_OFF;
 static async_context_freertos_t s_ctx;
 static bool s_ctx_ready;
+static bool s_chip_on;
 
 /* Scan results: filled by the scan callback (async context), read under the lock. */
 static hal_wifi_net_t s_found[HAL_WIFI_SCAN_MAX];
@@ -150,27 +159,79 @@ static void link_cb(struct netif *n)
     }
 }
 
+/* ---- Chip power (radio.h) ------------------------------------------------------------- */
+
+bool radio_chip_up(void)
+{
+    if (s_chip_on) {
+        return true;
+    }
+    if (!s_ctx_ready) {
+        async_context_freertos_config_t cfg = async_context_freertos_default_config();
+        cfg.task_stack_size = 1536; /* words: lwIP, BTstack and its LE Secure Connections ECC */
+        cfg.task_core_id = 1;
+        if (!async_context_freertos_init(&s_ctx, &cfg)) {
+            LOG_E(TAG, "no memory for the radio's async task");
+            return false;
+        }
+        s_ctx_ready = true;
+    }
+    cyw43_arch_set_async_context(&s_ctx.core);
+    if (cyw43_arch_init() != 0) { /* also sets up BTstack (btstack_cyw43_init) */
+        LOG_E(TAG, "radio chip did not start");
+        return false;
+    }
+    s_chip_on = true;
+    LOG_I(TAG, "radio chip on");
+    bt_pico_stack_init();
+    return true;
+}
+
+void radio_chip_down_if_idle(void)
+{
+    if (s_chip_on && s_state == HAL_WIFI_OFF && !bt_pico_is_on()) {
+        cyw43_arch_deinit(); /* powers the chip off (WL_REG_ON low) */
+        s_chip_on = false;
+        bt_pico_chip_off();
+        LOG_I(TAG, "radio chip off");
+    }
+}
+
+bool radio_lock(void)
+{
+    if (!s_ctx_ready) {
+        return false;
+    }
+    async_context_acquire_lock_blocking(&s_ctx.core);
+    return true;
+}
+
+void radio_unlock(void)
+{
+    async_context_release_lock(&s_ctx.core);
+}
+
+bool radio_bt_command(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, int arg)
+{
+    cmd_t c = {.kind = CMD_BT, .bt = cmd, .arg = arg};
+    if (name) {
+        snprintf(c.ssid, sizeof(c.ssid), "%s", name);
+    }
+    if (dev) {
+        c.dev = *dev;
+    }
+    return send_cmd(&c);
+}
+
+/* ---- Wi-Fi ------------------------------------------------------------------------------ */
+
 static void do_on(void)
 {
     if (s_state != HAL_WIFI_OFF) {
         return;
     }
     set_state(HAL_WIFI_STARTING);
-    if (!s_ctx_ready) {
-        async_context_freertos_config_t cfg = async_context_freertos_default_config();
-        cfg.task_stack_size = 1024; /* words */
-        cfg.task_core_id = 1;
-        if (!async_context_freertos_init(&s_ctx, &cfg)) {
-            LOG_E(TAG, "no memory for the radio task");
-            set_state(HAL_WIFI_OFF);
-            post(HAL_WIFI_EV_CONNECT, HAL_WIFI_E_NO_RADIO);
-            return;
-        }
-        s_ctx_ready = true;
-    }
-    cyw43_arch_set_async_context(&s_ctx.core);
-    if (cyw43_arch_init() != 0) {
-        LOG_E(TAG, "radio did not start");
+    if (!radio_chip_up()) {
         set_state(HAL_WIFI_OFF);
         post(HAL_WIFI_EV_CONNECT, HAL_WIFI_E_NO_RADIO);
         return;
@@ -190,11 +251,22 @@ static void do_off(void)
         if (s_state == HAL_WIFI_CONNECTED) {
             cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
         }
-        cyw43_arch_deinit(); /* powers the chip off (WL_REG_ON low) */
+        cyw43_arch_disable_sta_mode();
         set_ssid("");
-        LOG_I(TAG, "radio off");
+        LOG_I(TAG, "Wi-Fi off");
         set_state(HAL_WIFI_OFF);
+        radio_chip_down_if_idle(); /* stays powered while Bluetooth is on */
     }
+}
+
+/* Deep sleep: both off, chip unpowered; the user's choices are not touched. */
+static void do_sleep_off(void)
+{
+    do_off();
+    if (bt_pico_is_on()) {
+        bt_pico_run(RADIO_BT_OFF, NULL, NULL, 0);
+    }
+    radio_chip_down_if_idle();
     xSemaphoreGive(s_off_sem);
 }
 
@@ -430,6 +502,12 @@ static void wifi_task(void *param)
         case CMD_LINK_CHECK:
             do_link_check();
             break;
+        case CMD_BT:
+            bt_pico_run(c.bt, c.ssid, &c.dev, c.arg);
+            break;
+        case CMD_SLEEP_OFF:
+            do_sleep_off();
+            break;
         }
         memset(c.pass, 0, sizeof(c.pass)); /* do not leave the password on the stack */
     }
@@ -437,7 +515,7 @@ static void wifi_task(void *param)
 
 void wifi_pico_start(void)
 {
-    s_queue = xQueueCreate(4, sizeof(cmd_t));
+    s_queue = xQueueCreate(6, sizeof(cmd_t));
     s_lock = xSemaphoreCreateMutex();
     s_off_sem = xSemaphoreCreateBinary();
     xTaskCreate(wifi_task, "wifi", WIFI_STACK_WORDS, NULL, tskIDLE_PRIORITY + 2, &s_task);
@@ -446,17 +524,16 @@ void wifi_pico_start(void)
 
 bool wifi_pico_sleep_off(void)
 {
-    if (!s_queue || s_state == HAL_WIFI_OFF) {
+    if (!s_queue || !s_chip_on) {
         return true;
     }
-    LOG_I(TAG, "turning the radio off for deep sleep (Wi-Fi setting unchanged)");
+    LOG_I(TAG, "turning the radio off for deep sleep (Wi-Fi and Bluetooth settings unchanged)");
     xSemaphoreTake(s_off_sem, 0); /* drop a stale give */
-    cmd_t c = {.kind = CMD_OFF};
+    cmd_t c = {.kind = CMD_SLEEP_OFF};
     if (xQueueSendToFront(s_queue, &c, pdMS_TO_TICKS(1000)) != pdTRUE) {
         return false;
     }
-    return xSemaphoreTake(s_off_sem, pdMS_TO_TICKS(SLEEP_OFF_MS)) == pdTRUE &&
-           s_state == HAL_WIFI_OFF;
+    return xSemaphoreTake(s_off_sem, pdMS_TO_TICKS(SLEEP_OFF_MS)) == pdTRUE && !s_chip_on;
 }
 
 /* ---- hal.h ----------------------------------------------------------------------------- */

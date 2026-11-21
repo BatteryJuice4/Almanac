@@ -5,7 +5,8 @@
  * Editor: the memo saves itself on Done, on switching apps, on New, and 3 s after the
  * last change (so a dead battery loses seconds of typing at most); there is no Save
  * button. Clearing a memo's text deletes it. A memo too big for the editor (copied in
- * from a PC) opens read-only so it is never cut short.
+ * from a PC) opens read-only so it is never cut short. Record > Beam Memo sends the memo
+ * to another Pico PDA; a memo beamed here is saved as a new memo and opened.
  */
 #include "apps/memo/memo.h"
 
@@ -15,12 +16,13 @@
 #include "apps/icons.h"
 #include "apps/memo/memo_db.h"
 #include "hal.h"
+#include "os/beam.h"
 #include "ui/form.h"
 
 #define TAG         "memo"
 #define AUTOSAVE_MS 3000
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_ABOUT };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -91,8 +93,9 @@ static ui_widget_t s_edit_w[] = {
 static const ui_menu_item_t s_edit_items[] = {
     {CMD_NEW, "New Memo", 'N'},
     {CMD_DELETE, "Delete Memo...", 'D'},
+    {CMD_BEAM, "Beam Memo", 'B'},
 };
-static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 2}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 3}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 
 static ui_form_t s_edit_form = {
@@ -108,6 +111,7 @@ static ui_form_t *s_form;
 static int s_cur = -1; /* memo being edited, -1 = new and not yet saved */
 static bool s_dirty;   /* edited since it was loaded */
 static bool s_readonly;
+static char s_open_name[MEMO_NAME_MAX]; /* a memo just received: open it at start */
 
 /* ---- List ------------------------------------------------------------------------------ */
 
@@ -267,7 +271,60 @@ static void memo_start(void)
     }
     memo_db_load();
     s_table.top = 0;
+    if (s_open_name[0]) {
+        for (int i = 0; i < memo_db_count(); i++) {
+            if (!strcmp(memo_db_name(i), s_open_name)) {
+                s_open_name[0] = '\0';
+                show_edit(i);
+                return;
+            }
+        }
+        s_open_name[0] = '\0';
+    }
     show_list(-1);
+}
+
+static void beam_current(void)
+{
+    if (s_readonly) {
+        ui_alert(UI_ALERT_INFO, "Beam Memo", "This memo is too big to beam.", "OK");
+        return;
+    }
+    save_current();
+    int len = (int)strlen(s_text);
+    if (len == 0) {
+        ui_alert(UI_ALERT_INFO, "Beam Memo", "This memo is empty.", "OK");
+        return;
+    }
+    char title[MEMO_TITLE_MAX];
+    memo_title_of(s_text, title, sizeof(title));
+    beam_send(BEAM_MEMO, title, s_text, len);
+}
+
+/* A memo beamed here (beam.h): saved as a new memo, opened when Memo Pad starts. */
+static bool memo_receive(const char *body, int len)
+{
+    char *text = os_app_alloc((size_t)len + 1);
+    if (!text || !memo_db_init()) {
+        ui_alert(UI_ALERT_ERROR, "Beam", "Not enough memory to keep the memo.", "OK");
+        return false;
+    }
+    memcpy(text, body, (size_t)len);
+    text[len] = '\0';
+    memo_db_load();
+    int i = memo_db_save(-1, text);
+    if (i < 0) {
+        ui_alert(UI_ALERT_ERROR, "Beam", "The memo could not be saved. The card may be full.",
+                 "OK");
+        return false;
+    }
+    snprintf(s_open_name, sizeof(s_open_name), "%s", memo_db_name(i));
+    return true;
+}
+
+void memo_beam_setup(void)
+{
+    beam_register(BEAM_MEMO, &memo_app, memo_receive);
 }
 
 static void memo_stop(void)
@@ -301,6 +358,9 @@ static void memo_handle(const evt_t *e)
             break;
         case CMD_DELETE:
             delete_current();
+            break;
+        case CMD_BEAM:
+            beam_current();
             break;
         case CMD_ABOUT:
             about();

@@ -7,6 +7,8 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
+#include "os/beam.h"
+#include "os/bt.h"
 #include "os/net.h"
 #include "os/tz.h"
 #include "ui/theme.h"
@@ -17,6 +19,7 @@
 #define TAG "os"
 
 static const os_app_t *s_current;
+static void (*s_between)(void);
 static const os_app_t *s_next;
 static const os_app_t *s_home;
 static const os_app_t *s_sync; /* USB sync screen */
@@ -86,6 +89,7 @@ void os_init(void)
     tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
+    bt_init();  /* and Bluetooth */
 }
 
 void os_set_home(const os_app_t *home)
@@ -142,6 +146,12 @@ void os_switch_app(const os_app_t *app)
     request_stop();
 }
 
+void os_switch_app_after(const os_app_t *app, void (*between)(void))
+{
+    s_between = between;
+    os_switch_app(app);
+}
+
 void os_quit(void)
 {
     s_quit = true;
@@ -185,6 +195,8 @@ bool os_sys_handle(const evt_t *e)
             return true;
         }
         return false;
+    case EVT_BT:
+        return beam_handle(e); /* a beam arrived: asks the user; other news goes to the app */
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
@@ -303,6 +315,12 @@ static void run_app(const os_app_t *app)
 
     if (app->stop) {
         app->stop();
+    }
+    if (s_between) { /* os_switch_app_after(): with the old app saved, the new not started */
+        void (*between)(void) = s_between;
+        s_between = NULL;
+        s_app_heap_used = 0;
+        between();
     }
     cfg_save(); /* settings changed while the app ran: one write per app switch */
     ui_fb_flush();

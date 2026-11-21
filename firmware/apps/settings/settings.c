@@ -9,10 +9,12 @@
 #include <stdio.h>
 
 #include "apps/icons.h"
+#include "apps/bluetooth/bluetooth.h"
 #include "apps/wifi/wifi.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
+#include "os/bt.h"
 #include "os/tz.h"
 #include "ui/form.h"
 
@@ -27,6 +29,9 @@ enum {
     ID_WIFI_L,
     ID_WIFI,
     ID_WIFI_HINT,
+    ID_BT_L,
+    ID_BT,
+    ID_BT_HINT,
     ID_VERSION
 };
 
@@ -34,6 +39,7 @@ static const char *s_tz_items[80];
 static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
 static char s_tz_hint[48];
 static char s_wifi_hint[48];
+static char s_bt_hint[48];
 
 static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
@@ -46,6 +52,9 @@ static ui_widget_t s_w[] = {
     {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 118, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
     {ID_WIFI, UI_BUTTON, 0, {80, 118, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
     {ID_WIFI_HINT, UI_LABEL, 0, {80, 137, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL},
+    {ID_BT_L, UI_LABEL, UI_F_RIGHT, {4, 160, 70, 16}, "Bluetooth:", &ui_font_bold, 0, NULL},
+    {ID_BT, UI_BUTTON, 0, {80, 160, 84, 16}, "Bluetooth...", NULL, 0, NULL},
+    {ID_BT_HINT, UI_LABEL, 0, {80, 179, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL},
     {ID_VERSION,
      UI_LABEL,
      UI_F_CENTER,
@@ -101,6 +110,15 @@ static void sync_wifi(void)
     }
 }
 
+static void sync_bt(void)
+{
+    if (hal_bt_state() == HAL_BT_OFF) {
+        snprintf(s_bt_hint, sizeof(s_bt_hint), "Off.");
+    } else {
+        snprintf(s_bt_hint, sizeof(s_bt_hint), "On, as \"%.24s\".", bt_name());
+    }
+}
+
 static void settings_start(void)
 {
     if (s_tz_list.count == 0) {
@@ -113,6 +131,7 @@ static void settings_start(void)
     sync_buttons();
     sync_tz();
     sync_wifi();
+    sync_bt();
     ui_form_draw(&s_form);
 }
 
@@ -120,6 +139,11 @@ static void settings_handle(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {
         sync_buttons();
+    }
+    if (e->type == EVT_BT) {
+        sync_bt();
+        ui_form_draw_widget(&s_form, ID_BT_HINT);
+        return;
     }
     if (e->type == EVT_WIFI) { /* joined, lost, switched off... */
         sync_wifi();
@@ -142,6 +166,8 @@ static void settings_handle(const evt_t *e)
         ui_form_draw_widget(&s_form, ID_TZ_HINT);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_WIFI) {
         os_switch_app(&wifi_app);
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_BT) {
+        os_switch_app(&bluetooth_app);
     }
 }
 

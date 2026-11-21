@@ -154,3 +154,39 @@ int64_t hal_wifi_time(void)
 {
     return 0;
 }
+
+void hal_bt_on(const char *name)
+{
+    (void)name;
+}
+void hal_bt_off(void) {}
+int hal_bt_state(void)
+{
+    return HAL_BT_OFF;
+}
+void hal_bt_scan(bool pda_only)
+{
+    (void)pda_only;
+}
+int hal_bt_devices(hal_bt_dev_t *out, int cap)
+{
+    (void)out;
+    (void)cap;
+    return 0;
+}
+uint8_t *hal_bt_beam_buffer(void)
+{
+    return NULL;
+}
+bool hal_bt_beam_send(const hal_bt_dev_t *to, int len)
+{
+    (void)to;
+    (void)len;
+    return false;
+}
+const uint8_t *hal_bt_beam_received(int *len)
+{
+    *len = 0;
+    return NULL;
+}
+void hal_bt_beam_done(void) {}

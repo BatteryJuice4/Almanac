@@ -54,6 +54,9 @@ void os_bind_key(evt_key_t key, const os_app_t *app);
 
 /* Asks the current app to stop and starts `app`. Safe to call from inside handle(). */
 void os_switch_app(const os_app_t *app);
+/* Like os_switch_app(), and runs `between` after the current app has stopped (and saved)
+ * and before `app` starts, with the app heap free (OS use: storing a received beam). */
+void os_switch_app_after(const os_app_t *app, void (*between)(void));
 
 /* Stops the current app and returns from os_run(). */
 void os_quit(void);

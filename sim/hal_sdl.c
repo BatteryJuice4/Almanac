@@ -820,9 +820,170 @@ void sim_wifi_set_range(bool in_range)
     }
 }
 
+/* ---- Bluetooth (simulated) --------------------------------------------------------------
+ * Three made-up devices; "Sam's PDA" is another Pico PDA that takes beams. Results are
+ * posted at once. Scripts can move the other PDA away, make it busy, and hand this device
+ * a beam (sim_bt_receive) or read the last one sent (sim_bt_last_sent). */
+
+static const hal_bt_dev_t s_bt_fake[] = {
+    {{0x02, 0x50, 0x44, 0x41, 0x00, 0x01}, 1, true, -52, "Sam's PDA"},
+    {{0xC4, 0x11, 0x22, 0x33, 0x44, 0x55}, 1, false, -68, "Fitness Band"},
+    {{0x7A, 0x01, 0x02, 0x03, 0x04, 0x05}, 1, false, -83, ""},
+};
+static int s_bt_state = HAL_BT_OFF;
+static char s_bt_name[HAL_BT_NAME_MAX + 1];
+static hal_bt_dev_t s_bt_found[HAL_BT_SCAN_MAX];
+static int s_bt_found_n;
+static bool s_bt_peer_near = true, s_bt_peer_busy;
+static uint8_t s_bt_buf[HAL_BT_BEAM_MAX];
+static enum { BUF_FREE, BUF_TX, BUF_RX } s_bt_buf_use;
+static int s_bt_rx_len;
+static uint8_t s_bt_sent[HAL_BT_BEAM_MAX];
+static int s_bt_sent_len = -1;
+
+static void bt_post(int ev, int value)
+{
+    evt_post_ctl(EVT_BT, (unsigned)ev, value);
+}
+
+static void bt_set(int state)
+{
+    if (state != s_bt_state) {
+        s_bt_state = state;
+        bt_post(HAL_BT_EV_STATE, state);
+    }
+}
+
+void hal_bt_on(const char *name)
+{
+    snprintf(s_bt_name, sizeof(s_bt_name), "%s", name);
+    if (s_bt_state != HAL_BT_OFF) {
+        LOG_I("bt", "now called \"%s\"", s_bt_name);
+        return;
+    }
+    LOG_I("bt", "on, as \"%s\"", s_bt_name);
+    bt_set(HAL_BT_STARTING);
+    bt_set(HAL_BT_READY);
+}
+
+void hal_bt_off(void)
+{
+    if (s_bt_state == HAL_BT_OFF) {
+        return;
+    }
+    LOG_I("bt", "off");
+    s_bt_found_n = 0;
+    if (s_bt_buf_use == BUF_RX) {
+        s_bt_buf_use = BUF_FREE; /* an unanswered beam is lost with the radio */
+    }
+    bt_set(HAL_BT_OFF);
+}
+
+int hal_bt_state(void)
+{
+    return s_bt_state;
+}
+
+void hal_bt_scan(bool pda_only)
+{
+    if (s_bt_state != HAL_BT_READY) {
+        return;
+    }
+    bt_set(HAL_BT_SCANNING);
+    s_bt_found_n = 0;
+    for (size_t i = 0; i < sizeof(s_bt_fake) / sizeof(s_bt_fake[0]); i++) {
+        if ((pda_only && !s_bt_fake[i].pda) || (s_bt_fake[i].pda && !s_bt_peer_near)) {
+            continue;
+        }
+        s_bt_found[s_bt_found_n++] = s_bt_fake[i];
+    }
+    bt_set(HAL_BT_READY);
+    bt_post(HAL_BT_EV_SCAN, s_bt_found_n);
+}
+
+int hal_bt_devices(hal_bt_dev_t *out, int cap)
+{
+    int n = s_bt_found_n < cap ? s_bt_found_n : cap;
+    memcpy(out, s_bt_found, (size_t)n * sizeof(*out));
+    return n;
+}
+
+uint8_t *hal_bt_beam_buffer(void)
+{
+    if (s_bt_buf_use != BUF_FREE) {
+        return NULL;
+    }
+    s_bt_buf_use = BUF_TX;
+    return s_bt_buf;
+}
+
+bool hal_bt_beam_send(const hal_bt_dev_t *to, int len)
+{
+    if (s_bt_state != HAL_BT_READY || s_bt_buf_use != BUF_TX || len <= 0 || len > HAL_BT_BEAM_MAX) {
+        return false;
+    }
+    bt_set(HAL_BT_SENDING);
+    int rc = HAL_BT_OK;
+    if (!to->pda || !s_bt_peer_near) {
+        rc = HAL_BT_E_NOT_FOUND;
+    } else if (s_bt_peer_busy) {
+        rc = HAL_BT_E_BUSY;
+    } else {
+        memcpy(s_bt_sent, s_bt_buf, (size_t)len);
+        s_bt_sent_len = len;
+        LOG_I("bt", "beamed %d bytes to %s", len, to->name);
+    }
+    s_bt_buf_use = BUF_FREE;
+    bt_set(HAL_BT_READY);
+    bt_post(HAL_BT_EV_SENT, rc);
+    return true;
+}
+
+const uint8_t *hal_bt_beam_received(int *len)
+{
+    if (s_bt_buf_use != BUF_RX) {
+        return NULL;
+    }
+    *len = s_bt_rx_len;
+    return s_bt_buf;
+}
+
+void hal_bt_beam_done(void)
+{
+    s_bt_buf_use = BUF_FREE;
+}
+
+void sim_bt_peer(bool near, bool busy)
+{
+    s_bt_peer_near = near;
+    s_bt_peer_busy = busy;
+}
+
+/* The other PDA beams `len` bytes here. False if this device would answer busy or off. */
+bool sim_bt_receive(const uint8_t *data, int len)
+{
+    if (s_bt_state == HAL_BT_OFF || s_bt_buf_use != BUF_FREE || len > HAL_BT_BEAM_MAX) {
+        return false;
+    }
+    memcpy(s_bt_buf, data, (size_t)len);
+    s_bt_rx_len = len;
+    s_bt_buf_use = BUF_RX;
+    bt_post(HAL_BT_EV_RECEIVED, len);
+    return true;
+}
+
+const uint8_t *sim_bt_last_sent(int *len)
+{
+    *len = s_bt_sent_len;
+    return s_bt_sent_len >= 0 ? s_bt_sent : NULL;
+}
+
 /* A restart (reboot, power cut, or waking from deep sleep): the radio starts unpowered. */
 void sim_wifi_reset(void)
 {
+    s_bt_state = HAL_BT_OFF;
+    s_bt_found_n = 0;
+    s_bt_buf_use = BUF_FREE;
     s_wifi_state = HAL_WIFI_OFF;
     s_wifi_ssid[0] = '\0';
     s_wifi_lost[0] = '\0';
@@ -835,6 +996,9 @@ void sim_wifi_sleep(void)
 {
     if (s_wifi_state != HAL_WIFI_OFF) {
         LOG_I("wifi", "radio off for deep sleep");
+    }
+    if (s_bt_state != HAL_BT_OFF) {
+        LOG_I("bt", "off for deep sleep");
     }
     sim_wifi_reset();
 }
