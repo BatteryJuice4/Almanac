@@ -1,0 +1,73 @@
+# Selling the device: licensing and certification checklist
+
+Things that could stop the Pico PDA from being **sold commercially**, and what each one
+needs. Keep this up to date: when a library, radio, file format, logo or name is added,
+check it here as well as in `docs/third-party.md` (which lists the licenses one by one).
+
+This is an engineering checklist, not legal advice. Items marked **verify** rest on
+facts that may have changed or that I could not confirm from the repository. Before
+selling, check them against the current source (the license text, the organisation's
+website) or with a lawyer.
+
+Status key: ✅ fine as planned · ⚠️ action needed before sale · ❌ blocks sale if ignored
+
+## 1. Software licenses
+
+| Item | Status | What it means | Action |
+|---|---|---|---|
+| **BTstack** (Bluetooth stack) | ⚠️ / ❌ | BlueKitchen's own license is non-commercial. The Pico SDK's `src/rp2_common/pico_btstack/LICENSE.RP` allows any use, including commercial, "with or integrated into" Pico W, Pico 2 W and **RM2** and the products that customers make from them. A board with a **bare CYW43439 chip is not covered**. | **Rev 1 keeps the RM2 module** (decided 2026-11-20, `docs/decisions.md`). If the RM2 is ever dropped: buy a BlueKitchen commercial license, or change the Bluetooth stack. |
+| **cyw43-driver** + the CYW43439 Wi-Fi/Bluetooth firmware blobs | ⚠️ | `lib/cyw43-driver/LICENSE.RP`: may only be used with Raspberry Pi chips (the RP2350 qualifies). Binary redistribution must reproduce its copyright notice and disclaimer in the documentation. | Put the notice in the product's license document (see "Notices" below). |
+| **Permissive libraries:** Pico SDK, lwIP, littlefs (BSD-3-Clause), FreeRTOS, TinyUSB, Lua (MIT), FatFs (1-clause BSD-style) | ⚠️ | These all allow commercial use. BSD and MIT require their copyright notices and license text to ship with binaries. | Same notices document. |
+| **Meshtastic** (Phase 8) | ❌ if done wrong | The Meshtastic protobuf definitions and firmware are **GPL-3.0** (**verify** the license of the `meshtastic/protobufs` repository when Phase 8 starts). Compiling code generated from them into the PDA firmware would probably make the whole firmware GPL-3.0. That would allow sale, but the source would have to be published. It would also **clash with BTstack's license**, whose restrictions GPL-3.0 does not allow, so that firmware could not be legally distributed at all. | Keep GPL code **out of the PDA firmware**. Options: (a) ask the Meshtastic project for a permission or exception; (b) write our own encoder/decoder for the serial API from its documented wire format, without copying the `.proto` files (**verify** with a lawyer that this is enough); (c) put the GPL code only on the module's own MCU and use a simple protocol of our own on the UART. Decide before writing the client. |
+| **Meshtastic firmware on the expansion module** | ⚠️ | Selling a module preloaded with GPL-3.0 firmware is allowed if its source is provided (or a written offer is made). | Ship the source link and license with the module. |
+| **Our own code** | ⚠️ | The repository has no LICENSE file yet. | Choose one. For a commercial product, anything works as long as it is compatible with BTstack's terms, which rules out GPL for code linked with BTstack. Choose a permissive license for `sdk/include/pda.h` and the SDK examples so third parties can sell closed-source apps. |
+| **exFAT** (FatFs `FF_FS_EXFAT 1`) | ⚠️ **verify** | In 2019 Microsoft published the exFAT specification and added exFAT to the Open Invention Network's Linux System Definition. That protects OIN members' Linux systems, but it is unclear whether it covers a FreeRTOS device. Commercial embedded products have usually licensed exFAT from Microsoft. FAT32 and long file names are not an issue (the relevant US patents have expired; **verify**). | Before selling, do one of these: confirm coverage, license exFAT, or build with `FF_FS_EXFAT 0` (cards over 32 GB would then need reformatting to FAT32 on a PC). |
+| **Third-party Lua apps** | ✅ | Apps are separate works installed by the user. | Nothing; the app author is responsible for their own app's license. |
+
+### Notices
+
+Before the first sale, add a license document to the box or download page, and
+ideally an "About ▸ Licenses" screen on the device. It must contain the copyright
+notice and license text of every library in `docs/third-party.md` that ships in the
+firmware, and the cyw43-driver `LICENSE.RP` notice.
+
+## 2. Radio and product certification (needed to sell legally, separate from licenses)
+
+| Item | Status | Notes |
+|---|---|---|
+| **FCC / ISED (US, Canada), CE-RED (EU), UKCA, …** for Wi-Fi/Bluetooth | ⚠️ | The **RM2 is a pre-certified module** with modular approvals (**verify** the regions on Raspberry Pi's RM2 product page). Using it per its integration rules (antenna keep-out, unchanged RF section) means the radio does not need full intentional-radiator testing again. A bare CYW43439 would require full certification for each region, which is expensive. That is a second reason to keep the RM2. The device still needs **unintentional-emissions testing** (FCC Part 15B, CE EMC), and its label must name the module ("Contains FCC ID: …"). |
+| **Meshtastic LoRa module** | ⚠️ **verify** | It is an intentional radiator in its own right. Check whether the XIAO nRF52840 and the Wio-SX1262 carry modular approvals for each sale region, and the LoRa band rules (US 915 MHz, EU 868 MHz duty cycle). |
+| **Bluetooth SIG qualification** | ⚠️ **verify** | Selling any product that uses Bluetooth, or using the "Bluetooth" name or logo, requires Bluetooth SIG membership (Adopter level is free) and a product declaration, which carries a fee (several thousand US dollars; check the current fee schedule and small-company options). The RM2's existing qualification (**verify** its QDID) can be referenced, which keeps testing to a minimum, but the declaration fee is still due. |
+| **Wi-Fi Alliance** | ✅ / **verify** | Using the Wi-Fi CERTIFIED logo needs certification. Calling the feature "Wi-Fi" in the UI is common practice without the logo; **verify** their trademark guidelines. |
+| **USB VID/PID** | ⚠️ | The firmware currently uses Raspberry Pi's VID with the Pico SDK's own CDC PID (`board/usb_pico.c`). A product needs its own PID. Raspberry Pi gives out PIDs under its VID for RP-based products (**verify** how to apply). Showing the USB logo would need USB-IF membership; it is not needed to use USB. |
+| **microSD** | ⚠️ **verify** | The SD Association requires a license for the SD/microSD logos, and may require a host license for commercial products that use the SD interface (the project uses SPI mode). Check the current SDA policy. |
+| **Safety, environment, battery** | ⚠️ | Li-ion battery shipping (UN38.3 test summary from the cell supplier), RoHS, WEEE (EU take-back), and battery/charger safety (IEC 62368-1 is the usual standard). These are not licenses but are needed to sell. |
+
+## 3. Names and trademarks
+
+| Item | Status | Notes |
+|---|---|---|
+| Palm, Palm OS, Graffiti, HotSync, Springboard | ✅ | Not used in the name, UI or code (CLAUDE.md §9). Keep it that way: "Beam" is a generic word, but avoid "HotSync" and "Springboard" in the UI. |
+| **"Pico" in the product name** | ⚠️ **verify** | "Raspberry Pi" and very probably "Pico" (for its boards) are Raspberry Pi Ltd trademarks. "Pico PDA" is fine as a project name, but **a product sold under that name may need permission** or a different name. Raspberry Pi runs a "Powered by Raspberry Pi" program for products built on its chips. Check its trademark rules before choosing the product name and packaging. |
+| "Meshtastic" | ⚠️ **verify** | A trademark of the Meshtastic project. Saying "works with Meshtastic" or "Meshtastic-compatible" on a product needs their guidelines checked. |
+| Fonts, icons, sounds | ✅ | All original (`assets/`), drawn natively. Never import Palm or other proprietary assets. |
+
+## 4. Network services
+
+| Item | Status | Notes |
+|---|---|---|
+| `pool.ntp.org` (Set Clock over Wi-Fi) | ⚠️ | The NTP Pool asks makers of commercial devices to get a **vendor zone** (e.g. `picopda.pool.ntp.org`) rather than hard-coding `pool.ntp.org`. Request one before release and change `SNTP_SERVER` in `board/wifi_pico.c`. |
+
+## Before the first sale
+
+- [ ] Rev 1 uses the RM2 module (BTstack license, radio certification).
+- [ ] License notices document (and About ▸ Licenses screen) complete.
+- [ ] Our own LICENSE chosen; SDK headers permissive.
+- [ ] Meshtastic client contains no GPL code (or the plan is cleared with a lawyer).
+- [ ] exFAT covered or disabled.
+- [ ] Own USB PID.
+- [ ] Bluetooth SIG declaration filed.
+- [ ] FCC/CE and other regional testing done for the device, and for the LoRa module if sold.
+- [ ] Product name and trademark use checked ("Pico", "Meshtastic", "Bluetooth", "Wi-Fi", microSD logo).
+- [ ] NTP vendor zone.
+- [ ] Battery, RoHS, WEEE and safety paperwork.

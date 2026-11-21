@@ -2,6 +2,29 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-20 — Rev 1 keeps the RM2 radio module; licensing checklist
+
+- **RM2, not a bare CYW43439 (user, 2026-11-20).** Rev 1 already planned the RM2; this
+  makes it a firm requirement. Reasons:
+  1. **License.** The BTstack terms in the Pico SDK (`pico_btstack/LICENSE.RP`) allow
+     commercial use only with Pico W / Pico 2 W / RM2 and products derived from them.
+     A bare CYW43439 would need a BlueKitchen commercial license or another Bluetooth
+     stack.
+  2. **Certification.** The RM2 is a pre-certified module (modular approvals; verify the
+     regions), so the product needs only unintentional-emissions testing, not full radio
+     certification in each region.
+  3. **Design.** Its antenna and RF layout are done and proven. The Rev 1 layout only
+     has to respect its keep-out (CLAUDE.md §10). The module costs a little more than
+     the bare chip and its passives, but this is small next to certification costs.
+- **Proposed, not applied (pin map, needs the user's OK):** wire the RM2 on Rev 1 to the
+  same RP2350 pins the Pico 2 W uses for its CYW43439 (WL_ON GPIO23, data GPIO24,
+  CS GPIO25, clock GPIO29). The SDK's cyw43 driver and `board/wifi_pico.c` then work
+  unchanged. On the RP2350B these pins are free to choose, so this costs nothing.
+- **Licensing:** everything that could stop a commercial sale is tracked in
+  `docs/licensing.md` (software licenses, Meshtastic GPL, exFAT, radio and Bluetooth SIG
+  certification, USB PID, trademarks such as "Pico", the NTP vendor zone). Update it
+  whenever a library, radio, format, logo or name is added.
+
 ## 2026-11-20 — Phase 7 Bluetooth, first use: beaming
 
 - **Order of uses (user, 2026-11-20):** beaming between Pico PDAs first, then a wireless
@@ -24,7 +47,7 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Beaming:** our own GATT service and format, specified in `docs/beam.md`. The link is
   encrypted with LE Secure Connections "just works" and no bonding: passive listeners
   can't read it, but there is no protection against an active man in the middle (no
-  passkey). Version 1 sends memos. Contacts, events and to-dos come next. A beam is at
+  passkey). Version 1 sends memos, contacts, events and to-do items. A beam is at
   most 8 KB, received into one static 8 KB buffer that is shared with sending. The
   receiver is asked before anything is saved.
 - **Pairing keys:** BTstack's flash bank (for bonded keyboards and phones later) would

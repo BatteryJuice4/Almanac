@@ -362,9 +362,9 @@ Each phase lists what "done" means. Check boxes as they are completed.
       Untested on hardware.) Bluetooth LE: BTstack (`board/bt_pico.c`, BLE only, shares
       the chip and radio task with Wi-Fi), saved On/Off and name (`os/bt.c`), Settings ▸
       Bluetooth screen (`apps/bluetooth`), **beaming between Pico PDAs** (`os/beam.c`,
-      protocol in `docs/beam.md`; memos so far, Memo Pad ▸ Record ▸ Beam Memo),
-      `tests/ui/bluetooth.txt`, console `bt ...`. Untested on hardware. Next uses, in
-      order: beam contacts/events/to-dos, wireless keyboard (pairing), phone link.
+      protocol in `docs/beam.md`; memos, contacts, events and to-do items from each
+      app's Record menu), `tests/ui/{bluetooth,beam}.txt`, console `bt ...`. Untested
+      on hardware. Next uses, in order: wireless keyboard (pairing), phone link.
 - [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
       `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,
       `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `board/ir_pico.c` + `ir.pio`
@@ -417,6 +417,8 @@ Resolved:
   exceed the sleep budget, and the chosen displays don't take an analog contrast voltage).
 - Lua is **5.4.7** with a 2 MB app heap in PSRAM (128 KB SRAM on the bare Pico 2 W);
   sandbox and limits in `docs/decisions.md` (2026-11-20).
+- Rev 1 keeps the **RM2 radio module** (not a bare CYW43439): the SDK's BTstack license
+  covers only Pico W / Pico 2 W / RM2 products, and the RM2 is pre-certified (2026-11-20).
 - RTC is **RV-3032-C7** (temperature-compensated). PCF8563 rejected for drift
   (~1 min/month); accuracy outranks the ~$3 cost difference.
 
@@ -431,6 +433,11 @@ Resolved:
   any code, and never reuse Palm ROM content.
 - Third-party libraries must have licenses compatible with the project
   (prefer MIT/BSD/Apache). Track them in `docs/third-party.md`.
+- Anything that could stop the device being **sold commercially** (licenses, GPL code,
+  patents such as exFAT, radio/Bluetooth certification, USB IDs, trademarks) is tracked
+  in `docs/licensing.md`. Check it, and update it, whenever a library, radio, file format,
+  logo, network service or product name is added. Never link GPL code into the firmware
+  (it conflicts with BTstack's terms).
 
 ---
 
