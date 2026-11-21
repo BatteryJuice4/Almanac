@@ -115,6 +115,24 @@ int hal_fs_dir_open(const char *path);
 int hal_fs_dir_read(int dh, hal_fs_entry_t *out); /* 1 = entry, 0 = end */
 void hal_fs_dir_close(int dh);
 
+/* ---- USB sync -------------------------------------------------------------------------- */
+
+/*
+ * The USB port shows /data to a PC as a drive. The HAL posts EVT_USB with ctl.value:
+ *   HAL_USB_HOST     a computer configured the device (a charger alone never does)
+ *   HAL_USB_EJECTED  the computer ejected the drive
+ *   HAL_USB_GONE     the cable was unplugged or the computer let go
+ */
+enum { HAL_USB_GONE = 0, HAL_USB_HOST = 1, HAL_USB_EJECTED = 2 };
+
+bool hal_usb_host_present(void);
+/*
+ * share = true: unmounts /data (every /data call then fails with HAL_FS_ENOVOL) and lets
+ * the computer see the drive. share = false: hides the drive again and remounts /data,
+ * picking up what the computer changed.
+ */
+void hal_usb_share_data(bool share);
+
 /* ---- App memory ------------------------------------------------------------------------ */
 
 /*

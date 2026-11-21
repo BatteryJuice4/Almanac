@@ -16,6 +16,7 @@
 static const os_app_t *s_current;
 static const os_app_t *s_next;
 static const os_app_t *s_home;
+static const os_app_t *s_sync; /* USB sync screen */
 static const os_app_t *s_key_app[KEY_COUNT];
 static bool s_silk_pen; /* the pen went down on the silkscreen */
 static volatile bool s_quit;
@@ -86,6 +87,11 @@ void os_init(void)
 void os_set_home(const os_app_t *home)
 {
     s_home = home;
+}
+
+void os_set_sync_app(const os_app_t *app)
+{
+    s_sync = app;
 }
 
 const os_app_t *os_home(void)
@@ -175,7 +181,16 @@ bool os_sys_handle(const evt_t *e)
             return true;
         }
         return false;
+    case EVT_USB:
+        if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync) {
+            os_switch_app(s_sync); /* the app stops and saves first */
+            return true;
+        }
+        return false;
     case EVT_KEY_DOWN:
+        if (s_current && (s_current->flags & OS_APP_LOCKED)) {
+            return false;
+        }
         if (e->key.code == KEY_HOME) {
             if (s_home && s_current != s_home) {
                 os_switch_app(s_home);

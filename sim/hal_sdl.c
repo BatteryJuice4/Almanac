@@ -14,6 +14,7 @@
 
 #include "os/evt.h"
 #include "os/os.h"
+#include "fs_posix.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -544,4 +545,25 @@ void hal_signal_event(void)
         ev.type = s_wake_event_type;
         SDL_PushEvent(&ev);
     }
+}
+
+/* ---- USB sync -------------------------------------------------------------------------- */
+
+static bool s_usb_host;
+
+bool hal_usb_host_present(void)
+{
+    return s_usb_host;
+}
+
+void hal_usb_share_data(bool share)
+{
+    fs_posix_share_data(share);
+    LOG_I("usb", share ? "data shared with the computer" : "data back on the device");
+}
+
+void sim_usb_event(int what)
+{
+    s_usb_host = what != HAL_USB_GONE;
+    evt_post_ctl(EVT_USB, 0, what);
 }

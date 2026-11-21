@@ -1,7 +1,9 @@
 /*
  * main.c — firmware entry point (RP2350 / Pico 2 W).
  *
- * Boot order: HAL + stdio, Pstate wake check, device probe, then FreeRTOS tasks:
+ * Boot order: HAL + stdio, then FreeRTOS tasks; the UI task first waits briefly for a
+ * serial terminal, logs the boot (Pstate wake check, device probe), then runs the OS:
+ *   usb       core 0   TinyUSB: serial console, /data drive, reset interface (usb_pico.c)
  *   ui        core 0   the shared OS event loop (os/), runs even without a display
  *   hb0/hb1   core 0/1 heartbeats proving both cores schedule FreeRTOS tasks
  *   console   core 0   serial test console (status, Pstate sleep, ...)
@@ -12,9 +14,6 @@
 #include "task.h"
 
 #include "pico/stdlib.h"
-#if LIB_PICO_STDIO_USB
-#include "pico/stdio_usb.h"
-#endif
 
 #include "apps/apps.h"
 #include "apps/launcher/launcher.h"
@@ -53,10 +52,29 @@ static void heartbeat_task(void *param)
     }
 }
 
+static void boot_report(void)
+{
+    /* Give a computer up to 3 s to open the port so the boot log is not lost. */
+    usb_pico_wait_terminal(3000);
+    printf("\n");
+    LOG_I(TAG, "Pico PDA firmware %s (%s %s), board %s", PDA_VERSION, __DATE__, __TIME__,
+          PICO_BOARD);
+    pwr_report_boot();
+    int failed = pwr_take_failed_attempt();
+    if (failed) {
+        LOG_E(TAG, "previous Pstate attempt failed with error %d", failed);
+    }
+    int missing = board_probe_all();
+    if (missing) {
+        LOG_W(TAG, "%d device(s) missing; continuing in serial-only test mode", missing);
+    }
+}
+
 static void ui_task(void *param)
 {
     (void)param;
     hal_pico_set_ui_task(xTaskGetCurrentTaskHandle());
+    boot_report();
     os_init();
     apps_setup();
     if (!hal_lcd_present()) {
@@ -73,27 +91,7 @@ int main(void)
     stdio_init_all();
     pwr_init();
 
-#if LIB_PICO_STDIO_USB
-    /* Give a USB host up to 3 s to open the port so the boot log is not lost. */
-    for (int i = 0; i < 30 && !stdio_usb_connected(); i++) {
-        sleep_ms(100);
-    }
-#endif
-
-    printf("\n");
-    LOG_I(TAG, "Pico PDA firmware %s (%s %s), board %s", PDA_VERSION, __DATE__, __TIME__,
-          PICO_BOARD);
-    pwr_report_boot();
-    int failed = pwr_take_failed_attempt();
-    if (failed) {
-        LOG_E(TAG, "previous Pstate attempt failed with error %d", failed);
-    }
-
-    int missing = board_probe_all();
-    if (missing) {
-        LOG_W(TAG, "%d device(s) missing; continuing in serial-only test mode", missing);
-    }
-
+    usb_pico_start();
     TaskHandle_t t;
     xTaskCreate(ui_task, "ui", UI_STACK_WORDS, NULL, tskIDLE_PRIORITY + 2, &t);
     vTaskCoreAffinitySet(t, 1u << 0);

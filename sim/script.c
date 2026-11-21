@@ -17,6 +17,7 @@
 #include "os/os.h"
 #include "os/pkg.h"
 #include "os/tz.h"
+#include "fs_posix.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/draw.h"
@@ -414,12 +415,16 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_POSTED;
     }
     if ((strcmp(cmd, "putfile") == 0 && argc >= 2) || (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
-        /* Change storage behind the OS's back, like a PC editing files over USB sync.
+        /* Change storage behind the OS's back, like a PC editing files over USB sync
+         * (this works while /data is shared, as the PC's writes do).
          * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space. */
+        bool shared = !hal_fs_mounted("/data");
+        fs_posix_share_data(false);
         if (cmd[0] == 'r') {
             if (hal_fs_remove(argv[1]) < 0) {
                 fail("rmfile: cannot remove %s", argv[1]);
             }
+            fs_posix_share_data(shared);
             return SCRIPT_CONTINUE;
         }
         static char text[4096];
@@ -447,6 +452,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         if (fs_write_file(argv[1], text, (int)n) < 0) {
             fail("putfile: cannot write %s", argv[1]);
         }
+        fs_posix_share_data(shared);
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "copydir") == 0 && argc == 3) {
@@ -458,6 +464,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         pkg_scan(); /* as after a sync: the launcher sees new apps */
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "usb") == 0 && argc == 2 &&
+        (strcmp(argv[1], "connect") == 0 || strcmp(argv[1], "eject") == 0 ||
+         strcmp(argv[1], "unplug") == 0)) {
+        sim_usb_event(argv[1][0] == 'c' ? HAL_USB_HOST
+                      : argv[1][0] == 'e' ? HAL_USB_EJECTED
+                                          : HAL_USB_GONE);
+        return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "app") == 0 && argc == 2) {
         const os_app_t *app = apps_find(argv[1]);

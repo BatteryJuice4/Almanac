@@ -29,9 +29,7 @@ static void chars_available(void *param)
 {
     (void)param;
     if (s_task) {
-        BaseType_t woken = pdFALSE;
-        vTaskNotifyGiveFromISR(s_task, &woken);
-        portYIELD_FROM_ISR(woken);
+        xTaskNotifyGive(s_task); /* called from the USB task (usb_pico.c) */
     }
 }
 

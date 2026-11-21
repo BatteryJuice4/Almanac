@@ -2,6 +2,51 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-20 — Phase 5 USB sync
+
+- **User data moved to a FAT partition on internal flash, `/data`** (the user chose
+  this over a virtual FAT drive generated from LittleFS, or copying through the microSD
+  card). The PC sees it as a USB drive named `PICOPDA`. Layout: Pico 2 W (4 MB) gives
+  2 MB to firmware, 1 MB to `/data` and 1 MB to LittleFS; Rev 1 (16 MB) gives 4 / 8 /
+  4 MB. Clusters are 1 KB (2 KB on Rev 1), so small memos do not waste space. FAT12/16
+  with an MBR partition, formatted on first boot. It is reformatted only if sector 0 has
+  no boot signature, so a PC's own format is never wiped.
+- **System files stay on LittleFS `/flash`:** settings, installed apps, and installed
+  apps' private files, which moved from `/flash/data/apps/<id>` to `/flash/appdata/<id>`.
+  That keeps the frozen pda.h promise that app file writes are atomic, and keeps apps'
+  internals off the user's drive.
+- **Power safety on NOR flash** (`drivers/nor_disk.c`): FAT rewrites 512-byte sectors and
+  the flash erases 4 KB blocks. Every block rewrite goes through a journal: 8 spare slots
+  in rotation plus a 2-block record log, and a mount finishes an interrupted write. So
+  each block write is atomic and writes land in order. FAT cannot rename over a file,
+  so `fat_vol_rename()` replaces in three steps: `x` -> `x#`, remove the old file, then
+  `x#` -> `x`. A leftover `x#` is completed by the next open or stat of `x`, and a
+  listing shows it under its real name. `tests/unit/test_nor.c` cuts power at every
+  flash operation of a replace and checks the old or new file is always there; breaking
+  the journal's replay makes it fail. Wear: two erases per block rewrite, roughly
+  50,000 saves into one folder before its FAT block reaches the W25Q128JV's rated
+  100,000 cycles. Wear spreading is a later improvement.
+- **Sync flow:** when a computer configures the device (a charger never does), the OS
+  stops the current app (it saves) and opens the USB Sync screen (`apps/sync`). The
+  screen unmounts `/data` and only then lets the drive report a medium. Eject on the
+  computer, unplugging, or Disconnect on the device (with a warning) hides the drive,
+  remounts `/data`, re-arms alarms from the possibly edited calendar, and returns to the
+  launcher. While shared, every `/data` call on the device fails with `HAL_FS_ENOVOL`,
+  so nothing can corrupt the drive under the PC. The serial console stays up throughout.
+- **USB stack:** TinyUSB runs in its own FreeRTOS task (OSAL FreeRTOS, blocking, no
+  polling) as a composite device: CDC console, the Raspberry Pi reset interface (so
+  `picotool -f` and 1200-baud BOOTSEL still work), and MSC. `pico_stdio_usb` was
+  dropped: its writers call `tud_task()` themselves, which is unsafe next to
+  mass-storage callbacks that erase flash. A 60-line stdio driver over CDC replaces it.
+  The boot log now waits for a terminal inside the UI task, and only when a computer
+  has configured the device. A battery or charger boot no longer waits 3 s.
+- **USB IDs:** for now Raspberry Pi's VID with the SDK CDC PID (`2E8A:0009`) and
+  bcdDevice 2.00, so picotool and `tools/flash.sh` keep working. A product needs its own
+  PID (for example from pid.codes) before anything is distributed.
+- **UF2 updates** are documented in `docs/firmware-update.md`. The file systems sit
+  above the firmware and survive updates. A firmware that grows into them refuses to
+  mount rather than corrupt them.
+
 ## 2026-11-20 — Phase 6 app platform (Lua)
 
 - **Lua 5.4.7** (resolves open decision #4), vendored unmodified. Default number types

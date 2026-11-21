@@ -9,6 +9,7 @@
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
 #include "apps/memo/memo.h"
+#include "apps/sync/sync.h"
 #include "apps/todo/todo.h"
 #include "apps/settings/settings.h"
 #include "apps/stub/stub.h"
@@ -20,7 +21,7 @@
 const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app, &todo_app,     &memo_app,    &calc_app,
     &clock_app,    &ir_app,      &mesh_app,     &settings_app,
-    &launcher_app, &gallery_app, &testpattern_app,
+    &launcher_app, &gallery_app, &testpattern_app, &sync_app,
 };
 
 const int apps_builtin_count = (int)(sizeof(apps_builtin) / sizeof(apps_builtin[0]));
@@ -39,6 +40,7 @@ const os_app_t *apps_find(const char *name)
 void apps_setup(void)
 {
     os_set_home(&launcher_app);
+    os_set_sync_app(&sync_app);
     os_bind_key(KEY_APP1, &datebook_app);
     os_bind_key(KEY_APP2, &address_app);
     os_bind_key(KEY_APP3, &todo_app);

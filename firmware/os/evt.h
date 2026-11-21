@@ -34,6 +34,7 @@ typedef enum {
     EVT_FLD_CHANGED,  /* text field contents changed */
     EVT_MENU,         /* menu command chosen; ctl.id = command id */
     EVT_REDRAW,       /* theme changed: redraw the whole screen */
+    EVT_USB,          /* USB host state changed; ctl.value = HAL_USB_* */
     EVT_COUNT
 } evt_type_t;
 

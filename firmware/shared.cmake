@@ -59,6 +59,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
+    ${PDA_FIRMWARE_DIR}/apps/sync/sync.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )

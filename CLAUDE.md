@@ -109,8 +109,10 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   (text input), ScrollBar, Table, Menu bar, Alert dialog, Title tab.
 - **Input:** Graffiti-style single-stroke recognizer in the silkscreen area
   (our own stroke set, inspired by but not copying Graffiti), plus on-screen keyboard.
-- **Storage:** LittleFS on internal flash; FAT on microSD. User data stored in
-  open formats: `.ics` (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos).
+- **Storage:** LittleFS on internal flash for system files (`/flash`: settings, installed
+  apps); a FAT partition on internal flash for user data (`/data`, the drive USB sync
+  shows a PC); FAT on microSD (`/sd`). User data stored in open formats: `.ics`
+  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos).
 - **Sync:** USB mass storage exposing the data folder (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -188,7 +190,7 @@ Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not a
   - **RTC:** host clock, with a command to set a fake time and fire alarms instantly.
   - **Battery / charger:** simulated level and charge state, changeable from the CLI or keys.
   - **Storage:** internal flash and microSD map to folders on disk
-    (`sim-data/flash/`, `sim-data/sd/`).
+    (`sim-data/flash/`, `sim-data/data/`, `sim-data/sd/`).
   - **Expansion bus:** a fake Meshtastic module that replays scripted messages, so the
     client app can be built before the module exists.
   - **Power:** "sleep" is simulated (screen freezes, events wake it) and every sleep/wake
@@ -329,8 +331,12 @@ Each phase lists what "done" means. Check boxes as they are completed.
 - **Done when:** each app works in sim and on hardware; data survives power loss.
 
 ### Phase 5 — USB sync and firmware update
-- [ ] USB mass storage exposing the data folder.
-- [ ] UF2 update flow documented; BOOTSEL pinhole works.
+- [ ] USB mass storage exposing the data folder. (Done in code: `/data` FAT partition on
+      flash with a power-safe journal (`drivers/nor_disk.c`, `tests/unit/test_nor.c`),
+      TinyUSB composite CDC + MSC in `board/usb_pico.c`, USB Sync screen
+      (`tests/ui/usbsync.txt`). Untested on hardware.)
+- [ ] UF2 update flow documented; BOOTSEL pinhole works. (Documented in
+      `docs/firmware-update.md`; the pinhole needs the Rev 0 board.)
 - **Done when:** editing a memo on the PC shows up on the device, and vice versa.
 
 ### Phase 6 — App platform

@@ -49,6 +49,8 @@ uint32_t *sim_png_read(const char *path, int *w, int *h);
 
 /* Screenshot of the current panel contents. */
 bool sim_screenshot(const char *path);
+/* USB sync: the PC connects, ejects the drive, or the cable is pulled (HAL_USB_*). */
+void sim_usb_event(int what);
 
 /* ---- Script ---- */
 typedef enum {

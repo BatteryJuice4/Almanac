@@ -43,7 +43,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--ref-dir DIR` | Reference images for `check` (default `tests/ui/ref`). |
 | `--out-dir DIR` | Where `<name>.actual.png` goes when a `check` fails. |
 | `--update-refs` | `check` writes the reference instead of comparing. Look at every new image before committing it. |
-| `--data-dir DIR` | Simulated storage root (default `sim-data`). `flash/` is the internal flash, `sd/` the microSD card; files there are what the device would store, so you can read or edit them. |
+| `--data-dir DIR` | Simulated storage root (default `sim-data`). `flash/` is the internal flash (system files), `data/` the user's files (the drive USB sync shows a PC), `sd/` the microSD card; files there are what the device would store, so you can read or edit them. |
 | `--clean-data` | Empty the storage root first (a fresh device). ctest uses this, with one folder per test. |
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
@@ -70,9 +70,10 @@ of earlier input.
 | `mode mono\|color` | Switch the color mode |
 | `backlight PCT` | Set the simulated brightness wheel |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
-| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync, making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
+| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/data/...`, `/sd/...`) as a PC would over sync (it works while `/data` is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `copydir DIR PATH` | Copy a folder of the repository (e.g. `sdk/examples/hello.pda`) to the simulated storage, as a PC would over sync |
+| `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and `/data` is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with `/data` remounted) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |
 | `expect_pixel X Y COLOR` | Assert one panel pixel (`black blue green cyan red magenta yellow white`) |

@@ -17,6 +17,7 @@
 
 #define OS_APP_HIDDEN     0x01u /* not shown in the launcher (developer/test apps) */
 #define OS_APP_FULLSCREEN 0x02u /* owns the silkscreen and every button (raw test apps) */
+#define OS_APP_LOCKED     0x04u /* Home and app buttons go to the app (system screens) */
 
 typedef struct {
     const char *name;  /* short id, used by scripts and the console */
@@ -43,6 +44,9 @@ void os_run(const os_app_t *first);
 /* The app a bare EVT_APP_STOP returns to (the launcher). */
 void os_set_home(const os_app_t *home);
 const os_app_t *os_home(void);
+/* The screen shown while USB sync shares /data with a computer: EVT_USB with
+ * HAL_USB_HOST switches to it from any app. */
+void os_set_sync_app(const os_app_t *app);
 
 /* Binds a button (app buttons, the Calc soft button) to an app it launches. */
 void os_bind_key(evt_key_t key, const os_app_t *app);

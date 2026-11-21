@@ -43,6 +43,7 @@ add_executable(pda
     board/console.c
     board/fs_lfs.c
     board/sd_pico.c
+    board/usb_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -50,6 +51,7 @@ add_executable(pda
 target_include_directories(pda PRIVATE
     ${PDA_SHARED_INCLUDE_DIRS}
     ${CMAKE_CURRENT_LIST_DIR}/board
+    ${CMAKE_CURRENT_LIST_DIR}/board/usb   # tusb_config.h
     ${PDA_ROOT}/third_party/littlefs
 )
 
@@ -57,8 +59,11 @@ target_compile_definitions(pda PRIVATE
     ${PDA_SHARED_DEFINITIONS}
     PDA_VERSION="${PDA_GIT_VERSION}"
     PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
-    PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1   # picotool -f can reboot us
-    PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=1          # 1200-baud touch -> BOOTSEL
+    PICO_ENABLE_USB_RESET_VIA_VENDOR_INTERFACE=1     # picotool -f can reboot us
+    PICO_ENABLE_USB_RESET_VIA_BAUD_RATE=1            # 1200-baud touch -> BOOTSEL
+    PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR=1     # driverless reset interface on Windows
+    PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF=2         # its interface number (usb_pico.c)
+    PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=1
     LFS_NO_MALLOC        # littlefs: every buffer is static (fs_lfs.c)
     LFS_NO_DEBUG
 )
@@ -78,9 +83,12 @@ target_link_libraries(pda PRIVATE
     pico_flash
     hardware_powman
     FreeRTOS-Kernel-Heap4
+    tinyusb_device      # USB runs in our own task (board/usb_pico.c)
+    pico_usb_reset
+    pico_unique_id
 )
 
-pico_enable_stdio_usb(pda 1)
+pico_enable_stdio_usb(pda 0) # board/usb_pico.c has its own CDC stdio driver
 pico_enable_stdio_uart(pda 0)
 pico_set_program_name(pda "Pico PDA")
 pico_set_program_version(pda "${PDA_GIT_VERSION}")

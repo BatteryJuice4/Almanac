@@ -1,0 +1,26 @@
+# themes: both
+# USB sync: a computer connects while Memo Pad is open. The memo is saved first, then the
+# sync screen takes over while the computer adds a memo; after Eject the device shows it.
+# Home asks before disconnecting; Disconnect and unplugging also return to the launcher.
+key app4                    # Memo Pad
+tap 24 229                  # New
+type From the device
+usb connect                 # Memo Pad saves and stops; /data goes to the computer
+check usbsync_connected_$THEME
+putfile /data/memos/0002.md Written on the PC\nover USB
+key home                    # Home asks first
+check usbsync_confirm_$THEME
+tap 105 220                 # Cancel: still connected
+check usbsync_connected_$THEME
+usb eject                   # the computer ejects the drive: back to the launcher
+key app4
+check usbsync_memos_$THEME  # the device's memo and the computer's
+usb connect
+tap 120 224                 # Disconnect
+tap 40 220                  # confirm
+key app4                    # /data is back: Memo Pad works
+check usbsync_memos_$THEME
+usb connect
+usb unplug                  # pulling the cable also ends it
+key app4
+check usbsync_memos_$THEME

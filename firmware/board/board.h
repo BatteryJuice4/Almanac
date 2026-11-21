@@ -55,6 +55,13 @@ bool fs_board_data_io(bool write, uint32_t lba, void *buf, uint32_t count);
 bool fs_board_data_sync(void);
 uint32_t fs_board_data_sectors(void);
 
+/* ---- usb_pico.c ---- */
+/* Starts the USB device (serial console + mass storage) and its task. */
+void usb_pico_start(void);
+/* From a task: waits up to `ms` for a terminal on the serial port. Gives up after
+ * 0.5 s if no computer has configured the device (battery or charger only). */
+bool usb_pico_wait_terminal(uint32_t ms);
+
 /* ---- console.c ---- */
 void console_start(void);
 

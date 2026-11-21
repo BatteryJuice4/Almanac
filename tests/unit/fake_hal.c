@@ -1,6 +1,7 @@
 /* fake_hal.c — minimal HAL for host unit tests (no display, manual clock). */
 #include <stdio.h>
 
+#include "fs_posix.h"
 #include "hal.h"
 
 uint64_t g_fake_time_ms;
@@ -83,4 +84,14 @@ void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
     (void)level;
     (void)tag;
     (void)fmt;
+}
+
+bool hal_usb_host_present(void)
+{
+    return false;
+}
+
+void hal_usb_share_data(bool share)
+{
+    fs_posix_share_data(share);
 }
