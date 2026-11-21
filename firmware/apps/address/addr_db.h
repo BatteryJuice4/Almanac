@@ -20,7 +20,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ADDR_FILE "/flash/data/contacts.vcf"
+#define ADDR_FILE "/data/contacts.vcf"
 
 /* Fields shown on the device, in edit-screen order, then hidden ones kept for saving. */
 enum {

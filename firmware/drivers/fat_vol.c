@@ -8,70 +8,91 @@
 #include "os/dt.h"
 #include "os/tz.h"
 
-#define TAG "sd"
+#define TAG "fat"
 
-static const fat_blk_t *s_blk; /* the device while mounted */
-static FATFS s_fs;
-static bool s_mounted;
-static uint8_t s_gen; /* bumped at every mount/eject: stale handles fail */
+static const char *const s_names[FAT_VOL_COUNT] = {"sd", "data"};
+
+typedef struct {
+    const fat_blk_t *blk; /* the device while mounted */
+    FATFS fs;
+    bool mounted;
+    uint8_t gen; /* bumped at every mount/eject: stale handles fail */
+} vol_t;
+
+static vol_t s_vols[FAT_VOL_COUNT];
 
 typedef struct {
     bool used;
+    uint8_t vol;
     uint8_t gen;
     FIL f;
 } file_slot_t;
 
 typedef struct {
     bool used;
+    uint8_t vol;
     uint8_t gen;
     DIR d;
+    char path[HAL_FS_PATH_MAX + 8]; /* FatFs path, for the '#' check in dir_read */
 } dir_slot_t;
 
 static file_slot_t s_files[FAT_VOL_FILES];
 static dir_slot_t s_dirs[FAT_VOL_DIRS];
 static FILINFO s_info; /* large with long names: static, not on the stack */
 
+/* FatFs paths with the drive number ("1:/memo/a.md"); two for rename. */
+static char s_path[2][HAL_FS_PATH_MAX + 8];
+
 /* ---- FatFs disk interface (diskio.h) --------------------------------------------------- */
+
+static const fat_blk_t *dev(BYTE pdrv)
+{
+    return pdrv < FAT_VOL_COUNT ? s_vols[pdrv].blk : NULL;
+}
 
 DSTATUS disk_initialize(BYTE pdrv)
 {
-    return (pdrv == 0 && s_blk) ? 0 : STA_NOINIT;
+    return dev(pdrv) ? 0 : STA_NOINIT;
 }
 
 DSTATUS disk_status(BYTE pdrv)
 {
-    return (pdrv == 0 && s_blk) ? 0 : STA_NOINIT;
+    return dev(pdrv) ? 0 : STA_NOINIT;
 }
 
 DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count)
 {
-    if (pdrv != 0 || !s_blk) {
+    const fat_blk_t *b = dev(pdrv);
+    if (!b) {
         return RES_NOTRDY;
     }
-    return s_blk->read(s_blk->ctx, (uint32_t)sector, buff, count) ? RES_OK : RES_ERROR;
+    return b->read(b->ctx, (uint32_t)sector, buff, count) ? RES_OK : RES_ERROR;
 }
 
 DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count)
 {
-    if (pdrv != 0 || !s_blk) {
+    const fat_blk_t *b = dev(pdrv);
+    if (!b) {
         return RES_NOTRDY;
     }
-    return s_blk->write(s_blk->ctx, (uint32_t)sector, buff, count) ? RES_OK : RES_ERROR;
+    return b->write(b->ctx, (uint32_t)sector, buff, count) ? RES_OK : RES_ERROR;
 }
 
 DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
 {
-    if (pdrv != 0 || !s_blk) {
+    const fat_blk_t *b = dev(pdrv);
+    if (!b) {
         return RES_NOTRDY;
     }
     switch (cmd) {
     case CTRL_SYNC:
-        return s_blk->sync(s_blk->ctx) ? RES_OK : RES_ERROR;
+        return b->sync(b->ctx) ? RES_OK : RES_ERROR;
     case GET_SECTOR_COUNT:
-        *(LBA_t *)buff = s_blk->sectors;
+        *(LBA_t *)buff = b->sectors;
         return RES_OK;
     case GET_BLOCK_SIZE:
-        *(DWORD *)buff = 128; /* erase block unknown: align to 64 KB */
+        /* SD: erase block unknown, align to 64 KB. Flash: 4 KB erase blocks. */
+        *(DWORD *)buff = pdrv == FAT_VOL_DATA ? 8 : 128;
         return RES_OK;
     default:
         return RES_PARERR;
@@ -118,14 +139,27 @@ static int map_err(FRESULT r)
     }
 }
 
-static const char *fpath(const char *p)
+static bool vol_ok(int vol)
 {
-    return (p && p[0]) ? p : "/";
+    return vol >= 0 && vol < FAT_VOL_COUNT;
 }
 
 static bool is_root(const char *p)
 {
     return !p || !p[0] || (p[0] == '/' && !p[1]);
+}
+
+/* The FatFs path for `p` on `vol` in buffer `which`, or NULL if too long. */
+static const char *fpath(int vol, const char *p, int which)
+{
+    const char *rel = (p && p[0]) ? p : "/";
+    int n = snprintf(s_path[which], sizeof(s_path[which]), "%d:%s", vol, rel);
+    return n > 0 && n < (int)sizeof(s_path[which]) ? s_path[which] : NULL;
+}
+
+static const char *drive(int vol)
+{
+    return vol == FAT_VOL_SD ? "0:" : "1:";
 }
 
 static file_slot_t *file(int fd)
@@ -140,128 +174,189 @@ static void fill_entry(hal_fs_entry_t *out)
     out->size = s_info.fsize > UINT32_MAX ? UINT32_MAX : (uint32_t)s_info.fsize;
 }
 
+/*
+ * Finishes an interrupted replace of `path` (see fat_vol.h): if "<path>#" exists it is
+ * the complete new file, so it takes the place of <path>.
+ */
+static void recover(int vol, const char *path)
+{
+    if (is_root(path) || strlen(path) + 2 > HAL_FS_PATH_MAX) {
+        return;
+    }
+    char mark[HAL_FS_PATH_MAX + 8];
+    snprintf(mark, sizeof(mark), "%d:%s#", vol, path);
+    if (f_stat(mark, &s_info) != FR_OK || (s_info.fattrib & AM_DIR)) {
+        return;
+    }
+    const char *p = fpath(vol, path, 1);
+    if (!p) {
+        return;
+    }
+    FRESULT r = f_unlink(p);
+    if (r == FR_OK || r == FR_NO_FILE) {
+        r = f_rename(mark, p);
+    }
+    LOG_W(TAG, "%s: finished replacing %s (%d)", s_names[vol], path, (int)r);
+}
+
 /* ---- Mounting -------------------------------------------------------------------------- */
 
-static void forget_handles(void)
+static void forget_handles(int vol)
 {
-    s_gen++;
+    vol_t *v = &s_vols[vol];
+    v->gen++;
     for (int i = 0; i < FAT_VOL_FILES; i++) {
-        s_files[i].gen = (uint8_t)(s_gen - 1); /* keep `used`: the owner must close */
+        if (s_files[i].vol == vol) {
+            s_files[i].gen = (uint8_t)(v->gen - 1); /* keep `used`: the owner must close */
+        }
     }
     for (int i = 0; i < FAT_VOL_DIRS; i++) {
-        s_dirs[i].gen = (uint8_t)(s_gen - 1);
+        if (s_dirs[i].vol == vol) {
+            s_dirs[i].gen = (uint8_t)(v->gen - 1);
+        }
     }
 }
 
-int fat_vol_mount(const fat_blk_t *blk)
+int fat_vol_mount(int vol, const fat_blk_t *blk)
 {
-    if (s_mounted) {
-        fat_vol_unmount();
+    if (!vol_ok(vol)) {
+        return HAL_FS_EINVAL;
     }
-    s_blk = blk;
-    FRESULT r = f_mount(&s_fs, "", 1);
+    vol_t *v = &s_vols[vol];
+    if (v->mounted) {
+        fat_vol_unmount(vol);
+    }
+    v->blk = blk;
+    FRESULT r = f_mount(&v->fs, drive(vol), 1);
     if (r != FR_OK) {
         if (r == FR_NO_FILESYSTEM) {
-            LOG_W(TAG, "card has no FAT/exFAT file system");
+            LOG_W(TAG, "%s: no FAT/exFAT file system", s_names[vol]);
         } else {
-            LOG_W(TAG, "mount failed (%d)", (int)r);
+            LOG_W(TAG, "%s: mount failed (%d)", s_names[vol], (int)r);
         }
-        f_unmount("");
-        s_blk = NULL;
+        f_unmount(drive(vol));
+        v->blk = NULL;
         return map_err(r);
     }
-    s_mounted = true;
-    s_gen++;
+    v->mounted = true;
+    v->gen++;
     static const char *const types[] = {"?", "FAT12", "FAT16", "FAT32", "exFAT"};
-    LOG_I(TAG, "mounted %s, %lu MB", types[s_fs.fs_type <= 4 ? s_fs.fs_type : 0],
-          (unsigned long)(blk->sectors / 2048));
+    LOG_I(TAG, "%s: mounted %s, %lu KB", s_names[vol],
+          types[v->fs.fs_type <= 4 ? v->fs.fs_type : 0], (unsigned long)(blk->sectors / 2));
     return 0;
 }
 
-void fat_vol_unmount(void)
+void fat_vol_unmount(int vol)
 {
-    if (!s_mounted) {
+    if (!vol_ok(vol) || !s_vols[vol].mounted) {
         return;
     }
+    vol_t *v = &s_vols[vol];
     for (int i = 0; i < FAT_VOL_FILES; i++) {
-        if (s_files[i].used && s_files[i].gen == s_gen) {
+        if (s_files[i].used && s_files[i].vol == vol && s_files[i].gen == v->gen) {
             f_close(&s_files[i].f);
         }
     }
     for (int i = 0; i < FAT_VOL_DIRS; i++) {
-        if (s_dirs[i].used && s_dirs[i].gen == s_gen) {
+        if (s_dirs[i].used && s_dirs[i].vol == vol && s_dirs[i].gen == v->gen) {
             f_closedir(&s_dirs[i].d);
         }
     }
-    forget_handles();
-    f_unmount("");
-    s_mounted = false;
-    s_blk = NULL;
+    forget_handles(vol);
+    f_unmount(drive(vol));
+    if (v->blk) {
+        v->blk->sync(v->blk->ctx);
+    }
+    v->mounted = false;
+    v->blk = NULL;
 }
 
-void fat_vol_eject(void)
+void fat_vol_eject(int vol)
 {
-    forget_handles();
-    if (s_mounted) {
-        s_blk = NULL; /* no I/O from here on */
-        f_unmount("");
-        s_mounted = false;
-        LOG_I(TAG, "card removed");
+    if (!vol_ok(vol)) {
+        return;
+    }
+    vol_t *v = &s_vols[vol];
+    forget_handles(vol);
+    if (v->mounted) {
+        v->blk = NULL; /* no I/O from here on */
+        f_unmount(drive(vol));
+        v->mounted = false;
+        LOG_I(TAG, "%s: removed", s_names[vol]);
     }
 }
 
-bool fat_vol_mounted(void)
+bool fat_vol_mounted(int vol)
 {
-    return s_mounted;
+    return vol_ok(vol) && s_vols[vol].mounted;
 }
 
-int fat_vol_open_count(void)
+int fat_vol_open_count(int vol)
 {
     int n = 0;
     for (int i = 0; i < FAT_VOL_FILES; i++) {
-        n += s_files[i].used;
+        n += s_files[i].used && s_files[i].vol == vol;
     }
     for (int i = 0; i < FAT_VOL_DIRS; i++) {
-        n += s_dirs[i].used;
+        n += s_dirs[i].used && s_dirs[i].vol == vol;
     }
     return n;
 }
 
-int64_t fat_vol_free_kb(void)
+int fat_vol_handle_vol(int h, bool dir)
 {
-    if (!s_mounted) {
+    if (dir) {
+        return (h >= 0 && h < FAT_VOL_DIRS && s_dirs[h].used) ? s_dirs[h].vol : -1;
+    }
+    return file(h) ? s_files[h].vol : -1;
+}
+
+int64_t fat_vol_free_kb(int vol)
+{
+    if (!fat_vol_mounted(vol)) {
         return HAL_FS_ENOVOL;
     }
     DWORD clusters;
     FATFS *fs;
-    FRESULT r = f_getfree("", &clusters, &fs);
+    FRESULT r = f_getfree(drive(vol), &clusters, &fs);
     if (r != FR_OK) {
         return map_err(r);
     }
     return (int64_t)clusters * fs->csize / 2;
 }
 
-#ifdef PDA_FAT_MKFS
-int fat_vol_format(const fat_blk_t *blk, bool exfat)
+int fat_vol_format(int vol, const fat_blk_t *blk, bool exfat, uint32_t cluster, const char *label)
 {
-    if (s_mounted) {
-        fat_vol_unmount();
+    if (!vol_ok(vol)) {
+        return HAL_FS_EINVAL;
+    }
+    if (s_vols[vol].mounted) {
+        fat_vol_unmount(vol);
     }
     static BYTE work[FF_MAX_SS];
-    s_blk = blk;
-    MKFS_PARM opt = {.fmt = exfat ? FM_EXFAT : (FM_FAT | FM_FAT32), .n_fat = 1};
-    FRESULT r = f_mkfs("", &opt, work, sizeof(work));
-    s_blk = NULL;
+    s_vols[vol].blk = blk;
+    MKFS_PARM opt = {.fmt = exfat ? FM_EXFAT : (FM_FAT | FM_FAT32), .n_fat = 1, .au_size = cluster};
+    FRESULT r = f_mkfs(drive(vol), &opt, work, sizeof(work));
+    if (r == FR_OK && label) {
+        r = f_mount(&s_vols[vol].fs, drive(vol), 1);
+        if (r == FR_OK) {
+            char l[16];
+            snprintf(l, sizeof(l), "%s%.11s", drive(vol), label);
+            r = f_setlabel(l);
+            f_unmount(drive(vol));
+        }
+    }
+    blk->sync(blk->ctx);
+    s_vols[vol].blk = NULL;
     return map_err(r);
 }
-#endif
 
 /* ---- Files ----------------------------------------------------------------------------- */
 
-int fat_vol_open(const char *path, unsigned mode)
+int fat_vol_open(int vol, const char *path, unsigned mode)
 {
-    if (!s_mounted) {
-        return HAL_FS_ENOVOL;
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
     }
     int fd = 0;
     while (fd < FAT_VOL_FILES && s_files[fd].used) {
@@ -270,14 +365,28 @@ int fat_vol_open(const char *path, unsigned mode)
     if (fd == FAT_VOL_FILES) {
         return HAL_FS_EMFILE;
     }
+    if (!(mode & HAL_FS_WRITE)) {
+        recover(vol, path);
+    }
+    const char *p = fpath(vol, path, 0);
+    if (!p) {
+        return HAL_FS_EINVAL;
+    }
     BYTE m = (mode & HAL_FS_WRITE) ? (FA_WRITE | FA_CREATE_ALWAYS) : FA_READ;
-    FRESULT r = f_open(&s_files[fd].f, fpath(path), m);
+    FRESULT r = f_open(&s_files[fd].f, p, m);
     if (r != FR_OK) {
         return map_err(r);
     }
     s_files[fd].used = true;
-    s_files[fd].gen = s_gen;
+    s_files[fd].vol = (uint8_t)vol;
+    s_files[fd].gen = s_vols[vol].gen;
     return fd;
+}
+
+static bool live(const file_slot_t *s)
+{
+    const vol_t *v = &s_vols[s->vol];
+    return s->gen == v->gen && v->mounted;
 }
 
 int fat_vol_read(int fd, void *buf, int len)
@@ -286,7 +395,7 @@ int fat_vol_read(int fd, void *buf, int len)
     if (!s || len < 0) {
         return HAL_FS_EINVAL;
     }
-    if (s->gen != s_gen || !s_mounted) {
+    if (!live(s)) {
         return HAL_FS_ENOVOL;
     }
     UINT got;
@@ -300,7 +409,7 @@ int fat_vol_write(int fd, const void *buf, int len)
     if (!s || len < 0) {
         return HAL_FS_EINVAL;
     }
-    if (s->gen != s_gen || !s_mounted) {
+    if (!live(s)) {
         return HAL_FS_ENOVOL;
     }
     UINT put;
@@ -318,70 +427,94 @@ int fat_vol_close(int fd)
         return HAL_FS_EINVAL;
     }
     s->used = false;
-    if (s->gen != s_gen || !s_mounted) {
+    if (!live(s)) {
         return HAL_FS_ENOVOL;
     }
     return map_err(f_close(&s->f));
 }
 
-int fat_vol_remove(const char *path)
+int fat_vol_remove(int vol, const char *path)
 {
-    if (!s_mounted) {
-        return HAL_FS_ENOVOL;
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
     }
     if (is_root(path)) {
         return HAL_FS_EINVAL;
     }
-    FRESULT r = f_unlink(path);
+    recover(vol, path); /* else "<path>#" would bring the file back */
+    const char *p = fpath(vol, path, 0);
+    if (!p) {
+        return HAL_FS_EINVAL;
+    }
+    FRESULT r = f_unlink(p);
     return r == FR_DENIED ? HAL_FS_EEXIST : map_err(r); /* a directory that is not empty */
 }
 
-int fat_vol_rename(const char *from, const char *to)
+int fat_vol_rename(int vol, const char *from, const char *to)
 {
-    if (!s_mounted) {
-        return HAL_FS_ENOVOL;
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
     }
     if (is_root(from) || is_root(to)) {
         return HAL_FS_EINVAL;
     }
-    FRESULT r = f_stat(from, &s_info);
+    const char *a = fpath(vol, from, 0), *b = fpath(vol, to, 1);
+    if (!a || !b) {
+        return HAL_FS_EINVAL;
+    }
+    FRESULT r = f_stat(a, &s_info);
     if (r != FR_OK) {
         return map_err(r);
     }
     bool from_dir = (s_info.fattrib & AM_DIR) != 0;
-    r = f_stat(to, &s_info);
-    if (r == FR_OK) {
-        if ((s_info.fattrib & AM_DIR) || from_dir) {
-            return HAL_FS_EEXIST; /* only a file replaces a file */
-        }
-        if (strcmp(from, to) == 0) {
-            return 0;
-        }
-        r = f_unlink(to); /* not atomic on FAT: see fat_vol.h */
-        if (r != FR_OK) {
-            return map_err(r);
-        }
-    } else if (r != FR_NO_FILE) {
+    r = f_stat(b, &s_info);
+    if (r == FR_NO_FILE) {
+        return map_err(f_rename(a, b));
+    }
+    if (r != FR_OK) {
         return map_err(r);
     }
-    return map_err(f_rename(from, to));
+    if ((s_info.fattrib & AM_DIR) || from_dir) {
+        return HAL_FS_EEXIST; /* only a file replaces a file */
+    }
+    if (strcmp(from, to) == 0) {
+        return 0;
+    }
+    /* Replace: from -> to#, remove to, to# -> to (see fat_vol.h). */
+    char mark[HAL_FS_PATH_MAX + 8];
+    if (snprintf(mark, sizeof(mark), "%s#", b) >= (int)sizeof(mark)) {
+        return HAL_FS_EINVAL;
+    }
+    r = f_unlink(mark); /* a stale one from an older replace */
+    if (r != FR_OK && r != FR_NO_FILE) {
+        return map_err(r);
+    }
+    r = f_rename(a, mark);
+    if (r == FR_OK) {
+        r = f_unlink(b);
+    }
+    if (r == FR_OK) {
+        r = f_rename(mark, b);
+    }
+    return map_err(r);
 }
 
-int fat_vol_mkdir(const char *path)
+int fat_vol_mkdir(int vol, const char *path)
 {
-    if (!s_mounted) {
-        return HAL_FS_ENOVOL;
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
     }
     if (is_root(path)) {
         return HAL_FS_EEXIST;
     }
-    return map_err(f_mkdir(path));
+    const char *p = fpath(vol, path, 0);
+    return p ? map_err(f_mkdir(p)) : HAL_FS_EINVAL;
 }
 
-int fat_vol_stat(const char *path, hal_fs_entry_t *out)
+int fat_vol_stat(int vol, const char *path, hal_fs_entry_t *out)
 {
-    if (!s_mounted) {
-        return HAL_FS_ENOVOL;
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
     }
     if (is_root(path)) {
         out->name[0] = '\0';
@@ -389,7 +522,12 @@ int fat_vol_stat(const char *path, hal_fs_entry_t *out)
         out->size = 0;
         return 0;
     }
-    FRESULT r = f_stat(path, &s_info);
+    recover(vol, path);
+    const char *p = fpath(vol, path, 0);
+    if (!p) {
+        return HAL_FS_EINVAL;
+    }
+    FRESULT r = f_stat(p, &s_info);
     if (r != FR_OK) {
         return map_err(r);
     }
@@ -399,10 +537,10 @@ int fat_vol_stat(const char *path, hal_fs_entry_t *out)
 
 /* ---- Directories ----------------------------------------------------------------------- */
 
-int fat_vol_dir_open(const char *path)
+int fat_vol_dir_open(int vol, const char *path)
 {
-    if (!s_mounted) {
-        return HAL_FS_ENOVOL;
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
     }
     int dh = 0;
     while (dh < FAT_VOL_DIRS && s_dirs[dh].used) {
@@ -411,12 +549,18 @@ int fat_vol_dir_open(const char *path)
     if (dh == FAT_VOL_DIRS) {
         return HAL_FS_EMFILE;
     }
-    FRESULT r = f_opendir(&s_dirs[dh].d, fpath(path));
+    const char *p = fpath(vol, path, 0);
+    if (!p) {
+        return HAL_FS_EINVAL;
+    }
+    FRESULT r = f_opendir(&s_dirs[dh].d, p);
     if (r != FR_OK) {
         return map_err(r);
     }
+    snprintf(s_dirs[dh].path, sizeof(s_dirs[dh].path), "%s", strcmp(p + 2, "/") ? p : drive(vol));
     s_dirs[dh].used = true;
-    s_dirs[dh].gen = s_gen;
+    s_dirs[dh].vol = (uint8_t)vol;
+    s_dirs[dh].gen = s_vols[vol].gen;
     return dh;
 }
 
@@ -425,7 +569,8 @@ int fat_vol_dir_read(int dh, hal_fs_entry_t *out)
     if (dh < 0 || dh >= FAT_VOL_DIRS || !s_dirs[dh].used) {
         return HAL_FS_EINVAL;
     }
-    if (s_dirs[dh].gen != s_gen || !s_mounted) {
+    const vol_t *v = &s_vols[s_dirs[dh].vol];
+    if (s_dirs[dh].gen != v->gen || !v->mounted) {
         return HAL_FS_ENOVOL;
     }
     for (;;) {
@@ -436,10 +581,21 @@ int fat_vol_dir_read(int dh, hal_fs_entry_t *out)
         if (!s_info.fname[0]) {
             return 0;
         }
-        if (strlen(s_info.fname) >= HAL_FS_NAME_MAX) {
+        size_t n = strlen(s_info.fname);
+        if (n >= HAL_FS_NAME_MAX) {
             continue; /* too long for the HAL: it could not be opened anyway */
         }
         fill_entry(out);
+        if (n > 1 && out->name[n - 1] == '#' && !out->is_dir) {
+            /* Half of an interrupted replace. If the old file is gone, list it under
+             * its real name (opening it finishes the replace); else skip it. */
+            out->name[n - 1] = '\0';
+            char p[sizeof(s_dirs[dh].path) + HAL_FS_NAME_MAX + 1];
+            snprintf(p, sizeof(p), "%s/%s", s_dirs[dh].path, out->name);
+            if (f_stat(p, &s_info) == FR_OK) {
+                continue;
+            }
+        }
         return 1;
     }
 }
@@ -450,7 +606,8 @@ void fat_vol_dir_close(int dh)
         return;
     }
     s_dirs[dh].used = false;
-    if (s_dirs[dh].gen == s_gen && s_mounted) {
+    const vol_t *v = &s_vols[s_dirs[dh].vol];
+    if (s_dirs[dh].gen == v->gen && v->mounted) {
         f_closedir(&s_dirs[dh].d);
     }
 }

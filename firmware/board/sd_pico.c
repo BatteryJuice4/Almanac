@@ -176,8 +176,8 @@ static void idle_cb(TimerHandle_t t)
         xTimerReset(t, 0); /* storage busy: try again later */
         return;
     }
-    if (fat_vol_open_count() == 0) {
-        fat_vol_unmount();
+    if (fat_vol_open_count(FAT_VOL_SD) == 0) {
+        fat_vol_unmount(FAT_VOL_SD);
         power_off();
     }
     fs_board_unlock();
@@ -215,14 +215,14 @@ bool sd_vol_available(void)
 int sd_vol_begin(void)
 {
     if (!card_in()) {
-        if (fat_vol_mounted() || s_powered) {
-            fat_vol_eject();
+        if (fat_vol_mounted(FAT_VOL_SD) || s_powered) {
+            fat_vol_eject(FAT_VOL_SD);
             power_off();
         }
         s_failed = false; /* a new card gets a fresh try */
         return HAL_FS_ENOVOL;
     }
-    if (fat_vol_mounted()) {
+    if (fat_vol_mounted(FAT_VOL_SD)) {
         if (s_idle) {
             xTimerStop(s_idle, 0);
         }
@@ -244,7 +244,7 @@ int sd_vol_begin(void)
     LOG_I(TAG, "%s card, %lu MB, CRC %s", types[s_card.type],
           (unsigned long)(s_card.sectors / 2048), s_card.crc ? "on" : "off");
     s_blk.sectors = s_card.sectors;
-    rc = fat_vol_mount(&s_blk);
+    rc = fat_vol_mount(FAT_VOL_SD, &s_blk);
     if (rc < 0) {
         power_off();
         s_failed = true;
@@ -257,7 +257,7 @@ int sd_vol_begin(void)
 
 void sd_vol_end(void)
 {
-    if (s_idle && fat_vol_mounted() && fat_vol_open_count() == 0) {
+    if (s_idle && fat_vol_mounted(FAT_VOL_SD) && fat_vol_open_count(FAT_VOL_SD) == 0) {
         xTimerReset(s_idle, 0);
     }
 }
@@ -267,6 +267,6 @@ void sd_vol_power_off(void)
     if (s_idle) {
         xTimerStop(s_idle, 0);
     }
-    fat_vol_unmount();
+    fat_vol_unmount(FAT_VOL_SD);
     power_off();
 }

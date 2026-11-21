@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "drivers/fat_vol.h"
+
+#define SD FAT_VOL_SD
 #include "drivers/sd_spi.h"
 #include "sd_fake.h"
 #include "test.h"
@@ -204,7 +206,7 @@ static void test_rw(fake_kind_t kind, uint32_t sectors)
 
 static int write_file(const char *path, const void *data, int len)
 {
-    int fd = fat_vol_open(path, HAL_FS_WRITE);
+    int fd = fat_vol_open(SD, path, HAL_FS_WRITE);
     if (fd < 0) {
         return fd;
     }
@@ -215,7 +217,7 @@ static int write_file(const char *path, const void *data, int len)
 
 static int read_file(const char *path, void *out, int cap)
 {
-    int fd = fat_vol_open(path, HAL_FS_READ);
+    int fd = fat_vol_open(SD, path, HAL_FS_READ);
     if (fd < 0) {
         return fd;
     }
@@ -226,7 +228,7 @@ static int read_file(const char *path, void *out, int cap)
 
 static bool listed(const char *dir, const char *name, bool is_dir)
 {
-    int dh = fat_vol_dir_open(dir);
+    int dh = fat_vol_dir_open(SD, dir);
     if (dh < 0) {
         return false;
     }
@@ -251,20 +253,20 @@ static void test_fat_on_sd(void)
     CHECK_EQ(sd_init(&c, &bus), SD_OK);
     fat_blk_t blk = {&c, sd_blk_read, sd_blk_write, sd_blk_sync, c.sectors};
 
-    CHECK_EQ(fat_vol_mount(&blk), HAL_FS_ENOVOL); /* blank card */
-    CHECK(!fat_vol_mounted());
-    CHECK_EQ(fat_vol_open("/a.txt", HAL_FS_READ), HAL_FS_ENOVOL);
-    CHECK_EQ(fat_vol_format(&blk, false), 0);
-    CHECK_EQ(fat_vol_mount(&blk), 0);
-    CHECK(fat_vol_mounted());
-    int64_t free0 = fat_vol_free_kb();
+    CHECK_EQ(fat_vol_mount(SD, &blk), HAL_FS_ENOVOL); /* blank card */
+    CHECK(!fat_vol_mounted(SD));
+    CHECK_EQ(fat_vol_open(SD, "/a.txt", HAL_FS_READ), HAL_FS_ENOVOL);
+    CHECK_EQ(fat_vol_format(SD, &blk, false, 0, NULL), 0);
+    CHECK_EQ(fat_vol_mount(SD, &blk), 0);
+    CHECK(fat_vol_mounted(SD));
+    int64_t free0 = fat_vol_free_kb(SD);
     CHECK(free0 > 60 * 1024 && free0 < 64 * 1024);
 
     hal_fs_entry_t e;
-    CHECK_EQ(fat_vol_stat("", &e), 0);
+    CHECK_EQ(fat_vol_stat(SD, "", &e), 0);
     CHECK(e.is_dir);
-    CHECK_EQ(fat_vol_mkdir("/memos"), 0);
-    CHECK_EQ(fat_vol_mkdir("/memos"), HAL_FS_EEXIST);
+    CHECK_EQ(fat_vol_mkdir(SD, "/memos"), 0);
+    CHECK_EQ(fat_vol_mkdir(SD, "/memos"), HAL_FS_EEXIST);
     CHECK_EQ(write_file("/memos/Shopping list for the weekend.md", "milk\neggs\n", 10), 10);
     CHECK_EQ(write_file("/memos/caf\xc3\xa9.md", "x", 1), 1); /* UTF-8 name */
     CHECK(listed("/memos", "Shopping list for the weekend.md", false));
@@ -273,10 +275,10 @@ static void test_fat_on_sd(void)
     char tmp[32] = {0};
     CHECK_EQ(read_file("/memos/shopping LIST for the weekend.md", tmp, sizeof(tmp)), 10);
     CHECK(strcmp(tmp, "milk\neggs\n") == 0); /* FAT names ignore case */
-    CHECK_EQ(fat_vol_stat("/memos/caf\xc3\xa9.md", &e), 0);
+    CHECK_EQ(fat_vol_stat(SD, "/memos/caf\xc3\xa9.md", &e), 0);
     CHECK_EQ(e.size, 1);
     CHECK(!e.is_dir);
-    CHECK_EQ(fat_vol_stat("/nope", &e), HAL_FS_ENOENT);
+    CHECK_EQ(fat_vol_stat(SD, "/nope", &e), HAL_FS_ENOENT);
     CHECK_EQ(read_file("/memos/nope.md", tmp, 4), HAL_FS_ENOENT);
 
     /* A big file: multi-block transfers through the driver. */
@@ -284,66 +286,66 @@ static void test_fat_on_sd(void)
     CHECK_EQ(write_file("/big.bin", big, (int)sizeof(big)), (int)sizeof(big));
     CHECK_EQ(read_file("/big.bin", back, (int)sizeof(back)), (int)sizeof(back));
     CHECK(memcmp(big, back, sizeof(big)) == 0);
-    CHECK(fat_vol_free_kb() <= free0 - 200);
+    CHECK(fat_vol_free_kb(SD) <= free0 - 200);
 
     /* Rename replaces a file (the OS's safe-save pattern), but never a directory. */
     CHECK_EQ(write_file("/memos/new.tmp", "v2", 2), 2);
-    CHECK_EQ(fat_vol_rename("/memos/new.tmp", "/memos/caf\xc3\xa9.md"), 0);
+    CHECK_EQ(fat_vol_rename(SD, "/memos/new.tmp", "/memos/caf\xc3\xa9.md"), 0);
     CHECK_EQ(read_file("/memos/caf\xc3\xa9.md", tmp, sizeof(tmp)), 2);
-    CHECK_EQ(fat_vol_stat("/memos/new.tmp", &e), HAL_FS_ENOENT);
-    CHECK_EQ(fat_vol_rename("/big.bin", "/memos"), HAL_FS_EEXIST);
-    CHECK_EQ(fat_vol_rename("/nope", "/x"), HAL_FS_ENOENT);
+    CHECK_EQ(fat_vol_stat(SD, "/memos/new.tmp", &e), HAL_FS_ENOENT);
+    CHECK_EQ(fat_vol_rename(SD, "/big.bin", "/memos"), HAL_FS_EEXIST);
+    CHECK_EQ(fat_vol_rename(SD, "/nope", "/x"), HAL_FS_ENOENT);
 
     /* Remove: files, then the directory once it is empty. */
-    CHECK_EQ(fat_vol_remove("/memos"), HAL_FS_EEXIST);
-    CHECK_EQ(fat_vol_remove("/memos/caf\xc3\xa9.md"), 0);
-    CHECK_EQ(fat_vol_remove("/memos/Shopping list for the weekend.md"), 0);
-    CHECK_EQ(fat_vol_remove("/memos"), 0);
-    CHECK_EQ(fat_vol_remove("/memos"), HAL_FS_ENOENT);
-    CHECK_EQ(fat_vol_remove("/"), HAL_FS_EINVAL);
+    CHECK_EQ(fat_vol_remove(SD, "/memos"), HAL_FS_EEXIST);
+    CHECK_EQ(fat_vol_remove(SD, "/memos/caf\xc3\xa9.md"), 0);
+    CHECK_EQ(fat_vol_remove(SD, "/memos/Shopping list for the weekend.md"), 0);
+    CHECK_EQ(fat_vol_remove(SD, "/memos"), 0);
+    CHECK_EQ(fat_vol_remove(SD, "/memos"), HAL_FS_ENOENT);
+    CHECK_EQ(fat_vol_remove(SD, "/"), HAL_FS_EINVAL);
 
     /* Handle pools. */
     int fds[FAT_VOL_FILES];
     for (int i = 0; i < FAT_VOL_FILES; i++) {
         char p[16];
         snprintf(p, sizeof(p), "/f%d", i);
-        fds[i] = fat_vol_open(p, HAL_FS_WRITE);
+        fds[i] = fat_vol_open(SD, p, HAL_FS_WRITE);
         CHECK(fds[i] >= 0);
     }
-    CHECK_EQ(fat_vol_open("/one-too-many", HAL_FS_WRITE), HAL_FS_EMFILE);
-    CHECK_EQ(fat_vol_open_count(), FAT_VOL_FILES);
+    CHECK_EQ(fat_vol_open(SD, "/one-too-many", HAL_FS_WRITE), HAL_FS_EMFILE);
+    CHECK_EQ(fat_vol_open_count(SD), FAT_VOL_FILES);
     for (int i = 0; i < FAT_VOL_FILES; i++) {
         CHECK_EQ(fat_vol_close(fds[i]), 0);
     }
-    CHECK_EQ(fat_vol_open_count(), 0);
+    CHECK_EQ(fat_vol_open_count(SD), 0);
 
     /* Unmount flushes open files; data survives a remount. */
-    int fd = fat_vol_open("/kept.txt", HAL_FS_WRITE);
+    int fd = fat_vol_open(SD, "/kept.txt", HAL_FS_WRITE);
     CHECK_EQ(fat_vol_write(fd, "hello", 5), 5);
-    fat_vol_unmount();
+    fat_vol_unmount(SD);
     CHECK_EQ(fat_vol_write(fd, "x", 1), HAL_FS_ENOVOL);
     CHECK_EQ(fat_vol_close(fd), HAL_FS_ENOVOL);
-    CHECK_EQ(fat_vol_mount(&blk), 0);
+    CHECK_EQ(fat_vol_mount(SD, &blk), 0);
     CHECK_EQ(read_file("/kept.txt", tmp, sizeof(tmp)), 5);
     CHECK_EQ(read_file("/big.bin", back, (int)sizeof(back)), (int)sizeof(back));
     CHECK(memcmp(big, back, sizeof(big)) == 0);
 
     /* Card pulled with a file open: the handle fails, nothing touches the card. */
-    fd = fat_vol_open("/kept.txt", HAL_FS_READ);
+    fd = fat_vol_open(SD, "/kept.txt", HAL_FS_READ);
     uint32_t cmds = f.cmds;
-    fat_vol_eject();
-    CHECK(!fat_vol_mounted());
+    fat_vol_eject(SD);
+    CHECK(!fat_vol_mounted(SD));
     CHECK_EQ(fat_vol_read(fd, tmp, 4), HAL_FS_ENOVOL);
     CHECK_EQ(fat_vol_close(fd), HAL_FS_ENOVOL);
     CHECK_EQ(f.cmds, cmds);
-    CHECK_EQ(fat_vol_open_count(), 0);
-    CHECK_EQ(fat_vol_stat("/kept.txt", &e), HAL_FS_ENOVOL);
+    CHECK_EQ(fat_vol_open_count(SD), 0);
+    CHECK_EQ(fat_vol_stat(SD, "/kept.txt", &e), HAL_FS_ENOVOL);
 
     /* Reinserted (and re-initialised): everything is still there. */
     CHECK_EQ(sd_init(&c, &bus), SD_OK);
-    CHECK_EQ(fat_vol_mount(&blk), 0);
+    CHECK_EQ(fat_vol_mount(SD, &blk), 0);
     CHECK_EQ(read_file("/kept.txt", tmp, sizeof(tmp)), 5);
-    fat_vol_unmount();
+    fat_vol_unmount(SD);
     printf("FAT on SD: %u commands, %u blocks read, %u written, %.1f ms of bus time\n",
            f.cmds, f.reads, f.writes, (double)f.now_us / 1000.0);
     sd_fake_free(&f);
@@ -354,9 +356,9 @@ static void test_fat_full_and_exfat(void)
     static uint8_t chunk[4096];
     ram_t ram = {calloc(2048, 512), 2048}; /* 1 MB */
     fat_blk_t blk = {&ram, ram_read, ram_write, ram_sync, ram.sectors};
-    CHECK_EQ(fat_vol_format(&blk, false), 0);
-    CHECK_EQ(fat_vol_mount(&blk), 0);
-    int fd = fat_vol_open("/fill", HAL_FS_WRITE);
+    CHECK_EQ(fat_vol_format(SD, &blk, false, 0, NULL), 0);
+    CHECK_EQ(fat_vol_mount(SD, &blk), 0);
+    int fd = fat_vol_open(SD, "/fill", HAL_FS_WRITE);
     int rc, total = 0;
     while ((rc = fat_vol_write(fd, chunk, sizeof(chunk))) > 0) {
         total += rc;
@@ -364,26 +366,26 @@ static void test_fat_full_and_exfat(void)
     CHECK_EQ(rc, HAL_FS_ENOSPC);
     CHECK(total > 900 * 1024);
     CHECK_EQ(fat_vol_close(fd), 0);
-    CHECK_EQ(fat_vol_mkdir("/d"), HAL_FS_ENOSPC); /* a directory needs a cluster too */
+    CHECK_EQ(fat_vol_mkdir(SD, "/d"), HAL_FS_ENOSPC); /* a directory needs a cluster too */
     CHECK_EQ(write_file("/more", chunk, 1024), HAL_FS_ENOSPC);
-    CHECK_EQ(fat_vol_remove("/fill"), 0);
-    CHECK_EQ(fat_vol_mkdir("/d"), 0);
+    CHECK_EQ(fat_vol_remove(SD, "/fill"), 0);
+    CHECK_EQ(fat_vol_mkdir(SD, "/d"), 0);
     CHECK_EQ(write_file("/d/more", chunk, 1024), 1024);
-    fat_vol_unmount();
+    fat_vol_unmount(SD);
     free(ram.data);
 
     /* exFAT, as on 64 GB+ cards. */
     ram = (ram_t){calloc(16384, 512), 16384}; /* 8 MB */
     blk = (fat_blk_t){&ram, ram_read, ram_write, ram_sync, ram.sectors};
-    CHECK_EQ(fat_vol_format(&blk, true), 0);
-    CHECK_EQ(fat_vol_mount(&blk), 0);
-    CHECK_EQ(fat_vol_mkdir("/Pictures"), 0);
+    CHECK_EQ(fat_vol_format(SD, &blk, true, 0, NULL), 0);
+    CHECK_EQ(fat_vol_mount(SD, &blk), 0);
+    CHECK_EQ(fat_vol_mkdir(SD, "/Pictures"), 0);
     CHECK_EQ(write_file("/Pictures/a long file name.txt", "exfat", 5), 5);
     char tmp[8] = {0};
     CHECK_EQ(read_file("/Pictures/a long file name.txt", tmp, sizeof(tmp)), 5);
     CHECK(strcmp(tmp, "exfat") == 0);
     CHECK(listed("/Pictures", "a long file name.txt", false));
-    fat_vol_unmount();
+    fat_vol_unmount(SD);
     free(ram.data);
 }
 

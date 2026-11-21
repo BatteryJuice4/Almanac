@@ -5,7 +5,8 @@
  * Every write of user data goes through fs_writer_t: it writes "<path>~" and renames it
  * over <path> on commit, so a power cut leaves either the old file or the new one.
  *
- * User data lives in FS_DATA_DIR in open formats (CLAUDE.md §4):
+ * User data lives in FS_DATA_DIR, the FAT volume USB sync shows to a PC, in open formats
+ * (CLAUDE.md §4):
  *   memos/NNNN.md   Memo Pad, one Markdown file per memo
  *   todo.json       To Do List
  *   datebook.ics    Date Book
@@ -19,7 +20,8 @@
 
 #include "hal.h"
 
-#define FS_DATA_DIR     "/flash/data"
+#define FS_DATA_DIR     "/data"
+#define FS_APPDATA_DIR  "/flash/appdata" /* installed apps' private files, by app id */
 #define FS_SETTINGS     "/flash/settings.json"
 
 /* Creates `path` and any missing parents. 0 on success (also if it exists). */

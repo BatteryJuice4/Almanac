@@ -11,7 +11,7 @@
 
 #include <stdbool.h>
 
-#define MEMO_DIR       "/flash/data/memos"
+#define MEMO_DIR       "/data/memos"
 #define MEMO_MAX       128 /* memos listed (later: PSRAM) */
 #define MEMO_TEXT_MAX  4096 /* editable size, including the NUL */
 #define MEMO_TITLE_MAX 32

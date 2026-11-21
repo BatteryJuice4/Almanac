@@ -42,7 +42,8 @@ ABI(offsetof(pda_event_t, x) == 4 && offsetof(pda_event_t, y) == 6);
 ABI(offsetof(pda_event_t, id) == 8 && offsetof(pda_event_t, value) == 10);
 ABI(offsetof(pda_event_t, time_ms) == 12);
 ABI(offsetof(pda_app_t, api_version) == 0);
-ABI(offsetof(pda_app_t, start) == sizeof(void *) && offsetof(pda_app_t, event) == 2 * sizeof(void *));
+ABI(offsetof(pda_app_t, start) == sizeof(void *) &&
+    offsetof(pda_app_t, event) == 2 * sizeof(void *));
 ABI(offsetof(pda_app_t, stop) == 3 * sizeof(void *) && sizeof(pda_app_t) == 4 * sizeof(void *));
 
 /* Controls */
@@ -69,8 +70,8 @@ ABI(PDA_FILE_NAME_MAX == 31);
 
 /* Function signatures: a changed parameter or return type makes these initializers
  * incompatible, which is an error. */
-#define SIG(fn, type)                                                                          \
-    extern __typeof__(type) const pda_abi_sig_##fn;                                            \
+#define SIG(fn, type)                                                                              \
+    extern __typeof__(type) const pda_abi_sig_##fn;                                                \
     __typeof__(type) const pda_abi_sig_##fn = fn
 
 SIG(pda_api_version, uint32_t (*)(void));

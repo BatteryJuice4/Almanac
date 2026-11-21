@@ -61,12 +61,17 @@ void hal_rtc_set_alarm(int64_t seconds);
 /* ---- Storage --------------------------------------------------------------------------- */
 
 /*
- * Files on two volumes, addressed by absolute paths:
- *   /flash/...  internal flash (LittleFS on the device; a folder in the simulator)
+ * Files on three volumes, addressed by absolute paths:
+ *   /flash/...  internal flash, system files (LittleFS on the device; a folder in the
+ *               simulator): settings, installed apps and their private data
+ *   /data/...   internal flash, the user's files (FAT on the device, so USB sync can show
+ *               it to a PC; a folder in the simulator). Unmounted while shared over USB.
  *   /sd/...     microSD card (FAT; may be absent or removed)
  * Functions return >= 0 on success and a negative HAL_FS_E* code on failure.
- * hal_fs_rename() replaces an existing target atomically, which is how the OS makes
- * writes survive power loss (write a temporary file, then rename it over the old one).
+ * hal_fs_rename() replaces an existing target, which is how the OS makes writes survive
+ * power loss (write a temporary file, then rename it over the old one): atomically on
+ * /flash; on the FAT volumes a cut can leave the new file as "<target>#", which the next
+ * open or stat of <target> puts in place (drivers/fat_vol.h).
  * Implementations allocate nothing: handles come from small fixed pools.
  */
 #define HAL_FS_NAME_MAX 64 /* longest file name, including the NUL */

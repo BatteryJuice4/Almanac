@@ -9,7 +9,7 @@
  * `id` is 1-24 characters of a-z, 0-9, '-', '_'. Installed packages live in
  * /flash/apps/<id>.pda and appear in the launcher; packages on the card's /sd/apps/ can
  * be installed (copied to flash) from the launcher's App menu. An app's own files are in
- * /flash/data/apps/<id>/ and are deleted with it.
+ * /flash/appdata/<id>/ and are deleted with it.
  */
 #ifndef PDA_OS_PKG_H
 #define PDA_OS_PKG_H

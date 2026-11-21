@@ -43,7 +43,7 @@ tap 136 229                 # Delete
 check datebook_delete_ask_$THEME
 tap 40 220                  # This Date
 check datebook_excluded_$THEME
-putfile /flash/data/datebook.ics BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261119\n
+putfile /data/datebook.ics BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261119\n
 app launcher
 key app1
 check datebook_damaged_$THEME

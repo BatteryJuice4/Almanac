@@ -59,7 +59,7 @@ void pda_rt_begin(const char *id)
     reset_form();
     pda_menu_clear();
     s_timer = false;
-    snprintf(s_dir, sizeof(s_dir), "%s/apps/%s", FS_DATA_DIR, id);
+    snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
 }
 
 void pda_rt_end(void)

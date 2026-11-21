@@ -83,7 +83,7 @@ static void pen(evt_type_t type, int x, int y)
 static const char *read_out(void)
 {
     static char buf[256];
-    int n = fs_read_file("/flash/data/apps/t/out.txt", buf, sizeof(buf) - 1);
+    int n = fs_read_file("/flash/appdata/t/out.txt", buf, sizeof(buf) - 1);
     buf[n > 0 ? n : 0] = '\0';
     return buf;
 }
@@ -202,7 +202,7 @@ static int tests(void)
               "return {}"));
     lua_rt_stop();
     CHECK(!fs_exists("/flash/x"));
-    CHECK(!fs_exists("/flash/data/apps/x"));
+    CHECK(!fs_exists("/flash/appdata/x"));
 
     /* Finalizers run with hooks off (no watchdog), so the sandbox refuses them. */
     CHECK(run("assert(not pcall(setmetatable, {}, {__gc = function() while true do end end}))\n"
@@ -268,11 +268,11 @@ static int tests(void)
     CHECK(fs_exists("/flash/apps/x.pda/lib/util.lua"));
     CHECK(pkg_find("x") && pkg_find("x")->has_icon && pkg_find("x")->icon[15 * 4 + 1] == 0x01 &&
           pkg_find("x")->icon[16 * 4 + 2] == 0x80); /* 2x2, centred at 15,15 */
-    put("/flash/data/apps/x/save.txt", "data");
+    put("/flash/appdata/x/save.txt", "data");
     CHECK_EQ(pkg_install("x"), 0);
-    CHECK(fs_exists("/flash/data/apps/x/save.txt") && !fs_exists("/flash/apps/x.new"));
+    CHECK(fs_exists("/flash/appdata/x/save.txt") && !fs_exists("/flash/apps/x.new"));
     CHECK_EQ(pkg_remove("x"), 0);
-    CHECK(!fs_exists("/flash/apps/x.pda") && !fs_exists("/flash/data/apps/x") && !pkg_find("x"));
+    CHECK(!fs_exists("/flash/apps/x.pda") && !fs_exists("/flash/appdata/x") && !pkg_find("x"));
     CHECK(pkg_install("../x") < 0 && pkg_install("missing") < 0);
 
     CHECK(pkg_valid_id("hello_2-x"));

@@ -47,6 +47,14 @@ int pwr_pstate_sleep_ms(uint32_t ms);
 /* Error code of a Pstate attempt that failed on the previous boot (0 if none); clears it. */
 int pwr_take_failed_attempt(void);
 
+/* ---- fs_lfs.c: /data for USB mass storage ---- */
+/* Unmounts /data for the USB drive (true) or remounts it (false). */
+void fs_board_share_data(bool share);
+/* Sector I/O on /data while shared (false otherwise, or on a flash error). */
+bool fs_board_data_io(bool write, uint32_t lba, void *buf, uint32_t count);
+bool fs_board_data_sync(void);
+uint32_t fs_board_data_sectors(void);
+
 /* ---- console.c ---- */
 void console_start(void);
 

@@ -11,7 +11,7 @@
 #include "os/evt.h"
 #include "pda.h"
 
-/* Fresh state for app `id` (its files live in /flash/data/apps/<id>/): no controls,
+/* Fresh state for app `id` (its files live in /flash/appdata/<id>/): no controls,
  * menus, title or timer. */
 void pda_rt_begin(const char *id);
 void pda_rt_end(void);
@@ -23,7 +23,7 @@ void pda_rt_end(void);
  */
 bool pda_rt_translate(const evt_t *e, pda_event_t *out);
 
-/* The app's data folder ("/flash/data/apps/<id>"). */
+/* The app's data folder ("/flash/appdata/<id>"). */
 const char *pda_rt_data_dir(void);
 
 /* Restricts drawing to the app area for the duration of an app callback. */

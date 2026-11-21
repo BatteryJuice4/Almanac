@@ -1,9 +1,10 @@
 /*
  * fs_posix.c — storage HAL on host folders, for the simulator and the unit tests.
  *
- * /flash/... maps to <root>/flash/... and /sd/... to <root>/sd/... . The SD volume
- * counts as "mounted" when its folder exists, so a test can remove the folder to
- * simulate a missing card.
+ * /flash/..., /data/... and /sd/... map to <root>/flash/..., <root>/data/... and
+ * <root>/sd/... . The SD volume counts as "mounted" when its folder exists, so a test
+ * can remove the folder to simulate a missing card. While USB sync shares /data with a
+ * PC (fs_posix_share_data), /data is unmounted, as on the device.
  *
  * With fs_posix_set_sd_image() (pda-sim --sd-image FILE), /sd is instead the firmware's
  * own FAT code (drivers/fat_vol.c) on a disk image: a copy of a real card (dd) or a new
@@ -27,6 +28,7 @@
 #define IMG_NEW_SECTORS (64u * 2048u) /* 64 MB */
 
 static char s_root[512] = "sim-data";
+static bool s_data_shared;
 static char s_img_path[512];
 static FILE *s_img;
 static fat_blk_t s_img_blk;
@@ -78,9 +80,9 @@ static void img_mount(void)
     if (fresh) {
         LOG_I("fs", "new SD image %s: formatting %lu MB", s_img_path,
               (unsigned long)(s_img_blk.sectors / 2048));
-        fat_vol_format(&s_img_blk, false);
+        fat_vol_format(FAT_VOL_SD, &s_img_blk, false, 0, NULL);
     }
-    fat_vol_mount(&s_img_blk);
+    fat_vol_mount(FAT_VOL_SD, &s_img_blk);
 }
 
 static const char *img_path(const char *path)
@@ -129,13 +131,15 @@ static bool vol_prefix(const char *path, const char *vol)
 /* Host path for a device path; false if the path is not on a known volume. */
 static int host_path(const char *path, char *out, size_t cap)
 {
-    if (!path || (!vol_prefix(path, "/flash") && !vol_prefix(path, "/sd"))) {
+    if (!path || (!vol_prefix(path, "/flash") && !vol_prefix(path, "/sd") &&
+                  !vol_prefix(path, "/data"))) {
         return HAL_FS_EINVAL;
     }
     if (strstr(path, "/..") || strlen(path) >= HAL_FS_PATH_MAX) {
         return HAL_FS_EINVAL;
     }
-    if (vol_prefix(path, "/sd") && !hal_fs_mounted("/sd")) {
+    if ((vol_prefix(path, "/sd") || vol_prefix(path, "/data")) &&
+        !hal_fs_mounted(vol_prefix(path, "/sd") ? "/sd" : "/data")) {
         return HAL_FS_ENOVOL;
     }
     if ((size_t)snprintf(out, cap, "%s%s", s_root, path) >= cap) {
@@ -150,6 +154,8 @@ void hal_fs_init(void)
     mkdir(s_root, 0755);
     snprintf(p, sizeof(p), "%s/flash", s_root);
     mkdir(p, 0755);
+    snprintf(p, sizeof(p), "%s/data", s_root);
+    mkdir(p, 0755);
     if (s_img_path[0] && !s_img) {
         img_mount();
     }
@@ -158,7 +164,10 @@ void hal_fs_init(void)
 bool hal_fs_mounted(const char *volume)
 {
     if (s_img && strcmp(volume, "/sd") == 0) {
-        return fat_vol_mounted();
+        return fat_vol_mounted(FAT_VOL_SD);
+    }
+    if (strcmp(volume, "/data") == 0 && s_data_shared) {
+        return false;
     }
     char p[600];
     struct stat st;
@@ -169,7 +178,7 @@ bool hal_fs_mounted(const char *volume)
 int hal_fs_open(const char *path, unsigned mode)
 {
     if (img_path(path)) {
-        return img_handle(fat_vol_open(img_path(path), mode));
+        return img_handle(fat_vol_open(FAT_VOL_SD, img_path(path), mode));
     }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
@@ -238,13 +247,14 @@ int hal_fs_close(int fd)
 static bool is_volume_root(const char *path)
 {
     return strcmp(path, "/flash") == 0 || strcmp(path, "/flash/") == 0 ||
+           strcmp(path, "/data") == 0 || strcmp(path, "/data/") == 0 ||
            strcmp(path, "/sd") == 0 || strcmp(path, "/sd/") == 0;
 }
 
 int hal_fs_remove(const char *path)
 {
     if (img_path(path)) {
-        return fat_vol_remove(img_path(path));
+        return fat_vol_remove(FAT_VOL_SD, img_path(path));
     }
     char p[600];
     if (path && is_volume_root(path)) {
@@ -260,7 +270,7 @@ int hal_fs_remove(const char *path)
 int hal_fs_rename(const char *from, const char *to)
 {
     if (img_path(from) || img_path(to)) {
-        return (img_path(from) && img_path(to)) ? fat_vol_rename(img_path(from), img_path(to))
+        return (img_path(from) && img_path(to)) ? fat_vol_rename(FAT_VOL_SD, img_path(from), img_path(to))
                                                 : HAL_FS_EINVAL;
     }
     char a[600], b[600];
@@ -277,7 +287,7 @@ int hal_fs_rename(const char *from, const char *to)
 int hal_fs_mkdir(const char *path)
 {
     if (img_path(path)) {
-        return fat_vol_mkdir(img_path(path));
+        return fat_vol_mkdir(FAT_VOL_SD, img_path(path));
     }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
@@ -290,7 +300,7 @@ int hal_fs_mkdir(const char *path)
 int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 {
     if (img_path(path)) {
-        return fat_vol_stat(img_path(path), out);
+        return fat_vol_stat(FAT_VOL_SD, img_path(path), out);
     }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
@@ -311,7 +321,7 @@ int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 int hal_fs_dir_open(const char *path)
 {
     if (img_path(path)) {
-        return img_handle(fat_vol_dir_open(img_path(path)));
+        return img_handle(fat_vol_dir_open(FAT_VOL_SD, img_path(path)));
     }
     char p[600];
     int rc = host_path(path, p, sizeof(p));
@@ -365,4 +375,9 @@ void hal_fs_dir_close(int dh)
         closedir(s_dirs[dh]);
         s_dirs[dh] = NULL;
     }
+}
+
+void fs_posix_share_data(bool shared)
+{
+    s_data_shared = shared;
 }

@@ -40,7 +40,7 @@ key menu
 tap 40 42                   # Record > Delete Completed...
 tap 30 220                  # OK
 check todo_purged_$THEME
-putfile /flash/data/todo.json [ {"text": "fixed by hand" oops ]
+putfile /data/todo.json [ {"text": "fixed by hand" oops ]
 app launcher
 key app3
 check todo_damaged_$THEME

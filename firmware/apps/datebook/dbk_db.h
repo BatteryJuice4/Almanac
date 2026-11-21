@@ -30,7 +30,7 @@
 
 #include "apps/datebook/dbk_rule.h"
 
-#define DBK_FILE      "/flash/data/datebook.ics"
+#define DBK_FILE      "/data/datebook.ics"
 #define DBK_UNTIMED   (-1)
 #define DBK_NO_ALARM  (-1)
 #define DBK_FOREVER   INT32_MAX

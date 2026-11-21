@@ -491,7 +491,7 @@ int pkg_remove(const char *id)
     pkg_dir(id, p, sizeof(p));
     int rc = remove_tree(p, 0);
     if (rc == 0) {
-        snprintf(p, sizeof(p), "%s/apps/%s", FS_DATA_DIR, id);
+        snprintf(p, sizeof(p), "%s/%s", FS_APPDATA_DIR, id);
         rc = remove_tree(p, 0);
     }
     LOG_I(TAG, "removed %s (%d)", id, rc);
