@@ -47,13 +47,12 @@ int pwr_pstate_sleep_ms(uint32_t ms);
 /* Error code of a Pstate attempt that failed on the previous boot (0 if none); clears it. */
 int pwr_take_failed_attempt(void);
 
-/* ---- fs_lfs.c: /data for USB mass storage ---- */
-/* Unmounts /data for the USB drive (true) or remounts it (false). */
-void fs_board_share_data(bool share);
-/* Sector I/O on /data while shared (false otherwise, or on a flash error). */
-bool fs_board_data_io(bool write, uint32_t lba, void *buf, uint32_t count);
-bool fs_board_data_sync(void);
-uint32_t fs_board_data_sectors(void);
+/* ---- fs_lfs.c: the card for USB mass storage (locked wrappers of sd_vol.h) ---- */
+int fs_board_share_card(bool share);
+bool fs_board_card_io(bool write, uint32_t lba, void *buf, uint32_t count);
+bool fs_board_card_sync(void);
+uint32_t fs_board_card_sectors(void);
+bool fs_board_card_present(void); /* card-detect switch (no lock, no I/O) */
 
 /* ---- usb_pico.c ---- */
 /* Starts the USB device (serial console + mass storage) and its task. */

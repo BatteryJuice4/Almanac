@@ -17,7 +17,7 @@
 #include "hal.h"
 #include "ui/form.h"
 
-#define TAG "memo"
+#define TAG         "memo"
 #define AUTOSAVE_MS 3000
 
 enum { CMD_NEW = 1, CMD_DELETE, CMD_ABOUT };
@@ -26,8 +26,8 @@ enum { CMD_NEW = 1, CMD_DELETE, CMD_ABOUT };
 
 enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW };
 
-#define ROW_H    16
-#define LIST_Y   20
+#define ROW_H     16
+#define LIST_Y    20
 #define LIST_ROWS 12
 
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
@@ -38,7 +38,13 @@ static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
     {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
-    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+    {ID_TABLE_SCROLL,
+     UI_SCROLL,
+     0,
+     {230, LIST_Y, 10, LIST_ROWS * ROW_H},
+     NULL,
+     NULL,
+     0,
      &s_table_scroll},
     {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
 };
@@ -72,8 +78,14 @@ static ui_widget_t s_edit_w[] = {
     {ID_FIELD_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_field_scroll},
     {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
     {ID_DEL, UI_BUTTON, 0, {54, 220, 54, 18}, "Delete", NULL, 0, NULL},
-    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {112, 224, 124, 11}, "Too long: read-only",
-     &ui_font_small, 0, NULL},
+    {ID_RO,
+     UI_LABEL,
+     UI_F_RIGHT | UI_F_HIDDEN,
+     {112, 224, 124, 11},
+     "Too long: read-only",
+     &ui_font_small,
+     0,
+     NULL},
 };
 
 static const ui_menu_item_t s_edit_items[] = {
@@ -93,8 +105,8 @@ static ui_form_t s_edit_form = {
 /* ---- State ----------------------------------------------------------------------------- */
 
 static ui_form_t *s_form;
-static int s_cur = -1;   /* memo being edited, -1 = new and not yet saved */
-static bool s_dirty;     /* edited since it was loaded */
+static int s_cur = -1; /* memo being edited, -1 = new and not yet saved */
+static bool s_dirty;   /* edited since it was loaded */
 static bool s_readonly;
 
 /* ---- List ------------------------------------------------------------------------------ */
@@ -120,8 +132,8 @@ static void list_draw(ui_form_t *f)
     if (memo_db_count() == 0) {
         ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16), "No memos yet.",
                               ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11),
-                              "Tap New to write one.", ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11), "Tap New to write one.",
+                              ui_role(UI_ROLE_TEXT));
     }
 }
 
@@ -335,4 +347,5 @@ const os_app_t memo_app = {
     .handle = memo_handle,
     .stop = memo_stop,
     .draw_icon = icon_memo,
+    .flags = OS_APP_NEEDS_CARD,
 };

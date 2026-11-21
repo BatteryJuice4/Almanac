@@ -1,15 +1,14 @@
 /*
  * fat_vol.h — FAT12/16/32 and exFAT volumes (FatFs R0.16) on block devices.
  *
- * Two volumes:
- *   FAT_VOL_SD    /sd: the microSD card (board/sd_pico.c; a disk image in the simulator
- *                 with --sd-image; a RAM card in the host tests).
- *   FAT_VOL_DATA  /data: the user's data in a FAT partition on internal flash
- *                 (drivers/nor_disk.c), which USB sync shows to a PC as a drive.
+ * One volume today, FAT_VOL_SD: the microSD card (board/sd_pico.c; a disk image in the
+ * simulator with --sd-image; a RAM card in the host tests). It holds the user's data
+ * and installed apps (os/fs.h). The volume number is kept in the API so another can be
+ * added by raising FAT_VOL_COUNT and FF_VOLUMES.
  *
  * Functions mirror hal_fs_* and return the same HAL_FS_* codes; paths are inside the
- * volume ("/memo/a.md", "" = root). File and directory handles come from fixed pools
- * shared by both volumes; a handle remembers its volume. The caller serialises calls
+ * volume ("/memo/a.md", "" = root). File and directory handles come from fixed pools;
+ * a handle remembers its volume. The caller serialises calls
  * (one lock around the whole storage HAL), because FatFs is built without locking.
  *
  * Replacing a file: FAT has no atomic rename-over, so fat_vol_rename() onto an existing
@@ -33,9 +32,9 @@ typedef struct {
     uint32_t sectors; /* 512-byte sectors */
 } fat_blk_t;
 
-enum { FAT_VOL_SD = 0, FAT_VOL_DATA = 1, FAT_VOL_COUNT = 2 };
+enum { FAT_VOL_SD = 0, FAT_VOL_COUNT = 1 };
 
-#define FAT_VOL_FILES 4 /* open files, both volumes together */
+#define FAT_VOL_FILES 4
 #define FAT_VOL_DIRS  3
 
 /* Mounts the FAT or exFAT file system on `blk` (which must stay valid while mounted).
@@ -54,10 +53,12 @@ int fat_vol_handle_vol(int h, bool dir);
 /* Free space in KB, or a negative HAL_FS_* code. */
 int64_t fat_vol_free_kb(int vol);
 
-/* Creates a fresh file system on `blk`: exFAT if `exfat`, else FAT12/16/32 by size.
- * `cluster` is the cluster size in bytes (0: FatFs picks). `label` names the volume
- * (NULL: none). */
+#ifdef PDA_FAT_MKFS
+/* Creates a fresh file system on `blk` (host builds: test cards and simulator images):
+ * exFAT if `exfat`, else FAT12/16/32 by size. `cluster` is the cluster size in bytes
+ * (0: FatFs picks). `label` names the volume (NULL: none). */
 int fat_vol_format(int vol, const fat_blk_t *blk, bool exfat, uint32_t cluster, const char *label);
+#endif
 
 int fat_vol_open(int vol, const char *path, unsigned mode);
 int fat_vol_read(int fd, void *buf, int len);

@@ -30,22 +30,22 @@
 
 #include "apps/datebook/dbk_rule.h"
 
-#define DBK_FILE      "/data/datebook.ics"
-#define DBK_UNTIMED   (-1)
-#define DBK_NO_ALARM  (-1)
-#define DBK_FOREVER   INT32_MAX
-#define DBK_NO_DAY    INT32_MIN
-#define DBK_TEXT_MAX  256  /* summary */
-#define DBK_NOTE_MAX  2000 /* longer notes are kept in the file but not shown */
+#define DBK_FILE     "/sd/PDA/datebook.ics"
+#define DBK_UNTIMED  (-1)
+#define DBK_NO_ALARM (-1)
+#define DBK_FOREVER  INT32_MAX
+#define DBK_NO_DAY   INT32_MIN
+#define DBK_TEXT_MAX 256  /* summary */
+#define DBK_NOTE_MAX 2000 /* longer notes are kept in the file but not shown */
 
 enum { DBK_NONE, DBK_DAILY, DBK_WEEKLY, DBK_MONTHLY, DBK_YEARLY };
 
 /* flags */
-#define DBK_F_DIRTY  0x01 /* changed: written from the fields, not copied */
-#define DBK_F_CUSTOM 0x02 /* RRULE the form cannot edit: `rule` (or first date only if NULL) */
+#define DBK_F_DIRTY   0x01 /* changed: written from the fields, not copied */
+#define DBK_F_CUSTOM  0x02 /* RRULE the form cannot edit: `rule` (or first date only if NULL) */
 #define DBK_F_NEWRULE 0x04 /* repeat set on the device: write our RRULE, not the old one */
-#define DBK_F_LOCKED 0x08  /* text too long to edit here: shown cut, kept as it is */
-#define DBK_F_MOVED  0x10  /* one date of a series, moved (RECURRENCE-ID) */
+#define DBK_F_LOCKED  0x08 /* text too long to edit here: shown cut, kept as it is */
+#define DBK_F_MOVED   0x10 /* one date of a series, moved (RECURRENCE-ID) */
 
 /* zone */
 #define DBK_ZONE_FLOAT 0 /* local wall time wherever the device is */
@@ -64,12 +64,12 @@ typedef struct {
     uint8_t wdays; /* weekly: bit per weekday (bit 0 = Sunday); monthly by weekday: one bit */
     int8_t mweek;  /* monthly: 0 = by date, 1..5 = nth weekday, -1 = last weekday */
     uint8_t flags;
-    uint8_t zone;        /* DBK_ZONE_* */
-    uint8_t hid_n, rd_n; /* after the exclusions: dates moved by RECURRENCE-ID, RDATEs */
-    uint16_t ex_i, ex_n; /* excluded dates (EXDATE), followed by the two lists above */
-    uint16_t x_i, x_n;   /* kept lines (byte ranges in the file) */
-    const dbk_rule_t *rule; /* DBK_F_CUSTOM: the rule (NULL = not understood) */
-    uint32_t text;       /* strings: DBK_T_* */
+    uint8_t zone;              /* DBK_ZONE_* */
+    uint8_t hid_n, rd_n;       /* after the exclusions: dates moved by RECURRENCE-ID, RDATEs */
+    uint16_t ex_i, ex_n;       /* excluded dates (EXDATE), followed by the two lists above */
+    uint16_t x_i, x_n;         /* kept lines (byte ranges in the file) */
+    const dbk_rule_t *rule;    /* DBK_F_CUSTOM: the rule (NULL = not understood) */
+    uint32_t text;             /* strings: DBK_T_* */
     uint32_t raw_off, raw_len; /* the VEVENT in the file (len 0 = new) */
 } dbk_event_t;
 
@@ -116,8 +116,7 @@ int32_t dbk_next_start(const dbk_event_t *e, int32_t from);
  * date array). `start` gets the local start minute (DBK_UNTIMED for untimed) and `occ`
  * the occurrence's date in the event's zone. Either may be NULL.
  */
-bool dbk_occurs(const dbk_event_t *e, const int32_t *ex, int32_t day, int16_t *start,
-                int32_t *occ);
+bool dbk_occurs(const dbk_event_t *e, const int32_t *ex, int32_t day, int16_t *start, int32_t *occ);
 bool dbk_on_day(const dbk_event_t *e, const int32_t *ex, int32_t day);
 /* Next alarm strictly after `now` (UTC seconds, like hal_rtc_get()), or -1. */
 int64_t dbk_next_alarm(const dbk_event_t *e, const int32_t *ex, int64_t now);

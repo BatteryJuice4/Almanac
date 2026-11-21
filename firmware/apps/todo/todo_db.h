@@ -18,7 +18,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define TODO_FILE     "/data/todo.json"
+#define TODO_FILE     "/sd/PDA/todo.json"
 #define TODO_MAX      100
 #define TODO_TEXT_MAX 96
 #define TODO_NO_DUE   INT32_MIN

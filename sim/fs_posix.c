@@ -1,10 +1,10 @@
 /*
  * fs_posix.c — storage HAL on host folders, for the simulator and the unit tests.
  *
- * /flash/..., /data/... and /sd/... map to <root>/flash/..., <root>/data/... and
- * <root>/sd/... . The SD volume counts as "mounted" when its folder exists, so a test
- * can remove the folder to simulate a missing card. While USB sync shares /data with a
- * PC (fs_posix_share_data), /data is unmounted, as on the device.
+ * /flash/... and /sd/... map to <root>/flash/... and <root>/sd/... . The SD volume
+ * counts as "mounted" when its folder exists (created at start: a card is in), so a test
+ * can remove the folder to simulate a missing card. While USB sync shares the card with
+ * a PC (fs_posix_share_card), /sd is unmounted, as on the device.
  *
  * With fs_posix_set_sd_image() (pda-sim --sd-image FILE), /sd is instead the firmware's
  * own FAT code (drivers/fat_vol.c) on a disk image: a copy of a real card (dd) or a new
@@ -24,11 +24,11 @@
 #define MAX_FILES 8
 #define MAX_DIRS  4
 
-#define SD_FD_BASE 16
+#define SD_FD_BASE      16
 #define IMG_NEW_SECTORS (64u * 2048u) /* 64 MB */
 
 static char s_root[512] = "sim-data";
-static bool s_data_shared;
+static bool s_card_shared;
 static char s_img_path[512];
 static FILE *s_img;
 static fat_blk_t s_img_blk;
@@ -75,8 +75,7 @@ static void img_mount(void)
         fresh = true;
     }
     fseeko(s_img, 0, SEEK_END);
-    s_img_blk = (fat_blk_t){NULL, img_read, img_write, img_sync,
-                            (uint32_t)(ftello(s_img) / 512)};
+    s_img_blk = (fat_blk_t){NULL, img_read, img_write, img_sync, (uint32_t)(ftello(s_img) / 512)};
     if (fresh) {
         LOG_I("fs", "new SD image %s: formatting %lu MB", s_img_path,
               (unsigned long)(s_img_blk.sectors / 2048));
@@ -87,7 +86,8 @@ static void img_mount(void)
 
 static const char *img_path(const char *path)
 {
-    if (s_img && path && strncmp(path, "/sd", 3) == 0 && (path[3] == '/' || path[3] == '\0')) {
+    if (s_img && !s_card_shared && path && strncmp(path, "/sd", 3) == 0 &&
+        (path[3] == '/' || path[3] == '\0')) {
         return path + 3;
     }
     return NULL;
@@ -131,15 +131,13 @@ static bool vol_prefix(const char *path, const char *vol)
 /* Host path for a device path; false if the path is not on a known volume. */
 static int host_path(const char *path, char *out, size_t cap)
 {
-    if (!path || (!vol_prefix(path, "/flash") && !vol_prefix(path, "/sd") &&
-                  !vol_prefix(path, "/data"))) {
+    if (!path || (!vol_prefix(path, "/flash") && !vol_prefix(path, "/sd"))) {
         return HAL_FS_EINVAL;
     }
     if (strstr(path, "/..") || strlen(path) >= HAL_FS_PATH_MAX) {
         return HAL_FS_EINVAL;
     }
-    if ((vol_prefix(path, "/sd") || vol_prefix(path, "/data")) &&
-        !hal_fs_mounted(vol_prefix(path, "/sd") ? "/sd" : "/data")) {
+    if (vol_prefix(path, "/sd") && !hal_fs_mounted("/sd")) {
         return HAL_FS_ENOVOL;
     }
     if ((size_t)snprintf(out, cap, "%s%s", s_root, path) >= cap) {
@@ -154,7 +152,7 @@ void hal_fs_init(void)
     mkdir(s_root, 0755);
     snprintf(p, sizeof(p), "%s/flash", s_root);
     mkdir(p, 0755);
-    snprintf(p, sizeof(p), "%s/data", s_root);
+    snprintf(p, sizeof(p), "%s/sd", s_root);
     mkdir(p, 0755);
     if (s_img_path[0] && !s_img) {
         img_mount();
@@ -163,11 +161,11 @@ void hal_fs_init(void)
 
 bool hal_fs_mounted(const char *volume)
 {
+    if (strcmp(volume, "/sd") == 0 && s_card_shared) {
+        return false;
+    }
     if (s_img && strcmp(volume, "/sd") == 0) {
         return fat_vol_mounted(FAT_VOL_SD);
-    }
-    if (strcmp(volume, "/data") == 0 && s_data_shared) {
-        return false;
     }
     char p[600];
     struct stat st;
@@ -247,7 +245,6 @@ int hal_fs_close(int fd)
 static bool is_volume_root(const char *path)
 {
     return strcmp(path, "/flash") == 0 || strcmp(path, "/flash/") == 0 ||
-           strcmp(path, "/data") == 0 || strcmp(path, "/data/") == 0 ||
            strcmp(path, "/sd") == 0 || strcmp(path, "/sd/") == 0;
 }
 
@@ -270,8 +267,9 @@ int hal_fs_remove(const char *path)
 int hal_fs_rename(const char *from, const char *to)
 {
     if (img_path(from) || img_path(to)) {
-        return (img_path(from) && img_path(to)) ? fat_vol_rename(FAT_VOL_SD, img_path(from), img_path(to))
-                                                : HAL_FS_EINVAL;
+        return (img_path(from) && img_path(to))
+                   ? fat_vol_rename(FAT_VOL_SD, img_path(from), img_path(to))
+                   : HAL_FS_EINVAL;
     }
     char a[600], b[600];
     if (!from || !to || is_volume_root(from) || is_volume_root(to)) {
@@ -377,7 +375,26 @@ void hal_fs_dir_close(int dh)
     }
 }
 
-void fs_posix_share_data(bool shared)
+void fs_posix_share_card(bool shared)
 {
-    s_data_shared = shared;
+    s_card_shared = shared;
+}
+
+bool fs_posix_card_shared(void)
+{
+    return s_card_shared;
+}
+
+bool fs_posix_set_card(bool present)
+{
+    if (s_img) {
+        return false; /* image mode: not supported */
+    }
+    char in[600], out[600];
+    snprintf(in, sizeof(in), "%s/sd", s_root);
+    snprintf(out, sizeof(out), "%s/sd-removed", s_root);
+    if (present == hal_fs_mounted("/sd")) {
+        return true;
+    }
+    return present ? rename(out, in) == 0 || mkdir(in, 0755) == 0 : rename(in, out) == 0;
 }

@@ -13,14 +13,12 @@
  * caches) is static. The UI task and the serial console both use the file system, so
  * every HAL call holds one static SDK mutex (FreeRTOS-aware via PICO_SYNC_INTEROP).
  *
- * Below it, PDA_DATA_SIZE bytes hold /data: the user's files in a FAT partition
- * (drivers/fat_vol.c over drivers/nor_disk.c), so USB sync can show them to a PC as a
- * drive. Formatted on first boot. While shared over USB (fs_board_share_data), /data is
- * unmounted here and only the USB code touches it.
+ * Internal flash holds only the system: firmware and these system files (settings).
+ * The user's data and installed apps are on the microSD card (os/fs.h).
  *
  * The /sd volume (FAT/exFAT on the microSD card) is drivers/fat_vol.c over board/sd_pico.c.
- * FAT handles (both volumes) are offset by FAT_FD_BASE so one handle space covers all
- * three volumes, and the same lock serialises everything.
+ * Its handles are offset by SD_FD_BASE so one handle space covers both volumes, and the
+ * same lock serialises both.
  */
 #include <stdio.h>
 #include <string.h>
@@ -31,7 +29,6 @@
 #include "pico/mutex.h"
 
 #include "drivers/fat_vol.h"
-#include "drivers/nor_disk.h"
 #include "hal.h"
 #include "board.h"
 #include "lfs.h"
@@ -39,32 +36,16 @@
 
 #define TAG "fs"
 
-/* Pico 2 W (4 MB): 2 MB firmware, 1 MB /data, 1 MB LittleFS.
- * Rev 1 (16 MB W25Q128): 4 MB firmware, 8 MB /data, 4 MB LittleFS. */
-#if PICO_FLASH_SIZE_BYTES >= (16u * 1024u * 1024u)
-#define FS_DEFAULT_SIZE   (4u * 1024u * 1024u)
-#define DATA_DEFAULT_SIZE (8u * 1024u * 1024u)
-#define DATA_CLUSTER      2048u
-#else
-#define FS_DEFAULT_SIZE   (1024u * 1024u)
-#define DATA_DEFAULT_SIZE (1024u * 1024u)
-#define DATA_CLUSTER      1024u
-#endif
 #ifndef PDA_FS_SIZE
-#define PDA_FS_SIZE FS_DEFAULT_SIZE
+#define PDA_FS_SIZE (1024u * 1024u) /* Pico 2 W has 4 MB; Rev 1 (16 MB) can grow this */
 #endif
-#ifndef PDA_DATA_SIZE
-#define PDA_DATA_SIZE DATA_DEFAULT_SIZE
-#endif
-#define FS_OFFSET   (PICO_FLASH_SIZE_BYTES - PDA_FS_SIZE)
-#define DATA_OFFSET (FS_OFFSET - PDA_DATA_SIZE)
-#define DATA_LABEL  "PICOPDA"
+#define FS_OFFSET (PICO_FLASH_SIZE_BYTES - PDA_FS_SIZE)
 
 #define CACHE_SIZE FLASH_PAGE_SIZE
 #define LOOKAHEAD  32
 #define MAX_FILES  4
 #define MAX_DIRS   2
-#define FAT_FD_BASE 16 /* /sd and /data handles: FAT_FD_BASE + fat_vol handle */
+#define SD_FD_BASE 16 /* /sd handles: SD_FD_BASE + fat_vol handle */
 
 extern char __flash_binary_end; /* linker symbol: end of the firmware image */
 
@@ -118,12 +99,11 @@ static void do_erase(void *p)
     flash_range_erase(op->offset, op->size);
 }
 
-static int bd_prog(const struct lfs_config *c, lfs_block_t block, lfs_off_t off,
-                   const void *buf, lfs_size_t size)
+static int bd_prog(const struct lfs_config *c, lfs_block_t block, lfs_off_t off, const void *buf,
+                   lfs_size_t size)
 {
     flash_op_t op = {FS_OFFSET + block * c->block_size + off, buf, size};
-    return flash_safe_execute(do_program, &op, UINT32_MAX) == PICO_OK ? LFS_ERR_OK
-                                                                        : LFS_ERR_IO;
+    return flash_safe_execute(do_program, &op, UINT32_MAX) == PICO_OK ? LFS_ERR_OK : LFS_ERR_IO;
 }
 
 static int bd_erase(const struct lfs_config *c, lfs_block_t block)
@@ -194,14 +174,11 @@ static const char *lfs_path(const char *path, int *err)
     return path[6] ? path + 6 : "/";
 }
 
-static bool s_overlap; /* firmware too big: nothing is mounted */
-
 static void fs_init(void)
 {
-    if ((uintptr_t)&__flash_binary_end - XIP_BASE > DATA_OFFSET) {
-        LOG_E(TAG, "firmware (%u bytes) overlaps the file systems at 0x%x; not mounting",
-              (unsigned)((uintptr_t)&__flash_binary_end - XIP_BASE), (unsigned)DATA_OFFSET);
-        s_overlap = true;
+    if ((uintptr_t)&__flash_binary_end - XIP_BASE > FS_OFFSET) {
+        LOG_E(TAG, "firmware (%u bytes) overlaps the file system at 0x%x; not mounting",
+              (unsigned)((uintptr_t)&__flash_binary_end - XIP_BASE), (unsigned)FS_OFFSET);
         return;
     }
     int rc = lfs_mount(&s_lfs, &s_cfg);
@@ -221,6 +198,13 @@ static void fs_init(void)
     }
 }
 
+bool hal_fs_mounted(const char *volume)
+{
+    if (strcmp(volume, "/sd") == 0) {
+        return sd_vol_available();
+    }
+    return strcmp(volume, "/flash") == 0 && s_mounted;
+}
 
 static int fs_open(const char *path, unsigned mode)
 {
@@ -405,180 +389,42 @@ void fs_board_unlock(void)
     unlock();
 }
 
-
-/* ---- /data: FAT on internal flash ------------------------------------------------------ */
-
-static bool nor_read(void *ctx, uint32_t off, void *buf, uint32_t len)
+/* The path inside /sd ("" for the root), or NULL if `path` is not on /sd. */
+static const char *sd_path(const char *path)
 {
-    memcpy(buf, (const void *)(XIP_BASE + DATA_OFFSET + off), len);
-    return true;
-}
-
-static bool nor_erase(void *ctx, uint32_t off)
-{
-    flash_op_t op = {DATA_OFFSET + off, NULL, FLASH_SECTOR_SIZE};
-    return flash_safe_execute(do_erase, &op, UINT32_MAX) == PICO_OK;
-}
-
-static bool nor_program(void *ctx, uint32_t off, const void *buf, uint32_t len)
-{
-    flash_op_t op = {DATA_OFFSET + off, buf, len};
-    return flash_safe_execute(do_program, &op, UINT32_MAX) == PICO_OK;
-}
-
-static const nor_flash_t s_nor = {NULL, nor_read, nor_erase, nor_program,
-                                  PDA_DATA_SIZE / NOR_BLOCK};
-static const fat_blk_t *s_data_blk;
-static bool s_data_shared;
-
-/* True if sector 0 holds no boot record at all (fresh flash): safe to format. */
-static bool data_blank(void)
-{
-    uint8_t sig[2];
-    nor_read(NULL, 510, sig, 2);
-    return !(sig[0] == 0x55 && sig[1] == 0xAA);
-}
-
-static void data_mount(void)
-{
-    s_data_blk = nor_disk_mount(&s_nor);
-    if (!s_data_blk) {
-        LOG_E(TAG, "data: flash error");
-        return;
+    if (path && strncmp(path, "/sd", 3) == 0 && (path[3] == '/' || path[3] == '\0')) {
+        return path + 3;
     }
-    int rc = fat_vol_mount(FAT_VOL_DATA, s_data_blk);
-    if (rc == HAL_FS_ENOVOL && data_blank()) {
-        LOG_W(TAG, "data: formatting %u KB", (unsigned)(s_data_blk->sectors / 2));
-        rc = fat_vol_format(FAT_VOL_DATA, s_data_blk, false, DATA_CLUSTER, DATA_LABEL);
-        if (rc == 0) {
-            rc = fat_vol_mount(FAT_VOL_DATA, s_data_blk);
-        }
-    }
-    if (rc < 0) {
-        /* Not formatted over: a PC may have put another file system there. */
-        LOG_E(TAG, "data: cannot mount (%d)", rc);
-    }
+    return NULL;
 }
 
-void fs_board_share_data(bool share)
+static bool is_sd_fd(int fd)
 {
-    lock();
-    if (share && !s_data_shared) {
-        fat_vol_unmount(FAT_VOL_DATA); /* closes handles, writes the cache */
-        s_data_shared = true;
-        LOG_I(TAG, "data: shared over USB");
-    } else if (!share && s_data_shared) {
-        nor_disk_sync();
-        s_data_shared = false;
-        if (!s_overlap) {
-            data_mount(); /* rescans what the PC changed */
-        }
-        LOG_I(TAG, "data: back on the device");
-    }
-    unlock();
+    return fd >= SD_FD_BASE;
 }
 
-bool fs_board_data_io(bool write, uint32_t lba, void *buf, uint32_t count)
-{
-    lock();
-    bool ok = s_data_shared && s_data_blk &&
-              (write ? nor_disk_write(lba, buf, count) : nor_disk_read(lba, buf, count));
-    unlock();
-    return ok;
-}
-
-bool fs_board_data_sync(void)
-{
-    lock();
-    bool ok = s_data_shared && nor_disk_sync();
-    unlock();
-    return ok;
-}
-
-uint32_t fs_board_data_sectors(void)
-{
-    return s_data_blk ? s_data_blk->sectors : 0;
-}
-
-/* ---- Routing --------------------------------------------------------------------------- */
-
-typedef enum { V_NONE, V_FLASH, V_DATA, V_SD } vol_kind_t;
-
-static bool has_prefix(const char *path, const char *vol)
-{
-    size_t n = strlen(vol);
-    return path && strncmp(path, vol, n) == 0 && (path[n] == '/' || path[n] == '\0');
-}
-
-/* The volume of `path`; *rel is the path inside it ("" for the root) for FAT volumes. */
-static vol_kind_t route(const char *path, const char **rel)
-{
-    if (has_prefix(path, "/sd")) {
-        *rel = path + 3;
-        return V_SD;
-    }
-    if (has_prefix(path, "/data")) {
-        *rel = path + 5;
-        return V_DATA;
-    }
-    *rel = path;
-    return has_prefix(path, "/flash") ? V_FLASH : V_NONE;
-}
-
-static bool is_fat_fd(int fd)
-{
-    return fd >= FAT_FD_BASE;
-}
-
-static int fat_handle(int rc)
-{
-    return rc < 0 ? rc : rc + FAT_FD_BASE;
-}
-
-/* Runs `expr` on a FAT volume: the SD card between sd_vol_begin() and sd_vol_end();
- * /data directly. */
-#define ON_FAT(kind, rc, expr)                                                                 \
-    do {                                                                                       \
-        if ((kind) == V_SD) {                                                                  \
-            rc = sd_vol_begin();                                                               \
-            if (rc == 0) {                                                                     \
-                rc = (expr);                                                                   \
-            }                                                                                  \
-            sd_vol_end();                                                                      \
-        } else {                                                                               \
-            rc = (expr);                                                                       \
-        }                                                                                      \
+/* Runs `expr` on the SD card, between sd_vol_begin() and sd_vol_end(). */
+#define ON_SD(rc, expr)                                                                            \
+    do {                                                                                           \
+        rc = sd_vol_begin();                                                                       \
+        if (rc == 0) {                                                                             \
+            rc = (expr);                                                                           \
+        }                                                                                          \
+        sd_vol_end();                                                                              \
     } while (0)
 
-static vol_kind_t fd_kind(int fd, bool dir)
+static int sd_handle(int rc)
 {
-    return fat_vol_handle_vol(fd - FAT_FD_BASE, dir) == FAT_VOL_SD ? V_SD : V_DATA;
-}
-
-static int fat_of(vol_kind_t k)
-{
-    return k == V_SD ? FAT_VOL_SD : FAT_VOL_DATA;
-}
-
-bool hal_fs_mounted(const char *volume)
-{
-    if (strcmp(volume, "/sd") == 0) {
-        return sd_vol_available();
-    }
-    if (strcmp(volume, "/data") == 0) {
-        return fat_vol_mounted(FAT_VOL_DATA);
-    }
-    return strcmp(volume, "/flash") == 0 && s_mounted;
+    return rc < 0 ? rc : rc + SD_FD_BASE;
 }
 
 int hal_fs_open(const char *path, unsigned mode)
 {
     lock();
     int rc;
-    const char *rel;
-    vol_kind_t k = route(path, &rel);
-    if (k == V_SD || k == V_DATA) {
-        ON_FAT(k, rc, fat_handle(fat_vol_open(fat_of(k), rel, mode)));
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, sd_handle(fat_vol_open(FAT_VOL_SD, sp, mode)));
     } else {
         rc = fs_open(path, mode);
     }
@@ -590,11 +436,10 @@ int hal_fs_read(int fd, void *buf, int len)
 {
     lock();
     int rc;
-    if (is_fat_fd(fd)) {
-        vol_kind_t k = fd_kind(fd, false);
-        ON_FAT(k, rc, fat_vol_read(fd - FAT_FD_BASE, buf, len));
+    if (is_sd_fd(fd)) {
+        ON_SD(rc, fat_vol_read(fd - SD_FD_BASE, buf, len));
         if (rc == HAL_FS_ENOVOL) {
-            rc = fat_vol_read(fd - FAT_FD_BASE, buf, len); /* EINVAL for a bad handle */
+            rc = fat_vol_read(fd - SD_FD_BASE, buf, len); /* EINVAL for a bad handle */
         }
     } else {
         rc = fs_read(fd, buf, len);
@@ -607,11 +452,10 @@ int hal_fs_write(int fd, const void *buf, int len)
 {
     lock();
     int rc;
-    if (is_fat_fd(fd)) {
-        vol_kind_t k = fd_kind(fd, false);
-        ON_FAT(k, rc, fat_vol_write(fd - FAT_FD_BASE, buf, len));
+    if (is_sd_fd(fd)) {
+        ON_SD(rc, fat_vol_write(fd - SD_FD_BASE, buf, len));
         if (rc == HAL_FS_ENOVOL) {
-            rc = fat_vol_write(fd - FAT_FD_BASE, buf, len);
+            rc = fat_vol_write(fd - SD_FD_BASE, buf, len);
         }
     } else {
         rc = fs_write(fd, buf, len);
@@ -624,15 +468,10 @@ int hal_fs_close(int fd)
 {
     lock();
     int rc;
-    if (is_fat_fd(fd)) {
-        bool sd = fd_kind(fd, false) == V_SD;
-        if (sd) {
-            sd_vol_begin(); /* notices a pulled card, so close only frees the handle */
-        }
-        rc = fat_vol_close(fd - FAT_FD_BASE);
-        if (sd) {
-            sd_vol_end();
-        }
+    if (is_sd_fd(fd)) {
+        sd_vol_begin(); /* notices a pulled card, so close only frees the handle */
+        rc = fat_vol_close(fd - SD_FD_BASE);
+        sd_vol_end();
     } else {
         rc = fs_close(fd);
     }
@@ -644,10 +483,9 @@ int hal_fs_remove(const char *path)
 {
     lock();
     int rc;
-    const char *rel;
-    vol_kind_t k = route(path, &rel);
-    if (k == V_SD || k == V_DATA) {
-        ON_FAT(k, rc, fat_vol_remove(fat_of(k), rel));
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_remove(FAT_VOL_SD, sp));
     } else {
         rc = fs_remove(path);
     }
@@ -659,12 +497,11 @@ int hal_fs_rename(const char *from, const char *to)
 {
     lock();
     int rc;
-    const char *a, *b;
-    vol_kind_t ka = route(from, &a), kb = route(to, &b);
-    if (ka != kb) {
+    const char *a = sd_path(from), *b = sd_path(to);
+    if (a && b) {
+        ON_SD(rc, fat_vol_rename(FAT_VOL_SD, a, b));
+    } else if (a || b) {
         rc = HAL_FS_EINVAL; /* across volumes: copy instead */
-    } else if (ka == V_SD || ka == V_DATA) {
-        ON_FAT(ka, rc, fat_vol_rename(fat_of(ka), a, b));
     } else {
         rc = fs_rename(from, to);
     }
@@ -676,10 +513,9 @@ int hal_fs_mkdir(const char *path)
 {
     lock();
     int rc;
-    const char *rel;
-    vol_kind_t k = route(path, &rel);
-    if (k == V_SD || k == V_DATA) {
-        ON_FAT(k, rc, fat_vol_mkdir(fat_of(k), rel));
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_mkdir(FAT_VOL_SD, sp));
     } else {
         rc = fs_mkdir(path);
     }
@@ -691,10 +527,9 @@ int hal_fs_stat(const char *path, hal_fs_entry_t *out)
 {
     lock();
     int rc;
-    const char *rel;
-    vol_kind_t k = route(path, &rel);
-    if (k == V_SD || k == V_DATA) {
-        ON_FAT(k, rc, fat_vol_stat(fat_of(k), rel, out));
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_stat(FAT_VOL_SD, sp, out));
     } else {
         rc = fs_stat(path, out);
     }
@@ -706,10 +541,9 @@ int hal_fs_dir_open(const char *path)
 {
     lock();
     int rc;
-    const char *rel;
-    vol_kind_t k = route(path, &rel);
-    if (k == V_SD || k == V_DATA) {
-        ON_FAT(k, rc, fat_handle(fat_vol_dir_open(fat_of(k), rel)));
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, sd_handle(fat_vol_dir_open(FAT_VOL_SD, sp)));
     } else {
         rc = fs_dir_open(path);
     }
@@ -721,11 +555,10 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
 {
     lock();
     int rc;
-    if (is_fat_fd(dh)) {
-        vol_kind_t k = fd_kind(dh, true);
-        ON_FAT(k, rc, fat_vol_dir_read(dh - FAT_FD_BASE, out));
+    if (is_sd_fd(dh)) {
+        ON_SD(rc, fat_vol_dir_read(dh - SD_FD_BASE, out));
         if (rc == HAL_FS_ENOVOL) {
-            rc = fat_vol_dir_read(dh - FAT_FD_BASE, out);
+            rc = fat_vol_dir_read(dh - SD_FD_BASE, out);
         }
     } else {
         rc = fs_dir_read(dh, out);
@@ -737,15 +570,10 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
 void hal_fs_dir_close(int dh)
 {
     lock();
-    if (is_fat_fd(dh)) {
-        bool sd = fd_kind(dh, true) == V_SD;
-        if (sd) {
-            sd_vol_begin();
-        }
-        fat_vol_dir_close(dh - FAT_FD_BASE);
-        if (sd) {
-            sd_vol_end();
-        }
+    if (is_sd_fd(dh)) {
+        sd_vol_begin();
+        fat_vol_dir_close(dh - SD_FD_BASE);
+        sd_vol_end();
     } else {
         fs_dir_close(dh);
     }
@@ -756,9 +584,42 @@ void hal_fs_init(void)
 {
     lock();
     fs_init();
-    if (!s_overlap) {
-        data_mount();
-    }
     sd_vol_init();
     unlock();
+}
+
+/* ---- The card over USB (usb_pico.c) ---------------------------------------------------- */
+
+int fs_board_share_card(bool share)
+{
+    lock();
+    int rc = sd_vol_share(share);
+    unlock();
+    return rc;
+}
+
+bool fs_board_card_io(bool write, uint32_t lba, void *buf, uint32_t count)
+{
+    lock();
+    bool ok = sd_vol_block_io(write, lba, buf, count);
+    unlock();
+    return ok;
+}
+
+bool fs_board_card_sync(void)
+{
+    lock();
+    bool ok = sd_vol_block_sync();
+    unlock();
+    return ok;
+}
+
+uint32_t fs_board_card_sectors(void)
+{
+    return sd_vol_sectors();
+}
+
+bool fs_board_card_present(void)
+{
+    return sd_vol_card_in();
 }

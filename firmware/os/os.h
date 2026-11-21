@@ -18,6 +18,7 @@
 #define OS_APP_HIDDEN     0x01u /* not shown in the launcher (developer/test apps) */
 #define OS_APP_FULLSCREEN 0x02u /* owns the silkscreen and every button (raw test apps) */
 #define OS_APP_LOCKED     0x04u /* Home and app buttons go to the app (system screens) */
+#define OS_APP_NEEDS_CARD 0x08u /* keeps its data on the microSD card: not started without */
 
 typedef struct {
     const char *name;  /* short id, used by scripts and the console */

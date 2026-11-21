@@ -1,0 +1,19 @@
+# themes: both
+# No memory card: apps that keep their data on the card say so instead of starting, and
+# installed apps leave the launcher until the card is back.
+putfile /sd/PDA/memos/0001.md Kept on the card
+copydir sdk/examples/hello.pda /sd/PDA/apps/hello.pda
+usb connect                 # as if the PC had just copied them
+usb eject
+wait 100
+card remove
+key home                    # the launcher rescans: Hello is gone
+check nocard_launcher_$THEME
+key app4                    # Memo Pad
+check nocard_alert_$THEME
+tap 30 221                  # OK: back to the launcher
+card insert
+key home                    # Hello is back
+check nocard_back_$THEME
+key app4                    # and Memo Pad opens with the card's memo
+check nocard_memos_$THEME

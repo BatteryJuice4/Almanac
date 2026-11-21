@@ -2,7 +2,7 @@
  * tusb_config.h — TinyUSB for the PDA: a composite device with
  *   CDC     the serial console and log (board/usb_pico.c is its stdio driver)
  *   vendor  the Raspberry Pi reset interface (picotool -f), from pico_usb_reset
- *   MSC     /data as a USB drive for sync
+ *   MSC     the microSD card as a USB drive for sync
  * TinyUSB runs in its own FreeRTOS task (usb_pico.c); nothing else calls tud_task().
  */
 #ifndef PDA_TUSB_CONFIG_H
@@ -24,7 +24,7 @@
 #define CFG_TUD_CDC_TX_BUFSIZE 1024 /* log lines queue here while the host reads */
 #define CFG_TUD_CDC_EP_BUFSIZE 64
 
-/* One 4 KB flash block per read/write callback: fewer round trips through the journal. */
-#define CFG_TUD_MSC_EP_BUFSIZE 4096
+/* 16 KB per read/write callback: one multi-block SD transfer (usb_pico.c, speed). */
+#define CFG_TUD_MSC_EP_BUFSIZE 16384
 
 #endif

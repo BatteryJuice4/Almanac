@@ -43,11 +43,23 @@ static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
     {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
-    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+    {ID_TABLE_SCROLL,
+     UI_SCROLL,
+     0,
+     {230, LIST_Y, 10, LIST_ROWS * ROW_H},
+     NULL,
+     NULL,
+     0,
      &s_table_scroll},
     {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
-    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {60, 224, 176, 11}, "File damaged: read-only",
-     &ui_font_small, 0, NULL},
+    {ID_RO,
+     UI_LABEL,
+     UI_F_RIGHT | UI_F_HIDDEN,
+     {60, 224, 176, 11},
+     "File damaged: read-only",
+     &ui_font_small,
+     0,
+     NULL},
 };
 
 static const ui_menu_item_t s_rec_items[] = {
@@ -458,4 +470,5 @@ const os_app_t todo_app = {
     .handle = todo_handle,
     .stop = todo_stop,
     .draw_icon = icon_todo,
+    .flags = OS_APP_NEEDS_CARD,
 };

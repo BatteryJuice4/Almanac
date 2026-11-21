@@ -44,6 +44,7 @@ static void cmd_help(void)
            "  app <name>      switch to an app (launcher, settings, gallery, testpattern...)\n"
            "  ls [dir]        list a directory (default /flash)\n"
            "  cat <file>      print a file\n"
+           "  sdbench         write and read a 2 MB file on the card; prints KB/s\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -105,6 +106,45 @@ static void cmd_cat(const char *path)
     printf("\n");
 }
 
+/* Card speed through the whole file stack (FatFs writes whole clusters as multi-block). */
+static void cmd_sdbench(void)
+{
+    static uint8_t buf[4096];
+    const char *path = "/sd/PDA/bench.tmp";
+    const int chunks = 512; /* 2 MB */
+    for (size_t i = 0; i < sizeof(buf); i++) {
+        buf[i] = (uint8_t)(i * 7);
+    }
+    hal_fs_mkdir("/sd/PDA");
+    int fd = hal_fs_open(path, HAL_FS_WRITE);
+    if (fd < 0) {
+        printf("cannot write %s (%d)\n", path, fd);
+        return;
+    }
+    uint64_t t0 = hal_time_ms();
+    int rc = 0;
+    for (int i = 0; i < chunks && rc >= 0; i++) {
+        rc = hal_fs_write(fd, buf, sizeof(buf));
+    }
+    int rc_close = hal_fs_close(fd);
+    uint64_t t1 = hal_time_ms();
+    if (rc < 0 || rc_close < 0) {
+        printf("write failed (%d, %d)\n", rc, rc_close);
+        hal_fs_remove(path);
+        return;
+    }
+    fd = hal_fs_open(path, HAL_FS_READ);
+    for (int i = 0; i < chunks && fd >= 0 && hal_fs_read(fd, buf, sizeof(buf)) > 0; i++) {
+    }
+    hal_fs_close(fd);
+    uint64_t t2 = hal_time_ms();
+    hal_fs_remove(path);
+    unsigned kb = chunks * sizeof(buf) / 1024;
+    printf("write %u KB in %llu ms (%llu KB/s), read in %llu ms (%llu KB/s)\n", kb,
+           (unsigned long long)(t1 - t0), (unsigned long long)(kb * 1000ull / (t1 - t0 + 1)),
+           (unsigned long long)(t2 - t1), (unsigned long long)(kb * 1000ull / (t2 - t1 + 1)));
+}
+
 static void run_command(char *line)
 {
     char *argv[4] = {0};
@@ -146,6 +186,8 @@ static void run_command(char *line)
         }
     } else if (!strcmp(argv[0], "ls")) {
         cmd_ls(argc > 1 ? argv[1] : "/flash");
+    } else if (!strcmp(argv[0], "sdbench")) {
+        cmd_sdbench();
     } else if (!strcmp(argv[0], "cat") && argc == 2) {
         cmd_cat(argv[1]);
     } else if (!strcmp(argv[0], "reboot")) {

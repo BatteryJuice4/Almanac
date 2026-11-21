@@ -2,16 +2,18 @@
  * sync — the screen shown while USB sync shares /data with a computer.
  *
  * The OS switches here when a computer configures the device (EVT_USB, HAL_USB_HOST),
- * after the previous app has stopped and saved. start() unmounts /data and shows the
- * drive to the computer; stop() hides it again and remounts /data, so whatever app runs
- * next reads the files the computer changed. The screen leaves when the computer ejects
- * the drive, when the cable is pulled, or on Disconnect (with a warning, because the
- * computer may still be writing). Home and the app buttons count as Disconnect.
+ * after the previous app has stopped and saved. start() unmounts the microSD card and
+ * shows it to the computer as a drive; stop() hides it again, so whatever app runs next
+ * reads the files the computer changed (and the launcher rescans the installed apps). The screen
+ * leaves when the computer ejects the drive, when the cable is pulled, or on Disconnect (with a
+ * warning, because the computer may still be writing). Home and the app buttons count as
+ * Disconnect.
  */
 #include "apps/sync/sync.h"
 
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/pkg.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -30,9 +32,9 @@ static ui_widget_t s_w[] = {
 
 static ui_form_t s_form = {.title = "USB Sync", .widgets = s_w, .count = 2};
 
-static const char s_body[] = "Your memos, calendar, contacts and to-dos are open on the "
-                             "computer as the drive PICOPDA. Eject it there when you are "
-                             "done.";
+static const char s_body[] = "The memory card is open on the computer as a drive: your "
+                             "memos, calendar, contacts, to-dos and apps are in its PDA "
+                             "folder. Eject it there when you are done.";
 
 typedef struct {
     int y;
@@ -105,7 +107,11 @@ static void ask_disconnect(void)
 
 static void sync_start(void)
 {
-    hal_usb_share_data(true);
+    if (!hal_usb_share_card(true)) {
+        ui_alert(UI_ALERT_ERROR, "USB Sync", "The memory card could not be read.", "OK");
+        leave();
+        return;
+    }
     ui_form_draw(&s_form);
 }
 
@@ -133,7 +139,8 @@ static void sync_handle(const evt_t *e)
 
 static void sync_stop(void)
 {
-    hal_usb_share_data(false);
+    hal_usb_share_card(false);
+    pkg_invalidate();  /* apps may have been added or removed */
     alarm_rearm_all(); /* the computer may have changed the calendar */
 }
 

@@ -61,13 +61,25 @@ static ui_field_t s_lookup_field = {s_lookup, sizeof(s_lookup), 0, 0, 0, false, 
 
 static ui_widget_t s_list_w[] = {
     {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
-    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+    {ID_TABLE_SCROLL,
+     UI_SCROLL,
+     0,
+     {230, LIST_Y, 10, LIST_ROWS * ROW_H},
+     NULL,
+     NULL,
+     0,
      &s_table_scroll},
     {ID_LOOKUP_L, UI_LABEL, 0, {4, 221, 62, 16}, "Look Up:", &ui_font_bold, 0, NULL},
     {ID_LOOKUP, UI_FIELD, 0, {68, 221, 100, 16}, NULL, NULL, 0, &s_lookup_field},
     {ID_NEW, UI_BUTTON, 0, {192, 220, 44, 18}, "New", NULL, 0, NULL},
-    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {120, 205, 116, 11}, "Read-only",
-     &ui_font_small, 0, NULL},
+    {ID_RO,
+     UI_LABEL,
+     UI_F_RIGHT | UI_F_HIDDEN,
+     {120, 205, 116, 11},
+     "Read-only",
+     &ui_font_small,
+     0,
+     NULL},
 };
 
 static ui_form_t s_list_form = {
@@ -84,7 +96,10 @@ static const char *list_phone(int rec, char *kind)
     static const struct {
         int f;
         char k;
-    } order[] = {{ADDR_WORK, 'W'}, {ADDR_MOBILE, 'M'}, {ADDR_HOME, 'H'}, {ADDR_EMAIL, 'E'},
+    } order[] = {{ADDR_WORK, 'W'},
+                 {ADDR_MOBILE, 'M'},
+                 {ADDR_HOME, 'H'},
+                 {ADDR_EMAIL, 'E'},
                  {ADDR_OTHER, 'O'}};
     for (size_t i = 0; i < sizeof(order) / sizeof(order[0]); i++) {
         const char *v = addr_db_field(rec, order[i].f);
@@ -120,8 +135,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     }
     char k[2] = {kind, 0};
     int kw = ui_text_width(&ui_font_small, "W") + 2;
-    ui_text_draw(&ui_font_small, r.x + r.w - kw, ui_text_center_y(&ui_font_small, r.y, r.h), k,
-                 fg);
+    ui_text_draw(&ui_font_small, r.x + r.w - kw, ui_text_center_y(&ui_font_small, r.y, r.h), k, fg);
     int pw = ui_text_width(f, ph);
     int room = r.w - kw - 4;
     ui_text_draw_trunc(f, r.x + (pw < room ? room - pw : 0), ty, ph, room, fg);
@@ -217,8 +231,7 @@ static ui_scroll_t s_view_scroll;
 
 static ui_widget_t s_view_w[] = {
     {ID_VIEW, UI_GADGET, 0, {0, LIST_Y, 229, 196}, NULL, NULL, 0, &s_view},
-    {ID_VIEW_SCROLL, UI_SCROLL, UI_F_HIDDEN, {230, LIST_Y, 10, 196}, NULL, NULL, 0,
-     &s_view_scroll},
+    {ID_VIEW_SCROLL, UI_SCROLL, UI_F_HIDDEN, {230, LIST_Y, 10, 196}, NULL, NULL, 0, &s_view_scroll},
     {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
     {ID_EDIT, UI_BUTTON, 0, {54, 220, 40, 18}, "Edit", NULL, 0, NULL},
     {ID_VNEW, UI_BUTTON, 0, {100, 220, 40, 18}, "New", NULL, 0, NULL},
@@ -262,7 +275,8 @@ static void build_view(int rec)
         add_line(NULL, s_vname, -1, &ui_font_bold);
     }
     if (*addr_db_field(rec, ADDR_COMPANY)) {
-        add_line(NULL, addr_db_field(rec, ADDR_COMPANY), -1, s_vname[0] ? &ui_font_std : &ui_font_bold);
+        add_line(NULL, addr_db_field(rec, ADDR_COMPANY), -1,
+                 s_vname[0] ? &ui_font_std : &ui_font_bold);
     }
     if (*addr_db_field(rec, ADDR_TITLE)) {
         add_line(NULL, addr_db_field(rec, ADDR_TITLE), -1, &ui_font_std);
@@ -271,8 +285,11 @@ static void build_view(int rec)
     static const struct {
         int f;
         const char *label;
-    } phones[] = {{ADDR_WORK, "Work:"},     {ADDR_HOME, "Home:"},  {ADDR_MOBILE, "Mobile:"},
-                  {ADDR_EMAIL, "E-mail:"}, {ADDR_OTHER, "Other:"}};
+    } phones[] = {{ADDR_WORK, "Work:"},
+                  {ADDR_HOME, "Home:"},
+                  {ADDR_MOBILE, "Mobile:"},
+                  {ADDR_EMAIL, "E-mail:"},
+                  {ADDR_OTHER, "Other:"}};
     for (size_t i = 0; i < sizeof(phones) / sizeof(phones[0]); i++) {
         if (*addr_db_field(rec, phones[i].f)) {
             add_line(phones[i].label, addr_db_field(rec, phones[i].f), -1, &ui_font_std);
@@ -360,12 +377,12 @@ enum { ID_ETABLE = 1, ID_ETABLE_SCROLL, ID_EFIELD, ID_EDONE, ID_ENOTE, ID_EDEL }
 #define EDIT_ROWS ADDR_NOTE /* Last name .. Country; the note has its own page */
 
 static const char *const s_labels[EDIT_ROWS] = {
-    "Last name:", "First name:", "Company:", "Title:", "Work:", "Home:", "Mobile:",
+    "Last name:", "First name:", "Company:", "Title:", "Work:",  "Home:",     "Mobile:",
     "E-mail:",    "Other:",      "Address:", "City:",  "State:", "Zip Code:", "Country:"};
 
 static void edit_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 static const uint8_t s_ecols[] = {76, 0};
-static ui_table_t s_etable = {EDIT_ROWS, 2, 0, -1, ROW_H, s_ecols, edit_cell, NULL,
+static ui_table_t s_etable = {EDIT_ROWS,       2, 0, -1, ROW_H, s_ecols, edit_cell, NULL,
                               ID_ETABLE_SCROLL};
 static ui_scroll_t s_etable_scroll;
 static ui_field_t s_efield = {NULL, VAL_MAX, 0, 0, 0, false, true, 0};
@@ -373,7 +390,13 @@ static int s_erow;
 
 static ui_widget_t s_edit_w[] = {
     {ID_ETABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_etable},
-    {ID_ETABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+    {ID_ETABLE_SCROLL,
+     UI_SCROLL,
+     0,
+     {230, LIST_Y, 10, LIST_ROWS * ROW_H},
+     NULL,
+     NULL,
+     0,
      &s_etable_scroll},
     {ID_EFIELD, UI_FIELD, 0, {78, LIST_Y, 149, ROW_H}, NULL, NULL, 0, &s_efield},
     {ID_EDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
@@ -628,9 +651,15 @@ static void address_handle(const evt_t *e)
     } else if (s_form == &s_view_form) {
         if (e->type == EVT_CTL_SELECT) {
             switch (e->ctl.id) {
-            case ID_DONE: show_list(s_rec); break;
-            case ID_EDIT: edit_card(s_rec); break;
-            case ID_VNEW: new_card(); break;
+            case ID_DONE:
+                show_list(s_rec);
+                break;
+            case ID_EDIT:
+                edit_card(s_rec);
+                break;
+            case ID_VNEW:
+                new_card();
+                break;
             }
         } else if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_VIEW_SCROLL) {
             view_scroll(e->ctl.value);
@@ -642,9 +671,9 @@ static void address_handle(const evt_t *e)
             edit_goto(e->ctl.value, true);
         } else if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_ETABLE_SCROLL) {
             s_etable.top = (int16_t)e->ctl.value;
-            int row = s_erow < s_etable.top ? s_etable.top
+            int row = s_erow < s_etable.top                ? s_etable.top
                       : s_erow >= s_etable.top + LIST_ROWS ? s_etable.top + LIST_ROWS - 1
-                                                            : s_erow;
+                                                           : s_erow;
             edit_goto(row, true);
         } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
             edit_goto(s_erow + (e->key.code == KEY_UP ? -1 : 1), true);
@@ -689,4 +718,5 @@ const os_app_t address_app = {
     .handle = address_handle,
     .stop = address_stop,
     .draw_icon = icon_address,
+    .flags = OS_APP_NEEDS_CARD,
 };

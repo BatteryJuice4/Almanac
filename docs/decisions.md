@@ -2,7 +2,40 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
-## 2026-11-20 — Phase 5 USB sync
+## 2026-11-20 — User data and apps on the microSD card (supersedes `/data` below)
+
+- **Why:** the user asked for PC writes of at least 500 KB/s. Internal NOR flash cannot
+  do it. The W25Q128JV erases a 4 KB block in ~45 ms (64 KB in ~150 ms, datasheet
+  §9.6 AC characteristics, typical) and programs 256 B in ~0.4 ms, so even raw 64 KB
+  writes top out near 260 KB/s, and the power-safe journal halves that. The internal
+  `/data` FAT partition measured about 40 KB/s in the design estimate. The user offered
+  the alternative of keeping everything of theirs on the card, which is what this does.
+- **Layout now:** internal flash holds the firmware and LittleFS `/flash` (top 1 MB on
+  the Pico 2 W) with OS settings only. The card holds a `PDA/` folder: `memos/`,
+  `todo.json`, `datebook.ics`, `contacts.vcf`, `apps/<id>.pda/` (installed apps),
+  `appdata/<id>/` (their files), `remotes/` (IR Remote). `drivers/nor_disk.c`, the
+  `/data` partition and its test are removed; `fat_vol` keeps its volume argument with
+  one volume, and formatting (FatFs mkfs) is now host-only.
+- **USB sync shares the whole card** as a drive. The SD SPI clock goes from 12.5 to
+  25 MHz (SD default-speed maximum), dropping to 12.5 MHz for good after an I/O error
+  (long breadboard wires). MSC moves 16 KB per callback as one CMD25/CMD18 multi-block
+  transfer. Estimate: ~650-750 KB/s for large files (USB full speed carries ~1 MB/s).
+  **Not measured yet:** the console's `sdbench` and a PC copy test are pending hardware.
+- **Installing apps = copying** `<id>.pda` into `PDA/apps/` (over USB sync or a card
+  reader). Install from Card… is gone; Delete App… stays. Packages needing a newer API
+  are skipped at scan. The launcher rescans after a sync and when the card comes or goes.
+- **No card:** Memo Pad, To Do, Date Book and Address Book carry `OS_APP_NEEDS_CARD`; the
+  OS shows "No Memory Card" instead of starting them (`tests/ui/nocard.txt`). Installed
+  apps disappear from the launcher until the card is back. Clock, Calc, Settings and the
+  launcher work without it. Alarms are re-armed from the calendar when it is readable.
+- **pda.h v1 is unchanged.** App file writes stay replace-safe on FAT through the
+  `x#` rename protocol in `fat_vol.c` (old or new file after a power cut), assuming the
+  card itself does not tear a sector mid-write.
+- **Trade-offs accepted:** user data needs a card (a card is now part of the base
+  device); pulling the card while an app is open makes its saves fail (the app keeps
+  running and shows the store as unwritable where it already does).
+
+## 2026-11-20 — Phase 5 USB sync (`/data` superseded by the entry above)
 
 - **User data moved to a FAT partition on internal flash, `/data`** (the user chose
   this over a virtual FAT drive generated from LittleFS, or copying through the microSD

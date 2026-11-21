@@ -556,10 +556,14 @@ bool hal_usb_host_present(void)
     return s_usb_host;
 }
 
-void hal_usb_share_data(bool share)
+bool hal_usb_share_card(bool share)
 {
-    fs_posix_share_data(share);
-    LOG_I("usb", share ? "data shared with the computer" : "data back on the device");
+    if (share && !hal_fs_mounted("/sd")) {
+        return false; /* no card */
+    }
+    fs_posix_share_card(share);
+    LOG_I("usb", share ? "card shared with the computer" : "card back on the device");
+    return true;
 }
 
 void sim_usb_event(int what)

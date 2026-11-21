@@ -6,10 +6,10 @@
  *   manifest.json  {"name": "Hello", "version": "1.0", "api": 1, "author": "..."}
  *   icon.pbm       optional launcher icon, 1-bit PBM (P1 or P4), up to 32x32
  *   *.lua, ...     modules for require(), data files (read-only for the app)
- * `id` is 1-24 characters of a-z, 0-9, '-', '_'. Installed packages live in
- * /flash/apps/<id>.pda and appear in the launcher; packages on the card's /sd/apps/ can
- * be installed (copied to flash) from the launcher's App menu. An app's own files are in
- * /flash/appdata/<id>/ and are deleted with it.
+ * `id` is 1-24 characters of a-z, 0-9, '-', '_'. A package is installed by putting it in
+ * the card's PDA/apps/ folder (over USB sync, or a card reader): every valid package
+ * there appears in the launcher. Apps that need a newer API are skipped. An app's own
+ * files are in PDA/appdata/<id>/ and are deleted with it (Delete App).
  */
 #ifndef PDA_OS_PKG_H
 #define PDA_OS_PKG_H
@@ -19,11 +19,10 @@
 
 #include "os/os.h"
 
-#define PKG_FLASH_DIR "/flash/apps"
-#define PKG_CARD_DIR  "/sd/apps"
-#define PKG_MAX       24
-#define PKG_ID_MAX    24
-#define PKG_ICON      32
+#define PKG_DIR    "/sd/PDA/apps"
+#define PKG_MAX    24
+#define PKG_ID_MAX 24
+#define PKG_ICON   32
 
 typedef struct {
     char id[PKG_ID_MAX + 1];
@@ -43,8 +42,13 @@ typedef struct {
 /* The runtime that runs packages (lua/lua_rt.c); set before pkg_scan(). */
 void pkg_set_runtime(void (*start)(void), void (*handle)(const evt_t *e), void (*stop)(void));
 
-/* Reads the installed packages (at boot and after install/remove). */
+/* Reads the installed packages (at boot, after a delete, after a sync). */
 void pkg_scan(void);
+/* Rescans if the card came or went since the last scan, or after pkg_invalidate().
+ * True if it rescanned. */
+bool pkg_refresh(void);
+/* The card's contents may have changed (USB sync): the next pkg_refresh() rescans. */
+void pkg_invalidate(void);
 int pkg_count(void);
 const pkg_t *pkg_get(int i);
 /* The package behind a launcher entry, or NULL for built-in apps. */
@@ -52,22 +56,13 @@ const pkg_t *pkg_of(const os_app_t *app);
 const pkg_t *pkg_find(const char *id);
 /* Draws a package's 32x32 icon (or a generic one). False if `app` is not a package. */
 bool pkg_draw_icon(const os_app_t *app, int x, int y, bool selected);
-/* "/flash/apps/<id>.pda" */
+/* "/sd/PDA/apps/<id>.pda" */
 void pkg_dir(const char *id, char *out, int cap);
 
-/* Packages on the card (/sd/apps). Returns how many were stored in `out`. */
-int pkg_list_card(pkg_info_t *out, int cap);
 /* Reads <dir>/manifest.json; false if missing or invalid. `id` comes from the caller. */
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out);
 bool pkg_valid_id(const char *id);
 
-/*
- * Copies /sd/apps/<id>.pda to flash, replacing an installed copy (its data is kept).
- * 0, or a negative HAL_FS_* code; PKG_E_API if the app needs a newer system.
- */
-#define PKG_E_API (-100)
-#define PKG_E_BAD (-101) /* no main.lua or a bad manifest */
-int pkg_install(const char *id);
 /* Deletes the installed app and its data folder. */
 int pkg_remove(const char *id);
 

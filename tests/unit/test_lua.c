@@ -15,7 +15,7 @@
 #include "test.h"
 #include "test_data.h"
 
-#define DIR "/flash/apps/t.pda"
+#define DIR "/sd/PDA/dev/t.pda" /* run directly, outside PDA/apps */
 
 static char g_err[256];
 static uint8_t *g_stack;
@@ -83,7 +83,7 @@ static void pen(evt_type_t type, int x, int y)
 static const char *read_out(void)
 {
     static char buf[256];
-    int n = fs_read_file("/flash/appdata/t/out.txt", buf, sizeof(buf) - 1);
+    int n = fs_read_file("/sd/PDA/appdata/t/out.txt", buf, sizeof(buf) - 1);
     buf[n > 0 ? n : 0] = '\0';
     return buf;
 }
@@ -202,7 +202,7 @@ static int tests(void)
               "return {}"));
     lua_rt_stop();
     CHECK(!fs_exists("/flash/x"));
-    CHECK(!fs_exists("/flash/appdata/x"));
+    CHECK(!fs_exists("/sd/PDA/appdata/x"));
 
     /* Finalizers run with hooks off (no watchdog), so the sandbox refuses them. */
     CHECK(run("assert(not pcall(setmetatable, {}, {__gc = function() while true do end end}))\n"
@@ -253,27 +253,32 @@ static int tests(void)
     CHECK(!pkg_read_manifest(DIR, "t", &info)); /* no api */
     put(DIR "/manifest.json", "{\"name\":");
     CHECK(!pkg_read_manifest(DIR, "t", &info));
-    /* Install from the card, with a sub-folder; replace keeps data; remove deletes it. */
-    put("/sd/apps/x.pda/main.lua", "return {}");
-    put("/sd/apps/x.pda/manifest.json", "{\"name\":\"X\",\"version\":\"2\",\"api\":1}");
-    put("/sd/apps/x.pda/lib/util.lua", "return 1");
-    put("/sd/apps/x.pda/icon.pbm", "P1\n2 2\n1 0\n0 1\n");
-    put("/sd/apps/new.pda/main.lua", "return {}");
-    put("/sd/apps/new.pda/manifest.json", "{\"name\":\"New\",\"api\":99}");
-    pkg_info_t card[4];
-    CHECK_EQ(pkg_list_card(card, 4), 2);
-    CHECK(!strcmp(card[0].name, "New") && !strcmp(card[1].name, "X"));
-    CHECK_EQ(pkg_install("new"), PKG_E_API);
-    CHECK_EQ(pkg_install("x"), 0);
-    CHECK(fs_exists("/flash/apps/x.pda/lib/util.lua"));
+    /* Installed = in the card's PDA/apps; too-new API and broken packages are skipped;
+     * the list follows the card; remove deletes the app and its data. */
+    put("/sd/PDA/apps/x.pda/main.lua", "return {}");
+    put("/sd/PDA/apps/x.pda/manifest.json", "{\"name\":\"X\",\"version\":\"2\",\"api\":1}");
+    put("/sd/PDA/apps/x.pda/lib/util.lua", "return 1");
+    put("/sd/PDA/apps/x.pda/icon.pbm", "P1\n2 2\n1 0\n0 1\n");
+    put("/sd/PDA/apps/new.pda/main.lua", "return {}");
+    put("/sd/PDA/apps/new.pda/manifest.json", "{\"name\":\"New\",\"api\":99}");
+    put("/sd/PDA/apps/bad.pda/manifest.json", "{\"name\":\"Bad\",\"api\":1}"); /* no main */
+    pkg_scan();
+    CHECK_EQ(pkg_count(), 1);
+    CHECK(pkg_find("x") && !pkg_find("new") && !pkg_find("bad"));
     CHECK(pkg_find("x") && pkg_find("x")->has_icon && pkg_find("x")->icon[15 * 4 + 1] == 0x01 &&
           pkg_find("x")->icon[16 * 4 + 2] == 0x80); /* 2x2, centred at 15,15 */
-    put("/flash/appdata/x/save.txt", "data");
-    CHECK_EQ(pkg_install("x"), 0);
-    CHECK(fs_exists("/flash/appdata/x/save.txt") && !fs_exists("/flash/apps/x.new"));
+    put("/sd/PDA/apps/a.pda/main.lua", "return {}");
+    put("/sd/PDA/apps/a.pda/manifest.json", "{\"name\":\"A\",\"api\":1}");
+    pkg_refresh(); /* nothing says the card changed: no rescan */
+    CHECK_EQ(pkg_count(), 1);
+    pkg_invalidate(); /* as after a USB sync */
+    pkg_refresh();
+    CHECK_EQ(pkg_count(), 2);
+    CHECK(!strcmp(pkg_get(0)->info.name, "A") && !strcmp(pkg_get(1)->info.name, "X"));
+    put("/sd/PDA/appdata/x/save.txt", "data");
     CHECK_EQ(pkg_remove("x"), 0);
-    CHECK(!fs_exists("/flash/apps/x.pda") && !fs_exists("/flash/appdata/x") && !pkg_find("x"));
-    CHECK(pkg_install("../x") < 0 && pkg_install("missing") < 0);
+    CHECK(!fs_exists("/sd/PDA/apps/x.pda") && !fs_exists("/sd/PDA/appdata/x") && !pkg_find("x"));
+    CHECK(pkg_remove("../x") < 0);
 
     CHECK(pkg_valid_id("hello_2-x"));
     CHECK(!pkg_valid_id("Hello") && !pkg_valid_id("") && !pkg_valid_id("a/b") &&

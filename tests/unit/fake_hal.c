@@ -91,7 +91,8 @@ bool hal_usb_host_present(void)
     return false;
 }
 
-void hal_usb_share_data(bool share)
+bool hal_usb_share_card(bool share)
 {
-    fs_posix_share_data(share);
+    fs_posix_share_card(share);
+    return true;
 }

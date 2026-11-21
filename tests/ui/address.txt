@@ -39,7 +39,7 @@ tap 26 229
 check address_list_$THEME
 type ok                     # Look Up
 check address_lookup_$THEME
-putfile /data/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Zhou;Wei;;;\nFN:Wei\sZhou\nTEL;TYPE=WORK:555-7000\nPHOTO;ENCODING=b;TYPE=JPEG:AAAA\nEND:VCARD\nBEGIN:VCARD\nVERSION:2.1\nN:Berg;Lars\nNOTE;ENCODING=QUOTED-PRINTABLE:caf=C3=A9\nEND:VCARD\n
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Zhou;Wei;;;\nFN:Wei\sZhou\nTEL;TYPE=WORK:555-7000\nPHOTO;ENCODING=b;TYPE=JPEG:AAAA\nEND:VCARD\nBEGIN:VCARD\nVERSION:2.1\nN:Berg;Lars\nNOTE;ENCODING=QUOTED-PRINTABLE:caf=C3=A9\nEND:VCARD\n
 app launcher
 key app2
 check address_imported_$THEME
@@ -51,7 +51,7 @@ key menu
 tap 60 42                   # Record > Delete Address...
 tap 30 220                  # OK
 check address_deleted_$THEME
-putfile /data/contacts.vcf BEGIN:VCARD\nN:Cut;Off\n
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nN:Cut;Off\n
 app launcher
 key app2
 check address_damaged_$THEME

@@ -5,12 +5,15 @@
  * Every write of user data goes through fs_writer_t: it writes "<path>~" and renames it
  * over <path> on commit, so a power cut leaves either the old file or the new one.
  *
- * User data lives in FS_DATA_DIR, the FAT volume USB sync shows to a PC, in open formats
- * (CLAUDE.md §4):
- *   memos/NNNN.md   Memo Pad, one Markdown file per memo
+ * Internal flash (/flash) holds only OS files (FS_SETTINGS). Everything of the user's is
+ * on the microSD card under FS_CARD_DIR, the folder a PC sees over USB sync:
+ *   memos/NNNN.md   Memo Pad, one Markdown file per memo      (open formats, CLAUDE.md §4)
  *   todo.json       To Do List
  *   datebook.ics    Date Book
  *   contacts.vcf    Address Book
+ *   apps/<id>.pda/  installed apps (os/pkg.h)
+ *   appdata/<id>/   installed apps' own files
+ *   remotes/        IR Remote
  */
 #ifndef PDA_OS_FS_H
 #define PDA_OS_FS_H
@@ -20,9 +23,10 @@
 
 #include "hal.h"
 
-#define FS_DATA_DIR     "/data"
-#define FS_APPDATA_DIR  "/flash/appdata" /* installed apps' private files, by app id */
-#define FS_SETTINGS     "/flash/settings.json"
+#define FS_CARD_DIR    "/sd/PDA"
+#define FS_DATA_DIR    FS_CARD_DIR
+#define FS_APPDATA_DIR FS_CARD_DIR "/appdata" /* installed apps' private files, by app id */
+#define FS_SETTINGS    "/flash/settings.json"
 
 /* Creates `path` and any missing parents. 0 on success (also if it exists). */
 int fs_mkdirs(const char *path);
@@ -60,8 +64,7 @@ typedef struct {
 int fs_writer_open(fs_writer_t *w, const char *path);
 void fs_writer_put(fs_writer_t *w, const char *data, int len);
 void fs_writer_puts(fs_writer_t *w, const char *s);
-void fs_writer_printf(fs_writer_t *w, const char *fmt, ...)
-    __attribute__((format(printf, 2, 3)));
+void fs_writer_printf(fs_writer_t *w, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 /* Flushes, closes, and replaces the target. Returns 0 or the first error (the old file
  * is then left untouched). */
 int fs_writer_commit(fs_writer_t *w);

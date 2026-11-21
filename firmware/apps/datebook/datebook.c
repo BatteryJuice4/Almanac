@@ -49,8 +49,8 @@ static row_t s_rows[MAX_ROWS];
 static int s_nrows;
 
 /* Event form. */
-static int s_cur = -1;   /* event being edited, -1 = new */
-static int32_t s_occ;    /* the date it was opened on */
+static int s_cur = -1; /* event being edited, -1 = new */
+static int32_t s_occ;  /* the date it was opened on */
 static dbk_event_t s_work;
 static char *s_desc, *s_note; /* on the app heap */
 
@@ -105,14 +105,26 @@ static char s_day_title[16];
 
 static ui_widget_t s_day_w[] = {
     {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
-    {ID_TABLE_SCROLL, UI_SCROLL, 0, {230, LIST_Y, 10, LIST_ROWS * ROW_H}, NULL, NULL, 0,
+    {ID_TABLE_SCROLL,
+     UI_SCROLL,
+     0,
+     {230, LIST_Y, 10, LIST_ROWS * ROW_H},
+     NULL,
+     NULL,
+     0,
      &s_table_scroll},
     {ID_WEEK, UI_GADGET, 0, {102, 0, 138, 15}, NULL, NULL, 0, &s_week},
     {ID_DAYV, UI_PUSH, UI_F_ON, {4, 220, 34, 18}, "Day", NULL, 1, NULL},
     {ID_MONV, UI_PUSH, 0, {37, 220, 46, 18}, "Month", NULL, 1, NULL},
     {ID_NEW, UI_BUTTON, 0, {90, 220, 38, 18}, "New", NULL, 0, NULL},
     {ID_GOTO, UI_BUTTON, 0, {134, 220, 46, 18}, "Go To", NULL, 0, NULL},
-    {ID_RO, UI_LABEL, UI_F_RIGHT | UI_F_HIDDEN, {182, 224, 56, 11}, "Read-only", &ui_font_small, 0,
+    {ID_RO,
+     UI_LABEL,
+     UI_F_RIGHT | UI_F_HIDDEN,
+     {182, 224, 56, 11},
+     "Read-only",
+     &ui_font_small,
+     0,
      NULL},
 };
 
@@ -293,11 +305,11 @@ static void show_day(int32_t day)
 
 /* ---- Month view ------------------------------------------------------------------------ */
 
-#define M_X     1
-#define M_Y     19
-#define M_HEAD  14
-#define M_CW    34
-#define M_CH    30
+#define M_X    1
+#define M_Y    19
+#define M_HEAD 14
+#define M_CW   34
+#define M_CH   30
 
 static void month_draw_grid(ui_widget_t *w);
 static bool month_handle(ui_widget_t *w, const evt_t *e);
@@ -449,9 +461,9 @@ enum {
 static ui_field_t s_desc_field = {NULL, DBK_TEXT_MAX, 0, 0, 0, true, true, 0};
 static ui_field_t s_note_field = {NULL, DBK_NOTE_MAX + 1, 0, 0, 0, true, true, 0};
 
-static const char *const s_alarm_items[] = {"None",           "At start time",   "5 minutes before",
-                                            "15 minutes before", "30 minutes before",
-                                            "1 hour before",  "1 day before"};
+static const char *const s_alarm_items[] = {
+    "None",          "At start time", "5 minutes before", "15 minutes before", "30 minutes before",
+    "1 hour before", "1 day before"};
 static const int16_t s_alarm_mins[] = {DBK_NO_ALARM, 0, 5, 15, 30, 60, 1440};
 static ui_list_t s_alarm_list = {s_alarm_items, 7, 0, 0, NULL};
 static const char *const s_repeat_items[] = {"None", "Daily", "Weekly", "Monthly", "Yearly"};
@@ -521,9 +533,8 @@ static void ev_texts(void)
     dbk_rule_text(&s_work, s_repeat_text, sizeof(s_repeat_text));
     s_ev_w[7].text = s_alarm_text; /* a popup choice points the trigger at its item */
     s_ev_w[9].text = s_repeat_text;
-    s_repeat_list.sel = (int16_t)((s_work.flags & DBK_F_CUSTOM) || s_work.interval > 1
-                                      ? -1
-                                      : s_work.freq);
+    s_repeat_list.sel =
+        (int16_t)((s_work.flags & DBK_F_CUSTOM) || s_work.interval > 1 ? -1 : s_work.freq);
 }
 
 static void set_field(ui_field_t *fd, char *buf, const char *text)
@@ -919,4 +930,5 @@ const os_app_t datebook_app = {
     .handle = datebook_handle,
     .stop = datebook_stop,
     .draw_icon = icon_datebook,
+    .flags = OS_APP_NEEDS_CARD,
 };

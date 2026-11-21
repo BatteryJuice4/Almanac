@@ -20,7 +20,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ADDR_FILE "/data/contacts.vcf"
+#define ADDR_FILE "/sd/PDA/contacts.vcf"
 
 /* Fields shown on the device, in edit-screen order, then hidden ones kept for saving. */
 enum {
@@ -51,8 +51,8 @@ enum {
     ADDR_FIELDS
 };
 
-#define ADDR_F_DIRTY   0x01
-#define ADDR_F_LOCKED  0x02 /* a field is too long to edit here: view only, kept as is */
+#define ADDR_F_DIRTY  0x01
+#define ADDR_F_LOCKED 0x02 /* a field is too long to edit here: view only, kept as is */
 
 typedef struct {
     uint32_t text; /* ADDR_FIELDS strings, then the properties' parameters */

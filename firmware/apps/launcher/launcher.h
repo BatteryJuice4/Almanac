@@ -10,7 +10,6 @@ extern const os_app_t launcher_app;
 void launcher_format_time(int64_t secs, char *out, int size);
 
 /* App menu dialogs (launcher_pkg.c). True if the installed apps changed. */
-bool launcher_install_from_card(void);
 bool launcher_delete_app(void);
 
 #endif

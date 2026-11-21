@@ -31,7 +31,11 @@
 /  f_findnext(). (0:Disable, 1:Enable 2:Enable with matching altname[] too) */
 
 
-#define FF_USE_MKFS		1	/* PDA: the device formats its /data partition */
+#ifdef PDA_FAT_MKFS
+#define FF_USE_MKFS		1	/* PDA: host tests and the simulator format images */
+#else
+#define FF_USE_MKFS		0
+#endif
 /* This option switches f_mkfs(). (0:Disable or 1:Enable) */
 
 
@@ -48,7 +52,7 @@
 /  (0:Disable or 1:Enable) Also FF_FS_READONLY needs to be 0 to enable this option. */
 
 
-#define FF_USE_LABEL	1	/* PDA: names the /data drive the PC sees */
+#define FF_USE_LABEL	0
 /* This option switches volume label API functions, f_getlabel() and f_setlabel().
 /  (0:Disable or 1:Enable) */
 
@@ -179,7 +183,7 @@
 / Drive/Volume Configurations
 /---------------------------------------------------------------------------*/
 
-#define FF_VOLUMES		2	/* PDA: 0 = /sd, 1 = /data */
+#define FF_VOLUMES		1
 /* Number of volumes (logical drives) to be used. (1-10) */
 
 

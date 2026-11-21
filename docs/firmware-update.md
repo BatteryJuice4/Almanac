@@ -23,43 +23,43 @@ Copying a `.uf2` file onto it writes the firmware and reboots.
 
 ### Your data survives updates
 
-A UF2 file only rewrites the flash blocks it contains, and the firmware sits at the
-bottom of flash. The file systems sit at the top:
-
-| Board | Firmware | `/data` (FAT, your files) | `/flash` (LittleFS, system) |
-|---|---|---|---|
-| Pico 2 W (4 MB) | first 2 MB | 1 MB | top 1 MB |
-| Rev 1 (16 MB) | first 4 MB | 8 MB | top 4 MB |
-
-If a firmware image ever grows into `/data`, the firmware refuses to mount anything
-and logs `firmware ... overlaps the file systems` instead of corrupting them. Erasing
-the whole chip (`picotool erase`) does remove everything.
+Your memos, calendar, contacts, to-dos and installed apps are on the microSD card, which
+a firmware update never touches. Internal flash holds only the firmware (at the bottom)
+and the OS settings (LittleFS `/flash`, the top 1 MB on the Pico 2 W, 4 MB on Rev 1). A
+UF2 file only rewrites the blocks it contains, so settings survive too. If a firmware
+image ever grows into `/flash`, the firmware refuses to mount it and logs
+`firmware ... overlaps the file systems` instead of corrupting it. Erasing the whole chip
+(`picotool erase`) resets the settings.
 
 ## USB sync
 
-Plugging the device into a computer (not a charger) opens the **USB Sync** screen. The
-app that was open saves and closes first. The computer then sees a drive named
-**PICOPDA** with your data:
+Plugging the device into a computer (not a charger) with a memory card inserted opens
+the **USB Sync** screen. The app that was open saves and closes first. The computer then
+sees the memory card as a drive. Everything of yours is in its `PDA` folder:
 
 ```
-memos/0001.md ...   Memo Pad, one Markdown file per memo
-todo.json           To Do List
-datebook.ics        Date Book (iCalendar)
-contacts.vcf        Address Book (vCard)
+PDA/memos/0001.md ...   Memo Pad, one Markdown file per memo
+PDA/todo.json           To Do List
+PDA/datebook.ics        Date Book (iCalendar)
+PDA/contacts.vcf        Address Book (vCard)
+PDA/apps/<id>.pda/      installed apps: copy an app folder here to install it
+PDA/appdata/<id>/       installed apps' own files
+PDA/remotes/            IR Remote
 ```
 
 Edit, add or delete files with any program. When done, **eject** the drive on the
-computer (Eject / Safely Remove / unmount). The device then reloads everything and
-returns to the launcher.
+computer (Eject / Safely Remove / unmount). The device then reloads everything, lists
+any new apps, and returns to the launcher.
 
-- While the drive is on the computer, the device does not touch it. That is why apps
-  are closed during sync.
+- While the drive is on the computer, the device does not touch the card. That is why
+  apps are closed during sync.
 - **Disconnect** on the device (or Home) hides the drive without waiting for the
   computer. It asks first, because unsaved changes on the computer may be lost. After
   that the device works normally while still plugged in. Unplug and replug to sync again.
-- Unplugging without ejecting is like pulling a USB stick. The device keeps whatever
-  the computer had finished writing. Each 4 KB flash block is written in full or not at
-  all (`drivers/nor_disk.h`).
-- Installed apps and settings are not on this drive. They live in `/flash`. Apps are
-  installed from the microSD card (launcher menu, **App ▸ Install from Card…**).
+- Unplugging (or pulling the card) without ejecting is like pulling a USB stick: files
+  the computer was still writing may be damaged. Eject first.
+- Speed: the card runs at 25 MHz SPI and the drive moves 16 KB per transfer, aiming at
+  500 KB/s or more for large files (USB full speed carries about 1 MB/s). **Not measured
+  yet.** On the device, the serial console's `sdbench` times the card on its own.
+- OS settings are not on the card; they stay in internal flash.
 - The serial console stays available alongside the drive.

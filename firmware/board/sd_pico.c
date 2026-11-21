@@ -35,20 +35,32 @@
 
 #define TAG "sd"
 
-#define SPI          (PIN_SD_INST ? spi1 : spi0)
-#define SLOW_HZ      400000u /* initialisation: <= 400 kHz (SD spec 4.2) */
+#define SPI     (PIN_SD_INST ? spi1 : spi0)
+#define SLOW_HZ 400000u /* initialisation: <= 400 kHz (SD spec 4.2) */
 #ifndef PDA_SD_FAST_HZ
-#define PDA_SD_FAST_HZ 12500000u /* breadboard-safe; up to 25 MHz in default speed mode */
+#define PDA_SD_FAST_HZ 25000000u /* SD default speed maximum (SD spec 4.2); USB sync needs it */
 #endif
-#define POWER_UP_MS  10   /* supply ramp + the spec's 1 ms before the first clocks */
-#define SD_IDLE_MS   3000 /* power down this long after the last handle closes */
-#define SD_RETRY_MS  5000 /* PDA_SD_NO_DETECT: wait before trying a failed card again */
+#define SAFE_HZ     (PDA_SD_FAST_HZ / 2) /* after an I/O error at full speed (long wires) */
+#define POWER_UP_MS 10                   /* supply ramp + the spec's 1 ms before the first clocks */
+#define SD_IDLE_MS  3000                 /* power down this long after the last handle closes */
+#define SD_RETRY_MS 5000 /* PDA_SD_NO_DETECT: wait before trying a failed card again */
 
 static sd_card_t s_card;
 static bool s_powered;
-static bool s_failed;     /* this insertion did not work: don't keep retrying */
+static bool s_failed; /* this insertion did not work: don't keep retrying */
 static uint32_t s_failed_at;
 static TimerHandle_t s_idle;
+static bool s_shared; /* lent to the computer over USB */
+static unsigned s_fast_hz = PDA_SD_FAST_HZ;
+
+static bool card_in(void)
+{
+#ifdef PDA_SD_NO_DETECT
+    return true;
+#else
+    return !gpio_get(PIN_SD_DET);
+#endif
+}
 
 /* ---- Bus for sd_spi.c ------------------------------------------------------------------ */
 
@@ -75,7 +87,7 @@ static void b_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n)
 
 static void b_set_fast(void *ctx, bool fast)
 {
-    unsigned hz = spi_set_baudrate(SPI, fast ? PDA_SD_FAST_HZ : SLOW_HZ);
+    unsigned hz = spi_set_baudrate(SPI, fast ? s_fast_hz : SLOW_HZ);
     if (fast) {
         LOG_D(TAG, "SPI clock %u Hz", hz);
     }
@@ -95,9 +107,24 @@ static const sd_bus_t s_bus = {NULL, b_select, b_xfer, b_set_fast, b_delay, b_mi
 
 /* ---- Block device for fat_vol.c -------------------------------------------------------- */
 
+/* After a failed transfer at full speed, halves the clock for good and says to retry. */
+static bool slow_down(void)
+{
+    if (s_fast_hz <= SAFE_HZ || !card_in()) {
+        return false;
+    }
+    s_fast_hz = SAFE_HZ;
+    unsigned hz = spi_set_baudrate(SPI, s_fast_hz);
+    LOG_W(TAG, "I/O error at full speed; SPI clock now %u Hz", hz);
+    return true;
+}
+
 static bool blk_read(void *ctx, uint32_t lba, uint8_t *buf, uint32_t n)
 {
     int rc = sd_read(&s_card, lba, buf, n);
+    if (rc != SD_OK && slow_down()) {
+        rc = sd_read(&s_card, lba, buf, n);
+    }
     if (rc != SD_OK) {
         LOG_W(TAG, "read %lu+%lu failed (%d)", (unsigned long)lba, (unsigned long)n, rc);
     }
@@ -107,6 +134,9 @@ static bool blk_read(void *ctx, uint32_t lba, uint8_t *buf, uint32_t n)
 static bool blk_write(void *ctx, uint32_t lba, const uint8_t *buf, uint32_t n)
 {
     int rc = sd_write(&s_card, lba, buf, n);
+    if (rc != SD_OK && slow_down()) {
+        rc = sd_write(&s_card, lba, buf, n);
+    }
     if (rc != SD_OK) {
         LOG_W(TAG, "write %lu+%lu failed (%d)", (unsigned long)lba, (unsigned long)n, rc);
     }
@@ -161,26 +191,39 @@ static void power_off(void)
     LOG_D(TAG, "card powered down");
 }
 
-static bool card_in(void)
-{
-#ifdef PDA_SD_NO_DETECT
-    return true;
-#else
-    return !gpio_get(PIN_SD_DET);
-#endif
-}
-
 static void idle_cb(TimerHandle_t t)
 {
     if (!fs_board_try_lock()) {
         xTimerReset(t, 0); /* storage busy: try again later */
         return;
     }
-    if (fat_vol_open_count(FAT_VOL_SD) == 0) {
+    if (!s_shared && fat_vol_open_count(FAT_VOL_SD) == 0) {
         fat_vol_unmount(FAT_VOL_SD);
         power_off();
     }
     fs_board_unlock();
+}
+
+/* Powers up and initialises the card if it is not running yet. */
+static int card_start(void)
+{
+    if (s_powered && s_card.type != SD_TYPE_NONE) {
+        return 0;
+    }
+    power_on();
+    int rc = sd_init(&s_card, &s_bus);
+    if (rc != SD_OK) {
+        LOG_W(TAG, "card did not start (%d)", rc);
+        power_off();
+        s_failed = true;
+        s_failed_at = b_millis(NULL);
+        return HAL_FS_ENOVOL;
+    }
+    static const char *const types[] = {"?", "SDSC v1", "SDSC", "SDHC/SDXC"};
+    LOG_I(TAG, "%s card, %lu MB, CRC %s", types[s_card.type],
+          (unsigned long)(s_card.sectors / 2048), s_card.crc ? "on" : "off");
+    s_blk.sectors = s_card.sectors;
+    return 0;
 }
 
 /* ---- sd_vol.h -------------------------------------------------------------------------- */
@@ -195,13 +238,19 @@ void sd_vol_init(void)
     gpio_pull_up(PIN_SD_DET);
     s_idle = xTimerCreate("sd-idle", pdMS_TO_TICKS(SD_IDLE_MS), pdFALSE, NULL, idle_cb);
     busy_wait_us(50); /* let the pull-up settle before reading the switch */
-    LOG_I(TAG, "%s", card_in() ? "microSD card present (mounted on first use)"
-                               : "no microSD card; /sd unavailable until one is inserted");
+    LOG_I(TAG, "%s",
+          card_in() ? "microSD card present (mounted on first use)"
+                    : "no microSD card; /sd unavailable until one is inserted");
+}
+
+bool sd_vol_card_in(void)
+{
+    return card_in();
 }
 
 bool sd_vol_available(void)
 {
-    if (!card_in()) {
+    if (s_shared || !card_in()) {
         return false;
     }
 #ifdef PDA_SD_NO_DETECT
@@ -214,6 +263,9 @@ bool sd_vol_available(void)
 
 int sd_vol_begin(void)
 {
+    if (s_shared) {
+        return HAL_FS_ENOVOL; /* the computer has it */
+    }
     if (!card_in()) {
         if (fat_vol_mounted(FAT_VOL_SD) || s_powered) {
             fat_vol_eject(FAT_VOL_SD);
@@ -231,19 +283,10 @@ int sd_vol_begin(void)
     if (!sd_vol_available()) {
         return HAL_FS_ENOVOL;
     }
-    power_on();
-    int rc = sd_init(&s_card, &s_bus);
-    if (rc != SD_OK) {
-        LOG_W(TAG, "card did not start (%d)", rc);
-        power_off();
-        s_failed = true;
-        s_failed_at = b_millis(NULL);
-        return HAL_FS_ENOVOL;
+    int rc = card_start();
+    if (rc < 0) {
+        return rc;
     }
-    static const char *const types[] = {"?", "SDSC v1", "SDSC", "SDHC/SDXC"};
-    LOG_I(TAG, "%s card, %lu MB, CRC %s", types[s_card.type],
-          (unsigned long)(s_card.sectors / 2048), s_card.crc ? "on" : "off");
-    s_blk.sectors = s_card.sectors;
     rc = fat_vol_mount(FAT_VOL_SD, &s_blk);
     if (rc < 0) {
         power_off();
@@ -269,4 +312,59 @@ void sd_vol_power_off(void)
     }
     fat_vol_unmount(FAT_VOL_SD);
     power_off();
+}
+
+int sd_vol_share(bool share)
+{
+    if (share == s_shared) {
+        return 0;
+    }
+    if (share) {
+        if (!card_in()) {
+            return HAL_FS_ENOVOL;
+        }
+        if (s_idle) {
+            xTimerStop(s_idle, 0);
+        }
+        fat_vol_unmount(FAT_VOL_SD); /* closes handles, writes back */
+        s_failed = false;            /* the computer may be about to format it */
+        int rc = card_start();
+        if (rc < 0) {
+            return rc;
+        }
+        s_shared = true;
+        LOG_I(TAG, "card shared over USB");
+        return 0;
+    }
+    s_shared = false;
+    if (card_in() && s_powered) {
+        sd_sync(&s_card);
+    } else {
+        fat_vol_eject(FAT_VOL_SD);
+        power_off();
+    }
+    s_failed = false; /* whatever the computer did, try mounting it afresh */
+    if (s_idle) {
+        xTimerReset(s_idle, 0); /* powers down if nothing mounts it soon */
+    }
+    LOG_I(TAG, "card back on the device");
+    return 0;
+}
+
+bool sd_vol_block_io(bool write, uint32_t lba, void *buf, uint32_t count)
+{
+    if (!s_shared || !card_in() || !s_powered) {
+        return false;
+    }
+    return write ? blk_write(NULL, lba, buf, count) : blk_read(NULL, lba, buf, count);
+}
+
+bool sd_vol_block_sync(void)
+{
+    return s_shared && card_in() && s_powered && sd_sync(&s_card) == SD_OK;
+}
+
+uint32_t sd_vol_sectors(void)
+{
+    return s_shared ? s_card.sectors : 0;
 }

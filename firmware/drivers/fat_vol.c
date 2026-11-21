@@ -10,7 +10,7 @@
 
 #define TAG "fat"
 
-static const char *const s_names[FAT_VOL_COUNT] = {"sd", "data"};
+static const char *const s_names[FAT_VOL_COUNT] = {"sd"};
 
 typedef struct {
     const fat_blk_t *blk; /* the device while mounted */
@@ -91,8 +91,7 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff)
         *(LBA_t *)buff = b->sectors;
         return RES_OK;
     case GET_BLOCK_SIZE:
-        /* SD: erase block unknown, align to 64 KB. Flash: 4 KB erase blocks. */
-        *(DWORD *)buff = pdrv == FAT_VOL_DATA ? 8 : 128;
+        *(DWORD *)buff = 128; /* erase block unknown: align to 64 KB */
         return RES_OK;
     default:
         return RES_PARERR;
@@ -159,7 +158,8 @@ static const char *fpath(int vol, const char *p, int which)
 
 static const char *drive(int vol)
 {
-    return vol == FAT_VOL_SD ? "0:" : "1:";
+    static const char *const drives[FAT_VOL_COUNT] = {"0:"};
+    return drives[vol];
 }
 
 static file_slot_t *file(int fd)
@@ -325,6 +325,7 @@ int64_t fat_vol_free_kb(int vol)
     return (int64_t)clusters * fs->csize / 2;
 }
 
+#ifdef PDA_FAT_MKFS
 int fat_vol_format(int vol, const fat_blk_t *blk, bool exfat, uint32_t cluster, const char *label)
 {
     if (!vol_ok(vol)) {
@@ -337,6 +338,7 @@ int fat_vol_format(int vol, const fat_blk_t *blk, bool exfat, uint32_t cluster, 
     s_vols[vol].blk = blk;
     MKFS_PARM opt = {.fmt = exfat ? FM_EXFAT : (FM_FAT | FM_FAT32), .n_fat = 1, .au_size = cluster};
     FRESULT r = f_mkfs(drive(vol), &opt, work, sizeof(work));
+#if FF_USE_LABEL
     if (r == FR_OK && label) {
         r = f_mount(&s_vols[vol].fs, drive(vol), 1);
         if (r == FR_OK) {
@@ -346,10 +348,14 @@ int fat_vol_format(int vol, const fat_blk_t *blk, bool exfat, uint32_t cluster, 
             f_unmount(drive(vol));
         }
     }
+#else
+    (void)label;
+#endif
     blk->sync(blk->ctx);
     s_vols[vol].blk = NULL;
     return map_err(r);
 }
+#endif
 
 /* ---- Files ----------------------------------------------------------------------------- */
 

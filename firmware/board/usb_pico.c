@@ -1,19 +1,22 @@
 /*
- * usb_pico.c — the USB device: serial console + /data drive (mass storage) + the
- * Raspberry Pi reset interface, on TinyUSB in its own FreeRTOS task.
+ * usb_pico.c — the USB device: serial console + the microSD card as a drive (mass
+ * storage) + the Raspberry Pi reset interface, on TinyUSB in its own FreeRTOS task.
  *
  * UNTESTED ON HARDWARE (no board available yet). Built against pico-sdk 2.3.1 and its
  * TinyUSB 0.18.
  *
  * - The task blocks in tud_task_ext() until the USB interrupt queues work; nothing polls.
- *   While the drive has unwritten data it wakes after SYNC_IDLE_MS of quiet to write it.
  * - stdio: a small stdio driver over CDC replaces pico_stdio_usb, whose writers call
  *   tud_task() themselves. Here only the USB task does; writers just fill the TX FIFO.
- * - Mass storage: the drive reports "no medium" until the OS shares /data
- *   (hal_usb_share_data(true), when the USB Sync screen opens), then one UNIT ATTENTION
- *   so the host reads it afresh. Sector I/O goes through fs_board_data_io(), which holds
- *   the storage lock. START STOP UNIT with eject (the computer's Eject) and unplugging
- *   post EVT_USB to the OS.
+ * - Mass storage: the drive reports "no medium" until the OS shares the card
+ *   (hal_usb_share_card(true), when the USB Sync screen opens), then one UNIT ATTENTION
+ *   so the host reads it afresh. Sectors go straight to the card (fs_board_card_io(),
+ *   which holds the storage lock), 16 KB per callback (CFG_TUD_MSC_EP_BUFSIZE) as one
+ *   multi-block SD write, so the card's per-command overhead is paid rarely. START STOP
+ *   UNIT with eject (the computer's Eject), pulling the card, and unplugging post EVT_USB.
+ * - Speed estimate (not measured yet): USB full speed moves ~1 MB/s; 16 KB takes ~16 ms
+ *   on the bus plus ~6 ms to write at 25 MHz SPI, so ~650-750 KB/s for large files. The
+ *   console's `sdbench` measures the card side on the device.
  * - IDs: Raspberry Pi's VID with the SDK's CDC PID (so tools/flash.sh and picotool keep
  *   finding the board), bcdDevice 2.00 so hosts that cached the CDC-only descriptors
  *   enumerate again. A product needs its own PID before release (docs/decisions.md).
@@ -128,8 +131,6 @@ const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
 static volatile bool s_host;      /* configured by a computer */
 static volatile bool s_shared;    /* the drive is visible */
 static volatile bool s_attention; /* report "medium changed" once after sharing */
-static volatile bool s_unsynced;  /* written since the last sync */
-static volatile TickType_t s_last_write;
 
 static void post(int what)
 {
@@ -141,16 +142,27 @@ bool hal_usb_host_present(void)
     return s_host;
 }
 
-void hal_usb_share_data(bool share)
+bool hal_usb_share_card(bool share)
 {
     if (share) {
-        fs_board_share_data(true);
+        if (fs_board_share_card(true) < 0) {
+            return false; /* no usable card */
+        }
         s_attention = true;
         s_shared = true;
     } else {
         s_shared = false;
-        fs_board_share_data(false); /* writes what is cached, remounts */
-        s_unsynced = false;
+        fs_board_share_card(false);
+    }
+    return true;
+}
+
+/* A transfer failed: if the card was pulled out, the sync is over. */
+static void io_failed(void)
+{
+    if (s_shared && !fs_board_card_present()) {
+        LOG_W(TAG, "card removed during sync");
+        post(HAL_USB_EJECTED);
     }
 }
 
@@ -215,7 +227,7 @@ bool tud_msc_test_unit_ready_cb(uint8_t lun)
 void tud_msc_capacity_cb(uint8_t lun, uint32_t *block_count, uint16_t *block_size)
 {
     (void)lun;
-    *block_count = s_shared ? fs_board_data_sectors() : 0;
+    *block_count = s_shared ? fs_board_card_sectors() : 0;
     *block_size = 512;
 }
 
@@ -224,8 +236,7 @@ bool tud_msc_start_stop_cb(uint8_t lun, uint8_t power_condition, bool start, boo
     (void)lun;
     (void)power_condition;
     if (load_eject && !start && s_shared) {
-        fs_board_data_sync();
-        s_unsynced = false;
+        fs_board_card_sync();
         LOG_I(TAG, "drive ejected by the computer");
         post(HAL_USB_EJECTED);
     }
@@ -239,7 +250,11 @@ int32_t tud_msc_read10_cb(uint8_t lun, uint32_t lba, uint32_t offset, void *buff
     if (!s_shared || offset != 0 || bufsize % 512) {
         return -1;
     }
-    return fs_board_data_io(false, lba, buffer, bufsize / 512) ? (int32_t)bufsize : -1;
+    if (!fs_board_card_io(false, lba, buffer, bufsize / 512)) {
+        io_failed();
+        return -1;
+    }
+    return (int32_t)bufsize;
 }
 
 int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset, uint8_t *buffer,
@@ -249,11 +264,10 @@ int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset, uint8_t *
     if (!s_shared || offset != 0 || bufsize % 512) {
         return -1;
     }
-    if (!fs_board_data_io(true, lba, buffer, bufsize / 512)) {
+    if (!fs_board_card_io(true, lba, buffer, bufsize / 512)) {
+        io_failed();
         return -1;
     }
-    s_unsynced = true;
-    s_last_write = xTaskGetTickCount();
     return (int32_t)bufsize;
 }
 
@@ -270,8 +284,7 @@ int32_t tud_msc_scsi_cb(uint8_t lun, const uint8_t scsi_cmd[16], void *buffer, u
     switch (scsi_cmd[0]) {
     case 0x35: /* SYNCHRONIZE CACHE (10) */
         if (s_shared) {
-            fs_board_data_sync();
-            s_unsynced = false;
+            fs_board_card_sync();
         }
         return 0;
     default:
@@ -356,13 +369,7 @@ static void usb_task(void *param)
     tusb_init(0, &init);
     stdio_set_driver_enabled(&s_stdio, true);
     for (;;) {
-        uint32_t timeout = s_unsynced ? SYNC_IDLE_MS : UINT32_MAX;
-        tud_task_ext(timeout, false);
-        if (s_unsynced && s_shared &&
-            xTaskGetTickCount() - s_last_write >= pdMS_TO_TICKS(SYNC_IDLE_MS)) {
-            fs_board_data_sync(); /* the computer went quiet without a sync */
-            s_unsynced = false;
-        }
+        tud_task_ext(UINT32_MAX, false);
     }
 }
 

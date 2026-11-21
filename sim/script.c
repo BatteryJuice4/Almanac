@@ -416,15 +416,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if ((strcmp(cmd, "putfile") == 0 && argc >= 2) || (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
         /* Change storage behind the OS's back, like a PC editing files over USB sync
-         * (this works while /data is shared, as the PC's writes do).
+         * (this works while the card is shared, as the PC's writes do).
          * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space. */
-        bool shared = !hal_fs_mounted("/data");
-        fs_posix_share_data(false);
+        bool shared = fs_posix_card_shared();
+        fs_posix_share_card(false);
         if (cmd[0] == 'r') {
             if (hal_fs_remove(argv[1]) < 0) {
                 fail("rmfile: cannot remove %s", argv[1]);
             }
-            fs_posix_share_data(shared);
+            fs_posix_share_card(shared);
             return SCRIPT_CONTINUE;
         }
         static char text[4096];
@@ -452,23 +452,34 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         if (fs_write_file(argv[1], text, (int)n) < 0) {
             fail("putfile: cannot write %s", argv[1]);
         }
-        fs_posix_share_data(shared);
+        fs_posix_share_card(shared);
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "copydir") == 0 && argc == 3) {
-        /* copydir HOSTDIR PATH: HOSTDIR is relative to the repository root. */
+        /* copydir HOSTDIR PATH: HOSTDIR is relative to the repository root. Like putfile,
+         * this also works while the card is shared (the PC's writes). The launcher sees
+         * new apps after a sync or a card change (pkg_refresh). */
         char from[512];
         snprintf(from, sizeof(from), "%s/%s", PDA_SIM_ROOT_DIR, argv[1]);
+        bool shared = fs_posix_card_shared();
+        fs_posix_share_card(false);
         if (!copy_host_dir(from, argv[2])) {
             fail("copydir: cannot copy %s", argv[1]);
         }
-        pkg_scan(); /* as after a sync: the launcher sees new apps */
+        fs_posix_share_card(shared);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "card") == 0 && argc == 2 &&
+        (strcmp(argv[1], "remove") == 0 || strcmp(argv[1], "insert") == 0)) {
+        if (!fs_posix_set_card(argv[1][0] == 'i')) {
+            fail("card %s failed", argv[1]);
+        }
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "usb") == 0 && argc == 2 &&
         (strcmp(argv[1], "connect") == 0 || strcmp(argv[1], "eject") == 0 ||
          strcmp(argv[1], "unplug") == 0)) {
-        sim_usb_event(argv[1][0] == 'c' ? HAL_USB_HOST
+        sim_usb_event(argv[1][0] == 'c'   ? HAL_USB_HOST
                       : argv[1][0] == 'e' ? HAL_USB_EJECTED
                                           : HAL_USB_GONE);
         return SCRIPT_POSTED;

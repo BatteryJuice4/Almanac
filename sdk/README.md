@@ -33,12 +33,14 @@ hello.pda/
   launcher shows a generic icon.
 - Folders inside a package may go 3 levels deep.
 
-**Installing:** copy the folder to `apps/` on the microSD card (for example over USB),
-then on the device open the launcher's menu, **App ▸ Install from Card…**, and pick it.
-Installing again replaces the app but keeps its data. **App ▸ Delete App…** removes the
-app and its data. In the simulator, `copydir sdk/examples/hello.pda /sd/apps/hello.pda`
-in a script (or copying into `sim-data/sd/apps/`) puts it on the card;
-`sim-data/flash/apps/` holds installed apps, and `--app <id>` starts one directly.
+**Installing:** copy the folder into `PDA/apps/` on the microSD card, over USB sync (the
+device shows the card as a drive) or with a card reader. It appears in the launcher
+after the sync or when the card goes back in. Replacing the folder updates the app and
+keeps its data, which lives in `PDA/appdata/<id>/`. **App ▸ Delete App…** in the
+launcher's menu removes the app and its data. Apps whose `api` is newer than the system
+are not listed. In the simulator, `copydir sdk/examples/hello.pda /sd/PDA/apps/hello.pda`
+in a script (followed by `usb connect` / `usb eject`), or copying into
+`sim-data/sd/PDA/apps/`, installs it; `--app <id>` starts one directly.
 
 ## The app table
 

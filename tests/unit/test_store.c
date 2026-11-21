@@ -115,7 +115,7 @@ int main(int argc, char **argv)
     CHECK_EQ(hal_fs_remove("/sd/x"), 0);
     CHECK_EQ(hal_fs_remove("/sd"), HAL_FS_EINVAL);
     char cmd[1100];
-    snprintf(cmd, sizeof(cmd), "rmdir '%s/sd'", argc > 1 ? argv[1] : "unit-data");
+    snprintf(cmd, sizeof(cmd), "rm -r '%s/sd'", argc > 1 ? argv[1] : "unit-data");
     CHECK_EQ(system(cmd), 0); /* card removed */
     CHECK(!hal_fs_mounted("/sd"));
     CHECK_EQ(hal_fs_open("/sd/x", HAL_FS_READ), HAL_FS_ENOVOL);

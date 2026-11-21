@@ -1,6 +1,6 @@
 /*
- * launcher_pkg.c — the launcher's App menu: install packages from the card, delete
- * installed ones. Each is a modal dialog with a list of apps.
+ * launcher_pkg.c — the launcher's App menu: delete an installed app (a modal dialog
+ * with the list of apps). Apps are installed by copying them to the card's PDA/apps.
  */
 #include <stdio.h>
 
@@ -70,51 +70,14 @@ static void row_text(char *out, const pkg_info_t *p)
     snprintf(out, sizeof(s_rows[0]), "%.30s %.15s", p->name, p->version);
 }
 
-bool launcher_install_from_card(void)
-{
-    int n = pkg_list_card(s_info, PKG_MAX);
-    if (n == 0) {
-        ui_alert(UI_ALERT_INFO, "Install from Card",
-                 "No apps found. Put app folders (name.pda) in the card's /apps folder.", "OK");
-        return false;
-    }
-    for (int i = 0; i < n; i++) {
-        row_text(s_rows[i], &s_info[i]);
-    }
-    int i = choose("Install from Card", "Choose an app to install:", "Install", n);
-    if (i < 0) {
-        return false;
-    }
-    const pkg_info_t *p = &s_info[i];
-    char msg[160];
-    if (pkg_find(p->id)) {
-        snprintf(msg, sizeof(msg), "%s is already installed. Replace it? Its data is kept.",
-                 p->name);
-        if (ui_alert(UI_ALERT_CONFIRM, "Install from Card", msg, "Replace|Cancel") != 0) {
-            return false;
-        }
-    }
-    int rc = pkg_install(p->id);
-    if (rc == 0) {
-        return true;
-    }
-    if (rc == PKG_E_API) {
-        snprintf(msg, sizeof(msg), "%s needs a newer system (API %u).", p->name, p->api);
-    } else if (rc == HAL_FS_ENOSPC) {
-        snprintf(msg, sizeof(msg), "Not enough room to install %s.", p->name);
-    } else {
-        snprintf(msg, sizeof(msg), "Could not install %s (error %d).", p->name, rc);
-    }
-    ui_alert(UI_ALERT_ERROR, "Install from Card", msg, "OK");
-    return false;
-}
-
 bool launcher_delete_app(void)
 {
     int n = pkg_count();
     if (n == 0) {
         ui_alert(UI_ALERT_INFO, "Delete App",
-                 "No apps are installed. Built-in apps cannot be deleted.", "OK");
+                 "No apps are installed. Built-in apps cannot be deleted. To install one, "
+                 "copy its folder (name.pda) to PDA/apps on the memory card.",
+                 "OK");
         return false;
     }
     for (int i = 0; i < n; i++) {

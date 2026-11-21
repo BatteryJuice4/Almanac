@@ -14,16 +14,16 @@
 #include "os/tz.h"
 #include "ui/form.h"
 
-#define COLS    4
-#define ROWS    3
-#define CELL_W  57
-#define CELL_H  66
-#define GRID_X  1
-#define GRID_Y  22
+#define COLS     4
+#define ROWS     3
+#define CELL_W   57
+#define CELL_H   66
+#define GRID_X   1
+#define GRID_Y   22
 #define MAX_APPS 32
 
 enum { ID_GRID = 1, ID_SCROLL };
-enum { CMD_INSTALL = 1, CMD_DELETE };
+enum { CMD_DELETE = 1 };
 
 static const os_app_t *s_apps[MAX_APPS];
 static int s_count;
@@ -39,16 +39,14 @@ static ui_gadget_t s_grid = {grid_draw, grid_handle};
 static ui_scroll_t s_scroll;
 
 static ui_widget_t s_w[] = {
-    {ID_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, COLS * CELL_W, ROWS * CELL_H}, NULL, NULL, 0,
-     &s_grid},
+    {ID_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, COLS * CELL_W, ROWS * CELL_H}, NULL, NULL, 0, &s_grid},
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, ROWS * CELL_H}, NULL, NULL, 0, &s_scroll},
 };
 
 static const ui_menu_item_t s_app_items[] = {
-    {CMD_INSTALL, "Install from Card...", 'I'},
     {CMD_DELETE, "Delete App...", 'D'},
 };
-static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}};
+static const ui_menu_t s_menus[] = {{"App", s_app_items, 1}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 2, .menu = &s_menubar};
@@ -203,6 +201,7 @@ static void collect_apps(void)
 
 static void launcher_start(void)
 {
+    pkg_refresh(); /* a card inserted, removed, or changed by a sync */
     collect_apps();
     s_pressed = s_down = -1;
     s_scroll.value = (int16_t)s_top_row;
@@ -213,6 +212,12 @@ static void launcher_start(void)
 
 static void launcher_handle(const evt_t *e)
 {
+    /* The card can come or go while the launcher is open: its apps come and go with it. */
+    if (e->type != EVT_PEN_MOVE && e->type != EVT_REDRAW && pkg_refresh()) {
+        collect_apps();
+        ui_form_draw(&s_form);
+        update_scroll();
+    }
     if (e->type == EVT_NIL) {
         refresh_clock(true);
         return;
@@ -226,9 +231,7 @@ static void launcher_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_MENU) {
-        bool changed = e->ctl.id == CMD_INSTALL ? launcher_install_from_card()
-                                                : launcher_delete_app();
-        if (changed) {
+        if (e->ctl.id == CMD_DELETE && launcher_delete_app()) {
             collect_apps();
             ui_form_draw(&s_form);
             update_scroll();

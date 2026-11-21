@@ -15,6 +15,8 @@
 #define MAX_DEPTH 3 /* folders inside a package */
 
 static pkg_t s_pkgs[PKG_MAX];
+static bool s_stale;     /* pkg_invalidate() since the last scan */
+static bool s_card_seen; /* card present at the last scan */
 static int s_count;
 static void (*s_start)(void);
 static void (*s_handle)(const evt_t *e);
@@ -44,7 +46,7 @@ bool pkg_valid_id(const char *id)
 
 void pkg_dir(const char *id, char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s/%s.pda", PKG_FLASH_DIR, id);
+    snprintf(out, (size_t)cap, "%s/%s.pda", PKG_DIR, id);
 }
 
 /* "<id>.pda" -> id; false for anything else. */
@@ -207,8 +209,11 @@ static int cmp_name(const pkg_t *a, const pkg_t *b)
 void pkg_scan(void)
 {
     s_count = 0;
-    int dh = hal_fs_dir_open(PKG_FLASH_DIR);
+    s_stale = false;
+    s_card_seen = hal_fs_mounted("/sd");
+    int dh = hal_fs_dir_open(PKG_DIR);
     if (dh < 0) {
+        LOG_I(TAG, "no apps (%s: %d)", PKG_DIR, dh);
         return;
     }
     hal_fs_entry_t e;
@@ -221,6 +226,11 @@ void pkg_scan(void)
         pkg_dir(id, dir, sizeof(dir));
         if (!pkg_read_manifest(dir, id, &p->info)) {
             LOG_W(TAG, "%s: no main.lua or bad manifest.json; skipped", e.name);
+            continue;
+        }
+        if (p->info.api > PDA_API_VERSION) {
+            LOG_W(TAG, "%s needs API %u (this system has %u); skipped", e.name,
+                  (unsigned)p->info.api, (unsigned)PDA_API_VERSION);
             continue;
         }
         p->has_icon = false;
@@ -252,6 +262,20 @@ void pkg_scan(void)
                             .stop = s_stop};
     }
     LOG_I(TAG, "%d app(s) installed", s_count);
+}
+
+bool pkg_refresh(void)
+{
+    if (s_stale || hal_fs_mounted("/sd") != s_card_seen) {
+        pkg_scan();
+        return true;
+    }
+    return false;
+}
+
+void pkg_invalidate(void)
+{
+    s_stale = true;
 }
 
 int pkg_count(void)
@@ -302,47 +326,7 @@ bool pkg_draw_icon(const os_app_t *app, int x, int y, bool selected)
     return true;
 }
 
-/* ---- Card ------------------------------------------------------------------------------ */
-
-int pkg_list_card(pkg_info_t *out, int cap)
-{
-    int n = 0;
-    int dh = hal_fs_dir_open(PKG_CARD_DIR);
-    if (dh < 0) {
-        return 0;
-    }
-    hal_fs_entry_t e;
-    /* Names first (one directory handle at a time), manifests after. */
-    while (n < cap && hal_fs_dir_read(dh, &e) == 1) {
-        if (e.is_dir && id_from_folder(e.name, out[n].id)) {
-            n++;
-        }
-    }
-    hal_fs_dir_close(dh);
-    int k = 0;
-    for (int i = 0; i < n; i++) {
-        char dir[HAL_FS_PATH_MAX], id[PKG_ID_MAX + 1];
-        snprintf(id, sizeof(id), "%s", out[i].id);
-        snprintf(dir, sizeof(dir), "%s/%s.pda", PKG_CARD_DIR, id);
-        if (pkg_read_manifest(dir, id, &out[k])) {
-            k++;
-        } else {
-            LOG_W(TAG, "card: %s.pda has no main.lua or a bad manifest.json", id);
-        }
-    }
-    for (int i = 1; i < k; i++) { /* by name, whatever order the card lists them in */
-        pkg_info_t t = out[i];
-        int j = i - 1;
-        while (j >= 0 && strcmp(out[j].name, t.name) > 0) {
-            out[j + 1] = out[j];
-            j--;
-        }
-        out[j + 1] = t;
-    }
-    return k;
-}
-
-/* ---- Copy and delete trees ------------------------------------------------------------- */
+/* ---- Delete trees ------------------------------------------------------------- */
 
 /* The index-th entry of `dir` (re-opening the listing each time keeps one handle open). */
 static int nth_entry(const char *dir, int index, hal_fs_entry_t *out)
@@ -384,102 +368,6 @@ static int remove_tree(const char *path, int depth)
         }
     }
     return hal_fs_remove(path);
-}
-
-static int copy_file(const char *from, const char *to)
-{
-    static uint8_t buf[512];
-    int in = hal_fs_open(from, HAL_FS_READ);
-    if (in < 0) {
-        return in;
-    }
-    int out = hal_fs_open(to, HAL_FS_WRITE);
-    if (out < 0) {
-        hal_fs_close(in);
-        return out;
-    }
-    int rc = 0, n;
-    while ((n = hal_fs_read(in, buf, sizeof(buf))) > 0) {
-        int w = hal_fs_write(out, buf, n);
-        if (w != n) {
-            rc = w < 0 ? w : HAL_FS_ENOSPC;
-            break;
-        }
-    }
-    if (n < 0 && rc == 0) {
-        rc = n;
-    }
-    hal_fs_close(in);
-    int c = hal_fs_close(out);
-    return rc ? rc : c < 0 ? c : 0;
-}
-
-static int copy_tree(const char *from, const char *to, int depth)
-{
-    int rc = hal_fs_mkdir(to);
-    if (rc < 0 && rc != HAL_FS_EEXIST) {
-        return rc;
-    }
-    hal_fs_entry_t e;
-    for (int i = 0; (rc = nth_entry(from, i, &e)) == 1; i++) {
-        char a[HAL_FS_PATH_MAX], b[HAL_FS_PATH_MAX];
-        if ((size_t)snprintf(a, sizeof(a), "%s/%s", from, e.name) >= sizeof(a) ||
-            (size_t)snprintf(b, sizeof(b), "%s/%s", to, e.name) >= sizeof(b)) {
-            return HAL_FS_EINVAL;
-        }
-        if (e.is_dir) {
-            if (depth >= MAX_DEPTH) {
-                continue; /* deeper folders are not part of a package */
-            }
-            rc = copy_tree(a, b, depth + 1);
-        } else {
-            rc = copy_file(a, b);
-        }
-        if (rc < 0) {
-            return rc;
-        }
-    }
-    return rc;
-}
-
-int pkg_install(const char *id)
-{
-    if (!pkg_valid_id(id)) {
-        return HAL_FS_EINVAL;
-    }
-    char src[HAL_FS_PATH_MAX], tmp[HAL_FS_PATH_MAX], dst[HAL_FS_PATH_MAX];
-    snprintf(src, sizeof(src), "%s/%s.pda", PKG_CARD_DIR, id);
-    snprintf(tmp, sizeof(tmp), "%s/%s.new", PKG_FLASH_DIR, id);
-    pkg_dir(id, dst, sizeof(dst));
-    pkg_info_t info;
-    if (!pkg_read_manifest(src, id, &info)) {
-        return PKG_E_BAD;
-    }
-    if (info.api > PDA_API_VERSION) {
-        return PKG_E_API;
-    }
-    fs_mkdirs(PKG_FLASH_DIR);
-    remove_tree(tmp, 0); /* left over from an interrupted install */
-    int rc = copy_tree(src, tmp, 0);
-    if (rc < 0) {
-        LOG_W(TAG, "install %s: copy failed (%d)", id, rc);
-        remove_tree(tmp, 0);
-        return rc;
-    }
-    /* Swap in the new copy. A power cut here leaves <id>.new, which pkg_scan ignores and
-     * the next install removes. */
-    rc = remove_tree(dst, 0);
-    if (rc == 0) {
-        rc = hal_fs_rename(tmp, dst);
-    }
-    if (rc < 0) {
-        LOG_W(TAG, "install %s: could not replace the old copy (%d)", id, rc);
-        remove_tree(tmp, 0);
-        return rc;
-    }
-    LOG_I(TAG, "installed %s %s", id, info.version);
-    pkg_scan();
-    return 0;
 }
 
 int pkg_remove(const char *id)

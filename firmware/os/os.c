@@ -1,6 +1,7 @@
 #include "os/os.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "hal.h"
@@ -9,6 +10,7 @@
 #include "os/tz.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
+#include "ui/form.h"
 #include "ui/silk.h"
 
 #define TAG "os"
@@ -20,8 +22,8 @@ static const os_app_t *s_sync; /* USB sync screen */
 static const os_app_t *s_key_app[KEY_COUNT];
 static bool s_silk_pen; /* the pen went down on the silkscreen */
 static volatile bool s_quit;
-static volatile bool s_cut; /* simulated power loss: leave without stopping the app */
-static uint64_t s_deadline; /* hal_time_ms() for the next EVT_NIL, 0 = none */
+static volatile bool s_cut;         /* simulated power loss: leave without stopping the app */
+static uint64_t s_deadline;         /* hal_time_ms() for the next EVT_NIL, 0 = none */
 static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many requests */
 
 static uint8_t s_app_heap[OS_APP_HEAP_SIZE] __attribute__((aligned(8)));
@@ -182,8 +184,9 @@ bool os_sys_handle(const evt_t *e)
         }
         return false;
     case EVT_USB:
-        if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync) {
-            os_switch_app(s_sync); /* the app stops and saves first */
+        if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync &&
+            hal_fs_mounted("/sd")) { /* nothing to share without a card */
+            os_switch_app(s_sync);   /* the app stops and saves first */
             return true;
         }
         return false;
@@ -226,9 +229,28 @@ static void log_event(const evt_t *e)
     }
 }
 
+/* An app that keeps its data on the card does not start without one: it could not load
+ * or save anything. True if the app may start. */
+static bool card_check(const os_app_t *app)
+{
+    if (!(app->flags & OS_APP_NEEDS_CARD) || hal_fs_mounted("/sd")) {
+        return true;
+    }
+    LOG_W(TAG, "app '%s' needs the memory card", app->name);
+    char msg[120];
+    snprintf(msg, sizeof(msg), "%s keeps its data on the memory card. Insert the card to use it.",
+             app->title ? app->title : app->name);
+    ui_alert(UI_ALERT_INFO, "No Memory Card", msg, "OK");
+    ui_fb_flush();
+    return false;
+}
+
 /* Runs one app until it is told to stop. */
 static void run_app(const os_app_t *app)
 {
+    if (!card_check(app)) {
+        return; /* os_run() goes back to the launcher */
+    }
     s_current = app;
     s_deadline = 0;
     s_app_heap_used = 0; /* the previous app's memory is gone */

@@ -61,16 +61,15 @@ void hal_rtc_set_alarm(int64_t seconds);
 /* ---- Storage --------------------------------------------------------------------------- */
 
 /*
- * Files on three volumes, addressed by absolute paths:
- *   /flash/...  internal flash, system files (LittleFS on the device; a folder in the
- *               simulator): settings, installed apps and their private data
- *   /data/...   internal flash, the user's files (FAT on the device, so USB sync can show
- *               it to a PC; a folder in the simulator). Unmounted while shared over USB.
- *   /sd/...     microSD card (FAT; may be absent or removed)
+ * Files on two volumes, addressed by absolute paths:
+ *   /flash/...  internal flash, system files only (LittleFS on the device; a folder in
+ *               the simulator): OS settings
+ *   /sd/...     microSD card (FAT/exFAT; may be absent or removed): the user's data and
+ *               installed apps (os/fs.h). Unmounted while USB sync shares the card.
  * Functions return >= 0 on success and a negative HAL_FS_E* code on failure.
  * hal_fs_rename() replaces an existing target, which is how the OS makes writes survive
  * power loss (write a temporary file, then rename it over the old one): atomically on
- * /flash; on the FAT volumes a cut can leave the new file as "<target>#", which the next
+ * /flash; on the card a cut can leave the new file as "<target>#", which the next
  * open or stat of <target> puts in place (drivers/fat_vol.h).
  * Implementations allocate nothing: handles come from small fixed pools.
  */
@@ -78,13 +77,13 @@ void hal_rtc_set_alarm(int64_t seconds);
 #define HAL_FS_PATH_MAX 128
 
 enum {
-    HAL_FS_EIO = -1,       /* device error */
-    HAL_FS_ENOENT = -2,    /* no such file or directory */
-    HAL_FS_EEXIST = -3,    /* already exists */
-    HAL_FS_ENOSPC = -4,    /* volume full */
-    HAL_FS_EINVAL = -5,    /* bad path or argument */
-    HAL_FS_EMFILE = -6,    /* no free handle */
-    HAL_FS_ENOVOL = -7,    /* volume not mounted (no card) */
+    HAL_FS_EIO = -1,    /* device error */
+    HAL_FS_ENOENT = -2, /* no such file or directory */
+    HAL_FS_EEXIST = -3, /* already exists */
+    HAL_FS_ENOSPC = -4, /* volume full */
+    HAL_FS_EINVAL = -5, /* bad path or argument */
+    HAL_FS_EMFILE = -6, /* no free handle */
+    HAL_FS_ENOVOL = -7, /* volume not mounted (no card) */
 };
 
 #define HAL_FS_READ  0x1u /* open an existing file for reading */
@@ -104,7 +103,7 @@ bool hal_fs_mounted(const char *volume);
 int hal_fs_open(const char *path, unsigned mode);
 int hal_fs_read(int fd, void *buf, int len);
 int hal_fs_write(int fd, const void *buf, int len);
-int hal_fs_close(int fd); /* also reports a failed final write */
+int hal_fs_close(int fd);            /* also reports a failed final write */
 int hal_fs_remove(const char *path); /* files and empty directories */
 int hal_fs_rename(const char *from, const char *to);
 int hal_fs_mkdir(const char *path); /* HAL_FS_EEXIST if it is already there */
@@ -118,7 +117,8 @@ void hal_fs_dir_close(int dh);
 /* ---- USB sync -------------------------------------------------------------------------- */
 
 /*
- * The USB port shows /data to a PC as a drive. The HAL posts EVT_USB with ctl.value:
+ * The USB port shows the microSD card to a PC as a drive. The HAL posts EVT_USB with
+ * ctl.value:
  *   HAL_USB_HOST     a computer configured the device (a charger alone never does)
  *   HAL_USB_EJECTED  the computer ejected the drive
  *   HAL_USB_GONE     the cable was unplugged or the computer let go
@@ -127,11 +127,12 @@ enum { HAL_USB_GONE = 0, HAL_USB_HOST = 1, HAL_USB_EJECTED = 2 };
 
 bool hal_usb_host_present(void);
 /*
- * share = true: unmounts /data (every /data call then fails with HAL_FS_ENOVOL) and lets
- * the computer see the drive. share = false: hides the drive again and remounts /data,
- * picking up what the computer changed.
+ * share = true: unmounts the card (every /sd call then fails with HAL_FS_ENOVOL) and lets
+ * the computer see it as a drive. share = false: hides the drive again; the next /sd
+ * call mounts the card afresh, seeing what the computer changed. False if there is no
+ * usable card to share.
  */
-void hal_usb_share_data(bool share);
+bool hal_usb_share_card(bool share);
 
 /* ---- App memory ------------------------------------------------------------------------ */
 

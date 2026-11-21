@@ -9,7 +9,10 @@ void fs_posix_set_root(const char *root);
 /* Use a FAT disk image for /sd (created and formatted if missing). Call before
  * hal_fs_init(). */
 void fs_posix_set_sd_image(const char *path);
-/* USB sync: while shared with the PC, /data is unmounted (HAL_FS_ENOVOL). */
-void fs_posix_share_data(bool shared);
+/* USB sync: while shared with the PC, /sd is unmounted (HAL_FS_ENOVOL). */
+void fs_posix_share_card(bool shared);
+bool fs_posix_card_shared(void);
+/* Pulls out (sd/ -> sd-removed/) or puts back the simulated card. False on failure. */
+bool fs_posix_set_card(bool present);
 
 #endif
