@@ -140,8 +140,8 @@ static void fmt_utc(char *out, int cap, int64_t utc)
 {
     dt_t t;
     dt_from_secs(utc < 0 ? 0 : utc, &t);
-    snprintf(out, (size_t)cap, "%04d%02d%02dT%02d%02d%02dZ", t.year, t.month, t.day, t.hour,
-             t.min, t.sec);
+    snprintf(out, (size_t)cap, "%04d%02d%02dT%02d%02d%02dZ", t.year, t.month, t.day, t.hour, t.min,
+             t.sec);
 }
 
 /* "P1W", "-PT15M", "P1DT2H", "PT0S" -> minutes (sign kept). False if not a duration. */
@@ -174,12 +174,29 @@ static bool parse_duration(const char *v, int32_t *minutes)
             }
         }
         switch (*v++) {
-        case 'W': total += n * 7 * 1440; break;
-        case 'D': total += n * 1440; break;
-        case 'H': if (!time) return false; total += n * 60; break;
-        case 'M': if (!time) return false; total += n; break;
-        case 'S': if (!time) return false; total += n / 60; break;
-        default: return false;
+        case 'W':
+            total += n * 7 * 1440;
+            break;
+        case 'D':
+            total += n * 1440;
+            break;
+        case 'H':
+            if (!time)
+                return false;
+            total += n * 60;
+            break;
+        case 'M':
+            if (!time)
+                return false;
+            total += n;
+            break;
+        case 'S':
+            if (!time)
+                return false;
+            total += n / 60;
+            break;
+        default:
+            return false;
         }
         any = true;
     }
@@ -259,7 +276,7 @@ static void conv(int src, int dst, int32_t *day, int16_t *min)
         return;
     }
     int64_t t = (int64_t)*day * 86400 + (int64_t)*min * 60;
-    t = (dst == DBK_ZONE_FLOAT) ? tz_local(zone_to_utc(src, t))
+    t = (dst == DBK_ZONE_FLOAT)   ? tz_local(zone_to_utc(src, t))
         : (src == DBK_ZONE_FLOAT) ? utc_to_zone(dst, tz_utc(t))
                                   : utc_to_zone(dst, zone_to_utc(src, t));
     *day = dt_day_of(t);
@@ -484,8 +501,7 @@ static int32_t next_occ(const dbk_event_t *e, const int32_t *ex, int32_t from)
     return d;
 }
 
-bool dbk_occurs(const dbk_event_t *e, const int32_t *ex, int32_t day, int16_t *start,
-                int32_t *occ)
+bool dbk_occurs(const dbk_event_t *e, const int32_t *ex, int32_t day, int16_t *start, int32_t *occ)
 {
     if (e->start == DBK_UNTIMED || e->zone == DBK_ZONE_FLOAT) {
         int span = (e->start == DBK_UNTIMED && e->span > 1) ? e->span : 1;
@@ -537,8 +553,8 @@ int64_t dbk_next_alarm(const dbk_event_t *e, const int32_t *ex, int64_t now)
     int start = untimed ? 0 : e->start;
     int z = untimed ? DBK_ZONE_FLOAT : e->zone;
     int64_t lead = (int64_t)e->alarm * 60;
-    int32_t from = dt_day_of(z == DBK_ZONE_FLOAT ? tz_local(now + lead)
-                                                  : utc_to_zone(z, now + lead)) - 1;
+    int32_t from =
+        dt_day_of(z == DBK_ZONE_FLOAT ? tz_local(now + lead) : utc_to_zone(z, now + lead)) - 1;
     for (int i = 0; i < 400; i++) {
         int32_t d = next_occ(e, ex, from);
         if (d == DBK_NO_DAY) {
@@ -975,16 +991,18 @@ static void parse_vtimezone(parse_t *p)
         tr.to_std = st->ch;
     } else {
         /* A fixed offset: the rule still in use, else the latest one. */
-        const tzsub_t *pick = st_live ? st : dl_live ? dl : !dl->used ? st : !st->used ? dl
-                              : (dl->key > st->key ? dl : st);
+        const tzsub_t *pick = st_live     ? st
+                              : dl_live   ? dl
+                              : !dl->used ? st
+                              : !st->used ? dl
+                                          : (dl->key > st->key ? dl : st);
         tr.std = tr.dst = (int16_t)pick->to;
     }
     zt->rule = tr;
     zt->known = true;
 }
 
-static bool add_when(parse_t *p, int *nw, int kind, const char *params, const char *v,
-                     bool *bad)
+static bool add_when(parse_t *p, int *nw, int kind, const char *params, const char *v, bool *bad)
 {
     int32_t d;
     int16_t m;
@@ -1023,10 +1041,14 @@ static bool add_when_list(parse_t *p, int *nw, int kind, const char *params, con
 static uint8_t map_freq(int f)
 {
     switch (f) {
-    case DBK_R_YEARLY: return DBK_YEARLY;
-    case DBK_R_MONTHLY: return DBK_MONTHLY;
-    case DBK_R_WEEKLY: return DBK_WEEKLY;
-    default: return DBK_DAILY;
+    case DBK_R_YEARLY:
+        return DBK_YEARLY;
+    case DBK_R_MONTHLY:
+        return DBK_MONTHLY;
+    case DBK_R_WEEKLY:
+        return DBK_WEEKLY;
+    default:
+        return DBK_DAILY;
     }
 }
 
@@ -1092,10 +1114,10 @@ static void parse_event(parse_t *p)
                 }
             } else if (in_alarm && !r->truncated && !strcmp(r->name, "TRIGGER")) {
                 char rel[16], val[16];
-                bool from_start = !vt_param(r->params, "RELATED", rel, sizeof(rel)) ||
-                                  !strcmp(rel, "START");
-                bool is_dur = !vt_param(r->params, "VALUE", val, sizeof(val)) ||
-                              !strcmp(val, "DURATION");
+                bool from_start =
+                    !vt_param(r->params, "RELATED", rel, sizeof(rel)) || !strcmp(rel, "START");
+                bool is_dur =
+                    !vt_param(r->params, "VALUE", val, sizeof(val)) || !strcmp(val, "DURATION");
                 int32_t mins = 0;
                 alarm_ok = from_start && is_dur && parse_duration(r->value, &mins) && mins <= 0;
                 trigger = -mins;
@@ -1123,8 +1145,8 @@ static void parse_event(parse_t *p)
             bool utc;
             used = parse_when(r->value, &e.day, &e.start, &utc);
             if (used) {
-                zone = e.start == DBK_UNTIMED ? DBK_ZONE_FLOAT
-                                              : value_zone(r->params, utc, &bad_zone);
+                zone =
+                    e.start == DBK_UNTIMED ? DBK_ZONE_FLOAT : value_zone(r->params, utc, &bad_zone);
             }
         } else if (!strcmp(n, "DTEND")) {
             used = add_when(p, &nw, W_END, r->params, r->value, &bad_zone);
@@ -1757,8 +1779,7 @@ static void fmt_offset(char *out, int cap, int east)
 }
 
 /* One STANDARD/DAYLIGHT block for a yearly change, starting in 1970. */
-static void write_change(fs_writer_t *w, const char *kind, int from, int to,
-                         const tz_change_t *c)
+static void write_change(fs_writer_t *w, const char *kind, int from, int to, const tz_change_t *c)
 {
     char a[40], rule[96];
     int k = floor_div(c->minute, 1440); /* changes at "24:00" or "26:00" move a day on */
@@ -1994,4 +2015,263 @@ void dbk_arm_alarm(void)
     char label[ALARM_LABEL_MAX];
     int64_t t = dbk_scan_next_alarm(hal_rtc_get(), label, sizeof(label));
     alarm_set(ALARM_DATEBOOK, t, label, t >= 0 ? alarm_fired : NULL);
+}
+
+/* ---- Beaming --------------------------------------------------------------------------- */
+
+int dbk_db_export(int i, char *out, int cap)
+{
+    if (i < 0 || i >= s.n) {
+        return -1;
+    }
+    vt_copy_t c = {.fd = -1};
+    if (s.had_file && vt_copy_open(&c, DBK_FILE) < 0) {
+        return -1;
+    }
+    s_zt = &s_db_zones;
+    fs_writer_t w;
+    fs_writer_open_mem(&w, out, cap);
+    vt_put_raw(&w, "BEGIN", "VCALENDAR");
+    vt_put_raw(&w, "VERSION", "2.0");
+    vt_put_raw(&w, "PRODID", "-//Pico PDA//Beam//EN");
+    const zone_t *z = zone_at(s.ev[i].zone);
+    if (z && z->known) {
+        write_vtimezone(&w, z); /* the receiver may not know this zone */
+    }
+    /* The event, and the moved dates of its series (same UID). */
+    const char *uid = dbk_db_text(i, DBK_T_UID);
+    for (int j = 0; j < s.n; j++) {
+        if (j != i && !(uid[0] && !strcmp(dbk_db_text(j, DBK_T_UID), uid))) {
+            continue;
+        }
+        const dbk_event_t *e = &s.ev[j];
+        if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
+            vt_copy(&c, &w, e->raw_off, e->raw_len);
+        } else {
+            write_event(&w, &c, e);
+        }
+    }
+    vt_put_raw(&w, "END", "VCALENDAR");
+    vt_copy_close(&c);
+    int n = fs_writer_mem_end(&w);
+    return n < 0 ? -1 : n;
+}
+
+/* `line` starts with `what`, ignoring case. */
+static bool starts_ci(const char *line, const char *what)
+{
+    for (; *what; line++, what++) {
+        char a = *line, b = *what;
+        if (a >= 'a' && a <= 'z') {
+            a = (char)(a - 32);
+        }
+        if (a != b) {
+            return false;
+        }
+    }
+    return true;
+}
+
+#define IMP_TZ_MAX   4
+#define IMP_LINE_MAX 96
+
+typedef struct {
+    char tzid[IMP_TZ_MAX][TZID_MAX];
+    bool tz_have[IMP_TZ_MAX]; /* the file already has this VTIMEZONE */
+    int tz_n;
+    char uid[IMP_LINE_MAX];
+    bool uid_dup;
+    int events;
+} import_t;
+
+/* Calls fn for each line of text (without its line break). */
+static void each_line(const char *text, int len, void (*fn)(const char *line, int n, void *ctx),
+                      void *ctx)
+{
+    for (const char *p = text, *end = text + len; p < end;) {
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        int n = (int)((nl ? nl : end) - p);
+        fn(p, n && p[n - 1] == '\r' ? n - 1 : n, ctx);
+        p = nl ? nl + 1 : end;
+    }
+}
+
+/* First pass over the beam: its zones (one entry per VTIMEZONE, in order) and the
+ * event's UID. */
+static int s_imp_depth;
+static bool s_imp_in_tz;
+static void imp_survey(const char *line, int n, void *ctx)
+{
+    import_t *im = ctx;
+    char l[IMP_LINE_MAX];
+    int k = n < IMP_LINE_MAX - 1 ? n : IMP_LINE_MAX - 1;
+    memcpy(l, line, (size_t)k);
+    l[k] = '\0';
+    if (starts_ci(l, "BEGIN:")) {
+        s_imp_depth++;
+        if (s_imp_depth == 2) {
+            im->events += starts_ci(l, "BEGIN:VEVENT");
+            s_imp_in_tz = starts_ci(l, "BEGIN:VTIMEZONE");
+            if (s_imp_in_tz && im->tz_n < IMP_TZ_MAX) {
+                im->tzid[im->tz_n++][0] = '\0';
+            }
+        }
+    } else if (starts_ci(l, "END:")) {
+        s_imp_depth--;
+    } else if (s_imp_depth == 2 && s_imp_in_tz && starts_ci(l, "TZID:") && im->tz_n > 0) {
+        snprintf(im->tzid[im->tz_n - 1], TZID_MAX, "%.*s", TZID_MAX - 1, l + 5);
+    } else if (s_imp_depth == 2 && !s_imp_in_tz && starts_ci(l, "UID:") && !im->uid[0]) {
+        snprintf(im->uid, sizeof(im->uid), "%s", l + 4);
+    }
+}
+
+/* Second pass: write the beam's VTIMEZONEs (unless the file has them) and VEVENTs. */
+typedef struct {
+    import_t *im;
+    fs_writer_t *w;
+    bool copy; /* inside a component being copied */
+    bool is_tz;
+    int tz_seen; /* VTIMEZONEs passed: index into im->tzid (same order as the survey) */
+    char suffix[24];
+} imp_out_t;
+
+static void imp_write(const char *line, int n, void *ctx)
+{
+    imp_out_t *o = ctx;
+    char l[IMP_LINE_MAX];
+    int k = n < IMP_LINE_MAX - 1 ? n : IMP_LINE_MAX - 1;
+    memcpy(l, line, (size_t)k);
+    l[k] = '\0';
+    bool begin = starts_ci(l, "BEGIN:"), end = starts_ci(l, "END:");
+    if (begin) {
+        s_imp_depth++;
+        if (s_imp_depth == 2) {
+            o->is_tz = starts_ci(l, "BEGIN:VTIMEZONE");
+            o->copy = starts_ci(l, "BEGIN:VEVENT");
+            if (o->is_tz) { /* left out if the file has this zone already */
+                int z = o->tz_seen++;
+                o->copy = !(z < o->im->tz_n && o->im->tz_have[z]);
+            }
+        }
+    }
+    if (o->copy) {
+        if (!o->is_tz && s_imp_depth == 2 && o->im->uid_dup && starts_ci(l, "UID:")) {
+            fs_writer_put(o->w, line, n);
+            fs_writer_puts(o->w, o->suffix); /* a copy of an event already here */
+        } else {
+            fs_writer_put(o->w, line, n);
+        }
+        fs_writer_put(o->w, "\r\n", 2);
+    }
+    if (end) {
+        if (s_imp_depth == 2) {
+            o->copy = false;
+        }
+        s_imp_depth--;
+    }
+}
+
+int dbk_db_import(const char *text, int len, char *uid_out, int uid_cap)
+{
+    static import_t im;
+    memset(&im, 0, sizeof(im));
+    s_imp_depth = 0;
+    each_line(text, len, imp_survey, &im);
+    if (im.events == 0 || s_imp_depth != 0 || !starts_ci(text, "BEGIN:VCALENDAR")) {
+        LOG_W(TAG, "beamed event is not a calendar with an event; refused");
+        return HAL_FS_EINVAL;
+    }
+
+    /* Survey the file: where its last END:VCALENDAR starts, its zones and UIDs. */
+    uint32_t size = 0, end_off = UINT32_MAX, line_off = 0;
+    int fd = hal_fs_open(DBK_FILE, HAL_FS_READ);
+    bool have_file = fd >= 0;
+    if (!have_file && fd != HAL_FS_ENOENT) {
+        return fd;
+    }
+    if (have_file) {
+        char chunk[256], l[IMP_LINE_MAX];
+        int ll = 0, n, depth = 0;
+        bool in_tz = false;
+        for (;;) {
+            n = hal_fs_read(fd, chunk, sizeof(chunk));
+            for (int i = 0; i <= n; i++) {
+                bool eof = n <= 0;
+                char ch = eof ? '\n' : (i < n ? chunk[i] : 0);
+                if (!eof && i == n) {
+                    break;
+                }
+                if (ch == '\n') {
+                    l[ll] = '\0';
+                    if (starts_ci(l, "BEGIN:")) {
+                        depth++;
+                        in_tz = depth == 2 && starts_ci(l, "BEGIN:VTIMEZONE");
+                    } else if (starts_ci(l, "END:")) {
+                        if (depth == 1 && starts_ci(l, "END:VCALENDAR")) {
+                            end_off = line_off;
+                        }
+                        depth--;
+                    } else if (depth == 2 && in_tz && starts_ci(l, "TZID:")) {
+                        for (int z = 0; z < im.tz_n; z++) {
+                            im.tz_have[z] |= !strcmp(im.tzid[z], l + 5);
+                        }
+                    } else if (depth == 2 && !in_tz && starts_ci(l, "UID:") && im.uid[0]) {
+                        im.uid_dup |= !strcmp(im.uid, l + 4);
+                    }
+                    ll = 0;
+                    line_off = size + (uint32_t)i + 1;
+                    if (eof) {
+                        break;
+                    }
+                } else if (ch != '\r' && ll < IMP_LINE_MAX - 1) {
+                    l[ll++] = ch;
+                }
+            }
+            if (n <= 0) {
+                break;
+            }
+            size += (uint32_t)n;
+        }
+        hal_fs_close(fd);
+        if (n < 0) {
+            return n;
+        }
+        if (end_off == UINT32_MAX) {
+            LOG_W(TAG, "%s has no END:VCALENDAR; beamed event refused", DBK_FILE);
+            return HAL_FS_EINVAL;
+        }
+    }
+
+    fs_mkdirs(FS_DATA_DIR);
+    vt_copy_t c = {.fd = -1};
+    if (have_file && vt_copy_open(&c, DBK_FILE) < 0) {
+        return HAL_FS_EIO;
+    }
+    fs_writer_t w;
+    imp_out_t o = {.im = &im, .w = &w};
+    snprintf(o.suffix, sizeof(o.suffix), "-beam%lld", (long long)hal_rtc_get());
+    if (fs_writer_open(&w, DBK_FILE) == 0) {
+        if (have_file) {
+            if (end_off) {
+                vt_copy(&c, &w, 0, end_off);
+            }
+        } else {
+            vt_put_raw(&w, "BEGIN", "VCALENDAR");
+            vt_put_raw(&w, "VERSION", "2.0");
+            vt_put_raw(&w, "PRODID", "-//Pico PDA//Date Book//EN");
+        }
+        s_imp_depth = 0;
+        each_line(text, len, imp_write, &o);
+        if (have_file) {
+            vt_copy(&c, &w, end_off, size - end_off);
+        } else {
+            vt_put_raw(&w, "END", "VCALENDAR");
+        }
+    }
+    vt_copy_close(&c);
+    int rc = fs_writer_commit(&w);
+    if (rc == 0 && uid_out) {
+        snprintf(uid_out, (size_t)uid_cap, "%s%s", im.uid, im.uid_dup ? o.suffix : "");
+    }
+    return rc;
 }

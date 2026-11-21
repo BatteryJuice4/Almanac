@@ -86,4 +86,11 @@ bool addr_db_set(int rec, const char *const *fields);
 int addr_db_add(const char *const *fields);
 void addr_db_remove(int rec);
 
+/* Beaming: one card as vCard text (stored bytes if unchanged). Returns the length, or
+ * -1 if it does not fit in cap. */
+int addr_db_export(int rec, char *out, int cap);
+/* Appends one received vCard to the file (it must be exactly one card). No database
+ * needed; addr_db_load() afterwards shows it as the last record. 0 or an error. */
+int addr_db_import(const char *text, int len);
+
 #endif /* PDA_APP_ADDR_DB_H */

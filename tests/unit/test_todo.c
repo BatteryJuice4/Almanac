@@ -82,5 +82,25 @@ int main(int argc, char **argv)
     CHECK_EQ(todo_db_load(), 0);
     CHECK(todo_db_writable());
 
+    /* Beaming: one item as a JSON object, and back. */
+    todo_t t = {.priority = 2, .due = dt_days_from_civil(2026, 12, 1)};
+    snprintf(t.text, sizeof(t.text), "Ask \"Sam\" about the case");
+    char one[256];
+    int n = todo_db_format(&t, one, sizeof(one));
+    CHECK(n > 0);
+    one[n] = '\0';
+    CHECK(!strcmp(one, "{\"text\": \"Ask \\\"Sam\\\" about the case\", \"done\": false, "
+                       "\"priority\": 2, \"due\": \"2026-12-01\"}\n"));
+    CHECK_EQ(todo_db_format(&t, one, 10), -1);
+    todo_t back;
+    CHECK(todo_db_parse(one, n, &back));
+    CHECK(!strcmp(back.text, t.text));
+    CHECK_EQ(back.priority, 2);
+    CHECK_EQ(back.due, t.due);
+    CHECK(!back.done);
+    CHECK(!todo_db_parse("[1]", 3, &back));
+    CHECK(!todo_db_parse("{\"text\": \"a\"} junk", 16, &back));
+    CHECK(!todo_db_parse("{\"text\": \"\"}", 12, &back)); /* no text */
+
     TEST_MAIN_END();
 }

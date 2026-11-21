@@ -46,20 +46,53 @@ static void clean(char *out, int cap, const char *in)
     out[n] = '\0';
 }
 
+#define HEADER_ROOM 256 /* the header is under 200 bytes */
+
+/* Writes the body with `fill` at buf + HEADER_ROOM, then the header, then moves the body
+ * up behind the header. Returns the beam's length, or -1 if it does not fit. */
+static int build_fill(uint8_t *buf, int cap, beam_kind_t kind, const char *title, const char *from,
+                      beam_fill_fn fill, void *ctx)
+{
+    if (cap <= HEADER_ROOM) {
+        return -1;
+    }
+    int len = fill((char *)buf + HEADER_ROOM, cap - HEADER_ROOM, ctx);
+    if (len < 0) {
+        return -1;
+    }
+    char t[BEAM_TITLE_MAX + 1], f[BEAM_TITLE_MAX + 1], hdr[HEADER_ROOM];
+    clean(t, sizeof(t), title);
+    clean(f, sizeof(f), from);
+    int h = snprintf(hdr, sizeof(hdr), BEAM_MAGIC "kind: %s\ntitle: %s\nfrom: %s\nlength: %d\n\n",
+                     s_kind_names[kind], t, f, len);
+    if (h < 0 || h >= HEADER_ROOM) {
+        return -1;
+    }
+    memmove(buf + h, buf + HEADER_ROOM, (size_t)len);
+    memcpy(buf, hdr, (size_t)h);
+    return h + len;
+}
+
+typedef struct {
+    const char *body;
+    int len;
+} plain_t;
+
+static int fill_plain(char *out, int cap, void *ctx)
+{
+    const plain_t *p = ctx;
+    if (p->len > cap) {
+        return -1;
+    }
+    memcpy(out, p->body, (size_t)p->len);
+    return p->len;
+}
+
 int beam_build(uint8_t *buf, int cap, beam_kind_t kind, const char *title, const char *from,
                const char *body, int len)
 {
-    char t[BEAM_TITLE_MAX + 1], f[BEAM_TITLE_MAX + 1];
-    clean(t, sizeof(t), title);
-    clean(f, sizeof(f), from);
-    int h = snprintf((char *)buf, (size_t)cap,
-                     BEAM_MAGIC "kind: %s\ntitle: %s\nfrom: %s\nlength: %d\n\n", s_kind_names[kind],
-                     t, f, len);
-    if (h < 0 || h + len > cap) {
-        return -1;
-    }
-    memcpy(buf + h, body, (size_t)len);
-    return h + len;
+    plain_t p = {body, len};
+    return build_fill(buf, cap, kind, title, from, fill_plain, &p);
 }
 
 bool beam_parse(const uint8_t *data, int len, beam_info_t *out)
@@ -195,14 +228,14 @@ static void start_scan(void)
 }
 
 /* Fills the beam buffer and sends to the selected device. */
-static bool send_to(beam_kind_t kind, const char *title, const char *body, int len)
+static bool send_to(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx)
 {
     uint8_t *buf = hal_bt_beam_buffer();
     if (!buf) {
         ui_alert(UI_ALERT_ERROR, "Beam", "A beam received just now is waiting. Try again.", "OK");
         return false;
     }
-    int n = beam_build(buf, HAL_BT_BEAM_MAX, kind, title, bt_name(), body, len);
+    int n = build_fill(buf, HAL_BT_BEAM_MAX, kind, title, bt_name(), fill, ctx);
     if (n < 0 || !hal_bt_beam_send(&s_devs[s_list.sel], n)) {
         hal_bt_beam_done();
         ui_alert(UI_ALERT_ERROR, "Beam", "Could not start sending.", "OK");
@@ -228,16 +261,27 @@ static const char *send_error(int rc)
 
 bool beam_send(beam_kind_t kind, const char *title, const char *body, int len)
 {
+    plain_t p = {body, len};
+    return beam_send_fill(kind, title, fill_plain, &p);
+}
+
+bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx)
+{
     char msg[120];
     if ((unsigned)kind >= BEAM_KINDS) {
         return false;
     }
-    /* Too big? (the header is under 200 bytes) */
-    if (len + 200 > HAL_BT_BEAM_MAX) {
-        snprintf(msg, sizeof(msg), "This %s is too big to beam (%d KB at most).",
-                 kind == BEAM_TODO ? "item" : s_kind_names[kind], HAL_BT_BEAM_MAX / 1024 - 1);
-        ui_alert(UI_ALERT_ERROR, "Beam", msg, "OK");
-        return false;
+    /* Too big? Try it in the beam buffer (free unless a beam is waiting to be answered). */
+    uint8_t *trial = hal_bt_beam_buffer();
+    if (trial) {
+        int n = build_fill(trial, HAL_BT_BEAM_MAX, kind, title, "", fill, ctx);
+        hal_bt_beam_done();
+        if (n < 0) {
+            snprintf(msg, sizeof(msg), "This %s is too big to beam (%d KB at most).",
+                     kind == BEAM_TODO ? "item" : s_kind_names[kind], HAL_BT_BEAM_MAX / 1024 - 1);
+            ui_alert(UI_ALERT_ERROR, "Beam", msg, "OK");
+            return false;
+        }
     }
     if (hal_bt_state() == HAL_BT_OFF) {
         if (ui_alert(UI_ALERT_CONFIRM, "Beam", "Bluetooth is off. Turn it on to beam?",
@@ -304,7 +348,7 @@ bool beam_send(beam_kind_t kind, const char *title, const char *body, int len)
                 start_scan();
                 redraw();
             } else if (e.ctl.id == ID_SEND && s_list.sel >= 0) {
-                send_to(kind, title, body, len);
+                send_to(kind, title, fill, ctx);
                 redraw();
             }
         }

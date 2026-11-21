@@ -82,8 +82,8 @@ of earlier input.
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
 | `bt away` / `bt near` / `bt busy` | The simulated other Pico PDA ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
 | `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |
-| `bt receive memo WORDS...` | "Sam's PDA" beams this memo here (words as in `putfile`). Fails if this device would refuse it (Bluetooth off, or a beam already waiting) |
-| `bt sent memo WORDS...` | Fail unless the last beam sent was exactly this memo |
+| `bt receive KIND TITLE WORDS...` | "Sam's PDA" beams a record here: KIND is `memo`, `contact`, `event` or `todo`, TITLE one word (`\s` for spaces), the body as in `putfile`. Fails if this device would refuse it (Bluetooth off, or a beam already waiting) |
+| `bt sent KIND WORDS...` | Fail unless the last beam sent was KIND and its body contains WORDS (as in `putfile`) |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

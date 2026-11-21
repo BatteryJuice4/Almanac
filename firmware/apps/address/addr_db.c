@@ -16,8 +16,20 @@
 #define PARAM_MAX 80
 
 /* Properties whose parameters are kept, stored after the fields. */
-enum { P_N, P_FN, P_ORG, P_TITLE, P_WORK, P_HOME, P_MOBILE, P_EMAIL, P_OTHER, P_ADR, P_NOTE,
-       P_COUNT };
+enum {
+    P_N,
+    P_FN,
+    P_ORG,
+    P_TITLE,
+    P_WORK,
+    P_HOME,
+    P_MOBILE,
+    P_EMAIL,
+    P_OTHER,
+    P_ADR,
+    P_NOTE,
+    P_COUNT
+};
 #define RUN_LEN (ADDR_FIELDS + P_COUNT)
 
 typedef struct {
@@ -233,10 +245,14 @@ static int tel_field(const char *params)
 static int tel_param(int f)
 {
     switch (f) {
-    case ADDR_WORK: return P_WORK;
-    case ADDR_HOME: return P_HOME;
-    case ADDR_MOBILE: return P_MOBILE;
-    default: return P_OTHER;
+    case ADDR_WORK:
+        return P_WORK;
+    case ADDR_HOME:
+        return P_HOME;
+    case ADDR_MOBILE:
+        return P_MOBILE;
+    default:
+        return P_OTHER;
     }
 }
 
@@ -292,7 +308,7 @@ static bool card_prop(card_t *c, vt_reader_t *r)
     } else if (!strcmp(n, "EMAIL") && !c->val[ADDR_EMAIL]) {
         ok = arena_text(c, ADDR_EMAIL, r->value) && set_param(c, P_EMAIL, r->params);
     } else if (!strcmp(n, "ADR") && !c->val[ADDR_STREET]) {
-        static const int f[7] = {ADDR_POBOX, ADDR_EXT,  ADDR_STREET, ADDR_CITY,
+        static const int f[7] = {ADDR_POBOX, ADDR_EXT, ADDR_STREET, ADDR_CITY,
                                  ADDR_STATE, ADDR_ZIP, ADDR_COUNTRY};
         for (int i = 0; i < 7 && ok; i++) {
             ok = arena_comp(c, f[i], r->value, i);
@@ -373,7 +389,7 @@ static int read_card(vt_reader_t *r)
             static const struct {
                 const char *name;
                 int f;
-            } single[] = {{"N", ADDR_LAST},       {"FN", ADDR_FN},     {"ORG", ADDR_COMPANY},
+            } single[] = {{"N", ADDR_LAST},      {"FN", ADDR_FN},     {"ORG", ADDR_COMPANY},
                           {"TITLE", ADDR_TITLE}, {"NOTE", ADDR_NOTE}, {"ADR", ADDR_STREET}};
             for (size_t i = 0; i < sizeof(single) / sizeof(single[0]); i++) {
                 if (!strcmp(r->name, single[i].name) && !c.val[single[i].f]) {
@@ -465,8 +481,7 @@ int addr_db_load(void)
         s.writable = false;
     }
     sort_order();
-    LOG_I(TAG, "%d cards, %u of %u bytes of text", s.n, (unsigned)s.pool.len,
-          (unsigned)s.pool.cap);
+    LOG_I(TAG, "%d cards, %u of %u bytes of text", s.n, (unsigned)s.pool.len, (unsigned)s.pool.cap);
     return s.n;
 }
 
@@ -667,7 +682,7 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
         vt_text(&o, v);
         vt_end(&o);
     }
-    static const int af[7] = {ADDR_POBOX, ADDR_EXT,  ADDR_STREET, ADDR_CITY,
+    static const int af[7] = {ADDR_POBOX, ADDR_EXT, ADDR_STREET, ADDR_CITY,
                               ADDR_STATE, ADDR_ZIP, ADDR_COUNTRY};
     bool any = false;
     for (int k = 0; k < 7; k++) {
@@ -721,4 +736,90 @@ int addr_db_save(void)
         addr_db_load();
     }
     return rc;
+}
+
+/* ---- Beaming --------------------------------------------------------------------------- */
+
+int addr_db_export(int rec, char *out, int cap)
+{
+    if (rec < 0 || rec >= s.n) {
+        return -1;
+    }
+    vt_copy_t c = {.fd = -1};
+    if (s.had_file && vt_copy_open(&c, ADDR_FILE) < 0) {
+        return -1;
+    }
+    fs_writer_t w;
+    fs_writer_open_mem(&w, out, cap);
+    const addr_rec_t *r = &s.rec[rec];
+    if (r->raw_len && !(r->flags & ADDR_F_DIRTY)) {
+        vt_copy(&c, &w, r->raw_off, r->raw_len); /* exactly as stored: photo and all */
+    } else {
+        write_card(&w, &c, rec);
+    }
+    vt_copy_close(&c);
+    int n = fs_writer_mem_end(&w);
+    return n < 0 ? -1 : n;
+}
+
+/* Is `line` (len bytes, no line break) this property, ignoring case? */
+static bool line_is(const char *line, int len, const char *what)
+{
+    int k = (int)strlen(what);
+    if (len < k) {
+        return false;
+    }
+    for (int i = 0; i < k; i++) {
+        if (lower(line[i]) != lower(what[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+int addr_db_import(const char *text, int len)
+{
+    /* Exactly one card: BEGIN:VCARD first, END:VCARD last, no other BEGIN:VCARD. */
+    int begins = 0;
+    const char *first = NULL, *last = NULL;
+    int first_len = 0, last_len = 0;
+    for (const char *p = text, *end = text + len; p < end;) {
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        const char *le = nl ? nl : end;
+        int n = (int)(le - p);
+        if (n && p[n - 1] == '\r') {
+            n--;
+        }
+        if (n > 0) {
+            if (!first) {
+                first = p;
+                first_len = n;
+            }
+            last = p;
+            last_len = n;
+            begins += line_is(p, n, "BEGIN:VCARD");
+        }
+        p = nl ? nl + 1 : end;
+    }
+    if (begins != 1 || !first || !line_is(first, first_len, "BEGIN:VCARD") ||
+        !line_is(last, last_len, "END:VCARD")) {
+        LOG_W(TAG, "beamed contact is not one vCard; refused");
+        return HAL_FS_EINVAL;
+    }
+    fs_mkdirs(FS_DATA_DIR);
+    fs_writer_t w;
+    if (fs_writer_open(&w, ADDR_FILE) == 0) {
+        int lastc = fs_writer_copy_file(&w, ADDR_FILE);
+        if (lastc >= 0 && lastc != '\n') {
+            fs_writer_put(&w, "\r\n", 2);
+        } else if (lastc < 0 && lastc != HAL_FS_ENOENT) {
+            fs_writer_abort(&w);
+            return lastc;
+        }
+        fs_writer_put(&w, text, len);
+        if (text[len - 1] != '\n') {
+            fs_writer_put(&w, "\r\n", 2);
+        }
+    }
+    return fs_writer_commit(&w);
 }

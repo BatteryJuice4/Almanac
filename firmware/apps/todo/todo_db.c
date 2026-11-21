@@ -191,6 +191,40 @@ int todo_db_load(void)
     return s_count;
 }
 
+/* {"text": ..., "done": ..., "priority": ..., "due": ...} (shared by the file and beams) */
+static void write_item(fs_writer_t *w, const todo_t *t)
+{
+    fs_writer_puts(w, "{\"text\": ");
+    json_write_str(w, t->text);
+    fs_writer_printf(w, ", \"done\": %s, \"priority\": %d", t->done ? "true" : "false",
+                     t->priority);
+    if (t->due != TODO_NO_DUE) {
+        int y, m, d;
+        char iso[12];
+        dt_civil_from_days(t->due, &y, &m, &d);
+        dt_format_iso_date(y, m, d, iso, sizeof(iso));
+        fs_writer_printf(w, ", \"due\": \"%s\"", iso);
+    }
+    fs_writer_puts(w, "}");
+}
+
+int todo_db_format(const todo_t *t, char *out, int cap)
+{
+    fs_writer_t w;
+    fs_writer_open_mem(&w, out, cap);
+    write_item(&w, t);
+    fs_writer_puts(&w, "\n");
+    int n = fs_writer_mem_end(&w);
+    return n < 0 ? -1 : n;
+}
+
+bool todo_db_parse(const char *text, int len, todo_t *out)
+{
+    json_t j;
+    json_init(&j, text, (size_t)len);
+    return parse_item(&j, out) && json_at_end(&j) && out->text[0];
+}
+
 int todo_db_save(void)
 {
     if (!s_writable) {
@@ -201,19 +235,9 @@ int todo_db_save(void)
     if (fs_writer_open(&w, TODO_FILE) == 0) {
         fs_writer_puts(&w, "[\n");
         for (int i = 0; i < s_count; i++) {
-            const todo_t *t = &s_items[i];
-            fs_writer_puts(&w, "  {\"text\": ");
-            json_write_str(&w, t->text);
-            fs_writer_printf(&w, ", \"done\": %s, \"priority\": %d", t->done ? "true" : "false",
-                             t->priority);
-            if (t->due != TODO_NO_DUE) {
-                int y, m, d;
-                char iso[12];
-                dt_civil_from_days(t->due, &y, &m, &d);
-                dt_format_iso_date(y, m, d, iso, sizeof(iso));
-                fs_writer_printf(&w, ", \"due\": \"%s\"", iso);
-            }
-            fs_writer_puts(&w, i + 1 < s_count ? "},\n" : "}\n");
+            fs_writer_puts(&w, "  ");
+            write_item(&w, &s_items[i]);
+            fs_writer_puts(&w, i + 1 < s_count ? ",\n" : "\n");
         }
         fs_writer_puts(&w, "]\n");
     }

@@ -55,12 +55,12 @@ bt near
 tap 26 229                  # Done
 
 # Receive memos.
-bt receive memo Lunch?\nNoon at the cafe
+bt receive memo Lunch? Lunch?\nNoon at the cafe
 wait 50
 check bt_receive_ask_$THEME
 tap 64 220                  # No
 wait 50
-bt receive memo Lunch?\nNoon at the cafe
+bt receive memo Lunch? Lunch?\nNoon at the cafe
 wait 50
 tap 30 220                  # Yes: saved, Memo Pad opens it
 wait 100

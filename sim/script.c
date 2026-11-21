@@ -543,31 +543,57 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "bt") == 0 && argc >= 3 &&
-        (!strcmp(argv[1], "receive") || !strcmp(argv[1], "sent")) && !strcmp(argv[2], "memo")) {
-        /* bt receive memo WORDS...: "Sam's PDA" beams this memo here.
-         * bt sent memo WORDS...: the last beam sent must be this memo.
-         * Words as in putfile (\n = newline, \s = space). */
+        (!strcmp(argv[1], "receive") || !strcmp(argv[1], "sent"))) {
+        /* bt receive KIND TITLE WORDS...: "Sam's PDA" beams this record here.
+         * bt sent KIND WORDS...: the last beam sent must be KIND and contain WORDS.
+         * KIND = memo, contact, event, todo. Words (and the title) as in putfile
+         * (\n = newline, \s = space). */
+        static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
+        int kind = -1;
+        for (int k = 0; k < BEAM_KINDS; k++) {
+            if (!strcmp(argv[2], kinds[k])) {
+                kind = k;
+            }
+        }
+        if (kind < 0) {
+            fail("bt: unknown kind '%s'", argv[2]);
+            return SCRIPT_CONTINUE;
+        }
         static char text[4096];
-        int n = join_words(argv + 3, argc - 3, text, sizeof(text));
         static uint8_t beam[HAL_BT_BEAM_MAX];
         if (argv[1][0] == 'r') {
-            char title[BEAM_TITLE_MAX];
-            const char *nl = strchr(text, '\n');
-            snprintf(title, sizeof(title), "%.*s", nl ? (int)(nl - text) : n, text);
-            int len = beam_build(beam, sizeof(beam), BEAM_MEMO, title, "Sam's PDA", text, n);
+            if (argc < 5) {
+                fail("bt receive: %s", "needs KIND TITLE WORDS...");
+                return SCRIPT_CONTINUE;
+            }
+            char title[BEAM_TITLE_MAX + 1];
+            join_words(argv + 3, 1, title, sizeof(title));
+            int n = join_words(argv + 4, argc - 4, text, sizeof(text));
+            int len =
+                beam_build(beam, sizeof(beam), (beam_kind_t)kind, title, "Sam's PDA", text, n);
             if (len < 0 || !sim_bt_receive(beam, len)) {
                 fail("bt receive: %s", "this device did not take the beam");
             }
             return SCRIPT_POSTED;
         }
+        int n = join_words(argv + 3, argc - 3, text, sizeof(text));
         int len;
         const uint8_t *sent = sim_bt_last_sent(&len);
         beam_info_t info;
-        if (!sent || !beam_parse(sent, len, &info)) {
+        bool found = false;
+        if (sent && beam_parse(sent, len, &info) && (int)info.kind == kind) {
+            for (int at = 0; !found && at + n <= info.len; at++) {
+                found = !memcmp(info.body + at, text, (size_t)n);
+            }
+        }
+        if (!sent) {
             fail("bt sent: %s", "nothing was beamed");
-        } else if (info.kind != BEAM_MEMO || info.len != n || memcmp(info.body, text, (size_t)n)) {
-            char got[96];
-            snprintf(got, sizeof(got), "%.*s", info.len < 90 ? info.len : 90, info.body);
+        } else if (!found) {
+            char got[200];
+            snprintf(got, sizeof(got), "%.*s", len < 190 ? len : 190, (const char *)sent);
+            for (char *c = got; *c; c++) {
+                *c = *c == '\n' || *c == '\r' ? '|' : *c;
+            }
             fail("bt sent: the beam was \"%s\"", got);
         }
         return SCRIPT_CONTINUE;

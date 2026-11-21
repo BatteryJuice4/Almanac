@@ -139,18 +139,20 @@ int main(int argc, char **argv)
     /* Changed card: VERSION, fields with their original parameters (FN unchanged since
      * the name did not change), then the kept lines (extra TEL, PHOTO, X-). */
     CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Okafor;Ada;M.;Dr.;\r\n"
-                        "FN:Dr. Ada M. Okafor\r\nORG:Example Labs;Hardware\r\nTITLE:Engineer\r\n"
-                        "TEL;TYPE=WORK,VOICE:+1 555 0199\r\nTEL;TYPE=HOME:+1 555 0103\r\n"
-                        "TEL;TYPE=CELL:+1 555 0101\r\nEMAIL;TYPE=INTERNET:ada@example.com\r\n"
-                        "TEL;TYPE=WORK,FAX:+1 555 0102\r\n"
-                        "ADR;TYPE=WORK:;Suite 4;1 Main St;Springfield;IL;62701;USA\r\n"
-                        "NOTE:Met at the\\nexpo\r\nTEL;TYPE=WORK:+1 555 0104\r\nPHOTO;") == out);
-    CHECK(strstr(out, " oHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkU\r\n"
-                      "X-CUSTOM:keep me\r\nEND:VCARD\r\n"));
+                      "FN:Dr. Ada M. Okafor\r\nORG:Example Labs;Hardware\r\nTITLE:Engineer\r\n"
+                      "TEL;TYPE=WORK,VOICE:+1 555 0199\r\nTEL;TYPE=HOME:+1 555 0103\r\n"
+                      "TEL;TYPE=CELL:+1 555 0101\r\nEMAIL;TYPE=INTERNET:ada@example.com\r\n"
+                      "TEL;TYPE=WORK,FAX:+1 555 0102\r\n"
+                      "ADR;TYPE=WORK:;Suite 4;1 Main St;Springfield;IL;62701;USA\r\n"
+                      "NOTE:Met at the\\nexpo\r\nTEL;TYPE=WORK:+1 555 0104\r\nPHOTO;") == out);
+    CHECK(strstr(
+        out, " oHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkU\r\n"
+             "X-CUSTOM:keep me\r\nEND:VCARD\r\n"));
     /* Untouched cards: byte for byte. */
     CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:2.1\r\nN:Berg;Lars\r\nTEL;HOME;VOICE:555-2000\r\n"
                       "NOTE;ENCODING=QUOTED-PRINTABLE:caf=C3=A9 =\r\nnotes\r\nEND:VCARD\r\n"));
-    CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:abbott;Zoe;;;\r\nFN:Zoe abbott\r\nEND:VCARD\r\n"));
+    CHECK(strstr(
+        out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:abbott;Zoe;;;\r\nFN:Zoe abbott\r\nEND:VCARD\r\n"));
     /* vCard 4 URI put back. */
     CHECK(strstr(out, "TEL;VALUE=uri;TYPE=work:tel:+1-555-3001\r\n"));
     /* New card: 3.0, escaped. */
@@ -181,6 +183,32 @@ int main(int argc, char **argv)
     addr_db_load();
     CHECK(!addr_db_writable());
     CHECK(addr_db_save() < 0);
+
+    /* Beaming: export one card byte for byte; import appends exactly one card. */
+    CHECK_EQ(fs_write_file(ADDR_FILE, s_file, (int)strlen(s_file)), 0);
+    CHECK_EQ(addr_db_load(), 4);
+    static char card[2048];
+    int n = addr_db_export(find("Okafor"), card, sizeof(card));
+    CHECK(n > 0);
+    card[n] = '\0';
+    CHECK(!strncmp(card, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Okafor;", 30));
+    CHECK(strstr(card, "PHOTO;ENCODING=b") && strstr(card, "X-CUSTOM:keep me\r\n"));
+    CHECK(n >= 11 && !strcmp(card + n - 11, "END:VCARD\r\n"));
+    CHECK(strstr(card, "Berg") == NULL);
+    CHECK_EQ(addr_db_export(find("Okafor"), card, 40), -1); /* too small */
+    card[n] = '\0';
+    hal_fs_remove(ADDR_FILE);
+    CHECK_EQ(addr_db_import(card, n), 0); /* no file yet */
+    CHECK_EQ(addr_db_load(), 1);
+    CHECK(!strcmp(addr_db_field(0, ADDR_FIRST), "Ada"));
+    CHECK(!strcmp(addr_db_field(0, ADDR_MOBILE), "+1 555 0101"));
+    const char *lf = "BEGIN:VCARD\nVERSION:3.0\nN:Lind;Eva\nEND:VCARD"; /* no final break */
+    CHECK_EQ(addr_db_import(lf, (int)strlen(lf)), 0);
+    CHECK_EQ(addr_db_load(), 2);
+    CHECK(!strcmp(addr_db_field(1, ADDR_LAST), "Lind")); /* appended: last in the file */
+    CHECK_EQ(addr_db_import(s_file, (int)strlen(s_file)), HAL_FS_EINVAL); /* four cards */
+    CHECK_EQ(addr_db_import("hello\n", 6), HAL_FS_EINVAL);
+    CHECK_EQ(addr_db_load(), 2);
 
     TEST_MAIN_END();
 }

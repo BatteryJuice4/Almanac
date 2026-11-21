@@ -138,6 +138,7 @@ int fs_writer_open(fs_writer_t *w, const char *path)
     w->n = 0;
     w->err = 0;
     w->fd = -1;
+    w->mem = NULL;
     if (strlen(path) + 2 > sizeof(w->path)) {
         return w->err = HAL_FS_EINVAL;
     }
@@ -154,6 +155,18 @@ int fs_writer_open(fs_writer_t *w, const char *path)
 
 static void writer_flush(fs_writer_t *w)
 {
+    if (w->mem) {
+        if (w->n && !w->err) {
+            if (w->mem_len + w->n > w->mem_cap) {
+                w->err = HAL_FS_ENOSPC;
+            } else {
+                memcpy(w->mem + w->mem_len, w->buf, (size_t)w->n);
+                w->mem_len += w->n;
+            }
+        }
+        w->n = 0;
+        return;
+    }
     if (w->n && !w->err) {
         int rc = hal_fs_write(w->fd, w->buf, w->n);
         if (rc != w->n) {
@@ -196,6 +209,39 @@ void fs_writer_printf(fs_writer_t *w, const char *fmt, ...)
     if (n > 0) {
         fs_writer_put(w, tmp, n);
     }
+}
+
+void fs_writer_open_mem(fs_writer_t *w, char *out, int cap)
+{
+    w->n = 0;
+    w->err = 0;
+    w->fd = -1;
+    w->path[0] = '\0';
+    w->mem = out;
+    w->mem_cap = cap;
+    w->mem_len = 0;
+}
+
+int fs_writer_mem_end(fs_writer_t *w)
+{
+    writer_flush(w);
+    return w->err ? w->err : w->mem_len;
+}
+
+int fs_writer_copy_file(fs_writer_t *w, const char *path)
+{
+    int fd = hal_fs_open(path, HAL_FS_READ);
+    if (fd < 0) {
+        return fd;
+    }
+    char chunk[256];
+    int last = '\n', n;
+    while ((n = hal_fs_read(fd, chunk, sizeof(chunk))) > 0) {
+        fs_writer_put(w, chunk, n);
+        last = (unsigned char)chunk[n - 1];
+    }
+    hal_fs_close(fd);
+    return n < 0 ? n : w->err ? w->err : last;
 }
 
 int fs_writer_commit(fs_writer_t *w)

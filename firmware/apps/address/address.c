@@ -3,7 +3,8 @@
  * edit screen (a table of labelled fields, edited in place) with a separate note page.
  *
  * Writing on the list goes into Look Up, which jumps to the first matching name. Every
- * change is saved at once to data/contacts.vcf (addr_db.c).
+ * change is saved at once to data/contacts.vcf (addr_db.c). Record > Beam Address sends
+ * the card to another Pico PDA; a card beamed here is added and opened.
  */
 #include "apps/address/address.h"
 
@@ -12,6 +13,7 @@
 
 #include "apps/address/addr_db.h"
 #include "apps/icons.h"
+#include "os/beam.h"
 #include "ui/form.h"
 
 #define TAG "address"
@@ -23,7 +25,7 @@
 #define NOTE_MAX  1500
 #define VIEW_MAX  64 /* lines on the view screen */
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_ABOUT };
 
 static ui_form_t *s_form;
 static int s_rec = -1; /* card on the view/edit screens, -1 = new */
@@ -39,11 +41,12 @@ static void save(void)
 }
 
 static const ui_menu_item_t s_rec_items[] = {{CMD_NEW, "New Address", 'N'},
-                                             {CMD_DELETE, "Delete Address...", 'D'}};
+                                             {CMD_DELETE, "Delete Address...", 'D'},
+                                             {CMD_BEAM, "Beam Address", 'B'}};
 static const ui_menu_item_t s_opt_items[] = {{CMD_ABOUT, "About Address", 0}};
 static const ui_menu_t s_list_menus[] = {{"Record", s_rec_items, 1}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_list_menubar = {s_list_menus, 2};
-static const ui_menu_t s_rec_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_rec_menus[] = {{"Record", s_rec_items, 3}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_rec_menubar = {s_rec_menus, 2};
 
 /* ---- List ------------------------------------------------------------------------------ */
@@ -581,6 +584,48 @@ static void delete_card(void)
 
 /* ---- App ------------------------------------------------------------------------------- */
 
+static bool s_open_last; /* a card was just beamed here: open it at start */
+
+static int fill_card(char *out, int cap, void *ctx)
+{
+    return addr_db_export(*(const int *)ctx, out, cap);
+}
+
+static void beam_card(void)
+{
+    if (s_form == &s_edit_form || s_form == &s_note_form) {
+        int rec = addr_db_writable() ? edit_commit() : s_rec;
+        if (rec < 0) {
+            show_list(-1);
+            return;
+        }
+        show_view(rec);
+    }
+    if (s_rec < 0) {
+        return;
+    }
+    char name[48];
+    addr_db_name(s_rec, name, sizeof(name));
+    int rec = s_rec;
+    beam_send_fill(BEAM_CONTACT, name, fill_card, &rec);
+}
+
+/* A card beamed here (beam.h): appended to contacts.vcf, opened when Address starts. */
+static bool address_receive(const char *body, int len)
+{
+    if (addr_db_import(body, len) < 0) {
+        ui_alert(UI_ALERT_ERROR, "Beam", "The contact could not be saved.", "OK");
+        return false;
+    }
+    s_open_last = true;
+    return true;
+}
+
+void address_beam_setup(void)
+{
+    beam_register(BEAM_CONTACT, &address_app, address_receive);
+}
+
 static void address_start(void)
 {
     for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
@@ -593,7 +638,12 @@ static void address_start(void)
     }
     addr_db_load();
     s_table.top = 0;
-    show_list(-1);
+    if (s_open_last && addr_db_count() > 0) {
+        show_view(addr_db_count() - 1); /* appended: the last card in the file */
+    } else {
+        show_list(-1);
+    }
+    s_open_last = false;
     if (!addr_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "Address",
                  "contacts.vcf could not be read in full. The address book is read-only until "
@@ -628,6 +678,9 @@ static void address_handle(const evt_t *e)
             break;
         case CMD_DELETE:
             delete_card();
+            break;
+        case CMD_BEAM:
+            beam_card();
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Address", "Cards are kept in data/contacts.vcf.", "OK");

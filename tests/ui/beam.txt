@@ -1,0 +1,61 @@
+# themes: both
+# Beaming contacts, events and to-do items to and from "Sam's PDA" (memos are in
+# bluetooth.txt): each is received into its app and opened, then beamed back from the
+# app's Record menu.
+settime 2026-11-19T09:00
+app settings
+tap 122 168                 # Bluetooth...
+tap 99 28                   # On
+wait 50
+tap 26 224                  # Done
+wait 100
+
+# A contact: added to contacts.vcf and opened.
+bt receive contact Eva\sLind BEGIN:VCARD\nVERSION:3.0\nN:Lind;Eva;;;\nFN:Eva Lind\nTEL;TYPE=CELL:+1 555 0199\nEND:VCARD
+wait 50
+check beam_contact_ask_$THEME
+tap 30 220                  # Yes
+wait 100
+check beam_contact_view_$THEME
+key menu
+tap 40 56                   # Record > Beam Address
+wait 50
+tap 28 224                  # Send
+wait 50
+check beam_contact_sent_$THEME
+bt sent contact BEGIN:VCARD\nVERSION:3.0\nN:Lind;Eva;;;\nFN:Eva Lind\nTEL;TYPE=CELL:+1 555 0199\nEND:VCARD
+tap 30 220                  # OK
+
+# An event: added to datebook.ics, its day shown (not today's).
+bt receive event Lunch\swith\sSam BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:x1@sam\nDTSTART:20261121T120000\nDTEND:20261121T130000\nSUMMARY:Lunch with Sam\nEND:VEVENT\nEND:VCALENDAR
+wait 50
+tap 30 220                  # Yes
+wait 100
+check beam_event_day_$THEME
+tap 100 91                  # the event
+key menu
+tap 40 40                   # Record > Beam Event
+wait 50
+tap 28 224                  # Send
+wait 50
+bt sent event BEGIN:VCALENDAR
+bt sent event UID:x1@sam
+bt sent event SUMMARY:Lunch with Sam
+bt sent event END:VEVENT
+tap 30 220                  # OK
+tap 22 229                  # OK: back to the day
+
+# A to-do item: added to todo.json and selected.
+bt receive todo Order\sparts {"text":\s"Order\sparts",\s"done":\sfalse,\s"priority":\s2}
+wait 50
+tap 30 220                  # Yes
+wait 100
+check beam_todo_list_$THEME
+tap 100 28                  # open it
+key menu
+tap 40 40                   # Record > Beam Item
+wait 50
+check beam_todo_pick_$THEME
+tap 28 224                  # Send
+wait 50
+bt sent todo {"text": "Order parts", "done": false, "priority": 2}

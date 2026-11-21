@@ -16,12 +16,13 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/tz.h"
+#include "os/beam.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 
 #define TAG "todo"
 
-enum { CMD_NEW = 1, CMD_PURGE, CMD_DELETE, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_PURGE, CMD_DELETE, CMD_BEAM, CMD_ABOUT };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -122,8 +123,9 @@ static ui_widget_t s_item_w[] = {
     {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
 };
 
-static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'}};
-static const ui_menu_t s_item_menus[] = {{"Record", s_item_rec, 1}, {"Options", s_opt_items, 1}};
+static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'},
+                                            {CMD_BEAM, "Beam Item", 'B'}};
+static const ui_menu_t s_item_menus[] = {{"Record", s_item_rec, 2}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_item_menubar = {s_item_menus, 2};
 
 static ui_form_t s_item_form = {
@@ -353,6 +355,68 @@ static void new_item(void)
     show_item(-1);
 }
 
+/* ---- Beaming --------------------------------------------------------------------------- */
+
+static int s_open = -1; /* an item just beamed here: select it at start */
+
+static int fill_item(char *out, int cap, void *ctx)
+{
+    return todo_db_format(ctx, out, cap);
+}
+
+/* Beams the item as it stands in the form (saved or not). */
+static void beam_item(void)
+{
+    if (s_form != &s_item_form) {
+        return;
+    }
+    todo_t t;
+    memset(&t, 0, sizeof(t));
+    if (s_cur >= 0) {
+        t = *todo_db_get(s_cur);
+    }
+    snprintf(t.text, sizeof(t.text), "%s", s_desc);
+    for (char *p = t.text; *p; p++) {
+        if (*p == '\n') {
+            *p = ' ';
+        }
+    }
+    if (strspn(t.text, " ") == strlen(t.text)) {
+        ui_alert(UI_ALERT_INFO, "Beam Item", "Write the item first.", "OK");
+        return;
+    }
+    t.priority = (uint8_t)edit_priority();
+    t.due = s_edit_due;
+    beam_send_fill(BEAM_TODO, t.text, fill_item, &t);
+}
+
+/* An item beamed here (beam.h): added to the list, selected when To Do starts. */
+static bool todo_receive(const char *body, int len)
+{
+    todo_t t;
+    if (!todo_db_parse(body, len, &t)) {
+        ui_alert(UI_ALERT_ERROR, "Beam", "The item could not be read.", "OK");
+        return false;
+    }
+    if (!todo_db_init() || (todo_db_load(), !todo_db_writable())) {
+        ui_alert(UI_ALERT_ERROR, "Beam", "todo.json cannot be changed right now.", "OK");
+        return false;
+    }
+    int at = todo_db_add(&t);
+    if (at < 0 || todo_db_save() < 0) {
+        ui_alert(UI_ALERT_ERROR, "Beam", "The item could not be saved. The list may be full.",
+                 "OK");
+        return false;
+    }
+    s_open = at;
+    return true;
+}
+
+void todo_beam_setup(void)
+{
+    beam_register(BEAM_TODO, &todo_app, todo_receive);
+}
+
 /* ---- App ------------------------------------------------------------------------------- */
 
 static void todo_start(void)
@@ -364,7 +428,8 @@ static void todo_start(void)
     }
     todo_db_load();
     s_table.top = 0;
-    show_list(-1);
+    show_list(s_open);
+    s_open = -1;
     if (!todo_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "To Do List",
                  "todo.json could not be read. The list is read-only until the file is fixed.",
@@ -389,6 +454,9 @@ static void todo_handle(const evt_t *e)
             break;
         case CMD_DELETE:
             item_delete();
+            break;
+        case CMD_BEAM:
+            beam_item();
             break;
         case CMD_PURGE:
             if (todo_db_writable() &&

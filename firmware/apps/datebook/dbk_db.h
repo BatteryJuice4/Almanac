@@ -91,6 +91,15 @@ bool dbk_db_set_text(int i, const char *summary, const char *note);
 int dbk_db_add(const dbk_event_t *e, const char *summary, const char *note);
 /* Removes an event; for a repeating one, also its moved dates (same UID). */
 void dbk_db_remove(int i);
+
+/* Beaming: event i as an iCalendar object (its VTIMEZONE, the event, and the moved dates
+ * of its series), unchanged events byte for byte. Returns the length, or -1 if it does
+ * not fit in cap. */
+int dbk_db_export(int i, char *out, int cap);
+/* Adds a received calendar's events (and the VTIMEZONEs the file lacks) to the file,
+ * before its END:VCALENDAR. An event whose UID is already in the file gets a new UID.
+ * No database needed. The event's UID goes to uid_out. 0 or an error. */
+int dbk_db_import(const char *text, int len, char *uid_out, int uid_cap);
 /* Leaves out the date of a repeating event shown on local day `day`. */
 bool dbk_db_exclude(int i, int32_t day);
 

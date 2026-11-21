@@ -5,19 +5,24 @@ over Bluetooth Low Energy, the way older PDAs beamed over infrared. Version 1 is
 described here. Change it only in ways older devices ignore (see "Compatibility").
 
 Code: `firmware/os/beam.c` (format, sending dialog, receiving) and
-`firmware/board/bt_pico.c` (Bluetooth transport). Tests: `tests/unit/test_beam.c`,
-`tests/ui/bluetooth.txt`.
+`firmware/board/bt_pico.c` (Bluetooth transport). Each app exports and imports its own
+records (`addr_db_export/import`, `dbk_db_export/import`, `todo_db_format/parse`). Tests:
+`tests/unit/test_beam.c`, the beaming parts of `test_address.c`, `test_datebook.c` and
+`test_todo.c`, and `tests/ui/bluetooth.txt` (memos) and `tests/ui/beam.txt` (the rest).
 
 ## What the user sees
 
-- **Sending:** an app's Record menu ▸ Beam ... If Bluetooth is off, the app offers to
+- **Sending:** Memo Pad ▸ Record ▸ Beam Memo, Address (a card's view or edit screen) ▸
+  Record ▸ Beam Address, Date Book's Event Details ▸ Record ▸ Beam Event, To Do's item
+  form ▸ Record ▸ Beam Item. If Bluetooth is off, the app offers to
   turn it on. It then lists the Pico PDAs nearby, the user picks one and taps Send. The
   sender reports "Sent" once the other device has the whole record, before its user
   answers.
 - **Receiving:** while Bluetooth is on, any app can be interrupted by "Accept the memo
   "Lunch?" from Sam's PDA into Memo Pad?". Yes stops the current app (it saves first),
   stores the record, and opens it in its app. No discards it. Until the question is
-  answered, other beams get "busy".
+  answered, other beams get "busy". A contact opens on its card, an event shows its day
+  in Date Book, a to-do item is added to the list.
 
 ## Bluetooth transport
 
@@ -76,9 +81,18 @@ milk, eggs
 | Kind | Body |
 |---|---|
 | memo | The memo's Markdown text |
-| contact | One vCard 3.0 (`BEGIN:VCARD` … `END:VCARD`). *Not implemented yet* |
-| event | One iCalendar object with one VEVENT. *Not implemented yet* |
-| todo | One to-do as a JSON object, as in `todo.json`. *Not implemented yet* |
+| contact | Exactly one vCard (`BEGIN:VCARD` … `END:VCARD`), as stored in `contacts.vcf` (any version the Address Book reads). An unchanged card is sent byte for byte, photo and unknown lines included |
+| event | One iCalendar object: `BEGIN:VCALENDAR`, the `VTIMEZONE` of the event's zone if it has one, the `VEVENT`, and any other `VEVENT`s with the same UID (moved dates of a repeating event), `END:VCALENDAR` |
+| todo | One to-do as a JSON object, as in `todo.json` (`text`, `done`, `priority`, optional `due`) |
+
+Receiving:
+
+- **contact:** refused unless it is exactly one card. Appended to `contacts.vcf`.
+- **event:** the `VEVENT`s, and any `VTIMEZONE` whose TZID the file does not have yet,
+  go in before the file's last `END:VCALENDAR` (a new calendar if there is no file).
+  The rest of the file is kept byte for byte. If the event's UID is already in the
+  file, the copy's UID gets `-beam<time>` added, so the two stay separate events.
+- **todo:** refused unless it is an object with non-empty `text`. Added to `todo.json`.
 
 ## Compatibility
 

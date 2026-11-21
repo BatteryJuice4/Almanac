@@ -32,6 +32,13 @@ void beam_register(beam_kind_t kind, const os_app_t *app, beam_store_fn store);
  */
 bool beam_send(beam_kind_t kind, const char *title, const char *body, int len);
 
+/* Writes a record's body into out (cap bytes). Returns its length, or -1 if it does not
+ * fit. Called once to check the size and again for each attempt to send. */
+typedef int (*beam_fill_fn)(char *out, int cap, void *ctx);
+
+/* Like beam_send(), for records written straight into the beam buffer. */
+bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx);
+
 /* Builds a beam into buf (exposed for tests). Returns its length, or -1 if too big. */
 int beam_build(uint8_t *buf, int cap, beam_kind_t kind, const char *title, const char *from,
                const char *body, int len);

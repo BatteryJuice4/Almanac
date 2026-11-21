@@ -59,6 +59,8 @@ typedef struct {
     int n;   /* bytes buffered */
     char path[HAL_FS_PATH_MAX];
     char buf[256];
+    char *mem; /* memory writer (fs_writer_open_mem): the target, else NULL */
+    int mem_cap, mem_len;
 } fs_writer_t;
 
 int fs_writer_open(fs_writer_t *w, const char *path);
@@ -69,6 +71,15 @@ void fs_writer_printf(fs_writer_t *w, const char *fmt, ...) __attribute__((forma
  * is then left untouched). */
 int fs_writer_commit(fs_writer_t *w);
 void fs_writer_abort(fs_writer_t *w);
+
+/* A writer into memory instead of a file, so code that writes records to files can also
+ * write one into a buffer (beaming). Running out of room is an error (HAL_FS_ENOSPC). */
+void fs_writer_open_mem(fs_writer_t *w, char *out, int cap);
+int fs_writer_mem_end(fs_writer_t *w); /* the length written, or the first error */
+
+/* Copies the whole file at `path` into w. Returns its last byte (so the caller can add a
+ * missing line break; '\n' for an empty file), or an error (HAL_FS_ENOENT if absent). */
+int fs_writer_copy_file(fs_writer_t *w, const char *path);
 
 /* Writes a whole file power-safely. */
 int fs_write_file(const char *path, const char *data, int len);

@@ -7,7 +7,8 @@
  * the up/down buttons step a day (a month in month view).
  *
  * Every change is saved at once to data/datebook.ics (dbk_db.c), and the system alarm is
- * re-armed for the next reminder.
+ * re-armed for the next reminder. Event Details > Record > Beam Event sends the event to
+ * another Pico PDA; an event beamed here is added and its day shown.
  */
 #include "apps/datebook/datebook.h"
 
@@ -18,6 +19,7 @@
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/beam.h"
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/form.h"
@@ -25,7 +27,7 @@
 
 #define TAG "datebook"
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_GOTO, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_GOTO, CMD_ABOUT };
 
 #define ROW_H      16
 #define LIST_Y     19
@@ -490,8 +492,9 @@ static ui_widget_t s_ev_w[] = {
     {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
 };
 
-static const ui_menu_item_t s_ev_rec[] = {{CMD_DELETE, "Delete Event...", 'D'}};
-static const ui_menu_t s_ev_menus[] = {{"Record", s_ev_rec, 1}, {"Options", s_opt_items + 1, 1}};
+static const ui_menu_item_t s_ev_rec[] = {{CMD_DELETE, "Delete Event...", 'D'},
+                                          {CMD_BEAM, "Beam Event", 'B'}};
+static const ui_menu_t s_ev_menus[] = {{"Record", s_ev_rec, 2}, {"Options", s_opt_items + 1, 1}};
 static const ui_menubar_t s_ev_menubar = {s_ev_menus, 2};
 
 static ui_form_t s_ev_form = {
@@ -743,6 +746,44 @@ static void goto_date(void)
     }
 }
 
+static char s_open_uid[96]; /* an event just beamed here: show its day at start */
+
+static int fill_event(char *out, int cap, void *ctx)
+{
+    return dbk_db_export(*(const int *)ctx, out, cap);
+}
+
+static void beam_event(void)
+{
+    if (s_form != &s_ev_form) {
+        return;
+    }
+    if (s_cur < 0) {
+        ui_alert(UI_ALERT_INFO, "Beam Event", "Tap OK to save the event first.", "OK");
+        return;
+    }
+    int i = s_cur;
+    const char *title = dbk_db_text(i, DBK_T_SUMMARY);
+    beam_send_fill(BEAM_EVENT, title[0] ? title : "Event", fill_event, &i);
+}
+
+/* An event beamed here (beam.h): added to datebook.ics, its day shown at start. */
+static bool datebook_receive(const char *body, int len)
+{
+    if (dbk_db_import(body, len, s_open_uid, sizeof(s_open_uid)) < 0) {
+        s_open_uid[0] = '\0';
+        ui_alert(UI_ALERT_ERROR, "Beam", "The event could not be saved.", "OK");
+        return false;
+    }
+    dbk_arm_alarm(); /* it may have a reminder */
+    return true;
+}
+
+void datebook_beam_setup(void)
+{
+    beam_register(BEAM_EVENT, &datebook_app, datebook_receive);
+}
+
 static void datebook_start(void)
 {
     s_desc = os_app_alloc(DBK_TEXT_MAX);
@@ -756,7 +797,17 @@ static void datebook_start(void)
     s_note_field.buf = s_note;
     dbk_db_load();
     s_cur = -1;
-    show_day(today());
+    int32_t first = today();
+    for (int i = 0; s_open_uid[0] && i < dbk_db_count(); i++) {
+        if (!strcmp(dbk_db_text(i, DBK_T_UID), s_open_uid)) {
+            dbk_event_t e = *dbk_db_get(i);
+            dbk_to_local(&e);
+            first = e.day;
+            break;
+        }
+    }
+    s_open_uid[0] = '\0';
+    show_day(first);
     if (!dbk_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "Date Book",
                  "datebook.ics could not be read in full. The date book is read-only until "
@@ -786,6 +837,9 @@ static void datebook_handle(const evt_t *e)
             break;
         case CMD_DELETE:
             ev_delete();
+            break;
+        case CMD_BEAM:
+            beam_event();
             break;
         case CMD_GOTO:
             if (s_form != &s_ev_form) {

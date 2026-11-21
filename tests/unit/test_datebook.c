@@ -22,115 +22,113 @@ static int find(const char *summary)
     return -1;
 }
 
-static const char *s_file =
-    "BEGIN:VCALENDAR\r\n"
-    "VERSION:2.0\r\n"
-    "PRODID:-//Example//Desk Calendar//EN\r\n"
-    "X-WR-CALNAME:Work\r\n"
-    "BEGIN:VTIMEZONE\r\n"
-    "TZID:Europe/Berlin\r\n"
-    "END:VTIMEZONE\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:a1@example\r\n"
-    "DTSTAMP:20261101T120000Z\r\n"
-    "DTSTART;TZID=Europe/Berlin:20261120T090000\r\n"
-    "DTEND;TZID=Europe/Berlin:20261120T103000\r\n"
-    "SUMMARY:Design review\\, part 2\r\n"
-    "LOCATION:Room 4\r\n"
-    "DESCRIPTION:Bring the\\nenclosure samples\r\n"
-    "BEGIN:VALARM\r\n"
-    "ACTION:DISPLAY\r\n"
-    "TRIGGER:-PT15M\r\n"
-    "END:VALARM\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:a2@example\r\n"
-    "DTSTART;VALUE=DATE:20261123\r\n"
-    "DTEND;VALUE=DATE:20261126\r\n"
-    "SUMMARY:Trade show\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:a3@example\r\n"
-    "DTSTART:20261102T080000\r\n"
-    "DURATION:PT30M\r\n"
-    "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\n"
-    "EXDATE:20261104T080000\r\n"
-    "SUMMARY:Stand-up\r\n"
-    "BEGIN:VALARM\r\n"
-    "TRIGGER;RELATED=END:PT0S\r\n"
-    "ACTION:AUDIO\r\n"
-    "END:VALARM\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VTODO\r\n"
-    "SUMMARY:not an event\r\n"
-    "END:VTODO\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:a4@example\r\n"
-    "DTSTART;VALUE=DATE:20240229\r\n"
-    "RRULE:FREQ=YEARLY\r\n"
-    "SUMMARY:Leap day\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:a5@example\r\n"
-    "DTSTART:20261110T183000Z\r\n"
-    "DTEND:20261110T193000Z\r\n"
-    "RRULE:FREQ=MONTHLY;BYDAY=-1TU;UNTIL=20270301\r\n"
-    "SUMMARY:Club night\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:a6@example\r\n"
-    "DTSTART:20261105T120000\r\n"
-    "RRULE:FREQ=MONTHLY;BYSETPOS=1;BYDAY=TH\r\n"
-    "SUMMARY:Odd rule\r\n"
-    "END:VEVENT\r\n"
-    "END:VCALENDAR\r\n";
+static const char *s_file = "BEGIN:VCALENDAR\r\n"
+                            "VERSION:2.0\r\n"
+                            "PRODID:-//Example//Desk Calendar//EN\r\n"
+                            "X-WR-CALNAME:Work\r\n"
+                            "BEGIN:VTIMEZONE\r\n"
+                            "TZID:Europe/Berlin\r\n"
+                            "END:VTIMEZONE\r\n"
+                            "BEGIN:VEVENT\r\n"
+                            "UID:a1@example\r\n"
+                            "DTSTAMP:20261101T120000Z\r\n"
+                            "DTSTART;TZID=Europe/Berlin:20261120T090000\r\n"
+                            "DTEND;TZID=Europe/Berlin:20261120T103000\r\n"
+                            "SUMMARY:Design review\\, part 2\r\n"
+                            "LOCATION:Room 4\r\n"
+                            "DESCRIPTION:Bring the\\nenclosure samples\r\n"
+                            "BEGIN:VALARM\r\n"
+                            "ACTION:DISPLAY\r\n"
+                            "TRIGGER:-PT15M\r\n"
+                            "END:VALARM\r\n"
+                            "END:VEVENT\r\n"
+                            "BEGIN:VEVENT\r\n"
+                            "UID:a2@example\r\n"
+                            "DTSTART;VALUE=DATE:20261123\r\n"
+                            "DTEND;VALUE=DATE:20261126\r\n"
+                            "SUMMARY:Trade show\r\n"
+                            "END:VEVENT\r\n"
+                            "BEGIN:VEVENT\r\n"
+                            "UID:a3@example\r\n"
+                            "DTSTART:20261102T080000\r\n"
+                            "DURATION:PT30M\r\n"
+                            "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\n"
+                            "EXDATE:20261104T080000\r\n"
+                            "SUMMARY:Stand-up\r\n"
+                            "BEGIN:VALARM\r\n"
+                            "TRIGGER;RELATED=END:PT0S\r\n"
+                            "ACTION:AUDIO\r\n"
+                            "END:VALARM\r\n"
+                            "END:VEVENT\r\n"
+                            "BEGIN:VTODO\r\n"
+                            "SUMMARY:not an event\r\n"
+                            "END:VTODO\r\n"
+                            "BEGIN:VEVENT\r\n"
+                            "UID:a4@example\r\n"
+                            "DTSTART;VALUE=DATE:20240229\r\n"
+                            "RRULE:FREQ=YEARLY\r\n"
+                            "SUMMARY:Leap day\r\n"
+                            "END:VEVENT\r\n"
+                            "BEGIN:VEVENT\r\n"
+                            "UID:a5@example\r\n"
+                            "DTSTART:20261110T183000Z\r\n"
+                            "DTEND:20261110T193000Z\r\n"
+                            "RRULE:FREQ=MONTHLY;BYDAY=-1TU;UNTIL=20270301\r\n"
+                            "SUMMARY:Club night\r\n"
+                            "END:VEVENT\r\n"
+                            "BEGIN:VEVENT\r\n"
+                            "UID:a6@example\r\n"
+                            "DTSTART:20261105T120000\r\n"
+                            "RRULE:FREQ=MONTHLY;BYSETPOS=1;BYDAY=TH\r\n"
+                            "SUMMARY:Odd rule\r\n"
+                            "END:VEVENT\r\n"
+                            "END:VCALENDAR\r\n";
 
-static const char *s_zoned =
-    "BEGIN:VCALENDAR\r\n"
-    "VERSION:2.0\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:z1\r\n"
-    "DTSTART;TZID=\"Eastern Standard Time\":20261117T090000\r\n"
-    "DTEND;TZID=\"Eastern Standard Time\":20261117T100000\r\n"
-    "RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20261222T140000Z\r\n"
-    "EXDATE;TZID=\"Eastern Standard Time\":20261201T090000\r\n"
-    "RDATE;TZID=\"Eastern Standard Time\":20261119T090000\r\n"
-    "SUMMARY:NY call\r\n"
-    "BEGIN:VALARM\r\n"
-    "ACTION:DISPLAY\r\n"
-    "TRIGGER:-PT10M\r\n"
-    "END:VALARM\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:z1\r\n"
-    "RECURRENCE-ID;TZID=\"Eastern Standard Time\":20261124T090000\r\n"
-    "DTSTART;TZID=\"Eastern Standard Time\":20261124T113000\r\n"
-    "DTEND;TZID=\"Eastern Standard Time\":20261124T123000\r\n"
-    "SUMMARY:NY call (moved)\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VEVENT\r\n"
-    "UID:z2\r\n"
-    "DTSTART;TZID=America/New_York:20270302T090000\r\n"
-    "DURATION:PT1H\r\n"
-    "RRULE:FREQ=WEEKLY;COUNT=5\r\n"
-    "SUMMARY:Spring call\r\n"
-    "END:VEVENT\r\n"
-    "BEGIN:VTIMEZONE\r\n"
-    "TZID:Eastern Standard Time\r\n"
-    "BEGIN:STANDARD\r\n"
-    "DTSTART:16010101T020000\r\n"
-    "TZOFFSETFROM:-0400\r\n"
-    "TZOFFSETTO:-0500\r\n"
-    "RRULE:FREQ=YEARLY;BYDAY=1SU;BYMONTH=11\r\n"
-    "END:STANDARD\r\n"
-    "BEGIN:DAYLIGHT\r\n"
-    "DTSTART:16010101T020000\r\n"
-    "TZOFFSETFROM:-0500\r\n"
-    "TZOFFSETTO:-0400\r\n"
-    "RRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\n"
-    "END:DAYLIGHT\r\n"
-    "END:VTIMEZONE\r\n"
-    "END:VCALENDAR\r\n";
+static const char *s_zoned = "BEGIN:VCALENDAR\r\n"
+                             "VERSION:2.0\r\n"
+                             "BEGIN:VEVENT\r\n"
+                             "UID:z1\r\n"
+                             "DTSTART;TZID=\"Eastern Standard Time\":20261117T090000\r\n"
+                             "DTEND;TZID=\"Eastern Standard Time\":20261117T100000\r\n"
+                             "RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20261222T140000Z\r\n"
+                             "EXDATE;TZID=\"Eastern Standard Time\":20261201T090000\r\n"
+                             "RDATE;TZID=\"Eastern Standard Time\":20261119T090000\r\n"
+                             "SUMMARY:NY call\r\n"
+                             "BEGIN:VALARM\r\n"
+                             "ACTION:DISPLAY\r\n"
+                             "TRIGGER:-PT10M\r\n"
+                             "END:VALARM\r\n"
+                             "END:VEVENT\r\n"
+                             "BEGIN:VEVENT\r\n"
+                             "UID:z1\r\n"
+                             "RECURRENCE-ID;TZID=\"Eastern Standard Time\":20261124T090000\r\n"
+                             "DTSTART;TZID=\"Eastern Standard Time\":20261124T113000\r\n"
+                             "DTEND;TZID=\"Eastern Standard Time\":20261124T123000\r\n"
+                             "SUMMARY:NY call (moved)\r\n"
+                             "END:VEVENT\r\n"
+                             "BEGIN:VEVENT\r\n"
+                             "UID:z2\r\n"
+                             "DTSTART;TZID=America/New_York:20270302T090000\r\n"
+                             "DURATION:PT1H\r\n"
+                             "RRULE:FREQ=WEEKLY;COUNT=5\r\n"
+                             "SUMMARY:Spring call\r\n"
+                             "END:VEVENT\r\n"
+                             "BEGIN:VTIMEZONE\r\n"
+                             "TZID:Eastern Standard Time\r\n"
+                             "BEGIN:STANDARD\r\n"
+                             "DTSTART:16010101T020000\r\n"
+                             "TZOFFSETFROM:-0400\r\n"
+                             "TZOFFSETTO:-0500\r\n"
+                             "RRULE:FREQ=YEARLY;BYDAY=1SU;BYMONTH=11\r\n"
+                             "END:STANDARD\r\n"
+                             "BEGIN:DAYLIGHT\r\n"
+                             "DTSTART:16010101T020000\r\n"
+                             "TZOFFSETFROM:-0500\r\n"
+                             "TZOFFSETTO:-0400\r\n"
+                             "RRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\n"
+                             "END:DAYLIGHT\r\n"
+                             "END:VTIMEZONE\r\n"
+                             "END:VCALENDAR\r\n";
 
 static int16_t local_start(int ev, int32_t day)
 {
@@ -266,6 +264,67 @@ static void test_zones(void)
     tz_set_device(tz_find("Europe/Berlin"));
 }
 
+static int count(const char *hay, const char *needle)
+{
+    int n = 0;
+    for (const char *p = hay; (p = strstr(p, needle)) != NULL; p++) {
+        n++;
+    }
+    return n;
+}
+
+/* Beaming: one event as a calendar (with its zone); importing adds it to the file. */
+static void test_beam(void)
+{
+    CHECK_EQ(fs_write_file(DBK_FILE, s_file, (int)strlen(s_file)), 0);
+    dbk_db_load();
+    int before = dbk_db_count();
+    int i = find("Design review, part 2");
+    CHECK(i >= 0);
+    static char ev[4096], out[16384];
+    int n = dbk_db_export(i, ev, sizeof(ev) - 1);
+    CHECK(n > 0);
+    ev[n] = '\0';
+    CHECK(!strncmp(ev, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n", 30));
+    CHECK(strstr(ev, "BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\n"));
+    CHECK(strstr(ev, "UID:a1@example\r\n") && strstr(ev, "TRIGGER:-PT15M\r\n"));
+    CHECK(strstr(ev, "Trade show") == NULL);
+    CHECK(!strcmp(ev + n - 15, "END:VCALENDAR\r\n"));
+    CHECK_EQ(dbk_db_export(i, ev, 60), -1);
+
+    /* Into the same file: a new UID, and the zone is not added twice. */
+    n = dbk_db_export(i, ev, sizeof(ev) - 1);
+    char uid[96];
+    CHECK_EQ(dbk_db_import(ev, n, uid, sizeof(uid)), 0);
+    CHECK(!strncmp(uid, "a1@example-beam", 15));
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK_EQ(count(out, "BEGIN:VTIMEZONE"), 1);
+    CHECK_EQ(count(out, "END:VCALENDAR"), 1);
+    CHECK(strstr(out, "X-WR-CALNAME:Work\r\n")); /* the rest of the file is kept */
+    CHECK_EQ(dbk_db_load(), before + 1);
+    int found = -1;
+    for (int k = 0; k < dbk_db_count(); k++) {
+        if (!strcmp(dbk_db_text(k, DBK_T_UID), uid)) {
+            found = k;
+        }
+    }
+    CHECK(found >= 0);
+    CHECK(!strcmp(dbk_db_text(found, DBK_T_SUMMARY), "Design review, part 2"));
+
+    /* No file yet: a whole calendar is written. */
+    hal_fs_remove(DBK_FILE);
+    CHECK_EQ(dbk_db_import(ev, n, uid, sizeof(uid)), 0);
+    CHECK(!strcmp(uid, "a1@example"));
+    CHECK_EQ(dbk_db_load(), 1);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK_EQ(count(out, "BEGIN:VTIMEZONE"), 1);
+    CHECK(dbk_db_writable());
+
+    CHECK_EQ(dbk_db_import("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n", 32, NULL, 0),
+             HAL_FS_EINVAL); /* no event */
+    CHECK_EQ(dbk_db_import("hello", 5, NULL, 0), HAL_FS_EINVAL);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -393,7 +452,8 @@ int main(int argc, char **argv)
     CHECK(strstr(out, "TRIGGER:-PT15M\r\n"));
     CHECK(strstr(out, "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=6\r\nEXDATE:20261104T080000,"
                       "20261109T080000\r\n"));
-    CHECK(strstr(out, "BEGIN:VALARM\r\nTRIGGER;RELATED=END:PT0S\r\nACTION:AUDIO\r\nEND:VALARM\r\n"));
+    CHECK(
+        strstr(out, "BEGIN:VALARM\r\nTRIGGER;RELATED=END:PT0S\r\nACTION:AUDIO\r\nEND:VALARM\r\n"));
     CHECK(strstr(out, "SUMMARY:Breakfast\r\n"));
     CHECK(strstr(out, "TRIGGER:-PT5M\r\n"));
     CHECK(strstr(out, "END:VCALENDAR\r\n"));
@@ -449,5 +509,6 @@ int main(int argc, char **argv)
     dbk_db_load();
     CHECK(!dbk_db_writable());
 
+    test_beam();
     TEST_MAIN_END();
 }

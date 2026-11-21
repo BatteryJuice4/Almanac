@@ -45,4 +45,9 @@ int todo_db_resort(int i);
 /* Removes completed items; returns how many. */
 int todo_db_purge_done(void);
 
+/* Beaming: one item as a JSON object (as in the file). Returns the length, or -1. */
+int todo_db_format(const todo_t *t, char *out, int cap);
+/* Parses one received item. False if it is not an item with text. */
+bool todo_db_parse(const char *text, int len, todo_t *out);
+
 #endif
