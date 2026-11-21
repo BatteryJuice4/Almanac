@@ -77,6 +77,8 @@ of earlier input.
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |
 | `ir nec HEX` / `ir raw US...` | A remote sends a NEC code (e.g. `0x20DF10EF`) or raw mark/space microseconds to the IR receiver; it arrives only while the receiver is on (IR Remote's Learn screen) |
 | `ir sent HEX` / `ir sent N` / `ir sent none` | Fail unless the last code sent was that NEC code, had N timings, or nothing was sent |
+| `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range |
+| `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

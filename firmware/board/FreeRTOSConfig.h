@@ -33,12 +33,13 @@
 #define configUSE_TIME_SLICING                  1
 #define configUSE_NEWLIB_REENTRANT              0
 #define configENABLE_BACKWARD_COMPATIBILITY     0
+#define portTICK_RATE_MS portTICK_PERIOD_MS /* old name, still used by lwIP's FreeRTOS port */
 #define configNUM_THREAD_LOCAL_STORAGE_POINTERS 5
 
 /* Memory. Drivers and ISRs never allocate; tasks are created at boot. */
 #define configSUPPORT_STATIC_ALLOCATION  0
 #define configSUPPORT_DYNAMIC_ALLOCATION 1
-#define configTOTAL_HEAP_SIZE            (88 * 1024) /* 56 KB of it is the UI task's stack */
+#define configTOTAL_HEAP_SIZE            (100 * 1024) /* UI stack 56 KB; Wi-Fi tasks ~11 KB */
 #define configAPPLICATION_ALLOCATED_HEAP 0
 #define configSTACK_DEPTH_TYPE           uint32_t
 

@@ -45,6 +45,7 @@ add_executable(pda
     board/sd_pico.c
     board/usb_pico.c
     board/ir_pico.c
+    board/wifi_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -53,6 +54,7 @@ target_include_directories(pda PRIVATE
     ${PDA_SHARED_INCLUDE_DIRS}
     ${CMAKE_CURRENT_LIST_DIR}/board
     ${CMAKE_CURRENT_LIST_DIR}/board/usb   # tusb_config.h
+    ${CMAKE_CURRENT_LIST_DIR}/board/net   # lwipopts.h
     ${PDA_ROOT}/third_party/littlefs
 )
 
@@ -88,6 +90,8 @@ target_link_libraries(pda PRIVATE
     tinyusb_device      # USB runs in our own task (board/usb_pico.c)
     pico_usb_reset
     pico_unique_id
+    pico_cyw43_arch_lwip_sys_freertos  # Wi-Fi (board/wifi_pico.c)
+    pico_lwip_sntp
 )
 
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)

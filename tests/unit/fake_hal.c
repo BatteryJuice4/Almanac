@@ -117,3 +117,34 @@ int hal_ir_learned(hal_ir_code_t *out)
     (void)out;
     return 0;
 }
+
+void hal_wifi_on(void) {}
+void hal_wifi_off(void) {}
+int hal_wifi_state(void)
+{
+    return HAL_WIFI_OFF;
+}
+void hal_wifi_scan(void) {}
+int hal_wifi_networks(hal_wifi_net_t *out, int cap)
+{
+    (void)out;
+    (void)cap;
+    return 0;
+}
+void hal_wifi_connect(const char *ssid, const char *password)
+{
+    (void)ssid;
+    (void)password;
+}
+void hal_wifi_disconnect(void) {}
+bool hal_wifi_address(char *out, int cap)
+{
+    (void)out;
+    (void)cap;
+    return false;
+}
+void hal_wifi_get_time(void) {}
+int64_t hal_wifi_time(void)
+{
+    return 0;
+}

@@ -47,6 +47,8 @@ static void cmd_help(void)
            "  cat <file>      print a file\n"
            "  sdbench         write and read a 2 MB file on the card; prints KB/s\n"
            "  irsend <hex>    send a NEC code on the IR LED (e.g. 0x20DF10EF)\n"
+           "  wifi on|off|scan|leave|time   radio power, scan, leave, ask the time\n"
+           "  wifi join <ssid> [password]   join (names without spaces); results are logged\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -147,6 +149,32 @@ static void cmd_sdbench(void)
            (unsigned long long)(t2 - t1), (unsigned long long)(kb * 1000ull / (t2 - t1 + 1)));
 }
 
+/* Wi-Fi bring-up without a display: the driver logs every result. */
+static void cmd_wifi(int argc, char **argv)
+{
+    static const char *const states[] = {"off",      "starting",   "ready",
+                                         "scanning", "connecting", "connected"};
+    const char *sub = argv[1];
+    if (!strcmp(sub, "on")) {
+        hal_wifi_on();
+    } else if (!strcmp(sub, "off")) {
+        hal_wifi_off();
+    } else if (!strcmp(sub, "scan")) {
+        hal_wifi_scan();
+    } else if (!strcmp(sub, "leave")) {
+        hal_wifi_disconnect();
+    } else if (!strcmp(sub, "time")) {
+        hal_wifi_get_time();
+    } else if (!strcmp(sub, "join") && argc >= 3) {
+        hal_wifi_connect(argv[2], argc > 3 ? argv[3] : "");
+    } else {
+        printf("usage: wifi on|off|scan|leave|time, wifi join <ssid> [password]\n");
+        return;
+    }
+    int st = hal_wifi_state();
+    printf("wifi: queued (now %s)\n", st >= 0 && st <= HAL_WIFI_CONNECTED ? states[st] : "?");
+}
+
 static void run_command(char *line)
 {
     char *argv[4] = {0};
@@ -161,6 +189,8 @@ static void run_command(char *line)
         cmd_help();
     } else if (!strcmp(argv[0], "status")) {
         cmd_status();
+    } else if (!strcmp(argv[0], "sleep") && argc == 2 && hal_wifi_state() != HAL_WIFI_OFF) {
+        printf("Wi-Fi is on: `wifi off` first\n");
     } else if (!strcmp(argv[0], "sleep") && argc == 2) {
         int rc = pwr_pstate_sleep_ms((uint32_t)strtoul(argv[1], NULL, 0));
         printf("sleep failed: %d\n", rc);
@@ -192,6 +222,8 @@ static void run_command(char *line)
         static hal_ir_code_t code;
         ir_nec_encode((uint32_t)strtoul(argv[1], NULL, 16), &code);
         printf(hal_ir_send(&code) ? "sent\n" : "IR busy or unavailable\n");
+    } else if (!strcmp(argv[0], "wifi") && argc >= 2) {
+        cmd_wifi(argc, argv);
     } else if (!strcmp(argv[0], "sdbench")) {
         cmd_sdbench();
     } else if (!strcmp(argv[0], "cat") && argc == 2) {

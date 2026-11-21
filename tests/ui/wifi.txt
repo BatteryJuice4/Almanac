@@ -1,0 +1,35 @@
+# themes: both
+# Wi-Fi: opened from Settings, the radio comes on and scans; a wrong password is
+# refused; the right one connects and is remembered; Set Clock sets the RTC from a time
+# server; leaving turns the radio off; next time it rejoins by itself.
+app settings
+wait 100
+check wifi_settings_$THEME
+wifi radio off
+tap 114 126                 # Wi-Fi...
+wait 100
+wifi radio on
+check wifi_scan_$THEME
+tap 60 74                   # HomeNet
+tap 138 224                 # Connect: it is secured
+check wifi_password_$THEME
+type wrong\n
+wait 50
+check wifi_badpass_$THEME
+tap 30 220                  # OK
+tap 138 224
+type secret123\n
+wait 50
+check wifi_connected_$THEME
+tap 206 224                 # Set Clock
+wait 50
+check wifi_clock_$THEME
+tap 28 224                  # Done: back to Settings, radio off
+wait 100
+wifi radio off
+tap 114 126                 # again: it rejoins HomeNet by itself
+wait 100
+check wifi_auto_$THEME
+key home
+wait 100
+wifi radio off

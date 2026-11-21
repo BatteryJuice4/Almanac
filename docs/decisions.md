@@ -2,6 +2,33 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-20 — Phase 7 Wi-Fi bring-up
+
+- **Stack:** the Pico SDK's `pico_cyw43_arch_lwip_sys_freertos` (CYW43439 driver + lwIP
+  on FreeRTOS), the supported path for this chip, which is the same on the Pico 2 W and
+  the RM2. Options in `firmware/board/net/lwipopts.h`: IPv4, DHCP, DNS, UDP/TCP, SNTP; no
+  sockets API yet. Small pools (6 packet buffers, 6 KB heap); fine for scans, joining and
+  SNTP, to be raised when an app needs throughput.
+- **Power (§3):** the radio is on only while the Wi-Fi screen (Settings ▸ Wi-Fi...) is
+  open, or between console `wifi on` and `wifi off`. Off is `cyw43_arch_deinit()`, which
+  drives WL_REG_ON low. Console `sleep` refuses to run with the radio on. Later apps that
+  need the network will hold it on through an OS call, not by leaving it on.
+- **Threads and memory:** HAL calls only queue commands; a "wifi" task on core 1 does the
+  slow work and posts EVT_WIFI. The cyw43 task (pinned to core 1) and lwIP's thread are
+  created once on the first power-on and kept (lwIP cannot be shut down), so the
+  FreeRTOS heap (raised 88 -> 100 KB) is used once and never freed. Cost: flash +310 KB
+  (most of it the radio firmware), SRAM +36 KB in all; data+bss is now ~469 KB of 520 KB.
+  **SRAM is now the tight resource on the Pico 2 W**; Rev 1's PSRAM is meant to take the
+  128 KB Lua arena and the 48 KB app heap.
+- **Security:** WPA/WPA2 (CYW43_AUTH_WPA2_MIXED_PSK) and open networks. WPA3-only networks
+  are not supported yet. The remembered network's password is stored in plain text in
+  `/flash/settings.json` (internal flash, not on the card the PC sees). Encrypting it
+  would need a device key; not done.
+- **Time:** Set Clock asks `pool.ntp.org` over SNTP and sets the RTC (UTC), then re-arms
+  alarms. Nothing about the user is sent; the device only makes this request when asked.
+- **Not found vs timeout:** the SDK reports a missing network as a timeout, so the driver
+  calls it "out of range" when the name was not in the last scan.
+
 ## 2026-11-20 — Phase 7 IR Remote
 
 - **Pins (provisional, user-approved):** GP14 = IR LED (PIO 38 kHz carrier into the

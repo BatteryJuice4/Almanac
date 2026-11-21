@@ -507,6 +507,19 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "wifi") == 0 && argc == 2 &&
+        (strcmp(argv[1], "away") == 0 || strcmp(argv[1], "near") == 0)) {
+        sim_wifi_set_range(argv[1][0] == 'n'); /* the networks go out of / come into range */
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "wifi") == 0 && argc == 3 && strcmp(argv[1], "radio") == 0) {
+        /* wifi radio on|off: fail unless the radio is powered (or not) */
+        bool on = hal_wifi_state() != HAL_WIFI_OFF;
+        if (on != (strcmp(argv[2], "on") == 0)) {
+            fail("wifi radio: the radio is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "card") == 0 && argc == 2 &&
         (strcmp(argv[1], "remove") == 0 || strcmp(argv[1], "insert") == 0)) {
         if (!fs_posix_set_card(argv[1][0] == 'i')) {

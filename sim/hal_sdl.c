@@ -646,3 +646,146 @@ const hal_ir_code_t *sim_ir_last_sent(int *sends)
     *sends = s_ir_sends;
     return &s_ir_sent;
 }
+
+/* ---- Wi-Fi: a few made-up networks; results are posted at once ---- */
+
+typedef struct {
+    hal_wifi_net_t net;
+    const char *password; /* NULL = open */
+} sim_net_t;
+
+static const sim_net_t s_sim_nets[] = {
+    {{"HomeNet", -48, true}, "secret123"},
+    {{"CoffeeShop", -67, false}, NULL},
+    {{"Neighbor 5G", -81, true}, "nope"},
+};
+#define SIM_NETS ((int)(sizeof(s_sim_nets) / sizeof(s_sim_nets[0])))
+
+static int s_wifi_state = HAL_WIFI_OFF;
+static int s_wifi_found;
+static char s_wifi_ssid[HAL_WIFI_SSID_MAX + 1];
+static bool s_wifi_in_range = true;
+static int64_t s_wifi_time;
+
+static void wifi_post(int ev, int value)
+{
+    evt_post_ctl(EVT_WIFI, (unsigned)ev, value);
+}
+
+static void wifi_set(int state)
+{
+    if (state != s_wifi_state) {
+        s_wifi_state = state;
+        wifi_post(HAL_WIFI_EV_STATE, state);
+    }
+}
+
+void hal_wifi_on(void)
+{
+    if (s_wifi_state != HAL_WIFI_OFF) {
+        return;
+    }
+    LOG_I("wifi", "radio on");
+    wifi_set(HAL_WIFI_STARTING);
+    wifi_set(HAL_WIFI_READY);
+}
+
+void hal_wifi_off(void)
+{
+    if (s_wifi_state == HAL_WIFI_OFF) {
+        return;
+    }
+    LOG_I("wifi", "radio off");
+    s_wifi_ssid[0] = '\0';
+    wifi_set(HAL_WIFI_OFF);
+}
+
+int hal_wifi_state(void)
+{
+    return s_wifi_state;
+}
+
+void hal_wifi_scan(void)
+{
+    if (s_wifi_state != HAL_WIFI_READY && s_wifi_state != HAL_WIFI_CONNECTED) {
+        return;
+    }
+    int back = s_wifi_state;
+    wifi_set(HAL_WIFI_SCANNING);
+    s_wifi_found = s_wifi_in_range ? SIM_NETS : 0;
+    wifi_set(back);
+    wifi_post(HAL_WIFI_EV_SCAN, s_wifi_found);
+}
+
+int hal_wifi_networks(hal_wifi_net_t *out, int cap)
+{
+    int n = s_wifi_found < cap ? s_wifi_found : cap;
+    for (int i = 0; i < n; i++) {
+        out[i] = s_sim_nets[i].net;
+    }
+    return n;
+}
+
+void hal_wifi_connect(const char *ssid, const char *password)
+{
+    if (s_wifi_state != HAL_WIFI_READY && s_wifi_state != HAL_WIFI_CONNECTED) {
+        return;
+    }
+    wifi_set(HAL_WIFI_CONNECTING);
+    int rc = HAL_WIFI_E_NOT_FOUND;
+    for (int i = 0; i < SIM_NETS && s_wifi_in_range; i++) {
+        const sim_net_t *n = &s_sim_nets[i];
+        if (strcmp(n->net.ssid, ssid) == 0) {
+            bool ok = n->password ? strcmp(n->password, password ? password : "") == 0
+                                  : !password || !password[0];
+            rc = ok ? HAL_WIFI_OK : HAL_WIFI_E_AUTH;
+        }
+    }
+    if (rc == HAL_WIFI_OK) {
+        snprintf(s_wifi_ssid, sizeof(s_wifi_ssid), "%s", ssid);
+        LOG_I("wifi", "joined %s", ssid);
+        wifi_set(HAL_WIFI_CONNECTED);
+    } else {
+        s_wifi_ssid[0] = '\0';
+        LOG_I("wifi", "join %s failed (%d)", ssid, rc);
+        wifi_set(HAL_WIFI_READY);
+    }
+    wifi_post(HAL_WIFI_EV_CONNECT, rc);
+}
+
+void hal_wifi_disconnect(void)
+{
+    if (s_wifi_state == HAL_WIFI_CONNECTED) {
+        s_wifi_ssid[0] = '\0';
+        wifi_set(HAL_WIFI_READY);
+    }
+}
+
+bool hal_wifi_address(char *out, int cap)
+{
+    if (s_wifi_state != HAL_WIFI_CONNECTED) {
+        return false;
+    }
+    snprintf(out, (size_t)cap, "192.168.1.23");
+    return true;
+}
+
+void hal_wifi_get_time(void)
+{
+    if (s_wifi_state != HAL_WIFI_CONNECTED) {
+        return;
+    }
+    /* Headless runs get a fixed answer (2026-11-20 17:30:00 UTC) so screenshots repeat. */
+    s_wifi_time = g_sim.headless ? 1795195800 : (int64_t)time(NULL);
+    wifi_post(HAL_WIFI_EV_TIME, HAL_WIFI_OK);
+}
+
+int64_t hal_wifi_time(void)
+{
+    return s_wifi_time;
+}
+
+void sim_wifi_set_range(bool in_range)
+{
+    s_wifi_in_range = in_range;
+}

@@ -57,6 +57,9 @@ bool fs_board_card_present(void); /* card-detect switch (no lock, no I/O) */
 /* ---- usb_pico.c ---- */
 /* Starts the USB device (serial console + mass storage) and its task. */
 void usb_pico_start(void);
+
+/* ---- wifi_pico.c: creates the Wi-Fi task (the radio stays off) ---- */
+void wifi_pico_start(void);
 /* From a task: waits up to `ms` for a terminal on the serial port. Gives up after
  * 0.5 s if no computer has configured the device (battery or charger only). */
 bool usb_pico_wait_terminal(uint32_t ms);

@@ -92,6 +92,7 @@ int main(void)
     pwr_init();
 
     usb_pico_start();
+    wifi_pico_start();
     TaskHandle_t t;
     xTaskCreate(ui_task, "ui", UI_STACK_WORDS, NULL, tskIDLE_PRIORITY + 2, &t);
     vTaskCoreAffinitySet(t, 1u << 0);

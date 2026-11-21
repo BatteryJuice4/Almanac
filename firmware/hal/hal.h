@@ -162,6 +162,60 @@ bool hal_ir_busy(void);
 void hal_ir_learn(bool on);
 int hal_ir_learned(hal_ir_code_t *out);
 
+/* ---- Wi-Fi ----------------------------------------------------------------------------- */
+
+/*
+ * The radio is powered only between hal_wifi_on() and hal_wifi_off() (CLAUDE.md §3). Every
+ * call returns at once; the work happens in the background and results arrive as EVT_WIFI
+ * with ctl.id = HAL_WIFI_EV_* and ctl.value:
+ *   HAL_WIFI_EV_STATE    the new state (HAL_WIFI_OFF ... HAL_WIFI_CONNECTED)
+ *   HAL_WIFI_EV_SCAN     scan finished; value = networks found (hal_wifi_networks())
+ *   HAL_WIFI_EV_CONNECT  connect finished; value = HAL_WIFI_OK or HAL_WIFI_E_*
+ *   HAL_WIFI_EV_TIME     time request finished; value = HAL_WIFI_OK (hal_wifi_time()) or an
+ *                        error
+ * Calls that do not fit the current state (scan while off, ...) are ignored.
+ */
+enum {
+    HAL_WIFI_OFF = 0,
+    HAL_WIFI_STARTING, /* powering up, loading the radio firmware */
+    HAL_WIFI_READY,    /* on, not connected */
+    HAL_WIFI_SCANNING,
+    HAL_WIFI_CONNECTING, /* joining and getting an address */
+    HAL_WIFI_CONNECTED,
+};
+enum { HAL_WIFI_EV_STATE = 1, HAL_WIFI_EV_SCAN, HAL_WIFI_EV_CONNECT, HAL_WIFI_EV_TIME };
+enum {
+    HAL_WIFI_OK = 0,
+    HAL_WIFI_E_NOT_FOUND = -1, /* no network by that name */
+    HAL_WIFI_E_AUTH = -2,      /* wrong password */
+    HAL_WIFI_E_FAILED = -3,    /* anything else (no address, timeout, no answer) */
+    HAL_WIFI_E_NO_RADIO = -4,  /* the radio did not start */
+};
+#define HAL_WIFI_SSID_MAX 32
+#define HAL_WIFI_PASS_MAX 63
+#define HAL_WIFI_SCAN_MAX 16
+typedef struct {
+    char ssid[HAL_WIFI_SSID_MAX + 1];
+    int16_t rssi; /* dBm */
+    bool secure;
+} hal_wifi_net_t;
+
+void hal_wifi_on(void);
+void hal_wifi_off(void); /* leaves the network first; the radio is then unpowered */
+int hal_wifi_state(void);
+void hal_wifi_scan(void);
+/* The last scan's networks, strongest first, one entry per name. Returns the count. */
+int hal_wifi_networks(hal_wifi_net_t *out, int cap);
+/* Joins `ssid`; an empty password joins an open network, otherwise WPA/WPA2. */
+void hal_wifi_connect(const char *ssid, const char *password);
+void hal_wifi_disconnect(void);
+/* "192.168.1.23" while connected; false otherwise. */
+bool hal_wifi_address(char *out, int cap);
+/* Asks an internet time server (SNTP, pool.ntp.org) for the time. Connected only. */
+void hal_wifi_get_time(void);
+/* UTC seconds from the last successful time request. */
+int64_t hal_wifi_time(void);
+
 /* ---- App memory ------------------------------------------------------------------------ */
 
 /*

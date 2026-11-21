@@ -1,6 +1,7 @@
 /*
  * settings — system preferences: the display theme (mono or color), which switches live
- * and is saved as "display.color", and the time zone ("clock.tz", see os/tz.h).
+ * and is saved as "display.color", the time zone ("clock.tz", see os/tz.h), and the way
+ * to the Wi-Fi screen (apps/wifi).
  */
 #include "apps/settings/settings.h"
 
@@ -8,13 +9,26 @@
 #include <stdio.h>
 
 #include "apps/icons.h"
+#include "apps/wifi/wifi.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/tz.h"
 #include "ui/form.h"
 
-enum { ID_DISPLAY = 1, ID_MONO, ID_COLOR, ID_HINT, ID_TZ_L, ID_TZ, ID_TZ_HINT, ID_VERSION };
+enum {
+    ID_DISPLAY = 1,
+    ID_MONO,
+    ID_COLOR,
+    ID_HINT,
+    ID_TZ_L,
+    ID_TZ,
+    ID_TZ_HINT,
+    ID_WIFI_L,
+    ID_WIFI,
+    ID_WIFI_HINT,
+    ID_VERSION
+};
 
 static const char *s_tz_items[80];
 static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
@@ -24,13 +38,28 @@ static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
     {ID_MONO, UI_PUSH, 0, {80, 30, 56, 18}, "Mono", NULL, 1, NULL},
     {ID_COLOR, UI_PUSH, 0, {135, 30, 56, 18}, "Color", NULL, 1, NULL},
-    {ID_HINT, UI_LABEL, 0, {80, 52, 156, 11}, "Mono is the classic look.", &ui_font_small, 0,
-     NULL},
+    {ID_HINT, UI_LABEL, 0, {80, 52, 156, 11}, "Mono is the classic look.", &ui_font_small, 0, NULL},
     {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 76, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
     {ID_TZ, UI_POPUP, 0, {80, 76, 150, 16}, "", NULL, 0, &s_tz_list},
     {ID_TZ_HINT, UI_LABEL, 0, {80, 95, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL},
-    {ID_VERSION, UI_LABEL, UI_F_CENTER, {0, 222, 240, 11}, "Pico PDA - Phase 4 preview",
-     &ui_font_small, 0, NULL},
+    {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 118, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
+    {ID_WIFI, UI_BUTTON, 0, {80, 118, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
+    {ID_WIFI_HINT,
+     UI_LABEL,
+     0,
+     {80, 137, 156, 11},
+     "On only while in use.",
+     &ui_font_small,
+     0,
+     NULL},
+    {ID_VERSION,
+     UI_LABEL,
+     UI_F_CENTER,
+     {0, 222, 240, 11},
+     "Pico PDA - Phase 7 preview",
+     &ui_font_small,
+     0,
+     NULL},
 };
 
 static ui_form_t s_form = {
@@ -98,6 +127,8 @@ static void settings_handle(const evt_t *e)
         sync_tz();
         ui_form_draw_widget(&s_form, ID_TZ);
         ui_form_draw_widget(&s_form, ID_TZ_HINT);
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_WIFI) {
+        os_switch_app(&wifi_app);
     }
 }
 

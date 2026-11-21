@@ -36,6 +36,7 @@ typedef enum {
     EVT_REDRAW,       /* theme changed: redraw the whole screen */
     EVT_USB,          /* USB host state changed; ctl.value = HAL_USB_* */
     EVT_IR,           /* infrared code received while learning; ctl.value = its length */
+    EVT_WIFI,         /* Wi-Fi news; ctl.id = HAL_WIFI_EV_*, ctl.value per hal.h */
     EVT_COUNT
 } evt_type_t;
 
