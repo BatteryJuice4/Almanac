@@ -35,6 +35,7 @@ typedef enum {
     EVT_MENU,         /* menu command chosen; ctl.id = command id */
     EVT_REDRAW,       /* theme changed: redraw the whole screen */
     EVT_USB,          /* USB host state changed; ctl.value = HAL_USB_* */
+    EVT_IR,           /* infrared code received while learning; ctl.value = its length */
     EVT_COUNT
 } evt_type_t;
 

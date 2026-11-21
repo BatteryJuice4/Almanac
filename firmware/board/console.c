@@ -15,6 +15,7 @@
 #include "pico/stdlib.h"
 
 #include "board.h"
+#include "apps/ir/ir_code.h"
 #include "hal.h"
 #include "apps/apps.h"
 #include "os/evt.h"
@@ -45,6 +46,7 @@ static void cmd_help(void)
            "  ls [dir]        list a directory (default /flash)\n"
            "  cat <file>      print a file\n"
            "  sdbench         write and read a 2 MB file on the card; prints KB/s\n"
+           "  irsend <hex>    send a NEC code on the IR LED (e.g. 0x20DF10EF)\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -186,6 +188,10 @@ static void run_command(char *line)
         }
     } else if (!strcmp(argv[0], "ls")) {
         cmd_ls(argc > 1 ? argv[1] : "/flash");
+    } else if (!strcmp(argv[0], "irsend") && argc == 2) {
+        static hal_ir_code_t code;
+        ir_nec_encode((uint32_t)strtoul(argv[1], NULL, 16), &code);
+        printf(hal_ir_send(&code) ? "sent\n" : "IR busy or unavailable\n");
     } else if (!strcmp(argv[0], "sdbench")) {
         cmd_sdbench();
     } else if (!strcmp(argv[0], "cat") && argc == 2) {

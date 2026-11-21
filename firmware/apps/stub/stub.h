@@ -4,6 +4,6 @@
 #include "os/os.h"
 
 /* Placeholder apps for the built-ins that arrive in later phases (see CLAUDE.md §7). */
-extern const os_app_t ir_app, mesh_app;
+extern const os_app_t mesh_app;
 
 #endif

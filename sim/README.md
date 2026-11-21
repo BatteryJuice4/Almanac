@@ -25,6 +25,7 @@ Dependencies: SDL2 (or sdl2-compat), libpng, CMake ≥ 3.16.
 | Click `abc` / `123` in the writing area | On-screen keyboard (letters / numbers and symbols); **Hide** closes it. This is how to type in the window |
 | Mouse wheel, `+` / `-` | Brightness thumbwheel (backlight %, shown in the title bar) |
 | `M` or `F2` | Toggle color / mono mode |
+| `F5` | A remote's button pressed at the IR receiver (a NEC code, different each time) |
 | `F12` | Screenshot (to `--screenshot` path, else `screenshot.png`) |
 | `Esc` or closing the window | Quit (stops the current app) |
 
@@ -74,6 +75,8 @@ of earlier input.
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `copydir DIR PATH` | Copy a folder of the repository (e.g. `sdk/examples/hello.pda`) to the simulated storage, as a PC would over sync (also while shared); the launcher lists new apps after `usb connect` + `usb eject` or a card change |
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |
+| `ir nec HEX` / `ir raw US...` | A remote sends a NEC code (e.g. `0x20DF10EF`) or raw mark/space microseconds to the IR receiver; it arrives only while the receiver is on (IR Remote's Learn screen) |
+| `ir sent HEX` / `ir sent N` / `ir sent none` | Fail unless the last code sent was that NEC code, had N timings, or nothing was sent |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

@@ -57,6 +57,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/address/address.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
+    ${PDA_FIRMWARE_DIR}/apps/ir/ir.c
+    ${PDA_FIRMWARE_DIR}/apps/ir/ir_code.c
+    ${PDA_FIRMWARE_DIR}/apps/ir/ir_db.c
     ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
     ${PDA_FIRMWARE_DIR}/apps/sync/sync.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c

@@ -21,7 +21,7 @@ typedef struct {
     const char *data_dir;        /* sim-data/ (flash/ and sd/ live inside) */
     bool update_refs;
     unsigned lua_heap_kb; /* --lua-heap: Lua arena size (default 2048, as on the device) */
-    bool restart; /* script asked for a reboot or power cut: run the OS again */
+    bool restart;         /* script asked for a reboot or power cut: run the OS again */
     FILE *power_log;
 } sim_config_t;
 
@@ -51,6 +51,9 @@ uint32_t *sim_png_read(const char *path, int *w, int *h);
 bool sim_screenshot(const char *path);
 /* USB sync: the PC connects, ejects the drive, or the cable is pulled (HAL_USB_*). */
 void sim_usb_event(int what);
+/* IR: a code reaches the receiver (false if it is off); the last code sent and how many. */
+bool sim_ir_receive(const hal_ir_code_t *code);
+const hal_ir_code_t *sim_ir_last_sent(int *sends);
 
 /* ---- Script ---- */
 typedef enum {

@@ -2,6 +2,29 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-20 — Phase 7 IR Remote
+
+- **Pins (provisional, user-approved):** GP14 = IR LED (PIO 38 kHz carrier into the
+  940 nm LED's MOSFET gate), GP15 = receiver output (TSOP38238-style, active low),
+  GP22 = receiver power. A GPIO powers the receiver directly through the datasheet's RC
+  filter: its ~0.35 mA typical (0.45 mA max, Vishay TSOP382xx datasheet) is well inside a
+  GPIO's drive, and it is off unless the Learn screen is open (CLAUDE.md §3). While it
+  is off, GP15 has no pulls so nothing feeds the receiver through its internal pull-up.
+- **Storage (user-approved):** one JSON file per remote in `PDA/remotes/<name>.json` with
+  each button's raw mark/space microseconds and carrier; `"nec": "0x20DF10EF"` is added
+  when the code is a NEC frame (bits written first-sent = top bit, as remote-code lists
+  print them). Raw timings are what gets sent, so any protocol replays, not only NEC.
+  Limits: 16 remotes, 24 buttons each, 300 timings per code, 24 KB per file.
+- **Driver:** two PIO programs (`board/ir.pio`). Send: each FIFO word is a mark or space
+  in carrier periods; the SM runs at 8x the carrier with a 3/8 duty cycle, fed by the
+  "TX FIFO not full" interrupt (no DMA buffer, no busy-wait). Receive: counts in 1 us
+  steps at 2 MHz, pushes each mark and space; a 30 ms gap ends a code (long enough for
+  the mid-frame gaps of most AC remotes, short enough to stop before a NEC repeat 40 ms
+  later). Glitches under 80 us are merged when the code is cleaned up.
+- **Learning is one code at a time** with a Test button, rather than a "press and hold"
+  repeat capture. Codes are sent once per tap (no repeat frames while held) for now.
+- Open decision §8.3 (IrDA beaming) stays open; this is 38 kHz consumer IR only.
+
 ## 2026-11-20 — User data and apps on the microSD card (supersedes `/data` below)
 
 - **Why:** the user asked for PC writes of at least 500 KB/s. Internal NOR flash cannot

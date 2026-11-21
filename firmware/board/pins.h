@@ -2,8 +2,8 @@
  * pins.h — the single source of truth for GPIO assignments.
  *
  * STATUS: PROVISIONAL. Only the pins needed for breadboard bring-up on the bare Pico 2 W
- * are assigned (I2C probing, microSD). The full map is decided with the Rev 0 schematic, and any
- * change here must be made together with the schematic (CLAUDE.md §10 rule 6).
+ * are assigned (I2C probing, microSD, IR). The full map is decided with the Rev 0 schematic, and
+ * any change here must be made together with the schematic (CLAUDE.md §10 rule 6).
  *
  * Pico 2 W reserved pins (do not assign): GP23, GP24, GP25, GP29 are used by the
  * CYW43439 radio (WL_ON, data, CS, clock). The onboard LED is on the radio, not a GPIO.
@@ -24,12 +24,17 @@
 #define I2C_ADDR_ID_EEPROM 0x50 /* 24AA02 on expansion modules, A2..A0 = 0 */
 
 /* microSD socket on SPI0 (CLAUDE.md §3: power-gated, off unless in use). */
-#define PIN_SD_MISO  16 /* PROVISIONAL: spi0 RX */
-#define PIN_SD_CS    17 /* PROVISIONAL: driven as a GPIO, not the SPI block's CSn */
-#define PIN_SD_SCK   18 /* PROVISIONAL: spi0 SCK */
-#define PIN_SD_MOSI  19 /* PROVISIONAL: spi0 TX */
-#define PIN_SD_DET   20 /* PROVISIONAL: socket card-detect switch to GND, low = card in */
-#define PIN_SD_PWR   21 /* PROVISIONAL: load switch enable, high = card powered */
-#define PIN_SD_INST  0  /* spi0 */
+#define PIN_SD_MISO 16 /* PROVISIONAL: spi0 RX */
+#define PIN_SD_CS   17 /* PROVISIONAL: driven as a GPIO, not the SPI block's CSn */
+#define PIN_SD_SCK  18 /* PROVISIONAL: spi0 SCK */
+#define PIN_SD_MOSI 19 /* PROVISIONAL: spi0 TX */
+#define PIN_SD_DET  20 /* PROVISIONAL: socket card-detect switch to GND, low = card in */
+#define PIN_SD_PWR  21 /* PROVISIONAL: load switch enable, high = card powered */
+#define PIN_SD_INST 0  /* spi0 */
+
+/* Infrared (board/ir_pico.c; CLAUDE.md §3: the receiver is powered only while learning). */
+#define PIN_IR_TX     14 /* PROVISIONAL: PIO 38 kHz carrier to the 940 nm LED's MOSFET gate */
+#define PIN_IR_RX     15 /* PROVISIONAL: TSOP38238-style receiver output, low = carrier seen */
+#define PIN_IR_RX_PWR 22 /* PROVISIONAL: powers the receiver through its RC filter (~0.45 mA) */
 
 #endif /* PDA_BOARD_PINS_H */

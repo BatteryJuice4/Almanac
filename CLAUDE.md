@@ -67,7 +67,8 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > TODO: fill in once the schematic is drafted. Every pin assignment lives in
 > `firmware/board/pins.h` and nowhere else. Provisional so far: I2C0 on GP4/GP5 for
 > boot-time probing; microSD on SPI0 (GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI, GP20 card
-> detect, GP21 power enable).
+> detect, GP21 power enable); IR on GP14 (LED, PIO carrier), GP15 (receiver output),
+> GP22 (receiver power).
 
 ---
 
@@ -353,7 +354,10 @@ Each phase lists what "done" means. Check boxes as they are completed.
 
 ### Phase 7 — Radios and IR
 - [ ] RM2 Wi-Fi/BT bring-up (power-gated, on demand).
-- [ ] IR Remote app: learn and replay 38 kHz codes via PIO.
+- [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
+      `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,
+      `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `board/ir_pico.c` + `ir.pio`
+      written and builds; untested on hardware. Console `irsend <hex>`.)
 - **Done when:** IR learns/replays a TV remote; Wi-Fi connects and disconnects cleanly
   with sleep current unchanged afterward.
 

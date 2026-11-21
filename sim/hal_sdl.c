@@ -15,6 +15,7 @@
 #include "os/evt.h"
 #include "os/os.h"
 #include "fs_posix.h"
+#include "apps/ir/ir_code.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -394,6 +395,14 @@ static bool handle_sdl_event(const SDL_Event *ev)
             sim_set_backlight(s_backlight - 5);
             return false;
         }
+        if (down && k == SDLK_F5) { /* a remote's button pressed at the IR receiver */
+            static uint32_t sample = 0x20DF10EFu;
+            hal_ir_code_t c;
+            ir_nec_encode(sample, &c);
+            sample += 0x00010001u;
+            sim_ir_receive(&c);
+            return false;
+        }
         if (down && k == SDLK_F12) {
             sim_screenshot(g_sim.screenshot_path ? g_sim.screenshot_path : "screenshot.png");
             return false;
@@ -570,4 +579,70 @@ void sim_usb_event(int what)
 {
     s_usb_host = what != HAL_USB_GONE;
     evt_post_ctl(EVT_USB, 0, what);
+}
+
+/* ---- Infrared: sends are logged and kept; codes are "heard" from scripts or F5 ---- */
+
+static hal_ir_code_t s_ir_sent, s_ir_heard;
+static int s_ir_sends;
+static bool s_ir_learning, s_ir_have;
+
+bool hal_ir_send(const hal_ir_code_t *code)
+{
+    if (!code || code->count == 0) {
+        return false;
+    }
+    s_ir_sent = *code;
+    s_ir_sends++;
+    uint32_t nec;
+    if (ir_nec_decode(code, &nec)) {
+        LOG_I("ir", "send NEC 0x%08lX", (unsigned long)nec);
+    } else {
+        LOG_I("ir", "send %u timings at %lu Hz", code->count, (unsigned long)code->carrier);
+    }
+    return true;
+}
+
+bool hal_ir_busy(void)
+{
+    return false; /* sends finish at once */
+}
+
+void hal_ir_learn(bool on)
+{
+    if (on != s_ir_learning) {
+        LOG_I("ir", on ? "receiver on" : "receiver off");
+    }
+    s_ir_learning = on;
+}
+
+int hal_ir_learned(hal_ir_code_t *out)
+{
+    if (!s_ir_have) {
+        return 0;
+    }
+    *out = s_ir_heard;
+    return out->count;
+}
+
+bool sim_ir_receive(const hal_ir_code_t *code)
+{
+    if (!s_ir_learning) {
+        LOG_I("ir", "code ignored: receiver off");
+        return false;
+    }
+    /* A demodulating receiver stretches marks and shortens spaces a little. */
+    s_ir_heard = *code;
+    for (int i = 0; i < s_ir_heard.count; i++) {
+        int t = s_ir_heard.us[i] + (i % 2 ? -40 : 40);
+        s_ir_heard.us[i] = (uint16_t)(t < 1 ? 1 : t);
+    }
+    s_ir_have = true;
+    return evt_post_ctl(EVT_IR, 0, s_ir_heard.count);
+}
+
+const hal_ir_code_t *sim_ir_last_sent(int *sends)
+{
+    *sends = s_ir_sends;
+    return &s_ir_sent;
 }

@@ -1,0 +1,52 @@
+; ir.pio — consumer-IR send (38 kHz carrier) and receive (mark/space timing).
+; UNTESTED ON HARDWARE. Used by board/ir_pico.c.
+
+; Send. Each TX word: bit 31 = carrier on (mark) or off (space), bits 30..0 = carrier
+; periods - 1. The SM runs at 8x the carrier, so one loop below is one carrier period;
+; the LED is on for 3 of its 8 cycles (37.5% duty: brighter per mA than 50%, and the
+; usual range for IR remotes). Side-set drives the LED MOSFET gate; idle is low (off).
+.program ir_tx
+.side_set 1
+.wrap_target
+start:
+    pull block          side 0
+    out y, 1            side 0
+    out x, 31           side 0
+    jmp !y space        side 0
+mark:
+    nop                 side 1 [2]
+    jmp x-- mark        side 0 [4]
+    jmp start           side 0
+space:
+    nop                 side 0 [6]
+    jmp x-- space       side 0
+.wrap
+
+; Receive. The demodulating receiver's output is low while it sees the carrier. The SM
+; runs at 2 MHz and every loop below takes 2 cycles: one count per microsecond.
+; Pushes, in turn: mark (as ~count), space (as timeout - count), mark, ... and
+; 0xFFFFFFFF in a space's place when a space reaches the timeout (end of the code).
+; The OSR holds the timeout, loaded once before the SM starts.
+.program ir_rx
+.wrap_target
+idle:
+    wait 0 pin 0
+mark:
+    mov x, ~null
+mark_loop:
+    jmp pin mark_end
+    jmp x-- mark_loop
+mark_end:
+    mov isr, x
+    push noblock
+    mov x, osr
+space_loop:
+    jmp pin space_more
+    mov isr, x
+    push noblock
+    jmp mark
+space_more:
+    jmp x-- space_loop
+    mov isr, ~null
+    push noblock
+.wrap

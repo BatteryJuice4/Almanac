@@ -12,6 +12,7 @@
 #include <time.h>
 
 #include "apps/apps.h"
+#include "apps/ir/ir_code.h"
 #include "os/evt.h"
 #include "os/fs.h"
 #include "os/os.h"
@@ -467,6 +468,43 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("copydir: cannot copy %s", argv[1]);
         }
         fs_posix_share_card(shared);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "ir") == 0 && argc == 3 && strcmp(argv[1], "nec") == 0) {
+        /* ir nec HEX: a remote sends this NEC code to the receiver */
+        hal_ir_code_t c;
+        ir_nec_encode((uint32_t)strtoul(argv[2], NULL, 16), &c);
+        return sim_ir_receive(&c) ? SCRIPT_POSTED : SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "ir") == 0 && argc >= 3 && strcmp(argv[1], "raw") == 0) {
+        /* ir raw US...: a code as mark/space microseconds */
+        hal_ir_code_t c = {.carrier = 38000};
+        for (int i = 2; i < argc && c.count < HAL_IR_MAX; i++) {
+            c.us[c.count++] = (uint16_t)atoi(argv[i]);
+        }
+        return sim_ir_receive(&c) ? SCRIPT_POSTED : SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "ir") == 0 && argc == 3 && strcmp(argv[1], "sent") == 0) {
+        /* ir sent HEX | ir sent COUNT: the last code sent was this NEC code, or had this
+         * many timings; ir sent none: nothing was sent */
+        int sends;
+        const hal_ir_code_t *c = sim_ir_last_sent(&sends);
+        uint32_t nec;
+        char n[16];
+        snprintf(n, sizeof(n), "%d", sends);
+        if (strcmp(argv[2], "none") == 0) {
+            if (sends) {
+                fail("ir sent: %s code(s) were sent", n);
+            }
+        } else if (!sends) {
+            fail("ir sent: nothing was sent%s", "");
+        } else if (strncmp(argv[2], "0x", 2) == 0) {
+            if (!ir_nec_decode(c, &nec) || nec != (uint32_t)strtoul(argv[2], NULL, 16)) {
+                fail("ir sent: last code is not NEC %s", argv[2]);
+            }
+        } else if (c->count != atoi(argv[2])) {
+            fail("ir sent: last code does not have %s timings", argv[2]);
+        }
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "card") == 0 && argc == 2 &&

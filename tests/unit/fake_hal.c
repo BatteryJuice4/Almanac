@@ -96,3 +96,24 @@ bool hal_usb_share_card(bool share)
     fs_posix_share_card(share);
     return true;
 }
+
+bool hal_ir_send(const hal_ir_code_t *code)
+{
+    return code && code->count > 0;
+}
+
+bool hal_ir_busy(void)
+{
+    return false;
+}
+
+void hal_ir_learn(bool on)
+{
+    (void)on;
+}
+
+int hal_ir_learned(hal_ir_code_t *out)
+{
+    (void)out;
+    return 0;
+}

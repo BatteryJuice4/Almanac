@@ -1,0 +1,48 @@
+# themes: both
+# IR Remote: make a remote, learn a NEC button and a raw one, send both, delete one.
+app ir
+wait 100
+check ir_empty_$THEME
+tap 50 224                  # New Remote
+type TV\n
+wait 100
+check ir_new_$THEME
+tap 30 224                  # Learn: the receiver is on
+check ir_learn_$THEME
+ir nec 0x20DF10EF           # the user presses Power on their TV remote
+wait 50
+check ir_heard_$THEME
+type \b\b\b\b\b\b\b\bPower
+tap 30 224                  # Save
+wait 50
+tap 30 224                  # Learn again: a code that is not NEC
+ir raw 2400 600 1200 600 600 600 1200 600 600
+wait 50
+type \b\b\b\b\b\b\b\bVol +
+tap 30 224
+wait 50
+tap 42 32                   # Power
+ir sent 0x20DF10EF
+tap 120 32                  # Vol +
+ir sent 9
+check ir_buttons_$THEME
+
+# Button > Delete Button: pick Power from the list.
+key menu
+tap 90 8
+tap 100 36
+check ir_delete_$THEME
+tap 36 224
+wait 50
+check ir_deleted_$THEME
+
+# A second remote from the Remote menu, then back to TV with the title popup.
+key menu
+tap 30 8
+tap 40 22
+type Amp\n
+wait 50
+tap 225 8
+check ir_popup_$THEME
+tap 170 24                  # TV
+check ir_switched_$THEME    # TV again, with its one button

@@ -134,6 +134,34 @@ bool hal_usb_host_present(void);
  */
 bool hal_usb_share_card(bool share);
 
+/* ---- Infrared -------------------------------------------------------------------------- */
+
+/*
+ * A consumer-IR code as alternating mark (carrier on) and space (off) times in
+ * microseconds, starting with a mark. Codes are sent on `carrier` Hz (usually 38000).
+ */
+#define HAL_IR_MAX 300 /* marks + spaces: enough for long air-conditioner frames */
+typedef struct {
+    uint32_t carrier;
+    uint16_t count;
+    uint16_t us[HAL_IR_MAX];
+} hal_ir_code_t;
+
+/* Starts sending `code` (copied) and returns at once. False if a send is still running,
+ * or the code is empty. The LED is off between codes. */
+bool hal_ir_send(const hal_ir_code_t *code);
+bool hal_ir_busy(void);
+/*
+ * Learning: on = true powers the receiver and waits for one code; when it has one (a gap
+ * of HAL_IR_GAP_US ends it) the HAL posts EVT_IR with ctl.value = its count of marks and
+ * spaces, then waits for the next. on = false stops and powers the receiver off.
+ * hal_ir_learned() copies the last code; its carrier is the receiver's (38 kHz; the
+ * demodulating receiver cannot measure it). Returns its count (0: none).
+ */
+#define HAL_IR_GAP_US 30000
+void hal_ir_learn(bool on);
+int hal_ir_learned(hal_ir_code_t *out);
+
 /* ---- App memory ------------------------------------------------------------------------ */
 
 /*

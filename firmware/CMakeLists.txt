@@ -44,6 +44,7 @@ add_executable(pda
     board/fs_lfs.c
     board/sd_pico.c
     board/usb_pico.c
+    board/ir_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -79,6 +80,7 @@ target_link_libraries(pda PRIVATE
     pico_aon_timer
     hardware_i2c
     hardware_spi
+    hardware_pio
     hardware_flash
     pico_flash
     hardware_powman
@@ -88,6 +90,7 @@ target_link_libraries(pda PRIVATE
     pico_unique_id
 )
 
+pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)
 pico_enable_stdio_usb(pda 0) # board/usb_pico.c has its own CDC stdio driver
 pico_enable_stdio_uart(pda 0)
 pico_set_program_name(pda "Pico PDA")

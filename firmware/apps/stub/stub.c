@@ -13,7 +13,13 @@
 enum { ID_TEXT = 1, ID_PHASE, ID_DONE };
 
 static ui_widget_t s_w[] = {
-    {ID_TEXT, UI_LABEL, UI_F_CENTER, {0, 90, 240, 16}, "This app is not written yet.", NULL, 0,
+    {ID_TEXT,
+     UI_LABEL,
+     UI_F_CENTER,
+     {0, 90, 240, 16},
+     "This app is not written yet.",
+     NULL,
+     0,
      NULL},
     {ID_PHASE, UI_LABEL, UI_F_CENTER, {0, 110, 240, 16}, NULL, NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {8, 216, 50, 18}, "Done", NULL, 0, NULL},
@@ -23,9 +29,7 @@ static ui_form_t s_form = {.widgets = s_w, .count = 3};
 
 static const char *phase_for(const char *name)
 {
-    if (strcmp(name, "ir") == 0) {
-        return "IR Remote: Phase 7";
-    }
+    (void)name;
     return "Mesh client: Phase 8";
 }
 
@@ -48,13 +52,12 @@ static void stub_handle(const evt_t *e)
     }
 }
 
-#define STUB(var, nm, ttl, lbl, icon)                                                           \
-    const os_app_t var = {.name = nm,                                                          \
-                          .title = ttl,                                                        \
-                          .label = lbl,                                                        \
-                          .start = stub_start,                                                 \
-                          .handle = stub_handle,                                               \
+#define STUB(var, nm, ttl, lbl, icon)                                                              \
+    const os_app_t var = {.name = nm,                                                              \
+                          .title = ttl,                                                            \
+                          .label = lbl,                                                            \
+                          .start = stub_start,                                                     \
+                          .handle = stub_handle,                                                   \
                           .draw_icon = icon}
 
-STUB(ir_app, "ir", "IR Remote", NULL, icon_ir);
 STUB(mesh_app, "mesh", "Mesh", NULL, icon_mesh);
