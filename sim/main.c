@@ -200,6 +200,7 @@ int main(int argc, char **argv)
 
     do {
         g_sim.restart = false;
+        sim_wifi_reset(); /* a restarted device starts with the radio unpowered */
         os_init();
         apps_setup();
         if (start_color) {

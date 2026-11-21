@@ -60,6 +60,9 @@ void usb_pico_start(void);
 
 /* ---- wifi_pico.c: creates the Wi-Fi task (the radio stays off) ---- */
 void wifi_pico_start(void);
+/* Powers the radio off before deep sleep and waits for it; leaves the user's Wi-Fi
+ * choice alone, so the OS turns it back on after waking. False if it did not stop. */
+bool wifi_pico_sleep_off(void);
 /* From a task: waits up to `ms` for a terminal on the serial port. Gives up after
  * 0.5 s if no computer has configured the device (battery or charger only). */
 bool usb_pico_wait_terminal(uint32_t ms);

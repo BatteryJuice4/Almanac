@@ -9,6 +9,7 @@ get_filename_component(PDA_ROOT_DIR ${PDA_FIRMWARE_DIR}/.. ABSOLUTE)
 
 set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/evt.c
+    ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c
     ${PDA_FIRMWARE_DIR}/os/json.c

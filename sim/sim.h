@@ -56,6 +56,8 @@ bool sim_ir_receive(const hal_ir_code_t *code);
 const hal_ir_code_t *sim_ir_last_sent(int *sends);
 /* Wi-Fi: whether the made-up networks are in range (default yes). */
 void sim_wifi_set_range(bool in_range);
+void sim_wifi_reset(void); /* restart: the radio starts unpowered */
+void sim_wifi_sleep(void); /* deep sleep: radio off, user choice kept */
 
 /* ---- Script ---- */
 typedef enum {

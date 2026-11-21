@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
+#include "os/net.h"
 #include "os/tz.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
@@ -84,6 +85,7 @@ void os_init(void)
     cfg_load();
     tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
+    net_init(); /* the radio back on if the user left Wi-Fi on */
 }
 
 void os_set_home(const os_app_t *home)
@@ -182,6 +184,9 @@ bool os_sys_handle(const evt_t *e)
             }
             return true;
         }
+        return false;
+    case EVT_WIFI:
+        net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
     case EVT_USB:
         if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync &&

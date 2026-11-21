@@ -152,6 +152,13 @@ int pwr_pstate_sleep_ms(uint32_t ms)
         s_persist.pattern[i] = pattern_word(i, s_persist.sleeps);
     }
 
+    /* Pstate cuts the radio's SPI and core 1 (its task): power it off cleanly first. The
+     * user's Wi-Fi choice is not touched; the OS starts the radio again after waking. */
+    if (!wifi_pico_sleep_off()) {
+        LOG_E(TAG, "the Wi-Fi radio did not turn off; not sleeping");
+        return PICO_ERROR_TIMEOUT;
+    }
+
     /* The card loses power with the rest of the board: unmount it cleanly first. */
     fs_board_lock();
     sd_vol_power_off();

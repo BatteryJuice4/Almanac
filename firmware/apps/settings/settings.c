@@ -33,6 +33,7 @@ enum {
 static const char *s_tz_items[80];
 static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
 static char s_tz_hint[48];
+static char s_wifi_hint[48];
 
 static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
@@ -44,14 +45,7 @@ static ui_widget_t s_w[] = {
     {ID_TZ_HINT, UI_LABEL, 0, {80, 95, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL},
     {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 118, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
     {ID_WIFI, UI_BUTTON, 0, {80, 118, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
-    {ID_WIFI_HINT,
-     UI_LABEL,
-     0,
-     {80, 137, 156, 11},
-     "On only while in use.",
-     &ui_font_small,
-     0,
-     NULL},
+    {ID_WIFI_HINT, UI_LABEL, 0, {80, 137, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL},
     {ID_VERSION,
      UI_LABEL,
      UI_F_CENTER,
@@ -94,6 +88,19 @@ static void sync_tz(void)
     s_w[5].text = tz_zones[i].name; /* a popup choice points the trigger at its item */
 }
 
+static void sync_wifi(void)
+{
+    char ssid[HAL_WIFI_SSID_MAX + 1];
+    int st = hal_wifi_state();
+    if (st == HAL_WIFI_OFF) {
+        snprintf(s_wifi_hint, sizeof(s_wifi_hint), "Off.");
+    } else if (st == HAL_WIFI_CONNECTED && hal_wifi_ssid(ssid, sizeof(ssid))) {
+        snprintf(s_wifi_hint, sizeof(s_wifi_hint), "On, connected to %.24s.", ssid);
+    } else {
+        snprintf(s_wifi_hint, sizeof(s_wifi_hint), "On, not connected.");
+    }
+}
+
 static void settings_start(void)
 {
     if (s_tz_list.count == 0) {
@@ -105,6 +112,7 @@ static void settings_start(void)
     }
     sync_buttons();
     sync_tz();
+    sync_wifi();
     ui_form_draw(&s_form);
 }
 
@@ -112,6 +120,11 @@ static void settings_handle(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {
         sync_buttons();
+    }
+    if (e->type == EVT_WIFI) { /* joined, lost, switched off... */
+        sync_wifi();
+        ui_form_draw_widget(&s_form, ID_WIFI_HINT);
+        return;
     }
     if (ui_form_handle(&s_form, e)) {
         return;

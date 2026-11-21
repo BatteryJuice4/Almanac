@@ -356,7 +356,9 @@ Each phase lists what "done" means. Check boxes as they are completed.
 - [ ] RM2 Wi-Fi/BT bring-up (power-gated, on demand). (Wi-Fi done in code: `board/wifi_pico.c`
       on pico_cyw43_arch + lwIP/FreeRTOS, its own task on core 1; Settings ▸ Wi-Fi screen
       (`apps/wifi`, `tests/ui/wifi.txt`) with scan, join, remembered network, and Set
-      Clock over SNTP; radio powered only while that screen is open; console `wifi ...`.
+      Clock over SNTP; Wi-Fi On/Off is a saved user setting (`os/net.c`), turned off
+      automatically for deep sleep and back on after waking; lost connections rejoin
+      by themselves; console `wifi ...`.
       Untested on hardware. Bluetooth not started.)
 - [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
       `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,

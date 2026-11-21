@@ -9,10 +9,19 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   the RM2. Options in `firmware/board/net/lwipopts.h`: IPv4, DHCP, DNS, UDP/TCP, SNTP; no
   sockets API yet. Small pools (6 packet buffers, 6 KB heap); fine for scans, joining and
   SNTP, to be raised when an app needs throughput.
-- **Power (§3):** the radio is on only while the Wi-Fi screen (Settings ▸ Wi-Fi...) is
-  open, or between console `wifi on` and `wifi off`. Off is `cyw43_arch_deinit()`, which
-  drives WL_REG_ON low. Console `sleep` refuses to run with the radio on. Later apps that
-  need the network will hold it on through an OS call, not by leaving it on.
+- **Power (§3), revised the same day at the user's request:** Wi-Fi On/Off is the user's
+  choice, made with the On/Off buttons on the Wi-Fi screen and saved as `wifi.on`
+  (`os/net.c`). Leaving the screen does not change it, and it outlasts restarts. The
+  radio is still gated, not just idle: Off is `cyw43_arch_deinit()`, which drives
+  WL_REG_ON low. **Deep sleep turns the radio off by itself** (`wifi_pico_sleep_off()`
+  in `pwr_pstate.c`, which waits up to 30 s for a join in progress) without touching the
+  setting. Waking from Pstate restarts the OS, which turns the radio back on and rejoins
+  the remembered network. Light idle (WFI between events) leaves it on. The first
+  version (radio on only while the screen was open) was dropped.
+- **Remembered network and rejoining:** each time the radio comes up the OS scans and
+  joins the remembered network if it is in range. If a connection drops, the driver
+  rejoins it after 30 s, 60 s, 120 s, 240 s, then every 5 min, by waiting on its command
+  queue with that timeout; nothing else wakes the CPU for Wi-Fi.
 - **Threads and memory:** HAL calls only queue commands; a "wifi" task on core 1 does the
   slow work and posts EVT_WIFI. The cyw43 task (pinned to core 1) and lwIP's thread are
   created once on the first power-on and kept (lwIP cannot be shut down), so the

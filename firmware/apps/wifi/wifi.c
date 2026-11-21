@@ -1,12 +1,11 @@
 /*
  * wifi — the Wi-Fi screen, opened from Settings.
  *
- * The radio is on only while this screen is open (CLAUDE.md §3): start() powers it and
- * scans, stop() turns it off. Picking a network and Connect joins it (asking for the
- * password of a secured one); a network joined once is remembered ("wifi.ssid" /
- * "wifi.pass" in the OS settings on internal flash, never on the card) and joined by
- * itself next time it is in range. Set Clock asks an internet time server and sets the
- * RTC.
+ * On/Off is the user's choice (os/net.h): it stays as set when this screen is left, and
+ * survives restarts. While on, the screen lists the networks around; picking one and
+ * Connect joins it (asking for the password of a secured one), and a network joined
+ * once is remembered and rejoined by the OS whenever the radio comes up. Set Clock asks
+ * an internet time server and sets the RTC.
  */
 #include "apps/wifi/wifi.h"
 
@@ -16,8 +15,8 @@
 #include "apps/settings/settings.h"
 #include "hal.h"
 #include "os/alarm.h"
-#include "os/cfg.h"
 #include "os/dt.h"
+#include "os/net.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -25,7 +24,10 @@
 #include "ui/theme.h"
 
 enum {
-    ID_STATUS_L = 1,
+    ID_WIFI_L = 1,
+    ID_ON,
+    ID_OFF,
+    ID_STATUS_L,
     ID_STATUS,
     ID_DETAIL,
     ID_NETS_L,
@@ -42,18 +44,21 @@ static const char *s_items[HAL_WIFI_SCAN_MAX];
 static int s_count;
 static char s_status[48], s_detail[48];
 static char s_join_ssid[HAL_WIFI_SSID_MAX + 1], s_join_pass[HAL_WIFI_PASS_MAX + 1];
-static char s_ssid[HAL_WIFI_SSID_MAX + 1]; /* connected to */
-static bool s_auto_tried;
+static bool s_manual; /* a join the user started here: report failures */
 
 static void draw_net(int index, ui_rect_t r, bool selected);
+static void list_note(ui_form_t *f);
 static ui_list_t s_list = {.items = s_items, .sel = -1, .draw_item = draw_net};
 
 static ui_widget_t s_w[] = {
-    {ID_STATUS_L, UI_LABEL, 0, {6, 22, 50, 14}, "Status:", &ui_font_bold, 0, NULL},
-    {ID_STATUS, UI_LABEL, 0, {58, 22, 178, 14}, s_status, NULL, 0, NULL},
-    {ID_DETAIL, UI_LABEL, 0, {58, 36, 178, 11}, s_detail, &ui_font_small, 0, NULL},
-    {ID_NETS_L, UI_LABEL, 0, {6, 52, 100, 14}, "Networks:", &ui_font_bold, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 68, 228, 140}, NULL, NULL, 0, &s_list},
+    {ID_WIFI_L, UI_LABEL, 0, {6, 21, 50, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
+    {ID_ON, UI_PUSH, 0, {58, 20, 40, 16}, "On", NULL, 1, NULL},
+    {ID_OFF, UI_PUSH, 0, {97, 20, 40, 16}, "Off", NULL, 1, NULL},
+    {ID_STATUS_L, UI_LABEL, 0, {6, 42, 50, 14}, "Status:", &ui_font_bold, 0, NULL},
+    {ID_STATUS, UI_LABEL, 0, {58, 42, 178, 14}, s_status, NULL, 0, NULL},
+    {ID_DETAIL, UI_LABEL, 0, {58, 56, 178, 11}, s_detail, &ui_font_small, 0, NULL},
+    {ID_NETS_L, UI_LABEL, 0, {6, 70, 100, 14}, "Networks:", &ui_font_bold, 0, NULL},
+    {ID_LIST, UI_LIST, 0, {6, 86, 228, 122}, NULL, NULL, 0, &s_list},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL},
     {ID_SCAN, UI_BUTTON, 0, {52, 216, 40, 16}, "Scan", NULL, 0, NULL},
     {ID_CONNECT, UI_BUTTON, 0, {98, 216, 74, 16}, "Connect", NULL, 0, NULL},
@@ -67,7 +72,8 @@ static const ui_menubar_t s_menubar = {s_menus, 1};
 static ui_form_t s_form = {.title = "Wi-Fi",
                            .widgets = s_w,
                            .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
-                           .menu = &s_menubar};
+                           .menu = &s_menubar,
+                           .draw = list_note};
 
 /* ---- Drawing --------------------------------------------------------------------------- */
 
@@ -77,13 +83,15 @@ static void draw_net(int index, ui_rect_t r, bool selected)
     const hal_wifi_net_t *n = &s_nets[index];
     ui_color_t fg = ui_role(selected ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
     int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
-    bool here = s_ssid[0] && !strcmp(n->ssid, s_ssid);
+    char now[HAL_WIFI_SSID_MAX + 1];
+    bool here = hal_wifi_state() == HAL_WIFI_CONNECTED && hal_wifi_ssid(now, sizeof(now)) &&
+                !strcmp(n->ssid, now);
     int x = r.x + 2;
     if (here) {
         ui_draw_check(x, r.y + r.h / 2 - 3, fg); /* the network we are on */
     }
     ui_text_draw_trunc(&ui_font_std, x + 10, ty, n->ssid, r.w - 46, fg);
-    /* Signal: 4 bars, -50 dBm or better = all. */
+    /* Signal: 4 bars, -55 dBm or better = all. */
     int bars = n->rssi >= -55 ? 4 : n->rssi >= -65 ? 3 : n->rssi >= -75 ? 2 : 1;
     int bx = r.x + r.w - 16, base = r.y + r.h - 2;
     for (int i = 0; i < 4; i++) {
@@ -101,16 +109,31 @@ static void draw_net(int index, ui_rect_t r, bool selected)
     }
 }
 
+/* A line inside the empty list saying why it is empty. */
+static void list_note(ui_form_t *f)
+{
+    (void)f;
+    if (s_count > 0) {
+        return;
+    }
+    int st = hal_wifi_state();
+    const char *note = st == HAL_WIFI_OFF                                   ? "Wi-Fi is off."
+                       : st == HAL_WIFI_STARTING || st == HAL_WIFI_SCANNING ? ""
+                                                                            : "No networks found.";
+    ui_text_draw(&ui_font_std, 12, 92, note, ui_role(UI_ROLE_TEXT));
+}
+
 static void set_status(const char *status, const char *detail)
 {
     snprintf(s_status, sizeof(s_status), "%s", status);
     snprintf(s_detail, sizeof(s_detail), "%s", detail ? detail : "");
 }
 
-static void show_state(int state)
+static void show_state(void)
 {
-    char a[40], d[48];
-    switch (state) {
+    char ssid[HAL_WIFI_SSID_MAX + 1] = "", a[40], line[48], addr[48];
+    bool has_ssid = hal_wifi_ssid(ssid, sizeof(ssid));
+    switch (hal_wifi_state()) {
     case HAL_WIFI_OFF:
         set_status("Off", NULL);
         break;
@@ -121,40 +144,47 @@ static void show_state(int state)
         set_status("Looking for networks...", NULL);
         break;
     case HAL_WIFI_CONNECTING:
-        snprintf(d, sizeof(d), "Joining %s...", s_join_ssid);
-        set_status(d, NULL);
+        snprintf(line, sizeof(line), "Joining %s...", has_ssid ? ssid : "");
+        set_status(line, NULL);
         break;
     case HAL_WIFI_CONNECTED:
-        snprintf(d, sizeof(d), "Connected to %s", s_ssid);
+        snprintf(line, sizeof(line), "Connected to %s", ssid);
         if (hal_wifi_address(a, sizeof(a))) {
-            char addr[48];
             snprintf(addr, sizeof(addr), "Address %s", a);
-            set_status(d, addr);
+            set_status(line, addr);
         } else {
-            set_status(d, NULL);
+            set_status(line, NULL);
         }
         break;
     default:
-        set_status("Not connected", NULL);
+        set_status("On, not connected", NULL);
         break;
     }
 }
 
-static void sync_buttons(void)
+static void sync_widgets(void)
 {
     int st = hal_wifi_state();
+    bool on = st != HAL_WIFI_OFF;
     bool connected = st == HAL_WIFI_CONNECTED;
     bool idle = st == HAL_WIFI_READY || connected;
-    s_w[6].flags = idle ? 0 : UI_F_DISABLED; /* Scan */
-    s_w[7].text = connected ? "Disconnect" : "Connect";
-    s_w[7].flags = idle && (connected || s_list.sel >= 0) ? 0 : UI_F_DISABLED;
-    s_w[8].flags = connected ? 0 : UI_F_DISABLED; /* Set Clock */
+    s_w[1].flags = on ? UI_F_ON : 0;
+    s_w[2].flags = on ? 0 : UI_F_ON;
+    if (!on) {
+        s_count = 0;
+        s_list.count = 0;
+        s_list.sel = -1;
+    }
+    s_w[9].flags = idle ? 0 : UI_F_DISABLED; /* Scan */
+    s_w[10].text = connected ? "Disconnect" : "Connect";
+    s_w[10].flags = idle && (connected || s_list.sel >= 0) ? 0 : UI_F_DISABLED;
+    s_w[11].flags = connected ? 0 : UI_F_DISABLED; /* Set Clock */
 }
 
 static void refresh(void)
 {
-    show_state(hal_wifi_state());
-    sync_buttons();
+    show_state();
+    sync_widgets();
     ui_form_draw(&s_form);
 }
 
@@ -206,21 +236,11 @@ static bool ask_password(const char *ssid, const char *initial)
     if (ok) {
         snprintf(s_join_pass, sizeof(s_join_pass), "%s", s_pw_buf);
     }
+    memset(s_pw_buf, 0, sizeof(s_pw_buf));
     return ok;
 }
 
 /* ---- Actions --------------------------------------------------------------------------- */
-
-static void join(const char *ssid, const char *pass)
-{
-    if (ssid != s_join_ssid) {
-        snprintf(s_join_ssid, sizeof(s_join_ssid), "%s", ssid);
-    }
-    if (pass != s_join_pass) {
-        snprintf(s_join_pass, sizeof(s_join_pass), "%s", pass);
-    }
-    hal_wifi_connect(s_join_ssid, s_join_pass);
-}
 
 static void connect_selected(void)
 {
@@ -228,58 +248,54 @@ static void connect_selected(void)
         return;
     }
     const hal_wifi_net_t *n = &s_nets[s_list.sel];
-    const char *saved_ssid = cfg_get_str("wifi.ssid", "");
-    const char *saved_pass = !strcmp(saved_ssid, n->ssid) ? cfg_get_str("wifi.pass", "") : "";
+    snprintf(s_join_ssid, sizeof(s_join_ssid), "%s", n->ssid);
+    s_join_pass[0] = '\0';
     if (n->secure) {
-        if (!ask_password(n->ssid, saved_pass)) {
+        const char *initial = !strcmp(net_saved_ssid(), n->ssid) ? net_saved_password() : "";
+        if (!ask_password(n->ssid, initial)) {
             refresh();
             return;
         }
-        join(n->ssid, s_join_pass);
-    } else {
-        join(n->ssid, "");
     }
+    s_manual = true;
+    net_connect(s_join_ssid, s_join_pass);
+    memset(s_join_pass, 0, sizeof(s_join_pass));
     refresh();
 }
 
 static void scan_done(void)
 {
     s_count = hal_wifi_networks(s_nets, HAL_WIFI_SCAN_MAX);
-    const char *saved = cfg_get_str("wifi.ssid", "");
+    char now[HAL_WIFI_SSID_MAX + 1];
+    const char *pick = hal_wifi_ssid(now, sizeof(now)) ? now : net_saved_ssid();
     int sel = -1;
     for (int i = 0; i < s_count; i++) {
         s_items[i] = s_nets[i].ssid;
-        if (!strcmp(s_nets[i].ssid, s_ssid[0] ? s_ssid : saved)) {
+        if (!strcmp(s_nets[i].ssid, pick)) {
             sel = i;
         }
     }
     s_list.count = (int16_t)s_count;
     s_list.top = 0;
     s_list.sel = (int16_t)sel;
-    if (s_count == 0) {
-        set_status("No networks found", "Move closer, or tap Scan to look again.");
-    }
-    /* Join the remembered network by itself, once per visit. */
-    if (!s_auto_tried && sel >= 0 && saved[0] && hal_wifi_state() == HAL_WIFI_READY) {
-        s_auto_tried = true;
-        join(saved, cfg_get_str("wifi.pass", ""));
-    }
 }
 
 static void connect_done(int rc)
 {
+    if (!s_manual) {
+        return; /* the OS or the HAL rejoining by itself: no alert */
+    }
+    s_manual = false;
     if (rc == HAL_WIFI_OK) {
-        snprintf(s_ssid, sizeof(s_ssid), "%s", s_join_ssid);
-        cfg_set_str("wifi.ssid", s_join_ssid);
-        cfg_set_str("wifi.pass", s_join_pass);
         return;
     }
-    s_ssid[0] = '\0';
     char msg[96];
     if (rc == HAL_WIFI_E_AUTH) {
         snprintf(msg, sizeof(msg), "The password for %s is not right.", s_join_ssid);
     } else if (rc == HAL_WIFI_E_NOT_FOUND) {
         snprintf(msg, sizeof(msg), "%s is out of range.", s_join_ssid);
+    } else if (rc == HAL_WIFI_E_NO_RADIO) {
+        snprintf(msg, sizeof(msg), "The Wi-Fi radio did not start.");
     } else {
         snprintf(msg, sizeof(msg), "Could not connect to %s.", s_join_ssid);
     }
@@ -300,18 +316,17 @@ static void time_done(int rc)
     alarm_rearm_all(); /* every next occurrence depends on the time */
     dt_t t;
     dt_from_secs(tz_local(utc), &t);
-    char hm[16], d[48];
+    char hm[16];
     dt_format_time(t.hour, t.min, hm, sizeof(hm));
-    snprintf(d, sizeof(d), "Clock set to %s", hm);
-    show_state(hal_wifi_state());
-    snprintf(s_detail, sizeof(s_detail), "%s", d);
-    sync_buttons();
+    show_state();
+    snprintf(s_detail, sizeof(s_detail), "Clock set to %s", hm);
+    sync_widgets();
     ui_form_draw(&s_form);
 }
 
 static void forget(void)
 {
-    const char *saved = cfg_get_str("wifi.ssid", "");
+    const char *saved = net_saved_ssid();
     if (!saved[0]) {
         ui_alert(UI_ALERT_INFO, "Forget Network", "No network is remembered.", "OK");
         return;
@@ -319,11 +334,7 @@ static void forget(void)
     char msg[80];
     snprintf(msg, sizeof(msg), "Forget %s and its password?", saved);
     if (ui_alert(UI_ALERT_CONFIRM, "Forget Network", msg, "Forget|Cancel") == 0) {
-        cfg_set_str("wifi.ssid", "");
-        cfg_set_str("wifi.pass", "");
-        if (hal_wifi_state() == HAL_WIFI_CONNECTED) {
-            hal_wifi_disconnect();
-        }
+        net_forget();
     }
     refresh();
 }
@@ -335,11 +346,13 @@ static void wifi_start(void)
     s_count = 0;
     s_list.count = 0;
     s_list.sel = -1;
-    s_ssid[0] = '\0';
-    s_auto_tried = false;
+    s_manual = false;
     s_form.track = -1;
-    set_status("Starting...", NULL);
-    hal_wifi_on();
+    int st = hal_wifi_state();
+    if (st == HAL_WIFI_READY || st == HAL_WIFI_CONNECTED) {
+        scan_done();     /* what the last scan saw, at once */
+        hal_wifi_scan(); /* and a fresh look */
+    }
     refresh();
 }
 
@@ -351,14 +364,6 @@ static void wifi_handle(const evt_t *e)
     }
     if (e->type == EVT_WIFI) {
         switch (e->ctl.id) {
-        case HAL_WIFI_EV_STATE:
-            if (e->ctl.value == HAL_WIFI_READY && s_count == 0 && !s_auto_tried) {
-                hal_wifi_scan(); /* first time up */
-            }
-            if (e->ctl.value != HAL_WIFI_CONNECTED && e->ctl.value != HAL_WIFI_SCANNING) {
-                s_ssid[0] = '\0';
-            }
-            break;
         case HAL_WIFI_EV_SCAN:
             scan_done();
             break;
@@ -372,20 +377,24 @@ static void wifi_handle(const evt_t *e)
             break;
         }
         refresh();
-        if (e->ctl.id == HAL_WIFI_EV_SCAN && s_count == 0) {
-            set_status("No networks found", "Move closer, or tap Scan to look again.");
-            ui_form_draw(&s_form);
-        }
         return;
     }
     if (ui_form_handle(&s_form, e)) {
         return;
     }
     if (e->type == EVT_LST_SELECT) {
-        sync_buttons();
+        sync_widgets();
         ui_form_draw_widget(&s_form, ID_CONNECT);
     } else if (e->type == EVT_CTL_SELECT) {
         switch (e->ctl.id) {
+        case ID_ON:
+            net_set_enabled(true);
+            refresh();
+            break;
+        case ID_OFF:
+            net_set_enabled(false);
+            refresh();
+            break;
         case ID_DONE:
             os_switch_app(&settings_app);
             break;
@@ -394,7 +403,7 @@ static void wifi_handle(const evt_t *e)
             break;
         case ID_CONNECT:
             if (hal_wifi_state() == HAL_WIFI_CONNECTED) {
-                hal_wifi_disconnect();
+                net_disconnect();
             } else {
                 connect_selected();
             }
@@ -412,16 +421,11 @@ static void wifi_handle(const evt_t *e)
     }
 }
 
-static void wifi_stop(void)
-{
-    hal_wifi_off(); /* the radio is never left on behind the user's back */
-}
-
+/* No stop(): leaving this screen leaves Wi-Fi as the user set it. */
 const os_app_t wifi_app = {
     .name = "wifi",
     .title = "Wi-Fi",
     .start = wifi_start,
     .handle = wifi_handle,
-    .stop = wifi_stop,
     .flags = OS_APP_HIDDEN,
 };

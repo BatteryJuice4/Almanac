@@ -1,16 +1,21 @@
 # themes: both
-# Wi-Fi: opened from Settings, the radio comes on and scans; a wrong password is
-# refused; the right one connects and is remembered; Set Clock sets the RTC from a time
-# server; leaving turns the radio off; next time it rejoins by itself.
+# Wi-Fi: On/Off is the user's choice and outlasts leaving the screen, restarts and deep
+# sleep. Turned on, the radio scans; a wrong password is refused; the right one connects
+# and is remembered; Set Clock sets the RTC; a lost connection rejoins by itself; deep
+# sleep turns the radio off, and waking turns it back on and rejoins; Off stays off.
 app settings
 wait 100
 check wifi_settings_$THEME
 wifi radio off
 tap 114 126                 # Wi-Fi...
 wait 100
+wifi radio off              # opening the screen does not turn it on
+check wifi_off_$THEME
+tap 77 28                   # On
+wait 100
 wifi radio on
 check wifi_scan_$THEME
-tap 60 74                   # HomeNet
+tap 60 94                   # HomeNet
 tap 138 224                 # Connect: it is secured
 check wifi_password_$THEME
 type wrong\n
@@ -24,12 +29,27 @@ check wifi_connected_$THEME
 tap 206 224                 # Set Clock
 wait 50
 check wifi_clock_$THEME
-tap 28 224                  # Done: back to Settings, radio off
+tap 28 224                  # Done: back to Settings, Wi-Fi stays on
 wait 100
-wifi radio off
-tap 114 126                 # again: it rejoins HomeNet by itself
+wifi radio on
+check wifi_settings_on_$THEME
+wifi away                   # connection lost
+wait 50
+check wifi_lost_$THEME
+wifi near                   # back in range: rejoined
+wait 50
+sleep                       # deep sleep: radio off; waking restarts with it back on
+wait 200
+wifi radio on
+app settings
+wait 100
+check wifi_woke_$THEME
+tap 114 126
 wait 100
 check wifi_auto_$THEME
-key home
-wait 100
+tap 116 28                  # Off
+wait 50
 wifi radio off
+reboot
+wait 200
+wifi radio off              # Off is remembered too

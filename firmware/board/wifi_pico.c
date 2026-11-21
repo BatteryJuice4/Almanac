@@ -5,9 +5,16 @@
  * UNTESTED ON HARDWARE (no board available yet). Written against pico-sdk 2.3.1.
  *
  * Power (CLAUDE.md §3): the radio is powered only between hal_wifi_on() and
- * hal_wifi_off(). Off is cyw43_arch_deinit(), which ends in cyw43_init() driving
- * WL_REG_ON low (cyw43-driver src/cyw43_ctrl.c), so the chip is unpowered, not idle.
- * Its pins (GP23 WL_ON, GP24 data, GP25 CS, GP29 clock) are fixed by the Pico 2 W.
+ * hal_wifi_off(); when that happens is the user's choice (os/net.c). Off is
+ * cyw43_arch_deinit(), which ends in cyw43_init() driving WL_REG_ON low (cyw43-driver
+ * src/cyw43_ctrl.c), so the chip is unpowered, not idle. Deep sleep calls
+ * wifi_pico_sleep_off() first (pwr_pstate.c): Pstate cuts the radio's SPI and its task's
+ * core. Its pins (GP23 WL_ON, GP24 data, GP25 CS, GP29 clock) are fixed by the Pico 2 W.
+ *
+ * Lost connection: lwIP's link callback (LWIP_NETIF_LINK_CALLBACK) queues a check; if the
+ * chip confirms the link is gone the state drops to READY and the task rejoins the same
+ * network after 30 s, 60 s, 120 s, 240 s, then every 5 min, by waiting on its queue with
+ * that timeout (no timer runs otherwise).
  *
  * Threads: hal_wifi_*() only queue a command. The "wifi" task (core 1, CLAUDE.md §4)
  * does the slow work (firmware load, scan, join, DHCP, SNTP) and posts EVT_WIFI. The
@@ -43,8 +50,19 @@
 #define SCAN_MS          10000
 #define SNTP_MS          10000
 #define SNTP_SERVER      "pool.ntp.org"
+#define REJOIN_FIRST_MS  30000
+#define REJOIN_MAX_MS    300000
+#define SLEEP_OFF_MS     30000 /* longest a join in progress can hold up deep sleep */
 
-typedef enum { CMD_ON, CMD_OFF, CMD_SCAN, CMD_CONNECT, CMD_DISCONNECT, CMD_TIME } cmd_kind_t;
+typedef enum {
+    CMD_ON,
+    CMD_OFF,
+    CMD_SCAN,
+    CMD_CONNECT,
+    CMD_DISCONNECT,
+    CMD_TIME,
+    CMD_LINK_CHECK
+} cmd_kind_t;
 
 typedef struct {
     cmd_kind_t kind;
@@ -68,6 +86,14 @@ static SemaphoreHandle_t s_lock;
 static volatile int64_t s_time;
 static volatile unsigned long s_sntp_sec;
 
+/* The network joined or being joined (wifi task writes, hal_wifi_ssid() reads), and the
+ * one to rejoin after a lost connection (wifi task only). */
+static char s_ssid[HAL_WIFI_SSID_MAX + 1];
+static char s_rejoin_ssid[HAL_WIFI_SSID_MAX + 1], s_rejoin_pass[HAL_WIFI_PASS_MAX + 1];
+static bool s_rejoin;
+static uint32_t s_rejoin_ms;
+static SemaphoreHandle_t s_off_sem; /* given each time the radio is off */
+
 /* ---- Helpers --------------------------------------------------------------------------- */
 
 static void post(int ev, int value)
@@ -81,6 +107,19 @@ static void set_state(int st)
         s_state = st;
         post(HAL_WIFI_EV_STATE, st);
     }
+}
+
+static void set_ssid(const char *ssid)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    snprintf(s_ssid, sizeof(s_ssid), "%s", ssid);
+    xSemaphoreGive(s_lock);
+}
+
+static void stop_rejoin(void)
+{
+    s_rejoin = false;
+    memset(s_rejoin_pass, 0, sizeof(s_rejoin_pass));
 }
 
 static bool send_cmd(const cmd_t *c)
@@ -102,6 +141,14 @@ static void simple(cmd_kind_t kind)
 }
 
 /* ---- Work (wifi task) ------------------------------------------------------------------ */
+
+static void link_cb(struct netif *n)
+{
+    if (!netif_is_link_up(n)) {
+        cmd_t c = {.kind = CMD_LINK_CHECK};
+        xQueueSend(s_queue, &c, 0); /* full: a check is queued already, or more work */
+    }
+}
 
 static void do_on(void)
 {
@@ -129,21 +176,26 @@ static void do_on(void)
         return;
     }
     cyw43_arch_enable_sta_mode();
+    cyw43_arch_lwip_begin();
+    netif_set_link_callback(&cyw43_state.netif[CYW43_ITF_STA], link_cb);
+    cyw43_arch_lwip_end();
     LOG_I(TAG, "radio on");
     set_state(HAL_WIFI_READY);
 }
 
 static void do_off(void)
 {
-    if (s_state == HAL_WIFI_OFF) {
-        return;
+    stop_rejoin();
+    if (s_state != HAL_WIFI_OFF) {
+        if (s_state == HAL_WIFI_CONNECTED) {
+            cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
+        }
+        cyw43_arch_deinit(); /* powers the chip off (WL_REG_ON low) */
+        set_ssid("");
+        LOG_I(TAG, "radio off");
+        set_state(HAL_WIFI_OFF);
     }
-    if (s_state == HAL_WIFI_CONNECTED) {
-        cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
-    }
-    cyw43_arch_deinit(); /* powers the chip off (WL_REG_ON low) */
-    LOG_I(TAG, "radio off");
-    set_state(HAL_WIFI_OFF);
+    xSemaphoreGive(s_off_sem);
 }
 
 static int scan_cb(void *env, const cyw43_ev_scan_result_t *r)
@@ -221,14 +273,19 @@ static bool in_last_scan(const char *ssid)
     return false;
 }
 
-static void do_connect(const cmd_t *c)
+/* Joins c->ssid; `retry` = the task rejoining by itself after a lost connection. */
+static void do_connect(const cmd_t *c, bool retry)
 {
     if (s_state != HAL_WIFI_READY && s_state != HAL_WIFI_CONNECTED) {
         return;
     }
+    if (!retry) {
+        stop_rejoin(); /* the user chose a network */
+    }
     if (s_state == HAL_WIFI_CONNECTED) {
         cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
     }
+    set_ssid(c->ssid);
     set_state(HAL_WIFI_CONNECTING);
     /* WPA/WPA2 covers nearly every home router; WPA3-only networks are not supported. */
     uint32_t auth = c->pass[0] ? CYW43_AUTH_WPA2_MIXED_PSK : CYW43_AUTH_OPEN;
@@ -248,19 +305,56 @@ static void do_connect(const cmd_t *c)
         char ip[20];
         hal_wifi_address(ip, sizeof(ip));
         LOG_I(TAG, "joined %s, address %s", c->ssid, ip);
+        stop_rejoin();
+        /* Kept for rejoining if the connection is lost later. */
+        snprintf(s_rejoin_ssid, sizeof(s_rejoin_ssid), "%s", c->ssid);
+        snprintf(s_rejoin_pass, sizeof(s_rejoin_pass), "%s", c->pass);
         set_state(HAL_WIFI_CONNECTED);
     } else {
-        LOG_W(TAG, "join %s failed (%d)", c->ssid, rc);
+        LOG_W(TAG, "join %s failed (%d)%s", c->ssid, rc, retry ? "; will retry" : "");
         cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
+        set_ssid("");
         set_state(HAL_WIFI_READY);
+        if (retry) {
+            s_rejoin = true;
+            s_rejoin_ms = s_rejoin_ms * 2 > REJOIN_MAX_MS ? REJOIN_MAX_MS : s_rejoin_ms * 2;
+        }
     }
     post(HAL_WIFI_EV_CONNECT, res);
 }
 
+/* The link went down: if the chip agrees, the connection is lost; rejoin later. */
+static void do_link_check(void)
+{
+    if (s_state != HAL_WIFI_CONNECTED ||
+        cyw43_wifi_link_status(&cyw43_state, CYW43_ITF_STA) == CYW43_LINK_JOIN) {
+        return; /* left on purpose, or a stale check */
+    }
+    LOG_W(TAG, "connection to %s lost; rejoining in %d s", s_rejoin_ssid, REJOIN_FIRST_MS / 1000);
+    cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
+    set_ssid("");
+    set_state(HAL_WIFI_READY);
+    s_rejoin = true;
+    s_rejoin_ms = REJOIN_FIRST_MS;
+}
+
+static void do_rejoin(void)
+{
+    cmd_t c = {.kind = CMD_CONNECT};
+    snprintf(c.ssid, sizeof(c.ssid), "%s", s_rejoin_ssid);
+    snprintf(c.pass, sizeof(c.pass), "%s", s_rejoin_pass);
+    s_rejoin = false;
+    LOG_I(TAG, "rejoining %s", c.ssid);
+    do_connect(&c, true);
+    memset(c.pass, 0, sizeof(c.pass));
+}
+
 static void do_disconnect(void)
 {
+    stop_rejoin();
     if (s_state == HAL_WIFI_CONNECTED) {
         cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
+        set_ssid("");
         LOG_I(TAG, "left the network");
         set_state(HAL_WIFI_READY);
     }
@@ -305,7 +399,15 @@ static void wifi_task(void *param)
     (void)param;
     cmd_t c;
     for (;;) {
-        xQueueReceive(s_queue, &c, portMAX_DELAY);
+        TickType_t wait = s_rejoin ? pdMS_TO_TICKS(s_rejoin_ms) : portMAX_DELAY;
+        if (xQueueReceive(s_queue, &c, wait) != pdTRUE) {
+            if (s_rejoin && s_state == HAL_WIFI_READY) {
+                do_rejoin();
+            } else {
+                s_rejoin = false;
+            }
+            continue;
+        }
         switch (c.kind) {
         case CMD_ON:
             do_on();
@@ -317,13 +419,16 @@ static void wifi_task(void *param)
             do_scan();
             break;
         case CMD_CONNECT:
-            do_connect(&c);
+            do_connect(&c, false);
             break;
         case CMD_DISCONNECT:
             do_disconnect();
             break;
         case CMD_TIME:
             do_time();
+            break;
+        case CMD_LINK_CHECK:
+            do_link_check();
             break;
         }
         memset(c.pass, 0, sizeof(c.pass)); /* do not leave the password on the stack */
@@ -334,8 +439,24 @@ void wifi_pico_start(void)
 {
     s_queue = xQueueCreate(4, sizeof(cmd_t));
     s_lock = xSemaphoreCreateMutex();
+    s_off_sem = xSemaphoreCreateBinary();
     xTaskCreate(wifi_task, "wifi", WIFI_STACK_WORDS, NULL, tskIDLE_PRIORITY + 2, &s_task);
     vTaskCoreAffinitySet(s_task, 1u << 1);
+}
+
+bool wifi_pico_sleep_off(void)
+{
+    if (!s_queue || s_state == HAL_WIFI_OFF) {
+        return true;
+    }
+    LOG_I(TAG, "turning the radio off for deep sleep (Wi-Fi setting unchanged)");
+    xSemaphoreTake(s_off_sem, 0); /* drop a stale give */
+    cmd_t c = {.kind = CMD_OFF};
+    if (xQueueSendToFront(s_queue, &c, pdMS_TO_TICKS(1000)) != pdTRUE) {
+        return false;
+    }
+    return xSemaphoreTake(s_off_sem, pdMS_TO_TICKS(SLEEP_OFF_MS)) == pdTRUE &&
+           s_state == HAL_WIFI_OFF;
 }
 
 /* ---- hal.h ----------------------------------------------------------------------------- */
@@ -384,6 +505,17 @@ void hal_wifi_connect(const char *ssid, const char *password)
 void hal_wifi_disconnect(void)
 {
     simple(CMD_DISCONNECT);
+}
+
+bool hal_wifi_ssid(char *out, int cap)
+{
+    if (!s_lock || (s_state != HAL_WIFI_CONNECTED && s_state != HAL_WIFI_CONNECTING)) {
+        return false;
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    snprintf(out, (size_t)cap, "%s", s_ssid);
+    xSemaphoreGive(s_lock);
+    return out[0] != '\0';
 }
 
 bool hal_wifi_address(char *out, int cap)

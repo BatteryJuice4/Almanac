@@ -137,6 +137,12 @@ void hal_wifi_connect(const char *ssid, const char *password)
     (void)password;
 }
 void hal_wifi_disconnect(void) {}
+bool hal_wifi_ssid(char *out, int cap)
+{
+    (void)out;
+    (void)cap;
+    return false;
+}
 bool hal_wifi_address(char *out, int cap)
 {
     (void)out;

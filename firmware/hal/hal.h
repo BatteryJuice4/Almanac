@@ -165,8 +165,10 @@ int hal_ir_learned(hal_ir_code_t *out);
 /* ---- Wi-Fi ----------------------------------------------------------------------------- */
 
 /*
- * The radio is powered only between hal_wifi_on() and hal_wifi_off() (CLAUDE.md §3). Every
- * call returns at once; the work happens in the background and results arrive as EVT_WIFI
+ * The radio is powered only between hal_wifi_on() and hal_wifi_off(); the user's On/Off
+ * choice is kept by os/net.c, and deep sleep turns the radio off without changing it
+ * (the board's sleep code; waking from deep sleep restarts the OS, which turns it back
+ * on). Every call returns at once; the work happens in the background and results arrive as EVT_WIFI
  * with ctl.id = HAL_WIFI_EV_* and ctl.value:
  *   HAL_WIFI_EV_STATE    the new state (HAL_WIFI_OFF ... HAL_WIFI_CONNECTED)
  *   HAL_WIFI_EV_SCAN     scan finished; value = networks found (hal_wifi_networks())
@@ -174,6 +176,10 @@ int hal_ir_learned(hal_ir_code_t *out);
  *   HAL_WIFI_EV_TIME     time request finished; value = HAL_WIFI_OK (hal_wifi_time()) or an
  *                        error
  * Calls that do not fit the current state (scan while off, ...) are ignored.
+ *
+ * A lost connection (out of range, router restarted) drops to HAL_WIFI_READY, and the HAL
+ * then rejoins the same network by itself, retrying 30 s, 60 s, ... up to every 5 min,
+ * until hal_wifi_disconnect(), another hal_wifi_connect() or hal_wifi_off().
  */
 enum {
     HAL_WIFI_OFF = 0,
@@ -209,6 +215,8 @@ int hal_wifi_networks(hal_wifi_net_t *out, int cap);
 /* Joins `ssid`; an empty password joins an open network, otherwise WPA/WPA2. */
 void hal_wifi_connect(const char *ssid, const char *password);
 void hal_wifi_disconnect(void);
+/* The network being joined or joined; false when there is none. */
+bool hal_wifi_ssid(char *out, int cap);
 /* "192.168.1.23" while connected; false otherwise. */
 bool hal_wifi_address(char *out, int cap);
 /* Asks an internet time server (SNTP, pool.ntp.org) for the time. Connected only. */

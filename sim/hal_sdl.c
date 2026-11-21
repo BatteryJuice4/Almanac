@@ -664,6 +664,8 @@ static const sim_net_t s_sim_nets[] = {
 static int s_wifi_state = HAL_WIFI_OFF;
 static int s_wifi_found;
 static char s_wifi_ssid[HAL_WIFI_SSID_MAX + 1];
+static char s_wifi_lost[HAL_WIFI_SSID_MAX + 1], s_wifi_lost_pass[HAL_WIFI_PASS_MAX + 1];
+static char s_wifi_pass[HAL_WIFI_PASS_MAX + 1];
 static bool s_wifi_in_range = true;
 static int64_t s_wifi_time;
 
@@ -697,6 +699,7 @@ void hal_wifi_off(void)
     }
     LOG_I("wifi", "radio off");
     s_wifi_ssid[0] = '\0';
+    s_wifi_lost[0] = '\0';
     wifi_set(HAL_WIFI_OFF);
 }
 
@@ -731,6 +734,8 @@ void hal_wifi_connect(const char *ssid, const char *password)
     if (s_wifi_state != HAL_WIFI_READY && s_wifi_state != HAL_WIFI_CONNECTED) {
         return;
     }
+    s_wifi_lost[0] = '\0';
+    snprintf(s_wifi_ssid, sizeof(s_wifi_ssid), "%s", ssid);
     wifi_set(HAL_WIFI_CONNECTING);
     int rc = HAL_WIFI_E_NOT_FOUND;
     for (int i = 0; i < SIM_NETS && s_wifi_in_range; i++) {
@@ -742,7 +747,7 @@ void hal_wifi_connect(const char *ssid, const char *password)
         }
     }
     if (rc == HAL_WIFI_OK) {
-        snprintf(s_wifi_ssid, sizeof(s_wifi_ssid), "%s", ssid);
+        snprintf(s_wifi_pass, sizeof(s_wifi_pass), "%s", password ? password : "");
         LOG_I("wifi", "joined %s", ssid);
         wifi_set(HAL_WIFI_CONNECTED);
     } else {
@@ -755,10 +760,21 @@ void hal_wifi_connect(const char *ssid, const char *password)
 
 void hal_wifi_disconnect(void)
 {
+    s_wifi_lost[0] = '\0'; /* no more rejoining */
     if (s_wifi_state == HAL_WIFI_CONNECTED) {
         s_wifi_ssid[0] = '\0';
         wifi_set(HAL_WIFI_READY);
     }
+}
+
+bool hal_wifi_ssid(char *out, int cap)
+{
+    if ((s_wifi_state != HAL_WIFI_CONNECTED && s_wifi_state != HAL_WIFI_CONNECTING) ||
+        !s_wifi_ssid[0]) {
+        return false;
+    }
+    snprintf(out, (size_t)cap, "%s", s_wifi_ssid);
+    return true;
 }
 
 bool hal_wifi_address(char *out, int cap)
@@ -785,7 +801,40 @@ int64_t hal_wifi_time(void)
     return s_wifi_time;
 }
 
+/* Out of range drops a connection; back in range, the HAL's own retry rejoins it (on the
+ * device that retry comes 30 s to 5 min later; here at once). */
 void sim_wifi_set_range(bool in_range)
 {
     s_wifi_in_range = in_range;
+    if (!in_range && s_wifi_state == HAL_WIFI_CONNECTED) {
+        LOG_I("wifi", "connection to %s lost", s_wifi_ssid);
+        snprintf(s_wifi_lost, sizeof(s_wifi_lost), "%s", s_wifi_ssid);
+        snprintf(s_wifi_lost_pass, sizeof(s_wifi_lost_pass), "%s", s_wifi_pass);
+        s_wifi_ssid[0] = '\0';
+        wifi_set(HAL_WIFI_READY);
+    } else if (in_range && s_wifi_lost[0] && s_wifi_state == HAL_WIFI_READY) {
+        char ssid[HAL_WIFI_SSID_MAX + 1];
+        snprintf(ssid, sizeof(ssid), "%s", s_wifi_lost);
+        LOG_I("wifi", "rejoining %s", ssid);
+        hal_wifi_connect(ssid, s_wifi_lost_pass);
+    }
+}
+
+/* A restart (reboot, power cut, or waking from deep sleep): the radio starts unpowered. */
+void sim_wifi_reset(void)
+{
+    s_wifi_state = HAL_WIFI_OFF;
+    s_wifi_ssid[0] = '\0';
+    s_wifi_lost[0] = '\0';
+    s_wifi_found = 0;
+}
+
+/* Deep sleep: like the board's sleep code, the radio goes off without touching the user's
+ * Wi-Fi choice. */
+void sim_wifi_sleep(void)
+{
+    if (s_wifi_state != HAL_WIFI_OFF) {
+        LOG_I("wifi", "radio off for deep sleep");
+    }
+    sim_wifi_reset();
 }

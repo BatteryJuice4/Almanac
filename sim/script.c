@@ -544,6 +544,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         os_switch_app(app);
         return SCRIPT_POSTED;
     }
+    if (strcmp(cmd, "sleep") == 0 && argc == 1) {
+        /* Deep sleep and wake: the board turns the radio off, Pstate wakes by restarting. */
+        sim_wifi_sleep();
+        g_sim.restart = true;
+        os_quit();
+        return SCRIPT_POSTED;
+    }
     if ((strcmp(cmd, "reboot") == 0 || strcmp(cmd, "powercut") == 0) && argc == 1) {
         g_sim.restart = true;
         if (cmd[0] == 'r') {

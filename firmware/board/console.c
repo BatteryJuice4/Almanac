@@ -38,7 +38,7 @@ static void cmd_help(void)
 {
     printf("commands:\n"
            "  status          devices, cores, memory, sleep count\n"
-           "  sleep <ms>      Pstate sleep (SRAM0 retained), wake on AON timer\n"
+           "  sleep <ms>      Pstate sleep (SRAM0 retained), wake on AON timer; Wi-Fi off first\n"
            "  tap <x> <y>     post a pen tap to the UI loop\n"
            "  key <name>      post a button press (power app1..app4 up down left right\n"
            "                  home menu calc find)\n"
@@ -47,7 +47,7 @@ static void cmd_help(void)
            "  cat <file>      print a file\n"
            "  sdbench         write and read a 2 MB file on the card; prints KB/s\n"
            "  irsend <hex>    send a NEC code on the IR LED (e.g. 0x20DF10EF)\n"
-           "  wifi on|off|scan|leave|time   radio power, scan, leave, ask the time\n"
+           "  wifi on|off|scan|leave|time   radio power (not saved), scan, leave, ask the time\n"
            "  wifi join <ssid> [password]   join (names without spaces); results are logged\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
@@ -189,8 +189,6 @@ static void run_command(char *line)
         cmd_help();
     } else if (!strcmp(argv[0], "status")) {
         cmd_status();
-    } else if (!strcmp(argv[0], "sleep") && argc == 2 && hal_wifi_state() != HAL_WIFI_OFF) {
-        printf("Wi-Fi is on: `wifi off` first\n");
     } else if (!strcmp(argv[0], "sleep") && argc == 2) {
         int rc = pwr_pstate_sleep_ms((uint32_t)strtoul(argv[1], NULL, 0));
         printf("sleep failed: %d\n", rc);
