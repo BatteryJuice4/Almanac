@@ -1,8 +1,9 @@
 /*
  * pda.h — the Pico PDA app API, version 1.
  *
- * STATUS: v1 draft, implemented (firmware/os/pda_api.c) and used by the Lua runtime.
- * Not frozen yet: it may still change before v1 is declared final.
+ * STATUS: v1 FROZEN (2026-11-20). Implemented in firmware/os/pda_api.c and used by the
+ * Lua runtime. Nothing below may be removed or change meaning, value or layout without
+ * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
  *
  * Everything a third-party app may use: drawing in the app area, controls and menus in
  * the system style, events, timers, the clock, and files in the app's own folder. The

@@ -334,8 +334,8 @@ Each phase lists what "done" means. Check boxes as they are completed.
 - **Done when:** editing a memo on the PC shows up on the device, and vice versa.
 
 ### Phase 6 — App platform
-- [ ] `pda.h` v1 frozen. (v1 drafted and implemented in `os/pda_api.c`; awaiting
-      approval to freeze.)
+- [x] `pda.h` v1 frozen. (2026-11-20; implemented in `os/pda_api.c`, layout and values
+      guarded at compile time by `os/pda_abi.c`.)
 - [x] Lua VM with sandboxed bindings; app packages (`.pda` folder: `main.lua`,
       `icon.pbm`, `manifest.json`). (Lua 5.4.7, `firmware/lua/`; API reference in
       `sdk/README.md`; torture tests in `tests/unit/test_lua.c`.)

@@ -5,7 +5,7 @@ device. Native apps (C, later Rust or WebAssembly) will use the same API through
 header [`include/pda.h`](include/pda.h). The Lua `pda` module below is a thin layer over
 that header, so the two stay in step.
 
-- API version: **1** (`pda.API_VERSION`, `PDA_API_VERSION`). An app declares the version it
+- API version: **1**, frozen (`pda.API_VERSION`, `PDA_API_VERSION`). An app declares the version it
   needs in its manifest; the device refuses apps that need a newer one.
 - Examples: [`examples/hello.pda`](examples/hello.pda) (a tour of the API) and
   [`examples/crash.pda`](examples/crash.pda) (misbehaves on purpose; used by the tests).

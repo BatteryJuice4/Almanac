@@ -51,7 +51,11 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   with Install from Card… and Delete App….
 - **`pda.h` v1** drafted and implemented (`os/pda_api.c`) with static storage only: 32
   controls, 4 menus × 10 items, labels copied, field buffers and list items borrowed
-  (the Lua binding anchors them in its registry). Awaiting approval before it is frozen.
+  (the Lua binding anchors them in its registry). **Frozen** on 2026-11-20 with the
+  user's approval. `os/pda_abi.c` pins every enum value, constant, struct layout and
+  function signature with `_Static_assert`s, so an incompatible edit fails the build.
+  From now on: additions bump `PDA_API_REVISION` (and add checks); removals or changed
+  meaning need `PDA_API_VERSION` 2 and the user's approval.
 
 ## 2026-11-19 — Phase 4 storage
 

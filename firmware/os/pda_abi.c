@@ -1,0 +1,121 @@
+/*
+ * pda_abi.c — compile-time guard for the frozen pda.h v1 ABI. Compiled into the
+ * simulator and the firmware; it contains no code. If one of these checks fails, the
+ * change breaks apps built against v1: undo it, or bump PDA_API_VERSION (with approval,
+ * CLAUDE.md §6) and update the checks. Additions bump PDA_API_REVISION and get new
+ * checks here.
+ */
+#include <stddef.h>
+
+#include "pda.h"
+
+#define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
+
+ABI(PDA_API_VERSION == 1);
+ABI(PDA_API_REVISION >= 0);
+
+/* Errors */
+ABI(PDA_OK == 0 && PDA_E_IO == -1 && PDA_E_NOENT == -2 && PDA_E_EXIST == -3);
+ABI(PDA_E_NOSPC == -4 && PDA_E_INVAL == -5 && PDA_E_LIMIT == -6 && PDA_E_NOMEM == -7);
+
+/* Screen and colors */
+ABI(PDA_SCREEN_W == 240 && PDA_SCREEN_H == 240);
+ABI(sizeof(pda_color_t) == 1);
+ABI(PDA_BLACK == 0 && PDA_BLUE == 1 && PDA_GREEN == 2 && PDA_CYAN == 3);
+ABI(PDA_RED == 4 && PDA_MAGENTA == 5 && PDA_YELLOW == 6 && PDA_WHITE == 7);
+ABI(PDA_ROLE_BG == 0x80 && PDA_ROLE_TEXT == 0x81 && PDA_ROLE_FRAME == 0x82);
+ABI(PDA_ROLE_ACCENT == 0x83 && PDA_ROLE_SELECT_BG == 0x84 && PDA_ROLE_SELECT_TEXT == 0x85);
+ABI(PDA_ROLE_FIELD_LINE == 0x86 && PDA_ROLE_INK == 0x87 && PDA_ROLE_TITLE_BG == 0x88);
+ABI(PDA_ROLE_TITLE_TEXT == 0x89);
+ABI(PDA_FONT_STD == 0 && PDA_FONT_BOLD == 1 && PDA_FONT_LARGE == 2 && PDA_FONT_SMALL == 3);
+
+/* Events */
+ABI(PDA_EVT_NONE == 0 && PDA_EVT_PEN_DOWN == 1 && PDA_EVT_PEN_MOVE == 2);
+ABI(PDA_EVT_PEN_UP == 3 && PDA_EVT_KEY_DOWN == 4 && PDA_EVT_KEY_UP == 5);
+ABI(PDA_EVT_CHAR == 6 && PDA_EVT_CONTROL == 7 && PDA_EVT_MENU == 8);
+ABI(PDA_EVT_TIMER == 9 && PDA_EVT_REDRAW == 10);
+ABI(PDA_KEY_UP == 1 && PDA_KEY_DOWN == 2 && PDA_KEY_LEFT == 3 && PDA_KEY_RIGHT == 4);
+ABI(PDA_KEY_MENU == 5 && PDA_KEY_FIND == 6);
+ABI(sizeof(pda_event_t) == 16);
+ABI(offsetof(pda_event_t, type) == 0 && offsetof(pda_event_t, key) == 2);
+ABI(offsetof(pda_event_t, x) == 4 && offsetof(pda_event_t, y) == 6);
+ABI(offsetof(pda_event_t, id) == 8 && offsetof(pda_event_t, value) == 10);
+ABI(offsetof(pda_event_t, time_ms) == 12);
+ABI(offsetof(pda_app_t, api_version) == 0);
+ABI(offsetof(pda_app_t, start) == sizeof(void *) && offsetof(pda_app_t, event) == 2 * sizeof(void *));
+ABI(offsetof(pda_app_t, stop) == 3 * sizeof(void *) && sizeof(pda_app_t) == 4 * sizeof(void *));
+
+/* Controls */
+ABI(PDA_CTL_LABEL == 0 && PDA_CTL_BUTTON == 1 && PDA_CTL_PUSH == 2 && PDA_CTL_CHECK == 3);
+ABI(PDA_CTL_FIELD == 4 && PDA_CTL_LIST == 5 && PDA_CTL_POPUP == 6);
+ABI(PDA_MAX_CONTROLS == 32 && PDA_TEXT_MAX == 63);
+ABI(PDA_CTL_F_CENTER == 0x01u && PDA_CTL_F_RIGHT == 0x02u && PDA_CTL_F_NOFRAME == 0x04u);
+ABI(PDA_CTL_F_MULTILINE == 0x08u && PDA_CTL_F_READONLY == 0x10u);
+
+/* Menus, dialogs */
+ABI(PDA_MAX_MENUS == 4 && PDA_MAX_MENU_ITEMS == 10);
+ABI(PDA_ALERT_INFO == 0 && PDA_ALERT_CONFIRM == 1 && PDA_ALERT_WARNING == 2);
+ABI(PDA_ALERT_ERROR == 3);
+
+/* Time */
+ABI(sizeof(pda_datetime_t) == 8);
+ABI(offsetof(pda_datetime_t, year) == 0 && offsetof(pda_datetime_t, month) == 2);
+ABI(offsetof(pda_datetime_t, day) == 3 && offsetof(pda_datetime_t, hour) == 4);
+ABI(offsetof(pda_datetime_t, min) == 5 && offsetof(pda_datetime_t, sec) == 6);
+ABI(offsetof(pda_datetime_t, wday) == 7);
+
+/* Files */
+ABI(PDA_FILE_NAME_MAX == 31);
+
+/* Function signatures: a changed parameter or return type makes these initializers
+ * incompatible, which is an error. */
+#define SIG(fn, type)                                                                          \
+    extern __typeof__(type) const pda_abi_sig_##fn;                                            \
+    __typeof__(type) const pda_abi_sig_##fn = fn
+
+SIG(pda_api_version, uint32_t (*)(void));
+SIG(pda_api_revision, uint32_t (*)(void));
+SIG(pda_color_mode, bool (*)(void));
+SIG(pda_clear, void (*)(pda_color_t));
+SIG(pda_pixel, void (*)(int, int, pda_color_t));
+SIG(pda_line, void (*)(int, int, int, int, pda_color_t));
+SIG(pda_rect, void (*)(int, int, int, int, pda_color_t));
+SIG(pda_fill_rect, void (*)(int, int, int, int, pda_color_t));
+SIG(pda_round_rect, void (*)(int, int, int, int, int, pda_color_t));
+SIG(pda_fill_round_rect, void (*)(int, int, int, int, int, pda_color_t));
+SIG(pda_fill_circle, void (*)(int, int, int, pda_color_t));
+SIG(pda_bitmap, void (*)(int, int, int, int, const uint8_t *, pda_color_t));
+SIG(pda_text, int (*)(pda_font_t, int, int, const char *, pda_color_t));
+SIG(pda_text_width, int (*)(pda_font_t, const char *));
+SIG(pda_font_height, int (*)(pda_font_t));
+SIG(pda_title, void (*)(const char *));
+SIG(pda_set_timer, void (*)(int32_t));
+SIG(pda_exit, void (*)(void));
+SIG(pda_ctl_add, int (*)(uint16_t, pda_ctl_kind_t, int, int, int, int, const char *, unsigned));
+SIG(pda_ctl_field, int (*)(uint16_t, int, int, int, int, char *, int, unsigned));
+SIG(pda_ctl_clear, void (*)(void));
+SIG(pda_ctl_remove, int (*)(uint16_t));
+SIG(pda_ctl_set_text, int (*)(uint16_t, const char *));
+SIG(pda_ctl_set_value, int (*)(uint16_t, int));
+SIG(pda_ctl_get_value, int (*)(uint16_t));
+SIG(pda_ctl_set_items, int (*)(uint16_t, const char *const *, int));
+SIG(pda_ctl_set_group, int (*)(uint16_t, int));
+SIG(pda_ctl_set_font, int (*)(uint16_t, pda_font_t));
+SIG(pda_ctl_show, int (*)(uint16_t, bool));
+SIG(pda_ctl_focus, int (*)(uint16_t));
+SIG(pda_form_draw, void (*)(void));
+SIG(pda_ctl_draw, void (*)(uint16_t));
+SIG(pda_menu_add, int (*)(const char *, uint16_t, const char *, char));
+SIG(pda_menu_clear, void (*)(void));
+SIG(pda_alert, int (*)(pda_alert_kind_t, const char *, const char *, const char *));
+SIG(pda_time, int64_t (*)(void));
+SIG(pda_millis, uint32_t (*)(void));
+SIG(pda_datetime, void (*)(int64_t, pda_datetime_t *));
+SIG(pda_file_read, int (*)(const char *, void *, int));
+SIG(pda_file_size, int (*)(const char *));
+SIG(pda_file_write, int (*)(const char *, const void *, int));
+SIG(pda_file_remove, int (*)(const char *));
+SIG(pda_file_list, int (*)(int, char *, int));
+SIG(pda_log, void (*)(const char *));
+SIG(pda_battery_percent, int (*)(void));
+SIG(pda_beep, void (*)(int, int));
