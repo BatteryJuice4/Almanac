@@ -13,6 +13,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/bt.c
     ${PDA_FIRMWARE_DIR}/os/hidkey.c
     ${PDA_FIRMWARE_DIR}/os/link.c
+    ${PDA_FIRMWARE_DIR}/os/crc32.c
+    ${PDA_FIRMWARE_DIR}/os/exp.c
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c

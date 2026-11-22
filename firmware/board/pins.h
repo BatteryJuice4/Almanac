@@ -47,4 +47,17 @@
 #define PIN_IR_RX     15 /* PROVISIONAL: TSOP38238-style receiver output, low = carrier seen */
 #define PIN_IR_RX_PWR 22 /* PROVISIONAL: powers the receiver through its RC filter (~0.45 mA) */
 
+/* Expansion connector (board/exp_pico.c, docs/expansion.md). Rev 0 shares buses: I2C is
+ * the main bus above (ID EEPROM at I2C_ADDR_ID_EEPROM), SPI is the microSD card's spi0
+ * (PIN_SD_SCK/MOSI/MISO) with its own chip select. */
+#define PIN_EXP_UART_TX   0 /* PROVISIONAL: uart0 TX, PDA -> module */
+#define PIN_EXP_UART_RX   1 /* PROVISIONAL: uart0 RX */
+#define PIN_EXP_INT       2 /* PROVISIONAL: module -> PDA, active low, open drain; wakes */
+#define PIN_EXP_DET       3 /* PROVISIONAL: pulled up here, grounded by a module; wakes */
+#define PIN_EXP_CS        6 /* PROVISIONAL: the module's SPI chip select, active low */
+#define PIN_EXP_UART_INST 0 /* uart0 */
+/* On the TCA8418 (Rev 0 has no free GPIO for them; its driver arrives in Phase 1): */
+#define TCA_EXP_PWR_EN 17 /* PROVISIONAL: TCA8418 GPIO (COL9): EXP_3V3 load switch, high = on */
+#define TCA_EXP_GPIO   16 /* PROVISIONAL: TCA8418 GPIO (COL8): spare module signal */
+
 #endif /* PDA_BOARD_PINS_H */

@@ -1,0 +1,190 @@
+#include "os/exp.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/apps.h"
+#include "hal.h"
+#include "os/crc32.h"
+#include "os/os.h"
+#include "ui/form.h"
+
+#define TAG   "exp"
+#define TRIES 3 /* ID reads while the contacts settle */
+
+static exp_state_t s_state = EXP_NONE;
+static exp_module_t s_mod;
+static uint8_t s_img[HAL_EXP_ID_SIZE];
+
+static uint16_t rd16(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | p[1] << 8);
+}
+
+static uint32_t rd32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static void wr16(uint8_t *p, uint16_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+}
+
+static void wr32(uint8_t *p, uint32_t v)
+{
+    wr16(p, (uint16_t)v);
+    wr16(p + 2, (uint16_t)(v >> 16));
+}
+
+/* A NUL-padded string field: printable characters only. */
+static void get_str(char *dst, const uint8_t *src, int n)
+{
+    int i = 0;
+    for (; i < n && src[i]; i++) {
+        dst[i] = src[i] < 0x20 || src[i] == 0x7F ? '?' : (char)src[i];
+    }
+    dst[i] = '\0';
+}
+
+bool exp_parse_id(const uint8_t *img, int len, exp_module_t *out)
+{
+    if (len < HAL_EXP_ID_SIZE || memcmp(img, "PDAX", 4) != 0 || img[4] != 1 ||
+        crc32_update(0, img, 252) != rd32(img + 252)) {
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
+    out->flags = img[5];
+    out->vendor = rd16(img + 6);
+    out->product = rd16(img + 8);
+    out->revision = img[10];
+    out->max_ma = rd16(img + 12);
+    out->baud = rd32(img + 14);
+    get_str(out->app, img + 18, 16);
+    get_str(out->name, img + 34, 32);
+    if (!out->name[0]) {
+        snprintf(out->name, sizeof(out->name), "Module %04x:%04x", out->vendor, out->product);
+    }
+    return true;
+}
+
+void exp_build_id(const exp_module_t *m, uint8_t img[256])
+{
+    memset(img, 0, 256);
+    memcpy(img, "PDAX", 4);
+    img[4] = 1;
+    img[5] = m->flags;
+    wr16(img + 6, m->vendor);
+    wr16(img + 8, m->product);
+    img[10] = m->revision;
+    wr16(img + 12, m->max_ma);
+    wr32(img + 14, m->baud);
+    memcpy(img + 18, m->app, strnlen(m->app, 16)); /* NUL-padded fields, no NUL when full */
+    memcpy(img + 34, m->name, strnlen(m->name, 32));
+    wr32(img + 252, crc32_update(0, img, 252));
+}
+
+exp_state_t exp_state(void)
+{
+    return s_state;
+}
+
+const exp_module_t *exp_module(void)
+{
+    return s_state == EXP_READY ? &s_mod : NULL;
+}
+
+static void tell_app(int id)
+{
+    evt_post_ctl(EVT_EXP, (unsigned)id, 0);
+}
+
+static void plugged(void)
+{
+    hal_exp_power(true);
+    bool ok = false;
+    for (int i = 0; i < TRIES && !ok; i++) {
+        ok = hal_exp_read_id(s_img, sizeof(s_img)) == (int)sizeof(s_img) &&
+             exp_parse_id(s_img, sizeof(s_img), &s_mod);
+    }
+    if (!ok) {
+        hal_exp_power(false);
+        s_state = EXP_UNKNOWN;
+        LOG_W(TAG, "a module is in, but its ID could not be read");
+        ui_alert(UI_ALERT_WARNING, "Expansion",
+                 "This module is not known to the PDA, or it is not plugged in all the way. "
+                 "Take it out and put it in again.",
+                 "OK");
+        return;
+    }
+    s_state = EXP_READY;
+    LOG_I(TAG, "\"%s\" (%04x:%04x rev %u) is in; app \"%s\"", s_mod.name, s_mod.vendor,
+          s_mod.product, s_mod.revision, s_mod.app);
+    if ((s_mod.flags & EXP_FLAG_UART) && s_mod.baud && !hal_exp_uart_open(s_mod.baud)) {
+        LOG_W(TAG, "UART at %lu baud did not open", (unsigned long)s_mod.baud);
+    }
+    tell_app(EXP_EV_READY);
+    if (s_mod.flags & EXP_FLAG_OPEN) {
+        const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
+        if (app && app != os_current_app()) {
+            os_switch_app(app);
+        } else if (!app) {
+            char msg[96];
+            snprintf(msg, sizeof(msg), "The %.32s needs an app this PDA does not have.",
+                     s_mod.name);
+            ui_alert(UI_ALERT_INFO, "Expansion", msg, "OK");
+        }
+    }
+}
+
+static void unplugged(void)
+{
+    exp_state_t was = s_state;
+    hal_exp_uart_close();
+    hal_exp_power(false);
+    s_state = EXP_NONE;
+    if (was != EXP_READY) {
+        return;
+    }
+    LOG_I(TAG, "\"%s\" was taken out", s_mod.name);
+    tell_app(EXP_EV_REMOVED);
+    const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
+    if (app && app == os_current_app()) {
+        char msg[80];
+        snprintf(msg, sizeof(msg), "The %.32s was taken out.", s_mod.name);
+        ui_alert(UI_ALERT_INFO, "Expansion", msg, "OK");
+        os_switch_app(os_home());
+    }
+}
+
+void exp_init(void)
+{
+    hal_exp_power(false);
+    if (hal_exp_present()) { /* handled once the first app runs */
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);
+    }
+}
+
+bool exp_handle(const evt_t *e)
+{
+    if (e->type != EVT_EXP) {
+        return false;
+    }
+    switch (e->ctl.id) {
+    case HAL_EXP_EV_DETECT: {
+        bool in = hal_exp_present(); /* the settled state, not the edge */
+        if (in && s_state == EXP_NONE) {
+            plugged();
+        } else if (!in && s_state != EXP_NONE) {
+            unplugged();
+        }
+        return true;
+    }
+    case HAL_EXP_EV_INT:
+    case HAL_EXP_EV_UART:
+        return s_state != EXP_READY; /* for the module's app */
+    default:
+        return false; /* EXP_EV_*: for the app */
+    }
+}

@@ -72,6 +72,15 @@ int sim_phone_request(const uint8_t *data, int len);
 const uint8_t *sim_phone_last_reply(int *len); /* NULL if none since the last request */
 void sim_phone_sink(void (*sink)(const uint8_t *data, int len)); /* responses also go here */
 
+/* Expansion module: plug one in (its 256-byte ID image; readable = false: the EEPROM
+ * does not answer), take it out, pull EXP_INT, and its UART. */
+void sim_exp_insert(const uint8_t *id, bool readable);
+void sim_exp_remove(void);
+bool sim_exp_powered(void);
+void sim_exp_int(void);
+int sim_exp_uart_feed(const uint8_t *data, int len); /* module -> PDA; -1 if closed */
+int sim_exp_uart_sent(uint8_t *buf, int cap);        /* PDA -> module, taken */
+
 /* ---- Script ---- */
 typedef enum {
     SCRIPT_CONTINUE, /* command done, nothing posted: run the next one */

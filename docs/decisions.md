@@ -2,6 +2,23 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-21 — Phase 8: expansion bus and module detection
+
+- **Rev 0 connector shares buses** (user's choice): I2C = the main bus (GP4/5), SPI = the
+  microSD card's spi0 with its own CS (GP6), UART0 on GP0/GP1, EXP_INT GP2, EXP_DET GP3;
+  EXP_3V3's load-switch enable and a spare signal on TCA8418 GPIOs. Five Pico pins, all
+  PROVISIONAL. Rev 1 gives every signal its own pin.
+- **Our own ID EEPROM layout** (24AA02 at 0x50, `docs/expansion.md`): magic `PDAX`,
+  layout 1, vendor/product/revision, flags (UART, SPI, INT, open app), current, UART
+  speed, the app to open and a product name, CRC-32. `tools/mkmodid.py` writes images.
+- **Hot-plug:** the detect pin's edges are only hints; the OS reads the settled level,
+  powers the module, reads its ID (3 tries), and then opens its app. Unknown modules are
+  left unpowered with a message. Removal turns EXP_3V3 off and releases the pins; if the
+  module's app is open the OS says so and goes to the launcher.
+- **A ready module stays powered while the PDA sleeps**, so a radio can keep receiving and
+  wake it through EXP_INT; its draw counts against the battery (power log).
+- **SRAM:** +2.4 KB (UART ring buffers 1 KB each, the ID image): 493,612 of 532,480 B.
+
 ## 2026-11-21 — Phase 7 Bluetooth, third use: phone link (PDA side + Web Bluetooth page)
 
 - **What works (simulator):** a phone pairs from Settings ▸ Bluetooth ▸ **Pair Phone**

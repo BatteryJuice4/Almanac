@@ -1,0 +1,73 @@
+# Expansion modules (version 1)
+
+A module plugs into the expansion connector on the back of the Pico PDA (in the spirit of
+Springboard). The PDA powers it, reads its ID EEPROM, and opens the app that goes with it.
+The first module is the Meshtastic radio (`docs/meshtastic.md`, later in Phase 8).
+
+## Connector signals
+
+| Signal | Rev 0 (Pico 2 W) | Notes |
+|---|---|---|
+| GND | | at least two pins |
+| VBAT | battery | unswitched, for modules with their own regulator; the module must draw nothing from it while EXP_3V3 is off |
+| EXP_3V3 | load switch, enable on a TCA8418 GPIO | off unless a module is in and identified; current limit per the load switch |
+| I2C SDA / SCL | GP4 / GP5 (the main I2C bus) | the ID EEPROM at 0x50; modules may add devices that do not clash with the PDA's own |
+| SPI SCK / MOSI / MISO | GP18 / GP19 / GP16 (shared with the microSD card, spi0) | |
+| EXP_CS | GP6 | the module's SPI chip select (active low) |
+| UART TX / RX | GP0 / GP1 (uart0) | PDA TX → module RX; 3.3 V levels |
+| EXP_INT | GP2 | module → PDA, active low, open drain; wakes the PDA |
+| EXP_DET | GP3 | pulled up on the PDA, tied to GND on the module: low = a module is in; wakes the PDA |
+| EXP_GPIO | a TCA8418 GPIO | spare, module-defined |
+
+All Rev 0 assignments are PROVISIONAL (`firmware/board/pins.h`). Rev 1 (RP2350B) has the
+pins to give every signal its own GPIO.
+
+While no module is identified, EXP_3V3 is off and every signal pin the PDA drives is
+high-impedance, so nothing powers a module through its I/O pins (CLAUDE.md §3 rule 5).
+I2C and SPI are shared buses: a module must keep them released (high-Z) while its 3V3 is
+off, and its pull-ups must go to EXP_3V3, not VBAT.
+
+## ID EEPROM
+
+Every module has a 24AA02 (256 bytes, I2C address 0x50, A2..A0 low) powered from EXP_3V3.
+Multi-byte numbers are little-endian; strings are UTF-8, NUL-padded.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | magic `PDAX` |
+| 4 | 1 | layout version: 1 |
+| 5 | 1 | flags: bit 0 uses the UART, bit 1 uses SPI, bit 2 uses EXP_INT, bit 3 open its app when plugged in |
+| 6 | 2 | vendor id (0x0001 = this project; 0xFFFF = experiments, never shipped) |
+| 8 | 2 | product id (per vendor) |
+| 10 | 1 | hardware revision |
+| 11 | 1 | reserved, 0 |
+| 12 | 2 | most current drawn from EXP_3V3, in mA |
+| 14 | 4 | UART speed in baud (0 = no UART) |
+| 18 | 16 | app to open: a built-in app's short name (`mesh`) or an installed app's id |
+| 34 | 32 | product name shown to the user ("Meshtastic Radio") |
+| 66 | 186 | module-specific |
+| 252 | 4 | CRC-32 (as zlib) of bytes 0–251 |
+
+A module whose EEPROM has no magic, a newer layout version, or a wrong CRC is reported as
+"unknown" and left unpowered. Writing an EEPROM: `tools/mkmodid.py` makes the 256-byte
+image; program it with any I2C programmer (or the PDA console's `exp write`, later).
+
+Known modules (vendor 0x0001):
+
+| Product | Name | App | UART |
+|---|---|---|---|
+| 0x0001 | Meshtastic Radio | `mesh` | 115200 |
+
+## Plugging and unplugging
+
+1. EXP_DET goes low (interrupt; wakes the PDA). The PDA turns EXP_3V3 on, waits for it to
+   settle, and reads the EEPROM (a few tries, as the contacts may still be bouncing).
+2. If the EEPROM is valid, the module is "ready": the PDA enables what the flags ask for
+   (the UART at its speed; EXP_INT as a wake source) and, with flag bit 3, opens its app.
+   Otherwise EXP_3V3 goes off again and the user is told "Unknown module".
+3. EXP_DET going high is a removal: the PDA turns EXP_3V3 off, releases the pins, and
+   tells the module's app (which, if open, says so and goes back to the launcher).
+
+Modules should hold their state through a PDA sleep: the PDA keeps EXP_3V3 on while a
+ready module is in, so a radio module can go on receiving and wake the PDA through
+EXP_INT. Its sleep current counts against the PDA's battery (`docs/power-log.md`).

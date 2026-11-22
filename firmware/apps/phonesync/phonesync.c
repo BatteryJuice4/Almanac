@@ -21,6 +21,7 @@
 #include "apps/todo/todo_db.h"
 #include "hal.h"
 #include "os/dt.h"
+#include "os/crc32.h"
 #include "os/link.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -104,7 +105,7 @@ static void redraw(void)
 
 static uint32_t file_crc(const char *path)
 {
-    uint32_t crc = link_crc32(0, NULL, 0);
+    uint32_t crc = crc32_update(0, NULL, 0);
     int fd = hal_fs_open(path, HAL_FS_READ);
     if (fd < 0) {
         return crc;
@@ -112,7 +113,7 @@ static uint32_t file_crc(const char *path)
     uint8_t chunk[256];
     int n;
     while ((n = hal_fs_read(fd, chunk, sizeof(chunk))) > 0) {
-        crc = link_crc32(crc, chunk, n);
+        crc = crc32_update(crc, chunk, n);
     }
     hal_fs_close(fd);
     return crc;
@@ -120,14 +121,14 @@ static uint32_t file_crc(const char *path)
 
 static uint32_t memo_rev(void)
 {
-    uint32_t crc = link_crc32(0, NULL, 0);
+    uint32_t crc = crc32_update(0, NULL, 0);
     for (int i = 0; i < memo_db_count(); i++) {
         char path[HAL_FS_PATH_MAX];
         hal_fs_entry_t st = {0};
         snprintf(path, sizeof(path), "%s/%s", MEMO_DIR, memo_db_name(i));
         hal_fs_stat(path, &st);
-        crc = link_crc32(crc, memo_db_name(i), (int)strlen(memo_db_name(i)) + 1);
-        crc = link_crc32(crc, &st.size, sizeof(st.size));
+        crc = crc32_update(crc, memo_db_name(i), (int)strlen(memo_db_name(i)) + 1);
+        crc = crc32_update(crc, &st.size, sizeof(st.size));
     }
     return crc;
 }

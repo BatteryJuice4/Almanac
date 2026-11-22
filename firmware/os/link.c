@@ -13,19 +13,6 @@
 
 /* ---- Messages -------------------------------------------------------------------------- */
 
-uint32_t link_crc32(uint32_t crc, const void *data, int len)
-{
-    const uint8_t *p = data;
-    crc = ~crc;
-    for (int i = 0; i < len; i++) {
-        crc ^= p[i];
-        for (int b = 0; b < 8; b++) {
-            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
-        }
-    }
-    return ~crc;
-}
-
 static void copy_value(char *dst, int cap, const char *v, int n)
 {
     if (n > cap - 1) {

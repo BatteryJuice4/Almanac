@@ -240,3 +240,35 @@ void hal_bt_link_reply(int len)
 {
     (void)len;
 }
+bool hal_exp_present(void)
+{
+    return false;
+}
+void hal_exp_power(bool on)
+{
+    (void)on;
+}
+int hal_exp_read_id(uint8_t *buf, int len)
+{
+    (void)buf;
+    (void)len;
+    return -1;
+}
+bool hal_exp_uart_open(uint32_t baud)
+{
+    (void)baud;
+    return false;
+}
+void hal_exp_uart_close(void) {}
+int hal_exp_uart_write(const uint8_t *data, int len)
+{
+    (void)data;
+    (void)len;
+    return 0;
+}
+int hal_exp_uart_read(uint8_t *buf, int cap)
+{
+    (void)buf;
+    (void)cap;
+    return 0;
+}

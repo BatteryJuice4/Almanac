@@ -68,7 +68,9 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > `firmware/board/pins.h` and nowhere else. Provisional so far: I2C0 on GP4/GP5 for
 > boot-time probing; microSD on SPI0 (GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI, GP20 card
 > detect, GP21 power enable); IR on GP14 (LED, PIO carrier), GP15 (receiver output),
-> GP22 (receiver power).
+> GP22 (receiver power); expansion connector (shared buses: main I2C, the SD card's spi0)
+> UART0 on GP0 (TX) / GP1 (RX), GP2 module INT, GP3 module detect, GP6 module SPI CS,
+> EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`).
 
 ---
 
@@ -383,7 +385,11 @@ Each phase lists what "done" means. Check boxes as they are completed.
   with sleep current unchanged afterward.
 
 ### Phase 8 — Expansion modules
-- [ ] Expansion bus driver, module detection via ID EEPROM, hot-plug handling.
+- [ ] Expansion bus driver, module detection via ID EEPROM, hot-plug handling. (Done in
+      the simulator: `os/exp.c`, ID layout and connector in `docs/expansion.md`,
+      `tools/mkmodid.py`, `tests/ui/expansion.txt`, `tests/unit/test_exp.c`. Board driver
+      `board/exp_pico.c` written and builds; untested on hardware, and EXP_3V3 needs the
+      Phase 1 TCA8418 driver.)
 - [ ] Meshtastic module (XIAO nRF52840 + Wio-SX1262) + PDA Meshtastic client app over UART.
 - [ ] GPS, environmental sensor, keyboard sled (later).
 - **Done when:** plugging in the Meshtastic module launches the client; messages send and

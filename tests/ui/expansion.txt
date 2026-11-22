@@ -1,0 +1,70 @@
+# themes: both
+# Expansion modules (docs/expansion.md): plugging in the Meshtastic radio powers it and
+# opens its app; taking it out turns the power off and goes back to the launcher. A
+# module plugged in while another app runs; unknown, damaged, unreadable modules; a
+# module whose app is missing; a module plugged in at boot is handled by exp_init.
+exp state none
+exp power off
+exp insert mesh
+wait 50
+exp state ready
+exp power on
+check exp_mesh_open_$THEME
+exp int                     # module news goes to its app (the stub ignores it)
+wait 50
+exp remove
+wait 50
+exp state none
+exp power off
+check exp_removed_$THEME
+tap 30 220                  # OK
+wait 50
+check exp_home_$THEME
+
+# Taken out while another app is open: that app just carries on.
+app memo
+wait 50
+exp insert mesh
+wait 50
+app memo                    # back to Memo Pad with the module still in
+wait 50
+exp remove
+wait 50
+exp state none
+check exp_removed_other_$THEME
+
+# Modules that cannot be used: left unpowered, with a message.
+exp insert blank
+wait 50
+exp state unknown
+exp power off
+check exp_unknown_$THEME
+tap 30 220                  # OK
+wait 50
+exp remove
+wait 50
+exp insert damaged
+wait 50
+exp state unknown
+tap 30 220
+wait 50
+exp remove
+wait 50
+exp insert silent
+wait 50
+exp state unknown
+tap 30 220
+wait 50
+exp remove
+wait 50
+exp state none
+
+# Its app is not on this PDA.
+exp insert noapp
+wait 50
+exp state ready
+check exp_noapp_$THEME
+tap 30 220                  # OK
+wait 50
+exp remove
+wait 50

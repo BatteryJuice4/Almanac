@@ -34,9 +34,6 @@ typedef struct {
     int len;
 } link_req_t;
 
-/* CRC-32 as zlib's crc32(): start with link_crc32(0, NULL, 0), then chain. */
-uint32_t link_crc32(uint32_t crc, const void *data, int len);
-
 /* Parses a message. False if it is not a PDA-LINK message (or its length is wrong). */
 bool link_parse(const uint8_t *data, int len, link_req_t *out);
 

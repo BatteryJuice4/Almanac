@@ -223,6 +223,34 @@ void hal_wifi_get_time(void);
 /* UTC seconds from the last successful time request. */
 int64_t hal_wifi_time(void);
 
+/* ---- Expansion connector --------------------------------------------------------------- */
+
+/*
+ * docs/expansion.md. The HAL posts EVT_EXP with ctl.id:
+ *   HAL_EXP_EV_DETECT  the detect pin changed (value 1 = a module is in); may repeat while
+ *                      the contacts bounce: read hal_exp_present() for the settled state
+ *   HAL_EXP_EV_INT     the module pulled EXP_INT low
+ *   HAL_EXP_EV_UART    bytes arrived (posted again only after hal_exp_uart_read() has
+ *                      emptied the buffer)
+ * os/exp.c handles them and tells apps with EXP_EV_* events.
+ */
+enum { HAL_EXP_EV_DETECT = 1, HAL_EXP_EV_INT, HAL_EXP_EV_UART };
+#define HAL_EXP_ID_SIZE 256  /* the 24AA02 */
+#define HAL_EXP_UART_RX 1024 /* bytes buffered between reads */
+
+bool hal_exp_present(void); /* the detect pin: a module is plugged in */
+/* EXP_3V3 on (returns once it has settled, ~10 ms) or off. Off also turns the UART off and
+ * leaves every signal pin the PDA drives high-impedance. */
+void hal_exp_power(bool on);
+/* Reads the ID EEPROM from offset 0 into buf. Returns the bytes read, or < 0 (no answer). */
+int hal_exp_read_id(uint8_t *buf, int len);
+/* UART at `baud` (8N1), only while powered. Writes are queued (returns the bytes taken);
+ * reads return what arrived (0: nothing). */
+bool hal_exp_uart_open(uint32_t baud);
+void hal_exp_uart_close(void);
+int hal_exp_uart_write(const uint8_t *data, int len);
+int hal_exp_uart_read(uint8_t *buf, int cap);
+
 /* ---- Bluetooth (Low Energy) ------------------------------------------------------------ */
 /*
  * Same radio chip as Wi-Fi; the chip is powered while either is on. The user's On/Off

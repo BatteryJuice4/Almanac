@@ -1,0 +1,57 @@
+/*
+ * exp.h — expansion modules (docs/expansion.md): detection, the ID EEPROM, power, and
+ * opening the module's app.
+ *
+ * The OS passes EVT_EXP from the HAL here. Apps then see EVT_EXP with ctl.id:
+ *   EXP_EV_READY    a module was identified (exp_module() describes it)
+ *   EXP_EV_REMOVED  it was unplugged (or failed)
+ *   HAL_EXP_EV_INT, HAL_EXP_EV_UART  passed on while a module is ready
+ */
+#ifndef PDA_OS_EXP_H
+#define PDA_OS_EXP_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "os/evt.h"
+
+enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
+
+#define EXP_FLAG_UART 0x01u
+#define EXP_FLAG_SPI  0x02u
+#define EXP_FLAG_INT  0x04u
+#define EXP_FLAG_OPEN 0x08u /* open its app when plugged in */
+
+#define EXP_VENDOR_PICO_PDA 0x0001
+#define EXP_VENDOR_TEST     0xFFFF
+#define EXP_PRODUCT_MESH    0x0001
+
+typedef struct {
+    uint8_t flags;
+    uint16_t vendor, product;
+    uint8_t revision;
+    uint16_t max_ma;
+    uint32_t baud;
+    char app[17];
+    char name[33];
+} exp_module_t;
+
+/* Parses a 256-byte ID EEPROM image. False if it is not a valid layout-1 image. */
+bool exp_parse_id(const uint8_t *img, int len, exp_module_t *out);
+/* Builds an image (tools and tests). */
+void exp_build_id(const exp_module_t *m, uint8_t img[256]);
+
+typedef enum {
+    EXP_NONE,    /* nothing plugged in */
+    EXP_UNKNOWN, /* plugged in, but its EEPROM could not be read or is not valid */
+    EXP_READY,   /* identified and powered */
+} exp_state_t;
+
+void exp_init(void); /* at boot: a module may already be in */
+exp_state_t exp_state(void);
+const exp_module_t *exp_module(void); /* NULL unless EXP_READY */
+
+/* The OS passes EVT_EXP here first; true if it was used up (not for the app). */
+bool exp_handle(const evt_t *e);
+
+#endif

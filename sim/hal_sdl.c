@@ -609,6 +609,136 @@ bool hal_ir_busy(void)
     return false; /* sends finish at once */
 }
 
+/* ---- Expansion connector (docs/expansion.md) ----
+ * A fake module: scripts plug one in (`exp insert mesh|other|blank|damaged`) and take it
+ * out. The UART is two byte queues: what the PDA wrote (sim_exp_uart_sent) and what the
+ * module sends (sim_exp_uart_feed). */
+
+static bool s_exp_in, s_exp_pwr, s_exp_uart, s_exp_uart_posted;
+static uint8_t s_exp_id[HAL_EXP_ID_SIZE];
+static bool s_exp_id_ok; /* the EEPROM answers */
+static uint8_t s_exp_rx[HAL_EXP_UART_RX], s_exp_tx[4096];
+static int s_exp_rx_n, s_exp_tx_n;
+
+bool hal_exp_present(void)
+{
+    return s_exp_in;
+}
+
+void hal_exp_power(bool on)
+{
+    if (on != s_exp_pwr) {
+        LOG_I("exp", "3V3 %s", on ? "on" : "off");
+    }
+    s_exp_pwr = on && s_exp_in;
+    if (!on) {
+        s_exp_uart = false;
+    }
+}
+
+int hal_exp_read_id(uint8_t *buf, int len)
+{
+    if (!s_exp_pwr || !s_exp_id_ok) {
+        return -1;
+    }
+    int n = len < HAL_EXP_ID_SIZE ? len : HAL_EXP_ID_SIZE;
+    memcpy(buf, s_exp_id, (size_t)n);
+    return n;
+}
+
+bool hal_exp_uart_open(uint32_t baud)
+{
+    if (!s_exp_pwr) {
+        return false;
+    }
+    LOG_I("exp", "UART at %lu baud", (unsigned long)baud);
+    s_exp_uart = true;
+    s_exp_rx_n = s_exp_tx_n = 0;
+    s_exp_uart_posted = false;
+    return true;
+}
+
+void hal_exp_uart_close(void)
+{
+    s_exp_uart = false;
+}
+
+int hal_exp_uart_write(const uint8_t *data, int len)
+{
+    if (!s_exp_uart) {
+        return 0;
+    }
+    int n = len < (int)sizeof(s_exp_tx) - s_exp_tx_n ? len : (int)sizeof(s_exp_tx) - s_exp_tx_n;
+    memcpy(s_exp_tx + s_exp_tx_n, data, (size_t)n);
+    s_exp_tx_n += n;
+    return n;
+}
+
+int hal_exp_uart_read(uint8_t *buf, int cap)
+{
+    int n = s_exp_rx_n < cap ? s_exp_rx_n : cap;
+    memcpy(buf, s_exp_rx, (size_t)n);
+    memmove(s_exp_rx, s_exp_rx + n, (size_t)(s_exp_rx_n - n));
+    s_exp_rx_n -= n;
+    if (s_exp_rx_n == 0) {
+        s_exp_uart_posted = false;
+    }
+    return n;
+}
+
+void sim_exp_insert(const uint8_t *id, bool readable)
+{
+    if (id) {
+        memcpy(s_exp_id, id, HAL_EXP_ID_SIZE);
+    }
+    s_exp_id_ok = readable;
+    s_exp_in = true;
+    evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);
+}
+
+void sim_exp_remove(void)
+{
+    s_exp_in = false;
+    s_exp_pwr = s_exp_uart = false;
+    evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);
+}
+
+bool sim_exp_powered(void)
+{
+    return s_exp_pwr;
+}
+
+void sim_exp_int(void)
+{
+    if (s_exp_pwr) {
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_INT, 0);
+    }
+}
+
+int sim_exp_uart_feed(const uint8_t *data, int len)
+{
+    if (!s_exp_uart) {
+        return -1;
+    }
+    int n = len < HAL_EXP_UART_RX - s_exp_rx_n ? len : HAL_EXP_UART_RX - s_exp_rx_n;
+    memcpy(s_exp_rx + s_exp_rx_n, data, (size_t)n);
+    s_exp_rx_n += n;
+    if (n > 0 && !s_exp_uart_posted) {
+        s_exp_uart_posted = true;
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_UART, s_exp_rx_n);
+    }
+    return n;
+}
+
+int sim_exp_uart_sent(uint8_t *buf, int cap) /* takes what the PDA wrote */
+{
+    int n = s_exp_tx_n < cap ? s_exp_tx_n : cap;
+    memcpy(buf, s_exp_tx, (size_t)n);
+    memmove(s_exp_tx, s_exp_tx + n, (size_t)(s_exp_tx_n - n));
+    s_exp_tx_n -= n;
+    return n;
+}
+
 void hal_ir_learn(bool on)
 {
     if (on != s_ir_learning) {

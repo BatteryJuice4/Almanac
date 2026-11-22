@@ -8,6 +8,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/beam.h"
+#include "os/exp.h"
 #include "os/link.h"
 #include "os/bt.h"
 #include "os/net.h"
@@ -91,6 +92,7 @@ void os_init(void)
     ui_theme_set_color(cfg_get_bool("display.color", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
     bt_init();  /* and Bluetooth */
+    exp_init(); /* a module may already be plugged in */
 }
 
 void os_set_home(const os_app_t *home)
@@ -200,6 +202,8 @@ bool os_sys_handle(const evt_t *e)
         /* A beam arrived (asks the user) or a phone request (answered); other news goes to
          * the app. */
         return beam_handle(e) || link_handle(e);
+    case EVT_EXP:
+        return exp_handle(e); /* plugging, unplugging; module news goes to the app */
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;

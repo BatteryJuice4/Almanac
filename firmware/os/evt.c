@@ -129,10 +129,10 @@ unsigned evt_overflows(void)
 }
 
 static const char *const s_type_names[] = {
-    "nil",        "penDown",   "penMove",   "penUp",     "keyDown",   "keyUp",      "appStop",
-    "char",       "ctlSelect", "ctlRepeat", "lstSelect", "popSelect", "sclChanged", "tblSelect",
-    "fldChanged", "menu",      "redraw",    "usb",       "ir",        "wifi",
-    "bt",
+    "nil",        "penDown",   "penMove",    "penUp",     "keyDown",   "keyUp",
+    "appStop",    "char",      "ctlSelect",  "ctlRepeat", "lstSelect", "popSelect",
+    "sclChanged", "tblSelect", "fldChanged", "menu",      "redraw",    "usb",
+    "ir",         "wifi",      "bt",         "exp",
 };
 
 static const char *const s_key_names[] = {

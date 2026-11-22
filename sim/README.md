@@ -97,6 +97,9 @@ of earlier input.
 | `phone expect TEXT...` / `phone expect-not TEXT...` | Fail unless the last response contains (or does not contain) TEXT (same escapes) |
 | `phone noreply` | Fail if the last request was answered |
 | `phone socket PORT` | Listen on 127.0.0.1:PORT; one TCP client's requests (u32 little-endian length, then the message) go to the PDA and responses come back framed the same way, until it disconnects (`tests/web/link_test.mjs`) |
+| `exp insert mesh\|noapp\|blank\|damaged\|silent` | Plug in an expansion module: the Meshtastic radio, a module whose app is not installed, a blank EEPROM, one with a wrong CRC, or one whose EEPROM does not answer (`docs/expansion.md`) |
+| `exp remove` / `exp int` | Take the module out / it pulls EXP_INT |
+| `exp state none\|unknown\|ready` / `exp power on\|off` | Fail unless the module is in that state / EXP_3V3 is on or off |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

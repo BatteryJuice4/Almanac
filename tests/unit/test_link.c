@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "os/crc32.h"
 #include "os/link.h"
 #include "test.h"
 
@@ -92,10 +93,10 @@ static void test_build(void)
 static void test_crc(void)
 {
     /* The standard check value of CRC-32 (IEEE), as zlib and docs/link.md use. */
-    uint32_t c = link_crc32(link_crc32(0, NULL, 0), "123456789", 9);
+    uint32_t c = crc32_update(crc32_update(0, NULL, 0), "123456789", 9);
     CHECK(c == 0xCBF43926u);
     /* chained in pieces */
-    c = link_crc32(link_crc32(0, "1234", 4), "56789", 5);
+    c = crc32_update(crc32_update(0, "1234", 4), "56789", 5);
     CHECK(c == 0xCBF43926u);
 }
 

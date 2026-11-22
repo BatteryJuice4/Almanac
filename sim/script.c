@@ -18,6 +18,7 @@
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
 #include "os/evt.h"
+#include "os/exp.h"
 #include "os/beam.h"
 #include "os/fs.h"
 #include "os/hidkey.h"
@@ -613,6 +614,72 @@ static script_result_t phone_command(int argc, char **argv)
     return SCRIPT_CONTINUE;
 }
 
+/* ---- Expansion modules (docs/expansion.md) ---- */
+
+static script_result_t exp_command(int argc, char **argv)
+{
+    const char *sub = argv[0];
+    if (argc == 2 && !strcmp(sub, "insert")) {
+        /* mesh: the Meshtastic radio; noapp: a module whose app is not installed;
+         * blank: an EEPROM with no ID; damaged: a wrong CRC; silent: no EEPROM answer */
+        exp_module_t m = {.flags = EXP_FLAG_UART | EXP_FLAG_INT | EXP_FLAG_OPEN,
+                          .vendor = EXP_VENDOR_PICO_PDA,
+                          .product = EXP_PRODUCT_MESH,
+                          .revision = 1,
+                          .max_ma = 120,
+                          .baud = 115200,
+                          .app = "mesh",
+                          .name = "Meshtastic Radio"};
+        uint8_t img[HAL_EXP_ID_SIZE];
+        const char *what = argv[1];
+        if (!strcmp(what, "noapp")) {
+            m.vendor = EXP_VENDOR_TEST;
+            m.product = 0x0042;
+            m.flags = EXP_FLAG_OPEN;
+            m.baud = 0;
+            snprintf(m.app, sizeof(m.app), "weather");
+            snprintf(m.name, sizeof(m.name), "Weather Sensor");
+        } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
+                   strcmp(what, "silent")) {
+            fail("exp insert: unknown module '%s'", what);
+            return SCRIPT_CONTINUE;
+        }
+        exp_build_id(&m, img);
+        if (!strcmp(what, "blank")) {
+            memset(img, 0xFF, sizeof(img)); /* a new, unwritten EEPROM */
+        } else if (!strcmp(what, "damaged")) {
+            img[40] ^= 0x20;
+        }
+        sim_exp_insert(img, strcmp(what, "silent") != 0);
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && !strcmp(sub, "remove")) {
+        sim_exp_remove();
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && !strcmp(sub, "int")) {
+        sim_exp_int();
+        return SCRIPT_POSTED;
+    }
+    if (argc == 2 && !strcmp(sub, "state")) {
+        static const char *const names[] = {"none", "unknown", "ready"};
+        const char *st = names[exp_state()];
+        if (strcmp(argv[1], st) != 0) {
+            fail("exp state: the module is %s", st);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "power")) {
+        bool on = sim_exp_powered();
+        if (on != !strcmp(argv[1], "on")) {
+            fail("exp power: EXP_3V3 is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    fail("exp: unknown command '%s'", sub);
+    return SCRIPT_CONTINUE;
+}
+
 static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
 {
     const char *cmd = argv[0];
@@ -858,6 +925,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("wifi radio: the radio is %s", on ? "on" : "off");
         }
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "exp") == 0 && argc >= 2) {
+        return exp_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "phone") == 0 && argc >= 2) {
         return phone_command(argc - 1, argv + 1);

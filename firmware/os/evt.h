@@ -38,6 +38,7 @@ typedef enum {
     EVT_IR,           /* infrared code received while learning; ctl.value = its length */
     EVT_WIFI,         /* Wi-Fi news; ctl.id = HAL_WIFI_EV_*, ctl.value per hal.h */
     EVT_BT,           /* Bluetooth news; ctl.id = HAL_BT_EV_*, ctl.value per hal.h */
+    EVT_EXP,          /* expansion module news; ctl.id = HAL_EXP_EV_* or EXP_EV_* (os/exp.h) */
     EVT_COUNT
 } evt_type_t;
 

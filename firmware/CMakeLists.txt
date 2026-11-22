@@ -47,6 +47,7 @@ add_executable(pda
     board/ir_pico.c
     board/wifi_pico.c
     board/bt_pico.c
+    board/exp_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -88,6 +89,7 @@ target_link_libraries(pda PRIVATE
     pico_aon_timer
     hardware_i2c
     hardware_spi
+    hardware_uart
     hardware_pio
     hardware_flash
     pico_flash
