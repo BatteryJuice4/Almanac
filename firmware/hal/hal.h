@@ -88,6 +88,9 @@ enum {
 
 #define HAL_FS_READ  0x1u /* open an existing file for reading */
 #define HAL_FS_WRITE 0x2u /* create or truncate, then write */
+/* With HAL_FS_WRITE: create if missing, keep the contents and write at the end (logs).
+ * Not crash-safe like fs_writer_t: a cut during the write can lose the new tail. */
+#define HAL_FS_APPEND 0x4u
 
 typedef struct {
     char name[HAL_FS_NAME_MAX];

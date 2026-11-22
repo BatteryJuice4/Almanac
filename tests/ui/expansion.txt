@@ -10,7 +10,7 @@ wait 50
 exp state ready
 exp power on
 check exp_mesh_open_$THEME
-exp int                     # module news goes to its app (the stub ignores it)
+exp int                     # module news goes to its app (the Mesh app reads the UART)
 wait 50
 exp remove
 wait 50

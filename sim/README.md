@@ -97,6 +97,12 @@ of earlier input.
 | `phone expect TEXT...` / `phone expect-not TEXT...` | Fail unless the last response contains (or does not contain) TEXT (same escapes) |
 | `phone noreply` | Fail if the last request was answered |
 | `phone socket PORT` | Listen on 127.0.0.1:PORT; one TCP client's requests (u32 little-endian length, then the message) go to the PDA and responses come back framed the same way, until it disconnects (`tests/web/link_test.mjs`) |
+| `mesh text\|dm NODE WORDS...` | The simulated Meshtastic module (`sim/mesh_fake.c`, plugged in with `exp insert mesh`) receives a text from node `ANA`, `BASE` or `TBOT`, to everyone (`text`) or to this PDA (`dm`) |
+| `mesh sent all\|NODE WORDS...` | Fails unless the module's last SEND_TEXT went to everyone / that node with exactly that text |
+| `mesh waiting N` | Fails unless N received texts still wait for the PDA's GOT |
+| `mesh resend` / `mesh garbage` | The module repeats its unanswered texts / line noise and a broken frame on the UART |
+| `mesh acks ok\|none\|fail` | The delivery report the module gives for later direct messages |
+| `mesh silent on\|off` | The module stops (or starts) answering HELLO and GET_NODES |
 | `exp insert mesh\|noapp\|blank\|damaged\|silent` | Plug in an expansion module: the Meshtastic radio, a module whose app is not installed, a blank EEPROM, one with a wrong CRC, or one whose EEPROM does not answer (`docs/expansion.md`) |
 | `exp remove` / `exp int` | Take the module out / it pulls EXP_INT |
 | `exp state none\|unknown\|ready` / `exp power on\|off` | Fail unless the module is in that state / EXP_3V3 is on or off |
@@ -124,5 +130,4 @@ flush shows up in tests the same way it would on the memory-in-pixel LCD.
 
 ## Not simulated yet
 
-Battery/charger and the fake Meshtastic module arrive with the phases that need them
-(see CLAUDE.md §5a and §7).
+Battery/charger arrives with the phase that needs it (see CLAUDE.md §5a and §7).

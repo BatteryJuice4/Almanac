@@ -2,6 +2,30 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-21 — Phase 8: Meshtastic client (PDA side)
+
+- **Our own UART bridge protocol, version 1** (`docs/meshtastic.md`): frames with a 0xAA
+  sync, a length, type, seq, payload and CRC-16/CCITT-FALSE; HELLO/INFO, SEND_TEXT/
+  ACCEPTED/DELIVERY, GET_NODES/NODE/NODES_END, TEXT/GOT, NODE_UPDATE, ERROR. Text
+  messages only for now (Meshtastic's primary channel and direct messages); positions,
+  telemetry and channel settings can be added as new types without breaking version 1
+  (unknown types are ignored).
+- **The module keeps each received text until the PDA answers GOT**, which the PDA does
+  only after the text is on the card. Nothing is lost while the PDA sleeps, is busy, or
+  has its card out for a moment; repeats are dropped by packet id (the PDA remembers the
+  last 32).
+- **Messages live on the card** as JSON lines (`/sd/PDA/mesh/messages.jsonl`), appended;
+  the app reads the newest 40 into the app heap. The always-running service
+  (`os/mesh.c`) keeps only the module's info, up to 24 nodes and the id ring in SRAM;
+  service and app together add 5.5 KB of static SRAM (499,116 of 532,480 B used). Each line carries the other node's name, so old messages read well
+  without the module. File systems gained `HAL_FS_APPEND` for this.
+- **New text alerts** appear over any app except the Mesh app (which just shows it).
+- **Built in the simulator only**, against a fake module (`sim/mesh_fake.c`) that speaks
+  the protocol. The module's bridge firmware (XIAO nRF52840, Meshtastic + our bridge,
+  GPL-3.0 on the module only) is to be written later on another computer
+  (`modules/meshtastic/`, not started).
+- The last placeholder app is gone, so `apps/stub` was removed.
+
 ## 2026-11-21 — Phase 8: expansion bus and module detection
 
 - **Rev 0 connector shares buses** (user's choice): I2C = the main bus (GP4/5), SPI = the

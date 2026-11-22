@@ -19,6 +19,7 @@
 #include "apps/ir/ir_code.h"
 #include "os/evt.h"
 #include "os/exp.h"
+#include "os/mesh_proto.h"
 #include "os/beam.h"
 #include "os/fs.h"
 #include "os/hidkey.h"
@@ -650,6 +651,7 @@ static script_result_t exp_command(int argc, char **argv)
         } else if (!strcmp(what, "damaged")) {
             img[40] ^= 0x20;
         }
+        sim_mesh_plugged(!strcmp(what, "mesh"));
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
@@ -677,6 +679,76 @@ static script_result_t exp_command(int argc, char **argv)
         return SCRIPT_CONTINUE;
     }
     fail("exp: unknown command '%s'", sub);
+    return SCRIPT_CONTINUE;
+}
+
+/* ---- The simulated Meshtastic module (sim/mesh_fake.c) ---- */
+
+static script_result_t mesh_command(int argc, char **argv)
+{
+    const char *sub = argv[0];
+    char text[MESH_TEXT_MAX + 1];
+    if (argc >= 3 && (!strcmp(sub, "text") || !strcmp(sub, "dm"))) {
+        /* mesh text|dm NODE WORDS...: NODE (ANA, BASE, TBOT) sends to everyone / to me */
+        int n = ph_words(argc - 2, argv + 2, text, sizeof(text) - 1);
+        text[n] = '\0';
+        if (!sim_mesh_text(argv[1], sub[0] == 'd', text)) {
+            fail("mesh %s: no such node, or the module is not in", sub);
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && !strcmp(sub, "resend")) {
+        sim_mesh_resend();
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && !strcmp(sub, "garbage")) {
+        sim_mesh_garbage();
+        return SCRIPT_POSTED;
+    }
+    if (argc == 2 && !strcmp(sub, "waiting")) {
+        char got[12];
+        snprintf(got, sizeof(got), "%d", sim_mesh_waiting());
+        if (strcmp(got, argv[1]) != 0) {
+            fail("mesh waiting: %s texts wait for GOT", got);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 2 && !strcmp(sub, "sent")) {
+        /* mesh sent TO WORDS...: the last text sent; TO = all or a node's short name */
+        uint32_t to;
+        int count;
+        const char *last = sim_mesh_last_sent(&to, &count);
+        int n = ph_words(argc - 2, argv + 2, text, sizeof(text) - 1);
+        text[n] = '\0';
+        static const struct {
+            const char *name;
+            uint32_t num;
+        } who[] = {{"all", MESH_BROADCAST},
+                   {"ANA", 0x0A11CE01},
+                   {"BASE", 0x0BA5E002},
+                   {"TBOT", 0x07B07003}};
+        uint32_t want = 0;
+        for (size_t i = 0; i < sizeof(who) / sizeof(who[0]); i++) {
+            if (!strcmp(who[i].name, argv[1])) {
+                want = who[i].num;
+            }
+        }
+        if (!count || to != want || strcmp(last, text) != 0) {
+            fail("mesh sent: the module last got \"%s\"", count ? last : "(nothing)");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "acks")) { /* ok | none | fail */
+        sim_mesh_set(false, !strcmp(argv[1], "none")   ? MESH_NO_ACK
+                            : !strcmp(argv[1], "fail") ? MESH_FAILED
+                                                       : MESH_DELIVERED);
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "silent")) {
+        sim_mesh_set(!strcmp(argv[1], "on"), MESH_DELIVERED);
+        return SCRIPT_CONTINUE;
+    }
+    fail("mesh: unknown command '%s'", sub);
     return SCRIPT_CONTINUE;
 }
 
@@ -925,6 +997,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("wifi radio: the radio is %s", on ? "on" : "off");
         }
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "mesh") == 0 && argc >= 2) {
+        return mesh_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "exp") == 0 && argc >= 2) {
         return exp_command(argc - 1, argv + 1);

@@ -81,6 +81,16 @@ void sim_exp_int(void);
 int sim_exp_uart_feed(const uint8_t *data, int len); /* module -> PDA; -1 if closed */
 int sim_exp_uart_sent(uint8_t *buf, int cap);        /* PDA -> module, taken */
 
+/* The simulated Meshtastic module (sim/mesh_fake.c) behind the expansion UART. */
+void sim_mesh_plugged(bool on);
+void sim_mesh_set(bool silent, int ack_status); /* silent: no INFO or nodes */
+void sim_mesh_from_pda(const uint8_t *data, int len);
+bool sim_mesh_text(const char *from_short, bool dm, const char *text);
+void sim_mesh_resend(void);
+int sim_mesh_waiting(void); /* texts the PDA has not answered with GOT */
+const char *sim_mesh_last_sent(uint32_t *to, int *count);
+void sim_mesh_garbage(void);
+
 /* ---- Script ---- */
 typedef enum {
     SCRIPT_CONTINUE, /* command done, nothing posted: run the next one */

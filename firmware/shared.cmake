@@ -15,6 +15,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/link.c
     ${PDA_FIRMWARE_DIR}/os/crc32.c
     ${PDA_FIRMWARE_DIR}/os/exp.c
+    ${PDA_FIRMWARE_DIR}/os/mesh_proto.c
+    ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c
@@ -67,13 +69,13 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/ir/ir.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_code.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_db.c
-    ${PDA_FIRMWARE_DIR}/apps/stub/stub.c
     ${PDA_FIRMWARE_DIR}/apps/sync/sync.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_FIRMWARE_DIR}/apps/wifi/wifi.c
     ${PDA_FIRMWARE_DIR}/apps/bluetooth/bluetooth.c
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
+    ${PDA_FIRMWARE_DIR}/apps/mesh/mesh.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )
 

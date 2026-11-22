@@ -1,0 +1,79 @@
+# themes: both
+# The Meshtastic client (apps/mesh, os/mesh.c, docs/meshtastic.md) against the simulated
+# module (sim/mesh_fake.c): texts from the mesh are saved and acknowledged with GOT,
+# repeats and line noise are ignored, sending to everyone and to one node (with its
+# delivery report), the node list, scrolling back, an alert when another app is open,
+# and the saved conversation without the module.
+exp insert mesh
+wait 100
+check mesh_empty_$THEME
+mesh text ANA Anyone up for a hike tomorrow morning? Meet at the trailhead at 8.
+wait 50
+mesh waiting 0              # saved, so the module was told GOT
+mesh garbage                # noise on the line, then a repeat of the same text
+mesh resend
+wait 50
+type Count me in
+tap 214 207                 # Send
+wait 50
+mesh sent all Count me in
+tap 50 39                   # To: popup
+wait 50
+check mesh_to_$THEME
+tap 50 66                   # Base Camp
+wait 50
+type Bring the spare antenna please
+tap 214 207
+wait 50
+mesh sent BASE Bring the spare antenna please
+mesh acks none
+tap 50 39
+wait 50
+tap 50 53                   # Ana Ng
+wait 50
+type Are you on channel 0?
+tap 214 207
+wait 50
+mesh sent ANA Are you on channel 0?
+mesh dm BASE Copy, will bring it.
+wait 50
+check mesh_chat_$THEME
+key up                      # back through older messages: stops at the oldest
+key up
+key up
+key up
+wait 50
+check mesh_scrolled_$THEME
+key down
+key down
+key down
+key down
+tap 32 226                  # Nodes...
+wait 50
+check mesh_nodes_$THEME
+tap 120 45                  # pick Base Camp: To: follows
+wait 50
+check mesh_picked_$THEME
+
+# Another app open: an alert for the new text.
+app memo
+wait 50
+mesh dm TBOT Battery low at the ridge relay
+wait 50
+check mesh_alert_$THEME
+tap 30 220                  # OK
+wait 50
+
+# Without the module: the conversation is still there, Send is off.
+exp remove
+wait 50
+app mesh
+wait 50
+check mesh_offline_$THEME
+
+# A module that does not answer yet.
+mesh silent on
+exp insert mesh
+wait 100
+check mesh_starting_$THEME
+mesh silent off

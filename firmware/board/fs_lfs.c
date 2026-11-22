@@ -223,7 +223,9 @@ static int fs_open(const char *path, unsigned mode)
     file_slot_t *s = &s_files[fd];
     memset(&s->cfg, 0, sizeof(s->cfg));
     s->cfg.buffer = s->cache;
-    int flags = (mode & HAL_FS_WRITE) ? (LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) : LFS_O_RDONLY;
+    int flags = !(mode & HAL_FS_WRITE)   ? LFS_O_RDONLY
+                : (mode & HAL_FS_APPEND) ? (LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND)
+                                         : (LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC);
     int rc = lfs_file_opencfg(&s_lfs, &s->file, p, flags, &s->cfg);
     if (rc < 0) {
         return map_err(rc);

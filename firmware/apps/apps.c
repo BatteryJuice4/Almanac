@@ -10,6 +10,7 @@
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
 #include "apps/memo/memo.h"
+#include "apps/mesh/mesh.h"
 #include "apps/phone/phone.h"
 #include "apps/phonesync/phonesync.h"
 #include "apps/sync/sync.h"
@@ -17,10 +18,10 @@
 #include "apps/wifi/wifi.h"
 #include "apps/settings/settings.h"
 #include "apps/ir/ir.h"
-#include "apps/stub/stub.h"
 #include "apps/testpattern/testpattern.h"
 #include "lua/lua_rt.h"
 #include "os/link.h"
+#include "os/mesh.h"
 #include "os/pkg.h"
 
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
@@ -48,6 +49,7 @@ void apps_setup(void)
     os_set_home(&launcher_app);
     os_set_sync_app(&sync_app);
     link_set_sync_app(&phonesync_app);
+    mesh_set_app(&mesh_app);
     os_bind_key(KEY_APP1, &datebook_app);
     os_bind_key(KEY_APP2, &address_app);
     os_bind_key(KEY_APP3, &todo_app);

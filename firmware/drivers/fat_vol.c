@@ -378,7 +378,9 @@ int fat_vol_open(int vol, const char *path, unsigned mode)
     if (!p) {
         return HAL_FS_EINVAL;
     }
-    BYTE m = (mode & HAL_FS_WRITE) ? (FA_WRITE | FA_CREATE_ALWAYS) : FA_READ;
+    BYTE m = !(mode & HAL_FS_WRITE)   ? FA_READ
+             : (mode & HAL_FS_APPEND) ? (FA_WRITE | FA_OPEN_APPEND)
+                                      : (FA_WRITE | FA_CREATE_ALWAYS);
     FRESULT r = f_open(&s_files[fd].f, p, m);
     if (r != FR_OK) {
         return map_err(r);

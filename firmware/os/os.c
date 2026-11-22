@@ -10,6 +10,7 @@
 #include "os/beam.h"
 #include "os/exp.h"
 #include "os/link.h"
+#include "os/mesh.h"
 #include "os/bt.h"
 #include "os/net.h"
 #include "os/tz.h"
@@ -203,7 +204,9 @@ bool os_sys_handle(const evt_t *e)
          * the app. */
         return beam_handle(e) || link_handle(e);
     case EVT_EXP:
-        return exp_handle(e); /* plugging, unplugging; module news goes to the app */
+        /* Plugging and unplugging; the Meshtastic module's traffic; the rest goes to the
+         * app. */
+        return exp_handle(e) || mesh_handle(e);
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;

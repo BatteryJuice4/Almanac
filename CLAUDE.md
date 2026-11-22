@@ -391,6 +391,11 @@ Each phase lists what "done" means. Check boxes as they are completed.
       `board/exp_pico.c` written and builds; untested on hardware, and EXP_3V3 needs the
       Phase 1 TCA8418 driver.)
 - [ ] Meshtastic module (XIAO nRF52840 + Wio-SX1262) + PDA Meshtastic client app over UART.
+      (PDA side done in the simulator: our own bridge protocol `docs/meshtastic.md`
+      (`os/mesh_proto.c`), service `os/mesh.c` (texts saved to the card's
+      `PDA/mesh/messages.jsonl`, alerts, nodes), client `apps/mesh`, fake module
+      `sim/mesh_fake.c`, `tests/ui/mesh.txt`, `tests/unit/test_mesh.c`. The module's
+      bridge firmware is still to be written (`modules/meshtastic/`), on another computer.)
 - [ ] GPS, environmental sensor, keyboard sled (later).
 - **Done when:** plugging in the Meshtastic module launches the client; messages send and
   receive; unplugging is handled gracefully.
