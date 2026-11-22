@@ -119,8 +119,10 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   future native/Wasm apps all go through this API. Never break it without bumping
   `PDA_API_VERSION`.
 - **Meshtastic:** runs on the expansion module's own MCU (Seeed XIAO nRF52840 +
-  Wio-SX1262; RAK4631 is an alternative). The PDA talks to it over
-  UART using Meshtastic's serial/protobuf API. Do not port Meshtastic firmware into the PDA.
+  Wio-SX1262; RAK4631 is an alternative). A bridge on the module talks to the PDA over
+  UART with **our own simple protocol**; Meshtastic's GPL-3.0 code and protobufs stay on
+  the module (licensing, `docs/decisions.md` 2026-11-21). Never put Meshtastic code or
+  generated protobuf code in the PDA firmware.
 
 ### Repository layout
 ```
@@ -204,7 +206,7 @@ Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not a
   alters a reference image must say so in the commit message, and the new image must be
   looked at before it replaces the old one.
 - **Unit tests** for non-UI logic (event queue, settings, `.ics`/`.vcf` parsing, Graffiti
-  recognizer, Meshtastic protobuf handling) run with `ctest` on the host.
+  recognizer, Meshtastic bridge protocol) run with `ctest` on the host.
 
 ### Bare Pico 2 W
 Use it for everything that must run on the real chip but needs no external parts:
@@ -419,6 +421,8 @@ Resolved:
   sandbox and limits in `docs/decisions.md` (2026-11-20).
 - Rev 1 keeps the **RM2 radio module** (not a bare CYW43439): the SDK's BTstack license
   covers only Pico W / Pico 2 W / RM2 products, and the RM2 is pre-certified (2026-11-20).
+- Meshtastic's GPL code stays **on the module**; the PDA uses our own UART protocol
+  (2026-11-21). Rev 1 wires the RM2 to the Pico 2 W's radio pins (GPIO23/24/25/29).
 - RTC is **RV-3032-C7** (temperature-compensated). PCF8563 rejected for drift
   (~1 min/month); accuracy outranks the ~$3 cost difference.
 

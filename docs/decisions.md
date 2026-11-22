@@ -2,6 +2,15 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-21 — Meshtastic: GPL code stays on the module
+
+- **User, 2026-11-21:** the Meshtastic firmware and its GPL-3.0 protobufs run **only on
+  the expansion module's MCU**. The module also runs a small bridge of our own that
+  talks to the PDA over the UART with **our own simple protocol** (to be specified in
+  `modules/meshtastic/protocol.md` when Phase 8 starts). The PDA firmware contains no
+  Meshtastic code or generated protobuf code, so it can still link BTstack.
+- The module-side firmware is GPL-3.0 and ships with its source (docs/licensing.md).
+
 ## 2026-11-20 — Rev 1 keeps the RM2 radio module; licensing checklist
 
 - **RM2, not a bare CYW43439 (user, 2026-11-20).** Rev 1 already planned the RM2; this
@@ -16,10 +25,12 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   3. **Design.** Its antenna and RF layout are done and proven. The Rev 1 layout only
      has to respect its keep-out (CLAUDE.md §10). The module costs a little more than
      the bare chip and its passives, but this is small next to certification costs.
-- **Proposed, not applied (pin map, needs the user's OK):** wire the RM2 on Rev 1 to the
-  same RP2350 pins the Pico 2 W uses for its CYW43439 (WL_ON GPIO23, data GPIO24,
-  CS GPIO25, clock GPIO29). The SDK's cyw43 driver and `board/wifi_pico.c` then work
-  unchanged. On the RP2350B these pins are free to choose, so this costs nothing.
+- **RM2 pins (applied 2026-11-21, user: "whatever pins are best for the final product"):**
+  the RM2 on Rev 1 uses the same RP2350 pins the Pico 2 W uses for its CYW43439
+  (WL_ON GPIO23, data GPIO24, CS GPIO25, clock GPIO29), recorded in `board/pins.h`. The
+  SDK's cyw43 driver and `board/wifi_pico.c` work unchanged, and on the RP2350B these
+  are plain GPIOs that clash with neither the ADC pins (GPIO40-47) nor the PSRAM CS
+  options.
 - **Licensing:** everything that could stop a commercial sale is tracked in
   `docs/licensing.md` (software licenses, Meshtastic GPL, exFAT, radio and Bluetooth SIG
   certification, USB PID, trademarks such as "Pico", the NTP vendor zone). Update it

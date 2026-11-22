@@ -7,7 +7,17 @@
  *
  * Pico 2 W reserved pins (do not assign): GP23, GP24, GP25, GP29 are used by the
  * CYW43439 radio (WL_ON, data, CS, clock). The onboard LED is on the radio, not a GPIO.
+ *
+ * Rev 1 (RP2350B + RM2 module, decided 2026-11-21): the RM2 is wired to the same pins,
+ * GPIO23 WL_ON, GPIO24 data (also host-wake IRQ), GPIO25 CS, GPIO29 clock, so the SDK's
+ * cyw43 driver runs with its Pico 2 W defaults. They stay reserved on every revision.
+ * On the RP2350B these are plain GPIOs: no conflict with the ADC pins (GPIO40-47) or
+ * the PSRAM chip-select options (GPIO0/8/19/47).
  */
+#define PIN_RADIO_WL_ON 23
+#define PIN_RADIO_DATA  24
+#define PIN_RADIO_CS    25
+#define PIN_RADIO_CLK   29
 #ifndef PDA_BOARD_PINS_H
 #define PDA_BOARD_PINS_H
 
