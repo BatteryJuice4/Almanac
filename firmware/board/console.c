@@ -52,6 +52,7 @@ static void cmd_help(void)
            "  wifi join <ssid> [password]   join (names without spaces); results are logged\n"
            "  bt on [name]|off|scan         Bluetooth power (not saved), look around\n"
            "  bt kbd pair <n>|cancel|forget|log   pair the n-th device of the last scan\n"
+           "  bt phone pair on|off|forget|state   let a phone pair (docs/link.md)\n"
            "                  (1 = first; not saved), stop, unpair, print key reports\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
@@ -211,8 +212,22 @@ static void cmd_bt(int argc, char **argv)
         }
         printf("bt kbd: queued (keyboard state %d)\n", hal_bt_kbd_state());
         return;
+    } else if (!strcmp(sub, "phone") && argc >= 3) {
+        /* Without a screen: the Pair Phone dialog's pairing mode, by hand. The pairing
+         * lasts until a restart (Settings > Bluetooth is what saves it). */
+        if (!strcmp(argv[2], "pair") && argc == 4) {
+            hal_bt_phone_pair(!strcmp(argv[3], "on")); /* the passkey is logged */
+        } else if (!strcmp(argv[2], "forget")) {
+            hal_bt_phone_forget();
+        } else if (strcmp(argv[2], "state") != 0) {
+            printf("usage: bt phone pair on|off|forget|state\n");
+            return;
+        }
+        printf("bt phone: %s\n",
+               hal_bt_phone_state() == HAL_BT_PHONE_CONNECTED ? "connected" : "not connected");
+        return;
     } else {
-        printf("usage: bt on [name]|off|scan|kbd ...\n");
+        printf("usage: bt on [name]|off|scan|kbd ...|phone ...\n");
         return;
     }
     printf("bt: queued (now state %d)\n", hal_bt_state());
