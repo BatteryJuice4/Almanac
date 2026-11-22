@@ -9,3 +9,10 @@ CHARACTERISTIC, GATT_DATABASE_HASH, READ,
 // Beam: the sender writes START / DATA... / END packets; encrypted link required.
 PRIMARY_SERVICE, 7d1b0001-5c3e-4a8f-9b2e-6f1d8a3c4e50
 CHARACTERISTIC, 7d1b0002-5c3e-4a8f-9b2e-6f1d8a3c4e50, WRITE | DYNAMIC | ENCRYPTION_KEY_SIZE_16,
+
+// PDA Link (docs/link.md): a paired phone writes requests and gets responses as
+// notifications, both cut into START / DATA... / END packets. Authenticated (passkey)
+// encryption required; bt_pico.c also checks that it is the paired phone.
+PRIMARY_SERVICE, 7d1b0010-5c3e-4a8f-9b2e-6f1d8a3c4e50
+CHARACTERISTIC, 7d1b0011-5c3e-4a8f-9b2e-6f1d8a3c4e50, WRITE | DYNAMIC | WRITE_AUTHENTICATED | ENCRYPTION_KEY_SIZE_16,
+CHARACTERISTIC, 7d1b0012-5c3e-4a8f-9b2e-6f1d8a3c4e50, NOTIFY | DYNAMIC | WRITE_AUTHENTICATED | ENCRYPTION_KEY_SIZE_16,

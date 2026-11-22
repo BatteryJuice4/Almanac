@@ -89,6 +89,14 @@ of earlier input.
 | `bt kbd state none\|waiting\|pairing\|connected` | Fail unless the keyboard is in that state |
 | `bt kbd type TEXT...` | The connected keyboard types TEXT as key presses (Shift added where needed), words joined by one space; `\n` Enter, `\b` Backspace, `\s` space. At most 60 keys per command |
 | `bt kbd key [shift\|ctrl\|alt]... NAME` | One key press on the connected keyboard. NAME is one character or `enter esc backspace capslock left right up down pageup pagedown menu f1`..`f5` (what each does: `firmware/os/hidkey.h`) |
+| `phone pair` / `phone pair refused` | The simulated phone ("Pixel 8") starts pairing; fail unless the PDA accepts it (only while Settings ▸ Bluetooth ▸ Pair Phone is open; passkey 135792), or with `refused`, unless it refuses |
+| `phone passkey` / `phone wrong` | The user types the passkey on the phone right, or wrong |
+| `phone away` / `phone near` | The paired phone disconnects, or connects again |
+| `phone state none\|connected` | Fail unless the phone is in that state |
+| `phone send OP [key=value]... [body WORDS...]` | The phone sends a PDA Link request (`docs/link.md`); in values and the body `\s` is a space, `\n` a newline, `\t` a tab |
+| `phone expect TEXT...` / `phone expect-not TEXT...` | Fail unless the last response contains (or does not contain) TEXT (same escapes) |
+| `phone noreply` | Fail if the last request was answered |
+| `phone socket PORT` | Listen on 127.0.0.1:PORT; one TCP client's requests (u32 little-endian length, then the message) go to the PDA and responses come back framed the same way, until it disconnects (`tests/web/link_test.mjs`) |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |

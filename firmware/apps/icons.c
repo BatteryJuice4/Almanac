@@ -185,3 +185,15 @@ void icon_generic(int x, int y, bool sel)
     ui_draw_round_rect(ui_rect(x + 5, y + 5, 22, 22), 3, k);
     ui_text_draw(&ui_font_bold, x + 13, y + 9, "?", k);
 }
+
+void icon_phone(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), blue = ink(sel, UI_BLUE), p = paper(sel);
+    ui_fill_round_rect(ui_rect(x + 9, y + 2, 15, 28), 3, k);
+    ui_fb_fill_rect(x + 11, y + 6, 11, 17, blue == k ? p : blue);
+    ui_fb_hline(x + 14, y + 4, 5, p);
+    ui_fill_circle(x + 16, y + 26, 1, p);
+    /* a message bubble on the screen */
+    ui_fb_fill_rect(x + 13, y + 9, 7, 4, p);
+    ui_fb_set_pixel(x + 14, y + 13, p);
+}

@@ -12,6 +12,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/beam.c
     ${PDA_FIRMWARE_DIR}/os/bt.c
     ${PDA_FIRMWARE_DIR}/os/hidkey.c
+    ${PDA_FIRMWARE_DIR}/os/link.c
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c
@@ -69,6 +70,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_FIRMWARE_DIR}/apps/wifi/wifi.c
     ${PDA_FIRMWARE_DIR}/apps/bluetooth/bluetooth.c
+    ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
+    ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )
 

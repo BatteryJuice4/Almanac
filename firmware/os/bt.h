@@ -27,4 +27,9 @@ bool bt_keyboard(hal_bt_dev_t *out);
 void bt_keyboard_paired(const hal_bt_dev_t *kb); /* saves it (after HAL_BT_EV_PAIRED OK) */
 void bt_keyboard_forget(void);                   /* unpairs and forgets it */
 
+/* The paired phone ("bt.phone", same format); false if there is none. */
+bool bt_phone(hal_bt_dev_t *out);
+void bt_phone_paired(const hal_bt_dev_t *phone); /* saves it (after HAL_BT_EV_PHONE_PAIRED OK) */
+void bt_phone_forget(void);
+
 #endif /* PDA_OS_BT_H */

@@ -1,0 +1,161 @@
+# themes: both
+# Phone link (docs/link.md): pair "Pixel 8" from Settings > Bluetooth (refused outside the
+# Pair Phone dialog; a wrong passkey), hello, set the clock, a notification and the Phone
+# app's list, a sync session (list, put, get, replace, delete, a stale rev, unknown id),
+# requests outside a session, the phone leaving mid-sync, Cancel, and Forget.
+app bluetooth
+wait 50
+tap 99 28                   # On
+wait 50
+phone pair refused          # no Pair Phone dialog: the PDA refuses
+wait 50
+check phone_bt_none_$THEME
+tap 131 224                 # Pair Phone
+wait 50
+check phone_pair_$THEME
+phone pair
+wait 50
+check phone_passkey_$THEME
+phone wrong                 # typed wrong on the phone
+wait 50
+check phone_wrong_$THEME
+tap 30 220                  # OK
+wait 50
+phone state none
+tap 131 224                 # Pair Phone again
+wait 50
+phone pair
+wait 50
+phone passkey
+wait 50
+check phone_paired_$THEME
+tap 30 220                  # OK
+wait 50
+phone state connected
+check phone_bt_paired_$THEME
+
+# Any time: hello, the clock, a notification.
+phone send hello client=Chrome\son\sPixel\s8
+wait 50
+phone expect status: ok
+phone expect name: Pico PDA
+phone expect sync: closed
+phone send time utc=1795000000
+wait 50
+phone expect status: ok
+phone send time utc=12
+wait 50
+phone expect error: bad-request
+phone send bogus
+wait 50
+phone expect error: bad-request
+phone send list kind=memo   # no session yet
+wait 50
+phone expect error: no-sync
+phone send notify app=Messages title=Sam body Running\s10\sminutes\slate, start without me.
+wait 50
+phone expect status: ok
+check phone_note_$THEME
+tap 30 220                  # OK
+wait 50
+phone send notify app=Calendar title=Dentist body Tomorrow\sat\s9:30
+wait 50
+tap 30 220                  # OK
+wait 50
+app phone
+wait 50
+check phone_app_$THEME
+tap 120 46                  # the newest: Dentist
+wait 50
+check phone_app_note_$THEME
+tap 30 220                  # OK
+wait 50
+
+# A sync session.
+app memo
+wait 50
+phone send sync-start client=Chrome\son\sPixel\s8
+wait 100
+phone expect status: ok
+check phone_sync_$THEME
+phone send list kind=memo
+wait 50
+phone expect count: 0
+phone send put kind=memo body Groceries\nmilk\neggs
+wait 50
+phone expect id: 0001.md
+phone send put kind=memo body Packing\nsocks
+wait 50
+phone expect id: 0002.md
+phone send list kind=memo
+wait 50
+phone expect count: 2
+phone expect 0001.md\tGroceries\n
+phone send get kind=memo id=0002.md
+wait 50
+phone expect Packing\nsocks
+phone send put kind=memo id=0002.md body Packing\nsocks\nhat
+wait 50
+phone expect id: 0002.md
+phone send get kind=memo id=0002.md
+wait 50
+phone expect socks\nhat
+phone send get kind=memo id=0009.md
+wait 50
+phone expect error: not-found
+phone send put kind=todo body {"text":"Call\sthe\sdentist","priority":1}
+wait 50
+phone expect status: ok
+phone send list kind=todo
+wait 50
+phone expect 0\tCall the dentist
+phone send delete kind=todo id=0 rev=00000000
+wait 50
+phone expect error: changed
+phone send put kind=contact body BEGIN:VCARD\nVERSION:3.0\nN:Lee;Sam;;;\nFN:Sam\sLee\nTEL:555-0100\nEND:VCARD\n
+wait 50
+phone expect status: ok
+phone send list kind=contact
+wait 50
+phone expect count: 1
+phone expect 0\tLee, Sam
+phone send list kind=fish
+wait 50
+phone expect error: bad-request
+check phone_sync_busy_$THEME
+phone send sync-end
+wait 100
+phone expect status: ok
+check phone_back_$THEME          # back in Memo Pad, with the two memos
+
+# The phone leaves during a session.
+phone send sync-start client=Chrome
+wait 100
+phone away
+wait 50
+check phone_lost_$THEME
+tap 30 220                  # OK
+wait 50
+phone state none
+phone near
+wait 50
+
+# Cancel on the PDA: later requests get no-sync.
+phone send sync-start client=Chrome
+wait 100
+tap 120 224                 # Cancel
+wait 100
+phone send list kind=memo
+wait 50
+phone expect error: no-sync
+
+# Forget the phone.
+app bluetooth
+wait 50
+tap 203 224                 # Forget...
+wait 50
+check phone_forget_$THEME
+tap 30 220                  # Forget
+wait 50
+phone state none
+check phone_forgotten_$THEME

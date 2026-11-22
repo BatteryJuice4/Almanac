@@ -11,7 +11,7 @@ check luaapp_menu_$THEME
 key menu
 
 # Run Hello: controls, list, pen drawing, a menu from Lua.
-tap 86 180
+tap 143 180
 wait 100
 tap 50 33
 tap 50 33
@@ -26,7 +26,7 @@ tap 30 220
 # Its data survives leaving and coming back.
 key home
 wait 100
-tap 86 180
+tap 143 180
 wait 100
 check luaapp_saved_$THEME
 
@@ -36,7 +36,7 @@ usb connect
 copydir sdk/examples/crash.pda /sd/PDA/apps/crash.pda
 usb eject
 wait 100
-tap 86 180
+tap 143 180
 wait 100
 tap 60 37
 wait 100

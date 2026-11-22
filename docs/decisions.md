@@ -2,6 +2,40 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-21 — Phase 7 Bluetooth, third use: phone link (PDA side + Web Bluetooth page)
+
+- **What works (simulator):** a phone pairs from Settings ▸ Bluetooth ▸ **Pair Phone**
+  (passkey shown on the PDA, typed on the phone; refused at any other time). Over our own
+  GATT service, protocol **PDA Link v1** (`docs/link.md`), it can set the clock, send
+  notifications (shown at once, and the last 10 listed in the new **Phone** app), and
+  sync memos, contacts, events and to-dos in their file formats (list / get / put /
+  delete) while the PDA shows the **Phone Sync** screen (`apps/phonesync`). One phone at a
+  time; Forget… unpairs the keyboard or the phone.
+- **The PDA is the GATT server** (the phone or browser connects to it), so a Web
+  Bluetooth page works with no app installed: `phone/web/` (Chrome on Android or a
+  computer). Its protocol code (`pdalink.js`) is tested against the simulator through a
+  TCP bridge (`phone socket PORT`, `tests/web/link_test.mjs`, ctest `web.pdalink`).
+- **Android app deferred** (no Android SDK on this computer): it will be written later
+  against `docs/link.md`, reusing the same service; the page already covers syncing.
+- **Text messages with headers**, not binary: easy to debug and to write from JavaScript
+  or Kotlin; the 8 KB beam buffer is shared (one message at a time, `busy` otherwise).
+- **IDs:** memos by file name (stable); the others by position plus a revision (CRC-32 of
+  the file), so a stale id is refused (`changed`) instead of touching the wrong item.
+- **Sync owns the app heap** like USB Sync: the running app stops (and saves) when a
+  session starts, and comes back at the end. Clock and notifications work at any time.
+- **Security:** link characteristics need an authenticated (passkey) encrypted link, and
+  the firmware also checks the connection's identity address is the paired phone's.
+  Pairing outside the Pair Phone dialog is refused by disconnecting.
+- **Not done yet:** the phone's real name (the PDA shows "Phone" after a hardware pairing;
+  reading the phone's GAP name is a later improvement). Battery level in `hello` waits
+  for the battery hardware. When the power manager gets an auto-off timer, it must not
+  turn the PDA off during a sync session.
+- **Power:** a connected phone keeps a BLE connection open at the interval the phone
+  picks; measure with the PPK2 when hardware exists (logged as pending).
+- **Memory:** firmware SRAM +4.9 KB (10 kept notifications of 345 B each, a third BLE
+  connection): 491,216 of 532,480 B.
+- **Untested on hardware**: the GATT server side in `board/bt_pico.c`.
+
 ## 2026-11-21 — Phase 7 Bluetooth, second use: wireless keyboard
 
 - **What works:** one Bluetooth LE keyboard (HID over GATT, **boot protocol**) paired from

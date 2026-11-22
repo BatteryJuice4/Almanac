@@ -204,7 +204,7 @@ int hal_bt_kbd_state(void)
 {
     return HAL_BT_KBD_NONE;
 }
-uint32_t hal_bt_kbd_passkey(void)
+uint32_t hal_bt_passkey(void)
 {
     return 0;
 }
@@ -212,4 +212,31 @@ bool hal_bt_kbd_device(hal_bt_dev_t *out)
 {
     (void)out;
     return false;
+}
+void hal_bt_phone_use(const hal_bt_dev_t *phone)
+{
+    (void)phone;
+}
+void hal_bt_phone_pair(bool on)
+{
+    (void)on;
+}
+void hal_bt_phone_forget(void) {}
+int hal_bt_phone_state(void)
+{
+    return HAL_BT_PHONE_NONE;
+}
+bool hal_bt_phone_device(hal_bt_dev_t *out)
+{
+    (void)out;
+    return false;
+}
+uint8_t *hal_bt_link_request(int *len)
+{
+    *len = 0;
+    return NULL;
+}
+void hal_bt_link_reply(int len)
+{
+    (void)len;
 }

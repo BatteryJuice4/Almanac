@@ -1,0 +1,18 @@
+# Used by link_test.mjs: pair the simulated phone, then serve link requests from a TCP
+# client (the web page's code) until it disconnects. Not a screenshot test.
+app bluetooth
+wait 50
+tap 99 28                   # On
+wait 50
+tap 131 224                 # Pair Phone
+wait 50
+phone pair
+wait 50
+phone passkey
+wait 50
+tap 30 220                  # OK
+wait 50
+app memo
+wait 50
+phone socket PORT
+phone state connected

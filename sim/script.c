@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
@@ -401,6 +405,214 @@ static script_result_t bt_kbd_command(int argc, char **argv)
     return SCRIPT_CONTINUE;
 }
 
+/* ---- Phone (PDA Link, docs/link.md) ---- */
+
+/* Joins words with single spaces into out; \n = newline, \t = tab, \s = a space. */
+static int ph_words(int argc, char **argv, char *out, int cap)
+{
+    int n = 0;
+    for (int i = 0; i < argc; i++) {
+        if (i && n < cap) {
+            out[n++] = ' ';
+        }
+        for (const char *c = argv[i]; *c && n < cap; c++) {
+            char ch = *c;
+            if (ch == '\\' && c[1]) {
+                c++;
+                ch = *c == 'n' ? '\n' : *c == 't' ? '\t' : *c == 's' ? ' ' : *c;
+            }
+            out[n++] = ch;
+        }
+    }
+    return n;
+}
+
+/* TCP bridge: frames are a u32 little-endian length, then one whole message. */
+static int s_ph_listen = -1, s_ph_sock = -1;
+static bool s_ph_wait_reply;
+
+static void ph_sink(const uint8_t *data, int len)
+{
+    if (s_ph_sock < 0) {
+        return;
+    }
+    uint8_t hdr[4] = {(uint8_t)len, (uint8_t)(len >> 8), (uint8_t)(len >> 16), 0};
+    if (write(s_ph_sock, hdr, 4) != 4 || write(s_ph_sock, data, (size_t)len) != len) {
+        fprintf(stderr, "phone socket: write failed\n");
+    }
+    s_ph_wait_reply = false;
+}
+
+static bool read_all(int fd, uint8_t *buf, int len)
+{
+    while (len > 0) {
+        ssize_t n = read(fd, buf, (size_t)len);
+        if (n <= 0) {
+            return false;
+        }
+        buf += n;
+        len -= (int)n;
+    }
+    return true;
+}
+
+/* While a client is connected, each step delivers its next request. */
+static script_result_t phone_socket_step(void)
+{
+    static uint8_t msg[HAL_BT_BEAM_MAX];
+    if (s_ph_wait_reply) {
+        /* The OS has run and answered nothing (a sync-start waits for the screen): */
+        int len;
+        if (!sim_phone_last_reply(&len)) {
+            return SCRIPT_POSTED; /* keep the OS running */
+        }
+        s_ph_wait_reply = false;
+    }
+    uint8_t hdr[4];
+    if (!read_all(s_ph_sock, hdr, 4)) {
+        goto closed;
+    }
+    uint32_t len = hdr[0] | (uint32_t)hdr[1] << 8 | (uint32_t)hdr[2] << 16 | (uint32_t)hdr[3] << 24;
+    if (len == 0 || len > sizeof(msg) || !read_all(s_ph_sock, msg, (int)len)) {
+        goto closed;
+    }
+    int r = sim_phone_request(msg, (int)len);
+    if (r <= 0) {
+        static const char busy[] = "PDA-LINK 1\nstatus: error\nerror: busy\n\n";
+        ph_sink((const uint8_t *)busy, (int)strlen(busy));
+        return SCRIPT_CONTINUE;
+    }
+    s_ph_wait_reply = true;
+    return SCRIPT_POSTED;
+closed:
+    close(s_ph_sock);
+    s_ph_sock = -1;
+    sim_phone_sink(NULL);
+    fprintf(stderr, "phone socket: client left\n");
+    return SCRIPT_CONTINUE;
+}
+
+static script_result_t phone_socket_open(int port)
+{
+    s_ph_listen = socket(AF_INET, SOCK_STREAM, 0);
+    int one = 1;
+    setsockopt(s_ph_listen, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port)};
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (s_ph_listen < 0 || bind(s_ph_listen, (struct sockaddr *)&a, sizeof(a)) < 0 ||
+        listen(s_ph_listen, 1) < 0) {
+        fail("phone socket: cannot listen on %s", "the port");
+        return SCRIPT_CONTINUE;
+    }
+    fprintf(stderr, "phone socket: listening on 127.0.0.1:%d\n", port);
+    fflush(stderr);
+    s_ph_sock = accept(s_ph_listen, NULL, NULL);
+    close(s_ph_listen);
+    s_ph_listen = -1;
+    if (s_ph_sock < 0) {
+        fail("phone socket: %s", "accept failed");
+        return SCRIPT_CONTINUE;
+    }
+    sim_phone_sink(ph_sink);
+    s_ph_wait_reply = false;
+    return SCRIPT_CONTINUE;
+}
+
+static script_result_t phone_command(int argc, char **argv)
+{
+    const char *sub = argv[0];
+    if (!strcmp(sub, "pair") && (argc == 1 || (argc == 2 && !strcmp(argv[1], "refused")))) {
+        bool ok = sim_phone_pair();
+        if (ok != (argc == 1)) {
+            fail("phone pair: the PDA %s the pairing", ok ? "accepted" : "refused");
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && (!strcmp(sub, "passkey") || !strcmp(sub, "wrong"))) {
+        if (!sim_phone_passkey(sub[0] == 'p')) {
+            fail("phone %s: no phone is pairing", sub);
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && (!strcmp(sub, "away") || !strcmp(sub, "near"))) {
+        sim_phone_near(sub[0] == 'n');
+        return SCRIPT_POSTED;
+    }
+    if (argc == 2 && !strcmp(sub, "state")) {
+        const char *st = hal_bt_phone_state() == HAL_BT_PHONE_CONNECTED ? "connected" : "none";
+        if (strcmp(argv[1], st) != 0) {
+            fail("phone state: the phone is %s", st);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 2 && !strcmp(sub, "send")) {
+        /* phone send OP [key=value]... [body WORDS...] (values: \s = space) */
+        static char msg[HAL_BT_BEAM_MAX];
+        char body[2048];
+        int n = snprintf(msg, sizeof(msg), "PDA-LINK 1\nop: %s\n", argv[1]), blen = -1;
+        for (int i = 2; i < argc; i++) {
+            if (!strcmp(argv[i], "body")) {
+                blen = ph_words(argc - i - 1, argv + i + 1, body, sizeof(body));
+                break;
+            }
+            char kv[256];
+            int kl = ph_words(1, argv + i, kv, sizeof(kv) - 1);
+            kv[kl] = '\0';
+            char *eq = strchr(kv, '=');
+            if (!eq) {
+                fail("phone send: '%s' is not key=value", argv[i]);
+                return SCRIPT_CONTINUE;
+            }
+            *eq = '\0';
+            n += snprintf(msg + n, sizeof(msg) - (size_t)n, "%s: %s\n", kv, eq + 1);
+        }
+        if (blen >= 0) {
+            n += snprintf(msg + n, sizeof(msg) - (size_t)n, "length: %d\n\n", blen);
+            memcpy(msg + n, body, (size_t)blen);
+            n += blen;
+        } else {
+            n += snprintf(msg + n, sizeof(msg) - (size_t)n, "\n");
+        }
+        int r = sim_phone_request((const uint8_t *)msg, n);
+        if (r <= 0) {
+            fail("phone send: %s", r < 0 ? "the phone is not connected" : "the PDA is busy");
+            return SCRIPT_CONTINUE;
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc >= 2 && (!strcmp(sub, "expect") || !strcmp(sub, "expect-not"))) {
+        /* the last response contains (or not) these words */
+        char want[512];
+        int wl = ph_words(argc - 1, argv + 1, want, sizeof(want) - 1);
+        want[wl] = '\0';
+        int len;
+        const uint8_t *r = sim_phone_last_reply(&len);
+        char got[HAL_BT_BEAM_MAX + 1];
+        if (r) {
+            memcpy(got, r, (size_t)len);
+        }
+        got[r ? len : 0] = '\0';
+        bool has = r && strstr(got, want);
+        if (has != (sub[6] == '\0')) {
+            fprintf(stderr, "%s:%d: response was:\n%s\n", s_path, s_line_no, r ? got : "(none)");
+            fail("phone expect: '%s' not as expected", want);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 1 && !strcmp(sub, "noreply")) {
+        int len;
+        if (sim_phone_last_reply(&len)) {
+            fail("phone noreply: %s", "the PDA answered");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "socket")) {
+        return phone_socket_open(atoi(argv[1]));
+    }
+    fail("phone: unknown command '%s'", sub);
+    return SCRIPT_CONTINUE;
+}
+
 static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
 {
     const char *cmd = argv[0];
@@ -647,6 +859,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "phone") == 0 && argc >= 2) {
+        return phone_command(argc - 1, argv + 1);
+    }
     if (strcmp(cmd, "bt") == 0 && argc >= 3 && strcmp(argv[1], "kbd") == 0) {
         return bt_kbd_command(argc - 2, argv + 2);
     }
@@ -774,6 +989,12 @@ script_result_t script_step(uint32_t *wait_ms)
     if (s_write_pos >= 0) {
         script_result_t r = write_next();
         if (r != SCRIPT_CONTINUE) {
+            return r;
+        }
+    }
+    if (s_ph_sock >= 0) {
+        script_result_t r = phone_socket_step();
+        if (r != SCRIPT_CONTINUE || s_ph_sock >= 0) {
             return r;
         }
     }

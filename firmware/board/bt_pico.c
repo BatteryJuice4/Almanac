@@ -29,9 +29,19 @@
  * not connected; a beam send, a scan or a pairing stops that first (BTstack allows one
  * outgoing connection request at a time) and it resumes afterwards. Keyboards with
  * private addresses are found through the controller's address resolution.
- * Connections: one keyboard plus one beam at a time (btstack_config.h).
+ * Phone link (docs/link.md; GATT server): a paired phone or a Web Bluetooth page
+ * connects to us (we keep advertising), writes requests to the link characteristic in
+ * beam-style packets and gets the responses as notifications. The request is handed to
+ * os/link.c (HAL_BT_EV_LINK) in the shared buffer; hal_bt_link_reply() sends the answer
+ * from the same buffer. Only the paired phone may use it: its link must be encrypted
+ * with authentication (passkey) and its identity address must be the paired phone's.
+ * Pairing is accepted only in phone pairing mode (Settings > Bluetooth > Pair Phone):
+ * bonding + MITM are asked for, the passkey is shown here and typed on the phone. A
+ * passkey pairing at any other time is refused by disconnecting.
  *
- * Pairing keys (keyboards; later phones) go to BTstack's flash bank, moved below the
+ * Connections: one keyboard, one phone and one beam at a time (btstack_config.h).
+ *
+ * Pairing keys (keyboards, phones) go to BTstack's flash bank, moved below the
  * LittleFS area by PICO_FLASH_BANK_STORAGE_OFFSET (CMakeLists.txt); the SDK's default
  * place is inside it.
  */
@@ -70,6 +80,10 @@
 #define ATT_E_BAD     0x82
 
 #define BEAM_CHAR_HANDLE ATT_CHARACTERISTIC_7d1b0002_5c3e_4a8f_9b2e_6f1d8a3c4e50_01_VALUE_HANDLE
+#define LINK_REQ_HANDLE  ATT_CHARACTERISTIC_7d1b0011_5c3e_4a8f_9b2e_6f1d8a3c4e50_01_VALUE_HANDLE
+#define LINK_RSP_HANDLE  ATT_CHARACTERISTIC_7d1b0012_5c3e_4a8f_9b2e_6f1d8a3c4e50_01_VALUE_HANDLE
+#define LINK_RSP_CCC                                                                               \
+    ATT_CHARACTERISTIC_7d1b0012_5c3e_4a8f_9b2e_6f1d8a3c4e50_01_CLIENT_CONFIGURATION_HANDLE
 #define NAME_CHAR_HANDLE ATT_CHARACTERISTIC_GAP_DEVICE_NAME_01_VALUE_HANDLE
 
 /* 7d1b0001-5c3e-4a8f-9b2e-6f1d8a3c4e50 / ...0002, as BTstack takes them (big-endian). */
@@ -94,7 +108,15 @@ static btstack_timer_source_t s_scan_timer;
 
 /* Beam buffer (under the lock) */
 static uint8_t s_buf[HAL_BT_BEAM_MAX];
-static enum { BUF_FREE, BUF_TX, BUF_RX_PART, BUF_RX } s_buf_use;
+static enum {
+    BUF_FREE,
+    BUF_TX,        /* a beam being sent */
+    BUF_RX_PART,   /* a beam arriving */
+    BUF_RX,        /* a beam waiting for the user */
+    BUF_LINK_PART, /* a phone request arriving */
+    BUF_LINK,      /* a request with os/link.c */
+    BUF_LINK_TX,   /* its response going out */
+} s_buf_use;
 static int s_rx_len, s_rx_got;
 static hci_con_handle_t s_rx_con = HCI_CON_HANDLE_INVALID;
 
@@ -139,6 +161,30 @@ static volatile int s_kb_state = HAL_BT_KBD_NONE;
 static volatile uint32_t s_passkey;
 static uint8_t s_boot_mode = 0;     /* Protocol Mode value: 0 = boot */
 static volatile bool s_log_reports; /* console "bt kbd log" */
+
+/* Phone (async context and radio task, under the lock) */
+#define PEERS 3
+static struct {
+    bool have; /* the paired phone (hal_bt_phone_use) */
+    hal_bt_dev_t dev;
+    hci_con_handle_t con; /* its connection, once secured */
+    bool notify_on;       /* it subscribed to the Response characteristic */
+    bool pairmode;        /* the Pair Phone dialog is open */
+    hci_con_handle_t pair_con;
+    hal_bt_dev_t pair;
+    bool del_pending; /* pairing keys to delete once the stack runs */
+    hal_bt_dev_t del;
+    struct { /* incoming connections: who they are from */
+        hci_con_handle_t con;
+        bd_addr_t addr;
+        uint8_t type;
+    } peers[PEERS];
+    struct { /* the response being notified */
+        bool active;
+        int len, sent, stage; /* 0 START, 1 DATA, 2 END */
+    } tx;
+} s_ph = {.con = HCI_CON_HANDLE_INVALID, .pair_con = HCI_CON_HANDLE_INVALID};
+static volatile int s_ph_state = HAL_BT_PHONE_NONE;
 
 static btstack_packet_callback_registration_t s_hci_reg, s_sm_reg;
 static bool s_flash_ok = true;
@@ -190,6 +236,12 @@ static void conn_params(bool fast_scan, bool keyboard)
     }
 }
 
+/* Bonding (and MITM) while a keyboard pairs or the Pair Phone dialog is open. */
+static void auth_update(void)
+{
+    sm_set_authentication_requirements(s_kb.pairing || s_ph.pairmode ? AUTH_KBD : AUTH_BEAM);
+}
+
 static uint32_t crc(const uint8_t *data, int len)
 {
     return btstack_crc32_finalize(btstack_crc32_update(btstack_crc32_init(), data, (uint32_t)len));
@@ -228,14 +280,13 @@ static uint16_t att_read(hci_con_handle_t con, uint16_t handle, uint16_t offset,
     return 0;
 }
 
-static int att_write(hci_con_handle_t con, uint16_t handle, uint16_t mode, uint16_t offset,
-                     uint8_t *buf, uint16_t size)
+static void ph_send_next(void);
+
+/* START / DATA / END reception into the shared buffer: a beam (part = BUF_RX_PART) or a
+ * phone request (BUF_LINK_PART). */
+static int rx_packet(hci_con_handle_t con, const uint8_t *buf, uint16_t size, int part)
 {
-    (void)mode;
-    if (handle != BEAM_CHAR_HANDLE) {
-        return 0;
-    }
-    if (offset != 0 || size < 1) {
+    if (size < 1) {
         return ATT_E_BAD;
     }
     switch (buf[0]) {
@@ -250,14 +301,14 @@ static int att_write(hci_con_handle_t con, uint16_t handle, uint16_t mode, uint1
         if (len == 0 || len > HAL_BT_BEAM_MAX) {
             return ATT_E_TOO_BIG;
         }
-        s_buf_use = BUF_RX_PART;
+        s_buf_use = part;
         s_rx_len = (int)len;
         s_rx_got = 0;
         s_rx_con = con;
         return 0;
     }
     case PKT_DATA:
-        if (s_buf_use != BUF_RX_PART || con != s_rx_con) {
+        if ((int)s_buf_use != part || con != s_rx_con) {
             return ATT_E_BAD;
         }
         if (s_rx_got + size - 1 > s_rx_len) {
@@ -268,22 +319,258 @@ static int att_write(hci_con_handle_t con, uint16_t handle, uint16_t mode, uint1
         s_rx_got += size - 1;
         return 0;
     case PKT_END:
-        if (s_buf_use != BUF_RX_PART || con != s_rx_con || size < 5) {
+        if ((int)s_buf_use != part || con != s_rx_con || size < 5) {
             return ATT_E_BAD;
         }
         if (s_rx_got != s_rx_len || crc(s_buf, s_rx_len) != get_u32(buf + 1)) {
-            LOG_W(TAG, "beam damaged (%d of %d bytes); dropped", s_rx_got, s_rx_len);
+            LOG_W(TAG, "%s damaged (%d of %d bytes); dropped",
+                  part == BUF_RX_PART ? "beam" : "request", s_rx_got, s_rx_len);
             s_buf_use = BUF_FREE;
             return ATT_E_BAD;
         }
-        s_buf_use = BUF_RX;
         s_rx_con = HCI_CON_HANDLE_INVALID;
-        LOG_I(TAG, "beam received (%d bytes)", s_rx_len);
-        post(HAL_BT_EV_RECEIVED, s_rx_len);
+        if (part == BUF_RX_PART) {
+            s_buf_use = BUF_RX;
+            LOG_I(TAG, "beam received (%d bytes)", s_rx_len);
+            post(HAL_BT_EV_RECEIVED, s_rx_len);
+        } else {
+            s_buf_use = BUF_LINK;
+            post(HAL_BT_EV_LINK, s_rx_len);
+        }
         return 0;
     default:
         return ATT_E_BAD;
     }
+}
+
+static int att_write(hci_con_handle_t con, uint16_t handle, uint16_t mode, uint16_t offset,
+                     uint8_t *buf, uint16_t size)
+{
+    (void)mode;
+    if (handle == BEAM_CHAR_HANDLE) {
+        return offset != 0 ? ATT_E_BAD : rx_packet(con, buf, size, BUF_RX_PART);
+    }
+    if (handle == LINK_RSP_CCC) {
+        if (con == s_ph.con && size >= 2) {
+            s_ph.notify_on = (little_endian_read_16(buf, 0) & 1) != 0;
+        }
+        return 0;
+    }
+    if (handle == LINK_REQ_HANDLE) {
+        if (con != s_ph.con) {
+            /* Encrypted with a passkey, but not by the paired phone: make it pair (and be
+             * refused unless the Pair Phone dialog is open). */
+            return ATT_ERROR_INSUFFICIENT_AUTHENTICATION;
+        }
+        return offset != 0 ? ATT_E_BAD : rx_packet(con, buf, size, BUF_LINK_PART);
+    }
+    return 0;
+}
+
+/* ---- Phone (link responses, pairing) --------------------------------------------------- */
+
+static void ph_set_state(int st)
+{
+    if (st != s_ph_state) {
+        s_ph_state = st;
+        LOG_I(TAG, "phone: %s", st == HAL_BT_PHONE_CONNECTED ? "connected" : "gone");
+        post(HAL_BT_EV_PHONE, st);
+    }
+}
+
+static bool ph_peer(hci_con_handle_t con, bd_addr_t addr, uint8_t *type)
+{
+    for (int i = 0; i < PEERS; i++) {
+        if (s_ph.peers[i].con == con) {
+            memcpy(addr, s_ph.peers[i].addr, 6);
+            *type = s_ph.peers[i].type;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A secured incoming connection: is it the paired phone (by its identity address)? */
+static void ph_check(hci_con_handle_t con)
+{
+    if (!s_ph.have || s_ph.con != HCI_CON_HANDLE_INVALID || !gap_authenticated(con)) {
+        return;
+    }
+    int idx = sm_le_device_index(con);
+    if (idx < 0) {
+        return;
+    }
+    int type;
+    bd_addr_t id;
+    sm_key_t irk;
+    le_device_db_info(idx, &type, id, irk);
+    if (memcmp(id, s_ph.dev.addr, 6) == 0) {
+        s_ph.con = con;
+        s_ph.notify_on = false;
+        ph_set_state(HAL_BT_PHONE_CONNECTED);
+    }
+}
+
+static void ph_gone(void)
+{
+    s_ph.con = HCI_CON_HANDLE_INVALID;
+    s_ph.notify_on = false;
+    s_ph.tx.active = false;
+    if (s_buf_use == BUF_LINK_PART || s_buf_use == BUF_LINK_TX) {
+        s_buf_use = BUF_FREE;
+    } /* BUF_LINK: os/link.c still holds it and frees it with its reply */
+    ph_set_state(HAL_BT_PHONE_NONE);
+}
+
+static void ph_delete_bonding(const hal_bt_dev_t *d)
+{
+    bd_addr_t a;
+    memcpy(a, d->addr, 6);
+    gap_delete_bonding((bd_addr_type_t)d->addr_type, a);
+}
+
+static void ph_pair_end(int result)
+{
+    if (s_ph.pair_con == HCI_CON_HANDLE_INVALID) {
+        return;
+    }
+    hci_con_handle_t con = s_ph.pair_con;
+    s_ph.pair_con = HCI_CON_HANDLE_INVALID;
+    if (result == HAL_BT_OK) {
+        if (s_ph.have && memcmp(s_ph.dev.addr, s_ph.pair.addr, 6) != 0) {
+            if (s_ph.con != HCI_CON_HANDLE_INVALID) {
+                gap_disconnect(s_ph.con);
+            }
+            ph_delete_bonding(&s_ph.dev); /* the phone it replaces */
+        }
+        s_ph.dev = s_ph.pair;
+        s_ph.have = true;
+        s_ph.con = HCI_CON_HANDLE_INVALID;
+        ph_check(con);
+    } else {
+        gap_disconnect(con);
+    }
+    LOG_I(TAG, "phone pairing: %d", result);
+    post(HAL_BT_EV_PHONE_PAIRED, result);
+}
+
+/* Sends the next notification of the response (when BTstack can). */
+static void ph_send_next(void)
+{
+    if (!s_ph.tx.active || s_ph.con == HCI_CON_HANDLE_INVALID) {
+        return;
+    }
+    if (!att_server_can_send_packet_now(s_ph.con)) {
+        att_server_request_can_send_now_event(s_ph.con);
+        return;
+    }
+    uint8_t pkt[1 + 244];
+    int room = (int)att_server_get_mtu(s_ph.con) - 3 - 1, n;
+    if (room > (int)sizeof(pkt) - 1) {
+        room = (int)sizeof(pkt) - 1;
+    }
+    if (s_ph.tx.stage == 0) {
+        pkt[0] = PKT_START;
+        put_u32(pkt + 1, (uint32_t)s_ph.tx.len);
+        n = 5;
+        s_ph.tx.stage = 1;
+    } else if (s_ph.tx.stage == 1) {
+        int left = s_ph.tx.len - s_ph.tx.sent;
+        n = left < room ? left : room;
+        pkt[0] = PKT_DATA;
+        memcpy(pkt + 1, s_buf + s_ph.tx.sent, (size_t)n);
+        s_ph.tx.sent += n;
+        n++;
+        if (s_ph.tx.sent >= s_ph.tx.len) {
+            s_ph.tx.stage = 2;
+        }
+    } else {
+        pkt[0] = PKT_END;
+        put_u32(pkt + 1, crc(s_buf, s_ph.tx.len));
+        n = 5;
+        s_ph.tx.stage = 3;
+    }
+    att_server_notify(s_ph.con, LINK_RSP_HANDLE, pkt, (uint16_t)n);
+    if (s_ph.tx.stage == 3) {
+        s_ph.tx.active = false;
+        s_buf_use = BUF_FREE;
+    } else {
+        att_server_request_can_send_now_event(s_ph.con);
+    }
+}
+
+static void att_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size)
+{
+    (void)channel;
+    (void)size;
+    if (type == HCI_EVENT_PACKET && hci_event_packet_get_type(packet) == ATT_EVENT_CAN_SEND_NOW) {
+        ph_send_next();
+    }
+}
+
+static void ph_command(radio_bt_cmd_t cmd, const hal_bt_dev_t *dev, int arg)
+{
+    switch (cmd) {
+    case RADIO_BT_PHONE_USE:
+        s_ph.have = arg && dev;
+        if (s_ph.have) {
+            s_ph.dev = *dev;
+        }
+        break;
+    case RADIO_BT_PHONE_PAIR:
+        s_ph.pairmode = arg && bt_working();
+        if (bt_working()) {
+            auth_update();
+        }
+        if (!arg && s_ph.pair_con != HCI_CON_HANDLE_INVALID) {
+            ph_pair_end(HAL_BT_E_FAILED);
+        }
+        break;
+    case RADIO_BT_PHONE_FORGET:
+        if (!s_ph.have) {
+            break;
+        }
+        if (s_ph.con != HCI_CON_HANDLE_INVALID && bt_working()) {
+            gap_disconnect(s_ph.con);
+        }
+        if (bt_working()) {
+            ph_delete_bonding(&s_ph.dev);
+        } else {
+            s_ph.del = s_ph.dev;
+            s_ph.del_pending = true;
+        }
+        s_ph.have = false;
+        break;
+    case RADIO_BT_LINK_REPLY:
+        if (s_buf_use != BUF_LINK_TX) {
+            break;
+        }
+        if (s_ph.con == HCI_CON_HANDLE_INVALID || !s_ph.notify_on || !bt_working()) {
+            LOG_W(TAG, "phone response dropped (%s)",
+                  s_ph.con == HCI_CON_HANDLE_INVALID ? "gone" : "not subscribed");
+            s_buf_use = BUF_FREE;
+            break;
+        }
+        s_ph.tx.active = true;
+        s_ph.tx.len = arg;
+        s_ph.tx.sent = 0;
+        s_ph.tx.stage = 0;
+        ph_send_next();
+        break;
+    default:
+        break;
+    }
+}
+
+static void ph_reset(void) /* the radio stopped */
+{
+    s_ph.con = s_ph.pair_con = HCI_CON_HANDLE_INVALID;
+    s_ph.notify_on = s_ph.pairmode = false;
+    s_ph.tx.active = false;
+    for (int i = 0; i < PEERS; i++) {
+        s_ph.peers[i].con = HCI_CON_HANDLE_INVALID;
+    }
+    s_ph_state = HAL_BT_PHONE_NONE; /* bt_off() posts the state change */
 }
 
 /* ---- Sending (GATT client) ------------------------------------------------------------- */
@@ -580,7 +867,7 @@ static void kb_pair_end(int result)
     s_kb.pairing = false;
     s_kb.pair_wait = false;
     btstack_run_loop_remove_timer(&s_kb.timer);
-    sm_set_authentication_requirements(AUTH_BEAM);
+    auth_update();
     if (result == HAL_BT_OK) {
         if (s_kb.have && memcmp(s_kb.dev.addr, s_kb.pair.addr, 6) != 0) {
             kb_delete_bonding(&s_kb.dev); /* the keyboard it replaces */
@@ -821,7 +1108,7 @@ static void kb_command(radio_bt_cmd_t cmd, const hal_bt_dev_t *dev, int arg)
         btstack_run_loop_set_timer_handler(&s_kb.timer, kb_pair_timeout);
         btstack_run_loop_set_timer(&s_kb.timer, KBD_PAIR_MS);
         btstack_run_loop_add_timer(&s_kb.timer);
-        sm_set_authentication_requirements(AUTH_KBD);
+        auth_update();          /* s_kb.pairing is set */
         kb_delete_bonding(dev); /* a fresh pairing, even with a keyboard paired before */
         if (s_kb.con != HCI_CON_HANDLE_INVALID) {
             s_kb.pair_wait = true; /* one keyboard connection at a time */
@@ -902,6 +1189,10 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
                 kb_delete_bonding(&s_kb.del);
                 s_kb.del_pending = false;
             }
+            if (s_ph.del_pending) {
+                ph_delete_bonding(&s_ph.del);
+                s_ph.del_pending = false;
+            }
             kb_auto_update();
         }
         break;
@@ -911,9 +1202,29 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
         }
         break;
     case HCI_EVENT_META_GAP: {
-        if (hci_event_gap_meta_get_subevent_code(packet) != GAP_SUBEVENT_LE_CONNECTION_COMPLETE ||
-            gap_subevent_le_connection_complete_get_role(packet) != HCI_ROLE_MASTER) {
-            break; /* incoming connections are beams (att_write) */
+        if (hci_event_gap_meta_get_subevent_code(packet) != GAP_SUBEVENT_LE_CONNECTION_COMPLETE) {
+            break;
+        }
+        if (gap_subevent_le_connection_complete_get_role(packet) != HCI_ROLE_MASTER) {
+            /* Incoming: a beam or the phone. Note who it is; keep advertising so others
+             * can still connect. */
+            if (gap_subevent_le_connection_complete_get_status(packet) == ERROR_CODE_SUCCESS) {
+                for (int i = 0; i < PEERS; i++) {
+                    if (s_ph.peers[i].con == HCI_CON_HANDLE_INVALID) {
+                        s_ph.peers[i].con =
+                            gap_subevent_le_connection_complete_get_connection_handle(packet);
+                        gap_subevent_le_connection_complete_get_peer_address(packet,
+                                                                             s_ph.peers[i].addr);
+                        s_ph.peers[i].type =
+                            gap_subevent_le_connection_complete_get_peer_address_type(packet);
+                        break;
+                    }
+                }
+                if (s_want_on && !s_tx.active) {
+                    gap_advertisements_enable(1);
+                }
+            }
+            break;
         }
         uint8_t status = gap_subevent_le_connection_complete_get_status(packet);
         hci_con_handle_t con = gap_subevent_le_connection_complete_get_connection_handle(packet);
@@ -951,6 +1262,17 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
         if (h == s_kb.con) {
             kb_disconnected();
         }
+        for (int i = 0; i < PEERS; i++) {
+            if (s_ph.peers[i].con == h) {
+                s_ph.peers[i].con = HCI_CON_HANDLE_INVALID;
+            }
+        }
+        if (h == s_ph.pair_con) {
+            ph_pair_end(HAL_BT_E_FAILED);
+        }
+        if (h == s_ph.con) {
+            ph_gone();
+        }
         if (s_tx.active && h == s_tx.con) {
             s_tx.con = HCI_CON_HANDLE_INVALID;
             tx_finish(s_tx.result);
@@ -962,6 +1284,11 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
         }
         break;
     }
+    case HCI_EVENT_ENCRYPTION_CHANGE:
+        if (hci_event_encryption_change_get_status(packet) == ERROR_CODE_SUCCESS) {
+            ph_check(hci_event_encryption_change_get_connection_handle(packet)); /* reconnected */
+        }
+        break;
     default:
         break;
     }
@@ -981,19 +1308,37 @@ static void sm_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t
     case SM_EVENT_NUMERIC_COMPARISON_REQUEST: /* a keyboard with a display: nothing to type */
         sm_numeric_comparison_confirm(sm_event_numeric_comparison_request_get_handle(packet));
         break;
-    case SM_EVENT_PASSKEY_DISPLAY_NUMBER:
-        if (s_kb.pairing && sm_event_passkey_display_number_get_handle(packet) == s_kb.con) {
+    case SM_EVENT_PASSKEY_DISPLAY_NUMBER: {
+        hci_con_handle_t h = sm_event_passkey_display_number_get_handle(packet);
+        if (s_kb.pairing && h == s_kb.con) {
             s_passkey = sm_event_passkey_display_number_get_passkey(packet);
             LOG_I(TAG, "keyboard: type %06lu on it, then Enter", (unsigned long)s_passkey);
             post(HAL_BT_EV_PASSKEY, 0);
+        } else if (s_ph.pairmode && s_ph.pair_con == HCI_CON_HANDLE_INVALID &&
+                   ph_peer(h, s_ph.pair.addr, &s_ph.pair.addr_type)) {
+            s_ph.pair_con = h; /* a phone pairing while the dialog is open */
+            s_ph.pair.name[0] = '\0';
+            s_ph.pair.rssi = -127;
+            s_passkey = sm_event_passkey_display_number_get_passkey(packet);
+            LOG_I(TAG, "phone: type %06lu on it", (unsigned long)s_passkey);
+            post(HAL_BT_EV_PASSKEY, 0);
+        } else {
+            LOG_W(TAG, "pairing refused (not in Pair Phone)");
+            gap_disconnect(h);
         }
         break;
+    }
     case SM_EVENT_IDENTITY_CREATED: /* remember the keyboard by its identity address */
         if (s_kb.pairing && sm_event_identity_created_get_handle(packet) == s_kb.con) {
             bd_addr_t id;
             sm_event_identity_created_get_identity_address(packet, id);
             memcpy(s_kb.pair.addr, id, 6);
             s_kb.pair.addr_type = sm_event_identity_created_get_identity_addr_type(packet);
+        } else if (sm_event_identity_created_get_handle(packet) == s_ph.pair_con) {
+            bd_addr_t id; /* phones use private addresses: keep the identity */
+            sm_event_identity_created_get_identity_address(packet, id);
+            memcpy(s_ph.pair.addr, id, 6);
+            s_ph.pair.addr_type = sm_event_identity_created_get_identity_addr_type(packet);
         }
         break;
     case SM_EVENT_PAIRING_COMPLETE: {
@@ -1008,6 +1353,8 @@ static void sm_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t
             } else {
                 kb_fail(HAL_BT_E_AUTH);
             }
+        } else if (h == s_ph.pair_con) {
+            ph_pair_end(st == ERROR_CODE_SUCCESS ? HAL_BT_OK : HAL_BT_E_AUTH);
         }
         break;
     }
@@ -1052,6 +1399,7 @@ void bt_pico_stack_init(void)
     sm_set_io_capabilities(IO_CAPABILITY_DISPLAY_ONLY);
     sm_set_authentication_requirements(AUTH_BEAM);
     att_server_init(profile_data, att_read, att_write);
+    att_server_register_packet_handler(att_handler);
     gatt_client_init();
     gatt_client_set_required_security_level(LEVEL_2); /* encrypted before any query */
     s_hci_reg.callback = hci_handler;
@@ -1077,6 +1425,7 @@ void bt_pico_chip_off(void)
     s_want_on = false;
     s_state = HAL_BT_OFF; /* already announced by bt_off() */
     kb_reset();
+    ph_reset();
 }
 
 static void bt_off(void)
@@ -1104,12 +1453,20 @@ static void bt_off(void)
     gap_advertisements_enable(0);
     hci_power_control(HCI_POWER_OFF);
     kb_reset();
-    if (s_buf_use == BUF_RX_PART || s_buf_use == BUF_RX) {
-        s_buf_use = BUF_FREE; /* an unanswered beam is lost with the radio */
+    bool had_phone = s_ph_state == HAL_BT_PHONE_CONNECTED;
+    if (s_ph.pair_con != HCI_CON_HANDLE_INVALID) {
+        post(HAL_BT_EV_PHONE_PAIRED, HAL_BT_E_FAILED);
+    }
+    ph_reset();
+    if (s_buf_use != BUF_TX && s_buf_use != BUF_LINK) {
+        s_buf_use = BUF_FREE; /* an unanswered beam or request is lost with the radio */
     }
     s_found_n = 0;
     radio_unlock();
     LOG_I(TAG, "off");
+    if (had_phone) {
+        post(HAL_BT_EV_PHONE, HAL_BT_PHONE_NONE);
+    }
     set_state(HAL_BT_OFF);
 }
 
@@ -1190,6 +1547,17 @@ void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, 
     case RADIO_BT_KBD_FORGET: {
         bool locked = radio_lock(); /* false: the chip never started; nothing runs */
         kb_command(cmd, dev, arg);
+        if (locked) {
+            radio_unlock();
+        }
+        break;
+    }
+    case RADIO_BT_PHONE_USE:
+    case RADIO_BT_PHONE_PAIR:
+    case RADIO_BT_PHONE_FORGET:
+    case RADIO_BT_LINK_REPLY: {
+        bool locked = radio_lock();
+        ph_command(cmd, dev, arg);
         if (locked) {
             radio_unlock();
         }
@@ -1305,7 +1673,7 @@ int hal_bt_kbd_state(void)
     return s_kb_state;
 }
 
-uint32_t hal_bt_kbd_passkey(void)
+uint32_t hal_bt_passkey(void)
 {
     return s_passkey;
 }
@@ -1321,4 +1689,75 @@ bool hal_bt_kbd_device(hal_bt_dev_t *out)
         radio_unlock();
     }
     return have;
+}
+
+void hal_bt_phone_use(const hal_bt_dev_t *phone)
+{
+    radio_bt_command(RADIO_BT_PHONE_USE, NULL, phone, phone != NULL);
+}
+
+void hal_bt_phone_pair(bool on)
+{
+    if (!radio_bt_command(RADIO_BT_PHONE_PAIR, NULL, NULL, on) && on) {
+        post(HAL_BT_EV_PHONE_PAIRED, HAL_BT_E_FAILED);
+    }
+}
+
+void hal_bt_phone_forget(void)
+{
+    radio_bt_command(RADIO_BT_PHONE_FORGET, NULL, NULL, 0);
+}
+
+int hal_bt_phone_state(void)
+{
+    return s_ph_state;
+}
+
+bool hal_bt_phone_device(hal_bt_dev_t *out)
+{
+    bool locked = radio_lock();
+    bool have = s_ph.have;
+    if (have) {
+        *out = s_ph.dev;
+    }
+    if (locked) {
+        radio_unlock();
+    }
+    return have;
+}
+
+uint8_t *hal_bt_link_request(int *len)
+{
+    bool locked = radio_lock();
+    uint8_t *b = NULL;
+    if (s_buf_use == BUF_LINK) {
+        *len = s_rx_len;
+        b = s_buf;
+    }
+    if (locked) {
+        radio_unlock();
+    }
+    return b;
+}
+
+void hal_bt_link_reply(int len)
+{
+    bool locked = radio_lock();
+    bool send = false;
+    if (s_buf_use == BUF_LINK) {
+        send = len > 0 && len <= HAL_BT_BEAM_MAX;
+        s_buf_use = send ? BUF_LINK_TX : BUF_FREE;
+    }
+    if (locked) {
+        radio_unlock();
+    }
+    if (send && !radio_bt_command(RADIO_BT_LINK_REPLY, NULL, NULL, len)) {
+        locked = radio_lock(); /* the radio task's queue is full: drop it */
+        if (s_buf_use == BUF_LINK_TX) {
+            s_buf_use = BUF_FREE;
+        }
+        if (locked) {
+            radio_unlock();
+        }
+    }
 }

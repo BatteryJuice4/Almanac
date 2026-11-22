@@ -22,7 +22,7 @@
 #define ENABLE_PRINTF_HEXDUMP /* required by the SDK's hci_dump_embedded_stdout.c (unused) */
 
 /* Sizes */
-#define MAX_NR_HCI_CONNECTIONS        2 /* keyboard + beam */
+#define MAX_NR_HCI_CONNECTIONS        3 /* keyboard + phone + beam */
 #define MAX_NR_GATT_CLIENTS           2
 #define MAX_NR_SM_LOOKUP_ENTRIES      3
 #define MAX_NR_WHITELIST_ENTRIES      4
@@ -30,7 +30,7 @@
 #define MAX_NR_CONTROLLER_ACL_BUFFERS 3
 #define MAX_NR_CONTROLLER_SCO_PACKETS 0
 #define MAX_ATT_DB_SIZE               512
-#define NVM_NUM_DEVICE_DB_ENTRIES     8 /* bonded devices (keyboard; later phone) */
+#define NVM_NUM_DEVICE_DB_ENTRIES     8 /* bonded devices (keyboard, phone) */
 #define NVM_NUM_LINK_KEYS             8
 
 /* HCI buffers: 251-byte LE data length + headers */

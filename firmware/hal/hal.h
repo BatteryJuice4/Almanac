@@ -244,11 +244,24 @@ int64_t hal_wifi_time(void);
  * is connected.
  * Pairing (hal_bt_kbd_pair) connects to a keyboard found by a scan and pairs with
  * bonding; if the keyboard asks for a passkey, HAL_BT_EV_PASSKEY comes first and
- * hal_bt_kbd_passkey() gives the 6 digits the user types on it, then Enter.
+ * hal_bt_passkey() gives the 6 digits the user types on it, then Enter.
  * HAL_BT_EV_PAIRED reports the result; on success the keyboard is connected and the HAL
  * uses it (as if hal_bt_kbd_use() had been called), unpairing the keyboard it used
  * before, if that was another one; on failure the one before stays in use.
  * hal_bt_kbd_forget() disconnects and deletes its pairing keys.
+ *
+ * Phone link (docs/link.md). A phone or a Web Bluetooth page connects to this device
+ * and uses the PDA Link service, which needs an authenticated, bonded link. Pairing a
+ * phone is allowed only between hal_bt_phone_pair(true) and (false): when the phone
+ * pairs, HAL_BT_EV_PASSKEY comes first (hal_bt_passkey(): the user types it on the
+ * phone), then HAL_BT_EV_PHONE_PAIRED with the result; hal_bt_phone_device() then gives
+ * its address for the OS to remember, and the phone paired before it (if another) is
+ * unpaired. Like the keyboard, the OS hands the remembered phone over with
+ * hal_bt_phone_use(). HAL_BT_EV_PHONE reports it connecting or leaving.
+ * Messages: a complete request posts HAL_BT_EV_LINK; hal_bt_link_request() gives it in
+ * the beam buffer (which it holds; incoming beams are answered "busy" meanwhile), and
+ * the response is written into the same buffer and sent with hal_bt_link_reply(), which
+ * frees it (len <= 0: no response, just free it).
  */
 enum {
     HAL_BT_OFF,
@@ -258,13 +271,20 @@ enum {
     HAL_BT_SENDING, /* connecting to another device and writing a beam */
 };
 enum {
-    HAL_BT_EV_STATE = 1, /* value = new HAL_BT_* state */
-    HAL_BT_EV_SCAN,      /* value = devices found */
-    HAL_BT_EV_SENT,      /* value = HAL_BT_OK or HAL_BT_E_* */
-    HAL_BT_EV_RECEIVED,  /* value = bytes; read with hal_bt_beam_received() */
-    HAL_BT_EV_KBD,       /* value = new HAL_BT_KBD_* state */
-    HAL_BT_EV_PASSKEY,   /* pairing needs the passkey typed on the keyboard */
-    HAL_BT_EV_PAIRED,    /* value = HAL_BT_OK or HAL_BT_E_* */
+    HAL_BT_EV_STATE = 1,    /* value = new HAL_BT_* state */
+    HAL_BT_EV_SCAN,         /* value = devices found */
+    HAL_BT_EV_SENT,         /* value = HAL_BT_OK or HAL_BT_E_* */
+    HAL_BT_EV_RECEIVED,     /* value = bytes; read with hal_bt_beam_received() */
+    HAL_BT_EV_KBD,          /* value = new HAL_BT_KBD_* state */
+    HAL_BT_EV_PASSKEY,      /* pairing needs the passkey typed on the keyboard */
+    HAL_BT_EV_PAIRED,       /* value = HAL_BT_OK or HAL_BT_E_* */
+    HAL_BT_EV_PHONE,        /* value = new HAL_BT_PHONE_* state */
+    HAL_BT_EV_PHONE_PAIRED, /* value = HAL_BT_OK or HAL_BT_E_* */
+    HAL_BT_EV_LINK,         /* a link request arrived; value = bytes */
+};
+enum {
+    HAL_BT_PHONE_NONE,      /* not connected */
+    HAL_BT_PHONE_CONNECTED, /* the paired phone is connected (link usable) */
 };
 enum {
     HAL_BT_KBD_NONE,      /* no keyboard to use */
@@ -316,10 +336,19 @@ void hal_bt_kbd_pair(const hal_bt_dev_t *kb); /* Bluetooth must be ready */
 void hal_bt_kbd_cancel(void);                 /* stops a pairing; HAL_BT_EV_PAIRED follows */
 void hal_bt_kbd_forget(void);
 int hal_bt_kbd_state(void);
-uint32_t hal_bt_kbd_passkey(void); /* 0..999999; shown as 6 digits */
+uint32_t hal_bt_passkey(void); /* the last passkey to show, 0..999999 (6 digits) */
 /* The keyboard in use, as the OS should remember it (after pairing, its address may be
  * the identity address it gave while pairing). False if none. */
 bool hal_bt_kbd_device(hal_bt_dev_t *out);
+
+void hal_bt_phone_use(const hal_bt_dev_t *phone); /* NULL: none */
+void hal_bt_phone_pair(bool on); /* pairing mode for phones (only while Bluetooth is on) */
+void hal_bt_phone_forget(void);  /* disconnects and unpairs the phone in use */
+int hal_bt_phone_state(void);
+bool hal_bt_phone_device(hal_bt_dev_t *out); /* the phone in use; false if none */
+/* The request received (in the beam buffer, writable, HAL_BT_BEAM_MAX bytes), or NULL. */
+uint8_t *hal_bt_link_request(int *len);
+void hal_bt_link_reply(int len);
 
 /* ---- App memory ------------------------------------------------------------------------ */
 

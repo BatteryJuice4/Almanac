@@ -851,13 +851,27 @@ static hal_bt_dev_t s_kb, s_kb_pairing;
 static bool s_kb_have, s_kb_near = true;
 static int s_kb_state = HAL_BT_KBD_NONE;
 static void kb_update(void);
+
+/* Phone ("Pixel 8"): pairs while the PDA is in phone pairing mode, then connects and
+ * sends link requests from scripts or from a TCP client (sim/script.c). */
+#define SIM_PHONE_PASSKEY 135792u
+static const hal_bt_dev_t s_ph_fake = {
+    .addr = {0x5C, 0x61, 0x99, 0x00, 0x00, 0x08}, .addr_type = 0, .rssi = -58, .name = "Pixel 8"};
+static hal_bt_dev_t s_ph;
+static bool s_ph_have, s_ph_near, s_ph_pairmode, s_ph_pairing;
+static int s_ph_state = HAL_BT_PHONE_NONE;
+static uint32_t s_passkey;
+static void (*s_link_sink)(const uint8_t *data, int len); /* a TCP client, if any */
+static uint8_t s_link_out[HAL_BT_BEAM_MAX];
+static int s_link_out_len = -1;
+static void ph_update(void);
 static int s_bt_state = HAL_BT_OFF;
 static char s_bt_name[HAL_BT_NAME_MAX + 1];
 static hal_bt_dev_t s_bt_found[HAL_BT_SCAN_MAX];
 static int s_bt_found_n;
 static bool s_bt_peer_near = true, s_bt_peer_busy;
 static uint8_t s_bt_buf[HAL_BT_BEAM_MAX];
-static enum { BUF_FREE, BUF_TX, BUF_RX } s_bt_buf_use;
+static enum { BUF_FREE, BUF_TX, BUF_RX, BUF_LINK } s_bt_buf_use;
 static int s_bt_rx_len;
 static uint8_t s_bt_sent[HAL_BT_BEAM_MAX];
 static int s_bt_sent_len = -1;
@@ -886,6 +900,7 @@ void hal_bt_on(const char *name)
     bt_set(HAL_BT_STARTING);
     bt_set(HAL_BT_READY);
     kb_update();
+    ph_update();
 }
 
 void hal_bt_off(void)
@@ -899,11 +914,12 @@ void hal_bt_off(void)
         s_kb_state = HAL_BT_KBD_NONE;
         bt_post(HAL_BT_EV_PAIRED, HAL_BT_E_FAILED);
     }
-    if (s_bt_buf_use == BUF_RX) {
-        s_bt_buf_use = BUF_FREE; /* an unanswered beam is lost with the radio */
+    if (s_bt_buf_use == BUF_RX || s_bt_buf_use == BUF_LINK) {
+        s_bt_buf_use = BUF_FREE; /* an unanswered beam or request is lost with the radio */
     }
     bt_set(HAL_BT_OFF);
     kb_update();
+    ph_update();
 }
 
 int hal_bt_state(void)
@@ -977,7 +993,9 @@ const uint8_t *hal_bt_beam_received(int *len)
 
 void hal_bt_beam_done(void)
 {
-    s_bt_buf_use = BUF_FREE;
+    if (s_bt_buf_use == BUF_TX || s_bt_buf_use == BUF_RX) {
+        s_bt_buf_use = BUF_FREE;
+    }
 }
 
 /* Keyboard: connected while Bluetooth is on and the keyboard is near (awake). */
@@ -1031,6 +1049,7 @@ void hal_bt_kbd_pair(const hal_bt_dev_t *kb)
     }
     s_kb_pairing = *kb;
     kb_set(HAL_BT_KBD_PAIRING);
+    s_passkey = SIM_KBD_PASSKEY;
     LOG_I("bt", "pairing with %s: passkey %06u", kb->name, SIM_KBD_PASSKEY);
     bt_post(HAL_BT_EV_PASSKEY, 0);
 }
@@ -1066,9 +1085,9 @@ int hal_bt_kbd_state(void)
     return s_kb_state;
 }
 
-uint32_t hal_bt_kbd_passkey(void)
+uint32_t hal_bt_passkey(void)
 {
-    return SIM_KBD_PASSKEY;
+    return s_passkey;
 }
 
 bool hal_bt_kbd_device(hal_bt_dev_t *out)
@@ -1107,6 +1126,158 @@ bool sim_bt_kbd_press(uint8_t mods, uint8_t usage)
     return true;
 }
 
+/* ---- Phone ---- */
+
+static void ph_set(int st)
+{
+    if (st != s_ph_state) {
+        s_ph_state = st;
+        LOG_I("bt", "phone: %s", st == HAL_BT_PHONE_CONNECTED ? "connected" : "gone");
+        if (st != HAL_BT_PHONE_CONNECTED && s_bt_buf_use == BUF_LINK) {
+            s_bt_buf_use = BUF_FREE; /* its request cannot be answered now */
+        }
+        bt_post(HAL_BT_EV_PHONE, st);
+    }
+}
+
+static void ph_update(void)
+{
+    bool on = s_bt_state != HAL_BT_OFF && s_bt_state != HAL_BT_STARTING;
+    if (!on) {
+        s_ph_pairmode = false;
+        if (s_ph_pairing) {
+            s_ph_pairing = false;
+            bt_post(HAL_BT_EV_PHONE_PAIRED, HAL_BT_E_FAILED);
+        }
+    }
+    ph_set(on && s_ph_have && s_ph_near ? HAL_BT_PHONE_CONNECTED : HAL_BT_PHONE_NONE);
+}
+
+void hal_bt_phone_use(const hal_bt_dev_t *phone)
+{
+    s_ph_have = phone != NULL;
+    if (phone) {
+        s_ph = *phone;
+    } else {
+        s_ph_near = false;
+    }
+    ph_update();
+}
+
+void hal_bt_phone_pair(bool on)
+{
+    s_ph_pairmode = on && s_bt_state != HAL_BT_OFF;
+    if (!on && s_ph_pairing) {
+        s_ph_pairing = false;
+        bt_post(HAL_BT_EV_PHONE_PAIRED, HAL_BT_E_FAILED);
+    }
+}
+
+void hal_bt_phone_forget(void)
+{
+    s_ph_have = false;
+    s_ph_near = false;
+    ph_update();
+}
+
+int hal_bt_phone_state(void)
+{
+    return s_ph_state;
+}
+
+bool hal_bt_phone_device(hal_bt_dev_t *out)
+{
+    if (s_ph_have) {
+        *out = s_ph;
+    }
+    return s_ph_have;
+}
+
+uint8_t *hal_bt_link_request(int *len)
+{
+    if (s_bt_buf_use != BUF_LINK) {
+        return NULL;
+    }
+    *len = s_bt_rx_len;
+    return s_bt_buf;
+}
+
+void hal_bt_link_reply(int len)
+{
+    if (s_bt_buf_use != BUF_LINK) {
+        return;
+    }
+    if (len > 0 && len <= HAL_BT_BEAM_MAX) {
+        memcpy(s_link_out, s_bt_buf, (size_t)len);
+        s_link_out_len = len;
+        if (s_link_sink) {
+            s_link_sink(s_link_out, len);
+        }
+    }
+    s_bt_buf_use = BUF_FREE;
+}
+
+bool sim_phone_pair(void)
+{
+    if (!s_ph_pairmode || s_ph_pairing) {
+        return false; /* the PDA refuses pairing outside its Pair Phone dialog */
+    }
+    s_ph_pairing = true;
+    s_passkey = SIM_PHONE_PASSKEY;
+    LOG_I("bt", "phone pairing: passkey %06u", SIM_PHONE_PASSKEY);
+    bt_post(HAL_BT_EV_PASSKEY, 0);
+    return true;
+}
+
+bool sim_phone_passkey(bool right)
+{
+    if (!s_ph_pairing) {
+        return false;
+    }
+    s_ph_pairing = false;
+    if (right) {
+        s_ph = s_ph_fake;
+        s_ph_have = true;
+        s_ph_near = true;
+        ph_update();
+    }
+    bt_post(HAL_BT_EV_PHONE_PAIRED, right ? HAL_BT_OK : HAL_BT_E_AUTH);
+    return true;
+}
+
+void sim_phone_near(bool near)
+{
+    s_ph_near = near;
+    ph_update();
+}
+
+int sim_phone_request(const uint8_t *data, int len)
+{
+    if (s_ph_state != HAL_BT_PHONE_CONNECTED) {
+        return -1;
+    }
+    if (s_bt_buf_use != BUF_FREE || len <= 0 || len > HAL_BT_BEAM_MAX) {
+        return 0; /* busy (ATT error 0x80 on the device) */
+    }
+    memcpy(s_bt_buf, data, (size_t)len);
+    s_bt_rx_len = len;
+    s_bt_buf_use = BUF_LINK;
+    s_link_out_len = -1;
+    bt_post(HAL_BT_EV_LINK, len);
+    return 1;
+}
+
+const uint8_t *sim_phone_last_reply(int *len)
+{
+    *len = s_link_out_len;
+    return s_link_out_len >= 0 ? s_link_out : NULL;
+}
+
+void sim_phone_sink(void (*sink)(const uint8_t *data, int len))
+{
+    s_link_sink = sink;
+}
+
 void sim_bt_peer(bool near, bool busy)
 {
     s_bt_peer_near = near;
@@ -1137,6 +1308,9 @@ void sim_wifi_reset(void)
 {
     s_bt_state = HAL_BT_OFF;
     s_kb_have = false; /* the OS hands it over again at start */
+    s_ph_have = false;
+    s_ph_pairmode = s_ph_pairing = false;
+    s_ph_state = HAL_BT_PHONE_NONE;
     s_kb_state = HAL_BT_KBD_NONE;
     s_kb_near = true;
     s_bt_found_n = 0;

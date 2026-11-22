@@ -1,0 +1,128 @@
+# PDA Link — the phone and computer link protocol (version 1)
+
+A paired phone (the companion app, later) or a Chrome web page (Web Bluetooth,
+`phone/web/`) talks to a Pico PDA over Bluetooth LE with this protocol: it sets the clock,
+shows phone notifications, and syncs memos, contacts, events and to-dos. The PDA is the
+GATT server (peripheral); the phone or computer is the client.
+
+## GATT
+
+| | UUID | Properties |
+|---|---|---|
+| Service "PDA Link" | `7d1b0010-5c3e-4a8f-9b2e-6f1d8a3c4e50` | |
+| Request | `7d1b0011-5c3e-4a8f-9b2e-6f1d8a3c4e50` | write (with response) |
+| Response | `7d1b0012-5c3e-4a8f-9b2e-6f1d8a3c4e50` | notify |
+
+Both characteristics need an **encrypted, authenticated (MITM) link with a bonded
+device**. Reading or writing them from a device that is not paired makes the client pair
+(Chrome and Android do this by themselves). The PDA only accepts that pairing while its
+**Pair Phone** dialog is open (Settings ▸ Bluetooth): it shows a 6-digit passkey, which
+the user types on the phone. At other times the pairing is refused. One phone is paired
+at a time; pairing another replaces it.
+
+Every Pico PDA also advertises its beam service (`7d1b0001-…`, docs/beam.md), which is
+what a Web Bluetooth page filters on; the link service is listed in `optionalServices`.
+
+## Packets
+
+Messages are cut into packets the same way beams are. The first byte of each GATT write
+(client to PDA) or notification (PDA to client) says what it is:
+
+| Byte | Packet | Rest |
+|---|---|---|
+| `0x01` | START | u32 little-endian: the message length in bytes (1 to 8192) |
+| `0x02` | DATA | the next bytes of the message |
+| `0x03` | END | u32 little-endian: CRC-32 (IEEE, as zlib) of the whole message |
+
+A DATA packet carries at most ATT MTU − 3 − 1 bytes. The client sends one request at a
+time and waits for its response before the next. A request that breaks the rules (DATA
+before START, too long, wrong CRC) is refused with an ATT error on the write
+(`0x82`); `0x80` means the PDA is busy (its 8 KB message buffer holds a beam): retry
+after a second.
+
+## Messages
+
+A message is UTF-8 text: a first line, header lines `key: value`, a blank line, then a
+body of exactly `length` bytes (no `length` header = no body). Lines end in `\n`.
+Unknown headers are ignored, so newer clients and PDAs can add some.
+
+```
+PDA-LINK 1
+op: get
+kind: contact
+id: 4
+rev: 9c1a33f0
+
+```
+
+```
+PDA-LINK 1
+status: ok
+length: 74
+
+BEGIN:VCARD
+VERSION:3.0
+...
+```
+
+A response has `status: ok` or `status: error` with `error:` one of
+
+| error | meaning |
+|---|---|
+| `bad-request` | not a request this PDA understands |
+| `busy` | try again shortly |
+| `no-sync` | a sync operation, but no sync session is open (send `sync-start`) |
+| `no-card` | no memory card: there is nothing to sync |
+| `not-found` | no item with that id |
+| `changed` | `rev` does not match: the data changed since `list`; list again |
+| `refused` | the user declined, or the data cannot be changed (a damaged file is read-only) |
+| `too-big` | the item does not fit in a message, or the PDA's memory, or the app's limit (memos: 4095 bytes) |
+| `full` | the app holds no more items (Memo Pad: 128 memos; To Do List: 100 items) |
+
+and possibly `message:` with text for a person.
+
+## Operations
+
+### Any time
+
+| op | request | response |
+|---|---|---|
+| `hello` | `client:` a name (e.g. "Chrome on Pixel 8") | `name:` the PDA's name, `api: 1`, `kinds: memo contact event todo`, `time:` UTC seconds, `sync: open` or `closed` (battery level comes with the battery hardware) |
+| `time` | `utc:` seconds since 1970 (UTC) | sets the clock |
+| `notify` | `app:` (e.g. "Messages"), `title:`; body = the text | shown on the PDA at once and kept in the Phone app's list (the last 10; text cut to 240 bytes) |
+
+### Sync session
+
+`sync-start` (with `client:`) stops the running app (it saves) and opens the **Phone
+Sync** screen, which answers the operations below until `sync-end` or until the link
+drops (or the user taps Cancel: later requests get `no-sync`). The response comes once
+the screen is open. (The power manager must not turn the PDA off during a session.)
+
+| op | request | response |
+|---|---|---|
+| `list` | `kind:` memo, contact, event or todo; `from:` first index (default 0) | `rev:`, `count:` items in all, `more:` the next `from` if the body did not hold them all; body: one line per item, `id` TAB `title` |
+| `get` | `kind:`, `id:`, `rev:` | body: the item |
+| `put` | `kind:`; body: the item; to replace one, also `id:` and `rev:` | `id:` of the item, `rev:` the new revision |
+| `delete` | `kind:`, `id:`, `rev:` | `rev:` the new revision |
+| `sync-end` | | closes the screen; the PDA returns to the app that was open |
+
+Items are in the same open formats as the files on the card and in beams:
+
+| kind | body | id |
+|---|---|---|
+| `memo` | the memo's Markdown | its file name (`0003.md`); stable |
+| `contact` | one vCard | its position in `contacts.vcf` |
+| `event` | an iCalendar object (`VCALENDAR` with the event, its `VTIMEZONE` and moved dates) | its position in `datebook.ics` |
+| `todo` | one JSON object as in `todo.json` | its position in the (sorted) list |
+
+`rev` is a CRC-32 of the kind's file (memos: of the folder's names and sizes), in 8 hex
+digits. Positions change when items are added or deleted, so after `put` or `delete`
+the client lists again before using other ids. A `put` with an `id` replaces that item
+(for contacts and events: the old one is removed and the new one added at the end). A
+`put` of an event whose UID is already in the calendar gets a new UID.
+
+## Versions
+
+The first line carries the protocol version. A PDA answers a request with a higher
+version it does not know with `status: error`, `error: bad-request`, `api: 1`, so the
+client can fall back.

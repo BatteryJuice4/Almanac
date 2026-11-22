@@ -98,7 +98,7 @@ bt kbd passkey
 wait 50
 tap 30 220                  # OK
 wait 50
-tap 150 224                 # Forget Keyboard
+tap 203 224                 # Forget...
 wait 50
 check btkbd_forget_$THEME
 tap 30 220                  # Forget

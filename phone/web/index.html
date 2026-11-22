@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pico PDA Sync</title>
+<!-- The PDA Link page (docs/link.md): set the PDA's clock, send it a note, and sync memos,
+     contacts, events and to-dos over Web Bluetooth. Needs Chrome (Android, desktop) and a
+     secure origin: https:// or http://localhost (phone/web/README.md). -->
+<style>
+:root {
+  --bg: #f4f4ef; --panel: #ffffff; --ink: #1b1b1b; --muted: #666; --line: #c9c9c0;
+  --accent: #1d4ed8; --accent-ink: #fff; --bad: #b91c1c; --sel: #e3e9fb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161616; --panel: #222; --ink: #ececec; --muted: #a0a0a0; --line: #3a3a3a;
+    --accent: #7aa2ff; --accent-ink: #111; --bad: #ff8a8a; --sel: #2a3350;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.4rem; margin: 0 0 4px; }
+h2 { font-size: 1.05rem; margin: 0 0 10px; }
+p.lead { margin: 0 0 16px; color: var(--muted); }
+section {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px; margin-bottom: 14px;
+}
+button {
+  font: inherit; padding: 7px 14px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+}
+button.plain { background: transparent; color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input[type=text], textarea {
+  font: inherit; width: 100%; padding: 7px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+}
+textarea { min-height: 9em; font-family: ui-monospace, monospace; font-size: .9rem; }
+#status { font-size: .95rem; color: var(--muted); }
+#error { color: var(--bad); min-height: 1.2em; margin: 8px 0 0; white-space: pre-wrap; }
+.tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.tabs button { background: transparent; color: var(--ink); border-color: var(--line); }
+.tabs button[aria-selected=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+ul#items { list-style: none; margin: 0 0 10px; padding: 0; max-height: 280px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 6px; }
+ul#items li { padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ul#items li:last-child { border-bottom: 0; }
+ul#items li[aria-selected=true] { background: var(--sel); }
+ul#items li.empty { color: var(--muted); cursor: default; }
+.hidden { display: none !important; }
+small { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pico PDA Sync</h1>
+  <p class="lead">Sync a Pico PDA with this browser over Bluetooth.</p>
+
+  <section id="connect-box">
+    <h2>Connect</h2>
+    <p id="unsupported" class="hidden">This browser has no Web Bluetooth. Use Chrome on
+      Android or a computer, from an https:// or localhost address.</p>
+    <p><small>The first time: on the PDA open Settings ▸ Bluetooth ▸ <b>Pair Phone</b>,
+      then connect here and type the number the PDA shows when asked.</small></p>
+    <div class="row">
+      <button id="connect">Connect…</button>
+      <button id="disconnect" class="plain hidden">Disconnect</button>
+      <span id="status">Not connected.</span>
+    </div>
+    <p id="error" role="alert"></p>
+  </section>
+
+  <section id="tools" class="hidden">
+    <h2>Clock and notes</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="settime">Set the PDA's clock</button>
+      <small id="pdatime"></small>
+    </div>
+    <div class="row">
+      <input type="text" id="note" placeholder="A note to show on the PDA" style="flex:1;min-width:12em">
+      <button id="sendnote">Send</button>
+    </div>
+  </section>
+
+  <section id="sync" class="hidden">
+    <h2>Sync</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="startsync">Start sync</button>
+      <button id="endsync" class="plain" disabled>End sync</button>
+      <small>The PDA shows its Phone Sync screen meanwhile.</small>
+    </div>
+    <div id="syncbody" class="hidden">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-kind="memo" aria-selected="true">Memos</button>
+        <button role="tab" data-kind="contact">Contacts</button>
+        <button role="tab" data-kind="event">Events</button>
+        <button role="tab" data-kind="todo">To Dos</button>
+      </div>
+      <ul id="items" role="listbox"></ul>
+      <textarea id="text" placeholder="Select an item to see it, or write a new one here"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="save">Add as new</button>
+        <button id="replace" class="plain" disabled>Replace selected</button>
+        <button id="delete" class="plain" disabled>Delete selected</button>
+        <button id="download" class="plain">Download all</button>
+        <label class="row"><small>Add from file:</small> <input type="file" id="file"></label>
+      </div>
+      <p><small id="formathint"></small></p>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { PdaLink, webBluetoothTransport, LinkError } from "./pdalink.js";
+
+const $ = id => document.getElementById(id);
+const HINTS = {
+  memo: "Memos are plain text (Markdown); the first line is the title.",
+  contact: "Contacts are vCards (BEGIN:VCARD … END:VCARD).",
+  event: "Events are iCalendar objects (BEGIN:VCALENDAR … END:VCALENDAR).",
+  todo: 'To-dos are JSON, e.g. {"text":"Buy milk","priority":1}.',
+};
+const EXT = { memo: "md", contact: "vcf", event: "ics", todo: "json" };
+
+let link = null, transport = null, syncing = false;
+let kind = "memo", listing = { rev: "", items: [] }, selected = -1;
+
+if (!navigator.bluetooth) {
+  $("unsupported").classList.remove("hidden");
+  $("connect").disabled = true;
+}
+
+function showError(err) {
+  const msg = err instanceof LinkError ? describe(err) : String(err && err.message || err);
+  $("error").textContent = msg;
+}
+function describe(err) {
+  switch (err.code) {
+    case "no-card": return "The PDA has no memory card.";
+    case "no-sync": return "The sync was closed on the PDA. Start it again.";
+    case "changed": return "The data changed on the PDA. The list was reloaded.";
+    case "full": case "too-big": case "refused": return "The PDA said: " + err.message;
+    case "timeout": return "The PDA did not answer. Is it nearby and on?";
+    default: return "Error: " + err.message;
+  }
+}
+async function run(fn) {
+  $("error").textContent = "";
+  try { return await fn(); }
+  catch (err) {
+    showError(err);
+    if (err.code === "no-sync") setSyncing(false);
+    if (err.code === "changed") await refresh();
+  }
+}
+
+function setConnected(on, name) {
+  $("connect").classList.toggle("hidden", on);
+  $("disconnect").classList.toggle("hidden", !on);
+  $("tools").classList.toggle("hidden", !on);
+  $("sync").classList.toggle("hidden", !on);
+  $("status").textContent = on ? `Connected to ${name}.` : "Not connected.";
+  if (!on) { link = null; transport = null; setSyncing(false); }
+}
+function setSyncing(on) {
+  syncing = on;
+  $("startsync").disabled = on;
+  $("endsync").disabled = !on;
+  $("syncbody").classList.toggle("hidden", !on);
+}
+
+$("connect").onclick = () => run(async () => {
+  $("status").textContent = "Connecting…";
+  transport = await webBluetoothTransport({ onDisconnect: () => setConnected(false) });
+  link = new PdaLink(transport, "Chrome sync page");
+  const h = await link.hello();
+  setConnected(true, h.name || transport.name || "Pico PDA");
+  showTime(h.time);
+  if (h.sync === "open") setSyncing(true);
+}).finally(() => { if (!link) $("status").textContent = "Not connected."; });
+
+$("disconnect").onclick = () => { if (transport) transport.close(); setConnected(false); };
+
+function showTime(t) {
+  if (!t) return;
+  const d = new Date(Number(t) * 1000);
+  $("pdatime").textContent = "PDA clock (UTC): " + d.toISOString().slice(0, 16).replace("T", " ");
+}
+$("settime").onclick = () => run(async () => {
+  await link.setTime();
+  showTime((await link.hello()).time);
+});
+$("sendnote").onclick = () => run(async () => {
+  const text = $("note").value.trim();
+  if (!text) return;
+  await link.notify("Web page", "", text);
+  $("note").value = "";
+});
+
+$("startsync").onclick = () => run(async () => {
+  await link.startSync();
+  setSyncing(true);
+  await refresh();
+});
+$("endsync").onclick = () => run(async () => {
+  await link.endSync();
+  setSyncing(false);
+});
+
+for (const tab of document.querySelectorAll(".tabs button")) {
+  tab.onclick = () => run(async () => {
+    for (const t of document.querySelectorAll(".tabs button"))
+      t.setAttribute("aria-selected", String(t === tab));
+    kind = tab.dataset.kind;
+    $("text").value = "";
+    await refresh();
+  });
+}
+
+async function refresh() {
+  listing = await link.list(kind);
+  selected = -1;
+  $("formathint").textContent = HINTS[kind];
+  drawList();
+}
+function drawList() {
+  const ul = $("items");
+  ul.replaceChildren();
+  if (!listing.items.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "Nothing here yet.";
+    ul.append(li);
+  }
+  listing.items.forEach((it, i) => {
+    const li = document.createElement("li");
+    li.textContent = it.title || "(untitled)";
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", String(i === selected));
+    li.onclick = () => run(async () => {
+      selected = i;
+      drawList();
+      $("text").value = await link.get(kind, it.id, listing.rev);
+    });
+    ul.append(li);
+  });
+  $("replace").disabled = $("delete").disabled = selected < 0;
+}
+
+$("save").onclick = () => run(async () => {
+  const text = $("text").value;
+  if (!text.trim()) return;
+  await link.put(kind, text);
+  $("text").value = "";
+  await refresh();
+});
+$("replace").onclick = () => run(async () => {
+  if (selected < 0) return;
+  await link.put(kind, $("text").value, listing.items[selected].id, listing.rev);
+  await refresh();
+});
+$("delete").onclick = () => run(async () => {
+  if (selected < 0 || !confirm(`Delete "${listing.items[selected].title}" from the PDA?`)) return;
+  await link.delete(kind, listing.items[selected].id, listing.rev);
+  $("text").value = "";
+  await refresh();
+});
+$("file").onchange = () => run(async () => {
+  const f = $("file").files[0];
+  $("file").value = "";
+  if (!f) return;
+  await link.put(kind, await f.text());
+  await refresh();
+});
+$("download").onclick = () => run(async () => {
+  // One file: memos separated by a line of dashes; the others in their usual formats.
+  const parts = [];
+  for (const it of listing.items) parts.push(await link.get(kind, it.id, listing.rev));
+  const body = kind === "memo" ? parts.join("\n\n---\n\n")
+             : kind === "todo" ? "[\n" + parts.join(",\n") + "\n]\n"
+             : parts.join("");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
+  a.download = `pico-pda-${kind}s.${EXT[kind]}`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>

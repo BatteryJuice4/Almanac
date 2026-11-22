@@ -48,7 +48,7 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_lua_heap test_lua)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_lua_heap test_lua)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
@@ -101,3 +101,12 @@ foreach(script ${PDA_UI_SCRIPTS})
                          --clean-data)
     endforeach()
 endforeach()
+
+# The Web Bluetooth page's protocol code against the simulator (needs Node.js).
+find_program(PDA_NODE node)
+if(PDA_NODE)
+    add_test(NAME web.pdalink
+             COMMAND ${PDA_NODE} ${PDA_ROOT}/tests/web/link_test.mjs $<TARGET_FILE:pda-sim>
+                     ${CMAKE_CURRENT_BINARY_DIR}/sim-data/web.pdalink)
+    set_tests_properties(web.pdalink PROPERTIES TIMEOUT 120)
+endif()

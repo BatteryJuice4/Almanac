@@ -8,6 +8,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/beam.h"
+#include "os/link.h"
 #include "os/bt.h"
 #include "os/net.h"
 #include "os/tz.h"
@@ -196,7 +197,9 @@ bool os_sys_handle(const evt_t *e)
         }
         return false;
     case EVT_BT:
-        return beam_handle(e); /* a beam arrived: asks the user; other news goes to the app */
+        /* A beam arrived (asks the user) or a phone request (answered); other news goes to
+         * the app. */
+        return beam_handle(e) || link_handle(e);
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;

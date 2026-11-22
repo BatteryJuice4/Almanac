@@ -64,6 +64,13 @@ const uint8_t *sim_bt_last_sent(int *len);         /* the last beam sent, or NUL
 bool sim_bt_kbd_passkey(bool right);               /* the keyboard being paired types the passkey */
 void sim_bt_kbd_near(bool near); /* the paired keyboard wakes up / sleeps or leaves */
 bool sim_bt_kbd_press(uint8_t mods, uint8_t usage); /* false unless connected */
+bool sim_phone_pair(void);                          /* "Pixel 8" pairs: false if the PDA refuses */
+bool sim_phone_passkey(bool right);                 /* the user types the passkey on the phone */
+void sim_phone_near(bool near);                     /* the paired phone connects / leaves */
+/* A link request from the phone: 1 delivered, 0 busy, -1 not connected. */
+int sim_phone_request(const uint8_t *data, int len);
+const uint8_t *sim_phone_last_reply(int *len); /* NULL if none since the last request */
+void sim_phone_sink(void (*sink)(const uint8_t *data, int len)); /* responses also go here */
 
 /* ---- Script ---- */
 typedef enum {

@@ -369,7 +369,12 @@ Each phase lists what "done" means. Check boxes as they are completed.
       on hardware. **Wireless keyboard**: one BLE keyboard (HID over GATT, boot protocol)
       paired from Settings ▸ Bluetooth with a passkey, reconnects by itself, typing and
       arrow keys everywhere (`os/hidkey.c`, `tests/unit/test_hidkey.c`,
-      `tests/ui/btkeyboard.txt`); untested on hardware. Next use: phone link.
+      `tests/ui/btkeyboard.txt`); untested on hardware. **Phone link** (PDA side): pair a
+      phone from Settings ▸ Bluetooth, protocol in `docs/link.md` (`os/link.c`): clock,
+      notifications (Phone app), and sync of memos, contacts, events and to-dos on the
+      Phone Sync screen (`apps/phonesync`); Web Bluetooth page `phone/web/` tested against
+      the simulator (`tests/web/`, `tests/ui/phone.txt`); untested on hardware. Android
+      companion app: later, on another computer.
 - [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
       `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,
       `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `board/ir_pico.c` + `ir.pio`
