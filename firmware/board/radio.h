@@ -13,7 +13,16 @@
 
 #include "hal.h"
 
-typedef enum { RADIO_BT_ON, RADIO_BT_OFF, RADIO_BT_SCAN, RADIO_BT_SEND } radio_bt_cmd_t;
+typedef enum {
+    RADIO_BT_ON,
+    RADIO_BT_OFF,
+    RADIO_BT_SCAN,
+    RADIO_BT_SEND,
+    RADIO_BT_KBD_USE, /* dev, arg = 1; or arg = 0: no keyboard */
+    RADIO_BT_KBD_PAIR,
+    RADIO_BT_KBD_CANCEL,
+    RADIO_BT_KBD_FORGET,
+} radio_bt_cmd_t;
 
 /* Any task: queues a Bluetooth command for the radio task. */
 bool radio_bt_command(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, int arg);
@@ -30,6 +39,7 @@ void radio_unlock(void);
 void bt_pico_stack_init(void); /* after each chip power-up: BTstack layers, handlers */
 void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, int arg);
 bool bt_pico_is_on(void);
-void bt_pico_chip_off(void); /* the chip lost power: Bluetooth is off */
+void bt_pico_chip_off(void);          /* the chip lost power: Bluetooth is off */
+bool bt_pico_toggle_report_log(void); /* console: print keyboard reports; returns the new setting */
 
 #endif /* PDA_BOARD_RADIO_H */

@@ -19,7 +19,19 @@
  * characteristic, write START / DATA... / END, disconnect. Receiving: the same writes
  * arrive in att_write(); a complete, intact beam posts HAL_BT_EV_RECEIVED.
  *
- * Pairing keys (later: keyboards, phones) go to BTstack's flash bank, moved below the
+ * Keyboards (HID over GATT host, boot protocol): pairing connects to the keyboard and
+ * pairs with bonding (passkey shown here, typed on the keyboard, when it asks for one),
+ * finds the HID service's Boot Keyboard Input Report, turns on its notifications and
+ * selects the boot protocol; each 8-byte report goes to os/hidkey.c. Bonding is asked
+ * for only while a keyboard pairs, so beams still leave no keys behind. Afterwards the
+ * keyboard in use is reconnected through the controller's filter list
+ * (gap_auto_connection_start) at a low scan duty (30 ms every 1.28 s) whenever it is
+ * not connected; a beam send, a scan or a pairing stops that first (BTstack allows one
+ * outgoing connection request at a time) and it resumes afterwards. Keyboards with
+ * private addresses are found through the controller's address resolution.
+ * Connections: one keyboard plus one beam at a time (btstack_config.h).
+ *
+ * Pairing keys (keyboards; later phones) go to BTstack's flash bank, moved below the
  * LittleFS area by PICO_FLASH_BANK_STORAGE_OFFSET (CMakeLists.txt); the SDK's default
  * place is inside it.
  */
@@ -31,6 +43,7 @@
 #include "hardware/regs/addressmap.h"
 #include "hal.h"
 #include "os/evt.h"
+#include "os/hidkey.h"
 #include "pda_beam.h" /* generated from bt/pda_beam.gatt */
 #include "pico/btstack_flash_bank.h"
 #include "radio.h"
@@ -40,6 +53,12 @@
 #define SCAN_MS      4000
 #define SEND_MS      20000  /* whole beam, connect to disconnect */
 #define ADV_INTERVAL 0x0640 /* 1 s in 0.625 ms units: found within a few seconds */
+#define KBD_PAIR_MS  60000  /* connect, pair (the user types the passkey), set up */
+/* Waiting for the keyboard: scan 30 ms every 1.28 s (0.625 ms units), ~2% duty. */
+#define KBD_SCAN_INTERVAL 0x0800
+#define KBD_SCAN_WINDOW   0x0030
+#define AUTH_BEAM         SM_AUTHREQ_SECURE_CONNECTION /* no bonding */
+#define AUTH_KBD (SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION)
 
 /* Beam packets (first byte of each GATT write) */
 #define PKT_START 0x01 /* u32 total length */
@@ -94,8 +113,37 @@ static struct {
     btstack_timer_source_t timer;
 } s_tx;
 
+/* Keyboard (async context and radio task, under the lock) */
+enum { KS_IDLE, KS_CONNECTING, KS_SECURING, KS_SERVICE, KS_CHARS, KS_NOTIFY, KS_READY };
+static struct {
+    bool have; /* the keyboard to use (hal_bt_kbd_use) */
+    hal_bt_dev_t dev;
+    bool lost;      /* it no longer knows this device: stop reconnecting until paired */
+    bool auto_on;   /* filter-list connecting to it is running */
+    bool pairing;   /* hal_bt_kbd_pair() is running, with `pair` */
+    bool pair_wait; /* waiting for the old keyboard to disconnect before pairing */
+    hal_bt_dev_t pair;
+    int pair_result;      /* reported when the pairing connection ends */
+    hci_con_handle_t con; /* the keyboard connection (the one being paired, while pairing) */
+    int stage;            /* KS_* */
+    gatt_client_service_t svc;
+    gatt_client_characteristic_t proto, input;
+    bool have_svc, have_proto, have_input, listening;
+    gatt_client_notification_t notif;
+    btstack_context_callback_registration_t wwr; /* write without response request */
+    btstack_timer_source_t timer;
+    bool del_pending; /* pairing keys to delete once the stack runs (forgotten while off) */
+    hal_bt_dev_t del;
+} s_kb = {.con = HCI_CON_HANDLE_INVALID};
+static volatile int s_kb_state = HAL_BT_KBD_NONE;
+static volatile uint32_t s_passkey;
+static uint8_t s_boot_mode = 0;     /* Protocol Mode value: 0 = boot */
+static volatile bool s_log_reports; /* console "bt kbd log" */
+
 static btstack_packet_callback_registration_t s_hci_reg, s_sm_reg;
 static bool s_flash_ok = true;
+
+static void kb_auto_update(void);
 
 /* ---- Helpers --------------------------------------------------------------------------- */
 
@@ -123,6 +171,23 @@ static void put_u32(uint8_t *p, uint32_t v)
 static uint32_t get_u32(const uint8_t *p)
 {
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static bool bt_working(void) /* the stack is up: BTstack calls are fine */
+{
+    return s_want_on &&
+           (s_state == HAL_BT_READY || s_state == HAL_BT_SCANNING || s_state == HAL_BT_SENDING);
+}
+
+/* Connection parameters for the next gap_connect / filter-list connection. */
+static void conn_params(bool fast_scan, bool keyboard)
+{
+    uint16_t si = fast_scan ? 0x0060 : KBD_SCAN_INTERVAL, sw = fast_scan ? 0x0030 : KBD_SCAN_WINDOW;
+    if (keyboard) { /* 15-30 ms events, may skip 30 while idle, 5 s timeout */
+        gap_set_connection_parameters(si, sw, 0x000C, 0x0018, 30, 0x01F4, 0x0010, 0x0030);
+    } else { /* BTstack's defaults: a short beam */
+        gap_set_connection_parameters(si, sw, 0x0008, 0x0018, 4, 0x0048, 0x0010, 0x0030);
+    }
 }
 
 static uint32_t crc(const uint8_t *data, int len)
@@ -238,6 +303,7 @@ static void tx_finish(int result)
     if (s_want_on) {
         gap_advertisements_enable(1);
     }
+    kb_auto_update();
     post(HAL_BT_EV_SENT, result);
 }
 
@@ -377,6 +443,8 @@ static void scan_report(const uint8_t *packet)
         d->rssi = rssi;
     }
     ad_context_t ad;
+    bool hid = false;
+    int appearance = -1;
     for (ad_iterator_init(&ad, len, data); ad_iterator_has_more(&ad); ad_iterator_next(&ad)) {
         uint8_t t = ad_iterator_get_data_type(&ad);
         uint8_t n = ad_iterator_get_data_len(&ad);
@@ -395,7 +463,26 @@ static void scan_report(const uint8_t *packet)
                     d->pda = true;
                 }
             }
+        } else if (t == BLUETOOTH_DATA_TYPE_COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS ||
+                   t == BLUETOOTH_DATA_TYPE_INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS) {
+            for (int k = 0; k + 2 <= n; k += 2) {
+                if (little_endian_read_16(v, k) == ORG_BLUETOOTH_SERVICE_HUMAN_INTERFACE_DEVICE) {
+                    hid = true;
+                }
+            }
+        } else if (t == BLUETOOTH_DATA_TYPE_APPEARANCE && n >= 2) {
+            appearance = little_endian_read_16(v, 0);
         }
+    }
+    /* HID and not a mouse, joystick, game pad... (appearance 0x03C0 generic HID, 0x03C1
+     * keyboard; many keyboards send none). The advertisement and the scan response
+     * arrive separately, so a flag once set stays set. */
+    if (hid &&
+        (appearance < 0 || appearance == 0 || appearance == 0x03C0 || appearance == 0x03C1)) {
+        d->keyboard = true;
+    }
+    if (appearance > 0 && appearance != 0x03C0 && appearance != 0x03C1) {
+        d->keyboard = false;
     }
 }
 
@@ -422,13 +509,377 @@ static void scan_end(btstack_timer_source_t *t)
     LOG_I(TAG, "scan: %d device(s)", s_found_n);
     for (int i = 0; i < s_found_n; i++) {
         const uint8_t *a = s_found[i].addr;
-        LOG_I(TAG, "  %02x:%02x:%02x:%02x:%02x:%02x %4d dBm %-24s%s", a[0], a[1], a[2], a[3], a[4],
-              a[5], s_found[i].rssi, s_found[i].name, s_found[i].pda ? " (Pico PDA)" : "");
+        LOG_I(TAG, "  %d. %02x:%02x:%02x:%02x:%02x:%02x %4d dBm %-24s%s", i + 1, a[0], a[1], a[2],
+              a[3], a[4], a[5], s_found[i].rssi, s_found[i].name,
+              s_found[i].pda        ? " (Pico PDA)"
+              : s_found[i].keyboard ? " (keyboard)"
+                                    : "");
     }
     if (s_state == HAL_BT_SCANNING) {
         set_state(HAL_BT_READY);
     }
+    kb_auto_update();
     post(HAL_BT_EV_SCAN, s_found_n);
+}
+
+/* ---- Keyboard (HID over GATT host) ------------------------------------------------------ */
+
+static void kb_set_state(int st)
+{
+    if (st != s_kb_state) {
+        s_kb_state = st;
+        post(HAL_BT_EV_KBD, st);
+    }
+}
+
+/* The state when no pairing runs. */
+static void kb_settle(void)
+{
+    if (!s_kb.pairing) {
+        kb_set_state(!s_kb.have               ? HAL_BT_KBD_NONE
+                     : s_kb.stage == KS_READY ? HAL_BT_KBD_CONNECTED
+                                              : HAL_BT_KBD_WAITING);
+    }
+}
+
+/* Filter-list connecting runs exactly while the keyboard in use is wanted and nothing
+ * else needs the one outgoing connection request. */
+static void kb_auto_update(void)
+{
+    bool want = bt_working() && s_kb.have && !s_kb.lost && !s_kb.pairing &&
+                s_kb.con == HCI_CON_HANDLE_INVALID && !s_tx.active && s_state == HAL_BT_READY;
+    if (want == s_kb.auto_on) {
+        return;
+    }
+    if (want) {
+        conn_params(false, true);
+        if (gap_auto_connection_start((bd_addr_type_t)s_kb.dev.addr_type, s_kb.dev.addr) ==
+            ERROR_CODE_SUCCESS) {
+            s_kb.auto_on = true;
+        } else {
+            LOG_W(TAG, "keyboard: could not start waiting for it");
+        }
+    } else {
+        gap_auto_connection_stop_all();
+        s_kb.auto_on = false;
+    }
+}
+
+static void kb_delete_bonding(const hal_bt_dev_t *d)
+{
+    bd_addr_t a;
+    memcpy(a, d->addr, 6);
+    gap_delete_bonding((bd_addr_type_t)d->addr_type, a);
+}
+
+static void kb_pair_end(int result)
+{
+    if (!s_kb.pairing) {
+        return;
+    }
+    s_kb.pairing = false;
+    s_kb.pair_wait = false;
+    btstack_run_loop_remove_timer(&s_kb.timer);
+    sm_set_authentication_requirements(AUTH_BEAM);
+    if (result == HAL_BT_OK) {
+        if (s_kb.have && memcmp(s_kb.dev.addr, s_kb.pair.addr, 6) != 0) {
+            kb_delete_bonding(&s_kb.dev); /* the keyboard it replaces */
+        }
+        s_kb.dev = s_kb.pair;
+        s_kb.have = true;
+        s_kb.lost = false;
+    } else if (!s_kb.have || memcmp(s_kb.dev.addr, s_kb.pair.addr, 6) != 0) {
+        kb_delete_bonding(&s_kb.pair); /* keys from a pairing that did not finish */
+    }
+    LOG_I(TAG, "keyboard pairing with %s: %d", s_kb.pair.name, result);
+    kb_settle();
+    kb_auto_update();
+    post(HAL_BT_EV_PAIRED, result);
+}
+
+/* Ends the keyboard connection with `result` (for a pairing); the rest happens on the
+ * disconnection event. */
+static void kb_fail(int result)
+{
+    s_kb.pair_result = result;
+    if (s_kb.con != HCI_CON_HANDLE_INVALID) {
+        gap_disconnect(s_kb.con);
+    } else if (s_kb.pairing) {
+        if (s_kb.stage == KS_CONNECTING) {
+            s_kb.stage = KS_IDLE;
+            gap_connect_cancel(); /* its event is ignored: no pairing runs by then */
+        }
+        kb_pair_end(result);
+    }
+}
+
+static void kb_pair_timeout(btstack_timer_source_t *t)
+{
+    (void)t;
+    LOG_W(TAG, "keyboard pairing timed out at stage %d", s_kb.stage);
+    kb_fail(s_kb.stage <= KS_CONNECTING ? HAL_BT_E_NOT_FOUND
+            : s_kb.stage == KS_SECURING ? HAL_BT_E_AUTH
+                                        : HAL_BT_E_FAILED);
+}
+
+static void kb_pair_connect(void)
+{
+    s_kb.pair_wait = false;
+    kb_auto_update(); /* stops: a pairing runs */
+    conn_params(true, true);
+    s_kb.stage = KS_CONNECTING;
+    if (gap_connect(s_kb.pair.addr, (bd_addr_type_t)s_kb.pair.addr_type) != ERROR_CODE_SUCCESS) {
+        s_kb.stage = KS_IDLE;
+        kb_pair_end(HAL_BT_E_FAILED);
+    }
+}
+
+static void kb_report(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size)
+{
+    (void)type;
+    (void)channel;
+    (void)size;
+    if (hci_event_packet_get_type(packet) == GATT_EVENT_NOTIFICATION &&
+        gatt_event_notification_get_handle(packet) == s_kb.con) {
+        if (s_log_reports) {
+            const uint8_t *r = gatt_event_notification_get_value(packet);
+            if (gatt_event_notification_get_value_length(packet) >= 8) {
+                LOG_I(TAG, "keys: mods %02x  %02x %02x %02x %02x %02x %02x", r[0], r[2], r[3], r[4],
+                      r[5], r[6], r[7]);
+            }
+        }
+        hidkey_report(gatt_event_notification_get_value(packet),
+                      gatt_event_notification_get_value_length(packet));
+    }
+}
+
+static void kb_ready(void)
+{
+    s_kb.stage = KS_READY;
+    hidkey_reset();
+    LOG_I(TAG, "keyboard connected");
+    if (s_kb.pairing) {
+        kb_pair_end(HAL_BT_OK);
+    } else {
+        kb_settle();
+    }
+}
+
+static void kb_write_boot_mode(void *ctx)
+{
+    (void)ctx;
+    if (s_kb.stage != KS_NOTIFY) {
+        return;
+    }
+    if (gatt_client_write_value_of_characteristic_without_response(
+            s_kb.con, s_kb.proto.value_handle, 1, &s_boot_mode) != ERROR_CODE_SUCCESS) {
+        LOG_W(TAG, "keyboard: could not select the boot protocol");
+    }
+    kb_ready();
+}
+
+static void kb_gatt(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size)
+{
+    (void)channel;
+    (void)size;
+    if (type != HCI_EVENT_PACKET || s_kb.con == HCI_CON_HANDLE_INVALID) {
+        return;
+    }
+    switch (hci_event_packet_get_type(packet)) {
+    case GATT_EVENT_SERVICE_QUERY_RESULT:
+        if (!s_kb.have_svc) {
+            gatt_event_service_query_result_get_service(packet, &s_kb.svc);
+            s_kb.have_svc = true;
+        }
+        break;
+    case GATT_EVENT_CHARACTERISTIC_QUERY_RESULT: {
+        gatt_client_characteristic_t c;
+        gatt_event_characteristic_query_result_get_characteristic(packet, &c);
+        if (c.uuid16 == ORG_BLUETOOTH_CHARACTERISTIC_PROTOCOL_MODE) {
+            s_kb.proto = c;
+            s_kb.have_proto = true;
+        } else if (c.uuid16 == ORG_BLUETOOTH_CHARACTERISTIC_BOOT_KEYBOARD_INPUT_REPORT) {
+            s_kb.input = c;
+            s_kb.have_input = true;
+        }
+        break;
+    }
+    case GATT_EVENT_QUERY_COMPLETE: {
+        uint8_t st = gatt_event_query_complete_get_att_status(packet);
+        if (st != ATT_ERROR_SUCCESS) {
+            LOG_W(TAG, "keyboard: GATT error 0x%02x at stage %d", st, s_kb.stage);
+            kb_fail(HAL_BT_E_FAILED);
+            return;
+        }
+        if (s_kb.stage == KS_SERVICE) {
+            if (!s_kb.have_svc) {
+                kb_fail(HAL_BT_E_NOT_KBD);
+                return;
+            }
+            s_kb.stage = KS_CHARS;
+            gatt_client_discover_characteristics_for_service(kb_gatt, s_kb.con, &s_kb.svc);
+        } else if (s_kb.stage == KS_CHARS) {
+            if (!s_kb.have_input) {
+                LOG_W(TAG, "keyboard: no boot keyboard report (a mouse, or report mode only)");
+                kb_fail(HAL_BT_E_NOT_KBD);
+                return;
+            }
+            gatt_client_listen_for_characteristic_value_updates(&s_kb.notif, kb_report, s_kb.con,
+                                                                &s_kb.input);
+            s_kb.listening = true;
+            s_kb.stage = KS_NOTIFY;
+            gatt_client_write_client_characteristic_configuration(
+                kb_gatt, s_kb.con, &s_kb.input,
+                GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION);
+        } else if (s_kb.stage == KS_NOTIFY) {
+            if (s_kb.have_proto) { /* select boot mode when a write buffer is free */
+                s_kb.wwr.callback = kb_write_boot_mode;
+                gatt_client_request_to_write_without_response(&s_kb.wwr, s_kb.con);
+            } else {
+                kb_ready();
+            }
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+/* The link is encrypted: find the keyboard's boot report. */
+static void kb_secured(void)
+{
+    s_kb.stage = KS_SERVICE;
+    s_kb.have_svc = s_kb.have_proto = s_kb.have_input = false;
+    gatt_client_discover_primary_services_by_uuid16(kb_gatt, s_kb.con,
+                                                    ORG_BLUETOOTH_SERVICE_HUMAN_INTERFACE_DEVICE);
+}
+
+static void kb_connected(hci_con_handle_t con)
+{
+    s_kb.con = con;
+    s_kb.stage = KS_SECURING;
+    sm_request_pairing(con); /* pairs, or re-encrypts with the stored keys */
+}
+
+static void kb_disconnected(void)
+{
+    s_kb.con = HCI_CON_HANDLE_INVALID;
+    if (s_kb.listening) {
+        gatt_client_stop_listening_for_characteristic_value_updates(&s_kb.notif);
+        s_kb.listening = false;
+    }
+    bool was_ready = s_kb.stage == KS_READY;
+    s_kb.stage = KS_IDLE;
+    hidkey_reset();
+    if (s_kb.pairing && s_kb.pair_wait) {
+        kb_pair_connect(); /* the old keyboard let go */
+        return;
+    }
+    if (s_kb.pairing) {
+        kb_pair_end(s_kb.pair_result);
+        return;
+    }
+    if (was_ready) {
+        LOG_I(TAG, "keyboard disconnected");
+    }
+    kb_settle();
+    kb_auto_update();
+}
+
+/* Radio task, under the lock (or with the stack never started). */
+static void kb_command(radio_bt_cmd_t cmd, const hal_bt_dev_t *dev, int arg)
+{
+    switch (cmd) {
+    case RADIO_BT_KBD_USE:
+        if (arg && dev) {
+            s_kb.dev = *dev;
+            s_kb.have = true;
+            s_kb.lost = false;
+        } else {
+            s_kb.have = false;
+            if (bt_working() && s_kb.con != HCI_CON_HANDLE_INVALID && !s_kb.pairing) {
+                gap_disconnect(s_kb.con);
+            }
+        }
+        if (bt_working()) {
+            kb_auto_update();
+        }
+        kb_settle();
+        break;
+    case RADIO_BT_KBD_PAIR:
+        if (s_state != HAL_BT_READY || s_kb.pairing || !dev) {
+            post(HAL_BT_EV_PAIRED, HAL_BT_E_FAILED);
+            return;
+        }
+        s_kb.pairing = true;
+        s_kb.pair = *dev;
+        s_kb.pair_result = HAL_BT_E_NOT_FOUND;
+        s_passkey = 0;
+        kb_set_state(HAL_BT_KBD_PAIRING);
+        LOG_I(TAG, "keyboard: pairing with %s", dev->name);
+        btstack_run_loop_set_timer_handler(&s_kb.timer, kb_pair_timeout);
+        btstack_run_loop_set_timer(&s_kb.timer, KBD_PAIR_MS);
+        btstack_run_loop_add_timer(&s_kb.timer);
+        sm_set_authentication_requirements(AUTH_KBD);
+        kb_delete_bonding(dev); /* a fresh pairing, even with a keyboard paired before */
+        if (s_kb.con != HCI_CON_HANDLE_INVALID) {
+            s_kb.pair_wait = true; /* one keyboard connection at a time */
+            gap_disconnect(s_kb.con);
+        } else {
+            kb_pair_connect();
+        }
+        break;
+    case RADIO_BT_KBD_CANCEL:
+        if (s_kb.pairing) {
+            if (s_kb.pair_wait) {
+                s_kb.pair_wait = false; /* the old keyboard's disconnect then just settles */
+                kb_pair_end(HAL_BT_E_FAILED);
+            } else {
+                kb_fail(HAL_BT_E_FAILED);
+            }
+        }
+        break;
+    case RADIO_BT_KBD_FORGET:
+        if (s_kb.pairing) {
+            kb_command(RADIO_BT_KBD_CANCEL, NULL, 0);
+        }
+        if (s_kb.have) {
+            if (bt_working()) {
+                kb_delete_bonding(&s_kb.dev);
+                if (s_kb.con != HCI_CON_HANDLE_INVALID) {
+                    gap_disconnect(s_kb.con);
+                }
+            } else {
+                s_kb.del = s_kb.dev;
+                s_kb.del_pending = true;
+            }
+        }
+        s_kb.have = false;
+        if (bt_working()) {
+            kb_auto_update();
+        }
+        kb_settle();
+        break;
+    default:
+        break;
+    }
+}
+
+/* Bluetooth went off: no connection, no pairing. No BTstack calls. */
+static void kb_reset(void)
+{
+    if (s_kb.pairing) {
+        s_kb.pairing = false;
+        s_kb.pair_wait = false;
+        post(HAL_BT_EV_PAIRED, HAL_BT_E_FAILED);
+    }
+    s_kb.con = HCI_CON_HANDLE_INVALID;
+    s_kb.stage = KS_IDLE;
+    s_kb.auto_on = false;
+    s_kb.listening = false;
+    hidkey_reset();
+    kb_settle();
 }
 
 /* ---- HCI events ------------------------------------------------------------------------ */
@@ -447,6 +898,11 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
             gap_advertisements_enable(1);
             LOG_I(TAG, "on, as \"%s\"", s_name);
             set_state(HAL_BT_READY);
+            if (s_kb.del_pending) { /* forgotten while off */
+                kb_delete_bonding(&s_kb.del);
+                s_kb.del_pending = false;
+            }
+            kb_auto_update();
         }
         break;
     case GAP_EVENT_ADVERTISING_REPORT:
@@ -454,23 +910,47 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
             scan_report(packet);
         }
         break;
-    case HCI_EVENT_META_GAP:
-        if (hci_event_gap_meta_get_subevent_code(packet) == GAP_SUBEVENT_LE_CONNECTION_COMPLETE &&
-            s_tx.active && s_tx.stage == 0 &&
-            gap_subevent_le_connection_complete_get_role(packet) == HCI_ROLE_MASTER) {
-            if (gap_subevent_le_connection_complete_get_status(packet) != ERROR_CODE_SUCCESS) {
+    case HCI_EVENT_META_GAP: {
+        if (hci_event_gap_meta_get_subevent_code(packet) != GAP_SUBEVENT_LE_CONNECTION_COMPLETE ||
+            gap_subevent_le_connection_complete_get_role(packet) != HCI_ROLE_MASTER) {
+            break; /* incoming connections are beams (att_write) */
+        }
+        uint8_t status = gap_subevent_le_connection_complete_get_status(packet);
+        hci_con_handle_t con = gap_subevent_le_connection_complete_get_connection_handle(packet);
+        bd_addr_t peer;
+        gap_subevent_le_connection_complete_get_peer_address(packet, peer);
+        if (s_tx.active && s_tx.stage == 0 && !memcmp(peer, s_tx.to.addr, 6)) {
+            if (status != ERROR_CODE_SUCCESS) {
                 s_tx.con = HCI_CON_HANDLE_INVALID;
                 tx_finish(HAL_BT_E_NOT_FOUND);
                 break;
             }
-            s_tx.con = gap_subevent_le_connection_complete_get_connection_handle(packet);
+            s_tx.con = con;
             s_tx.stage = 1;
             /* The first query waits for encryption (required security level 2). */
             gatt_client_discover_primary_services_by_uuid128(gatt_handler, s_tx.con, s_svc_uuid);
+        } else if (s_kb.pairing && s_kb.stage == KS_CONNECTING) {
+            if (status != ERROR_CODE_SUCCESS) {
+                s_kb.stage = KS_IDLE;
+                kb_pair_end(HAL_BT_E_NOT_FOUND);
+            } else {
+                kb_connected(con);
+            }
+        } else if (status == ERROR_CODE_SUCCESS && s_kb.con == HCI_CON_HANDLE_INVALID &&
+                   s_kb.auto_on) {
+            gap_auto_connection_stop_all(); /* the filter list found the keyboard */
+            s_kb.auto_on = false;
+            kb_connected(con);
+        } else if (status == ERROR_CODE_SUCCESS) {
+            gap_disconnect(con); /* nobody asked for it (a late, cancelled request) */
         }
         break;
+    }
     case HCI_EVENT_DISCONNECTION_COMPLETE: {
         hci_con_handle_t h = hci_event_disconnection_complete_get_connection_handle(packet);
+        if (h == s_kb.con) {
+            kb_disconnected();
+        }
         if (s_tx.active && h == s_tx.con) {
             s_tx.con = HCI_CON_HANDLE_INVALID;
             tx_finish(s_tx.result);
@@ -498,11 +978,56 @@ static void sm_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t
     case SM_EVENT_JUST_WORKS_REQUEST:
         sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
         break;
-    case SM_EVENT_PAIRING_COMPLETE:
-        if (sm_event_pairing_complete_get_status(packet) != ERROR_CODE_SUCCESS) {
-            LOG_W(TAG, "encryption failed (%u)", sm_event_pairing_complete_get_status(packet));
+    case SM_EVENT_NUMERIC_COMPARISON_REQUEST: /* a keyboard with a display: nothing to type */
+        sm_numeric_comparison_confirm(sm_event_numeric_comparison_request_get_handle(packet));
+        break;
+    case SM_EVENT_PASSKEY_DISPLAY_NUMBER:
+        if (s_kb.pairing && sm_event_passkey_display_number_get_handle(packet) == s_kb.con) {
+            s_passkey = sm_event_passkey_display_number_get_passkey(packet);
+            LOG_I(TAG, "keyboard: type %06lu on it, then Enter", (unsigned long)s_passkey);
+            post(HAL_BT_EV_PASSKEY, 0);
         }
         break;
+    case SM_EVENT_IDENTITY_CREATED: /* remember the keyboard by its identity address */
+        if (s_kb.pairing && sm_event_identity_created_get_handle(packet) == s_kb.con) {
+            bd_addr_t id;
+            sm_event_identity_created_get_identity_address(packet, id);
+            memcpy(s_kb.pair.addr, id, 6);
+            s_kb.pair.addr_type = sm_event_identity_created_get_identity_addr_type(packet);
+        }
+        break;
+    case SM_EVENT_PAIRING_COMPLETE: {
+        hci_con_handle_t h = sm_event_pairing_complete_get_handle(packet);
+        uint8_t st = sm_event_pairing_complete_get_status(packet);
+        if (st != ERROR_CODE_SUCCESS) {
+            LOG_W(TAG, "pairing/encryption failed (%u)", st);
+        }
+        if (h == s_kb.con && s_kb.stage == KS_SECURING) {
+            if (st == ERROR_CODE_SUCCESS) {
+                kb_secured();
+            } else {
+                kb_fail(HAL_BT_E_AUTH);
+            }
+        }
+        break;
+    }
+    case SM_EVENT_REENCRYPTION_COMPLETE: {
+        hci_con_handle_t h = sm_event_reencryption_complete_get_handle(packet);
+        if (h != s_kb.con || s_kb.stage != KS_SECURING) {
+            break;
+        }
+        if (sm_event_reencryption_complete_get_status(packet) == ERROR_CODE_SUCCESS) {
+            kb_secured();
+        } else if (!s_kb.pairing) {
+            /* The keyboard lost its keys for this device (paired elsewhere, reset). */
+            LOG_W(TAG, "keyboard no longer knows this device; pair it again");
+            s_kb.lost = true;
+            kb_fail(HAL_BT_E_AUTH);
+        } else {
+            kb_fail(HAL_BT_E_AUTH);
+        }
+        break;
+    }
     default:
         break;
     }
@@ -522,8 +1047,10 @@ void bt_pico_stack_init(void)
     radio_lock();
     l2cap_init();
     sm_init();
-    sm_set_io_capabilities(IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
-    sm_set_authentication_requirements(SM_AUTHREQ_SECURE_CONNECTION); /* no bonding */
+    /* Display only: a keyboard asks for a passkey shown here; two Pico PDAs (both display
+     * only) still pair "just works". Bonding only while a keyboard pairs. */
+    sm_set_io_capabilities(IO_CAPABILITY_DISPLAY_ONLY);
+    sm_set_authentication_requirements(AUTH_BEAM);
     att_server_init(profile_data, att_read, att_write);
     gatt_client_init();
     gatt_client_set_required_security_level(LEVEL_2); /* encrypted before any query */
@@ -532,6 +1059,12 @@ void bt_pico_stack_init(void)
     s_sm_reg.callback = sm_handler;
     sm_add_event_handler(&s_sm_reg);
     radio_unlock();
+}
+
+bool bt_pico_toggle_report_log(void)
+{
+    s_log_reports = !s_log_reports;
+    return s_log_reports;
 }
 
 bool bt_pico_is_on(void)
@@ -543,6 +1076,7 @@ void bt_pico_chip_off(void)
 {
     s_want_on = false;
     s_state = HAL_BT_OFF; /* already announced by bt_off() */
+    kb_reset();
 }
 
 static void bt_off(void)
@@ -556,9 +1090,20 @@ static void bt_off(void)
         s_tx.con = HCI_CON_HANDLE_INVALID;
         tx_finish(HAL_BT_E_FAILED);
     }
+    if (s_kb.pairing) {
+        kb_pair_end(HAL_BT_E_FAILED);
+    }
+    if (s_kb.listening) {
+        gatt_client_stop_listening_for_characteristic_value_updates(&s_kb.notif);
+        s_kb.listening = false;
+    }
+    if (s_kb.auto_on) {
+        gap_auto_connection_stop_all();
+    }
     s_want_on = false;
     gap_advertisements_enable(0);
     hci_power_control(HCI_POWER_OFF);
+    kb_reset();
     if (s_buf_use == BUF_RX_PART || s_buf_use == BUF_RX) {
         s_buf_use = BUF_FREE; /* an unanswered beam is lost with the radio */
     }
@@ -605,6 +1150,7 @@ void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, 
         s_found_n = 0;
         s_scan_pda_only = arg != 0;
         set_state(HAL_BT_SCANNING);
+        kb_auto_update(); /* stops waiting for the keyboard during the scan */
         gap_set_scan_params(1 /* active: ask for the name */, 0x0030, 0x0030, 0);
         gap_start_scan();
         btstack_run_loop_set_timer_handler(&s_scan_timer, scan_end);
@@ -614,7 +1160,7 @@ void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, 
         break;
     case RADIO_BT_SEND:
         radio_lock();
-        if (s_state != HAL_BT_READY || s_buf_use != BUF_TX || !dev) {
+        if (s_state != HAL_BT_READY || s_buf_use != BUF_TX || !dev || s_kb.pairing) {
             s_buf_use = s_buf_use == BUF_TX ? BUF_FREE : s_buf_use;
             radio_unlock();
             post(HAL_BT_EV_SENT, HAL_BT_E_FAILED);
@@ -627,7 +1173,9 @@ void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, 
         s_tx.con = HCI_CON_HANDLE_INVALID;
         s_tx.result = HAL_BT_E_FAILED;
         set_state(HAL_BT_SENDING);
-        gap_advertisements_enable(0); /* one connection at a time */
+        gap_advertisements_enable(0); /* no incoming beam meanwhile */
+        kb_auto_update();             /* stops: gap_connect needs the request slot */
+        conn_params(true, false);
         btstack_run_loop_set_timer_handler(&s_tx.timer, tx_timeout);
         btstack_run_loop_set_timer(&s_tx.timer, SEND_MS);
         btstack_run_loop_add_timer(&s_tx.timer);
@@ -636,6 +1184,17 @@ void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, 
         }
         radio_unlock();
         break;
+    case RADIO_BT_KBD_USE:
+    case RADIO_BT_KBD_PAIR:
+    case RADIO_BT_KBD_CANCEL:
+    case RADIO_BT_KBD_FORGET: {
+        bool locked = radio_lock(); /* false: the chip never started; nothing runs */
+        kb_command(cmd, dev, arg);
+        if (locked) {
+            radio_unlock();
+        }
+        break;
+    }
     }
 }
 
@@ -717,4 +1276,49 @@ void hal_bt_beam_done(void)
     if (locked) {
         radio_unlock();
     }
+}
+
+void hal_bt_kbd_use(const hal_bt_dev_t *kb)
+{
+    radio_bt_command(RADIO_BT_KBD_USE, NULL, kb, kb != NULL);
+}
+
+void hal_bt_kbd_pair(const hal_bt_dev_t *kb)
+{
+    if (!kb || !radio_bt_command(RADIO_BT_KBD_PAIR, NULL, kb, 0)) {
+        post(HAL_BT_EV_PAIRED, HAL_BT_E_FAILED);
+    }
+}
+
+void hal_bt_kbd_cancel(void)
+{
+    radio_bt_command(RADIO_BT_KBD_CANCEL, NULL, NULL, 0);
+}
+
+void hal_bt_kbd_forget(void)
+{
+    radio_bt_command(RADIO_BT_KBD_FORGET, NULL, NULL, 0);
+}
+
+int hal_bt_kbd_state(void)
+{
+    return s_kb_state;
+}
+
+uint32_t hal_bt_kbd_passkey(void)
+{
+    return s_passkey;
+}
+
+bool hal_bt_kbd_device(hal_bt_dev_t *out)
+{
+    bool locked = radio_lock();
+    bool have = s_kb.have;
+    if (have) {
+        *out = s_kb.dev;
+    }
+    if (locked) {
+        radio_unlock();
+    }
+    return have;
 }

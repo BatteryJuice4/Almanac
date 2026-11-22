@@ -19,6 +19,7 @@
 #include "hal.h"
 #include "apps/apps.h"
 #include "os/evt.h"
+#include "radio.h"
 
 #define TAG "con"
 
@@ -50,6 +51,8 @@ static void cmd_help(void)
            "  wifi on|off|scan|leave|time   radio power (not saved), scan, leave, ask the time\n"
            "  wifi join <ssid> [password]   join (names without spaces); results are logged\n"
            "  bt on [name]|off|scan         Bluetooth power (not saved), look around\n"
+           "  bt kbd pair <n>|cancel|forget|log   pair the n-th device of the last scan\n"
+           "                  (1 = first; not saved), stop, unpair, print key reports\n"
            "  reboot          watchdog reboot\n"
            "  bootsel         reboot into the USB bootloader (for picotool / UF2)\n");
 }
@@ -186,8 +189,30 @@ static void cmd_bt(int argc, char **argv)
         hal_bt_off();
     } else if (!strcmp(sub, "scan")) {
         hal_bt_scan(false);
+    } else if (!strcmp(sub, "kbd") && argc >= 3) {
+        if (!strcmp(argv[2], "pair") && argc == 4) {
+            static hal_bt_dev_t devs[HAL_BT_SCAN_MAX];
+            int n = hal_bt_devices(devs, HAL_BT_SCAN_MAX), i = atoi(argv[3]) - 1;
+            if (i < 0 || i >= n) {
+                printf("bt kbd pair: the last scan found %d device(s)\n", n);
+                return;
+            }
+            hal_bt_kbd_pair(&devs[i]); /* the passkey and the result are logged */
+        } else if (!strcmp(argv[2], "cancel")) {
+            hal_bt_kbd_cancel();
+        } else if (!strcmp(argv[2], "forget")) {
+            hal_bt_kbd_forget();
+        } else if (!strcmp(argv[2], "log")) {
+            printf("key reports: %s\n", bt_pico_toggle_report_log() ? "printed" : "quiet");
+            return;
+        } else {
+            printf("usage: bt kbd pair <n>|cancel|forget|log\n");
+            return;
+        }
+        printf("bt kbd: queued (keyboard state %d)\n", hal_bt_kbd_state());
+        return;
     } else {
-        printf("usage: bt on [name]|off|scan\n");
+        printf("usage: bt on [name]|off|scan|kbd ...\n");
         return;
     }
     printf("bt: queued (now state %d)\n", hal_bt_state());

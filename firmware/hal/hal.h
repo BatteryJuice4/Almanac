@@ -236,6 +236,19 @@ int64_t hal_wifi_time(void);
  * To send: hal_bt_beam_buffer() reserves it, fill it, hal_bt_beam_send(); HAL_BT_EV_SENT
  * reports the result and frees it (hal_bt_beam_done() frees one reserved but not sent).
  * A received beam keeps it until hal_bt_beam_done().
+ *
+ * Keyboards (HID over GATT, boot protocol). One keyboard at a time, remembered by the OS
+ * (os/bt.c), which hands it to the HAL with hal_bt_kbd_use(). While Bluetooth is on, the
+ * HAL connects to it whenever it is around and awake (pressing a key wakes most
+ * keyboards), and passes its key reports to os/hidkey.c. Beaming still works while it
+ * is connected.
+ * Pairing (hal_bt_kbd_pair) connects to a keyboard found by a scan and pairs with
+ * bonding; if the keyboard asks for a passkey, HAL_BT_EV_PASSKEY comes first and
+ * hal_bt_kbd_passkey() gives the 6 digits the user types on it, then Enter.
+ * HAL_BT_EV_PAIRED reports the result; on success the keyboard is connected and the HAL
+ * uses it (as if hal_bt_kbd_use() had been called), unpairing the keyboard it used
+ * before, if that was another one; on failure the one before stays in use.
+ * hal_bt_kbd_forget() disconnects and deletes its pairing keys.
  */
 enum {
     HAL_BT_OFF,
@@ -249,6 +262,15 @@ enum {
     HAL_BT_EV_SCAN,      /* value = devices found */
     HAL_BT_EV_SENT,      /* value = HAL_BT_OK or HAL_BT_E_* */
     HAL_BT_EV_RECEIVED,  /* value = bytes; read with hal_bt_beam_received() */
+    HAL_BT_EV_KBD,       /* value = new HAL_BT_KBD_* state */
+    HAL_BT_EV_PASSKEY,   /* pairing needs the passkey typed on the keyboard */
+    HAL_BT_EV_PAIRED,    /* value = HAL_BT_OK or HAL_BT_E_* */
+};
+enum {
+    HAL_BT_KBD_NONE,      /* no keyboard to use */
+    HAL_BT_KBD_WAITING,   /* one is remembered but not connected (asleep, away, or off) */
+    HAL_BT_KBD_PAIRING,   /* hal_bt_kbd_pair() is running */
+    HAL_BT_KBD_CONNECTED, /* typing works */
 };
 enum {
     HAL_BT_OK = 0,
@@ -257,6 +279,8 @@ enum {
     HAL_BT_E_FAILED = -3,
     HAL_BT_E_NO_RADIO = -4,
     HAL_BT_E_TOO_BIG = -5,
+    HAL_BT_E_AUTH = -6,    /* pairing refused, or the passkey was typed wrong */
+    HAL_BT_E_NOT_KBD = -7, /* paired, but it offers no keyboard */
 };
 #define HAL_BT_NAME_MAX 24
 #define HAL_BT_SCAN_MAX 16
@@ -265,7 +289,8 @@ enum {
 typedef struct {
     uint8_t addr[6];
     uint8_t addr_type;
-    bool pda; /* advertises the beam service: a Pico PDA that can receive */
+    bool pda;      /* advertises the beam service: a Pico PDA that can receive */
+    bool keyboard; /* advertises the HID service and is not a mouse or game pad */
     int16_t rssi;
     char name[HAL_BT_NAME_MAX + 1]; /* "" when it gave none */
 } hal_bt_dev_t;
@@ -284,6 +309,17 @@ bool hal_bt_beam_send(const hal_bt_dev_t *to, int len);
 /* The beam received, or NULL; stays valid until hal_bt_beam_done(). */
 const uint8_t *hal_bt_beam_received(int *len);
 void hal_bt_beam_done(void); /* frees the buffer (received, or reserved and not sent) */
+
+/* The keyboard to connect to (NULL: none). Works while off too, for the next hal_bt_on(). */
+void hal_bt_kbd_use(const hal_bt_dev_t *kb);
+void hal_bt_kbd_pair(const hal_bt_dev_t *kb); /* Bluetooth must be ready */
+void hal_bt_kbd_cancel(void);                 /* stops a pairing; HAL_BT_EV_PAIRED follows */
+void hal_bt_kbd_forget(void);
+int hal_bt_kbd_state(void);
+uint32_t hal_bt_kbd_passkey(void); /* 0..999999; shown as 6 digits */
+/* The keyboard in use, as the OS should remember it (after pairing, its address may be
+ * the identity address it gave while pairing). False if none. */
+bool hal_bt_kbd_device(hal_bt_dev_t *out);
 
 /* ---- App memory ------------------------------------------------------------------------ */
 

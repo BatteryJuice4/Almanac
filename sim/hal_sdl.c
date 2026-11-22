@@ -13,6 +13,7 @@
 #include <time.h>
 
 #include "os/evt.h"
+#include "os/hidkey.h"
 #include "os/os.h"
 #include "fs_posix.h"
 #include "apps/ir/ir_code.h"
@@ -821,15 +822,35 @@ void sim_wifi_set_range(bool in_range)
 }
 
 /* ---- Bluetooth (simulated) --------------------------------------------------------------
- * Three made-up devices; "Sam's PDA" is another Pico PDA that takes beams. Results are
- * posted at once. Scripts can move the other PDA away, make it busy, and hand this device
- * a beam (sim_bt_receive) or read the last one sent (sim_bt_last_sent). */
+ * Four made-up devices; "Sam's PDA" is another Pico PDA that takes beams, "Travel
+ * Keyboard" a keyboard that can pair. Results are posted at once. Scripts can move the
+ * other PDA away, make it busy, and hand this device a beam (sim_bt_receive) or read the
+ * last one sent (sim_bt_last_sent); and make the keyboard type, sleep or wake. */
 
 static const hal_bt_dev_t s_bt_fake[] = {
-    {{0x02, 0x50, 0x44, 0x41, 0x00, 0x01}, 1, true, -52, "Sam's PDA"},
-    {{0xC4, 0x11, 0x22, 0x33, 0x44, 0x55}, 1, false, -68, "Fitness Band"},
-    {{0x7A, 0x01, 0x02, 0x03, 0x04, 0x05}, 1, false, -83, ""},
+    {.addr = {0x02, 0x50, 0x44, 0x41, 0x00, 0x01},
+     .addr_type = 1,
+     .pda = true,
+     .rssi = -52,
+     .name = "Sam's PDA"},
+    {.addr = {0xD0, 0x4B, 0x45, 0x59, 0x00, 0x01},
+     .addr_type = 1,
+     .keyboard = true,
+     .rssi = -61,
+     .name = "Travel Keyboard"},
+    {.addr = {0xC4, 0x11, 0x22, 0x33, 0x44, 0x55},
+     .addr_type = 1,
+     .rssi = -68,
+     .name = "Fitness Band"},
+    {.addr = {0x7A, 0x01, 0x02, 0x03, 0x04, 0x05}, .addr_type = 1, .rssi = -83, .name = ""},
 };
+#define SIM_KBD_PASSKEY 482916u
+
+/* Keyboard */
+static hal_bt_dev_t s_kb, s_kb_pairing;
+static bool s_kb_have, s_kb_near = true;
+static int s_kb_state = HAL_BT_KBD_NONE;
+static void kb_update(void);
 static int s_bt_state = HAL_BT_OFF;
 static char s_bt_name[HAL_BT_NAME_MAX + 1];
 static hal_bt_dev_t s_bt_found[HAL_BT_SCAN_MAX];
@@ -864,6 +885,7 @@ void hal_bt_on(const char *name)
     LOG_I("bt", "on, as \"%s\"", s_bt_name);
     bt_set(HAL_BT_STARTING);
     bt_set(HAL_BT_READY);
+    kb_update();
 }
 
 void hal_bt_off(void)
@@ -873,10 +895,15 @@ void hal_bt_off(void)
     }
     LOG_I("bt", "off");
     s_bt_found_n = 0;
+    if (s_kb_state == HAL_BT_KBD_PAIRING) {
+        s_kb_state = HAL_BT_KBD_NONE;
+        bt_post(HAL_BT_EV_PAIRED, HAL_BT_E_FAILED);
+    }
     if (s_bt_buf_use == BUF_RX) {
         s_bt_buf_use = BUF_FREE; /* an unanswered beam is lost with the radio */
     }
     bt_set(HAL_BT_OFF);
+    kb_update();
 }
 
 int hal_bt_state(void)
@@ -953,6 +980,133 @@ void hal_bt_beam_done(void)
     s_bt_buf_use = BUF_FREE;
 }
 
+/* Keyboard: connected while Bluetooth is on and the keyboard is near (awake). */
+static void kb_set(int st)
+{
+    if (st != s_kb_state) {
+        s_kb_state = st;
+        hidkey_reset(); /* nothing is held on a fresh connection, or without one */
+        LOG_I("bt", "keyboard: %s",
+              st == HAL_BT_KBD_CONNECTED ? "connected"
+              : st == HAL_BT_KBD_WAITING ? "waiting"
+              : st == HAL_BT_KBD_PAIRING ? "pairing"
+                                         : "none");
+        bt_post(HAL_BT_EV_KBD, st);
+    }
+}
+
+static void kb_update(void)
+{
+    if (s_kb_state == HAL_BT_KBD_PAIRING) {
+        return;
+    }
+    kb_set(!s_kb_have ? HAL_BT_KBD_NONE
+           : s_bt_state != HAL_BT_OFF && s_bt_state != HAL_BT_STARTING && s_kb_near
+               ? HAL_BT_KBD_CONNECTED
+               : HAL_BT_KBD_WAITING);
+}
+
+void hal_bt_kbd_use(const hal_bt_dev_t *kb)
+{
+    s_kb_have = kb != NULL;
+    if (kb) {
+        s_kb = *kb;
+    }
+    kb_update();
+}
+
+void hal_bt_kbd_pair(const hal_bt_dev_t *kb)
+{
+    if (s_bt_state != HAL_BT_READY || s_kb_state == HAL_BT_KBD_PAIRING || !kb) {
+        bt_post(HAL_BT_EV_PAIRED, HAL_BT_E_FAILED);
+        return;
+    }
+    if (!kb->keyboard) {
+        bt_post(HAL_BT_EV_PAIRED, HAL_BT_E_NOT_KBD); /* pairs, then turns out not to type */
+        return;
+    }
+    if (!s_kb_near) {
+        bt_post(HAL_BT_EV_PAIRED, HAL_BT_E_NOT_FOUND);
+        return;
+    }
+    s_kb_pairing = *kb;
+    kb_set(HAL_BT_KBD_PAIRING);
+    LOG_I("bt", "pairing with %s: passkey %06u", kb->name, SIM_KBD_PASSKEY);
+    bt_post(HAL_BT_EV_PASSKEY, 0);
+}
+
+static void kb_pair_end(int result)
+{
+    if (s_kb_state != HAL_BT_KBD_PAIRING) {
+        return;
+    }
+    s_kb_state = HAL_BT_KBD_NONE; /* kb_update() announces the state that follows */
+    if (result == HAL_BT_OK) {
+        s_kb = s_kb_pairing;
+        s_kb_have = true;
+    }
+    LOG_I("bt", "pairing with %s: %d", s_kb_pairing.name, result);
+    kb_update();
+    bt_post(HAL_BT_EV_PAIRED, result);
+}
+
+void hal_bt_kbd_cancel(void)
+{
+    kb_pair_end(HAL_BT_E_FAILED);
+}
+
+void hal_bt_kbd_forget(void)
+{
+    s_kb_have = false;
+    kb_update();
+}
+
+int hal_bt_kbd_state(void)
+{
+    return s_kb_state;
+}
+
+uint32_t hal_bt_kbd_passkey(void)
+{
+    return SIM_KBD_PASSKEY;
+}
+
+bool hal_bt_kbd_device(hal_bt_dev_t *out)
+{
+    if (s_kb_have) {
+        *out = s_kb;
+    }
+    return s_kb_have;
+}
+
+bool sim_bt_kbd_passkey(bool right)
+{
+    if (s_kb_state != HAL_BT_KBD_PAIRING) {
+        return false;
+    }
+    kb_pair_end(right ? HAL_BT_OK : HAL_BT_E_AUTH);
+    return true;
+}
+
+void sim_bt_kbd_near(bool near)
+{
+    s_kb_near = near;
+    kb_update();
+}
+
+/* One key press and release, as boot reports. */
+bool sim_bt_kbd_press(uint8_t mods, uint8_t usage)
+{
+    if (s_kb_state != HAL_BT_KBD_CONNECTED) {
+        return false;
+    }
+    uint8_t r[HIDKEY_REPORT_LEN] = {mods, 0, usage};
+    hidkey_report(r, sizeof(r));
+    memset(r, 0, sizeof(r));
+    hidkey_report(r, sizeof(r));
+    return true;
+}
+
 void sim_bt_peer(bool near, bool busy)
 {
     s_bt_peer_near = near;
@@ -982,6 +1136,9 @@ const uint8_t *sim_bt_last_sent(int *len)
 void sim_wifi_reset(void)
 {
     s_bt_state = HAL_BT_OFF;
+    s_kb_have = false; /* the OS hands it over again at start */
+    s_kb_state = HAL_BT_KBD_NONE;
+    s_kb_near = true;
     s_bt_found_n = 0;
     s_bt_buf_use = BUF_FREE;
     s_wifi_state = HAL_WIFI_OFF;

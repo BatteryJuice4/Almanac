@@ -1,0 +1,107 @@
+# themes: both
+# Bluetooth keyboard: pair "Travel Keyboard" from Settings > Bluetooth (passkey shown,
+# typed on the keyboard), type a memo with it (Shift, Caps Lock, arrows to move the
+# cursor, Backspace, Esc = Home, F4 = Memo Pad), lose it and get it back (asleep, deep
+# sleep), a wrong passkey, and Forget.
+app bluetooth
+wait 50
+tap 99 28                   # On
+wait 50
+check btkbd_none_$THEME
+tap 72 224                  # Look
+wait 50
+tap 60 152                  # Travel Keyboard
+wait 50
+bt kbd state pairing
+check btkbd_passkey_$THEME
+bt kbd passkey              # typed right on the keyboard
+wait 50
+check btkbd_paired_$THEME
+tap 30 220                  # OK
+wait 50
+bt kbd state connected
+check btkbd_connected_$THEME
+
+# Type a memo.
+bt kbd key f4               # Memo Pad
+wait 100
+tap 24 229                  # New
+wait 50
+bt kbd type Shoping
+bt kbd key left
+bt kbd key left
+bt kbd key left
+bt kbd type p               # the typo fixed with the arrows: "Shopping"
+bt kbd key right
+bt kbd key right
+bt kbd key right
+bt kbd type \slist\n
+bt kbd key capslock
+bt kbd type milk
+bt kbd key capslock
+bt kbd type , eggs!!
+bt kbd key backspace
+wait 50
+check btkbd_memo_$THEME
+bt kbd key ctrl s           # a shortcut: types nothing
+wait 50
+check btkbd_memo_$THEME
+bt kbd key esc              # Home: the memo is saved
+wait 100
+bt kbd key f4
+wait 100
+check btkbd_saved_$THEME
+
+# The keyboard sleeps, then wakes; deep sleep drops it and waking brings it back.
+bt kbd away
+bt kbd state waiting
+app bluetooth
+wait 50
+check btkbd_waiting_$THEME
+bt kbd near
+wait 50
+bt kbd state connected
+sleep
+wait 200
+bt kbd state connected
+
+# Pairing again with the wrong passkey, and cancelling: the keyboard stays paired.
+app bluetooth
+wait 50
+tap 72 224                  # Look
+wait 50
+tap 60 152                  # Travel Keyboard again
+wait 50
+check btkbd_replace_$THEME
+tap 30 220                  # Pair
+wait 50
+bt kbd wrong
+wait 50
+check btkbd_wrong_$THEME
+tap 30 220                  # OK
+wait 50
+bt kbd state connected
+tap 60 152
+wait 50
+tap 30 220                  # Pair
+wait 50
+tap 30 224                  # Cancel the pairing
+wait 50
+bt kbd state connected
+
+# Pair it again, then forget it.
+tap 60 152
+wait 50
+tap 30 220                  # Pair
+wait 50
+bt kbd passkey
+wait 50
+tap 30 220                  # OK
+wait 50
+tap 150 224                 # Forget Keyboard
+wait 50
+check btkbd_forget_$THEME
+tap 30 220                  # Forget
+wait 50
+bt kbd state none
+check btkbd_forgotten_$THEME

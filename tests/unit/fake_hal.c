@@ -190,3 +190,26 @@ const uint8_t *hal_bt_beam_received(int *len)
     return NULL;
 }
 void hal_bt_beam_done(void) {}
+void hal_bt_kbd_use(const hal_bt_dev_t *kb)
+{
+    (void)kb;
+}
+void hal_bt_kbd_pair(const hal_bt_dev_t *kb)
+{
+    (void)kb;
+}
+void hal_bt_kbd_cancel(void) {}
+void hal_bt_kbd_forget(void) {}
+int hal_bt_kbd_state(void)
+{
+    return HAL_BT_KBD_NONE;
+}
+uint32_t hal_bt_kbd_passkey(void)
+{
+    return 0;
+}
+bool hal_bt_kbd_device(hal_bt_dev_t *out)
+{
+    (void)out;
+    return false;
+}

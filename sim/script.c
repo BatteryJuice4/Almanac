@@ -16,6 +16,7 @@
 #include "os/evt.h"
 #include "os/beam.h"
 #include "os/fs.h"
+#include "os/hidkey.h"
 #include "os/os.h"
 #include "os/pkg.h"
 #include "os/tz.h"
@@ -283,6 +284,123 @@ static script_result_t write_next(void)
     return SCRIPT_POSTED;
 }
 
+/* bt kbd ...: the simulated "Travel Keyboard" (sim/README.md). */
+static script_result_t bt_kbd_command(int argc, char **argv)
+{
+    const char *sub = argv[0];
+    if (argc == 1 && (!strcmp(sub, "passkey") || !strcmp(sub, "wrong"))) {
+        if (!sim_bt_kbd_passkey(sub[0] == 'p')) {
+            fail("bt kbd %s: no keyboard is pairing", sub);
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc == 1 && (!strcmp(sub, "away") || !strcmp(sub, "near"))) {
+        sim_bt_kbd_near(sub[0] == 'n');
+        return SCRIPT_POSTED;
+    }
+    if (argc == 2 && !strcmp(sub, "state")) {
+        static const char *const names[] = {"none", "waiting", "pairing", "connected"};
+        int st = hal_bt_kbd_state();
+        if (strcmp(argv[1], names[st]) != 0) {
+            fail("bt kbd state: the keyboard is %s", names[st]);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 2 && !strcmp(sub, "type")) {
+        /* Words joined by single spaces; \n = Enter, \b = Backspace, \s = a space. */
+        int posted = 0;
+        for (int i = 1; i < argc; i++) {
+            for (const char *c = argv[i];; c++) {
+                unsigned ch;
+                if (*c) {
+                    ch = (unsigned char)*c;
+                    if (ch == '\\' && c[1]) {
+                        c++;
+                        ch = *c == 'n'   ? '\n'
+                             : *c == 'b' ? '\b'
+                             : *c == 's' ? ' '
+                                         : (unsigned char)*c;
+                    }
+                } else if (i + 1 < argc) {
+                    ch = ' '; /* between words */
+                } else {
+                    break;
+                }
+                bool shift;
+                uint8_t u = hidkey_usage_for(ch, &shift);
+                if (!u) {
+                    char bad[2] = {(char)ch, '\0'};
+                    fail("bt kbd type: no key types '%s'", bad);
+                    return SCRIPT_CONTINUE;
+                }
+                if (!sim_bt_kbd_press(shift ? HIDKEY_MOD_LSHIFT : 0, u)) {
+                    fail("bt kbd type: %s", "the keyboard is not connected");
+                    return SCRIPT_CONTINUE;
+                }
+                posted++;
+                if (!*c) {
+                    break;
+                }
+            }
+        }
+        if (posted > EVT_QUEUE_LEN - 4) {
+            fail("bt kbd type: more than %s characters in one command", "60");
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc >= 2 && !strcmp(sub, "key")) {
+        /* bt kbd key [shift|ctrl|alt]... NAME: NAME is a key name or one character. */
+        static const struct {
+            const char *name;
+            uint8_t usage;
+        } keys[] = {
+            {"enter", HIDKEY_USAGE_ENTER},
+            {"esc", HIDKEY_USAGE_ESC},
+            {"backspace", HIDKEY_USAGE_BACKSPACE},
+            {"capslock", HIDKEY_USAGE_CAPS_LOCK},
+            {"right", HIDKEY_USAGE_RIGHT},
+            {"left", HIDKEY_USAGE_LEFT},
+            {"down", HIDKEY_USAGE_DOWN},
+            {"up", HIDKEY_USAGE_UP},
+            {"pageup", 0x4B},
+            {"pagedown", 0x4E},
+            {"menu", 0x65},
+            {"f1", 0x3A},
+            {"f2", 0x3B},
+            {"f3", 0x3C},
+            {"f4", 0x3D},
+            {"f5", 0x3E},
+        };
+        uint8_t mods = 0;
+        int i = 1;
+        for (; i + 1 < argc; i++) {
+            mods |= !strcmp(argv[i], "shift")  ? HIDKEY_MOD_LSHIFT
+                    : !strcmp(argv[i], "ctrl") ? HIDKEY_MOD_LCTRL
+                    : !strcmp(argv[i], "alt")  ? HIDKEY_MOD_LALT
+                                               : 0;
+        }
+        uint8_t u = 0;
+        for (size_t k = 0; k < sizeof(keys) / sizeof(keys[0]); k++) {
+            if (!strcmp(argv[i], keys[k].name)) {
+                u = keys[k].usage;
+            }
+        }
+        if (!u && argv[i][0] && !argv[i][1]) {
+            bool shift;
+            u = hidkey_usage_for((unsigned char)argv[i][0], &shift);
+            mods |= shift ? HIDKEY_MOD_LSHIFT : 0;
+        }
+        if (!u) {
+            fail("bt kbd key: unknown key '%s'", argv[i]);
+        } else if (!sim_bt_kbd_press(mods, u)) {
+            fail("bt kbd key: %s", "the keyboard is not connected");
+        }
+        return SCRIPT_POSTED;
+    }
+    fail("bt kbd: unknown command '%s'", sub);
+    return SCRIPT_CONTINUE;
+}
+
 static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
 {
     const char *cmd = argv[0];
@@ -528,6 +646,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("wifi radio: the radio is %s", on ? "on" : "off");
         }
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "bt") == 0 && argc >= 3 && strcmp(argv[1], "kbd") == 0) {
+        return bt_kbd_command(argc - 2, argv + 2);
     }
     if (strcmp(cmd, "bt") == 0 && argc == 2 &&
         (!strcmp(argv[1], "away") || !strcmp(argv[1], "near") || !strcmp(argv[1], "busy"))) {

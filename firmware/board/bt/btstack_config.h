@@ -1,9 +1,9 @@
 /*
  * btstack_config.h — BTstack settings for Bluetooth Low Energy (board/bt_pico.c).
  *
- * BLE only, one connection at a time (a beam is one short connection), small buffers:
- * SRAM is the tight resource on the Pico 2 W (docs/decisions.md). Classic Bluetooth is
- * left out until a feature needs it.
+ * BLE only. Two connections: a keyboard, plus one beam (a short connection). Small
+ * buffers: SRAM is the tight resource on the Pico 2 W (docs/decisions.md). Classic
+ * Bluetooth is left out until a feature needs it.
  */
 #ifndef PDA_BTSTACK_CONFIG_H
 #define PDA_BTSTACK_CONFIG_H
@@ -15,21 +15,22 @@
 #define ENABLE_MICRO_ECC_FOR_LE_SECURE_CONNECTIONS
 #define ENABLE_SOFTWARE_AES128
 #define ENABLE_LE_DATA_LENGTH_EXTENSION
+#define ENABLE_LE_PRIVACY_ADDRESS_RESOLUTION /* keyboards with private addresses reconnect */
 
 /* Logging: errors only (each level costs flash) */
 #define ENABLE_LOG_ERROR
 #define ENABLE_PRINTF_HEXDUMP /* required by the SDK's hci_dump_embedded_stdout.c (unused) */
 
 /* Sizes */
-#define MAX_NR_HCI_CONNECTIONS        1
-#define MAX_NR_GATT_CLIENTS           1
+#define MAX_NR_HCI_CONNECTIONS        2 /* keyboard + beam */
+#define MAX_NR_GATT_CLIENTS           2
 #define MAX_NR_SM_LOOKUP_ENTRIES      3
 #define MAX_NR_WHITELIST_ENTRIES      4
 #define MAX_NR_LE_DEVICE_DB_ENTRIES   8
 #define MAX_NR_CONTROLLER_ACL_BUFFERS 3
 #define MAX_NR_CONTROLLER_SCO_PACKETS 0
 #define MAX_ATT_DB_SIZE               512
-#define NVM_NUM_DEVICE_DB_ENTRIES     8 /* bonded devices (later: keyboard, phone) */
+#define NVM_NUM_DEVICE_DB_ENTRIES     8 /* bonded devices (keyboard; later phone) */
 #define NVM_NUM_LINK_KEYS             8
 
 /* HCI buffers: 251-byte LE data length + headers */

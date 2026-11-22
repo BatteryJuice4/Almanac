@@ -1159,6 +1159,22 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
             }
             return true;
         }
+        if ((e->key.code == KEY_LEFT || e->key.code == KEY_RIGHT) && f->focus) {
+            /* Left/Right (a keyboard's arrows) move the cursor in the focused field. */
+            ui_widget_t *w = ui_form_get(f, f->focus);
+            if (w && w->kind == UI_FIELD) {
+                ui_field_t *fd = w->data;
+                fd->len = (uint16_t)strlen(fd->buf);
+                if (e->key.code == KEY_LEFT && fd->cursor > 0) {
+                    fd->cursor--;
+                } else if (e->key.code == KEY_RIGHT && fd->cursor < fd->len) {
+                    fd->cursor++;
+                }
+                draw_widget(f, w, false);
+                sync_field_scroll(f, w);
+                return true;
+            }
+        }
         return false;
     case EVT_REDRAW:
         ui_form_draw(f);

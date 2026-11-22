@@ -1,4 +1,5 @@
 #include "os/evt.h"
+#include "os/hidkey.h"
 
 #include <ctype.h>
 #include <string.h>
@@ -90,14 +91,30 @@ bool evt_poll(evt_t *out)
 
 void evt_get(evt_t *out, int32_t timeout_ms)
 {
-    if (evt_poll(out)) {
-        return;
-    }
-    hal_wait_for_event(timeout_ms);
-    if (!evt_poll(out)) {
-        memset(out, 0, sizeof(*out));
-        out->type = EVT_NIL;
-        out->time_ms = (uint32_t)hal_time_ms();
+    uint64_t start = hal_time_ms();
+    for (;;) {
+        uint64_t now = hal_time_ms();
+        hidkey_tick(now); /* a held keyboard key repeats */
+        if (evt_poll(out)) {
+            return;
+        }
+        int32_t left = timeout_ms;
+        if (timeout_ms >= 0) {
+            uint64_t gone = now - start;
+            left = gone >= (uint64_t)timeout_ms ? 0 : (int32_t)((uint64_t)timeout_ms - gone);
+        }
+        int32_t rep = hidkey_next_ms(now);
+        bool for_repeat = rep >= 0 && (left < 0 || rep < left);
+        hal_wait_for_event(for_repeat ? rep : left);
+        if (evt_poll(out)) {
+            return;
+        }
+        if (!for_repeat) {
+            memset(out, 0, sizeof(*out));
+            out->type = EVT_NIL;
+            out->time_ms = (uint32_t)hal_time_ms();
+            return;
+        }
     }
 }
 

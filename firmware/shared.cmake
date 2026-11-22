@@ -11,6 +11,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/evt.c
     ${PDA_FIRMWARE_DIR}/os/beam.c
     ${PDA_FIRMWARE_DIR}/os/bt.c
+    ${PDA_FIRMWARE_DIR}/os/hidkey.c
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c

@@ -1,0 +1,216 @@
+#include "os/hidkey.h"
+
+#include <string.h>
+
+#include "hal.h"
+#include "os/evt.h"
+
+#define KEYS 6 /* key slots in a boot report */
+
+/* Characters for usages 0x04..0x38 (a..z, 1..0, Enter .. '/'), unshifted and shifted.
+ * 0 = not a character. */
+#define FIRST_CHAR 0x04
+static const char s_plain[] = "abcdefghijklmnopqrstuvwxyz1234567890\n\0\b\0 -=[]\\\0;'`,./";
+static const char s_shift[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()\n\0\b\0 _+{}|\0:\"~<>?";
+#define LAST_CHAR (FIRST_CHAR + (int)sizeof(s_plain) - 2)
+
+/* Keypad 0x54..0x63: / * - + Enter 1..9 0 . */
+#define FIRST_PAD 0x54
+static const char s_pad[] = "/*-+\n1234567890.";
+#define LAST_PAD (FIRST_PAD + (int)sizeof(s_pad) - 2)
+
+typedef struct {
+    uint8_t type; /* EVT_CHAR or EVT_KEY_DOWN; 0 = nothing */
+    uint16_t code;
+    bool repeats;
+} action_t;
+
+static struct {
+    uint8_t held[KEYS]; /* usages in the last report */
+    uint8_t mods;
+    bool caps;
+    action_t rep; /* the key that repeats, if rep.type */
+    uint8_t rep_usage;
+    uint64_t rep_at; /* when the next repeat is due */
+} s;
+
+static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
+{
+    action_t a = {0, 0, false};
+    bool shift = (mods & (HIDKEY_MOD_LSHIFT | HIDKEY_MOD_RSHIFT)) != 0;
+    bool cmd = (mods & (HIDKEY_MOD_LCTRL | HIDKEY_MOD_RCTRL | HIDKEY_MOD_LALT | HIDKEY_MOD_RALT |
+                        HIDKEY_MOD_LGUI | HIDKEY_MOD_RGUI)) != 0;
+    char ch = 0;
+    if (usage >= FIRST_CHAR && usage <= LAST_CHAR) {
+        int i = usage - FIRST_CHAR;
+        bool letter = usage <= 0x1D;
+        ch = (shift != (letter && caps)) ? s_shift[i] : s_plain[i];
+    } else if (usage >= FIRST_PAD && usage <= LAST_PAD) {
+        ch = s_pad[usage - FIRST_PAD];
+    }
+    if (ch) {
+        if (cmd && ch != '\n' && ch != '\b') {
+            return a; /* a shortcut, not typing */
+        }
+        a.type = EVT_CHAR;
+        a.code = (uint16_t)(unsigned char)ch;
+        a.repeats = ch != '\n';
+        return a;
+    }
+    static const struct {
+        uint8_t usage;
+        uint8_t key;
+        bool repeats;
+    } keys[] = {
+        {HIDKEY_USAGE_RIGHT, KEY_RIGHT, true},
+        {HIDKEY_USAGE_LEFT, KEY_LEFT, true},
+        {HIDKEY_USAGE_DOWN, KEY_DOWN, true},
+        {HIDKEY_USAGE_UP, KEY_UP, true},
+        {0x4B, KEY_UP, true},   /* Page Up */
+        {0x4E, KEY_DOWN, true}, /* Page Down */
+        {HIDKEY_USAGE_ESC, KEY_HOME, false},
+        {0x65, KEY_MENU, false}, /* Application */
+        {0x3E, KEY_MENU, false}, /* F5 */
+        {0x3A, KEY_APP1, false},
+        {0x3B, KEY_APP2, false},
+        {0x3C, KEY_APP3, false},
+        {0x3D, KEY_APP4, false},
+    };
+    for (unsigned i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+        if (keys[i].usage == usage) {
+            a.type = EVT_KEY_DOWN;
+            a.code = keys[i].key;
+            a.repeats = keys[i].repeats;
+        }
+    }
+    return a;
+}
+
+static void post(const action_t *a)
+{
+    if (a->type == EVT_CHAR) {
+        evt_post_char(a->code);
+    } else if (a->type) {
+        evt_post_key((evt_type_t)a->type, (evt_key_t)a->code);
+    }
+}
+
+void hidkey_reset(void)
+{
+    uint32_t st = hal_critical_enter();
+    memset(&s, 0, sizeof(s));
+    hal_critical_exit(st);
+}
+
+void hidkey_report_at(const uint8_t *r, int len, uint64_t now)
+{
+    if (!r || len < HIDKEY_REPORT_LEN) {
+        return;
+    }
+    if (r[2] == 0x01) {
+        return; /* ErrorRollOver: too many keys down; the report says nothing useful */
+    }
+    action_t down[KEYS];
+    evt_key_t up[KEYS];
+    int nd = 0, nu = 0;
+
+    uint32_t st = hal_critical_enter();
+    uint8_t mods = r[0];
+    /* Released keys: key-up for the buttons, and the repeat stops. */
+    for (int i = 0; i < KEYS; i++) {
+        uint8_t u = s.held[i];
+        if (!u || memchr(r + 2, u, KEYS)) {
+            continue;
+        }
+        action_t a = action_for(u, s.mods, s.caps);
+        if (a.type == EVT_KEY_DOWN) {
+            up[nu++] = (evt_key_t)a.code;
+        }
+        if (u == s.rep_usage) {
+            s.rep.type = 0;
+            s.rep_usage = 0;
+        }
+    }
+    /* Newly pressed keys, in report order. */
+    for (int i = 0; i < KEYS; i++) {
+        uint8_t u = r[2 + i];
+        if (!u || memchr(s.held, u, KEYS)) {
+            continue;
+        }
+        if (u == HIDKEY_USAGE_CAPS_LOCK) {
+            s.caps = !s.caps;
+            continue;
+        }
+        action_t a = action_for(u, mods, s.caps);
+        if (!a.type) {
+            continue;
+        }
+        down[nd++] = a;
+        if (a.repeats) {
+            s.rep = a;
+            s.rep_usage = u;
+            s.rep_at = now + HIDKEY_REPEAT_DELAY_MS;
+        } else {
+            s.rep.type = 0;
+            s.rep_usage = 0;
+        }
+    }
+    memcpy(s.held, r + 2, KEYS);
+    s.mods = mods;
+    hal_critical_exit(st);
+
+    for (int i = 0; i < nu; i++) {
+        evt_post_key(EVT_KEY_UP, up[i]);
+    }
+    for (int i = 0; i < nd; i++) {
+        post(&down[i]);
+    }
+}
+
+void hidkey_report(const uint8_t *r, int len)
+{
+    hidkey_report_at(r, len, hal_time_ms());
+}
+
+int32_t hidkey_next_ms(uint64_t now)
+{
+    uint32_t st = hal_critical_enter();
+    int32_t ms = -1;
+    if (s.rep.type) {
+        ms = s.rep_at <= now ? 0 : (int32_t)(s.rep_at - now);
+    }
+    hal_critical_exit(st);
+    return ms;
+}
+
+void hidkey_tick(uint64_t now)
+{
+    action_t a = {0, 0, false};
+    uint32_t st = hal_critical_enter();
+    if (s.rep.type && now >= s.rep_at) {
+        a = s.rep;
+        s.rep_at = now + HIDKEY_REPEAT_MS; /* a slow UI drops repeats instead of queuing them */
+    }
+    hal_critical_exit(st);
+    if (a.type && evt_pending() < EVT_QUEUE_LEN / 2) {
+        post(&a);
+    }
+}
+
+uint8_t hidkey_usage_for(unsigned ch, bool *shift)
+{
+    *shift = false;
+    if (ch == 0) {
+        return 0;
+    }
+    for (int i = 0; i <= LAST_CHAR - FIRST_CHAR; i++) {
+        if ((unsigned char)s_plain[i] == ch) {
+            return (uint8_t)(FIRST_CHAR + i);
+        }
+        if ((unsigned char)s_shift[i] == ch) {
+            *shift = true;
+            return (uint8_t)(FIRST_CHAR + i);
+        }
+    }
+    return 0;
+}

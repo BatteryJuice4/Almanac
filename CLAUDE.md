@@ -366,7 +366,10 @@ Each phase lists what "done" means. Check boxes as they are completed.
       Bluetooth screen (`apps/bluetooth`), **beaming between Pico PDAs** (`os/beam.c`,
       protocol in `docs/beam.md`; memos, contacts, events and to-do items from each
       app's Record menu), `tests/ui/{bluetooth,beam}.txt`, console `bt ...`. Untested
-      on hardware. Next uses, in order: wireless keyboard (pairing), phone link.
+      on hardware. **Wireless keyboard**: one BLE keyboard (HID over GATT, boot protocol)
+      paired from Settings ▸ Bluetooth with a passkey, reconnects by itself, typing and
+      arrow keys everywhere (`os/hidkey.c`, `tests/unit/test_hidkey.c`,
+      `tests/ui/btkeyboard.txt`); untested on hardware. Next use: phone link.
 - [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
       `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,
       `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `board/ir_pico.c` + `ir.pio`

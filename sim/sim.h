@@ -61,6 +61,9 @@ void sim_wifi_sleep(void); /* deep sleep: radios off (Wi-Fi and Bluetooth), choi
 void sim_bt_peer(bool near, bool busy);            /* the simulated other Pico PDA */
 bool sim_bt_receive(const uint8_t *data, int len); /* it beams this here */
 const uint8_t *sim_bt_last_sent(int *len);         /* the last beam sent, or NULL */
+bool sim_bt_kbd_passkey(bool right);               /* the keyboard being paired types the passkey */
+void sim_bt_kbd_near(bool near); /* the paired keyboard wakes up / sleeps or leaves */
+bool sim_bt_kbd_press(uint8_t mods, uint8_t usage); /* false unless connected */
 
 /* ---- Script ---- */
 typedef enum {

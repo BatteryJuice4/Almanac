@@ -3,8 +3,8 @@
  *
  * On/Off is the user's choice (os/bt.h) and stays as set when this screen is left. The
  * name is what other Pico PDAs show when beaming. While on, Look lists the Bluetooth
- * devices nearby; Pico PDAs (which can receive beams) are marked. Pairing with other
- * devices (keyboards, phones) comes with the first feature that needs it.
+ * devices nearby; Pico PDAs (which can receive beams) and keyboards are marked. Tapping a
+ * keyboard pairs it (one keyboard at a time); Forget unpairs it.
  */
 #include "apps/bluetooth/bluetooth.h"
 
@@ -26,11 +26,17 @@ enum {
     ID_NAME_L,
     ID_NAME,
     ID_STATUS,
+    ID_KBD_L,
+    ID_KBD,
+    ID_KBD_NOTE,
     ID_NEAR_L,
     ID_LIST,
     ID_DONE,
-    ID_LOOK
+    ID_LOOK,
+    ID_FORGET,
 };
+/* Indexes into s_w[] */
+enum { W_ON = 1, W_OFF = 2, W_LOOK = 12, W_FORGET = 13 };
 
 static hal_bt_dev_t s_devs[HAL_BT_SCAN_MAX];
 static const char *s_items[HAL_BT_SCAN_MAX];
@@ -38,6 +44,8 @@ static int s_count;
 static bool s_looked; /* a scan finished since this screen opened */
 static char s_status[64];
 static char s_name[HAL_BT_NAME_MAX + 1];
+static char s_kbd[HAL_BT_NAME_MAX + 1];
+static char s_kbd_note[64];
 
 static void draw_dev(int index, ui_rect_t r, bool selected);
 static void list_note(ui_form_t *f);
@@ -50,11 +58,15 @@ static ui_widget_t s_w[] = {
     {ID_OFF, UI_PUSH, 0, {119, 20, 40, 16}, "Off", NULL, 1, NULL},
     {ID_NAME_L, UI_LABEL, 0, {6, 44, 72, 14}, "Name:", &ui_font_bold, 0, NULL},
     {ID_NAME, UI_FIELD, 0, {80, 44, 154, 14}, NULL, NULL, 0, &s_field},
-    {ID_STATUS, UI_LABEL, 0, {6, 64, 228, 11}, s_status, &ui_font_small, 0, NULL},
-    {ID_NEAR_L, UI_LABEL, 0, {6, 80, 100, 14}, "Nearby:", &ui_font_bold, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 96, 228, 112}, NULL, NULL, 0, &s_list},
+    {ID_STATUS, UI_LABEL, 0, {6, 62, 228, 11}, s_status, &ui_font_small, 0, NULL},
+    {ID_KBD_L, UI_LABEL, 0, {6, 80, 72, 14}, "Keyboard:", &ui_font_bold, 0, NULL},
+    {ID_KBD, UI_LABEL, 0, {80, 80, 154, 14}, s_kbd, NULL, 0, NULL},
+    {ID_KBD_NOTE, UI_LABEL, 0, {6, 96, 228, 11}, s_kbd_note, &ui_font_small, 0, NULL},
+    {ID_NEAR_L, UI_LABEL, 0, {6, 112, 100, 14}, "Nearby:", &ui_font_bold, 0, NULL},
+    {ID_LIST, UI_LIST, 0, {6, 128, 228, 80}, NULL, NULL, 0, &s_list},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL},
     {ID_LOOK, UI_BUTTON, 0, {52, 216, 40, 16}, "Look", NULL, 0, NULL},
+    {ID_FORGET, UI_BUTTON, 0, {98, 216, 104, 16}, "Forget Keyboard", NULL, 0, NULL},
 };
 
 static ui_form_t s_form = {.title = "Bluetooth",
@@ -62,17 +74,19 @@ static ui_form_t s_form = {.title = "Bluetooth",
                            .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
                            .draw = list_note};
 
-/* Name on the left; "Pico PDA" tag and signal bars on the right. */
+/* Name on the left; "Pico PDA" or "Keyboard" tag and signal bars on the right. */
 static void draw_dev(int index, ui_rect_t r, bool selected)
 {
     const hal_bt_dev_t *d = &s_devs[index];
     ui_color_t fg = ui_role(selected ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    const char *tag = d->pda ? "Pico PDA" : d->keyboard ? "Keyboard" : NULL;
     int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
     ui_text_draw_trunc(&ui_font_std, r.x + 2, ty, d->name[0] ? d->name : "(no name)",
-                       r.w - (d->pda ? 70 : 22), fg);
-    if (d->pda) {
+                       r.w - (tag ? 70 : 22), fg);
+    if (tag) {
         int sy = ui_text_center_y(&ui_font_small, r.y, r.h);
-        ui_text_draw(&ui_font_small, r.x + r.w - 62, sy, "Pico PDA", fg);
+        ui_text_draw(&ui_font_small, r.x + r.w - 20 - ui_text_width(&ui_font_small, tag), sy, tag,
+                     fg);
     }
     int bars = d->rssi >= -60 ? 4 : d->rssi >= -70 ? 3 : d->rssi >= -80 ? 2 : 1;
     int bx = r.x + r.w - 16, base = r.y + r.h - 2;
@@ -97,16 +111,16 @@ static void list_note(ui_form_t *f)
                        : st == HAL_BT_SCANNING ? ""
                        : s_looked              ? "Nothing found."
                                                : "Tap Look to see what is nearby.";
-    ui_text_draw(&ui_font_std, 12, 102, note, ui_role(UI_ROLE_TEXT));
+    ui_text_draw(&ui_font_std, 12, 134, note, ui_role(UI_ROLE_TEXT));
 }
 
 static void sync(void)
 {
     int st = hal_bt_state();
     bool on = st != HAL_BT_OFF;
-    s_w[1].flags = on ? UI_F_ON : 0;
-    s_w[2].flags = on ? 0 : UI_F_ON;
-    s_w[9].flags = st == HAL_BT_READY ? 0 : UI_F_DISABLED;
+    s_w[W_ON].flags = on ? UI_F_ON : 0;
+    s_w[W_OFF].flags = on ? 0 : UI_F_ON;
+    s_w[W_LOOK].flags = st == HAL_BT_READY ? 0 : UI_F_DISABLED;
     if (!on) {
         s_count = 0;
         s_list.count = 0;
@@ -129,6 +143,22 @@ static void sync(void)
         snprintf(s_status, sizeof(s_status), "On. Other Pico PDAs can beam to this one.");
         break;
     }
+
+    hal_bt_dev_t kb;
+    bool have = bt_keyboard(&kb);
+    s_w[W_FORGET].flags = have ? 0 : UI_F_HIDDEN;
+    snprintf(s_kbd, sizeof(s_kbd), "%s", have ? kb.name : "None");
+    const char *note;
+    if (!have) {
+        note = on ? "To pair one, tap Look, then tap it." : "";
+    } else if (!on) {
+        note = "Turn Bluetooth on to type with it.";
+    } else if (hal_bt_kbd_state() == HAL_BT_KBD_CONNECTED) {
+        note = "Connected. Type away.";
+    } else {
+        note = "Not connected. Press a key on it to wake it up.";
+    }
+    snprintf(s_kbd_note, sizeof(s_kbd_note), "%s", note);
 }
 
 static void refresh(void)
@@ -156,6 +186,122 @@ static void scan_done(void)
     s_list.sel = -1;
     s_looked = true;
 }
+
+/* ---- Pairing a keyboard ---------------------------------------------------------------- */
+
+enum { ID_P_CANCEL = 1 };
+static char s_p_text[3][48];
+static char s_p_key[12]; /* the passkey, or "" */
+static ui_widget_t s_pw[] = {
+    {ID_P_CANCEL, UI_BUTTON, 0, {6, 216, 52, 16}, "Cancel", NULL, 0, NULL},
+};
+static void pair_draw(ui_form_t *f);
+static ui_form_t s_pform = {
+    .title = "Pair Keyboard", .widgets = s_pw, .count = 1, .draw = pair_draw};
+
+static void pair_draw(ui_form_t *f)
+{
+    (void)f;
+    ui_color_t c = ui_role(UI_ROLE_TEXT);
+    for (int i = 0; i < 3; i++) {
+        ui_text_draw(&ui_font_std, 8, 30 + i * 14, s_p_text[i], c);
+    }
+    if (s_p_key[0]) {
+        int w = ui_text_width(&ui_font_large, s_p_key);
+        ui_text_draw(&ui_font_large, (240 - w) / 2, 100, s_p_key, c);
+    }
+}
+
+static void pair_say(const char *a, const char *b, const char *c)
+{
+    snprintf(s_p_text[0], sizeof(s_p_text[0]), "%s", a);
+    snprintf(s_p_text[1], sizeof(s_p_text[1]), "%s", b);
+    snprintf(s_p_text[2], sizeof(s_p_text[2]), "%s", c);
+    ui_form_draw(&s_pform);
+}
+
+static const char *pair_error(int rc)
+{
+    switch (rc) {
+    case HAL_BT_E_NOT_FOUND:
+        return "did not answer. Check that it is on and in pairing mode, then try again.";
+    case HAL_BT_E_AUTH:
+        return "refused to pair. If it asked for a number, check that it was typed right.";
+    case HAL_BT_E_NOT_KBD:
+        return "is not a keyboard that this device can use.";
+    default:
+        return "could not be paired. Try again.";
+    }
+}
+
+static void pair(const hal_bt_dev_t *kb)
+{
+    char msg[160];
+    hal_bt_dev_t old;
+    if (bt_keyboard(&old)) {
+        /* The old keyboard stays paired unless the new one pairs (the HAL then unpairs it). */
+        if (!memcmp(old.addr, kb->addr, 6)) {
+            snprintf(msg, sizeof(msg), "%.24s is already paired. Pair it again?", kb->name);
+        } else {
+            snprintf(msg, sizeof(msg), "Pair %.24s instead of %.24s?", kb->name, old.name);
+        }
+        if (ui_alert(UI_ALERT_CONFIRM, "Pair Keyboard", msg, "Pair|Cancel") != 0) {
+            return;
+        }
+    }
+    s_pform.track = -1;
+    s_p_key[0] = '\0';
+    char line[48];
+    snprintf(line, sizeof(line), "Connecting to %.24s...", kb->name);
+    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    pair_say(line, "", "");
+    hal_bt_kbd_pair(kb);
+
+    int result = HAL_BT_E_FAILED;
+    bool done = false, cancelled = false;
+    evt_t e;
+    while (!done && ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&s_pform);
+        } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_PASSKEY) {
+            snprintf(s_p_key, sizeof(s_p_key), "%06lu",
+                     (unsigned long)(hal_bt_kbd_passkey() % 1000000u));
+            snprintf(line, sizeof(line), "On %.24s, type this number,", kb->name);
+            pair_say(line, "then press Enter:", "");
+        } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_PAIRED) {
+            result = e.ctl.value;
+            done = true;
+        } else if (!ui_form_handle(&s_pform, &e) && e.type == EVT_CTL_SELECT &&
+                   e.ctl.id == ID_P_CANCEL) {
+            hal_bt_kbd_cancel(); /* HAL_BT_EV_PAIRED follows */
+            cancelled = true;
+            s_p_key[0] = '\0';
+            pair_say("Stopping...", "", "");
+        }
+    }
+    if (saved) {
+        ui_fb_restore_rows();
+    } else {
+        evt_post_simple(EVT_REDRAW);
+    }
+    if (!done) {
+        hal_bt_kbd_cancel(); /* the app is stopping */
+        return;
+    }
+    if (result == HAL_BT_OK) {
+        hal_bt_dev_t got = *kb;
+        hal_bt_kbd_device(&got); /* its identity address, if it gave one */
+        snprintf(got.name, sizeof(got.name), "%s", kb->name);
+        bt_keyboard_paired(&got);
+        snprintf(msg, sizeof(msg), "%.24s is paired. You can type with it now.", kb->name);
+        ui_alert(UI_ALERT_INFO, "Pair Keyboard", msg, "OK");
+    } else if (!cancelled) {
+        snprintf(msg, sizeof(msg), "%.24s %s", kb->name, pair_error(result));
+        ui_alert(UI_ALERT_ERROR, "Pair Keyboard", msg, "OK");
+    }
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
 
 static void bt_start(void)
 {
@@ -196,6 +342,17 @@ static void bt_handle(const evt_t *e)
     if (ui_form_handle(&s_form, e)) {
         return;
     }
+    if (e->type == EVT_LST_SELECT && e->ctl.id == ID_LIST && e->ctl.value >= 0 &&
+        e->ctl.value < s_count) {
+        hal_bt_dev_t d = s_devs[e->ctl.value];
+        s_list.sel = -1;
+        if (d.keyboard && hal_bt_state() == HAL_BT_READY) {
+            save_name();
+            pair(&d);
+        }
+        refresh();
+        return;
+    }
     if (e->type == EVT_CTL_SELECT) {
         switch (e->ctl.id) {
         case ID_ON:
@@ -217,6 +374,19 @@ static void bt_handle(const evt_t *e)
             hal_bt_scan(false);
             refresh();
             break;
+        case ID_FORGET: {
+            hal_bt_dev_t kb;
+            char msg[96];
+            if (bt_keyboard(&kb)) {
+                snprintf(msg, sizeof(msg), "Unpair %.24s? To use it again, pair it again.",
+                         kb.name);
+                if (ui_alert(UI_ALERT_CONFIRM, "Forget Keyboard", msg, "Forget|Cancel") == 0) {
+                    bt_keyboard_forget();
+                }
+            }
+            refresh();
+            break;
+        }
         default:
             break;
         }

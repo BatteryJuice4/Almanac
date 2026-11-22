@@ -2,6 +2,31 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-21 — Phase 7 Bluetooth, second use: wireless keyboard
+
+- **What works:** one Bluetooth LE keyboard (HID over GATT, **boot protocol**) paired from
+  Settings ▸ Bluetooth (Look, then tap a device marked "Keyboard"). The passkey is shown
+  on the PDA and typed on the keyboard. Typing goes everywhere the stroke input does
+  (`EVT_CHAR`); arrows, Esc (Home), F1-F4 (app buttons), Menu/F5 (menu) map to buttons;
+  Left/Right move the cursor in a text field. Held keys repeat (500 ms, then every 70 ms).
+  US layout only. Key map: `os/hidkey.h`.
+- **Why boot protocol:** its 8-byte report is the same on every keyboard, so no HID
+  report-descriptor parser is needed (flash and SRAM). Media keys, other layouts and
+  keyboards that only offer report mode are left for later.
+- **Coexistence with beaming:** BTstack now has 2 connection slots and 2 GATT clients
+  (keyboard + beam), +1.3 KB SRAM. Bonding (and MITM) is asked for only while a keyboard
+  pairs, so beams still leave no keys behind. The IO capability changed from "no input
+  no output" to "display only": two Pico PDAs still pair "just works".
+- **Reconnecting:** while Bluetooth is on and the keyboard is not connected, the
+  controller's filter list waits for it, scanning 30 ms every 1.28 s (~2% duty). This
+  costs current while Bluetooth is on; deep sleep turns Bluetooth off as before.
+  **Unmeasured**: record it in `docs/power-log.md` when a board exists. Keyboards with
+  private addresses: controller address resolution (`ENABLE_LE_PRIVACY_ADDRESS_RESOLUTION`).
+- **Re-pairing** keeps the old keyboard until the new one has paired (then unpairs it).
+  If a keyboard forgets this device (paired elsewhere), the PDA stops reconnecting and
+  logs "pair it again".
+- Untested on hardware; the simulator has a fake "Travel Keyboard" (`tests/ui/btkeyboard.txt`).
+
 ## 2026-11-21 — Meshtastic: GPL code stays on the module
 
 - **User, 2026-11-21:** the Meshtastic firmware and its GPL-3.0 protobufs run **only on

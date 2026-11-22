@@ -84,6 +84,11 @@ of earlier input.
 | `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |
 | `bt receive KIND TITLE WORDS...` | "Sam's PDA" beams a record here: KIND is `memo`, `contact`, `event` or `todo`, TITLE one word (`\s` for spaces), the body as in `putfile`. Fails if this device would refuse it (Bluetooth off, or a beam already waiting) |
 | `bt sent KIND WORDS...` | Fail unless the last beam sent was KIND and its body contains WORDS (as in `putfile`) |
+| `bt kbd passkey` / `bt kbd wrong` | The keyboard being paired ("Travel Keyboard", found by Look in Settings ▸ Bluetooth; it always shows passkey 482916) has the passkey typed right, or wrong |
+| `bt kbd away` / `bt kbd near` | The paired keyboard goes to sleep or out of range (disconnects), or wakes up (connects again while Bluetooth is on) |
+| `bt kbd state none\|waiting\|pairing\|connected` | Fail unless the keyboard is in that state |
+| `bt kbd type TEXT...` | The connected keyboard types TEXT as key presses (Shift added where needed), words joined by one space; `\n` Enter, `\b` Backspace, `\s` space. At most 60 keys per command |
+| `bt kbd key [shift\|ctrl\|alt]... NAME` | One key press on the connected keyboard. NAME is one character or `enter esc backspace capslock left right up down pageup pagedown menu f1`..`f5` (what each does: `firmware/os/hidkey.h`) |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |
 | `screenshot FILE` | Save the panel as PNG |
 | `check NAME` | Compare the panel with `tests/ui/ref/NAME.png`; on mismatch write `NAME.actual.png` and fail. `$THEME` in NAME becomes `mono` or `color` |
