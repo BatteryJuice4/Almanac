@@ -2,6 +2,17 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-22 — Plan after Phase 8, and the desktop app's toolkit
+
+- Order (user agreed): OS gaps first (Find, auto-off, private records), then the
+  desktop companion app, with new apps in between. Recorded in CLAUDE.md §7
+  ("Current focus", Phases 4c, 4d, 11).
+- **Desktop app: Qt 6 in C++**, reusing the firmware's C file-format code and Qt
+  Bluetooth for PDA Link. **Electron rejected by the user.** Tauri not chosen (no Web
+  Bluetooth in its webviews, so native BLE code would be needed anyway).
+- Open: stable record IDs for two-way sync (CLAUDE.md §8.4), to be approved by the user
+  before any file format changes.
+
 ## 2026-11-22 — Product name: "Almanac" (placeholder)
 
 - "Pico PDA" is dropped because "Pico" and "Raspberry Pi" are Raspberry Pi Ltd trademarks.

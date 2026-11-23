@@ -140,6 +140,7 @@ firmware/          RP2350 firmware
   apps/            built-in apps (one folder each)
   lua/             Lua VM + pda bindings
 sim/               SDL2 desktop simulator (Linux) — same ui/os/apps code
+desktop/           desktop companion app, Qt 6 (Phase 11; not started)
 sdk/include/pda.h  public app API
 modules/           expansion module firmware & docs
 hardware/          KiCad projects (main board, modules), enclosure STEP files
@@ -272,6 +273,15 @@ headers.
 ## 7. Roadmap (do it in this order)
 
 Each phase lists what "done" means. Check boxes as they are completed.
+
+### Current focus (agreed with the user 2026-11-22) — start here after a restart
+Phases 0–8 are done in the simulator as far as they can go without the parts (their
+hardware checks wait for the parts). Work next, in this order:
+1. **Phase 4c: OS gaps** — Find, then auto-off / power manager logic, then private records.
+2. **Phase 11: desktop companion app** — begins with open decision §8.4 (record IDs);
+   ask the user before changing any file format.
+3. **Phase 4d: new apps**, interleaved with the above (Sketch Pad and a Lua game first).
+Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 ### Phase 0 — Foundations
 - [x] Repo skeleton, CMake for `sim/` and `firmware/`, `.clang-format`, CI build of both.
@@ -415,6 +425,51 @@ Each phase lists what "done" means. Check boxes as they are completed.
 - [ ] Native C/C++/Rust apps via `pda.h` (relocatable loading or flash slots), or a
       WebAssembly runtime (e.g., WAMR).
 
+### Phase 4c — OS gaps (simulator first)
+- [ ] **Find**: the Find soft button searches memos, contacts, events and to-dos (and
+      later Lua apps that opt in); results list, tap one to open it in its app.
+- [ ] **Auto-off / power manager logic** (software half of Phase 2): idle timer, Settings
+      "Auto-off after 1/2/3 min", sleep on the power button, wake on tap, button, alarm,
+      module INT; never during USB sync, a phone-link session or an active beam
+      (`docs/link.md`). Simulated sleep logged with `--power-log`.
+- [ ] **Private records**: a password in Settings; mark memos/contacts/events/to-dos
+      private; Show / Hide / Mask private records.
+- **Done when:** each has screenshot tests in mono and color, and Find + auto-off work
+  on the bare Pico 2 W where possible.
+
+### Phase 4d — More built-in and Lua apps (original designs only, §9)
+- [ ] Sketch Pad: freehand drawing notes with the stylus, saved as images on the card.
+- [ ] A game in Lua (an original puzzle or a generic card game; not a copy of a specific
+      game), doubling as an SDK example.
+- [ ] Expenses (date, amount, category; CSV export).
+- [ ] Reader: long `.txt` / `.md` files from the card with bookmarks.
+- [ ] World Clock (uses `os/tz.c`).
+- [ ] Unit converter (Lua, SDK example).
+- **Done when:** each app has screenshot tests in mono and color.
+
+### Phase 11 — Desktop companion app ("Almanac Desktop"; like JPilot)
+Decided 2026-11-22 (`docs/decisions.md`): **Qt 6, C++**, one code base for Linux,
+Windows and macOS, in `desktop/`. **Not Electron** (user's choice). Not Tauri: its
+desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
+- Reuses the firmware's own C file-format code (`os/vtext.c`, `os/json.c`, the apps'
+  `*_db.c`) so the PC and the device always agree on `.ics` / `.vcf` / `.md` / `.json`.
+  That shared code must stay free of Pico SDK and UI dependencies.
+- Bluetooth sync uses Qt Bluetooth and the existing PDA Link protocol (`docs/link.md`).
+- Qt is LGPLv3: link it dynamically, record it in `docs/third-party.md` and
+  `docs/licensing.md` before shipping.
+- Windows and macOS builds need CI (GitHub Actions; the repo has no remote yet) or
+  another computer; only Linux builds here. Qt dev packages need a few hundred MB:
+  check free disk space first (the project drive had ~1.8 GB free on 2026-11-22).
+- [ ] Stable record IDs and change times (§8.4, **needs the user's OK**).
+- [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
+- [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
+- [ ] Backup and restore of the card's `PDA/` folder.
+- [ ] Install Lua apps (`.pda`) and firmware updates (UF2).
+- [ ] Sync over Bluetooth LE (PDA Link).
+- [ ] Import / export for Google, Outlook, Thunderbird (standard files).
+- **Done when:** a memo, contact, event and to-do edited on each side ends up on both
+  after a sync, on Linux, Windows and macOS.
+
 ---
 
 ## 8. Open decisions
@@ -426,6 +481,10 @@ Record the outcome in `docs/decisions.md` when resolved.
 2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
    controls its brightness).
 3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
+4. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
+   already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
+   and an `"id"` to each to-do, plus a last-changed time on every record; old files load
+   and gain IDs on their next save. Memos are identified by file name.
 
 Resolved:
 - Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user
