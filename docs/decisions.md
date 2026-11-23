@@ -627,3 +627,18 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - The settings live in a launcher app "Security" (as on the IIIxe) rather than another
   row on the already full Settings screen.
 
+## 2026-11-22 — Sketch Pad stores sketches as PNG
+
+- One file per sketch, `PDA/sketches/NNNN.png`: 240×200, 4-bit indexed, the palette is
+  the panel's 8 colors, and a `tEXt` "Creation Time" chunk names it in the list. Any PC
+  image viewer opens it over USB sync (an open format, as CLAUDE.md §4 asks). PNG is
+  patent-free, so `docs/licensing.md` needs no change.
+- The device writes uncompressed ("stored") deflate blocks (about 24 KB a sketch, own
+  code: CRC-32 from `os/crc32.c`, Adler-32), so no zlib or inflate code is needed. It opens
+  only files of that kind; a sketch re-saved compressed by a PC program is listed but says
+  it cannot be opened, and is left untouched. An inflate decoder could be added later.
+- The canvas (24 KB) and the list live on the app heap; nothing new in static SRAM except
+  a 270-byte file reader.
+- Sketches save themselves 3 s after the pen lifts, on Done and when the app stops; a
+  blank sketch is deleted rather than kept. Sketch Pad is after Phone in the launcher, so
+  installed Lua apps now start on a fourth row (the launcher scrolls).

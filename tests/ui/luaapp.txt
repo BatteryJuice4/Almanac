@@ -11,7 +11,8 @@ check luaapp_menu_$THEME
 key menu
 
 # Run Hello: controls, list, pen drawing, a menu from Lua.
-tap 200 180
+key down                    # the installed apps are on the fourth row
+tap 29 180
 wait 100
 tap 50 33
 tap 50 33
@@ -26,7 +27,8 @@ tap 30 220
 # Its data survives leaving and coming back.
 key home
 wait 100
-tap 200 180
+key down
+tap 29 180
 wait 100
 check luaapp_saved_$THEME
 
@@ -36,7 +38,8 @@ usb connect
 copydir sdk/examples/crash.pda /sd/PDA/apps/crash.pda
 usb eject
 wait 100
-tap 200 180
+key down
+tap 29 180                  # Crash sorts before Hello
 wait 100
 tap 60 37
 wait 100

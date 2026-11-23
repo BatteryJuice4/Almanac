@@ -117,7 +117,7 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 - **Storage:** LittleFS on internal flash for OS files only (`/flash`: settings). The
   user's data and installed apps are on the microSD card (`/sd`, FAT/exFAT) in a `PDA/`
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
-  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos).
+  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -450,7 +450,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
   on the bare Pico 2 W where possible.
 
 ### Phase 4d — More built-in and Lua apps (original designs only, §9)
-- [ ] Sketch Pad: freehand drawing notes with the stylus, saved as images on the card.
+- [x] Sketch Pad: freehand drawing notes with the stylus, saved as images on the card.
+      (Done 2026-11-22 in the simulator: `apps/sketch`, PNG files in the card's
+      `PDA/sketches/` (format in `docs/decisions.md`), fine/bold pens, eraser, ink color in
+      color mode, `tests/ui/sketch.txt`, `tests/unit/test_sketch.c`.)
 - [x] A game in Lua (an original puzzle or a generic card game; not a copy of a specific
       game), doubling as an SDK example. (Done 2026-11-22: **Tiles**, a sliding-tile
       puzzle (traditional, public domain), `sdk/examples/tiles.pda`, `tests/ui/tiles.txt`.

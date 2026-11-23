@@ -1,0 +1,43 @@
+# themes: both
+# Sketch Pad: no sketches, a new one drawn with the fine and bold pens and the eraser,
+# saved by itself after the pen lifts, the list, opening it again, the ink popup in
+# color mode, clearing, and deleting.
+settime 2026-11-19T09:00
+tap 200 180                 # Sketch Pad
+wait 100
+check sketch_empty_$THEME
+tap 24 229                  # New
+stroke 30 60 60 40 90 80 120 50 150 90
+tap 106 229                 # Bold
+stroke 40 150 80 150 120 190 160 150 200 150
+tap 145 229                 # Erase
+stroke 100 60 112 72
+check sketch_drawn_$THEME
+wait 3500                   # saved: the title becomes "Sketch 1 of 1"
+check sketch_saved_$THEME
+tap 26 229                  # Done
+check sketch_list_$THEME
+key home                    # still there after leaving the app
+tap 200 180
+wait 100
+tap 60 28                   # open it: the fine pen again
+check sketch_open_$THEME
+
+# The ink popup shows in color mode only.
+tap 26 229
+mode color
+tap 60 28
+tap 200 229                 # ink popup
+check sketch_inks
+tap 190 197                 # Red
+stroke 150 40 200 40 200 90
+check sketch_red
+key menu
+check sketch_menu
+tap 40 42                   # Clear Sketch...
+tap 30 221                  # OK
+check sketch_cleared
+key menu
+tap 40 58                   # Delete Sketch...
+tap 30 221                  # OK: back to the list, now empty
+check sketch_deleted

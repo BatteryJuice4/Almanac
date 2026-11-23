@@ -213,3 +213,35 @@ void icon_security(int x, int y, bool sel)
     ui_fill_circle(x + 16, y + 21, 2, p);
     ui_fb_fill_rect(x + 15, y + 22, 3, 5, p);
 }
+
+void icon_sketch(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel);
+    /* A sheet with a scribble, and a pencil lying across its corner. */
+    ui_fb_fill_rect(x + 2, y + 6, 22, 24, p);
+    ui_fb_rect(x + 2, y + 6, 22, 24, k);
+    ui_color_t sq = ink(sel, UI_BLUE);
+    ui_fb_line(x + 5, y + 25, x + 8, y + 18, sq);
+    ui_fb_line(x + 8, y + 18, x + 11, y + 24, sq);
+    ui_fb_line(x + 11, y + 24, x + 14, y + 19, sq);
+    /* Body: a band 5 pixels across along the down-left diagonal, outlined. */
+    ui_color_t body = ink(sel, UI_YELLOW) == k ? p : ink(sel, UI_YELLOW);
+    for (int pass = 0; pass < 2; pass++) {
+        for (int t = 0; t <= 9; t++) {
+            int cx = x + 28 - t, cy = y + 2 + t;
+            for (int d = -2; d <= 2; d++) {
+                bool edge = d == -2 || d == 2;
+                if (edge == (pass == 1)) {
+                    ui_fb_set_pixel(cx + d, cy + d, edge ? k : body);
+                    ui_fb_set_pixel(cx + d, cy + d + 1, edge ? k : body);
+                }
+            }
+        }
+    }
+    ui_fb_line(x + 26, y + 0, x + 30, y + 4, k); /* the end */
+    /* Sharpened tip, to a point on the scribble's end. */
+    ui_fb_line(x + 17, y + 9, x + 15, y + 15, k);
+    ui_fb_line(x + 21, y + 14, x + 15, y + 15, k);
+    ui_fb_line(x + 18, y + 11, x + 16, y + 14, k);
+    ui_fb_line(x + 19, y + 12, x + 16, y + 14, k);
+}
