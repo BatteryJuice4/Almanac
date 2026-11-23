@@ -82,14 +82,14 @@ int main(void)
     mesh_info_t in = {.version = 1,
                       .num = 0xA1B2C3D4,
                       .short_name = "PDA1",
-                      .long_name = "Pico PDA Radio",
+                      .long_name = "Almanac Radio",
                       .firmware = "2.6.11",
                       .channel = "LongFast",
                       .region = 3};
     mesh_info_t io;
     CHECK(mesh_unpack_info(p, mesh_pack_info(&in, p), &io));
     CHECK(io.num == in.num && io.region == 3);
-    CHECK(!strcmp(io.short_name, "PDA1") && !strcmp(io.long_name, "Pico PDA Radio"));
+    CHECK(!strcmp(io.short_name, "PDA1") && !strcmp(io.long_name, "Almanac Radio"));
     CHECK(!strcmp(io.channel, "LongFast") && !strcmp(io.firmware, "2.6.11"));
     CHECK(!mesh_unpack_info(p, 10, &io));
     mesh_node_t nd = {0x07B07003, "TBOT", "", 1795000000, -11, 3, 54}, no;

@@ -57,7 +57,7 @@ static void boot_report(void)
     /* Give a computer up to 3 s to open the port so the boot log is not lost. */
     usb_pico_wait_terminal(3000);
     printf("\n");
-    LOG_I(TAG, "Pico PDA firmware %s (%s %s), board %s", PDA_VERSION, __DATE__, __TIME__,
+    LOG_I(TAG, "Almanac firmware %s (%s %s), board %s", PDA_VERSION, __DATE__, __TIME__,
           PICO_BOARD);
     pwr_report_boot();
     int failed = pwr_take_failed_attempt();

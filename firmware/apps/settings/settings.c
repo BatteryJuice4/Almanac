@@ -59,7 +59,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      UI_F_CENTER,
      {0, 222, 240, 11},
-     "Pico PDA - Phase 7 preview",
+     "Almanac - Phase 8 preview",
      &ui_font_small,
      0,
      NULL},

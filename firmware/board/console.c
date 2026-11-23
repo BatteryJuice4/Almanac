@@ -185,7 +185,7 @@ static void cmd_bt(int argc, char **argv)
 {
     const char *sub = argv[1];
     if (!strcmp(sub, "on")) {
-        hal_bt_on(argc > 2 ? argv[2] : "Pico PDA");
+        hal_bt_on(argc > 2 ? argv[2] : "Almanac");
     } else if (!strcmp(sub, "off")) {
         hal_bt_off();
     } else if (!strcmp(sub, "scan")) {

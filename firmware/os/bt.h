@@ -3,7 +3,7 @@
  *
  * "bt.on" (OS settings) is the user's choice; deep sleep turns the radio off without
  * changing it, and bt_init() turns it back on at start (cold boot, or waking from deep
- * sleep, which restarts the OS). "bt.name" is what other Pico PDAs show when beaming.
+ * sleep, which restarts the OS). "bt.name" is what other Almanacs show when beaming.
  * "bt.kbd" is the paired keyboard ("aa:bb:cc:dd:ee:ff TYPE NAME"); its pairing keys are
  * kept by the Bluetooth stack.
  */
@@ -14,7 +14,7 @@
 
 #include "hal.h"
 
-#define BT_DEFAULT_NAME "Pico PDA"
+#define BT_DEFAULT_NAME "Almanac"
 
 void bt_init(void);
 bool bt_enabled(void);

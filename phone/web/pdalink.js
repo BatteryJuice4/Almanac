@@ -137,7 +137,7 @@ export class Reassembler {
 
 // ---- Web Bluetooth transport ----
 
-// Asks the user to pick a Pico PDA, connects, and returns a transport. The first request
+// Asks the user to pick an Almanac, connects, and returns a transport. The first request
 // makes Chrome pair (the PDA must be in Settings > Bluetooth > Pair Phone the first time).
 export async function webBluetoothTransport({ onDisconnect } = {}) {
   const device = await navigator.bluetooth.requestDevice({

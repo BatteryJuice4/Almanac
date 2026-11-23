@@ -486,8 +486,8 @@ int main(int argc, char **argv)
     CHECK_EQ(dbk_db_add(&x, "Board, meeting; agenda", "line1\nline2"), 0);
     CHECK_EQ(dbk_db_save(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
-    CHECK(!strncmp(out, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pico PDA//Date Book//EN\r\n",
-                   65));
+    CHECK(!strncmp(out, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Almanac//Date Book//EN\r\n",
+                   64));
     CHECK(strstr(out, "DTSTART;VALUE=DATE:20261124\r\nDTEND;VALUE=DATE:20261125\r\n"));
     CHECK(strstr(out, "SUMMARY:Board\\, meeting\\; agenda\r\nDESCRIPTION:line1\\nline2\r\n"));
     CHECK(strstr(out, "RRULE:FREQ=MONTHLY;BYDAY=2TU;UNTIL=20270630\r\n"));

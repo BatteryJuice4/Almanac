@@ -1,4 +1,4 @@
-# Pico PDA
+# Almanac
 
 A DIY handheld PDA in the spirit of the classic 1-bit stylus PDAs, built on the Raspberry Pi
 RP2350. See `CLAUDE.md` for goals, hardware, rules, and the roadmap.

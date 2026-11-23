@@ -6,7 +6,7 @@
  * last change (so a dead battery loses seconds of typing at most); there is no Save
  * button. Clearing a memo's text deletes it. A memo too big for the editor (copied in
  * from a PC) opens read-only so it is never cut short. Record > Beam Memo sends the memo
- * to another Pico PDA; a memo beamed here is saved as a new memo and opened.
+ * to another Almanac; a memo beamed here is saved as a new memo and opened.
  */
 #include "apps/memo/memo.h"
 

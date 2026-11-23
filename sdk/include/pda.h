@@ -1,5 +1,5 @@
 /*
- * pda.h — the Pico PDA app API, version 1.
+ * pda.h — the Almanac app API, version 1.
  *
  * STATUS: v1 FROZEN (2026-11-20). Implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without

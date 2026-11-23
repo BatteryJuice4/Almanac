@@ -258,10 +258,10 @@ int hal_exp_uart_read(uint8_t *buf, int cap);
 /*
  * Same radio chip as Wi-Fi; the chip is powered while either is on. The user's On/Off
  * choice is kept by os/bt.c; deep sleep turns Bluetooth off like Wi-Fi. While on, the
- * device can be found by other Pico PDAs (it advertises the beam service under `name`)
+ * device can be found by other Almanacs (it advertises the beam service under `name`)
  * and receives beams.
  *
- * Beaming moves one object of up to HAL_BT_BEAM_MAX bytes between two Pico PDAs; what the
+ * Beaming moves one object of up to HAL_BT_BEAM_MAX bytes between two Almanacs; what the
  * bytes mean is os/beam.c's business. There is one beam buffer, holding either the beam
  * being sent or the one received; while it is taken, incoming beams are answered "busy".
  * To send: hal_bt_beam_buffer() reserves it, fill it, hal_bt_beam_send(); HAL_BT_EV_SENT
@@ -340,7 +340,7 @@ enum {
 typedef struct {
     uint8_t addr[6];
     uint8_t addr_type;
-    bool pda;      /* advertises the beam service: a Pico PDA that can receive */
+    bool pda;      /* advertises the beam service: an Almanac that can receive */
     bool keyboard; /* advertises the HID service and is not a mouse or game pad */
     int16_t rssi;
     char name[HAL_BT_NAME_MAX + 1]; /* "" when it gave none */
@@ -350,7 +350,7 @@ typedef struct {
 void hal_bt_on(const char *name);
 void hal_bt_off(void);
 int hal_bt_state(void);
-/* Looks around for a few seconds, then HAL_BT_EV_SCAN. pda_only: only Pico PDAs. */
+/* Looks around for a few seconds, then HAL_BT_EV_SCAN. pda_only: only Almanacs. */
 void hal_bt_scan(bool pda_only);
 int hal_bt_devices(hal_bt_dev_t *out, int cap); /* last scan, strongest first */
 /* Reserves the beam buffer (HAL_BT_BEAM_MAX bytes); NULL while it is taken. */

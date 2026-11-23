@@ -203,7 +203,7 @@ static void update_title(void)
         return;
     }
     char title[96];
-    snprintf(title, sizeof(title), "Pico PDA sim — %s — backlight %d%%",
+    snprintf(title, sizeof(title), "Almanac sim — %s — backlight %d%%",
              s_panel_color ? "color" : "mono", s_backlight);
     SDL_SetWindowTitle(s_window, title);
 }
@@ -214,7 +214,7 @@ bool sim_window_open(void)
         LOG_E(TAG, "SDL_Init: %s", SDL_GetError());
         return false;
     }
-    s_window = SDL_CreateWindow("Pico PDA sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+    s_window = SDL_CreateWindow("Almanac sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                 HAL_LCD_WIDTH * g_sim.zoom, HAL_LCD_HEIGHT * g_sim.zoom, 0);
     if (!s_window) {
         LOG_E(TAG, "SDL_CreateWindow: %s", SDL_GetError());
@@ -954,7 +954,7 @@ void sim_wifi_set_range(bool in_range)
 }
 
 /* ---- Bluetooth (simulated) --------------------------------------------------------------
- * Four made-up devices; "Sam's PDA" is another Pico PDA that takes beams, "Travel
+ * Four made-up devices; "Sam's PDA" is another Almanac that takes beams, "Travel
  * Keyboard" a keyboard that can pair. Results are posted at once. Scripts can move the
  * other PDA away, make it busy, and hand this device a beam (sim_bt_receive) or read the
  * last one sent (sim_bt_last_sent); and make the keyboard type, sleep or wake. */

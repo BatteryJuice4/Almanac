@@ -1,4 +1,4 @@
-# Pico PDA desktop simulator
+# Almanac desktop simulator
 
 Runs the same `firmware/os`, `firmware/ui`, and `firmware/apps` code as the device, with
 an SDL2 implementation of the HAL (`firmware/hal/hal.h`).
@@ -80,7 +80,7 @@ of earlier input.
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
 | `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
-| `bt away` / `bt near` / `bt busy` | The simulated other Pico PDA ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
+| `bt away` / `bt near` / `bt busy` | The simulated other Almanac ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
 | `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |
 | `bt receive KIND TITLE WORDS...` | "Sam's PDA" beams a record here: KIND is `memo`, `contact`, `event` or `todo`, TITLE one word (`\s` for spaces), the body as in `putfile`. Fails if this device would refuse it (Bluetooth off, or a beam already waiting) |
 | `bt sent KIND WORDS...` | Fail unless the last beam sent was KIND and its body contains WORDS (as in `putfile`) |

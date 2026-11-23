@@ -4,7 +4,7 @@
  *
  * Writing on the list goes into Look Up, which jumps to the first matching name. Every
  * change is saved at once to data/contacts.vcf (addr_db.c). Record > Beam Address sends
- * the card to another Pico PDA; a card beamed here is added and opened.
+ * the card to another Almanac; a card beamed here is added and opened.
  */
 #include "apps/address/address.h"
 

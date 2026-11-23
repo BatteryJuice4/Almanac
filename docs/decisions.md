@@ -2,6 +2,18 @@
 
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
+## 2026-11-22 — Product name: "Almanac" (placeholder)
+
+- "Pico PDA" is dropped because "Pico" and "Raspberry Pi" are Raspberry Pi Ltd trademarks.
+  The user chose **Almanac** as the placeholder (other candidates: Octavo, Jotter,
+  Sextant). Trademark clearance is still to do (`docs/licensing.md`).
+- Changed everywhere users see it: UI text, the Bluetooth default name, USB strings
+  (SCSI vendor "Almanac "), the Web Bluetooth page, the simulator window, docs and the
+  SDK. Calendar files now say `PRODID:-//Almanac//...` and new event UIDs end
+  `@almanac`; files written before keep working.
+- Unchanged: the repo folder, code identifiers (`EXP_VENDOR_PICO_PDA`, `pda_*`),
+  `pda.uf2`, protocol keywords (`PDA-LINK`) and older entries in this log.
+
 ## 2026-11-21 — Phase 8: Meshtastic client (PDA side)
 
 - **Our own UART bridge protocol, version 1** (`docs/meshtastic.md`): frames with a 0xAA
@@ -91,7 +103,7 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Coexistence with beaming:** BTstack now has 2 connection slots and 2 GATT clients
   (keyboard + beam), +1.3 KB SRAM. Bonding (and MITM) is asked for only while a keyboard
   pairs, so beams still leave no keys behind. The IO capability changed from "no input
-  no output" to "display only": two Pico PDAs still pair "just works".
+  no output" to "display only": two Almanacs still pair "just works".
 - **Reconnecting:** while Bluetooth is on and the keyboard is not connected, the
   controller's filter list waits for it, scanning 30 ms every 1.28 s (~2% duty). This
   costs current while Bluetooth is on; deep sleep turns Bluetooth off as before.
@@ -138,7 +150,7 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 
 ## 2026-11-20 — Phase 7 Bluetooth, first use: beaming
 
-- **Order of uses (user, 2026-11-20):** beaming between Pico PDAs first, then a wireless
+- **Order of uses (user, 2026-11-20):** beaming between Almanacs first, then a wireless
   keyboard, then a phone link, and others later.
 - **Memory rule (user):** if the firmware needs more SRAM than the Pico 2 W, the
   Pimoroni Pico Plus 2 (test boards) or the final product has, then find another way:

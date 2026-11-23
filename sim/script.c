@@ -1012,7 +1012,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "bt") == 0 && argc == 2 &&
         (!strcmp(argv[1], "away") || !strcmp(argv[1], "near") || !strcmp(argv[1], "busy"))) {
-        /* the other Pico PDA leaves, comes back, or is busy with another beam */
+        /* the other Almanac leaves, comes back, or is busy with another beam */
         sim_bt_peer(argv[1][0] != 'a', argv[1][1] == 'u');
         return SCRIPT_CONTINUE;
     }

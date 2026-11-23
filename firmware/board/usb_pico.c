@@ -87,8 +87,8 @@ static const uint8_t s_config[CONFIG_LEN] = {
 static char s_serial[PICO_UNIQUE_BOARD_ID_SIZE_BYTES * 2 + 1];
 
 static const char *const s_strings[STR_COUNT] = {
-    [STR_MANUF] = "Pico PDA",       [STR_PRODUCT] = "Pico PDA", [STR_SERIAL] = s_serial,
-    [STR_CDC] = "Pico PDA console", [STR_RESET] = "Reset",      [STR_MSC] = "Pico PDA data",
+    [STR_MANUF] = "Almanac",       [STR_PRODUCT] = "Almanac", [STR_SERIAL] = s_serial,
+    [STR_CDC] = "Almanac console", [STR_RESET] = "Reset",      [STR_MSC] = "Almanac data",
 };
 
 const uint8_t *tud_descriptor_device_cb(void)
@@ -205,7 +205,7 @@ void tud_msc_inquiry_cb(uint8_t lun, uint8_t vendor_id[8], uint8_t product_id[16
                         uint8_t product_rev[4])
 {
     (void)lun;
-    memcpy(vendor_id, "PicoPDA ", 8);
+    memcpy(vendor_id, "Almanac ", 8);
     memcpy(product_id, "Data            ", 16);
     memcpy(product_rev, "1.0 ", 4);
 }

@@ -38,7 +38,7 @@ check phone_bt_paired_$THEME
 phone send hello client=Chrome\son\sPixel\s8
 wait 50
 phone expect status: ok
-phone expect name: Pico PDA
+phone expect name: Almanac
 phone expect sync: closed
 phone send time utc=1795000000
 wait 50

@@ -1,6 +1,6 @@
 # PDA SDK
 
-Third-party apps for the Pico PDA are written in **Lua 5.4** and run in a sandbox on the
+Third-party apps for the Almanac are written in **Lua 5.4** and run in a sandbox on the
 device. Native apps (C, later Rust or WebAssembly) will use the same API through the C
 header [`include/pda.h`](include/pda.h). The Lua `pda` module below is a thin layer over
 that header, so the two stay in step.

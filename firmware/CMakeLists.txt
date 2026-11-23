@@ -108,7 +108,7 @@ pico_btstack_make_gatt_header(pda PRIVATE ${CMAKE_CURRENT_LIST_DIR}/board/bt/pda
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)
 pico_enable_stdio_usb(pda 0) # board/usb_pico.c has its own CDC stdio driver
 pico_enable_stdio_uart(pda 0)
-pico_set_program_name(pda "Pico PDA")
+pico_set_program_name(pda "Almanac")
 pico_set_program_version(pda "${PDA_GIT_VERSION}")
 pico_add_extra_outputs(pda)
 

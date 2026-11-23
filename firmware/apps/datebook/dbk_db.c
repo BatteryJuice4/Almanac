@@ -1549,7 +1549,7 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
         e.zone = (uint8_t)(z < 0 ? DBK_ZONE_FLOAT : z);
     }
     char uid[48];
-    snprintf(uid, sizeof(uid), "%08lx-%04x@pico-pda", (unsigned long)hal_rtc_get(),
+    snprintf(uid, sizeof(uid), "%08lx-%04x@almanac", (unsigned long)hal_rtc_get(),
              (unsigned)((s.seq++ * 7919u + (unsigned)s.n) & 0xffffu));
     if (!set_texts(&e, uid, summary, note, "")) {
         return -1;
@@ -1858,7 +1858,7 @@ int dbk_db_save(void)
         vt_put_raw(&w, "BEGIN", "VCALENDAR");
         if (!s.has_version) {
             vt_put_raw(&w, "VERSION", "2.0");
-            vt_put_raw(&w, "PRODID", "-//Pico PDA//Date Book//EN");
+            vt_put_raw(&w, "PRODID", "-//Almanac//Date Book//EN");
         }
         int ci = 0;
         for (int i = 0; i < s.n; i++) {
@@ -2033,7 +2033,7 @@ int dbk_db_export(int i, char *out, int cap)
     fs_writer_open_mem(&w, out, cap);
     vt_put_raw(&w, "BEGIN", "VCALENDAR");
     vt_put_raw(&w, "VERSION", "2.0");
-    vt_put_raw(&w, "PRODID", "-//Pico PDA//Beam//EN");
+    vt_put_raw(&w, "PRODID", "-//Almanac//Beam//EN");
     const zone_t *z = zone_at(s.ev[i].zone);
     if (z && z->known) {
         write_vtimezone(&w, z); /* the receiver may not know this zone */
@@ -2258,7 +2258,7 @@ int dbk_db_import(const char *text, int len, char *uid_out, int uid_cap)
         } else {
             vt_put_raw(&w, "BEGIN", "VCALENDAR");
             vt_put_raw(&w, "VERSION", "2.0");
-            vt_put_raw(&w, "PRODID", "-//Pico PDA//Date Book//EN");
+            vt_put_raw(&w, "PRODID", "-//Almanac//Date Book//EN");
         }
         s_imp_depth = 0;
         each_line(text, len, imp_write, &o);

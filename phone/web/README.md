@@ -1,6 +1,6 @@
-# Pico PDA Sync page (Web Bluetooth)
+# Almanac Sync page (Web Bluetooth)
 
-`index.html` syncs a Pico PDA with Chrome over Bluetooth LE, using the PDA Link protocol
+`index.html` syncs an Almanac with Chrome over Bluetooth LE, using the PDA Link protocol
 (`docs/link.md`, code in `pdalink.js`). It sets the PDA's clock, sends it a note, and lists,
 shows, adds, replaces, deletes and downloads memos, contacts, events and to-dos.
 

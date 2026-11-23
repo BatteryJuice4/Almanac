@@ -1,5 +1,5 @@
 /*
- * beam.c — beaming records between Pico PDAs (see beam.h, docs/beam.md).
+ * beam.c — beaming records between Almanacs (see beam.h, docs/beam.md).
  */
 #include "os/beam.h"
 
@@ -176,9 +176,9 @@ static ui_form_t s_form = {.title = s_form_title, .widgets = s_w, .count = 6, .d
 static void list_note(ui_form_t *f)
 {
     (void)f;
-    if (s_list.count == 0 && !strcmp(s_status, "No Pico PDAs found.")) {
+    if (s_list.count == 0 && !strcmp(s_status, "No Almanacs found.")) {
         ui_color_t c = ui_role(UI_ROLE_TEXT);
-        ui_text_draw(&ui_font_std, 12, 46, "Check that the other Pico PDA is", c);
+        ui_text_draw(&ui_font_std, 12, 46, "Check that the other Almanac is", c);
         ui_text_draw(&ui_font_std, 12, 60, "nearby, with Bluetooth on.", c);
     }
 }
@@ -198,7 +198,7 @@ static void scan_done(void)
     s_list.top = 0;
     s_list.sel = s_list.count > 0 ? 0 : -1;
     if (s_list.count == 0) {
-        snprintf(s_status, sizeof(s_status), "No Pico PDAs found.");
+        snprintf(s_status, sizeof(s_status), "No Almanacs found.");
     } else {
         snprintf(s_status, sizeof(s_status), "Pick one and tap Send.");
     }
@@ -223,7 +223,7 @@ static void start_scan(void)
 {
     s_list.count = 0;
     s_list.sel = -1;
-    snprintf(s_status, sizeof(s_status), "Looking for Pico PDAs...");
+    snprintf(s_status, sizeof(s_status), "Looking for Almanacs...");
     hal_bt_scan(true);
 }
 

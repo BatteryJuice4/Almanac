@@ -1,5 +1,5 @@
 /*
- * beam.h — sending a record to another Pico PDA over Bluetooth, and receiving one.
+ * beam.h — sending a record to another Almanac over Bluetooth, and receiving one.
  *
  * Wire format (docs/beam.md): a short text header, a blank line, then the record in the
  * same open format the app stores (a memo's Markdown, ...). Each kind of record is
@@ -27,7 +27,7 @@ typedef bool (*beam_store_fn)(const char *body, int len);
 void beam_register(beam_kind_t kind, const os_app_t *app, beam_store_fn store);
 
 /*
- * Beam UI: turns Bluetooth on if the user agrees, looks for Pico PDAs, lets the user pick
+ * Beam UI: turns Bluetooth on if the user agrees, looks for Almanacs, lets the user pick
  * one and sends. Modal; `body` must stay valid until it returns. True if it was sent.
  */
 bool beam_send(beam_kind_t kind, const char *title, const char *body, int len);

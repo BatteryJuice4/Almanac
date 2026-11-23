@@ -14,7 +14,7 @@ tap 99 28                   # On
 wait 50
 bt radio on
 tap 228 51                  # the name field, at its end
-type \s2\n                  # "Pico PDA 2"
+type \s2\n                  # "Almanac 2"
 tap 72 224                  # Look
 wait 50
 check bt_nearby_$THEME

@@ -2,8 +2,8 @@
  * bluetooth — the Bluetooth screen, opened from Settings.
  *
  * On/Off is the user's choice (os/bt.h) and stays as set when this screen is left. The
- * name is what other Pico PDAs show when beaming. While on, Look lists the Bluetooth
- * devices nearby; Pico PDAs (which can receive beams) and keyboards are marked. Tapping a
+ * name is what other Almanacs show when beaming. While on, Look lists the Bluetooth
+ * devices nearby; Almanacs (which can receive beams) and keyboards are marked. Tapping a
  * keyboard pairs it (one keyboard at a time). Pair Phone lets a phone (the companion app
  * or the Web Bluetooth sync page, docs/link.md) pair; Forget unpairs either.
  */
@@ -83,12 +83,12 @@ static ui_form_t s_form = {.title = "Bluetooth",
                            .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
                            .draw = list_note};
 
-/* Name on the left; "Pico PDA" or "Keyboard" tag and signal bars on the right. */
+/* Name on the left; "Almanac" or "Keyboard" tag and signal bars on the right. */
 static void draw_dev(int index, ui_rect_t r, bool selected)
 {
     const hal_bt_dev_t *d = &s_devs[index];
     ui_color_t fg = ui_role(selected ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
-    const char *tag = d->pda ? "Pico PDA" : d->keyboard ? "Keyboard" : NULL;
+    const char *tag = d->pda ? "Almanac" : d->keyboard ? "Keyboard" : NULL;
     int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
     ui_text_draw_trunc(&ui_font_std, r.x + 2, ty, d->name[0] ? d->name : "(no name)",
                        r.w - (tag ? 70 : 22), fg);
@@ -149,7 +149,7 @@ static void sync(void)
         snprintf(s_status, sizeof(s_status), "Beaming...");
         break;
     default:
-        snprintf(s_status, sizeof(s_status), "On. Other Pico PDAs can beam to this one.");
+        snprintf(s_status, sizeof(s_status), "On. Other Almanacs can beam to this one.");
         break;
     }
 
@@ -328,7 +328,7 @@ static void pair_phone(void)
     char line[48];
     snprintf(line, sizeof(line), "connect to \"%.24s\".", bt_name());
     bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
-    pair_say("On the phone, open the Pico PDA app", "or the sync page in Chrome, then", line);
+    pair_say("On the phone, open the Almanac app", "or the sync page in Chrome, then", line);
     hal_bt_phone_pair(true);
 
     int result = HAL_BT_E_FAILED;

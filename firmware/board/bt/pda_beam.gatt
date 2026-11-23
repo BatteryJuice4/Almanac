@@ -1,4 +1,4 @@
-// pda_beam.gatt — GATT database of a Pico PDA (board/bt_pico.c). docs/beam.md describes
+// pda_beam.gatt — GATT database of an Almanac (board/bt_pico.c). docs/beam.md describes
 // the beam service. The UUIDs are our own, made up for this project.
 PRIMARY_SERVICE, GAP_SERVICE
 CHARACTERISTIC, GAP_DEVICE_NAME, READ | DYNAMIC,

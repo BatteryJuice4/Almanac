@@ -1,6 +1,6 @@
 # Selling the device: licensing and certification checklist
 
-Things that could stop the Pico PDA from being **sold commercially**, and what each one
+Things that could stop the Almanac from being **sold commercially**, and what each one
 needs. Keep this up to date: when a library, radio, file format, logo or name is added,
 check it here as well as in `docs/third-party.md` (which lists the licenses one by one).
 
@@ -48,7 +48,7 @@ firmware, and the cyw43-driver `LICENSE.RP` notice.
 | Item | Status | Notes |
 |---|---|---|
 | Palm, Palm OS, Graffiti, HotSync, Springboard | ✅ | Not used in the name, UI or code (CLAUDE.md §9). Keep it that way: "Beam" is a generic word, but avoid "HotSync" and "Springboard" in the UI. |
-| **"Pico" in the product name** | ⚠️ **verify** | "Raspberry Pi" and very probably "Pico" (for its boards) are Raspberry Pi Ltd trademarks. "Pico PDA" is fine as a project name, but **a product sold under that name may need permission** or a different name. Raspberry Pi runs a "Powered by Raspberry Pi" program for products built on its chips. Check its trademark rules before choosing the product name and packaging. |
+| **Product name** | ⚠️ **verify** | The working name was "Pico PDA"; "Raspberry Pi" and very probably "Pico" (for its boards) are Raspberry Pi Ltd trademarks, so it was dropped (2026-11-22). The placeholder is now **"Almanac"**, which has **not been checked**: it is a common word and other products use it, so search trademarks in each sale region (software, electronics classes) before release. Saying the device is built on the RP2350 is fine factually; Raspberry Pi's "Powered by Raspberry Pi" program and trademark rules cover how that may be shown on packaging. The repository folder (`Pico-PDA`), some code identifiers (`EXP_VENDOR_PICO_PDA`) and file names still say Pico; users do not see them. |
 | "Meshtastic" | ⚠️ **verify** | A trademark of the Meshtastic project. Saying "works with Meshtastic" or "Meshtastic-compatible" on a product needs their guidelines checked. |
 | Fonts, icons, sounds | ✅ | All original (`assets/`), drawn natively. Never import Palm or other proprietary assets. |
 
@@ -56,7 +56,7 @@ firmware, and the cyw43-driver `LICENSE.RP` notice.
 
 | Item | Status | Notes |
 |---|---|---|
-| `pool.ntp.org` (Set Clock over Wi-Fi) | ⚠️ | The NTP Pool asks makers of commercial devices to get a **vendor zone** (e.g. `picopda.pool.ntp.org`) rather than hard-coding `pool.ntp.org`. Request one before release and change `SNTP_SERVER` in `board/wifi_pico.c`. |
+| `pool.ntp.org` (Set Clock over Wi-Fi) | ⚠️ | The NTP Pool asks makers of commercial devices to get a **vendor zone** (e.g. `almanac.pool.ntp.org`) rather than hard-coding `pool.ntp.org`. Request one before release and change `SNTP_SERVER` in `board/wifi_pico.c`. |
 
 ## Before the first sale
 
@@ -68,6 +68,6 @@ firmware, and the cyw43-driver `LICENSE.RP` notice.
 - [ ] Own USB PID.
 - [ ] Bluetooth SIG declaration filed.
 - [ ] FCC/CE and other regional testing done for the device, and for the LoRa module if sold.
-- [ ] Product name and trademark use checked ("Pico", "Meshtastic", "Bluetooth", "Wi-Fi", microSD logo).
+- [ ] Product name and trademark use checked ("Almanac", "Meshtastic", "Bluetooth", "Wi-Fi", microSD logo).
 - [ ] NTP vendor zone.
 - [ ] Battery, RoHS, WEEE and safety paperwork.

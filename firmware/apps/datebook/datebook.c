@@ -8,7 +8,7 @@
  *
  * Every change is saved at once to data/datebook.ics (dbk_db.c), and the system alarm is
  * re-armed for the next reminder. Event Details > Record > Beam Event sends the event to
- * another Pico PDA; an event beamed here is added and its day shown.
+ * another Almanac; an event beamed here is added and its day shown.
  */
 #include "apps/datebook/datebook.h"
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pico PDA Sync</title>
+<title>Almanac Sync</title>
 <!-- The PDA Link page (docs/link.md): set the PDA's clock, send it a note, and sync memos,
      contacts, events and to-dos over Web Bluetooth. Needs Chrome (Android, desktop) and a
      secure origin: https:// or http://localhost (phone/web/README.md). -->
@@ -61,8 +61,8 @@ small { color: var(--muted); }
 </head>
 <body>
 <main>
-  <h1>Pico PDA Sync</h1>
-  <p class="lead">Sync a Pico PDA with this browser over Bluetooth.</p>
+  <h1>Almanac Sync</h1>
+  <p class="lead">Sync an Almanac with this browser over Bluetooth.</p>
 
   <section id="connect-box">
     <h2>Connect</h2>
@@ -182,7 +182,7 @@ $("connect").onclick = () => run(async () => {
   transport = await webBluetoothTransport({ onDisconnect: () => setConnected(false) });
   link = new PdaLink(transport, "Chrome sync page");
   const h = await link.hello();
-  setConnected(true, h.name || transport.name || "Pico PDA");
+  setConnected(true, h.name || transport.name || "Almanac");
   showTime(h.time);
   if (h.sync === "open") setSyncing(true);
 }).finally(() => { if (!link) $("status").textContent = "Not connected."; });
@@ -289,7 +289,7 @@ $("download").onclick = () => run(async () => {
              : parts.join("");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
-  a.download = `pico-pda-${kind}s.${EXT[kind]}`;
+  a.download = `almanac-${kind}s.${EXT[kind]}`;
   a.click();
   URL.revokeObjectURL(a.href);
 });

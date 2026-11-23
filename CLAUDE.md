@@ -1,6 +1,8 @@
-# CLAUDE.md — Pico PDA
+# CLAUDE.md — Almanac
 
 A DIY handheld PDA in the spirit of the Palm IIIxe, built on the Raspberry Pi RP2350.
+**Almanac** is a placeholder product name (it replaced "Pico PDA", 2026-11-22; see
+`docs/licensing.md`). Users see "Almanac"; the repo folder and some identifiers still say Pico.
 This file tells Claude Code what the project is, how it is built, the rules to follow,
 and the order the work should happen in. Keep it up to date as decisions are made.
 
@@ -365,7 +367,7 @@ Each phase lists what "done" means. Check boxes as they are completed.
       by themselves; console `wifi ...`.
       Untested on hardware.) Bluetooth LE: BTstack (`board/bt_pico.c`, BLE only, shares
       the chip and radio task with Wi-Fi), saved On/Off and name (`os/bt.c`), Settings ▸
-      Bluetooth screen (`apps/bluetooth`), **beaming between Pico PDAs** (`os/beam.c`,
+      Bluetooth screen (`apps/bluetooth`), **beaming between Almanacs** (`os/beam.c`,
       protocol in `docs/beam.md`; memos, contacts, events and to-do items from each
       app's Record menu), `tests/ui/{bluetooth,beam}.txt`, console `bt ...`. Untested
       on hardware. **Wireless keyboard**: one BLE keyboard (HID over GATT, boot protocol)
@@ -452,6 +454,7 @@ Resolved:
 - Do **not** copy Palm OS source, ROMs, fonts, icons, sounds, or Graffiti stroke tables.
   Recreate the **style** with original artwork and code.
 - Do not use "Palm," "Palm OS," or "Graffiti" in the product name, UI, or code identifiers.
+  Likewise keep "Pico" and "Raspberry Pi" out of the product name and UI (trademarks).
 - PumpkinOS and rePalm may be studied for behavior, but check licenses before reusing
   any code, and never reuse Palm ROM content.
 - Third-party libraries must have licenses compatible with the project

@@ -1,6 +1,6 @@
-# Beaming between Pico PDAs
+# Beaming between Almanacs
 
-Beaming sends one record (a memo, contact, event or to-do) from one Pico PDA to another
+Beaming sends one record (a memo, contact, event or to-do) from one Almanac to another
 over Bluetooth Low Energy, the way older PDAs beamed over infrared. Version 1 is
 described here. Change it only in ways older devices ignore (see "Compatibility").
 
@@ -15,7 +15,7 @@ records (`addr_db_export/import`, `dbk_db_export/import`, `todo_db_format/parse`
 - **Sending:** Memo Pad ▸ Record ▸ Beam Memo, Address (a card's view or edit screen) ▸
   Record ▸ Beam Address, Date Book's Event Details ▸ Record ▸ Beam Event, To Do's item
   form ▸ Record ▸ Beam Item. If Bluetooth is off, the app offers to
-  turn it on. It then lists the Pico PDAs nearby, the user picks one and taps Send. The
+  turn it on. It then lists the Almanacs nearby, the user picks one and taps Send. The
   sender reports "Sent" once the other device has the whole record, before its user
   answers.
 - **Receiving:** while Bluetooth is on, any app can be interrupted by "Accept the memo

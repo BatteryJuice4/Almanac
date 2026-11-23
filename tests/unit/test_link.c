@@ -58,10 +58,10 @@ static void test_build(void)
     uint8_t buf[256];
     link_out_t o;
     link_reply_begin(&o, buf, sizeof(buf), true);
-    link_reply_header(&o, "name", "Pico\nPDA"); /* a newline would end the header */
+    link_reply_header(&o, "name", "My\nAlmanac"); /* a newline would end the header */
     link_reply_int(&o, "count", -3);
     int n = link_reply_end(&o, "hi", 2);
-    const char want[] = "PDA-LINK 1\nstatus: ok\nname: Pico PDA\ncount: -3\nlength: 2\n\nhi";
+    const char want[] = "PDA-LINK 1\nstatus: ok\nname: My Almanac\ncount: -3\nlength: 2\n\nhi";
     CHECK_EQ(n, (int)strlen(want));
     CHECK(!memcmp(buf, want, (size_t)n));
 

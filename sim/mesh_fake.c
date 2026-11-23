@@ -26,7 +26,7 @@ static int s_sent_n;
 static const mesh_info_t s_info = {.version = 1,
                                    .num = 0xA1B2C3D4,
                                    .short_name = "PDA1",
-                                   .long_name = "Pico PDA Radio",
+                                   .long_name = "Almanac Radio",
                                    .firmware = "2.6.11-bridge1",
                                    .channel = "LongFast",
                                    .region = 1};

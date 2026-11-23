@@ -1,4 +1,4 @@
-/* FatFs configuration for the Pico PDA: the R0.16 ffconf.h with changes marked "PDA". */
+/* FatFs configuration for the Almanac: the R0.16 ffconf.h with changes marked "PDA". */
 /*---------------------------------------------------------------------------/
 /  Configurations of FatFs Module
 /---------------------------------------------------------------------------*/

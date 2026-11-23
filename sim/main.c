@@ -1,4 +1,4 @@
-/* main.c — Pico PDA desktop simulator entry point. */
+/* main.c — Almanac desktop simulator entry point. */
 #include <errno.h>
 #include <ftw.h>
 #include <getopt.h>

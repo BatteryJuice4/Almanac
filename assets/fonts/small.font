@@ -1,5 +1,5 @@
 -- small: compact font for captions and labels, and the source of `large`
--- (tools/fontconv.py scales it 2x with edge smoothing). Original design for Pico PDA.
+-- (tools/fontconv.py scales it 2x with edge smoothing). Original design for Almanac.
 -- Cap height 7, x-height 5, descender 2, 1-pixel strokes.
 name small
 height 10

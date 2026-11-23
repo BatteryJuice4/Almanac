@@ -1,7 +1,7 @@
 # PDA Link — the phone and computer link protocol (version 1)
 
 A paired phone (the companion app, later) or a Chrome web page (Web Bluetooth,
-`phone/web/`) talks to a Pico PDA over Bluetooth LE with this protocol: it sets the clock,
+`phone/web/`) talks to an Almanac over Bluetooth LE with this protocol: it sets the clock,
 shows phone notifications, and syncs memos, contacts, events and to-dos. The PDA is the
 GATT server (peripheral); the phone or computer is the client.
 
@@ -20,7 +20,7 @@ device**. Reading or writing them from a device that is not paired makes the cli
 the user types on the phone. At other times the pairing is refused. One phone is paired
 at a time; pairing another replaces it.
 
-Every Pico PDA also advertises its beam service (`7d1b0001-…`, docs/beam.md), which is
+Every Almanac also advertises its beam service (`7d1b0001-…`, docs/beam.md), which is
 what a Web Bluetooth page filters on; the link service is listed in `optionalServices`.
 
 ## Packets

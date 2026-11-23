@@ -1,4 +1,4 @@
--- std: the standard text font. Original design for Pico PDA.
+-- std: the standard text font. Original design for Almanac.
 -- Cap height 10, x-height 7, descender 3, 1-pixel strokes.
 -- Format: see tools/fontconv.py. ': C @row' starts a glyph whose first row is `row`;
 -- unlisted rows are blank. '#' = ink, '.' = paper.

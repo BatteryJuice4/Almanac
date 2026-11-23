@@ -1,6 +1,6 @@
 /*
  * bt_pico.c — Bluetooth Low Energy (hal.h) on the CYW43439 through BTstack, and the beam
- * transport between Pico PDAs (docs/beam.md).
+ * transport between Almanacs (docs/beam.md).
  *
  * UNTESTED ON HARDWARE (no board available yet). Written against pico-sdk 2.3.1 and its
  * BTstack (v1.8). Settings in bt/btstack_config.h; GATT database in bt/pda_beam.gatt.
@@ -14,7 +14,7 @@
  * The beam buffer and the scan results are shared with the UI task under the same lock.
  *
  * While on, the device advertises the beam service (connectable, every ~1 s) with its
- * name in the scan response, so other Pico PDAs find it. Sending: connect, require an
+ * name in the scan response, so other Almanacs find it. Sending: connect, require an
  * encrypted link (LE Secure Connections, "just works", no bonding), find the beam
  * characteristic, write START / DATA... / END, disconnect. Receiving: the same writes
  * arrive in att_write(); a complete, intact beam posts HAL_BT_EV_RECEIVED.
@@ -94,7 +94,7 @@ static const uint8_t s_chr_uuid[16] = {0x7d, 0x1b, 0x00, 0x02, 0x5c, 0x3e, 0x4a,
 
 static volatile int s_state = HAL_BT_OFF;
 static bool s_want_on; /* radio task: the user turned Bluetooth on */
-static char s_name[HAL_BT_NAME_MAX + 1] = "Pico PDA";
+static char s_name[HAL_BT_NAME_MAX + 1] = "Almanac";
 
 /* Advertising: flags + our service UUID (little-endian); scan response: the name. */
 static uint8_t s_adv[3 + 18];
@@ -673,7 +673,7 @@ static void gatt_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16
         }
         if (s_tx.stage == 1) {
             if (!s_tx.have_svc) {
-                tx_fail(HAL_BT_E_NOT_FOUND); /* not a Pico PDA after all */
+                tx_fail(HAL_BT_E_NOT_FOUND); /* not an Almanac after all */
                 return;
             }
             s_tx.stage = 2;
@@ -798,7 +798,7 @@ static void scan_end(btstack_timer_source_t *t)
         const uint8_t *a = s_found[i].addr;
         LOG_I(TAG, "  %d. %02x:%02x:%02x:%02x:%02x:%02x %4d dBm %-24s%s", i + 1, a[0], a[1], a[2],
               a[3], a[4], a[5], s_found[i].rssi, s_found[i].name,
-              s_found[i].pda        ? " (Pico PDA)"
+              s_found[i].pda        ? " (Almanac)"
               : s_found[i].keyboard ? " (keyboard)"
                                     : "");
     }
@@ -1394,7 +1394,7 @@ void bt_pico_stack_init(void)
     radio_lock();
     l2cap_init();
     sm_init();
-    /* Display only: a keyboard asks for a passkey shown here; two Pico PDAs (both display
+    /* Display only: a keyboard asks for a passkey shown here; two Almanacs (both display
      * only) still pair "just works". Bonding only while a keyboard pairs. */
     sm_set_io_capabilities(IO_CAPABILITY_DISPLAY_ONLY);
     sm_set_authentication_requirements(AUTH_BEAM);
