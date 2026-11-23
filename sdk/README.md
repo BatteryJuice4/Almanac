@@ -7,7 +7,9 @@ that header, so the two stay in step.
 
 - API version: **1**, frozen (`pda.API_VERSION`, `PDA_API_VERSION`). An app declares the version it
   needs in its manifest; the device refuses apps that need a newer one.
-- Examples: [`examples/hello.pda`](examples/hello.pda) (a tour of the API) and
+- Examples: [`examples/hello.pda`](examples/hello.pda) (a tour of the API),
+  [`examples/tiles.pda`](examples/tiles.pda) (a sliding-tile puzzle: drawing, keys, saving
+  a game in files) and
   [`examples/crash.pda`](examples/crash.pda) (misbehaves on purpose; used by the tests).
 
 ## Packages
@@ -30,7 +32,8 @@ hello.pda/
   `name` is shown under the icon (keep it short); `api` is required.
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
-  launcher shows a generic icon.
+  launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
+  write each row's digits without spaces (PBM allows it), as `tiles.pda/icon.pbm` does.
 - Folders inside a package may go 3 levels deep.
 
 **Installing:** copy the folder into `PDA/apps/` on the microSD card, over USB sync (the
@@ -148,7 +151,7 @@ button pressed (1-based). `buttons` is `"OK"` (default) or `"Yes|No"` etc.; `kin
 
 ### Files
 
-Each app has a private folder for its own files (on internal flash; deleted with the
+Each app has a private folder for its own files (`PDA/appdata/<id>/` on the card; deleted with the
 app). Names: up to 31 characters of letters, digits, `.`, `-`, `_`; no folders.
 Writes are power-safe: a file holds the old or the new contents, never a mix.
 

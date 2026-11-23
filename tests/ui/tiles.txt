@@ -1,0 +1,29 @@
+# themes: both
+# Tiles (sdk/examples/tiles.pda), the Lua game: a shuffled 4x4 board, sliding a tile
+# into the gap by tapping it, 3x3, the game kept across runs, solving it (best score).
+settime 2026-11-19T09:00
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+usb connect
+usb eject
+wait 100
+check tiles_launcher_$THEME
+tap 200 180                 # Tiles
+wait 100
+check tiles_new_$THEME
+tap 95 42                   # the tile above the gap slides down
+check tiles_moved_$THEME
+key home                    # the game is saved...
+tap 200 180
+wait 100
+check tiles_moved_$THEME    # ...and back as it was
+key home
+putfile /sd/PDA/appdata/tiles/game.txt 3 5 1,2,3,4,5,6,7,0,8
+tap 200 180
+wait 100
+check tiles_almost_$THEME
+tap 180 172                 # the last tile: solved in 6 moves, the best yet
+check tiles_solved_$THEME
+tap 110 220                 # OK
+check tiles_best_$THEME
+tap 18 229                  # 3x3: a new game, the best is kept
+check tiles_small_$THEME

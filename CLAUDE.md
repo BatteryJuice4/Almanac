@@ -451,8 +451,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 ### Phase 4d — More built-in and Lua apps (original designs only, §9)
 - [ ] Sketch Pad: freehand drawing notes with the stylus, saved as images on the card.
-- [ ] A game in Lua (an original puzzle or a generic card game; not a copy of a specific
-      game), doubling as an SDK example.
+- [x] A game in Lua (an original puzzle or a generic card game; not a copy of a specific
+      game), doubling as an SDK example. (Done 2026-11-22: **Tiles**, a sliding-tile
+      puzzle (traditional, public domain), `sdk/examples/tiles.pda`, `tests/ui/tiles.txt`.
+      Installed by copying to the card like any Lua app.)
 - [ ] Expenses (date, amount, category; CSV export).
 - [ ] Reader: long `.txt` / `.md` files from the card with bookmarks.
 - [ ] World Clock (uses `os/tz.c`).
