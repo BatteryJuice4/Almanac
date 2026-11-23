@@ -49,6 +49,9 @@ const os_app_t *os_home(void);
  * HAL_USB_HOST switches to it from any app. */
 void os_set_sync_app(const os_app_t *app);
 
+/* What the Find soft button runs (apps/find), outside modal dialogs only. */
+void os_set_find(void (*fn)(void));
+
 /* Binds a button (app buttons, the Calc soft button) to an app it launches. */
 void os_bind_key(evt_key_t key, const os_app_t *app);
 

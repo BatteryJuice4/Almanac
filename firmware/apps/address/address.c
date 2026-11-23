@@ -14,6 +14,7 @@
 #include "apps/address/addr_db.h"
 #include "apps/icons.h"
 #include "os/beam.h"
+#include "os/find.h"
 #include "ui/form.h"
 
 #define TAG "address"
@@ -585,6 +586,7 @@ static void delete_card(void)
 /* ---- App ------------------------------------------------------------------------------- */
 
 static bool s_open_last; /* a card was just beamed here: open it at start */
+static int s_find_open = -1; /* a card picked in Find: open it at start */
 
 static int fill_card(char *out, int cap, void *ctx)
 {
@@ -626,6 +628,39 @@ void address_beam_setup(void)
     beam_register(BEAM_CONTACT, &address_app, address_receive);
 }
 
+/* ---- Find ---- */
+
+static void address_search(const char *text, find_hit_fn hit, void *ctx)
+{
+    if (!addr_db_init() || addr_db_load() < 0) {
+        return;
+    }
+    for (int pos = 0; pos < addr_db_count(); pos++) { /* in list order */
+        int rec = addr_db_sorted(pos);
+        for (int f = 0; f < ADDR_EDIT_FIELDS; f++) {
+            if (find_match(addr_db_field(rec, f), text)) {
+                char name[48];
+                addr_db_name(rec, name, sizeof(name));
+                if (!hit(ctx, name, rec)) {
+                    return;
+                }
+                break;
+            }
+        }
+    }
+}
+
+static void address_find_open(int ref)
+{
+    s_find_open = ref;
+}
+
+void address_find_setup(void)
+{
+    static const find_source_t src = {"Addresses", &address_app, address_search, address_find_open};
+    find_register(&src);
+}
+
 static void address_start(void)
 {
     for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
@@ -638,7 +673,11 @@ static void address_start(void)
     }
     addr_db_load();
     s_table.top = 0;
-    if (s_open_last && addr_db_count() > 0) {
+    int pick = s_find_open;
+    s_find_open = -1;
+    if (pick >= 0 && pick < addr_db_count()) {
+        show_view(pick);
+    } else if (s_open_last && addr_db_count() > 0) {
         show_view(addr_db_count() - 1); /* appended: the last card in the file */
     } else {
         show_list(-1);

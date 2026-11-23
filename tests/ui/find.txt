@@ -1,0 +1,54 @@
+# themes: both
+# Find (os/find.h, apps/find): the soft button asks for a word over the open app; Cancel
+# leaves the app as it was. OK saves the app's work, lists the matches in every app
+# (any letter case) under each app's name, and tapping one opens it in its app. No
+# matches; Find Again; Cancel goes back to the app Find was started from.
+settime 2026-11-19T09:00
+key app2
+tap 214 229                 # Address: a card whose company matches
+type Okafor
+type \n
+type Ada
+tap 150 59
+type Antenna Works Ltd
+tap 26 229
+tap 26 229
+key app3
+tap 24 229                  # To Do: an item
+type Order a spare antenna
+tap 22 229
+key app1
+tap 100 59                  # Date Book: an event at 10:00
+type Fit the new ANTENNA
+tap 22 229
+key app4
+tap 24 229                  # Memo Pad: a memo still being written (not saved yet)
+type Packing list\ncharger\nLoRa antenna
+tap 205 258                 # Find
+check find_prompt_$THEME
+tap 85 220                  # Cancel: still writing the memo
+check find_cancelled_$THEME
+tap 205 258
+type antenna\n              # Return = OK; the memo is saved first, so it is found too
+check find_results_$THEME
+tap 60 57                   # the event: Date Book on its day
+check find_open_event_$THEME
+tap 205 258
+type \n                     # the last word is offered again
+tap 60 89                   # the card
+check find_open_card_$THEME
+tap 205 258
+type \n
+tap 60 121                  # the to-do item, opened
+check find_open_todo_$THEME
+tap 205 258
+type \n
+tap 60 153                  # the memo
+check find_open_memo_$THEME
+tap 205 258
+type \b\b\b\b\b\b\bzebra\n
+check find_none_$THEME
+tap 98 226                  # Find Again...
+type \b\b\b\b\bstylus\n     # nothing has "stylus": still none
+tap 31 226                  # Cancel: back to Memo Pad, where Find started
+check find_back_$THEME

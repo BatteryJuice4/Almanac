@@ -17,6 +17,7 @@
 #include "apps/memo/memo_db.h"
 #include "hal.h"
 #include "os/beam.h"
+#include "os/find.h"
 #include "ui/form.h"
 
 #define TAG         "memo"
@@ -112,6 +113,7 @@ static int s_cur = -1; /* memo being edited, -1 = new and not yet saved */
 static bool s_dirty;   /* edited since it was loaded */
 static bool s_readonly;
 static char s_open_name[MEMO_NAME_MAX]; /* a memo just received: open it at start */
+static int s_find_open = -1;            /* a memo picked in Find: open it at start */
 
 /* ---- List ------------------------------------------------------------------------------ */
 
@@ -260,6 +262,33 @@ static void new_memo(void)
 
 /* ---- App ------------------------------------------------------------------------------- */
 
+/* ---- Find ---- */
+
+static void memo_search(const char *text, find_hit_fn hit, void *ctx)
+{
+    char *buf = os_app_alloc(MEMO_TEXT_MAX);
+    if (!buf || !memo_db_init() || memo_db_load() < 0) {
+        return;
+    }
+    for (int i = 0; i < memo_db_count(); i++) {
+        if (memo_db_read(i, buf, MEMO_TEXT_MAX) >= 0 && find_match(buf, text) &&
+            !hit(ctx, memo_db_title(i), i)) {
+            return;
+        }
+    }
+}
+
+static void memo_find_open(int ref)
+{
+    s_find_open = ref;
+}
+
+void memo_find_setup(void)
+{
+    static const find_source_t src = {"Memos", &memo_app, memo_search, memo_find_open};
+    find_register(&src);
+}
+
 static void memo_start(void)
 {
     s_text = os_app_alloc(MEMO_TEXT_MAX);
@@ -271,6 +300,12 @@ static void memo_start(void)
     }
     memo_db_load();
     s_table.top = 0;
+    int pick = s_find_open;
+    s_find_open = -1;
+    if (pick >= 0 && pick < memo_db_count()) {
+        show_edit(pick);
+        return;
+    }
     if (s_open_name[0]) {
         for (int i = 0; i < memo_db_count(); i++) {
             if (!strcmp(memo_db_name(i), s_open_name)) {

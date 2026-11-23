@@ -17,6 +17,7 @@
 #include "os/dt.h"
 #include "os/tz.h"
 #include "os/beam.h"
+#include "os/find.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 
@@ -419,6 +420,33 @@ void todo_beam_setup(void)
 
 /* ---- App ------------------------------------------------------------------------------- */
 
+/* ---- Find ---- */
+
+static void todo_search(const char *text, find_hit_fn hit, void *ctx)
+{
+    if (!todo_db_init() || todo_db_load() < 0) {
+        return;
+    }
+    for (int i = 0; i < todo_db_count(); i++) {
+        if (find_match(todo_db_get(i)->text, text) && !hit(ctx, todo_db_get(i)->text, i)) {
+            return;
+        }
+    }
+}
+
+static int s_find_open = -1; /* an item picked in Find: open it at start */
+
+static void todo_find_open(int ref)
+{
+    s_find_open = ref;
+}
+
+void todo_find_setup(void)
+{
+    static const find_source_t src = {"To Do List", &todo_app, todo_search, todo_find_open};
+    find_register(&src);
+}
+
 static void todo_start(void)
 {
     if (!todo_db_init()) {
@@ -428,8 +456,13 @@ static void todo_start(void)
     }
     todo_db_load();
     s_table.top = 0;
-    show_list(s_open);
+    int pick = s_find_open;
+    s_find_open = -1;
+    show_list(pick >= 0 ? pick : s_open);
     s_open = -1;
+    if (pick >= 0 && pick < todo_db_count()) {
+        show_item(pick);
+    }
     if (!todo_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "To Do List",
                  "todo.json could not be read. The list is read-only until the file is fixed.",

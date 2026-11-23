@@ -20,6 +20,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/beam.h"
+#include "os/find.h"
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/form.h"
@@ -747,6 +748,53 @@ static void goto_date(void)
 }
 
 static char s_open_uid[96]; /* an event just beamed here: show its day at start */
+static int s_find_open = -1; /* an event picked in Find: show its day at start */
+
+/* The day to show an event on: its next date from today if it repeats, else its date. */
+static int32_t show_day_of(int i)
+{
+    dbk_event_t e = *dbk_db_get(i);
+    dbk_to_local(&e);
+    if (e.freq != DBK_NONE && e.day < today()) {
+        int32_t next = dbk_next_start(&e, today());
+        if (next != DBK_NO_DAY) {
+            return next;
+        }
+    }
+    return e.day;
+}
+
+static void datebook_search(const char *text, find_hit_fn hit, void *ctx)
+{
+    if (!dbk_db_init() || dbk_db_load() < 0) {
+        return;
+    }
+    for (int i = 0; i < dbk_db_count(); i++) {
+        if (find_match(dbk_db_text(i, DBK_T_SUMMARY), text) ||
+            find_match(dbk_db_text(i, DBK_T_NOTE), text)) {
+            int y, m, d;
+            char date[16], label[64];
+            dt_civil_from_days(show_day_of(i), &y, &m, &d);
+            dt_format_date_short(y, m, d, date, sizeof(date));
+            snprintf(label, sizeof(label), "%s  %.40s", date, dbk_db_text(i, DBK_T_SUMMARY));
+            if (!hit(ctx, label, i)) {
+                return;
+            }
+        }
+    }
+}
+
+static void datebook_find_open(int ref)
+{
+    s_find_open = ref;
+}
+
+void datebook_find_setup(void)
+{
+    static const find_source_t src = {"Date Book", &datebook_app, datebook_search,
+                                      datebook_find_open};
+    find_register(&src);
+}
 
 static int fill_event(char *out, int cap, void *ctx)
 {
@@ -807,6 +855,10 @@ static void datebook_start(void)
         }
     }
     s_open_uid[0] = '\0';
+    if (s_find_open >= 0 && s_find_open < dbk_db_count()) {
+        first = show_day_of(s_find_open);
+    }
+    s_find_open = -1;
     show_day(first);
     if (!dbk_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "Date Book",

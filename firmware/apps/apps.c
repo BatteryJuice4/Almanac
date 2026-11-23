@@ -9,6 +9,7 @@
 #include "apps/datebook/datebook.h"
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
+#include "apps/find/find.h"
 #include "apps/memo/memo.h"
 #include "apps/mesh/mesh.h"
 #include "apps/phone/phone.h"
@@ -26,9 +27,9 @@
 
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
-    &datebook_app,    &address_app, &todo_app,     &memo_app,      &calc_app,      &clock_app,
-    &ir_app,          &mesh_app,    &settings_app, &phone_app,     &launcher_app,  &gallery_app,
-    &testpattern_app, &sync_app,    &wifi_app,     &bluetooth_app, &phonesync_app,
+    &datebook_app, &address_app,     &todo_app,     &memo_app,  &calc_app,      &clock_app,
+    &ir_app,       &mesh_app,        &settings_app, &phone_app, &launcher_app,  &gallery_app,
+    &find_app,     &testpattern_app, &sync_app,     &wifi_app,  &bluetooth_app, &phonesync_app,
 };
 
 const int apps_builtin_count = (int)(sizeof(apps_builtin) / sizeof(apps_builtin[0]));
@@ -59,6 +60,11 @@ void apps_setup(void)
     pkg_scan();
     clock_init(); /* re-arm the saved alarms */
     datebook_init();
+    datebook_find_setup(); /* Find lists matches in this order */
+    address_find_setup();
+    todo_find_setup();
+    memo_find_setup();
+    find_setup();
     memo_beam_setup();
     address_beam_setup();
     datebook_beam_setup();

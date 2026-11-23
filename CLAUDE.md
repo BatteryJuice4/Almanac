@@ -426,8 +426,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       WebAssembly runtime (e.g., WAMR).
 
 ### Phase 4c — OS gaps (simulator first)
-- [ ] **Find**: the Find soft button searches memos, contacts, events and to-dos (and
+- [x] **Find**: the Find soft button searches memos, contacts, events and to-dos (and
       later Lua apps that opt in); results list, tap one to open it in its app.
+      (Done 2026-11-22 in the simulator: `os/find.c` registry, results screen
+      `apps/find`, `ui_prompt()` dialog, `tests/ui/find.txt`. Lua apps: not yet.)
 - [ ] **Auto-off / power manager logic** (software half of Phase 2): idle timer, Settings
       "Auto-off after 1/2/3 min", sleep on the power button, wake on tap, button, alarm,
       module INT; never during USB sync, a phone-link session or an active beam

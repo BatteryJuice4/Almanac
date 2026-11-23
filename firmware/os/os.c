@@ -168,6 +168,13 @@ void os_power_cut(void)
     evt_post_simple(EVT_NIL); /* wake the loop */
 }
 
+static void (*s_find)(void);
+
+void os_set_find(void (*fn)(void))
+{
+    s_find = fn;
+}
+
 void os_bind_key(evt_key_t key, const os_app_t *app)
 {
     if ((unsigned)key < KEY_COUNT) {
@@ -310,6 +317,12 @@ static void run_app(const os_app_t *app)
         }
         log_event(&e);
         if (os_sys_handle(&e)) {
+            ui_fb_flush();
+            continue;
+        }
+        if (e.type == EVT_KEY_DOWN && e.key.code == KEY_FIND && s_find && owns_silkscreen() &&
+            !(app->flags & OS_APP_LOCKED)) {
+            s_find(); /* not in os_sys_handle: never from inside another dialog */
             ui_fb_flush();
             continue;
         }

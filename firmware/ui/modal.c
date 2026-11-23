@@ -468,3 +468,81 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     close_saved(saved);
     return result;
 }
+
+/* ---- Text prompt ----------------------------------------------------------------------- */
+
+enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
+
+bool ui_prompt(const char *title, const char *label, char *buf, int cap)
+{
+    int h = ALERT_TITLE_H + 8 + 14 + 10 + ALERT_BTN_H + 8;
+    ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, UI_FB_WIDTH - 2 * ALERT_MARGIN,
+                   h};
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), title ? title : "",
+                          ui_role(UI_ROLE_TITLE_TEXT));
+
+    int fy = r.y + ALERT_TITLE_H + 8;
+    int lw = label ? ui_text_width(&ui_font_bold, label) + 6 : 0;
+    ui_field_t field = {.buf = buf, .cap = (uint16_t)cap, .editable = true};
+    field.len = (uint16_t)strlen(buf);
+    field.cursor = field.len;
+    int by = r.y + r.h - 8 - ALERT_BTN_H;
+    ui_widget_t w[] = {
+        {PROMPT_FIELD,
+         UI_FIELD,
+         0,
+         {(int16_t)(r.x + 8 + lw), (int16_t)fy, (int16_t)(r.w - 16 - lw), 14},
+         NULL,
+         NULL,
+         0,
+         &field},
+        {PROMPT_OK,
+         UI_BUTTON,
+         0,
+         {(int16_t)(r.x + 8), (int16_t)by, 46, ALERT_BTN_H},
+         "OK",
+         NULL,
+         0,
+         NULL},
+        {PROMPT_CANCEL,
+         UI_BUTTON,
+         0,
+         {(int16_t)(r.x + 60), (int16_t)by, 56, ALERT_BTN_H},
+         "Cancel",
+         NULL,
+         0,
+         NULL},
+    };
+    ui_form_t f = {.widgets = w, .count = 3, .track = -1};
+    if (label) {
+        ui_text_draw(&ui_font_bold, r.x + 8, ui_text_center_y(&ui_font_bold, fy, 14), label,
+                     ui_role(UI_ROLE_TEXT));
+    }
+    for (int i = 0; i < 3; i++) {
+        ui_widget_draw(&f, &w[i], false);
+    }
+    ui_form_set_focus(&f, PROMPT_FIELD);
+
+    bool ok = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_CHAR && e.key.code == '\n') {
+            ok = true;
+            break;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if (e.type == EVT_CTL_SELECT && (e.ctl.id == PROMPT_OK || e.ctl.id == PROMPT_CANCEL)) {
+            ok = e.ctl.id == PROMPT_OK;
+            break;
+        }
+    }
+    close_saved(saved);
+    return ok;
+}
