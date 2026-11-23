@@ -430,10 +430,16 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       later Lua apps that opt in); results list, tap one to open it in its app.
       (Done 2026-11-22 in the simulator: `os/find.c` registry, results screen
       `apps/find`, `ui_prompt()` dialog, `tests/ui/find.txt`. Lua apps: not yet.)
-- [ ] **Auto-off / power manager logic** (software half of Phase 2): idle timer, Settings
+- [x] **Auto-off / power manager logic** (software half of Phase 2): idle timer, Settings
       "Auto-off after 1/2/3 min", sleep on the power button, wake on tap, button, alarm,
       module INT; never during USB sync, a phone-link session or an active beam
       (`docs/link.md`). Simulated sleep logged with `--power-log`.
+      (Done 2026-11-22 in the simulator: `os_power_off()` / auto-off in `os/os.c`,
+      `hal_power_off()` + `hal_power_resume()` (the app to reopen and the alarm slots,
+      incl. a snooze, kept in retained RAM), Settings ▸ Auto-off, `OS_APP_STAY_AWAKE`,
+      `tests/ui/autooff.txt`, script `power state on|off`. **Board:** `hal_power_can_off()`
+      returns false until the wake pins (PENIRQ, keypad INT, RTC INT) are in `pins.h` and
+      set up as powman wake sources, so the bare Pico 2 W stays on.)
 - [ ] **Private records**: a password in Settings; mark memos/contacts/events/to-dos
       private; Show / Hide / Mask private records.
 - **Done when:** each has screenshot tests in mono and color, and Find + auto-off work

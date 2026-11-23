@@ -1,7 +1,7 @@
 /*
  * settings — system preferences: the display theme (mono or color), which switches live
  * and is saved as "display.color", the time zone ("clock.tz", see os/tz.h), and the way
- * to the Wi-Fi screen (apps/wifi).
+ * to the Wi-Fi screen (apps/wifi), and auto-off ("power.auto_off", seconds; os.h).
  */
 #include "apps/settings/settings.h"
 
@@ -32,6 +32,8 @@ enum {
     ID_BT_L,
     ID_BT,
     ID_BT_HINT,
+    ID_OFF_L,
+    ID_OFF,
     ID_VERSION
 };
 
@@ -40,6 +42,9 @@ static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
 static char s_tz_hint[48];
 static char s_wifi_hint[48];
 static char s_bt_hint[48];
+static const int s_off_secs[] = {60, 120, 180};
+static const char *s_off_items[] = {"1 minute", "2 minutes", "3 minutes"};
+static ui_list_t s_off_list = {s_off_items, 3, 1, 0, NULL};
 
 static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
@@ -55,6 +60,8 @@ static ui_widget_t s_w[] = {
     {ID_BT_L, UI_LABEL, UI_F_RIGHT, {4, 160, 70, 16}, "Bluetooth:", &ui_font_bold, 0, NULL},
     {ID_BT, UI_BUTTON, 0, {80, 160, 84, 16}, "Bluetooth...", NULL, 0, NULL},
     {ID_BT_HINT, UI_LABEL, 0, {80, 179, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL},
+    {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 200, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
+    {ID_OFF, UI_POPUP, 0, {80, 200, 110, 16}, "", NULL, 0, &s_off_list},
     {ID_VERSION,
      UI_LABEL,
      UI_F_CENTER,
@@ -119,6 +126,14 @@ static void sync_bt(void)
     }
 }
 
+static void sync_off(void)
+{
+    int secs = (int)cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
+    int i = secs <= 60 ? 0 : secs <= 120 ? 1 : 2;
+    s_off_list.sel = (int16_t)i;
+    ui_form_get(&s_form, ID_OFF)->text = s_off_items[i];
+}
+
 static void settings_start(void)
 {
     if (s_tz_list.count == 0) {
@@ -132,6 +147,7 @@ static void settings_start(void)
     sync_tz();
     sync_wifi();
     sync_bt();
+    sync_off();
     ui_form_draw(&s_form);
 }
 
@@ -164,6 +180,11 @@ static void settings_handle(const evt_t *e)
         sync_tz();
         ui_form_draw_widget(&s_form, ID_TZ);
         ui_form_draw_widget(&s_form, ID_TZ_HINT);
+    } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_OFF && e->ctl.value >= 0 &&
+               e->ctl.value < 3) {
+        cfg_set_int("power.auto_off", s_off_secs[e->ctl.value]); /* saved when Settings stops */
+        sync_off();
+        ui_form_draw_widget(&s_form, ID_OFF);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_WIFI) {
         os_switch_app(&wifi_app);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_BT) {

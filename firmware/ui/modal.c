@@ -5,6 +5,7 @@
  */
 #include <string.h>
 
+#include "hal.h"
 #include "os/os.h"
 #include "ui/form.h"
 
@@ -20,9 +21,22 @@ static void close_saved(bool saved)
 
 bool ui_modal_get(evt_t *e, int32_t timeout_ms)
 {
+    uint64_t start = hal_time_ms();
     for (;;) {
         ui_fb_flush();
-        evt_get(e, timeout_ms);
+        /* Wake for auto-off too: an open dialog does not keep the device on. */
+        int32_t wait = timeout_ms;
+        if (timeout_ms >= 0) {
+            uint64_t gone = hal_time_ms() - start;
+            wait = gone >= (uint64_t)timeout_ms ? 0 : (int32_t)(timeout_ms - (int32_t)gone);
+        }
+        int32_t off = os_auto_off_wait();
+        bool off_first = off >= 0 && (wait < 0 || off < wait);
+        evt_get(e, off_first ? off : wait);
+        if (e->type == EVT_NIL && off_first) {
+            os_auto_off_due(); /* if it turns off, EVT_APP_STOP comes next */
+            continue;
+        }
         if (e->type == EVT_APP_STOP) {
             evt_post(e); /* leave it for the app loop */
             return false;
@@ -382,6 +396,7 @@ static void alert_line(void *ctx, const char *start, int len)
 
 int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const char *buttons)
 {
+    os_activity(); /* an alarm or a beam popping up gets the full auto-off time */
     /* Split "OK|Cancel" into labels. */
     char labels[ALERT_MAX_BTN][24];
     int nb = 0;

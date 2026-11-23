@@ -29,6 +29,16 @@ typedef enum {
 void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)(void));
 int64_t alarm_get(alarm_slot_t slot); /* -1 if disarmed */
 
+/* Turning off restarts the OS on waking (os.h), so the OS keeps every slot's time and
+ * label across it (a snooze, or the alarm that wakes the device). alarm_restore() runs
+ * after the owners have re-armed their slots and keeps their callbacks. */
+typedef struct {
+    int64_t when[ALARM_SLOTS];
+    char label[ALARM_SLOTS][ALARM_LABEL_MAX];
+} alarm_keep_t;
+void alarm_keep(alarm_keep_t *out);
+void alarm_restore(const alarm_keep_t *k);
+
 /* Earliest armed alarm, or -1. */
 int64_t alarm_next(void);
 

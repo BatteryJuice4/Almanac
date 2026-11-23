@@ -150,5 +150,5 @@ const os_app_t sync_app = {
     .start = sync_start,
     .handle = sync_handle,
     .stop = sync_stop,
-    .flags = OS_APP_HIDDEN | OS_APP_LOCKED,
+    .flags = OS_APP_HIDDEN | OS_APP_LOCKED | OS_APP_STAY_AWAKE,
 };

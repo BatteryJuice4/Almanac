@@ -19,6 +19,7 @@
 #define OS_APP_FULLSCREEN 0x02u /* owns the silkscreen and every button (raw test apps) */
 #define OS_APP_LOCKED     0x04u /* Home and app buttons go to the app (system screens) */
 #define OS_APP_NEEDS_CARD 0x08u /* keeps its data on the microSD card: not started without */
+#define OS_APP_STAY_AWAKE 0x10u /* never turned off while it runs (USB sync, phone sync) */
 
 typedef struct {
     const char *name;  /* short id, used by scripts and the console */
@@ -65,6 +66,28 @@ void os_switch_app_after(const os_app_t *app, void (*between)(void));
 void os_quit(void);
 
 const os_app_t *os_current_app(void);
+
+/*
+ * Turning off (Phase 4c). Every input event restarts the idle timer; after the Settings
+ * choice ("power.auto_off", seconds, default OS_AUTO_OFF_DEFAULT) with no input, or on
+ * the power button, the OS stops the app (it saves), blanks the screen and calls
+ * hal_power_off(). Never while an OS_APP_STAY_AWAKE app runs or a beam is being sent:
+ * the timer starts again instead. Waking restarts the OS in the app that was open.
+ */
+#define OS_AUTO_OFF_DEFAULT 120
+/* Starts turning off; false (nothing done) if something keeps the device awake or the
+ * board cannot turn off. */
+bool os_power_off(void);
+/* For modal loops: ms until auto-off is due (-1: never), and the check when it is due
+ * (starts turning off and returns true; the modal then sees EVT_APP_STOP). */
+int32_t os_auto_off_wait(void);
+bool os_auto_off_due(void);
+/* After apps_setup() (owners have re-armed their alarms): if the OS just woke from being
+ * off, restores what it kept (alarm slots) and returns the name of the app to reopen;
+ * else NULL. */
+const char *os_resume(void);
+/* Counts as use: restarts the auto-off timer (a dialog that pops up by itself). */
+void os_activity(void);
 
 /*
  * App heap: working memory for the running app, all released when it stops. There is no

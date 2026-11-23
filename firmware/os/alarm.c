@@ -61,6 +61,27 @@ void alarm_set(alarm_slot_t slot, int64_t when, const char *label, void (*fired)
     program_rtc();
 }
 
+void alarm_keep(alarm_keep_t *out)
+{
+    for (int i = 0; i < ALARM_SLOTS; i++) {
+        out->when[i] = s_alarm[i].when;
+        memcpy(out->label[i], s_alarm[i].label, ALARM_LABEL_MAX);
+    }
+}
+
+void alarm_restore(const alarm_keep_t *k)
+{
+    for (int i = 0; i < ALARM_SLOTS; i++) {
+        if (k->when[i] >= 0 && k->when[i] != s_alarm[i].when) {
+            s_alarm[i].when = k->when[i];
+            memcpy(s_alarm[i].label, k->label[i], ALARM_LABEL_MAX);
+            s_alarm[i].label[ALARM_LABEL_MAX - 1] = '\0';
+            LOG_I(TAG, "slot %d kept through sleep (%s)", i, s_alarm[i].label);
+        }
+    }
+    program_rtc();
+}
+
 int64_t alarm_get(alarm_slot_t slot)
 {
     return (unsigned)slot < ALARM_SLOTS ? s_alarm[slot].when : -1;

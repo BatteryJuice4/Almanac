@@ -456,6 +456,9 @@ static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeo
 
 static void wait_headless(int32_t timeout_ms)
 {
+    if (timeout_ms == 0) {
+        return; /* something is due now (an alarm): the script waits its turn */
+    }
     for (;;) {
         if (evt_pending()) {
             return;
@@ -556,6 +559,84 @@ void hal_wait_for_event(int32_t timeout_ms)
         wait_interactive(timeout_ms);
     }
     power_log("wake", evt_pending() ? "event" : "timeout");
+}
+
+/* ---- Turning off (simulated) --------------------------------------------------------- */
+
+static uint8_t s_keep[HAL_POWER_KEEP_MAX]; /* "retained RAM" across turning off */
+static size_t s_keep_len;
+
+bool hal_power_can_off(void)
+{
+    return true;
+}
+
+/* Waits, with the screen blank, for a wake source: a tap, a button, the module or USB,
+ * or the alarm. Other news (radios are off) is dropped. A quit (window closed, script
+ * finished) ends the program instead. */
+bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
+{
+    s_keep_len = len < sizeof(s_keep) ? len : sizeof(s_keep);
+    memcpy(s_keep, keep, s_keep_len);
+    sim_wifi_sleep(); /* the board turns the radio off */
+    power_log("off", NULL);
+    g_sim.off = true;
+    LOG_I("pwr", "off (%s)", wake_rtc >= 0 ? "alarm set" : "no alarm");
+    const char *why = NULL;
+    while (!why) {
+        int32_t t = -1;
+        if (wake_rtc >= 0) {
+            int64_t ms = (wake_rtc - hal_rtc_get()) * 1000;
+            if (ms <= 0) {
+                why = "alarm";
+                break;
+            }
+            t = ms > INT32_MAX ? INT32_MAX : (int32_t)ms;
+        }
+        if (g_sim.headless) {
+            wait_headless(t);
+        } else {
+            wait_interactive(t);
+        }
+        evt_t e;
+        while (!why && evt_poll(&e)) {
+            if (e.type == EVT_APP_STOP) {
+                power_log("on", "quit");
+                g_sim.off = false;
+                s_keep_len = 0;
+                return true; /* g_sim.restart stays false: the program ends */
+            }
+            if (e.type == EVT_PEN_DOWN) {
+                why = "tap";
+            } else if (e.type == EVT_KEY_DOWN && e.key.code < KEY_HW_COUNT) {
+                why = "button";
+            } else if (e.type == EVT_EXP) {
+                why = "module";
+            } else if (e.type == EVT_USB) {
+                why = "usb";
+            }
+        }
+        if (!why && g_sim.headless && !script_active()) {
+            why = "end of script"; /* nothing left to wake it: end like the script would */
+            s_keep_len = 0;
+            power_log("on", why);
+            g_sim.off = false;
+            return true;
+        }
+    }
+    power_log("on", why);
+    g_sim.off = false;
+    LOG_I("pwr", "woke (%s)", why);
+    g_sim.restart = true; /* like the board: waking restarts the OS */
+    return true;
+}
+
+size_t hal_power_resume(void *out, size_t cap)
+{
+    size_t n = s_keep_len <= cap ? s_keep_len : 0;
+    memcpy(out, s_keep, n);
+    s_keep_len = 0;
+    return n;
 }
 
 void hal_signal_event(void)

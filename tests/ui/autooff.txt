@@ -1,0 +1,42 @@
+# themes: both
+# Auto-off (os.h): Settings "Auto-off" 1/2/3 minutes; after that long with no input the
+# app stops (it saves), the screen goes blank and the device is off until a tap or a
+# button, then reopens the app that was open. The power button turns it off at once.
+# An open dialog does not keep it on; USB sync does. A snoozed alarm is kept through
+# being off (the Clock test covers waking for an alarm).
+settime 2026-11-19T09:00
+app settings
+tap 120 207                 # Auto-off popup
+check autooff_popup_$THEME
+tap 110 197                 # 1 minute
+check autooff_setting_$THEME
+app memo
+tap 24 229                  # New memo, not saved yet
+type Written before auto-off
+wait 59000
+power state on              # 59 s idle: still on
+tap 120 100                 # input restarts the timer
+wait 59000
+power state on
+wait 2000
+power state off             # 60 s with no input
+check autooff_off_$THEME    # blank screen
+tap 120 100                 # a tap wakes it: Memo Pad again, the memo was saved
+power state on
+check autooff_woke_$THEME
+key power                   # the power button: off at once
+power state off
+key app1                    # any hardware button wakes it
+power state on
+key find                    # the Find dialog left open does not keep it on
+wait 61000
+power state off
+tap 10 10
+power state on
+check autooff_woke_$THEME
+usb connect                 # USB sync keeps it on
+wait 180000
+power state on
+usb eject
+wait 61000
+power state off

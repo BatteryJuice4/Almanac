@@ -23,6 +23,7 @@ typedef struct {
     unsigned lua_heap_kb; /* --lua-heap: Lua arena size (default 2048, as on the device) */
     bool restart;         /* script asked for a reboot or power cut: run the OS again */
     FILE *power_log;
+    bool off; /* turned off (auto-off or the power button) until a wake source */
 } sim_config_t;
 
 extern sim_config_t g_sim;

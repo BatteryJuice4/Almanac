@@ -402,6 +402,22 @@ void hal_wait_for_event(int32_t timeout_ms);
 /* Wake whoever is blocked in hal_wait_for_event(). Safe to call from interrupts. */
 void hal_signal_event(void);
 
+/*
+ * Turning off (the OS's auto-off and power button, os.h). The OS has stopped the app,
+ * saved and blanked the screen. The board powers down until a wake source: a tap, a
+ * button, the RTC alarm at `wake_rtc` (hal_rtc_get() seconds; < 0 = none), the module
+ * INT, or USB power. Waking restarts the OS (like a reboot, with the card and radios off);
+ * `keep` (up to HAL_POWER_KEEP_MAX bytes, kept in retained RAM) then comes back from
+ * hal_power_resume(). Returns true after such a wake where the platform can return (the
+ * simulator), false if it could not turn off.
+ */
+#define HAL_POWER_KEEP_MAX 256
+bool hal_power_can_off(void);
+bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len);
+/* After waking from hal_power_off(): copies `keep` to out and returns its length (once);
+ * 0 after a cold boot or reboot. */
+size_t hal_power_resume(void *out, size_t cap);
+
 /* Interrupt-safe critical section for short sections that touch shared state. */
 uint32_t hal_critical_enter(void);
 void hal_critical_exit(uint32_t state);

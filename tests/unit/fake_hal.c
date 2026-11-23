@@ -272,3 +272,23 @@ int hal_exp_uart_read(uint8_t *buf, int cap)
     (void)cap;
     return 0;
 }
+
+bool hal_power_can_off(void)
+{
+    return false; /* unit tests never turn off */
+}
+
+bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
+{
+    (void)wake_rtc;
+    (void)keep;
+    (void)len;
+    return false;
+}
+
+size_t hal_power_resume(void *out, size_t cap)
+{
+    (void)out;
+    (void)cap;
+    return 0;
+}

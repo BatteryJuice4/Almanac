@@ -1103,6 +1103,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         os_switch_app(app);
         return SCRIPT_POSTED;
     }
+    if (strcmp(cmd, "power") == 0 && argc == 3 && !strcmp(argv[1], "state") &&
+        (!strcmp(argv[2], "on") || !strcmp(argv[2], "off"))) {
+        bool want_off = !strcmp(argv[2], "off");
+        if (g_sim.off != want_off) {
+            fail("the device is not %s", argv[2]);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "sleep") == 0 && argc == 1) {
         /* Deep sleep and wake: the board turns the radio off, Pstate wakes by restarting. */
         sim_wifi_sleep();

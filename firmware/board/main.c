@@ -81,7 +81,9 @@ static void ui_task(void *param)
         LOG_I(TAG, "serial-only test mode: UI loop runs without a screen");
     }
     for (;;) {
-        os_run(&launcher_app);
+        const char *resume = os_resume();
+        const os_app_t *first = resume ? apps_find(resume) : NULL;
+        os_run(first ? first : &launcher_app);
     }
 }
 

@@ -592,3 +592,20 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Provisional pins:** I2C0 on GP4 (SDA) / GP5 (SCL), used only for boot-time probing.
   Not final; the full map is set with the Rev 0 schematic.
 - **Provisional button set:** power, app1–app4, up, down, left, right (9 buttons).
+
+## 2026-11-22 — Turning off (auto-off and the power button)
+
+- Settings ▸ Auto-off: 1, 2 or 3 minutes (default 2, `power.auto_off` in seconds). Any
+  pen, key or character input restarts the timer; so does an alert popping up by itself
+  (an alarm, a beam), and an open dialog does not keep the device on.
+- Off = Pstate (SRAM0 retained), which wakes by restarting the firmware. So the OS keeps
+  a small record across it (`hal_power_off(wake_rtc, keep, len)`): the app to reopen and
+  every alarm slot's time and label. Without it a snoozed alarm would be lost, and the
+  alarm that wakes the device could be re-armed for the next day instead of ringing.
+- Never off while USB sync or a phone sync session runs (`OS_APP_STAY_AWAKE`) or a beam is
+  being sent; the timer starts again instead.
+- Waking reopens the app that was open (not the app of the button pressed, unlike Palm).
+- The board cannot turn off yet: the wake pins are not assigned (`pins.h`), and
+  `pico_low_power` helpers take one pin or the timer, so several wake sources need powman
+  registers set directly (RP2350 datasheet §6.2, POWMAN). Phase 1/2 hardware work.
+

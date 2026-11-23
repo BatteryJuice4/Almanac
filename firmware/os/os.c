@@ -32,6 +32,8 @@ static volatile bool s_quit;
 static volatile bool s_cut;         /* simulated power loss: leave without stopping the app */
 static uint64_t s_deadline;         /* hal_time_ms() for the next EVT_NIL, 0 = none */
 static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many requests */
+static uint64_t s_last_input;       /* hal_time_ms() of the last pen or key event */
+static bool s_off;                  /* turning off once the app has stopped */
 
 static uint8_t s_app_heap[OS_APP_HEAP_SIZE] __attribute__((aligned(8)));
 static size_t s_app_heap_used;
@@ -133,6 +135,10 @@ static int32_t next_timeout(void)
             t = ms;
         }
     }
+    int32_t off = os_auto_off_wait();
+    if (off >= 0 && (t < 0 || off < t)) {
+        t = off;
+    }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
@@ -168,6 +174,101 @@ void os_power_cut(void)
     evt_post_simple(EVT_NIL); /* wake the loop */
 }
 
+/* ---- Turning off ---- */
+
+static bool stay_awake(void)
+{
+    if (s_current && (s_current->flags & OS_APP_STAY_AWAKE)) {
+        return true; /* USB sync, a phone sync session */
+    }
+    return hal_bt_state() == HAL_BT_SENDING; /* a beam on its way */
+}
+
+bool os_power_off(void)
+{
+    if (s_off) {
+        return true;
+    }
+    if (!s_current || stay_awake()) {
+        LOG_I(TAG, "not turning off: busy");
+        return false;
+    }
+    if (!hal_power_can_off()) {
+        LOG_W(TAG, "not turning off: this board has no wake source yet");
+        return false;
+    }
+    LOG_I(TAG, "turning off");
+    s_off = true;
+    request_stop();
+    return true;
+}
+
+int32_t os_auto_off_wait(void)
+{
+    int32_t secs = cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
+    if (secs <= 0 || s_off || !s_current || !hal_power_can_off()) {
+        return -1;
+    }
+    uint64_t due = s_last_input + (uint64_t)secs * 1000u, now = hal_time_ms();
+    return now >= due ? 0 : (int32_t)(due - now);
+}
+
+bool os_auto_off_due(void)
+{
+    if (os_auto_off_wait() != 0) {
+        return false;
+    }
+    if (stay_awake()) {
+        s_last_input = hal_time_ms(); /* busy: count again from now */
+        return false;
+    }
+    LOG_I(TAG, "auto-off after %ld s idle",
+          (long)cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT));
+    return os_power_off();
+}
+
+#define RESUME_MAGIC 0x4F464631u /* "OFF1" */
+
+typedef struct {
+    uint32_t magic;
+    char app[24];
+    alarm_keep_t alarms;
+} resume_t;
+
+_Static_assert(sizeof(resume_t) <= HAL_POWER_KEEP_MAX, "resume record too big");
+
+void os_activity(void)
+{
+    s_last_input = hal_time_ms();
+}
+
+const char *os_resume(void)
+{
+    static resume_t r;
+    if (hal_power_resume(&r, sizeof(r)) != sizeof(r) || r.magic != RESUME_MAGIC) {
+        return NULL;
+    }
+    alarm_restore(&r.alarms);
+    r.app[sizeof(r.app) - 1] = '\0';
+    return r.app[0] ? r.app : NULL;
+}
+
+/* With the app stopped and saved: blank the screen and turn off. True if the board
+ * slept and woke (the OS restarts); false if it could not. */
+static bool power_off_now(const os_app_t *app)
+{
+    resume_t r = {.magic = RESUME_MAGIC};
+    snprintf(r.app, sizeof(r.app), "%s", app->name);
+    alarm_keep(&r.alarms);
+    cfg_save();
+    ui_fb_set_clip(NULL);
+    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_FB_HEIGHT, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_mark_all_dirty();
+    ui_fb_flush();
+    LOG_I(TAG, "off; '%s' reopens on waking", app->name);
+    return hal_power_off(alarm_next(), &r, sizeof(r));
+}
+
 static void (*s_find)(void);
 
 void os_set_find(void (*fn)(void))
@@ -189,6 +290,10 @@ static bool owns_silkscreen(void)
 
 bool os_sys_handle(const evt_t *e)
 {
+    if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
+        e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
+        s_last_input = hal_time_ms();
+    }
     switch (e->type) {
     case EVT_PEN_DOWN:
         s_silk_pen = owns_silkscreen() && e->pen.y >= UI_SILKSCREEN_Y;
@@ -227,6 +332,10 @@ bool os_sys_handle(const evt_t *e)
     case EVT_KEY_DOWN:
         if (s_current && (s_current->flags & OS_APP_LOCKED)) {
             return false;
+        }
+        if (e->key.code == KEY_POWER && owns_silkscreen()) {
+            os_power_off();
+            return true;
         }
         if (e->key.code == KEY_HOME) {
             if (s_home && s_current != s_home) {
@@ -289,6 +398,7 @@ static void run_app(const os_app_t *app)
     s_deadline = 0;
     s_app_heap_used = 0; /* the previous app's memory is gone */
     s_silk_pen = false;
+    s_last_input = hal_time_ms(); /* a new app counts as use */
     LOG_I(TAG, "starting app '%s'", app->name);
     if (owns_silkscreen()) {
         ui_silk_reset();
@@ -308,6 +418,9 @@ static void run_app(const os_app_t *app)
             return;
         }
         alarm_check();
+        if (e.type == EVT_NIL && os_auto_off_due()) {
+            continue; /* the app gets EVT_APP_STOP next */
+        }
         if (e.type == EVT_NIL) {
             if (!s_deadline || hal_time_ms() < s_deadline) {
                 ui_fb_flush(); /* woke for an alarm, a repaint, or early: nothing for the app */
@@ -357,11 +470,19 @@ void os_run(const os_app_t *first)
     s_quit = false;
     s_cut = false;
     s_stop_posted = false;
+    s_off = false;
     while (app) {
         s_next = NULL;
         run_app(app);
         if (s_quit || s_cut) {
             break;
+        }
+        if (s_off) {
+            s_off = false;
+            if (power_off_now(app)) {
+                break; /* woke: the caller restarts the OS */
+            }
+            continue; /* could not: the same app again */
         }
         if (s_next) {
             app = s_next;

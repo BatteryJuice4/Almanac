@@ -208,12 +208,16 @@ int main(int argc, char **argv)
         sim_wifi_reset(); /* a restarted device starts with the radio unpowered */
         os_init();
         apps_setup();
+        const char *resume = os_resume(); /* woke from being off: its app and alarms */
+        if (resume && apps_find(resume)) {
+            first = apps_find(resume);
+        }
         if (start_color) {
             ui_theme_set_color(true); /* not saved: a command-line override */
         }
         os_run(first);
         if (g_sim.restart) {
-            LOG_I(TAG, "restarting (script reboot / powercut)");
+            LOG_I(TAG, "restarting (reboot, power cut or waking up)");
             first = os_home();
         }
     } while (g_sim.restart);

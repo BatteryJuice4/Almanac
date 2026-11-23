@@ -542,5 +542,5 @@ const os_app_t phonesync_app = {
     .start = psync_start,
     .handle = psync_handle,
     .stop = psync_stop,
-    .flags = OS_APP_HIDDEN | OS_APP_LOCKED, /* link.c checks the card first */
+    .flags = OS_APP_HIDDEN | OS_APP_LOCKED | OS_APP_STAY_AWAKE, /* link.c checks the card */
 };

@@ -49,7 +49,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
 | `--lua-heap KB` | Lua app heap size (default 2048, the final board's; the bare Pico 2 W has 128) |
-| `--power-log FILE` | Log every simulated sleep/wake as `<ms> sleep|wake <reason>`. |
+| `--power-log FILE` | Log every simulated idle wait and turning off as `<ms> sleep\|wake\|off\|on <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 
 ## Script commands
@@ -78,6 +78,7 @@ of earlier input.
 | `ir nec HEX` / `ir raw US...` | A remote sends a NEC code (e.g. `0x20DF10EF`) or raw mark/space microseconds to the IR receiver; it arrives only while the receiver is on (IR Remote's Learn screen) |
 | `ir sent HEX` / `ir sent N` / `ir sent none` | Fail unless the last code sent was that NEC code, had N timings, or nothing was sent |
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
+| `power state on\|off` | Fail unless the device is on, or turned off (auto-off or the `power` key) and waiting for a wake source: a tap, a hardware button, the module, USB, or an alarm. Waking restarts the OS in the app that was open |
 | `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
 | `bt away` / `bt near` / `bt busy` | The simulated other Almanac ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
