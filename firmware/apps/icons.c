@@ -197,3 +197,19 @@ void icon_phone(int x, int y, bool sel)
     ui_fb_fill_rect(x + 13, y + 9, 7, 4, p);
     ui_fb_set_pixel(x + 14, y + 13, p);
 }
+
+void icon_security(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel);
+    /* Shackle: two posts and a rounded top. */
+    ui_fb_fill_rect(x + 9, y + 9, 3, 7, k);
+    ui_fb_fill_rect(x + 20, y + 9, 3, 7, k);
+    ui_fb_fill_rect(x + 12, y + 3, 8, 3, k);
+    ui_fb_fill_rect(x + 10, y + 5, 3, 4, k);
+    ui_fb_fill_rect(x + 19, y + 5, 3, 4, k);
+    /* Body and keyhole. */
+    ui_fill_round_rect(ui_rect(x + 5, y + 15, 22, 15), 2,
+                       ink(sel, UI_RED) == p ? k : ink(sel, UI_RED));
+    ui_fill_circle(x + 16, y + 21, 2, p);
+    ui_fb_fill_rect(x + 15, y + 22, 3, 5, p);
+}

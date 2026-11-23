@@ -21,6 +21,7 @@
 #include "os/alarm.h"
 #include "os/beam.h"
 #include "os/find.h"
+#include "os/priv.h"
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/form.h"
@@ -188,6 +189,10 @@ static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
         ui_draw_dotted_hline(r.x + 2, r.y + r.h - 2, r.w - 4, ui_role(UI_ROLE_FIELD_LINE));
         return;
     }
+    if (priv_masked(e->flags & DBK_F_PRIVATE)) {
+        priv_draw_mask(r);
+        return;
+    }
     int right = r.x + r.w - 2;
     if (e->alarm != DBK_NO_ALARM) {
         draw_bell(right - 8, r.y + 4, fg);
@@ -201,6 +206,14 @@ static void build_rows(void)
 {
     int16_t idx[MAX_ROWS], st[MAX_ROWS];
     int n = dbk_db_day(s_day, idx, st, MAX_ROWS);
+    int k = 0;
+    for (int j = 0; j < n; j++) { /* Hide mode leaves private events out (os/priv.h) */
+        if (priv_listed(dbk_db_get(idx[j])->flags & DBK_F_PRIVATE)) {
+            idx[k] = idx[j];
+            st[k++] = st[j];
+        }
+    }
+    n = k;
     s_nrows = 0;
     int i = 0;
     while (i < n && st[i] == DBK_UNTIMED) {
@@ -380,9 +393,12 @@ static void month_draw_grid(ui_widget_t *w)
             ui_fb_rect(x0 + 1, y0 + 1, M_CW - 1, M_CH - 1, frame);
         }
         int n = dbk_db_day(day, idx, NULL, 8);
-        for (int k = 0; k < n && k < 4; k++) {
-            const dbk_event_t *e = dbk_db_get(idx[k]);
-            int mx = x0 + 4 + k * 7, my = y0 + M_CH - 7;
+        for (int j = 0, k = 0; j < n && k < 4; j++) {
+            const dbk_event_t *e = dbk_db_get(idx[j]);
+            if (!priv_listed(e->flags & DBK_F_PRIVATE)) {
+                continue;
+            }
+            int mx = x0 + 4 + k++ * 7, my = y0 + M_CH - 7;
             if (e->start == DBK_UNTIMED) {
                 ui_fb_rect(mx, my, 5, 4, ui_role(UI_ROLE_ACCENT));
             } else {
@@ -459,6 +475,7 @@ enum {
     ID_OK,
     ID_CANCEL,
     ID_DEL,
+    ID_PRIV,
 };
 
 static ui_field_t s_desc_field = {NULL, DBK_TEXT_MAX, 0, 0, 0, true, true, 0};
@@ -491,6 +508,7 @@ static ui_widget_t s_ev_w[] = {
     {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
     {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
     {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
+    {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL},
 };
 
 static const ui_menu_item_t s_ev_rec[] = {{CMD_DELETE, "Delete Event...", 'D'},
@@ -574,6 +592,7 @@ static void show_event(int index, int32_t occ, int start, int end)
     s_edit_day = occ;
     ev_texts();
     s_ev_w[14].flags = index >= 0 ? 0 : UI_F_HIDDEN;
+    s_ev_w[15].flags = (s_work.flags & DBK_F_PRIVATE) ? UI_F_ON : 0;
     s_form = &s_ev_form;
     s_ev_form.focus = ID_DESC;
     ui_form_draw(&s_ev_form);
@@ -621,6 +640,11 @@ static void ev_ok(void)
         if (*p == '\n') {
             *p = ' ';
         }
+    }
+    if (s_ev_w[15].flags & UI_F_ON) {
+        s_work.flags |= DBK_F_PRIVATE;
+    } else {
+        s_work.flags &= (uint8_t)~DBK_F_PRIVATE;
     }
     int32_t delta = s_edit_day - s_occ;
     move_rule(&s_work, delta);
@@ -770,6 +794,9 @@ static void datebook_search(const char *text, find_hit_fn hit, void *ctx)
         return;
     }
     for (int i = 0; i < dbk_db_count(); i++) {
+        if (!priv_findable(dbk_db_get(i)->flags & DBK_F_PRIVATE)) {
+            continue;
+        }
         if (find_match(dbk_db_text(i, DBK_T_SUMMARY), text) ||
             find_match(dbk_db_text(i, DBK_T_NOTE), text)) {
             int y, m, d;
@@ -995,7 +1022,11 @@ static void datebook_handle(const evt_t *e)
     } else if (e->type == EVT_TBL_SELECT && s_form == &s_day_form) {
         if (e->ctl.value < s_nrows) {
             const row_t *r = &s_rows[e->ctl.value];
-            if (r->ev >= 0) {
+            if (r->ev >= 0 && priv_masked(dbk_db_get(r->ev)->flags & DBK_F_PRIVATE) &&
+                !priv_unlock()) {
+                s_table.sel = -1;
+                ui_form_draw(&s_day_form);
+            } else if (r->ev >= 0) {
                 open_event(r->ev);
             } else if (dbk_db_writable()) {
                 show_event(-1, s_day, r->min, r->min + 60);

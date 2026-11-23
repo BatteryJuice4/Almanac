@@ -171,6 +171,7 @@ typedef struct {
     const char *par[P_COUNT];
     int used;
     bool full;
+    bool priv; /* CLASS other than PUBLIC */
 } card_t;
 
 static const char *arena_put(card_t *c, const char *src, int len)
@@ -317,6 +318,9 @@ static bool card_prop(card_t *c, vt_reader_t *r)
     } else if (!strcmp(n, "VERSION") && !c->val[ADDR_VERSION] && strlen(r->value) < 8) {
         c->val[ADDR_VERSION] = arena_put(c, r->value, (int)strlen(r->value));
         ok = c->val[ADDR_VERSION] != NULL;
+    } else if (!strcmp(n, "CLASS")) {
+        c->priv = icmp(r->value, "PUBLIC") != 0; /* PRIVATE, CONFIDENTIAL */
+        return true;                             /* written back from the flag */
     } else if (!strcmp(n, "NOTE") && !c->val[ADDR_NOTE]) {
         ok = arena_text(c, ADDR_NOTE, r->value) && set_param(c, P_NOTE, r->params);
     } else {
@@ -405,6 +409,9 @@ static int read_card(vt_reader_t *r)
     }
     rec.raw_len = r->end - rec.raw_off;
     rec.x_n = (uint16_t)(s.rg_n - rec.x_i);
+    if (c.priv) {
+        rec.flags |= ADDR_F_PRIVATE;
+    }
     const char *run[RUN_LEN];
     for (int i = 0; i < ADDR_FIELDS; i++) {
         run[i] = c.val[i];
@@ -587,6 +594,19 @@ bool addr_db_set(int rec, const char *const *fields)
     return true;
 }
 
+void addr_db_set_private(int rec, bool priv)
+{
+    if (rec >= 0 && rec < s.n && priv != addr_db_private(rec)) {
+        s.rec[rec].flags ^= ADDR_F_PRIVATE;
+        s.rec[rec].flags |= ADDR_F_DIRTY;
+    }
+}
+
+bool addr_db_private(int rec)
+{
+    return rec >= 0 && rec < s.n && (s.rec[rec].flags & ADDR_F_PRIVATE);
+}
+
 int addr_db_add(const char *const *fields)
 {
     if (s.n >= s.cap) {
@@ -702,6 +722,9 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
     if (*field(i, ADDR_NOTE)) {
         prop_name(name, sizeof(name), "NOTE", param(i, P_NOTE), "");
         vt_put_text(w, name, field(i, ADDR_NOTE));
+    }
+    if (rec->flags & ADDR_F_PRIVATE) {
+        vt_put_raw(w, "CLASS", "PRIVATE");
     }
     for (int k = 0; k < rec->x_n; k++) {
         vt_copy(c, w, s.rg[rec->x_i + k].off, s.rg[rec->x_i + k].len);

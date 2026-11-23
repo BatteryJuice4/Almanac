@@ -11,6 +11,8 @@
  *   todo.json       To Do List
  *   datebook.ics    Date Book
  *   contacts.vcf    Address Book
+ * Private records (os/priv.h): CLASS:PRIVATE in .ics / .vcf, "private": true in
+ * todo.json, a first line "<!-- private -->" in a memo.
  *   apps/<id>.pda/  installed apps (os/pkg.h)
  *   appdata/<id>/   installed apps' own files
  *   remotes/        IR Remote

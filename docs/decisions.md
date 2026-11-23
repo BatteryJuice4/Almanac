@@ -609,3 +609,21 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   `pico_low_power` helpers take one pin or the timer, so several wake sources need powman
   registers set directly (RP2350 datasheet §6.2, POWMAN). Phase 1/2 hardware work.
 
+## 2026-11-22 — Private records (file formats agreed with the user)
+
+- Marks: `CLASS:PRIVATE` in `.ics` events and `.vcf` cards (standard; `CONFIDENTIAL` read
+  as private too, `PUBLIC` dropped as the default); `"private": true` in `todo.json` items
+  (and to-do beams); a first line `<!-- private -->` in a memo (hidden when the Markdown is
+  rendered). Old files load unchanged; records gain the mark only when marked.
+- Password: only a salt (from the RP2350 TRNG) and a 2000-round salted SHA-256 (128 bits
+  kept) are stored in `/flash/settings.json` (`sec.salt`, `sec.hash`); own SHA-256 code.
+  Removing the password sets the mode back to Show.
+- Modes (`sec.private`): Show, Mask (grey bars that open after the password), Hide (left
+  out of lists and month dots). Find lists private records only in Show mode. Showing more
+  than before asks for the password; Mask or Hide need a password to be set first.
+- Phone sync, beams and USB sync still carry private records (they go to the user's own
+  devices), and the card is not encrypted: anyone with it can read them. The Security
+  screen says so.
+- The settings live in a launcher app "Security" (as on the IIIxe) rather than another
+  row on the already full Settings screen.
+

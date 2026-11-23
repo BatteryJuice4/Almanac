@@ -18,6 +18,7 @@
 #include "os/tz.h"
 #include "os/beam.h"
 #include "os/find.h"
+#include "os/priv.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 
@@ -98,6 +99,7 @@ enum {
     ID_OK,
     ID_CANCEL,
     ID_DEL,
+    ID_PRIV,
 };
 
 static char s_desc[TODO_TEXT_MAX];
@@ -122,6 +124,7 @@ static ui_widget_t s_item_w[] = {
     {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
     {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
     {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
+    {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL},
 };
 
 static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'},
@@ -157,11 +160,51 @@ static void save(void)
 
 /* ---- List ------------------------------------------------------------------------------ */
 
+/* Rows skip private items in Hide mode (os/priv.h). */
+static int listed_count(void)
+{
+    int n = 0;
+    for (int i = 0; i < todo_db_count(); i++) {
+        n += priv_listed(todo_db_get(i)->priv);
+    }
+    return n;
+}
+
+static int row_item(int row)
+{
+    for (int i = 0; i < todo_db_count(); i++) {
+        if (priv_listed(todo_db_get(i)->priv) && row-- == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int item_row(int item)
+{
+    int row = 0;
+    for (int i = 0; item >= 0 && i < todo_db_count(); i++) {
+        if (priv_listed(todo_db_get(i)->priv)) {
+            if (i >= item) {
+                return row;
+            }
+            row++;
+        }
+    }
+    return -1;
+}
+
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 {
     (void)ctx;
-    const todo_t *t = todo_db_get(row);
+    const todo_t *t = todo_db_get(row_item(row));
     if (!t) {
+        return;
+    }
+    if (priv_masked(t->priv)) {
+        if (col == COL_TEXT) {
+            priv_draw_mask(r);
+        }
         return;
     }
     ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
@@ -203,7 +246,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 static void list_draw(ui_form_t *f)
 {
     (void)f;
-    if (todo_db_count() == 0) {
+    if (listed_count() == 0) {
         bool rw = todo_db_writable();
         ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
                               rw ? "Nothing to do." : "No items could be read.",
@@ -217,7 +260,8 @@ static void list_draw(ui_form_t *f)
 static void show_list(int select)
 {
     s_form = &s_list_form;
-    s_table.rows = (int16_t)todo_db_count();
+    select = item_row(select);
+    s_table.rows = (int16_t)listed_count();
     s_table.sel = -1;
     if (select >= 0 && (select < s_table.top || select >= s_table.top + LIST_ROWS)) {
         s_table.top = (int16_t)(select - LIST_ROWS / 2);
@@ -278,6 +322,7 @@ static void show_item(int index)
     s_edit_due = t ? t->due : TODO_NO_DUE;
     set_due_text();
     s_item_w[12].flags = t ? 0 : UI_F_HIDDEN; /* nothing to delete yet */
+    s_item_w[13].flags = t && t->priv ? UI_F_ON : 0;
     s_item_form.focus = ID_DESC;
     ui_form_draw(&s_item_form);
 }
@@ -318,6 +363,7 @@ static void item_ok(void)
     }
     t.priority = (uint8_t)edit_priority();
     t.due = s_edit_due;
+    t.priv = (s_item_w[13].flags & UI_F_ON) != 0;
     if (s_cur >= 0) {
         *todo_db_get(s_cur) = t;
         at = todo_db_resort(s_cur);
@@ -428,7 +474,8 @@ static void todo_search(const char *text, find_hit_fn hit, void *ctx)
         return;
     }
     for (int i = 0; i < todo_db_count(); i++) {
-        if (find_match(todo_db_get(i)->text, text) && !hit(ctx, todo_db_get(i)->text, i)) {
+        if (priv_findable(todo_db_get(i)->priv) && find_match(todo_db_get(i)->text, text) &&
+            !hit(ctx, todo_db_get(i)->text, i)) {
             return;
         }
     }
@@ -508,13 +555,21 @@ static void todo_handle(const evt_t *e)
     }
     if (s_form == &s_list_form) {
         if (e->type == EVT_TBL_SELECT) {
-            todo_t *t = todo_db_get(e->ctl.value);
-            if (t && e->ctl.col == COL_CHECK && todo_db_writable()) {
+            int item = row_item(e->ctl.value);
+            todo_t *t = todo_db_get(item);
+            if (t && priv_masked(t->priv)) {
+                if (todo_db_writable() && priv_unlock()) {
+                    show_item(item);
+                } else {
+                    s_table.sel = -1;
+                    ui_form_draw(&s_list_form);
+                }
+            } else if (t && e->ctl.col == COL_CHECK && todo_db_writable()) {
                 t->done = !t->done;
                 save();
                 ui_form_draw_widget(&s_list_form, ID_TABLE);
             } else if (t && todo_db_writable()) {
-                show_item(e->ctl.value);
+                show_item(item);
             }
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
             new_item();

@@ -440,8 +440,12 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       `tests/ui/autooff.txt`, script `power state on|off`. **Board:** `hal_power_can_off()`
       returns false until the wake pins (PENIRQ, keypad INT, RTC INT) are in `pins.h` and
       set up as powman wake sources, so the bare Pico 2 W stays on.)
-- [ ] **Private records**: a password in Settings; mark memos/contacts/events/to-dos
+- [x] **Private records**: a password in Settings; mark memos/contacts/events/to-dos
       private; Show / Hide / Mask private records.
+      (Done 2026-11-22 in the simulator, file formats agreed with the user: `os/priv.c`,
+      `os/sha256.c`, Security app in the launcher (`apps/security`; like the IIIxe, not a
+      Settings row), "Private" check box in each edit screen, masked/hidden rows, Find
+      skips them, `ui_prompt_secret()`, `tests/ui/private.txt`, `tests/unit/test_priv.c`.)
 - **Done when:** each has screenshot tests in mono and color, and Find + auto-off work
   on the bare Pico 2 W where possible.
 

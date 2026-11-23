@@ -121,6 +121,8 @@ static bool parse_item(json_t *j, todo_t *t)
             json_get_str(j, t->text, sizeof(t->text));
         } else if (!strcmp(key, "done")) {
             json_get_bool(j, &t->done);
+        } else if (!strcmp(key, "private")) {
+            json_get_bool(j, &t->priv);
         } else if (!strcmp(key, "priority")) {
             int32_t p = 1;
             json_get_int(j, &p);
@@ -191,7 +193,8 @@ int todo_db_load(void)
     return s_count;
 }
 
-/* {"text": ..., "done": ..., "priority": ..., "due": ...} (shared by the file and beams) */
+/* {"text": ..., "done": ..., "priority": ..., "due": ..., "private": true} (the file and
+ * beams; "due" and "private" only when set) */
 static void write_item(fs_writer_t *w, const todo_t *t)
 {
     fs_writer_puts(w, "{\"text\": ");
@@ -204,6 +207,9 @@ static void write_item(fs_writer_t *w, const todo_t *t)
         dt_civil_from_days(t->due, &y, &m, &d);
         dt_format_iso_date(y, m, d, iso, sizeof(iso));
         fs_writer_printf(w, ", \"due\": \"%s\"", iso);
+    }
+    if (t->priv) {
+        fs_writer_puts(w, ", \"private\": true");
     }
     fs_writer_puts(w, "}");
 }

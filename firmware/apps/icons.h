@@ -20,6 +20,7 @@ void icon_ir(int x, int y, bool selected);
 void icon_mesh(int x, int y, bool selected);
 void icon_phone(int x, int y, bool selected);
 void icon_settings(int x, int y, bool selected);
+void icon_security(int x, int y, bool selected);
 void icon_gallery(int x, int y, bool selected);
 void icon_generic(int x, int y, bool selected);
 

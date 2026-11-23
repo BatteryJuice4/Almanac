@@ -418,6 +418,9 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len);
  * 0 after a cold boot or reboot. */
 size_t hal_power_resume(void *out, size_t cap);
 
+/* 32 random bits (the RP2350's TRNG; the host's random source in the simulator). */
+uint32_t hal_random(void);
+
 /* Interrupt-safe critical section for short sections that touch shared state. */
 uint32_t hal_critical_enter(void);
 void hal_critical_exit(uint32_t state);

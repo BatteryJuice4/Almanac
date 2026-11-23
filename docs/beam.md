@@ -83,7 +83,7 @@ milk, eggs
 | memo | The memo's Markdown text |
 | contact | Exactly one vCard (`BEGIN:VCARD` … `END:VCARD`), as stored in `contacts.vcf` (any version the Address Book reads). An unchanged card is sent byte for byte, photo and unknown lines included |
 | event | One iCalendar object: `BEGIN:VCALENDAR`, the `VTIMEZONE` of the event's zone if it has one, the `VEVENT`, and any other `VEVENT`s with the same UID (moved dates of a repeating event), `END:VCALENDAR` |
-| todo | One to-do as a JSON object, as in `todo.json` (`text`, `done`, `priority`, optional `due`) |
+| todo | One to-do as a JSON object, as in `todo.json` (`text`, `done`, `priority`, optional `due` and `private`) |
 
 Receiving:
 

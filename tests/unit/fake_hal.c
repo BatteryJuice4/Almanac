@@ -292,3 +292,10 @@ size_t hal_power_resume(void *out, size_t cap)
     (void)cap;
     return 0;
 }
+
+uint32_t hal_random(void)
+{
+    static uint32_t x = 12345;
+    x = x * 1103515245u + 12345u;
+    return x;
+}

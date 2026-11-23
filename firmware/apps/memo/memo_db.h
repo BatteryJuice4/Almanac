@@ -5,6 +5,8 @@
  * title is its first non-blank line, with a leading Markdown "#" heading mark removed.
  * Memos are listed by file name; new ones are named NNNN.md with the next free number.
  * Text is stored with LF line endings and a final newline; CRLF files are read fine.
+ * A private memo (os/priv.h) starts with the line MEMO_PRIVATE_MARK, which memo_db_read()
+ * leaves out and memo_db_save() writes back.
  */
 #ifndef PDA_APP_MEMO_DB_H
 #define PDA_APP_MEMO_DB_H
@@ -16,6 +18,7 @@
 #define MEMO_TEXT_MAX  4096 /* editable size, including the NUL */
 #define MEMO_TITLE_MAX 32
 #define MEMO_NAME_MAX  40
+#define MEMO_PRIVATE_MARK "<!-- private -->"
 
 /* Takes the memo list's memory from the app heap; call once in the app's start(). */
 bool memo_db_init(void);
@@ -38,6 +41,9 @@ int memo_db_read(int i, char *buf, int cap);
  * memo instead and returns -1 with no error logged.
  */
 int memo_db_save(int i, const char *text);
+/* The same, and marks the memo private or not. */
+int memo_db_save_ex(int i, const char *text, bool priv);
+bool memo_db_private(int i);
 
 int memo_db_delete(int i);
 

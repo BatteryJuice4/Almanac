@@ -18,6 +18,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/mesh_proto.c
     ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/find.c
+    ${PDA_FIRMWARE_DIR}/os/priv.c
+    ${PDA_FIRMWARE_DIR}/os/sha256.c
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c
@@ -78,6 +80,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
     ${PDA_FIRMWARE_DIR}/apps/mesh/mesh.c
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
+    ${PDA_FIRMWARE_DIR}/apps/security/security.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )
 

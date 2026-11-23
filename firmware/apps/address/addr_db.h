@@ -53,6 +53,7 @@ enum {
 
 #define ADDR_F_DIRTY  0x01
 #define ADDR_F_LOCKED 0x02 /* a field is too long to edit here: view only, kept as is */
+#define ADDR_F_PRIVATE 0x04 /* CLASS:PRIVATE (or CONFIDENTIAL): os/priv.h */
 
 typedef struct {
     uint32_t text; /* ADDR_FIELDS strings, then the properties' parameters */
@@ -82,6 +83,9 @@ void addr_db_name(int rec, char *out, int cap);
 
 /* Replaces the ADDR_EDIT_FIELDS fields (NULL = ""). Returns false if memory is full. */
 bool addr_db_set(int rec, const char *const *fields);
+/* Marks a card private or not (written as CLASS:PRIVATE on saving). */
+void addr_db_set_private(int rec, bool priv);
+bool addr_db_private(int rec);
 /* Adds a card. Returns its index or -1. */
 int addr_db_add(const char *const *fields);
 void addr_db_remove(int rec);

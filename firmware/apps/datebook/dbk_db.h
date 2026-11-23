@@ -46,6 +46,7 @@ enum { DBK_NONE, DBK_DAILY, DBK_WEEKLY, DBK_MONTHLY, DBK_YEARLY };
 #define DBK_F_NEWRULE 0x04 /* repeat set on the device: write our RRULE, not the old one */
 #define DBK_F_LOCKED  0x08 /* text too long to edit here: shown cut, kept as it is */
 #define DBK_F_MOVED   0x10 /* one date of a series, moved (RECURRENCE-ID) */
+#define DBK_F_PRIVATE 0x20 /* CLASS:PRIVATE (or CONFIDENTIAL): os/priv.h */
 
 /* zone */
 #define DBK_ZONE_FLOAT 0 /* local wall time wherever the device is */

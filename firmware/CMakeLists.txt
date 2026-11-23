@@ -98,6 +98,7 @@ target_link_libraries(pda PRIVATE
     tinyusb_device      # USB runs in our own task (board/usb_pico.c)
     pico_usb_reset
     pico_unique_id
+    pico_rand                          # hal_random() (password salt)
     pico_cyw43_arch_lwip_sys_freertos  # Wi-Fi (board/wifi_pico.c)
     pico_lwip_sntp
     pico_btstack_ble                   # Bluetooth LE (board/bt_pico.c)

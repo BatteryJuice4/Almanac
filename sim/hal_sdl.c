@@ -9,6 +9,7 @@
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -637,6 +638,19 @@ size_t hal_power_resume(void *out, size_t cap)
     memcpy(out, s_keep, n);
     s_keep_len = 0;
     return n;
+}
+
+uint32_t hal_random(void)
+{
+    uint32_t v = 0;
+    FILE *f = fopen("/dev/urandom", "rb");
+    if (!f || fread(&v, sizeof(v), 1, f) != 1) {
+        v = (uint32_t)rand() ^ (uint32_t)time(NULL);
+    }
+    if (f) {
+        fclose(f);
+    }
+    return v;
 }
 
 void hal_signal_event(void)

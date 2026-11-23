@@ -13,6 +13,7 @@
 typedef struct {
     char name[MEMO_NAME_MAX];
     char title[MEMO_TITLE_MAX];
+    bool priv;
 } memo_entry_t;
 
 static memo_entry_t *s_memo; /* MEMO_MAX entries on the app heap */
@@ -33,6 +34,30 @@ int memo_db_count(void)
 const char *memo_db_title(int i)
 {
     return (i >= 0 && i < s_count) ? s_memo[i].title : "";
+}
+
+bool memo_db_private(int i)
+{
+    return i >= 0 && i < s_count && s_memo[i].priv;
+}
+
+/* Length of the private mark line at the start of text (with its line break), or 0. */
+static int mark_len(const char *text)
+{
+    size_t n = strlen(MEMO_PRIVATE_MARK);
+    if (strncmp(text, MEMO_PRIVATE_MARK, n) != 0) {
+        return 0;
+    }
+    const char *p = text + n;
+    while (*p == ' ' || *p == '\t' || *p == '\r') {
+        p++;
+    }
+    if (*p == '\n') {
+        p++;
+    } else if (*p) {
+        return 0; /* more on the line: not our mark */
+    }
+    return (int)(p - text);
 }
 
 const char *memo_db_name(int i)
@@ -99,7 +124,9 @@ static void read_title(memo_entry_t *m)
         hal_fs_close(fd);
     }
     head[n > 0 ? n : 0] = '\0';
-    memo_title_of(head, m->title, sizeof(m->title));
+    int k = mark_len(head);
+    m->priv = k > 0;
+    memo_title_of(head + k, m->title, sizeof(m->title));
 }
 
 static bool has_md_suffix(const char *name)
@@ -155,6 +182,12 @@ int memo_db_read(int i, char *buf, int cap)
     if (n < 0) {
         return len;
     }
+    int k = mark_len(buf);
+    s_memo[i].priv = k > 0;
+    if (k) {
+        memmove(buf, buf + k, strlen(buf + k) + 1);
+        n -= k;
+    }
     /* CRLF -> LF, then drop the final newline the file format adds. */
     int w = 0;
     for (int r = 0; r < n; r++) {
@@ -195,6 +228,11 @@ static int index_of(const char *name)
 
 int memo_db_save(int i, const char *text)
 {
+    return memo_db_save_ex(i, text, memo_db_private(i));
+}
+
+int memo_db_save_ex(int i, const char *text, bool priv)
+{
     const char *t = text;
     while (*t && is_blank(*t)) {
         t++;
@@ -221,6 +259,9 @@ int memo_db_save(int i, const char *text)
     path_of(name, path, sizeof(path));
     fs_writer_t w;
     if (fs_writer_open(&w, path) == 0) {
+        if (priv) {
+            fs_writer_put(&w, MEMO_PRIVATE_MARK "\n", (int)strlen(MEMO_PRIVATE_MARK) + 1);
+        }
         size_t n = strlen(text);
         fs_writer_put(&w, text, (int)n);
         if (n == 0 || text[n - 1] != '\n') {
@@ -238,6 +279,7 @@ int memo_db_save(int i, const char *text)
         i = index_of(name);
     }
     memo_title_of(text, s_memo[i].title, MEMO_TITLE_MAX);
+    s_memo[i].priv = priv;
     return i;
 }
 

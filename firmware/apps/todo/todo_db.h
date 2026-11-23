@@ -28,6 +28,7 @@ typedef struct {
     bool done;
     uint8_t priority; /* 1..5 */
     int32_t due;      /* dt_days_from_civil(), or TODO_NO_DUE */
+    bool priv;        /* "private": true (os/priv.h) */
 } todo_t;
 
 /* Takes the list's memory from the app heap; call once in the app's start(). */

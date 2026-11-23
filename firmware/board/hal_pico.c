@@ -6,6 +6,7 @@
  */
 #include <stdio.h>
 
+#include "pico/rand.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -127,6 +128,11 @@ size_t hal_power_resume(void *out, size_t cap)
     (void)out;
     (void)cap;
     return 0; /* will come from the persistent SRAM0 record once turning off works */
+}
+
+uint32_t hal_random(void)
+{
+    return get_rand_32();
 }
 
 static inline bool in_isr(void)

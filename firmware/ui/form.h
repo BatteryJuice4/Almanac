@@ -195,6 +195,8 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 /* Modal one-line text entry: `label` (may be NULL) and a field editing `buf` (cap bytes,
  * shown as it is). Return (Enter) or OK: true; Cancel or the app stopping: false. */
 bool ui_prompt(const char *title, const char *label, char *buf, int cap);
+/* The same for a password: shows one '*' per character typed. */
+bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);

@@ -488,8 +488,20 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 
 enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
 
-bool ui_prompt(const char *title, const char *label, char *buf, int cap)
+/* secret: the field shows one '*' per character; buf gets what was typed. */
+static bool prompt_run(const char *title, const char *label, char *buf, int cap, bool secret)
 {
+    char stars[64];
+    char *shown = buf;
+    if (secret) {
+        if (cap > (int)sizeof(stars)) {
+            cap = (int)sizeof(stars);
+        }
+        int n = (int)strlen(buf);
+        memset(stars, '*', (size_t)n);
+        stars[n] = '\0';
+        shown = stars;
+    }
     int h = ALERT_TITLE_H + 8 + 14 + 10 + ALERT_BTN_H + 8;
     ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, UI_FB_WIDTH - 2 * ALERT_MARGIN,
                    h};
@@ -503,8 +515,8 @@ bool ui_prompt(const char *title, const char *label, char *buf, int cap)
 
     int fy = r.y + ALERT_TITLE_H + 8;
     int lw = label ? ui_text_width(&ui_font_bold, label) + 6 : 0;
-    ui_field_t field = {.buf = buf, .cap = (uint16_t)cap, .editable = true};
-    field.len = (uint16_t)strlen(buf);
+    ui_field_t field = {.buf = shown, .cap = (uint16_t)cap, .editable = true};
+    field.len = (uint16_t)strlen(shown);
     field.cursor = field.len;
     int by = r.y + r.h - 8 - ALERT_BTN_H;
     ui_widget_t w[] = {
@@ -550,6 +562,19 @@ bool ui_prompt(const char *title, const char *label, char *buf, int cap)
             ok = true;
             break;
         }
+        if (secret && e.type == EVT_CHAR) {
+            int n = (int)strlen(buf);
+            if (e.key.code == '\b' && n > 0) {
+                buf[--n] = '\0';
+            } else if (e.key.code >= ' ' && e.key.code < 0x7f && n < cap - 1) {
+                buf[n++] = (char)e.key.code;
+                buf[n] = '\0';
+            }
+            memset(stars, '*', (size_t)n);
+            stars[n] = '\0';
+            ui_field_set_text(&f, PROMPT_FIELD, stars);
+            continue;
+        }
         if (ui_form_handle(&f, &e)) {
             continue;
         }
@@ -560,4 +585,14 @@ bool ui_prompt(const char *title, const char *label, char *buf, int cap)
     }
     close_saved(saved);
     return ok;
+}
+
+bool ui_prompt(const char *title, const char *label, char *buf, int cap)
+{
+    return prompt_run(title, label, buf, cap, false);
+}
+
+bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap)
+{
+    return prompt_run(title, label, buf, cap, true);
 }

@@ -1093,7 +1093,7 @@ static void parse_event(parse_t *p)
     int ex_start = *p->ex_n, rg_start = s.rg_n;
     int32_t dur = 0;
     int nw = 0, zone = DBK_ZONE_FLOAT;
-    bool has_dur = false, locked = false, ended = false, bad_zone = false;
+    bool has_dur = false, locked = false, ended = false, bad_zone = false, priv = false;
     int depth = 0; /* inside a nested component */
     uint32_t sub_start = 0;
     bool in_alarm = false, alarm_ok = false;
@@ -1169,6 +1169,9 @@ static void parse_event(parse_t *p)
             add_when_list(p, &nw, W_RD, r->params, r->value, &bad_zone); /* line kept */
         } else if (!strcmp(n, "RECURRENCE-ID")) {
             add_when(p, &nw, W_RID, r->params, r->value, &bad_zone); /* line kept */
+        } else if (!strcmp(n, "CLASS")) {
+            priv = strcmp(r->value, "PUBLIC") != 0; /* PRIVATE, CONFIDENTIAL */
+            used = true;                            /* written back from the flag */
         } else if (!strcmp(n, "DTSTAMP") || !strcmp(n, "LAST-MODIFIED")) {
             used = true; /* rewritten when the event is saved */
         }
@@ -1267,6 +1270,9 @@ static void parse_event(parse_t *p)
     }
     if (locked || bad_zone) {
         e.flags |= DBK_F_LOCKED;
+    }
+    if (priv) {
+        e.flags |= DBK_F_PRIVATE;
     }
     if (!p->event(p, &e)) {
         p->full = true;
@@ -1541,7 +1547,7 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     e.ex_i = e.ex_n = e.x_i = e.x_n = 0;
     e.hid_n = e.rd_n = 0;
     e.rule = NULL;
-    e.flags = (uint8_t)((e.flags & DBK_F_NEWRULE) | DBK_F_DIRTY);
+    e.flags = (uint8_t)((e.flags & (DBK_F_NEWRULE | DBK_F_PRIVATE)) | DBK_F_DIRTY);
     e.zone = DBK_ZONE_FLOAT;
     if (e.start != DBK_UNTIMED && tz_device_chosen()) {
         /* Same wall time: the device's zone is the local time the form showed. */
@@ -1719,6 +1725,9 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
         vt_put_raw(w, prop, b);
     }
     vt_put_text(w, "SUMMARY", sp_get(&s.pool, e->text, DBK_T_SUMMARY));
+    if (e->flags & DBK_F_PRIVATE) {
+        vt_put_raw(w, "CLASS", "PRIVATE");
+    }
     const char *note = sp_get(&s.pool, e->text, DBK_T_NOTE);
     if (*note) {
         vt_put_text(w, "DESCRIPTION", note);

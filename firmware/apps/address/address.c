@@ -15,6 +15,7 @@
 #include "apps/icons.h"
 #include "os/beam.h"
 #include "os/find.h"
+#include "os/priv.h"
 #include "ui/form.h"
 
 #define TAG "address"
@@ -94,6 +95,49 @@ static ui_form_t s_list_form = {
     .draw = list_draw,
 };
 
+/* List rows skip private cards in Hide mode (os/priv.h); rows map to name-order positions. */
+static bool pos_listed(int pos)
+{
+    return priv_listed(addr_db_private(addr_db_sorted(pos)));
+}
+
+static int listed_count(void)
+{
+    int n = 0;
+    for (int pos = 0; pos < addr_db_count(); pos++) {
+        n += pos_listed(pos);
+    }
+    return n;
+}
+
+static int row_pos(int row)
+{
+    for (int pos = 0; pos < addr_db_count(); pos++) {
+        if (pos_listed(pos) && row-- == 0) {
+            return pos;
+        }
+    }
+    return -1;
+}
+
+/* Row of a position, or of the next listed one after it; -1 for none. */
+static int pos_row(int pos)
+{
+    if (pos < 0) {
+        return -1;
+    }
+    int row = 0;
+    for (int p = 0; p < addr_db_count(); p++) {
+        if (pos_listed(p)) {
+            if (p >= pos) {
+                return row;
+            }
+            row++;
+        }
+    }
+    return row > 0 ? row - 1 : -1;
+}
+
 /* The phone shown in the list, with its kind. */
 static const char *list_phone(int rec, char *kind)
 {
@@ -119,8 +163,14 @@ static const char *list_phone(int rec, char *kind)
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 {
     (void)ctx;
-    int rec = addr_db_sorted(row);
+    int rec = addr_db_sorted(row_pos(row));
     if (rec < 0) {
+        return;
+    }
+    if (priv_masked(addr_db_private(rec))) {
+        if (col == 0) {
+            priv_draw_mask(ui_rect(r.x, r.y, r.w, r.h));
+        }
         return;
     }
     ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
@@ -148,7 +198,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 static void list_draw(ui_form_t *f)
 {
     (void)f;
-    if (addr_db_count() == 0) {
+    if (listed_count() == 0) {
         bool rw = addr_db_writable();
         ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
                               rw ? "No addresses yet." : "No cards could be read.",
@@ -176,8 +226,8 @@ static void list_scroll_to(int pos)
 static void show_list(int rec)
 {
     s_form = &s_list_form;
-    s_table.rows = (int16_t)addr_db_count();
-    int pos = rec >= 0 ? addr_db_pos(rec) : -1;
+    s_table.rows = (int16_t)listed_count();
+    int pos = rec >= 0 && priv_listed(addr_db_private(rec)) ? pos_row(addr_db_pos(rec)) : -1;
     s_table.sel = (int16_t)pos;
     list_scroll_to(pos);
     s_list_w[5].flags = addr_db_writable() ? (UI_F_RIGHT | UI_F_HIDDEN) : UI_F_RIGHT;
@@ -193,7 +243,7 @@ static void list_lookup(void)
     if (!s_lookup[0] || addr_db_count() == 0) {
         s_table.sel = -1;
     } else {
-        int pos = addr_db_lookup(s_lookup);
+        int pos = pos_row(addr_db_lookup(s_lookup));
         s_table.sel = (int16_t)pos;
         list_scroll_to(pos);
     }
@@ -376,7 +426,7 @@ static void view_scroll(int top)
 
 /* ---- Edit ------------------------------------------------------------------------------ */
 
-enum { ID_ETABLE = 1, ID_ETABLE_SCROLL, ID_EFIELD, ID_EDONE, ID_ENOTE, ID_EDEL };
+enum { ID_ETABLE = 1, ID_ETABLE_SCROLL, ID_EFIELD, ID_EDONE, ID_ENOTE, ID_EDEL, ID_EPRIV };
 
 #define EDIT_ROWS ADDR_NOTE /* Last name .. Country; the note has its own page */
 
@@ -406,6 +456,7 @@ static ui_widget_t s_edit_w[] = {
     {ID_EDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
     {ID_ENOTE, UI_BUTTON, 0, {54, 220, 42, 18}, "Note", NULL, 0, NULL},
     {ID_EDEL, UI_BUTTON, 0, {102, 220, 56, 18}, "Delete", NULL, 0, NULL},
+    {ID_EPRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL},
 };
 
 static ui_form_t s_edit_form = {
@@ -467,6 +518,7 @@ static void show_edit(int rec, int row)
     s_etable.top = 0;
     s_etable.sel = -1;
     s_edit_w[5].flags = rec >= 0 ? 0 : UI_F_HIDDEN;
+    s_edit_w[6].flags = addr_db_private(rec) ? UI_F_ON : 0;
     s_form = &s_edit_form;
     edit_goto(row, false);
     ui_form_draw(&s_edit_form);
@@ -504,6 +556,7 @@ static int edit_commit(void)
             return -1;
         }
     }
+    addr_db_set_private(rec, (s_edit_w[6].flags & UI_F_ON) != 0);
     if (addr_db_get(rec)->flags & ADDR_F_DIRTY) {
         save();
     }
@@ -637,7 +690,7 @@ static void address_search(const char *text, find_hit_fn hit, void *ctx)
     }
     for (int pos = 0; pos < addr_db_count(); pos++) { /* in list order */
         int rec = addr_db_sorted(pos);
-        for (int f = 0; f < ADDR_EDIT_FIELDS; f++) {
+        for (int f = 0; f < ADDR_EDIT_FIELDS && priv_findable(addr_db_private(rec)); f++) {
             if (find_match(addr_db_field(rec, f), text)) {
                 char name[48];
                 addr_db_name(rec, name, sizeof(name));
@@ -729,8 +782,11 @@ static void address_handle(const evt_t *e)
     }
     if (s_form == &s_list_form) {
         if (e->type == EVT_TBL_SELECT) {
-            int rec = addr_db_sorted(e->ctl.value);
-            if (rec >= 0) {
+            int rec = addr_db_sorted(row_pos(e->ctl.value));
+            if (rec >= 0 && priv_masked(addr_db_private(rec)) && !priv_unlock()) {
+                s_table.sel = -1;
+                ui_form_draw(&s_list_form);
+            } else if (rec >= 0) {
                 show_view(rec);
             }
         } else if (e->type == EVT_FLD_CHANGED && e->ctl.id == ID_LOOKUP) {

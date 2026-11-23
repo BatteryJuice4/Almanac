@@ -18,6 +18,7 @@
 #include "hal.h"
 #include "os/beam.h"
 #include "os/find.h"
+#include "os/priv.h"
 #include "ui/form.h"
 
 #define TAG         "memo"
@@ -69,7 +70,7 @@ static ui_form_t s_list_form = {
 
 /* ---- Edit view ------------------------------------------------------------------------- */
 
-enum { ID_FIELD = 1, ID_FIELD_SCROLL, ID_DONE, ID_DEL, ID_RO };
+enum { ID_FIELD = 1, ID_FIELD_SCROLL, ID_DONE, ID_DEL, ID_RO, ID_PRIV };
 
 static char *s_text; /* MEMO_TEXT_MAX bytes on the app heap */
 static ui_field_t s_field = {NULL, MEMO_TEXT_MAX, 0, 0, 0, true, true, ID_FIELD_SCROLL};
@@ -89,6 +90,7 @@ static ui_widget_t s_edit_w[] = {
      &ui_font_small,
      0,
      NULL},
+    {ID_PRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL},
 };
 
 static const ui_menu_item_t s_edit_items[] = {
@@ -102,7 +104,7 @@ static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 static ui_form_t s_edit_form = {
     .title = s_edit_title,
     .widgets = s_edit_w,
-    .count = 5,
+    .count = 6,
     .menu = &s_edit_menubar,
 };
 
@@ -114,6 +116,13 @@ static bool s_dirty;   /* edited since it was loaded */
 static bool s_readonly;
 static char s_open_name[MEMO_NAME_MAX]; /* a memo just received: open it at start */
 static int s_find_open = -1;            /* a memo picked in Find: open it at start */
+static int16_t s_map[MEMO_MAX];         /* list row -> memo (Hide leaves private ones out) */
+static int s_map_n;
+
+static bool is_private(int i)
+{
+    return memo_db_private(i);
+}
 
 /* ---- List ------------------------------------------------------------------------------ */
 
@@ -128,14 +137,22 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     int ty = ui_text_center_y(f, r.y, r.h);
     int nx = r.x + 26 - ui_text_width(f, num); /* numbers right-aligned */
     ui_text_draw(f, nx, ty, num, fg);
-    const char *t = memo_db_title(row);
+    if (row >= s_map_n) {
+        return;
+    }
+    int i = s_map[row];
+    if (priv_masked(memo_db_private(i))) {
+        priv_draw_mask(ui_rect(r.x + 30, r.y, r.w - 32, r.h));
+        return;
+    }
+    const char *t = memo_db_title(i);
     ui_text_draw_trunc(f, r.x + 30, ty, t[0] ? t : "(untitled)", r.w - 32, fg);
 }
 
 static void list_draw(ui_form_t *f)
 {
     (void)f;
-    if (memo_db_count() == 0) {
+    if (s_map_n == 0) {
         ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16), "No memos yet.",
                               ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11), "Tap New to write one.",
@@ -146,7 +163,9 @@ static void list_draw(ui_form_t *f)
 static void show_list(int select)
 {
     s_form = &s_list_form;
-    s_table.rows = (int16_t)memo_db_count();
+    s_map_n = priv_list_map(s_map, memo_db_count(), is_private);
+    select = priv_map_row(s_map, s_map_n, select);
+    s_table.rows = (int16_t)s_map_n;
     s_table.sel = -1;
     int max_top = s_table.rows - LIST_ROWS;
     if (select >= 0 && (select < s_table.top || select >= s_table.top + LIST_ROWS)) {
@@ -212,6 +231,7 @@ static void show_edit(int index)
     s_field.cursor = s_readonly ? 0 : s_field.len;
     s_field.top = 0;
     s_edit_w[4].flags = s_readonly ? UI_F_RIGHT : (UI_F_RIGHT | UI_F_HIDDEN);
+    s_edit_w[5].flags = s_readonly ? UI_F_HIDDEN : (memo_db_private(index) ? UI_F_ON : 0);
     set_edit_title();
     s_edit_form.focus = s_readonly ? 0 : ID_FIELD;
     ui_form_draw(&s_edit_form);
@@ -228,7 +248,7 @@ static int save_current(void)
     if (s_form != &s_edit_form || s_readonly || !s_dirty) {
         return s_cur;
     }
-    int rc = memo_db_save(s_cur, s_text);
+    int rc = memo_db_save_ex(s_cur, s_text, (s_edit_w[5].flags & UI_F_ON) != 0);
     if (rc < -1) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be saved. Storage may be full.",
                  "OK");
@@ -271,8 +291,8 @@ static void memo_search(const char *text, find_hit_fn hit, void *ctx)
         return;
     }
     for (int i = 0; i < memo_db_count(); i++) {
-        if (memo_db_read(i, buf, MEMO_TEXT_MAX) >= 0 && find_match(buf, text) &&
-            !hit(ctx, memo_db_title(i), i)) {
+        if (priv_findable(memo_db_private(i)) && memo_db_read(i, buf, MEMO_TEXT_MAX) >= 0 &&
+            find_match(buf, text) && !hit(ctx, memo_db_title(i), i)) {
             return;
         }
     }
@@ -404,8 +424,13 @@ static void memo_handle(const evt_t *e)
         return;
     }
     if (s_form == &s_list_form) {
-        if (e->type == EVT_TBL_SELECT) {
-            show_edit(e->ctl.value);
+        if (e->type == EVT_TBL_SELECT && e->ctl.value < s_map_n) {
+            int i = s_map[e->ctl.value];
+            if (priv_masked(memo_db_private(i)) && !priv_unlock()) {
+                ui_form_draw(&s_list_form); /* the row stays masked */
+                return;
+            }
+            show_edit(i);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
             new_memo();
         } else if (e->type == EVT_CHAR && e->key.code >= ' ') {
@@ -431,6 +456,9 @@ static void memo_handle(const evt_t *e)
             show_list(at);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_DEL) {
             delete_current();
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_PRIV) {
+            s_dirty = true; /* the mark is saved with the text */
+            os_set_timeout(AUTOSAVE_MS);
         }
     }
 }

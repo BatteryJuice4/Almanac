@@ -1,0 +1,79 @@
+# themes: both
+# Private records (os/priv.h, apps/security): mark a memo, card, event and to-do private
+# in their edit screens; set a password in Security; Mask shows grey bars that open after
+# the password (a wrong one is refused); Find skips them; Hide leaves them out; going
+# back to Show asks for the password.
+settime 2026-11-19T09:00
+key app4
+tap 24 229                  # New memo, marked private
+type Diary entry
+tap 200 229
+tap 26 229
+tap 24 229                  # and a public one
+type Groceries
+tap 26 229
+key app3
+tap 24 229                  # a private to-do item
+type Call the bank
+tap 200 229
+tap 22 229
+tap 24 229
+type Buy stamps
+tap 22 229
+key app1
+tap 100 59                  # a private event at 10:00
+type Doctor
+tap 200 229
+tap 22 229
+key app2
+tap 214 229                 # a private card
+type Okafor
+type \n
+type Ada
+tap 200 229
+tap 26 229
+tap 26 229
+tap 214 229                 # and a public one
+type Berg
+tap 26 229
+tap 26 229
+app security
+check private_security_$THEME
+tap 140 39                  # Password: typed twice, shown as stars
+type 12
+check private_password_$THEME
+type 34\n
+type 1234\n
+tap 160 89                  # Mask
+check private_mask_$THEME
+key app4
+check private_memo_mask_$THEME
+tap 60 28                   # the masked memo: wrong password
+type 99\n
+check private_wrong_$THEME
+tap 30 220                  # OK
+tap 60 28                   # right password: it opens
+type 1234\n
+check private_memo_open_$THEME
+tap 26 229
+key app3
+check private_todo_mask_$THEME
+key app1
+check private_event_mask_$THEME
+key app2
+check private_card_mask_$THEME
+key find
+type a\n                    # Find skips private records: only "Buy stamps" is listed
+check private_find_$THEME
+app security
+tap 208 89                  # Hide
+key app4
+check private_memo_hide_$THEME
+key app2
+check private_card_hide_$THEME
+app security
+tap 114 89                  # Show: asks for the password
+type 1234\n
+check private_show_$THEME
+key app4
+check private_memo_show_$THEME
