@@ -9,7 +9,8 @@ that header, so the two stay in step.
   needs in its manifest; the device refuses apps that need a newer one.
 - Examples: [`examples/hello.pda`](examples/hello.pda) (a tour of the API),
   [`examples/tiles.pda`](examples/tiles.pda) (a sliding-tile puzzle: drawing, keys, saving
-  a game in files) and
+  a game in files), [`examples/units.pda`](examples/units.pda) (a unit converter: popups,
+  a text field, a keypad of buttons) and
   [`examples/crash.pda`](examples/crash.pda) (misbehaves on purpose; used by the tests).
 
 ## Packages

@@ -463,7 +463,8 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [x] World Clock (uses `os/tz.c`). (Done 2026-11-22 in the simulator: `apps/worldclock`,
       home plus four cities chosen from the built-in zones, saved as `wclock.1`..`4`,
       `tests/ui/worldclock.txt`.)
-- [ ] Unit converter (Lua, SDK example).
+- [x] Unit converter (Lua, SDK example). (Done 2026-11-22: **Units**,
+      `sdk/examples/units.pda`, `tests/ui/units.txt`.)
 - **Done when:** each app has screenshot tests in mono and color.
 
 ### Phase 11 — Desktop companion app ("Almanac Desktop"; like JPilot)

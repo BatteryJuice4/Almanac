@@ -1,0 +1,27 @@
+# themes: both
+# Units (sdk/examples/units.pda), the Lua unit converter: the keypad, a kind popup,
+# temperatures (by formula), Swap, and the last conversion kept across runs.
+copydir sdk/examples/units.pda /sd/PDA/apps/units.pda
+usb connect
+usb eject
+wait 100
+app units
+wait 100
+check units_start_$THEME    # 1 metre in feet
+tap 34 125                  # 7
+tap 92 125                  # 8: 178 metres
+check units_178_$THEME
+tap 60 28                   # the kind popup
+check units_kinds_$THEME
+tap 60 111                  # Temperature: Celsius to Fahrenheit
+tap 208 152                 # C
+tap 34 179                  # 1
+tap 34 206                  # 0
+tap 34 206                  # 0: 100 C = 212 F
+check units_212_$THEME
+tap 180 206                 # Swap: 212 F = 100 C
+check units_swapped_$THEME
+key home
+app units                   # as it was left
+wait 100
+check units_swapped_$THEME
