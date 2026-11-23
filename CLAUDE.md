@@ -281,9 +281,10 @@ hardware checks wait for the parts). Work next, in this order:
 2. **Phase 11: desktop companion app** — begins with open decision §8.4 (record IDs);
    ask the user before changing any file format.
 3. **Phase 4d: new apps** — all six done in the simulator (2026-11-22).
-**SRAM is full** on the Pico 2 W (under 1 KB of static RAM left, 2026-11-22): new code
-keeps its state on the app heap (const form templates copied there at start, as in
-`apps/expense` and `apps/reader`); anything bigger needs the user's decision first.
+**Targets (user, 2026-11-22):** Rev 1, tested on a **Pimoroni Pico Plus 2** (both have
+8 MB PSRAM). The bare Pico 2 W is only a smoke-test board now; its static SRAM is full
+(under 1 KB left), so new code keeps its state on the app heap (const form templates
+copied there at start, as in `apps/expense` and `apps/reader`).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 ### Phase 0 — Foundations

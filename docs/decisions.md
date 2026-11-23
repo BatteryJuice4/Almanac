@@ -679,3 +679,12 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - New apps keep their forms and buffers on the app heap. Freeing more needs the user's
   call (per the SRAM rule): e.g. measure and trim the FreeRTOS heap on the board, a smaller
   Lua arena on the bare Pico 2 W only, or boards with PSRAM (Pico Plus 2, Rev 1).
+
+## 2026-11-22 — Target boards: Rev 1, with the Pico Plus 2 for testing
+
+- The user chose the **Rev 1 board** (RP2350B + 8 MB APS6404L PSRAM) as the real target,
+  with the **Pimoroni Pico Plus 2** (RP2350B, 8 MB PSRAM) as its test board. The bare
+  Pico 2 W (no PSRAM) stays a smoke-test board: it must still build and boot, but features
+  may be smaller there (e.g. the Lua arena) rather than holding the product back.
+- So the SRAM limit above applies to the Pico 2 W build only. On the PSRAM boards, large
+  buffers that need no speed (Lua arena, USB MSC buffer, framebuffer save area) go to PSRAM.
