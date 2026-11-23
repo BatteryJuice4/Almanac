@@ -642,3 +642,17 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - Sketches save themselves 3 s after the pen lifts, on Done and when the app stops; a
   blank sketch is deleted rather than kept. Sketch Pad is after Phone in the launcher, so
   installed Lua apps now start on a fourth row (the launcher scrolls).
+
+## 2026-11-22 — Expenses are kept as CSV
+
+- `PDA/expenses.csv` (RFC 4180): `id,date,category,amount,payment,vendor,note`, ISO
+  dates, amounts with a "." and two decimals, CRLF lines. A spreadsheet opens it as it
+  is, so the store doubles as the "CSV export"; the Export menu also writes the period on
+  screen to `PDA/export/expenses-<YYYY-MM | YYYY | all>.csv` for an expense report.
+- Columns are found by header name, so a file re-saved by a spreadsheet (BOM, reordered
+  columns, quoted "1,200.00") still loads; unknown columns are dropped on save. A file that
+  cannot be read is shown read-only and never overwritten (as for `todo.json`).
+- Each row has a 16-hex-digit `id` from the start (the record-ID plan, §8.4, approved
+  2026-11-22), so Phase 11 sync needs no change to this format.
+- No currency: amounts are plain numbers (a leading $, £, € or ¥ is accepted when typed or
+  read). Up to 600 expenses (app-heap budget); Export and delete old ones beyond that.

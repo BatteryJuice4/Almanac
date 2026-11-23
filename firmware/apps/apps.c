@@ -7,6 +7,7 @@
 #include "apps/calc/calc.h"
 #include "apps/clock/clock.h"
 #include "apps/datebook/datebook.h"
+#include "apps/expense/expense.h"
 #include "apps/gallery/gallery.h"
 #include "apps/launcher/launcher.h"
 #include "apps/find/find.h"
@@ -32,7 +33,7 @@
 const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app,  &todo_app,      &memo_app,      &calc_app,
     &clock_app,    &ir_app,       &mesh_app,      &settings_app,  &security_app,
-    &phone_app,    &sketch_app,   &worldclock_app, &launcher_app, &gallery_app,   &find_app,      &testpattern_app,
+    &phone_app,    &sketch_app,   &worldclock_app, &expense_app, &launcher_app, &gallery_app,   &find_app,      &testpattern_app,
     &sync_app,     &wifi_app,     &bluetooth_app, &phonesync_app,
 };
 

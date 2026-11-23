@@ -1,0 +1,40 @@
+# themes: both
+# Expenses: this month's expenses newest first with the total, other periods, a new
+# expense started by writing its amount, a bad amount refused, editing, export, delete.
+settime 2026-11-19T12:00
+putfile /sd/PDA/expenses.csv date,amount,category,payment,vendor\n2026-10-28,40.00,Fuel,Card,Garage\n2026-11-03,1200.00,Lodging,Card,Hotel\n2026-11-12,8.75,Meals,Cash,Corner Cafe\n
+key down                    # Expenses is on the fourth row
+tap 86 180
+wait 100
+check expense_month_$THEME
+type 23.4                   # writing a number starts a new expense
+tap 130 74                  # Category popup
+check expense_new_$THEME
+tap 130 93                  # Groceries
+tap 150 127                 # Vendor
+type Market
+tap 20 229                  # OK
+check expense_added_$THEME
+tap 90 44                   # the Corner Cafe row
+tap 130 51                  # amount: write a bad one
+type \b\b\b\b x
+tap 20 229                  # OK: refused
+check expense_bad_$THEME
+tap 30 220                  # OK on the alert
+tap 130 51
+type \b\b\b\b\b\b 9.25
+tap 20 229
+check expense_edited_$THEME
+tap 95 229                  # Show: All
+wait 100
+tap 95 231
+wait 100
+check expense_all_$THEME
+key menu
+tap 40 42                   # Export to CSV...
+check expense_export_$THEME
+tap 30 220
+tap 90 27                   # the newest: Market
+tap 135 229                 # Delete
+tap 30 221                  # OK
+check expense_deleted_$THEME

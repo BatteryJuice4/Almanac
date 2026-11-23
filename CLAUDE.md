@@ -117,7 +117,7 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 - **Storage:** LittleFS on internal flash for OS files only (`/flash`: settings). The
   user's data and installed apps are on the microSD card (`/sd`, FAT/exFAT) in a `PDA/`
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
-  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches).
+  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -458,7 +458,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       game), doubling as an SDK example. (Done 2026-11-22: **Tiles**, a sliding-tile
       puzzle (traditional, public domain), `sdk/examples/tiles.pda`, `tests/ui/tiles.txt`.
       Installed by copying to the card like any Lua app.)
-- [ ] Expenses (date, amount, category; CSV export).
+- [x] Expenses (date, amount, category; CSV export). (Done 2026-11-22 in the simulator:
+      `apps/expense`, data in the card's `PDA/expenses.csv` (format in `expense_db.h` and
+      `docs/decisions.md`), Export writes the period shown to `PDA/export/`,
+      `tests/ui/expense.txt`, `tests/unit/test_expense.c`.)
 - [ ] Reader: long `.txt` / `.md` files from the card with bookmarks.
 - [x] World Clock (uses `os/tz.c`). (Done 2026-11-22 in the simulator: `apps/worldclock`,
       home plus four cities chosen from the built-in zones, saved as `wclock.1`..`4`,

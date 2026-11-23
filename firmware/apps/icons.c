@@ -284,3 +284,37 @@ void icon_worldclock(int x, int y, bool sel)
         }
     }
 }
+
+void icon_expense(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel);
+    /* A receipt with a torn bottom edge, and a coin on it. */
+    ui_fb_fill_rect(x + 6, y + 3, 16, 24, p);
+    ui_fb_hline(x + 6, y + 3, 16, k);
+    ui_fb_vline(x + 6, y + 3, 24, k);
+    ui_fb_vline(x + 21, y + 3, 24, k);
+    for (int i = 0; i < 15; i++) { /* zigzag */
+        ui_fb_set_pixel(x + 6 + i, y + 27 + (i % 4 < 2 ? i % 2 : 1 - i % 2), k);
+    }
+    for (int r = 0; r < 4; r++) {
+        ui_fb_hline(x + 9, y + 7 + r * 4, r == 3 ? 6 : 10, k);
+    }
+    ui_color_t gold = ink(sel, UI_YELLOW) == p ? k : ink(sel, UI_YELLOW);
+    int cx = x + 22, cy = y + 22;
+    for (int dy = -6; dy <= 6; dy++) {
+        for (int dx = -6; dx <= 6; dx++) {
+            int d = dx * dx + dy * dy;
+            if (d <= 36) {
+                ui_fb_set_pixel(cx + dx, cy + dy, d > 25 ? k : (gold == k ? p : gold));
+            }
+        }
+    }
+    for (int dy = -3; dy <= 3; dy++) { /* an inner ring */
+        for (int dx = -3; dx <= 3; dx++) {
+            int d = dx * dx + dy * dy;
+            if (d > 4 && d <= 10) {
+                ui_fb_set_pixel(cx + dx, cy + dy, k);
+            }
+        }
+    }
+}

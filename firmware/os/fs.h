@@ -12,6 +12,7 @@
  *   datebook.ics    Date Book
  *   contacts.vcf    Address Book
  *   sketches/NNNN.png  Sketch Pad, one PNG picture per sketch (apps/sketch/sketch_db.h)
+ *   expenses.csv    Expenses (apps/expense/expense_db.h); export/ holds CSV exports
  * Private records (os/priv.h): CLASS:PRIVATE in .ics / .vcf, "private": true in
  * todo.json, a first line "<!-- private -->" in a memo.
  *   apps/<id>.pda/  installed apps (os/pkg.h)
