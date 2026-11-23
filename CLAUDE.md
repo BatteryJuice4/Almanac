@@ -460,7 +460,9 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       Installed by copying to the card like any Lua app.)
 - [ ] Expenses (date, amount, category; CSV export).
 - [ ] Reader: long `.txt` / `.md` files from the card with bookmarks.
-- [ ] World Clock (uses `os/tz.c`).
+- [x] World Clock (uses `os/tz.c`). (Done 2026-11-22 in the simulator: `apps/worldclock`,
+      home plus four cities chosen from the built-in zones, saved as `wclock.1`..`4`,
+      `tests/ui/worldclock.txt`.)
 - [ ] Unit converter (Lua, SDK example).
 - **Done when:** each app has screenshot tests in mono and color.
 
@@ -477,7 +479,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - Windows and macOS builds need CI (GitHub Actions; the repo has no remote yet) or
   another computer; only Linux builds here. Qt dev packages need a few hundred MB:
   check free disk space first (the project drive had ~1.8 GB free on 2026-11-22).
-- [ ] Stable record IDs and change times (§8.4, **needs the user's OK**).
+- [ ] Stable record IDs and change times (§8.4, approved 2026-11-22).
 - [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
 - [ ] Backup and restore of the card's `PDA/` folder.
@@ -502,6 +504,7 @@ Record the outcome in `docs/decisions.md` when resolved.
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
+   **Approved by the user 2026-11-22**; to be built at the start of Phase 11.
 
 Resolved:
 - Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user

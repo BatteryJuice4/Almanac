@@ -245,3 +245,42 @@ void icon_sketch(int x, int y, bool sel)
     ui_fb_line(x + 18, y + 11, x + 16, y + 14, k);
     ui_fb_line(x + 19, y + 12, x + 16, y + 14, k);
 }
+
+void icon_worldclock(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), g = ink(sel, UI_BLUE);
+    /* A globe: round outline, equator and two lines of latitude, curved meridians. */
+    int cx = x + 16, cy = y + 16, r = 12;
+    ui_fb_hline(cx - r + 1, cy, 2 * r - 1, g);
+    ui_fb_vline(cx, cy - r + 1, 2 * r - 1, g);
+    for (int dy = -r + 1; dy < r; dy++) {
+        /* Half-width of the outline and of a meridian ellipse (half as wide) at this row. */
+        int w = 0, m = 0;
+        while ((w + 1) * (w + 1) + dy * dy <= r * r) {
+            w++;
+        }
+        while (4 * (m + 1) * (m + 1) + dy * dy <= r * r) {
+            m++;
+        }
+        if (dy == -6 || dy == 6) {
+            ui_fb_hline(cx - w + 1, cy + dy, 2 * w - 1, g);
+        }
+        ui_fb_set_pixel(cx - m, cy + dy, g);
+        ui_fb_set_pixel(cx + m, cy + dy, g);
+    }
+    for (int a = 0; a < 2; a++) { /* the outline, drawn last, both ways for no gaps */
+        for (int t = -r; t <= r; t++) {
+            int w = 0;
+            while ((w + 1) * (w + 1) + t * t <= r * r) {
+                w++;
+            }
+            if (a == 0) {
+                ui_fb_set_pixel(cx - w, cy + t, k);
+                ui_fb_set_pixel(cx + w, cy + t, k);
+            } else {
+                ui_fb_set_pixel(cx + t, cy - w, k);
+                ui_fb_set_pixel(cx + t, cy + w, k);
+            }
+        }
+    }
+}
