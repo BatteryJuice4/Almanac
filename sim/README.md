@@ -5,8 +5,8 @@ an SDL2 implementation of the HAL (`firmware/hal/hal.h`).
 
 ```bash
 cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
-./build-sim/pda-sim                       # window, 2x zoom, mono
-./build-sim/pda-sim --color --zoom 3
+./build-sim/pda-sim                       # window (2x, or smaller to fit the screen), mono
+./build-sim/pda-sim --color --zoom 1.5
 ./build-sim/pda-sim --headless --script tests/ui/input.txt --screenshot out.png
 ctest --test-dir build-sim                # unit tests + every tests/ui/*.txt script
 ```
@@ -40,7 +40,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--screenshot FILE` | Save the panel as PNG on exit. |
 | `--app NAME` | First app to run (default `launcher`; names in `firmware/apps/apps.c`). |
 | `--color` | Start in color mode (default: the saved Settings choice, mono on a fresh device). |
-| `--zoom N` | Window scale (default 2). |
+| `--zoom N` | Window scale, fractions allowed (`1.5`). Default 2, or smaller so the window fits the screen. The window can also be resized; the panel scales with it. |
 | `--ref-dir DIR` | Reference images for `check` (default `tests/ui/ref`). |
 | `--out-dir DIR` | Where `<name>.actual.png` goes when a `check` fails. |
 | `--update-refs` | `check` writes the reference instead of comparing. Look at every new image before committing it. |

@@ -24,25 +24,26 @@
 
 static void usage(const char *argv0)
 {
-    fprintf(stderr,
-            "usage: %s [options]\n"
-            "  --headless            no window; virtual clock; exit when the script ends\n"
-            "  --script FILE         run scripted input (see sim/README.md)\n"
-            "  --screenshot FILE     save the screen as PNG on exit (F12 in the window)\n"
-            "  --app NAME            first app to run (default launcher)\n"
-            "  --color               start in color mode (default: the saved setting)\n"
-            "  --zoom N              window scale factor (default 2)\n"
-            "  --ref-dir DIR         reference images for 'check' (default %s)\n"
-            "  --out-dir DIR         where failing 'check' images go (default .)\n"
-            "  --update-refs         'check' overwrites references instead of comparing\n"
-            "  --data-dir DIR        simulated storage root (default sim-data)\n"
-            "  --clean-data          empty the storage root first (fresh device)\n"
-            "  --no-sd               start with no microSD card inserted\n"
-            "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
-            "  --lua-heap KB         Lua app arena (default 2048 as on the device; max 2048)\n"
-            "  --power-log FILE      log every simulated sleep/wake to FILE\n"
-            "  -v, --verbose         debug logging\n",
-            argv0, PDA_SIM_REF_DIR);
+    fprintf(
+        stderr,
+        "usage: %s [options]\n"
+        "  --headless            no window; virtual clock; exit when the script ends\n"
+        "  --script FILE         run scripted input (see sim/README.md)\n"
+        "  --screenshot FILE     save the screen as PNG on exit (F12 in the window)\n"
+        "  --app NAME            first app to run (default launcher)\n"
+        "  --color               start in color mode (default: the saved setting)\n"
+        "  --zoom N              window scale, e.g. 1.5 (default: 2, or less to fit the screen)\n"
+        "  --ref-dir DIR         reference images for 'check' (default %s)\n"
+        "  --out-dir DIR         where failing 'check' images go (default .)\n"
+        "  --update-refs         'check' overwrites references instead of comparing\n"
+        "  --data-dir DIR        simulated storage root (default sim-data)\n"
+        "  --clean-data          empty the storage root first (fresh device)\n"
+        "  --no-sd               start with no microSD card inserted\n"
+        "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
+        "  --lua-heap KB         Lua app arena (default 2048 as on the device; max 2048)\n"
+        "  --power-log FILE      log every simulated sleep/wake to FILE\n"
+        "  -v, --verbose         debug logging\n",
+        argv0, PDA_SIM_REF_DIR);
 }
 
 /* mkdir -p */
@@ -119,7 +120,11 @@ int main(int argc, char **argv)
             start_color = true;
             break;
         case 'z':
-            g_sim.zoom = atoi(optarg) > 0 ? atoi(optarg) : 1;
+            g_sim.zoom = (float)atof(optarg);
+            if (g_sim.zoom < 0.5f || g_sim.zoom > 8) {
+                fprintf(stderr, "--zoom: use a number from 0.5 to 8 (e.g. 1.5)\n");
+                return 2;
+            }
             break;
         case 'r':
             g_sim.ref_dir = optarg;

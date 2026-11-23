@@ -12,7 +12,7 @@
 
 typedef struct {
     bool headless;
-    int zoom;
+    float zoom; /* window scale; 0 = fit the screen (at most 2) */
     bool verbose;
     const char *script_path;
     const char *screenshot_path; /* written when the sim exits */

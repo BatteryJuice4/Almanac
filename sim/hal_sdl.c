@@ -24,7 +24,7 @@
 
 #define TAG "sim"
 
-sim_config_t g_sim = {.zoom = 2};
+sim_config_t g_sim = {.zoom = 0};
 
 /* ---- Panel ----------------------------------------------------------------------------- */
 
@@ -214,8 +214,20 @@ bool sim_window_open(void)
         LOG_E(TAG, "SDL_Init: %s", SDL_GetError());
         return false;
     }
+    float zoom = g_sim.zoom;
+    if (zoom <= 0) { /* fit: 2x if it fits, else as large as the screen's usable height allows */
+        SDL_Rect r;
+        zoom = 2;
+        if (SDL_GetDisplayUsableBounds(0, &r) == 0) {
+            float fit = (r.h - 60) / (float)HAL_LCD_HEIGHT; /* room for the title bar */
+            zoom = fit < zoom ? (fit < 1 ? 1 : fit) : zoom;
+        }
+    }
+    /* Resizable: the panel image scales to the window (SDL_RenderSetLogicalSize), and mouse
+     * positions are mapped back to panel pixels. */
     s_window = SDL_CreateWindow("Almanac sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                HAL_LCD_WIDTH * g_sim.zoom, HAL_LCD_HEIGHT * g_sim.zoom, 0);
+                                (int)(HAL_LCD_WIDTH * zoom + 0.5f),
+                                (int)(HAL_LCD_HEIGHT * zoom + 0.5f), SDL_WINDOW_RESIZABLE);
     if (!s_window) {
         LOG_E(TAG, "SDL_CreateWindow: %s", SDL_GetError());
         return false;
