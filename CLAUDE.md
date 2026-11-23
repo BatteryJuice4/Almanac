@@ -276,18 +276,20 @@ Each phase lists what "done" means. Check boxes as they are completed.
 
 ### Current focus (agreed with the user 2026-11-22) — start here after a restart
 Phases 0–8 are done in the simulator as far as they can go without the parts (their
-hardware checks wait for the parts). Work next, in this order:
-1. **Phase 4c: OS gaps** — Find, then auto-off / power manager logic, then private records.
-2. **Phase 11: desktop companion app** — begins with open decision §8.4 (record IDs);
-   ask the user before changing any file format.
-3. **Phase 4d: new apps** — all six done in the simulator (2026-11-22).
+hardware checks wait for the parts). Phase 4c (OS gaps) and Phase 4d (six new apps) are
+done in the simulator. **Next, in this order (user, 2026-11-22):**
+1. **Planned item 1 below:** the Pico Plus 2 / Rev 1 build with PSRAM.
+2. **Planned item 2 below:** built-in apps' static RAM onto the app heap.
+3. **Phase 11: desktop companion app**, starting with the record IDs for contacts and
+   to-dos (§8.4, already approved by the user 2026-11-22).
+Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22):** Rev 1, tested on a **Pimoroni Pico Plus 2** (both have
 8 MB PSRAM). The bare Pico 2 W is only a smoke-test board now; its static SRAM is full
 (under 1 KB left), so new code keeps its state on the app heap (const form templates
 copied there at start, as in `apps/expense` and `apps/reader`).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
-**Planned, not started (agreed with the user 2026-11-22; do when they ask):**
+**Planned (agreed with the user 2026-11-22); items 1 and 2 are next, see above:**
 1. **Pico Plus 2 / Rev 1 build with PSRAM:** a board config that sets up the 8 MB PSRAM and
    moves the big, slow buffers there: Lua arena (128 KB → the planned 2 MB), USB MSC buffer
    (16 KB), framebuffer save area (28.8 KB). Frees ~170 KB SRAM. Written now, checked when
