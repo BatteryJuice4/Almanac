@@ -107,6 +107,9 @@ int hal_fs_open(const char *path, unsigned mode);
 int hal_fs_read(int fd, void *buf, int len);
 int hal_fs_write(int fd, const void *buf, int len);
 int hal_fs_close(int fd);            /* also reports a failed final write */
+/* Moves a file opened for reading to byte `offset` from the start (clamped to its end).
+ * Returns the new offset or an error. */
+int32_t hal_fs_seek(int fd, uint32_t offset);
 int hal_fs_remove(const char *path); /* files and empty directories */
 int hal_fs_rename(const char *from, const char *to);
 int hal_fs_mkdir(const char *path); /* HAL_FS_EEXIST if it is already there */

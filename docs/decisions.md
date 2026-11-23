@@ -656,3 +656,26 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   2026-11-22), so Phase 11 sync needs no change to this format.
 - No currency: amounts are plain numbers (a leading $, £, € or ¥ is accepted when typed or
   read). Up to 600 expenses (app-heap budget); Export and delete old ones beyond that.
+
+## 2026-11-22 — Reader keeps books and places on the card
+
+- Books are any `.txt` or `.md` files in `PDA/books/` (UTF-8; common punctuation and
+  accented Latin letters are shown as ASCII, since the fonts are ASCII only; Markdown
+  headings are bold, other Markdown is shown as written).
+- Each book's place and bookmarks: `PDA/books/bookmarks/<book file name>.json`,
+  `{"at": 1234, "marks": [{"at": 100, "name": "Chapter 2"}]}` with byte offsets into the
+  file, so they move with the books folder and a PC can read them. A book that got shorter
+  opens at its start.
+- Only a 3 KB window of the book is in memory; the HAL gained `hal_fs_seek()` (FatFs
+  `f_lseek`, LittleFS `lfs_file_seek`, stdio in the simulator) so pages read from any point.
+  The previous page is found by laying out from an earlier line break.
+
+## 2026-11-22 — Static SRAM is full on the Pico 2 W
+
+- After the Phase 4d apps, about 920 bytes of static SRAM are left before the 2 KB newlib
+  heap (`__end__` vs 0x20080000). Expenses first overflowed it by 184 bytes.
+- Big users: Lua arena 128 KB, FreeRTOS heap 100 KB, app heap 48 KB, framebuffer 48 KB plus
+  its 28.8 KB save area, USB MSC buffer 16 KB.
+- New apps keep their forms and buffers on the app heap. Freeing more needs the user's
+  call (per the SRAM rule): e.g. measure and trim the FreeRTOS heap on the board, a smaller
+  Lua arena on the bare Pico 2 W only, or boards with PSRAM (Pico Plus 2, Rev 1).

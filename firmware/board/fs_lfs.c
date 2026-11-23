@@ -248,6 +248,20 @@ static int fs_read(int fd, void *buf, int len)
     return map_err((int)lfs_file_read(&s_lfs, &s->file, buf, (lfs_size_t)len));
 }
 
+static int32_t fs_seek(int fd, uint32_t offset)
+{
+    file_slot_t *s = slot(fd);
+    if (!s) {
+        return HAL_FS_EINVAL;
+    }
+    lfs_soff_t size = lfs_file_size(&s_lfs, &s->file);
+    if (size < 0) {
+        return map_err((int)size);
+    }
+    lfs_soff_t to = (lfs_soff_t)offset < size ? (lfs_soff_t)offset : size;
+    return map_err((int)lfs_file_seek(&s_lfs, &s->file, to, LFS_SEEK_SET));
+}
+
 static int fs_write(int fd, const void *buf, int len)
 {
     file_slot_t *s = slot(fd);
@@ -445,6 +459,22 @@ int hal_fs_read(int fd, void *buf, int len)
         }
     } else {
         rc = fs_read(fd, buf, len);
+    }
+    unlock();
+    return rc;
+}
+
+int32_t hal_fs_seek(int fd, uint32_t offset)
+{
+    lock();
+    int32_t rc;
+    if (is_sd_fd(fd)) {
+        ON_SD(rc, fat_vol_seek(fd - SD_FD_BASE, offset));
+        if (rc == HAL_FS_ENOVOL) {
+            rc = fat_vol_seek(fd - SD_FD_BASE, offset);
+        }
+    } else {
+        rc = fs_seek(fd, offset);
     }
     unlock();
     return rc;

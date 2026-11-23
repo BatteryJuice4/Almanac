@@ -411,6 +411,20 @@ int fat_vol_read(int fd, void *buf, int len)
     return r == FR_OK ? (int)got : map_err(r);
 }
 
+int32_t fat_vol_seek(int fd, uint32_t offset)
+{
+    file_slot_t *s = file(fd);
+    if (!s) {
+        return HAL_FS_EINVAL;
+    }
+    if (!live(s)) {
+        return HAL_FS_ENOVOL;
+    }
+    FSIZE_t size = f_size(&s->f);
+    FRESULT r = f_lseek(&s->f, offset < size ? offset : size); /* never grows the file */
+    return r == FR_OK ? (int32_t)f_tell(&s->f) : map_err(r);
+}
+
 int fat_vol_write(int fd, const void *buf, int len)
 {
     file_slot_t *s = file(fd);

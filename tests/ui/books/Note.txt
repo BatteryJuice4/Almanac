@@ -1,0 +1,2 @@
+A short note.
+It has two lines.

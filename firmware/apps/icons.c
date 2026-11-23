@@ -318,3 +318,30 @@ void icon_expense(int x, int y, bool sel)
         }
     }
 }
+
+void icon_reader(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), m = ink(sel, UI_RED);
+    /* An open book with lines of text and a ribbon. */
+    ui_fb_fill_rect(x + 3, y + 7, 26, 19, p);
+    for (int i = 0; i < 2; i++) { /* the pages' top edges curve up to the spine */
+        ui_fb_hline(x + 3, y + 8 - i, 6, k);
+        ui_fb_hline(x + 23, y + 8 - i, 6, k);
+    }
+    ui_fb_hline(x + 9, y + 6, 6, k);
+    ui_fb_hline(x + 17, y + 6, 6, k);
+    ui_fb_set_pixel(x + 15, y + 7, k);
+    ui_fb_set_pixel(x + 16, y + 7, k);
+    ui_fb_vline(x + 3, y + 8, 18, k);
+    ui_fb_vline(x + 28, y + 8, 18, k);
+    ui_fb_vline(x + 15, y + 8, 18, k);
+    ui_fb_vline(x + 16, y + 8, 18, k);
+    ui_fb_hline(x + 3, y + 26, 26, k);
+    for (int r = 0; r < 4; r++) { /* text */
+        ui_fb_hline(x + 6, y + 11 + r * 3, 7, k);
+        ui_fb_hline(x + 19, y + 11 + r * 3, r == 3 ? 4 : 7, k);
+    }
+    ui_fb_vline(x + 24, y + 6, 24, m); /* ribbon */
+    ui_fb_vline(x + 25, y + 6, 23, m);
+    ui_fb_set_pixel(x + 24, y + 29, p);
+}

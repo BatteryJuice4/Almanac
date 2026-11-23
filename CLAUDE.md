@@ -280,7 +280,10 @@ hardware checks wait for the parts). Work next, in this order:
 1. **Phase 4c: OS gaps** — Find, then auto-off / power manager logic, then private records.
 2. **Phase 11: desktop companion app** — begins with open decision §8.4 (record IDs);
    ask the user before changing any file format.
-3. **Phase 4d: new apps**, interleaved with the above (Sketch Pad and a Lua game first).
+3. **Phase 4d: new apps** — all six done in the simulator (2026-11-22).
+**SRAM is full** on the Pico 2 W (under 1 KB of static RAM left, 2026-11-22): new code
+keeps its state on the app heap (const form templates copied there at start, as in
+`apps/expense` and `apps/reader`); anything bigger needs the user's decision first.
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 ### Phase 0 — Foundations
@@ -462,7 +465,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       `apps/expense`, data in the card's `PDA/expenses.csv` (format in `expense_db.h` and
       `docs/decisions.md`), Export writes the period shown to `PDA/export/`,
       `tests/ui/expense.txt`, `tests/unit/test_expense.c`.)
-- [ ] Reader: long `.txt` / `.md` files from the card with bookmarks.
+- [x] Reader: long `.txt` / `.md` files from the card with bookmarks. (Done 2026-11-22 in
+      the simulator: `apps/reader`, books in the card's `PDA/books/`, place and bookmarks in
+      `PDA/books/bookmarks/<book>.json`, reads a few KB at a time (new `hal_fs_seek`),
+      `tests/ui/reader.txt`, `tests/unit/test_reader.c`.)
 - [x] World Clock (uses `os/tz.c`). (Done 2026-11-22 in the simulator: `apps/worldclock`,
       home plus four cities chosen from the built-in zones, saved as `wclock.1`..`4`,
       `tests/ui/worldclock.txt`.)

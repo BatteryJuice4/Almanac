@@ -216,6 +216,20 @@ int hal_fs_read(int fd, void *buf, int len)
     return ferror(f) ? HAL_FS_EIO : (int)n;
 }
 
+int32_t hal_fs_seek(int fd, uint32_t offset)
+{
+    if (fd >= SD_FD_BASE) {
+        return fat_vol_seek(fd - SD_FD_BASE, offset);
+    }
+    FILE *f = file(fd);
+    if (!f || fseek(f, 0, SEEK_END) != 0) {
+        return HAL_FS_EINVAL;
+    }
+    long size = ftell(f);
+    long to = (long)offset < size ? (long)offset : size;
+    return fseek(f, to, SEEK_SET) == 0 ? (int32_t)to : HAL_FS_EIO;
+}
+
 int hal_fs_write(int fd, const void *buf, int len)
 {
     if (fd >= SD_FD_BASE) {
@@ -356,8 +370,10 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
             continue;
         }
         snprintf(out->name, sizeof(out->name), "%.63s", de->d_name);
-        out->is_dir = de->d_type == DT_DIR;
-        out->size = 0;
+        struct stat st;
+        bool ok = fstatat(dirfd(s_dirs[dh]), de->d_name, &st, 0) == 0;
+        out->is_dir = ok ? S_ISDIR(st.st_mode) : de->d_type == DT_DIR;
+        out->size = ok && !out->is_dir ? (uint32_t)st.st_size : 0;
         return 1;
     }
     return 0;

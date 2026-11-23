@@ -64,6 +64,7 @@ int fat_vol_open(int vol, const char *path, unsigned mode);
 int fat_vol_read(int fd, void *buf, int len);
 int fat_vol_write(int fd, const void *buf, int len);
 int fat_vol_close(int fd);
+int32_t fat_vol_seek(int fd, uint32_t offset); /* clamped to the file's end */
 int fat_vol_remove(int vol, const char *path);
 int fat_vol_rename(int vol, const char *from, const char *to);
 int fat_vol_mkdir(int vol, const char *path);

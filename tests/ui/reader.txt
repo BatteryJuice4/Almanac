@@ -1,0 +1,41 @@
+# themes: both
+# Reader: books from the card's PDA/books (Markdown headings bold, UTF-8 quotes and dashes
+# shown as ASCII), next and previous pages, a bookmark, Go to Start, jumping to the
+# bookmark, small text, and the place kept (shown in the list).
+app reader
+wait 100
+check reader_empty_$THEME
+key home
+copydir tests/ui/books /sd/PDA/books
+app reader
+wait 100
+check reader_list_$THEME
+tap 60 43                   # The Lighthouse Keeper
+check reader_page1_$THEME
+tap 120 180                 # low on the page: next
+tap 120 180
+check reader_page3_$THEME
+tap 120 30                  # high: back
+check reader_page2_$THEME
+key menu
+check reader_menu_$THEME
+tap 40 26                   # Add Bookmark...
+check reader_prompt_$THEME
+tap 22 220                  # OK: named after the page's first words
+key menu
+tap 40 58                   # Go to Start
+tap 110 229                 # Bookmarks popup
+check reader_marks_$THEME
+tap 110 229                 # the bookmark: back to page 2
+check reader_page2_$THEME
+key menu
+tap 70 8                    # Options
+tap 90 26                   # Text Size: small
+check reader_small_$THEME
+tap 22 229                  # Done: the list shows how far in each book is
+check reader_read_$THEME
+tap 60 43                   # opens where it was left
+check reader_small_$THEME
+key menu
+tap 70 8
+tap 90 26                   # Text Size: standard again

@@ -86,6 +86,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/worldclock/worldclock.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense_db.c
+    ${PDA_FIRMWARE_DIR}/apps/reader/reader.c
+    ${PDA_FIRMWARE_DIR}/apps/reader/reader_text.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )
 
