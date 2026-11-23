@@ -287,6 +287,23 @@ hardware checks wait for the parts). Work next, in this order:
 copied there at start, as in `apps/expense` and `apps/reader`).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
+**Planned, not started (agreed with the user 2026-11-22; do when they ask):**
+1. **Pico Plus 2 / Rev 1 build with PSRAM:** a board config that sets up the 8 MB PSRAM and
+   moves the big, slow buffers there: Lua arena (128 KB → the planned 2 MB), USB MSC buffer
+   (16 KB), framebuffer save area (28.8 KB). Frees ~170 KB SRAM. Written now, checked when
+   a board arrives (untested on hardware until then).
+2. **Apps' static RAM onto the app heap:** built-in apps hold 34.6 KB of static SRAM
+   (`dbk_db.c` 6 KB, `launcher_pkg.c` 4 KB, `ir.c` 3.7 KB, `mesh.c` 3 KB, ...). Move what
+   is only needed while an app runs to the app heap (const form templates copied at start,
+   as in `apps/expense`); keep what background services need (alarms, mesh, IR) static.
+   Gives the Pico 2 W smoke-test build headroom back.
+3. **Optional apps from the card (later, with an app store):** core apps (Date Book,
+   Address, To Do, Memo, Calc, Clock, Settings, Security, beaming, launcher) stay built
+   in. Games, Units and Tiles (already Lua), and later Expenses, Reader, IR Remote, Mesh
+   could become card packages (Lua, or Phase 10 native), possibly preloaded on the card.
+   Reasons: choice and app updates without firmware. Not for memory: built-in code runs
+   from flash, and code loaded from the card has to sit in RAM.
+
 ### Phase 0 — Foundations
 - [x] Repo skeleton, CMake for `sim/` and `firmware/`, `.clang-format`, CI build of both.
       (CI workflow written in `.github/workflows/build.yml`; not yet run — no remote.)
