@@ -830,3 +830,25 @@ for the big heap. Memos over 8 KB cannot be beamed or synced over the phone link
 message is at most `HAL_BT_BEAM_MAX`, 8 KB): they answer `too-big` and stay on the card.
 Static SRAM went down by 128 B (the memo row map moved to the heap).
 
+## 2026-11-24 — Apps fit any app area: anchors (display plan steps 1, 2, 5)
+
+User: screen-size work before more desktop work. The app area is now worked out from the
+panel (square when that leaves an 18–30 mm silkscreen; 240 × 240 on both real panels),
+and forms fit it with **anchors** instead of being rewritten as layout code: each widget
+keeps its 240 × 240 design rectangle and says which edges it follows (`ui/form.h`). Why:
+the ~300 widgets in 22 apps keep working unchanged on 240 × 240 (all reference images
+identical), a new screen is still designed in one fixed size, and the result looks like
+the classic PDA's stretched to the room. Rejected: a layout engine with rows/columns
+(rewrites every form, more RAM and code); scaling the UI (forbidden by §2, blurry or
+blocky on 1-bit panels).
+- Anchors live in a new `anchor` byte (positional initializers may leave it out, so
+  `-Wno-missing-field-initializers`); `flags` was tried and rejected because apps
+  overwrite flags at run time. Cost: +1.6 KB static SRAM (4 bytes of padding a widget).
+- Simulator test panel `ls032` (Sharp LS032B7DD02, 3.16", 336 × 536; datasheet figures to
+  be checked) and `tests/ui/panel_ls032.txt`. The firmware keeps a 240 × 400 maximum.
+- Found on the way: full-app-area save-behind always failed (asked for 241 rows), which
+  hid modals drawing onto the screen before saving it (date/time picker, Wi-Fi password,
+  IR New Remote); fixed.
+- Step 3 (fonts and touch sizes by millimetres) is still to do: it needs bigger original
+  fonts.
+

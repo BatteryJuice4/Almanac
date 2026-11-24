@@ -47,8 +47,8 @@ static bool s_lost;
 static void art_draw(ui_widget_t *w);
 static ui_gadget_t s_art = {art_draw, NULL};
 static ui_widget_t s_w[] = {
-    {ID_ART, UI_GADGET, 0, {0, 18, 240, 190}, NULL, NULL, 0, &s_art},
-    {ID_CANCEL, UI_BUTTON, 0, {90, 216, 60, 16}, "Cancel", NULL, 0, NULL},
+    {ID_ART, UI_GADGET, 0, {0, 18, 240, 190}, NULL, NULL, 0, &s_art, UI_A_HCENTER | UI_A_VCENTER},
+    {ID_CANCEL, UI_BUTTON, 0, {90, 216, 60, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM | UI_A_HCENTER},
 };
 static ui_form_t s_form = {.title = "Phone Sync", .widgets = s_w, .count = 2};
 
@@ -60,17 +60,19 @@ static void art_draw(ui_widget_t *w)
     ui_color_t bg = ui_role(UI_ROLE_FORM_BG), ink = ui_role(UI_ROLE_TEXT);
     ui_color_t accent = ui_role(UI_ROLE_ACCENT);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
+    /* Drawn for the widget at (0, 18); it may have moved. */
+    int ox = w->r.x, oy = w->r.y - 18;
 
     /* Phone */
-    ui_draw_round_rect(ui_rect(52, 28, 30, 56), 4, ink);
-    ui_fb_rect(56, 34, 22, 38, ink);
-    ui_fill_circle(67, 78, 2, ink);
+    ui_draw_round_rect(ui_rect(ox + 52, oy + 28, 30, 56), 4, ink);
+    ui_fb_rect(ox + 56, oy + 34, 22, 38, ink);
+    ui_fill_circle(ox + 67, oy + 78, 2, ink);
     /* Device */
-    ui_draw_round_rect(ui_rect(160, 26, 34, 58), 4, ink);
-    ui_fb_rect(165, 31, 24, 24, ink);
-    ui_fb_hline(165, 62, 24, ink);
+    ui_draw_round_rect(ui_rect(ox + 160, oy + 26, 34, 58), 4, ink);
+    ui_fb_rect(ox + 165, oy + 31, 24, 24, ink);
+    ui_fb_hline(ox + 165, oy + 62, 24, ink);
     for (int i = 0; i < 4; i++) {
-        ui_fill_circle(167 + i * 7, 72, 2, ink);
+        ui_fill_circle(ox + 167 + i * 7, oy + 72, 2, ink);
     }
     /* Waves: arcs drawn as short steps, three each way */
     for (int k = 0; k < 3; k++) {
@@ -81,19 +83,19 @@ static void art_draw(ui_widget_t *w)
                 dx++;
             }
             if (dy * 3 > -2 * r && dy * 3 < 2 * r) {
-                ui_fb_set_pixel(96 + dx, 55 + dy, accent);
-                ui_fb_set_pixel(146 - dx, 55 + dy, accent);
+                ui_fb_set_pixel(ox + 96 + dx, oy + 55 + dy, accent);
+                ui_fb_set_pixel(ox + 146 - dx, oy + 55 + dy, accent);
             }
         }
     }
 
     char line[64];
     snprintf(line, sizeof(line), "Syncing with %.28s", link_sync_client());
-    ui_text_draw_trunc(&ui_font_bold, 12, 104, line, 216, ink);
+    ui_text_draw_trunc(&ui_font_bold, ox + 12, oy + 104, line, 216, ink);
     snprintf(line, sizeof(line), "Sent %d, received %d, deleted %d", s_sent, s_received, s_deleted);
-    ui_text_draw(&ui_font_std, 12, 126, line, ink);
-    ui_text_draw(&ui_font_std, 12, 142, s_status, ink);
-    ui_text_draw(&ui_font_small, 12, 170, "Keep the phone nearby until it is done.", ink);
+    ui_text_draw(&ui_font_std, ox + 12, oy + 126, line, ink);
+    ui_text_draw(&ui_font_std, ox + 12, oy + 142, s_status, ink);
+    ui_text_draw(&ui_font_small, ox + 12, oy + 170, "Keep the phone nearby until it is done.", ink);
 }
 
 static void redraw(void)

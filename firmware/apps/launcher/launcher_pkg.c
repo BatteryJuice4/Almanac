@@ -18,10 +18,10 @@ static ui_list_t s_list;
 static int s_choice;
 
 static ui_widget_t s_w[] = {
-    {ID_NOTE, UI_LABEL, 0, {6, 22, 228, 14}, NULL, NULL, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 40, 228, 166}, NULL, NULL, 0, &s_list},
-    {ID_OK, UI_BUTTON, 0, {6, 216, 60, 16}, NULL, NULL, 0, NULL},
-    {ID_CANCEL, UI_BUTTON, 0, {74, 216, 60, 16}, "Cancel", NULL, 0, NULL},
+    {ID_NOTE, UI_LABEL, 0, {6, 22, 228, 14}, NULL, NULL, 0, NULL, UI_A_WIDE},
+    {ID_LIST, UI_LIST, 0, {6, 40, 228, 166}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
+    {ID_OK, UI_BUTTON, 0, {6, 216, 60, 16}, NULL, NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_CANCEL, UI_BUTTON, 0, {74, 216, 60, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_form = {.widgets = s_w, .count = 4};

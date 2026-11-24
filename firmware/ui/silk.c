@@ -9,7 +9,7 @@
 /* Tall layout: a row of buttons, the writing area below. */
 #define BTN_Y   (ui_silk_y() + 5)
 #define BTN_H   28
-#define BTN_W   54
+#define BTN_W   ((ui_fb_width() - 24) / 4) /* 54 on a 240-pixel panel */
 #define BTN_GAP 4
 #define ICON    14
 /* Compact layout: button columns at the sides. */

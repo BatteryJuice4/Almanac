@@ -37,7 +37,7 @@ enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW, ID_SHOW, ID_TOTAL_L, ID_TOTAL, ID_
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 static void list_draw(ui_form_t *f);
 
-static const uint8_t s_cols[] = {50, 96, 0};
+static const uint8_t s_cols[] = {50, 0, 82}; /* the category takes the rest (96 in 240) */
 static ui_table_t s_table = {0, 3, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
 
@@ -47,7 +47,7 @@ static ui_list_t s_show_list = {s_show_items, 4, 0, 0, NULL};
 static char s_total[24];
 
 static const ui_widget_t s_list_w0[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -55,11 +55,11 @@ static const ui_widget_t s_list_w0[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
-    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
-    {ID_SHOW, UI_POPUP, 0, {52, 221, 90, 16}, "This Month", NULL, 0, &s_show_list},
-    {ID_TOTAL_L, UI_LABEL, UI_F_RIGHT, {100, 200, 60, 16}, "Total:", &ui_font_bold, 0, NULL},
-    {ID_TOTAL, UI_LABEL, UI_F_RIGHT, {160, 200, 76, 16}, NULL, &ui_font_bold, 0, NULL},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_SHOW, UI_POPUP, 0, {52, 221, 90, 16}, "This Month", NULL, 0, &s_show_list, UI_A_BOTTOM},
+    {ID_TOTAL_L, UI_LABEL, UI_F_RIGHT, {100, 200, 60, 16}, "Total:", &ui_font_bold, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_TOTAL, UI_LABEL, UI_F_RIGHT, {160, 200, 76, 16}, NULL, &ui_font_bold, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
     {ID_RO,
      UI_LABEL,
      UI_F_HIDDEN,
@@ -67,7 +67,7 @@ static const ui_widget_t s_list_w0[] = {
      "Read-only",
      &ui_font_small,
      0,
-     NULL},
+     NULL, UI_A_BOTTOM},
 };
 
 static const ui_menu_item_t s_list_rec[] = {{CMD_NEW, "New Expense", 'N'},
@@ -131,16 +131,16 @@ static const ui_widget_t s_edit_w0[] = {
     LBL(ID_AMT_L, 48, "Amount:"),
     {ID_AMT, UI_FIELD, 0, {80, 48, 100, 16}, NULL, NULL, 0, &s_amt_field},
     LBL(ID_CAT_L, 72, "Category:"),
-    {ID_CAT, UI_POPUP, 0, {80, 72, 150, 16}, NULL, NULL, 0, &s_cat_list},
+    {ID_CAT, UI_POPUP, 0, {80, 72, 150, 16}, NULL, NULL, 0, &s_cat_list, UI_A_WIDE},
     LBL(ID_PAY_L, 96, "Paid by:"),
-    {ID_PAY, UI_POPUP, 0, {80, 96, 150, 16}, NULL, NULL, 0, &s_pay_list},
+    {ID_PAY, UI_POPUP, 0, {80, 96, 150, 16}, NULL, NULL, 0, &s_pay_list, UI_A_WIDE},
     LBL(ID_VEND_L, 120, "Vendor:"),
-    {ID_VEND, UI_FIELD, 0, {80, 120, 156, 16}, NULL, NULL, 0, &s_vend_field},
+    {ID_VEND, UI_FIELD, 0, {80, 120, 156, 16}, NULL, NULL, 0, &s_vend_field, UI_A_WIDE},
     LBL(ID_NOTE_L, 144, "Note:"),
-    {ID_NOTE, UI_FIELD, 0, {80, 144, 156, 48}, NULL, NULL, 0, &s_note_field},
-    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
-    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
-    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
+    {ID_NOTE, UI_FIELD, 0, {80, 144, 156, 48}, NULL, NULL, 0, &s_note_field, UI_A_WIDE},
+    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static const ui_menu_item_t s_edit_rec[] = {{CMD_DELETE, "Delete Expense...", 'D'}};
@@ -257,14 +257,15 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 static void list_draw(ui_form_t *f)
 {
     (void)f;
-    ui_fb_hline(100, 197, 136, ui_role(UI_ROLE_FRAME));
+    ui_rect_t line = ui_anchor_rect(ui_rect(100, 197, 136, 1), UI_A_BOTTOM | UI_A_RIGHT);
+    ui_fb_hline(line.x, line.y, line.w, ui_role(UI_ROLE_FRAME));
     if (s_rows == 0) {
         bool rw = exp_db_writable();
         const char *what = !rw                   ? "No expenses could be read."
                            : exp_db_count() == 0 ? "No expenses yet."
                                                  : "No expenses in this period.";
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 90, 240, 16), what, ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 110, 240, 11),
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER), what, ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               rw ? "Tap New to add one." : "Fix PDA/expenses.csv on a computer.",
                               ui_role(UI_ROLE_TEXT));
     }

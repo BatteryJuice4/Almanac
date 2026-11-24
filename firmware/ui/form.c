@@ -365,18 +365,33 @@ int ui_table_visible_rows(const ui_widget_t *w)
     return n > 0 ? n : 1;
 }
 
+/* A column whose width is 0 takes what the others leave (so a wider table widens it);
+ * without one, the last column does. */
+static int table_col_w(const ui_table_t *t, int col, int total)
+{
+    int flex = t->cols - 1, fixed = 0;
+    for (int c = 0; c < t->cols; c++) {
+        if (t->col_w[c] == 0 && flex == t->cols - 1 && c < t->cols - 1) {
+            flex = c;
+        }
+    }
+    if (col != flex) {
+        return t->col_w[col];
+    }
+    for (int c = 0; c < t->cols; c++) {
+        fixed += c == flex ? 0 : t->col_w[c];
+    }
+    return total - fixed;
+}
+
 static int table_col_x(const ui_widget_t *w, int col, int *width)
 {
     const ui_table_t *t = w->data;
     int x = w->r.x;
     for (int c = 0; c < col; c++) {
-        x += t->col_w[c];
+        x += table_col_w(t, c, w->r.w);
     }
-    int cw = t->col_w[col];
-    if (cw == 0 || col == t->cols - 1) {
-        cw = w->r.x + w->r.w - x;
-    }
-    *width = cw;
+    *width = table_col_w(t, col, w->r.w);
     return x;
 }
 

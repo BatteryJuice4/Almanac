@@ -45,6 +45,9 @@ static const sim_panel_t s_panels[] = {
     {{"ls044", 240, 320, 284, false}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
     /* 400 x 240 on 58.8 x 35.28 mm, 0.147 mm pixels (JDI's MIP lineup sheet). */
     {{"jdi027", 240, 400, 147, true}, 35.28f, 58.8f, "JDI LPM027M128C, 2.7\" 8-color"},
+    /* A denser, bigger-format test panel for layouts beyond 240 x 240 (app area 336 x 336):
+     * 536 x 336, about 0.127 mm pixels (check Sharp's datasheet before relying on it). */
+    {{"ls032", 336, 536, 127, false}, 42.67f, 68.07f, "Sharp LS032B7DD02, 3.16\" mono"},
 };
 
 static const sim_panel_t *cur_panel(void)

@@ -16,15 +16,16 @@
 
 #define DISP_X 4
 #define DISP_Y 22
-#define DISP_W 232
+#define DISP_W (ui_app_width() - 8) /* 232 */
 #define DISP_H 36
 
+/* Keys share out the app area: 47 x 35 steps (44 x 31 keys) in 240 x 240. */
 #define KEY_X0 4
 #define KEY_Y0 64
-#define KEY_DX 47
-#define KEY_DY 35
-#define KEY_W  44
-#define KEY_H  31
+#define KEY_DX ((ui_app_width() - 5) / 5)
+#define KEY_DY ((ui_app_height() - KEY_Y0) / 5)
+#define KEY_W  (KEY_DX - 3)
+#define KEY_H  (KEY_DY - 4)
 
 enum { ID_DISPLAY = 1, ID_KEY0 = 10 };
 

@@ -41,7 +41,7 @@ static ui_table_t s_table = {0, 1, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TAB
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -49,8 +49,8 @@ static ui_widget_t s_list_w[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
-    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static const ui_menu_item_t s_list_items[] = {{CMD_NEW, "New Memo", 'N'}};
@@ -78,10 +78,10 @@ static ui_scroll_t s_field_scroll;
 static char s_edit_title[32];
 
 static ui_widget_t s_edit_w[] = {
-    {ID_FIELD, UI_FIELD, 0, {2, 20, 226, 192}, NULL, NULL, 0, &s_field},
-    {ID_FIELD_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_field_scroll},
-    {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
-    {ID_DEL, UI_BUTTON, 0, {54, 220, 54, 18}, "Delete", NULL, 0, NULL},
+    {ID_FIELD, UI_FIELD, 0, {2, 20, 226, 192}, NULL, NULL, 0, &s_field, UI_A_WIDE | UI_A_TALL},
+    {ID_FIELD_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_field_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_DEL, UI_BUTTON, 0, {54, 220, 54, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_RO,
      UI_LABEL,
      UI_F_RIGHT | UI_F_HIDDEN,
@@ -89,8 +89,8 @@ static ui_widget_t s_edit_w[] = {
      "Too long: read-only",
      &ui_font_small,
      0,
-     NULL},
-    {ID_PRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL},
+     NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_PRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_edit_items[] = {
@@ -153,9 +153,9 @@ static void list_draw(ui_form_t *f)
 {
     (void)f;
     if (s_map_n == 0) {
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16), "No memos yet.",
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER), "No memos yet.",
                               ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11), "Tap New to write one.",
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 120, 240, 11), UI_A_WIDE | UI_A_VCENTER), "Tap New to write one.",
                               ui_role(UI_ROLE_TEXT));
     }
 }

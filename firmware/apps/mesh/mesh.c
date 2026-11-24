@@ -55,14 +55,14 @@ static ui_field_t s_field = {.buf = s_text, .cap = sizeof(s_text), .editable = t
 static ui_scroll_t s_scroll = {0, 0, 0, 1};
 static ui_list_t s_to_list = {s_to_items, 1, 0, 0, NULL};
 static ui_widget_t s_w[] = {
-    {ID_STATUS, UI_LABEL, 0, {6, 18, 228, 12}, s_status, &ui_font_small, 0, NULL},
+    {ID_STATUS, UI_LABEL, 0, {6, 18, 228, 12}, s_status, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_TO_L, UI_LABEL, 0, {6, 32, 22, 14}, "To:", &ui_font_bold, 0, NULL},
-    {ID_TO, UI_POPUP, 0, {30, 32, 204, 14}, s_to_text, NULL, 0, &s_to_list},
-    {ID_MSGS, UI_GADGET, 0, {0, MSG_TOP, 228, MSG_H}, NULL, NULL, 0, &s_msgs_g},
-    {ID_SCROLL, UI_SCROLL, 0, {230, MSG_TOP, 8, MSG_H}, NULL, NULL, 0, &s_scroll},
-    {ID_TEXT, UI_FIELD, 0, {6, 200, 182, 14}, NULL, NULL, 0, &s_field},
-    {ID_SEND, UI_BUTTON, 0, {194, 199, 40, 16}, "Send", NULL, 0, NULL},
-    {ID_NODES, UI_BUTTON, 0, {6, 218, 54, 16}, "Nodes...", NULL, 0, NULL},
+    {ID_TO, UI_POPUP, 0, {30, 32, 204, 14}, s_to_text, NULL, 0, &s_to_list, UI_A_WIDE},
+    {ID_MSGS, UI_GADGET, 0, {0, MSG_TOP, 228, MSG_H}, NULL, NULL, 0, &s_msgs_g, UI_A_WIDE | UI_A_TALL},
+    {ID_SCROLL, UI_SCROLL, 0, {230, MSG_TOP, 8, MSG_H}, NULL, NULL, 0, &s_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_TEXT, UI_FIELD, 0, {6, 200, 182, 14}, NULL, NULL, 0, &s_field, UI_A_BOTTOM | UI_A_WIDE},
+    {ID_SEND, UI_BUTTON, 0, {194, 199, 40, 16}, "Send", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_NODES, UI_BUTTON, 0, {6, 218, 54, 16}, "Nodes...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_form = {.title = "Mesh", .widgets = s_w, .count = 8};
 
@@ -358,9 +358,9 @@ static void nodes_dialog(void)
     static const char *items[MESH_NODES];
     static ui_list_t list = {items, 0, -1, 0, draw_node};
     static ui_widget_t w[] = {
-        {1, UI_LIST, 0, {6, 20, 228, 190}, NULL, NULL, 0, &list},
-        {2, UI_BUTTON, 0, {6, 218, 40, 16}, "Done", NULL, 0, NULL},
-        {3, UI_BUTTON, 0, {52, 218, 54, 16}, "Refresh", NULL, 0, NULL},
+        {1, UI_LIST, 0, {6, 20, 228, 190}, NULL, NULL, 0, &list, UI_A_WIDE | UI_A_TALL},
+        {2, UI_BUTTON, 0, {6, 218, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+        {3, UI_BUTTON, 0, {52, 218, 54, 16}, "Refresh", NULL, 0, NULL, UI_A_BOTTOM},
     };
     static ui_form_t f = {.title = "Nodes", .widgets = w, .count = 3};
     for (int i = 0; i < MESH_NODES; i++) {

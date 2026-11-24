@@ -62,20 +62,20 @@ static ui_widget_t s_w[] = {
     {ID_ON, UI_PUSH, 0, {80, 20, 40, 16}, "On", NULL, 1, NULL},
     {ID_OFF, UI_PUSH, 0, {119, 20, 40, 16}, "Off", NULL, 1, NULL},
     {ID_NAME_L, UI_LABEL, 0, {6, 44, 72, 14}, "Name:", &ui_font_bold, 0, NULL},
-    {ID_NAME, UI_FIELD, 0, {80, 44, 154, 14}, NULL, NULL, 0, &s_field},
-    {ID_STATUS, UI_LABEL, 0, {6, 62, 228, 11}, s_status, &ui_font_small, 0, NULL},
+    {ID_NAME, UI_FIELD, 0, {80, 44, 154, 14}, NULL, NULL, 0, &s_field, UI_A_WIDE},
+    {ID_STATUS, UI_LABEL, 0, {6, 62, 228, 11}, s_status, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_KBD_L, UI_LABEL, 0, {6, 80, 72, 14}, "Keyboard:", &ui_font_bold, 0, NULL},
     {ID_KBD, UI_LABEL, 0, {80, 80, 100, 14}, s_kbd, NULL, 0, NULL},
-    {ID_KBD_ST, UI_LABEL, 0, {180, 82, 54, 11}, s_kbd_st, &ui_font_small, UI_F_RIGHT, NULL},
+    {ID_KBD_ST, UI_LABEL, 0, {180, 82, 54, 11}, s_kbd_st, &ui_font_small, UI_F_RIGHT, NULL, UI_A_RIGHT},
     {ID_PH_L, UI_LABEL, 0, {6, 96, 72, 14}, "Phone:", &ui_font_bold, 0, NULL},
     {ID_PH, UI_LABEL, 0, {80, 96, 100, 14}, s_ph, NULL, 0, NULL},
-    {ID_PH_ST, UI_LABEL, 0, {180, 98, 54, 11}, s_ph_st, &ui_font_small, UI_F_RIGHT, NULL},
+    {ID_PH_ST, UI_LABEL, 0, {180, 98, 54, 11}, s_ph_st, &ui_font_small, UI_F_RIGHT, NULL, UI_A_RIGHT},
     {ID_NEAR_L, UI_LABEL, 0, {6, 112, 100, 14}, "Nearby:", &ui_font_bold, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 128, 228, 80}, NULL, NULL, 0, &s_list},
-    {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL},
-    {ID_LOOK, UI_BUTTON, 0, {52, 216, 40, 16}, "Look", NULL, 0, NULL},
-    {ID_PAIR_PHONE, UI_BUTTON, 0, {96, 216, 72, 16}, "Pair Phone", NULL, 0, NULL},
-    {ID_FORGET, UI_BUTTON, 0, {173, 216, 60, 16}, "Forget...", NULL, 0, NULL},
+    {ID_LIST, UI_LIST, 0, {6, 128, 228, 80}, NULL, NULL, 0, &s_list, UI_A_WIDE},
+    {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_LOOK, UI_BUTTON, 0, {52, 216, 40, 16}, "Look", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_PAIR_PHONE, UI_BUTTON, 0, {96, 216, 72, 16}, "Pair Phone", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_FORGET, UI_BUTTON, 0, {173, 216, 60, 16}, "Forget...", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static ui_form_t s_form = {.title = "Bluetooth",
@@ -201,7 +201,7 @@ enum { ID_P_CANCEL = 1 };
 static char s_p_text[3][48];
 static char s_p_key[12]; /* the passkey, or "" */
 static ui_widget_t s_pw[] = {
-    {ID_P_CANCEL, UI_BUTTON, 0, {6, 216, 52, 16}, "Cancel", NULL, 0, NULL},
+    {ID_P_CANCEL, UI_BUTTON, 0, {6, 216, 52, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static void pair_draw(ui_form_t *f);
 static ui_form_t s_pform = {
@@ -216,7 +216,7 @@ static void pair_draw(ui_form_t *f)
     }
     if (s_p_key[0]) {
         int w = ui_text_width(&ui_font_large, s_p_key);
-        ui_text_draw(&ui_font_large, (240 - w) / 2, 100, s_p_key, c);
+        ui_text_draw(&ui_font_large, (ui_app_width() - w) / 2, 100, s_p_key, c);
     }
 }
 

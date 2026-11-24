@@ -114,16 +114,16 @@ static ui_widget_t s_controls_w[] = {
     {ID_MONTH, UI_PUSH, 0, {106, 50, 50, 18}, "Month", NULL, 1, NULL},
     {ID_CHK_DONE, UI_CHECK, UI_F_ON, {8, 76, 160, 16}, "Show completed", NULL, 0, NULL},
     {ID_CHK_ALARM, UI_CHECK, 0, {8, 96, 100, 16}, "Alarm", NULL, 0, NULL},
-    {ID_CHK_OFF, UI_CHECK, UI_F_DISABLED, {120, 96, 110, 16}, "Disabled", NULL, 0, NULL},
+    {ID_CHK_OFF, UI_CHECK, UI_F_DISABLED, {120, 96, 110, 16}, "Disabled", NULL, 0, NULL, UI_A_RIGHT},
     {ID_CAT_LABEL, UI_LABEL, UI_F_RIGHT, {8, 120, 74, 16}, "Category:", &ui_font_bold, 0, NULL},
     {ID_CAT, UI_POPUP, 0, {88, 120, 120, 16}, "Business", NULL, 0, &s_cat_list},
     {ID_COUNT, UI_LABEL, 0, {8, 144, 84, 18}, s_count_text, NULL, 0, NULL},
     {ID_MINUS, UI_REPEAT, 0, {96, 144, 24, 18}, "-", NULL, 0, NULL},
     {ID_PLUS, UI_REPEAT, 0, {124, 144, 24, 18}, "+", NULL, 0, NULL},
-    {ID_CENTER, UI_LABEL, UI_F_CENTER, {0, 170, 240, 16}, "Centered label", NULL, 0, NULL},
+    {ID_CENTER, UI_LABEL, UI_F_CENTER, {0, 170, 240, 16}, "Centered label", NULL, 0, NULL, UI_A_WIDE},
     {ID_RIGHT, UI_LABEL, UI_F_RIGHT, {0, 190, 236, 16}, "Right-aligned small", &ui_font_small,
-     0, NULL},
-    {ID_DONE, UI_BUTTON, 0, {8, 216, 50, 18}, "Done", NULL, 0, NULL},
+     0, NULL, UI_A_BOTTOM | UI_A_WIDE},
+    {ID_DONE, UI_BUTTON, 0, {8, 216, 50, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_controls_form = {
@@ -145,10 +145,10 @@ static ui_scroll_t s_note_scroll;
 
 static ui_widget_t s_fields_w[] = {
     {ID_NAME_LABEL, UI_LABEL, UI_F_RIGHT, {4, 24, 46, 16}, "Name:", &ui_font_bold, 0, NULL},
-    {ID_NAME, UI_FIELD, 0, {54, 24, 180, 16}, NULL, NULL, 0, &s_name},
+    {ID_NAME, UI_FIELD, 0, {54, 24, 180, 16}, NULL, NULL, 0, &s_name, UI_A_WIDE},
     {ID_NOTE_LABEL, UI_LABEL, 0, {4, 46, 60, 16}, "Note:", &ui_font_bold, 0, NULL},
-    {ID_NOTE, UI_FIELD, 0, {4, 64, 220, 160}, NULL, NULL, 0, &s_note},
-    {ID_NOTE_SCROLL, UI_SCROLL, 0, {228, 64, 10, 160}, NULL, NULL, 0, &s_note_scroll},
+    {ID_NOTE, UI_FIELD, 0, {4, 64, 220, 160}, NULL, NULL, 0, &s_note, UI_A_WIDE | UI_A_TALL},
+    {ID_NOTE_SCROLL, UI_SCROLL, 0, {228, 64, 10, 160}, NULL, NULL, 0, &s_note_scroll, UI_A_RIGHT | UI_A_TALL},
 };
 
 static ui_form_t s_fields_form = {
@@ -216,10 +216,10 @@ static ui_scroll_t s_table_scroll;
 static ui_table_t s_todo_table = {8, 3, 0, -1, 16, s_todo_cols, todo_cell, NULL, ID_TABLE_SCROLL};
 
 static ui_widget_t s_lists_w[] = {
-    {ID_LIST, UI_LIST, 0, {8, 24, 110, 8 * 16 + 2}, NULL, NULL, 0, &s_fruit_list},
-    {ID_LIST_LABEL, UI_LABEL, 0, {126, 24, 110, 16}, s_list_text, NULL, 0, NULL},
-    {ID_TABLE, UI_TABLE, 0, {4, 160, 220, 5 * 16}, NULL, NULL, 0, &s_todo_table},
-    {ID_TABLE_SCROLL, UI_SCROLL, 0, {228, 160, 10, 5 * 16}, NULL, NULL, 0, &s_table_scroll},
+    {ID_LIST, UI_LIST, 0, {8, 24, 110, 8 * 16 + 2}, NULL, NULL, 0, &s_fruit_list, UI_A_TALL},
+    {ID_LIST_LABEL, UI_LABEL, 0, {126, 24, 110, 16}, s_list_text, NULL, 0, NULL, UI_A_RIGHT},
+    {ID_TABLE, UI_TABLE, 0, {4, 160, 220, 5 * 16}, NULL, NULL, 0, &s_todo_table, UI_A_WIDE},
+    {ID_TABLE_SCROLL, UI_SCROLL, 0, {228, 160, 10, 5 * 16}, NULL, NULL, 0, &s_table_scroll, UI_A_RIGHT},
 };
 
 static void draw_lists_extra(struct ui_form *f)
@@ -246,7 +246,7 @@ static ui_widget_t s_alerts_w[] = {
     {ID_CONFIRM, UI_BUTTON, 0, {120, 30, 100, 18}, "Confirm", NULL, 0, NULL},
     {ID_WARNING, UI_BUTTON, 0, {8, 56, 100, 18}, "Warning", NULL, 0, NULL},
     {ID_ERROR, UI_BUTTON, 0, {120, 56, 100, 18}, "Error", NULL, 0, NULL},
-    {ID_RESULT, UI_LABEL, 0, {8, 84, 220, 16}, s_result_text, NULL, 0, NULL},
+    {ID_RESULT, UI_LABEL, 0, {8, 84, 220, 16}, s_result_text, NULL, 0, NULL, UI_A_WIDE},
 };
 
 static ui_form_t s_alerts_form = {

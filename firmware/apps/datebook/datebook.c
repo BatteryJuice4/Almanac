@@ -108,7 +108,7 @@ static ui_gadget_t s_week = {week_draw, week_handle};
 static char s_day_title[16];
 
 static ui_widget_t s_day_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -116,12 +116,12 @@ static ui_widget_t s_day_w[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
     {ID_WEEK, UI_GADGET, 0, {102, 0, 138, 15}, NULL, NULL, 0, &s_week},
-    {ID_DAYV, UI_PUSH, UI_F_ON, {4, 220, 34, 18}, "Day", NULL, 1, NULL},
-    {ID_MONV, UI_PUSH, 0, {37, 220, 46, 18}, "Month", NULL, 1, NULL},
-    {ID_NEW, UI_BUTTON, 0, {90, 220, 38, 18}, "New", NULL, 0, NULL},
-    {ID_GOTO, UI_BUTTON, 0, {134, 220, 46, 18}, "Go To", NULL, 0, NULL},
+    {ID_DAYV, UI_PUSH, UI_F_ON, {4, 220, 34, 18}, "Day", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_MONV, UI_PUSH, 0, {37, 220, 46, 18}, "Month", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_NEW, UI_BUTTON, 0, {90, 220, 38, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_GOTO, UI_BUTTON, 0, {134, 220, 46, 18}, "Go To", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_RO,
      UI_LABEL,
      UI_F_RIGHT | UI_F_HIDDEN,
@@ -129,7 +129,7 @@ static ui_widget_t s_day_w[] = {
      "Read-only",
      &ui_font_small,
      0,
-     NULL},
+     NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static ui_form_t s_day_form = {
@@ -324,8 +324,11 @@ static void show_day(int32_t day)
 #define M_X    1
 #define M_Y    19
 #define M_HEAD 14
-#define M_CW   34
-#define M_CH   30
+/* Cells are 34 x 30 in the 240 x 240 design; the grid (anchored) shares out a bigger area. */
+#define M_CW_DESIGN 34
+#define M_CH_DESIGN 30
+#define M_CW        (s_month_w[0].r.w / 7)
+#define M_CH        ((s_month_w[0].r.h - M_HEAD) / 6)
 
 static void month_draw_grid(ui_widget_t *w);
 static bool month_handle(ui_widget_t *w, const evt_t *e);
@@ -333,13 +336,13 @@ static ui_gadget_t s_mgrid = {month_draw_grid, month_handle};
 static char s_month_title[20];
 
 static ui_widget_t s_month_w[] = {
-    {ID_GRID, UI_GADGET, 0, {M_X, M_Y, 7 * M_CW, M_HEAD + 6 * M_CH}, NULL, NULL, 0, &s_mgrid},
-    {ID_PREV, UI_REPEAT, 0, {194, 0, 20, 14}, "<", &ui_font_bold, 0, NULL},
-    {ID_NEXT, UI_REPEAT, 0, {218, 0, 20, 14}, ">", &ui_font_bold, 0, NULL},
-    {ID_DAYV, UI_PUSH, 0, {4, 220, 34, 18}, "Day", NULL, 1, NULL},
-    {ID_MONV, UI_PUSH, UI_F_ON, {37, 220, 46, 18}, "Month", NULL, 1, NULL},
-    {ID_TODAY, UI_BUTTON, 0, {90, 220, 46, 18}, "Today", NULL, 0, NULL},
-    {ID_GOTO, UI_BUTTON, 0, {142, 220, 46, 18}, "Go To", NULL, 0, NULL},
+    {ID_GRID, UI_GADGET, 0, {M_X, M_Y, 7 * M_CW_DESIGN, M_HEAD + 6 * M_CH_DESIGN}, NULL, NULL, 0, &s_mgrid, UI_A_WIDE | UI_A_TALL},
+    {ID_PREV, UI_REPEAT, 0, {194, 0, 20, 14}, "<", &ui_font_bold, 0, NULL, UI_A_RIGHT},
+    {ID_NEXT, UI_REPEAT, 0, {218, 0, 20, 14}, ">", &ui_font_bold, 0, NULL, UI_A_RIGHT},
+    {ID_DAYV, UI_PUSH, 0, {4, 220, 34, 18}, "Day", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_MONV, UI_PUSH, UI_F_ON, {37, 220, 46, 18}, "Month", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_TODAY, UI_BUTTON, 0, {90, 220, 46, 18}, "Today", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_GOTO, UI_BUTTON, 0, {142, 220, 46, 18}, "Go To", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_month_form = {
@@ -494,21 +497,21 @@ static int32_t s_edit_day;
 
 static ui_widget_t s_ev_w[] = {
     {ID_DESC_L, UI_LABEL, 0, {4, 20, 100, 16}, "Description:", &ui_font_bold, 0, NULL},
-    {ID_DESC, UI_FIELD, 0, {4, 36, 232, 32}, NULL, NULL, 0, &s_desc_field},
+    {ID_DESC, UI_FIELD, 0, {4, 36, 232, 32}, NULL, NULL, 0, &s_desc_field, UI_A_WIDE},
     {ID_DATE_L, UI_LABEL, UI_F_RIGHT, {4, 74, 56, 16}, "Date:", &ui_font_bold, 0, NULL},
     {ID_DATE, UI_BUTTON, 0, {64, 73, 110, 18}, s_date_text, NULL, 0, NULL},
     {ID_TIME_L, UI_LABEL, UI_F_RIGHT, {4, 96, 56, 16}, "Time:", &ui_font_bold, 0, NULL},
     {ID_TIME, UI_BUTTON, 0, {64, 95, 150, 18}, s_time_text, NULL, 0, NULL},
     {ID_ALARM_L, UI_LABEL, UI_F_RIGHT, {4, 119, 56, 16}, "Alarm:", &ui_font_bold, 0, NULL},
-    {ID_ALARM, UI_POPUP, 0, {64, 119, 170, 16}, s_alarm_text, NULL, 0, &s_alarm_list},
+    {ID_ALARM, UI_POPUP, 0, {64, 119, 170, 16}, s_alarm_text, NULL, 0, &s_alarm_list, UI_A_WIDE},
     {ID_REPEAT_L, UI_LABEL, UI_F_RIGHT, {4, 139, 56, 16}, "Repeat:", &ui_font_bold, 0, NULL},
-    {ID_REPEAT, UI_POPUP, 0, {64, 139, 170, 16}, s_repeat_text, NULL, 0, &s_repeat_list},
+    {ID_REPEAT, UI_POPUP, 0, {64, 139, 170, 16}, s_repeat_text, NULL, 0, &s_repeat_list, UI_A_WIDE},
     {ID_NOTE_L, UI_LABEL, 0, {4, 160, 60, 16}, "Note:", &ui_font_bold, 0, NULL},
-    {ID_NOTE, UI_FIELD, 0, {4, 176, 232, 32}, NULL, NULL, 0, &s_note_field},
-    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
-    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
-    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
-    {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL},
+    {ID_NOTE, UI_FIELD, 0, {4, 176, 232, 32}, NULL, NULL, 0, &s_note_field, UI_A_WIDE},
+    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_ev_rec[] = {{CMD_DELETE, "Delete Event...", 'D'},

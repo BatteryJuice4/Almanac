@@ -50,16 +50,16 @@ static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
     {ID_MONO, UI_PUSH, 0, {80, 30, 56, 18}, "Mono", NULL, 1, NULL},
     {ID_COLOR, UI_PUSH, 0, {135, 30, 56, 18}, "Color", NULL, 1, NULL},
-    {ID_HINT, UI_LABEL, 0, {80, 52, 156, 11}, "Mono is the classic look.", &ui_font_small, 0, NULL},
+    {ID_HINT, UI_LABEL, 0, {80, 52, 156, 11}, "Mono is the classic look.", &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 76, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
-    {ID_TZ, UI_POPUP, 0, {80, 76, 150, 16}, "", NULL, 0, &s_tz_list},
-    {ID_TZ_HINT, UI_LABEL, 0, {80, 95, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL},
+    {ID_TZ, UI_POPUP, 0, {80, 76, 150, 16}, "", NULL, 0, &s_tz_list, UI_A_WIDE},
+    {ID_TZ_HINT, UI_LABEL, 0, {80, 95, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 118, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
     {ID_WIFI, UI_BUTTON, 0, {80, 118, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
-    {ID_WIFI_HINT, UI_LABEL, 0, {80, 137, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL},
+    {ID_WIFI_HINT, UI_LABEL, 0, {80, 137, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_BT_L, UI_LABEL, UI_F_RIGHT, {4, 160, 70, 16}, "Bluetooth:", &ui_font_bold, 0, NULL},
     {ID_BT, UI_BUTTON, 0, {80, 160, 84, 16}, "Bluetooth...", NULL, 0, NULL},
-    {ID_BT_HINT, UI_LABEL, 0, {80, 179, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL},
+    {ID_BT_HINT, UI_LABEL, 0, {80, 179, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 200, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
     {ID_OFF, UI_POPUP, 0, {80, 200, 110, 16}, "", NULL, 0, &s_off_list},
     {ID_VERSION,
@@ -69,7 +69,7 @@ static ui_widget_t s_w[] = {
      "Almanac - Phase 8 preview",
      &ui_font_small,
      0,
-     NULL},
+     NULL, UI_A_BOTTOM | UI_A_WIDE}, /* version footer */
 };
 
 static ui_form_t s_form = {

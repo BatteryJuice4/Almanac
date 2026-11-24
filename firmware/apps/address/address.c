@@ -58,14 +58,14 @@ enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_LOOKUP_L, ID_LOOKUP, ID_NEW, ID_RO };
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 static void list_draw(ui_form_t *f);
 
-static const uint8_t s_cols[] = {136, 0};
+static const uint8_t s_cols[] = {0, 93}; /* the name takes the rest (136 in 240) */
 static ui_table_t s_table = {0, 2, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
 static char s_lookup[24];
 static ui_field_t s_lookup_field = {s_lookup, sizeof(s_lookup), 0, 0, 0, false, true, 0};
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -73,10 +73,10 @@ static ui_widget_t s_list_w[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
-    {ID_LOOKUP_L, UI_LABEL, 0, {4, 221, 62, 16}, "Look Up:", &ui_font_bold, 0, NULL},
-    {ID_LOOKUP, UI_FIELD, 0, {68, 221, 100, 16}, NULL, NULL, 0, &s_lookup_field},
-    {ID_NEW, UI_BUTTON, 0, {192, 220, 44, 18}, "New", NULL, 0, NULL},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_LOOKUP_L, UI_LABEL, 0, {4, 221, 62, 16}, "Look Up:", &ui_font_bold, 0, NULL, UI_A_BOTTOM},
+    {ID_LOOKUP, UI_FIELD, 0, {68, 221, 100, 16}, NULL, NULL, 0, &s_lookup_field, UI_A_BOTTOM},
+    {ID_NEW, UI_BUTTON, 0, {192, 220, 44, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
     {ID_RO,
      UI_LABEL,
      UI_F_RIGHT | UI_F_HIDDEN,
@@ -84,7 +84,7 @@ static ui_widget_t s_list_w[] = {
      "Read-only",
      &ui_font_small,
      0,
-     NULL},
+     NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static ui_form_t s_list_form = {
@@ -200,10 +200,10 @@ static void list_draw(ui_form_t *f)
     (void)f;
     if (listed_count() == 0) {
         bool rw = addr_db_writable();
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
                               rw ? "No addresses yet." : "No cards could be read.",
                               ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11),
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 120, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               rw ? "Tap New to add one." : "Fix data/contacts.vcf on a computer.",
                               ui_role(UI_ROLE_TEXT));
     }
@@ -284,11 +284,11 @@ static ui_gadget_t s_view = {view_draw, NULL};
 static ui_scroll_t s_view_scroll;
 
 static ui_widget_t s_view_w[] = {
-    {ID_VIEW, UI_GADGET, 0, {0, LIST_Y, 229, 196}, NULL, NULL, 0, &s_view},
-    {ID_VIEW_SCROLL, UI_SCROLL, UI_F_HIDDEN, {230, LIST_Y, 10, 196}, NULL, NULL, 0, &s_view_scroll},
-    {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
-    {ID_EDIT, UI_BUTTON, 0, {54, 220, 40, 18}, "Edit", NULL, 0, NULL},
-    {ID_VNEW, UI_BUTTON, 0, {100, 220, 40, 18}, "New", NULL, 0, NULL},
+    {ID_VIEW, UI_GADGET, 0, {0, LIST_Y, 229, 196}, NULL, NULL, 0, &s_view, UI_A_WIDE | UI_A_TALL},
+    {ID_VIEW_SCROLL, UI_SCROLL, UI_F_HIDDEN, {230, LIST_Y, 10, 196}, NULL, NULL, 0, &s_view_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_DONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_EDIT, UI_BUTTON, 0, {54, 220, 40, 18}, "Edit", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_VNEW, UI_BUTTON, 0, {100, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_view_form = {
@@ -443,7 +443,7 @@ static ui_field_t s_efield = {NULL, VAL_MAX, 0, 0, 0, false, true, 0};
 static int s_erow;
 
 static ui_widget_t s_edit_w[] = {
-    {ID_ETABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_etable},
+    {ID_ETABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_etable, UI_A_WIDE | UI_A_TALL},
     {ID_ETABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -451,12 +451,12 @@ static ui_widget_t s_edit_w[] = {
      NULL,
      NULL,
      0,
-     &s_etable_scroll},
-    {ID_EFIELD, UI_FIELD, 0, {78, LIST_Y, 149, ROW_H}, NULL, NULL, 0, &s_efield},
-    {ID_EDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
-    {ID_ENOTE, UI_BUTTON, 0, {54, 220, 42, 18}, "Note", NULL, 0, NULL},
-    {ID_EDEL, UI_BUTTON, 0, {102, 220, 56, 18}, "Delete", NULL, 0, NULL},
-    {ID_EPRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL},
+     &s_etable_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_EFIELD, UI_FIELD, 0, {78, LIST_Y, 149, ROW_H}, NULL, NULL, 0, &s_efield, UI_A_WIDE},
+    {ID_EDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_ENOTE, UI_BUTTON, 0, {54, 220, 42, 18}, "Note", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_EDEL, UI_BUTTON, 0, {102, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_EPRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static ui_form_t s_edit_form = {
@@ -570,9 +570,9 @@ enum { ID_NOTE = 1, ID_NOTE_SCROLL, ID_NDONE };
 static ui_field_t s_nfield = {NULL, NOTE_MAX, 0, 0, 0, true, true, ID_NOTE_SCROLL};
 static ui_scroll_t s_nscroll;
 static ui_widget_t s_note_w[] = {
-    {ID_NOTE, UI_FIELD, 0, {4, 20, 224, 192}, NULL, NULL, 0, &s_nfield},
-    {ID_NOTE_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_nscroll},
-    {ID_NDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL},
+    {ID_NOTE, UI_FIELD, 0, {4, 20, 224, 192}, NULL, NULL, 0, &s_nfield, UI_A_WIDE | UI_A_TALL},
+    {ID_NOTE_SCROLL, UI_SCROLL, 0, {230, 20, 10, 192}, NULL, NULL, 0, &s_nscroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_NDONE, UI_BUTTON, 0, {4, 220, 44, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_note_form = {
     .title = "Note",

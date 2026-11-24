@@ -67,17 +67,17 @@ static ui_gadget_t s_face = {face_draw, NULL};
 static char s_alarm_text[16];
 
 static ui_widget_t s_w[] = {
-    {ID_FACE, UI_GADGET, 0, {0, 20, 240, 66}, NULL, NULL, 0, &s_face},
-    {ID_ALARM_ON, UI_CHECK, 0, {8, 100, 100, 16}, "Daily alarm", NULL, 0, NULL},
+    {ID_FACE, UI_GADGET, 0, {0, 20, 240, 66}, NULL, NULL, 0, &s_face, UI_A_WIDE},
+    {ID_ALARM_ON, UI_CHECK, 0, {8, 100, 100, 16}, "Daily alarm", NULL, 0, NULL, UI_A_HCENTER},
     {ID_ALARM_TIME, UI_LABEL, UI_F_RIGHT, {120, 100, 112, 16}, s_alarm_text, &ui_font_bold, 0,
-     NULL},
-    {ID_HOUR_LABEL, UI_LABEL, UI_F_RIGHT, {8, 126, 44, 18}, "Hour", NULL, 0, NULL},
-    {ID_HOUR_DN, UI_REPEAT, 0, {56, 126, 26, 18}, "-", NULL, 0, NULL},
-    {ID_HOUR_UP, UI_REPEAT, 0, {86, 126, 26, 18}, "+", NULL, 0, NULL},
-    {ID_MIN_LABEL, UI_LABEL, UI_F_RIGHT, {118, 126, 52, 18}, "Minute", NULL, 0, NULL},
-    {ID_MIN_DN, UI_REPEAT, 0, {174, 126, 26, 18}, "-", NULL, 0, NULL},
-    {ID_MIN_UP, UI_REPEAT, 0, {204, 126, 26, 18}, "+", NULL, 0, NULL},
-    {ID_SET, UI_BUTTON, 0, {4, 220, 72, 18}, "Set Clock", NULL, 0, NULL},
+     NULL, UI_A_HCENTER},
+    {ID_HOUR_LABEL, UI_LABEL, UI_F_RIGHT, {8, 126, 44, 18}, "Hour", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_HOUR_DN, UI_REPEAT, 0, {56, 126, 26, 18}, "-", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_HOUR_UP, UI_REPEAT, 0, {86, 126, 26, 18}, "+", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_MIN_LABEL, UI_LABEL, UI_F_RIGHT, {118, 126, 52, 18}, "Minute", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_MIN_DN, UI_REPEAT, 0, {174, 126, 26, 18}, "-", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_MIN_UP, UI_REPEAT, 0, {204, 126, 26, 18}, "+", NULL, 0, NULL, UI_A_HCENTER},
+    {ID_SET, UI_BUTTON, 0, {4, 220, 72, 18}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_form = {
@@ -102,19 +102,19 @@ static void set_face_draw(ui_widget_t *w);
 static ui_gadget_t s_set_face = {set_face_draw, NULL};
 
 #define ROW(y, idl, text, iddn, idup, x)                                                         \
-    {idl, UI_LABEL, UI_F_RIGHT, {x, y, 48, 18}, text, NULL, 0, NULL},                             \
-        {iddn, UI_REPEAT, 0, {(int16_t)(x + 52), y, 26, 18}, "-", NULL, 0, NULL},                \
-        {idup, UI_REPEAT, 0, {(int16_t)(x + 82), y, 26, 18}, "+", NULL, 0, NULL}
+    {idl, UI_LABEL, UI_F_RIGHT, {x, y, 48, 18}, text, NULL, 0, NULL, UI_A_HCENTER},            \
+        {iddn, UI_REPEAT, 0, {(int16_t)(x + 52), y, 26, 18}, "-", NULL, 0, NULL, UI_A_HCENTER}, \
+        {idup, UI_REPEAT, 0, {(int16_t)(x + 82), y, 26, 18}, "+", NULL, 0, NULL, UI_A_HCENTER}
 
 static ui_widget_t s_set_w[] = {
-    {ID_SET_FACE, UI_GADGET, 0, {0, 20, 240, 60}, NULL, NULL, 0, &s_set_face},
+    {ID_SET_FACE, UI_GADGET, 0, {0, 20, 240, 60}, NULL, NULL, 0, &s_set_face, UI_A_WIDE},
     ROW(92, ID_S_HOUR_L, "Hour", ID_S_HOUR_DN, ID_S_HOUR_UP, 4),
     ROW(92, ID_S_MIN_L, "Minute", ID_S_MIN_DN, ID_S_MIN_UP, 122),
     ROW(118, ID_S_DAY_L, "Day", ID_S_DAY_DN, ID_S_DAY_UP, 4),
     ROW(118, ID_S_MON_L, "Month", ID_S_MON_DN, ID_S_MON_UP, 122),
     ROW(144, ID_S_YEAR_L, "Year", ID_S_YEAR_DN, ID_S_YEAR_UP, 4),
-    {ID_S_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
-    {ID_S_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
+    {ID_S_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_S_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_set_form = {
@@ -146,7 +146,7 @@ static void face_draw(ui_widget_t *w)
     dt_t t;
     dt_from_secs(tz_now(), &t);
     draw_time_date(w->r, &t);
-    ui_fb_hline(8, w->r.y + w->r.h - 2, 224, ui_role(UI_ROLE_FRAME));
+    ui_fb_hline(w->r.x + 8, w->r.y + w->r.h - 2, w->r.w - 16, ui_role(UI_ROLE_FRAME));
 }
 
 static void set_face_draw(ui_widget_t *w)

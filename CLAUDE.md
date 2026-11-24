@@ -108,8 +108,11 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 - **Graphics:** custom framebuffer + Palm-style widget toolkit. No LVGL.
   - **Screen size is not fixed** (user, 2026-11-24): later versions and newer devices
     run the same firmware on other panels. The panel is described by `hal_lcd_info()`;
-    the framebuffer and the silkscreen size themselves from it; new UI code must not
-    assume 240 × 400. Panels, adaptive layouts and the plan for apps: `docs/display.md`.
+    the framebuffer, the app area (`ui_app_height()`) and the silkscreen size themselves
+    from it; new UI code must not assume 240 × 400. Forms are designed for 240 × 240 and
+    every widget gets an **anchor** (`UI_A_BOTTOM`, `UI_A_FILL`, ...) so it fits a bigger
+    app area; check new screens with `--panel ls032` (336 × 336 app area). Panels,
+    anchors and the plan: `docs/display.md`.
   - Framebuffer stores a **palette index per pixel** (8-color panel; 4 bits/pixel in RAM
     is fine, ~48 KB). The display driver packs it into the panel's transfer format.
   - All UI code draws with **theme roles** (`COLOR_FORM_BG`, `COLOR_TEXT`, `COLOR_ACCENT`,

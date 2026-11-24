@@ -21,6 +21,9 @@
 #define TAG         "sketch"
 #define AUTOSAVE_MS 3000
 #define CANVAS_Y    17
+/* Where the canvas widget is now (centred when the app area is bigger than the picture). */
+#define CANVAS_X    (s_edit_w[0].r.x)
+#define CANVAS_TOP  (s_edit_w[0].r.y)
 
 enum { CMD_NEW = 1, CMD_CLEAR, CMD_DELETE, CMD_ABOUT };
 
@@ -42,7 +45,7 @@ static ui_table_t s_table = {0, 1, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TAB
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -50,8 +53,8 @@ static ui_widget_t s_list_w[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
-    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static const ui_menu_item_t s_list_items[] = {{CMD_NEW, "New Sketch", 'N'}};
@@ -80,12 +83,13 @@ static ui_list_t s_ink_list = {s_ink_items, 4, 0, 0, NULL};
 static char s_title[24];
 
 static ui_widget_t s_edit_w[] = {
-    {ID_CANVAS, UI_GADGET, 0, {0, CANVAS_Y, SKETCH_W, SKETCH_H}, NULL, NULL, 0, &s_canvas},
-    {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL},
-    {ID_FINE, UI_PUSH, UI_F_ON, {54, 221, 36, 17}, "Fine", NULL, 1, NULL},
-    {ID_BOLD, UI_PUSH, 0, {89, 221, 36, 17}, "Bold", NULL, 1, NULL},
-    {ID_ERASE, UI_PUSH, 0, {124, 221, 42, 17}, "Erase", NULL, 1, NULL},
-    {ID_INK, UI_POPUP, 0, {172, 222, 64, 16}, "Black", NULL, 0, &s_ink_list},
+    {ID_CANVAS, UI_GADGET, 0, {0, CANVAS_Y, SKETCH_W, SKETCH_H}, NULL, NULL, 0, &s_canvas,
+     UI_A_HCENTER | UI_A_VCENTER}, /* the picture's size is fixed (its file format) */
+    {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_FINE, UI_PUSH, UI_F_ON, {54, 221, 36, 17}, "Fine", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_BOLD, UI_PUSH, 0, {89, 221, 36, 17}, "Bold", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_ERASE, UI_PUSH, 0, {124, 221, 42, 17}, "Erase", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_INK, UI_POPUP, 0, {172, 222, 64, 16}, "Black", NULL, 0, &s_ink_list, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_edit_items[] = {
@@ -123,7 +127,7 @@ static void pix_set(int x, int y, ui_color_t c)
     }
     uint8_t *p = &s_pix[y * (SKETCH_W / 2) + x / 2];
     *p = (x & 1) ? (uint8_t)((*p & 0xf0) | c) : (uint8_t)((*p & 0x0f) | c << 4);
-    ui_fb_set_pixel(x, y + CANVAS_Y, c);
+    ui_fb_set_pixel(CANVAS_X + x, CANVAS_TOP + y, c);
 }
 
 static ui_color_t pix_get(int x, int y)
@@ -194,7 +198,7 @@ static void canvas_draw(ui_widget_t *w)
     (void)w;
     for (int y = 0; y < SKETCH_H; y++) {
         for (int x = 0; x < SKETCH_W; x++) {
-            ui_fb_set_pixel(x, y + CANVAS_Y, pix_get(x, y));
+            ui_fb_set_pixel(CANVAS_X + x, CANVAS_TOP + y, pix_get(x, y));
         }
     }
 }
@@ -222,7 +226,11 @@ static bool canvas_handle(ui_widget_t *w, const evt_t *e)
 static void edit_draw(ui_form_t *f)
 {
     (void)f;
-    ui_fb_hline(0, CANVAS_Y + SKETCH_H, SKETCH_W, ui_role(UI_ROLE_FRAME));
+    if (CANVAS_X == 0) { /* the canvas fills the width: a line below it */
+        ui_fb_hline(0, CANVAS_TOP + SKETCH_H, SKETCH_W, ui_role(UI_ROLE_FRAME));
+    } else { /* centred in a bigger app area: a frame around it */
+        ui_fb_rect(CANVAS_X - 1, CANVAS_TOP - 1, SKETCH_W + 2, SKETCH_H + 2, ui_role(UI_ROLE_FRAME));
+    }
 }
 
 /* ---- List ------------------------------------------------------------------------------ */
@@ -244,9 +252,9 @@ static void list_draw(ui_form_t *f)
 {
     (void)f;
     if (sketch_db_count() == 0) {
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16), "No sketches yet.",
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER), "No sketches yet.",
                               ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11), "Tap New to draw one.",
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 120, 240, 11), UI_A_WIDE | UI_A_VCENTER), "Tap New to draw one.",
                               ui_role(UI_ROLE_TEXT));
     }
 }

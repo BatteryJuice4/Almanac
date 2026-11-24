@@ -40,7 +40,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--screenshot FILE` | Save the panel as PNG on exit. |
 | `--app NAME` | First app to run (default `launcher`; names in `firmware/apps/apps.c`). |
 | `--color` | Start in color mode (default: the saved Settings choice, mono on a fresh device). |
-| `--panel NAME` | The screen: `ls044` (the device's 4.4" Sharp, black and white, 240 × 320, compact silkscreen; the default) or `jdi027` (2.7" JDI color, 240 × 400). See `docs/display.md`. UI test scripts run on `jdi027` unless they say `# panel: NAME`. |
+| `--panel NAME` | The screen: `ls044` (the device's 4.4" Sharp, black and white, 240 × 320, compact silkscreen; the default) `jdi027` (2.7" JDI color, 240 × 400), or `ls032` (3.16" Sharp, 336 × 536, a test panel whose app area is 336 × 336, for checking layouts). See `docs/display.md`. UI test scripts run on `jdi027` unless they say `# panel: NAME`. |
 | `--true-size` | Show the panel at its real size (2.7" JDI: 35.3 × 58.8 mm; 4.4" Sharp: 68.4 × 90.8 mm, portrait), smoothed. Needs your monitor's pixels per inch: pass `--ppi N` (SDL's own guess is often wrong). Check with a ruler. |
 | `--ppi N` | Your monitor's pixels per inch, for `--true-size`: its width in pixels ÷ its width in inches |
 | `--zoom N` | Window scale, fractions allowed (`1.5`). Default 2, or smaller so the window fits the screen. The window can also be resized; the panel scales with it. |

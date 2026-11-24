@@ -31,8 +31,8 @@ static ui_gadget_t s_home = {home_draw, NULL};
 static ui_gadget_t s_rows = {rows_draw, rows_handle};
 
 static ui_widget_t s_w[] = {
-    {ID_HOME, UI_GADGET, 0, {0, HOME_Y, 240, ROW_Y - HOME_Y}, NULL, NULL, 0, &s_home},
-    {ID_ROWS, UI_GADGET, 0, {0, ROW_Y, 240, CITIES * ROW_H}, NULL, NULL, 0, &s_rows},
+    {ID_HOME, UI_GADGET, 0, {0, HOME_Y, 240, ROW_Y - HOME_Y}, NULL, NULL, 0, &s_home, UI_A_WIDE},
+    {ID_ROWS, UI_GADGET, 0, {0, ROW_Y, 240, CITIES * ROW_H}, NULL, NULL, 0, &s_rows, UI_A_WIDE},
 };
 
 static ui_form_t s_form = {
@@ -94,7 +94,7 @@ static void home_draw(ui_widget_t *w)
     snprintf(line, sizeof(line), "%s, %s %s %d", where, dt_wday_short[t.wday],
              dt_month_short[t.month - 1], t.day);
     ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 30, r.w, 16), line, fg);
-    ui_fb_hline(4, r.y + r.h - 4, 232, ui_role(UI_ROLE_FRAME));
+    ui_fb_hline(r.x + 4, r.y + r.h - 4, r.w - 8, ui_role(UI_ROLE_FRAME));
 }
 
 /* "same time", "+9 hours", "-1 hour", "+5:30 hours" */
@@ -115,7 +115,7 @@ static void format_diff(int minutes, char *out, int cap)
 
 static void draw_row(int i, bool pressed)
 {
-    ui_rect_t r = ui_rect(0, ROW_Y + i * ROW_H, 240, ROW_H);
+    ui_rect_t r = ui_rect(s_w[1].r.x, s_w[1].r.y + i * ROW_H, s_w[1].r.w, ROW_H);
     ui_color_t bg = ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG);
     ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, bg);
@@ -137,23 +137,22 @@ static void draw_row(int i, bool pressed)
     format_diff(off - home, diff, sizeof(diff));
     snprintf(sub, sizeof(sub), "%s, %s%s", day, diff,
              rule.has_dst && off == rule.dst ? " (summer)" : "");
-    ui_text_draw(&ui_font_bold, 8, r.y + 3, tz_zones[s_city[i]].name, fg);
-    ui_text_draw(&ui_font_small, 8, r.y + 20, sub, fg);
+    ui_text_draw(&ui_font_bold, r.x + 8, r.y + 3, tz_zones[s_city[i]].name, fg);
+    ui_text_draw(&ui_font_small, r.x + 8, r.y + 20, sub, fg);
     dt_format_time(t.hour, t.min, tm, sizeof(tm));
     int tw = ui_text_width(&ui_font_large, tm);
-    ui_text_draw(&ui_font_large, 232 - tw, ui_text_center_y(&ui_font_large, r.y, r.h), tm, fg);
+    ui_text_draw(&ui_font_large, r.x + r.w - 8 - tw, ui_text_center_y(&ui_font_large, r.y, r.h), tm, fg);
     if (i < CITIES - 1 && !pressed) {
-        ui_draw_dotted_hline(4, r.y + r.h - 1, 232, ui_role(UI_ROLE_FRAME));
+        ui_draw_dotted_hline(r.x + 4, r.y + r.h - 1, r.w - 8, ui_role(UI_ROLE_FRAME));
     }
 }
 
 static void rows_draw(ui_widget_t *w)
 {
-    (void)w;
     for (int i = 0; i < CITIES; i++) {
         draw_row(i, i == s_pressed);
     }
-    ui_draw_text_centered(&ui_font_small, ui_rect(0, ROW_Y + CITIES * ROW_H + 6, 240, 11),
+    ui_draw_text_centered(&ui_font_small, ui_rect(w->r.x, w->r.y + w->r.h + 6, w->r.w, 11),
                           "Tap a city to change it.", ui_role(UI_ROLE_TEXT));
 }
 

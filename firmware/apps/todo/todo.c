@@ -40,12 +40,12 @@ enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW, ID_RO };
 
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 
-static const uint8_t s_cols[] = {17, 13, 156, 42};
+static const uint8_t s_cols[] = {17, 13, 0, 42}; /* the text column takes the rest */
 static ui_table_t s_table = {0, 4, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -53,8 +53,8 @@ static ui_widget_t s_list_w[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
-    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
+    {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_RO,
      UI_LABEL,
      UI_F_RIGHT | UI_F_HIDDEN,
@@ -62,7 +62,7 @@ static ui_widget_t s_list_w[] = {
      "File damaged: read-only",
      &ui_font_small,
      0,
-     NULL},
+     NULL, UI_A_BOTTOM | UI_A_WIDE},
 };
 
 static const ui_menu_item_t s_rec_items[] = {
@@ -112,7 +112,7 @@ static char s_due_text[20];
 
 static ui_widget_t s_item_w[] = {
     {ID_DESC_LABEL, UI_LABEL, 0, {4, 22, 100, 16}, "Description:", &ui_font_bold, 0, NULL},
-    {ID_DESC, UI_FIELD, 0, {4, 40, 232, 48}, NULL, NULL, 0, &s_desc_field},
+    {ID_DESC, UI_FIELD, 0, {4, 40, 232, 48}, NULL, NULL, 0, &s_desc_field, UI_A_WIDE},
     {ID_PRIO_LABEL, UI_LABEL, UI_F_RIGHT, {4, 100, 70, 18}, "Priority:", &ui_font_bold, 0, NULL},
     {ID_P1, UI_PUSH, 0, {80, 100, 23, 18}, "1", NULL, 1, NULL},
     {ID_P2, UI_PUSH, 0, {102, 100, 23, 18}, "2", NULL, 1, NULL},
@@ -120,11 +120,11 @@ static ui_widget_t s_item_w[] = {
     {ID_P4, UI_PUSH, 0, {146, 100, 23, 18}, "4", NULL, 1, NULL},
     {ID_P5, UI_PUSH, 0, {168, 100, 23, 18}, "5", NULL, 1, NULL},
     {ID_DUE_LABEL, UI_LABEL, UI_F_RIGHT, {4, 128, 70, 16}, "Due Date:", &ui_font_bold, 0, NULL},
-    {ID_DUE, UI_POPUP, 0, {80, 128, 150, 16}, s_due_text, NULL, 0, &s_due_list},
-    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
-    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
-    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL},
-    {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL},
+    {ID_DUE, UI_POPUP, 0, {80, 128, 150, 16}, s_due_text, NULL, 0, &s_due_list, UI_A_WIDE},
+    {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'},
@@ -248,10 +248,10 @@ static void list_draw(ui_form_t *f)
     (void)f;
     if (listed_count() == 0) {
         bool rw = todo_db_writable();
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
                               rw ? "Nothing to do." : "No items could be read.",
                               ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 120, 240, 11),
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 120, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               rw ? "Tap New to add an item." : "Fix data/todo.json on a computer.",
                               ui_role(UI_ROLE_TEXT));
     }

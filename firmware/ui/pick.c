@@ -47,8 +47,9 @@ enum {
     ID_D_TODAY,
 };
 
-#define GRID_X  8
+#define GRID_X0 8 /* in the 240 x 240 design; the picker stays centred in a bigger area */
 #define GRID_Y  86
+#define GRID_X  (s_date_w[ID_GRID_INDEX].r.x)
 #define CELL_W  32
 #define CELL_H  18
 #define HEAD_H  14
@@ -64,18 +65,20 @@ static ui_gadget_t s_grid = {grid_draw, grid_handle};
 
 #define MON(i)                                                                                    \
     {(uint16_t)(ID_D_MON0 + (i)), UI_PUSH, 0,                                                    \
-     {(int16_t)(6 + ((i) % 6) * 38), (int16_t)(44 + ((i) / 6) * 17), 39, 18}, NULL, NULL, 1, NULL}
+     {(int16_t)(6 + ((i) % 6) * 38), (int16_t)(44 + ((i) / 6) * 17), 39, 18}, NULL, NULL, 1, NULL, \
+     UI_A_HCENTER}
 
+#define ID_GRID_INDEX 15 /* PREV, YEAR, NEXT, 12 months */
 static ui_widget_t s_date_w[] = {
-    {ID_D_PREV, UI_REPEAT, 0, {70, 21, 22, 18}, "<", &ui_font_bold, 0, NULL},
-    {ID_D_YEAR, UI_LABEL, UI_F_CENTER, {94, 22, 52, 16}, s_year_text, &ui_font_bold, 0, NULL},
-    {ID_D_NEXT, UI_REPEAT, 0, {148, 21, 22, 18}, ">", &ui_font_bold, 0, NULL},
+    {ID_D_PREV, UI_REPEAT, 0, {70, 21, 22, 18}, "<", &ui_font_bold, 0, NULL, UI_A_HCENTER},
+    {ID_D_YEAR, UI_LABEL, UI_F_CENTER, {94, 22, 52, 16}, s_year_text, &ui_font_bold, 0, NULL, UI_A_HCENTER},
+    {ID_D_NEXT, UI_REPEAT, 0, {148, 21, 22, 18}, ">", &ui_font_bold, 0, NULL, UI_A_HCENTER},
     MON(0), MON(1), MON(2), MON(3), MON(4), MON(5),
     MON(6), MON(7), MON(8), MON(9), MON(10), MON(11),
-    {ID_D_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, 7 * CELL_W, HEAD_H + 6 * CELL_H}, NULL, NULL, 0,
-     &s_grid},
-    {ID_D_CANCEL, UI_BUTTON, 0, {4, 220, 56, 18}, "Cancel", NULL, 0, NULL},
-    {ID_D_TODAY, UI_BUTTON, 0, {66, 220, 50, 18}, "Today", NULL, 0, NULL},
+    {ID_D_GRID, UI_GADGET, 0, {GRID_X0, GRID_Y, 7 * CELL_W, HEAD_H + 6 * CELL_H}, NULL, NULL, 0,
+     &s_grid, UI_A_HCENTER},
+    {ID_D_CANCEL, UI_BUTTON, 0, {4, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_D_TODAY, UI_BUTTON, 0, {66, 220, 50, 18}, "Today", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_date_form = {
@@ -280,15 +283,15 @@ static int s_which;
 static bool s_t_done, s_t_none;
 
 static ui_widget_t s_time_w[] = {
-    {ID_T_START_L, UI_LABEL, 0, {14, 21, 90, 11}, "Start Time", &ui_font_small, 0, NULL},
-    {ID_T_END_L, UI_LABEL, 0, {130, 21, 90, 11}, "End Time", &ui_font_small, 0, NULL},
-    {ID_T_START, UI_PUSH, UI_F_ON, {12, 34, 100, 22}, s_start_text, &ui_font_bold, 1, NULL},
-    {ID_T_END, UI_PUSH, 0, {128, 34, 100, 22}, s_end_text, &ui_font_bold, 1, NULL},
-    {ID_T_HOURS, UI_LIST, 0, {40, 64, 70, 146}, NULL, NULL, 0, &s_hours},
-    {ID_T_MINS, UI_LIST, 0, {130, 64, 60, 146}, NULL, NULL, 0, &s_mins},
-    {ID_T_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL},
-    {ID_T_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL},
-    {ID_T_NONE, UI_BUTTON, 0, {108, 220, 62, 18}, "No Time", NULL, 0, NULL},
+    {ID_T_START_L, UI_LABEL, 0, {14, 21, 90, 11}, "Start Time", &ui_font_small, 0, NULL, UI_A_HCENTER},
+    {ID_T_END_L, UI_LABEL, 0, {130, 21, 90, 11}, "End Time", &ui_font_small, 0, NULL, UI_A_HCENTER},
+    {ID_T_START, UI_PUSH, UI_F_ON, {12, 34, 100, 22}, s_start_text, &ui_font_bold, 1, NULL, UI_A_HCENTER},
+    {ID_T_END, UI_PUSH, 0, {128, 34, 100, 22}, s_end_text, &ui_font_bold, 1, NULL, UI_A_HCENTER},
+    {ID_T_HOURS, UI_LIST, 0, {40, 64, 70, 146}, NULL, NULL, 0, &s_hours, UI_A_HCENTER | UI_A_TALL},
+    {ID_T_MINS, UI_LIST, 0, {130, 64, 60, 146}, NULL, NULL, 0, &s_mins, UI_A_HCENTER | UI_A_TALL},
+    {ID_T_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_T_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_T_NONE, UI_BUTTON, 0, {108, 220, 62, 18}, "No Time", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_time_form = {

@@ -25,6 +25,8 @@ add_library(pda_shared STATIC ${PDA_SHARED_SOURCES})
 target_include_directories(pda_shared PUBLIC ${PDA_SHARED_INCLUDE_DIRS})
 target_compile_options(pda_shared PRIVATE ${PDA_WARNINGS} -Werror)
 target_compile_definitions(pda_shared PUBLIC PDA_FAT_MKFS) # host only: format disk images
+# The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
+target_compile_definitions(pda_shared PUBLIC HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)
 target_link_libraries(pda_shared PUBLIC m)
 target_compile_definitions(pda_shared PUBLIC ${PDA_SHARED_DEFINITIONS})
 

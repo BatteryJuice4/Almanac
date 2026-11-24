@@ -29,12 +29,30 @@ board picks the panel (`ls044`); the simulator picks it with `--panel NAME` (def
 - Sold by DigiKey, Mouser, Future, LCSC/JLCPCB (C17362093). Azumo sells it with a front
   light fitted.
 
-## How the UI adapts today
+## How the UI adapts
 
 - **Framebuffer:** sized from the panel at start-up (`ui_fb_width()`, `ui_fb_height()`),
   4 bits per pixel, inside a buffer reserved for the largest panel the build supports
-  (`HAL_LCD_MAX_WIDTH` × `HAL_LCD_MAX_HEIGHT`, 240 × 400 now).
-- **App area:** 240 × 240 at the top on both panels, so every app runs unchanged.
+  (`HAL_LCD_MAX_WIDTH` × `HAL_LCD_MAX_HEIGHT`: 240 × 400 in the firmware, 336 × 536 in
+  the simulator).
+- **App area:** full width at the top, `ui_app_height()` rows (`ui/fb.c`,
+  `ui_app_height_for()`): square when that leaves a silkscreen 18–30 mm tall (at least
+  64 rows), otherwise as near as that range allows, never shorter than 240. 240 × 240 on
+  the 2.7" JDI and the 4.4" Sharp; 336 × 336 on the 3.16" Sharp test panel.
+- **Forms (anchors):** every form is still designed for 240 × 240, and each widget says
+  how it follows a bigger app area (`anchor` in `ui_widget_t`, `ui/form.h`):
+  `UI_A_RIGHT` / `UI_A_BOTTOM` move it with that edge, `UI_A_WIDE` / `UI_A_TALL`
+  stretch it, `UI_A_HCENTER` / `UI_A_VCENTER` keep it centred, nothing pins it to the
+  top-left. `ui_form_layout()` applies them before the form is first drawn; on 240 × 240
+  nothing moves. The usual pattern: buttons along the bottom → `UI_A_BOTTOM`; lists,
+  tables, text fields, memo text → `UI_A_FILL`; scroll bars → `UI_A_RIGHT | UI_A_TALL`;
+  fields that reach the right edge → `UI_A_WIDE`; fixed-size screens (Clock, the date
+  and time pickers, the sketch canvas, the USB and phone sync pictures) → centred.
+  App-drawn parts use the widget's rectangle, or `ui_anchor_rect()` for a rectangle from
+  the 240 × 240 design. Table columns of width 0 take the spare width.
+- **Built from the size:** the launcher fits as many 57 × 66 cells as the grid holds
+  (5 × 4 on 336 × 336), the calculator's keys and the month view's cells grow, the soft
+  buttons share the width.
 - **Silkscreen (input area):** whatever rows are left below the app area.
   `ui/silk.c` picks a layout for that room:
   - *tall* (140 rows or more; the 2.7" panel's 160): Home/Menu/Calc/Find in a row,
@@ -46,36 +64,31 @@ board picks the panel (`ls044`); the simulator picks it with `--panel NAME` (def
 - **Color:** on a black-and-white panel the color theme is never used and Settings
   hides the Mono/Color choice.
 - **Tests:** a UI script with `# panel: NAME` in its first three lines runs on that
-  panel (`tests/ui/panel_ls044.txt`). The other scripts still run on `jdi027`, where
-  their references were made; they move to every panel as the apps learn to fit any
-  size (step 5 below).
+  panel: `tests/ui/panel_ls044.txt` (the device) and `tests/ui/panel_ls032.txt` (every
+  app's main screens and the common dialogs at 336 × 336). The other scripts run on
+  `jdi027`; its app area is the same 240 × 240 as the device's.
 - **App API:** `pda_screen()` (pda.h revision 1) and Lua `pda.screen()` report the app's
   area, pixel pitch and whether the panel has color. An app whose `manifest.json` says
-  `"screen": "any"` gets the whole app area; others get 240 × 240.
+  `"screen": "any"` gets the whole app area; others get 240 × 240 at the top-left.
+- **Adding a form:** design it for 240 × 240 as before and give each widget its anchor;
+  check it with `--panel ls032`.
 
-## Plan: any screen size (not started; agreed in principle 2026-11-24)
+## Plan: any screen size (agreed 2026-11-24)
 
-Done so far is the OS's own part. Apps still lay out their forms in fixed pixel
-coordinates inside a 240 × 240 app area. To fit any future screen:
-
-1. **App area from the panel.** Replace the fixed `UI_APP_AREA_H` (240) with a run-time
-   app rectangle (`ui_app_rect()`), worked out from the panel's size and pixel pitch:
-   e.g. a wider or taller panel gives apps more room, a very short one may move the
-   silkscreen to the side or leave it out (writing on the app area, hardware buttons for
-   Home/Menu).
-2. **Forms that lay themselves out.** Widgets get positions relative to the form (anchors
-   to the edges, or simple rows and columns) instead of absolute pixels, so a form
-   stretches to the app area. Lists, tables, memo text and the Date Book grid already
-   fill the space they are given; the work is mostly in the form definitions of each app.
-3. **Size by millimetres, not pixels.** Pick fonts and minimum touch-target sizes from
-   the pixel pitch (`pitch_um`), so text stays readable and buttons stay big enough for a
-   stylus on dense and coarse panels alike. This needs larger font sizes (original
-   artwork, `assets/fonts/`).
-4. **Apps ask for the screen size.** Done 2026-11-24 (user approved the API change):
-   `pda_screen()` in pda.h revision 1 (an addition, so v1 apps keep working), Lua
-   `pda.screen()`, manifest `"screen": "any"`. The v1 constants `PDA_SCREEN_W/H` (240)
-   stay the area of apps that do not ask.
-5. **Test on every panel.** Screenshot tests for each supported panel, not only `jdi027`.
+1. **App area from the panel.** Done 2026-11-24 (`ui_app_height()`, above). Not yet: a
+   landscape or very short panel (the silkscreen at the side, or left out with writing
+   on the app area and hardware buttons for Home/Menu).
+2. **Forms that lay themselves out.** Done 2026-11-24 with anchors (above), for every
+   built-in app and the OS dialogs.
+3. **Size by millimetres, not pixels.** Not started. Fonts and minimum touch targets
+   picked from the pixel pitch (`pitch_um`), so text stays readable on dense panels: on
+   the 3.16" test panel (0.127 mm) today's fonts are as small as on the 2.7" JDI. Needs
+   larger fonts drawn as original artwork (`assets/fonts/`), then a font set chosen at
+   start-up, and forms whose widget sizes follow the font (anchors already move them).
+4. **Apps ask for the screen size.** Done 2026-11-24: `pda_screen()` in pda.h revision 1,
+   Lua `pda.screen()`, manifest `"screen": "any"`. The v1 constants `PDA_SCREEN_W/H`
+   (240) stay the area of apps that do not ask.
+5. **Test on every panel.** Done for the three simulated panels (above).
 
 Memory: the framebuffer is width × height / 2 bytes (240 × 400 = 48 KB). A much larger
 panel moves it to PSRAM or uses 1 bit per pixel for black-and-white panels.

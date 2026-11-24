@@ -18,12 +18,12 @@ enum { ID_PW_L = 1, ID_PW, ID_PW_HINT, ID_REC_L, ID_SHOW, ID_MASK, ID_HIDE, ID_R
 static ui_widget_t s_w[] = {
     {ID_PW_L, UI_LABEL, UI_F_RIGHT, {4, 30, 80, 18}, "Password:", &ui_font_bold, 0, NULL},
     {ID_PW, UI_BUTTON, 0, {90, 30, 100, 18}, "", NULL, 0, NULL},
-    {ID_PW_HINT, UI_LABEL, 0, {90, 52, 146, 11}, "", &ui_font_small, 0, NULL},
+    {ID_PW_HINT, UI_LABEL, 0, {90, 52, 146, 11}, "", &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_REC_L, UI_LABEL, UI_F_RIGHT, {4, 80, 80, 18}, "Private:", &ui_font_bold, 0, NULL},
     {ID_SHOW, UI_PUSH, 0, {90, 80, 48, 18}, "Show", NULL, 1, NULL},
     {ID_MASK, UI_PUSH, 0, {137, 80, 48, 18}, "Mask", NULL, 1, NULL},
     {ID_HIDE, UI_PUSH, 0, {184, 80, 48, 18}, "Hide", NULL, 1, NULL},
-    {ID_REC_HINT, UI_LABEL, 0, {90, 102, 146, 11}, "", &ui_font_small, 0, NULL},
+    {ID_REC_HINT, UI_LABEL, 0, {90, 102, 146, 11}, "", &ui_font_small, 0, NULL, UI_A_WIDE},
 };
 
 static ui_form_t s_form = {

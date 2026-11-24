@@ -35,9 +35,9 @@
 #define BACK_WIN   2048 /* bytes looked at before a page to find the previous one */
 #define MAX_LINES  24
 #define TEXT_Y     18
-#define TEXT_H     200
+#define TEXT_H     (200 + ui_app_height() - UI_DESIGN_H) /* the page widget's (anchored) */
 #define TEXT_X     4
-#define TEXT_W     232
+#define TEXT_W     (232 + ui_app_width() - UI_DESIGN_W)
 
 enum { CMD_MARK = 1, CMD_CLEAR_MARKS, CMD_START, CMD_SIZE, CMD_ABOUT };
 
@@ -56,7 +56,7 @@ static ui_table_t s_table = {0, 1, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TAB
 static ui_scroll_t s_table_scroll;
 
 static const ui_widget_t s_list_w0[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table},
+    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -64,7 +64,7 @@ static const ui_widget_t s_list_w0[] = {
      NULL,
      NULL,
      0,
-     &s_table_scroll},
+     &s_table_scroll, UI_A_RIGHT | UI_A_TALL},
 };
 
 static const ui_menu_item_t s_opt_items[] = {{CMD_SIZE, "Text Size", 'T'},
@@ -80,10 +80,10 @@ static ui_gadget_t s_page = {page_draw, page_handle};
 static ui_list_t s_mark_list;
 
 static const ui_widget_t s_read_w0[] = {
-    {ID_PAGE, UI_GADGET, 0, {0, TEXT_Y, 240, TEXT_H}, NULL, NULL, 0, &s_page},
-    {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL},
-    {ID_MARKS, UI_POPUP, 0, {56, 222, 110, 16}, "Bookmarks", NULL, 0, &s_mark_list},
-    {ID_POS, UI_LABEL, UI_F_RIGHT, {170, 223, 66, 16}, NULL, NULL, 0, NULL},
+    {ID_PAGE, UI_GADGET, 0, {0, TEXT_Y, 240, 200}, NULL, NULL, 0, &s_page, UI_A_WIDE | UI_A_TALL},
+    {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_MARKS, UI_POPUP, 0, {56, 222, 110, 16}, "Bookmarks", NULL, 0, &s_mark_list, UI_A_BOTTOM},
+    {ID_POS, UI_LABEL, UI_F_RIGHT, {170, 223, 66, 16}, NULL, NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_read_rec[] = {{CMD_MARK, "Add Bookmark...", 'B'},
@@ -361,11 +361,11 @@ static void page_draw(ui_widget_t *w)
         y += f->line_height;
     }
     if (s->nlines == 0) {
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 100, 240, 16),
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 100, 240, 16), UI_A_WIDE | UI_A_VCENTER),
                               s->size ? "The book could not be read." : "This book is empty.",
                               ui_role(UI_ROLE_TEXT));
     }
-    ui_fb_hline(0, TEXT_Y + TEXT_H, 240, ui_role(UI_ROLE_FRAME));
+    ui_fb_hline(0, TEXT_Y + TEXT_H, ui_app_width(), ui_role(UI_ROLE_FRAME));
 }
 
 static void show_page(uint32_t at)
@@ -535,11 +535,11 @@ static void list_draw(ui_form_t *f)
 {
     (void)f;
     if (s->nbooks == 0) {
-        ui_draw_text_centered(&ui_font_std, ui_rect(0, 90, 240, 16), "No books yet.",
+        ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER), "No books yet.",
                               ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 110, 240, 11),
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               "Copy .txt or .md files to PDA/books", ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_rect(0, 122, 240, 11), "on the card.",
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER), "on the card.",
                               ui_role(UI_ROLE_TEXT));
     }
 }

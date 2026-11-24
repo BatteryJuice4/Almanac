@@ -1,0 +1,104 @@
+# panel: ls032
+# A bigger, denser test panel (Sharp LS032B7DD02, 336x536 portrait, 0.127 mm pixels):
+# the app area grows to 336x336, so every form is laid out by its anchors (bottom
+# buttons move down, lists and fields stretch, centred screens stay centred), the
+# launcher fits 5 x 4 icons and the soft buttons spread out. Coordinates below are the
+# 240x240 ones plus 96 for widgets anchored to the right or bottom edge. Mono panel:
+# one run.
+settime 2026-11-24T09:30
+wait 100
+check ls032_launcher
+# To Do: list, item form, due-date popup, date picker, alert.
+key app3
+tap 24 325                  # New
+type Order display samples
+tap 113 109                 # priority 2
+tap 150 136                 # Due Date popup
+tap 150 169                 # Tomorrow
+check ls032_todo_item
+tap 22 325                  # OK
+tap 24 325
+type Buy batteries
+tap 150 136
+tap 150 201                 # Choose Date...
+check ls032_todo_picker
+tap 91 325                  # Today
+tap 22 325
+check ls032_todo_list
+# Memo Pad: editor, menu, confirmation.
+app memo
+tap 24 325                  # New
+type Shopping list\nmilk, eggs, bread\nbatteries
+check ls032_memo_edit
+key menu
+check ls032_memo_menu
+tap 40 42                   # Record > Delete Memo...
+check ls032_memo_delete
+tap 88 316                  # Cancel
+tap 26 325                  # Done
+check ls032_memo_list
+# Address: edit table, view.
+app address
+tap 310 325                 # New
+type Okafor
+type \n
+type Ada
+tap 150 59                  # Company
+type Example Labs
+check ls032_address_edit
+tap 26 325                  # Done
+check ls032_address_view
+tap 26 325
+check ls032_address_list
+# Date Book: day and month views.
+app datebook
+tap 100 59                  # the 10:00 slot
+type Dentist
+check ls032_datebook_event
+tap 22 325                  # OK
+tap 109 325                 # New: asks for the time first
+check ls032_datebook_time
+tap 70 325                  # Cancel
+check ls032_datebook_day
+tap 56 325                  # Month
+check ls032_datebook_month
+# Others.
+app expense
+tap 24 325                  # New
+check ls032_expense_edit
+app calc
+tap 200 200
+tap 300 100
+check ls032_calc
+app clock
+check ls032_clock
+app worldclock
+check ls032_worldclock
+app sketch
+tap 24 325                  # New
+check ls032_sketch
+app bluetooth
+check ls032_bluetooth
+app wifi
+check ls032_wifi
+app mesh
+check ls032_mesh
+app settings
+check ls032_settings
+app security
+check ls032_security
+app ir
+tap 50 325                  # New Remote
+check ls032_ir_new
+tap 94 325                  # Cancel
+key find
+wait 50
+check ls032_find
+app sync
+check ls032_sync
+# The keyboard on the tall silkscreen.
+app memo
+tap 24 325
+tap 20 527                  # abc: the keyboard
+wait 50
+check ls032_kbd

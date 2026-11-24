@@ -14,12 +14,18 @@
 #include "os/tz.h"
 #include "ui/form.h"
 
-#define COLS     4
-#define ROWS     3
-#define CELL_W   57
-#define CELL_H   66
-#define GRID_X   1
-#define GRID_Y   22
+/* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more
+ * cells (at least that size each) and shares out the spare pixels. */
+#define DESIGN_COLS 4
+#define DESIGN_ROWS 3
+#define MIN_CELL_W  57
+#define MIN_CELL_H  66
+#define GRID_X      1
+#define GRID_Y      22
+#define COLS        (s_w[0].r.w / MIN_CELL_W)
+#define ROWS        (s_w[0].r.h / MIN_CELL_H)
+#define CELL_W      (s_w[0].r.w / COLS)
+#define CELL_H      (s_w[0].r.h / ROWS)
 #define MAX_APPS 64 /* built-in apps (~22) plus PKG_MAX packages */
 
 enum { ID_GRID = 1, ID_SCROLL };
@@ -39,8 +45,10 @@ static ui_gadget_t s_grid = {grid_draw, grid_handle};
 static ui_scroll_t s_scroll;
 
 static ui_widget_t s_w[] = {
-    {ID_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, COLS * CELL_W, ROWS * CELL_H}, NULL, NULL, 0, &s_grid},
-    {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, ROWS * CELL_H}, NULL, NULL, 0, &s_scroll},
+    {ID_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * MIN_CELL_H},
+     NULL, NULL, 0, &s_grid, UI_A_FILL},
+    {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
+     UI_A_RIGHT | UI_A_TALL},
 };
 
 static const ui_menu_item_t s_app_items[] = {
@@ -201,6 +209,7 @@ static void collect_apps(void)
 
 static void launcher_start(void)
 {
+    ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
     collect_apps();
     s_pressed = s_down = -1;

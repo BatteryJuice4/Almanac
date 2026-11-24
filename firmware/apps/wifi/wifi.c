@@ -55,14 +55,14 @@ static ui_widget_t s_w[] = {
     {ID_ON, UI_PUSH, 0, {58, 20, 40, 16}, "On", NULL, 1, NULL},
     {ID_OFF, UI_PUSH, 0, {97, 20, 40, 16}, "Off", NULL, 1, NULL},
     {ID_STATUS_L, UI_LABEL, 0, {6, 42, 50, 14}, "Status:", &ui_font_bold, 0, NULL},
-    {ID_STATUS, UI_LABEL, 0, {58, 42, 178, 14}, s_status, NULL, 0, NULL},
-    {ID_DETAIL, UI_LABEL, 0, {58, 56, 178, 11}, s_detail, &ui_font_small, 0, NULL},
+    {ID_STATUS, UI_LABEL, 0, {58, 42, 178, 14}, s_status, NULL, 0, NULL, UI_A_WIDE},
+    {ID_DETAIL, UI_LABEL, 0, {58, 56, 178, 11}, s_detail, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_NETS_L, UI_LABEL, 0, {6, 70, 100, 14}, "Networks:", &ui_font_bold, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 86, 228, 122}, NULL, NULL, 0, &s_list},
-    {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL},
-    {ID_SCAN, UI_BUTTON, 0, {52, 216, 40, 16}, "Scan", NULL, 0, NULL},
-    {ID_CONNECT, UI_BUTTON, 0, {98, 216, 74, 16}, "Connect", NULL, 0, NULL},
-    {ID_CLOCK, UI_BUTTON, 0, {178, 216, 56, 16}, "Set Clock", NULL, 0, NULL},
+    {ID_LIST, UI_LIST, 0, {6, 86, 228, 122}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
+    {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_SCAN, UI_BUTTON, 0, {52, 216, 40, 16}, "Scan", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_CONNECT, UI_BUTTON, 0, {98, 216, 74, 16}, "Connect", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_CLOCK, UI_BUTTON, 0, {178, 216, 56, 16}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_wifi_items[] = {{CMD_FORGET, "Forget Network", 'F'}};
@@ -196,22 +196,23 @@ static char s_pw_prompt[64];
 static char s_pw_buf[HAL_WIFI_PASS_MAX + 1];
 static ui_field_t s_pw_field = {.buf = s_pw_buf, .cap = sizeof(s_pw_buf), .editable = true};
 static ui_widget_t s_pw_w[] = {
-    {ID_P_TEXT, UI_LABEL, 0, {6, 28, 228, 14}, s_pw_prompt, NULL, 0, NULL},
+    {ID_P_TEXT, UI_LABEL, 0, {6, 28, 228, 14}, s_pw_prompt, NULL, 0, NULL, UI_A_WIDE},
     {ID_P_LABEL, UI_LABEL, 0, {6, 50, 76, 14}, "Password:", &ui_font_bold, 0, NULL},
-    {ID_P_FIELD, UI_FIELD, 0, {84, 50, 150, 14}, NULL, NULL, 0, &s_pw_field},
-    {ID_P_OK, UI_BUTTON, 0, {6, 216, 60, 16}, "Connect", NULL, 0, NULL},
-    {ID_P_CANCEL, UI_BUTTON, 0, {72, 216, 56, 16}, "Cancel", NULL, 0, NULL},
+    {ID_P_FIELD, UI_FIELD, 0, {84, 50, 150, 14}, NULL, NULL, 0, &s_pw_field, UI_A_WIDE},
+    {ID_P_OK, UI_BUTTON, 0, {6, 216, 60, 16}, "Connect", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_P_CANCEL, UI_BUTTON, 0, {72, 216, 56, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_pw_form = {.title = "Wi-Fi Password", .widgets = s_pw_w, .count = 5};
 
 /* Asks for `ssid`'s password into s_join_pass. False if cancelled. */
 static bool ask_password(const char *ssid, const char *initial)
 {
+    /* Save first: setting the field draws it at once. */
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     snprintf(s_pw_prompt, sizeof(s_pw_prompt), "Network: %s", ssid);
     ui_field_set_text(&s_pw_form, ID_P_FIELD, initial);
     s_pw_form.focus = ID_P_FIELD;
     s_pw_form.track = -1;
-    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     ui_form_draw(&s_pw_form);
     evt_t e;
     bool ok = false, done = false;

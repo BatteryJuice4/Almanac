@@ -79,11 +79,11 @@ static ui_form_t s_form = {.title = "IR Remote",
 
 static void build_widgets(void)
 {
-    s_w[0] = (ui_widget_t){ID_REMOTE, UI_POPUP, 0, {128, 0, 110, 16}, "", NULL, 0, &s_remote_list};
-    s_w[1] = (ui_widget_t){ID_LEARN, UI_BUTTON, 0, {6, 216, 50, 16}, "Learn", NULL, 0, NULL};
-    s_w[2] = (ui_widget_t){ID_NEW, UI_BUTTON, 0, {6, 216, 90, 16}, "New Remote", NULL, 0, NULL};
+    s_w[0] = (ui_widget_t){ID_REMOTE, UI_POPUP, 0, {128, 0, 110, 16}, "", NULL, 0, &s_remote_list, UI_A_RIGHT};
+    s_w[1] = (ui_widget_t){ID_LEARN, UI_BUTTON, 0, {6, 216, 50, 16}, "Learn", NULL, 0, NULL, UI_A_BOTTOM};
+    s_w[2] = (ui_widget_t){ID_NEW, UI_BUTTON, 0, {6, 216, 90, 16}, "New Remote", NULL, 0, NULL, UI_A_BOTTOM};
     s_w[3] = (ui_widget_t){ID_STATUS, UI_LABEL, UI_F_RIGHT, {100, 218, 134, 14},
-                           s_status,  NULL,     0,          NULL};
+                           s_status,  NULL,     0,          NULL, UI_A_BOTTOM};
     for (int i = 0; i < IR_BUTTONS_MAX; i++) {
         int x = BTN_X0 + (i % COLS) * BTN_DX, y = BTN_Y0 + (i / COLS) * BTN_DY;
         s_w[4 + i] = (ui_widget_t){(uint16_t)(ID_BTN0 + i),
@@ -118,7 +118,7 @@ static void main_draw_extra(ui_form_t *f)
     const ui_font_t *font = &ui_font_std;
     const char *p = hint;
     while (*p) {
-        int n = ui_text_fit(font, p, 220);
+        int n = ui_text_fit(font, p, ui_app_width() - 20);
         if (p[n] != '\0') { /* break at a space */
             int k = n;
             while (k > 0 && p[k] != ' ') {
@@ -151,7 +151,7 @@ static void sync_widgets(void)
     s_w[0].text = have && s_cur >= 0 ? s_names[s_cur] : "";
     /* Right-aligned in the title row, like a category picker. */
     int w = ui_text_width(&ui_font_std, s_w[0].text) + 16;
-    s_w[0].r.x = (int16_t)(238 - w);
+    s_w[0].r.x = (int16_t)(ui_app_width() - 2 - w);
     s_w[0].r.w = (int16_t)w;
     for (int i = 0; i < IR_BUTTONS_MAX; i++) {
         bool shown = have && s_remote_ok && i < s_remote.count;
@@ -208,16 +208,16 @@ static ui_list_t s_dlg_list;
 
 static ui_widget_t s_name_w[] = {
     {ID_D_LABEL, UI_LABEL, 0, {6, 30, 50, 14}, "Name:", NULL, 0, NULL},
-    {ID_D_FIELD, UI_FIELD, 0, {56, 30, 176, 14}, NULL, NULL, 0, &s_dlg_field},
-    {ID_D_OK, UI_BUTTON, 0, {6, 216, 50, 16}, "OK", NULL, 0, NULL},
-    {ID_D_CANCEL, UI_BUTTON, 0, {64, 216, 60, 16}, "Cancel", NULL, 0, NULL},
+    {ID_D_FIELD, UI_FIELD, 0, {56, 30, 176, 14}, NULL, NULL, 0, &s_dlg_field, UI_A_WIDE},
+    {ID_D_OK, UI_BUTTON, 0, {6, 216, 50, 16}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_D_CANCEL, UI_BUTTON, 0, {64, 216, 60, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_name_form = {.widgets = s_name_w, .count = 4};
 
 static ui_widget_t s_pick_w[] = {
-    {ID_D_LIST, UI_LIST, 0, {6, 24, 228, 182}, NULL, NULL, 0, &s_dlg_list},
-    {ID_D_OK, UI_BUTTON, 0, {6, 216, 60, 16}, "Delete", NULL, 0, NULL},
-    {ID_D_CANCEL, UI_BUTTON, 0, {74, 216, 60, 16}, "Cancel", NULL, 0, NULL},
+    {ID_D_LIST, UI_LIST, 0, {6, 24, 228, 182}, NULL, NULL, 0, &s_dlg_list, UI_A_WIDE | UI_A_TALL},
+    {ID_D_OK, UI_BUTTON, 0, {6, 216, 60, 16}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_D_CANCEL, UI_BUTTON, 0, {74, 216, 60, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_pick_form = {.widgets = s_pick_w, .count = 3};
 
@@ -258,7 +258,10 @@ static void new_remote(void)
 {
     s_name_form.title = "New Remote";
     s_name_form.focus = ID_D_FIELD;
-    ui_field_set_text(&s_name_form, ID_D_FIELD, "");
+    /* Emptied without drawing (ui_field_set_text() would draw it on the screen below
+     * before run_dialog() saves it). */
+    s_dlg_buf[0] = '\0';
+    s_dlg_field.len = s_dlg_field.cursor = s_dlg_field.top = 0;
     while (run_dialog(&s_name_form)) {
         const char *name = s_dlg_buf;
         int rc = ir_db_valid_name(name) ? ir_db_create(name) : HAL_FS_EINVAL;
@@ -357,10 +360,10 @@ static ui_gadget_t s_learn_art = {learn_art, NULL};
 static ui_widget_t s_lw[] = {
     {ID_L_LABEL, UI_LABEL, 0, {6, 24, 50, 14}, "Button:", NULL, 0, NULL},
     {ID_L_NAME, UI_FIELD, 0, {56, 24, 120, 14}, NULL, NULL, 0, &s_label_field},
-    {ID_L_ART, UI_GADGET, 0, {0, 42, 240, 168}, NULL, NULL, 0, &s_learn_art},
-    {ID_L_SAVE, UI_BUTTON, UI_F_DISABLED, {6, 216, 50, 16}, "Save", NULL, 0, NULL},
-    {ID_L_TEST, UI_BUTTON, UI_F_DISABLED, {62, 216, 50, 16}, "Test", NULL, 0, NULL},
-    {ID_L_CANCEL, UI_BUTTON, 0, {118, 216, 56, 16}, "Cancel", NULL, 0, NULL},
+    {ID_L_ART, UI_GADGET, 0, {0, 42, 240, 168}, NULL, NULL, 0, &s_learn_art, UI_A_WIDE | UI_A_TALL},
+    {ID_L_SAVE, UI_BUTTON, UI_F_DISABLED, {6, 216, 50, 16}, "Save", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_L_TEST, UI_BUTTON, UI_F_DISABLED, {62, 216, 50, 16}, "Test", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_L_CANCEL, UI_BUTTON, 0, {118, 216, 56, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_learn_form = {.title = "Learn Button", .widgets = s_lw, .count = 6};
 

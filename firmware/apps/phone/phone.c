@@ -31,10 +31,10 @@ static void list_note(ui_form_t *f);
 static ui_list_t s_list = {.items = s_items, .sel = -1, .draw_item = draw_note};
 
 static ui_widget_t s_w[] = {
-    {ID_STATUS, UI_LABEL, 0, {6, 20, 228, 14}, s_status, NULL, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 38, 228, 170}, NULL, NULL, 0, &s_list},
-    {ID_CLEAR, UI_BUTTON, 0, {6, 216, 44, 16}, "Clear", NULL, 0, NULL},
-    {ID_SETUP, UI_BUTTON, 0, {56, 216, 70, 16}, "Bluetooth...", NULL, 0, NULL},
+    {ID_STATUS, UI_LABEL, 0, {6, 20, 228, 14}, s_status, NULL, 0, NULL, UI_A_WIDE},
+    {ID_LIST, UI_LIST, 0, {6, 38, 228, 170}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
+    {ID_CLEAR, UI_BUTTON, 0, {6, 216, 44, 16}, "Clear", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_SETUP, UI_BUTTON, 0, {56, 216, 70, 16}, "Bluetooth...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_form = {.title = "Phone", .widgets = s_w, .count = 4, .draw = list_note};
 

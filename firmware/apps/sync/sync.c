@@ -26,8 +26,8 @@ static void art_draw(ui_widget_t *w);
 static ui_gadget_t s_art = {art_draw, NULL};
 
 static ui_widget_t s_w[] = {
-    {ID_ART, UI_GADGET, 0, {0, 18, 240, 190}, NULL, NULL, 0, &s_art},
-    {ID_DISCONNECT, UI_BUTTON, 0, {80, 216, 80, 16}, "Disconnect", NULL, 0, NULL},
+    {ID_ART, UI_GADGET, 0, {0, 18, 240, 190}, NULL, NULL, 0, &s_art, UI_A_HCENTER | UI_A_VCENTER},
+    {ID_DISCONNECT, UI_BUTTON, 0, {80, 216, 80, 16}, "Disconnect", NULL, 0, NULL, UI_A_BOTTOM | UI_A_HCENTER},
 };
 
 static ui_form_t s_form = {.title = "USB Sync", .widgets = s_w, .count = 2};
@@ -37,7 +37,7 @@ static const char s_body[] = "The memory card is open on the computer as a drive
                              "folder. Eject it there when you are done.";
 
 typedef struct {
-    int y;
+    int x, y;
 } wrap_ctx_t;
 
 static void body_line(void *ctx, const char *start, int len)
@@ -51,7 +51,7 @@ static void body_line(void *ctx, const char *start, int len)
         line[i] = start[i];
     }
     line[len] = '\0';
-    ui_text_draw(&ui_font_std, 12, c->y, line, ui_role(UI_ROLE_TEXT));
+    ui_text_draw(&ui_font_std, c->x, c->y, line, ui_role(UI_ROLE_TEXT));
     c->y += ui_font_std.line_height;
 }
 
@@ -61,31 +61,33 @@ static void art_draw(ui_widget_t *w)
     ui_color_t bg = ui_role(UI_ROLE_FORM_BG), ink = ui_role(UI_ROLE_TEXT);
     ui_color_t accent = ui_role(UI_ROLE_ACCENT);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
+    /* Drawn for the widget at (0, 18); it may have moved. */
+    int ox = w->r.x, oy = w->r.y - 18;
 
     /* Monitor and stand */
-    ui_draw_round_rect(ui_rect(40, 30, 64, 46), 3, ink);
-    ui_fb_rect(45, 35, 54, 36, ink);
-    ui_fb_fill_rect(64, 76, 16, 6, ink);
-    ui_fb_fill_rect(54, 82, 36, 3, ink);
+    ui_draw_round_rect(ui_rect(ox + 40, oy + 30, 64, 46), 3, ink);
+    ui_fb_rect(ox + 45, oy + 35, 54, 36, ink);
+    ui_fb_fill_rect(ox + 64, oy + 76, 16, 6, ink);
+    ui_fb_fill_rect(ox + 54, oy + 82, 36, 3, ink);
 
     /* Device */
-    ui_draw_round_rect(ui_rect(160, 26, 34, 58), 4, ink);
-    ui_fb_rect(165, 31, 24, 24, ink);
-    ui_fb_hline(165, 62, 24, ink);
+    ui_draw_round_rect(ui_rect(ox + 160, oy + 26, 34, 58), 4, ink);
+    ui_fb_rect(ox + 165, oy + 31, 24, 24, ink);
+    ui_fb_hline(ox + 165, oy + 62, 24, ink);
     for (int i = 0; i < 4; i++) {
-        ui_fill_circle(167 + i * 7, 72, 2, ink);
+        ui_fill_circle(ox + 167 + i * 7, oy + 72, 2, ink);
     }
 
     /* Cable with arrowheads both ways */
-    ui_fb_hline(108, 55, 48, accent);
-    ui_fb_hline(108, 56, 48, accent);
+    ui_fb_hline(ox + 108, oy + 55, 48, accent);
+    ui_fb_hline(ox + 108, oy + 56, 48, accent);
     for (int i = 0; i < 5; i++) {
-        ui_fb_vline(108 + i, 55 - i, 2 + 2 * i, accent); /* pointing left */
-        ui_fb_vline(155 - i, 55 - i, 2 + 2 * i, accent); /* pointing right */
+        ui_fb_vline(ox + 108 + i, oy + 55 - i, 2 + 2 * i, accent); /* pointing left */
+        ui_fb_vline(ox + 155 - i, oy + 55 - i, 2 + 2 * i, accent); /* pointing right */
     }
 
-    ui_text_draw(&ui_font_bold, 12, 104, "Connected to a computer", ink);
-    wrap_ctx_t c = {124};
+    ui_text_draw(&ui_font_bold, ox + 12, oy + 104, "Connected to a computer", ink);
+    wrap_ctx_t c = {ox + 12, oy + 124};
     ui_text_wrap(&ui_font_std, s_body, 216, body_line, &c);
 }
 
