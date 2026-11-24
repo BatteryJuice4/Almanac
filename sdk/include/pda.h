@@ -1,7 +1,8 @@
 /*
- * pda.h — the Almanac app API, version 1.
+ * pda.h — the Almanac app API, version 1, revision 1.
  *
- * STATUS: v1 FROZEN (2026-11-20). Implemented in firmware/os/pda_api.c and used by the
+ * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen().
+ * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
  *
@@ -18,8 +19,11 @@
  *   - Numeric values of every enum and constant here are part of the ABI.
  *
  * Conventions:
- *   - Coordinates are pixels in the app area: x 0..239 left to right, y 0..239 top to
- *     bottom. Drawing is clipped to it; the silkscreen below belongs to the system.
+ *   - Coordinates are pixels in the app area, (0,0) at its top left. Drawing is clipped
+ *     to it; the silkscreen around it belongs to the system. Devices have different
+ *     screens: an app is given 240 x 240 (PDA_SCREEN_W/H) unless its manifest says
+ *     "screen": "any", in which case it gets the whole app area, whose size
+ *     pda_screen() reports (never smaller than 240 x 240).
  *   - Strings are UTF-8 and NUL-terminated. The built-in fonts show ASCII; other
  *     characters draw as a box.
  *   - Functions returning int use negative PDA_E_* codes for errors.
@@ -36,7 +40,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 0
+#define PDA_API_REVISION 1
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -56,8 +60,26 @@ enum {
 
 /* ---- Screen and colors ----------------------------------------------------------------- */
 
+/* The app area of an app that does not ask for "screen": "any" (every device has at
+ * least this much). */
 #define PDA_SCREEN_W 240
 #define PDA_SCREEN_H 240
+
+/* Revision 1. The screen as this app sees it. */
+typedef struct {
+    int16_t width; /* the app's area in pixels: 240 x 240, or more with "screen": "any" */
+    int16_t height;
+    uint16_t pitch_um; /* size of one pixel in micrometres: lay out by size, not pixels
+                        * (e.g. 147 on a 2.7" panel, 284 on a 4.4" one) */
+    uint8_t flags;     /* PDA_SCREEN_* */
+    uint8_t reserved;  /* 0 */
+} pda_screen_t;
+
+enum {
+    PDA_SCREEN_COLOR = 0x01, /* the panel can show color (see pda_color_mode()) */
+};
+
+void pda_screen(pda_screen_t *out);
 
 /*
  * A color is either one of the panel's 8 colors (0..7) or a theme role (0x80 and up).

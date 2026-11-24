@@ -29,6 +29,15 @@ static inline int ui_silk_height(void)
 {
     return ui_fb_height() - UI_SILKSCREEN_Y;
 }
+/* The app area's size (docs/display.md: fixed at 240 x 240 for now, from the panel later). */
+static inline int ui_app_width(void)
+{
+    return ui_fb_width();
+}
+static inline int ui_app_height(void)
+{
+    return UI_APP_AREA_H;
+}
 
 typedef struct {
     int16_t x, y, w, h;

@@ -124,6 +124,11 @@ static int tests(void)
 
     /* An error in stop() is logged only: the user is already leaving. */
     int before = g_errors;
+    /* Revision 1: pda.screen(). An app without "screen": "any" gets 240 x 240. */
+    CHECK(run("local s = pda.screen()\n"
+              "assert(s.width == 240 and s.height == 240 and pda.API_REVISION >= 1)\n"
+              "assert(s.pitch_um == 147 and s.color == true)\n"
+              "return {}"));
     CHECK(run("return { stop = function() error('late') end }"));
     lua_rt_stop();
     CHECK_EQ(g_errors, before);

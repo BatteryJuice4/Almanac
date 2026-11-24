@@ -796,3 +796,16 @@ acceptable to them in principle, mono is fine.
   silkscreen size themselves (tall and compact layouts); color is hidden on mono panels.
   Apps still use a 240 × 240 area; the plan to make them fit any size, including a
   `pda.h` change that needs the user's approval, is in `docs/display.md`.
+
+## 2026-11-24 — Sharp LS044Q7DH01 adopted; pda.h revision 1 (screen size)
+
+- The user tried the 4.4" panel at true size in the simulator ("practically perfect")
+  and adopted it. It replaces the 2.7" JDI color panel on every board; it brings a 5 V
+  boost and a higher display cost (base device may go over $100: re-estimate). The
+  firmware and the simulator default to it; the existing UI tests stay on the 2.7"
+  panel (where their references were made) until the apps fit any size.
+- The user approved changing `pda.h` for screen sizes. Done as **revision 1** (an
+  addition; v1 apps are unaffected): `pda_screen()` / Lua `pda.screen()` give the app's
+  area, pixel pitch and whether the panel has color; a manifest with `"screen": "any"`
+  gets the whole app area, other apps 240 × 240. The app area is 240 × 240 on both
+  panels today; the rest of the plan is in `docs/display.md`.

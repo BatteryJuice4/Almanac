@@ -12,7 +12,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 0);
+ABI(PDA_API_REVISION >= 1);
 
 /* Errors */
 ABI(PDA_OK == 0 && PDA_E_IO == -1 && PDA_E_NOENT == -2 && PDA_E_EXIST == -3);
@@ -21,6 +21,10 @@ ABI(PDA_E_NOSPC == -4 && PDA_E_INVAL == -5 && PDA_E_LIMIT == -6 && PDA_E_NOMEM =
 /* Screen and colors */
 ABI(PDA_SCREEN_W == 240 && PDA_SCREEN_H == 240);
 ABI(sizeof(pda_color_t) == 1);
+/* Revision 1 */
+ABI(sizeof(pda_screen_t) == 8 && offsetof(pda_screen_t, width) == 0);
+ABI(offsetof(pda_screen_t, height) == 2 && offsetof(pda_screen_t, pitch_um) == 4);
+ABI(offsetof(pda_screen_t, flags) == 6 && PDA_SCREEN_COLOR == 0x01);
 ABI(PDA_BLACK == 0 && PDA_BLUE == 1 && PDA_GREEN == 2 && PDA_CYAN == 3);
 ABI(PDA_RED == 4 && PDA_MAGENTA == 5 && PDA_YELLOW == 6 && PDA_WHITE == 7);
 ABI(PDA_ROLE_BG == 0x80 && PDA_ROLE_TEXT == 0x81 && PDA_ROLE_FRAME == 0x82);

@@ -99,6 +99,10 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_str(&j, out->author, sizeof(out->author));
         } else if (!strcmp(key, "api")) {
             json_get_int(&j, &api);
+        } else if (!strcmp(key, "screen")) {
+            char v[8];
+            json_get_str(&j, v, sizeof(v));
+            out->any_screen = !strcmp(v, "any");
         } else {
             json_skip(&j);
         }

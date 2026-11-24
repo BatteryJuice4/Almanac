@@ -9,18 +9,19 @@ says how the UI adapts to them.
 
 | Name (`--panel`) | Part | Pixels (portrait) | Pixel pitch | Color | Status |
 |---|---|---|---|---|---|
-| `jdi027` | JDI LPM027M128C, 2.7" memory-in-pixel | 240 × 400 | 0.147 mm | 8 colors | First choice; the user found its text too small (2026-11-24) |
-| `ls044` | Sharp LS044Q7DH01, 4.4" memory LCD | 240 × 320 | ~0.284 mm | Black and white | Proposed replacement (2026-11-24), being tried in the simulator |
+| `ls044` | Sharp LS044Q7DH01, 4.4" memory LCD | 240 × 320 | ~0.284 mm | Black and white | **The device's panel** (user, 2026-11-24) |
+| `jdi027` | JDI LPM027M128C, 2.7" memory-in-pixel | 240 × 400 | 0.147 mm | 8 colors | First choice; dropped 2026-11-24 (text too small). Kept as a test panel: the tall layout and color |
 
 Every panel is described to the software by `hal_lcd_info()` (`firmware/hal/hal.h`): its
 name, width and height in portrait, its pixel pitch and whether it shows color. The
-board picks the panel (today always `jdi027`); the simulator picks it with
-`--panel NAME`, and `--true-size` shows it at its real size.
+board picks the panel (`ls044`); the simulator picks it with `--panel NAME` (default
+`ls044`), and `--true-size` shows it at its real size.
 
 ### LS044Q7DH01 notes (check against Sharp's datasheet before the schematic)
 - 320 × 240 native (landscape); the driver turns it to portrait. Active area 90.8 × 68.4 mm.
-- Supply 5 V (4.8–5.5 V); logic inputs at 3 V. Needs a small 5 V boost (power design
-  change: ask before adding it).
+- Supply 5 V (4.8–5.5 V); logic inputs at 3 V. Needs a small 5 V boost (accepted with
+  the panel, 2026-11-24); pick one with low quiescent current that is switched off with
+  the display only if the panel may lose its image (check the datasheet).
 - 3-wire SPI at 1–2 MHz: a full screen is about 10 KB, about 40–80 ms; usually only
   a few changed lines are sent. EXTCOMIN 1–20 Hz (the RTC's 1 Hz output, as now).
 - Typical power from a module datasheet: about 250 µW with a still image, 650 µW
@@ -45,7 +46,12 @@ board picks the panel (today always `jdi027`); the simulator picks it with
 - **Color:** on a black-and-white panel the color theme is never used and Settings
   hides the Mono/Color choice.
 - **Tests:** a UI script with `# panel: NAME` in its first three lines runs on that
-  panel (`tests/ui/panel_ls044.txt`). Every other script runs on `jdi027`.
+  panel (`tests/ui/panel_ls044.txt`). The other scripts still run on `jdi027`, where
+  their references were made; they move to every panel as the apps learn to fit any
+  size (step 5 below).
+- **App API:** `pda_screen()` (pda.h revision 1) and Lua `pda.screen()` report the app's
+  area, pixel pitch and whether the panel has color. An app whose `manifest.json` says
+  `"screen": "any"` gets the whole app area; others get 240 × 240.
 
 ## Plan: any screen size (not started; agreed in principle 2026-11-24)
 
@@ -65,10 +71,10 @@ coordinates inside a 240 × 240 app area. To fit any future screen:
    the pixel pitch (`pitch_um`), so text stays readable and buttons stay big enough for a
    stylus on dense and coarse panels alike. This needs larger font sizes (original
    artwork, `assets/fonts/`).
-4. **Apps ask for the screen size.** `pda.h` gets a call that returns the app area (and
-   Lua a matching function), in a new API version. **This changes the public API: ask
-   the user first** (CLAUDE.md §6). The v1 constants `PDA_SCREEN_W/H` (240) keep working
-   for old apps, which are shown in a 240 × 240 area.
+4. **Apps ask for the screen size.** Done 2026-11-24 (user approved the API change):
+   `pda_screen()` in pda.h revision 1 (an addition, so v1 apps keep working), Lua
+   `pda.screen()`, manifest `"screen": "any"`. The v1 constants `PDA_SCREEN_W/H` (240)
+   stay the area of apps that do not ask.
 5. **Test on every panel.** Screenshot tests for each supported panel, not only `jdi027`.
 
 Memory: the framebuffer is width × height / 2 bytes (240 × 400 = 48 KB). A much larger

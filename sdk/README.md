@@ -30,7 +30,10 @@ hello.pda/
   ```json
   {"name": "Hello", "version": "1.0", "api": 1, "author": "You"}
   ```
-  `name` is shown under the icon (keep it short); `api` is required.
+  `name` is shown under the icon (keep it short); `api` is required. Add
+  `"screen": "any"` if the app lays itself out from `pda.screen()`: it then gets the
+  whole app area of the device it runs on (at least 240×240, larger on some devices).
+  Without it the app gets exactly 240×240.
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
   launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
@@ -76,6 +79,11 @@ white in mono mode.
 - Panel colors: `pda.BLACK`, `BLUE`, `GREEN`, `CYAN`, `RED`, `MAGENTA`, `YELLOW`, `WHITE`.
 - Fonts (strings): `"std"` (default), `"bold"`, `"large"`, `"small"`.
 - `pda.SCREEN_W`, `pda.SCREEN_H` (240), `pda.API_VERSION`, `pda.API_REVISION`.
+- `pda.screen()` (revision 1) → `{width=, height=, pitch_um=, color=}`: the app's area
+  in pixels, the size of one pixel in micrometres (147 on a 2.7" panel, 284 on the 4.4"
+  one: size touch targets in millimetres, not pixels), and whether the panel can show
+  color at all (`pda.color_mode()` says whether the user chose it). Devices differ, so
+  don't assume a screen size: check `pda.API_REVISION >= 1` before calling it.
 
 ### Drawing
 

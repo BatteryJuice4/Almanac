@@ -35,9 +35,10 @@ void hal_pico_set_ui_task(void *task)
 
 /* ---- Display (driver arrives in Phase 1) ----------------------------------------------- */
 
-/* The panel this build is for (docs/display.md). A board setting will pick it when there
- * is more than one board; today every board has the 2.7" JDI LPM027M128C. */
-static const hal_lcd_info_t s_lcd = {"jdi027", 240, 400, 147, true};
+/* The panel this build is for (docs/display.md): the Sharp LS044Q7DH01, 4.4" black and
+ * white, 320 x 240 used as 240 x 320 portrait. A board setting will pick it when boards
+ * differ. */
+static const hal_lcd_info_t s_lcd = {"ls044", 240, 320, 284, false};
 
 const hal_lcd_info_t *hal_lcd_info(void)
 {

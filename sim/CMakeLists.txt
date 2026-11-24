@@ -81,9 +81,11 @@ file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
 foreach(script ${PDA_UI_SCRIPTS})
     get_filename_component(name ${script} NAME_WE)
     file(STRINGS ${script} first_line LIMIT_COUNT 1)
-    # "# panel: NAME" in the first three lines runs it on that panel (--panel).
+    # "# panel: NAME" in the first three lines runs it on that panel (--panel). The rest
+    # run on the 2.7" panel they were made for, until the apps fit any screen
+    # (docs/display.md).
     file(STRINGS ${script} head_lines LIMIT_COUNT 3)
-    set(panel_args)
+    set(panel_args --panel jdi027)
     foreach(line ${head_lines})
         if(line MATCHES "^# panel: ([a-z0-9]+)")
             set(panel_args --panel ${CMAKE_MATCH_1})

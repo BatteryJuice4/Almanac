@@ -30,6 +30,7 @@ typedef struct {
     char version[16];
     char author[32];
     uint16_t api;
+    bool any_screen; /* "screen": "any": the app lays itself out for any app area */
 } pkg_info_t;
 
 typedef struct {

@@ -536,14 +536,18 @@ static void redraw(void)
 
 /* ---- Lifecycle ------------------------------------------------------------------------- */
 
+static bool s_any_screen; /* the next start: manifest "screen": "any" */
+
 bool lua_rt_start_dir(const char *id, const char *title, const char *dir)
 {
+    bool any_screen = s_any_screen;
+    s_any_screen = false;
     close_state();
     snprintf(s_id, sizeof(s_id), "%s", id);
     snprintf(s_title, sizeof(s_title), "%s", title);
     snprintf(s_dir, sizeof(s_dir), "%s", dir);
     s_dead = false;
-    pda_rt_begin(id);
+    pda_rt_begin(id, any_screen);
     size_t size;
     void *arena = hal_lua_arena(&size);
     if (size < 4096u) {
@@ -577,6 +581,7 @@ void lua_rt_start(void)
     }
     char dir[HAL_FS_PATH_MAX];
     pkg_dir(p->info.id, dir, sizeof(dir));
+    s_any_screen = p->info.any_screen;
     lua_rt_start_dir(p->info.id, p->info.name, dir);
 }
 

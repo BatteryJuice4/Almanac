@@ -37,7 +37,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Flash | W25Q128JV, 16 MB QSPI | Firmware, built-in apps, Lua apps, data |
 | PSRAM | APS6404L, 8 MB QSPI | Screen buffers, Lua heap, app loading |
 | Wi-Fi/BT | Raspberry Pi RM2 (CYW43439) | Power-gated; off unless an app needs it |
-| Display | **JDI LPM027M128C** 2.7", 400×240, 8-color memory-in-pixel (reflective) | Used **portrait: 240×400**. Color mode is a user setting; mono mode draws black/white only |
+| Display | **Sharp LS044Q7DH01** 4.4", 320×240, black-and-white memory LCD (reflective) (since 2026-11-24; was the JDI LPM027M128C 2.7" color, too small to read) | Used **portrait: 240×320**, ~0.28 mm pixels. 5 V supply (needs a small boost), 3 V logic, SPI 1–2 MHz, EXTCOMIN from the RTC. Firmware supports other panels too (`docs/display.md`) |
 | Brightness wheel | Side-mount thumbwheel potentiometer (10k–100k) into an ADC pin | Powered from a GPIO only while sampling (0 µA asleep). Firmware maps it to backlight PWM, and to contrast if the panel supports it |
 | Touch | 4-wire resistive + TSC2007 (I2C) | PENIRQ wakes the MCU |
 | Buttons | Rev 0: 9 buttons via TCA8418 (I2C). Rev 1: direct RP2350B GPIO, diode-ORed to one wake pin | Any button wakes the MCU |
@@ -53,16 +53,22 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 
 ### Cost target
-- **Base device under $100 per unit** at a batch of 10 (current estimate ≈ $95; the
-  display price is an estimate and is the largest single cost, so confirm it first).
+- **Base device under $100 per unit** at a batch of 10 (estimate ≈ $95 with the 2.7"
+  JDI panel; the 4.4" Sharp panel costs about $54–62 each (DigiKey, LCSC, Future), so
+  re-estimate: it may push the base device over $100).
   The Meshtastic module is an optional add-on and is not included.
 - Prefer JLCPCB **basic** parts to avoid extended-part fees. Flag any part that adds more
   than ~$1 per unit and suggest a cheaper equivalent before using it.
 
-### Screen layout (portrait 240×400)
+### Screen layout (portrait 240×320 on the 4.4" Sharp panel)
 - **y 0–239: App area (240×240).** Palm's 160×160 at 1.5× scale.
-- **y 240–399: Silkscreen area (240×160).** Graffiti input box + Home/Menu/Calc/Find
-  soft buttons, drawn by the OS.
+- **y 240–319: Silkscreen area (240×80), compact layout:** Home/Menu in a column on the
+  left, Calc/Find on the right, the writing box between, drawn by the OS. (On a taller
+  panel such as the 2.7" JDI's 240×400 the OS uses its tall layout: buttons in a row
+  above a bigger writing box.)
+- **Screen sizes vary:** the firmware is meant to run on other panels in later devices,
+  so code reads the size at run time (`hal_lcd_info()`, `ui_fb_width()`,
+  `pda_screen()`); `docs/display.md` has the panels and the plan for apps.
 - All UI art is drawn **natively at this resolution**. Never scale 160×160 bitmaps.
 
 ### GPIO map
@@ -136,7 +142,7 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 ```
 firmware/          RP2350 firmware
   board/           pins.h, board init, power gating
-  drivers/         mip_lcd (JDI; Sharp-compatible), tsc2007, tca8418 (Rev 0),
+  drivers/         mip_lcd (Sharp memory LCD; JDI-compatible), tsc2007, tca8418 (Rev 0),
                    buttons_gpio (Rev 1),
                    rv3032, batt_adc, wheel_adc, backlight, sd, ir, buzzer
   os/              event queue, power manager, app manager, settings, storage
@@ -195,8 +201,9 @@ Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not a
 ### SDL desktop simulator (`sim/`)
 - Runs the same `os/`, `ui/`, `apps/`, and `lua/` code as the firmware, on Linux.
 - Implements the HAL with simulated devices:
-  - **Display:** 240×400 window showing the palette framebuffer exactly as the JDI panel
-    would (8 colors, or black/white in mono mode). Optional 2× zoom for viewing.
+  - **Display:** a window showing the palette framebuffer exactly as the panel would:
+    `--panel ls044` (the device's 4.4" Sharp, 240×320 black and white; the default) or
+    `--panel jdi027` (2.7" JDI, 240×400, 8 colors). Optional zoom and `--true-size`.
   - **Touch:** mouse = stylus (press/drag/release → `penDown`/`penMove`/`penUp`).
   - **Buttons:** 9 keyboard keys mapped to the hardware buttons (document the mapping in
     `sim/README.md`).
@@ -336,8 +343,9 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
   cores alive over USB serial, and survives a sleep/wake cycle.
 
 ### Phase 1 — Breadboard bring-up (Pico Plus 2 W + breakouts)
-- [ ] JDI memory-in-pixel LCD driver (SPI, VCOM toggle, 8-color and mono modes,
-      partial line updates). Verify the command format against the LPM027M128C spec sheet.
+- [ ] Sharp memory LCD driver for the LS044Q7DH01 (SPI, VCOM via EXTCOMIN, partial line
+      updates, turned to portrait). Verify the command format against its spec sheet.
+      Keep the JDI 8-color mode possible for a later color panel.
 - [ ] TSC2007 touch driver + calibration routine.
 - [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
       direct-GPIO buttons drop in without app changes.
@@ -542,8 +550,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 
 Record the outcome in `docs/decisions.md` when resolved.
 
-1. **Display details:** confirm LPM027M128C price, supply voltage, FPC pinout, static
-   current, and availability before the Rev 0 schematic.
+1. **Display details:** confirm the LS044Q7DH01's current consumption (datasheet §6-4),
+   FPC pinout and connector, front-light option (Azumo sells one fitted), and pick the
+   5 V boost (low quiescent current, can be switched off with the display) before the
+   Rev 0 schematic.
 2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
    controls its brightness).
 3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
@@ -552,18 +562,12 @@ Record the outcome in `docs/decisions.md` when resolved.
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
-5. **Screen size (user, 2026-11-24).** The user found the 2.7" panel's text too small
-   and wants a larger screen (4.4" to 8"), keeping weeks of battery life and buyable in
-   bulk from a reputable seller. Proposed: the **Sharp LS044Q7DH01** 4.4" mono memory
-   LCD; e-paper was ruled out (0.3 s partial updates, full-screen flashes, no resistive
-   touch). Try it with `pda-sim --panel ls044 --true-size --ppi N`; not yet adopted
-   (it also needs a 5 V boost: a power design change). See `docs/display.md`.
-   Its 240 × 320 portrait keeps the 240 × 240 app area with an 80-row compact
-   silkscreen (done in the simulator); it needs a bigger enclosure and board outline.
 
 Resolved:
-- Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user
-  toggle. Same size/resolution as the Sharp LS027B7DH01, which remains a mono fallback.
+- Display is the **Sharp LS044Q7DH01** 4.4" black-and-white memory LCD (user,
+  2026-11-24: the 2.7" JDI LPM027M128C's text was too small; its size "looks practically
+  perfect" in the simulator). Color stays in the software for future color panels.
+  E-paper was ruled out. Details in `docs/decisions.md` and `docs/display.md`.
 - Rev 1 MCU is **RP2350B** (direct-GPIO buttons). Rev 0 keeps the TCA8418 because its
   module (Pico Plus 2 W since 2026-11-24) breaks out few free GPIOs; check its pinout
   before the schematic.

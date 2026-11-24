@@ -167,6 +167,23 @@ static int l_color_mode(lua_State *L)
     return 1;
 }
 
+/* pda.screen() -> {width=, height=, pitch_um=, color=} (revision 1) */
+static int l_screen(lua_State *L)
+{
+    pda_screen_t s;
+    pda_screen(&s);
+    lua_createtable(L, 0, 4);
+    lua_pushinteger(L, s.width);
+    lua_setfield(L, -2, "width");
+    lua_pushinteger(L, s.height);
+    lua_setfield(L, -2, "height");
+    lua_pushinteger(L, s.pitch_um);
+    lua_setfield(L, -2, "pitch_um");
+    lua_pushboolean(L, (s.flags & PDA_SCREEN_COLOR) != 0);
+    lua_setfield(L, -2, "color");
+    return 1;
+}
+
 /* ---- Controls -------------------------------------------------------------------------- */
 
 /* Pushes registry.controls[id] (creating the controls table if needed). */
@@ -718,6 +735,7 @@ int luaopen_pda(lua_State *L)
         {"font_height", l_font_height},
         {"title", l_title},
         {"color_mode", l_color_mode},
+        {"screen", l_screen},
         {"label", l_label},
         {"button", l_button},
         {"push", l_push},

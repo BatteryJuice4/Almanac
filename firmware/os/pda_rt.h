@@ -12,8 +12,9 @@
 #include "pda.h"
 
 /* Fresh state for app `id` (its files live in /sd/PDA/appdata/<id>/): no controls,
- * menus, title or timer. */
-void pda_rt_begin(const char *id);
+ * menus, title or timer. `any_screen`: the app's manifest has "screen": "any", so it gets
+ * the whole app area instead of PDA_SCREEN_W x PDA_SCREEN_H. */
+void pda_rt_begin(const char *id, bool any_screen);
 void pda_rt_end(void);
 
 /*

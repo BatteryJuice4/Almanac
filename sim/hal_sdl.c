@@ -40,10 +40,11 @@ typedef struct {
 } sim_panel_t;
 
 static const sim_panel_t s_panels[] = {
+    /* The device's panel (the default): 320 x 240 on 90.8 x 68.4 mm (Sharp's spec), about
+     * 0.284 mm pixels. */
+    {{"ls044", 240, 320, 284, false}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
     /* 400 x 240 on 58.8 x 35.28 mm, 0.147 mm pixels (JDI's MIP lineup sheet). */
     {{"jdi027", 240, 400, 147, true}, 35.28f, 58.8f, "JDI LPM027M128C, 2.7\" 8-color"},
-    /* 320 x 240 on 90.8 x 68.4 mm (Sharp's spec), about 0.284 mm pixels. */
-    {{"ls044", 240, 320, 284, false}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
 };
 
 static const sim_panel_t *cur_panel(void)
@@ -69,7 +70,7 @@ bool sim_set_panel(const char *name)
 
 const char *sim_panel_names(void)
 {
-    return "jdi027 (2.7\" color, the default), ls044 (4.4\" mono)";
+    return "ls044 (4.4\" mono, the default), jdi027 (2.7\" color)";
 }
 
 const hal_lcd_info_t *hal_lcd_info(void)

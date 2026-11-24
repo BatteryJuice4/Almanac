@@ -44,6 +44,7 @@ static ui_menubar_t s_menubar;
 static bool s_timer;
 static char s_dir[HAL_FS_PATH_MAX];
 static int s_clip_depth;
+static int s_app_w = PDA_SCREEN_W, s_app_h = PDA_SCREEN_H; /* this app's area */
 static ui_rect_t s_saved_clip;
 
 static void reset_form(void)
@@ -54,8 +55,10 @@ static void reset_form(void)
     s_form = (ui_form_t){.title = NULL, .widgets = s_w, .count = 0, .track = -1};
 }
 
-void pda_rt_begin(const char *id)
+void pda_rt_begin(const char *id, bool any_screen)
 {
+    s_app_w = any_screen ? ui_app_width() : PDA_SCREEN_W;
+    s_app_h = any_screen ? ui_app_height() : PDA_SCREEN_H;
     reset_form();
     pda_menu_clear();
     s_timer = false;
@@ -79,7 +82,7 @@ void pda_rt_clip_begin(void)
 {
     if (s_clip_depth++ == 0) {
         s_saved_clip = ui_fb_get_clip();
-        ui_rect_t app = {0, 0, PDA_SCREEN_W, PDA_SCREEN_H};
+        ui_rect_t app = {0, 0, (int16_t)s_app_w, (int16_t)s_app_h};
         ui_fb_set_clip(&app);
     }
 }
@@ -106,6 +109,13 @@ uint32_t pda_api_revision(void)
 bool pda_color_mode(void)
 {
     return ui_theme_is_color();
+}
+
+void pda_screen(pda_screen_t *out)
+{
+    const hal_lcd_info_t *lcd = hal_lcd_info();
+    *out = (pda_screen_t){(int16_t)s_app_w, (int16_t)s_app_h, lcd->pitch_um,
+                          (uint8_t)(lcd->color ? PDA_SCREEN_COLOR : 0), 0};
 }
 
 static ui_color_t color(pda_color_t c)
@@ -153,7 +163,7 @@ static int lim(int v)
 
 void pda_clear(pda_color_t c)
 {
-    DRAW(ui_fb_fill_rect(0, 0, PDA_SCREEN_W, PDA_SCREEN_H, color(c)));
+    DRAW(ui_fb_fill_rect(0, 0, s_app_w, s_app_h, color(c)));
 }
 
 void pda_pixel(int x, int y, pda_color_t c)
@@ -271,10 +281,10 @@ static int new_slot(uint16_t id)
 
 static ui_rect_t clamp_rect(int x, int y, int w, int h)
 {
-    x = x < 0 ? 0 : x > PDA_SCREEN_W - 1 ? PDA_SCREEN_W - 1 : x;
-    y = y < 0 ? 0 : y > PDA_SCREEN_H - 1 ? PDA_SCREEN_H - 1 : y;
-    w = w < 1 ? 1 : w > PDA_SCREEN_W - x ? PDA_SCREEN_W - x : w;
-    h = h < 1 ? 1 : h > PDA_SCREEN_H - y ? PDA_SCREEN_H - y : h;
+    x = x < 0 ? 0 : x > s_app_w - 1 ? s_app_w - 1 : x;
+    y = y < 0 ? 0 : y > s_app_h - 1 ? s_app_h - 1 : y;
+    w = w < 1 ? 1 : w > s_app_w - x ? s_app_w - x : w;
+    h = h < 1 ? 1 : h > s_app_h - y ? s_app_h - y : h;
     return ui_rect(x, y, w, h);
 }
 
@@ -625,7 +635,7 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
     case EVT_PEN_DOWN:
     case EVT_PEN_MOVE:
     case EVT_PEN_UP:
-        if (e->type == EVT_PEN_DOWN && e->pen.y >= PDA_SCREEN_H) {
+        if (e->type == EVT_PEN_DOWN && (e->pen.y >= s_app_h || e->pen.x >= s_app_w)) {
             return false;
         }
         out->type = e->type == EVT_PEN_DOWN   ? PDA_EVT_PEN_DOWN
