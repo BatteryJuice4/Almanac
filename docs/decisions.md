@@ -852,3 +852,22 @@ blocky on 1-bit panels).
 - Step 3 (fonts and touch sizes by millimetres) is still to do: it needs bigger original
   fonts.
 
+## 2026-11-24 — Desktop two-way sync (Phase 11)
+
+Almanac Desktop syncs a copy of the data on the PC with the card (`desktop/src/sync.cpp`,
+rules in `desktop/README.md`):
+- Matched by the stable record IDs (2026-11-24 entry above); compared with a base kept
+  after each sync: for every record, a checksum of the card's copy and of the PC's copy.
+  Two checksums, not one, so the two sides writing the same record slightly differently
+  (line endings, field order) never looks like a change.
+- Conflicts keep both versions (the roadmap's rule): the card's keeps the ID; the PC's
+  gets a new ID (memos a new file name, `NNNN-pc.md`) on both sides.
+- The first sync is a merge (no deletions); a card holding under half of the records the
+  last sync left there prompts Merge / Sync. This replaces a card ID file, which would
+  have been a new file on the card (a file-format change).
+- The base lives in the app's data folder (`sync/<hash of the PC folder>.tsv`), not on
+  the card or in the PC copy's `PDA/` folder.
+- Whole records move through the device's own code: export (stored bytes when unchanged)
+  on one side, import (beaming's append) or `todo_db_parse` on the other, so unknown
+  properties survive and both files stay ones the device reads. A file the device would
+  open read-only is skipped on both sides with an error.

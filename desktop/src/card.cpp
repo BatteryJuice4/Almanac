@@ -117,6 +117,13 @@ int Card::use(Data d, bool reload)
     return n;
 }
 
+void Card::useFolder(const QString &root)
+{
+    os_app_heap_release(0);
+    current_ = None;
+    fs_posix_set_sd_dir((root.isEmpty() ? root_ : root).toUtf8().constData());
+}
+
 int32_t toDays(const QDate &d)
 {
     return dt_days_from_civil(d.year(), d.month(), d.day());

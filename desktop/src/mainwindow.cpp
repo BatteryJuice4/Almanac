@@ -2,12 +2,15 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCryptographicHash>
+#include <QDir>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -18,6 +21,7 @@
 #include "card.h"
 #include "contactstab.h"
 #include "memotab.h"
+#include "sync.h"
 #include "todotab.h"
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -44,6 +48,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     reloadAct->setToolTip(tr("Read the files again (after the device or another program "
                              "changed them)"));
     connect(reloadAct, &QAction::triggered, this, &MainWindow::reload);
+    syncAct_ = new QAction(tr("&Sync with Card…"), this);
+    syncAct_->setShortcut(QKeySequence(tr("Ctrl+Shift+S")));
+    syncAct_->setToolTip(tr("Copy changes both ways between this folder (the copy on the PC) "
+                            "and the device's card"));
+    syncAct_->setEnabled(false);
+    connect(syncAct_, &QAction::triggered, this, [this] { syncWithCard(); });
     auto *quit = new QAction(tr("&Quit"), this);
     quit->setShortcut(QKeySequence::Quit);
     connect(quit, &QAction::triggered, this, &QWidget::close);
@@ -61,6 +71,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     file->addAction(open);
     file->addAction(reloadAct);
     file->addSeparator();
+    file->addAction(syncAct_);
+    file->addSeparator();
     file->addAction(quit);
     menuBar()->addMenu(tr("&Help"))->addAction(about);
     QToolBar *tb = addToolBar(tr("Main"));
@@ -68,6 +80,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     tb->setMovable(false);
     tb->addAction(open);
     tb->addAction(reloadAct);
+    tb->addAction(syncAct_);
 
     connect(tabs_, &QTabWidget::currentChanged, this, &MainWindow::tabChanged);
     statusBar()->showMessage(tr("Open a card (or a folder holding its PDA folder) to begin."));
@@ -106,9 +119,123 @@ bool MainWindow::openCard(const QString &folder, bool ask)
     QSettings().setValue("card/last", Card::instance().root());
     setWindowTitle(tr("%1 — Almanac Desktop").arg(Card::instance().root()));
     tabs_->setEnabled(true);
+    syncAct_->setEnabled(true);
     lastTab_ = tabs_->currentIndex();
     static_cast<Tab *>(tabs_->currentWidget())->activate(true);
     return true;
+}
+
+bool MainWindow::leaveTab()
+{
+    return lastTab_ < 0 || static_cast<Tab *>(tabs_->widget(lastTab_))->leave();
+}
+
+void MainWindow::syncWithCard(const QString &cardArg)
+{
+    Card &c = Card::instance();
+    if (!c.isOpen() || !leaveTab()) {
+        return;
+    }
+    QSettings s;
+    QString card = cardArg;
+    if (card.isEmpty()) {
+        card = QFileDialog::getExistingDirectory(
+            this, tr("Sync with which card? (the card, or the folder that holds its PDA folder)"),
+            s.value("sync/card").toString());
+        if (card.isEmpty()) {
+            return;
+        }
+    }
+    QString cardRoot = Card::findRoot(card);
+    if (cardRoot.isEmpty()) {
+        QMessageBox::warning(this, tr("Sync"),
+                             tr("%1 has no Almanac data (no PDA folder). Choose the device's "
+                                "card.")
+                                 .arg(card));
+        return;
+    }
+    if (QDir(cardRoot).canonicalPath() == QDir(c.root()).canonicalPath()) {
+        QMessageBox::warning(this, tr("Sync"),
+                             tr("That is the folder open here. Sync copies changes between "
+                                "a folder on the PC (open one with File ▸ Open) and the card."));
+        return;
+    }
+    s.setValue("sync/card", cardRoot);
+
+    // One sync state per PC copy, in the app's own folder (nothing extra on the card).
+    QString key = QCryptographicHash::hash(QDir(c.root()).canonicalPath().toUtf8(),
+                                           QCryptographicHash::Sha1)
+                      .toHex()
+                      .left(16);
+    QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) +
+                   "/sync/" + key + ".tsv";
+    Sync sync(c.root(), cardRoot, base);
+    bool merge = sync.firstSync();
+    if (!merge) {
+        QStringList odd = sync.unfamiliarKinds();
+        if (!odd.isEmpty()) {
+            QMessageBox box(QMessageBox::Question, tr("Sync"),
+                            tr("This card does not look like the one synced last time (%1). "
+                               "It may be another card, or one restored from an old backup.")
+                                .arg(odd.join(", ")),
+                            QMessageBox::NoButton, this);
+            box.setInformativeText(tr("<b>Merge</b> copies what is missing on each side and "
+                                      "deletes nothing. <b>Sync</b> also deletes, on the PC, "
+                                      "what is no longer on the card."));
+            QPushButton *mergeBtn = box.addButton(tr("Merge"), QMessageBox::AcceptRole);
+            QPushButton *syncBtn = box.addButton(tr("Sync"), QMessageBox::DestructiveRole);
+            box.addButton(QMessageBox::Cancel);
+            box.setDefaultButton(mergeBtn);
+            box.exec();
+            if (box.clickedButton() != mergeBtn && box.clickedButton() != syncBtn) {
+                static_cast<Tab *>(tabs_->currentWidget())->activate(true);
+                return;
+            }
+            merge = box.clickedButton() == mergeBtn;
+        }
+    }
+
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    SyncResult r = sync.run(merge);
+    QApplication::restoreOverrideCursor();
+    static_cast<Tab *>(tabs_->currentWidget())->activate(true);
+
+    QString summary;
+    if (r.changes() == 0) {
+        summary = tr("Everything was already the same on both sides.");
+    } else {
+        QStringList parts;
+        if (r.toCard) {
+            parts << tr("Copied to the card: %1").arg(r.toCard);
+        }
+        if (r.toPc) {
+            parts << tr("Copied to the PC: %1").arg(r.toPc);
+        }
+        if (r.deletedCard) {
+            parts << tr("Deleted on the card: %1").arg(r.deletedCard);
+        }
+        if (r.deletedPc) {
+            parts << tr("Deleted on the PC: %1").arg(r.deletedPc);
+        }
+        if (r.conflicts) {
+            parts << tr("Changed on both sides, both versions kept: %1").arg(r.conflicts);
+        }
+        summary = parts.join("\n");
+    }
+    statusBar()->showMessage(tr("Synced with %1.").arg(cardRoot));
+    QMessageBox *box = new QMessageBox(r.ok() ? QMessageBox::Information : QMessageBox::Warning,
+                                       tr("Sync"),
+                                       (merge ? tr("Merged with the card.") : tr("Synced with the card.")) +
+                                           "\n\n" + summary,
+                                       QMessageBox::Ok, this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    if (!r.ok()) {
+        box->setInformativeText(tr("Some data could not be synced:\n") + r.errors.join("\n"));
+    }
+    if (!r.log.isEmpty()) {
+        box->setDetailedText(r.log.join("\n"));
+    }
+    box->open();
 }
 
 void MainWindow::chooseCard()

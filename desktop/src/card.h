@@ -46,6 +46,10 @@ class Card
         return current_;
     }
 
+    // Points the device code at another folder holding PDA/ (empty: back to the open
+    // card) for a sync, which works on two folders in turn. Unloads the data set.
+    void useFolder(const QString &root);
+
     // Folder (holding PDA/) for `path`, or empty if it has none.
     static QString findRoot(const QString &path);
 

@@ -23,8 +23,31 @@ were, damaged files are shown read-only and never overwritten, and each change g
 change time (`docs/decisions.md`, 2026-11-24). Just opening and browsing a card changes
 nothing.
 
-Planned (CLAUDE.md, Phase 11): two-way sync between the card and a copy on the PC
-(keeping both versions on a conflict), backup and restore, installing Lua apps and
+## Sync with the card
+
+Keep a copy of the data on the PC (any folder: open it with File ▸ Open; a new folder is
+offered a fresh `PDA/` folder), work on it, and use **File ▸ Sync with Card**
+(Ctrl+Shift+S) with the device's card mounted (USB sync, or a card reader). Changes go
+both ways (`src/sync.cpp`):
+
+- Records are matched by their stable IDs (contacts and events by UID, to-dos by `"id"`,
+  memos by file name). Records without an ID are given one first, on each side.
+- A record changed or added on one side is copied to the other; one deleted on one side
+  and untouched on the other is deleted there too; one deleted on one side but changed on
+  the other comes back.
+- A record changed on **both** sides is kept twice: the card's version keeps its ID, the
+  PC's becomes a new record (a new ID; a memo `NNNN-pc.md`) on both sides. Nothing is
+  ever thrown away by a conflict.
+- The first sync of a PC copy is a **merge**: nothing is deleted. If the card later has
+  less than half of the records the last sync left on it (another card, or an old
+  backup), the app asks whether to merge or sync.
+- Records go through the device's own code (a repeating event travels with its moved
+  dates), so the parts a record has that the device does not understand are kept. A file
+  the device would show read-only (damaged) is left alone on both sides and reported.
+- The sync state (a checksum of each side's copy of every record) is kept in the app's
+  own data folder, one file per PC copy: nothing extra is written to the card.
+
+Planned (CLAUDE.md, Phase 11): backup and restore, installing Lua apps and
 firmware updates, Bluetooth sync (PDA Link), import and export for other programs.
 
 ## Building
@@ -38,8 +61,9 @@ cmake -S desktop -B build-desktop -G Ninja && cmake --build build-desktop
 ctest --test-dir build-desktop --output-on-failure
 ```
 
-`--screenshot FILE --tab N` (with `QT_QPA_PLATFORM=offscreen`) saves the window and quits,
-for checking it without a screen.
+`--screenshot FILE --tab N` (with `QT_QPA_PLATFORM=offscreen`) saves the window (or the
+dialog on top) and quits, for checking it without a screen; `--sync CARD` syncs the open
+folder with CARD first.
 
 ## How it is put together
 

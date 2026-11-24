@@ -24,6 +24,8 @@ int main(int argc, char **argv)
     QCommandLineOption shot("screenshot", QApplication::tr("Save the window as FILE and quit."),
                             "FILE");
     QCommandLineOption tab("tab", QApplication::tr("Show tab N (0-3) first."), "N");
+    QCommandLineOption syncOpt("sync", QApplication::tr("Sync with the card CARD first."), "CARD");
+    args.addOption(syncOpt);
     args.addOption(shot);
     args.addOption(tab);
     args.process(app);
@@ -44,9 +46,13 @@ int main(int argc, char **argv)
             tabs->setCurrentIndex(args.value(tab).toInt());
         }
     }
+    if (args.isSet(syncOpt)) {
+        w.syncWithCard(args.value(syncOpt));
+    }
     if (args.isSet(shot)) {
         QTimer::singleShot(300, &w, [&] {
-            w.grab().save(args.value(shot));
+            QWidget *top = QApplication::activeModalWidget();
+            (top ? top : &w)->grab().save(args.value(shot));
             app.quit();
         });
     }
