@@ -932,3 +932,12 @@ A to Z as the default. Built (`apps/launcher/launcher.c`, `launcher_cat.c`,
 - The category shown and the order are system settings (`launch.cat`, `launch.sort`).
 - 29 launcher reference images changed for the A-Z order and the popup; six test scripts
   that opened apps by tapping launcher positions now use `app NAME`.
+
+## 2026-11-24 — PDA Link: memos carry their private mark
+
+`get` of a memo used to leave out the `<!-- private -->` line and `put` kept the
+memo's old private setting, so a private memo synced to Almanac Desktop over Bluetooth
+arrived as an ordinary one. Memos now travel as in the file (docs/link.md says items are
+in the card's formats): `get` starts a private memo with the mark line, and `put` makes
+the memo private exactly when the text starts with it. Clients that pass memos through
+unchanged (the Web Bluetooth page) keep private memos private.

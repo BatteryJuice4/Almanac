@@ -113,7 +113,7 @@ below is still a position, used only within one session:
 
 | kind | body | id |
 |---|---|---|
-| `memo` | the memo's Markdown | its file name (`0003.md`); stable |
+| `memo` | the memo's Markdown, without the file's final newline; a private memo starts with the line `<!-- private -->` as in the file, and a `put` without it saves the memo as not private | its file name (`0003.md`); stable |
 | `contact` | one vCard | its position in `contacts.vcf` |
 | `event` | an iCalendar object (`VCALENDAR` with the event, its `VTIMEZONE` and moved dates) | its position in `datebook.ics` |
 | `todo` | one JSON object as in `todo.json` | its position in the (sorted) list |

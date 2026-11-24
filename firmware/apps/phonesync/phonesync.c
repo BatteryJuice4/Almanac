@@ -289,9 +289,19 @@ static int do_get(int k, int i, uint8_t *buf, int cap)
     char *out = (char *)buf + BODY_AT;
     int room = cap - BODY_AT, n;
     switch (k) {
-    case K_MEMO:
-        n = memo_db_read(i, out, room);
+    case K_MEMO: {
+        /* As in the file: a private memo starts with its mark line (memo_db.h). */
+        static const char mark[] = MEMO_PRIVATE_MARK "\n";
+        const int ml = (int)sizeof(mark) - 1;
+        n = memo_db_read(i, out + ml, room - ml);
+        if (n >= 0 && memo_db_private(i)) {
+            memcpy(out, mark, (size_t)ml);
+            n += ml;
+        } else if (n >= 0) {
+            memmove(out, out + ml, (size_t)n);
+        }
         break;
+    }
     case K_CONTACT:
         n = addr_db_export(i, out, room);
         break;
@@ -322,7 +332,21 @@ static int do_store(int k, int at, const char *body, int len)
         }
         memcpy(text, body, (size_t)len);
         text[len] = '\0';
-        return memo_db_save(at, text);
+        /* Private if it starts with the mark line, as in the file (memo_db.h). */
+        size_t ml = strlen(MEMO_PRIVATE_MARK);
+        char *t = text;
+        bool priv = false;
+        if (!strncmp(t, MEMO_PRIVATE_MARK, ml)) {
+            char *q = t + ml;
+            while (*q == ' ' || *q == '\t' || *q == '\r') {
+                q++;
+            }
+            if (*q == '\n' || !*q) {
+                priv = true;
+                t = *q ? q + 1 : q;
+            }
+        }
+        return memo_db_save_ex(at, t, priv);
     }
     case K_CONTACT:
         if (at >= 0) {

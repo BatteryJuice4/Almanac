@@ -119,6 +119,12 @@ assert.equal(await link.get("memo", lid), long);
 const mid = (await link.put("memo", "y".repeat(5000))).id; // over the old 4 KB memo limit
 assert.equal((await link.get("memo", mid)).length, 5000);
 await assert.rejects(link.put("memo", "y".repeat(9000)), e => e.code === "too-big"); // > 8 KB
+// A private memo carries its mark line both ways, as in the file
+const pid = (await link.put("memo", "<!-- private -->\nSecret\nline")).id;
+assert.equal(await link.get("memo", pid), "<!-- private -->\nSecret\nline");
+assert.equal(readFileSync(join(dataDir, "sd/PDA/memos", pid), "utf8"), "<!-- private -->\nSecret\nline\n");
+await link.put("memo", "Not secret", pid, (await link.list("memo")).rev); // no mark: not private
+assert.equal(await link.get("memo", pid), "Not secret");
 
 // Events: long titles, so list() has to follow "more:"
 const summary = "Meeting about the quarterly planning of the garden committee, room 4";
