@@ -29,7 +29,56 @@ sim_config_t g_sim = {.zoom = 0};
 
 /* ---- Panel ----------------------------------------------------------------------------- */
 
-static uint32_t s_panel[HAL_LCD_WIDTH * HAL_LCD_HEIGHT];
+static uint32_t s_panel[HAL_LCD_MAX_WIDTH * HAL_LCD_MAX_HEIGHT];
+
+/* The panels a device can have (docs/display.md), portrait, with their physical size for
+ * --true-size. */
+typedef struct {
+    hal_lcd_info_t info;
+    float w_mm, h_mm; /* active area, portrait */
+    const char *source;
+} sim_panel_t;
+
+static const sim_panel_t s_panels[] = {
+    /* 400 x 240 on 58.8 x 35.28 mm, 0.147 mm pixels (JDI's MIP lineup sheet). */
+    {{"jdi027", 240, 400, 147, true}, 35.28f, 58.8f, "JDI LPM027M128C, 2.7\" 8-color"},
+    /* 320 x 240 on 90.8 x 68.4 mm (Sharp's spec), about 0.284 mm pixels. */
+    {{"ls044", 240, 320, 284, false}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
+};
+
+static const sim_panel_t *cur_panel(void)
+{
+    for (size_t i = 0; i < sizeof(s_panels) / sizeof(s_panels[0]); i++) {
+        if (g_sim.panel == &s_panels[i].info) {
+            return &s_panels[i];
+        }
+    }
+    return &s_panels[0];
+}
+
+bool sim_set_panel(const char *name)
+{
+    for (size_t i = 0; i < sizeof(s_panels) / sizeof(s_panels[0]); i++) {
+        if (!strcmp(name, s_panels[i].info.name)) {
+            g_sim.panel = &s_panels[i].info;
+            return true;
+        }
+    }
+    return false;
+}
+
+const char *sim_panel_names(void)
+{
+    return "jdi027 (2.7\" color, the default), ls044 (4.4\" mono)";
+}
+
+const hal_lcd_info_t *hal_lcd_info(void)
+{
+    return &cur_panel()->info;
+}
+
+#define PANEL_W (cur_panel()->info.width)
+#define PANEL_H (cur_panel()->info.height)
 static bool s_panel_color;
 static bool s_panel_changed;
 
@@ -65,7 +114,7 @@ bool sim_panel_color_mode(void)
 
 bool hal_lcd_init(void)
 {
-    for (int i = 0; i < HAL_LCD_WIDTH * HAL_LCD_HEIGHT; i++) {
+    for (int i = 0; i < PANEL_W * PANEL_H; i++) {
         s_panel[i] = 0xFFFFFF;
     }
     s_panel_changed = true;
@@ -79,7 +128,7 @@ bool hal_lcd_present(void)
 
 void hal_lcd_set_mode(hal_lcd_mode_t mode)
 {
-    s_panel_color = (mode == HAL_LCD_MODE_COLOR);
+    s_panel_color = (mode == HAL_LCD_MODE_COLOR) && hal_lcd_info()->color;
 }
 
 static void window_present(void);
@@ -87,9 +136,9 @@ static void window_present(void);
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
 {
     for (int y = y0; y <= y1; y++) {
-        const uint8_t *row = fb + (size_t)y * HAL_LCD_WIDTH / 2;
-        uint32_t *out = s_panel + (size_t)y * HAL_LCD_WIDTH;
-        for (int x = 0; x < HAL_LCD_WIDTH; x++) {
+        const uint8_t *row = fb + (size_t)y * PANEL_W / 2;
+        uint32_t *out = s_panel + (size_t)y * PANEL_W;
+        for (int x = 0; x < PANEL_W; x++) {
             uint8_t b = row[x >> 1];
             ui_color_t c = (x & 1) ? (b >> 4) : (b & 0x0F);
             out[x] = ui_color_rgb(ui_color_resolve(c, s_panel_color));
@@ -128,7 +177,7 @@ void *hal_app_heap(size_t *size)
 
 void *hal_ui_save_area(size_t *size)
 {
-    static uint8_t area[UI_APP_AREA_H * UI_FB_WIDTH / 2];
+    static uint8_t area[UI_APP_AREA_H * HAL_LCD_MAX_WIDTH / 2];
     *size = sizeof(area);
     return area;
 }
@@ -223,11 +272,10 @@ static void update_title(void)
     SDL_SetWindowTitle(s_window, title);
 }
 
-/* The JDI LPM027M128C: 400 x 240 pixels on 58.8 x 35.28 mm, 0.147 mm square pixels
- * (172.8 ppi; JDI's MIP lineup sheet, confirm with the panel's own datasheet). */
-#define PANEL_PPI     172.8f
-#define PANEL_W_MM    35.28f /* portrait */
-#define PANEL_H_MM    58.8f
+/* Physical sizes: s_panels[] above (confirm with each panel's own datasheet). */
+#define PANEL_PPI  (25400.0f / cur_panel()->info.pitch_um)
+#define PANEL_W_MM (cur_panel()->w_mm)
+#define PANEL_H_MM (cur_panel()->h_mm)
 
 static float true_size_zoom(void)
 {
@@ -245,6 +293,7 @@ static float true_size_zoom(void)
     }
     float zoom = ppi / PANEL_PPI;
     LOG_I(TAG, "true size: monitor %.0f ppi from %s, zoom %.3f", ppi, from, zoom);
+    LOG_I(TAG, "panel: %s", cur_panel()->source);
     LOG_I(TAG, "the panel should measure %.1f mm wide x %.1f mm tall; hold a ruler to it",
           PANEL_W_MM, PANEL_H_MM);
     return zoom;
@@ -263,7 +312,7 @@ bool sim_window_open(void)
         SDL_Rect r;
         zoom = 2;
         if (SDL_GetDisplayUsableBounds(0, &r) == 0) {
-            float fit = (r.h - 60) / (float)HAL_LCD_HEIGHT; /* room for the title bar */
+            float fit = (r.h - 60) / (float)PANEL_H; /* room for the title bar */
             zoom = fit < zoom ? (fit < 1 ? 1 : fit) : zoom;
         }
     }
@@ -275,8 +324,7 @@ bool sim_window_open(void)
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
     }
     s_window = SDL_CreateWindow("Almanac sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                (int)(HAL_LCD_WIDTH * zoom + 0.5f),
-                                (int)(HAL_LCD_HEIGHT * zoom + 0.5f),
+                                (int)(PANEL_W * zoom + 0.5f), (int)(PANEL_H * zoom + 0.5f),
                                 g_sim.true_size ? 0 : SDL_WINDOW_RESIZABLE);
     if (!s_window) {
         LOG_E(TAG, "SDL_CreateWindow: %s", SDL_GetError());
@@ -287,9 +335,9 @@ bool sim_window_open(void)
         LOG_E(TAG, "SDL_CreateRenderer: %s", SDL_GetError());
         return false;
     }
-    SDL_RenderSetLogicalSize(s_renderer, HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    SDL_RenderSetLogicalSize(s_renderer, PANEL_W, PANEL_H);
     s_texture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING,
-                                  HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+                                  PANEL_W, PANEL_H);
     s_wake_event_type = SDL_RegisterEvents(1);
     update_title();
     return true;
@@ -319,7 +367,7 @@ static void window_present(void)
     if (!s_window || !s_panel_changed) {
         return;
     }
-    SDL_UpdateTexture(s_texture, NULL, s_panel, HAL_LCD_WIDTH * (int)sizeof(uint32_t));
+    SDL_UpdateTexture(s_texture, NULL, s_panel, PANEL_W * (int)sizeof(uint32_t));
     SDL_RenderClear(s_renderer);
     SDL_RenderCopy(s_renderer, s_texture, NULL, NULL);
     SDL_RenderPresent(s_renderer);
@@ -344,7 +392,7 @@ void sim_set_backlight(int pct)
 
 bool sim_screenshot(const char *path)
 {
-    bool ok = sim_png_write(path, s_panel, HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    bool ok = sim_png_write(path, s_panel, PANEL_W, PANEL_H);
     if (ok) {
         LOG_I(TAG, "screenshot -> %s", path);
     } else {
@@ -362,8 +410,8 @@ static void mouse_to_screen(int wx, int wy, int *x, int *y)
 {
     /* Window coordinates -> panel pixels; SDL_RenderSetLogicalSize already maps mouse
      * coordinates to the logical size. */
-    *x = wx < 0 ? 0 : (wx >= HAL_LCD_WIDTH ? HAL_LCD_WIDTH - 1 : wx);
-    *y = wy < 0 ? 0 : (wy >= HAL_LCD_HEIGHT ? HAL_LCD_HEIGHT - 1 : wy);
+    *x = wx < 0 ? 0 : (wx >= PANEL_W ? PANEL_W - 1 : wx);
+    *y = wy < 0 ? 0 : (wy >= PANEL_H ? PANEL_H - 1 : wy);
 }
 
 static evt_key_t map_key(SDL_Keycode k)

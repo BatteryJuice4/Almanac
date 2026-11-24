@@ -1,0 +1,35 @@
+# panel: ls044
+# The 4.4" Sharp LS044Q7DH01 (240x320 portrait): the compact silkscreen (Home/Menu left,
+# Calc/Find right, writing area between), handwriting, the keyboard across the whole
+# silkscreen, its keys and soft buttons, and Settings without the Color choice (a mono
+# panel: one run, as color mode does not exist on it).
+settime 2026-11-24T09:30
+wait 100
+check ls044_launcher
+app memo
+wait 100
+tap 30 228                  # New
+wait 100
+write Hi 42
+wait 50
+check ls044_written
+tap 60 300                  # abc: the keyboard
+wait 50
+check ls044_kbd
+tap 17 289                  # Shift
+tap 70 289                  # x -> X
+tap 105 270                 # g
+tap 220 309                 # Hide
+wait 50
+check ls044_typed
+key menu                    # still the soft buttons once it is hidden
+wait 50
+check ls044_menu
+tap 120 120
+wait 50
+tap 220 260                 # Calc soft button
+wait 100
+check ls044_calc
+app settings
+wait 100
+check ls044_settings

@@ -35,6 +35,15 @@ void hal_pico_set_ui_task(void *task)
 
 /* ---- Display (driver arrives in Phase 1) ----------------------------------------------- */
 
+/* The panel this build is for (docs/display.md). A board setting will pick it when there
+ * is more than one board; today every board has the 2.7" JDI LPM027M128C. */
+static const hal_lcd_info_t s_lcd = {"jdi027", 240, 400, 147, true};
+
+const hal_lcd_info_t *hal_lcd_info(void)
+{
+    return &s_lcd;
+}
+
 bool hal_lcd_init(void)
 {
     /* The JDI panel is write-only over SPI, so it cannot be probed. Until the driver
@@ -76,7 +85,7 @@ uint64_t hal_time_ms(void)
  */
 #define APP_HEAP_BYTES (2u * 1024u * 1024u)
 #define LUA_HEAP_BYTES (2u * 1024u * 1024u)
-#define UI_SAVE_BYTES  (UI_APP_AREA_H * UI_FB_WIDTH / 2u)
+#define UI_SAVE_BYTES  (UI_APP_AREA_H * HAL_LCD_MAX_WIDTH / 2u)
 
 /* True if all of [p, p + n) is in PSRAM that answered at boot. */
 static bool psram_ok(const void *p, size_t n)

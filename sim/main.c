@@ -33,8 +33,9 @@ static void usage(const char *argv0)
         "  --app NAME            first app to run (default launcher)\n"
         "  --color               start in color mode (default: the saved setting)\n"
         "  --zoom N              window scale, e.g. 1.5 (default: 2, or less to fit the screen)\n"
-        "  --true-size           show the panel at its real size (58.8 x 35.3 mm, 2.7\")\n"
+        "  --true-size           show the panel at its real physical size\n"
         "  --ppi N               your monitor's pixels per inch, for --true-size\n"
+        "  --panel NAME          the screen: jdi027 (2.7\" color, default) or ls044 (4.4\" mono)\n"
         "  --ref-dir DIR         reference images for 'check' (default %s)\n"
         "  --out-dir DIR         where failing 'check' images go (default .)\n"
         "  --update-refs         'check' overwrites references instead of comparing\n"
@@ -84,6 +85,7 @@ int main(int argc, char **argv)
         {"zoom", required_argument, 0, 'z'},
         {"true-size", no_argument, 0, 'T'},
         {"ppi", required_argument, 0, 'P'},
+        {"panel", required_argument, 0, 'N'},
         {"ref-dir", required_argument, 0, 'r'},
         {"out-dir", required_argument, 0, 'O'},
         {"update-refs", no_argument, 0, 'U'},
@@ -137,6 +139,12 @@ int main(int argc, char **argv)
             g_sim.ppi = (float)atof(optarg);
             if (g_sim.ppi < 50 || g_sim.ppi > 600) {
                 fprintf(stderr, "--ppi: use your monitor's pixels per inch, e.g. 135\n");
+                return 2;
+            }
+            break;
+        case 'N':
+            if (!sim_set_panel(optarg)) {
+                fprintf(stderr, "--panel: one of %s\n", sim_panel_names());
                 return 2;
             }
             break;

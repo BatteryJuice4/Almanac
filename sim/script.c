@@ -31,6 +31,7 @@
 #include "ui/color.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
+#include "ui/silk.h"
 #include "ui/stroke.h"
 #include "ui/theme.h"
 
@@ -188,7 +189,7 @@ static void cmd_check(const char *name)
     const uint32_t *panel = sim_panel_pixels();
 
     if (g_sim.update_refs) {
-        if (sim_png_write(ref, panel, HAL_LCD_WIDTH, HAL_LCD_HEIGHT)) {
+        if (sim_png_write(ref, panel, hal_lcd_info()->width, hal_lcd_info()->height)) {
             LOG_I(TAG, "updated reference %s (review it before committing)", ref);
         } else {
             fail("could not write reference %s", ref);
@@ -199,7 +200,7 @@ static void cmd_check(const char *name)
     int w = 0, h = 0;
     uint32_t *img = sim_png_read(ref, &w, &h);
     int diff = -1;
-    if (img && w == HAL_LCD_WIDTH && h == HAL_LCD_HEIGHT) {
+    if (img && w == hal_lcd_info()->width && h == hal_lcd_info()->height) {
         diff = 0;
         for (int i = 0; i < w * h; i++) {
             diff += (img[i] & 0xFFFFFF) != (panel[i] & 0xFFFFFF);
@@ -213,7 +214,7 @@ static void cmd_check(const char *name)
     }
     char actual[1024];
     path_join(actual, sizeof(actual), g_sim.out_dir, name, ".actual.png");
-    sim_png_write(actual, panel, HAL_LCD_WIDTH, HAL_LCD_HEIGHT);
+    sim_png_write(actual, panel, hal_lcd_info()->width, hal_lcd_info()->height);
     if (diff < 0) {
         fail("check: missing or wrong-size reference %s (run with --update-refs)", ref);
     } else {
@@ -266,7 +267,13 @@ static script_result_t write_next(void)
         return SCRIPT_CONTINUE;
     }
     if (c >= 'A' && c <= 'Z' && !s_write_shifted) {
-        ui_pt_t up[] = {{60, 385}, {60, 340}, {61, 295}}; /* shift: a line up */
+        /* Shift: a line up. Positions scale with the writing area (ui/silk.h); on the
+         * 2.7" panel these are (60,385) (60,340) (61,295). */
+        ui_rect_t wa = ui_silk_write_rect();
+        int sx = wa.x + (ui_silk_divider_x() - wa.x) * 56 / 140;
+        ui_pt_t up[] = {{(int16_t)sx, (int16_t)(wa.y + wa.h * 107 / 118)},
+                        {(int16_t)sx, (int16_t)(wa.y + wa.h * 62 / 118)},
+                        {(int16_t)(sx + 1), (int16_t)(wa.y + wa.h * 17 / 118)}};
         post_points(up, 3);
         s_write_shifted = true;
         return SCRIPT_POSTED;
@@ -275,7 +282,13 @@ static script_result_t write_next(void)
     s_write_pos++;
     bool numbers = c >= '0' && c <= '9';
     int ch = (c >= 'A' && c <= 'Z') ? c - 'A' + 'a' : (unsigned char)c;
-    ui_rect_t r = numbers ? ui_rect(162, 292, 56, 80) : ui_rect(28, 292, 72, 80);
+    /* The glyph's box in its half of the writing area; on the 2.7" panel letters go in
+     * (28,292,72,80) and numbers in (162,292,56,80). */
+    ui_rect_t wa = ui_silk_write_rect();
+    int div = ui_silk_divider_x(), left = div - wa.x, right = wa.x + wa.w - div;
+    int gy = wa.y + wa.h * 14 / 118, gh = wa.h * 80 / 118;
+    ui_rect_t r = numbers ? ui_rect(div + right * 18 / 92, gy, right * 56 / 92, gh)
+                          : ui_rect(wa.x + left * 24 / 140, gy, left * 72 / 140, gh);
     ui_pt_t p[128];
     int n = ui_stroke_render(ch, numbers, r, p, 128);
     if (n == 0) {
@@ -838,11 +851,12 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "expect_pixel") == 0 && argc == 4 && parse_xy(argv + 1, &x, &y)) {
         int want = parse_color(argv[3]);
-        if (want < 0 || x < 0 || y < 0 || x >= HAL_LCD_WIDTH || y >= HAL_LCD_HEIGHT) {
+        if (want < 0 || x < 0 || y < 0 || x >= hal_lcd_info()->width ||
+            y >= hal_lcd_info()->height) {
             fail("bad expect_pixel arguments near '%s'", argv[3]);
             return SCRIPT_CONTINUE;
         }
-        uint32_t got = sim_panel_pixels()[y * HAL_LCD_WIDTH + x] & 0xFFFFFF;
+        uint32_t got = sim_panel_pixels()[y * hal_lcd_info()->width + x] & 0xFFFFFF;
         if (got != ui_color_rgb((ui_color_t)want)) {
             char msg[96];
             snprintf(msg, sizeof(msg), "expect_pixel %d,%d: want %s, got #%06X", x, y, argv[3],

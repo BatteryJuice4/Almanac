@@ -460,7 +460,7 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
 void ui_form_draw(ui_form_t *f)
 {
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
     if (f->title) {
         ui_draw_title(f->title);
     }
@@ -888,8 +888,8 @@ static void popup_open(ui_form_t *f, ui_widget_t *w)
     }
     width += 18;
     int x = w->r.x;
-    if (x + width > UI_FB_WIDTH - 2) {
-        x = UI_FB_WIDTH - 2 - width;
+    if (x + width > ui_fb_width() - 2) {
+        x = ui_fb_width() - 2 - width;
     }
     int choice = ui_popup_list(l, ui_rect(x < 0 ? 0 : x, w->r.y, width, 0), 10);
     if (choice >= 0) {

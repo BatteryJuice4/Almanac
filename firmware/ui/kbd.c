@@ -16,10 +16,18 @@ typedef struct {
 
 #define ROWS      4
 #define ROW_UNITS 20
-#define KEY_H     29
-#define KB_X      (UI_SILK_WRITE_X + 1)
-#define KB_Y      (UI_SILK_WRITE_Y + 1)
-#define UNIT_W    23 /* pixels per half unit x 2 = one key */
+
+/* Key size from the room the silkscreen gives (ui_silk_kbd_rect()): 23 x 29 pixels in the
+ * 2.7" panel's writing area, 23 x 19 across the 4.4" panel's whole silkscreen. */
+typedef struct {
+    int x, y, unit_w, key_h; /* unit_w: pixels per key (two half units) */
+} kbd_geom_t;
+
+static kbd_geom_t geom(void)
+{
+    ui_rect_t r = ui_silk_kbd_rect();
+    return (kbd_geom_t){r.x + 1, r.y + 1, (r.w - 2) / (ROW_UNITS / 2), (r.h - 2) / ROWS};
+}
 
 #define K(l, c) {l, c, 2}
 
@@ -67,9 +75,10 @@ static ui_rect_t key_rect(int row, int col)
     for (int i = 0; i < col; i++) {
         units += k[i].width;
     }
-    int x0 = KB_X + units * UNIT_W / 2;
-    int x1 = KB_X + (units + k[col].width) * UNIT_W / 2;
-    return ui_rect(x0, KB_Y + row * KEY_H, x1 - x0, KEY_H);
+    kbd_geom_t g = geom();
+    int x0 = g.x + units * g.unit_w / 2;
+    int x1 = g.x + (units + k[col].width) * g.unit_w / 2;
+    return ui_rect(x0, g.y + row * g.key_h, x1 - x0, g.key_h);
 }
 
 static int row_len(int row)
@@ -119,8 +128,8 @@ void ui_kbd_draw(void)
     }
     ui_rect_t old = ui_fb_get_clip();
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(UI_SILK_WRITE_X, UI_SILK_WRITE_Y, UI_SILK_WRITE_W, UI_SILK_WRITE_H,
-                    ui_role(UI_ROLE_SILK_BG));
+    ui_rect_t kb = ui_silk_kbd_rect();
+    ui_fb_fill_rect(kb.x, kb.y, kb.w, kb.h, ui_role(UI_ROLE_SILK_BG));
     for (int r = 0; r < ROWS; r++) {
         for (int c = 0; c < row_len(r); c++) {
             draw_key(r, c, false);

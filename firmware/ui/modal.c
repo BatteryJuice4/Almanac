@@ -171,8 +171,8 @@ static ui_rect_t menu_pull_rect(const ui_menubar_t *mb, int index)
     }
     w += 2 * MENU_PAD;
     int x = menu_title_x(mb, index) - 2;
-    if (x + w > UI_FB_WIDTH - 2) {
-        x = UI_FB_WIDTH - 2 - w;
+    if (x + w > ui_fb_width() - 2) {
+        x = ui_fb_width() - 2 - w;
     }
     return ui_rect(x < 0 ? 0 : x, MENU_BAR_H - 1, w, h);
 }
@@ -209,7 +209,7 @@ static void menu_draw_item(const ui_menu_t *m, int i, ui_rect_t pr, bool hilite)
 static void menu_draw(const ui_menubar_t *mb, int open, int hilite)
 {
     /* Bar. */
-    ui_rect_t bar = {0, 0, UI_FB_WIDTH, MENU_BAR_H};
+    ui_rect_t bar = {0, 0, ui_fb_width(), MENU_BAR_H};
     ui_fb_fill_rect(bar.x, bar.y, bar.w, bar.h, ui_role(UI_ROLE_MENU_BG));
     ui_fb_rect(bar.x, bar.y, bar.w, bar.h, ui_role(UI_ROLE_MENU_FRAME));
     for (int i = 0; i < mb->count; i++) {
@@ -413,7 +413,7 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
         }
     }
 
-    int w = UI_FB_WIDTH - 2 * ALERT_MARGIN;
+    int w = ui_fb_width() - 2 * ALERT_MARGIN;
     int text_x = ALERT_MARGIN + 10 + ALERT_ICON + 10;
     int text_w = ALERT_MARGIN + w - 8 - text_x;
     int lines = ui_text_wrap(&ui_font_std, message ? message : "", text_w, NULL, NULL);
@@ -503,7 +503,7 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
         shown = stars;
     }
     int h = ALERT_TITLE_H + 8 + 14 + 10 + ALERT_BTN_H + 8;
-    ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, UI_FB_WIDTH - 2 * ALERT_MARGIN,
+    ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, ui_fb_width() - 2 * ALERT_MARGIN,
                    h};
     bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
     ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));

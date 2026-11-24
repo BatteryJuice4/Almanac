@@ -11,7 +11,7 @@ int main(void)
     ui_fb_flush();
     CHECK_EQ(g_fake_flush_calls, 1);
     CHECK_EQ(g_fake_flush_y0, 0);
-    CHECK_EQ(g_fake_flush_y1, UI_FB_HEIGHT - 1);
+    CHECK_EQ(g_fake_flush_y1, ui_fb_height() - 1);
     CHECK(!ui_fb_is_dirty());
 
     /* Starts white. */
@@ -67,7 +67,7 @@ int main(void)
     CHECK(ui_fb_is_dirty());
     ui_fb_flush();
     CHECK_EQ(g_fake_flush_y0, 0);
-    CHECK_EQ(g_fake_flush_y1, UI_FB_HEIGHT - 1);
+    CHECK_EQ(g_fake_flush_y1, ui_fb_height() - 1);
 
     /* Two separate changes flush as two runs, not everything in between. */
     int calls = g_fake_flush_calls;
@@ -106,8 +106,8 @@ int main(void)
     CHECK_EQ(got.h, 10);
     ui_fb_set_clip(NULL);
     got = ui_fb_get_clip();
-    CHECK_EQ(got.w, UI_FB_WIDTH);
-    CHECK_EQ(got.h, UI_FB_HEIGHT);
+    CHECK_EQ(got.w, ui_fb_width());
+    CHECK_EQ(got.h, ui_fb_height());
 
     /* Rect intersection. */
     ui_rect_t a = {0, 0, 10, 10}, b = {5, 8, 10, 10};

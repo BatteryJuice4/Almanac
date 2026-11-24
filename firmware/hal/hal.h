@@ -21,9 +21,27 @@ extern "C" {
 
 /* ---- Display --------------------------------------------------------------------------- */
 
-/* Portrait orientation of the 400x240 JDI LPM027M128C panel. */
-#define HAL_LCD_WIDTH  240
-#define HAL_LCD_HEIGHT 400
+/*
+ * The panel, always described in the device's portrait orientation. Several panels are
+ * supported (docs/display.md); the board (or the simulator's --panel) picks one, and the
+ * UI sizes itself from hal_lcd_info() at start-up. HAL_LCD_MAX_* bound the framebuffer
+ * that is reserved for it; a board with a bigger panel raises them.
+ */
+#ifndef HAL_LCD_MAX_WIDTH
+#define HAL_LCD_MAX_WIDTH  240
+#define HAL_LCD_MAX_HEIGHT 400
+#endif
+
+typedef struct {
+    const char *name; /* "jdi027", "ls044", ... */
+    int16_t width;    /* pixels, portrait */
+    int16_t height;
+    uint16_t pitch_um; /* pixel pitch in micrometres (sizes for touch targets, fonts) */
+    bool color;        /* false: black and white only (the Color setting is hidden) */
+} hal_lcd_info_t;
+
+/* The panel this device has. Never NULL; valid before hal_lcd_init(). */
+const hal_lcd_info_t *hal_lcd_info(void);
 
 typedef enum {
     HAL_LCD_MODE_MONO = 0, /* black/white only */
@@ -37,8 +55,8 @@ void hal_lcd_set_mode(hal_lcd_mode_t mode);
 
 /*
  * Push rows [y0, y1] (inclusive) of a 4-bit-per-pixel palette framebuffer to the panel.
- * Pixel x of row y lives in byte (y * HAL_LCD_WIDTH + x) / 2; even x in the low nibble.
- * Each nibble is a ui_color_t (see ui/color.h). The driver applies the mono mapping.
+ * Pixel x of row y lives in byte (y * width + x) / 2 (width from hal_lcd_info()); even x in the low
+ * nibble. Each nibble is a ui_color_t (see ui/color.h). The driver applies the mono mapping.
  */
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1);
 

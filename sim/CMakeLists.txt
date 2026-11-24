@@ -81,6 +81,14 @@ file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
 foreach(script ${PDA_UI_SCRIPTS})
     get_filename_component(name ${script} NAME_WE)
     file(STRINGS ${script} first_line LIMIT_COUNT 1)
+    # "# panel: NAME" in the first three lines runs it on that panel (--panel).
+    file(STRINGS ${script} head_lines LIMIT_COUNT 3)
+    set(panel_args)
+    foreach(line ${head_lines})
+        if(line MATCHES "^# panel: ([a-z0-9]+)")
+            set(panel_args --panel ${CMAKE_MATCH_1})
+        endif()
+    endforeach()
     if(first_line MATCHES "^# themes: both")
         set(variants mono color)
     else()
@@ -96,7 +104,7 @@ foreach(script ${PDA_UI_SCRIPTS})
             endif()
         endif()
         add_test(NAME ${test_name}
-                 COMMAND pda-sim --headless --script ${script} ${extra}
+                 COMMAND pda-sim --headless --script ${script} ${extra} ${panel_args}
                          --out-dir ${CMAKE_CURRENT_BINARY_DIR}
                          --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data/${test_name}
                          --clean-data)

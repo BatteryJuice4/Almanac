@@ -6,11 +6,16 @@
 #include "ui/kbd.h"
 #include "ui/stroke.h"
 
-#define BTN_Y   245
+/* Tall layout: a row of buttons, the writing area below. */
+#define BTN_Y   (UI_SILKSCREEN_Y + 5)
 #define BTN_H   28
 #define BTN_W   54
 #define BTN_GAP 4
 #define ICON    14
+/* Compact layout: button columns at the sides. */
+#define COL_W         38
+#define COL_MARGIN    3
+#define COMPACT_BELOW 140 /* rows: fewer than this use the compact layout */
 
 typedef struct {
     evt_key_t key;
@@ -42,9 +47,43 @@ static int s_ink_n;
 static bool s_ink_numbers;
 static uint8_t s_shift; /* 0, 1 = next letter capital, 2 = caps lock */
 
+bool ui_silk_compact(void)
+{
+    return ui_silk_height() < COMPACT_BELOW;
+}
+
 static ui_rect_t button_rect(int i)
 {
+    if (ui_silk_compact()) {
+        int h = (ui_silk_height() - 3 * COL_MARGIN) / 2;
+        int x = i < 2 ? COL_MARGIN : ui_fb_width() - COL_MARGIN - COL_W;
+        return ui_rect(x, UI_SILKSCREEN_Y + COL_MARGIN + (i & 1) * (h + COL_MARGIN), COL_W, h);
+    }
     return ui_rect(4 + i * (BTN_W + BTN_GAP), BTN_Y, BTN_W, BTN_H);
+}
+
+ui_rect_t ui_silk_write_rect(void)
+{
+    if (ui_silk_compact()) {
+        int x = COL_MARGIN + COL_W + COL_MARGIN;
+        return ui_rect(x, UI_SILKSCREEN_Y + COL_MARGIN, ui_fb_width() - 2 * x,
+                       ui_silk_height() - 2 * COL_MARGIN);
+    }
+    return ui_rect(4, UI_SILKSCREEN_Y + 38, ui_fb_width() - 8, ui_silk_height() - 42);
+}
+
+int ui_silk_divider_x(void)
+{
+    ui_rect_t wa = ui_silk_write_rect();
+    return wa.x + wa.w * 140 / 232; /* letters get 60% */
+}
+
+ui_rect_t ui_silk_kbd_rect(void)
+{
+    if (ui_silk_compact()) { /* the whole silkscreen: the keys need the width */
+        return ui_rect(0, UI_SILKSCREEN_Y + 1, ui_fb_width(), ui_silk_height() - 1);
+    }
+    return ui_silk_write_rect();
 }
 
 /* 14x14 soft-button icons, original line art. */
@@ -92,7 +131,13 @@ static void draw_button(int i, bool pressed)
     ui_color_t fg = ui_role(pressed ? UI_ROLE_SILK_BG : UI_ROLE_SILK_INK);
     ui_fill_round_rect(r, 3, bg);
     ui_draw_round_rect(r, 3, ui_role(UI_ROLE_SILK_INK));
+    const ui_font_t *f = &ui_font_small;
+    bool tall_btn = ui_silk_compact(); /* icon above the label */
     int ix = r.x + 7, iy = r.y + (r.h - ICON) / 2;
+    if (tall_btn) {
+        ix = r.x + (r.w - ICON) / 2;
+        iy = r.y + (r.h - ICON - 2 - f->line_height) / 2;
+    }
     switch (s_buttons[i].key) {
     case KEY_HOME:
         icon_home(ix, iy, fg);
@@ -107,8 +152,12 @@ static void draw_button(int i, bool pressed)
         icon_find(ix, iy, fg, bg);
         break;
     }
-    const ui_font_t *f = &ui_font_small;
-    ui_text_draw(f, ix + ICON + 5, ui_text_center_y(f, r.y, r.h), s_buttons[i].label, fg);
+    if (tall_btn) {
+        const char *l = s_buttons[i].label;
+        ui_text_draw(f, r.x + (r.w - ui_text_width(f, l)) / 2, iy + ICON + 2, l, fg);
+    } else {
+        ui_text_draw(f, ix + ICON + 5, ui_text_center_y(f, r.y, r.h), s_buttons[i].label, fg);
+    }
 }
 
 void ui_silk_draw(void)
@@ -116,22 +165,21 @@ void ui_silk_draw(void)
     ui_rect_t old = ui_fb_get_clip();
     ui_fb_set_clip(NULL);
     ui_color_t ink = ui_role(UI_ROLE_SILK_INK);
-    ui_fb_fill_rect(0, UI_SILKSCREEN_Y, UI_FB_WIDTH, UI_SILKSCREEN_HEIGHT,
-                    ui_role(UI_ROLE_SILK_BG));
-    ui_fb_hline(0, UI_SILKSCREEN_Y, UI_FB_WIDTH, ink);
+    ui_fb_fill_rect(0, UI_SILKSCREEN_Y, ui_fb_width(), ui_silk_height(), ui_role(UI_ROLE_SILK_BG));
+    ui_fb_hline(0, UI_SILKSCREEN_Y, ui_fb_width(), ink);
     for (int i = 0; i < 4; i++) {
         draw_button(i, i == s_pressed);
     }
 
     /* Writing area with the letters/numbers divider and its tick marks, or the keyboard. */
-    ui_rect_t wa = {UI_SILK_WRITE_X, UI_SILK_WRITE_Y, UI_SILK_WRITE_W, UI_SILK_WRITE_H};
+    ui_rect_t wa = ui_silk_write_rect();
     if (ui_kbd_mode() != UI_KBD_OFF) {
         ui_kbd_draw();
         ui_fb_set_clip(&old);
         return;
     }
     ui_draw_round_rect(wa, 4, ink);
-    int dx = UI_SILK_DIVIDER_X;
+    int dx = ui_silk_divider_x();
     ui_draw_dotted_vline(dx, wa.y + 8, wa.h - 16, ink);
     ui_draw_arrow_down(dx - 3, wa.y + 1, 7, ink);
     ui_draw_arrow_up(dx - 3, wa.y + wa.h - 5, 7, ink);
@@ -163,13 +211,14 @@ static int button_at(int x, int y)
 
 static ui_rect_t corner_rect(bool numbers)
 {
-    int x = numbers ? UI_SILK_WRITE_X + UI_SILK_WRITE_W - CORNER_W : UI_SILK_WRITE_X;
-    return ui_rect(x, UI_SILK_WRITE_Y + UI_SILK_WRITE_H - CORNER_H, CORNER_W, CORNER_H);
+    ui_rect_t wa = ui_silk_write_rect();
+    int x = numbers ? wa.x + wa.w - CORNER_W : wa.x;
+    return ui_rect(x, wa.y + wa.h - CORNER_H, CORNER_W, CORNER_H);
 }
 
 static bool in_write_area(int x, int y)
 {
-    ui_rect_t wa = {UI_SILK_WRITE_X, UI_SILK_WRITE_Y, UI_SILK_WRITE_W, UI_SILK_WRITE_H};
+    ui_rect_t wa = ui_silk_write_rect();
     return ui_rect_contains(&wa, x, y);
 }
 
@@ -199,8 +248,8 @@ static void ink_add(int x, int y)
     if (s_ink_n >= 2) {
         /* Ink, two pixels wide, only inside the writing area. */
         ui_rect_t old = ui_fb_get_clip();
-        ui_rect_t wa = {UI_SILK_WRITE_X + 1, UI_SILK_WRITE_Y + 1, UI_SILK_WRITE_W - 2,
-                        UI_SILK_WRITE_H - 2};
+        ui_rect_t wa = ui_silk_write_rect();
+        wa = ui_rect(wa.x + 1, wa.y + 1, wa.w - 2, wa.h - 2);
         ui_fb_set_clip(&wa);
         ui_pt_t a = s_ink[s_ink_n - 2], b = s_ink[s_ink_n - 1];
         ui_color_t c = ui_role(UI_ROLE_INK);
@@ -244,10 +293,11 @@ void ui_silk_pen(const evt_t *e)
     int x = e->pen.x, y = e->pen.y;
     if (e->type == EVT_PEN_DOWN) {
         ui_rect_t abc = corner_rect(false), num = corner_rect(true);
-        if (button_at(x, y) >= 0) {
-            s_pen = PEN_BUTTON;
-        } else if (ui_kbd_mode() != UI_KBD_OFF && in_write_area(x, y)) {
+        ui_rect_t kb = ui_silk_kbd_rect();
+        if (ui_kbd_mode() != UI_KBD_OFF && ui_rect_contains(&kb, x, y)) {
             s_pen = PEN_KBD;
+        } else if (button_at(x, y) >= 0) {
+            s_pen = PEN_BUTTON;
         } else if (ui_rect_contains(&abc, x, y)) {
             s_pen = PEN_CORNER_ABC;
         } else if (ui_rect_contains(&num, x, y)) {
@@ -255,7 +305,7 @@ void ui_silk_pen(const evt_t *e)
         } else if (in_write_area(x, y)) {
             s_pen = PEN_WRITE;
             s_ink_n = 0;
-            s_ink_numbers = x >= UI_SILK_DIVIDER_X;
+            s_ink_numbers = x >= ui_silk_divider_x();
         } else {
             s_pen = PEN_NONE;
         }

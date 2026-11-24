@@ -275,7 +275,7 @@ static bool power_off_now(const os_app_t *app)
     alarm_keep(&r.alarms);
     cfg_save();
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_FB_HEIGHT, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
     ui_fb_mark_all_dirty();
     ui_fb_flush();
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);

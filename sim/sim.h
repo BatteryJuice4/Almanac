@@ -15,6 +15,7 @@ typedef struct {
     float zoom; /* window scale; 0 = fit the screen (at most 2) */
     bool true_size; /* --true-size: the panel at its real physical size */
     float ppi;      /* --ppi: the monitor's pixels per inch (0 = ask SDL) */
+    const hal_lcd_info_t *panel; /* --panel (sim_set_panel()); NULL = the default */
     bool verbose;
     const char *script_path;
     const char *screenshot_path; /* written when the sim exits */
@@ -106,5 +107,10 @@ bool script_open(const char *path);
 bool script_active(void);
 script_result_t script_step(uint32_t *wait_ms);
 int script_failures(void);
+
+/* Picks the simulated panel by name ("jdi027", "ls044"); false if there is none. Call
+ * before the OS starts. sim_panel_names() lists them for --help. */
+bool sim_set_panel(const char *name);
+const char *sim_panel_names(void);
 
 #endif /* PDA_SIM_H */

@@ -45,12 +45,12 @@ static const char *special_name(int ch)
 static void draw_chart(void)
 {
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
     ui_draw_title("Stroke Help");
     const ui_font_t *sf = &ui_font_small;
     ui_color_t text = ui_role(UI_ROLE_TEXT), line = ui_role(UI_ROLE_FIELD_LINE);
     const char *hint = "Dot = start. Tap to close.";
-    ui_text_draw(sf, UI_FB_WIDTH - 2 - ui_text_width(sf, hint), 3, hint, text);
+    ui_text_draw(sf, ui_fb_width() - 2 - ui_text_width(sf, hint), 3, hint, text);
     int cell = 0, spec = 0;
     for (int i = 0; i < ui_stroke_count(); i++) {
         int ch;
@@ -72,7 +72,7 @@ static void draw_chart(void)
         }
     }
     for (int r = 1; r <= 6; r++) {
-        ui_draw_dotted_hline(0, GRID_Y + r * CELL_H - 1, UI_FB_WIDTH, line);
+        ui_draw_dotted_hline(0, GRID_Y + r * CELL_H - 1, ui_fb_width(), line);
     }
 }
 

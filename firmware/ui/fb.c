@@ -5,8 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-static uint8_t s_fb[UI_FB_BYTES];
-static uint32_t s_dirty[(UI_FB_HEIGHT + 31) / 32]; /* one bit per row */
+static uint8_t s_fb[HAL_LCD_MAX_WIDTH * HAL_LCD_MAX_HEIGHT / 2];
+static uint32_t s_dirty[(HAL_LCD_MAX_HEIGHT + 31) / 32];      /* one bit per row */
+static int s_w = HAL_LCD_MAX_WIDTH, s_h = HAL_LCD_MAX_HEIGHT; /* the panel's, from init */
 static bool s_any_dirty;
 static bool s_color_mode = false;
 
@@ -15,7 +16,7 @@ static uint8_t *s_save;
 static int s_save_y0 = -1, s_save_y1 = -1; /* y0 < 0: slot free */
 
 /* Clip rectangle as half-open bounds. */
-static int s_cx0, s_cy0, s_cx1 = UI_FB_WIDTH, s_cy1 = UI_FB_HEIGHT;
+static int s_cx0, s_cy0, s_cx1 = HAL_LCD_MAX_WIDTH, s_cy1 = HAL_LCD_MAX_HEIGHT;
 
 static inline int clampi(int v, int lo, int hi)
 {
@@ -44,8 +45,23 @@ ui_rect_t ui_rect_intersect(ui_rect_t a, ui_rect_t b)
     return r;
 }
 
+int ui_fb_width(void)
+{
+    return s_w;
+}
+
+int ui_fb_height(void)
+{
+    return s_h;
+}
+
 void ui_fb_init(void)
 {
+    const hal_lcd_info_t *lcd = hal_lcd_info();
+    s_w = lcd->width > 0 && lcd->width <= HAL_LCD_MAX_WIDTH ? lcd->width : HAL_LCD_MAX_WIDTH;
+    s_h = lcd->height > UI_APP_AREA_H && lcd->height <= HAL_LCD_MAX_HEIGHT ? lcd->height
+                                                                           : HAL_LCD_MAX_HEIGHT;
+    s_w &= ~1; /* two pixels per byte */
     memset(s_fb, (UI_WHITE << 4) | UI_WHITE, sizeof(s_fb));
     ui_fb_set_clip(NULL);
     ui_fb_mark_all_dirty();
@@ -60,8 +76,8 @@ const uint8_t *ui_fb_pixels(void)
 
 void ui_fb_mark_dirty(int y0, int y1)
 {
-    y0 = clampi(y0, 0, UI_FB_HEIGHT - 1);
-    y1 = clampi(y1, 0, UI_FB_HEIGHT - 1);
+    y0 = clampi(y0, 0, s_h - 1);
+    y1 = clampi(y1, 0, s_h - 1);
     for (int y = y0; y <= y1; y++) {
         s_dirty[y >> 5] |= 1u << (y & 31);
     }
@@ -72,7 +88,7 @@ void ui_fb_mark_dirty(int y0, int y1)
 
 void ui_fb_mark_all_dirty(void)
 {
-    ui_fb_mark_dirty(0, UI_FB_HEIGHT - 1);
+    ui_fb_mark_dirty(0, s_h - 1);
 }
 
 bool ui_fb_is_dirty(void)
@@ -92,13 +108,13 @@ void ui_fb_flush(void)
     }
     bool present = hal_lcd_present();
     int y = 0;
-    while (y < UI_FB_HEIGHT) {
+    while (y < s_h) {
         if (!row_dirty(y)) {
             y++;
             continue;
         }
         int start = y;
-        while (y < UI_FB_HEIGHT && row_dirty(y)) {
+        while (y < s_h && row_dirty(y)) {
             y++;
         }
         if (present) {
@@ -116,14 +132,14 @@ void ui_fb_set_clip(const ui_rect_t *r)
     if (!r) {
         s_cx0 = 0;
         s_cy0 = 0;
-        s_cx1 = UI_FB_WIDTH;
-        s_cy1 = UI_FB_HEIGHT;
+        s_cx1 = s_w;
+        s_cy1 = s_h;
         return;
     }
-    s_cx0 = clampi(r->x, 0, UI_FB_WIDTH);
-    s_cy0 = clampi(r->y, 0, UI_FB_HEIGHT);
-    s_cx1 = clampi(r->x + r->w, s_cx0, UI_FB_WIDTH);
-    s_cy1 = clampi(r->y + r->h, s_cy0, UI_FB_HEIGHT);
+    s_cx0 = clampi(r->x, 0, s_w);
+    s_cy0 = clampi(r->y, 0, s_h);
+    s_cx1 = clampi(r->x + r->w, s_cx0, s_w);
+    s_cy1 = clampi(r->y + r->h, s_cy0, s_h);
 }
 
 ui_rect_t ui_fb_get_clip(void)
@@ -142,7 +158,7 @@ static inline bool in_clip(int x, int y)
 
 static inline void put(int x, int y, ui_color_t c)
 {
-    uint8_t *p = &s_fb[(y * UI_FB_WIDTH + x) >> 1];
+    uint8_t *p = &s_fb[(y * s_w + x) >> 1];
     if (x & 1) {
         *p = (uint8_t)((*p & 0x0F) | ((c & 0x0F) << 4));
     } else {
@@ -161,10 +177,10 @@ void ui_fb_set_pixel(int x, int y, ui_color_t c)
 
 ui_color_t ui_fb_get_pixel(int x, int y)
 {
-    if ((unsigned)x >= UI_FB_WIDTH || (unsigned)y >= UI_FB_HEIGHT) {
+    if ((unsigned)x >= (unsigned)s_w || (unsigned)y >= (unsigned)s_h) {
         return UI_WHITE;
     }
-    uint8_t b = s_fb[(y * UI_FB_WIDTH + x) >> 1];
+    uint8_t b = s_fb[(y * s_w + x) >> 1];
     return (ui_color_t)((x & 1) ? (b >> 4) : (b & 0x0F));
 }
 
@@ -192,7 +208,7 @@ void ui_fb_fill_rect(int x, int y, int w, int h, ui_color_t c)
         }
         int pairs = (x1 - xx) / 2;
         if (pairs > 0) {
-            memset(&s_fb[(yy * UI_FB_WIDTH + xx) >> 1], pair, (size_t)pairs);
+            memset(&s_fb[(yy * s_w + xx) >> 1], pair, (size_t)pairs);
             xx += pairs * 2;
         }
         if (xx < x1) {
@@ -280,24 +296,24 @@ void ui_fb_line(int x0, int y0, int x1, int y1, ui_color_t c)
 
 void ui_fb_clear(ui_color_t c)
 {
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_FB_HEIGHT, c);
+    ui_fb_fill_rect(0, 0, s_w, s_h, c);
 }
 
 /* ---- Save-behind ----------------------------------------------------------------------- */
 
 bool ui_fb_save_rows(int y0, int y1)
 {
-    y0 = clampi(y0, 0, UI_FB_HEIGHT - 1);
-    y1 = clampi(y1, 0, UI_FB_HEIGHT - 1);
+    y0 = clampi(y0, 0, s_h - 1);
+    y1 = clampi(y1, 0, s_h - 1);
     if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_AREA_H) {
         return false;
     }
     size_t cap = 0;
     s_save = hal_ui_save_area(&cap);
-    if (!s_save || cap < (size_t)(y1 - y0 + 1) * UI_FB_WIDTH / 2) {
+    if (!s_save || cap < (size_t)(y1 - y0 + 1) * s_w / 2) {
         return false;
     }
-    memcpy(s_save, &s_fb[y0 * UI_FB_WIDTH / 2], (size_t)(y1 - y0 + 1) * UI_FB_WIDTH / 2);
+    memcpy(s_save, &s_fb[y0 * s_w / 2], (size_t)(y1 - y0 + 1) * s_w / 2);
     s_save_y0 = y0;
     s_save_y1 = y1;
     return true;
@@ -308,8 +324,7 @@ void ui_fb_peek_rows(void)
     if (s_save_y0 < 0) {
         return;
     }
-    memcpy(&s_fb[s_save_y0 * UI_FB_WIDTH / 2], s_save,
-           (size_t)(s_save_y1 - s_save_y0 + 1) * UI_FB_WIDTH / 2);
+    memcpy(&s_fb[s_save_y0 * s_w / 2], s_save, (size_t)(s_save_y1 - s_save_y0 + 1) * s_w / 2);
     ui_fb_mark_dirty(s_save_y0, s_save_y1);
 }
 

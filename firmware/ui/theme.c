@@ -69,6 +69,9 @@ static const ui_theme_t *s_theme = &ui_theme_mono;
 
 void ui_theme_set(const ui_theme_t *t)
 {
+    if (t && t->panel_color && !hal_lcd_info()->color) {
+        t = &ui_theme_mono; /* a black-and-white panel */
+    }
     if (!t || t == s_theme) {
         return;
     }

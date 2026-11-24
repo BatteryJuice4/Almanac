@@ -81,8 +81,10 @@ static ui_form_t s_form = {
 static void sync_buttons(void)
 {
     bool color = ui_theme_is_color();
-    s_w[1].flags = color ? 0 : UI_F_ON;
-    s_w[2].flags = color ? UI_F_ON : 0;
+    bool can = hal_lcd_info()->color; /* a black-and-white panel: no choice to offer */
+    s_w[1].flags = (uint8_t)((color ? 0 : UI_F_ON) | (can ? 0 : UI_F_HIDDEN));
+    s_w[2].flags = (uint8_t)((color ? UI_F_ON : 0) | (can ? 0 : UI_F_HIDDEN));
+    s_w[3].text = can ? "Mono is the classic look." : "Black and white screen.";
 }
 
 static void sync_tz(void)

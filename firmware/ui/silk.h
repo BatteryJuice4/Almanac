@@ -1,8 +1,13 @@
 /*
- * silk.h — the silkscreen area below the app area (y 240..399), drawn by the OS.
+ * silk.h — the silkscreen area below the app area (y 240 to the bottom), drawn by the OS.
  *
- * Top row: soft buttons Home, Menu, Calc, Find (they post KEY_HOME etc.). Below: the
- * writing area, split into letters (left) and numbers (right). Strokes written there
+ * It lays itself out for the room the panel leaves (ui_silk_height()):
+ *   - tall (140 rows or more, the 2.7" panel): soft buttons Home, Menu, Calc, Find in a
+ *     row on top, the writing area below;
+ *   - compact (the 4.4" panel's 80 rows): Home and Menu in a column on the left, Calc and
+ *     Find on the right, the writing area between them.
+ * The buttons post KEY_HOME etc. The writing area is split into letters (left) and
+ * numbers (right). Strokes written there
  * are read by the recognizer (ui/stroke.h) and typed into the focused field; a stroke
  * from the writing area up into the app area opens the stroke help chart. The "abc" /
  * "123" corners open the on-screen keyboard (ui/kbd.h) in the writing area.
@@ -13,12 +18,11 @@
 #include "os/evt.h"
 #include "ui/fb.h"
 
-/* Writing area geometry (for the recognizer and tests). */
-#define UI_SILK_WRITE_X     4
-#define UI_SILK_WRITE_Y     278
-#define UI_SILK_WRITE_W     232
-#define UI_SILK_WRITE_H     118
-#define UI_SILK_DIVIDER_X   144 /* letters left of this, numbers right */
+/* Geometry of the current layout. */
+bool ui_silk_compact(void);
+ui_rect_t ui_silk_write_rect(void); /* the writing area */
+int ui_silk_divider_x(void);        /* letters left of this, numbers right */
+ui_rect_t ui_silk_kbd_rect(void);   /* where the on-screen keyboard goes */
 
 void ui_silk_draw(void);
 

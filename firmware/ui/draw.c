@@ -143,14 +143,14 @@ void ui_draw_title(const char *title)
     const ui_font_t *f = &ui_font_bold;
     int tw = ui_text_width(f, title ? title : "");
     int tab_w = tw + 12;
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_TITLE_H, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), UI_TITLE_H, ui_role(UI_ROLE_FORM_BG));
     /* Tab with rounded top corners (the bottom corners fall outside the clip). */
     ui_rect_t old = ui_fb_get_clip();
-    ui_rect_t clip = ui_rect_intersect(old, ui_rect(0, 0, UI_FB_WIDTH, UI_TITLE_H));
+    ui_rect_t clip = ui_rect_intersect(old, ui_rect(0, 0, ui_fb_width(), UI_TITLE_H));
     ui_fb_set_clip(&clip);
     ui_fill_round_rect(ui_rect(0, 0, tab_w, UI_TITLE_H + 4), 3, ui_role(UI_ROLE_TITLE_BG));
     ui_fb_set_clip(&old);
-    ui_fb_fill_rect(0, UI_TITLE_H - 2, UI_FB_WIDTH, 2, ui_role(UI_ROLE_TITLE_BG));
+    ui_fb_fill_rect(0, UI_TITLE_H - 2, ui_fb_width(), 2, ui_role(UI_ROLE_TITLE_BG));
     if (title) {
         ui_text_draw(f, 6, ui_text_center_y(f, 0, UI_TITLE_H - 1), title,
                      ui_role(UI_ROLE_TITLE_TEXT));

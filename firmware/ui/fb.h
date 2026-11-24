@@ -1,5 +1,6 @@
 /*
- * fb.h — 240x400 palette framebuffer (4 bits per pixel, 48,000 bytes).
+ * fb.h — the palette framebuffer, 4 bits per pixel, sized for the panel at start-up
+ * (hal_lcd_info(): 240x400 = 48,000 bytes on the 2.7" JDI, 240x320 on the 4.4" Sharp).
  *
  * Drawing marks rows dirty; ui_fb_flush() sends only the dirty rows to the panel, one
  * contiguous run at a time, which matches how the memory-in-pixel LCD is updated (whole
@@ -16,14 +17,18 @@
 #include "hal.h"
 #include "ui/color.h"
 
-#define UI_FB_WIDTH  HAL_LCD_WIDTH
-#define UI_FB_HEIGHT HAL_LCD_HEIGHT
-#define UI_FB_BYTES  (UI_FB_WIDTH * UI_FB_HEIGHT / 2)
+/* Screen size in pixels (portrait): the panel's, fixed after ui_fb_init(). */
+int ui_fb_width(void);
+int ui_fb_height(void);
 
-/* Screen regions (portrait). */
-#define UI_APP_AREA_H        240 /* y 0..239: app area */
-#define UI_SILKSCREEN_Y      240 /* y 240..399: silkscreen / input area */
-#define UI_SILKSCREEN_HEIGHT 160
+/* Screen regions (portrait): the app area on top, the OS-drawn input area (silkscreen:
+ * soft buttons and writing area) below it, as tall as the panel leaves. */
+#define UI_APP_AREA_H   240 /* y 0..239: app area */
+#define UI_SILKSCREEN_Y 240
+static inline int ui_silk_height(void)
+{
+    return ui_fb_height() - UI_SILKSCREEN_Y;
+}
 
 typedef struct {
     int16_t x, y, w, h;

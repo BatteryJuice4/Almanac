@@ -10,6 +10,12 @@ int g_fake_flush_calls;
 int g_fake_flush_y0 = -1, g_fake_flush_y1 = -1;
 int g_fake_wait_calls;
 
+const hal_lcd_info_t *hal_lcd_info(void)
+{
+    static const hal_lcd_info_t lcd = {"jdi027", 240, 400, 147, true};
+    return &lcd;
+}
+
 bool hal_lcd_init(void)
 {
     return true;
@@ -43,7 +49,7 @@ void *hal_app_heap(size_t *size)
 
 void *hal_ui_save_area(size_t *size)
 {
-    static uint8_t area[UI_APP_AREA_H * UI_FB_WIDTH / 2];
+    static uint8_t area[UI_APP_AREA_H * HAL_LCD_MAX_WIDTH / 2];
     *size = sizeof(area);
     return area;
 }

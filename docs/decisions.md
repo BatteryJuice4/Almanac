@@ -773,3 +773,26 @@ Desktop. Shared code: `os/recid.c`.
   addresses items by position within a session.
 - While here: the To Do list limit went from 100 to **1,000** items (the app heap is
   2 MB now).
+
+## 2026-11-24 — Screen size: the 2.7" panel is too small; firmware for any panel
+
+The user tried the 2.7" JDI panel at true size in the simulator and could barely read the
+text. They want a 4.4"–8" screen with the same weeks of battery life and an update speed
+like the memory-in-pixel panel's, buyable in bulk from a reputable seller. E-paper is
+acceptable to them in principle, mono is fine.
+
+- **Proposed: Sharp LS044Q7DH01** (4.4", 240 × 320 portrait, black and white, memory LCD).
+  Its pixels are about twice the size of the 2.7"'s, so the same fonts read about 1.9×
+  larger; the app area stays 240 × 240 and the silkscreen gets 80 rows. Not adopted yet:
+  the user is trying it in the simulator (`--panel ls044`); it needs a 5 V boost (ask
+  before changing the power design) and will raise the cost.
+- **Ruled out:** e-paper (Good Display GDEY0583T81 5.83", 7.5" panels): 0.3 s partial
+  updates, a flashing full refresh every few updates, no resistive touch for a stylus;
+  JDI LPM044M141A 4.4" color: quote-only, JDI closing its Mobara plant (2025), and its
+  small pixels bring back the small text; nothing 6–8" in memory-LCD form is sold in small
+  quantities.
+- **Firmware for any panel** (user): later versions or new devices will use other screens.
+  The panel is now described at run time (`hal_lcd_info()`); the framebuffer and the
+  silkscreen size themselves (tall and compact layouts); color is hidden on mono panels.
+  Apps still use a 240 × 240 area; the plan to make them fit any size, including a
+  `pda.h` change that needs the user's approval, is in `docs/display.md`.

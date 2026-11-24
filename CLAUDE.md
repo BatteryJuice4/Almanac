@@ -100,6 +100,10 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 - **RTOS:** FreeRTOS (RP2350 port, SMP). Core 0 runs the UI/event loop; core 1 is for
   background work (radio, storage, Lua GC) when needed.
 - **Graphics:** custom framebuffer + Palm-style widget toolkit. No LVGL.
+  - **Screen size is not fixed** (user, 2026-11-24): later versions and newer devices
+    run the same firmware on other panels. The panel is described by `hal_lcd_info()`;
+    the framebuffer and the silkscreen size themselves from it; new UI code must not
+    assume 240 × 400. Panels, adaptive layouts and the plan for apps: `docs/display.md`.
   - Framebuffer stores a **palette index per pixel** (8-color panel; 4 bits/pixel in RAM
     is fine, ~48 KB). The display driver packs it into the panel's transfer format.
   - All UI code draws with **theme roles** (`COLOR_FORM_BG`, `COLOR_TEXT`, `COLOR_ACCENT`,
@@ -548,14 +552,14 @@ Record the outcome in `docs/decisions.md` when resolved.
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
-5. **Screen size; maybe two versions (user, 2026-11-24, undecided).** The user may find
-   the 2.7" panel too small (`pda-sim --true-size --ppi N` shows its real size). If so:
-   **version 1** keeps the 2.7" JDI color panel, **version 2** uses the **Sharp
-   LS044Q7DH01** 4.4" mono memory LCD. Known so far: 320 × 240 pixels (portrait
-   240 × 320, *fewer* than the 2.7"'s 240 × 400), viewing area 90.8 × 68.4 mm, ~0.28 mm
-   pixels. So version 2 needs its own screen layout (app area + silkscreen in 320 rows),
-   a bigger enclosure and board outline. Check in its datasheet: interface (Sharp memory
-   LCDs use 3-wire SPI), supply, VCOM, backlight/front-light, price and availability.
+5. **Screen size (user, 2026-11-24).** The user found the 2.7" panel's text too small
+   and wants a larger screen (4.4" to 8"), keeping weeks of battery life and buyable in
+   bulk from a reputable seller. Proposed: the **Sharp LS044Q7DH01** 4.4" mono memory
+   LCD; e-paper was ruled out (0.3 s partial updates, full-screen flashes, no resistive
+   touch). Try it with `pda-sim --panel ls044 --true-size --ppi N`; not yet adopted
+   (it also needs a 5 V boost: a power design change). See `docs/display.md`.
+   Its 240 × 320 portrait keeps the 240 × 240 app area with an 80-row compact
+   silkscreen (done in the simulator); it needs a bigger enclosure and board outline.
 
 Resolved:
 - Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user

@@ -33,7 +33,7 @@ static int specimen(const ui_font_t *f, int y, const char *text)
                 ui_role(UI_ROLE_FRAME));
     y += ui_font_small.line_height;
     wrap_ctx_t w = {f, 4, y};
-    ui_text_wrap(f, text, UI_FB_WIDTH - 8, wrap_line, &w);
+    ui_text_wrap(f, text, ui_fb_width() - 8, wrap_line, &w);
     return w.y + 2;
 }
 
@@ -42,7 +42,7 @@ static void draw_fonts(struct ui_form *f)
     (void)f;
     static const char ascii[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz "
                                 "0123456789 !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
-    ui_fb_fill_rect(0, 0, UI_FB_WIDTH, UI_FB_HEIGHT, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
     int y = 2;
     y = specimen(&ui_font_std, y, ascii);
     y = specimen(&ui_font_std, y, "The quick brown fox jumps over the lazy dog. Meet at 10:30?");
