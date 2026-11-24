@@ -427,6 +427,14 @@ void *hal_lua_arena(size_t *size);
 void *hal_pkg_area(size_t *size);
 
 /*
+ * Copies of the databases' index files (os/dbindex.c), kept between app switches so an
+ * app reopens without reading its index from the card: 2 MB of PSRAM. 8-byte aligned.
+ * Its contents are checked before use (they are lost when the PSRAM loses power). Never
+ * NULL, but *size is 0 if the board's PSRAM failed: then indexes come from the card.
+ */
+void *hal_index_cache(size_t *size);
+
+/*
  * The save-behind buffer for ui_fb_save_rows() (menus, dialogs, pickers): at least *size
  * bytes, enough for the whole app area. PSRAM on boards that have it. NULL (and *size 0)
  * if the board's PSRAM failed; saving then fails and callers redraw instead.

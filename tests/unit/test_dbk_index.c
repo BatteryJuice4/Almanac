@@ -111,12 +111,18 @@ int main(int argc, char **argv)
     CHECK(dbk_db_writable());
     CHECK(has_index());
     uint32_t read_days = days_digest();
+    dbx_forget(); /* the index file, not its copy in memory */
     double t2 = now_s();
     CHECK_EQ(dbk_db_load(), total);
     double t3 = now_s();
     CHECK_EQ(days_digest(), read_days); /* the index gives the same days */
-    printf("%d events: read %.0f ms, from the index %.0f ms; two years of days %.0f ms\n", total,
-           (t1 - t0) * 1e3, (t3 - t2) * 1e3, (t2 - t1) * 1e3);
+    double t3b = now_s();
+    CHECK_EQ(dbk_db_load(), total); /* and its copy in memory */
+    double t3c = now_s();
+    CHECK_EQ(days_digest(), read_days);
+    printf("%d events: read %.0f ms, from the index %.0f ms, from memory %.0f ms; two years of "
+           "days %.0f ms\n",
+           total, (t1 - t0) * 1e3, (t3 - t2) * 1e3, (t3c - t3b) * 1e3, (t2 - t1) * 1e3);
     CHECK(t3 - t2 < (t1 - t0) / 2);
 
     /* Texts read from the file when asked for; the summary is in memory. */
@@ -176,7 +182,10 @@ int main(int argc, char **argv)
     CHECK_EQ(days_digest(), saved_days);
     CHECK(!strcmp(dbk_db_text(find("Renamed"), DBK_T_NOTE), "new note"));
     CHECK(has_index());
-    CHECK_EQ(dbk_db_load(), total); /* and from the new index */
+    CHECK_EQ(dbk_db_load(), total); /* and from the new index (in memory) */
+    CHECK_EQ(days_digest(), saved_days);
+    dbx_forget();
+    CHECK_EQ(dbk_db_load(), total); /* (on the card) */
     CHECK_EQ(days_digest(), saved_days);
 
     /* ---- A small calendar changed behind the index's back ---- */
@@ -204,6 +213,7 @@ int main(int argc, char **argv)
     CHECK(len > 40);
     buf[len - 8] ^= 0x5a;
     CHECK_EQ(fs_write_file(IDX, buf, len), 0);
+    dbx_forget();
     CHECK_EQ(dbk_db_load(), 2);
     CHECK(!strcmp(dbk_db_text(1, DBK_T_SUMMARY), "Charlie"));
     /* No file: nothing. */

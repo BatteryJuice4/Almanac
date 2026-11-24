@@ -88,6 +88,7 @@ uint64_t hal_time_ms(void)
 #define LUA_HEAP_BYTES (2u * 1024u * 1024u)
 #define UI_SAVE_BYTES  (UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2u)
 #define PKG_AREA_BYTES (1024u * 1024u)
+#define IDX_AREA_BYTES (2u * 1024u * 1024u)
 
 /* True if all of [p, p + n) is in PSRAM that answered at boot. */
 static bool psram_ok(const void *p, size_t n)
@@ -112,6 +113,13 @@ void *hal_lua_arena(size_t *size)
 void *hal_pkg_area(size_t *size)
 {
     static uint64_t __uninitialized_psram("pkg") area[PKG_AREA_BYTES / 8u];
+    *size = psram_ok(area, sizeof(area)) ? sizeof(area) : 0;
+    return area;
+}
+
+void *hal_index_cache(size_t *size)
+{
+    static uint64_t __uninitialized_psram("idx") area[IDX_AREA_BYTES / 8u];
     *size = psram_ok(area, sizeof(area)) ? sizeof(area) : 0;
     return area;
 }

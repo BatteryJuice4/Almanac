@@ -193,6 +193,13 @@ void *hal_pkg_area(size_t *size)
     return area;
 }
 
+void *hal_index_cache(size_t *size)
+{
+    static uint64_t area[2u * 1024u * 1024u / 8u]; /* 2 MB, as on the board */
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_lua_arena(size_t *size)
 {
     /* 2 MB like the final board's PSRAM arena; --lua-heap tries smaller boards. */

@@ -67,11 +67,15 @@ int main(int argc, char **argv)
     double t1 = now_s();
     CHECK(addr_db_writable());
     CHECK(has_index());
+    dbx_forget(); /* the index file, not its copy in memory */
+    double t1b = now_s();
     CHECK_EQ(addr_db_load(), BIG);
     double t2 = now_s();
-    printf("%d cards: read %.0f ms, from the index %.0f ms\n", BIG, (t1 - t0) * 1e3,
-           (t2 - t1) * 1e3);
-    CHECK(t2 - t1 < (t1 - t0) / 2); /* the index is the quick way */
+    CHECK_EQ(addr_db_load(), BIG); /* and now from memory */
+    double t2b = now_s();
+    printf("%d cards: read %.0f ms, from the index %.0f ms, from memory %.0f ms\n", BIG,
+           (t1 - t0) * 1e3, (t2 - t1b) * 1e3, (t2b - t2) * 1e3);
+    CHECK(t2 - t1b < (t1 - t0) / 2); /* the index is the quick way */
 
     /* Name order, and the fields of a card read from the file when asked. */
     int first = addr_db_sorted(0), last = addr_db_sorted(BIG - 1);
@@ -192,9 +196,11 @@ int main(int argc, char **argv)
     CHECK(n > 60);
     idx[n - 6] ^= 0x55; /* inside the strings: only the CRC notices */
     CHECK_EQ(fs_write_file(IDX, idx, n), 0);
+    dbx_forget();
     CHECK_EQ(addr_db_load(), 2);
     CHECK(!strcmp(addr_db_field(1, ADDR_LAST), "Eng"));
     CHECK(fs_write_file(IDX, "junk", 4) == 0);
+    dbx_forget();
     CHECK_EQ(addr_db_load(), 2);
     CHECK(!strcmp(addr_db_field(0, ADDR_LAST), "Dahl"));
 

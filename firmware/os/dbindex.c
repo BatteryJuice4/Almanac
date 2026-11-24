@@ -1,5 +1,6 @@
 #include "os/dbindex.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -16,6 +17,176 @@
 static void index_path(char *out, int cap, const char *name)
 {
     snprintf(out, (size_t)cap, "%s/%s.idx", DBX_DIR, name);
+}
+
+static bool same_stamp(const dbx_stamp_t *a, const dbx_stamp_t *b)
+{
+    return a->size == b->size && a->mtime == b->mtime && a->head == b->head && a->tail == b->tail;
+}
+
+/* ---- Copies in memory ---------------------------------------------------------------------
+ * hal_index_cache() holds whole copies of index files, one after another, so an app that
+ * is opened again reads its index from PSRAM instead of the card. Each copy has the same
+ * stamp rules as the file; when the area is full the oldest copy goes. The area's header
+ * and each copy's header carry a CRC (PSRAM loses its contents without power), and the
+ * parts' CRC is checked as they are read, as for the file. */
+#define MEM_MAGIC 0x314d4449u /* "IDM1" */
+#define ENT_MAGIC 0x31544e45u /* "ENT1" */
+#define ENT_NAME  16
+
+typedef struct {
+    uint32_t magic, used, hcrc, pad;
+} mem_head_t;
+
+typedef struct mem_ent {
+    uint32_t magic, len; /* len: the whole copy, header included, a multiple of 8 */
+    char name[ENT_NAME];
+    uint32_t tag;
+    dbx_stamp_t st; /* the source it describes (after appends) */
+    uint32_t base;  /* the source size the parts cover */
+    uint32_t ext_n; /* appends since */
+    uint32_t n;
+    uint32_t lens[DBX_PARTS_MAX];
+    uint32_t crc;  /* of the parts */
+    uint32_t hcrc; /* of everything above; 0 while it is being filled */
+} mem_ent_t;
+
+static uint8_t *s_mem;
+static uint32_t s_mem_cap;
+static bool s_mem_checked;
+
+static mem_head_t *mem_head(void)
+{
+    return (mem_head_t *)(void *)s_mem;
+}
+
+static void mem_set_used(uint32_t used)
+{
+    mem_head()->magic = MEM_MAGIC;
+    mem_head()->used = used;
+    mem_head()->hcrc = crc32_update(0, mem_head(), 8);
+}
+
+static uint32_t ent_hcrc(const mem_ent_t *e)
+{
+    return crc32_update(0, e, (int)offsetof(mem_ent_t, hcrc)) | 1u; /* never 0 */
+}
+
+static bool ent_ok(const mem_ent_t *e)
+{
+    return e->hcrc != 0 && e->hcrc == ent_hcrc(e);
+}
+
+/* The area, checked on first use (anything that does not add up empties it). */
+static bool mem_ready(void)
+{
+    if (s_mem_checked) {
+        return s_mem != NULL;
+    }
+    s_mem_checked = true;
+    size_t cap = 0;
+    s_mem = hal_index_cache(&cap);
+    if (!s_mem || cap < sizeof(mem_head_t) + sizeof(mem_ent_t) || cap > UINT32_MAX) {
+        s_mem = NULL;
+        return false;
+    }
+    s_mem_cap = (uint32_t)cap;
+    mem_head_t *h = mem_head();
+    bool ok = h->magic == MEM_MAGIC && h->hcrc == crc32_update(0, h, 8) &&
+              h->used >= sizeof(*h) && h->used <= s_mem_cap;
+    for (uint32_t off = sizeof(*h); ok && off < h->used;) {
+        const mem_ent_t *e = (const mem_ent_t *)(const void *)(s_mem + off);
+        ok = h->used - off >= sizeof(*e) && e->magic == ENT_MAGIC && e->len >= sizeof(*e) &&
+             e->len % 8 == 0 && e->len <= h->used - off && ent_ok(e);
+        off += ok ? e->len : 0;
+    }
+    if (!ok) {
+        mem_set_used(sizeof(mem_head_t));
+    }
+    return true;
+}
+
+static mem_ent_t *mem_find(const char *name)
+{
+    if (!mem_ready()) {
+        return NULL;
+    }
+    for (uint32_t off = sizeof(mem_head_t); off < mem_head()->used;) {
+        mem_ent_t *e = (mem_ent_t *)(void *)(s_mem + off);
+        if (ent_ok(e) && !strncmp(e->name, name, ENT_NAME)) {
+            return e;
+        }
+        off += e->len;
+    }
+    return NULL;
+}
+
+static void mem_remove(mem_ent_t *e)
+{
+    uint32_t off = (uint32_t)((uint8_t *)e - s_mem), len = e->len, used = mem_head()->used;
+    memmove(s_mem + off, s_mem + off + len, used - off - len);
+    mem_set_used(used - len);
+}
+
+static void mem_drop(const char *name)
+{
+    mem_ent_t *e = mem_find(name);
+    if (e) {
+        mem_remove(e);
+    }
+}
+
+/* Room for a copy of `name` with these parts (its old copy and, if need be, the oldest
+ * ones are removed). The copy is not valid until mem_seal(). NULL if it cannot fit. */
+static mem_ent_t *mem_reserve(const char *name, uint32_t tag, int n, const uint32_t *lens)
+{
+    mem_drop(name);
+    if (!s_mem || strlen(name) >= ENT_NAME) {
+        return NULL;
+    }
+    uint64_t total = sizeof(mem_ent_t);
+    for (int i = 0; i < n; i++) {
+        total += lens[i];
+    }
+    total = (total + 7u) & ~(uint64_t)7u;
+    if (total > s_mem_cap - sizeof(mem_head_t)) {
+        return NULL;
+    }
+    while (mem_head()->used + total > s_mem_cap) {
+        mem_remove((mem_ent_t *)(void *)(s_mem + sizeof(mem_head_t)));
+    }
+    mem_ent_t *e = (mem_ent_t *)(void *)(s_mem + mem_head()->used);
+    memset(e, 0, sizeof(*e));
+    e->magic = ENT_MAGIC;
+    e->len = (uint32_t)total;
+    strncpy(e->name, name, ENT_NAME);
+    e->tag = tag;
+    e->n = (uint32_t)n;
+    memcpy(e->lens, lens, (size_t)n * sizeof(lens[0]));
+    mem_set_used(mem_head()->used + (uint32_t)total);
+    return e;
+}
+
+static uint8_t *ent_data(mem_ent_t *e)
+{
+    return (uint8_t *)(e + 1);
+}
+
+static void mem_seal(mem_ent_t *e, const dbx_stamp_t *st, uint32_t base, uint32_t ext_n,
+                     uint32_t crc)
+{
+    e->st = *st;
+    e->base = base;
+    e->ext_n = ext_n;
+    e->crc = crc;
+    e->hcrc = ent_hcrc(e);
+}
+
+void dbx_forget(void)
+{
+    if (mem_ready()) {
+        mem_set_used(sizeof(mem_head_t));
+    }
 }
 
 static uint32_t crc_range(int fd, uint32_t off, uint32_t len)
@@ -93,11 +264,6 @@ static void get_stamp(const unsigned char *b, dbx_stamp_t *st)
     st->tail = get_u32(b + 12);
 }
 
-static bool same_stamp(const dbx_stamp_t *a, const dbx_stamp_t *b)
-{
-    return a->size == b->size && a->mtime == b->mtime && a->head == b->head && a->tail == b->tail;
-}
-
 int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts, int n)
 {
     if (n < 1 || n > DBX_PARTS_MAX) {
@@ -124,7 +290,25 @@ int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_pa
         }
         put_u32(&w, crc);
     }
-    return fs_writer_commit(&w);
+    int rc = fs_writer_commit(&w);
+    uint32_t lens[DBX_PARTS_MAX];
+    for (int i = 0; i < n; i++) {
+        lens[i] = parts[i].len;
+    }
+    mem_ent_t *e = rc == 0 ? mem_reserve(name, tag, n, lens) : NULL;
+    if (e) {
+        uint8_t *d = ent_data(e);
+        uint32_t crc = 0;
+        for (int i = 0; i < n; i++) {
+            memcpy(d, parts[i].data, parts[i].len);
+            crc = crc32_update(crc, d, (int)parts[i].len);
+            d += parts[i].len;
+        }
+        mem_seal(e, st, st->size, 0, crc);
+    } else {
+        mem_drop(name);
+    }
+    return rc;
 }
 
 static int read_all(int fd, void *buf, uint32_t len)
@@ -193,6 +377,25 @@ int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t 
 {
     memset(r, 0, sizeof(*r));
     r->fd = -1;
+    /* The copy in memory, while the file is there too (deleting the folder resets it). */
+    char path[HAL_FS_PATH_MAX];
+    hal_fs_entry_t fe;
+    index_path(path, sizeof(path), name);
+    if (hal_fs_stat(path, &fe) < 0) {
+        mem_drop(name);
+        return HAL_FS_ENOENT;
+    }
+    mem_ent_t *e = mem_find(name);
+    if (e && e->tag == tag && same_stamp(&e->st, st) && !(e->ext_n > 0 && e->base == 0)) {
+        r->mem = e;
+        r->grown_from = e->ext_n > 0 ? e->base : 0;
+        r->n = (int)e->n;
+        memcpy(r->lens, e->lens, sizeof(r->lens));
+        return 0;
+    }
+    if (e) {
+        mem_remove(e); /* out of date */
+    }
     dbx_stamp_t cur;
     uint32_t base;
     int ext_n, n;
@@ -209,18 +412,31 @@ int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t 
     r->grown_from = ext_n > 0 ? base : 0;
     r->n = n;
     r->fd = fd;
+    /* Read from the card: keep a copy as it is read. */
+    r->fill = mem_reserve(name, tag, n, r->lens);
+    r->fill_st = cur;
+    r->fill_base = base;
+    r->fill_ext = (uint32_t)ext_n;
     return 0;
 }
 
 int dbx_read(dbx_reader_t *r, void *buf, uint32_t len)
 {
-    if (r->fd < 0 || r->at >= r->n || len != r->lens[r->at]) {
+    if ((r->fd < 0 && !r->mem) || r->at >= r->n || len != r->lens[r->at]) {
         return HAL_FS_EINVAL;
     }
-    int rc = read_all(r->fd, buf, len);
-    if (rc < 0) {
-        return rc;
+    if (r->mem) {
+        memcpy(buf, ent_data(r->mem) + r->off, len);
+    } else {
+        int rc = read_all(r->fd, buf, len);
+        if (rc < 0) {
+            return rc;
+        }
+        if (r->fill) {
+            memcpy(ent_data(r->fill) + r->off, buf, len);
+        }
     }
+    r->off += len;
     r->crc = crc32_update(r->crc, buf, (int)len);
     r->at++;
     return 0;
@@ -229,12 +445,23 @@ int dbx_read(dbx_reader_t *r, void *buf, uint32_t len)
 bool dbx_close(dbx_reader_t *r)
 {
     bool ok = false;
-    if (r->fd >= 0) {
+    if (r->mem) {
+        ok = r->at == r->n && r->crc == r->mem->crc;
+        if (!ok) {
+            mem_remove(r->mem);
+        }
+    } else if (r->fd >= 0) {
         unsigned char c[4];
         ok = r->at == r->n && read_all(r->fd, c, 4) == 0 && get_u32(c) == r->crc;
         hal_fs_close(r->fd);
+        if (r->fill && ok) {
+            mem_seal(r->fill, &r->fill_st, r->fill_base, r->fill_ext, r->crc);
+        } else if (r->fill) {
+            mem_remove(r->fill);
+        }
     }
     r->fd = -1;
+    r->mem = r->fill = NULL;
     return ok;
 }
 
@@ -243,13 +470,22 @@ void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, con
     dbx_stamp_t cur, after;
     uint32_t base, lens[DBX_PARTS_MAX];
     int ext_n, n;
+    bool grew = dbx_stamp(src, &after) == 0 && after.size > before->size;
+    mem_ent_t *e = mem_find(name);
+    if (e && grew && e->tag == tag && same_stamp(&e->st, before) && e->ext_n < EXT_MAX) {
+        e->st = after;
+        e->ext_n++;
+        e->hcrc = ent_hcrc(e);
+    } else if (e) {
+        mem_remove(e);
+    }
     int fd = read_head(name, tag, &cur, &base, &ext_n, lens, &n);
     if (fd < 0) {
+        mem_drop(name);
         return;
     }
     hal_fs_close(fd);
-    if (!same_stamp(&cur, before) || ext_n >= EXT_MAX || dbx_stamp(src, &after) < 0 ||
-        after.size <= before->size) {
+    if (!same_stamp(&cur, before) || ext_n >= EXT_MAX || !grew) {
         dbx_drop(name); /* it no longer describes the source: rebuilt on the next load */
         return;
     }
@@ -271,6 +507,7 @@ void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, con
 
 void dbx_drop(const char *name)
 {
+    mem_drop(name);
     char path[HAL_FS_PATH_MAX];
     index_path(path, sizeof(path), name);
     hal_fs_remove(path);

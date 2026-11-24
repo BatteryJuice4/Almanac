@@ -17,6 +17,10 @@
  * to the end of the index with the source's new stamp (dbx_appended): the index then
  * still matches, and the database reads only the new records. Nothing is guessed: a file
  * changed by anything else never matches.
+ *
+ * A copy of each index is also kept in memory (hal_index_cache(), PSRAM) when it is
+ * saved or read, under the same rules, so reopening an app does not read the card again.
+ * The oldest copy goes when the area is full; a copy is used only while its file exists.
  */
 #ifndef PDA_OS_DBINDEX_H
 #define PDA_OS_DBINDEX_H
@@ -49,6 +53,11 @@ typedef struct {
     uint32_t crc;
     uint32_t grown_from; /* 0, or: records were appended (dbx_appended); the parts
                             cover the source's first grown_from bytes */
+    /* (dbindex.c's own) */
+    struct mem_ent *mem, *fill; /* the copy read from, or being filled from the file */
+    uint32_t off;
+    dbx_stamp_t fill_st;
+    uint32_t fill_base, fill_ext;
 } dbx_reader_t;
 
 /* The stamp of `src`. 0, or HAL_FS_E* (HAL_FS_ENOENT: there is no file). */
@@ -71,7 +80,10 @@ bool dbx_close(dbx_reader_t *r);
  * removed. */
 void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, const char *src);
 
-/* Removes the index `name`. */
+/* Removes the index `name` (file and copy in memory). */
 void dbx_drop(const char *name);
+
+/* Forgets every copy in memory (they are refilled from the files). */
+void dbx_forget(void);
 
 #endif

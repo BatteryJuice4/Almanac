@@ -993,3 +993,21 @@ Like Address (above), with what a calendar needs:
   the series is found by its UID's hash, as the alarm scan already did.
 - `dbk_db_find_uid()` (beam: open the received event) and `dbk_db_close()` are new;
   `dbk_event_t` lost `x_i`/`x_n` and gained `list`, `uid_hash` (and a 32-bit `ex_i`).
+
+## 2026-11-24 — Index copies kept in PSRAM between app switches ("Card + memory")
+
+The second half of the user's choice for planned item 2. `os/dbindex.c` keeps a copy of
+each index in a new 2 MB PSRAM area (`hal_index_cache()`), filled when an index is saved
+or read from the card. Reopening Date Book or Address then reads no index from the card
+(on the device about a second for a 1.2 MB index over SPI; a PSRAM copy is far quicker).
+- Same rules as the file: used only while the source has the stamp it was made for and
+  the index file still exists (deleting `PDA/.index/` still resets everything). The
+  device's own appends update the copy as they do the file.
+- Checked: the area and each copy have a header CRC, and the parts' CRC is checked as
+  they are read, so garbage after a power loss or a damaged copy falls back to the card.
+- When the area is full the oldest copy goes. Two copies of about 1 MB each fit, so the
+  largest calendars and address books (20,000 records each) may not both stay.
+- PSRAM in use: about 7.1 of 8 MB (app heap 2, Lua 2, index copies 2, apps list 1, small
+  buffers).
+- `crc32_update()` now uses a 1 KB table in flash instead of 8 steps per byte (about
+  6× faster), since every index load checks a CRC over the whole index.
