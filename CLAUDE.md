@@ -150,7 +150,7 @@ firmware/          RP2350 firmware
   apps/            built-in apps (one folder each)
   lua/             Lua VM + pda bindings
 sim/               SDL2 desktop simulator (Linux) — same ui/os/apps code
-desktop/           desktop companion app, Qt 6 (Phase 11; not started)
+desktop/           Almanac Desktop, the PC companion app (Qt 6 Widgets; Phase 11)
 sdk/include/pda.h  public app API
 modules/           expansion module firmware & docs
 hardware/          KiCad projects (main board, modules), enclosure STEP files
@@ -174,6 +174,11 @@ cmake -S sim -B build-sim -G Ninja && cmake --build build-sim && ./build-sim/pda
 
 # Unit + screenshot tests (host)
 ctest --test-dir build-sim --output-on-failure
+
+# Almanac Desktop (Qt 6 dev packages: qt6-base, qt6-connectivity, qt6-tools)
+cmake -S desktop -B build-desktop -G Ninja && cmake --build build-desktop
+./build-desktop/almanac-desktop [card-or-folder]
+ctest --test-dir build-desktop --output-on-failure
 
 # Firmware (prints arm-none-eabi-size after every build)
 # Default board: Pimoroni Pico Plus 2 W (pimoroni_pico_plus2_w_rp2350). PSRAM is required.
@@ -296,8 +301,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
 1. ~~Planned item 1 below:~~ the Pico Plus 2 W / Rev 1 build with PSRAM. **Done
    2026-11-24** (untested on hardware), then the app heap moved to PSRAM too.
 2. **Phase 11: desktop companion app** (now). Record IDs and change times done
-   2026-11-24; next the Qt 6 app itself (needs the Qt dev packages installed: ask first,
-   check disk space).
+   2026-11-24; the Qt 6 app's first version (view and edit a card or folder) done
+   2026-11-24 on Linux. Next: two-way sync over USB, backup, installing apps.
 3. **Planned item 2 below:** Date Book and Address read records from the card (later).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
@@ -536,6 +541,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
       to-do `"id"` + `"changed"`, memos by file name and file time; `docs/decisions.md`.
       The To Do limit went from 100 to 1,000 items.)
 - [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
+      (First version done on Linux 2026-11-24: `desktop/`, Qt 6 Widgets, one tab per app
+      on the device's own `*_db.c` code, saves straight to the card, `desktop/README.md`.
+      Not yet: editing repeats, alarms, Windows/macOS builds.)
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
 - [ ] Backup and restore of the card's `PDA/` folder.
 - [ ] Install Lua apps (`.pda`) and firmware updates (UF2).

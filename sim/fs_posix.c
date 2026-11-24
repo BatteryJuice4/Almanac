@@ -35,6 +35,23 @@ static fat_blk_t s_img_blk;
 static FILE *s_files[MAX_FILES];
 static DIR *s_dirs[MAX_DIRS];
 
+static char s_sd_dir[512]; /* "" = <root>/sd */
+
+void fs_posix_set_sd_dir(const char *dir)
+{
+    snprintf(s_sd_dir, sizeof(s_sd_dir), "%s", dir ? dir : "");
+}
+
+/* Host folder of a volume ("/sd" or "/flash"). */
+static void vol_host(const char *volume, char *out, size_t cap)
+{
+    if (s_sd_dir[0] && strcmp(volume, "/sd") == 0) {
+        snprintf(out, cap, "%s", s_sd_dir);
+    } else {
+        snprintf(out, cap, "%s%s", s_root, volume);
+    }
+}
+
 void fs_posix_set_root(const char *root)
 {
     snprintf(s_root, sizeof(s_root), "%s", root);
@@ -140,7 +157,9 @@ static int host_path(const char *path, char *out, size_t cap)
     if (vol_prefix(path, "/sd") && !hal_fs_mounted("/sd")) {
         return HAL_FS_ENOVOL;
     }
-    if ((size_t)snprintf(out, cap, "%s%s", s_root, path) >= cap) {
+    int n = vol_prefix(path, "/sd") && s_sd_dir[0] ? snprintf(out, cap, "%s%s", s_sd_dir, path + 3)
+                                                   : snprintf(out, cap, "%s%s", s_root, path);
+    if (n < 0 || (size_t)n >= cap) {
         return HAL_FS_EINVAL;
     }
     return 0;
@@ -152,8 +171,10 @@ void hal_fs_init(void)
     mkdir(s_root, 0755);
     snprintf(p, sizeof(p), "%s/flash", s_root);
     mkdir(p, 0755);
-    snprintf(p, sizeof(p), "%s/sd", s_root);
-    mkdir(p, 0755);
+    if (!s_sd_dir[0]) {
+        snprintf(p, sizeof(p), "%s/sd", s_root);
+        mkdir(p, 0755);
+    }
     if (s_img_path[0] && !s_img) {
         img_mount();
     }
@@ -169,7 +190,7 @@ bool hal_fs_mounted(const char *volume)
     }
     char p[600];
     struct stat st;
-    snprintf(p, sizeof(p), "%s%s", s_root, volume);
+    vol_host(volume, p, sizeof(p));
     return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
 }
 

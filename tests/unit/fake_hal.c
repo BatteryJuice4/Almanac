@@ -1,4 +1,6 @@
-/* fake_hal.c — minimal HAL for host unit tests (no display, manual clock). */
+/* fake_hal.c — minimal HAL for host unit tests (no display, manual clock). Almanac Desktop
+ * builds it with PDA_HOST_REAL and supplies its own clock, random numbers, app heap and
+ * log (desktop/core/desktop_hal.c). */
 #include <stdio.h>
 
 #include "fs_posix.h"
@@ -40,12 +42,14 @@ uint64_t hal_time_ms(void)
 {
     return g_fake_time_ms;
 }
+#ifndef PDA_HOST_REAL
 void *hal_app_heap(size_t *size)
 {
     static uint64_t heap[2u * 1024u * 1024u / 8u]; /* the device's 2 MB of PSRAM */
     *size = sizeof(heap);
     return heap;
 }
+#endif
 
 void *hal_ui_save_area(size_t *size)
 {
@@ -61,12 +65,14 @@ void *hal_lua_arena(size_t *size)
     return arena;
 }
 
+#ifndef PDA_HOST_REAL
 int64_t g_fake_rtc; /* UTC seconds; 0 = the clock was never set */
 
 int64_t hal_rtc_get(void)
 {
     return g_fake_rtc;
 }
+#endif
 void hal_rtc_set(int64_t s)
 {
     (void)s;
@@ -95,6 +101,7 @@ void hal_critical_exit(uint32_t s)
     (void)s;
 }
 
+#ifndef PDA_HOST_REAL
 void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list ap)
 {
     (void)level;
@@ -108,6 +115,7 @@ void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
     (void)tag;
     (void)fmt;
 }
+#endif
 
 bool hal_usb_host_present(void)
 {
@@ -316,9 +324,11 @@ size_t hal_power_resume(void *out, size_t cap)
     return 0;
 }
 
+#ifndef PDA_HOST_REAL
 uint32_t hal_random(void)
 {
     static uint32_t x = 12345;
     x = x * 1103515245u + 12345u;
     return x;
 }
+#endif

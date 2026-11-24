@@ -6,6 +6,9 @@
 
 /* Folder that holds flash/ and sd/. Call before hal_fs_init(). */
 void fs_posix_set_root(const char *root);
+/* Maps /sd straight to `dir` (a mounted card or any folder holding PDA/) instead of
+ * <root>/sd. NULL or "" goes back to <root>/sd. Used by Almanac Desktop. */
+void fs_posix_set_sd_dir(const char *dir);
 /* Use a FAT disk image for /sd (created and formatted if missing). Call before
  * hal_fs_init(). */
 void fs_posix_set_sd_image(const char *path);
