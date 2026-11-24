@@ -299,8 +299,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-11-24** (untested on hardware), then the app heap moved to PSRAM too.
 2. **Phase 11: desktop companion app** (now). Record IDs and change times done
    2026-11-24; the Qt 6 app's first version (view and edit a card or folder) done
-   2026-11-24 on Linux; two-way sync with the card done 2026-11-24. Next: backup and
-   restore, installing apps and firmware.
+   2026-11-24 on Linux; two-way sync with the card and backup/restore done 2026-11-24.
+   Next: installing Lua apps and firmware updates.
 3. **Planned item 2 below:** Date Book and Address read records from the card (later).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
@@ -551,7 +551,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
       (Done on Linux 2026-11-24: File ▸ Sync with Card, `src/sync.cpp` in the desktop
       repo, a merge on the first sync, `tests/test_sync.cpp`; checked when the device's USB drive
       works on hardware.)
-- [ ] Backup and restore of the card's `PDA/` folder.
+- [x] Backup and restore of the card's `PDA/` folder. (Done on Linux 2026-11-24: dated
+      plain-folder backups on the PC, restore backs the card up first and swaps the copy
+      in only when complete; `src/backup.cpp` in the desktop repo.)
 - [ ] Install Lua apps (`.pda`) and firmware updates (UF2).
 - [ ] Sync over Bluetooth LE (PDA Link).
 - [ ] Import / export for Google, Outlook, Thunderbird (standard files).
