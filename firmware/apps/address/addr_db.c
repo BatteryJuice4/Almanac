@@ -690,7 +690,7 @@ static int64_t index_load(void)
 {
     dbx_stamp_t st;
     dbx_reader_t r;
-    if (dbx_stamp(ADDR_FILE, &st) < 0 || dbx_open(&r, IDX_NAME, IDX_TAG, ADDR_FILE, &st) < 0) {
+    if (dbx_stamp(ADDR_FILE, &st) < 0 || dbx_open(&r, IDX_NAME, IDX_TAG, &st) < 0) {
         return -1;
     }
     idx_meta_t m;
@@ -1291,6 +1291,8 @@ int addr_db_import(const char *text, int len)
         p = nl ? nl + 1 : end;
     }
     addr_db_close(); /* the file is about to be replaced */
+    dbx_stamp_t before;
+    bool had = dbx_stamp(ADDR_FILE, &before) == 0;
     fs_mkdirs(FS_DATA_DIR);
     fs_writer_t w;
     if (fs_writer_open(&w, ADDR_FILE) == 0) {
@@ -1317,5 +1319,9 @@ int addr_db_import(const char *text, int len)
             fs_writer_put(&w, "\r\n", 2);
         }
     }
-    return fs_writer_commit(&w);
+    int rc = fs_writer_commit(&w);
+    if (rc == 0 && had) {
+        dbx_appended(IDX_NAME, IDX_TAG, &before, ADDR_FILE); /* the index stays usable */
+    }
+    return rc;
 }

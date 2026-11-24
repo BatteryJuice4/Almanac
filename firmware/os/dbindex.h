@@ -12,6 +12,11 @@
  * lengths), the parts, then a CRC-32 of the parts. The layout tag (a version, the record
  * size and pointer size) keeps an index written by another build or computer from being
  * misread: it is rebuilt instead.
+ *
+ * When the device itself appends records to the source (a beam), it adds a small record
+ * to the end of the index with the source's new stamp (dbx_appended): the index then
+ * still matches, and the database reads only the new records. Nothing is guessed: a file
+ * changed by anything else never matches.
  */
 #ifndef PDA_OS_DBINDEX_H
 #define PDA_OS_DBINDEX_H
@@ -42,8 +47,8 @@ typedef struct {
     int n, at;
     uint32_t lens[DBX_PARTS_MAX];
     uint32_t crc;
-    uint32_t grown_from; /* 0, or: the source has only grown since; the index covers
-                            its first grown_from bytes (records appended after it) */
+    uint32_t grown_from; /* 0, or: records were appended (dbx_appended); the parts
+                            cover the source's first grown_from bytes */
 } dbx_reader_t;
 
 /* The stamp of `src`. 0, or HAL_FS_E* (HAL_FS_ENOENT: there is no file). */
@@ -52,18 +57,21 @@ int dbx_stamp(const char *src, dbx_stamp_t *out);
 /* Writes the index `name` (e.g. "contacts") for a source with stamp `st`. 0 or HAL_FS_E*. */
 int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts, int n);
 
-/* Opens the index `name` if it has this tag and stamp `st` of `src`. 0 (then read each
- * part in order, r->lens[i] bytes, with dbx_read) or HAL_FS_E* (no index, or an
- * out-of-date one). If the source has only had bytes added at its end since (a record
- * appended by a beam or a sync), it opens too, with r->grown_from set. */
-int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const char *src, const dbx_stamp_t *st);
+/* Opens the index `name` if it has this tag and describes the source's stamp `st`. 0
+ * (then read each part in order, r->lens[i] bytes, with dbx_read) or HAL_FS_E* (no
+ * index, or an out-of-date one). */
+int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t *st);
 /* Reads the next part (len must be its length). 0 or HAL_FS_E*. */
 int dbx_read(dbx_reader_t *r, void *buf, uint32_t len);
 /* Closes it. True if every part was read and the CRC matched. */
 bool dbx_close(dbx_reader_t *r);
 
-/* Removes the index `name` (after the source changed in a way the database cannot
- * describe, e.g. a record appended by a beam). */
+/* Records that bytes were appended to `src` (whose stamp was `before`): if the index
+ * matched `before`, it now matches the longer file, with grown_from set; otherwise it is
+ * removed. */
+void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, const char *src);
+
+/* Removes the index `name`. */
 void dbx_drop(const char *name);
 
 #endif

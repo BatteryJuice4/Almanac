@@ -6,8 +6,12 @@
 #include "hal.h"
 #include "os/crc32.h"
 
-#define MAGIC   "ALMIDX1"
-#define EDGE    4096 /* bytes at each end of the source covered by the stamp */
+#define MAGIC     "ALMIDX1"
+#define EXT_MAGIC 0x31545845u /* "EXT1" */
+#define EDGE      4096        /* bytes at each end of the source covered by the stamp */
+#define HDR_LEN   (8 + 4 * 6) /* magic, tag, stamp, part count */
+#define EXT_LEN   (4 * 6)     /* magic, stamp, CRC */
+#define EXT_MAX   16          /* appends recorded before the index must be rebuilt */
 
 static void index_path(char *out, int cap, const char *name)
 {
@@ -53,10 +57,45 @@ int dbx_stamp(const char *src, dbx_stamp_t *out)
     return 0;
 }
 
+static void put_le(unsigned char *b, uint32_t v)
+{
+    b[0] = (unsigned char)v;
+    b[1] = (unsigned char)(v >> 8);
+    b[2] = (unsigned char)(v >> 16);
+    b[3] = (unsigned char)(v >> 24);
+}
+
+static uint32_t get_u32(const unsigned char *b)
+{
+    return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+}
+
 static void put_u32(fs_writer_t *w, uint32_t v)
 {
-    char b[4] = {(char)v, (char)(v >> 8), (char)(v >> 16), (char)(v >> 24)};
-    fs_writer_put(w, b, 4);
+    unsigned char b[4];
+    put_le(b, v);
+    fs_writer_put(w, (const char *)b, 4);
+}
+
+static void put_stamp(unsigned char *b, const dbx_stamp_t *st)
+{
+    put_le(b, st->size);
+    put_le(b + 4, st->mtime);
+    put_le(b + 8, st->head);
+    put_le(b + 12, st->tail);
+}
+
+static void get_stamp(const unsigned char *b, dbx_stamp_t *st)
+{
+    st->size = get_u32(b);
+    st->mtime = get_u32(b + 4);
+    st->head = get_u32(b + 8);
+    st->tail = get_u32(b + 12);
+}
+
+static bool same_stamp(const dbx_stamp_t *a, const dbx_stamp_t *b)
+{
+    return a->size == b->size && a->mtime == b->mtime && a->head == b->head && a->tail == b->tail;
 }
 
 int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts, int n)
@@ -69,13 +108,12 @@ int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_pa
     fs_mkdirs(DBX_DIR);
     fs_writer_t w;
     if (fs_writer_open(&w, path) == 0) {
-        fs_writer_put(&w, MAGIC, 8);
-        put_u32(&w, tag);
-        put_u32(&w, st->size);
-        put_u32(&w, st->mtime);
-        put_u32(&w, st->head);
-        put_u32(&w, st->tail);
-        put_u32(&w, (uint32_t)n);
+        unsigned char h[HDR_LEN];
+        memcpy(h, MAGIC, 8);
+        put_le(h + 8, tag);
+        put_stamp(h + 12, st);
+        put_le(h + 28, (uint32_t)n);
+        fs_writer_put(&w, (const char *)h, HDR_LEN);
         uint32_t crc = 0;
         for (int i = 0; i < n; i++) {
             put_u32(&w, parts[i].len);
@@ -87,11 +125,6 @@ int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_pa
         put_u32(&w, crc);
     }
     return fs_writer_commit(&w);
-}
-
-static uint32_t get_u32(const unsigned char *b)
-{
-    return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
 }
 
 static int read_all(int fd, void *buf, uint32_t len)
@@ -108,53 +141,71 @@ static int read_all(int fd, void *buf, uint32_t len)
     return 0;
 }
 
-/* Is the source's start, up to `old` bytes, what the index's stamp describes? */
-static bool only_grown(const char *src, uint32_t old, uint32_t head, uint32_t tail)
+/*
+ * Reads an index's header and its append records. `cur` gets the stamp of the source the
+ * index (with its appends) describes, `base` the size of the source the parts cover,
+ * `ext_n` how many appends there are. Returns the open file, positioned at the first
+ * part, or HAL_FS_E* if it is not a usable index.
+ */
+static int read_head(const char *name, uint32_t tag, dbx_stamp_t *cur, uint32_t *base,
+                     int *ext_n, uint32_t lens[DBX_PARTS_MAX], int *n_out)
 {
-    int fd = hal_fs_open(src, HAL_FS_READ);
-    if (fd < 0) {
-        return false;
-    }
-    uint32_t edge = old < EDGE ? old : EDGE;
-    bool same = crc_range(fd, 0, edge) == head && crc_range(fd, old - edge, edge) == tail;
-    hal_fs_close(fd);
-    return same;
-}
-
-int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const char *src, const dbx_stamp_t *st)
-{
-    memset(r, 0, sizeof(*r));
-    r->fd = -1;
     char path[HAL_FS_PATH_MAX];
     index_path(path, sizeof(path), name);
     int fd = hal_fs_open(path, HAL_FS_READ);
     if (fd < 0) {
         return fd;
     }
-    unsigned char h[8 + 4 * 6];
-    if (read_all(fd, h, sizeof(h)) < 0 || memcmp(h, MAGIC, 8) != 0 || get_u32(h + 8) != tag) {
+    unsigned char h[HDR_LEN];
+    unsigned char lb[4 * DBX_PARTS_MAX];
+    uint32_t n = 0;
+    if (read_all(fd, h, HDR_LEN) < 0 || memcmp(h, MAGIC, 8) != 0 || get_u32(h + 8) != tag ||
+        (n = get_u32(h + 28)) < 1 || n > DBX_PARTS_MAX || read_all(fd, lb, 4 * n) < 0) {
         hal_fs_close(fd);
-        return HAL_FS_ENOENT; /* another layout */
+        return HAL_FS_ENOENT; /* not an index, or another layout */
     }
-    uint32_t size = get_u32(h + 12);
-    if (size != st->size || get_u32(h + 16) != st->mtime || get_u32(h + 20) != st->head ||
-        get_u32(h + 24) != st->tail) {
-        if (size == 0 || size >= st->size || !only_grown(src, size, get_u32(h + 20), get_u32(h + 24))) {
-            hal_fs_close(fd);
-            return HAL_FS_ENOENT; /* the source has changed */
+    get_stamp(h + 12, cur);
+    *base = cur->size;
+    uint64_t end = HDR_LEN + 4ull * n + 4;
+    for (uint32_t i = 0; i < n; i++) {
+        lens[i] = get_u32(lb + 4 * i);
+        end += lens[i];
+    }
+    /* Appends recorded after the parts: each a later stamp of the source. */
+    *ext_n = 0;
+    if (end < UINT32_MAX && hal_fs_seek(fd, (uint32_t)end) == (int32_t)end) {
+        unsigned char x[EXT_LEN];
+        while (*ext_n < EXT_MAX && read_all(fd, x, EXT_LEN) == 0 && get_u32(x) == EXT_MAGIC &&
+               crc32_update(0, x, EXT_LEN - 4) == get_u32(x + 20)) {
+            get_stamp(x + 4, cur);
+            (*ext_n)++;
         }
-        r->grown_from = size;
     }
-    uint32_t n = get_u32(h + 28);
-    unsigned char lens[4 * DBX_PARTS_MAX];
-    if (n < 1 || n > DBX_PARTS_MAX || read_all(fd, lens, 4 * n) < 0) {
+    if (hal_fs_seek(fd, HDR_LEN + 4 * n) != (int32_t)(HDR_LEN + 4 * n)) {
         hal_fs_close(fd);
         return HAL_FS_EIO;
     }
-    r->n = (int)n;
-    for (uint32_t i = 0; i < n; i++) {
-        r->lens[i] = get_u32(lens + 4 * i);
+    *n_out = (int)n;
+    return fd;
+}
+
+int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t *st)
+{
+    memset(r, 0, sizeof(*r));
+    r->fd = -1;
+    dbx_stamp_t cur;
+    uint32_t base;
+    int ext_n, n;
+    int fd = read_head(name, tag, &cur, &base, &ext_n, r->lens, &n);
+    if (fd < 0) {
+        return fd;
     }
+    if (!same_stamp(&cur, st)) {
+        hal_fs_close(fd);
+        return HAL_FS_ENOENT; /* the source has changed */
+    }
+    r->grown_from = ext_n > 0 ? base : 0;
+    r->n = n;
     r->fd = fd;
     return 0;
 }
@@ -183,6 +234,37 @@ bool dbx_close(dbx_reader_t *r)
     }
     r->fd = -1;
     return ok;
+}
+
+void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, const char *src)
+{
+    dbx_stamp_t cur, after;
+    uint32_t base, lens[DBX_PARTS_MAX];
+    int ext_n, n;
+    int fd = read_head(name, tag, &cur, &base, &ext_n, lens, &n);
+    if (fd < 0) {
+        return;
+    }
+    hal_fs_close(fd);
+    if (!same_stamp(&cur, before) || ext_n >= EXT_MAX || dbx_stamp(src, &after) < 0 ||
+        after.size <= before->size) {
+        dbx_drop(name); /* it no longer describes the source: rebuilt on the next load */
+        return;
+    }
+    unsigned char x[EXT_LEN];
+    put_le(x, EXT_MAGIC);
+    put_stamp(x + 4, &after);
+    put_le(x + 20, crc32_update(0, x, EXT_LEN - 4));
+    char path[HAL_FS_PATH_MAX];
+    index_path(path, sizeof(path), name);
+    fd = hal_fs_open(path, HAL_FS_WRITE | HAL_FS_APPEND);
+    bool ok = fd >= 0 && hal_fs_write(fd, x, EXT_LEN) == EXT_LEN;
+    if (fd >= 0) {
+        ok = hal_fs_close(fd) == 0 && ok;
+    }
+    if (!ok) {
+        dbx_drop(name); /* a cut record would be ignored anyway; be sure */
+    }
 }
 
 void dbx_drop(const char *name)

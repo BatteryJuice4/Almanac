@@ -955,8 +955,10 @@ and read the whole file each time it opened. Now (user's choice: "Card + memory"
   file (20,000 cards: 57 ms against 200 ms on the PC; much more on the device's SD).
   It is used only while `contacts.vcf` still has the size, change time and CRC-32 of its
   first and last 4 KB that the index recorded; otherwise the file is read again and the
-  index rewritten. A card added at the end (beam, phone sync) is read on its own and
-  the rest comes from the index. A damaged or foreign index (CRC, layout tag) is ignored.
+  index rewritten. A card the device appends (beam, phone sync) is recorded at the end
+  of the index (the file's new stamp), so only that card is read on the next open;
+  appends by anything else are never guessed at, the file is read again. A damaged or
+  foreign index (CRC, layout tag) is ignored.
   Known gap: an edit in the middle of a file larger than 8 KB that keeps the size and
   is made within the same second (2 s on FAT) as the index was written is not noticed.
 - **Saving** still writes a new file, copying unchanged cards byte for byte; the index

@@ -168,7 +168,25 @@ int main(int argc, char **argv)
     CHECK_EQ(addr_db_load(), 2); /* and that index was saved */
     CHECK(!strcmp(addr_db_field(0, ADDR_UID), dahl_uid));
 
-    /* A damaged index: rebuilt from the file. */
+    /* Appended by something else, with an edit before the end: never taken as "only
+     * appended" (only the device's own appends are recorded in the index). */
+    static char grown[512];
+    int gl = fs_read_file(ADDR_FILE, grown, sizeof(grown));
+    CHECK(gl > 0);
+    char *dahl = strstr(grown, "Dahl");
+    CHECK(dahl != NULL);
+    memcpy(dahl, "Dale", 4);
+    const char *f = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Fox;Fay\r\nEND:VCARD\r\n";
+    memcpy(grown + gl, f, strlen(f));
+    CHECK_EQ(fs_write_file(ADDR_FILE, grown, gl + (int)strlen(f)), 0);
+    CHECK_EQ(addr_db_load(), 3);
+    CHECK(find("Dale") == 0 && find("Dahl") < 0 && find("Fox") == 2);
+    hal_fs_remove(ADDR_FILE);
+    CHECK_EQ(addr_db_import(c, (int)strlen(c)), 0);
+    CHECK_EQ(addr_db_import(e, (int)strlen(e)), 0);
+    CHECK_EQ(addr_db_load(), 2);
+
+        /* A damaged index: rebuilt from the file. */
     static char idx[256];
     int n = fs_read_file(IDX, idx, sizeof(idx));
     CHECK(n > 60);
