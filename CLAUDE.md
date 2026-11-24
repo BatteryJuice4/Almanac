@@ -153,7 +153,6 @@ firmware/          RP2350 firmware
   apps/            built-in apps (one folder each)
   lua/             Lua VM + pda bindings
 sim/               SDL2 desktop simulator (Linux) — same ui/os/apps code
-desktop/           Almanac Desktop, the PC companion app (Qt 6 Widgets; Phase 11)
 sdk/include/pda.h  public app API
 modules/           expansion module firmware & docs
 hardware/          KiCad projects (main board, modules), enclosure STEP files
@@ -177,11 +176,6 @@ cmake -S sim -B build-sim -G Ninja && cmake --build build-sim && ./build-sim/pda
 
 # Unit + screenshot tests (host)
 ctest --test-dir build-sim --output-on-failure
-
-# Almanac Desktop (Qt 6 dev packages: qt6-base, qt6-connectivity, qt6-tools)
-cmake -S desktop -B build-desktop -G Ninja && cmake --build build-desktop
-./build-desktop/almanac-desktop [card-or-folder]
-ctest --test-dir build-desktop --output-on-failure
 
 # Firmware (prints arm-none-eabi-size after every build)
 # Default board: Pimoroni Pico Plus 2 W (pimoroni_pico_plus2_w_rp2350). PSRAM is required.
@@ -529,11 +523,16 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 ### Phase 11 — Desktop companion app ("Almanac Desktop"; like JPilot)
 Decided 2026-11-22 (`docs/decisions.md`): **Qt 6, C++**, one code base for Linux,
-Windows and macOS, in `desktop/`. **Not Electron** (user's choice). Not Tauri: its
+Windows and macOS. **Not Electron** (user's choice). Not Tauri: its
 desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
+- **Its own repository** (user, 2026-11-24): `../Almanac-Desktop` (no remote yet), with
+  its own CLAUDE.md, README and build. It pulls this repo in as a git submodule (`os/`),
+  pinned to a commit, and builds the shared sources listed in `firmware/shared.cmake`.
+  Keep the device OS and the desktop app in separate repos; never add desktop code here.
 - Reuses the firmware's own C file-format code (`os/vtext.c`, `os/json.c`, the apps'
   `*_db.c`) so the PC and the device always agree on `.ics` / `.vcf` / `.md` / `.json`.
-  That shared code must stay free of Pico SDK and UI dependencies.
+  That shared code must stay free of Pico SDK and UI dependencies. After changing it or a
+  file format, move the desktop repo's `os` submodule forward and run its tests.
 - Bluetooth sync uses Qt Bluetooth and the existing PDA Link protocol (`docs/link.md`).
 - Qt is LGPLv3: link it dynamically, record it in `docs/third-party.md` and
   `docs/licensing.md` before shipping.
@@ -545,12 +544,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
       to-do `"id"` + `"changed"`, memos by file name and file time; `docs/decisions.md`.
       The To Do limit went from 100 to 1,000 items.)
 - [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
-      (First version done on Linux 2026-11-24: `desktop/`, Qt 6 Widgets, one tab per app
-      on the device's own `*_db.c` code, saves straight to the card, `desktop/README.md`.
+      (First version done on Linux 2026-11-24: Qt 6 Widgets, one tab per app on the
+      device's own `*_db.c` code, saves straight to the card; the desktop repo's README.
       Not yet: editing repeats, alarms, Windows/macOS builds.)
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
-      (Done on Linux 2026-11-24: File ▸ Sync with Card, `desktop/src/sync.cpp`, a merge on
-      the first sync, `desktop/tests/test_sync.cpp`; checked when the device's USB drive
+      (Done on Linux 2026-11-24: File ▸ Sync with Card, `src/sync.cpp` in the desktop
+      repo, a merge on the first sync, `tests/test_sync.cpp`; checked when the device's USB drive
       works on hardware.)
 - [ ] Backup and restore of the card's `PDA/` folder.
 - [ ] Install Lua apps (`.pda`) and firmware updates (UF2).

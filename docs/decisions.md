@@ -871,3 +871,14 @@ rules in `desktop/README.md`):
   on one side, import (beaming's append) or `todo_db_parse` on the other, so unknown
   properties survive and both files stay ones the device reads. A file the device would
   open read-only is skipped on both sides with an error.
+
+## 2026-11-24 — Almanac Desktop moved to its own repository
+
+The user asked to keep the device OS and the desktop app in separate repositories.
+`desktop/` moved, with its history, to `../Almanac-Desktop` (`git filter-repo
+--subdirectory-filter desktop`). It includes this repo as a git submodule (`os/`), pinned
+to a commit, because it builds the device's own file-format code (`firmware/shared.cmake`):
+the desktop always builds against a known OS version, and moving it forward is a
+deliberate step that must pass the desktop's tests. Paths such as `desktop/src/sync.cpp`
+in the entries above now live at the top of that repo (`src/sync.cpp`). Both repos have
+no remote yet; the submodule's URL changes to the GitHub one when they get remotes.
