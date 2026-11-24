@@ -119,6 +119,13 @@ static int64_t host_utc_seconds(void)
     return (int64_t)time(NULL);
 }
 
+void *hal_ui_save_area(size_t *size)
+{
+    static uint8_t area[UI_APP_AREA_H * UI_FB_WIDTH / 2];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_lua_arena(size_t *size)
 {
     /* 2 MB like the final board's PSRAM arena; --lua-heap tries smaller boards. */

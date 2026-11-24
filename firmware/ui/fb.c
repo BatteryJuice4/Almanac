@@ -1,5 +1,7 @@
 #include "ui/fb.h"
 
+#include "hal.h"
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -8,7 +10,8 @@ static uint32_t s_dirty[(UI_FB_HEIGHT + 31) / 32]; /* one bit per row */
 static bool s_any_dirty;
 static bool s_color_mode = false;
 
-static uint8_t s_save[UI_APP_AREA_H * UI_FB_WIDTH / 2];
+/* The save-behind buffer is the HAL's (hal_ui_save_area(): PSRAM on boards with it). */
+static uint8_t *s_save;
 static int s_save_y0 = -1, s_save_y1 = -1; /* y0 < 0: slot free */
 
 /* Clip rectangle as half-open bounds. */
@@ -287,6 +290,11 @@ bool ui_fb_save_rows(int y0, int y1)
     y0 = clampi(y0, 0, UI_FB_HEIGHT - 1);
     y1 = clampi(y1, 0, UI_FB_HEIGHT - 1);
     if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_AREA_H) {
+        return false;
+    }
+    size_t cap = 0;
+    s_save = hal_ui_save_area(&cap);
+    if (!s_save || cap < (size_t)(y1 - y0 + 1) * UI_FB_WIDTH / 2) {
         return false;
     }
     memcpy(s_save, &s_fb[y0 * UI_FB_WIDTH / 2], (size_t)(y1 - y0 + 1) * UI_FB_WIDTH / 2);

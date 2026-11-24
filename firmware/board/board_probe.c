@@ -4,6 +4,8 @@
  * On a bare Pico 2 W everything is missing; that is expected and must not stop boot.
  * I2C pins get internal pull-ups only while probing, then return to high-Z (power rule 5).
  */
+#include <stdio.h>
+
 #include "hardware/gpio.h"
 #include "hardware/i2c.h"
 #include "pico/stdlib.h"
@@ -22,13 +24,17 @@ static board_dev_t s_devs[] = {
     {"keypad (TCA8418)", BOARD_DEV_MISSING, "I2C 0x34"},
     {"RTC (RV-3032-C7)", BOARD_DEV_MISSING, "I2C 0x51; time counts from boot"},
     {"expansion ID EEPROM", BOARD_DEV_MISSING, "I2C 0x50"},
-    {"PSRAM (APS6404L)", BOARD_DEV_NOT_FITTED, "Rev 1 only; Pico 2 W has none"},
+#if PDA_HAS_PSRAM
+    {"PSRAM (APS6404L)", BOARD_DEV_MISSING, "no ID at boot; Lua apps, USB drive off"},
+#else
+    {"PSRAM (APS6404L)", BOARD_DEV_NOT_FITTED, "this board has none (Pico 2 W)"},
+#endif
     {"microSD", BOARD_DEV_MISSING, "driver in Phase 4"},
     {"battery divider", BOARD_DEV_MISSING, "driver in Phase 1"},
 };
 #define DEV_COUNT ((int)(sizeof(s_devs) / sizeof(s_devs[0])))
 
-enum { DEV_DISPLAY, DEV_TOUCH, DEV_KEYPAD, DEV_RTC, DEV_EEPROM };
+enum { DEV_DISPLAY, DEV_TOUCH, DEV_KEYPAD, DEV_RTC, DEV_EEPROM, DEV_PSRAM };
 
 const char *board_dev_status_name(board_dev_status_t s)
 {
@@ -101,6 +107,16 @@ static void probe_i2c(void)
 int board_probe_all(void)
 {
     probe_i2c();
+#if PDA_HAS_PSRAM
+    /* The SDK read the chip's ID during boot (hardware_psram). */
+    if (board_psram_ok()) {
+        static char note[32];
+        snprintf(note, sizeof(note), "%u MB, CS GP%d", (unsigned)(board_psram_size() >> 20),
+                 PICO_PSRAM_CS_PIN);
+        s_devs[DEV_PSRAM].status = BOARD_DEV_PRESENT;
+        s_devs[DEV_PSRAM].note = note;
+    }
+#endif
 
     int missing = 0;
     for (int i = 0; i < DEV_COUNT; i++) {

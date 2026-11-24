@@ -546,6 +546,11 @@ bool lua_rt_start_dir(const char *id, const char *title, const char *dir)
     pda_rt_begin(id);
     size_t size;
     void *arena = hal_lua_arena(&size);
+    if (size < 4096u) {
+        /* The board's PSRAM failed (hal.h): the arena must not be touched. */
+        die("no memory for apps (PSRAM not working)");
+        return false;
+    }
     lh_init(&s_heap, arena, size);
     s_L = lua_newstate(l_alloc, NULL);
     if (!s_L) {

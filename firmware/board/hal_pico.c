@@ -15,6 +15,11 @@
 
 #include "board.h"
 #include "hal.h"
+#include "ui/fb.h"
+
+#if PDA_HAS_PSRAM
+#include "hardware/psram.h"
+#endif
 
 static spin_lock_t *s_lock;
 static TaskHandle_t s_ui_task;
@@ -65,16 +70,71 @@ uint64_t hal_time_ms(void)
 
 /* ---- App memory ------------------------------------------------------------------------ */
 
+/*
+ * Big, slow buffers. Boards with PSRAM (PDA_HAS_PSRAM: Pico Plus 2 W, Rev 1) keep them
+ * there, in sections the SDK's linker script maps to PSRAM (__uninitialized_psram); the
+ * SDK reads the chip's ID at boot, and psram_check_address() says if a buffer is usable.
+ * The Pico 2 W has no PSRAM, so they are static SRAM. UNTESTED ON HARDWARE (PSRAM).
+ */
 #ifndef PDA_LUA_HEAP_SIZE
-/* The Pico 2 W has no PSRAM: SRAM it can spare. Rev 1 maps 2 MB of the APS6404L here. */
+/* The Pico 2 W: SRAM it can spare. PSRAM boards set 2 MB (firmware/CMakeLists.txt). */
 #define PDA_LUA_HEAP_SIZE (128u * 1024u)
+#endif
+#define UI_SAVE_BYTES (UI_APP_AREA_H * UI_FB_WIDTH / 2u)
+
+#if PDA_HAS_PSRAM
+#define SLOW_RAM(group) __uninitialized_psram(group)
+
+/* True if all of [p, p + n) is in PSRAM that answered at boot. */
+static bool slow_ram_ok(const void *p, size_t n)
+{
+    return psram_check_address((void *)p) && psram_check_address((uint8_t *)p + n - 1);
+}
+#else
+#define SLOW_RAM(group)
+
+static bool slow_ram_ok(const void *p, size_t n)
+{
+    (void)p;
+    (void)n;
+    return true;
+}
 #endif
 
 void *hal_lua_arena(size_t *size)
 {
-    static uint64_t arena[PDA_LUA_HEAP_SIZE / 8u];
-    *size = sizeof(arena);
+    static uint64_t SLOW_RAM("lua") arena[PDA_LUA_HEAP_SIZE / 8u];
+    *size = slow_ram_ok(arena, sizeof(arena)) ? sizeof(arena) : 0;
     return arena;
+}
+
+void *hal_ui_save_area(size_t *size)
+{
+    static uint8_t SLOW_RAM("ui") area[UI_SAVE_BYTES];
+    if (!slow_ram_ok(area, sizeof(area))) {
+        *size = 0;
+        return NULL;
+    }
+    *size = sizeof(area);
+    return area;
+}
+
+bool board_psram_ok(void)
+{
+#if PDA_HAS_PSRAM
+    return psram_is_available();
+#else
+    return false;
+#endif
+}
+
+size_t board_psram_size(void)
+{
+#if PDA_HAS_PSRAM
+    return psram_get_size();
+#else
+    return 0;
+#endif
 }
 
 int64_t hal_rtc_get(void)

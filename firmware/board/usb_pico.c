@@ -57,6 +57,7 @@ enum { STR_LANG = 0, STR_MANUF, STR_PRODUCT, STR_SERIAL, STR_CDC, STR_RESET, STR
 
 #define CONFIG_LEN                                                                                 \
     (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_RPI_RESET_DESC_LEN + TUD_MSC_DESC_LEN)
+#define CONFIG_NO_MSC_LEN (CONFIG_LEN - TUD_MSC_DESC_LEN)
 
 /* ---- Descriptors ----------------------------------------------------------------------- */
 
@@ -84,6 +85,24 @@ static const uint8_t s_config[CONFIG_LEN] = {
     TUD_MSC_DESCRIPTOR(ITF_MSC, STR_MSC, EP_MSC_OUT, EP_MSC_IN, 64),
 };
 
+/* PSRAM boards whose PSRAM failed: the MSC buffer is in PSRAM (usb/tusb_config.h), so the
+ * drive is left out and the console and reset interface still work. */
+static const uint8_t s_config_no_msc[CONFIG_NO_MSC_LEN] = {
+    TUD_CONFIG_DESCRIPTOR(1, ITF_MSC, 0, CONFIG_NO_MSC_LEN, 0, 250),
+    TUD_CDC_DESCRIPTOR(ITF_CDC, STR_CDC, EP_CDC_NOTIF, 8, EP_CDC_OUT, EP_CDC_IN, 64),
+    TUD_RPI_RESET_DESCRIPTOR(ITF_RESET, STR_RESET),
+};
+
+/* True if the drive can be offered: always without PSRAM, else only if PSRAM works. */
+static bool msc_usable(void)
+{
+#if PDA_HAS_PSRAM
+    return board_psram_ok();
+#else
+    return true;
+#endif
+}
+
 static char s_serial[PICO_UNIQUE_BOARD_ID_SIZE_BYTES * 2 + 1];
 
 static const char *const s_strings[STR_COUNT] = {
@@ -99,7 +118,7 @@ const uint8_t *tud_descriptor_device_cb(void)
 const uint8_t *tud_descriptor_configuration_cb(uint8_t index)
 {
     (void)index;
-    return s_config;
+    return msc_usable() ? s_config : s_config_no_msc;
 }
 
 const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
@@ -145,6 +164,10 @@ bool hal_usb_host_present(void)
 bool hal_usb_share_card(bool share)
 {
     if (share) {
+        if (!msc_usable()) {
+            LOG_W(TAG, "no USB drive: PSRAM not working");
+            return false;
+        }
         if (fs_board_share_card(true) < 0) {
             return false; /* no usable card */
         }

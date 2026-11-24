@@ -6,11 +6,16 @@
 #define PDA_BOARD_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* ---- hal_pico.c ---- */
 void hal_pico_init(void);
 void hal_pico_set_ui_task(void *task); /* TaskHandle_t of the UI loop */
+/* PSRAM (boards built with PDA_HAS_PSRAM): found and set up at boot by the SDK. Always
+ * false / 0 on boards without it. */
+bool board_psram_ok(void);
+size_t board_psram_size(void); /* bytes; 0 if none */
 
 /* ---- board_probe.c ---- */
 typedef enum {

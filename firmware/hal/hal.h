@@ -387,11 +387,19 @@ void hal_bt_link_reply(int len);
 /* ---- App memory ------------------------------------------------------------------------ */
 
 /*
- * The arena Lua apps run in (lua/lua_heap.h), reused by each app in turn. The final board
- * puts 2 MB of it in PSRAM; boards without PSRAM give what SRAM they can spare (the
- * Pico 2 W: 128 KB). Never NULL.
+ * The arena Lua apps run in (lua/lua_heap.h), reused by each app in turn. Boards with
+ * PSRAM (Pico Plus 2 W, Rev 1) give 2 MB of it; boards without give what SRAM they can
+ * spare (the Pico 2 W: 128 KB). Never NULL, but *size is 0 if the board's PSRAM failed:
+ * then the memory must not be touched.
  */
 void *hal_lua_arena(size_t *size);
+
+/*
+ * The save-behind buffer for ui_fb_save_rows() (menus, dialogs, pickers): at least *size
+ * bytes, enough for the whole app area. PSRAM on boards that have it. NULL (and *size 0)
+ * if the board's PSRAM failed; saving then fails and callers redraw instead.
+ */
+void *hal_ui_save_area(size_t *size);
 
 /* ---- Events / power -------------------------------------------------------------------- */
 

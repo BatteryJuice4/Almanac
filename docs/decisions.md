@@ -688,3 +688,28 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   may be smaller there (e.g. the Lua arena) rather than holding the product back.
 - So the SRAM limit above applies to the Pico 2 W build only. On the PSRAM boards, large
   buffers that need no speed (Lua arena, USB MSC buffer, framebuffer save area) go to PSRAM.
+
+## 2026-11-24 — PSRAM build for the Pico Plus 2 W (and Rev 1)
+
+- Test board: the **Pimoroni Pico Plus 2 W** (user, 2026-11-24): RP2350B, 16 MB flash,
+  8 MB PSRAM (CS on GPIO47), RM2 radio on GPIO23/24/25/29 like Rev 1, so Wi-Fi and
+  Bluetooth run unchanged. Build: `-DPICO_BOARD=pimoroni_pico_plus2_w_rp2350`.
+- PSRAM comes from pico-sdk 2.3.1's own support, not our own driver: `hardware_psram`
+  sets the chip up during boot, and the SDK's linker script maps `__uninitialized_psram()`
+  sections to 0x11000000. `PICO_AUTO_DETECT_PSRAM_SIZE=1` reads the chip's ID first, so a
+  missing or dead chip is reported (console `status`) instead of faulting. Any board whose
+  header sets `PICO_PSRAM_SIZE_BYTES` gets `PDA_HAS_PSRAM` (firmware/CMakeLists.txt).
+- In PSRAM: Lua arena **2 MB** (was 128 KB SRAM), framebuffer save area 28.8 KB
+  (`hal_ui_save_area()`, new HAL call), USB MSC buffer 16 KB (only TinyUSB's
+  `msc_device.c` gets the PSRAM section, so the console's buffers stay in SRAM).
+  Static SRAM: ~172 KB free before the newlib heap (Pico 2 W: still ~920 bytes).
+- If PSRAM fails: Lua apps refuse to start ("no memory for apps"), menus and dialogs
+  repaint instead of restoring what was behind them, and the USB descriptors leave out
+  the drive (console and reset interface stay).
+- Pstate wake reboots through `main()`, so the SDK sets PSRAM up again; nothing in PSRAM
+  needs to survive sleep. The SDK's flash writes save and restore the PSRAM (CS1) setup.
+- Not moved yet: the 48 KB app heap and 100 KB FreeRTOS heap stay in SRAM (built-in apps
+  use the app heap constantly; PSRAM is slower). The freed SRAM is room for them to grow.
+- **Untested on hardware** until a Pico Plus 2 W arrives. Check then: `status` shows
+  "PSRAM present, 8 MB", a Lua app runs, menus restore, and a USB copy reaches the target
+  speed (the 16 KB MSC buffer now passes through the XIP cache).

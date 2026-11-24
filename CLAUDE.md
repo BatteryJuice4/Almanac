@@ -167,6 +167,8 @@ ctest --test-dir build-sim --output-on-failure
 
 # Firmware (prints arm-none-eabi-size after every build)
 cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
+# PSRAM test board for Rev 1 (Lua arena, save area, USB MSC buffer in PSRAM)
+cmake -S firmware -B build-plus2 -G Ninja -DPICO_BOARD=pimoroni_pico_plus2_w_rp2350 && cmake --build build-plus2
 tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial console on /dev/ttyACM0
 ```
 
@@ -278,14 +280,15 @@ Each phase lists what "done" means. Check boxes as they are completed.
 Phases 0–8 are done in the simulator as far as they can go without the parts (their
 hardware checks wait for the parts). Phase 4c (OS gaps) and Phase 4d (six new apps) are
 done in the simulator. **Next, in this order (user, 2026-11-22):**
-1. **Planned item 1 below:** the Pico Plus 2 / Rev 1 build with PSRAM.
-2. **Planned item 2 below:** built-in apps' static RAM onto the app heap.
+1. ~~Planned item 1 below:~~ the Pico Plus 2 W / Rev 1 build with PSRAM. **Done
+   2026-11-24** (untested on hardware).
+2. **Planned item 2 below (next):** built-in apps' static RAM onto the app heap.
 3. **Phase 11: desktop companion app**, starting with the record IDs for contacts and
    to-dos (§8.4, already approved by the user 2026-11-22).
 Planned item 3 (optional apps from the card) waits for the app store, later.
-**Targets (user, 2026-11-22):** Rev 1, tested on a **Pimoroni Pico Plus 2** (both have
-8 MB PSRAM). The bare Pico 2 W is only a smoke-test board now; its static SRAM is full
-(under 1 KB left), so new code keeps its state on the app heap (const form templates
+**Targets (user, 2026-11-22):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both have
+8 MB PSRAM and the RM2 radio on the same pins; the W chosen 2026-11-24). The bare
+Pico 2 W is only a smoke-test board now; its static SRAM is full (under 1 KB left), so new code keeps its state on the app heap (const form templates
 copied there at start, as in `apps/expense` and `apps/reader`).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
@@ -293,7 +296,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 1. **Pico Plus 2 / Rev 1 build with PSRAM:** a board config that sets up the 8 MB PSRAM and
    moves the big, slow buffers there: Lua arena (128 KB → the planned 2 MB), USB MSC buffer
    (16 KB), framebuffer save area (28.8 KB). Frees ~170 KB SRAM. Written now, checked when
-   a board arrives (untested on hardware until then).
+   a board arrives (untested on hardware until then). **Done 2026-11-24:** SDK
+   `hardware_psram` with ID check, `PDA_HAS_PSRAM` for any board header with PSRAM,
+   ~172 KB SRAM free on the Pico Plus 2 W, graceful fallbacks if PSRAM fails, CI job
+   (`docs/decisions.md` 2026-11-24).
 2. **Apps' static RAM onto the app heap:** built-in apps hold 34.6 KB of static SRAM
    (`dbk_db.c` 6 KB, `launcher_pkg.c` 4 KB, `ir.c` 3.7 KB, `mesh.c` 3 KB, ...). Move what
    is only needed while an app runs to the app heap (const form templates copied at start,

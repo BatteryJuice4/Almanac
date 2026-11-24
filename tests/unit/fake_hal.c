@@ -3,6 +3,7 @@
 
 #include "fs_posix.h"
 #include "hal.h"
+#include "ui/fb.h"
 
 uint64_t g_fake_time_ms;
 int g_fake_flush_calls;
@@ -33,6 +34,13 @@ uint64_t hal_time_ms(void)
 {
     return g_fake_time_ms;
 }
+void *hal_ui_save_area(size_t *size)
+{
+    static uint8_t area[UI_APP_AREA_H * UI_FB_WIDTH / 2];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_lua_arena(size_t *size)
 {
     static uint64_t arena[2u * 1024u * 1024u / 8u];
