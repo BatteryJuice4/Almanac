@@ -301,7 +301,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-11-24; the Qt 6 app's first version (view and edit a card or folder) done
    2026-11-24 on Linux; two-way sync, backup/restore, installing apps and firmware
    done 2026-11-24; Bluetooth LE sync (PDA Link) done 2026-11-24 (tested against the
-   simulator). Next: import/export.
+   simulator); import/export done 2026-11-24. Next: Windows/macOS builds (need CI).
 3. **Planned item 2 below:** Date Book and Address read records from the card (later).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
@@ -568,7 +568,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
       `src/linksync.cpp` in the desktop repo, tested against `pda-sim`'s TCP bridge;
       untested with real Bluetooth hardware. Memos now keep their private mark over the
       link, `docs/decisions.md`.)
-- [ ] Import / export for Google, Outlook, Thunderbird (standard files).
+- [x] Import / export for Google, Outlook, Thunderbird (standard files). (Done 2026-11-24:
+      File ▸ Import / Export, `src/transfer.cpp` in the desktop repo: .ics events and
+      tasks, .vcf, CSV from each program, Outlook CSV out, memos as text files.)
 - **Done when:** a memo, contact, event and to-do edited on each side ends up on both
   after a sync, on Linux, Windows and macOS.
 
