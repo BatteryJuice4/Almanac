@@ -300,7 +300,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
 2. **Phase 11: desktop companion app** (now). Record IDs and change times done
    2026-11-24; the Qt 6 app's first version (view and edit a card or folder) done
    2026-11-24 on Linux; two-way sync, backup/restore, installing apps and firmware
-   done 2026-11-24. Next: Bluetooth LE sync (PDA Link), then import/export.
+   done 2026-11-24; Bluetooth LE sync (PDA Link) done 2026-11-24 (tested against the
+   simulator). Next: import/export.
 3. **Planned item 2 below:** Date Book and Address read records from the card (later).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
@@ -563,7 +564,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - [x] Install Lua apps (`.pda`) and firmware updates (UF2). (Done on Linux 2026-11-24:
       Apps on Card (list, install, delete with the device's `pkg.c`) and Update Firmware
       (UF2 checked, copied to the RP2350 boot drive); the copy to a real device is untested.)
-- [ ] Sync over Bluetooth LE (PDA Link).
+- [x] Sync over Bluetooth LE (PDA Link). (Done 2026-11-24: File ▸ Sync over Bluetooth,
+      `src/linksync.cpp` in the desktop repo, tested against `pda-sim`'s TCP bridge;
+      untested with real Bluetooth hardware. Memos now keep their private mark over the
+      link, `docs/decisions.md`.)
 - [ ] Import / export for Google, Outlook, Thunderbird (standard files).
 - **Done when:** a memo, contact, event and to-do edited on each side ends up on both
   after a sync, on Linux, Windows and macOS.
