@@ -6,9 +6,78 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/recid.h"
 #include "os/tz.h"
 #include "test.h"
 #include "test_data.h"
+
+extern int64_t g_fake_rtc;
+
+static int find_summary(const char *summary)
+{
+    for (int i = 0; i < dbk_db_count(); i++) {
+        if (!strcmp(dbk_db_text(i, DBK_T_SUMMARY), summary)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Stable IDs and change times (os/recid.h). */
+static void test_ids(void)
+{
+    static const char *file = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+                              "BEGIN:VEVENT\r\nUID:keep-1\r\nDTSTAMP:20261101T120000Z\r\n"
+                              "DTSTART;VALUE=DATE:20261201\r\nSUMMARY:Has id\r\nEND:VEVENT\r\n"
+                              "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261202\r\nSUMMARY:No id\r\n"
+                              "X-KEEP:yes\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    static char out[2048], want[256];
+    CHECK_EQ(fs_write_file(DBK_FILE, file, (int)strlen(file)), 0);
+    CHECK_EQ(dbk_db_load(), 2);
+    int no_id = find_summary("No id");
+    char uid[RECID_MAX];
+    snprintf(uid, sizeof(uid), "%s", dbk_db_text(no_id, DBK_T_UID));
+    CHECK_EQ(strlen(uid), RECID_LEN);
+    /* Saved: the event without an ID gets one UID line after BEGIN, the rest as it was;
+     * the other event byte for byte. */
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    snprintf(want, sizeof(want),
+             "BEGIN:VEVENT\r\nUID:%s\r\nDTSTART;VALUE=DATE:20261202\r\nSUMMARY:No id\r\n"
+             "X-KEEP:yes\r\nEND:VEVENT\r\n",
+             uid);
+    CHECK(strstr(out, want));
+    CHECK(strstr(out, "BEGIN:VEVENT\r\nUID:keep-1\r\nDTSTAMP:20261101T120000Z\r\n"
+                      "DTSTART;VALUE=DATE:20261201\r\nSUMMARY:Has id\r\nEND:VEVENT\r\n"));
+    CHECK(strstr(out, "LAST-MODIFIED") == NULL);
+    CHECK(!strcmp(dbk_db_text(find_summary("No id"), DBK_T_UID), uid)); /* kept */
+
+    /* A changed event keeps its UID and gets LAST-MODIFIED once the clock is set. */
+    g_fake_rtc = 1795534200; /* 2026-11-24 15:30:00 UTC */
+    CHECK(dbk_db_set_text(find_summary("Has id"), "Changed", ""));
+    CHECK_EQ(dbk_db_save(), 0);
+    CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+    CHECK(strstr(out, "UID:keep-1\r\nDTSTAMP:20261124T153000Z\r\n"));
+    const char *lm = strstr(out, "LAST-MODIFIED:20261124T153000Z\r\n");
+    CHECK(lm && strstr(lm + 1, "LAST-MODIFIED") == NULL);
+    CHECK(!strcmp(dbk_db_text(find_summary("Changed"), DBK_T_UID), "keep-1"));
+    g_fake_rtc = 0;
+
+    /* New events get a random UUID. */
+    dbk_event_t x;
+    memset(&x, 0, sizeof(x));
+    x.day = dt_days_from_civil(2026, 12, 3);
+    x.until = DBK_FOREVER;
+    x.start = DBK_UNTIMED;
+    x.alarm = DBK_NO_ALARM;
+    x.span = 1;
+    x.interval = 1;
+    int nw = dbk_db_add(&x, "New one", "");
+    CHECK(nw >= 0);
+    const char *nu = dbk_db_text(nw, DBK_T_UID);
+    CHECK_EQ(strlen(nu), RECID_LEN);
+    CHECK(nu[8] == '-' && nu[14] == '4');
+}
 
 #define D(y, m, d) dt_days_from_civil(y, m, d)
 
@@ -509,6 +578,7 @@ int main(int argc, char **argv)
     dbk_db_load();
     CHECK(!dbk_db_writable());
 
+    test_ids();
     test_beam();
     TEST_MAIN_END();
 }

@@ -284,8 +284,9 @@ hardware checks wait for the parts). Phase 4c (OS gaps) and Phase 4d (six new ap
 done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-24):**
 1. ~~Planned item 1 below:~~ the Pico Plus 2 W / Rev 1 build with PSRAM. **Done
    2026-11-24** (untested on hardware), then the app heap moved to PSRAM too.
-2. **Phase 11: desktop companion app** (next), starting with the record IDs for contacts
-   and to-dos (§8.4, already approved by the user 2026-11-22).
+2. **Phase 11: desktop companion app** (now). Record IDs and change times done
+   2026-11-24; next the Qt 6 app itself (needs the Qt dev packages installed: ask first,
+   check disk space).
 3. **Planned item 2 below:** Date Book and Address read records from the card (later).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
@@ -518,7 +519,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - Windows and macOS builds need CI (GitHub Actions; the repo has no remote yet) or
   another computer; only Linux builds here. Qt dev packages need a few hundred MB:
   check free disk space first (the project drive had ~1.8 GB free on 2026-11-22).
-- [ ] Stable record IDs and change times (§8.4, approved 2026-11-22).
+- [x] Stable record IDs and change times (§8.4, approved 2026-11-22). (Done 2026-11-24 on
+      the device side: `os/recid.c`; vCard UID + REV, iCalendar UID + LAST-MODIFIED/DTSTAMP,
+      to-do `"id"` + `"changed"`, memos by file name and file time; `docs/decisions.md`.
+      The To Do limit went from 100 to 1,000 items.)
 - [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
 - [ ] Backup and restore of the card's `PDA/` folder.
@@ -543,7 +547,7 @@ Record the outcome in `docs/decisions.md` when resolved.
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
-   **Approved by the user 2026-11-22**; to be built at the start of Phase 11.
+   **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
 5. **Screen size; maybe two versions (user, 2026-11-24, undecided).** The user may find
    the 2.7" panel too small (`pda-sim --true-size --ppi N` shows its real size). If so:
    **version 1** keeps the 2.7" JDI color panel, **version 2** uses the **Sharp

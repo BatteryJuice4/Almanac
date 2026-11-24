@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/recid.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "os/strpool.h"
@@ -28,6 +29,7 @@ enum {
     P_OTHER,
     P_ADR,
     P_NOTE,
+    P_UID,
     P_COUNT
 };
 #define RUN_LEN (ADDR_FIELDS + P_COUNT)
@@ -171,7 +173,8 @@ typedef struct {
     const char *par[P_COUNT];
     int used;
     bool full;
-    bool priv; /* CLASS other than PUBLIC */
+    bool priv;    /* CLASS other than PUBLIC */
+    bool had_uid; /* a UID line, used or kept as is */
 } card_t;
 
 static const char *arena_put(card_t *c, const char *src, int len)
@@ -318,6 +321,13 @@ static bool card_prop(card_t *c, vt_reader_t *r)
     } else if (!strcmp(n, "VERSION") && !c->val[ADDR_VERSION] && strlen(r->value) < 8) {
         c->val[ADDR_VERSION] = arena_put(c, r->value, (int)strlen(r->value));
         ok = c->val[ADDR_VERSION] != NULL;
+    } else if (!strcmp(n, "UID") && !c->val[ADDR_UID] && strlen(r->value) < RECID_MAX) {
+        /* Raw: written back exactly (a vCard 4 URN, or text). */
+        c->val[ADDR_UID] = arena_put(c, r->value, (int)strlen(r->value));
+        ok = c->val[ADDR_UID] != NULL && set_param(c, P_UID, r->params);
+    } else if (!strcmp(n, "REV") && !c->val[ADDR_REV] && strlen(r->value) < 40) {
+        c->val[ADDR_REV] = arena_put(c, r->value, (int)strlen(r->value));
+        ok = c->val[ADDR_REV] != NULL; /* rewritten when the card changes */
     } else if (!strcmp(n, "CLASS")) {
         c->priv = icmp(r->value, "PUBLIC") != 0; /* PRIVATE, CONFIDENTIAL */
         return true;                             /* written back from the flag */
@@ -363,6 +373,10 @@ static int read_card(vt_reader_t *r)
     addr_rec_t rec;
     memset(&rec, 0, sizeof(rec));
     rec.raw_off = r->start;
+    rec.begin_len = (uint16_t)(r->end - r->start);
+    if (!vt_line_crlf(r)) {
+        rec.flags |= ADDR_F_LF;
+    }
     rec.x_i = (uint16_t)s.rg_n;
     card_t c;
     memset(&c, 0, sizeof(c));
@@ -386,6 +400,9 @@ static int read_card(vt_reader_t *r)
             depth = 1; /* nested (vCard 2.1 AGENT): kept as is */
             sub = r->start;
             continue;
+        }
+        if (!strcmp(r->name, "UID")) {
+            c.had_uid = true;
         }
         if (r->truncated || !card_prop(&c, r)) {
             /* A single-valued property we could not use (too long, quoted-printable...)
@@ -411,6 +428,16 @@ static int read_card(vt_reader_t *r)
     rec.x_n = (uint16_t)(s.rg_n - rec.x_i);
     if (c.priv) {
         rec.flags |= ADDR_F_PRIVATE;
+    }
+    if (!c.had_uid) {
+        /* An older card: give it an ID (written when the card is next copied). */
+        char id[RECID_LEN + 1];
+        recid_new(id, sizeof(id));
+        c.val[ADDR_UID] = arena_put(&c, id, RECID_LEN);
+        if (!c.val[ADDR_UID]) {
+            return -2;
+        }
+        rec.flags |= ADDR_F_NEWUID;
     }
     const char *run[RUN_LEN];
     for (int i = 0; i < ADDR_FIELDS; i++) {
@@ -554,6 +581,15 @@ static bool store(addr_rec_t *rec, const char *const *fields, int old)
         run[i] = keep_buf + used;
         used += len + 1;
     }
+    /* A new card gets an ID; every change gets the time of the change. */
+    char id[RECID_LEN + 1], rev[24];
+    if (old < 0 || !*run[ADDR_UID]) {
+        recid_new(id, sizeof(id));
+        run[ADDR_UID] = id;
+    }
+    if (recid_format_basic(recid_now(), rev, sizeof(rev))) {
+        run[ADDR_REV] = rev;
+    }
     /* A name change rewrites the display name (FN). */
     bool renamed = old < 0;
     static const int names[] = {ADDR_LAST, ADDR_FIRST, ADDR_COMPANY};
@@ -599,6 +635,12 @@ void addr_db_set_private(int rec, bool priv)
     if (rec >= 0 && rec < s.n && priv != addr_db_private(rec)) {
         s.rec[rec].flags ^= ADDR_F_PRIVATE;
         s.rec[rec].flags |= ADDR_F_DIRTY;
+        /* Same fields, new change time (if memory is full it keeps the old REV). */
+        const char *cur[ADDR_EDIT_FIELDS];
+        for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
+            cur[i] = field(rec, i);
+        }
+        store(&s.rec[rec], cur, rec);
     }
 }
 
@@ -649,6 +691,10 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
      * the file is read back), then the kept lines. */
     vt_put_raw(w, "BEGIN", "VCARD");
     vt_put_raw(w, "VERSION", *field(i, ADDR_VERSION) ? field(i, ADDR_VERSION) : "3.0");
+    if (*field(i, ADDR_UID)) {
+        prop_name(name, sizeof(name), "UID", param(i, P_UID), "");
+        vt_put_raw(w, name, field(i, ADDR_UID));
+    }
     /* N is required: last; first; middle; prefix; suffix. */
     prop_name(name, sizeof(name), "N", param(i, P_N), "");
     vt_begin(&o, w, name);
@@ -726,10 +772,28 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
     if (rec->flags & ADDR_F_PRIVATE) {
         vt_put_raw(w, "CLASS", "PRIVATE");
     }
+    if (*field(i, ADDR_REV)) {
+        vt_put_raw(w, "REV", field(i, ADDR_REV));
+    }
     for (int k = 0; k < rec->x_n; k++) {
         vt_copy(c, w, s.rg[rec->x_i + k].off, s.rg[rec->x_i + k].len);
     }
     vt_put_raw(w, "END", "VCARD");
+}
+
+/* An unchanged card as stored; one that had no UID gets its UID line after BEGIN. */
+static void copy_card(fs_writer_t *w, vt_copy_t *c, int i)
+{
+    const addr_rec_t *rec = &s.rec[i];
+    if (!(rec->flags & ADDR_F_NEWUID) || rec->begin_len >= rec->raw_len) {
+        vt_copy(c, w, rec->raw_off, rec->raw_len);
+        return;
+    }
+    vt_copy(c, w, rec->raw_off, rec->begin_len);
+    fs_writer_puts(w, "UID:");
+    fs_writer_puts(w, field(i, ADDR_UID));
+    fs_writer_puts(w, rec->flags & ADDR_F_LF ? "\n" : "\r\n"); /* as the file has it */
+    vt_copy(c, w, rec->raw_off + rec->begin_len, rec->raw_len - rec->begin_len);
 }
 
 int addr_db_save(void)
@@ -747,7 +811,7 @@ int addr_db_save(void)
         for (int i = 0; i < s.n; i++) {
             const addr_rec_t *rec = &s.rec[i];
             if (rec->raw_len && !(rec->flags & ADDR_F_DIRTY)) {
-                vt_copy(&c, &w, rec->raw_off, rec->raw_len);
+                copy_card(&w, &c, i);
             } else {
                 write_card(&w, &c, i);
             }
@@ -776,7 +840,7 @@ int addr_db_export(int rec, char *out, int cap)
     fs_writer_open_mem(&w, out, cap);
     const addr_rec_t *r = &s.rec[rec];
     if (r->raw_len && !(r->flags & ADDR_F_DIRTY)) {
-        vt_copy(&c, &w, r->raw_off, r->raw_len); /* exactly as stored: photo and all */
+        copy_card(&w, &c, rec); /* exactly as stored: photo and all */
     } else {
         write_card(&w, &c, rec);
     }
@@ -798,6 +862,49 @@ static bool line_is(const char *line, int len, const char *what)
         }
     }
     return true;
+}
+
+/* The value of a UID line ("UID:x" or "UID;params:x"), or NULL. */
+static const char *uid_value(const char *line, int len)
+{
+    if (len < 4 || !line_is(line, len, "UID") || (line[3] != ':' && line[3] != ';')) {
+        return NULL;
+    }
+    const char *colon = memchr(line, ':', (size_t)len);
+    return colon ? colon + 1 : NULL;
+}
+
+/* Does the contacts file have a card with this UID? (Reads it line by line.) */
+static bool file_has_uid(const char *uid, int uid_len)
+{
+    int fd = hal_fs_open(ADDR_FILE, HAL_FS_READ);
+    if (fd < 0) {
+        return false;
+    }
+    char chunk[256], l[RECID_MAX + 16];
+    int ll = 0, n;
+    bool found = false, skip = false;
+    while (!found && (n = hal_fs_read(fd, chunk, sizeof(chunk))) > 0) {
+        for (int i = 0; i < n && !found; i++) {
+            char ch = chunk[i];
+            if (ch == '\n') {
+                if (!skip) {
+                    const char *v = uid_value(l, ll);
+                    found = v && (int)(l + ll - v) == uid_len && !memcmp(v, uid, (size_t)uid_len);
+                }
+                ll = 0;
+                skip = false;
+            } else if (ch != '\r') {
+                if (ll < (int)sizeof(l)) {
+                    l[ll++] = ch;
+                } else {
+                    skip = true; /* longer than any UID line we compare */
+                }
+            }
+        }
+    }
+    hal_fs_close(fd);
+    return found;
 }
 
 int addr_db_import(const char *text, int len)
@@ -829,6 +936,20 @@ int addr_db_import(const char *text, int len)
         LOG_W(TAG, "beamed contact is not one vCard; refused");
         return HAL_FS_EINVAL;
     }
+    /* A card whose UID is already here (received twice, or a copy) gets a new UID. */
+    const char *uid_line = NULL;
+    int uid_line_len = 0;
+    for (const char *p = text, *end = text + len; p < end && !uid_line;) {
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        int n = (int)((nl ? nl : end) - p);
+        n -= n && p[n - 1] == '\r';
+        const char *v = uid_value(p, n);
+        if (v && file_has_uid(v, (int)(p + n - v))) {
+            uid_line = p;
+            uid_line_len = n;
+        }
+        p = nl ? nl + 1 : end;
+    }
     fs_mkdirs(FS_DATA_DIR);
     fs_writer_t w;
     if (fs_writer_open(&w, ADDR_FILE) == 0) {
@@ -839,7 +960,18 @@ int addr_db_import(const char *text, int len)
             fs_writer_abort(&w);
             return lastc;
         }
-        fs_writer_put(&w, text, len);
+        if (uid_line) {
+            char id[RECID_LEN + 1];
+            recid_new(id, sizeof(id));
+            fs_writer_put(&w, text, (int)(uid_line - text));
+            vt_put_raw(&w, "UID", id);
+            const char *rest = uid_line + uid_line_len;
+            rest += rest < text + len && *rest == '\r';
+            rest += rest < text + len && *rest == '\n';
+            fs_writer_put(&w, rest, (int)(text + len - rest));
+        } else {
+            fs_writer_put(&w, text, len);
+        }
         if (text[len - 1] != '\n') {
             fs_writer_put(&w, "\r\n", 2);
         }

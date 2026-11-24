@@ -47,6 +47,8 @@ enum { DBK_NONE, DBK_DAILY, DBK_WEEKLY, DBK_MONTHLY, DBK_YEARLY };
 #define DBK_F_LOCKED  0x08 /* text too long to edit here: shown cut, kept as it is */
 #define DBK_F_MOVED   0x10 /* one date of a series, moved (RECURRENCE-ID) */
 #define DBK_F_PRIVATE 0x20 /* CLASS:PRIVATE (or CONFIDENTIAL): os/priv.h */
+#define DBK_F_NEWUID  0x40 /* had no UID: one is added when the event is copied */
+#define DBK_F_LF      0x80 /* its BEGIN line ends in a bare LF (for that added line) */
 
 /* zone */
 #define DBK_ZONE_FLOAT 0 /* local wall time wherever the device is */
@@ -72,6 +74,7 @@ typedef struct {
     const dbk_rule_t *rule;    /* DBK_F_CUSTOM: the rule (NULL = not understood) */
     uint32_t text;             /* strings: DBK_T_* */
     uint32_t raw_off, raw_len; /* the VEVENT in the file (len 0 = new) */
+    uint16_t begin_len;        /* length of its BEGIN:VEVENT line */
 } dbk_event_t;
 
 enum { DBK_T_UID, DBK_T_SUMMARY, DBK_T_NOTE, DBK_T_RRULE, DBK_T_COUNT };

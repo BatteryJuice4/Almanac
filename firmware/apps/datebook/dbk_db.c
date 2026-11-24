@@ -9,6 +9,7 @@
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "os/recid.h"
 #include "os/strpool.h"
 #include "os/tz.h"
 #include "os/vtext.h"
@@ -56,7 +57,6 @@ static struct {
     bool writable;
     bool had_file;
     bool has_version; /* the calendar's own VERSION line is among the kept lines */
-    unsigned seq;
 } s;
 
 static const int s_tmp_cap[DBK_T_COUNT] = {UID_MAX, DBK_TEXT_MAX, DBK_NOTE_MAX + 1, RRULE_MAX};
@@ -1082,6 +1082,10 @@ static void parse_event(parse_t *p)
     e.span = 1;
     e.interval = 1;
     e.raw_off = r->start;
+    e.begin_len = (uint16_t)(r->end - r->start);
+    if (!vt_line_crlf(r)) {
+        e.flags |= DBK_F_LF;
+    }
     e.ex_i = (uint16_t)*p->ex_n;
     e.x_i = (uint16_t)s.rg_n;
     p->rid = DBK_NO_DAY;
@@ -1094,6 +1098,7 @@ static void parse_event(parse_t *p)
     int32_t dur = 0;
     int nw = 0, zone = DBK_ZONE_FLOAT;
     bool has_dur = false, locked = false, ended = false, bad_zone = false, priv = false;
+    bool had_uid = false;
     int depth = 0; /* inside a nested component */
     uint32_t sub_start = 0;
     bool in_alarm = false, alarm_ok = false;
@@ -1157,6 +1162,7 @@ static void parse_event(parse_t *p)
         } else if (!strcmp(n, "DESCRIPTION")) {
             used = text_prop(p, DBK_T_NOTE, r->value, &locked);
         } else if (!strcmp(n, "UID")) {
+            had_uid = true;
             used = text_prop(p, DBK_T_UID, r->value, &locked);
         } else if (!strcmp(n, "RRULE")) {
             used = p->text[DBK_T_RRULE] && strlen(r->value) < RRULE_MAX;
@@ -1273,6 +1279,11 @@ static void parse_event(parse_t *p)
     }
     if (priv) {
         e.flags |= DBK_F_PRIVATE;
+    }
+    if (!had_uid && !p->scan && p->text[DBK_T_UID]) {
+        /* An older event: give it an ID (written when the event is next copied). */
+        recid_new(p->text[DBK_T_UID], (size_t)p->text_cap[DBK_T_UID]);
+        e.flags |= DBK_F_NEWUID;
     }
     if (!p->event(p, &e)) {
         p->full = true;
@@ -1554,9 +1565,8 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
         int z = zone_find(tz_zones[tz_device_index()].id);
         e.zone = (uint8_t)(z < 0 ? DBK_ZONE_FLOAT : z);
     }
-    char uid[48];
-    snprintf(uid, sizeof(uid), "%08lx-%04x@almanac", (unsigned long)hal_rtc_get(),
-             (unsigned)((s.seq++ * 7919u + (unsigned)s.n) & 0xffffu));
+    char uid[RECID_LEN + 1];
+    recid_new(uid, sizeof(uid));
     if (!set_texts(&e, uid, summary, note, "")) {
         return -1;
     }
@@ -1702,14 +1712,33 @@ static void when_value(char *out, int cap, const dbk_event_t *e, int32_t day, in
     }
 }
 
+/* An unchanged event as stored; one that had no UID gets its UID line after BEGIN. */
+static void copy_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
+{
+    if (!(e->flags & DBK_F_NEWUID) || e->begin_len >= e->raw_len) {
+        vt_copy(c, w, e->raw_off, e->raw_len);
+        return;
+    }
+    vt_copy(c, w, e->raw_off, e->begin_len);
+    fs_writer_puts(w, "UID:");
+    fs_writer_puts(w, sp_get(&s.pool, e->text, DBK_T_UID)); /* ours: nothing to escape */
+    fs_writer_puts(w, e->flags & DBK_F_LF ? "\n" : "\r\n"); /* as the file has it */
+    vt_copy(c, w, e->raw_off + e->begin_len, e->raw_len - e->begin_len);
+}
+
 static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
 {
     char a[40], b[40], prop[TZID_MAX + 24];
     const char *uid = sp_get(&s.pool, e->text, DBK_T_UID);
     vt_put_raw(w, "BEGIN", "VEVENT");
     vt_put_text(w, "UID", uid);
+    /* With no METHOD, DTSTAMP is when the event last changed (RFC 5545 3.8.7.2); calendar
+     * programs read LAST-MODIFIED for that, so both are written. */
     fmt_utc(a, sizeof(a), hal_rtc_get());
     vt_put_raw(w, "DTSTAMP", a);
+    if (recid_format_basic(recid_now(), a, sizeof(a))) {
+        vt_put_raw(w, "LAST-MODIFIED", a);
+    }
     bool untimed = e->start == DBK_UNTIMED;
     if (untimed) {
         fmt_date(a, sizeof(a), e->day);
@@ -1877,7 +1906,7 @@ int dbk_db_save(void)
                 ci++;
             }
             if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
-                vt_copy(&c, &w, e->raw_off, e->raw_len);
+                copy_event(&w, &c, e);
             } else {
                 write_event(&w, &c, e);
             }
@@ -2055,7 +2084,7 @@ int dbk_db_export(int i, char *out, int cap)
         }
         const dbk_event_t *e = &s.ev[j];
         if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
-            vt_copy(&c, &w, e->raw_off, e->raw_len);
+            copy_event(&w, &c, e);
         } else {
             write_event(&w, &c, e);
         }

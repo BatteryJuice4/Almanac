@@ -23,7 +23,8 @@ wait 50
 tap 28 224                  # Send
 wait 50
 check beam_contact_sent_$THEME
-bt sent contact BEGIN:VCARD\nVERSION:3.0\nN:Lind;Eva;;;\nFN:Eva Lind\nTEL;TYPE=CELL:+1 555 0199\nEND:VCARD
+bt sent contact BEGIN:VCARD\nUID:  # it had no ID: it got one (line ends as received)
+bt sent contact VERSION:3.0\nN:Lind;Eva;;;\nFN:Eva Lind\nTEL;TYPE=CELL:+1 555 0199\nEND:VCARD
 tap 30 220                  # OK
 
 # An event: added to datebook.ics, its day shown (not today's).
@@ -58,4 +59,5 @@ wait 50
 check beam_todo_pick_$THEME
 tap 28 224                  # Send
 wait 50
-bt sent todo {"text": "Order parts", "done": false, "priority": 2}
+bt sent todo {"id": "
+bt sent todo "text": "Order parts", "done": false, "priority": 2, "changed": "2026-11-19T

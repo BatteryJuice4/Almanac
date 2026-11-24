@@ -4,8 +4,37 @@
 
 #include "apps/address/addr_db.h"
 #include "os/fs.h"
+#include "os/recid.h"
 #include "test.h"
 #include "test_data.h"
+
+extern int64_t g_fake_rtc;
+
+/* Removes every line that starts with `prefix` (the new UID lines), in place. */
+static void drop_lines(char *s, const char *prefix)
+{
+    size_t k = strlen(prefix);
+    char *r = s, *w = s;
+    while (*r) {
+        char *nl = strchr(r, '\n');
+        size_t n = nl ? (size_t)(nl - r + 1) : strlen(r);
+        if (strncmp(r, prefix, k) != 0) {
+            memmove(w, r, n);
+            w += n;
+        }
+        r += n;
+    }
+    *w = '\0';
+}
+
+static int count(const char *s, const char *what)
+{
+    int n = 0;
+    for (const char *p = strstr(s, what); p; p = strstr(p + 1, what)) {
+        n++;
+    }
+    return n;
+}
 
 static int find(const char *last)
 {
@@ -136,6 +165,12 @@ int main(int argc, char **argv)
 
     static char out[4096];
     CHECK(fs_read_file(ADDR_FILE, out, sizeof(out)) > 0);
+    /* Every card now has exactly one ID; the cards that had none got one line, added
+     * after BEGIN. The clock is not set, so no change times (REV). */
+    CHECK_EQ(count(out, "\r\nUID:"), 5);
+    CHECK(strstr(out, "REV:") == NULL);
+    CHECK(strstr(out, "BEGIN:VCARD\r\nUID:"));
+    drop_lines(out, "UID:");
     /* Changed card: VERSION, fields with their original parameters (FN unchanged since
      * the name did not change), then the kept lines (extra TEL, PHOTO, X-). */
     CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Okafor;Ada;M.;Dr.;\r\n"
@@ -159,8 +194,16 @@ int main(int argc, char **argv)
     CHECK(strstr(out, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Nguyen;Minh;;;\r\nFN:Minh Nguyen\r\n"
                       "TEL;TYPE=CELL:555-4000\r\nNOTE:a\\;b\\,c\r\nEND:VCARD\r\n"));
 
-    /* Reloaded: same order of records, same values. */
+    /* Reloaded: same order of records, same values, and the IDs are kept. */
     CHECK_EQ(find("Okafor"), ada);
+    char ada_uid[RECID_MAX], zoe_uid[RECID_MAX];
+    strcpy(ada_uid, addr_db_field(ada, ADDR_UID));
+    strcpy(zoe_uid, addr_db_field(find("abbott"), ADDR_UID));
+    CHECK_EQ(strlen(ada_uid), RECID_LEN);
+    CHECK(strcmp(ada_uid, zoe_uid) != 0);
+    CHECK_EQ(addr_db_save(), 0); /* nothing changed: the same IDs again */
+    CHECK(!strcmp(addr_db_field(ada, ADDR_UID), ada_uid));
+    CHECK(!strcmp(addr_db_field(find("abbott"), ADDR_UID), zoe_uid));
     CHECK(!strcmp(addr_db_field(ada, ADDR_WORK), "+1 555 0199"));
     CHECK(!strcmp(addr_db_field(4, ADDR_NOTE), "a;b,c"));
 
@@ -169,11 +212,23 @@ int main(int argc, char **argv)
         strcpy(buf[i], addr_db_field(4, i));
     }
     strcpy(buf[ADDR_FIRST], "Linh");
+    g_fake_rtc = 1795534200; /* 2026-11-24 15:30:00 UTC: change times now */
+    char minh_uid[RECID_MAX];
+    strcpy(minh_uid, addr_db_field(4, ADDR_UID));
     CHECK(addr_db_set(4, v));
     addr_db_remove(lars);
     CHECK_EQ(addr_db_save(), 0);
     CHECK(fs_read_file(ADDR_FILE, out, sizeof(out)) > 0);
     CHECK(strstr(out, "FN:Linh Nguyen\r\n"));
+    /* The edited card keeps its ID and gets REV; the others are untouched. */
+    CHECK(!strcmp(addr_db_field(find("Nguyen"), ADDR_UID), minh_uid));
+    CHECK(!strcmp(addr_db_field(find("Nguyen"), ADDR_REV), "20261124T153000Z"));
+    CHECK_EQ(count(out, "REV:20261124T153000Z\r\n"), 1);
+    /* Marking a card private is a change too. */
+    addr_db_set_private(ada, true);
+    CHECK(!strcmp(addr_db_field(ada, ADDR_UID), ada_uid));
+    CHECK(!strcmp(addr_db_field(ada, ADDR_REV), "20261124T153000Z"));
+    g_fake_rtc = 0;
     CHECK(strstr(out, "Berg") == NULL);
     CHECK_EQ(addr_db_count(), 4);
 
@@ -191,7 +246,15 @@ int main(int argc, char **argv)
     int n = addr_db_export(find("Okafor"), card, sizeof(card));
     CHECK(n > 0);
     card[n] = '\0';
-    CHECK(!strncmp(card, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Okafor;", 30));
+    CHECK(!strncmp(card, "BEGIN:VCARD\r\nUID:", 17)); /* its new ID goes with it */
+    CHECK_EQ(count(card, "UID:"), 1);
+    char sent_uid[RECID_MAX];
+    snprintf(sent_uid, sizeof(sent_uid), "%.36s", card + 17);
+    CHECK(!strcmp(sent_uid, addr_db_field(find("Okafor"), ADDR_UID)));
+    static char plain[2048];
+    strcpy(plain, card);
+    drop_lines(plain, "UID:");
+    CHECK(!strncmp(plain, "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Okafor;", 30));
     CHECK(strstr(card, "PHOTO;ENCODING=b") && strstr(card, "X-CUSTOM:keep me\r\n"));
     CHECK(n >= 11 && !strcmp(card + n - 11, "END:VCARD\r\n"));
     CHECK(strstr(card, "Berg") == NULL);
@@ -209,6 +272,23 @@ int main(int argc, char **argv)
     CHECK_EQ(addr_db_import(s_file, (int)strlen(s_file)), HAL_FS_EINVAL); /* four cards */
     CHECK_EQ(addr_db_import("hello\n", 6), HAL_FS_EINVAL);
     CHECK_EQ(addr_db_load(), 2);
+    /* The same card received again: its UID is taken, so the copy gets a new one. */
+    CHECK_EQ(addr_db_import(card, n), 0);
+    CHECK_EQ(addr_db_load(), 3);
+    CHECK(!strcmp(addr_db_field(0, ADDR_UID), sent_uid));
+    CHECK(strcmp(addr_db_field(2, ADDR_UID), sent_uid) != 0);
+    CHECK_EQ(strlen(addr_db_field(2, ADDR_UID)), RECID_LEN);
+    CHECK(!strcmp(addr_db_field(2, ADDR_MOBILE), "+1 555 0101")); /* the rest as sent */
+
+    /* A file with bare LF line ends: the added UID line ends in LF too. */
+    const char *lf_file = "BEGIN:VCARD\nVERSION:3.0\nN:Lind;Eva\nEND:VCARD\n";
+    CHECK_EQ(fs_write_file(ADDR_FILE, lf_file, (int)strlen(lf_file)), 0);
+    CHECK_EQ(addr_db_load(), 1);
+    CHECK_EQ(addr_db_save(), 0);
+    CHECK(fs_read_file(ADDR_FILE, out, sizeof(out)) > 0);
+    CHECK(!strncmp(out, "BEGIN:VCARD\nUID:", 16));
+    CHECK(strstr(out, "\r") == NULL);
+    CHECK(strstr(out, "\nVERSION:3.0\nN:Lind;Eva\nEND:VCARD\n"));
 
     TEST_MAIN_END();
 }

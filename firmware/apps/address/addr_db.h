@@ -11,6 +11,12 @@
  * TITLE, the first TEL of each kind (CELL -> Mobile, FAX/PAGER/untyped -> Other, WORK,
  * HOME), the first EMAIL, the first ADR, and NOTE.
  *
+ * IDs and change times (os/recid.h): UID is the card's stable ID. A card without one
+ * (older files) is given one; on the next save a single UID line is added after its
+ * BEGIN line and the rest is still copied byte for byte. New and edited cards get
+ * REV = the time of the change (UTC). A received card whose UID is already in the file
+ * gets a new UID.
+ *
  * A file that cannot be read, or does not fit in memory, is shown read-only and never
  * overwritten.
  */
@@ -48,17 +54,22 @@ enum {
     ADDR_POBOX,
     ADDR_EXT,
     ADDR_VERSION, /* the card's VERSION ("" = new card) */
+    ADDR_UID,     /* stable ID (raw value) */
+    ADDR_REV,     /* last change, as written (20261124T153000Z) */
     ADDR_FIELDS
 };
 
 #define ADDR_F_DIRTY  0x01
 #define ADDR_F_LOCKED 0x02 /* a field is too long to edit here: view only, kept as is */
 #define ADDR_F_PRIVATE 0x04 /* CLASS:PRIVATE (or CONFIDENTIAL): os/priv.h */
+#define ADDR_F_NEWUID  0x08 /* had no UID: one is added when the card is copied */
+#define ADDR_F_LF      0x10 /* its BEGIN line ends in a bare LF (for that added line) */
 
 typedef struct {
     uint32_t text; /* ADDR_FIELDS strings, then the properties' parameters */
     uint32_t raw_off, raw_len;
     uint16_t x_i, x_n; /* kept lines */
+    uint16_t begin_len; /* length of its BEGIN:VCARD line in the file */
     uint8_t flags;
 } addr_rec_t;
 

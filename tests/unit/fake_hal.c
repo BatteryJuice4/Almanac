@@ -55,9 +55,11 @@ void *hal_lua_arena(size_t *size)
     return arena;
 }
 
+int64_t g_fake_rtc; /* UTC seconds; 0 = the clock was never set */
+
 int64_t hal_rtc_get(void)
 {
-    return 0;
+    return g_fake_rtc;
 }
 void hal_rtc_set(int64_t s)
 {

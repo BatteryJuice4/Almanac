@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/crc32.h"
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/json.h"
@@ -11,7 +12,8 @@
 
 #define TAG "todo"
 
-#define FILE_MAX (TODO_MAX * (TODO_TEXT_MAX + 64) + 64)
+/* Per item: the text (escaped), the ID, and ~110 bytes of keys and values. */
+#define FILE_MAX (TODO_MAX * (TODO_TEXT_MAX + RECID_MAX + 120) + 64)
 
 static todo_t *s_items; /* TODO_MAX items on the app heap */
 static int s_count;
@@ -76,12 +78,38 @@ int todo_db_resort(int i)
     return i;
 }
 
+/* Index of the item with this ID, or -1. */
+static int find_id(const char *id)
+{
+    for (int i = 0; id[0] && i < s_count; i++) {
+        if (!strcmp(s_items[i].id, id)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Checksum of what the user sees and edits (not the ID or the change time). */
+static uint32_t content_sum(const todo_t *t)
+{
+    uint8_t flags[3] = {t->done, t->priority, t->priv};
+    uint32_t c = crc32_update(0, t->text, (int)strlen(t->text));
+    c = crc32_update(c, flags, sizeof(flags));
+    c = crc32_update(c, &t->due, sizeof(t->due));
+    return c ? c : 1; /* 0 means "new" */
+}
+
 int todo_db_add(const todo_t *t)
 {
     if (!s_items || s_count == TODO_MAX) {
         return -1;
     }
-    s_items[s_count++] = *t;
+    todo_t n = *t;
+    if (!n.id[0] || find_id(n.id) >= 0) {
+        recid_new(n.id, sizeof(n.id));
+    }
+    n.sum = 0; /* new here: stamped when saved */
+    s_items[s_count++] = n;
     /* New items go after equal ones. */
     return todo_db_resort(s_count - 1);
 }
@@ -119,6 +147,16 @@ static bool parse_item(json_t *j, todo_t *t)
     while (json_obj_key(j, key, sizeof(key))) {
         if (!strcmp(key, "text")) {
             json_get_str(j, t->text, sizeof(t->text));
+        } else if (!strcmp(key, "id") && json_peek(j) == JSON_STR) {
+            char id[RECID_MAX + 1];
+            json_get_str(j, id, sizeof(id));
+            if (strlen(id) < RECID_MAX) {
+                memcpy(t->id, id, strlen(id) + 1); /* longer: replaced by a new one */
+            }
+        } else if (!strcmp(key, "changed") && json_peek(j) == JSON_STR) {
+            char s[32];
+            json_get_str(j, s, sizeof(s));
+            t->changed = recid_parse_time(s);
         } else if (!strcmp(key, "done")) {
             json_get_bool(j, &t->done);
         } else if (!strcmp(key, "private")) {
@@ -179,6 +217,10 @@ int todo_db_load(void)
             s_writable = false;
             break;
         }
+        t.sum = content_sum(&t);
+        if (!t.id[0] || find_id(t.id) >= 0) {
+            recid_new(t.id, sizeof(t.id)); /* older file, or a copied item: written on save */
+        }
         s_items[s_count++] = t;
     }
     if (j.err || !json_at_end(&j)) {
@@ -193,11 +235,17 @@ int todo_db_load(void)
     return s_count;
 }
 
-/* {"text": ..., "done": ..., "priority": ..., "due": ..., "private": true} (the file and
- * beams; "due" and "private" only when set) */
+/* {"id": ..., "text": ..., "done": ..., "priority": ..., "due": ..., "private": true,
+ * "changed": ...} (the file and beams; "id", "due", "private" and "changed" when set) */
 static void write_item(fs_writer_t *w, const todo_t *t)
 {
-    fs_writer_puts(w, "{\"text\": ");
+    fs_writer_puts(w, "{");
+    if (t->id[0]) {
+        fs_writer_puts(w, "\"id\": ");
+        json_write_str(w, t->id);
+        fs_writer_puts(w, ", ");
+    }
+    fs_writer_puts(w, "\"text\": ");
     json_write_str(w, t->text);
     fs_writer_printf(w, ", \"done\": %s, \"priority\": %d", t->done ? "true" : "false",
                      t->priority);
@@ -210,6 +258,10 @@ static void write_item(fs_writer_t *w, const todo_t *t)
     }
     if (t->priv) {
         fs_writer_puts(w, ", \"private\": true");
+    }
+    char when[24];
+    if (recid_format_iso(t->changed, when, sizeof(when))) {
+        fs_writer_printf(w, ", \"changed\": \"%s\"", when);
     }
     fs_writer_puts(w, "}");
 }
@@ -235,6 +287,17 @@ int todo_db_save(void)
 {
     if (!s_writable) {
         return HAL_FS_EINVAL;
+    }
+    /* Items changed (or added) since loading get the time of the change. */
+    int64_t now = recid_now();
+    for (int i = 0; i < s_count; i++) {
+        uint32_t sum = content_sum(&s_items[i]);
+        if (sum != s_items[i].sum) {
+            s_items[i].sum = sum;
+            if (now) {
+                s_items[i].changed = now;
+            }
+        }
     }
     fs_mkdirs(FS_DATA_DIR);
     fs_writer_t w;

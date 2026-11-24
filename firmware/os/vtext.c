@@ -439,3 +439,15 @@ void vt_copy_close(vt_copy_t *c)
         c->fd = -1;
     }
 }
+
+bool vt_line_crlf(const vt_reader_t *r)
+{
+    if (r->end < r->start + 2) {
+        return true;
+    }
+    uint32_t k = r->end - 2; /* the byte before the final LF */
+    if (k < r->io_base || k >= r->io_base + (uint32_t)r->io_len) {
+        return true; /* no longer buffered: CRLF, as the formats require */
+    }
+    return r->io[k - r->io_base] == '\r';
+}

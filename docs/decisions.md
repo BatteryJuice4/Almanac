@@ -738,3 +738,38 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Later (user):** Date Book and Address read records from the card, keeping only an
   index in RAM, for no practical limit and fast opening (Date Book, Address, Find,
   beaming, phone sync). CLAUDE.md §7 planned item 2.
+
+## 2026-11-24 — Stable record IDs and change times (Phase 11, first item)
+
+Approved by the user 2026-11-22 (CLAUDE.md §8.4); the base for two-way sync with Almanac
+Desktop. Shared code: `os/recid.c`.
+
+- **IDs** are random UUIDs (version 4), so the device, a second device and a computer never
+  pick the same one. IDs written by other programs are kept as they are (up to 63 bytes;
+  a longer to-do `"id"` is replaced).
+- **Contacts** (`contacts.vcf`): vCard `UID` (kept raw, with its parameters) and `REV` =
+  time of the last change on the device. A card without a UID gets one: on the next save
+  a single `UID:` line is added after its `BEGIN:VCARD` line and everything else is
+  still copied byte for byte (the inserted line uses the file's own line ending). New
+  and edited cards, and cards marked private or not, get `REV`. A received card (beam,
+  phone sync) whose UID is already in the file gets a new UID.
+- **Events** (`datebook.ics`): iCalendar `UID` as before; new events now get a UUID
+  (they were `<time>-<n>@almanac`, which two devices could repeat). A changed event gets
+  `DTSTAMP` (RFC 5545: with no METHOD it is the last-revision time) and also
+  `LAST-MODIFIED`, which calendar programs read. Events without a UID get one line, as
+  for contacts. Received duplicates already got a `-beam...` suffix.
+- **To-dos** (`todo.json`): `"id"` and `"changed"` (ISO 8601 UTC,
+  `2026-11-24T15:30:00Z`). Items without an ID get one, written on the next save; a
+  received item whose ID is in the list gets a new one. On save, only items whose
+  contents (text, done, priority, due, private) changed since loading get a new
+  `"changed"`.
+- **Memos**: identified by file name; their change time is the file's own time, which
+  FAT stamps from the clock on every write (local time, as FAT has no zone). No format
+  change.
+- **Clock not set** (no RTC yet, time counting from 1970): no change times are written,
+  rather than wrong ones. (`DTSTAMP` is still written, as iCalendar requires it.)
+- Older files load unchanged and gain IDs on their next save. Beams and phone sync carry
+  the IDs and times, since they use the same formats. The PDA Link protocol still
+  addresses items by position within a session.
+- While here: the To Do list limit went from 100 to **1,000** items (the app heap is
+  2 MB now).

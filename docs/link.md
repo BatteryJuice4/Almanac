@@ -106,7 +106,10 @@ the screen is open. (The power manager must not turn the PDA off during a sessio
 | `delete` | `kind:`, `id:`, `rev:` | `rev:` the new revision |
 | `sync-end` | | closes the screen; the PDA returns to the app that was open |
 
-Items are in the same open formats as the files on the card and in beams:
+Items are in the same open formats as the files on the card and in beams, including
+each record's stable ID and change time (contacts: `UID`, `REV`; events: `UID`,
+`LAST-MODIFIED`; to-dos: `"id"`, `"changed"`; `docs/decisions.md` 2026-11-24). The `id`
+below is still a position, used only within one session:
 
 | kind | body | id |
 |---|---|---|

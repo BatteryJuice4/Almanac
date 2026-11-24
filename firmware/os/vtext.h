@@ -42,6 +42,8 @@ typedef struct {
 int vt_open(vt_reader_t *r, const char *path, char *line, int cap);
 /* Next logical line; false at the end of the file. Blank lines are skipped. */
 bool vt_next(vt_reader_t *r);
+/* Does the current line end in CRLF (true) or a bare LF (false)? True if unknown. */
+bool vt_line_crlf(const vt_reader_t *r);
 void vt_close(vt_reader_t *r);
 
 /* True if the line is "BEGIN:<what>" / "END:<what>" (case-insensitive). */

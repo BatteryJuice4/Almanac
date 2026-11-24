@@ -3,6 +3,7 @@
 
 #include "os/alarm.h"
 #include "os/dt.h"
+#include "os/recid.h"
 #include "test.h"
 
 int main(void)
@@ -70,6 +71,24 @@ int main(void)
     alarm_set(ALARM_CLOCK, -1, NULL, NULL);
     CHECK_EQ(alarm_next(), day + 50);
     CHECK_EQ(alarm_get(ALARM_CLOCK), -1);
+
+    /* Record change times (os/recid.h): both forms, UTC only, real dates only. */
+    char rt[32];
+    CHECK(recid_format_basic(1795534200, rt, sizeof(rt)) && !strcmp(rt, "20261124T153000Z"));
+    CHECK(recid_format_iso(1795534200, rt, sizeof(rt)) && !strcmp(rt, "2026-11-24T15:30:00Z"));
+    CHECK(!recid_format_iso(0, rt, sizeof(rt)) && !rt[0]);
+    CHECK_EQ(recid_parse_time("20261124T153000Z"), 1795534200);
+    CHECK_EQ(recid_parse_time("2026-11-24T15:30:00Z"), 1795534200);
+    CHECK_EQ(recid_parse_time("20261124T153000"), 0); /* local time: not used */
+    CHECK_EQ(recid_parse_time("2026-02-30T00:00:00Z"), 0);
+    CHECK_EQ(recid_parse_time("2026-11-24T15:30:00Zx"), 0);
+    CHECK_EQ(recid_parse_time("2026-11-24"), 0);
+    CHECK_EQ(recid_now(), 0); /* the fake clock was never set */
+    char id[RECID_LEN + 1], id2[RECID_LEN + 1];
+    recid_new(id, sizeof(id));
+    recid_new(id2, sizeof(id2));
+    CHECK_EQ(strlen(id), RECID_LEN);
+    CHECK(id[14] == '4' && strchr("89ab", id[19]) && strcmp(id, id2) != 0);
 
     TEST_MAIN_END();
 }
