@@ -970,3 +970,26 @@ and read the whole file each time it opened. Now (user's choice: "Card + memory"
   in file order is one pass; Find now searches in file order and lists hits in name order.
 - New HAL field `hal_fs_entry_t.mtime` (seconds, any epoch; 0 if unknown, as on
   LittleFS) and `vt_seek()`.
+
+## 2026-11-24 — Date Book keeps an index too (planned item 2)
+
+Like Address (above), with what a calendar needs:
+- **In memory:** every event's dates, times, repeat rule, flags and summary (the day,
+  week and month views and the alarms need them all), plus a hash of its UID. Not in
+  memory: the UID, note, RRULE text and the lines kept for saving; they are read from
+  the file when asked for (four events cached). About 20,000 events fit (9,300 before).
+- **Saved in `PDA/.index/datebook.idx`** with the same stamp rules. A received event is
+  inserted before `END:VCALENDAR`, so after a beam the file is read again once.
+- **Saving** updates the index from where each event and calendar line was written,
+  instead of reading the file again; tests check after every save that memory matches
+  a fresh read of the file and that saving again writes the same bytes.
+- **Days are found by date:** single-date events are kept sorted by date, so a day view
+  looks only at events within two days of it (zones) plus repeating and multi-day ones
+  (two years of days over 18,000 events: 11 s before, 66 ms now, on the PC). Results
+  keep their old order. After changing an event's dates through `dbk_db_get()`, call
+  `dbk_db_set_text()` or save before listing days (the apps and the desktop do).
+- **No limit on moved dates:** only the first 64 RECURRENCE-ID dates in a calendar used to
+  be hidden from their series (later ones showed twice). Now all are; while loading,
+  the series is found by its UID's hash, as the alarm scan already did.
+- `dbk_db_find_uid()` (beam: open the received event) and `dbk_db_close()` are new;
+  `dbk_event_t` lost `x_i`/`x_n` and gained `list`, `uid_hash` (and a 32-bit `ex_i`).

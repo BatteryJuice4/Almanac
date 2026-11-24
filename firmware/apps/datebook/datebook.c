@@ -796,6 +796,7 @@ static void datebook_search(const char *text, find_hit_fn hit, void *ctx)
     if (!dbk_db_init() || dbk_db_load() < 0) {
         return;
     }
+    /* In file order: notes are read from the file in one pass. */
     for (int i = 0; i < dbk_db_count(); i++) {
         if (!priv_findable(dbk_db_get(i)->flags & DBK_F_PRIVATE)) {
             continue;
@@ -808,10 +809,11 @@ static void datebook_search(const char *text, find_hit_fn hit, void *ctx)
             dt_format_date_short(y, m, d, date, sizeof(date));
             snprintf(label, sizeof(label), "%s  %.40s", date, dbk_db_text(i, DBK_T_SUMMARY));
             if (!hit(ctx, label, i)) {
-                return;
+                break;
             }
         }
     }
+    dbk_db_close();
 }
 
 static void datebook_find_open(int ref)
@@ -876,13 +878,11 @@ static void datebook_start(void)
     dbk_db_load();
     s_cur = -1;
     int32_t first = today();
-    for (int i = 0; s_open_uid[0] && i < dbk_db_count(); i++) {
-        if (!strcmp(dbk_db_text(i, DBK_T_UID), s_open_uid)) {
-            dbk_event_t e = *dbk_db_get(i);
-            dbk_to_local(&e);
-            first = e.day;
-            break;
-        }
+    int got = s_open_uid[0] ? dbk_db_find_uid(s_open_uid) : -1;
+    if (got >= 0) {
+        dbk_event_t e = *dbk_db_get(got);
+        dbk_to_local(&e);
+        first = e.day;
     }
     s_open_uid[0] = '\0';
     if (s_find_open >= 0 && s_find_open < dbk_db_count()) {
@@ -1055,6 +1055,7 @@ static void datebook_stop(void)
     if (s_form == &s_ev_form && dbk_db_writable()) {
         ev_ok();
     }
+    dbk_db_close();
 }
 
 void datebook_init(void)

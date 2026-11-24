@@ -1,8 +1,11 @@
 /* test_datebook.c — Date Book storage: iCalendar parsing, repeat rules, alarms, and
  * saving that keeps what the device does not understand. */
+#include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/datebook/dbk_db.h"
+#include "hal.h"
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/fs.h"
@@ -12,6 +15,8 @@
 #include "test_data.h"
 
 extern int64_t g_fake_rtc;
+
+static int save_checked(void);
 
 static int find_summary(const char *summary)
 {
@@ -40,7 +45,7 @@ static void test_ids(void)
     CHECK_EQ(strlen(uid), RECID_LEN);
     /* Saved: the event without an ID gets one UID line after BEGIN, the rest as it was;
      * the other event byte for byte. */
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
     snprintf(want, sizeof(want),
              "BEGIN:VEVENT\r\nUID:%s\r\nDTSTART;VALUE=DATE:20261202\r\nSUMMARY:No id\r\n"
@@ -55,7 +60,7 @@ static void test_ids(void)
     /* A changed event keeps its UID and gets LAST-MODIFIED once the clock is set. */
     g_fake_rtc = 1795534200; /* 2026-11-24 15:30:00 UTC */
     CHECK(dbk_db_set_text(find_summary("Has id"), "Changed", ""));
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
     CHECK(strstr(out, "UID:keep-1\r\nDTSTAMP:20261124T153000Z\r\n"));
     const char *lm = strstr(out, "LAST-MODIFIED:20261124T153000Z\r\n");
@@ -80,6 +85,79 @@ static void test_ids(void)
 }
 
 #define D(y, m, d) dt_days_from_civil(y, m, d)
+
+/*
+ * Saves, then checks the index the save left in memory: every event (fields, dates, rule,
+ * texts) must be what a fresh read of the new file gives, and saving again without a
+ * change must write the same bytes (calendar lines and offsets right).
+ */
+#define MAX_CHECK 64
+static struct {
+    dbk_event_t e;
+    dbk_rule_t rule;
+    int32_t dates[64];
+    char text[DBK_T_COUNT][300];
+} s_snap[MAX_CHECK];
+
+static int save_checked(void)
+{
+    int rc = dbk_db_save();
+    if (rc != 0) {
+        return rc;
+    }
+    static char a[16384], b[16384];
+    int na = fs_read_file(DBK_FILE, a, sizeof(a));
+    int n = dbk_db_count();
+    CHECK(n <= MAX_CHECK);
+    for (int i = 0; i < n && i < MAX_CHECK; i++) {
+        const dbk_event_t *e = dbk_db_get(i);
+        s_snap[i].e = *e;
+        if (e->rule) {
+            s_snap[i].rule = *e->rule;
+        }
+        int tot = e->ex_n + e->hid_n + e->rd_n;
+        CHECK(tot <= 64);
+        for (int t = 0; t < DBK_T_COUNT; t++) {
+            snprintf(s_snap[i].text[t], sizeof(s_snap[i].text[t]), "%s", dbk_db_text(i, t));
+        }
+    }
+    CHECK_EQ(dbk_db_save(), 0); /* nothing changed: copied as it is */
+    int nb = fs_read_file(DBK_FILE, b, sizeof(b));
+    CHECK(na > 0 && na == nb && !memcmp(a, b, (size_t)na));
+    hal_fs_remove(FS_DATA_DIR "/.index/datebook.idx");
+    CHECK_EQ(dbk_db_load(), n);
+    for (int i = 0; i < n && i < MAX_CHECK; i++) {
+        const dbk_event_t *e = dbk_db_get(i), *o = &s_snap[i].e;
+        if (memcmp(e, o, offsetof(dbk_event_t, flags)) || e->zone != o->zone) {
+            printf("event %d (%s): file day %d until %d start %d end %d alarm %d span %d freq %d "
+                   "int %d wd %x mw %d zone %d\n  memory day %d until %d start %d end %d alarm %d "
+                   "span %d freq %d int %d wd %x mw %d zone %d\n",
+                   i, s_snap[i].text[1], e->day, e->until, e->start, e->end, e->alarm, e->span,
+                   e->freq, e->interval, e->wdays, e->mweek, e->zone, o->day, o->until, o->start,
+                   o->end, o->alarm, o->span, o->freq, o->interval, o->wdays, o->mweek, o->zone);
+        }
+        CHECK(e->day == o->day && e->until == o->until && e->start == o->start &&
+              e->end == o->end && e->alarm == o->alarm && e->span == o->span);
+        CHECK(e->freq == o->freq && e->interval == o->interval && e->wdays == o->wdays &&
+              e->mweek == o->mweek && e->zone == o->zone);
+        if (e->flags != o->flags) {
+            printf("event %d (%s): flags %02x, in memory %02x\n", i, s_snap[i].text[1], e->flags,
+                   o->flags);
+        }
+        CHECK_EQ(e->flags, o->flags);
+        CHECK(e->hid_n == o->hid_n && e->rd_n == o->rd_n && e->ex_n == o->ex_n);
+        CHECK(e->raw_off == o->raw_off && e->raw_len == o->raw_len &&
+              e->begin_len == o->begin_len && e->uid_hash == o->uid_hash);
+        CHECK(!e->rule == !o->rule);
+        if (e->rule && o->rule) {
+            CHECK(!memcmp(e->rule, &s_snap[i].rule, sizeof(dbk_rule_t)));
+        }
+        for (int t = 0; t < DBK_T_COUNT; t++) {
+            CHECK(!strcmp(dbk_db_text(i, t), s_snap[i].text[t]));
+        }
+    }
+    return 0;
+}
 
 static int find(const char *summary)
 {
@@ -277,7 +355,7 @@ static void test_zones(void)
     x.span = 1;
     x.until = DBK_FOREVER;
     CHECK(dbk_db_add(&x, "Local", "") >= 0);
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
     CHECK(strstr(out, "DTSTART;TZID=America/New_York:20270302T100000\r\n"
                       "DTEND;TZID=America/New_York:20270302T110000\r\n"));
@@ -301,7 +379,7 @@ static void test_zones(void)
     CHECK_EQ(local_start(sp, D(2027, 3, 30)), 16 * 60);
     /* Saving again adds no second VTIMEZONE. */
     CHECK(dbk_db_set_text(find("Local"), "Local 2", ""));
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
     const char *first = strstr(out, "TZID:Europe/Berlin\r\nBEGIN");
     CHECK(first && !strstr(first + 1, "TZID:Europe/Berlin\r\nBEGIN"));
@@ -324,7 +402,7 @@ static void test_zones(void)
     x.start = 4 * 60;
     x.end = 5 * 60;
     CHECK_EQ(dbk_db_add(&x, "Check", ""), 0);
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
     CHECK(strstr(out, "RRULE:FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=23,24,25,26,27,28,29;BYDAY=FR\r\n"));
     tz_set_device(0); /* UTC */
@@ -502,7 +580,7 @@ int main(int argc, char **argv)
     dbk_db_get(rv)->start = 10 * 60;
     dbk_db_get(rv)->end = 11 * 60;
     dbk_db_remove(od);
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK_EQ(dbk_db_count(), 6);
 
     static char out[8192];
@@ -553,7 +631,7 @@ int main(int argc, char **argv)
     x.alarm = 1440;
     x.until = D(2027, 6, 30);
     CHECK_EQ(dbk_db_add(&x, "Board, meeting; agenda", "line1\nline2"), 0);
-    CHECK_EQ(dbk_db_save(), 0);
+    CHECK_EQ(save_checked(), 0);
     CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
     CHECK(!strncmp(out, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Almanac//Date Book//EN\r\n",
                    64));
@@ -572,7 +650,7 @@ int main(int argc, char **argv)
     CHECK_EQ(fs_write_file(DBK_FILE, bad, (int)strlen(bad)), 0);
     dbk_db_load();
     CHECK(!dbk_db_writable());
-    CHECK(dbk_db_save() < 0);
+    CHECK(save_checked() < 0);
     const char *junk = "hello\n";
     CHECK_EQ(fs_write_file(DBK_FILE, junk, (int)strlen(junk)), 0);
     dbk_db_load();

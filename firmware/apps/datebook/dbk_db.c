@@ -6,6 +6,7 @@
 
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/dbindex.h"
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/os.h"
@@ -23,37 +24,64 @@
 #define SCAN_LINE 512
 #define SCAN_EX   32
 #define SCAN_OV   32
-#define OV_MAX    64
 #define WHEN_MAX  128 /* DTEND, EXDATE, RDATE and RECURRENCE-ID values in one event */
 #define ZONES_MAX 12
 #define TZID_MAX  64
 #define Z_FIRST   2 /* zone numbers of the calendar's TZIDs start here */
+#define EV_RG     256 /* separate runs of kept lines in one event (more: view only) */
+#define CACHE_N   4   /* events whose texts were read from the file, kept */
+#define EDIT_MAX  (64 * 1024) /* changed events' texts until they are saved */
+#define CAND_MAX  1024 /* events dbk_db_day() looks at on one date (more: all of them) */
+#define IDX_NAME  "datebook"
+#define IDX_TAG   DBX_TAG(1, sizeof(dbk_event_t))
 
 typedef struct {
     uint32_t off, len;
 } range_t;
 
 typedef struct {
-    int16_t idx;
+    int32_t idx;
     int32_t day;
 } override_t;
+
+/* An event's texts and kept lines, read from the file. */
+typedef struct {
+    uint32_t off; /* raw_off of the event held, or UINT32_MAX */
+    char *text[DBK_T_COUNT];
+    range_t rg[EV_RG];
+    int rg_n;
+} cached_t;
 
 static struct {
     dbk_event_t *ev;
     int n, cap;
     int32_t *ex;
     int ex_n, ex_cap;
-    range_t *rg;
-    int rg_n, rg_cap;
     range_t *cal;
     int cal_n;
     dbk_rule_t *rules;
     int rule_n, rule_cap;
-    override_t ov[OV_MAX];
-    int ov_n;
-    sp_t pool;
+    override_t *ov; /* while loading: moved dates to hide (in the by-date list's room) */
+    int ov_n, ov_cap;
+    sp_t pool; /* summaries */
+    sp_t edit; /* changed events' texts (DBK_T_*) */
     char *line;
     char *tmp[DBK_T_COUNT];
+    cached_t *cache;
+    int cache_next;
+    char *rd_line;
+    vt_reader_t rd; /* the file, kept open between event reads (dbk_db_close) */
+    bool rd_open;
+    uint32_t rd_next;
+    uint32_t seed[4]; /* IDs of events that have none yet (recid_from_seed, by offset) */
+    /* For dbk_db_day(): single-date events sorted by date at the front, the others
+     * (repeating, several days, RDATEs) at the back. Rebuilt after a change. */
+    int32_t *byday;
+    int n_simple, n_other;
+    bool day_ok;
+    int32_t *cand;          /* dbk_db_day()'s candidates (CAND_MAX) */
+    struct parse *rd_parse; /* event_at()'s parser and its dates */
+    int32_t *rd_ex;
     bool writable;
     bool had_file;
     bool has_version; /* the calendar's own VERSION line is among the kept lines */
@@ -772,6 +800,10 @@ struct parse {
     int *ex_n, ex_cap;
     bool (*keep)(parse_t *p, uint32_t off, uint32_t len, bool calendar);
     bool (*event)(parse_t *p, dbk_event_t *e);
+    range_t *rg; /* the event's kept lines (NULL: only counted) */
+    int rg_n;
+    uint32_t rg_end; /* end of the last run (runs that touch are one) */
+    bool rg_over;    /* more than EV_RG runs */
     bool full; /* storage ran out */
     bool broken;
     int32_t rid;     /* RECURRENCE-ID of the event just read, or DBK_NO_DAY */
@@ -799,9 +831,24 @@ static bool add_range(range_t *a, int *n, int cap, uint32_t off, uint32_t len)
 
 static bool load_keep(parse_t *p, uint32_t off, uint32_t len, bool calendar)
 {
-    (void)p;
-    return calendar ? add_range(s.cal, &s.cal_n, CAL_MAX, off, len)
-                    : add_range(s.rg, &s.rg_n, s.rg_cap, off, len);
+    if (calendar) {
+        return add_range(s.cal, &s.cal_n, CAL_MAX, off, len);
+    }
+    if (p->rg_n == 0 || off != p->rg_end) {
+        if (p->rg_n == EV_RG) {
+            p->rg_over = true; /* the event becomes view only */
+            return true;
+        }
+        if (p->rg) {
+            p->rg[p->rg_n] = (range_t){off, 0};
+        }
+        p->rg_n++;
+    }
+    if (p->rg) {
+        p->rg[p->rg_n - 1].len += len;
+    }
+    p->rg_end = off + len;
+    return true;
 }
 
 static bool text_prop(parse_t *p, int field, const char *value, bool *locked)
@@ -1086,15 +1133,16 @@ static void parse_event(parse_t *p)
     if (!vt_line_crlf(r)) {
         e.flags |= DBK_F_LF;
     }
-    e.ex_i = (uint16_t)*p->ex_n;
-    e.x_i = (uint16_t)s.rg_n;
+    e.ex_i = (uint32_t)*p->ex_n;
+    p->rg_n = 0;
+    p->rg_over = false;
     p->rid = DBK_NO_DAY;
     for (int i = 0; i < DBK_T_COUNT; i++) {
         if (p->text[i]) {
             p->text[i][0] = '\0';
         }
     }
-    int ex_start = *p->ex_n, rg_start = s.rg_n;
+    int ex_start = *p->ex_n;
     int32_t dur = 0;
     int nw = 0, zone = DBK_ZONE_FLOAT;
     bool has_dur = false, locked = false, ended = false, bad_zone = false, priv = false;
@@ -1193,7 +1241,7 @@ static void parse_event(parse_t *p)
     if (e.day == DBK_NO_DAY) {
         /* Not an event we can show: keep the whole block as it is. */
         *p->ex_n = ex_start;
-        s.rg_n = rg_start;
+        p->rg_n = 0;
         if (!p->scan && !p->keep(p, e.raw_off, raw_end - e.raw_off, true)) {
             p->full = true;
         }
@@ -1201,7 +1249,6 @@ static void parse_event(parse_t *p)
     }
     e.zone = (uint8_t)zone;
     e.raw_len = raw_end - e.raw_off;
-    e.x_n = (uint16_t)(s.rg_n - rg_start);
     /* Dates, now that the event's zone is known: excluded ones, then RDATEs. */
     int32_t end_day = DBK_NO_DAY;
     int16_t end_min = DBK_UNTIMED;
@@ -1274,15 +1321,17 @@ static void parse_event(parse_t *p)
             }
         }
     }
-    if (locked || bad_zone) {
+    if (locked || bad_zone || p->rg_over) {
         e.flags |= DBK_F_LOCKED;
     }
     if (priv) {
         e.flags |= DBK_F_PRIVATE;
     }
     if (!had_uid && !p->scan && p->text[DBK_T_UID]) {
-        /* An older event: give it an ID (written when the event is next copied). */
-        recid_new(p->text[DBK_T_UID], (size_t)p->text_cap[DBK_T_UID]);
+        /* An older event: give it an ID (written when the event is next copied). It is
+         * made from the index's seed and the event's place, so it is the same each time
+         * the event is read. */
+        recid_from_seed(s.seed, e.raw_off, p->text[DBK_T_UID], (size_t)p->text_cap[DBK_T_UID]);
         e.flags |= DBK_F_NEWUID;
     }
     if (!p->event(p, &e)) {
@@ -1344,19 +1393,97 @@ static bool repeats(const dbk_event_t *e)
 
 /* ---- Database -------------------------------------------------------------------------- */
 
+static uint32_t hash_uid(const char *str);
+
+void dbk_db_close(void)
+{
+    if (s.rd_open) {
+        vt_close(&s.rd);
+        s.rd_open = false;
+    }
+}
+
+static void cache_flush(void)
+{
+    for (int i = 0; s.cache && i < CACHE_N; i++) {
+        s.cache[i].off = UINT32_MAX;
+    }
+}
+
+static bool keep_event(parse_t *p, dbk_event_t *e)
+{
+    (void)p;
+    (void)e;
+    return true;
+}
+
+/* An unchanged event's texts and kept lines, read from the file (cached), or NULL. */
+static cached_t *event_at(int i)
+{
+    uint32_t off = s.ev[i].raw_off;
+    for (int k = 0; k < CACHE_N; k++) {
+        if (s.cache[k].off == off) {
+            return &s.cache[k];
+        }
+    }
+    cached_t *c = &s.cache[s.cache_next];
+    s.cache_next = (s.cache_next + 1) % CACHE_N;
+    c->off = UINT32_MAX;
+    if (!s.rd_open) {
+        if (vt_open(&s.rd, DBK_FILE, s.rd_line, LINE_CAP) < 0) {
+            return NULL;
+        }
+        s.rd_open = true;
+        s.rd_next = 0;
+    }
+    parse_t *pp = s.rd_parse;
+    int32_t *ex = s.rd_ex;
+    memset(pp, 0, sizeof(*pp));
+    pp->r = s.rd;
+    int ex_n = 0;
+    for (int k = 0; k < DBK_T_COUNT; k++) {
+        pp->text[k] = c->text[k];
+        pp->text_cap[k] = s_tmp_cap[k];
+    }
+    pp->ex = ex;
+    pp->ex_n = &ex_n;
+    pp->ex_cap = WHEN_MAX;
+    pp->keep = load_keep;
+    pp->event = keep_event;
+    pp->rg = c->rg;
+    s_zt = &s_db_zones;
+    vt_reader_t *r = &pp->r;
+    int cal_n = s.cal_n; /* an event read again never adds calendar lines */
+    bool ok = (off == s.rd_next || vt_seek(r, off) == 0) && vt_next(r) &&
+              vt_is_begin(r, "VEVENT") && r->start == off;
+    if (ok) {
+        parse_event(pp);
+        ok = !pp->broken && !pp->full && s.cal_n == cal_n;
+    }
+    s.cal_n = cal_n;
+    s.rd = pp->r;
+    s.rd_next = ok ? r->end : UINT32_MAX;
+    if (!ok) {
+        LOG_W(TAG, "event at %u could not be read again", (unsigned)off);
+        return NULL;
+    }
+    c->rg_n = pp->rg_n;
+    c->off = off;
+    return c;
+}
+
 static bool load_event(parse_t *p, dbk_event_t *e)
 {
     if (s.n >= s.cap) {
         return false;
     }
-    const char *t[DBK_T_COUNT];
-    for (int i = 0; i < DBK_T_COUNT; i++) {
-        t[i] = p->text[i];
-    }
-    e->text = sp_add(&s.pool, t, DBK_T_COUNT);
-    if (e->text == SP_NONE) {
+    const char *summary = p->text[DBK_T_SUMMARY];
+    e->list = sp_add(&s.pool, &summary, 1);
+    if (e->list == SP_NONE) {
         return false;
     }
+    e->text = SP_NONE;
+    e->uid_hash = hash_uid(p->text[DBK_T_UID]);
     if (e->rule) {
         if (s.rule_n < s.rule_cap) {
             s.rules[s.rule_n] = *e->rule;
@@ -1366,8 +1493,11 @@ static bool load_event(parse_t *p, dbk_event_t *e)
             e->freq = DBK_NONE;
         }
     }
-    if (p->rid != DBK_NO_DAY && s.ov_n < OV_MAX) {
-        s.ov[s.ov_n++] = (override_t){(int16_t)s.n, p->rid};
+    if (p->rid != DBK_NO_DAY) {
+        if (s.ov_n == s.ov_cap) {
+            return false; /* more moved dates than half the events: does not fit */
+        }
+        s.ov[s.ov_n++] = (override_t){s.n, p->rid};
     }
     s.ev[s.n++] = *e;
     return true;
@@ -1382,54 +1512,99 @@ static bool skip_event(parse_t *p, dbk_event_t *e)
 
 bool dbk_db_init(void)
 {
+    dbk_db_close();
     memset(&s, 0, sizeof(s));
     s.line = os_app_alloc(LINE_CAP);
+    s.rd_line = os_app_alloc(LINE_CAP);
     for (int i = 0; i < DBK_T_COUNT; i++) {
         s.tmp[i] = os_app_alloc((size_t)s_tmp_cap[i]);
     }
     s.cal = os_app_alloc(CAL_MAX * sizeof(range_t));
+    s.cache = os_app_alloc(CACHE_N * sizeof(cached_t));
+    s.cand = os_app_alloc(CAND_MAX * sizeof(int32_t));
+    s.rd_parse = os_app_alloc(sizeof(parse_t));
+    s.rd_ex = os_app_alloc(WHEN_MAX * sizeof(int32_t));
+    for (int k = 0; s.cache && k < CACHE_N; k++) {
+        for (int i = 0; i < DBK_T_COUNT; i++) {
+            s.cache[k].text[i] = os_app_alloc((size_t)s_tmp_cap[i]);
+        }
+    }
     size_t room = os_app_heap_free();
-    if (!s.line || !s.tmp[DBK_T_COUNT - 1] || !s.cal || room < 4096) {
+    if (!s.line || !s.rd_line || !s.tmp[DBK_T_COUNT - 1] || !s.cal || !s.cache || !s.cand ||
+        !s.rd_parse || !s.rd_ex ||
+        !s.cache[CACHE_N - 1].text[DBK_T_COUNT - 1] || room < 16384) {
         return false;
     }
-    room -= 64; /* alignment */
-    s.cap = (int)(room / 4 / sizeof(dbk_event_t));
-    s.ex_cap = (int)(room / 32 / sizeof(int32_t));
-    s.rg_cap = (int)(room / 16 / sizeof(range_t));
-    s.rule_cap = (int)(room / 24 / sizeof(dbk_rule_t));
+    cache_flush();
+    room -= 256; /* alignment */
+    s.edit.cap = (uint32_t)(room / 8 < EDIT_MAX ? room / 8 : EDIT_MAX);
+    s.edit.buf = os_app_alloc(s.edit.cap);
+    room = os_app_heap_free() - 128;
+    /* Per event: the record, its place by date, about 24 bytes of summary, and some
+     * dates and rules. */
+    s.cap = (int)(room / (sizeof(dbk_event_t) + sizeof(int32_t) + 24 + 6));
+    if (s.cap > INT16_MAX) {
+        s.cap = INT16_MAX; /* dbk_db_day() lists events as int16_t */
+    }
     s.ev = os_app_alloc((size_t)s.cap * sizeof(dbk_event_t));
+    s.byday = os_app_alloc((size_t)s.cap * sizeof(int32_t));
+    room = os_app_heap_free() - 128;
+    s.ex_cap = (int)(room / 8 / sizeof(int32_t));
+    s.rule_cap = (int)(room / 32 / sizeof(dbk_rule_t));
     s.ex = os_app_alloc((size_t)s.ex_cap * sizeof(int32_t));
-    s.rg = os_app_alloc((size_t)s.rg_cap * sizeof(range_t));
     s.rules = os_app_alloc((size_t)s.rule_cap * sizeof(dbk_rule_t));
     s.pool.cap = (uint32_t)os_app_heap_free() - 16;
     s.pool.buf = os_app_alloc(s.pool.cap);
-    s.writable = s.pool.buf != NULL;
-    return s.pool.buf != NULL;
+    s.writable = s.pool.buf && s.edit.buf && s.byday;
+    return s.writable;
 }
 
-/* Hides each moved date (RECURRENCE-ID) from its series. */
+static const char *ev_text(int i, int field)
+{
+    const dbk_event_t *e = &s.ev[i];
+    if (e->text != SP_NONE) {
+        return sp_get(&s.edit, e->text, field);
+    }
+    if (field == DBK_T_SUMMARY) {
+        return sp_get(&s.pool, e->list, 0);
+    }
+    if (!e->raw_len) {
+        return "";
+    }
+    const cached_t *c = event_at(i);
+    return c ? c->text[field] : "";
+}
+
+/* Is j's UID `uid` (whose hash is h)? */
+static bool uid_is(int j, const char *uid, uint32_t h)
+{
+    return s.ev[j].uid_hash == h && !strcmp(ev_text(j, DBK_T_UID), uid);
+}
+
+/* Hides each moved date (RECURRENCE-ID) from its series. The series is found by the
+ * UID's hash (reading every UID back would be slow; the alarm scan does the same). */
 static void apply_overrides(void)
 {
+    static const uint32_t no_uid = 2166136261u; /* hash_uid("") */
     for (int k = 0; k < s.ov_n; k++) {
         int o = s.ov[k].idx;
-        const char *uid = sp_get(&s.pool, s.ev[o].text, DBK_T_UID);
-        if (!*uid) {
+        uint32_t h = s.ev[o].uid_hash;
+        if (h == no_uid) {
             continue;
         }
         for (int j = 0; j < s.n; j++) {
             dbk_event_t *e = &s.ev[j];
-            if (j == o || !repeats(e) || (e->flags & DBK_F_MOVED) ||
-                strcmp(sp_get(&s.pool, e->text, DBK_T_UID), uid) != 0) {
+            if (j == o || !repeats(e) || (e->flags & DBK_F_MOVED) || e->uid_hash != h) {
                 continue;
             }
             int tot = e->ex_n + e->hid_n + e->rd_n;
-            if (e->ex_i + tot != s.ex_n) {
+            if (e->ex_i + tot != (uint32_t)s.ex_n) {
                 /* Move its dates to the end of the array first. */
                 if (s.ex_n + tot + 1 > s.ex_cap) {
                     break;
                 }
                 memmove(&s.ex[s.ex_n], &s.ex[e->ex_i], (size_t)tot * sizeof(int32_t));
-                e->ex_i = (uint16_t)s.ex_n;
+                e->ex_i = (uint32_t)s.ex_n;
                 s.ex_n += tot;
             }
             add_hidden(s.ex, &s.ex_n, s.ex_cap, e, s.ov[k].day);
@@ -1438,23 +1613,120 @@ static void apply_overrides(void)
     }
 }
 
+/* ---- Index ---- */
+
+typedef struct {
+    uint32_t n, ex_n, cal_n, rule_n, pool_len, has_version;
+    uint32_t seed[4];
+} idx_meta_t;
+
+static void index_save(void)
+{
+    dbx_stamp_t st;
+    if (dbx_stamp(DBK_FILE, &st) < 0) {
+        return;
+    }
+    /* Rules are pointers in memory: saved as their place in the rule array (+1). */
+    for (int i = 0; i < s.n; i++) {
+        if (s.ev[i].rule) {
+            s.ev[i].rule = (const dbk_rule_t *)(uintptr_t)(s.ev[i].rule - s.rules + 1);
+        }
+    }
+    idx_meta_t m = {(uint32_t)s.n,      (uint32_t)s.ex_n, (uint32_t)s.cal_n,
+                    (uint32_t)s.rule_n, s.pool.len,       s.has_version,
+                    {s.seed[0], s.seed[1], s.seed[2], s.seed[3]}};
+    dbx_part_t parts[] = {
+        {&m, sizeof(m)},
+        {s.ev, (uint32_t)s.n * sizeof(dbk_event_t)},
+        {s.ex, (uint32_t)s.ex_n * sizeof(int32_t)},
+        {s.cal, (uint32_t)s.cal_n * sizeof(range_t)},
+        {s.rules, (uint32_t)s.rule_n * sizeof(dbk_rule_t)},
+        {&s_db_zones, sizeof(s_db_zones)},
+        {s.pool.buf, s.pool.len},
+    };
+    int rc = dbx_save(IDX_NAME, IDX_TAG, &st, parts, 7);
+    for (int i = 0; i < s.n; i++) {
+        if (s.ev[i].rule) {
+            s.ev[i].rule = &s.rules[(uintptr_t)s.ev[i].rule - 1];
+        }
+    }
+    if (rc < 0) {
+        LOG_W(TAG, "index not saved (%d)", rc);
+    }
+}
+
+static bool index_load(void)
+{
+    dbx_stamp_t st;
+    dbx_reader_t r;
+    if (dbx_stamp(DBK_FILE, &st) < 0 || dbx_open(&r, IDX_NAME, IDX_TAG, &st) < 0) {
+        return false;
+    }
+    idx_meta_t m;
+    bool ok = r.n == 7 && r.grown_from == 0 && dbx_read(&r, &m, sizeof(m)) == 0 &&
+              m.n <= (uint32_t)s.cap && m.ex_n <= (uint32_t)s.ex_cap && m.cal_n <= CAL_MAX &&
+              m.rule_n <= (uint32_t)s.rule_cap && m.pool_len <= s.pool.cap &&
+              dbx_read(&r, s.ev, m.n * sizeof(dbk_event_t)) == 0 &&
+              dbx_read(&r, s.ex, m.ex_n * sizeof(int32_t)) == 0 &&
+              dbx_read(&r, s.cal, m.cal_n * sizeof(range_t)) == 0 &&
+              dbx_read(&r, s.rules, m.rule_n * sizeof(dbk_rule_t)) == 0 &&
+              dbx_read(&r, &s_db_zones, sizeof(s_db_zones)) == 0 &&
+              dbx_read(&r, s.pool.buf, m.pool_len) == 0;
+    ok = dbx_close(&r) && ok;
+    for (uint32_t i = 0; ok && i < m.n; i++) {
+        uintptr_t k = (uintptr_t)s.ev[i].rule;
+        ok = k <= m.rule_n;
+        s.ev[i].rule = k ? &s.rules[k - 1] : NULL;
+    }
+    if (!ok) {
+        memset(&s_db_zones, 0, sizeof(s_db_zones));
+        return false;
+    }
+    s.n = (int)m.n;
+    s.ex_n = (int)m.ex_n;
+    s.cal_n = (int)m.cal_n;
+    s.rule_n = (int)m.rule_n;
+    s.pool.len = m.pool_len;
+    s.has_version = m.has_version != 0;
+    memcpy(s.seed, m.seed, sizeof(s.seed));
+    return true;
+}
+
 int dbk_db_load(void)
 {
-    s.n = s.ex_n = s.rg_n = s.cal_n = s.rule_n = s.ov_n = 0;
-    s.pool.len = 0;
+    dbk_db_close();
+    cache_flush();
+    s.n = s.ex_n = s.cal_n = s.rule_n = s.ov_n = 0;
+    s.pool.len = s.edit.len = 0;
     s.has_version = false;
     s.had_file = false;
-    s.writable = s.pool.buf != NULL;
+    s.day_ok = false;
+    s.writable = s.pool.buf && s.edit.buf && s.byday;
     s_zt = &s_db_zones;
     memset(s_zt, 0, sizeof(*s_zt));
     if (!s.writable) {
         return 0;
     }
+    hal_fs_entry_t st;
+    int rc = hal_fs_stat(DBK_FILE, &st);
+    if (rc == HAL_FS_ENOENT) {
+        return 0;
+    }
+    s.had_file = true;
+    if (rc == 0 && index_load()) {
+        LOG_I(TAG, "%d events (index), %u of %u bytes", s.n, (unsigned)s.pool.len,
+              (unsigned)s.pool.cap);
+        return s.n;
+    }
+    for (int i = 0; i < 4; i++) {
+        s.seed[i] = hal_random();
+    }
     /* Pass 1: the calendar's time zones, wherever they are in the file. */
     parse_t p;
     memset(&p, 0, sizeof(p));
-    int rc = vt_open(&p.r, DBK_FILE, s.line, LINE_CAP);
+    rc = vt_open(&p.r, DBK_FILE, s.line, LINE_CAP);
     if (rc == HAL_FS_ENOENT) {
+        s.had_file = false;
         return 0;
     }
     if (rc < 0) {
@@ -1462,7 +1734,6 @@ int dbk_db_load(void)
         s.writable = false;
         return 0;
     }
-    s.had_file = true;
     int none = 0;
     p.scan = true;
     p.zones_pass = true;
@@ -1487,9 +1758,14 @@ int dbk_db_load(void)
     p.ex_cap = s.ex_cap;
     p.keep = load_keep;
     p.event = load_event;
+    s.ov = (override_t *)(void *)s.byday;
+    s.ov_cap = (int)((size_t)s.cap * sizeof(int32_t) / sizeof(override_t));
+    s.day_ok = false;
     parse_file(&p);
     vt_close(&p.r);
     apply_overrides();
+    s.ov_n = 0;
+    dbk_db_close();
     if (p.full) {
         LOG_E(TAG, "%s does not fit in memory; %d event(s) shown read-only", DBK_FILE, s.n);
         s.writable = false;
@@ -1497,7 +1773,12 @@ int dbk_db_load(void)
         LOG_E(TAG, "%s is not a valid calendar; %d event(s) shown read-only", DBK_FILE, s.n);
         s.writable = false;
     }
-    LOG_I(TAG, "%d events, %u of %u bytes of text", s.n, (unsigned)s.pool.len,
+    if (s.writable) {
+        index_save();
+    } else {
+        dbx_drop(IDX_NAME);
+    }
+    LOG_I(TAG, "%d events (read), %u of %u bytes", s.n, (unsigned)s.pool.len,
           (unsigned)s.pool.cap);
     return s.n;
 }
@@ -1519,19 +1800,23 @@ dbk_event_t *dbk_db_get(int i)
 
 const char *dbk_db_text(int i, int field)
 {
-    return (i >= 0 && i < s.n) ? sp_get(&s.pool, s.ev[i].text, field) : "";
+    return (i >= 0 && i < s.n && field >= 0 && field < DBK_T_COUNT) ? ev_text(i, field) : "";
 }
 
 static bool set_texts(dbk_event_t *e, const char *uid, const char *summary, const char *note,
                       const char *rule)
 {
     const char *t[DBK_T_COUNT] = {uid, summary, note, rule};
-    uint32_t off = sp_add(&s.pool, t, DBK_T_COUNT);
-    if (off == SP_NONE) {
+    uint32_t off = sp_add(&s.edit, t, DBK_T_COUNT);
+    uint32_t list = off != SP_NONE ? sp_add(&s.pool, &summary, 1) : SP_NONE;
+    if (list == SP_NONE) {
         return false;
     }
     e->text = off;
+    e->list = list;
+    e->uid_hash = hash_uid(uid ? uid : "");
     e->flags |= DBK_F_DIRTY;
+    s.day_ok = false; /* the event's dates may have been changed with it */
     return true;
 }
 
@@ -1541,10 +1826,10 @@ bool dbk_db_set_text(int i, const char *summary, const char *note)
     if (!e) {
         return false;
     }
-    /* Copy first: the old strings live in the pool that sp_add() appends to. */
+    /* Copy first: the old strings may be in the read cache or the pools. */
     char uid[UID_MAX], rule[RRULE_MAX];
-    snprintf(uid, sizeof(uid), "%s", sp_get(&s.pool, e->text, DBK_T_UID));
-    snprintf(rule, sizeof(rule), "%s", sp_get(&s.pool, e->text, DBK_T_RRULE));
+    snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
+    snprintf(rule, sizeof(rule), "%s", ev_text(i, DBK_T_RRULE));
     return set_texts(e, uid, summary, note, rule);
 }
 
@@ -1555,7 +1840,7 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     }
     dbk_event_t e = *proto;
     e.raw_off = e.raw_len = 0;
-    e.ex_i = e.ex_n = e.x_i = e.x_n = 0;
+    e.ex_i = e.ex_n = 0;
     e.hid_n = e.rd_n = 0;
     e.rule = NULL;
     e.flags = (uint8_t)((e.flags & (DBK_F_NEWRULE | DBK_F_PRIVATE)) | DBK_F_DIRTY);
@@ -1572,6 +1857,7 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     }
     e.flags |= DBK_F_NEWRULE;
     s.ev[s.n] = e;
+    s.day_ok = false;
     return s.n++;
 }
 
@@ -1579,6 +1865,7 @@ static void remove_at(int i)
 {
     memmove(&s.ev[i], &s.ev[i + 1], (size_t)(s.n - i - 1) * sizeof(s.ev[0]));
     s.n--;
+    s.day_ok = false;
 }
 
 void dbk_db_remove(int i)
@@ -1589,14 +1876,29 @@ void dbk_db_remove(int i)
     }
     bool series = repeats(e) || (e->flags & DBK_F_CUSTOM);
     char uid[UID_MAX];
-    snprintf(uid, sizeof(uid), "%s", sp_get(&s.pool, e->text, DBK_T_UID));
+    snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
+    uint32_t h = e->uid_hash;
     remove_at(i);
     for (int j = s.n - 1; series && uid[0] && j >= 0; j--) {
-        if ((s.ev[j].flags & DBK_F_MOVED) &&
-            !strcmp(sp_get(&s.pool, s.ev[j].text, DBK_T_UID), uid)) {
+        if ((s.ev[j].flags & DBK_F_MOVED) && uid_is(j, uid, h)) {
             remove_at(j);
         }
     }
+}
+
+int dbk_db_find_uid(const char *uid)
+{
+    uint32_t h = hash_uid(uid);
+    int moved = -1;
+    for (int i = 0; *uid && i < s.n; i++) {
+        if (uid_is(i, uid, h)) {
+            if (!(s.ev[i].flags & DBK_F_MOVED)) {
+                return i;
+            }
+            moved = moved < 0 ? i : moved;
+        }
+    }
+    return moved;
 }
 
 bool dbk_db_exclude(int i, int32_t day)
@@ -1617,21 +1919,94 @@ bool dbk_db_exclude(int i, int32_t day)
     s.ex[at + e->ex_n] = occ;
     memmove(&s.ex[at + e->ex_n + 1], &s.ex[e->ex_i + e->ex_n],
             (size_t)(e->hid_n + e->rd_n) * sizeof(int32_t));
-    e->ex_i = (uint16_t)at;
+    e->ex_i = (uint32_t)at;
     e->ex_n++;
     s.ex_n = at + tot + 1;
     e->flags |= DBK_F_DIRTY;
+    s.day_ok = false;
     return true;
+}
+
+/* Shows only on its own date (give or take the zone): no repeat, one day, no RDATE. */
+static bool single_date(const dbk_event_t *e)
+{
+    return e->freq == DBK_NONE && !(e->flags & DBK_F_CUSTOM) && e->rd_n == 0 &&
+           (e->start != DBK_UNTIMED || e->span <= 1);
+}
+
+static int by_date(const void *a, const void *b)
+{
+    int32_t x = *(const int32_t *)a, y = *(const int32_t *)b;
+    int32_t dx = s.ev[x].day, dy = s.ev[y].day;
+    return dx != dy ? (dx < dy ? -1 : 1) : (x < y ? -1 : x > y);
+}
+
+static void build_byday(void)
+{
+    s.n_simple = s.n_other = 0;
+    for (int i = 0; i < s.n; i++) {
+        if (single_date(&s.ev[i])) {
+            s.byday[s.n_simple++] = i;
+        } else {
+            s.byday[s.n - 1 - s.n_other++] = i; /* at the back, in reverse */
+        }
+    }
+    qsort(s.byday, (size_t)s.n_simple, sizeof(int32_t), by_date);
+    s.day_ok = true;
+}
+
+static int by_index(const void *a, const void *b)
+{
+    int32_t x = *(const int32_t *)a, y = *(const int32_t *)b;
+    return x < y ? -1 : x > y;
 }
 
 int dbk_db_day(int32_t day, int16_t *out, int16_t *start, int cap)
 {
     static int16_t keys[128];
+    int32_t *cand = s.cand;
     if (cap > 128) {
         cap = 128;
     }
+    if (!s.day_ok) {
+        build_byday();
+    }
+    /* Candidates: single-date events from two days before to two days after (zones
+     * differ by up to 26 hours), and every other event; then in file order, so events
+     * at the same time keep their order. */
+    int lo = 0, hi = s.n_simple;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2;
+        if (s.ev[s.byday[mid]].day < day - 2) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    int nc = 0;
+    bool all = false;
+    for (int k = lo; k < s.n_simple && s.ev[s.byday[k]].day <= day + 2; k++) {
+        if (nc == CAND_MAX) {
+            all = true; /* a very busy day: look at every event */
+            break;
+        }
+        cand[nc++] = s.byday[k];
+    }
+    for (int k = 0; !all && k < s.n_other; k++) {
+        if (nc == CAND_MAX) {
+            all = true;
+            break;
+        }
+        cand[nc++] = s.byday[s.n - 1 - k];
+    }
+    if (all) {
+        nc = s.n;
+    } else {
+        qsort(cand, (size_t)nc, sizeof(int32_t), by_index);
+    }
     int n = 0;
-    for (int i = 0; i < s.n && n < cap; i++) {
+    for (int c = 0; c < nc && n < cap; c++) {
+        int i = all ? c : cand[c];
         int16_t key;
         if (!dbk_occurs(&s.ev[i], s.ex, day, &key, NULL)) {
             continue;
@@ -1720,16 +2095,23 @@ static void copy_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
         return;
     }
     vt_copy(c, w, e->raw_off, e->begin_len);
+    char uid[RECID_LEN + 1];
+    recid_from_seed(s.seed, e->raw_off, uid, sizeof(uid)); /* as event_at() reads it */
     fs_writer_puts(w, "UID:");
-    fs_writer_puts(w, sp_get(&s.pool, e->text, DBK_T_UID)); /* ours: nothing to escape */
+    fs_writer_puts(w, uid); /* ours: nothing to escape */
     fs_writer_puts(w, e->flags & DBK_F_LF ? "\n" : "\r\n"); /* as the file has it */
     vt_copy(c, w, e->raw_off + e->begin_len, e->raw_len - e->begin_len);
 }
 
-static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
+static void write_event(fs_writer_t *w, vt_copy_t *c, int i)
 {
+    const dbk_event_t *e = &s.ev[i];
     char a[40], b[40], prop[TZID_MAX + 24];
-    const char *uid = sp_get(&s.pool, e->text, DBK_T_UID);
+    /* Its kept lines (and the texts of an event changed in place, not through set_text)
+     * are read from the file it came from; the read cache holds them while it is
+     * written. */
+    const cached_t *from = e->raw_len ? event_at(i) : NULL;
+    const char *uid = ev_text(i, DBK_T_UID);
     vt_put_raw(w, "BEGIN", "VEVENT");
     vt_put_text(w, "UID", uid);
     /* With no METHOD, DTSTAMP is when the event last changed (RFC 5545 3.8.7.2); calendar
@@ -1753,15 +2135,15 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
         when_prop(prop, sizeof(prop), "DTEND", e);
         vt_put_raw(w, prop, b);
     }
-    vt_put_text(w, "SUMMARY", sp_get(&s.pool, e->text, DBK_T_SUMMARY));
+    vt_put_text(w, "SUMMARY", ev_text(i, DBK_T_SUMMARY));
     if (e->flags & DBK_F_PRIVATE) {
         vt_put_raw(w, "CLASS", "PRIVATE");
     }
-    const char *note = sp_get(&s.pool, e->text, DBK_T_NOTE);
+    const char *note = ev_text(i, DBK_T_NOTE);
     if (*note) {
         vt_put_text(w, "DESCRIPTION", note);
     }
-    const char *rule = sp_get(&s.pool, e->text, DBK_T_RRULE);
+    const char *rule = ev_text(i, DBK_T_RRULE);
     if (!(e->flags & DBK_F_NEWRULE) && *rule) {
         vt_put_raw(w, "RRULE", rule);
     } else if (e->freq != DBK_NONE) {
@@ -1777,26 +2159,26 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, const dbk_event_t *e)
             when_prop(prop, sizeof(prop), "EXDATE", e);
         }
         vt_begin(&o, w, prop);
-        for (int i = 0; i < e->ex_n; i++) {
+        for (int k = 0; k < e->ex_n; k++) {
             if (untimed) {
-                fmt_date(a, sizeof(a), s.ex[e->ex_i + i]);
+                fmt_date(a, sizeof(a), s.ex[e->ex_i + k]);
             } else {
-                when_value(a, sizeof(a), e, s.ex[e->ex_i + i], e->start);
+                when_value(a, sizeof(a), e, s.ex[e->ex_i + k], e->start);
             }
-            if (i) {
+            if (k) {
                 vt_raw(&o, ",");
             }
             vt_raw(&o, a);
         }
         vt_end(&o);
     }
-    for (int i = 0; i < e->x_n; i++) {
-        vt_copy(c, w, s.rg[e->x_i + i].off, s.rg[e->x_i + i].len);
+    for (int k = 0; from && k < from->rg_n; k++) {
+        vt_copy(c, w, from->rg[k].off, from->rg[k].len);
     }
     if (e->alarm != DBK_NO_ALARM) {
         vt_put_raw(w, "BEGIN", "VALARM");
         vt_put_raw(w, "ACTION", "DISPLAY");
-        vt_put_text(w, "DESCRIPTION", sp_get(&s.pool, e->text, DBK_T_SUMMARY));
+        vt_put_text(w, "DESCRIPTION", ev_text(i, DBK_T_SUMMARY));
         if (e->alarm == 0) {
             snprintf(a, sizeof(a), "PT0S");
         } else if (e->alarm % 1440 == 0) {
@@ -1878,6 +2260,55 @@ static void write_vtimezone(fs_writer_t *w, const zone_t *z)
     vt_put_raw(w, "END", "VTIMEZONE");
 }
 
+/* Packs the summaries and the date array (changes leave old copies behind). */
+static int by_list(const void *a, const void *b)
+{
+    uint32_t x = s.ev[*(const int32_t *)a].list, y = s.ev[*(const int32_t *)b].list;
+    return x < y ? -1 : x > y;
+}
+
+static int by_ex(const void *a, const void *b)
+{
+    uint32_t x = s.ev[*(const int32_t *)a].ex_i, y = s.ev[*(const int32_t *)b].ex_i;
+    return x < y ? -1 : x > y;
+}
+
+/* `order`: room for s.n indexes (the by-date list, rebuilt afterwards). */
+static void pack(int32_t *order)
+{
+    s.day_ok = false;
+    /* Summaries. */
+    for (int i = 0; i < s.n; i++) {
+        order[i] = i;
+    }
+    qsort(order, (size_t)s.n, sizeof(order[0]), by_list);
+    uint32_t to = 0;
+    for (int k = 0; k < s.n; k++) {
+        dbk_event_t *e = &s.ev[order[k]];
+        uint32_t len = (uint32_t)strlen(s.pool.buf + e->list) + 1;
+        memmove(s.pool.buf + to, s.pool.buf + e->list, len);
+        e->list = to;
+        to += len;
+    }
+    s.pool.len = to;
+    /* Dates (an event's dates are one run: excluded, moved, RDATE). */
+    for (int i = 0; i < s.n; i++) {
+        order[i] = i;
+    }
+    qsort(order, (size_t)s.n, sizeof(order[0]), by_ex);
+    to = 0;
+    for (int k = 0; k < s.n; k++) {
+        dbk_event_t *e = &s.ev[order[k]];
+        uint32_t tot = (uint32_t)e->ex_n + e->hid_n + e->rd_n;
+        if (tot) {
+            memmove(&s.ex[to], &s.ex[e->ex_i], tot * sizeof(int32_t));
+        }
+        e->ex_i = tot ? to : 0;
+        to += tot;
+    }
+    s.ex_n = (int)to;
+}
+
 int dbk_db_save(void)
 {
     if (!s.writable) {
@@ -1891,42 +2322,140 @@ int dbk_db_save(void)
     for (int i = 0; i < s_db_zones.n; i++) {
         s_db_zones.z[i].write = false;
     }
+    /* Where everything lands in the new file, to update the index without reading the
+     * file again: each event's start (in the by-date list, rebuilt afterwards), each
+     * calendar range and the event it was written before (an event ends where the next
+     * thing starts), the VERSION lines and the VTIMEZONEs we add. */
+    uint32_t *at = (uint32_t *)s.byday;
+    s.day_ok = false;
+    uint32_t cal_at[CAL_MAX], zone_at_[ZONES_MAX], zone_len[ZONES_MAX];
+    int cal_before[CAL_MAX];
+    uint32_t events_end = 0, ver_at = 0, ver_len = 0;
     fs_writer_t w;
     if (fs_writer_open(&w, DBK_FILE) == 0) {
         vt_put_raw(&w, "BEGIN", "VCALENDAR");
         if (!s.has_version) {
+            ver_at = w.total;
             vt_put_raw(&w, "VERSION", "2.0");
             vt_put_raw(&w, "PRODID", "-//Almanac//Date Book//EN");
+            ver_len = w.total - ver_at;
         }
         int ci = 0;
         for (int i = 0; i < s.n; i++) {
             const dbk_event_t *e = &s.ev[i];
             while (e->raw_len && ci < s.cal_n && s.cal[ci].off < e->raw_off) {
+                cal_at[ci] = w.total;
+                cal_before[ci] = i;
                 vt_copy(&c, &w, s.cal[ci].off, s.cal[ci].len);
                 ci++;
             }
+            at[i] = w.total;
             if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
                 copy_event(&w, &c, e);
             } else {
-                write_event(&w, &c, e);
+                write_event(&w, &c, i);
             }
         }
+        events_end = w.total;
         for (; ci < s.cal_n; ci++) {
+            cal_at[ci] = w.total;
+            cal_before[ci] = s.n;
             vt_copy(&c, &w, s.cal[ci].off, s.cal[ci].len);
         }
         for (int i = 0; i < s_db_zones.n; i++) {
+            zone_len[i] = 0;
             if (s_db_zones.z[i].write && s_db_zones.z[i].known) {
+                zone_at_[i] = w.total;
                 write_vtimezone(&w, &s_db_zones.z[i]);
+                zone_len[i] = w.total - zone_at_[i];
             }
         }
         vt_put_raw(&w, "END", "VCALENDAR");
     }
     vt_copy_close(&c);
+    dbk_db_close(); /* before the new file replaces it */
     int rc = fs_writer_commit(&w);
-    if (rc == 0) {
-        dbk_db_load(); /* fresh offsets, packed pool */
+    if (rc < 0) {
+        return rc;
     }
-    return rc;
+    s.had_file = true;
+    cache_flush();
+    int old_cal = s.cal_n;
+    /* The calendar's own lines: VERSION/PRODID we added, the kept ones, the VTIMEZONEs
+     * we added (all in file order). */
+    range_t cal[CAL_MAX];
+    int cn = 0;
+    if (ver_len) {
+        cal[cn++] = (range_t){ver_at, ver_len};
+        s.has_version = true;
+    }
+    for (int k = 0; k < s.cal_n && cn < CAL_MAX; k++) {
+        if (cn > 0 && cal[cn - 1].off + cal[cn - 1].len == cal_at[k]) {
+            cal[cn - 1].len += s.cal[k].len;
+        } else {
+            cal[cn++] = (range_t){cal_at[k], s.cal[k].len};
+        }
+    }
+    bool ok = true;
+    for (int i = 0; i < s_db_zones.n; i++) {
+        if (zone_len[i]) {
+            s_db_zones.z[i].in_file = true;
+            s_db_zones.z[i].write = false;
+            if (cn > 0 && cal[cn - 1].off + cal[cn - 1].len == zone_at_[i]) {
+                cal[cn - 1].len += zone_len[i];
+            } else if (cn < CAL_MAX) {
+                cal[cn++] = (range_t){zone_at_[i], zone_len[i]};
+            } else {
+                ok = false;
+            }
+        }
+    }
+    memcpy(s.cal, cal, (size_t)cn * sizeof(range_t));
+    s.cal_n = cn;
+    /* Events: where each was written. A written event is now as write_event() made it. */
+    int nc = 0; /* calendar ranges written before event i + 1 */
+    for (int i = 0; i < s.n; i++) {
+        dbk_event_t *e = &s.ev[i];
+        bool written = !e->raw_len || (e->flags & DBK_F_DIRTY);
+        while (nc < old_cal && cal_before[nc] <= i) {
+            nc++;
+        }
+        uint32_t end = i + 1 == s.n                                ? events_end
+                       : (nc < old_cal && cal_before[nc] == i + 1) ? cal_at[nc]
+                                                                    : at[i + 1];
+        e->raw_off = at[i];
+        e->raw_len = end - at[i];
+        if (written) {
+            e->text = SP_NONE;
+            e->begin_len = 14; /* "BEGIN:VEVENT\r\n" */
+            if (e->flags & DBK_F_NEWRULE) {
+                e->flags &= (uint8_t)~DBK_F_CUSTOM; /* our RRULE: one the form edits */
+                e->rule = NULL;
+            }
+            e->flags &= (uint8_t)~(DBK_F_DIRTY | DBK_F_NEWRULE | DBK_F_NEWUID | DBK_F_LF);
+            /* Fields that mean nothing here, as reading the file sets them. */
+            if (e->start == DBK_UNTIMED) {
+                e->end = 0;
+            }
+            if (e->freq == DBK_NONE && !(e->flags & DBK_F_CUSTOM)) {
+                e->interval = 1;
+                e->wdays = 0;
+                e->mweek = 0;
+                e->until = DBK_FOREVER;
+            }
+        } else {
+            e->flags &= (uint8_t)~DBK_F_NEWUID; /* its UID line is in the file now */
+        }
+    }
+    s.edit.len = 0;
+    s.day_ok = false;
+    if (!ok) {
+        dbk_db_load(); /* should not happen: read it all again */
+        return 0;
+    }
+    pack(s.byday);
+    index_save();
+    return 0;
 }
 
 /* ---- Alarm scan ------------------------------------------------------------------------ */
@@ -2000,7 +2529,6 @@ int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
     label[0] = '\0';
     zones_t *keep_zt = s_zt;
     bool keep_version = s.has_version;
-    int keep_rg = s.rg_n;
     s_zt = &s_scan_zones;
     memset(s_zt, 0, sizeof(*s_zt));
     s_scan_ov_n = 0;
@@ -2039,7 +2567,6 @@ int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
     }
     s_zt = keep_zt; /* the scan must not disturb a loaded database */
     s.has_version = keep_version;
-    s.rg_n = keep_rg;
     return best;
 }
 
@@ -2077,16 +2604,18 @@ int dbk_db_export(int i, char *out, int cap)
         write_vtimezone(&w, z); /* the receiver may not know this zone */
     }
     /* The event, and the moved dates of its series (same UID). */
-    const char *uid = dbk_db_text(i, DBK_T_UID);
+    char uid[UID_MAX];
+    snprintf(uid, sizeof(uid), "%s", dbk_db_text(i, DBK_T_UID));
+    uint32_t h = s.ev[i].uid_hash;
     for (int j = 0; j < s.n; j++) {
-        if (j != i && !(uid[0] && !strcmp(dbk_db_text(j, DBK_T_UID), uid))) {
+        if (j != i && !(uid[0] && uid_is(j, uid, h))) {
             continue;
         }
         const dbk_event_t *e = &s.ev[j];
         if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
             copy_event(&w, &c, e);
         } else {
-            write_event(&w, &c, e);
+            write_event(&w, &c, j);
         }
     }
     vt_put_raw(&w, "END", "VCALENDAR");
@@ -2307,6 +2836,7 @@ int dbk_db_import(const char *text, int len, char *uid_out, int uid_cap)
         }
     }
     vt_copy_close(&c);
+    dbk_db_close(); /* the file is about to be replaced */
     int rc = fs_writer_commit(&w);
     if (rc == 0 && uid_out) {
         snprintf(uid_out, (size_t)uid_cap, "%s%s", im.uid, im.uid_dup ? o.suffix : "");

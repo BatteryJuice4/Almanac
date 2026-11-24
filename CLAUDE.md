@@ -302,7 +302,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-11-24 on Linux; two-way sync, backup/restore, installing apps and firmware
    done 2026-11-24; Bluetooth LE sync (PDA Link) done 2026-11-24 (tested against the
    simulator); import/export done 2026-11-24. Next: Windows/macOS builds (need CI).
-3. **Planned item 2 below:** Date Book and Address read records from the card (later).
+3. **Planned item 2 below:** Date Book and Address read records from the card. **Done
+   2026-11-24** in the simulator (untested on hardware).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -321,10 +322,13 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
    Address ~8,500 contacts instead of ~184 / ~169 (`docs/decisions.md` 2026-11-24).
    *(The old item 2, moving apps' static RAM onto the app heap, was dropped 2026-11-24:
    it only helped the Pico 2 W.)*
-2. **Date Book and Address read records from the card (user, 2026-11-24; later):** keep
+2. **Date Book and Address read records from the card (user, 2026-11-24):** keep
    only an index in RAM and read records from the card when needed, so there is no
-   practical limit and the apps open fast even with huge files. Touches Date Book,
-   Address, Find, beaming and phone sync. Builds on the 2 MB heap; not started.
+   practical limit and the apps open fast even with huge files. **Done 2026-11-24**
+   (user's choice "Card + memory"): `os/dbindex.c`, index files in the card's
+   `PDA/.index/`, about 30,000 contacts / 20,000 events (8,500 / 9,300 before), days
+   found by date, moved dates no longer limited to 64 (`docs/decisions.md`). Still to
+   do: keeping the index in PSRAM between app switches (the "memory" half).
 3. **Optional apps from the card (later, with an app store):** core apps (Date Book,
    Address, To Do, Memo, Calc, Clock, Settings, Security, beaming, launcher) stay built
    in. Games, Units and Tiles (already Lua), and later Expenses, Reader, IR Remote, Mesh

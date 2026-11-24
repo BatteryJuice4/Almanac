@@ -19,6 +19,14 @@
  * times and all-day events show at the same wall time in every zone. New timed events
  * get the device's zone if one is chosen in Settings (a VTIMEZONE is added for it).
  *
+ * Memory: every event's dates, times, repeat rule and summary stay in memory (the views
+ * need them all), but not its UID, note, RRULE text or the lines kept for saving: those
+ * are read from the file when asked for (the last few events are cached). A changed
+ * event's texts are held until it is saved. The index is also saved on the card
+ * (os/dbindex.h, "datebook"), so the app opens without reading the whole file again.
+ * Strings from dbk_db_text() other than the summary stay valid while no more than three
+ * other events are read (and until the next load or save); copy them to keep them.
+ *
  * A file that cannot be read, or does not fit in memory, is shown read-only and never
  * overwritten.
  */
@@ -69,12 +77,15 @@ typedef struct {
     uint8_t flags;
     uint8_t zone;              /* DBK_ZONE_* */
     uint8_t hid_n, rd_n;       /* after the exclusions: dates moved by RECURRENCE-ID, RDATEs */
-    uint16_t ex_i, ex_n;       /* excluded dates (EXDATE), followed by the two lists above */
-    uint16_t x_i, x_n;         /* kept lines (byte ranges in the file) */
-    const dbk_rule_t *rule;    /* DBK_F_CUSTOM: the rule (NULL = not understood) */
-    uint32_t text;             /* strings: DBK_T_* */
-    uint32_t raw_off, raw_len; /* the VEVENT in the file (len 0 = new) */
     uint16_t begin_len;        /* length of its BEGIN:VEVENT line */
+    uint16_t ex_n;
+    uint32_t ex_i;             /* excluded dates (EXDATE), followed by the two lists above */
+    const dbk_rule_t *rule;    /* DBK_F_CUSTOM: the rule (NULL = not understood) */
+    uint32_t list;             /* the summary, kept in memory */
+    uint32_t text;             /* changed or new event: strings DBK_T_*; else SP_NONE (read
+                                  from the file when asked for) */
+    uint32_t uid_hash;         /* of its UID, to find a series' moved dates quickly */
+    uint32_t raw_off, raw_len; /* the VEVENT in the file (len 0 = new) */
 } dbk_event_t;
 
 enum { DBK_T_UID, DBK_T_SUMMARY, DBK_T_NOTE, DBK_T_RRULE, DBK_T_COUNT };
@@ -95,6 +106,11 @@ bool dbk_db_set_text(int i, const char *summary, const char *note);
 int dbk_db_add(const dbk_event_t *e, const char *summary, const char *note);
 /* Removes an event; for a repeating one, also its moved dates (same UID). */
 void dbk_db_remove(int i);
+/* The event with this UID (the series, not a moved date, if both), or -1. */
+int dbk_db_find_uid(const char *uid);
+/* Closes the file that event texts are read from (it stays open between reads). Call
+ * when done reading: app stop, after a search. Loading, saving, importing close it. */
+void dbk_db_close(void);
 
 /* Beaming: event i as an iCalendar object (its VTIMEZONE, the event, and the moved dates
  * of its series), unchanged events byte for byte. Returns the length, or -1 if it does
@@ -108,7 +124,10 @@ int dbk_db_import(const char *text, int len, char *uid_out, int uid_cap);
 bool dbk_db_exclude(int i, int32_t day);
 
 /* Events on local `day`, untimed first, then by start time. Returns how many (up to cap);
- * `start` (may be NULL) gets each one's local start minute that day. */
+ * `start` (may be NULL) gets each one's local start minute that day. Looks only at events
+ * near that date (and every repeating one), from a list kept by date: after changing an
+ * event's dates through dbk_db_get(), call dbk_db_set_text() (as the apps do) or
+ * dbk_db_save() before listing days. */
 int dbk_db_day(int32_t day, int16_t *out, int16_t *start, int cap);
 
 /* Moves day/start/end between the event's zone and device local time (for the form). */
