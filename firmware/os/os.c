@@ -309,7 +309,7 @@ bool os_sys_handle(const evt_t *e)
     }
     switch (e->type) {
     case EVT_PEN_DOWN:
-        s_silk_pen = owns_silkscreen() && e->pen.y >= UI_SILKSCREEN_Y;
+        s_silk_pen = owns_silkscreen() && e->pen.y >= ui_silk_y();
         if (s_silk_pen) {
             ui_silk_pen(e);
         }

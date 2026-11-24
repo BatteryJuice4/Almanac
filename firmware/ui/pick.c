@@ -9,9 +9,10 @@
 #include "ui/form.h"
 
 /* Runs `f` as a modal form: events go to `handle` until it returns false. */
-static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e))
+/* `saved`: the caller saved the app area before setting the form up (changing a push
+ * button draws it at once). */
+static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e), bool saved)
 {
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
     f->focus = 0;
     ui_form_draw(f);
     evt_t e;
@@ -235,12 +236,13 @@ bool ui_pick_date(const char *title, int *y, int *m, int *d)
     s_d = *d < 1 ? 1 : *d;
     s_chosen = false;
     s_press = -1;
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     s_date_form.title = title;
     for (int i = 0; i < 12; i++) {
         s_date_w[3 + i].text = dt_month_short[i];
     }
     date_refresh();
-    run_modal(&s_date_form, date_handle);
+    run_modal(&s_date_form, date_handle, saved);
     if (s_chosen) {
         *y = s_y;
         *m = s_m;
@@ -375,6 +377,7 @@ bool ui_pick_time(const char *title, int *start, int *end)
         s_t[0] = *start;
         s_t[1] = *end < *start ? *start : *end;
     }
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     s_which = 0;
     s_t_done = s_t_none = false;
     s_time_w[2].flags = UI_F_ON;
@@ -382,7 +385,7 @@ bool ui_pick_time(const char *title, int *start, int *end)
     s_time_form.title = title;
     time_texts();
     time_lists(false);
-    run_modal(&s_time_form, time_handle);
+    run_modal(&s_time_form, time_handle, saved);
     if (s_t_done) {
         *start = s_t_none ? -1 : s_t[0];
         *end = s_t_none ? -1 : s_t[1];

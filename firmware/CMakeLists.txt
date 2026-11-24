@@ -82,7 +82,7 @@ target_compile_definitions(pda PRIVATE
 set_source_files_properties(
     ${PDA_ROOT}/third_party/littlefs/lfs.c ${PDA_ROOT}/third_party/littlefs/lfs_util.c
     PROPERTIES COMPILE_OPTIONS "-Wno-unused-function")
-target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
 
 target_link_libraries(pda PRIVATE
     pico_stdlib

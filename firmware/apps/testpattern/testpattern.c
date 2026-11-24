@@ -15,7 +15,7 @@ static bool s_key_held[KEY_HW_COUNT];
 
 /* Silkscreen button grid. */
 #define GRID_X   8
-#define GRID_Y   (UI_SILKSCREEN_Y + 8)
+#define GRID_Y   (ui_silk_y() + 8)
 #define CELL_W   48
 #define CELL_GAP 4
 #define CELL_H   ((ui_silk_height() - 14 - 2 * CELL_GAP) / 3) /* 46 on the 2.7" panel */
@@ -72,15 +72,15 @@ static void draw_pattern(void)
     }
 
     /* App-area frame and the app/silkscreen boundary. */
-    ui_fb_rect(0, 0, ui_fb_width(), UI_APP_AREA_H, UI_BLACK);
-    ui_fb_fill_rect(0, UI_SILKSCREEN_Y, ui_fb_width(), 2, UI_BLACK);
+    ui_fb_rect(0, 0, ui_fb_width(), ui_app_height(), UI_BLACK);
+    ui_fb_fill_rect(0, ui_silk_y(), ui_fb_width(), 2, UI_BLACK);
 
     /* Silkscreen: button cells plus an ink box on the right. */
     for (int k = 1; k < KEY_HW_COUNT; k++) {
         draw_cell((evt_key_t)k);
     }
     ui_fb_rect(164, GRID_Y, 68, 3 * CELL_H + 2 * CELL_GAP, UI_CYAN);
-    ui_fb_rect(0, UI_SILKSCREEN_Y, ui_fb_width(), ui_silk_height(), UI_BLACK);
+    ui_fb_rect(0, ui_silk_y(), ui_fb_width(), ui_silk_height(), UI_BLACK);
 }
 
 static void tp_start(void)

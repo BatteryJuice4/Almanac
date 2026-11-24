@@ -304,7 +304,7 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     } else {
         snprintf(s_status, sizeof(s_status), "Starting Bluetooth...");
     }
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     redraw();
 
     bool sent = false, done = false;

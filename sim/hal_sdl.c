@@ -178,7 +178,7 @@ void *hal_app_heap(size_t *size)
 
 void *hal_ui_save_area(size_t *size)
 {
-    static uint8_t area[UI_APP_AREA_H * HAL_LCD_MAX_WIDTH / 2];
+    static uint8_t area[UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2];
     *size = sizeof(area);
     return area;
 }

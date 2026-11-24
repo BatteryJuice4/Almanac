@@ -225,7 +225,7 @@ static ui_form_t s_pick_form = {.widgets = s_pick_w, .count = 3};
 static bool run_dialog(ui_form_t *f)
 {
     f->track = -1;
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     ui_form_draw(f);
     evt_t e;
     bool ok = false, done = false;

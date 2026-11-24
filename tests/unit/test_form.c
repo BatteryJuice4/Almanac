@@ -22,7 +22,7 @@ static ui_widget_t s_w[] = {
     {8, UI_FIELD, 0, {100, 20, 60, 32}, NULL, NULL, 0, &s_mfld},
     {9, UI_SCROLL, 0, {160, 20, 10, 32}, NULL, NULL, 0, &s_sb},
 };
-static ui_form_t s_form = {"T", s_w, 7, NULL, NULL, 0, -1, 0, false, 0};
+static ui_form_t s_form = {"T", s_w, 7, NULL, NULL, 0, -1, 0, false, 0, 0, 0};
 
 static int drain(evt_type_t want, evt_t *last)
 {

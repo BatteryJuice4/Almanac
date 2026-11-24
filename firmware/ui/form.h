@@ -42,6 +42,20 @@ typedef enum {
 #define UI_F_RIGHT    0x10u /* label: right-aligned in its rect */
 #define UI_F_CENTER   0x20u /* label: centered in its rect */
 
+/*
+ * Widget anchors (the widget's `anchor`): how a widget follows the app area when it is bigger
+ * than the UI_DESIGN_W x UI_DESIGN_H (240 x 240) the form was drawn for. None keeps it
+ * where it is (pinned to the top-left). The form applies them before it first draws or
+ * handles an event (ui_form_layout()); on a 240 x 240 app area nothing moves.
+ */
+#define UI_A_RIGHT   0x01u /* moves with the right edge */
+#define UI_A_BOTTOM  0x02u /* moves with the bottom edge */
+#define UI_A_WIDE    0x04u /* stretches with the width */
+#define UI_A_TALL    0x08u /* stretches with the height */
+#define UI_A_HCENTER 0x10u /* moves half as far as the right edge (stays centered) */
+#define UI_A_VCENTER 0x20u /* moves half as far as the bottom edge */
+#define UI_A_FILL    (UI_A_WIDE | UI_A_TALL)
+
 struct ui_widget;
 
 typedef struct {
@@ -96,6 +110,7 @@ typedef struct ui_widget {
     const ui_font_t *font; /* NULL = std */
     uint8_t group;         /* push button group */
     void *data;            /* kind-specific state, see above; UI_POPUP: ui_list_t */
+    uint8_t anchor;        /* UI_A_*; 0 (left out of the initializer) = top-left */
 } ui_widget_t;
 
 /* Menus: id 0 is a separator. */
@@ -130,7 +145,17 @@ typedef struct ui_form {
     int16_t track_part;
     bool track_inside;
     uint8_t last_menu; /* menu that opens first next time */
+    int16_t laid_w, laid_h; /* app area the widgets were laid out for, 0 = not yet */
 } ui_form_t;
+
+/* Fits the widgets to the app area by their anchors (once; later calls do nothing unless
+ * the app area changed). Draw and handle do it themselves; call it first when the app
+ * needs widget positions earlier. */
+void ui_form_layout(ui_form_t *f);
+/* Applies anchors to a rectangle designed for the 240 x 240 area (for app-drawn parts). */
+ui_rect_t ui_anchor_rect(ui_rect_t r, unsigned anchor);
+/* The same for a change of dx, dy in the app area's size. */
+ui_rect_t ui_anchor_move(ui_rect_t r, unsigned anchor, int dx, int dy);
 
 /* Draws the whole form (background, title, widgets, custom draw). */
 void ui_form_draw(ui_form_t *f);

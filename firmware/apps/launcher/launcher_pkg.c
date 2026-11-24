@@ -38,7 +38,8 @@ static int choose(const char *title, const char *note, const char *ok, int count
     s_w[0].text = note;
     s_w[2].text = ok;
     s_choice = -1;
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    /* No save-behind: the confirmation is shown over this list, then the launcher repaints
+     * (its icons may have changed). */
     ui_form_draw(&s_form);
     evt_t e;
     bool done = false;
@@ -57,11 +58,7 @@ static int choose(const char *title, const char *note, const char *ok, int count
             done = true;
         }
     }
-    if (saved) {
-        ui_fb_restore_rows();
-    } else {
-        evt_post_simple(EVT_REDRAW);
-    }
+    evt_post_simple(EVT_REDRAW);
     return s_choice;
 }
 

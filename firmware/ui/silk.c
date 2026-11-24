@@ -7,7 +7,7 @@
 #include "ui/stroke.h"
 
 /* Tall layout: a row of buttons, the writing area below. */
-#define BTN_Y   (UI_SILKSCREEN_Y + 5)
+#define BTN_Y   (ui_silk_y() + 5)
 #define BTN_H   28
 #define BTN_W   54
 #define BTN_GAP 4
@@ -57,7 +57,7 @@ static ui_rect_t button_rect(int i)
     if (ui_silk_compact()) {
         int h = (ui_silk_height() - 3 * COL_MARGIN) / 2;
         int x = i < 2 ? COL_MARGIN : ui_fb_width() - COL_MARGIN - COL_W;
-        return ui_rect(x, UI_SILKSCREEN_Y + COL_MARGIN + (i & 1) * (h + COL_MARGIN), COL_W, h);
+        return ui_rect(x, ui_silk_y() + COL_MARGIN + (i & 1) * (h + COL_MARGIN), COL_W, h);
     }
     return ui_rect(4 + i * (BTN_W + BTN_GAP), BTN_Y, BTN_W, BTN_H);
 }
@@ -66,10 +66,10 @@ ui_rect_t ui_silk_write_rect(void)
 {
     if (ui_silk_compact()) {
         int x = COL_MARGIN + COL_W + COL_MARGIN;
-        return ui_rect(x, UI_SILKSCREEN_Y + COL_MARGIN, ui_fb_width() - 2 * x,
+        return ui_rect(x, ui_silk_y() + COL_MARGIN, ui_fb_width() - 2 * x,
                        ui_silk_height() - 2 * COL_MARGIN);
     }
-    return ui_rect(4, UI_SILKSCREEN_Y + 38, ui_fb_width() - 8, ui_silk_height() - 42);
+    return ui_rect(4, ui_silk_y() + 38, ui_fb_width() - 8, ui_silk_height() - 42);
 }
 
 int ui_silk_divider_x(void)
@@ -81,7 +81,7 @@ int ui_silk_divider_x(void)
 ui_rect_t ui_silk_kbd_rect(void)
 {
     if (ui_silk_compact()) { /* the whole silkscreen: the keys need the width */
-        return ui_rect(0, UI_SILKSCREEN_Y + 1, ui_fb_width(), ui_silk_height() - 1);
+        return ui_rect(0, ui_silk_y() + 1, ui_fb_width(), ui_silk_height() - 1);
     }
     return ui_silk_write_rect();
 }
@@ -165,8 +165,8 @@ void ui_silk_draw(void)
     ui_rect_t old = ui_fb_get_clip();
     ui_fb_set_clip(NULL);
     ui_color_t ink = ui_role(UI_ROLE_SILK_INK);
-    ui_fb_fill_rect(0, UI_SILKSCREEN_Y, ui_fb_width(), ui_silk_height(), ui_role(UI_ROLE_SILK_BG));
-    ui_fb_hline(0, UI_SILKSCREEN_Y, ui_fb_width(), ink);
+    ui_fb_fill_rect(0, ui_silk_y(), ui_fb_width(), ui_silk_height(), ui_role(UI_ROLE_SILK_BG));
+    ui_fb_hline(0, ui_silk_y(), ui_fb_width(), ink);
     for (int i = 0; i < 4; i++) {
         draw_button(i, i == s_pressed);
     }
@@ -263,7 +263,7 @@ static void ink_add(int x, int y)
 static void write_end(int x, int y)
 {
     (void)x;
-    bool help = y < UI_SILKSCREEN_Y - HELP_RISE;
+    bool help = y < ui_silk_y() - HELP_RISE;
     int r = (help || s_ink_n == 0)
                 ? UI_STROKE_NONE
                 : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);

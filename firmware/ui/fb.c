@@ -8,6 +8,7 @@
 static uint8_t s_fb[HAL_LCD_MAX_WIDTH * HAL_LCD_MAX_HEIGHT / 2];
 static uint32_t s_dirty[(HAL_LCD_MAX_HEIGHT + 31) / 32];      /* one bit per row */
 static int s_w = HAL_LCD_MAX_WIDTH, s_h = HAL_LCD_MAX_HEIGHT; /* the panel's, from init */
+static int s_app_h = UI_DESIGN_H;
 static bool s_any_dirty;
 static bool s_color_mode = false;
 
@@ -55,13 +56,33 @@ int ui_fb_height(void)
     return s_h;
 }
 
+/* The app area's height on a w x h panel with `pitch_um` pixels: square if that leaves a
+ * silkscreen 18-30 mm tall (at least 64 rows), otherwise as close as that range allows,
+ * and never shorter than the forms' design height. */
+int ui_app_height_for(int w, int h, int pitch_um)
+{
+    int silk = h - w;
+    if (pitch_um > 0) {
+        int lo = (18000 + pitch_um / 2) / pitch_um, hi = (30000 + pitch_um / 2) / pitch_um;
+        silk = clampi(silk, lo, hi);
+    }
+    silk = clampi(silk, 64, h - UI_DESIGN_H);
+    return h - silk;
+}
+
+int ui_app_height(void)
+{
+    return s_app_h;
+}
+
 void ui_fb_init(void)
 {
     const hal_lcd_info_t *lcd = hal_lcd_info();
     s_w = lcd->width > 0 && lcd->width <= HAL_LCD_MAX_WIDTH ? lcd->width : HAL_LCD_MAX_WIDTH;
-    s_h = lcd->height > UI_APP_AREA_H && lcd->height <= HAL_LCD_MAX_HEIGHT ? lcd->height
-                                                                           : HAL_LCD_MAX_HEIGHT;
+    s_h = lcd->height > UI_DESIGN_H && lcd->height <= HAL_LCD_MAX_HEIGHT ? lcd->height
+                                                                         : HAL_LCD_MAX_HEIGHT;
     s_w &= ~1; /* two pixels per byte */
+    s_app_h = ui_app_height_for(s_w, s_h, lcd->pitch_um);
     memset(s_fb, (UI_WHITE << 4) | UI_WHITE, sizeof(s_fb));
     ui_fb_set_clip(NULL);
     ui_fb_mark_all_dirty();
@@ -305,7 +326,7 @@ bool ui_fb_save_rows(int y0, int y1)
 {
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
-    if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_AREA_H) {
+    if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_MAX_H) {
         return false;
     }
     size_t cap = 0;

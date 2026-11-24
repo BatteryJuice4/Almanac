@@ -21,23 +21,32 @@
 int ui_fb_width(void);
 int ui_fb_height(void);
 
-/* Screen regions (portrait): the app area on top, the OS-drawn input area (silkscreen:
- * soft buttons and writing area) below it, as tall as the panel leaves. */
-#define UI_APP_AREA_H   240 /* y 0..239: app area */
-#define UI_SILKSCREEN_Y 240
-static inline int ui_silk_height(void)
-{
-    return ui_fb_height() - UI_SILKSCREEN_Y;
-}
-/* The app area's size (docs/display.md: fixed at 240 x 240 for now, from the panel later). */
+/*
+ * Screen regions (portrait): the app area on top (full width, y 0 .. ui_app_height() - 1),
+ * the OS-drawn input area (silkscreen: soft buttons and writing area) below it. Worked
+ * out in ui_fb_init() from the panel's size and pixel pitch (docs/display.md): the app
+ * area is square when that leaves a silkscreen 18-30 mm tall. 240 x 240 on both the
+ * 2.7" JDI and the 4.4" Sharp.
+ */
+int ui_app_height(void);
+int ui_app_height_for(int w, int h, int pitch_um); /* the rule, for any panel */
 static inline int ui_app_width(void)
 {
     return ui_fb_width();
 }
-static inline int ui_app_height(void)
+static inline int ui_silk_y(void)
 {
-    return UI_APP_AREA_H;
+    return ui_app_height();
 }
+static inline int ui_silk_height(void)
+{
+    return ui_fb_height() - ui_app_height();
+}
+/* Forms are designed for this app area; anchors (form.h) fit them to the real one. */
+#define UI_DESIGN_W 240
+#define UI_DESIGN_H 240
+/* Bounds for buffers sized at build time (the save-behind area). */
+#define UI_APP_MAX_H HAL_LCD_MAX_HEIGHT
 
 typedef struct {
     int16_t x, y, w, h;
@@ -86,7 +95,7 @@ void ui_fb_flush(void);
 
 /*
  * Save-behind for modal UI (menus, alerts, popup lists): copies whole rows y0..y1 so they
- * can be put back when the modal closes. One slot, up to UI_APP_AREA_H rows. Returns
+ * can be put back when the modal closes. One slot, up to ui_app_height() rows. Returns
  * false if the slot is in use or the range is too big; the caller then repaints instead.
  */
 bool ui_fb_save_rows(int y0, int y1);

@@ -457,10 +457,54 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
     }
 }
 
+ui_rect_t ui_anchor_rect(ui_rect_t r, unsigned anchor)
+{
+    return ui_anchor_move(r, anchor, ui_app_width() - UI_DESIGN_W, ui_app_height() - UI_DESIGN_H);
+}
+
+ui_rect_t ui_anchor_move(ui_rect_t r, unsigned anchor, int dx, int dy)
+{
+    if (anchor & UI_A_RIGHT) {
+        r.x = (int16_t)(r.x + dx);
+    } else if (anchor & UI_A_HCENTER) {
+        r.x = (int16_t)(r.x + dx / 2);
+    }
+    if (anchor & UI_A_BOTTOM) {
+        r.y = (int16_t)(r.y + dy);
+    } else if (anchor & UI_A_VCENTER) {
+        r.y = (int16_t)(r.y + dy / 2);
+    }
+    if (anchor & UI_A_WIDE) {
+        r.w = (int16_t)(r.w + dx);
+    }
+    if (anchor & UI_A_TALL) {
+        r.h = (int16_t)(r.h + dy);
+    }
+    return r;
+}
+
+void ui_form_layout(ui_form_t *f)
+{
+    int w = ui_app_width(), h = ui_app_height();
+    if (f->laid_w == w && f->laid_h == h) {
+        return;
+    }
+    /* Widgets are where the last layout put them (the design, the first time). */
+    int dx = w - (f->laid_w ? f->laid_w : UI_DESIGN_W);
+    int dy = h - (f->laid_h ? f->laid_h : UI_DESIGN_H);
+    for (int i = 0; i < f->count && (dx || dy); i++) {
+        ui_widget_t *wd = &f->widgets[i];
+        wd->r = ui_anchor_move(wd->r, wd->anchor, dx, dy);
+    }
+    f->laid_w = (int16_t)w;
+    f->laid_h = (int16_t)h;
+}
+
 void ui_form_draw(ui_form_t *f)
 {
+    ui_form_layout(f);
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(0, 0, ui_fb_width(), UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), ui_app_height(), ui_role(UI_ROLE_FORM_BG));
     if (f->title) {
         ui_draw_title(f->title);
     }
@@ -1120,10 +1164,11 @@ static void repeat_tick(ui_form_t *f)
 
 bool ui_form_handle(ui_form_t *f, const evt_t *e)
 {
+    ui_form_layout(f);
     switch (e->type) {
     case EVT_PEN_DOWN:
         f->track = -1;
-        if (e->pen.y >= UI_APP_AREA_H) {
+        if (e->pen.y >= ui_app_height()) {
             return false;
         }
         return pen_down(f, e->pen.x, e->pen.y);

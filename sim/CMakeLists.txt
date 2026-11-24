@@ -17,7 +17,8 @@ pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 pkg_check_modules(PNG REQUIRED IMPORTED_TARGET libpng)
 find_package(Threads REQUIRED)
 
-set(PDA_WARNINGS -Wall -Wextra -Wshadow -Wno-unused-parameter)
+set(PDA_WARNINGS -Wall -Wextra -Wshadow -Wno-unused-parameter
+    -Wno-missing-field-initializers) # widget lists leave trailing fields (anchor) at 0
 
 # Shared code as a library so unit tests can link it too.
 add_library(pda_shared STATIC ${PDA_SHARED_SOURCES})

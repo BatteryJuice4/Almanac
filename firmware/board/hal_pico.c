@@ -86,7 +86,7 @@ uint64_t hal_time_ms(void)
  */
 #define APP_HEAP_BYTES (2u * 1024u * 1024u)
 #define LUA_HEAP_BYTES (2u * 1024u * 1024u)
-#define UI_SAVE_BYTES  (UI_APP_AREA_H * HAL_LCD_MAX_WIDTH / 2u)
+#define UI_SAVE_BYTES  (UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2u)
 
 /* True if all of [p, p + n) is in PSRAM that answered at boot. */
 static bool psram_ok(const void *p, size_t n)

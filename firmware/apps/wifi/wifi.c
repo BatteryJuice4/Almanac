@@ -211,7 +211,7 @@ static bool ask_password(const char *ssid, const char *initial)
     ui_field_set_text(&s_pw_form, ID_P_FIELD, initial);
     s_pw_form.focus = ID_P_FIELD;
     s_pw_form.track = -1;
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     ui_form_draw(&s_pw_form);
     evt_t e;
     bool ok = false, done = false;

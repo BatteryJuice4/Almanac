@@ -262,7 +262,8 @@ static void pair(const hal_bt_dev_t *kb)
     s_p_key[0] = '\0';
     char line[48];
     snprintf(line, sizeof(line), "Connecting to %.24s...", kb->name);
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    /* No save-behind: the result is shown over this screen, then the Bluetooth screen is
+     * repainted with the new state. */
     pair_say(line, "", "");
     hal_bt_kbd_pair(kb);
 
@@ -288,11 +289,7 @@ static void pair(const hal_bt_dev_t *kb)
             pair_say("Stopping...", "", "");
         }
     }
-    if (saved) {
-        ui_fb_restore_rows();
-    } else {
-        evt_post_simple(EVT_REDRAW);
-    }
+    evt_post_simple(EVT_REDRAW);
     if (!done) {
         hal_bt_kbd_cancel(); /* the app is stopping */
         return;
@@ -327,7 +324,8 @@ static void pair_phone(void)
     s_p_key[0] = '\0';
     char line[48];
     snprintf(line, sizeof(line), "connect to \"%.24s\".", bt_name());
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    /* No save-behind: the result is shown over this screen, then the Bluetooth screen is
+     * repainted with the new state. */
     pair_say("On the phone, open the Almanac app", "or the sync page in Chrome, then", line);
     hal_bt_phone_pair(true);
 
@@ -353,11 +351,7 @@ static void pair_phone(void)
         }
     }
     hal_bt_phone_pair(false);
-    if (saved) {
-        ui_fb_restore_rows();
-    } else {
-        evt_post_simple(EVT_REDRAW);
-    }
+    evt_post_simple(EVT_REDRAW);
     if (!done) {
         return; /* the app is stopping */
     }

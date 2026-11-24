@@ -45,7 +45,7 @@ static const char *special_name(int ch)
 static void draw_chart(void)
 {
     ui_fb_set_clip(NULL);
-    ui_fb_fill_rect(0, 0, ui_fb_width(), UI_APP_AREA_H, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(0, 0, ui_fb_width(), ui_app_height(), ui_role(UI_ROLE_FORM_BG));
     ui_draw_title("Stroke Help");
     const ui_font_t *sf = &ui_font_small;
     ui_color_t text = ui_role(UI_ROLE_TEXT), line = ui_role(UI_ROLE_FIELD_LINE);
@@ -78,7 +78,7 @@ static void draw_chart(void)
 
 void ui_stroke_help(void)
 {
-    bool saved = ui_fb_save_rows(0, UI_APP_AREA_H);
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     draw_chart();
     evt_t e;
     while (ui_modal_get(&e, -1)) {

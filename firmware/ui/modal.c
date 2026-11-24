@@ -58,8 +58,8 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
         return -1;
     }
     r.h = (int16_t)(rows * fn->line_height + 2);
-    if (r.y + r.h > UI_APP_AREA_H - 2) {
-        r.y = (int16_t)(UI_APP_AREA_H - 2 - r.h);
+    if (r.y + r.h > ui_app_height() - 2) {
+        r.y = (int16_t)(ui_app_height() - 2 - r.h);
     }
     if (r.y < 0) {
         r.y = 0;
@@ -422,7 +422,7 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
         body = ALERT_ICON + 2;
     }
     int h = ALERT_TITLE_H + 8 + body + 10 + ALERT_BTN_H + 8;
-    ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, w, h};
+    ui_rect_t r = {ALERT_MARGIN, ui_app_height() - ALERT_MARGIN - h, w, h};
 
     bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
     ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
@@ -503,7 +503,7 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
         shown = stars;
     }
     int h = ALERT_TITLE_H + 8 + 14 + 10 + ALERT_BTN_H + 8;
-    ui_rect_t r = {ALERT_MARGIN, UI_APP_AREA_H - ALERT_MARGIN - h, ui_fb_width() - 2 * ALERT_MARGIN,
+    ui_rect_t r = {ALERT_MARGIN, ui_app_height() - ALERT_MARGIN - h, ui_fb_width() - 2 * ALERT_MARGIN,
                    h};
     bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
     ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));

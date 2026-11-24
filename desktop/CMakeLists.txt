@@ -37,7 +37,7 @@ add_library(almanac_core STATIC
 target_include_directories(almanac_core PUBLIC
     ${PDA_SHARED_INCLUDE_DIRS} ${PDA_ROOT}/sim ${CMAKE_CURRENT_SOURCE_DIR}/core)
 target_compile_definitions(almanac_core PUBLIC ${PDA_SHARED_DEFINITIONS} PDA_FAT_MKFS)
-target_compile_options(almanac_core PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_compile_options(almanac_core PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
 target_link_libraries(almanac_core PUBLIC m)
 
 # ---- The app ---------------------------------------------------------------------------
