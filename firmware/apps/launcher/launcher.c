@@ -26,19 +26,33 @@
 #define ROWS        (s_w[0].r.h / MIN_CELL_H)
 #define CELL_W      (s_w[0].r.w / COLS)
 #define CELL_H      (s_w[0].r.h / ROWS)
-#define MAX_APPS 64 /* built-in apps (~22) plus PKG_MAX packages */
 
 enum { ID_GRID = 1, ID_SCROLL };
 enum { CMD_DELETE = 1 };
 
-static const os_app_t *s_apps[MAX_APPS];
-static int s_count;
+static int s_builtin;  /* visible built-in apps */
+static int s_count;    /* those plus the installed apps */
 static int s_top_row;
 static int s_pressed = -1; /* app index under the pen */
 static int s_down = -1;    /* app index the pen went down on */
 static char s_title[16];
 
 static void grid_draw(ui_widget_t *w);
+
+/* App `index` of the grid: the visible built-in apps in their order, then installed apps
+ * by name (collect_apps() counts them). */
+static const os_app_t *grid_app(int index)
+{
+    if (index >= s_builtin) {
+        return &pkg_get(index - s_builtin)->app;
+    }
+    for (int i = 0; i < apps_builtin_count; i++) {
+        if (!(apps_builtin[i]->flags & OS_APP_HIDDEN) && index-- == 0) {
+            return apps_builtin[i];
+        }
+    }
+    return NULL;
+}
 static bool grid_handle(ui_widget_t *w, const evt_t *e);
 
 static ui_gadget_t s_grid = {grid_draw, grid_handle};
@@ -82,7 +96,7 @@ static void draw_cell(int index)
     int x, y;
     cell_origin(index, &x, &y);
     bool sel = index == s_pressed;
-    const os_app_t *app = s_apps[index];
+    const os_app_t *app = grid_app(index);
     ui_rect_t r = ui_rect(x + 1, y + 1, CELL_W - 2, CELL_H - 4);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     if (sel) {
@@ -144,7 +158,7 @@ static bool grid_handle(ui_widget_t *w, const evt_t *e)
             s_pressed = -1;
             draw_cell(s_down);
             if (i == s_down) {
-                os_switch_app(s_apps[i]);
+                os_switch_app(grid_app(i));
             }
         }
         s_down = -1;
@@ -192,15 +206,11 @@ static void refresh_clock(bool draw)
 /* Built-in apps in their fixed order, then installed apps by name. */
 static void collect_apps(void)
 {
-    s_count = 0;
-    for (int i = 0; i < apps_builtin_count && s_count < MAX_APPS; i++) {
-        if (!(apps_builtin[i]->flags & OS_APP_HIDDEN)) {
-            s_apps[s_count++] = apps_builtin[i];
-        }
+    s_builtin = 0;
+    for (int i = 0; i < apps_builtin_count; i++) {
+        s_builtin += !(apps_builtin[i]->flags & OS_APP_HIDDEN);
     }
-    for (int i = 0; i < pkg_count() && s_count < MAX_APPS; i++) {
-        s_apps[s_count++] = &pkg_get(i)->app;
-    }
+    s_count = s_builtin + pkg_count();
     int max = total_rows() - ROWS;
     if (s_top_row > (max > 0 ? max : 0)) {
         s_top_row = max > 0 ? max : 0;

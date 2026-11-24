@@ -285,6 +285,23 @@ static int tests(void)
     CHECK(!fs_exists("/sd/PDA/apps/x.pda") && !fs_exists("/sd/PDA/appdata/x") && !pkg_find("x"));
     CHECK(pkg_remove("../x") < 0);
 
+    /* No set number of apps: 100 (more than the old 24-app list and 64-entry launcher)
+     * are all listed, in name order; the list has room for thousands. */
+    CHECK(pkg_capacity() >= 3000);
+    for (int i = 0; i < 100; i++) {
+        char path[96], man[96];
+        snprintf(path, sizeof(path), "/sd/PDA/apps/m%03d.pda/main.lua", 99 - i);
+        put(path, "return {}");
+        snprintf(path, sizeof(path), "/sd/PDA/apps/m%03d.pda/manifest.json", 99 - i);
+        snprintf(man, sizeof(man), "{\"name\":\"Many %03d\",\"api\":1}", 99 - i);
+        put(path, man);
+    }
+    pkg_scan();
+    CHECK_EQ(pkg_count(), 101); /* and "A" */
+    CHECK(!strcmp(pkg_get(0)->info.name, "A") && !strcmp(pkg_get(1)->info.name, "Many 000") &&
+          !strcmp(pkg_get(100)->info.name, "Many 099"));
+    CHECK(pkg_find("m042") && !strcmp(pkg_find("m042")->info.name, "Many 042"));
+
     CHECK(pkg_valid_id("hello_2-x"));
     CHECK(!pkg_valid_id("Hello") && !pkg_valid_id("") && !pkg_valid_id("a/b") &&
           !pkg_valid_id("abcdefghijklmnopqrstuvwxy"));

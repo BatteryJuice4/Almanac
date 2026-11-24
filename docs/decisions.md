@@ -825,7 +825,8 @@ the old heap went up (user's request). Lists and text that live on the app heap:
 | Launcher icons (`MAX_APPS`, pointers) | 32 | 64 | 256 B static |
 
 Kept: installed Lua apps (`PKG_MAX` 24), whose table (icons, names) is static SRAM; it
-grows with the app store work. To-dos (1,000), contacts and events were already sized
+grows with the app store work. (Superseded the same day: no set number of apps; see
+"No limit on installed apps" below.) To-dos (1,000), contacts and events were already sized
 for the big heap. Memos over 8 KB cannot be beamed or synced over the phone link (one
 message is at most `HAL_BT_BEAM_MAX`, 8 KB): they answer `too-big` and stay on the card.
 Static SRAM went down by 128 B (the memo row map moved to the heap).
@@ -882,3 +883,27 @@ the desktop always builds against a known OS version, and moving it forward is a
 deliberate step that must pass the desktop's tests. Paths such as `desktop/src/sync.cpp`
 in the entries above now live at the top of that repo (`src/sync.cpp`). Both repos have
 no remote yet; the submodule's URL changes to the GitHub one when they get remotes.
+
+## 2026-11-24 — Where apps live: built-in apps here, card apps in their own repo later
+
+The user agreed:
+- **Built-in apps stay in this repository** (`firmware/apps/`). They are compiled into
+  the firmware and use the OS's internal UI and storage code (`ui/`, `os/`), not
+  `pda.h`; toolkit changes such as the anchors work touch every app at once; the
+  simulator's screenshot tests need both; Almanac Desktop builds their `*_db.c`.
+- **A separate repository for card apps**, created with the app store work (planned item
+  3 in CLAUDE.md): apps installed from the card that use only `pda.h` (today Tiles and
+  Units in `sdk/examples/`; later any app moved out of the firmware). They then build and
+  release on their own, against the frozen app API. Until then they stay in
+  `sdk/examples/`.
+
+## 2026-11-24 — No limit on installed apps
+
+The user does not want a set number of installed apps (apps are on the card). The
+package list (`os/pkg.c`, ~290 bytes per app with its 32x32 icon) moved from a 24-entry
+static SRAM table to a 1 MB PSRAM area (`hal_pkg_area()`), room for about 3,500 apps,
+far more than a launcher can show; a card holding more lists the first ones found and
+logs the rest. The launcher no longer copies the list (its 64-entry array is gone) and
+Delete App builds its list on the app heap. Sorting uses `qsort`. Static SRAM fell by
+about 10.4 KB (`__end__` 0x20048ca8 -> 0x20046310); PSRAM in use is now about 5 of 8 MB.
+Tested with 101 apps (`tests/unit/test_lua.c`) and 80 in the simulator's launcher.

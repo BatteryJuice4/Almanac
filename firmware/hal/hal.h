@@ -419,6 +419,13 @@ void *hal_app_heap(size_t *size);
 void *hal_lua_arena(size_t *size);
 
 /*
+ * The installed-app list (os/pkg.c), kept while the device runs: 1 MB of PSRAM, room for
+ * thousands of apps (about 290 bytes each, icon included). 8-byte aligned. Never NULL,
+ * but *size is 0 if the board's PSRAM failed: then no apps are listed.
+ */
+void *hal_pkg_area(size_t *size);
+
+/*
  * The save-behind buffer for ui_fb_save_rows() (menus, dialogs, pickers): at least *size
  * bytes, enough for the whole app area. PSRAM on boards that have it. NULL (and *size 0)
  * if the board's PSRAM failed; saving then fails and callers redraw instead.

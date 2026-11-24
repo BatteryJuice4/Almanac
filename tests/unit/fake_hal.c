@@ -58,6 +58,13 @@ void *hal_ui_save_area(size_t *size)
     return area;
 }
 
+void *hal_pkg_area(size_t *size)
+{
+    static uint64_t area[1024u * 1024u / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_lua_arena(size_t *size)
 {
     static uint64_t arena[2u * 1024u * 1024u / 8u];

@@ -8,7 +8,8 @@
  *   *.lua, ...     modules for require(), data files (read-only for the app)
  * `id` is 1-24 characters of a-z, 0-9, '-', '_'. A package is installed by putting it in
  * the card's PDA/apps/ folder (over USB sync, or a card reader): every valid package
- * there appears in the launcher. Apps that need a newer API are skipped. An app's own
+ * there appears in the launcher. There is no set number of apps: the list is kept in
+ * PSRAM (hal_pkg_area(), room for about 3,500). Apps that need a newer API are skipped. An app's own
  * files are in PDA/appdata/<id>/ and are deleted with it (Delete App).
  */
 #ifndef PDA_OS_PKG_H
@@ -20,7 +21,6 @@
 #include "os/os.h"
 
 #define PKG_DIR    "/sd/PDA/apps"
-#define PKG_MAX    24 /* static SRAM (icons, names): ~250 B each */
 #define PKG_ID_MAX 24
 #define PKG_ICON   32
 
@@ -51,6 +51,8 @@ bool pkg_refresh(void);
 /* The card's contents may have changed (USB sync): the next pkg_refresh() rescans. */
 void pkg_invalidate(void);
 int pkg_count(void);
+/* How many apps the list has room for (hal_pkg_area()). */
+int pkg_capacity(void);
 const pkg_t *pkg_get(int i);
 /* The package behind a launcher entry, or NULL for built-in apps. */
 const pkg_t *pkg_of(const os_app_t *app);

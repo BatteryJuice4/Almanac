@@ -1,6 +1,7 @@
 #include "os/pkg.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/icons.h"
@@ -14,7 +15,8 @@
 #define TAG       "pkg"
 #define MAX_DEPTH 3 /* folders inside a package */
 
-static pkg_t s_pkgs[PKG_MAX];
+static pkg_t *s_pkgs; /* hal_pkg_area(), fetched on first use */
+static int s_cap;
 static bool s_stale;     /* pkg_invalidate() since the last scan */
 static bool s_card_seen; /* card present at the last scan */
 static int s_count;
@@ -205,9 +207,20 @@ static bool load_icon(const char *dir, uint8_t *icon)
 
 /* ---- Installed packages ---------------------------------------------------------------- */
 
-static int cmp_name(const pkg_t *a, const pkg_t *b)
+static int cmp_name(const void *a, const void *b)
 {
-    return strcmp(a->info.name, b->info.name);
+    int c = strcmp(((const pkg_t *)a)->info.name, ((const pkg_t *)b)->info.name);
+    return c ? c : strcmp(((const pkg_t *)a)->info.id, ((const pkg_t *)b)->info.id);
+}
+
+int pkg_capacity(void)
+{
+    if (!s_pkgs) {
+        size_t size;
+        s_pkgs = hal_pkg_area(&size);
+        s_cap = (int)(size / sizeof(pkg_t));
+    }
+    return s_cap;
 }
 
 void pkg_scan(void)
@@ -215,15 +228,21 @@ void pkg_scan(void)
     s_count = 0;
     s_stale = false;
     s_card_seen = hal_fs_mounted("/sd");
+    int cap = pkg_capacity();
+    int left_out = 0;
     int dh = hal_fs_dir_open(PKG_DIR);
     if (dh < 0) {
         LOG_I(TAG, "no apps (%s: %d)", PKG_DIR, dh);
         return;
     }
     hal_fs_entry_t e;
-    while (s_count < PKG_MAX && hal_fs_dir_read(dh, &e) == 1) {
+    while (hal_fs_dir_read(dh, &e) == 1) {
         char id[PKG_ID_MAX + 1], dir[HAL_FS_PATH_MAX];
         if (!e.is_dir || !id_from_folder(e.name, id)) {
+            continue;
+        }
+        if (s_count >= cap) {
+            left_out++;
             continue;
         }
         pkg_t *p = &s_pkgs[s_count];
@@ -241,22 +260,17 @@ void pkg_scan(void)
         s_count++;
     }
     hal_fs_dir_close(dh);
+    if (left_out) {
+        LOG_W(TAG, "%d app(s) not listed: no room (%d listed)", left_out, s_count);
+    }
     /* Icons after the listing: one directory handle at a time. */
     for (int i = 0; i < s_count; i++) {
         char dir[HAL_FS_PATH_MAX];
         pkg_dir(s_pkgs[i].info.id, dir, sizeof(dir));
         s_pkgs[i].has_icon = load_icon(dir, s_pkgs[i].icon);
     }
-    /* Name order (insertion sort: a handful of entries). */
-    for (int i = 1; i < s_count; i++) {
-        pkg_t t = s_pkgs[i];
-        int k = i - 1;
-        while (k >= 0 && cmp_name(&s_pkgs[k], &t) > 0) {
-            s_pkgs[k + 1] = s_pkgs[k];
-            k--;
-        }
-        s_pkgs[k + 1] = t;
-    }
+    /* Name order. */
+    qsort(s_pkgs, (size_t)s_count, sizeof(pkg_t), cmp_name);
     for (int i = 0; i < s_count; i++) {
         pkg_t *p = &s_pkgs[i];
         p->app = (os_app_t){.name = p->info.id,

@@ -6,14 +6,17 @@
 
 #include "apps/launcher/launcher.h"
 #include "hal.h"
+#include "os/os.h"
 #include "os/pkg.h"
 #include "ui/form.h"
 
 enum { ID_LIST = 1, ID_OK, ID_CANCEL, ID_NOTE };
 
-static pkg_info_t s_info[PKG_MAX];
-static char s_rows[PKG_MAX][48];
-static const char *s_items[PKG_MAX];
+/* The list, on the app heap while the dialog is open (any number of apps). */
+#define ROW_MAX 48
+static pkg_info_t *s_info;
+static char (*s_rows)[ROW_MAX];
+static const char **s_items;
 static ui_list_t s_list;
 static int s_choice;
 
@@ -64,7 +67,7 @@ static int choose(const char *title, const char *note, const char *ok, int count
 
 static void row_text(char *out, const pkg_info_t *p)
 {
-    snprintf(out, sizeof(s_rows[0]), "%.30s %.15s", p->name, p->version);
+    snprintf(out, ROW_MAX, "%.30s %.15s", p->name, p->version);
 }
 
 bool launcher_delete_app(void)
@@ -77,22 +80,36 @@ bool launcher_delete_app(void)
                  "OK");
         return false;
     }
+    size_t mark = os_app_heap_mark();
+    s_info = os_app_alloc((size_t)n * sizeof(*s_info));
+    s_rows = os_app_alloc((size_t)n * sizeof(*s_rows));
+    s_items = os_app_alloc((size_t)n * sizeof(*s_items));
+    if (!s_info || !s_rows || !s_items) {
+        os_app_heap_release(mark);
+        ui_alert(UI_ALERT_ERROR, "Delete App", "Not enough memory to list the apps.", "OK");
+        return false;
+    }
     for (int i = 0; i < n; i++) {
         s_info[i] = pkg_get(i)->info;
         row_text(s_rows[i], &s_info[i]);
     }
     int i = choose("Delete App", "Choose an app to delete:", "Delete", n);
+    pkg_info_t chosen;
+    if (i >= 0) {
+        chosen = s_info[i];
+    }
+    os_app_heap_release(mark);
     if (i < 0) {
         return false;
     }
     char msg[160];
-    snprintf(msg, sizeof(msg), "Delete %s and all of its data?", s_info[i].name);
+    snprintf(msg, sizeof(msg), "Delete %s and all of its data?", chosen.name);
     if (ui_alert(UI_ALERT_WARNING, "Delete App", msg, "Delete|Cancel") != 0) {
         return false;
     }
-    int rc = pkg_remove(s_info[i].id);
+    int rc = pkg_remove(chosen.id);
     if (rc < 0) {
-        snprintf(msg, sizeof(msg), "Could not delete %s (error %d).", s_info[i].name, rc);
+        snprintf(msg, sizeof(msg), "Could not delete %s (error %d).", chosen.name, rc);
         ui_alert(UI_ALERT_ERROR, "Delete App", msg, "OK");
     }
     return true;

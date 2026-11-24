@@ -306,7 +306,8 @@ Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
 The plain Pico 2 W is dropped. Memory: ~220 KB of static SRAM free; PSRAM holds the
-2 MB app heap, the 2 MB Lua arena, the save area and the USB MSC buffer (~4 of 8 MB).
+2 MB app heap, the 2 MB Lua arena, the 1 MB installed-app list, the save area and the USB
+MSC buffer (~5 of 8 MB). No set number of installed apps (user, 2026-11-24).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 **Planned (agreed with the user 2026-11-22, updated 2026-11-24):**
@@ -329,6 +330,9 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
    could become card packages (Lua, or Phase 10 native), possibly preloaded on the card.
    Reasons: choice and app updates without firmware. Not for memory: built-in code runs
    from flash, and code loaded from the card has to sit in RAM.
+   **Repositories (user, 2026-11-24):** built-in apps stay in this repo; card apps (only
+   `pda.h`: Tiles, Units, later others) get their own repo when this work starts, and
+   stay in `sdk/examples/` until then (`docs/decisions.md`).
 
 ### Phase 0 — Foundations
 - [x] Repo skeleton, CMake for `sim/` and `firmware/`, `.clang-format`, CI build of both.
