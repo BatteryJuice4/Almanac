@@ -200,9 +200,11 @@ int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t 
     if (fd < 0) {
         return fd;
     }
-    if (!same_stamp(&cur, st)) {
+    if (!same_stamp(&cur, st) || (ext_n > 0 && base == 0)) {
+        /* The source has changed (or was empty before the appends: then it is simply
+         * read, and grown_from keeps meaning "something was appended" when not 0). */
         hal_fs_close(fd);
-        return HAL_FS_ENOENT; /* the source has changed */
+        return HAL_FS_ENOENT;
     }
     r->grown_from = ext_n > 0 ? base : 0;
     r->n = n;

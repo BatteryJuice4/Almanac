@@ -198,7 +198,27 @@ int main(int argc, char **argv)
     CHECK_EQ(addr_db_load(), 2);
     CHECK(!strcmp(addr_db_field(0, ADDR_LAST), "Dahl"));
 
-    /* No file: no cards, whatever the index says. */
+    /* Removed and saved, then a changed copy appended (as Almanac Desktop's sync does):
+     * read back with the right IDs. */
+    const char *two = "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:ada-1\r\nN:Okafor;Ada\r\nTEL:1\r\n"
+                      "END:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nUID:lars-1\r\nN:Berg;Lars\r\n"
+                      "END:VCARD\r\n";
+    CHECK_EQ(fs_write_file(ADDR_FILE, two, (int)strlen(two)), 0);
+    CHECK_EQ(addr_db_load(), 2);
+    addr_db_remove(1);
+    addr_db_remove(0);
+    CHECK_EQ(addr_db_save(), 0);
+    CHECK_EQ(addr_db_count(), 0);
+    const char *ada2 = "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:ada-1\r\nN:Okafor;Ada\r\nTEL:2\r\n"
+                       "END:VCARD\r\n";
+    CHECK_EQ(addr_db_import(ada2, (int)strlen(ada2)), 0);
+    CHECK_EQ(addr_db_load(), 1);
+    CHECK(!strcmp(addr_db_field(0, ADDR_UID), "ada-1"));
+    CHECK(!strcmp(addr_db_field(0, ADDR_OTHER), "2"));
+    CHECK_EQ(addr_db_load(), 1);
+    CHECK(!strcmp(addr_db_field(0, ADDR_UID), "ada-1"));
+
+        /* No file: no cards, whatever the index says. */
     hal_fs_remove(ADDR_FILE);
     CHECK_EQ(addr_db_load(), 0);
 
