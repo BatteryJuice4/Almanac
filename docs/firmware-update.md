@@ -44,6 +44,7 @@ PDA/datebook.ics        Date Book (iCalendar)
 PDA/contacts.vcf        Address Book (vCard)
 PDA/apps/<id>.pda/      installed apps: copy an app folder here to install it
 PDA/appdata/<id>/       installed apps' own files
+PDA/launcher.json       the launcher's categories (which app is in which)
 PDA/remotes/            IR Remote
 ```
 

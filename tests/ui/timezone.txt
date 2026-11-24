@@ -8,7 +8,7 @@ putfile /sd/PDA/datebook.ics BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:t1\
 key app1
 check timezone_utc_$THEME     # 14:00, 14:00 and 12:00 in UTC
 key home
-tap 30 180                  # Settings
+app settings
 tap 150 84                  # Time zone popup
 tap 120 149                 # Los Angeles
 check timezone_settings_$THEME

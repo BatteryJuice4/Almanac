@@ -1,9 +1,9 @@
 # themes: both
 # Launcher grid, opening and closing apps, silkscreen soft buttons, app buttons, clock.
 check launcher_$THEME
-down 30 50                  # press Date Book
+down 200 50                 # press Date Book (A-Z: the fourth icon)
 check launcher_pressed_$THEME
-up 30 50                    # opens it (its screens are covered by datebook.txt)
+up 200 50                   # opens it (its screens are covered by datebook.txt)
 key home                    # the Home soft button returns to the launcher
 check launcher_$THEME
 key app4                    # Memo Pad button

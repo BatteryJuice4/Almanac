@@ -3,7 +3,7 @@
 # saved by itself after the pen lifts, the list, opening it again, the ink popup in
 # color mode, clearing, and deleting.
 settime 2026-11-19T09:00
-tap 200 180                 # Sketch Pad
+app sketch
 wait 100
 check sketch_empty_$THEME
 tap 24 229                  # New
@@ -18,7 +18,7 @@ check sketch_saved_$THEME
 tap 26 229                  # Done
 check sketch_list_$THEME
 key home                    # still there after leaving the app
-tap 200 180
+app sketch
 wait 100
 tap 60 28                   # open it: the fine pen again
 check sketch_open_$THEME

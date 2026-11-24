@@ -3,12 +3,11 @@
 # difference from home; Sydney is on summer time. Tapping a city picks another zone,
 # which is kept; the clock moves on at the minute.
 settime 2026-11-30T20:00          # UTC: noon in Los Angeles
-tap 30 180                  # Settings
+app settings
 tap 150 84                  # Time zone popup
 tap 120 149                 # Los Angeles
 key home
-key down                    # World Clock is on the fourth row
-tap 29 180
+app worldclock
 wait 100
 check worldclock_$THEME
 tap 60 200                  # the New York row: pick another city
@@ -16,7 +15,6 @@ check worldclock_pick_$THEME
 tap 120 141                 # Denver
 check worldclock_picked_$THEME
 key home                    # the choice is kept
-key down
-tap 29 180
+app worldclock
 wait 60000                  # a minute later: 12:01 everywhere
 check worldclock_minute_$THEME

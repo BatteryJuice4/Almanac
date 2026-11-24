@@ -207,6 +207,42 @@ static bool load_icon(const char *dir, uint8_t *icon)
 
 /* ---- Installed packages ---------------------------------------------------------------- */
 
+static int nth_entry(const char *dir, int index, hal_fs_entry_t *out);
+
+/* Bytes in the files under `path` (folders up to MAX_DEPTH deep). */
+static uint32_t tree_bytes(const char *path, int depth)
+{
+    uint32_t total = 0;
+    int dh = hal_fs_dir_open(path);
+    if (dh < 0) {
+        return 0;
+    }
+    hal_fs_entry_t e;
+    int n = 0;
+    while (hal_fs_dir_read(dh, &e) == 1) {
+        if (!e.is_dir) {
+            total += e.size;
+        } else {
+            n++;
+        }
+    }
+    hal_fs_dir_close(dh);
+    /* Sub-folders after the listing: one directory handle at a time. */
+    for (int i = 0, k = 0; k < n && depth < MAX_DEPTH; i++) {
+        if (nth_entry(path, i, &e) != 1) {
+            break;
+        }
+        if (e.is_dir) {
+            char child[HAL_FS_PATH_MAX];
+            k++;
+            if ((size_t)snprintf(child, sizeof(child), "%s/%s", path, e.name) < sizeof(child)) {
+                total += tree_bytes(child, depth + 1);
+            }
+        }
+    }
+    return total;
+}
+
 static int cmp_name(const void *a, const void *b)
 {
     int c = strcmp(((const pkg_t *)a)->info.name, ((const pkg_t *)b)->info.name);
@@ -268,6 +304,7 @@ void pkg_scan(void)
         char dir[HAL_FS_PATH_MAX];
         pkg_dir(s_pkgs[i].info.id, dir, sizeof(dir));
         s_pkgs[i].has_icon = load_icon(dir, s_pkgs[i].icon);
+        s_pkgs[i].bytes = tree_bytes(dir, 0);
     }
     /* Name order. */
     qsort(s_pkgs, (size_t)s_count, sizeof(pkg_t), cmp_name);

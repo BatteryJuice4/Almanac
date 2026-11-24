@@ -1,0 +1,123 @@
+# themes: both
+# Launcher categories and sorting: three apps installed on different days, Sort Apps
+# (newest, Z to A, largest, by category), new categories, apps put in them, the category
+# popup showing one category, rename and delete (the shown category follows), and the
+# choice kept over a reboot. Categories live in the card's PDA/launcher.json.
+settime 2026-11-20T09:00
+copydir sdk/examples/hello.pda /sd/PDA/apps/hello.pda
+usb connect
+usb eject
+settime 2026-11-22T09:00
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+usb connect
+usb eject
+settime 2026-11-24T09:00
+copydir sdk/examples/units.pda /sd/PDA/apps/units.pda
+usb connect
+usb eject
+wait 100
+
+# Sort Apps: newest first (installed apps by the day they appeared, built-ins after).
+key menu
+tap 60 5                    # Options
+tap 70 22                   # Sort Apps...
+check lcat_sort_$THEME
+tap 60 79                   # Newest first
+tap 22 225                  # OK
+wait 50
+check lcat_newest_$THEME
+key menu
+tap 70 22                   # Sort Apps... (the Options menu again)
+tap 60 63                   # Name, Z to A
+tap 22 225
+wait 50
+check lcat_za_$THEME
+key menu
+tap 70 22
+tap 60 111                  # Largest first
+tap 22 225
+wait 50
+check lcat_largest_$THEME
+key menu
+tap 70 22
+tap 60 79                   # back to newest first
+tap 22 225
+
+# Edit Categories from the popup: Games and Work.
+tap 220 7                   # category popup
+check lcat_popup_$THEME
+tap 170 42                  # Edit Categories...
+tap 74 225                  # New
+type Games
+tap 30 220                  # OK
+tap 74 225
+type Work
+tap 30 220
+check lcat_edit_$THEME
+tap 22 225                  # OK
+
+# App > Category...: Hello, Tiles and Units in Games; Memo Pad and Calc in Work.
+key menu
+tap 15 5                    # App
+tap 50 36                   # Category...
+tap 60 110                  # Hello
+tap 110 203                 # its category popup
+tap 90 213                  # Games
+tap 60 142                  # Memo Pad
+tap 110 203
+tap 90 229                  # Work
+tap 60 46                   # Calculator
+tap 110 203
+tap 90 229
+tap 229 174                 # next page
+tap 60 126                  # Tiles
+tap 110 203
+tap 90 213
+tap 60 158                  # Units
+tap 110 203
+tap 90 213
+check lcat_assign_$THEME
+tap 35 225                  # Done
+wait 50
+
+# Only Games.
+tap 220 7
+tap 200 23                  # Games
+wait 50
+check lcat_games_$THEME
+
+# By category, all apps: a heading per category, Unfiled last.
+key menu
+tap 60 5
+tap 70 22
+tap 60 143                  # By category
+tap 22 225
+wait 50
+tap 220 7
+tap 200 7                   # All
+wait 50
+check lcat_bycat_$THEME
+key down
+wait 50
+check lcat_bycat_down_$THEME
+
+# Showing Games, rename it to Play (still shown) and delete Work (its apps: Unfiled).
+tap 220 7
+tap 200 23                  # Games
+wait 50
+tap 200 7
+tap 200 71                  # Edit Categories...
+tap 60 47                   # Games
+tap 134 225                 # Rename
+type \b\b\b\b\bPlay
+tap 30 220
+tap 60 63                   # Work
+tap 197 225                 # Delete
+check lcat_delete_$THEME
+tap 30 220                  # Delete
+tap 22 225                  # OK
+wait 50
+check lcat_play_$THEME
+reboot                      # the category shown and the order are kept
+wait 100
+check lcat_play_$THEME

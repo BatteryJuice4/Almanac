@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "apps/launcher/launcher.h"
+#include "apps/launcher/launcher_db.h"
 #include "hal.h"
 #include "os/os.h"
 #include "os/pkg.h"
@@ -108,6 +109,12 @@ bool launcher_delete_app(void)
         return false;
     }
     int rc = pkg_remove(chosen.id);
+    if (rc >= 0) {
+        launcher_db_forget(chosen.id); /* its category and date */
+        if (launcher_db_dirty() && launcher_db_writable()) {
+            launcher_db_save();
+        }
+    }
     if (rc < 0) {
         snprintf(msg, sizeof(msg), "Could not delete %s (error %d).", chosen.name, rc);
         ui_alert(UI_ALERT_ERROR, "Delete App", msg, "OK");

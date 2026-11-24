@@ -381,7 +381,9 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [x] Theme system (mono + color) and a Settings toggle that switches live.
 - [x] Widgets from §4, menus, alerts, title tab.
 - [x] Silkscreen area with soft buttons.
-- [x] Launcher (app grid) in the Palm 3.x style.
+- [x] Launcher (app grid) in the Palm 3.x style. Categories (popup, Edit Categories,
+      App > Category) and Sort Apps (A-Z default, Z-A, newest, oldest, largest, smallest,
+      by category) added 2026-11-24; categories in the card's `PDA/launcher.json`.
 - **Done when:** screenshot tests of every widget pass **in both mono and color themes**,
   and the launcher opens/closes a stub app. (Done 2026-11-18 in the simulator:
   `tests/ui/{controls,fields,lists,alerts,launcher,settings}.txt`.)

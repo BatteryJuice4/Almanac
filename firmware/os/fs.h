@@ -18,6 +18,7 @@
  * todo.json, a first line "<!-- private -->" in a memo.
  *   apps/<id>.pda/  installed apps (os/pkg.h)
  *   appdata/<id>/   installed apps' own files
+ *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote
  */
 #ifndef PDA_OS_FS_H

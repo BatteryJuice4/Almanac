@@ -60,6 +60,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/gallery/gallery.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_pkg.c
+    ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_db.c
+    ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_cat.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo_db.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo.c

@@ -1,17 +1,27 @@
 /*
- * launcher — the home screen. Four columns of icons with their names; tap one to open
- * the app. The title tab shows the time. Up/down buttons or the scroll bar page through
- * the grid when there are more than twelve apps.
+ * launcher — the home screen. Columns of icons with their names; tap one to open the app.
+ * The title tab shows the time; the popup at the top right picks a category (All, the
+ * user's categories, Unfiled, Edit Categories...). Options > Sort Apps orders the grid by
+ * name, date first listed, size, or groups it under category headings. Up/down buttons or
+ * the scroll bar page through it. Categories are kept on the card (launcher_db.h); the
+ * category shown and the order are system settings.
  */
 #include "apps/launcher/launcher.h"
 
+#include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "apps/apps.h"
 #include "apps/icons.h"
+#include "apps/launcher/launcher_db.h"
 #include "hal.h"
+#include "os/cfg.h"
 #include "os/pkg.h"
+#include "os/recid.h"
 #include "os/tz.h"
+#include "ui/draw.h"
 #include "ui/form.h"
 
 /* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more
@@ -26,33 +36,36 @@
 #define ROWS        (s_w[0].r.h / MIN_CELL_H)
 #define CELL_W      (s_w[0].r.w / COLS)
 #define CELL_H      (s_w[0].r.h / ROWS)
+#define HEAD_H      16 /* a category heading row (sorted by category) */
 
-enum { ID_GRID = 1, ID_SCROLL };
-enum { CMD_DELETE = 1 };
+enum { ID_GRID = 1, ID_SCROLL, ID_CAT };
+enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS };
 
-static int s_builtin;  /* visible built-in apps */
-static int s_count;    /* those plus the installed apps */
+/* View: the apps shown, in order, laid out in rows (headings and rows of icons). */
+typedef struct {
+    int16_t first; /* view index of its first app (headings: of the group's first) */
+    int16_t n;     /* apps in the row; 0 = a heading */
+    int16_t cat;   /* headings: the category (LDB_UNFILED for Unfiled) */
+} row_t;
+
+static int s_builtin;    /* visible built-in apps */
+static int s_all;        /* those plus the installed apps */
+static int16_t *s_view;  /* app indexes (see app_of()) shown, in order */
+static int s_nview;
+static row_t *s_rows;
+static int s_nrows;
+static size_t s_view_mark; /* app heap mark before the view */
+static int s_sort;         /* LAUNCHER_SORT_* */
+static int s_filter = LAUNCHER_ALL; /* LAUNCHER_ALL, LDB_UNFILED or a category */
 static int s_top_row;
-static int s_pressed = -1; /* app index under the pen */
-static int s_down = -1;    /* app index the pen went down on */
+static int s_pressed = -1; /* view index under the pen */
+static int s_down = -1;    /* view index the pen went down on */
 static char s_title[16];
+static char s_cat_text[LDB_CAT_NAME_MAX];
+static const char **s_cat_items; /* the popup's rows */
+static ui_list_t s_cat_list;
 
 static void grid_draw(ui_widget_t *w);
-
-/* App `index` of the grid: the visible built-in apps in their order, then installed apps
- * by name (collect_apps() counts them). */
-static const os_app_t *grid_app(int index)
-{
-    if (index >= s_builtin) {
-        return &pkg_get(index - s_builtin)->app;
-    }
-    for (int i = 0; i < apps_builtin_count; i++) {
-        if (!(apps_builtin[i]->flags & OS_APP_HIDDEN) && index-- == 0) {
-            return apps_builtin[i];
-        }
-    }
-    return NULL;
-}
 static bool grid_handle(ui_widget_t *w, const evt_t *e);
 
 static ui_gadget_t s_grid = {grid_draw, grid_handle};
@@ -63,15 +76,21 @@ static ui_widget_t s_w[] = {
      NULL, NULL, 0, &s_grid, UI_A_FILL},
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
+    {ID_CAT, UI_POPUP, 0, {150, 0, 88, 16}, s_cat_text, NULL, 0, &s_cat_list, UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_app_items[] = {
     {CMD_DELETE, "Delete App...", 'D'},
+    {CMD_CATEGORY, "Category...", 'C'},
 };
-static const ui_menu_t s_menus[] = {{"App", s_app_items, 1}};
-static const ui_menubar_t s_menubar = {s_menus, 1};
+static const ui_menu_item_t s_opt_items[] = {
+    {CMD_SORT, "Sort Apps...", 'S'},
+    {CMD_EDIT_CATS, "Edit Categories...", 'E'},
+};
+static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 2}};
+static const ui_menubar_t s_menubar = {s_menus, 2};
 
-static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 2, .menu = &s_menubar};
+static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 3, .menu = &s_menubar};
 
 void launcher_format_time(int64_t secs, char *out, int size)
 {
@@ -84,19 +103,237 @@ void launcher_format_time(int64_t secs, char *out, int size)
     snprintf(out, (size_t)size, "%d:%02d %s", h12, m, h < 12 ? "am" : "pm");
 }
 
-static void cell_origin(int index, int *x, int *y)
+/* ---- Apps ------------------------------------------------------------------------------ */
+
+/* App `k` of all of them: the visible built-in apps, then the installed apps. */
+static const os_app_t *app_of(int k)
 {
-    int slot = index - s_top_row * COLS;
-    *x = GRID_X + (slot % COLS) * CELL_W;
-    *y = GRID_Y + (slot / COLS) * CELL_H;
+    if (k >= s_builtin) {
+        return &pkg_get(k - s_builtin)->app;
+    }
+    for (int i = 0; i < apps_builtin_count; i++) {
+        if (!(apps_builtin[i]->flags & OS_APP_HIDDEN) && k-- == 0) {
+            return apps_builtin[i];
+        }
+    }
+    return NULL;
+}
+
+const char *launcher_app_title(const os_app_t *app)
+{
+    return app->title ? app->title : app->name;
+}
+
+int launcher_strcmp_ci(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++) {
+        int d = tolower((unsigned char)*a) - tolower((unsigned char)*b);
+        if (d) {
+            return d;
+        }
+    }
+    return (unsigned char)*a - (unsigned char)*b;
+}
+
+/* ---- View ------------------------------------------------------------------------------ */
+
+typedef struct {
+    const char *title;
+    int64_t seen;
+    uint32_t bytes;
+    int16_t k, cat;
+} sort_key_t;
+
+static int s_cmp_sort;
+static int s_ncats; /* for the category order */
+
+static int by_name(const sort_key_t *a, const sort_key_t *b)
+{
+    int c = launcher_strcmp_ci(a->title, b->title);
+    return c ? c : a->k - b->k;
+}
+
+static int cmp_keys(const void *pa, const void *pb)
+{
+    const sort_key_t *a = pa, *b = pb;
+    switch (s_cmp_sort) {
+    case LAUNCHER_SORT_ZA:
+        return by_name(b, a);
+    case LAUNCHER_SORT_NEWEST:
+    case LAUNCHER_SORT_OLDEST:
+        if (a->seen != b->seen) {
+            bool newer = a->seen > b->seen;
+            return (newer == (s_cmp_sort == LAUNCHER_SORT_NEWEST)) ? -1 : 1;
+        }
+        return by_name(a, b);
+    case LAUNCHER_SORT_LARGEST:
+    case LAUNCHER_SORT_SMALLEST:
+        if (a->bytes != b->bytes) {
+            bool bigger = a->bytes > b->bytes;
+            return (bigger == (s_cmp_sort == LAUNCHER_SORT_LARGEST)) ? -1 : 1;
+        }
+        return by_name(a, b);
+    case LAUNCHER_SORT_CATEGORY: {
+        /* The user's categories in their order, then Unfiled. */
+        int ca = a->cat < 0 ? s_ncats : a->cat, cb = b->cat < 0 ? s_ncats : b->cat;
+        return ca != cb ? ca - cb : by_name(a, b);
+    }
+    default:
+        return by_name(a, b);
+    }
+}
+
+static int total_rows(void);
+
+/* Rebuilds the list of apps shown and its rows (after any change to apps, categories,
+ * the filter or the order). */
+static void build_view(void)
+{
+    os_app_heap_release(s_view_mark);
+    s_builtin = 0;
+    for (int i = 0; i < apps_builtin_count; i++) {
+        s_builtin += !(apps_builtin[i]->flags & OS_APP_HIDDEN);
+    }
+    s_all = s_builtin + pkg_count();
+    s_ncats = launcher_db_cat_count();
+    if (s_filter >= s_ncats) {
+        s_filter = LAUNCHER_ALL;
+    }
+    s_nview = s_nrows = 0;
+    size_t mark = os_app_heap_mark();
+    sort_key_t *keys = os_app_alloc((size_t)(s_all ? s_all : 1) * sizeof(sort_key_t));
+    if (!keys) {
+        return;
+    }
+    for (int k = 0; k < s_all; k++) {
+        const os_app_t *app = app_of(k);
+        int cat = launcher_db_app_cat(app->name);
+        if (s_filter != LAUNCHER_ALL && cat != s_filter) {
+            continue;
+        }
+        const pkg_t *p = pkg_of(app);
+        keys[s_nview++] = (sort_key_t){.title = launcher_app_title(app),
+                                  .seen = p ? launcher_db_app_seen(app->name) : 0,
+                                  .bytes = p ? p->bytes : 0,
+                                  .k = (int16_t)k,
+                                  .cat = (int16_t)cat};
+    }
+    s_cmp_sort = s_sort;
+    qsort(keys, (size_t)s_nview, sizeof(sort_key_t), cmp_keys);
+
+    /* The view goes where the keys were (it is smaller): copy it out, then lay out rows. */
+    int16_t *view = (int16_t *)keys;
+    int16_t *cats = os_app_alloc((size_t)(s_nview ? s_nview : 1) * sizeof(int16_t));
+    if (!cats) {
+        os_app_heap_release(mark);
+        s_nview = 0;
+        return;
+    }
+    for (int i = 0; i < s_nview; i++) {
+        int16_t k = keys[i].k, c = keys[i].cat;
+        view[i] = k;
+        cats[i] = c;
+    }
+    int cols = COLS;
+    int max_rows = s_nview / cols + 1 + (s_sort == LAUNCHER_SORT_CATEGORY ? 2 * (s_ncats + 1) : 0);
+    row_t *rows = os_app_alloc((size_t)max_rows * sizeof(row_t));
+    if (!rows) {
+        os_app_heap_release(mark);
+        s_nview = 0;
+        return;
+    }
+    for (int i = 0; i < s_nview;) {
+        if (s_sort == LAUNCHER_SORT_CATEGORY && (i == 0 || cats[i] != cats[i - 1])) {
+            rows[s_nrows++] = (row_t){(int16_t)i, 0, cats[i]};
+        }
+        int n = 0;
+        while (n < cols && i + n < s_nview &&
+               (s_sort != LAUNCHER_SORT_CATEGORY || cats[i + n] == cats[i])) {
+            n++;
+        }
+        rows[s_nrows++] = (row_t){(int16_t)i, (int16_t)n, cats[i]};
+        i += n;
+    }
+    s_view = view;
+    s_rows = rows;
+    int max = total_rows();
+    if (s_top_row > max) {
+        s_top_row = max;
+    }
+}
+
+static int row_h(int r)
+{
+    return s_rows[r].n ? CELL_H : HEAD_H;
+}
+
+/* The highest top row: the rows from it to the end fill the grid without leaving out any. */
+static int total_rows(void)
+{
+    int h = 0, r = s_nrows;
+    while (r > 0 && h + row_h(r - 1) <= s_w[0].r.h) {
+        h += row_h(--r);
+    }
+    return r;
+}
+
+/* Rows from the top row that fit in the grid. */
+static int visible_rows(void)
+{
+    int h = 0, n = 0;
+    while (s_top_row + n < s_nrows && h + row_h(s_top_row + n) <= s_w[0].r.h) {
+        h += row_h(s_top_row + n++);
+    }
+    if (n > 1 && s_top_row + n < s_nrows && s_rows[s_top_row + n - 1].n == 0) {
+        n--; /* a heading goes to the next page with its apps */
+    }
+    return n;
+}
+
+/* The row of icons holding view index i: the last row starting at or before it. (A
+ * heading starts where its group's first row does and comes just before it, so the last
+ * such row is never a heading.) */
+static int row_of(int i)
+{
+    int lo = 0, hi = s_nrows - 1;
+    while (lo < hi) {
+        int mid = (lo + hi + 1) / 2;
+        if (s_rows[mid].first <= i) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return lo;
+}
+
+/* Top-left of view index i's cell; false if its row is not on screen. */
+static bool cell_origin(int i, int *x, int *y)
+{
+    int r = row_of(i);
+    if (r < s_top_row) {
+        return false;
+    }
+    int yy = GRID_Y, vis = visible_rows();
+    for (int k = s_top_row; k < r; k++) {
+        yy += row_h(k);
+    }
+    if (r >= s_top_row + vis) {
+        return false;
+    }
+    *x = GRID_X + (i - s_rows[r].first) * CELL_W;
+    *y = yy;
+    return true;
 }
 
 static void draw_cell(int index)
 {
     int x, y;
-    cell_origin(index, &x, &y);
+    if (index < 0 || index >= s_nview || !cell_origin(index, &x, &y)) {
+        return;
+    }
     bool sel = index == s_pressed;
-    const os_app_t *app = grid_app(index);
+    const os_app_t *app = app_of(s_view[index]);
     ui_rect_t r = ui_rect(x + 1, y + 1, CELL_W - 2, CELL_H - 4);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     if (sel) {
@@ -111,29 +348,58 @@ static void draw_cell(int index)
         icon_generic(ix, iy, sel);
     }
     const ui_font_t *f = &ui_font_std;
-    const char *t = app->label ? app->label : (app->title ? app->title : app->name);
+    const char *t = app->label ? app->label : launcher_app_title(app);
     int tw = ui_text_width(f, t);
     int maxw = CELL_W + 1; /* may touch the gap between cells */
     int tx = tw > maxw ? x - 1 : x + (CELL_W - tw) / 2;
     ui_text_draw_trunc(f, tx, y + 42, t, maxw, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
 }
 
+static void draw_heading(int r, int y)
+{
+    ui_color_t ink = ui_role(UI_ROLE_TEXT);
+    int w = s_w[0].r.w - 4;
+    ui_text_draw_trunc(&ui_font_bold, GRID_X + 3, y + 1, launcher_db_cat_name(s_rows[r].cat), w,
+                       ink);
+    ui_fb_hline(GRID_X + 2, y + HEAD_H - 3, w, ink);
+}
+
 static void grid_draw(ui_widget_t *w)
 {
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    int first = s_top_row * COLS;
-    for (int i = first; i < s_count && i < first + COLS * ROWS; i++) {
-        draw_cell(i);
+    if (s_nview == 0) {
+        const char *msg = s_filter == LAUNCHER_ALL ? "No apps." : "No apps in this category.";
+        ui_text_draw(&ui_font_std, w->r.x + (w->r.w - ui_text_width(&ui_font_std, msg)) / 2,
+                     w->r.y + w->r.h / 2 - 6, msg, ui_role(UI_ROLE_TEXT));
+        return;
+    }
+    int y = GRID_Y, vis = visible_rows();
+    for (int r = s_top_row; r < s_top_row + vis; r++) {
+        if (s_rows[r].n == 0) {
+            draw_heading(r, y);
+        } else {
+            for (int i = 0; i < s_rows[r].n; i++) {
+                draw_cell(s_rows[r].first + i);
+            }
+        }
+        y += row_h(r);
     }
 }
 
 static int app_at(int x, int y)
 {
-    if (x < GRID_X || y < GRID_Y || x >= GRID_X + COLS * CELL_W || y >= GRID_Y + ROWS * CELL_H) {
+    if (x < GRID_X || y < GRID_Y || x >= GRID_X + COLS * CELL_W) {
         return -1;
     }
-    int i = (s_top_row + (y - GRID_Y) / CELL_H) * COLS + (x - GRID_X) / CELL_W;
-    return i < s_count ? i : -1;
+    int yy = GRID_Y, vis = visible_rows();
+    for (int r = s_top_row; r < s_top_row + vis; r++) {
+        if (y < yy + row_h(r)) {
+            int c = (x - GRID_X) / CELL_W;
+            return s_rows[r].n && c < s_rows[r].n ? s_rows[r].first + c : -1;
+        }
+        yy += row_h(r);
+    }
+    return -1;
 }
 
 static bool grid_handle(ui_widget_t *w, const evt_t *e)
@@ -158,7 +424,7 @@ static bool grid_handle(ui_widget_t *w, const evt_t *e)
             s_pressed = -1;
             draw_cell(s_down);
             if (i == s_down) {
-                os_switch_app(grid_app(i));
+                os_switch_app(app_of(s_view[i]));
             }
         }
         s_down = -1;
@@ -168,20 +434,15 @@ static bool grid_handle(ui_widget_t *w, const evt_t *e)
     }
 }
 
-static int total_rows(void)
-{
-    return (s_count + COLS - 1) / COLS;
-}
-
 static void update_scroll(void)
 {
-    int max = total_rows() - ROWS;
-    ui_scroll_set(&s_form, ID_SCROLL, s_top_row, 0, max > 0 ? max : 0, ROWS - 1);
+    int vis = visible_rows();
+    ui_scroll_set(&s_form, ID_SCROLL, s_top_row, 0, total_rows(), vis > 1 ? vis - 1 : 1);
 }
 
 static void set_top_row(int row)
 {
-    int max = total_rows() - ROWS;
+    int max = total_rows();
     row = row > max ? max : row;
     row = row < 0 ? 0 : row;
     if (row != s_top_row) {
@@ -191,6 +452,69 @@ static void set_top_row(int row)
     }
 }
 
+/* ---- Category popup -------------------------------------------------------------------- */
+
+/* Popup rows: All, the categories, Unfiled, Edit Categories... */
+static void update_cat_popup(void)
+{
+    int n = s_ncats + 3;
+    s_cat_items = os_app_alloc((size_t)n * sizeof(*s_cat_items));
+    if (!s_cat_items) {
+        s_cat_list = (ui_list_t){0};
+        return;
+    }
+    s_cat_items[0] = "All";
+    for (int i = 0; i < s_ncats; i++) {
+        s_cat_items[i + 1] = launcher_db_cat_name(i);
+    }
+    s_cat_items[s_ncats + 1] = "Unfiled";
+    s_cat_items[s_ncats + 2] = "Edit Categories...";
+    int sel = s_filter == LAUNCHER_ALL ? 0 : s_filter == LDB_UNFILED ? s_ncats + 1 : s_filter + 1;
+    s_cat_list = (ui_list_t){.items = s_cat_items, .count = (int16_t)n, .sel = (int16_t)sel};
+    snprintf(s_cat_text, sizeof(s_cat_text), "%s", s_cat_items[sel]);
+    /* Right-aligned at the top right, as wide as its text. (Choosing a row points the
+     * trigger at that row's text: point it back.) */
+    ui_widget_t *w = &s_w[2];
+    w->text = s_cat_text;
+    int right = s_w[1].r.x + s_w[1].r.w - 2;
+    w->r.w = (int16_t)(ui_text_width(&ui_font_std, s_cat_text) + 14);
+    w->r.x = (int16_t)(right - w->r.w);
+}
+
+static void save_view_settings(void)
+{
+    cfg_set_int("launch.sort", s_sort);
+    cfg_set_str("launch.cat", s_filter == LAUNCHER_ALL     ? ""
+                              : s_filter == LDB_UNFILED ? "Unfiled"
+                                                        : launcher_db_cat_name(s_filter));
+}
+
+static void load_view_settings(void)
+{
+    s_sort = (int)cfg_get_int("launch.sort", LAUNCHER_SORT_AZ);
+    if (s_sort < 0 || s_sort >= LAUNCHER_SORT_COUNT) {
+        s_sort = LAUNCHER_SORT_AZ;
+    }
+    const char *c = cfg_get_str("launch.cat", "");
+    s_filter = !c[0]                        ? LAUNCHER_ALL
+               : !strcmp(c, "Unfiled")      ? LDB_UNFILED
+               : launcher_db_cat_find(c) >= 0 ? launcher_db_cat_find(c)
+                                            : LAUNCHER_ALL;
+}
+
+/* Everything again: after a change to the apps, categories, filter or order. */
+static void refresh_view(bool draw)
+{
+    build_view();
+    update_cat_popup();
+    if (draw) {
+        ui_form_draw(&s_form);
+        update_scroll();
+    }
+}
+
+/* ---- Clock ----------------------------------------------------------------------------- */
+
 /* Redraws the time in the tab and schedules the next refresh at the minute boundary. */
 static void refresh_clock(bool draw)
 {
@@ -198,44 +522,113 @@ static void refresh_clock(bool draw)
     launcher_format_time(now, s_title, sizeof(s_title));
     if (draw) {
         ui_draw_title(s_title);
+        ui_form_draw_widget(&s_form, ID_CAT);
     }
     int64_t into = now % 60;
     os_set_timeout((int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000));
 }
 
-/* Built-in apps in their fixed order, then installed apps by name. */
-static void collect_apps(void)
+/* ---- Start ----------------------------------------------------------------------------- */
+
+/* Reads the categories (the card may have changed) and notes newly installed apps. */
+static void load_categories(void)
 {
-    s_builtin = 0;
-    for (int i = 0; i < apps_builtin_count; i++) {
-        s_builtin += !(apps_builtin[i]->flags & OS_APP_HIDDEN);
+    os_app_heap_release(0);
+    launcher_db_load(apps_builtin_count + pkg_count());
+    int64_t now = recid_now();
+    for (int i = 0; i < pkg_count(); i++) {
+        launcher_db_touch(pkg_get(i)->info.id, now);
     }
-    s_count = s_builtin + pkg_count();
-    int max = total_rows() - ROWS;
-    if (s_top_row > (max > 0 ? max : 0)) {
-        s_top_row = max > 0 ? max : 0;
+    if (launcher_db_dirty() && launcher_db_writable()) {
+        launcher_db_save();
     }
+    s_view_mark = os_app_heap_mark();
 }
 
 static void launcher_start(void)
 {
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
-    collect_apps();
+    load_categories();
+    load_view_settings();
     s_pressed = s_down = -1;
+    refresh_view(false);
     s_scroll.value = (int16_t)s_top_row;
     refresh_clock(false);
     ui_form_draw(&s_form);
     update_scroll();
 }
 
+/* The apps for the Category dialog: all of them, by name. */
+static int all_apps_by_name(const os_app_t ***out)
+{
+    const os_app_t **apps = os_app_alloc((size_t)(s_all ? s_all : 1) * sizeof(*apps));
+    if (!apps) {
+        return -1;
+    }
+    for (int k = 0; k < s_all; k++) {
+        apps[k] = app_of(k);
+    }
+    /* Insertion by name (a few thousand at most, done once per dialog). */
+    for (int i = 1; i < s_all; i++) {
+        const os_app_t *t = apps[i];
+        int j = i - 1;
+        while (j >= 0 && launcher_strcmp_ci(launcher_app_title(apps[j]), launcher_app_title(t)) > 0) {
+            apps[j + 1] = apps[j];
+            j--;
+        }
+        apps[j + 1] = t;
+    }
+    *out = apps;
+    return s_all;
+}
+
+static void do_command(int cmd)
+{
+    switch (cmd) {
+    case CMD_DELETE:
+        if (launcher_delete_app()) {
+            refresh_view(true);
+        }
+        break;
+    case CMD_CATEGORY: {
+        os_app_heap_release(s_view_mark);
+        const os_app_t **apps;
+        int n = all_apps_by_name(&apps);
+        if (n >= 0) {
+            launcher_assign_categories(apps, n);
+        }
+        refresh_view(true);
+        break;
+    }
+    case CMD_SORT: {
+        int s = launcher_choose_sort(s_sort);
+        if (s >= 0 && s != s_sort) {
+            s_sort = s;
+            s_top_row = 0;
+            save_view_settings();
+        }
+        refresh_view(true);
+        break;
+    }
+    case CMD_EDIT_CATS:
+        os_app_heap_release(s_view_mark);
+        launcher_edit_categories(&s_filter); /* follows the shown category if it moves */
+        save_view_settings();
+        refresh_view(true);
+        break;
+    default:
+        break;
+    }
+}
+
 static void launcher_handle(const evt_t *e)
 {
     /* The card can come or go while the launcher is open: its apps come and go with it. */
     if (e->type != EVT_PEN_MOVE && e->type != EVT_REDRAW && pkg_refresh()) {
-        collect_apps();
-        ui_form_draw(&s_form);
-        update_scroll();
+        load_categories();
+        load_view_settings();
+        refresh_view(true);
     }
     if (e->type == EVT_NIL) {
         refresh_clock(true);
@@ -250,15 +643,23 @@ static void launcher_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_MENU) {
-        if (e->ctl.id == CMD_DELETE && launcher_delete_app()) {
-            collect_apps();
-            ui_form_draw(&s_form);
-            update_scroll();
+        do_command(e->ctl.id);
+    } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_CAT) {
+        int v = e->ctl.value;
+        if (v == s_ncats + 2) {
+            do_command(CMD_EDIT_CATS);
+            return;
         }
+        s_filter = v == 0 ? LAUNCHER_ALL : v == s_ncats + 1 ? LDB_UNFILED : v - 1;
+        s_top_row = 0;
+        save_view_settings();
+        refresh_view(true);
     } else if (e->type == EVT_SCL_CHANGED) {
         set_top_row(e->ctl.value);
     } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
-        set_top_row(s_top_row + (e->key.code == KEY_UP ? -(ROWS - 1) : ROWS - 1));
+        int step = visible_rows() - 1;
+        step = step < 1 ? 1 : step;
+        set_top_row(s_top_row + (e->key.code == KEY_UP ? -step : step));
     }
 }
 

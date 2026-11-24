@@ -907,3 +907,28 @@ logs the rest. The launcher no longer copies the list (its 64-entry array is gon
 Delete App builds its list on the app heap. Sorting uses `qsort`. Static SRAM fell by
 about 10.4 KB (`__end__` 0x20048ca8 -> 0x20046310); PSRAM in use is now about 5 of 8 MB.
 Tested with 101 apps (`tests/unit/test_lua.c`) and 80 in the simulator's launcher.
+
+## 2026-11-24 — Launcher categories and sorting
+
+The user asked for categories (like folders) and sorting in the launcher, with all apps
+A to Z as the default. Built (`apps/launcher/launcher.c`, `launcher_cat.c`,
+`launcher_db.c`; `tests/ui/launcher_cat.txt`, `tests/unit/test_launcher_db.c`):
+- **The category popup** at the top right of the title bar: All, the user's categories,
+  Unfiled, Edit Categories... (as Palm's launcher). **App > Category...** puts apps in
+  categories (one each); **Edit Categories** adds, renames and deletes them (a deleted
+  category's apps become Unfiled; up to 100 categories of 20 characters).
+- **Options > Sort Apps...**: name A-Z (default) or Z-A, newest or oldest first, largest
+  or smallest first, or by category (every app, under a heading per category in the
+  user's order, Unfiled last, A-Z in each). The default order changed from "built-in apps
+  in a fixed order, then installed apps" to A-Z.
+- **File format (approved by the user):** `PDA/launcher.json` on the card, beside the
+  apps (in desktop backups; Almanac Desktop can edit it). Layout in `launcher_db.h`:
+  category names, and per app its category and when the device first listed it. A file
+  that cannot be parsed makes categories read-only and is never overwritten; with no
+  card, built-in apps show Unfiled.
+- **Built-in apps count as oldest and smallest** (user's choice): they have no install
+  date or file size. "Newest" is when the device first listed an installed app; size is
+  the package folder's files, added up by `pkg_scan()` (`pkg_t.bytes`).
+- The category shown and the order are system settings (`launch.cat`, `launch.sort`).
+- 29 launcher reference images changed for the A-Z order and the popup; six test scripts
+  that opened apps by tapping launcher positions now use `app NAME`.

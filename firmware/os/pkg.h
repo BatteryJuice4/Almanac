@@ -37,6 +37,7 @@ typedef struct {
     os_app_t app; /* name = id, title = manifest name */
     pkg_info_t info;
     bool has_icon;
+    uint32_t bytes; /* the package's files, added up (launcher: sort by size) */
     uint8_t icon[PKG_ICON * PKG_ICON / 8]; /* 1 bit per pixel, rows of 4 bytes */
 } pkg_t;
 
