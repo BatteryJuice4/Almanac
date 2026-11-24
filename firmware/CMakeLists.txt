@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.13)
 
-# Defaults: Rev 0 uses a Pico 2 W module. Override with -DPICO_BOARD=..., e.g.
-# pimoroni_pico_plus2_w_rp2350 (the PSRAM test board for Rev 1).
+# Default board: the Pimoroni Pico Plus 2 W (RP2350B, 16 MB flash, 8 MB PSRAM, RM2 radio),
+# the test board and the Rev 0 module. Rev 1 will get its own board header. Every board
+# needs PSRAM (checked below).
 if(NOT DEFINED PICO_BOARD)
-    set(PICO_BOARD pico2_w)
+    set(PICO_BOARD pimoroni_pico_plus2_w_rp2350)
 endif()
 
 get_filename_component(PDA_ROOT ${CMAKE_CURRENT_LIST_DIR}/.. ABSOLUTE)
@@ -107,24 +108,21 @@ target_link_libraries(pda PRIVATE
 )
 pico_btstack_make_gatt_header(pda PRIVATE ${CMAKE_CURRENT_LIST_DIR}/board/bt/pda_beam.gatt)
 
-# Boards with PSRAM (the board header sets PICO_PSRAM_SIZE_BYTES: Pimoroni Pico Plus 2 W,
-# later Rev 1). The SDK sets the chip up at boot (hardware_psram); reading its ID first
-# means a missing or dead chip is reported instead of faulting. The big, slow buffers go
-# there (hal_pico.c, usb/tusb_config.h): Lua arena 2 MB, framebuffer save area, USB MSC
-# buffer. The Pico 2 W has no PSRAM and keeps them in SRAM.
-if(PICO_PSRAM_SIZE_BYTES)
-    message(STATUS "PSRAM board (${PICO_BOARD}): big buffers in PSRAM")
-    target_compile_definitions(pda PRIVATE
-        PDA_HAS_PSRAM=1
-        PICO_AUTO_DETECT_PSRAM_SIZE=1
-        "PDA_LUA_HEAP_SIZE=(2u*1024u*1024u)"
-    )
-    target_link_libraries(pda PRIVATE hardware_psram)
-    # Only the MSC class driver puts its endpoint buffer in PSRAM (tusb_config.h); the
-    # console's buffers stay in SRAM so the serial port works even if PSRAM fails.
-    set_source_files_properties(${PICO_TINYUSB_PATH}/src/class/msc/msc_device.c
-        PROPERTIES COMPILE_DEFINITIONS PDA_TUSB_MSC_IN_PSRAM=1)
+# PSRAM is required (the board header sets PICO_PSRAM_SIZE_BYTES). The SDK sets the chip
+# up at boot (hardware_psram); reading its ID first means a missing or dead chip is
+# reported instead of faulting. The big buffers live there (hal_pico.c,
+# usb/tusb_config.h): app heap and Lua arena 2 MB each, framebuffer save area, USB MSC
+# buffer.
+if(NOT PICO_PSRAM_SIZE_BYTES)
+    message(FATAL_ERROR "PICO_BOARD=${PICO_BOARD} has no PSRAM; Almanac needs it "
+                        "(use pimoroni_pico_plus2_w_rp2350, the default)")
 endif()
+target_compile_definitions(pda PRIVATE PICO_AUTO_DETECT_PSRAM_SIZE=1)
+target_link_libraries(pda PRIVATE hardware_psram)
+# Only the MSC class driver puts its endpoint buffer in PSRAM (tusb_config.h); the
+# console's buffers stay in SRAM so the serial port works even if PSRAM fails.
+set_source_files_properties(${PICO_TINYUSB_PATH}/src/class/msc/msc_device.c
+    PROPERTIES COMPILE_DEFINITIONS PDA_TUSB_MSC_IN_PSRAM=1)
 
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)
 pico_enable_stdio_usb(pda 0) # board/usb_pico.c has its own CDC stdio driver

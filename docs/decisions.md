@@ -713,3 +713,28 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Untested on hardware** until a Pico Plus 2 W arrives. Check then: `status` shows
   "PSRAM present, 8 MB", a Lua app runs, menus restore, and a USB copy reaches the target
   speed (the 16 KB MSC buffer now passes through the XIP cache).
+
+## 2026-11-24 — Pico 2 W dropped; app heap in PSRAM
+
+- **Pico 2 W no longer supported** (user): it has no PSRAM and won't be useful once the
+  Pico Plus 2 W arrives. PSRAM is now required: the firmware build defaults to
+  `pimoroni_pico_plus2_w_rp2350` and refuses a board header without PSRAM. The
+  "no PSRAM" code paths are gone; the fallbacks for a *dead* PSRAM chip stay.
+- **Rev 0 uses a Pimoroni Pico Plus 2 W module** instead of a Pico 2 W (user). To check
+  before the schematic: footprint, height, which GPIOs it breaks out, and that its radio
+  is an RM2 (BTstack license, `docs/licensing.md`). Parts list and cost estimate
+  (`docs/Pico_PDA_Parts_List.xlsx`) still show the Pico 2 W.
+- **Moving apps' static RAM onto the app heap is dropped** (user): it only helped the
+  Pico 2 W, and Date Book and Address would have lost record room.
+- **App heap: 48 KB SRAM → 2 MB PSRAM** (`hal_app_heap()`, user). Date Book and Address
+  load every record into what is left of it, so they were limited to ~184 events /
+  ~169 contacts (then read-only, never overwritten). Measured in the simulator with
+  typical records: now ~9,300 events (a ~2.5 MB .ics) and ~8,500 contacts.
+- Memory now: ~220 KB of static SRAM free; PSRAM holds app heap 2 MB, Lua arena 2 MB,
+  save area 28.8 KB, USB MSC buffer 16 KB (~4 of 8 MB).
+- To check on hardware: opening Date Book with a large calendar (the whole file is read,
+  and `os_app_alloc()` zeroes the record pool, up to 2 MB of PSRAM writes), and list
+  scrolling speed with records in PSRAM sharing the XIP cache with code.
+- **Later (user):** Date Book and Address read records from the card, keeping only an
+  index in RAM, for no practical limit and fast opening (Date Book, Address, Find,
+  beaming, phone sync). CLAUDE.md §7 planned item 2.

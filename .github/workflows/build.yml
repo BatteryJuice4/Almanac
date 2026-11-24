@@ -31,17 +31,11 @@ jobs:
           libusb-1.0-0-dev pkg-config
       - name: Fetch pinned SDK + FreeRTOS
         run: tools/bootstrap.sh
-      - name: Build firmware (pico2_w)
-        run: cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
-      - name: Build firmware (Pico Plus 2 W, PSRAM)
-        run: >
-          cmake -S firmware -B build-plus2 -G Ninja -DPICO_BOARD=pimoroni_pico_plus2_w_rp2350
-          && cmake --build build-plus2
+      - name: Build firmware (Pimoroni Pico Plus 2 W, the default board)
+        run: cmake -S firmware -B build -G Ninja && cmake --build build
       - uses: actions/upload-artifact@v4
         with:
           name: pda-firmware
           path: |
             build/pda.uf2
             build/pda.elf
-            build-plus2/pda.uf2
-            build-plus2/pda.elf

@@ -9,8 +9,8 @@
  * (byte offsets into the file). The text size (standard or small) is a setting,
  * "reader.small".
  *
- * SRAM is tight on the Pico 2 W: the forms are const templates copied to the app heap at
- * start, and everything else lives there too.
+ * The forms are const templates copied to the app heap at start, and everything else
+ * lives there too (SRAM was tight when it was written; the pattern still saves SRAM).
  */
 #include "apps/reader/reader.h"
 

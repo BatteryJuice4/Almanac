@@ -85,22 +85,18 @@ static const uint8_t s_config[CONFIG_LEN] = {
     TUD_MSC_DESCRIPTOR(ITF_MSC, STR_MSC, EP_MSC_OUT, EP_MSC_IN, 64),
 };
 
-/* PSRAM boards whose PSRAM failed: the MSC buffer is in PSRAM (usb/tusb_config.h), so the
- * drive is left out and the console and reset interface still work. */
+/* If the PSRAM failed: the MSC buffer is in PSRAM (usb/tusb_config.h), so the drive is
+ * left out and the console and reset interface still work. */
 static const uint8_t s_config_no_msc[CONFIG_NO_MSC_LEN] = {
     TUD_CONFIG_DESCRIPTOR(1, ITF_MSC, 0, CONFIG_NO_MSC_LEN, 0, 250),
     TUD_CDC_DESCRIPTOR(ITF_CDC, STR_CDC, EP_CDC_NOTIF, 8, EP_CDC_OUT, EP_CDC_IN, 64),
     TUD_RPI_RESET_DESCRIPTOR(ITF_RESET, STR_RESET),
 };
 
-/* True if the drive can be offered: always without PSRAM, else only if PSRAM works. */
+/* True if the drive can be offered: its buffer is in PSRAM. */
 static bool msc_usable(void)
 {
-#if PDA_HAS_PSRAM
     return board_psram_ok();
-#else
-    return true;
-#endif
 }
 
 static char s_serial[PICO_UNIQUE_BOARD_ID_SIZE_BYTES * 2 + 1];
@@ -207,7 +203,7 @@ void tud_umount_cb(void)
 void tud_suspend_cb(bool remote_wakeup_en)
 {
     (void)remote_wakeup_en;
-    /* Unplugged (the Pico 2 W cannot see VBUS) or the computer went to sleep. */
+    /* Unplugged (VBUS is not read: it sits on the radio chip) or the computer slept. */
     if (s_host) {
         s_host = false;
         post(HAL_USB_GONE);

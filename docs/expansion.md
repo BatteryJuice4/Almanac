@@ -6,7 +6,7 @@ The first module is the Meshtastic radio (`docs/meshtastic.md`, later in Phase 8
 
 ## Connector signals
 
-| Signal | Rev 0 (Pico 2 W) | Notes |
+| Signal | Rev 0 (Pico Plus 2 W) | Notes |
 |---|---|---|
 | GND | | at least two pins |
 | VBAT | battery | unswitched, for modules with their own regulator; the module must draw nothing from it while EXP_3V3 is off |

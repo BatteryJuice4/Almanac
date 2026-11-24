@@ -1,7 +1,8 @@
 /*
  * board_probe.c — find out which peripherals are attached.
  *
- * On a bare Pico 2 W everything is missing; that is expected and must not stop boot.
+ * On a bare Pico Plus 2 W everything but the PSRAM is missing; that is expected and must
+ * not stop boot.
  * I2C pins get internal pull-ups only while probing, then return to high-Z (power rule 5).
  */
 #include <stdio.h>
@@ -24,11 +25,7 @@ static board_dev_t s_devs[] = {
     {"keypad (TCA8418)", BOARD_DEV_MISSING, "I2C 0x34"},
     {"RTC (RV-3032-C7)", BOARD_DEV_MISSING, "I2C 0x51; time counts from boot"},
     {"expansion ID EEPROM", BOARD_DEV_MISSING, "I2C 0x50"},
-#if PDA_HAS_PSRAM
-    {"PSRAM (APS6404L)", BOARD_DEV_MISSING, "no ID at boot; Lua apps, USB drive off"},
-#else
-    {"PSRAM (APS6404L)", BOARD_DEV_NOT_FITTED, "this board has none (Pico 2 W)"},
-#endif
+    {"PSRAM (APS6404L)", BOARD_DEV_MISSING, "no ID at boot; apps and USB drive off"},
     {"microSD", BOARD_DEV_MISSING, "driver in Phase 4"},
     {"battery divider", BOARD_DEV_MISSING, "driver in Phase 1"},
 };
@@ -107,7 +104,6 @@ static void probe_i2c(void)
 int board_probe_all(void)
 {
     probe_i2c();
-#if PDA_HAS_PSRAM
     /* The SDK read the chip's ID during boot (hardware_psram). */
     if (board_psram_ok()) {
         static char note[32];
@@ -116,7 +112,6 @@ int board_probe_all(void)
         s_devs[DEV_PSRAM].status = BOARD_DEV_PRESENT;
         s_devs[DEV_PSRAM].note = note;
     }
-#endif
 
     int missing = 0;
     for (int i = 0; i < DEV_COUNT; i++) {

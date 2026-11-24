@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Flash build/pda.uf2 to a connected Pico 2 W and open its USB serial console.
+# Flash build/pda.uf2 to a connected board (Pico Plus 2 W) and open its USB serial console.
 #   tools/flash.sh            flash, then attach to /dev/ttyACM0
 #   tools/flash.sh --no-term  flash only
 # If the board is running our firmware, picotool -f reboots it into BOOTSEL first;

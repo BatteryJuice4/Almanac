@@ -1,5 +1,5 @@
 /*
- * main.c — firmware entry point (RP2350 / Pico 2 W).
+ * main.c — firmware entry point (RP2350B: Pimoroni Pico Plus 2 W, later Rev 1).
  *
  * Boot order: HAL + stdio, then FreeRTOS tasks; the UI task first waits briefly for a
  * serial terminal, logs the boot (Pstate wake check, device probe), then runs the OS:

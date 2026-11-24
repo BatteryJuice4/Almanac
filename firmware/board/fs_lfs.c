@@ -37,7 +37,7 @@
 #define TAG "fs"
 
 #ifndef PDA_FS_SIZE
-#define PDA_FS_SIZE (1024u * 1024u) /* Pico 2 W has 4 MB; Rev 1 (16 MB) can grow this */
+#define PDA_FS_SIZE (1024u * 1024u) /* of 16 MB (Pico Plus 2 W, Rev 1); can grow */
 #endif
 #define FS_OFFSET (PICO_FLASH_SIZE_BYTES - PDA_FS_SIZE)
 

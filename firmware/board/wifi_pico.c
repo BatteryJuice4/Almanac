@@ -11,7 +11,7 @@
  * Bluetooth (radio.h): Wi-Fi off while Bluetooth is on only takes the Wi-Fi interface
  * down. Deep sleep calls wifi_pico_sleep_off() first (pwr_pstate.c), which turns both
  * off: Pstate cuts the radio's SPI and its task's core. Its pins (GP23 WL_ON, GP24 data, GP25 CS,
- * GP29 clock) are fixed by the Pico 2 W.
+ * GP29 clock) are the Pico 2 W's, kept by the Pico Plus 2 W and Rev 1.
  *
  * Lost connection: lwIP's link callback (LWIP_NETIF_LINK_CALLBACK) queues a check; if the
  * chip confirms the link is gone the state drops to READY and the task rejoins the same

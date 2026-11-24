@@ -2,7 +2,7 @@
  * btstack_config.h — BTstack settings for Bluetooth Low Energy (board/bt_pico.c).
  *
  * BLE only. Two connections: a keyboard, plus one beam (a short connection). Small
- * buffers: SRAM is the tight resource on the Pico 2 W (docs/decisions.md). Classic
+ * buffers: they sit in SRAM, which is kept for fast data (docs/decisions.md). Classic
  * Bluetooth is left out until a feature needs it.
  */
 #ifndef PDA_BTSTACK_CONFIG_H

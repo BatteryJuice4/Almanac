@@ -387,10 +387,16 @@ void hal_bt_link_reply(int len);
 /* ---- App memory ------------------------------------------------------------------------ */
 
 /*
- * The arena Lua apps run in (lua/lua_heap.h), reused by each app in turn. Boards with
- * PSRAM (Pico Plus 2 W, Rev 1) give 2 MB of it; boards without give what SRAM they can
- * spare (the Pico 2 W: 128 KB). Never NULL, but *size is 0 if the board's PSRAM failed:
- * then the memory must not be touched.
+ * The app heap behind os_app_alloc() (os.h): 2 MB of PSRAM on the device, as much in the
+ * simulator. 8-byte aligned. Never NULL, but *size is 0 if the board's PSRAM failed: then
+ * the memory must not be touched.
+ */
+void *hal_app_heap(size_t *size);
+
+/*
+ * The arena Lua apps run in (lua/lua_heap.h), reused by each app in turn: 2 MB of PSRAM.
+ * Never NULL, but *size is 0 if the board's PSRAM failed: then the memory must not be
+ * touched.
  */
 void *hal_lua_arena(size_t *size);
 

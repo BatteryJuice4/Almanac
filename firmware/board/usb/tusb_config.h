@@ -27,7 +27,7 @@
 /* 16 KB per read/write callback: one multi-block SD transfer (usb_pico.c, speed). */
 #define CFG_TUD_MSC_EP_BUFSIZE 16384
 
-/* PSRAM boards: the MSC buffer lives in PSRAM. CMake defines PDA_TUSB_MSC_IN_PSRAM for
+/* The MSC buffer lives in PSRAM. CMake defines PDA_TUSB_MSC_IN_PSRAM for
  * msc_device.c only, so no other TinyUSB buffer moves. TinyUSB's RP2 driver copies it to
  * the USB controller's own RAM with the CPU, so PSRAM is fine here. Without working
  * PSRAM, usb_pico.c leaves the drive out of the descriptors so this is never touched. */

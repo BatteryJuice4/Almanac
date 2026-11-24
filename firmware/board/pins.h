@@ -1,12 +1,14 @@
 /*
  * pins.h — the single source of truth for GPIO assignments.
  *
- * STATUS: PROVISIONAL. Only the pins needed for breadboard bring-up on the bare Pico 2 W
- * are assigned (I2C probing, microSD, IR). The full map is decided with the Rev 0 schematic, and
- * any change here must be made together with the schematic (CLAUDE.md §10 rule 6).
+ * STATUS: PROVISIONAL. Only the pins needed for breadboard bring-up on the bare
+ * Pico Plus 2 W are assigned (I2C probing, microSD, IR). The full map is decided with the
+ * Rev 0 schematic, and any change here must be made together with the schematic
+ * (CLAUDE.md §10 rule 6).
  *
- * Pico 2 W reserved pins (do not assign): GP23, GP24, GP25, GP29 are used by the
- * CYW43439 radio (WL_ON, data, CS, clock). The onboard LED is on the radio, not a GPIO.
+ * Reserved pins (do not assign): GP23, GP24, GP25, GP29 are used by the RM2 / CYW43439
+ * radio (WL_ON, data, CS, clock), as on the Pico 2 W. The Pico Plus 2 W also uses GP47
+ * for the PSRAM chip select and GP45 for its user button.
  *
  * Rev 1 (RP2350B + RM2 module, decided 2026-11-21): the RM2 is wired to the same pins,
  * GPIO23 WL_ON, GPIO24 data (also host-wake IRQ), GPIO25 CS, GPIO29 clock, so the SDK's

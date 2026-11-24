@@ -1,7 +1,7 @@
 /*
  * lwipopts.h — lwIP settings for the Wi-Fi (board/wifi_pico.c): FreeRTOS (NO_SYS = 0),
  * IPv4, DHCP, DNS, UDP/TCP for SNTP and later apps. Pools are kept small: Wi-Fi is used
- * briefly, and SRAM is tight on the Pico 2 W (see the size report after each build).
+ * briefly, and its pools sit in SRAM (see the size report after each build).
  * Based on the option set the pico-examples use with pico_cyw43_arch_lwip_sys_freertos.
  */
 #ifndef PDA_LWIPOPTS_H

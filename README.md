@@ -14,8 +14,8 @@ cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
 ./build-sim/pda-sim
 ctest --test-dir build-sim
 
-# Firmware for a Pico 2 W (needs arm-none-eabi-gcc + newlib)
-cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
+# Firmware for a Pimoroni Pico Plus 2 W, the default board (needs arm-none-eabi-gcc + newlib)
+cmake -S firmware -B build -G Ninja && cmake --build build
 tools/flash.sh                           # picotool load + serial console
 ```
 

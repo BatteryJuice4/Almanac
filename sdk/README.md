@@ -189,8 +189,8 @@ the reason, and the device returns to the launcher, if it:
 - raises an error that it does not catch (the first line of the message is shown; the
   full traceback goes to the log);
 - runs for more than **5 seconds** without returning to the OS ("not responding");
-- uses more memory than the app heap: **2 MB** on the device (in PSRAM), 128 KB on the
-  bare Pico 2 W prototype, 2 MB in the simulator (`--lua-heap KB` to change);
+- uses more memory than the app heap: **2 MB** on the device (in PSRAM) and in the
+  simulator (`--lua-heap KB` to try less);
 - recurses too deeply (about 10,000 Lua levels, or 50 nested calls through C functions
   such as `pcall`, `string.gsub` callbacks or coroutines).
 

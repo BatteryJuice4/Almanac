@@ -92,10 +92,9 @@ void os_activity(void);
 /*
  * App heap: working memory for the running app, all released when it stops. There is no
  * free(); a mark/release pair returns temporary buffers. Allocations are 8-byte aligned
- * and zeroed. Returns NULL (and logs) when the heap is full. SRAM for now; it moves to
- * PSRAM on boards that have it.
+ * and zeroed. Returns NULL (and logs) when the heap is full. 2 MB of PSRAM
+ * (hal_app_heap()); Date Book and Address fill what is left with records.
  */
-#define OS_APP_HEAP_SIZE (48u * 1024u)
 void *os_app_alloc(size_t size);
 size_t os_app_heap_mark(void);
 void os_app_heap_release(size_t mark);

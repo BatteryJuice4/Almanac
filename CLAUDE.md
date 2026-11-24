@@ -33,7 +33,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 
 | Block | Part | Notes |
 |---|---|---|
-| MCU | Rev 0: Pico 2 W module (RP2350A). Rev 1: RP2350B | Dual Cortex-M33 @ 150 MHz, 520 KB SRAM |
+| MCU | Rev 0: Pimoroni Pico Plus 2 W module (RP2350B + 16 MB flash + 8 MB PSRAM + RM2). Rev 1: RP2350B | Dual Cortex-M33 @ 150 MHz, 520 KB SRAM |
 | Flash | W25Q128JV, 16 MB QSPI | Firmware, built-in apps, Lua apps, data |
 | PSRAM | APS6404L, 8 MB QSPI | Screen buffers, Lua heap, app loading |
 | Wi-Fi/BT | Raspberry Pi RM2 (CYW43439) | Power-gated; off unless an app needs it |
@@ -166,9 +166,8 @@ cmake -S sim -B build-sim -G Ninja && cmake --build build-sim && ./build-sim/pda
 ctest --test-dir build-sim --output-on-failure
 
 # Firmware (prints arm-none-eabi-size after every build)
-cmake -S firmware -B build -G Ninja -DPICO_BOARD=pico2_w && cmake --build build
-# PSRAM test board for Rev 1 (Lua arena, save area, USB MSC buffer in PSRAM)
-cmake -S firmware -B build-plus2 -G Ninja -DPICO_BOARD=pimoroni_pico_plus2_w_rp2350 && cmake --build build-plus2
+# Default board: Pimoroni Pico Plus 2 W (pimoroni_pico_plus2_w_rp2350). PSRAM is required.
+cmake -S firmware -B build -G Ninja && cmake --build build
 tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial console on /dev/ttyACM0
 ```
 
@@ -184,8 +183,9 @@ font and widget; screenshot tests drive it.
 
 ## 5a. Testing without the final hardware
 
-Until the project's parts are bought, all testing uses two free tools: the **SDL desktop
-simulator** and the user's existing **Raspberry Pi Pico 2 W** (bare board, no peripherals).
+Until the project's parts are bought, all testing uses the **SDL desktop simulator** and a
+**Pimoroni Pico Plus 2 W** (bare board, no peripherals; the test board since 2026-11-24).
+The plain Pico 2 W is **no longer supported** (no PSRAM; user, 2026-11-24).
 Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not add it.
 
 ### SDL desktop simulator (`sim/`)
@@ -215,7 +215,7 @@ Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not a
 - **Unit tests** for non-UI logic (event queue, settings, `.ics`/`.vcf` parsing, Graffiti
   recognizer, Meshtastic bridge protocol) run with `ctest` on the host.
 
-### Bare Pico 2 W
+### Bare Pico Plus 2 W
 Use it for everything that must run on the real chip but needs no external parts:
 - Firmware builds, boots, and flashes with `picotool`; UF2 update flow.
 - FreeRTOS on **both cores** (the simulator can't prove SMP behavior).
@@ -224,10 +224,12 @@ Use it for everything that must run on the real chip but needs no external parts
 - PIO programs (IR carrier, button scanning) checked on a GPIO, with an LED if available.
 - Sleep/wake: enter Pstate, wake from BOOTSEL/GPIO or the always-on timer, confirm
   retained-RAM state survives. Current readings are rough here (the board's own regulator
-  and LED add draw); record them in `docs/power-log.md` as "bare Pico 2 W baseline."
-- Flash/RAM usage with `arm-none-eabi-size` after every firmware build.
+  and LED add draw); record them in `docs/power-log.md` as "bare Pico Plus 2 W baseline."
+- PSRAM: `status` on the console shows it found (8 MB); app heap, Lua arena, USB drive.
+- Flash/RAM usage with `arm-none-eabi-size` after every firmware build (its `bss` counts
+  PSRAM too; SRAM ends at the `__end__` symbol).
 
-The firmware must build and boot on the bare Pico 2 W **with no peripherals attached**:
+The firmware must build and boot on the bare Pico Plus 2 W **with no peripherals attached**:
 drivers for missing devices fail gracefully, log a warning over USB serial, and the OS
 falls back to a serial-only test mode instead of crashing.
 
@@ -248,7 +250,7 @@ headers.
 1. **Simulator first.** All UI, widget, app, and Lua work is built and verified in `sim/`
    before touching hardware. After any UI change, render a headless screenshot and look at
    it before calling the task done. Anything that must run on the real chip is checked on
-   the bare Pico 2 W (§5a).
+   the bare Pico Plus 2 W (§5a).
 2. **Until the parts arrive,** phases may overlap: Phases 3, 4, and 6 can proceed in the
    simulator while Phase 1 and 2 hardware tasks wait for parts. Hardware-dependent "done
    when" checks stay unchecked until verified on real parts.
@@ -279,32 +281,33 @@ Each phase lists what "done" means. Check boxes as they are completed.
 ### Current focus (agreed with the user 2026-11-22) — start here after a restart
 Phases 0–8 are done in the simulator as far as they can go without the parts (their
 hardware checks wait for the parts). Phase 4c (OS gaps) and Phase 4d (six new apps) are
-done in the simulator. **Next, in this order (user, 2026-11-22):**
+done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-24):**
 1. ~~Planned item 1 below:~~ the Pico Plus 2 W / Rev 1 build with PSRAM. **Done
-   2026-11-24** (untested on hardware).
-2. **Planned item 2 below (next):** built-in apps' static RAM onto the app heap.
-3. **Phase 11: desktop companion app**, starting with the record IDs for contacts and
-   to-dos (§8.4, already approved by the user 2026-11-22).
+   2026-11-24** (untested on hardware), then the app heap moved to PSRAM too.
+2. **Phase 11: desktop companion app** (next), starting with the record IDs for contacts
+   and to-dos (§8.4, already approved by the user 2026-11-22).
+3. **Planned item 2 below:** Date Book and Address read records from the card (later).
 Planned item 3 (optional apps from the card) waits for the app store, later.
-**Targets (user, 2026-11-22):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both have
-8 MB PSRAM and the RM2 radio on the same pins; the W chosen 2026-11-24). The bare
-Pico 2 W is only a smoke-test board now; its static SRAM is full (under 1 KB left), so new code keeps its state on the app heap (const form templates
-copied there at start, as in `apps/expense` and `apps/reader`).
+**Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
+have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
+The plain Pico 2 W is dropped. Memory: ~220 KB of static SRAM free; PSRAM holds the
+2 MB app heap, the 2 MB Lua arena, the save area and the USB MSC buffer (~4 of 8 MB).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
-**Planned (agreed with the user 2026-11-22); items 1 and 2 are next, see above:**
+**Planned (agreed with the user 2026-11-22, updated 2026-11-24):**
 1. **Pico Plus 2 / Rev 1 build with PSRAM:** a board config that sets up the 8 MB PSRAM and
    moves the big, slow buffers there: Lua arena (128 KB → the planned 2 MB), USB MSC buffer
    (16 KB), framebuffer save area (28.8 KB). Frees ~170 KB SRAM. Written now, checked when
    a board arrives (untested on hardware until then). **Done 2026-11-24:** SDK
-   `hardware_psram` with ID check, `PDA_HAS_PSRAM` for any board header with PSRAM,
-   ~172 KB SRAM free on the Pico Plus 2 W, graceful fallbacks if PSRAM fails, CI job
-   (`docs/decisions.md` 2026-11-24).
-2. **Apps' static RAM onto the app heap:** built-in apps hold 34.6 KB of static SRAM
-   (`dbk_db.c` 6 KB, `launcher_pkg.c` 4 KB, `ir.c` 3.7 KB, `mesh.c` 3 KB, ...). Move what
-   is only needed while an app runs to the app heap (const form templates copied at start,
-   as in `apps/expense`); keep what background services need (alarms, mesh, IR) static.
-   Gives the Pico 2 W smoke-test build headroom back.
+   `hardware_psram` with ID check, PSRAM required, graceful fallbacks if it fails, and
+   the app heap moved to PSRAM at 2 MB (48 KB before): Date Book holds ~9,300 events and
+   Address ~8,500 contacts instead of ~184 / ~169 (`docs/decisions.md` 2026-11-24).
+   *(The old item 2, moving apps' static RAM onto the app heap, was dropped 2026-11-24:
+   it only helped the Pico 2 W.)*
+2. **Date Book and Address read records from the card (user, 2026-11-24; later):** keep
+   only an index in RAM and read records from the card when needed, so there is no
+   practical limit and the apps open fast even with huge files. Touches Date Book,
+   Address, Find, beaming and phone sync. Builds on the 2 MB heap; not started.
 3. **Optional apps from the card (later, with an app store):** core apps (Date Book,
    Address, To Do, Memo, Calc, Clock, Settings, Security, beaming, launcher) stay built
    in. Games, Units and Tiles (already Lua), and later Expenses, Reader, IR Remote, Mesh
@@ -317,17 +320,17 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       (CI workflow written in `.github/workflows/build.yml`; not yet run — no remote.)
 - [x] SDL simulator per §5a: 240×400 palette framebuffer window, mouse-as-stylus,
       keyboard buttons, headless mode with scripted input and screenshots.
-- [ ] Firmware boots on the **bare Pico 2 W** with no peripherals, enters serial-only
+- [ ] Firmware boots on the **bare Pico Plus 2 W** with no peripherals, enters serial-only
       test mode, and logs which devices are missing. (Code done and builds; needs a run
       on the board.)
-- [ ] Bare Pico 2 W smoke tests: both cores running FreeRTOS tasks, USB serial logging,
+- [ ] Bare Pico Plus 2 W smoke tests: both cores running FreeRTOS tasks, USB serial logging,
       Pstate sleep and wake from BOOTSEL or the always-on timer. (Code done: heartbeat
       tasks on each core, console `sleep <ms>`; needs a run on the board.)
 - **Done when:** both targets build from a clean clone; the sim draws a test pattern in
-  mono and color and saves a headless screenshot; the bare Pico 2 W boots, reports both
+  mono and color and saves a headless screenshot; the bare Pico Plus 2 W boots, reports both
   cores alive over USB serial, and survives a sleep/wake cycle.
 
-### Phase 1 — Breadboard bring-up (Pico 2 W + breakouts)
+### Phase 1 — Breadboard bring-up (Pico Plus 2 W + breakouts)
 - [ ] JDI memory-in-pixel LCD driver (SPI, VCOM toggle, 8-color and mono modes,
       partial line updates). Verify the command format against the LPM027M128C spec sheet.
 - [ ] TSC2007 touch driver + calibration routine.
@@ -442,7 +445,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
   receive; unplugging is handled gracefully.
 
 ### Phase 9 — Custom hardware (see §10 for the PCB workflow)
-- [ ] **Rev 0 carrier board:** Pico 2 W soldered on as a module, plus all peripherals.
+- [ ] **Rev 0 carrier board:** Pico Plus 2 W soldered on as a module, plus all peripherals.
 - [ ] Enclosure modeled around the Rev 0 KiCad STEP export; 3D-printed test fits.
 - [ ] Bring-up on Rev 0; re-measure power.
 - [ ] **Rev 1 main board:** bare RP2350 + RM2 + flash + PSRAM, 4-layer.
@@ -468,7 +471,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       incl. a snooze, kept in retained RAM), Settings ▸ Auto-off, `OS_APP_STAY_AWAKE`,
       `tests/ui/autooff.txt`, script `power state on|off`. **Board:** `hal_power_can_off()`
       returns false until the wake pins (PENIRQ, keypad INT, RTC INT) are in `pins.h` and
-      set up as powman wake sources, so the bare Pico 2 W stays on.)
+      set up as powman wake sources, so a bare board stays on.)
 - [x] **Private records**: a password in Settings; mark memos/contacts/events/to-dos
       private; Show / Hide / Mask private records.
       (Done 2026-11-22 in the simulator, file formats agreed with the user: `os/priv.c`,
@@ -476,7 +479,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       Settings row), "Private" check box in each edit screen, masked/hidden rows, Find
       skips them, `ui_prompt_secret()`, `tests/ui/private.txt`, `tests/unit/test_priv.c`.)
 - **Done when:** each has screenshot tests in mono and color, and Find + auto-off work
-  on the bare Pico 2 W where possible.
+  on the bare Pico Plus 2 W where possible.
 
 ### Phase 4d — More built-in and Lua apps (original designs only, §9)
 - [x] Sketch Pad: freehand drawing notes with the stylus, saved as images on the card.
@@ -545,20 +548,24 @@ Record the outcome in `docs/decisions.md` when resolved.
 Resolved:
 - Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user
   toggle. Same size/resolution as the Sharp LS027B7DH01, which remains a mono fallback.
-- Rev 1 MCU is **RP2350B** (direct-GPIO buttons). Rev 0 keeps the TCA8418 because the
-  Pico 2 W lacks free GPIO.
+- Rev 1 MCU is **RP2350B** (direct-GPIO buttons). Rev 0 keeps the TCA8418 because its
+  module (Pico Plus 2 W since 2026-11-24) breaks out few free GPIOs; check its pinout
+  before the schematic.
+- Every board has **PSRAM**; the plain Pico 2 W is no longer supported (2026-11-24).
 - Charger is **BQ25185** (keeps run-from-USB while charging); TP4056 load-sharing circuit
   is the fallback.
 - Fuel gauge replaced by a gated ADC divider.
 - Brightness/contrast control is a **thumbwheel potentiometer read by firmware**, not an
   analog control in the display or LED circuit (a permanently powered divider would
   exceed the sleep budget, and the chosen displays don't take an analog contrast voltage).
-- Lua is **5.4.7** with a 2 MB app heap in PSRAM (128 KB SRAM on the bare Pico 2 W);
+- Lua is **5.4.7** with a 2 MB arena in PSRAM;
   sandbox and limits in `docs/decisions.md` (2026-11-20).
 - Rev 1 keeps the **RM2 radio module** (not a bare CYW43439): the SDK's BTstack license
   covers only Pico W / Pico 2 W / RM2 products, and the RM2 is pre-certified (2026-11-20).
+  Rev 0's Pico Plus 2 W carries an RM2 (confirm on Pimoroni's spec sheet).
 - Meshtastic's GPL code stays **on the module**; the PDA uses our own UART protocol
-  (2026-11-21). Rev 1 wires the RM2 to the Pico 2 W's radio pins (GPIO23/24/25/29).
+  (2026-11-21). Rev 1 wires the RM2 to the same radio pins as the Pico Plus 2 W
+  (GPIO23/24/25/29).
 - RTC is **RV-3032-C7** (temperature-compensated). PCF8563 rejected for drift
   (~1 min/month); accuracy outranks the ~$3 cost difference.
 
@@ -592,9 +599,9 @@ Resolved:
 - Edit KiCad files directly and verify with `kicad-cli`. Do not rely on MCP editing tools.
 
 ### Two-revision plan
-- **Rev 0 — carrier board (2-layer OK).** A Pico 2 W is soldered on as a module
-  (castellated pads), so the RP2350 power, flash, crystal, USB, and radio layout are
-  already proven. The carrier holds the display connector, touch, TCA8418 keypad, RTC,
+- **Rev 0 — carrier board (2-layer OK).** A Pimoroni Pico Plus 2 W is soldered on as a
+  module (castellated pads; check its footprint and height first), so the RP2350 power,
+  flash, PSRAM, crystal, USB, and radio layout are already proven. The carrier holds the display connector, touch, TCA8418 keypad, RTC,
   charger, buck-boost, battery divider, microSD, IR, buzzer, vibration motor, and
   expansion connector.
   Purpose: validate the peripheral circuits, power gating, sleep current, and enclosure.

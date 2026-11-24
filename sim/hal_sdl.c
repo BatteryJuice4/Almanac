@@ -119,6 +119,13 @@ static int64_t host_utc_seconds(void)
     return (int64_t)time(NULL);
 }
 
+void *hal_app_heap(size_t *size)
+{
+    static uint64_t heap[2u * 1024u * 1024u / 8u]; /* the device's 2 MB of PSRAM */
+    *size = sizeof(heap);
+    return heap;
+}
+
 void *hal_ui_save_area(size_t *size)
 {
     static uint8_t area[UI_APP_AREA_H * UI_FB_WIDTH / 2];

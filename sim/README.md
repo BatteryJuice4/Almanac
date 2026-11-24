@@ -48,7 +48,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--clean-data` | Empty the storage root first (a fresh device). ctest uses this, with one folder per test. |
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
-| `--lua-heap KB` | Lua app heap size (default 2048, the final board's; the bare Pico 2 W has 128) |
+| `--lua-heap KB` | Lua app heap size (default 2048, as on the device) |
 | `--power-log FILE` | Log every simulated idle wait and turning off as `<ms> sleep\|wake\|off\|on <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 

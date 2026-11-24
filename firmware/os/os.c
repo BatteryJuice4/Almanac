@@ -35,15 +35,28 @@ static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many re
 static uint64_t s_last_input;       /* hal_time_ms() of the last pen or key event */
 static bool s_off;                  /* turning off once the app has stopped */
 
-static uint8_t s_app_heap[OS_APP_HEAP_SIZE] __attribute__((aligned(8)));
+static uint8_t *s_app_heap; /* hal_app_heap(), fetched on first use */
+static size_t s_app_heap_size;
 static size_t s_app_heap_used;
+
+static size_t app_heap_size(void)
+{
+    if (!s_app_heap) {
+        s_app_heap = hal_app_heap(&s_app_heap_size);
+        if (!s_app_heap_size) {
+            LOG_E(TAG, "no app heap (PSRAM not working)");
+        }
+    }
+    return s_app_heap_size;
+}
 
 void *os_app_alloc(size_t size)
 {
     size = (size + 7u) & ~(size_t)7u;
-    if (size > OS_APP_HEAP_SIZE - s_app_heap_used) {
+    size_t total = app_heap_size();
+    if (size > total - s_app_heap_used) {
         LOG_E(TAG, "app heap full: %u bytes wanted, %u free", (unsigned)size,
-              (unsigned)(OS_APP_HEAP_SIZE - s_app_heap_used));
+              (unsigned)(total - s_app_heap_used));
         return NULL;
     }
     void *p = s_app_heap + s_app_heap_used;
@@ -66,7 +79,7 @@ void os_app_heap_release(size_t mark)
 
 size_t os_app_heap_free(void)
 {
-    return OS_APP_HEAP_SIZE - s_app_heap_used;
+    return app_heap_size() - s_app_heap_used;
 }
 
 static void request_stop(void)

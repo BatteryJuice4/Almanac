@@ -1,7 +1,7 @@
 # Firmware updates and USB sync
 
 UNTESTED ON HARDWARE: this describes how the firmware is built to behave. Check it on
-the bare Pico 2 W (or a Rev 0 board) before relying on it.
+a bare Pico Plus 2 W (or a Rev 0 board) before relying on it.
 
 ## Updating the firmware (UF2)
 
@@ -25,7 +25,7 @@ Copying a `.uf2` file onto it writes the firmware and reboots.
 
 Your memos, calendar, contacts, to-dos and installed apps are on the microSD card, which
 a firmware update never touches. Internal flash holds only the firmware (at the bottom)
-and the OS settings (LittleFS `/flash`, the top 1 MB on the Pico 2 W, 4 MB on Rev 1). A
+and the OS settings (LittleFS `/flash`, the top 1 MB of the 16 MB flash). A
 UF2 file only rewrites the blocks it contains, so settings survive too. If a firmware
 image ever grows into `/flash`, the firmware refuses to mount it and logs
 `firmware ... overlaps the file systems` instead of corrupting it. Erasing the whole chip
