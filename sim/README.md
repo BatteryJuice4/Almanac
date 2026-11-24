@@ -40,6 +40,8 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--screenshot FILE` | Save the panel as PNG on exit. |
 | `--app NAME` | First app to run (default `launcher`; names in `firmware/apps/apps.c`). |
 | `--color` | Start in color mode (default: the saved Settings choice, mono on a fresh device). |
+| `--true-size` | Show the panel at its real size (the 2.7" JDI panel: 35.3 mm wide × 58.8 mm tall in portrait), smoothed. Needs your monitor's pixels per inch: pass `--ppi N` (SDL's own guess is often wrong). Check with a ruler. |
+| `--ppi N` | Your monitor's pixels per inch, for `--true-size`: its width in pixels ÷ its width in inches |
 | `--zoom N` | Window scale, fractions allowed (`1.5`). Default 2, or smaller so the window fits the screen. The window can also be resized; the panel scales with it. |
 | `--ref-dir DIR` | Reference images for `check` (default `tests/ui/ref`). |
 | `--out-dir DIR` | Where `<name>.actual.png` goes when a `check` fails. |

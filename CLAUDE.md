@@ -544,6 +544,14 @@ Record the outcome in `docs/decisions.md` when resolved.
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; to be built at the start of Phase 11.
+5. **Screen size; maybe two versions (user, 2026-11-24, undecided).** The user may find
+   the 2.7" panel too small (`pda-sim --true-size --ppi N` shows its real size). If so:
+   **version 1** keeps the 2.7" JDI color panel, **version 2** uses the **Sharp
+   LS044Q7DH01** 4.4" mono memory LCD. Known so far: 320 × 240 pixels (portrait
+   240 × 320, *fewer* than the 2.7"'s 240 × 400), viewing area 90.8 × 68.4 mm, ~0.28 mm
+   pixels. So version 2 needs its own screen layout (app area + silkscreen in 320 rows),
+   a bigger enclosure and board outline. Check in its datasheet: interface (Sharp memory
+   LCDs use 3-wire SPI), supply, VCOM, backlight/front-light, price and availability.
 
 Resolved:
 - Display is the **JDI LPM027M128C** 8-color memory-in-pixel LCD, so color can be a user

@@ -13,6 +13,8 @@
 typedef struct {
     bool headless;
     float zoom; /* window scale; 0 = fit the screen (at most 2) */
+    bool true_size; /* --true-size: the panel at its real physical size */
+    float ppi;      /* --ppi: the monitor's pixels per inch (0 = ask SDL) */
     bool verbose;
     const char *script_path;
     const char *screenshot_path; /* written when the sim exits */

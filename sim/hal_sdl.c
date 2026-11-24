@@ -223,6 +223,33 @@ static void update_title(void)
     SDL_SetWindowTitle(s_window, title);
 }
 
+/* The JDI LPM027M128C: 400 x 240 pixels on 58.8 x 35.28 mm, 0.147 mm square pixels
+ * (172.8 ppi; JDI's MIP lineup sheet, confirm with the panel's own datasheet). */
+#define PANEL_PPI     172.8f
+#define PANEL_W_MM    35.28f /* portrait */
+#define PANEL_H_MM    58.8f
+
+static float true_size_zoom(void)
+{
+    float ppi = g_sim.ppi;
+    const char *from = "--ppi";
+    if (ppi <= 0) {
+        float d = 0, h = 0, v = 0;
+        if (SDL_GetDisplayDPI(0, &d, &h, &v) == 0 && v >= 50 && v <= 600) {
+            ppi = v;
+            from = "SDL (often wrong: pass --ppi)";
+        } else {
+            ppi = 96;
+            from = "a guess (pass --ppi)";
+        }
+    }
+    float zoom = ppi / PANEL_PPI;
+    LOG_I(TAG, "true size: monitor %.0f ppi from %s, zoom %.3f", ppi, from, zoom);
+    LOG_I(TAG, "the panel should measure %.1f mm wide x %.1f mm tall; hold a ruler to it",
+          PANEL_W_MM, PANEL_H_MM);
+    return zoom;
+}
+
 bool sim_window_open(void)
 {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
@@ -230,7 +257,9 @@ bool sim_window_open(void)
         return false;
     }
     float zoom = g_sim.zoom;
-    if (zoom <= 0) { /* fit: 2x if it fits, else as large as the screen's usable height allows */
+    if (g_sim.true_size) {
+        zoom = true_size_zoom();
+    } else if (zoom <= 0) { /* fit: 2x if it fits, else as large as the screen's usable height allows */
         SDL_Rect r;
         zoom = 2;
         if (SDL_GetDisplayUsableBounds(0, &r) == 0) {
@@ -240,9 +269,15 @@ bool sim_window_open(void)
     }
     /* Resizable: the panel image scales to the window (SDL_RenderSetLogicalSize), and mouse
      * positions are mapped back to panel pixels. */
+    /* True size: a fixed window (tiling window managers float it rather than stretch it),
+     * smoothed, since the panel's pixels may be smaller than the monitor's. */
+    if (g_sim.true_size) {
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+    }
     s_window = SDL_CreateWindow("Almanac sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                 (int)(HAL_LCD_WIDTH * zoom + 0.5f),
-                                (int)(HAL_LCD_HEIGHT * zoom + 0.5f), SDL_WINDOW_RESIZABLE);
+                                (int)(HAL_LCD_HEIGHT * zoom + 0.5f),
+                                g_sim.true_size ? 0 : SDL_WINDOW_RESIZABLE);
     if (!s_window) {
         LOG_E(TAG, "SDL_CreateWindow: %s", SDL_GetError());
         return false;

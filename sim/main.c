@@ -33,6 +33,8 @@ static void usage(const char *argv0)
         "  --app NAME            first app to run (default launcher)\n"
         "  --color               start in color mode (default: the saved setting)\n"
         "  --zoom N              window scale, e.g. 1.5 (default: 2, or less to fit the screen)\n"
+        "  --true-size           show the panel at its real size (58.8 x 35.3 mm, 2.7\")\n"
+        "  --ppi N               your monitor's pixels per inch, for --true-size\n"
         "  --ref-dir DIR         reference images for 'check' (default %s)\n"
         "  --out-dir DIR         where failing 'check' images go (default .)\n"
         "  --update-refs         'check' overwrites references instead of comparing\n"
@@ -80,6 +82,8 @@ int main(int argc, char **argv)
         {"app", required_argument, 0, 'a'},
         {"color", no_argument, 0, 'c'},
         {"zoom", required_argument, 0, 'z'},
+        {"true-size", no_argument, 0, 'T'},
+        {"ppi", required_argument, 0, 'P'},
         {"ref-dir", required_argument, 0, 'r'},
         {"out-dir", required_argument, 0, 'O'},
         {"update-refs", no_argument, 0, 'U'},
@@ -123,6 +127,16 @@ int main(int argc, char **argv)
             g_sim.zoom = (float)atof(optarg);
             if (g_sim.zoom < 0.5f || g_sim.zoom > 8) {
                 fprintf(stderr, "--zoom: use a number from 0.5 to 8 (e.g. 1.5)\n");
+                return 2;
+            }
+            break;
+        case 'T':
+            g_sim.true_size = true;
+            break;
+        case 'P':
+            g_sim.ppi = (float)atof(optarg);
+            if (g_sim.ppi < 50 || g_sim.ppi > 600) {
+                fprintf(stderr, "--ppi: use your monitor's pixels per inch, e.g. 135\n");
                 return 2;
             }
             break;
