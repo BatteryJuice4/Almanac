@@ -809,3 +809,24 @@ acceptable to them in principle, mono is fine.
   area, pixel pitch and whether the panel has color; a manifest with `"screen": "any"`
   gets the whole app area, other apps 240 × 240. The app area is 240 × 240 on both
   panels today; the rest of the plan is in `docs/display.md`.
+
+## 2026-11-24 — Record limits raised for the 2 MB app heap
+
+The app heap moved to PSRAM (2 MB, was 48 KB), so the limits that only existed to fit
+the old heap went up (user's request). Lists and text that live on the app heap:
+
+| Limit | Before | Now | Heap at the limit |
+|---|---|---|---|
+| Memos listed (`MEMO_MAX`) | 128 | 2,000 | ~146 KB list + 4 KB row map |
+| Memo size (`MEMO_TEXT_MAX`) | 4 KB | 16 KB | 16 KB |
+| Expenses (`EXP_MAX`, text pool) | 600 (20 KB) | 5,000 (160 KB) | ~240 KB |
+| Sketches listed (`SKETCH_MAX`) | 128 | 500 | ~44 KB |
+| Reader books listed (`MAX_BOOKS`) | 64 | 256 | ~19 KB |
+| Launcher icons (`MAX_APPS`, pointers) | 32 | 64 | 256 B static |
+
+Kept: installed Lua apps (`PKG_MAX` 24), whose table (icons, names) is static SRAM; it
+grows with the app store work. To-dos (1,000), contacts and events were already sized
+for the big heap. Memos over 8 KB cannot be beamed or synced over the phone link (one
+message is at most `HAL_BT_BEAM_MAX`, 8 KB): they answer `too-big` and stay on the card.
+Static SRAM went down by 128 B (the memo row map moved to the heap).
+

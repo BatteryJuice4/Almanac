@@ -1,4 +1,5 @@
 /* test_memo.c — Memo Pad storage: titles, PC-made files, numbering, big memos. */
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/memo/memo_db.h"
@@ -66,6 +67,15 @@ int main(int argc, char **argv)
     CHECK_EQ(memo_db_delete(1), 0);
     CHECK(!fs_exists(MEMO_DIR "/big.md"));
     CHECK_EQ(memo_db_load(), 2);
+
+    /* The list holds MEMO_MAX memos: more files are left out, and a new memo is refused. */
+    for (int k = 0; k < MEMO_MAX; k++) {
+        char name[64];
+        snprintf(name, sizeof(name), MEMO_DIR "/f%05d.md", k);
+        CHECK_EQ(fs_write_file(name, "x\n", 2), 0);
+    }
+    CHECK_EQ(memo_db_load(), MEMO_MAX);
+    CHECK(memo_db_save(-1, "one too many") < 0);
 
     TEST_MAIN_END();
 }

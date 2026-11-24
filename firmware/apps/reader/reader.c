@@ -28,7 +28,7 @@
 
 #define BOOK_DIR   "/sd/PDA/books"
 #define MARK_DIR   BOOK_DIR "/bookmarks"
-#define MAX_BOOKS  64
+#define MAX_BOOKS  256
 #define MAX_MARKS  20
 #define MARK_NAME  28
 #define WIN        3072 /* bytes read for a page */

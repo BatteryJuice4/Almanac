@@ -12,7 +12,7 @@
 #include "os/strpool.h"
 
 #define TAG      "expense"
-#define POOL_CAP (20 * 1024)
+#define POOL_CAP (160 * 1024) /* vendor and note text: ~32 bytes each for EXP_MAX rows */
 #define LINE_MAX 400
 #define COLS     7
 

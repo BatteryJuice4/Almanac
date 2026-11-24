@@ -77,7 +77,7 @@ A response has `status: ok` or `status: error` with `error:` one of
 | `changed` | `rev` does not match: the data changed since `list`; list again |
 | `refused` | the user declined, or the data cannot be changed (a damaged file is read-only) |
 | `too-big` | the item does not fit in a message, or the PDA's memory, or the app's limit (memos: 4095 bytes) |
-| `full` | the app holds no more items (Memo Pad: 128 memos; To Do List: 100 items) |
+| `full` | the app holds no more items (Memo Pad: 2,000 memos; To Do List: 1,000 items). Memos up to 16 KB are kept, but one message carries at most 8 KB, so longer memos answer `too-big` |
 
 and possibly `message:` with text for a person.
 

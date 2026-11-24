@@ -50,8 +50,8 @@ for checking it without a screen.
 - The device code holds one data set at a time in its app heap (8 MB here), so the tabs
   take turns (`src/card.cpp`): showing a tab reloads its file. Files changed by the
   device or another program show up on **File ▸ Reload** (F5) or when switching tabs.
-- Limits are the device's: 128 memos of up to 4 KB, 1,000 to-dos; the contact and event
-  limits are about four times the device's.
+- Limits are the device's: 2,000 memos of up to 16 KB, 1,000 to-dos; the contact and
+  event limits are about four times the device's.
 
 Windows and macOS builds need CI or those computers (`sim/fs_posix.c` and the random
 number source need small ports for Windows). Qt is LGPLv3 and linked dynamically; see

@@ -116,7 +116,7 @@ static bool s_dirty;   /* edited since it was loaded */
 static bool s_readonly;
 static char s_open_name[MEMO_NAME_MAX]; /* a memo just received: open it at start */
 static int s_find_open = -1;            /* a memo picked in Find: open it at start */
-static int16_t s_map[MEMO_MAX];         /* list row -> memo (Hide leaves private ones out) */
+static int16_t *s_map; /* MEMO_MAX rows on the app heap: list row -> memo (Hide leaves private ones out) */
 static int s_map_n;
 
 static bool is_private(int i)
@@ -312,8 +312,9 @@ void memo_find_setup(void)
 static void memo_start(void)
 {
     s_text = os_app_alloc(MEMO_TEXT_MAX);
+    s_map = os_app_alloc(MEMO_MAX * sizeof(s_map[0]));
     s_field.buf = s_text;
-    if (!s_text || !memo_db_init()) {
+    if (!s_text || !s_map || !memo_db_init()) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad", "Not enough memory.", "OK");
         os_switch_app(os_home());
         return;

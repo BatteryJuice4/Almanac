@@ -18,7 +18,7 @@
 #define SKETCH_W        240
 #define SKETCH_H        200
 #define SKETCH_BYTES    (SKETCH_W * SKETCH_H / 2) /* 2 pixels a byte, left one high */
-#define SKETCH_MAX      128
+#define SKETCH_MAX      500
 #define SKETCH_E_FORMAT (-100) /* not a PNG this device can open */
 
 /* Takes the list's memory from the app heap; call once in start(). */

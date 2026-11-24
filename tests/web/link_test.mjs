@@ -97,10 +97,9 @@ await assert.rejects(link.list("memo"), e => e.code === "no-sync");
 
 await link.startSync();
 assert.equal((await link.hello()).sync, "open");
-// Memos (the Memo Pad holds 128)
+// Memos (the Memo Pad holds 2,000; "full" is checked in test_memo.c)
 const ids = [];
 for (let i = 0; i < 128; i++) ids.push((await link.put("memo", `Memo ${i}\nline`)).id);
-await assert.rejects(link.put("memo", "one too many"), e => e.code === "full");
 let memos = await link.list("memo");
 assert.equal(memos.items.length, 128);
 assert.equal(memos.items[0].title, "Memo 0");
@@ -117,7 +116,8 @@ assert.equal(memos.items.length, 127);
 const long = "Long\n" + "x".repeat(4000);
 const lid = (await link.put("memo", long)).id;
 assert.equal(await link.get("memo", lid), long);
-await assert.rejects(link.put("memo", "y".repeat(5000)), e => e.code === "too-big");
+const mid = (await link.put("memo", "y".repeat(5000))).id; // over the old 4 KB memo limit
+assert.equal((await link.get("memo", mid)).length, 5000);
 await assert.rejects(link.put("memo", "y".repeat(9000)), e => e.code === "too-big"); // > 8 KB
 
 // Events: long titles, so list() has to follow "more:"

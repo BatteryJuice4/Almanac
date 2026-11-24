@@ -24,7 +24,7 @@
 
 #define EXP_FILE       "/sd/PDA/expenses.csv"
 #define EXP_EXPORT_DIR "/sd/PDA/export"
-#define EXP_MAX        600
+#define EXP_MAX        5000
 #define EXP_TEXT_MAX   48      /* vendor, note, a custom category or payment */
 #define EXP_CENTS_MAX  999999999 /* 9,999,999.99 */
 

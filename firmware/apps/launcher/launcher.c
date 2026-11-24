@@ -20,7 +20,7 @@
 #define CELL_H   66
 #define GRID_X   1
 #define GRID_Y   22
-#define MAX_APPS 32
+#define MAX_APPS 64 /* built-in apps (~22) plus PKG_MAX packages */
 
 enum { ID_GRID = 1, ID_SCROLL };
 enum { CMD_DELETE = 1 };

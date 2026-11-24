@@ -20,7 +20,7 @@
 #include "os/os.h"
 
 #define PKG_DIR    "/sd/PDA/apps"
-#define PKG_MAX    24
+#define PKG_MAX    24 /* static SRAM (icons, names): ~250 B each */
 #define PKG_ID_MAX 24
 #define PKG_ICON   32
 
