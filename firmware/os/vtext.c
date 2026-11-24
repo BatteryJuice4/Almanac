@@ -50,6 +50,21 @@ void vt_close(vt_reader_t *r)
     r->eof = true;
 }
 
+int vt_seek(vt_reader_t *r, uint32_t off)
+{
+    if (r->fd < 0) {
+        return HAL_FS_EINVAL;
+    }
+    int32_t rc = hal_fs_seek(r->fd, off);
+    if (rc < 0) {
+        return (int)rc;
+    }
+    r->io_base = (uint32_t)rc;
+    r->io_pos = r->io_len = 0;
+    r->eof = false;
+    return 0;
+}
+
 /* Next byte without consuming it; -1 at the end. */
 static int peek(vt_reader_t *r)
 {

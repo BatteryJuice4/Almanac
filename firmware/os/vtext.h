@@ -45,6 +45,8 @@ bool vt_next(vt_reader_t *r);
 /* Does the current line end in CRLF (true) or a bare LF (false)? True if unknown. */
 bool vt_line_crlf(const vt_reader_t *r);
 void vt_close(vt_reader_t *r);
+/* Continues reading at byte `off` of the file (the start of a line). 0 or HAL_FS_E*. */
+int vt_seek(vt_reader_t *r, uint32_t off);
 
 /* True if the line is "BEGIN:<what>" / "END:<what>" (case-insensitive). */
 bool vt_is_begin(const vt_reader_t *r, const char *what);

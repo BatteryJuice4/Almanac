@@ -1,12 +1,14 @@
 #include "apps/address/addr_db.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
-#include "os/recid.h"
+#include "os/dbindex.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "os/recid.h"
 #include "os/strpool.h"
 #include "os/vtext.h"
 
@@ -15,6 +17,11 @@
 #define LINE_CAP  2048
 #define ARENA_CAP 3072 /* one card's field values while it is read */
 #define PARAM_MAX 80
+#define CARD_RG   48 /* separate runs of kept lines in one card (more: view only) */
+#define CACHE_N   4  /* cards read from the file and kept */
+#define EDIT_MAX  (128 * 1024) /* changed cards' text until they are saved */
+#define IDX_NAME  "contacts"
+#define IDX_TAG   DBX_TAG(1, sizeof(addr_rec_t))
 
 /* Properties whose parameters are kept, stored after the fields. */
 enum {
@@ -34,21 +41,70 @@ enum {
 };
 #define RUN_LEN (ADDR_FIELDS + P_COUNT)
 
+/* Index strings of every card. */
+enum { L_LAST, L_FIRST, L_COMPANY, L_PHONE, L_KIND, L_COUNT };
+
 typedef struct {
     uint32_t off, len;
 } range_t;
 
+/* One card as read from the file. */
+typedef struct {
+    const char *val[ADDR_FIELDS];
+    const char *par[P_COUNT];
+    char *arena;
+    int used;
+    bool full;
+    bool priv;    /* CLASS other than PUBLIC */
+    bool had_uid; /* a UID line, used or kept as is */
+    uint8_t flags;
+    uint32_t raw_off, raw_len;
+    uint16_t begin_len;
+    range_t rg[CARD_RG]; /* kept lines */
+    int rg_n;
+} card_t;
+
+typedef struct {
+    uint32_t off; /* raw_off of the card held, or UINT32_MAX */
+    card_t c;
+} cached_t;
+
 static struct {
     addr_rec_t *rec;
     int n, cap;
-    int16_t *order; /* record indexes in name order */
-    range_t *rg;
+    int32_t *order; /* record indexes in name order */
+    range_t *rg;    /* changed cards' kept lines */
     int rg_n, rg_cap;
-    sp_t pool;
+    sp_t pool; /* index strings (L_*) */
+    sp_t edit; /* changed cards' full text */
     char *line;
     char *arena;
+    card_t *scan; /* the card being read while loading */
+    cached_t *cache;
+    int cache_next;
+    vt_reader_t rd;   /* the file, kept open between card reads (addr_db_close) */
+    bool rd_open;
+    uint32_t rd_next; /* where the reader is: just after the last card it read */
+    uint32_t seed[4]; /* IDs of cards that have none yet (recid_from_seed, by file offset) */
     bool writable, had_file;
 } s;
+
+static void cache_flush(void)
+{
+    for (int i = 0; s.cache && i < CACHE_N; i++) {
+        s.cache[i].off = UINT32_MAX;
+    }
+}
+
+static card_t *card_at(int rec);
+
+void addr_db_close(void)
+{
+    if (s.rd_open) {
+        vt_close(&s.rd);
+        s.rd_open = false;
+    }
+}
 
 /* ---- Names and order ------------------------------------------------------------------- */
 
@@ -66,25 +122,55 @@ static int icmp(const char *a, const char *b)
     return (unsigned char)lower(*a) - (unsigned char)lower(*b);
 }
 
+static const char *list_str(int rec, int l)
+{
+    return sp_get(&s.pool, s.rec[rec].list, l);
+}
+
+/* String i of a card's full run (ADDR_FIELDS fields, then P_COUNT parameters). */
+static const char *run_get(int rec, int i)
+{
+    const addr_rec_t *r = &s.rec[rec];
+    if (r->text != SP_NONE) {
+        return sp_get(&s.edit, r->text, i);
+    }
+    switch (i) {
+    case ADDR_LAST:
+        return list_str(rec, L_LAST);
+    case ADDR_FIRST:
+        return list_str(rec, L_FIRST);
+    case ADDR_COMPANY:
+        return list_str(rec, L_COMPANY);
+    default:
+        break;
+    }
+    const card_t *c = card_at(rec);
+    if (!c) {
+        return "";
+    }
+    const char *v = i < ADDR_FIELDS ? c->val[i] : c->par[i - ADDR_FIELDS];
+    return v ? v : "";
+}
+
 static const char *field(int rec, int f)
 {
-    return sp_get(&s.pool, s.rec[rec].text, f);
+    return run_get(rec, f);
 }
 
 static const char *param(int rec, int p)
 {
-    return sp_get(&s.pool, s.rec[rec].text, ADDR_FIELDS + p);
+    return run_get(rec, ADDR_FIELDS + p);
 }
 
 /* Sort key: last name, else company, else first name. */
 static const char *key1(int rec)
 {
-    const char *last = field(rec, ADDR_LAST);
+    const char *last = list_str(rec, L_LAST);
     if (*last) {
         return last;
     }
-    const char *co = field(rec, ADDR_COMPANY);
-    return *co ? co : field(rec, ADDR_FIRST);
+    const char *co = list_str(rec, L_COMPANY);
+    return *co ? co : list_str(rec, L_FIRST);
 }
 
 static int rec_cmp(int a, int b)
@@ -96,30 +182,30 @@ static int rec_cmp(int a, int b)
     }
     int c = icmp(ka, kb);
     if (c == 0) {
-        c = icmp(field(a, ADDR_FIRST), field(b, ADDR_FIRST));
+        c = icmp(list_str(a, L_FIRST), list_str(b, L_FIRST));
     }
     return c != 0 ? c : a - b;
+}
+
+static int order_cmp(const void *a, const void *b)
+{
+    return rec_cmp(*(const int32_t *)a, *(const int32_t *)b);
 }
 
 static void sort_order(void)
 {
     for (int i = 0; i < s.n; i++) {
-        s.order[i] = (int16_t)i;
+        s.order[i] = i;
     }
-    /* Insertion sort: a few hundred cards, already mostly in order after a save. */
-    for (int i = 1; i < s.n; i++) {
-        int16_t v = s.order[i];
-        int j = i;
-        while (j > 0 && rec_cmp(s.order[j - 1], v) > 0) {
-            s.order[j] = s.order[j - 1];
-            j--;
-        }
-        s.order[j] = v;
-    }
+    qsort(s.order, (size_t)s.n, sizeof(s.order[0]), order_cmp);
 }
 
 void addr_db_name(int rec, char *out, int cap)
 {
+    if (rec < 0 || rec >= s.n) {
+        snprintf(out, (size_t)cap, "-Unnamed-");
+        return;
+    }
     const char *last = field(rec, ADDR_LAST), *first = field(rec, ADDR_FIRST);
     if (*last && *first) {
         snprintf(out, (size_t)cap, "%s, %s", last, first);
@@ -130,6 +216,35 @@ void addr_db_name(int rec, char *out, int cap)
     } else {
         snprintf(out, (size_t)cap, "-Unnamed-");
     }
+}
+
+const char *addr_db_list_phone(int rec, char *kind)
+{
+    if (rec < 0 || rec >= s.n) {
+        *kind = 0;
+        return "";
+    }
+    if (s.rec[rec].text != SP_NONE) {
+        static const struct {
+            int f;
+            char k;
+        } order[] = {{ADDR_WORK, 'W'},
+                     {ADDR_MOBILE, 'M'},
+                     {ADDR_HOME, 'H'},
+                     {ADDR_EMAIL, 'E'},
+                     {ADDR_OTHER, 'O'}};
+        for (size_t i = 0; i < sizeof(order) / sizeof(order[0]); i++) {
+            const char *v = field(rec, order[i].f);
+            if (*v) {
+                *kind = order[i].k;
+                return v;
+            }
+        }
+        *kind = 0;
+        return "";
+    }
+    *kind = list_str(rec, L_KIND)[0];
+    return list_str(rec, L_PHONE);
 }
 
 int addr_db_sorted(int pos)
@@ -168,22 +283,13 @@ int addr_db_lookup(const char *prefix)
 
 /* ---- Reading --------------------------------------------------------------------------- */
 
-typedef struct {
-    const char *val[ADDR_FIELDS];
-    const char *par[P_COUNT];
-    int used;
-    bool full;
-    bool priv;    /* CLASS other than PUBLIC */
-    bool had_uid; /* a UID line, used or kept as is */
-} card_t;
-
 static const char *arena_put(card_t *c, const char *src, int len)
 {
     if (c->used + len + 1 > ARENA_CAP) {
         c->full = true;
         return NULL;
     }
-    char *p = s.arena + c->used;
+    char *p = c->arena + c->used;
     memcpy(p, src, (size_t)len);
     p[len] = '\0';
     c->used += len + 1;
@@ -192,7 +298,7 @@ static const char *arena_put(card_t *c, const char *src, int len)
 
 static bool arena_text(card_t *c, int f, const char *escaped)
 {
-    char *dst = s.arena + c->used;
+    char *dst = c->arena + c->used;
     int room = ARENA_CAP - c->used;
     int len = room > 0 ? vt_unescape(escaped, dst, room) : -1;
     if (len < 0) {
@@ -206,7 +312,7 @@ static bool arena_text(card_t *c, int f, const char *escaped)
 
 static bool arena_comp(card_t *c, int f, const char *value, int index)
 {
-    char *dst = s.arena + c->used;
+    char *dst = c->arena + c->used;
     int room = ARENA_CAP - c->used;
     int len = room > 0 ? vt_component(value, index, dst, room) : -1;
     if (len < 0) {
@@ -339,12 +445,12 @@ static bool card_prop(card_t *c, vt_reader_t *r)
     if (!ok) {
         /* Did not fit: forget what it set and keep the line as it is. */
         for (int i = 0; i < ADDR_FIELDS; i++) {
-            if (c->val[i] && c->val[i] >= s.arena + used) {
+            if (c->val[i] && c->val[i] >= c->arena + used) {
                 c->val[i] = NULL;
             }
         }
         for (int i = 0; i < P_COUNT; i++) {
-            if (c->par[i] && c->par[i] >= s.arena + used) {
+            if (c->par[i] && c->par[i] >= c->arena + used) {
                 c->par[i] = NULL;
             }
         }
@@ -354,41 +460,37 @@ static bool card_prop(card_t *c, vt_reader_t *r)
     return true;
 }
 
-static bool keep(uint32_t off, uint32_t len)
+static void keep(card_t *c, uint32_t off, uint32_t len)
 {
-    if (s.rg_n > 0 && s.rg[s.rg_n - 1].off + s.rg[s.rg_n - 1].len == off) {
-        s.rg[s.rg_n - 1].len += len;
-        return true;
+    if (c->rg_n > 0 && c->rg[c->rg_n - 1].off + c->rg[c->rg_n - 1].len == off) {
+        c->rg[c->rg_n - 1].len += len;
+    } else if (c->rg_n < CARD_RG) {
+        c->rg[c->rg_n++] = (range_t){off, len};
+    } else {
+        c->flags |= ADDR_F_LOCKED; /* cannot be rewritten: kept as it is, view only */
     }
-    if (s.rg_n >= s.rg_cap) {
-        return false;
-    }
-    s.rg[s.rg_n++] = (range_t){off, len};
-    return true;
 }
 
-/* Reads one card (BEGIN line read). Returns 0, or -1 broken, -2 out of memory. */
-static int read_card(vt_reader_t *r)
+/* Reads one card (BEGIN line read) into c (whose arena is set). 0, or -1 if broken. */
+static int read_card(vt_reader_t *r, card_t *c)
 {
-    addr_rec_t rec;
-    memset(&rec, 0, sizeof(rec));
-    rec.raw_off = r->start;
-    rec.begin_len = (uint16_t)(r->end - r->start);
+    char *arena = c->arena;
+    memset(c, 0, sizeof(*c));
+    c->arena = arena;
+    c->raw_off = r->start;
+    c->begin_len = (uint16_t)(r->end - r->start);
     if (!vt_line_crlf(r)) {
-        rec.flags |= ADDR_F_LF;
+        c->flags |= ADDR_F_LF;
     }
-    rec.x_i = (uint16_t)s.rg_n;
-    card_t c;
-    memset(&c, 0, sizeof(c));
     int depth = 0;
     uint32_t sub = 0;
-    bool ended = false, full = false;
+    bool ended = false;
     while (vt_next(r)) {
         if (depth > 0) {
             if (!r->truncated && !strcmp(r->name, "BEGIN")) {
                 depth++;
             } else if (!r->truncated && !strcmp(r->name, "END") && --depth == 0) {
-                full |= !keep(sub, r->end - sub);
+                keep(c, sub, r->end - sub);
             }
             continue;
         }
@@ -402,9 +504,9 @@ static int read_card(vt_reader_t *r)
             continue;
         }
         if (!strcmp(r->name, "UID")) {
-            c.had_uid = true;
+            c->had_uid = true;
         }
-        if (r->truncated || !card_prop(&c, r)) {
+        if (r->truncated || !card_prop(c, r)) {
             /* A single-valued property we could not use (too long, quoted-printable...)
              * would be written twice if the card were edited: make it view-only. */
             static const struct {
@@ -413,79 +515,207 @@ static int read_card(vt_reader_t *r)
             } single[] = {{"N", ADDR_LAST},      {"FN", ADDR_FN},     {"ORG", ADDR_COMPANY},
                           {"TITLE", ADDR_TITLE}, {"NOTE", ADDR_NOTE}, {"ADR", ADDR_STREET}};
             for (size_t i = 0; i < sizeof(single) / sizeof(single[0]); i++) {
-                if (!strcmp(r->name, single[i].name) && !c.val[single[i].f]) {
-                    rec.flags |= ADDR_F_LOCKED;
+                if (!strcmp(r->name, single[i].name) && !c->val[single[i].f]) {
+                    c->flags |= ADDR_F_LOCKED;
                 }
             }
-            c.full = false;
-            full |= !keep(r->start, r->end - r->start);
+            c->full = false;
+            keep(c, r->start, r->end - r->start);
         }
     }
     if (!ended) {
         return -1;
     }
-    rec.raw_len = r->end - rec.raw_off;
-    rec.x_n = (uint16_t)(s.rg_n - rec.x_i);
-    if (c.priv) {
-        rec.flags |= ADDR_F_PRIVATE;
+    c->raw_len = r->end - c->raw_off;
+    if (c->priv) {
+        c->flags |= ADDR_F_PRIVATE;
     }
-    if (!c.had_uid) {
-        /* An older card: give it an ID (written when the card is next copied). */
-        char id[RECID_LEN + 1];
-        recid_new(id, sizeof(id));
-        c.val[ADDR_UID] = arena_put(&c, id, RECID_LEN);
-        if (!c.val[ADDR_UID]) {
-            return -2;
+    if (!c->had_uid) {
+        c->flags |= ADDR_F_NEWUID; /* an older card: given an ID in the index */
+    }
+    return 0;
+}
+
+/* The ID a card without one gets (the same each time while the index is kept). */
+static void new_uid(uint32_t raw_off, char *out, int cap)
+{
+    recid_from_seed(s.seed, raw_off, out, (size_t)cap);
+}
+
+/* The index strings of a card. SP_NONE if full. */
+static uint32_t add_list(const char *const *v)
+{
+    static const struct {
+        int f;
+        char k;
+    } order[] = {{ADDR_WORK, 'W'},
+                 {ADDR_MOBILE, 'M'},
+                 {ADDR_HOME, 'H'},
+                 {ADDR_EMAIL, 'E'},
+                 {ADDR_OTHER, 'O'}};
+    const char *phone = "";
+    char kind[2] = {0, 0};
+    for (size_t i = 0; i < sizeof(order) / sizeof(order[0]); i++) {
+        if (v[order[i].f] && *v[order[i].f]) {
+            phone = v[order[i].f];
+            kind[0] = order[i].k;
+            break;
         }
-        rec.flags |= ADDR_F_NEWUID;
     }
-    const char *run[RUN_LEN];
-    for (int i = 0; i < ADDR_FIELDS; i++) {
-        run[i] = c.val[i];
+    const char *run[L_COUNT] = {v[ADDR_LAST], v[ADDR_FIRST], v[ADDR_COMPANY], phone, kind};
+    return sp_add(&s.pool, run, L_COUNT);
+}
+
+/* Adds the card just read as a record. False if memory is full. */
+static bool add_scanned(const card_t *c)
+{
+    if (s.n >= s.cap) {
+        return false;
     }
-    for (int i = 0; i < P_COUNT; i++) {
-        run[ADDR_FIELDS + i] = c.par[i];
-    }
-    if (full || s.n >= s.cap) {
-        return -2;
-    }
-    rec.text = sp_add(&s.pool, run, RUN_LEN);
-    if (rec.text == SP_NONE) {
-        return -2;
+    addr_rec_t rec;
+    memset(&rec, 0, sizeof(rec));
+    rec.raw_off = c->raw_off;
+    rec.raw_len = c->raw_len;
+    rec.begin_len = c->begin_len;
+    rec.flags = c->flags;
+    rec.text = SP_NONE;
+    rec.list = add_list(c->val);
+    if (rec.list == SP_NONE) {
+        return false;
     }
     s.rec[s.n++] = rec;
-    return 0;
+    return true;
+}
+
+/* An unchanged card read from the file (cached), or NULL if it cannot be read. */
+static card_t *card_at(int rec)
+{
+    uint32_t off = s.rec[rec].raw_off;
+    for (int i = 0; i < CACHE_N; i++) {
+        if (s.cache[i].off == off) {
+            return &s.cache[i].c;
+        }
+    }
+    cached_t *e = &s.cache[s.cache_next];
+    s.cache_next = (s.cache_next + 1) % CACHE_N;
+    e->off = UINT32_MAX;
+    if (!s.rd_open) {
+        if (vt_open(&s.rd, ADDR_FILE, s.line, LINE_CAP) < 0) {
+            return NULL;
+        }
+        s.rd_open = true;
+        s.rd_next = 0;
+    }
+    /* Reading cards in file order is one pass through the file. */
+    vt_reader_t *r = &s.rd;
+    bool ok = (off == s.rd_next || vt_seek(r, off) == 0) && vt_next(r) &&
+              vt_is_begin(r, "VCARD") && r->start == off && read_card(r, &e->c) == 0;
+    s.rd_next = ok ? r->end : UINT32_MAX;
+    if (ok && (e->c.flags & ADDR_F_NEWUID)) {
+        char id[RECID_LEN + 1];
+        new_uid(off, id, sizeof(id));
+        e->c.val[ADDR_UID] = arena_put(&e->c, id, RECID_LEN);
+        ok = e->c.val[ADDR_UID] != NULL;
+    }
+    if (!ok) {
+        LOG_W(TAG, "card at %u could not be read again", (unsigned)off);
+        return NULL;
+    }
+    e->off = off;
+    return &e->c;
 }
 
 /* ---- Database -------------------------------------------------------------------------- */
 
 bool addr_db_init(void)
 {
+    addr_db_close();
     memset(&s, 0, sizeof(s));
     s.line = os_app_alloc(LINE_CAP);
-    s.arena = os_app_alloc(ARENA_CAP);
+    s.scan = os_app_alloc(sizeof(card_t));
+    s.cache = os_app_alloc(CACHE_N * sizeof(cached_t));
+    char *arenas = os_app_alloc((CACHE_N + 1) * ARENA_CAP);
     size_t room = os_app_heap_free();
-    if (!s.line || !s.arena || room < 4096) {
+    if (!s.line || !s.scan || !s.cache || !arenas || room < 16384) {
         return false;
     }
-    room -= 64;
-    s.cap = (int)(room / 6 / (sizeof(addr_rec_t) + sizeof(int16_t)));
-    s.rg_cap = (int)(room / 12 / sizeof(range_t));
-    s.rec = os_app_alloc((size_t)s.cap * sizeof(addr_rec_t));
-    s.order = os_app_alloc((size_t)s.cap * sizeof(int16_t));
+    s.scan->arena = arenas;
+    for (int i = 0; i < CACHE_N; i++) {
+        s.cache[i].c.arena = arenas + (i + 1) * ARENA_CAP;
+    }
+    cache_flush();
+    room -= 256;
+    s.edit.cap = (uint32_t)(room / 8 < EDIT_MAX ? room / 8 : EDIT_MAX);
+    s.edit.buf = os_app_alloc(s.edit.cap);
+    s.rg_cap = (int)(room / 64 / sizeof(range_t));
     s.rg = os_app_alloc((size_t)s.rg_cap * sizeof(range_t));
+    room = os_app_heap_free() - 64;
+    /* A record and its place in the order, plus about 40 bytes of index strings. */
+    s.cap = (int)(room / (sizeof(addr_rec_t) + sizeof(int32_t) + 40));
+    s.rec = os_app_alloc((size_t)s.cap * sizeof(addr_rec_t));
+    s.order = os_app_alloc((size_t)s.cap * sizeof(int32_t));
     s.pool.cap = (uint32_t)os_app_heap_free() - 16;
     s.pool.buf = os_app_alloc(s.pool.cap);
-    s.writable = s.pool.buf != NULL;
-    return s.pool.buf != NULL;
+    s.writable = s.pool.buf && s.edit.buf && s.rg;
+    return s.writable;
+}
+
+typedef struct {
+    uint32_t n, pool_len;
+    uint32_t seed[4];
+} idx_meta_t;
+
+static void index_save(void)
+{
+    dbx_stamp_t st;
+    if (dbx_stamp(ADDR_FILE, &st) < 0) {
+        return;
+    }
+    idx_meta_t m = {(uint32_t)s.n, s.pool.len, {s.seed[0], s.seed[1], s.seed[2], s.seed[3]}};
+    dbx_part_t parts[] = {
+        {&m, sizeof(m)},
+        {s.rec, (uint32_t)s.n * sizeof(addr_rec_t)},
+        {s.order, (uint32_t)s.n * sizeof(int32_t)},
+        {s.pool.buf, s.pool.len},
+    };
+    int rc = dbx_save(IDX_NAME, IDX_TAG, &st, parts, 4);
+    if (rc < 0) {
+        LOG_W(TAG, "index not saved (%d)", rc);
+    }
+}
+
+/* Loads the saved index. Returns the file offset to read new cards from (the index's
+ * size of the file; 0 if none are new), or -1 if there is no usable index. */
+static int64_t index_load(void)
+{
+    dbx_stamp_t st;
+    dbx_reader_t r;
+    if (dbx_stamp(ADDR_FILE, &st) < 0 || dbx_open(&r, IDX_NAME, IDX_TAG, ADDR_FILE, &st) < 0) {
+        return -1;
+    }
+    idx_meta_t m;
+    bool ok = r.n == 4 && dbx_read(&r, &m, sizeof(m)) == 0 && m.n <= (uint32_t)s.cap &&
+              m.pool_len <= s.pool.cap && dbx_read(&r, s.rec, m.n * sizeof(addr_rec_t)) == 0 &&
+              dbx_read(&r, s.order, m.n * sizeof(int32_t)) == 0 &&
+              dbx_read(&r, s.pool.buf, m.pool_len) == 0;
+    ok = dbx_close(&r) && ok;
+    if (!ok) {
+        return -1;
+    }
+    s.n = (int)m.n;
+    s.pool.len = m.pool_len;
+    memcpy(s.seed, m.seed, sizeof(s.seed));
+    return r.grown_from;
 }
 
 int addr_db_load(void)
 {
+    addr_db_close();
     s.n = s.rg_n = 0;
-    s.pool.len = 0;
+    s.pool.len = s.edit.len = 0;
     s.had_file = false;
-    s.writable = s.pool.buf != NULL;
+    cache_flush();
+    s.writable = s.pool.buf && s.edit.buf && s.rg;
     if (!s.writable) {
         return 0;
     }
@@ -500,22 +730,45 @@ int addr_db_load(void)
         return 0;
     }
     s.had_file = true;
+    int64_t from = index_load();
+    if (from == 0) {
+        vt_close(&r);
+        LOG_I(TAG, "%d cards (index), %u of %u bytes", s.n, (unsigned)s.pool.len,
+              (unsigned)s.pool.cap);
+        return s.n;
+    }
+    if (from > 0 && vt_seek(&r, (uint32_t)from) < 0) {
+        from = -1;
+    }
+    if (from < 0) {
+        s.n = 0;
+        s.pool.len = 0;
+        for (int i = 0; i < 4; i++) {
+            s.seed[i] = hal_random();
+        }
+    }
     int err = 0;
     while (!err && vt_next(&r)) {
-        if (vt_is_begin(&r, "VCARD")) {
-            err = read_card(&r);
-        } else {
+        if (!vt_is_begin(&r, "VCARD")) {
             err = -1; /* something that is not a card: do not touch the file */
+        } else if (read_card(&r, s.scan) < 0) {
+            err = -1;
+        } else if (!add_scanned(s.scan)) {
+            err = -2;
         }
     }
     vt_close(&r);
+    sort_order();
     if (err) {
         LOG_E(TAG, "%s %s; %d card(s) shown read-only", ADDR_FILE,
               err == -2 ? "does not fit in memory" : "is not a valid vCard file", s.n);
         s.writable = false;
+        dbx_drop(IDX_NAME);
+    } else {
+        index_save();
     }
-    sort_order();
-    LOG_I(TAG, "%d cards, %u of %u bytes of text", s.n, (unsigned)s.pool.len, (unsigned)s.pool.cap);
+    LOG_I(TAG, "%d cards (%s), %u of %u bytes", s.n, from < 0 ? "read" : "index + new",
+          (unsigned)s.pool.len, (unsigned)s.pool.cap);
     return s.n;
 }
 
@@ -558,7 +811,18 @@ static void make_fn(const char *const *v, char *out, int cap)
 
 static bool store(addr_rec_t *rec, const char *const *fields, int old)
 {
-    /* The pool grows as we add: copy the strings we keep first. */
+    /* An unchanged card's kept lines come along (they are written after the fields). */
+    if (old >= 0 && s.rec[old].text == SP_NONE) {
+        const card_t *c = card_at(old);
+        if (!c || s.rg_n + c->rg_n > s.rg_cap) {
+            return false;
+        }
+        rec->x_i = (uint32_t)s.rg_n;
+        rec->x_n = (uint16_t)c->rg_n;
+        memcpy(&s.rg[s.rg_n], c->rg, (size_t)c->rg_n * sizeof(range_t));
+        s.rg_n += c->rg_n;
+    }
+    /* Copy the strings we keep first (they may be in the read cache). */
     static char keep_buf[1024];
     const char *run[RUN_LEN];
     int used = 0;
@@ -570,7 +834,7 @@ static bool store(addr_rec_t *rec, const char *const *fields, int old)
             continue;
         }
         if (old >= 0) {
-            src = sp_get(&s.pool, s.rec[old].text, i);
+            src = run_get(old, i);
         }
         int len = src ? (int)strlen(src) : 0;
         if (used + len + 1 > (int)sizeof(keep_buf)) {
@@ -602,11 +866,13 @@ static bool store(addr_rec_t *rec, const char *const *fields, int old)
         make_fn(run, fn, sizeof(fn));
         run[ADDR_FN] = fn;
     }
-    uint32_t off = sp_add(&s.pool, run, RUN_LEN);
-    if (off == SP_NONE) {
+    uint32_t off = sp_add(&s.edit, run, RUN_LEN);
+    uint32_t list = off != SP_NONE ? add_list(run) : SP_NONE;
+    if (list == SP_NONE) {
         return false;
     }
     rec->text = off;
+    rec->list = list;
     rec->flags |= ADDR_F_DIRTY;
     return true;
 }
@@ -633,14 +899,16 @@ bool addr_db_set(int rec, const char *const *fields)
 void addr_db_set_private(int rec, bool priv)
 {
     if (rec >= 0 && rec < s.n && priv != addr_db_private(rec)) {
-        s.rec[rec].flags ^= ADDR_F_PRIVATE;
-        s.rec[rec].flags |= ADDR_F_DIRTY;
-        /* Same fields, new change time (if memory is full it keeps the old REV). */
+        /* Same fields, new change time. */
         const char *cur[ADDR_EDIT_FIELDS];
         for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
             cur[i] = field(rec, i);
         }
-        store(&s.rec[rec], cur, rec);
+        if (store(&s.rec[rec], cur, rec)) {
+            s.rec[rec].flags ^= ADDR_F_PRIVATE;
+        } else {
+            LOG_W(TAG, "no memory to mark a card private");
+        }
     }
 }
 
@@ -656,6 +924,7 @@ int addr_db_add(const char *const *fields)
     }
     addr_rec_t rec;
     memset(&rec, 0, sizeof(rec));
+    rec.text = SP_NONE;
     if (!store(&rec, fields, -1)) {
         return -1;
     }
@@ -790,10 +1059,40 @@ static void copy_card(fs_writer_t *w, vt_copy_t *c, int i)
         return;
     }
     vt_copy(c, w, rec->raw_off, rec->begin_len);
+    char id[RECID_LEN + 1];
+    new_uid(rec->raw_off, id, sizeof(id));
     fs_writer_puts(w, "UID:");
-    fs_writer_puts(w, field(i, ADDR_UID));
+    fs_writer_puts(w, id);
     fs_writer_puts(w, rec->flags & ADDR_F_LF ? "\n" : "\r\n"); /* as the file has it */
     vt_copy(c, w, rec->raw_off + rec->begin_len, rec->raw_len - rec->begin_len);
+}
+
+/* Packs the index strings (changed cards leave their old ones behind). */
+static int by_list(const void *a, const void *b)
+{
+    uint32_t x = s.rec[*(const int32_t *)a].list, y = s.rec[*(const int32_t *)b].list;
+    return x < y ? -1 : x > y;
+}
+
+static void pack_pool(void)
+{
+    for (int i = 0; i < s.n; i++) {
+        s.order[i] = i;
+    }
+    qsort(s.order, (size_t)s.n, sizeof(s.order[0]), by_list);
+    uint32_t to = 0;
+    for (int k = 0; k < s.n; k++) {
+        addr_rec_t *r = &s.rec[s.order[k]];
+        uint32_t from = r->list, end = from;
+        for (int i = 0; i < L_COUNT; i++) {
+            end += (uint32_t)strlen(s.pool.buf + end) + 1;
+        }
+        memmove(s.pool.buf + to, s.pool.buf + from, end - from);
+        r->list = to;
+        to += end - from;
+    }
+    s.pool.len = to;
+    sort_order();
 }
 
 int addr_db_save(void)
@@ -806,10 +1105,13 @@ int addr_db_save(void)
     if (s.had_file && vt_copy_open(&c, ADDR_FILE) < 0) {
         return HAL_FS_EIO;
     }
+    /* Where each card lands in the new file (kept in rec until the write succeeds). */
+    uint32_t *at = (uint32_t *)s.order; /* reused: sorted again below */
     fs_writer_t w;
     if (fs_writer_open(&w, ADDR_FILE) == 0) {
         for (int i = 0; i < s.n; i++) {
             const addr_rec_t *rec = &s.rec[i];
+            at[i] = w.total;
             if (rec->raw_len && !(rec->flags & ADDR_F_DIRTY)) {
                 copy_card(&w, &c, i);
             } else {
@@ -818,11 +1120,49 @@ int addr_db_save(void)
         }
     }
     vt_copy_close(&c);
+    addr_db_close(); /* before the new file replaces it */
     int rc = fs_writer_commit(&w);
-    if (rc == 0) {
-        addr_db_load();
+    if (rc < 0) {
+        sort_order();
+        return rc;
     }
-    return rc;
+    /* The new file: every card is where it was written. Copied cards keep what the
+     * index says (an added UID line only moves the rest); written ones are read again. */
+    s.had_file = true;
+    for (int i = 0; i < s.n; i++) {
+        addr_rec_t *r = &s.rec[i];
+        uint32_t next = i + 1 < s.n ? at[i + 1] : w.total;
+        r->raw_off = at[i];
+        r->raw_len = next - at[i];
+        if (!(r->flags & ADDR_F_DIRTY)) {
+            r->flags &= (uint8_t)~ADDR_F_NEWUID;
+        }
+    }
+    cache_flush();
+    bool ok = true;
+    for (int i = 0; i < s.n && ok; i++) {
+        addr_rec_t *r = &s.rec[i];
+        if (r->flags & ADDR_F_DIRTY) {
+            r->text = SP_NONE;
+            const card_t *cd = card_at(i);
+            ok = cd != NULL;
+            if (ok) {
+                r->flags = cd->flags;
+                r->begin_len = cd->begin_len;
+                r->list = add_list(cd->val);
+                ok = r->list != SP_NONE && !(cd->flags & ADDR_F_NEWUID);
+            }
+        }
+    }
+    s.edit.len = 0;
+    s.rg_n = 0;
+    if (!ok) {
+        addr_db_load(); /* should not happen: read it all again */
+        return 0;
+    }
+    pack_pool();
+    index_save();
+    return 0;
 }
 
 /* ---- Beaming --------------------------------------------------------------------------- */
@@ -950,6 +1290,7 @@ int addr_db_import(const char *text, int len)
         }
         p = nl ? nl + 1 : end;
     }
+    addr_db_close(); /* the file is about to be replaced */
     fs_mkdirs(FS_DATA_DIR);
     fs_writer_t w;
     if (fs_writer_open(&w, ADDR_FILE) == 0) {

@@ -15,6 +15,7 @@
 #include "apps/icons.h"
 #include "os/beam.h"
 #include "os/find.h"
+#include "os/os.h"
 #include "os/priv.h"
 #include "ui/form.h"
 
@@ -138,28 +139,6 @@ static int pos_row(int pos)
     return row > 0 ? row - 1 : -1;
 }
 
-/* The phone shown in the list, with its kind. */
-static const char *list_phone(int rec, char *kind)
-{
-    static const struct {
-        int f;
-        char k;
-    } order[] = {{ADDR_WORK, 'W'},
-                 {ADDR_MOBILE, 'M'},
-                 {ADDR_HOME, 'H'},
-                 {ADDR_EMAIL, 'E'},
-                 {ADDR_OTHER, 'O'}};
-    for (size_t i = 0; i < sizeof(order) / sizeof(order[0]); i++) {
-        const char *v = addr_db_field(rec, order[i].f);
-        if (*v) {
-            *kind = order[i].k;
-            return v;
-        }
-    }
-    *kind = 0;
-    return "";
-}
-
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 {
     (void)ctx;
@@ -183,7 +162,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
         return;
     }
     char kind;
-    const char *ph = list_phone(rec, &kind);
+    const char *ph = addr_db_list_phone(rec, &kind);
     if (!*ph) {
         return;
     }
@@ -688,16 +667,26 @@ static void address_search(const char *text, find_hit_fn hit, void *ctx)
     if (!addr_db_init() || addr_db_load() < 0) {
         return;
     }
-    for (int pos = 0; pos < addr_db_count(); pos++) { /* in list order */
-        int rec = addr_db_sorted(pos);
+    /* Cards are read in file order (one pass through the file), then the hits are
+     * listed in name order. */
+    int n = addr_db_count();
+    uint8_t *found = os_app_alloc((size_t)(n + 7) / 8);
+    for (int rec = 0; found && rec < n; rec++) {
         for (int f = 0; f < ADDR_EDIT_FIELDS && priv_findable(addr_db_private(rec)); f++) {
             if (find_match(addr_db_field(rec, f), text)) {
-                char name[48];
-                addr_db_name(rec, name, sizeof(name));
-                if (!hit(ctx, name, rec)) {
-                    return;
-                }
+                found[rec / 8] |= (uint8_t)(1u << (rec % 8));
                 break;
+            }
+        }
+    }
+    addr_db_close();
+    for (int pos = 0; found && pos < n; pos++) {
+        int rec = addr_db_sorted(pos);
+        if (found[rec / 8] & (1u << (rec % 8))) {
+            char name[48];
+            addr_db_name(rec, name, sizeof(name));
+            if (!hit(ctx, name, rec)) {
+                return;
             }
         }
     }
@@ -857,6 +846,7 @@ static void address_stop(void)
     if ((s_form == &s_edit_form || s_form == &s_note_form) && addr_db_writable()) {
         edit_commit();
     }
+    addr_db_close();
 }
 
 const os_app_t address_app = {

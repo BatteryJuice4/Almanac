@@ -114,6 +114,7 @@ typedef struct {
     char name[HAL_FS_NAME_MAX];
     bool is_dir;
     uint32_t size;
+    uint32_t mtime; /* last change, seconds (any epoch: only compared); 0 if unknown */
 } hal_fs_entry_t;
 
 /* Mounts both volumes (formatting internal flash if it holds no file system). */

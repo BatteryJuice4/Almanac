@@ -17,6 +17,15 @@
  * REV = the time of the change (UTC). A received card whose UID is already in the file
  * gets a new UID.
  *
+ * Memory: only an index is kept (where each card is in the file, its name, the phone
+ * shown in the list, flags: about 70 bytes a card, so tens of thousands fit). A card's
+ * other fields are read from the file when asked for (the last few are cached), and a
+ * changed card is held in full until it is saved. The index is also saved on the card
+ * (os/dbindex.h, "contacts"), so the app opens without reading the whole file again.
+ *
+ * Strings from addr_db_field() for an unchanged card stay valid while no more than three
+ * other cards are read (and until the next load or save); copy them to keep them longer.
+ *
  * A file that cannot be read, or does not fit in memory, is shown read-only and never
  * overwritten.
  */
@@ -66,9 +75,12 @@ enum {
 #define ADDR_F_LF      0x10 /* its BEGIN line ends in a bare LF (for that added line) */
 
 typedef struct {
-    uint32_t text; /* ADDR_FIELDS strings, then the properties' parameters */
-    uint32_t raw_off, raw_len;
-    uint16_t x_i, x_n; /* kept lines */
+    uint32_t list; /* index strings: last, first, company, list phone, its kind, new UID */
+    uint32_t text; /* changed or new card: ADDR_FIELDS strings, then the properties'
+                      parameters; SP_NONE = unchanged, read from the file */
+    uint32_t raw_off, raw_len; /* the card in the file (len 0 = new) */
+    uint32_t x_i;              /* changed card: its kept lines */
+    uint16_t x_n;
     uint16_t begin_len; /* length of its BEGIN:VCARD line in the file */
     uint8_t flags;
 } addr_rec_t;
@@ -76,6 +88,10 @@ typedef struct {
 /* Takes memory from the app heap (all that is free); call once in start(). */
 bool addr_db_init(void);
 int addr_db_load(void);
+/* Closes the file that cards are read from (it stays open between reads, so reading
+ * many cards in file order is one pass). Call when done reading: app stop, after a
+ * search. Loading, saving and importing close it too. */
+void addr_db_close(void);
 bool addr_db_writable(void);
 /* Writes the file and reloads it (records keep their indexes). 0 or HAL_FS_E*. */
 int addr_db_save(void);
@@ -91,6 +107,9 @@ int addr_db_pos(int rec);
 int addr_db_lookup(const char *prefix);
 /* "Last, First", or the company, or "-Unnamed-". */
 void addr_db_name(int rec, char *out, int cap);
+/* The phone shown in the list (work, mobile, home, e-mail, other: the first one set) and
+ * its letter (W, M, H, E, O; 0 and "" if none). Kept in the index: no file read. */
+const char *addr_db_list_phone(int rec, char *kind);
 
 /* Replaces the ADDR_EDIT_FIELDS fields (NULL = ""). Returns false if memory is full. */
 bool addr_db_set(int rec, const char *const *fields);

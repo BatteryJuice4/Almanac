@@ -24,6 +24,14 @@
 /* A new random UUID, lowercase. cap >= RECID_LEN + 1. */
 void recid_new(char *out, size_t cap);
 
+/*
+ * An ID that looks like a random UUID, made from a random `seed` (four hal_random()
+ * words) and a number: the same pair always gives the same ID, and different numbers
+ * with one seed never give the same ID. For records that have no ID yet, so it needs no
+ * memory until it is written (the seed is kept with the database's index).
+ */
+void recid_from_seed(const uint32_t seed[4], uint32_t n, char *out, size_t cap);
+
 /* The clock's time (UTC seconds), or 0 if it has not been set. */
 int64_t recid_now(void);
 

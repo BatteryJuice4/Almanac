@@ -136,6 +136,7 @@ static void tmp_path(const fs_writer_t *w, char *out, size_t cap)
 int fs_writer_open(fs_writer_t *w, const char *path)
 {
     w->n = 0;
+    w->total = 0;
     w->err = 0;
     w->fd = -1;
     w->mem = NULL;
@@ -183,6 +184,7 @@ void fs_writer_put(fs_writer_t *w, const char *data, int len)
         int k = len < room ? len : room;
         memcpy(w->buf + w->n, data, (size_t)k);
         w->n += k;
+        w->total += (uint32_t)k;
         data += k;
         len -= k;
         if (w->n == (int)sizeof(w->buf)) {
@@ -214,6 +216,7 @@ void fs_writer_printf(fs_writer_t *w, const char *fmt, ...)
 void fs_writer_open_mem(fs_writer_t *w, char *out, int cap)
 {
     w->n = 0;
+    w->total = 0;
     w->err = 0;
     w->fd = -1;
     w->path[0] = '\0';

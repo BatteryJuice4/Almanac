@@ -2,6 +2,7 @@
  * builds it with PDA_HOST_REAL and supplies its own clock, random numbers, app heap and
  * log (desktop/core/desktop_hal.c). */
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "fs_posix.h"
 #include "hal.h"
@@ -112,15 +113,18 @@ void hal_critical_exit(uint32_t s)
 void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list ap)
 {
     (void)level;
-    (void)tag;
-    (void)fmt;
-    (void)ap;
+    if (getenv("PDA_TEST_LOG")) { /* PDA_TEST_LOG=1 shows the log while debugging a test */
+        fprintf(stderr, "[%s] ", tag);
+        vfprintf(stderr, fmt, ap);
+        fputc('\n', stderr);
+    }
 }
 void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
 {
-    (void)level;
-    (void)tag;
-    (void)fmt;
+    va_list ap;
+    va_start(ap, fmt);
+    hal_vlog(level, tag, fmt, ap);
+    va_end(ap);
 }
 #endif
 

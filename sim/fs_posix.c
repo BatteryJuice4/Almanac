@@ -348,6 +348,7 @@ int hal_fs_stat(const char *path, hal_fs_entry_t *out)
     snprintf(out->name, sizeof(out->name), "%s", slash ? slash + 1 : path);
     out->is_dir = S_ISDIR(st.st_mode);
     out->size = (uint32_t)st.st_size;
+    out->mtime = (uint32_t)st.st_mtime;
     return 0;
 }
 
@@ -395,6 +396,7 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
         bool ok = fstatat(dirfd(s_dirs[dh]), de->d_name, &st, 0) == 0;
         out->is_dir = ok ? S_ISDIR(st.st_mode) : de->d_type == DT_DIR;
         out->size = ok && !out->is_dir ? (uint32_t)st.st_size : 0;
+        out->mtime = ok ? (uint32_t)st.st_mtime : 0;
         return 1;
     }
     return 0;

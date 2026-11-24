@@ -20,6 +20,8 @@
  *   appdata/<id>/   installed apps' own files
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote
+ *   .index/         indexes of contacts.vcf and datebook.ics (os/dbindex.h): a cache,
+ *                   rebuilt when missing or out of date; safe to delete
  */
 #ifndef PDA_OS_FS_H
 #define PDA_OS_FS_H
@@ -63,6 +65,7 @@ typedef struct {
     int fd;
     int err; /* first error, 0 if none */
     int n;   /* bytes buffered */
+    uint32_t total; /* bytes put so far (where the next byte lands in the file) */
     char path[HAL_FS_PATH_MAX];
     char buf[256];
     char *mem; /* memory writer (fs_writer_open_mem): the target, else NULL */

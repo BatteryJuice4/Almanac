@@ -9,6 +9,15 @@
 /* 2024-01-01 00:00 UTC: anything earlier means the clock was never set. */
 #define CLOCK_SET_AFTER 1704067200LL
 
+static void format_uuid(uint8_t *b, char *out, size_t cap)
+{
+    b[6] = (uint8_t)((b[6] & 0x0f) | 0x40); /* version 4 */
+    b[8] = (uint8_t)((b[8] & 0x3f) | 0x80); /* RFC 9562 variant */
+    snprintf(out, cap, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", b[0],
+             b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13],
+             b[14], b[15]);
+}
+
 void recid_new(char *out, size_t cap)
 {
     uint8_t b[16];
@@ -16,11 +25,37 @@ void recid_new(char *out, size_t cap)
         uint32_t r = hal_random();
         memcpy(&b[i], &r, 4);
     }
-    b[6] = (uint8_t)((b[6] & 0x0f) | 0x40); /* version 4 */
-    b[8] = (uint8_t)((b[8] & 0x3f) | 0x80); /* RFC 9562 variant */
-    snprintf(out, cap, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", b[0],
-             b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13],
-             b[14], b[15]);
+    format_uuid(b, out, cap);
+}
+
+/* MurmurHash3's finaliser: a bijection on 32-bit words. */
+static uint32_t mix(uint32_t h)
+{
+    h ^= h >> 16;
+    h *= 0x85ebca6bu;
+    h ^= h >> 13;
+    h *= 0xc2b2ae35u;
+    h ^= h >> 16;
+    return h;
+}
+
+void recid_from_seed(const uint32_t seed[4], uint32_t n, char *out, size_t cap)
+{
+    /* Word 0 is a bijection of n (so IDs differ); the version and variant bits are in
+     * words 1 and 2. */
+    uint32_t w[4];
+    w[0] = mix(seed[0] ^ n);
+    for (int i = 1; i < 4; i++) {
+        w[i] = mix(seed[i] ^ mix(n + 0x9e3779b9u * (uint32_t)i));
+    }
+    uint8_t b[16];
+    for (int i = 0; i < 4; i++) {
+        b[4 * i] = (uint8_t)(w[i] >> 24);
+        b[4 * i + 1] = (uint8_t)(w[i] >> 16);
+        b[4 * i + 2] = (uint8_t)(w[i] >> 8);
+        b[4 * i + 3] = (uint8_t)w[i];
+    }
+    format_uuid(b, out, cap);
 }
 
 int64_t recid_now(void)

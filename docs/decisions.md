@@ -941,3 +941,30 @@ arrived as an ordinary one. Memos now travel as in the file (docs/link.md says i
 in the card's formats): `get` starts a private memo with the mark line, and `put` makes
 the memo private exactly when the text starts with it. Clients that pass memos through
 unchanged (the Web Bluetooth page) keep private memos private.
+
+## 2026-11-24 — Address keeps an index, not the whole file (planned item 2)
+
+Address used to load every card's fields into the app heap (about 8,500 cards in 2 MB),
+and read the whole file each time it opened. Now (user's choice: "Card + memory"):
+- **In memory, only an index:** per card its place in the file, flags, and the strings
+  the list and name order need (last, first, company, the phone shown in the list), about
+  65 bytes a card, so about 30,000 cards fit. Other fields are read from the file when
+  asked for, with the last four cards cached. A changed card is held in full until saved.
+- **The index is saved on the card** in `PDA/.index/contacts.idx` (`os/dbindex.h`), a
+  disposable cache (approved by the user): opening Address reads it instead of the whole
+  file (20,000 cards: 57 ms against 200 ms on the PC; much more on the device's SD).
+  It is used only while `contacts.vcf` still has the size, change time and CRC-32 of its
+  first and last 4 KB that the index recorded; otherwise the file is read again and the
+  index rewritten. A card added at the end (beam, phone sync) is read on its own and
+  the rest comes from the index. A damaged or foreign index (CRC, layout tag) is ignored.
+  Known gap: an edit in the middle of a file larger than 8 KB that keeps the size and
+  is made within the same second (2 s on FAT) as the index was written is not noticed.
+- **Saving** still writes a new file, copying unchanged cards byte for byte; the index
+  is updated from where each card was written instead of reading the file again.
+- Cards without a UID get an ID made from a random seed kept in the index and the card's
+  place in the file (`recid_from_seed`), so the ID costs no memory and stays the same
+  until the card is saved with it (as before: written on the next save).
+- The file stays open between card reads (`addr_db_close()` closes it), so reading cards
+  in file order is one pass; Find now searches in file order and lists hits in name order.
+- New HAL field `hal_fs_entry_t.mtime` (seconds, any epoch; 0 if unknown, as on
+  LittleFS) and `vt_seek()`.

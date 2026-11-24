@@ -172,6 +172,7 @@ static void fill_entry(hal_fs_entry_t *out)
     snprintf(out->name, sizeof(out->name), "%.63s", s_info.fname);
     out->is_dir = (s_info.fattrib & AM_DIR) != 0;
     out->size = s_info.fsize > UINT32_MAX ? UINT32_MAX : (uint32_t)s_info.fsize;
+    out->mtime = ((uint32_t)s_info.fdate << 16) | s_info.ftime; /* FAT date and time, packed */
 }
 
 /*
@@ -542,6 +543,7 @@ int fat_vol_stat(int vol, const char *path, hal_fs_entry_t *out)
         out->name[0] = '\0';
         out->is_dir = true;
         out->size = 0;
+        out->mtime = 0;
         return 0;
     }
     recover(vol, path);

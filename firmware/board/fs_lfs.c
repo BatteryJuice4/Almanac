@@ -321,6 +321,7 @@ static int fs_stat(const char *path, hal_fs_entry_t *out)
     snprintf(out->name, sizeof(out->name), "%.63s", info.name);
     out->is_dir = info.type == LFS_TYPE_DIR;
     out->size = info.size;
+    out->mtime = 0; /* LittleFS keeps no times (OS files only) */
     return 0;
 }
 
@@ -363,6 +364,7 @@ static int fs_dir_read(int dh, hal_fs_entry_t *out)
         snprintf(out->name, sizeof(out->name), "%.63s", info.name);
         out->is_dir = info.type == LFS_TYPE_DIR;
         out->size = info.size;
+        out->mtime = 0; /* LittleFS keeps no times (OS files only) */
         return 1;
     }
 }
