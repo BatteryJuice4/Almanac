@@ -540,6 +540,17 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len);
  * 0 after a cold boot or reboot. */
 size_t hal_power_resume(void *out, size_t cap);
 
+/*
+ * Where power comes from (the BQ25185 charger's status pins and the Qi receiver's status
+ * pin, CLAUDE.md §2). USB and the wireless pad both feed the charger; either one wakes
+ * the device. A change posts EVT_POWER (ctl.value = the new flags).
+ */
+#define HAL_PWR_USB      0x1u /* USB power present */
+#define HAL_PWR_WIRELESS 0x2u /* on a wireless charging pad */
+#define HAL_PWR_CHARGING 0x4u /* the battery is charging */
+#define HAL_PWR_FULL     0x8u /* charging finished (still on outside power) */
+unsigned hal_power_source(void);
+
 /* 32 random bits (the RP2350's TRNG; the host's random source in the simulator). */
 uint32_t hal_random(void);
 

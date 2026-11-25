@@ -1,7 +1,9 @@
 /*
  * settings — system preferences: the display theme (mono or color), which switches live
  * and is saved as "display.color", the time zone ("clock.tz", see os/tz.h), and the way
- * to the Wi-Fi screen (apps/wifi), and auto-off ("power.auto_off", seconds; os.h).
+ * to the Wi-Fi and Bluetooth screens, Wake on NFC tap ("nfc.wake", off by default; the OS
+ * arms it when turning off), auto-off ("power.auto_off", seconds; os.h) and where power
+ * comes from (battery, USB, a wireless pad).
  */
 #include "apps/settings/settings.h"
 
@@ -33,8 +35,12 @@ enum {
     ID_BT_L,
     ID_BT,
     ID_BT_HINT,
+    ID_NFC_L,
+    ID_NFC,
+    ID_NFC_HINT,
     ID_OFF_L,
     ID_OFF,
+    ID_POWER_HINT,
     ID_VERSION
 };
 
@@ -43,30 +49,36 @@ static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
 static char s_tz_hint[48];
 static char s_wifi_hint[48];
 static char s_bt_hint[48];
+static char s_nfc_hint[48];
+static char s_power_hint[48];
 static const int s_off_secs[] = {60, 120, 180};
 static const char *s_off_items[] = {"1 minute", "2 minutes", "3 minutes"};
 static ui_list_t s_off_list = {s_off_items, 3, 1, 0, NULL};
 
 static ui_widget_t s_w[] = {
-    {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 30, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
-    {ID_MONO, UI_PUSH, 0, {80, 30, 56, 18}, "Mono", NULL, 1, NULL},
-    {ID_COLOR, UI_PUSH, 0, {135, 30, 56, 18}, "Color", NULL, 1, NULL},
-    {ID_HINT, UI_LABEL, 0, {80, 52, 156, 11}, "Mono is the classic look.", &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 76, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
-    {ID_TZ, UI_POPUP, 0, {80, 76, 150, 16}, "", NULL, 0, &s_tz_list, UI_A_WIDE},
-    {ID_TZ_HINT, UI_LABEL, 0, {80, 95, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 118, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
-    {ID_WIFI, UI_BUTTON, 0, {80, 118, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
-    {ID_WIFI_HINT, UI_LABEL, 0, {80, 137, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_BT_L, UI_LABEL, UI_F_RIGHT, {4, 160, 70, 16}, "Bluetooth:", &ui_font_bold, 0, NULL},
-    {ID_BT, UI_BUTTON, 0, {80, 160, 84, 16}, "Bluetooth...", NULL, 0, NULL},
-    {ID_BT_HINT, UI_LABEL, 0, {80, 179, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 200, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
-    {ID_OFF, UI_POPUP, 0, {80, 200, 110, 16}, "", NULL, 0, &s_off_list},
+    {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 22, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
+    {ID_MONO, UI_PUSH, 0, {80, 22, 56, 18}, "Mono", NULL, 1, NULL},
+    {ID_COLOR, UI_PUSH, 0, {135, 22, 56, 18}, "Color", NULL, 1, NULL},
+    {ID_HINT, UI_LABEL, 0, {80, 42, 156, 11}, "Mono is the classic look.", &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 58, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
+    {ID_TZ, UI_POPUP, 0, {80, 58, 150, 16}, "", NULL, 0, &s_tz_list, UI_A_WIDE},
+    {ID_TZ_HINT, UI_LABEL, 0, {80, 75, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 91, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
+    {ID_WIFI, UI_BUTTON, 0, {80, 91, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
+    {ID_WIFI_HINT, UI_LABEL, 0, {80, 108, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_BT_L, UI_LABEL, UI_F_RIGHT, {4, 124, 70, 16}, "Bluetooth:", &ui_font_bold, 0, NULL},
+    {ID_BT, UI_BUTTON, 0, {80, 124, 84, 16}, "Bluetooth...", NULL, 0, NULL},
+    {ID_BT_HINT, UI_LABEL, 0, {80, 141, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_NFC_L, UI_LABEL, UI_F_RIGHT, {4, 157, 70, 16}, "NFC:", &ui_font_bold, 0, NULL},
+    {ID_NFC, UI_CHECK, 0, {80, 157, 110, 16}, "Wake on tap", NULL, 0, NULL},
+    {ID_NFC_HINT, UI_LABEL, 0, {80, 174, 156, 11}, s_nfc_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 190, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
+    {ID_OFF, UI_POPUP, 0, {80, 190, 110, 16}, "", NULL, 0, &s_off_list},
+    {ID_POWER_HINT, UI_LABEL, 0, {80, 207, 156, 11}, s_power_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_VERSION,
      UI_LABEL,
      UI_F_CENTER,
-     {0, 222, 240, 11},
+     {0, 226, 240, 11},
      "Almanac - Phase 8 preview",
      &ui_font_small,
      0,
@@ -129,6 +141,35 @@ static void sync_bt(void)
     }
 }
 
+static void sync_nfc(void)
+{
+    ui_widget_t *w = ui_form_get(&s_form, ID_NFC);
+    bool on = cfg_get_bool("nfc.wake", false);
+    if (!hal_nfc_present()) {
+        w->flags = UI_F_HIDDEN;
+        snprintf(s_nfc_hint, sizeof(s_nfc_hint), "This device has no NFC.");
+        return;
+    }
+    w->flags = on ? UI_F_ON : 0;
+    snprintf(s_nfc_hint, sizeof(s_nfc_hint), "%s",
+             on ? "A tag at the back turns it on." : "Off: tags do not turn it on.");
+}
+
+static void sync_power(void)
+{
+    unsigned p = hal_power_source();
+    const char *from = p & HAL_PWR_WIRELESS ? "on the wireless pad" : "from USB";
+    if (!(p & (HAL_PWR_USB | HAL_PWR_WIRELESS))) {
+        snprintf(s_power_hint, sizeof(s_power_hint), "On battery.");
+    } else if (p & HAL_PWR_FULL) {
+        snprintf(s_power_hint, sizeof(s_power_hint), "Charged, %s.", from);
+    } else if (p & HAL_PWR_CHARGING) {
+        snprintf(s_power_hint, sizeof(s_power_hint), "Charging %s.", from);
+    } else {
+        snprintf(s_power_hint, sizeof(s_power_hint), "Powered %s.", from);
+    }
+}
+
 static void sync_off(void)
 {
     int secs = (int)cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
@@ -150,7 +191,9 @@ static void settings_start(void)
     sync_tz();
     sync_wifi();
     sync_bt();
+    sync_nfc();
     sync_off();
+    sync_power();
     ui_form_draw(&s_form);
 }
 
@@ -162,6 +205,11 @@ static void settings_handle(const evt_t *e)
     if (e->type == EVT_BT) {
         sync_bt();
         ui_form_draw_widget(&s_form, ID_BT_HINT);
+        return;
+    }
+    if (e->type == EVT_POWER) { /* plugged in, put on the pad, charged... */
+        sync_power();
+        ui_form_draw_widget(&s_form, ID_POWER_HINT);
         return;
     }
     if (e->type == EVT_WIFI) { /* joined, lost, switched off... */
@@ -188,6 +236,10 @@ static void settings_handle(const evt_t *e)
         cfg_set_int("power.auto_off", s_off_secs[e->ctl.value]); /* saved when Settings stops */
         sync_off();
         ui_form_draw_widget(&s_form, ID_OFF);
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NFC) {
+        cfg_set_bool("nfc.wake", e->ctl.value != 0); /* saved when Settings stops */
+        sync_nfc();
+        ui_form_draw_widget(&s_form, ID_NFC_HINT);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_WIFI) {
         os_switch_app(&wifi_app);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_BT) {

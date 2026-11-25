@@ -327,6 +327,11 @@ bool hal_power_can_off(void)
     return false; /* unit tests never turn off */
 }
 
+unsigned hal_power_source(void)
+{
+    return 0;
+}
+
 bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
 {
     (void)wake_rtc;

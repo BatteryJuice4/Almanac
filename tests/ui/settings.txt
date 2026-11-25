@@ -1,10 +1,10 @@
 # Settings switches the theme live; the silkscreen and launcher follow.
 app settings
 check settings_mono
-tap 165 39                  # Color
+tap 165 31                  # Color
 check settings_color
 tap 30 258                  # Home: launcher in color
 check launcher_after_color
 app settings
-tap 108 39                  # Mono
+tap 108 31                  # Mono
 check settings_mono

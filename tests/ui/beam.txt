@@ -4,7 +4,7 @@
 # app's Record menu.
 settime 2026-11-19T09:00
 app settings
-tap 122 168                 # Bluetooth...
+tap 122 132                 # Bluetooth...
 tap 99 28                   # On
 wait 50
 tap 26 224                  # Done

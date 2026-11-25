@@ -4,8 +4,8 @@
 # which is kept; the clock moves on at the minute.
 settime 2026-11-30T20:00          # UTC: noon in Los Angeles
 app settings
-tap 150 84                  # Time zone popup
-tap 120 149                 # Los Angeles
+tap 150 66                  # Time zone popup
+tap 120 131                 # Los Angeles
 key home
 app worldclock
 wait 100

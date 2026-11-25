@@ -1,0 +1,50 @@
+# themes: both
+# Settings: Wake on NFC tap (off by default) and where power comes from. With wake off a
+# tag held to the device while it is off does nothing; with it on the tag turns it on.
+# USB power or the wireless pad arriving also turns it on.
+app settings
+check power_settings_$THEME     # Wake on tap off, on battery
+power source pad
+wait 50
+check power_pad_$THEME          # Charging on the wireless pad
+power source pad full
+wait 50
+power source usb
+wait 50
+power source battery
+wait 50
+
+# Off by default: a tag does not wake it.
+key power
+power state off
+nfc tag ntag213
+wait 100
+power state off
+nfc away
+tap 120 100                     # a tap does
+power state on
+
+# Turned on: now a tag wakes it.
+app settings
+tap 90 165                      # Wake on tap
+wait 50
+check power_wake_on_$THEME
+key power
+power state off
+nfc tag ntag213
+wait 100
+power state on
+nfc away
+
+# The wireless pad (and USB) wake it too.
+key power
+power state off
+power source pad
+wait 100
+power state on
+power source battery
+key power
+power state off
+power source usb
+wait 100
+power state on

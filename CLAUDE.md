@@ -558,6 +558,10 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
 - [ ] Beam over NFC: small records straight over NFC (one device acts as a tag), bigger
       ones hand over to Bluetooth.
 - [ ] Settings: "Wake on NFC tap" (off by default); wireless charging status.
+      (Done 2026-11-25 in the simulator: Settings ▸ NFC "Wake on tap" (`nfc.wake`, armed by
+      the OS when turning off) and the power line under Auto-off; `hal_power_source()` +
+      `EVT_POWER`, the pad and USB wake it; script `power source`, `tests/ui/power.txt`.
+      Board: no charger/Qi status pins yet, so it reads "On battery".)
 - [ ] ST25R3916B driver (our own, from the datasheet); pins once the schematic has them
       (ask first, §6). Untested on hardware until the parts arrive.
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can

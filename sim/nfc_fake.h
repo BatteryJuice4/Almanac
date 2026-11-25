@@ -26,6 +26,9 @@ const nfc_tag_t *nfc_fake_tag(void);
 int nfc_fake_phone_read(nfc_tag_t *out);
 /* A phone writes an NDEF message onto the device while it acts as a tag: 1 or NFC_E_*. */
 int nfc_fake_phone_write(const uint8_t *msg, uint32_t len);
+/* The simulated board turned off (or on): while off, a tag held to it wakes it if the
+ * device asked for that (hal_nfc_set_wake). */
+void nfc_fake_set_off(bool off);
 /* Whether the device asked to wake on a tap (hal_nfc_set_wake). */
 bool nfc_fake_wake_armed(void);
 

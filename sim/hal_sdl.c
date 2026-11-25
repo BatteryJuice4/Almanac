@@ -17,6 +17,7 @@
 #include "os/hidkey.h"
 #include "os/os.h"
 #include "fs_posix.h"
+#include "nfc_fake.h"
 #include "apps/ir/ir_code.h"
 #include "sim.h"
 #include "ui/color.h"
@@ -92,6 +93,8 @@ static SDL_Window *s_window;
 static SDL_Renderer *s_renderer;
 static SDL_Texture *s_texture;
 static Uint32 s_wake_event_type;
+static unsigned s_power;        /* HAL_PWR_* (script: power source) */
+static unsigned s_power_before; /* while off: what it was, to see power arrive */
 
 /* ---- Clock / misc ---------------------------------------------------------------------- */
 
@@ -687,6 +690,22 @@ bool hal_power_can_off(void)
     return true;
 }
 
+unsigned hal_power_source(void)
+{
+    return s_power;
+}
+
+void sim_power_source(unsigned flags)
+{
+    if (flags != s_power) {
+        s_power = flags;
+        LOG_I("pwr", "source: %s%s%s%s", flags & HAL_PWR_USB ? "USB " : "",
+              flags & HAL_PWR_WIRELESS ? "pad " : "", flags & HAL_PWR_CHARGING ? "charging" : "",
+              flags & HAL_PWR_FULL ? "full" : (flags ? "" : "battery"));
+        evt_post_ctl(EVT_POWER, 0, (int16_t)flags);
+    }
+}
+
 /* Waits, with the screen blank, for a wake source: a tap, a button, the module or USB,
  * or the alarm. Other news (radios are off) is dropped. A quit (window closed, script
  * finished) ends the program instead. */
@@ -697,6 +716,8 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
     sim_wifi_sleep(); /* the board turns the radio off */
     power_log("off", NULL);
     g_sim.off = true;
+    s_power_before = s_power;
+    nfc_fake_set_off(true);
     LOG_I("pwr", "off (%s)", wake_rtc >= 0 ? "alarm set" : "no alarm");
     const char *why = NULL;
     while (!why) {
@@ -719,6 +740,7 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
             if (e.type == EVT_APP_STOP) {
                 power_log("on", "quit");
                 g_sim.off = false;
+                nfc_fake_set_off(false);
                 s_keep_len = 0;
                 return true; /* g_sim.restart stays false: the program ends */
             }
@@ -730,6 +752,17 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
                 why = "module";
             } else if (e.type == EVT_USB) {
                 why = "usb";
+            } else if (e.type == EVT_NFC && e.ctl.id == HAL_NFC_EV_WOKE) {
+                why = "nfc tap";
+            } else if (e.type == EVT_POWER && (e.ctl.value & HAL_PWR_WIRELESS) &&
+                       !(s_power_before & HAL_PWR_WIRELESS)) {
+                why = "wireless power";
+            } else if (e.type == EVT_POWER && (e.ctl.value & HAL_PWR_USB) &&
+                       !(s_power_before & HAL_PWR_USB)) {
+                why = "usb power";
+            }
+            if (e.type == EVT_POWER) {
+                s_power_before = (unsigned)e.ctl.value;
             }
         }
         if (!why && g_sim.headless && !script_active()) {
@@ -737,11 +770,13 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
             s_keep_len = 0;
             power_log("on", why);
             g_sim.off = false;
+            nfc_fake_set_off(false);
             return true;
         }
     }
     power_log("on", why);
     g_sim.off = false;
+    nfc_fake_set_off(false);
     LOG_I("pwr", "woke (%s)", why);
     g_sim.restart = true; /* like the board: waking restarts the OS */
     return true;

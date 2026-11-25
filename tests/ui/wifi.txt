@@ -7,7 +7,7 @@ app settings
 wait 100
 check wifi_settings_$THEME
 wifi radio off
-tap 114 126                 # Wi-Fi...
+tap 114 99                 # Wi-Fi...
 wait 100
 wifi radio off              # opening the screen does not turn it on
 check wifi_off_$THEME
@@ -44,7 +44,7 @@ wifi radio on
 app settings
 wait 100
 check wifi_woke_$THEME
-tap 114 126
+tap 114 99
 wait 100
 check wifi_auto_$THEME
 tap 116 28                  # Off

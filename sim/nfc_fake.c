@@ -18,6 +18,7 @@ static hal_nfc_responder_t s_fn;
 static void *s_ctx;
 static bool s_loop; /* a phone is reading the device: frames go to the device's responder */
 static bool s_wake;
+static bool s_off;
 
 /* ---- Test tags ------------------------------------------------------------------------- */
 
@@ -138,6 +139,14 @@ void nfc_fake_put(const nfc_tag_t *t)
     s_tag = *t;
     nfc_emu_init(&s_emu, &s_tag, false);
     s_present = true;
+    if (s_off && s_wake) {
+        evt_post_ctl(EVT_NFC, HAL_NFC_EV_WOKE, 0); /* the chip's wake-up mode saw it */
+    }
+}
+
+void nfc_fake_set_off(bool off)
+{
+    s_off = off;
 }
 
 void nfc_fake_away(void)

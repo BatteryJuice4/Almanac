@@ -1216,6 +1216,20 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "power") == 0 && (argc == 3 || argc == 4) && !strcmp(argv[1], "source")) {
+        /* power source battery|usb|pad [full]: where power comes from; on USB or the pad
+         * the battery charges, or is full */
+        unsigned f = !strcmp(argv[2], "usb") ? HAL_PWR_USB : !strcmp(argv[2], "pad") ? HAL_PWR_WIRELESS : 0;
+        if (!f && strcmp(argv[2], "battery")) {
+            fail("power source: unknown source '%s'", argv[2]);
+            return SCRIPT_CONTINUE;
+        }
+        if (f) {
+            f |= argc == 4 && !strcmp(argv[3], "full") ? HAL_PWR_FULL : HAL_PWR_CHARGING;
+        }
+        sim_power_source(f);
+        return SCRIPT_POSTED;
+    }
     if (strcmp(cmd, "sleep") == 0 && argc == 1) {
         /* Deep sleep and wake: the board turns the radio off, Pstate wakes by restarting. */
         sim_wifi_sleep();

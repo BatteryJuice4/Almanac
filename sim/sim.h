@@ -57,6 +57,8 @@ bool sim_screenshot(const char *path);
 void sim_usb_event(int what);
 /* IR: a code reaches the receiver (false if it is off); the last code sent and how many. */
 bool sim_ir_receive(const hal_ir_code_t *code);
+/* Power source (script: power source): HAL_PWR_* flags; a change posts EVT_POWER. */
+void sim_power_source(unsigned flags);
 const hal_ir_code_t *sim_ir_last_sent(int *sends);
 /* Wi-Fi: whether the made-up networks are in range (default yes). */
 void sim_wifi_set_range(bool in_range);

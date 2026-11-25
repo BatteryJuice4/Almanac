@@ -278,6 +278,7 @@ static bool power_off_now(const os_app_t *app)
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
     ui_fb_mark_all_dirty();
     ui_fb_flush();
+    hal_nfc_set_wake(cfg_get_bool("nfc.wake", false)); /* Settings: Wake on NFC tap */
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
     return hal_power_off(alarm_next(), &r, sizeof(r));
 }
