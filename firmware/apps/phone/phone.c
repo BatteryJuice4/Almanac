@@ -21,6 +21,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 enum { ID_STATUS = 1, ID_LIST, ID_CLEAR, ID_SETUP };
 
@@ -148,4 +149,5 @@ const os_app_t phone_app = {
     .start = phone_start,
     .handle = phone_handle,
     .draw_icon = icon_phone,
+    .categories = PDA_CAT_COMMUNICATION,
 };

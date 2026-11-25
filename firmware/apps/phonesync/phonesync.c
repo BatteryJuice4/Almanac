@@ -27,6 +27,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 #define TAG "psync"
 
@@ -569,4 +570,5 @@ const os_app_t phonesync_app = {
     .handle = psync_handle,
     .stop = psync_stop,
     .flags = OS_APP_HIDDEN | OS_APP_LOCKED | OS_APP_STAY_AWAKE, /* link.c checks the card */
+    .categories = PDA_CAT_COMMUNICATION,
 };

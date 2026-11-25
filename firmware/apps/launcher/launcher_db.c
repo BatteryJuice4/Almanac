@@ -19,12 +19,15 @@
 
 typedef struct {
     char name[LDB_APP_NAME_MAX];
-    int16_t cat;
+    int16_t cat; /* where it is: the user's choice, or placed from its own list */
+    bool chosen; /* the user chose `cat` (possibly Unfiled) */
     int64_t seen;
 } ldb_app_t;
 
 static char (*s_cats)[LDB_CAT_NAME_MAX];
 static int s_ncats;
+static char (*s_deleted)[LDB_CAT_NAME_MAX]; /* deleted categories, oldest first */
+static int s_ndeleted;
 static ldb_app_t *s_apps;
 static int s_napps, s_cap;
 static bool s_writable, s_dirty;
@@ -86,15 +89,76 @@ int launcher_db_app_cat(const char *app)
 
 bool launcher_db_set_app_cat(const char *app, int cat)
 {
-    ldb_app_t *a = app_get(app, cat != LDB_UNFILED);
+    ldb_app_t *a = app_get(app, true);
     if (!a) {
-        return cat == LDB_UNFILED; /* not listed: already Unfiled */
+        return false;
     }
-    if (a->cat != cat) {
+    if (a->cat != cat || !a->chosen) {
         a->cat = (int16_t)cat;
+        a->chosen = true;
         s_dirty = true;
     }
     return true;
+}
+
+bool launcher_db_app_chosen(const char *app)
+{
+    int i = app_find(app);
+    return i >= 0 && s_apps[i].chosen;
+}
+
+void launcher_db_clear_app_cat(const char *app)
+{
+    int i = app_find(app);
+    if (i >= 0 && s_apps[i].chosen) {
+        s_apps[i].chosen = false;
+        s_apps[i].cat = LDB_UNFILED; /* until launcher_db_place() */
+        s_dirty = true;
+    }
+}
+
+static int deleted_find(const char *name);
+static int cat_append(const char *name);
+
+/* The next name in a '\n'-separated list (into `out`); false at the end. */
+static bool next_name(const char **p, char *out, size_t cap)
+{
+    while (**p == '\n') {
+        (*p)++;
+    }
+    if (!**p) {
+        return false;
+    }
+    const char *e = strchr(*p, '\n');
+    size_t len = e ? (size_t)(e - *p) : strlen(*p);
+    snprintf(out, cap, "%.*s", (int)(len < cap ? len : cap - 1), *p);
+    *p += len;
+    return true;
+}
+
+int launcher_db_place(const char *app, const char *cats)
+{
+    int i = app_find(app);
+    if (i >= 0 && s_apps[i].chosen) {
+        return s_apps[i].cat;
+    }
+    int cat = LDB_UNFILED;
+    char name[LDB_CAT_NAME_MAX + 1];
+    /* The first of its categories the user has... */
+    for (const char *p = cats ? cats : ""; cat < 0 && next_name(&p, name, sizeof(name));) {
+        cat = launcher_db_cat_find(name);
+    }
+    /* ...else the first one the user has not deleted, made now. */
+    for (const char *p = cats ? cats : ""; cat < 0 && next_name(&p, name, sizeof(name));) {
+        if (deleted_find(name) < 0) {
+            cat = cat_append(name);
+        }
+    }
+    ldb_app_t *a = i >= 0 ? &s_apps[i] : cat >= 0 ? app_get(app, true) : NULL;
+    if (a) {
+        a->cat = (int16_t)cat; /* (in memory: only the user's choices are saved) */
+    }
+    return cat;
 }
 
 int64_t launcher_db_app_seen(const char *app)
@@ -129,6 +193,45 @@ void launcher_db_forget(const char *app)
 }
 
 /* ---- Categories ---------------------------------------------------------------------- */
+
+static int deleted_find(const char *name)
+{
+    for (int i = 0; i < s_ndeleted; i++) {
+        if (eq_ci(s_deleted[i], name)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void deleted_unmark(const char *name)
+{
+    int i = deleted_find(name);
+    if (i >= 0) {
+        memmove(&s_deleted[i], &s_deleted[i + 1],
+                (size_t)(s_ndeleted - i - 1) * LDB_CAT_NAME_MAX);
+        s_ndeleted--;
+        s_dirty = true;
+    }
+}
+
+static void deleted_mark(const char *name)
+{
+    if (!s_deleted || deleted_find(name) >= 0) {
+        return;
+    }
+    if (s_ndeleted == LDB_CAT_MAX) { /* full: forget the oldest */
+        memmove(&s_deleted[0], &s_deleted[1], (size_t)(s_ndeleted - 1) * LDB_CAT_NAME_MAX);
+        s_ndeleted--;
+    }
+    snprintf(s_deleted[s_ndeleted++], LDB_CAT_NAME_MAX, "%s", name);
+    s_dirty = true;
+}
+
+bool launcher_db_cat_deleted(const char *name)
+{
+    return deleted_find(name) >= 0;
+}
 
 int launcher_db_cat_count(void)
 {
@@ -172,9 +275,9 @@ const char *launcher_db_cat_check(const char *name, int except)
     return NULL;
 }
 
-int launcher_db_cat_add(const char *name)
+static int cat_append(const char *name)
 {
-    if (s_ncats >= LDB_CAT_MAX || launcher_db_cat_check(name, -1)) {
+    if (!s_cats || s_ncats >= LDB_CAT_MAX || launcher_db_cat_check(name, -1)) {
         return -1;
     }
     snprintf(s_cats[s_ncats], LDB_CAT_NAME_MAX, "%s", name);
@@ -182,10 +285,29 @@ int launcher_db_cat_add(const char *name)
     return s_ncats++;
 }
 
+int launcher_db_cat_add(const char *name)
+{
+    int cat = cat_append(name);
+    if (cat >= 0) {
+        deleted_unmark(name); /* made again by the user: apps may use it again */
+    }
+    return cat;
+}
+
 bool launcher_db_cat_rename(int cat, const char *name)
 {
     if (cat < 0 || cat >= s_ncats || launcher_db_cat_check(name, cat)) {
         return false;
+    }
+    if (!eq_ci(s_cats[cat], name)) {
+        /* Apps placed in it stay with it, and the old name is not made again. */
+        for (int i = 0; i < s_napps; i++) {
+            if (s_apps[i].cat == cat) {
+                s_apps[i].chosen = true;
+            }
+        }
+        deleted_mark(s_cats[cat]);
+        deleted_unmark(name);
     }
     snprintf(s_cats[cat], LDB_CAT_NAME_MAX, "%s", name);
     s_dirty = true;
@@ -197,11 +319,13 @@ void launcher_db_cat_remove(int cat)
     if (cat < 0 || cat >= s_ncats) {
         return;
     }
+    deleted_mark(s_cats[cat]);
     memmove(&s_cats[cat], &s_cats[cat + 1], (size_t)(s_ncats - cat - 1) * LDB_CAT_NAME_MAX);
     s_ncats--;
     for (int i = 0; i < s_napps; i++) {
         if (s_apps[i].cat == cat) {
-            s_apps[i].cat = LDB_UNFILED;
+            s_apps[i].cat = LDB_UNFILED; /* back to its own list (launcher_db_place) */
+            s_apps[i].chosen = false;
         } else if (s_apps[i].cat > cat) {
             s_apps[i].cat--;
         }
@@ -225,13 +349,18 @@ static bool parse(const char *text, int len, int pass, int *count)
     }
     char key[16];
     while (json_obj_key(&j, key, sizeof(key))) {
-        if (pass == P_CATS && !strcmp(key, "categories") && json_peek(&j) == JSON_ARR) {
+        bool cats = !strcmp(key, "categories"), del = !strcmp(key, "deleted");
+        if (pass == P_CATS && (cats || del) && json_peek(&j) == JSON_ARR) {
             json_arr_begin(&j);
             while (json_arr_next(&j)) {
                 char name[LDB_CAT_NAME_MAX];
                 if (json_peek(&j) == JSON_STR) {
                     json_get_str(&j, name, sizeof(name));
-                    launcher_db_cat_add(name); /* a bad or repeated name is left out */
+                    if (cats) {
+                        cat_append(name); /* a bad or repeated name is left out */
+                    } else if (name[0]) {
+                        deleted_mark(name);
+                    }
                 } else {
                     json_skip(&j);
                 }
@@ -248,22 +377,28 @@ static bool parse(const char *text, int len, int pass, int *count)
                     continue;
                 }
                 char cat[LDB_CAT_NAME_MAX + 8] = "", seen[32] = "";
+                bool has_cat = false;
                 json_obj_begin(&j);
                 char k2[16];
                 while (json_obj_key(&j, k2, sizeof(k2))) {
                     if (!strcmp(k2, "category") && json_peek(&j) == JSON_STR) {
                         json_get_str(&j, cat, sizeof(cat));
+                        has_cat = true;
                     } else if (!strcmp(k2, "seen") && json_peek(&j) == JSON_STR) {
                         json_get_str(&j, seen, sizeof(seen));
                     } else {
                         json_skip(&j);
                     }
                 }
+                /* "category": "" is the user's Unfiled; an unknown name counts as no
+                 * choice (the app goes by its own list). */
                 int c = cat[0] ? launcher_db_cat_find(cat) : -1;
+                bool chosen = has_cat && (!cat[0] || c >= 0);
                 int64_t t = seen[0] ? recid_parse_time(seen) : 0;
-                ldb_app_t *a = (c >= 0 || t) ? app_get(name, true) : NULL;
+                ldb_app_t *a = (chosen || t) ? app_get(name, true) : NULL;
                 if (a) {
                     a->cat = (int16_t)c;
+                    a->chosen = chosen;
                     a->seen = t;
                 }
             }
@@ -292,9 +427,9 @@ static char *read_file(int *len)
 
 bool launcher_db_load(int extra)
 {
-    s_cats = NULL;
+    s_cats = s_deleted = NULL;
     s_apps = NULL;
-    s_ncats = s_napps = s_cap = 0;
+    s_ncats = s_ndeleted = s_napps = s_cap = 0;
     s_dirty = false;
     s_writable = hal_fs_mounted("/sd");
     int len, napps = 0;
@@ -315,10 +450,11 @@ bool launcher_db_load(int extra)
 
     s_cap = napps + (extra > 0 ? extra : 0) + 16;
     s_cats = os_app_alloc(LDB_CAT_MAX * LDB_CAT_NAME_MAX);
+    s_deleted = os_app_alloc(LDB_CAT_MAX * LDB_CAT_NAME_MAX);
     s_apps = os_app_alloc((size_t)s_cap * sizeof(s_apps[0]));
-    if (!s_cats || !s_apps) {
+    if (!s_cats || !s_deleted || !s_apps) {
         os_app_heap_release(mark);
-        s_cats = NULL;
+        s_cats = s_deleted = NULL;
         s_apps = NULL;
         s_cap = 0;
         s_writable = false;
@@ -328,11 +464,14 @@ bool launcher_db_load(int extra)
         size_t m2 = os_app_heap_mark();
         text = read_file(&len);
         parsed = text && parse(text, len, P_CATS, NULL) && parse(text, len, P_APPS, NULL);
+        for (int c = 0; c < s_ncats; c++) {
+            deleted_unmark(s_cats[c]); /* (a hand-edited file may list both) */
+        }
         os_app_heap_release(m2);
     }
     if (have && !parsed) {
         LOG_W(TAG, "%s is not valid; categories are read-only", LAUNCHER_DB_FILE);
-        s_ncats = s_napps = 0;
+        s_ncats = s_ndeleted = s_napps = 0;
         s_writable = false;
     }
     s_dirty = false;
@@ -362,25 +501,32 @@ int launcher_db_save(void)
             fs_writer_puts(&w, i ? ", " : "");
             json_write_str(&w, s_cats[i]);
         }
+        if (s_ndeleted) {
+            fs_writer_puts(&w, "],\n  \"deleted\": [");
+            for (int i = 0; i < s_ndeleted; i++) {
+                fs_writer_puts(&w, i ? ", " : "");
+                json_write_str(&w, s_deleted[i]);
+            }
+        }
         fs_writer_puts(&w, "],\n  \"apps\": {");
         bool first = true;
         for (int i = 0; i < s_napps; i++) {
             const ldb_app_t *a = &s_apps[i];
             char seen[32];
             bool has_seen = recid_format_iso(a->seen, seen, sizeof(seen));
-            if (a->cat < 0 && !has_seen) {
+            if (!a->chosen && !has_seen) {
                 continue;
             }
             fs_writer_puts(&w, first ? "\n    " : ",\n    ");
             first = false;
             json_write_str(&w, a->name);
             fs_writer_puts(&w, ": {");
-            if (a->cat >= 0) {
+            if (a->chosen) {
                 fs_writer_puts(&w, "\"category\": ");
-                json_write_str(&w, s_cats[a->cat]);
+                json_write_str(&w, a->cat >= 0 ? s_cats[a->cat] : "");
             }
             if (has_seen) {
-                fs_writer_puts(&w, a->cat >= 0 ? ", \"seen\": " : "\"seen\": ");
+                fs_writer_puts(&w, a->chosen ? ", \"seen\": " : "\"seen\": ");
                 json_write_str(&w, seen);
             }
             fs_writer_puts(&w, "}");

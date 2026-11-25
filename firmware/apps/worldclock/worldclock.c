@@ -15,6 +15,7 @@
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define CITIES   4
 #define HOME_Y   18
@@ -245,4 +246,5 @@ const os_app_t worldclock_app = {
     .start = worldclock_start,
     .handle = worldclock_handle,
     .draw_icon = icon_worldclock,
+    .categories = PDA_CAT_UTILITIES,
 };

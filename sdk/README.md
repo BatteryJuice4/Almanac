@@ -31,6 +31,14 @@ hello.pda/
   {"name": "Hello", "version": "1.0", "api": 1, "author": "You"}
   ```
   `name` is shown under the icon (keep it short); `api` is required. Add
+  `"categories": ["Games"]` to say where the launcher should file the app: up to 4
+  names, best first, each up to 20 characters. Use the standard names where one fits
+  (`Organizer`, `Utilities`, `Communication`, `Reading`, `Creative`, `Games`, `System`;
+  `PDA_CAT_*` in `pda.h`, revision 2) so apps line up; your own name is fine where none
+  does. The launcher puts the app under the first of them the user has; if they have
+  none, it makes the first one they have not deleted. The user can still move the app
+  (App ▸ Category…, where "App's own" puts it back). Without the key the app is Unfiled.
+  Add
   `"screen": "any"` if the app lays itself out from `pda.screen()`: it then gets the
   whole app area of the device it runs on (at least 240×240, larger on some devices).
   Without it the app gets exactly 240×240.

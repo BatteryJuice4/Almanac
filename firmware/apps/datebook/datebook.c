@@ -26,6 +26,7 @@
 #include "os/tz.h"
 #include "ui/form.h"
 #include "ui/pick.h"
+#include "pda.h"
 
 #define TAG "datebook"
 
@@ -1072,4 +1073,5 @@ const os_app_t datebook_app = {
     .stop = datebook_stop,
     .draw_icon = icon_datebook,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_ORGANIZER,
 };

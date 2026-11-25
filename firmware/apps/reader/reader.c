@@ -25,6 +25,7 @@
 #include "os/fs.h"
 #include "os/json.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define BOOK_DIR   "/sd/PDA/books"
 #define MARK_DIR   BOOK_DIR "/bookmarks"
@@ -700,4 +701,5 @@ const os_app_t reader_app = {
     .stop = reader_stop,
     .draw_icon = icon_reader,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_READING,
 };

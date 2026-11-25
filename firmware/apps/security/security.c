@@ -12,6 +12,7 @@
 #include "apps/icons.h"
 #include "os/priv.h"
 #include "ui/form.h"
+#include "pda.h"
 
 enum { ID_PW_L = 1, ID_PW, ID_PW_HINT, ID_REC_L, ID_SHOW, ID_MASK, ID_HIDE, ID_REC_HINT };
 
@@ -144,4 +145,5 @@ const os_app_t security_app = {
     .start = security_start,
     .handle = security_handle,
     .draw_icon = icon_security,
+    .categories = PDA_CAT_SYSTEM,
 };

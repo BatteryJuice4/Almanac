@@ -156,8 +156,9 @@ static void edit_handle(const evt_t *e)
             launcher_db_cat_rename(sel, name);
         }
     } else if (e->ctl.id == ID_E_DELETE && sel >= 0) {
-        char msg[96];
-        snprintf(msg, sizeof(msg), "Delete the category %s? Its apps become Unfiled.",
+        char msg[128];
+        snprintf(msg, sizeof(msg),
+                 "Delete the category %s? Its apps go to their next own category, or Unfiled.",
                  launcher_db_cat_name(sel));
         if (ui_alert(UI_ALERT_WARNING, "Delete Category", msg, "Delete|Cancel") == 0) {
             launcher_db_cat_remove(sel);
@@ -219,13 +220,19 @@ static void row_text(int i)
     }
 }
 
-/* The popup shows the selected app's category: Unfiled first, then the categories. */
+/* The popup shows the selected app's category: "App's own" (where its own list puts
+ * it) first, then Unfiled, then the categories. */
+#define PICK_OWN 0
+#define PICK_CAT(c) ((c) + 2) /* Unfiled (-1) is 1 */
+
 static void show_pick(void)
 {
     int i = s_app_list.sel;
+    bool own = i >= 0 && !launcher_db_app_chosen(s_apps[i]->name);
     int c = i >= 0 ? launcher_db_app_cat(s_apps[i]->name) : LDB_UNFILED;
-    s_pick_list.sel = (int16_t)(c + 1);
-    snprintf(s_pick_text, sizeof(s_pick_text), "%s", s_pick_items[c + 1]);
+    int sel = own ? PICK_OWN : PICK_CAT(c);
+    s_pick_list.sel = (int16_t)sel;
+    snprintf(s_pick_text, sizeof(s_pick_text), "%s", s_pick_items[sel]);
 }
 
 static void assign_handle(const evt_t *e)
@@ -235,7 +242,24 @@ static void assign_handle(const evt_t *e)
         ui_form_draw_widget(&s_assign_form, ID_A_POPUP);
     } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_A_POPUP && s_app_list.sel >= 0) {
         int i = s_app_list.sel;
-        if (!launcher_db_set_app_cat(s_apps[i]->name, e->ctl.value - 1)) {
+        if (e->ctl.value == PICK_OWN) {
+            launcher_db_clear_app_cat(s_apps[i]->name);
+            launcher_db_place(s_apps[i]->name, s_apps[i]->categories);
+            if (launcher_db_cat_count() + 2 != s_pick_list.count) {
+                /* It made a category: the picker lists it too. */
+                int n = launcher_db_cat_count();
+                const char **items = os_app_alloc((size_t)(n + 2) * sizeof(*items));
+                if (items) {
+                    memcpy(items, s_pick_items, (size_t)s_pick_list.count * sizeof(*items));
+                    for (int c = s_pick_list.count - 2; c < n; c++) {
+                        items[PICK_CAT(c)] = launcher_db_cat_name(c);
+                    }
+                    s_pick_items = items;
+                    s_pick_list.items = items;
+                    s_pick_list.count = (int16_t)(n + 2);
+                }
+            }
+        } else if (!launcher_db_set_app_cat(s_apps[i]->name, e->ctl.value - 2)) {
             ui_alert(UI_ALERT_ERROR, "Category", "There is no room for another app's category.",
                      "OK");
         }
@@ -261,18 +285,19 @@ void launcher_assign_categories(const os_app_t **apps, int n)
     s_apps = apps;
     s_rows = os_app_alloc((size_t)(n ? n : 1) * sizeof(*s_rows));
     s_row_items = os_app_alloc((size_t)(n ? n : 1) * sizeof(*s_row_items));
-    s_pick_items = os_app_alloc((size_t)(ncats + 1) * sizeof(*s_pick_items));
+    s_pick_items = os_app_alloc((size_t)(ncats + 2) * sizeof(*s_pick_items));
     if (s_rows && s_row_items && s_pick_items) {
         for (int i = 0; i < n; i++) {
             row_text(i);
             s_row_items[i] = s_rows[i];
         }
-        s_pick_items[0] = "Unfiled";
+        s_pick_items[PICK_OWN] = "App's own";
+        s_pick_items[PICK_CAT(LDB_UNFILED)] = "Unfiled";
         for (int c = 0; c < ncats; c++) {
-            s_pick_items[c + 1] = launcher_db_cat_name(c);
+            s_pick_items[PICK_CAT(c)] = launcher_db_cat_name(c);
         }
         s_app_list = (ui_list_t){.items = s_row_items, .count = (int16_t)n, .sel = n ? 0 : -1};
-        s_pick_list = (ui_list_t){.items = s_pick_items, .count = (int16_t)(ncats + 1)};
+        s_pick_list = (ui_list_t){.items = s_pick_items, .count = (int16_t)(ncats + 2)};
         show_pick();
         static const uint16_t ends[] = {ID_A_DONE, 0};
         run(&s_assign_form, ends, assign_handle);

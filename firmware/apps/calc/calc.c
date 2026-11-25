@@ -13,6 +13,7 @@
 #include "apps/icons.h"
 #include "os/cfg.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define DISP_X 4
 #define DISP_Y 22
@@ -157,4 +158,5 @@ const os_app_t calc_app = {
     .start = calc_start,
     .handle = calc_handle,
     .draw_icon = icon_calc,
+    .categories = PDA_CAT_UTILITIES,
 };

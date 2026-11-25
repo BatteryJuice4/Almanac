@@ -17,6 +17,7 @@
 #include "os/bt.h"
 #include "os/tz.h"
 #include "ui/form.h"
+#include "pda.h"
 
 enum {
     ID_DISPLAY = 1,
@@ -200,4 +201,5 @@ const os_app_t settings_app = {
     .start = settings_start,
     .handle = settings_handle,
     .draw_icon = icon_settings,
+    .categories = PDA_CAT_SYSTEM,
 };

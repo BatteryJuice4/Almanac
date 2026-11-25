@@ -3,13 +3,14 @@
  *
  * A package is a folder "<id>.pda" holding:
  *   main.lua       the app (returns its table of entry points; see sdk/README.md)
- *   manifest.json  {"name": "Hello", "version": "1.0", "api": 1, "author": "..."}
+ *   manifest.json  {"name": "Hello", "version": "1.0", "api": 1, "author": "...",
+ *                   "categories": ["Games"]}
  *   icon.pbm       optional launcher icon, 1-bit PBM (P1 or P4), up to 32x32
  *   *.lua, ...     modules for require(), data files (read-only for the app)
  * `id` is 1-24 characters of a-z, 0-9, '-', '_'. A package is installed by putting it in
  * the card's PDA/apps/ folder (over USB sync, or a card reader): every valid package
  * there appears in the launcher. There is no set number of apps: the list is kept in
- * PSRAM (hal_pkg_area(), room for about 3,500). Apps that need a newer API are skipped. An app's own
+ * PSRAM (hal_pkg_area(), room for about 2,900). Apps that need a newer API are skipped. An app's own
  * files are in PDA/appdata/<id>/ and are deleted with it (Delete App).
  */
 #ifndef PDA_OS_PKG_H
@@ -19,6 +20,7 @@
 #include <stdint.h>
 
 #include "os/os.h"
+#include "pda.h"
 
 #define PKG_DIR    "/sd/PDA/apps"
 #define PKG_ID_MAX 24
@@ -31,6 +33,8 @@ typedef struct {
     char author[32];
     uint16_t api;
     bool any_screen; /* "screen": "any": the app lays itself out for any app area */
+    /* "categories": the launcher categories it belongs in, best first, '\n' between */
+    char categories[PDA_CATS_MAX * (PDA_CAT_NAME_MAX + 1)];
 } pkg_info_t;
 
 typedef struct {
@@ -66,6 +70,9 @@ void pkg_dir(const char *id, char *out, int cap);
 /* Reads <dir>/manifest.json; false if missing or invalid. `id` comes from the caller. */
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out);
 bool pkg_valid_id(const char *id);
+/* True if `name` may be a launcher category (1-20 characters, no control characters or
+ * spaces at either end, not "All" or "Unfiled"). */
+bool pkg_category_ok(const char *name);
 
 /* Deletes the installed app and its data folder. */
 int pkg_remove(const char *id);

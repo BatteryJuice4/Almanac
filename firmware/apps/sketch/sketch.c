@@ -17,6 +17,7 @@
 #include "hal.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define TAG         "sketch"
 #define AUTOSAVE_MS 3000
@@ -442,4 +443,5 @@ const os_app_t sketch_app = {
     .stop = sketch_stop,
     .draw_icon = icon_sketch,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_CREATIVE,
 };

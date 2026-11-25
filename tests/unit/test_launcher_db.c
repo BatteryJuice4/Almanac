@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/launcher/launcher_db.h"
+#include "hal.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "test.h"
@@ -118,5 +119,81 @@ int main(int argc, char **argv)
     CHECK(launcher_db_save() < 0);
     CHECK(!strcmp(file_text(), "{\"categories\": [\"Work\""));
 
-    return g_test_failures;
+    /* ---- Apps' own categories ---- */
+    hal_fs_remove(LAUNCHER_DB_FILE);
+    reload(10);
+    /* None of an app's categories exists: its first is made, at the end. */
+    CHECK_EQ(launcher_db_place("memo", "Organizer"), 0);
+    CHECK_EQ(launcher_db_place("todo", "Organizer"), 0);
+    CHECK_EQ(launcher_db_place("radio", "Radio\nCommunication"), 1);
+    CHECK(!strcmp(launcher_db_cat_name(1), "Radio"));
+    CHECK_EQ(launcher_db_place("hello", NULL), LDB_UNFILED);
+    CHECK_EQ(launcher_db_place("x", ""), LDB_UNFILED);
+    CHECK_EQ(launcher_db_app_cat("radio"), 1);
+    /* The first one the user has wins, wherever it is in the list. */
+    CHECK_EQ(launcher_db_cat_add("Communication"), 2);
+    CHECK_EQ(launcher_db_place("phone", "Phone\nCommunication"), 2);
+    CHECK_EQ(launcher_db_cat_count(), 3); /* "Phone" was not made */
+    CHECK(!launcher_db_app_chosen("radio"));
+    /* Only the user's choices are saved; placed apps are worked out again. */
+    CHECK_EQ(launcher_db_save(), 0);
+    CHECK(!strstr(file_text(), "\"memo\""));
+    CHECK(strstr(file_text(), "\"Organizer\", \"Radio\", \"Communication\""));
+
+    /* The user's choice wins, Unfiled included (saved as ""); "App's own" undoes it. */
+    CHECK(launcher_db_set_app_cat("memo", 2));
+    CHECK(launcher_db_set_app_cat("todo", LDB_UNFILED));
+    CHECK_EQ(launcher_db_place("memo", "Organizer"), 2);
+    CHECK_EQ(launcher_db_place("todo", "Organizer"), LDB_UNFILED);
+    CHECK_EQ(launcher_db_save(), 0);
+    CHECK(strstr(file_text(), "\"todo\": {\"category\": \"\"}"));
+    reload(10);
+    CHECK(launcher_db_app_chosen("todo") && launcher_db_app_cat("todo") == LDB_UNFILED);
+    CHECK(launcher_db_app_chosen("memo") && launcher_db_app_cat("memo") == 2);
+    CHECK(!launcher_db_app_chosen("radio"));
+    launcher_db_clear_app_cat("memo");
+    CHECK(!launcher_db_app_chosen("memo"));
+    CHECK_EQ(launcher_db_place("memo", "Organizer"), 0);
+
+    /* Deleted: not made again; its apps go to their next category, or Unfiled. */
+    CHECK_EQ(launcher_db_place("radio", "Radio\nCommunication"), 1);
+    CHECK(launcher_db_set_app_cat("chosen", 1)); /* the user put it in Radio */
+    launcher_db_cat_remove(1);
+    CHECK(launcher_db_cat_deleted("radio")); /* (any case) */
+    CHECK(!launcher_db_app_chosen("chosen"));
+    CHECK_EQ(launcher_db_place("radio", "Radio\nCommunication"), 1); /* Communication */
+    CHECK_EQ(launcher_db_place("chosen", NULL), LDB_UNFILED);
+    CHECK_EQ(launcher_db_place("new", "Radio"), LDB_UNFILED);
+    CHECK_EQ(launcher_db_place("new2", "Radio\nScience"), 2); /* the next not deleted */
+    CHECK(!strcmp(launcher_db_cat_name(2), "Science"));
+    CHECK_EQ(launcher_db_save(), 0);
+    CHECK(strstr(file_text(), "\"deleted\": [\"Radio\"]"));
+    reload(10);
+    CHECK(launcher_db_cat_deleted("Radio"));
+    CHECK_EQ(launcher_db_place("new", "Radio"), LDB_UNFILED);
+    /* Made again by the user: apps use it again. */
+    int radio = launcher_db_cat_add("Radio");
+    CHECK(radio >= 0 && !launcher_db_cat_deleted("Radio"));
+    CHECK_EQ(launcher_db_place("new", "Radio"), radio);
+
+    /* Renamed: its apps stay (now as the user's choice), the old name is not made again. */
+    int org = launcher_db_cat_find("Organizer");
+    CHECK_EQ(launcher_db_place("memo", "Organizer"), org);
+    CHECK(launcher_db_cat_rename(org, "Daily"));
+    CHECK(launcher_db_app_chosen("memo") && launcher_db_app_cat("memo") == org);
+    CHECK(launcher_db_cat_deleted("Organizer"));
+    CHECK_EQ(launcher_db_place("todo2", "Organizer"), LDB_UNFILED);
+    CHECK(launcher_db_cat_find("Organizer") < 0);
+
+    /* A hand-edited file listing a category as both present and deleted: present. */
+    put("{\"categories\": [\"Games\"], \"deleted\": [\"Games\", \"Old\"]}");
+    reload(10);
+    CHECK(!launcher_db_cat_deleted("Games") && launcher_db_cat_deleted("Old"));
+    /* An unknown category name for an app is no choice: its own list decides. */
+    put("{\"categories\": [\"Games\"], \"apps\": {\"tiles\": {\"category\": \"Gone\"}}}");
+    reload(10);
+    CHECK(!launcher_db_app_chosen("tiles"));
+    CHECK_EQ(launcher_db_place("tiles", "Games"), 0);
+
+    TEST_MAIN_END();
 }

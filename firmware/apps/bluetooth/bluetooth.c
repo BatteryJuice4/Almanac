@@ -19,6 +19,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 enum {
     ID_BT_L = 1,
@@ -500,4 +501,5 @@ const os_app_t bluetooth_app = {
     .handle = bt_handle,
     .stop = bt_stop,
     .flags = OS_APP_HIDDEN,
+    .categories = PDA_CAT_SYSTEM,
 };

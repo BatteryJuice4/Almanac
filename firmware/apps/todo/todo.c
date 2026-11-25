@@ -21,6 +21,7 @@
 #include "os/priv.h"
 #include "ui/form.h"
 #include "ui/pick.h"
+#include "pda.h"
 
 #define TAG "todo"
 
@@ -627,4 +628,5 @@ const os_app_t todo_app = {
     .stop = todo_stop,
     .draw_icon = icon_todo,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_ORGANIZER,
 };

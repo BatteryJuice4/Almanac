@@ -253,7 +253,18 @@ static int tests(void)
     pkg_info_t info;
     put(DIR "/manifest.json", "{\"name\":\"T\",\"version\":\"1\",\"api\":1}");
     CHECK(pkg_read_manifest(DIR, "t", &info));
-    CHECK(!strcmp(info.name, "T") && info.api == 1);
+    CHECK(!strcmp(info.name, "T") && info.api == 1 && !info.categories[0]);
+    /* "categories": best first, up to 4; bad, repeated and non-text names left out. */
+    put(DIR "/manifest.json",
+        "{\"api\":1,\"categories\":[\"Radio\",\"\",\"All\",\" Pad\",\"radio\",7,"
+        "\"Twenty-one characters\",\"Communication\",\"Games\",\"Unfiled\",\"Utilities\","
+        "\"Fifth\"]}");
+    CHECK(pkg_read_manifest(DIR, "t", &info));
+    CHECK(!strcmp(info.categories, "Radio\nCommunication\nGames\nUtilities"));
+    put(DIR "/manifest.json", "{\"api\":1,\"categories\":\"Games\"}"); /* not a list */
+    CHECK(pkg_read_manifest(DIR, "t", &info) && !info.categories[0]);
+    put(DIR "/manifest.json", "{\"api\":1,\"categories\":[\"" PDA_CAT_GAMES "\"]}");
+    CHECK(pkg_read_manifest(DIR, "t", &info) && !strcmp(info.categories, "Games"));
     put(DIR "/manifest.json", "{\"name\":\"T\"}");
     CHECK(!pkg_read_manifest(DIR, "t", &info)); /* no api */
     put(DIR "/manifest.json", "{\"name\":");
@@ -287,7 +298,7 @@ static int tests(void)
 
     /* No set number of apps: 100 (more than the old 24-app list and 64-entry launcher)
      * are all listed, in name order; the list has room for thousands. */
-    CHECK(pkg_capacity() >= 3000);
+    CHECK(pkg_capacity() >= 2500);
     for (int i = 0; i < 100; i++) {
         char path[96], man[96];
         snprintf(path, sizeof(path), "/sd/PDA/apps/m%03d.pda/main.lua", 99 - i);

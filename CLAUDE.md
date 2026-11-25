@@ -389,6 +389,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [x] Launcher (app grid) in the Palm 3.x style. Categories (popup, Edit Categories,
       App > Category) and Sort Apps (A-Z default, Z-A, newest, oldest, largest, smallest,
       by category) added 2026-11-24; categories in the card's `PDA/launcher.json`.
+      Apps' own categories (built-in apps' `os_app_t.categories`, a package's manifest
+      `"categories"`; standard names in `pda.h` revision 2) file apps on a fresh device;
+      the user's choice wins, "App's own" undoes it, deleted names are not made again
+      (2026-11-24, `docs/decisions.md`).
 - **Done when:** screenshot tests of every widget pass **in both mono and color themes**,
   and the launcher opens/closes a stub app. (Done 2026-11-18 in the simulator:
   `tests/ui/{controls,fields,lists,alerts,launcher,settings}.txt`.)
@@ -481,6 +485,9 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
   ≤ 0.3 mA.
 
 ### Phase 10 — Native/Wasm apps (stretch)
+- When this needs `pda.h` v2 anyway, add the app's categories to `pda_app_t` too (agreed
+  with the user 2026-11-24); until then native apps, like Lua apps, declare them in
+  their manifest.
 - [ ] Native C/C++/Rust apps via `pda.h` (relocatable loading or flash slots), or a
       WebAssembly runtime (e.g., WAMR).
 

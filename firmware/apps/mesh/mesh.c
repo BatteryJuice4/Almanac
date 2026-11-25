@@ -23,6 +23,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 #define SHOWN   40 /* messages kept from the end of the log */
 #define LINE_W  220
@@ -503,4 +504,5 @@ const os_app_t mesh_app = {
     .handle = app_handle,
     .draw_icon = icon_mesh,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_COMMUNICATION,
 };

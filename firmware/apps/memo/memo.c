@@ -20,6 +20,7 @@
 #include "os/find.h"
 #include "os/priv.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define TAG         "memo"
 #define AUTOSAVE_MS 3000
@@ -472,4 +473,5 @@ const os_app_t memo_app = {
     .stop = memo_stop,
     .draw_icon = icon_memo,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_ORGANIZER,
 };

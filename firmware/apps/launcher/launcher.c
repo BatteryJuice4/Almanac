@@ -195,6 +195,14 @@ static void build_view(void)
         s_builtin += !(apps_builtin[i]->flags & OS_APP_HIDDEN);
     }
     s_all = s_builtin + pkg_count();
+    /* Apps the user has not placed go by their own categories (which may make some). */
+    for (int k = 0; k < s_all; k++) {
+        const os_app_t *app = app_of(k);
+        launcher_db_place(app->name, app->categories);
+    }
+    if (launcher_db_dirty() && launcher_db_writable()) {
+        launcher_db_save();
+    }
     s_ncats = launcher_db_cat_count();
     if (s_filter >= s_ncats) {
         s_filter = LAUNCHER_ALL;

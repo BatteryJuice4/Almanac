@@ -1011,3 +1011,39 @@ or read from the card. Reopening Date Book or Address then reads no index from t
   buffers).
 - `crc32_update()` now uses a 1 KB table in flash instead of 8 steps per byte (about
   6× faster), since every index load checks a CRC over the whole index.
+
+## 2026-11-24 — Apps carry their own launcher categories
+
+The user asked for apps to have a built-in list of categories, so the launcher files
+them with no setup and app-store apps slot in. Agreed over two rounds of choices:
+- **An ordered list, first one wins.** Each app lists up to 4 categories, best first.
+  The launcher puts it under the first one the user has; if they have none of them, it
+  makes the first one the user has not deleted, at the end of their list. No list:
+  Unfiled.
+- **Standard names plus the app's own.** `pda.h` revision 2 (no version change) adds
+  `PDA_CAT_ORGANIZER` ... `PDA_CAT_SYSTEM`: Organizer, Utilities, Communication, Reading,
+  Creative, Games, System. An app may add its own name (up to 20 characters).
+- **Built-in apps:** `os_app_t.categories` ('\n'-separated): Organizer (Date Book,
+  Address, To Do, Memo Pad, Expenses), Utilities (Calculator, Clock, World Clock, IR
+  Remote), Communication (Mesh, Phone, Phone Sync), Reading (Reader), Creative (Sketch
+  Pad), System (Settings, Security, Wi-Fi, Bluetooth, USB Sync). Tiles says Games and
+  Units Utilities in their manifests.
+- **Card apps (file format, approved):** `manifest.json` gains `"categories": [...]`;
+  bad, repeated or extra names are left out. Native apps will use the same key; a
+  `pda_app_t` field waits for the API v2 that Phase 10 needs anyway (user's choice).
+- **The user's choice wins (file format, approved).** App ▸ Category stores a choice in
+  `launcher.json` (`"category": ""` now means the user chose Unfiled; an unknown name
+  counts as no choice). Its picker starts with **App's own**, which forgets the choice.
+  Apps' own placements are not saved; they are worked out each time the launcher lists
+  apps, so a changed manifest takes effect.
+- **Deleted stays deleted (file format, approved).** `launcher.json` gains
+  `"deleted": [...]`: categories the user deleted or renamed away, which apps must not
+  bring back (oldest dropped past 100). Adding the name again by hand takes it off.
+  Deleting a category sends its apps to their next own category, or Unfiled (the delete
+  alert says so). Renaming one keeps the apps placed in it there, as the user's choice.
+- On existing devices, apps never placed by hand move into their own categories the
+  first time the launcher opens.
+- The installed-app list holds about 2,900 apps instead of 3,500 (84 more bytes each).
+- Firmware text +4.6 KB; SRAM +8 bytes. `tests/ui/launcher_cat.txt` was rewritten for a
+  fresh device's categories; 16 references changed (lcat_assign, bycat, bycat_down,
+  delete, edit, games, play, popup) and 6 are new (lcat_own, pick, play_popup).

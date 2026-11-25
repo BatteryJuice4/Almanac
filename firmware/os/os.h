@@ -31,6 +31,9 @@ typedef struct {
     unsigned flags; /* OS_APP_* */
     /* Draws the 32x32 launcher icon with its top-left at x,y (NULL: generic icon). */
     void (*draw_icon)(int x, int y, bool selected);
+    /* The launcher categories the app belongs in, best first, separated by '\n' (pda.h's
+     * PDA_CAT_* names where one fits; NULL or "": none). */
+    const char *categories;
 } os_app_t;
 
 /* Initializes the event queue, framebuffer, and display. Safe without a display. */

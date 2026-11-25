@@ -12,7 +12,13 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 1);
+ABI(PDA_API_REVISION >= 2);
+
+/* Revision 2: launcher categories (the names are compared as text by the launcher) */
+ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);
+ABI(sizeof(PDA_CAT_COMMUNICATION) == 14 && sizeof(PDA_CAT_READING) == 8);
+ABI(sizeof(PDA_CAT_CREATIVE) == 9 && sizeof(PDA_CAT_GAMES) == 6 && sizeof(PDA_CAT_SYSTEM) == 7);
+ABI(PDA_CATS_MAX == 4 && PDA_CAT_NAME_MAX == 20);
 
 /* Errors */
 ABI(PDA_OK == 0 && PDA_E_IO == -1 && PDA_E_NOENT == -2 && PDA_E_EXIST == -3);

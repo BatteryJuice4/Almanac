@@ -1,7 +1,10 @@
 # themes: both
 # Launcher categories and sorting: three apps installed on different days, Sort Apps
-# (newest, Z to A, largest, by category), new categories, apps put in them, the category
-# popup showing one category, rename and delete (the shown category follows), and the
+# (newest, Z to A, largest, by category). Apps file themselves under their own categories
+# (built-in apps' and the manifests' "categories"; Hello has none), which a fresh device
+# creates. Then: a new category and a deleted one (its apps go to their next own
+# category, or Unfiled), apps moved by hand and one put back with "App's own", one
+# category shown, a rename (its apps stay; the old name is not made again), and the
 # choice kept over a reboot. Categories live in the card's PDA/launcher.json.
 settime 2026-11-20T09:00
 copydir sdk/examples/hello.pda /sd/PDA/apps/hello.pda
@@ -43,81 +46,76 @@ tap 70 22
 tap 60 79                   # back to newest first
 tap 22 225
 
-# Edit Categories from the popup: Games and Work.
-tap 220 7                   # category popup
-check lcat_popup_$THEME
-tap 170 42                  # Edit Categories...
-tap 74 225                  # New
-type Games
-tap 30 220                  # OK
-tap 74 225
-type Work
-tap 30 220
-check lcat_edit_$THEME
-tap 22 225                  # OK
-
-# App > Category...: Hello, Tiles and Units in Games; Memo Pad and Calc in Work.
+# By category: every app under its own category, which the device made.
 key menu
-tap 15 5                    # App
-tap 50 36                   # Category...
-tap 60 110                  # Hello
-tap 110 203                 # its category popup
-tap 90 213                  # Games
-tap 60 142                  # Memo Pad
-tap 110 203
-tap 90 229                  # Work
-tap 60 46                   # Calculator
-tap 110 203
-tap 90 229
-tap 229 174                 # next page
-tap 60 126                  # Tiles
-tap 110 203
-tap 90 213
-tap 60 158                  # Units
-tap 110 203
-tap 90 213
-check lcat_assign_$THEME
-tap 35 225                  # Done
-wait 50
-
-# Only Games.
-tap 220 7
-tap 200 23                  # Games
-wait 50
-check lcat_games_$THEME
-
-# By category, all apps: a heading per category, Unfiled last.
-key menu
-tap 60 5
-tap 70 22
+tap 70 22                   # Sort Apps...
 tap 60 143                  # By category
 tap 22 225
-wait 50
-tap 220 7
-tap 200 7                   # All
 wait 50
 check lcat_bycat_$THEME
 key down
 wait 50
 check lcat_bycat_down_$THEME
+tap 220 7                   # category popup
+check lcat_popup_$THEME
 
-# Showing Games, rename it to Play (still shown) and delete Work (its apps: Unfiled).
-tap 220 7
-tap 200 23                  # Games
+# Edit Categories: add Work, delete System (Settings and Security: Unfiled).
+tap 200 154                 # Edit Categories...
+tap 74 225                  # New
+type Work
+tap 30 220                  # OK
+tap 60 95                   # System
+tap 197 225                 # Delete
+check lcat_delete_$THEME
+tap 30 220                  # Delete
+check lcat_edit_$THEME
+tap 22 225                  # OK
 wait 50
+
+# App > Category...: Memo Pad in Work, Calculator Unfiled, Hello in Games; then Memo Pad
+# back to "App's own" (Organizer).
+key menu
+tap 15 5                    # App
+tap 50 36                   # Category...
+tap 60 142                  # Memo Pad
+tap 110 203                 # its category popup
+tap 90 229                  # Work
+tap 60 46                   # Calculator
+tap 110 203
+tap 90 117                  # Unfiled
+tap 60 110                  # Hello
+tap 110 203
+tap 90 213                  # Games
+check lcat_assign_$THEME
+tap 60 142                  # Memo Pad
+tap 110 203
+check lcat_pick_$THEME
+tap 90 101                  # App's own
+check lcat_own_$THEME
+tap 35 225                  # Done
+wait 50
+
+# Only Games: Hello (moved there) and Tiles (its own).
+tap 220 7
+tap 200 103                 # Games
+wait 50
+check lcat_games_$THEME
+
+# Showing Games, rename it to Play (still shown, Tiles stays) and delete Work.
 tap 200 7
-tap 200 71                  # Edit Categories...
-tap 60 47                   # Games
+tap 200 154                 # Edit Categories...
+tap 60 127                  # Games
 tap 134 225                 # Rename
 type \b\b\b\b\bPlay
 tap 30 220
-tap 60 63                   # Work
+tap 60 143                  # Work
 tap 197 225                 # Delete
-check lcat_delete_$THEME
 tap 30 220                  # Delete
 tap 22 225                  # OK
 wait 50
 check lcat_play_$THEME
-reboot                      # the category shown and the order are kept
+reboot                      # the category shown and the order are kept; no Games again
 wait 100
 check lcat_play_$THEME
+tap 220 7
+check lcat_play_popup_$THEME

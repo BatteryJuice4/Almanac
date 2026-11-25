@@ -1,5 +1,6 @@
 #include "os/pkg.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -71,6 +72,67 @@ static bool join(char *out, size_t cap, const char *dir, const char *name)
     return (size_t)snprintf(out, cap, "%s/%s", dir, name) < cap;
 }
 
+static bool same_ci(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+            return false;
+        }
+    }
+    return *a == *b;
+}
+
+bool pkg_category_ok(const char *name)
+{
+    size_t n = strlen(name);
+    if (n == 0 || n > PDA_CAT_NAME_MAX || name[0] == ' ' || name[n - 1] == ' ' ||
+        same_ci(name, "All") || same_ci(name, "Unfiled")) {
+        return false;
+    }
+    for (const char *c = name; *c; c++) {
+        if ((unsigned char)*c < 0x20 || *c == 0x7f) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* "categories": up to PDA_CATS_MAX names, joined with '\n'. Bad or repeated names are
+ * left out (the others still count). */
+static void read_categories(json_t *j, char *out, size_t cap)
+{
+    out[0] = '\0';
+    if (json_peek(j) != JSON_ARR) {
+        json_skip(j);
+        return;
+    }
+    int n = 0;
+    json_arr_begin(j);
+    while (json_arr_next(j)) {
+        char name[PDA_CAT_NAME_MAX + 2];
+        if (json_peek(j) != JSON_STR) {
+            json_skip(j);
+            continue;
+        }
+        name[0] = '\0';
+        json_get_str(j, name, sizeof(name));
+        bool dup = false;
+        for (const char *p = out; *p && !dup;) {
+            const char *e = strchr(p, '\n');
+            size_t len = e ? (size_t)(e - p) : strlen(p);
+            char have[PDA_CAT_NAME_MAX + 1];
+            snprintf(have, sizeof(have), "%.*s", (int)len, p);
+            dup = same_ci(have, name);
+            p += len + (e != NULL);
+        }
+        if (n < PDA_CATS_MAX && !dup && pkg_category_ok(name)) {
+            size_t at = strlen(out);
+            snprintf(out + at, cap - at, "%s%s", n ? "\n" : "", name);
+            n++;
+        }
+    }
+}
+
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
 {
     static char text[1024];
@@ -101,6 +163,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_str(&j, out->author, sizeof(out->author));
         } else if (!strcmp(key, "api")) {
             json_get_int(&j, &api);
+        } else if (!strcmp(key, "categories")) {
+            read_categories(&j, out->categories, sizeof(out->categories));
         } else if (!strcmp(key, "screen")) {
             char v[8];
             json_get_str(&j, v, sizeof(v));
@@ -314,7 +378,8 @@ void pkg_scan(void)
                             .title = p->info.name,
                             .start = s_start,
                             .handle = s_handle,
-                            .stop = s_stop};
+                            .stop = s_stop,
+                            .categories = p->info.categories};
     }
     LOG_I(TAG, "%d app(s) installed", s_count);
 }

@@ -21,6 +21,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 #define TAG "ir"
 
@@ -610,4 +611,5 @@ const os_app_t ir_app = {
     .stop = ir_stop,
     .draw_icon = icon_ir,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_UTILITIES,
 };

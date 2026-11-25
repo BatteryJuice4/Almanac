@@ -22,6 +22,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 enum {
     ID_WIFI_L = 1,
@@ -429,4 +430,5 @@ const os_app_t wifi_app = {
     .start = wifi_start,
     .handle = wifi_handle,
     .flags = OS_APP_HIDDEN,
+    .categories = PDA_CAT_SYSTEM,
 };

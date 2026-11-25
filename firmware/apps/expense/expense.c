@@ -18,6 +18,7 @@
 #include "os/tz.h"
 #include "ui/form.h"
 #include "ui/pick.h"
+#include "pda.h"
 
 enum { CMD_NEW = 1, CMD_EXPORT, CMD_DELETE, CMD_ABOUT };
 
@@ -617,4 +618,5 @@ const os_app_t expense_app = {
     .stop = expense_stop,
     .draw_icon = icon_expense,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_ORGANIZER,
 };

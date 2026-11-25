@@ -18,6 +18,7 @@
 #include "os/os.h"
 #include "os/priv.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define TAG "address"
 
@@ -857,4 +858,5 @@ const os_app_t address_app = {
     .stop = address_stop,
     .draw_icon = icon_address,
     .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_ORGANIZER,
 };

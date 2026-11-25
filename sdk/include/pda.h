@@ -40,10 +40,27 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 1
+#define PDA_API_REVISION 2
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
+
+/* ---- Launcher categories (revision 2) ---------------------------------------------------
+ * The standard category names. An app lists the categories it belongs in, in order of
+ * preference, in its manifest ("categories": ["Games"]); the launcher files it under the
+ * first one the user has, creating the first one the user has not deleted if they have
+ * none of them, and the user can move it. Use these names where one fits, so apps line
+ * up; an app may add its own name (up to 20 characters) where none does. Names may be
+ * added in later revisions, never removed. */
+#define PDA_CAT_ORGANIZER     "Organizer"
+#define PDA_CAT_UTILITIES     "Utilities"
+#define PDA_CAT_COMMUNICATION "Communication"
+#define PDA_CAT_READING       "Reading"
+#define PDA_CAT_CREATIVE      "Creative"
+#define PDA_CAT_GAMES         "Games"
+#define PDA_CAT_SYSTEM        "System"
+#define PDA_CATS_MAX          4  /* categories an app may list */
+#define PDA_CAT_NAME_MAX      20 /* characters in a category name */
 
 /* ---- Errors ---------------------------------------------------------------------------- */
 

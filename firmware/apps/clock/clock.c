@@ -19,6 +19,7 @@
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define DEFAULT_ALARM (7 * 60) /* 7:00 am */
 
@@ -295,4 +296,5 @@ const os_app_t clock_app = {
     .start = clock_start,
     .handle = clock_handle,
     .draw_icon = icon_clock,
+    .categories = PDA_CAT_UTILITIES,
 };

@@ -421,7 +421,7 @@ void *hal_lua_arena(size_t *size);
 
 /*
  * The installed-app list (os/pkg.c), kept while the device runs: 1 MB of PSRAM, room for
- * thousands of apps (about 290 bytes each, icon included). 8-byte aligned. Never NULL,
+ * thousands of apps (about 360 bytes each, icon included). 8-byte aligned. Never NULL,
  * but *size is 0 if the board's PSRAM failed: then no apps are listed.
  */
 void *hal_pkg_area(size_t *size);

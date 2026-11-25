@@ -18,6 +18,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "pda.h"
 
 enum { ID_ART = 1, ID_DISCONNECT };
 
@@ -153,4 +154,5 @@ const os_app_t sync_app = {
     .handle = sync_handle,
     .stop = sync_stop,
     .flags = OS_APP_HIDDEN | OS_APP_LOCKED | OS_APP_STAY_AWAKE,
+    .categories = PDA_CAT_SYSTEM,
 };
