@@ -591,11 +591,12 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       framing), `st25r3916_nfca_request`/`nfca_select` (REQA/WUPA + the anticollision/SELECT
       cascade → UID/ATQA/SAK), and **NFC-A card emulation** `st25r3916_listen_start`/`poll`/
       `respond`/`stop` (chip answers REQA/anticollision/SELECT from PT_Memory, host handles the
-      higher-layer frames), with the unit test's fake card and fake reader covering 4- and
-      7-byte UIDs. Still to come: the analog-config register table (antenna-dependent), multi-card
-      collision resolution, 212/424/848 kbit/s and ISO 14443-B/F/V, wake-up mode, and
-      `board/nfc_pico.c` wiring the SPI pins and IRQ; the board file stays the "no chip" stub
-      until a board with the chip exists.)
+      higher-layer frames), and **wake-up mode** `st25r3916_wakeup_start`/`cause`/`stop`
+      (low-power tag detection by periodic amplitude/phase measurement — the mechanism behind
+      "Wake on NFC tap"), with the unit test's fake card, fake reader and measurement commands.
+      Still to come: the analog-config register table (antenna-dependent), multi-card collision
+      resolution, 212/424/848 kbit/s and ISO 14443-B/F/V, and `board/nfc_pico.c` wiring the SPI
+      pins and IRQ; the board file stays the "no chip" stub until a board with the chip exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.

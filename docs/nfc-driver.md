@@ -47,8 +47,11 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   and **NFC-A card emulation** `st25r3916_listen_start`/`listen_poll`/`listen_respond`/
   `listen_stop` (load the NFCID1/ATQA/SAK into PT_Memory, let the chip answer
   REQA/anticollision/SELECT automatically, then handle the reader's higher-layer frames over
-  the FIFO; 4- and 7-byte UIDs). Interrupts are awaited through the driver's optional
-  `st25r_bus_t.wait_irq` callback.
+  the FIFO; 4- and 7-byte UIDs), and **wake-up mode** `st25r3916_wakeup_start`/`wakeup_cause`/
+  `wakeup_stop` (low-power tag detection: the chip sleeps with the oscillator off and wakes on
+  its own timer to measure the antenna amplitude/phase, raising an interrupt when a tag detunes
+  the antenna past a threshold; fixed calibrated or auto-averaging reference). Interrupts are
+  awaited through the driver's optional `st25r_bus_t.wait_irq` callback.
 - `tests/unit/test_st25r3916.c` — a fake chip that checks the byte-level SPI framing
   (mode bytes, auto-increment, the space-B prefix, FIFO), the interrupt packing and the
   probe, **plus a fake NFC-A card** (answers REQA and both a 4-byte and a 7-byte-UID
@@ -60,8 +63,8 @@ vendored copy (`tools/bootstrap.sh` initialises it).
 
 Still to write (needs the datasheet's analog sections and, to trust it, a real chip): the
 analog-config register table (from the antenna design — the RF calls leave the reset
-defaults), multi-card collision resolution, higher bit rates and ISO 14443-B/F/V, and
-wake-up mode. Then `board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
+defaults), multi-card collision resolution, and higher bit rates / ISO 14443-B/F/V. Then
+`board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
 chip's pins (still to be assigned, §6), the `wait_irq` callback to the IRQ pin, and
 implements `hal_nfc_*`.
 
