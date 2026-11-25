@@ -50,6 +50,7 @@ add_executable(pda
     board/wifi_pico.c
     board/bt_pico.c
     board/exp_pico.c
+    board/nfc_pico.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )

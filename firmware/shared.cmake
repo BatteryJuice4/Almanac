@@ -15,6 +15,11 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/link.c
     ${PDA_FIRMWARE_DIR}/os/crc32.c
     ${PDA_FIRMWARE_DIR}/os/dbindex.c
+    ${PDA_FIRMWARE_DIR}/os/ndef.c
+    ${PDA_FIRMWARE_DIR}/os/nfc_tag.c
+    ${PDA_FIRMWARE_DIR}/os/nfc_emu.c
+    ${PDA_FIRMWARE_DIR}/os/nfc_read.c
+    ${PDA_FIRMWARE_DIR}/os/nfc_file.c
     ${PDA_FIRMWARE_DIR}/os/recid.c
     ${PDA_FIRMWARE_DIR}/os/exp.c
     ${PDA_FIRMWARE_DIR}/os/mesh_proto.c

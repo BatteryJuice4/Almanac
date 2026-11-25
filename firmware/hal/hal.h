@@ -187,6 +187,77 @@ bool hal_ir_busy(void);
 void hal_ir_learn(bool on);
 int hal_ir_learned(hal_ir_code_t *out);
 
+/* ---- NFC (13.56 MHz; ST25R3916B on the board) -------------------------------------------- */
+
+/*
+ * Low level on purpose: the HAL powers the chip, finds and selects a tag (anticollision
+ * included), and moves frames; os/nfc_*.c knows the tag types. Frames are bytes without
+ * their CRC when HAL_NFC_CRC is given (the HAL adds and checks it). Bit counts allow the
+ * short frames some tags use (a 4-bit ACK). HAL_NFC_RAW: no parity is added or checked;
+ * the caller's bits include a parity bit after every 8 data bits (MIFARE Classic's
+ * encrypted parity).
+ */
+enum { HAL_NFC_A = 1, HAL_NFC_B = 2, HAL_NFC_F = 4, HAL_NFC_V = 8 };
+enum { HAL_NFC_CRC = 1, HAL_NFC_RAW = 2 };
+enum {
+    HAL_NFC_E_TIMEOUT = -1, /* no answer (no tag, or it did not reply) */
+    HAL_NFC_E_CRC = -2,     /* an answer with a bad CRC or parity */
+    HAL_NFC_E_PROTO = -3,   /* a malformed answer, or too long for the buffer */
+    HAL_NFC_E_NOCHIP = -4,  /* no NFC chip on this board */
+};
+
+/* A tag (or, for listening, what the device answers as). */
+typedef struct {
+    uint8_t tech;     /* HAL_NFC_* */
+    uint8_t uid_len;  /* A: 4, 7 or 10; B: 4 (PUPI); F: 8 (IDm); V: 8 */
+    uint8_t uid[10];
+    uint8_t atqa[2];  /* A: as received (LSB first) */
+    uint8_t sak;      /* A */
+    uint8_t pmm[8];   /* F */
+    uint8_t sys[2];   /* F: system code */
+} hal_nfc_target_t;
+
+bool hal_nfc_present(void);
+/* One look for a tag of the given techs (HAL_NFC_* bits), field on: 1 and *out if one
+ * was found and selected (the field stays on), 0 if none, or HAL_NFC_E_*. Takes a few
+ * tens of ms. Call it from a timer, not in a loop. */
+int hal_nfc_poll(unsigned techs, hal_nfc_target_t *out);
+/* Sends a frame to the selected tag and waits up to timeout_ms for its answer. Returns
+ * the answer's length in bits (0: none expected and none came) or HAL_NFC_E_*. */
+int hal_nfc_transceive(const uint8_t *tx, int tx_bits, uint8_t *rx, int rx_cap, unsigned flags,
+                       int timeout_ms);
+
+/*
+ * Acting as a tag. The chip answers a reader's anticollision as `as` (NFC-A or NFC-F),
+ * then hands every frame the reader sends to `fn`, from the NFC driver's own context (not
+ * the UI's): `fn` writes its answer into tx (at most tx_cap bytes) and returns its length
+ * in bits (0: no answer), setting *flags (HAL_NFC_CRC...) for the answer; *flags holds
+ * the received frame's on entry. A negative return means "halted": the chip goes back to
+ * waiting for a reader. Each time a reader selects us, `fn` is first called with rx_bits
+ * 0 (start the protocol over; no answer). `fn` must answer within about a millisecond: no allocation, no
+ * blocking, no UI. False if the chip cannot act as this tag. Whether the chip can use
+ * the given ID is to be confirmed on the ST25R3916B (otherwise it answers with its own).
+ */
+typedef int (*hal_nfc_responder_t)(void *ctx, const uint8_t *rx, int rx_bits, uint8_t *tx,
+                                   int tx_cap, unsigned *flags);
+bool hal_nfc_listen(const hal_nfc_target_t *as, hal_nfc_responder_t fn, void *ctx);
+
+/* Field off, listening stopped, chip powered down (or left in wake-up mode at power off
+ * if hal_nfc_set_wake(true)). */
+void hal_nfc_off(void);
+
+/* While the device is off (hal_power_off), keep the chip looking for a tag or phone at
+ * low power and wake the device when one comes near ("Wake on NFC tap"). */
+void hal_nfc_set_wake(bool on);
+
+/* EVT_NFC ctl.id values. */
+enum {
+    HAL_NFC_EV_FIELD = 1, /* listening: a reader's field came (ctl.value 1) or went (0) */
+    HAL_NFC_EV_SELECTED,  /* listening: a reader selected us (what it did: ask the
+                             responder's owner when the field goes) */
+    HAL_NFC_EV_WOKE,      /* posted once after a wake from a tap (hal_nfc_set_wake) */
+};
+
 /* ---- Wi-Fi ----------------------------------------------------------------------------- */
 
 /*

@@ -37,6 +37,7 @@ add_executable(pda-sim
     png_io.c
     fs_posix.c
     mesh_fake.c
+    nfc_fake.c
 )
 target_include_directories(pda-sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(pda-sim PRIVATE ${PDA_WARNINGS})
@@ -48,11 +49,12 @@ target_link_libraries(pda-sim PRIVATE pda_shared PkgConfig::SDL2 PkgConfig::PNG 
 enable_testing()
 
 # Host unit tests for non-UI logic. Each links pda_shared plus a tiny fake HAL.
-add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/fs_posix.c)
+add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/fs_posix.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/nfc_fake.c)
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)

@@ -1,0 +1,267 @@
+/* test_nfc.c — the NFC layer against the simulated field (sim/nfc_fake.c): NDEF records,
+ * reading each kind of tag, writing and copying, acting as a tag for a phone, and saved
+ * tags on the card. The fake tags answer with os/nfc_emu, the code the device emulates
+ * with, so the reader and the emulator test each other. */
+#include <stdio.h>
+#include <string.h>
+
+#include "hal.h"
+#include "nfc_fake.h"
+#include "os/fs.h"
+#include "os/ndef.h"
+#include "os/nfc_emu.h"
+#include "os/nfc_file.h"
+#include "os/nfc_read.h"
+#include "test.h"
+#include "test_data.h"
+
+extern int64_t g_fake_rtc;
+
+static nfc_tag_t s_a, s_b, s_c;
+
+static void count_one(void *ctx, const char *stem)
+{
+    (void)stem;
+    (*(int *)ctx)++;
+}
+static uint8_t s_msg[4096];
+
+static int msg_uri(const char *uri)
+{
+    ndef_writer_t w;
+    ndef_w_init(&w, s_msg, sizeof(s_msg));
+    ndef_w_uri(&w, uri);
+    return ndef_w_finish(&w);
+}
+
+/* The tag's first NDEF record, described. */
+static const char *first(const nfc_tag_t *t)
+{
+    static char d[160];
+    const uint8_t *m;
+    uint32_t n;
+    ndef_iter_t it;
+    ndef_rec_t r;
+    d[0] = '\0';
+    if (nfc_tag_ndef(t, &m, &n)) {
+        ndef_iter_init(&it, m, n);
+        if (ndef_next(&it, &r)) {
+            ndef_describe(&r, d, sizeof(d));
+        }
+    }
+    return d;
+}
+
+int main(int argc, char **argv)
+{
+    test_data_setup(argc, argv);
+
+    /* ---- NDEF ---- */
+    ndef_writer_t w;
+    ndef_w_init(&w, s_msg, sizeof(s_msg));
+    ndef_w_uri(&w, "https://www.example.com/a");
+    ndef_w_text(&w, "en", "Hello there");
+    const char *vc = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Okafor\r\nEND:VCARD\r\n";
+    ndef_w_mime(&w, "text/vcard", (const uint8_t *)vc, (uint32_t)strlen(vc));
+    const uint8_t wsc[] = {0x10, 0x0e, 0x00, 0x08, 0x10, 0x45, 0x00, 0x04, 'H', 'o', 'm', 'e'};
+    ndef_w_mime(&w, "application/vnd.wfa.wsc", wsc, sizeof(wsc));
+    static uint8_t big[600];
+    memset(big, 'x', sizeof(big));
+    ndef_w_mime(&w, "application/octet-stream", big, sizeof(big)); /* a long record */
+    int len = ndef_w_finish(&w);
+    CHECK(len > 600);
+    CHECK_EQ(s_msg[4], 0x02); /* "https://www." became prefix code 2 (after header, lengths, 'U') */
+    int count = 0;
+    CHECK(ndef_valid(s_msg, (uint32_t)len, &count) && count == 5);
+    const char *want[] = {"Link: https://www.example.com/a", "Text: Hello there", "Contact: Ada Okafor",
+                          "Wi-Fi: Home", "Data application/octet-stream (600 bytes)"};
+    ndef_iter_t it;
+    ndef_rec_t r;
+    ndef_iter_init(&it, s_msg, (uint32_t)len);
+    for (int i = 0; i < 5; i++) {
+        char d[120];
+        CHECK(ndef_next(&it, &r));
+        ndef_describe(&r, d, sizeof(d));
+        if (strcmp(d, want[i])) {
+            fprintf(stderr, "record %d: \"%s\"\n", i, d);
+            CHECK(0);
+        }
+    }
+    CHECK(!ndef_next(&it, &r) && !it.err);
+    CHECK(!ndef_valid(s_msg, (uint32_t)len - 1, NULL)); /* cut short */
+    /* Type 2 TLVs. */
+    uint8_t mem[64] = {0};
+    int tl = ndef_t2_wrap(s_msg, 20, mem + 16, 48);
+    CHECK_EQ(tl, 23);
+    uint32_t off, n;
+    CHECK(ndef_t2_find(mem, sizeof(mem), &off, &n) && off == 18 && n == 20);
+
+    /* ---- Reading ---- */
+    CHECK_EQ(nfc_read(&s_a), NFC_E_NONE); /* nothing in the field */
+    len = msg_uri("https://almanac.example/tag");
+    CHECK(nfc_fake_make(&s_b, "ntag215", s_msg, (uint32_t)len));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(s_a.kind == NFC_K_T2 && !strcmp(s_a.model, "NTAG215") && s_a.units == 135 && !s_a.partial);
+    CHECK(s_a.has_version && s_a.has_sig && s_a.sig[1] == (0x5a ^ 1));
+    CHECK(!memcmp(s_a.mem, s_b.mem, s_b.size)); /* every page */
+    CHECK(!strcmp(first(&s_a), "Link: https://almanac.example/tag"));
+    char uid[40];
+    nfc_tag_uid_text(&s_a, uid, sizeof(uid));
+    CHECK(!strcmp(uid, "04:A1:B2:C3:D4:E5:F6"));
+
+    /* Type 4, with a message longer than one frame. */
+    ndef_w_init(&w, s_msg, sizeof(s_msg));
+    static uint8_t note[1500];
+    for (int i = 0; i < (int)sizeof(note); i++) {
+        note[i] = (uint8_t)('a' + i % 26);
+    }
+    ndef_w_mime(&w, "text/plain", note, sizeof(note));
+    len = ndef_w_finish(&w);
+    CHECK(nfc_fake_make(&s_b, "t4", s_msg, (uint32_t)len));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(s_a.kind == NFC_K_T4 && s_a.ats_len == 5 && !s_a.partial);
+    const uint8_t *m;
+    CHECK(nfc_tag_ndef(&s_a, &m, &n) && n == (uint32_t)len && !memcmp(m, s_msg, n));
+
+    /* Cards that keep their data: what they are, nothing more. */
+    CHECK(nfc_fake_make(&s_b, "payment", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(s_a.kind == NFC_K_SECURE && !strcmp(s_a.model, "Payment card") && s_a.size == 0);
+    CHECK(!nfc_tag_can_emulate(&s_a) && !nfc_tag_can_write(&s_a));
+    CHECK(nfc_fake_make(&s_b, "classic1k", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(s_a.kind == NFC_K_CLASSIC && !strcmp(s_a.model, "MIFARE Classic 1K") && s_a.partial);
+    CHECK(nfc_fake_make(&s_b, "felica", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(s_a.kind == NFC_K_F && s_a.id.uid_len == 8);
+
+    /* ---- Writing ---- */
+    CHECK(nfc_fake_make(&s_b, "ntag213", NULL, 0)); /* blank */
+    nfc_fake_put(&s_b);
+    len = msg_uri("tel:+15550100");
+    CHECK_EQ(nfc_write_ndef(s_msg, (uint32_t)len), 1);
+    CHECK(!strcmp(first(nfc_fake_tag()), "Link: tel:+15550100"));
+    CHECK(!memcmp(nfc_fake_tag()->mem, s_b.mem, 16)); /* ID and settings pages untouched */
+    ndef_w_init(&w, s_msg, sizeof(s_msg));
+    ndef_w_mime(&w, "text/plain", note, 200); /* NTAG213 holds 144 bytes */
+    len = ndef_w_finish(&w);
+    CHECK_EQ(nfc_write_ndef(s_msg, (uint32_t)len), NFC_E_FULL);
+    /* Onto a Type 4 tag. */
+    CHECK(nfc_fake_make(&s_b, "t4", NULL, 0));
+    nfc_fake_put(&s_b);
+    len = msg_uri("https://example.org/");
+    CHECK_EQ(nfc_write_ndef(s_msg, (uint32_t)len), 1);
+    CHECK(!strcmp(first(nfc_fake_tag()), "Link: https://example.org/"));
+    /* Payment cards are not written. */
+    CHECK(nfc_fake_make(&s_b, "payment", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_write_ndef(s_msg, (uint32_t)len), NFC_E_TYPE);
+
+    /* Copying a read tag onto a blank one: page by page (Type 2 to Type 2)... */
+    len = msg_uri("https://copy.example/");
+    CHECK(nfc_fake_make(&s_c, "ntag215", s_msg, (uint32_t)len));
+    nfc_fake_put(&s_c);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(nfc_fake_make(&s_b, "ntag216", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_write_copy(&s_a), 1);
+    CHECK(!strcmp(first(nfc_fake_tag()), "Link: https://copy.example/"));
+    /* ...its NDEF message otherwise (Type 2 to Type 4). */
+    CHECK(nfc_fake_make(&s_b, "t4", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_write_copy(&s_a), 1);
+    CHECK(!strcmp(first(nfc_fake_tag()), "Link: https://copy.example/"));
+    /* A bigger tag's data does not go onto a smaller one. */
+    CHECK(nfc_fake_make(&s_b, "ntag213", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_write_copy(&s_a), NFC_E_FULL);
+    nfc_fake_away();
+
+    /* ---- Acting as a tag ---- */
+    static nfc_emu_t emu;
+    hal_nfc_target_t as;
+    CHECK_EQ(nfc_fake_phone_read(&s_b), NFC_E_NONE); /* not listening */
+    s_c = s_a; /* the NTAG215 read above */
+    nfc_emu_init(&emu, &s_c, true);
+    nfc_emu_target(&s_c, &as);
+    CHECK(hal_nfc_listen(&as, nfc_emu_respond, &emu));
+    CHECK_EQ(nfc_fake_phone_read(&s_b), 1);
+    CHECK(s_b.kind == NFC_K_T2 && !strcmp(s_b.model, "NTAG215") && s_b.units == 135);
+    CHECK(!memcmp(s_b.id.uid, s_a.id.uid, 7)); /* the same ID (in the simulator) */
+    CHECK(!memcmp(s_b.mem, s_a.mem, s_a.size) && s_b.has_sig);
+    /* Read-only: a phone's write is refused and the copy stays as saved. */
+    len = msg_uri("https://other.example/");
+    CHECK_EQ(nfc_fake_phone_write(s_msg, (uint32_t)len), NFC_E_LOCKED);
+    CHECK(!emu.written && !memcmp(s_c.mem, s_a.mem, s_a.size));
+    hal_nfc_off();
+    /* NDEF data acted as a Type 4 tag (what beaming uses). */
+    len = msg_uri("https://beam.example/");
+    CHECK(nfc_emu_make_t4(&s_c, s_msg, (uint32_t)len));
+    nfc_emu_init(&emu, &s_c, false);
+    nfc_emu_target(&s_c, &as);
+    CHECK(as.sak & 0x20);
+    CHECK(hal_nfc_listen(&as, nfc_emu_respond, &emu));
+    CHECK_EQ(nfc_fake_phone_read(&s_b), 1);
+    CHECK(s_b.kind == NFC_K_T4 && !strcmp(first(&s_b), "Link: https://beam.example/"));
+    CHECK_EQ(nfc_fake_phone_read(&s_b), 1); /* a second reader session starts over */
+    CHECK(!strcmp(first(&s_b), "Link: https://beam.example/"));
+    /* Writable: a phone writes new data onto the device's tag. */
+    len = msg_uri("https://reply.example/");
+    CHECK_EQ(nfc_fake_phone_write(s_msg, (uint32_t)len), 1);
+    CHECK(emu.written && !strcmp(first(&s_c), "Link: https://reply.example/"));
+    len = msg_uri("https://beam.example/"); /* (used again below) */
+    CHECK(nfc_emu_make_t4(&s_c, s_msg, (uint32_t)len));
+    hal_nfc_off();
+    CHECK_EQ(nfc_fake_phone_read(&s_b), NFC_E_NONE);
+
+    /* ---- Saved tags ---- */
+    g_fake_rtc = 1795534200; /* 2026-11-24 15:30:00 UTC */
+    char stem[NFC_NAME_MAX];
+    CHECK(nfc_file_stem("  Office/door: 2? ", stem, sizeof(stem)) && !strcmp(stem, "Officedoor 2"));
+    CHECK(!nfc_file_stem("///", stem, sizeof(stem)));
+    s_a.partial = true; /* pretend pages 8.. were not read */
+    memset(s_a.known, 0, sizeof(s_a.known));
+    s_a.known[0] = 0xff;
+    CHECK_EQ(nfc_file_save(&s_a, "Office door"), 0);
+    CHECK(nfc_file_exists("Office door") && !strcmp(s_a.name, "Office door") && s_a.saved != 0);
+    CHECK_EQ(nfc_file_load(&s_b, "Office door"), 0);
+    CHECK(s_b.kind == NFC_K_T2 && !strcmp(s_b.model, "NTAG215") && s_b.units == 135 && s_b.size == 540);
+    CHECK(!memcmp(s_b.mem, s_a.mem, 540) && !memcmp(&s_b.id, &s_a.id, sizeof(s_a.id)));
+    CHECK(s_b.has_version && s_b.has_sig && !memcmp(s_b.sig, s_a.sig, 32));
+    CHECK(s_b.partial && nfc_tag_known(&s_b, 7) && !nfc_tag_known(&s_b, 8));
+    CHECK(!strcmp(s_b.name, "Office door") && s_b.saved == s_a.saved);
+    static char json[4096];
+    int jn = fs_read_file(NFC_DIR "/Office door.json", json, sizeof(json) - 1);
+    CHECK(jn > 0);
+    json[jn > 0 ? jn : 0] = '\0';
+    CHECK(strstr(json, "\"ndef\": [\"Link: https://copy.example/\"]") != NULL);
+    CHECK(strstr(json, "\"uid\": \"04A1B2C3D4E5F6\"") != NULL);
+    /* A secure card: no .bin. */
+    CHECK(nfc_fake_make(&s_c, "payment", NULL, 0));
+    CHECK_EQ(nfc_file_save(&s_c, "Bank"), 0);
+    CHECK(!fs_exists(NFC_DIR "/Bank.bin"));
+    CHECK_EQ(nfc_file_load(&s_b, "Bank"), 0);
+    CHECK(s_b.kind == NFC_K_SECURE && s_b.size == 0 && !strcmp(s_b.model, "Payment card"));
+    /* A Type 4 tag. */
+    CHECK(nfc_emu_make_t4(&s_c, s_msg, (uint32_t)len));
+    CHECK_EQ(nfc_file_save(&s_c, "Beam"), 0);
+    CHECK_EQ(nfc_file_load(&s_b, "Beam"), 0);
+    CHECK(s_b.kind == NFC_K_T4 && s_b.size == s_c.size && !strcmp(first(&s_b), "Link: https://beam.example/"));
+    /* Listing, a damaged file, removing. */
+    int listed = 0;
+    CHECK_EQ(nfc_file_list(count_one, &listed), 3);
+    CHECK_EQ(listed, 3);
+    CHECK_EQ(fs_write_file(NFC_DIR "/Broken.json", "{\"kind\": ", 10), 0);
+    CHECK_EQ(nfc_file_load(&s_b, "Broken"), HAL_FS_EINVAL);
+    CHECK_EQ(fs_write_file(NFC_DIR "/Short.json", "{\"kind\": \"T2\", \"size\": 540}", 29), 0);
+    CHECK_EQ(nfc_file_load(&s_b, "Short"), HAL_FS_ENOENT); /* its .bin is missing */
+    CHECK_EQ(nfc_file_remove("Office door"), 0);
+    CHECK(!fs_exists(NFC_DIR "/Office door.json") && !fs_exists(NFC_DIR "/Office door.bin"));
+
+    TEST_MAIN_END();
+}
