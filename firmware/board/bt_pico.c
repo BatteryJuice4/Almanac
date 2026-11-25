@@ -1635,6 +1635,18 @@ const uint8_t *hal_bt_beam_received(int *len)
     return b;
 }
 
+bool hal_bt_address(uint8_t addr[6], uint8_t *addr_type)
+{
+    if (s_state == HAL_BT_OFF || s_state == HAL_BT_STARTING) {
+        return false;
+    }
+    bd_addr_t a;
+    gap_local_bd_addr(a); /* set once the controller is up; read-only afterwards */
+    memcpy(addr, a, 6);
+    *addr_type = 0; /* advertised with the public address (gap_advertisements_set_params) */
+    return true;
+}
+
 void hal_bt_beam_done(void)
 {
     bool locked = radio_lock();

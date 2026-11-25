@@ -75,6 +75,7 @@ of earlier input.
 | `backlight PCT` | Set the simulated brightness wheel |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
 | `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
+| `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `copydir DIR PATH` | Copy a folder of the repository (e.g. `sdk/examples/hello.pda`) to the simulated storage, as a PC would over sync (also while shared); the launcher lists new apps after `usb connect` + `usb eject` or a card change |
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |
@@ -83,6 +84,9 @@ of earlier input.
 | `nfc tag MODEL [LINK]` / `nfc away` | Hold a tag to the back of the device, or take it away; while the device is off, holding one wakes it if Settings ▸ Wake on NFC tap is on. MODEL: `ntag213`, `ntag215`, `ntag216` (Type 2), `t4` (Type 4), `payment` (a bank card: only identified), `classic1k`, `felica`; LINK is put on it as its data (blank and formatted without one). The tags answer with `os/nfc_emu`, the code the device acts as a tag with |
 | `nfc written TEXT` | Fail unless the held tag's first record reads TEXT as the NFC app describes it (e.g. `Link: https://example.com/`) |
 | `nfc phone [TEXT]` / `nfc phone none` | A phone reads the device while it acts as a tag (NFC app's Act as Tag): fail unless it could (and its first record reads TEXT), or, with `none`, if the device answered |
+| `nfc almanac [nobt]` | "Sam's PDA" is held back to back with the device, waiting for beams over NFC (with its Bluetooth on, so bigger beams go to it over Bluetooth; `nobt`: off) |
+| `nfc beamed KIND WORDS...` / `nfc beamed none` | Fail unless the Almanac held to the device got a beam over NFC of KIND (`memo`, `contact`, `event`, `todo`) containing WORDS (as in `putfile`), or, with `none`, if it got one |
+| `nfc beam KIND TITLE WORDS...` | The Almanac held to the device beams this record to it over NFC (the device must be on, outside the NFC app) |
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
 | `power state on\|off` | Fail unless the device is on, or turned off (auto-off or the `power` key) and waiting for a wake source: a tap, a hardware button, the module, USB, or an alarm. Waking restarts the OS in the app that was open |
 | `power source battery\|usb\|pad [full]` | Where power comes from: the battery alone, USB, or a wireless charging pad (charging, or `full`). USB or the pad arriving wakes the device when it is off |

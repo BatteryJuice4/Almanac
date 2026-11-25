@@ -52,6 +52,13 @@ void *hal_app_heap(size_t *size)
 }
 #endif
 
+void *hal_nfc_area(size_t *size)
+{
+    static uint64_t area[HAL_NFC_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_ui_save_area(size_t *size)
 {
     static uint8_t area[UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2];
@@ -239,6 +246,13 @@ const uint8_t *hal_bt_beam_received(int *len)
     return NULL;
 }
 void hal_bt_beam_done(void) {}
+
+bool hal_bt_address(uint8_t addr[6], uint8_t *addr_type)
+{
+    (void)addr;
+    (void)addr_type;
+    return false;
+}
 void hal_bt_kbd_use(const hal_bt_dev_t *kb)
 {
     (void)kb;

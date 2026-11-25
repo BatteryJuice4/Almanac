@@ -453,6 +453,9 @@ bool hal_bt_beam_send(const hal_bt_dev_t *to, int len);
 /* The beam received, or NULL; stays valid until hal_bt_beam_done(). */
 const uint8_t *hal_bt_beam_received(int *len);
 void hal_bt_beam_done(void); /* frees the buffer (received, or reserved and not sent) */
+/* This device's own address, as others connect to it (NFC handover, os/nfcbeam.c). False
+ * while Bluetooth is off. */
+bool hal_bt_address(uint8_t addr[6], uint8_t *addr_type);
 
 /* The keyboard to connect to (NULL: none). Works while off too, for the next hal_bt_on(). */
 void hal_bt_kbd_use(const hal_bt_dev_t *kb);
@@ -511,6 +514,14 @@ void *hal_index_cache(size_t *size);
  * if the board's PSRAM failed; saving then fails and callers redraw instead.
  */
 void *hal_ui_save_area(size_t *size);
+
+/*
+ * The NFC beam inbox (os/nfcbeam.c): the tag the device acts as while it waits for beams,
+ * kept while the device runs. HAL_NFC_AREA_BYTES of PSRAM, 8-byte aligned. Never NULL,
+ * but *size is 0 if the board's PSRAM failed: then no beams come over NFC.
+ */
+#define HAL_NFC_AREA_BYTES (16u * 1024u)
+void *hal_nfc_area(size_t *size);
 
 /* ---- Events / power -------------------------------------------------------------------- */
 

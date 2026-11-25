@@ -1,0 +1,68 @@
+# themes: both
+# Beaming over NFC (docs/beam.md): holding two Almanacs back to back. A small memo goes
+# straight over NFC (Bluetooth can stay off); a tag that is not an Almanac is ignored; a
+# big one (over 2 KB) goes over Bluetooth to the Almanac NFC found, or is refused with
+# advice when that one's Bluetooth is off. Receiving: a memo written into this device's
+# NFC inbox is offered like one from Bluetooth.
+settime 2026-11-19T09:00
+
+# A small memo over NFC, Bluetooth off.
+key app4
+tap 24 229                  # New
+type Shopping list\nmilk, eggs
+key menu
+tap 40 56                   # Record > Beam Memo
+wait 50
+check nfcbeam_dialog_$THEME
+nfc tag ntag213             # a tag, not an Almanac
+wait 400
+check nfcbeam_tag_$THEME
+nfc away
+nfc almanac                 # Sam's PDA, back to back
+wait 400
+check nfcbeam_sent_$THEME
+nfc beamed memo Shopping list\nmilk, eggs
+tap 30 220                  # OK
+nfc away
+bt radio off                # it never needed Bluetooth
+tap 26 229                  # Done
+
+# A big memo (about 2.6 KB): over Bluetooth to the Almanac NFC found.
+putfile /sd/PDA/memos/0009.md Camping\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+appendfile /sd/PDA/memos/0009.md Pack the tent, the stove, the lamp, the spare batteries, the water filter, two rain jackets, the first aid kit, the map of the lake trails, the long rope, the tarp, the trowel, the matches in a dry bag, and enough food for three days with a day extra. Check the weather the night before and tell the ranger station which trail we take, when we leave and when we plan to be back.\n
+app launcher
+key app4
+wait 50
+tap 60 44                   # Camping
+wait 50
+key menu
+tap 40 56                   # Record > Beam Memo
+wait 50
+nfc almanac nobt            # Sam's PDA has Bluetooth off: too big for NFC alone
+wait 400
+check nfcbeam_toobig_$THEME
+tap 30 220                  # OK
+nfc away
+nfc almanac                 # Bluetooth on over there: handed over to Bluetooth here
+wait 400
+check nfcbeam_handover_$THEME
+bt radio on                 # turned on to send it
+bt sent memo Camping\nPack the tent
+nfc beamed none
+tap 30 220                  # OK
+nfc away
+tap 26 229                  # Done
+
+# Receiving a memo written into this device's NFC inbox.
+nfc beam memo Lunch? Lunch?\nNoon at the cafe
+wait 50
+check nfcbeam_ask_$THEME
+tap 30 220                  # Yes: saved, Memo Pad opens it
+wait 100
+check nfcbeam_received_$THEME

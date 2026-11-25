@@ -1,5 +1,6 @@
 /*
- * beam.h — sending a record to another Almanac over Bluetooth, and receiving one.
+ * beam.h — sending a record to another Almanac over Bluetooth or NFC (os/nfcbeam.h),
+ * and receiving one.
  *
  * Wire format (docs/beam.md): a short text header, a blank line, then the record in the
  * same open format the app stores (a memo's Markdown, ...). Each kind of record is
@@ -27,8 +28,10 @@ typedef bool (*beam_store_fn)(const char *body, int len);
 void beam_register(beam_kind_t kind, const os_app_t *app, beam_store_fn store);
 
 /*
- * Beam UI: turns Bluetooth on if the user agrees, looks for Almanacs, lets the user pick
- * one and sends. Modal; `body` must stay valid until it returns. True if it was sent.
+ * Beam UI: looks for Almanacs over Bluetooth (turning it on if the user agrees) and lets
+ * the user pick one, and meanwhile, on a device with NFC, sends to an Almanac held back
+ * to back (small beams over NFC, bigger ones over Bluetooth to that Almanac). Modal;
+ * `body` must stay valid until it returns. True if it was sent.
  */
 bool beam_send(beam_kind_t kind, const char *title, const char *body, int len);
 
@@ -56,5 +59,10 @@ bool beam_parse(const uint8_t *data, int len, beam_info_t *out);
 
 /* The OS passes EVT_BT here; true if it was used (a beam arrived and was answered). */
 bool beam_handle(const evt_t *e);
+
+/* A beam that arrived (over Bluetooth or NFC): asks the user and, on Yes, has its app
+ * store it. `data` must stay valid until `done` is called (once, when it was stored,
+ * declined or dropped). */
+void beam_offer(const uint8_t *data, int len, void (*done)(void));
 
 #endif /* PDA_OS_BEAM_H */

@@ -23,6 +23,7 @@
 #include "os/nfc_emu.h"
 #include "os/nfc_file.h"
 #include "os/nfc_read.h"
+#include "os/nfcbeam.h"
 #include "pda.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -535,6 +536,7 @@ static void nfc_start(void)
     if (!s) {
         return;
     }
+    nfcbeam_pause(); /* the app has NFC to itself: no beam inbox while it runs */
     s_mode = M_MAIN;
     s_shown = false;
     s_stem[0] = '\0';
@@ -643,6 +645,9 @@ static void nfc_stop(void)
 {
     os_set_timeout(-1);
     hal_nfc_off();
+    if (s) {
+        nfcbeam_resume();
+    }
     s = NULL;
 }
 

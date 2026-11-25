@@ -29,6 +29,7 @@
 #include "lua/lua_rt.h"
 #include "os/link.h"
 #include "os/mesh.h"
+#include "os/nfcbeam.h"
 #include "os/pkg.h"
 
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
@@ -76,4 +77,5 @@ void apps_setup(void)
     address_beam_setup();
     datebook_beam_setup();
     todo_beam_setup();
+    nfcbeam_start(); /* other Almanacs can beam here over NFC while the device is on */
 }

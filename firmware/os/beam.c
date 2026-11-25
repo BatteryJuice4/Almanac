@@ -9,6 +9,7 @@
 
 #include "hal.h"
 #include "os/bt.h"
+#include "os/nfcbeam.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -155,14 +156,21 @@ bool beam_parse(const uint8_t *data, int len, beam_info_t *out)
 
 /* ---- Sending --------------------------------------------------------------------------- */
 
-enum { ID_TO = 1, ID_LIST, ID_STATUS, ID_SEND, ID_AGAIN, ID_CANCEL };
+#define NFC_LOOK_MS 250 /* how often the dialog looks for an Almanac held to this one */
+
+enum { ID_TO = 1, ID_NFC, ID_LIST, ID_STATUS, ID_SEND, ID_AGAIN, ID_CANCEL };
 
 static hal_bt_dev_t s_devs[HAL_BT_SCAN_MAX];
 static const char *s_items[HAL_BT_SCAN_MAX];
 static char s_to[64], s_status[48], s_form_title[24];
+static char s_dest[HAL_BT_NAME_MAX + 1]; /* who the beam being sent goes to */
+static bool s_nfc;                       /* this device has NFC: hold-to-send too */
+static hal_bt_dev_t s_handover;          /* NFC said: send to this one over Bluetooth */
+static bool s_handover_wait;             /* ...once Bluetooth is ready */
 static ui_list_t s_list = {.items = s_items, .sel = -1};
 static ui_widget_t s_w[] = {
     {ID_TO, UI_LABEL, 0, {6, 22, 228, 14}, s_to, NULL, 0, NULL, UI_A_WIDE},
+    {ID_NFC, UI_LABEL, 0, {6, 36, 228, 14}, "Hold the backs together, or pick one:", NULL, 0, NULL, UI_A_WIDE},
     {ID_LIST, UI_LIST, 0, {6, 40, 228, 146}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
     {ID_STATUS, UI_LABEL, 0, {6, 194, 228, 14}, s_status, NULL, 0, NULL, UI_A_BOTTOM | UI_A_WIDE},
     {ID_SEND, UI_BUTTON, 0, {6, 216, 44, 16}, "Send", NULL, 0, NULL, UI_A_BOTTOM},
@@ -170,16 +178,20 @@ static ui_widget_t s_w[] = {
     {ID_CANCEL, UI_BUTTON, 0, {136, 216, 52, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static void list_note(ui_form_t *f);
-static ui_form_t s_form = {.title = s_form_title, .widgets = s_w, .count = 6, .draw = list_note};
+static ui_form_t s_form = {.title = s_form_title, .widgets = s_w, .count = 7, .draw = list_note};
 
-/* Inside the empty list after a scan: what to check on the other device. */
+/* Inside the empty list: what to do. */
 static void list_note(ui_form_t *f)
 {
     (void)f;
+    ui_color_t c = ui_role(UI_ROLE_TEXT);
+    int y = s_w[2].r.y + 6;
     if (s_list.count == 0 && !strcmp(s_status, "No Almanacs found.")) {
-        ui_color_t c = ui_role(UI_ROLE_TEXT);
-        ui_text_draw(&ui_font_std, 12, 46, "Check that the other Almanac is", c);
-        ui_text_draw(&ui_font_std, 12, 60, "nearby, with Bluetooth on.", c);
+        ui_text_draw(&ui_font_std, 12, y, "Check that the other Almanac is", c);
+        ui_text_draw(&ui_font_std, 12, y + 14, "nearby, with Bluetooth on.", c);
+    } else if (s_list.count == 0 && hal_bt_state() == HAL_BT_OFF) {
+        ui_text_draw(&ui_font_std, 12, y, "Bluetooth is off. Tap Bluetooth", c);
+        ui_text_draw(&ui_font_std, 12, y + 14, "On to find Almanacs farther away.", c);
     }
 }
 
@@ -207,10 +219,13 @@ static void scan_done(void)
 static void sync(void)
 {
     int st = hal_bt_state();
-    bool idle = st == HAL_BT_READY;
-    s_w[3].flags = idle && s_list.sel >= 0 ? 0 : UI_F_DISABLED;
-    s_w[4].flags = idle ? 0 : UI_F_DISABLED;
-    s_w[5].flags = st == HAL_BT_SENDING ? UI_F_DISABLED : 0;
+    bool idle = st == HAL_BT_READY && !s_handover_wait;
+    s_w[4].flags = idle && s_list.sel >= 0 ? 0 : UI_F_DISABLED;
+    s_w[5].text = st == HAL_BT_OFF ? "Bluetooth On" : "Look Again";
+    s_w[5].r.w = st == HAL_BT_OFF ? 84 : 74;
+    s_w[5].flags = idle || st == HAL_BT_OFF ? 0 : UI_F_DISABLED;
+    s_w[6].r.x = (int16_t)(s_w[5].r.x + s_w[5].r.w + 6);
+    s_w[6].flags = st == HAL_BT_SENDING ? UI_F_DISABLED : 0;
 }
 
 static void redraw(void)
@@ -227,8 +242,9 @@ static void start_scan(void)
     hal_bt_scan(true);
 }
 
-/* Fills the beam buffer and sends to the selected device. */
-static bool send_to(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx)
+/* Fills the beam buffer and sends it over Bluetooth to `to`. */
+static bool send_to(const hal_bt_dev_t *to, beam_kind_t kind, const char *title, beam_fill_fn fill,
+                    void *ctx)
 {
     uint8_t *buf = hal_bt_beam_buffer();
     if (!buf) {
@@ -236,12 +252,13 @@ static bool send_to(beam_kind_t kind, const char *title, beam_fill_fn fill, void
         return false;
     }
     int n = build_fill(buf, HAL_BT_BEAM_MAX, kind, title, bt_name(), fill, ctx);
-    if (n < 0 || !hal_bt_beam_send(&s_devs[s_list.sel], n)) {
+    if (n < 0 || !hal_bt_beam_send(to, n)) {
         hal_bt_beam_done();
         ui_alert(UI_ALERT_ERROR, "Beam", "Could not start sending.", "OK");
         return false;
     }
-    snprintf(s_status, sizeof(s_status), "Sending to %.24s...", s_items[s_list.sel]);
+    snprintf(s_dest, sizeof(s_dest), "%s", to->name[0] ? to->name : "the other Almanac");
+    snprintf(s_status, sizeof(s_status), "Sending to %.24s...", s_dest);
     return true;
 }
 
@@ -256,6 +273,60 @@ static const char *send_error(int rc)
         return "cannot take something this big.";
     default:
         return "did not get it. Try again.";
+    }
+}
+
+/* One look for an Almanac held to this one (NFC). True when the dialog is finished. */
+static bool nfc_look(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx, const char *t,
+                     bool *sent)
+{
+    char msg[120];
+    if (s_handover_wait || hal_bt_state() == HAL_BT_SENDING) {
+        return false;
+    }
+    uint8_t *buf = hal_bt_beam_buffer();
+    if (!buf) {
+        return false; /* a received beam is waiting to be answered */
+    }
+    int n = build_fill(buf, HAL_BT_BEAM_MAX, kind, title, bt_name(), fill, ctx);
+    hal_bt_dev_t peer;
+    int rc = n < 0 ? NFCB_FAILED : nfcbeam_send(buf, n, &peer);
+    hal_bt_beam_done();
+    switch (rc) {
+    case NFCB_SENT:
+        snprintf(msg, sizeof(msg), "Sent \"%s\" to %.24s.", t, peer.name);
+        ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
+        *sent = true;
+        return true;
+    case NFCB_HANDOVER:
+        s_handover = peer;
+        if (hal_bt_state() == HAL_BT_READY) {
+            send_to(&s_handover, kind, title, fill, ctx);
+        } else {
+            s_handover_wait = true;
+            snprintf(s_dest, sizeof(s_dest), "%s", peer.name);
+            snprintf(s_status, sizeof(s_status), "Too big for NFC: starting Bluetooth...");
+            if (hal_bt_state() == HAL_BT_OFF) {
+                bt_set_enabled(true);
+            }
+        }
+        redraw();
+        return false;
+    case NFCB_NO_BT:
+        snprintf(msg, sizeof(msg), "This is too big for NFC. Turn on Bluetooth on %.24s and try again.",
+                 peer.name);
+        ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
+        return false;
+    case NFCB_LOST:
+        snprintf(s_status, sizeof(s_status), "Hold them still...");
+        ui_form_draw_widget(&s_form, ID_STATUS);
+        return false;
+    case NFCB_NOT_ALMANAC:
+        snprintf(s_status, sizeof(s_status), "That is not an Almanac.");
+        ui_form_draw_widget(&s_form, ID_STATUS);
+        return false;
+    default:
+        return false;
     }
 }
 
@@ -283,7 +354,8 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
             return false;
         }
     }
-    if (hal_bt_state() == HAL_BT_OFF) {
+    s_nfc = hal_nfc_present();
+    if (!s_nfc && hal_bt_state() == HAL_BT_OFF) {
         if (ui_alert(UI_ALERT_CONFIRM, "Beam", "Bluetooth is off. Turn it on to beam?",
                      "Turn On|Cancel") != 0) {
             return false;
@@ -294,27 +366,40 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     snprintf(s_form_title, sizeof(s_form_title), "Beam %s", s_kind_titles[kind]);
     char t[28];
     clean(t, sizeof(t), title[0] ? title : "Untitled");
-    snprintf(s_to, sizeof(s_to), "Send \"%s\" to:", t);
+    snprintf(s_to, sizeof(s_to), "Send \"%s\"%s", t, s_nfc ? "." : " to:");
+    s_w[1].flags = s_nfc ? 0 : UI_F_HIDDEN;
+    s_w[2].r.y = (int16_t)(s_nfc ? 54 : 40);
+    s_w[2].r.h = (int16_t)(s_nfc ? 132 : 146);
     s_list.count = 0;
     s_list.sel = -1;
+    s_handover_wait = false;
+    s_status[0] = '\0';
     s_form.track = -1;
     s_form.focus = 0;
     if (hal_bt_state() == HAL_BT_READY) {
         start_scan();
-    } else {
+    } else if (hal_bt_state() != HAL_BT_OFF) {
         snprintf(s_status, sizeof(s_status), "Starting Bluetooth...");
+    }
+    if (s_nfc) {
+        nfcbeam_pause(); /* this device reads now, instead of waiting to be written */
     }
     bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     redraw();
 
     bool sent = false, done = false;
     evt_t e;
-    while (!done && ui_modal_get(&e, -1)) {
-        if (e.type == EVT_REDRAW) {
+    while (!done && ui_modal_get(&e, s_nfc ? NFC_LOOK_MS : -1)) {
+        if (e.type == EVT_NIL) {
+            done = s_nfc && nfc_look(kind, title, fill, ctx, t, &sent);
+        } else if (e.type == EVT_REDRAW) {
             redraw();
         } else if (e.type == EVT_BT) {
-            if (e.ctl.id == HAL_BT_EV_STATE && e.ctl.value == HAL_BT_READY && s_list.count == 0 &&
-                !strcmp(s_status, "Starting Bluetooth...")) {
+            if (e.ctl.id == HAL_BT_EV_STATE && e.ctl.value == HAL_BT_READY && s_handover_wait) {
+                s_handover_wait = false;
+                send_to(&s_handover, kind, title, fill, ctx);
+            } else if (e.ctl.id == HAL_BT_EV_STATE && e.ctl.value == HAL_BT_READY && s_list.count == 0 &&
+                       !strcmp(s_status, "Starting Bluetooth...")) {
                 start_scan();
             } else if (e.ctl.id == HAL_BT_EV_STATE && e.ctl.value == HAL_BT_OFF) {
                 snprintf(s_status, sizeof(s_status), "Bluetooth is off.");
@@ -322,14 +407,13 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
                 scan_done();
             } else if (e.ctl.id == HAL_BT_EV_SENT) {
                 if (e.ctl.value == HAL_BT_OK) {
-                    snprintf(msg, sizeof(msg), "Sent \"%s\" to %.24s.", t, s_items[s_list.sel]);
+                    snprintf(msg, sizeof(msg), "Sent \"%s\" to %.24s.", t, s_dest);
                     redraw();
                     ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
                     sent = done = true;
                     continue;
                 }
-                snprintf(msg, sizeof(msg), "%.24s %s", s_items[s_list.sel],
-                         send_error(e.ctl.value));
+                snprintf(msg, sizeof(msg), "%.24s %s", s_dest, send_error(e.ctl.value));
                 snprintf(s_status, sizeof(s_status), "Not sent.");
                 redraw();
                 ui_alert(UI_ALERT_ERROR, "Beam", msg, "OK");
@@ -344,14 +428,21 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
         } else if (e.type == EVT_CTL_SELECT) {
             if (e.ctl.id == ID_CANCEL) {
                 done = true;
+            } else if (e.ctl.id == ID_AGAIN && hal_bt_state() == HAL_BT_OFF) {
+                bt_set_enabled(true);
+                snprintf(s_status, sizeof(s_status), "Starting Bluetooth...");
+                redraw();
             } else if (e.ctl.id == ID_AGAIN) {
                 start_scan();
                 redraw();
             } else if (e.ctl.id == ID_SEND && s_list.sel >= 0) {
-                send_to(kind, title, fill, ctx);
+                send_to(&s_devs[s_list.sel], kind, title, fill, ctx);
                 redraw();
             }
         }
+    }
+    if (s_nfc) {
+        nfcbeam_resume();
     }
     if (saved) {
         ui_fb_restore_rows();
@@ -364,6 +455,16 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
 /* ---- Receiving ------------------------------------------------------------------------- */
 
 static beam_info_t s_in;
+static void (*s_in_done)(void);
+
+static void answered(void)
+{
+    void (*done)(void) = s_in_done;
+    s_in_done = NULL;
+    if (done) {
+        done();
+    }
+}
 
 /* Between apps: the app that takes this kind saves it. */
 static void store_pending(void)
@@ -372,7 +473,40 @@ static void store_pending(void)
     if (store && store(s_in.body, s_in.len)) {
         LOG_I(TAG, "saved %s \"%s\" from %s", s_kind_names[s_in.kind], s_in.title, s_in.from);
     }
-    hal_bt_beam_done();
+    answered();
+}
+
+void beam_offer(const uint8_t *data, int len, void (*done)(void))
+{
+    char msg[160];
+    s_in_done = done;
+    if (!beam_parse(data, len, &s_in)) {
+        LOG_W(TAG, "received %d bytes that are not a beam; dropped", len);
+        answered();
+        return;
+    }
+    const char *from = s_in.from[0] ? s_in.from : "Another device";
+    if (s_in.kind >= BEAM_KINDS || !s_recv[s_in.kind].app) {
+        snprintf(msg, sizeof(msg), "%.24s sent something this device cannot receive yet.", from);
+        answered();
+        ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
+        return;
+    }
+    const os_app_t *app = s_recv[s_in.kind].app;
+    snprintf(msg, sizeof(msg), "Accept the %s \"%.28s\" from %.24s into %s?",
+             s_in.kind == BEAM_TODO ? "item" : s_kind_names[s_in.kind],
+             s_in.title[0] ? s_in.title : "Untitled", from, app->title);
+    if (ui_alert(UI_ALERT_CONFIRM, "Beam", msg, "Yes|No") != 0) {
+        LOG_I(TAG, "declined %s from %s", s_kind_names[s_in.kind], from);
+        answered();
+        return;
+    }
+    if (!hal_fs_mounted("/sd")) {
+        answered();
+        ui_alert(UI_ALERT_ERROR, "Beam", "Insert the memory card to keep it.", "OK");
+        return;
+    }
+    os_switch_app_after(app, store_pending); /* the running app stops and saves first */
 }
 
 bool beam_handle(const evt_t *e)
@@ -382,36 +516,8 @@ bool beam_handle(const evt_t *e)
     }
     int len = 0;
     const uint8_t *data = hal_bt_beam_received(&len);
-    if (!data) {
-        return true;
+    if (data) {
+        beam_offer(data, len, hal_bt_beam_done);
     }
-    char msg[160];
-    if (!beam_parse(data, len, &s_in)) {
-        LOG_W(TAG, "received %d bytes that are not a beam; dropped", len);
-        hal_bt_beam_done();
-        return true;
-    }
-    const char *from = s_in.from[0] ? s_in.from : "Another device";
-    if (s_in.kind >= BEAM_KINDS || !s_recv[s_in.kind].app) {
-        snprintf(msg, sizeof(msg), "%.24s sent something this device cannot receive yet.", from);
-        hal_bt_beam_done();
-        ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
-        return true;
-    }
-    const os_app_t *app = s_recv[s_in.kind].app;
-    snprintf(msg, sizeof(msg), "Accept the %s \"%.28s\" from %.24s into %s?",
-             s_in.kind == BEAM_TODO ? "item" : s_kind_names[s_in.kind],
-             s_in.title[0] ? s_in.title : "Untitled", from, app->title);
-    if (ui_alert(UI_ALERT_CONFIRM, "Beam", msg, "Yes|No") != 0) {
-        LOG_I(TAG, "declined %s from %s", s_kind_names[s_in.kind], from);
-        hal_bt_beam_done();
-        return true;
-    }
-    if (!hal_fs_mounted("/sd")) {
-        hal_bt_beam_done();
-        ui_alert(UI_ALERT_ERROR, "Beam", "Insert the memory card to keep it.", "OK");
-        return true;
-    }
-    os_switch_app_after(app, store_pending); /* the running app stops and saves first */
     return true;
 }

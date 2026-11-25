@@ -20,6 +20,7 @@
 #include "nfc_fake.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
+#include "os/nfcbeam.h"
 #include "os/evt.h"
 #include "os/exp.h"
 #include "os/mesh_proto.h"
@@ -712,6 +713,82 @@ static script_result_t nfc_command(int argc, char **argv)
         }
         return SCRIPT_POSTED;
     }
+    if (argc <= 2 && !strcmp(sub, "almanac")) {
+        /* nfc almanac [nobt]: "Sam's PDA" is held back to back with this device, waiting
+         * for beams (with its Bluetooth on, unless nobt) */
+        nfcbeam_inbox_t in = {.name = "Sam's PDA", .max = NFCBEAM_DIRECT_MAX};
+        if (argc == 1) {
+            static const uint8_t sam[6] = {0x02, 0x50, 0x44, 0x41, 0x00, 0x01}; /* as over BT */
+            memcpy(in.addr, sam, 6);
+            in.addr_type = 1;
+            in.has_bt = true;
+        }
+        nfcbeam_inbox_tag(&t, &in);
+        nfc_fake_put(&t);
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "beamed") && !strcmp(argv[1], "none")) {
+        /* nfc beamed none: fail if the Almanac held here got a beam over NFC */
+        const nfc_tag_t *h = nfc_fake_tag();
+        int len = 0;
+        if (h && nfcbeam_received(h, &len)) {
+            fail("nfc beamed: %s", "a beam came over NFC");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if ((argc >= 3 && !strcmp(sub, "beamed")) || (argc >= 4 && !strcmp(sub, "beam"))) {
+        /* nfc beamed KIND WORDS...: fail unless the Almanac held here got a beam of KIND
+         * containing WORDS. nfc beam KIND TITLE WORDS...: the Almanac held here beams this
+         * record to this device. Words as in putfile (\n newline, \s space). */
+        static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
+        static char text[4096];
+        static uint8_t beam[HAL_BT_BEAM_MAX];
+        int kind = -1;
+        for (int k = 0; k < BEAM_KINDS; k++) {
+            if (!strcmp(argv[1], kinds[k])) {
+                kind = k;
+            }
+        }
+        if (kind < 0) {
+            fail("nfc: unknown kind '%s'", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        if (sub[4] == '\0') { /* beam */
+            char title[BEAM_TITLE_MAX + 1];
+            join_words(argv + 2, 1, title, sizeof(title));
+            int n = join_words(argv + 3, argc - 3, text, sizeof(text));
+            int len = beam_build(beam, sizeof(beam), (beam_kind_t)kind, title, "Sam's PDA", text, n);
+            nfcbeam_inbox_t in;
+            if (nfc_fake_phone_read(&t) != 1 || !nfcbeam_inbox_parse(&t, &in)) {
+                fail("nfc beam: %s", "this device is not waiting for beams");
+                return SCRIPT_POSTED;
+            }
+            ndef_writer_t w;
+            static uint8_t big[HAL_BT_BEAM_MAX + 64];
+            ndef_w_init(&w, big, sizeof(big));
+            ndef_w_mime(&w, NFCBEAM_BEAM_MIME, beam, (uint32_t)len);
+            int m = ndef_w_finish(&w);
+            if (len < 0 || m < 0 || (uint32_t)len > in.max || nfc_fake_phone_write(big, (uint32_t)m) != 1) {
+                fail("nfc beam: %s", "this device did not take the beam");
+            }
+            return SCRIPT_POSTED;
+        }
+        int n = join_words(argv + 2, argc - 2, text, sizeof(text));
+        const nfc_tag_t *h = nfc_fake_tag();
+        int len = 0;
+        const uint8_t *rx = h ? nfcbeam_received(h, &len) : NULL;
+        beam_info_t info;
+        bool found = false;
+        if (rx && beam_parse(rx, len, &info) && (int)info.kind == kind) {
+            for (int at = 0; !found && at + n <= info.len; at++) {
+                found = !memcmp(info.body + at, text, (size_t)n);
+            }
+        }
+        if (!found) {
+            fail("nfc beamed: %s", rx ? "the beam was something else" : "nothing was beamed");
+        }
+        return SCRIPT_CONTINUE;
+    }
     fail("nfc: unknown command '%s'", sub);
     return SCRIPT_CONTINUE;
 }
@@ -1008,10 +1085,12 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_POSTED;
     }
-    if ((strcmp(cmd, "putfile") == 0 && argc >= 2) || (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
+    if ((strcmp(cmd, "putfile") == 0 && argc >= 2) || (strcmp(cmd, "appendfile") == 0 && argc >= 3) ||
+        (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
         /* Change storage behind the OS's back, like a PC editing files over USB sync
          * (this works while the card is shared, as the PC's writes do).
-         * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space. */
+         * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space.
+         * appendfile PATH WORDS...: the same, added at the end (for long files). */
         bool shared = fs_posix_card_shared();
         fs_posix_share_card(false);
         if (cmd[0] == 'r') {
@@ -1030,7 +1109,12 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             *slash = '\0';
             fs_mkdirs(dir); /* a PC copying a file makes its folder too */
         }
-        if (fs_write_file(argv[1], text, n) < 0) {
+        if (cmd[0] == 'a') {
+            int fd = hal_fs_open(argv[1], HAL_FS_WRITE | HAL_FS_APPEND);
+            if (fd < 0 || hal_fs_write(fd, text, n) != n || hal_fs_close(fd) < 0) {
+                fail("appendfile: cannot write %s", argv[1]);
+            }
+        } else if (fs_write_file(argv[1], text, n) < 0) {
             fail("putfile: cannot write %s", argv[1]);
         }
         fs_posix_share_card(shared);

@@ -12,6 +12,8 @@
 #include "os/nfc_emu.h"
 #include "os/nfc_file.h"
 #include "os/nfc_read.h"
+#include "os/nfcbeam.h"
+#include "os/beam.h"
 #include "test.h"
 #include "test_data.h"
 
@@ -262,6 +264,42 @@ int main(int argc, char **argv)
     CHECK_EQ(nfc_file_load(&s_b, "Short"), HAL_FS_ENOENT); /* its .bin is missing */
     CHECK_EQ(nfc_file_remove("Office door"), 0);
     CHECK(!fs_exists(NFC_DIR "/Office door.json") && !fs_exists(NFC_DIR "/Office door.bin"));
+
+    /* ---- Beaming over NFC: the inbox and one look from the sender ---- */
+    nfcbeam_inbox_t in = {.name = "Sam's PDA", .max = NFCBEAM_DIRECT_MAX, .has_bt = true,
+                          .addr = {0x02, 0x50, 0x44, 0x41, 0x00, 0x01}, .addr_type = 1};
+    nfcbeam_inbox_t back;
+    nfcbeam_inbox_tag(&s_c, &in);
+    CHECK(nfcbeam_inbox_parse(&s_c, &back) && !strcmp(back.name, "Sam's PDA") && back.max == 2048);
+    CHECK(back.has_bt && back.addr[5] == 0x01 && back.addr_type == 1);
+    CHECK(!nfcbeam_inbox_parse(&s_a, &back)); /* an ordinary tag */
+    int blen = 0;
+    CHECK(nfcbeam_received(&s_c, &blen) == NULL);
+    static uint8_t bm[3000];
+    int bn = beam_build(bm, sizeof(bm), BEAM_MEMO, "Lunch?", "Ray's PDA", "Lunch?\nNoon", 11);
+    hal_bt_dev_t peer;
+    CHECK_EQ(nfcbeam_send(bm, bn, &peer), NFCB_NONE); /* nothing held */
+    nfc_fake_put(&s_c);
+    CHECK_EQ(nfcbeam_send(bm, bn, &peer), NFCB_SENT);
+    CHECK(!strcmp(peer.name, "Sam's PDA"));
+    const uint8_t *rx = nfcbeam_received(nfc_fake_tag(), &blen);
+    beam_info_t bi;
+    CHECK(rx && blen == bn && beam_parse(rx, blen, &bi) && bi.kind == BEAM_MEMO && !strcmp(bi.title, "Lunch?"));
+    /* Too big for NFC: handed over to Bluetooth, or refused when it has none. */
+    static char long_body[2400];
+    memset(long_body, 'x', sizeof(long_body));
+    bn = beam_build(bm, sizeof(bm), BEAM_MEMO, "Long", "Ray's PDA", long_body, (int)sizeof(long_body));
+    nfc_fake_put(&s_c);
+    CHECK_EQ(nfcbeam_send(bm, bn, &peer), NFCB_HANDOVER);
+    CHECK(peer.pda && peer.addr[0] == 0x02 && peer.addr_type == 1 && nfcbeam_received(nfc_fake_tag(), &blen) == NULL);
+    in.has_bt = false;
+    nfcbeam_inbox_tag(&s_c, &in);
+    nfc_fake_put(&s_c);
+    CHECK_EQ(nfcbeam_send(bm, bn, &peer), NFCB_NO_BT);
+    CHECK(nfc_fake_make(&s_b, "ntag213", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfcbeam_send(bm, bn, &peer), NFCB_NOT_ALMANAC);
+    nfc_fake_away();
 
     TEST_MAIN_END();
 }

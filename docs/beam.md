@@ -1,11 +1,11 @@
 # Beaming between Almanacs
 
 Beaming sends one record (a memo, contact, event or to-do) from one Almanac to another
-over Bluetooth Low Energy, the way older PDAs beamed over infrared. Version 1 is
+over Bluetooth Low Energy or NFC, the way older PDAs beamed over infrared. Version 1 is
 described here. Change it only in ways older devices ignore (see "Compatibility").
 
-Code: `firmware/os/beam.c` (format, sending dialog, receiving) and
-`firmware/board/bt_pico.c` (Bluetooth transport). Each app exports and imports its own
+Code: `firmware/os/beam.c` (format, sending dialog, receiving),
+`firmware/board/bt_pico.c` (Bluetooth transport) and `firmware/os/nfcbeam.c` (NFC). Each app exports and imports its own
 records (`addr_db_export/import`, `dbk_db_export/import`, `todo_db_format/parse`). Tests:
 `tests/unit/test_beam.c`, the beaming parts of `test_address.c`, `test_datebook.c` and
 `test_todo.c`, and `tests/ui/bluetooth.txt` (memos) and `tests/ui/beam.txt` (the rest).
@@ -54,6 +54,39 @@ The receiver answers each write with success or one of these ATT errors:
 
 A beam is complete when END is accepted. A disconnection before END discards the
 partial beam.
+
+## NFC transport
+
+Holding two Almanacs back to back (added 2026-11-25). The same beam bytes as over
+Bluetooth; NFC only finds the other device and carries small beams.
+
+- **Receiving: the beam inbox.** While a device is on and nothing else uses NFC (the NFC
+  app, its own Beam dialog), it acts as an NFC Forum Type 4 tag (ISO-DEP, NDEF
+  application, writable, NDEF file of 2,112 bytes). Its NDEF message is one MIME record
+  of type `application/vnd.almanac.inbox` whose payload is text:
+
+  ```
+  almanac-inbox 1
+  name: Ray's PDA
+  max: 2048
+  bt: 02:50:44:41:00:09 1
+  ```
+
+  `name` is its Bluetooth name, `max` the largest beam it takes over NFC, and `bt` (only
+  while its Bluetooth is on) its address and address type (0 public, 1 random). Unknown
+  lines are ignored.
+- **Sending.** Beam's dialog reads a tag held to the device a few times a second. If it
+  is an inbox and the beam is at most 2,048 bytes (and at most `max`), it writes an NDEF
+  message of one MIME record of type `application/vnd.almanac.beam` whose payload is the
+  beam, in the usual Type 4 way (NLEN 0, the data, then NLEN). Bigger beams go over
+  Bluetooth to the inbox's `bt` address (the sender turns its own Bluetooth on if it is
+  off); without one, the sender says to turn Bluetooth on on the other device.
+- **Received.** When the sender's field goes and the inbox was written, the receiver
+  reads the beam record and asks the user exactly as for a Bluetooth beam. It stops
+  listening until the question is answered, then listens again with a fresh inbox.
+- Anything else written into the inbox, or a write cut short, is dropped.
+- The dialog shows "Hold the backs together, or pick one:" above the Bluetooth list; on
+  a device without NFC it looks as before.
 
 ## Beam format
 

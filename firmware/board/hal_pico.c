@@ -124,6 +124,13 @@ void *hal_index_cache(size_t *size)
     return area;
 }
 
+void *hal_nfc_area(size_t *size)
+{
+    static uint64_t __uninitialized_psram("nfc") area[HAL_NFC_AREA_BYTES / 8u];
+    *size = psram_ok(area, sizeof(area)) ? sizeof(area) : 0;
+    return area;
+}
+
 void *hal_ui_save_area(size_t *size)
 {
     static uint8_t __uninitialized_psram("ui") area[UI_SAVE_BYTES];

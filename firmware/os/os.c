@@ -8,6 +8,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/beam.h"
+#include "os/nfcbeam.h"
 #include "os/exp.h"
 #include "os/link.h"
 #include "os/mesh.h"
@@ -328,7 +329,11 @@ bool os_sys_handle(const evt_t *e)
     case EVT_BT:
         /* A beam arrived (asks the user) or a phone request (answered); other news goes to
          * the app. */
+        nfcbeam_handle(e); /* the NFC inbox follows Bluetooth on/off; never uses it */
         return beam_handle(e) || link_handle(e);
+    case EVT_NFC:
+        /* A beam written into the NFC inbox (asks the user); else the app's (NFC app). */
+        return nfcbeam_handle(e);
     case EVT_EXP:
         /* Plugging and unplugging; the Meshtastic module's traffic; the rest goes to the
          * app. */

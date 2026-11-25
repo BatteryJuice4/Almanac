@@ -557,6 +557,11 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       or a copy; `tests/ui/nfc.txt`. Untested on hardware.)
 - [ ] Beam over NFC: small records straight over NFC (one device acts as a tag), bigger
       ones hand over to Bluetooth.
+      (Done 2026-11-25 in the simulator: `os/nfcbeam.c`, each device acts as a writable
+      "beam inbox" tag while on; beams up to 2 KB are written into it, bigger ones go
+      over Bluetooth to the address in the inbox; Beam's dialog does both; protocol in
+      `docs/beam.md`; `tests/ui/nfcbeam.txt`. Listening while on must be measured on
+      hardware (§3 rule 7).)
 - [ ] Settings: "Wake on NFC tap" (off by default); wireless charging status.
       (Done 2026-11-25 in the simulator: Settings ▸ NFC "Wake on tap" (`nfc.wake`, armed by
       the OS when turning off) and the power line under Auto-off; `hal_power_source()` +
