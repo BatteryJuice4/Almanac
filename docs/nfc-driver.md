@@ -52,6 +52,12 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   its own timer to measure the antenna amplitude/phase, raising an interrupt when a tag detunes
   the antenna past a threshold; fixed calibrated or auto-averaging reference). Interrupts are
   awaited through the driver's optional `st25r_bus_t.wait_irq` callback.
+- **Analog-config table** `st25r3916_set_analog_config`/`apply_analog_config`: the
+  receiver/modulation/regulator values depend on the antenna, so `board/nfc_pico.c` will
+  supply them as a table of `{event, register, mask, value, space}` tweaks and the RF flows
+  apply the right ones at each event (power-up, NFC-A poll, NFC-A listen, wake-up). Without a
+  table the chip's reset defaults are used. The numbers are tuned per board against the real
+  antenna (the driver repo's `examples/analog_config_example.c` shows the shape).
 - `tests/unit/test_st25r3916.c` — a fake chip that checks the byte-level SPI framing
   (mode bytes, auto-increment, the space-B prefix, FIFO), the interrupt packing and the
   probe, **plus a fake NFC-A card** (answers REQA and both a 4-byte and a 7-byte-UID
@@ -61,9 +67,9 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   register write `00`+addr, read `01`+addr; FIFO load `0x80` / read `0x9F`; PT_Memory load
   `0xA0`; direct commands `0xC0..0xFC` sent as-is; FIFO depth 512.
 
-Still to write (needs the datasheet's analog sections and, to trust it, a real chip): the
-analog-config register table (from the antenna design — the RF calls leave the reset
-defaults), multi-card collision resolution, and higher bit rates / ISO 14443-B/F/V. Then
+Still to write (needs a real chip and the final antenna): the board's own analog-config
+values for our antenna (the table mechanism is in the driver; the numbers are tuned on
+hardware), multi-card collision resolution, and higher bit rates / ISO 14443-B/F/V. Then
 `board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
 chip's pins (still to be assigned, §6), the `wait_irq` callback to the IRQ pin, and
 implements `hal_nfc_*`.

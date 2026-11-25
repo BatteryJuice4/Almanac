@@ -594,9 +594,13 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       higher-layer frames), and **wake-up mode** `st25r3916_wakeup_start`/`cause`/`stop`
       (low-power tag detection by periodic amplitude/phase measurement — the mechanism behind
       "Wake on NFC tap"), with the unit test's fake card, fake reader and measurement commands.
-      Still to come: the analog-config register table (antenna-dependent), multi-card collision
-      resolution, 212/424/848 kbit/s and ISO 14443-B/F/V, and `board/nfc_pico.c` wiring the SPI
-      pins and IRQ; the board file stays the "no chip" stub until a board with the chip exists.)
+      There is also an **analog-config table** (`set_analog_config`/`apply_analog_config`): the
+      RF flows apply a board-supplied `{event,reg,mask,value,space}` table at each event, so our
+      antenna's receiver/modulation values go in `board/nfc_pico.c`, not the shared driver.
+      Still to come: the board's own analog values for our antenna (tuned on hardware), multi-card
+      collision resolution, 212/424/848 kbit/s and ISO 14443-B/F/V, and `board/nfc_pico.c` wiring
+      the SPI pins and IRQ; the board file stays the "no chip" stub until a board with the chip
+      exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.
