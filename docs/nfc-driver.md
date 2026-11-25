@@ -37,17 +37,28 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   interrupt read/clear and mask, direct commands, and `st25r3916_probe()` (IC identity, the
   ST25R3916B reads type `00110`). No Pico SDK, no pins, so it builds for ARM and runs on the
   host.
+- `third_party/st25r3916b-driver/{include,src}/st25r3916.{h,c}` also carry the **NFC-A
+  reader RF flows** (DS13541 §4.2.13, ISO 14443-3): `st25r3916_field_on`/`field_off`
+  (oscillator start with the `osc_ok` wait, `Adjust regulators`, reader mode at 106 kbit/s,
+  field-on with initial RF collision avoidance and the guard time), `st25r3916_transceive`
+  (FIFO TX via the number-of-transmitted-bytes registers, RX, with CRC/parity/anticollision
+  framing flags and error/collision reporting), and `st25r3916_nfca_request`/`nfca_select`
+  (REQA/WUPA and the anticollision + SELECT cascade, levels 1–3, returning UID/ATQA/SAK).
+  Interrupts are awaited through the driver's optional `st25r_bus_t.wait_irq` callback.
 - `tests/unit/test_st25r3916.c` — a fake chip that checks the byte-level SPI framing
   (mode bytes, auto-increment, the space-B prefix, FIFO), the interrupt packing and the
-  probe. Confirmed from DS13541: SPI is mode 1 (CPOL 0, CPHA 1); register write `00`+addr,
+  probe, **plus a fake NFC-A card** that answers REQA and both a 4-byte and a 7-byte-UID
+  anticollision cascade, so `field_on` → `nfca_select` is exercised end to end on host.
+  Confirmed from DS13541: SPI is mode 1 (CPOL 0, CPHA 1); register write `00`+addr,
   read `01`+addr; FIFO load `0x80` / read `0x9F`; direct commands `0xC0..0xFC` sent as-is;
   FIFO depth 512.
 
-Still to write (the RF half, needs the datasheet's analog sections and, to trust it, a real
-chip): the power-up + regulator/oscillator sequence, the analog-config register table (from
-the antenna design), NFC-A polling/anticollision, the IRQ-driven transceive, card emulation
-(listen), and wake-up mode. Then `board/nfc_pico.c` wires the driver's transport to the
-Pico SPI and the chip's pins (still to be assigned, §6) and implements `hal_nfc_*`.
+Still to write (needs the datasheet's analog sections and, to trust it, a real chip): the
+analog-config register table (from the antenna design — `field_on` leaves the reset
+defaults), multi-card collision resolution, higher bit rates and ISO 14443-B/F/V polling,
+card emulation (listen) and wake-up mode. Then `board/nfc_pico.c` wires the driver's
+transport to the Pico SPI and the chip's pins (still to be assigned, §6), the `wait_irq`
+callback to the IRQ pin, and implements `hal_nfc_*`.
 
 ## 1. The part and how it connects
 

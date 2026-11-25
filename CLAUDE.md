@@ -585,9 +585,15 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       SPI framing from the datasheet) and `{include,src}/st25r3916.{h,c}` (a transport-injected
       core: register/FIFO/interrupt/command access and `st25r3916_probe()`, no Pico SDK or
       pins, tested by `tests/unit/test_st25r3916.c`). Change the driver upstream and move the
-      submodule forward, not in place. The RF flows — power-up, analog config, anticollision,
-      transceive, emulation, wake-up — and `board/nfc_pico.c` wiring the SPI pins are still to
-      come; the board file stays the "no chip" stub until a board with the chip exists.)
+      submodule forward, not in place. The **NFC-A reader RF flows are written and host-tested**
+      (2026-11-25): `st25r3916_field_on`/`field_off` (power-up, oscillator, regulators,
+      field-on with guard time), `st25r3916_transceive` (FIFO TX/RX with CRC/parity/anticollision
+      framing), and `st25r3916_nfca_request`/`nfca_select` (REQA/WUPA + the anticollision/SELECT
+      cascade → UID/ATQA/SAK), with the unit test's fake card answering 4- and 7-byte-UID
+      cascades. Still to come: the analog-config register table (antenna-dependent), multi-card
+      collision resolution, 212/424/848 kbit/s and ISO 14443-B/F/V, card emulation, wake-up mode,
+      and `board/nfc_pico.c` wiring the SPI pins and IRQ; the board file stays the "no chip" stub
+      until a board with the chip exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.
