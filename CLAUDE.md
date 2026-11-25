@@ -49,6 +49,8 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Alerts | Piezo buzzer + coin vibration motor | |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
 | Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
+| NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
+| Wireless charging | Qi receiver with 5 V out (e.g. TI BQ51013B, Renesas P9222), internal (2026-11-24) | Feeds the BQ25185 input, ORed with USB VBUS; a status pin tells the firmware. Coil and NFC antenna share the back: needs care (NFC detuning near the coil) |
 
 Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 
@@ -90,9 +92,11 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
    there is no pending work.
 2. Sleep uses **Pstate with SRAM0 retained**. Anything that must survive a battery swap is
    written to flash, not just kept in RAM.
-3. Wake sources: touch PENIRQ, keypad INT, RTC alarm, expansion INT, USB VBUS.
+3. Wake sources: touch PENIRQ, keypad INT, RTC alarm, expansion INT, USB VBUS, wireless
+   power, and the NFC chip's IRQ when "Wake on NFC tap" is on (2026-11-24).
 4. Every optional peripheral is **power-gated** and off unless in use: RM2, microSD,
-   IR receiver, expansion 3V3, backlight, brightness wheel, battery divider.
+   IR receiver, expansion 3V3, backlight, brightness wheel, battery divider, NFC (fully
+   powered down unless in use or "Wake on NFC tap" is on).
 5. When a rail is gated off, drive its signal pins low or high-Z so nothing back-powers it.
 6. Never busy-wait or poll in a loop. Use interrupts, timers, and FreeRTOS blocking calls.
 7. Any change that may affect sleep current must be measured with the Power Profiler
@@ -539,6 +543,22 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       `sdk/examples/units.pda`, `tests/ui/units.txt`.)
 - **Done when:** each app has screenshot tests in mono and color.
 
+### Phase 12 — NFC and wireless charging (agreed with the user 2026-11-24)
+Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
+- [ ] NFC layer: HAL (`hal_nfc_*`), simulated NFC in the sim (fake tags and readers),
+      tag model, NDEF, reading/writing NTAG/Ultralight, Type 4, MIFARE Classic with known
+      keys, info for secure cards; emulation (the same responder code runs the sim's
+      fake tags). Saved tags: `<name>.bin` + `<name>.json` in the card's `PDA/nfc/`.
+- [ ] NFC app: read, show, save, write, emulate saved tags.
+- [ ] Beam over NFC: small records straight over NFC (one device acts as a tag), bigger
+      ones hand over to Bluetooth.
+- [ ] Settings: "Wake on NFC tap" (off by default); wireless charging status.
+- [ ] ST25R3916B driver (our own, from the datasheet); pins once the schematic has them
+      (ask first, §6). Untested on hardware until the parts arrive.
+- **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
+  read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
+  NFC tap is measured and logged.
+
 ### Phase 11 — Desktop companion app ("Almanac Desktop"; like JPilot)
 Decided 2026-11-22 (`docs/decisions.md`): **Qt 6, C++**, one code base for Linux,
 Windows and macOS. **Not Electron** (user's choice). Not Tauri: its
@@ -598,6 +618,8 @@ Record the outcome in `docs/decisions.md` when resolved.
 2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
    controls its brightness).
 3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
+5. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
+   protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
 4. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load

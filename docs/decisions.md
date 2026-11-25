@@ -1047,3 +1047,36 @@ them with no setup and app-store apps slot in. Agreed over two rounds of choices
 - Firmware text +4.6 KB; SRAM +8 bytes. `tests/ui/launcher_cat.txt` was rewritten for a
   fresh device's categories; 16 references changed (lcat_assign, bycat, bycat_down,
   delete, edit, games, play, popup) and 6 are new (lcat_own, pick, play_popup).
+
+## 2026-11-24 — Internal NFC and wireless charging (Phase 12)
+
+The user plans internal NFC and wireless charging (not expansion modules), an NFC app
+that reads, writes, saves and acts as tags, and NFC as a way to beam. Chosen with the
+user:
+- **NFC chip: ST ST25R3916B** (strongest reader and range; NFC-A/NFC-F tag emulation;
+  low-level modes for custom protocols such as MIFARE Classic). The PN7160 was the
+  alternative (simpler NCI driver, weaker range, no custom-protocol emulation).
+- **Our own driver** from the datasheet, not ST's RFAL (proprietary ST license; see
+  `docs/licensing.md`). Untested on hardware until the parts arrive.
+- **Wake on NFC tap:** the chip's wake-up mode (periodic low-power card detection) can
+  wake the MCU through its IRQ pin. A Settings option, **off by default**. Forum reports
+  give a few µA for the chip and tens of µA for a tuned board (to be measured, §3.7).
+- **The app copies everything the chip can:** NDEF data (read, write, save, emulate),
+  raw memory of NTAG/Ultralight tags, MIFARE Classic with default or user-entered keys
+  (no key cracking), and type/ID only for secure cards (bank cards, DESFire), which
+  cannot be copied by any device. Whether emulation can present the original card's ID
+  is to be confirmed in the datasheet; readers that check it may refuse a copy.
+- **Saved tags (file format, approved):** in the card's `PDA/nfc/`, `<name>.bin` with the
+  tag's memory image, and `<name>.json` with its type, ID, protocol bytes, known keys and
+  a readable summary.
+- **Beam over NFC: both ways.** Small records go straight over NFC (one device acts as
+  a tag holding the record, the other reads it); bigger ones use NFC to swap Bluetooth
+  details and then beam over Bluetooth as today.
+- **Wireless charging:** a Qi receiver with a 5 V output feeds the BQ25185 input, ORed
+  with USB, so there is one charger and run-from-the-pad works; a status pin tells the
+  firmware. The firmware side is small (a wake source and a status shown with battery).
+- **Design:** acting as a tag needs answers within a millisecond or two, so the
+  emulation is a plain responder (no allocation) that the driver calls directly, not
+  the UI event loop. The simulator's fake tags are that same responder, so the code
+  that emulates tags is the code the reader is tested against.
+- Pins are not assigned yet (the pin map needs the user's OK at schematic time).
