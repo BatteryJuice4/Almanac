@@ -1,0 +1,176 @@
+# ST25R3916B NFC driver — bring-up plan
+
+Our own driver for the ST ST25R3916B NFC reader/writer, to be written as
+`firmware/board/nfc_pico.c` (replacing today's "no chip" stub) behind the `hal_nfc_*`
+interface in `firmware/hal/hal.h`. ST's RFAL middleware is **not** used (its license is a
+proprietary SLA; `docs/licensing.md`). This is the implementation plan; the firmware is
+written when the Rev 0/Rev 1 schematic assigns the chip's pins (open decision 5,
+`docs/decisions.md`) — pins go in `pins.h` only with the user's approval (CLAUDE.md §6).
+
+Everything here is written from general knowledge of the ST25R3916/ST25R3916B and **must
+be checked against the datasheet** (ST DS12484 / the ST25R3916B datasheet) and ST's
+application notes before any of it is trusted — register addresses, bit positions, direct
+command codes, timings and the power-up sequence especially. Where a number is given it is
+a starting point to verify, not a fact. The simulator already exercises everything above
+this driver (`os/nfc_read.c`, `os/nfc_emu.c`, `os/nfcbeam.c`, `os/mifare.c`); this driver
+only has to make the same calls happen on the real chip.
+
+## 1. The part and how it connects
+
+- **Chip:** ST25R3916B, high-performance 13.56 MHz NFC reader/writer with card emulation
+  and low-power card detection. QFN32. Successor to the ST25R3916 (B adds/changes some
+  analog and wake-up behaviour — **verify** the differences that matter to us).
+- **Host bus:** SPI, up to ~10 MHz (**verify** max). The MCU is SPI master. The chip also
+  supports I²C in some variants; we use SPI.
+- **Pins the driver needs** (names for `pins.h`; numbers TBD at schematic time, §6):
+  - `NFC_SCK`, `NFC_MOSI`, `NFC_MISO`, `NFC_CS` — SPI. Share SPI0 with the SD card only if
+    timing allows; a dedicated SPI is safer for the transceive latency. **Decide at
+    schematic time.**
+  - `NFC_IRQ` — the chip's interrupt line to an MCU GPIO (wakes the MCU; see §7).
+  - A power/enable path: the chip has no simple enable pin, so "powered down" is a
+    low-power chip state (direct command), not a rail cut. If the whole NFC supply is
+    gated by a load switch (power rule 4), that switch's enable is another pin. **Decide
+    whether NFC has its own gated rail or stays powered in its own low-power mode.**
+- **Analog front end:** the matching network and antenna are the hard part (open decision
+  5): differential TX outputs, the receiver inputs, and the antenna tuning. The NFC
+  antenna shares the back with the Qi coil — detuning near the coil must be handled
+  (CLAUDE.md §2). This is a layout/analog task, reviewed with kicad-happy, not firmware.
+
+## 2. SPI protocol
+
+The ST25R3916B SPI frame starts with a mode byte whose top bits select the operation
+(**verify all codes and the exact framing against the datasheet "SPI" section**):
+
+| Operation | First byte (to verify) | Then |
+|---|---|---|
+| Register write | `00` + 6-bit address | data bytes (auto-increment) |
+| Register read | `40` + 6-bit address | clock out data bytes |
+| FIFO load | `80` | data bytes into the FIFO |
+| FIFO read | `9F` | clock out FIFO bytes |
+| Direct command | `C0` + command | — |
+| Register-space B access | a prefix/escape | the "space-B" registers |
+
+Notes to confirm: CS frames each transaction (no multi-command per CS unless the datasheet
+allows it); SPI mode (CPOL/CPHA) — likely mode 1, **verify**; there is a second register
+space ("space B") reached with a prefix, holding many analog settings.
+
+A thin layer wraps these: `reg_read/reg_write/reg_modify`, `fifo_write/fifo_read`,
+`direct_cmd`. No dynamic allocation; a fixed scratch buffer for the FIFO (the chip's FIFO
+is 512 bytes — **verify** the depth and the water-mark interrupts).
+
+## 3. Power-up and configuration
+
+Sequence (verify order and the specific registers/commands against the datasheet
+"Initialization" / "Oscillator and regulators" sections):
+
+1. Drive CS idle-high, SPI configured, then **Set Default** direct command to put every
+   register in a known state.
+2. Enable the oscillator and wait for it to stabilise (an oscillator-stable interrupt or a
+   status bit — **verify** which). The 13.56 MHz carrier derives from it.
+3. Configure the voltage regulators: either the "adjust regulators" direct command (the
+   chip measures its own supply and sets the regulated voltages) or fixed values. **Verify**
+   which the datasheet recommends for our supply.
+4. Analog configuration: set the registers that pick the receiver gain, the AM/PM
+   modulation depth, the driver resistance, and the demodulator. These are the values the
+   antenna/match design dictates; they come out of the analog design and ST's antenna
+   tuning guidance, not from firmware guesses. Leave them in a clearly marked table so the
+   hardware designer fills them in.
+5. Optionally run the chip's calibration commands (antenna calibration / the automatic
+   antenna tuning if an AAT network is fitted — **decide** whether we fit one).
+6. Mask off every interrupt, then enable only the ones we use (§7).
+
+The driver exposes an init that returns false (and logs over USB serial) if the chip does
+not answer — the OS already handles "no NFC" everywhere, so a missing or dead chip must
+degrade gracefully, never hang (CLAUDE.md §5a).
+
+## 4. The RF field and framing
+
+- **Field on/off:** direct commands turn the transmitter on and off. `hal_nfc_off()` turns
+  the field off and, unless wake-up mode is armed (§6), drops the chip to its lowest power
+  state.
+- **Bit framing and CRC:** registers choose the framing (number of bits in the last byte,
+  whether the chip appends/checks the ISO 14443-A CRC, whether it generates/checks
+  parity). This is exactly the `HAL_NFC_CRC` vs `HAL_NFC_RAW` split the HAL already
+  defines: with CRC the chip does the CRC; with RAW the chip adds **no** parity and sends
+  the bits verbatim, and the caller's buffer already carries the enciphered parity bit
+  after every byte (this is what `os/mifare.c` relies on). **Verify** that the chip has a
+  "no parity / transparent" mode that passes our parity bits through unchanged — this is
+  the single most important thing to confirm for MIFARE Classic to work on hardware.
+- **A transceive** (`hal_nfc_transceive`): load the TX bytes into the FIFO, set the bit
+  count and the CRC/parity mode, issue the "transmit with/without CRC" direct command,
+  wait (on IRQ) for transmit-done then receive-done or a timeout, read the RX bit count and
+  the FIFO, and report CRC/parity/collision errors as `HAL_NFC_E_CRC` / `HAL_NFC_E_PROTO`.
+  Short frames (the 4-bit ACK/NAK, the 7-bit REQA) need the exact-bit-count registers.
+- **Polling** (`hal_nfc_poll`): REQA/WUPA, then the ISO 14443-A anticollision loop to read
+  the UID (4/7/10 bytes) and SAK, filling `hal_nfc_target_t`. ISO 14443-B and FeliCa
+  (NFC-F) and ISO 15693 (NFC-V) use their own commands; the chip supports them, but our
+  app only needs their presence/ID for now (`os/nfc_read.c` identifies them and reads no
+  further), so NFC-A is the one to get fully right first.
+
+## 5. Card emulation (acting as a tag)
+
+`hal_nfc_listen()` puts the chip in **target mode** (card emulation) for NFC-A, answering
+a reader as the tag in `hal_nfc_target_t`. The chip handles the low-level anticollision as
+a target (it needs the NFCID/UID and SAK configured); above that, each received frame is
+handed to our responder callback (`os/nfc_emu.c`), whose reply is loaded into the FIFO.
+This drives the Type 4 beam inbox (`os/nfcbeam.c`) and the NFC app's "Act as Tag".
+
+To **verify:** whether the B revision lets us emulate a chosen UID (the NFC app clones a
+saved tag's ID in the simulator; a real chip may force a random UID in target mode — if so,
+the app must say the emulated tag's ID differs). The responder must answer within the
+frame-delay time; the callback runs in the driver's context and must not block (already its
+contract).
+
+We do **not** emulate MIFARE Classic (no Crypto-1 as a target); only Type 2/Type 4.
+
+## 6. Low-power card detection ("Wake on NFC tap")
+
+`hal_nfc_set_wake(true)`, called by the OS when the device turns off (only if the Settings
+option is on), puts the chip in **wake-up mode**: it periodically measures the antenna
+(amplitude and/or phase, and/or a capacitive measurement) with the MCU asleep, and pulls
+`NFC_IRQ` when the reading changes enough to mean something came near. That IRQ is an MCU
+wake source (`pwr`/`powman` — Phase 1/2), and on waking the driver posts `EVT_NFC` with
+`HAL_NFC_EV_WOKE` (the sim already models this).
+
+To **verify/measure on hardware** (CLAUDE.md §3 rule 7): the wake-up timer period and the
+measurement mode that gives the lowest current while still detecting a tap, and the actual
+sleep current with it armed (forum figures suggest a few µA for the chip plus tens of µA
+for a tuned antenna — must be measured, logged in `docs/power-log.md`, and kept within the
+sleep budget). If it is too costly, "Wake on NFC tap" stays an opt-in that warns about
+battery, which the default-off Setting already supports.
+
+## 7. Interrupts
+
+One `NFC_IRQ` line into an MCU GPIO. On the edge, read the chip's main interrupt
+register(s) (there are several — **verify** how many and their bits) to find the cause:
+oscillator stable, transmit done, receive done/start, CRC/parity/collision error, FIFO
+water-mark, the general-purpose/no-response timers, the wake-up event. The driver keeps a
+small state machine per transceive and signals the waiting OS thread (a FreeRTOS task
+notification / `hal_signal_event`), never busy-waits (power rule 6). While the device is
+awake the IRQ is an ordinary GPIO interrupt; while it is off in wake-up mode the same pin
+is a configured powman wake source.
+
+## 8. Mapping `hal_nfc_*` to the chip
+
+| HAL call | Chip work |
+|---|---|
+| `hal_nfc_present()` | Probe: read a known register / the IC-identity register and check the ST25R3916B ID. False (and the OS falls back) if absent. |
+| `hal_nfc_poll(techs, target)` | Field on; REQA/anticollision (and B/F/V if asked); fill `hal_nfc_target_t`. |
+| `hal_nfc_transceive(...)` | FIFO + framing + transmit/receive direct command; return RX bits or an error. |
+| `hal_nfc_listen(as, fn, ctx)` | Target mode with `as`'s UID/SAK; hand each frame to `fn`, load its reply. |
+| `hal_nfc_off()` | Field off; lowest power (or wake-up mode if armed). |
+| `hal_nfc_set_wake(on)` | Arm/disarm wake-up mode; `NFC_IRQ` as a wake source. |
+
+## 9. What this needs before it can be written and trusted
+
+1. **Pins** in `pins.h` from the schematic (SPI, IRQ, any gated-rail enable), approved by
+   the user (§6, open decision 5).
+2. **The datasheet and ST's antenna/tuning application notes** to fill in every register
+   address, bit, direct-command code, timing and the exact power-up and wake-up sequences
+   — the "verify" points above.
+3. **The analog/antenna design** (the matching network values and the analog-config
+   register table), which comes from the hardware work, not firmware.
+4. **A board with the chip** to bring it up (CLAUDE.md §5a "what needs real parts"),
+   confirm the parity-pass-through mode for MIFARE, confirm emulated-UID behaviour, and
+   measure the wake-up current. Until then the file stays the "no chip" stub and the OS
+   runs NFC-free.

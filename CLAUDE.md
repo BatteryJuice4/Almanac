@@ -574,7 +574,12 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       against the published trace and an end-to-end read in `tests/unit/test_nfc.c`,
       `tests/ui/nfc.txt`. Untested on real cards.)
 - [ ] ST25R3916B driver (our own, from the datasheet); pins once the schematic has them
-      (ask first, §6). Untested on hardware until the parts arrive.
+      (ask first, §6). Untested on hardware until the parts arrive. **Bring-up plan written
+      2026-11-25 (user chose "driver plan only"): `docs/nfc-driver.md`** — SPI protocol,
+      power-up, RF framing (the parity-pass-through mode MIFARE needs), card emulation,
+      wake-up mode, IRQs, the `hal_nfc_*` mapping, and what must be verified against the
+      datasheet first. The board file stays the "no chip" stub until a board with the chip
+      exists.
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.
