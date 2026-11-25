@@ -80,6 +80,9 @@ of earlier input.
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |
 | `ir nec HEX` / `ir raw US...` | A remote sends a NEC code (e.g. `0x20DF10EF`) or raw mark/space microseconds to the IR receiver; it arrives only while the receiver is on (IR Remote's Learn screen) |
 | `ir sent HEX` / `ir sent N` / `ir sent none` | Fail unless the last code sent was that NEC code, had N timings, or nothing was sent |
+| `nfc tag MODEL [LINK]` / `nfc away` | Hold a tag to the back of the device, or take it away. MODEL: `ntag213`, `ntag215`, `ntag216` (Type 2), `t4` (Type 4), `payment` (a bank card: only identified), `classic1k`, `felica`; LINK is put on it as its data (blank and formatted without one). The tags answer with `os/nfc_emu`, the code the device acts as a tag with |
+| `nfc written TEXT` | Fail unless the held tag's first record reads TEXT as the NFC app describes it (e.g. `Link: https://example.com/`) |
+| `nfc phone [TEXT]` / `nfc phone none` | A phone reads the device while it acts as a tag (NFC app's Act as Tag): fail unless it could (and its first record reads TEXT), or, with `none`, if the device answered |
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
 | `power state on\|off` | Fail unless the device is on, or turned off (auto-off or the `power` key) and waiting for a wake source: a tap, a hardware button, the module, USB, or an alarm. Waking restarts the OS in the app that was open |
 | `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |

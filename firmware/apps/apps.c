@@ -24,6 +24,7 @@
 #include "apps/sketch/sketch.h"
 #include "apps/security/security.h"
 #include "apps/ir/ir.h"
+#include "apps/nfc/nfc.h"
 #include "apps/testpattern/testpattern.h"
 #include "lua/lua_rt.h"
 #include "os/link.h"
@@ -33,7 +34,7 @@
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app,  &todo_app,      &memo_app,      &calc_app,
-    &clock_app,    &ir_app,       &mesh_app,      &settings_app,  &security_app,
+    &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &settings_app,  &security_app,
     &phone_app,    &sketch_app,   &worldclock_app, &expense_app, &reader_app, &launcher_app, &gallery_app,   &find_app,      &testpattern_app,
     &sync_app,     &wifi_app,     &bluetooth_app, &phonesync_app,
 };

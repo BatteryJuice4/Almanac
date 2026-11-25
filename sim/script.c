@@ -17,6 +17,9 @@
 
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
+#include "nfc_fake.h"
+#include "os/ndef.h"
+#include "os/nfc_read.h"
 #include "os/evt.h"
 #include "os/exp.h"
 #include "os/mesh_proto.h"
@@ -628,6 +631,91 @@ static script_result_t phone_command(int argc, char **argv)
     return SCRIPT_CONTINUE;
 }
 
+/* ---- NFC (sim/nfc_fake.h) ---- */
+
+/* The first NDEF record of a tag, described ("" if none). */
+static void first_record(const nfc_tag_t *t, char *out, int cap)
+{
+    const uint8_t *m;
+    uint32_t n;
+    ndef_iter_t it;
+    ndef_rec_t r;
+    out[0] = '\0';
+    if (nfc_tag_ndef(t, &m, &n)) {
+        ndef_iter_init(&it, m, n);
+        if (ndef_next(&it, &r)) {
+            ndef_describe(&r, out, cap);
+        }
+    }
+}
+
+static script_result_t nfc_command(int argc, char **argv)
+{
+    static nfc_tag_t t;
+    static uint8_t msg[512];
+    const char *sub = argv[0];
+    char want[200], got[160];
+    if (argc >= 2 && !strcmp(sub, "tag")) {
+        /* nfc tag MODEL [LINK]: hold a tag to the device (ntag213/215/216, t4, payment,
+         * classic1k, felica), with a link on it */
+        int len = 0;
+        if (argc >= 3) {
+            ndef_writer_t w;
+            ndef_w_init(&w, msg, sizeof(msg));
+            ndef_w_uri(&w, argv[2]);
+            len = ndef_w_finish(&w);
+        }
+        if (!nfc_fake_make(&t, argv[1], len > 0 ? msg : NULL, len > 0 ? (uint32_t)len : 0)) {
+            fail("nfc tag: unknown model '%s'", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        nfc_fake_put(&t);
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 1 && !strcmp(sub, "away")) {
+        nfc_fake_away(); /* the tag is taken away */
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 2 && !strcmp(sub, "written")) {
+        /* nfc written TEXT: fail unless the held tag's first record reads TEXT */
+        const nfc_tag_t *h = nfc_fake_tag();
+        join_words(argv + 1, argc - 1, want, sizeof(want));
+        if (!h) {
+            fail("nfc written: no tag is held%s", "");
+            return SCRIPT_CONTINUE;
+        }
+        first_record(h, got, sizeof(got));
+        if (strcmp(got, want)) {
+            fail("nfc written: the tag holds \"%s\"", got);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 1 && !strcmp(sub, "phone")) {
+        /* nfc phone [TEXT]: a phone reads the device acting as a tag; fail unless it
+         * could, and (with TEXT) unless the first record reads TEXT; nfc phone none:
+         * fail if the device answered */
+        join_words(argv + 1, argc - 1, want, sizeof(want));
+        int rc = nfc_fake_phone_read(&t);
+        if (!strcmp(want, "none")) {
+            if (rc == 1) {
+                fail("nfc phone: the device answered%s", "");
+            }
+            return SCRIPT_CONTINUE;
+        }
+        if (rc != 1) {
+            fail("nfc phone: %s", nfc_error_text(rc));
+            return SCRIPT_POSTED;
+        }
+        first_record(&t, got, sizeof(got));
+        if (want[0] && strcmp(got, want)) {
+            fail("nfc phone: read \"%s\"", got);
+        }
+        return SCRIPT_POSTED;
+    }
+    fail("nfc: unknown command '%s'", sub);
+    return SCRIPT_CONTINUE;
+}
+
 /* ---- Expansion modules (docs/expansion.md) ---- */
 
 static script_result_t exp_command(int argc, char **argv)
@@ -998,6 +1086,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("ir sent: last code does not have %s timings", argv[2]);
         }
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "nfc") == 0 && argc >= 2) {
+        return nfc_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "wifi") == 0 && argc == 2 &&
         (strcmp(argv[1], "away") == 0 || strcmp(argv[1], "near") == 0)) {

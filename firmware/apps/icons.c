@@ -141,6 +141,21 @@ void icon_ir(int x, int y, bool sel)
     }
 }
 
+/* A tag with its antenna coil, held near the device's corner. */
+void icon_nfc(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), coil = ink(sel, UI_BLUE);
+    ui_draw_round_rect(ui_rect(x + 3, y + 6, 20, 24), 3, k);
+    ui_fb_rect(x + 7, y + 10, 12, 16, coil);
+    ui_fb_rect(x + 10, y + 13, 6, 10, coil);
+    ui_fb_fill_rect(x + 12, y + 16, 2, 4, k);
+    for (int i = 0; i < 2; i++) {
+        int x0 = x + 25 + i * 3, h = 4 + i * 3, cy = y + 18;
+        ui_fb_line(x0, cy - h, x0 + 2, cy, coil);
+        ui_fb_line(x0 + 2, cy, x0, cy + h, coil);
+    }
+}
+
 void icon_mesh(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK), node = ink(sel, UI_MAGENTA);

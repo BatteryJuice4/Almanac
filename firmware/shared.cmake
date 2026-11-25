@@ -81,6 +81,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/ir/ir.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_code.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_db.c
+    ${PDA_FIRMWARE_DIR}/apps/nfc/nfc.c
     ${PDA_FIRMWARE_DIR}/apps/sync/sync.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_FIRMWARE_DIR}/apps/wifi/wifi.c

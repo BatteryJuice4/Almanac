@@ -1,0 +1,75 @@
+# themes: both
+# NFC: read a tag, save it, act as it for a phone, copy it onto a blank tag, write a link,
+# read a bank card (only what it is), delete the saved tag.
+app nfc
+wait 100
+check nfc_empty_$THEME
+tap 28 224                  # Read
+wait 50
+check nfc_wait_$THEME
+nfc tag ntag215 https://almanac.example/tag
+wait 400
+check nfc_tag_$THEME
+nfc away
+tap 22 224                  # Save, as "Office door"
+type \b\b\b\b\b\b\bOffice door\n
+wait 50
+check nfc_saved_$THEME
+
+tap 40 224                  # Act as Tag: a phone reads the device
+wait 50
+nfc phone Link: https://almanac.example/tag
+wait 50
+check nfc_act_$THEME
+tap 30 224                  # Done: no longer a tag
+wait 50
+nfc phone none
+
+tap 108 224                 # Copy onto a blank NTAG216
+wait 50
+nfc tag ntag216
+wait 400
+check nfc_copied_$THEME
+nfc written Link: https://almanac.example/tag
+tap 24 220                  # OK
+nfc away
+wait 50
+tap 158 224                 # Done: the saved tags
+wait 50
+check nfc_list_$THEME
+
+# Tag > Write Link... onto a Type 4 tag.
+key menu
+tap 14 8
+tap 40 36
+type almanac.example/new\n
+wait 50
+check nfc_write_$THEME
+nfc tag t4
+wait 400
+nfc written Link: https://almanac.example/new
+tap 24 220
+nfc away
+wait 50
+
+# A bank card: what it is, nothing else.
+tap 28 224
+wait 50
+nfc tag payment
+wait 400
+check nfc_payment_$THEME
+nfc away
+tap 74 224                  # Done
+
+# Open the saved tag; Tag > Delete Tag...
+wait 50
+tap 40 28
+wait 50
+key menu
+tap 14 8
+tap 40 36
+wait 50
+check nfc_delete_$THEME
+tap 30 220                  # Delete
+wait 50
+check nfc_deleted_$THEME

@@ -549,7 +549,12 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       tag model, NDEF, reading/writing NTAG/Ultralight, Type 4, MIFARE Classic with known
       keys, info for secure cards; emulation (the same responder code runs the sim's
       fake tags). Saved tags: `<name>.bin` + `<name>.json` in the card's `PDA/nfc/`.
-- [ ] NFC app: read, show, save, write, emulate saved tags.
+      (Done 2026-11-24/25 in the simulator except MIFARE Classic's sectors (Crypto-1,
+      from the paper): `os/{ndef,nfc_tag,nfc_emu,nfc_read,nfc_file}.c`, `sim/nfc_fake.c`,
+      script `nfc tag|away|written|phone`, `tests/unit/test_nfc.c`.)
+- [ ] NFC app: read, show, save, write, emulate saved tags. (Done 2026-11-25 in the
+      simulator: `apps/nfc`, Utilities; acts as a saved tag read-only; writes links, text
+      or a copy; `tests/ui/nfc.txt`. Untested on hardware.)
 - [ ] Beam over NFC: small records straight over NFC (one device acts as a tag), bigger
       ones hand over to Bluetooth.
 - [ ] Settings: "Wake on NFC tap" (off by default); wireless charging status.
