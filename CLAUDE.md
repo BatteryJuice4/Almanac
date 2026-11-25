@@ -618,13 +618,13 @@ Record the outcome in `docs/decisions.md` when resolved.
 2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
    controls its brightness).
 3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
-5. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
-   protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
 4. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
+5. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
+   protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
 
 Resolved:
 - Display is the **Sharp LS044Q7DH01** 4.4" black-and-white memory LCD (user,
