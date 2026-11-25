@@ -51,6 +51,7 @@ add_executable(pda
     board/bt_pico.c
     board/exp_pico.c
     board/nfc_pico.c
+    drivers/st25r3916.c   # NFC front-end driver (board/nfc_pico.c will use it once pins exist)
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )

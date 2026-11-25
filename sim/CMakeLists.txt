@@ -54,13 +54,16 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
     add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
 target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD card
+# The ST25R3916B driver is transport-injected (no Pico SDK), so it builds and tests on host.
+target_sources(test_st25r3916 PRIVATE ${PDA_ROOT}/firmware/drivers/st25r3916.c)
+target_include_directories(test_st25r3916 PRIVATE ${PDA_ROOT}/firmware/drivers)
 target_link_libraries(test_lua PRIVATE Threads::Threads)
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).

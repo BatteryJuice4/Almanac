@@ -578,8 +578,14 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       2026-11-25 (user chose "driver plan only"): `docs/nfc-driver.md`** — SPI protocol,
       power-up, RF framing (the parity-pass-through mode MIFARE needs), card emulation,
       wake-up mode, IRQs, the `hal_nfc_*` mapping, and what must be verified against the
-      datasheet first. The board file stays the "no chip" stub until a board with the chip
-      exists.
+      datasheet first. (2026-11-25: the datasheet DS13541 Rev 8 was obtained and the
+      driver's foundation written and host-tested: `drivers/st25r3916_regs.h` (full register
+      map, commands, SPI framing from the datasheet) and `drivers/st25r3916.c/.h` (a
+      transport-injected core: register/FIFO/interrupt/command access and `st25r3916_probe()`,
+      no Pico SDK or pins, `tests/unit/test_st25r3916.c`). The RF flows — power-up, analog
+      config, anticollision, transceive, emulation, wake-up — and `board/nfc_pico.c` wiring
+      the SPI pins are still to come; the board file stays the "no chip" stub until a board
+      with the chip exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.

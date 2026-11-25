@@ -7,13 +7,42 @@ proprietary SLA; `docs/licensing.md`). This is the implementation plan; the firm
 written when the Rev 0/Rev 1 schematic assigns the chip's pins (open decision 5,
 `docs/decisions.md`) — pins go in `pins.h` only with the user's approval (CLAUDE.md §6).
 
-Everything here is written from general knowledge of the ST25R3916/ST25R3916B and **must
-be checked against the datasheet** (ST DS12484 / the ST25R3916B datasheet) and ST's
-application notes before any of it is trusted — register addresses, bit positions, direct
-command codes, timings and the power-up sequence especially. Where a number is given it is
-a starting point to verify, not a fact. The simulator already exercises everything above
-this driver (`os/nfc_read.c`, `os/nfc_emu.c`, `os/nfcbeam.c`, `os/mifare.c`); this driver
-only has to make the same calls happen on the real chip.
+The register addresses, direct-command codes and the SPI framing below are now transcribed
+from the datasheet **DS13541 Rev 8** (ST25R3916B / ST25R3917B / ST25R3919B) and captured in
+`firmware/drivers/st25r3916_regs.h`. The higher-level RF flows (power-up/analog config,
+anticollision, transceive timing, card emulation, wake-up tuning) still need checking
+against the datasheet's RF sections and a real chip before they are trusted. Where a number
+is called out as "verify" it has not yet been pinned to a datasheet line. The simulator
+already exercises everything above this driver (`os/nfc_read.c`, `os/nfc_emu.c`,
+`os/nfcbeam.c`, `os/mifare.c`); this driver only has to make the same calls happen on the
+real chip.
+
+## Status (2026-11-25)
+
+The datasheet (DS13541 Rev 8) was obtained and the driver's **foundation is written and
+host-tested**, independent of the board:
+
+- `firmware/drivers/st25r3916_regs.h` — the full register map (spaces A and B), every direct
+  command, the SPI operation-mode bytes, and the bit fields for IO config 1, operation
+  control, mode definition, the interrupt/mask registers, FIFO status 1/2 and the IC
+  identity register, each with its DS13541 table reference.
+- `firmware/drivers/st25r3916.{h,c}` — a transport-injected driver core: the board supplies
+  one framed SPI transaction and a delay, and the driver does register read/write (with
+  address auto-increment), space-B access (0xFB prefix), FIFO load/read, the four-register
+  interrupt read/clear and mask, direct commands, and `st25r3916_probe()` (IC identity, the
+  ST25R3916B reads type `00110`). No Pico SDK, no pins, so it builds for ARM and runs on the
+  host.
+- `tests/unit/test_st25r3916.c` — a fake chip that checks the byte-level SPI framing
+  (mode bytes, auto-increment, the space-B prefix, FIFO), the interrupt packing and the
+  probe. Confirmed from DS13541: SPI is mode 1 (CPOL 0, CPHA 1); register write `00`+addr,
+  read `01`+addr; FIFO load `0x80` / read `0x9F`; direct commands `0xC0..0xFC` sent as-is;
+  FIFO depth 512.
+
+Still to write (the RF half, needs the datasheet's analog sections and, to trust it, a real
+chip): the power-up + regulator/oscillator sequence, the analog-config register table (from
+the antenna design), NFC-A polling/anticollision, the IRQ-driven transceive, card emulation
+(listen), and wake-up mode. Then `board/nfc_pico.c` wires the driver's transport to the
+Pico SPI and the chip's pins (still to be assigned, §6) and implements `hal_nfc_*`.
 
 ## 1. The part and how it connects
 
@@ -38,21 +67,21 @@ only has to make the same calls happen on the real chip.
 
 ## 2. SPI protocol
 
-The ST25R3916B SPI frame starts with a mode byte whose top bits select the operation
-(**verify all codes and the exact framing against the datasheet "SPI" section**):
+The ST25R3916B SPI frame starts with a mode byte whose top two bits select the operation
+(DS13541 §4.3.3, Table 12 — confirmed, and encoded in `st25r3916_regs.h`):
 
-| Operation | First byte (to verify) | Then |
+| Operation | First byte | Then |
 |---|---|---|
 | Register write | `00` + 6-bit address | data bytes (auto-increment) |
-| Register read | `40` + 6-bit address | clock out data bytes |
-| FIFO load | `80` | data bytes into the FIFO |
-| FIFO read | `9F` | clock out FIFO bytes |
-| Direct command | `C0` + command | — |
-| Register-space B access | a prefix/escape | the "space-B" registers |
+| Register read | `01` + 6-bit address → `0x40`+addr | clock out data bytes |
+| FIFO load | `0x80` | 1–512 data bytes into the FIFO |
+| FIFO read | `0x9F` | clock out FIFO bytes |
+| Direct command | `0xC0..0xFC` (the code carries the `11` prefix) | — |
+| Register space-B access | `0xFB` prefix, then a normal read/write | the "space-B" registers |
 
-Notes to confirm: CS frames each transaction (no multi-command per CS unless the datasheet
-allows it); SPI mode (CPOL/CPHA) — likely mode 1, **verify**; there is a second register
-space ("space B") reached with a prefix, holding many analog settings.
+Confirmed: CS (BSS) frames each transaction; SPI is mode 1 (clock polarity 0, clock phase 1),
+MSB first; space B is reached by prefixing a register read/write with `0xFB`, active until
+CS rises.
 
 A thin layer wraps these: `reg_read/reg_write/reg_modify`, `fifo_write/fifo_read`,
 `direct_cmd`. No dynamic allocation; a fixed scratch buffer for the FIFO (the chip's FIFO
