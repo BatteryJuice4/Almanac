@@ -61,6 +61,15 @@ check nfc_payment_$THEME
 nfc away
 tap 74 224                  # Done
 
+# A MIFARE Classic card: sectors read with the default keys (sector 5 uses another key).
+tap 28 224
+wait 50
+nfc tag classic1k
+wait 600
+check nfc_classic_$THEME
+nfc away
+tap 74 224                  # Done
+
 # Open the saved tag; Tag > Delete Tag...
 wait 50
 tap 40 28

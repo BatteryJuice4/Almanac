@@ -567,6 +567,12 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       the OS when turning off) and the power line under Auto-off; `hal_power_source()` +
       `EVT_POWER`, the pad and USB wake it; script `power source`, `tests/ui/power.txt`.
       Board: no charger/Qi status pins yet, so it reads "On battery".)
+- [ ] MIFARE Classic: read sectors with known keys (Crypto-1 from the published paper,
+      no key cracking). (Done 2026-11-25 in the simulator: `os/mifare.c`, default keys
+      plus the user's `PDA/nfc/keys.txt`, read into the NFC app; the sim emulates a Classic
+      card (`sim/nfc_fake.c`) so the reader is tested against the cipher; cipher checked
+      against the published trace and an end-to-end read in `tests/unit/test_nfc.c`,
+      `tests/ui/nfc.txt`. Untested on real cards.)
 - [ ] ST25R3916B driver (our own, from the datasheet); pins once the schematic has them
       (ask first, §6). Untested on hardware until the parts arrive.
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can

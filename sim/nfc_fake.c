@@ -6,6 +6,7 @@
 #include "hal.h"
 #include "os/evt.h"
 #include "os/ndef.h"
+#include "os/mifare.h"
 #include "os/nfc_emu.h"
 #include "os/nfc_read.h"
 
@@ -19,6 +20,13 @@ static void *s_ctx;
 static bool s_loop; /* a phone is reading the device: frames go to the device's responder */
 static bool s_wake;
 static bool s_off;
+
+/* A MIFARE Classic card the reader authenticates to with keys (sim/os/mifare.h). The
+ * card image is hidden here; a reader only recovers blocks whose key it supplies. */
+static uint8_t s_card[1024];
+static crypto1_t s_mc;
+static int s_mc_phase;    /* 0 await AUTH, 1 await {nR}{aR}, 2 authenticated */
+static uint8_t s_mc_nt[4];
 
 /* ---- Test tags ------------------------------------------------------------------------- */
 
@@ -88,6 +96,31 @@ bool nfc_fake_make(nfc_tag_t *t, const char *model, const uint8_t *msg, uint32_t
         snprintf(t->model, sizeof(t->model), "MIFARE Classic 1K");
         t->id = (hal_nfc_target_t){.tech = HAL_NFC_A, .uid_len = 4, .uid = {0xde, 0xad, 0xbe, 0xef},
                                    .atqa = {0x04, 0x00}, .sak = 0x08};
+        t->unit = 16;
+        t->units = 64; /* 16 sectors x 4 blocks */
+        t->size = 1024;
+        /* The hidden card image the emulator answers from (nfc_fake has it; a reader only
+         * sees it with the right keys). Block 0: UID + BCC + maker bytes. Each sector's
+         * trailer (block 3, 7, ...): key A, access bits, key B. Most sectors use the
+         * default key FFFFFFFFFFFF; sector 5 uses a key the reader will not have. */
+        memset(s_card, 0, sizeof(s_card));
+        memcpy(s_card, t->id.uid, 4);
+        s_card[4] = (uint8_t)(t->id.uid[0] ^ t->id.uid[1] ^ t->id.uid[2] ^ t->id.uid[3]);
+        s_card[5] = 0x08; /* SAK */
+        for (int b = 16; b < 1024; b++) {
+            s_card[b] = (uint8_t)(b & 0xff); /* some data to read back */
+        }
+        for (int sec = 0; sec < 16; sec++) {
+            uint8_t *tr = s_card + (sec * 4 + 3) * 16;
+            static const uint8_t ff[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+            static const uint8_t secret[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
+            memcpy(tr, sec == 5 ? secret : ff, 6); /* key A */
+            tr[6] = 0xff;
+            tr[7] = 0x07;
+            tr[8] = 0x80;
+            tr[9] = 0x69;                              /* default access bits */
+            memcpy(tr + 10, sec == 5 ? secret : ff, 6); /* key B */
+        }
         return true;
     } else if (!strcmp(model, "felica")) {
         t->kind = NFC_K_F;
@@ -109,6 +142,122 @@ bool nfc_fake_make(nfc_tag_t *t, const char *model, const uint8_t *msg, uint32_t
 
 /* A bank card as far as a reader that only asks what it is can tell: answers RATS, says
  * yes to selecting the payment directory, no to everything else. */
+/* ISO 14443-A CRC, as the reader uses. */
+static uint16_t fake_crc_a(const uint8_t *d, int n)
+{
+    uint16_t crc = 0x6363;
+    for (int i = 0; i < n; i++) {
+        uint8_t b = d[i] ^ (uint8_t)(crc & 0xff);
+        b ^= (uint8_t)(b << 4);
+        crc = (uint16_t)((crc >> 8) ^ ((uint16_t)b << 8) ^ ((uint16_t)b << 3) ^ (b >> 4));
+    }
+    return crc;
+}
+
+static int sec_of(int block)
+{
+    return block / 4; /* 1K card */
+}
+
+/* The emulated Classic card: AUTH (cleartext), the {nR}{aR}/{aT} handshake, then
+ * enciphered READ. The reader (os/mifare.c) only gets a sector's blocks if it supplies
+ * that sector's key; the card checks by running the same cipher with its own key. */
+static int classic_respond(const uint8_t *rx, int n_bytes, int rx_bits, uint8_t *tx, unsigned *flags)
+{
+    if (s_mc_phase == 0 && n_bytes == 2 && (rx[0] == 0x60 || rx[0] == 0x61)) {
+        int sec = sec_of(rx[1]);
+        const uint8_t *tr = s_card + (sec * 4 + 3) * 16;
+        const uint8_t *key = rx[0] == 0x60 ? tr : tr + 10;
+        static const uint8_t nt[4] = {0x01, 0x20, 0x03, 0x45}; /* a fixed tag nonce */
+        memcpy(s_mc_nt, nt, 4);
+        crypto1_init(&s_mc, key, s_tag.id.uid, s_mc_nt);
+        memcpy(tx, nt, 4);
+        *flags = HAL_NFC_CRC;
+        s_mc_phase = 1;
+        return 32;
+    }
+    if (s_mc_phase == 1 && rx_bits >= 8 * 9) {
+        /* {nR}{aR}: nR's bits are fed into the LFSR as deciphered; aR is pure keystream.
+         * A parity bit follows each byte (enciphered with crypto1_peek, not re-clocked). */
+        int o = 0;
+        uint8_t nr[4], ar_got[4];
+        for (int i = 0; i < 4; i++) { /* {nR} */
+            uint8_t v = 0;
+            for (int b = 0; b < 8; b++) {
+                uint8_t p = rx[o++] ^ crypto1_peek(&s_mc);
+                crypto1_bit(&s_mc, p, false); /* clock feeding the plaintext bit */
+                v |= (uint8_t)(p << b);
+            }
+            o++; /* parity */
+            nr[i] = v;
+        }
+        for (int i = 0; i < 4; i++) { /* {aR} */
+            uint8_t v = 0;
+            for (int b = 0; b < 8; b++) {
+                v |= (uint8_t)((rx[o++] ^ crypto1_bit(&s_mc, 0, false)) << b);
+            }
+            o++;
+            ar_got[i] = v;
+        }
+        (void)nr;
+        uint8_t ar_want[4];
+        crypto1_nonce_next(s_mc_nt, 64, ar_want);
+        *flags = HAL_NFC_RAW;
+        if (memcmp(ar_got, ar_want, 4) != 0) {
+            s_mc_phase = 0;
+            return 0; /* wrong key: no answer */
+        }
+        uint8_t at[4];
+        crypto1_nonce_next(s_mc_nt, 96, at);
+        int ob = 0;
+        for (int i = 0; i < 4; i++) { /* {aT}, enciphered */
+            uint8_t par = 1;
+            for (int b = 0; b < 8; b++) {
+                uint8_t bit = (at[i] >> b) & 1;
+                tx[ob++] = bit ^ crypto1_bit(&s_mc, 0, false);
+                par ^= bit;
+            }
+            tx[ob++] = par ^ crypto1_peek(&s_mc);
+        }
+        s_mc_phase = 2;
+        return ob;
+    }
+    if (s_mc_phase == 2 && rx_bits >= 4 * 9) {
+        /* An enciphered command: READ (0x30, block, CRC). Decipher 4 bytes. */
+        uint8_t cmd[4];
+        int o = 0;
+        for (int i = 0; i < 4; i++) {
+            uint8_t v = 0;
+            for (int b = 0; b < 8; b++) {
+                v |= (uint8_t)((rx[o++] ^ crypto1_bit(&s_mc, 0, false)) << b);
+            }
+            o++;
+            cmd[i] = v;
+        }
+        *flags = HAL_NFC_RAW;
+        if (cmd[0] != 0x30 || cmd[1] >= 64) {
+            return 0;
+        }
+        uint8_t out[18];
+        memcpy(out, s_card + cmd[1] * 16, 16);
+        uint16_t crc = fake_crc_a(out, 16);
+        out[16] = (uint8_t)crc;
+        out[17] = (uint8_t)(crc >> 8);
+        int ob = 0;
+        for (int i = 0; i < 18; i++) { /* 16 data + CRC, enciphered */
+            uint8_t par = 1;
+            for (int b = 0; b < 8; b++) {
+                uint8_t bit = (out[i] >> b) & 1;
+                tx[ob++] = bit ^ crypto1_bit(&s_mc, 0, false);
+                par ^= bit;
+            }
+            tx[ob++] = par ^ crypto1_peek(&s_mc);
+        }
+        return ob;
+    }
+    return 0;
+}
+
 static int payment_respond(const uint8_t *rx, int n, uint8_t *tx, unsigned *flags)
 {
     static const uint8_t ppse[] = "2PAY.SYS.DDF01";
@@ -216,6 +365,7 @@ int hal_nfc_poll(unsigned techs, hal_nfc_target_t *out)
     }
     *out = s_tag.id;
     nfc_emu_init(&s_emu, &s_tag, false); /* a new selection: protocol state starts over */
+    s_mc_phase = 0;
     return 1;
 }
 
@@ -231,6 +381,8 @@ int hal_nfc_transceive(const uint8_t *tx, int tx_bits, uint8_t *rx, int rx_cap, 
         return HAL_NFC_E_TIMEOUT;
     } else if (s_tag.kind == NFC_K_SECURE) {
         bits = payment_respond(tx, tx_bits / 8, rx, &fl);
+    } else if (s_tag.kind == NFC_K_CLASSIC) {
+        bits = classic_respond(tx, tx_bits / 8, tx_bits, rx, &fl);
     } else {
         bits = nfc_emu_respond(&s_emu, tx, tx_bits, rx, rx_cap, &fl);
     }

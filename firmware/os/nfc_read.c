@@ -391,7 +391,9 @@ int nfc_read(nfc_tag_t *t)
         if (classic_sak(t->id.sak)) {
             t->kind = NFC_K_CLASSIC;
             t->unit = 16;
-            t->partial = true; /* sectors need keys: not read yet */
+            t->partial = true; /* sectors need keys: read later with mifare_read() */
+            t->units = t->id.sak == 0x18 ? 256 : t->id.sak == 0x09 ? 20 : 64; /* 4K / Mini / 1K */
+            t->size = (uint32_t)t->units * 16;
             snprintf(t->model, sizeof(t->model), "%s",
                      t->id.sak == 0x18 ? "MIFARE Classic 4K"
                      : t->id.sak == 0x09 ? "MIFARE Classic Mini"

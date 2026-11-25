@@ -13,6 +13,7 @@
 #include "os/nfc_file.h"
 #include "os/nfc_read.h"
 #include "os/nfcbeam.h"
+#include "os/mifare.h"
 #include "os/beam.h"
 #include "test.h"
 #include "test_data.h"
@@ -264,6 +265,83 @@ int main(int argc, char **argv)
     CHECK_EQ(nfc_file_load(&s_b, "Short"), HAL_FS_ENOENT); /* its .bin is missing */
     CHECK_EQ(nfc_file_remove("Office door"), 0);
     CHECK(!fs_exists(NFC_DIR "/Office door.json") && !fs_exists(NFC_DIR "/Office door.bin"));
+
+    /* ---- Crypto-1 against the published trace (Garcia et al.) ---- */
+    {
+        /* Replay the published trace: key, card UID, tag nonce nt, and the reader's chosen
+         * nonce nR. The enciphered {nR}{aR} on the wire is a1e458ce 6eea41e0 and the tag's
+         * {aT} is 5cadf439. */
+        uint8_t key[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+        uint8_t cuid[4] = {0x9c, 0x59, 0x9b, 0x32}, nt[4] = {0x82, 0xa4, 0x16, 0x6c};
+        uint8_t nr[4] = {0xef, 0xea, 0x1c, 0xda}, ar[4], at[4];
+        crypto1_nonce_next(nt, 64, ar);
+        crypto1_nonce_next(nt, 96, at);
+        crypto1_t c;
+        crypto1_init(&c, key, cuid, nt);
+        uint8_t enc[8]; /* enciphered {nR}{aR} */
+        for (int i = 0; i < 4; i++) { /* {nR}: plaintext fed into the LFSR */
+            uint8_t e = 0;
+            for (int b = 0; b < 8; b++) {
+                uint8_t bit = (nr[i] >> b) & 1;
+                e |= (uint8_t)((bit ^ crypto1_bit(&c, bit, false)) << b);
+            }
+            (void)crypto1_peek(&c); /* parity: no clock */
+            enc[i] = e;
+        }
+        for (int i = 0; i < 4; i++) { /* {aR}: pure keystream */
+            uint8_t e = 0;
+            for (int b = 0; b < 8; b++) {
+                e |= (uint8_t)((((ar[i] >> b) & 1) ^ crypto1_bit(&c, 0, false)) << b);
+            }
+            enc[4 + i] = e;
+        }
+        CHECK(enc[0] == 0xa1 && enc[1] == 0xe4 && enc[2] == 0x58 && enc[3] == 0xce);
+        CHECK(enc[4] == 0x6e && enc[5] == 0xea && enc[6] == 0x41 && enc[7] == 0xe0);
+        uint8_t ate[4]; /* the tag's enciphered {aT} */
+        for (int i = 0; i < 4; i++) {
+            uint8_t e = 0;
+            for (int b = 0; b < 8; b++) {
+                e |= (uint8_t)((((at[i] >> b) & 1) ^ crypto1_bit(&c, 0, false)) << b);
+            }
+            ate[i] = e;
+        }
+        CHECK(ate[0] == 0x5c && ate[1] == 0xad && ate[2] == 0xf4 && ate[3] == 0x39);
+    }
+    {
+        mifare_keys_t mk = {0};
+        mifare_keys_default(&mk);
+        CHECK(mk.count >= 8);
+        uint8_t ff[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+        int before = mk.count;
+        mifare_keys_add(&mk, ff); /* already there */
+        CHECK(mk.count == before);
+    }
+
+    /* ---- MIFARE Classic: read with known keys end to end ---- */
+    CHECK(nfc_fake_make(&s_b, "classic1k", NULL, 0));
+    nfc_fake_put(&s_b);
+    CHECK_EQ(nfc_read(&s_a), 1);
+    CHECK(s_a.kind == NFC_K_CLASSIC && s_a.units == 64);
+    {
+        mifare_keys_t mk = {0};
+        mifare_keys_default(&mk);
+        int sectors = mifare_read(&s_a, &mk);
+        CHECK(sectors == 15);  /* all but sector 5 (its key is not a default) */
+        CHECK(s_a.partial);    /* sector 5 unread */
+        CHECK(nfc_tag_known(&s_a, 0) && nfc_tag_known(&s_a, 4) && nfc_tag_known(&s_a, 63));
+        CHECK(!nfc_tag_known(&s_a, 20) && !nfc_tag_known(&s_a, 23)); /* sector 5 = blocks 20..23 */
+        CHECK(s_a.mem[16] == 0x10 && s_a.mem[17] == 0x11);          /* block 1 data read back */
+        /* The working key (FFFFFFFFFFFF) shows in the sector-0 trailer's key A slot. */
+        CHECK(s_a.mem[3 * 16] == 0xff && s_a.mem[3 * 16 + 5] == 0xff);
+        /* Reading again with the secret key added recovers sector 5 too. */
+        uint8_t secret[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
+        mifare_keys_add(&mk, secret);
+        nfc_fake_put(&s_b);
+        CHECK_EQ(nfc_read(&s_a), 1);
+        CHECK_EQ(mifare_read(&s_a, &mk), 16);
+        CHECK(nfc_tag_known(&s_a, 20) && nfc_tag_known(&s_a, 23));
+    }
+    nfc_fake_away();
 
     /* ---- Beaming over NFC: the inbox and one look from the sender ---- */
     nfcbeam_inbox_t in = {.name = "Sam's PDA", .max = NFCBEAM_DIRECT_MAX, .has_bt = true,

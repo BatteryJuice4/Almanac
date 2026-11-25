@@ -23,6 +23,7 @@
 #include "os/nfc_emu.h"
 #include "os/nfc_file.h"
 #include "os/nfc_read.h"
+#include "os/mifare.h"
 #include "os/nfcbeam.h"
 #include "pda.h"
 #include "ui/draw.h"
@@ -288,8 +289,18 @@ static void tag_info(ui_widget_t *w)
         y = info_row(y, "Data:", "This card keeps its data locked. Only what it is can be read, "
                                  "so it cannot be copied or acted as.", w->r.w);
     } else if (t->kind == NFC_K_CLASSIC) {
-        y = info_row(y, "Data:", "Reading this card's sectors needs its keys. Not yet supported.",
-                     w->r.w);
+        int known = 0;
+        for (int b = 0; b < t->units; b++) {
+            known += nfc_tag_known(t, b) ? 1 : 0;
+        }
+        if (known == 0) {
+            y = info_row(y, "Data:", "None of its sectors could be read: this card does not use "
+                                     "known keys. Add its keys to PDA/nfc/keys.txt.", w->r.w);
+        } else {
+            snprintf(v, sizeof(v), "%d of %d blocks read with known keys.%s", known, t->units,
+                     known < t->units ? " The rest use keys this device does not have." : "");
+            y = info_row(y, "Data:", v, w->r.w);
+        }
     } else if (t->kind == NFC_K_F || t->kind == NFC_K_V || t->kind == NFC_K_UNKNOWN) {
         y = info_row(y, "Data:", "Only what it is can be read for now.", w->r.w);
     } else if (!nfc_tag_ndef(t, &m, &n) || n == 0) {
@@ -472,6 +483,12 @@ static void wait_tick(void)
     if (s_mode == M_READ) {
         int rc = nfc_read(&s->tag);
         if (rc == 1) {
+            if (s->tag.kind == NFC_K_CLASSIC) {
+                mifare_keys_t mk = {0};
+                mifare_keys_default(&mk);
+                mifare_keys_load(&mk); /* the user's saved keys too (PDA/nfc/keys.txt) */
+                mifare_read(&s->tag, &mk); /* recover what its keys allow */
+            }
             hal_nfc_off();
             s_stem[0] = '\0';
             s_shown = true;
