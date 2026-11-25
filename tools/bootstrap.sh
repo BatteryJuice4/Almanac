@@ -8,5 +8,6 @@ cd "$(dirname "$0")/.."
 git submodule update --init --depth 1 third_party/pico-sdk
 git submodule update --init third_party/FreeRTOS-Kernel
 git submodule update --init --depth 1 third_party/littlefs
+git submodule update --init --depth 1 third_party/st25r3916b-driver
 git -C third_party/pico-sdk submodule update --init --depth 1 lib/tinyusb lib/cyw43-driver lib/lwip lib/btstack
 echo "third_party ready."

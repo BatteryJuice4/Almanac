@@ -51,7 +51,8 @@ add_executable(pda
     board/bt_pico.c
     board/exp_pico.c
     board/nfc_pico.c
-    drivers/st25r3916.c   # NFC front-end driver (board/nfc_pico.c will use it once pins exist)
+    # NFC front-end driver, vendored as a submodule (board/nfc_pico.c will use it once pins exist)
+    ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -63,6 +64,7 @@ target_include_directories(pda PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/board/net   # lwipopts.h
     ${CMAKE_CURRENT_LIST_DIR}/board/bt    # btstack_config.h
     ${PDA_ROOT}/third_party/littlefs
+    ${PDA_ROOT}/third_party/st25r3916b-driver/include  # st25r3916.h / st25r3916_regs.h
 )
 
 target_compile_definitions(pda PRIVATE

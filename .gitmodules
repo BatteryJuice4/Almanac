@@ -8,3 +8,6 @@
 [submodule "third_party/littlefs"]
 	path = third_party/littlefs
 	url = https://github.com/littlefs-project/littlefs.git
+[submodule "third_party/st25r3916b-driver"]
+	path = third_party/st25r3916b-driver
+	url = https://github.com/BatteryJuice4/st25r3916b-driver.git

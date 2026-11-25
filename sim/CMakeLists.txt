@@ -61,9 +61,10 @@ foreach(t test_evt test_fb test_font test_form test_json test_store test_memo te
     add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
 target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD card
-# The ST25R3916B driver is transport-injected (no Pico SDK), so it builds and tests on host.
-target_sources(test_st25r3916 PRIVATE ${PDA_ROOT}/firmware/drivers/st25r3916.c)
-target_include_directories(test_st25r3916 PRIVATE ${PDA_ROOT}/firmware/drivers)
+# The ST25R3916B driver is a vendored submodule, transport-injected (no Pico SDK), so it
+# builds and tests on host.
+target_sources(test_st25r3916 PRIVATE ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c)
+target_include_directories(test_st25r3916 PRIVATE ${PDA_ROOT}/third_party/st25r3916b-driver/include)
 target_link_libraries(test_lua PRIVATE Threads::Threads)
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).

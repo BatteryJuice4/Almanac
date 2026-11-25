@@ -579,13 +579,15 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       power-up, RF framing (the parity-pass-through mode MIFARE needs), card emulation,
       wake-up mode, IRQs, the `hal_nfc_*` mapping, and what must be verified against the
       datasheet first. (2026-11-25: the datasheet DS13541 Rev 8 was obtained and the
-      driver's foundation written and host-tested: `drivers/st25r3916_regs.h` (full register
-      map, commands, SPI framing from the datasheet) and `drivers/st25r3916.c/.h` (a
-      transport-injected core: register/FIFO/interrupt/command access and `st25r3916_probe()`,
-      no Pico SDK or pins, `tests/unit/test_st25r3916.c`). The RF flows — power-up, analog
-      config, anticollision, transceive, emulation, wake-up — and `board/nfc_pico.c` wiring
-      the SPI pins are still to come; the board file stays the "no chip" stub until a board
-      with the chip exists.)
+      driver's foundation written and host-tested. The driver is its own MIT-licensed repo
+      (github.com/BatteryJuice4/st25r3916b-driver), vendored here as the submodule
+      `third_party/st25r3916b-driver`: `include/st25r3916_regs.h` (full register map, commands,
+      SPI framing from the datasheet) and `{include,src}/st25r3916.{h,c}` (a transport-injected
+      core: register/FIFO/interrupt/command access and `st25r3916_probe()`, no Pico SDK or
+      pins, tested by `tests/unit/test_st25r3916.c`). Change the driver upstream and move the
+      submodule forward, not in place. The RF flows — power-up, analog config, anticollision,
+      transceive, emulation, wake-up — and `board/nfc_pico.c` wiring the SPI pins are still to
+      come; the board file stays the "no chip" stub until a board with the chip exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.

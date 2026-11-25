@@ -9,7 +9,7 @@ written when the Rev 0/Rev 1 schematic assigns the chip's pins (open decision 5,
 
 The register addresses, direct-command codes and the SPI framing below are now transcribed
 from the datasheet **DS13541 Rev 8** (ST25R3916B / ST25R3917B / ST25R3919B) and captured in
-`firmware/drivers/st25r3916_regs.h`. The higher-level RF flows (power-up/analog config,
+the `st25r3916b-driver` submodule (`third_party/`). The higher-level RF flows (power-up/analog config,
 anticollision, transceive timing, card emulation, wake-up tuning) still need checking
 against the datasheet's RF sections and a real chip before they are trusted. Where a number
 is called out as "verify" it has not yet been pinned to a datasheet line. The simulator
@@ -20,14 +20,19 @@ real chip.
 ## Status (2026-11-25)
 
 The datasheet (DS13541 Rev 8) was obtained and the driver's **foundation is written and
-host-tested**, independent of the board:
+host-tested**, independent of the board. The driver lives in its own MIT-licensed repo
+(https://github.com/BatteryJuice4/st25r3916b-driver) and is vendored here as the submodule
+`third_party/st25r3916b-driver`; `board/nfc_pico.c` builds the `hal_nfc_*` layer on top of
+it. Keep driver changes upstream and move the submodule forward, rather than editing the
+vendored copy (`tools/bootstrap.sh` initialises it).
 
-- `firmware/drivers/st25r3916_regs.h` — the full register map (spaces A and B), every direct
-  command, the SPI operation-mode bytes, and the bit fields for IO config 1, operation
-  control, mode definition, the interrupt/mask registers, FIFO status 1/2 and the IC
-  identity register, each with its DS13541 table reference.
-- `firmware/drivers/st25r3916.{h,c}` — a transport-injected driver core: the board supplies
-  one framed SPI transaction and a delay, and the driver does register read/write (with
+- `third_party/st25r3916b-driver/include/st25r3916_regs.h` — the full register map (spaces A
+  and B), every direct command, the SPI operation-mode bytes, and the bit fields for IO
+  config 1, operation control, mode definition, the interrupt/mask registers, FIFO status 1/2
+  and the IC identity register, each with its DS13541 table reference.
+- `third_party/st25r3916b-driver/{include,src}/st25r3916.{h,c}` — a transport-injected driver
+  core: the board supplies one framed SPI transaction and a delay, and the driver does
+  register read/write (with
   address auto-increment), space-B access (0xFB prefix), FIFO load/read, the four-register
   interrupt read/clear and mask, direct commands, and `st25r3916_probe()` (IC identity, the
   ST25R3916B reads type `00110`). No Pico SDK, no pins, so it builds for ARM and runs on the
