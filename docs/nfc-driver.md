@@ -43,22 +43,27 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   field-on with initial RF collision avoidance and the guard time), `st25r3916_transceive`
   (FIFO TX via the number-of-transmitted-bytes registers, RX, with CRC/parity/anticollision
   framing flags and error/collision reporting), and `st25r3916_nfca_request`/`nfca_select`
-  (REQA/WUPA and the anticollision + SELECT cascade, levels 1–3, returning UID/ATQA/SAK).
-  Interrupts are awaited through the driver's optional `st25r_bus_t.wait_irq` callback.
+  (REQA/WUPA and the anticollision + SELECT cascade, levels 1–3, returning UID/ATQA/SAK),
+  and **NFC-A card emulation** `st25r3916_listen_start`/`listen_poll`/`listen_respond`/
+  `listen_stop` (load the NFCID1/ATQA/SAK into PT_Memory, let the chip answer
+  REQA/anticollision/SELECT automatically, then handle the reader's higher-layer frames over
+  the FIFO; 4- and 7-byte UIDs). Interrupts are awaited through the driver's optional
+  `st25r_bus_t.wait_irq` callback.
 - `tests/unit/test_st25r3916.c` — a fake chip that checks the byte-level SPI framing
   (mode bytes, auto-increment, the space-B prefix, FIFO), the interrupt packing and the
-  probe, **plus a fake NFC-A card** that answers REQA and both a 4-byte and a 7-byte-UID
-  anticollision cascade, so `field_on` → `nfca_select` is exercised end to end on host.
-  Confirmed from DS13541: SPI is mode 1 (CPOL 0, CPHA 1); register write `00`+addr,
-  read `01`+addr; FIFO load `0x80` / read `0x9F`; direct commands `0xC0..0xFC` sent as-is;
-  FIFO depth 512.
+  probe, **plus a fake NFC-A card** (answers REQA and both a 4-byte and a 7-byte-UID
+  anticollision cascade, so `field_on` → `nfca_select` runs end to end) **and a fake reader**
+  (selects the emulated card and exchanges a RATS/ATS pair, exercising
+  `listen_start`/`poll`/`respond`). Confirmed from DS13541: SPI is mode 1 (CPOL 0, CPHA 1);
+  register write `00`+addr, read `01`+addr; FIFO load `0x80` / read `0x9F`; PT_Memory load
+  `0xA0`; direct commands `0xC0..0xFC` sent as-is; FIFO depth 512.
 
 Still to write (needs the datasheet's analog sections and, to trust it, a real chip): the
-analog-config register table (from the antenna design — `field_on` leaves the reset
-defaults), multi-card collision resolution, higher bit rates and ISO 14443-B/F/V polling,
-card emulation (listen) and wake-up mode. Then `board/nfc_pico.c` wires the driver's
-transport to the Pico SPI and the chip's pins (still to be assigned, §6), the `wait_irq`
-callback to the IRQ pin, and implements `hal_nfc_*`.
+analog-config register table (from the antenna design — the RF calls leave the reset
+defaults), multi-card collision resolution, higher bit rates and ISO 14443-B/F/V, and
+wake-up mode. Then `board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
+chip's pins (still to be assigned, §6), the `wait_irq` callback to the IRQ pin, and
+implements `hal_nfc_*`.
 
 ## 1. The part and how it connects
 
