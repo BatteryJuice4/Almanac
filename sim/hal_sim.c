@@ -12,6 +12,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <string.h>
 #include <time.h>
 
@@ -1577,8 +1578,10 @@ bool sim_post_pen(int type, int x, int y)
 
 /* ---- Native apps ---------------------------------------------------------------------------
  * hal_native_open (hal.h): the package's app.so, the same source built for the PC, run
- * through the same function table and stubs as app.bin on the device. Unloaded when the
- * app stops, so each run starts with fresh static data, as on the device. (Here rather
+ * through the same function table and stubs as app.bin on the device. Each start loads a
+ * private copy (a new file name), so a rebuilt app.so is always the one that runs and the
+ * statics start fresh, as on the device, even if a library could not be unloaded (glibc
+ * hands back an already loaded library of the same name; Rust's std can pin one). (Here rather
  * than in a file of its own: pda_shared calls it, and this file is always linked.) */
 
 static void *s_native_lib;
@@ -1599,8 +1602,30 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
         snprintf(err, (size_t)cap, "%s is missing: build the app for the simulator", so);
         return NULL;
     }
+    static unsigned s_loads;
+    const char *tmp = getenv("TMPDIR");
+    char copy[512];
+    snprintf(copy, sizeof(copy), "%s/pda-native-%ld-%u.so", tmp && *tmp ? tmp : "/tmp",
+             (long)getpid(), ++s_loads);
+    FILE *o = fopen(copy, "wb");
+    bool ok = o != NULL;
+    char buf[64 * 1024];
+    size_t n;
+    while (ok && (n = fread(buf, 1, sizeof(buf), f)) > 0) {
+        ok = fwrite(buf, 1, n, o) == n;
+    }
+    ok = ok && !ferror(f);
+    if (o && fclose(o) != 0) {
+        ok = false;
+    }
     fclose(f);
-    s_native_lib = dlopen(host, RTLD_NOW | RTLD_LOCAL);
+    if (!ok) {
+        remove(copy);
+        snprintf(err, (size_t)cap, "cannot copy %s to %s", so, copy);
+        return NULL;
+    }
+    s_native_lib = dlopen(copy, RTLD_NOW | RTLD_LOCAL);
+    remove(copy); /* the mapping stays; nothing is left behind */
     if (!s_native_lib) {
         snprintf(err, (size_t)cap, "%s", dlerror());
         return NULL;

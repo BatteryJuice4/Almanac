@@ -59,6 +59,11 @@ include(${PDA_ROOT}/sdk/native/pda_app.cmake)
 pda_native_app(example_tally_c PACKAGE ${PDA_ROOT}/sdk/examples/tally-c.pda
                ${PDA_ROOT}/sdk/examples/tally-c.pda/src/main.c)
 add_dependencies(pda-sim example_tally_c)
+# The C template (sdk/templates/c, Almanac Studio's "C" project) must build: into the build
+# folder, so the template stays clean. Its %NAME% placeholders are only in strings.
+pda_native_app(template_c PACKAGE ${CMAKE_CURRENT_BINARY_DIR}/template-c
+               ${PDA_ROOT}/sdk/templates/c/src/main.c)
+add_dependencies(pda-sim template_c)
 
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
