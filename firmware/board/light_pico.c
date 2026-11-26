@@ -13,8 +13,10 @@
  *
  * Light: LIGHT_PWM_HZ, duty = level² (the eye sees brightness roughly as the square root
  * of light), the pin driven low while off (§3 rule 5). Rev 0's light is 4 white LEDs at
- * the screen's corners on one driver (§8, 2026-11-26); the driver circuit is not chosen
- * yet: polarity (high = on) and frequency are PROVISIONAL.
+ * the screen's corners in one series string on a TI TPS61160 (§8, 2026-11-26): this pin
+ * is its CTRL input, high = on, PWM dimming at 5-100 kHz (SLVS791), under 1 µA while held
+ * low. Its CTRL start-up timing (PWM mode, not its one-wire mode) is to check at the
+ * schematic.
  *
  * Phase 2: hal_power_off must stop the task's reads with the rest (they would wake the
  * chip four times a second).

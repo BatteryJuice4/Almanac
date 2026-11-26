@@ -97,6 +97,12 @@ void *hal_nfc_area(size_t *size)
     return area;
 }
 
+uint8_t *hal_irda_buffer(void)
+{
+    static uint64_t __uninitialized_psram("irda") area[HAL_IRDA_BEAM_MAX / 8u];
+    return psram_ok(area, sizeof(area)) ? (uint8_t *)area : NULL;
+}
+
 void *hal_ui_save_area(size_t *size)
 {
     static uint8_t __uninitialized_psram("ui") area[UI_SAVE_BYTES];

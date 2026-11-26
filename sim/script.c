@@ -17,6 +17,7 @@
 
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
+#include "irda_fake.h"
 #include "nfc_fake.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -793,6 +794,95 @@ static script_result_t nfc_command(int argc, char **argv)
     return SCRIPT_CONTINUE;
 }
 
+/* ---- IrDA (docs/beam.md, "Infrared") ---- */
+
+static int beam_kind_of(const char *name)
+{
+    static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
+    for (int k = 0; k < BEAM_KINDS; k++) {
+        if (!strcmp(name, kinds[k])) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+static script_result_t irda_command(int argc, char **argv)
+{
+    const char *sub = argv[0];
+    static char text[4096];
+    static uint8_t beam[HAL_IRDA_BEAM_MAX];
+    if (argc <= 2 && !strcmp(sub, "almanac")) {
+        /* irda almanac [busy]: this device is pointed at "Sam's PDA", which takes beams
+         * (or is holding one it has not answered) */
+        irda_fake_peer(argc == 2 && !strcmp(argv[1], "busy"));
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 1 && !strcmp(sub, "away")) {
+        irda_fake_away();
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "power")) {
+        /* irda power on|off: fail unless the transceiver is on (or off) */
+        bool on = irda_fake_powered();
+        if (on != !strcmp(argv[1], "on")) {
+            fail("irda power: the transceiver is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "beamed") && !strcmp(argv[1], "none")) {
+        int len;
+        if (irda_fake_received(&len)) {
+            fail("irda beamed: %s", "a beam came over infrared");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 2 && !strcmp(sub, "result")) {
+        /* irda result sent|busy|toobig|failed|none: how Sam's PDA's last beam ended */
+        static const char *const names[] = {"none", "peer", "sent", "busy", "toobig", "failed"};
+        int r = irda_fake_result();
+        const char *got = r >= 0 && r < 6 ? names[r] : "?";
+        if (strcmp(got, argv[1])) {
+            fail("irda result: it was %s", got);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (argc >= 4 && !strcmp(sub, "beam")) {
+        /* irda beam KIND TITLE WORDS...: Sam's PDA beams this record here */
+        int kind = beam_kind_of(argv[1]);
+        char title[BEAM_TITLE_MAX + 1];
+        join_words(argv + 2, 1, title, sizeof(title));
+        int n = join_words(argv + 3, argc - 3, text, sizeof(text));
+        int len = kind < 0 ? -1
+                           : beam_build(beam, sizeof(beam), (beam_kind_t)kind, title, "Sam's PDA",
+                                        text, n);
+        if (len < 0 || !irda_fake_send(beam, len)) {
+            fail("irda beam: %s", kind < 0 ? "unknown kind" : "Sam's PDA is not in view");
+        }
+        return SCRIPT_POSTED;
+    }
+    if (argc >= 3 && !strcmp(sub, "beamed")) {
+        /* irda beamed KIND WORDS...: fail unless Sam's PDA got a beam of KIND with WORDS */
+        int kind = beam_kind_of(argv[1]);
+        int n = join_words(argv + 2, argc - 2, text, sizeof(text));
+        int len = 0;
+        const uint8_t *rx = irda_fake_received(&len);
+        beam_info_t info;
+        bool found = false;
+        if (rx && beam_parse(rx, len, &info) && (int)info.kind == kind) {
+            for (int at = 0; !found && at + n <= info.len; at++) {
+                found = !memcmp(info.body + at, text, (size_t)n);
+            }
+        }
+        if (!found) {
+            fail("irda beamed: %s", rx ? "the beam was something else" : "nothing was beamed");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    fail("irda: unknown command '%s'", sub);
+    return SCRIPT_CONTINUE;
+}
+
 /* ---- Expansion modules (docs/expansion.md) ---- */
 
 static script_result_t exp_command(int argc, char **argv)
@@ -1187,6 +1277,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "nfc") == 0 && argc >= 2) {
         return nfc_command(argc - 1, argv + 1);
+    }
+    if (strcmp(cmd, "irda") == 0 && argc >= 2) {
+        return irda_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "wifi") == 0 && argc == 2 &&
         (strcmp(argv[1], "away") == 0 || strcmp(argv[1], "near") == 0)) {

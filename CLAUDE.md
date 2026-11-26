@@ -45,7 +45,8 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Power | BL-5C-style Li-ion, **BQ25185** power-path charger (runs from USB while charging), TPS63802 buck-boost | Fallback charger: TP4056 + P-MOSFET + Schottky load sharing |
 | Battery % | Gated 1M/1M divider into an RP2350 ADC pin | No fuel-gauge chip; divider is switched off while asleep |
 | Storage | microSD (SPI), power-gated | |
-| IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO |
+| IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO. Remote control |
+| IrDA | **Vishay TFDU4101** SIR transceiver, 115.2 kbit/s (2026-11-26) | Beaming between Almanacs; PIO encode/decode; shut down (< 1 µA) while off; SD needs a pull-up |
 | Alerts | Piezo buzzer + coin vibration motor | |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
 | Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
@@ -86,7 +87,8 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > (ST25R3916B) on its own spi1 (GP10 SCK, GP11 MOSI, GP12 MISO, GP13 CS), GP7 IRQ, GP8
 > power enable (user, 2026-11-25; `docs/decisions.md`). Phase 1 devices (user,
 > 2026-11-25): the display on its own PIO bus on header pins (GP9 DISP, GP26 SCLK, GP27 SI,
-> GP28 SCS), the rest on the module's inner pads (GP30 boost enable, GP31 front light, GP37
+> GP28 SCS), IrDA transceiver on inner pads GP32 TXD, GP33 RXD, GP34 shutdown (user,
+2026-11-26), the rest on the module's inner pads (GP30 boost enable, GP31 front light, GP37
 > buzzer, GP38 PENIRQ, GP39 keypad INT, GP44 RTC INT, GP40/41 battery/wheel ADC, GP42 sense
 > enable, GP46 vibration); charger and Qi status on TCA8418 inputs. Inner-pad numbers are
 > **to confirm on the board's printed pinout**. RP2350B ADC pins are GP40–47, not GP26–29.
@@ -425,7 +427,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       `tests/unit/test_light.c`) and posts `EVT_WHEEL`; `os/light.c` sets the front light
       (`hal_light_set`, PWM on GP31, duty = level²), saves `light.level`, turns it off with
       the device; sim `wheel PCT|none`, `light is PCT`, `tests/ui/light.txt`. Front-light
-      driver not chosen yet (§8 "Display lighting"). Untested on hardware.)
+      driver: TI TPS61160, §8 resolved, 2026-11-26. Untested on hardware.)
 - [ ] FreeRTOS running, event queue delivering touch/key events.
 - **Done when:** a test app shows touch coordinates, button names, time, and battery % on
   the real display.
@@ -512,7 +514,11 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       Clock over SNTP; Wi-Fi On/Off is a saved user setting (`os/net.c`), turned off
       automatically for deep sleep and back on after waking; lost connections rejoin
       by themselves; console `wifi ...`.
-      Untested on hardware.) Bluetooth LE: BTstack (`board/bt_pico.c`, BLE only, shares
+      Untested on hardware.) **Beaming over infrared** (2026-11-26): IrDA SIR through a
+      TFDU4101, our own protocol (`docs/beam.md` "Infrared"; `os/irlink.c`, `os/irbeam.c`,
+      `board/irda_pico.c` + `irda.pio`, sim `sim/irda_fake.c`, `tests/ui/irbeam.txt`,
+      `tests/unit/test_irlink.c`); 2.6 KB of SRAM, its 8 KB buffer in PSRAM. Untested on
+      hardware. Bluetooth LE: BTstack (`board/bt_pico.c`, BLE only, shares
       the chip and radio task with Wi-Fi), saved On/Off and name (`os/bt.c`), Settings ▸
       Bluetooth screen (`apps/bluetooth`), **beaming between Almanacs** (`os/beam.c`,
       protocol in `docs/beam.md`; memos, contacts, events and to-do items from each
@@ -735,18 +741,24 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 Record the outcome in `docs/decisions.md` when resolved.
 
 1. **Display lighting:** decided 2026-11-26 (below and `docs/decisions.md`); still open:
-   whether a seller's ready-made front-lit LS044Q7DH01 is usable (specs, LED tail), the
-   LED part and current, and the driver circuit, at the Rev 0 schematic.
-2. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
-3. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
+   whether a seller's ready-made front-lit LS044Q7DH01 is usable (specs, LED tail), and
+   the LED part and current, at the Rev 0 schematic.
+2. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
-4. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
-   protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
+3. **NFC antenna and Qi coil** (Phase 12): placement decided 2026-11-26 (below); still
+   open: the Qi receiver part, the induced-voltage check and NFC protection near the
+   coil, and the NFC/Qi pins in `pins.h`.
 
 Resolved:
+- IR (user, 2026-11-26): **add IrDA beaming** (TFDU4101, GP32/33/34, our own protocol
+  over SIR; 2.6 KB SRAM) alongside the 38 kHz remote-control IR. **Front-light driver:
+  TI TPS61160** running the 4 corner LEDs as one series string from VSYS, PWM on GP31.
+  **NFC antenna and Qi coil:** separate, the coil centred over the battery, the NFC loop
+  on a flex at the top of the back with its own ferrite, ≥ ~10 mm apart; NFC listening
+  and wake on tap off while on a pad (done). `docs/decisions.md`.
 - Display details and its 5 V boost (user, 2026-11-26): the LS044Q7DH01 draws 250 µW on
   a still image, 650 µW updating at 1 Hz (≈ 50 / 130 µA at 5 V); 10-pin 0.5 mm FPC (SMK
   CFP-4610-0150F or Molex 51441-1093H). Boost: **TI TPS61099** fed from the charger's

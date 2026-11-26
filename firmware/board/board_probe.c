@@ -29,10 +29,22 @@ static board_dev_t s_devs[] = {
     {"microSD", BOARD_DEV_MISSING, "driver in Phase 4"},
     {"battery divider", BOARD_DEV_MISSING, "not read"},
     {"NFC (ST25R3916B)", BOARD_DEV_MISSING, "spi1; NFC app says there is no chip"},
+    {"IrDA (TFDU4101)", BOARD_DEV_MISSING, "no carrier board: not set up"},
 };
 #define DEV_COUNT ((int)(sizeof(s_devs) / sizeof(s_devs[0])))
 
-enum { DEV_DISPLAY, DEV_TOUCH, DEV_KEYPAD, DEV_RTC, DEV_EEPROM, DEV_PSRAM, DEV_SD, DEV_BATT, DEV_NFC };
+enum {
+    DEV_DISPLAY,
+    DEV_TOUCH,
+    DEV_KEYPAD,
+    DEV_RTC,
+    DEV_EEPROM,
+    DEV_PSRAM,
+    DEV_SD,
+    DEV_BATT,
+    DEV_NFC,
+    DEV_IRDA
+};
 
 const char *board_dev_status_name(board_dev_status_t s)
 {
@@ -143,6 +155,12 @@ int board_probe_all(void)
         s_devs[DEV_BATT].note = "no carrier board (TCA8418): not read";
     }
     light_pico_init(carrier); /* PWM always; the wheel only with the carrier */
+    if (irda_pico_init(carrier)) { /* nothing to ask it: it has no ID */
+        s_devs[DEV_IRDA].status = BOARD_DEV_UNDETECTABLE;
+        s_devs[DEV_IRDA].note = "GP32-34 on PIO; cannot be probed";
+    } else if (carrier) {
+        s_devs[DEV_IRDA].note = "no free PIO state machine: off";
+    }
 
     if (nfc_pico_probe()) {
         s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;

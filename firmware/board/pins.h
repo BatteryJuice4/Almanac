@@ -49,6 +49,13 @@
 #define PIN_IR_RX     15 /* PROVISIONAL: TSOP38238-style receiver output, low = carrier seen */
 #define PIN_IR_RX_PWR 22 /* PROVISIONAL: powers the receiver through its RC filter (~0.45 mA) */
 
+/* IrDA SIR transceiver, Vishay TFDU4101 (board/irda_pico.c; beaming between Almanacs at
+ * 115.2 kbit/s, separate from the remote-control IR above). User, 2026-11-26. SD has no
+ * internal pull-up: the board pulls it up (100 kΩ to 3V3) so it stays off at boot. */
+#define PIN_IRDA_TX 32 /* PROVISIONAL, inner pad: TXD, high = LED on (PIO SIR encoder) */
+#define PIN_IRDA_RX 33 /* PROVISIONAL, inner pad: RXD, low pulse per 0 bit (PIO decoder) */
+#define PIN_IRDA_SD 34 /* PROVISIONAL, inner pad: SD, high = shut down */
+
 /* Expansion connector (board/exp_pico.c, docs/expansion.md). Rev 0 shares buses: I2C is
  * the main bus above (ID EEPROM at I2C_ADDR_ID_EEPROM), SPI is the microSD card's spi0
  * (PIN_SD_SCK/MOSI/MISO) with its own chip select. */

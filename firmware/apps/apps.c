@@ -31,6 +31,7 @@
 #include "lua/lua_rt.h"
 #include "os/link.h"
 #include "os/mesh.h"
+#include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/pkg.h"
 
@@ -80,4 +81,5 @@ void apps_setup(void)
     datebook_beam_setup();
     todo_beam_setup();
     nfcbeam_start(); /* other Almanacs can beam here over NFC while the device is on */
+    irbeam_start();  /* and over infrared */
 }

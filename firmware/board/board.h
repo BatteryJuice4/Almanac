@@ -72,6 +72,7 @@ int board_sense_mv(int pin, int settle_ms);
 /* Front light and brightness wheel (board/light_pico.c): the PWM set up (light off);
  * with the carrier, the wheel task started. */
 bool light_pico_init(bool carrier);
+bool irda_pico_init(bool carrier); /* the IrDA transceiver, on the carrier */
 /* The battery line of the probe results (`status`): a reading in mV, or -1. */
 void board_probe_battery(int mv);
 bool rtc_pico_extcomin(bool on);

@@ -1328,3 +1328,42 @@ From Sharp's LCP2111038A and TI's SLVSD88M. Closes open decision 1 (display deta
   then (noted in CLAUDE.md Phase 2).
 - **To check:** price and JLCPCB stock (it may be an "extended" part); the efficiency at
   ~50 µA from Figure 6-2 at the schematic.
+
+## 2026-11-26 — Beaming over infrared (IrDA SIR), front-light driver, NFC/Qi placement
+
+Approved by the user ("add IrDA beaming if that doesn't use a lot more SRAM"). Closes open
+decision 2 (IR); front-light circuit and the NFC/Qi placement settle most of decisions 1
+and 4.
+- **IrDA: Vishay TFDU4101** (datasheet Rev. 2.5, 2024-04): complete SIR transceiver,
+  9.6–115.2 kbit/s, ~1 m, 2.4–5.5 V, under 1 µA shut down. Pins (user): **GP32 TXD, GP33
+  RXD, GP34 SD** (inner pads, to confirm on the printed pinout). SD high = shut down and the
+  datasheet gives SD **no internal pull-up** (the 500 kΩ pull-up is on RXD, in shutdown),
+  so the board needs **~100 kΩ from SD to 3V3**. Datasheet layout: R/C low-pass on VCC1,
+  4.7 µF near the LED supply if the wiring is long, ≥ 12 pF on RXD. RXD echoes our own
+  transmission: the driver ignores it while sending. In the top edge, next to the
+  remote-control LED and receiver (those stay for TVs: SIR's 1.6 µs pulses are not a
+  38 kHz carrier).
+- **Encoding on PIO** (the RP2350's UARTs have no IrDA mode): `board/irda.pio`, a 16×
+  encoder and a 32× decoder that samples each bit's window 7 times. **Our own protocol**
+  (docs/beam.md "Infrared"), not IrLAP/IrOBEX: talking to old Palms and phones would need
+  that stack, an estimated 6–10 KB; later if ever wanted.
+- **SRAM: 2,640 bytes** measured (`__end__` 0x200472a0 → 0x20047cf0): two 1 KB rings and
+  the link's state. The 8 KB beam buffer is in PSRAM (`hal_irda_buffer`). Frames are built
+  on the UI task's stack (~1.2 KB of its 56 KB).
+- **Front-light driver: TI TPS61160** boost LED driver (SLVS791) running the 4 corner LEDs
+  as **one series string** (equal current in each). From VSYS (2.7–18 V in); current =
+  0.2 V / RSET (≈ 20 Ω for 10 mA to start, tuned on the panel); PWM dimming on CTRL at
+  5–100 kHz, so GP31's 25 kHz stands; under 1 µA with CTRL low, and the string (~11–12 V)
+  cannot conduct from the battery, so no load switch. To check at the schematic: price,
+  stock, and the CTRL start-up timing that selects PWM mode rather than its one-wire mode.
+  A front-lit panel with a single LED (e.g. Youritech's, if chosen) would need a
+  different driver: a boost cannot drive one LED below the battery's voltage.
+- **NFC antenna and Qi coil:** separate parts on the back. The Qi coil centred over the
+  battery with a ferrite sheet; the NFC loop on a small flex at the top end of the back
+  with its own ferrite, not overlapping the coil (≥ ~10 mm apart to start, tuned on
+  hardware). Firmware: NFC listening and Wake on NFC tap off while on a charging pad
+  (`HAL_PWR_WIRELESS`), since the charger's field can trip NFC's detection: done in
+  `os/nfcbeam.c` and `os/os.c`, tested in `tests/ui/power.txt`. To check at the schematic: the voltage the pad induces in the NFC
+  antenna against the ST25R3916B's limits, protection in the matching network, and that
+  the NFC loop stays out of the charger's foreign-object detection. A combined NFC + Qi
+  module (NFC ring around the coil) is an option for Rev 1 once measured.

@@ -203,6 +203,27 @@ bool hal_ir_busy(void);
 void hal_ir_learn(bool on);
 int hal_ir_learned(hal_ir_code_t *out);
 
+/* ---- IrDA (beaming between Almanacs over infrared; os/irbeam.h) ------------------------ */
+
+/*
+ * IrDA SIR at HAL_IRDA_BAUD through a TFDU4101-class transceiver (pins.h PIN_IRDA_*), half
+ * duplex. Separate from the 38 kHz remote-control IR above: SIR's 1.6 µs pulses are not
+ * a carrier. The HAL moves bytes; os/irlink.c frames them.
+ * hal_irda_power(true) wakes the transceiver and receives: bytes arriving post EVT_IRDA
+ * (once, until hal_irda_read() takes them). Bytes sent are not received back.
+ */
+#define HAL_IRDA_BAUD     115200
+#define HAL_IRDA_BEAM_MAX 8192 /* the beam buffer, bytes */
+bool hal_irda_present(void);
+void hal_irda_power(bool on); /* off: shut down, under 1 µA */
+/* Sends len bytes and returns at once (they are copied). False if off, or a send is
+ * still running and there is no room. */
+bool hal_irda_send(const uint8_t *data, int len);
+/* The bytes received since the last call (up to cap). */
+int hal_irda_read(uint8_t *out, int cap);
+/* The beam buffer (HAL_IRDA_BEAM_MAX bytes; PSRAM on the device), or NULL if none. */
+uint8_t *hal_irda_buffer(void);
+
 /* ---- NFC (13.56 MHz; ST25R3916B on the board) -------------------------------------------- */
 
 /*

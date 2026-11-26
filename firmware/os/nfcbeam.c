@@ -27,6 +27,7 @@ static area_t *s;
 static bool s_listening;
 static bool s_holding; /* a received beam waits for its answer in s->tag */
 static int s_paused;
+static bool s_on_pad; /* on a wireless charging pad: its field upsets NFC (docs/decisions.md) */
 
 static area_t *area(void)
 {
@@ -137,7 +138,7 @@ const uint8_t *nfcbeam_received(const nfc_tag_t *t, int *len)
 
 static void listen(void)
 {
-    if (!area() || s_paused || s_holding || !hal_nfc_present()) {
+    if (!area() || s_paused || s_holding || s_on_pad || !hal_nfc_present()) {
         return;
     }
     nfcbeam_inbox_t in = {.max = NFCBEAM_DIRECT_MAX};
@@ -161,6 +162,7 @@ static void stop(void)
 void nfcbeam_start(void)
 {
     s_holding = false;
+    s_on_pad = (hal_power_source() & HAL_PWR_WIRELESS) != 0;
     listen();
 }
 
@@ -187,6 +189,18 @@ static void beam_answered(void)
 
 bool nfcbeam_handle(const evt_t *e)
 {
+    if (e->type == EVT_POWER) {
+        bool pad = ((unsigned)e->ctl.value & HAL_PWR_WIRELESS) != 0;
+        if (pad != s_on_pad) {
+            s_on_pad = pad;
+            if (pad) {
+                stop(); /* no inbox while on the pad */
+            } else if (!s_listening) {
+                listen();
+            }
+        }
+        return false;
+    }
     if (e->type == EVT_BT) {
         if (e->ctl.id == HAL_BT_EV_STATE && s_listening && !s_holding &&
             (e->ctl.value == HAL_BT_OFF || e->ctl.value == HAL_BT_READY)) {

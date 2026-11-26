@@ -48,8 +48,9 @@ void nfcbeam_start(void);
  * matching resume. Nested calls count. */
 void nfcbeam_pause(void);
 void nfcbeam_resume(void);
-/* The OS passes EVT_NFC (true if used) and EVT_BT (never used: the inbox follows
- * Bluetooth going on or off). */
+/* The OS passes EVT_NFC (true if used), EVT_BT and EVT_POWER (never used: the inbox
+ * follows Bluetooth going on or off, and is closed while the device is on a wireless
+ * charging pad, whose field upsets NFC). */
 bool nfcbeam_handle(const evt_t *e);
 
 enum {

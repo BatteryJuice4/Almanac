@@ -88,6 +88,11 @@ of earlier input.
 | `nfc almanac [nobt]` | "Sam's PDA" is held back to back with the device, waiting for beams over NFC (with its Bluetooth on, so bigger beams go to it over Bluetooth; `nobt`: off) |
 | `nfc beamed KIND WORDS...` / `nfc beamed none` | Fail unless the Almanac held to the device got a beam over NFC of KIND (`memo`, `contact`, `event`, `todo`) containing WORDS (as in `putfile`), or, with `none`, if it got one |
 | `nfc beam KIND TITLE WORDS...` | The Almanac held to the device beams this record to it over NFC (the device must be on, outside the NFC app) |
+| `irda almanac [busy]` / `irda away` | The device is pointed at "Sam's PDA", another Almanac listening over infrared (`busy`: holding a beam its user has not answered), or no longer. Coming into view again forgets the beam it got last |
+| `irda beamed KIND WORDS...` / `irda beamed none` | Fail unless Sam's PDA got a beam over infrared of KIND containing WORDS (as in `putfile`), or, with `none`, if it got one |
+| `irda beam KIND TITLE WORDS...` | Sam's PDA (in view) beams this record to the device over infrared |
+| `irda result sent\|busy\|toobig\|failed\|none` | Fail unless Sam's PDA's last beam ended so (`none`: still going) |
+| `irda power on\|off` | Fail unless the device's IrDA transceiver is on (it listens while the device is on) or shut down |
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
 | `power state on\|off` | Fail unless the device is on, or turned off (auto-off or the `power` key) and waiting for a wake source: a tap, a hardware button, the module, USB, or an alarm. Waking restarts the OS in the app that was open |
 | `power source battery\|usb\|pad [charging\|full\|fault]` | Where power comes from: the battery alone, USB, or a wireless charging pad (charging by default, `full`, or `fault`: the charger stopped). USB or the pad arriving wakes the device when it is off |

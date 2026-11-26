@@ -42,6 +42,7 @@ typedef enum {
     EVT_NFC,          /* NFC news; ctl.id = HAL_NFC_EV_* (hal.h) */
     EVT_POWER,        /* power source or battery level changed; ctl.value = HAL_PWR_* flags */
     EVT_WHEEL,        /* brightness wheel moved; ctl.value = its level 0..100 (hal.h) */
+    EVT_IRDA,         /* IrDA bytes arrived (hal_irda_read; os/irbeam.c) */
     EVT_COUNT
 } evt_type_t;
 

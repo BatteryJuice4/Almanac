@@ -1,0 +1,55 @@
+# themes: both
+# Beaming over infrared (docs/beam.md, "Infrared"): the top of this Almanac pointed at
+# Sam's PDA. Bluetooth can stay off. Sending: the dialog looks for an Almanac in front of
+# it and sends when one answers; one that is holding another beam says "busy". Receiving:
+# a beam from Sam's PDA is offered like one from Bluetooth. The transceiver is off while
+# the device is off.
+settime 2026-11-19T09:00
+irda power on                # listening from start-up
+
+# A memo over infrared, Bluetooth off, nothing in front yet.
+key app4
+tap 24 229                  # New
+type Shopping list\nmilk, eggs
+key menu
+tap 40 56                   # Record > Beam Memo
+wait 50
+check irbeam_dialog_$THEME
+irda almanac                # pointed at Sam's PDA: it answers the next look
+wait 400
+check irbeam_sent_$THEME
+irda beamed memo Shopping list\nmilk, eggs
+bt radio off                # it never needed Bluetooth
+tap 30 220                  # OK
+irda away
+
+# Sam's PDA is holding a beam it has not answered: busy.
+key menu
+tap 40 56                   # Record > Beam Memo
+wait 50
+irda almanac busy
+wait 400
+check irbeam_busy_$THEME
+tap 30 220                  # OK
+tap 172 224                 # Cancel
+irda away
+tap 26 229                  # Done
+
+# Receiving a memo from Sam's PDA.
+irda almanac
+irda beam memo Lunch? Lunch?\nNoon at the cafe
+wait 50
+check irbeam_ask_$THEME
+tap 30 220                  # Yes: saved, Memo Pad opens it
+wait 100
+check irbeam_received_$THEME
+irda result sent
+irda away
+
+# Off: the transceiver too.
+key power
+wait 50
+irda power off
+key power
+wait 100
+irda power on

@@ -9,6 +9,7 @@
 
 #include "hal.h"
 #include "os/bt.h"
+#include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -165,6 +166,7 @@ static const char *s_items[HAL_BT_SCAN_MAX];
 static char s_to[64], s_status[48], s_form_title[24];
 static char s_dest[HAL_BT_NAME_MAX + 1]; /* who the beam being sent goes to */
 static bool s_nfc;                       /* this device has NFC: hold-to-send too */
+static bool s_ir;                        /* this device has IrDA: point-to-send too */
 static hal_bt_dev_t s_handover;          /* NFC said: send to this one over Bluetooth */
 static bool s_handover_wait;             /* ...once Bluetooth is ready */
 static ui_list_t s_list = {.items = s_items, .sel = -1};
@@ -276,6 +278,57 @@ static const char *send_error(int rc)
     }
 }
 
+/* Starts looking for an Almanac in front of this one (infrared). */
+static bool ir_start(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx)
+{
+    uint8_t *buf = irbeam_buffer();
+    if (!buf) {
+        return false; /* a beam received over IR is waiting to be answered */
+    }
+    int n = build_fill(buf, HAL_IRDA_BEAM_MAX, kind, title, bt_name(), fill, ctx);
+    return n > 0 && irbeam_send(n);
+}
+
+/* News from the infrared link. True when the dialog is finished. */
+static bool ir_news(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx,
+                    const char *t, bool *sent)
+{
+    char msg[120];
+    switch (irbeam_result()) {
+    case IRL_PEER:
+        snprintf(s_status, sizeof(s_status), "Sending to %.24s...", irbeam_peer());
+        redraw();
+        return false;
+    case IRL_SENT:
+        snprintf(msg, sizeof(msg), "Sent \"%s\" to %.24s.", t, irbeam_peer());
+        ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
+        *sent = true;
+        return true;
+    case IRL_BUSY:
+        snprintf(msg, sizeof(msg), "%.24s %s",
+                 irbeam_peer()[0] ? irbeam_peer() : "The other Almanac", send_error(HAL_BT_E_BUSY));
+        ui_alert(UI_ALERT_ERROR, "Beam", msg, "OK");
+        s_ir = false; /* it would only say so again: Bluetooth or NFC from here */
+        s_status[0] = '\0';
+        redraw();
+        return false;
+    case IRL_TOO_BIG:
+        snprintf(msg, sizeof(msg), "%.24s %s", irbeam_peer(), send_error(HAL_BT_E_TOO_BIG));
+        ui_alert(UI_ALERT_ERROR, "Beam", msg, "OK");
+        s_ir = false;
+        s_status[0] = '\0';
+        redraw();
+        return false;
+    case IRL_FAILED:
+        snprintf(s_status, sizeof(s_status), "Lost it. Keep them pointed at each other.");
+        redraw();
+        ir_start(kind, title, fill, ctx); /* look again */
+        return false;
+    default:
+        return false;
+    }
+}
+
 /* One look for an Almanac held to this one (NFC). True when the dialog is finished. */
 static bool nfc_look(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx, const char *t,
                      bool *sent)
@@ -355,7 +408,8 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
         }
     }
     s_nfc = hal_nfc_present();
-    if (!s_nfc && hal_bt_state() == HAL_BT_OFF) {
+    s_ir = irbeam_present();
+    if (!s_nfc && !s_ir && hal_bt_state() == HAL_BT_OFF) {
         if (ui_alert(UI_ALERT_CONFIRM, "Beam", "Bluetooth is off. Turn it on to beam?",
                      "Turn On|Cancel") != 0) {
             return false;
@@ -366,10 +420,14 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     snprintf(s_form_title, sizeof(s_form_title), "Beam %s", s_kind_titles[kind]);
     char t[28];
     clean(t, sizeof(t), title[0] ? title : "Untitled");
-    snprintf(s_to, sizeof(s_to), "Send \"%s\"%s", t, s_nfc ? "." : " to:");
-    s_w[1].flags = s_nfc ? 0 : UI_F_HIDDEN;
-    s_w[2].r.y = (int16_t)(s_nfc ? 54 : 40);
-    s_w[2].r.h = (int16_t)(s_nfc ? 132 : 146);
+    bool hint = s_nfc || s_ir;
+    snprintf(s_to, sizeof(s_to), "Send \"%s\"%s", t, hint ? "." : " to:");
+    s_w[1].text = s_nfc && s_ir ? "Point at it, hold back to back, or pick:"
+                  : s_ir        ? "Point it at the other one, or pick one:"
+                                : "Hold the backs together, or pick one:";
+    s_w[1].flags = hint ? 0 : UI_F_HIDDEN;
+    s_w[2].r.y = (int16_t)(hint ? 54 : 40);
+    s_w[2].r.h = (int16_t)(hint ? 132 : 146);
     s_list.count = 0;
     s_list.sel = -1;
     s_handover_wait = false;
@@ -384,14 +442,39 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     if (s_nfc) {
         nfcbeam_pause(); /* this device reads now, instead of waiting to be written */
     }
+    if (s_ir && !ir_start(kind, title, fill, ctx)) {
+        s_ir = false;
+    }
     bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
     redraw();
 
     bool sent = false, done = false;
+    uint64_t nfc_next = hal_time_ms();
     evt_t e;
-    while (!done && ui_modal_get(&e, s_nfc ? NFC_LOOK_MS : -1)) {
-        if (e.type == EVT_NIL) {
-            done = s_nfc && nfc_look(kind, title, fill, ctx, t, &sent);
+    for (;;) {
+        int32_t wait = -1;
+        if (s_nfc) {
+            uint64_t now = hal_time_ms();
+            wait = nfc_next > now ? (int32_t)(nfc_next - now) : 0;
+        }
+        int ir_due = s_ir ? irbeam_due_ms() : -1;
+        if (ir_due >= 0 && (wait < 0 || ir_due < wait)) {
+            wait = ir_due;
+        }
+        if (done || !ui_modal_get(&e, wait)) {
+            break;
+        }
+        if (e.type == EVT_NIL || e.type == EVT_IRDA) {
+            if (s_ir) {
+                if (e.type == EVT_NIL) {
+                    irbeam_tick();
+                }
+                done = ir_news(kind, title, fill, ctx, t, &sent);
+            }
+            if (!done && e.type == EVT_NIL && s_nfc && hal_time_ms() >= nfc_next) {
+                nfc_next = hal_time_ms() + NFC_LOOK_MS;
+                done = !irbeam_sending() && nfc_look(kind, title, fill, ctx, t, &sent);
+            }
         } else if (e.type == EVT_REDRAW) {
             redraw();
         } else if (e.type == EVT_BT) {
@@ -436,6 +519,8 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
                 start_scan();
                 redraw();
             } else if (e.ctl.id == ID_SEND && s_list.sel >= 0) {
+                irbeam_cancel(); /* one way at a time */
+                s_ir = false;
                 send_to(&s_devs[s_list.sel], kind, title, fill, ctx);
                 redraw();
             }
@@ -444,6 +529,7 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
     if (s_nfc) {
         nfcbeam_resume();
     }
+    irbeam_cancel();
     if (saved) {
         ui_fb_restore_rows();
     } else {

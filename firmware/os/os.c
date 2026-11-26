@@ -9,6 +9,7 @@
 #include "os/cfg.h"
 #include "os/light.h"
 #include "os/beam.h"
+#include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/exp.h"
 #include "os/link.h"
@@ -284,12 +285,15 @@ static bool power_off_now(const os_app_t *app)
     ui_fb_mark_all_dirty();
     ui_fb_flush();
     light_off();
-    hal_nfc_set_wake(cfg_get_bool("nfc.wake", false)); /* Settings: Wake on NFC tap */
+    irbeam_stop();
+    /* Settings: Wake on NFC tap; never on a charging pad (its field would trip it). */
+    hal_nfc_set_wake(cfg_get_bool("nfc.wake", false) && !(hal_power_source() & HAL_PWR_WIRELESS));
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
     if (hal_power_off(alarm_next(), &r, sizeof(r))) {
         return true;
     }
     light_init(); /* still on */
+    irbeam_start();
     return false;
 }
 
@@ -343,10 +347,16 @@ bool os_sys_handle(const evt_t *e)
     case EVT_NFC:
         /* A beam written into the NFC inbox (asks the user); else the app's (NFC app). */
         return nfcbeam_handle(e);
+    case EVT_IRDA:
+        /* A beam arriving over infrared (asks the user once it is all here). */
+        return irbeam_handle(e);
     case EVT_EXP:
         /* Plugging and unplugging; the Meshtastic module's traffic; the rest goes to the
          * app. */
         return exp_handle(e) || mesh_handle(e);
+    case EVT_POWER:
+        nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
+        return false;
     case EVT_WHEEL:
         return light_handle(e); /* the app still sees it */
     case EVT_WIFI:

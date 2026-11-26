@@ -47,6 +47,7 @@ add_executable(pda
     board/sd_pico.c
     board/usb_pico.c
     board/ir_pico.c
+    board/irda_pico.c
     board/wifi_pico.c
     board/bt_pico.c
     board/exp_pico.c
@@ -151,6 +152,7 @@ set_source_files_properties(${PICO_TINYUSB_PATH}/src/class/msc/msc_device.c
     PROPERTIES COMPILE_DEFINITIONS PDA_TUSB_MSC_IN_PSRAM=1)
 
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)
+pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/irda.pio)
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/lcd.pio)
 # The Sharp panel is write-only, so it cannot be detected: say when one is wired up
 # (board/lcd_pico.c). Off: no display, serial-only test mode, the pins left alone.

@@ -1,7 +1,7 @@
 # Beaming between Almanacs
 
 Beaming sends one record (a memo, contact, event or to-do) from one Almanac to another
-over Bluetooth Low Energy or NFC, the way older PDAs beamed over infrared. Version 1 is
+over Bluetooth Low Energy, NFC or infrared, the way older PDAs beamed. Version 1 is
 described here. Change it only in ways older devices ignore (see "Compatibility").
 
 Code: `firmware/os/beam.c` (format, sending dialog, receiving),
@@ -87,6 +87,49 @@ Bluetooth; NFC only finds the other device and carries small beams.
 - Anything else written into the inbox, or a write cut short, is dropped.
 - The dialog shows "Hold the backs together, or pick one:" above the Bluetooth list; on
   a device without NFC it looks as before.
+
+## Infrared transport
+
+Pointing the top of one Almanac at another's, up to about a metre apart (added
+2026-11-26). The same beam bytes as over Bluetooth, over IrDA SIR at 115.2 kbit/s (a
+Vishay TFDU4101 transceiver). Only the physical layer is IrDA's: the protocol on top is
+our own, not IrLAP/IrLMP/IrOBEX, so it does not talk to old Palms or phones (that stack
+could be added later, an estimated 6–10 KB more). Code: `firmware/os/irlink.c` (frames and
+protocol), `firmware/os/irbeam.c` (the service), `firmware/board/irda_pico.c` +
+`irda.pio` (PIO encoder and decoder). Tests: `tests/unit/test_irlink.c`,
+`tests/ui/irbeam.txt`.
+
+- **Frames:** IrDA's SIR wrapping. `0xC0` (sent twice), the payload with `0xC0`, `0xC1`
+  and `0x7D` escaped as `0x7D` then the byte XOR `0x20`, a 16-bit FCS (CRC-16/X.25,
+  initial `0xFFFF`, inverted, low byte first: IrLAP's), then `0xC1`. A frame with a bad
+  FCS is ignored.
+- **Payload:** version byte `0x01`, a type byte, then its fields (numbers u32
+  little-endian; names in UTF-8, at most 32 bytes, to the end of the frame):
+
+| Type | From | Fields |
+|---|---|---|
+| `P` probe | sender | its name |
+| `R` ready | receiver | largest beam it takes (u32), its name |
+| `B` busy | receiver | its name; it holds a beam its user has not answered |
+| `S` start | sender | beam length (u32), CRC-32 of the beam (u32, as zlib) |
+| `D` data | sender | chunk number (u8, from 0), up to 384 bytes of the beam |
+| `A` ack | receiver | `0xFF` for start, else the chunk number |
+| `T` too big | receiver | none |
+| `N` damaged | receiver | none: the whole beam's CRC-32 did not match |
+
+- **Exchange (half duplex, stop and wait):** the sender probes every 250 ms until a
+  receiver answers `R` (or `B`, or a too-small maximum: it stops and says so). Then `S`,
+  then each `D` in turn, each waiting for its `A`; a frame not answered within 150 ms is
+  sent again, up to 6 times, then the sender gives up ("Lost it"; the dialog looks again).
+  A repeated `D` (its ack was lost) is acked again, also after the last one. After the
+  last chunk the receiver checks the CRC-32 and answers `A` (then asks its user, as for
+  Bluetooth) or `N`. A receiver that hears nothing for 1 s mid-beam drops it.
+- **Who listens:** every Almanac with the transceiver, while it is on (it shuts down,
+  under 1 µA, while the device is off). While it holds an unanswered beam it answers `B`.
+- **The dialog** says "Point it at the other one, or pick one:" (with NFC too: "Point at
+  it, hold back to back, or pick:"); it looks over infrared from the moment it opens, and
+  Bluetooth or NFC is not needed. Picking an Almanac in the list and tapping Send stops
+  looking over infrared.
 
 ## Beam format
 
