@@ -140,6 +140,13 @@ int main(int argc, char **argv)
     CHECK_EQ(pthread_join(t, NULL), 0);
     CHECK_EQ(s_rc, 0);
 
+    /* A quit sent before the device has started still stops it. */
+    s_opt = (simlib_options_t){.data_dir = dir};
+    simlib_quit();
+    CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
+    CHECK_EQ(pthread_join(t, NULL), 0);
+    CHECK_EQ(s_rc, 0);
+
     /* An unknown first app falls back to the launcher. */
     clear_log();
     s_opt = (simlib_options_t){.data_dir = dir, .app = "nosuchapp"};

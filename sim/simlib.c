@@ -211,7 +211,8 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     g_sim.lua_heap_kb = opt->lua_heap_kb ? opt->lua_heap_kb : 2048;
     g_sim.off = false;
     clock_gettime(CLOCK_MONOTONIC, &s_start);
-    drop_queue(); /* input meant for a device that has gone */
+    /* Input queued before this call is kept (a quit sent while the thread starts must
+     * not be lost); what a finished run left was dropped when it ended. */
 
     sim_prepare_storage(opt->clean, false);
     lua_rt_init();
