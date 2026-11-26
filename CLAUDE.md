@@ -591,7 +591,10 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       in `~/.rustup` / `~/.cargo` (the distribution's `/usr/bin/cargo` has no device
       target).
 - [x] C template and example (2026-11-26): `sdk/templates/c`, `sdk/examples/tally-c.pda`
-      (`tests/ui/tallyc.txt`: the same pictures as the Lua Tally). Almanac Studio makes
+      (`tests/ui/tallyc.txt`: the same pictures as the Lua Tally). **Hedgerow** (2026-11-26),
+      an original maze game in Rust (`../Almanac-Rust/examples/hedgerow.pda`), with a
+      step-by-step guide in that repo's `docs/` ("Making a Game in Rust", user's choice:
+      kept in the Rust repo, linked from `sdk/docs/src/native.md`). Almanac Studio makes
       and builds C and Rust projects (Phase 14). WebAssembly (e.g. WAMR) stays a later
       option.
 - Native apps on the device: untested until the board arrives (XIP/PSRAM execution, the

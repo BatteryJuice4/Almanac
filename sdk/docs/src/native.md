@@ -150,6 +150,16 @@ device it shows the message and restarts the device.
 The Rust SDK's README covers the rest: every module, how the build works, and its tests
 (Tally in Rust, checked against the same pictures as the Lua and C versions).
 
+### Making a game in Rust
+
+The Rust SDK has a guide of its own, **Making a Game in Rust for Almanac** (its `docs/`
+folder; build it with its `tools/docs.sh`). It builds Hedgerow, an original maze game
+where a hedgehog eats berries and dodges foxes, step by step: a game loop on a timer that
+stops when nothing moves (so the device sleeps), the direction buttons, 1-bit pictures in
+the source, chasing, drawing only what changed, menus, a saved best score, and a test
+script that plays the game and checks every picture. Most of it applies to games in C or
+Lua too.
+
 ## Under the hood
 
 For the curious, and for other languages: `sdk/include/pda_native.h` describes it all.
