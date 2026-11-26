@@ -3,9 +3,13 @@
 #define PDA_SIM_FS_POSIX_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /* Folder that holds flash/ and sd/. Call before hal_fs_init(). */
 void fs_posix_set_root(const char *root);
+/* The host file behind a /flash or /sd path (not inside a card image): 0, or a
+ * negative HAL_FS_* code. */
+int fs_posix_host_path(const char *path, char *out, size_t cap);
 /* Maps /sd straight to `dir` (a mounted card or any folder holding PDA/) instead of
  * <root>/sd. NULL or "" goes back to <root>/sd. Used by Almanac Desktop. */
 void fs_posix_set_sd_dir(const char *dir);

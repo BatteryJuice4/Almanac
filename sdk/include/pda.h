@@ -1,10 +1,10 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 3.
+ * pda.h — the Almanac app API, version 1, revision 4.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
  * bar, table, gadget, date and time selectors, slider, progress bar, stepper, tabs,
- * bitmap).
+ * bitmap); revision 4 (2026-11-26) memory for native apps (pda_malloc).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -36,6 +36,7 @@
 #define PDA_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -43,7 +44,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 3
+#define PDA_API_REVISION 4
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -375,6 +376,15 @@ int pda_file_write(const char *name, const void *data, int len);
 int pda_file_remove(const char *name);
 /* The index-th file (0-based, unspecified order): 1 and its name, or 0 past the end. */
 int pda_file_list(int index, char *name, int cap);
+
+/* ---- Memory (revision 4) ---------------------------------------------------------------
+ * Working memory for native apps (Lua apps have their own). Blocks are zeroed and 8-byte
+ * aligned; NULL when there is no room (a few MB are shared with the app's code). Every
+ * block is released when the app stops. pda_realloc(NULL, n) is pda_malloc(n); on
+ * failure it returns NULL and leaves the block as it was. pda_free(NULL) does nothing. */
+void *pda_malloc(size_t size);
+void *pda_realloc(void *p, size_t size);
+void pda_free(void *p);
 
 /* ---- System ---------------------------------------------------------------------------- */
 

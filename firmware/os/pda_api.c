@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/amalloc.h"
 #include "os/battery.h"
 #include "os/dt.h"
 #include "os/fs.h"
@@ -85,8 +86,17 @@ static void reset_form(void)
     s_form = (ui_form_t){.title = NULL, .widgets = s_w, .count = 0, .track = -1};
 }
 
+/* pda_malloc: chunks from the app heap, which goes when the app stops. */
+static amalloc_t s_mem;
+
+static void *mem_grow(size_t n)
+{
+    return os_app_alloc(n);
+}
+
 void pda_rt_begin(const char *id, bool any_screen)
 {
+    amalloc_reset(&s_mem, mem_grow, 64 * 1024);
     s_app_w = any_screen ? ui_app_width() : PDA_SCREEN_W;
     s_app_h = any_screen ? ui_app_height() : PDA_SCREEN_H;
     reset_form();
@@ -97,6 +107,7 @@ void pda_rt_begin(const char *id, bool any_screen)
 
 void pda_rt_end(void)
 {
+    amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;
     reset_form();
@@ -1273,6 +1284,25 @@ void pda_log(const char *msg)
 {
     const os_app_t *a = os_current_app();
     LOG_I(TAG, "%s: %s", a ? a->name : "?", msg ? msg : "");
+}
+
+/* ---- Memory (revision 4) ----------------------------------------------------------------- */
+
+void *pda_malloc(size_t size)
+{
+    return amalloc(&s_mem, size);
+}
+
+void *pda_realloc(void *p, size_t size)
+{
+    return arealloc(&s_mem, p, size);
+}
+
+void pda_free(void *p)
+{
+    if (!afree(&s_mem, p)) {
+        LOG_W(TAG, "pda_free: %p is not a block from pda_malloc", p);
+    }
 }
 
 int pda_battery_percent(void)

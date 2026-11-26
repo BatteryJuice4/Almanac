@@ -53,6 +53,13 @@ add_executable(test_simlib ${PDA_ROOT}/tests/unit/test_simlib.c)
 target_compile_options(test_simlib PRIVATE ${PDA_WARNINGS})
 target_link_libraries(test_simlib PRIVATE pda_simlib)
 
+# Native example apps (sdk/examples/*-c.pda): their simulator build, app.so, in the
+# example's own folder (git-ignored), so test scripts copy the package as it is.
+include(${PDA_ROOT}/sdk/native/pda_app.cmake)
+pda_native_app(example_tally_c PACKAGE ${PDA_ROOT}/sdk/examples/tally-c.pda
+               ${PDA_ROOT}/sdk/examples/tally-c.pda/src/main.c)
+add_dependencies(pda-sim example_tally_c)
+
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
 
@@ -62,7 +69,7 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
@@ -84,6 +91,14 @@ target_include_directories(test_tsc2007 PRIVATE ${PDA_ROOT}/third_party/tsc2007-
 target_sources(test_tca8418 PRIVATE ${PDA_ROOT}/third_party/tca8418-driver/src/tca8418.c)
 target_include_directories(test_tca8418 PRIVATE ${PDA_ROOT}/third_party/tca8418-driver/include)
 target_link_libraries(test_lua PRIVATE Threads::Threads)
+# Native apps for the device: build Tally (C) with the Arm toolchain and check the
+# app.bin it makes with the loader's own checks (tools/pdabuild.sh, test_native_bin).
+find_program(PDA_ARM_GCC arm-none-eabi-gcc)
+if(PDA_ARM_GCC AND Python3_FOUND)
+    add_test(NAME native.tally_c_device
+             COMMAND ${PDA_ROOT}/tools/pdabuild.sh --device --out ${CMAKE_CURRENT_BINARY_DIR}/native-device
+                     --check $<TARGET_FILE:test_native_bin> ${PDA_ROOT}/sdk/examples/tally-c.pda)
+endif()
 add_test(NAME unit.test_simlib COMMAND test_simlib ${CMAKE_CURRENT_BINARY_DIR}/unit-data/test_simlib)
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).
@@ -91,6 +106,8 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME assets.fonts_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/fontconv.py --check)
+    # The native function table follows pda.h, in its append-only order (tools/pdaapi.py).
+    add_test(NAME sdk.native_table COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/pdaapi.py --check)
     # The SDK docs' screenshots all come from listed test references (tools/docimages.py).
     add_test(NAME docs.images
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/docimages.py --check)

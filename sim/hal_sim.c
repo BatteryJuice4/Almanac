@@ -8,6 +8,7 @@
  * everything, so runs are fully deterministic.
  */
 #include <pthread.h>
+#include <dlfcn.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,8 +18,10 @@
 #include "os/evt.h"
 #include "os/hidkey.h"
 #include "os/os.h"
+#include "os/pkg.h"
 #include "fs_posix.h"
 #include "nfc_fake.h"
+#include "pda_native.h"
 #include "apps/ir/ir_code.h"
 #include "sim.h"
 #include "ui/color.h"
@@ -1570,4 +1573,57 @@ bool sim_post_pen(int type, int x, int y)
         y = HAL_TOUCH_RAW_MAX - y * HAL_TOUCH_RAW_MAX / (p->height - 1);
     }
     return evt_post_pen((evt_type_t)type, x, y);
+}
+
+/* ---- Native apps ---------------------------------------------------------------------------
+ * hal_native_open (hal.h): the package's app.so, the same source built for the PC, run
+ * through the same function table and stubs as app.bin on the device. Unloaded when the
+ * app stops, so each run starts with fresh static data, as on the device. (Here rather
+ * than in a file of its own: pda_shared calls it, and this file is always linked.) */
+
+static void *s_native_lib;
+
+const pda_app_t *hal_native_open(const char *dir, const char *native,
+                                 const struct pda_api_table *table, char *err, int cap)
+{
+    hal_native_close();
+    char so[40], path[HAL_FS_PATH_MAX], host[700];
+    pkg_native_host_name(native, so, sizeof(so));
+    snprintf(path, sizeof(path), "%s/%s", dir, so);
+    if (fs_posix_host_path(path, host, sizeof(host)) < 0) {
+        snprintf(err, (size_t)cap, "the simulator can't load %s from here", so);
+        return NULL;
+    }
+    FILE *f = fopen(host, "rb");
+    if (!f) {
+        snprintf(err, (size_t)cap, "%s is missing: build the app for the simulator", so);
+        return NULL;
+    }
+    fclose(f);
+    s_native_lib = dlopen(host, RTLD_NOW | RTLD_LOCAL);
+    if (!s_native_lib) {
+        snprintf(err, (size_t)cap, "%s", dlerror());
+        return NULL;
+    }
+    typedef const pda_app_t *(*entry_fn)(const pda_api_table_t *);
+    entry_fn entry = (entry_fn)dlsym(s_native_lib, "pda__entry");
+    if (!entry) {
+        snprintf(err, (size_t)cap, "%s has no pda__entry (not built with pda_stubs.c?)", so);
+        hal_native_close();
+        return NULL;
+    }
+    const pda_app_t *app = entry(table);
+    if (!app) {
+        snprintf(err, (size_t)cap, "the app's entry returned nothing");
+        hal_native_close();
+    }
+    return app;
+}
+
+void hal_native_close(void)
+{
+    if (s_native_lib) {
+        dlclose(s_native_lib);
+        s_native_lib = NULL;
+    }
 }

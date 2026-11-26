@@ -29,6 +29,7 @@
 #include "apps/nfc/nfc.h"
 #include "apps/testpattern/testpattern.h"
 #include "lua/lua_rt.h"
+#include "os/native_rt.h"
 #include "os/link.h"
 #include "os/mesh.h"
 #include "os/irbeam.h"
@@ -68,6 +69,7 @@ void apps_setup(void)
     os_bind_key(KEY_APP4, &memo_app);
     os_bind_key(KEY_CALC, &calc_app);
     lua_rt_init(); /* installed apps run on the Lua runtime */
+    native_rt_init(); /* and native ones (pda_native.h) */
     pkg_scan();
     clock_init(); /* re-arm the saved alarms */
     datebook_init();

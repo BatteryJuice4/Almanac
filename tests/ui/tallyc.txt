@@ -1,0 +1,31 @@
+# themes: both
+# Tally in C (sdk/examples/tally-c.pda), a native app: the same steps as tally.txt,
+# checked against the same pictures, so the native path (pda_native.h, os/native_rt.c, the
+# simulator's app.so) behaves as the Lua one does. Needs the simulator build of the app.
+copydir sdk/examples/tally-c.pda /sd/PDA/apps/tally-c.pda
+usb connect
+usb eject
+wait 100
+app tally-c
+wait 100
+check tally_start_$THEME        # 0 People
+tap 175 190                     # +
+tap 175 190
+tap 175 190
+key up
+key down
+tap 65 190                      # -
+check tally_two_$THEME          # 2
+tap 194 8                       # the popup
+check tally_popup_$THEME
+tap 194 25                      # Laps
+check tally_laps_$THEME
+key menu
+check tally_menu_$THEME
+tap 30 30                       # Options > Reset
+check tally_reset_$THEME        # the confirm alert
+tap 95 221                      # Cancel
+key home
+app tally-c                       # kept
+wait 100
+check tally_laps_$THEME

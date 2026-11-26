@@ -12,7 +12,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 2);
+ABI(PDA_API_REVISION >= 4);
 
 /* Revision 2: launcher categories (the names are compared as text by the launcher) */
 ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);
@@ -134,3 +134,14 @@ SIG(pda_file_list, int (*)(int, char *, int));
 SIG(pda_log, void (*)(const char *));
 SIG(pda_battery_percent, int (*)(void));
 SIG(pda_beep, void (*)(int, int));
+
+/* Revision 4: memory; the native ABI (pda_native.h). The table's order is append-only
+ * (sdk/native/pda_api.list, tools/pdaapi.py --check); its header fields are fixed here. */
+#include "pda_native.h"
+ABI(offsetof(pda_api_table_t, size) == 0 && offsetof(pda_api_table_t, version) == 4);
+ABI(offsetof(pda_api_table_t, revision) == 8 && offsetof(pda_api_table_t, count) == 12);
+ABI(offsetof(pda_api_table_t, api_version) == 16);
+ABI(sizeof(pda_bin_header_t) == 40 && PDA_BIN_MAGIC == 0x4E4D4C41u && PDA_BIN_FORMAT == 1);
+ABI(offsetof(pda_bin_header_t, image_size) == 12 && offsetof(pda_bin_header_t, entry) == 20);
+ABI(offsetof(pda_bin_header_t, reloc_count) == 24 && offsetof(pda_bin_header_t, crc32) == 28);
+ABI(offsetof(pda_app_t, api_version) == 0);

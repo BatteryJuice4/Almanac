@@ -15,6 +15,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pda.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -559,6 +561,17 @@ void *hal_ui_save_area(size_t *size);
  */
 #define HAL_NFC_AREA_BYTES (16u * 1024u)
 void *hal_nfc_area(size_t *size);
+
+/* ---- Native apps (sdk/include/pda_native.h, os/native_rt.c) ------------------------------
+ * Loads the native app in package folder `dir` (`native` is the manifest's "native" file,
+ * e.g. "app.bin"), calls its pda__entry() with `table` and returns its entry points, or
+ * NULL with `err` filled. The device reads app.bin into the app heap
+ * (native_rt_load_bin()); the simulator loads the app.so beside it. One at a time;
+ * hal_native_close() unloads it after the app's stop(). */
+struct pda_api_table;
+const pda_app_t *hal_native_open(const char *dir, const char *native,
+                                 const struct pda_api_table *table, char *err, int cap);
+void hal_native_close(void);
 
 /* ---- Events / power -------------------------------------------------------------------- */
 

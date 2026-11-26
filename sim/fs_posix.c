@@ -194,6 +194,15 @@ bool hal_fs_mounted(const char *volume)
     return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+int fs_posix_host_path(const char *path, char *out, size_t cap)
+{
+    if (img_path(path)) {
+        return HAL_FS_EINVAL; /* inside a FAT image: no host file */
+    }
+    int rc = host_path(path, out, cap);
+    return rc < 0 ? rc : 0;
+}
+
 int hal_fs_open(const char *path, unsigned mode)
 {
     if (img_path(path)) {

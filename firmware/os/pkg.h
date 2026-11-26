@@ -2,7 +2,9 @@
  * pkg.h — third-party app packages.
  *
  * A package is a folder "<id>.pda" holding:
- *   main.lua       the app (returns its table of entry points; see sdk/README.md)
+ *   main.lua       the app (returns its table of entry points; see sdk/README.md), or
+ *   app.bin        a native app ("native": "app.bin" in the manifest; pda_native.h),
+ *                  with app.so beside it for the simulator
  *   manifest.json  {"name": "Hello", "version": "1.0", "api": 1, "author": "...",
  *                   "categories": ["Games"]}
  *   icon.pbm       optional launcher icon, 1-bit PBM (P1 or P4), up to 32x32
@@ -33,6 +35,7 @@ typedef struct {
     char author[32];
     uint16_t api;
     bool any_screen; /* "screen": "any": the app lays itself out for any app area */
+    char native[16]; /* "native": "app.bin" (revision 4): a native app; "" = Lua */
     /* "categories": the launcher categories it belongs in, best first, '\n' between */
     char categories[PDA_CATS_MAX * (PDA_CAT_NAME_MAX + 1)];
 } pkg_info_t;
@@ -45,8 +48,13 @@ typedef struct {
     uint8_t icon[PKG_ICON * PKG_ICON / 8]; /* 1 bit per pixel, rows of 4 bytes */
 } pkg_t;
 
-/* The runtime that runs packages (lua/lua_rt.c); set before pkg_scan(). */
+/* The runtimes that run packages, Lua (lua/lua_rt.c) and native (os/native_rt.c); set
+ * before pkg_scan(). */
 void pkg_set_runtime(void (*start)(void), void (*handle)(const evt_t *e), void (*stop)(void));
+void pkg_set_native_runtime(void (*start)(void), void (*handle)(const evt_t *e),
+                            void (*stop)(void));
+/* A native package's file for the simulator: "app.bin" -> "app.so". */
+void pkg_native_host_name(const char *native, char *out, int cap);
 
 /* Reads the installed packages (at boot, after a delete, after a sync). */
 void pkg_scan(void);

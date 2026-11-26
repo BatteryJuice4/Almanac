@@ -401,3 +401,17 @@ uint32_t hal_random(void)
     return x;
 }
 #endif
+
+const pda_app_t *hal_native_open(const char *dir, const char *native,
+                                 const struct pda_api_table *table, char *err, int cap)
+{
+    (void)dir;
+    (void)native;
+    (void)table;
+    snprintf(err, (size_t)cap, "no native apps in unit tests");
+    return NULL;
+}
+
+void hal_native_close(void)
+{
+}

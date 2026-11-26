@@ -11,6 +11,7 @@
 
 #include "apps/apps.h"
 #include "lua/lua_rt.h"
+#include "os/native_rt.h"
 #include "os/evt.h"
 #include "os/os.h"
 #include "os/pkg.h"
@@ -221,6 +222,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
 
     sim_prepare_storage(opt->clean, false);
     lua_rt_init();
+    native_rt_init(); /* and native ones (pda_native.h) */
     pkg_scan();
     const char *app = opt->app && *opt->app ? opt->app : "launcher";
     if (!apps_find(app)) {

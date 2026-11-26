@@ -24,6 +24,44 @@ static int s_count;
 static void (*s_start)(void);
 static void (*s_handle)(const evt_t *e);
 static void (*s_stop)(void);
+static void (*s_nstart)(void);
+static void (*s_nhandle)(const evt_t *e);
+static void (*s_nstop)(void);
+
+void pkg_set_native_runtime(void (*start)(void), void (*handle)(const evt_t *e),
+                            void (*stop)(void))
+{
+    s_nstart = start;
+    s_nhandle = handle;
+    s_nstop = stop;
+}
+
+void pkg_native_host_name(const char *native, char *out, int cap)
+{
+    size_t n = strlen(native);
+    if (n > 4 && !strcmp(native + n - 4, ".bin")) {
+        snprintf(out, (size_t)cap, "%.*s.so", (int)(n - 4), native);
+    } else {
+        snprintf(out, (size_t)cap, "%s.so", native);
+    }
+}
+
+/* A plain file name for "native": letters, digits, '.', '-', '_'; ends in ".bin". */
+static bool native_name_ok(const char *s)
+{
+    size_t n = strlen(s);
+    if (n < 5 || n > 15 || strcmp(s + n - 4, ".bin") != 0 || s[0] == '.') {
+        return false;
+    }
+    for (size_t i = 0; i < n; i++) {
+        char c = s[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+              c == '.' || c == '-' || c == '_')) {
+            return false;
+        }
+    }
+    return true;
+}
 
 void pkg_set_runtime(void (*start)(void), void (*handle)(const evt_t *e), void (*stop)(void))
 {
@@ -139,8 +177,7 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
     char p[HAL_FS_PATH_MAX];
     memset(out, 0, sizeof(*out));
     snprintf(out->id, sizeof(out->id), "%s", id);
-    if (!join(p, sizeof(p), dir, "main.lua") || !fs_exists(p) ||
-        !join(p, sizeof(p), dir, "manifest.json")) {
+    if (!join(p, sizeof(p), dir, "manifest.json")) {
         return false;
     }
     int n = fs_read_file(p, text, sizeof(text));
@@ -169,11 +206,28 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             char v[8];
             json_get_str(&j, v, sizeof(v));
             out->any_screen = !strcmp(v, "any");
+        } else if (!strcmp(key, "native")) {
+            json_get_str(&j, out->native, sizeof(out->native));
+            if (!native_name_ok(out->native)) {
+                out->native[0] = '\0';
+                api = -1; /* a native app we can't name: not an app */
+            }
         } else {
             json_skip(&j);
         }
     }
     if (j.err || api < 1 || api > 1000) {
+        return false;
+    }
+    /* The app itself: main.lua, or the native binary (or its simulator build). */
+    if (out->native[0]) {
+        char so[32];
+        pkg_native_host_name(out->native, so, sizeof(so));
+        if (!(join(p, sizeof(p), dir, out->native) && fs_exists(p)) &&
+            !(join(p, sizeof(p), dir, so) && fs_exists(p))) {
+            return false;
+        }
+    } else if (!join(p, sizeof(p), dir, "main.lua") || !fs_exists(p)) {
         return false;
     }
     out->api = (uint16_t)api;
@@ -348,7 +402,7 @@ void pkg_scan(void)
         pkg_t *p = &s_pkgs[s_count];
         pkg_dir(id, dir, sizeof(dir));
         if (!pkg_read_manifest(dir, id, &p->info)) {
-            LOG_W(TAG, "%s: no main.lua or bad manifest.json; skipped", e.name);
+            LOG_W(TAG, "%s: no main.lua (or native app) or bad manifest.json; skipped", e.name);
             continue;
         }
         if (p->info.api > PDA_API_VERSION) {
@@ -376,9 +430,9 @@ void pkg_scan(void)
         pkg_t *p = &s_pkgs[i];
         p->app = (os_app_t){.name = p->info.id,
                             .title = p->info.name,
-                            .start = s_start,
-                            .handle = s_handle,
-                            .stop = s_stop,
+                            .start = p->info.native[0] ? s_nstart : s_start,
+                            .handle = p->info.native[0] ? s_nhandle : s_handle,
+                            .stop = p->info.native[0] ? s_nstop : s_stop,
                             .categories = p->info.categories};
     }
     LOG_I(TAG, "%d app(s) installed", s_count);

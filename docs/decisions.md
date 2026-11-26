@@ -1447,3 +1447,29 @@ IDE-like tool, and Rust apps. Choices (user):
 - **Preview**: Studio installs a small package `studio-form` on its own simulated device
   (never on a real card) whose `main.lua` makes the form, so the designer shows the form
   as the device itself draws it.
+
+## 2026-11-26 — Native apps (Phase 10): flat binary + function table; pda_malloc (user)
+
+The user chose, when asked:
+- **Format: a flat binary plus a function table**, not an ELF loader on the device. A
+  native package is a `.pda` folder whose `manifest.json` has `"native": "app.bin"`
+  (no `main.lua`). `app.bin` is a small header (magic, format version, API version and
+  revision needed, image and zero-fill sizes, entry offset, relocation count), then the
+  code and data (linked position-independent at address 0), then the relocation list
+  (offsets of 32-bit words to which the load address is added). The OS loads it into the
+  app heap in PSRAM, applies the relocations and calls the entry with a **table of
+  `pda_*` function pointers**; a generated stub file lets app source call `pda_text()`
+  and the rest by name. The table's order is an append-only list
+  (`sdk/native/pda_api.list`), so it follows `pda.h`'s compatibility rules. The
+  simulator runs the same source built for the PC as a shared library (`app.so` in the
+  package), through the same table and stubs.
+- **`pda_malloc` / `pda_realloc` / `pda_free`** in `pda.h` revision 4 (additive): from
+  the app heap, all released when the app stops. Needed for Rust's `alloc` and ordinary
+  C code.
+- **rustup** for the Cortex-M33 target (`thumbv8m.main-none-eabihf`), installed in
+  `~/.rustup` (Arch's system Rust builds only for the PC).
+
+Native code is not sandboxed: a native app can crash the device (the watchdog resets
+it). The launcher says so nowhere yet; the docs do. `pda.h` has no floating-point or
+variadic functions, so the RP2350 SDK's soft-float calling convention and Rust's
+hard-float one agree on every call.

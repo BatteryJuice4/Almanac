@@ -40,6 +40,7 @@ add_executable(pda
     ${PDA_SHARED_SOURCES}
     board/main.c
     board/hal_pico.c
+    board/native_pico.c
     board/board_probe.c
     board/pwr_pstate.c
     board/console.c

@@ -44,7 +44,11 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/irbeam.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
+    ${PDA_FIRMWARE_DIR}/os/amalloc.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c
+    ${PDA_FIRMWARE_DIR}/os/pda_table.c
+    ${PDA_FIRMWARE_DIR}/os/native_bin.c
+    ${PDA_FIRMWARE_DIR}/os/native_rt.c
     ${PDA_FIRMWARE_DIR}/os/pda_abi.c
     ${PDA_FIRMWARE_DIR}/os/pkg.c
     ${PDA_FIRMWARE_DIR}/lua/lua_heap.c

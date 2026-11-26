@@ -12,3 +12,8 @@ compile_commands.json
 
 # SDK docs: generated screenshots and the built site (tools/docs.sh)
 sdk/docs/src/img/
+
+# Native example apps: build products (tools/pdabuild.sh, the simulator build)
+sdk/examples/*.pda/app.so
+sdk/examples/*.pda/app.bin
+sdk/examples/*.pda/build/
