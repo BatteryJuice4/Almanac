@@ -597,7 +597,7 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `sdk/examples/tally.pda`, `tests/ui/tally.txt`; Controls example gained a Basics
       tab); screenshots cropped from test references by `tools/docimages.py`
       (`sdk/docs/images.txt`, ctest `docs.images`); build `tools/docs.sh`. Builds clean
-      with mdBook 0.5.4 (2026-11-26); pages checked in a browser. Still to do: every field of every control,
+      with mdBook 0.5.4 (2026-11-26); pages checked in a browser. An "Almanac Studio" chapter (2026-11-26). Still to do: every field of every control,
       a guide to test scripts for app makers, review by a new reader.)
 
 ### Phase 14 — Almanac Studio, the app-making tool (user, 2026-11-26)

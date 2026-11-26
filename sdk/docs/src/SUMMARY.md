@@ -3,6 +3,7 @@
 [Introduction](introduction.md)
 
 - [Getting started](getting-started.md)
+- [Almanac Studio](studio.md)
 - [Your first app: Tally](tutorial.md)
 - [An app's life: events](app-life.md)
 - [Controls](controls.md)
