@@ -618,11 +618,13 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       failing app. Then (2026-11-26) icon editor, App Details (manifest), Check Package
       (the device's package rules) and Install to Card; then the **form designer**: forms
       are generated Lua (`forms/<name>.lua`, user's choice 2026-11-26, no new format or
-      API; `docs/decisions.md`), shown live as the device draws them. Not yet: the image
-      control in the designer.
+      API; `docs/decisions.md`), shown live as the device draws them; then the
+      **debugger** (breakpoints, stepping, call stack, variables) through
+      `sim/debug.c` and the Lua runtime's line hook (unset on the device). Not yet: the
+      image control in the designer.
       A forms file format, if the designer needs one, is a file format change: ask first.
-- [ ] Later: breakpoints (Lua debug hooks), C/Rust project templates with their
-      toolchains (Phase 10), the docs from Phase 13 built in.
+- [ ] Later: C/Rust project templates with their toolchains (Phase 10), the docs from
+      Phase 13 built in.
 
 ### Phase 4c — OS gaps (simulator first)
 - [x] **Find**: the Find soft button searches memos, contacts, events and to-dos (and
