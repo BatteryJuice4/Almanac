@@ -53,12 +53,14 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
 | Wireless charging | Qi receiver with 5 V out (e.g. TI BQ51013B, Renesas P9222), internal (2026-11-24) | Feeds the BQ25185 input, ORed with USB VBUS; a status pin tells the firmware. Coil and NFC antenna share the back: needs care (NFC detuning near the coil) |
 
-Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
+Full parts list and cost estimate: `docs/Almanac_Parts_List.xlsx` (rebuilt 2026-11-26).
 
 ### Cost target
-- **Base device under $100 per unit** at a batch of 10 (estimate ≈ $95 with the 2.7"
-  JDI panel; the 4.4" Sharp panel costs about $54–62 each (DigiKey, LCSC, Future), so
-  re-estimate: it may push the base device over $100).
+- **Base device under $100 per unit** at a batch of 10. **Estimate 2026-11-26: ≈ $146**
+  (Rev 0, with NFC, Qi and IrDA; `docs/Almanac_Parts_List.xlsx`): the 4.4" Sharp panel
+  ($66 with its boost) and the Pico Plus 2 W module ($20) are 59 % of it. Savings ideas are
+  in the workbook (Rev 1's bare chip, a cheaper display source, NFC / Qi / IrDA as build
+  options, bigger batches); none chosen yet.
   The Meshtastic module is an optional add-on and is not included.
 - Prefer JLCPCB **basic** parts to avoid extended-part fees. Flag any part that adds more
   than ~$1 per unit and suggest a cheaper equivalent before using it.

@@ -1367,3 +1367,15 @@ and 4.
   antenna against the ST25R3916B's limits, protection in the matching network, and that
   the NFC loop stays out of the charger's foreign-object detection. A combined NFC + Qi
   module (NFC ring around the coil) is an option for Rev 1 once measured.
+
+## 2026-11-26 — Parts list and cost estimate rebuilt
+
+The parts list CLAUDE.md pointed to (`docs/Pico_PDA_Parts_List.xlsx`) was never in the
+repository, so it was rebuilt as `docs/Almanac_Parts_List.xlsx` from every part decided so
+far (Rev 0, a batch of 10, prices from 2026-11-26 distributor snapshots; estimates marked
+in yellow, to replace with quotes). **Base device ≈ $146, $46 over the $100 target.** The
+display ($64.38 at 10 from DigiKey, $66 with connector and boost) and the Pico Plus 2 W
+module (~$20) are 59 %; NFC ($8.4), wireless charging ($5.9) and IrDA ($3.6) together add
+$18. The "Savings ideas" sheet lists options with rough savings; none is chosen. Biggest
+unknowns: the 4.4" resistive touch panel (no listing in that size: needs a vendor quote)
+and JLCPCB's assembly fees (many parts are "extended").
