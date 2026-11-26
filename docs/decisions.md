@@ -1423,3 +1423,27 @@ IDE-like tool, and Rust apps. Choices (user):
   time, so it follows the API without a second list.
 - Not yet: form designer (needs a forms format: ask first), icon and manifest editors,
   package and install to a real card, breakpoints, Windows/macOS.
+
+## 2026-11-26 — Studio's form designer saves generated Lua (no new format)
+
+- **User's choice** (of: generated Lua, JSON forms read on the device through a new
+  `pda.form()`, Studio-only JSON plus generated Lua): **generated Lua**. Each form is a
+  plain Lua module in the package, `forms/<name>.lua`, returning a table of control ids
+  (`F.COUNT`) and `F.create(on)`, which makes the controls with the ordinary `pda.*`
+  calls; `on` holds the app's functions a table or gadget names (`cell = on.scores`).
+  The app uses it with `local form = require("forms.main")` and `form.create(...)` in
+  `start()`.
+- **No new file format and no API change**: the device runs it like any module; apps
+  stay plain Lua; `pda.h` is untouched.
+- **The Lua file is the only copy.** Studio marks the files it writes
+  (`-- almanac-studio-form 1` near the top) and opens only those in the designer; it
+  reads one back by running it with the device's Lua against a recording `pda` table,
+  twice with different screen sizes, so a position that follows the screen's right or
+  bottom edge (`x = W - 74`) or a size that fills it (`w = W - 8`) is recognised.
+  Hand edits in a form file are replaced when the form is saved; app code goes in
+  `main.lua`.
+- **Anchors** for package apps are expressions on `pda.screen()` (forms designed at
+  240 × 240 per CLAUDE.md §4); they matter only to apps with `"screen": "any"`.
+- **Preview**: Studio installs a small package `studio-form` on its own simulated device
+  (never on a real card) whose `main.lua` makes the form, so the designer shows the form
+  as the device itself draws it.
