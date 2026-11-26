@@ -568,15 +568,22 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len);
 size_t hal_power_resume(void *out, size_t cap);
 
 /*
- * Where power comes from (the BQ25185 charger's status pins and the Qi receiver's status
- * pin, CLAUDE.md §2). USB and the wireless pad both feed the charger; either one wakes
- * the device. A change posts EVT_POWER (ctl.value = the new flags).
+ * Where power comes from (the BQ25185 charger's status pins, a USB VBUS sense line and
+ * the Qi receiver's status pin, CLAUDE.md §2). USB and the wireless pad both feed the
+ * charger; either one wakes the device. A change posts EVT_POWER (ctl.value = the new
+ * flags), and so does a new battery reading (hal_battery_mv).
  */
-#define HAL_PWR_USB      0x1u /* USB power present */
-#define HAL_PWR_WIRELESS 0x2u /* on a wireless charging pad */
-#define HAL_PWR_CHARGING 0x4u /* the battery is charging */
-#define HAL_PWR_FULL     0x8u /* charging finished (still on outside power) */
+#define HAL_PWR_USB      0x1u  /* USB power present */
+#define HAL_PWR_WIRELESS 0x2u  /* on a wireless charging pad */
+#define HAL_PWR_CHARGING 0x4u  /* the battery is charging */
+#define HAL_PWR_FULL     0x8u  /* charging finished (still on outside power) */
+#define HAL_PWR_FAULT    0x10u /* on outside power, but the charger stopped (too hot or
+                                * cold, input too high, timer expired) */
 unsigned hal_power_source(void);
+/* The battery's voltage in mV from its last reading (taken now and then by the platform:
+ * about once a minute while awake, never while asleep), or -1 if unknown. The OS turns it
+ * into a percentage (os/battery.h). */
+int hal_battery_mv(void);
 
 /* 32 random bits (the RP2350's TRNG; the host's random source in the simulator). */
 uint32_t hal_random(void);

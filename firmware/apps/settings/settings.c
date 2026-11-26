@@ -16,6 +16,7 @@
 #include "apps/wifi/wifi.h"
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/battery.h"
 #include "os/cfg.h"
 #include "os/bt.h"
 #include "os/tz.h"
@@ -166,12 +167,20 @@ static void sync_power(void)
 {
     unsigned p = hal_power_source();
     const char *from = p & HAL_PWR_WIRELESS ? "on the wireless pad" : "from USB";
+    int pct = battery_percent();
+    char level[16] = "";
+    if (pct >= 0) {
+        snprintf(level, sizeof(level), ", %d%%", pct);
+    }
     if (!(p & (HAL_PWR_USB | HAL_PWR_WIRELESS))) {
-        snprintf(s_power_hint, sizeof(s_power_hint), "On battery.");
+        snprintf(s_power_hint, sizeof(s_power_hint), "On battery%s.", level);
     } else if (p & HAL_PWR_FULL) {
         snprintf(s_power_hint, sizeof(s_power_hint), "Charged, %s.", from);
-    } else if (p & HAL_PWR_CHARGING) {
-        snprintf(s_power_hint, sizeof(s_power_hint), "Charging %s.", from);
+    } else if (p & HAL_PWR_FAULT) { /* too hot or cold, input too high... */
+        snprintf(s_power_hint, sizeof(s_power_hint), "Not charging: charger fault.");
+    } else if (p & HAL_PWR_CHARGING) { /* short, to leave room for the level */
+        snprintf(s_power_hint, sizeof(s_power_hint), "Charging %s%s.",
+                 p & HAL_PWR_WIRELESS ? "on the pad" : "from USB", level);
     } else {
         snprintf(s_power_hint, sizeof(s_power_hint), "Powered %s.", from);
     }

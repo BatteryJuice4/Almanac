@@ -89,7 +89,8 @@ of earlier input.
 | `nfc beam KIND TITLE WORDS...` | The Almanac held to the device beams this record to it over NFC (the device must be on, outside the NFC app) |
 | `wifi away` / `wifi near` | The simulated networks (HomeNet, password `secret123`; CoffeeShop, open; Neighbor 5G) go out of or come back into range; going away drops a connection, and coming back rejoins it (the HAL's retry, at once here) |
 | `power state on\|off` | Fail unless the device is on, or turned off (auto-off or the `power` key) and waiting for a wake source: a tap, a hardware button, the module, USB, or an alarm. Waking restarts the OS in the app that was open |
-| `power source battery\|usb\|pad [full]` | Where power comes from: the battery alone, USB, or a wireless charging pad (charging, or `full`). USB or the pad arriving wakes the device when it is off |
+| `power source battery\|usb\|pad [charging\|full\|fault]` | Where power comes from: the battery alone, USB, or a wireless charging pad (charging by default, `full`, or `fault`: the charger stopped). USB or the pad arriving wakes the device when it is off |
+| `power battery MV` | The battery's voltage in mV (default 3900, about 70 %; `-1` = unknown). The OS turns it into a percentage (`os/battery.c`) |
 | `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
 | `bt away` / `bt near` / `bt busy` | The simulated other Almanac ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
@@ -142,4 +143,4 @@ flush shows up in tests the same way it would on the memory-in-pixel LCD.
 
 ## Not simulated yet
 
-Battery/charger arrives with the phase that needs it (see CLAUDE.md §5a and §7).
+Battery and charger have no keyboard keys yet; use the script commands `power source` and `power battery`.

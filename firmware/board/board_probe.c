@@ -27,7 +27,7 @@ static board_dev_t s_devs[] = {
     {"expansion ID EEPROM", BOARD_DEV_MISSING, "I2C 0x50"},
     {"PSRAM (APS6404L)", BOARD_DEV_MISSING, "no ID at boot; apps and USB drive off"},
     {"microSD", BOARD_DEV_MISSING, "driver in Phase 4"},
-    {"battery divider", BOARD_DEV_MISSING, "driver in Phase 1"},
+    {"battery divider", BOARD_DEV_MISSING, "not read"},
     {"NFC (ST25R3916B)", BOARD_DEV_MISSING, "spi1; NFC app says there is no chip"},
 };
 #define DEV_COUNT ((int)(sizeof(s_devs) / sizeof(s_devs[0])))
@@ -135,6 +135,14 @@ int board_probe_all(void)
         s_devs[DEV_KEYPAD].note = "I2C 0x34; 4 x 4 matrix, INT GP39";
     }
 
+    bool carrier = s_devs[DEV_KEYPAD].status == BOARD_DEV_PRESENT;
+    if (power_pico_init(carrier)) {
+        s_devs[DEV_BATT].status = BOARD_DEV_UNDETECTABLE;
+        s_devs[DEV_BATT].note = "GP40, sense GP42; no reading yet";
+    } else {
+        s_devs[DEV_BATT].note = "no carrier board (TCA8418): not read";
+    }
+
     if (nfc_pico_probe()) {
         s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;
         s_devs[DEV_NFC].note = "spi1, IRQ GP7, power GP8";
@@ -151,6 +159,19 @@ int board_probe_all(void)
         }
     }
     return missing;
+}
+
+void board_probe_battery(int mv)
+{
+    static char note[40];
+    if (mv < 0) {
+        s_devs[DEV_BATT].status = BOARD_DEV_MISSING;
+        s_devs[DEV_BATT].note = "GP40: no plausible reading";
+        return;
+    }
+    snprintf(note, sizeof(note), "GP40, sense GP42; %d mV", mv);
+    s_devs[DEV_BATT].status = BOARD_DEV_PRESENT;
+    s_devs[DEV_BATT].note = note;
 }
 
 int board_probe_results(const board_dev_t **out)

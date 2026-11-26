@@ -94,6 +94,7 @@ static SDL_Renderer *s_renderer;
 static SDL_Texture *s_texture;
 static Uint32 s_wake_event_type;
 static unsigned s_power;        /* HAL_PWR_* (script: power source) */
+static int s_battery_mv = 3900; /* script: power battery; about 70 % */
 static unsigned s_power_before; /* while off: what it was, to see power arrive */
 
 /* ---- Clock / misc ---------------------------------------------------------------------- */
@@ -700,6 +701,20 @@ bool hal_power_can_off(void)
 unsigned hal_power_source(void)
 {
     return s_power;
+}
+
+int hal_battery_mv(void)
+{
+    return s_battery_mv;
+}
+
+void sim_battery_mv(int mv)
+{
+    if (mv != s_battery_mv) {
+        s_battery_mv = mv;
+        LOG_I("pwr", "battery: %d mV", mv);
+        evt_post_ctl(EVT_POWER, 0, (int16_t)s_power);
+    }
 }
 
 void sim_power_source(unsigned flags)

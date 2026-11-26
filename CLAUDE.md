@@ -81,7 +81,8 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > GP22 (receiver power); expansion connector (shared buses: main I2C, the SD card's spi0)
 > UART0 on GP0 (TX) / GP1 (RX), GP2 module INT, GP3 module detect, GP6 module SPI CS,
 > EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`); Rev 0
-> buttons on a 4 x 4 TCA8418 matrix, ROW0-3 x COL0-3 (user, 2026-11-26; `KEYPAD_MAP`); NFC
+> buttons on a 4 x 4 TCA8418 matrix, ROW0-3 x COL0-3 (user, 2026-11-26; `KEYPAD_MAP`);
+> USB VBUS sense on TCA8418 ROW7 (user, 2026-11-26); NFC
 > (ST25R3916B) on its own spi1 (GP10 SCK, GP11 MOSI, GP12 MISO, GP13 CS), GP7 IRQ, GP8
 > power enable (user, 2026-11-25; `docs/decisions.md`). Phase 1 devices (user,
 > 2026-11-25): the display on its own PIO bus on header pins (GP9 DISP, GP26 SCLK, GP27 SI,
@@ -405,7 +406,17 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       on the new shared, locked I2C bus `board/i2c_pico.c`. Backup: Seiko CPH3225A
       supercap, charged from VDD through 7 kΩ (§8, 2026-11-25). Untested on hardware.)
 - [ ] Battery % from the gated ADC divider (voltage → % lookup table for Li-ion).
+      (Written 2026-11-26: `os/battery.c` (table, charging allowance;
+      `tests/unit/test_battery.c`), `hal_battery_mv` from `board/power_pico.c` (divider
+      read once a minute while awake, sense switch on only while reading), shown in
+      Settings and returned by `pda_battery_percent()`. Table provisional until the real
+      cell is measured. Untested on hardware.)
 - [ ] BQ25185 charge-status pins read and shown (charging / full / on USB).
+      (Written 2026-11-26 from TI's SLUSF65B: `drivers/bq25185.h` decodes STAT1/2 with the
+      new USB sense line (TCA8418 ROW7, user, 2026-11-26) and the Qi status into
+      `hal_power_source()` (new `HAL_PWR_FAULT`), status lines in the TCA8418's event
+      queue so both edges arrive; `EVT_POWER` on every change; sim `power source ...
+      fault`, `power battery MV`, `tests/ui/power.txt`. Untested on hardware.)
 - [ ] Brightness wheel: power pin on → ADC sample → power pin off, a few times a second
       while awake, never while asleep. Smooth/debounce the reading, map it to backlight
       PWM, and save the level in settings.
@@ -604,7 +615,7 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       (Done 2026-11-25 in the simulator: Settings ▸ NFC "Wake on tap" (`nfc.wake`, armed by
       the OS when turning off) and the power line under Auto-off; `hal_power_source()` +
       `EVT_POWER`, the pad and USB wake it; script `power source`, `tests/ui/power.txt`.
-      Board: no charger/Qi status pins yet, so it reads "On battery".)
+      Board: `board/power_pico.c` since 2026-11-26 (Phase 1), untested on hardware.)
 - [ ] MIFARE Classic: read sectors with known keys (Crypto-1 from the published paper,
       no key cracking). (Done 2026-11-25 in the simulator: `os/mifare.c`, default keys
       plus the user's `PDA/nfc/keys.txt`, read into the NFC app; the sim emulates a Classic

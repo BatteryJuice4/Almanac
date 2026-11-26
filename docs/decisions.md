@@ -1235,3 +1235,32 @@ needed, on this device and later revisions. Agreed:
   wrong register addresses; the register map (Table 9) is used. How GPIO_INT_STAT clears
   is not stated; check on a chip.
 
+
+## 2026-11-26 — Battery level and charger status (Phase 1)
+
+From TI's BQ25185 datasheet (SLUSF65B, Table 6-2) and the TCA8418's (SCPS215G 8.3.1.2).
+- **USB sense line (user, 2026-11-26):** the charger's STAT1/STAT2 read HIGH/HIGH both
+  on battery alone and when full on outside power, and the board's only VBUS signal is on
+  the radio chip (off almost always). So USB VBUS goes, through a divider, to a spare
+  TCA8418 input: **ROW7** (`pins.h` `TCA_VBUS_DET`), leaving ROW4-6 and COL4 for more
+  buttons. It also gives the "wake on USB" of §3 rule 3 through the keypad INT. Schematic
+  note: size the divider for the TCA8418's inputs (high above 0.7 × VCC, at most 3.6 V)
+  over the USB range, e.g. 100 kΩ over 150 kΩ (3.0 V at 5 V, ~20 µA only while plugged in).
+- **Edges:** the TCA8418's plain GPI interrupt fires on one edge only (8.6.2.14), so the
+  status lines (STAT1/2, Qi, VBUS) are put in its event queue, which reports both edges
+  (8.3.1.2); the keypad task hands them to the power task (`board/power_pico.c`).
+- **Decoding** (`drivers/bq25185.h`): HIGH/HIGH + outside power = full, HIGH/LOW =
+  charging, LOW/x = a fault (new `HAL_PWR_FAULT`: too hot or cold, input too high, safety
+  timer; Settings says "Not charging: charger fault."). With no battery STAT2 toggles
+  (6.3.10): the board then stops listening to it and reports the input alone.
+- **Battery %** (`os/battery.c`): the gated 1 MΩ/1 MΩ divider is read about once a minute
+  while awake and 3 s after plugging in or out (`hal_battery_mv`), and a voltage table for
+  a LiCoO2 cell turns it into 0–100 % (0 % at 3.4 V, above the charger's 3.0 V cut-off);
+  100 mV is taken off while charging, which stops at 99 % until the charger says done.
+  The table and the 100 mV are **provisional**: check them with a discharge of the real
+  BL-5C. `pda_battery_percent()` now returns it; Settings shows it on the power line.
+- **Schematic notes:** the sense switch must be on the battery (high) side, or the ADC pin
+  sits at battery voltage when off, above 3.3 V; 100 nF on the ADC pin (the 500 kΩ source
+  can't feed the ADC's sampling by itself; settles in 250 ms); the ADC's reference is the
+  3V3 rail, ±1 % ≈ ±40 mV.
+- No public repo for this: the BQ25185 has no bus, and its "driver" is a four-row table.

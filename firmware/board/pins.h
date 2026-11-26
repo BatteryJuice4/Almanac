@@ -103,7 +103,7 @@
 #define PIN_VIBRATE        46 /* PROVISIONAL, inner pad: vibration motor MOSFET, high = on */
 /* Rev 0 buttons: a 4 x 4 matrix on the TCA8418 (user, 2026-11-26): ROW0-3 x COL0-3, a
  * diode footprint at every position so any combination works, positions fitted as
- * needed. ROW4-7 and COL4 stay spare (a 5th column makes it 4 x 5 with no new chip).
+ * needed. ROW4-6 and COL4 stay spare (a 5th column makes it 4 x 5 with no new chip).
  * KEYPAD_MAP lists the fitted buttons as X(row, col, key code); positions not listed are
  * ignored, so a board with fewer buttons just has a shorter list. Rev 1 has its buttons
  * on RP2350B GPIO instead (§2). */
@@ -120,9 +120,11 @@
     X(2, 1, KEY_LEFT)       \
     X(2, 2, KEY_RIGHT)      /* PROVISIONAL: positions to match the schematic */
 
-/* On the TCA8418 (spare inputs): charger and wireless-charging status. */
+/* On the TCA8418 (spare inputs): charger and wireless-charging status, and USB power
+ * (BQ25185 STAT1/2 cannot tell "on battery" from "full on USB", SLUSF65B Table 6-2). */
 #define TCA_CHG_STAT1 15 /* PROVISIONAL: BQ25185 STAT1 (open drain) */
 #define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */
 #define TCA_QI_STAT   13 /* PROVISIONAL: Qi receiver "power present" */
+#define TCA_VBUS_DET  7  /* PROVISIONAL: ROW7, USB VBUS through a divider (user, 2026-11-26) */
 
 #endif /* PDA_BOARD_PINS_H */

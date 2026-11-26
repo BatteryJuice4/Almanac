@@ -149,11 +149,7 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
     return false;
 }
 
-/* No charger status pins in pins.h yet (Phase 1 hardware): unknown, said as battery. */
-unsigned hal_power_source(void)
-{
-    return 0;
-}
+/* hal_power_source, hal_battery_mv: board/power_pico.c. */
 
 size_t hal_power_resume(void *out, size_t cap)
 {

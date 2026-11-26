@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/battery.h"
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/os.h"
@@ -836,7 +837,7 @@ void pda_log(const char *msg)
 
 int pda_battery_percent(void)
 {
-    return -1; /* no battery gauge driver yet (Phase 1) */
+    return battery_percent();
 }
 
 void pda_beep(int hz, int ms)

@@ -12,8 +12,10 @@
  * The chip is shared by this task and others (exp_pico.c switches EXP_3V3), and the
  * driver's GPIO calls are read-modify-write, so every use holds s_lock.
  *
- * Status inputs (BQ25185 STAT1/2, Qi) are set up with debounce off so their levels can be
- * read at any time (board_tca_inputs); decoding them is the charger item of Phase 1.
+ * Status inputs (BQ25185 STAT1/2, Qi, USB VBUS) go into the same queue as GPI events:
+ * the chip then reports both edges (SCPS215G 8.3.1.2; its plain GPI interrupt fires on
+ * one edge only, 8.6.2.14). Their debounce is off so their levels read true at any time
+ * (board_tca_inputs). A change wakes board/power_pico.c, which decodes them.
  *
  * UNTESTED ON HARDWARE.
  */
@@ -32,6 +34,9 @@
 
 #define KEYPAD_STACK 384 /* words */
 #define KEYPAD_PRIO  (tskIDLE_PRIORITY + 3)
+
+/* A status line: level readable at any time, both edges into the event queue. */
+#define KEYPAD_STATUS_IN (TCA8418_IN_NODEBOUNCE | TCA8418_IN_EVENT)
 
 static int bus_xfer(void *ctx, uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx,
                     size_t nrx)
@@ -87,8 +92,6 @@ static void handle_events(void)
     bool overflow = false;
     lock();
     int n = tca8418_events(&s_dev, ev, TCA8418_FIFO, &overflow);
-    uint32_t changed = 0;
-    tca8418_gpi_changes(&s_dev, &changed); /* status lines: read when needed */
     unlock();
     if (n < 0) {
         LOG_W(TAG, "reading the key queue failed (%d)", n);
@@ -98,11 +101,20 @@ static void handle_events(void)
     if (overflow) {
         LOG_W(TAG, "key queue overflowed; some presses were lost");
     }
+    bool status = false;
     for (int i = 0; i < n; i++) {
-        evt_key_t k = key_code(tca8418_ev_key(ev[i]));
+        uint8_t key = tca8418_ev_key(ev[i]);
+        if (tca8418_key_gpi_pin(key) >= 0) {
+            status = true; /* a status line changed (the only GPIs with events) */
+            continue;
+        }
+        evt_key_t k = key_code(key);
         if (k != KEY_NONE) {
             evt_post_key(tca8418_ev_pressed(ev[i]) ? EVT_KEY_DOWN : EVT_KEY_UP, k);
         }
+    }
+    if (status || overflow) {
+        power_pico_inputs_changed(); /* after an overflow, one may have been lost */
     }
 }
 
@@ -119,9 +131,9 @@ static void keypad_task(void *arg)
 
 static int configure(void)
 {
-    /* Key events and GPI changes pull INT low; a full queue keeps the newest events. */
-    int e = tca8418_init(&s_dev, TCA8418_CFG_KE_IEN | TCA8418_CFG_GPI_IEN |
-                                     TCA8418_CFG_OVR_FLOW_M | TCA8418_CFG_OVR_FLOW_IEN);
+    /* Key and status-line events pull INT low; a full queue keeps the newest events. */
+    int e = tca8418_init(&s_dev, TCA8418_CFG_KE_IEN | TCA8418_CFG_OVR_FLOW_M |
+                                     TCA8418_CFG_OVR_FLOW_IEN);
     if (!e) {
         e = tca8418_keypad(&s_dev, KEYPAD_ROWS, KEYPAD_COLS);
     }
@@ -133,18 +145,21 @@ static int configure(void)
     if (!e) {
         e = tca8418_gpio_input(&s_dev, TCA_EXP_GPIO, TCA8418_IN_NOPULL);
     }
-    /* BQ25185 STAT1/2 are open drain: pull-ups on (they sit low only while on USB power).
-     * The Qi receiver's status is driven: no pull-up. PROVISIONAL until the parts' pins
-     * are in the schematic. */
+    /* BQ25185 STAT1/2 are open drain: pull-ups on (they sit low only on outside power;
+     * the ~105 kΩ internal pull-up is inside the 1 µA leakage budget, SLUSF65B 5.5). The
+     * Qi receiver's status and the VBUS divider are driven: no pull-up. PROVISIONAL until
+     * the parts' pins are in the schematic. */
     if (!e) {
-        e = tca8418_gpio_input(&s_dev, TCA_CHG_STAT1, TCA8418_IN_NODEBOUNCE | TCA8418_IN_IRQ);
+        e = tca8418_gpio_input(&s_dev, TCA_CHG_STAT1, KEYPAD_STATUS_IN);
     }
     if (!e) {
-        e = tca8418_gpio_input(&s_dev, TCA_CHG_STAT2, TCA8418_IN_NODEBOUNCE | TCA8418_IN_IRQ);
+        e = tca8418_gpio_input(&s_dev, TCA_CHG_STAT2, KEYPAD_STATUS_IN);
     }
     if (!e) {
-        e = tca8418_gpio_input(&s_dev, TCA_QI_STAT,
-                               TCA8418_IN_NOPULL | TCA8418_IN_NODEBOUNCE | TCA8418_IN_IRQ);
+        e = tca8418_gpio_input(&s_dev, TCA_QI_STAT, KEYPAD_STATUS_IN | TCA8418_IN_NOPULL);
+    }
+    if (!e) {
+        e = tca8418_gpio_input(&s_dev, TCA_VBUS_DET, KEYPAD_STATUS_IN | TCA8418_IN_NOPULL);
     }
     return e;
 }
@@ -182,6 +197,17 @@ bool board_tca_gpio_write(int pin, bool high)
     }
     lock();
     int e = tca8418_gpio_write(&s_dev, pin, high);
+    unlock();
+    return e == TCA8418_OK;
+}
+
+bool board_tca_status_events(int pin, bool on)
+{
+    if (!s_present) {
+        return false;
+    }
+    lock();
+    int e = tca8418_gpio_input(&s_dev, pin, on ? KEYPAD_STATUS_IN : TCA8418_IN_NODEBOUNCE);
     unlock();
     return e == TCA8418_OK;
 }

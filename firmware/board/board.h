@@ -57,6 +57,20 @@ bool keypad_pico_init(void);
 bool board_tca_gpio_write(int pin, bool high);
 /* All 18 TCA8418 pin levels, bit n = pin n (pins.h TCA_*); false if there is none. */
 bool board_tca_inputs(uint32_t *levels);
+/* Whether a status line's changes reach the power task (board/power_pico.c stops
+ * listening to a toggling STAT2 when there is no battery). */
+bool board_tca_status_events(int pin, bool on);
+
+/* Power (board/power_pico.c): the charger, USB and pad status lines and the battery
+ * divider. init starts the power task if the Rev 0 carrier (its TCA8418) is there;
+ * inputs_changed is called by the keypad task when a status line changes. */
+bool power_pico_init(bool carrier);
+void power_pico_inputs_changed(void);
+/* An ADC pin (GP40-47) in mV, read with PIN_SENSE_EN on for settle_ms first (the battery
+ * divider and the brightness wheel); -1 if not an ADC pin. Blocks; locked. */
+int board_sense_mv(int pin, int settle_ms);
+/* The battery line of the probe results (`status`): a reading in mV, or -1. */
+void board_probe_battery(int mv);
 bool rtc_pico_extcomin(bool on);
 
 /* Main I2C bus (board/i2c_pico.c), shared and locked. setup (from hal_pico_init) makes the

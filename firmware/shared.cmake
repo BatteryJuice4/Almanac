@@ -38,6 +38,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/alarm.c
     ${PDA_FIRMWARE_DIR}/os/tz.c
     ${PDA_FIRMWARE_DIR}/os/touchcal.c
+    ${PDA_FIRMWARE_DIR}/os/battery.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c

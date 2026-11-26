@@ -346,6 +346,11 @@ unsigned hal_power_source(void)
     return 0;
 }
 
+int hal_battery_mv(void)
+{
+    return -1;
+}
+
 bool hal_touch_needs_cal(void)
 {
     return false;

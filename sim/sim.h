@@ -63,6 +63,8 @@ void sim_usb_event(int what);
 bool sim_ir_receive(const hal_ir_code_t *code);
 /* Power source (script: power source): HAL_PWR_* flags; a change posts EVT_POWER. */
 void sim_power_source(unsigned flags);
+/* Battery voltage in mV (script: power battery; -1 = unknown); a change posts EVT_POWER. */
+void sim_battery_mv(int mv);
 const hal_ir_code_t *sim_ir_last_sent(int *sends);
 /* Wi-Fi: whether the made-up networks are in range (default yes). */
 void sim_wifi_set_range(bool in_range);
