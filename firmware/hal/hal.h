@@ -3,7 +3,7 @@
  *
  * Two implementations exist:
  *   firmware/board/hal_pico.c   real RP2350 hardware (Pico SDK + FreeRTOS)
- *   sim/hal_sdl.c               SDL2 desktop simulator
+ *   sim/hal_sim.c               desktop simulator (SDL2 window or embedded, sim/simlib.h)
  *
  * Shared code includes only this header (never Pico SDK or SDL headers).
  */

@@ -140,6 +140,20 @@ A script whose first line is `# themes: both` is run twice by ctest, once in mon
 with `--color`, so one script covers both themes (name its references `foo_$THEME`).
 Regenerate both sets with `--update-refs` with and without `--color`.
 
+## Embedding the simulator (`simlib.h`)
+
+Other programs (Almanac Studio) run the same simulated device inside their own window
+through the `pda_simlib` library and [`simlib.h`](simlib.h): `simlib_run()` boots the OS
+on a worker thread and hands every frame and log line to the host's callbacks;
+`simlib_pen()`, `simlib_key()`, `simlib_set_color()`, `simlib_command()` (any script
+command above, one line at a time) and `simlib_quit()` may be called from any thread.
+One device per process; `simlib_run()` can be called again to start it again.
+`tests/unit/test_simlib.c` shows the whole cycle.
+
+Layout: `hal_sim.c` is the HAL; a *front end* (`sim_front_t` in `sim.h`) shows the panel
+and turns host input into events: `front_sdl.c` (the `pda-sim` window) or `simlib.c`.
+`boot.c` holds the boot loop both share. Headless runs use no front end.
+
 ## How the simulated display works
 
 The framebuffer holds a palette index per pixel (4 bits). On flush, the simulated panel

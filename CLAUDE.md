@@ -603,9 +603,13 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
 ### Phase 14 — Almanac Studio, the app-making tool (user, 2026-11-26)
 Like GB Studio or an IDE for this device. **Qt 6, C++, Linux/Windows/macOS, its own
 repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
-- [ ] The simulator as a library (`os/`, `ui/`, `apps/`, `lua/` and a HAL that draws into
+- [x] The simulator as a library (`os/`, `ui/`, `apps/`, `lua/` and a HAL that draws into
       a buffer instead of SDL), so Studio runs apps exactly as the device does, with the
       simulator's controls (time, battery, power source, NFC/IR fakes, panels).
+      (Done 2026-11-26: `sim/simlib.h` + `pda_simlib`; the SDL window moved to
+      `sim/front_sdl.c` behind `sim_front_t`, the HAL is `sim/hal_sim.c`, the boot loop
+      `sim/boot.c`; the simulator's fakes through `simlib_command()` (script commands);
+      `tests/unit/test_simlib.c`.)
 - [ ] Projects are `.pda` packages. Form designer (drag controls, set ids and anchors,
       preview on each panel size, mono and color); Lua editor with highlighting and API
       completion; icon editor (1-bit); run, console and errors with line numbers;

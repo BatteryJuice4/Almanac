@@ -49,31 +49,6 @@ static void usage(const char *argv0)
         argv0, PDA_SIM_REF_DIR);
 }
 
-/* mkdir -p */
-static void make_dir(const char *path)
-{
-    char p[1024];
-    snprintf(p, sizeof(p), "%s", path);
-    for (char *s = strchr(p + 1, '/'); s; s = strchr(s + 1, '/')) {
-        *s = '\0';
-        mkdir(p, 0755);
-        *s = '/';
-    }
-    if (mkdir(p, 0755) != 0 && errno != EEXIST) {
-        LOG_W(TAG, "cannot create %s", path);
-    }
-}
-
-static int rm_entry(const char *path, const struct stat *st, int flag, struct FTW *ftw)
-{
-    (void)st;
-    (void)flag;
-    if (ftw->level > 0 && remove(path) != 0) {
-        LOG_W(TAG, "cannot remove %s", path);
-    }
-    return 0;
-}
-
 int main(int argc, char **argv)
 {
     static const struct option opts[] = {
@@ -192,26 +167,11 @@ int main(int argc, char **argv)
         }
     }
 
-    /* Simulated storage: internal flash and microSD map to folders. The card counts as
-     * inserted while its folder exists. */
-    char path[1024];
-    make_dir(g_sim.data_dir);
-    if (clean_data) {
-        nftw(g_sim.data_dir, rm_entry, 16, FTW_DEPTH | FTW_PHYS);
-    }
-    snprintf(path, sizeof(path), "%s/sd", g_sim.data_dir);
-    if (no_sd) {
-        nftw(path, rm_entry, 16, FTW_DEPTH | FTW_PHYS);
-        remove(path);
-    } else {
-        make_dir(path);
-    }
-    fs_posix_set_root(g_sim.data_dir);
+    sim_prepare_storage(clean_data, no_sd);
 
     lua_rt_init(); /* installed apps can be started with --app too */
     pkg_scan();
-    const os_app_t *first = apps_find(app_name);
-    if (!first) {
+    if (!apps_find(app_name)) {
         LOG_E(TAG, "unknown app '%s'", app_name);
         return 2;
     }
@@ -225,24 +185,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    do {
-        g_sim.restart = false;
-        sim_wifi_reset(); /* a restarted device starts with the radio unpowered */
-        os_init();
-        apps_setup();
-        const char *resume = os_resume(); /* woke from being off: its app and alarms */
-        if (resume && apps_find(resume)) {
-            first = apps_find(resume);
-        }
-        if (start_color) {
-            ui_theme_set_color(true); /* not saved: a command-line override */
-        }
-        os_run(first);
-        if (g_sim.restart) {
-            LOG_I(TAG, "restarting (reboot, power cut or waking up)");
-            first = os_home();
-        }
-    } while (g_sim.restart);
+    sim_run_os(app_name, start_color);
 
     int rc = 0;
     if (g_sim.screenshot_path && !sim_screenshot(g_sim.screenshot_path)) {

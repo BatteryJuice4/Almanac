@@ -758,7 +758,8 @@ static script_result_t nfc_command(int argc, char **argv)
             char title[BEAM_TITLE_MAX + 1];
             join_words(argv + 2, 1, title, sizeof(title));
             int n = join_words(argv + 3, argc - 3, text, sizeof(text));
-            int len = beam_build(beam, sizeof(beam), (beam_kind_t)kind, title, "Sam's PDA", text, n);
+            int len =
+                beam_build(beam, sizeof(beam), (beam_kind_t)kind, title, "Sam's PDA", text, n);
             nfcbeam_inbox_t in;
             if (nfc_fake_phone_read(&t) != 1 || !nfcbeam_inbox_parse(&t, &in)) {
                 fail("nfc beam: %s", "this device is not waiting for beams");
@@ -769,7 +770,8 @@ static script_result_t nfc_command(int argc, char **argv)
             ndef_w_init(&w, big, sizeof(big));
             ndef_w_mime(&w, NFCBEAM_BEAM_MIME, beam, (uint32_t)len);
             int m = ndef_w_finish(&w);
-            if (len < 0 || m < 0 || (uint32_t)len > in.max || nfc_fake_phone_write(big, (uint32_t)m) != 1) {
+            if (len < 0 || m < 0 || (uint32_t)len > in.max ||
+                nfc_fake_phone_write(big, (uint32_t)m) != 1) {
                 fail("nfc beam: %s", "this device did not take the beam");
             }
             return SCRIPT_POSTED;
@@ -1189,7 +1191,8 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_POSTED;
     }
-    if ((strcmp(cmd, "putfile") == 0 && argc >= 2) || (strcmp(cmd, "appendfile") == 0 && argc >= 3) ||
+    if ((strcmp(cmd, "putfile") == 0 && argc >= 2) ||
+        (strcmp(cmd, "appendfile") == 0 && argc >= 3) ||
         (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
         /* Change storage behind the OS's back, like a PC editing files over USB sync
          * (this works while the card is shared, as the PC's writes do).
@@ -1410,7 +1413,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     if (strcmp(cmd, "power") == 0 && (argc == 3 || argc == 4) && !strcmp(argv[1], "source")) {
         /* power source battery|usb|pad [charging|full|fault]: where power comes from; on
          * USB or the pad the battery charges (default), is full, or the charger stopped */
-        unsigned f = !strcmp(argv[2], "usb") ? HAL_PWR_USB : !strcmp(argv[2], "pad") ? HAL_PWR_WIRELESS : 0;
+        unsigned f = !strcmp(argv[2], "usb")   ? HAL_PWR_USB
+                     : !strcmp(argv[2], "pad") ? HAL_PWR_WIRELESS
+                                               : 0;
         if (!f && strcmp(argv[2], "battery")) {
             fail("power source: unknown source '%s'", argv[2]);
             return SCRIPT_CONTINUE;
@@ -1450,13 +1455,39 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "quit") == 0 && argc == 1) {
-        fclose(s_file);
+        if (s_file) {
+            fclose(s_file);
+        }
         s_file = NULL;
         return SCRIPT_DONE;
     }
 
     fail("unknown or malformed command '%s'", cmd);
     return SCRIPT_CONTINUE;
+}
+
+script_result_t script_command(const char *text, uint32_t *wait_ms)
+{
+    char line[1024];
+    snprintf(line, sizeof(line), "%s", text);
+    char *hash = strchr(line, '#');
+    if (hash) {
+        *hash = '\0';
+    }
+    char *argv[MAX_ARGS];
+    int argc = 0;
+    for (char *tok = strtok(line, " \t\r\n"); tok && argc < MAX_ARGS;
+         tok = strtok(NULL, " \t\r\n")) {
+        argv[argc++] = tok;
+    }
+    *wait_ms = 0;
+    if (argc == 0) {
+        return SCRIPT_CONTINUE;
+    }
+    if (!s_path) {
+        s_path = "(command)";
+    }
+    return run_line(argc, argv, wait_ms);
 }
 
 script_result_t script_step(uint32_t *wait_ms)

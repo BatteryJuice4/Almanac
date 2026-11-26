@@ -1,5 +1,6 @@
 /*
- * sim.h — simulator internals shared between hal_sdl.c, script.c, and main.c.
+ * sim.h — simulator internals shared between hal_sim.c, front_sdl.c, simlib.c, boot.c,
+ * script.c and main.c.
  */
 #ifndef PDA_SIM_H
 #define PDA_SIM_H
@@ -12,9 +13,9 @@
 
 typedef struct {
     bool headless;
-    float zoom; /* window scale; 0 = fit the screen (at most 2) */
-    bool true_size; /* --true-size: the panel at its real physical size */
-    float ppi;      /* --ppi: the monitor's pixels per inch (0 = ask SDL) */
+    float zoom;                  /* window scale; 0 = fit the screen (at most 2) */
+    bool true_size;              /* --true-size: the panel at its real physical size */
+    float ppi;                   /* --ppi: the monitor's pixels per inch (0 = ask SDL) */
     const hal_lcd_info_t *panel; /* --panel (sim_set_panel()); NULL = the default */
     bool verbose;
     const char *script_path;
@@ -35,9 +36,35 @@ extern sim_config_t g_sim;
 const uint32_t *sim_panel_pixels(void);
 bool sim_panel_color_mode(void);
 
-/* ---- Window (interactive mode only) ---- */
+/* ---- Front end (interactive mode): shows the panel, turns host input into events ---- */
+typedef struct {
+    void (*present)(void);      /* the panel (sim_panel_pixels) or the light changed */
+    uint64_t (*ticks_ms)(void); /* a monotonic clock */
+    /* Waits for host input for at most wait_ms (-1: until some), turning it into events
+     * (sim_post_pen, evt_post_key, ...), then returns. Runs on the OS thread. */
+    void (*wait)(int32_t wait_ms);
+    void (*wake)(void); /* any thread: ends a wait() early */
+} sim_front_t;
+extern const sim_front_t *g_front; /* NULL: headless */
+
+/* The SDL window (front_sdl.c): sets g_front. */
 bool sim_window_open(void);
 void sim_window_close(void);
+
+/* The panel's physical size and name (for --true-size). */
+void sim_panel_physical(float *w_mm, float *h_mm, const char **source);
+/* Shows the whole panel again (a window was uncovered). */
+void sim_panel_refresh(void);
+
+/* Log lines go here too when set (simlib: the embedding app). */
+extern void (*g_sim_log_hook)(int level, const char *tag, const char *msg);
+
+/* Boots the OS on `first` and runs it until it quits, restarting it for reboots and
+ * waking up (main.c, simlib.c). */
+void sim_run_os(const char *first, bool start_color);
+/* Prepares the storage folders under g_sim.data_dir (clean: empty it first; no_sd: no
+ * card) and points the file system at them. */
+void sim_prepare_storage(bool clean, bool no_sd);
 
 /* ---- Virtual clock (headless) ---- */
 void sim_advance_time(uint32_t ms);
@@ -114,6 +141,9 @@ typedef enum {
 } script_result_t;
 
 bool script_open(const char *path);
+/* Runs one script command (a line as in a script file, sim/README.md) outside any file:
+ * for an embedding app. Multi-step commands (type, phone socket) may not finish. */
+script_result_t script_command(const char *line, uint32_t *wait_ms);
 bool script_active(void);
 script_result_t script_step(uint32_t *wait_ms);
 int script_failures(void);

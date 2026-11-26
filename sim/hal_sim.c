@@ -1,11 +1,12 @@
 /*
- * hal_sdl.c — HAL implementation for the desktop simulator.
+ * hal_sim.c — HAL implementation for the desktop simulator.
  *
- * Interactive mode: SDL2 window, mouse = stylus, keyboard = buttons.
- * Headless mode: no SDL at all; a virtual clock and the input script drive everything,
- * so runs are fully deterministic.
+ * Interactive mode: a front end (sim_front_t) shows the panel and turns the host's input
+ * into events: an SDL2 window (front_sdl.c, the pda-sim program) or an embedding app
+ * (simlib.c, e.g. Almanac Studio).
+ * Headless mode: no front end at all; a virtual clock and the input script drive
+ * everything, so runs are fully deterministic.
  */
-#include <SDL.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -77,6 +78,13 @@ const char *sim_panel_names(void)
     return "ls044 (4.4\" mono, the default), jdi027 (2.7\" color)";
 }
 
+void sim_panel_physical(float *w_mm, float *h_mm, const char **source)
+{
+    *w_mm = cur_panel()->w_mm;
+    *h_mm = cur_panel()->h_mm;
+    *source = cur_panel()->source;
+}
+
 const hal_lcd_info_t *hal_lcd_info(void)
 {
     return &cur_panel()->info;
@@ -87,12 +95,8 @@ const hal_lcd_info_t *hal_lcd_info(void)
 static bool s_panel_color;
 static bool s_panel_changed;
 
-/* ---- Window ---------------------------------------------------------------------------- */
-
-static SDL_Window *s_window;
-static SDL_Renderer *s_renderer;
-static SDL_Texture *s_texture;
-static Uint32 s_wake_event_type;
+const sim_front_t *g_front; /* NULL: headless */
+void (*g_sim_log_hook)(int level, const char *tag, const char *msg);
 static unsigned s_power;        /* HAL_PWR_* (script: power source) */
 static int s_battery_mv = 3900; /* script: power battery; about 70 % */
 static unsigned s_power_before; /* while off: what it was, to see power arrive */
@@ -161,10 +165,10 @@ void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
 
 uint64_t hal_time_ms(void)
 {
-    if (g_sim.headless) {
+    if (g_sim.headless || !g_front) {
         return s_virtual_ms;
     }
-    return SDL_GetTicks64();
+    return g_front->ticks_ms();
 }
 
 void sim_advance_time(uint32_t ms)
@@ -265,6 +269,12 @@ void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list a
     if (level == HAL_LOG_DEBUG && !g_sim.verbose) {
         return;
     }
+    if (g_sim_log_hook) {
+        char msg[512];
+        vsnprintf(msg, sizeof(msg), fmt, ap);
+        g_sim_log_hook((int)level, tag, msg);
+        return;
+    }
     fprintf(stderr, "[%8llu] %c %s: ", (unsigned long long)hal_time_ms(), lv[level], tag);
     vfprintf(stderr, fmt, ap);
     fputc('\n', stderr);
@@ -289,120 +299,19 @@ static void power_log(const char *what, const char *reason)
     LOG_D("pwr", "%s %s", what, reason ? reason : "");
 }
 
-/* ---- Window ---------------------------------------------------------------------------- */
-
-static void update_title(void)
-{
-    if (!s_window) {
-        return;
-    }
-    char title[96];
-    snprintf(title, sizeof(title), "Almanac sim — %s — light %d%%",
-             s_panel_color ? "color" : "mono", s_light);
-    SDL_SetWindowTitle(s_window, title);
-}
-
-/* Physical sizes: s_panels[] above (confirm with each panel's own datasheet). */
-#define PANEL_PPI  (25400.0f / cur_panel()->info.pitch_um)
-#define PANEL_W_MM (cur_panel()->w_mm)
-#define PANEL_H_MM (cur_panel()->h_mm)
-
-static float true_size_zoom(void)
-{
-    float ppi = g_sim.ppi;
-    const char *from = "--ppi";
-    if (ppi <= 0) {
-        float d = 0, h = 0, v = 0;
-        if (SDL_GetDisplayDPI(0, &d, &h, &v) == 0 && v >= 50 && v <= 600) {
-            ppi = v;
-            from = "SDL (often wrong: pass --ppi)";
-        } else {
-            ppi = 96;
-            from = "a guess (pass --ppi)";
-        }
-    }
-    float zoom = ppi / PANEL_PPI;
-    LOG_I(TAG, "true size: monitor %.0f ppi from %s, zoom %.3f", ppi, from, zoom);
-    LOG_I(TAG, "panel: %s", cur_panel()->source);
-    LOG_I(TAG, "the panel should measure %.1f mm wide x %.1f mm tall; hold a ruler to it",
-          PANEL_W_MM, PANEL_H_MM);
-    return zoom;
-}
-
-bool sim_window_open(void)
-{
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
-        LOG_E(TAG, "SDL_Init: %s", SDL_GetError());
-        return false;
-    }
-    float zoom = g_sim.zoom;
-    if (g_sim.true_size) {
-        zoom = true_size_zoom();
-    } else if (zoom <= 0) { /* fit: 2x if it fits, else as large as the screen's usable height allows */
-        SDL_Rect r;
-        zoom = 2;
-        if (SDL_GetDisplayUsableBounds(0, &r) == 0) {
-            float fit = (r.h - 60) / (float)PANEL_H; /* room for the title bar */
-            zoom = fit < zoom ? (fit < 1 ? 1 : fit) : zoom;
-        }
-    }
-    /* Resizable: the panel image scales to the window (SDL_RenderSetLogicalSize), and mouse
-     * positions are mapped back to panel pixels. */
-    /* True size: a fixed window (tiling window managers float it rather than stretch it),
-     * smoothed, since the panel's pixels may be smaller than the monitor's. */
-    if (g_sim.true_size) {
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-    }
-    s_window = SDL_CreateWindow("Almanac sim", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                (int)(PANEL_W * zoom + 0.5f), (int)(PANEL_H * zoom + 0.5f),
-                                g_sim.true_size ? 0 : SDL_WINDOW_RESIZABLE);
-    if (!s_window) {
-        LOG_E(TAG, "SDL_CreateWindow: %s", SDL_GetError());
-        return false;
-    }
-    s_renderer = SDL_CreateRenderer(s_window, -1, 0);
-    if (!s_renderer) {
-        LOG_E(TAG, "SDL_CreateRenderer: %s", SDL_GetError());
-        return false;
-    }
-    SDL_RenderSetLogicalSize(s_renderer, PANEL_W, PANEL_H);
-    s_texture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING,
-                                  PANEL_W, PANEL_H);
-    s_wake_event_type = SDL_RegisterEvents(1);
-    update_title();
-    return true;
-}
-
-void sim_window_close(void)
-{
-    if (s_texture) {
-        SDL_DestroyTexture(s_texture);
-    }
-    if (s_renderer) {
-        SDL_DestroyRenderer(s_renderer);
-    }
-    if (s_window) {
-        SDL_DestroyWindow(s_window);
-    }
-    s_texture = NULL;
-    s_renderer = NULL;
-    s_window = NULL;
-    if (!g_sim.headless) {
-        SDL_Quit();
-    }
-}
-
 static void window_present(void)
 {
-    if (!s_window || !s_panel_changed) {
+    if (!g_front || !s_panel_changed) {
         return;
     }
-    SDL_UpdateTexture(s_texture, NULL, s_panel, PANEL_W * (int)sizeof(uint32_t));
-    SDL_RenderClear(s_renderer);
-    SDL_RenderCopy(s_renderer, s_texture, NULL, NULL);
-    SDL_RenderPresent(s_renderer);
     s_panel_changed = false;
-    update_title();
+    g_front->present();
+}
+
+void sim_panel_refresh(void)
+{
+    s_panel_changed = true;
+    window_present();
 }
 
 int hal_wheel_level(void)
@@ -428,7 +337,9 @@ void hal_light_set(int pct)
     if (pct != s_light) {
         s_light = pct;
         LOG_I(TAG, "light %d%%", pct);
-        update_title();
+        if (g_front) {
+            g_front->present(); /* shows the light (the SDL window's title) */
+        }
     }
 }
 
@@ -446,140 +357,6 @@ bool sim_screenshot(const char *path)
         LOG_E(TAG, "screenshot failed: %s", path);
     }
     return ok;
-}
-
-/* ---- Input translation (interactive) --------------------------------------------------- */
-
-static bool s_mouse_down;
-static int s_last_x = -1, s_last_y = -1;
-
-static void mouse_to_screen(int wx, int wy, int *x, int *y)
-{
-    /* Window coordinates -> panel pixels; SDL_RenderSetLogicalSize already maps mouse
-     * coordinates to the logical size. */
-    *x = wx < 0 ? 0 : (wx >= PANEL_W ? PANEL_W - 1 : wx);
-    *y = wy < 0 ? 0 : (wy >= PANEL_H ? PANEL_H - 1 : wy);
-}
-
-static evt_key_t map_key(SDL_Keycode k)
-{
-    switch (k) {
-    case SDLK_p:
-        return KEY_POWER;
-    case SDLK_1:
-        return KEY_APP1;
-    case SDLK_2:
-        return KEY_APP2;
-    case SDLK_3:
-        return KEY_APP3;
-    case SDLK_4:
-        return KEY_APP4;
-    case SDLK_UP:
-        return KEY_UP;
-    case SDLK_DOWN:
-        return KEY_DOWN;
-    case SDLK_LEFT:
-        return KEY_LEFT;
-    case SDLK_RIGHT:
-        return KEY_RIGHT;
-    case SDLK_h:
-        return KEY_HOME;
-    case SDLK_TAB:
-        return KEY_MENU;
-    case SDLK_c:
-        return KEY_CALC;
-    case SDLK_f:
-        return KEY_FIND;
-    default:
-        return KEY_NONE;
-    }
-}
-
-/* Returns true if an OS event was posted. */
-static bool handle_sdl_event(const SDL_Event *ev)
-{
-    int x, y;
-    switch (ev->type) {
-    case SDL_QUIT:
-        os_quit();
-        return true;
-    case SDL_MOUSEBUTTONDOWN:
-        if (ev->button.button != SDL_BUTTON_LEFT) {
-            return false;
-        }
-        mouse_to_screen(ev->button.x, ev->button.y, &x, &y);
-        s_mouse_down = true;
-        s_last_x = x;
-        s_last_y = y;
-        return sim_post_pen(EVT_PEN_DOWN, x, y);
-    case SDL_MOUSEMOTION:
-        if (!s_mouse_down) {
-            return false;
-        }
-        mouse_to_screen(ev->motion.x, ev->motion.y, &x, &y);
-        if (x == s_last_x && y == s_last_y) {
-            return false;
-        }
-        s_last_x = x;
-        s_last_y = y;
-        return sim_post_pen(EVT_PEN_MOVE, x, y);
-    case SDL_MOUSEBUTTONUP:
-        if (ev->button.button != SDL_BUTTON_LEFT || !s_mouse_down) {
-            return false;
-        }
-        mouse_to_screen(ev->button.x, ev->button.y, &x, &y);
-        s_mouse_down = false;
-        return sim_post_pen(EVT_PEN_UP, x, y);
-    case SDL_MOUSEWHEEL:
-        sim_set_wheel((s_wheel < 0 ? 0 : s_wheel) + ev->wheel.y * 5);
-        return true;
-    case SDL_KEYDOWN:
-    case SDL_KEYUP: {
-        SDL_Keycode k = ev->key.keysym.sym;
-        bool down = ev->type == SDL_KEYDOWN;
-        if (down && k == SDLK_ESCAPE) {
-            os_quit();
-            return true;
-        }
-        if (down && (k == SDLK_m || k == SDLK_F2)) {
-            ui_theme_set_color(!ui_theme_is_color());
-            return evt_post_simple(EVT_NIL); /* let the loop flush */
-        }
-        if (down && (k == SDLK_PLUS || k == SDLK_EQUALS || k == SDLK_KP_PLUS)) {
-            sim_set_wheel((s_wheel < 0 ? 0 : s_wheel) + 5);
-            return true;
-        }
-        if (down && (k == SDLK_MINUS || k == SDLK_KP_MINUS)) {
-            sim_set_wheel(s_wheel <= 0 ? 0 : s_wheel - 5);
-            return true;
-        }
-        if (down && k == SDLK_F5) { /* a remote's button pressed at the IR receiver */
-            static uint32_t sample = 0x20DF10EFu;
-            hal_ir_code_t c;
-            ir_nec_encode(sample, &c);
-            sample += 0x00010001u;
-            sim_ir_receive(&c);
-            return false;
-        }
-        if (down && k == SDLK_F12) {
-            sim_screenshot(g_sim.screenshot_path ? g_sim.screenshot_path : "screenshot.png");
-            return false;
-        }
-        evt_key_t key = map_key(k);
-        if (key == KEY_NONE || ev->key.repeat) {
-            return false;
-        }
-        return evt_post_key(down ? EVT_KEY_DOWN : EVT_KEY_UP, key);
-    }
-    case SDL_WINDOWEVENT:
-        if (ev->window.event == SDL_WINDOWEVENT_EXPOSED) {
-            s_panel_changed = true;
-            window_present();
-        }
-        return false;
-    default:
-        return false;
-    }
 }
 
 /* ---- Event wait (the simulated "sleep") ------------------------------------------------ */
@@ -678,16 +455,7 @@ static void wait_interactive(int32_t timeout_ms)
             }
         }
 
-        SDL_Event ev;
-        int got = wait < 0 ? SDL_WaitEvent(&ev) : SDL_WaitEventTimeout(&ev, wait);
-        if (!got) {
-            continue; /* timeout: re-check script / OS timeout */
-        }
-        do {
-            if (ev.type != s_wake_event_type) {
-                handle_sdl_event(&ev);
-            }
-        } while (SDL_PollEvent(&ev));
+        g_front->wait(wait); /* host input becomes events; then re-check */
     }
 }
 
@@ -845,12 +613,9 @@ uint32_t hal_random(void)
 
 void hal_signal_event(void)
 {
-    /* Wakes SDL_WaitEvent if an event is posted from another thread. */
-    if (s_window && s_wake_event_type != (Uint32)-1) {
-        SDL_Event ev;
-        memset(&ev, 0, sizeof(ev));
-        ev.type = s_wake_event_type;
-        SDL_PushEvent(&ev);
+    /* Ends the front end's wait if an event is posted from another thread. */
+    if (g_front && g_front->wake) {
+        g_front->wake();
     }
 }
 

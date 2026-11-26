@@ -30,9 +30,12 @@ target_compile_definitions(pda_shared PUBLIC HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_H
 target_link_libraries(pda_shared PUBLIC m)
 target_compile_definitions(pda_shared PUBLIC ${PDA_SHARED_DEFINITIONS})
 
-add_executable(pda-sim
-    main.c
-    hal_sdl.c
+# The simulated device without a window: the HAL, scripts, the fake radios and modules,
+# booting. pda-sim adds the SDL window; pda_simlib lets another program (Almanac Studio)
+# embed it (simlib.h).
+add_library(pda_simcore STATIC
+    hal_sim.c
+    boot.c
     script.c
     png_io.c
     fs_posix.c
@@ -40,11 +43,24 @@ add_executable(pda-sim
     nfc_fake.c
     irda_fake.c
 )
-target_include_directories(pda-sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_options(pda-sim PRIVATE ${PDA_WARNINGS})
-target_compile_definitions(pda-sim PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref"
+target_include_directories(pda_simcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(pda_simcore PRIVATE ${PDA_WARNINGS})
+target_compile_definitions(pda_simcore PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref"
     PDA_SIM_ROOT_DIR="${PDA_ROOT}")
-target_link_libraries(pda-sim PRIVATE pda_shared PkgConfig::SDL2 PkgConfig::PNG Threads::Threads)
+target_link_libraries(pda_simcore PUBLIC pda_shared PkgConfig::PNG Threads::Threads)
+
+add_executable(pda-sim main.c front_sdl.c)
+target_compile_options(pda-sim PRIVATE ${PDA_WARNINGS})
+target_compile_definitions(pda-sim PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref")
+target_link_libraries(pda-sim PRIVATE pda_simcore PkgConfig::SDL2)
+
+# The simulator as a library for embedding programs (simlib.h; Almanac Studio).
+add_library(pda_simlib STATIC simlib.c)
+target_compile_options(pda_simlib PRIVATE ${PDA_WARNINGS})
+target_link_libraries(pda_simlib PUBLIC pda_simcore)
+add_executable(test_simlib ${PDA_ROOT}/tests/unit/test_simlib.c)
+target_compile_options(test_simlib PRIVATE ${PDA_WARNINGS})
+target_link_libraries(test_simlib PRIVATE pda_simlib)
 
 # ---- Tests -------------------------------------------------------------------------------
 enable_testing()
@@ -77,6 +93,7 @@ target_include_directories(test_tsc2007 PRIVATE ${PDA_ROOT}/third_party/tsc2007-
 target_sources(test_tca8418 PRIVATE ${PDA_ROOT}/third_party/tca8418-driver/src/tca8418.c)
 target_include_directories(test_tca8418 PRIVATE ${PDA_ROOT}/third_party/tca8418-driver/include)
 target_link_libraries(test_lua PRIVATE Threads::Threads)
+add_test(NAME unit.test_simlib COMMAND test_simlib ${CMAKE_CURRENT_BINARY_DIR}/unit-data/test_simlib)
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).
 find_package(Python3 COMPONENTS Interpreter)
