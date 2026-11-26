@@ -615,9 +615,10 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       Lua editor with highlighting and `pda.*` completion, Run / Restart / Stop on the
       embedded device with a syntax check first, console with clickable errors (file and
       line), simulator commands, panel and color, erase the device; tests run Tally and a
-      failing app. Still to do from this item: form designer (drag controls, set ids and anchors,
-      preview on each panel size, mono and color); icon editor (1-bit); manifest editor;
-      package and install to the card (shared code with Almanac Desktop's app install).
+      failing app. Then (2026-11-26) icon editor, App Details (manifest), Check Package
+      (the device's package rules) and Install to Card. Still to do from this item: form
+      designer (drag controls, set ids and anchors, preview on each panel size, mono and
+      color).
       A forms file format, if the designer needs one, is a file format change: ask first.
 - [ ] Later: breakpoints (Lua debug hooks), C/Rust project templates with their
       toolchains (Phase 10), the docs from Phase 13 built in.
