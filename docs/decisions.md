@@ -1404,3 +1404,22 @@ IDE-like tool, and Rust apps. Choices (user):
 - **Rust:** native ARM first (no_std, `pda-sys` from `pda.h` + a safe `pda` crate,
   position-independent apps loaded into PSRAM); WebAssembly stays a later option.
   CLAUDE.md Phase 10.
+
+## 2026-11-26 — Almanac Studio's first version (Phase 14)
+
+- **Where:** `../Almanac-Studio`, its own repo (no remote yet), the OS as the submodule
+  `os/` (pinned; not recursive). Qt 6 Widgets (Core, Gui, Widgets; Test for its tests),
+  C++17, the same Qt modules as Almanac Desktop, so `docs/third-party.md` only gained
+  the name.
+- **Apps run on the device's own code:** Studio links `sim/simlib.h` (`pda_simlib`'s
+  sources from `sim/simlib.cmake`) with `firmware/shared.cmake`, on a worker thread;
+  syntax checks use the device's Lua (`luaL_loadbufferx`, text only, chunk names
+  `<id>/<file>` as on the device, so errors give file and line).
+- **Projects are plain `.pda` packages**; nothing Studio-specific is stored in them.
+  Run copies the package into the simulated card's `PDA/apps/` (the app's
+  `PDA/appdata/` is kept), as a USB copy would. The simulated device lives in Studio's
+  own data folder and keeps its data between runs (Device ▸ Erase starts it fresh).
+- **Completion** lists the `pda.*` names read from `firmware/lua/lua_pda.c` at configure
+  time, so it follows the API without a second list.
+- Not yet: form designer (needs a forms format: ask first), icon and manifest editors,
+  package and install to a real card, breakpoints, Windows/macOS.

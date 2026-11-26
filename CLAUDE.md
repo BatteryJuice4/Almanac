@@ -610,9 +610,13 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       `sim/front_sdl.c` behind `sim_front_t`, the HAL is `sim/hal_sim.c`, the boot loop
       `sim/boot.c`; the simulator's fakes through `simlib_command()` (script commands);
       `tests/unit/test_simlib.c`.)
-- [ ] Projects are `.pda` packages. Form designer (drag controls, set ids and anchors,
-      preview on each panel size, mono and color); Lua editor with highlighting and API
-      completion; icon editor (1-bit); run, console and errors with line numbers;
+- [ ] **First version done 2026-11-26** (`../Almanac-Studio`, its CLAUDE.md and README;
+      `docs/decisions.md`): projects as `.pda` packages (template, open, SDK examples),
+      Lua editor with highlighting and `pda.*` completion, Run / Restart / Stop on the
+      embedded device with a syntax check first, console with clickable errors (file and
+      line), simulator commands, panel and color, erase the device; tests run Tally and a
+      failing app. Still to do from this item: form designer (drag controls, set ids and anchors,
+      preview on each panel size, mono and color); icon editor (1-bit); manifest editor;
       package and install to the card (shared code with Almanac Desktop's app install).
       A forms file format, if the designer needs one, is a file format change: ask first.
 - [ ] Later: breakpoints (Lua debug hooks), C/Rust project templates with their
