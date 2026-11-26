@@ -425,7 +425,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       `tests/unit/test_light.c`) and posts `EVT_WHEEL`; `os/light.c` sets the front light
       (`hal_light_set`, PWM on GP31, duty = level²), saves `light.level`, turns it off with
       the device; sim `wheel PCT|none`, `light is PCT`, `tests/ui/light.txt`. Front-light
-      driver not chosen yet (§8 item 2). Untested on hardware.)
+      driver not chosen yet (§8 "Display lighting"). Untested on hardware.)
 - [ ] FreeRTOS running, event queue delivering touch/key events.
 - **Done when:** a test app shows touch coordinates, button names, time, and battery % on
   the real display.

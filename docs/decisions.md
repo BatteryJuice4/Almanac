@@ -1276,7 +1276,7 @@ From TI's BQ25185 datasheet (SLUSF65B, Table 6-2) and the TCA8418's (SCPS215G 8.
   1.2 % hysteresis so a wheel between two levels does not flicker.
 - **Light:** PWM at 25 kHz (inaudible), duty = level² so the steps look even; 0 drives
   the pin low. Polarity and frequency are provisional until the front-light driver is
-  chosen (§8 item 2).
+  chosen (§8 "Display lighting").
 - **Schematic note:** the wheel's top must be fed from 3V3 through the sense switch
   (the ADC's reference), not from the battery, so the reading is a fraction of the
   supply; up to 10 nF on the wiper is fine (2 ms settle).
