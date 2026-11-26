@@ -11,6 +11,7 @@ endif()
 
 get_filename_component(PDA_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
 include(${PDA_ROOT}/firmware/shared.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/simlib.cmake)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
@@ -24,25 +25,15 @@ set(PDA_WARNINGS -Wall -Wextra -Wshadow -Wno-unused-parameter
 add_library(pda_shared STATIC ${PDA_SHARED_SOURCES})
 target_include_directories(pda_shared PUBLIC ${PDA_SHARED_INCLUDE_DIRS})
 target_compile_options(pda_shared PRIVATE ${PDA_WARNINGS} -Werror)
-target_compile_definitions(pda_shared PUBLIC PDA_FAT_MKFS) # host only: format disk images
-# The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
-target_compile_definitions(pda_shared PUBLIC HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)
+# Host only: format disk images; the simulator's biggest panel (simlib.cmake).
+target_compile_definitions(pda_shared PUBLIC ${PDA_SIMLIB_DEFINITIONS})
 target_link_libraries(pda_shared PUBLIC m)
 target_compile_definitions(pda_shared PUBLIC ${PDA_SHARED_DEFINITIONS})
 
 # The simulated device without a window: the HAL, scripts, the fake radios and modules,
 # booting. pda-sim adds the SDL window; pda_simlib lets another program (Almanac Studio)
 # embed it (simlib.h).
-add_library(pda_simcore STATIC
-    hal_sim.c
-    boot.c
-    script.c
-    png_io.c
-    fs_posix.c
-    mesh_fake.c
-    nfc_fake.c
-    irda_fake.c
-)
+add_library(pda_simcore STATIC ${PDA_SIMCORE_SOURCES})
 target_include_directories(pda_simcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(pda_simcore PRIVATE ${PDA_WARNINGS})
 target_compile_definitions(pda_simcore PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref"

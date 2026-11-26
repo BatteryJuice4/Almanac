@@ -1,0 +1,22 @@
+# simlib.cmake — the simulator as a library (simlib.h), for programs that embed it
+# (Almanac Studio) and for sim/CMakeLists.txt. Include firmware/shared.cmake first.
+# Needs libpng and threads; no SDL.
+#
+#   PDA_SIMLIB_SOURCES       the simulated device: HAL, scripts, fakes, boot, simlib.c
+#   PDA_SIMLIB_INCLUDE_DIRS  (with PDA_SHARED_INCLUDE_DIRS)
+#   PDA_SIMLIB_DEFINITIONS   (with PDA_SHARED_DEFINITIONS): the largest panel, FAT mkfs
+set(PDA_SIMLIB_DIR ${CMAKE_CURRENT_LIST_DIR})
+set(PDA_SIMCORE_SOURCES
+    ${PDA_SIMLIB_DIR}/hal_sim.c
+    ${PDA_SIMLIB_DIR}/boot.c
+    ${PDA_SIMLIB_DIR}/script.c
+    ${PDA_SIMLIB_DIR}/png_io.c
+    ${PDA_SIMLIB_DIR}/fs_posix.c
+    ${PDA_SIMLIB_DIR}/mesh_fake.c
+    ${PDA_SIMLIB_DIR}/nfc_fake.c
+    ${PDA_SIMLIB_DIR}/irda_fake.c
+)
+set(PDA_SIMLIB_SOURCES ${PDA_SIMCORE_SOURCES} ${PDA_SIMLIB_DIR}/simlib.c)
+set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR})
+# The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
+set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)
