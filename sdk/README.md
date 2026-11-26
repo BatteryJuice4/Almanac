@@ -22,13 +22,17 @@ An app is a folder named `<id>.pda`:
 
 ```
 hello.pda/
-  main.lua        the app (required)
+  main.lua        the app (required, unless the app is native)
   manifest.json   name, version, API (required)
   icon.pbm        launcher icon (optional)
   ui.lua ...      modules for require(), other read-only files
 ```
 
 - `id`: 1–24 characters of `a-z`, `0-9`, `-`, `_`. It names the app's data folder too.
+- A **native app** (C or Rust; `include/pda_native.h`, the guide's "Native apps" chapter)
+  has `"native": "app.bin"` in its manifest (a file name of 5–15 characters ending in
+  `.bin`) instead of `main.lua`: `app.bin` runs on the device, `app.so` (the same name
+  with `.so`) in the simulator.
 - `manifest.json`:
   ```json
   {"name": "Hello", "version": "1.0", "api": 1, "author": "You"}
@@ -270,6 +274,9 @@ keep anything that matters in files.
 callback. Revision 3's controls are `PDA_CTL_REPEAT` .. `PDA_CTL_BITMAP` with
 `pda_ctl_set_range`, `pda_ctl_set_date` / `get_date`, `pda_ctl_table` (a cell callback),
 `pda_ctl_gadget` (a draw callback), `pda_ctl_link_scroll`, `pda_ctl_set_bitmap` and
-`pda_ctl_set_tab`. Native app loading is a later phase; the header is what the Lua bindings
-use today. `PDA_API_VERSION` changes only when something incompatible changes;
-additions bump `PDA_API_REVISION`.
+`pda_ctl_set_tab`. Revision 4 adds memory for native apps: `pda_malloc`, `pda_realloc`
+and `pda_free` (zeroed, 8-byte aligned blocks, all released when the app stops).
+Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
+reach these functions through a table the system passes in; `sdk/native/` has the build
+files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something
+incompatible changes; additions bump `PDA_API_REVISION`.

@@ -574,15 +574,28 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
 - When this needs `pda.h` v2 anyway, add the app's categories to `pda_app_t` too (agreed
   with the user 2026-11-24); until then native apps, like Lua apps, declare them in
   their manifest.
-- [ ] Native loader: position-independent Cortex-M33 code in a `.pda` package
-      (`app.bin` + manifest), loaded into PSRAM and run through `pda.h` only (relocation
-      table, entry `pda_app_t`, API version check). The simulator loads the same app
-      built for the host as a shared library.
-- [ ] **Rust:** `no_std` on `thumbv8m.main-none-eabihf`; a `pda-sys` crate generated from
-      `pda.h` (bindgen), a safe `pda` crate on top (controls, events, drawing, files), a
-      template and an example app; built for the host too, for the simulator. Its own
-      repo when started (like the card apps, `docs/decisions.md` 2026-11-24).
-- [ ] C template and example. WebAssembly (e.g. WAMR) stays a later option.
+- [x] Native loader (2026-11-26, user's choices: a flat binary + function table, and
+      `pda_malloc` in pda.h revision 4; `docs/decisions.md`): `app.bin` (`pda_native.h`:
+      the image linked at address 0 with `--emit-relocs`, fixups for address words and
+      Thumb MOVT, 64 KB load alignment when MOVT is used) loaded into the app heap
+      (`os/native_bin.c`, `os/native_rt.c`, `board/native_pico.c`, untested on hardware);
+      the function table generated from pda.h in the append-only order of
+      `sdk/native/pda_api.list` (`tools/pdaapi.py`); the simulator dlopens a private copy
+      of `app.so` (the same source for the PC). Build: `sdk/native/pda_app.cmake`,
+      `pda_app.ld`, `tools/mkpdabin.py`, `tools/pdabuild.sh`.
+- [x] **Rust** (2026-11-26): the Almanac Rust SDK, its own repo `../Almanac-Rust` (os/ as
+      a submodule): `pda-sys` (bindgen types + the table), the safe `pda` crate (App
+      trait, `pda::app!`, controls, files...; pda_malloc allocator and a panic handler on
+      the device, caught panics in the simulator), `cargo-pda` (`build --sim|--device`,
+      `new`), Tally in Rust matching the Lua Tally's pictures (`tests/run.sh`). rustup is
+      in `~/.rustup` / `~/.cargo` (the distribution's `/usr/bin/cargo` has no device
+      target).
+- [x] C template and example (2026-11-26): `sdk/templates/c`, `sdk/examples/tally-c.pda`
+      (`tests/ui/tallyc.txt`: the same pictures as the Lua Tally). Almanac Studio makes
+      and builds C and Rust projects (Phase 14). WebAssembly (e.g. WAMR) stays a later
+      option.
+- Native apps on the device: untested until the board arrives (XIP/PSRAM execution, the
+      cache after loading code, the FPU; `board/native_pico.c`).
 
 ### Phase 13 — Developer documentation (user, 2026-11-26)
 - [ ] A doc site in `sdk/docs/` (Markdown built with mdBook, a build tool only): getting
@@ -592,8 +605,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       but original), packaging and installing, native C/Rust apps when Phase 10 lands.
       `sdk/README.md` stays the API reference it links to.
       (**Started 2026-11-26:** "Making Apps for Almanac", `sdk/docs/` (its README has the
-      rules), all chapters above written in a first version, the native chapter as a
-      plan; code quoted from tested examples by mdBook anchors (new tutorial app
+      rules), all chapters above written in a first version (the native chapter rewritten
+      when native apps landed, 2026-11-26); code quoted from tested examples by mdBook anchors (new tutorial app
       `sdk/examples/tally.pda`, `tests/ui/tally.txt`; Controls example gained a Basics
       tab); screenshots cropped from test references by `tools/docimages.py`
       (`sdk/docs/images.txt`, ctest `docs.images`); build `tools/docs.sh`. Builds clean
@@ -627,7 +640,9 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       Markdown itself, so keep `sdk/docs/README.md`'s conventions or update Studio's
       `guide.cpp` with them.
       A forms file format, if the designer needs one, is a file format change: ask first.
-- [ ] Later: C/Rust project templates with their toolchains (Phase 10).
+- [x] C and Rust projects (2026-11-26, Phase 10): File ▸ New Project ▸ Language, Run builds
+      with `tools/pdabuild.sh` first (errors open at their line), Install to Card builds
+      `app.bin` and installs only what the device needs.
 
 ### Phase 4c — OS gaps (simulator first)
 - [x] **Find**: the Find soft button searches memos, contacts, events and to-dos (and

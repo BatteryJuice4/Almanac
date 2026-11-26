@@ -1,6 +1,7 @@
 /* Tally in C: the tutorial's app (sdk/examples/tally.pda) as a native app. It draws the
  * same screens as the Lua version (tests/ui/tallyc.txt checks them against the same
- * pictures), so the two can be read side by side. */
+ * pictures), so the two can be read side by side. sdk/docs/src/native.md quotes the parts
+ * between the ANCHOR lines: keep them when editing. */
 #include "pda_native.h"
 
 enum { ID_PLUS = 1, ID_MINUS = 2, ID_WHAT = 3 };
@@ -63,6 +64,7 @@ static void draw(void)
              PDA_ROLE_TEXT);
 }
 
+/* ANCHOR: start */
 static void start(void)
 {
     int what = load();
@@ -77,6 +79,7 @@ static void start(void)
     pda_menu_add("Options", MENU_RESET, "Reset", 'R');
     pda_menu_add("Options", MENU_ABOUT, "About Tally", 0);
 }
+/* ANCHOR_END: start */
 
 static void control(int id)
 {
@@ -88,6 +91,7 @@ static void control(int id)
     draw();
 }
 
+/* ANCHOR: event */
 static void event(const pda_event_t *e)
 {
     switch (e->type) {
@@ -104,6 +108,7 @@ static void event(const pda_event_t *e)
             control(ID_MINUS);
         }
         break;
+    /* ANCHOR_END: event */
     case PDA_EVT_MENU:
         if (e->id == MENU_RESET) {
             if (pda_alert(PDA_ALERT_CONFIRM, "Reset", "Set the count back to 0?", "Reset|Cancel") ==
@@ -137,4 +142,6 @@ static void stop(void)
     pda_file_write("tally.txt", buf, n);
 }
 
+/* ANCHOR: app */
 PDA_APP(start, event, stop);
+/* ANCHOR_END: app */

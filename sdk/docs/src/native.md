@@ -1,27 +1,161 @@
 # Native apps (C and Rust)
 
-> **Coming later.** Native apps aren't supported yet. This page says what's planned so
-> you can plan too.
+Lua is the quickest way to write an Almanac app, and fast enough for most. For heavier
+work (an emulator, an image decoder, a busy game) an app can be **native**: compiled for
+the device's processor (an Arm Cortex-M33), in C or in Rust.
 
-Lua is the way to write Almanac apps today, and it's quick enough for most of them. For
-heavier work (an emulator, an image decoder, a game with a lot going on) native apps are
-planned:
+Native apps use **the same API** as Lua apps: the C header `sdk/include/pda.h`, which the
+Lua functions in this book are built on. Everything else in this book carries over: the
+events, the controls, the files and the design guidelines.
 
-- **Rust first**, then C. A native app is compiled for the device's processor (Arm
-  Cortex-M33) into position-independent code, shipped in a `.pda` package like a Lua app
-  (`app.bin` plus the manifest), and loaded into memory when it starts.
-- Native apps use **the same API** as Lua apps: the C header `sdk/include/pda.h`, which
-  the Lua functions in this book are built on. Rust apps will get a `pda` crate with a
-  safe interface over it.
-- The simulator will run the same app built for your computer, so you can debug it with
-  ordinary tools.
+> Native apps run in the simulator and in Almanac Studio today. On the device they are
+> **untested until the hardware arrives**.
 
-Everything you learn in this book carries over: the events, the controls, the files and
-the design guidelines are the same.
+## What a native app is
 
-## The C API today
+A native app is a package like any other (`<id>.pda` with `manifest.json` and
+`icon.pbm`), with its sources, and the manifest says where its code is:
 
-`sdk/include/pda.h` is already complete and frozen at version 1; the Lua module calls it.
-Reading it is the best preview of native apps: `pda_ctl_add`, `pda_text`,
-`pda_file_write` and the rest map one to one onto the Lua functions, and events arrive as
-`pda_event_t`.
+```json
+{
+  "name": "Tally (C)",
+  "version": "1.0",
+  "api": 1,
+  "native": "app.bin"
+}
+```
+
+Building it makes two files:
+
+- `app.bin` for the device: the code, loaded into the app's memory when the app starts.
+- `app.so` for the simulator and Studio: the same source built for your computer, so
+  you can debug it with ordinary tools.
+
+Only those, the manifest, the icon and any data files go onto the card: the sources and
+build folders stay on your computer (Studio's Install to Card and `tools/pdabuild.sh`
+take care of it).
+
+A native app is trusted code: unlike a Lua app it has no sandbox and no time limit, and a
+crash can take the device down with it. Test in the simulator first.
+
+## Making one
+
+**In Almanac Studio:** File ▸ New Project, Language C or Rust. Run (F5) builds the app
+and starts it; compiler errors show in the console and open at their line. Install to
+Card builds `app.bin` for the device.
+
+**By hand:**
+
+- C: copy `sdk/templates/c` to `<id>.pda`, then `tools/pdabuild.sh <id>.pda` builds
+  both files (CMake; the device build needs the Arm GNU toolchain, `arm-none-eabi-gcc`).
+- Rust: install the Almanac Rust SDK (its own repository, with `rustup target add
+  thumbv8m.main-none-eabihf`), then `cargo pda new "My App"` and
+  `cargo pda build` in the new folder.
+
+## A C app
+
+Here is Tally from [the tutorial](tutorial.md) in C (`sdk/examples/tally-c.pda`; the
+tests check that it draws exactly what the Lua version draws). An app is three functions
+the system calls, named in `PDA_APP`:
+
+```c
+{{#include ../../examples/tally-c.pda/src/main.c:app}}
+```
+
+`start` sets up the form, as `app.start` does in Lua:
+
+```c
+{{#include ../../examples/tally-c.pda/src/main.c:start}}
+```
+
+Then every event comes to `event` as a `pda_event_t`. After `start`, and whenever the
+theme changes, the system draws the form (title and controls) and sends
+`PDA_EVT_REDRAW`: that is where your own drawing goes (in Lua it's `app.draw`).
+
+```c
+{{#include ../../examples/tally-c.pda/src/main.c:event}}
+    ...
+```
+
+`stop` saves, as `app.stop` does. The Lua functions map one to one onto pda.h:
+`pda.button{...}` is `pda_ctl_add(id, PDA_CTL_BUTTON, ...)`, `pda.text` is `pda_text`,
+`pda.write` is `pda_file_write`, and so on; the reference's names say which.
+
+What C apps don't have:
+
+- No C library beyond plain functions such as `memcpy` and `strlen` (newlib-nano's,
+  linked into the app): no `printf`, `malloc`, files or threads. Use `pda_malloc`,
+  `pda_realloc` and `pda_free` (revision 4) for memory: every block is released when the
+  app stops.
+- No constructors (C++ static objects) and no thread-local variables.
+- Strings and arrays you hand the system (list items, field buffers, bitmaps) must stay
+  valid while the control shows them: keep them in static or allocated memory.
+
+## A Rust app
+
+The Rust SDK's `pda` crate wraps the same API safely. An app is a type implementing
+`App`, registered with `pda::app!` (the template `cargo pda new` makes):
+
+```rust
+#![no_std]
+extern crate alloc;
+
+use alloc::format;
+use pda::ctl::{self, Kind, Rect};
+use pda::{App, Color, Event, Font};
+
+const ID_TAP: u16 = 1;
+
+struct MyApp {
+    taps: u32,
+}
+
+impl App for MyApp {
+    fn start() -> Self {
+        pda::title("My App");
+        let _ = ctl::add(ID_TAP, Kind::Button, Rect::new(70, 170, 100, 30), "Tap me", 0);
+        MyApp { taps: 0 }
+    }
+
+    fn event(&mut self, e: &Event) {
+        match *e {
+            Event::Redraw => self.draw(),
+            Event::Control { id: ID_TAP, .. } => {
+                self.taps += 1;
+                self.draw();
+            }
+            _ => {}
+        }
+    }
+}
+
+impl MyApp {
+    fn draw(&self) {
+        let w = pda::screen().width;
+        pda::fill_rect(0, 60, w, 60, Color::BG);
+        let s = format!("Tapped {} times", self.taps);
+        pda::text(Font::Bold, (w - pda::text_width(Font::Bold, &s)) / 2, 80, &s, Color::TEXT);
+    }
+}
+
+pda::app!(MyApp);
+```
+
+Rust apps are `#![no_std]` with `alloc`: `Vec`, `String`, `Box` and `format!` work (on
+the device their memory comes from `pda_malloc`). The crate keeps whatever the system
+points at (list items, field text, bitmaps, drawing closures) alive for you. A panic in
+the simulator shows "App Error", logs the message with its line and ends the app; on the
+device it shows the message and restarts the device.
+
+The Rust SDK's README covers the rest: every module, how the build works, and its tests
+(Tally in Rust, checked against the same pictures as the Lua and C versions).
+
+## Under the hood
+
+For the curious, and for other languages: `sdk/include/pda_native.h` describes it all.
+The system calls the app's `pda__entry` with a table of pda.h's functions (in the
+append-only order of `sdk/native/pda_api.list`, so old apps keep working on newer
+systems) and gets back the app's three functions. `app.bin` is the app's code and data
+linked at address 0, plus a list of places the loader adjusts for the address it loads
+the app at. The SDK's tools build it: `sdk/native/pda_app.cmake` and
+`tools/mkpdabin.py` for C, `cargo pda` for Rust.
