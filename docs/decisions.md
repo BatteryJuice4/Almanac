@@ -1455,8 +1455,13 @@ The user chose, when asked:
   native package is a `.pda` folder whose `manifest.json` has `"native": "app.bin"`
   (no `main.lua`). `app.bin` is a small header (magic, format version, API version and
   revision needed, image and zero-fill sizes, entry offset, relocation count), then the
-  code and data (linked position-independent at address 0), then the relocation list
-  (offsets of 32-bit words to which the load address is added). The OS loads it into the
+  code and data (linked at address 0), then the relocation list. (Detail settled while
+  building it: apps are linked normally with `--emit-relocs`, not as position-independent
+  code, because Rust's prebuilt `core` addresses data with Thumb MOVW/MOVT pairs that a
+  PIE link refuses. So an entry is a 32-bit address word, or a MOVT instruction whose
+  value gets the load address's upper half; apps with MOVT entries carry a flag and are
+  loaded at a multiple of 64 KB, which leaves the MOVW halves right as linked. The same
+  path serves C.) The OS loads it into the
   app heap in PSRAM, applies the relocations and calls the entry with a **table of
   `pda_*` function pointers**; a generated stub file lets app source call `pda_text()`
   and the rest by name. The table's order is an append-only list

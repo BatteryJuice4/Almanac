@@ -62,6 +62,7 @@ static int check_file(const char *path)
         free(mem);
     }
     fclose(f);
+
     TEST_MAIN_END();
 }
 
@@ -116,5 +117,51 @@ int main(int argc, char **argv)
     memcpy(mem + 16, &bad, 4);
     b.crc32 = crc32_update(crc32_update(0, mem, 16), mem + 16, 8);
     CHECK(!native_bin_place(&b, mem, 0x1000, err, sizeof(err)));
+    /* MOVT fixups: "movt r3, #0x1234" plus base 0x11200000 -> #0x2354; needs 64 KB. */
+    {
+        /* MOVT T1: hw1 = 11110 i 101100 imm4, hw2 = 0 imm3 Rd imm8; imm 0x1234, Rd r3 */
+        uint16_t imm = 0x1234;
+        uint16_t hw1 = (uint16_t)(0xF2C0u | (imm >> 12) | ((imm >> 11) & 1u) << 10);
+        uint16_t hw2 = (uint16_t)(((imm >> 8) & 7u) << 12 | 3u << 8 | (imm & 0xFFu));
+        uint8_t img[8] = {
+            (uint8_t)hw1, (uint8_t)(hw1 >> 8), (uint8_t)hw2, (uint8_t)(hw2 >> 8), 0x00, 0xBF, 0x00,
+            0xBF};
+        uint32_t rel = PDA_RELOC_MOVT | 0u;
+        pda_bin_header_t m;
+        uint8_t mm[16];
+        make(&m, mm);
+        m.image_size = 8;
+        m.bss_size = 0;
+        m.reloc_count = 1;
+        m.entry = 5;
+        m.flags = PDA_BIN_F_ALIGN_64K;
+        memcpy(mm, img, 8);
+        memcpy(mm + 8, &rel, 4);
+        m.crc32 = crc32_update(crc32_update(0, img, 8), &rel, 4);
+        CHECK(native_bin_check(&m, sizeof(m) + 12, err, sizeof(err)));
+        CHECK_EQ(native_bin_align(&m), 0x10000u);
+        CHECK_EQ(native_bin_mem_size(&m), 12u); /* the list is read in after the image */
+        uint8_t keep[16];
+        memcpy(keep, mm, sizeof(mm));
+        CHECK(!native_bin_place(&m, mm, 0x11208000u, err, sizeof(err))); /* not aligned */
+        memcpy(mm, keep, sizeof(mm));
+        CHECK(native_bin_place(&m, mm, 0x11200000u, err, sizeof(err)));
+        uint16_t p1 = (uint16_t)(mm[0] | mm[1] << 8), p2 = (uint16_t)(mm[2] | mm[3] << 8);
+        uint32_t got = (uint32_t)(p1 & 0xFu) << 12 | (uint32_t)((p1 >> 10) & 1u) << 11 |
+                       (uint32_t)((p2 >> 12) & 7u) << 8 | (p2 & 0xFFu);
+        CHECK_EQ(got, 0x2354u);
+        CHECK_EQ((p2 >> 8) & 0xFu, 3u); /* still r3 */
+        CHECK_EQ(p1 & 0xFBF0u, 0xF2C0u);
+        /* Not a MOVT there: refused. */
+        memcpy(mm, keep, sizeof(mm));
+        mm[1] = 0xBF;
+        m.crc32 = crc32_update(crc32_update(0, mm, 8), &rel, 4);
+        CHECK(!native_bin_place(&m, mm, 0x11200000u, err, sizeof(err)));
+        /* A MOVT entry without the alignment flag: refused. */
+        memcpy(mm, keep, sizeof(mm));
+        m.flags = 0;
+        m.crc32 = crc32_update(crc32_update(0, img, 8), &rel, 4);
+        CHECK(!native_bin_place(&m, mm, 0x11200000u, err, sizeof(err)));
+    }
     TEST_MAIN_END();
 }

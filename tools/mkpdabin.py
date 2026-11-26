@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
-"""mkpdabin.py ELF APP.BIN — turns a native app linked with sdk/native/pda_app.ld into
-app.bin (format in sdk/include/pda_native.h): the image (code and data at address 0),
-the zero-fill size, the entry, and the R_ARM_RELATIVE fixups as offsets. Anything the
-loader can't do (other relocation types, undefined symbols, constructors) is an error."""
+"""mkpdabin.py ELF APP.BIN [pda.h] — turns a native app linked at address 0 with its
+relocations kept (sdk/native/pda_app.ld, --emit-relocs) into app.bin (format in
+sdk/include/pda_native.h): the image, the zero-fill size, the entry, and the fixups the
+loader applies: 32-bit address words and the upper halves in Thumb MOVT instructions.
+PC-relative relocations need nothing. Anything else is an error, as are constructors.
+cargo-pda (the Rust SDK) does the same in Rust: keep the two in step."""
+import os
 import struct
 import sys
 import zlib
 
 MAGIC, FORMAT, HEADER = 0x4E4D4C41, 1, 40
-SHT_PROGBITS, SHT_NOBITS, SHT_REL, SHT_RELA, SHT_DYNSYM = 1, 8, 9, 4, 11
+RELOC_MOVT, F_ALIGN_64K = 0x80000000, 1
+SHT_PROGBITS, SHT_SYMTAB, SHT_RELA, SHT_NOBITS, SHT_REL = 1, 2, 4, 8, 9
 SHF_ALLOC = 2
-R_ARM_RELATIVE = 23
-DYNAMIC_ONLY = {".dynamic", ".dynsym", ".dynstr", ".hash", ".gnu.hash", ".rel.dyn", ".rela.dyn",
-                ".interp", ".ARM.attributes"}
+SHN_UNDEF, SHN_ABS = 0, 0xFFF1
+R_ABS32, R_TARGET1, R_MOVW_ABS_NC, R_MOVT_ABS = 2, 38, 47, 48
+# PC-relative (or no-op) relocations: right wherever the image lands.
+PC_RELATIVE = {0, 3, 10, 11, 28, 29, 30, 40, 42, 49, 50, 51, 52, 53, 54, 102, 103}
 
 
 def fail(msg):
     sys.exit(f"mkpdabin: {msg}")
 
 
-def api_version(sdk_h):
+def api_version(pda_h):
     ver = rev = None
-    for line in open(sdk_h):
+    for line in open(pda_h):
         if line.startswith("#define PDA_API_VERSION"):
             ver = int(line.split()[2])
         if line.startswith("#define PDA_API_REVISION"):
@@ -29,83 +34,103 @@ def api_version(sdk_h):
     return ver, rev
 
 
-def main():
-    if len(sys.argv) not in (3, 4):
-        fail("usage: mkpdabin.py app.elf app.bin [pda.h]")
-    elf = open(sys.argv[1], "rb").read()
-    import os
-    pda_h = sys.argv[3] if len(sys.argv) == 4 else os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "sdk", "include", "pda.h")
-    ver, rev = api_version(pda_h)
+def convert(elf, ver, rev):
+    """ELF bytes -> app.bin bytes and a summary line."""
     if elf[:4] != b"\x7fELF" or elf[4] != 1 or elf[5] != 1:
         fail("not a 32-bit little-endian ELF file")
     (e_type, e_machine, _, e_entry, _, e_shoff, _, _, _, _, e_shentsize, e_shnum,
      e_shstrndx) = struct.unpack_from("<HHIIIIIHHHHHH", elf, 16)
     if e_machine != 40:
         fail("not an Arm file (built for the PC? use the device toolchain)")
-    secs = []
-    for i in range(e_shnum):
-        secs.append(struct.unpack_from("<IIIIIIIIII", elf, e_shoff + i * e_shentsize))
-    shstr = secs[e_shstrndx]
+    if e_type != 2:
+        fail("not a linked executable (link with sdk/native/pda_app.ld, without -pie)")
+    secs = [struct.unpack_from("<IIIIIIIIII", elf, e_shoff + i * e_shentsize) for i in range(e_shnum)]
+
+    def cstr(sec, off):
+        o = secs[sec][4] + off
+        return elf[o:elf.index(b"\0", o)].decode()
 
     def name(s):
-        off = shstr[4] + s[0]
-        return elf[off:elf.index(b"\0", off)].decode()
+        return cstr(e_shstrndx, s[0])
 
-    image_end, image = 0, {}
-    bss_start, bss_end = None, 0
+    image, image_end, bss_lo, bss_hi = {}, 0, None, 0
     for s in secs:
-        n, (typ, flags, addr, off, size) = name(s), s[1:6]
-        if not (flags & SHF_ALLOC) or size == 0 or n in DYNAMIC_ONLY:
+        n, typ, flags, addr, off, size = name(s), s[1], s[2], s[3], s[4], s[5]
+        if not (flags & SHF_ALLOC) or size == 0:
             continue
-        if n.startswith(".init_array") or n.startswith(".preinit_array"):
+        if n.startswith((".init_array", ".preinit_array", ".ctors")):
             fail("the app has constructors (C++ static objects?): not supported")
         if typ == SHT_NOBITS:
-            bss_start = addr if bss_start is None else min(bss_start, addr)
-            bss_end = max(bss_end, addr + size)
-        elif typ in (SHT_PROGBITS, 14, 15):
+            bss_lo = addr if bss_lo is None else min(bss_lo, addr)
+            bss_hi = max(bss_hi, addr + size)
+        elif typ in (SHT_PROGBITS, 14, 15, 16):
             image[addr] = elf[off:off + size]
             image_end = max(image_end, addr + size)
     image_end = (image_end + 3) & ~3
     blob = bytearray(image_end)
     for addr, data in image.items():
         blob[addr:addr + len(data)] = data
-    if bss_start is not None and bss_start < image_end:
+    if bss_lo is not None and bss_lo < image_end:
         fail("zero-fill sections overlap the image: link with sdk/native/pda_app.ld")
-    bss = bss_end - image_end if bss_start is not None else 0
-    relocs = []
-    dynsym = next((s for s in secs if s[1] == SHT_DYNSYM), None)
+    bss = bss_hi - image_end if bss_lo is not None else 0
+
+    fixups, flags, found = set(), 0, False
     for s in secs:
-        if s[1] == SHT_RELA:
+        if s[1] == SHT_RELA and secs[s[7]][2] & SHF_ALLOC:
             fail(f"{name(s)}: RELA relocations not supported")
-        if s[1] != SHT_REL or not (s[2] & SHF_ALLOC):
+        if s[1] != SHT_REL:
             continue
+        target = secs[s[7]]
+        if not (target[2] & SHF_ALLOC) or target[5] == 0:
+            continue  # debug information
+        found = True
+        symtab = secs[s[6]]
         for k in range(s[5] // 8):
             r_off, r_info = struct.unpack_from("<II", elf, s[4] + k * 8)
-            typ, sym = r_info & 0xff, r_info >> 8
-            if typ != R_ARM_RELATIVE or sym != 0:
-                symname = "?"
-                if dynsym and sym:
-                    st_name = struct.unpack_from("<I", elf, dynsym[4] + sym * 16)[0]
-                    dynstr = secs[dynsym[7]]
-                    o = dynstr[4] + st_name
-                    symname = elf[o:elf.index(b"\0", o)].decode()
-                fail(f"relocation type {typ} against '{symname}' at 0x{r_off:x}: only "
-                     f"position-independent data is supported (undefined symbol?)")
-            if r_off + 4 > image_end:
-                fail(f"relocation at 0x{r_off:x} is outside the image")
-            relocs.append(r_off)
+            typ, sym = r_info & 0xFF, r_info >> 8
+            if typ in PC_RELATIVE:
+                continue
+            st_name, st_value, _, _, _, st_shndx = struct.unpack_from("<IIIBBH", elf, symtab[4] + sym * 16)
+            if st_shndx in (SHN_UNDEF, SHN_ABS):
+                continue  # an absent weak symbol (0) or a constant: not an address in the image
+            if typ in (R_ABS32, R_TARGET1):
+                if r_off + 4 > image_end:
+                    fail(f"address word at 0x{r_off:x} is outside the image")
+                fixups.add(r_off)
+            elif typ == R_MOVT_ABS:
+                if r_off & 1 or r_off + 4 > image_end:
+                    fail(f"MOVT at 0x{r_off:x} is misplaced")
+                fixups.add(r_off | RELOC_MOVT)
+                flags |= F_ALIGN_64K
+            elif typ == R_MOVW_ABS_NC:
+                flags |= F_ALIGN_64K  # its lower half stays right at a 64 KB boundary
+            else:
+                fail(f"relocation type {typ} against '{cstr(symtab[6], st_name)}' at "
+                     f"0x{r_off:x} is not supported")
+    if not found:
+        fail("no relocations kept: link with --emit-relocs (-Wl,-q)")
     if not (e_entry & 1) or (e_entry & ~1) >= image_end:
         fail("entry is not Thumb code inside the image (pda__entry missing?)")
-    rel_bytes = b"".join(struct.pack("<I", r) for r in sorted(relocs))
-    crc = zlib.crc32(rel_bytes, zlib.crc32(bytes(blob))) & 0xffffffff
-    header = struct.pack("<IHHHHIIIII8x", MAGIC, FORMAT, HEADER, ver, rev, image_end, bss,
-                         e_entry, len(relocs), crc)
+    rel = b"".join(struct.pack("<I", r) for r in sorted(fixups, key=lambda r: (r & 0x3FFFFFFF, r)))
+    crc = zlib.crc32(rel, zlib.crc32(bytes(blob))) & 0xFFFFFFFF
+    header = struct.pack("<IHHHHIIIIIII", MAGIC, FORMAT, HEADER, ver, rev, image_end, bss,
+                         e_entry, len(fixups), crc, flags, 0)
     assert len(header) == HEADER
+    movt = sum(1 for r in fixups if r & RELOC_MOVT)
+    return header + bytes(blob) + rel, (f"{image_end} bytes of code and data, {bss} zero-filled, "
+                                         f"{len(fixups) - movt} address words, {movt} MOVT")
+
+
+def main():
+    if len(sys.argv) not in (3, 4):
+        fail("usage: mkpdabin.py app.elf app.bin [pda.h]")
+    pda_h = sys.argv[3] if len(sys.argv) == 4 else os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "sdk", "include", "pda.h")
+    ver, rev = api_version(pda_h)
+    out, summary = convert(open(sys.argv[1], "rb").read(), ver, rev)
     with open(sys.argv[2], "wb") as f:
-        f.write(header + bytes(blob) + rel_bytes)
-    print(f"mkpdabin: {sys.argv[2]}: {image_end} bytes of code and data, {bss} zero-filled, "
-          f"{len(relocs)} fixups")
+        f.write(out)
+    print(f"mkpdabin: {sys.argv[2]}: {summary}")
 
 
 main()

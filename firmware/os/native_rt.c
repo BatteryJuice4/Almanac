@@ -135,8 +135,11 @@ uintptr_t native_rt_load_bin(const char *dir, const char *native, char *err, int
         snprintf(err, (size_t)cap, "%s is too short", native);
     } else if (native_bin_check(&h, (uint32_t)st.size, err, cap) &&
                hal_fs_seek(fd, h.header_size) >= 0) {
-        uint32_t want = native_bin_mem_size(&h);
-        uint8_t *mem = os_app_alloc(want);
+        uint32_t want = native_bin_mem_size(&h), align = native_bin_align(&h);
+        uint8_t *mem = os_app_alloc(want + align - 1u);
+        if (mem) {
+            mem = (uint8_t *)(((uintptr_t)mem + align - 1u) & ~(uintptr_t)(align - 1u));
+        }
         int body = (int)(h.image_size + 4u * h.reloc_count);
         if (!mem) {
             snprintf(err, (size_t)cap, "not enough memory (%u KB)", (unsigned)(want / 1024));

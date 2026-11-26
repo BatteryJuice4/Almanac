@@ -21,10 +21,13 @@ bool native_bin_check(const pda_bin_header_t *h, uint32_t file_len, char *err, i
  * relocation list (which is read in after the image, used, then zeroed). */
 uint32_t native_bin_mem_size(const pda_bin_header_t *h);
 
+/* The load address must be a multiple of this (PDA_BIN_F_ALIGN_64K: 64 KB, else 8). */
+uint32_t native_bin_align(const pda_bin_header_t *h);
+
 /*
  * `mem` holds the image followed by the relocation list, as read from the file. Checks
- * the CRC, adds `base` (the address mem has where the code runs) to every listed word,
- * then zeroes the zero-fill area. Returns false (and `err`) if the CRC or an offset is
+ * the CRC, applies every fixup for `base` (the address mem has where the code runs:
+ * native_bin_align() must divide it), then zeroes the zero-fill area. Returns false (and `err`) if the CRC or an offset is
  * wrong; nothing should run then.
  */
 bool native_bin_place(const pda_bin_header_t *h, uint8_t *mem, uint32_t base, char *err, int cap);

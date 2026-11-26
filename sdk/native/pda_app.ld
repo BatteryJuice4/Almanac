@@ -1,6 +1,6 @@
 /* pda_app.ld — links a native app for the device (pda_native.h): one image at address 0,
- * code then data, then the zero-fill; the dynamic-linking sections come last and are
- * dropped by tools/mkpdabin.py, which keeps only the R_ARM_RELATIVE fixups. */
+ * code then data, then the zero-fill. Link with --emit-relocs: tools/mkpdabin.py turns
+ * the kept relocations into app.bin's fixups. */
 ENTRY(pda__entry)
 SECTIONS
 {
@@ -21,11 +21,5 @@ SECTIONS
         . = ALIGN(8);
     }
     .init_array : { *(.init_array*) } /* must stay empty: no constructors */
-    .dynamic : { *(.dynamic) }
-    .dynsym : { *(.dynsym) }
-    .dynstr : { *(.dynstr) }
-    .hash : { *(.hash) }
-    .gnu.hash : { *(.gnu.hash) }
-    .rel.dyn : { *(.rel.dyn) *(.rel.*) }
     /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment) *(.note*) *(.interp) *(.fini_array*) }
 }

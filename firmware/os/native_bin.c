@@ -31,6 +31,30 @@ bool native_bin_check(const pda_bin_header_t *h, uint32_t file_len, char *err, i
     return true;
 }
 
+uint32_t native_bin_align(const pda_bin_header_t *h)
+{
+    return (h->flags & PDA_BIN_F_ALIGN_64K) ? 0x10000u : 8u;
+}
+
+/* A Thumb-2 MOVT (encoding T1): 11110 i 101100 imm4 | 0 imm3 Rd imm8. */
+static bool movt_add(uint8_t *at, uint32_t add)
+{
+    uint16_t hw1 = (uint16_t)(at[0] | at[1] << 8), hw2 = (uint16_t)(at[2] | at[3] << 8);
+    if ((hw1 & 0xFBF0u) != 0xF2C0u || (hw2 & 0x8000u)) {
+        return false;
+    }
+    uint32_t imm = (uint32_t)(hw1 & 0xFu) << 12 | (uint32_t)((hw1 >> 10) & 1u) << 11 |
+                   (uint32_t)((hw2 >> 12) & 7u) << 8 | (hw2 & 0xFFu);
+    imm = (imm + add) & 0xFFFFu;
+    hw1 = (uint16_t)((hw1 & 0xFBF0u) | (imm >> 12) | ((imm >> 11) & 1u) << 10);
+    hw2 = (uint16_t)((hw2 & 0x8F00u) | ((imm >> 8) & 7u) << 12 | (imm & 0xFFu));
+    at[0] = (uint8_t)hw1;
+    at[1] = (uint8_t)(hw1 >> 8);
+    at[2] = (uint8_t)hw2;
+    at[3] = (uint8_t)(hw2 >> 8);
+    return true;
+}
+
 uint32_t native_bin_mem_size(const pda_bin_header_t *h)
 {
     uint32_t relocs = 4u * h->reloc_count;
@@ -46,18 +70,30 @@ bool native_bin_place(const pda_bin_header_t *h, uint8_t *mem, uint32_t base, ch
         snprintf(err, (size_t)cap, "damaged (checksum)");
         return false;
     }
+    if (base % native_bin_align(h)) {
+        snprintf(err, (size_t)cap, "loaded at a badly aligned address");
+        return false;
+    }
     const uint8_t *rl = mem + h->image_size;
     for (uint32_t i = 0; i < h->reloc_count; i++) {
-        uint32_t off;
-        memcpy(&off, rl + 4u * i, 4);
-        if (off > h->image_size - 4u || (off & 3u)) {
+        uint32_t e;
+        memcpy(&e, rl + 4u * i, 4);
+        uint32_t off = e & PDA_RELOC_OFFSET, kind = e & ~PDA_RELOC_OFFSET;
+        bool ok = off <= h->image_size - 4u;
+        if (ok && kind == PDA_RELOC_WORD) {
+            uint32_t w;
+            memcpy(&w, mem + off, 4);
+            w += base;
+            memcpy(mem + off, &w, 4);
+        } else if (ok && kind == PDA_RELOC_MOVT) {
+            ok = !(off & 1u) && (h->flags & PDA_BIN_F_ALIGN_64K) && movt_add(mem + off, base >> 16);
+        } else {
+            ok = false;
+        }
+        if (!ok) {
             snprintf(err, (size_t)cap, "bad relocation %u", (unsigned)i);
             return false;
         }
-        uint32_t w;
-        memcpy(&w, mem + off, 4);
-        w += base;
-        memcpy(mem + off, &w, 4);
     }
     uint32_t tail = native_bin_mem_size(h) - h->image_size;
     memset(mem + h->image_size, 0, tail); /* the zero-fill (and the used list) */

@@ -4,8 +4,8 @@
  *
  * An app defines its entry points with PDA_APP() and calls the pda.h functions as
  * usual. It is built twice from the same source:
- *   - for the device: position-independent Cortex-M33 code linked at address 0
- *     (sdk/native/pda_app.ld), turned into app.bin by tools/mkpdabin.py;
+ *   - for the device: Cortex-M33 code linked at address 0 with its relocations kept
+ *     (sdk/native/pda_app.ld, --emit-relocs), turned into app.bin by tools/mkpdabin.py;
  *   - for the simulator: a shared library, app.so.
  * Both include sdk/native/pda_stubs.c, which defines pda__entry() and makes every pda.h
  * function call through the system's table (pda_table.h). A package with
@@ -49,13 +49,24 @@ PDA_ENTRY_ATTR const pda_app_t *pda__entry(const pda_api_table_t *api);
  * app.bin, little-endian:
  *   pda_bin_header_t
  *   image: code and data, image_size bytes, linked to run at address 0
- *   reloc_count uint32_t offsets into the image: each names a 32-bit word to which the
- *   address the image was loaded at is added
+ *   reloc_count uint32_t entries, each an offset into the image plus a kind:
+ *     PDA_RELOC_WORD  a 32-bit word (any alignment) to which the load address is added
+ *     PDA_RELOC_MOVT  a Thumb-2 MOVT instruction (2-byte aligned) whose 16-bit value gets
+ *                     the load address's upper half added. Apps with any of these have
+ *                     PDA_BIN_F_ALIGN_64K and are loaded at a multiple of 64 KB, so the
+ *                     matching MOVW (the lower half) needs nothing. (Compilers address
+ *                     data with MOVW/MOVT pairs; Rust's prebuilt core library does.)
  * The system then provides bss_size zeroed bytes right after the image and calls the
  * entry (image address + entry; bit 0 set: Thumb code).
  */
 #define PDA_BIN_MAGIC  0x4E4D4C41u /* "ALMN" */
 #define PDA_BIN_FORMAT 1
+
+#define PDA_RELOC_OFFSET 0x3FFFFFFFu /* the entry's offset bits */
+#define PDA_RELOC_WORD   0x00000000u
+#define PDA_RELOC_MOVT   0x80000000u
+
+#define PDA_BIN_F_ALIGN_64K 0x0001u /* load at a multiple of 64 KB (MOVT fixups) */
 
 typedef struct {
     uint32_t magic;        /* PDA_BIN_MAGIC */
@@ -66,9 +77,10 @@ typedef struct {
     uint32_t image_size;   /* bytes of code and data after the header */
     uint32_t bss_size;     /* zeroed bytes after the image */
     uint32_t entry;        /* offset of pda__entry in the image (Thumb bit set) */
-    uint32_t reloc_count;  /* relocation offsets after the image */
+    uint32_t reloc_count;  /* relocation entries after the image */
     uint32_t crc32;        /* CRC-32 (IEEE) of the image and the relocations */
-    uint32_t reserved[2];  /* 0 */
+    uint32_t flags;        /* PDA_BIN_F_* */
+    uint32_t reserved;     /* 0 */
 } pda_bin_header_t;
 
 #ifdef __cplusplus

@@ -27,11 +27,10 @@ function(pda_native_app name)
         add_executable(${name} ${sources})
         set_target_properties(${name} PROPERTIES SUFFIX ".elf")
         target_compile_options(${name} PRIVATE -mcpu=cortex-m33 -mthumb -mfloat-abi=softfp
-            -Os -fPIE -ffunction-sections -fdata-sections -fno-common ${warn})
+            -Os -ffunction-sections -fdata-sections -fno-common ${warn})
         target_link_options(${name} PRIVATE -mcpu=cortex-m33 -mthumb -mfloat-abi=softfp
-            -nostartfiles -pie --specs=nano.specs -Wl,-T,${PDA_SDK_DIR}/native/pda_app.ld
-            -Wl,--gc-sections -Wl,-z,notext -Wl,--no-dynamic-linker
-            -Wl,--no-warn-rwx-segments -Wl,--unresolved-symbols=report-all)
+            -nostartfiles --specs=nano.specs -Wl,-T,${PDA_SDK_DIR}/native/pda_app.ld
+            -Wl,--emit-relocs -Wl,--gc-sections -Wl,--no-warn-rwx-segments)
         add_custom_command(TARGET ${name} POST_BUILD
             COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT_DIR}/tools/mkpdabin.py
                     $<TARGET_FILE:${name}> ${pkg}/app.bin ${PDA_SDK_DIR}/include/pda.h

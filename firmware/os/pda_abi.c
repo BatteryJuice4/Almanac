@@ -144,4 +144,6 @@ ABI(offsetof(pda_api_table_t, api_version) == 16);
 ABI(sizeof(pda_bin_header_t) == 40 && PDA_BIN_MAGIC == 0x4E4D4C41u && PDA_BIN_FORMAT == 1);
 ABI(offsetof(pda_bin_header_t, image_size) == 12 && offsetof(pda_bin_header_t, entry) == 20);
 ABI(offsetof(pda_bin_header_t, reloc_count) == 24 && offsetof(pda_bin_header_t, crc32) == 28);
+ABI(offsetof(pda_bin_header_t, flags) == 32 && PDA_BIN_F_ALIGN_64K == 1);
+ABI(PDA_RELOC_MOVT == 0x80000000u && PDA_RELOC_OFFSET == 0x3FFFFFFFu);
 ABI(offsetof(pda_app_t, api_version) == 0);
