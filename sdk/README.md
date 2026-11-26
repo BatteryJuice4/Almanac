@@ -66,10 +66,10 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `start()` | The app opens. Create controls and menus here. |
 | `draw()` | The screen needs repainting (after `start`, after a dialog the OS could not restore). Controls are drawn first; draw everything else here. |
 | `stop()` | The app closes (another app, the Home button, power off). Save here. |
-| `pen_down(x, y)`, `pen_move(x, y)`, `pen_up(x, y)` | The pen touches the app area outside any control. |
+| `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value)` | A control was used: buttons give `true`, check boxes and push buttons their new state, lists and popups the chosen row (1-based), fields their text after a change. |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based). |
 | `menu(id)` | A menu command was chosen. |
 | `timer()` | The timer set with `pda.timer(ms)` ran out. |
 
@@ -139,6 +139,51 @@ or `"right"` (labels).
 
 The first editable field gets the cursor; written and typed characters go to the field
 with the cursor.
+
+#### More controls (revision 3)
+
+Check `pda.API_REVISION >= 3` before using these. `sdk/examples/controls.pda` uses every
+one of them.
+
+```lua
+pda.repeatbutton{id = 10, x = 8, y = 30, w = 30, text = "+"}   -- repeats while held
+pda.datepicker  {id = 11, x = 60, y = 30, w = 90, year = 2026, month = 11, day = 26}
+pda.timepicker  {id = 12, x = 60, y = 50, w = 90, minutes = 870, none = true}
+pda.stepper     {id = 13, x = 60, y = 70, w = 50, min = 1, max = 12, value = 4, step = 1}
+pda.slider      {id = 14, x = 8, y = 90, w = 170, min = 0, max = 100, step = 5, value = 40}
+pda.progress    {id = 15, x = 8, y = 110, w = 220, h = 12, min = 0, max = 100, value = 40}
+pda.image       {id = 16, x = 200, y = 30, w = 24, h = 24, width = 16, height = 16, bits = s}
+pda.tabs        {id = 17, x = 4, y = 18, w = 232, items = {"One", "Two"}, sel = 1}
+pda.table       {id = 18, x = 4, y = 40, w = 150, h = 105, rows = 20, cols = 2, row_h = 15,
+                 widths = {80, 0}, cell = function(row, col, x, y, w, h, selected) ... end}
+pda.scrollbar   {id = 19, x = 156, y = 40, h = 105, min = 0, max = 13, page = 6}
+pda.gadget      {id = 20, x = 170, y = 40, w = 62, h = 62, draw = function(id, x, y, w, h) ... end}
+```
+
+- **Date and time selectors** show their value in a dotted frame; a tap opens the
+  system's date or time picker, and `control` follows if the user chose. A date selector
+  starts at today; `none = true` lets a time selector offer No Time.
+- **Stepper**: the number with up and down arrows (held down, they repeat). **Slider**:
+  drag or tap. Both snap to `step`. **Progress**: a bar for levels and progress; display
+  only, like **image** (`bits` as for `pda.bitmap`, centred in the control).
+- **Tabs**: give any control `tabs = <tabs id>, tab = <n>` (or call `pda.ontab`) and it
+  shows only while tab *n* is chosen; the system swaps them when the user taps a tab.
+- **Table**: your `cell` function draws each visible cell (over the selection colour
+  when `selected`: draw text in `pda.SELECT_TEXT` then). Widths of 0 share what is left.
+  A tap gives `control(id, row, col)`.
+- **Scroll bar**: `pda.link(table_or_field, scrollbar)` keeps it in step with a table or
+  field; on its own it reports its value. `page` is how far a tap in its track moves.
+- **Gadget**: an area you draw (`draw` runs whenever the system repaints it, or after
+  `pda.set(id)`) and whose pen events come to `pen_down` etc. with its id.
+
+| Call | |
+|---|---|
+| `pda.get(id)` / `pda.set(id, v)` | Value as `control` gives it; `pda.set(id)` with no value just redraws a gadget or image. Setting a tab row's tab swaps its controls. |
+| `pda.range(id, min, max, [step])` | New range for a slider, progress bar or stepper (`step` = page for a scroll bar). |
+| `pda.rows(id, n)` | The table's row count changed. |
+| `pda.link(id, scroll_id)` | Ties a scroll bar to a table or field. |
+| `pda.ontab(id, tabs_id, n)` | Puts a control on tab `n`; `pda.ontab(id)` takes it off. |
+| `pda.items(id, list)` | Also renames a tab row's tabs. |
 
 ### Menus and dialogs
 
@@ -217,6 +262,9 @@ keep anything that matters in files.
 
 `include/pda.h` declares the same functions for native code (`pda_text`, `pda_ctl_add`,
 `pda_file_write`, ...), with events delivered as `pda_event_t` to the app's `event`
-callback. Native app loading is a later phase; the header is what the Lua bindings
+callback. Revision 3's controls are `PDA_CTL_REPEAT` .. `PDA_CTL_BITMAP` with
+`pda_ctl_set_range`, `pda_ctl_set_date` / `get_date`, `pda_ctl_table` (a cell callback),
+`pda_ctl_gadget` (a draw callback), `pda_ctl_link_scroll`, `pda_ctl_set_bitmap` and
+`pda_ctl_set_tab`. Native app loading is a later phase; the header is what the Lua bindings
 use today. `PDA_API_VERSION` changes only when something incompatible changes;
 additions bump `PDA_API_REVISION`.

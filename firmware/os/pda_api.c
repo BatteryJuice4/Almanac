@@ -17,6 +17,7 @@
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
+#include "ui/pick.h"
 #include "ui/theme.h"
 
 #define TAG "app"
@@ -25,8 +26,34 @@
 
 typedef struct {
     char text[PDA_TEXT_MAX + 1];
-    ui_field_t field;
-    ui_list_t list;
+    uint8_t kind;     /* pda_ctl_kind_t */
+    bool hidden;      /* by the app (pda_ctl_show); a tab may hide it too */
+    bool no_time;     /* time selector: offers No Time */
+    uint16_t tabs_id; /* on a tab of this tab row (0 = none) */
+    int16_t tab;
+    union { /* by kind */
+        ui_field_t field;
+        ui_list_t list; /* list, popup, tabs */
+        struct {
+            ui_range_t range; /* slider, progress, stepper */
+        };
+        ui_scroll_t scroll;
+        struct {
+            ui_table_t table;
+            pda_cell_fn cell;
+        };
+        struct {
+            ui_gadget_t gadget;
+            pda_gadget_fn gdraw;
+        };
+        ui_bitmap_t bitmap;
+        struct {
+            int16_t year;
+            int8_t month, day;
+        } date;
+        int16_t minutes; /* time selector, -1 = no time */
+    };
+    void *ctx; /* table, gadget */
 } slot_t;
 
 typedef struct {
@@ -47,6 +74,8 @@ static char s_dir[HAL_FS_PATH_MAX];
 static int s_clip_depth;
 static int s_app_w = PDA_SCREEN_W, s_app_h = PDA_SCREEN_H; /* this app's area */
 static ui_rect_t s_saved_clip;
+static pda_event_t s_gadget_pen; /* a pen event a gadget took, for the app */
+static bool s_gadget_pending;
 
 static void reset_form(void)
 {
@@ -292,10 +321,13 @@ static ui_rect_t clamp_rect(int x, int y, int w, int h)
 int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, const char *text,
                 unsigned flags)
 {
-    static const uint8_t kinds[] = {UI_LABEL, UI_BUTTON, UI_PUSH, UI_CHECK,
-                                    UI_FIELD, UI_LIST,   UI_POPUP};
-    if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD) {
-        return PDA_E_INVAL;
+    static const uint8_t kinds[] = {UI_LABEL,   UI_BUTTON,   UI_PUSH,     UI_CHECK,  UI_FIELD,
+                                    UI_LIST,    UI_POPUP,    UI_REPEAT,   UI_SCROLL, UI_TABLE,
+                                    UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
+                                    UI_STEPPER, UI_TABS,     UI_BITMAP};
+    if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
+        kind == PDA_CTL_GADGET) {
+        return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
     if (i < 0) {
@@ -316,13 +348,284 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     if (flags & PDA_CTL_F_NOFRAME) {
         wd->flags |= UI_F_NOFRAME;
     }
-    if (kind == PDA_CTL_LIST || kind == PDA_CTL_POPUP) {
+    s->kind = (uint8_t)kind;
+    if (flags & PDA_CTL_F_NO_TIME) {
+        s->no_time = true;
+    }
+    switch (kind) {
+    case PDA_CTL_LIST:
+    case PDA_CTL_POPUP:
+    case PDA_CTL_TABS:
         s->list.sel = kind == PDA_CTL_LIST ? -1 : 0;
         wd->data = &s->list;
         if (kind == PDA_CTL_POPUP) {
             wd->text = s->text; /* shows the choice once items are set */
         }
+        break;
+    case PDA_CTL_SLIDER:
+    case PDA_CTL_PROGRESS:
+    case PDA_CTL_STEPPER:
+        s->range = (ui_range_t){0, 0, 100, 1};
+        wd->data = &s->range;
+        break;
+    case PDA_CTL_SCROLL:
+        s->scroll = (ui_scroll_t){0, 0, 0, 1};
+        wd->data = &s->scroll;
+        break;
+    case PDA_CTL_BITMAP:
+        wd->data = &s->bitmap;
+        break;
+    case PDA_CTL_DATE: {
+        dt_t t;
+        dt_from_secs(tz_now(), &t);
+        pda_ctl_set_date(id, t.year, t.month, t.day);
+        break;
     }
+    case PDA_CTL_TIME:
+        s->minutes = -1;
+        pda_ctl_set_value(id, s->no_time ? -1 : 9 * 60);
+        break;
+    default:
+        break;
+    }
+    return PDA_OK;
+}
+
+/* ---- Revision 3 ---- */
+
+static slot_t *slot_of(uint16_t id, int kind)
+{
+    int i = find(id);
+    return i >= 0 && (kind < 0 || s_slot[i].kind == kind) ? &s_slot[i] : NULL;
+}
+
+int pda_ctl_set_range(uint16_t id, int min, int max, int step)
+{
+    int i = find(id);
+    if (i < 0 || min > max || step < 1 || min < -32768 || max > 32767 || step > 32767) {
+        return PDA_E_INVAL;
+    }
+    slot_t *s = &s_slot[i];
+    if (s->kind == PDA_CTL_SLIDER || s->kind == PDA_CTL_PROGRESS || s->kind == PDA_CTL_STEPPER) {
+        s->range.min = (int16_t)min;
+        s->range.max = (int16_t)max;
+        s->range.step = (int16_t)step;
+        s->range.value = (int16_t)(s->range.value < min   ? min
+                                   : s->range.value > max ? max
+                                                          : s->range.value);
+        return PDA_OK;
+    }
+    if (s->kind == PDA_CTL_SCROLL) {
+        int v = s->scroll.value < min ? min : s->scroll.value > max ? max : s->scroll.value;
+        s->scroll = (ui_scroll_t){(int16_t)v, (int16_t)min, (int16_t)max, (int16_t)step};
+        return PDA_OK;
+    }
+    return PDA_E_INVAL;
+}
+
+static void date_text(slot_t *s)
+{
+    dt_format_date_short(s->date.year, s->date.month, s->date.day, s->text, sizeof(s->text));
+}
+
+static void time_text(slot_t *s)
+{
+    if (s->minutes < 0) {
+        snprintf(s->text, sizeof(s->text), "No Time");
+    } else {
+        dt_format_time(s->minutes / 60, s->minutes % 60, s->text, sizeof(s->text));
+    }
+}
+
+int pda_ctl_set_date(uint16_t id, int year, int month, int day)
+{
+    slot_t *s = slot_of(id, PDA_CTL_DATE);
+    if (!s || year < 1970 || year > 2099 || month < 1 || month > 12 || day < 1 ||
+        day > dt_days_in_month(year, month)) {
+        return PDA_E_INVAL;
+    }
+    s->date.year = (int16_t)year;
+    s->date.month = (int8_t)month;
+    s->date.day = (int8_t)day;
+    date_text(s);
+    return PDA_OK;
+}
+
+int pda_ctl_get_date(uint16_t id, int *year, int *month, int *day)
+{
+    slot_t *s = slot_of(id, PDA_CTL_DATE);
+    if (!s || !year || !month || !day) {
+        return PDA_E_INVAL;
+    }
+    *year = s->date.year;
+    *month = s->date.month;
+    *day = s->date.day;
+    return PDA_OK;
+}
+
+static void gadget_draw(ui_widget_t *w)
+{
+    slot_t *s = &s_slot[w - s_w];
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    if (s->gdraw) {
+        s->gdraw(w->id, w->r.x, w->r.y, w->r.w, w->r.h, s->ctx);
+    }
+}
+
+/* The gadget's pen events go to the app as pen events carrying its id. */
+static bool gadget_handle(ui_widget_t *w, const evt_t *e)
+{
+    s_gadget_pen = (pda_event_t){.x = e->pen.x, .y = e->pen.y, .id = w->id, .time_ms = e->time_ms};
+    s_gadget_pen.type = e->type == EVT_PEN_DOWN   ? PDA_EVT_PEN_DOWN
+                        : e->type == EVT_PEN_MOVE ? PDA_EVT_PEN_MOVE
+                                                  : PDA_EVT_PEN_UP;
+    s_gadget_pending = true;
+    return true;
+}
+
+int pda_ctl_gadget(uint16_t id, int x, int y, int w, int h, pda_gadget_fn draw, void *ctx)
+{
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_GADGET;
+    s->gadget = (ui_gadget_t){gadget_draw, gadget_handle};
+    s->gdraw = draw;
+    s->ctx = ctx;
+    s_w[i] =
+        (ui_widget_t){.id = id, .kind = UI_GADGET, .r = clamp_rect(x, y, w, h), .data = &s->gadget};
+    return PDA_OK;
+}
+
+static void table_cell(void *ctx, int row, int col, ui_rect_t r, bool selected)
+{
+    slot_t *s = ctx;
+    if (s->cell) {
+        s->cell(s_w[s - s_slot].id, row, col, r.x, r.y, r.w, r.h, selected, s->ctx);
+    }
+}
+
+int pda_ctl_table(uint16_t id, int x, int y, int w, int h, int rows, int cols, int row_h,
+                  const uint8_t *col_w, pda_cell_fn draw, void *ctx)
+{
+    if (rows < 0 || rows > 32767 || cols < 1 || cols > 32 || row_h < 6 || row_h > 120) {
+        return PDA_E_INVAL;
+    }
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_TABLE;
+    s->table = (ui_table_t){.rows = (int16_t)rows,
+                            .cols = (int16_t)cols,
+                            .sel = -1,
+                            .row_h = (uint8_t)row_h,
+                            .col_w = col_w,
+                            .draw_cell = table_cell,
+                            .ctx = s};
+    s->cell = draw;
+    s->ctx = ctx;
+    s_w[i] =
+        (ui_widget_t){.id = id, .kind = UI_TABLE, .r = clamp_rect(x, y, w, h), .data = &s->table};
+    return PDA_OK;
+}
+
+int pda_ctl_set_rows(uint16_t id, int rows)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    if (!s || rows < 0 || rows > 32767) {
+        return PDA_E_INVAL;
+    }
+    s->table.rows = (int16_t)rows;
+    if (s->table.sel >= rows) {
+        s->table.sel = -1;
+    }
+    if (s->table.top > 0 && s->table.top >= rows) {
+        s->table.top = (int16_t)(rows > 0 ? rows - 1 : 0);
+    }
+    ui_form_sync_scrollbars(&s_form);
+    return PDA_OK;
+}
+
+int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id)
+{
+    int i = find(id);
+    slot_t *sb = slot_of(scroll_id, PDA_CTL_SCROLL);
+    if (i < 0 || (!sb && scroll_id != 0)) {
+        return PDA_E_INVAL;
+    }
+    if (s_w[i].kind == UI_FIELD) {
+        s_slot[i].field.scroll_id = scroll_id;
+    } else if (s_w[i].kind == UI_TABLE) {
+        s_slot[i].table.scroll_id = scroll_id;
+    } else {
+        return PDA_E_INVAL;
+    }
+    ui_form_sync_scrollbars(&s_form);
+    return PDA_OK;
+}
+
+int pda_ctl_set_bitmap(uint16_t id, int w, int h, const uint8_t *bits)
+{
+    slot_t *s = slot_of(id, PDA_CTL_BITMAP);
+    if (!s || w < 0 || h < 0 || w > 1000 || h > 1000 || ((w > 0 && h > 0) && !bits)) {
+        return PDA_E_INVAL;
+    }
+    s->bitmap = (ui_bitmap_t){bits, (int16_t)w, (int16_t)h, (uint16_t)((w + 7) / 8)};
+    return PDA_OK;
+}
+
+/* Shows or hides one control as the app and its tab say. Returns true if it changed. */
+static bool apply_shown(int i)
+{
+    slot_t *s = &s_slot[i];
+    bool show = !s->hidden;
+    if (show && s->tabs_id) {
+        slot_t *t = slot_of(s->tabs_id, PDA_CTL_TABS);
+        show = t && t->list.sel == s->tab;
+    }
+    bool was = !(s_w[i].flags & UI_F_HIDDEN);
+    if (show) {
+        s_w[i].flags &= (uint8_t)~UI_F_HIDDEN;
+    } else {
+        s_w[i].flags |= UI_F_HIDDEN;
+    }
+    return was != show;
+}
+
+/* A tab row changed: controls on it come and go (erased or drawn in place). */
+static void apply_tabs(uint16_t tabs_id)
+{
+    for (int i = 0; i < s_form.count; i++) {
+        if (s_w[i].id && s_slot[i].tabs_id == tabs_id && apply_shown(i)) {
+            ui_widget_t *w = &s_w[i];
+            if (w->flags & UI_F_HIDDEN) {
+                DRAW(ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG)));
+            }
+        }
+    }
+    for (int i = 0; i < s_form.count; i++) {
+        if (s_w[i].id && s_slot[i].tabs_id == tabs_id && !(s_w[i].flags & UI_F_HIDDEN)) {
+            DRAW(ui_form_draw_widget(&s_form, s_w[i].id));
+        }
+    }
+}
+
+int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab)
+{
+    int i = find(id);
+    if (i < 0 || tab < -1 || tab > 255 || (tab >= 0 && !slot_of(tabs_id, PDA_CTL_TABS)) ||
+        id == tabs_id) {
+        return PDA_E_INVAL;
+    }
+    s_slot[i].tabs_id = tab < 0 ? 0 : tabs_id;
+    s_slot[i].tab = (int16_t)tab;
+    apply_shown(i);
     return PDA_OK;
 }
 
@@ -338,6 +641,7 @@ int pda_ctl_field(uint16_t id, int x, int y, int w, int h, char *buf, int cap, u
     buf[cap - 1] = '\0';
     slot_t *s = &s_slot[i];
     memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_FIELD;
     s->field = (ui_field_t){.buf = buf,
                             .cap = (uint16_t)cap,
                             .len = (uint16_t)strlen(buf),
@@ -401,19 +705,58 @@ int pda_ctl_set_value(uint16_t id, int value)
         ui_form_set_on(&s_form, id, value != 0);
         return PDA_OK;
     case UI_LIST:
-    case UI_POPUP: {
+    case UI_POPUP:
+    case UI_TABS: {
         ui_list_t *l = w->data;
-        if (value < -1 || value >= l->count) {
+        if (value < -1 || value >= l->count || (w->kind == UI_TABS && value < 0)) {
             return PDA_E_INVAL;
         }
         if (w->kind == UI_LIST) {
             ui_list_set_sel(&s_form, id, value);
+        } else if (w->kind == UI_TABS) {
+            l->sel = (int16_t)value;
+            for (int k = 0; k < s_form.count; k++) {
+                if (s_slot[k].tabs_id == id) {
+                    apply_shown(k); /* drawn with the next pda_form_draw() */
+                }
+            }
         } else {
             l->sel = (int16_t)value;
             w->text = value >= 0 ? l->items[value] : s_slot[i].text;
         }
         return PDA_OK;
     }
+    case UI_SLIDER:
+    case UI_PROGRESS:
+    case UI_STEPPER: {
+        ui_range_t *g = w->data;
+        int v = value < g->min ? g->min : value > g->max ? g->max : value;
+        g->value = (int16_t)v; /* snapped to the step when moved by the pen */
+        return PDA_OK;
+    }
+    case UI_SCROLL: {
+        ui_scroll_t *sc = w->data;
+        sc->value = (int16_t)(value < sc->min ? sc->min : value > sc->max ? sc->max : value);
+        return PDA_OK;
+    }
+    case UI_TABLE: {
+        ui_table_t *t = w->data;
+        if (value < -1 || value >= t->rows) {
+            return PDA_E_INVAL;
+        }
+        t->sel = (int16_t)value;
+        return PDA_OK;
+    }
+    case UI_SELECTOR:
+        if (s_slot[i].kind == PDA_CTL_TIME) {
+            if (value < -1 || value > 1439) {
+                return PDA_E_INVAL;
+            }
+            s_slot[i].minutes = (int16_t)value;
+            time_text(&s_slot[i]);
+            return PDA_OK;
+        }
+        return PDA_E_INVAL;
     default:
         return PDA_E_INVAL;
     }
@@ -435,6 +778,18 @@ int pda_ctl_get_value(uint16_t id)
         return ((ui_list_t *)w->data)->sel;
     case UI_FIELD:
         return ((ui_field_t *)w->data)->len;
+    case UI_TABS:
+        return ((ui_list_t *)w->data)->sel;
+    case UI_SLIDER:
+    case UI_PROGRESS:
+    case UI_STEPPER:
+        return ((ui_range_t *)w->data)->value;
+    case UI_SCROLL:
+        return ((ui_scroll_t *)w->data)->value;
+    case UI_TABLE:
+        return ((ui_table_t *)w->data)->sel;
+    case UI_SELECTOR:
+        return s_slot[i].kind == PDA_CTL_TIME ? s_slot[i].minutes : 1;
     default:
         return 0;
     }
@@ -443,8 +798,8 @@ int pda_ctl_get_value(uint16_t id)
 int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
 {
     int i = find(id);
-    if (i < 0 || (s_w[i].kind != UI_LIST && s_w[i].kind != UI_POPUP) || count < 0 ||
-        (count > 0 && !items) || count > 32767) {
+    if (i < 0 || (s_w[i].kind != UI_LIST && s_w[i].kind != UI_POPUP && s_w[i].kind != UI_TABS) ||
+        count < 0 || (count > 0 && !items) || count > 32767) {
         return PDA_E_INVAL;
     }
     ui_list_t *l = s_w[i].data;
@@ -453,6 +808,14 @@ int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
     l->top = 0;
     if (l->sel >= count) {
         l->sel = (int16_t)(count ? count - 1 : -1);
+    }
+    if (s_w[i].kind == UI_TABS) {
+        l->sel = (int16_t)(l->sel < 0 && count ? 0 : l->sel);
+        for (int k = 0; k < s_form.count; k++) {
+            if (s_slot[k].tabs_id == id) {
+                apply_shown(k);
+            }
+        }
     }
     if (s_w[i].kind == UI_POPUP) {
         if (l->sel < 0 && count) {
@@ -489,11 +852,8 @@ int pda_ctl_show(uint16_t id, bool show)
     if (i < 0) {
         return PDA_E_INVAL;
     }
-    if (show) {
-        s_w[i].flags &= (uint8_t)~UI_F_HIDDEN;
-    } else {
-        s_w[i].flags |= UI_F_HIDDEN;
-    }
+    s_slot[i].hidden = !show;
+    apply_shown(i);
     return PDA_OK;
 }
 
@@ -601,6 +961,25 @@ static bool key_of(uint16_t code, uint16_t *out)
     }
 }
 
+/* The OS pickers, over the whole screen (like pda_alert). */
+static bool pick_date(int *y, int *m, int *d)
+{
+    ui_rect_t clip = ui_fb_get_clip();
+    ui_fb_set_clip(NULL);
+    bool ok = ui_pick_date("Choose a Date", y, m, d);
+    ui_fb_set_clip(&clip);
+    return ok;
+}
+
+static bool pick_time(int *t, bool allow_none)
+{
+    ui_rect_t clip = ui_fb_get_clip();
+    ui_fb_set_clip(NULL);
+    bool ok = ui_pick_time_one("Choose a Time", t, allow_none);
+    ui_fb_set_clip(&clip);
+    return ok;
+}
+
 bool pda_rt_translate(const evt_t *e, pda_event_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -627,8 +1006,14 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         return true;
     }
     pda_rt_clip_begin();
+    s_gadget_pending = false;
     bool used = ui_form_handle(&s_form, e);
     pda_rt_clip_end();
+    if (s_gadget_pending) {
+        s_gadget_pending = false;
+        *out = s_gadget_pen;
+        return true;
+    }
     if (used) {
         return false;
     }
@@ -656,13 +1041,68 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_CHAR;
         out->key = e->key.code;
         return true;
-    case EVT_CTL_SELECT:
-    case EVT_LST_SELECT:
-    case EVT_POPUP_SELECT:
+    case EVT_CTL_SELECT: {
+        int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_DATE) {
+            slot_t *s = &s_slot[i];
+            int y = s->date.year, m = s->date.month, d = s->date.day;
+            if (!pick_date(&y, &m, &d)) {
+                return false;
+            }
+            pda_ctl_set_date(e->ctl.id, y, m, d);
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = 1;
+            return true;
+        }
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_TIME) {
+            slot_t *s = &s_slot[i];
+            int t = s->minutes;
+            if (!pick_time(&t, s->no_time)) {
+                return false;
+            }
+            pda_ctl_set_value(e->ctl.id, t);
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = (int16_t)t;
+            return true;
+        }
         out->type = PDA_EVT_CONTROL;
         out->id = e->ctl.id;
         out->value = e->ctl.value;
         return true;
+    }
+    case EVT_LST_SELECT: {
+        int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_TABS) {
+            apply_tabs(e->ctl.id);
+        }
+        out->type = PDA_EVT_CONTROL;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        return true;
+    }
+    case EVT_POPUP_SELECT:
+    case EVT_CTL_REPEAT:
+    case EVT_SCL_CHANGED:
+        out->type = PDA_EVT_CONTROL;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        return true;
+    case EVT_TBL_SELECT: {
+        slot_t *s = slot_of(e->ctl.id, PDA_CTL_TABLE);
+        if (s) {
+            s->table.sel = e->ctl.value;
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+        }
+        out->type = PDA_EVT_CONTROL;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        out->x = e->ctl.col;
+        return true;
+    }
     case EVT_FLD_CHANGED: {
         int i = find(e->ctl.id);
         out->type = PDA_EVT_CONTROL;

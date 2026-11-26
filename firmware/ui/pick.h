@@ -21,4 +21,10 @@ bool ui_pick_date(const char *title, int *y, int *m, int *d);
  */
 bool ui_pick_time(const char *title, int *start, int *end);
 
+/*
+ * The same picker for one time (minutes after midnight): no end time; No Time (which sets
+ * *t to -1) only if allow_none. On entry *t < 0 offers 9:00. False if cancelled.
+ */
+bool ui_pick_time_one(const char *title, int *t, bool allow_none);
+
 #endif

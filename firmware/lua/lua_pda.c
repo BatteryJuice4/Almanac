@@ -289,6 +289,8 @@ static void set_items(lua_State *L, int id, int t, int rec)
     check_rc(L, pda_ctl_set_items((uint16_t)id, arr, (int)n), "items");
 }
 
+static void opt_tab(lua_State *L, int id);
+
 static int add_control(lua_State *L, const char *kind)
 {
     luaL_checktype(L, 1, LUA_TTABLE);
@@ -373,6 +375,7 @@ static int add_control(lua_State *L, const char *kind)
             pda_ctl_set_value((uint16_t)id, sel - 1);
         }
     }
+    opt_tab(L, id);
     lua_pushinteger(L, id);
     return 1;
 }
@@ -406,14 +409,313 @@ static int l_popup(lua_State *L)
     return add_control(L, "popup");
 }
 
+/* ---- Revision 3 controls ---- */
+
+static void opt_tab(lua_State *L, int id)
+{
+    int tabs = field_int(L, 1, "tabs", 0), tab = field_int(L, 1, "tab", 0);
+    if (tabs > 0 && tab > 0) {
+        check_rc(L, pda_ctl_set_tab((uint16_t)id, (uint16_t)tabs, tab - 1), "tab");
+    }
+}
+
+/* Common part: id, rect (with defaults), record. Leaves the record on the stack. */
+static int spec(lua_State *L, const char *kind, int *id, int *x, int *y, int *w, int *h, int dw,
+                int dh)
+{
+    luaL_checktype(L, 1, LUA_TTABLE);
+    *id = field_int(L, 1, "id", 0);
+    luaL_argcheck(L, *id >= 1 && *id <= 65535, 1, "id must be 1..65535");
+    *x = field_int(L, 1, "x", 0);
+    *y = field_int(L, 1, "y", 0);
+    *w = field_int(L, 1, "w", dw);
+    *h = field_int(L, 1, "h", dh);
+    return new_record(L, *id, kind);
+}
+
+static void done(lua_State *L, int id, int rc, const char *kind)
+{
+    if (rc < 0) {
+        forget(L, id);
+    }
+    check_rc(L, rc, kind);
+    opt_tab(L, id);
+    lua_pushinteger(L, id);
+}
+
+static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int dh)
+{
+    int id, x, y, w, h;
+    spec(L, kind, &id, &x, &y, &w, &h, dw, dh);
+    const char *text = field_str(L, 1, "text", "");
+    if (k == PDA_CTL_REPEAT && w == dw) {
+        w = pda_text_width(PDA_FONT_STD, text) + 16;
+    }
+    unsigned flags = field_bool(L, 1, "none", false) ? PDA_CTL_F_NO_TIME : 0;
+    int rc = pda_ctl_add((uint16_t)id, k, x, y, w, h, text, flags);
+    if (rc >= 0 && (k == PDA_CTL_SLIDER || k == PDA_CTL_PROGRESS || k == PDA_CTL_STEPPER ||
+                    k == PDA_CTL_SCROLL)) {
+        int mn = field_int(L, 1, "min", 0),
+            mx = field_int(L, 1, "max", k == PDA_CTL_SCROLL ? 0 : 100);
+        int st = field_int(L, 1, k == PDA_CTL_SCROLL ? "page" : "step", 1);
+        if (pda_ctl_set_range((uint16_t)id, mn, mx, st) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "%s: bad min, max or step", kind);
+        }
+        pda_ctl_set_value((uint16_t)id, field_int(L, 1, "value", mn));
+    }
+    if (rc >= 0 && k == PDA_CTL_DATE) {
+        lua_getfield(L, 1, "year");
+        bool given = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+        if (given && pda_ctl_set_date((uint16_t)id, field_int(L, 1, "year", 2026),
+                                      field_int(L, 1, "month", 1), field_int(L, 1, "day", 1)) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "datepicker: bad date");
+        }
+    }
+    if (rc >= 0 && k == PDA_CTL_TIME) {
+        lua_getfield(L, 1, "minutes");
+        if (!lua_isnil(L, -1)) {
+            pda_ctl_set_value((uint16_t)id, check_int(L, -1));
+        }
+        lua_pop(L, 1);
+    }
+    if (rc >= 0 && k == PDA_CTL_TABS) {
+        lua_getfield(L, 1, "items");
+        if (!lua_isnil(L, -1)) {
+            set_items(L, id, lua_gettop(L), lua_gettop(L) - 1);
+        }
+        lua_pop(L, 1);
+        int sel = field_int(L, 1, "sel", 1);
+        pda_ctl_set_value((uint16_t)id, sel - 1);
+    }
+    if (rc >= 0 && k == PDA_CTL_BITMAP) {
+        size_t len = 0;
+        lua_getfield(L, 1, "bits");
+        const char *bits = lua_isnil(L, -1) ? NULL : luaL_checklstring(L, -1, &len);
+        int bw = field_int(L, 1, "width", w), bh = field_int(L, 1, "height", h);
+        if (bits) {
+            lua_pushvalue(L, -1);
+            lua_setfield(L, -3, "bits"); /* the record keeps the string alive */
+            if (bw <= 0 || bh <= 0 || bw > 240 || bh > 240 || len < (size_t)((bw + 7) / 8 * bh)) {
+                lua_pop(L, 1);
+                pda_ctl_remove((uint16_t)id);
+                forget(L, id);
+                return luaL_error(L, "image: bits too short for width x height");
+            }
+            pda_ctl_set_bitmap((uint16_t)id, bw, bh, (const uint8_t *)bits);
+        }
+        lua_pop(L, 1);
+    }
+    done(L, id, rc, kind);
+    return 1;
+}
+
+static int l_repeat(lua_State *L)
+{
+    return simple(L, "repeat", PDA_CTL_REPEAT, -1, 16);
+}
+static int l_scrollbar(lua_State *L)
+{
+    return simple(L, "scroll", PDA_CTL_SCROLL, 7, 100);
+}
+static int l_datepicker(lua_State *L)
+{
+    return simple(L, "date", PDA_CTL_DATE, 80, 16);
+}
+static int l_timepicker(lua_State *L)
+{
+    return simple(L, "time", PDA_CTL_TIME, 70, 16);
+}
+static int l_slider(lua_State *L)
+{
+    return simple(L, "slider", PDA_CTL_SLIDER, 120, 15);
+}
+static int l_progress(lua_State *L)
+{
+    return simple(L, "progress", PDA_CTL_PROGRESS, 120, 10);
+}
+static int l_stepper(lua_State *L)
+{
+    return simple(L, "stepper", PDA_CTL_STEPPER, 50, 18);
+}
+static int l_tabs(lua_State *L)
+{
+    return simple(L, "tabs", PDA_CTL_TABS, 228, 18);
+}
+static int l_image(lua_State *L)
+{
+    return simple(L, "image", PDA_CTL_BITMAP, 32, 32);
+}
+
+/* Calls record.<fn>(args) for a gadget or a table cell. */
+typedef struct {
+    uint16_t id;
+    const char *fn;
+    int row, col, x, y, w, h;
+    bool sel, cell;
+} draw_call_t;
+
+static int run_draw(lua_State *L)
+{
+    const draw_call_t *c = lua_touserdata(L, 1);
+    if (record(L, c->id) != LUA_TTABLE) {
+        return 0;
+    }
+    if (lua_getfield(L, -1, c->fn) != LUA_TFUNCTION) {
+        return 0;
+    }
+    int n = 0;
+    if (c->cell) {
+        lua_pushinteger(L, c->row + 1);
+        lua_pushinteger(L, c->col + 1);
+        n = 2;
+    } else {
+        lua_pushinteger(L, c->id);
+        n = 1;
+    }
+    lua_pushinteger(L, c->x);
+    lua_pushinteger(L, c->y);
+    lua_pushinteger(L, c->w);
+    lua_pushinteger(L, c->h);
+    n += 4;
+    if (c->cell) {
+        lua_pushboolean(L, c->sel);
+        n++;
+    }
+    lua_call(L, n, 0);
+    return 0;
+}
+
+static void gadget_cb(uint16_t id, int x, int y, int w, int h, void *ctx)
+{
+    (void)ctx;
+    draw_call_t c = {.id = id, .fn = "draw", .x = x, .y = y, .w = w, .h = h};
+    lua_rt_callback(run_draw, &c);
+}
+
+static void cell_cb(uint16_t id, int row, int col, int x, int y, int w, int h, bool sel, void *ctx)
+{
+    (void)ctx;
+    draw_call_t c = {id, "cell", row, col, x, y, w, h, sel, true};
+    lua_rt_callback(run_draw, &c);
+}
+
+static int l_gadget(lua_State *L)
+{
+    int id, x, y, w, h;
+    int rec = spec(L, "gadget", &id, &x, &y, &w, &h, 60, 60);
+    lua_getfield(L, 1, "draw");
+    luaL_argcheck(L, lua_isnil(L, -1) || lua_isfunction(L, -1), 1, "draw must be a function");
+    lua_setfield(L, rec, "draw");
+    done(L, id, pda_ctl_gadget((uint16_t)id, x, y, w, h, gadget_cb, NULL), "gadget");
+    return 1;
+}
+
+/* pda.table{id, x, y, w, h, rows, cols, row_h, widths = {..}, cell = function(row, col, x,
+ * y, w, h, selected)} */
+static int l_table(lua_State *L)
+{
+    int id, x, y, w, h;
+    int rec = spec(L, "table", &id, &x, &y, &w, &h, 228, 132);
+    int cols = field_int(L, 1, "cols", 1), rows = field_int(L, 1, "rows", 0);
+    luaL_argcheck(L, cols >= 1 && cols <= 32, 1, "cols must be 1..32");
+    uint8_t *cw = NULL;
+    lua_getfield(L, 1, "widths");
+    if (!lua_isnil(L, -1)) {
+        luaL_checktype(L, -1, LUA_TTABLE);
+        cw = lua_newuserdatauv(L, (size_t)cols, 0);
+        lua_setfield(L, rec, "widths");
+        for (int i = 0; i < cols; i++) {
+            lua_geti(L, -1, i + 1);
+            lua_Integer v = lua_isnil(L, -1) ? 0 : luaL_checkinteger(L, -1);
+            cw[i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "cell");
+    luaL_argcheck(L, lua_isnil(L, -1) || lua_isfunction(L, -1), 1, "cell must be a function");
+    lua_setfield(L, rec, "cell");
+    int rh = field_int(L, 1, "row_h", pda_font_height(PDA_FONT_STD) + 2);
+    done(L, id, pda_ctl_table((uint16_t)id, x, y, w, h, rows, cols, rh, cw, cell_cb, NULL),
+         "table");
+    return 1;
+}
+
+static int l_range(lua_State *L)
+{
+    int id = check_int(L, 1);
+    check_rc(L, pda_ctl_set_range((uint16_t)id, check_int(L, 2), check_int(L, 3), opt_int(L, 4, 1)),
+             "range");
+    pda_ctl_draw((uint16_t)id);
+    return 0;
+}
+
+static int l_rows(lua_State *L)
+{
+    int id = check_int(L, 1);
+    check_rc(L, pda_ctl_set_rows((uint16_t)id, check_int(L, 2)), "rows");
+    pda_ctl_draw((uint16_t)id);
+    return 0;
+}
+
+static int l_link(lua_State *L)
+{
+    check_rc(L, pda_ctl_link_scroll((uint16_t)check_int(L, 1), (uint16_t)check_int(L, 2)), "link");
+    return 0;
+}
+
+static int l_ontab(lua_State *L)
+{
+    int id = check_int(L, 1);
+    int tab = lua_isnoneornil(L, 3) ? 0 : check_int(L, 3);
+    check_rc(L, pda_ctl_set_tab((uint16_t)id, (uint16_t)opt_int(L, 2, 0), tab - 1), "ontab");
+    return 0;
+}
+
+static void push_date(lua_State *L, int id)
+{
+    int y, m, d;
+    pda_ctl_get_date((uint16_t)id, &y, &m, &d);
+    lua_createtable(L, 0, 3);
+    lua_pushinteger(L, y);
+    lua_setfield(L, -2, "year");
+    lua_pushinteger(L, m);
+    lua_setfield(L, -2, "month");
+    lua_pushinteger(L, d);
+    lua_setfield(L, -2, "day");
+}
+
+int lpda_push_control_extra(lua_State *L, int id, int x)
+{
+    const char *k = kind_of(L, id);
+    if (k && !strcmp(k, "table")) {
+        lua_pushinteger(L, x + 1);
+        return 1;
+    }
+    return 0;
+}
+
 void lpda_push_control_value(lua_State *L, int id, int raw)
 {
     const char *k = kind_of(L, id);
-    if (!k || !strcmp(k, "button")) {
+    if (!k || !strcmp(k, "button") || !strcmp(k, "repeat")) {
         lua_pushboolean(L, 1);
+    } else if (!strcmp(k, "date")) {
+        push_date(L, id);
+    } else if (!strcmp(k, "time") || !strcmp(k, "table")) {
+        if (raw < 0) {
+            lua_pushnil(L);
+        } else {
+            lua_pushinteger(L, raw + (k[1] == 'a' ? 1 : 0)); /* table rows are 1-based */
+        }
     } else if (!strcmp(k, "check") || !strcmp(k, "push")) {
         lua_pushboolean(L, raw != 0);
-    } else if (!strcmp(k, "list") || !strcmp(k, "popup")) {
+    } else if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs")) {
         lua_pushinteger(L, raw + 1);
     } else if (!strcmp(k, "field")) {
         record(L, id);
@@ -434,7 +736,7 @@ static int l_get(lua_State *L)
         return luaL_error(L, "no control with id %d", id);
     }
     int v = pda_ctl_get_value((uint16_t)id);
-    if (!strcmp(k, "list") || !strcmp(k, "popup")) {
+    if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "table")) {
         if (v < 0) {
             lua_pushnil(L);
         } else {
@@ -462,6 +764,28 @@ static int l_set(lua_State *L)
         size_t len;
         const char *s = luaL_checklstring(L, 2, &len);
         rc = pda_ctl_set_text((uint16_t)id, s); /* the field truncates to its size */
+    } else if (!strcmp(k, "tabs")) {
+        rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2) - 1);
+        if (rc >= 0) {
+            pda_form_draw(); /* controls on the tabs come and go */
+            return 0;
+        }
+    } else if (!strcmp(k, "table")) {
+        rc = pda_ctl_set_value((uint16_t)id, lua_isnil(L, 2) ? -1 : check_int(L, 2) - 1);
+    } else if (!strcmp(k, "time")) {
+        rc = pda_ctl_set_value((uint16_t)id, lua_isnil(L, 2) ? -1 : check_int(L, 2));
+    } else if (!strcmp(k, "date")) {
+        luaL_checktype(L, 2, LUA_TTABLE);
+        lua_getfield(L, 2, "year");
+        lua_getfield(L, 2, "month");
+        lua_getfield(L, 2, "day");
+        rc = pda_ctl_set_date((uint16_t)id, check_int(L, -3), check_int(L, -2), check_int(L, -1));
+        lua_pop(L, 3);
+    } else if (!strcmp(k, "slider") || !strcmp(k, "progress") || !strcmp(k, "stepper") ||
+               !strcmp(k, "scroll")) {
+        rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
+    } else if (!strcmp(k, "gadget") || !strcmp(k, "image")) {
+        rc = PDA_OK; /* nothing to set: just redraw */
     } else {
         rc = pda_ctl_set_text((uint16_t)id, luaL_checkstring(L, 2));
     }
@@ -474,7 +798,8 @@ static int l_items(lua_State *L)
 {
     int id = check_int(L, 1);
     const char *k = kind_of(L, id);
-    luaL_argcheck(L, k && (!strcmp(k, "list") || !strcmp(k, "popup")), 1, "not a list or popup");
+    luaL_argcheck(L, k && (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs")), 1,
+                  "not a list, popup or tabs");
     record(L, id);
     set_items(L, id, 2, lua_gettop(L));
     lua_pop(L, 1);
@@ -743,6 +1068,21 @@ int luaopen_pda(lua_State *L)
         {"field", l_field},
         {"list", l_list},
         {"popup", l_popup},
+        {"repeatbutton", l_repeat},
+        {"scrollbar", l_scrollbar},
+        {"table", l_table},
+        {"gadget", l_gadget},
+        {"datepicker", l_datepicker},
+        {"timepicker", l_timepicker},
+        {"slider", l_slider},
+        {"progress", l_progress},
+        {"stepper", l_stepper},
+        {"tabs", l_tabs},
+        {"image", l_image},
+        {"range", l_range},
+        {"rows", l_rows},
+        {"link", l_link},
+        {"ontab", l_ontab},
         {"get", l_get},
         {"set", l_set},
         {"items", l_items},

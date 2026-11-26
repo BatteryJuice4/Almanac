@@ -8,13 +8,16 @@
 
 #include "os/os.h"
 
-#define BUTTON_RADIUS  3
-#define CHECK_BOX      12
-#define CHECK_GAP      5
-#define POPUP_ARROW_W  7
-#define SCROLL_ARROW_H 9
-#define REPEAT_FIRST   400 /* ms before a held control starts repeating */
-#define REPEAT_NEXT    100
+#define BUTTON_RADIUS   3
+#define CHECK_BOX       12
+#define CHECK_GAP       5
+#define POPUP_ARROW_W   7
+#define SCROLL_ARROW_H  9
+#define REPEAT_FIRST    400 /* ms before a held control starts repeating */
+#define REPEAT_NEXT     100
+#define SLIDER_THUMB_W  9
+#define STEPPER_ARROW_W 11
+#define TAB_PAD         12
 
 /* Scroll bar parts (track_part). */
 enum { PART_NONE, PART_UP, PART_DOWN, PART_PAGE_UP, PART_PAGE_DOWN, PART_THUMB };
@@ -194,8 +197,7 @@ static void draw_check(ui_widget_t *w, bool pressed)
     }
     ui_draw_round_rect(ui_rect(bx, by, CHECK_BOX, CHECK_BOX), 1, ui_role(UI_ROLE_FRAME));
     if (w->flags & UI_F_ON) {
-        ui_draw_check(bx + 2, by + 2,
-                      ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+        ui_draw_check(bx + 2, by + 2, ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
     }
     if (w->text) {
         int tx = bx + CHECK_BOX + CHECK_GAP;
@@ -214,8 +216,7 @@ static void draw_popup(ui_widget_t *w, bool pressed)
     ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
     int ay = w->r.y + (w->r.h - (POPUP_ARROW_W + 1) / 2) / 2;
-    ui_draw_arrow_down(w->r.x + 1, ay, POPUP_ARROW_W,
-                       pressed ? fg : ui_role(UI_ROLE_FRAME));
+    ui_draw_arrow_down(w->r.x + 1, ay, POPUP_ARROW_W, pressed ? fg : ui_role(UI_ROLE_FRAME));
     int tx = w->r.x + POPUP_ARROW_W + 5;
     ui_text_draw_trunc(fn, tx, ui_text_center_y(fn, w->r.y, w->r.h), w->text ? w->text : "",
                        w->r.x + w->r.w - tx, fg);
@@ -300,8 +301,7 @@ static void draw_scroll(ui_widget_t *w)
         ui_fb_fill_dither(ax, w->r.y + 2, 7, 4, ui_role(UI_ROLE_FORM_BG));
     }
     if (s->value >= s->max) {
-        ui_fb_fill_dither(ax, w->r.y + w->r.h - SCROLL_ARROW_H + 3, 7, 4,
-                          ui_role(UI_ROLE_FORM_BG));
+        ui_fb_fill_dither(ax, w->r.y + w->r.h - SCROLL_ARROW_H + 3, 7, 4, ui_role(UI_ROLE_FORM_BG));
     }
     int ty, th, tby, tbh;
     scroll_geometry(w, &ty, &th, &tby, &tbh);
@@ -426,6 +426,234 @@ static void draw_table(ui_widget_t *w)
     ui_fb_set_clip(&old);
 }
 
+/* ---- Selector, slider, progress bar, stepper, tabs, bitmap (2026-11-26) ---------------- */
+
+static int range_clamp(const ui_range_t *g, int v)
+{
+    int step = g->step > 0 ? g->step : 1;
+    v = clampi(v, g->min, g->max);
+    int snapped = g->min + (v - g->min + step / 2) / step * step;
+    return snapped > g->max ? g->max : snapped;
+}
+
+static void draw_selector(ui_widget_t *w, bool pressed)
+{
+    const ui_font_t *fn = wfont(w);
+    ui_color_t bg = ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG);
+    ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
+    ui_color_t fr = ui_role(UI_ROLE_FRAME);
+    ui_draw_dotted_hline(w->r.x, w->r.y, w->r.w, fr);
+    ui_draw_dotted_hline(w->r.x, w->r.y + w->r.h - 1, w->r.w, fr);
+    ui_draw_dotted_vline(w->r.x, w->r.y, w->r.h, fr);
+    ui_draw_dotted_vline(w->r.x + w->r.w - 1, w->r.y, w->r.h, fr);
+    ui_rect_t in = {(int16_t)(w->r.x + 3), w->r.y, (int16_t)(w->r.w - 6), w->r.h};
+    ui_draw_text_centered(fn, in, w->text ? w->text : "", fg);
+    if (w->flags & UI_F_DISABLED) {
+        gray_out(in);
+    }
+}
+
+/* Slider track: x0 and its length, in which the thumb's left edge moves. */
+static void slider_span(const ui_widget_t *w, int *x0, int *span)
+{
+    *x0 = w->r.x;
+    *span = w->r.w - SLIDER_THUMB_W;
+    if (*span < 1) {
+        *span = 1;
+    }
+}
+
+static void draw_slider(ui_widget_t *w, bool pressed)
+{
+    const ui_range_t *g = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    int x0, span;
+    slider_span(w, &x0, &span);
+    int range = g->max - g->min;
+    int tx = x0 + (range > 0 ? span * (g->value - g->min) / range : 0);
+    int cy = w->r.y + w->r.h / 2;
+    ui_fb_rect(x0 + SLIDER_THUMB_W / 2, cy - 2, span, 5, ui_role(UI_ROLE_FRAME));
+    if (tx > x0) {
+        ui_fb_fill_rect(x0 + SLIDER_THUMB_W / 2, cy - 2, tx - x0, 5, ui_role(UI_ROLE_FRAME));
+    }
+    ui_rect_t th = {(int16_t)tx, w->r.y, SLIDER_THUMB_W, w->r.h};
+    ui_fill_round_rect(th, 2, ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+    ui_draw_round_rect(th, 2, ui_role(UI_ROLE_FRAME));
+    ui_fb_vline(tx + SLIDER_THUMB_W / 2, w->r.y + 3, w->r.h - 6,
+                ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME));
+    if (w->flags & UI_F_DISABLED) {
+        gray_out(w->r);
+    }
+}
+
+static void draw_progress(ui_widget_t *w)
+{
+    const ui_range_t *g = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
+    int range = g->max - g->min, inner = w->r.w - 4;
+    int fill = range > 0 ? inner * (g->value - g->min) / range : 0;
+    if (fill > 0 && w->r.h > 4) {
+        ui_fb_fill_rect(w->r.x + 2, w->r.y + 2, fill, w->r.h - 4, ui_role(UI_ROLE_SELECT_BG));
+    }
+}
+
+static void draw_stepper(ui_widget_t *w, int part)
+{
+    const ui_range_t *g = w->data;
+    const ui_font_t *fn = wfont(w);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    int aw = STEPPER_ARROW_W, tw = w->r.w - aw - 2;
+    char num[8];
+    int v = g->value, n = 0;
+    char tmp[8];
+    bool neg = v < 0;
+    unsigned u = neg ? (unsigned)-v : (unsigned)v;
+    do {
+        tmp[n++] = (char)('0' + u % 10);
+        u /= 10;
+    } while (u && n < 6);
+    int k = 0;
+    if (neg) {
+        num[k++] = '-';
+    }
+    while (n) {
+        num[k++] = tmp[--n];
+    }
+    num[k] = '\0';
+    ui_draw_dotted_hline(w->r.x, w->r.y + w->r.h - 1, tw, ui_role(UI_ROLE_FIELD_LINE));
+    int x = w->r.x + tw - 2 - ui_text_width(fn, num);
+    ui_text_draw(fn, x, ui_text_center_y(fn, w->r.y, w->r.h), num, ui_role(UI_ROLE_FIELD_TEXT));
+    int ax = w->r.x + w->r.w - aw, half = w->r.h / 2;
+    for (int i = 0; i < 2; i++) {
+        bool down = i == 1, lit = part == (down ? PART_DOWN : PART_UP);
+        bool can = down ? g->value > g->min : g->value < g->max;
+        int y = w->r.y + (down ? half : 0), h = down ? w->r.h - half : half;
+        ui_fb_fill_rect(ax, y, aw, h, ui_role(lit ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+        ui_color_t c = ui_role(lit   ? UI_ROLE_SELECT_TEXT
+                               : can ? UI_ROLE_FRAME
+                                     : UI_ROLE_SCROLL_TRACK);
+        int ay = y + (h - 4) / 2;
+        if (down) {
+            ui_draw_arrow_down(ax + 2, ay, 7, c);
+        } else {
+            ui_draw_arrow_up(ax + 2, ay, 7, c);
+        }
+        if (!can && !lit) {
+            ui_fb_fill_dither(ax + 2, ay, 7, 4, ui_role(UI_ROLE_FORM_BG));
+        }
+    }
+    ui_fb_rect(ax, w->r.y, aw, w->r.h, ui_role(UI_ROLE_FRAME));
+    ui_fb_hline(ax, w->r.y + half, aw, ui_role(UI_ROLE_FRAME));
+    if (w->flags & UI_F_DISABLED) {
+        gray_out(w->r);
+    }
+}
+
+/* Tab i's left edge and width: equal shares of the widget's width. */
+static void tab_span(const ui_widget_t *w, int i, int *x, int *width)
+{
+    const ui_list_t *l = w->data;
+    int n = l && l->count > 0 ? l->count : 1;
+    *x = w->r.x + w->r.w * i / n;
+    *width = w->r.x + w->r.w * (i + 1) / n - *x;
+}
+
+static int tab_at(const ui_widget_t *w, int x)
+{
+    const ui_list_t *l = w->data;
+    for (int i = 0; l && i < l->count; i++) {
+        int tx, tw;
+        tab_span(w, i, &tx, &tw);
+        if (x >= tx && x < tx + tw) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void draw_tabs(ui_widget_t *w, int pressed_tab)
+{
+    const ui_list_t *l = w->data;
+    ui_color_t fr = ui_role(UI_ROLE_FRAME);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    int base = w->r.y + w->r.h - 1;
+    ui_fb_hline(w->r.x, base, w->r.w, fr);
+    for (int i = 0; l && i < l->count; i++) {
+        int tx, tw;
+        tab_span(w, i, &tx, &tw);
+        bool sel = i == l->sel, lit = i == pressed_tab;
+        int top = w->r.y + (sel ? 0 : 2);
+        if (lit) {
+            ui_fb_fill_rect(tx + 1, top + 1, tw - 2, base - top - 1, ui_role(UI_ROLE_SELECT_BG));
+        }
+        ui_fb_hline(tx + 2, top, tw - 4, fr);
+        ui_fb_set_pixel(tx + 1, top + 1, fr);
+        ui_fb_set_pixel(tx + tw - 2, top + 1, fr);
+        ui_fb_vline(tx, top + 2, base - top - 1, fr);
+        ui_fb_vline(tx + tw - 1, top + 2, base - top - 1, fr);
+        if (sel) {
+            ui_fb_hline(tx + 1, base, tw - 2, ui_role(UI_ROLE_FORM_BG)); /* open to the page */
+        }
+        const ui_font_t *fn = sel ? &ui_font_bold : wfont(w);
+        ui_rect_t in = {(int16_t)(tx + 2), (int16_t)top, (int16_t)(tw - 4), (int16_t)(base - top)};
+        ui_draw_text_centered(fn, in, l->items[i],
+                              ui_role(lit ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+    }
+}
+
+static void draw_bitmap(ui_widget_t *w)
+{
+    const ui_bitmap_t *b = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    if (b && b->bits) {
+        int bw = b->w < w->r.w ? b->w : w->r.w, bh = b->h < w->r.h ? b->h : w->r.h;
+        ui_fb_bitmap(w->r.x + (w->r.w - bw) / 2, w->r.y + (w->r.h - bh) / 2, b->bits, bw, bh,
+                     b->stride, ui_role(UI_ROLE_TEXT));
+    }
+}
+
+int ui_range_set(ui_form_t *f, uint16_t id, int value)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || !w->data ||
+        (w->kind != UI_SLIDER && w->kind != UI_PROGRESS && w->kind != UI_STEPPER)) {
+        return value;
+    }
+    ui_range_t *g = w->data;
+    g->value = (int16_t)range_clamp(g, value);
+    draw_widget(f, w, false);
+    return g->value;
+}
+
+/* Slider at pen x: moves the thumb's centre under the pen; posts a change. */
+static void slider_pen(ui_form_t *f, ui_widget_t *w, int x)
+{
+    ui_range_t *g = w->data;
+    int x0, span;
+    slider_span(w, &x0, &span);
+    int pos = clampi(x - x0 - SLIDER_THUMB_W / 2, 0, span);
+    int v = range_clamp(g, g->min + ((g->max - g->min) * pos + span / 2) / span);
+    if (v != g->value) {
+        g->value = (int16_t)v;
+        evt_post_ctl(EVT_SCL_CHANGED, w->id, v);
+    }
+    draw_widget(f, w, true);
+}
+
+static void stepper_step(ui_widget_t *w, int part)
+{
+    ui_range_t *g = w->data;
+    int step = g->step > 0 ? g->step : 1;
+    int v = range_clamp(g, g->value + (part == PART_UP ? step : -step));
+    if (v != g->value) {
+        g->value = (int16_t)v;
+        evt_post_ctl(EVT_SCL_CHANGED, w->id, v);
+    }
+    draw_stepper(w, part);
+}
+
 static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
     if (!visible(w)) {
@@ -467,6 +695,24 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
         }
         break;
     }
+    case UI_SELECTOR:
+        draw_selector(w, pressed);
+        break;
+    case UI_SLIDER:
+        draw_slider(w, pressed);
+        break;
+    case UI_PROGRESS:
+        draw_progress(w);
+        break;
+    case UI_STEPPER:
+        draw_stepper(w, PART_NONE);
+        break;
+    case UI_TABS:
+        draw_tabs(w, -1);
+        break;
+    case UI_BITMAP:
+        draw_bitmap(w);
+        break;
     default:
         break;
     }
@@ -790,7 +1036,8 @@ static int hit_widget(ui_form_t *f, int x, int y)
 {
     for (int i = f->count - 1; i >= 0; i--) {
         ui_widget_t *w = &f->widgets[i];
-        if (visible(w) && w->kind != UI_LABEL && ui_rect_contains(&w->r, x, y)) {
+        bool inert = w->kind == UI_LABEL || w->kind == UI_PROGRESS || w->kind == UI_BITMAP;
+        if (visible(w) && !inert && ui_rect_contains(&w->r, x, y)) {
             return i;
         }
     }
@@ -962,8 +1209,7 @@ static void popup_open(ui_form_t *f, ui_widget_t *w)
 static bool pen_down(ui_form_t *f, int x, int y)
 {
     /* Tapping the title tab opens the menu bar. */
-    if (f->menu && f->title && y < UI_TITLE_H &&
-        x < ui_text_width(&ui_font_bold, f->title) + 12) {
+    if (f->menu && f->title && y < UI_TITLE_H && x < ui_text_width(&ui_font_bold, f->title) + 12) {
         uint16_t cmd = ui_menu_run(f->menu, &f->last_menu);
         if (cmd) {
             evt_post_ctl(EVT_MENU, cmd, 0);
@@ -988,12 +1234,31 @@ static bool pen_down(ui_form_t *f, int x, int y)
     case UI_PUSH:
     case UI_CHECK:
     case UI_POPUP:
+    case UI_SELECTOR:
         draw_widget(f, w, true);
         break;
     case UI_REPEAT:
         draw_widget(f, w, true);
         evt_post_ctl(EVT_CTL_REPEAT, w->id, 1);
         os_set_timeout(REPEAT_FIRST);
+        break;
+    case UI_SLIDER:
+        if (w->data) {
+            slider_pen(f, w, x);
+        }
+        break;
+    case UI_STEPPER:
+        if (w->data && x >= w->r.x + w->r.w - STEPPER_ARROW_W) {
+            f->track_part = y < w->r.y + w->r.h / 2 ? PART_UP : PART_DOWN;
+            stepper_step(w, f->track_part);
+            os_set_timeout(REPEAT_FIRST);
+        } else {
+            f->track = -1; /* the number itself is inert */
+        }
+        break;
+    case UI_TABS:
+        f->track_part = (int16_t)tab_at(w, x);
+        draw_tabs(w, f->track_part);
         break;
     case UI_FIELD:
         field_tap(f, w, x, y);
@@ -1054,10 +1319,27 @@ static void pen_move(ui_form_t *f, int x, int y)
     case UI_PUSH:
     case UI_CHECK:
     case UI_POPUP:
+    case UI_SELECTOR:
         if (inside != f->track_inside) {
             draw_widget(f, w, inside);
         }
         break;
+    case UI_SLIDER:
+        slider_pen(f, w, x);
+        break;
+    case UI_STEPPER:
+        if (inside != f->track_inside) {
+            draw_stepper(w, inside ? f->track_part : PART_NONE);
+        }
+        break;
+    case UI_TABS: {
+        int t = inside ? tab_at(w, x) : -1;
+        if (t != f->track_part) {
+            f->track_part = (int16_t)t;
+            draw_tabs(w, t);
+        }
+        break;
+    }
     case UI_SCROLL:
         if (f->track_part >= PART_THUMB * 1000) {
             scroll_drag(f, w, y);
@@ -1105,6 +1387,28 @@ static void pen_up(ui_form_t *f, int x, int y)
     case UI_REPEAT:
         draw_widget(f, w, false);
         break;
+    case UI_SELECTOR:
+        draw_widget(f, w, false);
+        if (inside) {
+            evt_post_ctl(EVT_CTL_SELECT, w->id, 0);
+        }
+        break;
+    case UI_SLIDER:
+        draw_widget(f, w, false);
+        break;
+    case UI_STEPPER:
+        draw_stepper(w, PART_NONE);
+        break;
+    case UI_TABS: {
+        ui_list_t *l = w->data;
+        int t = inside ? tab_at(w, x) : -1;
+        if (t >= 0 && t == f->track_part && l && t != l->sel) {
+            l->sel = (int16_t)t;
+            evt_post_ctl(EVT_LST_SELECT, w->id, t);
+        }
+        draw_tabs(w, -1);
+        break;
+    }
     case UI_PUSH:
         if (inside) {
             ui_form_set_on(f, w->id, true);
@@ -1170,8 +1474,10 @@ static void repeat_tick(ui_form_t *f)
     if (w->kind == UI_REPEAT) {
         evt_post_ctl(EVT_CTL_REPEAT, w->id, 1);
         os_set_timeout(REPEAT_NEXT);
-    } else if (w->kind == UI_SCROLL && f->track_part > PART_NONE &&
-               f->track_part < PART_THUMB) {
+    } else if (w->kind == UI_STEPPER && f->track_part > PART_NONE) {
+        stepper_step(w, f->track_part);
+        os_set_timeout(REPEAT_NEXT);
+    } else if (w->kind == UI_SCROLL && f->track_part > PART_NONE && f->track_part < PART_THUMB) {
         scroll_do_part(f, w, f->track_part);
         os_set_timeout(REPEAT_NEXT);
     }

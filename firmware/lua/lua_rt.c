@@ -190,11 +190,21 @@ static int msgh(lua_State *L)
     return 1;
 }
 
+static int s_depth; /* protected_run() calls under way */
+
 /* Runs `fn(L)` protected, with the watchdog; false (and the app stopped) on error. */
 static bool protected_run(lua_CFunction fn, void *arg)
 {
     if (!s_L || s_dead) {
         return false;
+    }
+    if (s_depth > 0) {
+        /* Already inside the app (a control drawn while Lua runs): an error unwinds to the
+         * outer pcall. */
+        lua_pushcfunction(s_L, fn);
+        lua_pushlightuserdata(s_L, arg);
+        lua_call(s_L, 1, 0);
+        return true;
     }
     lua_State *L = s_L;
     int status;
@@ -206,7 +216,9 @@ static bool protected_run(lua_CFunction fn, void *arg)
         lua_pushlightuserdata(L, arg);
         watchdog_arm(L);
         pda_rt_clip_begin();
+        s_depth++;
         status = lua_pcall(L, 1, 0, top + 1);
+        s_depth--;
         pda_rt_clip_end();
         s_armed = false;
         if (status != LUA_OK) {
@@ -226,6 +238,7 @@ static bool protected_run(lua_CFunction fn, void *arg)
         lua_settop(L, top);
     } else {
         s_jmp_armed = false;
+        s_depth = 0;
         s_L = NULL; /* do not touch a state that panicked; the arena is reset anyway */
         die("internal error in the Lua runtime");
         return false;
@@ -486,6 +499,10 @@ static int dispatch(lua_State *L)
         lua_pushinteger(L, e->x);
         lua_pushinteger(L, e->y);
         n = 2;
+        if (e->id) { /* inside a gadget */
+            lua_pushinteger(L, e->id);
+            n = 3;
+        }
         break;
     case PDA_EVT_KEY_DOWN:
     case PDA_EVT_KEY_UP:
@@ -504,7 +521,7 @@ static int dispatch(lua_State *L)
     case PDA_EVT_CONTROL:
         lua_pushinteger(L, e->id);
         lpda_push_control_value(L, e->id, e->value);
-        n = 2;
+        n = 2 + lpda_push_control_extra(L, e->id, e->x);
         break;
     case PDA_EVT_MENU:
         lua_pushinteger(L, e->id);
@@ -515,6 +532,11 @@ static int dispatch(lua_State *L)
     }
     lua_call(L, n, 0);
     return 0;
+}
+
+bool lua_rt_callback(lua_CFunction fn, void *arg)
+{
+    return protected_run(fn, arg);
 }
 
 static bool call(const char *name, const pda_event_t *e)

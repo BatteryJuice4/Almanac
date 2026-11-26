@@ -507,6 +507,10 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
 - [x] App manager: apps in the card's `PDA/apps/` are installed (copy them there); Delete
       App removes one. (`os/pkg.c`, `tests/ui/luaapp.txt`. Done in the simulator;
       hardware check pending.)
+- [x] More controls (`pda.h` revision 3, user 2026-11-26): repeat button, scroll bar,
+      table, gadget, date and time selectors, slider, progress bar, stepper, tabs, bitmap,
+      in C and Lua (`sdk/README.md`; example `sdk/examples/controls.pda`,
+      `tests/ui/newcontrols.txt`).
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR

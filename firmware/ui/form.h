@@ -32,6 +32,15 @@ typedef enum {
     UI_LIST,   /* list, data = ui_list_t; -> EVT_LST_SELECT */
     UI_TABLE,  /* table, data = ui_table_t; -> EVT_TBL_SELECT */
     UI_GADGET, /* app-drawn area, data = ui_gadget_t */
+    /* Added 2026-11-26 (pda.h revision 3). */
+    UI_SELECTOR, /* text in a dotted frame (a date, a time); tap -> EVT_CTL_SELECT: the app
+                    opens its picker and sets the text */
+    UI_SLIDER,   /* horizontal slider, data = ui_range_t; drag or tap -> EVT_SCL_CHANGED */
+    UI_PROGRESS, /* progress / level bar, data = ui_range_t; display only */
+    UI_STEPPER,  /* number with up/down arrows (repeat while held), data = ui_range_t;
+                    -> EVT_SCL_CHANGED */
+    UI_TABS,     /* row of tabs, data = ui_list_t (items, sel); tap -> EVT_LST_SELECT */
+    UI_BITMAP,   /* 1-bit image, data = ui_bitmap_t; display only */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -59,14 +68,14 @@ typedef enum {
 struct ui_widget;
 
 typedef struct {
-    char *buf;           /* app-owned, NUL-terminated */
-    uint16_t cap;        /* size of buf including the NUL */
-    uint16_t len;        /* maintained by the field */
-    uint16_t cursor;     /* insertion point (byte offset) */
-    uint16_t top;        /* first visible line */
-    bool multiline;      /* wraps and accepts '\n'; otherwise one line */
-    bool editable;       /* false: display only */
-    uint16_t scroll_id;  /* linked scroll bar (0 = none), kept in sync */
+    char *buf;          /* app-owned, NUL-terminated */
+    uint16_t cap;       /* size of buf including the NUL */
+    uint16_t len;       /* maintained by the field */
+    uint16_t cursor;    /* insertion point (byte offset) */
+    uint16_t top;       /* first visible line */
+    bool multiline;     /* wraps and accepts '\n'; otherwise one line */
+    bool editable;      /* false: display only */
+    uint16_t scroll_id; /* linked scroll bar (0 = none), kept in sync */
 } ui_field_t;
 
 typedef struct {
@@ -85,15 +94,27 @@ typedef struct {
 
 typedef struct {
     int16_t rows, cols;
-    int16_t top;         /* first visible row */
-    int16_t sel;         /* highlighted row, -1 = none */
-    uint8_t row_h;       /* pixels */
+    int16_t top;          /* first visible row */
+    int16_t sel;          /* highlighted row, -1 = none */
+    uint8_t row_h;        /* pixels */
     const uint8_t *col_w; /* cols widths; the last column takes what is left if 0 */
     /* Draws one cell. The table has already painted the row background. */
     void (*draw_cell)(void *ctx, int row, int col, ui_rect_t r, bool selected);
     void *ctx;
     uint16_t scroll_id; /* linked scroll bar (0 = none) */
 } ui_table_t;
+
+/* Slider, progress bar, stepper. Value in [min, max], moved in steps of `step` (>= 1). */
+typedef struct {
+    int16_t value, min, max, step;
+} ui_range_t;
+
+/* 1-bit image: rows of `stride` bytes, MSB = leftmost pixel, 1 = ink (the text role). */
+typedef struct {
+    const uint8_t *bits;
+    int16_t w, h;
+    uint16_t stride;
+} ui_bitmap_t;
 
 typedef struct {
     void (*draw)(struct ui_widget *w);
@@ -140,11 +161,11 @@ typedef struct ui_form {
     void (*draw)(struct ui_form *f);
 
     /* State owned by the form. */
-    uint16_t focus;   /* focused field id, 0 = none */
-    int16_t track;    /* widget index the pen is tracking, -1 = none */
+    uint16_t focus; /* focused field id, 0 = none */
+    int16_t track;  /* widget index the pen is tracking, -1 = none */
     int16_t track_part;
     bool track_inside;
-    uint8_t last_menu; /* menu that opens first next time */
+    uint8_t last_menu;      /* menu that opens first next time */
     int16_t laid_w, laid_h; /* app area the widgets were laid out for, 0 = not yet */
 } ui_form_t;
 
@@ -180,6 +201,10 @@ int ui_field_line_count(const ui_widget_t *w);
 void ui_form_sync_scrollbars(ui_form_t *f);
 void ui_scroll_set(ui_form_t *f, uint16_t id, int value, int min, int max, int page);
 
+/* Sliders, progress bars and steppers: sets the value (clamped to the range, snapped to the
+ * step) and redraws. Returns the value set. */
+int ui_range_set(ui_form_t *f, uint16_t id, int value);
+
 /* Draws one widget outside the normal form flow (modal UI). f may be NULL. */
 void ui_widget_draw(ui_form_t *f, ui_widget_t *w, bool pressed);
 
@@ -189,8 +214,8 @@ void ui_widget_draw(ui_form_t *f, ui_widget_t *w, bool pressed);
 int ui_list_visible_rows(const ui_widget_t *w);
 /* Row under the pen, -1 for none, or UI_LIST_ARROW_UP/DOWN on a scroll arrow. */
 int ui_list_row_at(const ui_widget_t *w, int x, int y);
-void ui_list_draw_rows(ui_widget_t *w, int hilite); /* rows only, frame untouched */
-void ui_list_scroll(ui_widget_t *w, int dir);       /* by a page, dir = -1 / +1 */
+void ui_list_draw_rows(ui_widget_t *w, int hilite);       /* rows only, frame untouched */
+void ui_list_scroll(ui_widget_t *w, int dir);             /* by a page, dir = -1 / +1 */
 void ui_list_set_sel(ui_form_t *f, uint16_t id, int sel); /* scrolls it into view */
 int ui_table_visible_rows(const ui_widget_t *w);
 

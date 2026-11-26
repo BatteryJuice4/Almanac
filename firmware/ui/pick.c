@@ -63,20 +63,51 @@ static void grid_draw(ui_widget_t *w);
 static bool grid_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_grid = {grid_draw, grid_handle};
 
-#define MON(i)                                                                                    \
-    {(uint16_t)(ID_D_MON0 + (i)), UI_PUSH, 0,                                                    \
-     {(int16_t)(6 + ((i) % 6) * 38), (int16_t)(44 + ((i) / 6) * 17), 39, 18}, NULL, NULL, 1, NULL, \
+#define MON(i)                                                                                     \
+    {(uint16_t)(ID_D_MON0 + (i)),                                                                  \
+     UI_PUSH,                                                                                      \
+     0,                                                                                            \
+     {(int16_t)(6 + ((i) % 6) * 38), (int16_t)(44 + ((i) / 6) * 17), 39, 18},                      \
+     NULL,                                                                                         \
+     NULL,                                                                                         \
+     1,                                                                                            \
+     NULL,                                                                                         \
      UI_A_HCENTER}
 
 #define ID_GRID_INDEX 15 /* PREV, YEAR, NEXT, 12 months */
 static ui_widget_t s_date_w[] = {
     {ID_D_PREV, UI_REPEAT, 0, {70, 21, 22, 18}, "<", &ui_font_bold, 0, NULL, UI_A_HCENTER},
-    {ID_D_YEAR, UI_LABEL, UI_F_CENTER, {94, 22, 52, 16}, s_year_text, &ui_font_bold, 0, NULL, UI_A_HCENTER},
+    {ID_D_YEAR,
+     UI_LABEL,
+     UI_F_CENTER,
+     {94, 22, 52, 16},
+     s_year_text,
+     &ui_font_bold,
+     0,
+     NULL,
+     UI_A_HCENTER},
     {ID_D_NEXT, UI_REPEAT, 0, {148, 21, 22, 18}, ">", &ui_font_bold, 0, NULL, UI_A_HCENTER},
-    MON(0), MON(1), MON(2), MON(3), MON(4), MON(5),
-    MON(6), MON(7), MON(8), MON(9), MON(10), MON(11),
-    {ID_D_GRID, UI_GADGET, 0, {GRID_X0, GRID_Y, 7 * CELL_W, HEAD_H + 6 * CELL_H}, NULL, NULL, 0,
-     &s_grid, UI_A_HCENTER},
+    MON(0),
+    MON(1),
+    MON(2),
+    MON(3),
+    MON(4),
+    MON(5),
+    MON(6),
+    MON(7),
+    MON(8),
+    MON(9),
+    MON(10),
+    MON(11),
+    {ID_D_GRID,
+     UI_GADGET,
+     0,
+     {GRID_X0, GRID_Y, 7 * CELL_W, HEAD_H + 6 * CELL_H},
+     NULL,
+     NULL,
+     0,
+     &s_grid,
+     UI_A_HCENTER},
     {ID_D_CANCEL, UI_BUTTON, 0, {4, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_D_TODAY, UI_BUTTON, 0, {66, 220, 50, 18}, "Today", NULL, 0, NULL, UI_A_BOTTOM},
 };
@@ -119,8 +150,9 @@ static void grid_draw(ui_widget_t *w)
     static const char *const head = "SMTWTFS";
     for (int c = 0; c < 7; c++) {
         char s[2] = {head[c], 0};
-        ui_draw_text_centered(&ui_font_bold, ui_rect(GRID_X + c * CELL_W, GRID_Y, CELL_W, HEAD_H - 2),
-                              s, ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_bold,
+                              ui_rect(GRID_X + c * CELL_W, GRID_Y, CELL_W, HEAD_H - 2), s,
+                              ui_role(UI_ROLE_TEXT));
     }
     ui_fb_hline(GRID_X, GRID_Y + HEAD_H - 2, 7 * CELL_W, ui_role(UI_ROLE_FRAME));
     for (int d = 1; d <= dt_days_in_month(s_y, s_m); d++) {
@@ -269,9 +301,9 @@ enum {
 };
 
 static const char *const s_hour_items[24] = {
-    "12 am", "1 am", "2 am", "3 am", "4 am", "5 am", "6 am", "7 am",
-    "8 am",  "9 am", "10 am", "11 am", "12 pm", "1 pm", "2 pm", "3 pm",
-    "4 pm",  "5 pm", "6 pm", "7 pm", "8 pm", "9 pm", "10 pm", "11 pm",
+    "12 am", "1 am", "2 am",  "3 am",  "4 am",  "5 am", "6 am",  "7 am",
+    "8 am",  "9 am", "10 am", "11 am", "12 pm", "1 pm", "2 pm",  "3 pm",
+    "4 pm",  "5 pm", "6 pm",  "7 pm",  "8 pm",  "9 pm", "10 pm", "11 pm",
 };
 static const char *const s_min_items[12] = {"00", "05", "10", "15", "20", "25",
                                             "30", "35", "40", "45", "50", "55"};
@@ -283,9 +315,25 @@ static int s_which;
 static bool s_t_done, s_t_none;
 
 static ui_widget_t s_time_w[] = {
-    {ID_T_START_L, UI_LABEL, 0, {14, 21, 90, 11}, "Start Time", &ui_font_small, 0, NULL, UI_A_HCENTER},
+    {ID_T_START_L,
+     UI_LABEL,
+     0,
+     {14, 21, 90, 11},
+     "Start Time",
+     &ui_font_small,
+     0,
+     NULL,
+     UI_A_HCENTER},
     {ID_T_END_L, UI_LABEL, 0, {130, 21, 90, 11}, "End Time", &ui_font_small, 0, NULL, UI_A_HCENTER},
-    {ID_T_START, UI_PUSH, UI_F_ON, {12, 34, 100, 22}, s_start_text, &ui_font_bold, 1, NULL, UI_A_HCENTER},
+    {ID_T_START,
+     UI_PUSH,
+     UI_F_ON,
+     {12, 34, 100, 22},
+     s_start_text,
+     &ui_font_bold,
+     1,
+     NULL,
+     UI_A_HCENTER},
     {ID_T_END, UI_PUSH, 0, {128, 34, 100, 22}, s_end_text, &ui_font_bold, 1, NULL, UI_A_HCENTER},
     {ID_T_HOURS, UI_LIST, 0, {40, 64, 70, 146}, NULL, NULL, 0, &s_hours, UI_A_HCENTER | UI_A_TALL},
     {ID_T_MINS, UI_LIST, 0, {130, 64, 60, 146}, NULL, NULL, 0, &s_mins, UI_A_HCENTER | UI_A_TALL},
@@ -371,7 +419,8 @@ static bool time_handle(const evt_t *e)
     return true;
 }
 
-bool ui_pick_time(const char *title, int *start, int *end)
+/* One time, or a start and end. */
+static bool pick_time(const char *title, int *start, int *end, bool one, bool allow_none)
 {
     if (*start < 0) {
         s_t[0] = 9 * 60;
@@ -384,7 +433,12 @@ bool ui_pick_time(const char *title, int *start, int *end)
     s_which = 0;
     s_t_done = s_t_none = false;
     s_time_w[2].flags = UI_F_ON;
-    s_time_w[3].flags = 0;
+    s_time_w[3].flags = one ? UI_F_HIDDEN : 0;
+    s_time_w[1].flags = one ? UI_F_HIDDEN : 0;
+    s_time_w[0].text = one ? "Time" : "Start Time";
+    s_time_w[0].r.x = one ? 72 : 14; /* one time: centred */
+    s_time_w[2].r.x = one ? 70 : 12;
+    s_time_w[8].flags = allow_none ? 0 : UI_F_HIDDEN;
     s_time_form.title = title;
     time_texts();
     time_lists(false);
@@ -394,4 +448,15 @@ bool ui_pick_time(const char *title, int *start, int *end)
         *end = s_t_none ? -1 : s_t[1];
     }
     return s_t_done;
+}
+
+bool ui_pick_time(const char *title, int *start, int *end)
+{
+    return pick_time(title, start, end, false, true);
+}
+
+bool ui_pick_time_one(const char *title, int *t, bool allow_none)
+{
+    int end = *t < 0 ? -1 : *t;
+    return pick_time(title, t, &end, true, allow_none);
 }

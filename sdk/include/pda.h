@@ -1,7 +1,10 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 1.
+ * pda.h — the Almanac app API, version 1, revision 3.
  *
- * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen().
+ * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
+ * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
+ * bar, table, gadget, date and time selectors, slider, progress bar, stepper, tabs,
+ * bitmap).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -40,7 +43,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 2
+#define PDA_API_REVISION 3
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -226,6 +229,24 @@ typedef enum {
     PDA_CTL_FIELD = 4,  /* text input; edits: value = text length */
     PDA_CTL_LIST = 5,   /* list; tap a row: value = row (0-based) */
     PDA_CTL_POPUP = 6,  /* popup trigger with a list; choice: value = item (0-based) */
+    /* Revision 3. */
+    PDA_CTL_REPEAT = 7,    /* button that repeats while held: value 1, again and again */
+    PDA_CTL_SCROLL = 8,    /* vertical scroll bar (pda_ctl_set_range; step = a page): value =
+                              position. Link it to a field or table: pda_ctl_link_scroll() */
+    PDA_CTL_TABLE = 9,     /* rows of cells the app draws: pda_ctl_table(); tap a cell:
+                              value = row, event x = column */
+    PDA_CTL_GADGET = 10,   /* area the app draws: pda_ctl_gadget(); pen events inside it
+                              come as usual, with id = the gadget */
+    PDA_CTL_DATE = 11,     /* date selector: shows a date, a tap opens the date picker;
+                              chosen: value 1, read it with pda_ctl_get_date() */
+    PDA_CTL_TIME = 12,     /* time selector: shows a time, a tap opens the time picker;
+                              chosen: value = minutes after midnight (-1 = no time) */
+    PDA_CTL_SLIDER = 13,   /* horizontal slider (pda_ctl_set_range): value */
+    PDA_CTL_PROGRESS = 14, /* progress / level bar (pda_ctl_set_range); display only */
+    PDA_CTL_STEPPER = 15,  /* number with up/down arrows (pda_ctl_set_range): value */
+    PDA_CTL_TABS = 16,     /* row of tabs (pda_ctl_set_items); tap: value = tab (0-based).
+                              Controls put on a tab (pda_ctl_set_tab) show only with it */
+    PDA_CTL_BITMAP = 17,   /* 1-bit image (pda_ctl_set_bitmap); display only */
 } pda_ctl_kind_t;
 
 #define PDA_MAX_CONTROLS 32
@@ -237,6 +258,7 @@ typedef enum {
 #define PDA_CTL_F_NOFRAME   0x04u /* button without its frame */
 #define PDA_CTL_F_MULTILINE 0x08u /* field: wraps, accepts return */
 #define PDA_CTL_F_READONLY  0x10u /* field: display only */
+#define PDA_CTL_F_NO_TIME   0x20u /* time selector: the picker offers No Time (rev. 3) */
 
 /* Adds a control. `text` is copied (labels, buttons, push buttons, check boxes).
  * Fields use pda_ctl_field(), lists and popups pda_ctl_set_items(). */
@@ -257,6 +279,42 @@ int pda_ctl_set_group(uint16_t id, int group); /* push buttons */
 int pda_ctl_set_font(uint16_t id, pda_font_t f);
 int pda_ctl_show(uint16_t id, bool show);
 int pda_ctl_focus(uint16_t id); /* text input goes to this field */
+/* ---- Revision 3 controls ---- */
+
+/* Slider, progress bar, stepper: range and step (step >= 1); the value is kept inside
+ * it. Scroll bar: min..max positions, step = how far a tap in its track moves (a page).
+ * Set the value with pda_ctl_set_value(). Defaults: 0..100, step 1. */
+int pda_ctl_set_range(uint16_t id, int min, int max, int step);
+/* Date selector. Defaults to today. year 1970..2099. */
+int pda_ctl_set_date(uint16_t id, int year, int month, int day);
+int pda_ctl_get_date(uint16_t id, int *year, int *month, int *day);
+/* Time selector: pda_ctl_set_value(id, minutes after midnight, or -1 for no time). */
+
+/* Gadget: `draw` paints the area (x, y, w, h) whenever the system draws the control. */
+typedef void (*pda_gadget_fn)(uint16_t id, int x, int y, int w, int h, void *ctx);
+int pda_ctl_gadget(uint16_t id, int x, int y, int w, int h, pda_gadget_fn draw, void *ctx);
+
+/* Table: `rows` x `cols` cells of `row_h` pixels; col_w[cols] widths (a 0 takes what is
+ * left; NULL: equal), which must stay valid. `draw` paints one cell over the background
+ * the table has already painted (inverted when selected). */
+typedef void (*pda_cell_fn)(uint16_t id, int row, int col, int x, int y, int w, int h,
+                            bool selected, void *ctx);
+int pda_ctl_table(uint16_t id, int x, int y, int w, int h, int rows, int cols, int row_h,
+                  const uint8_t *col_w, pda_cell_fn draw, void *ctx);
+int pda_ctl_set_rows(uint16_t id, int rows); /* the table's row count changed */
+/* Highlighted row of a table (-1 = none), also pda_ctl_set_value(). */
+
+/* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
+int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);
+
+/* Bitmap: w x h pixels, rows of (w + 7) / 8 bytes, most significant bit leftmost, 1 =
+ * ink. The bits must stay valid while the control exists. Centred in the control. */
+int pda_ctl_set_bitmap(uint16_t id, int w, int h, const uint8_t *bits);
+
+/* Puts control `id` on tab `tab` (0-based) of the tab row `tabs_id`: it shows only while
+ * that tab is chosen. tab -1 takes it off again. */
+int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab);
+
 /* Paints the background, title and controls (and redraws one control). */
 void pda_form_draw(void);
 void pda_ctl_draw(uint16_t id);
