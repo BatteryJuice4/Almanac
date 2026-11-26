@@ -492,7 +492,7 @@ static bool handle_sdl_event(const SDL_Event *ev)
         s_mouse_down = true;
         s_last_x = x;
         s_last_y = y;
-        return evt_post_pen(EVT_PEN_DOWN, x, y);
+        return sim_post_pen(EVT_PEN_DOWN, x, y);
     case SDL_MOUSEMOTION:
         if (!s_mouse_down) {
             return false;
@@ -503,14 +503,14 @@ static bool handle_sdl_event(const SDL_Event *ev)
         }
         s_last_x = x;
         s_last_y = y;
-        return evt_post_pen(EVT_PEN_MOVE, x, y);
+        return sim_post_pen(EVT_PEN_MOVE, x, y);
     case SDL_MOUSEBUTTONUP:
         if (ev->button.button != SDL_BUTTON_LEFT || !s_mouse_down) {
             return false;
         }
         mouse_to_screen(ev->button.x, ev->button.y, &x, &y);
         s_mouse_down = false;
-        return evt_post_pen(EVT_PEN_UP, x, y);
+        return sim_post_pen(EVT_PEN_UP, x, y);
     case SDL_MOUSEWHEEL:
         sim_set_backlight(s_backlight + ev->wheel.y * 5);
         return false;
@@ -1739,4 +1739,37 @@ void sim_wifi_sleep(void)
         LOG_I("bt", "off for deep sleep");
     }
     sim_wifi_reset();
+}
+
+/* ---- Touch --------------------------------------------------------------------------- */
+/* The mouse gives exact pixels, so normal pen events need no calibration; raw mode turns
+ * them into readings like a resistive panel's (Y flipped) for the Digitizer screen. */
+static bool s_touch_raw;
+
+bool hal_touch_needs_cal(void)
+{
+    return false;
+}
+
+void hal_touch_raw(bool on)
+{
+    s_touch_raw = on;
+}
+
+bool hal_touch_set_cal(const int32_t raw[6], const int32_t px[6])
+{
+    int64_t d = (int64_t)(raw[0] - raw[4]) * (raw[3] - raw[5]) -
+                (int64_t)(raw[2] - raw[4]) * (raw[1] - raw[5]);
+    (void)px;
+    return d != 0; /* nothing to map in the simulator */
+}
+
+bool sim_post_pen(int type, int x, int y)
+{
+    if (s_touch_raw) {
+        const hal_lcd_info_t *p = hal_lcd_info();
+        x = x * HAL_TOUCH_RAW_MAX / (p->width - 1);
+        y = HAL_TOUCH_RAW_MAX - y * HAL_TOUCH_RAW_MAX / (p->height - 1);
+    }
+    return evt_post_pen((evt_type_t)type, x, y);
 }

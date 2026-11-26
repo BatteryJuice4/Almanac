@@ -14,6 +14,7 @@
 #include "os/mesh.h"
 #include "os/bt.h"
 #include "os/net.h"
+#include "os/touchcal.h"
 #include "os/tz.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
@@ -105,6 +106,7 @@ void os_init(void)
         LOG_W(TAG, "internal storage unavailable; nothing will be saved");
     }
     cfg_load();
+    touchcal_load(); /* pen positions mapped before the first app runs */
     tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */

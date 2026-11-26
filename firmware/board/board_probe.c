@@ -121,6 +121,13 @@ int board_probe_all(void)
         s_devs[DEV_RTC].note = "I2C 0x51; CLKOUT 1 Hz for the display";
     }
 
+    if (s_devs[DEV_TOUCH].status == BOARD_DEV_PRESENT && !touch_pico_init()) {
+        s_devs[DEV_TOUCH].status = BOARD_DEV_MISSING;
+        s_devs[DEV_TOUCH].note = "answered the probe, then failed";
+    } else if (s_devs[DEV_TOUCH].status == BOARD_DEV_PRESENT) {
+        s_devs[DEV_TOUCH].note = "I2C 0x48; PENIRQ GP38";
+    }
+
     if (nfc_pico_probe()) {
         s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;
         s_devs[DEV_NFC].note = "spi1, IRQ GP7, power GP8";

@@ -42,6 +42,10 @@ void sim_window_close(void);
 /* ---- Virtual clock (headless) ---- */
 void sim_advance_time(uint32_t ms);
 
+/* Posts a pen event at screen pixel x,y: as raw readings while the Digitizer screen asks
+ * for them (hal_touch_raw). The simulated panel's raw Y runs bottom to top. */
+bool sim_post_pen(int type, int x, int y);
+
 /* ---- Backlight / brightness wheel (0..100) ---- */
 int sim_backlight(void);
 void sim_set_backlight(int pct);

@@ -1134,6 +1134,8 @@ test copied to `tests/unit/` and built by the simulator's CMake, fetched by
   way out: pixels come from a callback (Almanac passes its 4-bit palette framebuffer in
   `board/lcd_pico.c`), plus 180° rotation and the serial VCOM flag for EXTMODE = L.
 - https://github.com/BatteryJuice4/rv3032-driver (RTC)
+- https://github.com/BatteryJuice4/tsc2007-driver (touch; with a 3-point calibration
+  that suits any resistive panel)
 The libraries take their bus as callbacks and contain no pins, RTOS or HAL; that glue is
 in `firmware/board/*_pico.c`. A change to a driver is made upstream first. Datasheets are
 not in any repo (copyright); local copies are in `~/Documents/Almanac/datasheets/`.
@@ -1160,3 +1162,28 @@ From the Application Manual Rev. 1.3; `board/rtc_pico.c`:
   of the minute on the always-on timer after an early RTC wake.
 - **Shared I2C bus:** `board/i2c_pico.c` owns the main bus with a mutex (RTC now; touch,
   keypad and the expansion ID EEPROM, which moved onto it, share it).
+
+## 2026-11-25 — Touch screen: TSC2007 and the Digitizer screen (Phase 1)
+
+From TI's datasheet SBAS405A; driver `third_party/tsc2007-driver`, board glue
+`board/touch_pico.c`:
+- **Sampling:** a task sleeps on PENIRQ (GP38, falling edge) and reads X, Y, Z1, Z2 every
+  10 ms only while the pen is down, then sleeps again; every reading ends with a PD = 00
+  command so PENIRQ works and the chip powers down. The interrupt is off while reading
+  (PENIRQ glitches then). The first reading of a press is dropped (settling).
+- **Press or brush:** the touch resistance from the datasheet's Equation 1 must be below
+  3 kΩ; the X-plate resistance (400 Ω) is a placeholder. Both are PROVISIONAL until the
+  panel is chosen and tried.
+- **Calibration:** three targets, at 10 %/10 %, 90 %/50 % and 50 %/90 % of the whole panel
+  (silkscreen included, so the silkscreen buttons are accurate too). The integer 2 × 3
+  matrix handles a panel mounted rotated or mirrored. Stored in settings as `touch.cal`,
+  the six raw readings (the targets follow from the panel size); `os/touchcal.c` hands
+  them to the HAL at start-up. Readings whose triangle is under a third of the expected
+  area are rejected (two taps on one target).
+- **Digitizer screen** (`apps/digitizer`, hidden): full screen with raw pen readings, so it
+  works however wrong the old calibration is; opened from Settings ▸ Options ▸ Digitizer,
+  and by itself at start-up on a device that has a touch controller but no calibration
+  (Palm devices did the same on first start). Home leaves it unchanged, except on that
+  first start. New HAL calls: `hal_touch_needs_cal`, `hal_touch_raw`, `hal_touch_set_cal`.
+  The simulator's raw readings have Y flipped, so the test proves the mirror case.
+

@@ -255,12 +255,12 @@ static void post_points(const ui_pt_t *p, int n)
 {
     /* At most 40 events per stroke, so the queue (64) never overflows. */
     int stride = (n + 39) / 40;
-    evt_post_pen(EVT_PEN_DOWN, p[0].x, p[0].y);
+    sim_post_pen(EVT_PEN_DOWN, p[0].x, p[0].y);
     for (int i = stride; i < n - 1; i += stride) {
-        evt_post_pen(EVT_PEN_MOVE, p[i].x, p[i].y);
+        sim_post_pen(EVT_PEN_MOVE, p[i].x, p[i].y);
     }
-    evt_post_pen(EVT_PEN_MOVE, p[n - 1].x, p[n - 1].y);
-    evt_post_pen(EVT_PEN_UP, p[n - 1].x, p[n - 1].y);
+    sim_post_pen(EVT_PEN_MOVE, p[n - 1].x, p[n - 1].y);
+    sim_post_pen(EVT_PEN_UP, p[n - 1].x, p[n - 1].y);
 }
 
 static script_result_t write_next(void)
@@ -936,14 +936,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     int x, y;
 
     if (strcmp(cmd, "tap") == 0 && argc == 3 && parse_xy(argv + 1, &x, &y)) {
-        evt_post_pen(EVT_PEN_DOWN, x, y);
-        evt_post_pen(EVT_PEN_UP, x, y);
+        sim_post_pen(EVT_PEN_DOWN, x, y);
+        sim_post_pen(EVT_PEN_UP, x, y);
         return SCRIPT_POSTED;
     }
     if ((strcmp(cmd, "down") == 0 || strcmp(cmd, "move") == 0 || strcmp(cmd, "up") == 0) &&
         argc == 3 && parse_xy(argv + 1, &x, &y)) {
         evt_type_t t = cmd[0] == 'd' ? EVT_PEN_DOWN : (cmd[0] == 'm' ? EVT_PEN_MOVE : EVT_PEN_UP);
-        evt_post_pen(t, x, y);
+        sim_post_pen(t, x, y);
         return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "stroke") == 0 && argc >= 5 && (argc - 1) % 2 == 0) {
@@ -953,9 +953,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
                 fail("bad coordinate in '%s'", cmd);
                 return SCRIPT_CONTINUE;
             }
-            evt_post_pen(i == 0 ? EVT_PEN_DOWN : EVT_PEN_MOVE, x, y);
+            sim_post_pen(i == 0 ? EVT_PEN_DOWN : EVT_PEN_MOVE, x, y);
         }
-        evt_post_pen(EVT_PEN_UP, x, y);
+        sim_post_pen(EVT_PEN_UP, x, y);
         return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "key") == 0 && (argc == 2 || argc == 3)) {

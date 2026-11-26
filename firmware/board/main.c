@@ -16,10 +16,12 @@
 #include "pico/stdlib.h"
 
 #include "apps/apps.h"
+#include "apps/digitizer/digitizer.h"
 #include "apps/launcher/launcher.h"
 #include "board.h"
 #include "hal.h"
 #include "os/os.h"
+#include "os/touchcal.h"
 
 /* The UI task also runs Lua apps. Their worst case (55 nested C calls, see
  * lua/lua_user.h) needs ~45 KB on the Cortex-M33; the rest is for the OS and dialogs. */
@@ -83,6 +85,9 @@ static void ui_task(void *param)
     for (;;) {
         const char *resume = os_resume();
         const os_app_t *first = resume ? apps_find(resume) : NULL;
+        if (touchcal_needed()) {
+            first = &digitizer_app; /* a new panel: calibrate before anything else */
+        }
         os_run(first ? first : &launcher_app);
     }
 }

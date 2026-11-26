@@ -54,12 +54,15 @@ add_executable(pda
     board/lcd_pico.c
     board/rtc_pico.c
     board/i2c_pico.c
+    board/touch_pico.c
     # NFC front-end driver, vendored as a submodule (board/nfc_pico.c will use it once pins exist)
     ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c
     # Sharp memory LCD driver, vendored as a submodule (board/lcd_pico.c)
     ${PDA_ROOT}/third_party/sharp-memory-lcd-driver/src/mip_lcd.c
     # RV-3032-C7 RTC driver, vendored as a submodule (board/rtc_pico.c)
     ${PDA_ROOT}/third_party/rv3032-driver/src/rv3032.c
+    # TSC2007 touch driver, vendored as a submodule (board/touch_pico.c)
+    ${PDA_ROOT}/third_party/tsc2007-driver/src/tsc2007.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
@@ -74,6 +77,7 @@ target_include_directories(pda PRIVATE
     ${PDA_ROOT}/third_party/st25r3916b-driver/include  # st25r3916.h / st25r3916_regs.h
     ${PDA_ROOT}/third_party/sharp-memory-lcd-driver/include  # mip_lcd.h
     ${PDA_ROOT}/third_party/rv3032-driver/include  # rv3032.h
+    ${PDA_ROOT}/third_party/tsc2007-driver/include  # tsc2007.h
 )
 
 target_compile_definitions(pda PRIVATE

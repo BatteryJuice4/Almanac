@@ -12,6 +12,7 @@
 
 #include "apps/icons.h"
 #include "apps/bluetooth/bluetooth.h"
+#include "apps/digitizer/digitizer.h"
 #include "apps/wifi/wifi.h"
 #include "hal.h"
 #include "os/alarm.h"
@@ -85,10 +86,16 @@ static ui_widget_t s_w[] = {
      NULL, UI_A_BOTTOM | UI_A_WIDE}, /* version footer */
 };
 
+enum { CMD_DIGITIZER = 1 };
+static const ui_menu_item_t s_opt_items[] = {{CMD_DIGITIZER, "Digitizer", 'D'}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 1}};
+static const ui_menubar_t s_menubar = {s_menus, 1};
+
 static ui_form_t s_form = {
     .title = "Settings",
     .widgets = s_w,
     .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
+    .menu = &s_menubar,
 };
 
 static void sync_buttons(void)
@@ -244,6 +251,8 @@ static void settings_handle(const evt_t *e)
         os_switch_app(&wifi_app);
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_BT) {
         os_switch_app(&bluetooth_app);
+    } else if (e->type == EVT_MENU && e->ctl.id == CMD_DIGITIZER) {
+        os_switch_app(&digitizer_app); /* recalibrate the touch screen */
     }
 }
 

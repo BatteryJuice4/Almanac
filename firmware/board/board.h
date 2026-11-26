@@ -49,6 +49,8 @@ bool lcd_pico_power(bool on);
  * answer (the clock then counts from boot). extcomin starts or stops its 1 Hz CLKOUT,
  * the display's EXTCOMIN; false without the chip. */
 bool rtc_pico_init(void);
+/* The TSC2007 touch controller (board/touch_pico.c): set up, start the pen task. */
+bool touch_pico_init(void);
 bool rtc_pico_extcomin(bool on);
 
 /* Main I2C bus (board/i2c_pico.c), shared and locked. setup (from hal_pico_init) makes the

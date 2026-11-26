@@ -17,3 +17,6 @@
 [submodule "third_party/rv3032-driver"]
 	path = third_party/rv3032-driver
 	url = https://github.com/BatteryJuice4/rv3032-driver.git
+[submodule "third_party/tsc2007-driver"]
+	path = third_party/tsc2007-driver
+	url = https://github.com/BatteryJuice4/tsc2007-driver.git

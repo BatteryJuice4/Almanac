@@ -346,6 +346,23 @@ unsigned hal_power_source(void)
     return 0;
 }
 
+bool hal_touch_needs_cal(void)
+{
+    return false;
+}
+
+void hal_touch_raw(bool on)
+{
+    (void)on;
+}
+
+bool hal_touch_set_cal(const int32_t raw[6], const int32_t px[6])
+{
+    (void)raw;
+    (void)px;
+    return true;
+}
+
 bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
 {
     (void)wake_rtc;

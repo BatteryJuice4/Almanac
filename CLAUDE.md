@@ -380,6 +380,13 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       Pixel polarity and which edge is line 1 are not in the sheet: check on the panel.
       EXTCOMIN is the RTC's CLKOUT (below). Untested on hardware.)
 - [ ] TSC2007 touch driver + calibration routine.
+      (Written 2026-11-25 from TI's SBAS405A: our public driver repo `tsc2007-driver`,
+      submodule `third_party/tsc2007-driver` (measurements, touch pressure, 3-point
+      calibration; `tests/unit/test_tsc2007.c`), `board/touch_pico.c` (pen task woken by
+      PENIRQ, 100 samples/s only while touched) and the **Digitizer** screen
+      (`apps/digitizer`, Settings ▸ Options, and at first start; calibration in settings
+      via `os/touchcal.c`; `tests/ui/digitizer.txt`). Press threshold and X-plate
+      resistance are placeholders until the panel is chosen. Untested on hardware.)
 - [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
       direct-GPIO buttons drop in without app changes.
 - [ ] RV-3032-C7 RTC: time, alarms, 1 Hz CLKOUT, backup switchover + trickle charge.

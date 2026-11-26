@@ -60,6 +60,22 @@ void hal_lcd_set_mode(hal_lcd_mode_t mode);
  */
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1);
 
+/* ---- Touch ----------------------------------------------------------------------------- */
+/*
+ * A resistive panel reports raw readings (0..HAL_TOUCH_RAW_MAX on each axis) that the HAL
+ * maps to pixels with a calibration before posting pen events. os/touchcal.c keeps the
+ * calibration in settings and hands it over at start-up; the Digitizer screen makes one.
+ */
+#define HAL_TOUCH_RAW_MAX 4095
+
+/* True if pen positions need a calibration (a resistive panel). The simulator: false. */
+bool hal_touch_needs_cal(void);
+/* While on, pen events carry raw readings instead of pixels (for the Digitizer screen). */
+void hal_touch_raw(bool on);
+/* Sets the mapping from three raw readings to the pixels they were taken at, as
+ * {x0, y0, x1, y1, x2, y2}. False (and the old mapping kept) if the points are in a line. */
+bool hal_touch_set_cal(const int32_t raw[6], const int32_t px[6]);
+
 /* ---- Time ------------------------------------------------------------------------------ */
 
 /* Monotonic milliseconds since boot. */

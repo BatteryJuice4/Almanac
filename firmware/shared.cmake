@@ -37,6 +37,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/os/alarm.c
     ${PDA_FIRMWARE_DIR}/os/tz.c
+    ${PDA_FIRMWARE_DIR}/os/touchcal.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c
@@ -87,6 +88,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/sync/sync.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_FIRMWARE_DIR}/apps/wifi/wifi.c
+    ${PDA_FIRMWARE_DIR}/apps/digitizer/digitizer.c
     ${PDA_FIRMWARE_DIR}/apps/bluetooth/bluetooth.c
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
