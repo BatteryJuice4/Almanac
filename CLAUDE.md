@@ -597,8 +597,10 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       There is also an **analog-config table** (`set_analog_config`/`apply_analog_config`): the
       RF flows apply a board-supplied `{event,reg,mask,value,space}` table at each event, so our
       antenna's receiver/modulation values go in `board/nfc_pico.c`, not the shared driver.
-      Still to come: the board's own analog values for our antenna (tuned on hardware), multi-card
-      collision resolution, 212/424/848 kbit/s and ISO 14443-B/F/V, and `board/nfc_pico.c` wiring
+      **Multi-card collision resolution** (bit-by-bit anticollision, `collided` flag) and
+      `st25r3916_nfca_halt` (HLTA, to find each card in turn) were added 2026-11-25.
+      Still to come: the board's own analog values for our antenna (tuned on hardware),
+      212/424/848 kbit/s and ISO 14443-B/F/V, and `board/nfc_pico.c` wiring
       the SPI pins and IRQ; the board file stays the "no chip" stub until a board with the chip
       exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can

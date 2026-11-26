@@ -60,8 +60,9 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   antenna (the driver repo's `examples/analog_config_example.c` shows the shape).
 - `tests/unit/test_st25r3916.c` — a fake chip that checks the byte-level SPI framing
   (mode bytes, auto-increment, the space-B prefix, FIFO), the interrupt packing and the
-  probe, **plus a fake NFC-A card** (answers REQA and both a 4-byte and a 7-byte-UID
-  anticollision cascade, so `field_on` → `nfca_select` runs end to end) **and a fake reader**
+  probe, **plus fake NFC-A cards** (answer REQA and both 4-byte and 7-byte-UID
+  anticollision cascades, so `field_on` → `nfca_select` runs end to end; several cards at
+  once collide bit by bit, and the driver resolves them and finds each in turn with HLTA) **and a fake reader**
   (selects the emulated card and exchanges a RATS/ATS pair, exercising
   `listen_start`/`poll`/`respond`). Confirmed from DS13541: SPI is mode 1 (CPOL 0, CPHA 1);
   register write `00`+addr, read `01`+addr; FIFO load `0x80` / read `0x9F`; PT_Memory load
@@ -69,7 +70,9 @@ vendored copy (`tools/bootstrap.sh` initialises it).
 
 Still to write (needs a real chip and the final antenna): the board's own analog-config
 values for our antenna (the table mechanism is in the driver; the numbers are tuned on
-hardware), multi-card collision resolution, and higher bit rates / ISO 14443-B/F/V. Then
+hardware) and higher bit rates / ISO 14443-B/F/V. (Multi-card collision resolution and
+HLTA were added 2026-11-25; two split-byte details are assumptions to check on the chip,
+see the driver's README.) Then
 `board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
 chip's pins (still to be assigned, §6), the `wait_irq` callback to the IRQ pin, and
 implements `hal_nfc_*`.
