@@ -434,6 +434,17 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
   wheel/light, and draws the pen's trace to check calibration. Waits for the parts.)
 
 ### Phase 2 — Power management
+**On hold until the Pico Plus 2 W arrives (user, 2026-11-26):** Phase 1 code is complete,
+and Phase 2 is the next step, but it is written and tested *with the board in hand*, not
+before. What it needs (all pins already in `pins.h`): Pstate sleep with powman wake on
+PENIRQ (GP38), keypad INT (GP39; also carries USB VBUS, Qi and charger changes through
+the TCA8418's event queue), RTC INT (GP44), expansion INT (GP2) and the NFC IRQ (GP7,
+when "Wake on NFC tap" is on, `nfc_pico_sleep_prepare`); `hal_power_off` /
+`hal_power_resume` on the board with the resume record in retained SRAM0;
+`hal_power_can_off()` true once those are set up; stopping the power task's battery
+reads and the wheel task's 4 Hz reads before sleeping; the light off, the display's
+EXTCOMIN (RTC CLKOUT) kept running. First tests on the bare board: wake from BOOTSEL and
+the always-on timer, retained-RAM check, wake time < 100 ms.
 - [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.
 - [ ] Power gating for SD, IR, RM2, expansion.
 - [ ] Measure and log sleep current.
