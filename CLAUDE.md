@@ -37,7 +37,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Flash | W25Q128JV, 16 MB QSPI | Firmware, built-in apps, Lua apps, data |
 | PSRAM | APS6404L, 8 MB QSPI | Screen buffers, Lua heap, app loading |
 | Wi-Fi/BT | Raspberry Pi RM2 (CYW43439) | Power-gated; off unless an app needs it |
-| Display | **Sharp LS044Q7DH01** 4.4", 320×240, black-and-white memory LCD (reflective) (since 2026-11-24; was the JDI LPM027M128C 2.7" color, too small to read) | Used **portrait: 240×320**, ~0.28 mm pixels. 5 V supply (needs a small boost), 3 V logic, SPI 1–2 MHz, EXTCOMIN from the RTC. Firmware supports other panels too (`docs/display.md`) |
+| Display | **Sharp LS044Q7DH01** 4.4", 320×240, black-and-white memory LCD (reflective) (since 2026-11-24; was the JDI LPM027M128C 2.7" color, too small to read) | Used **portrait: 240×320**, ~0.28 mm pixels. 5 V supply (TI TPS61099 boost, 2026-11-26), 3 V logic, SPI 1–2 MHz, EXTCOMIN from the RTC. Firmware supports other panels too (`docs/display.md`) |
 | Brightness wheel | Side-mount thumbwheel potentiometer (10k–100k) into an ADC pin | Powered from a GPIO only while sampling (0 µA asleep). Firmware maps it to backlight PWM, and to contrast if the panel supports it |
 | Touch | 4-wire resistive + TSC2007 (I2C) | PENIRQ wakes the MCU |
 | Buttons | Rev 0: 9 buttons via TCA8418 (I2C). Rev 1: direct RP2350B GPIO, diode-ORed to one wake pin | Any button wakes the MCU |
@@ -443,7 +443,8 @@ when "Wake on NFC tap" is on, `nfc_pico_sleep_prepare`); `hal_power_off` /
 `hal_power_resume` on the board with the resume record in retained SRAM0;
 `hal_power_can_off()` true once those are set up; stopping the power task's battery
 reads and the wheel task's 4 Hz reads before sleeping; the light off, the display's
-EXTCOMIN (RTC CLKOUT) kept running. First tests on the bare board: wake from BOOTSEL and
+EXTCOMIN (RTC CLKOUT) kept running while the screen shows; when "off" (screen blanked)
+the panel and its 5 V boost (GP30) off too, saving ≈ 90–100 µA. First tests on the bare board: wake from BOOTSEL and
 the always-on timer, retained-RAM check, wake time < 100 ms.
 - [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.
 - [ ] Power gating for SD, IR, RM2, expansion.
@@ -733,23 +734,26 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 
 Record the outcome in `docs/decisions.md` when resolved.
 
-1. **Display details:** confirm the LS044Q7DH01's current consumption (datasheet §6-4),
-   FPC pinout and connector, and pick the
-   5 V boost (low quiescent current, can be switched off with the display) before the
-   Rev 0 schematic.
-2. **Display lighting:** decided 2026-11-26 (below and `docs/decisions.md`); still open:
+1. **Display lighting:** decided 2026-11-26 (below and `docs/decisions.md`); still open:
    whether a seller's ready-made front-lit LS044Q7DH01 is usable (specs, LED tail), the
    LED part and current, and the driver circuit, at the Rev 0 schematic.
-3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
-4. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
+2. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
+3. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
    and an `"id"` to each to-do, plus a last-changed time on every record; old files load
    and gain IDs on their next save. Memos are identified by file name.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
-5. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
+4. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
    protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
 
 Resolved:
+- Display details and its 5 V boost (user, 2026-11-26): the LS044Q7DH01 draws 250 µW on
+  a still image, 650 µW updating at 1 Hz (≈ 50 / 130 µA at 5 V); 10-pin 0.5 mm FPC (SMK
+  CFP-4610-0150F or Molex 51441-1093H). Boost: **TI TPS61099** fed from the charger's
+  system output, enabled by GP30, fully disconnected when off: the **adjustable
+  TPS61099DRVR (2 × 2 mm WSON) on Rev 0**, the **fixed 5.0 V TPS610997 (WCSP) on Rev 1**.
+  Panel + boost ≈ 90–100 µA from the battery with the screen showing, about a third of
+  the sleep budget; "off" turns both off. `docs/decisions.md`, `docs/display.md`.
 - Front light (user, 2026-11-26): **our own edge-lit approach (option A)**, not Azumo's
   film (~$200–300 each, over the whole device's budget). Steps: **first, 4 white LEDs at
   the corners of the screen** shining across it (simplest, no light guide); then, if

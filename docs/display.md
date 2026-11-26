@@ -40,13 +40,31 @@ The spec sheet is kept outside the repo (copyright):
 - **Not stated in the sheet:** the pixel polarity (assumed 1 = white, as on Sharp's other
   memory LCDs) and which edge of the glass is line 1 (sets `LCD_ROT`). Both are one
   constant in `board/lcd_pico.c`, checked when the panel arrives.
-- Power (§6-4, typical): 250 µW showing a still image, 650 µW updating once a second
-  (≈ 50 / 130 µA from 5 V, before the boost's losses).
+- Power (§6-4, typical, reference values: leave margin): 250 µW showing a still image,
+  650 µW updating once a second (≈ 50 / 130 µA from 5 V, before the boost's losses).
+- FPC (§4, §8-1): 10 pins, 0.5 mm pitch: 1 SCLK, 2 SI, 3 SCS, 4 EXTCOMIN, 5 DISP,
+  6 VDDA, 7 VDD, 8 EXTMODE (to VDD: COM inversion from EXTCOMIN, as we use it), 9 VSS,
+  10 VSSA. Connectors: SMK CFP-4610-0150F or Molex 51441-1093H (lower contact), SMK
+  CFP-4510-0150F (upper contact). Capacitors (§9): 1 µF on VDD and on VDDA, 0.1 µF on
+  DISP (ESD, optional).
+- **5 V boost (2026-11-26): TI TPS61099** (SLVSD88M; memory-LCD bias is one of its listed
+  uses). ≈ 1 µA quiescent (0.4 µA into VIN + 0.6 µA into VOUT, typ), up to 75 % efficient
+  at 10 µA, true disconnection when EN is low (GP30). Input from the charger's system
+  output (3.0–4.2 V on battery, 4.5 V on USB: always below 5 V, so it always boosts).
+  2.2 µH inductor, 10 µF in, 2 × 10 µF out (its typical circuit). Rev 0: adjustable
+  TPS61099DRVR (2 × 2 mm WSON) with a feedback divider (TI's example 1 MΩ / 249 kΩ ≈ 4 µA;
+  larger values cut that, keeping the divider current ≥ 100 × the FB leakage). Rev 1:
+  fixed 5.0 V TPS610997 (WCSP only; no divider). In PFM (light load) the fixed version
+  sits at 5.15 V typical, inside the panel's 5.5 V. Price and JLCPCB stock not checked.
+- Budget: panel + boost ≈ 90–100 µA from the battery while the screen shows, about a
+  third of the 0.3 mA sleep target. When the device is "off" the OS blanks the screen
+  anyway, so Phase 2 turns the boost (and panel) off then.
 - Sharp recommends showing an inverted or white image for at least an hour a day
   against image retention, and frequent rewrites against static (p.4). The driver
   rewrites every line once a minute while awake; a daily inverted refresh is to do.
-- Sold by DigiKey, Mouser, Future, LCSC/JLCPCB (C17362093). Azumo sells it with a front
-  light fitted.
+- Sold by DigiKey, Mouser, Future, LCSC/JLCPCB (C17362093); sellers and prices, and the
+  front-light options, in `~/Documents/Almanac/display-sellers.txt` and
+  `docs/decisions.md` (2026-11-26).
 
 ### Driver
 Our own MIT driver, public at https://github.com/BatteryJuice4/sharp-memory-lcd-driver and

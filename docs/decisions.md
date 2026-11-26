@@ -1309,3 +1309,22 @@ The LS044Q7DH01 is reflective; it needs a front light to be read in the dark.
   resistors are used, the firmware can scale the duty by battery voltage
   (`hal_battery_mv`) so the brightness does not fade as the battery runs down. The driver
   part's PWM limits may change the firmware's 25 kHz.
+
+## 2026-11-26 — Display details and its 5 V boost: TI TPS61099
+
+From Sharp's LCP2111038A and TI's SLVSD88M. Closes open decision 1 (display details).
+- **Panel:** 4.8–5.5 V on VDD and VDDA (one rail; VDD up first or together); 250 µW still,
+  650 µW updating at 1 Hz (≈ 50 / 130 µA at 5 V, reference values); 3.3 V logic is fine;
+  10-pin 0.5 mm FPC (SMK CFP-4610-0150F / Molex 51441-1093H); 1 µF on VDD and VDDA.
+- **Boost (user, 2026-11-26): TI TPS61099**, fed from the charger's system output,
+  enabled by GP30 (`PIN_LCD_BOOST_EN`): ≈ 1 µA quiescent, efficient at tens of µA, output
+  disconnected when off. **Rev 0: adjustable TPS61099DRVR** (2 × 2 mm WSON, easy to build
+  and rework) with a high-value feedback divider (~1–4 µA); **Rev 1: fixed 5.0 V
+  TPS610997** (WCSP only, assembled by the factory; no divider). Sharp's own suggestions
+  (S-8821, LM2750 charge pumps) were not chosen: built for a 3 V coin cell, and not as
+  frugal at this load.
+- **Budget:** about 90–100 µA from the battery while the screen shows: a third of the
+  0.3 mA sleep target. "Off" blanks the screen anyway, so Phase 2 turns the boost off
+  then (noted in CLAUDE.md Phase 2).
+- **To check:** price and JLCPCB stock (it may be an "extended" part); the efficiency at
+  ~50 µA from Figure 6-2 at the schematic.
