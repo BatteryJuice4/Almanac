@@ -30,3 +30,6 @@ Pillow. mdBook is a build tool only: nothing of it ships on the device.
   art sharp).
 - Plain words, short sentences; mark features newer than revision 0 with their
   revision. Check every claim against the code (`sdk/include/pda.h`, `firmware/lua/`).
+- Almanac Studio shows this guide in a tab by reading the Markdown itself (SUMMARY.md,
+  `{{#include}}`, the `shots` figures, `images.txt`). New mdBook features beyond these
+  need a matching change in Studio's `src/guide.cpp`.

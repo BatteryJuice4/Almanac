@@ -621,10 +621,13 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       API; `docs/decisions.md`), shown live as the device draws them; then the
       **debugger** (breakpoints, stepping, call stack, variables) through
       `sim/debug.c` and the Lua runtime's line hook (unset on the device); then the
-      designer's image control (bitmap editor, bits as hex in the generated Lua).
+      designer's image control (bitmap editor, bits as hex in the generated Lua),
+      several controls at once (align, same size, spread), and the Phase 13 guide in a
+      Studio tab (read from `sdk/docs`, F1 on a `pda.*` call). Studio reads the guide's
+      Markdown itself, so keep `sdk/docs/README.md`'s conventions or update Studio's
+      `guide.cpp` with them.
       A forms file format, if the designer needs one, is a file format change: ask first.
-- [ ] Later: C/Rust project templates with their toolchains (Phase 10), the docs from
-      Phase 13 built in.
+- [ ] Later: C/Rust project templates with their toolchains (Phase 10).
 
 ### Phase 4c — OS gaps (simulator first)
 - [x] **Find**: the Find soft button searches memos, contacts, events and to-dos (and
