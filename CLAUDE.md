@@ -80,7 +80,9 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > detect, GP21 power enable); IR on GP14 (LED, PIO carrier), GP15 (receiver output),
 > GP22 (receiver power); expansion connector (shared buses: main I2C, the SD card's spi0)
 > UART0 on GP0 (TX) / GP1 (RX), GP2 module INT, GP3 module detect, GP6 module SPI CS,
-> EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`).
+> EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`); NFC
+> (ST25R3916B) on its own spi1 (GP10 SCK, GP11 MOSI, GP12 MISO, GP13 CS), GP7 IRQ, GP8
+> power enable (user, 2026-11-25; `docs/decisions.md`). Free: GP9, GP26–28 (ADC).
 
 ---
 
@@ -603,10 +605,11 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       FeliCa 212/424), ISO 14443-B (`nfcb_poll`/`attrib`/`halt`), FeliCa (`nfcf_poll`) and
       ISO 15693 (`nfcv_inventory`/`transceive`, coded by the driver in stream mode); the
       assumptions to check on a chip are in the driver's README.
-      Still to come: the board's own analog values for our antenna (tuned on hardware),
-      and `board/nfc_pico.c` wiring
-      the SPI pins and IRQ; the board file stays the "no chip" stub until a board with the chip
-      exists.)
+      **Board file** (2026-11-25): `board/nfc_pico.c` implements `hal_nfc_*` on the driver
+      (pins above, load-switched, IRQ semaphore, listen task, wake-on-tap hooks for Phase 2's
+      power-off); without a chip it reports none, as before. Still to come: the board's own
+      analog values for our antenna (tuned on hardware), and calling the wake hooks once
+      turning off works (Phase 2).)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can
   read; a memo beams over NFC; the device charges on a pad; sleep current with wake on
   NFC tap is measured and logged.

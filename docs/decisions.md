@@ -1080,3 +1080,21 @@ user:
   the UI event loop. The simulator's fake tags are that same responder, so the code
   that emulates tags is the code the reader is tested against.
 - Pins are not assigned yet (the pin map needs the user's OK at schematic time).
+
+## 2026-11-25 — NFC chip pins: its own SPI bus (Phase 12)
+
+The ST25R3916B gets **spi1 to itself** (chosen with the user): GP10 SCK, GP11 MOSI, GP12
+MISO, GP13 CS (a GPIO, active low), GP7 IRQ (active high; a Pstate wake pin once Phase 2
+has them) and GP8 power enable for the chip's load switch. All PROVISIONAL in `pins.h`
+until the Rev 0 schematic. GP9 and the ADC pins GP26–28 stay free.
+- **Why not share the SD card's spi0:** the SD card runs SPI mode 0 and the chip mode 1, so
+  every transfer would switch modes; worse, NFC traffic while the card is powered off would
+  drive its MOSI/SCK and back-power it (§3 rule 5) unless the board adds a bus switch.
+- **Power:** the chip is fully off (load switch) unless a read, a listen session or "Wake on
+  NFC tap" needs it. Off, the SPI pins are high-impedance; MISO and IRQ keep pull-downs (a
+  pull to ground cannot power the chip), so a bare board reads no chip rather than noise.
+  The load switch's enable needs a pull-down on the board.
+- `board/nfc_pico.c` implements `hal_nfc_*` on the driver: polls A, B, FeliCa and ISO 15693
+  in that order, transceive with the CRC taken off, listen mode in its own task above the
+  UI's priority, and `nfc_pico_sleep_prepare` / `nfc_pico_after_wake` for the power
+  manager to call once turning off works (Phase 2). Untested on hardware.

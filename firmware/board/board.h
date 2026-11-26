@@ -33,6 +33,15 @@ typedef struct {
 
 /* Probes every peripheral once at boot and logs the result. Returns # missing. */
 int board_probe_all(void);
+
+/* NFC (board/nfc_pico.c). Probe: power the chip, read its ID, power it off; true if an
+ * ST25R3916B answered. The power manager (Phase 2, hal_power_off) calls sleep_prepare just
+ * before Pstate: true means "Wake on NFC tap" is on and the chip is in wake-up mode, so add
+ * PIN_NFC_IRQ (active high) as a wake pin; false means the chip is powered off. After a
+ * wake it calls after_wake, which posts HAL_NFC_EV_WOKE if the chip saw a tag. */
+bool nfc_pico_probe(void);
+bool nfc_pico_sleep_prepare(void);
+void nfc_pico_after_wake(void);
 /* Access the last probe results (for the console `status` command). */
 int board_probe_results(const board_dev_t **out);
 const char *board_dev_status_name(board_dev_status_t s);

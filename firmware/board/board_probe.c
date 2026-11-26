@@ -28,10 +28,11 @@ static board_dev_t s_devs[] = {
     {"PSRAM (APS6404L)", BOARD_DEV_MISSING, "no ID at boot; apps and USB drive off"},
     {"microSD", BOARD_DEV_MISSING, "driver in Phase 4"},
     {"battery divider", BOARD_DEV_MISSING, "driver in Phase 1"},
+    {"NFC (ST25R3916B)", BOARD_DEV_MISSING, "spi1; NFC app says there is no chip"},
 };
 #define DEV_COUNT ((int)(sizeof(s_devs) / sizeof(s_devs[0])))
 
-enum { DEV_DISPLAY, DEV_TOUCH, DEV_KEYPAD, DEV_RTC, DEV_EEPROM, DEV_PSRAM };
+enum { DEV_DISPLAY, DEV_TOUCH, DEV_KEYPAD, DEV_RTC, DEV_EEPROM, DEV_PSRAM, DEV_SD, DEV_BATT, DEV_NFC };
 
 const char *board_dev_status_name(board_dev_status_t s)
 {
@@ -111,6 +112,11 @@ int board_probe_all(void)
                  PICO_PSRAM_CS_PIN);
         s_devs[DEV_PSRAM].status = BOARD_DEV_PRESENT;
         s_devs[DEV_PSRAM].note = note;
+    }
+
+    if (nfc_pico_probe()) {
+        s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;
+        s_devs[DEV_NFC].note = "spi1, IRQ GP7, power GP8";
     }
 
     int missing = 0;

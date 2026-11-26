@@ -76,10 +76,10 @@ the other reader protocols and bit rates: `field_on_tech`/`set_tech` (A/B 106–
 ISO 15693 (`nfcv_inventory` with a mask search, `nfcv_transceive`; the driver codes 15693
 itself in stream mode). Assumptions to check on the chip are listed in the driver's
 README: the split-byte anticollision details, FeliCa's LEN byte, and the stream format.
-Then
-`board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
-chip's pins (still to be assigned, §6), the `wait_irq` callback to the IRQ pin, and
-implements `hal_nfc_*`.
+`board/nfc_pico.c` (written 2026-11-25, untested on hardware) wires the driver's transport
+to spi1 and the chip's pins (`pins.h`, `docs/decisions.md` 2026-11-25), the `wait_irq`
+callback to the IRQ pin, and implements `hal_nfc_*`. Left for the hardware: the analog
+table for our antenna, and the wake-on-tap thresholds and their sleep current.
 
 ## 1. The part and how it connects
 
