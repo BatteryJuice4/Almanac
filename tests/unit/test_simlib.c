@@ -62,6 +62,21 @@ static bool log_has(const char *text)
     return false;
 }
 
+/* Waits up to 5 s for a frame of the given height (frames can follow the log lines). */
+static bool frame_of_height(int h)
+{
+    for (int i = 0; i < 500; i++) {
+        pthread_mutex_lock(&s_lock);
+        bool ok = s_frames > 0 && s_h == h;
+        pthread_mutex_unlock(&s_lock);
+        if (ok) {
+            return true;
+        }
+        usleep(10000);
+    }
+    return false;
+}
+
 static void clear_log(void)
 {
     pthread_mutex_lock(&s_lock);
@@ -89,10 +104,9 @@ int main(int argc, char **argv)
     pthread_t t;
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
     CHECK(log_has("os: starting app 'launcher'"));
+    CHECK(frame_of_height(320));
     pthread_mutex_lock(&s_lock);
-    CHECK(s_frames > 0);
     CHECK_EQ(s_w, 240);
-    CHECK_EQ(s_h, 320);
     pthread_mutex_unlock(&s_lock);
 
     simlib_key(SIMLIB_KEY_APP4, true); /* Memo Pad */
@@ -121,9 +135,7 @@ int main(int argc, char **argv)
     s_opt = (simlib_options_t){.data_dir = dir, .app = "calc", .panel = "jdi027"};
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
     CHECK(log_has("os: starting app 'calc'"));
-    pthread_mutex_lock(&s_lock);
-    CHECK_EQ(s_h, 400);
-    pthread_mutex_unlock(&s_lock);
+    CHECK(frame_of_height(400));
     simlib_quit();
     CHECK_EQ(pthread_join(t, NULL), 0);
     CHECK_EQ(s_rc, 0);
