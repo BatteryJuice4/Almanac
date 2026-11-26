@@ -599,8 +599,12 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       antenna's receiver/modulation values go in `board/nfc_pico.c`, not the shared driver.
       **Multi-card collision resolution** (bit-by-bit anticollision, `collided` flag) and
       `st25r3916_nfca_halt` (HLTA, to find each card in turn) were added 2026-11-25.
+      **Other protocols** (2026-11-25): `field_on_tech`/`set_tech` (A/B up to 848 kbit/s,
+      FeliCa 212/424), ISO 14443-B (`nfcb_poll`/`attrib`/`halt`), FeliCa (`nfcf_poll`) and
+      ISO 15693 (`nfcv_inventory`/`transceive`, coded by the driver in stream mode); the
+      assumptions to check on a chip are in the driver's README.
       Still to come: the board's own analog values for our antenna (tuned on hardware),
-      212/424/848 kbit/s and ISO 14443-B/F/V, and `board/nfc_pico.c` wiring
+      and `board/nfc_pico.c` wiring
       the SPI pins and IRQ; the board file stays the "no chip" stub until a board with the chip
       exists.)
 - **Done when:** on hardware, the app reads, writes, saves and emulates a tag a phone can

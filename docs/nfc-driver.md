@@ -70,9 +70,13 @@ vendored copy (`tools/bootstrap.sh` initialises it).
 
 Still to write (needs a real chip and the final antenna): the board's own analog-config
 values for our antenna (the table mechanism is in the driver; the numbers are tuned on
-hardware) and higher bit rates / ISO 14443-B/F/V. (Multi-card collision resolution and
-HLTA were added 2026-11-25; two split-byte details are assumptions to check on the chip,
-see the driver's README.) Then
+hardware). Added 2026-11-25 and host-tested: multi-card collision resolution and HLTA;
+the other reader protocols and bit rates: `field_on_tech`/`set_tech` (A/B 106–848, F
+212/424), ISO 14443-B (`nfcb_poll` with slots, ATTRIB, HLTB), FeliCa (`nfcf_poll`) and
+ISO 15693 (`nfcv_inventory` with a mask search, `nfcv_transceive`; the driver codes 15693
+itself in stream mode). Assumptions to check on the chip are listed in the driver's
+README: the split-byte anticollision details, FeliCa's LEN byte, and the stream format.
+Then
 `board/nfc_pico.c` wires the driver's transport to the Pico SPI and the
 chip's pins (still to be assigned, §6), the `wait_irq` callback to the IRQ pin, and
 implements `hal_nfc_*`.
