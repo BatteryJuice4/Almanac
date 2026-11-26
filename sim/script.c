@@ -1228,11 +1228,16 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "copydir") == 0 && argc == 3) {
-        /* copydir HOSTDIR PATH: HOSTDIR is relative to the repository root. Like putfile,
+        /* copydir HOSTDIR PATH: HOSTDIR is relative to the repository root, or absolute
+         * (other repositories' tests: the Rust SDK's). Like putfile,
          * this also works while the card is shared (the PC's writes). The launcher sees
          * new apps after a sync or a card change (pkg_refresh). */
         char from[512];
-        snprintf(from, sizeof(from), "%s/%s", PDA_SIM_ROOT_DIR, argv[1]);
+        if (argv[1][0] == '/') {
+            snprintf(from, sizeof(from), "%s", argv[1]);
+        } else {
+            snprintf(from, sizeof(from), "%s/%s", PDA_SIM_ROOT_DIR, argv[1]);
+        }
         bool shared = fs_posix_card_shared();
         fs_posix_share_card(false);
         if (!copy_host_dir(from, argv[2])) {
