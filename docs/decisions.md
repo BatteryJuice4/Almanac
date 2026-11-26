@@ -1150,8 +1150,7 @@ From the Application Manual Rev. 1.3; `board/rtc_pico.c`:
   temperature reference and the password bytes). `lcd_pico.c` switches it with the RAM
   mirror's NCLKE, so the daily EEPROM refresh is turned off (EERD = 1), or it would stop
   CLKOUT at midnight. See CLAUDE.md §8 item 6 for the first-boot window.
-- **Backup:** Direct Switching Mode, trickle charger off, until the backup part and its
-  voltage rating are chosen (§8 item 6): the charge pump can reach 4.5 V.
+- **Backup:** Direct Switching Mode; the supercap chosen below is charged from VDD.
 - **Reading the time:** at boot, after setting it, then once a minute; between readings
   the microsecond timer counts, so `hal_rtc_get` costs no I2C. The hundredths register
   makes each reading good to ~10 ms. PORF/VLF ("time lost") are logged and cleared when
@@ -1186,4 +1185,31 @@ From TI's datasheet SBAS405A; driver `third_party/tsc2007-driver`, board glue
   (Palm devices did the same on first start). Home leaves it unchanged, except on that
   first start. New HAL calls: `hal_touch_needs_cal`, `hal_touch_raw`, `hal_touch_set_cal`.
   The simulator's raw readings have Y flipped, so the test proves the mirror case.
+
+## 2026-11-25 — RTC backup: Seiko CPH3225A supercap (MS621R as the replacement)
+
+The user chose the **Seiko CPH3225A** (11 mF, 3.3 V, 3.2 × 2.5 × 0.9 mm, reflowable, ESR
+about 160 Ω, rated −20 to +60 °C) on the RV-3032-C7's VBACKUP.
+- **Why it is enough:** the main Li-ion keeps the RTC running for months as long as the
+  firmware turns off with charge to spare, so the backup only bridges a battery swap or
+  a flat battery; the time is set again over Wi-Fi, the phone link or USB anyway.
+  11 mF × (3.05 − 1.3 V) / 260 nA (IBACKUP max, DSM) ≈ 20 h; ≈ 32 h at the typical
+  165 nA. The supercap's own leakage is not in the figures found and shortens this.
+- **Charging** (`board/rtc_pico.c`): Direct Switching Mode, trickle charger from VDD
+  through the chip's Schottky (TCM = 01) and 7 kΩ (TCR = 10): about 3.05 V from 3.3 V,
+  under the part's 3.3 V rating, about 0.45 mA at first, full in a few minutes (7 kΩ ×
+  11 mF ≈ 77 s per time constant). The charge-pump modes (Level Switching Mode, up to
+  4.5 V) must never be used with it. To check on the board: VBACKUP settles near 3.0 V
+  and the backup carries the time over a battery swap; Seiko's recommended charging
+  current for the CPH3225A.
+- **Replacement, noted for later:** the **Seiko MS621R** rechargeable lithium cell (the
+  reflowable version of the MS621FE; a few mAh, so a year or more of backup) if the
+  supercap gives trouble, or for a later, upgraded or more rugged device. Its charging
+  window, 2.8–3.3 V, takes the same ~3.05 V setting; confirm Seiko's charging resistor
+  and current before switching.
+- **Cost:** both Seiko parts are probably over the ~$1/unit flag (prices not checked);
+  a 100 µF MLCC (JLCPCB basic) would be cheaper but holds the time only for minutes.
+- **Schematic notes:** 100 nF on VBACKUP; EVI to VSS through 10 kΩ (must not float); a
+  pull-up on INT; a series resistor on CLKOUT → EXTCOMIN, since a fresh RV-3032 outputs
+  32.768 kHz from power-on until the firmware's first boot stores "off at power-on".
 

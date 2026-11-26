@@ -41,7 +41,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Brightness wheel | Side-mount thumbwheel potentiometer (10k–100k) into an ADC pin | Powered from a GPIO only while sampling (0 µA asleep). Firmware maps it to backlight PWM, and to contrast if the panel supports it |
 | Touch | 4-wire resistive + TSC2007 (I2C) | PENIRQ wakes the MCU |
 | Buttons | Rev 0: 9 buttons via TCA8418 (I2C). Rev 1: direct RP2350B GPIO, diode-ORed to one wake pin | Any button wakes the MCU |
-| RTC | **Micro Crystal RV-3032-C7** (temperature-compensated, built-in crystal) | ±1.5 ppm at 0–50 °C (< 4 s/month), 160 nA. Alarms wake MCU; 1 Hz CLKOUT drives LCD EXTCOMIN; backup switchover + trickle charger for supercap. Still sync time over Wi-Fi/USB when available |
+| RTC | **Micro Crystal RV-3032-C7** (temperature-compensated, built-in crystal) | ±1.5 ppm at 0–50 °C (< 4 s/month), 160 nA. Alarms wake MCU; 1 Hz CLKOUT drives LCD EXTCOMIN; backup switchover + trickle charger for the **Seiko CPH3225A** supercap (MS621R cell as the replacement). Still sync time over Wi-Fi/USB when available |
 | Power | BL-5C-style Li-ion, **BQ25185** power-path charger (runs from USB while charging), TPS63802 buck-boost | Fallback charger: TP4056 + P-MOSFET + Schottky load sharing |
 | Battery % | Gated 1M/1M divider into an RP2350 ADC pin | No fuel-gauge chip; divider is switched off while asleep |
 | Storage | microSD (SPI), power-gated | |
@@ -394,8 +394,8 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       `rv3032-driver`, submodule `third_party/rv3032-driver` (time, alarm, flags,
       temperature, CLKOUT, EEPROM configuration; `tests/unit/test_rv3032.c`), and
       `board/rtc_pico.c` (`hal_rtc_*`, CLKOUT as the display's EXTCOMIN, off at power-on)
-      on the new shared, locked I2C bus `board/i2c_pico.c`. Trickle charging stays off
-      until the backup part is chosen (§8 item 6). Untested on hardware.)
+      on the new shared, locked I2C bus `board/i2c_pico.c`. Backup: Seiko CPH3225A
+      supercap, charged from VDD through 7 kΩ (§8, 2026-11-25). Untested on hardware.)
 - [ ] Battery % from the gated ADC divider (voltage → % lookup table for Li-ion).
 - [ ] BQ25185 charge-status pins read and shown (charging / full / on USB).
 - [ ] Brightness wheel: power pin on → ADC sample → power pin off, a few times a second
@@ -708,13 +708,6 @@ Record the outcome in `docs/decisions.md` when resolved.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
 5. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
    protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
-6. **RTC backup supply** (before the Rev 0 schematic): supercap or rechargeable cell on
-   the RV-3032's VBACKUP, its voltage rating, and the trickle-charger setting to match
-   (VDD through a diode, or the 1.75 / 3.0 / 4.5 V modes, which need Level Switching
-   Mode). Until then `board/rtc_pico.c` uses Direct Switching Mode with charging off.
-   Also: a fresh RV-3032 outputs 32.768 kHz on CLKOUT from power-on until the firmware's
-   first boot stores "off at power-on", so the display's EXTCOMIN input needs a series
-   resistor (or the panel powered) for that first boot.
 
 Resolved:
 - Display is the **Sharp LS044Q7DH01** 4.4" black-and-white memory LCD (user,
@@ -739,6 +732,13 @@ Resolved:
 - Meshtastic's GPL code stays **on the module**; the PDA uses our own UART protocol
   (2026-11-21). Rev 1 wires the RM2 to the same radio pins as the Pico Plus 2 W
   (GPIO23/24/25/29).
+- RTC backup is a **Seiko CPH3225A** supercap (11 mF, 3.3 V; user, 2026-11-25): charged
+  from VDD through the RV-3032's diode and 7 kΩ (~3.05 V), Direct Switching Mode; about
+  20 h (worst case) to 32 h of timekeeping, enough for a battery swap. Replacement if it
+  gives trouble, or for a later, upgraded or more rugged device: the **Seiko MS621R**
+  rechargeable cell (a year or more). Schematic notes: 100 nF on VBACKUP, EVI to VSS
+  through 10 kΩ, a pull-up on INT, and a series resistor on CLKOUT → EXTCOMIN (a fresh
+  RV-3032 outputs 32.768 kHz until the firmware's first boot). `docs/decisions.md`.
 - RTC is **RV-3032-C7** (temperature-compensated). PCF8563 rejected for drift
   (~1 min/month); accuracy outranks the ~$3 cost difference.
 

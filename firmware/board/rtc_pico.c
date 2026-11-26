@@ -14,9 +14,13 @@
  *     must not run while the panel is unpowered (CLAUDE.md §3 rule 5). As delivered the
  *     chip runs 32.768 kHz from power-on, so a fresh chip does that until its first boot.
  *   - Daily EEPROM refresh off, so CLKOUT stays as lcd_pico.c sets it.
- *   - Backup switchover in Direct Switching Mode (switch when VDD < VBACKUP), trickle
- *     charger **off** until the backup part (supercap or cell, and its voltage rating) is
- *     chosen: the charge pump can reach 4.5 V (CLAUDE.md §8).
+ *   - Backup: a Seiko CPH3225A supercap (11 mF, 3.3 V max) on VBACKUP (docs/decisions.md
+ *     2026-11-25). Direct Switching Mode (switch when VDD < VBACKUP); the trickle charger
+ *     charges it from VDD through the chip's Schottky diode (~3.05 V from 3.3 V, under its
+ *     rating) and 7 kΩ (~0.45 mA at first, full in a few minutes). Never the charge-pump
+ *     modes: 4.5 V would destroy it. The planned replacement, a Seiko MS621R rechargeable
+ *     cell (charge 2.8–3.3 V), would keep this setting once Seiko's charging resistor is
+ *     confirmed.
  *
  * Alarm: the chip matches minute, hour and day of month only. hal_rtc_set_alarm programs
  * the minute that contains the alarm time, so it can fire up to 59 s early (and a month
@@ -33,8 +37,9 @@
 
 #define TAG          "rtc"
 #define RESYNC_US    (60ull * 1000000ull)
-#define RTC_TRICKLE  RV3032_TCM_OFF /* see above: choose with the backup part */
-#define RTC_BACKUP   RV3032_BSM_DSM
+#define RTC_BACKUP    RV3032_BSM_DSM
+#define RTC_TRICKLE   RV3032_TCM_VDD /* from VDD through a Schottky (DSM): ~3.05 V */
+#define RTC_TRICKLE_R RV3032_TCR_7K
 
 static int i2c_cb(void *ctx, uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx,
                   size_t nrx)
@@ -93,6 +98,7 @@ bool rtc_pico_init(void)
     rv3032_config_t c = rv3032_config_default;
     c.backup = RTC_BACKUP;
     c.trickle = RTC_TRICKLE;
+    c.trickle_r = RTC_TRICKLE_R;
     c.clkout_freq = RV3032_CLKOUT_1HZ;
     c.clkout_at_por = false;
     c.auto_refresh = false;
