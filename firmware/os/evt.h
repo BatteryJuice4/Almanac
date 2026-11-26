@@ -41,6 +41,7 @@ typedef enum {
     EVT_EXP,          /* expansion module news; ctl.id = HAL_EXP_EV_* or EXP_EV_* (os/exp.h) */
     EVT_NFC,          /* NFC news; ctl.id = HAL_NFC_EV_* (hal.h) */
     EVT_POWER,        /* power source or battery level changed; ctl.value = HAL_PWR_* flags */
+    EVT_WHEEL,        /* brightness wheel moved; ctl.value = its level 0..100 (hal.h) */
     EVT_COUNT
 } evt_type_t;
 

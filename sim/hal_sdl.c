@@ -101,7 +101,8 @@ static unsigned s_power_before; /* while off: what it was, to see power arrive *
 
 static uint64_t s_virtual_ms;
 static int64_t s_rtc_offset; /* added to the base clock */
-static int s_backlight = 50;
+static int s_wheel = 50;     /* the brightness wheel's position */
+static int s_light;          /* the front light, as the OS set it (hal_light_set) */
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
 static uint64_t s_sleep_count;
 
@@ -296,8 +297,8 @@ static void update_title(void)
         return;
     }
     char title[96];
-    snprintf(title, sizeof(title), "Almanac sim — %s — backlight %d%%",
-             s_panel_color ? "color" : "mono", s_backlight);
+    snprintf(title, sizeof(title), "Almanac sim — %s — light %d%%",
+             s_panel_color ? "color" : "mono", s_light);
     SDL_SetWindowTitle(s_window, title);
 }
 
@@ -404,19 +405,36 @@ static void window_present(void)
     update_title();
 }
 
-int sim_backlight(void)
+int hal_wheel_level(void)
 {
-    return s_backlight;
+    return s_wheel;
 }
 
-void sim_set_backlight(int pct)
+void sim_set_wheel(int pct)
 {
+    if (pct == -1) {
+        s_wheel = -1; /* gone: hal_wheel_level says so, no event */
+        return;
+    }
     pct = pct < 0 ? 0 : (pct > 100 ? 100 : pct);
-    if (pct != s_backlight) {
-        s_backlight = pct;
-        LOG_I(TAG, "backlight %d%%", pct);
+    if (pct != s_wheel) {
+        s_wheel = pct;
+        evt_post_ctl(EVT_WHEEL, 0, (int16_t)pct);
+    }
+}
+
+void hal_light_set(int pct)
+{
+    if (pct != s_light) {
+        s_light = pct;
+        LOG_I(TAG, "light %d%%", pct);
         update_title();
     }
+}
+
+int sim_light(void)
+{
+    return s_light;
 }
 
 bool sim_screenshot(const char *path)
@@ -513,8 +531,8 @@ static bool handle_sdl_event(const SDL_Event *ev)
         s_mouse_down = false;
         return sim_post_pen(EVT_PEN_UP, x, y);
     case SDL_MOUSEWHEEL:
-        sim_set_backlight(s_backlight + ev->wheel.y * 5);
-        return false;
+        sim_set_wheel((s_wheel < 0 ? 0 : s_wheel) + ev->wheel.y * 5);
+        return true;
     case SDL_KEYDOWN:
     case SDL_KEYUP: {
         SDL_Keycode k = ev->key.keysym.sym;
@@ -528,12 +546,12 @@ static bool handle_sdl_event(const SDL_Event *ev)
             return evt_post_simple(EVT_NIL); /* let the loop flush */
         }
         if (down && (k == SDLK_PLUS || k == SDLK_EQUALS || k == SDLK_KP_PLUS)) {
-            sim_set_backlight(s_backlight + 5);
-            return false;
+            sim_set_wheel((s_wheel < 0 ? 0 : s_wheel) + 5);
+            return true;
         }
         if (down && (k == SDLK_MINUS || k == SDLK_KP_MINUS)) {
-            sim_set_backlight(s_backlight - 5);
-            return false;
+            sim_set_wheel(s_wheel <= 0 ? 0 : s_wheel - 5);
+            return true;
         }
         if (down && k == SDLK_F5) { /* a remote's button pressed at the IR receiver */
             static uint32_t sample = 0x20DF10EFu;

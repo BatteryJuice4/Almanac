@@ -142,6 +142,7 @@ int board_probe_all(void)
     } else {
         s_devs[DEV_BATT].note = "no carrier board (TCA8418): not read";
     }
+    light_pico_init(carrier); /* PWM always; the wheel only with the carrier */
 
     if (nfc_pico_probe()) {
         s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;

@@ -46,9 +46,11 @@ void sim_advance_time(uint32_t ms);
  * for them (hal_touch_raw). The simulated panel's raw Y runs bottom to top. */
 bool sim_post_pen(int type, int x, int y);
 
-/* ---- Backlight / brightness wheel (0..100) ---- */
-int sim_backlight(void);
-void sim_set_backlight(int pct);
+/* ---- Brightness wheel and front light (0..100) ---- */
+/* Turns the wheel to pct (posts EVT_WHEEL if it moved; -1 = no wheel, no event); the
+ * light the OS set. */
+void sim_set_wheel(int pct);
+int sim_light(void);
 
 /* ---- PNG ---- */
 bool sim_png_write(const char *path, const uint32_t *rgb, int w, int h);

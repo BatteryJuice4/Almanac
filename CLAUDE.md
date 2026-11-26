@@ -420,6 +420,12 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [ ] Brightness wheel: power pin on → ADC sample → power pin off, a few times a second
       while awake, never while asleep. Smooth/debounce the reading, map it to backlight
       PWM, and save the level in settings.
+      (Written 2026-11-26: `board/light_pico.c` reads the wheel every 250 ms while awake
+      through the shared sense ADC, filters it (`drivers/wheel.h`: dead bands, hysteresis;
+      `tests/unit/test_light.c`) and posts `EVT_WHEEL`; `os/light.c` sets the front light
+      (`hal_light_set`, PWM on GP31, duty = level²), saves `light.level`, turns it off with
+      the device; sim `wheel PCT|none`, `light is PCT`, `tests/ui/light.txt`. Front-light
+      driver not chosen yet (§8 item 2). Untested on hardware.)
 - [ ] FreeRTOS running, event queue delivering touch/key events.
 - **Done when:** a test app shows touch coordinates, button names, time, and battery % on
   the real display.

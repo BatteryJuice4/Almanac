@@ -1,0 +1,35 @@
+# The front light follows the brightness wheel, is off while the device is off, and comes
+# back at the same level on waking (saved as light.level).
+app launcher
+wait 50
+light is 50                     # the wheel starts at 50 in the simulator
+wheel 20
+wait 50
+light is 20
+wheel 100
+wait 50
+light is 100
+wheel 0
+wait 50
+light is 0                      # all the way down: off
+wheel 35
+wait 50
+light is 35
+key power
+power state off
+light is 0
+tap 120 100
+power state on
+wait 50
+light is 35
+
+# With no wheel reading at start-up the light comes back at the saved level.
+wheel 60
+wait 50
+wheel none
+key power
+power state off
+tap 120 100
+power state on
+wait 50
+light is 60

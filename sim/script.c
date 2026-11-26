@@ -983,8 +983,22 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         evt_post_simple(EVT_NIL); /* wake the loop so it repaints */
         return SCRIPT_POSTED;
     }
-    if (strcmp(cmd, "backlight") == 0 && argc == 2 && parse_int(argv[1], &x)) {
-        sim_set_backlight(x);
+    if (strcmp(cmd, "wheel") == 0 && argc == 2 && !strcmp(argv[1], "none")) {
+        sim_set_wheel(-1); /* no wheel, or no reading yet: no event */
+        return SCRIPT_CONTINUE;
+    }
+    if ((strcmp(cmd, "wheel") == 0 || strcmp(cmd, "backlight") == 0) && argc == 2 &&
+        parse_int(argv[1], &x)) {
+        sim_set_wheel(x); /* "backlight" is the old name */
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "light") == 0 && argc == 3 && !strcmp(argv[1], "is") &&
+        parse_int(argv[2], &x)) {
+        if (sim_light() != x) {
+            char msg[32];
+            snprintf(msg, sizeof(msg), "%d%%, not %d%%", sim_light(), x);
+            fail("light is: the light is at %s", msg);
+        }
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "settime") == 0 && (argc == 2 || argc == 3)) {

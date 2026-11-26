@@ -351,6 +351,16 @@ int hal_battery_mv(void)
     return -1;
 }
 
+int hal_wheel_level(void)
+{
+    return -1;
+}
+
+void hal_light_set(int pct)
+{
+    (void)pct;
+}
+
 bool hal_touch_needs_cal(void)
 {
     return false;

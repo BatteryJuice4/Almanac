@@ -23,7 +23,7 @@ Dependencies: SDL2 (or sdl2-compat), libpng, CMake ≥ 3.16.
 | Arrow keys | Up / Down / Left / Right buttons |
 | `H` `Tab` `C` `F` | Silkscreen soft buttons Home, Menu, Calc, Find (or click them) |
 | Click `abc` / `123` in the writing area | On-screen keyboard (letters / numbers and symbols); **Hide** closes it. This is how to type in the window |
-| Mouse wheel, `+` / `-` | Brightness thumbwheel (backlight %, shown in the title bar) |
+| Mouse wheel, `+` / `-` | Brightness thumbwheel (the front light follows; its % is shown in the title bar) |
 | `M` or `F2` | Toggle color / mono mode |
 | `F5` | A remote's button pressed at the IR receiver (a NEC code, different each time) |
 | `F12` | Screenshot (to `--screenshot` path, else `screenshot.png`) |
@@ -72,7 +72,8 @@ of earlier input.
 | `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space. At most 60 characters per command |
 | `wait MS` | Advance time (virtual in headless mode) |
 | `mode mono\|color` | Switch the color mode |
-| `backlight PCT` | Set the simulated brightness wheel |
+| `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
+| `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
 | `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |

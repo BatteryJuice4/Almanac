@@ -57,6 +57,7 @@ add_executable(pda
     board/touch_pico.c
     board/keypad_pico.c
     board/power_pico.c
+    board/light_pico.c
     # NFC front-end driver, vendored as a submodule (board/nfc_pico.c will use it once pins exist)
     ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c
     # Sharp memory LCD driver, vendored as a submodule (board/lcd_pico.c)
@@ -113,6 +114,7 @@ target_link_libraries(pda PRIVATE
     pico_aon_timer
     hardware_i2c
     hardware_adc        # battery divider, brightness wheel (board/power_pico.c)
+    hardware_pwm        # front light (board/light_pico.c)
     hardware_spi
     hardware_uart
     hardware_pio

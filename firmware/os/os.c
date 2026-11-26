@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
+#include "os/light.h"
 #include "os/beam.h"
 #include "os/nfcbeam.h"
 #include "os/exp.h"
@@ -107,6 +108,7 @@ void os_init(void)
     }
     cfg_load();
     touchcal_load(); /* pen positions mapped before the first app runs */
+    light_init();    /* the front light back at its level */
     tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
@@ -281,9 +283,14 @@ static bool power_off_now(const os_app_t *app)
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
     ui_fb_mark_all_dirty();
     ui_fb_flush();
+    light_off();
     hal_nfc_set_wake(cfg_get_bool("nfc.wake", false)); /* Settings: Wake on NFC tap */
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
-    return hal_power_off(alarm_next(), &r, sizeof(r));
+    if (hal_power_off(alarm_next(), &r, sizeof(r))) {
+        return true;
+    }
+    light_init(); /* still on */
+    return false;
 }
 
 static void (*s_find)(void);
@@ -340,6 +347,8 @@ bool os_sys_handle(const evt_t *e)
         /* Plugging and unplugging; the Meshtastic module's traffic; the rest goes to the
          * app. */
         return exp_handle(e) || mesh_handle(e);
+    case EVT_WHEEL:
+        return light_handle(e); /* the app still sees it */
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;

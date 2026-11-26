@@ -585,6 +585,18 @@ unsigned hal_power_source(void);
  * into a percentage (os/battery.h). */
 int hal_battery_mv(void);
 
+/*
+ * Front light and brightness wheel (CLAUDE.md §2). The wheel is a thumbwheel
+ * potentiometer the platform reads a few times a second while awake (never while asleep,
+ * when it is unpowered); when its smoothed position changes it posts EVT_WHEEL (ctl.value
+ * = the new level). The OS sets the light from it (os/light.c).
+ */
+/* The wheel's position, 0..100, or -1 if there is no wheel (or no reading yet). */
+int hal_wheel_level(void);
+/* Front light brightness, 0 (off) to 100. The platform maps it to what the eye sees as
+ * even steps. */
+void hal_light_set(int pct);
+
 /* 32 random bits (the RP2350's TRNG; the host's random source in the simulator). */
 uint32_t hal_random(void);
 

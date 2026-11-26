@@ -1264,3 +1264,20 @@ From TI's BQ25185 datasheet (SLUSF65B, Table 6-2) and the TCA8418's (SCPS215G 8.
   can't feed the ADC's sampling by itself; settles in 250 ms); the ADC's reference is the
   3V3 rail, ±1 % ≈ ±40 mV.
 - No public repo for this: the BQ25185 has no bus, and its "driver" is a four-row table.
+
+## 2026-11-26 — Brightness wheel and front light (Phase 1)
+
+- **Who does what:** the board reads the wheel (every 250 ms while awake, through the
+  same gated sense supply as the battery divider), filters it and posts `EVT_WHEEL`; the
+  OS (`os/light.c`) sets the front light and saves the level as `light.level`, so the
+  light comes back at once after turning off and on, before the first reading. The light
+  is off while the device is off. New HAL: `hal_wheel_level()`, `hal_light_set()`.
+- **Filter** (`drivers/wheel.h`): 3 % dead band at each end so the stops give 0 and 100,
+  1.2 % hysteresis so a wheel between two levels does not flicker.
+- **Light:** PWM at 25 kHz (inaudible), duty = level² so the steps look even; 0 drives
+  the pin low. Polarity and frequency are provisional until the front-light driver is
+  chosen (§8 item 2).
+- **Schematic note:** the wheel's top must be fed from 3V3 through the sense switch
+  (the ADC's reference), not from the battery, so the reading is a fraction of the
+  supply; up to 10 nF on the wiper is fine (2 ms settle).
+- No contrast control: the Sharp LS044Q7DH01 has none.
