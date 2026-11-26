@@ -19,6 +19,11 @@
 
 #define TAG "simlib"
 
+/* The Lua debugger (debug.c). */
+void sim_debug_attach(const simlib_host_t *host);
+void sim_debug_release(void); /* a quit: let a paused app go on */
+void sim_debug_detach(void);
+
 /* ---- Input queue (any thread -> the OS thread) ------------------------------------------ */
 
 typedef enum { IN_PEN, IN_KEY, IN_COMMAND, IN_COLOR, IN_QUIT } in_kind_t;
@@ -223,7 +228,9 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
         app = "launcher";
     }
     g_front = &s_front;
+    sim_debug_attach(host);
     sim_run_os(app, opt->color);
+    sim_debug_detach();
     g_front = NULL;
     drop_queue();
     g_sim_log_hook = NULL;
@@ -256,4 +263,5 @@ void simlib_set_color(bool color)
 void simlib_quit(void)
 {
     push(IN_QUIT, 0, 0, 0, NULL);
+    sim_debug_release();
 }

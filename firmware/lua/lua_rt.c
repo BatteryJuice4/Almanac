@@ -39,6 +39,7 @@ static jmp_buf s_jmp;
 static bool s_jmp_armed;
 
 static void (*s_error_hook)(const char *title, const char *msg);
+static lua_rt_line_hook_t s_line_hook; /* a debugger (simulator only) */
 
 /* ---- Memory ---------------------------------------------------------------------------- */
 
@@ -60,9 +61,23 @@ unsigned int pda_lua_seed(void)
 
 /* ---- Watchdog -------------------------------------------------------------------------- */
 
+static int hook_mask(void)
+{
+    return LUA_MASKCOUNT | (s_line_hook ? LUA_MASKLINE : 0);
+}
+
 static void hook(lua_State *L, lua_Debug *ar)
 {
-    (void)ar;
+    if (ar->event == LUA_HOOKLINE) {
+        /* A debugger may stop the app here: its time doesn't count. */
+        lua_rt_line_hook_t fn = s_line_hook;
+        if (fn && s_armed && !s_tripped && !s_pause_depth) {
+            lua_rt_watchdog_pause();
+            fn(L, ar);
+            lua_rt_watchdog_resume();
+        }
+        return;
+    }
     if (!s_armed || s_pause_depth) {
         return;
     }
@@ -88,7 +103,40 @@ static void watchdog_arm(lua_State *L)
     s_tripped = false;
     s_pause_depth = 0;
     s_armed = true;
-    lua_sethook(L, hook, LUA_MASKCOUNT, HOOK_STEP);
+    lua_sethook(L, hook, hook_mask(), HOOK_STEP);
+}
+
+void lua_rt_set_line_hook(lua_rt_line_hook_t fn)
+{
+    s_line_hook = fn;
+}
+
+const char *lua_rt_app_id(void)
+{
+    return s_L ? s_id : "";
+}
+
+bool lua_rt_app_function_name(lua_State *L, int idx, char *out, size_t cap)
+{
+    if (s_app_ref == LUA_NOREF || !lua_checkstack(L, 3)) {
+        return false;
+    }
+    idx = lua_absindex(L, idx);
+    if (lua_rawgeti(L, LUA_REGISTRYINDEX, s_app_ref) != LUA_TTABLE) {
+        lua_pop(L, 1);
+        return false;
+    }
+    lua_pushnil(L);
+    while (lua_next(L, -2)) {
+        if (lua_type(L, -2) == LUA_TSTRING && lua_rawequal(L, -1, idx)) {
+            snprintf(out, cap, "app.%s", lua_tostring(L, -2));
+            lua_pop(L, 3);
+            return true;
+        }
+        lua_pop(L, 1);
+    }
+    lua_pop(L, 1);
+    return false;
 }
 
 void lua_rt_watchdog_pause(void)

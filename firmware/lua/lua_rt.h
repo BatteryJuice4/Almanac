@@ -42,4 +42,17 @@ bool lua_rt_start_dir(const char *id, const char *title, const char *dir);
 bool lua_rt_alive(void);
 size_t lua_rt_heap_peak(void);
 
+/* ---- Debugging (the simulator and Almanac Studio; the device never sets it) ---- */
+struct lua_State;
+struct lua_Debug;
+/* Called before every line of the app runs (Lua's line hook), with the watchdog paused,
+ * so it may stop there for as long as it likes (sim/debug.c). NULL turns it off; takes
+ * effect from the next call into the app. */
+typedef void (*lua_rt_line_hook_t)(struct lua_State *L, struct lua_Debug *ar);
+void lua_rt_set_line_hook(lua_rt_line_hook_t fn);
+const char *lua_rt_app_id(void); /* the running package's id, or "" */
+/* "app.<name>" if the function at idx is one of the app table's entries (the runtime
+ * calls those directly, so Lua knows no name for them). */
+bool lua_rt_app_function_name(struct lua_State *L, int idx, char *out, size_t cap);
+
 #endif /* PDA_LUA_RT_H */

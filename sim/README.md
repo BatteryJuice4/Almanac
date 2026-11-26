@@ -150,6 +150,15 @@ command above, one line at a time) and `simlib_quit()` may be called from any th
 One device per process; `simlib_run()` can be called again to start it again.
 `tests/unit/test_simlib.c` shows the whole cycle.
 
+**Debugging Lua apps:** a host that gives `simlib_host_t.paused` gets a debugger
+(`debug.c`): `simlib_break("<id>/main.lua", line, true)` sets breakpoints (any time, any
+thread); when the app reaches one, `paused()` gets the call stack with each frame's
+variables as text, and the device waits until `simlib_debug(SIMLIB_DEBUG_CONTINUE /
+STEP_IN / STEP_OVER / STEP_OUT)`. `SIMLIB_DEBUG_PAUSE` stops at the next line the app
+runs; `simlib_quit()` lets a paused app go on. It works through the Lua runtime's line
+hook (`lua_rt_set_line_hook`), which the device never sets; the watchdog doesn't count the
+time an app spends stopped.
+
 Layout: `hal_sim.c` is the HAL; a *front end* (`sim_front_t` in `sim.h`) shows the panel
 and turns host input into events: `front_sdl.c` (the `pda-sim` window) or `simlib.c`.
 `boot.c` holds the boot loop both share. Headless runs use no front end.

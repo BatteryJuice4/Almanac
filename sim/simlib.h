@@ -30,6 +30,7 @@ typedef struct {
     unsigned lua_heap_kb; /* Lua arena, default 2048 (as on the device) */
 } simlib_options_t;
 
+typedef struct simlib_stop simlib_stop_t;
 typedef struct {
     void *ctx;
     /* The panel changed: rgb is width x height pixels, 0xRRGGBB. Copy it; it is only
@@ -38,6 +39,10 @@ typedef struct {
     /* A log line (level 0 debug .. 3 error), e.g. tag "lua": "myapp: hello" from print(),
      * or "myapp stopped: myapp/main.lua:12: ..." when an app fails. */
     void (*log)(void *ctx, int level, const char *tag, const char *msg);
+    /* The app stopped in the debugger (a breakpoint, a step, a pause): called on the OS
+     * thread, which then waits until simlib_debug() lets it go on. `stop` is valid during
+     * the call only. NULL: no debugger (breakpoints are ignored). */
+    void (*paused)(void *ctx, const simlib_stop_t *stop);
 } simlib_host_t;
 
 /* Runs the device until simlib_quit(). Returns 0, or 2 if the options are bad. */
@@ -75,7 +80,43 @@ void simlib_command(const char *line);
 void simlib_set_color(bool color);
 
 /* Stops the device: the running app's stop() runs, then simlib_run() returns. */
-void simlib_quit(void);
+void simlib_quit(void); /* also lets a paused app go on */
+
+/* ---- Debugging Lua apps ------------------------------------------------------------------
+ * Breakpoints are "<id>/<file>.lua" and a line, as the device names package files in
+ * errors. They may be set before simlib_run() and at any time from any thread. When the
+ * app reaches one, host->paused() gets the call stack and each frame's variables. */
+void simlib_break(const char *file, int line, bool on);
+void simlib_break_clear(void);
+
+typedef enum {
+    SIMLIB_DEBUG_CONTINUE,  /* run to the next breakpoint */
+    SIMLIB_DEBUG_STEP_IN,   /* the next line, into called functions */
+    SIMLIB_DEBUG_STEP_OVER, /* the next line in this function (or its caller) */
+    SIMLIB_DEBUG_STEP_OUT,  /* the next line back in the caller */
+    SIMLIB_DEBUG_PAUSE,     /* stop at the next line the app runs (while it runs) */
+} simlib_debug_t;
+void simlib_debug(simlib_debug_t what);
+
+typedef struct {
+    const char *name;
+    const char *value; /* as text: 42, "text", {x = 1, y = 2}, function, ... */
+    bool upvalue;      /* a variable of an enclosing function (or the file) */
+} simlib_var_t;
+
+typedef struct {
+    const char *function; /* "app.start", "draw", "main chunk", "?" */
+    const char *file;     /* "<id>/main.lua", or "[C]" for a built-in function */
+    int line;             /* 0 if not known */
+    int nvars;
+    const simlib_var_t *vars;
+} simlib_frame_t;
+
+struct simlib_stop {
+    const char *reason; /* "breakpoint", "step", "pause" */
+    int nframes;        /* frames[0] is where the app stopped */
+    const simlib_frame_t *frames;
+};
 
 #ifdef __cplusplus
 }

@@ -46,7 +46,7 @@ target_compile_definitions(pda-sim PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui
 target_link_libraries(pda-sim PRIVATE pda_simcore PkgConfig::SDL2)
 
 # The simulator as a library for embedding programs (simlib.h; Almanac Studio).
-add_library(pda_simlib STATIC simlib.c)
+add_library(pda_simlib STATIC simlib.c debug.c)
 target_compile_options(pda_simlib PRIVATE ${PDA_WARNINGS})
 target_link_libraries(pda_simlib PUBLIC pda_simcore)
 add_executable(test_simlib ${PDA_ROOT}/tests/unit/test_simlib.c)

@@ -3,6 +3,7 @@
  * device, it quits, and it can be started again. */
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -36,14 +37,59 @@ static void on_log(void *ctx, int level, const char *tag, const char *msg)
     pthread_mutex_unlock(&s_lock);
 }
 
+/* The debugger: the last stop, as text. */
+static int s_stops;
+static char s_stop[2048]; /* "reason file:line function | name=value; ... || caller..." */
+
+static void on_paused(void *ctx, const simlib_stop_t *st)
+{
+    (void)ctx;
+    pthread_mutex_lock(&s_lock);
+    int n = snprintf(s_stop, sizeof(s_stop), "%s", st->reason);
+    for (int f = 0; f < st->nframes && n < (int)sizeof(s_stop); f++) {
+        const simlib_frame_t *fr = &st->frames[f];
+        n += snprintf(s_stop + n, sizeof(s_stop) - n, " %s%s:%d %s |", f ? "|| " : "", fr->file,
+                      fr->line, fr->function);
+        for (int v = 0; v < fr->nvars && n < (int)sizeof(s_stop); v++) {
+            n += snprintf(s_stop + n, sizeof(s_stop) - n, " %s%s=%s;", fr->vars[v].upvalue ? "^" : "",
+                          fr->vars[v].name, fr->vars[v].value);
+        }
+    }
+    s_stops++;
+    pthread_mutex_unlock(&s_lock);
+}
+
+/* Waits up to 5 s for stop number `n`, then checks its text starts with `head` and
+ * contains `has` (if given). */
+static bool stopped(int n, const char *head, const char *has)
+{
+    for (int i = 0; i < 500; i++) {
+        pthread_mutex_lock(&s_lock);
+        bool there = s_stops >= n;
+        bool ok = there && !strncmp(s_stop, head, strlen(head)) && (!has || strstr(s_stop, has));
+        if (there && !ok) {
+            fprintf(stderr, "stop %d: %s\n", n, s_stop);
+        }
+        pthread_mutex_unlock(&s_lock);
+        if (there) {
+            return ok;
+        }
+        usleep(10000);
+    }
+    fprintf(stderr, "no stop %d (wanted %s)\n", n, head);
+    return false;
+}
+
 static simlib_options_t s_opt;
-static const simlib_host_t s_host = {NULL, on_frame, on_log};
+static const simlib_host_t s_host = {NULL, on_frame, on_log, NULL};
+static const simlib_host_t s_debug_host = {NULL, on_frame, on_log, on_paused};
+static const simlib_host_t *s_run_host = &s_host;
 static int s_rc = -1;
 
 static void *run(void *arg)
 {
     (void)arg;
-    s_rc = simlib_run(&s_opt, &s_host);
+    s_rc = simlib_run(&s_opt, s_run_host);
     return NULL;
 }
 
@@ -154,5 +200,76 @@ int main(int argc, char **argv)
     CHECK(log_has("starting app 'launcher'"));
     simlib_quit();
     CHECK_EQ(pthread_join(t, NULL), 0);
+
+    /* The debugger: a breakpoint, steps in, over and out, variables, pause, and a quit
+     * while paused. */
+    char path[700];
+    snprintf(path, sizeof(path), "%s/sd/PDA/apps/dbg.pda", dir);
+    char cmd[800];
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", path);
+    CHECK_EQ(system(cmd), 0);
+    static const char *const lua_src =
+        "local app = {}\n"                         /* 1 */
+        "local count = 0\n"                        /* 2 */
+        "local function add(n)\n"                  /* 3 */
+        "  local t = {n = n, list = {1, 2}}\n"     /* 4 */
+        "  count = count + n\n"                    /* 5 */
+        "  return t\n"                             /* 6 */
+        "end\n"                                    /* 7 */
+        "function app.start()\n"                   /* 8 */
+        "  local x = 10\n"                         /* 9 */
+        "  add(x)\n"                               /* 10 */
+        "  print('after add ' .. count)\n"         /* 11 */
+        "end\n"                                    /* 12 */
+        "function app.pen_down(x, y)\n"            /* 13 */
+        "  print('pen ' .. x)\n"                   /* 14 */
+        "end\n"                                    /* 15 */
+        "return app\n";                            /* 16 */
+    char file[760];
+    snprintf(file, sizeof(file), "%s/main.lua", path);
+    FILE *fp = fopen(file, "w");
+    CHECK(fp != NULL);
+    fputs(lua_src, fp);
+    fclose(fp);
+    snprintf(file, sizeof(file), "%s/manifest.json", path);
+    fp = fopen(file, "w");
+    CHECK(fp != NULL);
+    fputs("{\"name\": \"Dbg\", \"version\": \"1\", \"api\": 1}", fp);
+    fclose(fp);
+
+    clear_log();
+    simlib_break_clear();
+    simlib_break("dbg/main.lua", 10, true);
+    simlib_break("dbg/main.lua", 99, true); /* never reached */
+    s_run_host = &s_debug_host;
+    s_opt = (simlib_options_t){.data_dir = dir, .app = "dbg"};
+    CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
+    CHECK(stopped(1, "breakpoint dbg/main.lua:10 ", " x=10;"));
+    CHECK(stopped(1, "breakpoint", " ^count=0;")); /* an upvalue */
+    simlib_debug(SIMLIB_DEBUG_STEP_IN);
+    CHECK(stopped(2, "step dbg/main.lua:4 add | n=10;", "|| dbg/main.lua:10 ")); /* the caller below */
+    simlib_debug(SIMLIB_DEBUG_STEP_OVER);
+    CHECK(stopped(3, "step dbg/main.lua:5 ", " t={"));
+    CHECK(stopped(3, "step", "n = 10"));
+    CHECK(stopped(3, "step", "list = {…}"));
+    simlib_debug(SIMLIB_DEBUG_STEP_OUT);
+    CHECK(stopped(4, "step dbg/main.lua:11 app.start | x=10;", " ^count=10;"));
+    simlib_debug(SIMLIB_DEBUG_CONTINUE);
+    CHECK(log_has("lua: dbg: after add 10"));
+    /* Pause: the app is idle, so it stops at the next line it runs. */
+    simlib_debug(SIMLIB_DEBUG_PAUSE);
+    simlib_pen(SIMLIB_PEN_DOWN, 120, 100);
+    CHECK(stopped(5, "pause dbg/main.lua:14 app.pen_down | x=120;", NULL));
+    simlib_debug(SIMLIB_DEBUG_CONTINUE);
+    simlib_pen(SIMLIB_PEN_UP, 120, 100);
+    CHECK(log_has("lua: dbg: pen 120"));
+    /* A quit while paused lets the app go on and the device stop. */
+    simlib_break("dbg/main.lua", 14, true);
+    simlib_pen(SIMLIB_PEN_DOWN, 50, 100);
+    CHECK(stopped(6, "breakpoint dbg/main.lua:14 ", " x=50;"));
+    simlib_quit();
+    CHECK_EQ(pthread_join(t, NULL), 0);
+    CHECK_EQ(s_rc, 0);
+    simlib_break_clear();
     TEST_MAIN_END();
 }
