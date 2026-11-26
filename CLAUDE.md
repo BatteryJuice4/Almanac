@@ -734,11 +734,12 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 Record the outcome in `docs/decisions.md` when resolved.
 
 1. **Display details:** confirm the LS044Q7DH01's current consumption (datasheet §6-4),
-   FPC pinout and connector, front-light option (Azumo sells one fitted), and pick the
+   FPC pinout and connector, and pick the
    5 V boost (low quiescent current, can be switched off with the display) before the
    Rev 0 schematic.
-2. **Display lighting:** front-light design for the reflective panel (the thumbwheel
-   controls its brightness).
+2. **Display lighting:** decided 2026-11-26 (below and `docs/decisions.md`); still open:
+   whether a seller's ready-made front-lit LS044Q7DH01 is usable (specs, LED tail), the
+   LED part and current, and the driver circuit, at the Rev 0 schematic.
 3. **IR:** 38 kHz only, or add IrDA for Palm-style beaming between devices.
 4. **Record IDs for two-way sync (Phase 11; a file format change, ask first).** Events
    already have UIDs; contacts and to-dos do not. Proposal: add the standard vCard `UID`
@@ -749,6 +750,13 @@ Record the outcome in `docs/decisions.md` when resolved.
    protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
 
 Resolved:
+- Front light (user, 2026-11-26): **our own edge-lit approach (option A)**, not Azumo's
+  film (~$200–300 each, over the whole device's budget). Steps: **first, 4 white LEDs at
+  the corners of the screen** shining across it (simplest, no light guide); then, if
+  needed, a thin acrylic light guide lit from one edge. In parallel, look for the panel
+  **sold with a front light already fitted** (easier if the price and specs work out).
+  One PWM line (GP31) dims them all; the driver must hold each LED's current steady and be
+  powered off while the light is off. Details in `docs/decisions.md`.
 - Display is the **Sharp LS044Q7DH01** 4.4" black-and-white memory LCD (user,
   2026-11-24: the 2.7" JDI LPM027M128C's text was too small; its size "looks practically
   perfect" in the simulator). Color stays in the software for future color panels.

@@ -12,8 +12,9 @@
  * is not read (the pin floats on a bare Pico Plus 2 W) and hal_wheel_level() is -1.
  *
  * Light: LIGHT_PWM_HZ, duty = level² (the eye sees brightness roughly as the square root
- * of light), the pin driven low while off (§3 rule 5). The front-light driver is not
- * chosen yet (§8 item 2): polarity (high = on) and frequency are PROVISIONAL.
+ * of light), the pin driven low while off (§3 rule 5). Rev 0's light is 4 white LEDs at
+ * the screen's corners on one driver (§8, 2026-11-26); the driver circuit is not chosen
+ * yet: polarity (high = on) and frequency are PROVISIONAL.
  *
  * Phase 2: hal_power_off must stop the task's reads with the rest (they would wake the
  * chip four times a second).

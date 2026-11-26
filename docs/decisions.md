@@ -1281,3 +1281,31 @@ From TI's BQ25185 datasheet (SLUSF65B, Table 6-2) and the TCA8418's (SCPS215G 8.
   (the ADC's reference), not from the battery, so the reading is a fraction of the
   supply; up to 10 nF on the wiper is fine (2 ms settle).
 - No contrast control: the Sharp LS044Q7DH01 has none.
+
+## 2026-11-26 — Front light: our own, starting with 4 corner LEDs
+
+The LS044Q7DH01 is reflective; it needs a front light to be read in the dark.
+- **Not Azumo's film.** Azumo (FLEx) makes a film for this exact panel (12561-06_A1):
+  0.05 mm, one LED, 60 mA typ / 75 mA max at 2.95 V, 29 nits typ, LED tail on a Molex
+  505110-0492 (Azumo spec 15743-01_A1, Apr 2024, preliminary). But DigiKey lists it at
+  about $200–300 each with 32–42 week lead times: several times the device's budget.
+- **Chosen (user): option A, our own.** In order:
+  1. **Rev 0 starts with 4 white LEDs at the corners of the screen**, in the bezel,
+     shining across the panel at a low angle. Simplest and cheapest; expect brighter
+     corners and some glare, to be judged on the real panel.
+  2. If that is not even enough: a thin (0.5–1 mm) acrylic light guide with an etched or
+     printed dot pattern, lit from one edge by side-emitting LEDs (the e-reader method);
+     prototypes laser-cut, a few patterns compared by eye.
+- **Also look for the panel sold with a front light fitted** (easier, if it works out):
+  one seller (Youritech) lists "LS044Q7DH01 with Front Light" at about $68 (search result
+  snapshot, 2026-11-26; the page could not be read: rate-limited). Ask for its front-light
+  specs (LED count, voltage, current, connector) and price at 10 before the schematic; if
+  usable, give the board a connector for its LED tail.
+- **Driver (at the schematic):** all LEDs dimmed together by the existing PWM on GP31
+  (firmware unchanged: `board/light_pico.c`, duty = level²); each LED's current set on its
+  own so one LED's forward voltage cannot hog the current; powered from the charger's
+  system output, not the 3.3 V rail (a white LED needs ~2.9–3.2 V, too little margin to
+  hold its current); off, drawing nothing, while the light is off (§3 rule 4). If simple
+  resistors are used, the firmware can scale the duty by battery voltage
+  (`hal_battery_mv`) so the brightness does not fade as the battery runs down. The driver
+  part's PWM limits may change the firmware's 25 kHz.
