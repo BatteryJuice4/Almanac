@@ -39,12 +39,23 @@ int board_probe_all(void);
  * before Pstate: true means "Wake on NFC tap" is on and the chip is in wake-up mode, so add
  * PIN_NFC_IRQ (active high) as a wake pin; false means the chip is powered off. After a
  * wake it calls after_wake, which posts HAL_NFC_EV_WOKE if the chip saw a tag. */
-/* Display power (board/lcd_pico.c): the spec's on/off sequence; false if no panel. */
-bool lcd_pico_power(bool on);
-
 bool nfc_pico_probe(void);
 bool nfc_pico_sleep_prepare(void);
 void nfc_pico_after_wake(void);
+/* Display power (board/lcd_pico.c): the spec's on/off sequence; false if no panel. */
+bool lcd_pico_power(bool on);
+
+/* RTC (board/rtc_pico.c): set up the RV-3032-C7 and read the time; false if it does not
+ * answer (the clock then counts from boot). extcomin starts or stops its 1 Hz CLKOUT,
+ * the display's EXTCOMIN; false without the chip. */
+bool rtc_pico_init(void);
+bool rtc_pico_extcomin(bool on);
+
+/* Main I2C bus (board/i2c_pico.c), shared and locked. setup (from hal_pico_init) makes the
+ * lock; xfer writes tx, then reads rx after a repeated start if nrx > 0; 0 or -1. */
+void board_i2c_setup(void);
+int board_i2c_xfer(uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx);
+
 /* Access the last probe results (for the console `status` command). */
 int board_probe_results(const board_dev_t **out);
 const char *board_dev_status_name(board_dev_status_t s);

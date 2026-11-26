@@ -284,6 +284,10 @@ headers.
    The simulator implements the same HAL with SDL. Shared code must not include Pico SDK
    headers directly.
 5. **Small commits** with clear messages. Each commit builds for both sim and firmware.
+   **Chip drivers** that can be portable go in their own public MIT repo
+   (`github.com/BatteryJuice4/<chip>-driver`), vendored as a submodule in `third_party/`
+   (user, 2026-11-25); board glue (pins, RTOS, HAL) stays in `firmware/board/`. Change a
+   driver upstream, push, then move the submodule. `docs/decisions.md` 2026-11-25.
 6. **Ask before** changing: the pin map, the public API (`pda.h`), the file formats, the
    power architecture, or anything in `hardware/`.
 7. **Verify hardware claims.** When unsure about a chip register, timing, or current figure,
@@ -369,15 +373,22 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [ ] Sharp memory LCD driver for the LS044Q7DH01 (SPI, VCOM via EXTCOMIN, partial line
       updates, turned to portrait). Verify the command format against its spec sheet.
       Keep the JDI 8-color mode possible for a later color panel.
-      (Written 2026-11-25 from Sharp's spec LCP2111038A: `drivers/mip_lcd.c` (frames,
-      rotation, changed lines only; `tests/unit/test_mip_lcd.c`) and `board/lcd_pico.c`
+      (Written 2026-11-25 from Sharp's spec LCP2111038A: our public driver repo
+      `sharp-memory-lcd-driver`, submodule `third_party/sharp-memory-lcd-driver` (frames,
+      rotation, changed lines only; `tests/unit/test_mip_lcd.c`), and `board/lcd_pico.c`
       (PIO + DMA bus, power sequence, `-DPDA_LCD_FITTED=ON`); notes in `docs/display.md`.
       Pixel polarity and which edge is line 1 are not in the sheet: check on the panel.
-      EXTCOMIN waits for the RTC driver. Untested on hardware.)
+      EXTCOMIN is the RTC's CLKOUT (below). Untested on hardware.)
 - [ ] TSC2007 touch driver + calibration routine.
 - [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
       direct-GPIO buttons drop in without app changes.
 - [ ] RV-3032-C7 RTC: time, alarms, 1 Hz CLKOUT, backup switchover + trickle charge.
+      (Written 2026-11-25 from the Application Manual Rev. 1.3: our public driver repo
+      `rv3032-driver`, submodule `third_party/rv3032-driver` (time, alarm, flags,
+      temperature, CLKOUT, EEPROM configuration; `tests/unit/test_rv3032.c`), and
+      `board/rtc_pico.c` (`hal_rtc_*`, CLKOUT as the display's EXTCOMIN, off at power-on)
+      on the new shared, locked I2C bus `board/i2c_pico.c`. Trickle charging stays off
+      until the backup part is chosen (§8 item 6). Untested on hardware.)
 - [ ] Battery % from the gated ADC divider (voltage → % lookup table for Li-ion).
 - [ ] BQ25185 charge-status pins read and shown (charging / full / on USB).
 - [ ] Brightness wheel: power pin on → ADC sample → power pin off, a few times a second
@@ -690,6 +701,13 @@ Record the outcome in `docs/decisions.md` when resolved.
    **Approved by the user 2026-11-22**; **built 2026-11-24** (Phase 11, first item).
 5. **NFC antenna and Qi coil** (Phase 12): placement on the back, NFC detuning and
    protection near the coil, the Qi receiver part, and the NFC/Qi pins in `pins.h`.
+6. **RTC backup supply** (before the Rev 0 schematic): supercap or rechargeable cell on
+   the RV-3032's VBACKUP, its voltage rating, and the trickle-charger setting to match
+   (VDD through a diode, or the 1.75 / 3.0 / 4.5 V modes, which need Level Switching
+   Mode). Until then `board/rtc_pico.c` uses Direct Switching Mode with charging off.
+   Also: a fresh RV-3032 outputs 32.768 kHz on CLKOUT from power-on until the firmware's
+   first boot stores "off at power-on", so the display's EXTCOMIN input needs a series
+   resistor (or the panel powered) for that first boot.
 
 Resolved:
 - Display is the **Sharp LS044Q7DH01** 4.4" black-and-white memory LCD (user,

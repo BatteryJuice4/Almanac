@@ -20,7 +20,6 @@
 #include "board.h"
 #include "hal.h"
 #include "hardware/gpio.h"
-#include "hardware/i2c.h"
 #include "hardware/irq.h"
 #include "hardware/uart.h"
 #include "os/evt.h"
@@ -28,13 +27,10 @@
 #include "task.h"
 
 #define TAG          "exp"
-#define I2C_INST     (PIN_I2C_INST ? i2c1 : i2c0)
 #define UART_INST    (PIN_EXP_UART_INST ? uart1 : uart0)
 #define UART_IRQ     (PIN_EXP_UART_INST ? UART1_IRQ : UART0_IRQ)
-#define I2C_HZ       100000
 #define SETTLE_MS    10 /* EXP_3V3 rise and the EEPROM's power-up */
 #define TX_SIZE      1024
-#define I2C_TIMEOUT  20000 /* us per transfer */
 
 /* Phase 1's TCA8418 driver replaces this (a strong definition wins). */
 __attribute__((weak)) bool tca8418_gpio_write(int pin, bool high)
@@ -44,7 +40,7 @@ __attribute__((weak)) bool tca8418_gpio_write(int pin, bool high)
     return false;
 }
 
-static bool s_powered, s_uart_on, s_i2c_ready, s_irq_hooked;
+static bool s_powered, s_uart_on, s_irq_hooked;
 static volatile bool s_rx_posted;
 static uint8_t s_rx[HAL_EXP_UART_RX], s_tx[TX_SIZE];
 static volatile unsigned s_rx_head, s_rx_tail, s_tx_head, s_tx_tail; /* free-running */
@@ -127,20 +123,9 @@ int hal_exp_read_id(uint8_t *buf, int len)
     if (!s_powered) {
         return -1;
     }
-    if (!s_i2c_ready) { /* shared bus; Phase 1 drivers will use the same setup */
-        i2c_init(I2C_INST, I2C_HZ);
-        gpio_set_function(PIN_I2C_SDA, GPIO_FUNC_I2C);
-        gpio_set_function(PIN_I2C_SCL, GPIO_FUNC_I2C);
-        s_i2c_ready = true;
-    }
-    uint8_t addr = 0;
-    if (i2c_write_timeout_us(I2C_INST, I2C_ADDR_ID_EEPROM, &addr, 1, true, I2C_TIMEOUT) != 1) {
-        return -1;
-    }
+    uint8_t addr = 0; /* the shared main bus (board/i2c_pico.c) */
     int n = len < HAL_EXP_ID_SIZE ? len : HAL_EXP_ID_SIZE;
-    int got = i2c_read_timeout_us(I2C_INST, I2C_ADDR_ID_EEPROM, buf, (size_t)n, false,
-                                  I2C_TIMEOUT * 4);
-    return got == n ? n : -1;
+    return board_i2c_xfer(I2C_ADDR_ID_EEPROM, &addr, 1, buf, (size_t)n) == 0 ? n : -1;
 }
 
 /* ---- UART ------------------------------------------------------------------------------ */

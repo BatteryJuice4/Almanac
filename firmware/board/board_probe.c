@@ -114,6 +114,13 @@ int board_probe_all(void)
         s_devs[DEV_PSRAM].note = note;
     }
 
+    if (s_devs[DEV_RTC].status == BOARD_DEV_PRESENT && !rtc_pico_init()) {
+        s_devs[DEV_RTC].status = BOARD_DEV_MISSING;
+        s_devs[DEV_RTC].note = "answered the probe, then failed; time counts from boot";
+    } else if (s_devs[DEV_RTC].status == BOARD_DEV_PRESENT) {
+        s_devs[DEV_RTC].note = "I2C 0x51; CLKOUT 1 Hz for the display";
+    }
+
     if (nfc_pico_probe()) {
         s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;
         s_devs[DEV_NFC].note = "spi1, IRQ GP7, power GP8";

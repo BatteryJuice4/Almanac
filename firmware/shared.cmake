@@ -47,7 +47,6 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/lua/lua_pda.c
     ${PDA_FIRMWARE_DIR}/drivers/sd_spi.c
     ${PDA_FIRMWARE_DIR}/drivers/fat_vol.c
-    ${PDA_FIRMWARE_DIR}/drivers/mip_lcd.c
     ${PDA_ROOT_DIR}/third_party/fatfs/ff.c
     ${PDA_ROOT_DIR}/third_party/fatfs/ffunicode.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c

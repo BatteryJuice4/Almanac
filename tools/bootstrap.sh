@@ -9,5 +9,7 @@ git submodule update --init --depth 1 third_party/pico-sdk
 git submodule update --init third_party/FreeRTOS-Kernel
 git submodule update --init --depth 1 third_party/littlefs
 git submodule update --init --depth 1 third_party/st25r3916b-driver
+git submodule update --init --depth 1 third_party/sharp-memory-lcd-driver
+git submodule update --init --depth 1 third_party/rv3032-driver
 git -C third_party/pico-sdk submodule update --init --depth 1 lib/tinyusb lib/cyw43-driver lib/lwip lib/btstack
 echo "third_party ready."

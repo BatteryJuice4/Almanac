@@ -1,13 +1,14 @@
 /*
  * lcd_pico.c — the display HAL (hal.h) on the board: the Sharp LS044Q7DH01 through
- * drivers/mip_lcd.c, on its own PIO-driven serial bus (pins.h: PIN_LCD_*).
+ * the Sharp memory LCD driver (third_party/sharp-memory-lcd-driver, our own MIT repo),
+ * on its own PIO-driven serial bus (pins.h: PIN_LCD_*).
  *
  * UNTESTED ON HARDWARE. The panel is write-only, so it cannot be probed: the build says
  * whether it is fitted (CMake option PDA_LCD_FITTED, off by default). Without it the HAL
  * reports no display, touches no pins, and the firmware runs in serial-only test mode.
  *
  * Bus: the PIO program in lcd.pio clocks bytes out LSB first at LCD_SCLK_HZ; DMA feeds it
- * one line packet at a time (mip_lcd.c alternates two buffers), and its completion
+ * one line packet at a time (the driver alternates two buffers), and its completion
  * interrupt gives a semaphore, so the UI task sleeps while a frame goes out. SCS is a
  * GPIO with the spec's setup (3 us) and hold (1 us) times.
  *
@@ -15,9 +16,10 @@
  *   on:  boost on, wait for 5 V; All Clear (T2); DISP high; >= 100 us (T3); EXTCOMIN on;
  *        >= 100 us (T4).
  *   off: All Clear (T5); DISP low; EXTCOMIN off; >= 100 us (T6); boost off; pins low.
- * EXTCOMIN is the RTC's 1 Hz CLKOUT (EXTMODE strapped high): the RTC driver (Phase 1)
- * switches it with rtc_pico_extcomin(), which must be off whenever the panel is unpowered
- * or the CLKOUT would feed it (CLAUDE.md §3 rule 5).
+ * EXTCOMIN is the RTC's 1 Hz CLKOUT (EXTMODE strapped high), switched by
+ * rtc_pico_extcomin() (board/rtc_pico.c): off whenever the panel is unpowered, or the
+ * CLKOUT would feed it (CLAUDE.md §3 rule 5). Without the RTC chip the panel gets no COM
+ * inversion: fine for a bench test of a few minutes, not for use.
  *
  * Mounting: LCD_ROT says how the panel sits; flip it to MIP_ROT_270 if the picture comes
  * out upside down. LCD_WHITE_ONE: Sharp's sheet does not state the pixel polarity.
@@ -26,7 +28,6 @@
 
 #include "FreeRTOS.h"
 #include "board.h"
-#include "drivers/mip_lcd.h"
 #include "hal.h"
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
@@ -34,6 +35,7 @@
 #include "hardware/irq.h"
 #include "hardware/pio.h"
 #include "lcd.pio.h"
+#include "mip_lcd.h"
 #include "pico/time.h"
 #include "pins.h"
 #include "semphr.h"
@@ -60,15 +62,6 @@ static uint s_dma; /* valid once s_bus_ready */
 static SemaphoreHandle_t s_done;
 static uint64_t s_last_full_ms;
 static uint8_t s_shadow[240 * 320 / 8]; /* what the panel shows; read on every flush */
-
-/* The RTC driver (Phase 1) provides this: start or stop its 1 Hz CLKOUT on EXTCOMIN.
- * False until then (the panel then has no COM inversion: fine for a bench test of a few
- * minutes, not for use). */
-__attribute__((weak)) bool rtc_pico_extcomin(bool on)
-{
-    (void)on;
-    return false;
-}
 
 const hal_lcd_info_t *hal_lcd_info(void)
 {
@@ -215,7 +208,7 @@ bool lcd_pico_power(bool on)
         gpio_put(PIN_LCD_DISP, 1);
         busy_wait_us_32(100); /* T3 */
         if (!rtc_pico_extcomin(true)) {
-            LOG_W(TAG, "no EXTCOMIN yet (RTC driver: Phase 1); COM inversion is off");
+            LOG_W(TAG, "no RTC for EXTCOMIN: COM inversion is off (bench test only)");
         }
         busy_wait_us_32(100); /* T4 */
         s_last_full_ms = hal_time_ms();
@@ -261,6 +254,16 @@ void hal_lcd_set_mode(hal_lcd_mode_t mode)
     (void)mode; /* black and white panel: the mono mapping always applies */
 }
 
+/* hal.h's framebuffer: 4 bits per pixel, even x in the low nibble; white is color 7 and
+ * every other color is black, as in mono mode (ui/color.h). */
+static bool fb_white(void *ctx, int x, int y)
+{
+    const uint8_t *fb = ctx;
+    uint32_t i = (uint32_t)y * (uint32_t)s_info.width + (uint32_t)x;
+    uint8_t b = fb[i / 2];
+    return (((i & 1) ? (b >> 4) : b) & 7u) == 7u;
+}
+
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
 {
     if (!s_present || !s_powered) {
@@ -271,5 +274,5 @@ void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
     if (all) {
         s_last_full_ms = now;
     }
-    mip_lcd_update(&s_lcd, fb, y0, y1, all);
+    mip_lcd_update(&s_lcd, fb_white, (void *)fb, y0, y1, all);
 }

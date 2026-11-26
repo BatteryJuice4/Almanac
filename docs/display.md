@@ -49,7 +49,9 @@ The spec sheet is kept outside the repo (copyright):
   light fitted.
 
 ### Driver
-`drivers/mip_lcd.c` builds the frames over a small bus interface, keeps a 1-bit copy of
+Our own MIT driver, public at https://github.com/BatteryJuice4/sharp-memory-lcd-driver and
+vendored as the submodule `third_party/sharp-memory-lcd-driver`, builds the frames over a
+small bus interface (pixels come from a callback, so any framebuffer works), keeps a 1-bit copy of
 the panel (9.6 KB) and sends only the lines that changed: in portrait every screen row
 crosses every panel line, so changed rows alone would mean a full screen each time.
 Host-tested by `tests/unit/test_mip_lcd.c`. `board/lcd_pico.c` is the bus: a PIO program

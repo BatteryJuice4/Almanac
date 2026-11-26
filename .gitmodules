@@ -11,3 +11,9 @@
 [submodule "third_party/st25r3916b-driver"]
 	path = third_party/st25r3916b-driver
 	url = https://github.com/BatteryJuice4/st25r3916b-driver.git
+[submodule "third_party/sharp-memory-lcd-driver"]
+	path = third_party/sharp-memory-lcd-driver
+	url = https://github.com/BatteryJuice4/sharp-memory-lcd-driver.git
+[submodule "third_party/rv3032-driver"]
+	path = third_party/rv3032-driver
+	url = https://github.com/BatteryJuice4/rv3032-driver.git

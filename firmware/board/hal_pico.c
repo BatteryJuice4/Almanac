@@ -21,11 +21,11 @@
 
 static spin_lock_t *s_lock;
 static TaskHandle_t s_ui_task;
-static int64_t s_rtc_base; /* seconds at boot (no RTC chip yet) */
 
 void hal_pico_init(void)
 {
     s_lock = spin_lock_init((uint)spin_lock_claim_unused(true));
+    board_i2c_setup();
 }
 
 void hal_pico_set_ui_task(void *task)
@@ -118,22 +118,7 @@ size_t board_psram_size(void)
     return psram_get_size();
 }
 
-int64_t hal_rtc_get(void)
-{
-    return s_rtc_base + (int64_t)(time_us_64() / 1000000);
-}
-
-void hal_rtc_set(int64_t seconds)
-{
-    s_rtc_base = seconds - (int64_t)(time_us_64() / 1000000);
-}
-
-void hal_rtc_set_alarm(int64_t seconds)
-{
-    /* The RV-3032 driver (Phase 1) programs its alarm here. Until then the OS wakes
-     * itself by timeout, which is enough while Pstate sleep is not in use. */
-    (void)seconds;
-}
+/* hal_rtc_get / hal_rtc_set / hal_rtc_set_alarm: board/rtc_pico.c */
 
 /* ---- Events / power -------------------------------------------------------------------- */
 

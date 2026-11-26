@@ -1121,3 +1121,42 @@ Chosen with the user, all PROVISIONAL in `pins.h`:
   more than that, so some will be wired-ORed into one wake line (as Rev 1 plans for its
   buttons). USB presence: the module's own VBUS sense is unclear (the sources disagree), so
   read it from the charger's status on our board.
+
+## 2026-11-25 — Chip drivers in their own public repositories
+
+The user asked for the drivers to live in separate repos on GitHub "so that others can
+download and use them as well". Each portable driver is its own MIT-licensed public repo,
+vendored here as a submodule in `third_party/` (built by `firmware/CMakeLists.txt`, its
+test copied to `tests/unit/` and built by the simulator's CMake, fetched by
+`tools/bootstrap.sh`):
+- https://github.com/BatteryJuice4/st25r3916b-driver (NFC, since earlier today)
+- https://github.com/BatteryJuice4/sharp-memory-lcd-driver (display). Made generic on the
+  way out: pixels come from a callback (Almanac passes its 4-bit palette framebuffer in
+  `board/lcd_pico.c`), plus 180° rotation and the serial VCOM flag for EXTMODE = L.
+- https://github.com/BatteryJuice4/rv3032-driver (RTC)
+The libraries take their bus as callbacks and contain no pins, RTOS or HAL; that glue is
+in `firmware/board/*_pico.c`. A change to a driver is made upstream first. Datasheets are
+not in any repo (copyright); local copies are in `~/Documents/Almanac/datasheets/`.
+
+## 2026-11-25 — RV-3032-C7 set-up (Phase 1)
+
+From the Application Manual Rev. 1.3; `board/rtc_pico.c`:
+- **CLKOUT is the display's EXTCOMIN, 1 Hz, off at power-on.** As delivered the chip runs
+  32.768 kHz on CLKOUT from power-on (§4.4), far above the panel's 20 Hz limit and into an
+  unpowered panel. The first boot stores NCLKE = 1 and FD = 1 Hz in the chip's EEPROM
+  (single-byte writes, only if different: "update all" would also rewrite the factory
+  temperature reference and the password bytes). `lcd_pico.c` switches it with the RAM
+  mirror's NCLKE, so the daily EEPROM refresh is turned off (EERD = 1), or it would stop
+  CLKOUT at midnight. See CLAUDE.md §8 item 6 for the first-boot window.
+- **Backup:** Direct Switching Mode, trickle charger off, until the backup part and its
+  voltage rating are chosen (§8 item 6): the charge pump can reach 4.5 V.
+- **Reading the time:** at boot, after setting it, then once a minute; between readings
+  the microsecond timer counts, so `hal_rtc_get` costs no I2C. The hundredths register
+  makes each reading good to ~10 ms. PORF/VLF ("time lost") are logged and cleared when
+  the time is next set.
+- **Alarm:** only minute, hour and day of month. `hal_rtc_set_alarm` programs the minute
+  containing the time, so it fires up to 59 s early (a month early if further away); the
+  OS checks the time when it wakes and re-arms. For Phase 2's power-off, sleep the rest
+  of the minute on the always-on timer after an early RTC wake.
+- **Shared I2C bus:** `board/i2c_pico.c` owns the main bus with a mutex (RTC now; touch,
+  keypad and the expansion ID EEPROM, which moved onto it, share it).
