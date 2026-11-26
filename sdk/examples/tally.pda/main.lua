@@ -31,7 +31,7 @@ end
 function app.start()
   local what = load()
   pda.title("Tally")
-  pda.popup{id = ID_WHAT, x = 150, y = 0, w = 88, items = THINGS, sel = what}
+  pda.popup{id = ID_WHAT, x = 150, y = 0, w = 90, items = THINGS, sel = what}
   pda.button{id = ID_MINUS, x = 20, y = 170, w = 90, h = 40, text = "-", font = "large"}
   pda.button{id = ID_PLUS, x = 130, y = 170, w = 90, h = 40, text = "+", font = "large"}
   -- ANCHOR_END: start
