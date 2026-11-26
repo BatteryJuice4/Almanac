@@ -1098,3 +1098,26 @@ until the Rev 0 schematic. GP9 and the ADC pins GP26–28 stay free.
   in that order, transceive with the CRC taken off, listen mode in its own task above the
   UI's priority, and `nfc_pico_sleep_prepare` / `nfc_pico_after_wake` for the power
   manager to call once turning off works (Phase 2). Untested on hardware.
+
+## 2026-11-25 — Rev 0 pins for the Phase 1 devices
+
+Chosen with the user, all PROVISIONAL in `pins.h`:
+- **Display (LS044Q7DH01) on its own PIO-driven bus on header pins:** GP9 DISP, GP26 SCLK,
+  GP27 SI, GP28 SCS (active high). Its own bus means no SPI mode switching and nothing
+  driving a switched-off SD card or NFC chip (§3 rule 5). EXTCOMIN comes from the RTC's
+  1 Hz CLKOUT, so it needs no GPIO and keeps toggling while the MCU sleeps.
+- **The rest on the Pico Plus 2 W's inner pads:** GP30 5 V boost enable, GP31 front-light
+  PWM, GP37 buzzer PWM, GP38 touch PENIRQ, GP39 keypad INT, GP44 RTC INT, GP40 battery ADC,
+  GP41 wheel ADC, GP42 sense enable (divider and wheel together), GP46 vibration motor.
+  Charger STAT1/STAT2 and Qi status go on spare TCA8418 inputs.
+- **To confirm:** which GPIOs the inner pads carry comes from Pimoroni's board file
+  (`pins.csv`: GP0–22, GP25–47) and the NuttX board page; Pimoroni's own pinout could not
+  be fetched. Check against the board before soldering. GP43, GP45 and GP47 are used on the
+  module (VSYS monitor, BOOT, PSRAM CS).
+- **Correction:** on the RP2350B the ADC inputs are GP40–47; GP26–28 are plain GPIOs here
+  (one external page labels them ADC0–2, which holds for the RP2350A only).
+- **Open for Phase 2:** the RP2350's power manager has a limited number of GPIO wake
+  inputs (to check in its datasheet); touch, keypad, RTC, NFC and the expansion INT/DET are
+  more than that, so some will be wired-ORed into one wake line (as Rev 1 plans for its
+  buttons). USB presence: the module's own VBUS sense is unclear (the sources disagree), so
+  read it from the charger's status on our board.

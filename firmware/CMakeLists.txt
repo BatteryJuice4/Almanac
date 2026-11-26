@@ -51,6 +51,7 @@ add_executable(pda
     board/bt_pico.c
     board/exp_pico.c
     board/nfc_pico.c
+    board/lcd_pico.c
     # NFC front-end driver, vendored as a submodule (board/nfc_pico.c will use it once pins exist)
     ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c
     ${PDA_ROOT}/third_party/littlefs/lfs.c
@@ -97,6 +98,7 @@ target_link_libraries(pda PRIVATE
     hardware_spi
     hardware_uart
     hardware_pio
+    hardware_dma
     hardware_flash
     pico_flash
     hardware_powman
@@ -129,6 +131,13 @@ set_source_files_properties(${PICO_TINYUSB_PATH}/src/class/msc/msc_device.c
     PROPERTIES COMPILE_DEFINITIONS PDA_TUSB_MSC_IN_PSRAM=1)
 
 pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/ir.pio)
+pico_generate_pio_header(pda ${CMAKE_CURRENT_LIST_DIR}/board/lcd.pio)
+# The Sharp panel is write-only, so it cannot be detected: say when one is wired up
+# (board/lcd_pico.c). Off: no display, serial-only test mode, the pins left alone.
+option(PDA_LCD_FITTED "A Sharp LS044Q7DH01 is connected (PIN_LCD_* in pins.h)" OFF)
+if(PDA_LCD_FITTED)
+    target_compile_definitions(pda PRIVATE PDA_LCD_FITTED=1)
+endif()
 pico_enable_stdio_usb(pda 0) # board/usb_pico.c has its own CDC stdio driver
 pico_enable_stdio_uart(pda 0)
 pico_set_program_name(pda "Almanac")

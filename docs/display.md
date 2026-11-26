@@ -17,17 +17,46 @@ name, width and height in portrait, its pixel pitch and whether it shows color. 
 board picks the panel (`ls044`); the simulator picks it with `--panel NAME` (default
 `ls044`), and `--true-size` shows it at its real size.
 
-### LS044Q7DH01 notes (check against Sharp's datasheet before the schematic)
-- 320 × 240 native (landscape); the driver turns it to portrait. Active area 90.8 × 68.4 mm.
-- Supply 5 V (4.8–5.5 V); logic inputs at 3 V. Needs a small 5 V boost (accepted with
-  the panel, 2026-11-24); pick one with low quiescent current that is switched off with
-  the display only if the panel may lose its image (check the datasheet).
-- 3-wire SPI at 1–2 MHz: a full screen is about 10 KB, about 40–80 ms; usually only
-  a few changed lines are sent. EXTCOMIN 1–20 Hz (the RTC's 1 Hz output, as now).
-- Typical power from a module datasheet: about 250 µW with a still image, 650 µW
-  updating once a second. Confirm with Sharp's current-consumption table.
+### LS044Q7DH01 notes (from Sharp's spec LCP2111038A, 2015)
+The spec sheet is kept outside the repo (copyright):
+`~/Documents/Almanac/datasheets/Sharp_LS044Q7DH01_LCP2111038A.pdf`.
+- 320 × 240 native (landscape); the driver turns it to portrait. Active area
+  89.6 × 67.2 mm, viewing area 90.8 × 68.4 mm, 0.280 mm pitch (§3).
+- Pins (§4): SCLK, SI, SCS (active high), EXTCOMIN, DISP, VDDA, VDD, EXTMODE, VSS, VSSA.
+  EXTMODE strapped **high**: COM inversion comes from EXTCOMIN (the RTC's 1 Hz CLKOUT)
+  and the serial M1 flag is ignored. DISP low shows white but keeps the pixel memory.
+- Supply 4.8–5.5 V for VDD and VDDA (VDD rises first or with VDDA, falls first or
+  with it); logic inputs 2.7 V–VDD high, < 0.15 V low, so 3.3 V GPIO is fine (§6-1).
+- Power sequence (§6-2): 5 V up; pixel memory cleared (All Clear or all white); DISP
+  high; ≥ 100 µs; EXTCOMIN running; ≥ 100 µs. Off: clear; DISP and EXTCOMIN low;
+  ≥ 100 µs; 5 V off. The image is lost with the 5 V, so the boost stays on while the
+  device sleeps with the screen showing; the boost's quiescent current matters.
+- Timing (§6-3): SCLK 1 MHz typical, 2 MHz max, ≥ 200 ns high and low; SCS setup
+  3 µs, hold 1 µs; EXTCOMIN 1–20 Hz.
+- Frame (§6-5, §6-6), all bits LSB first: mode bits M0 (update) M1 (VCOM) M2 (all
+  clear) + 5 dummy bits; per line an 8-bit address (line 1 = 1 ... line 240 = 240),
+  320 pixel bits and 8 dummy bits; 8 more dummy bits after the last line. All Clear is
+  M2 + at least 13 more clocks. A full screen is 10.1 KB, about 81 ms at 1 MHz.
+- **Not stated in the sheet:** the pixel polarity (assumed 1 = white, as on Sharp's other
+  memory LCDs) and which edge of the glass is line 1 (sets `LCD_ROT`). Both are one
+  constant in `board/lcd_pico.c`, checked when the panel arrives.
+- Power (§6-4, typical): 250 µW showing a still image, 650 µW updating once a second
+  (≈ 50 / 130 µA from 5 V, before the boost's losses).
+- Sharp recommends showing an inverted or white image for at least an hour a day
+  against image retention, and frequent rewrites against static (p.4). The driver
+  rewrites every line once a minute while awake; a daily inverted refresh is to do.
 - Sold by DigiKey, Mouser, Future, LCSC/JLCPCB (C17362093). Azumo sells it with a front
   light fitted.
+
+### Driver
+`drivers/mip_lcd.c` builds the frames over a small bus interface, keeps a 1-bit copy of
+the panel (9.6 KB) and sends only the lines that changed: in portrait every screen row
+crosses every panel line, so changed rows alone would mean a full screen each time.
+Host-tested by `tests/unit/test_mip_lcd.c`. `board/lcd_pico.c` is the bus: a PIO program
+(`board/lcd.pio`) clocks bytes out, DMA feeds it, SCS is a GPIO. The panel cannot be
+read back, so the firmware build says whether one is fitted
+(`cmake -DPDA_LCD_FITTED=ON`); without it the board runs in serial-only mode.
+**Untested on hardware.**
 
 ## How the UI adapts
 

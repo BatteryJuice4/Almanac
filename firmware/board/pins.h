@@ -75,4 +75,35 @@
 #define PIN_NFC_PWR  8  /* PROVISIONAL: load switch enable, high = chip powered */
 #define PIN_NFC_INST 1  /* spi1 */
 
+/*
+ * Phase 1 devices (chosen with the user 2026-11-25, docs/decisions.md). The Pico Plus 2 W
+ * brings the RP2350B's extra GPIOs out on two rows of pads inside the headers; which
+ * numbers sit there is from Pimoroni's board file (pins.csv lists GP0-22 and GP25-47) and
+ * is TO CONFIRM against the board's printed pinout. GP43 (VSYS monitor), GP45 (BOOT) and
+ * GP47 (PSRAM CS) are used on the module. On the RP2350B the ADC inputs are GP40-47
+ * (GP26-29 are ADC only on the RP2350A).
+ */
+
+/* Display: Sharp LS044Q7DH01 memory LCD on its own PIO-driven serial bus (header pins).
+ * EXTCOMIN comes from the RTC's 1 Hz CLKOUT (no GPIO); EXTMODE is strapped high. */
+#define PIN_LCD_DISP     9  /* PROVISIONAL: DISP, high = image shown */
+#define PIN_LCD_SCLK     26 /* PROVISIONAL: SCLK (PIO) */
+#define PIN_LCD_SI       27 /* PROVISIONAL: SI (PIO) */
+#define PIN_LCD_SCS      28 /* PROVISIONAL: SCS, active HIGH (PIO side-set or GPIO) */
+#define PIN_LCD_BOOST_EN 30 /* PROVISIONAL, inner pad: the panel's 5 V boost, high = on */
+
+#define PIN_FRONTLIGHT_PWM 31 /* PROVISIONAL, inner pad: front-light LED driver PWM */
+#define PIN_BUZZER_PWM     37 /* PROVISIONAL, inner pad: piezo buzzer */
+#define PIN_TOUCH_PENIRQ   38 /* PROVISIONAL, inner pad: TSC2007 PENIRQ, active low; wakes */
+#define PIN_KEYPAD_INT     39 /* PROVISIONAL, inner pad: TCA8418 INT, active low; wakes */
+#define PIN_RTC_INT        44 /* PROVISIONAL, inner pad: RV-3032-C7 INT, active low; wakes */
+#define PIN_BATT_ADC       40 /* PROVISIONAL, inner pad: battery divider (ADC0) */
+#define PIN_WHEEL_ADC      41 /* PROVISIONAL, inner pad: brightness wheel wiper (ADC1) */
+#define PIN_SENSE_EN       42 /* PROVISIONAL, inner pad: powers the divider + wheel, high = on */
+#define PIN_VIBRATE        46 /* PROVISIONAL, inner pad: vibration motor MOSFET, high = on */
+/* On the TCA8418 (spare inputs): charger and wireless-charging status. */
+#define TCA_CHG_STAT1 15 /* PROVISIONAL: BQ25185 STAT1 (open drain) */
+#define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */
+#define TCA_QI_STAT   13 /* PROVISIONAL: Qi receiver "power present" */
+
 #endif /* PDA_BOARD_PINS_H */

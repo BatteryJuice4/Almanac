@@ -39,6 +39,9 @@ int board_probe_all(void);
  * before Pstate: true means "Wake on NFC tap" is on and the chip is in wake-up mode, so add
  * PIN_NFC_IRQ (active high) as a wake pin; false means the chip is powered off. After a
  * wake it calls after_wake, which posts HAL_NFC_EV_WOKE if the chip saw a tag. */
+/* Display power (board/lcd_pico.c): the spec's on/off sequence; false if no panel. */
+bool lcd_pico_power(bool on);
+
 bool nfc_pico_probe(void);
 bool nfc_pico_sleep_prepare(void);
 void nfc_pico_after_wake(void);

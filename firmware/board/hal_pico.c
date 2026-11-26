@@ -33,41 +33,7 @@ void hal_pico_set_ui_task(void *task)
     s_ui_task = (TaskHandle_t)task;
 }
 
-/* ---- Display (driver arrives in Phase 1) ----------------------------------------------- */
-
-/* The panel this build is for (docs/display.md): the Sharp LS044Q7DH01, 4.4" black and
- * white, 320 x 240 used as 240 x 320 portrait. A board setting will pick it when boards
- * differ. */
-static const hal_lcd_info_t s_lcd = {"ls044", 240, 320, 284, false};
-
-const hal_lcd_info_t *hal_lcd_info(void)
-{
-    return &s_lcd;
-}
-
-bool hal_lcd_init(void)
-{
-    /* The JDI panel is write-only over SPI, so it cannot be probed. Until the driver
-     * exists (and a board flag says it is fitted) report it absent. */
-    return false;
-}
-
-bool hal_lcd_present(void)
-{
-    return false;
-}
-
-void hal_lcd_set_mode(hal_lcd_mode_t mode)
-{
-    (void)mode;
-}
-
-void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
-{
-    (void)fb;
-    (void)y0;
-    (void)y1;
-}
+/* ---- Display: board/lcd_pico.c ---------------------------------------------------------- */
 
 /* ---- Time ------------------------------------------------------------------------------ */
 

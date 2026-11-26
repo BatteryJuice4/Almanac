@@ -82,7 +82,12 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > UART0 on GP0 (TX) / GP1 (RX), GP2 module INT, GP3 module detect, GP6 module SPI CS,
 > EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`); NFC
 > (ST25R3916B) on its own spi1 (GP10 SCK, GP11 MOSI, GP12 MISO, GP13 CS), GP7 IRQ, GP8
-> power enable (user, 2026-11-25; `docs/decisions.md`). Free: GP9, GP26–28 (ADC).
+> power enable (user, 2026-11-25; `docs/decisions.md`). Phase 1 devices (user,
+> 2026-11-25): the display on its own PIO bus on header pins (GP9 DISP, GP26 SCLK, GP27 SI,
+> GP28 SCS), the rest on the module's inner pads (GP30 boost enable, GP31 front light, GP37
+> buzzer, GP38 PENIRQ, GP39 keypad INT, GP44 RTC INT, GP40/41 battery/wheel ADC, GP42 sense
+> enable, GP46 vibration); charger and Qi status on TCA8418 inputs. Inner-pad numbers are
+> **to confirm on the board's printed pinout**. RP2350B ADC pins are GP40–47, not GP26–29.
 
 ---
 
@@ -364,6 +369,11 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [ ] Sharp memory LCD driver for the LS044Q7DH01 (SPI, VCOM via EXTCOMIN, partial line
       updates, turned to portrait). Verify the command format against its spec sheet.
       Keep the JDI 8-color mode possible for a later color panel.
+      (Written 2026-11-25 from Sharp's spec LCP2111038A: `drivers/mip_lcd.c` (frames,
+      rotation, changed lines only; `tests/unit/test_mip_lcd.c`) and `board/lcd_pico.c`
+      (PIO + DMA bus, power sequence, `-DPDA_LCD_FITTED=ON`); notes in `docs/display.md`.
+      Pixel polarity and which edge is line 1 are not in the sheet: check on the panel.
+      EXTCOMIN waits for the RTC driver. Untested on hardware.)
 - [ ] TSC2007 touch driver + calibration routine.
 - [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
       direct-GPIO buttons drop in without app changes.
