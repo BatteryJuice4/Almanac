@@ -1,7 +1,8 @@
 # themes: both
 # The revision 3 controls (pda.h), through the Controls SDK example
 # (sdk/examples/controls.pda): tabs, date and time selectors, stepper, slider, progress
-# bar, repeat buttons, image, table with a linked scroll bar, gadget.
+# bar, repeat buttons, image, table with a linked scroll bar, gadget; and the original
+# controls on the Basics tab.
 copydir sdk/examples/controls.pda /sd/PDA/apps/controls.pda
 usb connect
 usb eject
@@ -20,13 +21,13 @@ tap 115 103                     # stepper: up
 tap 115 103
 check newctl_stepped_$THEME     # 6 guests
 tap 115 111                     # down
-tap 120 27                      # tab 2
+tap 91 27                       # tab 2
 check newctl_levels_$THEME      # slider, progress bar, repeat buttons, image
 tap 200 55                      # the slider: the bar follows
 check newctl_slid_$THEME
 tap 61 108                      # + (a repeat button)
 check newctl_plus_$THEME
-tap 197 27                      # tab 3
+tap 149 27                      # tab 3
 check newctl_table_$THEME       # table, scroll bar, gadget
 tap 159 170                     # the scroll bar's down arrow scrolls the table
 tap 200 80                      # a dot in the gadget
@@ -34,5 +35,15 @@ check newctl_scrolled_$THEME
 tap 40 50                       # a row: its alert
 check newctl_row_$THEME
 tap 30 220                      # OK
-tap 40 27                       # back to tab 1: as it was left
+tap 33 27                       # back to tab 1: as it was left
 check newctl_back_$THEME
+tap 207 27                      # tab 4: the original controls
+check newctl_basics_$THEME
+tap 20 79                       # check box off
+tap 111 103                     # High
+tap 190 103                     # the popup
+check newctl_popup_$THEME
+tap 190 125                     # Weekly
+tap 40 165                      # Plums
+tap 175 165                     # OK
+check newctl_ok_$THEME

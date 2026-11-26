@@ -1,0 +1,31 @@
+# themes: both
+# Tally (sdk/examples/tally.pda), the SDK tutorial's app (sdk/docs): counting with the
+# buttons and the hardware keys, the popup, the menu, Reset's confirm alert, and the
+# count kept across runs. Its images illustrate the tutorial.
+copydir sdk/examples/tally.pda /sd/PDA/apps/tally.pda
+usb connect
+usb eject
+wait 100
+app tally
+wait 100
+check tally_start_$THEME        # 0 People
+tap 175 190                     # +
+tap 175 190
+tap 175 190
+key up
+key down
+tap 65 190                      # -
+check tally_two_$THEME          # 2
+tap 194 8                       # the popup
+check tally_popup_$THEME
+tap 194 25                      # Laps
+check tally_laps_$THEME
+key menu
+check tally_menu_$THEME
+tap 30 30                       # Options > Reset
+check tally_reset_$THEME        # the confirm alert
+tap 95 221                      # Cancel
+key home
+app tally                       # kept
+wait 100
+check tally_laps_$THEME

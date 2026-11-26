@@ -2,7 +2,8 @@
 -- An SDK example: tabs (controls placed on each tab show only with it), date and time
 -- selectors, a stepper, a slider driving a progress bar, repeat buttons, an image, a
 -- table the app draws with a scroll bar beside it, and a gadget (an area the app draws
--- and handles the pen in).
+-- and handles the pen in). The Basics tab has the original controls: label, field,
+-- check box, push buttons, popup, list and button.
 
 local app = {}
 
@@ -10,6 +11,8 @@ local ID_TABS = 1
 local ID_DATE_L, ID_DATE, ID_TIME_L, ID_TIME, ID_COUNT_L, ID_COUNT, ID_SAID = 10, 11, 12, 13, 14, 15, 16
 local ID_LEVEL_L, ID_LEVEL, ID_BAR, ID_LESS, ID_MORE, ID_PCT, ID_IMAGE = 20, 21, 22, 23, 24, 25, 26
 local ID_TABLE, ID_SCROLL, ID_PAD, ID_PAD_L = 30, 31, 32, 33
+local ID_NAME_L, ID_NAME, ID_REMIND, ID_LOW, ID_MID, ID_HIGH, ID_EVERY, ID_FRUIT, ID_OK =
+  40, 41, 42, 43, 44, 45, 46, 47, 48
 
 -- A 16 x 16 sun: rows of 2 bytes, leftmost pixel in the top bit.
 local SUN = {
@@ -56,7 +59,7 @@ end
 
 function app.start()
   pda.title("Controls")
-  pda.tabs{id = ID_TABS, x = 4, y = 18, w = 232, h = 18, items = {"Dates", "Levels", "Table"}}
+  pda.tabs{id = ID_TABS, x = 4, y = 18, w = 232, h = 18, items = {"Dates", "Levels", "Table", "Basics"}}
 
   -- Tab 1: dates, times and a count.
   pda.label{id = ID_DATE_L, x = 10, y = 50, text = "Date:", font = "bold", tabs = ID_TABS, tab = 1}
@@ -91,6 +94,23 @@ function app.start()
   pda.link(ID_TABLE, ID_SCROLL)
   pda.label{id = ID_PAD_L, x = 170, y = 44, text = "Tap:", tabs = ID_TABS, tab = 3}
   pda.gadget{id = ID_PAD, x = 170, y = 58, w = 62, h = 62, draw = draw_pad, tabs = ID_TABS, tab = 3}
+
+  -- Tab 4: the original controls.
+  local on4 = {tabs = ID_TABS, tab = 4}
+  local function t4(spec)
+    spec.tabs, spec.tab = on4.tabs, on4.tab
+    return spec
+  end
+  pda.label(t4{id = ID_NAME_L, x = 10, y = 50, text = "Name:", font = "bold"})
+  pda.field(t4{id = ID_NAME, x = 60, y = 50, w = 170, text = "Ada", max = 40})
+  pda.checkbox(t4{id = ID_REMIND, x = 10, y = 74, text = "Remind me", on = true})
+  pda.push(t4{id = ID_LOW, x = 10, y = 98, w = 40, text = "Low", group = 1})
+  pda.push(t4{id = ID_MID, x = 51, y = 98, w = 40, text = "Mid", group = 1, on = true})
+  pda.push(t4{id = ID_HIGH, x = 92, y = 98, w = 40, text = "High", group = 1})
+  pda.popup(t4{id = ID_EVERY, x = 150, y = 98, w = 80, items = {"Daily", "Weekly", "Monthly"}})
+  pda.list(t4{id = ID_FRUIT, x = 10, y = 124, w = 100, h = 56,
+              items = {"Apples", "Pears", "Plums", "Figs", "Dates"}, sel = 2})
+  pda.button(t4{id = ID_OK, x = 150, y = 160, w = 50, text = "OK"})
 end
 
 function app.pen_down(x, y, id)
@@ -114,6 +134,11 @@ function app.control(id, value, col)
   elseif id == ID_LESS or id == ID_MORE then
     local v = pda.get(ID_LEVEL) + (id == ID_MORE and 1 or -1)
     level(math.max(0, math.min(100, v)))
+  elseif id == ID_OK then
+    local every = {"daily", "weekly", "monthly"}
+    pda.alert("OK", pda.get(ID_NAME) .. ", " .. every[pda.get(ID_EVERY)] .. ", " ..
+              ({"Apples", "Pears", "Plums", "Figs", "Dates"})[pda.get(ID_FRUIT) or 1] ..
+              (pda.get(ID_REMIND) and ", with a reminder." or "."), "OK")
   elseif id == ID_TABLE then
     pda.alert(PLANETS[value][1], PLANETS[value][1] .. " is " .. PLANETS[value][2] ..
               " AU from the Sun.", "OK")

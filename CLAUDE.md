@@ -591,6 +591,14 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       files and storage, design guidelines (240 × 240 forms, anchors, mono first, Palm-like
       but original), packaging and installing, native C/Rust apps when Phase 10 lands.
       `sdk/README.md` stays the API reference it links to.
+      (**Started 2026-11-26:** "Making Apps for Almanac", `sdk/docs/` (its README has the
+      rules), all chapters above written in a first version, the native chapter as a
+      plan; code quoted from tested examples by mdBook anchors (new tutorial app
+      `sdk/examples/tally.pda`, `tests/ui/tally.txt`; Controls example gained a Basics
+      tab); screenshots cropped from test references by `tools/docimages.py`
+      (`sdk/docs/images.txt`, ctest `docs.images`); build `tools/docs.sh`. Not yet built
+      with mdBook here: it needs installing. Still to do: every field of every control,
+      a guide to test scripts for app makers, review by a new reader.)
 
 ### Phase 14 — Almanac Studio, the app-making tool (user, 2026-11-26)
 Like GB Studio or an IDE for this device. **Qt 6, C++, Linux/Windows/macOS, its own

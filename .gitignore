@@ -9,3 +9,6 @@ sim-data/
 /out*.png
 .cache/
 compile_commands.json
+
+# SDK docs: generated screenshots and the built site (tools/docs.sh)
+sdk/docs/src/img/

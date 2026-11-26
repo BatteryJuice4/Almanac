@@ -3,14 +3,17 @@
 Third-party apps for the Almanac are written in **Lua 5.4** and run in a sandbox on the
 device. Native apps (C, later Rust or WebAssembly) will use the same API through the C
 header [`include/pda.h`](include/pda.h). The Lua `pda` module below is a thin layer over
-that header, so the two stay in step.
+that header, so the two stay in step. This file is the reference; the guide, with a
+tutorial and screenshots, is the book in [`docs/`](docs/) (build it with `tools/docs.sh`).
 
 - API version: **1**, frozen (`pda.API_VERSION`, `PDA_API_VERSION`). An app declares the version it
   needs in its manifest; the device refuses apps that need a newer one.
 - Examples: [`examples/hello.pda`](examples/hello.pda) (a tour of the API),
   [`examples/tiles.pda`](examples/tiles.pda) (a sliding-tile puzzle: drawing, keys, saving
   a game in files), [`examples/units.pda`](examples/units.pda) (a unit converter: popups,
-  a text field, a keypad of buttons) and
+  a text field, a keypad of buttons), [`examples/tally.pda`](examples/tally.pda) (the
+  tutorial's counter), [`examples/controls.pda`](examples/controls.pda) (every control)
+  and
   [`examples/crash.pda`](examples/crash.pda) (misbehaves on purpose; used by the tests).
 
 ## Packages
@@ -57,6 +60,7 @@ are not listed. In the simulator, `copydir sdk/examples/hello.pda /sd/PDA/apps/h
 in a script (followed by `usb connect` / `usb eject`), or copying into
 `sim-data/sd/PDA/apps/`, installs it; `--app <id>` starts one directly.
 
+<!-- ANCHOR: reference -->
 ## The app table
 
 `main.lua` returns a table of functions. All are optional.
@@ -258,6 +262,7 @@ the reason, and the device returns to the launcher, if it:
 Each run of an app starts with a fresh Lua state: globals do not survive a restart, so
 keep anything that matters in files.
 
+<!-- ANCHOR_END: reference -->
 ## C API
 
 `include/pda.h` declares the same functions for native code (`pda_text`, `pda_ctl_add`,

@@ -1,0 +1,56 @@
+# Design guidelines
+
+Almanac's built-in apps share a style: plain, quick, made for a stylus and a small black
+and white screen. Apps that follow it feel at home, and are easier to learn because they
+work like everything else.
+
+## Start with black and white
+
+<div class="shots">
+<figure><img class="shot" src="img/design-mono.png" alt="Black and white"><figcaption>Black and white</figcaption></figure>
+<figure><img class="shot" src="img/design-color.png" alt="Color"><figcaption>Color</figcaption></figure>
+</div>
+
+Almanac's screen is black and white, and so are the screens of many devices like it.
+Design in black and white first. Use the [theme roles](drawing.md#colors-use-the-theme-roles),
+and color comes along on its own. Never use color alone to carry meaning: a red item
+must also be bold, marked or labelled.
+
+## Lay out for 240 × 240
+
+- Forms are designed for a 240 × 240 app area. The title tab takes the top 17 rows;
+  start controls at `y = 18` or below.
+- Leave a 4-pixel margin at the edges, and line controls up on a few columns.
+- Put the main action buttons along the bottom, left to right: the one used most first
+  (**OK**, **Done**, **New**), then the others, **Cancel** last.
+- A choice that filters the whole screen (a category, a period) goes at the top right,
+  as a popup.
+
+## Fingers and styluses
+
+The pixels are about 0.28 mm across. A control smaller than about 14 pixels high is
+hard to hit even with a stylus. Give buttons a height of 16 or more, and space them so
+a slightly missed tap doesn't hit the neighbour.
+
+## Quick and quiet
+
+- Open fast: read only what the first screen needs in `start()`.
+- No animations, no splash screens, no "loading" waits for small things.
+- Don't make the user save: save in `stop()` without being asked.
+- Avoid timers that run while nothing is happening; each wake-up costs battery.
+
+## Words
+
+- Short labels, in sentence case: "Remind me", not "Enable Reminder Functionality".
+- Name buttons after what they do: **Delete**, not **Yes**.
+- An item that opens a dialog or asks first ends in `...`.
+
+## Original, not copied
+
+Almanac's look is inspired by classic handheld organizers, but everything in it, from
+the fonts and icons to the code, is original. Please do the same: draw your own icons
+and don't copy art, names or trademarks from other products or games.
+
+<div class="shots">
+<figure><img class="shot" src="img/design-tiles.png" alt="Tiles"><figcaption>sdk/examples/tiles.pda: a traditional puzzle with original art</figcaption></figure>
+</div>

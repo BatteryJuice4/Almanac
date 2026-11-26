@@ -1,0 +1,16 @@
+[book]
+title = "Making Apps for Almanac"
+description = "How to write, test and install apps for the Almanac handheld."
+authors = ["The Almanac project"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "../../build-docs"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+additional-css = ["theme/almanac.css"]
+no-section-label = false

@@ -83,6 +83,9 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME assets.fonts_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/fontconv.py --check)
+    # The SDK docs' screenshots all come from listed test references (tools/docimages.py).
+    add_test(NAME docs.images
+             COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/docimages.py --check)
 endif()
 
 # SD card images written by the firmware's FAT code must pass dosfstools' checker.

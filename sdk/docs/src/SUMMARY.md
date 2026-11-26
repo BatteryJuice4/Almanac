@@ -1,0 +1,18 @@
+# Summary
+
+[Introduction](introduction.md)
+
+- [Getting started](getting-started.md)
+- [Your first app: Tally](tutorial.md)
+- [An app's life: events](app-life.md)
+- [Controls](controls.md)
+- [Menus and alerts](menus.md)
+- [Drawing](drawing.md)
+- [Files and data](files.md)
+- [Design guidelines](design.md)
+- [Packaging and installing](packaging.md)
+- [Native apps (C and Rust)](native.md)
+
+---
+
+- [Lua API reference](reference.md)

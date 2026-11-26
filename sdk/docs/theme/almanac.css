@@ -1,0 +1,20 @@
+/* Screenshots are 1-bit pixel art enlarged by whole pixels: keep them sharp. */
+img.shot {
+    image-rendering: pixelated;
+    border: 1px solid var(--quote-border, #ccc);
+    max-width: 100%;
+}
+.shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+}
+.shots figure {
+    margin: 0;
+    text-align: center;
+    font-size: 0.85em;
+}
+.shots figure img.shot {
+    width: 240px;
+}

@@ -1,0 +1,189 @@
+# Controls
+
+Controls are the system's buttons, fields, lists and so on. Using them makes your app
+look and behave like the rest of the device, in black and white or color, and saves you
+drawing and tracking the pen yourself.
+
+All the screenshots here come from `sdk/examples/controls.pda`, which puts every control
+on one of four tabs. Read its `main.lua` alongside this chapter.
+
+## Making a control
+
+Each kind of control has a function that takes a table of fields:
+
+```lua
+pda.button{id = 1, x = 8, y = 30, text = "OK"}
+```
+
+- `id` (required): a number from 1 to 65535 that you choose. Each control needs its own.
+- `x`, `y`: the top-left corner in the app area (240 × 240, (0, 0) at the top left).
+- `w`, `h`: the size. Most controls work one out from their text if you leave it off.
+- `text`, `font` (`"std"`, `"bold"`, `"large"`, `"small"`), and fields of each kind.
+- `tabs`, `tab`: put the control on a tab ([below](#tabs)).
+
+An app can have up to 32 controls. Make them in `start()`. When one is used, the system
+calls `app.control(id, value)`. Ask for a control's value at any time with
+`pda.get(id)` and change it with `pda.set(id, value)`; `pda.show(id, false)` hides it.
+
+## The basic controls
+
+<div class="shots">
+<figure><img class="shot" src="img/ctl-basics.png" alt="Basic controls"><figcaption>Label, field, check box, push buttons, popup, list, button</figcaption></figure>
+<figure><img class="shot" src="img/ctl-popup.png" alt="A popup open"><figcaption>A popup, open</figcaption></figure>
+</div>
+
+| Control | Made with | `control` value |
+|---|---|---|
+| **Label**: text | `pda.label{text = "Name:", font = "bold", align = "left"}` | (none) |
+| **Button** | `pda.button{text = "OK"}`; `frame = false` for no frame | `true` |
+| **Check box** | `pda.checkbox{text = "Remind me", on = true}` | `true` / `false` |
+| **Push buttons**: one of a group | `pda.push{text = "Low", group = 1, on = true}` | `true` when chosen |
+| **Field**: text entry | `pda.field{text = "", max = 100, multiline = false, readonly = false}` | the text, after each change |
+| **List** | `pda.list{h = 56, items = {"a", "b"}, sel = 1}` | the row, from 1 |
+| **Popup**: a choice that opens a list | `pda.popup{items = {"Daily", "Weekly"}, sel = 1}` | the item, from 1 |
+
+Push buttons with the same `group` act together: choosing one clears the others (for an
+on/off choice on its own, use a check box). `pda.items(id, list)` gives a list or popup new
+items.
+
+The first field gets the cursor; characters the user writes or types go into the field
+that has it (`pda.focus(id)` moves it).
+
+## Dates and times (revision 3)
+
+<div class="shots">
+<figure><img class="shot" src="img/ctl-dates.png" alt="Date and time selectors and a stepper"><figcaption>Date and time selectors, a stepper</figcaption></figure>
+<figure><img class="shot" src="img/ctl-pick-date.png" alt="The date picker"><figcaption>Tapping the date opens the picker</figcaption></figure>
+<figure><img class="shot" src="img/ctl-pick-time.png" alt="The time picker"><figcaption>…and the time</figcaption></figure>
+</div>
+
+A **date selector** or **time selector** shows a value in a dotted frame. Tapping it
+opens the system's picker, the same one the Date Book uses. If the user chooses (rather
+than cancelling), `control` is called:
+
+```lua
+pda.datepicker{id = 11, x = 70, y = 47, w = 90, year = 2026, month = 11, day = 26}
+pda.timepicker{id = 12, x = 70, y = 71, w = 90, minutes = 14 * 60 + 30, none = true}
+```
+
+- A date selector's value is a table, `{year = 2026, month = 11, day = 30}`. Without a
+  date it starts at today.
+- A time selector's value is minutes after midnight (870 is 2:30 pm), or `nil` for no
+  time. `none = true` adds **No Time** to the picker.
+
+Dates show as `11/30/26` and times as `2:30 pm` for now; the user's own formats will
+follow when Settings has them.
+
+## Numbers (revision 3)
+
+<div class="shots">
+<figure><img class="shot" src="img/ctl-levels.png" alt="Slider, progress bar, repeat buttons and image"><figcaption>Slider, progress bar, repeat buttons, an image</figcaption></figure>
+<figure><img class="shot" src="img/ctl-slid.png" alt="The slider moved"><figcaption>The bar follows the slider</figcaption></figure>
+</div>
+
+| Control | Made with | `control` value |
+|---|---|---|
+| **Stepper**: a number with up and down arrows | `pda.stepper{min = 1, max = 12, value = 4, step = 1}` | the number |
+| **Slider** | `pda.slider{min = 0, max = 100, step = 5, value = 40}` | the value |
+| **Progress bar**: shows a level | `pda.progress{min = 0, max = 100, value = 40}` | (display only) |
+| **Repeat button**: repeats while held | `pda.repeatbutton{text = "+"}` | `true`, again and again |
+
+The stepper's arrows repeat while held too. Values snap to `step`.
+`pda.range(id, min, max, step)` changes the range later. In the example, moving the
+slider sets the progress bar:
+
+```lua
+function app.control(id, value)
+  if id == ID_LEVEL then
+    pda.set(ID_BAR, value)
+  end
+end
+```
+
+## Images (revision 3)
+
+An **image** control shows a 1-bit picture, centred in the control:
+
+```lua
+pda.image{id = 16, x = 190, y = 96, w = 24, h = 24, width = 16, height = 16, bits = SUN}
+```
+
+`bits` is a string of rows, `(width + 7) // 8` bytes each, the leftmost pixel in the top
+bit, 1 for ink, the same format `pda.bitmap` draws. `string.char(...)` builds one from
+numbers; the example draws a sun this way.
+
+## Tables and scroll bars (revision 3)
+
+<div class="shots">
+<figure><img class="shot" src="img/ctl-table.png" alt="A table with a scroll bar and a gadget"><figcaption>A table, its scroll bar, a gadget</figcaption></figure>
+<figure><img class="shot" src="img/ctl-scrolled.png" alt="Scrolled"><figcaption>Scrolled, with a dot drawn in the gadget</figcaption></figure>
+<figure><img class="shot" src="img/ctl-row.png" alt="A row tapped"><figcaption>A row tapped</figcaption></figure>
+</div>
+
+A **table** is rows and columns whose cells your app draws. You tell it how many rows
+and columns there are and give it a function that draws one cell:
+
+```lua
+local function cell(row, col, x, y, w, h, selected)
+  local fg = selected and pda.SELECT_TEXT or pda.TEXT
+  pda.text(x + 2, y + 1, PLANETS[row][col], "std", fg)
+end
+
+pda.table{id = 30, x = 4, y = 44, w = 150, h = 105, rows = #PLANETS, cols = 2,
+          row_h = 15, widths = {80, 0}, cell = cell}
+```
+
+The table paints each cell's background first (the selection color for the chosen row)
+and calls `cell` only for the rows on screen, so a table of thousands of rows is as quick
+as a table of ten. A width of 0 shares out the space left. Tapping a cell calls
+`control(id, row, col)`. When your data changes, `pda.rows(id, n)` tells the table.
+
+A **scroll bar** joined to a table with `pda.link(table_id, scrollbar_id)` keeps itself
+in step: scrolling the bar moves the table and the other way round.
+
+```lua
+pda.scrollbar{id = 31, x = 156, y = 44, w = 7, h = 105}
+pda.link(30, 31)
+```
+
+A scroll bar works with a multi-line field too. On its own, give it `min`, `max` and
+`page`; its value comes to `control`.
+
+## Gadgets (revision 3)
+
+A **gadget** is an area that belongs to your app: you draw it, and the pen inside it
+comes to you. Use one for a drawing pad, a chart or a game board, anything the other
+controls don't cover.
+
+```lua
+pda.gadget{id = 32, x = 170, y = 58, w = 62, h = 62, draw = draw_pad}
+
+function app.pen_down(x, y, id)
+  if id == 32 then
+    -- remember the point, then redraw the gadget:
+    pda.set(32)
+  end
+end
+```
+
+`draw(id, x, y, w, h)` is called whenever the system repaints the gadget, over a cleared
+background. `pda.set(id)` with no value asks for a repaint.
+
+## Tabs (revision 3)
+
+<div class="shots">
+<figure><img class="shot" src="img/ctl-tabs.png" alt="A tab row"><figcaption>A row of tabs</figcaption></figure>
+</div>
+
+A **tab row** lets one screen hold more than fits. Put any control on a tab with the
+`tabs` and `tab` fields, and the system shows it only while that tab is chosen:
+
+```lua
+pda.tabs{id = 1, x = 4, y = 18, w = 232, items = {"Dates", "Levels", "Table", "Basics"}}
+pda.slider{id = 21, x = 60, y = 48, w = 170, tabs = 1, tab = 2}
+```
+
+Switching tabs needs no code at all. `control(id, tab)` still tells you, in case you want
+to do something; `pda.set(tabs_id, n)` changes the tab from your code, and
+`pda.ontab(id, tabs_id, n)` moves a control onto a tab later. Keep a tab row to a few
+short names: four fit comfortably across the screen.

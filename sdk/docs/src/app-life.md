@@ -1,0 +1,79 @@
+# An app's life: events
+
+An Almanac app never runs a loop of its own. The system runs it: it calls one of your
+functions when something happens, your function does its work and returns, and the
+device goes back to sleep until the next thing happens. That's how the device lasts
+weeks on a battery, and why an app that keeps the processor busy is stopped.
+
+## Starting and stopping
+
+| Function | When |
+|---|---|
+| `start()` | The app opens. Make controls and menus, read saved data. |
+| `draw()` | The screen needs painting: just after `start()`, and when something the system put on top can't be restored. The controls have already been drawn. |
+| `stop()` | The app is closing: another app, the Home button, power off. Save here. |
+
+Only one app runs at a time. When the user switches away, `stop()` runs and the app is
+gone, Lua state and all. The next time it starts, it starts from nothing, so anything
+that matters goes in [files](files.md). Turning the device off counts as leaving: when
+it turns on again, the app is started again.
+
+## Input
+
+| Function | When |
+|---|---|
+| `control(id, value, [col])` | A control was used. `value` depends on the control ([Controls](controls.md)). |
+| `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The stylus touched the app area outside any control, or inside a gadget (then `id` is the gadget's). |
+| `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. |
+| `char(c)` | A written or typed character no text field took. |
+| `menu(id)` | A menu command was chosen. |
+| `timer()` | The timer you set with `pda.timer(ms)` ran out. |
+
+The app buttons, Home and power belong to the system. The Menu button opens your menus
+if you have any.
+
+## Timers
+
+To do something later, or again and again, set a timer. It fires once; set it again
+from `timer()` to repeat:
+
+```lua
+function app.start()
+  pda.timer(1000)
+end
+
+function app.timer()
+  seconds = seconds + 1
+  app.draw()
+  pda.timer(1000)   -- again in a second
+end
+```
+
+The device sleeps between timer calls, so a once-a-second clock costs very little.
+Don't make timers faster than you need: every wake-up uses battery.
+
+## When something goes wrong
+
+An app cannot crash the device. The system stops the app, shows **App Error** with the
+reason, and goes back to the launcher, if the app:
+
+- raises an error it doesn't catch;
+- runs for more than **5 seconds** without returning (an endless loop, or far too much
+  work in one go);
+- uses more memory than its 2 MB heap;
+- recurses too deeply.
+
+<div class="shots">
+<figure><img class="shot" src="img/life-crash.png" alt="The App Error alert"><figcaption>sdk/examples/crash.pda, stopped</figcaption></figure>
+</div>
+
+Long jobs, such as reading a big file, should be split up: do a piece, set a short
+timer, do the next piece in `timer()`.
+
+## The sandbox
+
+An app can use the Lua base library and `string`, `table`, `math`, `utf8` and
+`coroutine`, plus `os.time()` and `os.clock()`. It can't use `io`, `debug`, `package`,
+the rest of `os`, or load compiled Lua code. Files go through `pda.read` and
+`pda.write`, in the app's own folder only. `require("name")` loads `name.lua` from your
+package, so a bigger app can be split into modules.

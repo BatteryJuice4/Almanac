@@ -1,0 +1,39 @@
+# Screenshots used by the SDK docs, taken from the screenshot tests' references
+# (tests/ui/ref/) by tools/docimages.py. Format: NAME.png  REF  [app|full|X,Y,W,H] [scale]
+# Never draw or edit these by hand: change the test, look at the new reference, re-run.
+
+# Introduction and getting started
+intro-tally.png         tally_start_mono
+intro-controls.png      newctl_basics_mono
+start-launcher.png      luaapp_launcher_mono      full  1
+start-hello.png         luaapp_hello_mono
+
+# Tutorial (sdk/examples/tally.pda, tests/ui/tally.txt)
+tally-start.png         tally_start_mono
+tally-two.png           tally_two_mono
+tally-popup.png         tally_popup_mono
+tally-laps.png          tally_laps_mono
+tally-menu.png          tally_menu_mono
+tally-reset.png         tally_reset_mono
+tally-color.png         tally_laps_color
+
+# Controls (sdk/examples/controls.pda, tests/ui/newcontrols.txt)
+ctl-basics.png          newctl_basics_mono
+ctl-popup.png           newctl_popup_mono
+ctl-ok.png              newctl_ok_mono
+ctl-dates.png           newctl_dates_mono
+ctl-pick-date.png       newctl_pick_date_mono
+ctl-pick-time.png       newctl_pick_time_mono
+ctl-levels.png          newctl_levels_mono
+ctl-slid.png            newctl_slid_mono
+ctl-table.png           newctl_table_mono
+ctl-scrolled.png        newctl_scrolled_mono
+ctl-row.png             newctl_row_mono
+ctl-tabs.png            newctl_levels_mono        0,16,240,22  2
+
+# App life, design
+life-about.png          luaapp_about_mono
+life-crash.png          luaapp_crash_mono
+design-mono.png         newctl_levels_mono
+design-color.png        newctl_levels_color
+design-tiles.png        tiles_new_mono
