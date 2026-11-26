@@ -429,6 +429,9 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [ ] FreeRTOS running, event queue delivering touch/key events.
 - **Done when:** a test app shows touch coordinates, button names, time, and battery % on
   the real display.
+  (The test app is written, 2026-11-26: **Hardware Test**, hidden, `app hwtest` on the
+  console; `apps/hwtest`, `tests/ui/hwtest.txt`. It also shows the power source and the
+  wheel/light, and draws the pen's trace to check calibration. Waits for the parts.)
 
 ### Phase 2 — Power management
 - [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.

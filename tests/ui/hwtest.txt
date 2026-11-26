@@ -1,0 +1,21 @@
+# themes: both
+# Hardware Test (Phase 1): touch position, buttons, time, battery and the wheel on one
+# screen; the pen leaves dots; every button reaches it (power too); Done leaves.
+settime 2026-11-26T09:41:05
+app hwtest
+wait 50
+check hwtest_start_$THEME
+stroke 40 200 80 230 120 260 160 300 200 340
+key up down
+power source usb
+power battery 4050
+wheel 70
+wait 1000
+check hwtest_used_$THEME        # dots, "up (down)", USB charging, light 70 %, a second on
+key up up
+key power
+wait 50
+power state on                  # power is just a button here
+tap 214 11                      # Done
+wait 50
+check hwtest_done_$THEME        # back in the launcher

@@ -91,6 +91,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
     ${PDA_FIRMWARE_DIR}/apps/wifi/wifi.c
     ${PDA_FIRMWARE_DIR}/apps/digitizer/digitizer.c
+    ${PDA_FIRMWARE_DIR}/apps/hwtest/hwtest.c
     ${PDA_FIRMWARE_DIR}/apps/bluetooth/bluetooth.c
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
