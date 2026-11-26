@@ -91,10 +91,17 @@ static bool copy_host_dir(const char *from, const char *to)
             ok = copy_host_dir(a, b);
             continue;
         }
+        /* Whole files, however big (a native app's debug app.so is several MB). */
         FILE *f = fopen(a, "rb");
-        static char buf[64 * 1024];
-        size_t n = f ? fread(buf, 1, sizeof(buf), f) : 0;
-        ok = f && !ferror(f) && feof(f) && fs_write_file(b, buf, (int)n) >= 0;
+        long len = -1;
+        if (f && fseek(f, 0, SEEK_END) == 0) {
+            len = ftell(f);
+            rewind(f);
+        }
+        char *buf = len >= 0 && len < (64L << 20) ? malloc((size_t)len + 1) : NULL;
+        ok = buf && fread(buf, 1, (size_t)len, f) == (size_t)len &&
+             fs_write_file(b, buf, (int)len) >= 0;
+        free(buf);
         if (f) {
             fclose(f);
         }
