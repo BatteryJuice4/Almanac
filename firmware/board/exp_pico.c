@@ -7,8 +7,8 @@
  * a raw GPIO interrupt handler (shared with other drivers' pins). The ID EEPROM is read
  * on the main I2C bus. The UART (uart0, GP0/GP1) uses interrupt-driven ring buffers in
  * both directions, so writes never wait for the wire. EXP_3V3's load-switch enable is a
- * TCA8418 GPIO; that driver arrives in Phase 1, so until then tca8418_gpio_write() below
- * is a stand-in that reports failure (and the module stays unpowered on real hardware).
+ * TCA8418 GPIO, switched through board_tca_gpio_write() (board/keypad_pico.c), which
+ * reports failure when there is no TCA8418 (the module then stays unpowered).
  *
  * Power (CLAUDE.md §3): with EXP_3V3 off the UART and CS pins are high-impedance inputs
  * with no pulls, so nothing feeds a module through them. Phase 2 adds EXP_DET and EXP_INT
@@ -31,14 +31,6 @@
 #define UART_IRQ     (PIN_EXP_UART_INST ? UART1_IRQ : UART0_IRQ)
 #define SETTLE_MS    10 /* EXP_3V3 rise and the EEPROM's power-up */
 #define TX_SIZE      1024
-
-/* Phase 1's TCA8418 driver replaces this (a strong definition wins). */
-__attribute__((weak)) bool tca8418_gpio_write(int pin, bool high)
-{
-    (void)pin;
-    (void)high;
-    return false;
-}
 
 static bool s_powered, s_uart_on, s_irq_hooked;
 static volatile bool s_rx_posted;
@@ -104,8 +96,8 @@ void hal_exp_power(bool on)
     if (on == s_powered) {
         return;
     }
-    if (!tca8418_gpio_write(TCA_EXP_PWR_EN, on) && on) {
-        LOG_W(TAG, "EXP_3V3 cannot be switched yet (TCA8418 driver: Phase 1)");
+    if (!board_tca_gpio_write(TCA_EXP_PWR_EN, on) && on) {
+        LOG_W(TAG, "EXP_3V3 cannot be switched (no TCA8418)");
     }
     s_powered = on;
     if (on) {

@@ -20,3 +20,6 @@
 [submodule "third_party/tsc2007-driver"]
 	path = third_party/tsc2007-driver
 	url = https://github.com/BatteryJuice4/tsc2007-driver.git
+[submodule "third_party/tca8418-driver"]
+	path = third_party/tca8418-driver
+	url = https://github.com/BatteryJuice4/tca8418-driver.git

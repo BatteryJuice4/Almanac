@@ -51,6 +51,12 @@ bool lcd_pico_power(bool on);
 bool rtc_pico_init(void);
 /* The TSC2007 touch controller (board/touch_pico.c): set up, start the pen task. */
 bool touch_pico_init(void);
+/* Rev 0's TCA8418 (board/keypad_pico.c): buttons, EXP_3V3 switch, status inputs. */
+bool keypad_pico_init(void);
+/* Sets a TCA8418 output (pins.h TCA_*); false if there is no TCA8418. */
+bool board_tca_gpio_write(int pin, bool high);
+/* All 18 TCA8418 pin levels, bit n = pin n (pins.h TCA_*); false if there is none. */
+bool board_tca_inputs(uint32_t *levels);
 bool rtc_pico_extcomin(bool on);
 
 /* Main I2C bus (board/i2c_pico.c), shared and locked. setup (from hal_pico_init) makes the

@@ -80,7 +80,8 @@ Full parts list: `docs/Pico_PDA_Parts_List.xlsx`.
 > detect, GP21 power enable); IR on GP14 (LED, PIO carrier), GP15 (receiver output),
 > GP22 (receiver power); expansion connector (shared buses: main I2C, the SD card's spi0)
 > UART0 on GP0 (TX) / GP1 (RX), GP2 module INT, GP3 module detect, GP6 module SPI CS,
-> EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`); NFC
+> EXP_3V3 enable and a spare signal on TCA8418 GPIOs (`docs/expansion.md`); Rev 0
+> buttons on a 4 x 4 TCA8418 matrix, ROW0-3 x COL0-3 (user, 2026-11-26; `KEYPAD_MAP`); NFC
 > (ST25R3916B) on its own spi1 (GP10 SCK, GP11 MOSI, GP12 MISO, GP13 CS), GP7 IRQ, GP8
 > power enable (user, 2026-11-25; `docs/decisions.md`). Phase 1 devices (user,
 > 2026-11-25): the display on its own PIO bus on header pins (GP9 DISP, GP26 SCLK, GP27 SI,
@@ -389,6 +390,13 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       resistance are placeholders until the panel is chosen. Untested on hardware.)
 - [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
       direct-GPIO buttons drop in without app changes.
+      (Written 2026-11-26 from TI's SCPS215G: our public driver repo `tca8418-driver`,
+      submodule `third_party/tca8418-driver` (`tests/unit/test_tca8418.c`), and
+      `board/keypad_pico.c`: a **4 x 4 matrix** (ROW0-3 x COL0-3, diode footprints at all
+      16 positions, fitted as needed; user, 2026-11-26) with the fitted buttons listed in
+      `pins.h` `KEYPAD_MAP` (unlisted positions ignored), a task woken by INT (GP39), the
+      EXP_3V3 switch (`board_tca_gpio_write`) and the status inputs
+      (`board_tca_inputs`). Untested on hardware.)
 - [ ] RV-3032-C7 RTC: time, alarms, 1 Hz CLKOUT, backup switchover + trickle charge.
       (Written 2026-11-25 from the Application Manual Rev. 1.3: our public driver repo
       `rv3032-driver`, submodule `third_party/rv3032-driver` (time, alarm, flags,

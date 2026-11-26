@@ -101,6 +101,25 @@
 #define PIN_WHEEL_ADC      41 /* PROVISIONAL, inner pad: brightness wheel wiper (ADC1) */
 #define PIN_SENSE_EN       42 /* PROVISIONAL, inner pad: powers the divider + wheel, high = on */
 #define PIN_VIBRATE        46 /* PROVISIONAL, inner pad: vibration motor MOSFET, high = on */
+/* Rev 0 buttons: a 4 x 4 matrix on the TCA8418 (user, 2026-11-26): ROW0-3 x COL0-3, a
+ * diode footprint at every position so any combination works, positions fitted as
+ * needed. ROW4-7 and COL4 stay spare (a 5th column makes it 4 x 5 with no new chip).
+ * KEYPAD_MAP lists the fitted buttons as X(row, col, key code); positions not listed are
+ * ignored, so a board with fewer buttons just has a shorter list. Rev 1 has its buttons
+ * on RP2350B GPIO instead (§2). */
+#define KEYPAD_ROWS 0x0Fu  /* ROW0-3 */
+#define KEYPAD_COLS 0x00Fu /* COL0-3 */
+#define KEYPAD_MAP(X)       \
+    X(0, 0, KEY_POWER)      \
+    X(0, 1, KEY_APP1)       \
+    X(0, 2, KEY_APP2)       \
+    X(1, 0, KEY_APP3)       \
+    X(1, 1, KEY_APP4)       \
+    X(1, 2, KEY_UP)         \
+    X(2, 0, KEY_DOWN)       \
+    X(2, 1, KEY_LEFT)       \
+    X(2, 2, KEY_RIGHT)      /* PROVISIONAL: positions to match the schematic */
+
 /* On the TCA8418 (spare inputs): charger and wireless-charging status. */
 #define TCA_CHG_STAT1 15 /* PROVISIONAL: BQ25185 STAT1 (open drain) */
 #define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */

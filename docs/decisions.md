@@ -1136,6 +1136,7 @@ test copied to `tests/unit/` and built by the simulator's CMake, fetched by
 - https://github.com/BatteryJuice4/rv3032-driver (RTC)
 - https://github.com/BatteryJuice4/tsc2007-driver (touch; with a 3-point calibration
   that suits any resistive panel)
+- https://github.com/BatteryJuice4/tca8418-driver (keypad and GPIO expander)
 The libraries take their bus as callbacks and contain no pins, RTOS or HAL; that glue is
 in `firmware/board/*_pico.c`. A change to a driver is made upstream first. Datasheets are
 not in any repo (copyright); local copies are in `~/Documents/Almanac/datasheets/`.
@@ -1212,4 +1213,25 @@ about 160 Ω, rated −20 to +60 °C) on the RV-3032-C7's VBACKUP.
 - **Schematic notes:** 100 nF on VBACKUP; EVI to VSS through 10 kΩ (must not float); a
   pull-up on INT; a series resistor on CLKOUT → EXTCOMIN, since a fresh RV-3032 outputs
   32.768 kHz from power-on until the firmware's first boot stores "off at power-on".
+
+## 2026-11-26 — Rev 0 buttons: a 4 x 4 matrix on the TCA8418
+
+The user may not fit all nine buttons, and wanted room for as many as could ever be
+needed, on this device and later revisions. Agreed:
+- **Hardware:** a 4 x 4 matrix on ROW0-3 x COL0-3 (8 of the chip's 18 pins), with a
+  diode footprint at every position so any combination of buttons works (without diodes,
+  three held buttons can make a fourth appear). Positions are fitted as needed; empty ones
+  cost nothing (the chip idles at ~3 uA either way). ROW4-7 and COL4 stay spare; adding
+  COL4 makes it 4 x 5 with no new chip.
+- **Firmware:** `pins.h` `KEYPAD_MAP` lists the fitted buttons as (row, column, key
+  code); unlisted positions are ignored, so a board with fewer buttons just has a shorter
+  list. Default: today's nine (Power, the four app buttons, Up/Down/Left/Right) on rows
+  0-2 x columns 0-2. Rev 1's buttons are on GPIO instead, with its own table; apps see
+  the same key events. A new kind of button needs a new OS key code, and a `pda.h`
+  addition (ask first) if apps should get it.
+- **Driver notes** (SCPS215G): matrix keys are debounced by the chip's scan (25-40 ms);
+  a GPI only gets 50 us, so buttons belong in the matrix. Status inputs have debounce off
+  so their levels read correctly at any time. Three section tables in the datasheet print
+  wrong register addresses; the register map (Table 9) is used. How GPIO_INT_STAT clears
+  is not stated; check on a chip.
 

@@ -128,6 +128,13 @@ int board_probe_all(void)
         s_devs[DEV_TOUCH].note = "I2C 0x48; PENIRQ GP38";
     }
 
+    if (s_devs[DEV_KEYPAD].status == BOARD_DEV_PRESENT && !keypad_pico_init()) {
+        s_devs[DEV_KEYPAD].status = BOARD_DEV_MISSING;
+        s_devs[DEV_KEYPAD].note = "answered the probe, then failed";
+    } else if (s_devs[DEV_KEYPAD].status == BOARD_DEV_PRESENT) {
+        s_devs[DEV_KEYPAD].note = "I2C 0x34; 4 x 4 matrix, INT GP39";
+    }
+
     if (nfc_pico_probe()) {
         s_devs[DEV_NFC].status = BOARD_DEV_PRESENT;
         s_devs[DEV_NFC].note = "spi1, IRQ GP7, power GP8";
