@@ -38,6 +38,7 @@ static FILE *s_img;
 static fat_blk_t s_img_blk;
 static FILE *s_files[MAX_FILES];
 static DIR *s_dirs[MAX_DIRS];
+static char s_dir_path[MAX_DIRS][600]; /* each open folder's host path, for stat() */
 
 static char s_sd_dir[512]; /* "" = <root>/sd */
 
@@ -387,6 +388,7 @@ int hal_fs_dir_open(const char *path)
         return err_code();
     }
     s_dirs[dh] = d;
+    snprintf(s_dir_path[dh], sizeof(s_dir_path[dh]), "%s", p);
     return dh;
 }
 
@@ -405,9 +407,12 @@ int hal_fs_dir_read(int dh, hal_fs_entry_t *out)
             continue;
         }
         snprintf(out->name, sizeof(out->name), "%.63s", de->d_name);
+        /* stat() by path, not fstatat()/d_type: those are missing on Windows (MinGW). */
+        char full[sizeof(s_dir_path[0]) + 260];
         struct stat st;
-        bool ok = fstatat(dirfd(s_dirs[dh]), de->d_name, &st, 0) == 0;
-        out->is_dir = ok ? S_ISDIR(st.st_mode) : de->d_type == DT_DIR;
+        snprintf(full, sizeof(full), "%s/%s", s_dir_path[dh], de->d_name);
+        bool ok = stat(full, &st) == 0;
+        out->is_dir = ok && S_ISDIR(st.st_mode);
         out->size = ok && !out->is_dir ? (uint32_t)st.st_size : 0;
         out->mtime = ok ? (uint32_t)st.st_mtime : 0;
         return 1;
