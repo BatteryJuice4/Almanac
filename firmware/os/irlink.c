@@ -315,6 +315,12 @@ static irlink_ev_t receiver_frame(irlink_t *l, const uint8_t *p, int n, uint32_t
             send_frame(l, T_NAK, NULL, 0);
             return IRL_NONE;
         }
+        if (l->refuse) {
+            /* Another beam's offer opened while this one arrived: never ack what would be
+             * dropped; the sender reports "busy" and can try again. */
+            send_frame(l, T_BUSY, NULL, 0);
+            return IRL_NONE;
+        }
         send_ack(l, seq);
         l->holding = true;
         return IRL_RECEIVED;

@@ -153,6 +153,43 @@ static void test_busy_and_big(void)
     CHECK_EQ(ea, IRL_SENT);
 }
 
+/* refuse (another beam is being offered): new senders are told busy, and one already
+ * under way gets "busy" in place of its last ack, so nothing is acked and then dropped. */
+static void test_refuse(void)
+{
+    irlink_t a, b;
+    uint32_t t = 0;
+    irlink_ev_t ea, eb;
+    setup(&a, &b, sizeof(g_bbuf));
+    b.refuse = true;
+    fill(100, 11);
+    irlink_send(&a, 100, t);
+    run(&a, &b, &ea, &eb, &t);
+    CHECK_EQ(ea, IRL_BUSY);
+    CHECK_EQ(irlink_received(&b), 0);
+
+    setup(&a, &b, sizeof(g_bbuf));
+    fill(3 * IRLINK_CHUNK, 12);
+    irlink_send(&a, 3 * IRLINK_CHUNK, t);
+    for (uint32_t now = t; !b.receiving && now < t + 5000; now += 5) { /* until it starts */
+        irlink_tick(&a, now);
+        irlink_tick(&b, now);
+        deliver(&b, &g_ab, now);
+        deliver(&a, &g_ba, now);
+    }
+    CHECK(b.receiving);
+    b.refuse = true;
+    run(&a, &b, &ea, &eb, &t);
+    CHECK_EQ(ea, IRL_BUSY);
+    CHECK(eb != IRL_RECEIVED);
+    CHECK_EQ(irlink_received(&b), 0);
+    b.refuse = false; /* the offer was answered: the next try goes through */
+    irlink_send(&a, 3 * IRLINK_CHUNK, t);
+    run(&a, &b, &ea, &eb, &t);
+    CHECK_EQ(ea, IRL_SENT);
+    CHECK_EQ(irlink_received(&b), 3 * IRLINK_CHUNK);
+}
+
 static void test_nobody_and_gone(void)
 {
     irlink_t a, b;
@@ -224,6 +261,7 @@ int main(void)
     test_transfer(8192, 0, 4); /* every 4th frame damaged */
     test_transfer(5000, 5, 7);
     test_busy_and_big();
+    test_refuse();
     test_nobody_and_gone();
     test_damaged_beam();
     TEST_MAIN_END();

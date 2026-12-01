@@ -270,6 +270,20 @@ int main(int argc, char **argv)
     simlib_quit();
     CHECK_EQ(pthread_join(t, NULL), 0);
     CHECK_EQ(s_rc, 0);
+
+    /* A quit sent before the run starts also lets a breakpoint in start() go (it used
+     * to wait there for ever), and the run after that stops at breakpoints again. */
+    simlib_break("dbg/main.lua", 10, true);
+    int stops = s_stops;
+    simlib_quit();
+    CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
+    CHECK_EQ(pthread_join(t, NULL), 0);
+    CHECK_EQ(s_rc, 0);
+    CHECK_EQ(s_stops, stops);
+    CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
+    CHECK(stopped(stops + 1, "breakpoint dbg/main.lua:10 ", NULL));
+    simlib_quit();
+    CHECK_EQ(pthread_join(t, NULL), 0);
     simlib_break_clear();
     TEST_MAIN_END();
 }

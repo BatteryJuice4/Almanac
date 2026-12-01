@@ -53,6 +53,7 @@ static void native_start(void)
         os_switch_app(os_home());
         return;
     }
+    s_app = NULL; /* never the last app's (a power cut skips native_stop; its code is gone) */
     snprintf(s_title, sizeof(s_title), "%s", p->info.name);
     pda_rt_begin(p->info.id, p->info.any_screen);
     char dir[HAL_FS_PATH_MAX], err[120] = "";

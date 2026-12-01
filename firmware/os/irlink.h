@@ -73,7 +73,8 @@ typedef struct {
     int got, expect_len, expect_chunk;
     uint32_t expect_crc, last_rx;
     bool receiving, holding;
-    bool refuse; /* set by the owner: answer new senders "busy" (another beam is offered) */
+    bool refuse; /* set by the owner: answer senders "busy" (another beam is offered), new
+                    ones at once and one under way instead of its last ack */
 } irlink_t;
 
 void irlink_init(irlink_t *l, irlink_tx_fn tx, void *ctx, uint8_t *buf, int cap, const char *name);

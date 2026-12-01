@@ -38,6 +38,11 @@
 #include "ui/fb.h"
 #include "ui/silk.h"
 #include "ui/stroke.h"
+
+/* Where copydir's relative folders are found (the repository); the build sets it. */
+#ifndef PDA_SIM_ROOT_DIR
+#define PDA_SIM_ROOT_DIR "."
+#endif
 #include "ui/theme.h"
 
 #define TAG      "script"

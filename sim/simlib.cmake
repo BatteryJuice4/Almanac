@@ -1,10 +1,14 @@
 # simlib.cmake — the simulator as a library (simlib.h), for programs that embed it
 # (Almanac Studio) and for sim/CMakeLists.txt. Include firmware/shared.cmake first.
-# Needs libpng and threads; no SDL.
+# Needs libpng, threads and ${CMAKE_DL_LIBS} (native apps are dlopen()ed); no SDL.
 #
 #   PDA_SIMLIB_SOURCES       the simulated device: HAL, scripts, fakes, boot, simlib.c
 #   PDA_SIMLIB_INCLUDE_DIRS  (with PDA_SHARED_INCLUDE_DIRS)
 #   PDA_SIMLIB_DEFINITIONS   (with PDA_SHARED_DEFINITIONS): the largest panel, FAT mkfs
+#
+# Optional, private to the program: PDA_SIM_ROOT_DIR="<this repository>" (where the
+# copydir script command finds relative folders; default: the working directory) and
+# PDA_SIM_REF_DIR (the check command's reference images).
 set(PDA_SIMLIB_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/hal_sim.c

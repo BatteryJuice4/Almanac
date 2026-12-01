@@ -281,6 +281,12 @@ static int tests(void)
     CHECK(!pkg_read_manifest(DIR, "t", &info)); /* no api */
     put(DIR "/manifest.json", "{\"name\":");
     CHECK(!pkg_read_manifest(DIR, "t", &info));
+    /* A "native" name that can't be used makes it no app, whichever key comes first
+     * (it used to be a Lua app when "api" came after it; DIR has a main.lua). */
+    put(DIR "/manifest.json", "{\"native\":\"my app.bin\",\"api\":1}");
+    CHECK(!pkg_read_manifest(DIR, "t", &info));
+    put(DIR "/manifest.json", "{\"api\":1,\"native\":\"my app.bin\"}");
+    CHECK(!pkg_read_manifest(DIR, "t", &info));
     /* Installed = in the card's PDA/apps; too-new API and broken packages are skipped;
      * the list follows the card; remove deletes the app and its data. */
     put("/sd/PDA/apps/x.pda/main.lua", "return {}");

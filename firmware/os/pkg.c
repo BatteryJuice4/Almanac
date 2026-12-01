@@ -191,6 +191,7 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
     }
     char key[16];
     int32_t api = 0;
+    bool bad_native = false; /* whichever order "api" and "native" come in */
     while (json_obj_key(&j, key, sizeof(key))) {
         if (!strcmp(key, "name")) {
             json_get_str(&j, out->name, sizeof(out->name));
@@ -210,13 +211,13 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_str(&j, out->native, sizeof(out->native));
             if (!native_name_ok(out->native)) {
                 out->native[0] = '\0';
-                api = -1; /* a native app we can't name: not an app */
+                bad_native = true; /* a native app we can't name: not an app */
             }
         } else {
             json_skip(&j);
         }
     }
-    if (j.err || api < 1 || api > 1000) {
+    if (j.err || bad_native || api < 1 || api > 1000) {
         return false;
     }
     /* The app itself: main.lua, or the native binary (or its simulator build). */

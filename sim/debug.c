@@ -379,6 +379,7 @@ static void line_hook(lua_State *L, lua_Debug *ar)
 void sim_debug_attach(const simlib_host_t *host);
 void sim_debug_release(void);
 void sim_debug_detach(void);
+void sim_debug_reset(void);
 
 /* ---- simlib.c's side -------------------------------------------------------------------- */
 
@@ -386,7 +387,8 @@ void sim_debug_attach(const simlib_host_t *host)
 {
     pthread_mutex_lock(&s_lock);
     s_host = host;
-    s_released = false;
+    /* s_released is left alone: a quit sent before the run got here still stands (it
+     * was cleared when the last run ended, sim_debug_reset). */
     s_mode = MODE_RUN;
     s_pause_req = false;
     s_cmd = -1;
@@ -408,4 +410,11 @@ void sim_debug_detach(void)
 {
     lua_rt_set_line_hook(NULL);
     sim_debug_release();
+}
+
+void sim_debug_reset(void)
+{
+    pthread_mutex_lock(&s_lock);
+    s_released = false; /* the next run's breakpoints work, until its own quit */
+    pthread_mutex_unlock(&s_lock);
 }

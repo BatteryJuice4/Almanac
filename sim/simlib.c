@@ -24,6 +24,7 @@
 void sim_debug_attach(const simlib_host_t *host);
 void sim_debug_release(void); /* a quit: let a paused app go on */
 void sim_debug_detach(void);
+void sim_debug_reset(void); /* a run ended: the next one starts unreleased */
 
 /* ---- Input queue (any thread -> the OS thread) ------------------------------------------ */
 
@@ -37,6 +38,9 @@ typedef struct in_item {
 } in_item_t;
 
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+/* A quit (its IN_QUIT and its debugger release) and the end of a run (reset and drop)
+ * each happen whole: a release must never outlive the quit that came with it. */
+static pthread_mutex_t s_quit_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t s_cond = PTHREAD_COND_INITIALIZER;
 static in_item_t *s_head, *s_tail;
 static bool s_woken;
@@ -234,7 +238,10 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     sim_run_os(app, opt->color);
     sim_debug_detach();
     g_front = NULL;
+    pthread_mutex_lock(&s_quit_lock);
+    sim_debug_reset(); /* with drop_queue: the old run's quit goes with its release */
     drop_queue();
+    pthread_mutex_unlock(&s_quit_lock);
     g_sim_log_hook = NULL;
     s_host = NULL;
     return 0;
@@ -264,6 +271,8 @@ void simlib_set_color(bool color)
 
 void simlib_quit(void)
 {
+    pthread_mutex_lock(&s_quit_lock);
     push(IN_QUIT, 0, 0, 0, NULL);
     sim_debug_release();
+    pthread_mutex_unlock(&s_quit_lock);
 }

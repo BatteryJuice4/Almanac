@@ -38,7 +38,8 @@ target_include_directories(pda_simcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(pda_simcore PRIVATE ${PDA_WARNINGS})
 target_compile_definitions(pda_simcore PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref"
     PDA_SIM_ROOT_DIR="${PDA_ROOT}")
-target_link_libraries(pda_simcore PUBLIC pda_shared PkgConfig::PNG Threads::Threads)
+target_link_libraries(pda_simcore PUBLIC pda_shared PkgConfig::PNG Threads::Threads
+                      ${CMAKE_DL_LIBS})
 
 add_executable(pda-sim main.c front_sdl.c)
 target_compile_options(pda-sim PRIVATE ${PDA_WARNINGS})

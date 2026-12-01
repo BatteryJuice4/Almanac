@@ -1602,12 +1602,16 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
         snprintf(err, (size_t)cap, "%s is missing: build the app for the simulator", so);
         return NULL;
     }
-    static unsigned s_loads;
+    /* mkstemps: a new, unguessable name created only by us (O_EXCL, mode 0600), so nobody
+     * else sharing /tmp can plant or swap the library that gets loaded. */
     const char *tmp = getenv("TMPDIR");
     char copy[512];
-    snprintf(copy, sizeof(copy), "%s/pda-native-%ld-%u.so", tmp && *tmp ? tmp : "/tmp",
-             (long)getpid(), ++s_loads);
-    FILE *o = fopen(copy, "wb");
+    snprintf(copy, sizeof(copy), "%s/pda-native-XXXXXX.so", tmp && *tmp ? tmp : "/tmp");
+    int fd = mkstemps(copy, 3);
+    FILE *o = fd >= 0 ? fdopen(fd, "wb") : NULL;
+    if (fd >= 0 && !o) {
+        close(fd);
+    }
     bool ok = o != NULL;
     char buf[64 * 1024];
     size_t n;
@@ -1620,7 +1624,9 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
     }
     fclose(f);
     if (!ok) {
-        remove(copy);
+        if (fd >= 0) {
+            remove(copy);
+        }
         snprintf(err, (size_t)cap, "cannot copy %s to %s", so, copy);
         return NULL;
     }
