@@ -322,7 +322,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-11-24; the Qt 6 app's first version (view and edit a card or folder) done
    2026-11-24 on Linux; two-way sync, backup/restore, installing apps and firmware
    done 2026-11-24; Bluetooth LE sync (PDA Link) done 2026-11-24 (tested against the
-   simulator); import/export done 2026-11-24. Next: Windows/macOS builds (need CI).
+   simulator); import/export done 2026-11-24; Windows/macOS builds on CI done
+   2026-12-01. Left: a sync test on all three systems by a person (Phase 11's "done when").
 3. **Planned item 2 below:** Date Book and Address read records from the card. **Done
    2026-11-24** in the simulator (untested on hardware).
 Planned item 3 (optional apps from the card) waits for the app store, later.
@@ -775,7 +776,8 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
 Decided 2026-11-22 (`docs/decisions.md`): **Qt 6, C++**, one code base for Linux,
 Windows and macOS. **Not Electron** (user's choice). Not Tauri: its
 desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
-- **Its own repository** (user, 2026-11-24): `../Almanac-Desktop` (no remote yet), with
+- **Its own repository** (user, 2026-11-24): `../Almanac-Desktop`
+  (github.com/BatteryJuice4/Almanac-Desktop, public since 2026-12-01), with
   its own CLAUDE.md, README and build. It pulls this repo in as a git submodule (`os/`),
   pinned to a commit, and builds the shared sources listed in `firmware/shared.cmake`.
   Keep the device OS and the desktop app in separate repos; never add desktop code here.
@@ -786,9 +788,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - Bluetooth sync uses Qt Bluetooth and the existing PDA Link protocol (`docs/link.md`).
 - Qt is LGPLv3: link it dynamically, record it in `docs/third-party.md` and
   `docs/licensing.md` before shipping.
-- Windows and macOS builds need CI (GitHub Actions; this repo has CI since 2026-11-30,
-  the desktop repo has no remote yet) or
-  another computer; only Linux builds here. Qt dev packages need a few hundred MB:
+- Windows and macOS are built and tested by the desktop repo's GitHub Actions (since
+  2026-12-01; its `os` submodule is fetched with the `OS_REPO_TOKEN` secret, a read-only
+  token for this private repo). `sim/fs_posix.c` builds with MinGW: keep it portable
+  (no `fstatat`/`d_type`; rename replaces and remove takes empty folders on Windows too).
+  Only Linux builds here. Qt dev packages need a few hundred MB:
   check free disk space first (the project drive had ~1.8 GB free on 2026-11-22).
 - [x] Stable record IDs and change times (§8.4, approved 2026-11-22). (Done 2026-11-24 on
       the device side: `os/recid.c`; vCard UID + REV, iCalendar UID + LAST-MODIFIED/DTSTAMP,
@@ -797,7 +801,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
       (First version done on Linux 2026-11-24: Qt 6 Widgets, one tab per app on the
       device's own `*_db.c` code, saves straight to the card; the desktop repo's README.
-      Not yet: editing repeats, alarms, Windows/macOS builds.)
+      Not yet: editing repeats, alarms. Windows/macOS builds on CI since 2026-12-01.)
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
       (Done on Linux 2026-11-24: File ▸ Sync with Card, `src/sync.cpp` in the desktop
       repo, a merge on the first sync, `tests/test_sync.cpp`; checked when the device's USB drive
