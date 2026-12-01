@@ -128,6 +128,15 @@ if(FSCK_FAT AND MKFS_FAT AND Python3_FOUND)
                      ${CMAKE_CURRENT_BINARY_DIR}/sd-image-check)
 endif()
 
+# The SDK guide's example of an app maker's own test (sdk/docs/src/testing.md): kept beside
+# the app with its own references, run on the device's default panel from another folder.
+add_test(NAME sdk.example_test
+         COMMAND pda-sim --headless --script ${PDA_ROOT}/sdk/examples/tests/tally.txt
+                 --ref-dir ${PDA_ROOT}/sdk/examples/tests/ref
+                 --out-dir ${CMAKE_CURRENT_BINARY_DIR}
+                 --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data/sdk.example_test --clean-data
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
 # Headless screenshot tests: every tests/ui/*.txt script runs and must pass its checks.
 file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
 # A script whose first line is "# themes: both" runs twice (mono, then --color) and names

@@ -120,6 +120,23 @@ static const char *s_path;
 static int s_line_no;
 static int s_failures;
 
+/* "<the script's folder>/<rel>" in out if that folder exists (copydir). */
+static bool script_dir_path(const char *rel, char *out, size_t cap)
+{
+    if (!s_path) {
+        return false;
+    }
+    const char *slash = strrchr(s_path, '/');
+    int dir_len = slash ? (int)(slash - s_path) : 1;
+    snprintf(out, cap, "%.*s/%s", dir_len, slash ? s_path : ".", rel);
+    DIR *d = opendir(out);
+    if (!d) {
+        return false;
+    }
+    closedir(d);
+    return true;
+}
+
 bool script_open(const char *path)
 {
     s_file = fopen(path, "r");
@@ -1240,14 +1257,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "copydir") == 0 && argc == 3) {
-        /* copydir HOSTDIR PATH: HOSTDIR is relative to the repository root, or absolute
+        /* copydir HOSTDIR PATH: HOSTDIR is relative to the script's folder if it is there
+         * (app makers' own tests), else to the repository root, or absolute
          * (other repositories' tests: the Rust SDK's). Like putfile,
          * this also works while the card is shared (the PC's writes). The launcher sees
          * new apps after a sync or a card change (pkg_refresh). */
         char from[512];
         if (argv[1][0] == '/') {
             snprintf(from, sizeof(from), "%s", argv[1]);
-        } else {
+        } else if (!script_dir_path(argv[1], from, sizeof(from))) {
             snprintf(from, sizeof(from), "%s/%s", PDA_SIM_ROOT_DIR, argv[1]);
         }
         bool shared = fs_posix_card_shared();

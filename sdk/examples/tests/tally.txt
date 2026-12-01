@@ -1,0 +1,30 @@
+# A test script kept beside the app it tests, as the guide's "Testing your app" chapter
+# (sdk/docs/src/testing.md) suggests for your own apps. Run it from anywhere:
+#   pda-sim --headless --script sdk/examples/tests/tally.txt \
+#           --ref-dir sdk/examples/tests/ref --clean-data --data-dir /tmp/tally-test
+# ANCHOR: install
+copydir ../tally.pda /sd/PDA/apps/tally.pda     # from this script's folder
+usb connect                                     # the launcher looks for new apps
+usb eject                                       # after a sync
+wait 100
+app tally
+wait 100
+# ANCHOR_END: install
+# ANCHOR: steps
+check tally_start                # 0 People
+tap 175 190                      # + three times
+tap 175 190
+tap 175 190
+key down                         # the Down button takes one off
+check tally_two
+# ANCHOR_END: steps
+# ANCHOR: kept
+key home
+app tally                        # the count is kept
+wait 100
+check tally_two
+reboot                           # and survives switching off
+app tally
+wait 100
+check tally_two
+# ANCHOR_END: kept
