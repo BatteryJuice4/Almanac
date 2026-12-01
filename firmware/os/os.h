@@ -85,6 +85,11 @@ bool os_power_off(void);
  * (starts turning off and returns true; the modal then sees EVT_APP_STOP). */
 int32_t os_auto_off_wait(void);
 bool os_auto_off_due(void);
+/* Raw pen readings for the current app (the Digitizer), in place of hal_touch_raw(): the OS
+ * turns them off while a dialog is open (os_touch_raw_pause, from ui_modal_get) and back
+ * on when the app's own loop resumes, so no dialog ever sees raw positions. */
+void os_touch_raw(bool on);
+void os_touch_raw_pause(void);
 /* After apps_setup() (owners have re-armed their alarms): if the OS just woke from being
  * off, restores what it kept (alarm slots) and returns the name of the app to reopen;
  * else NULL. */

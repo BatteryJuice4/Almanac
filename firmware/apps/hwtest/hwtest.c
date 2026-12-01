@@ -80,8 +80,8 @@ static void value(int line, char *out, int cap)
         if (mv < 0) {
             snprintf(out, (size_t)cap, "no reading");
         } else {
-            snprintf(out, (size_t)cap, "%d.%02d V, %d%%", mv / 1000, (mv % 1000 + 5) / 10 % 100,
-                     pct);
+            int cv = (mv + 5) / 10; /* rounded once, so 3996 mV is 4.00 V */
+            snprintf(out, (size_t)cap, "%d.%02d V, %d%%", cv / 100, cv % 100, pct);
         }
         break;
     }
@@ -127,10 +127,7 @@ static void draw(void)
     ui_fb_fill_rect(0, 0, w, h, bg);
     ui_text_draw(&ui_font_bold, TEXT_X, 4, "Hardware Test", t);
     ui_rect_t d = done_rect();
-    ui_fb_fill_rect(d.x, d.y, d.w, 1, t);
-    ui_fb_fill_rect(d.x, d.y + d.h - 1, d.w, 1, t);
-    ui_fb_fill_rect(d.x, d.y, 1, d.h, t);
-    ui_fb_fill_rect(d.x + d.w - 1, d.y, 1, d.h, t);
+    ui_fb_rect(d.x, d.y, d.w, d.h, t);
     ui_draw_text_centered(&ui_font_std, d, "Done", t);
     for (int i = 0; i < L_COUNT; i++) {
         draw_line(i);
@@ -154,16 +151,12 @@ static void ht_start(void)
     tick();
 }
 
-static bool in_rect(ui_rect_t r, int x, int y)
-{
-    return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-}
-
 static void ht_handle(const evt_t *e)
 {
+    ui_rect_t done = done_rect();
     switch (e->type) {
     case EVT_PEN_DOWN:
-        if (in_rect(done_rect(), e->pen.x, e->pen.y)) {
+        if (ui_rect_contains(&done, e->pen.x, e->pen.y)) {
             os_switch_app(os_home());
             return;
         }

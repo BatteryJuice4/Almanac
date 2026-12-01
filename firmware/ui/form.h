@@ -97,7 +97,7 @@ typedef struct {
     int16_t top;          /* first visible row */
     int16_t sel;          /* highlighted row, -1 = none */
     uint8_t row_h;        /* pixels */
-    const uint8_t *col_w; /* cols widths; the last column takes what is left if 0 */
+    const uint8_t *col_w; /* cols widths (a 0 takes what is left); NULL: equal */
     /* Draws one cell. The table has already painted the row background. */
     void (*draw_cell)(void *ctx, int row, int col, ui_rect_t r, bool selected);
     void *ctx;

@@ -32,6 +32,8 @@ static const os_app_t *s_home;
 static const os_app_t *s_sync; /* USB sync screen */
 static const os_app_t *s_key_app[KEY_COUNT];
 static bool s_silk_pen; /* the pen went down on the silkscreen */
+/* The current app wants raw pen readings (os_touch_raw). */
+static bool s_touch_raw;
 static volatile bool s_quit;
 static volatile bool s_cut;         /* simulated power loss: leave without stopping the app */
 static uint64_t s_deadline;         /* hal_time_ms() for the next EVT_NIL, 0 = none */
@@ -316,6 +318,19 @@ static bool owns_silkscreen(void)
     return s_current && !(s_current->flags & OS_APP_FULLSCREEN);
 }
 
+void os_touch_raw(bool on)
+{
+    s_touch_raw = on;
+    hal_touch_raw(on);
+}
+
+void os_touch_raw_pause(void)
+{
+    if (s_touch_raw) {
+        hal_touch_raw(false); /* run_app() turns it back on */
+    }
+}
+
 bool os_sys_handle(const evt_t *e)
 {
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
@@ -451,6 +466,7 @@ static void run_app(const os_app_t *app)
 
     for (;;) {
         evt_t e;
+        hal_touch_raw(s_touch_raw); /* back on if a dialog paused it */
         evt_get(&e, next_timeout());
         if (s_cut) {
             LOG_W(TAG, "power cut: app '%s' gets no chance to save", app->name);
@@ -492,6 +508,8 @@ static void run_app(const os_app_t *app)
     if (app->stop) {
         app->stop();
     }
+    /* Raw readings never outlive the app that asked. */
+    os_touch_raw(false);
     if (s_between) { /* os_switch_app_after(): with the old app saved, the new not started */
         void (*between)(void) = s_between;
         s_between = NULL;

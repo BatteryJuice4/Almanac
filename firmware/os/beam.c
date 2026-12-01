@@ -542,11 +542,18 @@ bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void
 
 static beam_info_t s_in;
 static void (*s_in_done)(void);
+static bool s_in_open; /* an offer is under way (beam_offer_open) */
+
+bool beam_offer_open(void)
+{
+    return s_in_open;
+}
 
 static void answered(void)
 {
     void (*done)(void) = s_in_done;
     s_in_done = NULL;
+    s_in_open = false;
     if (done) {
         done();
     }
@@ -565,6 +572,15 @@ static void store_pending(void)
 void beam_offer(const uint8_t *data, int len, void (*done)(void))
 {
     char msg[160];
+    if (s_in_open) {
+        /* Its alert would be nested in the open one and share s_in: turn it away. */
+        LOG_W(TAG, "a beam arrived while another is being offered; turned away");
+        if (done) {
+            done();
+        }
+        return;
+    }
+    s_in_open = true;
     s_in_done = done;
     if (!beam_parse(data, len, &s_in)) {
         LOG_W(TAG, "received %d bytes that are not a beam; dropped", len);

@@ -85,6 +85,7 @@ bool irbeam_handle(const evt_t *e)
     uint8_t in[256];
     int n;
     bool sending = s_link.mode == IRLINK_SEND;
+    s_link.refuse = beam_offer_open(); /* a Bluetooth or NFC beam is being offered */
     while ((n = hal_irda_read(in, sizeof(in))) > 0) {
         note(irlink_feed(&s_link, in, n, now_ms()));
     }

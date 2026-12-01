@@ -111,9 +111,8 @@ static void rx_irq(void)
         s_rx[s_rx_head % RING] = b;
         __dmb();
         s_rx_head++;
-        if (!s_posted) {
-            s_posted = true;
-            evt_post_ctl(EVT_IRDA, 0, 0);
+        if (!s_posted) { /* set only once queued: a full queue tries again next byte */
+            s_posted = evt_post_ctl(EVT_IRDA, 0, 0);
         }
     }
 }

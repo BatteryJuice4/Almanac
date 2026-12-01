@@ -142,6 +142,18 @@ static int tests(void)
     CHECK(!run("return { start = function()\n"
                "  local co = coroutine.wrap(function() while true do end end) co() end }"));
     CHECK(err_has("not responding"));
+    /* The cells drawn for one redraw share one budget: each slow cell is under the limit,
+     * but two together are not (2026-11-30; before, each cell got a fresh one). */
+#define SLOW_TABLE(rows)                                                                           \
+    "return { start = function()\n"                                                                \
+    "  pda.table{id = 1, x = 0, y = 20, w = 100, h = 40, rows = " rows ", cols = 1,\n"             \
+    "    row_h = 15, cell = function() for i = 1, 1200000 do end end}\n"                           \
+    "end }"
+    CHECK(run(SLOW_TABLE("1")));
+    lua_rt_stop();
+    CHECK(!run(SLOW_TABLE("2")));
+    CHECK(err_has("not responding"));
+#undef SLOW_TABLE
     CHECK(!run("return { start = function() string.rep('ab', 1 << 40) end }"));
     CHECK(err_has("too large") || err_has("out of memory"));
 

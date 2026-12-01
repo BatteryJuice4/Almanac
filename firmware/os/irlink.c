@@ -259,7 +259,7 @@ static irlink_ev_t receiver_frame(irlink_t *l, const uint8_t *p, int n, uint32_t
     uint8_t type = p[1];
     l->last_rx = now;
     if (type == T_PROBE) {
-        if (l->holding) {
+        if (l->holding || l->refuse) {
             send_name(l, T_BUSY, NULL, 0); /* named, so the sender can say who */
             return IRL_NONE;
         }
@@ -270,7 +270,7 @@ static irlink_ev_t receiver_frame(irlink_t *l, const uint8_t *p, int n, uint32_t
         return IRL_NONE;
     }
     if (type == T_START && n >= 10) {
-        if (l->holding) {
+        if (l->holding || l->refuse) {
             send_frame(l, T_BUSY, NULL, 0);
             return IRL_NONE;
         }

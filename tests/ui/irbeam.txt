@@ -53,3 +53,28 @@ irda power off
 key power
 wait 100
 irda power on
+
+# A beam over Bluetooth is being offered: Sam's infrared beam is told "busy", and nothing
+# is stuck once the open one is answered.
+app settings
+tap 122 132                 # Bluetooth...
+tap 99 28                   # On
+wait 50
+tap 26 224                  # Done
+bt receive memo First first\nnote
+wait 50
+irda almanac
+irda beam memo Second second\nnote
+wait 400
+irda result busy
+tap 90 220                  # No (the Bluetooth beam)
+wait 50
+irda away
+irda almanac
+irda beam memo Third third\nnote
+wait 50
+check irbeam_after_busy_$THEME
+tap 90 220                  # No
+wait 50
+irda result sent
+irda away

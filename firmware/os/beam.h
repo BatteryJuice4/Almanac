@@ -64,5 +64,9 @@ bool beam_handle(const evt_t *e);
  * store it. `data` must stay valid until `done` is called (once, when it was stored,
  * declined or dropped). */
 void beam_offer(const uint8_t *data, int len, void (*done)(void));
+/* True from beam_offer() until its `done`: while one beam is being offered (or stored),
+ * another that arrives is turned away (dropped and its `done` called at once), and the
+ * transports that can tell new senders "busy" do (os/irbeam.c). */
+bool beam_offer_open(void);
 
 #endif /* PDA_OS_BEAM_H */

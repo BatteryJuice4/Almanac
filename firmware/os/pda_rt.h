@@ -30,5 +30,9 @@ const char *pda_rt_data_dir(void);
 /* Restricts drawing to the app area for the duration of an app callback. */
 void pda_rt_clip_begin(void);
 void pda_rt_clip_end(void);
+/* For a runtime whose errors unwind past pda_rt_clip_end() (Lua's longjmp): the current
+ * depth, and ending every level above `level` (the clip from before them comes back). */
+int pda_rt_clip_level(void);
+void pda_rt_clip_unwind(int level);
 
 #endif /* PDA_OS_PDA_RT_H */

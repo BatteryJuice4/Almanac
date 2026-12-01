@@ -366,9 +366,14 @@ int ui_table_visible_rows(const ui_widget_t *w)
 }
 
 /* A column whose width is 0 takes what the others leave (so a wider table widens it);
- * without one, the last column does. */
+ * without one, the last column does. No widths at all (NULL): equal columns, the last
+ * taking the odd pixels. */
 static int table_col_w(const ui_table_t *t, int col, int total)
 {
+    if (!t->col_w) {
+        int each = total / t->cols;
+        return col < t->cols - 1 ? each : total - each * (t->cols - 1);
+    }
     int flex = t->cols - 1, fixed = 0;
     for (int c = 0; c < t->cols; c++) {
         if (t->col_w[c] == 0 && flex == t->cols - 1 && c < t->cols - 1) {

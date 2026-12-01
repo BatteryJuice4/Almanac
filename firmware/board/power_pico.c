@@ -62,6 +62,7 @@ static SemaphoreHandle_t s_adc_lock;
 static TaskHandle_t s_task;
 static volatile unsigned s_flags;
 static volatile int s_mv = -1;
+static bool s_no_battery; /* STAT2 keeps toggling: the BAT pin is only a capacitor */
 
 int board_sense_mv(int pin, int settle_ms)
 {
@@ -99,6 +100,9 @@ static void read_battery(void)
         }
         mv = -1;
     }
+    if (s_no_battery) {
+        mv = -1; /* the divider reads the charger's capacitor, not a cell */
+    }
     int was = s_mv;
     if ((mv < 0) != (was < 0) ||
         (mv >= 0 && (mv - was > BATT_REPORT_MV || was - mv > BATT_REPORT_MV))) {
@@ -111,7 +115,7 @@ static void read_battery(void)
 /* Reads the status lines; returns true if USB or the pad came or went. */
 static bool read_inputs(void)
 {
-    static bool no_battery, have;
+    static bool have;
     static unsigned ext_was;
     static bool stat2_was;
     static TickType_t toggles[STAT2_TOGGLES];
@@ -126,8 +130,8 @@ static bool read_inputs(void)
     unsigned ext = (usb ? HAL_PWR_USB : 0u) | (pad ? HAL_PWR_WIRELESS : 0u);
     bool source_changed = have && ext != ext_was;
 
-    if (source_changed && no_battery) {
-        no_battery = false; /* look again */
+    if (source_changed && s_no_battery) {
+        s_no_battery = false; /* look again */
         board_tca_status_events(TCA_CHG_STAT2, true);
     }
     if (have && s2 != stat2_was && ext) {
@@ -136,7 +140,7 @@ static bool read_inputs(void)
         if (ntog >= STAT2_TOGGLES &&
             now - toggles[ntog % STAT2_TOGGLES] < pdMS_TO_TICKS(STAT2_WINDOW_MS)) {
             LOG_W(TAG, "charger status keeps toggling: no battery?");
-            no_battery = true;
+            s_no_battery = true;
             board_tca_status_events(TCA_CHG_STAT2, false);
         }
     }
@@ -147,13 +151,13 @@ static bool read_inputs(void)
     ext_was = ext;
     stat2_was = s2;
 
-    unsigned f = no_battery ? ext : bq25185_flags(s1, s2, usb, pad);
+    unsigned f = s_no_battery ? ext : bq25185_flags(s1, s2, usb, pad);
     if (f != s_flags) {
         LOG_I(TAG, "source: %s%s%s%s%s", f & HAL_PWR_USB ? "USB " : "",
               f & HAL_PWR_WIRELESS ? "pad " : "", f & HAL_PWR_CHARGING ? "charging" : "",
               f & HAL_PWR_FULL ? "full" : "", f & HAL_PWR_FAULT ? "FAULT" : "");
         s_flags = f;
-        if (no_battery) {
+        if (s_no_battery) {
             s_mv = -1; /* the BAT pin is only a capacitor */
         }
         post();

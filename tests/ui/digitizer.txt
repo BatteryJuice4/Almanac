@@ -21,3 +21,25 @@ mode color
 check digitizer_1_color
 key home                    # leaves it as it was
 check digitizer_home_color
+
+# Any hardware button leaves it too: Rev 0 has no Home button, and the silkscreen's Home
+# cannot be tapped from here.
+app digitizer
+key up
+check digitizer_home_color
+
+# A dialog over it gets pixels, not raw readings: a beam arriving over infrared can be
+# answered, and the Digitizer still takes raw taps afterwards.
+app digitizer
+irda almanac
+irda beam memo Hi Hi\nthere
+wait 50
+check digitizer_beam_color
+tap 90 220                  # No
+wait 50
+irda away
+check digitizer_1_color
+tap 24 40
+tap 216 200
+tap 120 360                 # saved: back to Settings
+check digitizer_done_color

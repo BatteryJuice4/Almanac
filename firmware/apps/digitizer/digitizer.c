@@ -4,8 +4,9 @@
  * Runs full screen with raw pen readings (hal_touch_raw), so it works however far off the
  * old calibration is. Each target's reading is the average of every sample while the pen
  * is down. Three good taps are saved (os/touchcal.c) and the screen closes; implausible
- * ones (two taps on one target, say) start it again. Home leaves without changing
- * anything, except on a device that has no calibration yet.
+ * ones (two taps on one target, say) start it again. Any button (or Home) leaves without
+ * changing anything, except on a device that has no calibration yet: the silkscreen's Home
+ * cannot be tapped from here, and Rev 0 has no Home button.
  */
 #include "apps/digitizer/digitizer.h"
 
@@ -54,7 +55,7 @@ static void draw(void)
     ui_draw_text_centered(&ui_font_small, ui_rect(0, y + 58, w, 11), steps[s_step], t);
     if (!s_first) {
         ui_draw_text_centered(&ui_font_small, ui_rect(0, y + 70, w, 11),
-                              "Home leaves it as it was.", t);
+                              "Any button leaves it as it was.", t);
     }
     draw_target(s_step);
 }
@@ -63,7 +64,7 @@ static void restart(void)
 {
     s_step = 0;
     s_samples = 0;
-    hal_touch_raw(true);
+    os_touch_raw(true);
 }
 
 static void dg_start(void)
@@ -102,7 +103,7 @@ static void dg_handle(const evt_t *e)
             draw();
             break;
         }
-        hal_touch_raw(false);
+        os_touch_raw(false);
         if (touchcal_save(s_raw)) {
             s_first = false;
             leave();
@@ -113,7 +114,7 @@ static void dg_handle(const evt_t *e)
         draw();
         break;
     case EVT_KEY_DOWN:
-        if (e->key.code == KEY_HOME && !s_first) {
+        if ((e->key.code < KEY_HW_COUNT || e->key.code == KEY_HOME) && !s_first) {
             leave();
         }
         break;
@@ -127,7 +128,7 @@ static void dg_handle(const evt_t *e)
 
 static void dg_stop(void)
 {
-    hal_touch_raw(false); /* left part-way: the old mapping stays */
+    os_touch_raw(false); /* left part-way: the old mapping stays */
 }
 
 const os_app_t digitizer_app = {

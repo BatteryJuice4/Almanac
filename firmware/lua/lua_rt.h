@@ -10,7 +10,8 @@
  *     naming the problem and return to the launcher;
  *   - a watchdog stops a callback that runs too long (LUA_RT_TIME_MS of real time, or
  *     LUA_RT_INSN_LIMIT VM instructions where time does not pass, as in the headless
- *     simulator);
+ *     simulator); the calls made for one event or redraw (each table cell, each gadget,
+ *     then the app's handler) share that budget;
  *   - drawing is clipped to the app area.
  */
 #ifndef PDA_LUA_RT_H

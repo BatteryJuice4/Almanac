@@ -135,6 +135,22 @@ void pda_rt_clip_end(void)
     }
 }
 
+int pda_rt_clip_level(void)
+{
+    return s_clip_depth;
+}
+
+void pda_rt_clip_unwind(int level)
+{
+    if (level < 0) {
+        level = 0;
+    }
+    if (s_clip_depth > level) {
+        s_clip_depth = level + 1;
+        pda_rt_clip_end(); /* at 0, also undoes clips set inside (a table's cell) */
+    }
+}
+
 /* ---- Version, colors ------------------------------------------------------------------- */
 
 uint32_t pda_api_version(void)
@@ -1023,6 +1039,7 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
     if (s_gadget_pending) {
         s_gadget_pending = false;
         *out = s_gadget_pen;
+        out->time_ms = e->time_ms; /* the form's copy of the event has no time */
         return true;
     }
     if (used) {

@@ -354,7 +354,9 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
 - **Watchdog:** a count hook every 1000 VM instructions stops a callback after 5 s of real
   time (time spent in a modal alert does not count) or 200 M instructions (the headless
   simulator's clock does not run while Lua does). Once tripped it fails at every
-  instruction, so `pcall` cannot swallow it.
+  instruction, so `pcall` cannot swallow it. The calls the OS makes for one event or
+  redraw (a table's cells, gadgets, then the app's handler) share one budget
+  (2026-11-30), so a slow cell function cannot hold the screen for 5 s per cell.
 - **No `__gc` metamethods.** Lua runs finalizers with hooks disabled, so the watchdog
   could not stop one that loops, at GC time or at close. The sandbox's `setmetatable`
   refuses a metatable that has `__gc`; `<close>` variables (which do run with hooks)

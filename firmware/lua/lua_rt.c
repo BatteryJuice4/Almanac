@@ -239,6 +239,22 @@ static int msgh(lua_State *L)
 }
 
 static int s_depth; /* protected_run() calls under way */
+/* An event or a redraw under way (budget_begin): the OS may call into the app many times
+ * for it (each table cell, each gadget), and all of them share one watchdog budget. */
+static int s_budget;
+static bool s_budget_armed; /* the shared budget has started counting */
+
+static void budget_begin(void)
+{
+    s_budget++;
+}
+
+static void budget_end(void)
+{
+    if (s_budget > 0 && --s_budget == 0) {
+        s_budget_armed = false;
+    }
+}
 
 /* Runs `fn(L)` protected, with the watchdog; false (and the app stopped) on error. */
 static bool protected_run(lua_CFunction fn, void *arg)
@@ -256,18 +272,26 @@ static bool protected_run(lua_CFunction fn, void *arg)
     }
     lua_State *L = s_L;
     int status;
+    /* An error in a nested call (a table's cell drawn from pda.set) longjmps past that
+     * draw's pda_rt_clip_end(): unwind to this level whatever happens. */
+    int clip = pda_rt_clip_level();
     if (setjmp(s_jmp) == 0) {
         s_jmp_armed = true;
         int top = lua_gettop(L);
         lua_pushcfunction(L, msgh); /* light C functions: no allocation outside pcall */
         lua_pushcfunction(L, fn);
         lua_pushlightuserdata(L, arg);
-        watchdog_arm(L);
+        if (s_budget && s_budget_armed) {
+            s_armed = true; /* the same event: keep counting from its first call */
+        } else {
+            watchdog_arm(L);
+            s_budget_armed = s_budget > 0;
+        }
         pda_rt_clip_begin();
         s_depth++;
         status = lua_pcall(L, 1, 0, top + 1);
         s_depth--;
-        pda_rt_clip_end();
+        pda_rt_clip_unwind(clip);
         s_armed = false;
         if (status != LUA_OK) {
             const char *m = status == LUA_ERRMEM ? NULL : lua_tostring(L, -1);
@@ -287,6 +311,7 @@ static bool protected_run(lua_CFunction fn, void *arg)
     } else {
         s_jmp_armed = false;
         s_depth = 0;
+        pda_rt_clip_unwind(clip);
         s_L = NULL; /* do not touch a state that panicked; the arena is reset anyway */
         die("internal error in the Lua runtime");
         return false;
@@ -599,8 +624,10 @@ static bool call(const char *name, const pda_event_t *e)
 static void redraw(void)
 {
     if (s_L && !s_dead) {
+        budget_begin(); /* the controls' draw functions and draw(): one budget */
         pda_form_draw();
         call("draw", NULL);
+        budget_end();
     }
 }
 
@@ -655,11 +682,8 @@ void lua_rt_start(void)
     lua_rt_start_dir(p->info.id, p->info.name, dir);
 }
 
-void lua_rt_handle(const evt_t *e)
+static void handle(const evt_t *e)
 {
-    if (!s_L || s_dead) {
-        return;
-    }
     pda_event_t pe;
     if (!pda_rt_translate(e, &pe)) {
         return;
@@ -698,6 +722,17 @@ void lua_rt_handle(const evt_t *e)
     default:
         break;
     }
+}
+
+void lua_rt_handle(const evt_t *e)
+{
+    if (!s_L || s_dead) {
+        return;
+    }
+    /* A table scrolled by the OS (each cell drawn) and the app's handler: one budget. */
+    budget_begin();
+    handle(e);
+    budget_end();
 }
 
 void lua_rt_stop(void)
