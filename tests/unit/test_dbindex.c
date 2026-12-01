@@ -61,7 +61,8 @@ int main(int argc, char **argv)
     test_data_setup(argc, argv);
     fs_mkdirs(FS_DATA_DIR);
     size_t cap;
-    memset(area(&cap), 0xa5, cap); /* garbage, as after power-up */
+    uint8_t *garbage = area(&cap); /* first: cap is set by the call (argument order) */
+    memset(garbage, 0xa5, cap);    /* garbage, as after power-up */
     put_src("one\n");
 
     /* Saved: then read from memory, as long as the source is the same. */
