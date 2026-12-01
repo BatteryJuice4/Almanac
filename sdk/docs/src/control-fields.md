@@ -1,0 +1,321 @@
+# Control reference
+
+Every field each control takes, its default, and the values it gives and takes. The
+[Controls](controls.md) chapter shows them in use; this chapter is for looking things up.
+
+Fields you leave out take their default. A field a control doesn't use is ignored, so a
+misspelt field name doesn't stop the app: if a control doesn't look as you asked, check
+the spelling here.
+
+## Fields every control takes
+
+| Field | Default | |
+|---|---|---|
+| `id` | (required) | 1 to 65535, your choice, one per control. |
+| `x`, `y` | 0, 0 | Top-left corner in the app area. |
+| `w`, `h` | each control's own (below) | Size in pixels. A control is cut to fit inside the app area. |
+| `tabs`, `tab` | none | The id of a tab row and a tab number from 1: the control shows only on that tab (revision 3). |
+
+At most 32 controls at once. Making a control with an id already in use is an error;
+`pda.remove(id)` first.
+
+## Revision 0 controls
+
+These also take `text` and `font`. `text` is at most 63 bytes on labels, buttons, check
+boxes and push buttons; longer text is cut. `font` is `"std"` (the default), `"bold"`,
+`"large"` or `"small"`, and changes both the look and the size worked out for you.
+
+Where the size isn't given, the width is the text's width plus room for the control's
+frame or box, and the height is one line of the font plus 4 (labels: the line alone).
+Lists, popups and fields have no text to measure, so **give them `w`** (and lists `h`).
+
+### Label
+
+```lua
+pda.label{id = 1, x = 8, y = 30, text = "Name:", font = "bold", align = "left"}
+```
+
+| Field | Default | |
+|---|---|---|
+| `text` | `""` | |
+| `align` | `"left"` | `"center"` or `"right"`: where the text sits in `w`. |
+
+Value: none. `pda.set(id, "text")` changes the text.
+
+### Button
+
+```lua
+pda.button{id = 2, x = 8, y = 200, text = "Done", frame = true}
+```
+
+| Field | Default | |
+|---|---|---|
+| `text` | `""` | |
+| `frame` | `true` | `false` draws the text alone, for a button that looks like a link or an icon. |
+
+`control(id, true)` on each tap. `pda.set(id, "text")` changes the text.
+
+### Check box
+
+```lua
+pda.checkbox{id = 3, x = 8, y = 50, text = "Remind me", on = false}
+```
+
+| Field | Default | |
+|---|---|---|
+| `text` | `""` | Shown right of the box; tapping the text ticks it too. |
+| `on` | `false` | Ticked. |
+
+`control(id, on)` with `true` or `false` after each tap. `pda.get` / `pda.set` use the
+same boolean.
+
+### Push button
+
+```lua
+pda.push{id = 4, x = 8, y = 70, w = 30, text = "Day", group = 1, on = true}
+```
+
+| Field | Default | |
+|---|---|---|
+| `text` | `""` | |
+| `group` | 0 | Push buttons sharing a group number other than 0 act as one choice: choosing one clears the rest. A tap only ever turns a push button on, so one in group 0 stays on until your code clears it: use a check box for on/off. |
+| `on` | `false` | Chosen. |
+
+`control(id, true)` when chosen. `pda.get` / `pda.set` take a boolean; setting one on
+clears the others in its group.
+
+### Field
+
+```lua
+pda.field{id = 5, x = 60, y = 30, w = 170, text = "", max = 100,
+          multiline = false, readonly = false}
+```
+
+| Field | Default | |
+|---|---|---|
+| `text` | `""` | The starting text. |
+| `max` | 100 | Longest text in bytes, 1 to 8192. Longer starting text is cut. |
+| `multiline` | `false` | Wraps lines and accepts return. Give it `h` for several lines, and a scroll bar with `pda.link` if the text may not fit. |
+| `readonly` | `false` | Shows text the user can't change. |
+
+`control(id, text)` after each change. `pda.get` gives the text, `pda.set(id, "text")`
+replaces it. The first field gets the cursor; `pda.focus(id)` moves it.
+
+### List
+
+```lua
+pda.list{id = 6, x = 8, y = 110, w = 100, h = 60, items = {"Red", "Green"}, sel = 1}
+```
+
+| Field | Default | |
+|---|---|---|
+| `items` | none | A table of up to 1000 entries; numbers and other values show as text. |
+| `sel` | none | The row chosen at the start, from 1. |
+
+`control(id, row)` when a row is tapped. `pda.get` gives the row or `nil`;
+`pda.set(id, nil)` clears the choice. `pda.items(id, list)` replaces the rows.
+
+### Popup
+
+```lua
+pda.popup{id = 7, x = 120, y = 110, w = 80, items = {"Low", "High"}, sel = 1}
+```
+
+| Field | Default | |
+|---|---|---|
+| `items` | none | As for a list. |
+| `sel` | 1 | The item shown at the start. |
+
+The popup shows its chosen item with an arrow; tapping it opens the list.
+`control(id, item)` when the user chooses. `pda.get` / `pda.set` / `pda.items` as for a
+list.
+
+## Revision 3 controls
+
+Check `pda.API_REVISION >= 3` before using these. They draw in the standard font and
+don't take `font`.
+
+### Repeat button
+
+```lua
+pda.repeatbutton{id = 10, x = 8, y = 30, text = "+"}
+```
+
+| Field | Default | |
+|---|---|---|
+| `text` | `""` | |
+| size | text + 16 × 16 | |
+
+`control(id, true)` when pressed, then again and again while the pen stays on it.
+
+### Date selector
+
+```lua
+pda.datepicker{id = 11, x = 60, y = 30, w = 90, year = 2026, month = 11, day = 26}
+```
+
+| Field | Default | |
+|---|---|---|
+| `year`, `month`, `day` | today | All three together; years 1970 to 2099. A date that doesn't exist is an error. |
+| size | 80 × 16 | |
+
+Tapping opens the date picker. `control(id, date)` if the user chooses, with
+`date = {year = 2026, month = 11, day = 30}`. `pda.get` gives the same table;
+`pda.set(id, {year = ..., month = ..., day = ...})` sets it.
+
+### Time selector
+
+```lua
+pda.timepicker{id = 12, x = 60, y = 50, w = 90, minutes = 870, none = true}
+```
+
+| Field | Default | |
+|---|---|---|
+| `minutes` | 540 (9:00 am); No Time with `none` | Minutes after midnight, 0 to 1439. |
+| `none` | `false` | The picker offers **No Time**. |
+| size | 70 × 16 | |
+
+`control(id, minutes)` if the user chooses; `nil` for No Time. `pda.get` / `pda.set`
+use the same numbers, `nil` for No Time.
+
+### Stepper
+
+```lua
+pda.stepper{id = 13, x = 60, y = 70, min = 1, max = 12, value = 4, step = 1}
+```
+
+| Field | Default | |
+|---|---|---|
+| `min`, `max` | 0, 100 | From -32768 to 32767; `min` no more than `max`. |
+| `step` | 1 | How far each arrow moves. |
+| `value` | `min` | |
+| size | 50 × 18 | |
+
+`control(id, value)` on each step, repeating while an arrow is held.
+`pda.range(id, min, max, step)` changes the range; the value is kept inside it.
+
+### Slider
+
+```lua
+pda.slider{id = 14, x = 8, y = 90, w = 170, min = 0, max = 100, step = 5, value = 40}
+```
+
+Fields as for the stepper; size 120 × 15. The value snaps to `step`. `control(id, value)`
+as the pen drags or taps.
+
+### Progress bar
+
+```lua
+pda.progress{id = 15, x = 8, y = 110, w = 220, h = 12, min = 0, max = 100, value = 40}
+```
+
+`min`, `max` and `value` as for the stepper (`step` is not used); size 120 × 10. Display
+only: no `control`. `pda.set(id, value)` moves the bar.
+
+### Image
+
+```lua
+pda.image{id = 16, x = 200, y = 30, w = 24, h = 24, width = 16, height = 16, bits = SUN}
+```
+
+| Field | Default | |
+|---|---|---|
+| `bits` | none | The picture, as for `pda.bitmap`: rows of `(width + 7) // 8` bytes, leftmost pixel in the top bit, 1 for ink. Too short a string is an error. |
+| `width`, `height` | `w`, `h` | The picture's size, up to 240 × 240; drawn centred in the control. |
+| size | 32 × 32 | |
+
+Display only. `pda.set(id)` redraws it.
+
+### Tab row
+
+```lua
+pda.tabs{id = 17, x = 4, y = 18, w = 232, items = {"One", "Two"}, sel = 1}
+```
+
+| Field | Default | |
+|---|---|---|
+| `items` | none | The tabs' names. |
+| `sel` | 1 | The tab shown at the start. |
+| size | 228 × 18 | |
+
+`control(id, tab)` when the user changes tab; controls with `tabs = <this id>` come and
+go without your help. `pda.set(id, tab)` changes tab, `pda.items` renames the tabs.
+
+### Table
+
+```lua
+pda.table{id = 18, x = 4, y = 40, w = 150, h = 105, rows = 20, cols = 2, row_h = 15,
+          widths = {80, 0}, cell = draw_cell}
+```
+
+| Field | Default | |
+|---|---|---|
+| `rows` | 0 | Number of rows. `pda.rows(id, n)` changes it. |
+| `cols` | 1 | 1 to 32. |
+| `row_h` | one line of the standard font + 2 | Row height. |
+| `widths` | all 0 | Each column's width, 0 to 255; columns of 0 share the width left over. |
+| `cell` | none | `cell(row, col, x, y, w, h, selected)` draws one cell, over a cleared background (the selection color when `selected`: draw text in `pda.SELECT_TEXT` then). |
+| size | 228 × 132 | |
+
+`control(id, row, col)` when a cell is tapped. `pda.get` gives the chosen row or `nil`;
+`pda.set(id, row)` chooses one, `pda.set(id, nil)` none.
+
+### Scroll bar
+
+```lua
+pda.scrollbar{id = 19, x = 156, y = 40, h = 105, min = 0, max = 13, page = 6}
+```
+
+| Field | Default | |
+|---|---|---|
+| `min`, `max` | 0, 0 | The range of positions. |
+| `page` | 1 | How far a tap in the track moves. |
+| `value` | `min` | |
+| size | 7 × 100 | |
+
+`pda.link(table_or_field_id, id)` ties it to a table or a multi-line field, and it then
+sets its own range and keeps in step. On its own, `control(id, value)` reports each move;
+`pda.range(id, min, max, page)` changes the range.
+
+### Gadget
+
+```lua
+pda.gadget{id = 20, x = 170, y = 40, w = 62, h = 62, draw = draw_pad}
+```
+
+| Field | Default | |
+|---|---|---|
+| `draw` | none | `draw(id, x, y, w, h)`, called whenever the system repaints the gadget, over a cleared background. |
+| size | 60 × 60 | |
+
+No `control`: the pen inside the gadget goes to `app.pen_down(x, y, id)`,
+`app.pen_move` and `app.pen_up` with the gadget's id. `pda.set(id)` asks for a repaint.
+
+## Values at a glance
+
+| Control | `control(id, ...)` | `pda.get(id)` | `pda.set(id, v)` |
+|---|---|---|---|
+| Label | (never) | (nothing useful) | text |
+| Button, repeat button | `true` | `true` | text |
+| Check box, push button | boolean | boolean | boolean |
+| Field | text | text | text |
+| List, table | row (table: row, col) | row or `nil` | row or `nil` |
+| Popup, tab row | item / tab from 1 | item / tab | item / tab |
+| Stepper, slider, scroll bar | number | number | number |
+| Progress bar | (never) | number | number |
+| Date selector | `{year, month, day}` | the same | the same |
+| Time selector | minutes or `nil` | minutes or `nil` | minutes or `nil` |
+| Image, gadget | (never) | — | no value: redraw |
+
+`pda.set` redraws the control. A value of the wrong kind (text for a slider, say) stops
+the app with an error naming `set`, as does an id with no control.
+
+## Calls on any control
+
+| Call | |
+|---|---|
+| `pda.show(id, visible)` | Hide (`false`) or show it again. `pda.show(id)` shows. |
+| `pda.remove(id)` | Take it away; its id can be used again. |
+| `pda.clear_controls()` | Take every control away. |
+| `pda.draw_controls()` | Repaint every control, after drawing over them. |
+| `pda.ontab(id, tabs_id, n)` | Put it on tab `n`; `pda.ontab(id)` takes it off any tab. |

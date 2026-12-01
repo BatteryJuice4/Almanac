@@ -21,7 +21,8 @@ pda.button{id = 1, x = 8, y = 30, text = "OK"}
 - `text`, `font` (`"std"`, `"bold"`, `"large"`, `"small"`), and fields of each kind.
 - `tabs`, `tab`: put the control on a tab ([below](#tabs)).
 
-An app can have up to 32 controls. Make them in `start()`. When one is used, the system
+[Control reference](control-fields.md) lists every field of every control, with its
+default. An app can have up to 32 controls. Make them in `start()`. When one is used, the system
 calls `app.control(id, value)`. Ask for a control's value at any time with
 `pda.get(id)` and change it with `pda.set(id, value)`; `pda.show(id, false)` hides it.
 

@@ -79,11 +79,5 @@ of the message, and the full traceback goes to the same log:
 ## Testing with scripts
 
 The simulator can run without a window, following a script of taps and keys and
-comparing screenshots. That is how every image in this book is made and checked:
-
-```sh
-./build-sim/pda-sim --headless --script tests/ui/tally.txt --screenshot out.png
-```
-
-`sim/README.md` explains the script language. It's worth writing a script for your own
-app once it settles down: it catches the change that quietly breaks a screen.
+comparing screenshots. That is how every image in this book is made and checked, and it
+works for your own apps too: [Testing your app](testing.md) shows how.
