@@ -311,6 +311,13 @@ int hal_fs_remove(const char *path)
     if (rc < 0) {
         return rc;
     }
+#ifdef _WIN32
+    /* hal.h: files and empty directories; Windows' remove() takes files only. */
+    struct stat st;
+    if (stat(p, &st) == 0 && S_ISDIR(st.st_mode)) {
+        return _rmdir(p) == 0 ? 0 : err_code();
+    }
+#endif
     return remove(p) == 0 ? 0 : err_code();
 }
 
