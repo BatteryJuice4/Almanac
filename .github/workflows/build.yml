@@ -18,6 +18,14 @@ jobs:
         run: cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
       - name: Unit + screenshot tests
         run: ctest --test-dir build-sim --output-on-failure
+      - name: Backtraces of failed unit tests
+        if: failure()
+        run: |
+          sudo apt-get install -y gdb
+          for t in $(sed -n 's/^[0-9]*:unit\.//p' build-sim/Testing/Temporary/LastTestsFailed.log); do
+            echo "=== $t"
+            gdb -q -batch -ex run -ex bt -ex 'info locals' --args build-sim/$t build-sim/unit-data/$t || true
+          done
       - name: Upload failing screenshots
         if: failure()
         uses: actions/upload-artifact@v4
