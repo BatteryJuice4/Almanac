@@ -348,8 +348,8 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
    practical limit and the apps open fast even with huge files. **Done 2026-11-24**
    (user's choice "Card + memory"): `os/dbindex.c`, index files in the card's
    `PDA/.index/`, about 30,000 contacts / 20,000 events (8,500 / 9,300 before), days
-   found by date, moved dates no longer limited to 64 (`docs/decisions.md`). Still to
-   do: keeping the index in PSRAM between app switches (the "memory" half).
+   found by date, moved dates no longer limited to 64 (`docs/decisions.md`). The
+   "memory" half, copies kept in PSRAM between app switches, done 2026-11-24 (`b1d852d`).
 3. **Optional apps from the card (later, with an app store):** core apps (Date Book,
    Address, To Do, Memo, Calc, Clock, Settings, Security, beaming, launcher) stay built
    in. Games, Units and Tiles (already Lua), and later Expenses, Reader, IR Remote, Mesh
@@ -362,7 +362,10 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 ### Phase 0 — Foundations
 - [x] Repo skeleton, CMake for `sim/` and `firmware/`, `.clang-format`, CI build of both.
-      (CI workflow written in `.github/workflows/build.yml`; not yet run — no remote.)
+      (CI: `.github/workflows/build.yml` runs on every push to GitHub
+      (github.com/BatteryJuice4/Almanac, since 2026-11-30): simulator + all tests (GCC 13,
+      Ubuntu 24.04; a failed unit test gets a gdb backtrace) and the firmware. Green since
+      2026-11-30.)
 - [x] SDL simulator per §5a: 240×400 palette framebuffer window, mouse-as-stylus,
       keyboard buttons, headless mode with scripted input and screenshots.
 - [ ] Firmware boots on the **bare Pico Plus 2 W** with no peripherals, enters serial-only
@@ -783,7 +786,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - Bluetooth sync uses Qt Bluetooth and the existing PDA Link protocol (`docs/link.md`).
 - Qt is LGPLv3: link it dynamically, record it in `docs/third-party.md` and
   `docs/licensing.md` before shipping.
-- Windows and macOS builds need CI (GitHub Actions; the repo has no remote yet) or
+- Windows and macOS builds need CI (GitHub Actions; this repo has CI since 2026-11-30,
+  the desktop repo has no remote yet) or
   another computer; only Linux builds here. Qt dev packages need a few hundred MB:
   check free disk space first (the project drive had ~1.8 GB free on 2026-11-22).
 - [x] Stable record IDs and change times (§8.4, approved 2026-11-22). (Done 2026-11-24 on
