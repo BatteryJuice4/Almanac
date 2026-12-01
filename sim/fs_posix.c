@@ -18,6 +18,7 @@
 #include <unistd.h>
 #ifdef _WIN32 /* Almanac Desktop's Windows build (MinGW): mkdir takes no mode */
 #include <direct.h>
+#include <windows.h>
 #define mkdir(path, mode) _mkdir(path)
 #endif
 
@@ -328,7 +329,16 @@ int hal_fs_rename(const char *from, const char *to)
     if (rc < 0 || (rc = host_path(to, b, sizeof(b))) < 0) {
         return rc;
     }
+#ifdef _WIN32
+    /* hal.h: rename replaces the target; Windows' rename() refuses an existing one. */
+    if (MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        return 0;
+    }
+    DWORD e = GetLastError();
+    return e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? HAL_FS_ENOENT : HAL_FS_EIO;
+#else
     return rename(a, b) == 0 ? 0 : err_code();
+#endif
 }
 
 int hal_fs_mkdir(const char *path)
