@@ -16,6 +16,10 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef _WIN32 /* Almanac Desktop's Windows build (MinGW): mkdir takes no mode */
+#include <direct.h>
+#define mkdir(path, mode) _mkdir(path)
+#endif
 
 #include "drivers/fat_vol.h"
 #include "fs_posix.h"
