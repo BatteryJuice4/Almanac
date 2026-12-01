@@ -1,22 +1,22 @@
 /*
- * weather — Weather Station: the Environment Sensor module's readings (temperature,
+ * air — Air: the Environment Sensor module's readings (temperature,
  * humidity, pressure with its 3-hour trend, CO2), and a graph of the log over the last day
- * or week. Opens when the module is plugged in (its ID names "weather").
+ * or week. Opens when the module is plugged in (its ID names "air").
  *
  * While open it reads the sensors every ENV_PERIOD_MS and adds a row to the log
- * (PDA/weather.csv, weather_log.h) every LOG_EVERY_MIN minutes. Logging while the app is
+ * (PDA/air.csv, air_log.h) every LOG_EVERY_MIN minutes. Logging while the app is
  * closed, or the device is off, needs a background timer and an RTC wake (Phase 2; see
  * docs/modules.md): not yet.
  *
- * Settings: "weather.f" (1 = Fahrenheit), "weather.inhg" (1 = inches of mercury).
+ * Settings: "air.f" (1 = Fahrenheit), "air.inhg" (1 = inches of mercury).
  */
-#include "apps/weather/weather.h"
+#include "apps/air/air.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #include "apps/icons.h"
-#include "apps/weather/weather_log.h"
+#include "apps/air/air_log.h"
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/envsense.h"
@@ -27,7 +27,7 @@
 #include "ui/form.h"
 #include "pda.h"
 
-#define TAG            "weather"
+#define TAG            "air"
 #define LOG_EVERY_MIN  15
 #define TREND_SECS     (3 * 3600) /* pressure trend over the last 3 hours */
 #define TREND_DHPA     10         /* a change of 1.0 hPa or more is rising / falling */
@@ -60,12 +60,12 @@ static const ui_menu_item_t s_opt_items[] = {{CMD_UNITS_T, "Temperature Units...
                                              {CMD_UNITS_P, "Pressure Units...", 0},
                                              {CMD_CLEAR, "Clear Log...", 0},
                                              {0, NULL, 0},
-                                             {CMD_ABOUT, "About Weather", 0}};
+                                             {CMD_ABOUT, "About Air", 0}};
 static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 5}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {
-    .title = "Weather",
+    .title = "Air",
     .widgets = s_w,
     .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
     .menu = &s_menubar,
@@ -78,7 +78,7 @@ static int64_t s_next_log;    /* local time the next row is due */
 static int s_what = Q_TEMP;
 static bool s_week;
 static bool s_fahrenheit, s_inhg;
-static wlog_row_t *s_rows;    /* the log's end, on the app heap */
+static alog_row_t *s_rows;    /* the log's end, on the app heap */
 static int s_nrows;
 static uint64_t s_opened_ms; /* when the sensors were opened (hal_time_ms) */
 
@@ -113,9 +113,9 @@ static int64_t period(void)
 static void load_log(void)
 {
     if (!s_rows) {
-        s_rows = os_app_alloc(sizeof(wlog_row_t) * MAX_ROWS);
+        s_rows = os_app_alloc(sizeof(alog_row_t) * MAX_ROWS);
     }
-    s_nrows = s_rows && hal_fs_mounted("/sd") ? wlog_load(tz_now() - period(), s_rows, MAX_ROWS)
+    s_nrows = s_rows && hal_fs_mounted("/sd") ? alog_load(tz_now() - period(), s_rows, MAX_ROWS)
                                               : 0;
     if (s_nrows < 0) {
         s_nrows = 0;
@@ -131,7 +131,7 @@ static int trend(void)
     }
     int64_t now = tz_now();
     for (int i = 0; i < s_nrows; i++) {
-        const wlog_row_t *r = &s_rows[i];
+        const alog_row_t *r = &s_rows[i];
         if ((r->has & ENV_HAS_PRESSURE) && r->time >= now - TREND_SECS - 900) {
             if (r->time > now - TREND_SECS + 1800) {
                 return 2; /* the oldest row near 3 hours ago is too recent */
@@ -157,9 +157,9 @@ static void log_if_due(void)
         r.co2_ppm = s_last_co2;
         r.has |= ENV_HAS_CO2;
     }
-    wlog_row_t row;
-    wlog_from_reading(&r, now, &row);
-    int rc = wlog_append(&row);
+    alog_row_t row;
+    alog_from_reading(&r, now, &row);
+    int rc = alog_append(&row);
     if (rc < 0) {
         LOG_W(TAG, "log: %d", rc);
     }
@@ -249,7 +249,7 @@ static void now_draw(ui_widget_t *w)
 }
 
 /* The chosen quantity of a row in the units it is graphed in (tenths), or false. */
-static bool value_of(const wlog_row_t *row, int *out)
+static bool value_of(const alog_row_t *row, int *out)
 {
     switch (s_what) {
     case Q_TEMP:
@@ -393,17 +393,17 @@ static void choose_units(bool temp)
         } else {
             s_inhg = v;
         }
-        cfg_set_int(temp ? "weather.f" : "weather.inhg", v);
+        cfg_set_int(temp ? "air.f" : "air.inhg", v);
         cfg_save();
     }
     ui_form_draw(&s_form);
 }
 
-static void weather_start(void)
+static void air_start(void)
 {
     s_rows = NULL;
-    s_fahrenheit = cfg_get_int("weather.f", 0) != 0;
-    s_inhg = cfg_get_int("weather.inhg", 0) != 0;
+    s_fahrenheit = cfg_get_int("air.f", 0) != 0;
+    s_inhg = cfg_get_int("air.inhg", 0) != 0;
     s_what = Q_TEMP;
     s_week = false;
     s_what_list.sel = 0;
@@ -420,7 +420,7 @@ static void weather_start(void)
     module_changed();
 }
 
-static void weather_stop(void)
+static void air_stop(void)
 {
     if (s_has) {
         env_close();
@@ -428,7 +428,7 @@ static void weather_stop(void)
     s_has = 0;
 }
 
-static void weather_handle(const evt_t *e)
+static void air_handle(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {
         ui_form_draw(&s_form);
@@ -454,14 +454,14 @@ static void weather_handle(const evt_t *e)
             if (ui_alert(UI_ALERT_WARNING, "Clear Log",
                          "Delete every logged reading? This cannot be undone.",
                          "Delete|Cancel") == 0) {
-                wlog_clear();
+                alog_clear();
                 load_log();
             }
             ui_form_draw(&s_form);
         } else if (e->ctl.id == CMD_ABOUT) {
-            ui_alert(UI_ALERT_INFO, "Weather",
+            ui_alert(UI_ALERT_INFO, "Air",
                      "Readings from the Environment Sensor module. While this app is open, a "
-                     "reading is added to PDA/weather.csv on the card every 15 minutes.",
+                     "reading is added to PDA/air.csv on the card every 15 minutes.",
                      "OK");
         }
         break;
@@ -485,12 +485,12 @@ static void weather_handle(const evt_t *e)
     }
 }
 
-const os_app_t weather_app = {
-    .name = "weather",
-    .title = "Weather",
-    .start = weather_start,
-    .handle = weather_handle,
-    .stop = weather_stop,
-    .draw_icon = icon_weather,
+const os_app_t air_app = {
+    .name = "air",
+    .title = "Air",
+    .start = air_start,
+    .handle = air_handle,
+    .stop = air_stop,
+    .draw_icon = icon_air,
     .categories = PDA_CAT_UTILITIES,
 };

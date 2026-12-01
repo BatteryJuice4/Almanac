@@ -58,7 +58,7 @@ Known modules (vendor 0x0001):
 | Product | Name | App | UART |
 |---|---|---|---|
 | 0x0001 | Meshtastic Radio | `mesh` | 115200 |
-| 0x0004 | Environment Sensor | `weather` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
+| 0x0004 | Environment Sensor | `air` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
 
 ## Plugging and unplugging
 

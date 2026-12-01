@@ -109,8 +109,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/worldclock/worldclock.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense_db.c
-    ${PDA_FIRMWARE_DIR}/apps/weather/weather.c
-    ${PDA_FIRMWARE_DIR}/apps/weather/weather_log.c
+    ${PDA_FIRMWARE_DIR}/apps/air/air.c
+    ${PDA_FIRMWARE_DIR}/apps/air/air_log.c
     ${PDA_FIRMWARE_DIR}/os/envsense.c
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/src/sht4x.c
     ${PDA_ROOT_DIR}/third_party/bme280-driver/src/bme280.c

@@ -946,7 +946,7 @@ static script_result_t exp_command(int argc, char **argv)
             m.flags = EXP_FLAG_OPEN;
             m.baud = 0;
             m.max_ma = 210;
-            snprintf(m.app, sizeof(m.app), "weather");
+            snprintf(m.app, sizeof(m.app), "air");
             snprintf(m.name, sizeof(m.name), "Environment Sensor");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
@@ -1352,7 +1352,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     if (strcmp(cmd, "env") == 0 && argc == 3 &&
         (!strcmp(argv[1], "temp") || !strcmp(argv[1], "humidity") ||
          !strcmp(argv[1], "pressure") || !strcmp(argv[1], "co2"))) {
-        /* env temp|humidity|pressure|co2 VALUE: the weather the simulated Environment
+        /* env temp|humidity|pressure|co2 VALUE: the air the simulated Environment
          * Sensor module measures (env_fake.c) */
         sim_env_set(argv[1], strtod(argv[2], NULL));
         return SCRIPT_CONTINUE;

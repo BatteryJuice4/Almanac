@@ -1,4 +1,4 @@
-#include "apps/weather/weather_log.h"
+#include "apps/air/air_log.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,7 +7,7 @@
 #include "hal.h"
 #include "os/dt.h"
 
-#define TAG "weather"
+#define TAG "air"
 #define ROW_BYTES 44 /* a full row with its newline, a little more than the longest seen */
 
 static int32_t tenths(int32_t milli)
@@ -15,7 +15,7 @@ static int32_t tenths(int32_t milli)
     return milli >= 0 ? (milli + 50) / 100 : -((-milli + 50) / 100);
 }
 
-void wlog_from_reading(const env_reading_t *r, int64_t local, wlog_row_t *out)
+void alog_from_reading(const env_reading_t *r, int64_t local, alog_row_t *out)
 {
     memset(out, 0, sizeof(*out));
     out->time = local - local % 60; /* whole minutes: the file keeps no seconds */
@@ -32,7 +32,7 @@ static int put_tenths(char *out, int cap, int v)
     return snprintf(out, (size_t)cap, "%s%d.%d", v < 0 ? "-" : "", abs(v) / 10, abs(v) % 10);
 }
 
-int wlog_format(const wlog_row_t *row, char *out, int cap)
+int alog_format(const alog_row_t *row, char *out, int cap)
 {
     dt_t t;
     dt_from_secs(row->time, &t);
@@ -94,7 +94,7 @@ static bool get_tenths(const char *s, const char *end, int32_t *out)
     return true;
 }
 
-bool wlog_parse(const char *line, wlog_row_t *out)
+bool alog_parse(const char *line, alog_row_t *out)
 {
     memset(out, 0, sizeof(*out));
     int y, mo, d, h, mi, n = 0;
@@ -160,22 +160,22 @@ bool wlog_parse(const char *line, wlog_row_t *out)
     return true;
 }
 
-int wlog_append(const wlog_row_t *row)
+int alog_append(const alog_row_t *row)
 {
-    char line[WLOG_LINE_MAX + 2];
-    bool fresh = !fs_exists(WLOG_PATH);
+    char line[ALOG_LINE_MAX + 2];
+    bool fresh = !fs_exists(ALOG_PATH);
     if (fresh) {
         fs_mkdirs(FS_DATA_DIR);
     }
-    int fd = hal_fs_open(WLOG_PATH, HAL_FS_WRITE | HAL_FS_APPEND);
+    int fd = hal_fs_open(ALOG_PATH, HAL_FS_WRITE | HAL_FS_APPEND);
     if (fd < 0) {
         return fd;
     }
     int rc = 0;
     if (fresh) {
-        rc = hal_fs_write(fd, WLOG_HEADER "\n", (int)sizeof(WLOG_HEADER));
+        rc = hal_fs_write(fd, ALOG_HEADER "\n", (int)sizeof(ALOG_HEADER));
     }
-    int n = wlog_format(row, line, WLOG_LINE_MAX);
+    int n = alog_format(row, line, ALOG_LINE_MAX);
     line[n++] = '\n';
     if (rc >= 0) {
         rc = hal_fs_write(fd, line, n);
@@ -184,14 +184,14 @@ int wlog_append(const wlog_row_t *row)
     return rc < 0 ? rc : rc2 < 0 ? rc2 : 0;
 }
 
-int wlog_load(int64_t since, wlog_row_t *rows, int cap)
+int alog_load(int64_t since, alog_row_t *rows, int cap)
 {
     hal_fs_entry_t st;
-    if (cap <= 0 || hal_fs_stat(WLOG_PATH, &st) < 0) {
+    if (cap <= 0 || hal_fs_stat(ALOG_PATH, &st) < 0) {
         return 0;
     }
     fs_reader_t r;
-    int rc = fs_reader_open(&r, WLOG_PATH);
+    int rc = fs_reader_open(&r, ALOG_PATH);
     if (rc < 0) {
         return rc;
     }
@@ -201,15 +201,15 @@ int wlog_load(int64_t since, wlog_row_t *rows, int cap)
     if (cut) {
         hal_fs_seek(r.fd, st.size - want);
     }
-    char line[WLOG_LINE_MAX + 8];
+    char line[ALOG_LINE_MAX + 8];
     int n = 0;
     while (fs_reader_line(&r, line, sizeof(line)) >= 0) {
         if (cut) {
             cut = false;
             continue;
         }
-        wlog_row_t row;
-        if (!wlog_parse(line, &row) || row.time < since) {
+        alog_row_t row;
+        if (!alog_parse(line, &row) || row.time < since) {
             continue;
         }
         if (n == cap) { /* keep the latest */
@@ -222,8 +222,8 @@ int wlog_load(int64_t since, wlog_row_t *rows, int cap)
     return n;
 }
 
-int wlog_clear(void)
+int alog_clear(void)
 {
-    int rc = hal_fs_remove(WLOG_PATH);
+    int rc = hal_fs_remove(ALOG_PATH);
     return rc == HAL_FS_ENOENT ? 0 : rc;
 }

@@ -326,6 +326,19 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-12-01. Left: a sync test on all three systems by a person (Phase 11's "done when").
 3. **Planned item 2 below:** Date Book and Address read records from the card. **Done
    2026-11-24** in the simulator (untested on hardware).
+4. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
+   ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
+   **next: the camera module + QR codes**, simulator first: a fake camera in the sim
+   that shows test pictures and scripted QR codes; a QR decoder (`os/qr.c`, our own or a
+   permissive library, `docs/third-party.md`); the `ALMANAC:` QR header and what each kind
+   opens (Wi-Fi network, contact, event, memo, app install by link + SHA-256), written
+   up in a new `docs/qr.md` first; a Camera app (photos as JPEG in `PDA/photos/`) and a
+   Photos viewer; the EEPROM flag "power only while its app runs"; Wi-Fi remembering
+   several networks. Then GPS, then the keyboard sled. Hardware: XIAO ESP32S3 Sense
+   (design A in `docs/modules.md`).
+5. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
+   a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
+   2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -568,10 +581,11 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
 - [ ] **Environment Sensor module** (product 0x0004; SHT4x + BME280 + optional SCD41 on
       the expansion I2C; plan adopted by the user 2026-12-01, `docs/decisions.md`): our
       drivers `third_party/{sht4x,bme280,scd4x}-driver` (public repos), `hal_exp_i2c()` /
-      `exp_i2c()`, `os/envsense.c`, the **Weather** app (`apps/weather`: readings, pressure
-      trend, CO2, day/week graph, `PDA/weather.csv` every 15 min while open), sim module
-      `sim/env_fake.c` (`exp insert env|env-basic`, `env temp ...`), `tests/ui/weather.txt`,
-      `tests/unit/test_{weather,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
+      `exp_i2c()`, `os/envsense.c`, the **Air** app (`apps/air`: readings, pressure
+      trend, CO2, day/week graph, `PDA/air.csv` every 15 min while open; renamed from
+      Weather, which is kept for the forecast app: Current focus item 5), sim module
+      `sim/env_fake.c` (`exp insert env|env-basic`, `env temp ...`), `tests/ui/air.txt`,
+      `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
 - [ ] GPS, camera + QR (next), keyboard sled (later). **Module ideas** (2026-12-01, plan

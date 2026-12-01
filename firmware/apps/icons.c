@@ -361,10 +361,10 @@ void icon_reader(int x, int y, bool sel)
     ui_fb_set_pixel(x + 24, y + 29, p);
 }
 
-void icon_weather(int x, int y, bool sel)
+void icon_air(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK), r = ink(sel, UI_RED), b = ink(sel, UI_BLUE);
-    /* A thermometer (tube, bulb, the column, three ticks) and a cloud beside it. */
+    /* A thermometer (tube, bulb, the column, three ticks). */
     int tx = x + 7;
     ui_fb_vline(tx, y + 4, 18, k);           /* tube sides */
     ui_fb_vline(tx + 5, y + 4, 18, k);
@@ -375,10 +375,12 @@ void icon_weather(int x, int y, bool sel)
     for (int i = 0; i < 3; i++) {
         ui_fb_hline(tx + 7, y + 7 + i * 5, 3, k); /* ticks */
     }
-    /* Cloud: three bumps on a flat base. */
-    int cx = x + 18, cy = y + 13;
-    ui_fill_circle(cx + 3, cy + 3, 3, b);
-    ui_fill_circle(cx + 7, cy, 4, b);
-    ui_fill_circle(cx + 11, cy + 3, 3, b);
-    ui_fb_fill_rect(cx + 3, cy + 3, 9, 4, b);
+    /* Air: three wavy lines beside it. */
+    static const int8_t wave[12] = {0, 0, -1, -1, -1, 0, 0, 0, 1, 1, 1, 0};
+    for (int row = 0; row < 3; row++) {
+        for (int i = 0; i < 12; i++) {
+            ui_fb_set_pixel(x + 18 + i, y + 9 + row * 6 + wave[(i + row * 3) % 12], b);
+            ui_fb_set_pixel(x + 18 + i, y + 10 + row * 6 + wave[(i + row * 3) % 12], b);
+        }
+    }
 }

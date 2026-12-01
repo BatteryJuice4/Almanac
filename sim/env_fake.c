@@ -7,7 +7,7 @@
  *   SCD41 at 0x62   16-bit commands; periodic mode with a result each 5 s of simulated
  *                   time; data-ready; power down / wake up
  *
- * Scripts set the weather with `env temp|humidity|pressure|co2 VALUE` and plug the module
+ * Scripts set the readings with `env temp|humidity|pressure|co2 VALUE` and plug the module
  * in with `exp insert env` (or `env-basic`: no CO2 sensor).
  */
 #include "env_fake.h"

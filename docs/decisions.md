@@ -1492,7 +1492,7 @@ detail (a `docs/qr.md`, the package format) before it is built.
 
 Built now, in the simulator (untested on hardware):
 
-- **Environment Sensor module**, vendor 0x0001 product **0x0004**, app `weather`, flags
+- **Environment Sensor module**, vendor 0x0001 product **0x0004**, app `air`, flags
   "open its app"; no UART. Chips on the expansion I2C: Sensirion **SHT4x** (0x44),
   Bosch **BME280** (0x76, SDO low), Sensirion **SCD41** (0x62, optional). Our own MIT
   drivers, each its own public repo and submodule (`sht4x-driver`, `bme280-driver`,
@@ -1501,11 +1501,11 @@ Built now, in the simulator (untested on hardware):
 - **HAL:** `hal_exp_i2c()` (a module's chips on the shared main bus) and `hal_delay_us()`
   (short waits a chip needs); `exp_i2c()` refuses the PDA's own addresses (0x34, 0x48,
   0x50, 0x51).
-- **Weather Station** app (`apps/weather`): readings, the 3-hour pressure trend, CO2 with
+- **Air** app (`apps/air`; first called Weather Station, renamed the same day, below): readings, the 3-hour pressure trend, CO2 with
   a word (fresh < 800 ppm, fair < 1200, stuffy), a graph of the last day or week.
-- **File:** `PDA/weather.csv` on the card, `time,temp_c,humidity_pct,pressure_hpa,co2_ppm`,
+- **File:** `PDA/air.csv` on the card, `time,temp_c,humidity_pct,pressure_hpa,co2_ppm`,
   local time to the minute, empty fields for what was not measured; one row each 15
-  minutes **while the app is open** (`apps/weather/weather_log.h`).
+  minutes **while the app is open** (`apps/air/air_log.h`).
 - **Power:** the SCD41 measures only while the app is open (about 15 mA, peaks to 205 mA)
   and is powered down when it closes. Its sleep current is not in the datasheet: measure
   it with the module (§3 rule 7) before the module ships; if it is too high, gate the
@@ -1514,3 +1514,14 @@ Built now, in the simulator (untested on hardware):
 Not yet: logging while the app is closed or the device is off (needs an OS background
 timer and an RTC wake, Phase 2), a module schematic, the "power only while its app runs"
 EEPROM flag (with the camera module, which needs it), and the module API for Lua apps.
+
+## 2026-12-01 — The sensor module's app is "Air"; a Weather app with forecasts later (user)
+
+The Environment Sensor's app was renamed from Weather to **Air** (app id `air`, the
+module's ID EEPROM names `air`, log `PDA/air.csv`, settings `air.f` / `air.inhg`), so
+that **Weather** is free for a later app that shows the current weather and the forecast
+from a web service over Wi-Fi. That app is planned, not started; when it starts, decide
+the service (its terms, price, attribution and whether it needs a key go in
+`docs/licensing.md`, as for any network service), HTTPS on the device (lwIP + mbedTLS,
+memory in PSRAM) and the location (a city chosen by the user, or GPS when that module
+exists). It may also show the Air module's indoor readings when the module is in.

@@ -1,7 +1,7 @@
 # Expansion module ideas (plan, 2026-12-01)
 
 > **Adopted by the user 2026-12-01** (`docs/decisions.md`). Module 3, the Environment
-> Sensor, is built in the simulator (Weather Station app, product 0x0004); the camera
+> Sensor, is built in the simulator (the **Air** app, product 0x0004); the camera
 > is next.
 
 A list of modules that could be made for the expansion connector (`docs/expansion.md`),
@@ -36,7 +36,7 @@ the raw battery (VBAT). Two consequences shape every design below:
 |---|---|---|---|---|---|---|
 | 1 | **Camera + QR scanner** | Seeed XIAO ESP32S3 Sense (camera, mic) | UART, fast | Camera, Photos; a QR service used by Wi-Fi, Address, Date Book, To Do, Memo, app install | $15–20 | Large |
 | 2 | GPS | u-blox MAX-M10S or Quectel L76K | UART (NMEA) | GPS (position, track log); set the clock; a location call for apps | $8–20 | Medium |
-| 3 | Environment sensors | Sensirion SHT40, Bosch BME280, optional Sensirion SCD41 (CO₂) | I2C | Weather Station (readings, graphs, CSV log) | $5 (+$25 with CO₂) | Small |
+| 3 | Environment sensors | Sensirion SHT40, Bosch BME280, optional Sensirion SCD41 (CO₂) | I2C | Air (readings, graphs, CSV log) | $5 (+$25 with CO₂) | Small |
 | 4 | Keyboard sled | Small key matrix + a tiny MCU (e.g. WCH CH32V003) | UART or I2C | None: keys go to every app, like the Bluetooth keyboard | $10–20 + case | Medium (mechanical) |
 | 5 | Voice recorder / audio | The camera module's mic, or an ESP32-S3 + I²S mic + MAX98357A amp | UART | Voice Memo (WAV on the card); later a Music player | $0 extra / $10–15 | Medium |
 | 6 | Thermal camera | Melexis MLX90640 (32 × 24) or MLX90641 (16 × 12) + small MCU | UART | Thermal (live picture, hottest spot, save) | $35–70 | Medium |
@@ -249,7 +249,8 @@ the Date Book.
 | Bosch BME280 | 0x76 | Pressure (and temperature/humidity) (~$3–5) |
 | Sensirion SCD41 (optional) | 0x62 | True CO₂ (~$25–30; peaks of ~200 mA while measuring *(check)*) |
 
-All on I2C with no MCU, addresses clear of the PDA's. App: **Weather Station**: the
+All on I2C with no MCU, addresses clear of the PDA's. App: **Air** (named so the name Weather stays free for a forecast app
+that reads a web service, planned): the
 readings, a pressure trend (rain coming?), graphs over a day or a week, and a CSV log in
 `PDA/` as Expenses does. A good **first new module**: small, cheap, and it exercises the
 module API with no protocol to write.
