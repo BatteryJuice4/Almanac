@@ -1,5 +1,9 @@
 # Expansion module ideas (plan, 2026-12-01)
 
+> **Adopted by the user 2026-12-01** (`docs/decisions.md`). Module 3, the Environment
+> Sensor, is built in the simulator (Weather Station app, product 0x0004); the camera
+> is next.
+
 A list of modules that could be made for the expansion connector (`docs/expansion.md`),
 with the parts each needs, the apps and OS work it needs to be useful, and the decisions
 to make first. Nothing here is decided yet: it is a menu to choose from. The Meshtastic

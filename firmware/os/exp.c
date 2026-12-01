@@ -158,6 +158,24 @@ static void unplugged(void)
     }
 }
 
+/* Addresses on the shared main bus that modules must not use (firmware/board/pins.h
+ * I2C_ADDR_*, docs/expansion.md): the TCA8418 keypad, the TSC2007 touch controller, the
+ * module's own ID EEPROM and the RV-3032 clock. */
+static const uint8_t s_reserved[] = {0x34, 0x48, 0x50, 0x51};
+
+int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    if (s_state != EXP_READY || addr > 0x7F) {
+        return -1;
+    }
+    for (unsigned i = 0; i < sizeof(s_reserved); i++) {
+        if (addr == s_reserved[i]) {
+            return -1;
+        }
+    }
+    return hal_exp_i2c(addr, tx, ntx, rx, nrx);
+}
+
 void exp_init(void)
 {
     hal_exp_power(false);

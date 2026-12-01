@@ -17,6 +17,7 @@
 
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
+#include "env_fake.h"
 #include "irda_fake.h"
 #include "nfc_fake.h"
 #include "os/ndef.h"
@@ -932,13 +933,21 @@ static script_result_t exp_command(int argc, char **argv)
                           .name = "Meshtastic Radio"};
         uint8_t img[HAL_EXP_ID_SIZE];
         const char *what = argv[1];
+        bool env = !strcmp(what, "env") || !strcmp(what, "env-basic");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
             m.flags = EXP_FLAG_OPEN;
             m.baud = 0;
+            snprintf(m.app, sizeof(m.app), "geiger");
+            snprintf(m.name, sizeof(m.name), "Geiger Counter");
+        } else if (env) { /* the Environment Sensor (env_fake.c); env-basic: no CO2 */
+            m.product = EXP_PRODUCT_ENV;
+            m.flags = EXP_FLAG_OPEN;
+            m.baud = 0;
+            m.max_ma = 210;
             snprintf(m.app, sizeof(m.app), "weather");
-            snprintf(m.name, sizeof(m.name), "Weather Sensor");
+            snprintf(m.name, sizeof(m.name), "Environment Sensor");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -951,10 +960,12 @@ static script_result_t exp_command(int argc, char **argv)
             img[40] ^= 0x20;
         }
         sim_mesh_plugged(!strcmp(what, "mesh"));
+        sim_env_plugged(env, !strcmp(what, "env"));
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
     if (argc == 1 && !strcmp(sub, "remove")) {
+        sim_env_plugged(false, false);
         sim_exp_remove();
         return SCRIPT_POSTED;
     }
@@ -1337,6 +1348,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "exp") == 0 && argc >= 2) {
         return exp_command(argc - 1, argv + 1);
+    }
+    if (strcmp(cmd, "env") == 0 && argc == 3 &&
+        (!strcmp(argv[1], "temp") || !strcmp(argv[1], "humidity") ||
+         !strcmp(argv[1], "pressure") || !strcmp(argv[1], "co2"))) {
+        /* env temp|humidity|pressure|co2 VALUE: the weather the simulated Environment
+         * Sensor module measures (env_fake.c) */
+        sim_env_set(argv[1], strtod(argv[2], NULL));
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "phone") == 0 && argc >= 2) {
         return phone_command(argc - 1, argv + 1);

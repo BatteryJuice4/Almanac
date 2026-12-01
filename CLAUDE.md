@@ -565,8 +565,17 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `PDA/mesh/messages.jsonl`, alerts, nodes), client `apps/mesh`, fake module
       `sim/mesh_fake.c`, `tests/ui/mesh.txt`, `tests/unit/test_mesh.c`. The module's
       bridge firmware is still to be written (`modules/meshtastic/`), on another computer.)
-- [ ] GPS, environmental sensor, keyboard sled (later). **Module ideas** (2026-12-01,
-      plan only, nothing chosen): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
+- [ ] **Environment Sensor module** (product 0x0004; SHT4x + BME280 + optional SCD41 on
+      the expansion I2C; plan adopted by the user 2026-12-01, `docs/decisions.md`): our
+      drivers `third_party/{sht4x,bme280,scd4x}-driver` (public repos), `hal_exp_i2c()` /
+      `exp_i2c()`, `os/envsense.c`, the **Weather** app (`apps/weather`: readings, pressure
+      trend, CO2, day/week graph, `PDA/weather.csv` every 15 min while open), sim module
+      `sim/env_fake.c` (`exp insert env|env-basic`, `env temp ...`), `tests/ui/weather.txt`,
+      `tests/unit/test_{weather,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
+      the module's schematic, logging while closed (needs an OS background timer + RTC
+      wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
+- [ ] GPS, camera + QR (next), keyboard sled (later). **Module ideas** (2026-12-01, plan
+      adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
       Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),
       GPS, environment sensors, keyboard sled, audio, thermal camera, fingerprint, maker,
       cellular; with the shared OS work and the decisions to ask about first.

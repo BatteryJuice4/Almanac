@@ -24,6 +24,7 @@
 #include "nfc_fake.h"
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
+#include "env_fake.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -173,6 +174,12 @@ uint64_t hal_time_ms(void)
         return s_virtual_ms;
     }
     return g_front->ticks_ms();
+}
+
+/* The simulated chips answer at once: nothing to wait for. */
+void hal_delay_us(unsigned us)
+{
+    (void)us;
 }
 
 void sim_advance_time(uint32_t ms)
@@ -751,6 +758,11 @@ int hal_exp_uart_read(uint8_t *buf, int cap)
         s_exp_uart_posted = false;
     }
     return n;
+}
+
+int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    return s_exp_pwr ? sim_env_i2c(addr, tx, ntx, rx, nrx) : -1; /* env_fake.c */
 }
 
 void sim_exp_insert(const uint8_t *id, bool readable)

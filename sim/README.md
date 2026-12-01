@@ -122,7 +122,8 @@ of earlier input.
 | `mesh resend` / `mesh garbage` | The module repeats its unanswered texts / line noise and a broken frame on the UART |
 | `mesh acks ok\|none\|fail` | The delivery report the module gives for later direct messages |
 | `mesh silent on\|off` | The module stops (or starts) answering HELLO and GET_NODES |
-| `exp insert mesh\|noapp\|blank\|damaged\|silent` | Plug in an expansion module: the Meshtastic radio, a module whose app is not installed, a blank EEPROM, one with a wrong CRC, or one whose EEPROM does not answer (`docs/expansion.md`) |
+| `exp insert mesh\|env\|env-basic\|noapp\|blank\|damaged\|silent` | Plug in an expansion module: the Meshtastic radio, the Environment Sensor (`sim/env_fake.c`; `env-basic`: without its CO2 sensor), a module whose app is not installed, a blank EEPROM, one with a wrong CRC, or one whose EEPROM does not answer (`docs/expansion.md`) |
+| `env temp\|humidity\|pressure\|co2 VALUE` | The weather the simulated Environment Sensor measures (°C, %, hPa, ppm; default 21.5, 45, 1013.2, 650) |
 | `exp remove` / `exp int` | Take the module out / it pulls EXP_INT |
 | `exp state none\|unknown\|ready` / `exp power on\|off` | Fail unless the module is in that state / EXP_3V3 is on or off |
 | `card remove` / `card insert` | Pull out or put back the simulated microSD card (folder mode only) |

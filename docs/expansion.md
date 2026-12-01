@@ -12,7 +12,7 @@ for more are in `docs/modules.md`.
 | GND | | at least two pins |
 | VBAT | battery | unswitched, for modules with their own regulator; the module must draw nothing from it while EXP_3V3 is off |
 | EXP_3V3 | load switch, enable on a TCA8418 GPIO | off unless a module is in and identified; current limit per the load switch |
-| I2C SDA / SCL | GP4 / GP5 (the main I2C bus) | the ID EEPROM at 0x50; modules may add devices that do not clash with the PDA's own |
+| I2C SDA / SCL | GP4 / GP5 (the main I2C bus) | the ID EEPROM at 0x50; modules may add devices that do not clash with the PDA's own (0x34, 0x48, 0x51: `exp_i2c()` refuses them) |
 | SPI SCK / MOSI / MISO | GP18 / GP19 / GP16 (shared with the microSD card, spi0) | |
 | EXP_CS | GP6 | the module's SPI chip select (active low) |
 | UART TX / RX | GP0 / GP1 (uart0) | PDA TX → module RX; 3.3 V levels |
@@ -58,6 +58,7 @@ Known modules (vendor 0x0001):
 | Product | Name | App | UART |
 |---|---|---|---|
 | 0x0001 | Meshtastic Radio | `mesh` | 115200 |
+| 0x0004 | Environment Sensor | `weather` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
 
 ## Plugging and unplugging
 

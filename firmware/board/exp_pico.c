@@ -120,6 +120,14 @@ int hal_exp_read_id(uint8_t *buf, int len)
     return board_i2c_xfer(I2C_ADDR_ID_EEPROM, &addr, 1, buf, (size_t)n) == 0 ? n : -1;
 }
 
+int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    if (!s_powered || ntx < 0 || nrx < 0) {
+        return -1;
+    }
+    return board_i2c_xfer(addr, tx, (size_t)ntx, rx, (size_t)nrx) == 0 ? 0 : -1;
+}
+
 /* ---- UART ------------------------------------------------------------------------------ */
 
 static void uart_irq(void)

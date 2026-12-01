@@ -25,6 +25,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_VENDOR_PICO_PDA 0x0001
 #define EXP_VENDOR_TEST     0xFFFF
 #define EXP_PRODUCT_MESH    0x0001
+#define EXP_PRODUCT_ENV     0x0004 /* Environment Sensor (os/envsense.h) */
 
 typedef struct {
     uint8_t flags;
@@ -50,6 +51,10 @@ typedef enum {
 void exp_init(void); /* at boot: a module may already be in */
 exp_state_t exp_state(void);
 const exp_module_t *exp_module(void); /* NULL unless EXP_READY */
+
+/* One I2C transaction with a chip on the ready module (hal_exp_i2c). Refuses the PDA's own
+ * addresses on the shared bus and the module's ID EEPROM. Returns 0, or < 0. */
+int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx);
 
 /* The OS passes EVT_EXP here first; true if it was used up (not for the app). */
 bool exp_handle(const evt_t *e);

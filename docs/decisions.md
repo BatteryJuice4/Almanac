@@ -1480,3 +1480,37 @@ Native code is not sandboxed: a native app can crash the device (the watchdog re
 it). The launcher says so nowhere yet; the docs do. `pda.h` has no floating-point or
 variadic functions, so the RP2350 SDK's soft-float calling convention and Rust's
 hard-float one agree on every call.
+
+## 2026-12-01 — Expansion module plan adopted; the Environment Sensor module first (user)
+
+The user approved the plan in `docs/modules.md` ("go with that"): its module list, the
+suggested order (environment sensors, then the camera with QR codes, then GPS, then the
+keyboard sled) and its recommendations, including for the camera: the Seeed XIAO ESP32S3
+Sense design, photos as JPEG in `PDA/photos/`, the `ALMANAC:` QR header, app installs by
+link + SHA-256, and a single-file app package. Each of those is still written down in
+detail (a `docs/qr.md`, the package format) before it is built.
+
+Built now, in the simulator (untested on hardware):
+
+- **Environment Sensor module**, vendor 0x0001 product **0x0004**, app `weather`, flags
+  "open its app"; no UART. Chips on the expansion I2C: Sensirion **SHT4x** (0x44),
+  Bosch **BME280** (0x76, SDO low), Sensirion **SCD41** (0x62, optional). Our own MIT
+  drivers, each its own public repo and submodule (`sht4x-driver`, `bme280-driver`,
+  `scd4x-driver`), written from the datasheets (SHT4x v6.4, BME280 DS001 rev 1.24,
+  SCD4x v1.7; copies in `~/Documents/Almanac/datasheets/`, not committed).
+- **HAL:** `hal_exp_i2c()` (a module's chips on the shared main bus) and `hal_delay_us()`
+  (short waits a chip needs); `exp_i2c()` refuses the PDA's own addresses (0x34, 0x48,
+  0x50, 0x51).
+- **Weather Station** app (`apps/weather`): readings, the 3-hour pressure trend, CO2 with
+  a word (fresh < 800 ppm, fair < 1200, stuffy), a graph of the last day or week.
+- **File:** `PDA/weather.csv` on the card, `time,temp_c,humidity_pct,pressure_hpa,co2_ppm`,
+  local time to the minute, empty fields for what was not measured; one row each 15
+  minutes **while the app is open** (`apps/weather/weather_log.h`).
+- **Power:** the SCD41 measures only while the app is open (about 15 mA, peaks to 205 mA)
+  and is powered down when it closes. Its sleep current is not in the datasheet: measure
+  it with the module (§3 rule 7) before the module ships; if it is too high, gate the
+  SCD41 with a load switch on EXP_GPIO.
+
+Not yet: logging while the app is closed or the device is off (needs an OS background
+timer and an RTC wake, Phase 2), a module schematic, the "power only while its app runs"
+EEPROM flag (with the camera module, which needs it), and the module API for Lua apps.

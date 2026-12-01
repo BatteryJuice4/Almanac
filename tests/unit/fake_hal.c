@@ -43,6 +43,10 @@ uint64_t hal_time_ms(void)
 {
     return g_fake_time_ms;
 }
+void hal_delay_us(unsigned us)
+{
+    (void)us;
+}
 #ifndef PDA_HOST_REAL
 void *hal_app_heap(size_t *size)
 {
@@ -334,6 +338,15 @@ int hal_exp_uart_read(uint8_t *buf, int cap)
     (void)buf;
     (void)cap;
     return 0;
+}
+int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    (void)addr;
+    (void)tx;
+    (void)ntx;
+    (void)rx;
+    (void)nrx;
+    return -1;
 }
 
 bool hal_power_can_off(void)

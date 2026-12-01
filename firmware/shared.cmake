@@ -109,6 +109,12 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/worldclock/worldclock.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense_db.c
+    ${PDA_FIRMWARE_DIR}/apps/weather/weather.c
+    ${PDA_FIRMWARE_DIR}/apps/weather/weather_log.c
+    ${PDA_FIRMWARE_DIR}/os/envsense.c
+    ${PDA_ROOT_DIR}/third_party/sht4x-driver/src/sht4x.c
+    ${PDA_ROOT_DIR}/third_party/bme280-driver/src/bme280.c
+    ${PDA_ROOT_DIR}/third_party/scd4x-driver/src/scd4x.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader_text.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
@@ -138,6 +144,9 @@ set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_ROOT_DIR}/third_party/fatfs
     ${PDA_ROOT_DIR}/third_party/lua
     ${PDA_ROOT_DIR}/sdk/include        # pda.h
+    ${PDA_ROOT_DIR}/third_party/sht4x-driver/include   # the Environment Sensor module
+    ${PDA_ROOT_DIR}/third_party/bme280-driver/include
+    ${PDA_ROOT_DIR}/third_party/scd4x-driver/include
 )
 
 # Third-party FatFs: built as shipped, without our warning flags.

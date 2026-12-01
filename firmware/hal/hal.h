@@ -82,6 +82,9 @@ bool hal_touch_set_cal(const int32_t raw[6], const int32_t px[6]);
 
 /* Monotonic milliseconds since boot. */
 uint64_t hal_time_ms(void);
+/* Waits at least `us` microseconds, for the short gaps a chip needs between a command and
+ * its answer (at most a few ms; anything longer uses a timer). */
+void hal_delay_us(unsigned us);
 
 /* Wall-clock time, seconds since 1970-01-01 00:00:00 UTC (os/tz.c gives local time). */
 int64_t hal_rtc_get(void);
@@ -389,6 +392,11 @@ bool hal_exp_uart_open(uint32_t baud);
 void hal_exp_uart_close(void);
 int hal_exp_uart_write(const uint8_t *data, int len);
 int hal_exp_uart_read(uint8_t *buf, int cap);
+/* One I2C transaction with a chip on the module, on the main bus it shares with the PDA's
+ * own chips: write tx[0..ntx) if ntx > 0, then read rx[0..nrx) if nrx > 0, then STOP (the
+ * xfer of our chip drivers). Only while powered; os/exp.c refuses the PDA's own addresses.
+ * Returns 0, or < 0 (no answer, NACK). */
+int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx);
 
 /* ---- Bluetooth (Low Energy) ------------------------------------------------------------ */
 /*

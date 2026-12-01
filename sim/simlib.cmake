@@ -17,6 +17,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/png_io.c
     ${PDA_SIMLIB_DIR}/fs_posix.c
     ${PDA_SIMLIB_DIR}/mesh_fake.c
+    ${PDA_SIMLIB_DIR}/env_fake.c
     ${PDA_SIMLIB_DIR}/nfc_fake.c
     ${PDA_SIMLIB_DIR}/irda_fake.c
 )

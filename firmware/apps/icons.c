@@ -360,3 +360,25 @@ void icon_reader(int x, int y, bool sel)
     ui_fb_vline(x + 25, y + 6, 23, m);
     ui_fb_set_pixel(x + 24, y + 29, p);
 }
+
+void icon_weather(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), r = ink(sel, UI_RED), b = ink(sel, UI_BLUE);
+    /* A thermometer (tube, bulb, the column, three ticks) and a cloud beside it. */
+    int tx = x + 7;
+    ui_fb_vline(tx, y + 4, 18, k);           /* tube sides */
+    ui_fb_vline(tx + 5, y + 4, 18, k);
+    ui_fb_hline(tx + 1, y + 3, 4, k);        /* rounded top */
+    ui_fill_circle(tx + 2, y + 25, 5, k);    /* bulb outline */
+    ui_fill_circle(tx + 2, y + 25, 3, r);
+    ui_fb_fill_rect(tx + 2, y + 10, 2, 14, r); /* the column */
+    for (int i = 0; i < 3; i++) {
+        ui_fb_hline(tx + 7, y + 7 + i * 5, 3, k); /* ticks */
+    }
+    /* Cloud: three bumps on a flat base. */
+    int cx = x + 18, cy = y + 13;
+    ui_fill_circle(cx + 3, cy + 3, 3, b);
+    ui_fill_circle(cx + 7, cy, 4, b);
+    ui_fill_circle(cx + 11, cy + 3, 3, b);
+    ui_fb_fill_rect(cx + 3, cy + 3, 9, 4, b);
+}

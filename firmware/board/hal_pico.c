@@ -42,6 +42,15 @@ uint64_t hal_time_ms(void)
     return time_us_64() / 1000;
 }
 
+void hal_delay_us(unsigned us)
+{
+    if (us >= 2000 && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+        vTaskDelay(pdMS_TO_TICKS((us + 999) / 1000)); /* let other tasks run */
+    } else {
+        busy_wait_us_32(us);
+    }
+}
+
 /* ---- App memory ------------------------------------------------------------------------ */
 
 /*
