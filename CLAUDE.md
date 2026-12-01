@@ -565,7 +565,11 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `PDA/mesh/messages.jsonl`, alerts, nodes), client `apps/mesh`, fake module
       `sim/mesh_fake.c`, `tests/ui/mesh.txt`, `tests/unit/test_mesh.c`. The module's
       bridge firmware is still to be written (`modules/meshtastic/`), on another computer.)
-- [ ] GPS, environmental sensor, keyboard sled (later).
+- [ ] GPS, environmental sensor, keyboard sled (later). **Module ideas** (2026-12-01,
+      plan only, nothing chosen): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
+      Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),
+      GPS, environment sensors, keyboard sled, audio, thermal camera, fingerprint, maker,
+      cellular; with the shared OS work and the decisions to ask about first.
 - **Done when:** plugging in the Meshtastic module launches the client; messages send and
   receive; unplugging is handled gracefully.
 

@@ -2,7 +2,8 @@
 
 A module plugs into the expansion connector on the back of the Almanac (in the spirit of
 Springboard). The PDA powers it, reads its ID EEPROM, and opens the app that goes with it.
-The first module is the Meshtastic radio (`docs/meshtastic.md`, later in Phase 8).
+The first module is the Meshtastic radio (`docs/meshtastic.md`, later in Phase 8); ideas
+for more are in `docs/modules.md`.
 
 ## Connector signals
 
