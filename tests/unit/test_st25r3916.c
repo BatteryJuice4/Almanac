@@ -809,8 +809,19 @@ int main(void)
         CHECK_EQ(ackbits, 4);
         CHECK_EQ(ack[0] & 0x0F, 0x0A);
         g_ack_next = false;
+        CHECK(!(g_rega[ST25R_REG_AUX] & ST25R_AUXDEF_NO_CRC_RX)); /* sent with CRC: checked */
     }
     g_card_present = true;
+
+    /* ---- the receiver checks a CRC only when one was sent and the answer has one ---- */
+    {
+        uint8_t r[8];
+        st25r3916_transceive(&d, sel, 16, ST25R_TX_ANTICOL, r, sizeof(r), NULL, 20);
+        CHECK(g_rega[ST25R_REG_AUX] & ST25R_AUXDEF_NO_CRC_RX); /* no CRC sent: none checked */
+        uint8_t auth[2] = {0x60, 0x04};
+        st25r3916_transceive(&d, auth, 16, ST25R_TX_CRC | ST25R_RX_NO_CRC, r, sizeof(r), NULL, 20);
+        CHECK(g_rega[ST25R_REG_AUX] & ST25R_AUXDEF_NO_CRC_RX); /* MIFARE's AUTH: bare nonce */
+    }
 
     /* ================= Several cards: anticollision resolution ================= */
 

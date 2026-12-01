@@ -448,7 +448,11 @@ when "Wake on NFC tap" is on, `nfc_pico_sleep_prepare`); `hal_power_off` /
 `hal_power_can_off()` true once those are set up; stopping the power task's battery
 reads and the wheel task's 4 Hz reads before sleeping; the light off, the display's
 EXTCOMIN (RTC CLKOUT) kept running while the screen shows; when "off" (screen blanked)
-the panel and its 5 V boost (GP30) off too, saving ≈ 90–100 µA. First tests on the bare board: wake from BOOTSEL and
+the panel and its 5 V boost (GP30) off too, saving ≈ 90–100 µA. **Wake on NFC tap** (review,
+2026-11-30): waking from Pstate reboots through `main()`, and the boot probe
+(`nfc_pico_probe`) power-cycles the chip and `s_wake` is not persistent, so the tap that
+woke it is lost: keep the wake state in `__persistent_data` and read the chip's wake-up
+cause before the probe cuts its power. First tests on the bare board: wake from BOOTSEL and
 the always-on timer, retained-RAM check, wake time < 100 ms.
 - [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.
 - [ ] Power gating for SD, IR, RM2, expansion.

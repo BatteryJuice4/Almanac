@@ -162,6 +162,13 @@ degrade gracefully, never hang (CLAUDE.md §5a).
   after every byte (this is what `os/mifare.c` relies on). **Verify** that the chip has a
   "no parity / transparent" mode that passes our parity bits through unchanged — this is
   the single most important thing to confirm for MIFARE Classic to work on hardware.
+  The HAL's RAW buffers hold **one bit per byte** (as `os/mifare.c` builds them);
+  `board/nfc_pico.c` packs them for the FIFO (first bit = bit 0) and unpacks the answer,
+  whose parity bits arrive in the stream with `no_rx_par` (2026-11-30, from a review).
+- **CRC on receive:** the chip checks a received CRC unless the Auxiliary definition
+  register's `no_crc_rx` is set; the driver sets it for every frame sent without a CRC,
+  and for `ST25R_RX_NO_CRC` (`HAL_NFC_NO_RX_CRC`): MIFARE Classic's AUTH goes with a CRC
+  but is answered by a bare 4-byte nonce. **Verify** both on a real Classic card.
 - **A transceive** (`hal_nfc_transceive`): load the TX bytes into the FIFO, set the bit
   count and the CRC/parity mode, issue the "transmit with/without CRC" direct command,
   wait (on IRQ) for transmit-done then receive-done or a timeout, read the RX bit count and

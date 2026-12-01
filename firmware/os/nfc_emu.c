@@ -43,10 +43,14 @@ void nfc_emu_target(const nfc_tag_t *tag, hal_nfc_target_t *out)
     if (tag->kind == NFC_K_T4) {
         out->sak |= 0x20; /* ISO-DEP */
     }
-    if (out->uid_len != 4 && out->uid_len != 7 && out->uid_len != 10) {
+    if (out->uid_len != 4 && out->uid_len != 7) {
+        /* The reader chip acts as a tag with a 4- or 7-byte UID only (a 10-byte, triple
+         * size one included): a 7-byte random ID, and the ATQA saying so. */
         out->uid_len = 7;
         memset(out->uid, 0, sizeof(out->uid));
         out->uid[0] = 0x08; /* "random ID" range */
+        /* ATQA's UID size bits: double. */
+        out->atqa[0] = (uint8_t)((out->atqa[0] & 0x3F) | 0x40);
     }
 }
 

@@ -234,10 +234,13 @@ uint8_t *hal_irda_buffer(void);
  * their CRC when HAL_NFC_CRC is given (the HAL adds and checks it). Bit counts allow the
  * short frames some tags use (a 4-bit ACK). HAL_NFC_RAW: no parity is added or checked;
  * the caller's bits include a parity bit after every 8 data bits (MIFARE Classic's
- * encrypted parity).
+ * encrypted parity), and tx and rx hold ONE BIT PER BYTE (0 or 1, in the order sent), so
+ * rx_cap counts bits. HAL_NFC_NO_RX_CRC (with HAL_NFC_CRC): the frame goes with a CRC but
+ * the answer has none, so none is checked or taken off (MIFARE Classic's AUTH, answered
+ * by a bare 4-byte nonce).
  */
 enum { HAL_NFC_A = 1, HAL_NFC_B = 2, HAL_NFC_F = 4, HAL_NFC_V = 8 };
-enum { HAL_NFC_CRC = 1, HAL_NFC_RAW = 2 };
+enum { HAL_NFC_CRC = 1, HAL_NFC_RAW = 2, HAL_NFC_NO_RX_CRC = 4 };
 enum {
     HAL_NFC_E_TIMEOUT = -1, /* no answer (no tag, or it did not reply) */
     HAL_NFC_E_CRC = -2,     /* an answer with a bad CRC or parity */
@@ -279,6 +282,7 @@ int hal_nfc_transceive(const uint8_t *tx, int tx_bits, uint8_t *rx, int rx_cap, 
  */
 typedef int (*hal_nfc_responder_t)(void *ctx, const uint8_t *rx, int rx_bits, uint8_t *tx,
                                    int tx_cap, unsigned *flags);
+/* `as` must have a 4- or 7-byte UID (nfc_emu_target() makes one); false otherwise. */
 bool hal_nfc_listen(const hal_nfc_target_t *as, hal_nfc_responder_t fn, void *ctx);
 
 /* Field off, listening stopped, chip powered down (or left in wake-up mode at power off

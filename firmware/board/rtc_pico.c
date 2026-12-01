@@ -7,7 +7,10 @@
  *
  * Reading: the chip is read at boot, after hal_rtc_set and then once a minute; in between
  * the time is the last reading plus the microsecond timer, so hal_rtc_get costs no I2C.
- * The hundredths register makes a reading good to ~10 ms.
+ * The hundredths register makes a reading good to ~10 ms. A chip that answers but holds
+ * no valid time (after losing power) stays in use: the timer counts until hal_rtc_set
+ * writes it. A time the chip would not take is written again at the next minute's check,
+ * instead of the chip's old time being read back over it.
  *
  * Configuration (stored in the chip's EEPROM on first boot, rewritten only if it differs):
  *   - CLKOUT 1 Hz, **off at power-on**: it is the display's EXTCOMIN (lcd_pico.c), which
@@ -61,6 +64,8 @@ static void delay_cb(void *ctx, unsigned ms)
 static const rv3032_bus_t s_bus = {NULL, i2c_cb, delay_cb};
 static rv3032_t s_rtc = {&s_bus};
 static bool s_present;
+static bool s_clkout_ok; /* configured for 1 Hz: CLKOUT may be the display's EXTCOMIN */
+static bool s_unsaved;   /* the chip did not take the last hal_rtc_set: write it again */
 
 /* The clock: at time_us_64() == s_mark_us it was s_mark_ms (Unix milliseconds). */
 static int64_t s_mark_ms;
@@ -74,17 +79,62 @@ static void set_mark(int64_t ms, uint64_t us)
     taskEXIT_CRITICAL();
 }
 
-/* Read the chip and move the mark there. */
-static bool resync(void)
+/* The clock now, in ms, with the timer read under the same lock as the mark: another
+ * task moving the mark meanwhile can never make the difference wrap. `us_out`: when. */
+static int64_t now_ms(uint64_t *us_out)
+{
+    taskENTER_CRITICAL();
+    uint64_t us = time_us_64();
+    int64_t ms = s_mark_ms + (int64_t)(us - s_mark_us) / 1000;
+    taskEXIT_CRITICAL();
+    if (us_out) {
+        *us_out = us;
+    }
+    return ms;
+}
+
+/* Writes the time `ms` to the chip. */
+static bool write_chip(int64_t ms)
 {
     rv3032_time_t t;
-    uint64_t us = time_us_64();
-    int e = rv3032_get_time(&s_rtc, &t);
-    if (e) {
-        LOG_W(TAG, "read failed (%d); keeping the timer's count", e);
-        set_mark(s_mark_ms + (int64_t)((us - s_mark_us) / 1000u), us); /* retry in a minute */
+    int64_t s = ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
+    if (rv3032_from_unix(s, &t) != RV3032_OK || rv3032_set_time(&s_rtc, &t) != RV3032_OK) {
         return false;
     }
+    rv3032_clear_status(&s_rtc, RV3032_ST_PORF | RV3032_ST_VLF); /* valid again */
+    return true;
+}
+
+/* Read the chip and move the mark there (or, if it still lacks the time last set, write
+ * that first). */
+static bool resync(void)
+{
+    uint64_t us;
+    if (s_unsaved) {
+        int64_t ms = now_ms(&us);
+        if (!write_chip(ms)) {
+            set_mark(ms, us); /* keep counting from the time that was set */
+            return false;
+        }
+        s_unsaved = false;
+        set_mark(ms - ms % 1000, time_us_64()); /* writing the seconds restarts them */
+        return true;
+    }
+    rv3032_time_t t;
+    us = time_us_64();
+    int e = rv3032_get_time(&s_rtc, &t);
+    static bool s_failing; /* log once, not every minute while the chip has no time */
+    if (e) {
+        if (!s_failing) {
+            LOG_W(TAG, "read failed (%d); keeping the timer's count", e);
+        }
+        s_failing = true;
+        uint64_t now;
+        int64_t ms = now_ms(&now);
+        set_mark(ms, now); /* retry in a minute */
+        return false;
+    }
+    s_failing = false;
     set_mark(rv3032_to_unix(&t) * 1000 + t.hundredths * 10, us);
     return true;
 }
@@ -103,8 +153,12 @@ bool rtc_pico_init(void)
     c.clkout_at_por = false;
     c.auto_refresh = false;
     int e = rv3032_configure(&s_rtc, &c, true);
+    s_clkout_ok = e == RV3032_OK;
     if (e) {
-        LOG_E(TAG, "configuration failed (%d)", e);
+        /* CLKOUT may still be the factory 32.768 kHz: never the display's EXTCOMIN, and
+         * off so it does not feed the panel's pin. */
+        LOG_E(TAG, "configuration failed (%d): CLKOUT off, no COM inversion", e);
+        rv3032_clkout(&s_rtc, false);
     }
     bool lost = false;
     rv3032_time_lost(&s_rtc, &lost);
@@ -118,8 +172,9 @@ bool rtc_pico_init(void)
         rv3032_write(&s_rtc, RV3032_REG_TEMP_LSB, &clr, 1);
     }
     if (!resync()) {
-        s_present = false;
-        return false;
+        /* It answers but has no valid time: still the clock (hal_rtc_set repairs it). */
+        LOG_W(TAG, "no valid time on the chip; counting from boot until it is set");
+        return true;
     }
     int16_t temp = 0;
     rv3032_temperature(&s_rtc, &temp);
@@ -129,19 +184,23 @@ bool rtc_pico_init(void)
 
 bool rtc_pico_extcomin(bool on)
 {
+    if (on && !s_clkout_ok) {
+        return false; /* not set to 1 Hz (rtc_pico_init) */
+    }
     return s_present && rv3032_clkout(&s_rtc, on) == RV3032_OK;
 }
 
 int64_t hal_rtc_get(void)
 {
-    uint64_t us = time_us_64();
-    if (s_present && us - s_mark_us >= RESYNC_US) {
-        resync();
-        us = time_us_64();
-    }
+    uint64_t us;
+    int64_t ms = now_ms(&us);
     taskENTER_CRITICAL();
-    int64_t ms = s_mark_ms + (int64_t)((us - s_mark_us) / 1000u);
+    bool due = (int64_t)(us - s_mark_us) >= (int64_t)RESYNC_US;
     taskEXIT_CRITICAL();
+    if (s_present && due) {
+        resync();
+        ms = now_ms(NULL);
+    }
     return ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
 }
 
@@ -153,12 +212,14 @@ void hal_rtc_set(int64_t seconds)
             LOG_W(TAG, "time %lld is outside 2000-2099", (long long)seconds);
             return;
         }
-        if (rv3032_set_time(&s_rtc, &t) == RV3032_OK) {
-            rv3032_clear_status(&s_rtc, RV3032_ST_PORF | RV3032_ST_VLF); /* valid again */
+        if (write_chip(seconds * 1000) || write_chip(seconds * 1000)) { /* one retry */
+            s_unsaved = false;
             set_mark(seconds * 1000, time_us_64()); /* writing the seconds restarts them */
             return;
         }
-        LOG_E(TAG, "setting the time failed");
+        /* Kept here and written at the next check, never undone by the chip's old time. */
+        LOG_E(TAG, "setting the time failed; trying again within a minute");
+        s_unsaved = true;
     }
     set_mark(seconds * 1000, time_us_64());
 }

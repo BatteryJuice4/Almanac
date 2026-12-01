@@ -208,6 +208,22 @@ int main(int argc, char **argv)
     nfc_emu_init(&emu, &s_c, false);
     nfc_emu_target(&s_c, &as);
     CHECK(as.sak & 0x20);
+    {
+        /* A 10-byte (triple size) UID: the chip can't emulate it, so a 7-byte random ID
+         * with a double-size ATQA, which the HAL takes (as the board does). */
+        static nfc_tag_t tri; /* big: not on the stack */
+        tri = s_c;
+        tri.id.uid_len = 10;
+        tri.id.atqa[0] = 0x84; /* triple size */
+        hal_nfc_target_t bas;
+        nfc_emu_target(&tri, &bas);
+        CHECK_EQ(bas.uid_len, 7);
+        CHECK_EQ(bas.uid[0], 0x08);
+        CHECK_EQ(bas.atqa[0], 0x44);
+        hal_nfc_target_t bad = bas;
+        bad.uid_len = 10;
+        CHECK(!hal_nfc_listen(&bad, nfc_emu_respond, &emu)); /* the HAL refuses it */
+    }
     CHECK(hal_nfc_listen(&as, nfc_emu_respond, &emu));
     CHECK_EQ(nfc_fake_phone_read(&s_b), 1);
     CHECK(s_b.kind == NFC_K_T4 && !strcmp(first(&s_b), "Link: https://beam.example/"));

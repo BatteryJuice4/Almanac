@@ -391,8 +391,8 @@ int hal_nfc_transceive(const uint8_t *tx, int tx_bits, uint8_t *rx, int rx_cap, 
 
 bool hal_nfc_listen(const hal_nfc_target_t *as, hal_nfc_responder_t fn, void *ctx)
 {
-    if (!as || as->tech != HAL_NFC_A || !fn) {
-        return false;
+    if (!as || as->tech != HAL_NFC_A || !fn || (as->uid_len != 4 && as->uid_len != 7)) {
+        return false; /* as the board: the chip emulates 4- and 7-byte UIDs */
     }
     s_as = *as;
     s_fn = fn;

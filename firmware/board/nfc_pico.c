@@ -46,6 +46,7 @@
 #define LISTEN_PRIO       (tskIDLE_PRIORITY + 3) /* above the UI: answers within ~1 ms */
 #define STOP_WAIT_MS      500
 #define FRAME_MAX         520     /* the FIFO (512) and room for parity bits in RAW frames */
+#define RAW_TX_MAX        256     /* RAW bits sent (MIFARE: 72 to authenticate, 162 to write) */
 
 static SemaphoreHandle_t s_lock, s_irq_sem, s_listen_done;
 static bool s_inited, s_probed, s_present, s_powered, s_field, s_wake, s_irq_hooked;
@@ -312,20 +313,24 @@ static void listen_task(void *param)
     vTaskDelete(NULL);
 }
 
-/* End a listen session, if any. Called without s_lock held. */
-static void listen_stop(void)
+/* End a listen session, if any. Called without s_lock held. False if the task is still
+ * running (a responder that blocks): it keeps the chip, and its responder, until it ends,
+ * so the caller must not touch the chip; a later call collects it. */
+static bool listen_stop(void)
 {
     if (!s_listen_task) {
-        return;
+        return true;
     }
     s_listen_stop = true;
     xSemaphoreGive(s_irq_sem); /* cut the current wait short */
     if (xSemaphoreTake(s_listen_done, pdMS_TO_TICKS(STOP_WAIT_MS)) != pdTRUE) {
-        LOG_E(TAG, "listen task did not stop");
+        LOG_E(TAG, "listen task did not stop; the chip stays with it");
+        return false;
     }
     s_listen_task = NULL;
     s_fn = NULL;
     s_fn_ctx = NULL;
+    return true;
 }
 
 bool hal_nfc_listen(const hal_nfc_target_t *as, hal_nfc_responder_t fn, void *ctx)
@@ -334,7 +339,9 @@ bool hal_nfc_listen(const hal_nfc_target_t *as, hal_nfc_responder_t fn, void *ct
         !hal_nfc_present()) {
         return false; /* the driver emulates NFC-A with a 4- or 7-byte UID */
     }
-    listen_stop();
+    if (!listen_stop()) {
+        return false;
+    }
     lock();
     if (!chip_on()) {
         unlock();
@@ -480,7 +487,9 @@ int hal_nfc_poll(unsigned techs, hal_nfc_target_t *out)
     if (!hal_nfc_present()) {
         return HAL_NFC_E_NOCHIP;
     }
-    listen_stop();
+    if (!listen_stop()) {
+        return HAL_NFC_E_TIMEOUT; /* busy acting as a tag: try again */
+    }
     lock();
     if (!chip_on()) {
         unlock();
@@ -529,7 +538,22 @@ int hal_nfc_transceive(const uint8_t *tx, int tx_bits, uint8_t *rx, int rx_cap, 
     if (flags & HAL_NFC_CRC) {
         f |= ST25R_TX_CRC;
     }
-    if (flags & HAL_NFC_RAW) {
+    if (flags & HAL_NFC_NO_RX_CRC) {
+        f |= ST25R_RX_NO_CRC;
+    }
+    bool raw = (flags & HAL_NFC_RAW) != 0;
+    uint8_t packed[RAW_TX_MAX / 8];
+    if (raw) {
+        /* hal.h: one bit per byte; the chip sends packed bits, first bit = bit 0. */
+        if (tx_bits < 0 || tx_bits > RAW_TX_MAX) {
+            unlock();
+            return HAL_NFC_E_PROTO;
+        }
+        memset(packed, 0, sizeof(packed));
+        for (int i = 0; i < tx_bits; i++) {
+            packed[i / 8] |= (uint8_t)((tx[i] & 1u) << (i % 8));
+        }
+        tx = packed;
         f |= ST25R_TX_NO_PARITY;
     }
     int bits = 0;
@@ -538,12 +562,24 @@ int hal_nfc_transceive(const uint8_t *tx, int tx_bits, uint8_t *rx, int rx_cap, 
         unlock();
         return map_err(n);
     }
-    if ((flags & HAL_NFC_CRC) && bits >= 8 && s_tech != HAL_NFC_V) {
+    if ((flags & HAL_NFC_CRC) && !(flags & HAL_NFC_NO_RX_CRC) && bits >= 8 && s_tech != HAL_NFC_V) {
         if (bits < 16 + 8) {
             unlock();
             return HAL_NFC_E_PROTO; /* too short to hold data and a CRC */
         }
         bits -= 16; /* the chip checked the CRC and left it in the FIFO */
+    }
+    if (raw) {
+        /* Parity bits arrive in the stream (no_rx_par): hand back one bit per byte. */
+        if (bits > rx_cap) {
+            unlock();
+            return HAL_NFC_E_PROTO;
+        }
+        for (int i = 0; i < bits; i++) {
+            rx[i] = (uint8_t)((s_rx[i / 8] >> (i % 8)) & 1u);
+        }
+        unlock();
+        return bits > 0 ? bits : HAL_NFC_E_TIMEOUT;
     }
     int bytes = (bits + 7) / 8;
     if (bytes > rx_cap) {
@@ -562,7 +598,9 @@ void hal_nfc_off(void)
     if (!s_inited) {
         return;
     }
-    listen_stop();
+    if (!listen_stop()) {
+        return; /* told to stop; it powers nothing new and is collected next time */
+    }
     lock();
     if (s_powered) {
         st25r3916_field_off(&s_dev);
@@ -582,7 +620,9 @@ bool nfc_pico_sleep_prepare(void)
         hal_nfc_off();
         return false;
     }
-    listen_stop();
+    if (!listen_stop()) {
+        return false; /* no wake on tap this time */
+    }
     lock();
     bool ok = chip_on();
     if (ok) {

@@ -252,7 +252,8 @@ static bool authenticate(crypto1_t *c, const uint8_t uid[4], int sector, const u
 {
     uint8_t cmd[2] = {(uint8_t)(slot ? 0x61 : 0x60), (uint8_t)sector_first(sector)};
     uint8_t rx[64];
-    int bits = hal_nfc_transceive(cmd, 16, rx, sizeof(rx), HAL_NFC_CRC, 20); /* HAL adds CRC */
+    /* The HAL adds the CRC; the nonce that answers has none. */
+    int bits = hal_nfc_transceive(cmd, 16, rx, sizeof(rx), HAL_NFC_CRC | HAL_NFC_NO_RX_CRC, 20);
     if (bits < 32) {
         return false; /* no tag nonce */
     }
