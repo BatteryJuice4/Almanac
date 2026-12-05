@@ -8,7 +8,8 @@ will also sync the same folders, for accounts the device can't sign in to by its
 (Outlook.com and others that only allow OAuth).
 
 Status (2026-12-05): steps 1–5 done in the simulator (`tests/unit/test_{mime,mail_store,mail}.c`,
-`tests/ui/mail.txt`); next, step 6. Built in this order (each step tested in the simulator
+`tests/ui/mail.txt`); step 6 written (builds; untested on hardware), its TLS settings tested
+on the PC (`tests/unit/test_tls.c`); step 7 waits for Phase 2. Built in this order (each step tested in the simulator
 first):
 
 1. `os/mime.c`: reads and writes messages (RFC 5322 / MIME), with unit tests.
@@ -18,8 +19,12 @@ first):
 4. `os/mail.c` (the IMAP and SMTP clients and the service that checks, sends and alerts;
    one file, as both clients share its connection and buffers) and `os/mail_acct.c`.
 5. `apps/mail`: the app, with screenshot tests in mono and color.
-6. The device's `hal_net_*` on lwIP's `altcp_tls` + mbedTLS (`board/net_pico.c`).
-   Untested until the board arrives.
+6. The device's `hal_net_*` (`board/net_pico.c`): lwIP raw TCP with mbedTLS 3.6 on top
+   (not `altcp_tls`, which can only start TLS when connecting, so no STARTTLS), a "net"
+   task on core 1, buffers and a 160 KB mbedTLS pool in PSRAM; TLS 1.2, ECDHE with
+   AES-GCM or ChaCha20-Poly1305; Mozilla's roots in flash (`assets/gen/ca_roots.c`,
+   `tools/mkcaroots.py`), looked up by name through mbedTLS's CA callback
+   (`board/net_tls.c`). Untested until the board arrives.
 7. Checking while the device is off: needs Phase 2 (RTC alarm wake).
 
 ## What it can and cannot sign in to

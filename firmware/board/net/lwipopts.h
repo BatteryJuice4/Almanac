@@ -26,7 +26,7 @@
 /* Memory (static pools) */
 #define MEM_LIBC_MALLOC         0
 #define MEM_ALIGNMENT           4
-#define MEM_SIZE                6000
+#define MEM_SIZE                8000 /* + copies of TCP data sent (board/net_pico.c) */
 #define MEMP_NUM_TCP_SEG        16
 #define MEMP_NUM_ARP_QUEUE      8
 #define MEMP_NUM_SYS_TIMEOUT    (LWIP_NUM_SYS_TIMEOUT_INTERNAL + 2) /* + SNTP */

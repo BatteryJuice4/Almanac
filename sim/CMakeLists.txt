@@ -90,6 +90,26 @@ foreach(t test_evt test_fb test_font test_form test_json test_store test_memo te
     add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
 target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD card
+# The device's TLS client settings (firmware/board/net_tls.c, board/net/mbedtls_config.h)
+# against an OpenSSL server in memory: needs the SDK's mbedtls submodule (tools/bootstrap.sh)
+# and OpenSSL; skipped without them.
+set(PDA_MBEDTLS ${PDA_ROOT}/third_party/pico-sdk/lib/mbedtls)
+if(OpenSSL_FOUND AND EXISTS ${PDA_MBEDTLS}/library/ssl_tls.c)
+    file(GLOB pda_mbedtls_src ${PDA_MBEDTLS}/library/*.c)
+    add_library(pda_mbedtls_host STATIC ${pda_mbedtls_src})
+    target_include_directories(pda_mbedtls_host PUBLIC ${PDA_FIRMWARE_DIR}/board/net
+                               ${PDA_MBEDTLS}/include ${PDA_MBEDTLS}/library)
+    target_compile_definitions(pda_mbedtls_host PUBLIC MBEDTLS_CONFIG_FILE="${PDA_FIRMWARE_DIR}/board/net/mbedtls_config.h"
+                               PDA_TLS_HOST_TEST)
+    target_compile_options(pda_mbedtls_host PRIVATE -w)
+    add_executable(test_tls ${PDA_ROOT}/tests/unit/test_tls.c ${PDA_FIRMWARE_DIR}/board/net_tls.c
+                   ${PDA_ROOT}/assets/gen/ca_roots.c)
+    target_compile_options(test_tls PRIVATE ${PDA_WARNINGS})
+    target_include_directories(test_tls PRIVATE ${PDA_FIRMWARE_DIR}/board ${PDA_ROOT}/assets/gen
+                               ${PDA_SHARED_INCLUDE_DIRS} ${PDA_ROOT}/tests/unit)
+    target_link_libraries(test_tls PRIVATE pda_mbedtls_host OpenSSL::SSL OpenSSL::Crypto)
+    add_test(NAME unit.test_tls COMMAND test_tls)
+endif()
 # The ST25R3916B driver is a vendored submodule, transport-injected (no Pico SDK), so it
 # builds and tests on host.
 target_sources(test_st25r3916 PRIVATE ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c)

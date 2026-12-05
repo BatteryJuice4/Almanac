@@ -247,6 +247,7 @@ static void do_on(void)
 static void do_off(void)
 {
     stop_rejoin();
+    net_pico_wifi_down();
     if (s_state != HAL_WIFI_OFF) {
         if (s_state == HAL_WIFI_CONNECTED) {
             cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);

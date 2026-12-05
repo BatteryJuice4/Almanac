@@ -334,8 +334,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Done in the simulator 2026-12-05** (steps 1–5): `os/mime.c`, `os/mail_store.c`,
    `hal_net_*` (sim: OpenSSL, or the fake server `sim/mail_fake.c`), `os/mail.c` +
    `os/mail_acct.c`, the app `apps/mail`; `tests/unit/test_{mime,mail_store,mail}.c`,
-   `tests/ui/mail.txt`. Next: step 6, the device's `hal_net_*` on lwIP `altcp_tls` +
-   mbedTLS (`board/net_pico.c` is stubs; fetch the mbedtls submodule, check disk space).
+   `tests/ui/mail.txt`. Step 6 written 2026-12-05 (untested on hardware): `board/net_pico.c`
+   (lwIP raw TCP + mbedTLS 3.6, STARTTLS, a net task on core 1, PSRAM buffers),
+   `board/net_tls.c` + Mozilla's roots `assets/gen/ca_roots.c` (`tools/mkcaroots.py`),
+   checked on the PC by `tests/unit/test_tls.c`. Step 7 (checking while off) waits for
+   Phase 2.
 5. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
    **next: the camera module + QR codes**, simulator first: a fake camera in the sim

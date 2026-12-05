@@ -51,6 +51,8 @@ add_executable(pda
     board/irda_pico.c
     board/wifi_pico.c
     board/net_pico.c
+    board/net_tls.c
+    ${PDA_ROOT}/assets/gen/ca_roots.c  # trusted TLS roots (tools/mkcaroots.py)
     board/bt_pico.c
     board/exp_pico.c
     board/nfc_pico.c
@@ -79,7 +81,8 @@ target_include_directories(pda PRIVATE
     ${PDA_SHARED_INCLUDE_DIRS}
     ${CMAKE_CURRENT_LIST_DIR}/board
     ${CMAKE_CURRENT_LIST_DIR}/board/usb   # tusb_config.h
-    ${CMAKE_CURRENT_LIST_DIR}/board/net   # lwipopts.h
+    ${CMAKE_CURRENT_LIST_DIR}/board/net   # lwipopts.h, mbedtls_config.h
+    ${PDA_ROOT}/assets/gen                # ca_roots.h
     ${CMAKE_CURRENT_LIST_DIR}/board/bt    # btstack_config.h
     ${PDA_ROOT}/third_party/littlefs
     ${PDA_ROOT}/third_party/st25r3916b-driver/include  # st25r3916.h / st25r3916_regs.h
@@ -132,6 +135,7 @@ target_link_libraries(pda PRIVATE
     pico_rand                          # hal_random() (password salt)
     pico_cyw43_arch_lwip_sys_freertos  # Wi-Fi (board/wifi_pico.c)
     pico_lwip_sntp
+    pico_mbedtls                       # TLS for hal_net_* (board/net_pico.c)
     pico_btstack_ble                   # Bluetooth LE (board/bt_pico.c)
     pico_btstack_cyw43
 )

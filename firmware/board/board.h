@@ -112,6 +112,9 @@ bool fs_board_card_present(void); /* card-detect switch (no lock, no I/O) */
 /* Starts the USB device (serial console + mass storage) and its task. */
 void usb_pico_start(void);
 
+/* ---- net_pico.c: Wi-Fi is going off, so every connection ends (wifi_pico.c) ---- */
+void net_pico_wifi_down(void);
+
 /* ---- wifi_pico.c: creates the Wi-Fi task (the radio stays off) ---- */
 void wifi_pico_start(void);
 /* Powers the radio off before deep sleep and waits for it; leaves the user's Wi-Fi
