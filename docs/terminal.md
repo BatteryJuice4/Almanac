@@ -30,6 +30,10 @@ terminal plus serial and local first, Telnet and SSH on top.
 
   (The question asked offered "53 columns"; a 4-pixel cell gives 60.) On a bigger panel
   the terminal grows to fill its area (`UI_A_FILL`) and gets more rows and columns.
+- **Colours** (View ▸ Colors..., user 2026-12-05): text and background, any of the panel's
+  8 colours on a colour screen, black or white on a mono one (white on black for the
+  4.4" panel); a preview; saved as `term.fg` / `term.bg`. A colour chosen on a colour
+  screen shows as white (white, yellow, cyan, green) or black on a mono one.
 - **Scrollback:** 1,000 lines on the app heap (PSRAM); drag the stylus up and down on
   the terminal to look back, any key returns to the bottom.
 - **Mono first:** bold is drawn bold (doubled), reverse video and underline are kept;

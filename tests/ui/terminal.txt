@@ -77,6 +77,28 @@ wait 50
 tap 150 42                  # back to Medium
 wait 50
 
+# Colors: white text on black.
+key menu
+wait 50
+tap 110 8
+wait 50
+tap 150 112                 # Colors...
+wait 50
+tap 140 32                  # Text: White
+wait 50
+tap 140 49
+wait 50
+tap 140 54                  # Background: Black
+wait 50
+tap 140 55
+wait 50
+check terminal_colors_$THEME
+tap 20 229                  # OK
+wait 50
+type ls\n
+wait 20
+check terminal_inverse_$THEME
+
 # Serial: plugging in the Maker module switches to it.
 exp insert maker
 wait 100

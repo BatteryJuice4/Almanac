@@ -10,7 +10,8 @@
  *
  * Settings: "term.view" (0 large / 40 columns, 1 medium / 60, 2 small / 80),
  * "term.conn" (0 local, 1 serial), "term.baud", "term.eol" (0 CR, 1 LF, 2 CR LF),
- * "term.echo".
+ * "term.echo", "term.fg" / "term.bg" (text and background: panel colours; a mono screen
+ * shows the light ones white and the rest black).
  */
 #include "apps/terminal/term.h"
 
@@ -43,6 +44,7 @@ enum {
     CMD_VIEW2,
     CMD_CLEAR,
     CMD_RESET,
+    CMD_COLORS,
     CMD_ABOUT,
 };
 enum { CONN_LOCAL, CONN_SERIAL, CONN_COUNT };
@@ -85,15 +87,13 @@ static const ui_menu_item_t s_conn_items_m[] = {{CMD_LOCAL, "Local", 'L'},
                                                 {CMD_SERIAL, "Serial", 'S'},
                                                 {0, NULL, 0},
                                                 {CMD_SERIAL_SET, "Serial Settings...", 0}};
-static const ui_menu_item_t s_view_items[] = {{CMD_VIEW0, "Large (40 columns)", 0},
-                                              {CMD_VIEW1, "Medium (60 columns)", 0},
-                                              {CMD_VIEW2, "Small (80 columns)", 0},
-                                              {0, NULL, 0},
-                                              {CMD_CLEAR, "Clear Screen", 'C'},
-                                              {CMD_RESET, "Reset Terminal", 0},
-                                              {0, NULL, 0},
-                                              {CMD_ABOUT, "About Terminal", 0}};
-static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 4}, {"View", s_view_items, 8}};
+static const ui_menu_item_t s_view_items[] = {
+    {CMD_VIEW0, "Large (40 columns)", 0}, {CMD_VIEW1, "Medium (60 columns)", 0},
+    {CMD_VIEW2, "Small (80 columns)", 0}, {0, NULL, 0},
+    {CMD_CLEAR, "Clear Screen", 'C'},     {CMD_RESET, "Reset Terminal", 0},
+    {CMD_COLORS, "Colors...", 0},         {0, NULL, 0},
+    {CMD_ABOUT, "About Terminal", 0}};
+static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 4}, {"View", s_view_items, 9}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 static ui_form_t s_form = {
@@ -147,6 +147,22 @@ static ui_rect_t term_rect(void)
     return s_w[0].r;
 }
 
+/* The user's text and background colours ("term.fg", "term.bg": panel colours). */
+static int s_fg = UI_BLACK, s_bg = UI_WHITE;
+
+/* A panel colour as shown now: on a mono screen the light ones are white, the rest black. */
+static ui_color_t shown(int c)
+{
+    if (ui_theme_is_color())
+        return (ui_color_t)c;
+    return c == UI_WHITE || c == UI_YELLOW || c == UI_CYAN || c == UI_GREEN ? UI_WHITE : UI_BLACK;
+}
+
+static bool light(ui_color_t c)
+{
+    return c == UI_WHITE || c == UI_YELLOW || c == UI_CYAN || c == UI_GREEN;
+}
+
 /* ANSI colour (red 1, green 2, blue 4) to the panel's (blue 1, green 2, red 4) */
 static ui_color_t ansi(int a)
 {
@@ -157,7 +173,7 @@ static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
 {
     int cw = k_views[s_view].cw, ch = k_views[s_view].ch;
     const ui_font_t *f = k_views[s_view].font;
-    ui_color_t fg = ui_role(UI_ROLE_TEXT), bg = ui_role(UI_ROLE_FORM_BG);
+    ui_color_t fg = shown(s_fg), bg = shown(s_bg);
     bool rev = (c->attr & VT_A_REVERSE) != 0;
     int cf = VT_FG(c->color), cb = VT_BG(c->color);
     if (ui_theme_is_color()) {
@@ -174,7 +190,7 @@ static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
         bg = t;
     }
     if (fg == bg) /* colours that look the same: keep the text readable */
-        fg = bg == ui_role(UI_ROLE_TEXT) ? ui_role(UI_ROLE_FORM_BG) : ui_role(UI_ROLE_TEXT);
+        fg = light(bg) ? UI_BLACK : UI_WHITE;
     ui_fb_fill_rect(px, py, cw, ch, bg);
     uint8_t k = c->ch;
     if (k > 0x20 && k < 0x7F) {
@@ -231,7 +247,7 @@ static void term_draw(ui_widget_t *w)
 {
     ui_rect_t r = w->r;
     int cw = k_views[s_view].cw, ch = k_views[s_view].ch;
-    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, shown(s_bg));
     if (!s_vt) {
         ui_text_draw(&ui_font_std, r.x + 4, r.y + 4, "Not enough memory.", ui_role(UI_ROLE_TEXT));
         return;
@@ -621,6 +637,105 @@ static void settings_handle(const evt_t *e)
     }
 }
 
+/* ---- Colors -------------------------------------------------------------------------- */
+
+enum { ID_C_FG = 1, ID_C_BG, ID_C_PREVIEW, ID_C_OK, ID_C_CANCEL, ID_C_L1, ID_C_L2 };
+static const char *const s_col_items[] = {"Black", "White",  "Red",  "Green",
+                                          "Blue",  "Yellow", "Cyan", "Magenta"};
+static const uint8_t k_col_pal[] = {UI_BLACK, UI_WHITE,  UI_RED,  UI_GREEN,
+                                    UI_BLUE,  UI_YELLOW, UI_CYAN, UI_MAGENTA};
+static ui_list_t s_fg_list = {s_col_items, 8, 0, 0, NULL};
+static ui_list_t s_bg_list = {s_col_items, 8, 0, 0, NULL};
+static void preview_draw(ui_widget_t *w);
+static ui_gadget_t s_preview_g = {preview_draw, NULL};
+
+static ui_widget_t s_col_w[] = {
+    {ID_C_L1, UI_LABEL, UI_F_RIGHT, {2, 26, 94, 12}, "Text:", &ui_font_bold, 0, NULL},
+    {ID_C_FG, UI_POPUP, 0, {100, 24, 100, 16}, NULL, NULL, 0, &s_fg_list},
+    {ID_C_L2, UI_LABEL, UI_F_RIGHT, {2, 48, 94, 12}, "Background:", &ui_font_bold, 0, NULL},
+    {ID_C_BG, UI_POPUP, 0, {100, 46, 100, 16}, NULL, NULL, 0, &s_bg_list},
+    {ID_C_PREVIEW, UI_GADGET, 0, {8, 74, 224, 60}, NULL, NULL, 0, &s_preview_g},
+    {ID_C_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_C_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+};
+
+static ui_form_t s_col_form = {
+    .title = "Terminal Colors",
+    .widgets = s_col_w,
+    .count = (int)(sizeof(s_col_w) / sizeof(s_col_w[0])),
+};
+
+static int col_index(int pal)
+{
+    for (int i = 0; i < 8; i++)
+        if (k_col_pal[i] == pal)
+            return i;
+    return 0;
+}
+
+static void preview_draw(ui_widget_t *w)
+{
+    ui_color_t fg = shown(k_col_pal[s_fg_list.sel]), bg = shown(k_col_pal[s_bg_list.sel]);
+    ui_rect_t r = w->r;
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, bg);
+    ui_fb_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FRAME));
+    static const char *const lines[] = {"Almanac command line.", "/$ ls", "PDA/  notes.txt", "/$"};
+    for (int i = 0; i < 4; i++)
+        ui_text_draw(&ui_font_small, r.x + 4, r.y + 3 + i * 14, lines[i], fg);
+    ui_fb_fill_rect(r.x + 4 + ui_text_width(&ui_font_small, "/$ "), r.y + 3 + 3 * 14, 5, 10, fg);
+}
+
+static void open_colors(void)
+{
+    bool mono = !ui_theme_is_color();
+    /* a mono screen offers black and white only (the first two) */
+    s_fg_list.count = s_bg_list.count = mono ? 2 : 8;
+    int f = col_index(s_fg), b = col_index(s_bg);
+    if (mono) {
+        f = shown(s_fg) == UI_WHITE ? 1 : 0;
+        b = shown(s_bg) == UI_WHITE ? 1 : 0;
+    }
+    s_fg_list.sel = f;
+    s_bg_list.sel = b;
+    s_col_w[1].text = s_col_items[f];
+    s_col_w[3].text = s_col_items[b];
+    show(&s_col_form);
+}
+
+static void colors_handle(const evt_t *e)
+{
+    if (ui_form_handle(&s_col_form, e))
+        return;
+    if (e->type == EVT_POPUP_SELECT && e->ctl.value >= 0) {
+        if (e->ctl.id == ID_C_FG || e->ctl.id == ID_C_BG) {
+            ui_list_t *l = e->ctl.id == ID_C_FG ? &s_fg_list : &s_bg_list;
+            l->sel = e->ctl.value;
+            s_col_w[e->ctl.id == ID_C_FG ? 1 : 3].text = s_col_items[l->sel];
+        }
+        ui_form_draw_widget(&s_col_form, e->ctl.id);
+        ui_form_draw_widget(&s_col_form, ID_C_PREVIEW);
+        return;
+    }
+    if (e->type != EVT_CTL_SELECT)
+        return;
+    if (e->ctl.id == ID_C_OK) {
+        if (s_fg_list.sel == s_bg_list.sel) {
+            ui_alert(UI_ALERT_INFO, "Terminal Colors",
+                     "Choose a text color different from the background.", "OK");
+            ui_form_draw(&s_col_form);
+            return;
+        }
+        s_fg = k_col_pal[s_fg_list.sel];
+        s_bg = k_col_pal[s_bg_list.sel];
+        cfg_set_int("term.fg", s_fg);
+        cfg_set_int("term.bg", s_bg);
+        cfg_save();
+        show(&s_form);
+    } else if (e->ctl.id == ID_C_CANCEL) {
+        show(&s_form);
+    }
+}
+
 /* ---- App ------------------------------------------------------------------------------- */
 
 static void set_view(int v)
@@ -644,6 +759,10 @@ static void term_start(void)
     s_baud = (uint32_t)cfg_get_int("term.baud", 115200);
     s_eol = (int)cfg_get_int("term.eol", 0) % 3;
     s_echo = cfg_get_bool("term.echo", false);
+    s_fg = (int)cfg_get_int("term.fg", UI_BLACK) & 7;
+    s_bg = (int)cfg_get_int("term.bg", UI_WHITE) & 7;
+    if (s_fg == s_bg)
+        s_fg = light((ui_color_t)s_bg) ? UI_BLACK : UI_WHITE;
     s_back = 0;
     s_ctrl = false;
     s_pressed = -1;
@@ -712,6 +831,10 @@ static void term_handle(const evt_t *e)
         settings_handle(e);
         return;
     }
+    if (s_shown == &s_col_form) {
+        colors_handle(e);
+        return;
+    }
     if (e->type == EVT_KEY_DOWN && s_vt) { /* hardware arrows */
         static const int keys[] = {VT_KEY_UP, VT_KEY_DOWN, VT_KEY_LEFT, VT_KEY_RIGHT};
         if (e->key.code >= KEY_UP && e->key.code <= KEY_RIGHT) {
@@ -762,6 +885,9 @@ static void term_handle(const evt_t *e)
                 s_back = 0;
                 ui_form_draw(&s_form);
             }
+            break;
+        case CMD_COLORS:
+            open_colors();
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Terminal",
