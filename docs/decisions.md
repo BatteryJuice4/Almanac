@@ -1525,3 +1525,23 @@ the service (its terms, price, attribution and whether it needs a key go in
 `docs/licensing.md`, as for any network service), HTTPS on the device (lwIP + mbedTLS,
 memory in PSRAM) and the location (a city chosen by the user, or GPS when that module
 exists). It may also show the Air module's indoor readings when the module is in.
+
+## 2026-12-05 — Mail app: IMAP/SMTP on the device first, .eml files on the card (user)
+
+Before more expansion-module work, an email app (`docs/mail.md`). The user's choices:
+- **The device fetches and sends mail itself** over Wi-Fi (IMAP + SMTP over TLS);
+  Almanac Desktop / phone-link sync of the same folders comes **later**, for accounts that
+  only allow OAuth (Outlook.com). Palm's way (mail only through HotSync) was the
+  alternative: no TLS on the device, any provider, but mail only when syncing.
+  TLS on the device is shared with the planned Weather app.
+- **One `.eml` file per message** (RFC 5322) in `PDA/mail/<account>/<folder>/`, a small
+  `state.json` per server folder (UIDVALIDITY, unseen UIDs, pending changes), and a folder
+  index in `PDA/.index/`. mbox was the alternative.
+- First version: **read, write, reply, forward**; **plain text** (HTML turned into text,
+  attachments listed only); **several accounts** (up to 4); **background checking**
+  (every 15 min–4 h while awake; while off once Phase 2's RTC wake exists).
+- Accounts and passwords in internal flash (`/flash/mail.json`), never on the card.
+- Sign-in by password / app password only (no OAuth on the device). Certificates always
+  checked against Mozilla's CA list; no "accept anyway".
+- Simulator: POSIX sockets + OpenSSL (simulator only) and an in-process fake IMAP/SMTP
+  server for tests. Device: lwIP `altcp_tls` + mbedTLS, buffers in PSRAM.

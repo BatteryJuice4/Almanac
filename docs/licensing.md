@@ -27,6 +27,9 @@ Status key: ✅ fine as planned · ⚠️ action needed before sale · ❌ block
 | **NFC driver** (ST25R3916B, 2026-11-24) | ✅ | Our own driver, written from ST's datasheet. ST's RFAL library is **not** used: its packages come under ST's proprietary SLA licenses (**verify** the terms if it is ever adopted). No NFC code from other projects (several open NFC tools are GPL). | Keep it that way; record any NFC library in `docs/third-party.md` first. |
 | **Sensor drivers** (SHT4x, BME280, SCD41; Environment Sensor module, 2026-12-01) | ✅ | Our own MIT drivers written from the datasheets (`third_party/{sht4x,bme280,scd4x}-driver`). Bosch's BME280 API and Sensirion's drivers (both BSD-3) are not used. | Nothing to do. |
 | **MIFARE Classic support** (read with known keys) | ⚠️ **verify** | Its cipher (Crypto-1) is implemented from the published academic description, not from GPL code such as crapto1. The cipher dates from the 1990s; **verify** that no patents still apply. "MIFARE" is an NXP trademark: describe compatibility in plain terms ("reads MIFARE Classic® cards") per NXP's guidelines, never in the product name. No key cracking is included. | Check NXP trademark guidelines; patent check before sale. |
+| **mbedTLS** (Mail, 2026-12-05; later Weather) | ⚠️ | Apache-2.0 (the Pico SDK's copy; mbedTLS is dual Apache-2.0 / GPL-2.0-or-later: we use it under **Apache-2.0**, never GPL). Notice needed. | Add to the notices document. |
+| **Mozilla CA certificate list** (Mail's trusted roots, `docs/mail.md`) | ⚠️ | MPL-2.0 data file (as published by curl as `cacert.pem`). MPL is file-level: shipping it unchanged in the firmware is fine with a notice and a pointer to its source. | Notice + source link; update the list with firmware releases. |
+| **OpenSSL** (simulator only, Mail) | ✅ | Apache-2.0; linked only into `pda-sim`, never into the firmware. | Nothing for the device. |
 | **Third-party Lua apps** | ✅ | Apps are separate works installed by the user. | Nothing; the app author is responsible for their own app's license. |
 
 ### Notices
@@ -65,6 +68,7 @@ firmware, and the cyw43-driver `LICENSE.RP` notice.
 | Item | Status | Notes |
 |---|---|---|
 | `pool.ntp.org` (Set Clock over Wi-Fi) | ⚠️ | The NTP Pool asks makers of commercial devices to get a **vendor zone** (e.g. `almanac.pool.ntp.org`) rather than hard-coding `pool.ntp.org`. Request one before release and change `SNTP_SERVER` in `board/wifi_pico.c`. |
+| **Mail providers** (Mail app, 2026-12-05) | ⚠️ **verify** | The device signs in to the user's own mail servers with standard IMAP/SMTP; no provider SDK, key or terms of service apply to the device maker. Preset names (Gmail, iCloud, Fastmail, Yahoo) are trademarks used only to label settings: **verify** that nominative use in a menu is fine. Outlook.com needs OAuth (a registered app, Microsoft's terms): not done on the device. |
 
 ## Before the first sale
 

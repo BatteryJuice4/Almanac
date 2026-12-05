@@ -15,7 +15,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 - **Battery life measured in weeks**, not hours. The device sleeps almost all the time and
   wakes instantly on a tap, button, alarm, or module interrupt.
 - Built-in apps: Date Book (calendar), Address Book (contacts), Memo Pad (notes),
-  To Do List, Calculator, Clock/Alarms, IR Remote, Settings, Meshtastic client.
+  To Do List, Calculator, Clock/Alarms, IR Remote, Settings, Meshtastic client, Mail.
 - **Third-party apps** in Lua (first), later native C/C++/Rust via a stable C ABI
   (or WebAssembly), loaded from internal flash or microSD.
 - **Expansion modules** (Springboard-style) on a dedicated connector. First module:
@@ -147,7 +147,8 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 - **Storage:** LittleFS on internal flash for OS files only (`/flash`: settings). The
   user's data and installed apps are on the microSD card (`/sd`, FAT/exFAT) in a `PDA/`
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
-  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses).
+  (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
+  `.eml` (mail, `docs/mail.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -326,7 +327,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-12-01. Left: a sync test on all three systems by a person (Phase 11's "done when").
 3. **Planned item 2 below:** Date Book and Address read records from the card. **Done
    2026-11-24** in the simulator (untested on hardware).
-4. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
+4. **Mail app (user, 2026-12-05), before more module work:** IMAP/SMTP over TLS on the
+   device, several accounts, plain text, read/write/reply/forward, background checking,
+   one `.eml` file per message on the card; Desktop/phone sync of the same folders later.
+   Design and build order in `docs/mail.md` (`docs/decisions.md` 2026-12-05).
+5. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
    **next: the camera module + QR codes**, simulator first: a fake camera in the sim
    that shows test pictures and scripted QR codes; a QR decoder (`os/qr.c`, our own or a
@@ -336,7 +341,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Photos viewer; the EEPROM flag "power only while its app runs"; Wi-Fi remembering
    several networks. Then GPS, then the keyboard sled. Hardware: XIAO ESP32S3 Sense
    (design A in `docs/modules.md`).
-5. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
+6. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
    2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.
 Planned item 3 (optional apps from the card) waits for the app store, later.
