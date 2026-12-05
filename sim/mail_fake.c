@@ -3,6 +3,7 @@
  * may allocate.
  */
 #include "mail_fake.h"
+#include "os/mail_acct.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -76,8 +77,11 @@ static void free_msg(msg_t *m)
     memset(m, 0, sizeof(*m));
 }
 
+static bool s_ready; /* reset at least once */
+
 void mail_fake_reset(void)
 {
+    s_ready = true;
     for (int i = 0; i < MAX_MSGS; i++)
         free_msg(&s_msgs[i]);
     for (int f = 0; f < F_COUNT; f++)
@@ -94,6 +98,8 @@ void mail_fake_reset(void)
 
 void mail_fake_enable(bool on)
 {
+    if (!s_ready)
+        mail_fake_reset();
     s_on = on;
 }
 
@@ -104,6 +110,8 @@ bool mail_fake_enabled(void)
 
 static uint32_t add_msg(int folder, const char *text, int len, int64_t date, bool seen)
 {
+    if (!s_ready)
+        mail_fake_reset();
     for (int i = 0; i < MAX_MSGS; i++) {
         msg_t *m = &s_msgs[i];
         if (m->used)
@@ -903,6 +911,30 @@ int mail_fake_command(int argc, char **argv, char *err, int err_cap)
             mail_fake_reset();
             return 0;
         }
+    } else if (!strcmp(sub, "account") && argc >= 2) {
+        /* mail account NAME... : an account on the fake server (IMAP 993, SMTP 465) */
+        mail_acct_t a;
+        memset(&a, 0, sizeof(a));
+        char name[sizeof(a.name)] = "";
+        for (int i = 1; i < argc; i++) {
+            size_t n = strlen(name);
+            snprintf(name + n, sizeof(name) - n, "%s%s", i > 1 ? " " : "", argv[i]);
+        }
+        snprintf(a.name, sizeof(a.name), "%s", name);
+        snprintf(a.from, sizeof(a.from), "Sam Lee <sam@example.org>");
+        snprintf(a.imap, sizeof(a.imap), "imap.example.org");
+        snprintf(a.smtp, sizeof(a.smtp), "smtp.example.org");
+        a.imap_port = 993;
+        a.smtp_port = 465;
+        a.imap_sec = a.smtp_sec = MAIL_SEC_TLS;
+        snprintf(a.user, sizeof(a.user), "sam@example.org");
+        snprintf(a.pass, sizeof(a.pass), "secret");
+        a.sent_on_server = true;
+        if (mail_acct_put(-1, &a) < 0) {
+            snprintf(err, (size_t)err_cap, "mail account: could not add it");
+            return -1;
+        }
+        return 0;
     } else if (!strcmp(sub, "add") && argc >= 3) {
         /* mail add FROM SUBJECT... | BODY... ("\n" in BODY for a line break) */
         int bar = argc;

@@ -171,6 +171,20 @@ void icon_mesh(int x, int y, bool sel)
     }
 }
 
+void icon_mail(int x, int y, bool sel)
+{
+    /* An envelope, its flap closed, with a stamp. */
+    ui_color_t k = ink(sel, UI_BLACK), stamp = ink(sel, UI_RED);
+    ui_fb_fill_rect(x + 3, y + 8, 26, 17, paper(sel));
+    ui_fb_rect(x + 3, y + 8, 26, 17, k);
+    ui_fb_line(x + 3, y + 8, x + 16, y + 18, k);
+    ui_fb_line(x + 28, y + 8, x + 16, y + 18, k);
+    ui_fb_line(x + 3, y + 24, x + 12, y + 16, k);
+    ui_fb_line(x + 28, y + 24, x + 20, y + 16, k);
+    ui_fb_fill_rect(x + 23, y + 4, 7, 7, stamp);
+    ui_fb_rect(x + 23, y + 4, 7, 7, k);
+}
+
 void icon_settings(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK);

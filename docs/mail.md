@@ -7,14 +7,16 @@ is a standard **`.eml` file** on the card. Later, Almanac Desktop and the phone 
 will also sync the same folders, for accounts the device can't sign in to by itself
 (Outlook.com and others that only allow OAuth).
 
-Status: design. Built in this order (each step tested in the simulator first):
+Status (2026-12-05): steps 1–5 done in the simulator (`tests/unit/test_{mime,mail_store,mail}.c`,
+`tests/ui/mail.txt`); next, step 6. Built in this order (each step tested in the simulator
+first):
 
 1. `os/mime.c`: reads and writes messages (RFC 5322 / MIME), with unit tests.
 2. `os/mail_store.c`: the folders on the card, the state files and the folder index.
 3. `hal_net_*`: TCP connections with TLS. The simulator uses POSIX sockets + OpenSSL
    and can also talk to an **in-process fake server** (`sim/mail_fake.c`) that tests use.
-4. `os/imap.c`, `os/smtp.c`, `os/mail.c`: the protocol clients and the service that
-   checks, sends and alerts.
+4. `os/mail.c` (the IMAP and SMTP clients and the service that checks, sends and alerts;
+   one file, as both clients share its connection and buffers) and `os/mail_acct.c`.
 5. `apps/mail`: the app, with screenshot tests in mono and color.
 6. The device's `hal_net_*` on lwIP's `altcp_tls` + mbedTLS (`board/net_pico.c`).
    Untested until the board arrives.
@@ -215,6 +217,10 @@ Palm-like, original layout, 240 × 240 forms with anchors:
 - **Preferences:** check every (Off, 15 min, 30 min, 1 h, 4 h), alert, keep mail (7, 30,
   90 days), download size limit (25, 50, 100, 250 KB).
 - Find searches the senders and subjects of every account's folders.
+- Not in the first version (2026-12-05): the account **Test** button (Get Mail shows what
+  went wrong instead), Copy to Memo, Add Sender to Address, editing the security setting
+  (the port decides: 993 and 465 are TLS from the start, any other port STARTTLS; mail is
+  never sent unencrypted from the app).
 - Beaming a message: later.
 
 ## Memory (device)

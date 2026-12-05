@@ -331,6 +331,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    device, several accounts, plain text, read/write/reply/forward, background checking,
    one `.eml` file per message on the card; Desktop/phone sync of the same folders later.
    Design and build order in `docs/mail.md` (`docs/decisions.md` 2026-12-05).
+   **Done in the simulator 2026-12-05** (steps 1–5): `os/mime.c`, `os/mail_store.c`,
+   `hal_net_*` (sim: OpenSSL, or the fake server `sim/mail_fake.c`), `os/mail.c` +
+   `os/mail_acct.c`, the app `apps/mail`; `tests/unit/test_{mime,mail_store,mail}.c`,
+   `tests/ui/mail.txt`. Next: step 6, the device's `hal_net_*` on lwIP `altcp_tls` +
+   mbedTLS (`board/net_pico.c` is stubs; fetch the mbedtls submodule, check disk space).
 5. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
    **next: the camera module + QR codes**, simulator first: a fake camera in the sim

@@ -98,6 +98,7 @@ of earlier input.
 | `power source battery\|usb\|pad [charging\|full\|fault]` | Where power comes from: the battery alone, USB, or a wireless charging pad (charging by default, `full`, or `fault`: the charger stopped). USB or the pad arriving wakes the device when it is off |
 | `power battery MV` | The battery's voltage in mV (default 3900, about 70 %; `-1` = unknown). The OS turns it into a percentage (`os/battery.c`) |
 | `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |
+| `wifi join SSID PASSWORD` | Turn Wi-Fi on and join a simulated network, as Settings ▸ Wi-Fi would (`wifi join HomeNet secret123`) |
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
 | `bt away` / `bt near` / `bt busy` | The simulated other Almanac ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
 | `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |
@@ -123,6 +124,8 @@ of earlier input.
 | `mesh acks ok\|none\|fail` | The delivery report the module gives for later direct messages |
 | `mesh silent on\|off` | The module stops (or starts) answering HELLO and GET_NODES |
 | `mail fake on\|off\|reset` | Send Mail's connections to the in-process IMAP/SMTP server (`sim/mail_fake.c`) instead of the network; `reset` empties its mailbox (any host and user; password `secret`; ports 993/143 IMAP, 465/587 SMTP, 143 and 587 with STARTTLS) |
+| `mail account NAME...` | Add a Mail account on the fake server (Sam Lee <sam@example.org>, IMAP 993, SMTP 465, password `secret`) |
+| `mail check` | Start a check of every account now, as Mail's timer would (fails if none starts: no account or no Wi-Fi) |
 | `mail add FROM SUBJECT... \| BODY...` | A new message in the fake INBOX, dated the simulated clock's now. In FROM, `_` stands for a space (`Ann_Lee_<ann@x.org>`); in BODY, `\n` for a line break |
 | `mail password P` / `mail down on\|off` / `mail reject ADDR\|none` | The fake server's password; refuse connections; answer 550 to RCPT TO that address |
 | `mail seen UID` / `mail remove UID` | A message read / deleted on "another device" |

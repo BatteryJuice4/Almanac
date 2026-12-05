@@ -106,6 +106,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
     ${PDA_FIRMWARE_DIR}/apps/mesh/mesh.c
+    ${PDA_FIRMWARE_DIR}/apps/mail/mailapp.c
+    ${PDA_FIRMWARE_DIR}/apps/mail/mail_forms.c
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
     ${PDA_FIRMWARE_DIR}/apps/security/security.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch.c

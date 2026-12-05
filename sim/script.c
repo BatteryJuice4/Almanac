@@ -30,6 +30,8 @@
 #include "os/beam.h"
 #include "os/fs.h"
 #include "os/hidkey.h"
+#include "os/mail.h"
+#include "os/net.h"
 #include "os/os.h"
 #include "os/pkg.h"
 #include "os/tz.h"
@@ -1336,11 +1338,22 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         sim_wifi_set_range(argv[1][0] == 'n'); /* the networks go out of / come into range */
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "wifi") == 0 && argc == 4 && strcmp(argv[1], "join") == 0) {
+        net_set_enabled(true); /* wifi join SSID PASSWORD: as Settings > Wi-Fi would */
+        net_connect(argv[2], argv[3]);
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "wifi") == 0 && argc == 3 && strcmp(argv[1], "radio") == 0) {
         /* wifi radio on|off: fail unless the radio is powered (or not) */
         bool on = hal_wifi_state() != HAL_WIFI_OFF;
         if (on != (strcmp(argv[2], "on") == 0)) {
             fail("wifi radio: the radio is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "mail") == 0 && argc == 2 && strcmp(argv[1], "check") == 0) {
+        if (!mail_check(-1, false)) { /* as the timed check would */
+            fail("%s", "mail check: no check started");
         }
         return SCRIPT_CONTINUE;
     }

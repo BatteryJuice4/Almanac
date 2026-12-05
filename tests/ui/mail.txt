@@ -1,0 +1,129 @@
+# themes: both
+# Mail (apps/mail, os/mail.c, docs/mail.md) against the simulator's fake IMAP/SMTP server
+# (sim/mail_fake.c): adding an account (provider "Other"), getting mail, reading a message
+# (short and full header), replying (sent over SMTP and saved in Sent), deleting to Trash,
+# keeping a draft, a wrong password, preferences, and the new-mail alert in another app.
+settime 2026-12-04T15:42
+mail fake on
+app mail
+wait 50
+check mail_noacct_$THEME
+tap 74 229                  # Get Mail with no account: the accounts screen
+wait 50
+tap 72 229                  # New...
+wait 50
+check mail_presets_$THEME
+tap 140 103                 # Other
+wait 50
+tap 30 216                  # OK to the note about servers
+wait 50
+type Sam Lee
+tap 160 57                  # E-mail
+type sam@example.org
+tap 120 92                  # Password
+wait 50
+type secret\n
+wait 50
+tap 140 111                 # IMAP server
+type imap.example.org
+tap 140 129                 # SMTP server
+type smtp.example.org
+wait 50
+check mail_account_$THEME
+tap 20 229                  # OK
+wait 50
+check mail_accounts_$THEME
+tap 20 229                  # Done
+wait 50
+
+mail add news@shop.example Your order has shipped | Tracking number 1Z999.\nIt should arrive on Monday.
+mail add Bob_Stone_<bob@y.org> Quarterly report draft | Here are my notes on the report.
+mail add Ann_Lee_<ann@x.org> Lunch on Friday? | Shall we try the new place on Main Street? They open at noon.\n\nAnn
+tap 74 229                  # Get Mail: no Wi-Fi yet
+wait 50
+check mail_nowifi_$THEME
+tap 30 216                  # OK
+wifi join HomeNet secret123
+wait 100
+tap 74 229                  # Get Mail
+wait 300
+mail count INBOX 3
+check mail_list_$THEME
+tap 100 30                  # Ann's message
+wait 50
+check mail_msg_$THEME
+tap 100 22                  # the header: every address and the date
+wait 50
+check mail_fullhead_$THEME
+tap 70 229                  # Reply
+wait 50
+type Yes, see you at 12:30.
+check mail_reply_$THEME
+tap 22 229                  # Send
+wait 300
+mail sent 1 ann@x.org
+mail count Sent 1
+tap 200 8                   # folder popup
+wait 50
+tap 200 60                  # Sent
+wait 50
+check mail_sentbox_$THEME
+
+# Delete Bob's message: it moves to Trash, and the server hears of it at the next check.
+tap 200 8
+wait 50
+tap 200 10                  # Inbox
+wait 50
+tap 100 54                  # Bob's message
+wait 50
+tap 160 229                 # Delete
+wait 50
+tap 30 216                  # OK
+wait 50
+check mail_deleted_$THEME
+tap 74 229                  # Get Mail
+wait 300
+mail count Trash 1
+
+# A message kept in Drafts.
+tap 20 229                  # New
+wait 50
+type bob@y.org
+tap 120 59                  # Subj
+type Slides
+tap 70 229                  # Cancel
+wait 50
+check mail_keepdraft_$THEME
+tap 30 216                  # Keep
+wait 50
+check mail_drafts_$THEME
+
+# A wrong password: the status line says so.
+tap 200 8
+wait 50
+tap 200 10                  # Inbox
+wait 50
+mail password changed
+tap 74 229
+wait 300
+check mail_badpass_$THEME
+mail password secret
+
+# Preferences.
+key menu
+wait 50
+tap 105 8                   # Options
+wait 50
+tap 120 40                  # Preferences...
+wait 50
+check mail_prefs_$THEME
+tap 60 229                  # Cancel
+
+# New mail while another app is open: an alert.
+app memo
+wait 50
+mail add Cy_Fox_<cy@z.org> Hello again | Long time no see.
+mail check
+wait 300
+check mail_alert_$THEME
+tap 30 216                  # OK
