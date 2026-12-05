@@ -1,0 +1,68 @@
+# themes: both
+# Terminal over Telnet (apps/terminal/term_hosts.c, term_net.c, os/telnet.c;
+# docs/terminal.md): no Wi-Fi, adding a host, the warning before the first connection,
+# the simulator's bulletin board at bbs.test (sim/telnet_fake.c: terminal type and window
+# size, a hidden password, colours), the server closing, Enter connecting again, and
+# deleting the host.
+settime 2026-12-05T10:30
+app terminal
+wait 50
+key menu
+wait 20
+tap 40 8
+wait 20
+tap 40 58
+wait 20
+check telnet_nohosts_$THEME
+tap 24 229
+wait 20
+type Test BBS
+tap 100 64
+wait 20
+type bbs.test
+wait 20
+check telnet_edit_$THEME
+tap 20 229
+wait 20
+check telnet_hosts_$THEME
+tap 30 229
+wait 20
+check telnet_warning_$THEME
+tap 42 221
+wait 50
+term has Wi-Fi is not connected
+wifi join HomeNet secret123
+wait 20
+type \n
+wait 50
+term has Your terminal: VT100, 60x25
+term has login:
+type sam\n
+type pw\n
+wait 20
+term lacks pw
+term has Hello, sam.
+type colors\n
+wait 20
+check telnet_bbs_$THEME
+type quit\n
+wait 50
+term has The connection was closed.
+type \n
+wait 50
+term has login:
+# the warning is shown only once
+key menu
+wait 20
+tap 40 8
+wait 20
+tap 40 58
+wait 20
+tap 112 229
+wait 20
+tap 120 229
+wait 20
+check telnet_delete_$THEME
+tap 42 221
+wait 20
+check telnet_deleted_$THEME

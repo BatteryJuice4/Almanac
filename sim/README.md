@@ -131,6 +131,7 @@ of earlier input.
 | `mail seen UID` / `mail remove UID` | A message read / deleted on "another device" |
 | `mail count FOLDER N` / `mail state UID seen\|unseen\|deleted\|gone` / `mail sent N [ADDRS...]` | Fail unless the fake folder (INBOX, Sent, Trash) has N messages / the message is in that state / N messages were sent over SMTP (the last to exactly ADDRS) |
 | `exp insert mesh\|env\|env-basic\|maker\|noapp\|blank\|damaged\|silent` | Plug in an expansion module: the Meshtastic radio, the Environment Sensor (`sim/env_fake.c`; `env-basic`: without its CO2 sensor), the Maker module (its serial port has a fake router console on it, `sim/serial_fake.c`), a module whose app is not installed, a blank EEPROM, one with a wrong CRC, or one whose EEPROM does not answer (`docs/expansion.md`) |
+| (none: always on) | Connections to `bbs.test` port 23 reach the simulator's Telnet bulletin board (`sim/telnet_fake.c`: any login and password; `who`, `colors`, `quit`) |
 | `serial send WORDS...` | The device on the Maker module's serial port sends text (words joined by spaces; `\e` escape, `\s` space, `\r`, `\n`, `\t`, `\xHH`), e.g. escape sequences for the Terminal |
 | `term has\|lacks WORDS...` | Fails unless the Terminal's screen shows (or does not show) the words, joined by single spaces, on one row |
 | `env temp\|humidity\|pressure\|co2 VALUE` | What the simulated Environment Sensor measures (°C, %, hPa, ppm; default 21.5, 45, 1013.2, 650) |

@@ -1564,5 +1564,11 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   USB-C port is device-only. New app flag `OS_APP_MODULE_OPTIONAL` keeps the Terminal open
   when the module is taken out.
 - Local's commands reach only the card (`/sd`), never `/flash` with the passwords.
-- SSH library to be chosen with the user before step 3 (libssh2 with mbedTLS or Dropbear;
-  no LGPL/GPL). Design: `docs/terminal.md`.
+- SSH library: **libssh2** (user, 2026-12-05; BSD-3-Clause, its mbedTLS back end shares
+  the firmware's mbedTLS 3.6 with Mail). Design: `docs/terminal.md`.
+- Text and background colours (user, 2026-12-05): any two of the 8 panel colours; on the
+  mono panel black on white or white on black.
+- Telnet (2026-12-05): saved hosts (name, Telnet/SSH, host, port, SSH user and key name)
+  in `/flash/term.json`, not on the card; no passwords saved. A one-time warning that
+  Telnet is unencrypted ("Connect anyway?"), remembered in the same file. Terminal type
+  `VT100`, window size sent (NAWS).

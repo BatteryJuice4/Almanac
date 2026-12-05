@@ -16,6 +16,7 @@
 
 #include "hal.h"
 #include "mail_fake.h"
+#include "telnet_fake.h"
 #include "os/evt.h"
 
 #ifdef PDA_SIM_REAL_NET
@@ -36,6 +37,7 @@
 
 typedef struct {
     bool used, fake;
+    bool telnet; /* with fake: the Telnet server (telnet_fake.c), not the mail one */
     int handle; /* slot + HAL_NET_MAX * a generation count: stale events are told apart */
     bool ended; /* closed by the far end or an error */
     int end_err;
@@ -397,6 +399,12 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
     c->rx_len = 0;
     pthread_mutex_unlock(&s_mu);
 
+    if (telnet_fake_match(host, port)) {
+        c->fake = c->telnet = true;
+        post(h, HAL_NET_EV_OPEN, HAL_NET_OK); /* then its greeting, as a real one */
+        telnet_fake_connect(h);
+        return h;
+    }
     if (mail_fake_enabled()) {
         c->fake = true;
         int rc = mail_fake_connect(h, host, port, flags);
@@ -460,7 +468,10 @@ int hal_net_write(int h, const void *data, int len)
     if (len <= 0)
         return 0;
     if (c->fake) {
-        mail_fake_recv(h, data, len);
+        if (c->telnet)
+            telnet_fake_recv(h, data, len);
+        else
+            mail_fake_recv(h, data, len);
         return len;
     }
 #ifdef PDA_SIM_REAL_NET
@@ -513,7 +524,10 @@ void hal_net_close(int h)
     if (!c)
         return;
     if (c->fake) {
-        mail_fake_disconnect(h);
+        if (c->telnet)
+            telnet_fake_disconnect(h);
+        else
+            mail_fake_disconnect(h);
     }
 #ifdef PDA_SIM_REAL_NET
     else {

@@ -79,10 +79,29 @@ with a note on the screen.
 
 ## Telnet (step 2)
 
-`hal_net_*` with no TLS. Option negotiation: ECHO and SUPPRESS-GO-AHEAD accepted,
-TERMINAL-TYPE (vt100) and NAWS (window size) sent, everything else refused. A host list
-(name, host, port) in `/flash/term.json`. Warns before the first connection that
-passwords are sent unencrypted.
+Connection ▸ Remote... (or "Remote" in the title bar's popup) opens the **Hosts** list:
+Connect, New, Edit, Cancel. The host editor has Name, Type (Telnet or SSH; changing it
+switches the port between 23 and 22 unless one was typed), Host, Port, User (SSH only),
+and Delete. While connected the title bar shows the host's name.
+
+- **Protocol** (`os/telnet.c`, no UI or network code; `tests/unit/test_telnet.c`):
+  RFC 854 over `hal_net_*` with no TLS. We offer DO SUPPRESS-GO-AHEAD, WILL TERMINAL-TYPE
+  (answering `VT100`, RFC 1091) and WILL NAWS (window size, RFC 1073; sent again when the
+  view changes the columns or rows). The server's ECHO is accepted; without it the
+  Terminal shows what is typed itself. Everything else is refused, and only state changes
+  are answered (no negotiation loops). Data: IAC IAC is 0xFF, CR NUL a bare CR; on the
+  way out 0xFF is doubled, a lone CR gets a NUL, Enter is CR LF.
+- **Session** (`apps/terminal/term_net.c`): one at a time; bytes the connection cannot
+  take yet wait in a 1 KB buffer (app heap). When the server closes, or Wi-Fi is off,
+  Enter connects to the same host again.
+- **Hosts** (`apps/terminal/term_hosts.c`): `/flash/term.json`, up to 16:
+  `{"hosts":[{"name","type":"telnet"|"ssh","host","port","user","key"}],
+  "telnet_warned":bool}`. In internal flash, not on the card. No passwords are saved.
+- **Warning**: before the first Telnet connection, an alert says it is not encrypted;
+  "Connect" remembers it (`telnet_warned`). The editor says it too.
+- **Simulator**: connections to `bbs.test` port 23 go to a small bulletin board
+  (`sim/telnet_fake.c`) that negotiates like a real server, asks for a login and a hidden
+  password, and answers `who`, `colors`, `quit`. Wi-Fi must be joined first.
 
 ## SSH (step 3)
 
@@ -101,10 +120,15 @@ font, `apps/terminal` (Local and Serial), `sim/serial_fake.c`, `tests/ui/termina
 Serial is untested on hardware (no Maker module yet). The session is not kept when the
 app closes (its memory is the app heap's): Local starts again, Serial reopens.
 
+Step 2 done in the simulator (2026-12-05): `os/telnet.c` (`tests/unit/test_telnet.c`),
+`apps/terminal/term_hosts.c` and `term_net.c`, `sim/telnet_fake.c`, `tests/ui/telnet.txt`.
+Untested on hardware and against real servers. A Remote session ends when the app
+closes. Firmware: +10 KB flash, +1.5 KB static SRAM.
+
 ## Build order
 
 1. `os/vt.c` + `tests/unit/test_vt.c`; the `term` font; the app with Local and Serial;
    the simulator's fake serial module; `tests/ui/terminal.txt` (mono and colour).
-2. Telnet (`apps/terminal/term_telnet.c`) and the host list; tested against a fake
-   Telnet server in the simulator.
+2. Telnet (`os/telnet.c`, `apps/terminal/term_net.c`) and the host list
+   (`term_hosts.c`); tested against a fake Telnet server in the simulator.
 3. SSH, after the library choice.

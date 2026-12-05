@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "apps/icons.h"
+#include "apps/terminal/term_int.h"
 #include "apps/terminal/term_shell.h"
 #include "hal.h"
 #include "os/cfg.h"
@@ -39,6 +40,7 @@ enum {
     CMD_LOCAL = 1,
     CMD_SERIAL,
     CMD_SERIAL_SET,
+    CMD_REMOTE,
     CMD_VIEW0,
     CMD_VIEW1,
     CMD_VIEW2,
@@ -47,7 +49,7 @@ enum {
     CMD_COLORS,
     CMD_ABOUT,
 };
-enum { CONN_LOCAL, CONN_SERIAL, CONN_COUNT };
+enum { CONN_LOCAL, CONN_SERIAL, CONN_REMOTE, CONN_COUNT };
 enum { K_CTRL, K_ESC, K_TAB, K_LEFT, K_DOWN, K_UP, K_RIGHT, K_KBD, K_COUNT };
 
 static const struct {
@@ -66,7 +68,7 @@ static bool keys_pen(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_term_g = {term_draw, term_pen};
 static ui_gadget_t s_keys_g = {keys_draw, keys_pen};
 
-static const char *const s_conn_items[] = {"Local", "Serial"};
+static const char *const s_conn_items[] = {"Local", "Serial", "Remote"};
 static ui_list_t s_conn_list = {s_conn_items, CONN_COUNT, 0, 0, NULL};
 
 static ui_widget_t s_w[] = {
@@ -85,6 +87,7 @@ static ui_widget_t s_w[] = {
 
 static const ui_menu_item_t s_conn_items_m[] = {{CMD_LOCAL, "Local", 'L'},
                                                 {CMD_SERIAL, "Serial", 'S'},
+                                                {CMD_REMOTE, "Remote...", 'R'},
                                                 {0, NULL, 0},
                                                 {CMD_SERIAL_SET, "Serial Settings...", 0}};
 static const ui_menu_item_t s_view_items[] = {
@@ -93,7 +96,7 @@ static const ui_menu_item_t s_view_items[] = {
     {CMD_CLEAR, "Clear Screen", 'C'},     {CMD_RESET, "Reset Terminal", 0},
     {CMD_COLORS, "Colors...", 0},         {0, NULL, 0},
     {CMD_ABOUT, "About Terminal", 0}};
-static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 4}, {"View", s_view_items, 9}};
+static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 5}, {"View", s_view_items, 9}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 static ui_form_t s_form = {
@@ -297,6 +300,7 @@ static void fit(void)
     ui_rect_t r = term_rect();
     vt_resize(s_vt, r.w / k_views[s_view].cw, r.h / k_views[s_view].ch);
     tsh_set_cols(s_vt->cols);
+    tnet_resize(s_vt->cols, s_vt->rows);
 }
 
 /* ---- The key row ----------------------------------------------------------------------- */
@@ -352,7 +356,9 @@ static void send(const char *s, int n)
         s_back = 0;
         s_vt->all_dirty = true;
     }
-    if (s_conn == CONN_LOCAL) {
+    if (s_conn == CONN_REMOTE) {
+        tnet_send(s, n);
+    } else if (s_conn == CONN_LOCAL) {
         tsh_input(s, n);
     } else if (s_conn == CONN_SERIAL) {
         if (!s_serial_open) {
@@ -400,6 +406,8 @@ static void reply(void *ctx, const char *s, int n)
     (void)ctx;
     if (s_conn == CONN_SERIAL && s_serial_open)
         hal_exp_uart_write((const uint8_t *)s, n);
+    else if (s_conn == CONN_REMOTE)
+        tnet_reply(s, n);
 }
 
 static bool keys_pen(ui_widget_t *w, const evt_t *e)
@@ -519,6 +527,12 @@ static void set_conn(int c, bool save)
 {
     if (c < 0 || c >= CONN_COUNT)
         return;
+    if (c == CONN_REMOTE) { /* chosen from the Hosts list; connecting switches over */
+        thosts_open();
+        return;
+    }
+    if (s_conn == CONN_REMOTE)
+        tnet_close();
     s_conn = c;
     s_conn_list.sel = c;
     s_w[2].text = s_conn_items[c];
@@ -767,6 +781,8 @@ static void term_start(void)
     s_ctrl = false;
     s_pressed = -1;
     s_serial_open = false;
+    thosts_start();
+    tnet_start();
     /* sized for the smallest cells, so changing the view never allocates */
     ui_rect_t r = term_rect();
     int maxc = r.w / 3, maxr = r.h / 8, sb = SB_LINES;
@@ -788,7 +804,7 @@ static void term_start(void)
     ui_form_draw(&s_form);
     if (s_vt) {
         s_conn = -1;
-        set_conn(c < 0 || c >= CONN_COUNT ? CONN_LOCAL : c, false);
+        set_conn(c < 0 || c >= CONN_REMOTE ? CONN_LOCAL : c, false);
         if (s_conn == CONN_SERIAL && !s_serial_open)
             vt_puts(s_vt, "Choose Local in the title bar for the Almanac's own command line.\r\n");
         flush();
@@ -797,6 +813,7 @@ static void term_start(void)
 
 static void term_stop(void)
 {
+    tnet_close();
     tsh_forget();
     if (s_serial_open && maker_ready())
         hal_exp_uart_open(exp_module()->baud); /* back to the module's own speed */
@@ -825,6 +842,15 @@ static void term_handle(const evt_t *e)
             say("[The module was unplugged.]");
         }
         flush();
+        return;
+    }
+    if (e->type == EVT_NET) {
+        if (s_vt)
+            tnet_event(e);
+        return;
+    }
+    if (thosts_showing()) {
+        thosts_handle(e);
         return;
     }
     if (s_shown == &s_set_form) {
@@ -863,6 +889,7 @@ static void term_handle(const evt_t *e)
         case CMD_SERIAL:
             set_conn(CONN_SERIAL, true);
             break;
+        case CMD_REMOTE: thosts_open(); break;
         case CMD_SERIAL_SET:
             open_settings();
             break;
@@ -903,6 +930,60 @@ static void term_handle(const evt_t *e)
     default:
         break;
     }
+}
+
+/* ---- For the other parts (term_int.h) ------------------------------------------------- */
+
+void term_show(ui_form_t *f)
+{
+    show(f);
+}
+
+void term_show_main(void)
+{
+    if (s_vt)
+        fit();
+    show(&s_form);
+}
+
+void term_put(const void *d, int n)
+{
+    if (s_vt && n > 0)
+        vt_write(s_vt, d, n);
+}
+
+void term_say(const char *s)
+{
+    if (s_vt)
+        say(s);
+}
+
+void term_flush(void)
+{
+    flush();
+}
+
+int term_cols(void)
+{
+    return s_vt ? s_vt->cols : 80;
+}
+
+int term_rows(void)
+{
+    return s_vt ? s_vt->rows : 24;
+}
+
+void term_remote_title(const char *name)
+{
+    if (s_conn == CONN_SERIAL)
+        s_serial_open = false;
+    s_conn = CONN_REMOTE;
+    s_conn_list.sel = CONN_REMOTE;
+    static char title[16];
+    snprintf(title, sizeof(title), "%s", name);
+    s_w[2].text = title;
+    if (s_shown == &s_form)
+        ui_form_draw_widget(&s_form, ID_CONN);
 }
 
 bool term_screen_has(const char *text)

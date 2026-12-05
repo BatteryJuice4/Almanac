@@ -23,6 +23,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/irda_fake.c
     ${PDA_SIMLIB_DIR}/mail_fake.c
     ${PDA_SIMLIB_DIR}/net_sim.c
+    ${PDA_SIMLIB_DIR}/telnet_fake.c
 )
 set(PDA_SIMLIB_SOURCES ${PDA_SIMCORE_SOURCES} ${PDA_SIMLIB_DIR}/simlib.c ${PDA_SIMLIB_DIR}/debug.c)
 set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR})
