@@ -40,6 +40,13 @@ target_compile_definitions(pda_simcore PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/test
     PDA_SIM_ROOT_DIR="${PDA_ROOT}")
 target_link_libraries(pda_simcore PUBLIC pda_shared PkgConfig::PNG Threads::Threads
                       ${CMAKE_DL_LIBS})
+# Real network connections for Mail (sim/net_sim.c) when OpenSSL is there; without it
+# only the fake mail server answers. Never in the firmware.
+find_package(OpenSSL)
+if(OpenSSL_FOUND)
+    target_compile_definitions(pda_simcore PRIVATE PDA_SIM_REAL_NET)
+    target_link_libraries(pda_simcore PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+endif()
 
 add_executable(pda-sim main.c front_sdl.c)
 target_compile_options(pda-sim PRIVATE ${PDA_WARNINGS})
@@ -71,11 +78,12 @@ enable_testing()
 
 # Host unit tests for non-UI logic. Each links pda_shared plus a tiny fake HAL.
 add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/fs_posix.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/nfc_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/irda_fake.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/nfc_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/irda_fake.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/mail_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/net_sim.c)
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)

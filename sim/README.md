@@ -122,6 +122,11 @@ of earlier input.
 | `mesh resend` / `mesh garbage` | The module repeats its unanswered texts / line noise and a broken frame on the UART |
 | `mesh acks ok\|none\|fail` | The delivery report the module gives for later direct messages |
 | `mesh silent on\|off` | The module stops (or starts) answering HELLO and GET_NODES |
+| `mail fake on\|off\|reset` | Send Mail's connections to the in-process IMAP/SMTP server (`sim/mail_fake.c`) instead of the network; `reset` empties its mailbox (any host and user; password `secret`; ports 993/143 IMAP, 465/587 SMTP, 143 and 587 with STARTTLS) |
+| `mail add FROM SUBJECT... \| BODY...` | A new message in the fake INBOX, dated the simulated clock's now. In FROM, `_` stands for a space (`Ann_Lee_<ann@x.org>`); in BODY, `\n` for a line break |
+| `mail password P` / `mail down on\|off` / `mail reject ADDR\|none` | The fake server's password; refuse connections; answer 550 to RCPT TO that address |
+| `mail seen UID` / `mail remove UID` | A message read / deleted on "another device" |
+| `mail count FOLDER N` / `mail state UID seen\|unseen\|deleted\|gone` / `mail sent N [ADDRS...]` | Fail unless the fake folder (INBOX, Sent, Trash) has N messages / the message is in that state / N messages were sent over SMTP (the last to exactly ADDRS) |
 | `exp insert mesh\|env\|env-basic\|noapp\|blank\|damaged\|silent` | Plug in an expansion module: the Meshtastic radio, the Environment Sensor (`sim/env_fake.c`; `env-basic`: without its CO2 sensor), a module whose app is not installed, a blank EEPROM, one with a wrong CRC, or one whose EEPROM does not answer (`docs/expansion.md`) |
 | `env temp\|humidity\|pressure\|co2 VALUE` | What the simulated Environment Sensor measures (°C, %, hPa, ppm; default 21.5, 45, 1013.2, 650) |
 | `exp remove` / `exp int` | Take the module out / it pulls EXP_INT |
@@ -172,5 +177,9 @@ is shown as black. Screenshots capture the *panel*, not the framebuffer, so a mi
 flush shows up in tests the same way it would on the memory-in-pixel LCD.
 
 ## Not simulated yet
+
+Mail's real connections need OpenSSL at build time (`find_package(OpenSSL)`); without it only
+the fake server answers. A real account works from the interactive simulator once its
+simulated Wi-Fi is connected (Settings ▸ Wi-Fi); headless tests always use the fake server.
 
 Battery and charger have no keyboard keys yet; use the script commands `power source` and `power battery`.

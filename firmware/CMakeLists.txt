@@ -50,6 +50,7 @@ add_executable(pda
     board/ir_pico.c
     board/irda_pico.c
     board/wifi_pico.c
+    board/net_pico.c
     board/bt_pico.c
     board/exp_pico.c
     board/nfc_pico.c

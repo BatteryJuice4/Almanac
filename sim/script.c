@@ -19,6 +19,7 @@
 #include "apps/ir/ir_code.h"
 #include "env_fake.h"
 #include "irda_fake.h"
+#include "mail_fake.h"
 #include "nfc_fake.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -1340,6 +1341,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         bool on = hal_wifi_state() != HAL_WIFI_OFF;
         if (on != (strcmp(argv[2], "on") == 0)) {
             fail("wifi radio: the radio is %s", on ? "on" : "off");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "mail") == 0 && argc >= 2) {
+        char err[256];
+        if (mail_fake_command(argc - 1, argv + 1, err, (int)sizeof(err)) < 0) {
+            fail("%s", err);
         }
         return SCRIPT_CONTINUE;
     }

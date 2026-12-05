@@ -63,6 +63,13 @@ void *hal_nfc_area(size_t *size)
     return area;
 }
 
+void *hal_mail_area(size_t *size)
+{
+    static uint64_t area[HAL_MAIL_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_ui_save_area(size_t *size)
 {
     static uint8_t area[UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2];
@@ -180,9 +187,10 @@ int hal_ir_learned(hal_ir_code_t *out)
 
 void hal_wifi_on(void) {}
 void hal_wifi_off(void) {}
+int g_fake_wifi_state = HAL_WIFI_OFF; /* tests that use the network set it */
 int hal_wifi_state(void)
 {
-    return HAL_WIFI_OFF;
+    return g_fake_wifi_state;
 }
 void hal_wifi_scan(void) {}
 int hal_wifi_networks(hal_wifi_net_t *out, int cap)

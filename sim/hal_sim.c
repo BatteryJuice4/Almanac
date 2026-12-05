@@ -206,6 +206,13 @@ void *hal_nfc_area(size_t *size)
     return area;
 }
 
+void *hal_mail_area(size_t *size)
+{
+    static uint64_t area[HAL_MAIL_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_ui_save_area(size_t *size)
 {
     static uint8_t area[UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2];

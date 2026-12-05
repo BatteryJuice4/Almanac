@@ -1,3 +1,4 @@
+#include "os/mail.h"
 #include "os/os.h"
 
 #include <stddef.h>
@@ -115,6 +116,7 @@ void os_init(void)
     tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
+    mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
     exp_init(); /* a module may already be plugged in */
 }
@@ -160,6 +162,10 @@ static int32_t next_timeout(void)
     if (off >= 0 && (t < 0 || off < t)) {
         t = off;
     }
+    int32_t m = mail_wait_ms();
+    if (m >= 0 && (t < 0 || m < t)) {
+        t = m;
+    }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
@@ -202,7 +208,7 @@ static bool stay_awake(void)
     if (s_current && (s_current->flags & OS_APP_STAY_AWAKE)) {
         return true; /* USB sync, a phone sync session */
     }
-    return hal_bt_state() == HAL_BT_SENDING; /* a beam on its way */
+    return hal_bt_state() == HAL_BT_SENDING || mail_busy(); /* a beam on its way, a mail check */
 }
 
 bool os_power_off(void)
@@ -333,6 +339,7 @@ void os_touch_raw_pause(void)
 
 bool os_sys_handle(const evt_t *e)
 {
+    mail_tick(); /* its timeouts also while a dialog is open */
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
@@ -374,6 +381,9 @@ bool os_sys_handle(const evt_t *e)
         return false;
     case EVT_WHEEL:
         return light_handle(e); /* the app still sees it */
+    case EVT_NET:
+    case EVT_MAIL:
+        return mail_handle(e); /* Mail's connections; its news only for the Mail app */
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
@@ -474,6 +484,7 @@ static void run_app(const os_app_t *app)
             return;
         }
         alarm_check();
+        mail_tick();
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }

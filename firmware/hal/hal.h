@@ -365,6 +365,65 @@ void hal_wifi_get_time(void);
 /* UTC seconds from the last successful time request. */
 int64_t hal_wifi_time(void);
 
+/* ---- Network connections (TCP, TLS) ------------------------------------------------------ */
+
+/*
+ * Connections to internet servers over Wi-Fi, with or without TLS (docs/mail.md
+ * "Connections"). At most HAL_NET_MAX at once. Every call returns at once; news arrives as
+ * EVT_NET with ctl.id = HAL_NET_EV_* | (handle << 8) and ctl.value:
+ *   HAL_NET_EV_OPEN    connected (and the TLS handshake done): HAL_NET_OK or HAL_NET_E_*
+ *   HAL_NET_EV_DATA    bytes arrived; posted again only after hal_net_read() has emptied
+ *                      the receive buffer
+ *   HAL_NET_EV_SENT    the send buffer has room again after a short hal_net_write()
+ *   HAL_NET_EV_TLS     hal_net_starttls() finished: HAL_NET_OK or HAL_NET_E_*
+ *   HAL_NET_EV_CLOSED  the connection ended (the server closed it, or an error): 0 or
+ *                      HAL_NET_E_*; bytes still buffered can be read, then hal_net_close()
+ * TLS always checks the server's certificate against the trusted roots and the host name;
+ * there is no way to skip it. Connecting needs Wi-Fi (HAL_NET_E_NO_NET otherwise).
+ */
+enum {
+    HAL_NET_EV_OPEN = 1,
+    HAL_NET_EV_DATA,
+    HAL_NET_EV_SENT,
+    HAL_NET_EV_TLS,
+    HAL_NET_EV_CLOSED,
+};
+#define HAL_NET_EV(id)     ((id) & 0xFF)
+#define HAL_NET_HANDLE(id) ((int)((id) >> 8))
+enum {
+    HAL_NET_OK = 0,
+    HAL_NET_E_NO_NET = -1,    /* no Wi-Fi connection */
+    HAL_NET_E_DNS = -2,       /* the host name wasn't found */
+    HAL_NET_E_CONNECT = -3,   /* refused or unreachable */
+    HAL_NET_E_TIMEOUT = -4,   /* no answer */
+    HAL_NET_E_TLS = -5,       /* the TLS handshake failed */
+    HAL_NET_E_CERT = -6,      /* the certificate isn't from a trusted authority */
+    HAL_NET_E_CERT_NAME = -7, /* the certificate is for another host name */
+    HAL_NET_E_CERT_DATE = -8, /* expired or not valid yet (or the clock is wrong) */
+    HAL_NET_E_CLOSED = -9,    /* the connection broke */
+    HAL_NET_E_BUSY = -10,     /* no free connection */
+    HAL_NET_E_MEM = -11,      /* out of memory */
+};
+#define HAL_NET_MAX  2
+/* Handles are below HAL_NET_HANDLES and not reused at once, so events still queued for a
+ * closed connection never look like the next one's. */
+#define HAL_NET_HANDLES 256
+#define HAL_NET_TLS  0x1u /* TLS from the start */
+#define HAL_NET_HOST_MAX 64
+
+/* Starts connecting. Returns a handle (>= 0) or HAL_NET_E_*. */
+int hal_net_open(const char *host, uint16_t port, unsigned flags);
+/* Switches a plain connection to TLS (after the protocol's STARTTLS). 0 or HAL_NET_E_*. */
+int hal_net_starttls(int h);
+/* Queues bytes to send. Returns how many were taken (fewer than len when the buffer is
+ * full: wait for HAL_NET_EV_SENT), or HAL_NET_E_*. */
+int hal_net_write(int h, const void *data, int len);
+/* Takes received bytes. Returns how many (0: none yet), or HAL_NET_E_CLOSED once the
+ * connection has ended and nothing is left. */
+int hal_net_read(int h, void *buf, int cap);
+/* Ends the connection (if open) and frees the handle. No more events come for it. */
+void hal_net_close(int h);
+
 /* ---- Expansion connector --------------------------------------------------------------- */
 
 /*
@@ -573,6 +632,14 @@ void *hal_ui_save_area(size_t *size);
  */
 #define HAL_NFC_AREA_BYTES (16u * 1024u)
 void *hal_nfc_area(size_t *size);
+
+/*
+ * The Mail service's buffers (os/mail.c: the accounts' Inbox states, the server's UID list,
+ * a message being sent), kept while the device runs. HAL_MAIL_AREA_BYTES of PSRAM, 8-byte
+ * aligned. Never NULL, but *size is 0 if the board's PSRAM failed: then Mail does nothing.
+ */
+#define HAL_MAIL_AREA_BYTES (256u * 1024u)
+void *hal_mail_area(size_t *size);
 
 /* ---- Native apps (sdk/include/pda_native.h, os/native_rt.c) ------------------------------
  * Loads the native app in package folder `dir` (`native` is the manifest's "native" file,
