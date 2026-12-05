@@ -1,0 +1,108 @@
+# themes: both
+# Terminal (apps/terminal, os/vt.c, docs/terminal.md): the local command line (files on
+# the card, an unknown command, Tab completion, history), looking back through the
+# scrollback, the three widths, Serial through the Maker module (sim/serial_fake.c: a
+# router console) with bold, reverse, colours and line drawing, Serial Settings, and
+# unplugging the module.
+settime 2026-12-05T10:30
+putfile /sd/PDA/memos/Shopping.md Milk\nEggs\nBread
+app terminal
+wait 50
+term has Almanac command line
+type cd PDA\n
+type ls\n
+wait 20
+term has memos/
+type cat memos/Shopping.md\n
+wait 20
+term has Eggs
+type echo hello there > note.txt\n
+type cat note.txt\n
+wait 20
+term has hello there
+type frob\n
+wait 20
+term has frob: unknown command (try help)
+type cat memos/Sh
+tap 75 231                  # Tab: completes Shopping.md
+wait 20
+term has PDA$ cat memos/Shopping.md
+type \n
+tap 165 231                 # Up: the last command again
+wait 20
+check terminal_local_$THEME
+tap 15 231                  # Ctrl, then u: clears the line
+type u
+wait 20
+
+# Enough output to scroll, then drag down on the screen to look back.
+type help\n
+type help\n
+wait 20
+term lacks Almanac command line
+down 120 60
+move 120 100
+move 120 140
+up 120 140
+wait 20
+check terminal_back_$THEME
+type ls\n                   # typing returns to the live screen
+wait 20
+term has note.txt
+
+# Small (80 columns) and Large (40 columns).
+key menu
+wait 50
+tap 110 8                   # View
+wait 50
+tap 150 58                  # Small
+wait 50
+type help\n
+wait 20
+check terminal_small_$THEME
+key menu
+wait 50
+tap 110 8
+wait 50
+tap 150 26                  # Large
+wait 50
+type clear\n
+type help\n
+wait 20
+check terminal_large_$THEME
+key menu
+wait 50
+tap 110 8
+wait 50
+tap 150 42                  # back to Medium
+wait 50
+
+# Serial: plugging in the Maker module switches to it.
+exp insert maker
+wait 100
+term has [Serial: 115200 baud, 8N1]
+type show ip\n
+wait 20
+term has 192.168.1.1/24
+type show log\n
+wait 20
+serial send \e[31mred\e[32m green\e[44m blue\e[0m \e[1mbold\e[0m \e[4munder\e[0m \e[7mrev\e[0m\r\n
+serial send \e(0lqqqqqk\e(B\r\n\e(0x\e(B\sbox\s\e(0x\e(B \xe2\x96\x88\xe2\x96\x91\r\n
+serial send \e(0mqqqqqj\e(B\r\nrouter>\s
+wait 20
+check terminal_serial_$THEME
+
+# Serial Settings: speed, Enter, local echo.
+key menu
+wait 50
+tap 40 8                    # Connection
+wait 50
+tap 40 65                   # Serial Settings...
+wait 50
+check terminal_settings_$THEME
+tap 20 229                  # OK
+
+# Unplugged.
+exp remove
+wait 100
+term has [The module was unplugged.]

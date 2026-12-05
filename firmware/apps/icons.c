@@ -185,6 +185,18 @@ void icon_mail(int x, int y, bool sel)
     ui_fb_rect(x + 23, y + 4, 7, 7, k);
 }
 
+void icon_terminal(int x, int y, bool sel)
+{
+    /* A small screen with a prompt and a cursor. */
+    ui_color_t k = ink(sel, UI_BLACK), scr = ink(sel, UI_BLACK), txt = paper(sel);
+    ui_fb_rect(x + 2, y + 5, 28, 22, k);
+    ui_fb_fill_rect(x + 4, y + 7, 24, 18, scr);
+    ui_fb_line(x + 7, y + 11, x + 11, y + 15, txt); /* > */
+    ui_fb_line(x + 11, y + 15, x + 7, y + 19, txt);
+    ui_fb_fill_rect(x + 14, y + 18, 6, 2, txt); /* _ */
+    ui_fb_fill_rect(x + 13, y + 28, 6, 2, k);   /* stand */
+}
+
 void icon_settings(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK);

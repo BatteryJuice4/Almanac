@@ -1,0 +1,804 @@
+/*
+ * term.c — Terminal: a VT100-style screen (os/vt.h) on a connection (docs/terminal.md).
+ * Connections now: Local (the command line, term_shell.c) and Serial (the Maker module's
+ * UART on the expansion connector). Telnet and SSH come next.
+ *
+ * The screen: the terminal fills the app area under the title; a key row at the bottom
+ * gives Ctrl (for the next key), Esc, Tab, the arrows, and the on-screen keyboard. Typing
+ * comes as EVT_CHAR (writing area, keyboard, Bluetooth keyboard); the hardware arrows send
+ * arrow keys. Dragging the stylus on the terminal looks back through the scrollback.
+ *
+ * Settings: "term.view" (0 large / 40 columns, 1 medium / 60, 2 small / 80),
+ * "term.conn" (0 local, 1 serial), "term.baud", "term.eol" (0 CR, 1 LF, 2 CR LF),
+ * "term.echo".
+ */
+#include "apps/terminal/term.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/icons.h"
+#include "apps/terminal/term_shell.h"
+#include "hal.h"
+#include "os/cfg.h"
+#include "os/exp.h"
+#include "os/vt.h"
+#include "pda.h"
+#include "ui/draw.h"
+#include "ui/form.h"
+#include "ui/kbd.h"
+#include "ui/theme.h"
+
+#define SB_LINES 1000
+#define KEYS_H   18
+#define TOP      16
+
+enum { ID_TERM = 1, ID_KEYS, ID_CONN };
+enum {
+    CMD_LOCAL = 1,
+    CMD_SERIAL,
+    CMD_SERIAL_SET,
+    CMD_VIEW0,
+    CMD_VIEW1,
+    CMD_VIEW2,
+    CMD_CLEAR,
+    CMD_RESET,
+    CMD_ABOUT,
+};
+enum { CONN_LOCAL, CONN_SERIAL, CONN_COUNT };
+enum { K_CTRL, K_ESC, K_TAB, K_LEFT, K_DOWN, K_UP, K_RIGHT, K_KBD, K_COUNT };
+
+static const struct {
+    int cw, ch;
+    const ui_font_t *font;
+} k_views[] = {{6, 11, &ui_font_small}, {4, 8, &ui_font_term}, {3, 8, &ui_font_term}};
+
+static const uint32_t k_bauds[] = {1200,  2400,   4800,   9600,   19200, 38400,
+                                   57600, 115200, 230400, 460800, 921600};
+#define N_BAUDS ((int)(sizeof(k_bauds) / sizeof(k_bauds[0])))
+
+static void term_draw(ui_widget_t *w);
+static bool term_pen(ui_widget_t *w, const evt_t *e);
+static void keys_draw(ui_widget_t *w);
+static bool keys_pen(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_term_g = {term_draw, term_pen};
+static ui_gadget_t s_keys_g = {keys_draw, keys_pen};
+
+static const char *const s_conn_items[] = {"Local", "Serial"};
+static ui_list_t s_conn_list = {s_conn_items, CONN_COUNT, 0, 0, NULL};
+
+static ui_widget_t s_w[] = {
+    {ID_TERM, UI_GADGET, 0, {0, TOP, 240, 240 - TOP - KEYS_H}, NULL, NULL, 0, &s_term_g, UI_A_FILL},
+    {ID_KEYS,
+     UI_GADGET,
+     0,
+     {0, 240 - KEYS_H, 240, KEYS_H},
+     NULL,
+     NULL,
+     0,
+     &s_keys_g,
+     UI_A_BOTTOM | UI_A_WIDE},
+    {ID_CONN, UI_POPUP, 0, {170, 0, 68, 16}, "Local", NULL, 0, &s_conn_list, UI_A_RIGHT},
+};
+
+static const ui_menu_item_t s_conn_items_m[] = {{CMD_LOCAL, "Local", 'L'},
+                                                {CMD_SERIAL, "Serial", 'S'},
+                                                {0, NULL, 0},
+                                                {CMD_SERIAL_SET, "Serial Settings...", 0}};
+static const ui_menu_item_t s_view_items[] = {{CMD_VIEW0, "Large (40 columns)", 0},
+                                              {CMD_VIEW1, "Medium (60 columns)", 0},
+                                              {CMD_VIEW2, "Small (80 columns)", 0},
+                                              {0, NULL, 0},
+                                              {CMD_CLEAR, "Clear Screen", 'C'},
+                                              {CMD_RESET, "Reset Terminal", 0},
+                                              {0, NULL, 0},
+                                              {CMD_ABOUT, "About Terminal", 0}};
+static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 4}, {"View", s_view_items, 8}};
+static const ui_menubar_t s_menubar = {s_menus, 2};
+
+static ui_form_t s_form = {
+    .title = "Terminal",
+    .widgets = s_w,
+    .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
+    .menu = &s_menubar,
+};
+
+static ui_form_t *s_shown; /* the form on screen */
+static vt_t *s_vt;
+static int s_view, s_conn;
+static int s_back;         /* lines looked back into the scrollback */
+static uint32_t s_sb_seen; /* s_vt->sb_total when last drawn */
+static bool s_ctrl;        /* Ctrl tapped: the next key is a control key */
+static int s_pressed = -1; /* key-row key under the pen */
+static int s_drag_y, s_drag_back;
+static uint32_t s_baud;
+static int s_eol;
+static bool s_echo;
+static bool s_serial_open;
+
+/* ---- Output to the screen -------------------------------------------------------------- */
+
+static void say(const char *s) /* a note from the app, on a line of its own */
+{
+    if (s_vt->x)
+        vt_puts(s_vt, "\r\n");
+    vt_puts(s_vt, s);
+    vt_puts(s_vt, "\r\n");
+}
+
+static void shell_out(const char *s, int n)
+{
+    vt_write(s_vt, s, n);
+}
+
+static void shell_clear(void)
+{
+    vt_puts(s_vt, "\033[H\033[2J\033[3J");
+    s_back = 0;
+}
+
+static const tsh_io_t s_shell_io = {shell_out, shell_clear};
+
+/* ---- Drawing --------------------------------------------------------------------------- */
+
+static ui_rect_t term_rect(void)
+{
+    ui_form_layout(&s_form);
+    return s_w[0].r;
+}
+
+/* ANSI colour (red 1, green 2, blue 4) to the panel's (blue 1, green 2, red 4) */
+static ui_color_t ansi(int a)
+{
+    return (ui_color_t)(((a & 1) << 2) | (a & 2) | ((a >> 2) & 1));
+}
+
+static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
+{
+    int cw = k_views[s_view].cw, ch = k_views[s_view].ch;
+    const ui_font_t *f = k_views[s_view].font;
+    ui_color_t fg = ui_role(UI_ROLE_TEXT), bg = ui_role(UI_ROLE_FORM_BG);
+    bool rev = (c->attr & VT_A_REVERSE) != 0;
+    int cf = VT_FG(c->color), cb = VT_BG(c->color);
+    if (ui_theme_is_color()) {
+        if (cf != VT_C_DEFAULT)
+            fg = ansi(cf);
+        if (cb != VT_C_DEFAULT)
+            bg = ansi(cb);
+    } else if (cb >= 1 && cb <= 6) {
+        rev = !rev; /* a coloured background (a status bar) shows reversed in mono */
+    }
+    if (rev != cursor) {
+        ui_color_t t = fg;
+        fg = bg;
+        bg = t;
+    }
+    if (fg == bg) /* colours that look the same: keep the text readable */
+        fg = bg == ui_role(UI_ROLE_TEXT) ? ui_role(UI_ROLE_FORM_BG) : ui_role(UI_ROLE_TEXT);
+    ui_fb_fill_rect(px, py, cw, ch, bg);
+    uint8_t k = c->ch;
+    if (k > 0x20 && k < 0x7F) {
+        const ui_glyph_t *g = &f->glyphs[k - f->first];
+        int gx = px + (cw - g->width) / 2;
+        ui_fb_bitmap(gx, py, f->bits + g->offset, g->width, f->height, (g->width + 7) / 8, fg);
+        if ((c->attr & VT_A_BOLD) && g->width < cw)
+            ui_fb_bitmap(gx + 1, py, f->bits + g->offset, g->width, f->height, (g->width + 7) / 8,
+                         fg);
+    } else if (k >= VT_CH_LINE && k < VT_CH_FULL) {
+        int mx = px + (cw - 1) / 2, my = py + (ch - 1) / 2;
+        if (k & VT_LINE_U)
+            ui_fb_vline(mx, py, my - py + 1, fg);
+        if (k & VT_LINE_D)
+            ui_fb_vline(mx, my, py + ch - my, fg);
+        if (k & VT_LINE_L)
+            ui_fb_hline(px, my, mx - px + 1, fg);
+        if (k & VT_LINE_R)
+            ui_fb_hline(mx, my, px + cw - mx, fg);
+    } else if (k == VT_CH_FULL) {
+        ui_fb_fill_rect(px, py, cw, ch, fg);
+    } else if (k == VT_CH_UPPER || k == VT_CH_LOWER) {
+        ui_fb_fill_rect(px, k == VT_CH_UPPER ? py : py + ch / 2, cw, ch / 2, fg);
+    } else if (k == VT_CH_SHADE) {
+        ui_fb_fill_dither(px, py, cw, ch, fg);
+    }
+    if (c->attr & VT_A_UNDER)
+        ui_fb_hline(px, py + f->ascent, cw, fg);
+}
+
+static void draw_row(const ui_rect_t *r, int y)
+{
+    int cw = k_views[s_view].cw, ch = k_views[s_view].ch;
+    const vt_cell_t *l = vt_line(s_vt, y, s_back);
+    bool cur_row = s_back == 0 && s_vt->cursor_on && y == s_vt->y;
+    for (int x = 0; x < s_vt->cols; x++)
+        draw_cell(r->x + x * cw, r->y + y * ch, &l[x], cur_row && x == s_vt->x);
+}
+
+/* A tag in the corner while looking back. */
+static void draw_back_tag(const ui_rect_t *r)
+{
+    if (!s_back)
+        return;
+    char t[24];
+    snprintf(t, sizeof(t), "-%d", s_back);
+    int w = ui_text_width(&ui_font_small, t) + 6;
+    ui_rect_t b = {(int16_t)(r->x + r->w - w), r->y, (int16_t)w, 12};
+    ui_fb_fill_rect(b.x, b.y, b.w, b.h, ui_role(UI_ROLE_SELECT_BG));
+    ui_text_draw(&ui_font_small, b.x + 3, b.y + 1, t, ui_role(UI_ROLE_SELECT_TEXT));
+}
+
+static void term_draw(ui_widget_t *w)
+{
+    ui_rect_t r = w->r;
+    int cw = k_views[s_view].cw, ch = k_views[s_view].ch;
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    if (!s_vt) {
+        ui_text_draw(&ui_font_std, r.x + 4, r.y + 4, "Not enough memory.", ui_role(UI_ROLE_TEXT));
+        return;
+    }
+    (void)cw;
+    (void)ch;
+    for (int y = 0; y < s_vt->rows; y++)
+        draw_row(&r, y);
+    memset(s_vt->dirty, 0, (size_t)s_vt->max_rows);
+    s_vt->all_dirty = false;
+    draw_back_tag(&r);
+}
+
+/* Redraws what changed since the last time. */
+static void flush(void)
+{
+    if (!s_vt || s_shown != &s_form)
+        return;
+    if (s_vt->sb_total != s_sb_seen) { /* keep a looked-back view on the same lines */
+        if (s_back) {
+            s_back += (int)(s_vt->sb_total - s_sb_seen);
+            if (s_back > s_vt->sb_count)
+                s_back = s_vt->sb_count;
+            s_vt->all_dirty = true;
+        }
+        s_sb_seen = s_vt->sb_total;
+    }
+    ui_rect_t r = term_rect();
+    if (s_vt->all_dirty || s_back) {
+        if (s_back)
+            ui_form_draw_widget(&s_form, ID_TERM);
+        else
+            term_draw(&s_w[0]);
+        return;
+    }
+    for (int y = 0; y < s_vt->rows; y++) {
+        if (s_vt->dirty[y]) {
+            draw_row(&r, y);
+            s_vt->dirty[y] = 0;
+        }
+    }
+}
+
+/* The terminal's size for the view and the app area. */
+static void fit(void)
+{
+    ui_rect_t r = term_rect();
+    vt_resize(s_vt, r.w / k_views[s_view].cw, r.h / k_views[s_view].ch);
+    tsh_set_cols(s_vt->cols);
+}
+
+/* ---- The key row ----------------------------------------------------------------------- */
+
+static ui_rect_t key_rect(const ui_widget_t *w, int k)
+{
+    int x0 = w->r.x + w->r.w * k / K_COUNT, x1 = w->r.x + w->r.w * (k + 1) / K_COUNT;
+    return (ui_rect_t){(int16_t)x0, w->r.y, (int16_t)(x1 - x0), w->r.h};
+}
+
+static void draw_key(const ui_widget_t *w, int k)
+{
+    static const char *const labels[K_COUNT] = {"Ctrl", "Esc", "Tab", NULL,
+                                                NULL,   NULL,  NULL,  "abc"};
+    ui_rect_t r = key_rect(w, k);
+    bool on = k == s_pressed || (k == K_CTRL && s_ctrl);
+    ui_color_t bg = on ? ui_role(UI_ROLE_SELECT_BG) : ui_role(UI_ROLE_FORM_BG);
+    ui_color_t fg = on ? ui_role(UI_ROLE_SELECT_TEXT) : ui_role(UI_ROLE_TEXT);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, bg);
+    ui_fb_rect(r.x, r.y + 1, r.w - 1, r.h - 1, ui_role(UI_ROLE_FRAME));
+    int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    if (labels[k]) {
+        int tw = ui_text_width(&ui_font_small, labels[k]);
+        ui_text_draw(&ui_font_small, cx - tw / 2, ui_text_center_y(&ui_font_small, r.y + 1, r.h),
+                     labels[k], fg);
+    } else if (k == K_UP) {
+        ui_draw_arrow_up(cx - 4, cy - 2, 9, fg);
+    } else if (k == K_DOWN) {
+        ui_draw_arrow_down(cx - 4, cy - 2, 9, fg);
+    } else if (k == K_RIGHT) {
+        ui_draw_arrow_right(cx - 2, cy - 4, 9, fg);
+    } else if (k == K_LEFT) {
+        for (int i = 0; i < 5; i++)
+            ui_fb_vline(cx - 2 + i, cy - i, 2 * i + 1, fg);
+    }
+}
+
+static void keys_draw(ui_widget_t *w)
+{
+    for (int k = 0; k < K_COUNT; k++)
+        draw_key(w, k);
+}
+
+/* ---- Sending --------------------------------------------------------------------------- */
+
+static void open_serial(void);
+
+static void send(const char *s, int n)
+{
+    if (!s_vt || n <= 0)
+        return;
+    if (s_back) { /* typing goes back to the live screen */
+        s_back = 0;
+        s_vt->all_dirty = true;
+    }
+    if (s_conn == CONN_LOCAL) {
+        tsh_input(s, n);
+    } else if (s_conn == CONN_SERIAL) {
+        if (!s_serial_open) {
+            open_serial();
+            if (!s_serial_open)
+                return;
+        }
+        if (n == 1 && s[0] == '\r') { /* Enter */
+            static const char *const eol[] = {"\r", "\n", "\r\n"};
+            s = eol[s_eol % 3];
+            n = (int)strlen(s);
+        }
+        hal_exp_uart_write((const uint8_t *)s, n);
+        if (s_echo)
+            vt_write(s_vt, s, n);
+    }
+    flush();
+}
+
+static void send_key(int key)
+{
+    char b[8];
+    if (s_ctrl && key < 0x80) {
+        if ((key >= '@' && key <= '_') || (key >= 'a' && key <= 'z'))
+            key &= 0x1F;
+        else if (key == ' ')
+            key = 0;
+        else if (key == '?')
+            key = 0x7F;
+    }
+    if (s_ctrl) {
+        s_ctrl = false;
+        ui_form_draw_widget(&s_form, ID_KEYS);
+    }
+    if (key == 0) {
+        send("", 1); /* Ctrl-space: NUL */
+        return;
+    }
+    int n = vt_key(s_vt, key, b);
+    send(b, n);
+}
+
+static void reply(void *ctx, const char *s, int n)
+{
+    (void)ctx;
+    if (s_conn == CONN_SERIAL && s_serial_open)
+        hal_exp_uart_write((const uint8_t *)s, n);
+}
+
+static bool keys_pen(ui_widget_t *w, const evt_t *e)
+{
+    int k = -1;
+    for (int i = 0; i < K_COUNT; i++) {
+        ui_rect_t r = key_rect(w, i);
+        if (ui_rect_contains(&r, e->pen.x, e->pen.y))
+            k = i;
+    }
+    if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE) {
+        if (k != s_pressed) {
+            int old = s_pressed;
+            s_pressed = k;
+            if (old >= 0)
+                draw_key(w, old);
+            if (k >= 0)
+                draw_key(w, k);
+        }
+        return true;
+    }
+    if (e->type != EVT_PEN_UP)
+        return false;
+    int was = s_pressed;
+    s_pressed = -1;
+    if (was >= 0)
+        draw_key(w, was);
+    if (k != was || k < 0)
+        return true;
+    switch (k) {
+    case K_CTRL:
+        s_ctrl = !s_ctrl;
+        draw_key(w, K_CTRL);
+        break;
+    case K_ESC:
+        send("\033", 1);
+        break;
+    case K_TAB:
+        send_key('\t');
+        break;
+    case K_UP:
+        send_key(VT_KEY_UP);
+        break;
+    case K_DOWN:
+        send_key(VT_KEY_DOWN);
+        break;
+    case K_LEFT:
+        send_key(VT_KEY_LEFT);
+        break;
+    case K_RIGHT:
+        send_key(VT_KEY_RIGHT);
+        break;
+    case K_KBD:
+        ui_kbd_set_mode(ui_kbd_mode() == UI_KBD_OFF ? UI_KBD_ALPHA : UI_KBD_OFF);
+        break;
+    default:
+        break;
+    }
+    return true;
+}
+
+/* Dragging on the terminal moves through the scrollback. */
+static bool term_pen(ui_widget_t *w, const evt_t *e)
+{
+    (void)w;
+    if (!s_vt)
+        return false;
+    if (e->type == EVT_PEN_DOWN) {
+        s_drag_y = e->pen.y;
+        s_drag_back = s_back;
+    } else if (e->type == EVT_PEN_MOVE) {
+        int b = s_drag_back + (e->pen.y - s_drag_y) / k_views[s_view].ch;
+        b = b < 0 ? 0 : b > s_vt->sb_count ? s_vt->sb_count : b;
+        if (b != s_back) {
+            s_back = b;
+            ui_form_draw_widget(&s_form, ID_TERM);
+        }
+    }
+    return true;
+}
+
+/* ---- Connections ----------------------------------------------------------------------- */
+
+static bool maker_ready(void)
+{
+    const exp_module_t *m = exp_module();
+    return exp_state() == EXP_READY && m && m->vendor == EXP_VENDOR_PICO_PDA &&
+           m->product == EXP_PRODUCT_MAKER;
+}
+
+static void open_serial(void)
+{
+    s_serial_open = false;
+    if (!maker_ready()) {
+        say("[No serial module: plug in the Maker module.]");
+        return;
+    }
+    if (!hal_exp_uart_open(s_baud)) {
+        say("[The serial port did not open.]");
+        return;
+    }
+    s_serial_open = true;
+    char t[64];
+    snprintf(t, sizeof(t), "[Serial: %lu baud, 8N1]", (unsigned long)s_baud);
+    say(t);
+}
+
+static void read_serial(void)
+{
+    uint8_t b[256];
+    int n;
+    while ((n = hal_exp_uart_read(b, sizeof(b))) > 0)
+        vt_write(s_vt, b, n);
+}
+
+static void set_conn(int c, bool save)
+{
+    if (c < 0 || c >= CONN_COUNT)
+        return;
+    s_conn = c;
+    s_conn_list.sel = c;
+    s_w[2].text = s_conn_items[c];
+    if (save) {
+        cfg_set_int("term.conn", c);
+        cfg_save();
+    }
+    if (s_shown == &s_form)
+        ui_form_draw_widget(&s_form, ID_CONN);
+    if (!s_vt)
+        return;
+    if (c == CONN_LOCAL) {
+        s_serial_open = false;
+        say("");
+        tsh_start(&s_shell_io, s_vt->cols);
+    } else {
+        open_serial();
+    }
+    flush();
+}
+
+/* ---- Serial Settings ------------------------------------------------------------------- */
+
+enum { ID_S_BAUD = 1, ID_S_EOL, ID_S_ECHO, ID_S_OK, ID_S_CANCEL, ID_S_L1, ID_S_L2 };
+static const char *const s_baud_items[] = {"1200",  "2400",   "4800",   "9600",   "19200", "38400",
+                                           "57600", "115200", "230400", "460800", "921600"};
+static const char *const s_eol_items[] = {"CR", "LF", "CR LF"};
+static ui_list_t s_baud_list = {s_baud_items, N_BAUDS, 0, 0, NULL};
+static ui_list_t s_eol_list = {s_eol_items, 3, 0, 0, NULL};
+
+static ui_widget_t s_set_w[] = {
+    {ID_S_L1, UI_LABEL, UI_F_RIGHT, {2, 26, 94, 12}, "Speed:", &ui_font_bold, 0, NULL},
+    {ID_S_BAUD, UI_POPUP, 0, {100, 24, 100, 16}, NULL, NULL, 0, &s_baud_list},
+    {ID_S_L2, UI_LABEL, UI_F_RIGHT, {2, 48, 94, 12}, "Enter sends:", &ui_font_bold, 0, NULL},
+    {ID_S_EOL, UI_POPUP, 0, {100, 46, 100, 16}, NULL, NULL, 0, &s_eol_list},
+    {ID_S_ECHO, UI_CHECK, 0, {2, 70, 236, 16}, "Show what I type (local echo)", NULL, 0, NULL},
+    {ID_S_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_S_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+};
+
+static void set_draw(ui_form_t *f)
+{
+    (void)f;
+    ui_color_t c = ui_role(UI_ROLE_TEXT);
+    static const char *const lines[] = {
+        "For the Maker module's serial port: 8 data",
+        "bits, no parity, 1 stop bit. Turn on local",
+        "echo if the other device does not repeat",
+        "what you type.",
+    };
+    for (int i = 0; i < 4; i++)
+        ui_text_draw(&ui_font_small, 4, 100 + i * 12, lines[i], c);
+}
+
+static ui_form_t s_set_form = {
+    .title = "Serial Settings",
+    .widgets = s_set_w,
+    .count = (int)(sizeof(s_set_w) / sizeof(s_set_w[0])),
+    .draw = set_draw,
+};
+
+static void show(ui_form_t *f)
+{
+    s_shown = f;
+    ui_form_draw(f);
+}
+
+static void set_popup(int idx, ui_list_t *l, int sel)
+{
+    l->sel = sel;
+    s_set_w[idx].text = l->items[sel];
+}
+
+static void open_settings(void)
+{
+    int b = 7;
+    for (int i = 0; i < N_BAUDS; i++)
+        if (k_bauds[i] == s_baud)
+            b = i;
+    set_popup(1, &s_baud_list, b);
+    set_popup(3, &s_eol_list, s_eol % 3);
+    ui_form_set_on(&s_set_form, ID_S_ECHO, s_echo);
+    show(&s_set_form);
+}
+
+static void settings_handle(const evt_t *e)
+{
+    if (ui_form_handle(&s_set_form, e))
+        return;
+    if (e->type == EVT_POPUP_SELECT && e->ctl.value >= 0) {
+        if (e->ctl.id == ID_S_BAUD)
+            set_popup(1, &s_baud_list, e->ctl.value);
+        else if (e->ctl.id == ID_S_EOL)
+            set_popup(3, &s_eol_list, e->ctl.value);
+        ui_form_draw_widget(&s_set_form, e->ctl.id);
+        return;
+    }
+    if (e->type != EVT_CTL_SELECT)
+        return;
+    if (e->ctl.id == ID_S_OK) {
+        uint32_t baud = k_bauds[s_baud_list.sel];
+        s_eol = s_eol_list.sel;
+        s_echo = ui_form_is_on(&s_set_form, ID_S_ECHO);
+        cfg_set_int("term.baud", (int32_t)baud);
+        cfg_set_int("term.eol", s_eol);
+        cfg_set_bool("term.echo", s_echo);
+        cfg_save();
+        bool reopen = baud != s_baud && s_serial_open;
+        s_baud = baud;
+        show(&s_form);
+        if (reopen)
+            open_serial();
+        flush();
+    } else if (e->ctl.id == ID_S_CANCEL) {
+        show(&s_form);
+    }
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
+
+static void set_view(int v)
+{
+    s_view = v < 0 || v > 2 ? 1 : v;
+    cfg_set_int("term.view", s_view);
+    cfg_save();
+    if (s_vt) {
+        fit();
+        s_back = 0;
+    }
+    ui_form_draw(&s_form);
+}
+
+static void term_start(void)
+{
+    s_shown = &s_form;
+    s_view = (int)cfg_get_int("term.view", 1);
+    if (s_view < 0 || s_view > 2)
+        s_view = 1;
+    s_baud = (uint32_t)cfg_get_int("term.baud", 115200);
+    s_eol = (int)cfg_get_int("term.eol", 0) % 3;
+    s_echo = cfg_get_bool("term.echo", false);
+    s_back = 0;
+    s_ctrl = false;
+    s_pressed = -1;
+    s_serial_open = false;
+    /* sized for the smallest cells, so changing the view never allocates */
+    ui_rect_t r = term_rect();
+    int maxc = r.w / 3, maxr = r.h / 8, sb = SB_LINES;
+    void *mem = os_app_alloc(vt_mem_size(maxc, maxr, sb));
+    if (!mem) {
+        sb = 100;
+        mem = os_app_alloc(vt_mem_size(maxc, maxr, sb));
+    }
+    static vt_t vt;
+    s_vt = mem ? &vt : NULL;
+    if (s_vt) {
+        vt_init(s_vt, mem, maxc, maxr, sb, r.w / k_views[s_view].cw, r.h / k_views[s_view].ch);
+        s_vt->reply = reply;
+        s_sb_seen = 0;
+    }
+    int c = (int)cfg_get_int("term.conn", CONN_LOCAL);
+    if (maker_ready()) /* opened by plugging the module in */
+        c = CONN_SERIAL;
+    ui_form_draw(&s_form);
+    if (s_vt) {
+        s_conn = -1;
+        set_conn(c < 0 || c >= CONN_COUNT ? CONN_LOCAL : c, false);
+        if (s_conn == CONN_SERIAL && !s_serial_open)
+            vt_puts(s_vt, "Choose Local in the title bar for the Almanac's own command line.\r\n");
+        flush();
+    }
+}
+
+static void term_stop(void)
+{
+    tsh_forget();
+    if (s_serial_open && maker_ready())
+        hal_exp_uart_open(exp_module()->baud); /* back to the module's own speed */
+    s_serial_open = false;
+    s_vt = NULL;
+}
+
+static void term_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        if (s_vt && s_shown == &s_form)
+            fit();
+        ui_form_draw(s_shown);
+        return;
+    }
+    if (e->type == EVT_EXP && s_vt) {
+        if (e->ctl.id == HAL_EXP_EV_UART && s_conn == CONN_SERIAL && s_serial_open) {
+            read_serial();
+        } else if (e->ctl.id == EXP_EV_READY && maker_ready()) {
+            if (s_conn == CONN_SERIAL)
+                open_serial();
+            else
+                set_conn(CONN_SERIAL, false);
+        } else if (e->ctl.id == EXP_EV_REMOVED && s_conn == CONN_SERIAL) {
+            s_serial_open = false;
+            say("[The module was unplugged.]");
+        }
+        flush();
+        return;
+    }
+    if (s_shown == &s_set_form) {
+        settings_handle(e);
+        return;
+    }
+    if (e->type == EVT_KEY_DOWN && s_vt) { /* hardware arrows */
+        static const int keys[] = {VT_KEY_UP, VT_KEY_DOWN, VT_KEY_LEFT, VT_KEY_RIGHT};
+        if (e->key.code >= KEY_UP && e->key.code <= KEY_RIGHT) {
+            send_key(keys[e->key.code - KEY_UP]);
+            return;
+        }
+    }
+    if (e->type == EVT_CHAR && s_vt) {
+        send_key(e->key.code);
+        return;
+    }
+    if (ui_form_handle(&s_form, e))
+        return;
+    switch (e->type) {
+    case EVT_POPUP_SELECT:
+        if (e->ctl.id == ID_CONN && e->ctl.value >= 0 && e->ctl.value != s_conn)
+            set_conn(e->ctl.value, true);
+        else
+            ui_form_draw_widget(&s_form, ID_CONN);
+        break;
+    case EVT_MENU:
+        switch (e->ctl.id) {
+        case CMD_LOCAL:
+            set_conn(CONN_LOCAL, true);
+            break;
+        case CMD_SERIAL:
+            set_conn(CONN_SERIAL, true);
+            break;
+        case CMD_SERIAL_SET:
+            open_settings();
+            break;
+        case CMD_VIEW0:
+        case CMD_VIEW1:
+        case CMD_VIEW2:
+            set_view(e->ctl.id - CMD_VIEW0);
+            break;
+        case CMD_CLEAR:
+            if (s_vt) {
+                shell_clear();
+                if (s_conn == CONN_LOCAL)
+                    tsh_input("\014", 1); /* Ctrl-L: the prompt again */
+                flush();
+            }
+            break;
+        case CMD_RESET:
+            if (s_vt) {
+                vt_reset(s_vt);
+                s_back = 0;
+                ui_form_draw(&s_form);
+            }
+            break;
+        case CMD_ABOUT:
+            ui_alert(UI_ALERT_INFO, "Terminal",
+                     "A VT100-style terminal. Local: the Almanac's own command line for the "
+                     "card's files. Serial: the Maker module's serial port. Drag on the screen "
+                     "to look back.",
+                     "OK");
+            break;
+        default:
+            break;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+bool term_screen_has(const char *text)
+{
+    if (!s_vt)
+        return false;
+    char row[256];
+    for (int y = 0; y < s_vt->rows; y++) {
+        vt_row_text(s_vt, y, row, sizeof(row));
+        if (strstr(row, text))
+            return true;
+    }
+    return false;
+}
+
+const os_app_t terminal_app = {
+    .name = "terminal",
+    .title = "Terminal",
+    .start = term_start,
+    .handle = term_handle,
+    .stop = term_stop,
+    .flags = OS_APP_MODULE_OPTIONAL, /* Local works without the Maker module */
+    .draw_icon = icon_terminal,
+    .categories = PDA_CAT_UTILITIES,
+};

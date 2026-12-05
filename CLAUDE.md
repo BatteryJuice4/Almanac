@@ -339,7 +339,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `board/net_tls.c` + Mozilla's roots `assets/gen/ca_roots.c` (`tools/mkcaroots.py`),
    checked on the PC by `tests/unit/test_tls.c`. Step 7 (checking while off) waits for
    Phase 2.
-5. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
+5. **Terminal app (user, 2026-12-05), before the camera module:** Local command line,
+   Serial (Maker module), Telnet, SSH; width switchable (40/60/80 columns). Design and
+   build order in `docs/terminal.md`. **Step 1 done in the simulator 2026-12-05:**
+   `os/vt.c` (VT100/xterm emulator, `tests/unit/test_vt.c`), the `term` font,
+   `apps/terminal` (Local: `term_shell.c`, card only; Serial: the Maker module 0x0009),
+   `sim/serial_fake.c`, `tests/ui/terminal.txt`. Next: step 2, Telnet; then SSH (ask
+   which library first).
+6. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
    **next: the camera module + QR codes**, simulator first: a fake camera in the sim
    that shows test pictures and scripted QR codes; a QR decoder (`os/qr.c`, our own or a
@@ -349,7 +356,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Photos viewer; the EEPROM flag "power only while its app runs"; Wi-Fi remembering
    several networks. Then GPS, then the keyboard sled. Hardware: XIAO ESP32S3 Sense
    (design A in `docs/modules.md`).
-6. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
+7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
    2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.
 Planned item 3 (optional apps from the card) waits for the app store, later.
@@ -596,7 +603,7 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       drivers `third_party/{sht4x,bme280,scd4x}-driver` (public repos), `hal_exp_i2c()` /
       `exp_i2c()`, `os/envsense.c`, the **Air** app (`apps/air`: readings, pressure
       trend, CO2, day/week graph, `PDA/air.csv` every 15 min while open; renamed from
-      Weather, which is kept for the forecast app: Current focus item 5), sim module
+      Weather, which is kept for the forecast app: Current focus item 7), sim module
       `sim/env_fake.c` (`exp insert env|env-basic`, `env temp ...`), `tests/ui/air.txt`,
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC

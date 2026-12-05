@@ -26,6 +26,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_VENDOR_TEST     0xFFFF
 #define EXP_PRODUCT_MESH    0x0001
 #define EXP_PRODUCT_ENV     0x0004 /* Environment Sensor (os/envsense.h) */
+#define EXP_PRODUCT_MAKER   0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
 
 typedef struct {
     uint8_t flags;

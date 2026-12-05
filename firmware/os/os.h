@@ -20,6 +20,8 @@
 #define OS_APP_LOCKED     0x04u /* Home and app buttons go to the app (system screens) */
 #define OS_APP_NEEDS_CARD 0x08u /* keeps its data on the microSD card: not started without */
 #define OS_APP_STAY_AWAKE 0x10u /* never turned off while it runs (USB sync, phone sync) */
+#define OS_APP_MODULE_OPTIONAL 0x20u /* stays open when its expansion module is taken out
+                                        (it has other uses: Terminal) */
 
 typedef struct {
     const char *name;  /* short id, used by scripts and the console */

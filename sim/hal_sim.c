@@ -748,6 +748,10 @@ int hal_exp_uart_write(const uint8_t *data, int len)
     if (!s_exp_uart) {
         return 0;
     }
+    if (sim_serial_on()) { /* the Maker module's device takes it all (serial_fake.c) */
+        sim_serial_from_pda(data, len);
+        return len;
+    }
     int n = len < (int)sizeof(s_exp_tx) - s_exp_tx_n ? len : (int)sizeof(s_exp_tx) - s_exp_tx_n;
     memcpy(s_exp_tx + s_exp_tx_n, data, (size_t)n);
     s_exp_tx_n += n;
@@ -785,6 +789,7 @@ void sim_exp_insert(const uint8_t *id, bool readable)
 void sim_exp_remove(void)
 {
     sim_mesh_plugged(false);
+    sim_serial_plugged(false);
     s_exp_in = false;
     s_exp_pwr = s_exp_uart = false;
     evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);

@@ -126,6 +126,11 @@ int sim_exp_uart_sent(uint8_t *buf, int cap);        /* PDA -> module, taken */
 void sim_mesh_plugged(bool on);
 void sim_mesh_set(bool silent, int ack_status); /* silent: no INFO or nodes */
 void sim_mesh_from_pda(const uint8_t *data, int len);
+/* serial_fake.c: the device on the Maker module's serial port */
+void sim_serial_plugged(bool on);
+bool sim_serial_on(void);
+void sim_serial_from_pda(const uint8_t *data, int len);
+void sim_serial_send(const uint8_t *data, int len); /* as if the device sent it */
 bool sim_mesh_text(const char *from_short, bool dm, const char *text);
 void sim_mesh_resend(void);
 int sim_mesh_waiting(void); /* texts the PDA has not answered with GOT */

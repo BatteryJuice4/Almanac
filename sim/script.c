@@ -16,6 +16,7 @@
 #include <sys/socket.h>
 
 #include "apps/apps.h"
+#include "apps/terminal/term.h"
 #include "apps/ir/ir_code.h"
 #include "env_fake.h"
 #include "irda_fake.h"
@@ -937,6 +938,7 @@ static script_result_t exp_command(int argc, char **argv)
         uint8_t img[HAL_EXP_ID_SIZE];
         const char *what = argv[1];
         bool env = !strcmp(what, "env") || !strcmp(what, "env-basic");
+        bool maker = !strcmp(what, "maker");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -951,6 +953,12 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 210;
             snprintf(m.app, sizeof(m.app), "air");
             snprintf(m.name, sizeof(m.name), "Environment Sensor");
+        } else if (maker) { /* the Maker module: its UART is the Terminal's Serial */
+            m.product = EXP_PRODUCT_MAKER;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN;
+            m.max_ma = 50;
+            snprintf(m.app, sizeof(m.app), "terminal");
+            snprintf(m.name, sizeof(m.name), "Maker Module");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -964,6 +972,7 @@ static script_result_t exp_command(int argc, char **argv)
         }
         sim_mesh_plugged(!strcmp(what, "mesh"));
         sim_env_plugged(env, !strcmp(what, "env"));
+        sim_serial_plugged(maker);
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
@@ -1362,6 +1371,47 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         if (mail_fake_command(argc - 1, argv + 1, err, (int)sizeof(err)) < 0) {
             fail("%s", err);
         }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "serial") == 0 && argc >= 3 && !strcmp(argv[1], "send")) {
+        /* The device on the Maker module sends text: words joined by spaces; \e escape,
+         * \r, \n, \t, \\, \xHH. */
+        uint8_t b[512];
+        int n = 0;
+        for (int i = 2; i < argc && n < (int)sizeof(b) - 1; i++) {
+            if (i > 2)
+                b[n++] = ' ';
+            for (const char *c = argv[i]; *c && n < (int)sizeof(b) - 1; c++) {
+                if (*c == '\\' && c[1]) {
+                    c++;
+                    if (*c == 'x' && c[1] && c[2]) {
+                        char hx[3] = {c[1], c[2], 0};
+                        b[n++] = (uint8_t)strtol(hx, NULL, 16);
+                        c += 2;
+                        continue;
+                    }
+                    b[n++] = *c == 'e' ? 0x1B : *c == 's' ? ' ' : *c == 'r' ? '\r' : *c == 'n' ? '\n'
+                             : *c == 't' ? '\t' : (uint8_t)*c;
+                } else {
+                    b[n++] = (uint8_t)*c;
+                }
+            }
+        }
+        sim_serial_send(b, n);
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "term") == 0 && argc >= 3 &&
+        (!strcmp(argv[1], "has") || !strcmp(argv[1], "lacks"))) {
+        /* The Terminal's screen shows (or not) the words, joined by spaces, on a row. */
+        char want[200];
+        int k = 0;
+        want[0] = 0;
+        for (int i = 2; i < argc; i++)
+            k += snprintf(want + k, sizeof(want) - (size_t)k, "%s%s", i > 2 ? " " : "", argv[i]);
+        bool has = term_screen_has(want);
+        if (has != !strcmp(argv[1], "has"))
+            fail(has ? "term lacks: the screen shows \"%s\"" : "term has: no \"%s\" on the screen",
+                 want);
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "mesh") == 0 && argc >= 2) {

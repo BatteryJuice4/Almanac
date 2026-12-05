@@ -1544,4 +1544,25 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
 - Sign-in by password / app password only (no OAuth on the device). Certificates always
   checked against Mozilla's CA list; no "accept anyway".
 - Simulator: POSIX sockets + OpenSSL (simulator only) and an in-process fake IMAP/SMTP
-  server for tests. Device: lwIP `altcp_tls` + mbedTLS, buffers in PSRAM.
+  server for tests. Device: lwIP `altcp_tls` + mbedTLS, buffers in PSRAM. **Changed when
+  built (step 6):** lwIP raw TCP with mbedTLS on top instead of `altcp_tls`, which can only
+  start TLS when connecting (STARTTLS needs it mid-way); trusted roots found through
+  mbedTLS's CA callback from a table in flash; the FreeRTOS heap 100 → 112 KB for the
+  net task.
+- Preferences (user, 2026-12-05): "Sync automatically over Wi-Fi" (default on; off saves
+  battery) and "Tell me about new mail" (default off).
+
+## 2026-12-05 — Terminal app (user)
+
+- Connects to: Local (a command line on the device), Serial, Telnet, SSH (all four, the
+  user's choice), built in that order: the shared terminal with Local and Serial first.
+- Width switchable in the app (user's choice): 40 / 60 / 80 columns (6, 4 and 3-pixel
+  cells); a new original font `term` (3 pixels wide) for 60 and 80. The question said "53
+  columns" for the narrow font; a 4-pixel cell gives 60.
+- Serial goes through the Maker module (product 0x0009, proposed in `docs/modules.md`;
+  its ID names the app `terminal`): the UART only opens for an identified module, and the
+  USB-C port is device-only. New app flag `OS_APP_MODULE_OPTIONAL` keeps the Terminal open
+  when the module is taken out.
+- Local's commands reach only the card (`/sd`), never `/flash` with the passwords.
+- SSH library to be chosen with the user before step 3 (libssh2 with mbedTLS or Dropbear;
+  no LGPL/GPL). Design: `docs/terminal.md`.

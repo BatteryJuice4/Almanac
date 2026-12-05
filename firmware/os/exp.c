@@ -150,7 +150,7 @@ static void unplugged(void)
     LOG_I(TAG, "\"%s\" was taken out", s_mod.name);
     tell_app(EXP_EV_REMOVED);
     const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
-    if (app && app == os_current_app()) {
+    if (app && app == os_current_app() && !(app->flags & OS_APP_MODULE_OPTIONAL)) {
         char msg[80];
         snprintf(msg, sizeof(msg), "The %.32s was taken out.", s_mod.name);
         ui_alert(UI_ALERT_INFO, "Expansion", msg, "OK");

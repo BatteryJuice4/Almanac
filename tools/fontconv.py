@@ -188,7 +188,8 @@ def emit(fonts):
 def main():
     std = parse(SRC / "std.font")
     small = parse(SRC / "small.font")
-    text = emit([std, embolden(std, "bold"), small, scale2x(small, "large")])
+    term = parse(SRC / "term.font")
+    text = emit([std, embolden(std, "bold"), small, scale2x(small, "large"), term])
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text() != text:
             sys.exit(f"{OUT.relative_to(ROOT)} is out of date; run tools/fontconv.py")

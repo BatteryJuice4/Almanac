@@ -69,7 +69,7 @@ touch `pda.h`, a file format or the card layout (CLAUDE.md §6 rule 6).
    addresses, and an `exp` event. **Ask** (`pda.h` revision).
 4. **Product ids** (vendor 0x0001): Meshtastic 0x0001; proposed camera 0x0002, GPS
    0x0003, environment 0x0004, keyboard 0x0005, audio 0x0006, thermal 0x0007,
-   fingerprint 0x0008, maker 0x0009, cellular 0x000A. Recorded in `docs/expansion.md`
+   fingerprint 0x0008, maker 0x0009 (in use since 2026-12-05: the Terminal's Serial), cellular 0x000A. Recorded in `docs/expansion.md`
    when each is built.
 5. **Simulator fakes** for each module, as `sim/mesh_fake.c` does, so the apps are built
    and screenshot-tested before the hardware exists (CLAUDE.md §6 rule 1).

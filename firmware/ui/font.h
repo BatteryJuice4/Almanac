@@ -7,6 +7,7 @@
  *   ui_font_bold   std with doubled strokes (titles, labels), line 16
  *   ui_font_small  captions and silkscreen labels, cap height 7, line 11
  *   ui_font_large  2x smoothed small (clock, calculator), cap height 14, line 22
+ *   ui_font_term   the Terminal's monospaced font, every glyph 3 wide, cap height 5, line 8
  *
  * Text is ASCII for now; other bytes draw as '?'.
  * Coordinates are the top-left of the line box; the baseline is at y + ascent.
@@ -40,6 +41,7 @@ extern const ui_font_t ui_font_std;
 extern const ui_font_t ui_font_bold;
 extern const ui_font_t ui_font_small;
 extern const ui_font_t ui_font_large;
+extern const ui_font_t ui_font_term; /* the Terminal's: 3 px wide, monospaced, line 8 */
 
 /* Width in pixels of the first n bytes of s (n < 0: whole string). No trailing spacing. */
 int ui_text_width_n(const ui_font_t *f, const char *s, int n);
