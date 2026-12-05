@@ -28,7 +28,7 @@ static mail_acct_t s_acct[MAIL_ACCT_MAX];
 static int s_count;
 static mail_prefs_t s_prefs;
 
-static const mail_prefs_t k_default_prefs = {30, MAIL_ALERT_SOUND, 50, 30};
+static const mail_prefs_t k_default_prefs = {30, MAIL_ALERT_SOUND, 50, 30, true, false};
 
 static const char *const k_sec[] = {"tls", "starttls", "none"};
 
@@ -101,6 +101,7 @@ void mail_acct_load(char *text, int cap)
         goto bad;
     char key[16];
     int32_t n;
+    bool b;
     while (json_obj_key(&j, key, sizeof(key))) {
         if (!strcmp(key, "accounts") && json_arr_begin(&j)) {
             while (json_arr_next(&j)) {
@@ -120,6 +121,10 @@ void mail_acct_load(char *text, int cap)
             s_prefs.max_kb = n;
         } else if (!strcmp(key, "keep_days") && json_get_int(&j, &n)) {
             s_prefs.keep_days = n;
+        } else if (!strcmp(key, "auto_sync") && json_get_bool(&j, &b)) {
+            s_prefs.auto_sync = b;
+        } else if (!strcmp(key, "notify") && json_get_bool(&j, &b)) {
+            s_prefs.notify = b;
         } else {
             json_skip(&j);
         }
@@ -134,8 +139,11 @@ checked:
         s_prefs.max_kb = k_default_prefs.max_kb;
     if (s_prefs.keep_days < 1 || s_prefs.keep_days > 365)
         s_prefs.keep_days = k_default_prefs.keep_days;
-    if (s_prefs.check_min < 0)
-        s_prefs.check_min = 0;
+    if (s_prefs.check_min <= 0) { /* files before auto_sync: 0 meant "never" */
+        if (s_prefs.check_min == 0)
+            s_prefs.auto_sync = false;
+        s_prefs.check_min = k_default_prefs.check_min;
+    }
 }
 
 int mail_acct_save_all(void)
@@ -168,8 +176,11 @@ int mail_acct_save_all(void)
         json_write_str(&w, a->sig);
         fs_writer_puts(&w, "}");
     }
-    fs_writer_printf(&w, "],\n\"check_min\":%d,\"alert\":%d,\"max_kb\":%d,\"keep_days\":%d}\n",
-                     s_prefs.check_min, s_prefs.alert, s_prefs.max_kb, s_prefs.keep_days);
+    fs_writer_printf(&w,
+                     "],\n\"check_min\":%d,\"alert\":%d,\"max_kb\":%d,\"keep_days\":%d,"
+                     "\"auto_sync\":%s,\"notify\":%s}\n",
+                     s_prefs.check_min, s_prefs.alert, s_prefs.max_kb, s_prefs.keep_days,
+                     s_prefs.auto_sync ? "true" : "false", s_prefs.notify ? "true" : "false");
     return fs_writer_commit(&w);
 }
 

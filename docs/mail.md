@@ -58,8 +58,8 @@ never on the drive a PC sees (like the Wi-Fi password). Up to **4 accounts**:
   "imap":"imap.fastmail.com","imap_port":993,"imap_sec":"tls",
   "smtp":"smtp.fastmail.com","smtp_port":465,"smtp_sec":"tls",
   "user":"ray@example.com","pass":"...","sent_on_server":true,
-  "keep_days":30,"sig":"Sent from my Almanac"}],
- "check_min":30,"alert":"sound","max_kb":50}
+  "sig":"Sent from my Almanac"}],
+ "check_min":30,"alert":1,"max_kb":50,"keep_days":30,"auto_sync":true,"notify":false}
 ```
 
 - `id`: the account's folder name on the card (letters, digits, `-`; made from the name
@@ -67,7 +67,13 @@ never on the drive a PC sees (like the Wi-Fi password). Up to **4 accounts**:
 - `*_sec`: `tls` (TLS from the start, ports 993 / 465), `starttls` (port 143 / 587, then
   STARTTLS; the session stops if the server doesn't offer it), or `none` (only allowed
   for the simulator's fake server; the app never offers it).
-- `check_min`: background checking, 0 (off), 15, 30, 60 or 240 minutes. Shared by all accounts.
+- `auto_sync`: timed syncing over Wi-Fi on or off (default on); `check_min`: how often,
+  15, 30, 60 or 240 minutes. Shared by all accounts. A file from before `auto_sync`
+  (2026-12-05) with `check_min` 0 loads as `auto_sync` off.
+- `notify`: an alert for new mail while another app is open (default off).
+- `alert`: sound / vibration for new mail (0 none, 1 sound, 2 vibrate, 3 both), kept for
+  when the OS has a buzzer and vibration API; not shown yet.
+- `keep_days` (7, 30, 90) and `max_kb`: for all accounts.
 - `max_kb`: messages larger than this are downloaded only in part (below).
 
 When a Security password is set (`os/priv.c`), encrypting the account passwords with it
@@ -219,8 +225,13 @@ Palm-like, original layout, 240 × 240 forms with anchors:
   address lookup button that opens Address Book's e-mail list.
 - **Accounts:** list; **New** asks the provider (the presets above, or Other) then the
   address, user name and password, with a **Test** button that signs in to both servers.
-- **Preferences:** check every (Off, 15 min, 30 min, 1 h, 4 h), alert, keep mail (7, 30,
-  90 days), download size limit (25, 50, 100, 250 KB).
+- **Preferences:** **Sync automatically over Wi-Fi** (on by default; off saves battery: mail
+  comes only when you tap Get Mail) and how often (every 15 min, 30 min, 1 h, 4 h; shown
+  only while it is on); **Tell me about new mail** (off by default: some people get
+  hundreds of messages a day; on, an alert shows while another app is open); keep mail
+  (7, 30, 90 days); download size limit (25, 50, 100, 250 KB). Both switches: user,
+  2026-12-05. Sound or vibration for new mail comes back as a choice when the OS has a
+  buzzer and vibration API (the file keeps `alert` for it).
 - Find searches the senders and subjects of every account's folders.
 - Not in the first version (2026-12-05): the account **Test** button (Get Mail shows what
   went wrong instead), Copy to Memo, Add Sender to Address, editing the security setting

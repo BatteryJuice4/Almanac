@@ -1363,6 +1363,13 @@ static void feed(const uint8_t *b, int n)
 
 /* ---- The queue -------------------------------------------------------------------------- */
 
+/* Minutes between timed syncs, or 0 when automatic sync is off. */
+static int auto_minutes(void)
+{
+    const mail_prefs_t *p = mail_prefs();
+    return p->auto_sync ? p->check_min : 0;
+}
+
 static void finish_all(void)
 {
     int fresh = S.new_unseen;
@@ -1372,7 +1379,7 @@ static void finish_all(void)
     S.status.done = S.status.total = 0;
     set_status(MAIL_IDLE, "%s", "");
     tell_app(MAIL_EV_DONE, fresh);
-    if (fresh && S.app && os_current_app() != S.app) {
+    if (fresh && mail_prefs()->notify && S.app && os_current_app() != S.app) {
         char msg[160];
         if (fresh == 1)
             snprintf(msg, sizeof(msg), "A new message from %s.", S.new_from[0]);
@@ -1490,7 +1497,7 @@ void mail_init(void)
     }
     memset(A->st_loaded, 0, sizeof(A->st_loaded));
     mail_acct_load(A->text, (int)sizeof(A->text));
-    int m = mail_prefs()->check_min;
+    int m = auto_minutes();
     S.next_auto = m > 0 ? hal_time_ms() + (uint64_t)m * 60000u : 0;
 }
 
@@ -1521,7 +1528,7 @@ bool mail_check(int which, bool send_only)
     S.new_unseen = 0;
     S.new_from[0][0] = S.new_from[1][0] = 0;
     S.phase = PH_NONE;
-    int m = mail_prefs()->check_min;
+    int m = auto_minutes();
     if (!send_only && m > 0)
         S.next_auto = hal_time_ms() + (uint64_t)m * 60000u;
     next_phase();
@@ -1682,7 +1689,7 @@ void mail_tick(void)
         return;
     }
     if (S.next_auto && now >= S.next_auto) {
-        int m = mail_prefs()->check_min;
+        int m = auto_minutes();
         if (m <= 0) {
             S.next_auto = 0;
             return;
@@ -1690,8 +1697,8 @@ void mail_tick(void)
         S.next_auto = now + (uint64_t)m * 60000u;
         if (net_enabled() && hal_wifi_state() == HAL_WIFI_CONNECTED && !mail_check(-1, false))
             S.next_auto = now + AUTO_RETRY_MS;
-    } else if (!S.next_auto && mail_prefs()->check_min > 0) {
-        S.next_auto = now + (uint64_t)mail_prefs()->check_min * 60000u;
+    } else if (!S.next_auto && auto_minutes() > 0) {
+        S.next_auto = now + (uint64_t)auto_minutes() * 60000u;
     }
 }
 

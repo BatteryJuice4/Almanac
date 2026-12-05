@@ -7,6 +7,7 @@
 
 #include "mail_fake.h"
 #include "os/evt.h"
+#include "os/fs.h"
 #include "os/mail.h"
 #include "os/mime.h"
 #include "test.h"
@@ -284,5 +285,41 @@ int main(int argc, char **argv)
     STREQ(mail_acct_get(1)->smtp, "smtp.example.org");
     CHECK_EQ(mail_acct_get(1)->imap_sec, MAIL_SEC_STARTTLS);
     CHECK_EQ(mail_prefs()->max_kb, 50);
+    /* Automatic sync on and new-mail alerts off by default. */
+    CHECK(mail_prefs()->auto_sync);
+    CHECK(!mail_prefs()->notify);
+    CHECK(mail_wait_ms() > 0); /* a timed sync is due later */
+    mail_prefs_t p = *mail_prefs();
+    p.auto_sync = false;
+    p.notify = true;
+    p.check_min = 60;
+    CHECK_EQ(mail_prefs_set(&p), 0);
+    mail_init(); /* saved, and no timer while automatic sync is off */
+    CHECK(!mail_prefs()->auto_sync && mail_prefs()->notify);
+    CHECK_EQ(mail_prefs()->check_min, 60);
+    CHECK_EQ(mail_wait_ms(), -1);
+    mail_tick();
+    CHECK(!mail_busy());
+    /* A file from before the switch: "check_min":0 meant never. */
+    {
+        char text[4096];
+        int n = fs_read_file(MAIL_ACCT_FILE, text, sizeof(text) - 1);
+        CHECK(n > 0);
+        text[n] = 0;
+        char *k = strstr(text, "\"check_min\":60");
+        CHECK(k != NULL);
+        char old[4096];
+        snprintf(old, sizeof(old),
+                 "%.*s\"check_min\":0,\"alert\":1,\"max_kb\":50,\"keep_days\":30}\n",
+                 (int)(k - text), text);
+        fs_writer_t w;
+        CHECK_EQ(fs_writer_open(&w, MAIL_ACCT_FILE), 0);
+        fs_writer_puts(&w, old);
+        CHECK_EQ(fs_writer_commit(&w), 0);
+        mail_init();
+        CHECK(!mail_prefs()->auto_sync && !mail_prefs()->notify);
+        CHECK_EQ(mail_prefs()->check_min, 30);
+        CHECK_EQ(mail_acct_count(), 2);
+    }
     TEST_MAIN_END();
 }

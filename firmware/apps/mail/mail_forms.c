@@ -223,41 +223,39 @@ static ui_form_t s_edit_form = {
 
 /* ---- Preferences ----------------------------------------------------------------------- */
 
-enum { ID_P_CHECK = 1, ID_P_ALERT, ID_P_KEEP, ID_P_SIZE, ID_P_OK, ID_P_CANCEL, ID_P_LABELS };
+enum {
+    ID_P_AUTO = 1,
+    ID_P_CHECK,
+    ID_P_NOTIFY,
+    ID_P_KEEP,
+    ID_P_SIZE,
+    ID_P_OK,
+    ID_P_CANCEL,
+    ID_P_LABELS,
+};
 
-static const char *const s_check_items[] = {"Off", "Every 15 min", "Every 30 min", "Every hour",
-                                            "Every 4 hours"};
-static const int s_check_vals[] = {0, 15, 30, 60, 240};
-static const char *const s_alert_items[] = {"None", "Sound", "Vibrate", "Sound + vibrate"};
+static const char *const s_check_items[] = {"15 minutes", "30 minutes", "hour", "4 hours"};
+static const int s_check_vals[] = {15, 30, 60, 240};
 static const char *const s_keep_items[] = {"7 days", "30 days", "90 days"};
 static const int s_keep_vals[] = {7, 30, 90};
 static const char *const s_size_items[] = {"25 KB", "50 KB", "100 KB", "250 KB"};
 static const int s_size_vals[] = {25, 50, 100, 250};
-static ui_list_t s_check_list = {s_check_items, 5, 0, 0, NULL};
-static ui_list_t s_alert_list = {s_alert_items, 4, 0, 0, NULL};
+static ui_list_t s_check_list = {s_check_items, 4, 0, 0, NULL};
 static ui_list_t s_keep_list = {s_keep_items, 3, 0, 0, NULL};
 static ui_list_t s_size_list = {s_size_items, 4, 0, 0, NULL};
 
-#define PR(i) (26 + (i) * 22)
-#define PL(i, t)                                                                                   \
-    {(uint16_t)(ID_P_LABELS + (i)),                                                                \
-     UI_LABEL,                                                                                     \
-     UI_F_RIGHT,                                                                                   \
-     {2, PR(i) + 2, 104, 12},                                                                      \
-     t,                                                                                            \
-     &ui_font_bold,                                                                                \
-     0,                                                                                            \
-     NULL}
+#define PL(i, x, y, w, t)                                                                          \
+    {(uint16_t)(ID_P_LABELS + (i)), UI_LABEL, UI_F_RIGHT, {x, y, w, 12}, t, &ui_font_bold, 0, NULL}
 
 static ui_widget_t s_prefs_w[] = {
-    PL(0, "Check mail:"),
-    {ID_P_CHECK, UI_POPUP, 0, {110, PR(0), 128, 16}, NULL, NULL, 0, &s_check_list},
-    PL(1, "New mail alert:"),
-    {ID_P_ALERT, UI_POPUP, 0, {110, PR(1), 128, 16}, NULL, NULL, 0, &s_alert_list},
-    PL(2, "Keep mail:"),
-    {ID_P_KEEP, UI_POPUP, 0, {110, PR(2), 128, 16}, NULL, NULL, 0, &s_keep_list},
-    PL(3, "Size limit:"),
-    {ID_P_SIZE, UI_POPUP, 0, {110, PR(3), 128, 16}, NULL, NULL, 0, &s_size_list},
+    {ID_P_AUTO, UI_CHECK, 0, {2, 22, 236, 16}, "Sync automatically over Wi-Fi", NULL, 0, NULL},
+    PL(0, 20, 43, 50, "Every"),
+    {ID_P_CHECK, UI_POPUP, 0, {74, 41, 120, 16}, NULL, NULL, 0, &s_check_list},
+    {ID_P_NOTIFY, UI_CHECK, 0, {2, 66, 236, 16}, "Tell me about new mail", NULL, 0, NULL},
+    PL(1, 2, 98, 84, "Keep mail:"),
+    {ID_P_KEEP, UI_POPUP, 0, {90, 96, 120, 16}, NULL, NULL, 0, &s_keep_list},
+    PL(2, 2, 118, 84, "Size limit:"),
+    {ID_P_SIZE, UI_POPUP, 0, {90, 116, 120, 16}, NULL, NULL, 0, &s_size_list},
     {ID_P_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_P_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
 };
@@ -266,15 +264,21 @@ static void prefs_draw(ui_form_t *f)
 {
     (void)f;
     ui_color_t c = ui_role(UI_ROLE_TEXT);
-    ui_text_draw(&ui_font_small, 4, 120, "Checking needs Wi-Fi on. Bigger messages are", c);
-    ui_text_draw(&ui_font_small, 4, 132, "fetched in part; Inbox copies older than the", c);
-    ui_text_draw(&ui_font_small, 4, 144, "time kept leave the card (not the server).", c);
+    static const char *const lines[] = {
+        "Automatic sync uses Wi-Fi and the battery.",
+        "Off: mail comes only when you tap Get Mail.",
+        "Bigger messages are fetched in part. Inbox",
+        "copies older than the time kept leave the",
+        "card (not the server).",
+    };
+    for (int i = 0; i < 5; i++)
+        ui_text_draw(&ui_font_small, 4, 144 + i * 12, lines[i], c);
 }
 
 static ui_form_t s_prefs_form = {
     .title = "Mail Preferences",
     .widgets = s_prefs_w,
-    .count = 10,
+    .count = (int)(sizeof(s_prefs_w) / sizeof(s_prefs_w[0])),
     .draw = prefs_draw,
 };
 
@@ -949,12 +953,22 @@ static void set_popup(uint16_t id, ui_list_t *l, int sel)
     ui_form_get(&s_prefs_form, id)->text = l->items[sel];
 }
 
+/* The "Every ..." row, shown only while automatic sync is on. */
+static void show_interval(bool on)
+{
+    uint8_t f = on ? 0 : UI_F_HIDDEN;
+    ui_form_get(&s_prefs_form, ID_P_CHECK)->flags = f;
+    ui_form_get(&s_prefs_form, ID_P_LABELS)->flags = (uint8_t)(UI_F_RIGHT | f);
+}
+
 void mprefs_open(void)
 {
     const mail_prefs_t *p = mail_prefs();
-    set_popup(ID_P_CHECK, &s_check_list, index_of(s_check_vals, 5, p->check_min));
-    set_popup(ID_P_ALERT, &s_alert_list, p->alert >= 0 && p->alert < 4 ? p->alert : 0);
+    set_popup(ID_P_CHECK, &s_check_list, index_of(s_check_vals, 4, p->check_min));
     set_popup(ID_P_KEEP, &s_keep_list, index_of(s_keep_vals, 3, p->keep_days));
+    ui_form_set_on(&s_prefs_form, ID_P_AUTO, p->auto_sync);
+    ui_form_set_on(&s_prefs_form, ID_P_NOTIFY, p->notify);
+    show_interval(p->auto_sync);
     set_popup(ID_P_SIZE, &s_size_list, index_of(s_size_vals, 4, p->max_kb));
     mui_show(&s_prefs_form);
 }
@@ -963,10 +977,16 @@ static void prefs_handle(const evt_t *e)
 {
     if (e->type != EVT_CTL_SELECT)
         return;
+    if (e->ctl.id == ID_P_AUTO) { /* the interval only matters while it is on */
+        show_interval(e->ctl.value != 0);
+        mui_show(&s_prefs_form);
+        return;
+    }
     if (e->ctl.id == ID_P_OK) {
         mail_prefs_t p = *mail_prefs();
         p.check_min = s_check_vals[s_check_list.sel];
-        p.alert = s_alert_list.sel;
+        p.auto_sync = ui_form_is_on(&s_prefs_form, ID_P_AUTO);
+        p.notify = ui_form_is_on(&s_prefs_form, ID_P_NOTIFY);
         p.keep_days = s_keep_vals[s_keep_list.sel];
         p.max_kb = s_size_vals[s_size_list.sel];
         if (mail_prefs_set(&p) != 0)

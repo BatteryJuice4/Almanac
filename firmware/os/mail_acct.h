@@ -36,10 +36,13 @@ typedef struct {
 enum { MAIL_ALERT_NONE, MAIL_ALERT_SOUND, MAIL_ALERT_VIBRATE, MAIL_ALERT_BOTH };
 
 typedef struct {
-    int check_min; /* 0 (off), 15, 30, 60, 240 */
-    int alert;     /* MAIL_ALERT_* */
-    int max_kb;    /* bigger messages are downloaded in part */
-    int keep_days; /* Inbox copies of mail older than this are removed */
+    int check_min;  /* how often to sync while auto_sync is on: 15, 30, 60, 240 */
+    int alert;      /* MAIL_ALERT_*: sound / vibration for new mail (no UI until the OS
+                       has a buzzer and vibration API; kept in the file) */
+    int max_kb;     /* bigger messages are downloaded in part */
+    int keep_days;  /* Inbox copies of mail older than this are removed */
+    bool auto_sync; /* sync on a timer over Wi-Fi; off saves battery (Get Mail still works) */
+    bool notify;    /* an alert for new mail while another app is open (off by default) */
 } mail_prefs_t;
 
 /* A provider preset (docs/mail.md table). */

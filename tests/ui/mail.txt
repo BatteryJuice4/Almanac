@@ -109,7 +109,18 @@ wait 300
 check mail_badpass_$THEME
 mail password secret
 
-# Preferences.
+# New mail while another app is open: no alert by default (it can be hundreds a day).
+app memo
+wait 50
+mail add Dee_Ray_<dee@w.org> Newsletter | Weekly news.
+mail check
+wait 300
+check mail_noalert_$THEME
+mail count INBOX 3
+
+# Preferences: automatic sync off saves battery; the alert turned on.
+app mail
+wait 50
 key menu
 wait 50
 tap 105 8                   # Options
@@ -117,9 +128,15 @@ wait 50
 tap 120 40                  # Preferences...
 wait 50
 check mail_prefs_$THEME
-tap 60 229                  # Cancel
+tap 10 30                   # Sync automatically over Wi-Fi: off
+wait 50
+check mail_prefs_nosync_$THEME
+tap 10 30                   # back on
+tap 10 74                   # Tell me about new mail
+wait 50
+tap 20 229                  # OK
 
-# New mail while another app is open: an alert.
+# Now an alert for new mail in another app.
 app memo
 wait 50
 mail add Cy_Fox_<cy@z.org> Hello again | Long time no see.
