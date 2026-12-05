@@ -47,6 +47,7 @@ bool json_arr_next(json_t *j);
  * cap - 1 are cut (not an error). */
 bool json_get_str(json_t *j, char *out, size_t cap);
 bool json_get_int(json_t *j, int32_t *out);
+bool json_get_u32(json_t *j, uint32_t *out); /* 0 .. 4294967295 (IMAP UIDs) */
 bool json_get_bool(json_t *j, bool *out);
 void json_skip(json_t *j);
 

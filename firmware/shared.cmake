@@ -30,6 +30,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/priv.c
     ${PDA_FIRMWARE_DIR}/os/sha256.c
     ${PDA_FIRMWARE_DIR}/os/net.c
+    ${PDA_FIRMWARE_DIR}/os/mime.c
+    ${PDA_FIRMWARE_DIR}/os/mail_store.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c
     ${PDA_FIRMWARE_DIR}/os/json.c

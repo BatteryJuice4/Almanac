@@ -304,6 +304,34 @@ bool json_get_int(json_t *j, int32_t *out)
     return true;
 }
 
+bool json_get_u32(json_t *j, uint32_t *out)
+{
+    if (json_peek(j) != JSON_NUM || *j->p == '-') {
+        json_skip(j);
+        j->err = true;
+        return false;
+    }
+    uint64_t v = 0;
+    int digits = 0;
+    while (j->p < j->end && *j->p >= '0' && *j->p <= '9') {
+        v = v * 10 + (uint64_t)(*j->p++ - '0');
+        if (v > UINT32_MAX) {
+            j->err = true;
+        }
+        digits++;
+    }
+    if (!digits || (j->p < j->end && (*j->p == '.' || *j->p == 'e' || *j->p == 'E'))) {
+        j->err = true;
+        json_skip(j);
+        return false;
+    }
+    if (j->err) {
+        return false;
+    }
+    *out = (uint32_t)v;
+    return true;
+}
+
 bool json_get_bool(json_t *j, bool *out)
 {
     ws(j);
