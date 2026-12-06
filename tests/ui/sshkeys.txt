@@ -1,4 +1,5 @@
 # themes: both
+# needs: ssh
 # Terminal's SSH keys and SSH hosts (apps/terminal/term_keys.c, term_hosts.c;
 # docs/terminal.md): the SSH Keys screen, making a key on the device (its public half
 # goes on the card), importing one from the card and clearing it from there, and a host

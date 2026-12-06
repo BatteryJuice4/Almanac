@@ -197,6 +197,12 @@ foreach(script ${PDA_UI_SCRIPTS})
     # run on the 2.7" panel they were made for, until the apps fit any screen
     # (docs/display.md).
     file(STRINGS ${script} head_lines LIMIT_COUNT 3)
+    # "# needs: ssh" in the first three lines: only where the Terminal's SSH is built
+    # (libssh2 on the SDK's mbedTLS, fetched by tools/bootstrap.sh).
+    if(head_lines MATCHES "# needs: ssh" AND NOT TARGET pda_libssh2)
+        message(STATUS "UI test ${name} skipped: no SSH in this build (tools/bootstrap.sh)")
+        continue()
+    endif()
     set(panel_args --panel jdi027)
     foreach(line ${head_lines})
         if(line MATCHES "^# panel: ([a-z0-9]+)")
