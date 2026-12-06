@@ -227,7 +227,10 @@ int hal_fs_open(const char *path, unsigned mode)
     if (fd == MAX_FILES) {
         return HAL_FS_EMFILE;
     }
-    FILE *f = fopen(p, !(mode & HAL_FS_WRITE) ? "rb" : (mode & HAL_FS_APPEND) ? "ab" : "wb");
+    FILE *f = fopen(p, !(mode & HAL_FS_WRITE)    ? "rb"
+                       : (mode & HAL_FS_UPDATE) ? "r+b"
+                       : (mode & HAL_FS_APPEND) ? "ab"
+                                                : "wb");
     if (!f) {
         return err_code();
     }

@@ -130,6 +130,11 @@ enum {
 /* With HAL_FS_WRITE: create if missing, keep the contents and write at the end (logs).
  * Not crash-safe like fs_writer_t: a cut during the write can lose the new tail. */
 #define HAL_FS_APPEND 0x4u
+/* With HAL_FS_WRITE: open an existing file to change it in place (HAL_FS_ENOENT if it is
+ * missing): contents kept, position 0; hal_fs_seek() moves within it, writes overwrite
+ * and may extend it at the end. For headers that hold a size, like a WAV file's
+ * (os/wav.c). Not crash-safe either. */
+#define HAL_FS_UPDATE 0x8u
 
 typedef struct {
     char name[HAL_FS_NAME_MAX];
@@ -147,7 +152,8 @@ int hal_fs_open(const char *path, unsigned mode);
 int hal_fs_read(int fd, void *buf, int len);
 int hal_fs_write(int fd, const void *buf, int len);
 int hal_fs_close(int fd);            /* also reports a failed final write */
-/* Moves a file opened for reading to byte `offset` from the start (clamped to its end).
+/* Moves a file opened for reading (or HAL_FS_UPDATE) to byte `offset` from the start
+ * (clamped to its end).
  * Returns the new offset or an error. */
 int32_t hal_fs_seek(int fd, uint32_t offset);
 int hal_fs_remove(const char *path); /* files and empty directories */

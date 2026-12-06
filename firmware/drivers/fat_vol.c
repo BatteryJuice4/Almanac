@@ -380,6 +380,7 @@ int fat_vol_open(int vol, const char *path, unsigned mode)
         return HAL_FS_EINVAL;
     }
     BYTE m = !(mode & HAL_FS_WRITE)   ? FA_READ
+             : (mode & HAL_FS_UPDATE) ? (FA_READ | FA_WRITE | FA_OPEN_EXISTING)
              : (mode & HAL_FS_APPEND) ? (FA_WRITE | FA_OPEN_APPEND)
                                       : (FA_WRITE | FA_CREATE_ALWAYS);
     FRESULT r = f_open(&s_files[fd].f, p, m);

@@ -224,6 +224,7 @@ static int fs_open(const char *path, unsigned mode)
     memset(&s->cfg, 0, sizeof(s->cfg));
     s->cfg.buffer = s->cache;
     int flags = !(mode & HAL_FS_WRITE)   ? LFS_O_RDONLY
+                : (mode & HAL_FS_UPDATE) ? LFS_O_RDWR
                 : (mode & HAL_FS_APPEND) ? (LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND)
                                          : (LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC);
     int rc = lfs_file_opencfg(&s_lfs, &s->file, p, flags, &s->cfg);
