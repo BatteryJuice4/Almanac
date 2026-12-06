@@ -58,4 +58,11 @@ int pda_ssh_pk_parse_keyfile(struct mbedtls_pk_context *ctx, const char *path, c
                              ...);
 #define mbedtls_pk_parse_keyfile pda_ssh_pk_parse_keyfile
 
+/* libssh2 times keepalives and its reply timeouts with time(). Ours counts seconds since
+ * start (hal_time_ms): it never jumps when the clock is set, and the simulator's scripts
+ * move it. */
+#include <time.h>
+time_t pda_ssh_time(time_t *t);
+#define time(t) pda_ssh_time(t)
+
 #endif

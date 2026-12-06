@@ -38,6 +38,11 @@
 #define OUT_MAX 1024
 #define KEY_MAX 8192
 #define KNOWN_FILE "/flash/ssh/known_hosts"
+/* Keepalives: a request every KEEPALIVE_S seconds that the server must answer, so a
+ * router keeps the idle connection; nothing heard for DEAD_MS means the server or the
+ * way to it is gone (OpenSSH's ServerAliveInterval 60, ServerAliveCountMax 3). */
+#define KEEPALIVE_S 60
+#define DEAD_MS ((uint64_t)(3 * KEEPALIVE_S + 10) * 1000)
 
 enum {
     ST_IDLE,
@@ -165,12 +170,17 @@ static LIBSSH2_SEND_FUNC(ssh_send)
     return w ? w : -EAGAIN;
 }
 
+static uint64_t s_heard; /* when the server last sent anything (hal_time_ms) */
+static void keepalive(void);
+
 static LIBSSH2_RECV_FUNC(ssh_recv)
 {
     (void)socket, (void)flags, (void)abstract;
     if (s_closing)
         return 0;
     int n = hal_net_read(s_h, buffer, (int)length);
+    if (n > 0)
+        s_heard = hal_time_ms();
     if (n == HAL_NET_E_CLOSED)
         return 0; /* the far end closed */
     if (n < 0)
@@ -495,6 +505,8 @@ static int step(void)
             return rc;
         term_say("[Logged in.]");
         s_state = ST_RUN;
+        libssh2_keepalive_config(s_sess, 1, KEEPALIVE_S);
+        s_heard = hal_time_ms();
         return 0;
     case ST_RUN: {
         bool moved = false;
@@ -549,7 +561,31 @@ void tssh_pump(void)
         break;
     }
     s_in_pump = false;
+    keepalive();
     term_flush();
+}
+
+/* Sends a keepalive when one is due and sets the app's timer for the next one
+ * (tssh_tick). Ends the session when the server has said nothing for too long. */
+static void keepalive(void)
+{
+    if (!s_sess || s_state != ST_RUN)
+        return;
+    if (hal_time_ms() - s_heard > DEAD_MS) {
+        fail("The server stopped answering");
+        return;
+    }
+    int next = KEEPALIVE_S;
+    if (libssh2_keepalive_send(s_sess, &next) != 0) {
+        fail(NULL);
+        return;
+    }
+    os_set_timeout((int32_t)(next > 0 ? next : 1) * 1000);
+}
+
+void tssh_tick(void)
+{
+    tssh_pump(); /* sends what is due, then keepalive() */
 }
 
 bool tssh_available(void)
@@ -774,6 +810,9 @@ void tssh_send(const char *s, int n)
 void tssh_resize(int cols, int rows)
 {
     (void)cols, (void)rows;
+}
+void tssh_tick(void)
+{
 }
 void tssh_end(void)
 {

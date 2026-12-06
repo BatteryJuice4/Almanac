@@ -852,6 +852,11 @@ static void term_handle(const evt_t *e)
             tnet_event(e);
         return;
     }
+    if (e->type == EVT_NIL) { /* the timer: SSH keepalives */
+        if (s_vt)
+            tnet_tick();
+        return;
+    }
     if (thosts_showing()) {
         thosts_handle(e);
         return;

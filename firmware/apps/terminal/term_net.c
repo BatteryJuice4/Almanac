@@ -225,6 +225,12 @@ void tnet_reply(const char *s, int n)
     }
 }
 
+void tnet_tick(void)
+{
+    if (s_open && s_host.type == TH_SSH)
+        tssh_tick();
+}
+
 void tnet_resize(int cols, int rows)
 {
     if (s_open && s_host.type == TH_SSH)

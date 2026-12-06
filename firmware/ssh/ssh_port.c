@@ -8,6 +8,18 @@
 
 #include "libssh2_config.h"
 
+#include <stdint.h>
+
+uint64_t hal_time_ms(void); /* hal/hal.h */
+
+time_t pda_ssh_time(time_t *t)
+{
+    time_t s = (time_t)(hal_time_ms() / 1000);
+    if (t)
+        *t = s;
+    return s;
+}
+
 ssize_t pda_ssh_nosock_recv(int s, void *buf, size_t len, int flags)
 {
     (void)s, (void)buf, (void)len, (void)flags;

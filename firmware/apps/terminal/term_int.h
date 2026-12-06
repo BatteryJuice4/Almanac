@@ -52,6 +52,7 @@ bool tnet_active(void);              /* connecting or connected */
 void tnet_send(const char *s, int n); /* bytes from the keys */
 void tnet_event(const evt_t *e);     /* EVT_NET */
 void tnet_resize(int cols, int rows);
+void tnet_tick(void); /* EVT_NIL: the app's timer (SSH keepalives) */
 void tnet_close(void);
 void tnet_reply(const char *s, int n); /* the emulator's answers (DSR, DA) */
 void tnet_end(const char *why);        /* the session is over: closes, says why */
@@ -63,6 +64,7 @@ int tssh_begin(int h, const term_host_t *host); /* the connection opened */
 void tssh_pump(void);                /* EVT_NET: one more step */
 void tssh_send(const char *s, int n);
 void tssh_resize(int cols, int rows);
+void tssh_tick(void);
 void tssh_end(void);                 /* frees the session (the caller closes) */
 /* A new ECDSA P-256 key: the private key as PEM, the public one as OpenSSH's line. */
 int tssh_keygen(const char *comment, char *priv, int priv_cap, char *pub, int pub_cap);

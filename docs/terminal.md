@@ -132,6 +132,13 @@ same code on the device and in the simulator (`apps/terminal/term_ssh.c`; build
   (rsa-sha2-256/512); ciphers chacha20-poly1305 and AES-CTR. **Not:** Ed25519 keys,
   curve25519 and post-quantum key exchange (OpenSSH 10 warns about this but accepts it).
 
+- **Keepalives:** once logged in, a `keepalive@libssh2.org` request every 60 s that the
+  server must answer (the app's timer, `os_set_timeout`), so routers keep an idle
+  session; nothing heard from the server for 190 s ends it ("The server stopped
+  answering"), like OpenSSH's `ServerAliveInterval 60` / `ServerAliveCountMax 3`.
+  libssh2's `time()` is our seconds since start (`firmware/ssh/ssh_port.c`), so setting
+  the clock never upsets it. `sshd_test.sh` checks sshd sees them.
+
 ### SSH keys
 
 Connection ▸ SSH Keys... (`apps/terminal/term_keys.c`) lists the keys in
@@ -170,8 +177,7 @@ closes. Firmware: +10 KB flash, +1.5 KB static SRAM.
 Step 3 done in the simulator (2026-12-05): SSH with libssh2 (`term_ssh.c`), SSH keys
 (`term_keys.c`), tested against OpenSSH 10 on this PC. Untested on hardware (speed of
 the key exchange and signing on the RP2350, the pool's use). Firmware: +119 KB flash,
-+2.3 KB static SRAM; the PSRAM network pool 160 → 320 KB. Not yet: keepalives (an idle
-session may be dropped by a router), Ed25519.
++2.3 KB static SRAM; the PSRAM network pool 160 → 320 KB. Keepalives added the same day (below). Not yet: Ed25519.
 
 ## Build order
 

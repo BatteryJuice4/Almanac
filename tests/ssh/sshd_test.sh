@@ -6,7 +6,8 @@
 #      add a host that uses the new key.
 #   2. (its public half goes into authorized_keys) connect: trust the host key, run a
 #      command, log out; switch the host to the imported key and connect again (no
-#      question this time).
+#      question this time). The first session also sits idle twice for 61 s: sshd must
+#      see keepalives.
 # Skipped (77) without sshd/ssh-keygen. Only 127.0.0.1 is used.
 set -eu
 SIM=$1
@@ -37,7 +38,7 @@ UsePAM no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
-LogLevel ${SSHD_LOG:-INFO}
+LogLevel ${SSHD_LOG:-DEBUG1}
 CFG
 "$SSHD" -f "$T/sshd_config" -E "$T/sshd.log"
 D=$T/data
@@ -116,6 +117,12 @@ type yes\\n
 term await Logged in.
 type echo almanac-\$((6*7))\\n
 term await almanac-42
+wait 61000
+type echo k-\$((1+1))\\n
+term await k-2
+wait 61000
+type echo k-\$((1+2))\\n
+term await k-3
 type exit\\n
 term await The session ended.
 key menu
@@ -150,3 +157,8 @@ term await The session ended.
 screenshot $T/end.png
 S
 "$SIM" --headless --script "$T/two.txt" --panel jdi027 --out-dir "$T" --data-dir "$D"
+
+# keepalives went out while the first session sat idle (two 61 s waits), and the server
+# answered them (the session lived on)
+N=$(grep -c "rtype keepalive@libssh2.org want_reply 1" "$T/sshd.log" || true)
+[ "$N" -ge 2 ] || { echo "keepalives seen by sshd: $N (want 2 or more)"; exit 1; }
