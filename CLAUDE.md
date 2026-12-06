@@ -387,7 +387,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    turning off; the next key wakes the PDA through the module INT and is not typed; a lost
    release is let go after 800 ms, `hidkey_report_resent`), the sled's firmware
    `modules/keyboard/` (its logic in `src/`, shared with the fake `sim/kbd_fake.c`; the chip
-   code `ch32v003/` not yet compiled: no RISC-V toolchain here); tests
+   code `ch32v003/` compiles: xPack riscv-none-elf-gcc 15.2.0 in `../toolchains/`, ch32fun in
+   `../ch32fun`, 4.1 KB of 16 KB flash; `modules/keyboard/README.md`); tests
    `tests/unit/test_kbd.c`, `tests/ui/kbdsled.txt`. Untested on hardware. The camera
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write.

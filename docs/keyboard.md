@@ -3,9 +3,9 @@
 A thumb keyboard on the expansion connector (`docs/modules.md` item 4). Decided by the
 user on 2026-12-06 (`docs/decisions.md`): a **WCH CH32V003** scans the keys and sends
 **USB HID boot reports over the module UART**; a **4-row thumb QWERTY**; the PDA side,
-the simulator and the sled's firmware were all written then. **Untested on hardware**;
-the sled's firmware has not been compiled yet (no RISC-V toolchain on the development
-PC).
+the simulator and the sled's firmware were all written then. **Untested on hardware**.
+The sled's firmware compiles without warnings (2026-12-06, xPack GCC 15.2.0 (riscv-none-elf) and ch32fun 544a62e (2026-12-06)): 4,100 B of the
+chip's 16 KB flash and 288 B of its 2 KB RAM (4,148 B with the Caps Lock light).
 
 There is no app. The PDA hands the reports to `os/hidkey.c`, which already types for a
 Bluetooth keyboard, so typing, arrows, Home and Menu work in every app.
@@ -110,8 +110,8 @@ Each switch has a diode (anode at the row), so Fn + Shift + a key cannot ghost.
 
 ## Still to do
 
-- Build the firmware (riscv toolchain + ch32fun), then bring it up: standby current, the
-  wake time from standby, the 200 µs INT pulse against the PDA's edge detection.
+- Bring the firmware up on a chip: the pins, the standby current, the wake time from
+  standby, the 200 µs INT pulse against the PDA's edge detection.
 - The schematic (the module's own board: the CH32V003, the ID EEPROM, the matrix, the
   light) and the mechanical design: key switches or a membrane, a case that holds the PDA,
   the connector's strength. Waits for the enclosure.

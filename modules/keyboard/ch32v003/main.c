@@ -5,9 +5,10 @@
  * tests/unit/test_kbd.c and run by the simulator); this file is only the pins, the UART,
  * the clock and sleeping.
  *
- * UNTESTED ON HARDWARE, and not yet compiled (no RISC-V toolchain on the development
- * PC): register names and ch32fun calls are from the CH32V003 reference manual (V1.x)
- * and ch32fun's examples; check them at bring-up.
+ * UNTESTED ON HARDWARE. It compiles without warnings with xPack GCC 15.2.0 (riscv-none-elf) and
+ * ch32fun 544a62e (2026-12-06) (4,100 B flash, 288 B RAM), and the vector table holds
+ * SysTick_Handler (12) and USART1_IRQHandler (32). The pins, the EXTI port codes and the standby
+ * sequence (as in ch32fun's standby_btn example) are still to check on a chip.
  *
  * Pins (TSSOP-20 / QFN-20; all 16 free GPIOs, PD1 stays SWIO for programming):
  *   COL0..7  PA1 PA2 PD0 PD2 PD3 PD4 PC6 PC7  outputs: the column being read is low,
@@ -69,7 +70,7 @@ static void tick_start(void)
     SysTick->CMP = FUNCONF_SYSTEM_CORE_CLOCK / 1000 - 1;
     SysTick->CNT = 0;
     SysTick->CTLR = SYSTICK_CTLR_STE | SYSTICK_CTLR_STIE | SYSTICK_CTLR_STCLK;
-    NVIC_EnableIRQ(SysTicK_IRQn);
+    NVIC_EnableIRQ(SysTick_IRQn);
 }
 
 /* ---- UART ---------------------------------------------------------------------------- */

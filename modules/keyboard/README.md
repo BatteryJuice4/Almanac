@@ -11,14 +11,24 @@ USB HID boot reports to the PDA over the expansion UART. Design, layout, link an
 
 The frames come from the PDA's own `firmware/os/kbd_proto.c`, so both ends always agree.
 
-## Building (not yet done: untested on hardware, never compiled)
+## Building
+
+Built on 2026-12-06 with xPack GCC 15.2.0 (riscv-none-elf) and ch32fun 544a62e (2026-12-06): 4,100 B of the
+chip's 16 KB flash, 288 B of its 2 KB RAM, no warnings. **Untested on hardware.**
 
 ```bash
 git clone https://github.com/cnlohr/ch32fun ../ch32fun     # beside this repository
 cd modules/keyboard/ch32v003
-make                    # riscv64-unknown-elf-gcc (Arch: riscv64-elf-gcc; or set PREFIX)
+export PATH=$PWD/../../../../toolchains/xpack-riscv-none-elf-gcc-15.2.0-1/bin:$PATH
+make                    # main.bin / main.hex; any riscv*-elf-gcc works (or set PREFIX)
 make flash              # a WCH-LinkE on SWIO (PD1)
 ```
+
+The toolchain is xPack's `riscv-none-elf-gcc` (github.com/xpack-dev-tools, a Linux x64
+release tarball). On this PC only part of it is unpacked, in
+`../toolchains/xpack-riscv-none-elf-gcc-15.2.0-1/` beside the repository (440 MB: the
+RV32E libraries, no 64-bit ones, no C++, no gdb or docs). It needs `lto1`, because
+ch32fun links with `-flto`.
 
 Then write the module's ID EEPROM (a 24AA02 on the sled):
 
