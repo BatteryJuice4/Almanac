@@ -14,7 +14,8 @@
  *   sketches/NNNN.png  Sketch Pad, one PNG picture per sketch (apps/sketch/sketch_db.h)
  *   expenses.csv    Expenses (apps/expense/expense_db.h); export/ holds CSV exports
  *   air.csv         Air's log (apps/air/air_log.h)
- *   books/          Reader's .txt / .md books; books/bookmarks/<book>.json its places
+ *   books/          Reader's books (.txt .md .epub .html); books/bookmarks/<book>.json their
+ *                   places; books/.cache/ EPUB / HTML books as text (a cache, docs/reader.md)
  * Private records (os/priv.h): CLASS:PRIVATE in .ics / .vcf, "private": true in
  * todo.json, a first line "<!-- private -->" in a memo.
  *   apps/<id>.pda/  installed apps (os/pkg.h)

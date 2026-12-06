@@ -16,6 +16,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/telnet.c
     ${PDA_FIRMWARE_DIR}/os/link.c
     ${PDA_FIRMWARE_DIR}/os/crc32.c
+    ${PDA_FIRMWARE_DIR}/os/inflate.c
+    ${PDA_FIRMWARE_DIR}/os/zip.c
     ${PDA_FIRMWARE_DIR}/os/dbindex.c
     ${PDA_FIRMWARE_DIR}/os/ndef.c
     ${PDA_FIRMWARE_DIR}/os/nfc_tag.c
@@ -131,6 +133,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_ROOT_DIR}/third_party/scd4x-driver/src/scd4x.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader_text.c
+    ${PDA_FIRMWARE_DIR}/apps/reader/reader_book.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
 )
 

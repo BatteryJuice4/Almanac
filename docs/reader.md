@@ -1,0 +1,62 @@
+# Reader
+
+The built-in book reader (`firmware/apps/reader/`). Books are files in the card's
+`PDA/books/` folder:
+
+| Kind | Files | How it is read |
+|---|---|---|
+| Text | `.txt` | straight from the file, 3 KB at a time |
+| Markdown | `.md` | the same; `#` headings drawn bold, other Markdown shown as written |
+| EPUB 2 and 3 | `.epub` | turned into text once, then read like a `.txt` book, with chapters |
+| Web pages | `.htm`, `.html`, `.xhtml` | the same; chapters from its headings |
+
+Text is UTF-8. The fonts are ASCII only, so curly quotes, dashes and accented Latin
+letters are shown as their nearest ASCII (`reader_text.c`); other characters as `?`.
+
+## Reading
+
+Tap low on the page (or press Down) for the next page, high (or Up) for the previous one.
+Bookmarks popup / Book menu: add, jump to, delete bookmarks; Go to Start. Options ▸ Text
+Size: standard or small (setting `reader.small`). Books with chapters get a **Chapters**
+popup beside the bookmarks (then called **Marks**), the current chapter selected.
+
+Each book's place and bookmarks: `PDA/books/bookmarks/<book>.json`, byte offsets into the
+text (`docs/decisions.md` 2026-11-22). The list shows how far into each book you are, and
+an EPUB's own title once it has been opened.
+
+## EPUB and HTML books (`reader_book.c`)
+
+The first time such a book is opened ("Preparing the book..."), it is converted:
+
+- **ZIP:** `os/zip.c` reads the archive's directory, `os/inflate.c` decompresses
+  (DEFLATE, RFC 1951; our own code, streaming through a 32 KB window, so chapters of any
+  size work). CRC-32 checked.
+- **EPUB:** `META-INF/container.xml` names the package file; its spine gives the reading
+  order. Each file goes through an HTML-to-text converter: paragraphs separated by a
+  blank line, `h1`-`h6` as `# ...` (bold), list items as `- ...`, `<hr>` as `* * *`,
+  `<br>` as a line break, `<pre>` kept as written, entities decoded; `head`, `script`,
+  `style`, `svg`, `math`, pictures and links left out.
+- **Chapters:** from the table of contents, EPUB 2's NCX (`spine toc=`) or EPUB 3's nav
+  (`properties="nav"`, the `epub:type="toc"` list), with `file.xhtml#id` targets placed
+  where that element's text begins. A book without one gets each file's first heading;
+  a web page gets every `h1`-`h3`.
+- **Cache:** the text goes to `PDA/books/.cache/<book>` and the title and chapters to
+  `PDA/books/.cache/toc/<book>` (`{"v": 1, "size", "mtime", "title", "chapters": [{"at",
+  "name"}]}`). Made again when the book's size or time changes, or the converter's
+  version (`RB_VERSION`) goes up; safe to delete (the place in the book may then move a
+  little if the converter changed).
+- **Not supported:** DRM-protected books (refused with a message: their text is
+  encrypted), ZIP64, fixed-layout pictures-only books (no text found), fonts and
+  styles, footnote links, pictures, right-to-left and non-Latin scripts (the fonts).
+- **Memory:** 480 KB of the app heap (PSRAM) while converting (the archive's directory
+  up to 128 KB, the package file and contents up to 112 KB, the inflater's window),
+  freed afterwards. Limits: 2,048 manifest items, 1,024 spine files, 200 chapters.
+
+Untested on hardware: the conversion's speed on the RP2350 and the card (a 1 MB book is
+expected to take a few seconds).
+
+## Tests
+
+`tests/unit/test_book.c` (conversion, chapters, a protected book, damaged DEFLATE data),
+`tests/unit/test_reader.c` (line layout), `tests/ui/reader.txt` and `tests/ui/epub.txt`.
+The test books are made by `tests/ui/epub/make_books.py` (original text).

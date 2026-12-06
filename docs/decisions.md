@@ -672,6 +672,22 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   `f_lseek`, LittleFS `lfs_file_seek`, stdio in the simulator) so pages read from any point.
   The previous page is found by laying out from an earlier line break.
 
+## 2026-12-05 — Reader reads EPUB and HTML books
+
+- User's request: a reader for `.txt` and EPUB files "and such". Reader already read `.txt`
+  and `.md`; it now also takes `.epub` (2 and 3, without DRM) and `.htm` / `.html` /
+  `.xhtml` (`docs/reader.md`).
+- Such a book is turned into plain text once, the first time it is opened, and then read
+  with the same paging, bookmarks and places as a `.txt` book (byte offsets into the text).
+  Chapters come from the book's table of contents.
+- New files on the card, a cache (not user data): `PDA/books/.cache/<book>` (the text)
+  and `PDA/books/.cache/toc/<book>` (JSON: version, the book's size and time, title,
+  chapters). Rebuilt when missing or out of date; safe to delete.
+- DEFLATE and ZIP are our own code (`os/inflate.c`, `os/zip.c`, from RFC 1951 and
+  PKWARE's APPNOTE), not a library: about 4 KB of flash, no new licence to track.
+- Also fixed: an app that copies its widget templates at each start lost its anchoring on
+  bigger panels the second time it opened (Reader, Expenses): `ui_form_set_widgets()`.
+
 ## 2026-11-22 — Static SRAM is full on the Pico 2 W
 
 - After the Phase 4d apps, about 920 bytes of static SRAM are left before the 2 KB newlib

@@ -1,0 +1,47 @@
+# themes: both
+# Reader's EPUB and HTML books (apps/reader/reader_book.h; the books come from
+# tests/ui/epub/make_books.py): the list before and after a book is turned into text (its
+# own title shows), headings, lists and a rule, the Chapters popup from an EPUB 2 NCX,
+# jumping to a chapter, a protected (DRM) book refused, an EPUB 3 nav book, a web page's
+# chapters from its headings, and a converted book opening again where it was left.
+copydir tests/ui/epub /sd/PDA/books
+app reader
+wait 100
+check epub_list_$THEME
+tap 60 76                   # The Clockmaker: turned into text, then its first page
+wait 50
+check epub_page1_$THEME
+tap 90 229                  # Chapters
+wait 20
+check epub_chapters_$THEME
+tap 120 229                 # Three: The Hall of Clocks
+wait 20
+check epub_ch3_$THEME
+tap 22 229                  # Done: the list shows the book's own title
+wait 20
+check epub_titled_$THEME
+tap 60 44                   # Locked: protected
+wait 50
+check epub_drm_$THEME
+tap 32 220                  # OK
+wait 20
+tap 60 60                   # Small Hours (EPUB 3: chapters from its nav)
+wait 50
+check epub_nav_$THEME
+tap 22 229
+wait 20
+tap 60 28                   # Field Notes (a web page)
+wait 50
+tap 90 229                  # Chapters: its headings
+wait 20
+check epub_html_chapters_$THEME
+tap 120 230                 # Tuesday
+wait 20
+check epub_html_tuesday_$THEME
+key home
+wait 50
+app reader
+wait 100
+tap 60 76                   # opens at once, where it was left
+wait 50
+check epub_ch3_$THEME

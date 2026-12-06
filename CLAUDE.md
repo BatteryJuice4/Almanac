@@ -354,7 +354,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `/flash/ssh/known_hosts`), SSH keys (`term_keys.c`: made on the device or imported from
    the card), `tests/ui/sshkeys.txt` and `tests/ssh/sshd_test.sh` (a local sshd; ctest
    `ssh.sshd`). No Ed25519. The mbedTLS pool is 320 KB and mutex-locked (shared with
-   Mail). Untested on hardware. Next: the camera module (item 6).
+   Mail). SSH keepalives (60 s) added 2026-12-05. Untested on hardware. Also 2026-12-05:
+   Reader reads EPUB and HTML books (`docs/reader.md`). Next: the camera module (item 6).
 6. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
    **next: the camera module + QR codes**, simulator first: a fake camera in the sim
@@ -755,7 +756,10 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
 - [x] Reader: long `.txt` / `.md` files from the card with bookmarks. (Done 2026-11-22 in
       the simulator: `apps/reader`, books in the card's `PDA/books/`, place and bookmarks in
       `PDA/books/bookmarks/<book>.json`, reads a few KB at a time (new `hal_fs_seek`),
-      `tests/ui/reader.txt`, `tests/unit/test_reader.c`.)
+      `tests/ui/reader.txt`, `tests/unit/test_reader.c`.) EPUB and HTML books added
+      2026-12-05 (user): converted once to text in `PDA/books/.cache/`, chapters from the
+      contents, our own `os/inflate.c` + `os/zip.c`; `docs/reader.md`, `tests/ui/epub.txt`,
+      `tests/unit/test_book.c`.
 - [x] World Clock (uses `os/tz.c`). (Done 2026-11-22 in the simulator: `apps/worldclock`,
       home plus four cities chosen from the built-in zones, saved as `wclock.1`..`4`,
       `tests/ui/worldclock.txt`.)

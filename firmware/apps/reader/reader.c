@@ -1,6 +1,8 @@
 /*
- * reader — Reader: long text (.txt) and Markdown (.md) files from the card's PDA/books/,
- * a page at a time, with bookmarks.
+ * reader — Reader: books from the card's PDA/books/, a page at a time, with bookmarks:
+ * text (.txt), Markdown (.md), EPUB (.epub) and web pages (.htm, .html, .xhtml). EPUB and
+ * HTML books are turned into text once, the first time they are opened (reader_book.h:
+ * PDA/books/.cache/), and then read like a .txt book, with a Chapters list.
  *
  * Tap the lower part of the page (or press down) for the next page, the upper part (or
  * up) for the previous one. Only a few KB of the book are read at a time, so books of any
@@ -19,6 +21,7 @@
 #include <string.h>
 
 #include "apps/icons.h"
+#include "apps/reader/reader_book.h"
 #include "apps/reader/reader_text.h"
 #include "hal.h"
 #include "os/cfg.h"
@@ -29,6 +32,8 @@
 
 #define BOOK_DIR   "/sd/PDA/books"
 #define MARK_DIR   BOOK_DIR "/bookmarks"
+#define CACHE_DIR  BOOK_DIR "/.cache" /* EPUB / HTML books as text (reader_book.h) */
+#define TOC_DIR    CACHE_DIR "/toc"
 #define MAX_BOOKS  256
 #define MAX_MARKS  20
 #define MARK_NAME  28
@@ -73,19 +78,24 @@ static const ui_menu_item_t s_opt_items[] = {{CMD_SIZE, "Text Size", 'T'},
 static const ui_menu_t s_list_menus[] = {{"Options", s_opt_items, 2}};
 static const ui_menubar_t s_list_menubar = {s_list_menus, 1};
 
-enum { ID_PAGE = 1, ID_DONE, ID_MARKS, ID_POS };
+enum { ID_PAGE = 1, ID_DONE, ID_MARKS, ID_POS, ID_CHAPTERS };
 
 static void page_draw(ui_widget_t *w);
 static bool page_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_page = {page_draw, page_handle};
 static ui_list_t s_mark_list;
+static ui_list_t s_ch_list;
 
 static const ui_widget_t s_read_w0[] = {
     {ID_PAGE, UI_GADGET, 0, {0, TEXT_Y, 240, 200}, NULL, NULL, 0, &s_page, UI_A_WIDE | UI_A_TALL},
     {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_MARKS, UI_POPUP, 0, {56, 222, 110, 16}, "Bookmarks", NULL, 0, &s_mark_list, UI_A_BOTTOM},
     {ID_POS, UI_LABEL, UI_F_RIGHT, {170, 223, 66, 16}, NULL, NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_CHAPTERS, UI_POPUP, UI_F_HIDDEN, {52, 222, 76, 16}, "Chapters", NULL, 0, &s_ch_list, UI_A_BOTTOM},
 };
+/* With chapters the bookmarks popup moves over and says less, and the place narrows */
+static const ui_rect_t s_marks_r = {56, 222, 110, 16}, s_marks_ch_r = {130, 222, 62, 16};
+static const ui_rect_t s_pos_r = {170, 223, 66, 16}, s_pos_ch_r = {194, 223, 42, 16};
 
 static const ui_menu_item_t s_read_rec[] = {{CMD_MARK, "Add Bookmark...", 'B'},
                                             {CMD_CLEAR_MARKS, "Delete Bookmarks...", 0},
@@ -97,12 +107,13 @@ static ui_form_t s_list_form = {.title = "Reader",
                                 .count = 2,
                                 .menu = &s_list_menubar,
                                 .draw = list_draw};
-static ui_form_t s_read_form = {.count = 4, .menu = &s_read_menubar};
+static ui_form_t s_read_form = {.count = 5, .menu = &s_read_menubar};
 
 /* ---- State (app heap) ------------------------------------------------------------------ */
 
 typedef struct {
     char name[HAL_FS_NAME_MAX];
+    char title[RB_TITLE]; /* an EPUB's own title, once converted; else "" */
     uint32_t size;
     int8_t pct; /* where it was left, -1 = never opened */
 } book_t;
@@ -113,7 +124,7 @@ typedef struct {
 } mark_t;
 
 typedef struct {
-    ui_widget_t list_w[2], read_w[4];
+    ui_widget_t list_w[2], read_w[5];
     book_t books[MAX_BOOKS];
     int nbooks;
     int cur;           /* book open */
@@ -125,6 +136,10 @@ typedef struct {
     int nmarks;
     const char *mark_items[MAX_MARKS + 1];
     char title[32], pos[12];
+    char path[HAL_FS_PATH_MAX]; /* the text read: the book, or its converted copy */
+    rb_toc_t toc;               /* chapters (EPUB / HTML) */
+    const char *ch_items[RB_MAX_CH];
+    char toc_buf[RB_TOC_FILE_MAX];
     char buf[WIN + 1]; /* text window */
     uint32_t buf_at;   /* file offset of buf[0] */
     int buf_n;
@@ -240,12 +255,17 @@ static void book_path(int i, char *out, int cap)
     snprintf(out, (size_t)cap, BOOK_DIR "/%s", s->books[i].name);
 }
 
+/* Where an EPUB / HTML book's text and contents go. */
+static void cache_paths(const char *name, char *text, char *toc)
+{
+    snprintf(text, HAL_FS_PATH_MAX, CACHE_DIR "/%s", name);
+    snprintf(toc, HAL_FS_PATH_MAX, TOC_DIR "/%s", name);
+}
+
 /* Reads WIN bytes from `at` into the window. */
 static bool read_window(uint32_t at)
 {
-    char path[HAL_FS_PATH_MAX];
-    book_path(s->cur, path, sizeof(path));
-    int fd = hal_fs_open(path, HAL_FS_READ);
+    int fd = hal_fs_open(s->path, HAL_FS_READ);
     if (fd < 0) {
         return false;
     }
@@ -270,9 +290,8 @@ static bool starts_para(uint32_t at)
     if (at > s->buf_at && at <= s->buf_at + (uint32_t)s->buf_n) {
         return s->buf[at - 1 - s->buf_at] == '\n';
     }
-    char path[HAL_FS_PATH_MAX], c = 0;
-    book_path(s->cur, path, sizeof(path));
-    int fd = hal_fs_open(path, HAL_FS_READ);
+    char c = 0;
+    int fd = hal_fs_open(s->path, HAL_FS_READ);
     if (fd >= 0) {
         if (hal_fs_seek(fd, at - 1) == (int32_t)(at - 1)) {
             hal_fs_read(fd, &c, 1);
@@ -417,7 +436,7 @@ static void build_mark_list(void)
     s_mark_list.items = s->mark_items;
     s_mark_list.count = (int16_t)(s->nmarks + 1);
     s_mark_list.sel = -1;
-    s->read_w[2].text = "Bookmarks";
+    s->read_w[2].text = s->toc.nch ? "Marks" : "Bookmarks";
 }
 
 static int cmp_mark(const void *a, const void *b)
@@ -472,7 +491,7 @@ static bool is_book(const char *name)
 {
     size_t n = strlen(name);
     return name[0] != '.' && ((n > 4 && !strcasecmp(name + n - 4, ".txt")) ||
-                              (n > 3 && !strcasecmp(name + n - 3, ".md")));
+                              (n > 3 && !strcasecmp(name + n - 3, ".md")) || rb_needs_text(name));
 }
 
 static int cmp_book(const void *a, const void *b)
@@ -494,13 +513,26 @@ static void scan_books(void)
             book_t *b = &s->books[s->nbooks++];
             snprintf(b->name, sizeof(b->name), "%s", e.name);
             b->size = e.size;
+            b->title[0] = '\0';
+            if (rb_needs_text(e.name)) { /* its title and its text's size, if converted */
+                char text[HAL_FS_PATH_MAX], toc[HAL_FS_PATH_MAX];
+                hal_fs_entry_t st;
+                cache_paths(e.name, text, toc);
+                if (rb_toc_title(toc, e.size, e.mtime, b->title, sizeof(b->title)) &&
+                    hal_fs_stat(text, &st) == 0) {
+                    b->size = st.size;
+                } else {
+                    b->title[0] = '\0';
+                    b->size = 0; /* not converted yet: no place to show */
+                }
+            }
         }
     }
     hal_fs_dir_close(dh);
     qsort(s->books, (size_t)s->nbooks, sizeof(book_t), cmp_book);
     for (int i = 0; i < s->nbooks; i++) {
         uint32_t at = load_state(s->books[i].name, NULL, NULL);
-        s->books[i].pct = at == UINT32_MAX ? -1
+        s->books[i].pct = at == UINT32_MAX || (!s->books[i].size && rb_needs_text(s->books[i].name)) ? -1
                           : s->books[i].size ? (int8_t)((uint64_t)(at < s->books[i].size ? at : s->books[i].size) * 100 / s->books[i].size)
                                              : 100;
     }
@@ -518,8 +550,8 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     const ui_font_t *f = &ui_font_std;
     int ty = ui_text_center_y(f, r.y, r.h);
     char name[HAL_FS_NAME_MAX], pct[8] = "";
-    snprintf(name, sizeof(name), "%s", b->name);
-    char *dot = strrchr(name, '.');
+    snprintf(name, sizeof(name), "%s", b->title[0] ? b->title : b->name);
+    char *dot = b->title[0] ? NULL : strrchr(name, '.');
     if (dot) {
         *dot = '\0';
     }
@@ -539,8 +571,8 @@ static void list_draw(ui_form_t *f)
         ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER), "No books yet.",
                               ui_role(UI_ROLE_TEXT));
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                              "Copy .txt or .md files to PDA/books", ui_role(UI_ROLE_TEXT));
-        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER), "on the card.",
+                              "Copy books (.epub, .txt, .md, .html)", ui_role(UI_ROLE_TEXT));
+        ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER), "to PDA/books on the card.",
                               ui_role(UI_ROLE_TEXT));
     }
 }
@@ -558,28 +590,120 @@ static void show_list(void)
     ui_form_sync_scrollbars(&s_list_form);
 }
 
+/* strncpy that always ends the string (GCC's -Wrestrict cannot tell that these fields of
+ * *s never overlap, and warns about snprintf). */
+static void copy_str(char *dst, size_t cap, const char *src)
+{
+    size_t n = strlen(src);
+    n = n < cap - 1 ? n : cap - 1;
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
+/* A box over the list while a book is turned into text. */
+static void show_busy(const char *msg)
+{
+    ui_rect_t r = ui_anchor_rect(ui_rect(30, 100, 180, 36), UI_A_WIDE | UI_A_VCENTER);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_draw_round_rect(r, 3, ui_role(UI_ROLE_FRAME));
+    ui_draw_text_centered(&ui_font_bold, r, msg, ui_role(UI_ROLE_TEXT));
+    ui_fb_flush();
+}
+
+/* Makes sure an EPUB / HTML book's text is there and up to date (converting it if not),
+ * then points s->path at it and loads its chapters. False (after saying why) if not. */
+static bool prepare_text(int i)
+{
+    char src[HAL_FS_PATH_MAX], toc[HAL_FS_PATH_MAX];
+    hal_fs_entry_t st, tst;
+    book_path(i, src, sizeof(src));
+    cache_paths(s->books[i].name, s->path, toc);
+    if (hal_fs_stat(src, &st) != 0) {
+        return false;
+    }
+    if (rb_toc_load_buf(toc, &s->toc, st.size, st.mtime, s->toc_buf, sizeof(s->toc_buf)) &&
+        hal_fs_stat(s->path, &tst) == 0) {
+        return true;
+    }
+    show_busy("Preparing the book...");
+    fs_mkdirs(TOC_DIR);
+    size_t mark = os_app_heap_mark();
+    void *work = os_app_alloc(RB_WORK_SIZE);
+    int rc = work ? rb_convert(src, s->path, &s->toc, work, RB_WORK_SIZE) : RB_EWRITE;
+    os_app_heap_release(mark);
+    if (!work) {
+        ui_alert(UI_ALERT_ERROR, "Reader", "Not enough memory to open this book.", "OK");
+    } else if (rc != RB_OK) {
+        char msg[160];
+        snprintf(msg, sizeof(msg), "This book could not be opened. %s", rb_error_text(rc));
+        ui_alert(UI_ALERT_ERROR, "Reader", msg, "OK");
+    } else {
+        rb_toc_save(toc, &s->toc, st.size, st.mtime);
+        copy_str(s->books[i].title, sizeof(s->books[i].title), s->toc.title);
+        return true;
+    }
+    ui_form_draw(&s_list_form);
+    return false;
+}
+
+/* The chapter popup (shown only if the book has chapters), the current one selected. */
+static void build_ch_list(void)
+{
+    bool any = s->toc.nch > 0;
+    ui_widget_t *ch = &s->read_w[4], *marks = &s->read_w[2];
+    ch->flags = any ? 0 : UI_F_HIDDEN;
+    ch->text = "Chapters";
+    ui_rect_t r = any ? s_marks_ch_r : s_marks_r, pr = any ? s_pos_ch_r : s_pos_r;
+    bool laid = s_read_form.laid_w != 0; /* then rects are where the layout put them */
+    marks->r = laid ? ui_anchor_rect(r, UI_A_BOTTOM) : r;
+    s->read_w[3].r = laid ? ui_anchor_rect(pr, UI_A_BOTTOM | UI_A_RIGHT) : pr;
+    marks->text = any ? "Marks" : "Bookmarks";
+    for (int i = 0; i < s->toc.nch; i++) {
+        s->ch_items[i] = s->toc.ch[i].name;
+    }
+    s_ch_list.items = s->ch_items;
+    s_ch_list.count = (int16_t)s->toc.nch;
+    s_ch_list.sel = -1;
+    for (int i = 0; i < s->toc.nch && s->toc.ch[i].at <= s->at; i++) {
+        s_ch_list.sel = (int16_t)i;
+    }
+}
+
 static void open_book(int i)
 {
     s->cur = i;
-    char path[HAL_FS_PATH_MAX];
     hal_fs_entry_t st;
-    book_path(i, path, sizeof(path));
-    s->size = hal_fs_stat(path, &st) == 0 ? st.size : s->books[i].size;
+    memset(&s->toc, 0, sizeof(s->toc));
+    if (rb_needs_text(s->books[i].name)) {
+        if (!prepare_text(i)) {
+            s->cur = -1;
+            return;
+        }
+    } else {
+        book_path(i, s->path, sizeof(s->path));
+    }
+    s->size = hal_fs_stat(s->path, &st) == 0 ? st.size : s->books[i].size;
+    s->books[i].size = s->size;
     s->buf_n = 0;
     s->buf_at = 0;
     uint32_t at = load_state(s->books[i].name, s->marks, &s->nmarks);
     if (at == UINT32_MAX || at >= s->size) {
         at = 0; /* new, or the file got shorter */
     }
-    snprintf(s->title, sizeof(s->title), "%.31s", s->books[i].name);
-    char *dot = strrchr(s->title, '.');
-    if (dot) {
-        *dot = '\0';
+    if (s->toc.title[0]) {
+        copy_str(s->title, sizeof(s->title), s->toc.title);
+    } else {
+        copy_str(s->title, sizeof(s->title), s->books[i].name);
+        char *dot = strrchr(s->title, '.');
+        if (dot) {
+            *dot = '\0';
+        }
     }
     s_read_form.title = s->title;
-    build_mark_list();
     s_form = &s_read_form;
     layout(at);
+    build_mark_list();
+    build_ch_list();
     set_pos_label();
     ui_form_draw(&s_read_form);
 }
@@ -603,8 +727,8 @@ static void reader_start(void)
     memset(s, 0, sizeof(*s));
     memcpy(s->list_w, s_list_w0, sizeof(s_list_w0));
     memcpy(s->read_w, s_read_w0, sizeof(s_read_w0));
-    s_list_form.widgets = s->list_w;
-    s_read_form.widgets = s->read_w;
+    ui_form_set_widgets(&s_list_form, s->list_w);
+    ui_form_set_widgets(&s_read_form, s->read_w);
     s->read_w[3].text = s->pos;
     s->cur = -1;
     s_table.top = 0;
@@ -663,8 +787,8 @@ static void reader_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Reader",
-                     "Reads .txt and .md files from PDA/books on the card. Tap low on the page to "
-                     "go on, high to go back.",
+                     "Reads books from PDA/books on the card: EPUB (without DRM), .txt, .md and "
+                     ".html. Tap low on the page to go on, high to go back.",
                      "OK");
             break;
         }
@@ -686,6 +810,12 @@ static void reader_handle(const evt_t *e)
             show_page(s->marks[e->ctl.value - 1].at);
             ui_form_draw_widget(&s_read_form, ID_MARKS);
         }
+    } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_CHAPTERS) {
+        if (e->ctl.value >= 0 && e->ctl.value < s->toc.nch) {
+            show_page(s->toc.ch[e->ctl.value].at);
+        }
+        build_ch_list(); /* the trigger keeps saying "Chapters"; the new one selected */
+        ui_form_draw_widget(&s_read_form, ID_CHAPTERS);
     } else if (e->type == EVT_KEY_DOWN && e->key.code == KEY_DOWN) {
         next_page();
     } else if (e->type == EVT_KEY_DOWN && e->key.code == KEY_UP) {
