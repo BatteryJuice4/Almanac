@@ -31,7 +31,9 @@ static struct {
     bool caps;
     action_t rep; /* the key that repeats, if rep.type */
     uint8_t rep_usage;
-    uint64_t rep_at; /* when the next repeat is due */
+    uint64_t rep_at;   /* when the next repeat is due */
+    uint64_t last_at;  /* the last report */
+    uint32_t stale_ms; /* hidkey_report_resent(): let go after this long; 0 = never */
 } s;
 
 static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
@@ -102,11 +104,15 @@ void hidkey_reset(void)
     hal_critical_exit(st);
 }
 
-void hidkey_report_at(const uint8_t *r, int len, uint64_t now)
+static void report(const uint8_t *r, int len, uint64_t now, uint32_t stale_ms)
 {
     if (!r || len < HIDKEY_REPORT_LEN) {
         return;
     }
+    uint32_t cs = hal_critical_enter();
+    s.last_at = now;
+    s.stale_ms = stale_ms;
+    hal_critical_exit(cs);
     if (r[2] == 0x01) {
         return; /* ErrorRollOver: too many keys down; the report says nothing useful */
     }
@@ -167,6 +173,31 @@ void hidkey_report_at(const uint8_t *r, int len, uint64_t now)
     }
 }
 
+void hidkey_report_at(const uint8_t *r, int len, uint64_t now)
+{
+    report(r, len, now, 0);
+}
+
+void hidkey_report_resent(const uint8_t *r, int len, uint64_t now, uint32_t stale_ms)
+{
+    report(r, len, now, stale_ms);
+}
+
+bool hidkey_caps(void)
+{
+    return s.caps;
+}
+
+static bool any_held(void)
+{
+    for (int i = 0; i < KEYS; i++) {
+        if (s.held[i]) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void hidkey_report(const uint8_t *r, int len)
 {
     hidkey_report_at(r, len, hal_time_ms());
@@ -179,6 +210,13 @@ int32_t hidkey_next_ms(uint64_t now)
     if (s.rep.type) {
         ms = s.rep_at <= now ? 0 : (int32_t)(s.rep_at - now);
     }
+    if (s.stale_ms && any_held()) {
+        uint64_t due = s.last_at + s.stale_ms;
+        int32_t left = due <= now ? 0 : (int32_t)(due - now);
+        if (ms < 0 || left < ms) {
+            ms = left;
+        }
+    }
     hal_critical_exit(st);
     return ms;
 }
@@ -187,6 +225,14 @@ void hidkey_tick(uint64_t now)
 {
     action_t a = {0, 0, false};
     uint32_t st = hal_critical_enter();
+    bool stale = s.stale_ms && any_held() && now >= s.last_at + s.stale_ms;
+    hal_critical_exit(st);
+    if (stale) { /* the sender went quiet with keys held: let them go */
+        static const uint8_t none[HIDKEY_REPORT_LEN];
+        report(none, HIDKEY_REPORT_LEN, now, 0);
+        return;
+    }
+    st = hal_critical_enter();
     if (s.rep.type && now >= s.rep_at) {
         a = s.rep;
         s.rep_at = now + HIDKEY_REPEAT_MS; /* a slow UI drops repeats instead of queuing them */

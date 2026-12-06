@@ -19,19 +19,20 @@
 
 enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 
-#define EXP_FLAG_UART 0x01u
-#define EXP_FLAG_SPI  0x02u
-#define EXP_FLAG_INT  0x04u
-#define EXP_FLAG_OPEN 0x08u /* open its app when plugged in */
+#define EXP_FLAG_UART      0x01u
+#define EXP_FLAG_SPI       0x02u
+#define EXP_FLAG_INT       0x04u
+#define EXP_FLAG_OPEN      0x08u /* open its app when plugged in */
 #define EXP_FLAG_APP_POWER 0x10u /* power it only while its app runs */
 
-#define EXP_VENDOR_PICO_PDA 0x0001
-#define EXP_VENDOR_TEST     0xFFFF
-#define EXP_PRODUCT_MESH    0x0001
-#define EXP_PRODUCT_CAMERA  0x0002 /* Camera module (os/camera.h, docs/camera.md) */
-#define EXP_PRODUCT_GPS     0x0003 /* GPS module (os/gps.h, docs/gps.md) */
-#define EXP_PRODUCT_ENV     0x0004 /* Environment Sensor (os/envsense.h) */
-#define EXP_PRODUCT_MAKER   0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
+#define EXP_VENDOR_PICO_PDA  0x0001
+#define EXP_VENDOR_TEST      0xFFFF
+#define EXP_PRODUCT_MESH     0x0001
+#define EXP_PRODUCT_CAMERA   0x0002 /* Camera module (os/camera.h, docs/camera.md) */
+#define EXP_PRODUCT_GPS      0x0003 /* GPS module (os/gps.h, docs/gps.md) */
+#define EXP_PRODUCT_ENV      0x0004 /* Environment Sensor (os/envsense.h) */
+#define EXP_PRODUCT_KEYBOARD 0x0005 /* Keyboard sled (os/kbd.h, docs/keyboard.md) */
+#define EXP_PRODUCT_MAKER    0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
 
 typedef struct {
     uint8_t flags;

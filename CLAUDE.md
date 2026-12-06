@@ -381,7 +381,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda_location()` / Lua `pda.location()` (example `sdk/examples/where.pda`), the fake
    module `sim/gps_fake.c`; tests `tests/unit/test_{nmea,gpx}.c`, `tests/ui/gps.txt`.
    The Rust SDK has revision 6 too (`pda::location`, its `tests/where.pda`). Untested on
-   hardware. **Next: the keyboard sled.** The camera module's own firmware
+   hardware. **Keyboard sled done in the simulator 2026-12-06** (WCH CH32V003, USB HID
+   boot reports over the UART into `os/hidkey.c`, a 39-key thumb QWERTY, no app;
+   `docs/keyboard.md`): the link `os/kbd_proto.c`, the service `os/kbd.c` (SLEEP before
+   turning off; the next key wakes the PDA through the module INT and is not typed; a lost
+   release is let go after 800 ms, `hidkey_report_resent`), the sled's firmware
+   `modules/keyboard/` (its logic in `src/`, shared with the fake `sim/kbd_fake.c`; the chip
+   code `ch32v003/` not yet compiled: no RISC-V toolchain here); tests
+   `tests/unit/test_kbd.c`, `tests/ui/kbdsled.txt`. Untested on hardware. The camera
+   module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write.
 7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
@@ -635,8 +643,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
-- [ ] Camera + QR and GPS (done in the simulator, 2026-12-05/06: `docs/camera.md`,
-      `docs/gps.md`), keyboard sled (next). **Module ideas** (2026-12-01, plan
+- [ ] Camera + QR, GPS and the keyboard sled (done in the simulator, 2026-12-05/06:
+      `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
       Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),
       GPS, environment sensors, keyboard sled, audio, thermal camera, fingerprint, maker,

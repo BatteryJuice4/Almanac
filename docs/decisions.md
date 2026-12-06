@@ -1682,3 +1682,27 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   `pda::location()`. The first call keeps the module on for the app until it stops.
   Example app: Where (`sdk/examples/where.pda`).
 - Set Clock from the GPS time (UTC; the time zone stays the user's).
+
+## 2026-12-06 — Keyboard sled (user)
+
+- MCU: **WCH CH32V003** (user's choice over an RP2040: about $0.20, 16 KB flash, 2 KB
+  RAM, a ~10 µA standby), programmed through SWIO with a WCH-LinkE; firmware on ch32fun
+  (MIT). Product id 0x0005, flags UART + INT, no app, 115200 baud. Design:
+  `docs/keyboard.md`.
+- Link (user's choice): **USB HID boot reports over the module UART**, in frames laid out
+  like the Meshtastic bridge's (`os/kbd_proto.c`), handed to the Bluetooth keyboard's
+  `os/hidkey.c`, so typing works in every app and the PDA does not care about the layout.
+  I2C polled on INT was the other option (it would keep the UART free but use the shared
+  bus).
+- Layout (user's choice): a **4-row thumb QWERTY**, 39 keys (5 × 8 matrix), Fn for digits
+  and symbols, Fn + Shift for Caps Lock, Home and Menu keys, four arrows.
+- Built now (user's choice): the PDA side, the simulator and **the sled's firmware**
+  (`modules/keyboard/`), its logic shared with the simulator and the unit tests.
+- Lost frames: the sled resends its report every 250 ms while keys are held and the PDA
+  lets go after 800 ms without one (`hidkey_report_resent`; a Bluetooth keyboard's
+  reports keep no time limit).
+- Waking: the PDA sends SLEEP before turning off; the sled's next key pulls INT and is not
+  typed; any byte from the PDA afterwards means it is awake again; the PDA greets the sled
+  again whenever INT fires while it is awake. Matrix scanned by columns so the five rows
+  and RX fit the CH32V003's eight EXTI lines; the Caps Lock light only if NRST becomes a
+  GPIO (PD7). No change to `pda.h`, the pins, file formats or the PDA's power design.

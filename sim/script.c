@@ -20,6 +20,7 @@
 #include "apps/ir/ir_code.h"
 #include "camera_fake.h"
 #include "gps_fake.h"
+#include "kbd_fake.h"
 #include "env_fake.h"
 #include "irda_fake.h"
 #include "mail_fake.h"
@@ -954,6 +955,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool maker = !strcmp(what, "maker");
         bool camera = !strcmp(what, "camera");
         bool gps = !strcmp(what, "gps");
+        bool keyboard = !strcmp(what, "keyboard");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -988,6 +990,12 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 40;
             snprintf(m.app, sizeof(m.app), "gps");
             snprintf(m.name, sizeof(m.name), "GPS Module");
+        } else if (keyboard) { /* the keyboard sled (kbd_fake.c, docs/keyboard.md): no app */
+            m.product = EXP_PRODUCT_KEYBOARD;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_INT;
+            m.max_ma = 5;
+            m.app[0] = '\0';
+            snprintf(m.name, sizeof(m.name), "Keyboard Sled");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -1004,6 +1012,7 @@ static script_result_t exp_command(int argc, char **argv)
         sim_serial_plugged(maker);
         sim_camera_plugged(camera);
         sim_gps_plugged(gps);
+        sim_kbd_plugged(keyboard);
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
@@ -1514,6 +1523,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         /* gps at|move|fix|sats|clock|garbage ...: the simulated GPS module (gps_fake.c) */
         const char *why;
         if (!sim_gps_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "kbd") == 0 && argc >= 2) {
+        /* kbd type|press|release|led|drop|garbage ...: the simulated keyboard sled
+         * (kbd_fake.c) */
+        const char *why;
+        if (!sim_kbd_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;

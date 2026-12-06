@@ -21,6 +21,9 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/serial_fake.c
     ${PDA_SIMLIB_DIR}/camera_fake.c
     ${PDA_SIMLIB_DIR}/gps_fake.c
+    ${PDA_SIMLIB_DIR}/kbd_fake.c
+    ${PDA_SIMLIB_DIR}/../modules/keyboard/src/sled.c
+    ${PDA_SIMLIB_DIR}/../modules/keyboard/src/keymap.c
     ${PDA_SIMLIB_DIR}/nfc_fake.c
     ${PDA_SIMLIB_DIR}/irda_fake.c
     ${PDA_SIMLIB_DIR}/mail_fake.c
@@ -29,6 +32,6 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/ssh_sim.c
 )
 set(PDA_SIMLIB_SOURCES ${PDA_SIMCORE_SOURCES} ${PDA_SIMLIB_DIR}/simlib.c ${PDA_SIMLIB_DIR}/debug.c)
-set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR})
+set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR} ${PDA_SIMLIB_DIR}/../modules/keyboard/src)
 # The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
 set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)

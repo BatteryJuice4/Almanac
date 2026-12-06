@@ -57,7 +57,16 @@ void hidkey_reset(void);
 void hidkey_report(const uint8_t *report, int len);
 void hidkey_report_at(const uint8_t *report, int len, uint64_t now_ms);
 
-/* Milliseconds from now_ms until a repeat is due (0 = now), or -1 if no key repeats. */
+/* A report from a sender that sends it again while keys are held (the keyboard sled,
+ * os/kbd.c): if no report comes for stale_ms while keys are held, they are let go, so a
+ * lost release cannot leave a key repeating. */
+void hidkey_report_resent(const uint8_t *report, int len, uint64_t now_ms, uint32_t stale_ms);
+
+/* Caps Lock is on. */
+bool hidkey_caps(void);
+
+/* Milliseconds from now_ms until a repeat is due (0 = now), or -1 if no key repeats (or a resending
+ * sender's keys are to be let go: hidkey_report_resent). */
 int32_t hidkey_next_ms(uint64_t now_ms);
 /* Posts the repeat that is due, if any. */
 void hidkey_tick(uint64_t now_ms);

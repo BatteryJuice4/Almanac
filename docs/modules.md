@@ -261,6 +261,9 @@ module API with no protocol to write.
 
 ## 4. Keyboard sled
 
+**Built in the simulator 2026-12-06** (CH32V003, HID boot reports over the UART, a 4-row
+thumb QWERTY; the sled's firmware written too): `docs/keyboard.md`. The plan as written:
+
 A thumb keyboard that clips on. The PDA already accepts a Bluetooth keyboard
 (`os/hidkey.c`), so a wired one just needs to deliver the same key codes: a tiny MCU on
 the module (WCH CH32V003, ~$0.20, or an RP2040) scans the matrix and sends key

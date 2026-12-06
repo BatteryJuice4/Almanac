@@ -1,0 +1,96 @@
+# themes: both
+# The keyboard sled (docs/keyboard.md): plugging it in opens nothing; it types in any app
+# (letters, Shift, Fn's digits and symbols, Fn + Shift = Caps Lock with its light, Del,
+# Enter, arrows that repeat, Home, Menu); a release lost on the wire does not leave a key
+# repeating; noise is ignored; turning off tells the sled, whose next key wakes the PDA
+# without being typed; taking it out.
+app memo
+wait 100
+exp insert keyboard         # Memo Pad stays open: the sled has no app
+wait 50
+exp state ready
+exp power on
+check kbdsled_plugged_$THEME
+
+# A memo typed on the sled.
+tap 24 229                  # New
+wait 50
+kbd type Shopping list:\n
+wait 1000
+kbd type milk, eggs (12) & tea!
+wait 1500
+kbd press fn+shift          # Caps Lock: its light comes on
+kbd release
+wait 50
+kbd led caps
+kbd type ok
+wait 300
+kbd press fn+shift
+kbd release
+wait 50
+kbd led off
+kbd type \b?
+wait 300
+check kbdsled_memo_$THEME
+
+# Left held repeats (after 500 ms, every 70 ms): 9 steps back, to just after "(12)".
+kbd press Left
+wait 1000
+kbd release
+wait 50
+kbd type \sx2
+wait 300
+check kbdsled_repeat_$THEME
+
+# The release of a held Left is lost on the wire. The sled stops sending its report, so
+# the PDA lets go by itself KBD_STALE_MS after the last one (13 steps in all, to just
+# after "milk,") instead of repeating to the start of the memo.
+kbd press Left
+wait 600
+kbd drop 1
+kbd release
+wait 3000
+kbd type X
+wait 200
+check kbdsled_stale_$THEME
+
+# Noise and a frame with a wrong CRC type nothing; typing goes on.
+kbd garbage
+wait 50
+kbd type Y
+wait 200
+check kbdsled_garbage_$THEME
+
+# Menu opens the menu bar; Home goes to the launcher (the memo is saved).
+kbd press Menu
+kbd release
+wait 100
+check kbdsled_menu_$THEME
+kbd press Menu
+kbd release
+wait 100
+kbd press Home              # the launcher (the memo is saved)
+kbd release
+wait 100
+
+# Turned off, the sled's next key wakes the PDA and is not typed.
+app memo
+wait 100
+key power
+wait 50
+power state off
+kbd press q
+wait 50
+power state on
+kbd release
+wait 100
+check kbdsled_woke_$THEME
+kbd type z
+wait 200
+check kbdsled_after_$THEME
+
+# Taken out: nothing is held, nothing more comes.
+exp remove
+wait 50
+exp state none
+exp power off

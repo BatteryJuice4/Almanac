@@ -25,6 +25,7 @@
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
 #include "camera_fake.h"
+#include "kbd_fake.h"
 #include "gps_fake.h"
 #include "env_fake.h"
 #include "sim.h"
@@ -403,6 +404,20 @@ static void script_finished(void)
 /* Headless: the script is the only source of input; time is virtual. */
 static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeout */
 
+/* Simulated modules that act on their own time: the GPS's second (gps_fake.c), the
+ * keyboard sled's key steps and resent reports (kbd_fake.c). */
+static int32_t fakes_due_ms(void)
+{
+    int32_t gps = sim_gps_due_ms(), kbd = sim_kbd_due_ms();
+    return gps < 0 ? kbd : kbd < 0 ? gps : gps < kbd ? gps : kbd;
+}
+
+static void fakes_tick(void)
+{
+    sim_gps_tick();
+    sim_kbd_tick();
+}
+
 static void wait_headless(int32_t timeout_ms)
 {
     if (timeout_ms == 0) {
@@ -427,8 +442,8 @@ static void wait_headless(int32_t timeout_ms)
         case SCRIPT_POSTED:
             return;
         case SCRIPT_WAIT: {
-            /* The GPS module talks each second (gps_fake.c): the wait stops there too. */
-            int32_t gps = sim_gps_due_ms();
+            /* Modules acting on their own time (fakes_due_ms): the wait stops there too. */
+            int32_t gps = fakes_due_ms();
             int32_t cut = timeout_ms;
             if (gps >= 0 && (cut < 0 || gps < cut)) {
                 cut = gps;
@@ -437,11 +452,11 @@ static void wait_headless(int32_t timeout_ms)
                 /* Woken by the OS timeout (or the module) before the script's wait ends. */
                 sim_advance_time((uint32_t)cut);
                 s_wait_left = wait_ms - (uint32_t)cut;
-                sim_gps_tick();
+                fakes_tick();
                 return;
             }
             sim_advance_time(wait_ms);
-            sim_gps_tick();
+            fakes_tick();
             return;
         }
         case SCRIPT_DONE:
@@ -461,7 +476,7 @@ static void wait_interactive(int32_t timeout_ms)
             return;
         }
         uint64_t now = hal_time_ms();
-        sim_gps_tick(); /* the GPS module's second (gps_fake.c) */
+        fakes_tick(); /* modules acting on their own time */
         if (evt_pending()) {
             return;
         }
@@ -494,7 +509,7 @@ static void wait_interactive(int32_t timeout_ms)
                 wait = due;
             }
         }
-        int32_t gps = sim_gps_due_ms();
+        int32_t gps = fakes_due_ms();
         if (gps >= 0 && (wait < 0 || gps < wait)) {
             wait = gps;
         }
@@ -744,6 +759,7 @@ void hal_exp_power(bool on)
         LOG_I("exp", "3V3 %s", on ? "on" : "off");
     }
     s_exp_pwr = on && s_exp_in;
+    sim_kbd_power(s_exp_pwr); /* the keyboard sled's MCU starts or stops */
     if (!on) {
         s_exp_uart = false;
         sim_camera_power_off();
@@ -790,6 +806,10 @@ int hal_exp_uart_write(const uint8_t *data, int len)
         sim_camera_from_pda(data, len);
         return len;
     }
+    if (sim_kbd_on()) { /* the keyboard sled (kbd_fake.c) */
+        sim_kbd_from_pda(data, len);
+        return len;
+    }
     int n = len < (int)sizeof(s_exp_tx) - s_exp_tx_n ? len : (int)sizeof(s_exp_tx) - s_exp_tx_n;
     memcpy(s_exp_tx + s_exp_tx_n, data, (size_t)n);
     s_exp_tx_n += n;
@@ -829,6 +849,7 @@ void sim_exp_remove(void)
     sim_mesh_plugged(false);
     sim_gps_plugged(false);
     sim_serial_plugged(false);
+    sim_kbd_plugged(false);
     s_exp_in = false;
     s_exp_pwr = s_exp_uart = false;
     evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);

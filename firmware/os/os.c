@@ -15,6 +15,7 @@
 #include "os/nfcbeam.h"
 #include "os/exp.h"
 #include "os/gps.h"
+#include "os/kbd.h"
 #include "os/link.h"
 #include "os/mesh.h"
 #include "os/bt.h"
@@ -299,10 +300,12 @@ static bool power_off_now(const os_app_t *app)
     irbeam_stop();
     /* Settings: Wake on NFC tap; never on a charging pad (its field would trip it). */
     hal_nfc_set_wake(cfg_get_bool("nfc.wake", false) && !(hal_power_source() & HAL_PWR_WIRELESS));
+    kbd_sleep(); /* the keyboard sled's next key wakes the PDA through the module INT */
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
     if (hal_power_off(alarm_next(), &r, sizeof(r))) {
         return true;
     }
+    kbd_wake();
     light_init(); /* still on */
     irbeam_start();
     return false;
@@ -434,9 +437,9 @@ bool os_sys_handle(const evt_t *e)
         /* A beam arriving over infrared (asks the user once it is all here). */
         return irbeam_handle(e);
     case EVT_EXP:
-        /* Plugging and unplugging; the Meshtastic module's traffic; the rest goes to the
-         * app. */
-        return exp_handle(e) || gps_handle(e) || mesh_handle(e);
+        /* Plugging and unplugging; the GPS, keyboard sled and Meshtastic module's traffic;
+         * the rest goes to the app. */
+        return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e);
     case EVT_POWER:
         nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
         return false;

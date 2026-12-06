@@ -34,7 +34,7 @@ target_compile_definitions(pda_shared PUBLIC ${PDA_SHARED_DEFINITIONS})
 # booting. pda-sim adds the SDL window; pda_simlib lets another program (Almanac Studio)
 # embed it (simlib.h).
 add_library(pda_simcore STATIC ${PDA_SIMCORE_SOURCES})
-target_include_directories(pda_simcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(pda_simcore PUBLIC ${PDA_SIMLIB_INCLUDE_DIRS})
 target_compile_options(pda_simcore PRIVATE ${PDA_WARNINGS})
 target_compile_definitions(pda_simcore PRIVATE PDA_SIM_REF_DIR="${PDA_ROOT}/tests/ui/ref"
     PDA_SIM_ROOT_DIR="${PDA_ROOT}")
@@ -84,13 +84,17 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
     add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
 target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD card
+# The keyboard sled's own code (modules/keyboard/src), as its firmware runs it.
+target_sources(test_kbd PRIVATE ${PDA_ROOT}/modules/keyboard/src/sled.c
+               ${PDA_ROOT}/modules/keyboard/src/keymap.c)
+target_include_directories(test_kbd PRIVATE ${PDA_ROOT}/modules/keyboard/src)
 target_compile_definitions(test_book PRIVATE PDA_TEST_ROOT="${PDA_ROOT}")
 target_compile_definitions(test_jpeg PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # its test books
 # The device's TLS client settings (firmware/board/net_tls.c, board/net/mbedtls_config.h)
