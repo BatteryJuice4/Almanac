@@ -108,10 +108,60 @@ All 16 free GPIOs are used; PD1 stays SWIO for programming (a WCH-LinkE).
 
 Each switch has a diode (anode at the row), so Fn + Shift + a key cannot ghost.
 
-## Still to do
+## Bring-up checklist (when a CH32V003 is in hand)
 
-- Bring the firmware up on a chip: the pins, the standby current, the wake time from
-  standby, the 200 µs INT pulse against the PDA's edge detection.
+Nothing below has been done; tick each step here as it passes. Needs: a CH32V003F4P6 on a
+breakout or WCH's evaluation board, a **WCH-LinkE** (programs it over SWIO, PD1), a 3.3 V
+USB-serial adapter, a scope or logic analyser, a few switches and diodes (anode at the
+row), and later the Power Profiler Kit II (CLAUDE.md §3 rule 7).
+
+**On its own, talking to a PC** (USB-serial on PD5 TX / PD6 RX, 115200 8N1, raw bytes):
+
+- [ ] **Flash**: `make flash` (README); minichlink finds the chip and writes `main.bin`.
+- [ ] **Clock**: the 1 ms tick is right at 24 MHz: a held key's report repeats every
+      250 ms (step 5), not faster or slower.
+- [ ] **UART and the link**: send HELLO `AA 03 00 01 00 01 CF D8`; it answers INFO
+      (`AA 15 00 81 ...`: version 1, layout 1, 39 keys, "sled 1.0"). (These bytes come
+      from `os/kbd_proto.c` itself.)
+- [ ] **Matrix**: press each key (or join row to column with a diode) and check its
+      REPORT: key k = row × 8 + column (`keymap.h`); all 39 positions give the right
+      usage, Fn and Shift included (compare with `tests/unit/test_kbd.c`).
+- [ ] **Debounce and resend**: a bouncing switch gives one report, not several; a held key
+      repeats its report every 250 ms; letting go sends one empty report.
+- [ ] **Rollover and ghosting**: seven keys give ErrorRollOver (`01` in all six slots);
+      Fn + Shift + a key in the same rows and columns gives no ghost key (the diodes).
+- [ ] **Caps Lock light** (only if fitted): find how minichlink turns NRST (PD7) into a
+      GPIO, build with `SLED_CAPS_LED=1`; LEDS `AA 03 00 03 02 01 CD D0` lights it,
+      `AA 03 00 03 03 00 DD F3` turns it off.
+
+**Sleep and wake**:
+
+- [ ] **Standby**: send SLEEP `AA 02 00 02 01 EB 1F`, let go of every key; the chip goes
+      to standby. Measure its current with the pull-ups and the PDA's TX held high:
+      target about 10 µA (check the datasheet's standby figure); log it in
+      `docs/power-log.md`.
+- [ ] **Wake by a key**: PC5 (INT) goes low for about 200 µs (scope), no REPORT is sent
+      for that key, and keys stay silent until every key is up after the next HELLO.
+- [ ] **Wake by the PDA**: after SLEEP, any byte on RX wakes the chip and counts as
+      "awake". Measure the time from RX's first edge to the UART receiving again (how many
+      bytes of a HELLO are lost), and check a key typed straight afterwards gets through.
+- [ ] **EXTI port codes**: rows on port C and RX on port D wake it (`AFIO->EXTICR` in
+      `main.c`: 0b10 = C, 0b11 = D); a pin on another port must not.
+
+**With the PDA** (needs the Rev 0 board and Phase 2):
+
+- [ ] The PDA's module INT (GP2) catches a 200 µs low pulse as a Pstate wake source; if
+      not, lengthen `INT_PULSE_US`.
+- [ ] The PDA keeps its UART TX high while off (else noise wakes the sled).
+- [ ] Plugged in: the PDA logs `sled "sled 1.0", layout 1, 39 keys`; typing in Memo Pad
+      matches `tests/ui/kbdsled.txt`; `kbd_bad_frames()` stays 0 while typing fast and
+      while clipping the sled on and off.
+- [ ] Turning off and waking with a key, then with a tap, behave as "Sleeping and waking"
+      above; sleep current with the sled plugged in is measured and logged.
+- [ ] The sled's current while the PDA is awake (about 1–2 mA expected) is measured.
+
+## Still to do (besides bring-up)
+
 - The schematic (the module's own board: the CH32V003, the ID EEPROM, the matrix, the
   light) and the mechanical design: key switches or a membrane, a case that holds the PDA,
   the connector's strength. Waits for the enclosure.

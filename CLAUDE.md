@@ -645,7 +645,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
 - [ ] Camera + QR, GPS and the keyboard sled (done in the simulator, 2026-12-05/06:
-      `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`). **Module ideas** (2026-12-01, plan
+      `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`). The sled's chip bring-up is a
+      checklist in `docs/keyboard.md` ("Bring-up checklist"). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
       Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),
       GPS, environment sensors, keyboard sled, audio, thermal camera, fingerprint, maker,
