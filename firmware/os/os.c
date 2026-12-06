@@ -317,6 +317,11 @@ static bool power_off_now(const os_app_t *app)
 static bool doze(void)
 {
     gps_flush();
+    cfg_save();
+    ui_fb_set_clip(NULL);
+    ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
+    ui_fb_mark_all_dirty();
+    ui_fb_flush();
     light_off();
     irbeam_stop();
     hal_power_doze(true);
@@ -625,6 +630,7 @@ void os_run(const os_app_t *first)
             app = (s_home && app != s_home) ? s_home : NULL;
         }
     }
+    gps_flush(); /* a track's buffered points (the simulator quitting; a restart) */
     /* Drop stale stop requests so a later os_run() starts clean. */
     evt_t e;
     while (evt_poll(&e)) {

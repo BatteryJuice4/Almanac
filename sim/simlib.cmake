@@ -20,6 +20,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/env_fake.c
     ${PDA_SIMLIB_DIR}/serial_fake.c
     ${PDA_SIMLIB_DIR}/camera_fake.c
+    ${PDA_SIMLIB_DIR}/gps_fake.c
     ${PDA_SIMLIB_DIR}/nfc_fake.c
     ${PDA_SIMLIB_DIR}/irda_fake.c
     ${PDA_SIMLIB_DIR}/mail_fake.c

@@ -6,6 +6,7 @@
  */
 #include "os/pda_rt.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -14,6 +15,7 @@
 #include "os/battery.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/gps.h"
 #include "os/os.h"
 #include "os/qr_act.h"
 #include "os/tz.h"
@@ -95,6 +97,8 @@ static void *mem_grow(size_t n)
     return os_app_alloc(n);
 }
 
+static bool s_gps; /* this app asked for the location */
+
 void pda_rt_begin(const char *id, bool any_screen)
 {
     amalloc_reset(&s_mem, mem_grow, 64 * 1024);
@@ -108,6 +112,10 @@ void pda_rt_begin(const char *id, bool any_screen)
 
 void pda_rt_end(void)
 {
+    if (s_gps) {
+        s_gps = false;
+        gps_want(false); /* the GPS module off again, unless a track records */
+    }
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;
@@ -1341,4 +1349,52 @@ int pda_qr_body(char *out, int cap)
 int pda_qr_field(const char *key, char *out, int cap)
 {
     return qr_act_app_field(key, out, cap);
+}
+
+int pda_location(pda_location_t *out)
+{
+    if (!out) {
+        return PDA_E_INVAL;
+    }
+    memset(out, 0, sizeof(*out));
+    if (!gps_present()) {
+        return PDA_E_NOENT;
+    }
+    if (!s_gps || !gps_on()) {
+        s_gps = true; /* the module on for this app, until it stops (again if replugged) */
+        gps_want(true);
+    }
+    int n;
+    const nmea_sat_t *sats = gps_sats(&n);
+    if (!gps_fix_current()) {
+        int heard = 0;
+        for (int i = 0; i < n; i++) {
+            heard += sats[i].snr >= 0;
+        }
+        out->sats = (uint8_t)(heard > 255 ? 255 : heard);
+        return 0;
+    }
+    const nmea_fix_t *f = gps_fix();
+    out->lat_e7 = (int32_t)lround(f->lat * 1e7);
+    out->lon_e7 = (int32_t)lround(f->lon * 1e7);
+    if (f->has_alt) {
+        out->alt_cm = (int32_t)lroundf(f->alt_m * 100.0f);
+        out->flags |= PDA_LOC_ALT;
+    }
+    float cms = f->speed_mps * 100.0f;
+    out->speed_cms = (uint16_t)(cms > 65535.0f ? 65535 : lroundf(cms));
+    if (f->has_course) {
+        out->course_cdeg = (uint16_t)(lroundf(f->course_deg * 100.0f) % 36000);
+        out->flags |= PDA_LOC_COURSE;
+    }
+    if (f->hdop > 0) { /* about 2.5 m for each unit of HDOP */
+        float dm = f->hdop * 25.0f;
+        out->accuracy_dm = (uint16_t)(dm > 65535.0f ? 65535 : lroundf(dm));
+    }
+    out->sats = (uint8_t)(f->sats_used > 255 ? 255 : f->sats_used);
+    if (f->fix == 3) {
+        out->flags |= PDA_LOC_3D;
+    }
+    out->time = f->utc;
+    return 1;
 }

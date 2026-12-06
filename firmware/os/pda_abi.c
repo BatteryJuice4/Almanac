@@ -12,7 +12,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 5);
+ABI(PDA_API_REVISION >= 6);
 
 /* Revision 2: launcher categories (the names are compared as text by the launcher) */
 ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);
@@ -147,3 +147,12 @@ ABI(offsetof(pda_bin_header_t, reloc_count) == 24 && offsetof(pda_bin_header_t, 
 ABI(offsetof(pda_bin_header_t, flags) == 32 && PDA_BIN_F_ALIGN_64K == 1);
 ABI(PDA_RELOC_MOVT == 0x80000000u && PDA_RELOC_OFFSET == 0x3FFFFFFFu);
 ABI(offsetof(pda_app_t, api_version) == 0);
+
+/* Revision 6: the location */
+ABI(PDA_LOC_3D == 0x01 && PDA_LOC_ALT == 0x02 && PDA_LOC_COURSE == 0x04);
+ABI(sizeof(pda_location_t) == 32 && offsetof(pda_location_t, lat_e7) == 0);
+ABI(offsetof(pda_location_t, lon_e7) == 4 && offsetof(pda_location_t, alt_cm) == 8);
+ABI(offsetof(pda_location_t, speed_cms) == 12 && offsetof(pda_location_t, course_cdeg) == 14);
+ABI(offsetof(pda_location_t, accuracy_dm) == 16 && offsetof(pda_location_t, sats) == 18);
+ABI(offsetof(pda_location_t, flags) == 19 && offsetof(pda_location_t, reserved) == 20);
+ABI(offsetof(pda_location_t, time) == 24);

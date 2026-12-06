@@ -1048,6 +1048,50 @@ static int l_qr_body(lua_State *L)
     return 1;
 }
 
+/* pda.location(): a table {lat, lon, alt, speed, course, accuracy, sats, time, fix = "2d" |
+ * "3d"} with a current fix (revision 6, docs/gps.md); false and the satellites heard while
+ * searching; nil without a GPS module. Degrees, metres, m/s; alt and course may be nil. */
+static int l_location(lua_State *L)
+{
+    pda_location_t loc;
+    int r = pda_location(&loc);
+    if (r < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    if (r == 0) {
+        lua_pushboolean(L, 0);
+        lua_pushinteger(L, loc.sats);
+        return 2;
+    }
+    lua_createtable(L, 0, 9);
+    lua_pushnumber(L, loc.lat_e7 / 1e7);
+    lua_setfield(L, -2, "lat");
+    lua_pushnumber(L, loc.lon_e7 / 1e7);
+    lua_setfield(L, -2, "lon");
+    if (loc.flags & PDA_LOC_ALT) {
+        lua_pushnumber(L, loc.alt_cm / 100.0);
+        lua_setfield(L, -2, "alt");
+    }
+    lua_pushnumber(L, loc.speed_cms / 100.0);
+    lua_setfield(L, -2, "speed");
+    if (loc.flags & PDA_LOC_COURSE) {
+        lua_pushnumber(L, loc.course_cdeg / 100.0);
+        lua_setfield(L, -2, "course");
+    }
+    if (loc.accuracy_dm) {
+        lua_pushnumber(L, loc.accuracy_dm / 10.0);
+        lua_setfield(L, -2, "accuracy");
+    }
+    lua_pushinteger(L, loc.sats);
+    lua_setfield(L, -2, "sats");
+    lua_pushinteger(L, (lua_Integer)loc.time);
+    lua_setfield(L, -2, "time");
+    lua_pushstring(L, (loc.flags & PDA_LOC_3D) ? "3d" : "2d");
+    lua_setfield(L, -2, "fix");
+    return 1;
+}
+
 static int l_qr_field(lua_State *L)
 {
     char v[512];
@@ -1135,6 +1179,7 @@ int luaopen_pda(lua_State *L)
         {"battery", l_battery},
         {"qr_body", l_qr_body},
         {"qr_field", l_qr_field},
+        {"location", l_location},
         {NULL, NULL},
     };
     luaL_newlib(L, fns);

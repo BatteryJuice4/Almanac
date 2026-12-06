@@ -1659,3 +1659,26 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   - No Ed25519 keys and no curve25519: libssh2's mbedTLS back end lacks them.
   - The mbedTLS pool is shared with Mail, so it grew to 320 KB of PSRAM and is now
     mutex-locked (`MBEDTLS_THREADING_ALT`).
+
+## 2026-12-06 — GPS module (user)
+
+- Receiver: **u-blox MAX-M10S** (user's choice over the cheaper Quectel L76K), no module
+  MCU: NMEA 0183 at 9600 baud straight to the PDA's UART. Product id 0x0003, flags UART,
+  open and power only while its app runs. Design: `docs/gps.md`.
+- Tracks (user's choice): **GPX 1.1, one file per recording in `PDA/tracks/`**, named by
+  the local date and time it started (`2026-12-06_101502.gpx`). The file always ends with
+  its closing tags; adding points cuts them off and writes them again, which needed a new
+  HAL call, `hal_fs_truncate` (LittleFS, FatFs, the host).
+- Recording goes on in the background while Record is on (user's choice): the GPS service
+  is in the OS (`os/gps.c`), the module is kept powered (`exp_keep_on`), points reach the
+  card at least once a minute, and the recording survives a restart (`gps.track`).
+  Turning off while recording **dozes** (screen and light off, the app stopped, the OS
+  still reading the UART) rather than deep sleep, which would restart the OS on each wake
+  and saves little next to the receiver's own current. The board's `hal_power_doze()`
+  will turn the panel's boost off and slow the clock (Phase 2, to measure).
+- Apps get the location now (user's choice): **`pda.h` revision 6**, `pda_location()`
+  with a 32-byte `pda_location_t` of whole numbers (degrees × 10⁷, cm, cm/s, hundredths of
+  a degree, decimetres, `PDA_LOC_*` flags); Lua `pda.location()`; the Rust SDK's
+  `pda::location()`. The first call keeps the module on for the app until it stops.
+  Example app: Where (`sdk/examples/where.pda`).
+- Set Clock from the GPS time (UTC; the time zone stays the user's).

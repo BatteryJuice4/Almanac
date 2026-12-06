@@ -65,4 +65,5 @@ const pda_api_table_t pda_api_table = {
     pda_beep,
     pda_qr_body,
     pda_qr_field,
+    pda_location,
 };

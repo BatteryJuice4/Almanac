@@ -14,6 +14,7 @@
  *   sketches/NNNN.png  Sketch Pad, one PNG picture per sketch (apps/sketch/sketch_db.h)
  *   expenses.csv    Expenses (apps/expense/expense_db.h); export/ holds CSV exports
  *   air.csv         Air's log (apps/air/air_log.h)
+ *   tracks/         GPS tracks, one GPX file per recording (os/gpx.h, docs/gps.md)
  *   books/          Reader's books (.txt .md .epub .html); books/bookmarks/<book>.json their
  *                   places; books/.cache/ EPUB / HTML books as text (a cache, docs/reader.md)
  * Private records (os/priv.h): CLASS:PRIVATE in .ics / .vcf, "private": true in

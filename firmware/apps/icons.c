@@ -426,6 +426,34 @@ void icon_camera(int x, int y, bool sel)
     ui_fb_fill_rect(x + 24, y + 12, 3, 2, k); /* the window */
 }
 
+void icon_gps(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), r = ink(sel, UI_RED), g = ink(sel, UI_GREEN);
+    /* A folded map with a route across it, and a pin standing on it. */
+    ui_fb_line(x + 2, y + 20, x + 11, y + 17, k);
+    ui_fb_line(x + 11, y + 17, x + 20, y + 20, k);
+    ui_fb_line(x + 20, y + 20, x + 29, y + 17, k);
+    ui_fb_line(x + 2, y + 29, x + 11, y + 26, k);
+    ui_fb_line(x + 11, y + 26, x + 20, y + 29, k);
+    ui_fb_line(x + 20, y + 29, x + 29, y + 26, k);
+    ui_fb_vline(x + 2, y + 20, 10, k);
+    ui_fb_vline(x + 11, y + 17, 10, k);
+    ui_fb_vline(x + 20, y + 20, 10, k);
+    ui_fb_vline(x + 29, y + 17, 10, k);
+    for (int i = 0; i < 4; i++) { /* the route, dotted */
+        ui_fb_set_pixel(x + 5 + i * 3, y + 25 - (i & 1), g);
+        ui_fb_set_pixel(x + 6 + i * 3, y + 25 - (i & 1), g);
+    }
+    /* The pin: a round head with a hole, narrowing to its point on the map. */
+    ui_fill_circle(x + 21, y + 8, 6, k);
+    ui_fill_circle(x + 21, y + 8, 5, ui_theme_is_color() && !sel ? r : k);
+    for (int i = 0; i < 9; i++) {
+        int half = 4 - i / 2;
+        ui_fb_hline(x + 21 - half, y + 13 + i, 2 * half + 1, k);
+    }
+    ui_fill_circle(x + 21, y + 8, 2, p);
+}
+
 void icon_photos(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), g = ink(sel, UI_GREEN), s = ink(sel, UI_YELLOW);

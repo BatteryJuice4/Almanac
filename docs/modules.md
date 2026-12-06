@@ -240,10 +240,10 @@ later; the EEPROM power flag; up to 8 Wi-Fi networks. The questions were:
 | Backup supply for fast fixes | A small supercap on the module (VBAT must stay unused while EXP_3V3 is off) |
 
 No module MCU needed: the PDA reads NMEA over the UART. Apps: **GPS** (position, speed,
-satellites, a track log saved as GPX in a new `PDA/tracks/` folder, **ask**), **set the
-clock** from GPS time (with the time zone left to the user), and a `pda_location()`
-call for apps (**ask**, `pda.h`). Later: a waypoint list, a sunrise/sunset view for
-the Date Book.
+satellites, a track log saved as GPX in `PDA/tracks/`), **set the clock** from GPS time
+(with the time zone left to the user), and a `pda_location()` call for apps (`pda.h`
+revision 6). **Done in the simulator 2026-12-06** with the MAX-M10S (user's choices):
+`docs/gps.md`. Later: a waypoint list, a sunrise/sunset view for the Date Book.
 
 ## 3. Environment sensors
 

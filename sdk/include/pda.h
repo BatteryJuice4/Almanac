@@ -1,11 +1,12 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 5.
+ * pda.h — the Almanac app API, version 1, revision 6.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
  * bar, table, gadget, date and time selectors, slider, progress bar, stepper, tabs,
  * bitmap); revision 4 (2026-11-26) memory for native apps (pda_malloc); revision 5
- * (2026-12-05) scanned codes (pda_qr_body, pda_qr_field).
+ * (2026-12-05) scanned codes (pda_qr_body, pda_qr_field); revision 6 (2026-12-06) the
+ * location from the GPS module (pda_location).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -45,7 +46,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 5
+#define PDA_API_REVISION 6
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -406,6 +407,32 @@ void pda_beep(int hz, int ms);
  * unescaped; returns its whole length, or -1 if it is absent or there is no code. */
 int pda_qr_body(char *out, int cap);
 int pda_qr_field(const char *key, char *out, int cap);
+
+/* ---- Location (revision 6) -------------------------------------------------------------
+ * Where the device is, from the GPS module (docs/gps.md). The first call turns the module
+ * on for this app (until it stops); a receiver needs from a few seconds to a minute,
+ * under open sky, to find its first fix. Call it from a timer, once a second is enough.
+ * Returns 1 and fills `out` with a current fix; 0 while it is still searching (out is
+ * zeroed, but `sats` counts the satellites heard); PDA_E_NOENT if no GPS module is
+ * plugged in. Whole numbers only, so every language reads it alike. */
+enum {
+    PDA_LOC_3D = 0x01,     /* 3D fix (else 2D) */
+    PDA_LOC_ALT = 0x02,    /* alt_cm is known */
+    PDA_LOC_COURSE = 0x04, /* course_cdeg is known (not while standing still) */
+};
+typedef struct {
+    int32_t lat_e7;       /* degrees x 10^7, + north */
+    int32_t lon_e7;       /* degrees x 10^7, + east */
+    int32_t alt_cm;       /* above mean sea level */
+    uint16_t speed_cms;   /* over ground, cm/s */
+    uint16_t course_cdeg; /* true course, hundredths of a degree (0..35999) */
+    uint16_t accuracy_dm; /* rough horizontal accuracy, decimetres (0: unknown) */
+    uint8_t sats;         /* satellites used (searching: heard) */
+    uint8_t flags;        /* PDA_LOC_* */
+    uint32_t reserved;    /* 0 */
+    int64_t time;         /* the fix's time, UTC seconds since 1970 */
+} pda_location_t;
+int pda_location(pda_location_t *out);
 
 #ifdef __cplusplus
 }

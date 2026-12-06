@@ -52,6 +52,22 @@ end
 The device sleeps between timer calls, so a once-a-second clock costs very little.
 Don't make timers faster than you need: every wake-up uses battery.
 
+## Where the device is
+
+With the GPS module plugged in, `pda.location()` (revision 6) tells an app where the
+device is. Ask from a timer; the receiver gives a new position once a second. From the
+example app Where (`sdk/examples/where.pda`):
+
+```lua
+{{#include ../../examples/where.pda/main.lua:timer}}
+```
+
+It returns a table (`lat`, `lon`, `alt`, `speed`, `course`, `accuracy`, `sats`, `time`,
+`fix`) when there is a fix, `false` and the number of satellites heard while it is still
+searching, and `nil` when no module is plugged in. The first call turns the module on,
+and it stays on until your app stops, so ask only while you need it: the receiver uses
+more battery than the rest of the device.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

@@ -25,6 +25,7 @@
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
 #include "camera_fake.h"
+#include "gps_fake.h"
 #include "env_fake.h"
 #include "sim.h"
 #include "ui/color.h"
@@ -425,15 +426,24 @@ static void wait_headless(int32_t timeout_ms)
             continue;
         case SCRIPT_POSTED:
             return;
-        case SCRIPT_WAIT:
-            if (timeout_ms >= 0 && wait_ms > (uint32_t)timeout_ms) {
-                /* Woken by the OS timeout before the script's wait ends. */
-                sim_advance_time((uint32_t)timeout_ms);
-                s_wait_left = wait_ms - (uint32_t)timeout_ms;
+        case SCRIPT_WAIT: {
+            /* The GPS module talks each second (gps_fake.c): the wait stops there too. */
+            int32_t gps = sim_gps_due_ms();
+            int32_t cut = timeout_ms;
+            if (gps >= 0 && (cut < 0 || gps < cut)) {
+                cut = gps;
+            }
+            if (cut >= 0 && wait_ms > (uint32_t)cut) {
+                /* Woken by the OS timeout (or the module) before the script's wait ends. */
+                sim_advance_time((uint32_t)cut);
+                s_wait_left = wait_ms - (uint32_t)cut;
+                sim_gps_tick();
                 return;
             }
             sim_advance_time(wait_ms);
+            sim_gps_tick();
             return;
+        }
         case SCRIPT_DONE:
             script_finished();
             return;
@@ -451,6 +461,10 @@ static void wait_interactive(int32_t timeout_ms)
             return;
         }
         uint64_t now = hal_time_ms();
+        sim_gps_tick(); /* the GPS module's second (gps_fake.c) */
+        if (evt_pending()) {
+            return;
+        }
 
         /* Run due script commands (scripts can drive the interactive window too). */
         while (script_active() && now >= s_script_due_ms && !evt_pending()) {
@@ -479,6 +493,10 @@ static void wait_interactive(int32_t timeout_ms)
             if (wait < 0 || due < wait) {
                 wait = due;
             }
+        }
+        int32_t gps = sim_gps_due_ms();
+        if (gps >= 0 && (wait < 0 || gps < wait)) {
+            wait = gps;
         }
 
         g_front->wait(wait); /* host input becomes events; then re-check */
@@ -809,6 +827,7 @@ void sim_exp_insert(const uint8_t *id, bool readable)
 void sim_exp_remove(void)
 {
     sim_mesh_plugged(false);
+    sim_gps_plugged(false);
     sim_serial_plugged(false);
     s_exp_in = false;
     s_exp_pwr = s_exp_uart = false;
@@ -831,6 +850,9 @@ int sim_exp_uart_feed(const uint8_t *data, int len)
 {
     if (!s_exp_uart) {
         return -1;
+    }
+    if (len <= 0) {
+        return 0; /* "is it open?" */
     }
     int n = len < HAL_EXP_UART_RX - s_exp_rx_n ? len : HAL_EXP_UART_RX - s_exp_rx_n;
     memcpy(s_exp_rx + s_exp_rx_n, data, (size_t)n);

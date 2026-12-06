@@ -1,0 +1,92 @@
+# themes: both
+# GPS (apps/gps, os/gps.c) with the simulated GPS module (sim/gps_fake.c, NMEA once a
+# second): plugging it in opens the app; searching, a 3D fix, walking, coordinates in
+# degrees and minutes, imperial units, recording a track (a point a second), dozing with
+# the screen off while it records, a restart in the middle of it, Set Clock from the
+# satellites' time, stopping, taking the module out while recording, recording without a
+# card, and Where (sdk/examples/where.pda) reading pda_location() (revision 6).
+settime 2026-12-06T10:15
+gps at 51.5008 -0.1274 12.4
+gps fix none
+exp insert gps                  # opens GPS; the module talks after a second
+wait 100
+check gps_nothing_$THEME        # powered, nothing heard yet
+wait 2000
+check gps_search_$THEME         # satellites heard, no fix
+gps fix 3d
+wait 1000
+check gps_fix_$THEME            # 3D fix, 8 of 9 satellites used
+gps move 1.4 77
+key menu
+tap 40 30                       # Options > Coordinates...
+check gps_coord_alert_$THEME
+tap 97 220                      # DM
+wait 1000
+check gps_dm_$THEME             # N 51°30.048', walking ENE
+key menu
+tap 40 44                       # Options > Units...
+tap 100 220                     # Imperial
+wait 1000
+check gps_imperial_$THEME
+tap 193 229                     # the Every popup
+tap 190 181                     # Every 1 s
+tap 34 229                      # Record
+wait 30000
+check gps_recording_$THEME      # 30 points, 140 ft
+key power                       # dozes: the track goes on
+wait 100
+power state doze
+wait 60000
+tap 120 120                     # wakes: GPS again
+wait 1500
+power state on
+check gps_woken_$THEME          # the minute dozing is in the track
+reboot                          # a restart: the recording goes on
+wait 100
+app gps
+wait 2000
+check gps_resumed_$THEME
+gps clock 2026-12-06T09:30:00   # the satellites' time; our clock is wrong
+wait 1000
+tap 105 229                     # Set Clock
+check gps_setclock_$THEME
+tap 30 220                      # OK
+app clock
+wait 100
+check gps_clock_$THEME          # 09:30, from the satellites
+app gps
+wait 1500
+tap 34 229                      # Stop
+check gps_saved_$THEME          # where the track went
+tap 30 220                      # OK
+check gps_stopped_$THEME
+tap 34 229                      # Record again
+wait 3000
+exp remove                      # the recording stops with the module
+check gps_removed_$THEME
+tap 30 220                      # OK
+card remove
+exp insert gps
+wait 2000
+tap 34 229                      # Record: no card
+check gps_nocard_$THEME
+tap 30 220                      # OK
+card insert
+# Where: an app reading pda_location()
+copydir sdk/examples/where.pda /sd/PDA/apps/where.pda
+usb connect
+usb eject
+wait 100
+app where
+wait 1500
+check gps_where_$THEME
+tap 120 210                     # Mark Here
+gps move 10 0
+wait 20000
+check gps_where_moved_$THEME    # 200 m north of the mark
+key home
+exp remove
+tap 30 220                      # OK
+app where
+wait 1500
+check gps_where_none_$THEME

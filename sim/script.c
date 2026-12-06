@@ -19,6 +19,7 @@
 #include "apps/terminal/term.h"
 #include "apps/ir/ir_code.h"
 #include "camera_fake.h"
+#include "gps_fake.h"
 #include "env_fake.h"
 #include "irda_fake.h"
 #include "mail_fake.h"
@@ -952,6 +953,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool env = !strcmp(what, "env") || !strcmp(what, "env-basic");
         bool maker = !strcmp(what, "maker");
         bool camera = !strcmp(what, "camera");
+        bool gps = !strcmp(what, "gps");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -979,6 +981,13 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 300;
             snprintf(m.app, sizeof(m.app), "camera");
             snprintf(m.name, sizeof(m.name), "Camera Module");
+        } else if (gps) { /* the GPS module (gps_fake.c, docs/gps.md): NMEA, no MCU */
+            m.product = EXP_PRODUCT_GPS;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
+            m.baud = 9600;
+            m.max_ma = 40;
+            snprintf(m.app, sizeof(m.app), "gps");
+            snprintf(m.name, sizeof(m.name), "GPS Module");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -994,6 +1003,7 @@ static script_result_t exp_command(int argc, char **argv)
         sim_env_plugged(env, !strcmp(what, "env"));
         sim_serial_plugged(maker);
         sim_camera_plugged(camera);
+        sim_gps_plugged(gps);
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
@@ -1499,6 +1509,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("camera: unknown command '%s'", argv[1]);
         }
         return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "gps") == 0 && argc >= 2) {
+        /* gps at|move|fix|sats|clock|garbage ...: the simulated GPS module (gps_fake.c) */
+        const char *why;
+        if (!sim_gps_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "env") == 0 && argc == 3 &&
         (!strcmp(argv[1], "temp") || !strcmp(argv[1], "humidity") ||

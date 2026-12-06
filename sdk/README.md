@@ -248,6 +248,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
+| `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
 ## The sandbox
 
@@ -284,6 +285,10 @@ callback. Revision 3's controls are `PDA_CTL_REPEAT` .. `PDA_CTL_BITMAP` with
 and `pda_free` (zeroed, 8-byte aligned blocks, all released when the app stops).
 Revision 5 adds scanned codes: `pda_qr_body(out, cap)` and `pda_qr_field(key, out, cap)`
 (each returns the whole length, or -1; with cap 0 just the length).
+Revision 6 adds the location: `pda_location(&loc)` fills a `pda_location_t` (whole
+numbers: degrees x 10^7, cm, cm/s, hundredths of a degree, decimetres; `PDA_LOC_*` flags)
+and returns 1 with a fix, 0 while searching, `PDA_E_NOENT` without a GPS module
+(`docs/gps.md`).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

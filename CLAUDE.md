@@ -148,7 +148,7 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   user's data and installed apps are on the microSD card (`/sd`, FAT/exFAT) in a `PDA/`
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
   (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
-  `.eml` (mail, `docs/mail.md`).
+  `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -373,9 +373,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    The EEPROM flag "power only while its app runs" (bit 4, `EXP_FLAG_APP_POWER`,
    `exp_app_starting/stopped`; the camera has it) and Wi-Fi remembering up to 8 networks
    (`os/net.c`, `/flash/wifi.json`, Wi-Fi ▸ Remembered Networks..., `tests/ui/wifinets.txt`,
-   `tests/unit/test_net.c`) done 2026-12-06. **Next: GPS**, then the keyboard sled. The
-   camera module's own firmware (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is
-   still to write.
+   `tests/unit/test_net.c`) done 2026-12-06. **GPS done in the simulator 2026-12-06**
+   (u-blox MAX-M10S, NMEA, no module MCU; `docs/gps.md`, `docs/decisions.md`): `os/nmea.c`,
+   GPX tracks in `PDA/tracks/` (`os/gpx.c`, new `hal_fs_truncate`), the service `os/gps.c`
+   (records in the background, `exp_keep_on`, survives a restart; turning off while
+   recording **dozes**, `hal_power_doze`), the **GPS** app (`apps/gps`), `pda.h` revision 6
+   `pda_location()` / Lua `pda.location()` (example `sdk/examples/where.pda`), the fake
+   module `sim/gps_fake.c`; tests `tests/unit/test_{nmea,gpx}.c`, `tests/ui/gps.txt`.
+   Untested on hardware. **Next: the keyboard sled.** The camera module's own firmware
+   (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write.
 7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
    2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.
@@ -628,7 +634,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
-- [ ] GPS, camera + QR (next), keyboard sled (later). **Module ideas** (2026-12-01, plan
+- [ ] Camera + QR and GPS (done in the simulator, 2026-12-05/06: `docs/camera.md`,
+      `docs/gps.md`), keyboard sled (next). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
       Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),
       GPS, environment sensors, keyboard sled, audio, thermal camera, fingerprint, maker,

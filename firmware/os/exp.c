@@ -253,6 +253,9 @@ int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
 
 void exp_init(void)
 {
+    s_state = EXP_NONE; /* a restart without a reset (the simulator) starts over too */
+    s_powered = false;
+    s_keep = false; /* gps_init() asks again after this */
     hal_exp_power(false);
     if (hal_exp_present()) { /* handled once the first app runs */
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);

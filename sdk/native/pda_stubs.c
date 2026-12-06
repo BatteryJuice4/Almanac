@@ -315,3 +315,8 @@ int pda_qr_field(const char *key, char *out, int cap)
 {
     return pda__api->qr_field(key, out, cap);
 }
+
+int pda_location(pda_location_t *out)
+{
+    return pda__api->location(out);
+}
