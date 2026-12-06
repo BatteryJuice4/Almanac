@@ -498,8 +498,8 @@ static void expense_start(void)
     }
     memcpy(s_list_w, s_list_w0, sizeof(s_list_w0));
     memcpy(s_edit_w, s_edit_w0, sizeof(s_edit_w0));
-    s_list_form.widgets = s_list_w;
-    s_edit_form.widgets = s_edit_w;
+    ui_form_set_widgets(&s_list_form, s_list_w);
+    ui_form_set_widgets(&s_edit_form, s_edit_w);
     memset(s_t, 0, sizeof(*s_t));
     s_amt_field.buf = s_amt;
     s_vend_field.buf = s_vend;

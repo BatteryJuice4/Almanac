@@ -169,6 +169,10 @@ typedef struct ui_form {
     int16_t laid_w, laid_h; /* app area the widgets were laid out for, 0 = not yet */
 } ui_form_t;
 
+/* Gives the form fresh widgets in design positions (copies of a template made when the app
+ * starts): the next draw lays them out again for this screen. */
+void ui_form_set_widgets(ui_form_t *f, ui_widget_t *widgets);
+
 /* Fits the widgets to the app area by their anchors (once; later calls do nothing unless
  * the app area changed). Draw and handle do it themselves; call it first when the app
  * needs widget positions earlier. */

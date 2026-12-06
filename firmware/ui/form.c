@@ -749,6 +749,12 @@ ui_rect_t ui_anchor_move(ui_rect_t r, unsigned anchor, int dx, int dy)
     return r;
 }
 
+void ui_form_set_widgets(ui_form_t *f, ui_widget_t *widgets)
+{
+    f->widgets = widgets;
+    f->laid_w = f->laid_h = 0;
+}
+
 void ui_form_layout(ui_form_t *f)
 {
     int w = ui_app_width(), h = ui_app_height();
