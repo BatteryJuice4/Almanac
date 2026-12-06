@@ -1,10 +1,11 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 4.
+ * pda.h — the Almanac app API, version 1, revision 5.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
  * bar, table, gadget, date and time selectors, slider, progress bar, stepper, tabs,
- * bitmap); revision 4 (2026-11-26) memory for native apps (pda_malloc).
+ * bitmap); revision 4 (2026-11-26) memory for native apps (pda_malloc); revision 5
+ * (2026-12-05) scanned codes (pda_qr_body, pda_qr_field).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -44,7 +45,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 4
+#define PDA_API_REVISION 5
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -393,6 +394,18 @@ void pda_log(const char *msg); /* to the debug log (USB serial / simulator conso
 int pda_battery_percent(void);
 /* A tone on the piezo (no-op where there is none). */
 void pda_beep(int hz, int ms);
+
+/* ---- Scanned codes (revision 5) --------------------------------------------------------
+ * An app whose manifest lists KINDs in "qr" (["recipe"], or ["*"] for any) is offered
+ * ALMANAC: codes with OPEN=<its id> and such a KIND; after the user agrees it is started
+ * and reads the code with these until it stops (docs/qr.md).
+ * pda_qr_body: the code's body into out (cap bytes, NUL added, cut to fit); returns the
+ * body's whole length, or -1 if the app was not opened with a code. With cap 0 nothing
+ * is written (out may be NULL): just the length.
+ * pda_qr_field: a header field ("KIND", "TITLE", or the app's own "X-..." keys),
+ * unescaped; returns its whole length, or -1 if it is absent or there is no code. */
+int pda_qr_body(char *out, int cap);
+int pda_qr_field(const char *key, char *out, int cap);
 
 #ifdef __cplusplus
 }

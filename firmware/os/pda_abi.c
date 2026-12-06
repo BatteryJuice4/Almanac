@@ -12,7 +12,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 4);
+ABI(PDA_API_REVISION >= 5);
 
 /* Revision 2: launcher categories (the names are compared as text by the launcher) */
 ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);

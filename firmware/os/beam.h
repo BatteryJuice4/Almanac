@@ -27,6 +27,11 @@ typedef bool (*beam_store_fn)(const char *body, int len);
 
 void beam_register(beam_kind_t kind, const os_app_t *app, beam_store_fn store);
 
+/* The title store functions give their alerts: "Beam", or what another caller sets
+ * (os/qr_act.c: "Scan"); NULL sets "Beam" again. */
+const char *beam_alert_title(void);
+void beam_set_alert_title(const char *title);
+
 /*
  * Beam UI: looks for Almanacs over Bluetooth (turning it on if the user agrees) and lets
  * the user pick one, and meanwhile, on a device with NFC, sends to an Almanac held back

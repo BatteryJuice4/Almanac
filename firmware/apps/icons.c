@@ -410,3 +410,37 @@ void icon_air(int x, int y, bool sel)
         }
     }
 }
+
+void icon_camera(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), b = ink(sel, UI_BLUE);
+    /* A camera body with a raised top, a lens and a small window. */
+    ui_fb_fill_rect(x + 3, y + 10, 26, 17, p);
+    ui_fb_rect(x + 3, y + 10, 26, 17, k);
+    ui_fb_rect(x + 11, y + 6, 10, 5, k); /* the top, around the viewfinder */
+    ui_fb_fill_rect(x + 5, y + 8, 4, 2, k); /* the shutter button */
+    ui_fill_circle(x + 16, y + 18, 6, k);
+    ui_fill_circle(x + 16, y + 18, 4, ui_theme_is_color() && !sel ? b : p);
+    ui_fill_circle(x + 16, y + 18, 2, k);
+    ui_fb_set_pixel(x + 15, y + 16, p); /* a glint */
+    ui_fb_fill_rect(x + 24, y + 12, 3, 2, k); /* the window */
+}
+
+void icon_photos(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), g = ink(sel, UI_GREEN), s = ink(sel, UI_YELLOW);
+    /* Two prints, one behind the other; on the front one, hills and a sun. */
+    ui_fb_fill_rect(x + 8, y + 4, 21, 17, p);
+    ui_fb_rect(x + 8, y + 4, 21, 17, k);
+    ui_fb_fill_rect(x + 3, y + 10, 21, 18, p);
+    ui_fb_rect(x + 3, y + 10, 21, 18, k);
+    ui_fb_rect(x + 5, y + 12, 17, 12, k); /* the picture's edge, a white border around it */
+    for (int i = 0; i < 6; i++) {         /* hills */
+        ui_fb_line(x + 6, y + 22 - i / 2, x + 11, y + 17 + i / 3, g);
+        ui_fb_line(x + 11, y + 17 + i / 3, x + 15, y + 21 - i / 3, g);
+        ui_fb_line(x + 15, y + 21 - i / 3, x + 18, y + 18 + i / 3, g);
+        ui_fb_line(x + 18, y + 18 + i / 3, x + 21, y + 21, g);
+    }
+    ui_fb_hline(x + 6, y + 23, 16, g);
+    ui_fill_circle(x + 18, y + 15, 1, s == p ? k : s);
+}

@@ -14,6 +14,7 @@
 #include "apps/address/addr_db.h"
 #include "apps/icons.h"
 #include "os/beam.h"
+#include "os/qr_act.h"
 #include "os/find.h"
 #include "os/os.h"
 #include "os/priv.h"
@@ -649,7 +650,7 @@ static void beam_card(void)
 static bool address_receive(const char *body, int len)
 {
     if (addr_db_import(body, len) < 0) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "The contact could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The contact could not be saved.", "OK");
         return false;
     }
     s_open_last = true;
@@ -659,6 +660,7 @@ static bool address_receive(const char *body, int len)
 void address_beam_setup(void)
 {
     beam_register(BEAM_CONTACT, &address_app, address_receive);
+    qr_act_register("address", &address_app, address_receive); /* docs/qr.md */
 }
 
 /* ---- Find ---- */

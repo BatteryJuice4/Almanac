@@ -27,6 +27,8 @@
 #define PKG_DIR    "/sd/PDA/apps"
 #define PKG_ID_MAX 24
 #define PKG_ICON   32
+#define PKG_QR_MAX      4  /* kinds in "qr" */
+#define PKG_QR_KIND_MAX 31
 
 typedef struct {
     char id[PKG_ID_MAX + 1];
@@ -78,6 +80,10 @@ void pkg_dir(const char *id, char *out, int cap);
 /* Reads <dir>/manifest.json; false if missing or invalid. `id` comes from the caller. */
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out);
 bool pkg_valid_id(const char *id);
+/* The manifest's "qr" (revision 5, docs/qr.md): the KINDs of ALMANAC: codes the app
+ * opens, '\n' between, "*" for any; read from the card when a code arrives (not kept in
+ * the list). out: PKG_QR_MAX * (PKG_QR_KIND_MAX + 1) bytes. "" if none. */
+void pkg_read_qr(const char *id, char *out, int cap);
 /* True if `name` may be a launcher category (1-20 characters, no control characters or
  * spaces at either end, not "All" or "Unfiled"). */
 bool pkg_category_ok(const char *name);

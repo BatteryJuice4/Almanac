@@ -251,6 +251,43 @@ static bool parse_date(const char *s, int32_t *out)
     return true;
 }
 
+bool exp_db_parse_row(const char *line, int len, exp_rec_t *out)
+{
+    char buf[512];
+    while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r' || line[len - 1] == ' ')) {
+        len--;
+    }
+    if (len <= 0 || len >= (int)sizeof(buf) || memchr(line, '\n', (size_t)len)) {
+        return false;
+    }
+    memcpy(buf, line, (size_t)len);
+    buf[len] = '\0';
+    char *f[8];
+    int n = exp_csv_split(buf, f, 8);
+    int32_t date;
+    int at = parse_date(f[0], &date) ? 0 : 1; /* the id left out, or not */
+    if (n < at + 3 || n > at + 6 || !parse_date(f[at], &date)) {
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
+    out->date = date;
+    if (!exp_parse_amount(f[at + 2], &out->cents) || out->cents > EXP_CENTS_MAX ||
+        out->cents < -EXP_CENTS_MAX) {
+        return false;
+    }
+    snprintf(out->category, sizeof(out->category), "%s", f[at + 1][0] ? f[at + 1] : "Other");
+    if (n > at + 3) {
+        snprintf(out->payment, sizeof(out->payment), "%s", f[at + 3]);
+    }
+    if (n > at + 4) {
+        snprintf(out->vendor, sizeof(out->vendor), "%s", f[at + 4]);
+    }
+    if (n > at + 5) {
+        snprintf(out->note, sizeof(out->note), "%s", f[at + 5]);
+    }
+    return true; /* a new id is given when it is added */
+}
+
 static uint64_t new_id(void)
 {
     uint64_t id;

@@ -1,0 +1,39 @@
+# themes: both
+# Photos (apps/photos): the empty list, then JPEG files in PDA/photos (os/jpeg.c with
+# TJpgDec): a photo fitted and dithered, the next and previous ones, a progressive JPEG
+# and a damaged one (each says why it is not shown), details, deleting a photo.
+app photos
+wait 100
+check photos_empty_$THEME
+copydir tests/ui/camera /sd/PDA/photos      # still_life, progressive, poster, damaged (.jpg)
+app photos
+wait 100
+check photos_list_$THEME
+tap 60 26                                   # still_life
+wait 100
+check photos_view_$THEME
+tap 106 229                                 # >
+wait 100
+check photos_progressive_$THEME
+key down                                    # the down button: the next one
+wait 100
+check photos_poster_$THEME
+key down
+wait 100
+check photos_damaged_$THEME
+key up
+key menu
+tap 30 42                                   # Details...
+wait 100
+check photos_details_$THEME
+tap 30 220                                  # OK
+key menu
+tap 30 27                                   # Delete Photo...
+wait 100
+check photos_delete_ask_$THEME
+tap 34 220                                  # Delete: the next one shows
+wait 100
+check photos_deleted_$THEME
+tap 24 229                                  # Done
+wait 100
+check photos_list_after_$THEME

@@ -9,7 +9,9 @@
 #include "apps/todo/todo.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "apps/icons.h"
 #include "apps/todo/todo_db.h"
@@ -17,6 +19,7 @@
 #include "os/dt.h"
 #include "os/tz.h"
 #include "os/beam.h"
+#include "os/qr_act.h"
 #include "os/find.h"
 #include "os/priv.h"
 #include "ui/form.h"
@@ -443,16 +446,16 @@ static bool todo_receive(const char *body, int len)
 {
     todo_t t;
     if (!todo_db_parse(body, len, &t)) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "The item could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be read.", "OK");
         return false;
     }
     if (!todo_db_init() || (todo_db_load(), !todo_db_writable())) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "todo.json cannot be changed right now.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "todo.json cannot be changed right now.", "OK");
         return false;
     }
     int at = todo_db_add(&t);
     if (at < 0 || todo_db_save() < 0) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "The item could not be saved. The list may be full.",
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be saved. The list may be full.",
                  "OK");
         return false;
     }
@@ -460,9 +463,114 @@ static bool todo_receive(const char *body, int len)
     return true;
 }
 
+/* An iCalendar property's value (unfolded lines are not needed for these short ones). */
+static bool ics_prop(const char *s, int n, const char *name, char *out, int cap)
+{
+    int l = (int)strlen(name);
+    for (int i = 0; i < n; i++) {
+        if ((i == 0 || s[i - 1] == '\n') && i + l < n && !strncasecmp(s + i, name, (size_t)l) &&
+            (s[i + l] == ':' || s[i + l] == ';')) {
+            const char *v = memchr(s + i, ':', (size_t)(n - i));
+            if (!v) {
+                return false;
+            }
+            v++;
+            int k = 0;
+            while (v < s + n && *v != '\r' && *v != '\n' && k < cap - 1) {
+                if (*v == '\\' && v + 1 < s + n && v[1] != '\r' && v[1] != '\n') {
+                    v++;
+                    out[k++] = *v == 'n' || *v == 'N' ? ' ' : *v;
+                    v++;
+                    continue;
+                }
+                out[k++] = *v++;
+            }
+            out[k] = '\0';
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool add_item(const todo_t *t)
+{
+    return todo_db_add(t) >= 0;
+}
+
+/* A scanned code for To Do (docs/qr.md): one item as JSON (as beamed), an iCalendar
+ * VTODO, or plain text, one item per line. */
+static bool todo_qr_store(const char *body, int len)
+{
+    int i = 0;
+    while (i < len && (body[i] == ' ' || body[i] == '\r' || body[i] == '\n')) {
+        i++;
+    }
+    if (i < len && body[i] == '{') {
+        return todo_receive(body + i, len - i);
+    }
+    if (!todo_db_init() || (todo_db_load(), !todo_db_writable())) {
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "todo.json cannot be changed right now.", "OK");
+        return false;
+    }
+    todo_t t;
+    int added = 0, first = -1;
+    bool ok = true;
+    if (len - i > 6 && !strncasecmp(body + i, "BEGIN:", 6)) {
+        memset(&t, 0, sizeof(t));
+        t.priority = 3;
+        t.due = TODO_NO_DUE;
+        char v[TODO_TEXT_MAX];
+        if (!ics_prop(body, len, "SUMMARY", t.text, sizeof(t.text)) || !t.text[0]) {
+            ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be read.", "OK");
+            return false;
+        }
+        int y, m, d;
+        if (ics_prop(body, len, "DUE", v, sizeof(v)) && sscanf(v, "%4d%2d%2d", &y, &m, &d) == 3 &&
+            m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+            t.due = dt_days_from_civil(y, m, d);
+        }
+        if (ics_prop(body, len, "PRIORITY", v, sizeof(v))) {
+            int p = atoi(v); /* iCalendar 1 (high) .. 9 (low), 0 = none */
+            t.priority = p <= 0 ? 3 : (uint8_t)((p + 1) / 2 > 5 ? 5 : (p + 1) / 2);
+        }
+        t.done = ics_prop(body, len, "STATUS", v, sizeof(v)) && !strcasecmp(v, "COMPLETED");
+        first = todo_db_add(&t);
+        ok = first >= 0;
+        added = ok;
+    } else {
+        while (i < len && ok) {
+            int e = i;
+            while (e < len && body[e] != '\n') {
+                e++;
+            }
+            int l = e - i;
+            while (l > 0 && (body[i + l - 1] == '\r' || body[i + l - 1] == ' ')) {
+                l--;
+            }
+            if (l > 0) {
+                memset(&t, 0, sizeof(t));
+                t.priority = 3;
+                t.due = TODO_NO_DUE;
+                snprintf(t.text, sizeof(t.text), "%.*s", l, body + i);
+                ok = add_item(&t);
+                added += ok;
+            }
+            i = e + 1;
+        }
+    }
+    if (!added || !ok || todo_db_save() < 0) {
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(),
+                 "The items could not be saved. The list may be full.", "OK");
+        return false;
+    }
+    s_open = first >= 0 ? first : -1;
+    return true;
+}
+
 void todo_beam_setup(void)
 {
     beam_register(BEAM_TODO, &todo_app, todo_receive);
+    qr_act_register("todo", &todo_app, todo_qr_store); /* docs/qr.md */
 }
 
 /* ---- App ------------------------------------------------------------------------------- */

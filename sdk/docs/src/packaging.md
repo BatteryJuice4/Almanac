@@ -30,6 +30,7 @@ three levels deep.
 | `author` | You. |
 | `categories` | Where the launcher files it: up to 4 names, best first. Use the standard names where one fits: `Organizer`, `Utilities`, `Communication`, `Reading`, `Creative`, `Games`, `System`. The user can still move it. |
 | `screen` | `"any"` if the app lays itself out from `pda.screen()` and can use a bigger screen ([Drawing](drawing.md#other-screen-sizes)). |
+| `qr` | Revision 5: the kinds of scanned code the app opens, e.g. `["recipe"]` (up to 4; `"*"` for any). See [Opened by a scanned code](#opened-by-a-scanned-code-revision-5). |
 
 To use something from a later revision, check `pda.API_REVISION` when the app starts and
 explain politely if the device is too old:
@@ -41,6 +42,45 @@ if pda.API_REVISION < 3 then
   return
 end
 ```
+
+## Opened by a scanned code (revision 5)
+
+With the camera module, the Camera app's Scan reads QR codes. A code meant for your app
+is an `ALMANAC:` code (the format is in `docs/qr.md` in the Almanac repository): a header
+line naming your app's id and a kind, then any text you like.
+
+```
+ALMANAC:1;OPEN=recipes;KIND=recipe;TITLE=Leek soup;X-SERVES=4
+Leeks
+Potatoes
+Stock
+```
+
+If your manifest has `"qr": ["recipe"]`, the device asks the user first, then starts
+your app with the code. Read it with `pda.qr_body()` (the text after the header line, or
+nil when the app was opened normally) and `pda.qr_field(key)` (`"KIND"`, `"TITLE"`, or
+your own `X-` keys):
+
+```lua
+function app.draw()
+  local body = pda.qr_body()
+  if not body then
+    pda.text(8, 40, "Opened without a code.")
+    return
+  end
+  pda.text(8, 24, pda.qr_field("TITLE") or "(no title)", "bold")
+  pda.text(8, 44, "Serves: " .. (pda.qr_field("X-SERVES") or "?"))
+end
+```
+
+<div class="shots">
+<figure><img class="shot" src="img/qr-ask.png" alt="The Scan dialog asking to open a code in Recipes"><figcaption>The question first</figcaption></figure>
+<figure><img class="shot" src="img/qr-open.png" alt="Recipes showing the scanned recipe"><figcaption>Then the app, with the code</figcaption></figure>
+</div>
+
+The code stays readable until your app stops. Treat it like any text from a stranger:
+check lengths and values before using them. Your app never sees codes meant for other
+apps.
 
 ## The icon
 

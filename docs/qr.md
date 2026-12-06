@@ -39,8 +39,11 @@ The kind is recognised from the content (`os/qr.c`, `qr_classify()`):
 | `ALMANAC:` | our format (below) | the app it names |
 | anything else | text | **Save as Memo** |
 
-Matching is case-insensitive for the prefixes. Every kind also offers **Save as Memo**
-(the raw text) and **Cancel**.
+Matching is case-insensitive for the prefixes. Every kind that adds a record also offers
+**Memo** (the raw text) and **Cancel**. A Wi-Fi code offers only **Join** and **Cancel**: it
+holds a password, which is never saved as a memo. Links and text offer **Save** and
+**Cancel**. `tel:` and `mailto:` make a small vCard (a name of just the number or address)
+for **Add to Address**.
 
 ### `WIFI:` (the de facto standard)
 
@@ -79,7 +82,7 @@ Charger
 
 | Key | Meaning |
 |---|---|
-| `OPEN` | Which app: a built-in name (table below) or an installed app's id (`com.example.recipes`). Required |
+| `OPEN` | Which app: a built-in name (table below) or an installed app's id (`recipes`). Required |
 | `KIND` | What the body is, for apps that take more than one kind (`recipe`, `score`...). Optional for built-in apps |
 | `TITLE` | A short name shown in the confirmation, and a memo's title |
 | `PART`, `ID` | Multi-part data: `PART=2/5;ID=k7Qx` (below) |
@@ -95,9 +98,12 @@ The body is the same text the app's files use, so there is no new record format.
 | `todo` | One to-do as a JSON object, the same keys as `todo.json`'s items (`text`, `priority`, `due`, `done`); or plain text, one to-do per line | Add to To Do |
 | `address` | a vCard | Add to Address |
 | `datebook` | an iCalendar `VEVENT` (with or without `VCALENDAR` around it) | Add to Date Book |
-| `expense` | one line of `expenses.csv` | Add to Expenses |
+| `expense` | one line of `expenses.csv`, without or with its id column: `date,category,amount[,payment,vendor,note]` (`exp_db_parse_row`) | Add to Expenses |
 
-A record that fails to parse is offered as a memo instead, with a note saying why.
+The confirmation reads "Add "TITLE" to To Do?" (or "this item" without a `TITLE`), with
+Add / Memo / Cancel (a memo: Save / Cancel). A record that fails to parse when the app
+opens is reported by that app in its own words ("... could not be read"); nothing is
+added. Choosing **Memo** at the confirmation keeps the raw text instead.
 
 ### Installed apps (`pda.h` revision 5)
 
@@ -108,7 +114,8 @@ An app says in its `manifest.json` which `KIND`s it takes:
 ```
 
 `"qr": ["*"]` takes any kind (and codes without `KIND`). For a code with `OPEN=<its id>`
-and an accepted kind, the confirmation reads "Open in Recipes?"; the app is then started
+and an accepted kind, the confirmation reads "Open "Leek soup" in Recipes?" (the `TITLE`,
+or "Open this code in Recipes?"); the app is then started
 and reads the code with:
 
 ```c
@@ -121,8 +128,10 @@ int pda_qr_field(const char *key, char *out, int cap);
 
 Lua: `pda.qr_body()` and `pda.qr_field(key)` return a string or `nil`. The code stays
 readable until the app ends. A code for an app that isn't installed: "This code is for
-Recipes (com.example.recipes), which is not installed." An installed app that doesn't
-accept the kind: "Recipes cannot open this code." Apps never see codes meant for others.
+the app recipes, which is not installed." (only the id is known). An installed app that
+doesn't accept the kind: "Recipes cannot open this code." Apps never see codes meant for
+others. The manifest's `"qr"` list (up to 4 kinds of up to 31 characters) is read from the
+card when a code arrives, so an app copied there a moment ago is found.
 
 ### Several codes for bigger data (`PART`)
 
@@ -144,12 +153,19 @@ ALMANAC:1;OPEN=memo;TITLE=Notes;PART=1/3;ID=k7Qx
 ## Where it lives
 
 - `os/qr.c`: classifying, the `WIFI:` / `MECARD:` / `ALMANAC:` parsers, joining parts.
-- The confirmation and the actions: a system screen used by the Camera app's Scan mode
-  (and later a **Scan...** menu item in Address, Date Book, Wi-Fi...).
+- The confirmation and the actions: `os/qr_act.c`, used by the Camera app's Scan mode
+  (and later a **Scan...** menu item in Address, Date Book, Wi-Fi...). Built-in apps
+  register as targets (`qr_act_register`, with the same store function their beam
+  receive uses). The code crosses the app switch in the handoff area (`hal_handoff_area`,
+  20 KB, the same RAM as the screen's save area): a built-in target stores it as it
+  opens; an installed app reads it while it runs, and it is forgotten when the app stops.
 - `pda_qr_body()` / `pda_qr_field()`: `os/pda_api.c`, the Lua bindings, `sdk/README.md`.
 
 ## Tests
 
 `tests/unit/test_qr.c`: every kind, escapes, hostile input (very long fields, missing
-terminators, bad versions, mixed `ID`s, too many parts); screenshot tests of each
-confirmation in the Camera app's test.
+terminators, bad versions, mixed `ID`s, too many parts). `tests/ui/camera.txt`: each
+confirmation and its result (Wi-Fi, a contact added, a two-part memo, a to-do, an
+expense, a link, a code for an app not installed, one of the wrong kind, and one opened
+in the test app `tests/ui/qrapp/recipes.pda`). `tests/unit/test_jpeg.c` has the expense
+row parser.

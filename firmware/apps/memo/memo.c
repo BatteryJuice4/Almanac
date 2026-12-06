@@ -17,6 +17,7 @@
 #include "apps/memo/memo_db.h"
 #include "hal.h"
 #include "os/beam.h"
+#include "os/qr_act.h"
 #include "os/find.h"
 #include "os/priv.h"
 #include "ui/form.h"
@@ -363,7 +364,7 @@ static bool memo_receive(const char *body, int len)
 {
     char *text = os_app_alloc((size_t)len + 1);
     if (!text || !memo_db_init()) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "Not enough memory to keep the memo.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "Not enough memory to keep the memo.", "OK");
         return false;
     }
     memcpy(text, body, (size_t)len);
@@ -371,7 +372,7 @@ static bool memo_receive(const char *body, int len)
     memo_db_load();
     int i = memo_db_save(-1, text);
     if (i < 0) {
-        ui_alert(UI_ALERT_ERROR, "Beam", "The memo could not be saved. The card may be full.",
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The memo could not be saved. The card may be full.",
                  "OK");
         return false;
     }
@@ -382,6 +383,7 @@ static bool memo_receive(const char *body, int len)
 void memo_beam_setup(void)
 {
     beam_register(BEAM_MEMO, &memo_app, memo_receive);
+    qr_act_register("memo", &memo_app, memo_receive); /* scanned codes (docs/qr.md) */
 }
 
 static void memo_stop(void)

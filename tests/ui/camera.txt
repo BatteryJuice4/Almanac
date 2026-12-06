@@ -1,0 +1,94 @@
+# themes: both
+# Camera (apps/camera) with the simulated camera module (sim/camera_fake.c,
+# docs/camera.md): plugging it in opens the app and the viewfinder; Take saves a JPEG to
+# PDA/photos; a failed photo; Scan with scanned codes (os/qr_act.c, docs/qr.md): a Wi-Fi
+# network, a contact into Address, a memo in two parts, a to-do list, an expense, a code
+# for an app that is not installed and then for one that is (pda_qr_body, revision 5),
+# a link; then taking the module out.
+settime 2026-12-05T10:15
+camera picture still_life
+exp insert camera                 # opens Camera
+wait 100
+check camera_view_$THEME
+tap 120 207                       # Take
+wait 100
+check camera_saved_$THEME         # "Saved 2026-12-05_101500.jpg"
+camera fail
+tap 120 207
+wait 100
+check camera_fail_$THEME
+tap 30 220                        # OK
+tap 66 208                        # Scan
+camera picture poster
+wait 100
+check camera_scan_$THEME
+camera code WIFI:T:WPA;S:Cafe Corner;P:espresso42;;
+wait 100
+check camera_wifi_$THEME          # the name and security, never the password
+tap 88 220                        # Cancel
+camera code WIFI:T:WPA;S:Cafe Corner;P:espresso42;;
+wait 100                          # the same code again, still in view: not asked twice
+camera code MECARD:N:Lovelace,Ada;TEL:+441234567;EMAIL:ada@example.org;;
+wait 100
+check camera_contact_$THEME
+tap 32 220                        # Add: Address opens on it
+wait 200
+check camera_contact_added_$THEME
+app camera
+wait 100
+tap 66 208
+camera code ALMANAC:1;OPEN=memo;TITLE=Packing list;PART=2/2;ID=k7\nCharger\nUmbrella\n
+wait 100
+check camera_parts_$THEME         # 1 of 2 read
+camera code ALMANAC:1;OPEN=memo;TITLE=Packing list;PART=1/2;ID=k7\nSocks\nBooks\n
+wait 100
+check camera_memo_ask_$THEME
+tap 32 220                        # Save: Memo Pad opens on it, the title as its heading
+wait 200
+check camera_memo_$THEME
+app camera
+wait 100
+tap 66 208
+camera code ALMANAC:1;OPEN=todo;TITLE=Errands\nBuy stamps\nPost the parcel\n
+wait 100
+tap 32 220                        # Add: two items
+wait 200
+check camera_todo_$THEME
+app camera
+wait 100
+tap 66 208
+camera code ALMANAC:1;OPEN=expense;TITLE=Lunch\n2026-12-05,Meals,12.50,Card,Corner Cafe,Soup
+wait 100
+check camera_expense_ask_$THEME
+tap 32 220
+wait 200
+check camera_expense_$THEME
+app camera
+wait 100
+tap 66 208
+camera code ALMANAC:1;OPEN=recipes;KIND=recipe;TITLE=Leek soup;X-SERVES=4\nLeeks\nPotatoes\nStock
+wait 100
+check camera_noapp_$THEME         # not installed
+tap 30 220                        # OK
+copydir tests/ui/qrapp/recipes.pda /sd/PDA/apps/recipes.pda
+camera code ALMANAC:1;OPEN=recipes;KIND=menu;TITLE=Lunch menu\nSoup
+wait 100
+check camera_wrongkind_$THEME     # installed, but it does not take this kind
+tap 30 220
+camera code ALMANAC:1;OPEN=recipes;KIND=recipe;TITLE=Leek soup;X-SERVES=4\nLeeks\nPotatoes\nStock
+wait 100
+check camera_openapp_ask_$THEME
+tap 32 220                        # Open: the app reads the code
+wait 200
+check camera_openapp_$THEME
+app camera
+wait 100
+tap 66 208
+camera garbage                    # a damaged frame on the UART: dropped
+camera code https://example.org/menu
+wait 100
+check camera_link_$THEME
+tap 88 220                        # Cancel
+exp remove
+wait 100
+check camera_removed_$THEME

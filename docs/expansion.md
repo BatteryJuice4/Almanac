@@ -58,6 +58,7 @@ Known modules (vendor 0x0001):
 | Product | Name | App | UART |
 |---|---|---|---|
 | 0x0001 | Meshtastic Radio | `mesh` | 115200 |
+| 0x0002 | Camera Module | `camera` | 2,000,000 (to check on hardware; 921,600 the fallback): `docs/camera.md` |
 | 0x0004 | Environment Sensor | `air` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
 | 0x0009 | Maker Module | `terminal` | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`) |
 

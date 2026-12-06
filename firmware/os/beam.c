@@ -28,6 +28,18 @@ static struct {
     beam_store_fn store;
 } s_recv[BEAM_KINDS];
 
+static const char *s_alert_title = "Beam";
+
+const char *beam_alert_title(void)
+{
+    return s_alert_title;
+}
+
+void beam_set_alert_title(const char *title)
+{
+    s_alert_title = title ? title : "Beam";
+}
+
 void beam_register(beam_kind_t kind, const os_app_t *app, beam_store_fn store)
 {
     if ((unsigned)kind < BEAM_KINDS) {

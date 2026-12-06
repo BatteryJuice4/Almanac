@@ -691,6 +691,26 @@ Asked before starting the camera module (`docs/modules.md` §1, "Decisions to ma
 - **Several Wi-Fi networks approved:** up to 8 remembered in `/flash` (passwords never on
   the card); the strongest known one is joined.
 
+Made while building it (2026-12-05, simulator):
+- **JPEG decoding: TJpgDec R0.03** (ChaN; free for any use) for the Photos viewer: small
+  (≈ 10 KB of working memory), decodes at 1/2..1/8 scale, so a 1600 × 1200 photo needs
+  no big buffer. It cannot decode progressive JPEGs; those show a message. The camera
+  module sends baseline JPEGs. Built with `-fwrapv` (its IDCT overflows on damaged files).
+- **No QR decoder on the PDA** for now: the module decodes (design A), so `os/qr.c` only
+  classifies and parses text. A decoder (`docs/third-party.md`) waits until a module
+  without its own decoding needs one.
+- **A scanned code crosses the app switch in the handoff area** (`hal_handoff_area`,
+  20 KB; on the board the screen's save area in PSRAM), not in static SRAM. Static SRAM
+  grew by 432 bytes for the whole camera work.
+- **An installed app's `"qr"` list is read from its manifest when a code arrives**, not
+  kept in the installed-app list: keeping it there made each entry bigger and lowered
+  how many apps fit in the list's 1 MB.
+- **Wi-Fi codes offer no memo**: they hold a password, and passwords never go on the
+  card.
+- **Failed records:** when an app cannot read a scanned record, it says so and nothing is
+  added (the spec said "offered as a memo instead"; the confirmation's Memo button
+  already does that, so the spec was changed to match).
+
 ## 2026-12-05 — Reader reads EPUB and HTML books
 
 - User's request: a reader for `.txt` and EPUB files "and such". Reader already read `.txt`

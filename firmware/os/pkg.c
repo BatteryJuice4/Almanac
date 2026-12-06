@@ -171,16 +171,78 @@ static void read_categories(json_t *j, char *out, size_t cap)
     }
 }
 
+/* "qr": up to PKG_QR_MAX kinds (letters, digits, '-', '_', '.'; or "*"), joined with '\n'.
+ * Others are left out. */
+static void read_qr(json_t *j, char *out, size_t cap)
+{
+    out[0] = '\0';
+    if (json_peek(j) != JSON_ARR) {
+        json_skip(j);
+        return;
+    }
+    int n = 0;
+    json_arr_begin(j);
+    while (json_arr_next(j)) {
+        char kind[PKG_QR_KIND_MAX + 2] = "";
+        if (json_peek(j) != JSON_STR) {
+            json_skip(j);
+            continue;
+        }
+        json_get_str(j, kind, sizeof(kind));
+        bool ok = kind[0] && strlen(kind) <= PKG_QR_KIND_MAX;
+        for (const char *c = kind; *c && ok; c++) {
+            ok = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') ||
+                 *c == '-' || *c == '_' || *c == '.' || (*c == '*' && !strcmp(kind, "*"));
+        }
+        if (ok && n < PKG_QR_MAX) {
+            size_t at = strlen(out);
+            snprintf(out + at, cap - at, "%s%s", n ? "\n" : "", kind);
+            n++;
+        }
+    }
+}
+
+/* A manifest's text (they are small), for pkg_read_manifest and pkg_read_qr (UI task). */
+static char s_manifest[1024];
+
+void pkg_read_qr(const char *id, char *out, int cap)
+{
+    char *text = s_manifest;
+    char dir[HAL_FS_PATH_MAX], p[HAL_FS_PATH_MAX];
+    out[0] = '\0';
+    pkg_dir(id, dir, sizeof(dir));
+    if (!join(p, sizeof(p), dir, "manifest.json")) {
+        return;
+    }
+    int n = fs_read_file(p, text, (int)sizeof(s_manifest));
+    if (n < 0) {
+        return;
+    }
+    json_t j;
+    json_init(&j, text, (size_t)n);
+    if (!json_obj_begin(&j)) {
+        return;
+    }
+    char key[16];
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (!strcmp(key, "qr")) {
+            read_qr(&j, out, (size_t)cap);
+            return;
+        }
+        json_skip(&j);
+    }
+}
+
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
 {
-    static char text[1024];
+    char *text = s_manifest;
     char p[HAL_FS_PATH_MAX];
     memset(out, 0, sizeof(*out));
     snprintf(out->id, sizeof(out->id), "%s", id);
     if (!join(p, sizeof(p), dir, "manifest.json")) {
         return false;
     }
-    int n = fs_read_file(p, text, sizeof(text));
+    int n = fs_read_file(p, text, (int)sizeof(s_manifest));
     if (n < 0) {
         return false;
     }

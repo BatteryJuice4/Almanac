@@ -1032,6 +1032,34 @@ static int l_beep(lua_State *L)
     return 0;
 }
 
+/* pda.qr_body(), pda.qr_field(key): the scanned code the app was opened with
+ * (revision 5, docs/qr.md), or nil. */
+static int l_qr_body(lua_State *L)
+{
+    int n = pda_qr_body(NULL, 0);
+    if (n < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, (size_t)n + 1);
+    pda_qr_body(p, n + 1);
+    luaL_pushresultsize(&b, (size_t)n);
+    return 1;
+}
+
+static int l_qr_field(lua_State *L)
+{
+    char v[512];
+    int n = pda_qr_field(luaL_checkstring(L, 1), v, sizeof(v));
+    if (n < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushlstring(L, v, (size_t)(n < (int)sizeof(v) - 1 ? n : (int)sizeof(v) - 1));
+    }
+    return 1;
+}
+
 static int l_battery(lua_State *L)
 {
     int p = pda_battery_percent();
@@ -1105,6 +1133,8 @@ int luaopen_pda(lua_State *L)
         {"log", l_log},
         {"beep", l_beep},
         {"battery", l_battery},
+        {"qr_body", l_qr_body},
+        {"qr_field", l_qr_field},
         {NULL, NULL},
     };
     luaL_newlib(L, fns);

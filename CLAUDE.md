@@ -355,18 +355,24 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    the card), `tests/ui/sshkeys.txt` and `tests/ssh/sshd_test.sh` (a local sshd; ctest
    `ssh.sshd`). No Ed25519. The mbedTLS pool is 320 KB and mutex-locked (shared with
    Mail). SSH keepalives (60 s) added 2026-12-05. Untested on hardware. Also 2026-12-05:
-   Reader reads EPUB and HTML books (`docs/reader.md`). Next: the camera module (item 6).
+   Reader reads EPUB and HTML books (`docs/reader.md`). Then the camera module (item 6).
 6. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
-   **next: the camera module + QR codes** (decisions taken 2026-12-05, `docs/decisions.md`;
-   QR spec written: `docs/qr.md`; app installs by QR later), simulator first: a fake camera in the sim
-   that shows test pictures and scripted QR codes; a QR decoder (`os/qr.c`, our own or a
-   permissive library, `docs/third-party.md`); the `ALMANAC:` QR header and what each kind
-   opens (Wi-Fi network, contact, event, memo, app install by link + SHA-256), written
-   up in a new `docs/qr.md` first; a Camera app (photos as JPEG in `PDA/photos/`) and a
-   Photos viewer; the EEPROM flag "power only while its app runs"; Wi-Fi remembering
-   several networks. Then GPS, then the keyboard sled. Hardware: XIAO ESP32S3 Sense
-   (design A in `docs/modules.md`).
+   **now: the camera module + QR codes** (decisions taken 2026-12-05, `docs/decisions.md`;
+   QR spec `docs/qr.md`; link `docs/camera.md`; app installs by QR later). **Done in the
+   simulator 2026-12-05:** the link and session (`os/cam_proto.c`, `os/camera.c`), the
+   fake module `sim/camera_fake.c` (test pictures and scripted codes), `os/qr.c` (kinds,
+   `WIFI:`/`MECARD:`/`ALMANAC:` parsers, parts; the module decodes, so no decoder on the
+   PDA), the confirmations and actions `os/qr_act.c` (Wi-Fi, contact, event, to-do,
+   memo, expense, installed apps through `pda.h` revision 5 `pda_qr_body`/`pda_qr_field`
+   and the manifest's `"qr"`), the **Camera** app (`apps/camera`, photos as JPEG in
+   `PDA/photos/`) and the **Photos** viewer (`apps/photos`, TJpgDec in
+   `third_party/tjpgd`, `os/jpeg.c`); tests `tests/unit/test_{qr,cam_proto,jpeg}.c`,
+   `tests/ui/{camera,photos}.txt`. Untested on hardware; the module's firmware is still
+   to write. **Next:** the EEPROM flag "power only while its app runs", then Wi-Fi
+   remembering several networks (up to 8). Then GPS, then the keyboard sled. Hardware:
+   XIAO ESP32S3 Sense (design A in `docs/modules.md`). The Rust SDK (`../Almanac-Rust`
+   `pda-sys`) still needs revision 5's table entries.
 7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
    2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.

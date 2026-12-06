@@ -15,6 +15,7 @@
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "os/qr_act.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -1330,4 +1331,14 @@ int pda_battery_percent(void)
 void pda_beep(int hz, int ms)
 {
     LOG_D(TAG, "beep %d Hz %d ms (no buzzer driver yet)", hz, ms);
+}
+
+int pda_qr_body(char *out, int cap)
+{
+    return qr_act_app_body(out, out ? cap : 0);
+}
+
+int pda_qr_field(const char *key, char *out, int cap)
+{
+    return qr_act_app_field(key, out, cap);
 }

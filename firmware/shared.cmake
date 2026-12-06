@@ -19,6 +19,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/inflate.c
     ${PDA_FIRMWARE_DIR}/os/zip.c
     ${PDA_FIRMWARE_DIR}/os/qr.c
+    ${PDA_FIRMWARE_DIR}/os/qr_act.c
     ${PDA_FIRMWARE_DIR}/os/dbindex.c
     ${PDA_FIRMWARE_DIR}/os/ndef.c
     ${PDA_FIRMWARE_DIR}/os/nfc_tag.c
@@ -33,6 +34,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/cam_proto.c
     ${PDA_FIRMWARE_DIR}/os/camera.c
+    ${PDA_FIRMWARE_DIR}/os/jpeg.c
+    ${PDA_ROOT_DIR}/third_party/tjpgd/tjpgd.c
     ${PDA_FIRMWARE_DIR}/os/find.c
     ${PDA_FIRMWARE_DIR}/os/priv.c
     ${PDA_FIRMWARE_DIR}/os/sha256.c
@@ -129,6 +132,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/expense/expense.c
     ${PDA_FIRMWARE_DIR}/apps/expense/expense_db.c
     ${PDA_FIRMWARE_DIR}/apps/air/air.c
+    ${PDA_FIRMWARE_DIR}/apps/camera/cam_app.c
+    ${PDA_FIRMWARE_DIR}/apps/photos/photos.c
     ${PDA_FIRMWARE_DIR}/apps/air/air_log.c
     ${PDA_FIRMWARE_DIR}/os/envsense.c
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/src/sht4x.c
@@ -162,6 +167,7 @@ set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_FIRMWARE_DIR}/hal
     ${PDA_FIRMWARE_DIR}/drivers        # ffconf.h
     ${PDA_ROOT_DIR}/third_party/fatfs
+    ${PDA_ROOT_DIR}/third_party/tjpgd  # tjpgdcnf.h is ours, in drivers/
     ${PDA_ROOT_DIR}/third_party/lua
     ${PDA_ROOT_DIR}/sdk/include        # pda.h
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/include   # the Environment Sensor module
@@ -169,7 +175,11 @@ set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_ROOT_DIR}/third_party/scd4x-driver/include
 )
 
-# Third-party FatFs: built as shipped, without our warning flags.
+# Third-party FatFs and TJpgDec: built as shipped, without our warning flags.
 set_source_files_properties(
     ${PDA_ROOT_DIR}/third_party/fatfs/ff.c ${PDA_ROOT_DIR}/third_party/fatfs/ffunicode.c
     PROPERTIES COMPILE_OPTIONS "-w")
+# TJpgDec's IDCT can overflow int on a damaged file (seen with UBSan; wrong pixels, no
+# memory errors under ASan): -fwrapv makes that defined behaviour.
+set_source_files_properties(${PDA_ROOT_DIR}/third_party/tjpgd/tjpgd.c
+    PROPERTIES COMPILE_OPTIONS "-w;-fwrapv")

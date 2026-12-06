@@ -72,22 +72,23 @@ check lcat_edit_$THEME
 tap 22 225                  # OK
 wait 50
 
-# App > Category...: Memo Pad in Work, Calculator Unfiled, Hello in Games; then Memo Pad
-# back to "App's own" (Organizer).
+# App > Category...: Date Book in Work, Calculator Unfiled, Hello in Games; then Date Book
+# back to "App's own" (Organizer). (Rows: Address, Air, Calculator, Camera, Clock,
+# Date Book, Expenses, Hello, ... from y 30, 16 apart.)
 key menu
 tap 15 5                    # App
 tap 50 36                   # Category...
-tap 60 142                  # Memo Pad
+tap 60 110                  # Date Book
 tap 110 203                 # its category popup
 tap 90 229                  # Work
-tap 60 46                   # Calculator
+tap 60 62                   # Calculator
 tap 110 203
 tap 90 117                  # Unfiled
-tap 60 110                  # Hello
+tap 60 142                  # Hello
 tap 110 203
 tap 90 213                  # Games
 check lcat_assign_$THEME
-tap 60 142                  # Memo Pad
+tap 60 110                  # Date Book
 tap 110 203
 check lcat_pick_$THEME
 tap 90 101                  # App's own

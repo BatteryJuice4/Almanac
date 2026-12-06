@@ -75,8 +75,30 @@ another, paced by the `ACK`s, so the viewfinder runs as fast as the PDA draws.
   `tests/unit/test_cam_proto.c`).
 - `os/camera.c`: the session: `HELLO`, the viewfinder buffer, a photo streamed straight
   into its file (power-safe writer, CRC checked before the file is kept), joined codes.
-- `apps/camera`: the app. Photos go to `PDA/photos/YYYY-MM-DD_HHMMSS.jpg` (decided
-  2026-12-05).
+- `apps/camera`: the app (Utilities; opened when the module is plugged in). A viewfinder
+  as wide as the app area and 4:3 (240 × 180 here, larger on bigger panels), **Photo** /
+  **Scan** push buttons, **Take** (or the up button), **Photos**, and a status line.
+  Photos go to `PDA/photos/YYYY-MM-DD_HHMMSS.jpg` (decided 2026-12-05); Options ▸ Photo
+  Size picks Large 1600 × 1200 (the default), Medium or Small 640 × 480 (`cam.size`).
+  A failed photo says why and leaves no file. Scan mode shows aiming corners and hands
+  each code to `os/qr_act.c` (`docs/qr.md`): parts of a multi-part code are collected
+  ("2 of 3 read"), and the same code is not offered twice in a row. Memory is all on the
+  app heap; data that arrived while a dialog was open is read when it closes. Taking the
+  module out says so and stops the session.
+- `apps/photos`: the Photos viewer (also usable without the module: any JPEG copied to
+  `PDA/photos/`). A list, newest first, with sizes; tap one to view it fitted to the app
+  area and dithered (`os/jpeg.c`: TJpgDec R0.03 decodes at 1/1 to 1/8 scale, then an
+  average shrink and Floyd–Steinberg dithering, all on the app heap). `<` / `>` and the
+  up/down buttons step through them; Photo ▸ Details... and Delete Photo...
+  Progressive JPEGs (which TJpgDec cannot decode) and damaged files show a message
+  instead of a picture. Photos are viewed on the device, not edited.
 - The simulator's module (`sim/camera_fake.c`): `exp insert camera`, then `camera picture
   NAME` shows `tests/ui/camera/NAME.png` in the viewfinder and sends `NAME.jpg` as the
-  photo; `camera code TEXT` is decoded the next time Scan looks.
+  photo; `camera code TEXT` is decoded the next time Scan looks; `camera fail` and
+  `camera garbage` test the failures (`sim/README.md`). The pictures and the code on the
+  poster are made by `tests/ui/camera/make_pictures.py`.
+- Tests: `tests/unit/test_cam_proto.c` (the link, with the fake UART),
+  `tests/unit/test_jpeg.c` (decoding, fitting, dithering, truncated and changed files;
+  also run under ASan/UBSan), `tests/ui/camera.txt`, `tests/ui/photos.txt`.
+- Not yet: the module's own firmware (XIAO ESP32S3 Sense, design A in `docs/modules.md`),
+  the "power only while its app runs" EEPROM flag (next), and everything on hardware.

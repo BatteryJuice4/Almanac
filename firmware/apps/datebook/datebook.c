@@ -20,6 +20,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/beam.h"
+#include "os/qr_act.h"
 #include "os/find.h"
 #include "os/priv.h"
 #include "os/dt.h"
@@ -853,7 +854,7 @@ static bool datebook_receive(const char *body, int len)
 {
     if (dbk_db_import(body, len, s_open_uid, sizeof(s_open_uid)) < 0) {
         s_open_uid[0] = '\0';
-        ui_alert(UI_ALERT_ERROR, "Beam", "The event could not be saved.", "OK");
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The event could not be saved.", "OK");
         return false;
     }
     dbk_arm_alarm(); /* it may have a reminder */
@@ -863,6 +864,7 @@ static bool datebook_receive(const char *body, int len)
 void datebook_beam_setup(void)
 {
     beam_register(BEAM_EVENT, &datebook_app, datebook_receive);
+    qr_act_register("datebook", &datebook_app, datebook_receive); /* docs/qr.md */
 }
 
 static void datebook_start(void)

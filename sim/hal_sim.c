@@ -24,6 +24,7 @@
 #include "nfc_fake.h"
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
+#include "camera_fake.h"
 #include "env_fake.h"
 #include "sim.h"
 #include "ui/color.h"
@@ -202,6 +203,13 @@ void *hal_app_heap(size_t *size)
 void *hal_nfc_area(size_t *size)
 {
     static uint64_t area[HAL_NFC_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
+void *hal_handoff_area(size_t *size)
+{
+    static uint64_t area[HAL_HANDOFF_BYTES / 8u];
     *size = sizeof(area);
     return area;
 }
@@ -750,6 +758,10 @@ int hal_exp_uart_write(const uint8_t *data, int len)
     }
     if (sim_serial_on()) { /* the Maker module's device takes it all (serial_fake.c) */
         sim_serial_from_pda(data, len);
+        return len;
+    }
+    if (sim_camera_on()) { /* the camera module (camera_fake.c) */
+        sim_camera_from_pda(data, len);
         return len;
     }
     int n = len < (int)sizeof(s_exp_tx) - s_exp_tx_n ? len : (int)sizeof(s_exp_tx) - s_exp_tx_n;

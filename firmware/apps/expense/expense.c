@@ -15,6 +15,8 @@
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/dt.h"
+#include "os/beam.h"
+#include "os/qr_act.h"
 #include "os/tz.h"
 #include "ui/form.h"
 #include "ui/pick.h"
@@ -483,6 +485,31 @@ static void new_expense(void)
 }
 
 /* ---- App ------------------------------------------------------------------------------- */
+
+/* A scanned code for Expenses (docs/qr.md): one row of expenses.csv. */
+static bool expense_qr_store(const char *body, int len)
+{
+    exp_rec_t r;
+    if (!exp_db_parse_row(body, len, &r)) {
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The expense could not be read.", "OK");
+        return false;
+    }
+    if (!exp_db_init() || (exp_db_load(), !exp_db_writable())) {
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "expenses.csv cannot be changed right now.",
+                 "OK");
+        return false;
+    }
+    if (exp_db_put(-1, &r) < 0 || exp_db_save() < 0) {
+        ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The expense could not be saved.", "OK");
+        return false;
+    }
+    return true;
+}
+
+void expense_qr_setup(void)
+{
+    qr_act_register("expense", &expense_app, expense_qr_store);
+}
 
 static void expense_start(void)
 {

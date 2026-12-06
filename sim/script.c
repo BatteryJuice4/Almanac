@@ -18,6 +18,7 @@
 #include "apps/apps.h"
 #include "apps/terminal/term.h"
 #include "apps/ir/ir_code.h"
+#include "camera_fake.h"
 #include "env_fake.h"
 #include "irda_fake.h"
 #include "mail_fake.h"
@@ -950,6 +951,7 @@ static script_result_t exp_command(int argc, char **argv)
         const char *what = argv[1];
         bool env = !strcmp(what, "env") || !strcmp(what, "env-basic");
         bool maker = !strcmp(what, "maker");
+        bool camera = !strcmp(what, "camera");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -970,6 +972,13 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 50;
             snprintf(m.app, sizeof(m.app), "terminal");
             snprintf(m.name, sizeof(m.name), "Maker Module");
+        } else if (camera) { /* the camera module (camera_fake.c, docs/camera.md) */
+            m.product = EXP_PRODUCT_CAMERA;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN;
+            m.baud = 2000000;
+            m.max_ma = 300;
+            snprintf(m.app, sizeof(m.app), "camera");
+            snprintf(m.name, sizeof(m.name), "Camera Module");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -984,11 +993,13 @@ static script_result_t exp_command(int argc, char **argv)
         sim_mesh_plugged(!strcmp(what, "mesh"));
         sim_env_plugged(env, !strcmp(what, "env"));
         sim_serial_plugged(maker);
+        sim_camera_plugged(camera);
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
     if (argc == 1 && !strcmp(sub, "remove")) {
         sim_env_plugged(false, false);
+        sim_camera_plugged(false);
         sim_exp_remove();
         return SCRIPT_POSTED;
     }
@@ -1440,6 +1451,26 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "exp") == 0 && argc >= 2) {
         return exp_command(argc - 1, argv + 1);
+    }
+    if (strcmp(cmd, "camera") == 0 && argc >= 2) {
+        /* camera picture NAME | code TEXT | fail | garbage: the simulated camera module
+         * (camera_fake.c). TEXT: words joined by spaces, \\n a line break, \\s a space. */
+        if (!strcmp(argv[1], "picture") && argc == 3) {
+            if (!sim_camera_picture(argv[2])) {
+                fail("camera picture: no tests/ui/camera/%s.png", argv[2]);
+            }
+        } else if (!strcmp(argv[1], "code") && argc >= 3) {
+            static char text[4096];
+            int n = join_words(argv + 2, argc - 2, text, sizeof(text));
+            sim_camera_code(text, n);
+        } else if (!strcmp(argv[1], "fail") && argc == 2) {
+            sim_camera_fail_next();
+        } else if (!strcmp(argv[1], "garbage") && argc == 2) {
+            sim_camera_garbage();
+        } else {
+            fail("camera: unknown command '%s'", argv[1]);
+        }
+        return SCRIPT_POSTED;
     }
     if (strcmp(cmd, "env") == 0 && argc == 3 &&
         (!strcmp(argv[1], "temp") || !strcmp(argv[1], "humidity") ||

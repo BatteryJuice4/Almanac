@@ -305,3 +305,13 @@ void pda_beep(int hz, int ms)
 {
     pda__api->beep(hz, ms);
 }
+
+int pda_qr_body(char *out, int cap)
+{
+    return pda__api->qr_body(out, cap);
+}
+
+int pda_qr_field(const char *key, char *out, int cap)
+{
+    return pda__api->qr_field(key, out, cap);
+}

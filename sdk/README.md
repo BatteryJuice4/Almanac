@@ -49,6 +49,10 @@ hello.pda/
   `"screen": "any"` if the app lays itself out from `pda.screen()`: it then gets the
   whole app area of the device it runs on (at least 240×240, larger on some devices).
   Without it the app gets exactly 240×240.
+  Add `"qr": ["recipe"]` (revision 5) to be opened by scanned codes: the camera's Scan
+  offers "Open in <your app>?" for an `ALMANAC:` code with `OPEN=<your id>` and one of
+  these `KIND`s (up to 4, each up to 31 characters; `"*"` takes any kind). The format is
+  in `docs/qr.md`; read the code with `pda.qr_body()` / `pda.qr_field()` below.
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
   launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
@@ -242,6 +246,8 @@ The package folder itself is read-only, and only through `require`.
 | `pda.log(...)`, `print(...)` | To the debug log (USB serial; the simulator's console). |
 | `pda.beep([hz], [ms])` | Logged only until the buzzer driver exists. |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
+| `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
+| `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
 
 ## The sandbox
 
@@ -276,6 +282,8 @@ callback. Revision 3's controls are `PDA_CTL_REPEAT` .. `PDA_CTL_BITMAP` with
 `pda_ctl_gadget` (a draw callback), `pda_ctl_link_scroll`, `pda_ctl_set_bitmap` and
 `pda_ctl_set_tab`. Revision 4 adds memory for native apps: `pda_malloc`, `pda_realloc`
 and `pda_free` (zeroed, 8-byte aligned blocks, all released when the app stops).
+Revision 5 adds scanned codes: `pda_qr_body(out, cap)` and `pda_qr_field(key, out, cap)`
+(each returns the whole length, or -1; with cap 0 just the length).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

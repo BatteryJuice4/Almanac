@@ -69,6 +69,11 @@ void exp_format_amount(int32_t cents, bool with_commas, char *out, int cap);
  * separators are skipped when there are two decimals). False if it is not an amount. */
 bool exp_parse_amount(const char *s, int32_t *cents);
 
+/* One row in the file's column order (id,date,category,amount,payment,vendor,note), the
+ * id may be left out and trailing columns too (date and amount are required): an
+ * expense received in a code (docs/qr.md). False if it cannot be read. */
+bool exp_db_parse_row(const char *line, int len, exp_rec_t *out);
+
 /* One CSV row split into fields (in place; quotes removed). Returns the field count. */
 int exp_csv_split(char *line, char **fields, int max);
 

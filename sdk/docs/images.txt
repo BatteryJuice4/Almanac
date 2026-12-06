@@ -37,3 +37,7 @@ life-crash.png          luaapp_crash_mono
 design-mono.png         newctl_levels_mono
 design-color.png        newctl_levels_color
 design-tiles.png        tiles_new_mono
+
+# Packaging: opened by a scanned code (tests/ui/camera.txt, tests/ui/qrapp/recipes.pda)
+qr-ask.png              camera_openapp_ask_mono
+qr-open.png             camera_openapp_mono
