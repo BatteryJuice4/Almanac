@@ -14,6 +14,7 @@
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/exp.h"
+#include "os/gps.h"
 #include "os/link.h"
 #include "os/mesh.h"
 #include "os/bt.h"
@@ -120,6 +121,7 @@ void os_init(void)
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
     exp_init(); /* a module may already be plugged in */
+    gps_init(); /* a track that was recording goes on */
 }
 
 void os_set_home(const os_app_t *home)
@@ -221,7 +223,7 @@ bool os_power_off(void)
         LOG_I(TAG, "not turning off: busy");
         return false;
     }
-    if (!hal_power_can_off()) {
+    if (!hal_power_can_off() && !gps_recording()) { /* dozing needs no wake source */
         LOG_W(TAG, "not turning off: this board has no wake source yet");
         return false;
     }
@@ -234,7 +236,7 @@ bool os_power_off(void)
 int32_t os_auto_off_wait(void)
 {
     int32_t secs = cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
-    if (secs <= 0 || s_off || !s_current || !hal_power_can_off()) {
+    if (secs <= 0 || s_off || !s_current || (!hal_power_can_off() && !gps_recording())) {
         return -1;
     }
     uint64_t due = s_last_input + (uint64_t)secs * 1000u, now = hal_time_ms();
@@ -304,6 +306,59 @@ static bool power_off_now(const os_app_t *app)
     light_init(); /* still on */
     irbeam_start();
     return false;
+}
+
+/* Dozing: "off" for the user while a GPS track records. The screen and the light go off
+ * and the app has stopped (and saved), as for turning off, but the OS goes on handling
+ * the module's data (gps.c) instead of powering down: waking from deep sleep restarts
+ * the OS, and the module's own current outweighs the PDA idling between its bytes.
+ * Returns true when woken (a tap, a button, USB, an alarm due), false when the recording
+ * ended meanwhile (the device then turns off for real). */
+static bool doze(void)
+{
+    gps_flush();
+    light_off();
+    irbeam_stop();
+    hal_power_doze(true);
+    LOG_I(TAG, "dozing: a track is recording");
+    bool woke = false;
+    while (!woke && gps_recording() && !s_cut && !s_quit) {
+        int64_t alarm = alarm_next();
+        int32_t wait = -1;
+        if (alarm >= 0) {
+            int64_t secs = alarm - hal_rtc_get();
+            wait = secs <= 0 ? 0 : secs > 3600 ? 3600000 : (int32_t)(secs * 1000);
+        }
+        evt_t e;
+        evt_get(&e, wait);
+        switch (e.type) {
+        case EVT_NIL:
+            woke = alarm >= 0 && alarm <= hal_rtc_get(); /* an alarm rings when awake */
+            break;
+        case EVT_PEN_DOWN:
+        case EVT_KEY_DOWN:
+            woke = true;
+            break;
+        case EVT_USB:
+            woke = e.ctl.value == HAL_USB_HOST;
+            os_sys_handle(&e);
+            break;
+        case EVT_APP_STOP:
+        case EVT_PEN_MOVE:
+        case EVT_PEN_UP:
+        case EVT_KEY_UP:
+        case EVT_REDRAW:
+            break; /* nobody to show them to */
+        default:
+            os_sys_handle(&e); /* the module's data, Wi-Fi, plugging... */
+            break;
+        }
+    }
+    hal_power_doze(false);
+    light_init();
+    irbeam_start();
+    s_last_input = hal_time_ms(); /* waking counts as use */
+    return woke;
 }
 
 static void (*s_find)(void);
@@ -376,7 +431,7 @@ bool os_sys_handle(const evt_t *e)
     case EVT_EXP:
         /* Plugging and unplugging; the Meshtastic module's traffic; the rest goes to the
          * app. */
-        return exp_handle(e) || mesh_handle(e);
+        return exp_handle(e) || gps_handle(e) || mesh_handle(e);
     case EVT_POWER:
         nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
         return false;
@@ -389,6 +444,7 @@ bool os_sys_handle(const evt_t *e)
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
     case EVT_USB:
+        gps_handle(e); /* a track's points to the card before the PC has it */
         if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync &&
             hal_fs_mounted("/sd")) { /* nothing to share without a card */
             os_switch_app(s_sync);   /* the app stops and saves first */
@@ -552,6 +608,12 @@ void os_run(const os_app_t *first)
         }
         if (s_off) {
             s_off = false;
+            if (gps_recording() && doze()) {
+                continue; /* woken: the same app again */
+            }
+            if (s_quit || s_cut) {
+                break;
+            }
             if (power_off_now(app)) {
                 break; /* woke: the caller restarts the OS */
             }

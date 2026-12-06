@@ -18,6 +18,7 @@
 #include <unistd.h>
 #ifdef _WIN32 /* Almanac Desktop's Windows build (MinGW): mkdir takes no mode */
 #include <direct.h>
+#include <io.h> /* _chsize_s */
 #include <windows.h>
 #define mkdir(path, mode) _mkdir(path)
 #endif
@@ -296,6 +297,36 @@ static bool is_volume_root(const char *path)
 {
     return strcmp(path, "/flash") == 0 || strcmp(path, "/flash/") == 0 ||
            strcmp(path, "/sd") == 0 || strcmp(path, "/sd/") == 0;
+}
+
+int hal_fs_truncate(const char *path, uint32_t size)
+{
+    if (img_path(path)) {
+        return fat_vol_truncate(FAT_VOL_SD, img_path(path), size);
+    }
+    char p[600];
+    int rc = host_path(path, p, sizeof(p));
+    if (rc < 0) {
+        return rc;
+    }
+    struct stat st;
+    if (stat(p, &st) != 0) {
+        return err_code();
+    }
+    if ((uint32_t)st.st_size <= size) {
+        return 0; /* never grows */
+    }
+#ifdef _WIN32
+    FILE *f = fopen(p, "r+b");
+    if (!f) {
+        return err_code();
+    }
+    int bad = _chsize_s(_fileno(f), (__int64)size);
+    fclose(f);
+    return bad ? HAL_FS_EIO : 0;
+#else
+    return truncate(p, (off_t)size) == 0 ? 0 : err_code();
+#endif
 }
 
 int hal_fs_remove(const char *path)

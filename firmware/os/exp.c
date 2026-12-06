@@ -15,6 +15,7 @@
 static exp_state_t s_state = EXP_NONE;
 static exp_module_t s_mod;
 static bool s_powered; /* EXP_3V3 on for the ready module */
+static bool s_keep;    /* exp_keep_on(): powered even with its app closed */
 static uint8_t s_img[HAL_EXP_ID_SIZE];
 
 static uint16_t rd16(const uint8_t *p)
@@ -130,6 +131,23 @@ static void power_off(void)
     s_powered = false;
 }
 
+void exp_keep_on(bool on)
+{
+    s_keep = on;
+    if (s_state != EXP_READY || !(s_mod.flags & EXP_FLAG_APP_POWER)) {
+        return;
+    }
+    const os_app_t *now = os_current_app();
+    if (on && !s_powered) {
+        LOG_I(TAG, "\"%s\" kept on", s_mod.name);
+        power_on();
+        tell_app(EXP_EV_READY);
+    } else if (!on && s_powered && !(now && its_app(now->name))) {
+        LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
+        power_off();
+    }
+}
+
 void exp_app_starting(const char *app)
 {
     if (s_state == EXP_READY && (s_mod.flags & EXP_FLAG_APP_POWER) && its_app(app) &&
@@ -143,7 +161,7 @@ void exp_app_starting(const char *app)
 void exp_app_stopped(const char *app)
 {
     if (s_state == EXP_READY && (s_mod.flags & EXP_FLAG_APP_POWER) && its_app(app) &&
-        s_powered) {
+        s_powered && !s_keep) {
         LOG_I(TAG, "\"%s\" off until its app runs again", s_mod.name);
         power_off();
     }
@@ -175,7 +193,8 @@ static void plugged(void)
     const os_app_t *now = os_current_app();
     /* With EXP_FLAG_APP_POWER it stays on only if its app runs or is about to open. */
     bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now;
-    if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !(now && its_app(now->name))) {
+    if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !s_keep &&
+        !(now && its_app(now->name))) {
         LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
         power_off();
     } else {
@@ -199,6 +218,7 @@ static void unplugged(void)
     exp_state_t was = s_state;
     power_off();
     s_state = EXP_NONE;
+    s_keep = false; /* the service hears EXP_EV_REMOVED and stops */
     if (was != EXP_READY) {
         return;
     }

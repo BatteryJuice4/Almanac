@@ -288,6 +288,28 @@ static int fs_remove(const char *path)
     return p ? map_err(lfs_remove(&s_lfs, p)) : err;
 }
 
+static int fs_truncate(const char *path, uint32_t size)
+{
+    int err;
+    const char *p = lfs_path(path, &err);
+    if (!p) {
+        return err;
+    }
+    static lfs_file_t f; /* under the HAL's lock */
+    static uint8_t buf[CACHE_SIZE]; /* the file cache littlefs wants (its cache_size) */
+    struct lfs_file_config cfg = {.buffer = buf};
+    int rc = lfs_file_opencfg(&s_lfs, &f, p, LFS_O_WRONLY, &cfg);
+    if (rc < 0) {
+        return map_err(rc);
+    }
+    lfs_soff_t now = lfs_file_size(&s_lfs, &f);
+    if (now >= 0 && (lfs_off_t)now > size) {
+        rc = lfs_file_truncate(&s_lfs, &f, size);
+    }
+    int rc2 = lfs_file_close(&s_lfs, &f);
+    return map_err(rc < 0 ? rc : rc2);
+}
+
 static int fs_rename(const char *from, const char *to)
 {
     int err;
@@ -522,6 +544,20 @@ int hal_fs_remove(const char *path)
         ON_SD(rc, fat_vol_remove(FAT_VOL_SD, sp));
     } else {
         rc = fs_remove(path);
+    }
+    unlock();
+    return rc;
+}
+
+int hal_fs_truncate(const char *path, uint32_t size)
+{
+    lock();
+    int rc;
+    const char *sp = sd_path(path);
+    if (sp) {
+        ON_SD(rc, fat_vol_truncate(FAT_VOL_SD, sp, size));
+    } else {
+        rc = fs_truncate(path, size);
     }
     unlock();
     return rc;

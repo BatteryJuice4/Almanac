@@ -29,6 +29,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_VENDOR_TEST     0xFFFF
 #define EXP_PRODUCT_MESH    0x0001
 #define EXP_PRODUCT_CAMERA  0x0002 /* Camera module (os/camera.h, docs/camera.md) */
+#define EXP_PRODUCT_GPS     0x0003 /* GPS module (os/gps.h, docs/gps.md) */
 #define EXP_PRODUCT_ENV     0x0004 /* Environment Sensor (os/envsense.h) */
 #define EXP_PRODUCT_MAKER   0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
 
@@ -64,6 +65,10 @@ bool exp_powered(void);
  * They power a module with EXP_FLAG_APP_POWER on and off with its app. */
 void exp_app_starting(const char *app);
 void exp_app_stopped(const char *app);
+/* An OS service keeps a module with EXP_FLAG_APP_POWER on while its app is closed (the
+ * GPS recording a track, an app asking for the location). EXP_EV_READY is posted when
+ * this powers it on. */
+void exp_keep_on(bool on);
 
 /* One I2C transaction with a chip on the ready module (hal_exp_i2c). Refuses the PDA's own
  * addresses on the shared bus and the module's ID EEPROM. Returns 0, or < 0. */

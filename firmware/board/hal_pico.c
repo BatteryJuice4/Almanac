@@ -178,6 +178,13 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
     return false;
 }
 
+void hal_power_doze(bool on)
+{
+    /* Phase 2: the panel and its 5 V boost (GP30) off while dozing, a slower system clock;
+     * measure with the PPK2 (CLAUDE.md §3 rule 7). Until then: the screen is only blank. */
+    LOG_I("pwr", "%s", on ? "dozing" : "awake");
+}
+
 /* hal_power_source, hal_battery_mv: board/power_pico.c. */
 
 size_t hal_power_resume(void *out, size_t cap)

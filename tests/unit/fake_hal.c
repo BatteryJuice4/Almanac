@@ -431,6 +431,11 @@ bool hal_touch_set_cal(const int32_t raw[6], const int32_t px[6])
     return true;
 }
 
+void hal_power_doze(bool on)
+{
+    (void)on;
+}
+
 bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
 {
     (void)wake_rtc;

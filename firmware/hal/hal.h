@@ -151,6 +151,9 @@ int hal_fs_close(int fd);            /* also reports a failed final write */
  * Returns the new offset or an error. */
 int32_t hal_fs_seek(int fd, uint32_t offset);
 int hal_fs_remove(const char *path); /* files and empty directories */
+/* Cuts a closed file to `size` bytes (never grows it). For logs that keep a fixed tail,
+ * like a GPX track's closing tags. Not crash-safe: a cut may leave either length. */
+int hal_fs_truncate(const char *path, uint32_t size);
 int hal_fs_rename(const char *from, const char *to);
 int hal_fs_mkdir(const char *path); /* HAL_FS_EEXIST if it is already there */
 int hal_fs_stat(const char *path, hal_fs_entry_t *out);
@@ -687,6 +690,10 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len);
 /* After waking from hal_power_off(): copies `keep` to out and returns its length (once);
  * 0 after a cold boot or reboot. */
 size_t hal_power_resume(void *out, size_t cap);
+/* Dozing (os.c): "off" to the user (screen blank, light off) while background work goes
+ * on, e.g. a GPS track recording. The OS keeps running; the board saves what it can
+ * (Phase 2: the display's boost off, slower clocks; measured, docs/power-log.md). */
+void hal_power_doze(bool on);
 
 /*
  * Where power comes from (the BQ25185 charger's status pins, a USB VBUS sense line and

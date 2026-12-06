@@ -456,6 +456,31 @@ int fat_vol_close(int fd)
     return map_err(f_close(&s->f));
 }
 
+int fat_vol_truncate(int vol, const char *path, uint32_t size)
+{
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
+    }
+    recover(vol, path);
+    const char *p = fpath(vol, path, 0);
+    if (!p) {
+        return HAL_FS_EINVAL;
+    }
+    static FIL f; /* one at a time (the HAL's lock): too big for a task's stack */
+    FRESULT r = f_open(&f, p, FA_WRITE | FA_OPEN_EXISTING);
+    if (r != FR_OK) {
+        return map_err(r);
+    }
+    if (size < f_size(&f)) {
+        r = f_lseek(&f, size);
+        if (r == FR_OK) {
+            r = f_truncate(&f);
+        }
+    }
+    FRESULT rc = f_close(&f);
+    return map_err(r != FR_OK ? r : rc);
+}
+
 int fat_vol_remove(int vol, const char *path)
 {
     if (!fat_vol_mounted(vol)) {

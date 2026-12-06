@@ -543,6 +543,13 @@ void sim_power_source(unsigned flags)
 /* Waits, with the screen blank, for a wake source: a tap, a button, the module or USB,
  * or the alarm. Other news (radios are off) is dropped. A quit (window closed, script
  * finished) ends the program instead. */
+void hal_power_doze(bool on)
+{
+    g_sim.dozing = on;
+    power_log(on ? "doze" : "awake", NULL);
+    LOG_I("pwr", "%s", on ? "dozing" : "awake");
+}
+
 bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
 {
     s_keep_len = len < sizeof(s_keep) ? len : sizeof(s_keep);
