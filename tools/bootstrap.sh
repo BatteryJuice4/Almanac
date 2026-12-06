@@ -13,5 +13,7 @@ git submodule update --init --depth 1 third_party/sharp-memory-lcd-driver
 git submodule update --init --depth 1 third_party/rv3032-driver
 git submodule update --init --depth 1 third_party/tsc2007-driver
 git submodule update --init --depth 1 third_party/tca8418-driver
+git submodule update --init --depth 1 third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
+git submodule update --init --depth 1 third_party/libssh2
 git -C third_party/pico-sdk submodule update --init --depth 1 lib/tinyusb lib/cyw43-driver lib/lwip lib/btstack lib/mbedtls
 echo "third_party ready."
