@@ -33,14 +33,22 @@ HostKey $T/host_key
 PidFile $T/sshd.pid
 AuthorizedKeysFile $T/authorized_keys
 StrictModes no
-PerSourcePenalties no
 UsePAM no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 LogLevel ${SSHD_LOG:-DEBUG1}
 CFG
-"$SSHD" -f "$T/sshd_config" -E "$T/sshd.log"
+# Newer OpenSSH (9.8+) slows down a client after failed logins; turn that off where the
+# option exists (older sshd, e.g. Ubuntu 24.04's 9.6, refuses unknown options).
+if "$SSHD" -t -f "$T/sshd_config" -o PerSourcePenalties=no 2>/dev/null; then
+    echo "PerSourcePenalties no" >> "$T/sshd_config"
+fi
+if ! "$SSHD" -t -f "$T/sshd_config"; then
+    echo "sshd_test: sshd refuses the configuration (above)" >&2
+    exit 1
+fi
+"$SSHD" -f "$T/sshd_config" -E "$T/sshd.log" || { cat "$T/sshd.log" >&2; exit 1; }
 D=$T/data
 mkdir -p "$D/sd/PDA/ssh"
 ssh-keygen -q -t rsa -b 2048 -m PEM -N "" -C rsa1 -f "$D/sd/PDA/ssh/rsa1"

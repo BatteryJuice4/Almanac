@@ -24,6 +24,8 @@ jobs:
           libpng-dev libssl-dev openssh-server
       - name: Build simulator
         run: cmake -S sim -B build-sim -G Ninja && cmake --build build-sim
+      - name: Let a user's own sshd start (tests/ssh/sshd_test.sh)
+        run: sudo mkdir -p /run/sshd
       - name: Unit + screenshot tests
         run: ctest --test-dir build-sim --output-on-failure
       - name: Backtraces of failed unit tests
