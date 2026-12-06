@@ -30,6 +30,7 @@ void icon_expense(int x, int y, bool selected);
 void icon_air(int x, int y, bool selected);
 void icon_camera(int x, int y, bool selected);
 void icon_gps(int x, int y, bool selected);
+void icon_voice(int x, int y, bool selected);
 void icon_photos(int x, int y, bool selected);
 void icon_reader(int x, int y, bool selected);
 void icon_gallery(int x, int y, bool selected);

@@ -32,6 +32,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_PRODUCT_GPS      0x0003 /* GPS module (os/gps.h, docs/gps.md) */
 #define EXP_PRODUCT_ENV      0x0004 /* Environment Sensor (os/envsense.h) */
 #define EXP_PRODUCT_KEYBOARD 0x0005 /* Keyboard sled (os/kbd.h, docs/keyboard.md) */
+#define EXP_PRODUCT_AUDIO    0x0006 /* Audio module (os/audio.h, docs/audio.md) */
 #define EXP_PRODUCT_MAKER    0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
 
 typedef struct {

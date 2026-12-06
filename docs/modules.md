@@ -273,12 +273,12 @@ mechanical design: keys, a case that holds the PDA, the connector's strength.
 
 ## 5. Voice recorder / audio
 
-The camera module's XIAO already has a microphone, so **Voice Memo** could come almost
-free with module 1: record into WAV (or a compressed format later) in a `PDA/voice/`
-folder (**ask**), play back on a module speaker, and later attach a recording to a memo.
-A separate audio module (ESP32-S3, an I²S mic, a MAX98357A amplifier and speaker, a
-headphone jack) would add better sound and a **Music** player for files on the card. The
-PDA's own piezo can't play speech or music.
+**Built in the simulator 2026-12-06: `docs/audio.md`.** The user chose both sources: an
+audio module of our own (XIAO ESP32S3, ICS-43434 I2S microphone, MAX98357A amplifier,
+speaker and headphone jack; product 0x0006) and the camera module's microphone (record
+only), over one audio link. **Voice Memo** records WAV files (IMA ADPCM, 16 kHz) into
+`PDA/voice/`, plays them, renames and deletes them, and links them into memos (Memo Pad's
+Record Voice Note and Play Voice Note). A **Music** player stays for later.
 
 ## 6. Thermal camera
 

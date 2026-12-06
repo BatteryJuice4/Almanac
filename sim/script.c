@@ -20,6 +20,7 @@
 #include "apps/ir/ir_code.h"
 #include "camera_fake.h"
 #include "gps_fake.h"
+#include "audio_fake.h"
 #include "kbd_fake.h"
 #include "env_fake.h"
 #include "irda_fake.h"
@@ -30,6 +31,7 @@
 #include "os/nfcbeam.h"
 #include "os/evt.h"
 #include "os/exp.h"
+#include "os/aud_proto.h"
 #include "os/mesh_proto.h"
 #include "os/beam.h"
 #include "os/fs.h"
@@ -956,6 +958,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool camera = !strcmp(what, "camera");
         bool gps = !strcmp(what, "gps");
         bool keyboard = !strcmp(what, "keyboard");
+        bool audio = !strcmp(what, "audio");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -996,6 +999,13 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 5;
             m.app[0] = '\0';
             snprintf(m.name, sizeof(m.name), "Keyboard Sled");
+        } else if (audio) { /* the audio module (audio_fake.c, docs/audio.md) */
+            m.product = EXP_PRODUCT_AUDIO;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
+            m.baud = 921600;
+            m.max_ma = 250;
+            snprintf(m.app, sizeof(m.app), "voice");
+            snprintf(m.name, sizeof(m.name), "Audio Module");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -1013,6 +1023,8 @@ static script_result_t exp_command(int argc, char **argv)
         sim_camera_plugged(camera);
         sim_gps_plugged(gps);
         sim_kbd_plugged(keyboard);
+        sim_audio_plugged(audio || camera, audio ? AUD_CAP_RECORD | AUD_CAP_PLAY : AUD_CAP_RECORD,
+                          audio ? "Audio Module" : "Camera Module mic");
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
@@ -1523,6 +1535,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         /* gps at|move|fix|sats|clock|garbage ...: the simulated GPS module (gps_fake.c) */
         const char *why;
         if (!sim_gps_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "audio") == 0 && argc >= 2) {
+        /* audio level|drop|played|volume ...: the simulated audio module (audio_fake.c) */
+        const char *why;
+        if (!sim_audio_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;

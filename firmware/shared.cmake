@@ -45,6 +45,10 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/gps.c
     ${PDA_FIRMWARE_DIR}/os/kbd_proto.c
     ${PDA_FIRMWARE_DIR}/os/kbd.c
+    ${PDA_FIRMWARE_DIR}/os/adpcm.c
+    ${PDA_FIRMWARE_DIR}/os/wav.c
+    ${PDA_FIRMWARE_DIR}/os/aud_proto.c
+    ${PDA_FIRMWARE_DIR}/os/audio.c
     ${PDA_FIRMWARE_DIR}/os/mime.c
     ${PDA_FIRMWARE_DIR}/os/mail_store.c
     ${PDA_FIRMWARE_DIR}/os/mail_acct.c
@@ -139,6 +143,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/air/air.c
     ${PDA_FIRMWARE_DIR}/apps/camera/cam_app.c
     ${PDA_FIRMWARE_DIR}/apps/gps/gps_app.c
+    ${PDA_FIRMWARE_DIR}/apps/voice/voice_app.c
+    ${PDA_FIRMWARE_DIR}/apps/voice/voice_link.c
     ${PDA_FIRMWARE_DIR}/apps/photos/photos.c
     ${PDA_FIRMWARE_DIR}/apps/air/air_log.c
     ${PDA_FIRMWARE_DIR}/os/envsense.c

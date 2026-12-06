@@ -1,0 +1,77 @@
+# themes: both
+# Voice Memo (apps/voice, os/audio.c) with the simulated audio module (sim/audio_fake.c
+# running modules/audio/src/audmod.c): plugging it in opens the app; recording, the level
+# meter, playing, pausing and going on, the volume, renaming, Attach to New Memo, Memo
+# Pad's Play Voice Note and Record Voice Note (the link goes into the memo), frames lost on
+# the wire, the module taken out, and the camera module's microphone (no speaker).
+settime 2026-12-06T10:15
+exp insert audio                # opens Voice Memo
+wait 100
+check voice_empty_$THEME
+tap 30 229                      # Record
+wait 2900
+check voice_recording_$THEME    # 0:02 and the level meter
+wait 100
+tap 30 229                      # Stop: saved and selected
+check voice_saved_$THEME        # 0:03
+tap 88 229                      # Play
+wait 1500
+audio played 1300 1600
+check voice_playing_$THEME
+tap 88 229                      # Pause
+check voice_paused_$THEME       # 0:01 / 0:03
+tap 88 229                      # goes on from there
+wait 2000
+audio played 1400 1700
+check voice_played_$THEME       # back at the start
+tap 228 229                     # Volume up
+tap 88 229
+wait 300
+audio volume 100
+tap 88 229                      # Pause
+audio played 200 400
+key menu
+tap 40 26                       # Record > Rename...
+check voice_rename_$THEME
+type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\bStandup notes\n
+check voice_renamed_$THEME
+key menu
+tap 40 64                       # Record > Attach to New Memo: Memo Pad opens it
+check voice_memo_$THEME
+key menu
+tap 40 98                       # Record > Play Voice Note: Voice Memo plays it
+wait 1000
+audio played 800 1200
+check voice_from_memo_$THEME
+key app4                        # Memo Pad
+tap 80 28                       # the memo
+key menu
+tap 40 82                       # Record > Record Voice Note: Voice Memo records at once
+wait 2000
+check voice_note_recording_$THEME
+tap 30 229                      # Stop: back in the memo, a second link at its end
+check voice_note_linked_$THEME
+app voice
+audio drop 3                    # three blocks lost on the wire: filled with silence
+tap 30 229
+wait 1000
+tap 30 229
+check voice_lost_$THEME         # still 0:01
+tap 30 229                      # Record, then the module is taken out
+wait 1500
+exp remove
+check voice_removed_$THEME      # what was recorded is kept; nothing to record with
+exp insert camera               # opens Camera
+wait 100
+app voice                       # the camera module's microphone
+wait 100
+exp power on
+check voice_camera_$THEME       # ready to record, no speaker
+tap 30 229
+wait 1000
+tap 30 229
+tap 88 229                      # Play: no speaker
+check voice_nospeaker_$THEME
+tap 120 200                     # OK
+key app4                        # leaving: the camera module is off again
+exp power off

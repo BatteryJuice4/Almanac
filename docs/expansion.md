@@ -62,6 +62,7 @@ Known modules (vendor 0x0001):
 | 0x0003 | GPS Module (flags: UART, open, power only while its app runs) | `gps` | 9600: NMEA from a u-blox MAX-M10S, `docs/gps.md` |
 | 0x0004 | Environment Sensor | `air` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
 | 0x0005 | Keyboard Sled (flags: UART, INT) | none: typing goes to every app | 115200: HID boot reports from a CH32V003, `docs/keyboard.md` |
+| 0x0006 | Audio Module (flags: UART, open, power only while its app runs) | `voice` | 921,600: the audio link from a XIAO ESP32S3, `docs/audio.md` |
 | 0x0009 | Maker Module | `terminal` | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`) |
 
 ## Plugging and unplugging

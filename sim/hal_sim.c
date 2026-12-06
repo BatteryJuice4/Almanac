@@ -24,6 +24,7 @@
 #include "nfc_fake.h"
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
+#include "audio_fake.h"
 #include "camera_fake.h"
 #include "kbd_fake.h"
 #include "gps_fake.h"
@@ -405,17 +406,24 @@ static void script_finished(void)
 static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeout */
 
 /* Simulated modules that act on their own time: the GPS's second (gps_fake.c), the
- * keyboard sled's key steps and resent reports (kbd_fake.c). */
+ * keyboard sled's key steps and resent reports (kbd_fake.c), sound recorded and played
+ * (audio_fake.c). */
 static int32_t fakes_due_ms(void)
 {
-    int32_t gps = sim_gps_due_ms(), kbd = sim_kbd_due_ms();
-    return gps < 0 ? kbd : kbd < 0 ? gps : gps < kbd ? gps : kbd;
+    int32_t due[3] = {sim_gps_due_ms(), sim_kbd_due_ms(), sim_audio_due_ms()}, best = -1;
+    for (int i = 0; i < 3; i++) {
+        if (due[i] >= 0 && (best < 0 || due[i] < best)) {
+            best = due[i];
+        }
+    }
+    return best;
 }
 
 static void fakes_tick(void)
 {
     sim_gps_tick();
     sim_kbd_tick();
+    sim_audio_tick();
 }
 
 static void wait_headless(int32_t timeout_ms)
@@ -763,6 +771,7 @@ void hal_exp_power(bool on)
     if (!on) {
         s_exp_uart = false;
         sim_camera_power_off();
+        sim_audio_power_off();
     }
 }
 
@@ -804,6 +813,10 @@ int hal_exp_uart_write(const uint8_t *data, int len)
     }
     if (sim_camera_on()) { /* the camera module (camera_fake.c) */
         sim_camera_from_pda(data, len);
+        return len;
+    }
+    if (sim_audio_on()) { /* the audio module (audio_fake.c) */
+        sim_audio_from_pda(data, len);
         return len;
     }
     if (sim_kbd_on()) { /* the keyboard sled (kbd_fake.c) */
@@ -850,6 +863,7 @@ void sim_exp_remove(void)
     sim_gps_plugged(false);
     sim_serial_plugged(false);
     sim_kbd_plugged(false);
+    sim_audio_plugged(false, 0, NULL);
     s_exp_in = false;
     s_exp_pwr = s_exp_uart = false;
     evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);

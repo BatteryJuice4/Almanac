@@ -148,7 +148,7 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   user's data and installed apps are on the microSD card (`/sd`, FAT/exFAT) in a `PDA/`
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
   (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
-  `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`).
+  `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`), `.wav` (voice memos, `docs/audio.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -389,9 +389,19 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `modules/keyboard/` (its logic in `src/`, shared with the fake `sim/kbd_fake.c`; the chip
    code `ch32v003/` compiles: xPack riscv-none-elf-gcc 15.2.0 in `../toolchains/`, ch32fun in
    `../ch32fun`, 4.1 KB of 16 KB flash; `modules/keyboard/README.md`); tests
-   `tests/unit/test_kbd.c`, `tests/ui/kbdsled.txt`. Untested on hardware. The camera
+   `tests/unit/test_kbd.c`, `tests/ui/kbdsled.txt`. Untested on hardware. **Audio module +
+   Voice Memo done in the simulator 2026-12-06** (user: both the audio module (product
+   0x0006, XIAO ESP32S3 + I2S mic + MAX98357A) and the camera module's mic; WAV IMA ADPCM
+   16 kHz in `PDA/voice/`; memos link recordings; `docs/audio.md`): `os/adpcm.c`,
+   `os/wav.c` (new `HAL_FS_UPDATE` open mode), the link `os/aud_proto.c` (camera frames,
+   types 0x10-0x1F/0x90-0x9F), the service `os/audio.c`, the app `apps/voice` (memo links
+   `voice_link.c`; Memo Pad's Record/Play Voice Note), the module's logic
+   `modules/audio/src/audmod.c` shared with `sim/audio_fake.c`, its ESP-IDF firmware
+   `modules/audio/esp32s3/` (**not compiled**: ESP-IDF did not fit on the disk); tests
+   `tests/unit/test_audio.c`, `tests/ui/voice.txt`. Untested on hardware. The camera
    module's own firmware
-   (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write.
+   (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
+   the audio link too).
 7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
    2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.
@@ -644,8 +654,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
-- [ ] Camera + QR, GPS and the keyboard sled (done in the simulator, 2026-12-05/06:
-      `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`). The sled's chip bring-up is a
+- [ ] Camera + QR, GPS, the keyboard sled and the audio module (done in the simulator, 2026-12-05/06:
+      `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`, `docs/audio.md`). The sled's chip bring-up is a
       checklist in `docs/keyboard.md` ("Bring-up checklist"). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
       Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),

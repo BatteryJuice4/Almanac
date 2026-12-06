@@ -18,6 +18,8 @@
 #include "hal.h"
 #include "os/beam.h"
 #include "os/qr_act.h"
+#include "apps/voice/voice_app.h"
+#include "apps/voice/voice_link.h"
 #include "os/find.h"
 #include "os/priv.h"
 #include "ui/form.h"
@@ -26,7 +28,7 @@
 #define TAG         "memo"
 #define AUTOSAVE_MS 3000
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -99,8 +101,11 @@ static const ui_menu_item_t s_edit_items[] = {
     {CMD_NEW, "New Memo", 'N'},
     {CMD_DELETE, "Delete Memo...", 'D'},
     {CMD_BEAM, "Beam Memo", 'B'},
+    {0, NULL, 0},
+    {CMD_VOICE, "Record Voice Note", 'V'},
+    {CMD_PLAY, "Play Voice Note", 'P'},
 };
-static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 3}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 6}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 
 static ui_form_t s_edit_form = {
@@ -300,6 +305,44 @@ static void memo_search(const char *text, find_hit_fn hit, void *ctx)
     }
 }
 
+void memo_open(const char *name)
+{
+    snprintf(s_open_name, sizeof(s_open_name), "%s", name);
+}
+
+/* Voice notes (docs/audio.md "Memos"): Voice Memo records one and links it at the end of
+ * this memo, then comes back; or plays the memo's first linked recording. */
+static void record_voice(void)
+{
+    if (s_readonly) {
+        ui_alert(UI_ALERT_INFO, "Record Voice Note", "This memo is too big to change.", "OK");
+        return;
+    }
+    if (!s_text[0] && s_cur < 0) {
+        snprintf(s_text, MEMO_TEXT_MAX, "Voice note\n");
+        s_dirty = true;
+    }
+    save_current();
+    if (s_cur < 0) {
+        return;
+    }
+    voice_record_for_memo(memo_db_name(s_cur));
+    os_switch_app(&voice_app);
+}
+
+static void play_voice(void)
+{
+    char file[HAL_FS_NAME_MAX];
+    if (!voice_link_find(s_text, file, sizeof(file))) {
+        ui_alert(UI_ALERT_INFO, "Play Voice Note",
+                 "This memo has no voice note. Record Voice Note adds one.", "OK");
+        return;
+    }
+    save_current();
+    voice_play_file(file);
+    os_switch_app(&voice_app);
+}
+
 static void memo_find_open(int ref)
 {
     s_find_open = ref;
@@ -420,6 +463,12 @@ static void memo_handle(const evt_t *e)
             break;
         case CMD_BEAM:
             beam_current();
+            break;
+        case CMD_VOICE:
+            record_voice();
+            break;
+        case CMD_PLAY:
+            play_voice();
             break;
         case CMD_ABOUT:
             about();

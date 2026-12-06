@@ -19,6 +19,8 @@
 #include <string.h>
 
 #include "camera_fake.h"
+
+#include "audio_fake.h"
 #include "hal.h"
 #include "os/cam_proto.h"
 #include "os/crc32.h"
@@ -276,6 +278,7 @@ static void message(uint8_t type, const uint8_t *p, int len)
         s_photo_step = 0;
         break;
     default:
+        sim_audio_frame(type, p, len); /* its microphone (audio_fake.c) */
         break;
     }
 }

@@ -1706,3 +1706,31 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   again whenever INT fires while it is awake. Matrix scanned by columns so the five rows
   and RX fit the CH32V003's eight EXTI lines; the Caps Lock light only if NRST becomes a
   GPIO (PD7). No change to `pda.h`, the pins, file formats or the PDA's power design.
+
+## 2026-12-06 — Audio module and Voice Memo (user)
+
+- **Hardware: both** (user): an audio module of our own (Seeed XIAO ESP32S3, ICS-43434 I2S
+  microphone, MAX98357A amplifier and speaker, headphone jack; product 0x0006, 921,600
+  baud, powered only while Voice Memo runs) and the camera module's microphone, record
+  only. One audio link (`os/aud_proto.h`) on the camera link's frames, with its own types
+  (0x10–0x1F / 0x90–0x9F) so the camera module can answer both.
+- **Format: WAV, IMA ADPCM, 16 kHz mono** (user's choice; ~29 MB an hour): standard, plays
+  on any PC, light on the UART (8.3 KB/s) and the card. Files in `PDA/voice/`, named by
+  date and time, renamed freely. ADPCM is the public IMA algorithm (1992), our own code;
+  no patents or licences involved.
+- **Scope** (user): Voice Memo, the simulated modules and the module's firmware (ESP-IDF 5,
+  Apache-2.0, on the module only). The firmware could not be compiled here (ESP-IDF needs
+  ~2 GB; 0.7 GB free): written from the API documentation, its logic (`modules/audio/src`)
+  tested on the PC.
+- **Memos link to recordings** (user; a file format change): one Markdown link line,
+  `[Voice memo: NAME (M:SS)](../voice/FILE.wav)`, with spaces, parentheses and % escaped.
+  Memo Pad records a voice note into the open memo and plays the first one; Voice Memo makes
+  a memo for a recording; renaming a recording updates every memo's links. Old memos are
+  unchanged; a memo with a link is still a plain Markdown file.
+- **File system:** a new open mode `HAL_FS_UPDATE` (change an existing file in place) on
+  every back end (LittleFS, FatFs, the PC), so a recording's header is patched after each
+  append; `wav_repair()` fixes a header a power cut left behind.
+- Flow control on playback: the module reports the newest block taken, the room left and
+  the blocks played; lost frames are skipped, lost recorded blocks become silence.
+- No change to `pda.h`, the pins or the PDA's power design. Memory: the session (20.9 KB)
+  and the list are on the app heap (PSRAM); static SRAM +496 B.

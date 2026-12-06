@@ -454,6 +454,34 @@ void icon_gps(int x, int y, bool sel)
     ui_fill_circle(x + 21, y + 8, 2, p);
 }
 
+void icon_voice(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), r = ink(sel, UI_RED);
+    /* A microphone on a stand, with sound waves beside it. */
+    ui_fill_circle(x + 14, y + 7, 5, k); /* the head's round top */
+    ui_fb_fill_rect(x + 9, y + 7, 11, 10, k);
+    ui_fill_circle(x + 14, y + 16, 5, k); /* and its round bottom */
+    ui_fb_fill_rect(x + 11, y + 6, 7, 11, ui_theme_is_color() && !sel ? r : p);
+    for (int i = 0; i < 3; i++) { /* the grille */
+        ui_fb_hline(x + 11, y + 8 + i * 3, 7, k);
+    }
+    /* The holder: a U around the head, then the stand and its foot. */
+    ui_fb_vline(x + 6, y + 13, 5, k);
+    ui_fb_vline(x + 22, y + 13, 5, k);
+    ui_fb_line(x + 6, y + 18, x + 10, y + 22, k);
+    ui_fb_line(x + 22, y + 18, x + 18, y + 22, k);
+    ui_fb_hline(x + 10, y + 23, 9, k);
+    ui_fb_fill_rect(x + 13, y + 23, 3, 5, k);
+    ui_fb_fill_rect(x + 8, y + 28, 13, 2, k);
+    /* Waves */
+    ui_fb_vline(x + 26, y + 9, 6, k);
+    ui_fb_set_pixel(x + 25, y + 8, k);
+    ui_fb_set_pixel(x + 25, y + 15, k);
+    ui_fb_vline(x + 29, y + 7, 10, k);
+    ui_fb_set_pixel(x + 28, y + 6, k);
+    ui_fb_set_pixel(x + 28, y + 17, k);
+}
+
 void icon_photos(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), g = ink(sel, UI_GREEN), s = ink(sel, UI_YELLOW);
