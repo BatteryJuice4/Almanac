@@ -80,7 +80,7 @@ enable_testing()
 add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURRENT_SOURCE_DIR}/fs_posix.c
     ${CMAKE_CURRENT_SOURCE_DIR}/nfc_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/irda_fake.c
     ${CMAKE_CURRENT_SOURCE_DIR}/mail_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/net_sim.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/telnet_fake.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/telnet_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/ssh_sim.c)
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
@@ -95,7 +95,7 @@ target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD 
 # against an OpenSSL server in memory: needs the SDK's mbedtls submodule (tools/bootstrap.sh)
 # and OpenSSL; skipped without them.
 set(PDA_MBEDTLS ${PDA_ROOT}/third_party/pico-sdk/lib/mbedtls)
-if(OpenSSL_FOUND AND EXISTS ${PDA_MBEDTLS}/library/ssl_tls.c)
+if(EXISTS ${PDA_MBEDTLS}/library/ssl_tls.c)
     file(GLOB pda_mbedtls_src ${PDA_MBEDTLS}/library/*.c)
     add_library(pda_mbedtls_host STATIC ${pda_mbedtls_src})
     target_include_directories(pda_mbedtls_host PUBLIC ${PDA_FIRMWARE_DIR}/board/net
@@ -103,6 +103,20 @@ if(OpenSSL_FOUND AND EXISTS ${PDA_MBEDTLS}/library/ssl_tls.c)
     target_compile_definitions(pda_mbedtls_host PUBLIC MBEDTLS_CONFIG_FILE="${PDA_FIRMWARE_DIR}/board/net/mbedtls_config.h"
                                PDA_TLS_HOST_TEST)
     target_compile_options(pda_mbedtls_host PRIVATE -w)
+    # The Terminal's SSH (firmware/libssh2.cmake): libssh2 on the same mbedTLS.
+    include(${PDA_FIRMWARE_DIR}/libssh2.cmake)
+    add_library(pda_libssh2 STATIC ${PDA_LIBSSH2_SOURCES})
+    target_include_directories(pda_libssh2 PUBLIC ${PDA_LIBSSH2_INCLUDE_DIRS})
+    target_compile_definitions(pda_libssh2 PRIVATE ${PDA_LIBSSH2_DEFINITIONS})
+    target_compile_options(pda_libssh2 PRIVATE -w)
+    target_link_libraries(pda_libssh2 PUBLIC pda_mbedtls_host)
+    target_compile_definitions(pda_shared PUBLIC PDA_HAVE_SSH=1)
+    target_link_libraries(pda_shared PUBLIC pda_libssh2)
+    # sim/ssh_sim.c (in the simulator and the unit tests' HAL) gives mbedTLS its randomness
+    # and memory; pulled in before the mbedTLS library needs it.
+    target_link_options(pda_shared INTERFACE -Wl,--undefined=mbedtls_hardware_poll)
+endif()
+if(OpenSSL_FOUND AND TARGET pda_mbedtls_host)
     add_executable(test_tls ${PDA_ROOT}/tests/unit/test_tls.c ${PDA_FIRMWARE_DIR}/board/net_tls.c
                    ${PDA_ROOT}/assets/gen/ca_roots.c)
     target_compile_options(test_tls PRIVATE ${PDA_WARNINGS})
@@ -212,4 +226,12 @@ if(PDA_NODE)
              COMMAND ${PDA_NODE} ${PDA_ROOT}/tests/web/link_test.mjs $<TARGET_FILE:pda-sim>
                      ${CMAKE_CURRENT_BINARY_DIR}/sim-data/web.pdalink)
     set_tests_properties(web.pdalink PROPERTIES TIMEOUT 120)
+endif()
+
+# The Terminal's SSH against a real OpenSSH server on this machine (tests/ssh/sshd_test.sh:
+# its own sshd on 127.0.0.1, key logins only). Needs libssh2 (PDA_HAVE_SSH) and the
+# simulator's real network (OpenSSL); skipped (77) where sshd is missing.
+if(TARGET pda_libssh2 AND OpenSSL_FOUND)
+    add_test(NAME ssh.sshd COMMAND ${PDA_ROOT}/tests/ssh/sshd_test.sh $<TARGET_FILE:pda-sim>)
+    set_tests_properties(ssh.sshd PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240)
 endif()

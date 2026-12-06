@@ -25,7 +25,7 @@
  * never set, every certificate looks "not valid yet" (HAL_NET_E_CERT_DATE), and Mail says
  * to set the clock.
  *
- * Memory: the buffers (20 KB a connection) and mbedTLS's heap (a 160 KB pool) are in PSRAM;
+ * Memory: the buffers (20 KB a connection) and mbedTLS's heap (a 320 KB pool, shared with the Terminal's SSH) are in PSRAM;
  * about 1.5 KB of SRAM for the connection table and the task's stack is FreeRTOS heap.
  * Waiting: the task blocks on a task notification; a 500 ms timeout only while a
  * connection is being made (for its time limit). Nothing polls when idle.
@@ -47,6 +47,7 @@
 #include "mbedtls/platform.h"
 #include "mbedtls/platform_time.h"
 #include "mbedtls/ssl.h"
+#include "mbedtls/threading.h"
 #include "net_tls.h"
 #include "os/evt.h"
 #include "pico/cyw43_arch.h"
@@ -59,7 +60,7 @@
 #define RAW_BYTES       8192 /* received from TCP, not yet read (TLS records or plain) */
 #define RX_BYTES        8192 /* decrypted, for hal_net_read() */
 #define TX_BYTES        4096 /* from hal_net_write(), not yet sent */
-#define POOL_BYTES      (160u * 1024u)
+#define POOL_BYTES      (320u * 1024u)
 #define DNS_MS          15000
 #define CONNECT_MS      20000
 #define HANDSHAKE_MS    30000
@@ -228,14 +229,59 @@ mbedtls_ms_time_t mbedtls_ms_time(void)
     return (mbedtls_ms_time_t)xTaskGetTickCount() * portTICK_PERIOD_MS;
 }
 
+/* mbedTLS's mutexes (MBEDTLS_THREADING_ALT, threading_alt.h): the pool is used by this
+ * task (TLS) and by the UI task (the Terminal's SSH, libssh2). */
+static void mx_init(mbedtls_threading_mutex_t *m)
+{
+    m->m = xSemaphoreCreateMutex();
+    m->ok = m->m != NULL;
+}
+
+static void mx_free(mbedtls_threading_mutex_t *m)
+{
+    if (m->ok)
+        vSemaphoreDelete((SemaphoreHandle_t)m->m);
+    m->ok = 0;
+}
+
+/* A mutex never set up belongs to an object only one task uses: libssh2 makes its RSA
+ * keys without mbedtls_rsa_init(). Only the pool's mutex is really shared. */
+static int mx_lock(mbedtls_threading_mutex_t *m)
+{
+    if (m->ok)
+        xSemaphoreTake((SemaphoreHandle_t)m->m, portMAX_DELAY);
+    return 0;
+}
+
+static int mx_unlock(mbedtls_threading_mutex_t *m)
+{
+    if (m->ok)
+        xSemaphoreGive((SemaphoreHandle_t)m->m);
+    return 0;
+}
+
+/* The pool, the mutexes and the clock: once, on the first hal_net_open (the caller's
+ * task), before any TLS or SSH. */
+static bool s_crypto_ok;
+static bool crypto_init(void)
+{
+    if (s_crypto_ok)
+        return true;
+    if (!psram_ok(s_pool, sizeof(s_pool)))
+        return false;
+    mbedtls_threading_set_alt(mx_init, mx_free, mx_lock, mx_unlock);
+    mbedtls_memory_buffer_alloc_init((unsigned char *)s_pool, sizeof(s_pool));
+    mbedtls_platform_set_time(rtc_time);
+    s_crypto_ok = true;
+    return true;
+}
+
 static bool tls_init(void)
 {
     if (s_tls_ok)
         return true;
-    if (!psram_ok(s_pool, sizeof(s_pool)))
+    if (!crypto_init())
         return false;
-    mbedtls_memory_buffer_alloc_init((unsigned char *)s_pool, sizeof(s_pool));
-    mbedtls_platform_set_time(rtc_time);
     mbedtls_entropy_init(&s_entropy);
     mbedtls_ctr_drbg_init(&s_drbg);
     mbedtls_ssl_config_init(&s_conf);
@@ -725,6 +771,7 @@ static bool start(void)
         LOG_W(TAG, "no PSRAM: no network connections");
         return false;
     }
+    crypto_init();
     s_mx = xSemaphoreCreateMutex();
     for (int i = 0; i < HAL_NET_MAX; i++) {
         uint8_t *b = s_bufs[i];

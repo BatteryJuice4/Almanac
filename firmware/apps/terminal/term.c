@@ -41,6 +41,7 @@ enum {
     CMD_SERIAL,
     CMD_SERIAL_SET,
     CMD_REMOTE,
+    CMD_KEYS,
     CMD_VIEW0,
     CMD_VIEW1,
     CMD_VIEW2,
@@ -88,6 +89,7 @@ static ui_widget_t s_w[] = {
 static const ui_menu_item_t s_conn_items_m[] = {{CMD_LOCAL, "Local", 'L'},
                                                 {CMD_SERIAL, "Serial", 'S'},
                                                 {CMD_REMOTE, "Remote...", 'R'},
+                                                {CMD_KEYS, "SSH Keys...", 0},
                                                 {0, NULL, 0},
                                                 {CMD_SERIAL_SET, "Serial Settings...", 0}};
 static const ui_menu_item_t s_view_items[] = {
@@ -96,7 +98,7 @@ static const ui_menu_item_t s_view_items[] = {
     {CMD_CLEAR, "Clear Screen", 'C'},     {CMD_RESET, "Reset Terminal", 0},
     {CMD_COLORS, "Colors...", 0},         {0, NULL, 0},
     {CMD_ABOUT, "About Terminal", 0}};
-static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 5}, {"View", s_view_items, 9}};
+static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 6}, {"View", s_view_items, 9}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 static ui_form_t s_form = {
@@ -783,6 +785,7 @@ static void term_start(void)
     s_serial_open = false;
     thosts_start();
     tnet_start();
+    tkeys_start();
     /* sized for the smallest cells, so changing the view never allocates */
     ui_rect_t r = term_rect();
     int maxc = r.w / 3, maxr = r.h / 8, sb = SB_LINES;
@@ -853,6 +856,10 @@ static void term_handle(const evt_t *e)
         thosts_handle(e);
         return;
     }
+    if (tkeys_showing()) {
+        tkeys_handle(e);
+        return;
+    }
     if (s_shown == &s_set_form) {
         settings_handle(e);
         return;
@@ -890,6 +897,7 @@ static void term_handle(const evt_t *e)
             set_conn(CONN_SERIAL, true);
             break;
         case CMD_REMOTE: thosts_open(); break;
+        case CMD_KEYS: tkeys_open(); break;
         case CMD_SERIAL_SET:
             open_settings();
             break;

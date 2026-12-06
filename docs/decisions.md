@@ -1572,3 +1572,13 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   in `/flash/term.json`, not on the card; no passwords saved. A one-time warning that
   Telnet is unencrypted ("Connect anyway?"), remembered in the same file. Terminal type
   `VT100`, window size sent (NAWS).
+- SSH (2026-12-05), libssh2 1.11.1 on mbedTLS:
+  - Questions (trust a host key, user, password, passphrase) are asked in the terminal,
+    like OpenSSH, not in dialogs. Host keys go in `/flash/ssh/known_hosts`
+    (`host port SHA256:...`); a changed key gets a warning and has to be trusted again.
+  - Keys go in `/flash/ssh/keys/NAME` + `NAME.pub`. New keys are ECDSA P-256 made on the
+    device, with the public half also written to the card (`PDA/ssh/NAME.pub`). Imports
+    come from the card's `PDA/ssh/`, which the device then offers to clear.
+  - No Ed25519 keys and no curve25519: libssh2's mbedTLS back end lacks them.
+  - The mbedTLS pool is shared with Mail, so it grew to 320 KB of PSRAM and is now
+    mutex-locked (`MBEDTLS_THREADING_ALT`).

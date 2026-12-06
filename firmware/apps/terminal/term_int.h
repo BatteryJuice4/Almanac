@@ -54,5 +54,25 @@ void tnet_event(const evt_t *e);     /* EVT_NET */
 void tnet_resize(int cols, int rows);
 void tnet_close(void);
 void tnet_reply(const char *s, int n); /* the emulator's answers (DSR, DA) */
+void tnet_end(const char *why);        /* the session is over: closes, says why */
+
+/* ---- term_ssh.c: the SSH part of a session (libssh2) ---- */
+bool tssh_available(void);           /* false in a build without libssh2 */
+void tssh_start(void);               /* app start */
+int tssh_begin(int h, const term_host_t *host); /* the connection opened */
+void tssh_pump(void);                /* EVT_NET: one more step */
+void tssh_send(const char *s, int n);
+void tssh_resize(int cols, int rows);
+void tssh_end(void);                 /* frees the session (the caller closes) */
+/* A new ECDSA P-256 key: the private key as PEM, the public one as OpenSSH's line. */
+int tssh_keygen(const char *comment, char *priv, int priv_cap, char *pub, int pub_cap);
+
+/* ---- term_keys.c: SSH keys in /flash/ssh/keys ---- */
+#define TK_MAX 8
+int tkeys_list(char names[][24], int max); /* the keys' names, sorted */
+void tkeys_start(void);                    /* app start */
+void tkeys_open(void);                     /* the SSH Keys form */
+bool tkeys_showing(void);
+void tkeys_handle(const evt_t *e);
 
 #endif

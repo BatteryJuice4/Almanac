@@ -244,6 +244,7 @@ enum {
     ID_E_HOST,
     ID_E_PORT,
     ID_E_USER,
+    ID_E_KEY,
     ID_E_OK,
     ID_E_CANCEL,
     ID_E_DELETE,
@@ -256,6 +257,9 @@ static ui_field_t e_port_f = {e_port, sizeof(e_port), 0, 0, 0, false, true, 0};
 static ui_field_t e_user_f = {e_user, sizeof(e_user), 0, 0, 0, false, true, 0};
 static const char *const s_type_items[] = {"Telnet", "SSH"};
 static ui_list_t s_type_list = {s_type_items, 2, 0, 0, NULL};
+static char s_key_names[TK_MAX][24];
+static const char *s_key_items[TK_MAX + 1] = {"None (password)"};
+static ui_list_t s_key_list = {s_key_items, 1, 0, 0, NULL};
 static int s_edit_i; /* -1: new */
 static char e_title[16];
 
@@ -275,24 +279,35 @@ static ui_widget_t s_edit_w[] = {
     {ID_E_PORT, UI_FIELD, 0, {72, ER(3), 50, 14}, NULL, NULL, 0, &e_port_f},
     EL(4, "User:"),
     {ID_E_USER, UI_FIELD, 0, {72, ER(4), 164, 14}, NULL, NULL, 0, &e_user_f, UI_A_WIDE},
+    EL(5, "Key:"),
+    {ID_E_KEY, UI_POPUP, 0, {72, ER(5) - 1, 140, 16}, "None (password)", NULL, 0, &s_key_list},
     {ID_E_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_E_CANCEL, UI_BUTTON, 0, {46, 220, 46, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_E_DELETE, UI_BUTTON, 0, {98, 220, 50, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
 };
+
+static int s_note_y;
+static void note_line(void *ctx, const char *start, int len)
+{
+    char t[80];
+    snprintf(t, sizeof(t), "%.*s", len < 79 ? len : 79, start);
+    ui_text_draw(&ui_font_small, 4, s_note_y, t, *(ui_color_t *)ctx);
+    s_note_y += 12;
+}
 
 static void edit_draw(ui_form_t *f)
 {
     (void)f;
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     bool ssh = s_type_list.sel == TH_SSH;
-    static const char *const telnet[] = {"Telnet is not encrypted: anything you type,",
-                                         "passwords too, can be read on the way.",
-                                         "User is not used."};
-    static const char *const ssh_l[] = {"SSH is encrypted. The password is asked",
-                                        "each time and never saved. Leave User",
-                                        "empty to be asked for it too."};
-    for (int i = 0; i < 3; i++)
-        ui_text_draw(&ui_font_small, 4, ER(5) + 6 + i * 12, ssh ? ssh_l[i] : telnet[i], c);
+    s_note_y = (ssh ? ER(6) : ER(5)) + 6;
+    ui_text_wrap(&ui_font_small,
+                 ssh ? "SSH is encrypted. Without a key the password is asked each time and "
+                       "never saved; leave User empty to be asked for it too. Keys: "
+                       "Connection > SSH Keys."
+                     : "Telnet is not encrypted: anything you type, passwords too, can be read "
+                       "on the way. User and Key are for SSH.",
+                 ui_fb_width() - 8, note_line, &c);
 }
 
 static ui_form_t s_edit_form = {
@@ -311,10 +326,18 @@ static void field_load(ui_field_t *f, const char *text)
     f->top = 0;
 }
 
+static void set_key(int k)
+{
+    s_key_list.sel = (int16_t)k;
+    ui_form_get(&s_edit_form, ID_E_KEY)->text = s_key_items[k];
+}
+
 static void set_type(int t)
 {
     s_type_list.sel = (int16_t)t;
     ui_form_get(&s_edit_form, ID_E_TYPE)->text = s_type_items[t];
+    ui_form_show(&s_edit_form, ID_E_KEY, t == TH_SSH);
+    ui_form_show(&s_edit_form, ID_E_LABELS + 5, t == TH_SSH);
 }
 
 static void edit_open(int i)
@@ -328,6 +351,14 @@ static void edit_open(int i)
     snprintf(e_port, sizeof(e_port), "%u", h->port);
     field_load(&e_port_f, e_port);
     field_load(&e_user_f, h->user);
+    int nk = tkeys_list(s_key_names, TK_MAX), k = 0;
+    for (int j = 0; j < nk; j++) {
+        s_key_items[j + 1] = s_key_names[j];
+        if (!strcmp(s_key_names[j], h->key))
+            k = j + 1;
+    }
+    s_key_list.count = (int16_t)(nk + 1);
+    set_key(k);
     set_type(h->type);
     ui_form_show(&s_edit_form, ID_E_DELETE, i >= 0);
     s_edit_form.focus = 0;
@@ -373,6 +404,8 @@ static void edit_ok(void)
     snprintf(h.user, sizeof(h.user), "%s", e_user);
     h.port = (uint16_t)port;
     h.type = (uint8_t)s_type_list.sel;
+    snprintf(h.key, sizeof(h.key), "%s",
+             h.type == TH_SSH && s_key_list.sel > 0 ? s_key_items[s_key_list.sel] : "");
     int at = s_edit_i;
     if (!s_hosts)
         return;
@@ -441,6 +474,12 @@ static void edit_handle(const evt_t *e)
 {
     if (ui_form_handle(&s_edit_form, e))
         return;
+    if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_E_KEY) {
+        if (e->ctl.value >= 0)
+            set_key(e->ctl.value);
+        ui_form_draw(&s_edit_form);
+        return;
+    }
     if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_E_TYPE && e->ctl.value >= 0) {
         int t = e->ctl.value;
         /* the usual port for the type, unless one was chosen */

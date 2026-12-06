@@ -134,6 +134,7 @@ of earlier input.
 | (none: always on) | Connections to `bbs.test` port 23 reach the simulator's Telnet bulletin board (`sim/telnet_fake.c`: any login and password; `who`, `colors`, `quit`) |
 | `serial send WORDS...` | The device on the Maker module's serial port sends text (words joined by spaces; `\e` escape, `\s` space, `\r`, `\n`, `\t`, `\xHH`), e.g. escape sequences for the Terminal |
 | `term has\|lacks WORDS...` | Fails unless the Terminal's screen shows (or does not show) the words, joined by single spaces, on one row |
+| `term await WORDS...` | Waits up to 20 s of **real** time until the Terminal shows the words (for real servers, e.g. `tests/ssh/sshd_test.sh`); fails if they never come |
 | `env temp\|humidity\|pressure\|co2 VALUE` | What the simulated Environment Sensor measures (°C, %, hPa, ppm; default 21.5, 45, 1013.2, 650) |
 | `exp remove` / `exp int` | Take the module out / it pulls EXP_INT |
 | `exp state none\|unknown\|ready` / `exp power on\|off` | Fail unless the module is in that state / EXP_3V3 is on or off |

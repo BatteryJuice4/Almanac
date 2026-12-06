@@ -1,6 +1,6 @@
 /*
  * term_net.c — the Terminal's remote sessions over Wi-Fi (docs/terminal.md): Telnet
- * (os/telnet.c) on hal_net_*. SSH joins here in step 3.
+ * (os/telnet.c) on hal_net_*, and the connection for SSH (term_ssh.c).
  *
  * One session at a time. When it ends, Enter connects to the same host again.
  */
@@ -49,8 +49,9 @@ static void tn_send(void *ctx, const void *d, int n)
     write_raw(d, n);
 }
 
-static void end(const char *why)
+void tnet_end(const char *why)
 {
+    tssh_end();
     if (s_h >= 0)
         hal_net_close(s_h);
     s_h = -1;
@@ -64,6 +65,7 @@ static void end(const char *why)
 
 void tnet_start(void)
 {
+    tssh_start();
     s_pending = os_app_alloc(PENDING_MAX);
     s_pending_n = 0;
     s_h = -1;
@@ -77,8 +79,8 @@ void tnet_connect(const term_host_t *h)
     s_host = *h;
     s_have_host = true;
     term_remote_title(h->name[0] ? h->name : h->host);
-    if (h->type == TH_SSH) {
-        term_say("[SSH is not ready yet.]");
+    if (h->type == TH_SSH && !tssh_available()) {
+        term_say("[SSH is not in this build.]");
         term_flush();
         return;
     }
@@ -92,7 +94,7 @@ void tnet_connect(const term_host_t *h)
     if (s_h < 0) {
         snprintf(t, sizeof(t), "Could not connect: %s", mail_net_error_text(s_h));
         s_h = -1;
-        end(t);
+        tnet_end(t);
         return;
     }
     snprintf(t, sizeof(t), "[Connecting to %s, port %u...]", h->host, h->port);
@@ -107,6 +109,7 @@ bool tnet_active(void)
 
 void tnet_close(void)
 {
+    tssh_end();
     if (s_h >= 0)
         hal_net_close(s_h);
     s_h = -1;
@@ -133,20 +136,29 @@ void tnet_event(const evt_t *e)
     case HAL_NET_EV_OPEN:
         if (e->ctl.value != HAL_NET_OK) {
             snprintf(t, sizeof(t), "Could not connect: %s", mail_net_error_text(e->ctl.value));
-            end(t);
+            tnet_end(t);
             return;
         }
         s_open = true;
+        if (s_host.type == TH_SSH) {
+            if (tssh_begin(s_h, &s_host) < 0)
+                tnet_end("SSH could not start (out of memory)");
+            return;
+        }
         term_say("[Connected.]");
         telnet_init(&s_tn, "VT100", term_cols(), term_rows(), tn_send, NULL);
         receive(); /* anything that came with the connection */
         break;
     case HAL_NET_EV_DATA:
-        if (s_open) /* else it waits for the OPEN event */
+        if (s_open && s_host.type == TH_SSH)
+            tssh_pump();
+        else if (s_open) /* else it waits for the OPEN event */
             receive();
         break;
     case HAL_NET_EV_SENT:
-        if (s_pending_n) { /* send what waited, in place */
+        if (s_host.type == TH_SSH)
+            tssh_pump();
+        else if (s_pending_n) { /* send what waited, in place */
             int w = hal_net_write(s_h, s_pending, s_pending_n);
             if (w > 0) {
                 memmove(s_pending, s_pending + w, (size_t)(s_pending_n - w));
@@ -155,9 +167,13 @@ void tnet_event(const evt_t *e)
         }
         break;
     case HAL_NET_EV_CLOSED:
-        if (s_open)
+        if (s_open && s_host.type == TH_SSH)
+            tssh_pump(); /* what came before the end; the session may end itself */
+        else if (s_open)
             receive();
-        end(e->ctl.value ? mail_net_error_text(e->ctl.value) : "The connection was closed");
+        if (s_h < 0)
+            return;
+        tnet_end(e->ctl.value ? mail_net_error_text(e->ctl.value) : "The connection was closed");
         return;
     default: break;
     }
@@ -173,6 +189,10 @@ void tnet_send(const char *s, int n)
     }
     if (!s_open)
         return;
+    if (s_host.type == TH_SSH) {
+        tssh_send(s, n);
+        return;
+    }
     uint8_t out[64];
     while (n > 0) {
         int k = n > 32 ? 32 : n;
@@ -195,7 +215,9 @@ void tnet_send(const char *s, int n)
 
 void tnet_reply(const char *s, int n)
 {
-    if (s_open) {
+    if (s_open && s_host.type == TH_SSH) {
+        tssh_send(s, n);
+    } else if (s_open) {
         uint8_t out[64];
         if (n > 32)
             n = 32;
@@ -205,6 +227,8 @@ void tnet_reply(const char *s, int n)
 
 void tnet_resize(int cols, int rows)
 {
-    if (s_open)
+    if (s_open && s_host.type == TH_SSH)
+        tssh_resize(cols, rows);
+    else if (s_open)
         telnet_resize(&s_tn, cols, rows);
 }

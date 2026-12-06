@@ -5,7 +5,8 @@
  * TLS 1.2, client only, certificates always checked (roots found through
  * MBEDTLS_X509_TRUSTED_CERTIFICATE_CALLBACK). Key exchange ECDHE (RSA or ECDSA
  * certificates) with AES-GCM or ChaCha20-Poly1305: what mail providers offer, and nothing
- * weaker. Memory comes from a pool in PSRAM (MBEDTLS_MEMORY_BUFFER_ALLOC_C). Randomness:
+ * weaker. Memory comes from a pool in PSRAM (MBEDTLS_MEMORY_BUFFER_ALLOC_C), locked with
+ * mutexes because the Terminal's SSH (libssh2, the UI task) uses mbedTLS too. Randomness:
  * the RP2350's TRNG (pico_mbedtls.c's mbedtls_hardware_poll). Time: the RTC
  * (mbedtls_platform_set_time()), to check certificates' dates.
  *
@@ -28,6 +29,8 @@
 #define MBEDTLS_ENTROPY_HARDWARE_ALT
 #define MBEDTLS_DEPRECATED_REMOVED
 #define MBEDTLS_ERROR_C
+#define MBEDTLS_THREADING_C   /* the pool is shared by the net and UI tasks (SSH) */
+#define MBEDTLS_THREADING_ALT /* threading_alt.h */
 
 /* Randomness */
 #define MBEDTLS_ENTROPY_C
@@ -48,6 +51,7 @@
 #define MBEDTLS_POLY1305_C
 #define MBEDTLS_CHACHAPOLY_C
 #define MBEDTLS_CIPHER_C
+#define MBEDTLS_CIPHER_MODE_CTR /* SSH: aes-ctr (libssh2) */
 
 /* Public keys */
 #define MBEDTLS_BIGNUM_C
@@ -62,6 +66,10 @@
 #define MBEDTLS_OID_C
 #define MBEDTLS_PK_C
 #define MBEDTLS_PK_PARSE_C
+#define MBEDTLS_PEM_PARSE_C /* SSH keys (libssh2) */
+#define MBEDTLS_BASE64_C
+#define MBEDTLS_PK_WRITE_C  /* SSH keys made on the device (term_ssh.c) */
+#define MBEDTLS_PEM_WRITE_C
 #define MBEDTLS_ECP_DP_SECP256R1_ENABLED
 #define MBEDTLS_ECP_DP_SECP384R1_ENABLED
 #define MBEDTLS_ECP_DP_SECP521R1_ENABLED

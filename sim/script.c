@@ -164,6 +164,17 @@ int script_failures(void)
     return s_failures;
 }
 
+/* "term await": waiting in real time for a real server (an SSH test against sshd). */
+static char s_await[200];
+static uint64_t s_await_until; /* CLOCK_MONOTONIC ms */
+
+static uint64_t real_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
+}
+
 static void fail(const char *fmt, const char *a)
 {
     fprintf(stderr, "%s:%d: ", s_path, s_line_no);
@@ -1400,6 +1411,16 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         sim_serial_send(b, n);
         return SCRIPT_POSTED;
     }
+    if (strcmp(cmd, "term") == 0 && argc >= 3 && !strcmp(argv[1], "await")) {
+        /* Up to 20 s of real time until the words show: for real servers. */
+        int k = 0;
+        for (int i = 2; i < argc; i++)
+            k += snprintf(s_await + k, sizeof(s_await) - (size_t)k, "%s%s", i > 2 ? " " : "",
+                          argv[i]);
+        s_await_until = real_ms() + 20000;
+        *wait_ms = 1;
+        return SCRIPT_WAIT;
+    }
     if (strcmp(cmd, "term") == 0 && argc >= 3 &&
         (!strcmp(argv[1], "has") || !strcmp(argv[1], "lacks"))) {
         /* The Terminal's screen shows (or not) the words, joined by spaces, on a row. */
@@ -1617,6 +1638,18 @@ script_result_t script_command(const char *text, uint32_t *wait_ms)
 
 script_result_t script_step(uint32_t *wait_ms)
 {
+    if (s_await[0]) {
+        if (term_screen_has(s_await)) {
+            s_await[0] = 0;
+        } else if (real_ms() > s_await_until) {
+            fail("term await: no \"%s\" on the screen after 20 s", s_await);
+            s_await[0] = 0;
+        } else {
+            usleep(10 * 1000); /* the network thread posts its events meanwhile */
+            *wait_ms = 10;
+            return SCRIPT_WAIT;
+        }
+    }
     if (s_write_pos >= 0) {
         script_result_t r = write_next();
         if (r != SCRIPT_CONTINUE) {

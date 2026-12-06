@@ -114,6 +114,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_shell.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_hosts.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_net.c
+    ${PDA_FIRMWARE_DIR}/apps/terminal/term_ssh.c
+    ${PDA_FIRMWARE_DIR}/apps/terminal/term_keys.c
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
     ${PDA_FIRMWARE_DIR}/apps/security/security.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch.c

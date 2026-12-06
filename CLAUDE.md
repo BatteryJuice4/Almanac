@@ -348,8 +348,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Step 2, Telnet, done in the simulator 2026-12-05:** `os/telnet.c`
    (`tests/unit/test_telnet.c`), the Hosts list and editor (`term_hosts.c`, hosts in
    `/flash/term.json`), `term_net.c`, the fake BBS `sim/telnet_fake.c` (`bbs.test`),
-   `tests/ui/telnet.txt`. Next: step 3, SSH with **libssh2** (user's choice 2026-12-05,
-   BSD-3-Clause, mbedTLS back end).
+   `tests/ui/telnet.txt`. **Step 3, SSH, done in the simulator 2026-12-05:** libssh2
+   1.11.1 (submodule `third_party/libssh2`, BSD-3, user's choice; mbedTLS back end, our
+   port `firmware/ssh/`), `term_ssh.c` (questions asked in the terminal, host keys in
+   `/flash/ssh/known_hosts`), SSH keys (`term_keys.c`: made on the device or imported from
+   the card), `tests/ui/sshkeys.txt` and `tests/ssh/sshd_test.sh` (a local sshd; ctest
+   `ssh.sshd`). No Ed25519. The mbedTLS pool is 320 KB and mutex-locked (shared with
+   Mail). Untested on hardware. Next: the camera module (item 6).
 6. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
    **next: the camera module + QR codes**, simulator first: a fake camera in the sim

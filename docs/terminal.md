@@ -105,13 +105,55 @@ and Delete. While connected the title bar shows the host's name.
 
 ## SSH (step 3)
 
-Needs an SSH client library (decide with the user before starting; `docs/licensing.md`).
-Candidates: **libssh2** (BSD-3-Clause, has an mbedTLS back end, which the firmware
-already ships for Mail), **Dropbear**'s client (MIT, its own crypto). libssh and wolfSSH
-are LGPL / GPL: no. To check: memory per connection, Ed25519 host and user keys (libssh2's
-mbedTLS back end may lack them), keyboard-interactive login. Host keys remembered on the
-card's first connection (`known_hosts`-style, in `/flash`), passwords and user keys in
-`/flash/term.json`, never on the card.
+**libssh2 1.11.1** (BSD-3-Clause, the user's choice) on the firmware's mbedTLS 3.6, the
+same code on the device and in the simulator (`apps/terminal/term_ssh.c`; build
+`firmware/libssh2.cmake`, port `firmware/ssh/`).
+
+- **No sockets:** libssh2 gets send/recv callbacks over `hal_net_*` and runs
+  non-blocking; every EVT_NET takes the session one step further (handshake, host key,
+  log in, channel, VT100 pty of the screen's size, shell, then data). Its default
+  socket calls and `select()` are renamed to stubs that are never called.
+- **Memory:** libssh2 allocates from mbedTLS's pool (its mbedTLS back end mixes the two
+  allocators, so they must be one), with a small size table for realloc. The pool grew
+  from 160 to 320 KB of PSRAM and is now locked with mutexes (`MBEDTLS_THREADING_ALT`,
+  `board/net/threading_alt.h`), because Mail's TLS runs on the network task and SSH on
+  the UI task. A mutex that was never set up counts as one-user (libssh2 skips
+  `mbedtls_rsa_init()`).
+- **Questions in the terminal**, like OpenSSH's, not dialogs: "Trust it (yes/no)?" for
+  a new host key (shown as `SHA256:...`), a warning and the same question when a saved key
+  changed, `login as:` when the host has no user, `user@host's password:` (not echoed;
+  three tries), and a key's passphrase. Ctrl+C cancels. Host keys:
+  `/flash/ssh/known_hosts`, lines `host port SHA256:base64`.
+- **Logging in:** the host's key first (if the server offers `publickey`), then password,
+  then keyboard-interactive (its hidden questions get the typed password). Passwords are
+  never saved and are wiped after use.
+- **Algorithms** (what the mbedTLS back end has): key exchange ECDH nistp256/384/521 and
+  Diffie-Hellman groups 14/16/18 and group exchange; host keys ECDSA and RSA
+  (rsa-sha2-256/512); ciphers chacha20-poly1305 and AES-CTR. **Not:** Ed25519 keys,
+  curve25519 and post-quantum key exchange (OpenSSH 10 warns about this but accepts it).
+
+### SSH keys
+
+Connection ▸ SSH Keys... (`apps/terminal/term_keys.c`) lists the keys in
+`/flash/ssh/keys/` (`NAME` the private key, `NAME.pub` OpenSSH's public line):
+
+- **New** makes an ECDSA P-256 key on the Almanac (mbedTLS); the private half never
+  leaves it, the public half is also written to the card as `PDA/ssh/NAME.pub` to add
+  to the server's `~/.ssh/authorized_keys`.
+- **Import** copies a key from the card's `PDA/ssh/` (files starting `-----BEGIN`), with
+  its `.pub` if present, then offers to delete the private key from the card. ECDSA keys
+  (PEM or OpenSSH format) need their `.pub` (the back end cannot work out an ECDSA
+  public key); RSA keys must be PEM (`ssh-keygen -p -m PEM -f KEY`).
+- **Delete** removes both files. The host editor's **Key** popup (SSH only) chooses one,
+  saved as the host's `"key"` in `/flash/term.json`.
+
+### Testing
+
+`tests/ui/sshkeys.txt` (screens, no network) and `tests/ssh/sshd_test.sh` (ctest
+`ssh.sshd`): its own OpenSSH server on 127.0.0.1 (key logins only, so it runs as any
+user), a key made on the device and an imported RSA key, logging in with each, the host
+key remembered. Skipped where sshd is missing. Scripts wait for real servers with
+`term await WORDS` (up to 20 s of real time).
 
 ## Status
 
@@ -125,10 +167,16 @@ Step 2 done in the simulator (2026-12-05): `os/telnet.c` (`tests/unit/test_telne
 Untested on hardware and against real servers. A Remote session ends when the app
 closes. Firmware: +10 KB flash, +1.5 KB static SRAM.
 
+Step 3 done in the simulator (2026-12-05): SSH with libssh2 (`term_ssh.c`), SSH keys
+(`term_keys.c`), tested against OpenSSH 10 on this PC. Untested on hardware (speed of
+the key exchange and signing on the RP2350, the pool's use). Firmware: +119 KB flash,
++2.3 KB static SRAM; the PSRAM network pool 160 → 320 KB. Not yet: keepalives (an idle
+session may be dropped by a router), Ed25519.
+
 ## Build order
 
 1. `os/vt.c` + `tests/unit/test_vt.c`; the `term` font; the app with Local and Serial;
    the simulator's fake serial module; `tests/ui/terminal.txt` (mono and colour).
 2. Telnet (`os/telnet.c`, `apps/terminal/term_net.c`) and the host list
    (`term_hosts.c`); tested against a fake Telnet server in the simulator.
-3. SSH, after the library choice.
+3. SSH with libssh2 and SSH keys; tested against a local OpenSSH server.

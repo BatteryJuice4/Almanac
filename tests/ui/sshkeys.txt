@@ -1,0 +1,63 @@
+# themes: both
+# Terminal's SSH keys and SSH hosts (apps/terminal/term_keys.c, term_hosts.c;
+# docs/terminal.md): the SSH Keys screen, making a key on the device (its public half
+# goes on the card), importing one from the card and clearing it from there, and a host
+# using a key. Logging in is tested against a real sshd by tests/ssh/sshd_test.sh.
+settime 2026-12-05T10:30
+putfile /sd/PDA/ssh/work -----BEGIN\sEC\sPRIVATE\sKEY-----\nAAAA\n-----END\sEC\sPRIVATE\sKEY-----\n
+putfile /sd/PDA/ssh/work.pub ecdsa-sha2-nistp256\sAAAA\swork@laptop\n
+app terminal
+wait 50
+key menu
+wait 20
+tap 40 8
+wait 20
+check sshkeys_menu_$THEME
+tap 40 74
+wait 20
+check sshkeys_empty_$THEME
+tap 24 229
+wait 20
+check sshkeys_name_$THEME
+type \n
+wait 50
+check sshkeys_made_$THEME
+tap 42 221
+wait 20
+tap 75 229
+wait 20
+check sshkeys_import_$THEME
+tap 60 208
+wait 20
+check sshkeys_clear_$THEME
+tap 42 221
+wait 20
+check sshkeys_list_$THEME
+tap 190 229
+wait 20
+key menu
+wait 20
+tap 40 8
+wait 20
+tap 40 58
+wait 20
+tap 24 229
+wait 20
+type Work server
+tap 100 42
+wait 20
+tap 90 66
+wait 20
+tap 100 64
+type shell.example.org
+tap 100 104
+type sam
+tap 120 122
+wait 20
+check sshhost_keys_$THEME
+tap 120 162
+wait 20
+check sshhost_edit_$THEME
+tap 20 229
+wait 20
+check sshhost_list_$THEME

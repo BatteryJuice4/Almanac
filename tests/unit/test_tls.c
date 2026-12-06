@@ -21,6 +21,7 @@
 #include "mbedtls/memory_buffer_alloc.h"
 #include "mbedtls/platform.h"
 #include "mbedtls/platform_time.h"
+#include "mbedtls/threading.h"
 #include "mbedtls/x509_crt.h"
 #include "net_tls.h"
 #include "test.h"
@@ -38,6 +39,24 @@ mbedtls_ms_time_t mbedtls_ms_time(void)
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
     return (mbedtls_ms_time_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+/* Mutexes (MBEDTLS_THREADING_ALT): one thread here, so they only need to work. */
+static void mx_init(mbedtls_threading_mutex_t *m)
+{
+    m->ok = 1;
+}
+static void mx_free(mbedtls_threading_mutex_t *m)
+{
+    m->ok = 0;
+}
+static int mx_lock(mbedtls_threading_mutex_t *m)
+{
+    return m->ok ? 0 : MBEDTLS_ERR_THREADING_BAD_INPUT_DATA;
+}
+static int mx_unlock(mbedtls_threading_mutex_t *m)
+{
+    return m->ok ? 0 : MBEDTLS_ERR_THREADING_BAD_INPUT_DATA;
 }
 
 static time_t s_now;
@@ -288,6 +307,7 @@ static void test_handshakes(void)
 int main(void)
 {
     s_now = time(NULL);
+    mbedtls_threading_set_alt(mx_init, mx_free, mx_lock, mx_unlock);
     mbedtls_memory_buffer_alloc_init(s_pool, sizeof(s_pool));
     mbedtls_platform_set_time(fake_time);
     mbedtls_entropy_init(&s_entropy);

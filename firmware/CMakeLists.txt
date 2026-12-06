@@ -76,6 +76,11 @@ add_executable(pda
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
+# The Terminal's SSH: libssh2 on the SDK's mbedTLS (firmware/libssh2.cmake).
+include(${CMAKE_CURRENT_LIST_DIR}/libssh2.cmake)
+target_sources(pda PRIVATE ${PDA_LIBSSH2_SOURCES})
+set_source_files_properties(${PDA_LIBSSH2_SOURCES} PROPERTIES
+    COMPILE_DEFINITIONS "${PDA_LIBSSH2_DEFINITIONS}" COMPILE_OPTIONS "-w")
 
 target_include_directories(pda PRIVATE
     ${PDA_SHARED_INCLUDE_DIRS}
@@ -90,10 +95,12 @@ target_include_directories(pda PRIVATE
     ${PDA_ROOT}/third_party/rv3032-driver/include  # rv3032.h
     ${PDA_ROOT}/third_party/tsc2007-driver/include  # tsc2007.h
     ${PDA_ROOT}/third_party/tca8418-driver/include  # tca8418.h
+    ${PDA_LIBSSH2_INCLUDE_DIRS}                     # libssh2.h, libssh2_config.h
 )
 
 target_compile_definitions(pda PRIVATE
     ${PDA_SHARED_DEFINITIONS}
+    PDA_HAVE_SSH=1       # apps/terminal/term_ssh.c
     PDA_VERSION="${PDA_GIT_VERSION}"
     PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
     PICO_ENABLE_USB_RESET_VIA_VENDOR_INTERFACE=1     # picotool -f can reboot us
