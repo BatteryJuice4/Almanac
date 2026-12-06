@@ -217,6 +217,10 @@ sees it, and the parsers get the same tests (`tests/unit/`) as the files they sh
 
 ### Decisions to make (camera)
 
+**Decided 2026-12-05** (`docs/decisions.md`): design A; JPEG in `PDA/photos/`; the
+`ALMANAC:` header for built-in and installed apps (`docs/qr.md`); app installs by QR
+later; the EEPROM power flag; up to 8 Wi-Fi networks. The questions were:
+
 - Design A (XIAO ESP32S3 Sense) or B (scanner engine)?
 - The `PDA/photos/` folder; JPEG as the photo format (`docs/decisions.md`).
 - The `ALMANAC:` QR header, and whether apps can receive codes (manifest, `pda.h`).

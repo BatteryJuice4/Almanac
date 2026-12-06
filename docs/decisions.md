@@ -672,6 +672,25 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   `f_lseek`, LittleFS `lfs_file_seek`, stdio in the simulator) so pages read from any point.
   The previous page is found by laying out from an earlier line break.
 
+## 2026-12-05 — Camera module decisions (user)
+
+Asked before starting the camera module (`docs/modules.md` §1, "Decisions to make"):
+- **Hardware:** design A, the Seeed XIAO ESP32S3 Sense, decoding QR codes on the module
+  (already the plan, CLAUDE.md).
+- **Photos:** JPEG files in a new card folder `PDA/photos/`, named by date and time
+  (`2026-12-05_103000.jpg`), no subfolders.
+- **QR codes:** standard formats first, plus our own `ALMANAC:` header (version 1) for
+  built-in apps **and installed apps**: an app lists the kinds it takes in its manifest
+  (`"qr": [...]`) and reads the code with `pda_qr_body()` / `pda_qr_field()`, `pda.h`
+  revision 5. Spec: `docs/qr.md`.
+- **Installing apps from a QR code: later**, with the app store (needs the single-file
+  package format and HTTPS downloads); the header's `APP`/`VER`/`SHA256`/`URL` keys are
+  reserved for it.
+- **EEPROM flag approved:** a new flags bit "power only while its app runs"
+  (`docs/expansion.md`); modules without it stay powered while plugged in, as before.
+- **Several Wi-Fi networks approved:** up to 8 remembered in `/flash` (passwords never on
+  the card); the strongest known one is joined.
+
 ## 2026-12-05 — Reader reads EPUB and HTML books
 
 - User's request: a reader for `.txt` and EPUB files "and such". Reader already read `.txt`

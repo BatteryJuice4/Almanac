@@ -358,7 +358,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Reader reads EPUB and HTML books (`docs/reader.md`). Next: the camera module (item 6).
 6. **Expansion modules (user, 2026-12-01), in the order of `docs/modules.md`:**
    ~~environment sensors~~ (**done 2026-12-01** in the simulator: the Air app), then
-   **next: the camera module + QR codes**, simulator first: a fake camera in the sim
+   **next: the camera module + QR codes** (decisions taken 2026-12-05, `docs/decisions.md`;
+   QR spec written: `docs/qr.md`; app installs by QR later), simulator first: a fake camera in the sim
    that shows test pictures and scripted QR codes; a QR decoder (`os/qr.c`, our own or a
    permissive library, `docs/third-party.md`); the `ALMANAC:` QR header and what each kind
    opens (Wi-Fi network, contact, event, memo, app install by link + SHA-256), written
