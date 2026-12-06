@@ -134,6 +134,7 @@ of earlier input.
 | `camera picture NAME` | The simulated camera module's picture: `tests/ui/camera/NAME.png` in the viewfinder (dithered as the module will), `NAME.jpg` the photo Take saves. A new frame is sent when the app asks and when the picture changes (not a steady stream) |
 | `camera code WORDS...` | The module decodes a code with this text (words joined by spaces; `\n` a line break, `\s` a space): sent at once if Scan is on, else when it turns on |
 | `camera fail` / `camera garbage` | The next photo fails (the module's ERROR) / a damaged frame on the UART, which the PDA drops |
+| `camera reboot` | The module restarts by itself: its session is lost and it sends INFO unasked, as it does on every start. (Its EXP_3V3 going off, when Camera stops, also ends the session: the module is powered only while its app runs.) |
 | (none: always on) | Connections to `bbs.test` port 23 reach the simulator's Telnet bulletin board (`sim/telnet_fake.c`: any login and password; `who`, `colors`, `quit`) |
 | `serial send WORDS...` | The device on the Maker module's serial port sends text (words joined by spaces; `\e` escape, `\s` space, `\r`, `\n`, `\t`, `\xHH`), e.g. escape sequences for the Terminal |
 | `term has\|lacks WORDS...` | Fails unless the Terminal's screen shows (or does not show) the words, joined by single spaces, on one row |

@@ -369,10 +369,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `PDA/photos/`) and the **Photos** viewer (`apps/photos`, TJpgDec in
    `third_party/tjpgd`, `os/jpeg.c`); tests `tests/unit/test_{qr,cam_proto,jpeg}.c`,
    `tests/ui/{camera,photos}.txt`. Untested on hardware; the module's firmware is still
-   to write. **Next:** the EEPROM flag "power only while its app runs", then Wi-Fi
+   to write. The Rust SDK has revision 5 too (`pda::qr_body`/`qr_field`, 2026-12-06).
+   The EEPROM flag "power only while its app runs" (bit 4, `EXP_FLAG_APP_POWER`,
+   `exp_app_starting/stopped`; the camera has it) done 2026-12-06. **Next:** Wi-Fi
    remembering several networks (up to 8). Then GPS, then the keyboard sled. Hardware:
-   XIAO ESP32S3 Sense (design A in `docs/modules.md`). The Rust SDK (`../Almanac-Rust`
-   `pda-sys`) still needs revision 5's table entries.
+   XIAO ESP32S3 Sense (design A in `docs/modules.md`).
 7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
    a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
    2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.

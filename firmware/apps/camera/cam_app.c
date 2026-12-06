@@ -173,7 +173,7 @@ static void listener(camera_ev_t ev);
 
 static void module_changed(void)
 {
-    bool ready = exp_state() == EXP_READY && exp_module() &&
+    bool ready = exp_powered() && exp_module() &&
                  exp_module()->product == EXP_PRODUCT_CAMERA;
     if (ready && !s->open) {
         camera_open(s->cam_mem, s->cam_cap, listener);

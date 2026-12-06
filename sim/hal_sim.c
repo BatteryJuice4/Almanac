@@ -721,6 +721,7 @@ void hal_exp_power(bool on)
     s_exp_pwr = on && s_exp_in;
     if (!on) {
         s_exp_uart = false;
+        sim_camera_power_off();
     }
 }
 

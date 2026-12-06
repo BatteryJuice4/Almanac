@@ -7,7 +7,7 @@
 
 int main(void)
 {
-    exp_module_t m = {.flags = EXP_FLAG_UART | EXP_FLAG_OPEN,
+    exp_module_t m = {.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER,
                       .vendor = 0x0001,
                       .product = 0x0001,
                       .revision = 3,
@@ -19,6 +19,7 @@ int main(void)
     exp_build_id(&m, img);
     CHECK(!memcmp(img, "PDAX", 4));
     CHECK_EQ(img[4], 1);
+    CHECK_EQ(img[5], 0x19); /* flags: uart, open, apppower (tools/mkmodid.py's values) */
     CHECK_EQ(img[14] | img[15] << 8 | img[16] << 16, 115200);
 
     exp_module_t r;

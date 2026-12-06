@@ -974,7 +974,7 @@ static script_result_t exp_command(int argc, char **argv)
             snprintf(m.name, sizeof(m.name), "Maker Module");
         } else if (camera) { /* the camera module (camera_fake.c, docs/camera.md) */
             m.product = EXP_PRODUCT_CAMERA;
-            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
             m.baud = 2000000;
             m.max_ma = 300;
             snprintf(m.app, sizeof(m.app), "camera");
@@ -1453,7 +1453,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return exp_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "camera") == 0 && argc >= 2) {
-        /* camera picture NAME | code TEXT | fail | garbage: the simulated camera module
+        /* camera picture NAME | code TEXT | fail | garbage | reboot: the simulated camera module
          * (camera_fake.c). TEXT: words joined by spaces, \\n a line break, \\s a space. */
         if (!strcmp(argv[1], "picture") && argc == 3) {
             if (!sim_camera_picture(argv[2])) {
@@ -1467,6 +1467,8 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             sim_camera_fail_next();
         } else if (!strcmp(argv[1], "garbage") && argc == 2) {
             sim_camera_garbage();
+        } else if (argc == 2 && !strcmp(argv[1], "reboot")) {
+            sim_camera_reboot();
         } else {
             fail("camera: unknown command '%s'", argv[1]);
         }

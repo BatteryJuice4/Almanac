@@ -13,7 +13,7 @@ saves files and acts on decoded text.
 | Field | Value |
 |---|---|
 | vendor / product | 0x0001 / **0x0002** |
-| flags | UART, open its app |
+| flags | UART, open its app, power only while its app runs (bit 4, `docs/expansion.md`) |
 | UART | 2,000,000 baud *(to check on hardware: the connector's signal quality; 921,600 is the fallback)* |
 | app | `camera` |
 | name | "Camera Module" |
@@ -56,7 +56,7 @@ Numbers are little-endian. Strings are UTF-8, length-prefixed by a byte.
 
 | Type | Name | Payload |
 |---|---|---|
-| 0x81 | `INFO` | protocol version u8, sensor (string), firmware (string), largest photo width u16, height u16 |
+| 0x81 | `INFO` | protocol version u8, sensor (string), firmware (string), largest photo width u16, height u16. Sent in answer to `HELLO` **and unasked whenever the module has started** (it is powered only while the Camera app runs, so a `HELLO` sent while it boots may be missed); the PDA then starts the session again |
 | 0x82 | `FRAME` | frame number u16, first row u16, rows u16, width u16, height u16, then the rows: 1 bit per pixel, MSB first, 1 = black, rows padded to whole bytes |
 | 0x83 | `PHOTO_BEGIN` | size u32, width u16, height u16 |
 | 0x84 | `PHOTO_DATA` | offset u32, then up to 990 bytes of the JPEG file |
@@ -100,5 +100,9 @@ another, paced by the `ACK`s, so the viewfinder runs as fast as the PDA draws.
 - Tests: `tests/unit/test_cam_proto.c` (the link, with the fake UART),
   `tests/unit/test_jpeg.c` (decoding, fitting, dithering, truncated and changed files;
   also run under ASan/UBSan), `tests/ui/camera.txt`, `tests/ui/photos.txt`.
-- Not yet: the module's own firmware (XIAO ESP32S3 Sense, design A in `docs/modules.md`),
-  the "power only while its app runs" EEPROM flag (next), and everything on hardware.
+- Power: the module is on only while the Camera app runs (EEPROM flag bit 4,
+  2026-12-05): leaving the app turns it off, opening it powers it up with a fresh session.
+  Test: `tests/ui/camera.txt` (`exp power on|off`, `camera reboot`).
+- Not yet: the module's own firmware (XIAO ESP32S3 Sense, design A in `docs/modules.md`;
+  it must send `INFO` when it starts), its boot time and current measured, and everything
+  on hardware.

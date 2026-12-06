@@ -9,7 +9,10 @@
  * (not a steady stream, so headless tests stay deterministic). Scripts: `exp insert
  * camera`, then `camera picture NAME` (tests/ui/camera/NAME.png in the viewfinder,
  * NAME.jpg as the photo), `camera code TEXT` (decoded as soon as Scan is on),
- * `camera fail` (the next photo fails) and `camera garbage` (a damaged frame).
+ * `camera fail` (the next photo fails), `camera garbage` (a damaged frame) and `camera
+ * reboot` (the module restarts by itself: its session is lost, and it sends INFO unasked,
+ * as it does whenever it starts). Turning EXP_3V3 off ends the session too; the fake starts
+ * at once when powered, so it answers the HELLO that follows.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -277,14 +280,35 @@ static void message(uint8_t type, const uint8_t *p, int len)
     }
 }
 
-void sim_camera_plugged(bool on)
+/* The module's session state, as after a start (the picture and a code waiting in
+ * front of the camera stay). */
+static void reset_session(void)
 {
-    s_on = on;
     s_waiting = false;
     s_job = JOB_NONE;
     s_pw = s_ph = 0;
-    s_scanning = s_code_pending = s_frame_again = false;
+    s_scanning = s_frame_again = false;
     cam_rx_init(&s_rx);
+}
+
+void sim_camera_plugged(bool on)
+{
+    s_on = on;
+    s_code_pending = false;
+    reset_session();
+}
+
+void sim_camera_power_off(void)
+{
+    reset_session();
+}
+
+void sim_camera_reboot(void)
+{
+    if (s_on) {
+        reset_session();
+        send_info();
+    }
 }
 
 bool sim_camera_on(void)

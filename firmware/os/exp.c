@@ -14,6 +14,7 @@
 
 static exp_state_t s_state = EXP_NONE;
 static exp_module_t s_mod;
+static bool s_powered; /* EXP_3V3 on for the ready module */
 static uint8_t s_img[HAL_EXP_ID_SIZE];
 
 static uint16_t rd16(const uint8_t *p)
@@ -100,16 +101,65 @@ static void tell_app(int id)
     evt_post_ctl(EVT_EXP, (unsigned)id, 0);
 }
 
+bool exp_powered(void)
+{
+    return s_state == EXP_READY && s_powered;
+}
+
+static bool its_app(const char *app)
+{
+    return app && s_mod.app[0] && !strcmp(app, s_mod.app);
+}
+
+/* EXP_3V3 and the UART on (the board waits for the rail to settle). */
+static void power_on(void)
+{
+    if (!s_powered) {
+        hal_exp_power(true);
+        s_powered = true;
+    }
+    if ((s_mod.flags & EXP_FLAG_UART) && s_mod.baud && !hal_exp_uart_open(s_mod.baud)) {
+        LOG_W(TAG, "UART at %lu baud did not open", (unsigned long)s_mod.baud);
+    }
+}
+
+static void power_off(void)
+{
+    hal_exp_uart_close();
+    hal_exp_power(false);
+    s_powered = false;
+}
+
+void exp_app_starting(const char *app)
+{
+    if (s_state == EXP_READY && (s_mod.flags & EXP_FLAG_APP_POWER) && its_app(app) &&
+        !s_powered) {
+        LOG_I(TAG, "\"%s\" on for its app", s_mod.name);
+        power_on();
+        tell_app(EXP_EV_READY); /* the app sees it start, after its own start */
+    }
+}
+
+void exp_app_stopped(const char *app)
+{
+    if (s_state == EXP_READY && (s_mod.flags & EXP_FLAG_APP_POWER) && its_app(app) &&
+        s_powered) {
+        LOG_I(TAG, "\"%s\" off until its app runs again", s_mod.name);
+        power_off();
+    }
+}
+
 static void plugged(void)
 {
-    hal_exp_power(true);
+    hal_exp_power(true); /* to read the EEPROM */
+    s_powered = true;
     bool ok = false;
     for (int i = 0; i < TRIES && !ok; i++) {
         ok = hal_exp_read_id(s_img, sizeof(s_img)) == (int)sizeof(s_img) &&
              exp_parse_id(s_img, sizeof(s_img), &s_mod);
     }
     if (!ok) {
-        hal_exp_power(false);
+        power_off();
         s_state = EXP_UNKNOWN;
         LOG_W(TAG, "a module is in, but its ID could not be read");
         ui_alert(UI_ALERT_WARNING, "Expansion",
@@ -121,12 +171,18 @@ static void plugged(void)
     s_state = EXP_READY;
     LOG_I(TAG, "\"%s\" (%04x:%04x rev %u) is in; app \"%s\"", s_mod.name, s_mod.vendor,
           s_mod.product, s_mod.revision, s_mod.app);
-    if ((s_mod.flags & EXP_FLAG_UART) && s_mod.baud && !hal_exp_uart_open(s_mod.baud)) {
-        LOG_W(TAG, "UART at %lu baud did not open", (unsigned long)s_mod.baud);
+    const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
+    const os_app_t *now = os_current_app();
+    /* With EXP_FLAG_APP_POWER it stays on only if its app runs or is about to open. */
+    bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now;
+    if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !(now && its_app(now->name))) {
+        LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
+        power_off();
+    } else {
+        power_on();
     }
     tell_app(EXP_EV_READY);
     if (s_mod.flags & EXP_FLAG_OPEN) {
-        const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
         if (app && app != os_current_app()) {
             os_switch_app(app);
         } else if (!app) {
@@ -141,8 +197,7 @@ static void plugged(void)
 static void unplugged(void)
 {
     exp_state_t was = s_state;
-    hal_exp_uart_close();
-    hal_exp_power(false);
+    power_off();
     s_state = EXP_NONE;
     if (was != EXP_READY) {
         return;
@@ -165,7 +220,7 @@ static const uint8_t s_reserved[] = {0x34, 0x48, 0x50, 0x51};
 
 int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
 {
-    if (s_state != EXP_READY || addr > 0x7F) {
+    if (!exp_powered() || addr > 0x7F) {
         return -1;
     }
     for (unsigned i = 0; i < sizeof(s_reserved); i++) {
@@ -201,7 +256,7 @@ bool exp_handle(const evt_t *e)
     }
     case HAL_EXP_EV_INT:
     case HAL_EXP_EV_UART:
-        return s_state != EXP_READY; /* for the module's app */
+        return !exp_powered(); /* for the module's app */
     default:
         return false; /* EXP_EV_*: for the app */
     }

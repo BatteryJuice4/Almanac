@@ -4,11 +4,14 @@
 # PDA/photos; a failed photo; Scan with scanned codes (os/qr_act.c, docs/qr.md): a Wi-Fi
 # network, a contact into Address, a memo in two parts, a to-do list, an expense, a code
 # for an app that is not installed and then for one that is (pda_qr_body, revision 5),
-# a link; then taking the module out.
+# a link; then taking the module out. The module is powered only while Camera runs
+# (EXP_FLAG_APP_POWER): off in other apps, on again with a fresh session when Camera
+# opens; a module that restarts by itself is set up again.
 settime 2026-12-05T10:15
 camera picture still_life
 exp insert camera                 # opens Camera
 wait 100
+exp power on
 check camera_view_$THEME
 tap 120 207                       # Take
 wait 100
@@ -81,7 +84,12 @@ check camera_openapp_ask_$THEME
 tap 32 220                        # Open: the app reads the code
 wait 200
 check camera_openapp_$THEME
+exp power off                     # another app runs: the module is off
+exp state ready                   # but still known
 app camera
+wait 100
+exp power on
+camera reboot                     # it restarts by itself: Camera sets its session up again
 wait 100
 tap 66 208
 camera garbage                    # a damaged frame on the UART: dropped

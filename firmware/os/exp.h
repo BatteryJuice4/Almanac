@@ -6,6 +6,8 @@
  *   EXP_EV_READY    a module was identified (exp_module() describes it)
  *   EXP_EV_REMOVED  it was unplugged (or failed)
  *   HAL_EXP_EV_INT, HAL_EXP_EV_UART  passed on while a module is ready
+ * A module with EXP_FLAG_APP_POWER is powered only while its app runs: EXP_EV_READY comes
+ * again each time it is powered for the app (the module starts afresh then).
  */
 #ifndef PDA_OS_EXP_H
 #define PDA_OS_EXP_H
@@ -21,6 +23,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_FLAG_SPI  0x02u
 #define EXP_FLAG_INT  0x04u
 #define EXP_FLAG_OPEN 0x08u /* open its app when plugged in */
+#define EXP_FLAG_APP_POWER 0x10u /* power it only while its app runs */
 
 #define EXP_VENDOR_PICO_PDA 0x0001
 #define EXP_VENDOR_TEST     0xFFFF
@@ -53,6 +56,14 @@ typedef enum {
 void exp_init(void); /* at boot: a module may already be in */
 exp_state_t exp_state(void);
 const exp_module_t *exp_module(void); /* NULL unless EXP_READY */
+/* True while EXP_3V3 is on for a ready module (always, unless EXP_FLAG_APP_POWER and its
+ * app is not running). */
+bool exp_powered(void);
+
+/* From the OS: an app is about to start / has stopped (its short name or package id).
+ * They power a module with EXP_FLAG_APP_POWER on and off with its app. */
+void exp_app_starting(const char *app);
+void exp_app_stopped(const char *app);
 
 /* One I2C transaction with a chip on the ready module (hal_exp_i2c). Refuses the PDA's own
  * addresses on the shared bus and the module's ID EEPROM. Returns 0, or < 0. */

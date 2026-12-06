@@ -12,5 +12,7 @@ bool sim_camera_picture(const char *name); /* tests/ui/camera/NAME.png (+ .jpg) 
 void sim_camera_code(const char *text, int len);
 void sim_camera_fail_next(void);
 void sim_camera_garbage(void);
+void sim_camera_power_off(void); /* EXP_3V3 went off: the session is gone */
+void sim_camera_reboot(void);    /* restarts by itself: INFO unasked */
 
 #endif

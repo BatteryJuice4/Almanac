@@ -13,7 +13,7 @@ import struct
 import sys
 import zlib
 
-FLAGS = {"uart": 0x01, "spi": 0x02, "int": 0x04, "open": 0x08}
+FLAGS = {"uart": 0x01, "spi": 0x02, "int": 0x04, "open": 0x08, "apppower": 0x10}
 
 
 def build(vendor, product, rev, ma, baud, flags, app, name):

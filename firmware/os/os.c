@@ -470,6 +470,7 @@ static void run_app(const os_app_t *app)
         ui_silk_reset();
         ui_silk_draw();
     }
+    exp_app_starting(app->name); /* a module powered only while its app runs */
     if (app->start) {
         app->start();
     }
@@ -523,6 +524,7 @@ static void run_app(const os_app_t *app)
     /* Raw readings never outlive the app that asked. */
     os_touch_raw(false);
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
+    exp_app_stopped(app->name);
     if (s_between) { /* os_switch_app_after(): with the old app saved, the new not started */
         void (*between)(void) = s_between;
         s_between = NULL;

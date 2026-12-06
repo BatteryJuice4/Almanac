@@ -37,7 +37,7 @@ Multi-byte numbers are little-endian; strings are UTF-8, NUL-padded.
 |---|---|---|
 | 0 | 4 | magic `PDAX` |
 | 4 | 1 | layout version: 1 |
-| 5 | 1 | flags: bit 0 uses the UART, bit 1 uses SPI, bit 2 uses EXP_INT, bit 3 open its app when plugged in |
+| 5 | 1 | flags: bit 0 uses the UART, bit 1 uses SPI, bit 2 uses EXP_INT, bit 3 open its app when plugged in, bit 4 power it only while its app runs (2026-12-05) |
 | 6 | 2 | vendor id (0x0001 = this project; 0xFFFF = experiments, never shipped) |
 | 8 | 2 | product id (per vendor) |
 | 10 | 1 | hardware revision |
@@ -58,7 +58,7 @@ Known modules (vendor 0x0001):
 | Product | Name | App | UART |
 |---|---|---|---|
 | 0x0001 | Meshtastic Radio | `mesh` | 115200 |
-| 0x0002 | Camera Module | `camera` | 2,000,000 (to check on hardware; 921,600 the fallback): `docs/camera.md` |
+| 0x0002 | Camera Module (flags: UART, open, power only while its app runs) | `camera` | 2,000,000 (to check on hardware; 921,600 the fallback): `docs/camera.md` |
 | 0x0004 | Environment Sensor | `air` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
 | 0x0009 | Maker Module | `terminal` | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`) |
 
@@ -75,3 +75,17 @@ Known modules (vendor 0x0001):
 Modules should hold their state through a PDA sleep: the PDA keeps EXP_3V3 on while a
 ready module is in, so a radio module can go on receiving and wake the PDA through
 EXP_INT. Its sleep current counts against the PDA's battery (`docs/power-log.md`).
+
+**Flag bit 4, "power only while its app runs"** (approved by the user 2026-12-05): for
+modules that are useless with their app closed and costly to keep on, like the camera
+(~300 mA while working, tens of mA idle). The PDA reads the EEPROM as usual, then turns
+EXP_3V3 off again unless the module's app is running or about to open (flag bit 3). Each
+time the app starts, EXP_3V3 and the UART come on and the app gets `EXP_EV_READY` again;
+when the app stops (also when the PDA turns off, which stops the app first) they go off.
+The module is still "ready" while unpowered (`exp_module()` describes it; `exp_powered()`
+says whether it is on), but the PDA does not talk to it: I2C to it is refused, and its
+EXP_INT and UART events are dropped. Such a module starts afresh every time, so it
+**must announce itself when it has started** (the camera sends `INFO` unasked, besides
+answering `HELLO`, `docs/camera.md`) and must not need to keep state between sessions.
+Without the flag a module stays powered while plugged in, as before. `tools/mkmodid.py
+--flags ...,apppower`.
