@@ -18,6 +18,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/crc32.c
     ${PDA_FIRMWARE_DIR}/os/inflate.c
     ${PDA_FIRMWARE_DIR}/os/zip.c
+    ${PDA_FIRMWARE_DIR}/os/qr.c
     ${PDA_FIRMWARE_DIR}/os/dbindex.c
     ${PDA_FIRMWARE_DIR}/os/ndef.c
     ${PDA_FIRMWARE_DIR}/os/nfc_tag.c

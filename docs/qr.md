@@ -46,8 +46,8 @@ Matching is case-insensitive for the prefixes. Every kind also offers **Save as 
 
 `WIFI:T:WPA;S:HomeNet;P:secret;H:false;;` — fields in any order: `T` security (`WPA`,
 `WEP`, `nopass`, `SAE`; missing = open), `S` network name, `P` password, `H` hidden
-(`true`). `\` escapes `;`, `,`, `:`, `"` and `\` in values. A name in double quotes
-that looks like hex is read as written. WEP is refused (the radio does not offer it).
+(`true`). `\` escapes `;`, `,`, `:`, `"` and `\` in values. WEP is refused (the radio
+does not offer it).
 
 ### `MECARD:`
 
