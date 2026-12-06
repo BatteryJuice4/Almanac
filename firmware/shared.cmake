@@ -31,6 +31,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/exp.c
     ${PDA_FIRMWARE_DIR}/os/mesh_proto.c
     ${PDA_FIRMWARE_DIR}/os/mesh.c
+    ${PDA_FIRMWARE_DIR}/os/cam_proto.c
+    ${PDA_FIRMWARE_DIR}/os/camera.c
     ${PDA_FIRMWARE_DIR}/os/find.c
     ${PDA_FIRMWARE_DIR}/os/priv.c
     ${PDA_FIRMWARE_DIR}/os/sha256.c

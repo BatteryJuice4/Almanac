@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include <string.h>
+
 #include "fs_posix.h"
 #include "hal.h"
 #include "ui/fb.h"
@@ -335,17 +337,40 @@ bool hal_exp_uart_open(uint32_t baud)
     return false;
 }
 void hal_exp_uart_close(void) {}
+
+/* The module UART for tests (test_cam_proto.c): what the PDA wrote is kept for
+ * fake_exp_uart_sent(); fake_exp_uart_feed() is what the module sends. */
+static uint8_t s_uart_tx[8192], s_uart_rx[HAL_EXP_UART_RX];
+static int s_uart_tx_n, s_uart_rx_n;
 int hal_exp_uart_write(const uint8_t *data, int len)
 {
-    (void)data;
-    (void)len;
-    return 0;
+    int n = len < (int)sizeof(s_uart_tx) - s_uart_tx_n ? len : (int)sizeof(s_uart_tx) - s_uart_tx_n;
+    memcpy(s_uart_tx + s_uart_tx_n, data, (size_t)n);
+    s_uart_tx_n += n;
+    return n;
 }
 int hal_exp_uart_read(uint8_t *buf, int cap)
 {
-    (void)buf;
-    (void)cap;
-    return 0;
+    int n = s_uart_rx_n < cap ? s_uart_rx_n : cap;
+    memcpy(buf, s_uart_rx, (size_t)n);
+    memmove(s_uart_rx, s_uart_rx + n, (size_t)(s_uart_rx_n - n));
+    s_uart_rx_n -= n;
+    return n;
+}
+int fake_exp_uart_feed(const uint8_t *data, int len)
+{
+    int n = len < HAL_EXP_UART_RX - s_uart_rx_n ? len : HAL_EXP_UART_RX - s_uart_rx_n;
+    memcpy(s_uart_rx + s_uart_rx_n, data, (size_t)n);
+    s_uart_rx_n += n;
+    return n;
+}
+int fake_exp_uart_sent(uint8_t *buf, int cap)
+{
+    int n = s_uart_tx_n < cap ? s_uart_tx_n : cap;
+    memcpy(buf, s_uart_tx, (size_t)n);
+    memmove(s_uart_tx, s_uart_tx + n, (size_t)(s_uart_tx_n - n));
+    s_uart_tx_n -= n;
+    return n;
 }
 int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
 {

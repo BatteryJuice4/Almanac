@@ -1,0 +1,82 @@
+# Camera module
+
+Plug it in and the **Camera** app opens: a viewfinder, photos onto the card, and a Scan
+mode for QR codes (`docs/qr.md`). Plan and hardware: `docs/modules.md` §1 (design A,
+Seeed XIAO ESP32S3 Sense, decided 2026-12-05 in `docs/decisions.md`).
+
+The module does the heavy work: it runs the camera, dithers the viewfinder picture to
+the PDA's screen, compresses photos to JPEG and decodes QR codes. The PDA only draws,
+saves files and acts on decoded text.
+
+## ID EEPROM
+
+| Field | Value |
+|---|---|
+| vendor / product | 0x0001 / **0x0002** |
+| flags | UART, open its app |
+| UART | 2,000,000 baud *(to check on hardware: the connector's signal quality; 921,600 is the fallback)* |
+| app | `camera` |
+| name | "Camera Module" |
+| most current | 300 mA *(to measure)* |
+
+## Link
+
+Frames as the Meshtastic bridge's (`docs/meshtastic.md`), with a larger payload:
+
+| Byte | Field |
+|---|---|
+| 0 | sync `0xAA` |
+| 1–2 | length of the type, sequence and payload (payload + 2), little-endian; payload ≤ **1000** bytes |
+| 3 | message type |
+| 4 | sequence number |
+| 5… | payload |
+| last 2 | CRC-16/CCITT-FALSE of bytes 1 to the end of the payload |
+
+**Flow control.** The PDA's UART buffers only 1 KB between reads (`HAL_EXP_UART_RX`), so
+the module **never has more than one message unanswered**: after each message it waits
+for `ACK` with the same sequence number before sending the next. With no `ACK` within
+500 ms it sends the same message again (same sequence number; the PDA acknowledges a
+repeat without using it twice). The PDA's own messages are small and need no `ACK`.
+At 2 Mbaud this still moves about 150 KB/s: a 240 × 180 viewfinder frame (5.4 KB) in about
+40 ms, a 100 KB photo in under a second.
+
+Numbers are little-endian. Strings are UTF-8, length-prefixed by a byte.
+
+### PDA → module
+
+| Type | Name | Payload |
+|---|---|---|
+| 0x01 | `HELLO` | protocol version (1) |
+| 0x02 | `PREVIEW` | width u16, height u16, format u8 (1 = 1 bit per pixel, dithered; 0 = stop) |
+| 0x03 | `CAPTURE` | width u16, height u16, JPEG quality u8 (1–100) |
+| 0x04 | `SCAN` | 1 = decode codes in the viewfinder picture, 0 = stop |
+| 0x05 | `ACK` | the sequence number answered |
+
+### Module → PDA
+
+| Type | Name | Payload |
+|---|---|---|
+| 0x81 | `INFO` | protocol version u8, sensor (string), firmware (string), largest photo width u16, height u16 |
+| 0x82 | `FRAME` | frame number u16, first row u16, rows u16, width u16, height u16, then the rows: 1 bit per pixel, MSB first, 1 = black, rows padded to whole bytes |
+| 0x83 | `PHOTO_BEGIN` | size u32, width u16, height u16 |
+| 0x84 | `PHOTO_DATA` | offset u32, then up to 990 bytes of the JPEG file |
+| 0x85 | `PHOTO_END` | CRC-32 (as zlib) of the whole file |
+| 0x86 | `CODE` | symbology u8 (1 = QR, 2 = EAN-13, 3 = Code 128), flags u8 (bit 0: more follows), then a piece of the text; pieces join until one without "more" (≤ 4,096 bytes) |
+| 0xFF | `ERROR` | code u8 (1 camera failed, 2 photo failed, 3 bad request), message (string) |
+
+A frame is split over as many `FRAME` messages as it needs; it is complete when
+`first row + rows = height`. While `PREVIEW` is on the module sends frames one after
+another, paced by the `ACK`s, so the viewfinder runs as fast as the PDA draws.
+`CAPTURE` pauses the viewfinder until `PHOTO_END` (or `ERROR`).
+
+## The PDA side
+
+- `os/cam_proto.c`: frames and payloads (shared with the simulated module;
+  `tests/unit/test_cam_proto.c`).
+- `os/camera.c`: the session: `HELLO`, the viewfinder buffer, a photo streamed straight
+  into its file (power-safe writer, CRC checked before the file is kept), joined codes.
+- `apps/camera`: the app. Photos go to `PDA/photos/YYYY-MM-DD_HHMMSS.jpg` (decided
+  2026-12-05).
+- The simulator's module (`sim/camera_fake.c`): `exp insert camera`, then `camera picture
+  NAME` shows `tests/ui/camera/NAME.png` in the viewfinder and sends `NAME.jpg` as the
+  photo; `camera code TEXT` is decoded the next time Scan looks.
