@@ -887,14 +887,16 @@ const hal_ir_code_t *sim_ir_last_sent(int *sends)
 
 typedef struct {
     hal_wifi_net_t net;
-    const char *password; /* NULL = open */
+    char password[HAL_WIFI_PASS_MAX + 1]; /* "" = open (net.secure false) */
+    bool hidden;                          /* `wifi hide`: this one is out of range */
 } sim_net_t;
 
-static const sim_net_t s_sim_nets[] = {
-    {{"HomeNet", -48, true}, "secret123"},
-    {{"CoffeeShop", -67, false}, NULL},
-    {{"Neighbor 5G", -81, true}, "nope"},
+static sim_net_t s_sim_nets[] = { /* strongest first, as a scan lists them */
+    {{"HomeNet", -48, true}, "secret123", false},
+    {{"CoffeeShop", -67, false}, "", false},
+    {{"Neighbor 5G", -81, true}, "nope", false},
 };
+static hal_wifi_net_t s_wifi_seen[HAL_WIFI_SCAN_MAX]; /* the last scan */
 #define SIM_NETS ((int)(sizeof(s_sim_nets) / sizeof(s_sim_nets[0])))
 
 static int s_wifi_state = HAL_WIFI_OFF;
@@ -951,7 +953,12 @@ void hal_wifi_scan(void)
     }
     int back = s_wifi_state;
     wifi_set(HAL_WIFI_SCANNING);
-    s_wifi_found = s_wifi_in_range ? SIM_NETS : 0;
+    s_wifi_found = 0;
+    for (int i = 0; i < SIM_NETS && s_wifi_in_range; i++) {
+        if (!s_sim_nets[i].hidden) {
+            s_wifi_seen[s_wifi_found++] = s_sim_nets[i].net;
+        }
+    }
     wifi_set(back);
     wifi_post(HAL_WIFI_EV_SCAN, s_wifi_found);
 }
@@ -960,7 +967,7 @@ int hal_wifi_networks(hal_wifi_net_t *out, int cap)
 {
     int n = s_wifi_found < cap ? s_wifi_found : cap;
     for (int i = 0; i < n; i++) {
-        out[i] = s_sim_nets[i].net;
+        out[i] = s_wifi_seen[i];
     }
     return n;
 }
@@ -976,9 +983,9 @@ void hal_wifi_connect(const char *ssid, const char *password)
     int rc = HAL_WIFI_E_NOT_FOUND;
     for (int i = 0; i < SIM_NETS && s_wifi_in_range; i++) {
         const sim_net_t *n = &s_sim_nets[i];
-        if (strcmp(n->net.ssid, ssid) == 0) {
-            bool ok = n->password ? strcmp(n->password, password ? password : "") == 0
-                                  : !password || !password[0];
+        if (strcmp(n->net.ssid, ssid) == 0 && !n->hidden) {
+            bool ok = n->net.secure ? strcmp(n->password, password ? password : "") == 0
+                                    : !password || !password[0];
             rc = ok ? HAL_WIFI_OK : HAL_WIFI_E_AUTH;
         }
     }
@@ -1054,6 +1061,31 @@ void sim_wifi_set_range(bool in_range)
         LOG_I("wifi", "rejoining %s", ssid);
         hal_wifi_connect(ssid, s_wifi_lost_pass);
     }
+}
+
+/* `wifi hide|show SSID`: one network goes out of / comes into range (a connection to it
+ * drops). `wifi rekey SSID PASSWORD`: its password changes, as if the router's was. */
+bool sim_wifi_network(const char *ssid, int hidden, const char *password)
+{
+    for (int i = 0; i < SIM_NETS; i++) {
+        sim_net_t *n = &s_sim_nets[i];
+        if (strcmp(n->net.ssid, ssid)) {
+            continue;
+        }
+        if (hidden >= 0) {
+            n->hidden = hidden != 0;
+            if (n->hidden && s_wifi_state == HAL_WIFI_CONNECTED && !strcmp(s_wifi_ssid, ssid)) {
+                LOG_I("wifi", "connection to %s lost", ssid);
+                s_wifi_ssid[0] = '\0';
+                wifi_set(HAL_WIFI_READY);
+            }
+        }
+        if (password) {
+            snprintf(n->password, sizeof(n->password), "%s", password);
+        }
+        return true;
+    }
+    return false;
 }
 
 /* ---- Bluetooth (simulated) --------------------------------------------------------------

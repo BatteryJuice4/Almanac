@@ -97,6 +97,9 @@ void sim_battery_mv(int mv);
 const hal_ir_code_t *sim_ir_last_sent(int *sends);
 /* Wi-Fi: whether the made-up networks are in range (default yes). */
 void sim_wifi_set_range(bool in_range);
+/* One simulated network: hidden 1/0 (-1 unchanged), a new password (NULL unchanged).
+ * False if there is no such network. */
+bool sim_wifi_network(const char *ssid, int hidden, const char *password);
 void sim_wifi_reset(void); /* restart: the radio starts unpowered */
 void sim_wifi_sleep(void); /* deep sleep: radios off (Wi-Fi and Bluetooth), choices kept */
 void sim_bt_peer(bool near, bool busy);            /* the simulated other Almanac */

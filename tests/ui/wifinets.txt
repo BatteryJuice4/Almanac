@@ -1,0 +1,55 @@
+# themes: both
+# Remembered Wi-Fi networks (os/net.c; up to 8 in /flash/wifi.json, never on the card):
+# each network joined is remembered, the latest first; when the radio comes up the
+# strongest one in range is joined, and if it refuses (its password was changed) the next
+# one; Wi-Fi > Remembered Networks... lists them and forgets one, which also leaves it.
+wifi join HomeNet secret123
+wait 50
+wifi joined HomeNet
+wifi join CoffeeShop                  # open
+wait 50
+wifi joined CoffeeShop
+app wifi
+wait 100
+key menu
+tap 60 27                             # Remembered Networks...
+wait 50
+check wifinets_list_$THEME            # CoffeeShop (the latest), HomeNet
+tap 22 224                            # Done
+reboot                                # the radio comes up: the strongest, HomeNet
+wait 200
+wifi joined HomeNet
+wifi rekey HomeNet changed-on-the-router
+reboot                                # HomeNet refuses: CoffeeShop instead
+wait 200
+wifi joined CoffeeShop
+wifi hide CoffeeShop                  # out of range
+wifi hide HomeNet
+reboot                                # nothing remembered in range
+wait 200
+wifi joined none
+wifi show CoffeeShop
+wifi show HomeNet
+wifi rekey HomeNet secret123
+reboot
+wait 200
+wifi joined HomeNet
+app wifi
+wait 100
+key menu
+tap 60 27
+wait 50
+tap 60 61                             # HomeNet
+check wifinets_select_$THEME
+tap 81 224                            # Forget...
+check wifinets_forget_ask_$THEME
+tap 30 220                            # Forget: leaves it too
+wait 50
+check wifinets_forgotten_$THEME
+wifi joined none
+tap 22 224                            # Done
+wait 50
+check wifinets_after_$THEME           # not connected; CoffeeShop selected (remembered)
+reboot
+wait 200
+wifi joined CoffeeShop                # HomeNet is no longer joined by itself

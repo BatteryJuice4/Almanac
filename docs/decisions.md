@@ -221,7 +221,8 @@ Record of resolved questions. Newest first. Earlier decisions are listed in CLAU
   128 KB Lua arena and the 48 KB app heap.
 - **Security:** WPA/WPA2 (CYW43_AUTH_WPA2_MIXED_PSK) and open networks. WPA3-only networks
   are not supported yet. The remembered network's password is stored in plain text in
-  `/flash/settings.json` (internal flash, not on the card the PC sees). Encrypting it
+  `/flash/settings.json` (internal flash, not on the card the PC sees; since 2026-12-06
+  `/flash/wifi.json`, up to 8 networks, below). Encrypting it
   would need a device key; not done.
 - **Time:** Set Clock asks `pool.ntp.org` over SNTP and sets the RTC (UTC), then re-arms
   alarms. Nothing about the user is sent; the device only makes this request when asked.
@@ -710,6 +711,27 @@ Made while building it (2026-12-05, simulator):
 - **Failed records:** when an app cannot read a scanned record, it says so and nothing is
   added (the spec said "offered as a memo instead"; the confirmation's Memo button
   already does that, so the spec was changed to match).
+
+## 2026-12-06 — Several remembered Wi-Fi networks (approved 2026-12-05)
+
+- **Up to 8 networks in `/flash/wifi.json`** (`{"networks":[{"ssid":...,"pass":...}]}`,
+  most recently joined by the user first; a new file, approved with the camera
+  decisions). Not in the settings store: its strings hold 39 characters and it has 32
+  keys, so a 63-character WPA password never fitted (the single remembered network
+  before had that bug). Passwords stay in plain text on internal flash, never on the
+  card, as before. The settings' old `wifi.ssid` / `wifi.pass` move into the file at the
+  first start and are cleared.
+- **Joining:** when the radio comes up, the **strongest** remembered network in range is
+  joined (the scan lists the strongest first), not the latest; if it refuses (a changed
+  password) or fails, the next strongest is tried.
+- **The order** changes only when the user joins a network (Settings ▸ Wi-Fi, a scanned
+  Wi-Fi code): it goes first, and a ninth network drops the last. Joining by itself does
+  not reorder, so the radio coming up never writes flash.
+- **UI:** Wi-Fi ▸ Remembered Networks... (replaces Forget Network): the list, and
+  Forget... for one (which also leaves it if joined). The password dialog is filled in
+  for any remembered network.
+- The list is read from the file when needed, into the app heap for the moment, so it
+  costs no static RAM in `os/net.c` (the dialog's names: 296 B).
 
 ## 2026-12-05 — Reader reads EPUB and HTML books
 

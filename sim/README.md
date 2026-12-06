@@ -98,7 +98,10 @@ of earlier input.
 | `power source battery\|usb\|pad [charging\|full\|fault]` | Where power comes from: the battery alone, USB, or a wireless charging pad (charging by default, `full`, or `fault`: the charger stopped). USB or the pad arriving wakes the device when it is off |
 | `power battery MV` | The battery's voltage in mV (default 3900, about 70 %; `-1` = unknown). The OS turns it into a percentage (`os/battery.c`) |
 | `sleep` | Deep sleep and wake, as on the device: Wi-Fi and Bluetooth are turned off without changing the user's choices, then the OS restarts (Pstate wakes through `main()`) |
-| `wifi join SSID PASSWORD` | Turn Wi-Fi on and join a simulated network, as Settings ▸ Wi-Fi would (`wifi join HomeNet secret123`) |
+| `wifi join SSID [PASSWORD]` | Turn Wi-Fi on and join a simulated network, as Settings ▸ Wi-Fi would (`wifi join HomeNet secret123`; no password for an open one); it is remembered if it works |
+| `wifi hide SSID` / `wifi show SSID` | One simulated network goes out of / comes back into range (a connection to it drops; nothing rejoins by itself until the radio comes up again) |
+| `wifi rekey SSID PASSWORD` | A simulated network's password changes, as if its router's was |
+| `wifi joined SSID\|none` | Fail unless connected to that network (or to none) |
 | `wifi radio on` / `wifi radio off` | Fail unless the Wi-Fi radio is powered (or not) |
 | `bt away` / `bt near` / `bt busy` | The simulated other Almanac ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
 | `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |

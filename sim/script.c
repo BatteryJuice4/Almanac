@@ -1369,9 +1369,35 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         sim_wifi_set_range(argv[1][0] == 'n'); /* the networks go out of / come into range */
         return SCRIPT_CONTINUE;
     }
-    if (strcmp(cmd, "wifi") == 0 && argc == 4 && strcmp(argv[1], "join") == 0) {
-        net_set_enabled(true); /* wifi join SSID PASSWORD: as Settings > Wi-Fi would */
-        net_connect(argv[2], argv[3]);
+    if (strcmp(cmd, "wifi") == 0 && argc >= 3 &&
+        (!strcmp(argv[1], "hide") || !strcmp(argv[1], "show"))) {
+        static char ssid[64]; /* wifi hide|show SSID (words joined: "Neighbor 5G") */
+        join_words(argv + 2, argc - 2, ssid, sizeof(ssid));
+        if (!sim_wifi_network(ssid, argv[1][0] == 'h', NULL)) {
+            fail("wifi hide|show: no simulated network '%s'", ssid);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "wifi") == 0 && argc == 4 && !strcmp(argv[1], "rekey")) {
+        if (!sim_wifi_network(argv[2], -1, argv[3])) { /* wifi rekey SSID PASSWORD */
+            fail("wifi rekey: no simulated network '%s'", argv[2]);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "wifi") == 0 && argc >= 3 && !strcmp(argv[1], "joined")) {
+        /* wifi joined SSID|none: fail unless connected to that network (or to none) */
+        static char want[64];
+        char now[HAL_WIFI_SSID_MAX + 1] = "";
+        join_words(argv + 2, argc - 2, want, sizeof(want));
+        bool on = hal_wifi_state() == HAL_WIFI_CONNECTED && hal_wifi_ssid(now, sizeof(now));
+        if (strcmp(on ? now : "none", want) != 0) {
+            fail("wifi joined: connected to %s", on ? now : "none");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "wifi") == 0 && (argc == 3 || argc == 4) && strcmp(argv[1], "join") == 0) {
+        net_set_enabled(true); /* wifi join SSID [PASSWORD]: as Settings > Wi-Fi would */
+        net_connect(argv[2], argc == 4 ? argv[3] : "");
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "wifi") == 0 && argc == 3 && strcmp(argv[1], "radio") == 0) {

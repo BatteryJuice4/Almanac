@@ -3,9 +3,10 @@
  *
  * On/Off is the user's choice (os/net.h): it stays as set when this screen is left, and
  * survives restarts. While on, the screen lists the networks around; picking one and
- * Connect joins it (asking for the password of a secured one), and a network joined
- * once is remembered and rejoined by the OS whenever the radio comes up. Set Clock asks
- * an internet time server and sets the RTC.
+ * Connect joins it (asking for the password of a secured one). Networks joined here are
+ * remembered (up to 8, os/net.h), and the OS joins the strongest of them in range
+ * whenever the radio comes up; Wi-Fi ▸ Remembered Networks... lists them and forgets
+ * one. Set Clock asks an internet time server and sets the RTC.
  */
 #include "apps/wifi/wifi.h"
 
@@ -38,7 +39,7 @@ enum {
     ID_CONNECT,
     ID_CLOCK
 };
-enum { CMD_FORGET = 1 };
+enum { CMD_SAVED = 1 };
 
 static hal_wifi_net_t s_nets[HAL_WIFI_SCAN_MAX];
 static const char *s_items[HAL_WIFI_SCAN_MAX];
@@ -66,7 +67,7 @@ static ui_widget_t s_w[] = {
     {ID_CLOCK, UI_BUTTON, 0, {178, 216, 56, 16}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
-static const ui_menu_item_t s_wifi_items[] = {{CMD_FORGET, "Forget Network", 'F'}};
+static const ui_menu_item_t s_wifi_items[] = {{CMD_SAVED, "Remembered Networks...", 'R'}};
 static const ui_menu_t s_menus[] = {{"Wi-Fi", s_wifi_items, 1}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
@@ -253,8 +254,11 @@ static void connect_selected(void)
     snprintf(s_join_ssid, sizeof(s_join_ssid), "%s", n->ssid);
     s_join_pass[0] = '\0';
     if (n->secure) {
-        const char *initial = !strcmp(net_saved_ssid(), n->ssid) ? net_saved_password() : "";
-        if (!ask_password(n->ssid, initial)) {
+        char initial[HAL_WIFI_PASS_MAX + 1] = "";
+        net_saved_password(n->ssid, initial, sizeof(initial));
+        bool ok = ask_password(n->ssid, initial);
+        memset(initial, 0, sizeof(initial));
+        if (!ok) {
             refresh();
             return;
         }
@@ -269,14 +273,26 @@ static void scan_done(void)
 {
     s_count = hal_wifi_networks(s_nets, HAL_WIFI_SCAN_MAX);
     char now[HAL_WIFI_SSID_MAX + 1];
-    const char *pick = hal_wifi_ssid(now, sizeof(now)) ? now : net_saved_ssid();
+    bool on = hal_wifi_ssid(now, sizeof(now));
+    /* Selected: the network we are on, else the strongest remembered one. */
+    size_t mark = os_app_heap_mark();
+    net_saved_t *saved = on ? NULL : os_app_alloc(NET_SAVED_MAX * sizeof(*saved));
+    int n_saved = saved ? net_saved_list(saved, NET_SAVED_MAX) : 0;
     int sel = -1;
     for (int i = 0; i < s_count; i++) {
         s_items[i] = s_nets[i].ssid;
-        if (!strcmp(s_nets[i].ssid, pick)) {
+        bool pick = on && !strcmp(s_nets[i].ssid, now);
+        for (int m = 0; m < n_saved && !pick; m++) {
+            pick = !strcmp(s_nets[i].ssid, saved[m].ssid);
+        }
+        if (pick && sel < 0) {
             sel = i;
         }
     }
+    if (saved) {
+        memset(saved, 0, NET_SAVED_MAX * sizeof(*saved));
+    }
+    os_app_heap_release(mark);
     s_list.count = (int16_t)s_count;
     s_list.top = 0;
     s_list.sel = (int16_t)sel;
@@ -326,17 +342,90 @@ static void time_done(int rc)
     ui_form_draw(&s_form);
 }
 
-static void forget(void)
+/* ---- Remembered networks ------------------------------------------------------------- */
+
+enum { ID_R_TEXT = 1, ID_R_LIST, ID_R_DONE, ID_R_FORGET };
+
+static char s_saved_names[NET_SAVED_MAX][HAL_WIFI_SSID_MAX + 1];
+static const char *s_saved_items[NET_SAVED_MAX];
+static ui_list_t s_saved_list = {.items = s_saved_items, .sel = -1};
+static ui_widget_t s_r_w[] = {
+    {ID_R_TEXT, UI_LABEL, 0, {6, 20, 228, 14}, "Joined by itself when in range:", NULL, 0, NULL,
+     UI_A_WIDE},
+    {ID_R_LIST, UI_LIST, 0, {6, 38, 228, 170}, NULL, NULL, 0, &s_saved_list,
+     UI_A_WIDE | UI_A_TALL},
+    {ID_R_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_R_FORGET, UI_BUTTON, 0, {52, 216, 60, 16}, "Forget...", NULL, 0, NULL, UI_A_BOTTOM},
+};
+static void saved_note(ui_form_t *f);
+static ui_form_t s_r_form = {
+    .title = "Remembered Networks", .widgets = s_r_w, .count = 4, .draw = saved_note};
+
+static void saved_note(ui_form_t *f)
 {
-    const char *saved = net_saved_ssid();
-    if (!saved[0]) {
-        ui_alert(UI_ALERT_INFO, "Forget Network", "No network is remembered.", "OK");
-        return;
+    (void)f;
+    if (s_saved_list.count == 0) {
+        ui_text_draw(&ui_font_std, 12, 44, "No networks are remembered.",
+                     ui_role(UI_ROLE_TEXT));
     }
-    char msg[80];
-    snprintf(msg, sizeof(msg), "Forget %s and its password?", saved);
-    if (ui_alert(UI_ALERT_CONFIRM, "Forget Network", msg, "Forget|Cancel") == 0) {
-        net_forget();
+}
+
+/* The list from os/net.c: names only (the passwords stay in the file). */
+static void saved_load(void)
+{
+    size_t mark = os_app_heap_mark();
+    net_saved_t *list = os_app_alloc(NET_SAVED_MAX * sizeof(*list));
+    int n = list ? net_saved_list(list, NET_SAVED_MAX) : 0;
+    for (int i = 0; i < n; i++) {
+        snprintf(s_saved_names[i], sizeof(s_saved_names[i]), "%s", list[i].ssid);
+        s_saved_items[i] = s_saved_names[i];
+    }
+    if (list) {
+        memset(list, 0, NET_SAVED_MAX * sizeof(*list));
+    }
+    os_app_heap_release(mark);
+    s_saved_list.count = (int16_t)n;
+    s_saved_list.top = 0;
+    if (s_saved_list.sel >= n) {
+        s_saved_list.sel = (int16_t)(n - 1);
+    }
+    s_r_w[3].flags = s_saved_list.sel >= 0 ? 0 : UI_F_DISABLED;
+}
+
+static void saved_dialog(void)
+{
+    s_saved_list.sel = -1;
+    saved_load();
+    s_r_form.track = -1;
+    ui_form_draw(&s_r_form);
+    evt_t e;
+    bool done = false;
+    while (!done && ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&s_r_form);
+        } else if (ui_form_handle(&s_r_form, &e)) {
+            /* tapped */
+        } else if (e.type == EVT_LST_SELECT) {
+            s_r_w[3].flags = 0;
+            ui_form_draw_widget(&s_r_form, ID_R_FORGET);
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == ID_R_DONE) {
+            done = true;
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == ID_R_FORGET &&
+                   s_saved_list.sel >= 0) {
+            char msg[96];
+            const char *name = s_saved_names[s_saved_list.sel];
+            snprintf(msg, sizeof(msg), "Forget %s and its password?", name);
+            if (ui_alert(UI_ALERT_CONFIRM, "Forget Network", msg, "Forget|Cancel") == 0) {
+                net_forget(name);
+                saved_load();
+            }
+            ui_form_draw(&s_r_form);
+        }
+        /* EVT_WIFI meanwhile: the main screen is redrawn when the dialog closes. */
+    }
+    int st = hal_wifi_state();
+    if (st == HAL_WIFI_READY || st == HAL_WIFI_CONNECTED) {
+        scan_done(); /* the selection again: a forgotten network is no longer picked */
     }
     refresh();
 }
@@ -418,8 +507,8 @@ static void wifi_handle(const evt_t *e)
         default:
             break;
         }
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_FORGET) {
-        forget();
+    } else if (e->type == EVT_MENU && e->ctl.id == CMD_SAVED) {
+        saved_dialog();
     }
 }
 

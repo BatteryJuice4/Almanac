@@ -157,7 +157,7 @@ The kind is recognised from the content, so most codes need no extra routing.
 
 | The code starts with | It is | Opens | What happens |
 |---|---|---|---|
-| `WIFI:` (e.g. `WIFI:T:WPA;S:HomeNet;P:secret;;`) | A Wi-Fi network: the standard format phones and routers use | Settings ▸ Wi-Fi | Shows the network name (not the password) and asks "Join HomeNet?"; joining makes it the remembered network |
+| `WIFI:` (e.g. `WIFI:T:WPA;S:HomeNet;P:secret;;`) | A Wi-Fi network: the standard format phones and routers use | Settings ▸ Wi-Fi | Shows the network name (not the password) and asks "Join HomeNet?"; joining remembers it with the others (up to 8) |
 | `BEGIN:VCARD` or `MECARD:` | A contact | Address | Shows the card, "Add to Address?"; stored with the existing `.vcf` code |
 | `BEGIN:VCALENDAR` with a `VEVENT` | An event | Date Book | "Add to Date Book?" |
 | `BEGIN:VCALENDAR` with a `VTODO` | A to-do | To Do | "Add to To Do?" |
