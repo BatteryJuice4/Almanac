@@ -1758,3 +1758,23 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   driving a module. The ID still names the Terminal as the module's app.
 - No change to the pins, the PDA's power design, or any file format of the PDA's own
   data. Firmware: text +2.4 KB, static SRAM +8 B.
+
+## 2026-12-06 — Thermal camera module (user)
+
+- **Sensor: Melexis MLX90640, the 55° version (BAA)** (user's choice over the 16 × 12
+  MLX90641 and the 110° BAB): 32 × 24 pixels, about $50–60.
+- **An RP2350 on the module** (user's choice; a Seeed XIAO RP2350 for now) reads the
+  sensor at up to 1 MHz on its own I2C and calculates the temperatures with Melexis's
+  library (Apache-2.0, module only); the PDA gets finished temperatures over the UART at
+  921,600 baud. Product 0x0007, powered only while its app runs.
+- **The link** (`docs/thermal.md`): the camera link's framing with its own messages; a
+  frame in two parts, **each acknowledged** before the next is sent, so the PDA's 1 KB
+  UART buffer never overflows; a missing ACK gives that frame up after 200 ms.
+- **The Thermal app** is built in (like Camera and GPS): smoothed picture, white-hot
+  dithering in mono, an iron ramp of the panel's colours in colour, hottest / coldest /
+  spot markers, Hold, rate 0.5–8 a second, °C/°F, emissivity.
+- **New card folder `PDA/thermal/`** (a new kind of file the device writes): a picture as
+  `YYYY-MM-DD_HHMMSS.png` (320 × 240, 8-bit indexed, an iron palette; uncompressed deflate
+  blocks, any reader opens it) and `.csv` beside it (24 lines × 32 temperatures, °C, two
+  decimals). Open formats; no change to any existing file. New `os/png_write.c`.
+- No change to `pda.h`, the pins or the PDA's power design.

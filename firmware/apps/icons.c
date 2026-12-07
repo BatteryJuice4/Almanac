@@ -500,3 +500,27 @@ void icon_photos(int x, int y, bool sel)
     ui_fb_hline(x + 6, y + 23, 16, g);
     ui_fill_circle(x + 18, y + 15, 1, s == p ? k : s);
 }
+
+void icon_thermal(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), r = ink(sel, UI_RED), b = ink(sel, UI_BLUE);
+    bool col = ui_theme_is_color() && !sel;
+    /* A thermometer beside a little picture with a hot spot in it. */
+    ui_fb_fill_rect(x + 2, y + 6, 18, 14, p);
+    ui_fb_rect(x + 2, y + 6, 18, 14, k);
+    ui_fb_fill_rect(x + 3, y + 7, 16, 12, col ? b : p);
+    if (!col) {
+        ui_fb_fill_dither(x + 3, y + 7, 16, 12, k);
+    }
+    ui_fill_circle(x + 11, y + 13, 4, col ? r : p);
+    ui_fill_circle(x + 11, y + 13, 1, col ? UI_YELLOW : k);
+    /* The thermometer: a tube and a bulb */
+    ui_fb_rect(x + 24, y + 4, 5, 18, k);
+    ui_fb_fill_rect(x + 25, y + 5, 3, 16, p);
+    ui_fill_circle(x + 26, y + 24, 4, k);
+    ui_fill_circle(x + 26, y + 24, 2, col ? r : p);
+    ui_fb_fill_rect(x + 26, y + 10, 1, 13, col ? r : k);
+    for (int t = 0; t < 3; t++) { /* marks */
+        ui_fb_hline(x + 29, y + 7 + t * 4, 2, k);
+    }
+}

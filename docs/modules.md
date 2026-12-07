@@ -292,6 +292,14 @@ the UART. Melexis's driver code is Apache-2.0 *(check)*. App: **Thermal**: a liv
 picture scaled up and dithered, the hottest and coldest spots, a crosshair reading, save
 a picture with its temperatures. Uses: finding draughts, warm wiring, a sick animal.
 
+**Done in the simulator 2026-12-06** (user: the MLX90640's 55° version, an RP2350 on the
+module; `docs/thermal.md`): the link `os/therm_proto.c` (frames in two parts, each
+acknowledged), the session `os/thermal.c`, the module's logic `modules/thermal/src/` shared
+with the fake `sim/thermal_fake.c`, its firmware `modules/thermal/rp2350/` (XIAO RP2350 +
+Melexis's library, compiles), the **Thermal** app (`apps/thermal`, PNG + CSV in
+`PDA/thermal/`, `os/png_write.c`); tests `tests/unit/test_thermal.c`,
+`tests/ui/thermal.txt`. Untested on hardware.
+
 ## 7. Fingerprint reader
 
 A UART fingerprint module that stores and matches prints itself (the R503 kind, ~$15–25),

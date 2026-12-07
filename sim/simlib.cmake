@@ -27,6 +27,8 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/../modules/keyboard/src/keymap.c
     ${PDA_SIMLIB_DIR}/audio_fake.c
     ${PDA_SIMLIB_DIR}/../modules/audio/src/audmod.c
+    ${PDA_SIMLIB_DIR}/thermal_fake.c
+    ${PDA_SIMLIB_DIR}/../modules/thermal/src/thermod.c
     ${PDA_SIMLIB_DIR}/nfc_fake.c
     ${PDA_SIMLIB_DIR}/irda_fake.c
     ${PDA_SIMLIB_DIR}/mail_fake.c
@@ -36,6 +38,6 @@ set(PDA_SIMCORE_SOURCES
 )
 set(PDA_SIMLIB_SOURCES ${PDA_SIMCORE_SOURCES} ${PDA_SIMLIB_DIR}/simlib.c ${PDA_SIMLIB_DIR}/debug.c)
 set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR} ${PDA_SIMLIB_DIR}/../modules/keyboard/src
-    ${PDA_SIMLIB_DIR}/../modules/audio/src)
+    ${PDA_SIMLIB_DIR}/../modules/audio/src ${PDA_SIMLIB_DIR}/../modules/thermal/src)
 # The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
 set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)

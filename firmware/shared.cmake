@@ -34,6 +34,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/cam_proto.c
     ${PDA_FIRMWARE_DIR}/os/camera.c
+    ${PDA_FIRMWARE_DIR}/os/therm_proto.c
+    ${PDA_FIRMWARE_DIR}/os/thermal.c
+    ${PDA_FIRMWARE_DIR}/os/png_write.c
     ${PDA_FIRMWARE_DIR}/os/jpeg.c
     ${PDA_ROOT_DIR}/third_party/tjpgd/tjpgd.c
     ${PDA_FIRMWARE_DIR}/os/find.c
@@ -142,6 +145,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/expense/expense_db.c
     ${PDA_FIRMWARE_DIR}/apps/air/air.c
     ${PDA_FIRMWARE_DIR}/apps/camera/cam_app.c
+    ${PDA_FIRMWARE_DIR}/apps/thermal/thermal_app.c
     ${PDA_FIRMWARE_DIR}/apps/gps/gps_app.c
     ${PDA_FIRMWARE_DIR}/apps/voice/voice_app.c
     ${PDA_FIRMWARE_DIR}/apps/voice/voice_link.c

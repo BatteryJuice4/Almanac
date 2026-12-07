@@ -410,7 +410,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    its driver `maker.lua`: Volts, Chart + CSV log, Pins), the guide's "Expansion modules"
    chapter, script `filehas`; tests `tests/unit/test_module.c`, `tests/ui/meter.txt`.
    The Rust SDK has revision 7 too (`pda::module`, its `tests/modtest.pda`). Untested on
-   hardware. Left in `docs/modules.md`: the thermal camera, fingerprint reader, cellular. The camera
+   hardware. **Thermal camera done in the simulator 2026-12-06** (user: MLX90640 55°, an
+   RP2350 on the module; product 0x0007; `docs/thermal.md`): the link `os/therm_proto.c`
+   (two parts a frame, each ACKed), the session `os/thermal.c`, the module's logic
+   `modules/thermal/src/` shared with `sim/thermal_fake.c`, its firmware
+   `modules/thermal/rp2350/` (XIAO RP2350 + Melexis's library `third_party/mlx90640-library`,
+   Apache-2.0, module only; compiles: 50.6 KB), the **Thermal** app (`apps/thermal`: PNG +
+   CSV in `PDA/thermal/`, new `os/png_write.c`); tests `tests/unit/test_thermal.c`,
+   `tests/ui/thermal.txt`. Untested on hardware. Left in `docs/modules.md`: the
+   fingerprint reader, cellular. The camera
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
    the audio link too).
@@ -666,9 +674,10 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
-- [ ] Camera + QR, GPS, the keyboard sled, the audio module and the Maker module (done in
-      the simulator, 2026-12-05/06: `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`,
-      `docs/audio.md`, `docs/maker.md`; the Maker brought the module API for apps,
+- [ ] Camera + QR, GPS, the keyboard sled, the audio module, the Maker module and the
+      thermal camera (done in the simulator, 2026-12-05/06: `docs/camera.md`,
+      `docs/gps.md`, `docs/keyboard.md`, `docs/audio.md`, `docs/maker.md`,
+      `docs/thermal.md`; the Maker brought the module API for apps,
       `pda.h` revision 7). The sled's chip bring-up is a
       checklist in `docs/keyboard.md` ("Bring-up checklist"). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3

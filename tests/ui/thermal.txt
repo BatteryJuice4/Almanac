@@ -1,0 +1,54 @@
+# themes: both
+# Thermal (apps/thermal) with the simulated thermal camera (sim/thermal_fake.c,
+# docs/thermal.md): plugging it in opens the app; the room scene (a person, a cold window,
+# a radiator) with the hottest, coldest and spot markers; a tap moves the spot; Hold and
+# Live; Save writes a PNG and a CSV to PDA/thermal; the rate popup; °F; the emissivity
+# (START again); a lost ACK costs one frame only; a sensor that does not answer; taking
+# the module out. Powered only while Thermal runs (EXP_FLAG_APP_POWER).
+settime 2026-12-06T14:30
+exp insert thermal                # opens Thermal
+wait 100
+exp power on
+wait 1200
+check thermal_room_$THEME
+tap 30 50                         # the spot onto the window
+wait 600
+check thermal_spot_$THEME         # Spot 12.5 °C
+thermal spot 4 10 10 2 60         # something hot appears...
+tap 26 208                        # ...but Hold keeps the picture
+wait 1200
+check thermal_hold_$THEME
+tap 76 208                        # Save
+filehas /sd/PDA/thermal/2026-12-06_143003.csv 12.50,
+check thermal_saved_$THEME        # "Saved 2026-12-06_143003.png"
+tap 26 208                        # Live: the hot thing shows
+wait 1200
+check thermal_live_$THEME
+tap 198 208                       # rate
+tap 180 229                       # 8 / s
+wait 300
+check thermal_rate_$THEME
+key menu
+tap 30 30                         # Options ▸ Units...
+tap 120 220                       # Fahrenheit
+wait 300
+check thermal_fahrenheit_$THEME
+key menu
+tap 30 46                         # Options ▸ Emissivity...
+check thermal_emis_ask_$THEME
+type \b\b\b\b0.5
+tap 30 220                        # OK
+wait 600                          # read as 0.50, things look further from the background
+check thermal_emis_$THEME
+thermal drop 1                    # one ACK lost: that frame is given up, the next comes
+wait 1000
+check thermal_emis_$THEME
+thermal sensor missing
+key menu
+tap 30 46                         # Emissivity again: START, and the sensor is gone
+tap 30 220
+wait 300
+check thermal_nosensor_$THEME
+exp remove
+wait 100
+check thermal_removed_$THEME

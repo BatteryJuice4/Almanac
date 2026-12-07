@@ -21,6 +21,7 @@
 #include "camera_fake.h"
 #include "gps_fake.h"
 #include "audio_fake.h"
+#include "thermal_fake.h"
 #include "kbd_fake.h"
 #include "env_fake.h"
 #include "maker_fake.h"
@@ -991,6 +992,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool gps = !strcmp(what, "gps");
         bool keyboard = !strcmp(what, "keyboard");
         bool audio = !strcmp(what, "audio");
+        bool thermal = !strcmp(what, "thermal");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -1039,6 +1041,13 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 250;
             snprintf(m.app, sizeof(m.app), "voice");
             snprintf(m.name, sizeof(m.name), "Audio Module");
+        } else if (thermal) { /* the thermal camera (thermal_fake.c, docs/thermal.md) */
+            m.product = EXP_PRODUCT_THERMAL;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
+            m.baud = 921600;
+            m.max_ma = 80;
+            snprintf(m.app, sizeof(m.app), "thermal");
+            snprintf(m.name, sizeof(m.name), "Thermal Camera");
         } else if (strcmp(what, "mesh") && strcmp(what, "blank") && strcmp(what, "damaged") &&
                    strcmp(what, "silent")) {
             fail("exp insert: unknown module '%s'", what);
@@ -1058,6 +1067,7 @@ static script_result_t exp_command(int argc, char **argv)
         sim_env_plugged(env, !strcmp(what, "env"));
         sim_serial_plugged(maker);
         sim_maker_plugged(maker);
+        sim_thermal_plugged(thermal);
         sim_camera_plugged(camera);
         sim_gps_plugged(gps);
         sim_kbd_plugged(keyboard);
@@ -1592,6 +1602,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         /* gps at|move|fix|sats|clock|garbage ...: the simulated GPS module (gps_fake.c) */
         const char *why;
         if (!sim_gps_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "thermal") == 0 && argc >= 2) {
+        /* thermal background|spot|scene|sensor|drop ...: the simulated thermal camera
+         * (thermal_fake.c) */
+        const char *why;
+        if (!sim_thermal_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;
