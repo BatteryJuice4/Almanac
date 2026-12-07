@@ -409,7 +409,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`sim/maker_fake.c`, script `maker volts|pin`), **Meter** (`sdk/examples/meter.pda`,
    its driver `maker.lua`: Volts, Chart + CSV log, Pins), the guide's "Expansion modules"
    chapter, script `filehas`; tests `tests/unit/test_module.c`, `tests/ui/meter.txt`.
-   The Rust SDK still needs revision 7. Untested on hardware. The camera
+   The Rust SDK has revision 7 too (`pda::module`, its `tests/modtest.pda`). Untested on
+   hardware. Left in `docs/modules.md`: the thermal camera, fingerprint reader, cellular. The camera
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
    the audio link too).
