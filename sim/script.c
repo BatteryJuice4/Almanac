@@ -22,6 +22,7 @@
 #include "gps_fake.h"
 #include "audio_fake.h"
 #include "thermal_fake.h"
+#include "fprint_fake.h"
 #include "kbd_fake.h"
 #include "env_fake.h"
 #include "maker_fake.h"
@@ -993,6 +994,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool keyboard = !strcmp(what, "keyboard");
         bool audio = !strcmp(what, "audio");
         bool thermal = !strcmp(what, "thermal");
+        bool fingerprint = !strcmp(what, "fingerprint");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -1041,6 +1043,13 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 250;
             snprintf(m.app, sizeof(m.app), "voice");
             snprintf(m.name, sizeof(m.name), "Audio Module");
+        } else if (fingerprint) { /* the fingerprint reader (fprint_fake.c, docs/fingerprint.md) */
+            m.product = EXP_PRODUCT_FINGERPRINT;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_APP_POWER;
+            m.baud = 57600;
+            m.max_ma = 60;
+            snprintf(m.app, sizeof(m.app), "security");
+            snprintf(m.name, sizeof(m.name), "Fingerprint Reader");
         } else if (thermal) { /* the thermal camera (thermal_fake.c, docs/thermal.md) */
             m.product = EXP_PRODUCT_THERMAL;
             m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
@@ -1068,6 +1077,7 @@ static script_result_t exp_command(int argc, char **argv)
         sim_serial_plugged(maker);
         sim_maker_plugged(maker);
         sim_thermal_plugged(thermal);
+        sim_fprint_plugged(fingerprint);
         sim_camera_plugged(camera);
         sim_gps_plugged(gps);
         sim_kbd_plugged(keyboard);
@@ -1602,6 +1612,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         /* gps at|move|fix|sats|clock|garbage ...: the simulated GPS module (gps_fake.c) */
         const char *why;
         if (!sim_gps_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "fprint") == 0 && argc >= 2) {
+        /* fprint finger|stored|slot|led|silent ...: the simulated fingerprint reader
+         * (fprint_fake.c) */
+        const char *why;
+        if (!sim_fprint_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;

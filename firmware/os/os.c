@@ -1,4 +1,6 @@
 #include "os/mail.h"
+#include "os/fprint.h"
+#include "os/lock.h"
 #include "os/os.h"
 #include "os/qr_act.h"
 
@@ -170,6 +172,10 @@ static int32_t next_timeout(void)
     if (m >= 0 && (t < 0 || m < t)) {
         t = m;
     }
+    int32_t fp = fprint_wait_ms(); /* the fingerprint reader's answers */
+    if (fp >= 0 && (t < 0 || fp < t)) {
+        t = fp;
+    }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
@@ -182,6 +188,9 @@ void os_switch_app(const os_app_t *app)
 {
     if (!app) {
         return;
+    }
+    if (lock_active() && s_current == &os_lock_app) {
+        return; /* nothing opens past the lock screen; it opens the app itself */
     }
     s_next = app;
     request_stop();
@@ -289,7 +298,7 @@ const char *os_resume(void)
 static bool power_off_now(const os_app_t *app)
 {
     resume_t r = {.magic = RESUME_MAGIC};
-    snprintf(r.app, sizeof(r.app), "%s", app->name);
+    snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
     cfg_save();
     ui_fb_set_clip(NULL);
@@ -404,6 +413,7 @@ void os_touch_raw_pause(void)
 bool os_sys_handle(const evt_t *e)
 {
     mail_tick(); /* its timeouts also while a dialog is open */
+    fprint_tick();
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
@@ -439,7 +449,8 @@ bool os_sys_handle(const evt_t *e)
     case EVT_EXP:
         /* Plugging and unplugging; the GPS, keyboard sled and Meshtastic module's traffic;
          * the rest goes to the app. */
-        return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e);
+        return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
+               fprint_handle(e);
     case EVT_POWER:
         nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
         return false;
@@ -453,7 +464,7 @@ bool os_sys_handle(const evt_t *e)
         return false;
     case EVT_USB:
         gps_handle(e); /* a track's points to the card before the PC has it */
-        if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync &&
+        if (e->ctl.value == HAL_USB_HOST && s_sync && s_current != s_sync && !lock_active() &&
             hal_fs_mounted("/sd")) { /* nothing to share without a card */
             os_switch_app(s_sync);   /* the app stops and saves first */
             return true;
@@ -551,6 +562,7 @@ static void run_app(const os_app_t *app)
         }
         alarm_check();
         mail_tick();
+        fprint_tick();
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }
@@ -603,7 +615,7 @@ static void run_app(const os_app_t *app)
 
 void os_run(const os_app_t *first)
 {
-    const os_app_t *app = first;
+    const os_app_t *app = lock_wrap(first); /* turning on: the lock screen first, if set */
     s_quit = false;
     s_cut = false;
     s_stop_posted = false;
@@ -617,7 +629,8 @@ void os_run(const os_app_t *first)
         if (s_off) {
             s_off = false;
             if (gps_recording() && doze()) {
-                continue; /* woken: the same app again */
+                app = lock_wrap(app); /* woken: the same app again, behind the lock */
+                continue;
             }
             if (s_quit || s_cut) {
                 break;

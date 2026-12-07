@@ -26,6 +26,7 @@
 #include "apps/ir/ir_code.h"
 #include "audio_fake.h"
 #include "thermal_fake.h"
+#include "fprint_fake.h"
 #include "camera_fake.h"
 #include "kbd_fake.h"
 #include "gps_fake.h"
@@ -412,10 +413,10 @@ static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeo
  * (audio_fake.c). */
 static int32_t fakes_due_ms(void)
 {
-    int32_t due[4] = {sim_gps_due_ms(), sim_kbd_due_ms(), sim_audio_due_ms(),
-                      sim_thermal_due_ms()},
+    int32_t due[5] = {sim_gps_due_ms(), sim_kbd_due_ms(), sim_audio_due_ms(),
+                      sim_thermal_due_ms(), sim_fprint_due_ms()},
             best = -1;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
         if (due[i] >= 0 && (best < 0 || due[i] < best)) {
             best = due[i];
         }
@@ -429,6 +430,7 @@ static void fakes_tick(void)
     sim_kbd_tick();
     sim_audio_tick();
     sim_thermal_tick();
+    sim_fprint_tick();
 }
 
 static void wait_headless(int32_t timeout_ms)
@@ -774,6 +776,7 @@ void hal_exp_power(bool on)
     s_exp_pwr = on && s_exp_in;
     sim_kbd_power(s_exp_pwr); /* the keyboard sled's MCU starts or stops */
     sim_maker_power(s_exp_pwr);
+    sim_fprint_power(s_exp_pwr);
     if (!on) {
         s_exp_uart = false;
         sim_camera_power_off();
@@ -824,6 +827,10 @@ int hal_exp_uart_write(const uint8_t *data, int len)
     }
     if (sim_audio_on()) { /* the audio module (audio_fake.c) */
         sim_audio_from_pda(data, len);
+        return len;
+    }
+    if (sim_fprint_on()) { /* the fingerprint reader (fprint_fake.c) */
+        sim_fprint_from_pda(data, len);
         return len;
     }
     if (sim_thermal_on()) { /* the thermal camera (thermal_fake.c) */
@@ -883,6 +890,7 @@ void sim_exp_remove(void)
     sim_kbd_plugged(false);
     sim_audio_plugged(false, 0, NULL);
     sim_thermal_plugged(false);
+    sim_fprint_plugged(false);
     s_exp_in = false;
     s_exp_pwr = s_exp_uart = false;
     evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);

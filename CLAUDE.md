@@ -417,8 +417,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `modules/thermal/rp2350/` (XIAO RP2350 + Melexis's library `third_party/mlx90640-library`,
    Apache-2.0, module only; compiles: 50.6 KB), the **Thermal** app (`apps/thermal`: PNG +
    CSV in `PDA/thermal/`, new `os/png_write.c`); tests `tests/unit/test_thermal.c`,
-   `tests/ui/thermal.txt`. Untested on hardware. Left in `docs/modules.md`: the
-   fingerprint reader, cellular. The camera
+   `tests/ui/thermal.txt`. Untested on hardware. **Fingerprint reader + device lock done
+   in the simulator 2026-12-06** (user: R503-type reader that matches prints itself, no
+   MCU on the module; also a lock at power-on; product 0x0008; `docs/fingerprint.md`): the
+   protocol `os/fp_proto.c`, the service `os/fprint.c`, the lock screen `os/lock.c`
+   (Security ▸ Lock: At power-on; Fingerprints page), a finger answers any password
+   question (`priv_unlock`, `ui_prompt_secret_hook`); **the password always works**; fake
+   `sim/fprint_fake.c`; tests `tests/unit/test_fprint.c`, `tests/ui/fingerprint.txt`.
+   Untested on hardware. Left in `docs/modules.md`: cellular. The camera
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
    the audio link too).
@@ -674,10 +680,10 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
-- [ ] Camera + QR, GPS, the keyboard sled, the audio module, the Maker module and the
-      thermal camera (done in the simulator, 2026-12-05/06: `docs/camera.md`,
+- [ ] Camera + QR, GPS, the keyboard sled, the audio module, the Maker module, the
+      thermal camera and the fingerprint reader (done in the simulator, 2026-12-05/06: `docs/camera.md`,
       `docs/gps.md`, `docs/keyboard.md`, `docs/audio.md`, `docs/maker.md`,
-      `docs/thermal.md`; the Maker brought the module API for apps,
+      `docs/thermal.md`, `docs/fingerprint.md`; the Maker brought the module API for apps,
       `pda.h` revision 7). The sled's chip bring-up is a
       checklist in `docs/keyboard.md` ("Bring-up checklist"). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3

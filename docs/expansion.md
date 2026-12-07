@@ -64,6 +64,7 @@ Known modules (vendor 0x0001):
 | 0x0005 | Keyboard Sled (flags: UART, INT) | none: typing goes to every app | 115200: HID boot reports from a CH32V003, `docs/keyboard.md` |
 | 0x0006 | Audio Module (flags: UART, open, power only while its app runs) | `voice` | 921,600: the audio link from a XIAO ESP32S3, `docs/audio.md` |
 | 0x0007 | Thermal Camera (flags: UART, open, power only while its app runs) | `thermal` | 921,600: frames of temperatures from the module's RP2350, `docs/thermal.md` |
+| 0x0008 | Fingerprint Reader (flags: UART, power only while its app runs) | `security` (not opened when plugged in) | 57,600: the R503 reader's own protocol, driven by the OS (`os/fprint.c`), `docs/fingerprint.md` |
 | 0x0009 | Maker Module (flags: UART, INT, open) | `terminal`; Meter (`sdk/examples/meter.pda`) drives its chips | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`). I2C chips at 0x49 (ADS1115) and 0x20 (TCA9534), module-specific ID data: `docs/maker.md` |
 
 ## Plugging and unplugging

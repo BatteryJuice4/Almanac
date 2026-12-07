@@ -44,7 +44,8 @@ Meter starts a conversion on one timer tick and reads it on the next.
 `pda.uart_write(s)` sends, `pda.uart_read()` returns what has arrived (`""` when nothing
 has). `pda.uart_open(baud)` changes the speed; it goes back to the module's own when your
 app stops. The serial port of a module the system drives itself (the Meshtastic radio, the
-GPS module, the keyboard sled) is not yours: the calls give `nil, "busy"`.
+GPS module, the keyboard sled, the fingerprint reader) is not yours: the calls give
+`nil, "busy"`.
 
 ## News from the module
 

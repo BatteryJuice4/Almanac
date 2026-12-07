@@ -1778,3 +1778,24 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   blocks, any reader opens it) and `.csv` beside it (24 lines × 32 temperatures, °C, two
   decimals). Open formats; no change to any existing file. New `os/png_write.c`.
 - No change to `pda.h`, the pins or the PDA's power design.
+
+## 2026-12-06 — Fingerprint reader and the device lock (user)
+
+- **An R503-type reader that stores and matches prints itself** (product 0x0008): prints
+  never leave the module. **No MCU on the module:** the OS speaks the reader's documented
+  serial protocol at 57,600 baud (`os/fp_proto.c`, `os/fprint.c`). Powered only when
+  needed (flag bit 4, app `security`, `exp_keep_on`); a finger does not wake the device.
+- **Also a new device lock** (user's choice over "private records only"): Security ▸
+  Lock: At power-on (`sec.lock`, needs a password) shows the lock screen (`os/lock.c`, a
+  hidden OS screen) every time the device turns on; Home, app buttons, Find and the USB
+  drive do nothing while it shows. A known finger, or the password, unlocks it.
+- **The password always works** (the rule in `docs/modules.md`): on the lock screen and in
+  every password question for private records, with or without a reader. Adding or
+  deleting fingers asks for the password only, never a finger.
+- **5 wrong fingers** and only the password works until it is entered; the count is kept
+  in the settings so restarting does not reset it.
+- New settings keys: `sec.lock`, `fp.slots` (slots 0–9 in use), `fp.tries`, `fp.name.N`.
+  No new files; the prints stay in the module. `ui_prompt_secret_hook()` lets something
+  else answer a secret prompt.
+- No change to `pda.h` (the module API's UART answers busy for the reader, like the GPS),
+  the pins or the PDA's power design.

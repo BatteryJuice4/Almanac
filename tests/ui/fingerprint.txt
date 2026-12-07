@@ -1,0 +1,154 @@
+# themes: both
+# The fingerprint reader (os/fprint.c, the simulated R503-type module sim/fprint_fake.c,
+# docs/fingerprint.md) and the device lock (os/lock.c): Security's new rows; Fingerprints
+# asks for a password first, then the password itself; adding a finger (two touches, a
+# smudge tried again, two different fingers refused); a masked memo opens with a finger
+# or the password; wrong fingers count down and then only the password works; Lock at
+# power-on: the lock screen on turning on, Home does nothing, a finger opens the app it
+# was in, the password does too, and without the reader the screen asks for the password;
+# removing the password turns the lock off.
+settime 2026-12-06T09:00
+key app4
+tap 24 229                        # a private memo
+type Diary entry
+tap 200 229
+tap 26 229
+app security
+exp insert fingerprint
+wait 400
+check fp_security_$THEME          # Lock and Fingers rows
+tap 140 171                       # Fingerprints...: no password yet
+check fp_needs_password_$THEME
+tap 30 220                        # OK
+tap 140 39                        # set one
+type tulip7\n
+type tulip7\n
+tap 160 83                        # Mask
+tap 140 171                       # Fingerprints...: the password, never a finger
+type tulip7\n
+wait 300
+check fp_empty_$THEME
+tap 24 208                        # Add
+type \b\b\b\b\b\b\b\b\bRight thumb\n
+wait 100
+check fp_place_$THEME
+fprint finger smudge
+wait 400
+check fp_retry_$THEME             # not clear: lift and try again
+fprint finger none
+wait 400
+fprint finger 3
+wait 400
+check fp_lift_$THEME
+fprint finger none
+wait 400
+fprint finger 3
+wait 600
+fprint finger none
+wait 300
+check fp_saved_$THEME
+fprint slot 0 is 3
+fprint led is on blue
+tap 24 208                        # Add another: two different fingers
+type \n
+wait 100
+fprint finger 4
+wait 400
+fprint finger none
+wait 400
+fprint finger 5
+wait 600
+fprint finger none
+wait 300
+check fp_mismatch_$THEME
+fprint slot 1 is empty
+tap 40 32                         # select "Right thumb"
+tap 78 208                        # Rename
+type \b\b\b\b\b\b\b\b\b\b\bLeft thumb\n
+check fp_renamed_$THEME
+tap 212 208                       # Done
+check fp_security_one_$THEME      # 1 finger
+key app4
+tap 60 28                         # the masked memo
+wait 300
+check fp_prompt_$THEME            # "Or touch the fingerprint reader."
+fprint finger 3
+wait 600
+check fp_memo_open_$THEME         # a finger opened it
+fprint finger none
+tap 26 229
+wait 300
+tap 60 28
+wait 300
+fprint finger 9                   # not a known finger
+wait 600
+check fp_wrong_$THEME             # 4 tries left
+fprint finger none
+wait 400
+fprint finger 9
+wait 600
+fprint finger none
+wait 400
+fprint finger 9
+wait 600
+fprint finger none
+wait 400
+fprint finger 9
+wait 600
+fprint finger none
+wait 400
+fprint finger 9
+wait 600
+check fp_too_many_$THEME          # only the password now
+fprint finger none
+type tulip7\n                     # the password always works, and allows fingers again
+wait 300
+check fp_memo_open_$THEME
+tap 26 229
+app security
+tap 96 127                        # Lock at power-on
+check fp_lock_on_$THEME
+key app4
+key power                         # off...
+power state off
+tap 120 120                       # ...and on: the lock screen
+wait 400
+check fp_locked_$THEME
+key home                          # Home does nothing while locked
+wait 100
+check fp_locked_$THEME
+fprint finger 9                   # a wrong finger
+wait 600
+check fp_lock_nomatch_$THEME      # 4 tries left
+fprint finger none
+wait 400
+fprint finger 3
+wait 600
+check fp_unlocked_memo_$THEME     # back in Memo Pad
+fprint finger none
+key power
+tap 120 120
+wait 400
+tap 120 205                       # Unlock: the password
+type tulip7\n
+wait 300
+check fp_unlocked_memo_$THEME
+exp remove                        # without the reader
+wait 100
+tap 30 220                        # OK (taken out)
+key power
+tap 120 120
+wait 400
+check fp_locked_noreader_$THEME   # "Tap Unlock and enter the password."
+tap 120 205
+type wrong\n
+check fp_lock_wrong_$THEME
+tap 30 220
+tap 120 205
+type tulip7\n
+wait 300
+app security
+tap 140 39                        # Password: remove it (turns the lock off)
+type tulip7\n
+tap 88 220                        # Remove
+check fp_no_password_$THEME

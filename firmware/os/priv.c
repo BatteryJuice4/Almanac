@@ -5,6 +5,8 @@
 
 #include "hal.h"
 #include "os/cfg.h"
+#include "os/exp.h"
+#include "os/fprint.h"
 #include "os/sha256.h"
 #include "ui/fb.h"
 #include "ui/theme.h"
@@ -58,6 +60,7 @@ void priv_set_password(const char *pw)
         cfg_set_str("sec.hash", "");
         cfg_set_str("sec.salt", "");
         cfg_set_int("sec.private", PRIV_SHOW); /* nothing could open them again */
+        cfg_set_bool("sec.lock", false);       /* nor unlock the device */
         LOG_I(TAG, "password removed");
     } else {
         char salt[17], h[33];
@@ -71,18 +74,60 @@ void priv_set_password(const char *pw)
     cfg_save();
 }
 
+/* The fingerprint reader's news while the password is asked for. */
+static int finger_hook(void *ctx, const evt_t *e, const char **hint)
+{
+    static char msg[48];
+    (void)ctx;
+    if (e->type != EVT_EXP) {
+        return 0;
+    }
+    if (e->ctl.id == FPRINT_EV_MATCH) {
+        return 1;
+    }
+    if (e->ctl.id == FPRINT_EV_NOMATCH) {
+        int left = FPRINT_TRIES - e->ctl.value;
+        if (left > 0) {
+            snprintf(msg, sizeof(msg), "Not recognised. %d %s left.", left,
+                     left == 1 ? "try" : "tries");
+        } else {
+            snprintf(msg, sizeof(msg), "Too many tries: enter the password.");
+        }
+        *hint = msg;
+    } else if (e->ctl.id == EXP_EV_REMOVED) {
+        *hint = "Enter the password.";
+    }
+    return 0;
+}
+
 bool priv_unlock(void)
 {
     if (!priv_has_password()) {
         return true;
     }
     char pw[PRIV_PASSWORD_MAX] = "";
-    if (!ui_prompt_secret("Password", "Password:", pw, sizeof(pw))) {
+    bool finger = fprint_usable(), by_finger = false, asked;
+    if (finger) { /* a known finger answers too; the password always works */
+        fprint_scan(true);
+        asked = ui_prompt_secret_hook("Password", "Password:", "Or touch the fingerprint reader.",
+                                      pw, sizeof(pw), finger_hook, NULL, &by_finger);
+        fprint_scan(false);
+    } else {
+        asked = ui_prompt_secret("Password", "Password:", pw, sizeof(pw));
+    }
+    if (!asked) {
+        memset(pw, 0, sizeof(pw));
         return false;
+    }
+    if (by_finger) {
+        memset(pw, 0, sizeof(pw));
+        return true;
     }
     bool ok = priv_password_ok(pw);
     memset(pw, 0, sizeof(pw));
-    if (!ok) {
+    if (ok) {
+        fprint_password_ok(); /* fingers allowed again after too many wrong ones */
+    } else {
         ui_alert(UI_ALERT_ERROR, "Password", "That is not the password.", "OK");
     }
     return ok;

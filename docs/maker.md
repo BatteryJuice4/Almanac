@@ -76,8 +76,8 @@ calls.
 | event `PDA_EVT_MODULE`, id `PDA_MODULE_READY / REMOVED / INT / DATA` | `module(what)`: `"ready"`, `"removed"`, `"int"`, `"data"` | |
 
 - The UART calls return `PDA_E_BUSY` ("busy") for the modules whose UART an OS service
-  reads itself: the Meshtastic radio, the GPS module and the keyboard sled. I2C works
-  with every module.
+  reads itself: the Meshtastic radio, the GPS module, the keyboard sled and the
+  fingerprint reader. I2C works with every module.
 - The first UART or I2C call powers a module with flag bit 4 for this app until it
   stops (`exp_app_hold()` in `os/exp.c`), with `PDA_MODULE_READY` once it is on.
 - **No SPI:** the bus is shared with the memory card, and an app holding it could

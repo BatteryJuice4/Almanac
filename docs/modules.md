@@ -307,6 +307,13 @@ so prints never leave the module. App: the **Security** app gains "unlock with a
 finger" next to the password, for showing private records. Needs care: the password must
 always work as well, and a lost or broken module must never lock anyone out.
 
+**Done in the simulator 2026-12-06** (user: also a new device lock; `docs/fingerprint.md`):
+the R503's protocol `os/fp_proto.c`, the service `os/fprint.c` (no MCU on the module), the
+lock screen `os/lock.c` (Security ▸ Lock at power-on), Security's Fingerprints page, a
+finger answering any password question (`priv_unlock`); the fake reader
+`sim/fprint_fake.c`; tests `tests/unit/test_fprint.c`, `tests/ui/fingerprint.txt`. The
+password always works. Untested on hardware.
+
 ## 8. Maker / lab module
 
 **Built in the simulator 2026-12-06: `docs/maker.md`.** The user chose I2C chips with no

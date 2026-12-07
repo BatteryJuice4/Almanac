@@ -251,6 +251,14 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 bool ui_prompt(const char *title, const char *label, char *buf, int cap);
 /* The same for a password: shows one '*' per character typed. */
 bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap);
+/* A secret prompt that something else can answer too (a finger on the fingerprint reader):
+ * hook sees every event the dialog gets, and an EVT_NIL at least every 250 ms. It returns
+ * 1 to accept (the prompt returns true with *by_hook set and buf as typed), 0 to go on;
+ * setting *new_hint replaces the hint line (a line of small text under the field, shown
+ * only if hint is not NULL). */
+typedef int (*ui_prompt_hook_t)(void *ctx, const evt_t *e, const char **new_hint);
+bool ui_prompt_secret_hook(const char *title, const char *label, const char *hint, char *buf,
+                           int cap, ui_prompt_hook_t hook, void *ctx, bool *by_hook);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);

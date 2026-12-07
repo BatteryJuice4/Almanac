@@ -115,8 +115,7 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
                 break;
             }
             down_inside = false;
-        } else if (e.type == EVT_KEY_DOWN &&
-                   (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
+        } else if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
             int dir = e.key.code == KEY_UP ? -1 : 1;
             hilite = hilite < 0 ? (list->sel >= 0 ? list->sel : 0) : hilite + dir;
             hilite = hilite < 0 ? 0 : (hilite >= list->count ? list->count - 1 : hilite);
@@ -137,10 +136,10 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
 
 /* ---- Menu bar -------------------------------------------------------------------------- */
 
-#define MENU_BAR_H  18
-#define MENU_ROW_H  16
-#define MENU_SEP_H  7
-#define MENU_PAD    8
+#define MENU_BAR_H 18
+#define MENU_ROW_H 16
+#define MENU_SEP_H 7
+#define MENU_PAD   8
 
 static int menu_title_x(const ui_menubar_t *mb, int index)
 {
@@ -166,7 +165,8 @@ static ui_rect_t menu_pull_rect(const ui_menubar_t *mb, int index)
             h += MENU_SEP_H;
             continue;
         }
-        int iw = ui_text_width(&ui_font_std, it->label) + (it->shortcut ? 12 + menu_shortcut_w() : 0);
+        int iw =
+            ui_text_width(&ui_font_std, it->label) + (it->shortcut ? 12 + menu_shortcut_w() : 0);
         w = iw > w ? iw : w;
         h += MENU_ROW_H;
     }
@@ -221,8 +221,9 @@ static void menu_draw(const ui_menubar_t *mb, int open, int hilite)
             ui_fb_fill_rect(x, 2, tw + 2 * MENU_PAD - 2, MENU_BAR_H - 4,
                             ui_role(UI_ROLE_SELECT_BG));
         }
-        ui_text_draw(&ui_font_bold, x + MENU_PAD - 1, ui_text_center_y(&ui_font_bold, 0, MENU_BAR_H),
-                     mb->menus[i].title, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT));
+        ui_text_draw(&ui_font_bold, x + MENU_PAD - 1,
+                     ui_text_center_y(&ui_font_bold, 0, MENU_BAR_H), mb->menus[i].title,
+                     ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT));
     }
     /* Pull-down. */
     const ui_menu_t *m = &mb->menus[open];
@@ -372,7 +373,8 @@ static void draw_alert_icon(ui_alert_kind_t kind, int x, int y)
         /* Octagon. */
         int cut = 7;
         for (int i = 0; i < ALERT_ICON; i++) {
-            int inset = i < cut ? cut - i : (i >= ALERT_ICON - cut ? i - (ALERT_ICON - cut - 1) : 0);
+            int inset =
+                i < cut ? cut - i : (i >= ALERT_ICON - cut ? i - (ALERT_ICON - cut - 1) : 0);
             ui_fb_hline(x + inset, y + i, ALERT_ICON - 2 * inset, ink);
         }
         glyph = "!";
@@ -430,8 +432,8 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
     ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
                     ui_role(UI_ROLE_FORM_BG));
-    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H),
-                          title ? title : "", ui_role(UI_ROLE_TITLE_TEXT));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), title ? title : "",
+                          ui_role(UI_ROLE_TITLE_TEXT));
     int by = r.y + ALERT_TITLE_H + 8;
     draw_alert_icon(kind, ALERT_MARGIN + 10, by);
     alert_wrap_t wc = {text_x, by};
@@ -445,8 +447,10 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
         if (bw < 46) {
             bw = 46;
         }
-        btn[i] = (ui_widget_t){.id = (uint16_t)(i + 1), .kind = UI_BUTTON,
-                               .r = ui_rect(bx, bty, bw, ALERT_BTN_H), .text = labels[i]};
+        btn[i] = (ui_widget_t){.id = (uint16_t)(i + 1),
+                               .kind = UI_BUTTON,
+                               .r = ui_rect(bx, bty, bw, ALERT_BTN_H),
+                               .text = labels[i]};
         ui_widget_draw(NULL, &btn[i], false);
         bx += bw + 6;
     }
@@ -490,8 +494,12 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
 
 /* secret: the field shows one '*' per character; buf gets what was typed. */
-static bool prompt_run(const char *title, const char *label, char *buf, int cap, bool secret)
+static bool prompt_run(const char *title, const char *label, char *buf, int cap, bool secret,
+                       const char *hint, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
 {
+    if (by_hook) {
+        *by_hook = false;
+    }
     char stars[64];
     char *shown = buf;
     if (secret) {
@@ -503,9 +511,11 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
         stars[n] = '\0';
         shown = stars;
     }
-    int h = ALERT_TITLE_H + 8 + 14 + 10 + ALERT_BTN_H + 8;
-    ui_rect_t r = {ALERT_MARGIN, ui_app_height() - ALERT_MARGIN - h, ui_fb_width() - 2 * ALERT_MARGIN,
-                   h};
+    int h = ALERT_TITLE_H + 8 + 14 + 10 + ALERT_BTN_H + 8 + (hint ? 14 : 0);
+    ui_rect_t r = {ALERT_MARGIN, ui_app_height() - ALERT_MARGIN - h,
+                   ui_fb_width() - 2 * ALERT_MARGIN, h};
+    ui_rect_t hint_r = {(int16_t)(r.x + 8), (int16_t)(r.y + ALERT_TITLE_H + 8 + 14 + 4),
+                        (int16_t)(r.w - 16), 12};
     bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
     ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
     ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
@@ -555,10 +565,33 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
         ui_widget_draw(&f, &w[i], false);
     }
     ui_form_set_focus(&f, PROMPT_FIELD);
+    if (hint) {
+        ui_text_draw_trunc(&ui_font_small, hint_r.x, hint_r.y, hint, hint_r.w,
+                           ui_role(UI_ROLE_TEXT));
+    }
 
     bool ok = false;
     evt_t e;
-    while (ui_modal_get(&e, -1)) {
+    while (ui_modal_get(&e, hook ? 250 : -1)) {
+        if (hook) {
+            const char *new_hint = NULL;
+            int r_hook = hook(ctx, &e, &new_hint);
+            if (new_hint && hint) {
+                ui_fb_fill_rect(hint_r.x, hint_r.y, hint_r.w, hint_r.h, ui_role(UI_ROLE_FORM_BG));
+                ui_text_draw_trunc(&ui_font_small, hint_r.x, hint_r.y, new_hint, hint_r.w,
+                                   ui_role(UI_ROLE_TEXT));
+            }
+            if (r_hook > 0) {
+                ok = true;
+                if (by_hook) {
+                    *by_hook = true;
+                }
+                break;
+            }
+            if (e.type == EVT_NIL) {
+                continue;
+            }
+        }
         if (e.type == EVT_CHAR && e.key.code == '\n') {
             ok = true;
             break;
@@ -590,10 +623,16 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
 
 bool ui_prompt(const char *title, const char *label, char *buf, int cap)
 {
-    return prompt_run(title, label, buf, cap, false);
+    return prompt_run(title, label, buf, cap, false, NULL, NULL, NULL, NULL);
 }
 
 bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap)
 {
-    return prompt_run(title, label, buf, cap, true);
+    return prompt_run(title, label, buf, cap, true, NULL, NULL, NULL, NULL);
+}
+
+bool ui_prompt_secret_hook(const char *title, const char *label, const char *hint, char *buf,
+                           int cap, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
+{
+    return prompt_run(title, label, buf, cap, true, hint, hook, ctx, by_hook);
 }

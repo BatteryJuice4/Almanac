@@ -1442,7 +1442,7 @@ static bool system_driven(const exp_module_t *m)
 {
     return m->vendor == EXP_VENDOR_PICO_PDA &&
            (m->product == EXP_PRODUCT_MESH || m->product == EXP_PRODUCT_GPS ||
-            m->product == EXP_PRODUCT_KEYBOARD);
+            m->product == EXP_PRODUCT_KEYBOARD || m->product == EXP_PRODUCT_FINGERPRINT);
 }
 
 /* The module, powered for this app; NULL without one. */

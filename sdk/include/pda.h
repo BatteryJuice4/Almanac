@@ -459,9 +459,10 @@ int pda_location(pda_location_t *out);
  * the device keeps for itself (0x34, 0x48, 0x50 the module's ID EEPROM, 0x51) or above
  * 0x7F.
  * All of them: PDA_E_NOENT without a module; the UART calls PDA_E_BUSY when the system
- * drives the module itself (the Meshtastic radio, the GPS module, the keyboard sled). A
- * module that is powered only while its own app runs is powered for this app by the
- * first UART or I2C call, until the app stops (PDA_MODULE_READY follows once it is on).
+ * drives the module itself (the Meshtastic radio, the GPS module, the keyboard sled, the
+ * fingerprint reader). A module that is powered only while its own app runs is powered
+ * for this app by the first UART or I2C call, until the app stops (PDA_MODULE_READY
+ * follows once it is on).
  * No SPI: the bus is shared with the memory card. */
 enum {
     PDA_MODULE_READY = 1,   /* a module was identified and is powered */

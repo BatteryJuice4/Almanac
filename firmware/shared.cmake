@@ -37,6 +37,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/therm_proto.c
     ${PDA_FIRMWARE_DIR}/os/thermal.c
     ${PDA_FIRMWARE_DIR}/os/png_write.c
+    ${PDA_FIRMWARE_DIR}/os/fp_proto.c
+    ${PDA_FIRMWARE_DIR}/os/fprint.c
+    ${PDA_FIRMWARE_DIR}/os/lock.c
     ${PDA_FIRMWARE_DIR}/os/jpeg.c
     ${PDA_ROOT_DIR}/third_party/tjpgd/tjpgd.c
     ${PDA_FIRMWARE_DIR}/os/find.c
