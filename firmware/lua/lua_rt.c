@@ -600,6 +600,12 @@ static int dispatch(lua_State *L)
         lua_pushinteger(L, e->id);
         n = 1;
         break;
+    case PDA_EVT_MODULE: {
+        static const char *const what[] = {"?", "ready", "removed", "int", "data"};
+        lua_pushstring(L, e->id < 5 ? what[e->id] : "?");
+        n = 1;
+        break;
+    }
     default:
         break;
     }
@@ -715,6 +721,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_TIMER:
         call("timer", &pe);
+        break;
+    case PDA_EVT_MODULE:
+        call("module", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

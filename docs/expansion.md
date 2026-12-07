@@ -46,7 +46,7 @@ Multi-byte numbers are little-endian; strings are UTF-8, NUL-padded.
 | 14 | 4 | UART speed in baud (0 = no UART) |
 | 18 | 16 | app to open: a built-in app's short name (`mesh`) or an installed app's id |
 | 34 | 32 | product name shown to the user ("Meshtastic Radio") |
-| 66 | 186 | module-specific |
+| 66 | 186 | module-specific (apps read it with `pda_module_data()`; the Maker module's layout is in `docs/maker.md`) |
 | 252 | 4 | CRC-32 (as zlib) of bytes 0–251 |
 
 A module whose EEPROM has no magic, a newer layout version, or a wrong CRC is reported as
@@ -63,7 +63,7 @@ Known modules (vendor 0x0001):
 | 0x0004 | Environment Sensor | `air` | none: I2C chips at 0x44 (SHT4x), 0x76 (BME280), 0x62 (SCD41) |
 | 0x0005 | Keyboard Sled (flags: UART, INT) | none: typing goes to every app | 115200: HID boot reports from a CH32V003, `docs/keyboard.md` |
 | 0x0006 | Audio Module (flags: UART, open, power only while its app runs) | `voice` | 921,600: the audio link from a XIAO ESP32S3, `docs/audio.md` |
-| 0x0009 | Maker Module | `terminal` | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`) |
+| 0x0009 | Maker Module (flags: UART, INT, open) | `terminal`; Meter (`sdk/examples/meter.pda`) drives its chips | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`). I2C chips at 0x49 (ADS1115) and 0x20 (TCA9534), module-specific ID data: `docs/maker.md` |
 
 ## Plugging and unplugging
 

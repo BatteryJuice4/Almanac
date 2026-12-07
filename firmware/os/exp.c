@@ -16,6 +16,7 @@ static exp_state_t s_state = EXP_NONE;
 static exp_module_t s_mod;
 static bool s_powered; /* EXP_3V3 on for the ready module */
 static bool s_keep;    /* exp_keep_on(): powered even with its app closed */
+static bool s_hold;    /* exp_app_hold(): powered for the running app (pda_module_*) */
 static uint8_t s_img[HAL_EXP_ID_SIZE];
 
 static uint16_t rd16(const uint8_t *p)
@@ -87,6 +88,23 @@ void exp_build_id(const exp_module_t *m, uint8_t img[256])
     wr32(img + 252, crc32_update(0, img, 252));
 }
 
+void exp_id_set_data(uint8_t img[256], const uint8_t *data, int n)
+{
+    if (n > EXP_ID_DATA_SIZE) {
+        n = EXP_ID_DATA_SIZE;
+    }
+    memset(img + EXP_ID_DATA_OFFSET, 0, EXP_ID_DATA_SIZE);
+    if (n > 0) {
+        memcpy(img + EXP_ID_DATA_OFFSET, data, (size_t)n);
+    }
+    wr32(img + 252, crc32_update(0, img, 252));
+}
+
+const uint8_t *exp_id_data(void)
+{
+    return s_state == EXP_READY ? s_img + EXP_ID_DATA_OFFSET : NULL;
+}
+
 exp_state_t exp_state(void)
 {
     return s_state;
@@ -142,7 +160,24 @@ void exp_keep_on(bool on)
         LOG_I(TAG, "\"%s\" kept on", s_mod.name);
         power_on();
         tell_app(EXP_EV_READY);
-    } else if (!on && s_powered && !(now && its_app(now->name))) {
+    } else if (!on && s_powered && !s_hold && !(now && its_app(now->name))) {
+        LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
+        power_off();
+    }
+}
+
+void exp_app_hold(bool on)
+{
+    s_hold = on;
+    if (s_state != EXP_READY || !(s_mod.flags & EXP_FLAG_APP_POWER)) {
+        return;
+    }
+    const os_app_t *now = os_current_app();
+    if (on && !s_powered) {
+        LOG_I(TAG, "\"%s\" on for \"%s\"", s_mod.name, now ? now->name : "?");
+        power_on();
+        tell_app(EXP_EV_READY);
+    } else if (!on && s_powered && !s_keep && !(now && its_app(now->name))) {
         LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
         power_off();
     }
@@ -161,7 +196,7 @@ void exp_app_starting(const char *app)
 void exp_app_stopped(const char *app)
 {
     if (s_state == EXP_READY && (s_mod.flags & EXP_FLAG_APP_POWER) && its_app(app) &&
-        s_powered && !s_keep) {
+        s_powered && !s_keep && !s_hold) {
         LOG_I(TAG, "\"%s\" off until its app runs again", s_mod.name);
         power_off();
     }
@@ -193,7 +228,7 @@ static void plugged(void)
     const os_app_t *now = os_current_app();
     /* With EXP_FLAG_APP_POWER it stays on only if its app runs or is about to open. */
     bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now;
-    if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !s_keep &&
+    if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !s_keep && !s_hold &&
         !(now && its_app(now->name))) {
         LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
         power_off();
@@ -219,6 +254,7 @@ static void unplugged(void)
     power_off();
     s_state = EXP_NONE;
     s_keep = false; /* the service hears EXP_EV_REMOVED and stops */
+    s_hold = false; /* asked again by the app's next call */
     if (was != EXP_READY) {
         return;
     }
@@ -238,15 +274,20 @@ static void unplugged(void)
  * module's own ID EEPROM and the RV-3032 clock. */
 static const uint8_t s_reserved[] = {0x34, 0x48, 0x50, 0x51};
 
-int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+bool exp_i2c_reserved(uint8_t addr)
 {
-    if (!exp_powered() || addr > 0x7F) {
-        return -1;
-    }
     for (unsigned i = 0; i < sizeof(s_reserved); i++) {
         if (addr == s_reserved[i]) {
-            return -1;
+            return true;
         }
+    }
+    return false;
+}
+
+int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    if (!exp_powered() || addr > 0x7F || exp_i2c_reserved(addr)) {
+        return -1;
     }
     return hal_exp_i2c(addr, tx, ntx, rx, nrx);
 }
@@ -256,6 +297,7 @@ void exp_init(void)
     s_state = EXP_NONE; /* a restart without a reset (the simulator) starts over too */
     s_powered = false;
     s_keep = false; /* gps_init() asks again after this */
+    s_hold = false;
     hal_exp_power(false);
     if (hal_exp_present()) { /* handled once the first app runs */
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);

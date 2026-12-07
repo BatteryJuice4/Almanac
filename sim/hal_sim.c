@@ -29,6 +29,7 @@
 #include "kbd_fake.h"
 #include "gps_fake.h"
 #include "env_fake.h"
+#include "maker_fake.h"
 #include "sim.h"
 #include "ui/color.h"
 #include "ui/fb.h"
@@ -768,6 +769,7 @@ void hal_exp_power(bool on)
     }
     s_exp_pwr = on && s_exp_in;
     sim_kbd_power(s_exp_pwr); /* the keyboard sled's MCU starts or stops */
+    sim_maker_power(s_exp_pwr);
     if (!on) {
         s_exp_uart = false;
         sim_camera_power_off();
@@ -844,7 +846,13 @@ int hal_exp_uart_read(uint8_t *buf, int cap)
 
 int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
 {
-    return s_exp_pwr ? sim_env_i2c(addr, tx, ntx, rx, nrx) : -1; /* env_fake.c */
+    if (!s_exp_pwr) {
+        return -1;
+    }
+    if (sim_maker_i2c(addr, tx, ntx, rx, nrx) == 0) { /* maker_fake.c */
+        return 0;
+    }
+    return sim_env_i2c(addr, tx, ntx, rx, nrx); /* env_fake.c */
 }
 
 void sim_exp_insert(const uint8_t *id, bool readable)
@@ -862,6 +870,7 @@ void sim_exp_remove(void)
     sim_mesh_plugged(false);
     sim_gps_plugged(false);
     sim_serial_plugged(false);
+    sim_maker_plugged(false);
     sim_kbd_plugged(false);
     sim_audio_plugged(false, 0, NULL);
     s_exp_in = false;

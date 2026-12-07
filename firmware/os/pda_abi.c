@@ -7,12 +7,13 @@
  */
 #include <stddef.h>
 
+#include "os/exp.h"
 #include "pda.h"
 
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 6);
+ABI(PDA_API_REVISION >= 7);
 
 /* Revision 2: launcher categories (the names are compared as text by the launcher) */
 ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);
@@ -156,3 +157,18 @@ ABI(offsetof(pda_location_t, speed_cms) == 12 && offsetof(pda_location_t, course
 ABI(offsetof(pda_location_t, accuracy_dm) == 16 && offsetof(pda_location_t, sats) == 18);
 ABI(offsetof(pda_location_t, flags) == 19 && offsetof(pda_location_t, reserved) == 20);
 ABI(offsetof(pda_location_t, time) == 24);
+
+/* Revision 7: expansion modules (the flag bits are the ID EEPROM's, os/exp.h) */
+ABI(PDA_E_BUSY == -8 && PDA_EVT_MODULE == 11);
+ABI(PDA_MODULE_READY == 1 && PDA_MODULE_REMOVED == 2 && PDA_MODULE_INT == 3 &&
+    PDA_MODULE_DATA == 4);
+ABI(PDA_MODULE_F_UART == EXP_FLAG_UART && PDA_MODULE_F_SPI == EXP_FLAG_SPI &&
+    PDA_MODULE_F_INT == EXP_FLAG_INT && PDA_MODULE_F_OPEN == EXP_FLAG_OPEN &&
+    PDA_MODULE_F_APP_POWER == EXP_FLAG_APP_POWER);
+ABI(PDA_MODULE_DATA_SIZE == EXP_ID_DATA_SIZE && PDA_MODULE_DATA_SIZE == 186);
+ABI(sizeof(pda_module_t) == 64 && offsetof(pda_module_t, vendor) == 0);
+ABI(offsetof(pda_module_t, product) == 2 && offsetof(pda_module_t, revision) == 4);
+ABI(offsetof(pda_module_t, flags) == 5 && offsetof(pda_module_t, max_ma) == 6);
+ABI(offsetof(pda_module_t, baud) == 8 && offsetof(pda_module_t, app) == 12);
+ABI(offsetof(pda_module_t, name) == 29 && offsetof(pda_module_t, powered) == 62);
+ABI(offsetof(pda_module_t, reserved) == 63);

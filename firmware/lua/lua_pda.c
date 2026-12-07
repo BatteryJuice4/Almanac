@@ -1092,6 +1092,126 @@ static int l_location(lua_State *L)
     return 1;
 }
 
+/* ---- Expansion modules (revision 7, docs/maker.md) ---- */
+
+/* nil and a message for a PDA_E_* code (the Lua way to fail). */
+static int module_fail(lua_State *L, int rc)
+{
+    lua_pushnil(L);
+    lua_pushstring(L, rc == PDA_E_NOENT   ? "no module"
+                      : rc == PDA_E_BUSY  ? "busy"
+                      : rc == PDA_E_INVAL ? "invalid"
+                                          : "no answer");
+    return 2;
+}
+
+/* pda.module(): {vendor, product, revision, flags, max_ma, baud, app, name, powered}, or
+ * nil without a module. */
+static int l_module(lua_State *L)
+{
+    pda_module_t m;
+    if (pda_module_info(&m) != 1) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_createtable(L, 0, 9);
+    lua_pushinteger(L, m.vendor);
+    lua_setfield(L, -2, "vendor");
+    lua_pushinteger(L, m.product);
+    lua_setfield(L, -2, "product");
+    lua_pushinteger(L, m.revision);
+    lua_setfield(L, -2, "revision");
+    lua_pushinteger(L, m.flags);
+    lua_setfield(L, -2, "flags");
+    lua_pushinteger(L, m.max_ma);
+    lua_setfield(L, -2, "max_ma");
+    lua_pushinteger(L, (lua_Integer)m.baud);
+    lua_setfield(L, -2, "baud");
+    lua_pushstring(L, m.app);
+    lua_setfield(L, -2, "app");
+    lua_pushstring(L, m.name);
+    lua_setfield(L, -2, "name");
+    lua_pushboolean(L, m.powered);
+    lua_setfield(L, -2, "powered");
+    return 1;
+}
+
+/* pda.module_data(): the module-specific bytes of its ID as a string, or nil. */
+static int l_module_data(lua_State *L)
+{
+    char d[PDA_MODULE_DATA_SIZE];
+    int n = pda_module_data(d, sizeof(d));
+    if (n < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushlstring(L, d, (size_t)n);
+    return 1;
+}
+
+/* pda.uart_open([baud]): true, or nil and a message. */
+static int l_uart_open(lua_State *L)
+{
+    lua_Integer baud = luaL_optinteger(L, 1, 0);
+    int rc = baud < 0 || baud > 0xFFFFFFFF ? PDA_E_INVAL : pda_module_uart_open((uint32_t)baud);
+    if (rc < 0) {
+        return module_fail(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+/* pda.uart_write(s): the bytes taken, or nil and a message. */
+static int l_uart_write(lua_State *L)
+{
+    size_t len;
+    const char *s = luaL_checklstring(L, 1, &len);
+    int n = pda_module_uart_write(s, (int)(len > 65536 ? 65536 : len));
+    if (n < 0) {
+        return module_fail(L, n);
+    }
+    lua_pushinteger(L, n);
+    return 1;
+}
+
+/* pda.uart_read([max]): what arrived ("" for nothing; up to max bytes, 1024 by default),
+ * or nil and a message. */
+static int l_uart_read(lua_State *L)
+{
+    lua_Integer max = luaL_optinteger(L, 1, 1024);
+    luaL_argcheck(L, max > 0 && max <= 4096, 1, "1..4096 bytes");
+    luaL_Buffer b; /* in Lua's memory, not on the UI task's stack */
+    char *buf = luaL_buffinitsize(L, &b, (size_t)max);
+    int n = pda_module_uart_read(buf, (int)max);
+    if (n < 0) {
+        return module_fail(L, n);
+    }
+    luaL_pushresultsize(&b, (size_t)n);
+    return 1;
+}
+
+/* pda.i2c(addr, tx [, nrx]): writes the string tx (may be ""), then reads nrx bytes;
+ * returns them as a string ("" when nrx is 0), or nil and a message. */
+static int l_i2c(lua_State *L)
+{
+    lua_Integer addr = luaL_checkinteger(L, 1);
+    size_t ntx;
+    const char *tx = luaL_checklstring(L, 2, &ntx);
+    lua_Integer nrx = luaL_optinteger(L, 3, 0);
+    luaL_argcheck(L, ntx <= 256, 2, "256 bytes at most");
+    luaL_argcheck(L, nrx >= 0 && nrx <= 256, 3, "0..256 bytes");
+    if (addr < 0 || addr > 0x7F) {
+        return module_fail(L, PDA_E_INVAL);
+    }
+    uint8_t rx[256];
+    int rc = pda_module_i2c((uint8_t)addr, tx, (int)ntx, rx, (int)nrx);
+    if (rc < 0) {
+        return module_fail(L, rc);
+    }
+    lua_pushlstring(L, (const char *)rx, (size_t)nrx);
+    return 1;
+}
+
 static int l_qr_field(lua_State *L)
 {
     char v[512];
@@ -1180,6 +1300,12 @@ int luaopen_pda(lua_State *L)
         {"qr_body", l_qr_body},
         {"qr_field", l_qr_field},
         {"location", l_location},
+        {"module", l_module},
+        {"module_data", l_module_data},
+        {"uart_open", l_uart_open},
+        {"uart_write", l_uart_write},
+        {"uart_read", l_uart_read},
+        {"i2c", l_i2c},
         {NULL, NULL},
     };
     luaL_newlib(L, fns);

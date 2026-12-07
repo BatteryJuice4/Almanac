@@ -14,6 +14,7 @@
 #include "os/amalloc.h"
 #include "os/battery.h"
 #include "os/dt.h"
+#include "os/exp.h"
 #include "os/fs.h"
 #include "os/gps.h"
 #include "os/os.h"
@@ -97,7 +98,9 @@ static void *mem_grow(size_t n)
     return os_app_alloc(n);
 }
 
-static bool s_gps; /* this app asked for the location */
+static bool s_gps;         /* this app asked for the location */
+static bool s_module_hold; /* this app talks to the module (pda_module_*) */
+static bool s_module_baud; /* ... and changed its UART speed */
 
 void pda_rt_begin(const char *id, bool any_screen)
 {
@@ -115,6 +118,21 @@ void pda_rt_end(void)
     if (s_gps) {
         s_gps = false;
         gps_want(false); /* the GPS module off again, unless a track records */
+    }
+    if (s_module_baud) {
+        s_module_baud = false;
+        const exp_module_t *m = exp_module();
+        if (m && exp_powered()) { /* the module's own speed again */
+            if (m->baud && (m->flags & EXP_FLAG_UART)) {
+                hal_exp_uart_open(m->baud);
+            } else {
+                hal_exp_uart_close();
+            }
+        }
+    }
+    if (s_module_hold) {
+        s_module_hold = false;
+        exp_app_hold(false);
     }
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
@@ -1151,6 +1169,24 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_MENU;
         out->id = e->ctl.id;
         return true;
+    case EVT_EXP:
+        out->type = PDA_EVT_MODULE;
+        switch (e->ctl.id) {
+        case EXP_EV_READY:
+            out->id = PDA_MODULE_READY;
+            return true;
+        case EXP_EV_REMOVED:
+            out->id = PDA_MODULE_REMOVED;
+            return true;
+        case HAL_EXP_EV_INT:
+            out->id = PDA_MODULE_INT;
+            return true;
+        case HAL_EXP_EV_UART:
+            out->id = PDA_MODULE_DATA;
+            return true;
+        default:
+            return false;
+        }
     default:
         return false;
     }
@@ -1397,4 +1433,134 @@ int pda_location(pda_location_t *out)
     }
     out->time = f->utc;
     return 1;
+}
+
+/* ---- Expansion modules (revision 7) ---------------------------------------------------- */
+
+/* Modules whose UART an OS service reads itself (os.c passes their events to it). */
+static bool system_driven(const exp_module_t *m)
+{
+    return m->vendor == EXP_VENDOR_PICO_PDA &&
+           (m->product == EXP_PRODUCT_MESH || m->product == EXP_PRODUCT_GPS ||
+            m->product == EXP_PRODUCT_KEYBOARD);
+}
+
+/* The module, powered for this app; NULL without one. */
+static const exp_module_t *module_on(void)
+{
+    const exp_module_t *m = exp_module();
+    if (m && !s_module_hold) {
+        s_module_hold = true; /* until the app stops (again if it is replugged) */
+        exp_app_hold(true);
+    }
+    return m;
+}
+
+int pda_module_info(pda_module_t *out)
+{
+    if (!out) {
+        return PDA_E_INVAL;
+    }
+    memset(out, 0, sizeof(*out));
+    const exp_module_t *m = exp_module();
+    if (!m) {
+        return 0;
+    }
+    out->vendor = m->vendor;
+    out->product = m->product;
+    out->revision = m->revision;
+    out->flags = m->flags;
+    out->max_ma = m->max_ma;
+    out->baud = m->baud;
+    snprintf(out->app, sizeof(out->app), "%s", m->app);
+    snprintf(out->name, sizeof(out->name), "%s", m->name);
+    out->powered = exp_powered() ? 1 : 0;
+    return 1;
+}
+
+int pda_module_data(void *out, int cap)
+{
+    const uint8_t *d = exp_id_data();
+    if (!d) {
+        return PDA_E_NOENT;
+    }
+    if (!out || cap < 0) {
+        return PDA_E_INVAL;
+    }
+    int n = cap < EXP_ID_DATA_SIZE ? cap : EXP_ID_DATA_SIZE;
+    memcpy(out, d, (size_t)n);
+    return n;
+}
+
+int pda_module_uart_open(uint32_t baud)
+{
+    const exp_module_t *m = module_on();
+    if (!m) {
+        return PDA_E_NOENT;
+    }
+    if (system_driven(m)) {
+        return PDA_E_BUSY;
+    }
+    if (baud == 0) {
+        baud = m->baud ? m->baud : 115200;
+    }
+    if (baud < 300 || baud > 4000000) {
+        return PDA_E_INVAL;
+    }
+    if (!exp_powered() || !hal_exp_uart_open(baud)) {
+        return PDA_E_IO;
+    }
+    s_module_baud = baud != m->baud || !(m->flags & EXP_FLAG_UART);
+    return PDA_OK;
+}
+
+int pda_module_uart_write(const void *data, int len)
+{
+    const exp_module_t *m = module_on();
+    if (!m) {
+        return PDA_E_NOENT;
+    }
+    if (system_driven(m)) {
+        return PDA_E_BUSY;
+    }
+    if (len < 0 || (len > 0 && !data)) {
+        return PDA_E_INVAL;
+    }
+    if (!exp_powered()) {
+        return PDA_E_IO;
+    }
+    int n = len ? hal_exp_uart_write(data, len) : 0;
+    return n < 0 ? PDA_E_IO : n;
+}
+
+int pda_module_uart_read(void *buf, int cap)
+{
+    const exp_module_t *m = module_on();
+    if (!m) {
+        return PDA_E_NOENT;
+    }
+    if (system_driven(m)) {
+        return PDA_E_BUSY;
+    }
+    if (cap < 0 || (cap > 0 && !buf)) {
+        return PDA_E_INVAL;
+    }
+    if (!exp_powered() || cap == 0) {
+        return 0;
+    }
+    int n = hal_exp_uart_read(buf, cap);
+    return n < 0 ? PDA_E_IO : n;
+}
+
+int pda_module_i2c(uint8_t addr, const void *tx, int ntx, void *rx, int nrx)
+{
+    const exp_module_t *m = module_on();
+    if (!m) {
+        return PDA_E_NOENT;
+    }
+    if (addr > 0x7F || exp_i2c_reserved(addr) || ntx < 0 || nrx < 0 || (ntx && !tx) ||
+        (nrx && !rx) || (!ntx && !nrx)) {
+        return PDA_E_INVAL;
+    }
+    return exp_i2c(addr, tx, ntx, rx, nrx) == 0 ? PDA_OK : PDA_E_IO;
 }

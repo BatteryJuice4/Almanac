@@ -66,4 +66,10 @@ const pda_api_table_t pda_api_table = {
     pda_qr_body,
     pda_qr_field,
     pda_location,
+    pda_module_info,
+    pda_module_data,
+    pda_module_uart_open,
+    pda_module_uart_write,
+    pda_module_uart_read,
+    pda_module_i2c,
 };

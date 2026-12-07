@@ -49,6 +49,14 @@ typedef struct {
 bool exp_parse_id(const uint8_t *img, int len, exp_module_t *out);
 /* Builds an image (tools and tests). */
 void exp_build_id(const exp_module_t *m, uint8_t img[256]);
+/* The module-specific bytes of the ID (laid out by the module's maker, e.g. the Maker
+ * module's calibration, docs/maker.md). */
+#define EXP_ID_DATA_OFFSET 66
+#define EXP_ID_DATA_SIZE   186
+/* Puts n bytes there (the rest zero) and updates the image's CRC. */
+void exp_id_set_data(uint8_t img[256], const uint8_t *data, int n);
+/* The ready module's module-specific bytes (EXP_ID_DATA_SIZE), or NULL. */
+const uint8_t *exp_id_data(void);
 
 typedef enum {
     EXP_NONE,    /* nothing plugged in */
@@ -71,10 +79,16 @@ void exp_app_stopped(const char *app);
  * GPS recording a track, an app asking for the location). EXP_EV_READY is posted when
  * this powers it on. */
 void exp_keep_on(bool on);
+/* The running app talks to the module itself (pda_module_*): keeps a module with
+ * EXP_FLAG_APP_POWER on until exp_app_hold(false) (pda_rt_end). EXP_EV_READY is posted
+ * when this powers it on. */
+void exp_app_hold(bool on);
 
 /* One I2C transaction with a chip on the ready module (hal_exp_i2c). Refuses the PDA's own
  * addresses on the shared bus and the module's ID EEPROM. Returns 0, or < 0. */
 int exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx);
+/* True for the addresses exp_i2c() refuses (the PDA's chips, the ID EEPROM). */
+bool exp_i2c_reserved(uint8_t addr);
 
 /* The OS passes EVT_EXP here first; true if it was used up (not for the app). */
 bool exp_handle(const evt_t *e);

@@ -324,26 +324,62 @@ void hal_bt_link_reply(int len)
 {
     (void)len;
 }
+/* A module for tests (test_module.c): none unless fake_exp_insert() put one in. */
+static bool s_exp_in, s_exp_pwr;
+static uint8_t s_exp_id[HAL_EXP_ID_SIZE];
+static uint32_t s_exp_baud; /* the UART's speed, 0 = closed */
+static int (*s_exp_i2c)(uint8_t, const uint8_t *, int, uint8_t *, int);
+void fake_exp_insert(const uint8_t *id, int (*i2c)(uint8_t, const uint8_t *, int, uint8_t *, int))
+{
+    s_exp_in = id != NULL;
+    if (id) {
+        memcpy(s_exp_id, id, HAL_EXP_ID_SIZE);
+    } else {
+        s_exp_pwr = false;
+        s_exp_baud = 0;
+    }
+    s_exp_i2c = i2c;
+}
+bool fake_exp_powered(void)
+{
+    return s_exp_pwr;
+}
+uint32_t fake_exp_baud(void)
+{
+    return s_exp_baud;
+}
 bool hal_exp_present(void)
 {
-    return false;
+    return s_exp_in;
 }
 void hal_exp_power(bool on)
 {
-    (void)on;
+    s_exp_pwr = on && s_exp_in;
+    if (!s_exp_pwr) {
+        s_exp_baud = 0;
+    }
 }
 int hal_exp_read_id(uint8_t *buf, int len)
 {
-    (void)buf;
-    (void)len;
-    return -1;
+    if (!s_exp_pwr) {
+        return -1;
+    }
+    int n = len < HAL_EXP_ID_SIZE ? len : HAL_EXP_ID_SIZE;
+    memcpy(buf, s_exp_id, (size_t)n);
+    return n;
 }
 bool hal_exp_uart_open(uint32_t baud)
 {
-    (void)baud;
-    return false;
+    if (!s_exp_pwr) {
+        return false;
+    }
+    s_exp_baud = baud;
+    return true;
 }
-void hal_exp_uart_close(void) {}
+void hal_exp_uart_close(void)
+{
+    s_exp_baud = 0;
+}
 
 /* The module UART for tests (test_cam_proto.c): what the PDA wrote is kept for
  * fake_exp_uart_sent(); fake_exp_uart_feed() is what the module sends. */
@@ -381,12 +417,7 @@ int fake_exp_uart_sent(uint8_t *buf, int cap)
 }
 int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
 {
-    (void)addr;
-    (void)tx;
-    (void)ntx;
-    (void)rx;
-    (void)nrx;
-    return -1;
+    return s_exp_pwr && s_exp_i2c ? s_exp_i2c(addr, tx, ntx, rx, nrx) : -1;
 }
 
 bool hal_power_can_off(void)

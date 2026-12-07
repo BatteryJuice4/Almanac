@@ -1,12 +1,13 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 6.
+ * pda.h — the Almanac app API, version 1, revision 7.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
  * bar, table, gadget, date and time selectors, slider, progress bar, stepper, tabs,
  * bitmap); revision 4 (2026-11-26) memory for native apps (pda_malloc); revision 5
  * (2026-12-05) scanned codes (pda_qr_body, pda_qr_field); revision 6 (2026-12-06) the
- * location from the GPS module (pda_location).
+ * location from the GPS module (pda_location); revision 7 (2026-12-06) expansion modules
+ * (pda_module_*, PDA_EVT_MODULE, PDA_E_BUSY).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -46,7 +47,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 6
+#define PDA_API_REVISION 7
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -79,6 +80,7 @@ enum {
     PDA_E_INVAL = -5, /* bad argument (name, id, size) */
     PDA_E_LIMIT = -6, /* a fixed limit was reached (controls, menu items, files) */
     PDA_E_NOMEM = -7, /* out of memory */
+    PDA_E_BUSY = -8,  /* revision 7: in use by the system (a module it drives itself) */
 };
 
 /* ---- Screen and colors ----------------------------------------------------------------- */
@@ -179,6 +181,7 @@ typedef enum {
     PDA_EVT_MENU = 8,    /* id: the menu command chosen */
     PDA_EVT_TIMER = 9,   /* the pda_set_timer() deadline passed */
     PDA_EVT_REDRAW = 10, /* repaint everything (the theme changed) */
+    PDA_EVT_MODULE = 11, /* revision 7: id: PDA_MODULE_* (expansion modules, below) */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -433,6 +436,65 @@ typedef struct {
     int64_t time;         /* the fix's time, UTC seconds since 1970 */
 } pda_location_t;
 int pda_location(pda_location_t *out);
+
+/* ---- Expansion modules (revision 7) ----------------------------------------------------
+ * The module plugged into the expansion connector (docs/expansion.md), for apps that come
+ * with a module or drive one's chips themselves (the Maker module, docs/maker.md).
+ * Every call works on whatever module is in; check its vendor and product first.
+ *
+ * pda_module_info: 1 and `out` filled while a module is in and identified; 0 (out zeroed)
+ * with none, or with one whose ID could not be read.
+ * pda_module_data: the module-specific bytes of its ID EEPROM (bytes 66..251, laid out
+ * by the module's maker: calibration, chip addresses...) into out; returns how many
+ * (PDA_MODULE_DATA_SIZE at most), or PDA_E_NOENT without a module.
+ * UART: pda_module_uart_open sets the speed (0: the module's own, from its ID; the
+ * system opens it at that speed anyway when the module asks for a UART); write queues
+ * bytes and returns how many were taken (fewer when the queue is full); read returns the
+ * bytes that arrived (0: none). PDA_EVT_MODULE with PDA_MODULE_DATA says bytes are
+ * waiting; it comes again only after a read has taken them all. When the app stops, the
+ * speed goes back to the module's own.
+ * pda_module_i2c: one transaction with a chip on the module, on the I2C bus it shares
+ * with the device's own chips: writes tx[0..ntx) if ntx > 0, then reads rx[0..nrx) if
+ * nrx > 0. Returns 0, PDA_E_IO when the chip does not answer, PDA_E_INVAL for an address
+ * the device keeps for itself (0x34, 0x48, 0x50 the module's ID EEPROM, 0x51) or above
+ * 0x7F.
+ * All of them: PDA_E_NOENT without a module; the UART calls PDA_E_BUSY when the system
+ * drives the module itself (the Meshtastic radio, the GPS module, the keyboard sled). A
+ * module that is powered only while its own app runs is powered for this app by the
+ * first UART or I2C call, until the app stops (PDA_MODULE_READY follows once it is on).
+ * No SPI: the bus is shared with the memory card. */
+enum {
+    PDA_MODULE_READY = 1,   /* a module was identified and is powered */
+    PDA_MODULE_REMOVED = 2, /* it was taken out */
+    PDA_MODULE_INT = 3,     /* it pulled its interrupt line (EXP_INT) */
+    PDA_MODULE_DATA = 4,    /* bytes arrived on its UART */
+};
+enum { /* pda_module_t.flags: what its ID asks for (the EEPROM's flag bits) */
+       PDA_MODULE_F_UART = 0x01,
+       PDA_MODULE_F_SPI = 0x02,
+       PDA_MODULE_F_INT = 0x04,
+       PDA_MODULE_F_OPEN = 0x08,      /* its app opens when it is plugged in */
+       PDA_MODULE_F_APP_POWER = 0x10, /* powered only while its app runs */
+};
+#define PDA_MODULE_DATA_SIZE 186
+typedef struct {
+    uint16_t vendor;  /* 0x0001 = Almanac's own modules; 0xFFFF = experiments */
+    uint16_t product; /* per vendor */
+    uint8_t revision; /* hardware revision */
+    uint8_t flags;    /* PDA_MODULE_F_* */
+    uint16_t max_ma;  /* most current it draws from the switched 3.3 V */
+    uint32_t baud;    /* its UART speed (0: no UART) */
+    char app[17];     /* the app it opens: a built-in app's name or an installed app's id */
+    char name[33];    /* product name shown to the user */
+    uint8_t powered;  /* 1 while it is powered */
+    uint8_t reserved; /* 0 */
+} pda_module_t;
+int pda_module_info(pda_module_t *out);
+int pda_module_data(void *out, int cap);
+int pda_module_uart_open(uint32_t baud);
+int pda_module_uart_write(const void *data, int len);
+int pda_module_uart_read(void *buf, int cap);
+int pda_module_i2c(uint8_t addr, const void *tx, int ntx, void *rx, int nrx);
 
 #ifdef __cplusplus
 }

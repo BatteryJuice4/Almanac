@@ -1734,3 +1734,27 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   the blocks played; lost frames are skipped, lost recorded blocks become silence.
 - No change to `pda.h`, the pins or the PDA's power design. Memory: the session (20.9 KB)
   and the list are on the app heap (PSRAM); static SRAM +496 B.
+
+## 2026-12-06 — Maker module and the module API for apps (user)
+
+- **Module API for any module** (user's choice over "Maker module only"): **`pda.h`
+  revision 7**, `pda_module_info`, `pda_module_data` (the ID's module-specific bytes),
+  `pda_module_uart_open/write/read`, `pda_module_i2c`, the event `PDA_EVT_MODULE`
+  (ready, removed, INT, data) and the error `PDA_E_BUSY`; Lua `pda.module()`,
+  `pda.module_data()`, `pda.uart_*`, `pda.i2c()` and the `module(what)` callback; the
+  native table and the Rust SDK. I2C refuses the PDA's own addresses and the ID EEPROM;
+  the UART is refused (busy) for modules an OS service reads (Meshtastic, GPS, keyboard
+  sled). The first call powers a module with "power only while its app runs" for the app
+  until it stops. No SPI (shared with the card) and no EXP_GPIO (too slow) for apps.
+- **Parts: I2C chips, no MCU** (user's choice over a CH32V003): TI ADS1115 (0x49, 4 x 16
+  bit) and TI TCA9534 (0x20, 8 pins, INT on EXP_INT), the serial port through two SN74LVC1T45
+  with a selectable VREF, VIN behind a 1:11 divider; about $8-10 of parts. Nothing to
+  program on the module; its driver is Lua in the app.
+- **Module-specific ID data, layout 1** (the module's own bytes 66..251, `docs/maker.md`):
+  the chips' addresses, each input's scale in thousandths and its label, so boards with
+  other dividers need only another EEPROM image (`tools/mkmodid.py --maker`).
+- **Meter as a Lua package** (user's choice over a built-in app): `sdk/examples/meter.pda`
+  (Volts, Chart with a CSV log in its app folder, Pins), also the SDK's example of
+  driving a module. The ID still names the Terminal as the module's app.
+- No change to the pins, the PDA's power design, or any file format of the PDA's own
+  data. Firmware: text +2.4 KB, static SRAM +8 B.

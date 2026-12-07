@@ -84,6 +84,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based). |
 | `menu(id)` | A menu command was chosen. |
 | `timer()` | The timer set with `pda.timer(ms)` ran out. |
+| `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 
 The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
 rows if you set a title. All drawing is clipped to the app area.
@@ -248,6 +249,10 @@ The package folder itself is read-only, and only through `require`.
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
+| `pda.module()` | Revision 7: the module plugged into the expansion connector, `{vendor, product, revision, flags, max_ma, baud, app, name, powered}`, or nil. Check `vendor` and `product` before talking to it (`docs/expansion.md` lists the known ones). |
+| `pda.module_data()` | Revision 7: the module-specific bytes of its ID EEPROM (186, laid out by the module's maker) as a string, or nil. |
+| `pda.i2c(addr, tx, [nrx])` | Revision 7: one transaction with a chip on the module: writes the string `tx` (may be `""`), then reads `nrx` bytes (0–256); returns them as a string (`""` when `nrx` is 0), or nil and `"no module"`, `"no answer"` or `"invalid"` (the device's own addresses 0x34, 0x48, 0x50, 0x51). |
+| `pda.uart_open([baud])`, `pda.uart_write(s)`, `pda.uart_read([max])` | Revision 7: the module's serial port. `uart_open` sets the speed (default: the module's own; it goes back when the app stops); `uart_write` returns the bytes taken; `uart_read` what arrived (`""` for nothing, up to `max`, 1024 by default). nil and `"busy"` for modules the system drives itself (Meshtastic, GPS, keyboard sled). A module powered only while its own app runs is powered by the first call until the app stops. Example: `sdk/examples/meter.pda` (the Maker module, `docs/maker.md`). |
 | `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
 ## The sandbox
@@ -289,6 +294,11 @@ Revision 6 adds the location: `pda_location(&loc)` fills a `pda_location_t` (who
 numbers: degrees x 10^7, cm, cm/s, hundredths of a degree, decimetres; `PDA_LOC_*` flags)
 and returns 1 with a fix, 0 while searching, `PDA_E_NOENT` without a GPS module
 (`docs/gps.md`).
+Revision 7 adds expansion modules: `pda_module_info(&m)` (a 64-byte `pda_module_t`),
+`pda_module_data(out, cap)`, `pda_module_uart_open(baud)`, `pda_module_uart_write`,
+`pda_module_uart_read`, `pda_module_i2c(addr, tx, ntx, rx, nrx)`, the event
+`PDA_EVT_MODULE` (`id`: `PDA_MODULE_READY`, `_REMOVED`, `_INT`, `_DATA`) and the error
+`PDA_E_BUSY` (`docs/maker.md`).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

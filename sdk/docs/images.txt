@@ -41,3 +41,7 @@ design-tiles.png        tiles_new_mono
 # Packaging: opened by a scanned code (tests/ui/camera.txt, tests/ui/qrapp/recipes.pda)
 qr-ask.png              camera_openapp_ask_mono
 qr-open.png             camera_openapp_mono
+
+# Expansion modules (sdk/examples/meter.pda, tests/ui/meter.txt)
+module-volts.png        meter_volts_mono
+module-pins.png         meter_pins_set_mono

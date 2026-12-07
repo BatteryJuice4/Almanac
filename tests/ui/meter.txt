@@ -1,0 +1,58 @@
+# themes: both
+# Meter (sdk/examples/meter.pda), the Lua app for the Maker module (docs/maker.md), on
+# pda.h revision 7: no module, then the simulated module (sim/maker_fake.c: an ADS1115 and
+# a TCA9534 answering maker.lua): four inputs on automatic ranges (VIN through the
+# module's divider), an over-range input, the chart, a CSV log, the eight pins (an output
+# set high, an input changing pulls the module's INT), and taking the module out.
+settime 2026-12-06T14:30
+copydir sdk/examples/meter.pda /sd/PDA/apps/meter.pda
+usb connect
+usb eject
+wait 100
+app meter
+wait 300
+check meter_nomodule_$THEME
+maker volts 0 1.234
+maker volts 1 0.05
+maker volts 2 3.3
+maker volts 3 12.6
+exp insert maker                # opens the Terminal (its Serial)
+wait 100
+app meter
+wait 1000
+check meter_volts_$THEME        # each input on the smallest range that holds it
+tap 100 214                     # the Range popup (its list opens upward)
+tap 90 213                      # 0.5 V: A0, A2 and VIN beyond it
+wait 1000
+check meter_over_$THEME
+tap 100 214
+tap 90 149                      # Auto
+tap 120 27                      # Chart
+maker volts 0 1.0
+wait 5000
+maker volts 0 1.5
+wait 5000
+maker volts 0 1.2
+wait 5000
+check meter_chart_$THEME        # A0 once a second: 1.0, 1.5, 1.2 V
+tap 40 210                      # Start Log
+wait 3000
+check meter_logging_$THEME
+tap 40 210                      # Stop Log
+filehas /sd/PDA/appdata/meter/log-20261206-143017.csv time,A0,A1,A2,VIN\n2026-12-06\s14:30:18,1.2000,0.0500,3.3000,12.5998\n
+tap 200 27                      # Pins
+wait 100
+check meter_pins_$THEME         # all inputs, pulled up
+tap 100 70                      # P0: In -> Out (low)
+tap 160 70                      # its level: High
+maker pin 0 is out1
+maker pin 3 0                   # pulls INT: P3 reads Low
+wait 100
+check meter_pins_set_$THEME
+tap 120 27                      # Chart
+tap 40 210                      # Start Log
+wait 1000
+exp remove                      # the log is saved and the app says where
+check meter_removed_$THEME
+tap 30 220                      # OK: it waits for a module
+check meter_nomodule2_$THEME

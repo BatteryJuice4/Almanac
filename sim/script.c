@@ -23,6 +23,7 @@
 #include "audio_fake.h"
 #include "kbd_fake.h"
 #include "env_fake.h"
+#include "maker_fake.h"
 #include "irda_fake.h"
 #include "mail_fake.h"
 #include "nfc_fake.h"
@@ -937,6 +938,37 @@ static script_result_t irda_command(int argc, char **argv)
 
 /* ---- Expansion modules (docs/expansion.md) ---- */
 
+/* maker volts CH V | maker pin N 0|1|none | maker pin N is 0|1|out0|out1: the simulated
+ * Maker module's inputs and header pins (maker_fake.c, docs/maker.md). */
+static script_result_t maker_command(int argc, char **argv)
+{
+    if (argc == 3 && !strcmp(argv[0], "volts")) {
+        sim_maker_volts(atoi(argv[1]), strtod(argv[2], NULL));
+        return SCRIPT_CONTINUE;
+    }
+    if (argc == 3 && !strcmp(argv[0], "pin")) {
+        int lvl = !strcmp(argv[2], "none") ? -1 : atoi(argv[2]);
+        sim_maker_pin(atoi(argv[1]), lvl);
+        return SCRIPT_POSTED; /* an input change may pull EXP_INT */
+    }
+    if (argc == 4 && !strcmp(argv[0], "pin") && !strcmp(argv[2], "is")) {
+        bool out;
+        int lvl = sim_maker_pin_level(atoi(argv[1]), &out);
+        char got[8];
+        snprintf(got, sizeof(got), "%s%d", out ? "out" : "", lvl);
+        const char *want = argv[3];
+        bool ok = !strncmp(want, "out", 3) ? !strcmp(got, want) : atoi(want) == lvl;
+        if (!ok) {
+            char msg[64];
+            snprintf(msg, sizeof(msg), "maker pin %s is %s, not %s", argv[1], got, want);
+            fail("%s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    fail("%s", "maker: volts CH V | pin N 0|1|none | pin N is 0|1|out0|out1");
+    return SCRIPT_CONTINUE;
+}
+
 static script_result_t exp_command(int argc, char **argv)
 {
     const char *sub = argv[0];
@@ -973,9 +1005,10 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 210;
             snprintf(m.app, sizeof(m.app), "air");
             snprintf(m.name, sizeof(m.name), "Environment Sensor");
-        } else if (maker) { /* the Maker module: its UART is the Terminal's Serial */
+        } else if (maker) { /* the Maker module (docs/maker.md): its UART is the Terminal's
+                             * Serial (serial_fake.c), its ADC and pins maker_fake.c */
             m.product = EXP_PRODUCT_MAKER;
-            m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_INT | EXP_FLAG_OPEN;
             m.max_ma = 50;
             snprintf(m.app, sizeof(m.app), "terminal");
             snprintf(m.name, sizeof(m.name), "Maker Module");
@@ -1012,6 +1045,10 @@ static script_result_t exp_command(int argc, char **argv)
             return SCRIPT_CONTINUE;
         }
         exp_build_id(&m, img);
+        if (maker) {
+            uint8_t d[EXP_ID_DATA_SIZE];
+            exp_id_set_data(img, d, sim_maker_id_data(d, sizeof(d)));
+        }
         if (!strcmp(what, "blank")) {
             memset(img, 0xFF, sizeof(img)); /* a new, unwritten EEPROM */
         } else if (!strcmp(what, "damaged")) {
@@ -1020,6 +1057,7 @@ static script_result_t exp_command(int argc, char **argv)
         sim_mesh_plugged(!strcmp(what, "mesh"));
         sim_env_plugged(env, !strcmp(what, "env"));
         sim_serial_plugged(maker);
+        sim_maker_plugged(maker);
         sim_camera_plugged(camera);
         sim_gps_plugged(gps);
         sim_kbd_plugged(keyboard);
@@ -1296,6 +1334,25 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_POSTED;
     }
+    if (strcmp(cmd, "filehas") == 0 && argc >= 3) {
+        /* filehas PATH WORDS...: the file holds that text (words joined by spaces, \n =
+         * newline, \s = space), e.g. a log an app wrote */
+        static char text[1024], data[65536];
+        join_words(argv + 2, argc - 2, text, sizeof(text));
+        bool shared = fs_posix_card_shared();
+        fs_posix_share_card(false);
+        int n = fs_read_file(argv[1], data, sizeof(data) - 1);
+        fs_posix_share_card(shared);
+        if (n < 0) {
+            fail("filehas: cannot read %s", argv[1]);
+        } else {
+            data[n] = '\0';
+            if (!strstr(data, text)) {
+                fail("filehas: %s does not hold that text", argv[1]);
+            }
+        }
+        return SCRIPT_CONTINUE;
+    }
     if ((strcmp(cmd, "putfile") == 0 && argc >= 2) ||
         (strcmp(cmd, "appendfile") == 0 && argc >= 3) ||
         (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
@@ -1555,6 +1612,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "maker") == 0) {
+        return maker_command(argc - 1, argv + 1);
     }
     if (strcmp(cmd, "env") == 0 && argc == 3 &&
         (!strcmp(argv[1], "temp") || !strcmp(argv[1], "humidity") ||

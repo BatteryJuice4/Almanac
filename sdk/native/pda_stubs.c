@@ -320,3 +320,33 @@ int pda_location(pda_location_t *out)
 {
     return pda__api->location(out);
 }
+
+int pda_module_info(pda_module_t *out)
+{
+    return pda__api->module_info(out);
+}
+
+int pda_module_data(void *out, int cap)
+{
+    return pda__api->module_data(out, cap);
+}
+
+int pda_module_uart_open(uint32_t baud)
+{
+    return pda__api->module_uart_open(baud);
+}
+
+int pda_module_uart_write(const void *data, int len)
+{
+    return pda__api->module_uart_write(data, len);
+}
+
+int pda_module_uart_read(void *buf, int cap)
+{
+    return pda__api->module_uart_read(buf, cap);
+}
+
+int pda_module_i2c(uint8_t addr, const void *tx, int ntx, void *rx, int nrx)
+{
+    return pda__api->module_i2c(addr, tx, ntx, rx, nrx);
+}

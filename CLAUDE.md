@@ -398,7 +398,18 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `voice_link.c`; Memo Pad's Record/Play Voice Note), the module's logic
    `modules/audio/src/audmod.c` shared with `sim/audio_fake.c`, its ESP-IDF firmware
    `modules/audio/esp32s3/` (**not compiled**: ESP-IDF did not fit on the disk); tests
-   `tests/unit/test_audio.c`, `tests/ui/voice.txt`. Untested on hardware. The camera
+   `tests/unit/test_audio.c`, `tests/ui/voice.txt`. Untested on hardware. **Maker module
+   + the module API for apps done in the simulator 2026-12-06** (user: the API for any
+   module, I2C chips with no MCU, Meter as a Lua package; `docs/maker.md`): `pda.h`
+   revision 7 (`pda_module_info/data/uart_*/i2c`, `PDA_EVT_MODULE`, `PDA_E_BUSY`; Lua
+   `pda.module()`, `pda.i2c()`, `pda.uart_*`, the `module(what)` callback; UART refused for
+   Meshtastic/GPS/keyboard, I2C refuses the PDA's own addresses, the first call powers a
+   bit-4 module for the app: `exp_app_hold`), the module-specific ID data
+   (`exp_id_set_data`, `tools/mkmodid.py --maker`), ADS1115 at 0x49 + TCA9534 at 0x20
+   (`sim/maker_fake.c`, script `maker volts|pin`), **Meter** (`sdk/examples/meter.pda`,
+   its driver `maker.lua`: Volts, Chart + CSV log, Pins), the guide's "Expansion modules"
+   chapter, script `filehas`; tests `tests/unit/test_module.c`, `tests/ui/meter.txt`.
+   The Rust SDK still needs revision 7. Untested on hardware. The camera
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
    the audio link too).
@@ -654,8 +665,10 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/unit/test_{air,sht4x,bme280,scd4x}.c`. Done in the simulator; not yet:
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
-- [ ] Camera + QR, GPS, the keyboard sled and the audio module (done in the simulator, 2026-12-05/06:
-      `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`, `docs/audio.md`). The sled's chip bring-up is a
+- [ ] Camera + QR, GPS, the keyboard sled, the audio module and the Maker module (done in
+      the simulator, 2026-12-05/06: `docs/camera.md`, `docs/gps.md`, `docs/keyboard.md`,
+      `docs/audio.md`, `docs/maker.md`; the Maker brought the module API for apps,
+      `pda.h` revision 7). The sled's chip bring-up is a
       checklist in `docs/keyboard.md` ("Bring-up checklist"). **Module ideas** (2026-12-01, plan
       adopted by the user the same day): `docs/modules.md`: camera + QR scanner (XIAO ESP32S3
       Sense; Camera, Photos, a QR service for Wi-Fi/contacts/events/memos/app installs),

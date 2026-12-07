@@ -1,8 +1,9 @@
 # Expansion module ideas (plan, 2026-12-01)
 
-> **Adopted by the user 2026-12-01** (`docs/decisions.md`). Module 3, the Environment
-> Sensor, is built in the simulator (the **Air** app, product 0x0004); the camera
-> is next.
+> **Adopted by the user 2026-12-01** (`docs/decisions.md`). Built in the simulator so
+> far: the Environment Sensor (Air), the camera + QR, GPS, the keyboard sled, the audio
+> module (Voice Memo) and the Maker module (Meter, with the module API for apps,
+> 2026-12-06).
 
 A list of modules that could be made for the expansion connector (`docs/expansion.md`),
 with the parts each needs, the apps and OS work it needs to be useful, and the decisions
@@ -66,7 +67,9 @@ touch `pda.h`, a file format or the card layout (CLAUDE.md §6 rule 6).
    make a module and ship its app as a Lua or native package (the EEPROM already names an
    installed app's id), `pda.h` would gain calls such as `pda_exp_info()`,
    `pda_exp_uart_write/read`, `pda_exp_i2c_read/write` limited to the module's own
-   addresses, and an `exp` event. **Ask** (`pda.h` revision).
+   addresses, and an `exp` event. **Ask** (`pda.h` revision). **Done 2026-12-06** (user:
+   for any module): `pda.h` revision 7, `pda_module_*` and `PDA_EVT_MODULE`
+   (`docs/maker.md`).
 4. **Product ids** (vendor 0x0001): Meshtastic 0x0001; proposed camera 0x0002, GPS
    0x0003, environment 0x0004, keyboard 0x0005, audio 0x0006, thermal 0x0007,
    fingerprint 0x0008, maker 0x0009 (in use since 2026-12-05: the Terminal's Serial), cellular 0x000A. Recorded in `docs/expansion.md`
@@ -297,6 +300,11 @@ finger" next to the password, for showing private records. Needs care: the passw
 always work as well, and a lost or broken module must never lock anyone out.
 
 ## 8. Maker / lab module
+
+**Built in the simulator 2026-12-06: `docs/maker.md`.** The user chose I2C chips with no
+MCU (an ADS1115 at 0x49, a TCA9534 at 0x20, the UART through level shifters), the module
+API for any module (`pda.h` revision 7), and Meter as a Lua package
+(`sdk/examples/meter.pda`).
 
 For tinkerers: an **ADS1115** 4-channel ADC (strapped to 0x49), the UART brought out
 through a level shifter (3.3 V / 5 V selectable) to a header, and a few GPIOs from a

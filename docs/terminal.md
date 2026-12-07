@@ -66,7 +66,7 @@ no free-space call). A Lua prompt (`lua`) may come later.
 
 ## Serial
 
-Through the **Maker / lab module** (product 0x0009, `docs/modules.md` §8; its ID names the
+Through the **Maker / lab module** (product 0x0009, `docs/maker.md`; its ID names the
 app `terminal`): its level-shifted UART on the expansion connector's GP0/GP1. The UART is
 opened by `os/exp.c` at the module's speed when it is plugged in; the Serial Settings
 dialog reopens it at the user's speed (1200 to 921,600 baud, 8N1), with the Enter key's
