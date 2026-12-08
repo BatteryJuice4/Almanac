@@ -1,0 +1,40 @@
+# themes: both
+# The revision 9 controls (pda.h): charts, month calendars, keypads, system icons and the
+# new label, field and list styles, through the Widgets SDK example (sdk/examples/widgets.pda).
+settime 2026-12-08T09:00
+copydir sdk/examples/widgets.pda /sd/PDA/apps/widgets.pda
+usb connect
+usb eject
+wait 100
+app widgets
+wait 100
+check widgets_charts_$THEME
+tap 178 180                     # Next reading: every chart moves on
+check widgets_next_$THEME
+tap 90 27                       # Month
+check widgets_month_$THEME
+tap 152 139                     # the 24th: a busy day
+check widgets_day_$THEME
+tap 220 47                      # > : January, no marks
+check widgets_january_$THEME
+tap 150 27                      # Keypad
+tap 30 90                       # 7
+tap 80 160                      # 2
+tap 30 195                      # .
+tap 80 195                      # 0
+tap 130 195                     # delete
+check widgets_keypad_$THEME
+tap 199 98                      # Phone
+check widgets_phone_$THEME
+tap 199 122                     # Hex
+tap 85 180                      # F
+check widgets_hex_$THEME
+tap 205 27                      # More
+check widgets_more_$THEME
+tap 60 113                      # the search field
+type ada
+check widgets_search_$THEME
+tap 224 113                     # its clear button
+check widgets_cleared_$THEME
+tap 60 150                      # a detail row: nothing is highlighted
+check widgets_details_$THEME

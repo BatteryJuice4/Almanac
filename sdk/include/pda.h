@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 8.
+ * pda.h — the Almanac app API, version 1, revision 9.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -9,7 +9,10 @@
  * location from the GPS module (pda_location); revision 7 (2026-12-06) expansion modules
  * (pda_module_*, PDA_EVT_MODULE, PDA_E_BUSY); revision 8 (2026-12-08) control styles
  * (pda_ctl_set_style, password and number fields, check lists) and dialogs (pda_prompt,
- * pda_choose, pda_progress_*, pda_status).
+ * pda_choose, pda_progress_*, pda_status); revision 9 (2026-12-08) charts, system icons,
+ * month calendars and keypads (PDA_CTL_CHART .. PDA_CTL_KEYPAD, pda_ctl_set_data,
+ * PDA_ICON_*) and more styles (badge, rule, group box and digit labels, search fields,
+ * detail lists).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -49,7 +52,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 8
+#define PDA_API_REVISION 9
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -255,6 +258,16 @@ typedef enum {
     PDA_CTL_TABS = 16,     /* row of tabs (pda_ctl_set_items); tap: value = tab (0-based).
                               Controls put on a tab (pda_ctl_set_tab) show only with it */
     PDA_CTL_BITMAP = 17,   /* 1-bit image (pda_ctl_set_bitmap); display only */
+    /* Revision 9. */
+    PDA_CTL_CHART = 18,  /* numbers as a line, bars or dots (pda_ctl_set_data; the range from
+                            pda_ctl_set_range, or from the numbers); display only */
+    PDA_CTL_ICON = 19,   /* a system icon: pda_ctl_set_value(id, PDA_ICON_*); 16 x 16, or 32,
+                            48... when the control is that big; display only */
+    PDA_CTL_MONTH = 20,  /* a month of days (pda_ctl_set_date / get_date; marked days with
+                            pda_ctl_set_checked(id, day - 1, on)): tap a day: value = the day;
+                            its arrows change the month (marks cleared): value 0 */
+    PDA_CTL_KEYPAD = 21, /* keys that type into the field with the cursor (or come as
+                            PDA_EVT_CHAR when none has it; '\b' for the delete key) */
 } pda_ctl_kind_t;
 
 #define PDA_MAX_CONTROLS 32
@@ -364,6 +377,27 @@ enum {
     PDA_STYLE_PROGRESS_SEGMENT = 1, /* blocks, like a battery gauge */
     PDA_STYLE_PROGRESS_CHOMP = 2,   /* [---C o  o  o]: a mouth eats the dots as it fills
                                        (give it the font's line plus 3: 19 pixels) */
+    /* Revision 9. Label: a shape (one of these; the bits above still combine with align) */
+    PDA_STYLE_LABEL_BADGE = 0x08,       /* the text in a dark rounded box; no text: a dot */
+    PDA_STYLE_LABEL_RULE = 0x10,        /* a line across, the text (if any) in a gap */
+    PDA_STYLE_LABEL_RULE_DOTTED = 0x18, /* the same, dotted */
+    PDA_STYLE_LABEL_GROUP = 0x20,       /* a frame round the control's rectangle, the text as its
+                                           caption; place the controls it groups inside it */
+    PDA_STYLE_LABEL_DIGITS = 0x28,      /* seven-segment digits as tall as the control (0-9, '-',
+                                           ':', '.' and space) */
+    /* Field */
+    PDA_STYLE_FIELD_SEARCH = 2, /* a magnifier, a frame, and a clear button once typed in */
+    /* List (bit) */
+    PDA_STYLE_LIST_DETAILS = 0x04, /* items "label\tvalue": the labels bold, in a column */
+    /* Chart */
+    PDA_STYLE_CHART_LINE = 0,
+    PDA_STYLE_CHART_BAR = 1,
+    PDA_STYLE_CHART_SPARK = 2, /* a thin line, no axes: small charts beside text */
+    PDA_STYLE_CHART_DOTS = 3,
+    /* Keypad */
+    PDA_STYLE_KEYPAD_DIGITS = 0, /* 7 8 9 / 4 5 6 / 1 2 3 / . 0 delete */
+    PDA_STYLE_KEYPAD_PHONE = 1,  /* 1 2 3 / 4 5 6 / 7 8 9 / * 0 # */
+    PDA_STYLE_KEYPAD_HEX = 2,    /* 0-9 A-F and delete, six across */
 };
 int pda_ctl_set_style(uint16_t id, int style);
 
@@ -372,6 +406,38 @@ int pda_ctl_set_style(uint16_t id, int style);
  * change. get_checked returns 1, 0 or a negative PDA_E_*. */
 int pda_ctl_set_checked(uint16_t id, int row, bool on);
 int pda_ctl_get_checked(uint16_t id, int row);
+
+/* Revision 9. A chart's numbers (copied; at most 1024). */
+int pda_ctl_set_data(uint16_t id, const int16_t *values, int count);
+
+/* System icons for PDA_CTL_ICON (original art, assets/icons/system.txt). */
+enum {
+    PDA_ICON_ALARM = 0,
+    PDA_ICON_BATTERY = 1,
+    PDA_ICON_LOCK = 2,
+    PDA_ICON_STAR = 3,
+    PDA_ICON_MAIL = 4,
+    PDA_ICON_WARNING = 5,
+    PDA_ICON_SIGNAL = 6,
+    PDA_ICON_WIFI = 7,
+    PDA_ICON_INFO = 8,
+    PDA_ICON_CHECK = 9,
+    PDA_ICON_CROSS = 10,
+    PDA_ICON_HEART = 11,
+    PDA_ICON_HOME = 12,
+    PDA_ICON_SEARCH = 13,
+    PDA_ICON_GEAR = 14,
+    PDA_ICON_CALENDAR = 15,
+    PDA_ICON_CLOCK = 16,
+    PDA_ICON_NOTE = 17,
+    PDA_ICON_PERSON = 18,
+    PDA_ICON_TRASH = 19,
+    PDA_ICON_PLUS = 20,
+    PDA_ICON_MINUS = 21,
+    PDA_ICON_FOLDER = 22,
+    PDA_ICON_FLAG = 23,
+    PDA_ICON_COUNT = 24, /* more may come in later revisions */
+};
 
 /* Paints the background, title and controls (and redraws one control). */
 void pda_form_draw(void);

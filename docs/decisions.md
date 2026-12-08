@@ -1882,3 +1882,32 @@ proposed four tiers; the user chose **Tier 1 first** and added a progress bar li
   Menus and Control reference chapters. Static SRAM +568 bytes.
 - Still to do for Tier 1: the Rust SDK and Almanac Studio's form designer (after this is
   committed, since both pin this repo). Tiers 2–4 later, each its own revision.
+  (Both done 2026-12-08: Rust SDK `pda::ctl::set_style` etc. and `pda::dialog`, with a
+  Rust port of the Styles example; Studio's designer has a style choice per control.)
+
+## 2026-12-08 — Charts, calendars, keypads, icons: pda.h revision 9 (Tier 2)
+
+The user asked to move on to Tier 2 after Tier 1. Choices made while building it:
+- **Four new kinds** only where a style could not do it: `PDA_CTL_CHART` (line, bar,
+  dots, spark; values copied to the app heap, at most 1024, set by the new
+  `pda_ctl_set_data`; the scale by `pda_ctl_set_range`, min == max for automatic),
+  `PDA_CTL_ICON` (`pda_ctl_set_value(id, PDA_ICON_*)`), `PDA_CTL_MONTH` (reuses
+  `pda_ctl_set_date` / `get_date`, and `pda_ctl_set_checked(id, day - 1)` for marked days,
+  so no new calls; marks are cleared when the month changes, as the app knows which days
+  are busy) and `PDA_CTL_KEYPAD` (digits, phone, hex; it posts `PDA_EVT_CHAR`, so it
+  types into the focused field with no app code).
+- **The rest are styles** of existing kinds, costing nothing: label badge, divider
+  (solid or dotted), group box (its inside left unpainted, so it is made before the
+  controls it holds), seven-segment digits (drawn from rectangles, no font); field
+  search (magnifier, clear button); list details (`"label\tvalue"`, bold labels).
+  A label takes one shape (a 3-bit field in its style byte); the earlier bits still
+  combine with align.
+- **System icons:** 24 original 16 x 16 pictures in `assets/icons/system.txt` (text art),
+  converted by `tools/iconconv.py` to `assets/gen/sysicons.c` (768 bytes of flash; a
+  ctest fails if it is stale). No Bluetooth logo (a trademark). More may be appended in
+  later revisions; numbers never change.
+- Additions only: `PDA_API_REVISION` 9, values checked in `os/pda_abi.c`, one function
+  appended to `sdk/native/pda_api.list`. Drawing in a new `ui/form_more.c`. Lua:
+  `pda.chart`, `pda.month`, `pda.keypad`, `pda.icon`, the style names. Example
+  `sdk/examples/widgets.pda`, `tests/ui/widgets.txt`, the guide's Controls and Control
+  reference chapters. Static SRAM unchanged (the new state fits in the control slots).

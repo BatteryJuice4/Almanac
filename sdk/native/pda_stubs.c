@@ -395,3 +395,8 @@ void pda_status(const char *message, int ms)
 {
     pda__api->status(message, ms);
 }
+
+int pda_ctl_set_data(uint16_t id, const int16_t *values, int count)
+{
+    return pda__api->ctl_set_data(id, values, count);
+}

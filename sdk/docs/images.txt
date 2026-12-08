@@ -41,6 +41,13 @@ style-choose.png        styles_choose_mono
 style-progress.png      styles_progress_mono
 style-status.png        styles_status_mono
 
+# Charts, calendars, keypads and icons, revision 9 (sdk/examples/widgets.pda, tests/ui/widgets.txt)
+w-charts.png            widgets_charts_mono
+w-month.png             widgets_day_mono
+w-keypad.png            widgets_keypad_mono
+w-more.png              widgets_more_mono
+w-more-color.png        widgets_more_color
+
 # App life, design
 life-about.png          luaapp_about_mono
 life-crash.png          luaapp_crash_mono

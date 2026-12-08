@@ -22,6 +22,7 @@
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
+#include "ui/form_more.h"
 #include "ui/pick.h"
 #include "ui/theme.h"
 
@@ -57,6 +58,11 @@ typedef struct {
             int16_t year;
             int8_t month, day;
         } date;
+        struct {
+            ui_chart_t chart;   /* its values on the app heap */
+            uint16_t chart_cap; /* values room there */
+        };
+        ui_month_t month;
         int16_t minutes; /* time selector, -1 = no time */
     };
     void *ctx; /* table, gadget */
@@ -383,7 +389,8 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     static const uint8_t kinds[] = {UI_LABEL,   UI_BUTTON,   UI_PUSH,     UI_CHECK,  UI_FIELD,
                                     UI_LIST,    UI_POPUP,    UI_REPEAT,   UI_SCROLL, UI_TABLE,
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
-                                    UI_STEPPER, UI_TABS,     UI_BITMAP};
+                                    UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
+                                    UI_MONTH,   UI_KEYPAD};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -434,6 +441,21 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     case PDA_CTL_BITMAP:
         wd->data = &s->bitmap;
         break;
+    case PDA_CTL_CHART:
+        wd->data = &s->chart; /* no values yet: the axes only */
+        break;
+    case PDA_CTL_ICON:
+        s->range = (ui_range_t){0, 0, (int16_t)(ui_sysicon_count - 1), 1};
+        wd->data = &s->range;
+        break;
+    case PDA_CTL_MONTH: {
+        dt_t t;
+        dt_from_secs(tz_now(), &t);
+        s->month =
+            (ui_month_t){.year = (int16_t)t.year, .month = (int8_t)t.month, .day = (int8_t)t.day};
+        wd->data = &s->month;
+        break;
+    }
     case PDA_CTL_DATE: {
         dt_t t;
         dt_from_secs(tz_now(), &t);
@@ -474,6 +496,11 @@ int pda_ctl_set_range(uint16_t id, int min, int max, int step)
                                                           : s->range.value);
         return PDA_OK;
     }
+    if (s->kind == PDA_CTL_CHART) { /* min == max: from the values */
+        s->chart.min = (int16_t)min;
+        s->chart.max = (int16_t)max;
+        return PDA_OK;
+    }
     if (s->kind == PDA_CTL_SCROLL) {
         int v = s->scroll.value < min ? min : s->scroll.value > max ? max : s->scroll.value;
         s->scroll = (ui_scroll_t){(int16_t)v, (int16_t)min, (int16_t)max, (int16_t)step};
@@ -499,9 +526,19 @@ static void time_text(slot_t *s)
 int pda_ctl_set_date(uint16_t id, int year, int month, int day)
 {
     slot_t *s = slot_of(id, PDA_CTL_DATE);
-    if (!s || year < 1970 || year > 2099 || month < 1 || month > 12 || day < 1 ||
+    slot_t *m = s ? NULL : slot_of(id, PDA_CTL_MONTH);
+    if ((!s && !m) || year < 1970 || year > 2099 || month < 1 || month > 12 || day < 1 ||
         day > dt_days_in_month(year, month)) {
         return PDA_E_INVAL;
+    }
+    if (m) { /* revision 9: a month calendar; another month has no marks */
+        if (m->month.year != year || m->month.month != month) {
+            m->month.marks = 0;
+        }
+        m->month.year = (int16_t)year;
+        m->month.month = (int8_t)month;
+        m->month.day = (int8_t)day;
+        return PDA_OK;
     }
     s->date.year = (int16_t)year;
     s->date.month = (int8_t)month;
@@ -513,8 +550,15 @@ int pda_ctl_set_date(uint16_t id, int year, int month, int day)
 int pda_ctl_get_date(uint16_t id, int *year, int *month, int *day)
 {
     slot_t *s = slot_of(id, PDA_CTL_DATE);
-    if (!s || !year || !month || !day) {
+    slot_t *m = s ? NULL : slot_of(id, PDA_CTL_MONTH);
+    if ((!s && !m) || !year || !month || !day) {
         return PDA_E_INVAL;
+    }
+    if (m) {
+        *year = m->month.year;
+        *month = m->month.month;
+        *day = m->month.day;
+        return PDA_OK;
     }
     *year = s->date.year;
     *month = s->date.month;
@@ -673,6 +717,34 @@ static void checks_free(slot_t *s)
         s->list.checks = NULL;
         s->checks_cap = 0;
     }
+    if (s->kind == PDA_CTL_CHART && s->chart.v) { /* and a chart's values */
+        afree(&s_mem, (void *)s->chart.v);
+        s->chart.v = NULL;
+        s->chart.n = 0;
+        s->chart_cap = 0;
+    }
+}
+
+int pda_ctl_set_data(uint16_t id, const int16_t *values, int count)
+{
+    slot_t *s = slot_of(id, PDA_CTL_CHART);
+    if (!s || count < 0 || count > 1024 || (count > 0 && !values)) {
+        return PDA_E_INVAL;
+    }
+    if (count > s->chart_cap) {
+        int16_t *v = amalloc(&s_mem, sizeof(int16_t) * (size_t)count);
+        if (!v) {
+            return PDA_E_NOMEM;
+        }
+        checks_free(s);
+        s->chart.v = v;
+        s->chart_cap = (uint16_t)count;
+    }
+    if (count) {
+        memcpy((void *)s->chart.v, values, sizeof(int16_t) * (size_t)count);
+    }
+    s->chart.n = (int16_t)count;
+    return PDA_OK;
 }
 
 int pda_ctl_set_style(uint16_t id, int style)
@@ -684,8 +756,11 @@ int pda_ctl_set_style(uint16_t id, int style)
     /* The largest style each kind takes (its bits all set, for the bit styles). */
     int most = 0;
     switch (s_slot[i].kind) {
-    case PDA_CTL_LABEL:
-        most = PDA_STYLE_LABEL_WRAP | PDA_STYLE_LABEL_HEADING | PDA_STYLE_LABEL_REVERSED;
+    case PDA_CTL_LABEL: /* the three bits, and one shape (revision 9) */
+        if ((style & 0x38) > PDA_STYLE_LABEL_DIGITS) {
+            return PDA_E_INVAL;
+        }
+        most = 0x3F;
         break;
     case PDA_CTL_BUTTON:
         most = PDA_STYLE_BUTTON_ICON;
@@ -700,10 +775,16 @@ int pda_ctl_set_style(uint16_t id, int style)
         most = PDA_STYLE_REPEAT_RIGHT;
         break;
     case PDA_CTL_FIELD:
-        most = PDA_STYLE_FIELD_BOXED;
+        most = PDA_STYLE_FIELD_SEARCH;
         break;
     case PDA_CTL_LIST:
-        most = PDA_STYLE_LIST_COLUMNS | PDA_STYLE_LIST_CHECKS;
+        most = PDA_STYLE_LIST_COLUMNS | PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_DETAILS;
+        break;
+    case PDA_CTL_CHART:
+        most = PDA_STYLE_CHART_DOTS;
+        break;
+    case PDA_CTL_KEYPAD:
+        most = PDA_STYLE_KEYPAD_HEX;
         break;
     case PDA_CTL_SLIDER:
         most = PDA_STYLE_SLIDER_VERTICAL | PDA_STYLE_SLIDER_TICKS | PDA_STYLE_SLIDER_VALUE;
@@ -724,7 +805,10 @@ int pda_ctl_set_style(uint16_t id, int style)
             return rc;
         }
         s->list.sel = -1; /* a check list highlights no row */
-    } else {
+    } else if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_DETAILS)) {
+        checks_free(s);
+        s->list.sel = -1; /* nor do details */
+    } else if (s->kind == PDA_CTL_LIST) {
         checks_free(s);
     }
     s_w[i].style = (uint8_t)style;
@@ -733,6 +817,18 @@ int pda_ctl_set_style(uint16_t id, int style)
 
 int pda_ctl_set_checked(uint16_t id, int row, bool on)
 {
+    slot_t *m = slot_of(id, PDA_CTL_MONTH);
+    if (m) { /* revision 9: a marked day (row = day - 1) */
+        if (row < 0 || row >= dt_days_in_month(m->month.year, m->month.month)) {
+            return PDA_E_INVAL;
+        }
+        if (on) {
+            m->month.marks |= 1u << row;
+        } else {
+            m->month.marks &= ~(1u << row);
+        }
+        return PDA_OK;
+    }
     slot_t *s = slot_of(id, PDA_CTL_LIST);
     if (!s || !s->list.checks || row < 0 || row >= s->list.count) {
         return PDA_E_INVAL;
@@ -747,6 +843,13 @@ int pda_ctl_set_checked(uint16_t id, int row, bool on)
 
 int pda_ctl_get_checked(uint16_t id, int row)
 {
+    slot_t *m = slot_of(id, PDA_CTL_MONTH);
+    if (m) {
+        if (row < 0 || row >= dt_days_in_month(m->month.year, m->month.month)) {
+            return PDA_E_INVAL;
+        }
+        return (int)((m->month.marks >> row) & 1u);
+    }
     slot_t *s = slot_of(id, PDA_CTL_LIST);
     if (!s || !s->list.checks || row < 0 || row >= s->list.count) {
         return PDA_E_INVAL;
@@ -919,6 +1022,22 @@ int pda_ctl_set_value(uint16_t id, int value)
         sc->value = (int16_t)(value < sc->min ? sc->min : value > sc->max ? sc->max : value);
         return PDA_OK;
     }
+    case UI_ICON: {
+        ui_range_t *g = w->data;
+        if (value < 0 || value > g->max) {
+            return PDA_E_INVAL;
+        }
+        g->value = (int16_t)value;
+        return PDA_OK;
+    }
+    case UI_MONTH: {
+        ui_month_t *m = w->data;
+        if (value < 1 || value > dt_days_in_month(m->year, m->month)) {
+            return PDA_E_INVAL;
+        }
+        m->day = (int8_t)value;
+        return PDA_OK;
+    }
     case UI_TABLE: {
         ui_table_t *t = w->data;
         if (value < -1 || value >= t->rows) {
@@ -966,6 +1085,10 @@ int pda_ctl_get_value(uint16_t id)
         return ((ui_range_t *)w->data)->value;
     case UI_SCROLL:
         return ((ui_scroll_t *)w->data)->value;
+    case UI_ICON:
+        return ((ui_range_t *)w->data)->value;
+    case UI_MONTH:
+        return ((ui_month_t *)w->data)->day;
     case UI_TABLE:
         return ((ui_table_t *)w->data)->sel;
     case UI_SELECTOR:

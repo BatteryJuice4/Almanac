@@ -238,3 +238,59 @@ The [Control reference](control-fields.md#styles-revision-8) lists every style.
 A form holds at most 32 controls. The Styles example has more than that over its four
 tabs, so it makes each tab's controls when the tab is chosen and removes the last tab's,
 keeping their values in a table in between.
+
+## Charts, calendars, keypads and icons (revision 9)
+
+<div class="shots">
+<figure><img class="shot" src="img/w-charts.png" alt="A line chart, a bar chart, dots and a spark line"><figcaption>Charts: line, bar, dots, spark</figcaption></figure>
+<figure><img class="shot" src="img/w-month.png" alt="A month calendar with busy days in bold"><figcaption>A month, busy days marked</figcaption></figure>
+<figure><img class="shot" src="img/w-keypad.png" alt="A field and a number keypad"><figcaption>A keypad typing into a field</figcaption></figure>
+</div>
+
+Four new controls cover things many apps draw for themselves. The **Widgets** example
+(`sdk/examples/widgets.pda`) shows them all.
+
+A **chart** draws a list of whole numbers. It fits its scale to them unless you give
+`min` and `max`, and `pda.set(id, values)` replaces them:
+
+```lua
+{{#include ../../examples/widgets.pda/main.lua:charts}}
+```
+
+A **month** calendar lets the user pick a day. Mark the days that have something on with
+`pda.checked(id, day, true)`; they are drawn bold. The arrows change the month and tell
+you with `moved = true`, so you can mark the new month's days:
+
+```lua
+{{#include ../../examples/widgets.pda/main.lua:month}}
+```
+
+A **keypad** types into whichever field has the cursor, so a number entry screen needs
+no code for its keys. Choose `"digits"`, `"phone"` or `"hex"`:
+
+```lua
+{{#include ../../examples/widgets.pda/main.lua:keypad}}
+```
+
+An **icon** shows one of the system's 24 icons by name (`"mail"`, `"alarm"`, `"wifi"`,
+...; the [Control reference](control-fields.md#charts-calendars-keypads-and-icons-revision-9)
+lists them).
+
+The new label, field and list styles finish a screen:
+
+<div class="shots">
+<figure><img class="shot" src="img/w-more.png" alt="A group box of icons with badges, big digits, a divider, a search field and detail rows"><figcaption>Group box, badges, digits, divider, search, details</figcaption></figure>
+<figure><img class="shot" src="img/w-more-color.png" alt="The same in colour"><figcaption>In colour</figcaption></figure>
+</div>
+
+```lua
+{{#include ../../examples/widgets.pda/main.lua:more}}
+```
+
+- **`"badge"`** puts a short text (a count) in a dark box; with no text it is a dot.
+- **`"divider"`** and **`"dotted"`** draw a line across, with the text in a gap.
+- **`"group"`** frames a set of controls with a caption. Make it before the controls it
+  holds, so they are drawn over it.
+- **`"digits"`** draws big seven-segment digits, for a clock or a timer.
+- A **`"search"`** field has a magnifier and a button that clears it.
+- A **`"details"`** list shows `"label\tvalue"` rows like a contact card.

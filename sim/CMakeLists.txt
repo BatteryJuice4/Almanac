@@ -178,6 +178,9 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME assets.fonts_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/fontconv.py --check)
+    # And the system icons, assets/icons/system.txt (tools/iconconv.py).
+    add_test(NAME assets.icons_up_to_date
+             COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/iconconv.py --check)
     # The native function table follows pda.h, in its append-only order (tools/pdaapi.py).
     add_test(NAME sdk.native_table COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/pdaapi.py --check)
     # The SDK docs' screenshots all come from listed test references (tools/docimages.py).

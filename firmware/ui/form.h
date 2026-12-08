@@ -41,6 +41,12 @@ typedef enum {
                     -> EVT_SCL_CHANGED */
     UI_TABS,     /* row of tabs, data = ui_list_t (items, sel); tap -> EVT_LST_SELECT */
     UI_BITMAP,   /* 1-bit image, data = ui_bitmap_t; display only */
+    /* Added 2026-12-08 (pda.h revision 9). */
+    UI_CHART,  /* line, bar, sparkline or dots, data = ui_chart_t; display only */
+    UI_ICON,   /* a system icon (UI_ICON_*), data = ui_range_t (value); display only */
+    UI_MONTH,  /* a month of days, data = ui_month_t; a day -> EVT_CTL_SELECT (day),
+                  the < > arrows -> EVT_CTL_SELECT (0) after changing the month */
+    UI_KEYPAD, /* keys that type: each tap posts EVT_CHAR ('\b' for the delete key) */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -92,6 +98,23 @@ typedef enum {
 #define UI_S_SLIDER_VALUE     0x04 /* bits: the value beside it */
 #define UI_S_PROGRESS_SEGMENT 1    /* blocks, like a battery gauge */
 #define UI_S_PROGRESS_CHOMP   2    /* [---C o o o]: a mouth eats the dots as it fills */
+/* Revision 9. A label's shape (bits 3-5, one of them; the bits above still apply where
+ * they make sense: alignment always). */
+#define UI_S_LABEL_SHAPE       0x38
+#define UI_S_LABEL_BADGE       0x08 /* the text in a dark rounded box; no text: a dot */
+#define UI_S_LABEL_RULE        0x10 /* a line across, the text in a gap in it */
+#define UI_S_LABEL_RULE_DOTTED 0x18 /* the same, dotted */
+#define UI_S_LABEL_GROUP       0x20 /* a frame round the rect, the text as its caption */
+#define UI_S_LABEL_DIGITS      0x28 /* seven-segment digits (0-9 - : . and space) */
+#define UI_S_FIELD_SEARCH      2    /* a magnifier, a frame and a clear button */
+#define UI_S_LIST_DETAILS      0x04 /* bits: "label\tvalue" rows, the labels bold in a column */
+#define UI_S_CHART_LINE        0
+#define UI_S_CHART_BAR         1
+#define UI_S_CHART_SPARK       2 /* a line, no axes */
+#define UI_S_CHART_DOTS        3
+#define UI_S_KEYPAD_DIGITS     0 /* 7 8 9 / 4 5 6 / 1 2 3 / . 0 delete */
+#define UI_S_KEYPAD_PHONE      1 /* 1 2 3 / 4 5 6 / 7 8 9 / * 0 # */
+#define UI_S_KEYPAD_HEX        2 /* 0-F and delete */
 
 struct ui_widget;
 
@@ -154,6 +177,21 @@ typedef struct {
     /* Returns true if it used the event. Pen events are routed while the pen is inside. */
     bool (*handle)(struct ui_widget *w, const evt_t *e);
 } ui_gadget_t;
+
+/* A chart's numbers (UI_CHART). min >= max: the range is worked out from the values. */
+typedef struct {
+    const int16_t *v;
+    int16_t n;
+    int16_t min, max;
+} ui_chart_t;
+
+/* A month calendar (UI_MONTH): the month shown, the day chosen (1..), the marked days
+ * (bit d - 1 of marks). */
+typedef struct {
+    int16_t year;
+    int8_t month, day;
+    uint32_t marks;
+} ui_month_t;
 
 typedef struct ui_widget {
     uint16_t id;

@@ -234,6 +234,48 @@ A form holds at most 32 controls. A form with more, such as one with several tab
 make each tab's controls when the tab is chosen (`control(tabs_id, n)`) and remove the
 last tab's; the Styles example does this.
 
+#### Charts, calendars, keypads and icons (revision 9)
+
+Check `pda.API_REVISION >= 9`. `sdk/examples/widgets.pda` uses all of them.
+
+```lua
+pda.chart {id = 1, x = 8, y = 40, w = 108, h = 70, values = {12, 14, 13, 17}, style = "bar"}
+pda.month {id = 2, x = 8, y = 40, w = 224, h = 150, year = 2026, month = 12, day = 8}
+pda.keypad{id = 3, x = 8, y = 70, w = 150, h = 140, style = "phone"}
+pda.icon  {id = 4, x = 16, y = 58, icon = "mail"}
+```
+
+- **Chart**: whole numbers (at most 1024, -32768..32767) as `"line"` (the default),
+  `"bar"`, `"dots"` or `"spark"` (a thin line with no axes, for a small chart beside
+  text). The scale runs from `min` to `max`; leave them out (or equal) and it fits the
+  numbers (bars always include 0). `pda.set(id, values)` gives new numbers. Display only.
+- **Month**: a month of days. A tap on a day chooses it: `control(id, {year, month,
+  day})`. The arrows change the month: the same table with `moved = true`; that month has
+  no marks until you set them. `pda.checked(id, day, true)` marks a day (bold, with a bar
+  under it); `pda.get(id)` / `pda.set(id, {year =, month =, day =})` read and set it.
+  Today has a frame. Give it about 224 x 150: six rows of days always fit.
+- **Keypad**: keys that type into the field with the cursor, or come to `char` when no
+  field has it (`"\b"` for the delete key). Styles `"digits"` (7 8 9 / 4 5 6 / 1 2 3 /
+  . 0 delete), `"phone"` (1 2 3 ... * 0 #) and `"hex"` (0-9 A-F and delete, six across).
+- **Icon**: a system icon by name or number: `alarm battery lock star mail warning
+  signal wifi info check cross heart home search gear calendar clock note person trash
+  plus minus folder flag` (`PDA_ICON_*` in C). 16 x 16, or twice or three times that
+  when the control is that big. `pda.set(id, "star")` changes it. Display only.
+
+Revision 9 styles:
+
+| Control | `style` | |
+|---|---|---|
+| label | `"badge"` | The text in a dark rounded box (a count on an icon); no text: a dot. |
+| | `"divider"`, `"dotted"` | A line across, solid or dotted, the text (if any) in a gap in it. |
+| | `"group"` | A frame round the label's rectangle with the text as its caption; put the controls it groups inside it, after it. |
+| | `"digits"` | Seven-segment digits as tall as the label (`0-9 - : .` and space): clocks, timers, counters. |
+| field | `"search"` | A magnifier and a rounded frame; once typed in, a clear button (a tap empties the field and gives `control`). |
+| list | `"details"` | Items `"label\tvalue"`: the labels bold and right-aligned in a column, the values after them. No row is highlighted. |
+
+A label takes one shape (badge, divider, dotted, group or digits); `align` still applies.
+`"details"` combines with `"checks"`.
+
 ### Menus and dialogs
 
 ```lua
@@ -351,6 +393,14 @@ values, the bit styles combined with `|`), the field flags `PDA_CTL_F_PASSWORD` 
 `PDA_CTL_F_NUMBER`, check lists (`pda_ctl_set_checked` / `pda_ctl_get_checked`), icon
 buttons through `pda_ctl_set_bitmap`, and dialogs: `pda_prompt`, `pda_choose`,
 `pda_progress_open` / `_set` / `_close` and `pda_status`.
+Revision 9 adds charts (`PDA_CTL_CHART`, values by `pda_ctl_set_data`, the scale by
+`pda_ctl_set_range` with min == max for automatic), system icons (`PDA_CTL_ICON`,
+`pda_ctl_set_value(id, PDA_ICON_*)`), month calendars (`PDA_CTL_MONTH`: `pda_ctl_set_date`
+/ `get_date`, marked days by `pda_ctl_set_checked(id, day - 1, on)`, value = the day
+chosen or 0 when the month changed), keypads (`PDA_CTL_KEYPAD`, they post
+`PDA_EVT_CHAR`), and the styles `PDA_STYLE_LABEL_BADGE` / `_RULE` / `_RULE_DOTTED` /
+`_GROUP` / `_DIGITS`, `PDA_STYLE_FIELD_SEARCH`, `PDA_STYLE_LIST_DETAILS`,
+`PDA_STYLE_CHART_*` and `PDA_STYLE_KEYPAD_*`.
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 77
+#define PDA_TABLE_COUNT 78
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -90,6 +90,7 @@ typedef struct pda_api_table {
     int (*progress_set)(int percent, const char *message);
     void (*progress_close)(void);
     void (*status)(const char *message, int ms);
+    int (*ctl_set_data)(uint16_t id, const int16_t *values, int count);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

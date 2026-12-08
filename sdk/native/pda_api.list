@@ -77,3 +77,4 @@ pda_progress_open
 pda_progress_set
 pda_progress_close
 pda_status
+pda_ctl_set_data

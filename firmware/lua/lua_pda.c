@@ -319,7 +319,64 @@ static const struct {
     {"slider", "value", PDA_STYLE_SLIDER_VALUE},
     {"progress", "segment", PDA_STYLE_PROGRESS_SEGMENT},
     {"progress", "chomp", PDA_STYLE_PROGRESS_CHOMP},
+    /* revision 9 */
+    {"label", "badge", PDA_STYLE_LABEL_BADGE},
+    {"label", "divider", PDA_STYLE_LABEL_RULE},
+    {"label", "dotted", PDA_STYLE_LABEL_RULE_DOTTED},
+    {"label", "group", PDA_STYLE_LABEL_GROUP},
+    {"label", "digits", PDA_STYLE_LABEL_DIGITS},
+    {"field", "search", PDA_STYLE_FIELD_SEARCH},
+    {"list", "details", PDA_STYLE_LIST_DETAILS},
+    {"chart", "line", PDA_STYLE_CHART_LINE},
+    {"chart", "bar", PDA_STYLE_CHART_BAR},
+    {"chart", "spark", PDA_STYLE_CHART_SPARK},
+    {"chart", "dots", PDA_STYLE_CHART_DOTS},
+    {"keypad", "digits", PDA_STYLE_KEYPAD_DIGITS},
+    {"keypad", "phone", PDA_STYLE_KEYPAD_PHONE},
+    {"keypad", "hex", PDA_STYLE_KEYPAD_HEX},
 };
+
+/* The system icons' names, in PDA_ICON_* order. */
+static const char *const k_icons[] = {
+    "alarm", "battery", "lock",   "star",  "mail", "warning", "signal", "wifi",
+    "info",  "check",   "cross",  "heart", "home", "search",  "gear",   "calendar",
+    "clock", "note",    "person", "trash", "plus", "minus",   "folder", "flag",
+};
+
+/* An icon given as a name or a number (at idx); -1 if it is neither. */
+static int icon_arg(lua_State *L, int idx)
+{
+    if (lua_type(L, idx) == LUA_TNUMBER) {
+        return (int)lua_tointeger(L, idx);
+    }
+    const char *s = lua_tostring(L, idx);
+    for (int i = 0; s && i < (int)(sizeof(k_icons) / sizeof(k_icons[0])); i++) {
+        if (!strcmp(s, k_icons[i])) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* A chart's values from the Lua array at idx (numbers, at most 1024). */
+static int chart_values(lua_State *L, int id, int idx)
+{
+    luaL_checktype(L, idx, LUA_TTABLE);
+    lua_Integer n = luaL_len(L, idx);
+    if (n > 1024) {
+        return luaL_error(L, "chart: at most 1024 values");
+    }
+    int16_t *v = lua_newuserdatauv(L, sizeof(int16_t) * (size_t)(n ? n : 1), 0);
+    for (lua_Integer i = 1; i <= n; i++) {
+        lua_geti(L, idx, i);
+        lua_Integer x = luaL_checkinteger(L, -1);
+        v[i - 1] = (int16_t)(x < -32768 ? -32768 : x > 32767 ? 32767 : x);
+        lua_pop(L, 1);
+    }
+    int rc = pda_ctl_set_data((uint16_t)id, v, (int)n); /* copied */
+    lua_pop(L, 1);
+    return rc;
+}
 
 /* The spec's `style`: words for the kind ("radio"; "wrap reversed" for the kinds whose
  * styles combine; "classic" is 0), or a number. -1 if there is none. */
@@ -337,6 +394,7 @@ static int opt_style(lua_State *L, const char *kind)
     }
     const char *s = luaL_checkstring(L, -1);
     bool bits = !strcmp(kind, "label") || !strcmp(kind, "list") || !strcmp(kind, "slider");
+    /* (a label takes one shape: "dotted divider" is the same as "dotted") */
     int style = 0, words = 0;
     while (*s) {
         size_t n = strcspn(s, " ,");
@@ -623,6 +681,40 @@ static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int 
         int sel = field_int(L, 1, "sel", 1);
         pda_ctl_set_value((uint16_t)id, sel - 1);
     }
+    if (rc >= 0 && k == PDA_CTL_CHART) {
+        int mn = field_int(L, 1, "min", 0), mx = field_int(L, 1, "max", 0);
+        if (mn > mx || pda_ctl_set_range((uint16_t)id, mn, mx, 1) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "chart: bad min or max");
+        }
+        lua_getfield(L, 1, "values");
+        if (!lua_isnil(L, -1)) {
+            check_rc(L, chart_values(L, id, lua_gettop(L)), "chart");
+        }
+        lua_pop(L, 1);
+    }
+    if (rc >= 0 && k == PDA_CTL_ICON) {
+        lua_getfield(L, 1, "icon");
+        int n = lua_isnil(L, -1) ? 0 : icon_arg(L, -1);
+        lua_pop(L, 1);
+        if (pda_ctl_set_value((uint16_t)id, n) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "icon: unknown icon");
+        }
+    }
+    if (rc >= 0 && k == PDA_CTL_MONTH) {
+        lua_getfield(L, 1, "year");
+        bool given = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+        if (given && pda_ctl_set_date((uint16_t)id, field_int(L, 1, "year", 2026),
+                                      field_int(L, 1, "month", 1), field_int(L, 1, "day", 1)) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "month: bad date");
+        }
+    }
     if (rc >= 0 && k == PDA_CTL_BITMAP) {
         const char *err = spec_bits(L, id, lua_gettop(L), w, h);
         if (err) {
@@ -673,6 +765,22 @@ static int l_tabs(lua_State *L)
 static int l_image(lua_State *L)
 {
     return simple(L, "image", PDA_CTL_BITMAP, 32, 32);
+}
+static int l_chart(lua_State *L)
+{
+    return simple(L, "chart", PDA_CTL_CHART, 120, 60);
+}
+static int l_icon(lua_State *L)
+{
+    return simple(L, "icon", PDA_CTL_ICON, 16, 16);
+}
+static int l_month(lua_State *L)
+{
+    return simple(L, "month", PDA_CTL_MONTH, 224, 150);
+}
+static int l_keypad(lua_State *L)
+{
+    return simple(L, "keypad", PDA_CTL_KEYPAD, 120, 100);
 }
 
 /* Calls record.<fn>(args) for a gadget or a table cell. */
@@ -831,6 +939,18 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         lua_pushboolean(L, 1);
     } else if (!strcmp(k, "date")) {
         push_date(L, id);
+    } else if (!strcmp(k, "month")) {
+        push_date(L, id);
+        if (raw == 0) { /* its arrows changed the month */
+            lua_pushboolean(L, 1);
+            lua_setfield(L, -2, "moved");
+        }
+    } else if (!strcmp(k, "icon")) {
+        if (raw >= 0 && raw < (int)(sizeof(k_icons) / sizeof(k_icons[0]))) {
+            lua_pushstring(L, k_icons[raw]);
+        } else {
+            lua_pushinteger(L, raw);
+        }
     } else if (!strcmp(k, "time") || !strcmp(k, "table")) {
         if (raw < 0) {
             lua_pushnil(L);
@@ -860,7 +980,9 @@ static int l_get(lua_State *L)
         return luaL_error(L, "no control with id %d", id);
     }
     int v = pda_ctl_get_value((uint16_t)id);
-    if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "table")) {
+    if (!strcmp(k, "month")) {
+        push_date(L, id);
+    } else if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "table")) {
         if (v < 0) {
             lua_pushnil(L);
         } else {
@@ -898,7 +1020,13 @@ static int l_set(lua_State *L)
         rc = pda_ctl_set_value((uint16_t)id, lua_isnil(L, 2) ? -1 : check_int(L, 2) - 1);
     } else if (!strcmp(k, "time")) {
         rc = pda_ctl_set_value((uint16_t)id, lua_isnil(L, 2) ? -1 : check_int(L, 2));
-    } else if (!strcmp(k, "date")) {
+    } else if (!strcmp(k, "icon")) {
+        rc = pda_ctl_set_value((uint16_t)id, icon_arg(L, 2));
+    } else if (!strcmp(k, "chart")) {
+        rc = chart_values(L, id, 2);
+    } else if (!strcmp(k, "keypad")) {
+        rc = PDA_OK;
+    } else if (!strcmp(k, "date") || !strcmp(k, "month")) {
         luaL_checktype(L, 2, LUA_TTABLE);
         lua_getfield(L, 2, "year");
         lua_getfield(L, 2, "month");
@@ -1516,6 +1644,10 @@ int luaopen_pda(lua_State *L)
         {"stepper", l_stepper},
         {"tabs", l_tabs},
         {"image", l_image},
+        {"chart", l_chart},
+        {"icon", l_icon},
+        {"month", l_month},
+        {"keypad", l_keypad},
         {"range", l_range},
         {"rows", l_rows},
         {"link", l_link},

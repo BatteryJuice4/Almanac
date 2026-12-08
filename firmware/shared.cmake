@@ -98,6 +98,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/draw.c
     ${PDA_FIRMWARE_DIR}/ui/theme.c
     ${PDA_FIRMWARE_DIR}/ui/form.c
+    ${PDA_FIRMWARE_DIR}/ui/form_more.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c
     ${PDA_FIRMWARE_DIR}/ui/kbd.c
@@ -171,6 +172,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/reader/reader_text.c
     ${PDA_FIRMWARE_DIR}/apps/reader/reader_book.c
     ${PDA_ROOT_DIR}/assets/gen/fonts.c
+    ${PDA_ROOT_DIR}/assets/gen/sysicons.c
 )
 
 # Lua 5.4.7, unmodified. No io/os/package/debug libraries and no linit.c: the app sandbox

@@ -3,6 +3,7 @@
  * in modal.c.
  */
 #include "ui/form.h"
+#include "ui/form_more.h"
 
 #include <string.h>
 
@@ -62,12 +63,42 @@ static void layout_line(void *ctx, const char *start, int len)
 }
 
 /* Where a field's text goes: inside its frame when boxed. */
+#define SEARCH_L 18 /* a search field's magnifier */
+#define SEARCH_R 16 /* and its clear button */
+
 static ui_rect_t field_area(const ui_widget_t *w)
 {
+    if (w->style == UI_S_FIELD_SEARCH) {
+        return ui_rect(w->r.x + SEARCH_L, w->r.y + 2, w->r.w - SEARCH_L - SEARCH_R, w->r.h - 4);
+    }
     if (w->style != UI_S_FIELD_BOXED) {
         return w->r;
     }
     return ui_rect(w->r.x + 3, w->r.y + 2, w->r.w - 6, w->r.h - 4);
+}
+
+/* A search field's frame, magnifier and (with text) clear button. */
+static void draw_search_frame(const ui_widget_t *w, bool has_text)
+{
+    ui_color_t fc = ui_role(UI_ROLE_FRAME);
+    ui_draw_round_rect(w->r, 4, fc);
+    int cx = w->r.x + 8, cy = w->r.y + w->r.h / 2 - 1;
+    ui_draw_circle(cx, cy, 4, fc);
+    ui_draw_circle(cx, cy, 3, fc);
+    for (int d = 0; d < 4; d++) { /* the handle */
+        ui_fb_fill_rect(cx + 3 + d, cy + 3 + d, 2, 2, fc);
+    }
+    if (has_text) {
+        int bx = w->r.x + w->r.w - SEARCH_R / 2 - 1, by = w->r.y + w->r.h / 2;
+        ui_fill_circle(bx, by, 6, ui_role(UI_ROLE_FRAME));
+        ui_color_t bg = ui_role(UI_ROLE_FORM_BG);
+        for (int d = -2; d <= 2; d++) {
+            ui_fb_set_pixel(bx + d, by + d, bg);
+            ui_fb_set_pixel(bx + d, by - d, bg);
+            ui_fb_set_pixel(bx + d + 1, by + d, bg);
+            ui_fb_set_pixel(bx + d + 1, by - d, bg);
+        }
+    }
 }
 
 /* Breaks the field into lines (into s_ls). Returns the line count (>= 1). */
@@ -188,6 +219,10 @@ static void draw_label(ui_widget_t *w)
 {
     bool reversed = w->style & UI_S_LABEL_REVERSED, heading = w->style & UI_S_LABEL_HEADING;
     const ui_font_t *fn = heading && !w->font ? &ui_font_bold : wfont(w);
+    if (w->style & UI_S_LABEL_SHAPE) { /* badge, rule, group box, digits */
+        ui_more_label(w, fn);
+        return;
+    }
     ui_color_t bg = ui_role(reversed ? UI_ROLE_TITLE_BG : UI_ROLE_FORM_BG);
     ui_color_t fg = ui_role(reversed ? UI_ROLE_TITLE_TEXT : UI_ROLE_TEXT);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
@@ -440,8 +475,10 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
     ui_rect_t clip = ui_rect_intersect(old, w->r);
     ui_fb_set_clip(&clip);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    bool boxed = w->style == UI_S_FIELD_BOXED;
-    if (boxed) {
+    bool boxed = w->style == UI_S_FIELD_BOXED || w->style == UI_S_FIELD_SEARCH;
+    if (w->style == UI_S_FIELD_SEARCH) {
+        draw_search_frame(w, fd->len > 0);
+    } else if (boxed) {
         ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
     }
     ui_rect_t a = field_area(w);
@@ -549,6 +586,31 @@ static void list_row_text(const ui_widget_t *w, const ui_list_t *l, int idx, ui_
         }
         x += LIST_CHECK + 4;
         text_w -= LIST_CHECK + 4;
+    }
+    if (w->style & UI_S_LIST_DETAILS) {
+        /* "label\tvalue": the labels bold, right-aligned in a column as wide as the widest
+         * (of the first 64), the values after them. */
+        const char *t = strchr(s, '\t');
+        int cw = 0;
+        for (int k = 0; k < l->count && k < 64; k++) {
+            const char *tk = strchr(l->items[k], '\t');
+            int lw = tk ? ui_text_width_n(&ui_font_bold, l->items[k], (int)(tk - l->items[k])) : 0;
+            cw = lw > cw ? lw : cw;
+        }
+        cw = cw > text_w / 2 ? text_w / 2 : cw;
+        if (t) {
+            int n = (int)(t - s), lw = ui_text_width_n(&ui_font_bold, s, n);
+            lw = lw > cw ? cw : lw;
+            char cut[PDA_LIST_CUT];
+            n = n < (int)sizeof(cut) - 1 ? n : (int)sizeof(cut) - 1;
+            memcpy(cut, s, (size_t)n);
+            cut[n] = '\0';
+            ui_text_draw_trunc(&ui_font_bold, x + cw - lw,
+                               ui_text_center_y(&ui_font_bold, row.y, row.h), cut, cw, fg);
+            s = t + 1;
+        }
+        ui_text_draw_trunc(fn, x + cw + 6, ty, s, text_w - cw - 6, fg);
+        return;
     }
     const char *tab = (w->style & UI_S_LIST_COLUMNS) ? strchr(s, '\t') : NULL;
     if (!tab) {
@@ -1115,6 +1177,12 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
     case UI_BITMAP:
         draw_bitmap(w);
         break;
+    case UI_CHART:
+    case UI_ICON:
+    case UI_MONTH:
+    case UI_KEYPAD:
+        ui_more_draw(w, UI_MORE_NONE);
+        break;
     default:
         break;
     }
@@ -1426,6 +1494,17 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 {
     ui_field_t *fd = w->data;
     const ui_font_t *fn = wfont(w);
+    if (w->style == UI_S_FIELD_SEARCH && fd->editable && fd->len > 0 &&
+        px >= w->r.x + w->r.w - SEARCH_R) { /* the clear button */
+        fd->buf[0] = '\0';
+        fd->len = fd->cursor = fd->top = 0;
+        if (f->focus != w->id) {
+            ui_form_set_focus(f, w->id);
+        }
+        draw_widget(f, w, false);
+        evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+        return;
+    }
     int n = field_layout(w);
     ui_rect_t a = field_area(w);
     if (fd->secret) { /* the stars give no place to aim at: the end */
@@ -1464,7 +1543,8 @@ static int hit_widget(ui_form_t *f, int x, int y)
 {
     for (int i = f->count - 1; i >= 0; i--) {
         ui_widget_t *w = &f->widgets[i];
-        bool inert = w->kind == UI_LABEL || w->kind == UI_PROGRESS || w->kind == UI_BITMAP;
+        bool inert = w->kind == UI_LABEL || w->kind == UI_PROGRESS || w->kind == UI_BITMAP ||
+                     w->kind == UI_CHART || w->kind == UI_ICON;
         if (visible(w) && !inert && ui_rect_contains(&w->r, x, y)) {
             return i;
         }
@@ -1691,6 +1771,11 @@ static bool pen_down(ui_form_t *f, int x, int y)
     case UI_FIELD:
         field_tap(f, w, x, y);
         break;
+    case UI_MONTH:
+    case UI_KEYPAD:
+        f->track_part = (int16_t)ui_more_part(w, x, y);
+        ui_more_draw(w, f->track_part);
+        break;
     case UI_SCROLL: {
         int part = scroll_part(w, y);
         if (part == PART_THUMB) {
@@ -1773,6 +1858,15 @@ static void pen_move(ui_form_t *f, int x, int y)
             scroll_drag(f, w, y);
         }
         break;
+    case UI_MONTH:
+    case UI_KEYPAD: {
+        int part = inside ? ui_more_part(w, x, y) : UI_MORE_NONE;
+        if (part != f->track_part) {
+            f->track_part = (int16_t)part;
+            ui_more_draw(w, part);
+        }
+        break;
+    }
     case UI_LIST: {
         int row = inside ? ui_list_row_at(w, x, y) : -1;
         if (row < -1) {
@@ -1863,13 +1957,22 @@ static void pen_up(ui_form_t *f, int x, int y)
             popup_open(f, w);
         }
         break;
+    case UI_MONTH:
+    case UI_KEYPAD: {
+        int part = inside ? ui_more_part(w, x, y) : UI_MORE_NONE;
+        if (part != UI_MORE_NONE && part == f->track_part) {
+            ui_more_tap(w, part);
+        }
+        ui_more_draw(w, UI_MORE_NONE);
+        break;
+    }
     case UI_LIST: {
         ui_list_t *l = w->data;
         int row = inside ? ui_list_row_at(w, x, y) : -1;
         if (row >= 0 && row == f->track_part) {
             if ((w->style & UI_S_LIST_CHECKS) && l->checks) {
                 l->checks[row >> 3] ^= (uint8_t)(1u << (row & 7)); /* a check list: no highlight */
-            } else {
+            } else if (!(w->style & UI_S_LIST_DETAILS)) {          /* nor details */
                 l->sel = (int16_t)row;
             }
             evt_post_ctl(EVT_LST_SELECT, w->id, row);

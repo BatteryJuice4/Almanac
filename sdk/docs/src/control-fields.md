@@ -329,6 +329,86 @@ Fields take two more fields in revision 8:
 | `password` | `false` | One line, each character shown as `*`. |
 | `number` | `false` | Only digits, one `-` at the start and one `.` (a `,` types a `.`). |
 
+## Charts, calendars, keypads and icons (revision 9)
+
+### Chart
+
+```lua
+pda.chart{id = 1, x = 8, y = 40, w = 108, h = 70, values = {12, 14, 13}, style = "bar"}
+```
+
+| Field | Default | |
+|---|---|---|
+| `values` | none | Whole numbers, at most 1024; each kept in -32768..32767. |
+| `min`, `max` | 0, 0 | The scale. Equal: worked out from the values (bars always include 0). |
+| `style` | `"line"` | `"line"`, `"bar"`, `"dots"`, `"spark"` (thin, no axes). |
+| size | 120 × 60 | |
+
+The highest and lowest values of the scale are written beside the left axis in the
+small font (not for `"spark"`). Display only. `pda.set(id, values)` gives new numbers;
+`pda.range(id, min, max)` a new scale.
+
+### Month
+
+```lua
+pda.month{id = 2, x = 8, y = 40, w = 224, h = 150, year = 2026, month = 12, day = 8}
+```
+
+| Field | Default | |
+|---|---|---|
+| `year`, `month`, `day` | today | The month shown and the day chosen (1970-2099). |
+| size | 224 × 150 | Room for six rows of days under the month's name and the weekday letters. |
+
+A tap on a day gives `control(id, {year, month, day})`; on an arrow, the next or previous
+month with `moved = true` (the day is kept, or the month's last day). Days marked with
+`pda.checked(id, day, true)` are bold with a bar under them; another month starts with
+none. The chosen day is highlighted and today framed. Weeks start on Sunday.
+
+### Keypad
+
+```lua
+pda.keypad{id = 3, x = 8, y = 70, w = 150, h = 140, style = "phone"}
+```
+
+| `style` | Keys |
+|---|---|
+| `"digits"` (default) | 7 8 9 / 4 5 6 / 1 2 3 / `.` 0 delete |
+| `"phone"` | 1 2 3 / 4 5 6 / 7 8 9 / `*` 0 `#` |
+| `"hex"` | 0-5 / 6-B / C D E F and a wide delete |
+
+Size 120 × 100. Each key types its character as if written: into the field with the
+cursor, or to `char(c)` when no field has it (`"\b"` for delete). No `control`.
+`pda.style(id, "hex")` changes the layout.
+
+### Icon
+
+```lua
+pda.icon{id = 4, x = 16, y = 58, icon = "mail"}
+```
+
+| Field | Default | |
+|---|---|---|
+| `icon` | `"alarm"` | A name or a number from 0 (`PDA_ICON_*` in C). |
+| size | 16 × 16 | A bigger control draws the icon 2, 3... times bigger, centred. |
+
+The icons, in order (0-23): `alarm battery lock star mail warning signal wifi info check
+cross heart home search gear calendar clock note person trash plus minus folder flag`.
+Display only. `pda.set(id, name)` changes it; `pda.get(id)` gives its number.
+
+### Revision 9 styles
+
+| Control | `style` | What it does |
+|---|---|---|
+| Label | `"badge"` | Title colours in a rounded box as wide as the text; no text: a dot (up to 10 pixels). |
+| | `"divider"` | A line across the middle; text sits in a gap 10 pixels from the left (or centred, or right, with `align`). |
+| | `"dotted"` | The same, dotted. |
+| | `"group"` | A frame round the label's rectangle, the text in its top line. The inside is not painted: make the label before the controls inside it. |
+| | `"digits"` | Seven-segment digits filling the label's height; `0-9`, `-`, `:`, `.`, space. |
+| Field | `"search"` | A magnifier, a rounded frame, and a clear button once there is text. A tap on it empties the field and gives `control(id, "")`. |
+| List | `"details"` | Rows `"label\tvalue"`: labels bold, right-aligned in a column as wide as the widest; no row is selected. Combines with `"checks"`. |
+
+A label takes one shape; `"wrap"`, `"heading"` and `"reversed"` do not apply to it.
+
 ## Values at a glance
 
 | Control | `control(id, ...)` | `pda.get(id)` | `pda.set(id, v)` |
@@ -345,6 +425,10 @@ Fields take two more fields in revision 8:
 | Date selector | `{year, month, day}` | the same | the same |
 | Time selector | minutes or `nil` | minutes or `nil` | minutes or `nil` |
 | Image, gadget | (never) | — | no value: redraw |
+| Chart | (never) | — | values (a table) |
+| Month | `{year, month, day[, moved]}` | `{year, month, day}` | the same |
+| Keypad | (never: it types) | — | — |
+| Icon | (never) | number | name or number |
 
 `pda.set` redraws the control. A value of the wrong kind (text for a slider, say) stops
 the app with an error naming `set`, as does an id with no control.

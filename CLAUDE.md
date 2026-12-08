@@ -461,7 +461,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    number fields, and dialogs `pda_prompt`, `pda_choose`, `pda_progress_*`, `pda_status`;
    Lua `style = "..."` and `pda.style/checked/prompt/choose/progress_*/status`; example
    `sdk/examples/styles.pda`, `tests/ui/styles.txt`; `docs/decisions.md` 2026-12-08.
-   Left for Tier 1: the Rust SDK and Studio's form designer. Then Tiers 2–4.
+   Rust SDK and Studio's form designer for Tier 1 done 2026-12-08 (their repos).
+   **Tier 2 done in the simulator 2026-12-08 (revision 9):** charts (line/bar/dots/
+   spark, `pda_ctl_set_data`), month calendars with marked days, keypads (digits/phone/
+   hex, typing into the focused field), 24 original system icons (`assets/icons/`,
+   `tools/iconconv.py`), label badge/divider/group box/seven-segment digits, search
+   fields, detail lists; `ui/form_more.c`, `sdk/examples/widgets.pda`,
+   `tests/ui/widgets.txt`. Left for Tier 2: the Rust SDK and Studio. Then Tiers 3–4.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -657,6 +663,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       `tests/ui/newcontrols.txt`).
 - [x] Control styles and more dialogs (`pda.h` revision 8, user 2026-12-08): see Current
       focus item 8 (`sdk/examples/styles.pda`, `tests/ui/styles.txt`).
+- [x] Charts, month calendars, keypads, system icons and more styles (`pda.h` revision 9,
+      2026-12-08): Current focus item 8 (`sdk/examples/widgets.pda`, `tests/ui/widgets.txt`).
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR
