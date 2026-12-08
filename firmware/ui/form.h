@@ -47,6 +47,8 @@ typedef enum {
     UI_MONTH,  /* a month of days, data = ui_month_t; a day -> EVT_CTL_SELECT (day),
                   the < > arrows -> EVT_CTL_SELECT (0) after changing the month */
     UI_KEYPAD, /* keys that type: each tap posts EVT_CHAR ('\b' for the delete key) */
+    UI_SKETCH, /* an ink pad (data ui_bitmap_t, its bits writable): the pen draws into it;
+                  each stroke posts EVT_CTL_SELECT(1) */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -115,6 +117,17 @@ typedef enum {
 #define UI_S_KEYPAD_DIGITS     0 /* 7 8 9 / 4 5 6 / 1 2 3 / . 0 delete */
 #define UI_S_KEYPAD_PHONE      1 /* 1 2 3 / 4 5 6 / 7 8 9 / * 0 # */
 #define UI_S_KEYPAD_HEX        2 /* 0-F and delete */
+/* pda.h revision 9 above; revision 10 (Tier 3) below. */
+#define UI_S_BUTTON_HOLD    5    /* hold it down a second to fire; it fills as you hold */
+#define UI_S_PROGRESS_GAUGE 3    /* a dial with a needle */
+#define UI_S_PROGRESS_DOTS  4    /* page dots: one per value from min to max, value filled */
+#define UI_S_SLIDER_STARS   0x08 /* bits: stars from min + 1 to max, tap one to rate */
+#define UI_S_LIST_GRID      0x08 /* bits: "icon\tLabel" items as a grid of icons */
+#define UI_S_LIST_OUTLINE   0x10 /* bits: two leading spaces a level; parents fold */
+#define UI_S_FIELD_COMBO    3    /* a field with a list of choices (an arrow at its end) */
+#define UI_S_TABS_TOOLBAR   1    /* items are icon names: a row of icon buttons */
+#define UI_S_TABS_SWATCH    2    /* eight colours (patterns in mono) to choose from */
+#define UI_S_SKETCH_SIGN    1    /* an ink pad with a signature line */
 
 struct ui_widget;
 

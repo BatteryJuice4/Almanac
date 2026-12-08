@@ -400,3 +400,13 @@ int pda_ctl_set_data(uint16_t id, const int16_t *values, int count)
 {
     return pda__api->ctl_set_data(id, values, count);
 }
+
+int pda_ctl_get_bitmap(uint16_t id, uint8_t *out, int cap)
+{
+    return pda__api->ctl_get_bitmap(id, out, cap);
+}
+
+int pda_bitmap_save_png(const char *name, int w, int h, const uint8_t *bits)
+{
+    return pda__api->bitmap_save_png(name, w, h, bits);
+}

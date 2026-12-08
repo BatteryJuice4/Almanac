@@ -71,6 +71,9 @@ static ui_rect_t field_area(const ui_widget_t *w)
     if (w->style == UI_S_FIELD_SEARCH) {
         return ui_rect(w->r.x + SEARCH_L, w->r.y + 2, w->r.w - SEARCH_L - SEARCH_R, w->r.h - 4);
     }
+    if (w->style == UI_S_FIELD_COMBO) {
+        return ui_rect(w->r.x + 3, w->r.y + 2, w->r.w - 6 - UI_MORE_COMBO_W, w->r.h - 4);
+    }
     if (w->style != UI_S_FIELD_BOXED) {
         return w->r;
     }
@@ -322,6 +325,10 @@ static void draw_icon_content(ui_widget_t *w, ui_rect_t in, ui_color_t fg)
 
 static void draw_button(ui_widget_t *w, bool pressed)
 {
+    if (w->kind == UI_BUTTON && w->style == UI_S_BUTTON_HOLD) {
+        ui_more_hold(w, 0); /* held: pen_down and the ticks fill it */
+        return;
+    }
     if (w->kind == UI_REPEAT && w->style >= UI_S_REPEAT_UP && w->style <= UI_S_REPEAT_RIGHT) {
         draw_arrow_button(w, pressed);
         return;
@@ -475,8 +482,11 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
     ui_rect_t clip = ui_rect_intersect(old, w->r);
     ui_fb_set_clip(&clip);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    bool boxed = w->style == UI_S_FIELD_BOXED || w->style == UI_S_FIELD_SEARCH;
-    if (w->style == UI_S_FIELD_SEARCH) {
+    bool boxed = w->style == UI_S_FIELD_BOXED || w->style == UI_S_FIELD_SEARCH ||
+                 w->style == UI_S_FIELD_COMBO;
+    if (w->style == UI_S_FIELD_COMBO) {
+        ui_more_combo_frame(w);
+    } else if (w->style == UI_S_FIELD_SEARCH) {
         draw_search_frame(w, fd->len > 0);
     } else if (boxed) {
         ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
@@ -641,6 +651,10 @@ int ui_list_visible_rows(const ui_widget_t *w)
 
 void ui_list_draw_rows(ui_widget_t *w, int hilite)
 {
+    if (ui_more_list(w)) { /* grid, outline */
+        ui_more_list_draw(w, hilite);
+        return;
+    }
     ui_list_t *l = w->data;
     const ui_font_t *fn = wfont(w);
     int lh = fn->line_height;
@@ -836,6 +850,10 @@ static void slider_span(const ui_widget_t *w, int *x0, int *span)
 
 static void draw_slider(ui_widget_t *w, bool pressed)
 {
+    if (w->style & UI_S_SLIDER_STARS) {
+        ui_more_stars(w);
+        return;
+    }
     const ui_range_t *g = w->data;
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     bool vert = w->style & UI_S_SLIDER_VERTICAL;
@@ -944,6 +962,10 @@ static void draw_progress(ui_widget_t *w)
 {
     const ui_range_t *g = w->data;
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    if (w->style >= UI_S_PROGRESS_GAUGE) { /* gauge, page dots */
+        ui_more_progress(w);
+        return;
+    }
     int range = g->max - g->min, done = g->value - g->min;
     if (w->style == UI_S_PROGRESS_CHOMP) {
         draw_chomp(w, range, done);
@@ -1023,6 +1045,9 @@ static void tab_span(const ui_widget_t *w, int i, int *x, int *width)
 
 static int tab_at(const ui_widget_t *w, int x)
 {
+    if (w->style) { /* toolbar, swatches */
+        return ui_more_tab_at(w, x);
+    }
     const ui_list_t *l = w->data;
     for (int i = 0; l && i < l->count; i++) {
         int tx, tw;
@@ -1036,6 +1061,10 @@ static int tab_at(const ui_widget_t *w, int x)
 
 static void draw_tabs(ui_widget_t *w, int pressed_tab)
 {
+    if (w->style) {
+        ui_more_tabs(w, pressed_tab);
+        return;
+    }
     const ui_list_t *l = w->data;
     ui_color_t fr = ui_role(UI_ROLE_FRAME);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
@@ -1093,6 +1122,15 @@ int ui_range_set(ui_form_t *f, uint16_t id, int value)
 static void slider_pen(ui_form_t *f, ui_widget_t *w, int x)
 {
     ui_range_t *g = w->data;
+    if (w->style & UI_S_SLIDER_STARS) {
+        int v = ui_more_stars_value(w, x);
+        if (v != g->value) {
+            g->value = (int16_t)v;
+            evt_post_ctl(EVT_SCL_CHANGED, w->id, v);
+        }
+        ui_more_stars(w);
+        return;
+    }
     int x0, span;
     slider_span(w, &x0, &span);
     int pos = clampi((w->style & UI_S_SLIDER_VERTICAL) ? x0 + SLIDER_THUMB_W / 2 - x
@@ -1182,6 +1220,9 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
     case UI_MONTH:
     case UI_KEYPAD:
         ui_more_draw(w, UI_MORE_NONE);
+        break;
+    case UI_SKETCH:
+        ui_more_sketch_draw(w);
         break;
     default:
         break;
@@ -1494,6 +1535,11 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 {
     ui_field_t *fd = w->data;
     const ui_font_t *fn = wfont(w);
+    if (w->style == UI_S_FIELD_COMBO && px >= w->r.x + w->r.w - UI_MORE_COMBO_W) {
+        /* its arrow: the app side (pda_api.c) opens the choices */
+        evt_post_ctl(EVT_POPUP_SELECT, w->id, -1);
+        return;
+    }
     if (w->style == UI_S_FIELD_SEARCH && fd->editable && fd->len > 0 &&
         px >= w->r.x + w->r.w - SEARCH_R) { /* the clear button */
         fd->buf[0] = '\0';
@@ -1611,6 +1657,9 @@ static void scroll_drag(ui_form_t *f, ui_widget_t *w, int y)
 
 int ui_list_row_at(const ui_widget_t *w, int x, int y)
 {
+    if (ui_more_list(w)) {
+        return ui_more_list_row_at(w, x, y);
+    }
     const ui_list_t *l = w->data;
     int lh = wfont(w)->line_height;
     int vis = ui_list_visible_rows(w);
@@ -1649,6 +1698,10 @@ void ui_list_set_sel(ui_form_t *f, uint16_t id, int sel)
 
 void ui_list_scroll(ui_widget_t *w, int dir)
 {
+    if (ui_more_list(w)) {
+        ui_more_list_scroll(w, dir);
+        return;
+    }
     ui_list_t *l = w->data;
     int vis = ui_list_visible_rows(w);
     int step = vis > 1 ? vis - 1 : 1;
@@ -1739,6 +1792,17 @@ static bool pen_down(ui_form_t *f, int x, int y)
 
     switch (w->kind) {
     case UI_BUTTON:
+        if (w->style == UI_S_BUTTON_HOLD) { /* the ticks fill it (repeat_tick) */
+            f->track_part = 0;
+            ui_more_hold(w, 0);
+            os_set_timeout(100);
+            break;
+        }
+        draw_widget(f, w, true);
+        break;
+    case UI_SKETCH:
+        ui_more_sketch_pen(w, x, y, true);
+        break;
     case UI_PUSH:
     case UI_CHECK:
     case UI_POPUP:
@@ -1828,6 +1892,14 @@ static void pen_move(ui_form_t *f, int x, int y)
     bool inside = ui_rect_contains(&w->r, x, y);
     switch (w->kind) {
     case UI_BUTTON:
+        if (w->style == UI_S_BUTTON_HOLD) {
+            if (!inside && f->track_part <= UI_MORE_HOLD_TICKS) { /* off it: start again */
+                f->track_part = 0;
+                ui_more_hold(w, 0);
+            }
+            break;
+        }
+        /* fall through */
     case UI_REPEAT:
     case UI_PUSH:
     case UI_CHECK:
@@ -1836,6 +1908,9 @@ static void pen_move(ui_form_t *f, int x, int y)
         if (inside != f->track_inside) {
             draw_widget(f, w, inside);
         }
+        break;
+    case UI_SKETCH:
+        ui_more_sketch_pen(w, x, y, false);
         break;
     case UI_SLIDER:
         slider_pen(f, w, (w->style & UI_S_SLIDER_VERTICAL) ? y : x);
@@ -1869,7 +1944,7 @@ static void pen_move(ui_form_t *f, int x, int y)
     }
     case UI_LIST: {
         int row = inside ? ui_list_row_at(w, x, y) : -1;
-        if (row < -1) {
+        if (row < -1 && !UI_MORE_IS_FOLD(row)) {
             row = -1;
         }
         if (row != f->track_part) {
@@ -1902,9 +1977,12 @@ static void pen_up(ui_form_t *f, int x, int y)
     switch (w->kind) {
     case UI_BUTTON:
         draw_widget(f, w, false);
-        if (inside) {
+        if (inside && w->style != UI_S_BUTTON_HOLD) { /* a hold button fired while held */
             evt_post_ctl(EVT_CTL_SELECT, w->id, 0);
         }
+        break;
+    case UI_SKETCH:
+        evt_post_ctl(EVT_CTL_SELECT, w->id, 1); /* a stroke */
         break;
     case UI_REPEAT:
         draw_widget(f, w, false);
@@ -1924,7 +2002,11 @@ static void pen_up(ui_form_t *f, int x, int y)
     case UI_TABS: {
         ui_list_t *l = w->data;
         int t = inside ? tab_at(w, x) : -1;
-        if (t >= 0 && t == f->track_part && l && t != l->sel) {
+        if (w->style == UI_S_TABS_TOOLBAR) { /* buttons: nothing stays chosen */
+            if (t >= 0 && t == f->track_part) {
+                evt_post_ctl(EVT_CTL_SELECT, w->id, t);
+            }
+        } else if (t >= 0 && t == f->track_part && l && t != l->sel) {
             l->sel = (int16_t)t;
             evt_post_ctl(EVT_LST_SELECT, w->id, t);
         }
@@ -1969,7 +2051,9 @@ static void pen_up(ui_form_t *f, int x, int y)
     case UI_LIST: {
         ui_list_t *l = w->data;
         int row = inside ? ui_list_row_at(w, x, y) : -1;
-        if (row >= 0 && row == f->track_part) {
+        if (UI_MORE_IS_FOLD(row) && row == f->track_part) { /* an outline's arrow */
+            ui_more_fold(w, UI_MORE_FOLD_ITEM(row));
+        } else if (row >= 0 && row == f->track_part) {
             if ((w->style & UI_S_LIST_CHECKS) && l->checks) {
                 l->checks[row >> 3] ^= (uint8_t)(1u << (row & 7)); /* a check list: no highlight */
             } else if (!(w->style & UI_S_LIST_DETAILS)) {          /* nor details */
@@ -2011,7 +2095,18 @@ static void repeat_tick(ui_form_t *f)
         os_set_timeout(REPEAT_NEXT);
         return;
     }
-    if (w->kind == UI_REPEAT) {
+    if (w->kind == UI_BUTTON && w->style == UI_S_BUTTON_HOLD) {
+        if (f->track_part < UI_MORE_HOLD_TICKS) {
+            f->track_part++;
+            ui_more_hold(w, f->track_part);
+            if (f->track_part == UI_MORE_HOLD_TICKS) {
+                evt_post_ctl(EVT_CTL_SELECT, w->id, 0);
+                f->track_part = UI_MORE_HOLD_TICKS + 1; /* fired: once */
+            } else {
+                os_set_timeout(100);
+            }
+        }
+    } else if (w->kind == UI_REPEAT) {
         evt_post_ctl(EVT_CTL_REPEAT, w->id, 1);
         os_set_timeout(REPEAT_NEXT);
     } else if (w->kind == UI_STEPPER && f->track_part > PART_NONE) {

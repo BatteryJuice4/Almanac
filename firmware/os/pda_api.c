@@ -17,6 +17,7 @@
 #include "os/exp.h"
 #include "os/fs.h"
 #include "os/gps.h"
+#include "os/png_write.h"
 #include "os/os.h"
 #include "os/qr_act.h"
 #include "os/tz.h"
@@ -390,7 +391,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_LIST,    UI_POPUP,    UI_REPEAT,   UI_SCROLL, UI_TABLE,
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
-                                    UI_MONTH,   UI_KEYPAD};
+                                    UI_MONTH,   UI_KEYPAD,   UI_SKETCH};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -441,6 +442,21 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     case PDA_CTL_BITMAP:
         wd->data = &s->bitmap;
         break;
+    case PDA_CTL_SKETCH: { /* its ink, on the app heap */
+        int iw = wd->r.w - 2, ih = wd->r.h - 2;
+        iw = iw < 1 ? 1 : iw;
+        ih = ih < 1 ? 1 : ih;
+        uint16_t stride = (uint16_t)((iw + 7) / 8);
+        uint8_t *bits = amalloc(&s_mem, (size_t)stride * (size_t)ih);
+        if (!bits) {
+            pda_ctl_remove(id);
+            return PDA_E_NOMEM;
+        }
+        memset(bits, 0, (size_t)stride * (size_t)ih);
+        s->bitmap = (ui_bitmap_t){bits, (int16_t)iw, (int16_t)ih, stride};
+        wd->data = &s->bitmap;
+        break;
+    }
     case PDA_CTL_CHART:
         wd->data = &s->chart; /* no values yet: the axes only */
         break;
@@ -675,6 +691,19 @@ int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id)
 
 int pda_ctl_set_bitmap(uint16_t id, int w, int h, const uint8_t *bits)
 {
+    slot_t *k = slot_of(id, PDA_CTL_SKETCH);
+    if (k) { /* revision 10: an ink pad's ink, copied (bits NULL: clear) */
+        ui_bitmap_t *b = &k->bitmap;
+        uint8_t *dst = (uint8_t *)b->bits;
+        memset(dst, 0, (size_t)b->stride * (size_t)b->h);
+        if (bits && w > 0 && h > 0) {
+            int sw = (w + 7) / 8, cw = sw < b->stride ? sw : b->stride;
+            for (int r = 0; r < h && r < b->h; r++) {
+                memcpy(dst + r * b->stride, bits + r * sw, (size_t)cw);
+            }
+        }
+        return PDA_OK;
+    }
     slot_t *s = slot_of(id, PDA_CTL_BITMAP);
     if (!s) {
         s = slot_of(id, PDA_CTL_BUTTON); /* revision 8: an icon button's picture */
@@ -716,6 +745,10 @@ static void checks_free(slot_t *s)
         afree(&s_mem, s->list.checks);
         s->list.checks = NULL;
         s->checks_cap = 0;
+    }
+    if (s->kind == PDA_CTL_SKETCH && s->bitmap.bits) { /* an ink pad's ink */
+        afree(&s_mem, (void *)s->bitmap.bits);
+        s->bitmap.bits = NULL;
     }
     if (s->kind == PDA_CTL_CHART && s->chart.v) { /* and a chart's values */
         afree(&s_mem, (void *)s->chart.v);
@@ -763,7 +796,13 @@ int pda_ctl_set_style(uint16_t id, int style)
         most = 0x3F;
         break;
     case PDA_CTL_BUTTON:
-        most = PDA_STYLE_BUTTON_ICON;
+        most = PDA_STYLE_BUTTON_HOLD;
+        break;
+    case PDA_CTL_TABS:
+        most = PDA_STYLE_TABS_SWATCH;
+        break;
+    case PDA_CTL_SKETCH:
+        most = PDA_STYLE_SKETCH_SIGN;
         break;
     case PDA_CTL_PUSH:
         most = PDA_STYLE_PUSH_SEGMENT;
@@ -775,10 +814,13 @@ int pda_ctl_set_style(uint16_t id, int style)
         most = PDA_STYLE_REPEAT_RIGHT;
         break;
     case PDA_CTL_FIELD:
-        most = PDA_STYLE_FIELD_SEARCH;
+        most = PDA_STYLE_FIELD_COMBO;
         break;
     case PDA_CTL_LIST:
-        most = PDA_STYLE_LIST_COLUMNS | PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_DETAILS;
+        if ((style & PDA_STYLE_LIST_OUTLINE) && (style & PDA_STYLE_LIST_CHECKS)) {
+            return PDA_E_INVAL; /* they share the marks */
+        }
+        most = 0x1F;
         break;
     case PDA_CTL_CHART:
         most = PDA_STYLE_CHART_DOTS;
@@ -787,10 +829,10 @@ int pda_ctl_set_style(uint16_t id, int style)
         most = PDA_STYLE_KEYPAD_HEX;
         break;
     case PDA_CTL_SLIDER:
-        most = PDA_STYLE_SLIDER_VERTICAL | PDA_STYLE_SLIDER_TICKS | PDA_STYLE_SLIDER_VALUE;
+        most = 0x0F;
         break;
     case PDA_CTL_PROGRESS:
-        most = PDA_STYLE_PROGRESS_CHOMP;
+        most = PDA_STYLE_PROGRESS_DOTS;
         break;
     default:
         break;
@@ -799,7 +841,12 @@ int pda_ctl_set_style(uint16_t id, int style)
         return PDA_E_INVAL;
     }
     slot_t *s = &s_slot[i];
-    if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_CHECKS)) {
+    if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_OUTLINE)) {
+        int rc = checks_fit(s); /* its folds */
+        if (rc < 0) {
+            return rc;
+        }
+    } else if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_CHECKS)) {
         int rc = checks_fit(s);
         if (rc < 0) {
             return rc;
@@ -810,6 +857,10 @@ int pda_ctl_set_style(uint16_t id, int style)
         s->list.sel = -1; /* nor do details */
     } else if (s->kind == PDA_CTL_LIST) {
         checks_free(s);
+    }
+    if (s->kind == PDA_CTL_TABS && style == PDA_STYLE_TABS_SWATCH &&
+        (s->list.sel < 0 || s->list.sel > 7)) {
+        s->list.sel = 0;
     }
     s_w[i].style = (uint8_t)style;
     return PDA_OK;
@@ -991,7 +1042,8 @@ int pda_ctl_set_value(uint16_t id, int value)
     case UI_POPUP:
     case UI_TABS: {
         ui_list_t *l = w->data;
-        if (value < -1 || value >= l->count || (w->kind == UI_TABS && value < 0)) {
+        int n = (w->kind == UI_TABS && w->style == PDA_STYLE_TABS_SWATCH) ? 8 : l->count;
+        if (value < -1 || value >= n || (w->kind == UI_TABS && value < 0)) {
             return PDA_E_INVAL;
         }
         if (w->kind == UI_LIST) {
@@ -1101,16 +1153,24 @@ int pda_ctl_get_value(uint16_t id)
 int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
 {
     int i = find(id);
-    if (i < 0 || (s_w[i].kind != UI_LIST && s_w[i].kind != UI_POPUP && s_w[i].kind != UI_TABS) ||
+    if (i < 0 ||
+        (s_w[i].kind != UI_LIST && s_w[i].kind != UI_POPUP && s_w[i].kind != UI_TABS &&
+         s_w[i].kind != UI_FIELD) ||
         count < 0 || (count > 0 && !items) || count > 32767) {
         return PDA_E_INVAL;
+    }
+    if (s_w[i].kind == UI_FIELD) { /* revision 10: a combo field's choices */
+        s_slot[i].ctx = (void *)items;
+        s_slot[i].checks_cap = (uint16_t)count;
+        return PDA_OK;
     }
     ui_list_t *l = s_w[i].data;
     l->items = items;
     l->count = (int16_t)count;
     l->top = 0;
-    if (s_slot[i].kind == PDA_CTL_LIST && (s_w[i].style & PDA_STYLE_LIST_CHECKS)) {
-        int rc = checks_fit(&s_slot[i]); /* new items: no marks */
+    if (s_slot[i].kind == PDA_CTL_LIST &&
+        (s_w[i].style & (PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_OUTLINE))) {
+        int rc = checks_fit(&s_slot[i]); /* new items: no marks (or folds) */
         if (rc < 0) {
             return rc;
         }
@@ -1431,7 +1491,38 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->value = e->ctl.value;
         return true;
     }
-    case EVT_POPUP_SELECT:
+    case EVT_POPUP_SELECT: {
+        int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_FIELD) { /* a combo field's arrow */
+            slot_t *s = &s_slot[i];
+            ui_widget_t *w = &s_w[i];
+            if (!s->ctx || !s->checks_cap) {
+                return false;
+            }
+            ui_list_t l = {
+                .items = (const char *const *)s->ctx, .count = (int16_t)s->checks_cap, .sel = -1};
+            const char *now = ((ui_field_t *)w->data)->buf;
+            for (int k = 0; k < l.count; k++) {
+                if (!strcmp(l.items[k], now)) {
+                    l.sel = (int16_t)k;
+                }
+            }
+            int choice = ui_popup_list(&l, ui_rect(w->r.x, w->r.y + w->r.h, w->r.w, 0), 8);
+            if (choice < 0) {
+                return false;
+            }
+            ui_field_set_text(&s_form, e->ctl.id, l.items[choice]);
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = (int16_t)strlen(l.items[choice]);
+            return true;
+        }
+        out->type = PDA_EVT_CONTROL;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        return true;
+    }
     case EVT_CTL_REPEAT:
     case EVT_SCL_CHANGED:
         out->type = PDA_EVT_CONTROL;
@@ -1630,6 +1721,53 @@ static int map_fs(int rc)
 static bool file_path(const char *name, char *out, size_t cap)
 {
     return valid_name(name) && s_dir[0] && (size_t)snprintf(out, cap, "%s/%s", s_dir, name) < cap;
+}
+
+/* ---- Revision 10 ---- */
+
+int pda_ctl_get_bitmap(uint16_t id, uint8_t *out, int cap)
+{
+    slot_t *s = slot_of(id, PDA_CTL_SKETCH);
+    if (!s || cap < 0) {
+        return PDA_E_INVAL;
+    }
+    int need = s->bitmap.stride * s->bitmap.h;
+    if (out && cap >= need) {
+        memcpy(out, s->bitmap.bits, (size_t)need);
+    }
+    return need;
+}
+
+typedef struct {
+    const uint8_t *bits;
+    int stride;
+} png_src_t;
+
+static void png_bits_row(void *ctx, int y, uint8_t *row)
+{
+    const png_src_t *p = ctx;
+    const uint8_t *src = p->bits + y * p->stride;
+    for (int x = 0; x < p->stride * 8; x++) {
+        row[x] = (uint8_t)((src[x / 8] >> (7 - x % 8)) & 1);
+    }
+}
+
+int pda_bitmap_save_png(const char *name, int w, int h, const uint8_t *bits)
+{
+    char p[HAL_FS_PATH_MAX];
+    if (!file_path(name, p, sizeof(p)) || !bits || w < 1 || h < 1 || w > 2048 || h > 2048) {
+        return PDA_E_INVAL;
+    }
+    png_src_t src = {bits, (w + 7) / 8};
+    uint8_t *row = amalloc(&s_mem, (size_t)src.stride * 8); /* a whole row of bytes */
+    if (!row) {
+        return PDA_E_NOMEM;
+    }
+    static const uint8_t pal[6] = {255, 255, 255, 0, 0, 0}; /* paper, ink */
+    fs_mkdirs(s_dir);
+    int rc = png_write_indexed(p, w, h, pal, 2, NULL, 0, png_bits_row, &src, row);
+    afree(&s_mem, row);
+    return map_fs(rc);
 }
 
 int pda_file_read(const char *name, void *buf, int cap)

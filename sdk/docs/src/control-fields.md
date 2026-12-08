@@ -409,6 +409,47 @@ Display only. `pda.set(id, name)` changes it; `pda.get(id)` gives its number.
 
 A label takes one shape; `"wrap"`, `"heading"` and `"reversed"` do not apply to it.
 
+## Revision 10
+
+### Ink pad
+
+```lua
+pda.sketch{id = 1, x = 8, y = 90, w = 224, h = 80, style = "sign"}
+```
+
+Size 224 × 80; the ink is the inside of the frame (`w - 2` × `h - 2`), kept on the app
+heap. `control(id, 1)` after each stroke. `pda.bits(id)` returns the ink (rows of
+`(w + 7) // 8` bytes, most significant bit leftmost, 1 = ink), its width and its height;
+`pda.set(id, bits)` sets it (a string at least that long) and `pda.set(id, nil)` clears it.
+`pda.save_png(name, w, h, bits)` writes a black-and-white PNG in the app's folder and
+returns `true` if it did. Style `"sign"`: a dotted line with a cross near the bottom.
+
+### Toolbar and swatches
+
+```lua
+pda.toolbar{id = 2, x = 8, y = 176, w = 224, h = 24, items = {"plus", "minus", "trash"}}
+pda.swatch {id = 3, x = 8, y = 142, w = 224, h = 26, value = pda.RED}
+```
+
+A toolbar (size 120 × 22) has a button per item, `h + 6` wide at most, from the left; an
+item that is a system icon's name shows the icon, any other text is written small. A tap
+gives `control(id, n)` (from 1). Swatches (size 192 × 22) are eight cells, colours 0-7
+(`pda.BLACK`, `BLUE`, `GREEN`, `CYAN`, `RED`, `MAGENTA`, `YELLOW`, `WHITE`); in mono they
+are black, three in four, checks, one in four, rows, columns, diagonals and white. The
+chosen one is framed. `control(id, colour)`; `pda.get` / `pda.set` take the number.
+
+### Revision 10 styles
+
+| Control | `style` | What it does |
+|---|---|---|
+| Button | `"hold"` | Held for 1 second it gives `control`; letting go sooner, or sliding off, does nothing. Fills from the left as it is held; a dotted line marks it. |
+| Progress bar | `"gauge"` | A half dial with a tick each tenth, the needle in the accent colour, `min` and `max` under its ends and the value under the hub. |
+| | `"dots"` | One dot per value from `min` to `max` (up to 24), the current one filled. |
+| Slider | `"stars"` | `max - min` stars (up to 10), 2× when the slider is 32 or more tall; lit ones in the accent colour. A tap or drag sets the value. |
+| List | `"grid"` | Cells at least 52 wide, as many across as fit; `"icon\tLabel"` items (a system icon's name). Scroll arrows as for a list. |
+| | `"outline"` | Levels by two leading spaces. A row followed by a deeper one is a parent with an arrow; a tap on the arrow folds it, a tap on the text chooses the row (its number among all the items). `pda.checked(id, row, on)` folds. Cannot combine with `"checks"`. |
+| Field | `"combo"` | A frame with an arrow at the end; the arrow lists `items` under the field, and the choice replaces the text (`control(id, text)`). |
+
 ## Values at a glance
 
 | Control | `control(id, ...)` | `pda.get(id)` | `pda.set(id, v)` |
@@ -429,6 +470,9 @@ A label takes one shape; `"wrap"`, `"heading"` and `"reversed"` do not apply to 
 | Month | `{year, month, day[, moved]}` | `{year, month, day}` | the same |
 | Keypad | (never: it types) | — | — |
 | Icon | (never) | number | name or number |
+| Ink pad | `1` (a stroke) | — | bits or `nil` (`pda.bits`) |
+| Toolbar | button from 1 | — | — |
+| Swatch | colour 0-7 | colour | colour |
 
 `pda.set` redraws the control. A value of the wrong kind (text for a slider, say) stops
 the app with an error naming `set`, as does an id with no control.

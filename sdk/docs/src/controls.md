@@ -294,3 +294,53 @@ The new label, field and list styles finish a screen:
 - **`"digits"`** draws big seven-segment digits, for a clock or a timer.
 - A **`"search"`** field has a magnifier and a button that clears it.
 - A **`"details"`** list shows `"label\tvalue"` rows like a contact card.
+
+## Ink pads, toolbars, swatches and more styles (revision 10)
+
+<div class="shots">
+<figure><img class="shot" src="img/tk-input.png" alt="A star rating, a combo field, a signed ink pad and a hold button"><figcaption>Stars, a combo field, an ink pad, a hold button</figcaption></figure>
+<figure><img class="shot" src="img/tk-show.png" alt="A gauge, page dots, pattern swatches and a toolbar"><figcaption>A gauge, page dots, swatches, a toolbar</figcaption></figure>
+<figure><img class="shot" src="img/tk-lists.png" alt="An icon grid and a folding outline"><figcaption>An icon grid and an outline</figcaption></figure>
+</div>
+
+The **Toolkit** example (`sdk/examples/toolkit.pda`) shows the third set. Most are styles of
+controls you already know:
+
+```lua
+{{#include ../../examples/toolkit.pda/main.lua:input}}
+```
+
+- **`"stars"`** turns a slider into a rating.
+- A **`"combo"`** field offers its `items` from an arrow at its end, and still takes
+  typing.
+- **`pda.sketch`** is an ink pad: the user writes or signs in it. Read the ink with
+  `pda.bits(id)` and save it as a PNG:
+
+```lua
+{{#include ../../examples/toolkit.pda/main.lua:save}}
+```
+
+- A **`"hold"`** button fires only after it is held for a second, filling as it goes:
+  use it where a slip of the stylus would lose something.
+
+```lua
+{{#include ../../examples/toolkit.pda/main.lua:show}}
+```
+
+- **`"gauge"`** and **`"dots"`** are two more ways to draw a progress bar: a dial, and the
+  page dots of a set of pages.
+- **`pda.swatch`** chooses one of eight colours. In mono each is a pattern instead, so an
+  app can let the user pick either without asking which the screen shows.
+- **`pda.toolbar`** is a row of icon buttons.
+
+<div class="shots">
+<figure><img class="shot" src="img/tk-show-color.png" alt="The Show tab in colour"><figcaption>In colour</figcaption></figure>
+</div>
+
+```lua
+{{#include ../../examples/toolkit.pda/main.lua:lists}}
+```
+
+- A **`"grid"`** list shows `"icon\tLabel"` items as icons, like a launcher.
+- An **`"outline"`** list indents with two spaces a level; the arrows fold and open the
+  parents.

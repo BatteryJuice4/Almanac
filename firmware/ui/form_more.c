@@ -4,11 +4,15 @@
  */
 #include "ui/form_more.h"
 
+#include <math.h>
+#include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/draw.h"
+#include "ui/theme.h"
 
 static ui_color_t role(ui_role_t r)
 {
@@ -594,4 +598,657 @@ void ui_more_label(const ui_widget_t *w, const ui_font_t *fn)
         ui_fb_hline(x2, ly, l2 > 0 ? l2 : 0, lc);
     }
     ui_text_draw_trunc(fn, x, ui_text_center_y(fn, r.y, r.h), t, tw, fg);
+}
+
+int ui_sysicon_find(const char *name, int n)
+{
+    if (!name) {
+        return -1;
+    }
+    size_t len = n < 0 ? strlen(name) : (size_t)n;
+    for (int i = 0; i < ui_sysicon_count; i++) {
+        if (strlen(ui_sysicon_names[i]) == len && !memcmp(ui_sysicon_names[i], name, len)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* ==== pda.h revision 10 (Tier 3) ======================================================== */
+
+/* ---- Gauge and page dots --------------------------------------------------------------- */
+
+static void draw_gauge(const ui_widget_t *w, const ui_range_t *g)
+{
+    const ui_font_t *fn = &ui_font_small;
+    ui_rect_t r = w->r;
+    const ui_font_t *bf = &ui_font_bold;
+    int cx = r.x + r.w / 2, cy = r.y + r.h - bf->line_height - 5; /* the readout under it */
+    int rad = r.w / 2 - 2;
+    rad = rad > cy - r.y - 2 ? cy - r.y - 2 : rad;
+    if (rad < 6) {
+        return;
+    }
+    ui_color_t fc = role(UI_ROLE_FRAME), tc = role(UI_ROLE_TEXT);
+    /* The arc, two pixels thick, and a tick at every tenth (longer at the ends and middle). */
+    int steps = rad * 4;
+    for (int i = 0; i <= steps; i++) {
+        float a = 3.14159265f * (float)i / (float)steps;
+        float c = cosf(a), sn = sinf(a);
+        for (int k = 0; k < 2; k++) {
+            ui_fb_set_pixel(cx - (int)lroundf(c * (float)(rad - k)),
+                            cy - (int)lroundf(sn * (float)(rad - k)), fc);
+        }
+    }
+    for (int t = 0; t <= 10; t++) {
+        float a = 3.14159265f * (float)t / 10.0f;
+        float c = cosf(a), sn = sinf(a);
+        int len = (t % 5 == 0) ? rad / 4 + 2 : rad / 6 + 1;
+        ui_fb_line(cx - (int)lroundf(c * (float)(rad - 2)),
+                   cy - (int)lroundf(sn * (float)(rad - 2)),
+                   cx - (int)lroundf(c * (float)(rad - 2 - len)),
+                   cy - (int)lroundf(sn * (float)(rad - 2 - len)), fc);
+    }
+    int range = g->max - g->min;
+    float f = range > 0 ? (float)(g->value - g->min) / (float)range : 0.0f;
+    f = f < 0 ? 0 : f > 1 ? 1 : f;
+    float a = 3.14159265f * f;
+    int nx = cx - (int)lroundf(cosf(a) * (float)(rad - 5));
+    int ny = cy - (int)lroundf(sinf(a) * (float)(rad - 5));
+    ui_color_t ink = role(UI_ROLE_ACCENT);
+    ui_fb_line(cx, cy, nx, ny, ink);
+    ui_fb_line(cx + 1, cy, nx + 1, ny, ink);
+    ui_fb_line(cx, cy - 1, nx, ny - 1, ink);
+    ui_fill_circle(cx, cy, 3, tc);
+    char lo[12], hi[12], v[12];
+    snprintf(lo, sizeof(lo), "%d", g->min);
+    snprintf(hi, sizeof(hi), "%d", g->max);
+    snprintf(v, sizeof(v), "%d", g->value);
+    int ly = cy + 7;
+    ui_text_draw(fn, cx - rad, ly, lo, tc);
+    ui_text_draw(fn, cx + rad - ui_text_width(fn, hi), ly, hi, tc);
+    ui_text_draw(bf, cx - ui_text_width(bf, v) / 2, cy + 5, v, tc);
+}
+
+static void draw_page_dots(const ui_widget_t *w, const ui_range_t *g)
+{
+    int n = g->max - g->min + 1;
+    n = n < 1 ? 1 : n > 24 ? 24 : n;
+    int d = w->r.h < 8 ? w->r.h : 8;
+    d = d < 3 ? 3 : d;
+    int pitch = d + 5;
+    while (pitch > d + 1 && n * pitch - (pitch - d) > w->r.w) {
+        pitch--;
+    }
+    int x = w->r.x + (w->r.w - (n * pitch - (pitch - d))) / 2, cy = w->r.y + w->r.h / 2;
+    for (int i = 0; i < n; i++, x += pitch) {
+        if (i == g->value - g->min) {
+            ui_fill_circle(x + d / 2, cy, d / 2, role(UI_ROLE_TEXT));
+        } else {
+            ui_draw_circle(x + d / 2, cy, d / 2, role(UI_ROLE_FRAME));
+        }
+    }
+}
+
+void ui_more_progress(const ui_widget_t *w)
+{
+    const ui_range_t *g = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FORM_BG));
+    if (!g) {
+        return;
+    }
+    if (w->style == UI_S_PROGRESS_GAUGE) {
+        draw_gauge(w, g);
+    } else {
+        draw_page_dots(w, g);
+    }
+}
+
+/* ---- Star rating ----------------------------------------------------------------------- */
+
+static void star_geo(const ui_widget_t *w, int *n, int *s, int *pitch, int *x0)
+{
+    const ui_range_t *g = w->data;
+    *n = g->max - g->min;
+    *n = *n < 1 ? 1 : *n > 10 ? 10 : *n;
+    int size = w->r.h;
+    if (size * *n + 2 * (*n - 1) > w->r.w) {
+        size = (w->r.w - 2 * (*n - 1)) / *n;
+    }
+    *s = size >= 32 ? 2 : 1; /* the star icon at 1x or 2x */
+    *pitch = 16 * *s + 2;
+    *x0 = w->r.x;
+}
+
+void ui_more_stars(const ui_widget_t *w)
+{
+    const ui_range_t *g = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FORM_BG));
+    if (!g) {
+        return;
+    }
+    int n, s, pitch, x;
+    star_geo(w, &n, &s, &pitch, &x);
+    const uint8_t *b = ui_sysicons[3 /* star */];
+    int y = w->r.y + (w->r.h - 16 * s) / 2;
+    ui_color_t on = role(UI_ROLE_ACCENT), off = role(UI_ROLE_FRAME);
+    for (int i = 0; i < n; i++, x += pitch) {
+        bool lit = g->value - g->min > i;
+        for (int r = 0; r < 16; r++) {
+            for (int k = 0; k < 16; k++) {
+#define PX(rr, kk)                                                                                 \
+    ((rr) >= 0 && (rr) < 16 && (kk) >= 0 && (kk) < 16 &&                                           \
+     ((b[2 * (rr) + (kk) / 8] >> (7 - (kk) % 8)) & 1))
+                if (!PX(r, k)) {
+                    continue;
+                }
+                /* an unlit star is only its outline */
+                bool edge = !PX(r - 1, k) || !PX(r + 1, k) || !PX(r, k - 1) || !PX(r, k + 1);
+                if (lit || edge) {
+                    ui_fb_fill_rect(x + k * s, y + r * s, s, s, lit ? on : off);
+                }
+#undef PX
+            }
+        }
+    }
+}
+
+int ui_more_stars_value(const ui_widget_t *w, int x)
+{
+    const ui_range_t *g = w->data;
+    int n, s, pitch, x0;
+    star_geo(w, &n, &s, &pitch, &x0);
+    int i = x < x0 ? -1 : (x - x0) / pitch; /* the star under the pen, from 0 */
+    if (i < 0) {
+        return g->min;
+    }
+    return g->min + (i + 1 > n ? n : i + 1);
+}
+
+/* ---- Icon grid and outline lists --------------------------------------------------------- */
+
+bool ui_more_list(const ui_widget_t *w)
+{
+    return w->kind == UI_LIST && (w->style & (UI_S_LIST_GRID | UI_S_LIST_OUTLINE));
+}
+
+#define GRID_MIN_W 52
+
+typedef struct {
+    int cols, rows, cw, ch, x0, y0;
+    bool arrows;
+} grid_geo_t;
+
+static grid_geo_t grid_geo(const ui_widget_t *w)
+{
+    const ui_list_t *l = w->data;
+    grid_geo_t g;
+    g.ch = 16 + ui_font_small.line_height + 6;
+    g.rows = (w->r.h - 2) / g.ch;
+    g.rows = g.rows < 1 ? 1 : g.rows;
+    int avail = w->r.w - 2;
+    g.cols = avail / GRID_MIN_W;
+    g.cols = g.cols < 1 ? 1 : g.cols;
+    g.arrows = l->count > g.cols * g.rows;
+    if (g.arrows) {
+        avail -= 12;
+        g.cols = avail / GRID_MIN_W < 1 ? 1 : avail / GRID_MIN_W;
+    }
+    g.cw = avail / g.cols;
+    g.x0 = w->r.x + 1;
+    g.y0 = w->r.y + 1;
+    return g;
+}
+
+static void grid_draw(ui_widget_t *w, int hilite)
+{
+    ui_list_t *l = w->data;
+    grid_geo_t g = grid_geo(w);
+    const ui_font_t *fn = &ui_font_small;
+    for (int i = 0; i < g.cols * g.rows; i++) {
+        int idx = l->top + i;
+        if (idx >= l->count) {
+            break;
+        }
+        ui_rect_t c = ui_rect(g.x0 + (i % g.cols) * g.cw, g.y0 + (i / g.cols) * g.ch, g.cw, g.ch);
+        bool sel = idx == hilite;
+        if (sel) {
+            ui_fill_round_rect(ui_rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2), 3,
+                               role(UI_ROLE_SELECT_BG));
+        }
+        ui_color_t fg = role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+        const char *s = l->items[idx], *tab = strchr(s, '\t');
+        int icon = tab ? ui_sysicon_find(s, (int)(tab - s)) : -1;
+        const char *label = tab ? tab + 1 : s;
+        ui_draw_sysicon(icon, c.x + (c.w - 16) / 2, c.y + 3, 1, fg);
+        int tw = ui_text_width(fn, label);
+        int max = c.w - 4;
+        ui_text_draw_trunc(fn, c.x + 2 + (tw < max ? (max - tw) / 2 : 0), c.y + 16 + 4, label, max,
+                           fg);
+    }
+    int ax = w->r.x + w->r.w - 10;
+    if (l->top > 0) {
+        ui_draw_arrow_up(ax, w->r.y + 4, 7, role(UI_ROLE_FRAME));
+    }
+    if (l->top + g.cols * g.rows < l->count) {
+        ui_draw_arrow_down(ax, g.y0 + g.rows * g.ch - 7, 7, role(UI_ROLE_FRAME));
+    }
+}
+
+static int grid_row_at(const ui_widget_t *w, int x, int y)
+{
+    const ui_list_t *l = w->data;
+    grid_geo_t g = grid_geo(w);
+    if (g.arrows && x >= w->r.x + w->r.w - 12) {
+        if (y < w->r.y + g.ch && l->top > 0) {
+            return UI_LIST_ARROW_UP;
+        }
+        if (y >= g.y0 + (g.rows - 1) * g.ch && l->top + g.cols * g.rows < l->count) {
+            return UI_LIST_ARROW_DOWN;
+        }
+        return -1;
+    }
+    int c = (x - g.x0) / g.cw, r = (y - g.y0) / g.ch;
+    if (x < g.x0 || y < g.y0 || c >= g.cols || r >= g.rows) {
+        return -1;
+    }
+    int idx = l->top + r * g.cols + c;
+    return idx < l->count ? idx : -1;
+}
+
+/* Outline: a level is two leading spaces. */
+static int depth_of(const char *s)
+{
+    int n = 0;
+    while (s[n] == ' ') {
+        n++;
+    }
+    return n / 2;
+}
+
+static bool folded(const ui_list_t *l, int i)
+{
+    return l->checks && ((l->checks[i >> 3] >> (i & 7)) & 1);
+}
+
+static bool is_parent(const ui_list_t *l, int i)
+{
+    return i + 1 < l->count && depth_of(l->items[i + 1]) > depth_of(l->items[i]);
+}
+
+/* The next item shown after item i (i = -1: the first), or l->count. */
+static int next_shown(const ui_list_t *l, int i)
+{
+    if (i < 0) {
+        return l->count > 0 ? 0 : l->count;
+    }
+    int d = depth_of(l->items[i]);
+    int j = i + 1;
+    if (folded(l, i)) {
+        while (j < l->count && depth_of(l->items[j]) > d) {
+            j++;
+        }
+    }
+    return j;
+}
+
+/* Items shown, in all (rows). */
+static int shown_count(const ui_list_t *l)
+{
+    int n = 0;
+    for (int i = next_shown(l, -1); i < l->count; i = next_shown(l, i)) {
+        n++;
+    }
+    return n;
+}
+
+/* The item on shown row v, or -1. */
+static int shown_item(const ui_list_t *l, int v)
+{
+    for (int i = next_shown(l, -1); i < l->count; i = next_shown(l, i)) {
+        if (v-- == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+#define OUTLINE_INDENT 10
+
+static void outline_draw(ui_widget_t *w, int hilite)
+{
+    ui_list_t *l = w->data;
+    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
+    int lh = fn->line_height, vis = (w->r.h - 2) / lh, total = shown_count(l);
+    vis = vis < 1 ? 1 : vis;
+    bool more_up = l->top > 0, more_down = l->top + vis < total;
+    int text_w = w->r.w - 2 - ((more_up || more_down) ? 12 : 2);
+    int item = shown_item(l, l->top);
+    for (int r = 0; r < vis && item >= 0 && item < l->count; r++, item = next_shown(l, item)) {
+        ui_rect_t row = ui_rect(w->r.x + 1, w->r.y + 1 + r * lh, w->r.w - 2, lh);
+        bool sel = item == hilite;
+        const char *s = l->items[item];
+        int d = depth_of(s);
+        int x = row.x + 3 + d * OUTLINE_INDENT;
+        if (sel) {
+            ui_fb_fill_rect(x + OUTLINE_INDENT - 2, row.y,
+                            row.x + text_w - (x + OUTLINE_INDENT - 2), row.h,
+                            role(UI_ROLE_SELECT_BG));
+        }
+        if (is_parent(l, item)) {
+            ui_color_t ac = role(UI_ROLE_TEXT);
+            if (folded(l, item)) {
+                ui_draw_arrow_right(x + 1, row.y + (lh - 7) / 2, 7, ac);
+            } else {
+                ui_draw_arrow_down(x, row.y + (lh - 4) / 2, 7, ac);
+            }
+        }
+        while (*s == ' ') {
+            s++;
+        }
+        ui_color_t fg = role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT);
+        int tx = x + OUTLINE_INDENT;
+        ui_text_draw_trunc(fn, tx, ui_text_center_y(fn, row.y, row.h), s, row.x + text_w - tx, fg);
+    }
+    int ax = w->r.x + w->r.w - 10;
+    if (more_up) {
+        ui_draw_arrow_up(ax, w->r.y + 4, 7, role(UI_ROLE_FRAME));
+    }
+    if (more_down) {
+        ui_draw_arrow_down(ax, w->r.y + 1 + vis * lh - 7, 7, role(UI_ROLE_FRAME));
+    }
+}
+
+static int outline_row_at(const ui_widget_t *w, int x, int y)
+{
+    const ui_list_t *l = w->data;
+    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
+    int lh = fn->line_height, vis = (w->r.h - 2) / lh, total = shown_count(l);
+    vis = vis < 1 ? 1 : vis;
+    int r = (y - w->r.y - 1) / lh;
+    if (y < w->r.y + 1 || r >= vis) {
+        return -1;
+    }
+    if (x >= w->r.x + w->r.w - 12) {
+        if (r == 0 && l->top > 0) {
+            return UI_LIST_ARROW_UP;
+        }
+        if (r == vis - 1 && l->top + vis < total) {
+            return UI_LIST_ARROW_DOWN;
+        }
+    }
+    int item = shown_item(l, l->top + r);
+    if (item < 0) {
+        return -1;
+    }
+    int ax = w->r.x + 1 + 3 + depth_of(l->items[item]) * OUTLINE_INDENT;
+    if (is_parent(l, item) && x < ax + OUTLINE_INDENT + 2) {
+        return UI_MORE_FOLD(item);
+    }
+    return item;
+}
+
+void ui_more_list_draw(ui_widget_t *w, int hilite)
+{
+    ui_fb_fill_rect(w->r.x + 1, w->r.y + 1, w->r.w - 2, w->r.h - 2, role(UI_ROLE_MENU_BG));
+    if (w->style & UI_S_LIST_GRID) {
+        grid_draw(w, hilite);
+    } else {
+        outline_draw(w, hilite);
+    }
+}
+
+int ui_more_list_row_at(const ui_widget_t *w, int x, int y)
+{
+    return (w->style & UI_S_LIST_GRID) ? grid_row_at(w, x, y) : outline_row_at(w, x, y);
+}
+
+void ui_more_list_scroll(ui_widget_t *w, int dir)
+{
+    ui_list_t *l = w->data;
+    int step, total, vis;
+    if (w->style & UI_S_LIST_GRID) {
+        grid_geo_t g = grid_geo(w);
+        vis = g.cols * g.rows;
+        step = g.cols * (g.rows > 1 ? g.rows - 1 : 1);
+        total = (l->count + g.cols - 1) / g.cols * g.cols;
+    } else {
+        const ui_font_t *fn = w->font ? w->font : &ui_font_std;
+        vis = (w->r.h - 2) / fn->line_height;
+        vis = vis < 1 ? 1 : vis;
+        step = vis > 1 ? vis - 1 : 1;
+        total = shown_count(l);
+    }
+    l->top = (int16_t)clampi(l->top + dir * step, 0, total > vis ? total - vis : 0);
+    ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FRAME));
+    ui_more_list_draw(w, l->sel);
+}
+
+void ui_more_fold(ui_widget_t *w, int item)
+{
+    ui_list_t *l = w->data;
+    if (!l->checks || item < 0 || item >= l->count) {
+        return;
+    }
+    l->checks[item >> 3] ^= (uint8_t)(1u << (item & 7));
+    int total = shown_count(l);
+    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
+    int vis = (w->r.h - 2) / fn->line_height;
+    if (l->top > 0 && l->top + vis > total) {
+        l->top = (int16_t)(total > vis ? total - vis : 0);
+    }
+}
+
+/* ---- Toolbar and swatches ---------------------------------------------------------------- */
+
+static int tabs_cells(const ui_widget_t *w, int *cw)
+{
+    const ui_list_t *l = w->data;
+    int n = w->style == UI_S_TABS_SWATCH ? 8 : (l ? l->count : 0);
+    if (n <= 0) {
+        *cw = 0;
+        return 0;
+    }
+    *cw = w->r.w / n;
+    if (w->style == UI_S_TABS_TOOLBAR && *cw > w->r.h + 6) {
+        *cw = w->r.h + 6; /* square-ish buttons, from the left */
+    }
+    return n;
+}
+
+bool ui_more_pattern(int i, int x, int y)
+{
+    switch (i) {
+    case 0:
+        return true;
+    case 1: /* three in four */
+        return !((x & 1) && (y & 1));
+    case 2: /* checks */
+        return ((x ^ y) & 1) == 0;
+    case 3: /* one in four */
+        return (x & 1) == 0 && (y & 1) == 0;
+    case 4: /* rows */
+        return (y % 3) == 0;
+    case 5: /* columns */
+        return (x % 3) == 0;
+    case 6: /* diagonals */
+        return ((x + y) % 4) == 0;
+    default:
+        return false;
+    }
+}
+
+void ui_more_tabs(const ui_widget_t *w, int pressed)
+{
+    const ui_list_t *l = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FORM_BG));
+    int cw, n = tabs_cells(w, &cw);
+    ui_color_t fc = role(UI_ROLE_FRAME);
+    for (int i = 0; i < n; i++) {
+        ui_rect_t c = ui_rect(w->r.x + i * cw, w->r.y, cw - 2, w->r.h);
+        if (w->style == UI_S_TABS_TOOLBAR) {
+            bool down = i == pressed;
+            if (down) {
+                ui_fill_round_rect(c, 3, role(UI_ROLE_SELECT_BG));
+            } else {
+                ui_draw_round_rect(c, 3, fc);
+            }
+            const char *s = l->items[i], *tab = strchr(s, '\t');
+            int icon = ui_sysicon_find(s, tab ? (int)(tab - s) : -1);
+            ui_color_t fg = role(down ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+            if (icon >= 0) {
+                ui_draw_sysicon(icon, c.x + (c.w - 16) / 2, c.y + (c.h - 16) / 2, 1, fg);
+            } else {
+                ui_draw_text_centered(&ui_font_small, c, s, fg);
+            }
+            continue;
+        }
+        /* A swatch: the colour, or in mono a pattern; the chosen one framed twice. */
+        bool sel = l && i == l->sel;
+        ui_rect_t in = ui_rect(c.x + 3, c.y + 3, c.w - 6, c.h - 6);
+        if (ui_theme_is_color()) {
+            ui_fb_fill_rect(in.x, in.y, in.w, in.h, (ui_color_t)i);
+        } else {
+            for (int y = 0; y < in.h; y++) {
+                for (int x = 0; x < in.w; x++) {
+                    ui_fb_set_pixel(in.x + x, in.y + y,
+                                    ui_more_pattern(i, x, y) ? role(UI_ROLE_TEXT)
+                                                             : role(UI_ROLE_FORM_BG));
+                }
+            }
+        }
+        ui_fb_rect(in.x - 1, in.y - 1, in.w + 2, in.h + 2, fc);
+        if (sel || i == pressed) {
+            ui_fb_rect(c.x, c.y, c.w, c.h, role(UI_ROLE_TEXT));
+            ui_fb_rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, role(UI_ROLE_TEXT));
+        }
+    }
+}
+
+int ui_more_tab_at(const ui_widget_t *w, int x)
+{
+    int cw, n = tabs_cells(w, &cw);
+    if (cw <= 0 || x < w->r.x) {
+        return -1;
+    }
+    int i = (x - w->r.x) / cw;
+    return i < n ? i : -1;
+}
+
+/* ---- Hold to confirm --------------------------------------------------------------------- */
+
+void ui_more_hold(const ui_widget_t *w, int ticks)
+{
+    ui_rect_t r = w->r;
+    ui_color_t fc = role(UI_ROLE_FRAME);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, role(UI_ROLE_FORM_BG));
+    ui_draw_round_rect(r, 4, fc);
+    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
+    const char *t = w->text ? w->text : "";
+    ui_rect_t in = ui_rect(r.x + 2, r.y, r.w - 4, r.h);
+    ui_draw_text_centered(fn, in, t, role(UI_ROLE_TEXT));
+    /* The part held so far, from the left, in the selection colours. */
+    ticks = ticks < 0 ? 0 : ticks > UI_MORE_HOLD_TICKS ? UI_MORE_HOLD_TICKS : ticks;
+    int fw = (r.w - 2) * ticks / UI_MORE_HOLD_TICKS;
+    if (fw > 0) {
+        ui_rect_t old = ui_fb_get_clip();
+        ui_rect_t clip = ui_rect_intersect(old, ui_rect(r.x + 1, r.y + 1, fw, r.h - 2));
+        ui_fb_set_clip(&clip);
+        ui_fill_round_rect(ui_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2), 3, role(UI_ROLE_SELECT_BG));
+        ui_draw_text_centered(fn, in, t, role(UI_ROLE_SELECT_TEXT));
+        ui_fb_set_clip(&old);
+    }
+    /* A dotted line along the bottom: this one is held, not tapped. */
+    ui_draw_dotted_hline(r.x + 5, r.y + r.h - 3, r.w - 10, fc);
+}
+
+/* ---- Combo field ------------------------------------------------------------------------- */
+
+void ui_more_combo_frame(const ui_widget_t *w)
+{
+    ui_color_t fc = role(UI_ROLE_FRAME);
+    ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, fc);
+    int ax = w->r.x + w->r.w - UI_MORE_COMBO_W;
+    ui_fb_vline(ax, w->r.y, w->r.h, fc);
+    ui_draw_arrow_down(ax + (UI_MORE_COMBO_W - 7) / 2 + 1, w->r.y + (w->r.h - 4) / 2, 7,
+                       role(UI_ROLE_TEXT));
+}
+
+/* ---- Ink pad ----------------------------------------------------------------------------- */
+
+static int s_ink_x, s_ink_y; /* the stroke's last point (one pen at a time) */
+
+static ui_rect_t ink_area(const ui_widget_t *w)
+{
+    return ui_rect(w->r.x + 1, w->r.y + 1, w->r.w - 2, w->r.h - 2);
+}
+
+void ui_more_sketch_draw(const ui_widget_t *w)
+{
+    const ui_bitmap_t *b = w->data;
+    ui_rect_t a = ink_area(w);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FORM_BG));
+    ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FRAME));
+    if (w->style == UI_S_SKETCH_SIGN && a.h > 20) {
+        int ly = a.y + a.h - 12;
+        ui_draw_dotted_hline(a.x + 6, ly, a.w - 12, role(UI_ROLE_FRAME));
+        int cx = a.x + 9, cy = ly - 6;
+        ui_fb_line(cx - 3, cy - 3, cx + 3, cy + 3, role(UI_ROLE_FRAME));
+        ui_fb_line(cx - 3, cy + 3, cx + 3, cy - 3, role(UI_ROLE_FRAME));
+    }
+    if (b && b->bits) {
+        ui_fb_bitmap(a.x, a.y, b->bits, b->w < a.w ? b->w : a.w, b->h < a.h ? b->h : a.h, b->stride,
+                     role(UI_ROLE_INK));
+    }
+}
+
+static void ink_dot(ui_widget_t *w, int x, int y)
+{
+    ui_bitmap_t *b = w->data;
+    ui_rect_t a = ink_area(w);
+    for (int dy = 0; dy < 2; dy++) {
+        for (int dx = 0; dx < 2; dx++) {
+            int px = x + dx - a.x, py = y + dy - a.y;
+            if (px < 0 || py < 0 || px >= b->w || py >= b->h || px >= a.w || py >= a.h) {
+                continue;
+            }
+            uint8_t *bits = (uint8_t *)b->bits; /* the ink pad's own buffer */
+            bits[py * b->stride + px / 8] |= (uint8_t)(0x80u >> (px % 8));
+            ui_fb_set_pixel(x + dx, y + dy, role(UI_ROLE_INK));
+        }
+    }
+}
+
+void ui_more_sketch_pen(ui_widget_t *w, int x, int y, bool down)
+{
+    ui_bitmap_t *b = w->data;
+    if (!b || !b->bits) {
+        return;
+    }
+    if (down) {
+        s_ink_x = x;
+        s_ink_y = y;
+        ink_dot(w, x, y);
+        return;
+    }
+    /* A line from the last point (Bresenham), two pixels wide. */
+    int x0 = s_ink_x, y0 = s_ink_y, dx = abs(x - x0), dy = -abs(y - y0);
+    int sx = x0 < x ? 1 : -1, sy = y0 < y ? 1 : -1, err = dx + dy;
+    for (;;) {
+        ink_dot(w, x0, y0);
+        if (x0 == x && y0 == y) {
+            break;
+        }
+        int e2 = 2 * err;
+        if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+    s_ink_x = x;
+    s_ink_y = y;
 }

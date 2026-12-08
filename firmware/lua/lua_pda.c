@@ -334,6 +334,15 @@ static const struct {
     {"keypad", "digits", PDA_STYLE_KEYPAD_DIGITS},
     {"keypad", "phone", PDA_STYLE_KEYPAD_PHONE},
     {"keypad", "hex", PDA_STYLE_KEYPAD_HEX},
+    /* revision 10 */
+    {"button", "hold", PDA_STYLE_BUTTON_HOLD},
+    {"progress", "gauge", PDA_STYLE_PROGRESS_GAUGE},
+    {"progress", "dots", PDA_STYLE_PROGRESS_DOTS},
+    {"slider", "stars", PDA_STYLE_SLIDER_STARS},
+    {"list", "grid", PDA_STYLE_LIST_GRID},
+    {"list", "outline", PDA_STYLE_LIST_OUTLINE},
+    {"field", "combo", PDA_STYLE_FIELD_COMBO},
+    {"sketch", "sign", PDA_STYLE_SKETCH_SIGN},
 };
 
 /* The system icons' names, in PDA_ICON_* order. */
@@ -549,8 +558,8 @@ static int add_control(lua_State *L, const char *kind)
     if (!strcmp(kind, "push") || !strcmp(kind, "check")) {
         pda_ctl_set_value((uint16_t)id, field_bool(L, 1, "on", false));
     }
-    if (!strcmp(kind, "list") || !strcmp(kind, "popup")) {
-        lua_getfield(L, 1, "items");
+    if (!strcmp(kind, "list") || !strcmp(kind, "popup") || !strcmp(kind, "field")) {
+        lua_getfield(L, 1, "items"); /* a field's: a combo field's choices (revision 10) */
         if (!lua_isnil(L, -1)) {
             set_items(L, id, lua_gettop(L), rec);
         }
@@ -766,6 +775,68 @@ static int l_image(lua_State *L)
 {
     return simple(L, "image", PDA_CTL_BITMAP, 32, 32);
 }
+static void sketch_size(lua_State *L, int id, int *w, int *h);
+
+/* Revision 10: an ink pad, a toolbar, swatches. */
+static int l_sketch(lua_State *L)
+{
+    simple(L, "sketch", PDA_CTL_SKETCH, 224, 80);
+    int id = (int)lua_tointeger(L, -1);
+    record(L, id); /* its ink's size: the inside of its frame */
+    lua_pushinteger(L, field_int(L, 1, "w", 224) - 2);
+    lua_setfield(L, -2, "iw");
+    lua_pushinteger(L, field_int(L, 1, "h", 80) - 2);
+    lua_setfield(L, -2, "ih");
+    lua_pop(L, 1);
+    return 1;
+}
+static int l_toolbar(lua_State *L)
+{
+    simple(L, "toolbar", PDA_CTL_TABS, 120, 22);
+    int id = (int)lua_tointeger(L, -1);
+    check_rc(L, pda_ctl_set_style((uint16_t)id, PDA_STYLE_TABS_TOOLBAR), "toolbar");
+    return 1;
+}
+static int l_swatch(lua_State *L)
+{
+    simple(L, "swatch", PDA_CTL_TABS, 192, 22);
+    int id = (int)lua_tointeger(L, -1);
+    check_rc(L, pda_ctl_set_style((uint16_t)id, PDA_STYLE_TABS_SWATCH), "swatch");
+    pda_ctl_set_value((uint16_t)id, field_int(L, 1, "value", 0));
+    return 1;
+}
+
+/* pda.bits(id) -> the ink pad's ink as a string (rows of (w + 7) // 8 bytes), w, h. */
+static int l_bits(lua_State *L)
+{
+    int id = check_int(L, 1);
+    int need = pda_ctl_get_bitmap((uint16_t)id, NULL, 0);
+    check_rc(L, need, "bits");
+    luaL_Buffer b;
+    uint8_t *p = (uint8_t *)luaL_buffinitsize(L, &b, (size_t)need);
+    pda_ctl_get_bitmap((uint16_t)id, p, need);
+    luaL_pushresultsize(&b, (size_t)need);
+    int w = 0, h = 0;
+    sketch_size(L, id, &w, &h);
+    lua_pushinteger(L, w);
+    lua_pushinteger(L, h);
+    return 3;
+}
+
+/* pda.save_png(name, w, h, bits): a black-and-white PNG in the app's folder. */
+static int l_save_png(lua_State *L)
+{
+    const char *name = luaL_checkstring(L, 1);
+    int w = check_int(L, 2), h = check_int(L, 3);
+    size_t len;
+    const char *bits = luaL_checklstring(L, 4, &len);
+    luaL_argcheck(L, w > 0 && h > 0 && (lua_Integer)len >= (lua_Integer)((w + 7) / 8) * h, 4,
+                  "bits too short");
+    int rc = pda_bitmap_save_png(name, w, h, (const uint8_t *)bits);
+    lua_pushboolean(L, rc >= 0);
+    return 1;
+}
+
 static int l_chart(lua_State *L)
 {
     return simple(L, "chart", PDA_CTL_CHART, 120, 60);
@@ -959,7 +1030,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         }
     } else if (!strcmp(k, "check") || !strcmp(k, "push")) {
         lua_pushboolean(L, raw != 0);
-    } else if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs")) {
+    } else if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs") ||
+               !strcmp(k, "toolbar")) {
         lua_pushinteger(L, raw + 1);
     } else if (!strcmp(k, "field")) {
         record(L, id);
@@ -994,6 +1066,17 @@ static int l_get(lua_State *L)
     return 1;
 }
 
+/* An ink pad's ink size, kept in its record. */
+static void sketch_size(lua_State *L, int id, int *w, int *h)
+{
+    record(L, id);
+    lua_getfield(L, -1, "iw");
+    *w = (int)lua_tointeger(L, -1);
+    lua_getfield(L, -2, "ih");
+    *h = (int)lua_tointeger(L, -1);
+    lua_pop(L, 3);
+}
+
 static int l_set(lua_State *L)
 {
     int id = check_int(L, 1);
@@ -1024,8 +1107,24 @@ static int l_set(lua_State *L)
         rc = pda_ctl_set_value((uint16_t)id, icon_arg(L, 2));
     } else if (!strcmp(k, "chart")) {
         rc = chart_values(L, id, 2);
-    } else if (!strcmp(k, "keypad")) {
+    } else if (!strcmp(k, "keypad") || !strcmp(k, "toolbar")) {
         rc = PDA_OK;
+    } else if (!strcmp(k, "swatch")) {
+        rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
+        pda_ctl_draw((uint16_t)id);
+        return 0;
+    } else if (!strcmp(k, "sketch")) { /* a string of bits, or nil to clear */
+        size_t len = 0;
+        const char *b = lua_isnil(L, 2) ? NULL : luaL_checklstring(L, 2, &len);
+        int need = pda_ctl_get_bitmap((uint16_t)id, NULL, 0);
+        if (b && (int)len < need) {
+            return luaL_error(L, "set: the ink needs %d bytes", need);
+        }
+        int iw = 0, ih = 0;
+        if (b) { /* the pad's own size */
+            sketch_size(L, id, &iw, &ih);
+        }
+        rc = pda_ctl_set_bitmap((uint16_t)id, iw, ih, (const uint8_t *)b);
     } else if (!strcmp(k, "date") || !strcmp(k, "month")) {
         luaL_checktype(L, 2, LUA_TTABLE);
         lua_getfield(L, 2, "year");
@@ -1050,8 +1149,10 @@ static int l_items(lua_State *L)
 {
     int id = check_int(L, 1);
     const char *k = kind_of(L, id);
-    luaL_argcheck(L, k && (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs")), 1,
-                  "not a list, popup or tabs");
+    luaL_argcheck(L,
+                  k && (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs") ||
+                        !strcmp(k, "toolbar") || !strcmp(k, "field")),
+                  1, "not a list, popup, tabs, toolbar or field");
     record(L, id);
     set_items(L, id, 2, lua_gettop(L));
     lua_pop(L, 1);
@@ -1645,6 +1746,11 @@ int luaopen_pda(lua_State *L)
         {"tabs", l_tabs},
         {"image", l_image},
         {"chart", l_chart},
+        {"sketch", l_sketch},
+        {"toolbar", l_toolbar},
+        {"swatch", l_swatch},
+        {"bits", l_bits},
+        {"save_png", l_save_png},
         {"icon", l_icon},
         {"month", l_month},
         {"keypad", l_keypad},

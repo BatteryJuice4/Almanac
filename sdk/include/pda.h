@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 9.
+ * pda.h — the Almanac app API, version 1, revision 10.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -12,7 +12,9 @@
  * pda_choose, pda_progress_*, pda_status); revision 9 (2026-12-08) charts, system icons,
  * month calendars and keypads (PDA_CTL_CHART .. PDA_CTL_KEYPAD, pda_ctl_set_data,
  * PDA_ICON_*) and more styles (badge, rule, group box and digit labels, search fields,
- * detail lists).
+ * detail lists); revision 10 (2026-12-08) the ink pad (PDA_CTL_SKETCH,
+ * pda_ctl_get_bitmap, pda_bitmap_save_png) and more styles (hold buttons, gauges, page
+ * dots, star ratings, icon grids, outlines, combo fields, toolbars, swatches).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -52,7 +54,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 9
+#define PDA_API_REVISION 10
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -268,6 +270,10 @@ typedef enum {
                             its arrows change the month (marks cleared): value 0 */
     PDA_CTL_KEYPAD = 21, /* keys that type into the field with the cursor (or come as
                             PDA_EVT_CHAR when none has it; '\b' for the delete key) */
+    /* Revision 10. */
+    PDA_CTL_SKETCH = 22, /* an ink pad: the pen draws in it; value 1 after each stroke.
+                            pda_ctl_get_bitmap reads the ink, pda_ctl_set_bitmap sets or
+                            (bits NULL) clears it */
 } pda_ctl_kind_t;
 
 #define PDA_MAX_CONTROLS 32
@@ -398,6 +404,26 @@ enum {
     PDA_STYLE_KEYPAD_DIGITS = 0, /* 7 8 9 / 4 5 6 / 1 2 3 / . 0 delete */
     PDA_STYLE_KEYPAD_PHONE = 1,  /* 1 2 3 / 4 5 6 / 7 8 9 / * 0 # */
     PDA_STYLE_KEYPAD_HEX = 2,    /* 0-9 A-F and delete, six across */
+    /* Revision 10. Button */
+    PDA_STYLE_BUTTON_HOLD = 5, /* fires after being held a second, filling as it is held */
+    /* Progress bar */
+    PDA_STYLE_PROGRESS_GAUGE = 3, /* a dial with a needle (give it a wide, tall rectangle) */
+    PDA_STYLE_PROGRESS_DOTS = 4,  /* page dots: one per value from min to max */
+    /* Slider (bit) */
+    PDA_STYLE_SLIDER_STARS = 0x08, /* max - min stars (up to 10): tap one to rate */
+    /* List (bits; outline does not combine with checks) */
+    PDA_STYLE_LIST_GRID = 0x08,    /* items "icon\tLabel" (PDA_ICON_* names) as a grid */
+    PDA_STYLE_LIST_OUTLINE = 0x10, /* two leading spaces an indent level; a parent's arrow
+                                      folds it (pda_ctl_set_checked(id, row, true) folds) */
+    /* Field */
+    PDA_STYLE_FIELD_COMBO = 3, /* an arrow at the end offers pda_ctl_set_items' choices */
+    /* Tab row */
+    PDA_STYLE_TABS_TOOLBAR = 1, /* items are icon names: a row of buttons; tap: value = which
+                                   one (nothing stays chosen) */
+    PDA_STYLE_TABS_SWATCH = 2,  /* eight colours 0-7 (PDA_BLACK..PDA_WHITE; in mono, patterns):
+                                   value = the one chosen; no items */
+    /* Ink pad */
+    PDA_STYLE_SKETCH_SIGN = 1, /* a signature line along the bottom */
 };
 int pda_ctl_set_style(uint16_t id, int style);
 
@@ -438,6 +464,14 @@ enum {
     PDA_ICON_FLAG = 23,
     PDA_ICON_COUNT = 24, /* more may come in later revisions */
 };
+
+/* Revision 10. An ink pad's ink: rows of (w - 2 + 7) / 8 bytes for its w - 2 by h - 2
+ * inside, MSB leftmost, 1 = ink. Copies it to out if cap is enough; returns the bytes it
+ * needs (or a negative PDA_E_*). */
+int pda_ctl_get_bitmap(uint16_t id, uint8_t *out, int cap);
+/* Writes a 1-bit picture (rows of (w + 7) / 8 bytes) as a black-and-white PNG file `name`
+ * in the app's folder (pda_file_*). */
+int pda_bitmap_save_png(const char *name, int w, int h, const uint8_t *bits);
 
 /* Paints the background, title and controls (and redraws one control). */
 void pda_form_draw(void);

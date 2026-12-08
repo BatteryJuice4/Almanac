@@ -1911,3 +1911,26 @@ The user asked to move on to Tier 2 after Tier 1. Choices made while building it
   `pda.chart`, `pda.month`, `pda.keypad`, `pda.icon`, the style names. Example
   `sdk/examples/widgets.pda`, `tests/ui/widgets.txt`, the guide's Controls and Control
   reference chapters. Static SRAM unchanged (the new state fits in the control slots).
+
+## 2026-12-08 — Ink pads, toolbars, swatches and more styles: pda.h revision 10 (Tier 3)
+
+The user asked to begin Tier 3 after Tier 2. Choices made while building it:
+- **One new kind**, `PDA_CTL_SKETCH` (an ink pad), because it needs its own memory: its ink
+  is a 1-bit buffer on the app heap, read with the new `pda_ctl_get_bitmap`, set or cleared
+  with `pda_ctl_set_bitmap`, and saved by the new `pda_bitmap_save_png` (the OS's PNG
+  writer; a signature is kept in an open format). Style "sign": a signature line.
+- **Everything else is a style** of an existing kind: hold-to-confirm button (the repeat
+  timer fills it for a second before it fires), gauge and page dots (progress), star
+  rating (a slider bit), icon grid and outline (list bits; the outline's folds reuse the
+  check-list bits, so the two do not combine), combo field (its choices through
+  `pda_ctl_set_items` on the field, kept in the slot's unused fields; the arrow opens the
+  system popup list), toolbar and swatches (tab rows). Lua makes the last two with
+  `pda.toolbar` and `pda.swatch`, so their values read naturally (a button from 1, a
+  colour 0-7).
+- **Swatches** are the 8 panel colours in colour and 8 patterns in mono, under the same
+  numbers, so an app need not know which the screen shows.
+- The grid and toolbar find system icons by name: `tools/iconconv.py` now writes the names
+  too (`ui_sysicon_names`).
+- Additions only: `PDA_API_REVISION` 10, values checked in `os/pda_abi.c`, two functions
+  appended to `sdk/native/pda_api.list`. Example `sdk/examples/toolkit.pda`,
+  `tests/ui/toolkit.txt`, the guide's Controls and Control reference chapters.

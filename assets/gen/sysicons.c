@@ -53,3 +53,31 @@ const uint8_t ui_sysicons[][32] = {
     /* flag */
     {0x00, 0x00, 0x60, 0x00, 0x7F, 0xF0, 0x6F, 0xFE, 0x7F, 0xF6, 0x6F, 0xFE, 0x7F, 0xF6, 0x6F, 0xFE, 0x7F, 0xF6, 0x60, 0x00, 0x60, 0x00, 0x60, 0x00, 0x60, 0x00, 0x60, 0x00, 0x60, 0x00, 0x00, 0x00},
 };
+
+/* Their names (lower case), in the same order. */
+const char *const ui_sysicon_names[] = {
+    "alarm",
+    "battery",
+    "lock",
+    "star",
+    "mail",
+    "warning",
+    "signal",
+    "wifi",
+    "info",
+    "check",
+    "cross",
+    "heart",
+    "home",
+    "search",
+    "gear",
+    "calendar",
+    "clock",
+    "note",
+    "person",
+    "trash",
+    "plus",
+    "minus",
+    "folder",
+    "flag",
+};

@@ -26,7 +26,49 @@ void ui_more_label(const ui_widget_t *w, const ui_font_t *fn);
 /* The system icons (assets/gen/sysicons.c): 16 x 16, rows of 2 bytes. */
 extern const int ui_sysicon_count;
 extern const uint8_t ui_sysicons[][32];
+extern const char *const ui_sysicon_names[];
+/* The icon called `name` (its first n bytes; n < 0: all of it), or -1. */
+int ui_sysicon_find(const char *name, int n);
 /* Draws icon `n` at integer scale `s` (1: 16 x 16), top-left at x, y. */
 void ui_draw_sysicon(int n, int x, int y, int s, ui_color_t c);
+
+/* ---- pda.h revision 10 (Tier 3) ---- */
+
+/* Progress styles gauge and dots. */
+void ui_more_progress(const ui_widget_t *w);
+/* A star slider (UI_S_SLIDER_STARS): draws it; the value the pen at x gives. */
+void ui_more_stars(const ui_widget_t *w);
+int ui_more_stars_value(const ui_widget_t *w, int x);
+
+/* Lists with UI_S_LIST_GRID or UI_S_LIST_OUTLINE: what ui_list_draw_rows, ui_list_row_at
+ * and ui_list_scroll do for them. An outline's fold arrow under the pen comes back as
+ * UI_MORE_FOLD(item). */
+#define UI_MORE_FOLD(i)      (-1000 - (i))
+#define UI_MORE_IS_FOLD(r)   ((r) <= -1000)
+#define UI_MORE_FOLD_ITEM(r) (-1000 - (r))
+bool ui_more_list(const ui_widget_t *w);
+void ui_more_list_draw(ui_widget_t *w, int hilite);
+int ui_more_list_row_at(const ui_widget_t *w, int x, int y);
+void ui_more_list_scroll(ui_widget_t *w, int dir);
+/* Folds or opens an outline's parent item. */
+void ui_more_fold(ui_widget_t *w, int item);
+
+/* Tab rows styled as a toolbar or swatches: draw (`pressed` cell or -1), the cell at x. */
+void ui_more_tabs(const ui_widget_t *w, int pressed);
+int ui_more_tab_at(const ui_widget_t *w, int x);
+/* Swatch i's pattern in mono (i 0..7): ink at x, y? */
+bool ui_more_pattern(int i, int x, int y);
+
+/* A hold button (UI_S_BUTTON_HOLD) held for `ticks` of UI_MORE_HOLD_TICKS. */
+#define UI_MORE_HOLD_TICKS 10 /* of 100 ms */
+void ui_more_hold(const ui_widget_t *w, int ticks);
+
+/* A combo field's arrow: width at its right end. */
+#define UI_MORE_COMBO_W 14
+void ui_more_combo_frame(const ui_widget_t *w);
+
+/* The ink pad: draw, and the pen (down starts a stroke). */
+void ui_more_sketch_draw(const ui_widget_t *w);
+void ui_more_sketch_pen(ui_widget_t *w, int x, int y, bool down);
 
 #endif /* PDA_UI_FORM_MORE_H */

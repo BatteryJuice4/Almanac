@@ -48,6 +48,12 @@ w-keypad.png            widgets_keypad_mono
 w-more.png              widgets_more_mono
 w-more-color.png        widgets_more_color
 
+# Ink pads, toolbars, swatches, revision 10 (sdk/examples/toolkit.pda, tests/ui/toolkit.txt)
+tk-input.png            toolkit_signed_mono
+tk-show.png             toolkit_show2_mono
+tk-show-color.png       toolkit_show2_color
+tk-lists.png            toolkit_folded_mono
+
 # App life, design
 life-about.png          luaapp_about_mono
 life-crash.png          luaapp_crash_mono

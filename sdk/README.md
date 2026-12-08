@@ -276,6 +276,39 @@ Revision 9 styles:
 A label takes one shape (badge, divider, dotted, group or digits); `align` still applies.
 `"details"` combines with `"checks"`.
 
+#### Ink pads, toolbars, swatches and more styles (revision 10)
+
+Check `pda.API_REVISION >= 10`. `sdk/examples/toolkit.pda` uses all of them.
+
+```lua
+pda.sketch {id = 1, x = 8, y = 90, w = 224, h = 80, style = "sign"}
+pda.toolbar{id = 2, x = 8, y = 176, w = 224, h = 24, items = {"plus", "minus", "trash"}}
+pda.swatch {id = 3, x = 8, y = 142, w = 224, h = 26, value = pda.RED}
+```
+
+- **Sketch**: an ink pad. The pen draws in it; `control(id, 1)` after each stroke.
+  `pda.bits(id)` gives the ink as a string (rows of `(w + 7) // 8` bytes, 1 = ink) and its
+  width and height (the inside of the frame); `pda.set(id, bits)` puts it back,
+  `pda.set(id, nil)` clears it. `"sign"` adds a signature line.
+  `pda.save_png(name, w, h, bits)` writes any 1-bit picture as a black-and-white PNG in
+  the app's folder.
+- **Toolbar**: a row of icon buttons, one per item (a system icon name; other text is
+  written small). A tap gives `control(id, n)` (from 1); nothing stays chosen.
+- **Swatch**: eight colours to choose from, `pda.BLACK` .. `pda.WHITE` (0-7). In mono the
+  same eight are patterns, so the value can be used as either. `control(id, colour)`.
+
+Revision 10 styles:
+
+| Control | `style` | |
+|---|---|---|
+| button | `"hold"` | Fires only when held down for a second; it fills as it is held. For erasing and other actions that should not happen by accident. |
+| progress | `"gauge"` | A dial with a needle and the value under it. Give it room: about 110 x 72. |
+| | `"dots"` | Page dots: one per value from `min` to `max` (up to 24), the value's filled. |
+| slider | `"stars"` | A star rating: `max - min` stars (up to 10). A tap on a star sets the value. |
+| list | `"grid"` | Items `"icon\tLabel"` as a grid of system icons with labels under them. |
+| | `"outline"` | Two leading spaces per level. A parent's arrow folds and opens it; `pda.checked(id, row, true)` folds row `row`. Not with `"checks"`. |
+| field | `"combo"` | An arrow at the end offers the field's `items` (or `pda.items(id, list)`); choosing one puts it in the field and gives `control`. The field still takes typing. |
+
 ### Menus and dialogs
 
 ```lua
@@ -401,6 +434,12 @@ chosen or 0 when the month changed), keypads (`PDA_CTL_KEYPAD`, they post
 `PDA_EVT_CHAR`), and the styles `PDA_STYLE_LABEL_BADGE` / `_RULE` / `_RULE_DOTTED` /
 `_GROUP` / `_DIGITS`, `PDA_STYLE_FIELD_SEARCH`, `PDA_STYLE_LIST_DETAILS`,
 `PDA_STYLE_CHART_*` and `PDA_STYLE_KEYPAD_*`.
+Revision 10 adds ink pads (`PDA_CTL_SKETCH`, `pda_ctl_get_bitmap`, `pda_ctl_set_bitmap` to
+set or with NULL clear the ink), `pda_bitmap_save_png`, and the styles
+`PDA_STYLE_BUTTON_HOLD`, `PDA_STYLE_PROGRESS_GAUGE` / `_DOTS`, `PDA_STYLE_SLIDER_STARS`,
+`PDA_STYLE_LIST_GRID` / `_OUTLINE` (folds through `pda_ctl_set_checked`),
+`PDA_STYLE_FIELD_COMBO` (choices by `pda_ctl_set_items` on the field),
+`PDA_STYLE_TABS_TOOLBAR` and `PDA_STYLE_TABS_SWATCH`, and `PDA_STYLE_SKETCH_SIGN`.
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

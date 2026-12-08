@@ -1,0 +1,44 @@
+# themes: both
+# The revision 10 controls and styles (pda.h), through the Toolkit SDK example
+# (sdk/examples/toolkit.pda).
+settime 2026-12-08T09:00
+copydir sdk/examples/toolkit.pda /sd/PDA/apps/toolkit.pda
+usb connect
+usb eject
+wait 100
+app toolkit
+wait 100
+check toolkit_input_$THEME
+tap 150 50                      # the fifth star
+tap 213 74                      # the combo field's arrow: its choices
+check toolkit_combo_$THEME
+tap 100 140                     # Figs
+stroke 30 150 40 110 50 150 60 120 70 145 90 115 100 150 130 125 150 140 170 118 200 145
+check toolkit_signed_$THEME
+tap 38 189                      # Save: signature.png in the app's folder
+filehas /sd/PDA/appdata/toolkit/signature.png PNG
+down 176 189                    # hold to clear: half way
+wait 550
+check toolkit_holding_$THEME
+wait 600
+up 176 189
+check toolkit_cleared_$THEME
+tap 120 27                      # Show
+check toolkit_show_$THEME
+tap 220 77                      # the speed slider near its end: the gauge follows
+tap 160 125                     # next page, twice
+tap 160 125
+tap 40 155                      # a swatch: blue
+check toolkit_show2_$THEME
+down 72 188                     # a toolbar button held down
+check toolkit_toolbar_$THEME
+up 72 188
+tap 195 27                      # Lists
+check toolkit_lists_$THEME
+tap 85 60                       # Dates
+tap 10 165                      # Vegetables' arrow: it folds
+check toolkit_folded_$THEME
+tap 60 181                      # Fruit (now the third row)
+check toolkit_chosen_$THEME
+tap 229 102                     # the grid's down arrow: the last row
+check toolkit_gridmore_$THEME

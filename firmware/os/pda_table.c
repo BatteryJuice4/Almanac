@@ -82,4 +82,6 @@ const pda_api_table_t pda_api_table = {
     pda_progress_close,
     pda_status,
     pda_ctl_set_data,
+    pda_ctl_get_bitmap,
+    pda_bitmap_save_png,
 };

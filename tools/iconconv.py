@@ -50,6 +50,9 @@ def generate(icons):
             b += [v >> 8, v & 0xFF]
         out.append(f"    /* {name} */")
         out.append("    {" + ", ".join(f"0x{x:02X}" for x in b) + "},")
+    out += ["};", "", "/* Their names (lower case), in the same order. */",
+            "const char *const ui_sysicon_names[] = {"]
+    out += [f'    "{name}",' for name, _ in icons]
     out += ["};", ""]
     return "\n".join(out)
 
