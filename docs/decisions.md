@@ -1934,3 +1934,31 @@ The user asked to begin Tier 3 after Tier 2. Choices made while building it:
 - Additions only: `PDA_API_REVISION` 10, values checked in `os/pda_abi.c`, two functions
   appended to `sdk/native/pda_api.list`. Example `sdk/examples/toolkit.pda`,
   `tests/ui/toolkit.txt`, the guide's Controls and Control reference chapters.
+
+## 2026-12-08 — Scroll panes: pda.h revision 11 (Tier 4)
+
+The user asked to start Tier 4, the last of the four: "a form taller than the screen that
+scrolls, for long settings pages". Choices made while building it:
+- **A pane, not a scrolling form:** `PDA_CTL_PANE` is an area of the form, so a title,
+  tab row or button row outside it stays put. Controls go in it with
+  `pda_ctl_set_pane(id, pane, x, y)` (Lua: `pane = id` in any spec), at x, y of its
+  content. No panes in panes.
+- **The widgets keep screen rectangles.** A pane moves its widgets' `r.y` as it scrolls,
+  so every widget's drawing and pen code works unchanged; `draw_widget` clips a widget to
+  its pane's view, pen handling clips while the pen works one, and hit-testing ignores
+  the parts scrolled out of sight. The widget's `pane` id fits in `ui_widget_t`'s padding
+  (no size change). Popups open over the whole screen.
+- **The content's height is measured** from the visible controls in the pane (plus 2), so
+  hiding controls (tabs) shortens it; nothing to keep up to date by hand.
+- **Scrolling:** its own 9-pixel scroll bar (the scroll bar's drawing, 16-pixel lines, a
+  page = the view less 16), dragging the content, Up/Down a page (the first pane with
+  more to show), and a focused field is scrolled into sight when focused or typed into.
+  Value = pixels scrolled; no event for app code (nothing to redraw: the pane's content
+  is controls, and gadgets in it are drawn by the OS).
+- **The 32-control limit stays** (each control costs SRAM in `pda_api.c`'s tables). The
+  example page uses 29. Raising it is the user's choice.
+- Additions only: `PDA_API_REVISION` 11, `pda_ctl_set_pane` appended to
+  `sdk/native/pda_api.list`, values checked in `os/pda_abi.c`. Example
+  `sdk/examples/longpage.pda` (lays out from `pda.screen()`, `"screen": "any"`),
+  `tests/ui/longpage.txt`, the guide's Controls and Control reference chapters. Static
+  SRAM +16 bytes.

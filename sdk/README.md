@@ -309,6 +309,27 @@ Revision 10 styles:
 | | `"outline"` | Two leading spaces per level. A parent's arrow folds and opens it; `pda.checked(id, row, true)` folds row `row`. Not with `"checks"`. |
 | field | `"combo"` | An arrow at the end offers the field's `items` (or `pda.items(id, list)`); choosing one puts it in the field and gives `control`. The field still takes typing. |
 
+#### Scroll panes (revision 11)
+
+Check `pda.API_REVISION >= 11`. A pane is an area whose content can be taller than it,
+for a long settings page: the controls in it scroll, everything else stays put.
+`sdk/examples/longpage.pda` is one.
+
+```lua
+pda.pane{id = 1, x = 0, y = 18, w = 240, h = 176}            -- style = "frame" for a frame
+pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
+```
+
+- **`pane = ID`** in any control's spec puts it in that pane; its `x` and `y` are then
+  in the pane's content (0, 0 = its top left) and `y` may go past the pane's height. The
+  content is as tall as the controls in it (hidden ones do not count).
+- The pane has a scroll bar on its right (9 pixels wide; leave room for it). The user
+  scrolls with the bar, by dragging the content, or with Up and Down (a page).
+- `pda.get(pane)` is how far it is scrolled, in pixels; `pda.set(pane, y)` scrolls it
+  (`0` is the top). A focused field in it is scrolled into sight when it is focused or
+  typed into.
+- `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
+
 ### Menus and dialogs
 
 ```lua
@@ -440,6 +461,9 @@ set or with NULL clear the ink), `pda_bitmap_save_png`, and the styles
 `PDA_STYLE_LIST_GRID` / `_OUTLINE` (folds through `pda_ctl_set_checked`),
 `PDA_STYLE_FIELD_COMBO` (choices by `pda_ctl_set_items` on the field),
 `PDA_STYLE_TABS_TOOLBAR` and `PDA_STYLE_TABS_SWATCH`, and `PDA_STYLE_SKETCH_SIGN`.
+Revision 11 adds the scroll pane: `PDA_CTL_PANE` (`PDA_STYLE_PANE_FRAME`), and
+`pda_ctl_set_pane(id, pane, x, y)` to put a control in it at x, y of its content (add the
+control at 0, 0 first, so its height is not cut to the screen's).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

@@ -54,6 +54,11 @@ tk-show.png             toolkit_show2_mono
 tk-show-color.png       toolkit_show2_color
 tk-lists.png            toolkit_folded_mono
 
+# Scroll panes, revision 11 (sdk/examples/longpage.pda, tests/ui/longpage.txt)
+pane-top.png            longpage_top_mono
+pane-end.png            longpage_end_mono
+pane-color.png          longpage_tapped_color
+
 # App life, design
 life-about.png          luaapp_about_mono
 life-crash.png          luaapp_crash_mono

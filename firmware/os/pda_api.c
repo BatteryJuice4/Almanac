@@ -55,6 +55,7 @@ typedef struct {
             pda_gadget_fn gdraw;
         };
         ui_bitmap_t bitmap;
+        ui_pane_t pane;
         struct {
             int16_t year;
             int8_t month, day;
@@ -391,7 +392,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_LIST,    UI_POPUP,    UI_REPEAT,   UI_SCROLL, UI_TABLE,
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
-                                    UI_MONTH,   UI_KEYPAD,   UI_SKETCH};
+                                    UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -441,6 +442,10 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
         break;
     case PDA_CTL_BITMAP:
         wd->data = &s->bitmap;
+        break;
+    case PDA_CTL_PANE:
+        s->pane = (ui_pane_t){{0, 0, 0, 1}};
+        wd->data = &s->pane;
         break;
     case PDA_CTL_SKETCH: { /* its ink, on the app heap */
         int iw = wd->r.w - 2, ih = wd->r.h - 2;
@@ -804,6 +809,9 @@ int pda_ctl_set_style(uint16_t id, int style)
     case PDA_CTL_SKETCH:
         most = PDA_STYLE_SKETCH_SIGN;
         break;
+    case PDA_CTL_PANE:
+        most = PDA_STYLE_PANE_FRAME;
+        break;
     case PDA_CTL_PUSH:
         most = PDA_STYLE_PUSH_SEGMENT;
         break;
@@ -933,7 +941,7 @@ static void apply_tabs(uint16_t tabs_id)
         if (s_w[i].id && s_slot[i].tabs_id == tabs_id && apply_shown(i)) {
             ui_widget_t *w = &s_w[i];
             if (w->flags & UI_F_HIDDEN) {
-                DRAW(ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG)));
+                DRAW(ui_form_erase(&s_form, w));
             }
         }
     }
@@ -1007,7 +1015,35 @@ int pda_ctl_remove(uint16_t id)
         s_form.track = -1;
     }
     checks_free(&s_slot[i]);
+    bool pane = s_w[i].kind == UI_PANE;
     s_w[i] = (ui_widget_t){.id = 0, .kind = UI_LABEL, .flags = UI_F_HIDDEN};
+    for (int k = 0; pane && k < s_form.count; k++) {
+        if (s_w[k].id && s_w[k].pane == id) {
+            pda_ctl_remove(s_w[k].id); /* the controls in it go with it */
+        }
+    }
+    return PDA_OK;
+}
+
+int pda_ctl_set_pane(uint16_t id, uint16_t pane, int x, int y)
+{
+    int i = find(id);
+    if (i < 0 || pane == id || s_w[i].kind == UI_PANE) {
+        return PDA_E_INVAL; /* no panes in panes */
+    }
+    ui_widget_t *w = &s_w[i];
+    if (!pane) {
+        w->pane = 0;
+        return PDA_OK;
+    }
+    int p = find(pane);
+    if (p < 0 || s_w[p].kind != UI_PANE || x < 0 || y < 0 || x > 1000 || y > 30000) {
+        return PDA_E_INVAL;
+    }
+    ui_rect_t v = ui_pane_view(&s_w[p]);
+    w->pane = pane;
+    w->r.x = (int16_t)(v.x + x);
+    w->r.y = (int16_t)(v.y + y - ((ui_pane_t *)s_w[p].data)->sb.value);
     return PDA_OK;
 }
 
@@ -1074,6 +1110,9 @@ int pda_ctl_set_value(uint16_t id, int value)
         sc->value = (int16_t)(value < sc->min ? sc->min : value > sc->max ? sc->max : value);
         return PDA_OK;
     }
+    case UI_PANE:
+        DRAW(ui_pane_scroll(&s_form, id, value));
+        return PDA_OK;
     case UI_ICON: {
         ui_range_t *g = w->data;
         if (value < 0 || value > g->max) {
@@ -1137,6 +1176,8 @@ int pda_ctl_get_value(uint16_t id)
         return ((ui_range_t *)w->data)->value;
     case UI_SCROLL:
         return ((ui_scroll_t *)w->data)->value;
+    case UI_PANE:
+        return ((ui_pane_t *)w->data)->sb.value;
     case UI_ICON:
         return ((ui_range_t *)w->data)->value;
     case UI_MONTH:

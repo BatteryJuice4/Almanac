@@ -1,0 +1,31 @@
+# themes: both
+# The scroll pane (pda.h revision 11), through the Long Page SDK example
+# (sdk/examples/longpage.pda).
+settime 2026-12-08T09:00
+copydir sdk/examples/longpage.pda /sd/PDA/apps/longpage.pda
+usb connect
+usb eject
+wait 100
+app longpage
+wait 100
+check longpage_top_$THEME
+tap 234 189                     # the scroll bar's down arrow: a line (16 pixels)
+check longpage_line_$THEME
+stroke 120 150 120 120 120 100  # drag the page up by 50
+check longpage_drag_$THEME
+tap 40 115                      # Alarm sound's switch, brought into sight
+check longpage_tapped_$THEME
+tap 234 170                     # the track under the thumb: a page, to the end
+check longpage_end_$THEME
+tap 150 94                      # Auto-off's popup
+check longpage_popup_$THEME
+tap 130 109                     # 2 minutes
+key up                          # Up: a page back
+check longpage_keyup_$THEME
+tap 28 206                      # Top: pda.set(pane, 0)
+check longpage_back_$THEME
+key down                        # Down: a page on
+check longpage_keydown_$THEME
+tap 28 206                      # Top, then type: the focused field comes into sight
+type !
+check longpage_typed_$THEME

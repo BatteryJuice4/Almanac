@@ -343,6 +343,7 @@ static const struct {
     {"list", "outline", PDA_STYLE_LIST_OUTLINE},
     {"field", "combo", PDA_STYLE_FIELD_COMBO},
     {"sketch", "sign", PDA_STYLE_SKETCH_SIGN},
+    {"pane", "frame", PDA_STYLE_PANE_FRAME},
 };
 
 /* The system icons' names, in PDA_ICON_* order. */
@@ -466,6 +467,25 @@ static const char *spec_bits(lua_State *L, int id, int rec, int w, int h)
     return err;
 }
 
+/* `pane = id` in a spec (revision 11): the control goes in that pane at x, y. */
+static void in_pane(lua_State *L, int id, int pane, int x, int y)
+{
+    if (!pane) {
+        return;
+    }
+    if (pda_ctl_set_pane((uint16_t)id, (uint16_t)pane, x, y) < 0) {
+        pda_ctl_remove((uint16_t)id);
+        forget(L, id);
+        luaL_error(L, "pane %d: not a pane, or x/y out of range", pane);
+    }
+    record(L, id); /* so that removing the pane forgets it too */
+    lua_pushinteger(L, pane);
+    lua_setfield(L, -2, "pane");
+    lua_pop(L, 1);
+}
+
+static int s_pane, s_pane_y; /* spec() to done(): the pane and the y in it */
+
 static int add_control(lua_State *L, const char *kind)
 {
     luaL_checktype(L, 1, LUA_TTABLE);
@@ -473,6 +493,10 @@ static int add_control(lua_State *L, const char *kind)
     luaL_argcheck(L, id >= 1 && id <= 65535, 1, "id must be 1..65535");
     const char *text = field_str(L, 1, "text", "");
     int x = field_int(L, 1, "x", 0), y = field_int(L, 1, "y", 0);
+    int pane = field_int(L, 1, "pane", 0), pane_y = y;
+    if (pane) {
+        y = 0; /* placed in the pane below: its height is not cut by the screen's */
+    }
     pda_font_t font = PDA_FONT_STD;
     lua_getfield(L, 1, "font");
     font = opt_font(L, lua_gettop(L));
@@ -539,6 +563,7 @@ static int add_control(lua_State *L, const char *kind)
         forget(L, id);
     }
     check_rc(L, rc, kind);
+    in_pane(L, id, pane, x, pane_y);
     if (lua_getfield(L, 1, "font"), !lua_isnil(L, -1)) {
         pda_ctl_set_font((uint16_t)id, font);
     }
@@ -622,6 +647,11 @@ static int spec(lua_State *L, const char *kind, int *id, int *x, int *y, int *w,
     luaL_argcheck(L, *id >= 1 && *id <= 65535, 1, "id must be 1..65535");
     *x = field_int(L, 1, "x", 0);
     *y = field_int(L, 1, "y", 0);
+    s_pane = field_int(L, 1, "pane", 0);
+    s_pane_y = *y;
+    if (s_pane) {
+        *y = 0; /* placed in the pane by done() */
+    }
     *w = field_int(L, 1, "w", dw);
     *h = field_int(L, 1, "h", dh);
     return new_record(L, *id, kind);
@@ -633,6 +663,9 @@ static void done(lua_State *L, int id, int rc, const char *kind)
         forget(L, id);
     }
     check_rc(L, rc, kind);
+    int pane = s_pane;
+    s_pane = 0;
+    in_pane(L, id, pane, field_int(L, 1, "x", 0), s_pane_y);
     opt_tab(L, id);
     lua_pushinteger(L, id);
 }
@@ -778,6 +811,12 @@ static int l_image(lua_State *L)
 static void sketch_size(lua_State *L, int id, int *w, int *h);
 
 /* Revision 10: an ink pad, a toolbar, swatches. */
+/* Revision 11: a scroll pane. */
+static int l_pane(lua_State *L)
+{
+    return simple(L, "pane", PDA_CTL_PANE, 232, 180);
+}
+
 static int l_sketch(lua_State *L)
 {
     simple(L, "sketch", PDA_CTL_SKETCH, 224, 80);
@@ -1133,7 +1172,7 @@ static int l_set(lua_State *L)
         rc = pda_ctl_set_date((uint16_t)id, check_int(L, -3), check_int(L, -2), check_int(L, -1));
         lua_pop(L, 3);
     } else if (!strcmp(k, "slider") || !strcmp(k, "progress") || !strcmp(k, "stepper") ||
-               !strcmp(k, "scroll")) {
+               !strcmp(k, "scroll") || !strcmp(k, "pane")) {
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
     } else if (!strcmp(k, "gadget") || !strcmp(k, "image")) {
         rc = PDA_OK; /* nothing to set: just redraw */
@@ -1212,6 +1251,23 @@ static int l_remove(lua_State *L)
     int id = check_int(L, 1);
     check_rc(L, pda_ctl_remove((uint16_t)id), "remove");
     forget(L, id);
+    controls(L); /* the controls in a pane went with it */
+    lua_pushnil(L);
+    while (lua_next(L, -2)) { /* key, record */
+        bool in = false;
+        if (lua_istable(L, -1)) {
+            lua_getfield(L, -1, "pane");
+            in = lua_tointeger(L, -1) == id;
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1); /* the record; the key stays for lua_next */
+        if (in) {
+            lua_pushvalue(L, -1);
+            lua_pushnil(L);
+            lua_rawset(L, -4); /* clearing a field during lua_next is allowed */
+        }
+    }
+    lua_pop(L, 1);
     return 0;
 }
 
@@ -1747,6 +1803,7 @@ int luaopen_pda(lua_State *L)
         {"image", l_image},
         {"chart", l_chart},
         {"sketch", l_sketch},
+        {"pane", l_pane},
         {"toolbar", l_toolbar},
         {"swatch", l_swatch},
         {"bits", l_bits},

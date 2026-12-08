@@ -49,6 +49,9 @@ typedef enum {
     UI_KEYPAD, /* keys that type: each tap posts EVT_CHAR ('\b' for the delete key) */
     UI_SKETCH, /* an ink pad (data ui_bitmap_t, its bits writable): the pen draws into it;
                   each stroke posts EVT_CTL_SELECT(1) */
+    UI_PANE,   /* a scrolling area (data ui_pane_t): widgets whose `pane` is its id are
+                  drawn clipped inside it and move as it scrolls; a scroll bar on its
+                  right */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -128,6 +131,7 @@ typedef enum {
 #define UI_S_TABS_TOOLBAR   1    /* items are icon names: a row of icon buttons */
 #define UI_S_TABS_SWATCH    2    /* eight colours (patterns in mono) to choose from */
 #define UI_S_SKETCH_SIGN    1    /* an ink pad with a signature line */
+#define UI_S_PANE_FRAME     1    /* a pane with a frame */
 
 struct ui_widget;
 
@@ -217,6 +221,8 @@ typedef struct ui_widget {
     void *data;            /* kind-specific state, see above; UI_POPUP: ui_list_t */
     uint8_t anchor;        /* UI_A_*; 0 (left out of the initializer) = top-left */
     uint8_t style;         /* UI_S_* for its kind; 0 = the classic look */
+    uint16_t pane;         /* the UI_PANE it scrolls in (its id), 0 = none; its rect is
+                              still on the screen (moved as the pane scrolls) */
 } ui_widget_t;
 
 /* Menus: id 0 is a separator. */
@@ -289,6 +295,19 @@ int ui_field_line_count(const ui_widget_t *w);
 /* Scroll bars. Linked fields/tables (scroll_id) are synced on draw and when they change. */
 void ui_form_sync_scrollbars(ui_form_t *f);
 void ui_scroll_set(ui_form_t *f, uint16_t id, int value, int min, int max, int page);
+
+/* Panes. The content's height is measured from the visible widgets in it; the pane's
+ * value (sb.value) is how far it is scrolled, in pixels. */
+#define UI_PANE_BAR_W 9 /* its scroll bar, along the right edge */
+typedef struct {
+    ui_scroll_t sb; /* value: pixels scrolled; max: content - view, 0 = all shown */
+} ui_pane_t;
+ui_rect_t ui_pane_view(const ui_widget_t *pane); /* where its content shows */
+/* Scrolls (clamped) and redraws it; returns the value it scrolled to. */
+int ui_pane_scroll(ui_form_t *f, uint16_t id, int value);
+void ui_pane_reveal(ui_form_t *f, ui_widget_t *w); /* scroll so that w is in view */
+/* Erase a widget being hidden: its rect, kept inside its pane. */
+void ui_form_erase(ui_form_t *f, ui_widget_t *w);
 
 /* Sliders, progress bars and steppers: sets the value (clamped to the range, snapped to the
  * step) and redraws. Returns the value set. */

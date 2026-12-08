@@ -474,7 +474,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    ratings, icon grids, outlines, combo fields, toolbars, colour/pattern swatches;
    `sdk/examples/toolkit.pda`, `tests/ui/toolkit.txt`. The Rust SDK (`tests/toolkit.pda`,
    the same pictures) and Studio's designer have revision 10 too (2026-12-08).
-   Next: Tier 4 (the scroll pane).
+   **Tier 4 done in the simulator 2026-12-08 (revision 11):** the scroll pane
+   (`PDA_CTL_PANE`, `pda_ctl_set_pane`, Lua `pane = id`; widgets keep screen rectangles
+   that move as it scrolls, clipped to its view), `sdk/examples/longpage.pda`,
+   `tests/ui/longpage.txt`. Left for Tier 4: the Rust SDK and Studio.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -674,6 +677,7 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       2026-12-08): Current focus item 8 (`sdk/examples/widgets.pda`, `tests/ui/widgets.txt`).
 - [x] Ink pads, hold buttons, gauges, ratings, grids, outlines, combo fields, toolbars,
       swatches (`pda.h` revision 10, 2026-12-08): `sdk/examples/toolkit.pda`.
+- [x] Scroll panes (`pda.h` revision 11, 2026-12-08): `sdk/examples/longpage.pda`.
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR

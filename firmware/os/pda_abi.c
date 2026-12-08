@@ -13,7 +13,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 10);
+ABI(PDA_API_REVISION >= 11);
 
 /* Revision 2: launcher categories (the names are compared as text by the launcher) */
 ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);
@@ -229,3 +229,6 @@ ABI(PDA_STYLE_FIELD_COMBO == UI_S_FIELD_COMBO && PDA_STYLE_FIELD_COMBO == 3);
 ABI(PDA_STYLE_TABS_TOOLBAR == UI_S_TABS_TOOLBAR && PDA_STYLE_TABS_TOOLBAR == 1);
 ABI(PDA_STYLE_TABS_SWATCH == UI_S_TABS_SWATCH && PDA_STYLE_TABS_SWATCH == 2);
 ABI(PDA_STYLE_SKETCH_SIGN == UI_S_SKETCH_SIGN && PDA_STYLE_SKETCH_SIGN == 1);
+/* Revision 11: the scroll pane. */
+ABI(PDA_CTL_PANE == 23);
+ABI(PDA_STYLE_PANE_FRAME == UI_S_PANE_FRAME && PDA_STYLE_PANE_FRAME == 1);

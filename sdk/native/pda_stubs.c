@@ -410,3 +410,8 @@ int pda_bitmap_save_png(const char *name, int w, int h, const uint8_t *bits)
 {
     return pda__api->bitmap_save_png(name, w, h, bits);
 }
+
+int pda_ctl_set_pane(uint16_t id, uint16_t pane, int x, int y)
+{
+    return pda__api->ctl_set_pane(id, pane, x, y);
+}

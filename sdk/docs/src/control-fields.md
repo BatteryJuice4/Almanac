@@ -450,6 +450,26 @@ chosen one is framed. `control(id, colour)`; `pda.get` / `pda.set` take the numb
 | | `"outline"` | Levels by two leading spaces. A row followed by a deeper one is a parent with an arrow; a tap on the arrow folds it, a tap on the text chooses the row (its number among all the items). `pda.checked(id, row, on)` folds. Cannot combine with `"checks"`. |
 | Field | `"combo"` | A frame with an arrow at the end; the arrow lists `items` under the field, and the choice replaces the text (`control(id, text)`). |
 
+## Revision 11
+
+### Scroll pane
+
+```lua
+pda.pane{id = 1, x = 0, y = 18, w = 240, h = 176, style = "frame"}
+pda.label{id = 2, pane = 1, x = 4, y = 400, text = "The end"}
+```
+
+Size 232 × 180. The view is the pane less a 9-pixel scroll bar on its right (and less its
+1-pixel frame with `"frame"`). Every control takes `pane`: the pane's id; its `x` and `y`
+are then from the top left of the pane's content (`x` up to 1000, `y` up to 30000). The
+content's height is the lowest visible control's bottom plus 2. Taps on the bar scroll a
+line (16 pixels) at its arrows and a page (the view less 16) in its track, and the thumb
+drags; dragging anywhere else in the pane moves the content with the pen; Up and Down
+scroll the first pane with more to show by a page. No `control` call: `pda.get` and
+`pda.set` give and take the scroll in pixels (kept from 0 to the content less the
+view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
+pane removes its controls. A pane cannot go in a pane.
+
 ## Values at a glance
 
 | Control | `control(id, ...)` | `pda.get(id)` | `pda.set(id, v)` |
@@ -473,6 +493,7 @@ chosen one is framed. `control(id, colour)`; `pda.get` / `pda.set` take the numb
 | Ink pad | `1` (a stroke) | — | bits or `nil` (`pda.bits`) |
 | Toolbar | button from 1 | — | — |
 | Swatch | colour 0-7 | colour | colour |
+| Pane | — | pixels scrolled | pixels to scroll to |
 
 `pda.set` redraws the control. A value of the wrong kind (text for a slider, say) stops
 the app with an error naming `set`, as does an id with no control.

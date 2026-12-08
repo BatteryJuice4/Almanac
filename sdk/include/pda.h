@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 10.
+ * pda.h — the Almanac app API, version 1, revision 11.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -14,7 +14,8 @@
  * PDA_ICON_*) and more styles (badge, rule, group box and digit labels, search fields,
  * detail lists); revision 10 (2026-12-08) the ink pad (PDA_CTL_SKETCH,
  * pda_ctl_get_bitmap, pda_bitmap_save_png) and more styles (hold buttons, gauges, page
- * dots, star ratings, icon grids, outlines, combo fields, toolbars, swatches).
+ * dots, star ratings, icon grids, outlines, combo fields, toolbars, swatches);
+ * revision 11 (2026-12-08) the scroll pane (PDA_CTL_PANE, pda_ctl_set_pane).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -54,7 +55,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 10
+#define PDA_API_REVISION 11
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -274,6 +275,12 @@ typedef enum {
     PDA_CTL_SKETCH = 22, /* an ink pad: the pen draws in it; value 1 after each stroke.
                             pda_ctl_get_bitmap reads the ink, pda_ctl_set_bitmap sets or
                             (bits NULL) clears it */
+    /* Revision 11. */
+    PDA_CTL_PANE = 23, /* a scrolling area for content taller than it (a long settings
+                          page): controls put in it with pda_ctl_set_pane scroll inside
+                          it, with a scroll bar on its right (9 pixels). Value: how far
+                          it is scrolled, in pixels; set it to scroll. The pen drags the
+                          content too, and Up/Down scroll it a page */
 } pda_ctl_kind_t;
 
 #define PDA_MAX_CONTROLS 32
@@ -424,6 +431,8 @@ enum {
                                    value = the one chosen; no items */
     /* Ink pad */
     PDA_STYLE_SKETCH_SIGN = 1, /* a signature line along the bottom */
+    /* Revision 11. Pane */
+    PDA_STYLE_PANE_FRAME = 1, /* a frame around it */
 };
 int pda_ctl_set_style(uint16_t id, int style);
 
@@ -472,6 +481,14 @@ int pda_ctl_get_bitmap(uint16_t id, uint8_t *out, int cap);
 /* Writes a 1-bit picture (rows of (w + 7) / 8 bytes) as a black-and-white PNG file `name`
  * in the app's folder (pda_file_*). */
 int pda_bitmap_save_png(const char *name, int w, int h, const uint8_t *bits);
+
+/* Revision 11. Puts control `id` in pane `pane` at x, y of the pane's content (0, 0 = its
+ * top left, y may go past the pane's height; the content is as tall as the controls in
+ * it). The control keeps its size; add it anywhere first (for instance at 0, 0, so its
+ * height is not cut by the screen's). pane 0 takes it out of its pane, where it is.
+ * Removing a pane removes the controls in it. A focused field in a pane is scrolled into
+ * view. */
+int pda_ctl_set_pane(uint16_t id, uint16_t pane, int x, int y);
 
 /* Paints the background, title and controls (and redraws one control). */
 void pda_form_draw(void);

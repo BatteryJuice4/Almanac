@@ -344,3 +344,35 @@ controls you already know:
 - A **`"grid"`** list shows `"icon\tLabel"` items as icons, like a launcher.
 - An **`"outline"`** list indents with two spaces a level; the arrows fold and open the
   parents.
+
+## Scroll panes (revision 11)
+
+<div class="shots">
+<figure><img class="shot" src="img/pane-top.png" alt="A settings page in a pane, at its top"><figcaption>A long page in a pane</figcaption></figure>
+<figure><img class="shot" src="img/pane-end.png" alt="The same page scrolled to its end"><figcaption>Scrolled to its end</figcaption></figure>
+<figure><img class="shot" src="img/pane-color.png" alt="The page in colour"><figcaption>In colour</figcaption></figure>
+</div>
+
+Some pages are longer than the screen: a settings page with many options, a form with
+many fields. Put them in a **pane**, an area that scrolls. The title, the buttons under
+the pane and anything else outside it stay where they are. The **Long Page** example
+(`sdk/examples/longpage.pda`) builds a page from a table:
+
+```lua
+{{#include ../../examples/longpage.pda/main.lua:pane}}
+```
+
+- `pane = ID_PANE` puts a control in the pane. Its `y` is measured down the pane's
+  content, and can be far past the bottom of the screen.
+- The pane draws a scroll bar along its right edge (9 pixels), so keep controls clear of
+  it. The user can also drag the page itself, or press Up and Down.
+- Its value is how far down it is scrolled, in pixels. The Top button scrolls back:
+
+```lua
+{{#include ../../examples/longpage.pda/main.lua:top}}
+```
+
+- A field in the pane comes into sight when it is focused or typed into.
+- The page is as long as the controls in it, so hiding controls (on tabs, say) shortens
+  it.
+- A form still holds at most 32 controls, the pane and the controls in it included.

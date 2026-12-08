@@ -1156,11 +1156,11 @@ static void stepper_step(ui_widget_t *w, int part)
     draw_stepper(w, part);
 }
 
-static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
+static void draw_pane(ui_form_t *f, ui_widget_t *p);
+static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w);
+
+static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
-    if (!visible(w)) {
-        return;
-    }
     switch (w->kind) {
     case UI_LABEL:
         draw_label(w);
@@ -1224,8 +1224,44 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
     case UI_SKETCH:
         ui_more_sketch_draw(w);
         break;
+    case UI_PANE:
+        draw_pane(f, w);
+        break;
     default:
         break;
+    }
+}
+
+/* The clip for drawing w: its pane's view (and the clip already set). False: nothing of it
+ * shows. Sets *old to the clip to put back. */
+static bool pane_clip(ui_form_t *f, const ui_widget_t *w, ui_rect_t *old)
+{
+    *old = ui_fb_get_clip();
+    ui_widget_t *p = pane_of(f, w);
+    if (!p) {
+        return true;
+    }
+    if (!visible(p)) {
+        return false;
+    }
+    ui_rect_t c = ui_rect_intersect(ui_pane_view(p), *old);
+    if (c.w <= 0 || c.h <= 0 || ui_rect_intersect(c, w->r).w <= 0 ||
+        ui_rect_intersect(c, w->r).h <= 0) {
+        return false;
+    }
+    ui_fb_set_clip(&c);
+    return true;
+}
+
+static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
+{
+    if (!visible(w)) {
+        return;
+    }
+    ui_rect_t old;
+    if (pane_clip(f, w, &old)) {
+        draw_widget_raw(f, w, pressed);
+        ui_fb_set_clip(&old);
     }
 }
 
@@ -1272,7 +1308,24 @@ void ui_form_layout(ui_form_t *f)
     int dy = h - (f->laid_h ? f->laid_h : UI_DESIGN_H);
     for (int i = 0; i < f->count && (dx || dy); i++) {
         ui_widget_t *wd = &f->widgets[i];
+        if (pane_of(f, wd)) {
+            continue; /* moved with its pane, below */
+        }
+        ui_rect_t was = wd->r;
         wd->r = ui_anchor_move(wd->r, wd->anchor, dx, dy);
+        if (wd->kind != UI_PANE) {
+            continue;
+        }
+        /* Its widgets move with it; their horizontal anchors follow its width. */
+        for (int j = 0; j < f->count; j++) {
+            ui_widget_t *c = &f->widgets[j];
+            if (c->pane == wd->id && c != wd) {
+                c->r = ui_anchor_move(c->r, c->anchor & (UI_A_RIGHT | UI_A_HCENTER | UI_A_WIDE),
+                                      wd->r.w - was.w, 0);
+                c->r.x = (int16_t)(c->r.x + wd->r.x - was.x);
+                c->r.y = (int16_t)(c->r.y + wd->r.y - was.y);
+            }
+        }
     }
     f->laid_w = (int16_t)w;
     f->laid_h = (int16_t)h;
@@ -1288,7 +1341,9 @@ void ui_form_draw(ui_form_t *f)
     }
     f->track = -1;
     for (int i = 0; i < f->count; i++) {
-        draw_widget(f, &f->widgets[i], false);
+        if (!pane_of(f, &f->widgets[i])) { /* a pane draws its own */
+            draw_widget(f, &f->widgets[i], false);
+        }
     }
     ui_form_sync_scrollbars(f);
     if (f->draw) {
@@ -1327,7 +1382,7 @@ void ui_form_show(ui_form_t *f, uint16_t id, bool show)
         draw_widget(f, w, false);
     } else {
         w->flags |= UI_F_HIDDEN;
-        ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+        ui_form_erase(f, w);
     }
 }
 
@@ -1378,6 +1433,10 @@ void ui_form_set_focus(ui_form_t *f, uint16_t id)
         ui_form_draw_widget(f, old);
     }
     if (id) {
+        ui_widget_t *w = ui_form_get(f, id);
+        if (w) {
+            ui_pane_reveal(f, w);
+        }
         ui_form_draw_widget(f, id);
     }
 }
@@ -1587,11 +1646,23 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 
 static int hit_widget(ui_form_t *f, int x, int y)
 {
-    for (int i = f->count - 1; i >= 0; i--) {
+    /* Panes last: the widgets in one may come before it in the list. */
+    for (int k = 0; k < 2 * f->count; k++) {
+        int i = f->count - 1 - k % f->count;
         ui_widget_t *w = &f->widgets[i];
+        if ((w->kind == UI_PANE) != (k >= f->count)) {
+            continue;
+        }
         bool inert = w->kind == UI_LABEL || w->kind == UI_PROGRESS || w->kind == UI_BITMAP ||
                      w->kind == UI_CHART || w->kind == UI_ICON;
         if (visible(w) && !inert && ui_rect_contains(&w->r, x, y)) {
+            ui_widget_t *p = pane_of(f, w);
+            if (p) {
+                ui_rect_t v = ui_pane_view(p);
+                if (!visible(p) || !ui_rect_contains(&v, x, y)) {
+                    continue; /* scrolled out of sight */
+                }
+            }
             return i;
         }
     }
@@ -1653,6 +1724,203 @@ static void scroll_drag(ui_form_t *f, ui_widget_t *w, int y)
     int pos = clampi(y - grab - ty, 0, span);
     int v = s->min + (pos * (s->max - s->min) + span / 2) / span;
     scroll_step(f, w, v - s->value);
+}
+
+/* ---- Panes ----------------------------------------------------------------------------- */
+
+#define PANE_LINE 16                      /* an arrow's step */
+#define PANE_DRAG (PART_THUMB * 1000 - 1) /* track_part: the pen drags the content */
+static int16_t s_pane_y;                  /* the pen's last y while dragging content */
+
+static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w)
+{
+    if (!f || !w->pane || w->kind == UI_PANE) {
+        return NULL;
+    }
+    ui_widget_t *p = ui_form_get(f, w->pane);
+    return p && p->kind == UI_PANE && p->data ? p : NULL;
+}
+
+static int pane_inset(const ui_widget_t *p)
+{
+    return p->style == UI_S_PANE_FRAME ? 1 : 0;
+}
+
+ui_rect_t ui_pane_view(const ui_widget_t *p)
+{
+    int in = pane_inset(p);
+    int w = p->r.w - 2 * in - UI_PANE_BAR_W;
+    return ui_rect(p->r.x + in, p->r.y + in, w < 0 ? 0 : w, p->r.h - 2 * in);
+}
+
+/* A scroll bar over the pane's strip, to draw and hit-test with the scroll bar's code. */
+static ui_widget_t pane_bar(ui_widget_t *p)
+{
+    int in = pane_inset(p);
+    return (ui_widget_t){.kind = UI_SCROLL,
+                         .r = ui_rect(p->r.x + p->r.w - in - UI_PANE_BAR_W, p->r.y + in,
+                                      UI_PANE_BAR_W, p->r.h - 2 * in),
+                         .data = &((ui_pane_t *)p->data)->sb};
+}
+
+static void pane_move(ui_form_t *f, ui_widget_t *p, int v)
+{
+    ui_pane_t *pn = p->data;
+    int d = v - pn->sb.value;
+    if (!d) {
+        return;
+    }
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *w = &f->widgets[i];
+        if (w->pane == p->id && w != p) {
+            w->r.y = (int16_t)(w->r.y - d);
+        }
+    }
+    pn->sb.value = (int16_t)v;
+}
+
+/* Measure the content (its visible widgets) and keep the scroll inside it. */
+static void pane_measure(ui_form_t *f, ui_widget_t *p)
+{
+    ui_pane_t *pn = p->data;
+    ui_rect_t v = ui_pane_view(p);
+    int bottom = 0;
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *w = &f->widgets[i];
+        if (w->pane == p->id && w != p && visible(w)) {
+            int b = w->r.y + w->r.h - v.y + pn->sb.value;
+            bottom = b > bottom ? b : bottom;
+        }
+    }
+    int mx = bottom > 0 ? bottom + 2 - v.h : 0; /* a little room under the last */
+    pn->sb.min = 0;
+    pn->sb.max = (int16_t)clampi(mx, 0, 32767);
+    pn->sb.page = (int16_t)(v.h > 2 * PANE_LINE ? v.h - PANE_LINE : (v.h > 0 ? v.h : 1));
+    if (pn->sb.value > pn->sb.max) {
+        pane_move(f, p, pn->sb.max);
+    }
+}
+
+static void draw_pane(ui_form_t *f, ui_widget_t *p)
+{
+    pane_measure(f, p);
+    ui_fb_fill_rect(p->r.x, p->r.y, p->r.w, p->r.h, ui_role(UI_ROLE_FORM_BG));
+    if (p->style == UI_S_PANE_FRAME) {
+        ui_fb_rect(p->r.x, p->r.y, p->r.w, p->r.h, ui_role(UI_ROLE_FRAME));
+    }
+    ui_widget_t bar = pane_bar(p);
+    draw_scroll(&bar);
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *w = &f->widgets[i];
+        if (w->pane == p->id && w != p) {
+            draw_widget(f, w, false);
+        }
+    }
+}
+
+int ui_pane_scroll(ui_form_t *f, uint16_t id, int value)
+{
+    ui_widget_t *p = ui_form_get(f, id);
+    if (!p || p->kind != UI_PANE || !p->data) {
+        return 0;
+    }
+    pane_measure(f, p);
+    ui_pane_t *pn = p->data;
+    int v = clampi(value, 0, pn->sb.max);
+    if (v != pn->sb.value) {
+        pane_move(f, p, v);
+        draw_widget(f, p, false);
+    }
+    return v;
+}
+
+void ui_pane_reveal(ui_form_t *f, ui_widget_t *w)
+{
+    ui_widget_t *p = pane_of(f, w);
+    if (!p) {
+        return;
+    }
+    ui_rect_t v = ui_pane_view(p);
+    int value = ((ui_pane_t *)p->data)->sb.value;
+    if (w->r.y < v.y) {
+        value -= v.y - w->r.y;
+    } else if (w->r.y + w->r.h > v.y + v.h) {
+        int under = w->r.y + w->r.h - (v.y + v.h), top = w->r.y - v.y;
+        value += under < top ? under : top; /* its top stays in sight if it is too tall */
+    }
+    ui_pane_scroll(f, p->id, value);
+}
+
+void ui_form_erase(ui_form_t *f, ui_widget_t *w)
+{
+    ui_rect_t old;
+    if (pane_clip(f, w, &old)) {
+        ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+        ui_fb_set_clip(&old);
+    }
+}
+
+/* The pen on a pane (not on a widget in it): its scroll bar, or dragging its content. */
+static void pane_pen_down(ui_form_t *f, ui_widget_t *p, int x, int y)
+{
+    ui_pane_t *pn = p->data;
+    ui_widget_t bar = pane_bar(p);
+    if (!ui_rect_contains(&bar.r, x, y)) {
+        f->track_part = PANE_DRAG;
+        s_pane_y = (int16_t)y;
+        return;
+    }
+    pane_measure(f, p);
+    int part = scroll_part(&bar, y);
+    if (pn->sb.max <= 0) {
+        f->track = -1; /* nothing to scroll */
+    } else if (part == PART_THUMB) {
+        int ty, th, tby, tbh;
+        scroll_geometry(&bar, &ty, &th, &tby, &tbh);
+        f->track_part = (int16_t)(PART_THUMB * 1000 + (y - tby));
+    } else {
+        f->track_part = (int16_t)part;
+        int step = part == PART_UP        ? -PANE_LINE
+                   : part == PART_DOWN    ? PANE_LINE
+                   : part == PART_PAGE_UP ? -pn->sb.page
+                                          : pn->sb.page;
+        ui_pane_scroll(f, p->id, pn->sb.value + step);
+        os_set_timeout(REPEAT_FIRST);
+    }
+}
+
+static void pane_pen_move(ui_form_t *f, ui_widget_t *p, int y)
+{
+    ui_pane_t *pn = p->data;
+    if (f->track_part == PANE_DRAG) {
+        ui_pane_scroll(f, p->id, pn->sb.value + s_pane_y - y);
+        s_pane_y = (int16_t)y;
+    } else if (f->track_part >= PART_THUMB * 1000) {
+        ui_widget_t bar = pane_bar(p);
+        int ty, th, tby, tbh;
+        scroll_geometry(&bar, &ty, &th, &tby, &tbh);
+        int span = th - tbh;
+        if (span > 0) {
+            int pos = clampi(y - (f->track_part - PART_THUMB * 1000) - ty, 0, span);
+            ui_pane_scroll(f, p->id, (pos * pn->sb.max + span / 2) / span);
+        }
+    }
+}
+
+/* A held arrow or track: keep scrolling. */
+static void pane_repeat(ui_form_t *f, ui_widget_t *p)
+{
+    ui_pane_t *pn = p->data;
+    int part = f->track_part;
+    if (part <= PART_NONE || part >= PART_THUMB) {
+        return;
+    }
+    int step = part == PART_UP        ? -PANE_LINE
+               : part == PART_DOWN    ? PANE_LINE
+               : part == PART_PAGE_UP ? -pn->sb.page
+                                      : pn->sb.page;
+    ui_pane_scroll(f, p->id, pn->sb.value + step);
+    os_set_timeout(REPEAT_NEXT);
 }
 
 int ui_list_row_at(const ui_widget_t *w, int x, int y)
@@ -1758,7 +2026,10 @@ static void popup_open(ui_form_t *f, ui_widget_t *w)
     if (x + width > ui_fb_width() - 2) {
         x = ui_fb_width() - 2 - width;
     }
+    ui_rect_t clip = ui_fb_get_clip(); /* the list may cover a pane's edge */
+    ui_fb_set_clip(NULL);
     int choice = ui_popup_list(l, ui_rect(x < 0 ? 0 : x, w->r.y, width, 0), 10);
+    ui_fb_set_clip(&clip);
     if (choice >= 0) {
         l->sel = (int16_t)choice;
         w->text = l->items[choice];
@@ -1802,6 +2073,9 @@ static bool pen_down(ui_form_t *f, int x, int y)
         break;
     case UI_SKETCH:
         ui_more_sketch_pen(w, x, y, true);
+        break;
+    case UI_PANE:
+        pane_pen_down(f, w, x, y);
         break;
     case UI_PUSH:
     case UI_CHECK:
@@ -1932,6 +2206,9 @@ static void pen_move(ui_form_t *f, int x, int y)
         if (f->track_part >= PART_THUMB * 1000) {
             scroll_drag(f, w, y);
         }
+        break;
+    case UI_PANE:
+        pane_pen_move(f, w, y);
         break;
     case UI_MONTH:
     case UI_KEYPAD: {
@@ -2115,6 +2392,8 @@ static void repeat_tick(ui_form_t *f)
     } else if (w->kind == UI_SCROLL && f->track_part > PART_NONE && f->track_part < PART_THUMB) {
         scroll_do_part(f, w, f->track_part);
         os_set_timeout(REPEAT_NEXT);
+    } else if (w->kind == UI_PANE) {
+        pane_repeat(f, w);
     }
 }
 
@@ -2122,30 +2401,40 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
 {
     ui_form_layout(f);
     switch (e->type) {
-    case EVT_PEN_DOWN:
+    case EVT_PEN_DOWN: {
         f->track = -1;
         if (e->pen.y >= ui_app_height()) {
             return false;
         }
-        return pen_down(f, e->pen.x, e->pen.y);
+        /* Drawing while the pen works a widget in a pane stays inside the pane. */
+        int i = hit_widget(f, e->pen.x, e->pen.y);
+        ui_rect_t old = ui_fb_get_clip();
+        bool shown = i < 0 || pane_clip(f, &f->widgets[i], &old);
+        bool r = shown ? pen_down(f, e->pen.x, e->pen.y) : true;
+        ui_fb_set_clip(&old);
+        return r;
+    }
     case EVT_PEN_MOVE:
-        if (f->track >= 0) {
-            pen_move(f, e->pen.x, e->pen.y);
-            return true;
-        }
-        return false;
     case EVT_PEN_UP:
-        if (f->track >= 0) {
+    case EVT_NIL: {
+        if (f->track < 0) {
+            return false;
+        }
+        ui_rect_t old = ui_fb_get_clip();
+        if (!pane_clip(f, &f->widgets[f->track], &old)) {
+            f->track = -1; /* scrolled out of sight while held */
+            return true;
+        }
+        if (e->type == EVT_PEN_MOVE) {
+            pen_move(f, e->pen.x, e->pen.y);
+        } else if (e->type == EVT_PEN_UP) {
             pen_up(f, e->pen.x, e->pen.y);
-            return true;
-        }
-        return false;
-    case EVT_NIL:
-        if (f->track >= 0) {
+        } else {
             repeat_tick(f);
-            return true;
         }
-        return false;
+        ui_fb_set_clip(&old);
+        return true;
+    }
     case EVT_CHAR:
         if (e->key.code == '\n') {
             /* Return presses the default button, unless a field takes several lines. */
@@ -2161,11 +2450,30 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
             }
         }
         if (f->focus) {
+            ui_widget_t *fw = ui_form_get(f, f->focus);
+            if (fw) {
+                ui_pane_reveal(f, fw); /* typing into it brings it into sight */
+            }
             ui_field_insert(f, f->focus, e->key.code);
             return true;
         }
         return false;
     case EVT_KEY_DOWN:
+        if (e->key.code == KEY_UP || e->key.code == KEY_DOWN) {
+            /* Up and Down scroll the first pane with more to show, a page at a time. */
+            for (int i = 0; i < f->count; i++) {
+                ui_widget_t *p = &f->widgets[i];
+                if (p->kind == UI_PANE && p->data && visible(p)) {
+                    ui_pane_t *pn = p->data;
+                    pane_measure(f, p);
+                    if (pn->sb.max > 0) {
+                        int d = e->key.code == KEY_UP ? -pn->sb.page : pn->sb.page;
+                        ui_pane_scroll(f, p->id, pn->sb.value + d);
+                        return true;
+                    }
+                }
+            }
+        }
         if (e->key.code == KEY_MENU && f->menu) {
             uint16_t cmd = ui_menu_run(f->menu, &f->last_menu);
             if (cmd) {
