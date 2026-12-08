@@ -48,11 +48,11 @@ const char *wx_service_credit(wx_service_t s)
 {
     switch (s) {
     case WX_SVC_METNO:
-        return "Data: MET Norway (CC BY 4.0)";
+        return "Data from MET Norway";
     case WX_SVC_NWS:
         return "Data: US National Weather Service";
     case WX_SVC_OWM:
-        return "Data: OpenWeather";
+        return "Weather data provided by OpenWeather";
     case WX_SVC_PIRATE:
         return "Data: Pirate Weather";
     default:

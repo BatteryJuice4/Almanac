@@ -22,9 +22,9 @@ Weather...). The first time Weather opens it asks: MET Norway, US NWS, or More..
 
 | Service | Key | Covers | Requests | Data licence |
 |---|---|---|---|---|
-| **MET Norway** (`api.met.no`, Locationforecast 2.0 compact) | none | the world | one; ~40 KB, hourly then 6-hourly for ~9 days | CC BY 4.0: credit "MET Norway" (shown under the forecast) |
+| **MET Norway** (`api.met.no`, Locationforecast 2.0 compact) | none | the world | one; ~40 KB, hourly then 6-hourly for ~9 days | NLOD 2.0 and CC BY 4.0: credit "Data from MET Norway" (shown under the forecast) |
 | **US National Weather Service** (`api.weather.gov`) | none | the US | `/points/LAT,LON` (the forecast office and the place's name), then its `/forecast` (12-hour periods, ~13 KB) | public domain |
-| **OpenWeatherMap** (`api.openweathermap.org`, `/data/2.5/weather` + `/forecast`) | the user's | the world | two (now; 5 days in 3-hour steps) | the user's own agreement with OpenWeather |
+| **OpenWeatherMap** (`api.openweathermap.org`, `/data/2.5/weather` + `/forecast`) | the user's | the world | two (now; 5 days in 3-hour steps) | ODbL, the user's own agreement with OpenWeather; credit "Weather data provided by OpenWeather" |
 | **Pirate Weather** (`api.pirateweather.net`, `/forecast/KEY/LAT,LON`) | the user's | the world | one (`exclude=minutely,hourly,alerts`) | the user's own agreement |
 
 - **A place outside the US with the NWS chosen:** `/points` answers 404, so the forecast
@@ -34,10 +34,17 @@ Weather...). The first time Weather opens it asks: MET Norway, US NWS, or More..
   `wx.key.pirate`) as plain text, like Wi-Fi passwords. Almanac ships no key of its own.
   A key the service refuses (401/403) shows "The service refused the key"; the last
   forecast for that place stays.
-- **Who is asking:** every request sends `User-Agent: Almanac/0.1
-  (+https://github.com/BatteryJuice4/Almanac)` (`HTTP_USER_AGENT` in `os/http.h`), as MET
-  Norway's and the NWS's terms ask (a name and a way to reach the maker). Change it to
-  the product's real name and site before release.
+- **Who is asking:** every request sends `User-Agent: Almanac/0.1 (CONTACT)`
+  (`HTTP_USER_AGENT` in `os/http.h`), as MET Norway's and the NWS's terms ask (a name and
+  a way to reach the maker). CONTACT is the CMake option `PDA_HTTP_CONTACT` (the maker's
+  site or support address); unset, only `Almanac/0.1` is sent. MET Norway may block a
+  client it cannot contact, so a release build must set it.
+- **Credits** shown under the forecast: "Data from MET Norway" (MET's suggested wording),
+  "Data: US National Weather Service", "Weather data provided by OpenWeather" (their
+  FAQ's wording; their link and logo are not shown), "Data: Pirate Weather".
+- **Volume:** MET Norway asks for a special agreement above 20 requests/second from all
+  installations together, and suggests a caching proxy for apps; Almanac calls it
+  directly (low volume). To decide before selling: `docs/licensing.md`.
 - **MET Norway's terms on caching:** a forecast is not asked for again before its
   `Expires` time, except by Refresh more than a minute after the last request; every
   request for a place already held sends `If-Modified-Since` (304: the copy is kept with

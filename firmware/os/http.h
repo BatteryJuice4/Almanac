@@ -21,8 +21,17 @@
 
 #include "os/evt.h"
 
-/* Every request says who is asking, as MET Norway and the NWS ask (docs/weather.md). */
-#define HTTP_USER_AGENT "Almanac/0.1 (+https://github.com/BatteryJuice4/Almanac)"
+/*
+ * Every request says who is asking, as MET Norway and the NWS ask (docs/weather.md): the
+ * product and, when the build sets one (CMake PDA_HTTP_CONTACT: the maker's site or a
+ * support address), a way to reach the maker. MET Norway may block a client it cannot
+ * contact, so a release build must set it.
+ */
+#ifdef PDA_HTTP_CONTACT
+#define HTTP_USER_AGENT "Almanac/0.1 (" PDA_HTTP_CONTACT ")"
+#else
+#define HTTP_USER_AGENT "Almanac/0.1"
+#endif
 
 #define HTTP_HOST_MAX   64
 #define HTTP_PATH_MAX   400

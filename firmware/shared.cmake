@@ -189,6 +189,12 @@ set_source_files_properties(${PDA_LUA_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
 # Definitions for every target that builds or links the shared code. LUA_USER_H: lua.h
 # includes our Lua settings (lua/lua_user.h) everywhere it is used.
 set(PDA_SHARED_DEFINITIONS LUA_USER_H="lua/lua_user.h")
+# The contact sent in web requests' User-Agent (os/http.h): the maker's site or a support
+# address; empty sends the product name only. A release build must set it (MET Norway).
+set(PDA_HTTP_CONTACT "" CACHE STRING "Contact in HTTP User-Agent (site or email)")
+if(PDA_HTTP_CONTACT)
+    list(APPEND PDA_SHARED_DEFINITIONS PDA_HTTP_CONTACT="${PDA_HTTP_CONTACT}")
+endif()
 
 set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_FIRMWARE_DIR}
