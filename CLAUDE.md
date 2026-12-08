@@ -467,7 +467,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    hex, typing into the focused field), 24 original system icons (`assets/icons/`,
    `tools/iconconv.py`), label badge/divider/group box/seven-segment digits, search
    fields, detail lists; `ui/form_more.c`, `sdk/examples/widgets.pda`,
-   `tests/ui/widgets.txt`. Left for Tier 2: the Rust SDK and Studio. Then Tiers 3–4.
+   `tests/ui/widgets.txt`. The Rust SDK (`tests/widgets.pda`, the same pictures) and
+   Studio's designer have revision 9 too (2026-12-08). Then Tiers 3–4.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
