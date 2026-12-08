@@ -477,7 +477,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Tier 4 done in the simulator 2026-12-08 (revision 11):** the scroll pane
    (`PDA_CTL_PANE`, `pda_ctl_set_pane`, Lua `pane = id`; widgets keep screen rectangles
    that move as it scrolls, clipped to its view), `sdk/examples/longpage.pda`,
-   `tests/ui/longpage.txt`. Left for Tier 4: the Rust SDK and Studio.
+   `tests/ui/longpage.txt`. The Rust SDK (`tests/longpage.pda`, the same pictures) and
+   Studio's designer (panes scrolled with the mouse wheel) have revision 11 too
+   (2026-12-08). All four tiers are done.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
