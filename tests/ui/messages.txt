@@ -4,8 +4,11 @@
 # then the right one), texts arriving (a long one in parts), the list with unread marks,
 # a conversation (read marks saved in the log), sending, a text that fails, an alert
 # while another app is open (Read opens Messages), alerts turned off, and the saved texts
-# without the module.
+# without the module. Names from Address Book: Ana's number written the other way
+# (07700...), Sam is private so his number stays a number, New offers the contacts'
+# phones (Ben's two).
 settime 2026-12-07T09:00
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Ng;Ana;;;\nFN:Ana Ng\nTEL;TYPE=CELL:07700 900123\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Lee;Sam;;;\nFN:Sam Lee\nTEL;TYPE=WORK:+1 555 0100\nCLASS:PRIVATE\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ben;;;\nFN:Ben Okafor\nTEL;TYPE=CELL:+44 7700 900456\nTEL;TYPE=HOME:020 7946 0000\nEND:VCARD\n
 exp insert cellular
 cell pin 1234
 wait 100
@@ -57,6 +60,20 @@ check msgs_not_sent_$THEME        # marked "not sent"
 tap 22 228                        # Done
 wait 100
 check msgs_read_$THEME            # Bank still unread
+
+# New: a contact's phone.
+tap 26 228                        # New
+wait 100
+check msgs_pick_$THEME            # Type a number..., Ana, Ben (Mobile), Ben (Home)
+tap 100 64                        # Ben Okafor (Mobile)
+wait 100
+type On my way
+tap 214 208
+wait 1000
+cell sent +447700900456 On my way
+check msgs_to_contact_$THEME
+tap 22 228                        # Done
+wait 100
 
 # Another app open: an alert, and Read opens Messages.
 app memo

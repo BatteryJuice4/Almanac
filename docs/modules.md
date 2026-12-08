@@ -338,7 +338,8 @@ and a modem's transmit peaks need its own power design from VBAT. Track it in
 `docs/licensing.md` before starting.
 
 **Done in the simulator 2026-12-07** (SMS only, a SIMCom A7670 LTE Cat-1 modem instead of
-LTE-M, no MCU on the module): `docs/cellular.md`. Contacts from Address are still to do.
+LTE-M, no MCU on the module): `docs/cellular.md`. Names and recipients from Address Book
+added the same day.
 
 ---
 

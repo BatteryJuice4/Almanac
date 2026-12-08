@@ -92,8 +92,15 @@ Almanac Desktop does not sync it yet.
 
 - **The list:** one row per conversation, newest first; unread ones in bold with a dot;
   the last text and its time (or date). The line above shows the operator and bars, or
-  what is wrong ("No SIM card", "Cellular is off"...). **New** asks for a number; **Turn
-  On / Turn Off** switches Cellular.
+  what is wrong ("No SIM card", "Cellular is off"...). **New** offers the Address Book's
+  phones ("Okafor, Ben (Mobile) +44 7700 900456") or "Type a number..."; **Turn On /
+  Turn Off** switches Cellular.
+- **Names:** a number that matches one of a contact's phones, written either way
+  (+44 7700 900123 and 07700 900123 match on their last 9 digits), shows the contact's
+  name, in the list and in the conversation. Address Book is read once for the numbers
+  not seen yet and the answers kept while the app runs. Private contacts are never used
+  (as in Mail). The new-text alert still shows the number: it comes from the OS service,
+  which does not read Address Book.
 - **A conversation:** as in Mesh, the newest at the bottom, mine indented to the right
   with "not sent" on a failed one, a field and **Send** (also the Enter stroke). Texts
   from a sender's name cannot be answered ("From: Bank (no replies)", Send off).
@@ -133,7 +140,7 @@ Settings keys: `cell.on` (off by default), `cell.alert` (on by default).
 
 - The module's schematic (A7670 variant, power, level shifters, SIM holder, antenna) and
   its PCB, with the sleep current measured.
-- Contact names instead of numbers (Address Book lookup by phone), and picking a
-  recipient from the Address Book.
+- The contact's name in the new-text alert (the OS service would need a phone lookup
+  outside the Address Book app).
 - Sync of `PDA/sms/` with Almanac Desktop (read-only view first).
 - Certification and carriers: `docs/licensing.md`.

@@ -10,12 +10,18 @@
  *
  * Opening a conversation marks its texts read: the log is rewritten without their
  * "unread" (fs_writer_t, so a power cut leaves the old log or the new one).
+ *
+ * Names come from Address Book: a number that matches one of a contact's phones (written
+ * either way, sms_number_same) shows the contact's name. Address Book is read once for the
+ * numbers not seen yet, and the answers are kept while the app runs. New offers the
+ * contacts' phones, or a number typed in. Private contacts are never used, as in Mail.
  */
 #include "apps/messages/messages.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/address/addr_db.h"
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/cell.h"
@@ -37,12 +43,17 @@
 #define MSG_TOP  34
 #define MSG_H    162
 #define LOG_LINE (TEXT_MAX * 2 + 160)
+#define NAME_MAX 32
+#define NAMES    (CONV_MAX * 2) /* numbers whose name (or none) is known */
+#define PICK_MAX 200            /* phones offered by New */
+#define PICK_W   64
 
 typedef struct {
     char num[SMS_NUM_MAX];
     int64_t time;
     int seq; /* its last line in the log: newer wins a tie in time */
     bool unread;
+    char name[NAME_MAX]; /* from Address Book, "" if none */
     char prev[PREV_MAX]; /* the last text, cut */
 } conv_t;
 
@@ -60,6 +71,11 @@ typedef struct {
     int cap;
 } line_t;
 
+typedef struct {
+    char num[SMS_NUM_MAX];
+    char name[NAME_MAX]; /* "" if no contact has it */
+} name_t;
+
 /* ---- Forms ----------------------------------------------------------------------------- */
 
 enum { ID_STATUS = 1, ID_LIST, ID_NEW, ID_ONOFF };
@@ -68,13 +84,18 @@ enum { CMD_ONOFF = 1, CMD_PIN, CMD_ALERTS };
 enum { W_ONOFF = 3 };
 enum { WC_SEND = 4 };
 
-static conv_t *s_conv; /* CONV_MAX, in the app heap */
-static msg_t *s_msgs;  /* SHOWN */
-static char *s_line;   /* LOG_LINE */
-static char *s_tmp;    /* TEXT_MAX: one text read from the log */
+static conv_t *s_conv;  /* CONV_MAX, in the app heap */
+static msg_t *s_msgs;   /* SHOWN */
+static char *s_line;    /* LOG_LINE */
+static char *s_tmp;     /* TEXT_MAX: one text read from the log */
+static name_t *s_names; /* NAMES */
+static int s_names_n;
+static char *s_pick; /* PICK_MAX * PICK_W: New's choices */
+static char (*s_pick_num)[SMS_NUM_MAX];
+static char s_name[NAME_MAX]; /* the open conversation's contact */
 static int s_conv_n, s_msg_n, s_skip;
 static const char *s_items[CONV_MAX];
-static char s_status[64], s_to_text[48], s_num[SMS_NUM_MAX], s_text[CELL_TEXT_MAX + 1];
+static char s_status[64], s_to_text[64], s_num[SMS_NUM_MAX], s_text[CELL_TEXT_MAX + 1];
 static bool s_chat;
 static char s_onoff_label[24], s_alerts_label[24];
 
@@ -174,6 +195,111 @@ static void preview(const char *text, char *out, int cap)
     out[n] = '\0';
 }
 
+/* ---- Address Book -------------------------------------------------------------------- */
+
+static const int PHONES[] = {ADDR_MOBILE, ADDR_WORK, ADDR_HOME, ADDR_OTHER};
+static const char *const PHONE_KINDS[] = {"Mobile", "Work", "Home", "Other"};
+
+typedef void (*contact_fn)(void *ctx, const char *name, int kind, const char *phone);
+
+/* Every phone of every contact that is not private, in name order. */
+static void each_phone(contact_fn fn, void *ctx)
+{
+    size_t mark = os_app_heap_mark(); /* Address Book's index goes when done */
+    if (addr_db_init() && addr_db_load() >= 0) {
+        for (int pos = 0; pos < addr_db_count(); pos++) {
+            int rec = addr_db_sorted(pos);
+            if (addr_db_private(rec)) {
+                continue;
+            }
+            char name[NAME_MAX];
+            name[0] = '\0';
+            for (int k = 0; k < 4; k++) {
+                const char *ph = addr_db_field(rec, PHONES[k]);
+                if (!ph || !ph[0]) {
+                    continue;
+                }
+                if (!name[0]) {
+                    addr_db_name(rec, name, sizeof(name));
+                }
+                char copy[SMS_NUM_MAX];
+                snprintf(copy, sizeof(copy), "%s", ph); /* addr_db_field's may move */
+                fn(ctx, name, k, copy);
+            }
+        }
+        addr_db_close();
+    }
+    os_app_heap_release(mark);
+}
+
+static const name_t *known(const char *num)
+{
+    for (int i = 0; i < s_names_n; i++) {
+        if (!strcmp(s_names[i].num, num)) {
+            return &s_names[i];
+        }
+    }
+    return NULL;
+}
+
+static void name_found(void *ctx, const char *name, int kind, const char *phone)
+{
+    (void)kind;
+    int first = *(int *)ctx; /* the entries being looked for */
+    for (int i = first; i < s_names_n; i++) {
+        if (!s_names[i].name[0] && sms_number_same(s_names[i].num, phone)) {
+            snprintf(s_names[i].name, sizeof(s_names[i].name), "%s", name);
+        }
+    }
+}
+
+static void to_look_up(const char *num, int *first)
+{
+    if (known(num)) {
+        return;
+    }
+    if (s_names_n == NAMES) { /* full: start again */
+        s_names_n = *first = 0;
+    }
+    name_t *n = &s_names[s_names_n++];
+    snprintf(n->num, sizeof(n->num), "%s", num);
+    n->name[0] = '\0';
+}
+
+/* The names of the conversations' numbers, and of `extra` (NULL: none): Address Book is
+ * read only if some are new. */
+static void find_names(const char *extra)
+{
+    if (!s_names) {
+        return;
+    }
+    int first = s_names_n;
+    for (int i = 0; i < s_conv_n; i++) {
+        to_look_up(s_conv[i].num, &first);
+    }
+    if (extra) {
+        to_look_up(extra, &first);
+    }
+    if (s_names_n > first) {
+        each_phone(name_found, &first);
+    }
+    for (int i = 0; i < s_conv_n; i++) {
+        const name_t *n = known(s_conv[i].num);
+        snprintf(s_conv[i].name, sizeof(s_conv[i].name), "%s", n ? n->name : "");
+    }
+}
+
+static void pick_add(void *ctx, const char *name, int kind, const char *phone)
+{
+    int *n = ctx;
+    if (*n >= PICK_MAX) {
+        return;
+    }
+    snprintf(s_pick + *n * PICK_W, PICK_W, "%.30s (%s) %.20s", name, PHONE_KINDS[kind], phone);
+    sms_number_clean(phone, s_pick_num[*n], SMS_NUM_MAX);
+    (*n)++;
+}
+
 static int conv_cmp_newest(const void *a, const void *b);
 
 static void load_convs(void)
@@ -225,8 +351,9 @@ static void load_convs(void)
         }
         s_conv[k] = t;
     }
+    find_names(NULL);
     for (int i = 0; i < s_conv_n; i++) {
-        s_items[i] = s_conv[i].num;
+        s_items[i] = s_conv[i].name[0] ? s_conv[i].name : s_conv[i].num;
     }
     s_list.count = (int16_t)s_conv_n;
 }
@@ -335,7 +462,8 @@ static void conv_draw(int i, ui_rect_t r, bool sel)
     }
     x += 9;
     /* unread in bold, as Mail does */
-    int nw = ui_text_draw_trunc(c->unread ? &ui_font_bold : &ui_font_std, x, ty, c->num, 116, ink);
+    int nw = ui_text_draw_trunc(c->unread ? &ui_font_bold : &ui_font_std, x, ty,
+                                c->name[0] ? c->name : c->num, 116, ink);
     x += nw + 6;
     ui_text_draw_trunc(&ui_font_small, x, ui_text_center_y(&ui_font_small, r.y, r.h), c->prev,
                        r.x + r.w - ww - 8 - x, ink);
@@ -377,7 +505,7 @@ static void draw_msg(const msg_t *m, int y, ui_color_t ink, ui_color_t accent)
     if (m->out) {
         snprintf(head, sizeof(head), "Me  %s%s", when, m->failed ? ", not sent" : "");
     } else {
-        snprintf(head, sizeof(head), "%.24s  %s", s_num, when);
+        snprintf(head, sizeof(head), "%.24s  %s", s_name[0] ? s_name : s_num, when);
     }
     /* Mine indented to the right, theirs to the left, as on a phone. */
     int x = m->out ? 26 : 8;
@@ -460,8 +588,12 @@ static void sync_status(void)
 
 static void sync_chat(void)
 {
-    snprintf(s_to_text, sizeof(s_to_text), can_reply() ? "To: %.24s" : "From: %.24s (no replies)",
-             s_num);
+    if (s_name[0]) {
+        snprintf(s_to_text, sizeof(s_to_text), "To: %.22s  %.20s", s_name, s_num);
+    } else {
+        snprintf(s_to_text, sizeof(s_to_text),
+                 can_reply() ? "To: %.24s" : "From: %.24s (no replies)", s_num);
+    }
     int max = max_skip();
     if (s_skip > max) {
         s_skip = max;
@@ -495,6 +627,9 @@ static void show_list(void)
 static void open_chat(const char *num)
 {
     snprintf(s_num, sizeof(s_num), "%s", num);
+    find_names(s_num);
+    const name_t *n = known(s_num);
+    snprintf(s_name, sizeof(s_name), "%s", n ? n->name : "");
     mark_read(num);
     cell_clear_unread();
     s_chat = true;
@@ -525,6 +660,28 @@ static void ask_pin(void)
 
 static void new_text(void)
 {
+    /* A contact's phone, or a number typed in. */
+    static const char *items[PICK_MAX + 1];
+    int n = 0;
+    if (s_pick && s_pick_num) {
+        each_phone(pick_add, &n);
+    }
+    items[0] = "Type a number...";
+    for (int i = 0; i < n; i++) {
+        items[i + 1] = s_pick + i * PICK_W;
+    }
+    int pick = 0;
+    if (n > 0) {
+        ui_list_t list = {items, (int16_t)(n + 1), -1, 0, NULL};
+        pick = ui_popup_list(&list, ui_anchor_rect(ui_rect(6, 24, 228, 0), UI_A_WIDE), 12);
+        if (pick < 0) {
+            return;
+        }
+    }
+    if (pick > 0) {
+        open_chat(s_pick_num[pick - 1]);
+        return;
+    }
     char num[SMS_NUM_MAX] = "";
     if (!ui_prompt("New Text", "To (number):", num, sizeof(num))) {
         return;
@@ -588,6 +745,10 @@ static void app_start(void)
     s_msgs = os_app_alloc(SHOWN * sizeof(msg_t));
     s_line = os_app_alloc(LOG_LINE);
     s_tmp = os_app_alloc(TEXT_MAX);
+    s_names = os_app_alloc(NAMES * sizeof(name_t));
+    s_pick = os_app_alloc(PICK_MAX * PICK_W);
+    s_pick_num = os_app_alloc(PICK_MAX * SMS_NUM_MAX);
+    s_names_n = 0;
     s_conv_n = s_msg_n = s_skip = 0;
     cell_watch(true);
     cell_clear_unread();

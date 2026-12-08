@@ -431,7 +431,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `os/sms_pdu.c` (3GPP SMS coding), the service `os/cell.c` (texts kept on the SIM until
    saved to `PDA/sms/messages.jsonl`, long texts joined, the modem left on while the PDA
    is off when Cellular is on: `exp_keep_on_from_boot`; buffers in `hal_cell_area()`),
-   the app `apps/messages`, the fake modem `sim/cell_fake.c`; tests
+   the app `apps/messages` (names and New's recipients from Address Book), the fake modem `sim/cell_fake.c`; tests
    `tests/unit/test_{sms,cell}.c`, `tests/ui/messages.txt`. Untested on hardware. All the
    modules in `docs/modules.md` are now done in the simulator. The camera
    module's own firmware
