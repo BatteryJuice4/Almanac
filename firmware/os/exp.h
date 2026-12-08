@@ -36,6 +36,7 @@ enum { EXP_EV_READY = 100, EXP_EV_REMOVED };
 #define EXP_PRODUCT_THERMAL  0x0007 /* Thermal camera (os/thermal.h, docs/thermal.md) */
 #define EXP_PRODUCT_FINGERPRINT 0x0008 /* Fingerprint reader (os/fprint.h, docs/fingerprint.md) */
 #define EXP_PRODUCT_MAKER    0x0009 /* Maker / lab module: its UART is the Terminal's Serial */
+#define EXP_PRODUCT_CELLULAR 0x000A /* Cellular modem, SMS (os/cell.h, docs/cellular.md) */
 
 typedef struct {
     uint8_t flags;
@@ -81,6 +82,10 @@ void exp_app_stopped(const char *app);
  * GPS recording a track, an app asking for the location). EXP_EV_READY is posted when
  * this powers it on. */
 void exp_keep_on(bool on);
+/* Before exp_init(): a service that keeps its module on while the device is off (the
+ * cellular modem, waiting for texts) asks for it here, so the OS starting again after a
+ * wake does not cut the module's power first (exp_init); as exp_keep_on(on) after that. */
+void exp_keep_on_from_boot(bool on);
 /* The running app talks to the module itself (pda_module_*): keeps a module with
  * EXP_FLAG_APP_POWER on until exp_app_hold(false) (pda_rt_end). EXP_EV_READY is posted
  * when this powers it on. */

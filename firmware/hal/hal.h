@@ -651,6 +651,14 @@ void *hal_nfc_area(size_t *size);
 void *hal_mail_area(size_t *size);
 
 /*
+ * The cellular service's buffers (os/cell.c: the modem's line, a text being joined or
+ * sent). HAL_CELL_AREA_BYTES of PSRAM, 8-byte aligned. Never NULL, but *size is 0 if the
+ * board's PSRAM failed: then the cellular module is not used.
+ */
+#define HAL_CELL_AREA_BYTES (8u * 1024u)
+void *hal_cell_area(size_t *size);
+
+/*
  * A buffer kept from one app to the next (os/qr_act.c: a scanned code handed to the app
  * that takes it, and read by that app while it runs). HAL_HANDOFF_BYTES of PSRAM,
  * 8-byte aligned. Never NULL, but *size is 0 if the board's PSRAM failed.

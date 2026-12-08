@@ -1799,3 +1799,29 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
   else answer a secret prompt.
 - No change to `pda.h` (the module API's UART answers busy for the reader, like the GPS),
   the pins or the PDA's power design.
+
+## 2026-12-07 — Cellular module and Messages (simulator)
+
+The work was started in a session that ended before its decisions were written down;
+these are the choices in the code. **To confirm with the user.**
+
+- **Text messages only** (SMS): no calls, no mobile data. App: **Messages**
+  (`apps/messages`), service `os/cell.c`, product **0x000A**. `docs/cellular.md`.
+- **A SIMCom A7670 LTE Cat-1 modem**, not the LTE-M / NB-IoT parts first suggested in
+  `docs/modules.md` (SIM7080G, nRF9151): SMS over LTE-M depends on the carrier, Cat-1
+  works with an ordinary phone SIM. **No MCU on the module:** the OS speaks the modem's
+  AT commands (PDU mode, our own SMS coder `os/sms_pdu.c` from 3GPP TS 23.040/23.038).
+- **Texts are deleted from the SIM only once saved on the card**, so a restart or a
+  missing card loses nothing. Long texts are joined before saving.
+- **While Cellular is on, the modem stays on while the PDA is off** (texts wake it on the
+  module INT); `exp_keep_on_from_boot()` keeps the module powered across the restart
+  that waking causes. This raises sleep current by roughly 1–3 mA *(check)* while
+  Cellular is on, so **Cellular is off by default** (`cell.on`). Measure on hardware
+  (§3 rule 7). Not a change to the PDA's own power design: the modem has its own supply
+  from VBAT on the module.
+- New file **`PDA/sms/messages.jsonl`** (one JSON line per text; format in
+  `docs/cellular.md`), new settings `cell.on`, `cell.alert`, new HAL buffer
+  `hal_cell_area()` (8 KB of PSRAM; the service costs ~2.5 KB of static SRAM).
+- The PUK is never asked for on the PDA (a blocked SIM is unblocked in a phone).
+- No change to `pda.h` (the module API answers busy for this module's UART, like the GPS)
+  or the pins.

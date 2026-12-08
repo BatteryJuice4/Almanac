@@ -185,6 +185,19 @@ void icon_mail(int x, int y, bool sel)
     ui_fb_rect(x + 23, y + 4, 7, 7, k);
 }
 
+void icon_messages(int x, int y, bool sel)
+{
+    /* A speech balloon with its tail at the lower left and three lines of text. */
+    ui_color_t k = ink(sel, UI_BLACK), txt = ink(sel, UI_GREEN);
+    ui_fb_fill_rect(x + 3, y + 5, 26, 16, paper(sel));
+    ui_fb_rect(x + 3, y + 5, 26, 16, k);
+    ui_fb_line(x + 8, y + 20, x + 6, y + 27, k);
+    ui_fb_line(x + 6, y + 27, x + 14, y + 20, k);
+    ui_fb_fill_rect(x + 7, y + 9, 18, 2, txt);
+    ui_fb_fill_rect(x + 7, y + 13, 18, 2, txt);
+    ui_fb_fill_rect(x + 7, y + 17, 10, 2, txt);
+}
+
 void icon_terminal(int x, int y, bool sel)
 {
     /* A small screen with a prompt and a cursor. */

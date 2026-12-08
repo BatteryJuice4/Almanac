@@ -1,4 +1,5 @@
 #include "os/mail.h"
+#include "os/cell.h"
 #include "os/fprint.h"
 #include "os/lock.h"
 #include "os/os.h"
@@ -123,6 +124,7 @@ void os_init(void)
     net_init(); /* the radio back on if the user left Wi-Fi on */
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
+    cell_init(); /* before exp_init: a modem left on while off stays on */
     exp_init(); /* a module may already be plugged in */
     gps_init(); /* a track that was recording goes on */
 }
@@ -175,6 +177,10 @@ static int32_t next_timeout(void)
     int32_t fp = fprint_wait_ms(); /* the fingerprint reader's answers */
     if (fp >= 0 && (t < 0 || fp < t)) {
         t = fp;
+    }
+    int32_t cl = cell_wait_ms(); /* the modem's answers */
+    if (cl >= 0 && (t < 0 || cl < t)) {
+        t = cl;
     }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
@@ -414,6 +420,7 @@ bool os_sys_handle(const evt_t *e)
 {
     mail_tick(); /* its timeouts also while a dialog is open */
     fprint_tick();
+    cell_tick();
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
@@ -450,7 +457,7 @@ bool os_sys_handle(const evt_t *e)
         /* Plugging and unplugging; the GPS, keyboard sled and Meshtastic module's traffic;
          * the rest goes to the app. */
         return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
-               fprint_handle(e);
+               fprint_handle(e) || cell_handle(e);
     case EVT_POWER:
         nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
         return false;
@@ -563,6 +570,7 @@ static void run_app(const os_app_t *app)
         alarm_check();
         mail_tick();
         fprint_tick();
+        cell_tick();
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }

@@ -66,6 +66,7 @@ Known modules (vendor 0x0001):
 | 0x0007 | Thermal Camera (flags: UART, open, power only while its app runs) | `thermal` | 921,600: frames of temperatures from the module's RP2350, `docs/thermal.md` |
 | 0x0008 | Fingerprint Reader (flags: UART, power only while its app runs) | `security` (not opened when plugged in) | 57,600: the R503 reader's own protocol, driven by the OS (`os/fprint.c`), `docs/fingerprint.md` |
 | 0x0009 | Maker Module (flags: UART, INT, open) | `terminal`; Meter (`sdk/examples/meter.pda`) drives its chips | 115200 by default; the Terminal's Serial Settings change the speed (`docs/terminal.md`). I2C chips at 0x49 (ADS1115) and 0x20 (TCA9534), module-specific ID data: `docs/maker.md` |
+| 0x000A | Cellular Module (flags: UART, INT, power only while its app runs) | none (Messages is not opened when plugged in) | 115200: a SIMCom A7670's AT commands, driven by the OS (`os/cell.c`); the modem's RI is INT; while Cellular is on the module stays powered, also while the PDA is off. `docs/cellular.md` |
 
 ## Plugging and unplugging
 

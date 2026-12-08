@@ -38,6 +38,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/thermal.c
     ${PDA_FIRMWARE_DIR}/os/png_write.c
     ${PDA_FIRMWARE_DIR}/os/fp_proto.c
+    ${PDA_FIRMWARE_DIR}/os/sms_pdu.c
+    ${PDA_FIRMWARE_DIR}/os/cell.c
     ${PDA_FIRMWARE_DIR}/os/fprint.c
     ${PDA_FIRMWARE_DIR}/os/lock.c
     ${PDA_FIRMWARE_DIR}/os/jpeg.c
@@ -131,6 +133,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
     ${PDA_FIRMWARE_DIR}/apps/mesh/mesh.c
+    ${PDA_FIRMWARE_DIR}/apps/messages/messages.c
     ${PDA_FIRMWARE_DIR}/apps/mail/mailapp.c
     ${PDA_FIRMWARE_DIR}/apps/mail/mail_forms.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term.c

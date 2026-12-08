@@ -1,0 +1,693 @@
+/*
+ * messages — text messages (SMS) over the cellular module (os/cell.h, docs/cellular.md).
+ *
+ * Two views. The list: one row per conversation (a phone number, or a sender's name such
+ * as "Bank"), the newest first, with a mark on those with unread texts. The conversation:
+ * the texts to and from that number, newest at the bottom as in Mesh, with a field and
+ * Send. Options turns Cellular on and off, gives the SIM's PIN, and turns new-text alerts
+ * on and off. Everything comes from the card's log (CELL_LOG), so the texts can be read
+ * without the module too.
+ *
+ * Opening a conversation marks its texts read: the log is rewritten without their
+ * "unread" (fs_writer_t, so a power cut leaves the old log or the new one).
+ */
+#include "apps/messages/messages.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/icons.h"
+#include "hal.h"
+#include "os/cell.h"
+#include "os/dt.h"
+#include "os/fs.h"
+#include "os/json.h"
+#include "os/tz.h"
+#include "ui/draw.h"
+#include "ui/fb.h"
+#include "ui/form.h"
+#include "ui/theme.h"
+#include "pda.h"
+
+#define CONV_MAX 64 /* conversations listed */
+#define SHOWN    30 /* texts kept from the end of one conversation */
+#define TEXT_MAX 2048
+#define PREV_MAX 64
+#define LINE_W   220
+#define MSG_TOP  34
+#define MSG_H    162
+#define LOG_LINE (TEXT_MAX * 2 + 160)
+
+typedef struct {
+    char num[SMS_NUM_MAX];
+    int64_t time;
+    int seq; /* its last line in the log: newer wins a tie in time */
+    bool unread;
+    char prev[PREV_MAX]; /* the last text, cut */
+} conv_t;
+
+typedef struct {
+    int64_t time;
+    bool out, failed;
+    char text[TEXT_MAX];
+} msg_t;
+
+typedef struct {
+    char num[SMS_NUM_MAX];
+    int64_t time;
+    bool out, failed, unread;
+    char *text; /* the caller's buffer */
+    int cap;
+} line_t;
+
+/* ---- Forms ----------------------------------------------------------------------------- */
+
+enum { ID_STATUS = 1, ID_LIST, ID_NEW, ID_ONOFF };
+enum { ID_TO = 20, ID_MSGS, ID_SCROLL, ID_TEXT, ID_SEND, ID_DONE };
+enum { CMD_ONOFF = 1, CMD_PIN, CMD_ALERTS };
+enum { W_ONOFF = 3 };
+enum { WC_SEND = 4 };
+
+static conv_t *s_conv; /* CONV_MAX, in the app heap */
+static msg_t *s_msgs;  /* SHOWN */
+static char *s_line;   /* LOG_LINE */
+static char *s_tmp;    /* TEXT_MAX: one text read from the log */
+static int s_conv_n, s_msg_n, s_skip;
+static const char *s_items[CONV_MAX];
+static char s_status[64], s_to_text[48], s_num[SMS_NUM_MAX], s_text[CELL_TEXT_MAX + 1];
+static bool s_chat;
+static char s_onoff_label[24], s_alerts_label[24];
+
+static void conv_draw(int i, ui_rect_t r, bool sel);
+static ui_list_t s_list = {s_items, 0, -1, 0, conv_draw};
+static ui_widget_t s_lw[] = {
+    {ID_STATUS, UI_LABEL, 0, {6, 18, 228, 12}, s_status, &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_LIST, UI_LIST, 0, {6, 32, 228, 182}, NULL, NULL, 0, &s_list, UI_A_FILL},
+    {ID_NEW, UI_BUTTON, 0, {6, 220, 40, 16}, "New", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_ONOFF, UI_BUTTON, 0, {52, 220, 60, 16}, "Turn On", NULL, 0, NULL, UI_A_BOTTOM},
+};
+
+static ui_menu_item_t s_opt_items[] = {
+    {CMD_ONOFF, s_onoff_label, 'O'},
+    {CMD_PIN, "SIM PIN...", 'P'},
+    {CMD_ALERTS, s_alerts_label, 'A'},
+};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 3}};
+static const ui_menubar_t s_menubar = {s_menus, 1};
+static ui_form_t s_list_form = {
+    .title = "Messages", .widgets = s_lw, .count = 4, .menu = &s_menubar};
+
+static void msgs_draw(ui_widget_t *w);
+static ui_gadget_t s_msgs_g = {msgs_draw, NULL};
+static ui_field_t s_field = {.buf = s_text, .cap = sizeof(s_text), .editable = true};
+static ui_scroll_t s_scroll = {0, 0, 0, 1};
+static ui_widget_t s_cw[] = {
+    {ID_TO, UI_LABEL, 0, {6, 18, 228, 14}, s_to_text, &ui_font_bold, 0, NULL, UI_A_WIDE},
+    {ID_MSGS, UI_GADGET, 0, {0, MSG_TOP, 228, MSG_H}, NULL, NULL, 0, &s_msgs_g, UI_A_FILL},
+    {ID_SCROLL,
+     UI_SCROLL,
+     0,
+     {230, MSG_TOP, 8, MSG_H},
+     NULL,
+     NULL,
+     0,
+     &s_scroll,
+     UI_A_RIGHT | UI_A_TALL},
+    {ID_TEXT, UI_FIELD, 0, {6, 201, 182, 14}, NULL, NULL, 0, &s_field, UI_A_BOTTOM | UI_A_WIDE},
+    {ID_SEND, UI_BUTTON, 0, {194, 200, 40, 16}, "Send", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_DONE, UI_BUTTON, 0, {6, 220, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+};
+static ui_form_t s_chat_form = {
+    .title = "Messages", .widgets = s_cw, .count = 6, .menu = &s_menubar};
+
+/* ---- The log --------------------------------------------------------------------------- */
+
+/* One log line: {"num":..,"time":..,["unread":true,]["out":true,]["failed":true,]"text":..} */
+static bool parse(const char *l, int len, line_t *o)
+{
+    json_t j;
+    json_init(&j, l, (size_t)len);
+    if (!json_obj_begin(&j)) {
+        return false;
+    }
+    o->num[0] = '\0';
+    o->time = 0;
+    o->out = o->failed = o->unread = false;
+    if (o->text) {
+        o->text[0] = '\0';
+    }
+    char key[12];
+    int32_t v;
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (!strcmp(key, "num")) {
+            json_get_str(&j, o->num, sizeof(o->num));
+        } else if (!strcmp(key, "time") && json_get_int(&j, &v)) {
+            o->time = v;
+        } else if (!strcmp(key, "out")) {
+            json_get_bool(&j, &o->out);
+        } else if (!strcmp(key, "failed")) {
+            json_get_bool(&j, &o->failed);
+        } else if (!strcmp(key, "unread")) {
+            json_get_bool(&j, &o->unread);
+        } else if (!strcmp(key, "text") && o->text) {
+            json_get_str(&j, o->text, (size_t)o->cap);
+        } else {
+            json_skip(&j);
+        }
+    }
+    return o->num[0] != '\0';
+}
+
+static void preview(const char *text, char *out, int cap)
+{
+    int n = 0;
+    for (const char *p = text; *p && n < cap - 1; p++) {
+        out[n++] = *p == '\n' ? ' ' : *p;
+    }
+    /* never cut a UTF-8 character in two */
+    while (n > 0 && ((unsigned char)out[n - 1] & 0xC0) == 0x80) {
+        n--;
+    }
+    if (n > 0 && ((unsigned char)out[n - 1] & 0xC0) == 0xC0) {
+        n--;
+    }
+    out[n] = '\0';
+}
+
+static int conv_cmp_newest(const void *a, const void *b);
+
+static void load_convs(void)
+{
+    s_conv_n = 0;
+    fs_reader_t r;
+    if (s_conv && s_line && s_tmp && fs_reader_open(&r, CELL_LOG) >= 0) {
+        char *text = s_tmp;
+        line_t l = {.text = text, .cap = TEXT_MAX};
+        int n, seq = 0;
+        while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
+            seq++;
+            if (!parse(s_line, n, &l)) {
+                continue;
+            }
+            conv_t *c = NULL;
+            for (int i = 0; i < s_conv_n; i++) {
+                if (sms_number_same(s_conv[i].num, l.num)) {
+                    c = &s_conv[i];
+                    break;
+                }
+            }
+            if (!c) {
+                if (s_conv_n == CONV_MAX) { /* the oldest goes */
+                    int old = 0;
+                    for (int i = 1; i < s_conv_n; i++) {
+                        old = s_conv[i].time < s_conv[old].time ? i : old;
+                    }
+                    s_conv[old] = s_conv[--s_conv_n];
+                }
+                c = &s_conv[s_conv_n++];
+                memset(c, 0, sizeof(*c));
+                snprintf(c->num, sizeof(c->num), "%s", l.num);
+            }
+            c->time = l.time; /* the log is in order: the last one is the newest */
+            c->seq = seq;
+            c->unread |= l.unread;
+            preview(text, c->prev, sizeof(c->prev));
+        }
+        fs_reader_close(&r);
+    }
+    /* newest first (insertion sort: a few dozen) */
+    for (int i = 1; i < s_conv_n; i++) {
+        conv_t t = s_conv[i];
+        int k = i;
+        while (k > 0 && conv_cmp_newest(&t, &s_conv[k - 1]) < 0) {
+            s_conv[k] = s_conv[k - 1];
+            k--;
+        }
+        s_conv[k] = t;
+    }
+    for (int i = 0; i < s_conv_n; i++) {
+        s_items[i] = s_conv[i].num;
+    }
+    s_list.count = (int16_t)s_conv_n;
+}
+
+static int conv_cmp_newest(const void *a, const void *b)
+{
+    const conv_t *x = a, *y = b;
+    if (x->time != y->time) {
+        return x->time > y->time ? -1 : 1;
+    }
+    return x->seq > y->seq ? -1 : x->seq < y->seq ? 1 : 0;
+}
+
+static void load_msgs(void)
+{
+    s_msg_n = 0;
+    fs_reader_t r;
+    if (!s_msgs || !s_line || !s_tmp || fs_reader_open(&r, CELL_LOG) < 0) {
+        return;
+    }
+    char *text = s_tmp;
+    line_t l = {.text = text, .cap = TEXT_MAX};
+    int n;
+    while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
+        if (!parse(s_line, n, &l) || !sms_number_same(l.num, s_num)) {
+            continue;
+        }
+        if (s_msg_n == SHOWN) {
+            memmove(&s_msgs[0], &s_msgs[1], (SHOWN - 1) * sizeof(msg_t));
+            s_msg_n--;
+        }
+        msg_t *m = &s_msgs[s_msg_n++];
+        m->time = l.time;
+        m->out = l.out;
+        m->failed = l.failed;
+        snprintf(m->text, sizeof(m->text), "%s", text);
+    }
+    fs_reader_close(&r);
+}
+
+/* The log again without "unread" on this conversation's texts. */
+static void mark_read(const char *num)
+{
+    fs_reader_t r;
+    if (!s_line || fs_reader_open(&r, CELL_LOG) < 0) {
+        return;
+    }
+    fs_writer_t w;
+    if (fs_writer_open(&w, CELL_LOG) < 0) {
+        fs_reader_close(&r);
+        return;
+    }
+    static const char UNREAD[] = "\"unread\":true,";
+    line_t l = {0};
+    bool changed = false;
+    int n;
+    while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
+        char *u = strstr(s_line, UNREAD);
+        if (u && parse(s_line, n, &l) && l.unread && sms_number_same(l.num, num)) {
+            fs_writer_put(&w, s_line, (int)(u - s_line));
+            fs_writer_puts(&w, u + sizeof(UNREAD) - 1);
+            changed = true;
+        } else {
+            fs_writer_put(&w, s_line, n);
+        }
+        fs_writer_put(&w, "\n", 1);
+    }
+    fs_reader_close(&r);
+    if (changed) {
+        fs_writer_commit(&w);
+    } else {
+        fs_writer_abort(&w);
+    }
+}
+
+/* ---- Drawing --------------------------------------------------------------------------- */
+
+static void when_text(int64_t t, char *out, int cap)
+{
+    dt_t d, now;
+    dt_from_secs(tz_local(t), &d);
+    dt_from_secs(tz_local(hal_rtc_get()), &now);
+    if (d.year == now.year && d.month == now.month && d.day == now.day) {
+        dt_format_time(d.hour, d.min, out, cap);
+    } else {
+        dt_format_date_short(d.year, d.month, d.day, out, cap);
+    }
+}
+
+static void conv_draw(int i, ui_rect_t r, bool sel)
+{
+    if (i < 0 || i >= s_conv_n) {
+        return;
+    }
+    const conv_t *c = &s_conv[i];
+    ui_color_t ink = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
+    char when[16];
+    when_text(c->time, when, sizeof(when));
+    int ww = ui_text_width(&ui_font_small, when);
+    ui_text_draw(&ui_font_small, r.x + r.w - ww - 2, ui_text_center_y(&ui_font_small, r.y, r.h),
+                 when, ink);
+    int x = r.x + 2;
+    if (c->unread) { /* a dot, as a new-mail mark */
+        ui_fill_circle(x + 3, r.y + r.h / 2, 2, ink);
+    }
+    x += 9;
+    /* unread in bold, as Mail does */
+    int nw = ui_text_draw_trunc(c->unread ? &ui_font_bold : &ui_font_std, x, ty, c->num, 116, ink);
+    x += nw + 6;
+    ui_text_draw_trunc(&ui_font_small, x, ui_text_center_y(&ui_font_small, r.y, r.h), c->prev,
+                       r.x + r.w - ww - 8 - x, ink);
+}
+
+static void count_line(void *ctx, const char *s, int n)
+{
+    (void)ctx;
+    (void)s;
+    (void)n;
+}
+
+typedef struct {
+    int x, y;
+    ui_color_t c;
+} draw_ctx_t;
+
+static void draw_line(void *ctx, const char *s, int n)
+{
+    draw_ctx_t *d = ctx;
+    char buf[256];
+    n = n < (int)sizeof(buf) - 1 ? n : (int)sizeof(buf) - 1;
+    memcpy(buf, s, (size_t)n);
+    buf[n] = '\0';
+    ui_text_draw(&ui_font_std, d->x, d->y, buf, d->c);
+    d->y += ui_font_std.line_height;
+}
+
+static int msg_height(const msg_t *m)
+{
+    int lines = ui_text_wrap(&ui_font_std, m->text, LINE_W - 24, count_line, NULL);
+    return ui_font_small.line_height + lines * ui_font_std.line_height + 3;
+}
+
+static void draw_msg(const msg_t *m, int y, ui_color_t ink, ui_color_t accent)
+{
+    char when[16], head[48];
+    when_text(m->time, when, sizeof(when));
+    if (m->out) {
+        snprintf(head, sizeof(head), "Me  %s%s", when, m->failed ? ", not sent" : "");
+    } else {
+        snprintf(head, sizeof(head), "%.24s  %s", s_num, when);
+    }
+    /* Mine indented to the right, theirs to the left, as on a phone. */
+    int x = m->out ? 26 : 8;
+    ui_text_draw_trunc(&ui_font_small, x, y + 1, head, LINE_W - 20, m->out ? ink : accent);
+    draw_ctx_t d = {x + 2, y + 1 + ui_font_small.line_height, ink};
+    ui_text_wrap(&ui_font_std, m->text, LINE_W - 24, draw_line, &d);
+}
+
+static int max_skip(void)
+{
+    int sum = 0;
+    for (int i = 0; i < s_msg_n; i++) {
+        sum += msg_height(&s_msgs[i]);
+    }
+    int skip = 0;
+    while (skip < s_msg_n - 1 && sum > s_cw[1].r.h - 2) {
+        sum -= msg_height(&s_msgs[s_msg_n - 1 - skip]);
+        skip++;
+    }
+    return skip;
+}
+
+static void msgs_draw(ui_widget_t *w)
+{
+    ui_color_t bg = ui_role(UI_ROLE_FORM_BG), ink = ui_role(UI_ROLE_TEXT);
+    ui_color_t accent = ui_theme_is_color() ? ui_role(UI_ROLE_ACCENT) : ink;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
+    ui_fb_rect(w->r.x + 4, w->r.y, w->r.w - 4, w->r.h, ink);
+    if (s_msg_n == 0) {
+        ui_text_draw(&ui_font_std, 12, w->r.y + 6, "No texts yet.", ink);
+        return;
+    }
+    ui_fb_set_clip(&(ui_rect_t){w->r.x + 5, w->r.y + 1, w->r.w - 6, w->r.h - 2});
+    if (s_skip > 0 && s_skip == max_skip()) { /* all the way back: the oldest at the top */
+        int y = w->r.y + 1;
+        for (int i = 0; i < s_msg_n && y < w->r.y + w->r.h; i++) {
+            draw_msg(&s_msgs[i], y, ink, accent);
+            y += msg_height(&s_msgs[i]);
+        }
+    } else {
+        int bottom = w->r.y + w->r.h - 2;
+        for (int i = s_msg_n - 1 - s_skip; i >= 0 && bottom > w->r.y; i--) {
+            bottom -= msg_height(&s_msgs[i]);
+            draw_msg(&s_msgs[i], bottom, ink, accent);
+        }
+    }
+    ui_fb_set_clip(NULL);
+}
+
+/* ---- State ----------------------------------------------------------------------------- */
+
+/* A sender's name ("Bank") is not a number: no reply goes to it. */
+static bool can_reply(void)
+{
+    char clean[SMS_NUM_MAX];
+    sms_number_clean(s_num, clean, sizeof(clean));
+    return clean[0] && strcmp(clean, "+") && strlen(clean) * 2 >= strlen(s_num);
+}
+
+static void sync_status(void)
+{
+    cell_state_t st = cell_state();
+    if (st == CELL_READY) {
+        static const char *const bars[] = {"no signal", "1 bar", "2 bars", "3 bars", "4 bars"};
+        int b = cell_bars();
+        snprintf(s_status, sizeof(s_status), "%.24s%s%s%s",
+                 cell_operator()[0] ? cell_operator() : "Network",
+                 cell_roaming() ? " (roaming)" : "", b >= 0 ? ", " : "", b >= 0 ? bars[b] : "");
+    } else {
+        snprintf(s_status, sizeof(s_status), "%s", cell_state_text());
+    }
+    bool on = cell_on();
+    snprintf(s_onoff_label, sizeof(s_onoff_label), "Turn Cellular %s", on ? "Off" : "On");
+    snprintf(s_alerts_label, sizeof(s_alerts_label), "Turn Alerts %s",
+             cell_alerts() ? "Off" : "On");
+    s_lw[W_ONOFF].text = on ? "Turn Off" : "Turn On";
+    s_lw[W_ONOFF].flags = cell_present() ? 0 : UI_F_HIDDEN;
+    s_cw[WC_SEND].flags = st == CELL_READY && !cell_sending() && can_reply() ? 0 : UI_F_DISABLED;
+}
+
+static void sync_chat(void)
+{
+    snprintf(s_to_text, sizeof(s_to_text), can_reply() ? "To: %.24s" : "From: %.24s (no replies)",
+             s_num);
+    int max = max_skip();
+    if (s_skip > max) {
+        s_skip = max;
+    }
+    s_scroll.min = 0;
+    s_scroll.max = (int16_t)max;
+    s_scroll.page = 3;
+    s_scroll.value = (int16_t)(max - s_skip);
+}
+
+static void refresh(void)
+{
+    sync_status();
+    if (s_chat) {
+        sync_chat();
+        ui_form_draw(&s_chat_form);
+    } else {
+        ui_form_draw(&s_list_form);
+    }
+}
+
+static void show_list(void)
+{
+    s_chat = false;
+    load_convs();
+    s_list.sel = -1;
+    s_list_form.track = -1;
+    refresh();
+}
+
+static void open_chat(const char *num)
+{
+    snprintf(s_num, sizeof(s_num), "%s", num);
+    mark_read(num);
+    cell_clear_unread();
+    s_chat = true;
+    s_skip = 0;
+    s_text[0] = '\0';
+    s_field.len = s_field.cursor = 0;
+    load_msgs();
+    s_chat_form.track = -1;
+    ui_form_set_focus(&s_chat_form, ID_TEXT);
+    refresh();
+}
+
+static void ask_pin(void)
+{
+    if (cell_state() != CELL_PIN) {
+        ui_alert(UI_ALERT_INFO, "SIM PIN",
+                 cell_state() == CELL_PUK
+                     ? "The SIM is blocked. Unblock it with its PUK in a phone."
+                     : "The SIM is not asking for its PIN.",
+                 "OK");
+        return;
+    }
+    char pin[12] = "";
+    if (ui_prompt_secret("SIM PIN", "PIN:", pin, sizeof(pin)) && !cell_enter_pin(pin)) {
+        ui_alert(UI_ALERT_ERROR, "SIM PIN", "A PIN is 4 to 8 digits.", "OK");
+    }
+}
+
+static void new_text(void)
+{
+    char num[SMS_NUM_MAX] = "";
+    if (!ui_prompt("New Text", "To (number):", num, sizeof(num))) {
+        return;
+    }
+    char clean[SMS_NUM_MAX];
+    sms_number_clean(num, clean, sizeof(clean));
+    if (!clean[0] || (clean[0] == '+' && !clean[1])) {
+        ui_alert(UI_ALERT_ERROR, "New Text", "Write a phone number.", "OK");
+        return;
+    }
+    open_chat(clean);
+}
+
+static void send(void)
+{
+    if (!s_text[0]) {
+        return;
+    }
+    if (sms_parts(s_text, NULL, NULL) == 0) {
+        ui_alert(UI_ALERT_ERROR, "Messages", "That text is too long to send.", "OK");
+        return;
+    }
+    if (!cell_send(s_num, s_text)) {
+        ui_alert(UI_ALERT_ERROR, "Messages",
+                 cell_sending() ? "Another text is being sent. Try again in a moment."
+                                : "No network. The text was not sent.",
+                 "OK");
+        return;
+    }
+    ui_field_set_text(&s_chat_form, ID_TEXT, "");
+    refresh();
+}
+
+static void command(uint16_t id)
+{
+    switch (id) {
+    case CMD_ONOFF:
+        if (!cell_present()) {
+            ui_alert(UI_ALERT_INFO, "Messages", "Plug in the cellular module first.", "OK");
+            break;
+        }
+        cell_set_on(!cell_on());
+        break;
+    case CMD_PIN:
+        ask_pin();
+        break;
+    case CMD_ALERTS:
+        cell_set_alerts(!cell_alerts());
+        break;
+    default:
+        break;
+    }
+    refresh();
+}
+
+/* ---- App ------------------------------------------------------------------------------- */
+
+static void app_start(void)
+{
+    s_conv = os_app_alloc(CONV_MAX * sizeof(conv_t));
+    s_msgs = os_app_alloc(SHOWN * sizeof(msg_t));
+    s_line = os_app_alloc(LOG_LINE);
+    s_tmp = os_app_alloc(TEXT_MAX);
+    s_conv_n = s_msg_n = s_skip = 0;
+    cell_watch(true);
+    cell_clear_unread();
+    show_list();
+    if (cell_state() == CELL_PIN) {
+        ask_pin();
+    }
+}
+
+static void app_stop(void)
+{
+    cell_watch(false);
+}
+
+static void app_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        refresh();
+        return;
+    }
+    if (e->type == EVT_EXP) {
+        if (e->ctl.id == CELL_EV_SENT && e->ctl.value == 0) {
+            ui_alert(UI_ALERT_ERROR, "Messages", "The text could not be sent.", "OK");
+        } else if (e->ctl.id == CELL_EV_PIN && e->ctl.value == 0) {
+            ui_alert(UI_ALERT_ERROR, "SIM PIN", "Wrong PIN. After 3 wrong ones the SIM is blocked.",
+                     "OK");
+        }
+        if (e->ctl.id == CELL_EV_TEXT || e->ctl.id == CELL_EV_SENT) {
+            if (s_chat) {
+                mark_read(s_num); /* read as it arrives */
+                load_msgs();
+                s_skip = 0;
+            } else {
+                load_convs();
+            }
+            cell_clear_unread();
+        }
+        refresh(); /* also: the state, the signal, the module in or out */
+        if ((e->ctl.id == CELL_EV_STATUS || (e->ctl.id == CELL_EV_PIN && e->ctl.value == 0)) &&
+            cell_state() == CELL_PIN) { /* asked for, or asked again after a wrong one */
+            ask_pin();
+        }
+        return;
+    }
+    ui_form_t *f = s_chat ? &s_chat_form : &s_list_form;
+    if (ui_form_handle(f, e)) {
+        return;
+    }
+    if (e->type == EVT_MENU) {
+        command(e->ctl.id);
+        return;
+    }
+    if (!s_chat) {
+        if (e->type == EVT_LST_SELECT && e->ctl.value >= 0 && e->ctl.value < s_conv_n) {
+            open_chat(s_conv[e->ctl.value].num);
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
+            new_text();
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_ONOFF) {
+            command(CMD_ONOFF);
+        }
+        return;
+    }
+    switch (e->type) {
+    case EVT_CTL_SELECT:
+        if (e->ctl.id == ID_SEND) {
+            send();
+        } else if (e->ctl.id == ID_DONE) {
+            show_list();
+        }
+        break;
+    case EVT_SCL_CHANGED:
+        s_skip = s_scroll.max - e->ctl.value;
+        ui_form_draw_widget(&s_chat_form, ID_MSGS);
+        break;
+    case EVT_CHAR:
+        if (e->key.code == '\n') {
+            send();
+        }
+        break;
+    case EVT_KEY_DOWN:
+        if (e->key.code == KEY_UP && s_skip < max_skip()) {
+            s_skip++;
+            refresh();
+        } else if (e->key.code == KEY_DOWN && s_skip > 0) {
+            s_skip--;
+            refresh();
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+const os_app_t messages_app = {
+    .name = "messages",
+    .title = "Messages",
+    .start = app_start,
+    .stop = app_stop,
+    .handle = app_handle,
+    .draw_icon = icon_messages,
+    .flags = OS_APP_NEEDS_CARD,
+    .categories = PDA_CAT_COMMUNICATION,
+};

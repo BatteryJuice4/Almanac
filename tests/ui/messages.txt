@@ -1,0 +1,90 @@
+# themes: both
+# Messages (apps/messages) and the cellular service (os/cell.c, docs/cellular.md) against
+# the simulated modem (sim/cell_fake.c): turning Cellular on, the SIM's PIN (a wrong one,
+# then the right one), texts arriving (a long one in parts), the list with unread marks,
+# a conversation (read marks saved in the log), sending, a text that fails, an alert
+# while another app is open (Read opens Messages), alerts turned off, and the saved texts
+# without the module.
+settime 2026-12-07T09:00
+exp insert cellular
+cell pin 1234
+wait 100
+app messages
+wait 100
+check msgs_off_$THEME             # Cellular is off: Turn On
+tap 82 228                        # Turn On
+wait 1500
+check msgs_pin_$THEME             # the SIM asks for its PIN
+type 1111\n                       # wrong
+wait 500
+check msgs_wrong_pin_$THEME
+tap 30 220                        # OK
+wait 1500
+type 1234\n                       # the PIN asked again, now the right one
+wait 1500
+cell is on
+cell sms +447700900123 Are we still on for lunch at noon?
+wait 500
+cell sms Bank Your card ending 4421 was used for 12.50 GBP at Corner Cafe. If this was not you, call the number on the back of your card at once. Do not reply to this message: replies are not read. Thank you for banking with us.
+wait 800
+cell stored 0                     # saved, so deleted from the SIM
+check msgs_list_$THEME            # newest first, both unread
+
+tap 100 41                        # Bank: a name, so no replies
+wait 200
+check msgs_noreply_$THEME
+tap 22 228                        # Done
+wait 100
+tap 100 54                        # +447700900123
+wait 200
+filehas /sd/PDA/sms/messages.jsonl "num":"+447700900123","time":1796634005,"text":"Are
+type Yes, see you at the usual place.
+tap 214 208                       # Send
+wait 1000
+cell sent +447700900123 Yes, see you at the usual place.
+cell sms +447700900123 Great, I'll book a table.
+wait 500
+check msgs_chat_$THEME            # mine to the right; the reply read as it came
+
+cell fail 1                       # the network refuses the next one
+type See you then
+tap 214 208
+wait 1000
+check msgs_failed_$THEME          # The text could not be sent.
+tap 30 220                        # OK
+wait 50
+check msgs_not_sent_$THEME        # marked "not sent"
+tap 22 228                        # Done
+wait 100
+check msgs_read_$THEME            # Bank still unread
+
+# Another app open: an alert, and Read opens Messages.
+app memo
+wait 100
+cell sms +15550100 Running ten minutes late, sorry!
+wait 500
+check msgs_alert_$THEME
+tap 22 220                        # Read
+wait 200
+check msgs_after_alert_$THEME
+
+# Alerts off: a text comes in quietly.
+key menu
+wait 50
+tap 20 8                          # Options
+wait 50
+check msgs_menu_$THEME
+tap 40 50                         # Turn Alerts Off
+wait 50
+app memo
+wait 100
+cell sms +15550100 Here now.
+wait 500
+check msgs_quiet_$THEME           # no alert over Memo Pad
+
+# Without the module: the texts are still there.
+exp remove
+wait 100
+app messages
+wait 100
+check msgs_offline_$THEME

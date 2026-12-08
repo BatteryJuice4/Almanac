@@ -72,6 +72,13 @@ void *hal_handoff_area(size_t *size)
     return area;
 }
 
+void *hal_cell_area(size_t *size)
+{
+    static uint64_t area[HAL_CELL_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_mail_area(size_t *size)
 {
     static uint64_t area[HAL_MAIL_AREA_BYTES / 8u];

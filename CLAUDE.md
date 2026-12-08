@@ -148,7 +148,8 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
   user's data and installed apps are on the microSD card (`/sd`, FAT/exFAT) in a `PDA/`
   folder (layout in `firmware/os/fs.h`). User data stored in open formats: `.ics`
   (calendar), `.vcf` (contacts), `.md` (memos), `.json` (to-dos), `.png` (sketches), `.csv` (expenses),
-  `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`), `.wav` (voice memos, `docs/audio.md`).
+  `.eml` (mail, `docs/mail.md`), `.gpx` (GPS tracks, `docs/gps.md`), `.wav` (voice memos, `docs/audio.md`),
+  `.jsonl` (text messages, `docs/cellular.md`).
 - **Sync:** USB mass storage exposing the microSD card (HotSync replacement).
 - **App API (PDA SDK):** one versioned C header `sdk/include/pda.h`. Lua bindings and any
   future native/Wasm apps all go through this API. Never break it without bumping
@@ -424,7 +425,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (Security ▸ Lock: At power-on; Fingerprints page), a finger answers any password
    question (`priv_unlock`, `ui_prompt_secret_hook`); **the password always works**; fake
    `sim/fprint_fake.c`; tests `tests/unit/test_fprint.c`, `tests/ui/fingerprint.txt`.
-   Untested on hardware. Left in `docs/modules.md`: cellular. The camera
+   Untested on hardware. **Cellular module + Messages done in the simulator 2026-12-07**
+   (SMS only, a SIMCom A7670 Cat-1 modem driven by AT commands, no module MCU; product
+   0x000A; choices still to confirm with the user, `docs/decisions.md`; `docs/cellular.md`):
+   `os/sms_pdu.c` (3GPP SMS coding), the service `os/cell.c` (texts kept on the SIM until
+   saved to `PDA/sms/messages.jsonl`, long texts joined, the modem left on while the PDA
+   is off when Cellular is on: `exp_keep_on_from_boot`; buffers in `hal_cell_area()`),
+   the app `apps/messages`, the fake modem `sim/cell_fake.c`; tests
+   `tests/unit/test_{sms,cell}.c`, `tests/ui/messages.txt`. Untested on hardware. All the
+   modules in `docs/modules.md` are now done in the simulator. The camera
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
    the audio link too).
@@ -681,7 +690,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       the module's schematic, logging while closed (needs an OS background timer + RTC
       wake, Phase 2), the SCD41's sleep current measured. Untested on hardware.
 - [ ] Camera + QR, GPS, the keyboard sled, the audio module, the Maker module, the
-      thermal camera and the fingerprint reader (done in the simulator, 2026-12-05/06: `docs/camera.md`,
+      thermal camera, the fingerprint reader and the cellular module (done in the
+      simulator, 2026-12-05/07, cellular in `docs/cellular.md`: `docs/camera.md`,
       `docs/gps.md`, `docs/keyboard.md`, `docs/audio.md`, `docs/maker.md`,
       `docs/thermal.md`, `docs/fingerprint.md`; the Maker brought the module API for apps,
       `pda.h` revision 7). The sled's chip bring-up is a

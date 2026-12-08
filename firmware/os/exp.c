@@ -16,6 +16,7 @@ static exp_state_t s_state = EXP_NONE;
 static exp_module_t s_mod;
 static bool s_powered; /* EXP_3V3 on for the ready module */
 static bool s_keep;    /* exp_keep_on(): powered even with its app closed */
+static bool s_keep_boot; /* exp_keep_on_from_boot(): left on through exp_init() */
 static bool s_hold;    /* exp_app_hold(): powered for the running app (pda_module_*) */
 static uint8_t s_img[HAL_EXP_ID_SIZE];
 
@@ -166,6 +167,11 @@ void exp_keep_on(bool on)
     }
 }
 
+void exp_keep_on_from_boot(bool on)
+{
+    s_keep_boot = on;
+}
+
 void exp_app_hold(bool on)
 {
     s_hold = on;
@@ -296,9 +302,11 @@ void exp_init(void)
 {
     s_state = EXP_NONE; /* a restart without a reset (the simulator) starts over too */
     s_powered = false;
-    s_keep = false; /* gps_init() asks again after this */
+    s_keep = s_keep_boot; /* gps_init() asks again after this */
     s_hold = false;
-    hal_exp_power(false);
+    if (!s_keep) {
+        hal_exp_power(false);
+    }
     if (hal_exp_present()) { /* handled once the first app runs */
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);
     }

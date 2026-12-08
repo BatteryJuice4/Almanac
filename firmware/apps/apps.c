@@ -17,6 +17,7 @@
 #include "apps/terminal/term.h"
 #include "apps/memo/memo.h"
 #include "apps/mesh/mesh.h"
+#include "apps/messages/messages.h"
 #include "apps/phone/phone.h"
 #include "apps/phonesync/phonesync.h"
 #include "apps/reader/reader.h"
@@ -41,6 +42,7 @@
 #include "os/link.h"
 #include "os/mail.h"
 #include "os/mesh.h"
+#include "os/cell.h"
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/pkg.h"
@@ -48,7 +50,7 @@
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app,  &todo_app,      &memo_app,      &calc_app,
-    &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &mail_app,      &terminal_app,      &settings_app,  &security_app,
+    &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &messages_app, &mail_app,      &terminal_app,      &settings_app,  &security_app,
     &phone_app,    &sketch_app,   &worldclock_app, &air_app, &camera_app, &gps_app, &photos_app, &voice_app, &thermal_app, &expense_app, &reader_app, &launcher_app, &gallery_app,   &find_app,      &testpattern_app,
     &sync_app,     &wifi_app,     &bluetooth_app, &phonesync_app, &digitizer_app, &hwtest_app,
 };
@@ -72,6 +74,7 @@ void apps_setup(void)
     os_set_sync_app(&sync_app);
     link_set_sync_app(&phonesync_app);
     mesh_set_app(&mesh_app);
+    cell_set_app(&messages_app);
     mail_set_app(&mail_app);
     os_bind_key(KEY_APP1, &datebook_app);
     os_bind_key(KEY_APP2, &address_app);

@@ -23,6 +23,7 @@
 #include "audio_fake.h"
 #include "thermal_fake.h"
 #include "fprint_fake.h"
+#include "cell_fake.h"
 #include "kbd_fake.h"
 #include "env_fake.h"
 #include "maker_fake.h"
@@ -995,6 +996,7 @@ static script_result_t exp_command(int argc, char **argv)
         bool audio = !strcmp(what, "audio");
         bool thermal = !strcmp(what, "thermal");
         bool fingerprint = !strcmp(what, "fingerprint");
+        bool cellular = !strcmp(what, "cellular");
         if (!strcmp(what, "noapp")) {
             m.vendor = EXP_VENDOR_TEST;
             m.product = 0x0042;
@@ -1050,6 +1052,14 @@ static script_result_t exp_command(int argc, char **argv)
             m.max_ma = 60;
             snprintf(m.app, sizeof(m.app), "security");
             snprintf(m.name, sizeof(m.name), "Fingerprint Reader");
+        } else if (cellular) { /* the cellular modem (cell_fake.c, docs/cellular.md): AT
+                                * commands, no MCU; its own supply from VBAT */
+            m.product = EXP_PRODUCT_CELLULAR;
+            m.flags = EXP_FLAG_UART | EXP_FLAG_INT | EXP_FLAG_APP_POWER;
+            m.baud = 115200;
+            m.max_ma = 20; /* from EXP_3V3: the level shifters; the modem runs on VBAT */
+            m.app[0] = '\0';
+            snprintf(m.name, sizeof(m.name), "Cellular Module");
         } else if (thermal) { /* the thermal camera (thermal_fake.c, docs/thermal.md) */
             m.product = EXP_PRODUCT_THERMAL;
             m.flags = EXP_FLAG_UART | EXP_FLAG_OPEN | EXP_FLAG_APP_POWER;
@@ -1078,6 +1088,7 @@ static script_result_t exp_command(int argc, char **argv)
         sim_maker_plugged(maker);
         sim_thermal_plugged(thermal);
         sim_fprint_plugged(fingerprint);
+        sim_cell_plugged(cellular);
         sim_camera_plugged(camera);
         sim_gps_plugged(gps);
         sim_kbd_plugged(keyboard);
@@ -1621,6 +1632,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
          * (fprint_fake.c) */
         const char *why;
         if (!sim_fprint_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "cell") == 0 && argc >= 2) {
+        /* cell sms|sent|sentcount|stored|sim|pin|network|signal|operator|fail|silent|is ...:
+         * the simulated cellular modem (cell_fake.c) */
+        const char *why;
+        if (!sim_cell_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;
