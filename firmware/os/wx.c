@@ -141,10 +141,51 @@ bool wx_url_pirate(int32_t lat, int32_t lon, const char *key, char *out, int cap
         return false;
     }
     int n = snprintf(out, (size_t)cap,
-                     "https://api.pirateweather.net/forecast/%s/%s,%s?units=si&exclude=minutely,"
-                     "hourly,alerts",
+                     "https://api.pirateweather.net/forecast/%s/%s,%s?units=si&exclude=minutely",
                      key, la, lo);
     return n > 0 && n < cap;
+}
+
+bool wx_url_nws_alerts(int32_t lat, int32_t lon, char *out, int cap)
+{
+    char la[16], lo[16];
+    wx_coord_text(lat, la, sizeof(la));
+    wx_coord_text(lon, lo, sizeof(lo));
+    int n = snprintf(out, (size_t)cap, "https://api.weather.gov/alerts/active?point=%s,%s", la, lo);
+    return n > 0 && n < cap;
+}
+
+bool wx_url_metalerts(int32_t lat, int32_t lon, char *out, int cap)
+{
+    char la[16], lo[16];
+    wx_coord_text(lat, la, sizeof(la));
+    wx_coord_text(lon, lo, sizeof(lo));
+    int n = snprintf(
+        out, (size_t)cap,
+        "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=%s&lon=%s&lang=en", la, lo);
+    return n > 0 && n < cap;
+}
+
+bool wx_in_norway(int32_t lat, int32_t lon)
+{
+    /* Mainland Norway and its coast: its eastern border, generously (a place just over
+     * it asks for nothing more than an empty list); then Svalbard. */
+    static const struct {
+        int32_t lat_below, east;
+    } border[] = {{591000, 120000}, {630000, 130000}, {650000, 150000}, {670000, 170000},
+                  {685000, 195000}, {692000, 220000}, {720000, 330000}};
+    if (lat >= 740000 && lat <= 815000) {
+        return lon >= 30000 && lon <= 350000;
+    }
+    if (lat < 575000 || lon < 30000) {
+        return false;
+    }
+    for (size_t i = 0; i < sizeof(border) / sizeof(border[0]); i++) {
+        if (lat < border[i].lat_below) {
+            return lon <= border[i].east;
+        }
+    }
+    return false;
 }
 
 /* ---- Condition codes ---- */
@@ -492,6 +533,23 @@ static void accs_out(const accs_t *a, int32_t first, wx_forecast_t *f)
     }
 }
 
+/* Adds a step (in time order; later steps past WX_HOURS are dropped). */
+static void hour_add(wx_forecast_t *f, int64_t t, int hours, int16_t temp, int16_t pop,
+                     int16_t precip, wx_cond_t cond, bool night)
+{
+    if (f->nhours == WX_HOURS || cond == WX_UNKNOWN) {
+        return;
+    }
+    wx_hour_t *h = &f->hours[f->nhours++];
+    h->time = t;
+    h->hours = (uint8_t)hours;
+    h->temp = temp;
+    h->pop = pop;
+    h->precip = precip;
+    h->cond = (uint8_t)cond;
+    h->night = night;
+}
+
 /* ---- MET Norway ---- */
 
 typedef struct {
@@ -632,6 +690,13 @@ bool wx_parse_metno(const char *json, int len, const tz_rule_t *tz, int64_t now,
                     f->night = strstr(sym, "_night") != NULL;
                     snprintf(f->text, sizeof(f->text), "%s", wx_cond_name(f->cond));
                 }
+                /* the steps, from the current hour: hourly while it has next_1_hours */
+                if (s.t + 3600 > now && (s.s1[0] || s.s6[0])) {
+                    const char *hs = s.s1[0] ? s.s1 : s.s6;
+                    hour_add(f, s.t, s.s1[0] ? 1 : 6, s.temp, WX_NONE,
+                             s.s1[0] ? (s.has1 ? s.p1 : WX_NONE) : (s.has6 ? s.p6 : WX_NONE),
+                             wx_cond_metno(hs), strstr(hs, "_night") != NULL);
+                }
                 acc_t *x = acc_for(&acc, local_day_of(tz, s.t));
                 if (!x) {
                     continue;
@@ -655,13 +720,13 @@ bool wx_parse_metno(const char *json, int len, const tz_rule_t *tz, int64_t now,
 
 /* ---- NWS ---- */
 
-bool wx_parse_nws_points(const char *json, int len, char *forecast_url, int url_cap, char *place,
-                         int place_cap)
+bool wx_parse_nws_points(const char *json, int len, char *forecast_url, char *hourly_url,
+                         int url_cap, char *place, int place_cap)
 {
     json_t j;
     json_init(&j, json, (size_t)len);
     char key[32], city[32] = "", state[8] = "";
-    forecast_url[0] = place[0] = '\0';
+    forecast_url[0] = hourly_url[0] = place[0] = '\0';
     if (!json_obj_begin(&j)) {
         return false;
     }
@@ -675,6 +740,11 @@ bool wx_parse_nws_points(const char *json, int len, char *forecast_url, int url_
         while (json_obj_key(&j, key, sizeof(key))) {
             if (!strcmp(key, "forecast")) {
                 get_str(&j, forecast_url, (size_t)url_cap);
+            } else if (!strcmp(key, "forecastHourly")) {
+                get_str(&j, hourly_url, (size_t)url_cap);
+                if (strncmp(hourly_url, "https://", 8) != 0) {
+                    hourly_url[0] = '\0';
+                }
             } else if (!strcmp(key, "relativeLocation") && enter_obj(&j)) {
                 while (json_obj_key(&j, key, sizeof(key))) {
                     if (!strcmp(key, "properties") && enter_obj(&j)) {
@@ -850,6 +920,378 @@ bool wx_parse_nws_forecast(const char *json, int len, wx_forecast_t *f)
     return !j.err && periods > 0;
 }
 
+bool wx_parse_nws_hourly(const char *json, int len, wx_forecast_t *f)
+{
+    json_t j;
+    json_init(&j, json, (size_t)len);
+    char key[40];
+    int periods = 0;
+    f->nhours = 0;
+    if (!json_obj_begin(&j)) {
+        return false;
+    }
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (strcmp(key, "properties") != 0 || !enter_obj(&j)) {
+            if (strcmp(key, "properties") != 0) {
+                json_skip(&j);
+            }
+            continue;
+        }
+        while (json_obj_key(&j, key, sizeof(key))) {
+            if (strcmp(key, "periods") != 0 || !enter_arr(&j)) {
+                if (strcmp(key, "periods") != 0) {
+                    json_skip(&j);
+                }
+                continue;
+            }
+            while (json_arr_next(&j)) {
+                char start[40] = "", unit[4] = "F", icon[160] = "";
+                bool day = true;
+                int16_t temp = WX_NONE, pop = WX_NONE, hum = WX_NONE;
+                if (!enter_obj(&j)) {
+                    continue;
+                }
+                while (json_obj_key(&j, key, sizeof(key))) {
+                    if (!strcmp(key, "startTime")) {
+                        get_str(&j, start, sizeof(start));
+                    } else if (!strcmp(key, "isDaytime")) {
+                        if (json_peek(&j) == JSON_BOOL) {
+                            json_get_bool(&j, &day);
+                        } else {
+                            json_skip(&j);
+                        }
+                    } else if (!strcmp(key, "temperature")) {
+                        get_dec(&j, 0, &temp);
+                    } else if (!strcmp(key, "temperatureUnit")) {
+                        get_str(&j, unit, sizeof(unit));
+                    } else if ((!strcmp(key, "probabilityOfPrecipitation") ||
+                                !strcmp(key, "relativeHumidity")) &&
+                               json_peek(&j) == JSON_OBJ) {
+                        int16_t *dst = key[0] == 'p' ? &pop : &hum;
+                        enter_obj(&j);
+                        while (json_obj_key(&j, key, sizeof(key))) {
+                            if (!strcmp(key, "value")) {
+                                get_dec(&j, 0, dst);
+                            } else {
+                                json_skip(&j);
+                            }
+                        }
+                    } else if (!strcmp(key, "icon")) {
+                        get_str(&j, icon, sizeof(icon));
+                    } else {
+                        json_skip(&j);
+                    }
+                }
+                int64_t t = iso_time(start, NULL);
+                if (!t || j.err) {
+                    continue;
+                }
+                if (periods++ == 0 && f->humidity == WX_NONE) {
+                    f->humidity = hum;
+                }
+                int16_t c10 = temp == WX_NONE  ? WX_NONE
+                              : unit[0] == 'C' ? temp * 10
+                                               : f_to_c10(temp);
+                hour_add(f, t, 1, c10, pop, WX_NONE, wx_cond_nws_icon(icon), !day);
+            }
+        }
+    }
+    return !j.err && periods > 0;
+}
+
+/* ---- Alerts ---- */
+
+const char *wx_severity_name(wx_severity_t s)
+{
+    static const char *const names[] = {"", "Minor", "Moderate", "Severe", "Extreme"};
+    return (unsigned)s < sizeof(names) / sizeof(names[0]) ? names[s] : "";
+}
+
+static wx_severity_t severity_of(const char *s)
+{
+    if (!strcmp(s, "Extreme")) {
+        return WX_SEV_EXTREME;
+    }
+    if (!strcmp(s, "Severe")) {
+        return WX_SEV_SEVERE;
+    }
+    if (!strcmp(s, "Moderate")) {
+        return WX_SEV_MODERATE;
+    }
+    if (!strcmp(s, "Minor")) {
+        return WX_SEV_MINOR;
+    }
+    return WX_SEV_UNKNOWN;
+}
+
+void wx_alert_add(wx_forecast_t *f, const wx_alert_t *a)
+{
+    int at = f->nalerts;
+    while (at > 0 && f->alerts[at - 1].severity < a->severity) {
+        at--;
+    }
+    if (at >= WX_ALERTS) {
+        return; /* less severe than all those kept */
+    }
+    int last = f->nalerts < WX_ALERTS ? f->nalerts : WX_ALERTS - 1;
+    memmove(&f->alerts[at + 1], &f->alerts[at], (size_t)(last - at) * sizeof(wx_alert_t));
+    f->alerts[at] = *a;
+    if (f->nalerts < WX_ALERTS) {
+        f->nalerts++;
+    }
+}
+
+/* Appends src to out[*n], cleaned (see wx_alert_text); false once out is full. */
+static bool clean_append(char *out, int cap, int *n, const char *src)
+{
+    for (const char *p = src; *p; p++) {
+        char c = *p;
+        if (c == '\r') {
+            continue;
+        }
+        if (c == '\n') {
+            int nl = 0;
+            while (*p == '\n' || *p == '\r' || *p == ' ') {
+                nl += *p == '\n';
+                p++;
+            }
+            p--;
+            c = nl > 1 ? '\n' : ' ';
+        } else if (c == '\t') {
+            c = ' ';
+        }
+        if (*n > 0 && (c == ' ' || c == '\n') && (out[*n - 1] == ' ' || out[*n - 1] == '\n')) {
+            if (c == '\n') {
+                out[*n - 1] = '\n'; /* a paragraph wins over a space */
+            }
+            continue;
+        }
+        if (*n == 0 && (c == ' ' || c == '\n')) {
+            continue;
+        }
+        if (*n >= cap - 1) {
+            return false;
+        }
+        out[(*n)++] = c;
+    }
+    return true;
+}
+
+void wx_alert_text(char *out, int cap, const char *desc, const char *instr)
+{
+    int n = 0;
+    bool fits = clean_append(out, cap, &n, desc ? desc : "");
+    if (fits && instr && instr[0]) {
+        while (n > 0 && (out[n - 1] == ' ' || out[n - 1] == '\n')) {
+            n--;
+        }
+        if (n > 0 && n < cap - 1) {
+            out[n++] = '\n';
+        }
+        fits = clean_append(out, cap, &n, instr);
+    }
+    while (n > 0 && (out[n - 1] == ' ' || out[n - 1] == '\n')) {
+        n--;
+    }
+    if (!fits && cap > 4) {
+        n = n > cap - 4 ? cap - 4 : n;
+        while (n > 0 && ((unsigned char)out[n] & 0xC0) == 0x80) {
+            n--; /* not inside a UTF-8 character */
+        }
+        memcpy(out + n, "...", 3);
+        n += 3;
+    }
+    out[n] = '\0';
+}
+
+/* An alert being read: its texts are longer than the kept one until cleaned. */
+typedef struct {
+    wx_alert_t a;
+    char desc[1600], instr[800];
+} alert_in_t;
+
+static void alert_done(wx_forecast_t *f, alert_in_t *in, int64_t now)
+{
+    if (!in->a.event[0] || (in->a.ends && in->a.ends <= now)) {
+        return;
+    }
+    wx_alert_text(in->a.text, sizeof(in->a.text), in->desc, in->instr);
+    wx_alert_add(f, &in->a);
+}
+
+bool wx_parse_nws_alerts(const char *json, int len, int64_t now, wx_forecast_t *f)
+{
+    json_t j;
+    json_init(&j, json, (size_t)len);
+    char key[32];
+    bool features = false;
+    f->nalerts = 0;
+    if (!json_obj_begin(&j)) {
+        return false;
+    }
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (strcmp(key, "features") != 0 || !enter_arr(&j)) {
+            if (strcmp(key, "features") != 0) {
+                json_skip(&j);
+            }
+            continue;
+        }
+        features = true;
+        while (json_arr_next(&j)) {
+            if (!enter_obj(&j)) {
+                continue;
+            }
+            alert_in_t in; /* 3.4 KB on the stack: the UI task's is 56 KB */
+            memset(&in, 0, sizeof(in));
+            bool use = true;
+            while (json_obj_key(&j, key, sizeof(key))) {
+                if (strcmp(key, "properties") != 0 || !enter_obj(&j)) {
+                    if (strcmp(key, "properties") != 0) {
+                        json_skip(&j);
+                    }
+                    continue;
+                }
+                char sev[16] = "", onset[40] = "", eff[40] = "", ends[40] = "", exp[40] = "",
+                     status[16] = "", type[16] = "";
+                while (json_obj_key(&j, key, sizeof(key))) {
+                    if (!strcmp(key, "event")) {
+                        get_str(&j, in.a.event, sizeof(in.a.event));
+                    } else if (!strcmp(key, "areaDesc")) {
+                        get_str(&j, in.a.area, sizeof(in.a.area));
+                        char *semi = strchr(in.a.area, ';'); /* "A; B; C": the first */
+                        if (semi) {
+                            *semi = '\0';
+                        }
+                    } else if (!strcmp(key, "severity")) {
+                        get_str(&j, sev, sizeof(sev));
+                    } else if (!strcmp(key, "onset")) {
+                        get_str(&j, onset, sizeof(onset));
+                    } else if (!strcmp(key, "effective")) {
+                        get_str(&j, eff, sizeof(eff));
+                    } else if (!strcmp(key, "ends")) {
+                        get_str(&j, ends, sizeof(ends));
+                    } else if (!strcmp(key, "expires")) {
+                        get_str(&j, exp, sizeof(exp));
+                    } else if (!strcmp(key, "status")) {
+                        get_str(&j, status, sizeof(status));
+                    } else if (!strcmp(key, "messageType")) {
+                        get_str(&j, type, sizeof(type));
+                    } else if (!strcmp(key, "description")) {
+                        get_str(&j, in.desc, sizeof(in.desc));
+                    } else if (!strcmp(key, "instruction")) {
+                        get_str(&j, in.instr, sizeof(in.instr));
+                    } else {
+                        json_skip(&j);
+                    }
+                }
+                in.a.severity = (uint8_t)severity_of(sev);
+                in.a.onset = iso_time(onset[0] ? onset : eff, NULL);
+                in.a.ends = iso_time(ends[0] ? ends : exp, NULL);
+                /* tests, exercises and cancellations are not shown */
+                use = (!status[0] || !strcmp(status, "Actual")) && strcmp(type, "Cancel") != 0;
+            }
+            if (use && !j.err) {
+                alert_done(f, &in, now);
+            }
+        }
+    }
+    return !j.err && features;
+}
+
+bool wx_parse_metalerts(const char *json, int len, int64_t now, wx_forecast_t *f)
+{
+    json_t j;
+    json_init(&j, json, (size_t)len);
+    char key[32];
+    bool features = false;
+    f->nalerts = 0;
+    if (!json_obj_begin(&j)) {
+        return false;
+    }
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (strcmp(key, "features") != 0 || !enter_arr(&j)) {
+            if (strcmp(key, "features") != 0) {
+                json_skip(&j);
+            }
+            continue;
+        }
+        features = true;
+        while (json_arr_next(&j)) {
+            if (!enter_obj(&j)) {
+                continue;
+            }
+            alert_in_t in;
+            memset(&in, 0, sizeof(in));
+            char name[32] = "", level[32] = "", sev[16] = "", ending[40] = "", status[16] = "";
+            while (json_obj_key(&j, key, sizeof(key))) {
+                if (!strcmp(key, "properties") && enter_obj(&j)) {
+                    while (json_obj_key(&j, key, sizeof(key))) {
+                        if (!strcmp(key, "eventAwarenessName")) {
+                            get_str(&j, name, sizeof(name));
+                        } else if (!strcmp(key, "awareness_level")) {
+                            get_str(&j, level, sizeof(level)); /* "2; yellow; Moderate" */
+                        } else if (!strcmp(key, "severity")) {
+                            get_str(&j, sev, sizeof(sev));
+                        } else if (!strcmp(key, "area")) {
+                            get_str(&j, in.a.area, sizeof(in.a.area));
+                        } else if (!strcmp(key, "eventEndingTime")) {
+                            get_str(&j, ending, sizeof(ending));
+                        } else if (!strcmp(key, "status")) {
+                            get_str(&j, status, sizeof(status));
+                        } else if (!strcmp(key, "description")) {
+                            get_str(&j, in.desc, sizeof(in.desc));
+                        } else if (!strcmp(key, "instruction")) {
+                            get_str(&j, in.instr, sizeof(in.instr));
+                        } else {
+                            json_skip(&j);
+                        }
+                    }
+                } else if (!strcmp(key, "when") && enter_obj(&j)) {
+                    while (json_obj_key(&j, key, sizeof(key))) {
+                        if (!strcmp(key, "interval") && enter_arr(&j)) {
+                            int k = 0;
+                            while (json_arr_next(&j)) {
+                                char t[40] = "";
+                                get_str(&j, t, sizeof(t));
+                                if (k == 0) {
+                                    in.a.onset = iso_time(t, NULL);
+                                } else if (k == 1) {
+                                    in.a.ends = iso_time(t, NULL);
+                                }
+                                k++;
+                            }
+                        } else {
+                            json_skip(&j);
+                        }
+                    }
+                } else {
+                    json_skip(&j);
+                }
+            }
+            if (j.err || (status[0] && strcmp(status, "Actual") != 0)) {
+                continue;
+            }
+            /* "yellow" from the level; the event's name with it: "Snow, yellow level" */
+            char colour[12] = "";
+            const char *c1 = strchr(level, ';');
+            if (c1) {
+                sscanf(c1 + 1, " %11[a-z]", colour);
+            }
+            in.a.severity = (uint8_t)(!strcmp(colour, "red")      ? WX_SEV_EXTREME
+                                      : !strcmp(colour, "orange") ? WX_SEV_SEVERE
+                                      : !strcmp(colour, "yellow") ? WX_SEV_MODERATE
+                                                                  : severity_of(sev));
+            snprintf(in.a.event, sizeof(in.a.event), "%s%s%s%s", name[0] ? name : "Weather alert",
+                     colour[0] ? ", " : "", colour, colour[0] ? " level" : "");
+            if (!in.a.ends && ending[0]) {
+                in.a.ends = iso_time(ending, NULL);
+            }
+            alert_done(f, &in, now);
+        }
+    }
+    return !j.err && features;
+}
+
 /* ---- OpenWeatherMap ---- */
 
 /* "weather":[{"id":500,"description":"light rain"}] */
@@ -939,6 +1381,7 @@ bool wx_parse_owm_forecast(const char *json, int len, const tz_rule_t *tz, wx_fo
     accs_t acc = {.n = 0};
     int steps = 0;
     int64_t first_t = 0;
+    f->nhours = 0;
     if (!json_obj_begin(&j)) {
         return false;
     }
@@ -951,8 +1394,10 @@ bool wx_parse_owm_forecast(const char *json, int len, const tz_rule_t *tz, wx_fo
         }
         while (json_arr_next(&j)) {
             int64_t t = 0;
-            int16_t tmin = WX_NONE, tmax = WX_NONE, pop = WX_NONE, rain = WX_NONE, snow = WX_NONE;
+            int16_t tmin = WX_NONE, tmax = WX_NONE, temp = WX_NONE, pop = WX_NONE, rain = WX_NONE,
+                    snow = WX_NONE;
             int id = 0;
+            char pod[4] = "";
             if (!enter_obj(&j)) {
                 continue;
             }
@@ -961,7 +1406,9 @@ bool wx_parse_owm_forecast(const char *json, int len, const tz_rule_t *tz, wx_fo
                     get_i64(&j, &t);
                 } else if (!strcmp(key, "main") && enter_obj(&j)) {
                     while (json_obj_key(&j, key, sizeof(key))) {
-                        if (!strcmp(key, "temp_min")) {
+                        if (!strcmp(key, "temp")) {
+                            get_dec(&j, 1, &temp);
+                        } else if (!strcmp(key, "temp_min")) {
                             get_dec(&j, 1, &tmin);
                         } else if (!strcmp(key, "temp_max")) {
                             get_dec(&j, 1, &tmax);
@@ -973,6 +1420,14 @@ bool wx_parse_owm_forecast(const char *json, int len, const tz_rule_t *tz, wx_fo
                     owm_weather(&j, &id, NULL, 0);
                 } else if (!strcmp(key, "pop")) {
                     get_dec(&j, 2, &pop);
+                } else if (!strcmp(key, "sys") && enter_obj(&j)) {
+                    while (json_obj_key(&j, key, sizeof(key))) {
+                        if (!strcmp(key, "pod")) {
+                            get_str(&j, pod, sizeof(pod)); /* "d" or "n" */
+                        } else {
+                            json_skip(&j);
+                        }
+                    }
                 } else if ((!strcmp(key, "rain") || !strcmp(key, "snow")) &&
                            json_peek(&j) == JSON_OBJ) {
                     int16_t *dst = key[0] == 'r' ? &rain : &snow;
@@ -994,6 +1449,10 @@ bool wx_parse_owm_forecast(const char *json, int len, const tz_rule_t *tz, wx_fo
             if (steps++ == 0) {
                 first_t = t;
             }
+            int32_t pr = (rain == WX_NONE ? 0 : rain) + (snow == WX_NONE ? 0 : snow);
+            int hr = local_hour_of(tz, t);
+            hour_add(f, t, 3, temp != WX_NONE ? temp : tmax, pop, (int16_t)pr, wx_cond_owm(id),
+                     pod[0] ? pod[0] == 'n' : (hr < 6 || hr >= 18));
             acc_t *x = acc_for(&acc, local_day_of(tz, t));
             if (!x) {
                 continue;
@@ -1052,6 +1511,85 @@ bool wx_parse_pirate(const char *json, int len, const tz_rule_t *tz, wx_forecast
             }
             f->cond = (uint8_t)wx_cond_pirate(icon);
             f->night = strstr(icon, "night") != NULL;
+        } else if (!strcmp(key, "hourly") && enter_obj(&j)) {
+            while (json_obj_key(&j, key, sizeof(key))) {
+                if (strcmp(key, "data") != 0 || !enter_arr(&j)) {
+                    if (strcmp(key, "data") != 0) {
+                        json_skip(&j);
+                    }
+                    continue;
+                }
+                while (json_arr_next(&j)) {
+                    if (!enter_obj(&j)) {
+                        continue;
+                    }
+                    int64_t t = 0;
+                    int16_t temp = WX_NONE, pop = WX_NONE, rate = WX_NONE;
+                    char icon[24] = "";
+                    while (json_obj_key(&j, key, sizeof(key))) {
+                        if (!strcmp(key, "time")) {
+                            get_i64(&j, &t);
+                        } else if (!strcmp(key, "icon")) {
+                            get_str(&j, icon, sizeof(icon));
+                        } else if (!strcmp(key, "temperature")) {
+                            get_dec(&j, 1, &temp);
+                        } else if (!strcmp(key, "precipProbability")) {
+                            get_dec(&j, 2, &pop);
+                        } else if (!strcmp(key, "precipIntensity")) {
+                            get_dec(&j, 1, &rate); /* mm per hour: the hour's amount */
+                        } else {
+                            json_skip(&j);
+                        }
+                    }
+                    if (t) {
+                        hour_add(f, t, 1, temp, pop, rate, wx_cond_pirate(icon),
+                                 strstr(icon, "night") != NULL);
+                    }
+                }
+            }
+        } else if (!strcmp(key, "alerts") && enter_arr(&j)) {
+            /* [{"title","regions":[...],"severity":"warning","time","expires","description"}] */
+            while (json_arr_next(&j)) {
+                if (!enter_obj(&j)) {
+                    continue;
+                }
+                alert_in_t in;
+                memset(&in, 0, sizeof(in));
+                char sev[16] = "";
+                while (json_obj_key(&j, key, sizeof(key))) {
+                    if (!strcmp(key, "title")) {
+                        get_str(&j, in.a.event, sizeof(in.a.event));
+                    } else if (!strcmp(key, "severity")) {
+                        get_str(&j, sev, sizeof(sev));
+                    } else if (!strcmp(key, "time")) {
+                        get_i64(&j, &in.a.onset);
+                    } else if (!strcmp(key, "expires")) {
+                        get_i64(&j, &in.a.ends);
+                    } else if (!strcmp(key, "description")) {
+                        get_str(&j, in.desc, sizeof(in.desc));
+                    } else if (!strcmp(key, "regions") && enter_arr(&j)) {
+                        while (json_arr_next(&j)) {
+                            char r[40] = "";
+                            get_str(&j, r, sizeof(r));
+                            size_t l = strlen(in.a.area);
+                            snprintf(in.a.area + l, sizeof(in.a.area) - l, "%s%s", l ? "; " : "",
+                                     r);
+                        }
+                    } else {
+                        json_skip(&j);
+                    }
+                }
+                for (char *q = sev; *q; q++) {
+                    *q = (char)(*q >= 'A' && *q <= 'Z' ? *q - 'A' + 'a' : *q);
+                }
+                in.a.severity = (uint8_t)(!strcmp(sev, "warning")    ? WX_SEV_SEVERE
+                                          : !strcmp(sev, "watch")    ? WX_SEV_MODERATE
+                                          : !strcmp(sev, "advisory") ? WX_SEV_MINOR
+                                                                     : WX_SEV_UNKNOWN);
+                if (!j.err) {
+                    alert_done(f, &in, f->time);
+                }
+            }
         } else if (!strcmp(key, "daily") && enter_obj(&j)) {
             while (json_obj_key(&j, key, sizeof(key))) {
                 if (strcmp(key, "data") != 0 || !enter_arr(&j)) {

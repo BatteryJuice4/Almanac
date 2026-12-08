@@ -20,7 +20,11 @@ enum {
     STEP_NWS_FORECAST,
     STEP_OWM_NOW,
     STEP_OWM_FC,
-    STEP_PIRATE
+    STEP_PIRATE,
+    /* extras: a failure leaves the forecast without them */
+    STEP_MET_ALERTS,
+    STEP_NWS_HOURLY,
+    STEP_NWS_ALERTS,
 };
 
 /* ---- Settings ---- */
@@ -142,7 +146,7 @@ static bool same_place(const weather_place_t *a, const weather_place_t *b)
     return a->gps == b->gps && dl > -100 && dl < 100 && dn > -100 && dn < 100;
 }
 
-static void place_tz(const weather_place_t *p, tz_rule_t *tz)
+void weather_place_tz(const weather_place_t *p, tz_rule_t *tz)
 {
     int z = p->tz_id[0] ? tz_find(p->tz_id) : -1;
     if (z >= 0 && tz_parse_posix(tz_zones[z].posix, tz)) {
@@ -168,7 +172,7 @@ int weather_cache_text(const weather_t *w, char *out, int cap)
     fs_writer_t o;
     fs_writer_open_mem(&o, out, cap);
     const wx_forecast_t *f = &w->f;
-    fs_writer_printf(&o, "{\"v\":1,\"from\":%d,\"fetched\":%lld,\"expires\":%lld,\"lm\":", w->from,
+    fs_writer_printf(&o, "{\"v\":2,\"from\":%d,\"fetched\":%lld,\"expires\":%lld,\"lm\":", w->from,
                      (long long)w->fetched, (long long)w->expires);
     json_write_str(&o, w->last_modified);
     fs_writer_puts(&o, ",\"place\":");
@@ -189,6 +193,25 @@ int weather_cache_text(const weather_t *w, char *out, int cap)
     fs_writer_puts(&o, ",\"days\":[");
     for (int i = 0; i < f->ndays; i++) {
         put_day(&o, &f->days[i], i > 0);
+    }
+    /* steps: [time, temp, pop, precip, cond, hours, night] */
+    fs_writer_puts(&o, "],\"hours\":[");
+    for (int i = 0; i < f->nhours; i++) {
+        const wx_hour_t *h = &f->hours[i];
+        fs_writer_printf(&o, "%s[%lld,%d,%d,%d,%d,%d,%d]", i ? "," : "", (long long)h->time,
+                         h->temp, h->pop, h->precip, h->cond, h->hours, h->night ? 1 : 0);
+    }
+    fs_writer_puts(&o, "],\"alerts\":[");
+    for (int i = 0; i < f->nalerts; i++) {
+        const wx_alert_t *a = &f->alerts[i];
+        fs_writer_puts(&o, i ? ",{\"event\":" : "{\"event\":");
+        json_write_str(&o, a->event);
+        fs_writer_puts(&o, ",\"area\":");
+        json_write_str(&o, a->area);
+        fs_writer_printf(&o, ",\"sev\":%d,\"onset\":%lld,\"ends\":%lld,\"text\":", a->severity,
+                         (long long)a->onset, (long long)a->ends);
+        json_write_str(&o, a->text);
+        fs_writer_puts(&o, "}");
     }
     fs_writer_puts(&o, "]}\n");
     return fs_writer_mem_end(&o);
@@ -268,6 +291,62 @@ bool weather_cache_parse(weather_t *w, const char *text, int len)
             json_get_str(&j, f->text, sizeof(f->text));
         } else if (!strcmp(key, "area")) {
             json_get_str(&j, f->place, sizeof(f->place));
+        } else if (!strcmp(key, "hours") && json_arr_begin(&j)) {
+            while (json_arr_next(&j)) {
+                int64_t x[7] = {0};
+                int k = 0;
+                if (!json_arr_begin(&j)) {
+                    break;
+                }
+                while (json_arr_next(&j)) {
+                    int64_t v64 = 0;
+                    get64(&j, &v64);
+                    if (k < 7) {
+                        x[k] = v64;
+                    }
+                    k++;
+                }
+                if (k >= 7 && f->nhours < WX_HOURS && x[4] > 0 && x[4] < WX_COND_COUNT) {
+                    wx_hour_t *h = &f->hours[f->nhours++];
+                    h->time = x[0];
+                    h->temp = (int16_t)x[1];
+                    h->pop = (int16_t)x[2];
+                    h->precip = (int16_t)x[3];
+                    h->cond = (uint8_t)x[4];
+                    h->hours = (uint8_t)x[5];
+                    h->night = x[6] != 0;
+                }
+            }
+        } else if (!strcmp(key, "alerts") && json_arr_begin(&j)) {
+            while (json_arr_next(&j)) {
+                if (!json_obj_begin(&j)) {
+                    break;
+                }
+                wx_alert_t a;
+                memset(&a, 0, sizeof(a));
+                while (json_obj_key(&j, key, sizeof(key))) {
+                    int32_t x = 0;
+                    if (!strcmp(key, "event")) {
+                        json_get_str(&j, a.event, sizeof(a.event));
+                    } else if (!strcmp(key, "area")) {
+                        json_get_str(&j, a.area, sizeof(a.area));
+                    } else if (!strcmp(key, "sev")) {
+                        json_get_int(&j, &x);
+                        a.severity = (uint8_t)(x >= 0 && x <= WX_SEV_EXTREME ? x : 0);
+                    } else if (!strcmp(key, "onset")) {
+                        get64(&j, &a.onset);
+                    } else if (!strcmp(key, "ends")) {
+                        get64(&j, &a.ends);
+                    } else if (!strcmp(key, "text")) {
+                        json_get_str(&j, a.text, sizeof(a.text));
+                    } else {
+                        json_skip(&j);
+                    }
+                }
+                if (a.event[0]) {
+                    wx_alert_add(f, &a);
+                }
+            }
         } else if (!strcmp(key, "days") && json_arr_begin(&j)) {
             while (json_arr_next(&j)) {
                 if (f->ndays == WX_DAYS || !json_obj_begin(&j)) {
@@ -301,7 +380,7 @@ bool weather_cache_parse(weather_t *w, const char *text, int len)
             json_skip(&j);
         }
     }
-    if (j.err || v != 1 || from <= WX_SVC_NONE || from >= WX_SVC_COUNT) {
+    if (j.err || v < 1 || v > 2 || from <= WX_SVC_NONE || from >= WX_SVC_COUNT) {
         wx_clear(f);
         return false;
     }
@@ -309,14 +388,26 @@ bool weather_cache_parse(weather_t *w, const char *text, int len)
     return true;
 }
 
+/* Written in the answer buffer: the answer has been read by now. */
 static void cache_save(weather_t *w)
 {
-    char text[2048];
-    int n = weather_cache_text(w, text, sizeof(text));
+    int n = weather_cache_text(w, w->buf, w->cap);
     if (n > 0) {
         fs_mkdirs(FS_CARD_DIR "/.cache");
-        fs_write_file(WEATHER_CACHE, text, n);
+        fs_write_file(WEATHER_CACHE, w->buf, n);
     }
+}
+
+int weather_alerts_now(const weather_t *w, int64_t now, int out[WX_ALERTS])
+{
+    int n = 0;
+    for (int i = 0; w->have && i < w->f.nalerts; i++) {
+        const wx_alert_t *a = &w->f.alerts[i];
+        if (!a->ends || a->ends > now) {
+            out[n++] = i;
+        }
+    }
+    return n;
 }
 
 void weather_init(weather_t *w, char *buf, int cap)
@@ -412,8 +503,9 @@ weather_state_t weather_refresh(weather_t *w, const weather_place_t *p, bool for
         return w->state;
     }
     w->want = *p;
-    place_tz(p, &w->tz);
+    weather_place_tz(p, &w->tz);
     wx_clear(&w->next);
+    w->next_note[0] = w->hourly_url[0] = '\0';
     w->state = WEATHER_BUSY;
     start_service(w, s);
     return w->state;
@@ -436,13 +528,71 @@ static void done(weather_t *w, const char *note)
     }
     w->state = WEATHER_DONE;
     w->step = STEP_NONE;
+    w->error[0] = '\0'; /* an extra that could not be asked is not an error */
     cache_save(w);
+}
+
+/* The forecast is in w->next: asks for the extras still to come, or finishes. */
+static void then(weather_t *w, int after)
+{
+    const weather_place_t *p = &w->want;
+    if (after == STEP_MET && wx_in_norway(p->lat, p->lon) &&
+        wx_url_metalerts(p->lat, p->lon, w->url, sizeof(w->url)) &&
+        ask(w, STEP_MET_ALERTS, "application/json", NULL)) {
+        return;
+    }
+    if (after == STEP_NWS_FORECAST && w->hourly_url[0]) {
+        snprintf(w->url, sizeof(w->url), "%s", w->hourly_url);
+        if (ask(w, STEP_NWS_HOURLY, "application/geo+json", NULL)) {
+            return;
+        }
+    }
+    if ((after == STEP_NWS_FORECAST || after == STEP_NWS_HOURLY) &&
+        wx_url_nws_alerts(p->lat, p->lon, w->url, sizeof(w->url)) &&
+        ask(w, STEP_NWS_ALERTS, "application/geo+json", NULL)) {
+        return;
+    }
+    done(w, w->next_note);
+}
+
+/* An extra's answer: used if it is good, then on to the next. */
+static void extra_answered(weather_t *w)
+{
+    http_t *r = &w->http;
+    int64_t now = hal_rtc_get();
+    bool ok = !r->err && r->status == 200;
+    int step = w->step;
+    switch (step) {
+    case STEP_MET_ALERTS:
+        if (!ok || !wx_parse_metalerts(r->body, r->len, now, &w->next)) {
+            w->next.nalerts = 0;
+        }
+        break;
+    case STEP_NWS_HOURLY:
+        if (!ok || !wx_parse_nws_hourly(r->body, r->len, &w->next)) {
+            w->next.nhours = 0;
+        }
+        break;
+    case STEP_NWS_ALERTS:
+        if (!ok || !wx_parse_nws_alerts(r->body, r->len, now, &w->next)) {
+            w->next.nalerts = 0;
+        }
+        break;
+    default:
+        break;
+    }
+    w->state = WEATHER_BUSY; /* ask() may have failed the extra: the forecast still counts */
+    then(w, step);
 }
 
 static void answered(weather_t *w)
 {
     http_t *r = &w->http;
     int64_t now = hal_rtc_get();
+    if (w->step >= STEP_MET_ALERTS) {
+        extra_answered(w);
+        return;
+    }
     if (r->err) {
         fail(w, r->err == HTTP_E_TIMEOUT   ? "No answer from the service"
                 : r->err == HTTP_E_TOO_BIG ? "The answer was too big"
@@ -457,12 +607,13 @@ static void answered(weather_t *w)
     }
     switch (w->step) {
     case STEP_MET:
+        snprintf(w->next_note, sizeof(w->next_note), "%s",
+                 weather_service() == WX_SVC_NWS ? "Outside the US: forecast from MET Norway" : "");
         if (r->status == 304) { /* unchanged: the copy stays, with the new expiry */
             w->expires = r->expires ? r->expires : now + 1800;
-            w->fetched = now;
-            w->state = WEATHER_DONE;
-            w->step = STEP_NONE;
-            cache_save(w);
+            w->next = w->f;
+            w->next.nalerts = 0; /* asked again */
+            then(w, STEP_MET);
             return;
         }
         if (r->status != 200 || !wx_parse_metno(r->body, r->len, &w->tz, now, &w->next)) {
@@ -470,9 +621,7 @@ static void answered(weather_t *w)
         }
         w->expires = r->expires ? r->expires : now + 1800;
         snprintf(w->last_modified, sizeof(w->last_modified), "%s", r->last_modified);
-        done(w, w->svc == WX_SVC_METNO && weather_service() == WX_SVC_NWS
-                    ? "Outside the US: forecast from MET Norway"
-                    : NULL);
+        then(w, STEP_MET);
         return;
     case STEP_NWS_POINTS: {
         char place[WX_PLACE];
@@ -481,8 +630,8 @@ static void answered(weather_t *w)
             start_service(w, WX_SVC_METNO);
             return;
         }
-        if (r->status != 200 ||
-            !wx_parse_nws_points(r->body, r->len, w->url, sizeof(w->url), place, sizeof(place))) {
+        if (r->status != 200 || !wx_parse_nws_points(r->body, r->len, w->url, w->hourly_url,
+                                                     (int)sizeof(w->url), place, sizeof(place))) {
             break;
         }
         snprintf(w->next.place, sizeof(w->next.place), "%s", place);
@@ -496,7 +645,7 @@ static void answered(weather_t *w)
             break;
         }
         snprintf(w->next.place, sizeof(w->next.place), "%s", place);
-        done(w, NULL);
+        then(w, STEP_NWS_FORECAST);
         return;
     }
     case STEP_OWM_NOW: {

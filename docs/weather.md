@@ -22,10 +22,10 @@ Weather...). The first time Weather opens it asks: MET Norway, US NWS, or More..
 
 | Service | Key | Covers | Requests | Data licence |
 |---|---|---|---|---|
-| **MET Norway** (`api.met.no`, Locationforecast 2.0 compact) | none | the world | one; ~40 KB, hourly then 6-hourly for ~9 days | NLOD 2.0 and CC BY 4.0: credit "Data from MET Norway" (shown under the forecast) |
-| **US National Weather Service** (`api.weather.gov`) | none | the US | `/points/LAT,LON` (the forecast office and the place's name), then its `/forecast` (12-hour periods, ~13 KB) | public domain |
+| **MET Norway** (`api.met.no`, Locationforecast 2.0 compact) | none | the world | one; ~40 KB, hourly then 6-hourly for ~9 days; in Norway also MetAlerts (`metalerts/2.0/current.json?lat&lon&lang=en`) | NLOD 2.0 and CC BY 4.0: credit "Data from MET Norway" (shown under the forecast) |
+| **US National Weather Service** (`api.weather.gov`) | none | the US | `/points/LAT,LON` (the forecast office and the place's name), its `/forecast` (12-hour periods, ~13 KB), its `/forecast/hourly` (156 hours, ~160 KB), `/alerts/active?point=LAT,LON` | public domain |
 | **OpenWeatherMap** (`api.openweathermap.org`, `/data/2.5/weather` + `/forecast`) | the user's | the world | two (now; 5 days in 3-hour steps) | ODbL, the user's own agreement with OpenWeather; credit "Weather data provided by OpenWeather" |
-| **Pirate Weather** (`api.pirateweather.net`, `/forecast/KEY/LAT,LON`) | the user's | the world | one (`exclude=minutely,hourly,alerts`) | the user's own agreement |
+| **Pirate Weather** (`api.pirateweather.net`, `/forecast/KEY/LAT,LON`) | the user's | the world | one (`exclude=minutely`: days, 48 hours, alerts) | the user's own agreement |
 
 - **A place outside the US with the NWS chosen:** `/points` answers 404, so the forecast
   is asked of MET Norway instead and the status line says "Outside the US: forecast from
@@ -51,6 +51,10 @@ Weather...). The first time Weather opens it asks: MET Norway, US NWS, or More..
   the new expiry). Coordinates are sent with 4 decimals at most.
 - Opening Weather asks for a new forecast when the one shown is older than 30 minutes (or
   MET Norway's has expired); otherwise only Refresh does.
+- **The hourly forecast and the alerts are extras:** asked after the forecast, and if
+  asking fails the forecast is shown without them. MetAlerts is asked only for a place in
+  Norway (`wx_in_norway`: its eastern border, generously, and Svalbard), as it covers
+  nothing else. OpenWeatherMap's 2.5 API has no alerts.
 
 ## Location
 
@@ -82,6 +86,23 @@ chosen, Weather asks for a city in Preferences.
   10:00 am"; and the service's credit line.
 - A forecast is shown only under its own place: after a failed request for another
   place the screen says "No forecast for NAME yet." with the error below.
+- **Alerts:** when one is in force (not yet ended), the status line shows it in reverse
+  ("Alert: Winter Storm Warning", "+1" for more; red for severe and extreme ones, yellow
+  for the rest, in color). Tapping it (or Forecast ▸ Weather Alerts) shows each one: its
+  name, until when, how severe, where, and its text (the description, then what to do;
+  the services' wrapped lines joined, up to 900 characters). The four most severe are
+  kept. NWS tests and cancellations are not shown. MET Norway names them "Snow, yellow
+  level"; their levels are mapped yellow ▸ moderate, orange ▸ severe, red ▸ extreme.
+- **Hours:** tapping a day (or Forecast ▸ Hourly Forecast, for today) shows its hours in
+  two columns: time, picture (moon at night), temperature, and the chance of rain (or MET
+  Norway's amount, as it gives no chances); `<` `>` go to the other days. The steps are
+  what the service gives: hourly (the NWS's 4 days, MET Norway's first ~2 days, Pirate
+  Weather's 48 hours), then MET Norway's 6-hour steps; OpenWeatherMap's are 3-hourly. The
+  note under them says so ("New York, 3-hour steps"). Up to 96 steps are kept.
+- **Indoors:** with the Environment Sensor module in, the status line also shows its
+  temperature and humidity ("Indoors 21° 45%"), read when Weather opens and every 30 s.
+  Only the temperature/humidity/pressure chips are used (`env_open_basic`): the CO2
+  sensor stays powered down (it draws ~15 mA measuring; Air uses it).
 
 The condition pictures (`wx_icons.c`) are drawn from circles and lines at any size: 44 px
 for now, 15–20 px in the list. The fonts have no degree sign, so a small ring is drawn
@@ -100,13 +121,17 @@ position).
 The last forecast is kept in **`PDA/.cache/weather.json`** (a cache, like `.index/`:
 safe to delete, rebuilt by the next forecast), so Weather shows it at once when opened
 offline. It holds the service, the place, when it was fetched, MET Norway's `Expires` and
-`Last-Modified`, and the forecast model; its fields are in `weather_cache_text()`.
+`Last-Modified`, and the forecast model (days, steps, alerts; `"v":2`, a `"v":1` copy is
+still read); its fields are in `weather_cache_text()`. An alert that has ended is not
+shown from it.
 
 ## Memory
 
-The service state and the 64 KB answer buffer are on the app heap (PSRAM) while Weather
-is open. TLS uses the shared mbedTLS pool (Mail, SSH). Static SRAM: about 2.1 KB (the
-place lists and the Preferences dialog). The HTTP client is `os/http.c`: GET only,
+The service state (~14 KB: the forecast shown and the one coming in) and the 256 KB
+answer buffer (the NWS's hourly forecast is ~160 KB) are on the app heap (PSRAM) while
+Weather is open; the card's copy is written from the answer buffer. TLS uses the shared
+mbedTLS pool (Mail, SSH). Static SRAM: about 2.7 KB (the place lists, the Preferences,
+hours and alert dialogs). The alert parsers use ~3.4 KB of the UI task's stack. The HTTP client is `os/http.c`: GET only,
 HTTPS only, `Connection: close`, Content-Length / chunked / until-close bodies, up to
 two redirects, a 30 s timeout.
 
@@ -117,14 +142,17 @@ format, with weather made up around the simulated clock: today's condition and h
 the script (`weather cond`, `weather temp`), the next days from a fixed sequence so every
 picture appears. The place's time zone is guessed from its longitude; the NWS covers a
 box around the US (not Canada); OpenWeatherMap and Pirate Weather accept the key
-`simkey` (`weather key owm|pirate KEY`). Script commands: `sim/README.md`.
+`simkey` (`weather key owm|pirate KEY`). `weather alert on` puts an alert at the place
+(the NWS and Pirate Weather in the US, MetAlerts in Norway). Script commands:
+`sim/README.md`.
 
 ## Not yet
 
-- Weather alerts (the NWS's `/alerts`, MET Norway's MetAlerts).
-- An hourly view (the services send it; the model keeps days only).
 - Checking in the background while Weather is closed (needs the background timer and RTC
-  wake of Phase 2).
-- The Air module's indoor readings beside the forecast.
+  wake of Phase 2), and so an alarm when a new alert comes.
+- A Norwegian city among the built-in ones: the cities are the time zones', and the list
+  has none in Norway (Europe/Oslo), so MetAlerts is reached only by the GPS for now.
+- Alerts for places MET Norway's users choose outside Norway (the NWS's would cover the
+  US for MET users too; not done, so a place's position goes only to the chosen service).
 - Typing any place: only the built-in cities and the GPS (a geocoding service would be
   another network service to decide).

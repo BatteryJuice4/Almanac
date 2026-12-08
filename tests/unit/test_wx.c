@@ -1,6 +1,6 @@
 /* test_wx.c — forecasts (os/wx.c): each service's answer in its documented shape (small
- * hand-written examples, not real downloads), condition codes, the addresses asked for,
- * and the values shown. */
+ * hand-written examples; the alert and hourly ones cut down from real answers of
+ * 2026-12-08), condition codes, the addresses asked for, and the values shown. */
 #include <stdio.h>
 #include <string.h>
 
@@ -86,6 +86,21 @@ static void test_metno(void)
     CHECK_EQ(f.days[2].precip, 35);
     CHECK_EQ(f.days[3].precip, WX_NONE);
     CHECK_EQ(f.days[0].pop, WX_NONE); /* MET Norway's compact form has no chances */
+    /* steps from the current hour: hourly ones, then 6-hourly; the last has no weather */
+    CHECK_EQ(f.nhours, 5);
+    CHECK(f.hours[0].time == D8 + 3 * 3600);
+    CHECK_EQ(f.hours[0].hours, 1);
+    CHECK_EQ(f.hours[0].cond, WX_CLEAR);
+    CHECK(f.hours[0].night);
+    CHECK_EQ(f.hours[0].temp, 59);
+    CHECK_EQ(f.hours[0].precip, 0);
+    CHECK_EQ(f.hours[1].cond, WX_RAIN);
+    CHECK_EQ(f.hours[1].precip, 12);
+    CHECK_EQ(f.hours[3].hours, 6);
+    CHECK_EQ(f.hours[3].cond, WX_SNOW);
+    CHECK_EQ(f.hours[3].precip, 25);
+    CHECK_EQ(f.hours[3].pop, WX_NONE);
+    CHECK_EQ(f.nalerts, 0);
 
     /* "now" later in the day picks the noon step */
     CHECK(wx_parse_metno(METNO, (int)strlen(METNO), &g_ny, D8 + 16 * 3600, &f));
@@ -130,17 +145,79 @@ static const char NWS[] =
     "\"shortForecast\":\"Chance Snow\"}"
     "]}}";
 
+static const char NWS_HOURLY[] =
+    "{\"type\":\"Feature\",\"properties\":{\"units\":\"us\",\"periods\":["
+    "{\"number\":1,\"name\":\"\",\"startTime\":\"2026-12-08T07:00:00-07:00\","
+    "\"endTime\":\"2026-12-08T08:00:00-07:00\",\"isDaytime\":true,\"temperature\":20,"
+    "\"temperatureUnit\":\"F\",\"temperatureTrend\":null,\"probabilityOfPrecipitation\":"
+    "{\"unitCode\":\"wmoUnit:percent\",\"value\":0},\"dewpoint\":{\"unitCode\":"
+    "\"wmoUnit:degC\",\"value\":-13.88888888888889},\"relativeHumidity\":{\"unitCode\":"
+    "\"wmoUnit:percent\",\"value\":56},\"windSpeed\":\"3 mph\",\"windDirection\":\"SW\","
+    "\"icon\":\"https://api.weather.gov/icons/land/day/skc?size=small\",\"shortForecast\":"
+    "\"Sunny\",\"detailedForecast\":\"\"},"
+    "{\"number\":2,\"startTime\":\"2026-12-08T18:00:00-07:00\",\"isDaytime\":false,"
+    "\"temperature\":18,\"temperatureUnit\":\"F\",\"probabilityOfPrecipitation\":{\"value\":40},"
+    "\"relativeHumidity\":{\"value\":70},"
+    "\"icon\":\"https://api.weather.gov/icons/land/night/snow,40?size=small\","
+    "\"shortForecast\":\"Chance Light Snow\"}"
+    "]}}";
+
+/* /alerts/active?point=: a severe and a minor one, a test message, one already over */
+static const char NWS_ALERTS[] =
+    "{\"@context\":[],\"type\":\"FeatureCollection\",\"features\":["
+    "{\"id\":\"a1\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
+    "\"areaDesc\":\"Coastal Waters From Cape Flattery To James Island 10 To 60 Nm; Waters From\","
+    "\"sent\":\"2026-12-08T06:47:00-08:00\",\"effective\":\"2026-12-08T06:47:00-08:00\","
+    "\"onset\":\"2026-12-08T16:00:00-08:00\",\"expires\":\"2026-12-08T15:00:00-08:00\","
+    "\"ends\":\"2026-12-09T04:00:00-08:00\",\"status\":\"Actual\",\"messageType\":\"Alert\","
+    "\"category\":\"Met\",\"severity\":\"Minor\",\"certainty\":\"Likely\",\"urgency\":"
+    "\"Expected\",\"event\":\"Small Craft Advisory\",\"headline\":\"Small Craft Advisory "
+    "issued\",\"description\":\"* WHAT...Southwest winds 15 to 25 kt and seas 13 to\\n18 ft.\\n"
+    "\\n* WHEN...From 4 PM this afternoon to 4 AM\\nPST Wednesday.\",\"instruction\":"
+    "\"Inexperienced mariners should avoid navigating in\\nhazardous conditions.\","
+    "\"parameters\":{\"NWSheadline\":[\"x\"]}}},"
+    "{\"id\":\"a2\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
+    "\"areaDesc\":\"Puget Sound\",\"onset\":\"2026-12-08T09:00:00-08:00\",\"ends\":null,"
+    "\"expires\":\"2026-12-08T16:00:00-08:00\",\"status\":\"Actual\",\"messageType\":"
+    "\"Update\",\"severity\":\"Severe\",\"event\":\"Gale Warning\",\"description\":"
+    "\"Gales.\",\"instruction\":null}},"
+    "{\"id\":\"a3\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
+    "\"status\":\"Test\",\"messageType\":\"Alert\",\"severity\":\"Extreme\",\"event\":"
+    "\"Test Message\",\"description\":\"x\"}},"
+    "{\"id\":\"a4\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
+    "\"status\":\"Actual\",\"messageType\":\"Alert\",\"severity\":\"Moderate\",\"event\":"
+    "\"Frost Advisory\",\"ends\":\"2026-12-08T08:00:00-08:00\",\"description\":\"x\"}}"
+    "],\"title\":\"Current watches, warnings, and advisories\",\"updated\":\"x\"}";
+
+static const char METALERTS[] =
+    "{\"features\":[{\"geometry\":{\"coordinates\":[[[5.57,62.07],[5.6,62.1],[5.57,62.07]]],"
+    "\"type\":\"Polygon\"},\"properties\":{\"altitude_above_sea_level\":0,"
+    "\"area\":\"Parts of Western Norway and Troendelag\",\"awarenessResponse\":\"Be aware\","
+    "\"awareness_level\":\"2; yellow; Moderate\",\"awareness_type\":\"3; Snow\","
+    "\"certainty\":\"Likely\",\"county\":[\"46\"],\"description\":\"25-35 cm of snow is "
+    "expected in 24 hours.\",\"event\":\"snow\",\"eventAwarenessName\":\"Snow\","
+    "\"eventEndingTime\":\"2026-12-10T20:00:00+00:00\",\"geographicDomain\":\"land\","
+    "\"id\":\"2.49.0.1.578.0.x\",\"instruction\":\"Locally difficult driving conditions: Allow "
+    "extra time for travel. \",\"resources\":[{\"description\":\"CAP file\",\"mimeType\":"
+    "\"application/xml\",\"uri\":\"https://api.met.no/x\"}],\"riskMatrixColor\":\"Yellow\","
+    "\"severity\":\"Moderate\",\"status\":\"Actual\",\"title\":\"Snow, yellow level, x\","
+    "\"triggerLevel\":\"x\",\"type\":\"Alert\"},\"type\":\"Feature\",\"when\":{\"interval\":"
+    "[\"2026-12-09T18:00:00+00:00\",\"2026-12-10T20:00:00+00:00\"]}}],"
+    "\"lang\":\"en\",\"lastChange\":\"2026-12-08T15:02:58+00:00\",\"type\":\"FeatureCollection\"}";
+
 static void test_nws(void)
 {
-    char url[160], place[40];
-    CHECK(wx_parse_nws_points(POINTS, (int)strlen(POINTS), url, sizeof(url), place, sizeof(place)));
+    char url[160], hourly[160], place[40];
+    CHECK(wx_parse_nws_points(POINTS, (int)strlen(POINTS), url, hourly, sizeof(url), place,
+                              sizeof(place)));
     CHECK(!strcmp(url, "https://api.weather.gov/gridpoints/OKX/33,42/forecast"));
+    CHECK(!strcmp(hourly, "https://api.weather.gov/gridpoints/OKX/33,42/forecast/hourly"));
     CHECK(!strcmp(place, "New York, NY"));
     /* outside the US: a problem document, no forecast address */
     static const char outside[] = "{\"correlationId\":\"x\",\"title\":\"Data Unavailable For "
                                   "Requested Point\",\"type\":\"https://api.weather.gov/problems/"
                                   "InvalidPoint\",\"status\":404}";
-    CHECK(!wx_parse_nws_points(outside, (int)strlen(outside), url, sizeof(url), place,
+    CHECK(!wx_parse_nws_points(outside, (int)strlen(outside), url, hourly, sizeof(url), place,
                                sizeof(place)));
 
     wx_forecast_t f;
@@ -163,6 +240,85 @@ static void test_nws(void)
     CHECK(!strcmp(f.days[1].text, "Rain Showers Likely"));
     CHECK_EQ(f.days[1].pop, 60);
     CHECK(!wx_parse_nws_forecast("{\"properties\":{\"periods\":[]}}", 30, &f));
+
+    /* the hourly forecast fills the steps, and the humidity the 12-hour one lacks */
+    CHECK(wx_parse_nws_forecast(NWS, (int)strlen(NWS), &f));
+    CHECK_EQ(f.humidity, WX_NONE);
+    CHECK(wx_parse_nws_hourly(NWS_HOURLY, (int)strlen(NWS_HOURLY), &f));
+    CHECK_EQ(f.humidity, 56);
+    CHECK_EQ(f.nhours, 2);
+    CHECK((long long)f.hours[0].time == (long long)(D8 + 14 * 3600)); /* 07:00 -07:00 */
+    CHECK_EQ(f.hours[0].temp, -67);                                   /* 20 F */
+    CHECK_EQ(f.hours[0].pop, 0);
+    CHECK_EQ(f.hours[0].cond, WX_CLEAR);
+    CHECK(!f.hours[0].night);
+    CHECK_EQ(f.hours[1].cond, WX_SNOW);
+    CHECK_EQ(f.hours[1].pop, 40);
+    CHECK(f.hours[1].night);
+    CHECK_EQ(f.ndays, 2); /* the days are left alone */
+}
+
+/* ---- Alerts ---- */
+
+static void test_alerts(void)
+{
+    wx_forecast_t f;
+    wx_clear(&f);
+    int64_t now = D8 + 18 * 3600;
+    CHECK(wx_parse_nws_alerts(NWS_ALERTS, (int)strlen(NWS_ALERTS), now, &f));
+    CHECK_EQ(f.nalerts, 2); /* the test message and the ended one are dropped */
+    CHECK(!strcmp(f.alerts[0].event, "Gale Warning")); /* the most severe first */
+    CHECK_EQ(f.alerts[0].severity, WX_SEV_SEVERE);
+    CHECK(!strcmp(f.alerts[1].event, "Small Craft Advisory"));
+    CHECK_EQ(f.alerts[1].severity, WX_SEV_MINOR);
+    CHECK((long long)f.alerts[1].onset == (long long)(D8 + 24 * 3600)); /* 16:00 -08:00 */
+    CHECK((long long)f.alerts[1].ends == (long long)(D8 + 36 * 3600));  /* 04:00 -08:00 */
+    CHECK(
+        !strcmp(f.alerts[1].area, "Coastal Waters From Cape Flattery To James Island 10 To 60 Nm"));
+    CHECK(!strcmp(f.alerts[1].text, "* WHAT...Southwest winds 15 to 25 kt and seas 13 to 18 ft.\n"
+                                    "* WHEN...From 4 PM this afternoon to 4 AM PST Wednesday.\n"
+                                    "Inexperienced mariners should avoid navigating in hazardous "
+                                    "conditions."));
+    CHECK(wx_parse_nws_alerts("{\"type\":\"FeatureCollection\",\"features\":[]}", 44, now, &f));
+    CHECK_EQ(f.nalerts, 0);
+    CHECK(!wx_parse_nws_alerts("{\"status\":400}", 14, now, &f));
+
+    CHECK(wx_parse_metalerts(METALERTS, (int)strlen(METALERTS), now, &f));
+    CHECK_EQ(f.nalerts, 1);
+    CHECK(!strcmp(f.alerts[0].event, "Snow, yellow level"));
+    CHECK_EQ(f.alerts[0].severity, WX_SEV_MODERATE);
+    CHECK(!strcmp(f.alerts[0].area, "Parts of Western Norway and Troendelag"));
+    CHECK((long long)f.alerts[0].onset == (long long)(D8 + 42 * 3600));
+    CHECK((long long)f.alerts[0].ends == (long long)(D8 + 68 * 3600));
+    CHECK(!strcmp(f.alerts[0].text, "25-35 cm of snow is expected in 24 hours.\nLocally difficult "
+                                    "driving conditions: Allow extra time for travel."));
+    CHECK(wx_parse_metalerts(METALERTS, (int)strlen(METALERTS), D8 + 70 * 3600, &f));
+    CHECK_EQ(f.nalerts, 0); /* over */
+
+    /* keeping the most severe, in order */
+    wx_clear(&f);
+    static const uint8_t sev[] = {WX_SEV_MINOR, WX_SEV_EXTREME, WX_SEV_MODERATE,
+                                  WX_SEV_MINOR, WX_SEV_SEVERE,  WX_SEV_MODERATE};
+    for (int i = 0; i < 6; i++) {
+        wx_alert_t a = {.severity = sev[i]};
+        snprintf(a.event, sizeof(a.event), "A%d", i);
+        wx_alert_add(&f, &a);
+    }
+    CHECK_EQ(f.nalerts, WX_ALERTS);
+    CHECK(!strcmp(f.alerts[0].event, "A1"));
+    CHECK(!strcmp(f.alerts[1].event, "A4"));
+    CHECK(!strcmp(f.alerts[2].event, "A2"));
+    CHECK(!strcmp(f.alerts[3].event, "A5")); /* the minor ones go */
+
+    /* the text: wrapped lines joined, paragraphs kept, cut to fit */
+    char t[40];
+    wx_alert_text(t, sizeof(t), "One two\nthree.\n\n\nFour.  ", "  Go\r\nhome.");
+    CHECK(!strcmp(t, "One two three.\nFour.\nGo home."));
+    wx_alert_text(t, 16, "A long description that does not fit", NULL);
+    CHECK(!strcmp(t, "A long descr..."));
+    wx_alert_text(t, sizeof(t), "", "Only this.");
+    CHECK(!strcmp(t, "Only this."));
+    CHECK(!strcmp(wx_severity_name(WX_SEV_SEVERE), "Severe"));
 }
 
 static const char OWM_NOW[] =
@@ -180,7 +336,7 @@ static const char OWM_FC[] =
     "{\"dt\":1796738400,\"main\":{\"temp\":9.1,\"temp_min\":9.1,\"temp_max\":9.6},"
     "\"weather\":[{\"id\":803}],\"pop\":0.4},"
     "{\"dt\":1796824800,\"main\":{\"temp\":3.2,\"temp_min\":2.0,\"temp_max\":3.2},"
-    "\"weather\":[{\"id\":601}],\"pop\":1,\"snow\":{\"3h\":4.0}}"
+    "\"weather\":[{\"id\":601}],\"sys\":{\"pod\":\"n\"},\"pop\":1,\"snow\":{\"3h\":4.0}}"
     "],\"city\":{\"id\":2643743,\"name\":\"London\",\"timezone\":0}}";
 
 static void test_owm(void)
@@ -206,6 +362,14 @@ static void test_owm(void)
     CHECK_EQ(f.days[1].cond, WX_SNOW);
     CHECK_EQ(f.days[1].pop, 100);
     CHECK_EQ(f.days[1].precip, 40);
+    CHECK_EQ(f.nhours, 3); /* 3-hour steps */
+    CHECK_EQ(f.hours[0].hours, 3);
+    CHECK_EQ(f.hours[0].temp, 78);
+    CHECK_EQ(f.hours[0].pop, 82);
+    CHECK_EQ(f.hours[0].precip, 23);
+    CHECK(!f.hours[0].night); /* 11:00 */
+    CHECK(f.hours[2].night);  /* "pod":"n" */
+    CHECK_EQ(f.hours[2].cond, WX_SNOW);
     CHECK(!wx_parse_owm_weather("{\"cod\":401,\"message\":\"Invalid API key.\"}", 41, &f));
 }
 
@@ -219,7 +383,15 @@ static const char PIRATE[] =
     "\"temperatureHigh\":8.1,\"temperatureLow\":3.0,\"precipProbability\":0.05},"
     "{\"time\":1796706000,\"summary\":\"Rain in the afternoon.\",\"icon\":\"rain\","
     "\"temperatureHigh\":10,\"temperatureLow\":-2.2,\"precipProbability\":0.7}"
-    "]},\"flags\":{\"units\":\"si\"}}";
+    "]},\"hourly\":{\"summary\":\"x\",\"data\":["
+    "{\"time\":1796698800,\"icon\":\"clear-night\",\"temperature\":5.4,"
+    "\"precipIntensity\":0,\"precipProbability\":0},"
+    "{\"time\":1796702400,\"icon\":\"rain\",\"temperature\":4.9,"
+    "\"precipIntensity\":1.26,\"precipProbability\":0.65}]},"
+    "\"alerts\":[{\"title\":\"Flood Watch\",\"regions\":[\"Kings\",\"Queens\"],"
+    "\"severity\":\"Watch\",\"time\":1796690000,\"expires\":1796790000,"
+    "\"description\":\"Heavy rain\\nis expected.\",\"uri\":\"https://alerts.weather.gov\"}],"
+    "\"flags\":{\"units\":\"si\"}}";
 
 static void test_pirate(void)
 {
@@ -238,6 +410,17 @@ static void test_pirate(void)
     CHECK_EQ(f.days[1].pop, 70);
     CHECK_EQ(f.days[1].cond, WX_RAIN);
     CHECK(!strcmp(f.days[1].text, "Rain in the afternoon."));
+    CHECK_EQ(f.nhours, 2);
+    CHECK(f.hours[0].night);
+    CHECK_EQ(f.hours[1].cond, WX_RAIN);
+    CHECK_EQ(f.hours[1].precip, 13);
+    CHECK_EQ(f.hours[1].pop, 65);
+    CHECK_EQ(f.nalerts, 1);
+    CHECK(!strcmp(f.alerts[0].event, "Flood Watch"));
+    CHECK(!strcmp(f.alerts[0].area, "Kings; Queens"));
+    CHECK_EQ(f.alerts[0].severity, WX_SEV_MODERATE);
+    CHECK(!strcmp(f.alerts[0].text, "Heavy rain is expected."));
+    CHECK(f.alerts[0].ends == 1796790000);
 }
 
 static void test_codes(void)
@@ -286,7 +469,20 @@ static void test_urls_and_text(void)
     CHECK(!wx_url_owm(false, 0, 0, "", u, sizeof(u)));
     CHECK(wx_url_pirate(407128, -740060, "KEY", u, sizeof(u)));
     CHECK(!strcmp(u, "https://api.pirateweather.net/forecast/KEY/40.7128,-74.0060?units=si&"
-                     "exclude=minutely,hourly,alerts"));
+                     "exclude=minutely"));
+    CHECK(wx_url_nws_alerts(407128, -740060, u, sizeof(u)));
+    CHECK(!strcmp(u, "https://api.weather.gov/alerts/active?point=40.7128,-74.0060"));
+    CHECK(wx_url_metalerts(599139, 107522, u, sizeof(u)));
+    CHECK(!strcmp(u, "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=59.9139&"
+                     "lon=10.7522&lang=en"));
+    CHECK(wx_in_norway(599139, 107522));  /* Oslo */
+    CHECK(wx_in_norway(782232, 156267));  /* Longyearbyen */
+    CHECK(!wx_in_norway(593293, 180686)); /* Stockholm */
+    CHECK(!wx_in_norway(515074, -1278));  /* London */
+    CHECK(wx_in_norway(696492, 189553));  /* Tromsø */
+    CHECK(wx_in_norway(586000, 63000));   /* Lindesnes, the south tip */
+    CHECK(!wx_in_norway(678558, 202253)); /* Kiruna, Sweden */
+    CHECK(!wx_in_norway(601699, 249384)); /* Helsinki */
     CHECK(!wx_url_metno(0, 0, u, 20));
 
     wx_temp_text(59, false, t, sizeof(t));
@@ -408,14 +604,57 @@ static void test_service(void)
     CHECK_EQ(w2.f.temp, g_w.f.temp);
     CHECK(!strcmp(w2.last_modified, g_w.last_modified));
     CHECK(w2.expires == g_w.expires);
+    CHECK(g_w.f.nhours > 40);
+    CHECK_EQ(w2.f.nhours, g_w.f.nhours);
+    CHECK(w2.f.hours[30].time == g_w.f.hours[30].time);
+    CHECK_EQ(w2.f.hours[30].temp, g_w.f.hours[30].temp);
+    CHECK_EQ(w2.f.hours[30].cond, g_w.f.hours[30].cond);
+    CHECK_EQ(w2.f.hours[30].night, g_w.f.hours[30].night);
+    CHECK_EQ(w2.f.hours[30].hours, g_w.f.hours[30].hours);
+    CHECK_EQ(g_w.f.nalerts, 0); /* London: no MetAlerts */
+    cmd("requests", "api.met.no", "4");
+
+    /* Norway: MET Norway's alerts too, kept on the card */
+    cmd("alert", "on", NULL);
+    weather_place_t oslo; /* no built-in Norwegian city: by GPS */
+    weather_place_at(59.9139, 10.7522, &oslo);
+    weather_refresh(&g_w, &oslo, false);
+    CHECK_EQ(pump(&g_w), WEATHER_DONE);
+    cmd("requests", "api.met.no", "6");
+    cmd("asked", "api.met.no",
+        "GET /weatherapi/metalerts/2.0/current.json?lat=59.9139&lon=10.7522");
+    CHECK_EQ(g_w.f.nalerts, 1);
+    CHECK(!strcmp(g_w.f.alerts[0].event, "Snow, yellow level"));
+    int idx[WX_ALERTS];
+    CHECK_EQ(weather_alerts_now(&g_w, g_fake_rtc, idx), 1);
+    CHECK_EQ(weather_alerts_now(&g_w, g_fake_rtc + 86400, idx), 0);
+    weather_init(&w2, g_buf, sizeof(g_buf));
+    CHECK_EQ(w2.f.nalerts, 1);
+    CHECK(!strcmp(w2.f.alerts[0].text, g_w.f.alerts[0].text));
+    CHECK(w2.f.alerts[0].ends == g_w.f.alerts[0].ends);
+    CHECK_EQ(w2.f.alerts[0].severity, WX_SEV_MODERATE);
+    cmd("alert", "off", NULL);
 
     /* NWS: points, then the forecast; °F by default */
     weather_set_service(WX_SVC_NWS);
     CHECK(weather_fahrenheit());
     cmd("reset-counts", NULL, NULL);
+    cmd("alert", "on", NULL);
     CHECK_EQ(get("America/New_York", false), WEATHER_DONE);
-    cmd("requests", "api.weather.gov", "2");
+    cmd("requests", "api.weather.gov", "4"); /* points, forecast, hourly, alerts */
+    cmd("asked", "api.weather.gov", "GET /alerts/active?point=40.7128,-74.0060");
     cmd("asked", "api.weather.gov", "Accept: application/geo+json");
+    CHECK_EQ(g_w.f.nhours, WX_HOURS);
+    CHECK_EQ(g_w.f.hours[0].cond, WX_RAIN);
+    CHECK_EQ(g_w.f.humidity, 85);
+    CHECK_EQ(g_w.f.nalerts, 1); /* the test message is not shown */
+    CHECK(!strcmp(g_w.f.alerts[0].event, "Winter Storm Warning"));
+    CHECK_EQ(g_w.f.alerts[0].severity, WX_SEV_SEVERE);
+    CHECK(!strncmp(g_w.f.alerts[0].text,
+                   "* WHAT...Heavy snow expected. Total snow accumulations "
+                   "of 8 to 12 inches.\n* WHERE...",
+                   80));
+    cmd("alert", "off", NULL);
     CHECK(g_w.from == WX_SVC_NWS && !g_w.note[0]);
     CHECK(!strcmp(g_w.f.place, "New York, NY"));
     CHECK(!strcmp(g_w.place.name, "New York")); /* a chosen city keeps its name */
@@ -423,7 +662,7 @@ static void test_service(void)
     CHECK_EQ(g_w.f.cond, WX_RAIN);
     /* outside the US: MET Norway, with a note */
     CHECK_EQ(get("Europe/Paris", false), WEATHER_DONE);
-    cmd("requests", "api.weather.gov", "3");
+    cmd("requests", "api.weather.gov", "5");
     cmd("requests", "api.met.no", "1");
     CHECK(g_w.from == WX_SVC_METNO);
     CHECK(!strcmp(g_w.note, "Outside the US: forecast from MET Norway"));
@@ -463,6 +702,14 @@ static void test_service(void)
     CHECK_EQ(g_w.f.ndays, WX_DAYS);
     CHECK_EQ(g_w.f.days[0].day, dt_days_from_civil(2026, 12, 9)); /* 00:00 Dec 9 in Tokyo */
     CHECK_EQ(g_w.f.days[2].cond, WX_CLOUDY);
+    CHECK_EQ(g_w.f.nhours, 48);
+    CHECK_EQ(g_w.f.nalerts, 0);
+
+    /* an extra that fails: the forecast without it */
+    weather_set_service(WX_SVC_NWS);
+    cmd("reset-counts", NULL, NULL);
+    CHECK_EQ(get("America/Chicago", false), WEATHER_DONE);
+    CHECK(g_w.f.nhours > 0);
 
     /* a service that is down */
     cmd("down", "on", NULL);
@@ -502,6 +749,7 @@ int main(int argc, char **argv)
     test_nws();
     test_owm();
     test_pirate();
+    test_alerts();
     test_codes();
     test_urls_and_text();
     test_cities();

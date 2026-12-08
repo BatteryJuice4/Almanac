@@ -3,7 +3,9 @@
 # servers (sim/weather_fake.c): the first-run question, no Wi-Fi, the NWS (points, then
 # the forecast), another city outside the US (MET Norway instead, with a note),
 # Preferences (OpenWeatherMap, a refused key, Celsius), the GPS module's position, and
-# Settings' way into the same Preferences.
+# Settings' way into the same Preferences. Also: an alert (the status line, its text), a
+# day's hours (hourly from the NWS, 3-hourly from OpenWeatherMap), and the indoor reading
+# from the Environment Sensor module.
 tz America/New_York
 settime 2026-12-08T10:00
 weather cond partly
@@ -17,21 +19,46 @@ check weather_nowifi_$THEME
 weather requests api.weather.gov 0
 wifi join HomeNet secret123
 wait 300                    # it asks by itself once Wi-Fi connects
-weather requests api.weather.gov 2
-weather asked api.weather.gov GET /gridpoints/SIM/407,740/forecast
+weather requests api.weather.gov 4  # points, forecast, hourly, alerts
+weather asked api.weather.gov GET /alerts/active?point=40.7128,-74.0060
 check weather_nws_$THEME
+
+# An alert: on the status line; tapping it shows what it says
+weather alert on
+tap 209 25                  # Refresh
+wait 300
+weather requests api.weather.gov 8
+check weather_alert_$THEME
+tap 100 220                 # the alert line
+wait 50
+check weather_alertinfo_$THEME
+tap 20 230                  # Done
+wait 50
+weather alert off
+
+# A day's hours
+tap 100 128                 # Wed 9
+wait 50
+check weather_hours_$THEME
+tap 226 26                  # > Thu 10
+wait 50
+check weather_hours_next_$THEME
+tap 20 230                  # Done
+wait 50
 
 tap 40 25                   # the place
 wait 50
 tap 40 89                   # Vancouver: outside the US
 wait 300
-weather requests api.weather.gov 3
+weather requests api.weather.gov 9
 weather requests api.met.no 1
 weather asked api.met.no lat=49.2827&lon=-123.1207
 check weather_vancouver_$THEME
 
 key menu
-tap 40 27                   # Preferences...
+tap 100 8                   # Options
+wait 50
+tap 110 27                  # Preferences...
 wait 50
 tap 140 30                  # Service
 wait 50
@@ -50,6 +77,11 @@ tap 209 25                  # Refresh
 wait 300
 weather requests api.openweathermap.org 3
 check weather_owm_$THEME
+tap 100 128                 # Wed 9: 3-hour steps
+wait 50
+check weather_hours_owm_$THEME
+tap 20 230                  # Done
+wait 50
 
 # The GPS module: its position, named by the service
 gps at 51.5008 -0.1274 12.4
@@ -70,3 +102,14 @@ wait 50
 check weather_settings_prefs_$THEME
 tap 60 228                  # Cancel
 wait 50
+
+# The Environment Sensor module: indoors, beside the update time
+env temp 21.5
+env humidity 45
+exp remove                  # the GPS module out
+wait 100
+exp insert env              # opens Air
+wait 500
+app weather
+wait 300
+check weather_indoor_$THEME

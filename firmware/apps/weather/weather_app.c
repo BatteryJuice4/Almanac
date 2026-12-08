@@ -9,6 +9,10 @@
  *
  * Opening asks for a new forecast if the one shown is older than half an hour (MET
  * Norway's is only asked again after it expires, as its terms ask); Refresh asks now.
+ *
+ * Tapping a day shows its hours; an alert in force shows on the status line, and tapping
+ * it shows what it says. With the Environment Sensor module in, the status line also
+ * shows the indoor temperature and humidity (read every 30 s; the CO2 sensor stays off).
  */
 #include "apps/weather/weather_app.h"
 
@@ -19,6 +23,7 @@
 #include "apps/weather/wx_icons.h"
 #include "hal.h"
 #include "os/dt.h"
+#include "os/envsense.h"
 #include "os/exp.h"
 #include "os/gps.h"
 #include "os/os.h"
@@ -32,20 +37,23 @@
 #include "pda.h"
 
 #define AUTO_REFRESH_S 1800
+#define ENV_EVERY_MS   30000
 #define NOW_Y          38
 #define NOW_H          64
 #define DAYS_Y         104
 #define ROW_H          16
 
 enum { ID_PLACE = 1, ID_REFRESH, ID_NOW, ID_DAYS, ID_STATUS };
-enum { CMD_PREFS = 1, CMD_ABOUT };
+enum { CMD_PREFS = 1, CMD_HOURS, CMD_ALERTS, CMD_ABOUT };
 
 static void now_draw(ui_widget_t *w);
 static void days_draw(ui_widget_t *w);
+static bool days_handle(ui_widget_t *w, const evt_t *e);
 static void status_draw(ui_widget_t *w);
+static bool status_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_now_g = {now_draw, NULL};
-static ui_gadget_t s_days_g = {days_draw, NULL};
-static ui_gadget_t s_status_g = {status_draw, NULL};
+static ui_gadget_t s_days_g = {days_draw, days_handle};
+static ui_gadget_t s_status_g = {status_draw, status_handle};
 
 /* The place popup: "Here (GPS)" when there is a fix, then every built-in city */
 #define PLACES_MAX 80
@@ -70,10 +78,12 @@ static ui_widget_t s_w[] = {
      UI_A_BOTTOM | UI_A_WIDE},
 };
 
+static const ui_menu_item_t s_fc_items[] = {{CMD_HOURS, "Hourly Forecast", 'H'},
+                                            {CMD_ALERTS, "Weather Alerts", 'W'}};
 static const ui_menu_item_t s_opt_items[] = {
     {CMD_PREFS, "Preferences...", 'R'}, {0, NULL, 0}, {CMD_ABOUT, "About Weather", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 3}};
-static const ui_menubar_t s_menubar = {s_menus, 1};
+static const ui_menu_t s_menus[] = {{"Forecast", s_fc_items, 2}, {"Options", s_opt_items, 3}};
+static const ui_menubar_t s_menubar = {s_menus, 2};
 
 static ui_form_t s_form = {
     .title = "Weather",
@@ -87,6 +97,11 @@ static weather_place_t s_place; /* shown / asked for */
 static bool s_picked;           /* the user chose the place in the popup */
 static bool s_have_place;
 static bool s_waiting_wifi; /* asked while Wi-Fi was down: ask when it connects */
+static int s_open_day = -1; /* a day row was tapped: its hours, once the form is done */
+static bool s_open_alert;   /* the alert line was tapped */
+static unsigned s_env_has;  /* the Environment Sensor module's chips (ENV_HAS_*), 0 none */
+static env_reading_t s_env; /* its latest reading */
+static uint64_t s_env_next; /* ms: the next reading */
 
 /* The forecast in hand is for the place shown (a failed request for another place keeps
  * the old one, but it is not shown under the new name). */
@@ -246,13 +261,66 @@ static void days_draw(ui_widget_t *w)
     }
 }
 
+static int alerts_now(int out[WX_ALERTS])
+{
+    return s_wx && same_shown() ? weather_alerts_now(s_wx, hal_rtc_get(), out) : 0;
+}
+
+/* "21° 45%" indoors, right-aligned at rx; returns where it starts (rx if nothing). */
+static int indoor_draw(int rx, int y, ui_color_t c)
+{
+    if (!(s_env.has & ENV_HAS_TEMP)) {
+        return rx;
+    }
+    char t[12], h[12] = "";
+    int16_t c10 = (int16_t)(s_env.temp_mc / 100);
+    wx_temp_text(c10, weather_fahrenheit(), t, sizeof(t));
+    if (s_env.has & ENV_HAS_HUMIDITY) {
+        snprintf(h, sizeof(h), " %ld%%", (long)((s_env.rh_mpct + 500) / 1000));
+    }
+    int hw = ui_text_width(&ui_font_small, h), tw = ui_text_width(&ui_font_small, t);
+    int x = rx - hw - 6 - tw;
+    int lx = x - ui_text_width(&ui_font_small, "Indoors ");
+    ui_text_draw(&ui_font_small, lx, y, "Indoors ", c);
+    ui_text_draw(&ui_font_small, x, y, t, c);
+    degree_mark(x + tw + 1, y + 2, 1, c);
+    ui_text_draw(&ui_font_small, x + tw + 6, y, h, c);
+    return lx - 6;
+}
+
 static void status_draw(ui_widget_t *w)
 {
     ui_rect_t r = w->r;
     ui_color_t c = fg();
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    int al[WX_ALERTS], nal = alerts_now(al);
+    int busy = s_wx && s_wx->state == WEATHER_BUSY;
+    if (nal > 0 && !busy) {
+        /* the alert, in reverse so it is seen */
+        const wx_alert_t *a = &s_wx->f.alerts[al[0]];
+        const char *line = a->event;
+        char more[8] = "";
+        if (nal > 1) {
+            snprintf(more, sizeof(more), " +%d", (nal - 1) % 10);
+        }
+        ui_color_t bg = ui_theme_is_color() && a->severity >= WX_SEV_SEVERE ? UI_RED
+                        : ui_theme_is_color()                               ? UI_YELLOW
+                                                                            : c;
+        ui_color_t tx = ui_theme_is_color() && a->severity < WX_SEV_SEVERE
+                            ? ui_role(UI_ROLE_TEXT)
+                            : ui_role(UI_ROLE_FORM_BG);
+        ui_fb_fill_rect(r.x + 2, r.y + 1, r.w - 4, 11, bg);
+        int ax = ui_text_draw(&ui_font_small, r.x + 5, r.y + 1, "Alert:", tx) + 4;
+        int mw = ui_text_width(&ui_font_small, more);
+        ui_text_draw_trunc(&ui_font_small, ax, r.y + 1, line, r.x + r.w - 9 - mw - ax, tx);
+        ui_text_draw(&ui_font_small, r.x + r.w - 5 - mw, r.y + 1, more, tx);
+        int cx = indoor_draw(r.x + r.w - 4, r.y + 13, c);
+        ui_text_draw_trunc(&ui_font_small, r.x + 4, r.y + 13, wx_service_credit(s_wx->from),
+                           cx - r.x - 8, c);
+        return;
+    }
     char line[96] = "";
-    if (s_wx && s_wx->state == WEATHER_BUSY) {
+    if (busy) {
         snprintf(line, sizeof(line), "Getting the forecast...");
     } else if (s_wx && s_wx->state == WEATHER_FAILED && s_wx->error[0]) {
         snprintf(line, sizeof(line), "%s", s_wx->error);
@@ -272,10 +340,357 @@ static void status_draw(ui_widget_t *w)
                      tm);
         }
     }
-    ui_text_draw_trunc(&ui_font_small, r.x + 4, r.y + 1, line, r.w - 8, c);
+    int lx = indoor_draw(r.x + r.w - 4, r.y + 1, c);
+    ui_text_draw_trunc(&ui_font_small, r.x + 4, r.y + 1, line, lx - r.x - 4, c);
     if (same_shown()) {
         ui_text_draw_trunc(&ui_font_small, r.x + 4, r.y + 12, wx_service_credit(s_wx->from),
                            r.w - 8, c);
+    }
+}
+
+/* A tap on a day: its hours (opened once the form has finished with the tap). */
+static bool days_handle(ui_widget_t *w, const evt_t *e)
+{
+    if (!same_shown() || (e->type != EVT_PEN_DOWN && e->type != EVT_PEN_UP)) {
+        return e->type == EVT_PEN_MOVE;
+    }
+    const wx_forecast_t *f = &s_wx->f;
+    ui_rect_t r = w->r;
+    int row_h = r.h / WX_DAYS > 26 ? 26 : r.h / WX_DAYS < ROW_H ? ROW_H : r.h / WX_DAYS;
+    int i = (e->pen.y - r.y) / row_h;
+    if (e->type == EVT_PEN_UP && i >= 0 && i < f->ndays && e->pen.y >= r.y &&
+        e->pen.y < r.y + r.h) {
+        s_open_day = i;
+    }
+    return true;
+}
+
+static bool status_handle(ui_widget_t *w, const evt_t *e)
+{
+    (void)w;
+    int al[WX_ALERTS];
+    if (alerts_now(al) == 0) {
+        return false;
+    }
+    if (e->type == EVT_PEN_UP && e->pen.y < w->r.y + 12) {
+        s_open_alert = true;
+    }
+    return e->type == EVT_PEN_DOWN || e->type == EVT_PEN_UP || e->type == EVT_PEN_MOVE;
+}
+
+/* ---- The hours of a day ------------------------------------------------------------- */
+
+static tz_rule_t s_hours_tz;
+static int32_t s_hours_day; /* the local day shown */
+static char s_hours_title[40];
+
+static void hour_text(int64_t utc, char *out, int cap)
+{
+    int64_t l = tz_rule_local(&s_hours_tz, utc);
+    int h = (int)(((l % 86400) + 86400) % 86400 / 3600);
+    snprintf(out, (size_t)cap, "%d %s", h % 12 == 0 ? 12 : h % 12, h < 12 ? "am" : "pm");
+}
+
+/* The steps of the day shown: first index and count. */
+static int hours_of_day(int *first)
+{
+    const wx_forecast_t *f = &s_wx->f;
+    int n = 0;
+    *first = -1;
+    int64_t now = hal_rtc_get();
+    for (int i = 0; i < f->nhours; i++) {
+        const wx_hour_t *h = &f->hours[i];
+        if (h->time + h->hours * 3600 <= now) {
+            continue; /* over */
+        }
+        if (dt_day_of(tz_rule_local(&s_hours_tz, h->time)) == s_hours_day) {
+            if (*first < 0) {
+                *first = i;
+            }
+            n++;
+        }
+    }
+    return n;
+}
+
+static void hours_draw(ui_widget_t *w)
+{
+    ui_rect_t r = w->r;
+    ui_color_t c = fg();
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    int first, n = hours_of_day(&first);
+    if (n == 0) {
+        ui_draw_text_centered(&ui_font_std, r, "No hourly forecast for this day.", c);
+        return;
+    }
+    int rows = (n + 1) / 2;
+    int row_h = r.h / rows > 20 ? 20 : r.h / rows;
+    if (row_h < 13) {
+        row_h = 13;
+        rows = r.h / row_h;
+    }
+    int col_w = r.w / 2, icon = row_h - 2 > 18 ? 18 : row_h - 2;
+    const wx_forecast_t *f = &s_wx->f;
+    for (int k = 0; k < n && k < rows * 2; k++) {
+        const wx_hour_t *h = &f->hours[first + k];
+        int x = r.x + (k / rows) * col_w, y = r.y + (k % rows) * row_h;
+        int ty = y + (row_h - 12) / 2;
+        char t[12];
+        hour_text(h->time, t, sizeof(t));
+        ui_text_draw(&ui_font_std, x + 4 + 36 - ui_text_width(&ui_font_std, t), ty, t, c);
+        wx_icon_draw((wx_cond_t)h->cond, h->night, x + 44, y + (row_h - icon) / 2, icon, false);
+        temp_draw(&ui_font_bold, x + 48 + icon, ty, h->temp, c);
+        char extra[12] = "";
+        if (h->pop != WX_NONE && h->pop >= 10) {
+            snprintf(extra, sizeof(extra), "%d%%", h->pop);
+        } else if (h->pop == WX_NONE && h->precip != WX_NONE && h->precip > 0) {
+            snprintf(extra, sizeof(extra), "%d.%dmm", h->precip / 10, h->precip % 10);
+        }
+        ui_text_draw(&ui_font_small, x + col_w - 4 - ui_text_width(&ui_font_small, extra), ty + 2,
+                     extra, ui_theme_is_color() ? UI_BLUE : c);
+        if (k % rows + 1 < rows && k + 1 < n) {
+            ui_draw_dotted_hline(x + 4, y + row_h - 1, col_w - 8, ui_role(UI_ROLE_FRAME));
+        }
+    }
+    if (n > rows) {
+        ui_fb_vline(r.x + col_w, r.y, rows * row_h, ui_role(UI_ROLE_FRAME));
+    }
+}
+
+static char s_hours_note[64];
+
+/* The title, and the note under the list: the place, and the steps' length if not 1 h. */
+static void hours_title(void)
+{
+    int first, n = hours_of_day(&first), step = 1;
+    for (int k = 0; k < n; k++) {
+        int hh = s_wx->f.hours[first + k].hours;
+        step = hh > step ? hh : step;
+    }
+    if (step > 1) {
+        snprintf(s_hours_note, sizeof(s_hours_note), "%.40s, %d-hour steps", s_place_text, step);
+    } else {
+        snprintf(s_hours_note, sizeof(s_hours_note), "%.40s", s_place_text);
+    }
+    int y, m, d;
+    dt_civil_from_days(s_hours_day, &y, &m, &d);
+    snprintf(s_hours_title, sizeof(s_hours_title), "%s, %s %d", dt_wday_short[dt_weekday(y, m, d)],
+             dt_month_short[m - 1], d);
+}
+
+enum { H_TITLE = 1, H_PREV, H_NEXT, H_LIST, H_DONE, H_NOTE };
+
+/* The hours of the forecast's day `i`; < and > go to the other days that have hours. */
+static void hours_dialog(int i)
+{
+    static ui_gadget_t list_g = {hours_draw, NULL};
+    static ui_widget_t w[] = {
+        {H_PREV, UI_BUTTON, 0, {4, 18, 18, 16}, "<", NULL, 0, NULL},
+        {H_TITLE,
+         UI_LABEL,
+         UI_F_CENTER,
+         {24, 19, 192, 14},
+         s_hours_title,
+         &ui_font_bold,
+         0,
+         NULL,
+         UI_A_WIDE},
+        {H_NEXT, UI_BUTTON, 0, {218, 18, 18, 16}, ">", NULL, 0, NULL, UI_A_RIGHT},
+        {H_LIST, UI_GADGET, 0, {0, 38, 240, 178}, NULL, NULL, 0, &list_g, UI_A_FILL},
+        {H_DONE, UI_BUTTON, 0, {6, 222, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+        {H_NOTE,
+         UI_LABEL,
+         UI_F_RIGHT,
+         {52, 224, 184, 12},
+         s_hours_note,
+         &ui_font_small,
+         0,
+         NULL,
+         UI_A_BOTTOM | UI_A_WIDE},
+    };
+    static ui_form_t f = {.title = "Hourly Forecast", .widgets = w, .count = 6};
+    if (!same_shown() || i < 0 || i >= s_wx->f.ndays) {
+        return;
+    }
+    weather_place_tz(&s_wx->place, &s_hours_tz);
+    int32_t first_day = s_wx->f.days[0].day, last_day = s_wx->f.days[s_wx->f.ndays - 1].day;
+    s_hours_day = s_wx->f.days[i].day;
+    hours_title();
+    f.track = -1;
+    f.focus = -1;
+    ui_form_draw(&f);
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&f);
+            continue;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        int step = 0;
+        if (e.type == EVT_CTL_SELECT && (e.ctl.id == H_PREV || e.ctl.id == H_NEXT)) {
+            step = e.ctl.id == H_PREV ? -1 : 1;
+        } else if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
+            step = e.key.code == KEY_UP ? -1 : 1;
+        } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == H_DONE) ||
+                   (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+            break;
+        }
+        if (step && s_hours_day + step >= first_day && s_hours_day + step <= last_day) {
+            s_hours_day += step;
+            hours_title();
+            ui_form_draw_widget(&f, H_TITLE);
+            ui_form_draw_widget(&f, H_LIST);
+            ui_form_draw_widget(&f, H_NOTE);
+        }
+    }
+    evt_post_simple(EVT_REDRAW);
+}
+
+/* ---- Alerts ---------------------------------------------------------------------------- */
+
+enum { A_HEAD = 1, A_TEXT, A_SCROLL, A_DONE, A_NEXT };
+
+static int s_alert_i;
+static int s_alert_n;
+
+static void alert_head_draw(ui_widget_t *w)
+{
+    ui_rect_t r = w->r;
+    ui_color_t c = fg();
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    const wx_alert_t *a = &s_wx->f.alerts[s_alert_i];
+    ui_text_draw_trunc(&ui_font_bold, r.x + 4, r.y + 1, a->event, r.w - 8, c);
+    char line[80] = "";
+    if (a->ends) {
+        dt_t t;
+        int64_t l = tz_rule_local(&s_hours_tz, a->ends);
+        dt_from_secs(l, &t);
+        char tm[16];
+        dt_format_time(t.hour, t.min, tm, sizeof(tm));
+        snprintf(line, sizeof(line), "Until %s %d, %s",
+                 dt_wday_short[dt_weekday(t.year, t.month, t.day)], t.day, tm);
+    }
+    if (a->severity != WX_SEV_UNKNOWN) {
+        size_t l = strlen(line);
+        snprintf(line + l, sizeof(line) - l, "%s%s", l ? " - " : "",
+                 wx_severity_name((wx_severity_t)a->severity));
+    }
+    if (s_alert_n > 1) {
+        size_t l = strlen(line);
+        snprintf(line + l, sizeof(line) - l, "%s(%d of %d)", l ? "  " : "", s_alert_i + 1,
+                 s_alert_n);
+    }
+    ui_text_draw_trunc(&ui_font_small, r.x + 4, r.y + 16, line, r.w - 8, c);
+    ui_text_draw_trunc(&ui_font_small, r.x + 4, r.y + 27, a->area, r.w - 8, c);
+    ui_fb_hline(r.x + 4, r.y + r.h - 1, r.w - 8, ui_role(UI_ROLE_FRAME));
+}
+
+static void alerts_dialog(void)
+{
+    static ui_gadget_t head_g = {alert_head_draw, NULL};
+    static ui_scroll_t scroll;
+    static ui_field_t field = {NULL, WX_ALERT_TEXT, 0, 0, 0, true, false, A_SCROLL};
+    static ui_widget_t w[] = {
+        {A_HEAD, UI_GADGET, 0, {0, 16, 240, 40}, NULL, NULL, 0, &head_g, UI_A_WIDE},
+        {A_TEXT, UI_FIELD, 0, {4, 60, 224, 156}, NULL, NULL, 0, &field, UI_A_FILL},
+        {A_SCROLL, UI_SCROLL, 0, {230, 60, 8, 156}, NULL, NULL, 0, &scroll, UI_A_RIGHT | UI_A_TALL},
+        {A_DONE, UI_BUTTON, 0, {6, 222, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+        {A_NEXT, UI_BUTTON, 0, {52, 222, 40, 16}, "Next", NULL, 0, NULL, UI_A_BOTTOM},
+    };
+    static ui_form_t f = {.title = "Weather Alert", .widgets = w, .count = 5};
+    int al[WX_ALERTS];
+    s_alert_n = alerts_now(al);
+    if (s_alert_n == 0) {
+        ui_alert(UI_ALERT_INFO, "Weather Alerts",
+                 s_wx && s_wx->from == WX_SVC_OWM
+                     ? "No alerts in force. OpenWeatherMap does not send alerts."
+                     : "No alerts in force for this place.",
+                 "OK");
+        return;
+    }
+    weather_place_tz(&s_wx->place, &s_hours_tz);
+    int k = 0;
+    for (;;) {
+        s_alert_i = al[k];
+        field.buf = s_wx->f.alerts[s_alert_i].text;
+        field.len = (uint16_t)strlen(field.buf);
+        field.cursor = 0;
+        field.top = 0;
+        ui_form_show(&f, A_NEXT, s_alert_n > 1);
+        f.track = -1;
+        f.focus = -1;
+        ui_form_draw(&f);
+        ui_form_sync_scrollbars(&f);
+        ui_form_draw_widget(&f, A_SCROLL);
+        bool next = false, quit = false;
+        evt_t e;
+        while (!next && !quit && ui_modal_get(&e, -1)) {
+            if (e.type == EVT_REDRAW) {
+                ui_form_draw(&f);
+                continue;
+            }
+            if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
+                ui_widget_t *tw = ui_form_get(&f, A_TEXT);
+                int page = tw->r.h / ui_font_std.line_height - 1, lines = ui_field_line_count(tw);
+                int top = field.top + (e.key.code == KEY_UP ? -page : page);
+                int most = lines - page - 1;
+                top = top > most ? most : top;
+                field.top = (uint16_t)(top < 0 ? 0 : top);
+                ui_form_draw_widget(&f, A_TEXT);
+                ui_form_sync_scrollbars(&f);
+                ui_form_draw_widget(&f, A_SCROLL);
+                continue;
+            }
+            if (ui_form_handle(&f, &e)) {
+                continue;
+            }
+            if (e.type == EVT_CTL_SELECT && e.ctl.id == A_NEXT) {
+                next = true;
+            } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == A_DONE) ||
+                       (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+                quit = true;
+            }
+        }
+        if (!next) {
+            break;
+        }
+        k = (k + 1) % s_alert_n;
+    }
+    evt_post_simple(EVT_REDRAW);
+}
+
+/* ---- The indoor reading ----------------------------------------------------------------- */
+
+static void env_sample(void)
+{
+    env_reading_t r;
+    if (s_env_has && env_read(&r)) {
+        s_env = r;
+    }
+    s_env_next = hal_time_ms() + ENV_EVERY_MS;
+}
+
+static void env_changed(void)
+{
+    s_env_has = env_module_present() ? env_open_basic() & ENV_HAS_TEMP : 0;
+    memset(&s_env, 0, sizeof(s_env));
+    if (s_env_has) {
+        env_sample();
+    }
+}
+
+/* The next EVT_NIL: soon while asking, at the next indoor reading otherwise. */
+static void schedule(void)
+{
+    if (s_wx && s_wx->state == WEATHER_BUSY) {
+        os_set_timeout(250);
+    } else if (s_env_has) {
+        uint64_t now = hal_time_ms();
+        os_set_timeout(s_env_next > now ? (int32_t)(s_env_next - now) : 0);
+    } else {
+        os_set_timeout(-1);
     }
 }
 
@@ -371,9 +786,7 @@ static void refresh(bool force)
     weather_refresh(s_wx, &s_place, force);
     s_waiting_wifi = s_wx->state == WEATHER_FAILED && hal_wifi_state() != HAL_WIFI_CONNECTED;
     redraw_data();
-    if (s_wx->state == WEATHER_BUSY) {
-        os_set_timeout(250);
-    }
+    schedule();
 }
 
 static void refresh_if_old(void)
@@ -567,6 +980,9 @@ static void wapp_start(void)
     weather_init(s_wx, buf, WEATHER_BUF);
     s_picked = false;
     s_waiting_wifi = false;
+    s_open_day = -1;
+    s_open_alert = false;
+    env_changed();
     if (gps_present() && weather_use_gps()) {
         gps_want(true);
     }
@@ -580,6 +996,7 @@ static void wapp_start(void)
         ui_form_draw(&s_form);
     }
     refresh_if_old();
+    schedule();
 }
 
 static void wapp_stop(void)
@@ -588,12 +1005,35 @@ static void wapp_stop(void)
         weather_cancel(s_wx);
     }
     gps_want(false);
+    if (s_env_has) {
+        env_close();
+        s_env_has = 0;
+    }
     s_wx = NULL;
 }
 
 static bool wapp_net(const evt_t *e);
 
+static void wapp_event(const evt_t *e);
+
 static void wapp_handle(const evt_t *e)
+{
+    wapp_event(e);
+    if (s_wx && e->type != EVT_APP_STOP) {
+        if (s_open_day >= 0) {
+            int d = s_open_day;
+            s_open_day = -1;
+            hours_dialog(d);
+        }
+        if (s_open_alert) {
+            s_open_alert = false;
+            alerts_dialog();
+        }
+        schedule();
+    }
+}
+
+static void wapp_event(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {
         ui_form_draw(&s_form);
@@ -622,6 +1062,10 @@ static void wapp_handle(const evt_t *e)
         } else if (e->ctl.id == EXP_EV_READY && gps_present() && weather_use_gps()) {
             gps_want(true);
         }
+        if (e->ctl.id == EXP_EV_READY || e->ctl.id == EXP_EV_REMOVED) {
+            env_changed();
+            ui_form_draw_widget(&s_form, ID_STATUS);
+        }
         return;
     }
     if (ui_form_handle(&s_form, e)) {
@@ -633,9 +1077,11 @@ static void wapp_handle(const evt_t *e)
             weather_tick(s_wx);
             if (s_wx->state != WEATHER_BUSY) {
                 redraw_data();
-            } else {
-                os_set_timeout(250);
             }
+        }
+        if (s_env_has && hal_time_ms() >= s_env_next) {
+            env_sample();
+            ui_form_draw_widget(&s_form, ID_STATUS);
         }
         break;
     case EVT_CTL_SELECT:
@@ -669,11 +1115,22 @@ static void wapp_handle(const evt_t *e)
                 ui_form_draw(&s_form);
                 refresh(false);
             }
+        } else if (e->ctl.id == CMD_HOURS) {
+            int today = 0;
+            if (same_shown()) {
+                int32_t now_day = dt_day_of(tz_now());
+                for (int i = 0; i < s_wx->f.ndays; i++) {
+                    today = s_wx->f.days[i].day == now_day ? i : today;
+                }
+            }
+            hours_dialog(today);
+        } else if (e->ctl.id == CMD_ALERTS) {
+            alerts_dialog();
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Weather",
                      "Forecasts over Wi-Fi from MET Norway (CC BY 4.0), the US National Weather "
-                     "Service, OpenWeatherMap or Pirate Weather. The last forecast is kept on the "
-                     "card.",
+                     "Service, OpenWeatherMap or Pirate Weather. Tap a day for its hours. The "
+                     "last forecast is kept on the card.",
                      "OK");
         }
         break;

@@ -9,6 +9,8 @@
  *
  * Scripts: `weather fake on|off`, `weather key OWM|PIRATE KEY` (the key the service
  * accepts), `weather cond NAME`, `weather temp C`, `weather down on|off` (503 for all),
+ * `weather alert on|off` (a winter storm warning in the US, a yellow snow warning in
+ * Norway, from the NWS, MetAlerts and Pirate Weather),
  * `weather requests HOST N`, `weather asked HOST TEXT...` (the last request to HOST holds
  * TEXT), `weather reset-counts`.
  */
@@ -75,7 +77,7 @@ typedef struct {
 } fconn_t;
 
 static fconn_t s_c[4];
-static bool s_on = true, s_down;
+static bool s_on = true, s_down, s_alert;
 static int s_cond = C_PARTLY, s_temp = 8; /* °C, today's high */
 static char s_key[H_COUNT][48] = {"", "", "simkey", "simkey"};
 static int s_count[H_COUNT];
@@ -88,6 +90,7 @@ void weather_fake_reset(void)
     memset(s_c, 0, sizeof(s_c));
     s_on = true;
     s_down = false;
+    s_alert = false;
     s_cond = C_PARTLY;
     s_temp = 8;
     strcpy(s_key[H_OWM], "simkey");
@@ -394,6 +397,90 @@ static void nws_forecast(int h, double lat, double lon)
     finish(h, 200, "application/geo+json", NULL);
 }
 
+/* The hourly forecast: 156 hours, as the NWS gives. */
+static void nws_hourly(int h, double lat, double lon)
+{
+    place_t p;
+    place_of(lat, lon, &p);
+    s_rn = 0;
+    body_begin();
+    put("{\"properties\":{\"units\":\"us\",\"periods\":[");
+    int64_t h0 = p.now - p.now % 3600;
+    for (int i = 0; i < 156; i++) {
+        int64_t t = h0 + i * 3600;
+        int d, hr;
+        local_of(&p, t, &d, &hr);
+        int c = cond_of(d);
+        bool day = hr >= 6 && hr < 18;
+        char st[40];
+        iso(t, p.off, st, sizeof(st));
+        int pop = c == C_RAIN || c == C_HEAVY ? 70 : c == C_SNOW ? 50 : c == C_SHOWERS ? 30 : 0;
+        put("%s{\"number\":%d,\"startTime\":\"%s\",\"isDaytime\":%s,\"temperature\":%d,"
+            "\"temperatureUnit\":\"F\",\"probabilityOfPrecipitation\":{\"value\":%d},"
+            "\"relativeHumidity\":{\"value\":%d},\"icon\":\"https://api.weather.gov/icons/land/"
+            "%s/%s?size=small\",\"shortForecast\":\"%s\"}",
+            i ? "," : "", i + 1, st, day ? "true" : "false",
+            (int)lround(temp_at(d, hr) * 9 / 5 + 32), pop, 60 + (c == C_RAIN) * 25,
+            day ? "day" : "night", NWS_ICON[c], NWS_TEXT[c]);
+    }
+    put("]}}");
+    finish(h, 200, "application/geo+json", NULL);
+}
+
+static void nws_alerts(int h, double lat, double lon)
+{
+    place_t p;
+    place_of(lat, lon, &p);
+    s_rn = 0;
+    body_begin();
+    put("{\"type\":\"FeatureCollection\",\"features\":[");
+    if (s_alert) {
+        char on[40], en[40];
+        iso(p.now - 3600, p.off, on, sizeof(on));
+        iso(p.now + 30 * 3600, p.off, en, sizeof(en));
+        put("{\"id\":\"sim\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
+            "\"areaDesc\":\"%s Metro\",\"onset\":\"%s\",\"ends\":\"%s\",\"expires\":\"%s\","
+            "\"status\":\"Actual\",\"messageType\":\"Alert\",\"severity\":\"Severe\","
+            "\"event\":\"Winter Storm Warning\",\"headline\":\"Winter Storm Warning issued\","
+            "\"description\":\"* WHAT...Heavy snow expected. Total snow accumulations of\\n8 to "
+            "12 inches.\\n\\n* WHERE...%s Metro.\\n\\n* WHEN...Until 6 PM tomorrow.\\n\\n"
+            "* IMPACTS...Travel could be very difficult.\","
+            "\"instruction\":\"If you must travel, keep an extra flashlight, food, and\\nwater "
+            "in your vehicle in case of an emergency.\"}},",
+            nearest(lat, lon), on, en, en, nearest(lat, lon));
+        put("{\"id\":\"sim2\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
+            "\"areaDesc\":\"x\",\"status\":\"Test\",\"messageType\":\"Alert\",\"severity\":"
+            "\"Minor\",\"event\":\"Test Message\",\"description\":\"x\",\"instruction\":null}}");
+    }
+    put("],\"title\":\"Current watches, warnings, and advisories\"}");
+    finish(h, 200, "application/geo+json", NULL);
+}
+
+static void metalerts(int h, double lat, double lon)
+{
+    place_t p;
+    place_of(lat, lon, &p);
+    s_rn = 0;
+    body_begin();
+    put("{\"features\":[");
+    if (s_alert) {
+        char on[32], en[32];
+        iso_z(p.now - 3600, on, sizeof(on));
+        iso_z(p.now + 20 * 3600, en, sizeof(en));
+        put("{\"geometry\":{\"coordinates\":[[[%.4f,%.4f]]],\"type\":\"Polygon\"},"
+            "\"properties\":{\"area\":\"Parts of Eastern Norway\",\"awareness_level\":\"2; "
+            "yellow; Moderate\",\"awareness_type\":\"3; Snow\",\"certainty\":\"Likely\","
+            "\"description\":\"20-30 cm of snow is expected in 24 hours.\",\"event\":\"snow\","
+            "\"eventAwarenessName\":\"Snow\",\"eventEndingTime\":\"%s\",\"geographicDomain\":"
+            "\"land\",\"instruction\":\"Allow extra time for travel and driving. \","
+            "\"severity\":\"Moderate\",\"status\":\"Actual\",\"title\":\"Snow, yellow level\","
+            "\"type\":\"Alert\"},\"type\":\"Feature\",\"when\":{\"interval\":[\"%s\",\"%s\"]}}",
+            lon, lat, en, on, en);
+    }
+    put("],\"lang\":\"en\",\"lastChange\":\"x\",\"type\":\"FeatureCollection\"}");
+    finish(h, 200, "application/json", NULL);
+}
+
 static bool key_ok(int host, const char *given)
 {
     return s_key[host][0] && !strcmp(given, s_key[host]);
@@ -439,8 +526,9 @@ static void owm(int h, bool forecast, const place_t *p)
         int c = cond_of(d);
         double tc = temp_at(d, hr);
         put("%s{\"dt\":%lld,\"main\":{\"temp\":%.2f,\"temp_min\":%.2f,\"temp_max\":%.2f},"
-            "\"weather\":[{\"id\":%d}],\"pop\":%.2f%s}",
+            "\"weather\":[{\"id\":%d}],\"sys\":{\"pod\":\"%s\"},\"pop\":%.2f%s}",
             i ? "," : "", (long long)t, tc, tc - 0.5, tc + 0.5, OWM_ID[c],
+            hr >= 6 && hr < 18 ? "d" : "n",
             c == C_RAIN || c == C_HEAVY        ? 0.8
             : c == C_SHOWERS || c == C_THUNDER ? 0.5
                                                : 0.0,
@@ -471,7 +559,31 @@ static void pirate(int h, const place_t *p)
             d ? "," : "", (long long)(p->today0 + d * 86400), NWS_TEXT[c], PIRATE_ICON[c],
             temp_at(d, 15), temp_at(d + 1, 3), c == C_RAIN ? 0.8 : 0.1);
     }
-    put("]},\"flags\":{\"units\":\"si\"}}");
+    put("]},\"hourly\":{\"summary\":\"x\",\"icon\":\"x\",\"data\":[");
+    int64_t h0 = p->now - p->now % 3600;
+    for (int i = 0; i < 48; i++) {
+        int d, hr;
+        local_of(p, h0 + i * 3600, &d, &hr);
+        int c = cond_of(d);
+        bool night = hr < 6 || hr >= 18;
+        const char *icon = !night          ? PIRATE_ICON[c]
+                           : c == C_CLEAR  ? "clear-night"
+                           : c == C_PARTLY ? "partly-cloudy-night"
+                                           : PIRATE_ICON[c];
+        put("%s{\"time\":%lld,\"summary\":\"x\",\"icon\":\"%s\",\"temperature\":%.2f,"
+            "\"precipIntensity\":%.2f,\"precipProbability\":%.2f}",
+            i ? "," : "", (long long)(h0 + i * 3600), icon, temp_at(d, hr), c == C_RAIN ? 0.8 : 0.0,
+            c == C_RAIN ? 0.7 : 0.05);
+    }
+    put("]},\"alerts\":[");
+    if (s_alert && in_us(p->lat, p->lon)) {
+        put("{\"title\":\"Winter Storm Warning\",\"regions\":[\"%s\"],\"severity\":\"Warning\","
+            "\"time\":%lld,\"expires\":%lld,\"description\":\"* WHAT...Heavy snow. Total "
+            "snow\\naccumulations of 8 to 12 inches.\\n\\n* WHEN...Until 6 PM tomorrow.\","
+            "\"uri\":\"https://alerts.weather.gov\"}",
+            nearest(p->lat, p->lon), (long long)(p->now - 3600), (long long)(p->now + 30 * 3600));
+    }
+    put("],\"flags\":{\"units\":\"si\"}}");
     finish(h, 200, "application/json", NULL);
 }
 
@@ -511,6 +623,10 @@ static void answer(fconn_t *c)
         if (!coords(path, &lat, &lon)) {
             break;
         }
+        if (strstr(path, "/metalerts/")) {
+            metalerts(c->h, lat, lon);
+            return;
+        }
         place_of(lat, lon, &p);
         met(c->h, &p, ims[0] ? ims : NULL);
         return;
@@ -523,9 +639,17 @@ static void answer(fconn_t *c)
         if (!strncmp(path, "/gridpoints/SIM/", 16)) {
             int gx, gy;
             if (sscanf(path + 16, "%d,%d", &gx, &gy) == 2) {
-                nws_forecast(c->h, gx / 10.0, -gy / 10.0);
+                if (strstr(path, "/forecast/hourly")) {
+                    nws_hourly(c->h, gx / 10.0, -gy / 10.0);
+                } else {
+                    nws_forecast(c->h, gx / 10.0, -gy / 10.0);
+                }
                 return;
             }
+        }
+        if (!strncmp(path, "/alerts/active?point=", 21) && coords(path + 21, &lat, &lon)) {
+            nws_alerts(c->h, lat, lon);
+            return;
         }
         break;
     case H_OWM: {
@@ -600,6 +724,10 @@ bool weather_fake_command(int argc, char **argv, const char **why)
     }
     if (!strcmp(c, "down") && argc == 2) {
         s_down = !strcmp(argv[1], "on");
+        return true;
+    }
+    if (!strcmp(c, "alert") && argc == 2) {
+        s_alert = !strcmp(argv[1], "on");
         return true;
     }
     if (!strcmp(c, "key") && argc == 3) {

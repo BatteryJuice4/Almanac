@@ -10,8 +10,7 @@
 
 #define TAG "env"
 
-static int bus_xfer(void *ctx, uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx,
-                    size_t nrx)
+static int bus_xfer(void *ctx, uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx)
 {
     (void)ctx;
     return exp_i2c(addr, tx, (int)ntx, rx, (int)nrx);
@@ -77,8 +76,8 @@ unsigned env_open(void)
         s_has_scd = scd4x_command(&s_scd, SCD4X_CMD_STOP_PERIODIC) == SCD4X_OK;
         s_scd_ready_at = hal_time_ms() + SCD4X_STOP_MS;
     }
-    LOG_I(TAG, "SHT4x %s, BME280 %s, SCD4x %s", s_has_sht ? "yes" : "no",
-          s_has_bme ? "yes" : "no", s_has_scd ? "yes" : "no");
+    LOG_I(TAG, "SHT4x %s, BME280 %s, SCD4x %s", s_has_sht ? "yes" : "no", s_has_bme ? "yes" : "no",
+          s_has_scd ? "yes" : "no");
     unsigned has = 0;
     if (s_has_sht || s_has_bme) {
         has |= ENV_HAS_TEMP | ENV_HAS_HUMIDITY;
@@ -90,6 +89,20 @@ unsigned env_open(void)
         has |= ENV_HAS_CO2;
     }
     return has;
+}
+
+unsigned env_open_basic(void)
+{
+    s_has_sht = s_has_bme = s_has_scd = false;
+    s_scd_running = false;
+    if (!env_module_present()) {
+        return 0;
+    }
+    uint32_t serial;
+    s_has_sht = sht4x_serial(&s_sht, &serial) == SHT4X_OK;
+    s_has_bme = bme280_init(&s_bme) == BME280_OK;
+    return (s_has_sht || s_has_bme ? ENV_HAS_TEMP | ENV_HAS_HUMIDITY : 0u) |
+           (s_has_bme ? ENV_HAS_PRESSURE : 0u);
 }
 
 void env_close(void)

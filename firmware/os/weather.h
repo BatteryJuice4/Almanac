@@ -5,11 +5,15 @@
  * The Weather app owns a weather_t (on its app heap, with the buffer the answers go
  * into) and passes it its EVT_NET events and its ticks. One request is open at a time:
  *   MET Norway      one request; a copy fresher than its Expires is used as it is, and an
- *                   older one is checked with If-Modified-Since (the terms of use ask both)
- *   NWS             /points (the place's forecast office) then its /forecast; a place
- *                   outside the US (404) is asked of MET Norway instead, with a note
+ *                   older one is checked with If-Modified-Since (the terms of use ask both);
+ *                   in Norway, then its alerts (MetAlerts)
+ *   NWS             /points (the place's forecast office), its /forecast, its hourly
+ *                   forecast, then the alerts for the point; a place outside the US (404) is
+ *                   asked of MET Norway instead, with a note
  *   OpenWeatherMap  /weather (now) then /forecast (5 days, 3-hourly), with the user's key
- *   Pirate Weather  one request, with the user's key
+ *   Pirate Weather  one request (days, hours and alerts), with the user's key
+ * The hourly forecast and the alerts are extras: if asking for them fails, the forecast
+ * is shown without them.
  *
  * Settings: wx.svc (wx_service_t; 0 = not chosen yet: the app asks), wx.key.owm,
  * wx.key.pirate, wx.f (1 °F, 0 °C, missing: °F for the NWS, °C otherwise), wx.city (a
@@ -29,7 +33,7 @@
 #include "os/wx.h"
 
 #define WEATHER_CACHE   "/sd/PDA/.cache/weather.json"
-#define WEATHER_BUF     (64 * 1024) /* the largest answer: MET Norway's ~40 KB */
+#define WEATHER_BUF     (256 * 1024) /* the largest answer: the NWS's hourly, ~160 KB */
 #define WEATHER_KEY_MAX 64
 #define WEATHER_STALE_S (3 * 3600) /* a copy older than this is refreshed on opening */
 
@@ -69,6 +73,8 @@ typedef struct {
     tz_rule_t tz;
     wx_forecast_t next; /* filled while the answers come */
     char url[HTTP_HOST_MAX + HTTP_PATH_MAX + 16];
+    char hourly_url[HTTP_HOST_MAX + HTTP_PATH_MAX + 16]; /* the NWS's, from /points */
+    char next_note[64];                                  /* the note once it is done */
 } weather_t;
 
 /* Sets up w with a buffer of `cap` bytes (WEATHER_BUF) and loads the card's copy. */
@@ -105,6 +111,10 @@ void weather_place_city(int city, weather_place_t *p);
 bool weather_place_default(weather_place_t *p);
 /* A position (from the GPS module), in the device's zone. */
 void weather_place_at(double lat, double lon, weather_place_t *p);
+/* The time zone the place's days are counted in. */
+void weather_place_tz(const weather_place_t *p, tz_rule_t *tz);
+/* The alerts of w's forecast still in force at `now` (UTC); out[] gets their indexes. */
+int weather_alerts_now(const weather_t *w, int64_t now, int out[WX_ALERTS]);
 
 /* ---- Pure parts (tests) ---- */
 /* Writes / reads the copy in the cache's format. */

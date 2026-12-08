@@ -23,10 +23,10 @@
 #define ENV_HAS_CO2      0x08u
 
 typedef struct {
-    unsigned has;      /* ENV_HAS_* */
-    int32_t temp_mc;   /* milli-degrees C */
-    int32_t rh_mpct;   /* milli-percent */
-    int32_t press_pa;  /* pascals */
+    unsigned has;     /* ENV_HAS_* */
+    int32_t temp_mc;  /* milli-degrees C */
+    int32_t rh_mpct;  /* milli-percent */
+    int32_t press_pa; /* pascals */
     int32_t co2_ppm;
 } env_reading_t;
 
@@ -36,6 +36,9 @@ bool env_module_present(void);
 /* Finds the chips and starts the CO2 sensor measuring. Returns what the module can measure
  * (ENV_HAS_*), 0 if nothing answered. */
 unsigned env_open(void);
+/* Finds the temperature, humidity and pressure chips only: the CO2 sensor stays powered
+ * down (for a quick look, as Weather's indoor reading: it draws ~15 mA measuring). */
+unsigned env_open_basic(void);
 /* Stops and powers down the CO2 sensor (the others sleep by themselves). */
 void env_close(void);
 
