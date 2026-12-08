@@ -6,6 +6,7 @@
 #include "ui/form_more.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
@@ -1984,6 +1985,62 @@ static int field_pos_at(const ui_widget_t *w, int px, int py)
 
 static int16_t s_sel_anchor; /* where the pen went down in a field: one end of the selection */
 
+/* Holding the pen on a row (UI_F_HOLD lists and tables). */
+static uint64_t s_hold_at; /* when the hold is due; 0 = none */
+static int16_t s_hold_x, s_hold_y;
+
+void ui_form_hold_point(int *x, int *y)
+{
+    *x = s_hold_x;
+    *y = s_hold_y;
+}
+
+static void hold_start(const ui_widget_t *w, int x, int y)
+{
+    s_hold_at = 0;
+    if (w->flags & UI_F_HOLD) {
+        s_hold_at = hal_time_ms() + UI_HOLD_MS;
+        s_hold_x = (int16_t)x;
+        s_hold_y = (int16_t)y;
+        os_set_timeout(UI_HOLD_MS);
+    }
+}
+
+/* The pen moved: a hold needs it still (a few pixels of wobble allowed). */
+static void hold_moved(int x, int y)
+{
+    if (s_hold_at && (abs(x - s_hold_x) > 5 || abs(y - s_hold_y) > 5)) {
+        s_hold_at = 0;
+    }
+}
+
+/* A tick while a row is held: post EVT_ROW_HOLD once it is due. */
+static void hold_tick(ui_form_t *f, ui_widget_t *w)
+{
+    if (!s_hold_at || !f->track_inside) {
+        return;
+    }
+    uint64_t now = hal_time_ms();
+    if (now < s_hold_at) {
+        os_set_timeout((uint32_t)(s_hold_at - now));
+        return;
+    }
+    s_hold_at = 0;
+    evt_t e = {.type = EVT_ROW_HOLD};
+    e.ctl.id = w->id;
+    if (w->kind == UI_LIST) {
+        e.ctl.value = f->track_part;
+    } else {
+        e.ctl.value = (int16_t)(f->track_part / 64);
+        e.ctl.col = (int16_t)(f->track_part % 64);
+    }
+    if (e.ctl.value < 0) {
+        return;
+    }
+    f->track = -1; /* lifting the pen now selects nothing */
+    evt_post(&e);
+}
+
 /* The pen drags in a field: the selection runs from where it went down to here. */
 static void field_drag(ui_form_t *f, ui_widget_t *w, int px, int py)
 {
@@ -2541,6 +2598,7 @@ static bool pen_down(ui_form_t *f, int x, int y)
         return true;
     }
 
+    s_hold_at = 0;
     int i = hit_widget(f, x, y);
     if (i < 0) {
         return false;
@@ -2630,6 +2688,9 @@ static bool pen_down(ui_form_t *f, int x, int y)
             f->track = -1;
         } else {
             ui_list_draw_rows(w, row);
+            if (row >= 0) {
+                hold_start(w, x, y);
+            }
         }
         break;
     }
@@ -2637,6 +2698,9 @@ static bool pen_down(ui_form_t *f, int x, int y)
         int row, col;
         table_cell_at(w, x, y, &row, &col);
         f->track_part = (int16_t)(row < 0 ? -1 : row * 64 + col);
+        if (row >= 0) {
+            hold_start(w, x, y);
+        }
         break;
     }
     case UI_GADGET: {
@@ -2658,6 +2722,7 @@ static bool pen_down(ui_form_t *f, int x, int y)
 static void pen_move(ui_form_t *f, int x, int y)
 {
     ui_widget_t *w = &f->widgets[f->track];
+    hold_moved(x, y);
     bool inside = ui_rect_contains(&w->r, x, y);
     switch (w->kind) {
     case UI_BUTTON:
@@ -2899,6 +2964,8 @@ static void repeat_tick(ui_form_t *f)
     } else if (w->kind == UI_FIELD && f->track_part > PART_NONE && f->track_part < PART_THUMB) {
         view_part(f, w, f->track_part);
         os_set_timeout(REPEAT_NEXT);
+    } else if (w->kind == UI_LIST || w->kind == UI_TABLE) {
+        hold_tick(f, w);
     }
 }
 

@@ -430,3 +430,8 @@ int pda_clipboard_get(char *buf, int size)
 {
     return pda__api->clipboard_get(buf, size);
 }
+
+int pda_ctl_set_row_menu(uint16_t id, const char *const *items, int count)
+{
+    return pda__api->ctl_set_row_menu(id, items, count);
+}

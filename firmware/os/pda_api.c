@@ -67,7 +67,9 @@ typedef struct {
         ui_month_t month;
         int16_t minutes; /* time selector, -1 = no time */
     };
-    void *ctx; /* table, gadget */
+    void *ctx;                   /* table, gadget */
+    const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
+    uint16_t nrow_menu;
 } slot_t;
 
 typedef struct {
@@ -1271,6 +1273,19 @@ int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
     return PDA_OK;
 }
 
+int pda_ctl_set_row_menu(uint16_t id, const char *const *items, int count)
+{
+    int i = find(id);
+    if (i < 0 || (s_slot[i].kind != PDA_CTL_LIST && s_slot[i].kind != PDA_CTL_TABLE) || count < 0 ||
+        count > 1000 || (count > 0 && !items)) {
+        return PDA_E_INVAL;
+    }
+    s_slot[i].row_menu = count ? items : NULL;
+    s_slot[i].nrow_menu = (uint16_t)count;
+    s_w[i].flags = (uint8_t)(count ? s_w[i].flags | UI_F_HOLD : s_w[i].flags & ~UI_F_HOLD);
+    return PDA_OK;
+}
+
 int pda_ctl_set_group(uint16_t id, int group)
 {
     int i = find(id);
@@ -1597,6 +1612,31 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_CONTROL;
         out->id = e->ctl.id;
         out->value = e->ctl.value;
+        return true;
+    }
+    case EVT_ROW_HOLD: {
+        int i = find(e->ctl.id);
+        if (i < 0 || !s_slot[i].nrow_menu) {
+            return false;
+        }
+        int16_t was = s_slot[i].table.sel;
+        if (s_slot[i].kind == PDA_CTL_TABLE) { /* the held row, dark while its menu shows */
+            s_slot[i].table.sel = e->ctl.value;
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+        }
+        int item = ui_row_menu(s_slot[i].row_menu, s_slot[i].nrow_menu);
+        if (s_slot[i].kind == PDA_CTL_TABLE) {
+            s_slot[i].table.sel = was;
+        }
+        DRAW(ui_form_draw_widget(&s_form, e->ctl.id)); /* the held row, as it was */
+        if (item < 0) {
+            return false;
+        }
+        out->type = PDA_EVT_ROW_MENU;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        out->key = (uint16_t)item;
+        out->x = e->ctl.col;
         return true;
     }
     case EVT_CTL_REPEAT:

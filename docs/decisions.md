@@ -2048,3 +2048,22 @@ The first of the five UI pieces (entry above). Choices made while building it:
   letters. Lua and native apps' menu shortcuts now work with no change.
 - **API, revision 14 (added only):** `pda_clipboard_set(text, len)`,
   `pda_clipboard_get(buf, size)`; Lua `pda.clipboard([text])`.
+
+## 2026-12-08 — Row menus: hold a list or table row (pda.h revision 15)
+
+The second UI piece. Choices made while building it:
+- **A hold is the pen kept still (within 5 px) on a row for 500 ms** of a list or table
+  marked `UI_F_HOLD`; the form times it with the held-pen tick it already had (no
+  polling). It posts `EVT_ROW_HOLD` (row, and column for tables), and lifting the pen
+  then selects nothing. A quick tap selects as before.
+- **The menu is a small popup list beside the pen** (`ui_row_menu`); a table's held row
+  shows dark while it is open (`ui_table_row_menu`). A tap outside closes it and sends
+  nothing. Nothing on screen shows that rows can be held, so the guide says to keep the
+  same commands in the app's menus.
+- **Built in:** Memo Pad, To Do and Address lists get Beam and Delete... on their rows
+  (private rows ask for the password first; read-only lists offer only Beam).
+- **API, revision 15 (added only):** `pda_ctl_set_row_menu(id, items, count)` (items
+  borrowed like `pda_ctl_set_items`') and `PDA_EVT_ROW_MENU` (`id`, `value` row, `key`
+  item, `x` column); Lua `row_menu = {...}` on `pda.list`/`pda.table`, `pda.row_menu(id,
+  items)`, and the callback `row_menu(id, row, item, [col])`, all from 1. Example
+  `sdk/examples/rows.pda`, test `tests/ui/rowmenu.txt`.

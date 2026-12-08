@@ -112,6 +112,7 @@ pda.list{id = 6, x = 8, y = 110, w = 100, h = 60, items = {"Red", "Green"}, sel 
 |---|---|---|
 | `items` | none | A table of up to 1000 entries; numbers and other values show as text. |
 | `sel` | none | The row chosen at the start, from 1. |
+| `row_menu` | none | Revision 15: the items of a menu each row opens when the pen is held still on it; a choice calls `row_menu(id, row, item)`. |
 
 `control(id, row)` when a row is tapped. `pda.get` gives the row or `nil`;
 `pda.set(id, nil)` clears the choice. `pda.items(id, list)` replaces the rows.
@@ -256,6 +257,7 @@ pda.table{id = 18, x = 4, y = 40, w = 150, h = 105, rows = 20, cols = 2, row_h =
 | `row_h` | one line of the standard font + 2 | Row height. |
 | `widths` | all 0 | Each column's width, 0 to 255; columns of 0 share the width left over. |
 | `cell` | none | `cell(row, col, x, y, w, h, selected)` draws one cell, over a cleared background (the selection color when `selected`: draw text in `pda.SELECT_TEXT` then). |
+| `row_menu` | none | Revision 15: as for a list; `row_menu(id, row, item, col)`. |
 | size | 228 × 132 | |
 
 `control(id, row, col)` when a cell is tapped. `pda.get` gives the chosen row or `nil`;

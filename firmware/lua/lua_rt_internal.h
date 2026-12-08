@@ -13,6 +13,7 @@ int luaopen_pda(lua_State *L);
  * a boolean for check boxes and push buttons, a 1-based index for lists and popups, the
  * text for fields. */
 void lpda_push_control_value(lua_State *L, int id, int raw);
+bool lpda_is_table(lua_State *L, int id);
 /* Pushes what else app.control() gets (a table's column, 1-based); returns how many. */
 int lpda_push_control_extra(lua_State *L, int id, int x);
 

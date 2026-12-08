@@ -88,4 +88,5 @@ const pda_api_table_t pda_api_table = {
     pda_prompt_number,
     pda_clipboard_set,
     pda_clipboard_get,
+    pda_ctl_set_row_menu,
 };

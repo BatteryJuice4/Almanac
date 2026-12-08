@@ -45,7 +45,7 @@ static ui_table_t s_table = {0, 1, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TAB
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
+    {ID_TABLE, UI_TABLE, UI_F_HOLD, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -443,6 +443,36 @@ static void about(void)
              "Each memo is a Markdown file in data/memos. Memos save themselves.", "OK");
 }
 
+/* Holding a memo's row in the list: Beam or Delete it without opening it. */
+static void row_menu(int row)
+{
+    static const char *const items[] = {"Beam Memo", "Delete Memo..."};
+    int i = s_map[row];
+    if (priv_masked(memo_db_private(i)) && !priv_unlock()) {
+        ui_form_draw(&s_list_form);
+        return;
+    }
+    int c = ui_table_row_menu(&s_list_form, ID_TABLE, row, items, 2);
+    if (c < 0) {
+        return;
+    }
+    s_cur = i;
+    s_dirty = false;
+    if (c == 1) {
+        delete_current();
+        return;
+    }
+    int rc = memo_db_read(i, s_text, MEMO_TEXT_MAX);
+    s_readonly = rc == HAL_FS_ENOSPC;
+    if (rc < 0 && !s_readonly) {
+        ui_alert(UI_ALERT_ERROR, "Memo Pad", "This memo could not be read.", "OK");
+    } else {
+        beam_current();
+    }
+    s_cur = -1;
+    s_readonly = false;
+}
+
 static void memo_handle(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {
@@ -484,6 +514,8 @@ static void memo_handle(const evt_t *e)
                 return;
             }
             show_edit(i);
+        } else if (e->type == EVT_ROW_HOLD && e->ctl.value < s_map_n) {
+            row_menu(e->ctl.value);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
             new_memo();
         } else if (e->type == EVT_CHAR && e->key.code >= ' ') {

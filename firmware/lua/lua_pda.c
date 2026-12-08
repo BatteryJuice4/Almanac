@@ -290,6 +290,50 @@ static void set_items(lua_State *L, int id, int t, int rec)
 }
 
 static void opt_tab(lua_State *L, int id);
+static void set_row_menu(lua_State *L, int id, int t, int rec);
+
+/* A row menu from the Lua table at `t` (revision 15), its strings anchored in record `rec`
+ * beside the items'. */
+static void set_row_menu(lua_State *L, int id, int t, int rec)
+{
+    if (lua_isnil(L, t)) {
+        check_rc(L, pda_ctl_set_row_menu((uint16_t)id, NULL, 0), "row_menu");
+        return;
+    }
+    luaL_checktype(L, t, LUA_TTABLE);
+    lua_Integer n = luaL_len(L, t);
+    luaL_argcheck(L, n >= 0 && n <= 1000, t, "too many items");
+    const char **arr = lua_newuserdatauv(L, sizeof(char *) * (size_t)(n ? n : 1), 0);
+    lua_setfield(L, rec, "menu_arr");
+    lua_createtable(L, (int)n, 0);
+    for (lua_Integer i = 1; i <= n; i++) {
+        lua_geti(L, t, i);
+        luaL_tolstring(L, -1, NULL);
+        arr[i - 1] = lua_tostring(L, -1);
+        lua_rawseti(L, -3, i); /* keep the string */
+        lua_pop(L, 1);
+    }
+    lua_setfield(L, rec, "menu_strings");
+    check_rc(L, pda_ctl_set_row_menu((uint16_t)id, arr, (int)n), "row_menu");
+}
+
+bool lpda_is_table(lua_State *L, int id)
+{
+    const char *k = kind_of(L, id);
+    return k && !strcmp(k, "table");
+}
+
+/* pda.row_menu(id, {items}) or pda.row_menu(id, nil): a menu on holding a row (rev. 15). */
+static int l_row_menu(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && (!strcmp(k, "list") || !strcmp(k, "table")), 1, "not a list or table");
+    lua_settop(L, 2);
+    record(L, id);
+    set_row_menu(L, id, 2, 3);
+    return 0;
+}
 
 /* ---- Revision 8: styles ---- */
 
@@ -609,6 +653,13 @@ static int add_control(lua_State *L, const char *kind)
         if (sel > 0) {
             pda_ctl_set_value((uint16_t)id, sel - 1);
         }
+    }
+    if (!strcmp(kind, "list") || !strcmp(kind, "table")) {
+        lua_getfield(L, 1, "row_menu"); /* revision 15 */
+        if (!lua_isnil(L, -1)) {
+            set_row_menu(L, id, lua_gettop(L), rec);
+        }
+        lua_pop(L, 1);
     }
     opt_tab(L, id);
     lua_pushinteger(L, id);
@@ -1001,6 +1052,11 @@ static int l_table(lua_State *L)
     int rh = field_int(L, 1, "row_h", pda_font_height(PDA_FONT_STD) + 2);
     done(L, id, pda_ctl_table((uint16_t)id, x, y, w, h, rows, cols, rh, cw, cell_cb, NULL),
          "table");
+    lua_getfield(L, 1, "row_menu"); /* revision 15 */
+    if (!lua_isnil(L, -1)) {
+        set_row_menu(L, id, lua_gettop(L), rec);
+    }
+    lua_pop(L, 1);
     return 1;
 }
 
@@ -1884,6 +1940,7 @@ int luaopen_pda(lua_State *L)
         {"progress_close", l_progress_close},
         {"status", l_status},
         {"clipboard", l_clipboard},
+        {"row_menu", l_row_menu},
         {"show", l_show},
         {"focus", l_focus},
         {"remove", l_remove},

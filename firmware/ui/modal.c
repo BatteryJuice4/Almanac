@@ -53,6 +53,44 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
 
 /* ---- Popup list ------------------------------------------------------------------------ */
 
+int ui_row_menu(const char *const *items, int count)
+{
+    if (count <= 0 || !items) {
+        return -1;
+    }
+    const ui_font_t *fn = &ui_font_std;
+    int w = 40;
+    for (int i = 0; i < count; i++) {
+        int tw = ui_text_width(fn, items[i]) + 12;
+        w = tw > w ? tw : w;
+    }
+    w = w > ui_app_width() - 4 ? ui_app_width() - 4 : w;
+    int x, y;
+    ui_form_hold_point(&x, &y);
+    x -= 8; /* under the pen, a little to its left, the row it was held on still in sight */
+    x = x + w > ui_app_width() - 3 ? ui_app_width() - 3 - w : x;
+    x = x < 1 ? 1 : x;
+    ui_list_t l = {.items = items, .count = (int16_t)count, .sel = -1};
+    return ui_popup_list(&l, ui_rect(x, y + 10, w, 0), 10);
+}
+
+int ui_table_row_menu(ui_form_t *f, uint16_t id, int row, const char *const *items, int count)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    ui_table_t *t = w && w->kind == UI_TABLE ? w->data : NULL;
+    int16_t was = t ? t->sel : -1;
+    if (t) {
+        t->sel = (int16_t)row;
+        ui_form_draw_widget(f, id);
+    }
+    int r = ui_row_menu(items, count);
+    if (t) {
+        t->sel = was;
+        ui_form_draw_widget(f, id);
+    }
+    return r;
+}
+
 int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
 {
     const ui_font_t *fn = &ui_font_std;

@@ -1,0 +1,55 @@
+# themes: both
+# Row menus (pda.h revision 15) through the Rows SDK example (sdk/examples/rows.pda):
+# holding the pen still on a list or table row opens its menu, a quick tap still
+# selects, a tap outside closes the menu, and moving the pen while held is no hold.
+copydir sdk/examples/rows.pda /sd/PDA/apps/rows.pda
+usb connect
+usb eject
+wait 100
+app rows
+wait 100
+check rowmenu_start_$THEME
+tap 40 57                       # a quick tap on Milk: chosen
+check rowmenu_tap_$THEME
+down 40 85                      # hold Cheese...
+wait 600
+check rowmenu_list_$THEME       # ...its menu
+up 40 85
+tap 60 105                      # Move to Top
+wait 50
+check rowmenu_moved_$THEME
+down 40 147                     # hold Bins
+wait 600
+up 40 147
+tap 200 20                      # a tap outside: nothing
+wait 50
+check rowmenu_closed_$THEME
+down 40 147                     # hold Bins again
+wait 600
+up 40 147
+check rowmenu_table_$THEME
+tap 40 159                      # Done
+wait 50
+check rowmenu_done_$THEME
+down 40 71                      # the pen held but moving: no menu
+move 40 80
+move 40 90
+wait 600
+up 40 90
+wait 50
+check rowmenu_moving_$THEME
+key app4                        # Memo Pad: built-in apps' lists have row menus too
+tap 24 229                      # New
+write Groceries
+tap 24 229                      # Done
+wait 50
+down 60 27                      # hold its row
+wait 600
+up 60 27
+check rowmenu_memo_$THEME
+tap 70 54                       # Delete Memo...
+wait 50
+check rowmenu_memo_ask_$THEME
+tap 28 220                     # OK
+wait 50
+check rowmenu_memo_gone_$THEME

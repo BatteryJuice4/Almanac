@@ -611,6 +611,16 @@ static int dispatch(lua_State *L)
         lua_pushinteger(L, e->id);
         n = 1;
         break;
+    case PDA_EVT_ROW_MENU: /* row_menu(id, row, item, [column]), all from 1 */
+        lua_pushinteger(L, e->id);
+        lua_pushinteger(L, e->value + 1);
+        lua_pushinteger(L, e->key + 1);
+        n = 3;
+        if (lpda_is_table(L, e->id)) {
+            lua_pushinteger(L, e->x + 1);
+            n = 4;
+        }
+        break;
     case PDA_EVT_MODULE: {
         static const char *const what[] = {"?", "ready", "removed", "int", "data"};
         lua_pushstring(L, e->id < 5 ? what[e->id] : "?");
@@ -726,6 +736,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_CONTROL:
         call("control", &pe);
+        break;
+    case PDA_EVT_ROW_MENU:
+        call("row_menu", &pe);
         break;
     case PDA_EVT_MENU:
         call("menu", &pe);

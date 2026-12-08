@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 84
+#define PDA_TABLE_COUNT 85
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -97,6 +97,7 @@ typedef struct pda_api_table {
     int (*prompt_number)(const char *title, const char *label, int32_t *value, int32_t min, int32_t max);
     void (*clipboard_set)(const char *text, int len);
     int (*clipboard_get)(char *buf, int size);
+    int (*ctl_set_row_menu)(uint16_t id, const char *const *items, int count);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

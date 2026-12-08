@@ -68,7 +68,7 @@ static char s_lookup[24];
 static ui_field_t s_lookup_field = {s_lookup, sizeof(s_lookup), 0, 0, 0, false, true, 0};
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
+    {ID_TABLE, UI_TABLE, UI_F_HOLD, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -646,6 +646,26 @@ static void beam_card(void)
     beam_send_fill(BEAM_CONTACT, name, fill_card, &rec);
 }
 
+/* Holding a card's row in the list: Beam or Delete it without opening it. */
+static void row_menu(int row)
+{
+    static const char *const items[] = {"Beam Address", "Delete Address..."};
+    int rec = addr_db_sorted(row_pos(row));
+    if (rec < 0 || (priv_masked(addr_db_private(rec)) && !priv_unlock())) {
+        ui_form_draw(&s_list_form);
+        return;
+    }
+    int c = ui_table_row_menu(&s_list_form, ID_TABLE, row, items, addr_db_writable() ? 2 : 1);
+    if (c >= 0) {
+        s_rec = rec;
+        if (c == 0) {
+            beam_card();
+        } else {
+            delete_card();
+        }
+    }
+}
+
 /* A card beamed here (beam.h): appended to contacts.vcf, opened when Address starts. */
 static bool address_receive(const char *body, int len)
 {
@@ -781,6 +801,8 @@ static void address_handle(const evt_t *e)
             } else if (rec >= 0) {
                 show_view(rec);
             }
+        } else if (e->type == EVT_ROW_HOLD) {
+            row_menu(e->ctl.value);
         } else if (e->type == EVT_FLD_CHANGED && e->ctl.id == ID_LOOKUP) {
             list_lookup();
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {

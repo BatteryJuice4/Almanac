@@ -496,7 +496,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Editing done in the simulator 2026-12-08 (revision 14):** selection, clipboard and
    one-step undo in every field, the OS's Edit menu, the command stroke and Ctrl+letter
    running menu shortcuts (`ui/edit.c`, `pda_clipboard_set/get`, Lua `pda.clipboard`;
-   `tests/ui/editing.txt`). Next: row menus.
+   `tests/ui/editing.txt`). **Row menus done in the simulator 2026-12-08 (revision 15):**
+   hold a list or table row for its menu (`UI_F_HOLD`, `EVT_ROW_HOLD`, `ui_row_menu`;
+   `pda_ctl_set_row_menu`, `PDA_EVT_ROW_MENU`, Lua `row_menu`); Beam and Delete on Memo
+   Pad, To Do and Address rows; `sdk/examples/rows.pda`, `tests/ui/rowmenu.txt`. Next:
+   drag to reorder.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

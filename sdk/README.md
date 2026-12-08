@@ -83,6 +83,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
 | `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based). |
 | `menu(id)` | A menu command was chosen. |
+| `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
 | `timer()` | The timer set with `pda.timer(ms)` ran out. |
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 
@@ -146,6 +147,7 @@ or `"right"` (labels).
 | `pda.get(id)` | Check box / push button: boolean. List / popup: row (1-based) or nil. Field: text. |
 | `pda.set(id, v)` | The same kinds of value; text for labels and buttons. Redraws the control. |
 | `pda.items(id, list)` | New rows for a list or popup. |
+| `pda.row_menu(id, items)` | Revision 15: the menu a list's or table's rows open when the pen is held on one (`nil` takes it away); choices come to `row_menu(id, row, item)`. |
 | `pda.show(id, [visible])`, `pda.focus(id)` | Show or hide; put the cursor in a field. |
 | `pda.remove(id)`, `pda.clear_controls()` | |
 | `pda.draw_controls()` | Repaint every control. |
@@ -511,6 +513,9 @@ Revision 14 adds the clipboard, `pda_clipboard_set(text, len)` and
 `pda_clipboard_get(buf, size)` (returns the whole length; `(NULL, 0)` asks it). With no
 change to the API, fields gained text selection (drag across it, or tap a word twice),
 one step of Undo (Undo again puts it back), the Edit menu and working shortcut letters.
+Revision 15 adds row menus: `pda_ctl_set_row_menu(id, items, count)` on a list or table
+and the event `PDA_EVT_ROW_MENU` (`id`, `value` the row, `key` the item, `x` a table's
+column; all from 0).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

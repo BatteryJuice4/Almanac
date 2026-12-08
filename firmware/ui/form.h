@@ -61,6 +61,8 @@ typedef enum {
 #define UI_F_NOFRAME  0x08u /* button without its rounded frame */
 #define UI_F_RIGHT    0x10u /* label: right-aligned in its rect */
 #define UI_F_CENTER   0x20u /* label: centered in its rect */
+#define UI_F_HOLD     0x40u /* list or table: holding the pen still on a row posts
+                               EVT_ROW_HOLD (and the release selects nothing) */
 
 /*
  * Widget anchors (the widget's `anchor`): how a widget follows the app area when it is bigger
@@ -383,6 +385,17 @@ void ui_form_menu(ui_form_t *f);
 /* A command letter (a command stroke then a letter, or Ctrl+letter on a keyboard): the
  * menu item with that shortcut, as if chosen. True if there was one. */
 bool ui_form_command(ui_form_t *f, unsigned letter);
+
+/* ---- Row menus (holding the pen on a row of a UI_F_HOLD list or table) ---------------- */
+
+#define UI_HOLD_MS 500 /* how long the pen stays still on a row */
+/* Where the pen was held for the last EVT_ROW_HOLD. */
+void ui_form_hold_point(int *x, int *y);
+/* A menu of `count` items beside the held point (after EVT_ROW_HOLD). Returns the item
+ * chosen, or -1 (a tap outside it). */
+int ui_row_menu(const char *const *items, int count);
+/* The same for a table's row: the row shows dark while the menu is open. */
+int ui_table_row_menu(ui_form_t *f, uint16_t id, int row, const char *const *items, int count);
 /* Performs an Edit command on f's focused field. True if it was one. */
 bool ui_edit_command(ui_form_t *f, uint16_t cmd);
 

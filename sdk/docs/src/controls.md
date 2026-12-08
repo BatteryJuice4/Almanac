@@ -446,3 +446,29 @@ the range is not taken; the range shows dark until the number is right:
 ```lua
 {{#include ../../examples/extras.pda/main.lua:number}}
 ```
+
+## Row menus (revision 15)
+
+A list or table can give each row a menu: hold the pen still on a row for half a second
+and it opens beside the pen. A quick tap still chooses the row as before, and a pen that
+moves is not a hold. The built-in Memo Pad, To Do and Address lists use them for Beam and
+Delete. Give the items with the `row_menu` field (or `pda.row_menu(id, items)` later):
+
+```lua
+{{#include ../../examples/rows.pda/main.lua:list}}
+```
+
+The choice comes to `row_menu(id, row, item)` (a table's also gets the column); a tap
+outside the menu closes it and sends nothing:
+
+```lua
+{{#include ../../examples/rows.pda/main.lua:row_menu}}
+```
+
+<div class="shots">
+<figure><img class="shot" src="img/rows-list.png" alt="A list row's menu"><figcaption>A list row's menu</figcaption></figure>
+<figure><img class="shot" src="img/rows-table.png" alt="A table row's menu, the row dark"><figcaption>A table row's menu</figcaption></figure>
+</div>
+
+Keep row menus short (two to five items) and put the same commands in the app's menus
+too: nothing on the screen shows that a row can be held.

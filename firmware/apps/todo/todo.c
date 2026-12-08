@@ -49,7 +49,7 @@ static ui_table_t s_table = {0, 4, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TAB
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
-    {ID_TABLE, UI_TABLE, 0, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
+    {ID_TABLE, UI_TABLE, UI_F_HOLD, {0, LIST_Y, 228, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
     {ID_TABLE_SCROLL,
      UI_SCROLL,
      0,
@@ -441,6 +441,26 @@ static void beam_item(void)
     beam_send_fill(BEAM_TODO, t.text, fill_item, &t);
 }
 
+/* Holding an item's row in the list: Beam or Delete it without opening it. */
+static void row_menu(int row)
+{
+    static const char *const items[] = {"Beam Item", "Delete Item..."};
+    int item = row_item(row);
+    todo_t *t = todo_db_get(item);
+    if (!t || (priv_masked(t->priv) && !priv_unlock())) {
+        ui_form_draw(&s_list_form);
+        return;
+    }
+    int c = ui_table_row_menu(&s_list_form, ID_TABLE, row, items, todo_db_writable() ? 2 : 1);
+    if (c == 0) {
+        todo_t copy = *t;
+        beam_send_fill(BEAM_TODO, copy.text, fill_item, &copy);
+    } else if (c == 1) {
+        s_cur = item;
+        item_delete();
+    }
+}
+
 /* An item beamed here (beam.h): added to the list, selected when To Do starts. */
 static bool todo_receive(const char *body, int len)
 {
@@ -680,6 +700,8 @@ static void todo_handle(const evt_t *e)
             } else if (t && todo_db_writable()) {
                 show_item(item);
             }
+        } else if (e->type == EVT_ROW_HOLD) {
+            row_menu(e->ctl.value);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
             new_item();
         } else if (e->type == EVT_CHAR && e->key.code >= ' ' && todo_db_writable()) {

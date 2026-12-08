@@ -84,3 +84,4 @@ pda_ctl_set_pane
 pda_prompt_number
 pda_clipboard_set
 pda_clipboard_get
+pda_ctl_set_row_menu
