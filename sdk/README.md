@@ -198,6 +198,42 @@ pda.gadget      {id = 20, x = 170, y = 40, w = 62, h = 62, draw = function(id, x
 | `pda.ontab(id, tabs_id, n)` | Puts a control on tab `n`; `pda.ontab(id)` takes it off. |
 | `pda.items(id, list)` | Also renames a tab row's tabs. |
 
+#### Styles (revision 8)
+
+Check `pda.API_REVISION >= 8`. Many controls come in more than one look: give `style`
+when making one, or change it later with `pda.style(id, style)` (`"classic"` or 0 is
+the original look). A style costs nothing extra on the device; `sdk/examples/styles.pda`
+shows them all.
+
+| Control | `style` | |
+|---|---|---|
+| button | `"default"` | A thick frame; Return (the writing area's return stroke or a keyboard) presses it, unless a multi-line field has the cursor. Use it for the form's main button. |
+| | `"square"`, `"small"` | Square corners; the small font and tighter corners. |
+| | `"icon"` | A picture (`bits`, `width`, `height` as for `pda.image`), with the text under it if there is room, else beside it. |
+| push | `"segment"` | A joined bar: place a group's buttons edge to edge, overlapping by 1 pixel (`x = 8, 63, 118` for `w = 56`); the ends are rounded. |
+| checkbox | `"radio"` | Round; with `group = n`, turning one on turns the others off, and a tap never turns one off. |
+| | `"switch"` | An on/off slide switch (10 pixels wider than a box). |
+| repeatbutton | `"up"`, `"down"`, `"left"`, `"right"` | A bare arrow, no frame or text: nudge and scroll buttons. |
+| field | `"boxed"` | A frame instead of dotted lines. |
+| list | `"checks"` | A check box on each row: a tap toggles it and gives `control(id, row)`; read and set with `pda.checked(id, row, [on])`. No row is highlighted. New items clear the marks. |
+| | `"columns"` | Items `"left\tright"`: the part after the tab is right-aligned. |
+| label | `"wrap"` | Word-wrapped over the label's height (give `h`); a line that does not fit whole is left out. |
+| | `"heading"` | Bold (unless `font` is set), with a rule under it. |
+| | `"reversed"` | Light text on a dark bar (a status line, a section bar). |
+| slider | `"vertical"` | Up and down, the minimum at the bottom (give a tall `h`). |
+| | `"ticks"` | A mark at each step (up to 20 steps), else at each tenth. |
+| | `"value"` | The value beside it (below a vertical one). |
+| progress | `"segment"` | Blocks, like a battery gauge. |
+| | `"chomp"` | `[-----C o  o  o]`: a mouth goes left to right as the bar fills, eating dots and leaving dashes, its mouth opening and closing (`C`, `c`) as it moves. Like pacman's *ILoveCandy* bar. Its height defaults to the font's. |
+
+Label, list and slider styles combine: `style = "wrap reversed"`, `"vertical ticks value"`,
+`"checks columns"`. Fields also take `password = true` (one line, shown as `*`s) and
+`number = true` (digits, a leading `-` and one `.`; a `,` types a `.`).
+
+A form holds at most 32 controls. A form with more, such as one with several tabs, can
+make each tab's controls when the tab is chosen (`control(tabs_id, n)`) and remove the
+last tab's; the Styles example does this.
+
 ### Menus and dialogs
 
 ```lua
@@ -213,6 +249,17 @@ The menu button or a tap on the title opens them; a choice calls `app.menu(id)`.
 `pda.alert(title, [message], [buttons], [kind])` shows a modal alert and returns the
 button pressed (1-based). `buttons` is `"OK"` (default) or `"Yes|No"` etc.; `kind` is
 `"info"` (default), `"confirm"`, `"warning"` or `"error"`.
+
+Revision 8 dialogs:
+
+| Call | |
+|---|---|
+| `pda.prompt(title, [label], [text], [kind], [max])` | A one-line question with OK and Cancel; returns the text, or nil for Cancel. `kind` is `"text"` (default), `"password"` (shown as `*`s; `max` up to 63) or `"number"`; `max` characters (default 100, at most 255). |
+| `pda.choose(title, items, [sel])` | Choose one of a list (8 rows show, more scroll; Up/Down move, Return is OK); returns its number, or nil. |
+| `pda.progress_open(title, [message])` | A progress box with a bar and Cancel, for long work. While it is open the pen is its own: the app gets no pen events. |
+| `pda.progress_set(percent, [message])` | Moves the bar (0–100) and changes the line; returns false once Cancel was tapped (stop then). Each call keeps the watchdog from stopping a long job, so the work can run in one go (call it every second or so) or a step at a time from `pda.timer`. |
+| `pda.progress_close()` | Takes the box away. |
+| `pda.status(message, [ms])` | A one-line message on a dark bar along the bottom of the app area for `ms` (default 2000, at most 10000); then the app's `draw()` runs to paint that part again. `pda.status(nil)` takes it away now. |
 
 ### Time
 
@@ -299,6 +346,11 @@ Revision 7 adds expansion modules: `pda_module_info(&m)` (a 64-byte `pda_module_
 `pda_module_uart_read`, `pda_module_i2c(addr, tx, ntx, rx, nrx)`, the event
 `PDA_EVT_MODULE` (`id`: `PDA_MODULE_READY`, `_REMOVED`, `_INT`, `_DATA`) and the error
 `PDA_E_BUSY` (`docs/maker.md`).
+Revision 8 adds control styles: `pda_ctl_set_style(id, PDA_STYLE_*)` (each kind's own
+values, the bit styles combined with `|`), the field flags `PDA_CTL_F_PASSWORD` and
+`PDA_CTL_F_NUMBER`, check lists (`pda_ctl_set_checked` / `pda_ctl_get_checked`), icon
+buttons through `pda_ctl_set_bitmap`, and dialogs: `pda_prompt`, `pda_choose`,
+`pda_progress_open` / `_set` / `_close` and `pda_status`.
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

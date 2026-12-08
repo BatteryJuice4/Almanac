@@ -188,3 +188,53 @@ Switching tabs needs no code at all. `control(id, tab)` still tells you, in case
 to do something; `pda.set(tabs_id, n)` changes the tab from your code, and
 `pda.ontab(id, tabs_id, n)` moves a control onto a tab later. Keep a tab row to a few
 short names: four fit comfortably across the screen.
+
+## Styles (revision 8)
+
+<div class="shots">
+<figure><img class="shot" src="img/style-buttons.png" alt="Button, push button, check box and repeat button styles"><figcaption>Buttons, segments, radios, switches, arrows</figcaption></figure>
+<figure><img class="shot" src="img/style-text.png" alt="Heading, boxed and password fields, a check list and two columns"><figcaption>Heading, boxed fields, a check list, columns</figcaption></figure>
+<figure><img class="shot" src="img/style-bars.png" alt="Slider and progress bar styles"><figcaption>Sliders and progress bars</figcaption></figure>
+</div>
+
+Many controls come in more than one look. Give `style` when you make the control, or
+change it later with `pda.style(id, style)`; `"classic"` is the original look. A style
+is only a different way of drawing the same control, so it costs the device nothing.
+The **Styles** example (`sdk/examples/styles.pda`) has every one:
+
+```lua
+{{#include ../../examples/styles.pda/main.lua:buttons}}
+```
+
+- **Buttons:** `"default"` draws a thick frame, and Return presses it: give it to the
+  one button that finishes the form. `"square"` and `"small"` change the shape and size;
+  `"icon"` shows a picture (`bits`, `width`, `height`, as for an image) with the text
+  under it.
+- **Push buttons:** `"segment"` joins a group into one bar. Place them edge to edge,
+  each overlapping the last by one pixel.
+- **Check boxes:** `"radio"` is round, and with a `group` exactly one is on.
+  `"switch"` is an on/off switch, for settings that take effect at once.
+- **Repeat buttons:** `"up"`, `"down"`, `"left"` and `"right"` are bare arrows.
+- **Fields:** `"boxed"` draws a frame. Separately, `password = true` shows `*`s and
+  `number = true` takes only a number.
+- **Lists:** `"checks"` puts a check box on every row (`pda.checked(id, row)` reads it,
+  `pda.checked(id, row, true)` sets it); `"columns"` right-aligns whatever follows a tab
+  (`"Monday\t3"`).
+- **Labels:** `"wrap"` wraps the text over the label's height, `"heading"` makes a bold
+  heading with a rule, `"reversed"` a dark bar such as a status line.
+- **Sliders:** `"vertical"`, `"ticks"` and `"value"` (the number beside it).
+- **Progress bars:** `"segment"` draws blocks; `"chomp"` draws a row of dots that a
+  mouth eats from left to right as the bar fills, like the *ILoveCandy* bar of Arch
+  Linux's pacman:
+
+<div class="shots">
+<figure><img class="shot" src="img/style-chomp.png" alt="The chomp progress bar at 40%"><figcaption>"chomp" at 40%</figcaption></figure>
+<figure><img class="shot" src="img/style-bars-color.png" alt="The bars in colour"><figcaption>In colour</figcaption></figure>
+</div>
+
+Labels, lists and sliders can take several at once: `style = "vertical ticks value"`.
+The [Control reference](control-fields.md#styles-revision-8) lists every style.
+
+A form holds at most 32 controls. The Styles example has more than that over its four
+tabs, so it makes each tab's controls when the tab is chosen and removes the last tab's,
+keeping their values in a table in between.

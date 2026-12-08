@@ -1853,3 +1853,32 @@ The forecast app planned on 2026-12-01 (`docs/weather.md`). The user's choices:
   cache file `PDA/.cache/weather.json` (the last forecast; safe to delete). No user data
   file, no change to `pda.h`, the pins or the power design. Static SRAM ~2.1 KB; the
   64 KB answer buffer is on the app heap (PSRAM).
+
+## 2026-12-08 — Control styles and more dialogs: pda.h revision 8 (user)
+
+The user asked for more UI elements for app makers, with versions of them, preferring
+an option on one control to a new control where that uses less of the device. Claude
+proposed four tiers; the user chose **Tier 1 first** and added a progress bar like the
+*ILoveCandy* bar of Arch Linux's pacman (a mouth eating dots as it fills).
+- **One call, `pda_ctl_set_style(id, style)`**, and a `style` byte in each widget: 0 is
+  the classic look, so every existing app and screenshot is unchanged. Styles: button
+  default (Return presses it) / square / small / icon; push segment; check radio /
+  switch; repeat arrow up/down/left/right; field boxed; list checks / columns; label
+  wrap / heading / reversed; slider vertical / ticks / value; progress segment /
+  **chomp** (the name avoids any game's trademark). Label, list and slider styles are
+  bits that combine. Field flags `PDA_CTL_F_PASSWORD` and `PDA_CTL_F_NUMBER`.
+- **Check lists' marks** live on the app heap (one bit a row), set and read with
+  `pda_ctl_set_checked` / `get_checked`; new items clear them.
+- **Dialogs:** `pda_prompt` (text, password, number), `pda_choose` (a list), a progress
+  box (`pda_progress_open` / `_set` / `_close`; modal across timer steps: while it is
+  open the pen goes to it, so the work can run in one go or a step at a time; in Lua each
+  `progress_set` also restarts the watchdog) and `pda_status` (a line along the bottom
+  for a few seconds, then `PDA_EVT_REDRAW`; shares the one OS timeout with the app timer).
+- Additions only: `PDA_API_REVISION` 8, the values checked in `os/pda_abi.c`, nine
+  functions appended to `sdk/native/pda_api.list`. Lua: `style = "..."`, `password`,
+  `number`, `pda.style`, `pda.checked`, `pda.prompt`, `pda.choose`, `pda.progress_*`,
+  `pda.status`. Example `sdk/examples/styles.pda` (builds each tab's controls when it
+  opens, as the 32-control limit needs), `tests/ui/styles.txt`, the guide's Controls,
+  Menus and Control reference chapters. Static SRAM +568 bytes.
+- Still to do for Tier 1: the Rust SDK and Almanac Studio's form designer (after this is
+  committed, since both pin this repo). Tiers 2–4 later, each its own revision.

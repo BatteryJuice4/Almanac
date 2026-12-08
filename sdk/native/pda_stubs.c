@@ -350,3 +350,48 @@ int pda_module_i2c(uint8_t addr, const void *tx, int ntx, void *rx, int nrx)
 {
     return pda__api->module_i2c(addr, tx, ntx, rx, nrx);
 }
+
+int pda_ctl_set_style(uint16_t id, int style)
+{
+    return pda__api->ctl_set_style(id, style);
+}
+
+int pda_ctl_set_checked(uint16_t id, int row, bool on)
+{
+    return pda__api->ctl_set_checked(id, row, on);
+}
+
+int pda_ctl_get_checked(uint16_t id, int row)
+{
+    return pda__api->ctl_get_checked(id, row);
+}
+
+int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigned flags)
+{
+    return pda__api->prompt(title, label, buf, cap, flags);
+}
+
+int pda_choose(const char *title, const char *const *items, int count, int sel)
+{
+    return pda__api->choose(title, items, count, sel);
+}
+
+int pda_progress_open(const char *title, const char *message)
+{
+    return pda__api->progress_open(title, message);
+}
+
+int pda_progress_set(int percent, const char *message)
+{
+    return pda__api->progress_set(percent, message);
+}
+
+void pda_progress_close(void)
+{
+    pda__api->progress_close();
+}
+
+void pda_status(const char *message, int ms)
+{
+    pda__api->status(message, ms);
+}

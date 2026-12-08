@@ -146,6 +146,17 @@ void lua_rt_watchdog_pause(void)
     }
 }
 
+void lua_rt_watchdog_kick(void)
+{
+    if (s_armed && !s_tripped) {
+        s_insn = 0;
+        s_t0 = hal_time_ms();
+        if (s_pause_depth) {
+            s_paused_at = s_t0;
+        }
+    }
+}
+
 void lua_rt_watchdog_resume(void)
 {
     if (s_pause_depth > 0 && --s_pause_depth == 0) {

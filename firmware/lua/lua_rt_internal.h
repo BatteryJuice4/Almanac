@@ -23,5 +23,7 @@ bool lua_rt_callback(lua_CFunction fn, void *arg);
 /* The watchdog does not count time the app spends waiting in a modal dialog. */
 void lua_rt_watchdog_pause(void);
 void lua_rt_watchdog_resume(void);
+/* The app shows it is alive (pda.progress_set): the callback's time starts again. */
+void lua_rt_watchdog_kick(void);
 
 #endif /* PDA_LUA_RT_INTERNAL_H */

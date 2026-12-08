@@ -1,0 +1,62 @@
+# themes: both
+# The revision 8 control styles and dialogs (pda.h), through the Styles SDK example
+# (sdk/examples/styles.pda).
+copydir sdk/examples/styles.pda /sd/PDA/apps/styles.pda
+usb connect
+usb eject
+wait 100
+app styles
+wait 100
+check styles_buttons_$THEME
+tap 140 55                      # the small button
+check styles_small_$THEME
+tap 150 95                      # Month: the segment bar moves
+tap 160 118                     # Large: the radio group moves
+tap 20 142                      # Wi-Fi off
+tap 125 142                     # Sound on
+tap 58 183                      # right, twice
+tap 58 183
+tap 38 166                      # up
+check styles_buttons2_$THEME
+tap 91 27                       # Text
+check styles_text_$THEME
+tap 30 170                      # Eggs: a check list toggles its mark
+check styles_checked_$THEME
+tap 150 27                      # Bars
+check styles_bars_$THEME
+tap 190 50                      # the ticked slider: every bar follows
+check styles_bars80_$THEME
+tap 228 50                      # all the way: the mouth has eaten every dot
+check styles_bars100_$THEME
+tap 207 27                      # Dialogs
+check styles_dialogs_$THEME
+tap 60 84                       # Prompt...
+check styles_prompt_$THEME
+type \sLovelace
+tap 30 221                      # OK
+check styles_renamed_$THEME
+tap 180 84                      # Password...: shown as stars
+type hunter2
+check styles_password_$THEME
+tap 30 221                      # OK
+tap 60 110                      # Number...: letters, a second '.' and a late '-' refused
+type x.5.-
+check styles_number_$THEME
+tap 30 221
+tap 180 110                     # Choose...
+check styles_choose_$THEME
+tap 30 221                      # OK: the list's chosen row
+tap 60 136                      # Progress...: a job done a step at a time from the timer
+wait 450
+check styles_progress_$THEME
+wait 1000
+check styles_done_$THEME
+tap 60 136                      # again, and Cancel
+wait 250
+tap 120 221                     # Cancel
+wait 200
+check styles_cancelled_$THEME
+tap 180 136                     # Status: a line along the bottom, for 3 s
+check styles_status_$THEME
+wait 3200
+check styles_status_gone_$THEME

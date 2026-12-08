@@ -291,6 +291,114 @@ static void set_items(lua_State *L, int id, int t, int rec)
 
 static void opt_tab(lua_State *L, int id);
 
+/* ---- Revision 8: styles ---- */
+
+static const struct {
+    const char *kind, *name;
+    int value;
+} k_styles[] = {
+    {"button", "default", PDA_STYLE_BUTTON_DEFAULT},
+    {"button", "square", PDA_STYLE_BUTTON_SQUARE},
+    {"button", "small", PDA_STYLE_BUTTON_SMALL},
+    {"button", "icon", PDA_STYLE_BUTTON_ICON},
+    {"push", "segment", PDA_STYLE_PUSH_SEGMENT},
+    {"check", "radio", PDA_STYLE_CHECK_RADIO},
+    {"check", "switch", PDA_STYLE_CHECK_SWITCH},
+    {"repeat", "up", PDA_STYLE_REPEAT_UP},
+    {"repeat", "down", PDA_STYLE_REPEAT_DOWN},
+    {"repeat", "left", PDA_STYLE_REPEAT_LEFT},
+    {"repeat", "right", PDA_STYLE_REPEAT_RIGHT},
+    {"field", "boxed", PDA_STYLE_FIELD_BOXED},
+    {"list", "columns", PDA_STYLE_LIST_COLUMNS},
+    {"list", "checks", PDA_STYLE_LIST_CHECKS},
+    {"label", "wrap", PDA_STYLE_LABEL_WRAP},
+    {"label", "heading", PDA_STYLE_LABEL_HEADING},
+    {"label", "reversed", PDA_STYLE_LABEL_REVERSED},
+    {"slider", "vertical", PDA_STYLE_SLIDER_VERTICAL},
+    {"slider", "ticks", PDA_STYLE_SLIDER_TICKS},
+    {"slider", "value", PDA_STYLE_SLIDER_VALUE},
+    {"progress", "segment", PDA_STYLE_PROGRESS_SEGMENT},
+    {"progress", "chomp", PDA_STYLE_PROGRESS_CHOMP},
+};
+
+/* The spec's `style`: words for the kind ("radio"; "wrap reversed" for the kinds whose
+ * styles combine; "classic" is 0), or a number. -1 if there is none. */
+static int opt_style(lua_State *L, const char *kind)
+{
+    lua_getfield(L, 1, "style");
+    if (lua_isnil(L, -1)) {
+        lua_pop(L, 1);
+        return -1;
+    }
+    if (lua_type(L, -1) == LUA_TNUMBER) {
+        int v = check_int(L, -1);
+        lua_pop(L, 1);
+        return v;
+    }
+    const char *s = luaL_checkstring(L, -1);
+    bool bits = !strcmp(kind, "label") || !strcmp(kind, "list") || !strcmp(kind, "slider");
+    int style = 0, words = 0;
+    while (*s) {
+        size_t n = strcspn(s, " ,");
+        if (n) {
+            int v = -1;
+            for (size_t i = 0; i < sizeof(k_styles) / sizeof(k_styles[0]); i++) {
+                if (!strcmp(k_styles[i].kind, kind) && strlen(k_styles[i].name) == n &&
+                    !strncmp(k_styles[i].name, s, n)) {
+                    v = k_styles[i].value;
+                }
+            }
+            if (v < 0 && !(n == 7 && !strncmp(s, "classic", 7))) {
+                return luaL_error(L, "%s: unknown style '%s'", kind, s);
+            }
+            style |= v < 0 ? 0 : v;
+            words++;
+        }
+        s += n;
+        s += *s ? 1 : 0;
+    }
+    if (words > 1 && !bits) {
+        return luaL_error(L, "%s: one style only", kind);
+    }
+    lua_pop(L, 1);
+    return style;
+}
+
+/* Sets the style on a new control; on failure the control goes and the error is raised. */
+static void new_style(lua_State *L, int id, int style)
+{
+    if (style >= 0) {
+        int rs = pda_ctl_set_style((uint16_t)id, style);
+        if (rs < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            check_rc(L, rs, "style");
+        }
+    }
+}
+
+/* An icon button's or an image's picture from the spec: bits, width, height. The record
+ * at `rec` keeps the string. Returns an error message, or NULL. */
+static const char *spec_bits(lua_State *L, int id, int rec, int w, int h)
+{
+    size_t len = 0;
+    lua_getfield(L, 1, "bits");
+    const char *bits = lua_isnil(L, -1) ? NULL : luaL_checklstring(L, -1, &len);
+    int bw = field_int(L, 1, "width", w), bh = field_int(L, 1, "height", h);
+    const char *err = NULL;
+    if (bits) {
+        lua_pushvalue(L, -1);
+        lua_setfield(L, rec, "bits"); /* the record keeps the string alive */
+        if (bw <= 0 || bh <= 0 || bw > 240 || bh > 240 || len < (size_t)((bw + 7) / 8 * bh)) {
+            err = "bits too short for width x height";
+        } else {
+            pda_ctl_set_bitmap((uint16_t)id, bw, bh, (const uint8_t *)bits);
+        }
+    }
+    lua_pop(L, 1);
+    return err;
+}
+
 static int add_control(lua_State *L, const char *kind)
 {
     luaL_checktype(L, 1, LUA_TTABLE);
@@ -302,10 +410,14 @@ static int add_control(lua_State *L, const char *kind)
     lua_getfield(L, 1, "font");
     font = opt_font(L, lua_gettop(L));
     lua_pop(L, 1);
+    int style = opt_style(L, kind);
     int w = field_int(L, 1, "w", -1), h = field_int(L, 1, "h", -1);
     if (w < 0) {
-        /* room for the frame, the check box or the popup arrow */
+        /* room for the frame, the check box (a switch is wider) or the popup arrow */
         int extra = !strcmp(kind, "label") ? 1 : !strcmp(kind, "check") ? 20 : 16;
+        if (!strcmp(kind, "check") && style == PDA_STYLE_CHECK_SWITCH) {
+            extra += 10;
+        }
         w = pda_text_width(font, text) + extra;
     }
     if (h < 0) {
@@ -326,6 +438,12 @@ static int add_control(lua_State *L, const char *kind)
     }
     if (field_bool(L, 1, "readonly", false)) {
         flags |= PDA_CTL_F_READONLY;
+    }
+    if (field_bool(L, 1, "password", false)) {
+        flags |= PDA_CTL_F_PASSWORD;
+    }
+    if (field_bool(L, 1, "number", false)) {
+        flags |= PDA_CTL_F_NUMBER;
     }
     int rec = new_record(L, id, kind);
     int rc;
@@ -358,8 +476,17 @@ static int add_control(lua_State *L, const char *kind)
         pda_ctl_set_font((uint16_t)id, font);
     }
     lua_pop(L, 1);
-    if (!strcmp(kind, "push")) {
-        pda_ctl_set_group((uint16_t)id, field_int(L, 1, "group", 0));
+    if (!strcmp(kind, "push") || !strcmp(kind, "check")) {
+        pda_ctl_set_group((uint16_t)id, field_int(L, 1, "group", 0)); /* radios use it too */
+    }
+    new_style(L, id, style);
+    if (!strcmp(kind, "button")) {
+        const char *err = spec_bits(L, id, rec, 16, 16);
+        if (err) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "button: %s", err);
+        }
     }
     if (!strcmp(kind, "push") || !strcmp(kind, "check")) {
         pda_ctl_set_value((uint16_t)id, field_bool(L, 1, "on", false));
@@ -446,6 +573,10 @@ static void done(lua_State *L, int id, int rc, const char *kind)
 static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int dh)
 {
     int id, x, y, w, h;
+    int style = opt_style(L, kind);
+    if (k == PDA_CTL_PROGRESS && style == PDA_STYLE_PROGRESS_CHOMP) {
+        dh = pda_font_height(PDA_FONT_STD) + 3; /* its characters need the font's height */
+    }
     spec(L, kind, &id, &x, &y, &w, &h, dw, dh);
     const char *text = field_str(L, 1, "text", "");
     if (k == PDA_CTL_REPEAT && w == dw) {
@@ -493,22 +624,15 @@ static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int 
         pda_ctl_set_value((uint16_t)id, sel - 1);
     }
     if (rc >= 0 && k == PDA_CTL_BITMAP) {
-        size_t len = 0;
-        lua_getfield(L, 1, "bits");
-        const char *bits = lua_isnil(L, -1) ? NULL : luaL_checklstring(L, -1, &len);
-        int bw = field_int(L, 1, "width", w), bh = field_int(L, 1, "height", h);
-        if (bits) {
-            lua_pushvalue(L, -1);
-            lua_setfield(L, -3, "bits"); /* the record keeps the string alive */
-            if (bw <= 0 || bh <= 0 || bw > 240 || bh > 240 || len < (size_t)((bw + 7) / 8 * bh)) {
-                lua_pop(L, 1);
-                pda_ctl_remove((uint16_t)id);
-                forget(L, id);
-                return luaL_error(L, "image: bits too short for width x height");
-            }
-            pda_ctl_set_bitmap((uint16_t)id, bw, bh, (const uint8_t *)bits);
+        const char *err = spec_bits(L, id, lua_gettop(L), w, h);
+        if (err) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "image: %s", err);
         }
-        lua_pop(L, 1);
+    }
+    if (rc >= 0) {
+        new_style(L, id, style);
     }
     done(L, id, rc, kind);
     return 1;
@@ -807,6 +931,40 @@ static int l_items(lua_State *L)
     return 0;
 }
 
+/* pda.checked(id, row) -> true/false; pda.checked(id, row, on) sets it (rows from 1). */
+static int l_checked(lua_State *L)
+{
+    int id = check_int(L, 1), row = check_int(L, 2) - 1;
+    if (lua_gettop(L) >= 3) {
+        check_rc(L, pda_ctl_set_checked((uint16_t)id, row, lua_toboolean(L, 3)), "checked");
+        pda_ctl_draw((uint16_t)id);
+        return 0;
+    }
+    int v = pda_ctl_get_checked((uint16_t)id, row);
+    check_rc(L, v, "checked");
+    lua_pushboolean(L, v == 1);
+    return 1;
+}
+
+/* pda.style(id, style): changes a control's style ("radio", "wrap heading", a number). */
+static int l_style(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    if (!k) {
+        return luaL_error(L, "no control with id %d", id);
+    }
+    lua_settop(L, 2);
+    lua_createtable(L, 0, 1); /* opt_style reads spec.style from argument 1 */
+    lua_pushvalue(L, 2);
+    lua_setfield(L, -2, "style");
+    lua_replace(L, 1);
+    int style = opt_style(L, k);
+    check_rc(L, pda_ctl_set_style((uint16_t)id, style < 0 ? 0 : style), "style");
+    pda_ctl_draw((uint16_t)id);
+    return 0;
+}
+
 static int l_show(lua_State *L)
 {
     int id = check_int(L, 1);
@@ -881,6 +1039,93 @@ static int l_menu(lua_State *L)
         }
         lua_settop(L, mt - 1);
     }
+    return 0;
+}
+
+/* pda.prompt(title, label, text, "password" | "number", max) -> the text, or nil. */
+static int l_prompt(lua_State *L)
+{
+    static const char *const kinds[] = {"text", "password", "number", NULL};
+    const char *title = luaL_checkstring(L, 1);
+    const char *label = luaL_optstring(L, 2, NULL);
+    const char *text = luaL_optstring(L, 3, "");
+    int kind = luaL_checkoption(L, 4, "text", kinds);
+    int max = (int)luaL_optinteger(L, 5, kind == 1 ? 63 : 100);
+    luaL_argcheck(L, max >= 1 && max <= (kind == 1 ? 63 : 255), 5, "max out of range");
+    char buf[256];
+    snprintf(buf, (size_t)max + 1, "%s", text);
+    lua_rt_watchdog_pause();
+    int r = pda_prompt(title, label && *label ? label : NULL, buf, max + 1,
+                       kind == 1   ? PDA_CTL_F_PASSWORD
+                       : kind == 2 ? PDA_CTL_F_NUMBER
+                                   : 0);
+    lua_rt_watchdog_resume();
+    if (r == 1) {
+        lua_pushstring(L, buf);
+    } else {
+        lua_pushnil(L);
+    }
+    return 1;
+}
+
+/* pda.choose(title, items, sel) -> the item's number, or nil. */
+static int l_choose(lua_State *L)
+{
+    const char *title = luaL_checkstring(L, 1);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    lua_Integer n = luaL_len(L, 2);
+    luaL_argcheck(L, n >= 1 && n <= 1000, 2, "1 to 1000 items");
+    int sel = (int)luaL_optinteger(L, 3, 0) - 1;
+    const char **arr = lua_newuserdatauv(L, sizeof(char *) * (size_t)n, 0);
+    lua_createtable(L, (int)n, 0); /* the items as strings, kept during the dialog */
+    for (lua_Integer i = 1; i <= n; i++) {
+        lua_geti(L, 2, i);
+        luaL_tolstring(L, -1, NULL);
+        arr[i - 1] = lua_tostring(L, -1);
+        lua_rawseti(L, -3, i);
+        lua_pop(L, 1);
+    }
+    lua_rt_watchdog_pause();
+    int r = pda_choose(title, arr, (int)n, sel);
+    lua_rt_watchdog_resume();
+    if (r < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, r + 1);
+    }
+    return 1;
+}
+
+static int l_progress_open(lua_State *L)
+{
+    const char *title = luaL_checkstring(L, 1);
+    const char *msg = luaL_optstring(L, 2, "");
+    lua_pushboolean(L, pda_progress_open(title, msg) == 1);
+    return 1;
+}
+
+/* pda.progress_set(percent, message) -> false once Cancel was tapped. Each call is a sign
+ * of life: a long job that calls it every few seconds is not stopped as not responding. */
+static int l_progress_set(lua_State *L)
+{
+    int pct = check_int(L, 1);
+    const char *msg = luaL_optstring(L, 2, NULL);
+    lua_rt_watchdog_kick();
+    lua_pushboolean(L, pda_progress_set(pct, msg) == 1);
+    return 1;
+}
+
+static int l_progress_close(lua_State *L)
+{
+    (void)L;
+    pda_progress_close();
+    return 0;
+}
+
+/* pda.status(message, ms) or pda.status(nil). */
+static int l_status(lua_State *L)
+{
+    pda_status(luaL_optstring(L, 1, NULL), (int)luaL_optinteger(L, 2, 0));
     return 0;
 }
 
@@ -1278,6 +1523,14 @@ int luaopen_pda(lua_State *L)
         {"get", l_get},
         {"set", l_set},
         {"items", l_items},
+        {"checked", l_checked},
+        {"style", l_style},
+        {"prompt", l_prompt},
+        {"choose", l_choose},
+        {"progress_open", l_progress_open},
+        {"progress_set", l_progress_set},
+        {"progress_close", l_progress_close},
+        {"status", l_status},
         {"show", l_show},
         {"focus", l_focus},
         {"remove", l_remove},

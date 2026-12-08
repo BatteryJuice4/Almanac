@@ -31,6 +31,16 @@ ctl-scrolled.png        newctl_scrolled_mono
 ctl-row.png             newctl_row_mono
 ctl-tabs.png            newctl_levels_mono        0,16,240,22  2
 
+# Styles and dialogs, revision 8 (sdk/examples/styles.pda, tests/ui/styles.txt)
+style-buttons.png       styles_buttons_mono
+style-text.png          styles_checked_mono
+style-bars.png          styles_bars_mono
+style-bars-color.png    styles_bars_color
+style-chomp.png         styles_bars_mono          40,118,196,20  2
+style-choose.png        styles_choose_mono
+style-progress.png      styles_progress_mono
+style-status.png        styles_status_mono
+
 # App life, design
 life-about.png          luaapp_about_mono
 life-crash.png          luaapp_crash_mono

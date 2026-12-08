@@ -72,4 +72,13 @@ const pda_api_table_t pda_api_table = {
     pda_module_uart_write,
     pda_module_uart_read,
     pda_module_i2c,
+    pda_ctl_set_style,
+    pda_ctl_set_checked,
+    pda_ctl_get_checked,
+    pda_prompt,
+    pda_choose,
+    pda_progress_open,
+    pda_progress_set,
+    pda_progress_close,
+    pda_status,
 };

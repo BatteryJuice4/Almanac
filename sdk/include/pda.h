@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 7.
+ * pda.h — the Almanac app API, version 1, revision 8.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -7,7 +7,9 @@
  * bitmap); revision 4 (2026-11-26) memory for native apps (pda_malloc); revision 5
  * (2026-12-05) scanned codes (pda_qr_body, pda_qr_field); revision 6 (2026-12-06) the
  * location from the GPS module (pda_location); revision 7 (2026-12-06) expansion modules
- * (pda_module_*, PDA_EVT_MODULE, PDA_E_BUSY).
+ * (pda_module_*, PDA_EVT_MODULE, PDA_E_BUSY); revision 8 (2026-12-08) control styles
+ * (pda_ctl_set_style, password and number fields, check lists) and dialogs (pda_prompt,
+ * pda_choose, pda_progress_*, pda_status).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -47,7 +49,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 7
+#define PDA_API_REVISION 8
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -265,6 +267,8 @@ typedef enum {
 #define PDA_CTL_F_MULTILINE 0x08u /* field: wraps, accepts return */
 #define PDA_CTL_F_READONLY  0x10u /* field: display only */
 #define PDA_CTL_F_NO_TIME   0x20u /* time selector: the picker offers No Time (rev. 3) */
+#define PDA_CTL_F_PASSWORD  0x40u /* field: one line shown as '*'s (revision 8) */
+#define PDA_CTL_F_NUMBER    0x80u /* field: digits, a leading '-' and one '.' (revision 8) */
 
 /* Adds a control. `text` is copied (labels, buttons, push buttons, check boxes).
  * Fields use pda_ctl_field(), lists and popups pda_ctl_set_items(). */
@@ -321,6 +325,54 @@ int pda_ctl_set_bitmap(uint16_t id, int w, int h, const uint8_t *bits);
  * that tab is chosen. tab -1 takes it off again. */
 int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab);
 
+/* ---- Revision 8: styles ----
+ * How a control looks: pda_ctl_set_style(id, style) after adding it (0, the default, is the
+ * classic look). Each kind has its own styles; those marked "bits" combine with |. A style
+ * for another kind is refused (PDA_E_INVAL). Draw the control (or the form) again after. */
+enum {
+    PDA_STYLE_DEFAULT = 0,
+    /* Button */
+    PDA_STYLE_BUTTON_DEFAULT = 1, /* thick frame: Return (the stroke or a keyboard) presses it */
+    PDA_STYLE_BUTTON_SQUARE = 2,
+    PDA_STYLE_BUTTON_SMALL = 3, /* small font, tighter corners */
+    PDA_STYLE_BUTTON_ICON = 4,  /* pda_ctl_set_bitmap's picture; the text under or beside it */
+    /* Push button */
+    PDA_STYLE_PUSH_SEGMENT = 1, /* a joined bar: place a group's buttons edge to edge,
+                                   overlapping by one pixel; the outer ends are rounded */
+    /* Check box */
+    PDA_STYLE_CHECK_RADIO = 1,  /* round; with pda_ctl_set_group, one of a group is on */
+    PDA_STYLE_CHECK_SWITCH = 2, /* an on/off slide switch */
+    /* Repeat button: a bare arrow, no frame (scroll and nudge buttons) */
+    PDA_STYLE_REPEAT_UP = 1,
+    PDA_STYLE_REPEAT_DOWN = 2,
+    PDA_STYLE_REPEAT_LEFT = 3,
+    PDA_STYLE_REPEAT_RIGHT = 4,
+    /* Field (what it accepts: PDA_CTL_F_PASSWORD, PDA_CTL_F_NUMBER) */
+    PDA_STYLE_FIELD_BOXED = 1, /* a frame instead of dotted lines */
+    /* List (bits) */
+    PDA_STYLE_LIST_COLUMNS = 0x01, /* items "left\tright": the part after a tab right-aligned */
+    PDA_STYLE_LIST_CHECKS = 0x02,  /* a check box per row: pda_ctl_set_checked/get_checked */
+    /* Label (bits) */
+    PDA_STYLE_LABEL_WRAP = 0x01,     /* word-wrapped over the control's height */
+    PDA_STYLE_LABEL_HEADING = 0x02,  /* bold (unless a font is set), a rule under it */
+    PDA_STYLE_LABEL_REVERSED = 0x04, /* light text on a dark bar */
+    /* Slider (bits) */
+    PDA_STYLE_SLIDER_VERTICAL = 0x01, /* moves up and down; the minimum at the bottom */
+    PDA_STYLE_SLIDER_TICKS = 0x02,    /* a mark at each step (up to 20 steps) or each tenth */
+    PDA_STYLE_SLIDER_VALUE = 0x04,    /* the value shown beside it (below it, vertical) */
+    /* Progress bar */
+    PDA_STYLE_PROGRESS_SEGMENT = 1, /* blocks, like a battery gauge */
+    PDA_STYLE_PROGRESS_CHOMP = 2,   /* [---C o  o  o]: a mouth eats the dots as it fills
+                                       (needs the font's height: 13 pixels or more) */
+};
+int pda_ctl_set_style(uint16_t id, int style);
+
+/* A check list's marks (PDA_STYLE_LIST_CHECKS): row (0-based) on or off. A tap toggles a
+ * row and sends PDA_EVT_CONTROL with value = the row. Marks are cleared when the items
+ * change. get_checked returns 1, 0 or a negative PDA_E_*. */
+int pda_ctl_set_checked(uint16_t id, int row, bool on);
+int pda_ctl_get_checked(uint16_t id, int row);
+
 /* Paints the background, title and controls (and redraws one control). */
 void pda_form_draw(void);
 void pda_ctl_draw(uint16_t id);
@@ -348,6 +400,27 @@ typedef enum {
 /* Modal alert; `buttons` like "OK" or "Delete|Cancel". Returns the button index (0 =
  * leftmost), or -1 if the app is being stopped. */
 int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, const char *buttons);
+
+/* Revision 8. A one-line text question with OK and Cancel: `buf` (cap bytes, NUL included)
+ * is shown and edited. flags: PDA_CTL_F_PASSWORD (shown as '*'s) or PDA_CTL_F_NUMBER.
+ * Returns 1 for OK (or Return), 0 for Cancel, -1 if the app is being stopped. */
+int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigned flags);
+/* A list to choose from, with OK and Cancel (8 rows show; more scroll). `sel` is chosen at
+ * first (-1: none). Returns the item (0-based), or -1. */
+int pda_choose(const char *title, const char *const *items, int count, int sel);
+/* A progress box for long work the app does itself: open it, then call set as the work
+ * goes (percent 0..100; message NULL keeps the line). Both return 1 while it goes on and
+ * 0 once the user has tapped Cancel (or the app is being stopped: stop working and
+ * return). close takes it away. Only one at a time. The work may be done in one go or a
+ * step at a time from a timer: while the box is open the pen is its own, and the app gets
+ * no pen events. */
+int pda_progress_open(const char *title, const char *message);
+int pda_progress_set(int percent, const char *message);
+void pda_progress_close(void);
+/* A one-line message along the bottom of the app area for `ms` milliseconds (0: 2000,
+ * at most 10000), then PDA_EVT_REDRAW so the app paints that part again. A new one
+ * replaces it. NULL takes it away now. */
+void pda_status(const char *message, int ms);
 
 /* ---- Time ------------------------------------------------------------------------------ */
 

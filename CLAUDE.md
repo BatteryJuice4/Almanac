@@ -452,6 +452,16 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (user): the NWS's and MET Norway's alerts (MetAlerts, Norway only) and Pirate
    Weather's, on the status line with their text; a day's hours (tap a day); the
    Environment Sensor module's temperature and humidity (`env_open_basic`, CO2 sensor off).
+8. **More UI elements for app makers (user, 2026-12-08),** in four tiers, each one
+   added-only `pda.h` revision. **Tier 1 done in the simulator 2026-12-08 (revision 8):**
+   control styles through one call, `pda_ctl_set_style` (button default/square/small/
+   icon, segmented push buttons, radio and switch check boxes, arrow repeat buttons,
+   boxed fields, check lists and two-column lists, wrapped/heading/reversed labels,
+   vertical/ticked/valued sliders, segmented and **chomp** progress bars), password and
+   number fields, and dialogs `pda_prompt`, `pda_choose`, `pda_progress_*`, `pda_status`;
+   Lua `style = "..."` and `pda.style/checked/prompt/choose/progress_*/status`; example
+   `sdk/examples/styles.pda`, `tests/ui/styles.txt`; `docs/decisions.md` 2026-12-08.
+   Left for Tier 1: the Rust SDK and Studio's form designer. Then Tiers 2–4.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -645,6 +655,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       table, gadget, date and time selectors, slider, progress bar, stepper, tabs, bitmap,
       in C and Lua (`sdk/README.md`; example `sdk/examples/controls.pda`,
       `tests/ui/newcontrols.txt`).
+- [x] Control styles and more dialogs (`pda.h` revision 8, user 2026-12-08): see Current
+      focus item 8 (`sdk/examples/styles.pda`, `tests/ui/styles.txt`).
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR

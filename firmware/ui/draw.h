@@ -22,8 +22,9 @@ void ui_fill_round_rect(ui_rect_t r, int radius, ui_color_t c);
 /* Solid triangles `w` pixels wide (odd), (w + 1) / 2 rows tall, top-left at x,y. */
 void ui_draw_arrow_down(int x, int y, int w, ui_color_t c);
 void ui_draw_arrow_up(int x, int y, int w, ui_color_t c);
-/* Points right: (w + 1) / 2 columns wide, w rows tall. */
+/* Points right (left): (w + 1) / 2 columns wide, w rows tall. */
 void ui_draw_arrow_right(int x, int y, int w, ui_color_t c);
+void ui_draw_arrow_left(int x, int y, int w, ui_color_t c);
 
 /* 8x7 check mark, top-left at x,y. */
 void ui_draw_check(int x, int y, ui_color_t c);
@@ -34,6 +35,8 @@ void ui_draw_dotted_vline(int x, int y, int h, ui_color_t c);
 
 /* Filled circle of radius r centered at cx,cy. */
 void ui_fill_circle(int cx, int cy, int r, ui_color_t c);
+/* Its 1-pixel outline. */
+void ui_draw_circle(int cx, int cy, int r, ui_color_t c);
 
 /* 1-pixel drop shadow along the right and bottom of r (menus, popups). */
 void ui_draw_shadow(ui_rect_t r, ui_color_t c);

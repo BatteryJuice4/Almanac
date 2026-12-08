@@ -87,6 +87,14 @@ void ui_draw_arrow_right(int x, int y, int w, ui_color_t c)
     }
 }
 
+void ui_draw_arrow_left(int x, int y, int w, ui_color_t c)
+{
+    int cols = (w + 1) / 2;
+    for (int i = 0; i < cols; i++) {
+        ui_fb_vline(x + cols - 1 - i, y + i, w - 2 * i, c);
+    }
+}
+
 void ui_draw_check(int x, int y, ui_color_t c)
 {
     static const uint8_t bits[7] = {0x01, 0x03, 0x86, 0xCC, 0x78, 0x30, 0x00};
@@ -118,6 +126,33 @@ void ui_fill_circle(int cx, int cy, int r, ui_color_t c)
             dx++;
         }
         ui_fb_hline(cx - dx, cy + dy, 2 * dx + 1, c);
+    }
+}
+
+/* Half-width of ui_fill_circle()'s row dy for radius r, or -1 if the row is outside it. */
+static int circle_dx(int r, int dy)
+{
+    if (dy < -r || dy > r) {
+        return -1;
+    }
+    int dx = 0;
+    while ((dx + 1) * (dx + 1) + dy * dy <= r * r + r) {
+        dx++;
+    }
+    return dx;
+}
+
+void ui_draw_circle(int cx, int cy, int r, ui_color_t c)
+{
+    /* The disc of radius r without the disc of radius r - 1. */
+    for (int dy = -r; dy <= r; dy++) {
+        int out = circle_dx(r, dy), in = circle_dx(r - 1, dy);
+        if (in < 0) {
+            ui_fb_hline(cx - out, cy + dy, 2 * out + 1, c);
+        } else {
+            ui_fb_hline(cx - out, cy + dy, out - in, c);
+            ui_fb_hline(cx + in + 1, cy + dy, out - in, c);
+        }
     }
 }
 

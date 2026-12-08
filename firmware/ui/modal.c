@@ -494,9 +494,13 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
 
 /* secret: the field shows one '*' per character; buf gets what was typed. */
+static bool s_prompt_numeric; /* the next prompt's field takes numbers only */
+
 static bool prompt_run(const char *title, const char *label, char *buf, int cap, bool secret,
                        const char *hint, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
 {
+    bool numeric = s_prompt_numeric;
+    s_prompt_numeric = false;
     if (by_hook) {
         *by_hook = false;
     }
@@ -526,7 +530,7 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
 
     int fy = r.y + ALERT_TITLE_H + 8;
     int lw = label ? ui_text_width(&ui_font_bold, label) + 6 : 0;
-    ui_field_t field = {.buf = shown, .cap = (uint16_t)cap, .editable = true};
+    ui_field_t field = {.buf = shown, .cap = (uint16_t)cap, .editable = true, .numeric = numeric};
     field.len = (uint16_t)strlen(shown);
     field.cursor = field.len;
     int by = r.y + r.h - 8 - ALERT_BTN_H;
@@ -635,4 +639,182 @@ bool ui_prompt_secret_hook(const char *title, const char *label, const char *hin
                            int cap, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
 {
     return prompt_run(title, label, buf, cap, true, hint, hook, ctx, by_hook);
+}
+
+bool ui_prompt_number(const char *title, const char *label, char *buf, int cap)
+{
+    s_prompt_numeric = true;
+    return prompt_run(title, label, buf, cap, false, NULL, NULL, NULL, NULL);
+}
+
+/* ---- Choose from a list ------------------------------------------------------------------ */
+
+enum { CHOOSE_LIST = 1, CHOOSE_OK, CHOOSE_CANCEL };
+
+int ui_choose(const char *title, const char *const *items, int count, int sel)
+{
+    if (count <= 0 || !items) {
+        return -1;
+    }
+    const ui_font_t *fn = &ui_font_std;
+    int rows = count < 8 ? count : 8;
+    int list_h = rows * fn->line_height + 2;
+    int h = ALERT_TITLE_H + 6 + list_h + 8 + ALERT_BTN_H + 8;
+    ui_rect_t r = {ALERT_MARGIN, (int16_t)(ui_app_height() - ALERT_MARGIN - h),
+                   (int16_t)(ui_fb_width() - 2 * ALERT_MARGIN), (int16_t)h};
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), title ? title : "",
+                          ui_role(UI_ROLE_TITLE_TEXT));
+    ui_list_t list = {.items = items,
+                      .count = (int16_t)count,
+                      .sel = (int16_t)(sel >= 0 && sel < count ? sel : -1)};
+    if (list.sel >= rows) {
+        list.top = (int16_t)(list.sel - rows + 1);
+    }
+    int by = r.y + r.h - 8 - ALERT_BTN_H;
+    ui_widget_t w[3] = {
+        {.id = CHOOSE_LIST,
+         .kind = UI_LIST,
+         .r = ui_rect(r.x + 8, r.y + ALERT_TITLE_H + 6, r.w - 16, list_h),
+         .data = &list},
+        {.id = CHOOSE_OK,
+         .kind = UI_BUTTON,
+         .r = ui_rect(r.x + 8, by, 46, ALERT_BTN_H),
+         .text = "OK",
+         .style = UI_S_BUTTON_DEFAULT},
+        {.id = CHOOSE_CANCEL,
+         .kind = UI_BUTTON,
+         .r = ui_rect(r.x + 60, by, 56, ALERT_BTN_H),
+         .text = "Cancel"},
+    };
+    ui_form_t f = {.widgets = w, .count = 3, .track = -1};
+    for (int i = 0; i < 3; i++) {
+        ui_widget_draw(&f, &w[i], false);
+    }
+    int result = -1;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
+            int s = list.sel < 0 ? 0 : list.sel + (e.key.code == KEY_UP ? -1 : 1);
+            ui_list_set_sel(&f, CHOOSE_LIST, s < 0 ? 0 : s >= count ? count - 1 : s);
+            continue;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if (e.type == EVT_CTL_SELECT) {
+            result = e.ctl.id == CHOOSE_OK ? list.sel : -1;
+            break;
+        }
+    }
+    close_saved(saved);
+    return result;
+}
+
+/* ---- Progress dialog ----------------------------------------------------------------------- */
+
+static struct {
+    bool open, saved, cancelled, cancel_down;
+    ui_rect_t r, bar, msg, cancel;
+    ui_range_t range;
+} s_prog;
+
+static void progress_draw_cancel(bool pressed)
+{
+    ui_widget_t b = {.kind = UI_BUTTON, .r = s_prog.cancel, .text = "Cancel"};
+    ui_widget_draw(NULL, &b, pressed);
+}
+
+bool ui_progress_open(const char *title, const char *message)
+{
+    if (s_prog.open) {
+        ui_progress_close();
+    }
+    int h = ALERT_TITLE_H + 6 + 14 + 4 + 12 + 8 + ALERT_BTN_H + 8;
+    ui_rect_t r = {ALERT_MARGIN, (int16_t)(ui_app_height() - ALERT_MARGIN - h),
+                   (int16_t)(ui_fb_width() - 2 * ALERT_MARGIN), (int16_t)h};
+    s_prog.open = true;
+    s_prog.cancelled = s_prog.cancel_down = false;
+    s_prog.r = r;
+    s_prog.msg = ui_rect(r.x + 8, r.y + ALERT_TITLE_H + 6, r.w - 16, 14);
+    s_prog.bar = ui_rect(r.x + 8, s_prog.msg.y + 18, r.w - 16, 12);
+    s_prog.cancel = ui_rect(r.x + (r.w - 56) / 2, r.y + r.h - 8 - ALERT_BTN_H, 56, ALERT_BTN_H);
+    s_prog.range = (ui_range_t){0, 0, 100, 1};
+    s_prog.saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), title ? title : "",
+                          ui_role(UI_ROLE_TITLE_TEXT));
+    progress_draw_cancel(false);
+    return ui_progress_set(0, message);
+}
+
+bool ui_progress_event(const evt_t *e)
+{
+    if (!s_prog.open ||
+        (e->type != EVT_PEN_DOWN && e->type != EVT_PEN_MOVE && e->type != EVT_PEN_UP)) {
+        return false;
+    }
+    bool on = ui_rect_contains(&s_prog.cancel, e->pen.x, e->pen.y);
+    if (e->type == EVT_PEN_DOWN) {
+        s_prog.cancel_down = on;
+        progress_draw_cancel(on);
+    } else if (e->type == EVT_PEN_UP && s_prog.cancel_down) {
+        s_prog.cancel_down = false;
+        progress_draw_cancel(false);
+        s_prog.cancelled = s_prog.cancelled || on;
+    }
+    return true;
+}
+
+bool ui_progress_set(int percent, const char *message)
+{
+    if (!s_prog.open) {
+        return false;
+    }
+    if (message) {
+        ui_fb_fill_rect(s_prog.msg.x, s_prog.msg.y, s_prog.msg.w, s_prog.msg.h,
+                        ui_role(UI_ROLE_FORM_BG));
+        ui_text_draw_trunc(&ui_font_std, s_prog.msg.x,
+                           ui_text_center_y(&ui_font_std, s_prog.msg.y, s_prog.msg.h), message,
+                           s_prog.msg.w, ui_role(UI_ROLE_TEXT));
+    }
+    s_prog.range.value = (int16_t)(percent < 0 ? 0 : percent > 100 ? 100 : percent);
+    ui_widget_t bar = {.kind = UI_PROGRESS, .r = s_prog.bar, .data = &s_prog.range};
+    ui_widget_draw(NULL, &bar, false);
+    /* The app is busy: look at what is waiting without blocking, for a tap on Cancel. */
+    evt_t e;
+    for (;;) {
+        ui_fb_flush();
+        evt_get(&e, 0);
+        if (e.type == EVT_NIL) {
+            break;
+        }
+        if (e.type == EVT_APP_STOP) {
+            evt_post(&e); /* leave it for the app loop */
+            s_prog.cancelled = true;
+            break;
+        }
+        if (os_sys_handle(&e)) {
+            continue;
+        }
+        ui_progress_event(&e);
+    }
+    os_activity(); /* a long job keeps the device on */
+    return !s_prog.cancelled;
+}
+
+void ui_progress_close(void)
+{
+    if (!s_prog.open) {
+        return;
+    }
+    s_prog.open = false;
+    close_saved(s_prog.saved);
 }

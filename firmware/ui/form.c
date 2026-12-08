@@ -18,12 +18,16 @@
 #define SLIDER_THUMB_W  9
 #define STEPPER_ARROW_W 11
 #define TAB_PAD         12
+#define SWITCH_W        22
+#define SEGMENT_W       6 /* segmented progress: block and gap */
+#define SEGMENT_GAP     2
 
 /* Scroll bar parts (track_part). */
 enum { PART_NONE, PART_UP, PART_DOWN, PART_PAGE_UP, PART_PAGE_DOWN, PART_THUMB };
 /* List arrow parts. */
 #define LIST_ARROW_UP   UI_LIST_ARROW_UP
 #define LIST_ARROW_DOWN UI_LIST_ARROW_DOWN
+#define PDA_LIST_CUT    96 /* a two-column row's left part, cut to fit */
 
 static const ui_font_t *wfont(const ui_widget_t *w)
 {
@@ -57,6 +61,15 @@ static void layout_line(void *ctx, const char *start, int len)
     }
 }
 
+/* Where a field's text goes: inside its frame when boxed. */
+static ui_rect_t field_area(const ui_widget_t *w)
+{
+    if (w->style != UI_S_FIELD_BOXED) {
+        return w->r;
+    }
+    return ui_rect(w->r.x + 3, w->r.y + 2, w->r.w - 6, w->r.h - 4);
+}
+
 /* Breaks the field into lines (into s_ls). Returns the line count (>= 1). */
 static int field_layout(const ui_widget_t *w)
 {
@@ -65,7 +78,7 @@ static int field_layout(const ui_widget_t *w)
     s_nls = 0;
     s_lbase = fd->buf;
     if (fd->multiline) {
-        ui_text_wrap(wfont(w), fd->buf, w->r.w - 2, layout_line, NULL);
+        ui_text_wrap(wfont(w), fd->buf, field_area(w).w - 2, layout_line, NULL);
         if (fd->len > 0 && fd->buf[fd->len - 1] == '\n' && s_nls < FIELD_MAX_LINES) {
             s_ls[s_nls++] = fd->len;
         }
@@ -85,7 +98,7 @@ int ui_field_line_count(const ui_widget_t *w)
 static int field_visible_lines(const ui_widget_t *w)
 {
     const ui_field_t *fd = w->data;
-    int n = fd->multiline ? w->r.h / wfont(w)->line_height : 1;
+    int n = fd->multiline ? field_area(w).h / wfont(w)->line_height : 1;
     return n > 0 ? n : 1;
 }
 
@@ -141,45 +154,212 @@ static void gray_out(ui_rect_t r)
     ui_fb_fill_dither(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
 }
 
+typedef struct {
+    const ui_widget_t *w;
+    const ui_font_t *fn;
+    ui_rect_t r;
+    int y;
+    ui_color_t c;
+} label_wrap_t;
+
+/* x of a line `tw` pixels wide in r, by the label's alignment. */
+static int label_x(const ui_widget_t *w, ui_rect_t r, int tw)
+{
+    if (w->flags & UI_F_RIGHT) {
+        return r.x + r.w - tw;
+    }
+    if (w->flags & UI_F_CENTER) {
+        return r.x + (r.w - tw) / 2;
+    }
+    return r.x;
+}
+
+static void label_line(void *ctx, const char *start, int len)
+{
+    label_wrap_t *a = ctx;
+    if (a->y + a->fn->height <= a->r.y + a->r.h) {
+        int tw = ui_text_width_n(a->fn, start, len);
+        ui_text_draw_n(a->fn, label_x(a->w, a->r, tw), a->y, start, len, a->c);
+    }
+    a->y += a->fn->line_height;
+}
+
 static void draw_label(ui_widget_t *w)
 {
-    const ui_font_t *fn = wfont(w);
-    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    const char *t = w->text ? w->text : "";
-    int tw = ui_text_width(fn, t);
-    int x = w->r.x;
-    if (w->flags & UI_F_RIGHT) {
-        x = w->r.x + w->r.w - tw;
-    } else if (w->flags & UI_F_CENTER) {
-        x = w->r.x + (w->r.w - tw) / 2;
+    bool reversed = w->style & UI_S_LABEL_REVERSED, heading = w->style & UI_S_LABEL_HEADING;
+    const ui_font_t *fn = heading && !w->font ? &ui_font_bold : wfont(w);
+    ui_color_t bg = ui_role(reversed ? UI_ROLE_TITLE_BG : UI_ROLE_FORM_BG);
+    ui_color_t fg = ui_role(reversed ? UI_ROLE_TITLE_TEXT : UI_ROLE_TEXT);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
+    ui_rect_t r = w->r;
+    if (reversed) { /* text clear of the bar's ends */
+        r = ui_rect(r.x + 3, r.y, r.w - 6, r.h);
     }
-    ui_text_draw_trunc(fn, x, ui_text_center_y(fn, w->r.y, w->r.h), t, w->r.w,
-                       ui_role(UI_ROLE_TEXT));
+    if (heading) {
+        ui_fb_hline(w->r.x, w->r.y + w->r.h - 1, w->r.w,
+                    ui_role(reversed ? UI_ROLE_TITLE_TEXT : UI_ROLE_FRAME));
+        r.h--;
+    }
+    const char *t = w->text ? w->text : "";
+    if (w->style & UI_S_LABEL_WRAP) {
+        label_wrap_t a = {w, fn, r, r.y + 1, fg};
+        int lines = ui_text_wrap(fn, t, r.w, NULL, NULL);
+        int text_h = lines * fn->line_height;
+        if (text_h < r.h) { /* a short text sits in the middle, as one line does */
+            a.y = r.y + (r.h - text_h) / 2;
+        }
+        ui_text_wrap(fn, t, r.w, label_line, &a);
+        return;
+    }
+    int tw = ui_text_width(fn, t);
+    ui_text_draw_trunc(fn, label_x(w, r, tw < r.w ? tw : r.w), ui_text_center_y(fn, r.y, r.h), t,
+                       r.w, fg);
+}
+
+/* A repeat button drawn as a bare arrow (UI_S_REPEAT_*). */
+static void draw_arrow_button(ui_widget_t *w, bool pressed)
+{
+    ui_color_t bg = ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG);
+    ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
+    bool vert = w->style == UI_S_REPEAT_UP || w->style == UI_S_REPEAT_DOWN;
+    int across = vert ? w->r.w - 2 : w->r.h - 2, along = vert ? w->r.h - 2 : w->r.w - 2;
+    int aw = across < 2 * along - 1 ? across : 2 * along - 1; /* the base, odd */
+    aw = aw > 15 ? 15 : aw;
+    aw -= (aw & 1) ? 0 : 1;
+    aw = aw < 3 ? 3 : aw;
+    int depth = (aw + 1) / 2;
+    int x = w->r.x + (w->r.w - (vert ? aw : depth)) / 2;
+    int y = w->r.y + (w->r.h - (vert ? depth : aw)) / 2;
+    switch (w->style) {
+    case UI_S_REPEAT_UP:
+        ui_draw_arrow_up(x, y, aw, fg);
+        break;
+    case UI_S_REPEAT_DOWN:
+        ui_draw_arrow_down(x, y, aw, fg);
+        break;
+    case UI_S_REPEAT_LEFT:
+        ui_draw_arrow_left(x, y, aw, fg);
+        break;
+    default:
+        ui_draw_arrow_right(x, y, aw, fg);
+        break;
+    }
+    if (w->flags & UI_F_DISABLED) {
+        gray_out(w->r);
+    }
+}
+
+/* An icon button's picture and text (UI_S_BUTTON_ICON): the icon alone, centred; the text
+ * under it if there is room, otherwise beside it. */
+static void draw_icon_content(ui_widget_t *w, ui_rect_t in, ui_color_t fg)
+{
+    const ui_bitmap_t *b = w->data;
+    const ui_font_t *fn = wfont(w);
+    const char *t = w->text ? w->text : "";
+    int bw = b && b->bits ? (b->w < in.w ? b->w : in.w) : 0;
+    int bh = b && b->bits ? (b->h < in.h ? b->h : in.h) : 0;
+    if (!*t) {
+        if (bw) {
+            ui_fb_bitmap(in.x + (in.w - bw) / 2, in.y + (in.h - bh) / 2, b->bits, bw, bh, b->stride,
+                         fg);
+        }
+        return;
+    }
+    if (bh + fn->height + 3 <= in.h - 2) { /* above the text */
+        int top = in.y + (in.h - bh - fn->height - 2) / 2;
+        if (bw) {
+            ui_fb_bitmap(in.x + (in.w - bw) / 2, top, b->bits, bw, bh, b->stride, fg);
+        }
+        int tw = ui_text_width(fn, t);
+        ui_text_draw_trunc(fn, in.x + (tw < in.w ? (in.w - tw) / 2 : 0), top + bh + 2, t, in.w, fg);
+        return;
+    }
+    int tw = ui_text_width(fn, t), gap = bw ? 4 : 0;
+    int x = in.x + (in.w - bw - gap - tw) / 2;
+    x = x < in.x ? in.x : x;
+    if (bw) {
+        ui_fb_bitmap(x, in.y + (in.h - bh) / 2, b->bits, bw, bh, b->stride, fg);
+    }
+    ui_text_draw_trunc(fn, x + bw + gap, ui_text_center_y(fn, in.y, in.h), t,
+                       in.x + in.w - x - bw - gap, fg);
 }
 
 static void draw_button(ui_widget_t *w, bool pressed)
 {
+    if (w->kind == UI_REPEAT && w->style >= UI_S_REPEAT_UP && w->style <= UI_S_REPEAT_RIGHT) {
+        draw_arrow_button(w, pressed);
+        return;
+    }
+    int style = w->kind == UI_BUTTON ? w->style : 0;
+    int radius = style == UI_S_BUTTON_SQUARE ? 0 : style == UI_S_BUTTON_SMALL ? 2 : BUTTON_RADIUS;
     ui_color_t bg = ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG);
     ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    ui_fill_round_rect(w->r, BUTTON_RADIUS, bg);
+    ui_fill_round_rect(w->r, radius, bg);
     if (!(w->flags & UI_F_NOFRAME)) {
-        ui_draw_round_rect(w->r, BUTTON_RADIUS, ui_role(UI_ROLE_FRAME));
+        ui_draw_round_rect(w->r, radius, ui_role(UI_ROLE_FRAME));
+        if (style == UI_S_BUTTON_DEFAULT) { /* a second ring inside: the thick frame */
+            ui_rect_t r2 = {(int16_t)(w->r.x + 1), (int16_t)(w->r.y + 1), (int16_t)(w->r.w - 2),
+                            (int16_t)(w->r.h - 2)};
+            ui_draw_round_rect(r2, radius > 0 ? radius - 1 : 0, ui_role(UI_ROLE_FRAME));
+        }
     }
     ui_rect_t in = {w->r.x + 2, w->r.y, w->r.w - 4, w->r.h};
-    ui_draw_text_centered(wfont(w), in, w->text ? w->text : "", fg);
+    if (style == UI_S_BUTTON_ICON) {
+        draw_icon_content(w, in, fg);
+    } else {
+        const ui_font_t *fn = style == UI_S_BUTTON_SMALL && !w->font ? &ui_font_small : wfont(w);
+        ui_draw_text_centered(fn, in, w->text ? w->text : "", fg);
+    }
     if (w->flags & UI_F_DISABLED) {
         gray_out(in);
     }
 }
 
-static void draw_push(ui_widget_t *w, bool pressed)
+/* A segment's neighbours: whether another segment of its group is to its left / right on
+ * the same row (its outer ends are rounded). */
+static void segment_ends(ui_form_t *f, const ui_widget_t *w, bool *left, bool *right)
+{
+    *left = *right = false;
+    for (int i = 0; f && i < f->count; i++) {
+        const ui_widget_t *o = &f->widgets[i];
+        if (o == w || o->kind != UI_PUSH || o->style != UI_S_PUSH_SEGMENT || o->group != w->group ||
+            o->r.y != w->r.y || !visible(o)) {
+            continue;
+        }
+        *left = *left || o->r.x < w->r.x;
+        *right = *right || o->r.x > w->r.x;
+    }
+}
+
+static void draw_push(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
     bool lit = (w->flags & UI_F_ON) || pressed;
     ui_color_t bg = ui_role(lit ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG);
     ui_color_t fg = ui_role(lit ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, bg);
     ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
+    if (w->style == UI_S_PUSH_SEGMENT) {
+        bool left, right;
+        segment_ends(f, w, &left, &right);
+        ui_color_t out = ui_role(UI_ROLE_FORM_BG), fr = ui_role(UI_ROLE_FRAME);
+        int x0 = w->r.x, x1 = w->r.x + w->r.w - 1, y0 = w->r.y, y1 = w->r.y + w->r.h - 1;
+        for (int side = 0; side < 2; side++) {
+            if (side == 0 ? left : right) {
+                continue; /* joined to the next segment: square */
+            }
+            int x = side == 0 ? x0 : x1, in = side == 0 ? 1 : -1;
+            ui_fb_set_pixel(x, y0, out);
+            ui_fb_set_pixel(x, y0 + 1, out);
+            ui_fb_set_pixel(x + in, y0, out);
+            ui_fb_set_pixel(x, y1, out);
+            ui_fb_set_pixel(x, y1 - 1, out);
+            ui_fb_set_pixel(x + in, y1, out);
+            ui_fb_set_pixel(x + in, y0 + 1, fr);
+            ui_fb_set_pixel(x + in, y1 - 1, fr);
+        }
+    }
     ui_rect_t in = {w->r.x + 1, w->r.y, w->r.w - 2, w->r.h};
     ui_draw_text_centered(wfont(w), in, w->text ? w->text : "", fg);
     if (w->flags & UI_F_DISABLED) {
@@ -191,16 +371,39 @@ static void draw_check(ui_widget_t *w, bool pressed)
 {
     const ui_font_t *fn = wfont(w);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    int bx = w->r.x, by = w->r.y + (w->r.h - CHECK_BOX) / 2;
-    if (pressed) {
-        ui_fb_fill_rect(bx, by, CHECK_BOX, CHECK_BOX, ui_role(UI_ROLE_SELECT_BG));
-    }
-    ui_draw_round_rect(ui_rect(bx, by, CHECK_BOX, CHECK_BOX), 1, ui_role(UI_ROLE_FRAME));
-    if (w->flags & UI_F_ON) {
-        ui_draw_check(bx + 2, by + 2, ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+    int bx = w->r.x, by = w->r.y + (w->r.h - CHECK_BOX) / 2, box_w = CHECK_BOX;
+    bool on = w->flags & UI_F_ON;
+    ui_color_t fr = ui_role(UI_ROLE_FRAME);
+    if (w->style == UI_S_CHECK_RADIO) {
+        int cx = bx + CHECK_BOX / 2, cy = by + CHECK_BOX / 2;
+        if (pressed) {
+            ui_fill_circle(cx, cy, CHECK_BOX / 2, ui_role(UI_ROLE_SELECT_BG));
+        }
+        ui_draw_circle(cx, cy, CHECK_BOX / 2, fr);
+        if (on) {
+            ui_fill_circle(cx, cy, 3, ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+        }
+    } else if (w->style == UI_S_CHECK_SWITCH) {
+        box_w = SWITCH_W;
+        ui_rect_t t = ui_rect(bx, by, SWITCH_W, CHECK_BOX);
+        bool dark = on != pressed; /* pressing shows the state it will take */
+        ui_fill_round_rect(t, 4, ui_role(dark ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+        ui_draw_round_rect(t, 4, fr);
+        int kx = on ? bx + SWITCH_W - CHECK_BOX + 2 : bx + 2;
+        ui_rect_t k = ui_rect(kx, by + 2, CHECK_BOX - 4, CHECK_BOX - 4);
+        ui_fill_round_rect(k, 3, ui_role(UI_ROLE_FORM_BG));
+        ui_draw_round_rect(k, 3, fr);
+    } else {
+        if (pressed) {
+            ui_fb_fill_rect(bx, by, CHECK_BOX, CHECK_BOX, ui_role(UI_ROLE_SELECT_BG));
+        }
+        ui_draw_round_rect(ui_rect(bx, by, CHECK_BOX, CHECK_BOX), 1, fr);
+        if (on) {
+            ui_draw_check(bx + 2, by + 2, ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+        }
     }
     if (w->text) {
-        int tx = bx + CHECK_BOX + CHECK_GAP;
+        int tx = bx + box_w + CHECK_GAP;
         ui_text_draw_trunc(fn, tx, ui_text_center_y(fn, w->r.y, w->r.h), w->text,
                            w->r.x + w->r.w - tx, ui_role(UI_ROLE_TEXT));
     }
@@ -237,25 +440,43 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
     ui_rect_t clip = ui_rect_intersect(old, w->r);
     ui_fb_set_clip(&clip);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    bool boxed = w->style == UI_S_FIELD_BOXED;
+    if (boxed) {
+        ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
+    }
+    ui_rect_t a = field_area(w);
+    clip = ui_rect_intersect(clip, a);
+    ui_fb_set_clip(&clip);
 
     int vis = field_visible_lines(w);
     int cl = cursor_line(fd, n);
     bool focused = f && f->focus == w->id && fd->editable;
+    bool secret = fd->secret && !fd->multiline;
+    static const char stars[] = "********************************";
     for (int i = 0; i < vis; i++) {
         int line = fd->top + i;
-        int y = w->r.y + i * lh;
-        if (fd->editable || fd->multiline) {
-            ui_draw_dotted_hline(w->r.x, y + lh - 1, w->r.w, ui_role(UI_ROLE_FIELD_LINE));
+        int y = a.y + i * lh;
+        if (!boxed && (fd->editable || fd->multiline)) {
+            ui_draw_dotted_hline(a.x, y + lh - 1, a.w, ui_role(UI_ROLE_FIELD_LINE));
         }
         if (line >= n) {
             continue;
         }
-        ui_text_draw_n(fn, w->r.x + 1, y + 1, fd->buf + s_ls[line], line_len(fd, line),
-                       ui_role(UI_ROLE_FIELD_TEXT));
-        if (focused && line == cl) {
+        int k = fd->cursor - s_ls[line], cx;
+        if (secret) { /* one '*' per character, never the text */
+            int x = a.x + 1;
+            for (int left = line_len(fd, line); left > 0; left -= (int)sizeof(stars) - 1) {
+                int c = left < (int)sizeof(stars) - 1 ? left : (int)sizeof(stars) - 1;
+                x = ui_text_draw_n(fn, x, y + 1, stars, c, ui_role(UI_ROLE_FIELD_TEXT));
+            }
+            cx = a.x + (k > 0 ? 1 + k * ui_text_width_n(fn, stars, 1) : 0);
+        } else {
+            ui_text_draw_n(fn, a.x + 1, y + 1, fd->buf + s_ls[line], line_len(fd, line),
+                           ui_role(UI_ROLE_FIELD_TEXT));
             /* In the spacing column after the previous glyph. */
-            int k = fd->cursor - s_ls[line];
-            int cx = w->r.x + (k > 0 ? 1 + ui_text_width_n(fn, fd->buf + s_ls[line], k) : 0);
+            cx = a.x + (k > 0 ? 1 + ui_text_width_n(fn, fd->buf + s_ls[line], k) : 0);
+        }
+        if (focused && line == cl) {
             ui_fb_vline(cx, y + 1, fn->height - 1, ui_role(UI_ROLE_CURSOR));
         }
     }
@@ -310,6 +531,46 @@ static void draw_scroll(ui_widget_t *w)
     ui_fb_fill_rect(cx - 1, tby, 6, tbh, ui_role(UI_ROLE_SCROLL_THUMB));
 }
 
+#define LIST_CHECK 10 /* check list: the box */
+
+/* One row's text, by the list's style: a check box first, a right-hand column. */
+static void list_row_text(const ui_widget_t *w, const ui_list_t *l, int idx, ui_rect_t row,
+                          int text_w, bool sel)
+{
+    const ui_font_t *fn = wfont(w);
+    ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT);
+    int x = row.x + 3, ty = ui_text_center_y(fn, row.y, row.h);
+    const char *s = l->items[idx];
+    if (w->style & UI_S_LIST_CHECKS) {
+        int by = row.y + (row.h - LIST_CHECK) / 2;
+        ui_fb_rect(x, by, LIST_CHECK, LIST_CHECK, fg);
+        if (l->checks && (l->checks[idx >> 3] & (1u << (idx & 7)))) {
+            ui_draw_check(x + 1, by + 1, fg);
+        }
+        x += LIST_CHECK + 4;
+        text_w -= LIST_CHECK + 4;
+    }
+    const char *tab = (w->style & UI_S_LIST_COLUMNS) ? strchr(s, '\t') : NULL;
+    if (!tab) {
+        ui_text_draw_trunc(fn, x, ty, s, text_w, fg);
+        return;
+    }
+    const char *right = tab + 1;
+    int rw = ui_text_width(fn, right);
+    rw = rw > text_w / 2 ? text_w / 2 : rw;
+    ui_text_draw_trunc(fn, x + text_w - rw, ty, right, rw, fg);
+    int lw = text_w - rw - 6, n = (int)(tab - s);
+    if (ui_text_width_n(fn, s, n) <= lw) {
+        ui_text_draw_n(fn, x, ty, s, n, fg);
+    } else {
+        char cut[PDA_LIST_CUT];
+        n = n < (int)sizeof(cut) - 1 ? n : (int)sizeof(cut) - 1;
+        memcpy(cut, s, (size_t)n);
+        cut[n] = '\0';
+        ui_text_draw_trunc(fn, x, ty, cut, lw, fg);
+    }
+}
+
 int ui_list_visible_rows(const ui_widget_t *w)
 {
     int n = (w->r.h - 2) / wfont(w)->line_height;
@@ -338,8 +599,7 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite)
         if (l->draw_item) {
             l->draw_item(idx, row, sel);
         } else {
-            ui_text_draw_trunc(fn, row.x + 3, ui_text_center_y(fn, row.y, row.h), l->items[idx],
-                               text_w, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT));
+            list_row_text(w, l, idx, row, text_w, sel);
         }
     }
     int ax = w->r.x + w->r.w - 10;
@@ -459,11 +719,54 @@ static void draw_selector(ui_widget_t *w, bool pressed)
     }
 }
 
-/* Slider track: x0 and its length, in which the thumb's left edge moves. */
+/* A number as text (no printf in the UI). */
+static void int_text(int v, char *out)
+{
+    char tmp[8];
+    int n = 0, k = 0;
+    unsigned u = v < 0 ? (unsigned)-v : (unsigned)v;
+    do {
+        tmp[n++] = (char)('0' + u % 10);
+        u /= 10;
+    } while (u && n < 6);
+    if (v < 0) {
+        out[k++] = '-';
+    }
+    while (n) {
+        out[k++] = tmp[--n];
+    }
+    out[k] = '\0';
+}
+
+/* The part of a slider the thumb moves in: all of it, less the room for its value
+ * (UI_S_SLIDER_VALUE: on the right, or at the bottom when vertical). */
+static ui_rect_t slider_track(const ui_widget_t *w)
+{
+    ui_rect_t t = w->r;
+    if (w->style & UI_S_SLIDER_VALUE) {
+        const ui_range_t *g = w->data;
+        const ui_font_t *fn = wfont(w);
+        if (w->style & UI_S_SLIDER_VERTICAL) {
+            t.h = (int16_t)(t.h - fn->line_height - 1);
+        } else {
+            char a[8], b[8];
+            int_text(g->min, a);
+            int_text(g->max, b);
+            int wa = ui_text_width(fn, a), wb = ui_text_width(fn, b);
+            t.w = (int16_t)(t.w - (wa > wb ? wa : wb) - 5);
+        }
+    }
+    return t;
+}
+
+/* Slider track: where the thumb's near edge starts and the length it moves along (x, or
+ * y from the bottom when vertical). */
 static void slider_span(const ui_widget_t *w, int *x0, int *span)
 {
-    *x0 = w->r.x;
-    *span = w->r.w - SLIDER_THUMB_W;
+    ui_rect_t t = slider_track(w);
+    bool vert = w->style & UI_S_SLIDER_VERTICAL;
+    *x0 = vert ? t.y + t.h - SLIDER_THUMB_W : t.x;
+    *span = (vert ? t.h : t.w) - SLIDER_THUMB_W;
     if (*span < 1) {
         *span = 1;
     }
@@ -473,22 +776,105 @@ static void draw_slider(ui_widget_t *w, bool pressed)
 {
     const ui_range_t *g = w->data;
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    bool vert = w->style & UI_S_SLIDER_VERTICAL;
+    ui_rect_t t = slider_track(w);
+    ui_color_t fr = ui_role(UI_ROLE_FRAME);
     int x0, span;
     slider_span(w, &x0, &span);
     int range = g->max - g->min;
-    int tx = x0 + (range > 0 ? span * (g->value - g->min) / range : 0);
-    int cy = w->r.y + w->r.h / 2;
-    ui_fb_rect(x0 + SLIDER_THUMB_W / 2, cy - 2, span, 5, ui_role(UI_ROLE_FRAME));
-    if (tx > x0) {
-        ui_fb_fill_rect(x0 + SLIDER_THUMB_W / 2, cy - 2, tx - x0, 5, ui_role(UI_ROLE_FRAME));
+    int pos = range > 0 ? span * (g->value - g->min) / range : 0;
+    int half = SLIDER_THUMB_W / 2;
+    if (w->style & UI_S_SLIDER_TICKS) {
+        int steps = g->step > 0 ? range / g->step : range;
+        int marks = steps >= 1 && steps <= 20 ? steps : 10;
+        for (int i = 0; i <= marks && range > 0; i++) {
+            int p = half + span * i / marks;
+            if (vert) {
+                ui_fb_hline(t.x + t.w - 2, x0 + SLIDER_THUMB_W - 1 - p, 2, fr);
+            } else {
+                ui_fb_vline(t.x + p, t.y + t.h - 2, 2, fr);
+            }
+        }
     }
-    ui_rect_t th = {(int16_t)tx, w->r.y, SLIDER_THUMB_W, w->r.h};
-    ui_fill_round_rect(th, 2, ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
-    ui_draw_round_rect(th, 2, ui_role(UI_ROLE_FRAME));
-    ui_fb_vline(tx + SLIDER_THUMB_W / 2, w->r.y + 3, w->r.h - 6,
-                ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME));
+    if (vert) {
+        int cx = t.x + t.w / 2, top = t.y + half, len = span; /* the track, top to bottom */
+        int ty = x0 - pos;                                    /* the thumb's top */
+        ui_fb_rect(cx - 2, top, 5, len, fr);
+        if (pos > 0) {
+            ui_fb_fill_rect(cx - 2, ty + half, 5, top + len - ty - half, fr);
+        }
+        ui_rect_t th = {t.x, (int16_t)ty, t.w, SLIDER_THUMB_W};
+        ui_fill_round_rect(th, 2, ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+        ui_draw_round_rect(th, 2, fr);
+        ui_fb_hline(t.x + 3, ty + half, t.w - 6,
+                    ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME));
+    } else {
+        int tx = x0 + pos, cy = t.y + t.h / 2;
+        ui_fb_rect(x0 + half, cy - 2, span, 5, fr);
+        if (tx > x0) {
+            ui_fb_fill_rect(x0 + half, cy - 2, tx - x0, 5, fr);
+        }
+        ui_rect_t th = {(int16_t)tx, t.y, SLIDER_THUMB_W, t.h};
+        ui_fill_round_rect(th, 2, ui_role(pressed ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+        ui_draw_round_rect(th, 2, fr);
+        ui_fb_vline(tx + half, t.y + 3, t.h - 6,
+                    ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME));
+    }
+    if (w->style & UI_S_SLIDER_VALUE) {
+        const ui_font_t *fn = wfont(w);
+        char num[8];
+        int_text(g->value, num);
+        int nw = ui_text_width(fn, num);
+        if (vert) {
+            ui_text_draw(fn, w->r.x + (w->r.w - nw) / 2, w->r.y + w->r.h - fn->line_height + 1, num,
+                         ui_role(UI_ROLE_TEXT));
+        } else {
+            ui_text_draw(fn, w->r.x + w->r.w - nw, ui_text_center_y(fn, w->r.y, w->r.h), num,
+                         ui_role(UI_ROLE_TEXT));
+        }
+    }
     if (w->flags & UI_F_DISABLED) {
         gray_out(w->r);
+    }
+}
+
+/*
+ * The chomping bar (UI_S_PROGRESS_CHOMP), after pacman's "ILoveCandy" bar (the Arch Linux
+ * package manager): "[-----C o  o  o ]". Each cell holds one character: what has been eaten
+ * is '-', the mouth is 'C' and 'c' in turn as it moves on a cell, and ahead of it a dot 'o'
+ * every third cell. Full: all '-'. Drawn with the widget's font, one glyph centred per cell.
+ */
+static void draw_chomp(ui_widget_t *w, int range, int done)
+{
+    const ui_font_t *fn = wfont(w);
+    ui_color_t text = ui_role(UI_ROLE_TEXT), mouth = ui_role(UI_ROLE_ACCENT);
+    int cw = ui_text_width(fn, "C") + 1;
+    int lb = ui_text_width(fn, "["), rb = ui_text_width(fn, "]");
+    int cells = (w->r.w - lb - rb - 2) / cw;
+    if (cells < 1) {
+        return;
+    }
+    int ty = ui_text_center_y(fn, w->r.y, w->r.h);
+    int x0 = w->r.x + (w->r.w - lb - rb - 2 - cells * cw) / 2; /* the spare pixels shared */
+    ui_text_draw(fn, x0, ty, "[", text);
+    int cx0 = x0 + lb + 1;
+    ui_text_draw(fn, cx0 + cells * cw + 1, ty, "]", text);
+    int head = range > 0 ? (int)((long)cells * done / range) : 0;
+    for (int p = 0; p < cells; p++) {
+        const char *ch;
+        ui_color_t c = text;
+        if (p < head) {
+            ch = "-";
+        } else if (p == head) {
+            ch = (head & 1) ? "c" : "C"; /* the mouth opens and shuts as it moves */
+            c = mouth;
+        } else if ((cells - p) % 3 == 0) {
+            ch = "o";
+        } else {
+            continue;
+        }
+        int gw = ui_text_width(fn, ch);
+        ui_text_draw(fn, cx0 + p * cw + (cw - gw) / 2, ty, ch, c);
     }
 }
 
@@ -496,10 +882,33 @@ static void draw_progress(ui_widget_t *w)
 {
     const ui_range_t *g = w->data;
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    int range = g->max - g->min, done = g->value - g->min;
+    if (w->style == UI_S_PROGRESS_CHOMP) {
+        draw_chomp(w, range, done);
+        return;
+    }
     ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
-    int range = g->max - g->min, inner = w->r.w - 4;
-    int fill = range > 0 ? inner * (g->value - g->min) / range : 0;
-    if (fill > 0 && w->r.h > 4) {
+    int inner = w->r.w - 4;
+    if (w->r.h <= 4) {
+        return;
+    }
+    if (w->style == UI_S_PROGRESS_SEGMENT) {
+        int pitch = SEGMENT_W + SEGMENT_GAP;
+        int segs = (inner + SEGMENT_GAP) / pitch;
+        int lit = range > 0 ? (int)(((long)segs * done + range - 1) / range) : 0; /* any: 1 */
+        int x = w->r.x + 2 + (inner - (segs * pitch - SEGMENT_GAP)) / 2;
+        for (int i = 0; i < segs; i++, x += pitch) {
+            if (i < lit) {
+                ui_fb_fill_rect(x, w->r.y + 2, SEGMENT_W, w->r.h - 4, ui_role(UI_ROLE_SELECT_BG));
+            } else {
+                ui_fb_fill_dither(x, w->r.y + 2, SEGMENT_W, w->r.h - 4,
+                                  ui_role(UI_ROLE_SCROLL_TRACK));
+            }
+        }
+        return;
+    }
+    int fill = range > 0 ? inner * done / range : 0;
+    if (fill > 0) {
         ui_fb_fill_rect(w->r.x + 2, w->r.y + 2, fill, w->r.h - 4, ui_role(UI_ROLE_SELECT_BG));
     }
 }
@@ -511,22 +920,7 @@ static void draw_stepper(ui_widget_t *w, int part)
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     int aw = STEPPER_ARROW_W, tw = w->r.w - aw - 2;
     char num[8];
-    int v = g->value, n = 0;
-    char tmp[8];
-    bool neg = v < 0;
-    unsigned u = neg ? (unsigned)-v : (unsigned)v;
-    do {
-        tmp[n++] = (char)('0' + u % 10);
-        u /= 10;
-    } while (u && n < 6);
-    int k = 0;
-    if (neg) {
-        num[k++] = '-';
-    }
-    while (n) {
-        num[k++] = tmp[--n];
-    }
-    num[k] = '\0';
+    int_text(g->value, num);
     ui_draw_dotted_hline(w->r.x, w->r.y + w->r.h - 1, tw, ui_role(UI_ROLE_FIELD_LINE));
     int x = w->r.x + tw - 2 - ui_text_width(fn, num);
     ui_text_draw(fn, x, ui_text_center_y(fn, w->r.y, w->r.h), num, ui_role(UI_ROLE_FIELD_TEXT));
@@ -632,13 +1026,16 @@ int ui_range_set(ui_form_t *f, uint16_t id, int value)
     return g->value;
 }
 
-/* Slider at pen x: moves the thumb's centre under the pen; posts a change. */
+/* Slider at pen x (y when vertical): moves the thumb's centre under the pen; posts a
+ * change. */
 static void slider_pen(ui_form_t *f, ui_widget_t *w, int x)
 {
     ui_range_t *g = w->data;
     int x0, span;
     slider_span(w, &x0, &span);
-    int pos = clampi(x - x0 - SLIDER_THUMB_W / 2, 0, span);
+    int pos = clampi((w->style & UI_S_SLIDER_VERTICAL) ? x0 + SLIDER_THUMB_W / 2 - x
+                                                       : x - x0 - SLIDER_THUMB_W / 2,
+                     0, span);
     int v = range_clamp(g, g->min + ((g->max - g->min) * pos + span / 2) / span);
     if (v != g->value) {
         g->value = (int16_t)v;
@@ -673,7 +1070,7 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
         draw_button(w, pressed);
         break;
     case UI_PUSH:
-        draw_push(w, pressed);
+        draw_push(f, w, pressed);
         break;
     case UI_CHECK:
         draw_check(w, pressed);
@@ -831,10 +1228,11 @@ void ui_form_set_on(ui_form_t *f, uint16_t id, bool on)
     if (!w) {
         return;
     }
-    if (on && w->kind == UI_PUSH && w->group) {
+    bool radio = w->kind == UI_CHECK && w->style == UI_S_CHECK_RADIO;
+    if (on && (w->kind == UI_PUSH || radio) && w->group) {
         for (int i = 0; i < f->count; i++) {
             ui_widget_t *o = &f->widgets[i];
-            if (o != w && o->kind == UI_PUSH && o->group == w->group && (o->flags & UI_F_ON)) {
+            if (o != w && o->kind == w->kind && o->group == w->group && (o->flags & UI_F_ON)) {
                 o->flags &= (uint8_t)~UI_F_ON;
                 draw_widget(f, o, false);
             }
@@ -1001,6 +1399,15 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         if ((ch == '\n' && !fd->multiline) || ch > 0xFF || (ch < ' ' && ch != '\n')) {
             return false;
         }
+        if (fd->numeric) {
+            ch = ch == ',' ? '.' : ch; /* either decimal mark types a point */
+            bool ok = (ch >= '0' && ch <= '9') ||
+                      (ch == '-' && fd->cursor == 0 && !memchr(fd->buf, '-', fd->len)) ||
+                      (ch == '.' && !memchr(fd->buf, '.', fd->len));
+            if (!ok) {
+                return false;
+            }
+        }
         if (fd->len + 1u >= fd->cap) {
             return false; /* full */
         }
@@ -1020,7 +1427,17 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
     ui_field_t *fd = w->data;
     const ui_font_t *fn = wfont(w);
     int n = field_layout(w);
-    int line = fd->top + (py - w->r.y) / fn->line_height;
+    ui_rect_t a = field_area(w);
+    if (fd->secret) { /* the stars give no place to aim at: the end */
+        fd->cursor = fd->len;
+        if (f->focus != w->id) {
+            ui_form_set_focus(f, w->id);
+        } else {
+            draw_widget(f, w, false);
+        }
+        return;
+    }
+    int line = fd->top + (py - a.y) / fn->line_height;
     line = clampi(line, 0, n - 1);
     const char *s = fd->buf + s_ls[line];
     int len = line_len(fd, line);
@@ -1028,7 +1445,7 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
     for (int k = 0; k < len; k++) {
         int left = ui_text_width_n(fn, s, k);
         int right = ui_text_width_n(fn, s, k + 1);
-        if (px - (w->r.x + 1) < (left + right) / 2) {
+        if (px - (a.x + 1) < (left + right) / 2) {
             best = k;
             break;
         }
@@ -1255,7 +1672,7 @@ static bool pen_down(ui_form_t *f, int x, int y)
         break;
     case UI_SLIDER:
         if (w->data) {
-            slider_pen(f, w, x);
+            slider_pen(f, w, (w->style & UI_S_SLIDER_VERTICAL) ? y : x);
         }
         break;
     case UI_STEPPER:
@@ -1336,7 +1753,7 @@ static void pen_move(ui_form_t *f, int x, int y)
         }
         break;
     case UI_SLIDER:
-        slider_pen(f, w, x);
+        slider_pen(f, w, (w->style & UI_S_SLIDER_VERTICAL) ? y : x);
         break;
     case UI_STEPPER:
         if (inside != f->track_inside) {
@@ -1429,6 +1846,11 @@ static void pen_up(ui_form_t *f, int x, int y)
         }
         break;
     case UI_CHECK:
+        if (inside && w->style == UI_S_CHECK_RADIO && w->group) {
+            ui_form_set_on(f, w->id, true); /* a radio set: tapping one never turns it off */
+            evt_post_ctl(EVT_CTL_SELECT, w->id, 1);
+            break;
+        }
         if (inside) {
             w->flags ^= UI_F_ON;
             evt_post_ctl(EVT_CTL_SELECT, w->id, (w->flags & UI_F_ON) ? 1 : 0);
@@ -1445,7 +1867,11 @@ static void pen_up(ui_form_t *f, int x, int y)
         ui_list_t *l = w->data;
         int row = inside ? ui_list_row_at(w, x, y) : -1;
         if (row >= 0 && row == f->track_part) {
-            l->sel = (int16_t)row;
+            if ((w->style & UI_S_LIST_CHECKS) && l->checks) {
+                l->checks[row >> 3] ^= (uint8_t)(1u << (row & 7)); /* a check list: no highlight */
+            } else {
+                l->sel = (int16_t)row;
+            }
             evt_post_ctl(EVT_LST_SELECT, w->id, row);
         }
         ui_list_draw_rows(w, l->sel);
@@ -1523,6 +1949,19 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         }
         return false;
     case EVT_CHAR:
+        if (e->key.code == '\n') {
+            /* Return presses the default button, unless a field takes several lines. */
+            ui_widget_t *fw = f->focus ? ui_form_get(f, f->focus) : NULL;
+            bool lines = fw && fw->kind == UI_FIELD && ((ui_field_t *)fw->data)->multiline;
+            for (int i = 0; i < f->count && !lines; i++) {
+                ui_widget_t *b = &f->widgets[i];
+                if (b->kind == UI_BUTTON && b->style == UI_S_BUTTON_DEFAULT && visible(b) &&
+                    !(b->flags & UI_F_DISABLED)) {
+                    evt_post_ctl(EVT_CTL_SELECT, b->id, 0);
+                    return true;
+                }
+            }
+        }
         if (f->focus) {
             ui_field_insert(f, f->focus, e->key.code);
             return true;

@@ -15,6 +15,7 @@ the spelling here.
 | `x`, `y` | 0, 0 | Top-left corner in the app area. |
 | `w`, `h` | each control's own (below) | Size in pixels. A control is cut to fit inside the app area. |
 | `tabs`, `tab` | none | The id of a tab row and a tab number from 1: the control shows only on that tab (revision 3). |
+| `style` | `"classic"` | How it looks, on the kinds that have [styles](#styles-revision-8) (revision 8). |
 
 At most 32 controls at once. Making a control with an id already in use is an error;
 `pda.remove(id)` first.
@@ -291,6 +292,43 @@ pda.gadget{id = 20, x = 170, y = 40, w = 62, h = 62, draw = draw_pad}
 No `control`: the pen inside the gadget goes to `app.pen_down(x, y, id)`,
 `app.pen_move` and `app.pen_up` with the gadget's id. `pda.set(id)` asks for a repaint.
 
+## Styles (revision 8)
+
+Give `style` when making the control, or call `pda.style(id, style)`; a number (the C
+API's `PDA_STYLE_*`) works too. An unknown name, or a style of another kind, stops the
+app with an error naming the style.
+
+| Control | `style` | What it does |
+|---|---|---|
+| Button | `"default"` | Thick frame; Return presses it (not while a multi-line field has the cursor). |
+| | `"square"` | Square corners. |
+| | `"small"` | Small font, tighter corners. Give `h` (about 14). |
+| | `"icon"` | Takes `bits`, `width`, `height` (as an image; 16 × 16 by default): the picture, with the text under it if there is room, else beside it. |
+| Push button | `"segment"` | One joined bar for a group placed edge to edge (overlapping by 1 pixel). |
+| Check box | `"radio"` | Round; with `group`, one of the group is on and a tap never turns one off. |
+| | `"switch"` | Slide switch; the size worked out is 10 pixels wider. |
+| Repeat button | `"up"`, `"down"`, `"left"`, `"right"` | A bare arrow, no frame; `text` is not shown. |
+| Field | `"boxed"` | A frame, the text inset 3 pixels. |
+| List | `"checks"` | A check box per row. A tap toggles it and gives `control(id, row)`; no row is selected (`pda.get` gives `nil`). `pda.checked(id, row)` / `pda.checked(id, row, on)`. New `items` clear the marks. |
+| | `"columns"` | An item's text after a tab (`\t`) is right-aligned. |
+| Label | `"wrap"` | Word-wrapped; give `h`. Lines that don't fit whole are left out. Short text is centred up and down. |
+| | `"heading"` | Bold unless `font` is set, a rule along the bottom. |
+| | `"reversed"` | Title colours: light text on a dark bar, inset 3 pixels. |
+| Slider | `"vertical"` | Moves up and down, minimum at the bottom; give `w` about 24 and a tall `h`. |
+| | `"ticks"` | A mark at each step, or at each tenth beyond 20 steps. |
+| | `"value"` | The value to the right (below, vertical). |
+| Progress bar | `"segment"` | Blocks; a part-filled block counts as lit. |
+| | `"chomp"` | `[---C o  o  o]` in the standard font; the mouth (`C`/`c`, accent colour) eats the dots as `value` grows. Height defaults to the font's (14). |
+
+Several names, separated by spaces, combine on labels, lists and sliders.
+
+Fields take two more fields in revision 8:
+
+| Field | Default | |
+|---|---|---|
+| `password` | `false` | One line, each character shown as `*`. |
+| `number` | `false` | Only digits, one `-` at the start and one `.` (a `,` types a `.`). |
+
 ## Values at a glance
 
 | Control | `control(id, ...)` | `pda.get(id)` | `pda.set(id, v)` |
@@ -300,6 +338,7 @@ No `control`: the pen inside the gadget goes to `app.pen_down(x, y, id)`,
 | Check box, push button | boolean | boolean | boolean |
 | Field | text | text | text |
 | List, table | row (table: row, col) | row or `nil` | row or `nil` |
+| Check list | the row toggled | `nil` | — (`pda.checked`) |
 | Popup, tab row | item / tab from 1 | item / tab | item / tab |
 | Stepper, slider, scroll bar | number | number | number |
 | Progress bar | (never) | number | number |
@@ -319,3 +358,4 @@ the app with an error naming `set`, as does an id with no control.
 | `pda.clear_controls()` | Take every control away. |
 | `pda.draw_controls()` | Repaint every control, after drawing over them. |
 | `pda.ontab(id, tabs_id, n)` | Put it on tab `n`; `pda.ontab(id)` takes it off any tab. |
+| `pda.style(id, style)` | Change its look (revision 8); redraws it. |

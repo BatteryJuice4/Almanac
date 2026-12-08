@@ -36,7 +36,8 @@ typedef struct {
     bool no_time;     /* time selector: offers No Time */
     uint16_t tabs_id; /* on a tab of this tab row (0 = none) */
     int16_t tab;
-    union { /* by kind */
+    uint16_t checks_cap; /* check list: bytes at list.checks (on the app heap) */
+    union {              /* by kind */
         ui_field_t field;
         ui_list_t list; /* list, popup, tabs */
         struct {
@@ -75,6 +76,8 @@ static menu_store_t s_menu_store[PDA_MAX_MENUS];
 static ui_menu_t s_menus[PDA_MAX_MENUS];
 static ui_menubar_t s_menubar;
 static bool s_timer;
+static uint64_t s_timer_at;  /* when the app's timer is due */
+static uint64_t s_status_at; /* pda_status: when its line goes (0: none shown) */
 static char s_dir[HAL_FS_PATH_MAX];
 static int s_clip_depth;
 static int s_app_w = PDA_SCREEN_W, s_app_h = PDA_SCREEN_H; /* this app's area */
@@ -137,6 +140,8 @@ void pda_rt_end(void)
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;
+    s_status_at = 0;
+    ui_progress_close();
     reset_form();
     pda_menu_clear();
 }
@@ -627,11 +632,126 @@ int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id)
 int pda_ctl_set_bitmap(uint16_t id, int w, int h, const uint8_t *bits)
 {
     slot_t *s = slot_of(id, PDA_CTL_BITMAP);
+    if (!s) {
+        s = slot_of(id, PDA_CTL_BUTTON); /* revision 8: an icon button's picture */
+    }
     if (!s || w < 0 || h < 0 || w > 1000 || h > 1000 || ((w > 0 && h > 0) && !bits)) {
         return PDA_E_INVAL;
     }
     s->bitmap = (ui_bitmap_t){bits, (int16_t)w, (int16_t)h, (uint16_t)((w + 7) / 8)};
+    if (s->kind == PDA_CTL_BUTTON) {
+        s_w[s - s_slot].data = &s->bitmap;
+    }
     return PDA_OK;
+}
+
+/* ---- Revision 8 ---- */
+
+/* The check list's marks, room for its items (cleared). */
+static int checks_fit(slot_t *s)
+{
+    int need = (s->list.count + 7) / 8;
+    need = need < 1 ? 1 : need;
+    if (s->checks_cap < need) {
+        if (s->list.checks) {
+            afree(&s_mem, s->list.checks);
+        }
+        s->list.checks = amalloc(&s_mem, (size_t)need);
+        s->checks_cap = s->list.checks ? (uint16_t)need : 0;
+        if (!s->list.checks) {
+            return PDA_E_NOMEM;
+        }
+    }
+    memset(s->list.checks, 0, s->checks_cap);
+    return PDA_OK;
+}
+
+static void checks_free(slot_t *s)
+{
+    if (s->kind == PDA_CTL_LIST && s->list.checks) {
+        afree(&s_mem, s->list.checks);
+        s->list.checks = NULL;
+        s->checks_cap = 0;
+    }
+}
+
+int pda_ctl_set_style(uint16_t id, int style)
+{
+    int i = find(id);
+    if (i < 0 || style < 0) {
+        return PDA_E_INVAL;
+    }
+    /* The largest style each kind takes (its bits all set, for the bit styles). */
+    int most = 0;
+    switch (s_slot[i].kind) {
+    case PDA_CTL_LABEL:
+        most = PDA_STYLE_LABEL_WRAP | PDA_STYLE_LABEL_HEADING | PDA_STYLE_LABEL_REVERSED;
+        break;
+    case PDA_CTL_BUTTON:
+        most = PDA_STYLE_BUTTON_ICON;
+        break;
+    case PDA_CTL_PUSH:
+        most = PDA_STYLE_PUSH_SEGMENT;
+        break;
+    case PDA_CTL_CHECK:
+        most = PDA_STYLE_CHECK_SWITCH;
+        break;
+    case PDA_CTL_REPEAT:
+        most = PDA_STYLE_REPEAT_RIGHT;
+        break;
+    case PDA_CTL_FIELD:
+        most = PDA_STYLE_FIELD_BOXED;
+        break;
+    case PDA_CTL_LIST:
+        most = PDA_STYLE_LIST_COLUMNS | PDA_STYLE_LIST_CHECKS;
+        break;
+    case PDA_CTL_SLIDER:
+        most = PDA_STYLE_SLIDER_VERTICAL | PDA_STYLE_SLIDER_TICKS | PDA_STYLE_SLIDER_VALUE;
+        break;
+    case PDA_CTL_PROGRESS:
+        most = PDA_STYLE_PROGRESS_CHOMP;
+        break;
+    default:
+        break;
+    }
+    if (style > most) {
+        return PDA_E_INVAL;
+    }
+    slot_t *s = &s_slot[i];
+    if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_CHECKS)) {
+        int rc = checks_fit(s);
+        if (rc < 0) {
+            return rc;
+        }
+        s->list.sel = -1; /* a check list highlights no row */
+    } else {
+        checks_free(s);
+    }
+    s_w[i].style = (uint8_t)style;
+    return PDA_OK;
+}
+
+int pda_ctl_set_checked(uint16_t id, int row, bool on)
+{
+    slot_t *s = slot_of(id, PDA_CTL_LIST);
+    if (!s || !s->list.checks || row < 0 || row >= s->list.count) {
+        return PDA_E_INVAL;
+    }
+    if (on) {
+        s->list.checks[row >> 3] |= (uint8_t)(1u << (row & 7));
+    } else {
+        s->list.checks[row >> 3] &= (uint8_t)~(1u << (row & 7));
+    }
+    return PDA_OK;
+}
+
+int pda_ctl_get_checked(uint16_t id, int row)
+{
+    slot_t *s = slot_of(id, PDA_CTL_LIST);
+    if (!s || !s->list.checks || row < 0 || row >= s->list.count) {
+        return PDA_E_INVAL;
+    }
+    return (s->list.checks[row >> 3] >> (row & 7)) & 1;
 }
 
 /* Shows or hides one control as the app and its tab say. Returns true if it changed. */
@@ -700,7 +820,9 @@ int pda_ctl_field(uint16_t id, int x, int y, int w, int h, char *buf, int cap, u
                             .cap = (uint16_t)cap,
                             .len = (uint16_t)strlen(buf),
                             .multiline = (flags & PDA_CTL_F_MULTILINE) != 0,
-                            .editable = !(flags & PDA_CTL_F_READONLY)};
+                            .editable = !(flags & PDA_CTL_F_READONLY),
+                            .secret = (flags & PDA_CTL_F_PASSWORD) != 0,
+                            .numeric = (flags & PDA_CTL_F_NUMBER) != 0};
     s->field.cursor = s->field.len;
     s_w[i] =
         (ui_widget_t){.id = id, .kind = UI_FIELD, .r = clamp_rect(x, y, w, h), .data = &s->field};
@@ -712,6 +834,9 @@ int pda_ctl_field(uint16_t id, int x, int y, int w, int h, char *buf, int cap, u
 
 void pda_ctl_clear(void)
 {
+    for (int i = 0; i < s_form.count; i++) {
+        checks_free(&s_slot[i]);
+    }
     reset_form();
 }
 
@@ -727,6 +852,7 @@ int pda_ctl_remove(uint16_t id)
     if (s_form.track == i) {
         s_form.track = -1;
     }
+    checks_free(&s_slot[i]);
     s_w[i] = (ui_widget_t){.id = 0, .kind = UI_LABEL, .flags = UI_F_HIDDEN};
     return PDA_OK;
 }
@@ -860,6 +986,12 @@ int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
     l->items = items;
     l->count = (int16_t)count;
     l->top = 0;
+    if (s_slot[i].kind == PDA_CTL_LIST && (s_w[i].style & PDA_STYLE_LIST_CHECKS)) {
+        int rc = checks_fit(&s_slot[i]); /* new items: no marks */
+        if (rc < 0) {
+            return rc;
+        }
+    }
     if (l->sel >= count) {
         l->sel = (int16_t)(count ? count - 1 : -1);
     }
@@ -978,10 +1110,28 @@ void pda_menu_clear(void)
 
 /* ---- Events ---------------------------------------------------------------------------- */
 
+/* The wait until the app's timer or the status line's end, whichever comes first. */
+static void arm_timeout(void)
+{
+    uint64_t now = hal_time_ms(), due = 0;
+    if (s_timer) {
+        due = s_timer_at;
+    }
+    if (s_status_at && (!due || s_status_at < due)) {
+        due = s_status_at;
+    }
+    os_set_timeout(!due ? -1 : due <= now ? 0 : (int32_t)(due - now));
+}
+
 void pda_set_timer(int32_t ms)
 {
     s_timer = ms >= 0;
-    os_set_timeout(ms < 0 ? -1 : ms);
+    s_timer_at = hal_time_ms() + (uint64_t)(ms < 0 ? 0 : ms);
+    if (s_status_at) {
+        arm_timeout();
+    } else {
+        os_set_timeout(ms < 0 ? -1 : ms); /* as before revision 8 */
+    }
 }
 
 void pda_exit(void)
@@ -1045,6 +1195,9 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_REDRAW;
         return true;
     }
+    if (ui_progress_event(e)) {
+        return false; /* the progress box is modal: the pen is its own */
+    }
     if (e->type == EVT_NIL) {
         if (s_form.track >= 0) {
             pda_rt_clip_begin();
@@ -1052,10 +1205,26 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
             pda_rt_clip_end();
             return false;
         }
+        if (s_status_at) {
+            uint64_t now = hal_time_ms();
+            if (now >= s_status_at) {
+                s_status_at = 0; /* the status line goes: the app paints over it */
+                arm_timeout();
+                out->type = PDA_EVT_REDRAW;
+                return true;
+            }
+            if (!s_timer || now < s_timer_at) {
+                arm_timeout();
+                return false;
+            }
+        }
         if (!s_timer) {
             return false;
         }
         s_timer = false;
+        if (s_status_at) {
+            arm_timeout();
+        }
         out->type = PDA_EVT_TIMER;
         return true;
     }
@@ -1205,6 +1374,82 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
                      buttons && buttons[0] ? buttons : "OK");
     ui_fb_set_clip(&clip);
     return r;
+}
+
+/* Dialogs draw over the whole screen, not only the app's 240 x 240. */
+#define WHOLE(stmt)                                                                                \
+    do {                                                                                           \
+        ui_rect_t clip_ = ui_fb_get_clip();                                                        \
+        ui_fb_set_clip(NULL);                                                                      \
+        stmt;                                                                                      \
+        ui_fb_set_clip(&clip_);                                                                    \
+    } while (0)
+
+int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigned flags)
+{
+    if (!buf || cap < 1) {
+        return PDA_E_INVAL;
+    }
+    buf[cap - 1] = '\0';
+    bool ok;
+    if (flags & PDA_CTL_F_PASSWORD) {
+        WHOLE(ok = ui_prompt_secret(title ? title : "", label, buf, cap));
+    } else if (flags & PDA_CTL_F_NUMBER) {
+        WHOLE(ok = ui_prompt_number(title ? title : "", label, buf, cap));
+    } else {
+        WHOLE(ok = ui_prompt(title ? title : "", label, buf, cap));
+    }
+    return ok ? 1 : 0;
+}
+
+int pda_choose(const char *title, const char *const *items, int count, int sel)
+{
+    if (!items || count <= 0 || count > 32767) {
+        return -1;
+    }
+    int r;
+    WHOLE(r = ui_choose(title ? title : "", items, count, sel));
+    return r;
+}
+
+int pda_progress_open(const char *title, const char *message)
+{
+    bool r;
+    WHOLE(r = ui_progress_open(title ? title : "", message ? message : ""));
+    return r ? 1 : 0;
+}
+
+int pda_progress_set(int percent, const char *message)
+{
+    bool r;
+    WHOLE(r = ui_progress_set(percent, message));
+    return r ? 1 : 0;
+}
+
+void pda_progress_close(void)
+{
+    WHOLE(ui_progress_close());
+}
+
+void pda_status(const char *message, int ms)
+{
+    if (!message) {
+        if (s_status_at) {
+            s_status_at = 0;
+            arm_timeout();
+            evt_post_simple(EVT_REDRAW);
+        }
+        return;
+    }
+    ms = ms <= 0 ? 2000 : ms > 10000 ? 10000 : ms;
+    const ui_font_t *fn = &ui_font_std;
+    int h = fn->line_height + 4;
+    ui_rect_t r = ui_rect(0, s_app_h - h, s_app_w, h);
+    DRAW(ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_TITLE_BG));
+         ui_text_draw_trunc(fn, r.x + 4, ui_text_center_y(fn, r.y, r.h), message, r.w - 8,
+                            ui_role(UI_ROLE_TITLE_TEXT)));
+    s_status_at = hal_time_ms() + (uint64_t)ms;
+    arm_timeout();
 }
 
 int64_t pda_time(void)

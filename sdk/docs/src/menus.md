@@ -54,3 +54,38 @@ end
 Put the button that does the thing first and **Cancel** last. Name buttons after what
 they do ("Reset", "Delete") rather than "Yes"; people read buttons before messages.
 Alerts stop everything, so keep them for things the user must decide or must know now.
+
+## More dialogs (revision 8)
+
+Four more dialogs wait for the user the same way:
+
+```lua
+local name = pda.prompt("Rename", "Name:", "Ada")         -- the text, or nil
+local pin = pda.prompt("Lock", "PIN:", "", "password")
+local age = pda.prompt("Age", "Years:", "36", "number", 4)
+local i = pda.choose("Fruit", {"Apples", "Pears", "Plums"}, 1)  -- its number, or nil
+pda.status("Saved.")                                      -- for 2 seconds
+```
+
+<div class="shots">
+<figure><img class="shot" src="img/style-choose.png" alt="Choosing from a list"><figcaption>pda.choose</figcaption></figure>
+<figure><img class="shot" src="img/style-progress.png" alt="A progress box"><figcaption>pda.progress_open</figcaption></figure>
+<figure><img class="shot" src="img/style-status.png" alt="A status line"><figcaption>pda.status</figcaption></figure>
+</div>
+
+- `pda.prompt` asks for one line of text. `"password"` shows `*`s, `"number"` takes
+  only a number; the last argument is the most characters it takes.
+- `pda.choose` offers a list; eight rows show and the rest scroll.
+- `pda.status` puts a line along the bottom of the screen for a moment, then your
+  `draw()` runs to paint over it. Use it for news that needs no answer ("Saved.",
+  "Sent."), where an alert would be in the way.
+- `pda.progress_open` shows a box with a bar and **Cancel** for work that takes a while.
+  Move the bar with `pda.progress_set(percent, message)`; it returns `false` once the
+  user taps Cancel, and then you stop and call `pda.progress_close()`. While the box is
+  open it takes every tap. The work can run in one go, calling `progress_set` at least
+  every few seconds (that also keeps the app from being stopped as not responding), or a
+  step at a time from the timer, as the Styles example does:
+
+```lua
+{{#include ../../examples/styles.pda/main.lua:progress}}
+```

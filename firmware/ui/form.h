@@ -65,6 +65,34 @@ typedef enum {
 #define UI_A_VCENTER 0x20u /* moves half as far as the bottom edge */
 #define UI_A_FILL    (UI_A_WIDE | UI_A_TALL)
 
+/*
+ * Widget styles (the widget's `style`, added 2026-12-08 for pda.h revision 8): how a widget
+ * looks, by kind. 0 is the classic look. Some kinds take one style, others combine bits
+ * (marked). The values are pda.h's PDA_STYLE_* (pda_abi.c checks).
+ */
+#define UI_S_BUTTON_DEFAULT   1 /* thick frame: Return presses it */
+#define UI_S_BUTTON_SQUARE    2
+#define UI_S_BUTTON_SMALL     3 /* small font, tight */
+#define UI_S_BUTTON_ICON      4 /* data = ui_bitmap_t: the icon, the text under or beside it */
+#define UI_S_PUSH_SEGMENT     1 /* joined bar; the outer ends of a group are rounded */
+#define UI_S_CHECK_RADIO      1 /* round; with a group, one of them is on */
+#define UI_S_CHECK_SWITCH     2 /* an on/off slide switch */
+#define UI_S_REPEAT_UP        1 /* a bare arrow (no frame) pointing up */
+#define UI_S_REPEAT_DOWN      2
+#define UI_S_REPEAT_LEFT      3
+#define UI_S_REPEAT_RIGHT     4
+#define UI_S_FIELD_BOXED      1    /* framed, no dotted lines */
+#define UI_S_LIST_COLUMNS     0x01 /* bits: "left\tright" items, the right part right-aligned */
+#define UI_S_LIST_CHECKS      0x02 /* bits: a check box per row (ui_list_t.checks) */
+#define UI_S_LABEL_WRAP       0x01 /* bits: word-wrapped over several lines */
+#define UI_S_LABEL_HEADING    0x02 /* bits: bold, a rule under it */
+#define UI_S_LABEL_REVERSED   0x04 /* bits: light text on a dark bar */
+#define UI_S_SLIDER_VERTICAL  0x01 /* bits: up and down, the minimum at the bottom */
+#define UI_S_SLIDER_TICKS     0x02 /* bits: a mark at each step (up to 20) or each tenth */
+#define UI_S_SLIDER_VALUE     0x04 /* bits: the value beside it */
+#define UI_S_PROGRESS_SEGMENT 1    /* blocks, like a battery gauge */
+#define UI_S_PROGRESS_CHOMP   2    /* [---C o o o]: a mouth eats the dots as it fills */
+
 struct ui_widget;
 
 typedef struct {
@@ -76,6 +104,8 @@ typedef struct {
     bool multiline;     /* wraps and accepts '\n'; otherwise one line */
     bool editable;      /* false: display only */
     uint16_t scroll_id; /* linked scroll bar (0 = none), kept in sync */
+    bool secret;        /* one line shown as '*'s (a password) */
+    bool numeric;       /* takes digits, a leading '-' and one '.' only */
 } ui_field_t;
 
 typedef struct {
@@ -90,6 +120,9 @@ typedef struct {
     int16_t top; /* first visible row */
     /* Optional custom row drawing (text otherwise). */
     void (*draw_item)(int index, ui_rect_t r, bool selected);
+    /* UI_S_LIST_CHECKS: bit i (checks[i / 8], LSB first) is row i's mark; NULL: none. A
+     * tap toggles it. */
+    uint8_t *checks;
 } ui_list_t;
 
 typedef struct {
@@ -132,6 +165,7 @@ typedef struct ui_widget {
     uint8_t group;         /* push button group */
     void *data;            /* kind-specific state, see above; UI_POPUP: ui_list_t */
     uint8_t anchor;        /* UI_A_*; 0 (left out of the initializer) = top-left */
+    uint8_t style;         /* UI_S_* for its kind; 0 = the classic look */
 } ui_widget_t;
 
 /* Menus: id 0 is a separator. */
@@ -259,6 +293,25 @@ bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap);
 typedef int (*ui_prompt_hook_t)(void *ctx, const evt_t *e, const char **new_hint);
 bool ui_prompt_secret_hook(const char *title, const char *label, const char *hint, char *buf,
                            int cap, ui_prompt_hook_t hook, void *ctx, bool *by_hook);
+
+/* The same for a number: the field takes digits, a leading '-' and one '.'. */
+bool ui_prompt_number(const char *title, const char *label, char *buf, int cap);
+
+/* Modal list of `count` items (up to 8 rows show, the rest scroll) with OK and Cancel;
+ * `sel` is chosen at first (-1: none). Returns the item chosen, or -1 (Cancel, nothing
+ * chosen, the app stopping). */
+int ui_choose(const char *title, const char *const *items, int count, int sel);
+
+/* A progress dialog for work the app does itself (not modal: the app keeps running). open
+ * draws it; set moves its bar (0..100) and, if message is not NULL, changes its line; both
+ * look at the waiting events without blocking and return false once Cancel was tapped (or
+ * the app is told to stop). close puts the screen back. */
+bool ui_progress_open(const char *title, const char *message);
+bool ui_progress_set(int percent, const char *message);
+void ui_progress_close(void);
+/* While the box is open, a pen event anywhere is its (a tap on Cancel cancels); true if
+ * it took the event. For apps that do the work a step at a time between events. */
+bool ui_progress_event(const evt_t *e);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);
