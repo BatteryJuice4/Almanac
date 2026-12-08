@@ -17,7 +17,7 @@ the spelling here.
 | `tabs`, `tab` | none | The id of a tab row and a tab number from 1: the control shows only on that tab (revision 3). |
 | `style` | `"classic"` | How it looks, on the kinds that have [styles](#styles-revision-8) (revision 8). |
 
-At most 32 controls at once. Making a control with an id already in use is an error;
+At most 256 controls at once (32 before revision 12), on every tab and in every pane. Making a control with an id already in use is an error;
 `pda.remove(id)` first.
 
 ## Revision 0 controls

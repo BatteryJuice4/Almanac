@@ -22,7 +22,7 @@ pda.button{id = 1, x = 8, y = 30, text = "OK"}
 - `tabs`, `tab`: put the control on a tab ([below](#tabs)).
 
 [Control reference](control-fields.md) lists every field of every control, with its
-default. An app can have up to 32 controls. Make them in `start()`. When one is used, the system
+default. An app can have up to 256 controls at once (32 before revision 12). Make them in `start()`. When one is used, the system
 calls `app.control(id, value)`. Ask for a control's value at any time with
 `pda.get(id)` and change it with `pda.set(id, value)`; `pda.show(id, false)` hides it.
 
@@ -235,9 +235,11 @@ The **Styles** example (`sdk/examples/styles.pda`) has every one:
 Labels, lists and sliders can take several at once: `style = "vertical ticks value"`.
 The [Control reference](control-fields.md#styles-revision-8) lists every style.
 
-A form holds at most 32 controls. The Styles example has more than that over its four
-tabs, so it makes each tab's controls when the tab is chosen and removes the last tab's,
-keeping their values in a table in between.
+Controls on every tab count together towards the form's limit: 256 at once since
+revision 12, 32 before. The Styles example was written for the old limit, so it makes
+each tab's controls when the tab is chosen and removes the last tab's, keeping their
+values in a table in between: still a good way to build a form with very many controls,
+or one that must also run on older systems.
 
 ## Charts, calendars, keypads and icons (revision 9)
 
@@ -375,4 +377,4 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
 - A field in the pane comes into sight when it is focused or typed into.
 - The page is as long as the controls in it, so hiding controls (on tabs, say) shortens
   it.
-- A form still holds at most 32 controls, the pane and the controls in it included.
+- The pane and the controls in it count towards the form's 256 controls.

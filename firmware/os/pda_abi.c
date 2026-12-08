@@ -13,7 +13,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 11);
+ABI(PDA_API_REVISION >= 12);
 
 /* Revision 2: launcher categories (the names are compared as text by the launcher) */
 ABI(sizeof(PDA_CAT_ORGANIZER) == 10 && sizeof(PDA_CAT_UTILITIES) == 10);
@@ -64,7 +64,7 @@ ABI(PDA_CTL_REPEAT == 7 && PDA_CTL_SCROLL == 8 && PDA_CTL_TABLE == 9 && PDA_CTL_
 ABI(PDA_CTL_DATE == 11 && PDA_CTL_TIME == 12 && PDA_CTL_SLIDER == 13 && PDA_CTL_PROGRESS == 14);
 ABI(PDA_CTL_STEPPER == 15 && PDA_CTL_TABS == 16 && PDA_CTL_BITMAP == 17);
 ABI(PDA_CTL_F_NO_TIME == 0x20u);
-ABI(PDA_MAX_CONTROLS == 32 && PDA_TEXT_MAX == 63);
+ABI(PDA_MAX_CONTROLS == 256 && PDA_TEXT_MAX == 63); /* 32 before revision 12 */
 ABI(PDA_CTL_F_CENTER == 0x01u && PDA_CTL_F_RIGHT == 0x02u && PDA_CTL_F_NOFRAME == 0x04u);
 ABI(PDA_CTL_F_MULTILINE == 0x08u && PDA_CTL_F_READONLY == 0x10u);
 

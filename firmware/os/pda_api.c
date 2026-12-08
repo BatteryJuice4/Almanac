@@ -76,8 +76,12 @@ typedef struct {
     char labels[PDA_MAX_MENU_ITEMS][24];
 } menu_store_t;
 
-static ui_widget_t s_w[PDA_MAX_CONTROLS];
-static slot_t s_slot[PDA_MAX_CONTROLS];
+/* The controls' tables, in PSRAM (hal_ctl_area()); s_cap is 0 if it is missing. */
+static ui_widget_t *s_w;
+static slot_t *s_slot;
+static int s_cap;
+_Static_assert(PDA_MAX_CONTROLS * (sizeof(ui_widget_t) + sizeof(slot_t)) + 8 <= HAL_CTL_AREA_BYTES,
+               "the controls do not fit hal_ctl_area()");
 static ui_form_t s_form;
 static char s_title[32];
 static menu_store_t s_menu_store[PDA_MAX_MENUS];
@@ -95,8 +99,16 @@ static bool s_gadget_pending;
 
 static void reset_form(void)
 {
-    memset(s_w, 0, sizeof(s_w));
-    memset(s_slot, 0, sizeof(s_slot));
+    if (!s_w) {
+        size_t size = 0;
+        uint8_t *a = hal_ctl_area(&size);
+        size_t ws = (PDA_MAX_CONTROLS * sizeof(ui_widget_t) + 7u) & ~(size_t)7u;
+        s_w = (ui_widget_t *)a;
+        s_slot = (slot_t *)(a + ws);
+        s_cap = size >= ws + PDA_MAX_CONTROLS * sizeof(slot_t) ? PDA_MAX_CONTROLS : 0;
+    }
+    memset(s_w, 0, (size_t)s_cap * sizeof(ui_widget_t));
+    memset(s_slot, 0, (size_t)s_cap * sizeof(slot_t));
     s_title[0] = '\0';
     s_form = (ui_form_t){.title = NULL, .widgets = s_w, .count = 0, .track = -1};
 }
@@ -370,7 +382,7 @@ static int new_slot(uint16_t id)
             return i; /* reuse a removed one */
         }
     }
-    if (s_form.count == PDA_MAX_CONTROLS) {
+    if (s_form.count >= s_cap) {
         return PDA_E_LIMIT;
     }
     return s_form.count++;

@@ -157,6 +157,15 @@ static int tests(void)
     CHECK(!run("return { start = function() string.rep('ab', 1 << 40) end }"));
     CHECK(err_has("too large") || err_has("out of memory"));
 
+    /* 256 controls at once (revision 12); the 257th is refused. */
+    CHECK(run("return { start = function()\n"
+              "  for i = 1, 256 do pda.label{id = i, x = 0, y = 20, text = 'x'} end end }"));
+    lua_rt_stop();
+    CHECK(!run("return { start = function()\n"
+               "  for i = 1, 257 do pda.label{id = i, x = 0, y = 20, text = 'x'} end end }"));
+    CHECK(err_has("at most 256"));
+    lua_rt_stop();
+
     /* Memory and stack exhaustion. */
     CHECK(!run("local t = {} for i = 1, 1e9 do t[i] = ('x'):rep(100) .. i end"));
     CHECK(err_has("out of memory"));
@@ -241,9 +250,9 @@ static int tests(void)
         "assert(not pcall(pda.button, {id = 0}))\n"
         "pda.button{id = 1, text = 'A'}\n"
         "assert(not pcall(pda.button, {id = 1}))\n"
-        "for i = 2, 32 do pda.label{id = i, text = 'x'} end\n"
-        "assert(not pcall(pda.label, {id = 99}))\n"
-        "pda.remove(5) ; pda.label{id = 99, text = 'reused'}\n"
+        "for i = 2, 256 do pda.label{id = i, text = 'x'} end\n"
+        "assert(not pcall(pda.label, {id = 999}))\n"
+        "pda.remove(5) ; pda.label{id = 999, text = 'reused'}\n"
         "assert(not pcall(pda.set, 1000, 'x'))\n"
         "pda.clear_controls()\n"
         "pda.list{id = 1, items = {'a', 'b', 3}, sel = 2} ; assert(pda.get(1) == 2)\n"

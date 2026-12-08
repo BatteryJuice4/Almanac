@@ -666,6 +666,15 @@ void *hal_cell_area(size_t *size);
 #define HAL_HANDOFF_BYTES (20u * 1024u)
 void *hal_handoff_area(size_t *size);
 
+/*
+ * An installed app's controls (os/pda_api.c: PDA_MAX_CONTROLS widgets and their records,
+ * about 37 KB on the device, more on a 64-bit PC). HAL_CTL_AREA_BYTES of PSRAM, 8-byte
+ * aligned. Never NULL, but *size is 0 if the board's PSRAM failed: then apps get no
+ * controls (nor a heap to run in).
+ */
+#define HAL_CTL_AREA_BYTES (64u * 1024u)
+void *hal_ctl_area(size_t *size);
+
 /* ---- Native apps (sdk/include/pda_native.h, os/native_rt.c) ------------------------------
  * Loads the native app in package folder `dir` (`native` is the manifest's "native" file,
  * e.g. "app.bin"), calls its pda__entry() with `table` and returns its entry points, or

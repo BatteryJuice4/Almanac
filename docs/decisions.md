@@ -1962,3 +1962,20 @@ scrolls, for long settings pages". Choices made while building it:
   `sdk/examples/longpage.pda` (lays out from `pda.screen()`, `"screen": "any"`),
   `tests/ui/longpage.txt`, the guide's Controls and Control reference chapters. Static
   SRAM +16 bytes.
+
+## 2026-12-08 — 256 controls at once: pda.h revision 12 (user)
+
+The 32-control limit kept with the scroll pane (above) was raised at the user's request:
+"Do different pages in an app all count together towards that limit? If so, raise it to
+256." They do: an app has one form, and every control that exists at once counts, on
+every tab and in every pane (only pages an app builds when it opens them, removing the
+last page's, do not add up).
+- **`PDA_MAX_CONTROLS` 256** (32 before), in revision 12: an app that makes more than 32
+  checks `PDA_API_REVISION >= 12`. Apps written for 32 work unchanged.
+- **The tables moved to PSRAM:** 256 widgets and records are about 37 KB (144 bytes a
+  control), too much for the on-chip SRAM, so `os/pda_api.c` takes them from the new
+  `hal_ctl_area()` (64 KB of PSRAM; a 64-bit PC needs more than the device). Static SRAM
+  went down by 4.6 KB (the 32 that were there). Without PSRAM apps get no controls, but
+  they could not run then anyway (their heap and the Lua arena are in PSRAM too).
+- Form loops stay simple (linear, a pane's lookups quadratic at worst): 256 controls is
+  fine for them. `tests/unit/test_lua.c` makes 256 and checks the 257th is refused.

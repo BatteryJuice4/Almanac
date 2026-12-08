@@ -479,7 +479,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    that move as it scrolls, clipped to its view), `sdk/examples/longpage.pda`,
    `tests/ui/longpage.txt`. The Rust SDK (`tests/longpage.pda`, the same pictures) and
    Studio's designer (panes scrolled with the mouse wheel) have revision 11 too
-   (2026-12-08). All four tiers are done.
+   (2026-12-08). All four tiers are done. **Revision 12 (user, 2026-12-08): 256 controls
+   at once** (32 before; every tab and pane counts), their tables in PSRAM
+   (`hal_ctl_area()`, static SRAM -4.6 KB).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -680,6 +682,7 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
 - [x] Ink pads, hold buttons, gauges, ratings, grids, outlines, combo fields, toolbars,
       swatches (`pda.h` revision 10, 2026-12-08): `sdk/examples/toolkit.pda`.
 - [x] Scroll panes (`pda.h` revision 11, 2026-12-08): `sdk/examples/longpage.pda`.
+- [x] 256 controls at once (`pda.h` revision 12, 2026-12-08; 32 before).
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR

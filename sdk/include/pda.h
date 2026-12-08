@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 11.
+ * pda.h — the Almanac app API, version 1, revision 12.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -15,7 +15,8 @@
  * detail lists); revision 10 (2026-12-08) the ink pad (PDA_CTL_SKETCH,
  * pda_ctl_get_bitmap, pda_bitmap_save_png) and more styles (hold buttons, gauges, page
  * dots, star ratings, icon grids, outlines, combo fields, toolbars, swatches);
- * revision 11 (2026-12-08) the scroll pane (PDA_CTL_PANE, pda_ctl_set_pane).
+ * revision 11 (2026-12-08) the scroll pane (PDA_CTL_PANE, pda_ctl_set_pane); revision
+ * 12 (2026-12-08) 256 controls at once (PDA_MAX_CONTROLS; 32 before).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -55,7 +56,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 11
+#define PDA_API_REVISION 12
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -283,7 +284,9 @@ typedef enum {
                           content too, and Up/Down scroll it a page */
 } pda_ctl_kind_t;
 
-#define PDA_MAX_CONTROLS 32
+/* Controls at once, on every tab and in every pane. 32 before revision 12: an app that
+ * makes more checks PDA_API_REVISION. */
+#define PDA_MAX_CONTROLS 256
 #define PDA_TEXT_MAX     63 /* longest label / button / check box text (bytes) */
 
 /* Flags for pda_ctl_add(). */

@@ -26,8 +26,8 @@ local SUN = string.char(
 local SHOPPING = {"Milk", "Bread", "Eggs", "Tea", "Jam"}
 local FRUIT = {"Apples", "Pears", "Plums", "Figs", "Dates", "Quinces", "Medlars", "Sloes", "Damsons"}
 
--- A form holds at most 32 controls, so each tab's controls are made when it opens and
--- removed when another opens; what they hold is kept here in between.
+-- Each tab's controls are made when it opens and removed when another opens (forms held
+-- at most 32 controls before pda.h revision 12); what they hold is kept here in between.
 local st = {
   view = ID_DAY, size = ID_M, wifi = true, sound = false, x = 0, y = 0,
   name = "Ada", pass = "secret", age = "36", got = {[2] = true}, level = 40,

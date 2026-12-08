@@ -125,7 +125,7 @@ white in mono mode.
 ### Controls
 
 Controls are made from a table of fields; `id` (1–65535, unique) is required. Sizes
-default to fit the text. At most 32 controls.
+default to fit the text. At most 256 controls at once (32 before revision 12).
 
 ```lua
 pda.button  {id = 1, x = 8, y = 30, text = "OK"}
@@ -230,9 +230,10 @@ Label, list and slider styles combine: `style = "wrap reversed"`, `"vertical tic
 `"checks columns"`. Fields also take `password = true` (one line, shown as `*`s) and
 `number = true` (digits, a leading `-` and one `.`; a `,` types a `.`).
 
-A form holds at most 32 controls. A form with more, such as one with several tabs, can
-make each tab's controls when the tab is chosen (`control(tabs_id, n)`) and remove the
-last tab's; the Styles example does this.
+A form holds at most 256 controls at once (revision 12; 32 before), counting every tab's
+and every pane's. An app that needs more, or that must run on revision 11 or earlier,
+can make each tab's controls when the tab is chosen (`control(tabs_id, n)`) and remove
+the last tab's; the Styles example does this.
 
 #### Charts, calendars, keypads and icons (revision 9)
 
