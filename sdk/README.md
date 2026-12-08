@@ -331,6 +331,34 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### More styles (revision 13)
+
+Check `pda.API_REVISION >= 13`. `sdk/examples/extras.pda` uses all of them.
+
+```lua
+pda.list{id = 1, x = 4, y = 40, w = 232, h = 92, style = "icons columns",
+         items = {"mail\tInbox\t12", "flag\tFlagged\t3"}}
+pda.field{id = 2, x = 60, y = 162, w = 172, h = 18, items = TOWNS, style = "suggest"}
+pda.stepper{id = 3, x = 64, y = 68, w = 110, h = 20, min = 1, max = 5, style = "pages"}
+```
+
+| Control | `style` | |
+|---|---|---|
+| label | `"middle"` | One line too long is cut in the middle, `"/sd/PDA/bo...Hedges.txt"`, keeping the end in sight (file names). A wrapped label that leaves text out now always ends with `...`. |
+| list | `"icons"` | Items `"icon\tText"`: a system icon before each row (rows are at least 18 pixels). Mixes with `"columns"` and `"checks"`; not with grid, outline or details. |
+| popup | `"button"` | The trigger drawn as a rounded button, its arrow at the right end. |
+| field | `"suggest"` | A boxed field that suggests as you type: the rest of the first of its `items` that starts with the text (any case) is shown chosen after the cursor. Return or a tap on it takes it. |
+| | `"view"` | Read-only wrapped text in a frame with its own scroll bar (the arrows, the track or the thumb). Sets `multiline` and `readonly`. |
+| stepper | `"inline"` | `[-] value [+]`. |
+| | `"wheel"` | The value between two lines, the one before it above and the one after below, faint; tap them. Give it about three lines' height. |
+| | `"pages"` | `< 2 of 5 >`: value of max, for paging. |
+| progress | `"meter"` | A vertical bar filling upwards, with a tick at each quarter beside it. |
+| | `"busy"` | Diagonal stripes for work of unknown length. There is no timer: each new value moves them a step, so `pda.set(id, n + 1)` as the work goes. |
+| slider | `"hearts"`, `"dots"` | A rating like `"stars"`, with hearts or filled dots. |
+| tabs | `"segment"` | A joined bar, the chosen tab dark. |
+| | `"bottom"` | Folder tabs hanging under the page instead of above it. |
+| scroll | `"arrows"` | Only the up and down arrows, one over the other. |
+
 ### Menus and dialogs
 
 ```lua
@@ -356,6 +384,7 @@ Revision 8 dialogs:
 | `pda.progress_open(title, [message])` | A progress box with a bar and Cancel, for long work. While it is open the pen is its own: the app gets no pen events. |
 | `pda.progress_set(percent, [message])` | Moves the bar (0–100) and changes the line; returns false once Cancel was tapped (stop then). Each call keeps the watchdog from stopping a long job, so the work can run in one go (call it every second or so) or a step at a time from `pda.timer`. |
 | `pda.progress_close()` | Takes the box away. |
+| `pda.prompt_number(title, [label], [value], [min], [max])` | Revision 13. A whole number from `min` to `max` (default: any 32-bit number), typed or tapped on a keypad; its `-` changes the sign when `min` is below 0. A number out of range is not taken: the range shows dark under the field. Returns the number, or nil for Cancel. |
 | `pda.status(message, [ms])` | A one-line message on a dark bar along the bottom of the app area for `ms` (default 2000, at most 10000); then the app's `draw()` runs to paint that part again. `pda.status(nil)` takes it away now. |
 
 ### Time
@@ -465,6 +494,12 @@ set or with NULL clear the ink), `pda_bitmap_save_png`, and the styles
 Revision 11 adds the scroll pane: `PDA_CTL_PANE` (`PDA_STYLE_PANE_FRAME`), and
 `pda_ctl_set_pane(id, pane, x, y)` to put a control in it at x, y of its content (add the
 control at 0, 0 first, so its height is not cut to the screen's).
+Revision 13 adds `pda_prompt_number(title, label, &value, min, max)` and the styles
+`PDA_STYLE_LABEL_MIDDLE`, `PDA_STYLE_LIST_ICONS`, `PDA_STYLE_POPUP_BUTTON`,
+`PDA_STYLE_FIELD_SUGGEST` (choices by `pda_ctl_set_items` on the field) / `_VIEW`,
+`PDA_STYLE_STEPPER_INLINE` / `_WHEEL` / `_PAGES`, `PDA_STYLE_PROGRESS_METER` / `_BUSY`,
+`PDA_STYLE_SLIDER_HEARTS` / `_ROUND`, `PDA_STYLE_TABS_SEGMENT` / `_BOTTOM` and
+`PDA_STYLE_SCROLL_ARROWS`.
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

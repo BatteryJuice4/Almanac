@@ -1,0 +1,50 @@
+# themes: both
+# The revision 13 styles (pda.h), through the Extras SDK example
+# (sdk/examples/extras.pda).
+settime 2026-12-08T09:00
+copydir sdk/examples/extras.pda /sd/PDA/apps/extras.pda
+usb connect
+usb eject
+wait 100
+app extras
+wait 100
+check extras_choose_$THEME
+tap 60 80                       # Drafts
+tap 115 147                     # the button popup: its list
+check extras_popup_$THEME
+tap 100 160                     # By size
+tap 140 171                     # the town field: type "ca"
+type ca
+check extras_suggest_$THEME
+type \n                         # Return takes Cambridge
+tap 120 201                     # the Week tab under the page
+check extras_chosen_$THEME
+tap 120 27                      # Numbers
+check extras_numbers_$THEME
+tap 145 52                      # copies +, twice
+tap 145 52
+tap 160 78                      # next page
+tap 208 86                      # the wheel's lower number: 35
+tap 125 110                     # the level slider: the meter follows
+tap 200 136                     # Work, three times: the stripes move
+tap 200 136
+tap 200 136
+tap 118 160                     # the fifth heart
+tap 84 183                      # the third dot
+check extras_numbers2_$THEME
+tap 195 27                      # Text
+check extras_text_$THEME
+down 228 165                    # the view's down arrow, held: it scrolls on
+wait 900
+up 228 165
+tap 102 182                     # the arrows bar: up one
+check extras_text2_$THEME
+tap 180 190                     # Copies...: the number dialog
+check extras_number_$THEME
+type \b150                      # out of range: not taken, the range shown dark
+tap 30 223                      # OK
+check extras_range_$THEME
+type \b\b                        # 1, then 7 on the keypad
+tap 78 127
+tap 30 223                      # OK: 17 copies (the stepper stops at 9)
+check extras_numbered_$THEME

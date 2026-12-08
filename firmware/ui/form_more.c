@@ -306,11 +306,12 @@ static const keypad_layout_t k_layouts[] = {
     {3, 4, "789456123.0\b"},
     {3, 4, "123456789*0#"},
     {6, 3, "0123456789ABCDEF\b\b"},
+    {3, 4, "789456123-0\b"}, /* UI_S_KEYPAD_SIGNED: the number dialog's */
 };
 
 static const keypad_layout_t *layout_of(const ui_widget_t *w)
 {
-    return &k_layouts[w->style < 3 ? w->style : 0];
+    return &k_layouts[w->style < 4 ? w->style : 0];
 }
 
 /* Key `k`'s rectangle, merged with the delete keys beside it. */
@@ -690,6 +691,38 @@ static void draw_page_dots(const ui_widget_t *w, const ui_range_t *g)
     }
 }
 
+/* A vertical meter: a frame filling from the bottom, a tick at each quarter beside it. */
+static void draw_meter(const ui_widget_t *w, const ui_range_t *g)
+{
+    ui_color_t fc = role(UI_ROLE_FRAME);
+    int bw = w->r.w > 8 ? w->r.w - 5 : w->r.w; /* the bar; the ticks to its right */
+    ui_rect_t b = ui_rect(w->r.x, w->r.y, bw, w->r.h);
+    ui_fb_rect(b.x, b.y, b.w, b.h, fc);
+    int range = g->max - g->min, in = b.h - 4;
+    int fill = range > 0 ? (int)((long)(g->value - g->min) * in / range) : 0;
+    fill = fill < 0 ? 0 : fill > in ? in : fill;
+    ui_fb_fill_rect(b.x + 2, b.y + 2 + in - fill, b.w - 4, fill, role(UI_ROLE_ACCENT));
+    for (int q = 0; q <= 4 && bw < w->r.w; q++) {
+        int y = b.y + 2 + in - (in * q) / 4 - (q == 4 ? 0 : 1);
+        ui_fb_hline(b.x + b.w + 1, y < b.y ? b.y : y, q % 2 ? 2 : 4, fc);
+    }
+}
+
+/* A busy bar: diagonal stripes, one step further along for each value (no timer: the app
+ * moves it as it works). */
+static void draw_busy(const ui_widget_t *w, const ui_range_t *g)
+{
+    ui_rect_t r = w->r;
+    ui_color_t on = role(UI_ROLE_ACCENT), off = role(UI_ROLE_FORM_BG);
+    int shift = ((g->value % 8) + 8) % 8;
+    for (int y = 2; y < r.h - 2; y++) {
+        for (int x = 2; x < r.w - 2; x++) {
+            ui_fb_set_pixel(r.x + x, r.y + y, ((x + y - shift * 2 + 64) / 8) % 2 ? on : off);
+        }
+    }
+    ui_draw_round_rect(r, 3, role(UI_ROLE_FRAME));
+}
+
 void ui_more_progress(const ui_widget_t *w)
 {
     const ui_range_t *g = w->data;
@@ -699,6 +732,10 @@ void ui_more_progress(const ui_widget_t *w)
     }
     if (w->style == UI_S_PROGRESS_GAUGE) {
         draw_gauge(w, g);
+    } else if (w->style == UI_S_PROGRESS_METER) {
+        draw_meter(w, g);
+    } else if (w->style == UI_S_PROGRESS_BUSY) {
+        draw_busy(w, g);
     } else {
         draw_page_dots(w, g);
     }
@@ -729,11 +766,21 @@ void ui_more_stars(const ui_widget_t *w)
     }
     int n, s, pitch, x;
     star_geo(w, &n, &s, &pitch, &x);
-    const uint8_t *b = ui_sysicons[3 /* star */];
+    const uint8_t *b = ui_sysicons[(w->style & UI_S_SLIDER_HEARTS) ? 11 /* heart */ : 3 /* star */];
     int y = w->r.y + (w->r.h - 16 * s) / 2;
     ui_color_t on = role(UI_ROLE_ACCENT), off = role(UI_ROLE_FRAME);
     for (int i = 0; i < n; i++, x += pitch) {
         bool lit = g->value - g->min > i;
+        if (w->style & UI_S_SLIDER_ROUND) { /* dots: filled or rings */
+            int rad = 8 * s - 2 - s;
+            int cx = x + 8 * s, cy = y + 8 * s;
+            if (lit) {
+                ui_fill_circle(cx, cy, rad, on);
+            } else {
+                ui_draw_circle(cx, cy, rad, off);
+            }
+            continue;
+        }
         for (int r = 0; r < 16; r++) {
             for (int k = 0; k < 16; k++) {
 #define PX(rr, kk)                                                                                 \

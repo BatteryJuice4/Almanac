@@ -166,6 +166,32 @@ static int tests(void)
     CHECK(err_has("at most 256"));
     lua_rt_stop();
 
+    /* Revision 13's styles: what each kind takes, and the mixes it refuses. */
+    CHECK(
+        run("return { start = function()\n"
+            "  pda.slider{id = 1, x = 0, y = 20, w = 90, max = 5, style = 'hearts'}\n"
+            "  pda.slider{id = 2, x = 0, y = 40, w = 90, max = 5, style = 'dots'}\n"
+            "  pda.stepper{id = 3, x = 0, y = 60, w = 90, h = 20, style = 'pages'}\n"
+            "  pda.scrollbar{id = 4, x = 0, y = 80, h = 30, max = 9, style = 'arrows'}\n"
+            "  pda.list{id = 5, x = 0, y = 110, w = 90, h = 40, items = {'mail\\tIn'},\n"
+            "           style = 'icons columns'}\n"
+            "  pda.field{id = 6, x = 0, y = 150, w = 90, h = 40, text = 'x', style = 'view'}\n"
+            "  pda.label{id = 7, x = 0, y = 190, w = 40, text = 'abcdefghijkl', style = 'middle'}\n"
+            "  pda.tabs{id = 8, x = 0, y = 0, w = 90, items = {'A', 'B'}, style = 'bottom'}\n"
+            "  pda.popup{id = 9, x = 100, y = 20, w = 60, items = {'A'}, style = 'button'}\n"
+            "  pda.progress{id = 10, x = 100, y = 40, w = 20, h = 60, style = 'meter'}\n"
+            "end }"));
+    CHECK(pda_ctl_set_style(1, 0x10) == PDA_E_INVAL); /* hearts need stars */
+    CHECK(pda_ctl_set_style(1, 0x38) == PDA_E_INVAL); /* hearts and dots */
+    CHECK(pda_ctl_set_style(5, 0x28) == PDA_E_INVAL); /* icons in a grid */
+    CHECK(pda_ctl_set_style(3, PDA_STYLE_STEPPER_PAGES + 1) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_style(10, PDA_STYLE_PROGRESS_BUSY) == PDA_OK);
+    lua_rt_stop();
+    CHECK(!run("return { start = function()\n"
+               "  pda.stepper{id = 1, x = 0, y = 20, style = 'meter'} end }"));
+    CHECK(err_has("unknown style"));
+    lua_rt_stop();
+
     /* Memory and stack exhaustion. */
     CHECK(!run("local t = {} for i = 1, 1e9 do t[i] = ('x'):rep(100) .. i end"));
     CHECK(err_has("out of memory"));

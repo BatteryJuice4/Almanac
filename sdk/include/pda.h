@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 12.
+ * pda.h — the Almanac app API, version 1, revision 13.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -16,7 +16,10 @@
  * pda_ctl_get_bitmap, pda_bitmap_save_png) and more styles (hold buttons, gauges, page
  * dots, star ratings, icon grids, outlines, combo fields, toolbars, swatches);
  * revision 11 (2026-12-08) the scroll pane (PDA_CTL_PANE, pda_ctl_set_pane); revision
- * 12 (2026-12-08) 256 controls at once (PDA_MAX_CONTROLS; 32 before).
+ * 12 (2026-12-08) 256 controls at once (PDA_MAX_CONTROLS; 32 before); revision 13
+ * (2026-12-08) more styles (list icons, button popups, suggesting fields, text views,
+ * inline/wheel/page steppers, meters, busy bars, heart and dot ratings, segmented and
+ * bottom tabs, arrow scroll bars, middle-cut labels) and pda_prompt_number.
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -56,7 +59,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 12
+#define PDA_API_REVISION 13
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -436,6 +439,35 @@ enum {
     PDA_STYLE_SKETCH_SIGN = 1, /* a signature line along the bottom */
     /* Revision 11. Pane */
     PDA_STYLE_PANE_FRAME = 1, /* a frame around it */
+    /* Revision 13. Label (a bit; a wrapped label that leaves text out now ends in "...") */
+    PDA_STYLE_LABEL_MIDDLE = 0x40, /* one line too long: cut in the middle, "Start...end" */
+    /* List (a bit; not with grid, outline or details) */
+    PDA_STYLE_LIST_ICONS = 0x20, /* items "icon\tText" (PDA_ICON_* names): an icon a row */
+    /* Popup trigger */
+    PDA_STYLE_POPUP_BUTTON = 1, /* a rounded button, its arrow at the right */
+    /* Field */
+    PDA_STYLE_FIELD_SUGGEST = 4, /* boxed; as you type, the rest of the first of
+                                    pda_ctl_set_items' choices that starts with the text
+                                    (any case) is shown chosen: Return or a tap takes it */
+    PDA_STYLE_FIELD_VIEW = 5,    /* read-only wrapped text in a frame with its own scroll
+                                    bar (sets PDA_CTL_F_MULTILINE and PDA_CTL_F_READONLY) */
+    /* Stepper */
+    PDA_STYLE_STEPPER_INLINE = 1, /* [-] value [+] */
+    PDA_STYLE_STEPPER_WHEEL = 2,  /* the value between lines, the one before above and the
+                                     one after below: tap them (give it ~3 lines' height) */
+    PDA_STYLE_STEPPER_PAGES = 3,  /* < 2 of 5 >: value of max */
+    /* Progress */
+    PDA_STYLE_PROGRESS_METER = 5, /* a vertical bar filling upwards, quarter ticks beside it */
+    PDA_STYLE_PROGRESS_BUSY = 6,  /* moving stripes: each new value moves them a step (no
+                                     timer: the app sets value + 1 as it works) */
+    /* Slider (with PDA_STYLE_SLIDER_STARS) */
+    PDA_STYLE_SLIDER_HEARTS = 0x18, /* hearts instead of stars */
+    PDA_STYLE_SLIDER_ROUND = 0x28,  /* dots instead of stars */
+    /* Tab row */
+    PDA_STYLE_TABS_SEGMENT = 3, /* a joined bar, the chosen one dark */
+    PDA_STYLE_TABS_BOTTOM = 4,  /* folder tabs hanging under the page */
+    /* Scroll bar */
+    PDA_STYLE_SCROLL_ARROWS = 1, /* only the up and down arrows, one over the other */
 };
 int pda_ctl_set_style(uint16_t id, int style);
 
@@ -528,6 +560,11 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
 /* A list to choose from, with OK and Cancel (8 rows show; more scroll). `sel` is chosen at
  * first (-1: none). Returns the item (0-based), or -1. */
 int pda_choose(const char *title, const char *const *items, int count, int sel);
+/* Revision 13. A whole number from min to max, typed or tapped on a keypad (its '-'
+ * changes the sign when min < 0). *value is shown first and set on OK; a number out of
+ * range is not taken (the range is shown). Returns 1 for OK, 0 for Cancel. */
+int pda_prompt_number(const char *title, const char *label, int32_t *value, int32_t min,
+                      int32_t max);
 /* A progress box for long work the app does itself: open it, then call set as the work
  * goes (percent 0..100; message NULL keeps the line). Both return 1 while it goes on and
  * 0 once the user has tapped Cancel (or the app is being stopped: stop working and

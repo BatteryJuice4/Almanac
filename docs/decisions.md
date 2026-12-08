@@ -1979,3 +1979,27 @@ last page's, do not add up).
   they could not run then anyway (their heap and the Lua arena are in PSRAM too).
 - Form loops stay simple (linear, a pane's lookups quadratic at worst): 256 controls is
   fine for them. `tests/unit/test_lua.c` makes 256 and checks the 257th is refused.
+
+## 2026-12-08 — Tier 5 of the UI elements: pda.h revision 13 (user)
+
+The four tiers of the original list were done; the user chose all four groups of what
+had been left out as Tier 5: choosing (list icons, button popups, suggestions as you
+type), numbers and levels (meter, busy bar, inline / wheel / page steppers, heart and
+dot ratings), text and layout (middle-cut labels, a text view with its own scroll bar,
+segmented and bottom tabs, arrow-only scroll bars) and a number entry dialog.
+- **All styles on existing kinds**, no new control kind: `pda_ctl_set_style` now takes
+  styles for popups, steppers and scroll bars too. The "2 of 5" page indicator is a
+  stepper style (it needs the stepper's taps and range), not a progress style.
+- **Suggesting field** (`PDA_STYLE_FIELD_SUGGEST`): inline completion from the field's
+  `pda_ctl_set_items` choices, the first that starts with the text in any case; Return
+  or a tap on the highlighted rest takes it. No popup list (the combo field has one).
+- **Busy bar** moves only when the app sets a new value: no timer animation, by the
+  project's no-animation rule and to keep the CPU asleep.
+- **Wrapped labels now end in "..."** when their text does not all fit (a change of
+  behaviour, but no screen in the OS or the tests had an overflowing wrapped label; no
+  reference image changed).
+- **`pda_prompt_number(title, label, &value, min, max)`**: whole numbers only (int32), a
+  keypad with a sign key (an internal keypad layout, `UI_S_KEYPAD_SIGNED`, not offered to
+  apps), the range enforced in the dialog rather than by the app.
+- `ui_field_t` gained the choices pointer and count: +304 bytes of static SRAM (the
+  built-in apps' fields).

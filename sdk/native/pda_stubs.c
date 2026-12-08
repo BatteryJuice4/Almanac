@@ -415,3 +415,8 @@ int pda_ctl_set_pane(uint16_t id, uint16_t pane, int x, int y)
 {
     return pda__api->ctl_set_pane(id, pane, x, y);
 }
+
+int pda_prompt_number(const char *title, const char *label, int32_t *value, int32_t min, int32_t max)
+{
+    return pda__api->prompt_number(title, label, value, min, max);
+}

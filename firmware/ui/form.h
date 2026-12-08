@@ -132,6 +132,23 @@ typedef enum {
 #define UI_S_TABS_SWATCH    2    /* eight colours (patterns in mono) to choose from */
 #define UI_S_SKETCH_SIGN    1    /* an ink pad with a signature line */
 #define UI_S_PANE_FRAME     1    /* a pane with a frame */
+/* Revision 13. */
+#define UI_S_LABEL_MIDDLE    0x40 /* bits: a long text cut in the middle ("Start...end") */
+#define UI_S_LIST_ICONS      0x20 /* bits: "icon\tText" items, a system icon before each */
+#define UI_S_POPUP_BUTTON    1    /* the trigger as a rounded button, its arrow at the right */
+#define UI_S_FIELD_SUGGEST   4    /* boxed; typing offers the rest of a matching choice */
+#define UI_S_FIELD_VIEW      5    /* boxed, read-only, wrapped, its own scroll bar */
+#define UI_S_STEPPER_INLINE  1    /* [-] value [+] */
+#define UI_S_STEPPER_WHEEL   2    /* the value, the ones before and after it above and below */
+#define UI_S_STEPPER_PAGES   3    /* < 2 of 5 > */
+#define UI_S_PROGRESS_METER  5    /* a vertical bar filling upwards */
+#define UI_S_PROGRESS_BUSY   6    /* stripes that move a step with each value */
+#define UI_S_SLIDER_HEARTS   0x10 /* bits, with UI_S_SLIDER_STARS: hearts */
+#define UI_S_SLIDER_ROUND    0x20 /* bits, with UI_S_SLIDER_STARS: dots */
+#define UI_S_TABS_SEGMENT    3    /* a joined bar, the chosen one dark */
+#define UI_S_TABS_BOTTOM     4    /* folder tabs hanging below the page */
+#define UI_S_SCROLL_ARROWS   1    /* only the two arrows, stacked */
+#define UI_S_KEYPAD_SIGNED   3    /* (the OS's own) 7 8 9 / 4 5 6 / 1 2 3 / - 0 delete */
 
 struct ui_widget;
 
@@ -146,6 +163,8 @@ typedef struct {
     uint16_t scroll_id; /* linked scroll bar (0 = none), kept in sync */
     bool secret;        /* one line shown as '*'s (a password) */
     bool numeric;       /* takes digits, a leading '-' and one '.' only */
+    const char *const *choices; /* UI_S_FIELD_SUGGEST: what it suggests (app-owned) */
+    int16_t nchoices;
 } ui_field_t;
 
 typedef struct {
@@ -366,6 +385,12 @@ bool ui_prompt_secret_hook(const char *title, const char *label, const char *hin
 
 /* The same for a number: the field takes digits, a leading '-' and one '.'. */
 bool ui_prompt_number(const char *title, const char *label, char *buf, int cap);
+
+/* A whole number from min to max, typed or tapped on a keypad (its '-' changes the sign).
+ * *value is shown first and set on OK; a number out of range is not taken (the line under
+ * it says the range). Returns true for OK. */
+bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32_t min,
+                     int32_t max);
 
 /* Modal list of `count` items (up to 8 rows show, the rest scroll) with OK and Cancel;
  * `sel` is chosen at first (-1: none). Returns the item chosen, or -1 (Cancel, nothing

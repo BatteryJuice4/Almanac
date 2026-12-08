@@ -378,3 +378,71 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
 - The page is as long as the controls in it, so hiding controls (on tabs, say) shortens
   it.
 - The pane and the controls in it count towards the form's 256 controls.
+
+## More styles and a number dialog (revision 13)
+
+<div class="shots">
+<figure><img class="shot" src="img/ex-choose.png" alt="A list with icons, a button popup, a field suggesting Cambridge, tabs under the page"><figcaption>Icons, a button popup, a suggestion, bottom tabs</figcaption></figure>
+<figure><img class="shot" src="img/ex-numbers.png" alt="Inline, page and wheel steppers, a meter, a busy bar, heart and dot ratings"><figcaption>Steppers, a meter, a busy bar, ratings</figcaption></figure>
+<figure><img class="shot" src="img/ex-text.png" alt="A label cut in the middle, a wrapped label ending in dots, a text view with its own scroll bar, an arrow scroll bar"><figcaption>Labels cut short, a text view, arrows</figcaption></figure>
+</div>
+
+The **Extras** example (`sdk/examples/extras.pda`) shows the fifth set: more styles of
+controls you know, and one dialog. It makes all three tabs' controls at the start; since
+revision 12 a form has room for that. The tabs are a segmented bar:
+
+```lua
+{{#include ../../examples/extras.pda/main.lua:tabs}}
+```
+
+```lua
+{{#include ../../examples/extras.pda/main.lua:choose}}
+```
+
+- **`"icons"`** puts a system icon before each row of a list (`"icon\tText"`); it mixes
+  with `"columns"`.
+- A **`"button"`** popup looks like a button with an arrow at its end.
+- A **`"suggest"`** field finishes the word for you: once a few letters match one of its
+  `items`, the rest shows highlighted after the cursor, and Return or a tap on it takes
+  it. Unlike a combo field there is no list to open.
+- **`"bottom"`** tabs hang under a page instead of above it.
+
+```lua
+{{#include ../../examples/extras.pda/main.lua:numbers}}
+```
+
+- Steppers come as **`"inline"`** (`[-] 2 [+]`), **`"pages"`** (`< 2 of 5 >`) and
+  **`"wheel"`**, which shows the values on either side faintly above and below; tap one
+  to move to it.
+- **`"meter"`** is an upright progress bar, and **`"busy"`** shows work of unknown
+  length. The device draws nothing on its own, so a busy bar moves only when the app sets
+  a new value:
+
+```lua
+{{#include ../../examples/extras.pda/main.lua:busy}}
+```
+
+- **`"hearts"`** and **`"dots"`** are ratings like `"stars"`.
+
+<div class="shots">
+<figure><img class="shot" src="img/ex-numbers-color.png" alt="The Numbers tab in colour"><figcaption>In colour</figcaption></figure>
+<figure><img class="shot" src="img/ex-number.png" alt="The number dialog, a number out of range not taken"><figcaption>The number dialog</figcaption></figure>
+</div>
+
+```lua
+{{#include ../../examples/extras.pda/main.lua:text}}
+```
+
+- A label too long for its line normally ends in `...`; **`"middle"`** cuts it in the
+  middle instead, which keeps a file name's end in sight. A **`"wrap"`** label that
+  leaves something out ends in `...` too.
+- A **`"view"`** field is read-only text with its own scroll bar, for help pages and
+  messages.
+- An **`"arrows"`** scroll bar is just the two arrows, for stepping through a few items.
+
+`pda.prompt_number` asks for a whole number in a range, with a keypad. A number outside
+the range is not taken; the range shows dark until the number is right:
+
+```lua
+{{#include ../../examples/extras.pda/main.lua:number}}
+```

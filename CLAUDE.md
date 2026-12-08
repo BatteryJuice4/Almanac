@@ -481,7 +481,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Studio's designer (panes scrolled with the mouse wheel) have revision 11 too
    (2026-12-08). All four tiers are done. **Revision 12 (user, 2026-12-08): 256 controls
    at once** (32 before; every tab and pane counts), their tables in PSRAM
-   (`hal_ctl_area()`, static SRAM -4.6 KB).
+   (`hal_ctl_area()`, static SRAM -4.6 KB). **Tier 5 done in the simulator 2026-12-08
+   (revision 13, user's choice of the items left over):** list icons, button popups,
+   suggesting fields, text views, inline/wheel/page steppers, meters, busy bars, heart and
+   dot ratings, segmented and bottom tabs, arrow scroll bars, middle-cut labels, and
+   `pda_prompt_number`; `sdk/examples/extras.pda`, `tests/ui/extras.txt`.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -683,6 +687,8 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
       swatches (`pda.h` revision 10, 2026-12-08): `sdk/examples/toolkit.pda`.
 - [x] Scroll panes (`pda.h` revision 11, 2026-12-08): `sdk/examples/longpage.pda`.
 - [x] 256 controls at once (`pda.h` revision 12, 2026-12-08; 32 before).
+- [x] More styles and a number dialog (`pda.h` revision 13, 2026-12-08):
+      `sdk/examples/extras.pda`.
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR

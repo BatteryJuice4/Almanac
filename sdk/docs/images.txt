@@ -59,6 +59,13 @@ pane-top.png            longpage_top_mono
 pane-end.png            longpage_end_mono
 pane-color.png          longpage_tapped_color
 
+# More styles, revision 13 (sdk/examples/extras.pda, tests/ui/extras.txt)
+ex-choose.png           extras_suggest_mono
+ex-numbers.png          extras_numbers2_mono
+ex-numbers-color.png    extras_numbers2_color
+ex-text.png             extras_text2_mono
+ex-number.png           extras_range_mono
+
 # App life, design
 life-about.png          luaapp_about_mono
 life-crash.png          luaapp_crash_mono

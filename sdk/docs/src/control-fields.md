@@ -470,6 +470,36 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 13
+
+### Revision 13 styles
+
+| Control | `style` | What it does |
+|---|---|---|
+| Label | `"middle"` | Combines with the other label bits (not a shape). A one-line text wider than the label keeps its start and end with `...` between, both halves about half the width. Also new: a `"wrap"` label whose text does not all fit ends its last line with `...`. |
+| List | `"icons"` | Items `"icon\tText"` (a system icon's name, then the row); the icon (16 × 16) at the row's left, the text 20 pixels in. Rows are at least 18 tall. Combines with `"columns"` (`"icon\tLeft\tRight"`) and `"checks"`; not with `"grid"`, `"outline"` or `"details"`. |
+| Popup | `"button"` | A rounded frame, the chosen item's text from the left, a down arrow at the right; dark while pressed. Same list and values. |
+| Field | `"suggest"` | Boxed. While focused, with the cursor at the end of a text that one of `items` starts with (letters in any case) and is longer than, the rest of that item (the first in order) is drawn chosen after the cursor. Return, or a tap to the right of the text, replaces the text with the item and gives `control(id, text)`. Return then no longer presses a default button. |
+| | `"view"` | Boxed, wrapped, read-only (`multiline` and `readonly` are set). A 9-pixel scroll bar inside the frame at the right: its arrows scroll a line, its track a page (the lines shown less one), its thumb drags. Taller text than fits is shown from the top. |
+| Stepper | `"inline"` | `[-]` and `[+]` boxes at the ends (as wide as the stepper is tall, at most 20), the value between, all framed. A tap or hold steps by `step`; an end that cannot go further is faint. |
+| | `"wheel"` | Framed. The middle third: the value (bold) between two lines; the top third: value − step, the bottom: value + step, small and faint (missing past `min` or `max`). A tap on the top or bottom third moves to it. |
+| | `"pages"` | `< value of max >`, no frame; the arrows are the end thirds as for inline. |
+| Progress bar | `"meter"` | A frame 5 pixels narrower than the control, filling from the bottom in the accent colour; ticks at 0, ¼, ½, ¾ and full in the 5 pixels to its right. |
+| | `"busy"` | Diagonal stripes in a rounded frame; value mod 8 shifts them 2 pixels a step. No timer. |
+| Slider | `"hearts"`, `"dots"` | As `"stars"` (they include it), drawn as hearts or as filled dots and rings. |
+| Tab row | `"segment"` | A rounded frame divided into equal parts; the chosen one dark with bold light text. Same values and pages as plain tabs. |
+| | `"bottom"` | Plain tabs upside down: the line along the top, the tabs below it, the chosen one longer and open to the page above. |
+| Scroll bar | `"arrows"` | The up arrow in the top half, the down arrow in the bottom half, no track; the halves step by one and repeat while held. Hidden, like any scroll bar, when there is nothing to scroll. |
+
+### Number dialog
+
+`pda.prompt_number(title, label, value, min, max)`: a box with the label, a boxed field
+holding `value` (clamped to the range), "From min to max" under it, a keypad
+(7 8 9 / 4 5 6 / 1 2 3 / − 0 delete), OK and Cancel. Typing works too. `−` changes the
+sign wherever the cursor is, and only when `min` is below 0; `.` and `,` are ignored. OK
+(or Return) with an empty field, or a number out of range, keeps the box open and shows
+the range line dark. Returns the number (an integer), or nil.
+
 ## Values at a glance
 
 | Control | `control(id, ...)` | `pda.get(id)` | `pda.set(id, v)` |

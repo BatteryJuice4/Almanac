@@ -806,17 +806,26 @@ int pda_ctl_set_style(uint16_t id, int style)
     /* The largest style each kind takes (its bits all set, for the bit styles). */
     int most = 0;
     switch (s_slot[i].kind) {
-    case PDA_CTL_LABEL: /* the three bits, and one shape (revision 9) */
+    case PDA_CTL_LABEL: /* the three bits, one shape (revision 9), middle (revision 13) */
         if ((style & 0x38) > PDA_STYLE_LABEL_DIGITS) {
             return PDA_E_INVAL;
         }
-        most = 0x3F;
+        most = 0x7F;
+        break;
+    case PDA_CTL_POPUP:
+        most = PDA_STYLE_POPUP_BUTTON;
+        break;
+    case PDA_CTL_STEPPER:
+        most = PDA_STYLE_STEPPER_PAGES;
+        break;
+    case PDA_CTL_SCROLL:
+        most = PDA_STYLE_SCROLL_ARROWS;
         break;
     case PDA_CTL_BUTTON:
         most = PDA_STYLE_BUTTON_HOLD;
         break;
     case PDA_CTL_TABS:
-        most = PDA_STYLE_TABS_SWATCH;
+        most = PDA_STYLE_TABS_BOTTOM;
         break;
     case PDA_CTL_SKETCH:
         most = PDA_STYLE_SKETCH_SIGN;
@@ -834,13 +843,17 @@ int pda_ctl_set_style(uint16_t id, int style)
         most = PDA_STYLE_REPEAT_RIGHT;
         break;
     case PDA_CTL_FIELD:
-        most = PDA_STYLE_FIELD_COMBO;
+        most = PDA_STYLE_FIELD_VIEW;
         break;
     case PDA_CTL_LIST:
         if ((style & PDA_STYLE_LIST_OUTLINE) && (style & PDA_STYLE_LIST_CHECKS)) {
             return PDA_E_INVAL; /* they share the marks */
         }
-        most = 0x1F;
+        if ((style & PDA_STYLE_LIST_ICONS) &&
+            (style & (PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_DETAILS))) {
+            return PDA_E_INVAL;
+        }
+        most = 0x3F;
         break;
     case PDA_CTL_CHART:
         most = PDA_STYLE_CHART_DOTS;
@@ -848,11 +861,14 @@ int pda_ctl_set_style(uint16_t id, int style)
     case PDA_CTL_KEYPAD:
         most = PDA_STYLE_KEYPAD_HEX;
         break;
-    case PDA_CTL_SLIDER:
-        most = 0x0F;
+    case PDA_CTL_SLIDER: /* bits; hearts or dots only with stars */
+        if ((style & 0x30) && ((style & 0x30) == 0x30 || !(style & PDA_STYLE_SLIDER_STARS))) {
+            return PDA_E_INVAL;
+        }
+        most = 0x2F;
         break;
     case PDA_CTL_PROGRESS:
-        most = PDA_STYLE_PROGRESS_DOTS;
+        most = PDA_STYLE_PROGRESS_BUSY;
         break;
     default:
         break;
@@ -877,6 +893,11 @@ int pda_ctl_set_style(uint16_t id, int style)
         s->list.sel = -1; /* nor do details */
     } else if (s->kind == PDA_CTL_LIST) {
         checks_free(s);
+    }
+    if (s->kind == PDA_CTL_FIELD && style == PDA_STYLE_FIELD_VIEW) { /* read-only lines */
+        s->field.multiline = true;
+        s->field.editable = false;
+        s->field.secret = false;
     }
     if (s->kind == PDA_CTL_TABS && style == PDA_STYLE_TABS_SWATCH &&
         (s->list.sel < 0 || s->list.sel > 7)) {
@@ -1215,6 +1236,8 @@ int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
     if (s_w[i].kind == UI_FIELD) { /* revision 10: a combo field's choices */
         s_slot[i].ctx = (void *)items;
         s_slot[i].checks_cap = (uint16_t)count;
+        s_slot[i].field.choices = items; /* revision 13: what it suggests */
+        s_slot[i].field.nchoices = (int16_t)count;
         return PDA_OK;
     }
     ui_list_t *l = s_w[i].data;
@@ -1677,6 +1700,17 @@ int pda_choose(const char *title, const char *const *items, int count, int sel)
     int r;
     WHOLE(r = ui_choose(title ? title : "", items, count, sel));
     return r;
+}
+
+int pda_prompt_number(const char *title, const char *label, int32_t *value, int32_t min,
+                      int32_t max)
+{
+    if (!value) {
+        return PDA_E_INVAL;
+    }
+    bool ok;
+    WHOLE(ok = ui_prompt_range(title ? title : "", label, value, min, max));
+    return ok ? 1 : 0;
 }
 
 int pda_progress_open(const char *title, const char *message)

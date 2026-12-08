@@ -344,6 +344,22 @@ static const struct {
     {"field", "combo", PDA_STYLE_FIELD_COMBO},
     {"sketch", "sign", PDA_STYLE_SKETCH_SIGN},
     {"pane", "frame", PDA_STYLE_PANE_FRAME},
+    /* revision 13 */
+    {"label", "middle", PDA_STYLE_LABEL_MIDDLE},
+    {"list", "icons", PDA_STYLE_LIST_ICONS},
+    {"popup", "button", PDA_STYLE_POPUP_BUTTON},
+    {"field", "suggest", PDA_STYLE_FIELD_SUGGEST},
+    {"field", "view", PDA_STYLE_FIELD_VIEW},
+    {"stepper", "inline", PDA_STYLE_STEPPER_INLINE},
+    {"stepper", "wheel", PDA_STYLE_STEPPER_WHEEL},
+    {"stepper", "pages", PDA_STYLE_STEPPER_PAGES},
+    {"progress", "meter", PDA_STYLE_PROGRESS_METER},
+    {"progress", "busy", PDA_STYLE_PROGRESS_BUSY},
+    {"slider", "hearts", PDA_STYLE_SLIDER_HEARTS},
+    {"slider", "dots", PDA_STYLE_SLIDER_ROUND},
+    {"tabs", "segment", PDA_STYLE_TABS_SEGMENT},
+    {"tabs", "bottom", PDA_STYLE_TABS_BOTTOM},
+    {"scroll", "arrows", PDA_STYLE_SCROLL_ARROWS},
 };
 
 /* The system icons' names, in PDA_ICON_* order. */
@@ -1353,6 +1369,29 @@ static int l_prompt(lua_State *L)
     return 1;
 }
 
+/* pda.prompt_number(title, label, value, min, max) -> the number, or nil (revision 13). */
+static int l_prompt_number(lua_State *L)
+{
+    const char *title = luaL_checkstring(L, 1);
+    const char *label = luaL_optstring(L, 2, NULL);
+    lua_Integer v = luaL_optinteger(L, 3, 0);
+    lua_Integer lo = luaL_optinteger(L, 4, -2147483647);
+    lua_Integer hi = luaL_optinteger(L, 5, 2147483647);
+    luaL_argcheck(L, lo >= -2147483647 && lo <= 2147483647, 4, "min out of range");
+    luaL_argcheck(L, hi >= -2147483647 && hi <= 2147483647, 5, "max out of range");
+    int32_t value = (int32_t)(v < lo ? lo : v > hi ? hi : v);
+    lua_rt_watchdog_pause();
+    int r =
+        pda_prompt_number(title, label && *label ? label : NULL, &value, (int32_t)lo, (int32_t)hi);
+    lua_rt_watchdog_resume();
+    if (r == 1) {
+        lua_pushinteger(L, value);
+    } else {
+        lua_pushnil(L);
+    }
+    return 1;
+}
+
 /* pda.choose(title, items, sel) -> the item's number, or nil. */
 static int l_choose(lua_State *L)
 {
@@ -1822,6 +1861,7 @@ int luaopen_pda(lua_State *L)
         {"style", l_style},
         {"prompt", l_prompt},
         {"choose", l_choose},
+        {"prompt_number", l_prompt_number},
         {"progress_open", l_progress_open},
         {"progress_set", l_progress_set},
         {"progress_close", l_progress_close},

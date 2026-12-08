@@ -3,6 +3,8 @@
  * app's handler is blocked meanwhile, as on the classic devices), saves the screen rows
  * it covers, and puts them back when it closes.
  */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
@@ -645,6 +647,124 @@ bool ui_prompt_number(const char *title, const char *label, char *buf, int cap)
 {
     s_prompt_numeric = true;
     return prompt_run(title, label, buf, cap, false, NULL, NULL, NULL, NULL);
+}
+
+/* ---- A number in a range ---------------------------------------------------------------- */
+
+enum { RANGE_FIELD = 1, RANGE_KEYS, RANGE_OK, RANGE_CANCEL };
+
+static void range_hint(ui_rect_t r, const char *s, bool bad)
+{
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(bad ? UI_ROLE_TITLE_BG : UI_ROLE_FORM_BG));
+    ui_draw_text_centered(bad ? &ui_font_bold : &ui_font_small, r, s,
+                          ui_role(bad ? UI_ROLE_TITLE_TEXT : UI_ROLE_TEXT));
+}
+
+bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32_t min, int32_t max)
+{
+    if (min > max) {
+        int32_t t = min;
+        min = max;
+        max = t;
+    }
+    char buf[16], hint[48];
+    snprintf(buf, sizeof(buf), "%ld", (long)*value);
+    snprintf(hint, sizeof(hint), "From %ld to %ld", (long)min, (long)max);
+    const int kh = 4 * 22, kw = 3 * 40;
+    int h = ALERT_TITLE_H + 6 + 16 + 3 + 12 + 4 + kh + 8 + ALERT_BTN_H + 6;
+    ui_rect_t r = {ALERT_MARGIN, ui_app_height() - ALERT_MARGIN - h,
+                   ui_fb_width() - 2 * ALERT_MARGIN, h};
+    if (r.y < 0) {
+        r.y = 0;
+    }
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), title ? title : "",
+                          ui_role(UI_ROLE_TITLE_TEXT));
+    int fy = r.y + ALERT_TITLE_H + 6;
+    int lw = label ? ui_text_width(&ui_font_bold, label) + 6 : 0;
+    ui_field_t field = {.buf = buf, .cap = sizeof(buf), .editable = true, .numeric = true};
+    field.len = field.cursor = (uint16_t)strlen(buf);
+    ui_rect_t hint_r = ui_rect(r.x + 8, fy + 16 + 3, r.w - 16, 12);
+    int ky = hint_r.y + hint_r.h + 4, by = r.y + r.h - 6 - ALERT_BTN_H;
+    ui_widget_t w[] = {
+        {.id = RANGE_FIELD,
+         .kind = UI_FIELD,
+         .style = UI_S_FIELD_BOXED,
+         .r = ui_rect(r.x + 8 + lw, fy, r.w - 16 - lw, 16),
+         .data = &field},
+        {.id = RANGE_KEYS,
+         .kind = UI_KEYPAD,
+         .style = UI_S_KEYPAD_SIGNED,
+         .r = ui_rect(r.x + (r.w - kw) / 2, ky, kw, kh)},
+        {.id = RANGE_OK,
+         .kind = UI_BUTTON,
+         .style = UI_S_BUTTON_DEFAULT,
+         .r = ui_rect(r.x + 8, by, 46, ALERT_BTN_H),
+         .text = "OK"},
+        {.id = RANGE_CANCEL,
+         .kind = UI_BUTTON,
+         .r = ui_rect(r.x + 60, by, 56, ALERT_BTN_H),
+         .text = "Cancel"},
+    };
+    ui_form_t f = {.widgets = w, .count = 4, .track = -1};
+    if (label) {
+        ui_text_draw(&ui_font_bold, r.x + 8, ui_text_center_y(&ui_font_bold, fy, 16), label,
+                     ui_role(UI_ROLE_TEXT));
+    }
+    for (int i = 0; i < 4; i++) {
+        ui_widget_draw(&f, &w[i], false);
+    }
+    ui_form_set_focus(&f, RANGE_FIELD);
+    range_hint(hint_r, hint, false);
+
+    bool ok = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_CHAR && (e.key.code == '.' || e.key.code == ',')) {
+            continue; /* whole numbers */
+        }
+        if (e.type == EVT_CHAR && e.key.code == '-') { /* the sign, wherever the cursor is */
+            if (min >= 0 && buf[0] != '-') {
+                continue;
+            }
+            size_t n = strlen(buf);
+            if (buf[0] == '-') {
+                memmove(buf, buf + 1, n);
+            } else if (n + 1 < sizeof(buf)) {
+                memmove(buf + 1, buf, n + 1);
+                buf[0] = '-';
+            }
+            field.len = field.cursor = (uint16_t)strlen(buf);
+            ui_form_draw_widget(&f, RANGE_FIELD);
+            continue;
+        }
+        bool done = false;
+        if (e.type == EVT_CHAR && e.key.code == '\n') {
+            done = true;
+        } else if (ui_form_handle(&f, &e)) {
+            continue;
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == RANGE_CANCEL) {
+            break;
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == RANGE_OK) {
+            done = true;
+        }
+        if (done) {
+            char *end;
+            long v = strtol(buf, &end, 10);
+            if (buf[0] && *end == '\0' && end != buf && v >= min && v <= max) {
+                *value = (int32_t)v;
+                ok = true;
+                break;
+            }
+            range_hint(hint_r, hint, true); /* not taken: the range, in dark */
+        }
+    }
+    close_saved(saved);
+    return ok;
 }
 
 /* ---- Choose from a list ------------------------------------------------------------------ */
