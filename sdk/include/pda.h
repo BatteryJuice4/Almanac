@@ -363,7 +363,7 @@ enum {
     /* Progress bar */
     PDA_STYLE_PROGRESS_SEGMENT = 1, /* blocks, like a battery gauge */
     PDA_STYLE_PROGRESS_CHOMP = 2,   /* [---C o  o  o]: a mouth eats the dots as it fills
-                                       (needs the font's height: 13 pixels or more) */
+                                       (give it the font's line plus 3: 19 pixels) */
 };
 int pda_ctl_set_style(uint16_t id, int style);
 

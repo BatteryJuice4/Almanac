@@ -224,7 +224,7 @@ shows them all.
 | | `"ticks"` | A mark at each step (up to 20 steps), else at each tenth. |
 | | `"value"` | The value beside it (below a vertical one). |
 | progress | `"segment"` | Blocks, like a battery gauge. |
-| | `"chomp"` | `[-----C o  o  o]`: a mouth goes left to right as the bar fills, eating dots and leaving dashes, its mouth opening and closing (`C`, `c`) as it moves. Like pacman's *ILoveCandy* bar. Its height defaults to the font's. |
+| | `"chomp"` | `[-----C o  o  o]`: a mouth goes left to right as the bar fills, eating dots and leaving dashes, its mouth opening and closing (`C`, `c`) as it moves. Like pacman's *ILoveCandy* bar. Its height defaults to the font's line plus 3 (19 pixels). |
 
 Label, list and slider styles combine: `style = "wrap reversed"`, `"vertical ticks value"`,
 `"checks columns"`. Fields also take `password = true` (one line, shown as `*`s) and

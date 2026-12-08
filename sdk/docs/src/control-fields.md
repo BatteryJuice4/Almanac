@@ -318,7 +318,7 @@ app with an error naming the style.
 | | `"ticks"` | A mark at each step, or at each tenth beyond 20 steps. |
 | | `"value"` | The value to the right (below, vertical). |
 | Progress bar | `"segment"` | Blocks; a part-filled block counts as lit. |
-| | `"chomp"` | `[---C o  o  o]` in the standard font; the mouth (`C`/`c`, accent colour) eats the dots as `value` grows. Height defaults to the font's (14). |
+| | `"chomp"` | `[---C o  o  o]` in the standard font; the mouth (`C`/`c`, accent colour) eats the dots as `value` grows. Height defaults to the font's line plus 3 (19 pixels); the designer and the guide assume that. |
 
 Several names, separated by spaces, combine on labels, lists and sliders.
 
