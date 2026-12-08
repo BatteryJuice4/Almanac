@@ -8,8 +8,8 @@ Decided by the user on 2026-12-06 (`docs/decisions.md`):
 - Recordings are **WAV files, IMA ADPCM, 16 kHz mono** (about 29 MB an hour), in
   `PDA/voice/` on the card.
 - **Voice Memo** app, the simulated modules, and the audio module's firmware were written
-  then. **Untested on hardware**; the firmware is **not yet compiled** (ESP-IDF needs about
-  2 GB and the development PC had 0.7 GB free).
+  then. **Untested on hardware**; the firmware compiles with ESP-IDF v5.5.6 (2026-12-08,
+  no warnings), as does the camera module's, which answers the audio link too.
 - **Memos link to recordings**: Memo Pad can record a voice note into a memo and play it
   back (a file format change agreed with the user: one Markdown link line, below).
 
@@ -127,8 +127,8 @@ Voice Memo closes, so it draws nothing then.
 
 ## Bring-up checklist (when the parts are in hand)
 
-- [ ] Compile `modules/audio/esp32s3` with ESP-IDF 5.x (`idf.py set-target esp32s3 build`);
-      fix what the compiler finds (the I2S calls were written from the ESP-IDF 5 API docs).
+- [x] Compile `modules/audio/esp32s3` with ESP-IDF 5.x (`idf.py set-target esp32s3 build`):
+      done 2026-12-08 with v5.5.6, no errors or warnings (a 228 KB image).
 - [ ] Write the ID EEPROM (command above); plug in: Voice Memo opens, the status shows
       "Audio Module".
 - [ ] UART at 921,600 baud: HELLO → INFO. If frames fail their CRC, try 460,800 (both the
@@ -144,8 +144,9 @@ Voice Memo closes, so it draws nothing then.
       the card keeps up (8 KB a second).
 - [ ] Current: idle with Voice Memo open, recording, playing at mid volume. Log in
       `docs/power-log.md`. With Voice Memo closed the module is unpowered (check 0 µA).
-- [ ] Camera module: when its firmware is written, answer HELLO/RECORD from the PDM
-      microphone (GPIO42 clock, GPIO41 data on the Sense board) with caps = 1.
+- [ ] Camera module: its firmware (`modules/camera/esp32s3`, 2026-12-08) answers
+      HELLO/RECORD from the PDM microphone (GPIO42 clock, GPIO41 data on the Sense board)
+      with caps = 1; check the level and the first block on the board.
 
 ## Still to do (besides bring-up)
 

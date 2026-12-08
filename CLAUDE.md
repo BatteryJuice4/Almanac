@@ -369,8 +369,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    and the manifest's `"qr"`), the **Camera** app (`apps/camera`, photos as JPEG in
    `PDA/photos/`) and the **Photos** viewer (`apps/photos`, TJpgDec in
    `third_party/tjpgd`, `os/jpeg.c`); tests `tests/unit/test_{qr,cam_proto,jpeg}.c`,
-   `tests/ui/{camera,photos}.txt`. Untested on hardware; the module's firmware is still
-   to write. The Rust SDK has revision 5 too (`pda::qr_body`/`qr_field`, 2026-12-06).
+   `tests/ui/{camera,photos}.txt`. Untested on hardware; the module's firmware was
+   written 2026-12-08 (below). The Rust SDK has revision 5 too (`pda::qr_body`/`qr_field`, 2026-12-06).
    The EEPROM flag "power only while its app runs" (bit 4, `EXP_FLAG_APP_POWER`,
    `exp_app_starting/stopped`; the camera has it) and Wi-Fi remembering up to 8 networks
    (`os/net.c`, `/flash/wifi.json`, Wi-Fi ▸ Remembered Networks..., `tests/ui/wifinets.txt`,
@@ -398,7 +398,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    types 0x10-0x1F/0x90-0x9F), the service `os/audio.c`, the app `apps/voice` (memo links
    `voice_link.c`; Memo Pad's Record/Play Voice Note), the module's logic
    `modules/audio/src/audmod.c` shared with `sim/audio_fake.c`, its ESP-IDF firmware
-   `modules/audio/esp32s3/` (**not compiled**: ESP-IDF did not fit on the disk); tests
+   `modules/audio/esp32s3/` (compiles with ESP-IDF 5.5.6, 2026-12-08); tests
    `tests/unit/test_audio.c`, `tests/ui/voice.txt`. Untested on hardware. **Maker module
    + the module API for apps done in the simulator 2026-12-06** (user: the API for any
    module, I2C chips with no MCU, Meter as a Lua package; `docs/maker.md`): `pda.h`
@@ -433,10 +433,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    is off when Cellular is on: `exp_keep_on_from_boot`; buffers in `hal_cell_area()`),
    the app `apps/messages` (names and New's recipients from Address Book), the fake modem `sim/cell_fake.c`; tests
    `tests/unit/test_{sms,cell}.c`, `tests/ui/messages.txt`. Untested on hardware. All the
-   modules in `docs/modules.md` are now done in the simulator. The camera
-   module's own firmware
-   (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
-   the audio link too).
+   modules in `docs/modules.md` are now done in the simulator. **The camera module's own
+   firmware written and compiled 2026-12-08** (`modules/camera/`, README there): its link
+   logic `modules/camera/src/cammod.c` (shared with `sim/camera_fake.c`, tested by
+   `tests/unit/test_cammod.c`), the ESP-IDF 5.5.6 project `modules/camera/esp32s3/`
+   (esp32-camera 2.2.0, quirc as the submodule `third_party/quirc`, the PDM microphone
+   answering the audio link). The audio module's firmware compiles too. ESP-IDF lives on
+   the laptop's main disk (`~/esp`, ESP32-S3 tools only). Untested on hardware.
 7. **Weather app** (user, 2026-12-01; choices 2026-12-07, `docs/decisions.md`;
    `docs/weather.md`). **Done in the simulator 2026-12-08:** MET Norway or the US NWS (no
    key; asked on first run, a setting in Weather ▸ Preferences and Settings ▸ Options),

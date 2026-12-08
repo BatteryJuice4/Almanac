@@ -92,17 +92,25 @@ another, paced by the `ACK`s, so the viewfinder runs as fast as the PDA draws.
   up/down buttons step through them; Photo ▸ Details... and Delete Photo...
   Progressive JPEGs (which TJpgDec cannot decode) and damaged files show a message
   instead of a picture. Photos are viewed on the device, not edited.
-- The simulator's module (`sim/camera_fake.c`): `exp insert camera`, then `camera picture
+- The module's firmware: `modules/camera/` (README there). What it says is
+  `modules/camera/src/cammod.c`, pure C shared with the simulator; the chip code is an
+  ESP-IDF 5.5 project, `modules/camera/esp32s3/` (esp32-camera for the OV2640/OV3660, quirc
+  for QR codes on the second core, the PDM microphone for Voice Memo). Compiled 2026-12-08;
+  untested on hardware.
+- The simulator's module (`sim/camera_fake.c`, running the module's own `cammod.c`):
+  `exp insert camera`, then `camera picture
   NAME` shows `tests/ui/camera/NAME.png` in the viewfinder and sends `NAME.jpg` as the
   photo; `camera code TEXT` is decoded the next time Scan looks; `camera fail` and
   `camera garbage` test the failures (`sim/README.md`). The pictures and the code on the
   poster are made by `tests/ui/camera/make_pictures.py`.
 - Tests: `tests/unit/test_cam_proto.c` (the link, with the fake UART),
+  `tests/unit/test_cammod.c` (the module's side: resending, strips, a streaming
+  viewfinder, photos, codes, errors in turn),
   `tests/unit/test_jpeg.c` (decoding, fitting, dithering, truncated and changed files;
   also run under ASan/UBSan), `tests/ui/camera.txt`, `tests/ui/photos.txt`.
 - Power: the module is on only while the Camera app runs (EEPROM flag bit 4,
   2026-12-05): leaving the app turns it off, opening it powers it up with a fresh session.
   Test: `tests/ui/camera.txt` (`exp power on|off`, `camera reboot`).
-- Not yet: the module's own firmware (XIAO ESP32S3 Sense, design A in `docs/modules.md`;
-  it must send `INFO` when it starts), its boot time and current measured, and everything
-  on hardware.
+- Not yet: barcodes (quirc reads QR codes only), the module's boot time and current
+  measured, and everything on hardware (`modules/camera/README.md` has the bring-up
+  checklist).

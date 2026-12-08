@@ -1,0 +1,4 @@
+## Espressif's camera driver (Apache-2.0), fetched by the component manager.
+dependencies:
+  idf: ">=5.5"
+  espressif/esp32-camera: "==2.2.0"

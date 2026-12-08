@@ -418,13 +418,14 @@ static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeo
 
 /* Simulated modules that act on their own time: the GPS's second (gps_fake.c), the
  * keyboard sled's key steps and resent reports (kbd_fake.c), sound recorded and played
- * (audio_fake.c). */
+ * (audio_fake.c), the camera's unanswered message (camera_fake.c). */
 static int32_t fakes_due_ms(void)
 {
-    int32_t due[6] = {sim_gps_due_ms(),     sim_kbd_due_ms(),    sim_audio_due_ms(),
-                      sim_thermal_due_ms(), sim_fprint_due_ms(), sim_cell_due_ms()},
+    int32_t due[7] = {sim_gps_due_ms(),     sim_kbd_due_ms(),    sim_audio_due_ms(),
+                      sim_thermal_due_ms(), sim_fprint_due_ms(), sim_cell_due_ms(),
+                      sim_camera_due_ms()},
             best = -1;
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         if (due[i] >= 0 && (best < 0 || due[i] < best)) {
             best = due[i];
         }
@@ -440,6 +441,7 @@ static void fakes_tick(void)
     sim_thermal_tick();
     sim_fprint_tick();
     sim_cell_tick();
+    sim_camera_tick();
 }
 
 static void wait_headless(int32_t timeout_ms)
@@ -997,7 +999,8 @@ typedef struct {
     bool hidden;                          /* `wifi hide`: this one is out of range */
 } sim_net_t;
 
-static sim_net_t s_sim_nets[] = { /* strongest first, as a scan lists them */
+static sim_net_t s_sim_nets[] = {
+    /* strongest first, as a scan lists them */
     {{"HomeNet", -48, true}, "secret123", false},
     {{"CoffeeShop", -67, false}, "", false},
     {{"Neighbor 5G", -81, true}, "nope", false},

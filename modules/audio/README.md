@@ -14,8 +14,7 @@ The frames, the ADPCM coder and the link's payloads are the PDA's own
 
 ## Building
 
-**Not yet compiled** (2026-12-06): ESP-IDF needs about 2 GB of disk and the development
-PC had 0.7 GB free. With ESP-IDF 5.x installed:
+Compiled 2026-12-08 with ESP-IDF v5.5.6 (no warnings, a 228 KB image):
 
 ```bash
 cd modules/audio/esp32s3

@@ -2,8 +2,7 @@
  * main.c — the audio module's firmware on a Seeed XIAO ESP32S3 (docs/audio.md): the PDA's
  * UART, an ICS-43434 I2S microphone, a MAX98357A I2S amplifier and its speaker. What the
  * module does is modules/audio/src/audmod.c (the same code the simulator runs); this file
- * gives it the pins. UNTESTED ON HARDWARE, and not yet compiled (ESP-IDF did not fit on the
- * development PC's disk, 2026-12-06): see ../README.md.
+ * gives it the pins. UNTESTED ON HARDWARE (compiles with ESP-IDF 5.5.6): see ../README.md.
  *
  * Pins (XIAO ESP32S3 labels / GPIO):
  *   D6 / GPIO43  UART TX to the PDA      D7 / GPIO44  UART RX from the PDA

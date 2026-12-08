@@ -38,3 +38,6 @@
 [submodule "third_party/mlx90640-library"]
 	path = third_party/mlx90640-library
 	url = https://github.com/melexis/mlx90640-library
+[submodule "third_party/quirc"]
+	path = third_party/quirc
+	url = https://github.com/dlbeer/quirc.git
