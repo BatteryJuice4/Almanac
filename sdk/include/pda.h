@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 13.
+ * pda.h — the Almanac app API, version 1, revision 14.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -19,7 +19,10 @@
  * 12 (2026-12-08) 256 controls at once (PDA_MAX_CONTROLS; 32 before); revision 13
  * (2026-12-08) more styles (list icons, button popups, suggesting fields, text views,
  * inline/wheel/page steppers, meters, busy bars, heart and dot ratings, segmented and
- * bottom tabs, arrow scroll bars, middle-cut labels) and pda_prompt_number.
+ * bottom tabs, arrow scroll bars, middle-cut labels) and pda_prompt_number; revision 14
+ * (2026-12-08) the clipboard (pda_clipboard_set/get) and, with no change to the API,
+ * text selection, undo, an Edit menu added to forms with fields, and working shortcut
+ * letters (the command stroke, Ctrl+letter on a keyboard).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -59,7 +62,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 13
+#define PDA_API_REVISION 14
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -578,6 +581,16 @@ void pda_progress_close(void);
  * at most 10000), then PDA_EVT_REDRAW so the app paints that part again. A new one
  * replaces it. NULL takes it away now. */
 void pda_status(const char *message, int ms);
+
+/* ---- Clipboard (revision 14) ------------------------------------------------------------ */
+
+/* The text shared by every app's Cut, Copy and Paste (kept while apps change, lost when
+ * the device restarts). set copies `len` bytes of `text` (-1: up to its '\0'; at most
+ * 16383, longer is cut). get copies it into buf (always ended with '\0', cut to size)
+ * and returns its whole length, so get(NULL, 0) asks how big it is. Fields need none of
+ * this: their Edit menu and shortcut letters work by themselves. */
+void pda_clipboard_set(const char *text, int len);
+int pda_clipboard_get(char *buf, int size);
 
 /* ---- Time ------------------------------------------------------------------------------ */
 

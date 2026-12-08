@@ -120,6 +120,13 @@ void *hal_cell_area(size_t *size)
     return area;
 }
 
+void *hal_clip_area(size_t *size)
+{
+    static uint64_t __uninitialized_psram("clip") area[HAL_CLIP_AREA_BYTES / 8u];
+    *size = psram_ok(area, sizeof(area)) ? sizeof(area) : 0;
+    return area;
+}
+
 void *hal_ctl_area(size_t *size)
 {
     static uint64_t __uninitialized_psram("ctl") area[HAL_CTL_AREA_BYTES / 8u];

@@ -675,6 +675,13 @@ void *hal_handoff_area(size_t *size);
 #define HAL_CTL_AREA_BYTES (64u * 1024u)
 void *hal_ctl_area(size_t *size);
 
+/*
+ * The clipboard and the undo copy (ui/edit.c): HAL_CLIP_AREA_BYTES of PSRAM, kept while
+ * apps change. *size is 0 if the board's PSRAM failed: then there is no clipboard.
+ */
+#define HAL_CLIP_AREA_BYTES (32u * 1024u)
+void *hal_clip_area(size_t *size);
+
 /* ---- Native apps (sdk/include/pda_native.h, os/native_rt.c) ------------------------------
  * Loads the native app in package folder `dir` (`native` is the manifest's "native" file,
  * e.g. "app.bin"), calls its pda__entry() with `table` and returns its entry points, or

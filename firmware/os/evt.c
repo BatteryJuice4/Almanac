@@ -133,6 +133,7 @@ static const char *const s_type_names[] = {
     "char",       "ctlSelect", "ctlRepeat", "lstSelect", "popSelect", "sclChanged", "tblSelect",
     "fldChanged", "menu",      "redraw",    "usb",       "ir",        "wifi",       "bt",
     "exp",        "nfc",       "power",     "wheel",     "irda",       "net",        "mail",
+    "command",
 };
 
 static const char *const s_key_names[] = {

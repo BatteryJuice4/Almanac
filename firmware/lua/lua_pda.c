@@ -1446,6 +1446,23 @@ static int l_progress_close(lua_State *L)
     return 0;
 }
 
+/* pda.clipboard() -> its text; pda.clipboard(text) sets it (revision 14). */
+static int l_clipboard(lua_State *L)
+{
+    if (lua_gettop(L) >= 1) {
+        size_t n;
+        const char *t = luaL_checklstring(L, 1, &n);
+        pda_clipboard_set(t, (int)n);
+        return 0;
+    }
+    int n = pda_clipboard_get(NULL, 0);
+    luaL_Buffer b;
+    char *t = luaL_buffinitsize(L, &b, (size_t)n + 1);
+    pda_clipboard_get(t, n + 1);
+    luaL_pushresultsize(&b, (size_t)n);
+    return 1;
+}
+
 /* pda.status(message, ms) or pda.status(nil). */
 static int l_status(lua_State *L)
 {
@@ -1866,6 +1883,7 @@ int luaopen_pda(lua_State *L)
         {"progress_set", l_progress_set},
         {"progress_close", l_progress_close},
         {"status", l_status},
+        {"clipboard", l_clipboard},
         {"show", l_show},
         {"focus", l_focus},
         {"remove", l_remove},

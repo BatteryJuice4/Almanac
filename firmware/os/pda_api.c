@@ -2158,3 +2158,26 @@ int pda_module_i2c(uint8_t addr, const void *tx, int ntx, void *rx, int nrx)
     }
     return exp_i2c(addr, tx, ntx, rx, nrx) == 0 ? PDA_OK : PDA_E_IO;
 }
+
+/* ---- Clipboard (revision 14) ---------------------------------------------------------- */
+
+void pda_clipboard_set(const char *text, int len)
+{
+    if (!text) {
+        text = "";
+        len = 0;
+    }
+    ui_clip_set(text, len < 0 ? (int)strlen(text) : len);
+}
+
+int pda_clipboard_get(char *buf, int size)
+{
+    const char *t = ui_clip_text();
+    int n = (int)strlen(t);
+    if (buf && size > 0) {
+        int k = n < size - 1 ? n : size - 1;
+        memcpy(buf, t, (size_t)k);
+        buf[k] = '\0';
+    }
+    return n;
+}

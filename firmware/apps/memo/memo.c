@@ -103,7 +103,7 @@ static const ui_menu_item_t s_edit_items[] = {
     {CMD_BEAM, "Beam Memo", 'B'},
     {0, NULL, 0},
     {CMD_VOICE, "Record Voice Note", 'V'},
-    {CMD_PLAY, "Play Voice Note", 'P'},
+    {CMD_PLAY, "Play Voice Note", 'L'},
 };
 static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 6}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};

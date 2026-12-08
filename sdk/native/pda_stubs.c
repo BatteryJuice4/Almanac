@@ -420,3 +420,13 @@ int pda_prompt_number(const char *title, const char *label, int32_t *value, int3
 {
     return pda__api->prompt_number(title, label, value, min, max);
 }
+
+void pda_clipboard_set(const char *text, int len)
+{
+    pda__api->clipboard_set(text, len);
+}
+
+int pda_clipboard_get(char *buf, int size)
+{
+    return pda__api->clipboard_get(buf, size);
+}

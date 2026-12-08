@@ -5,8 +5,9 @@
  * form (a loop and a stem for "a", a cursive loop for "l", ...); digits in the right
  * half look like ordinary handwritten digits. Straight lines are editing gestures:
  * right = space, left = backspace, up = shift (one stroke: next letter capital; two:
- * caps lock), and down-then-left (like the return key's arrow) = return. A tap is a
- * period. The help chart draws each shape with ui_stroke_render().
+ * caps lock), down-then-left (like the return key's arrow) = return, and a line up
+ * and to the right = command (the next letter runs a menu item). A tap is a period. The help chart
+ * draws each shape with ui_stroke_render().
  *
  * Recognition resamples the stroke to 32 points, scales it uniformly (so a line stays
  * a line) and picks the template with the smallest mean point distance; direction
@@ -25,8 +26,9 @@ typedef struct {
     int16_t x, y;
 } ui_pt_t;
 
-#define UI_STROKE_NONE  0     /* not recognized */
-#define UI_STROKE_SHIFT 0x100 /* the shift gesture */
+#define UI_STROKE_NONE    0     /* not recognized */
+#define UI_STROKE_SHIFT   0x100 /* the shift gesture */
+#define UI_STROKE_COMMAND 0x101 /* a straight line up and to the right: a command letter next */
 
 /*
  * Recognizes one stroke (screen points in drawing order). `numbers` = written in the

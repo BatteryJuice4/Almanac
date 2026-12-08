@@ -165,6 +165,7 @@ typedef struct {
     bool numeric;       /* takes digits, a leading '-' and one '.' only */
     const char *const *choices; /* UI_S_FIELD_SUGGEST: what it suggests (app-owned) */
     int16_t nchoices;
+    uint16_t sel_start, sel_end; /* the selection (none if equal); the cursor is at an end */
 } ui_field_t;
 
 typedef struct {
@@ -357,6 +358,49 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows);
 
 /* Menu bar; opens with menu `first`. Returns the chosen command id or 0. */
 uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first);
+
+/* ---- Editing: selection, clipboard, undo (ui/edit.c) ----------------------------------- */
+
+/* The standard Edit commands. The OS adds an Edit menu with them to a form's menus when
+ * the form has an editable field and its menus have no "Edit" menu, and performs them on
+ * the focused field itself (the app never sees these ids). */
+enum {
+    UI_CMD_UNDO = 0xFF01,
+    UI_CMD_CUT,
+    UI_CMD_COPY,
+    UI_CMD_PASTE,
+    UI_CMD_SELECT_ALL,
+    UI_CMD_KEYBOARD,
+    UI_CMD_HELP,
+};
+extern const ui_menu_t ui_edit_menu;
+
+/* The menus to show for form f (its own, plus the Edit menu as above). */
+const ui_menubar_t *ui_form_menus(ui_form_t *f);
+/* Opens f's menus (the Menu button, a tap on the title). Posts EVT_MENU for an app
+ * command; performs an Edit command at once. */
+void ui_form_menu(ui_form_t *f);
+/* A command letter (a command stroke then a letter, or Ctrl+letter on a keyboard): the
+ * menu item with that shortcut, as if chosen. True if there was one. */
+bool ui_form_command(ui_form_t *f, unsigned letter);
+/* Performs an Edit command on f's focused field. True if it was one. */
+bool ui_edit_command(ui_form_t *f, uint16_t cmd);
+
+/* The clipboard: text, shared by every app (at most UI_CLIP_MAX bytes). */
+#define UI_CLIP_MAX (16 * 1024 - 1)
+void ui_clip_set(const char *s, int len);
+const char *ui_clip_text(void); /* "" when empty */
+
+/* Undo (one step, like the classic devices: undoing again redoes). Before a change to
+ * fd's text: `typing` joins a run of typed characters into one step. */
+void ui_undo_note(const ui_field_t *fd, bool typing);
+void ui_undo_break(void); /* a typing run ends (the cursor moved) */
+bool ui_undo(ui_field_t *fd);
+
+/* The selection: [*a, *b) if fd has one. */
+bool ui_field_selection(const ui_field_t *fd, int *a, int *b);
+/* Deletes the selection (noting it for undo). False if there was none. */
+bool ui_field_delete_selection(ui_field_t *fd);
 
 typedef enum {
     UI_ALERT_INFO,

@@ -129,6 +129,12 @@ static int tests(void)
               "assert(s.width == 240 and s.height == 240 and pda.API_REVISION >= 1)\n"
               "assert(s.pitch_um == 147 and s.color == true)\n"
               "return {}"));
+    /* Revision 14: the clipboard, shared with every field's Copy and Paste. */
+    CHECK(run("pda.clipboard('two\\nlines')\n"
+              "assert(pda.clipboard() == 'two\\nlines' and pda.API_REVISION >= 14)\n"
+              "pda.clipboard('')\n"
+              "assert(pda.clipboard() == '')\n"
+              "return {}"));
     CHECK(run("return { stop = function() error('late') end }"));
     lua_rt_stop();
     CHECK_EQ(g_errors, before);

@@ -24,6 +24,27 @@ Conventions the built-in apps follow:
 - Shortcut letters are shown beside the item as `/N`. Use the obvious letter (N for New)
   and don't give two items the same one.
 
+A shortcut letter runs its item without opening the menu: write the **command stroke**
+(a straight line up and to the right; "Command" shows in the writing area), then the
+letter. On a keyboard, Ctrl (or Alt, or the Windows/Command key) and the letter do the same.
+
+### The Edit menu
+
+When a form has a text field, the system adds an **Edit** menu after the first one: Undo,
+Cut, Copy, Paste, Select All, Keyboard and Writing Help. It works on the field with the
+cursor, and the app is not told (it gets `field_changed`, as for typing). Text is chosen
+by dragging across it or by tapping a word twice; typing replaces the chosen text. Undo
+takes back the last change (a run of typing counts as one), and choosing it again puts it
+back. The clipboard is shared by every app (`pda.clipboard()` reads and sets it).
+
+If the app has its own menu called "Edit", the system adds none. A letter the app already
+uses (P for Print, say) is left off the Edit menu's item.
+
+<div class="shots">
+<figure><img class="shot" src="img/edit-menu.png" alt="The Edit menu over a memo"><figcaption>The Edit menu</figcaption></figure>
+<figure><img class="shot" src="img/edit-word.png" alt="A word chosen by tapping it twice"><figcaption>A word chosen</figcaption></figure>
+</div>
+
 <div class="shots">
 <figure><img class="shot" src="img/tally-menu.png" alt="A menu"><figcaption>Tally's Options menu</figcaption></figure>
 </div>

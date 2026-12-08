@@ -487,6 +487,16 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    dot ratings, segmented and bottom tabs, arrow scroll bars, middle-cut labels, and
    `pda_prompt_number`; `sdk/examples/extras.pda`, `tests/ui/extras.txt`. The Rust SDK
    (`tests/extras.pda`, the same pictures) and Studio's designer have revision 13 too.
+9. **Next (user, 2026-12-08; `docs/decisions.md`), in this order:** UI: clipboard,
+   selection and undo in fields (Edit menus, command stroke, Ctrl+letter), row menus (tap
+   and hold), drag to reorder, larger text, a notification list; then **Files** (built
+   in); then card apps in the new repo `../Almanac-Apps`: Today and Power Log first, then
+   Password Keeper, Journal, Flashcards, Sky and two games. New `pda.h` revisions: a
+   read-only summary API for card apps and an OS crypto API (PBKDF2, AES-256-GCM).
+   **Editing done in the simulator 2026-12-08 (revision 14):** selection, clipboard and
+   one-step undo in every field, the OS's Edit menu, the command stroke and Ctrl+letter
+   running menu shortcuts (`ui/edit.c`, `pda_clipboard_set/get`, Lua `pda.clipboard`;
+   `tests/ui/editing.txt`). Next: row menus.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

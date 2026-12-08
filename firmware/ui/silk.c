@@ -46,6 +46,7 @@ static ui_pt_t s_ink[INK_MAX];
 static int s_ink_n;
 static bool s_ink_numbers;
 static uint8_t s_shift; /* 0, 1 = next letter capital, 2 = caps lock */
+static bool s_command;  /* the command stroke was written: the next letter is a command */
 
 bool ui_silk_compact(void)
 {
@@ -187,7 +188,11 @@ void ui_silk_draw(void)
     int ly = wa.y + wa.h - f->line_height - 2;
     ui_text_draw(f, wa.x + 6, ly, "abc", ink);
     ui_text_draw(f, wa.x + wa.w - 6 - ui_text_width(f, "123"), ly, "123", ink);
-    if (s_shift) {
+    if (s_command) {
+        ui_fb_line(wa.x + 6, wa.y + 11, wa.x + 12, wa.y + 4, ink);
+        ui_fb_line(wa.x + 7, wa.y + 11, wa.x + 13, wa.y + 4, ink);
+        ui_text_draw(f, wa.x + 16, wa.y + 3, "Command", ink);
+    } else if (s_shift) {
         const char *t = s_shift == 2 ? "Caps Lock" : "Shift";
         ui_draw_arrow_up(wa.x + 6, wa.y + 5, 7, ink);
         ui_text_draw(f, wa.x + 16, wa.y + 3, t, ink);
@@ -269,7 +274,16 @@ static void write_end(int x, int y)
                 : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);
     s_ink_n = 0;
     int ch = UI_STROKE_NONE;
-    if (r == UI_STROKE_SHIFT) {
+    if (r == UI_STROKE_COMMAND) {
+        s_command = !s_command; /* written twice: never mind */
+    } else if (s_command && r != UI_STROKE_NONE) {
+        s_command = false;
+        if ((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9')) { /* else: never mind */
+            evt_t e = {.type = EVT_COMMAND};
+            e.key.code = (uint16_t)(r >= 'a' && r <= 'z' ? r - 'a' + 'A' : r);
+            evt_post(&e);
+        }
+    } else if (r == UI_STROKE_SHIFT) {
         s_shift = (uint8_t)((s_shift + 1) % 3);
     } else if (r != UI_STROKE_NONE) {
         ch = r;

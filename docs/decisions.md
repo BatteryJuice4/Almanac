@@ -2003,3 +2003,48 @@ segmented and bottom tabs, arrow-only scroll bars) and a number entry dialog.
   apps), the range enforced in the dialog rather than by the app.
 - `ui_field_t` gained the choices pointer and count: +304 bytes of static SRAM (the
   built-in apps' fields).
+
+## 2026-12-08 — Next: five UI pieces, Files built in, eight card apps (user)
+
+The user took all of the suggestions made after Tier 5:
+- **UI, first, in this order:** clipboard, text selection and undo in fields (with Edit
+  menus, working menu shortcut letters through a command stroke and Ctrl+letter on a
+  keyboard); a menu on a list row (tap and hold); dragging list rows to reorder them;
+  larger text (a Settings option); a notification list for missed alarms, texts, mail,
+  mesh messages and weather alerts.
+- **Files**, a file browser for the card, **built in** (the only new built-in app).
+- **Card apps** (installed on the card, not built in): Today, Power Log, Password Keeper,
+  Journal and habits, Flashcards, Sky, a patience card game and an original number
+  puzzle. They live in a **new repository**, `../Almanac-Apps` (its own GitHub repo,
+  `os/` as a submodule for its tests), as planned on 2026-11-24 "when this work starts";
+  the SDK examples stay in `sdk/examples/`.
+- **Data for card apps: a read-only summary API** in `pda.h` (today's agenda and to-dos,
+  unread counts, the last forecast, battery and wake history, the home city's position),
+  private records left out unless shown; apps still never see other apps' files.
+- **Password Keeper's crypto is the OS's:** a key from a master password (PBKDF2) and
+  AES-256-GCM through the firmware's mbedTLS, with a fingerprint able to stand in for
+  the master password through an "ask the owner" call.
+
+## 2026-12-08 — Editing text: selection, clipboard, undo, Edit menu, command letters (pda.h revision 14)
+
+The first of the five UI pieces (entry above). Choices made while building it:
+- **Selection** in every field: drag across text, or tap a word twice (within 400 ms).
+  Typing or Backspace replaces it; Left/Right go to its ends. Password fields never select
+  or copy. The selection is two offsets in `ui_field_t`; it counts only while the cursor
+  is at one of its ends, so apps that set `cursor` themselves need no change.
+- **Clipboard and undo** in 32 KB of PSRAM (`hal_clip_area`: 16 KB each), kept across app
+  switches, lost on restart. Undo is **one step**: a run of typing is one step (a cursor
+  move or tap ends it), and Undo swaps the text with the copy, so Undo again redoes.
+- **The Edit menu** (Undo /U, Cut /X, Copy /C, Paste /P, Select All /S, Keyboard /K,
+  Writing Help /G) is added by the OS (`ui/edit.c`) to any form with a visible editable
+  field, after the app's first menu, unless the app has a menu named "Edit". The OS runs
+  it on the focused field; the app only sees `EVT_FLD_CHANGED`. **The app's own letters
+  win:** an Edit item whose letter an app menu uses shows no letter. Two built-in clashes
+  were moved instead: Memo's Play Voice Note is now /L, Messages' SIM PIN has no letter.
+- **Command letters:** a straight stroke up and to the right in the writing area (new
+  `UI_STROKE_COMMAND`, shown as "Command" and in the stroke help) makes the next letter or
+  digit a command (`EVT_COMMAND`); Ctrl, Alt or GUI + a letter on a keyboard (Bluetooth or
+  the sled) does the same. The form runs the menu item with that letter, then the Edit
+  letters. Lua and native apps' menu shortcuts now work with no change.
+- **API, revision 14 (added only):** `pda_clipboard_set(text, len)`,
+  `pda_clipboard_get(buf, size)`; Lua `pda.clipboard([text])`.

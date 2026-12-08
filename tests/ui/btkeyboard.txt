@@ -43,9 +43,9 @@ bt kbd type , eggs!!
 bt kbd key backspace
 wait 50
 check btkbd_memo_$THEME
-bt kbd key ctrl s           # a shortcut: types nothing
+bt kbd key ctrl s           # a shortcut: Select All (types nothing)
 wait 50
-check btkbd_memo_$THEME
+check btkbd_selected_$THEME
 bt kbd key esc              # Home: the memo is saved
 wait 100
 bt kbd key f4

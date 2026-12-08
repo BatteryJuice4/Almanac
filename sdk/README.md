@@ -369,7 +369,13 @@ pda.menu{
 ```
 
 Up to 4 menus of 10 items: `{id, label, [shortcut letter]}`. `pda.menu(nil)` removes them.
-The menu button or a tap on the title opens them; a choice calls `app.menu(id)`.
+The menu button or a tap on the title opens them; a choice calls `app.menu(id)`. A
+shortcut letter runs its item without opening the menu: the command stroke (a line up and
+to the right in the writing area) then the letter, or Ctrl+letter on a keyboard. A form
+with a text field also gets the system's **Edit** menu (Undo /U, Cut /X, Copy /C, Paste /P,
+Select All /S, Keyboard /K, Writing Help /G) after its first menu, unless the app has a
+menu called "Edit"; the system runs those items itself, and a letter the app's own menus
+use is left off it (the app's item wins).
 
 `pda.alert(title, [message], [buttons], [kind])` shows a modal alert and returns the
 button pressed (1-based). `buttons` is `"OK"` (default) or `"Yes|No"` etc.; `kind` is
@@ -385,6 +391,7 @@ Revision 8 dialogs:
 | `pda.progress_set(percent, [message])` | Moves the bar (0–100) and changes the line; returns false once Cancel was tapped (stop then). Each call keeps the watchdog from stopping a long job, so the work can run in one go (call it every second or so) or a step at a time from `pda.timer`. |
 | `pda.progress_close()` | Takes the box away. |
 | `pda.prompt_number(title, [label], [value], [min], [max])` | Revision 13. A whole number from `min` to `max` (default: any 32-bit number), typed or tapped on a keypad; its `-` changes the sign when `min` is below 0. A number out of range is not taken: the range shows dark under the field. Returns the number, or nil for Cancel. |
+| `pda.clipboard([text])` | Revision 14. With `text`, puts it on the clipboard every app's Cut, Copy and Paste share (at most 16,383 bytes); without, returns what is there (`""` if nothing). Fields need none of this: their Edit menu and shortcut letters work by themselves. |
 | `pda.status(message, [ms])` | A one-line message on a dark bar along the bottom of the app area for `ms` (default 2000, at most 10000); then the app's `draw()` runs to paint that part again. `pda.status(nil)` takes it away now. |
 
 ### Time
@@ -500,6 +507,10 @@ Revision 13 adds `pda_prompt_number(title, label, &value, min, max)` and the sty
 `PDA_STYLE_STEPPER_INLINE` / `_WHEEL` / `_PAGES`, `PDA_STYLE_PROGRESS_METER` / `_BUSY`,
 `PDA_STYLE_SLIDER_HEARTS` / `_ROUND`, `PDA_STYLE_TABS_SEGMENT` / `_BOTTOM` and
 `PDA_STYLE_SCROLL_ARROWS`.
+Revision 14 adds the clipboard, `pda_clipboard_set(text, len)` and
+`pda_clipboard_get(buf, size)` (returns the whole length; `(NULL, 0)` asks it). With no
+change to the API, fields gained text selection (drag across it, or tap a word twice),
+one step of Undo (Undo again puts it back), the Edit menu and working shortcut letters.
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

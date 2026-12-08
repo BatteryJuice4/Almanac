@@ -86,4 +86,6 @@ const pda_api_table_t pda_api_table = {
     pda_bitmap_save_png,
     pda_ctl_set_pane,
     pda_prompt_number,
+    pda_clipboard_set,
+    pda_clipboard_get,
 };

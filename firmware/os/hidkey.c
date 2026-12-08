@@ -51,8 +51,12 @@ static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
         ch = s_pad[usage - FIRST_PAD];
     }
     if (ch) {
-        if (cmd && ch != '\n' && ch != '\b') {
-            return a; /* a shortcut, not typing */
+        if (cmd && ch != '\n' && ch != '\b') { /* a shortcut, not typing */
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
+                a.type = EVT_COMMAND;
+                a.code = (uint16_t)(ch >= 'a' && ch <= 'z' ? ch - 'a' + 'A' : ch);
+            }
+            return a;
         }
         a.type = EVT_CHAR;
         a.code = (uint16_t)(unsigned char)ch;

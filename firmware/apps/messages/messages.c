@@ -110,7 +110,7 @@ static ui_widget_t s_lw[] = {
 
 static ui_menu_item_t s_opt_items[] = {
     {CMD_ONOFF, s_onoff_label, 'O'},
-    {CMD_PIN, "SIM PIN...", 'P'},
+    {CMD_PIN, "SIM PIN...", 0},
     {CMD_ALERTS, s_alerts_label, 'A'},
 };
 static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 3}};

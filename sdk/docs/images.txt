@@ -80,3 +80,7 @@ qr-open.png             camera_openapp_mono
 # Expansion modules (sdk/examples/meter.pda, tests/ui/meter.txt)
 module-volts.png        meter_volts_mono
 module-pins.png         meter_pins_set_mono
+
+# The Edit menu and choosing text (tests/ui/editing.txt)
+edit-menu.png           editing_menu_mono
+edit-word.png           editing_word_mono

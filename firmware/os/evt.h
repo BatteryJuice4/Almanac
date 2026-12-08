@@ -45,6 +45,7 @@ typedef enum {
     EVT_IRDA,         /* IrDA bytes arrived (hal_irda_read; os/irbeam.c) */
     EVT_NET,          /* network connection news; ctl.id = HAL_NET_EV_* | handle << 8 (hal.h) */
     EVT_MAIL,         /* Mail service news for the Mail app; ctl.id = MAIL_EV_* (os/mail.h) */
+    EVT_COMMAND,      /* a command letter (command stroke + letter, Ctrl+letter): key.code */
     EVT_COUNT
 } evt_type_t;
 

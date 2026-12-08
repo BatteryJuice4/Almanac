@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hal.h"
 #include "os/os.h"
 
 #define BUTTON_RADIUS   3
@@ -623,10 +624,25 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
             }
             cx = a.x + (k > 0 ? 1 + k * ui_text_width_n(fn, stars, 1) : 0);
         } else {
-            ui_text_draw_n(fn, a.x + 1, y + 1, fd->buf + s_ls[line], line_len(fd, line),
-                           ui_role(UI_ROLE_FIELD_TEXT));
+            const char *ls = fd->buf + s_ls[line];
+            int ll = line_len(fd, line);
+            ui_text_draw_n(fn, a.x + 1, y + 1, ls, ll, ui_role(UI_ROLE_FIELD_TEXT));
             /* In the spacing column after the previous glyph. */
-            cx = a.x + (k > 0 ? 1 + ui_text_width_n(fn, fd->buf + s_ls[line], k) : 0);
+            cx = a.x + (k > 0 ? 1 + ui_text_width_n(fn, ls, k) : 0);
+            int sa, sb;
+            if (ui_field_selection(fd, &sa, &sb)) { /* the chosen part of this line, dark */
+                int l0 = sa - s_ls[line], l1 = sb - s_ls[line];
+                l0 = l0 < 0 ? 0 : l0;
+                bool past_end = l1 > ll; /* it goes on to the next line */
+                l1 = l1 > ll ? ll : l1;
+                if (l0 < l1 || (past_end && l0 <= ll)) {
+                    int x0 = a.x + (l0 ? 1 + ui_text_width_n(fn, ls, l0) : 0);
+                    int x1 = past_end ? a.x + a.w : a.x + 2 + ui_text_width_n(fn, ls, l1);
+                    ui_fb_fill_rect(x0, y, x1 - x0, lh, ui_role(UI_ROLE_SELECT_BG));
+                    ui_text_draw_n(fn, a.x + 1 + (l0 ? ui_text_width_n(fn, ls, l0) : 0), y + 1,
+                                   ls + l0, l1 - l0, ui_role(UI_ROLE_SELECT_TEXT));
+                }
+            }
         }
         const char *sug = focused && !secret && line == cl ? field_suggestion(w) : NULL;
         if (sug) { /* the rest of the choice, highlighted: Return or a tap takes it */
@@ -635,7 +651,8 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
             ui_fb_fill_rect(cx + 1, y, sw + 1, lh, ui_role(UI_ROLE_SELECT_BG));
             ui_text_draw(fn, cx + 1, y + 1, rest, ui_role(UI_ROLE_SELECT_TEXT));
         }
-        if (focused && line == cl) {
+        int s0, s1;
+        if (focused && line == cl && !ui_field_selection(fd, &s0, &s1)) {
             ui_fb_vline(cx, y + 1, fn->height - 1, ui_role(UI_ROLE_CURSOR));
         }
     }
@@ -1870,6 +1887,7 @@ void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text)
     fd->len = (uint16_t)n;
     fd->cursor = (uint16_t)n;
     fd->top = 0;
+    fd->sel_start = fd->sel_end = 0;
     draw_widget(f, w, false);
     sync_field_scroll(f, w);
 }
@@ -1888,16 +1906,22 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
     if (fd->cursor > fd->len) {
         fd->cursor = fd->len;
     }
-    if (ch == '\b') {
+    int sa, sb;
+    bool sel = ui_field_selection(fd, &sa, &sb);
+    if (ch == '\b' && sel) { /* backspace takes the selection */
+        ui_field_delete_selection(fd);
+    } else if (ch == '\b') {
         if (fd->cursor == 0) {
             return false;
         }
+        ui_undo_note(fd, true);
         memmove(fd->buf + fd->cursor - 1, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
         fd->cursor--;
         fd->len--;
     } else {
         const char *sug = ch == '\n' && f->focus == w->id ? field_suggestion(w) : NULL;
         if (sug) { /* Return takes the suggestion */
+            ui_undo_note(fd, false);
             field_set_suggestion(w, sug);
             draw_widget(f, w, false);
             evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
@@ -1915,8 +1939,14 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
                 return false;
             }
         }
+        if (sel) { /* typing replaces the selection */
+            ui_field_delete_selection(fd);
+        } else {
+            ui_undo_note(fd, true);
+        }
         if (fd->len + 1u >= fd->cap) {
-            return false; /* full */
+            draw_widget(f, w, false);
+            return sel; /* full */
         }
         memmove(fd->buf + fd->cursor + 1, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
         fd->buf[fd->cursor++] = (char)ch;
@@ -1929,6 +1959,49 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
 }
 
 /* Puts the cursor at the character nearest to the pen. */
+/* The text offset nearest the pen at px, py. */
+static int field_pos_at(const ui_widget_t *w, int px, int py)
+{
+    ui_field_t *fd = w->data;
+    const ui_font_t *fn = wfont(w);
+    int n = field_layout(w);
+    ui_rect_t a = field_area(w);
+    int line = fd->top + (py < a.y ? -1 : (py - a.y) / fn->line_height);
+    line = clampi(line, 0, n - 1);
+    const char *s = fd->buf + s_ls[line];
+    int len = line_len(fd, line);
+    int best = len;
+    for (int k = 0; k < len; k++) {
+        int left = ui_text_width_n(fn, s, k);
+        int right = ui_text_width_n(fn, s, k + 1);
+        if (px - (a.x + 1) < (left + right) / 2) {
+            best = k;
+            break;
+        }
+    }
+    return s_ls[line] + best;
+}
+
+static int16_t s_sel_anchor; /* where the pen went down in a field: one end of the selection */
+
+/* The pen drags in a field: the selection runs from where it went down to here. */
+static void field_drag(ui_form_t *f, ui_widget_t *w, int px, int py)
+{
+    ui_field_t *fd = w->data;
+    if (fd->secret || f->focus != w->id) {
+        return;
+    }
+    int at = field_pos_at(w, px, py), an = s_sel_anchor;
+    int a = at < an ? at : an, b = at < an ? an : at;
+    if (fd->cursor == at && fd->sel_start == a && fd->sel_end == b) {
+        return;
+    }
+    fd->sel_start = (uint16_t)a;
+    fd->sel_end = (uint16_t)b;
+    fd->cursor = (uint16_t)at;
+    draw_widget(f, w, false);
+}
+
 static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 {
     ui_field_t *fd = w->data;
@@ -1967,20 +2040,33 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
         }
         return;
     }
-    int line = fd->top + (py - a.y) / fn->line_height;
-    line = clampi(line, 0, n - 1);
-    const char *s = fd->buf + s_ls[line];
-    int len = line_len(fd, line);
-    int best = len;
-    for (int k = 0; k < len; k++) {
-        int left = ui_text_width_n(fn, s, k);
-        int right = ui_text_width_n(fn, s, k + 1);
-        if (px - (a.x + 1) < (left + right) / 2) {
-            best = k;
-            break;
+    (void)n;
+    int at = field_pos_at(w, px, py);
+    /* A second tap on the same place soon after: the word there. */
+    static uint64_t last_ms;
+    static const ui_field_t *last_fd;
+    static int last_at = -1;
+    uint64_t now = hal_time_ms();
+    bool twice = last_fd == fd && at == last_at && now - last_ms < 400;
+    last_ms = now;
+    last_fd = fd;
+    last_at = at;
+    ui_undo_break();
+    fd->cursor = (uint16_t)at;
+    fd->sel_start = fd->sel_end = (uint16_t)at;
+    if (twice) {
+        int b = at, e = at;
+        while (b > 0 && fd->buf[b - 1] != ' ' && fd->buf[b - 1] != '\n') {
+            b--;
         }
+        while (e < fd->len && fd->buf[e] != ' ' && fd->buf[e] != '\n') {
+            e++;
+        }
+        fd->sel_start = (uint16_t)b;
+        fd->sel_end = fd->cursor = (uint16_t)e;
+        last_at = -1; /* a third tap starts again */
     }
-    fd->cursor = (uint16_t)(s_ls[line] + best);
+    s_sel_anchor = (int16_t)fd->sel_start;
     if (f->focus != w->id) {
         ui_form_set_focus(f, w->id);
     } else {
@@ -2449,11 +2535,9 @@ static void popup_open(ui_form_t *f, ui_widget_t *w)
 static bool pen_down(ui_form_t *f, int x, int y)
 {
     /* Tapping the title tab opens the menu bar. */
-    if (f->menu && f->title && y < UI_TITLE_H && x < ui_text_width(&ui_font_bold, f->title) + 12) {
-        uint16_t cmd = ui_menu_run(f->menu, &f->last_menu);
-        if (cmd) {
-            evt_post_ctl(EVT_MENU, cmd, 0);
-        }
+    if (f->title && y < UI_TITLE_H && x < ui_text_width(&ui_font_bold, f->title) + 12 &&
+        ui_form_menus(f)) {
+        ui_form_menu(f);
         return true;
     }
 
@@ -2624,6 +2708,8 @@ static void pen_move(ui_form_t *f, int x, int y)
     case UI_FIELD:
         if (w->style == UI_S_FIELD_VIEW && f->track_part >= PART_THUMB * 1000) {
             view_drag(f, w, y);
+        } else if (f->track_part == PART_NONE) {
+            field_drag(f, w, x, y);
         }
         break;
     case UI_MONTH:
@@ -2894,11 +2980,8 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
                 }
             }
         }
-        if (e->key.code == KEY_MENU && f->menu) {
-            uint16_t cmd = ui_menu_run(f->menu, &f->last_menu);
-            if (cmd) {
-                evt_post_ctl(EVT_MENU, cmd, 0);
-            }
+        if (e->key.code == KEY_MENU && ui_form_menus(f)) {
+            ui_form_menu(f);
             return true;
         }
         if ((e->key.code == KEY_LEFT || e->key.code == KEY_RIGHT) && f->focus) {
@@ -2907,17 +2990,24 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
             if (w && w->kind == UI_FIELD) {
                 ui_field_t *fd = w->data;
                 fd->len = (uint16_t)strlen(fd->buf);
-                if (e->key.code == KEY_LEFT && fd->cursor > 0) {
+                int sa, sb;
+                if (ui_field_selection(fd, &sa, &sb)) { /* to the selection's end */
+                    fd->cursor = (uint16_t)(e->key.code == KEY_LEFT ? sa : sb);
+                } else if (e->key.code == KEY_LEFT && fd->cursor > 0) {
                     fd->cursor--;
                 } else if (e->key.code == KEY_RIGHT && fd->cursor < fd->len) {
                     fd->cursor++;
                 }
+                fd->sel_start = fd->sel_end = 0;
+                ui_undo_break();
                 draw_widget(f, w, false);
                 sync_field_scroll(f, w);
                 return true;
             }
         }
         return false;
+    case EVT_COMMAND:
+        return ui_form_command(f, e->key.code);
     case EVT_REDRAW:
         ui_form_draw(f);
         return false; /* apps may add their own drawing */

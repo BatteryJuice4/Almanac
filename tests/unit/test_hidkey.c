@@ -19,7 +19,7 @@ static int typed(uint8_t mods, uint8_t usage)
     if (!evt_poll(&e)) {
         return -1;
     }
-    int ch = e.type == EVT_CHAR ? e.key.code : -2;
+    int ch = e.type == EVT_CHAR ? e.key.code : e.type == EVT_COMMAND ? 0x1000 + e.key.code : -2;
     while (evt_poll(&e)) {
     }
     return ch;
@@ -62,10 +62,10 @@ int main(void)
     CHECK_EQ(typed(0, HIDKEY_USAGE_CAPS_LOCK), -1);
     CHECK_EQ(typed(0, 0x05), 'b');
 
-    /* Shortcuts type nothing; Ctrl+Backspace still deletes. */
-    CHECK_EQ(typed(HIDKEY_MOD_LCTRL, 0x06), -1);
-    CHECK_EQ(typed(HIDKEY_MOD_RGUI, 0x06), -1);
-    CHECK_EQ(typed(HIDKEY_MOD_LALT, 0x06), -1);
+    /* Shortcuts type nothing (they are command letters); Ctrl+Backspace still deletes. */
+    CHECK_EQ(typed(HIDKEY_MOD_LCTRL, 0x06), 0x1000 + 'C');
+    CHECK_EQ(typed(HIDKEY_MOD_RGUI, 0x06), 0x1000 + 'C');
+    CHECK_EQ(typed(HIDKEY_MOD_LALT | HIDKEY_MOD_LSHIFT, 0x06), 0x1000 + 'C');
     CHECK_EQ(typed(HIDKEY_MOD_LCTRL, HIDKEY_USAGE_BACKSPACE), '\b');
 
     /* Arrows and Esc are buttons: key down, then key up on release. */

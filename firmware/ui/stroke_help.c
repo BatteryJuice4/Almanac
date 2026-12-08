@@ -38,6 +38,7 @@ static const char *special_name(int ch)
     case '\b': return "back";
     case '\n': return "return";
     case '.': return "period";
+    case UI_STROKE_COMMAND: return "command";
     default: return "shift";
     }
 }
