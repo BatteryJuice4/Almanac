@@ -485,7 +485,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (revision 13, user's choice of the items left over):** list icons, button popups,
    suggesting fields, text views, inline/wheel/page steppers, meters, busy bars, heart and
    dot ratings, segmented and bottom tabs, arrow scroll bars, middle-cut labels, and
-   `pda_prompt_number`; `sdk/examples/extras.pda`, `tests/ui/extras.txt`.
+   `pda_prompt_number`; `sdk/examples/extras.pda`, `tests/ui/extras.txt`. The Rust SDK
+   (`tests/extras.pda`, the same pictures) and Studio's designer have revision 13 too.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
