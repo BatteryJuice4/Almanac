@@ -427,7 +427,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `sim/fprint_fake.c`; tests `tests/unit/test_fprint.c`, `tests/ui/fingerprint.txt`.
    Untested on hardware. **Cellular module + Messages done in the simulator 2026-12-07**
    (SMS only, a SIMCom A7670 Cat-1 modem driven by AT commands, no module MCU; product
-   0x000A; choices still to confirm with the user, `docs/decisions.md`; `docs/cellular.md`):
+   0x000A; choices confirmed by the user 2026-12-07, `docs/decisions.md`; `docs/cellular.md`):
    `os/sms_pdu.c` (3GPP SMS coding), the service `os/cell.c` (texts kept on the SIM until
    saved to `PDA/sms/messages.jsonl`, long texts joined, the modem left on while the PDA
    is off when Cellular is on: `exp_keep_on_from_boot`; buffers in `hal_cell_area()`),

@@ -1800,10 +1800,11 @@ Before more expansion-module work, an email app (`docs/mail.md`). The user's cho
 - No change to `pda.h` (the module API's UART answers busy for the reader, like the GPS),
   the pins or the PDA's power design.
 
-## 2026-12-07 — Cellular module and Messages (simulator)
+## 2026-12-07 — Cellular module and Messages (user)
 
-The work was started in a session that ended before its decisions were written down;
-these are the choices in the code. **To confirm with the user.**
+The work was started in a session that ended before its decisions were written down.
+**Confirmed by the user 2026-12-07:** SMS only on the A7670, the modem left on while the
+PDA is off (Cellular off by default), and the file `PDA/sms/messages.jsonl`.
 
 - **Text messages only** (SMS): no calls, no mobile data. App: **Messages**
   (`apps/messages`), service `os/cell.c`, product **0x000A**. `docs/cellular.md`.
