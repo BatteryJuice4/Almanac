@@ -29,6 +29,7 @@
 #include "maker_fake.h"
 #include "irda_fake.h"
 #include "mail_fake.h"
+#include "weather_fake.h"
 #include "nfc_fake.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -1267,6 +1268,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "tz") == 0 && argc == 2) { /* the device's zone, by IANA name */
+        int z = tz_find(argv[1]);
+        if (z < 0) {
+            fail("tz: unknown zone %s", argv[1]);
+        } else {
+            tz_set_device(z);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "settime") == 0 && (argc == 2 || argc == 3)) {
         char date[32] = {0};
         const char *tod = argc == 3 ? argv[2] : NULL;
@@ -1537,6 +1547,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         char err[256];
         if (mail_fake_command(argc - 1, argv + 1, err, (int)sizeof(err)) < 0) {
             fail("%s", err);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "weather") == 0 && argc >= 2) {
+        const char *why = "";
+        if (!weather_fake_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
         }
         return SCRIPT_CONTINUE;
     }

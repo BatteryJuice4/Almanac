@@ -12,9 +12,46 @@ static json_t J(const char *s)
     return j;
 }
 
+static int32_t dec(const char *text, int decimals, bool *ok)
+{
+    json_t j;
+    json_init(&j, text, strlen(text));
+    int32_t v = -12345;
+    *ok = json_get_dec(&j, decimals, &v);
+    return v;
+}
+
+static void test_dec(void)
+{
+    bool ok;
+    CHECK_EQ(dec("5.9", 1, &ok), 59);
+    CHECK(ok);
+    CHECK_EQ(dec("5.96", 1, &ok), 60);
+    CHECK_EQ(dec("-0.25", 1, &ok), -3);
+    CHECK_EQ(dec("-0.24", 1, &ok), -2);
+    CHECK_EQ(dec("12", 2, &ok), 1200);
+    CHECK_EQ(dec("0", 1, &ok), 0);
+    CHECK_EQ(dec("1016.8", 0, &ok), 1017);
+    CHECK_EQ(dec("2.5e3", 0, &ok), 2500);
+    CHECK_EQ(dec("12.5E-1", 1, &ok), 13);
+    CHECK_EQ(dec("40.712775", 4, &ok), 407128);
+    CHECK_EQ(dec("-74.0059728", 4, &ok), -740060);
+    CHECK_EQ(dec("0.000001", 1, &ok), 0);
+    CHECK(ok);
+    CHECK_EQ(dec("3.14159265358979323846264338327950288", 3, &ok), 3142);
+    CHECK(ok);
+    dec("\"5\"", 1, &ok);
+    CHECK(!ok);
+    dec("99999999999", 0, &ok);
+    CHECK(!ok); /* too big */
+    dec("1e", 0, &ok);
+    CHECK(!ok);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
+    test_dec();
 
     /* Object with every value type, nested containers skipped. */
     json_t j = J(" { \"a\": 12, \"b\" : true, \"s\": \"hi\\n\\\"x\\\" \\u00e9\", "

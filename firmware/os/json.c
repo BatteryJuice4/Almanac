@@ -272,6 +272,93 @@ bool json_get_str(json_t *j, char *out, size_t cap)
     return read_str(j, out, cap);
 }
 
+bool json_get_dec(json_t *j, int decimals, int32_t *out)
+{
+    if (json_peek(j) != JSON_NUM || decimals < 0 || decimals > 6) {
+        json_skip(j);
+        j->err = true;
+        return false;
+    }
+    bool neg = *j->p == '-';
+    if (neg) {
+        j->p++;
+    }
+    /* All digits as one integer, and where the point was. */
+    int64_t v = 0;
+    int digits = 0, frac = 0, dropped = 0;
+    bool point = false, round_up = false;
+    while (j->p < j->end && ((*j->p >= '0' && *j->p <= '9') || (*j->p == '.' && !point))) {
+        char c = *j->p++;
+        if (c == '.') {
+            point = true;
+            continue;
+        }
+        digits++;
+        if (v > (int64_t)1 << 50) { /* more digits than matter: only the first rounds */
+            if (dropped++ == 0) {
+                round_up = c >= '5';
+            }
+            if (!point) {
+                frac--; /* a dropped whole digit still counts */
+            }
+            continue;
+        }
+        v = v * 10 + (c - '0');
+        if (point) {
+            frac++;
+        }
+    }
+    int exp = 0;
+    if (j->p < j->end && (*j->p == 'e' || *j->p == 'E')) {
+        j->p++;
+        bool eneg = j->p < j->end && *j->p == '-';
+        if (j->p < j->end && (*j->p == '-' || *j->p == '+')) {
+            j->p++;
+        }
+        int ed = 0;
+        while (j->p < j->end && *j->p >= '0' && *j->p <= '9') {
+            exp = exp * 10 + (*j->p++ - '0');
+            if (exp > 30) {
+                j->err = true;
+            }
+            ed++;
+        }
+        if (!ed) {
+            j->err = true;
+        }
+        exp = eneg ? -exp : exp;
+    }
+    if (!digits || j->err) {
+        j->err = true;
+        return false;
+    }
+    /* value = v * 10^(exp - frac); wanted: value * 10^decimals */
+    int shift = exp - frac + decimals;
+    if (round_up && dropped && shift >= 0) {
+        v++;
+    }
+    for (; shift > 0; shift--) {
+        v *= 10;
+        if (v > INT32_MAX) {
+            j->err = true;
+            return false;
+        }
+    }
+    if (shift < 0) {
+        int64_t div = 1;
+        for (; shift < 0 && div <= (int64_t)1 << 56; shift++) {
+            div *= 10;
+        }
+        v = shift < 0 ? 0 : (v + div / 2) / div;
+    }
+    if (v > INT32_MAX) {
+        j->err = true;
+        return false;
+    }
+    *out = (int32_t)(neg ? -v : v);
+    return true;
+}
+
 bool json_get_int(json_t *j, int32_t *out)
 {
     if (json_peek(j) != JSON_NUM) {

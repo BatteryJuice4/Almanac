@@ -49,6 +49,10 @@ bool json_get_str(json_t *j, char *out, size_t cap);
 bool json_get_int(json_t *j, int32_t *out);
 bool json_get_u32(json_t *j, uint32_t *out); /* 0 .. 4294967295 (IMAP UIDs) */
 bool json_get_bool(json_t *j, bool *out);
+/* A number with a fraction, as an integer scaled by 10^decimals and rounded half away
+ * from zero: decimals 1 reads 5.96 as 60 and -0.25 as -3. Exponents (1e3) are read too.
+ * No floating point (the firmware's FPU is single precision). */
+bool json_get_dec(json_t *j, int decimals, int32_t *out);
 void json_skip(json_t *j);
 
 /* True once only whitespace remains (call after the top-level value). */

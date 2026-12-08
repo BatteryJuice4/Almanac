@@ -1826,3 +1826,30 @@ PDA is off (Cellular off by default), and the file `PDA/sms/messages.jsonl`.
 - The PUK is never asked for on the PDA (a blocked SIM is unblocked in a phone).
 - No change to `pda.h` (the module API answers busy for this module's UART, like the GPS)
   or the pins.
+
+## 2026-12-07 — Weather app: MET Norway and the NWS, keys optional (user)
+
+The forecast app planned on 2026-12-01 (`docs/weather.md`). The user's choices:
+- **Services: the US National Weather Service and MET Norway**, both free with no key.
+  The service is a **setting** (Weather ▸ Preferences, also Settings ▸ Options ▸
+  Weather...), and Weather **asks on its first run**. With the NWS chosen, a place outside
+  the US is asked of MET Norway, with a note on screen.
+- **Services that need a key** (OpenWeatherMap, Pirate Weather) can be chosen when the
+  user types their own key in Preferences. Claude's view, given when asked whether this
+  is a good idea: yes, as an option; the keys are kept in the settings as plain text like
+  Wi-Fi passwords, typing one with the stylus is tedious, and Almanac ships no key of its
+  own (no account or terms for the maker).
+- **Location: the home city first** (the device's time zone), **another city can be the
+  default** (Preferences), and **the GPS module's position when it is plugged in** (and
+  has a fix; a Preferences check box, on by default). The popup on the screen shows any
+  built-in city for now. Coordinates for every time-zone city in `os/wx_city.c`.
+- Built (2026-12-08, in the simulator): our own HTTPS GET client `os/http.c` (on
+  `hal_net_*` and the mbedTLS already used by Mail), the parsers `os/wx.c` (no floating
+  point; `json_get_dec` added to `os/json.c`), the service `os/weather.c`, the app
+  `apps/weather`, fake servers `sim/weather_fake.c`. Requests name the app and its
+  site in `User-Agent` (MET Norway's and the NWS's terms ask for it) and keep MET
+  Norway's caching rules (`Expires`, `If-Modified-Since`).
+- New settings `wx.svc`, `wx.key.owm`, `wx.key.pirate`, `wx.f`, `wx.city`, `wx.gps`; a
+  cache file `PDA/.cache/weather.json` (the last forecast; safe to delete). No user data
+  file, no change to `pda.h`, the pins or the power design. Static SRAM ~2.1 KB; the
+  64 KB answer buffer is on the app heap (PSRAM).

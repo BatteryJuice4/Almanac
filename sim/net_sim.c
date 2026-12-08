@@ -17,6 +17,7 @@
 #include "hal.h"
 #include "mail_fake.h"
 #include "telnet_fake.h"
+#include "weather_fake.h"
 #include "os/evt.h"
 
 #ifdef PDA_SIM_REAL_NET
@@ -38,6 +39,7 @@
 typedef struct {
     bool used, fake;
     bool telnet; /* with fake: the Telnet server (telnet_fake.c), not the mail one */
+    bool weather; /* with fake: a forecast server (weather_fake.c) */
     int handle; /* slot + HAL_NET_MAX * a generation count: stale events are told apart */
     bool ended; /* closed by the far end or an error */
     int end_err;
@@ -399,6 +401,15 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
     c->rx_len = 0;
     pthread_mutex_unlock(&s_mu);
 
+    c->telnet = c->weather = false;
+    if (weather_fake_match(host, port)) {
+        c->fake = c->weather = true;
+        int rc = weather_fake_connect(h, host);
+        if (rc != HAL_NET_OK)
+            c->ended = true;
+        post(h, HAL_NET_EV_OPEN, rc);
+        return h;
+    }
     if (telnet_fake_match(host, port)) {
         c->fake = c->telnet = true;
         post(h, HAL_NET_EV_OPEN, HAL_NET_OK); /* then its greeting, as a real one */
@@ -468,7 +479,9 @@ int hal_net_write(int h, const void *data, int len)
     if (len <= 0)
         return 0;
     if (c->fake) {
-        if (c->telnet)
+        if (c->weather)
+            weather_fake_recv(h, data, len);
+        else if (c->telnet)
             telnet_fake_recv(h, data, len);
         else
             mail_fake_recv(h, data, len);
@@ -524,7 +537,9 @@ void hal_net_close(int h)
     if (!c)
         return;
     if (c->fake) {
-        if (c->telnet)
+        if (c->weather)
+            weather_fake_disconnect(h);
+        else if (c->telnet)
             telnet_fake_disconnect(h);
         else
             mail_fake_disconnect(h);
@@ -542,6 +557,7 @@ void hal_net_close(int h)
 
 void net_sim_reset(void)
 {
+    weather_fake_reset();
     for (int i = 0; i < HAL_NET_MAX; i++)
         if (s_conn[i].used)
             hal_net_close(s_conn[i].handle);

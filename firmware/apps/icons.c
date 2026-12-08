@@ -537,3 +537,28 @@ void icon_thermal(int x, int y, bool sel)
         ui_fb_hline(x + 29, y + 7 + t * 4, 2, k);
     }
 }
+
+void icon_weather(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), sun = ink(sel, UI_YELLOW);
+    bool color = ui_theme_is_color() && !sel;
+    /* A sun behind a cloud. Rays, then the sun's disc. */
+    static const int8_t rays[8][4] = {{11, 1, 11, 4},  {11, 18, 11, 21}, {1, 11, 4, 11},
+                                      {18, 11, 21, 11}, {4, 4, 6, 6},    {16, 4, 18, 6},
+                                      {4, 18, 6, 16},  {16, 16, 18, 18}};
+    for (int i = 0; i < 8; i++) {
+        ui_fb_line(x + rays[i][0], y + rays[i][1], x + rays[i][2], y + rays[i][3], k);
+    }
+    ui_fill_circle(x + 11, y + 11, 6, k);
+    ui_fill_circle(x + 11, y + 11, 5, color ? sun : p);
+    /* The cloud: three bumps on a flat base, outlined. */
+    static const int8_t bump[3][3] = {{12, 22, 5}, {19, 17, 7}, {25, 22, 5}};
+    for (int i = 0; i < 3; i++) {
+        ui_fill_circle(x + bump[i][0], y + bump[i][1], bump[i][2] + 1, k);
+    }
+    ui_fb_fill_rect(x + 8, y + 22, 22, 6, k);
+    for (int i = 0; i < 3; i++) {
+        ui_fill_circle(x + bump[i][0], y + bump[i][1], bump[i][2], p);
+    }
+    ui_fb_fill_rect(x + 9, y + 22, 20, 5, p);
+}

@@ -76,6 +76,9 @@ firmware, and the cyw43-driver `LICENSE.RP` notice.
 | Item | Status | Notes |
 |---|---|---|
 | `pool.ntp.org` (Set Clock over Wi-Fi) | ⚠️ | The NTP Pool asks makers of commercial devices to get a **vendor zone** (e.g. `almanac.pool.ntp.org`) rather than hard-coding `pool.ntp.org`. Request one before release and change `SNTP_SERVER` in `board/wifi_pico.c`. |
+| **MET Norway** (Weather, 2026-12-07) | ⚠️ **verify** | Free, no key; data under **CC BY 4.0** (credit "MET Norway", shown under every MET forecast). Terms ask for an identifying `User-Agent` with a way to reach the maker, caching (`Expires`, `If-Modified-Since`) and modest request rates: done (`docs/weather.md`). **Verify** before release that a commercial device's traffic is welcome (their terms allow commercial use; very large traffic may need an agreement), and set `HTTP_USER_AGENT` to the product's real name and site. |
+| **US National Weather Service** `api.weather.gov` (Weather, 2026-12-07) | ✅ | Free, no key, **public domain** (US government). Asks for an identifying `User-Agent`: sent. |
+| **OpenWeatherMap**, **Pirate Weather** (Weather, 2026-12-07; optional) | ⚠️ **verify** | Used only with **the user's own key**, under the user's own agreement with the service; Almanac ships no key. **Verify** each one's attribution wording (OpenWeather asks for credit to "OpenWeather"; shown) and that naming them in Preferences is fine. |
 | **Mail providers** (Mail app, 2026-12-05) | ⚠️ **verify** | The device signs in to the user's own mail servers with standard IMAP/SMTP; no provider SDK, key or terms of service apply to the device maker. Preset names (Gmail, iCloud, Fastmail, Yahoo) are trademarks used only to label settings: **verify** that nominative use in a menu is fine. Outlook.com needs OAuth (a registered app, Microsoft's terms): not done on the device. |
 
 ## Before the first sale

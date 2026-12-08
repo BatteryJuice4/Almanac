@@ -74,6 +74,7 @@ of earlier input.
 | `mode mono\|color` | Switch the color mode |
 | `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
+| `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
 | `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
@@ -155,6 +156,9 @@ of earlier input.
 | `fprint finger N\|smudge\|none` | Put finger N (any number) on the simulated fingerprint reader, a finger too messy to read, or lift it (`sim/fprint_fake.c`, `docs/fingerprint.md`) |
 | `fprint stored SLOT N` / `fprint slot SLOT is N\|empty` | Put finger N's print in the reader's library; fail unless a slot holds finger N (or nothing) |
 | `fprint led is MODE [COLOUR]` / `fprint silent on\|off` | Fail unless the reader's ring light is off/on/breathe/flash (in red/blue/purple); make the reader stop answering |
+| `weather cond NAME` / `weather temp C` | The simulator's forecast servers (`sim/weather_fake.c`, `docs/weather.md`: MET Norway, the NWS, OpenWeatherMap, Pirate Weather, always answered in-process): today's condition (`clear partly cloudy fog drizzle rain heavy showers sleet snow thunder wind`) and high in °C; the next days follow a fixed sequence |
+| `weather key owm\|pirate KEY` / `weather down on\|off` / `weather fake on\|off` | The key the fake OpenWeatherMap / Pirate Weather accepts (`simkey` at start); answer 503 to everything; let requests through to the real services (only in a build with real networking) |
+| `weather requests HOST N` / `weather asked HOST TEXT...` / `weather reset-counts` | Fail unless N requests reached HOST (`api.met.no`, `api.weather.gov`, `api.openweathermap.org`, `api.pirateweather.net`) / the last request to HOST contains TEXT (request line and headers); start counting again |
 | `cell sms FROM TEXT...` | A text arrives at the simulated cellular modem (`sim/cell_fake.c`, `docs/cellular.md`) from a number or a sender's name; long ones come in parts. While the modem is off or not on a network the network keeps it, and delivers it later. `\n` is a line break |
 | `cell sent TO TEXT...` / `cell sentcount N` / `cell stored N` | Fail unless the last whole text sent to TO was TEXT (its parts joined), N whole texts were sent, or N texts are on the SIM |
 | `cell sim in\|none` / `cell pin CODE\|none` | A SIM card in or out; the SIM's PIN (none: no PIN asked). Set them after `exp insert cellular`, which starts with a SIM and no PIN. Three wrong PINs block the SIM |

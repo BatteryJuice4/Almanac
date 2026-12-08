@@ -437,9 +437,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    module's own firmware
    (XIAO ESP32S3 Sense, design A in `docs/modules.md`) is still to write (it must answer
    the audio link too).
-7. **Later: a Weather app** (user, 2026-12-01): the current weather and the forecast from
-   a web service over Wi-Fi (service, HTTPS and location to decide; `docs/decisions.md`
-   2026-12-01). The name "Weather" is kept for it; the sensor module's app is Air.
+7. **Weather app** (user, 2026-12-01; choices 2026-12-07, `docs/decisions.md`;
+   `docs/weather.md`). **Done in the simulator 2026-12-08:** MET Norway or the US NWS (no
+   key; asked on first run, a setting in Weather ▸ Preferences and Settings ▸ Options),
+   OpenWeatherMap / Pirate Weather with the user's own key; the home city, another default
+   city, or the GPS module's position. `os/http.c` (HTTPS GET), `os/wx.c` (parsers),
+   `os/wx_city.c`, `os/weather.c` (service, MET Norway's caching rules, the last forecast in
+   `PDA/.cache/weather.json`), `apps/weather`, `sim/weather_fake.c`; tests
+   `tests/unit/test_{http,wx}.c`, `tests/ui/weather.txt`. Untested on hardware. The
+   sensor module's app is Air.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

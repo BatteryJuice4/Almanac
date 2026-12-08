@@ -27,6 +27,7 @@
  *   remotes/        IR Remote
  *   .index/         indexes of contacts.vcf and datebook.ics (os/dbindex.h): a cache,
  *                   rebuilt when missing or out of date; safe to delete
+ *   .cache/weather.json  Weather's last forecast (os/weather.h): a cache, safe to delete
  */
 #ifndef PDA_OS_FS_H
 #define PDA_OS_FS_H
