@@ -35,7 +35,13 @@ enum { PART_NONE, PART_UP, PART_DOWN, PART_PAGE_UP, PART_PAGE_DOWN, PART_THUMB }
 
 static const ui_font_t *wfont(const ui_widget_t *w)
 {
-    return w->font ? w->font : &ui_font_std;
+    if (w->font) {
+        return w->font;
+    }
+    /* What people read grows with Large text: multi-line fields and plain text lists. */
+    bool reading = (w->kind == UI_FIELD && w->data && ((const ui_field_t *)w->data)->multiline) ||
+                   (w->kind == UI_LIST && !(w->style & (UI_S_LIST_GRID | UI_S_LIST_OUTLINE)));
+    return reading ? ui_font_body() : &ui_font_std;
 }
 
 static inline bool visible(const ui_widget_t *w)

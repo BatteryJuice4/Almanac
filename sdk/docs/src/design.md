@@ -32,6 +32,24 @@ The pixels are about 0.28 mm across. A control smaller than about 14 pixels high
 hard to hit even with a stylus. Give buttons a height of 16 or more, and space them so
 a slightly missed tap doesn't hit the neighbour.
 
+## Large text
+
+Settings has **Large text** for people who find the standard font small. It changes the
+font of what is read, not of the frame around it: multi-line fields and text lists use
+the large font (20 pixels, about 10 lines in the app area) unless you gave them a font,
+while titles, buttons, menus and one-line fields keep their size.
+
+- Leave lists and long fields without a `font` so they follow the setting.
+- Text you draw yourself, such as table cells, should use `pda.body_font()` (`"std"` or
+  `"large"`), with rows as tall as `pda.font_height(pda.body_font())`.
+- Turn it on in the simulator and look at every screen: a list with a fixed height shows
+  fewer rows, so keep the important ones first.
+
+<div class="shots">
+<figure><img class="shot" src="img/large-memo.png" alt="A memo in large text"><figcaption>A memo</figcaption></figure>
+<figure><img class="shot" src="img/large-rows.png" alt="A card app's list in large text"><figcaption>A card app's list</figcaption></figure>
+</div>
+
 ## Quick and quiet
 
 - Open fast: read only what the first screen needs in `start()`.

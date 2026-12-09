@@ -153,12 +153,15 @@ static ui_form_t *s_form;
 
 static const ui_font_t *text_font(void)
 {
-    return cfg_get_bool("reader.small", false) ? &ui_font_small : &ui_font_std;
+    return cfg_get_bool("reader.small", false) ? &ui_font_small : ui_font_body();
 }
 
 static const ui_font_t *head_font(void)
 {
-    return cfg_get_bool("reader.small", false) ? &ui_font_small : &ui_font_bold;
+    if (cfg_get_bool("reader.small", false)) {
+        return &ui_font_small;
+    }
+    return ui_text_large() ? &ui_font_large : &ui_font_bold; /* no bold large: headings large */
 }
 
 static int lines_per_page(void)

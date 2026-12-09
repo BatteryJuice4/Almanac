@@ -118,7 +118,8 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
         list->top = 0;
     }
 
-    ui_widget_t w = {.id = 0, .kind = UI_LIST, .r = r, .data = list};
+    /* A popup list is a menu: it keeps the standard font with Large text. */
+    ui_widget_t w = {.id = 0, .kind = UI_LIST, .r = r, .font = &ui_font_std, .data = list};
     bool saved = ui_fb_save_rows(r.y, r.y + r.h);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_MENU_BG));
     ui_widget_draw(NULL, &w, false);
@@ -838,6 +839,7 @@ int ui_choose(const char *title, const char *const *items, int count, int sel)
         {.id = CHOOSE_LIST,
          .kind = UI_LIST,
          .r = ui_rect(r.x + 8, r.y + ALERT_TITLE_H + 6, r.w - 16, list_h),
+         .font = &ui_font_std, /* sized for 8 rows of it */
          .data = &list},
         {.id = CHOOSE_OK,
          .kind = UI_BUTTON,

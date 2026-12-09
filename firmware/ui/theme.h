@@ -12,6 +12,7 @@
 #include <stdbool.h>
 
 #include "ui/color.h"
+#include "ui/font.h"
 
 typedef enum {
     UI_ROLE_FORM_BG,       /* form / app area background */
@@ -57,5 +58,15 @@ ui_color_t ui_role(ui_role_t r);
 /* Toggles between the mono and color themes (the user's "color display" setting). */
 void ui_theme_set_color(bool color);
 bool ui_theme_is_color(void);
+
+/*
+ * Larger text (Settings ▸ Large text): what people read, the text in multi-line fields,
+ * text lists and the built-in apps' lists and pages, uses ui_font_large instead of
+ * ui_font_std. Titles, buttons, menus and one-line fields keep their size: forms are laid
+ * out around them. Changing it posts EVT_REDRAW.
+ */
+void ui_text_set_large(bool large);
+bool ui_text_large(void);
+const ui_font_t *ui_font_body(void); /* std, or large when the setting is on */
 
 #endif /* PDA_UI_THEME_H */

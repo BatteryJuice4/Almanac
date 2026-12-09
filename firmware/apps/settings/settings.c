@@ -28,7 +28,7 @@ enum {
     ID_DISPLAY = 1,
     ID_MONO,
     ID_COLOR,
-    ID_HINT,
+    ID_LARGE,
     ID_TZ_L,
     ID_TZ,
     ID_TZ_HINT,
@@ -62,7 +62,7 @@ static ui_widget_t s_w[] = {
     {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 22, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
     {ID_MONO, UI_PUSH, 0, {80, 22, 56, 18}, "Mono", NULL, 1, NULL},
     {ID_COLOR, UI_PUSH, 0, {135, 22, 56, 18}, "Color", NULL, 1, NULL},
-    {ID_HINT, UI_LABEL, 0, {80, 42, 156, 11}, "Mono is the classic look.", &ui_font_small, 0, NULL, UI_A_WIDE},
+    {ID_LARGE, UI_CHECK, 0, {80, 41, 110, 15}, "Large text", NULL, 0, NULL},
     {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 58, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
     {ID_TZ, UI_POPUP, 0, {80, 58, 150, 16}, "", NULL, 0, &s_tz_list, UI_A_WIDE},
     {ID_TZ_HINT, UI_LABEL, 0, {80, 75, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
@@ -107,7 +107,9 @@ static void sync_buttons(void)
     bool can = hal_lcd_info()->color; /* a black-and-white panel: no choice to offer */
     s_w[1].flags = (uint8_t)((color ? 0 : UI_F_ON) | (can ? 0 : UI_F_HIDDEN));
     s_w[2].flags = (uint8_t)((color ? UI_F_ON : 0) | (can ? 0 : UI_F_HIDDEN));
-    s_w[3].text = can ? "Mono is the classic look." : "Black and white screen.";
+    /* Large text under Mono and Color, or in their place on a black-and-white panel. */
+    s_w[3].r.y = (int16_t)(can ? 41 : 23);
+    s_w[3].flags = ui_text_large() ? UI_F_ON : 0;
 }
 
 static void sync_tz(void)
@@ -254,6 +256,10 @@ static void settings_handle(const evt_t *e)
         cfg_set_int("power.auto_off", s_off_secs[e->ctl.value]); /* saved when Settings stops */
         sync_off();
         ui_form_draw_widget(&s_form, ID_OFF);
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_LARGE) {
+        ui_text_set_large(e->ctl.value != 0); /* posts EVT_REDRAW */
+        cfg_set_bool("display.large_text", e->ctl.value != 0);
+        cfg_save();
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NFC) {
         cfg_set_bool("nfc.wake", e->ctl.value != 0); /* saved when Settings stops */
         sync_nfc();

@@ -2231,3 +2231,10 @@ int pda_clipboard_get(char *buf, int size)
     }
     return n;
 }
+
+/* ---- Large text (revision 17) ---------------------------------------------------------- */
+
+pda_font_t pda_body_font(void)
+{
+    return ui_text_large() ? PDA_FONT_LARGE : PDA_FONT_STD;
+}

@@ -155,7 +155,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
         return;
     }
     ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
-    const ui_font_t *f = &ui_font_std;
+    const ui_font_t *f = ui_font_body(); /* the name; the number keeps the standard font */
     int ty = ui_text_center_y(f, r.y, r.h);
     if (col == 0) {
         char name[96];
@@ -171,6 +171,8 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     char k[2] = {kind, 0};
     int kw = ui_text_width(&ui_font_small, "W") + 2;
     ui_text_draw(&ui_font_small, r.x + r.w - kw, ui_text_center_y(&ui_font_small, r.y, r.h), k, fg);
+    f = &ui_font_std;
+    ty = ui_text_center_y(f, r.y, r.h);
     int pw = ui_text_width(f, ph);
     int room = r.w - kw - 4;
     ui_text_draw_trunc(f, r.x + (pw < room ? room - pw : 0), ty, ph, room, fg);
@@ -190,11 +192,19 @@ static void list_draw(ui_form_t *f)
     }
 }
 
+
+/* Rows that show (fewer with Large text, more on a taller screen). */
+static int list_rows(void)
+{
+    int n = ui_table_visible_rows(ui_form_get(&s_list_form, ID_TABLE));
+    return n > 0 ? n : 1;
+}
+
 static void list_scroll_to(int pos)
 {
-    int max_top = s_table.rows - LIST_ROWS;
-    if (pos >= 0 && (pos < s_table.top || pos >= s_table.top + LIST_ROWS)) {
-        s_table.top = (int16_t)(pos - LIST_ROWS / 2);
+    int max_top = s_table.rows - list_rows();
+    if (pos >= 0 && (pos < s_table.top || pos >= s_table.top + list_rows())) {
+        s_table.top = (int16_t)(pos - list_rows() / 2);
     }
     if (s_table.top > max_top) {
         s_table.top = (int16_t)max_top;
@@ -207,6 +217,7 @@ static void list_scroll_to(int pos)
 static void show_list(int rec)
 {
     s_form = &s_list_form;
+    s_table.row_h = (uint8_t)ui_font_body()->line_height; /* taller with Large text */
     s_table.rows = (int16_t)listed_count();
     int pos = rec >= 0 && priv_listed(addr_db_private(rec)) ? pos_row(addr_db_pos(rec)) : -1;
     s_table.sel = (int16_t)pos;
@@ -234,8 +245,8 @@ static void list_lookup(void)
 
 static void list_page(int dir)
 {
-    int max_top = s_table.rows - LIST_ROWS;
-    int top = s_table.top + dir * (LIST_ROWS - 1);
+    int max_top = s_table.rows - list_rows();
+    int top = s_table.top + dir * (list_rows() - 1);
     top = top > max_top ? max_top : top;
     top = top < 0 ? 0 : top;
     if (top != s_table.top) {

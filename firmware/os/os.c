@@ -121,6 +121,7 @@ void os_init(void)
     light_init();    /* the front light back at its level */
     tz_init();
     ui_theme_set_color(cfg_get_bool("display.color", false));
+    ui_text_set_large(cfg_get_bool("display.large_text", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */

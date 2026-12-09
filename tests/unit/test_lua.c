@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "lua/lua_rt.h"
+#include "ui/theme.h"
 #include "os/fs.h"
 #include "os/pkg.h"
 #include "test.h"
@@ -129,6 +130,12 @@ static int tests(void)
               "assert(s.width == 240 and s.height == 240 and pda.API_REVISION >= 1)\n"
               "assert(s.pitch_um == 147 and s.color == true)\n"
               "return {}"));
+    /* Revision 17: the body font, "large" with Large text on. */
+    CHECK(run("assert(pda.body_font() == 'std' and pda.API_REVISION >= 17)\n"
+              "return {}"));
+    ui_text_set_large(true);
+    CHECK(run("assert(pda.body_font() == 'large')\nreturn {}"));
+    ui_text_set_large(false);
     /* Revision 14: the clipboard, shared with every field's Copy and Paste. */
     CHECK(run("pda.clipboard('two\\nlines')\n"
               "assert(pda.clipboard() == 'two\\nlines' and pda.API_REVISION >= 14)\n"

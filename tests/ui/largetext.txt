@@ -1,0 +1,41 @@
+# themes: both
+# Large text (Settings): what people read grows, multi-line fields, text lists and the
+# built-in apps' lists and pages, while titles, buttons, menus and one-line fields keep
+# their size. Memo Pad, To Do, Address, Reader and a card app's list.
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Ng;Ana;;;\nFN:Ana Ng\nTEL;TYPE=CELL:07700 900123\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ben;;;\nFN:Ben Okafor\nTEL;TYPE=HOME:020 7946 0000\nEND:VCARD\n
+copydir tests/ui/books /sd/PDA/books
+copydir sdk/examples/rows.pda /sd/PDA/apps/rows.pda
+usb connect
+usb eject
+wait 100
+app settings
+tap 84 48                       # Large text
+wait 50
+check largetext_settings_$THEME
+key app4                        # Memo Pad
+tap 24 229                      # New
+write Shopping list\nbread and milk\neggs
+check largetext_memo_$THEME
+tap 24 229                      # Done
+tap 24 229                      # New
+write Call the plumber
+tap 24 229                      # Done
+wait 50
+check largetext_memos_$THEME
+key app3                        # To Do
+tap 24 229                      # New
+write Renew passport
+tap 24 229                      # Done
+wait 50
+check largetext_todo_$THEME
+key app2                        # Address
+wait 50
+check largetext_address_$THEME
+app reader
+wait 100
+tap 60 30                       # the first book
+wait 100
+check largetext_reader_$THEME
+app rows
+wait 100
+check largetext_rows_$THEME

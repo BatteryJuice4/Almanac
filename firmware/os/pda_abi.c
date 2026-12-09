@@ -13,7 +13,7 @@
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
 
 ABI(PDA_API_VERSION == 1);
-ABI(PDA_API_REVISION >= 16);
+ABI(PDA_API_REVISION >= 17);
 ABI(PDA_EVT_ROW_MOVED == 13);
 ABI(PDA_EVT_ROW_MENU == 12);
 

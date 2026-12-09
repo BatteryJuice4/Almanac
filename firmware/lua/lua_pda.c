@@ -1503,6 +1503,13 @@ static int l_progress_close(lua_State *L)
     return 0;
 }
 
+/* pda.body_font() -> "std", or "large" with Large text on (revision 17). */
+static int l_body_font(lua_State *L)
+{
+    lua_pushstring(L, pda_body_font() == PDA_FONT_LARGE ? "large" : "std");
+    return 1;
+}
+
 /* pda.clipboard() -> its text; pda.clipboard(text) sets it (revision 14). */
 static int l_clipboard(lua_State *L)
 {
@@ -1893,6 +1900,7 @@ int luaopen_pda(lua_State *L)
         {"text", l_text},
         {"text_width", l_text_width},
         {"font_height", l_font_height},
+        {"body_font", l_body_font},
         {"title", l_title},
         {"color_mode", l_color_mode},
         {"screen", l_screen},

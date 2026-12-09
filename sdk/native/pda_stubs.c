@@ -435,3 +435,8 @@ int pda_ctl_set_row_menu(uint16_t id, const char *const *items, int count)
 {
     return pda__api->ctl_set_row_menu(id, items, count);
 }
+
+pda_font_t pda_body_font(void)
+{
+    return pda__api->body_font();
+}

@@ -2,6 +2,7 @@
 
 #include "os/evt.h"
 #include "ui/fb.h"
+#include "ui/font.h"
 
 /* clang-format off */
 const ui_theme_t ui_theme_mono = {
@@ -98,4 +99,24 @@ void ui_theme_set_color(bool color)
 bool ui_theme_is_color(void)
 {
     return s_theme == &ui_theme_color;
+}
+
+static bool s_large;
+
+void ui_text_set_large(bool large)
+{
+    if (large != s_large) {
+        s_large = large;
+        evt_post_simple(EVT_REDRAW);
+    }
+}
+
+bool ui_text_large(void)
+{
+    return s_large;
+}
+
+const ui_font_t *ui_font_body(void)
+{
+    return s_large ? &ui_font_large : &ui_font_std;
 }

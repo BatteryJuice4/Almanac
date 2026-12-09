@@ -44,7 +44,7 @@ enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW, ID_RO };
 
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 
-static const uint8_t s_cols[] = {17, 13, 0, 42}; /* the text column takes the rest */
+static uint8_t s_cols[] = {17, 13, 0, 42}; /* the text column takes the rest */
 static ui_table_t s_table = {0, 4, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
 
@@ -212,12 +212,12 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
         return;
     }
     ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
-    const ui_font_t *f = &ui_font_std;
+    const ui_font_t *f = ui_font_body();
     int ty = ui_text_center_y(f, r.y, r.h);
     char s[16];
     switch (col) {
     case COL_CHECK: {
-        int bx = r.x + 4, by = r.y + 3;
+        int bx = r.x + 4, by = r.y + (r.h - 10) / 2;
         ui_fb_rect(bx, by, 10, 10, ui_role(UI_ROLE_FRAME));
         if (t->done) {
             ui_draw_check(bx + 1, by + 1, ui_role(UI_ROLE_ACCENT));
@@ -261,16 +261,26 @@ static void list_draw(ui_form_t *f)
     }
 }
 
+
+/* Rows that show (fewer with Large text, more on a taller screen). */
+static int list_rows(void)
+{
+    int n = ui_table_visible_rows(ui_form_get(&s_list_form, ID_TABLE));
+    return n > 0 ? n : 1;
+}
+
 static void show_list(int select)
 {
     s_form = &s_list_form;
+    s_table.row_h = (uint8_t)ui_font_body()->line_height; /* taller with Large text */
+    s_cols[COL_PRIO] = (uint8_t)(ui_text_large() ? 17 : 13); /* room for a large digit */
     select = item_row(select);
     s_table.rows = (int16_t)listed_count();
     s_table.sel = -1;
-    if (select >= 0 && (select < s_table.top || select >= s_table.top + LIST_ROWS)) {
-        s_table.top = (int16_t)(select - LIST_ROWS / 2);
+    if (select >= 0 && (select < s_table.top || select >= s_table.top + list_rows())) {
+        s_table.top = (int16_t)(select - list_rows() / 2);
     }
-    int max_top = s_table.rows - LIST_ROWS;
+    int max_top = s_table.rows - list_rows();
     if (s_table.top > max_top) {
         s_table.top = (int16_t)max_top;
     }
@@ -285,8 +295,8 @@ static void show_list(int select)
 
 static void list_page(int dir)
 {
-    int max_top = s_table.rows - LIST_ROWS;
-    int top = s_table.top + dir * (LIST_ROWS - 1);
+    int max_top = s_table.rows - list_rows();
+    int top = s_table.top + dir * (list_rows() - 1);
     top = top > max_top ? max_top : top;
     top = top < 0 ? 0 : top;
     if (top != s_table.top) {

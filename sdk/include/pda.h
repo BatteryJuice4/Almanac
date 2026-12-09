@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 16.
+ * pda.h — the Almanac app API, version 1, revision 17.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -24,7 +24,8 @@
  * text selection, undo, an Edit menu added to forms with fields, and working shortcut
  * letters (the command stroke, Ctrl+letter on a keyboard); revision 15 (2026-12-08) row
  * menus (pda_ctl_set_row_menu, PDA_EVT_ROW_MENU); revision 16 (2026-12-08) rows dragged to
- * a new place (PDA_STYLE_LIST_REORDER, PDA_EVT_ROW_MOVED).
+ * a new place (PDA_STYLE_LIST_REORDER, PDA_EVT_ROW_MOVED); revision 17 (2026-12-08) Large
+ * text (pda_body_font).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -64,7 +65,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 16
+#define PDA_API_REVISION 17
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -181,6 +182,11 @@ void pda_bitmap(int x, int y, int w, int h, const uint8_t *bits, pda_color_t c);
 int pda_text(pda_font_t f, int x, int y, const char *s, pda_color_t c);
 int pda_text_width(pda_font_t f, const char *s);
 int pda_font_height(pda_font_t f); /* line height in pixels */
+/* Revision 17. The font for what people read: PDA_FONT_LARGE when the user turned on
+ * Large text in Settings, else PDA_FONT_STD. Multi-line fields and text lists follow it by
+ * themselves (unless given a font); use it for text the app draws, such as table cells.
+ * A change sends PDA_EVT_REDRAW. */
+pda_font_t pda_body_font(void);
 /* Sets and draws the form's title tab. */
 void pda_title(const char *title);
 

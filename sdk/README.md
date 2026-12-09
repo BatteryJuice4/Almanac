@@ -121,6 +121,7 @@ white in mono mode.
 | `pda.bitmap(x, y, w, h, bits, [color])` | `bits` is a string of rows, `(w + 7) // 8` bytes each, most significant bit first; 1 = draw. |
 | `pda.text(x, y, s, [font], [color])` → end x | `y` is the top of the line. |
 | `pda.text_width(s, [font])`, `pda.font_height([font])` | |
+| `pda.body_font()` | Revision 17: `"large"` when the user turned on Large text in Settings, else `"std"`. Multi-line fields and text lists without a `font` follow it by themselves; use it for text you draw (table cells). A change calls `draw()`. |
 | `pda.title(s)` | The title tab. |
 | `pda.color_mode()` → boolean | True in color mode. |
 
@@ -520,6 +521,8 @@ and the event `PDA_EVT_ROW_MENU` (`id`, `value` the row, `key` the item, `x` a t
 column; all from 0).
 Revision 16 adds dragging rows: the list style `PDA_STYLE_LIST_REORDER` and the event
 `PDA_EVT_ROW_MOVED` (`id`, `value` the row it was, `key` the row it should be; from 0).
+Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
+lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

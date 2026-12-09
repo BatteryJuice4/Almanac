@@ -2102,3 +2102,20 @@ when it is built, since it changes the manifest and `pda.h`):
   decide").
 - **Built-in apps** give Settings a function that draws their page, so one dialog serves
   both places.
+
+## 2026-12-08 — Large text (pda.h revision 17)
+
+The fourth UI piece. Choices made while building it:
+- **One switch, Settings ▸ Large text** (`display.large_text`), under Mono/Color (in
+  their place on a black-and-white panel); the hint line there went.
+- **The existing 20-pixel large font** (small doubled with edge smoothing), about 10
+  lines in the app area. A medium size (about 17 pixels) would need a new hand-drawn font;
+  offered for later, not built.
+- **What grows is what is read:** multi-line fields and plain text lists without a font
+  of their own (card apps' included), Memo Pad's, To Do's and Address's lists (rows from
+  the font's line height, paging by the rows that show), Memo Pad's editor and Reader's
+  pages (Reader's own Small choice still wins). Titles, buttons, menus, one-line fields,
+  popup lists and the Choose dialog keep the standard font: forms are laid out around
+  them. Address keeps phone numbers standard so they fit.
+- **API, revision 17 (added only):** `pda_body_font()`; Lua `pda.body_font()`. A change
+  posts the redraw event. Test `tests/ui/largetext.txt`; every Settings picture changed.
