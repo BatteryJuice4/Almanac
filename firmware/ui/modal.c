@@ -981,3 +981,111 @@ void ui_progress_close(void)
     s_prog.open = false;
     close_saved(s_prog.saved);
 }
+
+/* ---- The find bar ------------------------------------------------------------------------ */
+
+enum { FIND_FIELD = 1, FIND_PREV, FIND_NEXT, FIND_DONE };
+
+#define FIND_BAR_H 24
+
+static char s_find_text[64]; /* what was looked for last, offered again */
+
+static void find_count(ui_rect_t r, int idx, int count, bool any)
+{
+    char s[24] = "";
+    if (any) {
+        if (count == 0) {
+            snprintf(s, sizeof(s), "None");
+        } else {
+            snprintf(s, sizeof(s), "%d of %d", idx, count);
+        }
+    }
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_small, r, s, ui_role(UI_ROLE_TEXT));
+}
+
+int ui_find_bar(ui_form_t *f, uint16_t id)
+{
+    ui_widget_t *target = ui_form_get(f, id);
+    if (!target || (target->kind != UI_RICH && target->kind != UI_FIELD)) {
+        return -1;
+    }
+    int W = ui_fb_width(), y = ui_app_height() - FIND_BAR_H;
+    ui_rect_t above = ui_rect(0, 0, W, y); /* where the target may draw meanwhile */
+    bool saved = ui_fb_save_rows(y, y + FIND_BAR_H);
+    ui_fb_fill_rect(0, y, W, FIND_BAR_H, ui_role(UI_ROLE_FORM_BG));
+    ui_fb_hline(0, y, W, ui_role(UI_ROLE_FRAME));
+    char buf[sizeof(s_find_text)];
+    snprintf(buf, sizeof(buf), "%s", s_find_text);
+    ui_field_t field = {.buf = buf, .cap = sizeof(buf), .editable = true};
+    field.len = (uint16_t)strlen(buf);
+    field.cursor = field.len;
+    field.sel_start = 0;
+    field.sel_end = field.len; /* typing replaces what was looked for before */
+    int fy = y + 4, bw = 18;
+    int done_w = ui_text_width(&ui_font_small, "Done") + 12;
+    int done_x = W - 3 - done_w, next_x = done_x - 4 - bw, prev_x = next_x - 2 - bw;
+    ui_rect_t count_r = ui_rect(prev_x - 44, fy + 2, 42, 12);
+    ui_widget_t w[] = {
+        {.id = FIND_FIELD,
+         .kind = UI_FIELD,
+         .r = ui_rect(3, fy, count_r.x - 5, 17),
+         .data = &field,
+         .style = UI_S_FIELD_SEARCH},
+        {.id = FIND_PREV, .kind = UI_REPEAT, .r = ui_rect(prev_x, fy, bw, 17), .text = "",
+         .style = UI_S_REPEAT_UP},
+        {.id = FIND_NEXT, .kind = UI_REPEAT, .r = ui_rect(next_x, fy, bw, 17), .text = "",
+         .style = UI_S_REPEAT_DOWN},
+        {.id = FIND_DONE, .kind = UI_BUTTON, .r = ui_rect(done_x, fy + 1, done_w, 15),
+         .text = "Done", .style = UI_S_BUTTON_SMALL},
+    };
+    ui_form_t bar = {.widgets = w, .count = 4, .track = -1};
+    for (int i = 0; i < 4; i++) {
+        ui_widget_draw(&bar, &w[i], false);
+    }
+    ui_form_set_focus(&bar, FIND_FIELD);
+
+    int idx = 0, count = 0;
+    ui_rect_t old = ui_fb_get_clip();
+    if (buf[0]) { /* the last search, at once */
+        ui_fb_set_clip(&above);
+        idx = ui_form_find(f, id, buf, 0, &count);
+        ui_fb_set_clip(&old);
+    }
+    find_count(count_r, idx, count, buf[0] != '\0');
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        int dir = 2; /* 2: nothing to find */
+        if (e.type == EVT_PEN_DOWN && e.pen.y < y) {
+            break; /* a tap on the page closes the bar */
+        }
+        if (e.type == EVT_CHAR && e.key.code == '\n') {
+            dir = 1;
+        } else if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN)) {
+            dir = e.key.code == KEY_UP ? -1 : 1;
+        } else if (ui_form_handle(&bar, &e)) { /* typing: EVT_FLD_CHANGED follows */
+            continue;
+        } else if (e.type == EVT_CTL_REPEAT && (e.ctl.id == FIND_PREV || e.ctl.id == FIND_NEXT)) {
+            dir = e.ctl.id == FIND_PREV ? -1 : 1;
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == FIND_DONE) {
+            break;
+        } else if (e.type == EVT_FLD_CHANGED) {
+            dir = 0; /* typed into, or cleared */
+        }
+        if (dir == 2) {
+            continue;
+        }
+        ui_fb_set_clip(&above);
+        idx = ui_form_find(f, id, buf, dir, &count);
+        ui_fb_set_clip(&old);
+        find_count(count_r, idx, count, buf[0] != '\0');
+    }
+    snprintf(s_find_text, sizeof(s_find_text), "%s", buf);
+    close_saved(saved);
+    if (target->kind == UI_RICH) { /* the highlight goes with the bar */
+        ui_rich_t *rt = target->data;
+        rt->hl_start = rt->hl_end = 0;
+    }
+    ui_widget_draw(f, target, false);
+    return idx;
+}

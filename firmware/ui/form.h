@@ -52,6 +52,8 @@ typedef enum {
     UI_PANE,   /* a scrolling area (data ui_pane_t): widgets whose `pane` is its id are
                   drawn clipped inside it and move as it scrolls; a scroll bar on its
                   right */
+    UI_RICH,   /* styled text (data ui_rich_t, rich.h): wrapped light Markdown that
+                  scrolls; a tap on a link posts EVT_CTL_SELECT (the link's number) */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -154,6 +156,8 @@ typedef enum {
 #define UI_S_TABS_BOTTOM     4    /* folder tabs hanging below the page */
 #define UI_S_SCROLL_ARROWS   1    /* only the two arrows, stacked */
 #define UI_S_KEYPAD_SIGNED   3    /* (the OS's own) 7 8 9 / 4 5 6 / 1 2 3 / - 0 delete */
+/* Revision 22. */
+#define UI_S_RICH_FRAME      1    /* a styled text view with a frame */
 
 struct ui_widget;
 
@@ -234,6 +238,19 @@ typedef struct {
     int8_t month, day;
     uint32_t marks;
 } ui_month_t;
+
+/* A styled text view (UI_RICH): the markup and where it is scrolled. */
+typedef struct {
+    const char *text; /* the markup, owned by whoever set it; len bytes */
+    uint16_t len;
+    int16_t top;      /* pixels scrolled */
+    int16_t height;   /* content height at laid_w pixels wide; -1: measure again */
+    int16_t laid_w;
+    int8_t bar;       /* the scroll bar shows (content taller than the view); -1: not known */
+    int16_t bar_w;    /* the width `bar` was worked out for */
+    uint16_t hl_start, hl_end; /* found text (offsets in text), none if equal */
+    uint16_t press;   /* the link held down (1..), 0 = none */
+} ui_rich_t;
 
 typedef struct ui_widget {
     uint16_t id;
@@ -331,6 +348,16 @@ ui_rect_t ui_pane_view(const ui_widget_t *pane); /* where its content shows */
 /* Scrolls (clamped) and redraws it; returns the value it scrolled to. */
 int ui_pane_scroll(ui_form_t *f, uint16_t id, int value);
 void ui_pane_reveal(ui_form_t *f, ui_widget_t *w); /* scroll so that w is in view */
+/* Styled text views: scrolls (clamped, in pixels) and redraws; returns where it went. */
+int ui_rich_scroll(ui_form_t *f, uint16_t id, int top);
+/* Finds text (case ignored) in a styled text view or a field, highlights it (a field:
+ * selects it) and scrolls it into view. dir 0: the match shown, if it still matches, else
+ * the next; 1: the next (round to the first); -1: the one before. Returns its number (1..)
+ * and the count in *count; 0 if none; -1 if id is not a view or a field. */
+int ui_form_find(ui_form_t *f, uint16_t id, const char *needle, int dir, int *count);
+/* The find bar (modal.c): a strip across the bottom of the app area for finding text in
+ * view or field id, open until Done or a tap outside it. Returns the match shown last. */
+int ui_find_bar(ui_form_t *f, uint16_t id);
 /* Erase a widget being hidden: its rect, kept inside its pane. */
 void ui_form_erase(ui_form_t *f, ui_widget_t *w);
 

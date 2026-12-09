@@ -10,7 +10,7 @@ local PC_BOX = "000102030405060708090a0b47c50103e262e15bfae69253d5b071e1796159fa
 local function report()
   local out = {}
   local function add(s) out[#out + 1] = s end
-  add("revision " .. pda.API_REVISION)
+  add(pda.API_REVISION >= 21 and "revision 21 or later" or "revision " .. pda.API_REVISION)
   add("sha256(abc) " .. pda.hex(pda.sha256("abc")):sub(1, 16))
   add("hmac " .. pda.hex(pda.hmac("key", "The quick brown fox jumps over the lazy dog")):sub(1, 16))
   local key = pda.pbkdf2("hunter2", "almanac-salt-16b", 1000)

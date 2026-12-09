@@ -4,7 +4,9 @@
  */
 #include "ui/form.h"
 #include "ui/form_more.h"
+#include "ui/rich.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1549,6 +1551,7 @@ static void stepper_step(ui_widget_t *w, int part)
 
 static void draw_pane(ui_form_t *f, ui_widget_t *p);
 static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w);
+static void draw_rich(ui_widget_t *w);
 
 static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
@@ -1617,6 +1620,9 @@ static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
         break;
     case UI_PANE:
         draw_pane(f, w);
+        break;
+    case UI_RICH:
+        draw_rich(w);
         break;
     default:
         break;
@@ -2515,6 +2521,238 @@ static void pane_repeat(ui_form_t *f, ui_widget_t *p)
     os_set_timeout(REPEAT_NEXT);
 }
 
+/* ---- Styled text views (UI_RICH) -------------------------------------------------------- */
+
+#define RICH_LINK (PANE_DRAG - 1) /* track_part: a link is held (s_rich_link) */
+#define RICH_STEP 16              /* an arrow's step */
+static uint16_t s_rich_link;
+
+static ui_widget_t rich_bar(ui_widget_t *w, ui_scroll_t *sb)
+{
+    ui_rich_t *rt = w->data;
+    ui_rect_t a = ui_rich_area(w);
+    *sb = (ui_scroll_t){.value = rt->top,
+                        .min = 0,
+                        .max = (int16_t)ui_rich_max_top(w),
+                        .page = (int16_t)(a.h > 2 * RICH_STEP ? a.h - RICH_STEP : RICH_STEP)};
+    int in = w->style == UI_S_RICH_FRAME ? 1 : 0;
+    return (ui_widget_t){.kind = UI_SCROLL,
+                         .r = ui_rect(w->r.x + w->r.w - in - UI_PANE_BAR_W, w->r.y + in,
+                                      UI_PANE_BAR_W, w->r.h - 2 * in),
+                         .data = sb};
+}
+
+static void draw_rich(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    if (w->style == UI_S_RICH_FRAME) {
+        ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
+    }
+    ui_rich_t *rt = w->data;
+    if (!rt) {
+        return;
+    }
+    ui_rich_paint(w);
+    if (rt->bar > 0) {
+        ui_scroll_t sb;
+        ui_widget_t bar = rich_bar(w, &sb);
+        draw_scroll(&bar);
+    }
+}
+
+static void rich_to(ui_form_t *f, ui_widget_t *w, int top)
+{
+    ui_rich_t *rt = w->data;
+    top = clampi(top, 0, ui_rich_max_top(w));
+    if (top != rt->top) {
+        rt->top = (int16_t)top;
+        draw_widget(f, w, false);
+    }
+}
+
+int ui_rich_scroll(ui_form_t *f, uint16_t id, int top)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || w->kind != UI_RICH || !w->data) {
+        return 0;
+    }
+    if (visible(w)) {
+        rich_to(f, w, top);
+    } else {
+        ((ui_rich_t *)w->data)->top = (int16_t)clampi(top, 0, ui_rich_max_top(w));
+    }
+    return ((ui_rich_t *)w->data)->top;
+}
+
+static void rich_step(ui_form_t *f, ui_widget_t *w, int part)
+{
+    ui_scroll_t sb;
+    rich_bar(w, &sb);
+    int step = part == PART_UP          ? -RICH_STEP
+               : part == PART_DOWN      ? RICH_STEP
+               : part == PART_PAGE_UP   ? -sb.page
+               : part == PART_PAGE_DOWN ? sb.page
+                                        : 0;
+    rich_to(f, w, sb.value + step);
+}
+
+static void rich_pen_down(ui_form_t *f, ui_widget_t *w, int x, int y)
+{
+    ui_rich_t *rt = w->data;
+    if (!rt) {
+        f->track = -1;
+        return;
+    }
+    ui_scroll_t sb;
+    ui_widget_t bar = rich_bar(w, &sb);
+    if (rt->bar > 0 && ui_rect_contains(&bar.r, x, y)) {
+        int part = scroll_part(&bar, y);
+        if (part == PART_THUMB) {
+            int ty, th, tby, tbh;
+            scroll_geometry(&bar, &ty, &th, &tby, &tbh);
+            f->track_part = (int16_t)(PART_THUMB * 1000 + (y - tby));
+        } else {
+            f->track_part = (int16_t)part;
+            rich_step(f, w, part);
+            os_set_timeout(REPEAT_FIRST);
+        }
+        return;
+    }
+    int link = ui_rich_link_at(w, x, y);
+    if (link) {
+        s_rich_link = (uint16_t)link;
+        rt->press = (uint16_t)link;
+        f->track_part = RICH_LINK;
+        draw_widget(f, w, false);
+        return;
+    }
+    f->track_part = PANE_DRAG; /* the pen drags the text */
+    s_pane_y = (int16_t)y;
+}
+
+static void rich_pen_move(ui_form_t *f, ui_widget_t *w, int x, int y)
+{
+    ui_rich_t *rt = w->data;
+    if (f->track_part == RICH_LINK) {
+        uint16_t want = ui_rich_link_at(w, x, y) == s_rich_link ? s_rich_link : 0;
+        if (want != rt->press) {
+            rt->press = want;
+            draw_widget(f, w, false);
+        }
+    } else if (f->track_part == PANE_DRAG) {
+        rich_to(f, w, rt->top + s_pane_y - y);
+        s_pane_y = (int16_t)y;
+    } else if (f->track_part >= PART_THUMB * 1000) {
+        ui_scroll_t sb;
+        ui_widget_t bar = rich_bar(w, &sb);
+        int ty, th, tby, tbh;
+        scroll_geometry(&bar, &ty, &th, &tby, &tbh);
+        int span = th - tbh;
+        if (span > 0) {
+            int pos = clampi(y - (f->track_part - PART_THUMB * 1000) - ty, 0, span);
+            rich_to(f, w, (pos * sb.max + span / 2) / span);
+        }
+    }
+}
+
+static void rich_pen_up(ui_form_t *f, ui_widget_t *w, int x, int y)
+{
+    ui_rich_t *rt = w->data;
+    if (f->track_part == RICH_LINK) {
+        bool on = rt->press && ui_rich_link_at(w, x, y) == s_rich_link;
+        rt->press = 0;
+        draw_widget(f, w, false);
+        if (on) {
+            evt_post_ctl(EVT_CTL_SELECT, w->id, s_rich_link);
+        }
+    }
+}
+
+/* ---- Finding text in a view or a field ------------------------------------------------- */
+
+static bool ci_equal(const char *a, const char *b, int n)
+{
+    for (int i = 0; i < n; i++) {
+        if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A field: the match becomes its selection. Same choices as ui_rich_find. */
+static int field_find(ui_form_t *f, ui_widget_t *w, const char *needle, int dir, int *count)
+{
+    ui_field_t *fd = w->data;
+    int len = (int)strlen(fd->buf), n = (int)strlen(needle);
+    int cur = fd->sel_end > fd->sel_start ? fd->sel_start : -1;
+    int total = 0, first = -1, last = -1, next = -1, prev = -1, at = -1;
+    int next_i = 0, prev_i = 0, at_i = 0;
+    for (int i = 0; n > 0 && i + n <= len; i++) {
+        if (!ci_equal(fd->buf + i, needle, n)) {
+            continue;
+        }
+        total++;
+        first = first < 0 ? i : first;
+        last = i;
+        if (i > cur && next < 0) {
+            next = i, next_i = total;
+        }
+        if (i < cur) {
+            prev = i, prev_i = total;
+        }
+        if (i == cur) {
+            at = i, at_i = total;
+        }
+    }
+    if (count) {
+        *count = total;
+    }
+    if (total == 0) {
+        fd->sel_start = fd->sel_end = 0;
+        draw_widget(f, w, false);
+        return 0;
+    }
+    int s, idx;
+    if (dir > 0) {
+        s = next >= 0 ? next : first, idx = next >= 0 ? next_i : 1;
+    } else if (dir < 0) {
+        s = prev >= 0 ? prev : last, idx = prev >= 0 ? prev_i : total;
+    } else if (at >= 0) {
+        s = at, idx = at_i;
+    } else {
+        s = next >= 0 ? next : first, idx = next >= 0 ? next_i : 1;
+    }
+    fd->sel_start = (uint16_t)s;
+    fd->sel_end = (uint16_t)(s + n);
+    fd->cursor = (uint16_t)s; /* bring its start into view, then the cursor at its end */
+    field_scroll_to_cursor(w, field_layout(w));
+    fd->cursor = fd->sel_end;
+    draw_widget(f, w, false);
+    sync_field_scroll(f, w);
+    return idx;
+}
+
+int ui_form_find(ui_form_t *f, uint16_t id, const char *needle, int dir, int *count)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (count) {
+        *count = 0;
+    }
+    if (!w || !w->data || !needle) {
+        return -1;
+    }
+    if (w->kind == UI_RICH) {
+        int r = ui_rich_find(w, needle, dir, count);
+        draw_widget(f, w, false);
+        return r;
+    }
+    if (w->kind == UI_FIELD) {
+        return field_find(f, w, needle, dir, count);
+    }
+    return -1;
+}
+
 int ui_list_row_at(const ui_widget_t *w, int x, int y)
 {
     if (ui_more_list(w)) {
@@ -2668,6 +2906,9 @@ static bool pen_down(ui_form_t *f, int x, int y)
         break;
     case UI_PANE:
         pane_pen_down(f, w, x, y);
+        break;
+    case UI_RICH:
+        rich_pen_down(f, w, x, y);
         break;
     case UI_PUSH:
     case UI_CHECK:
@@ -2823,6 +3064,9 @@ static void pen_move(ui_form_t *f, int x, int y)
     case UI_PANE:
         pane_pen_move(f, w, y);
         break;
+    case UI_RICH:
+        rich_pen_move(f, w, x, y);
+        break;
     case UI_FIELD:
         if (w->style == UI_S_FIELD_VIEW && f->track_part >= PART_THUMB * 1000) {
             view_drag(f, w, y);
@@ -2888,6 +3132,9 @@ static void pen_up(ui_form_t *f, int x, int y)
         break;
     case UI_SKETCH:
         evt_post_ctl(EVT_CTL_SELECT, w->id, 1); /* a stroke */
+        break;
+    case UI_RICH:
+        rich_pen_up(f, w, x, y);
         break;
     case UI_REPEAT:
         draw_widget(f, w, false);
@@ -3069,6 +3316,9 @@ static void repeat_tick(ui_form_t *f)
         os_set_timeout(REPEAT_NEXT);
     } else if (w->kind == UI_PANE) {
         pane_repeat(f, w);
+    } else if (w->kind == UI_RICH && f->track_part > PART_NONE && f->track_part < PART_THUMB) {
+        rich_step(f, w, f->track_part);
+        os_set_timeout(REPEAT_NEXT);
     } else if (w->kind == UI_FIELD && f->track_part > PART_NONE && f->track_part < PART_THUMB) {
         view_part(f, w, f->track_part);
         os_set_timeout(REPEAT_NEXT);
@@ -3152,6 +3402,16 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
                         ui_pane_scroll(f, p->id, pn->sb.value + d);
                         return true;
                     }
+                }
+            }
+            /* then the first styled text view with more to show */
+            for (int i = 0; i < f->count; i++) {
+                ui_widget_t *p = &f->widgets[i];
+                if (p->kind == UI_RICH && p->data && visible(p) && ui_rich_max_top(p) > 0) {
+                    ui_scroll_t sb;
+                    rich_bar(p, &sb);
+                    rich_to(f, p, sb.value + (e->key.code == KEY_UP ? -sb.page : sb.page));
+                    return true;
                 }
             }
         }

@@ -28,6 +28,7 @@
 #include "os/appset.h"
 #include "os/pkg.h"
 #include "os/notify.h"
+#include "ui/rich.h"
 #include "ui/theme.h"
 
 #define TAG "app"
@@ -69,6 +70,7 @@ typedef struct {
         };
         ui_month_t month;
         int16_t minutes; /* time selector, -1 = no time */
+        ui_rich_t rich;  /* text view: its text on the app heap */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -416,7 +418,8 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_LIST,    UI_POPUP,    UI_REPEAT,   UI_SCROLL, UI_TABLE,
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
-                                    UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE};
+                                    UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
+                                    UI_RICH};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -470,6 +473,10 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     case PDA_CTL_PANE:
         s->pane = (ui_pane_t){{0, 0, 0, 1}};
         wd->data = &s->pane;
+        break;
+    case PDA_CTL_TEXTVIEW:
+        s->rich = (ui_rich_t){.height = -1, .bar = -1};
+        wd->data = &s->rich;
         break;
     case PDA_CTL_SKETCH: { /* its ink, on the app heap */
         int iw = wd->r.w - 2, ih = wd->r.h - 2;
@@ -779,6 +786,11 @@ static void checks_free(slot_t *s)
         afree(&s_mem, (void *)s->bitmap.bits);
         s->bitmap.bits = NULL;
     }
+    if (s->kind == PDA_CTL_TEXTVIEW && s->rich.text) { /* a text view's text */
+        afree(&s_mem, (void *)s->rich.text);
+        s->rich.text = NULL;
+        s->rich.len = 0;
+    }
     if (s->kind == PDA_CTL_CHART && s->chart.v) { /* and a chart's values */
         afree(&s_mem, (void *)s->chart.v);
         s->chart.v = NULL;
@@ -844,6 +856,9 @@ int pda_ctl_set_style(uint16_t id, int style)
         break;
     case PDA_CTL_PANE:
         most = PDA_STYLE_PANE_FRAME;
+        break;
+    case PDA_CTL_TEXTVIEW:
+        most = PDA_STYLE_TEXTVIEW_FRAME;
         break;
     case PDA_CTL_PUSH:
         most = PDA_STYLE_PUSH_SEGMENT;
@@ -1168,6 +1183,9 @@ int pda_ctl_set_value(uint16_t id, int value)
     case UI_PANE:
         DRAW(ui_pane_scroll(&s_form, id, value));
         return PDA_OK;
+    case UI_RICH:
+        DRAW(ui_rich_scroll(&s_form, id, value));
+        return PDA_OK;
     case UI_ICON: {
         ui_range_t *g = w->data;
         if (value < 0 || value > g->max) {
@@ -1233,6 +1251,8 @@ int pda_ctl_get_value(uint16_t id)
         return ((ui_scroll_t *)w->data)->value;
     case UI_PANE:
         return ((ui_pane_t *)w->data)->sb.value;
+    case UI_RICH:
+        return ((ui_rich_t *)w->data)->top;
     case UI_ICON:
         return ((ui_range_t *)w->data)->value;
     case UI_MONTH:
@@ -1756,6 +1776,64 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
         WHOLE(ok = ui_prompt(title ? title : "", label, buf, cap));
     }
     return ok ? 1 : 0;
+}
+
+/* ---- Revision 22: styled text, finding ---- */
+
+int pda_ctl_set_long_text(uint16_t id, const char *text)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TEXTVIEW);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    size_t n = text ? strlen(text) : 0;
+    if (n > PDA_LONG_TEXT_MAX) {
+        n = PDA_LONG_TEXT_MAX;
+    }
+    char *copy = NULL;
+    if (n) {
+        copy = amalloc(&s_mem, n);
+        if (!copy) {
+            return PDA_E_NOMEM;
+        }
+        memcpy(copy, text, n);
+    }
+    checks_free(s);
+    s->rich.text = copy;
+    s->rich.len = (uint16_t)n;
+    s->rich.top = 0;
+    s->rich.hl_start = s->rich.hl_end = 0;
+    s->rich.press = 0;
+    ui_rich_changed(&s->rich);
+    return PDA_OK;
+}
+
+int pda_ctl_get_link(uint16_t id, int n, char *buf, int cap)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TEXTVIEW);
+    if (!s || !buf || cap < 1) {
+        return PDA_E_INVAL;
+    }
+    int r = ui_rich_link_target(&s->rich, n, buf, cap);
+    if (r < 0) {
+        buf[0] = '\0';
+        return PDA_E_INVAL;
+    }
+    return r;
+}
+
+int pda_ctl_find(uint16_t id, const char *text, int dir, int *count)
+{
+    int r;
+    DRAW(r = ui_form_find(&s_form, id, text ? text : "", dir < 0 ? -1 : dir > 0 ? 1 : 0, count));
+    return r < 0 ? PDA_E_INVAL : r;
+}
+
+int pda_find_bar(uint16_t id)
+{
+    int r;
+    DRAW(r = ui_find_bar(&s_form, id));
+    return r < 0 ? PDA_E_INVAL : r;
 }
 
 int pda_choose(const char *title, const char *const *items, int count, int sel)

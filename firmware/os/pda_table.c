@@ -110,4 +110,8 @@ const pda_api_table_t pda_api_table = {
     pda_aes_gcm_seal,
     pda_aes_gcm_open,
     pda_wipe,
+    pda_ctl_set_long_text,
+    pda_ctl_get_link,
+    pda_ctl_find,
+    pda_find_bar,
 };

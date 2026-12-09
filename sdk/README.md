@@ -362,6 +362,36 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### Styled text and finding (revision 22)
+
+Check `pda.API_REVISION >= 22`. A **text view** shows a few kilobytes of light Markdown,
+wrapped and scrolled, with links: help pages, notes, a reader. `sdk/examples/help.pda`
+is one.
+
+```lua
+pda.textview{id = 1, x = 0, y = 18, w = 240, h = 200, text = PAGE}  -- style = "frame"
+pda.set(1, OTHER_PAGE)       -- new text (it goes back to the top); a number scrolls
+pda.find(1, "battery", 1)    -- the next match: number, count (nil, 0 if none)
+pda.find_bar(1)              -- the system's find bar for it
+```
+
+- **Markup**, as in Markdown: lines next to each other make one paragraph and a blank
+  line starts the next. `# ` a heading (the large font), `## ` a smaller one with a rule
+  under it, `- ` or `* ` a bullet, `1. ` a number (the rest hangs under its text), `> `
+  a quote, `---` a rule. Lines indented under a list item carry it on. In a line:
+  `**bold**`, `[link text](target)`, and `\` before a character to show it as it is.
+- **Links**: a tap on one calls `control(id, target)` with the text between its
+  brackets; the app decides what it means (another page, a file, a web address).
+- **Scrolling**: a scroll bar shows when the text is taller than the view; the pen drags
+  the text, and Up and Down scroll it a page. `pda.get(id)` is the scroll in pixels.
+- **Finding**: `pda.find(id, text, dir)` works on text views and on any field (a field
+  selects the match). `dir` 0 keeps the match shown if it still matches, else the next;
+  1 the next; -1 the one before; both go round. It returns the match's number and how
+  many there are. `pda.find_bar(id)` opens the system's bar at the bottom of the app
+  area: type, then the arrows or Return; Done or a tap above it closes it. It offers
+  what was looked for last.
+- The text is copied onto the app heap (up to 32,767 bytes).
+
 #### More styles (revision 13)
 
 Check `pda.API_REVISION >= 13`. `sdk/examples/extras.pda` uses all of them.
@@ -564,6 +594,11 @@ Revision 21 adds cryptography: `pda_random_bytes()`, `pda_sha256()`, `pda_hmac_s
 IV, 16-byte tag; open gives the new `PDA_E_AUTH` when anything was changed or the key is
 wrong) and `pda_wipe()`. The system's own code, the same everywhere, so data sealed in the
 simulator opens on the device.
+Revision 22 adds styled text views: `PDA_CTL_TEXTVIEW` (`PDA_STYLE_TEXTVIEW_FRAME`),
+`pda_ctl_set_long_text(id, text)` (copied, up to `PDA_LONG_TEXT_MAX`), the control event
+with `value` = the tapped link's number (1..) and `pda_ctl_get_link(id, n, buf, cap)` for
+its target; `pda_ctl_find(id, text, dir, &count)` for text views and fields, and
+`pda_find_bar(id)`. `pda_ctl_get_value` / `set_value` are the scroll in pixels.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

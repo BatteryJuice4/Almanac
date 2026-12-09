@@ -379,6 +379,42 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## Styled text and finding (revision 22)
+
+<div class="shots">
+<figure><img class="shot" src="img/tv-home.png" alt="A help page: a large heading, a paragraph with bold words, a heading with a rule, three bulleted links and a quote"><figcaption>A page of styled text</figcaption></figure>
+<figure><img class="shot" src="img/tv-find.png" alt="A longer page scrolled, a match highlighted, the find bar along the bottom: a search field, 2 of 2, arrows, Done"><figcaption>The find bar</figcaption></figure>
+<figure><img class="shot" src="img/tv-color.png" alt="The same page in colour, its links in the accent colour"><figcaption>In colour</figcaption></figure>
+</div>
+
+Help pages, notes and anything else that is mostly words go in a **text view**: give it
+light Markdown and it wraps, scrolls and shows links. The **Help Pages** example
+(`sdk/examples/help.pda`) keeps its pages in a table:
+
+```lua
+{{#include ../../examples/help.pda/main.lua:pages}}
+```
+
+```lua
+{{#include ../../examples/help.pda/main.lua:textview}}
+```
+
+- Lines next to each other make one paragraph; a blank line starts a new one. A line
+  starting `# ` is a heading, `## ` a smaller one, `- ` a bullet, `1. ` a numbered line,
+  `> ` a quote, and `---` draws a rule. In a line, `**bold**` and `[text](target)`.
+- A tap on a link calls `control` with the link's target. What it means is up to the
+  app; here it names another page:
+
+```lua
+{{#include ../../examples/help.pda/main.lua:links}}
+```
+
+- `pda.set(id, text)` replaces the text and goes back to the top; `pda.set(id, y)` and
+  `pda.get(id)` scroll it.
+- `pda.find_bar(id)` opens the system's find bar on a text view or a field, and
+  `pda.find(id, text, dir)` finds without it. Both highlight the match and scroll it into
+  view.
+
 ## More styles and a number dialog (revision 13)
 
 <div class="shots">

@@ -1,0 +1,688 @@
+/*
+ * rich.c — styled text views (rich.h). One walk over the markup places every displayed
+ * character; drawing, link hits and finding text are visitors of that walk.
+ */
+#include "ui/rich.h"
+
+#include <ctype.h>
+#include <string.h>
+
+#include "ui/draw.h"
+#include "ui/fb.h"
+#include "ui/font.h"
+#include "ui/theme.h"
+
+#define MARGIN   2  /* inside the rect (3 with a frame) */
+#define GAP      6  /* a blank line */
+#define BULLET_W 12 /* a bullet's indent */
+#define QUOTE_W  10 /* a quote's indent */
+#define WORD_MAX 48 /* longer words are broken where they meet the edge */
+#define NO_WRAP  30000
+
+typedef enum { RW_CHAR, RW_BULLET, RW_BAR, RW_RULE, RW_LINE_END } rw_kind_t;
+
+typedef struct {
+    rw_kind_t kind;
+    int x, y, w, h; /* RW_CHAR: its box (h = the line's height); others: their shape */
+    const ui_font_t *font;
+    char c;
+    uint16_t raw;  /* the character's offset in the text */
+    uint16_t link; /* 1.. inside a link's text */
+} rw_item_t;
+
+typedef bool (*rw_fn)(void *ctx, const rw_item_t *it); /* false: stop walking */
+
+static int adv(const ui_font_t *f, char c)
+{
+    unsigned u = (unsigned char)c;
+    if (u < f->first || u >= (unsigned)f->first + f->count) {
+        u = '?';
+    }
+    return f->glyphs[u - f->first].advance;
+}
+
+/* ---- Inside a line: bold, links, escapes ------------------------------------------------ */
+
+typedef struct {
+    const char *t;
+    int pos, end;
+    bool bold;
+    uint16_t link;          /* the link whose text we are in, 0 = none */
+    int link_end, link_cls; /* its "]" and its ")" */
+    uint16_t *link_no;      /* links so far in the document */
+} inl_t;
+
+/* The next displayed character of the line; false at its end. */
+static bool inl_next(inl_t *s, char *c, uint16_t *raw)
+{
+    for (;;) {
+        if (s->pos >= s->end) {
+            return false;
+        }
+        if (s->link && s->pos == s->link_end) {
+            s->pos = s->link_cls + 1;
+            s->link = 0;
+            continue;
+        }
+        char ch = s->t[s->pos];
+        if (ch == '\\' && s->pos + 1 < s->end) {
+            *c = s->t[s->pos + 1];
+            *raw = (uint16_t)(s->pos + 1);
+            s->pos += 2;
+            return true;
+        }
+        if (ch == '*' && s->pos + 1 < s->end && s->t[s->pos + 1] == '*') {
+            s->bold = !s->bold;
+            s->pos += 2;
+            continue;
+        }
+        if (ch == '[' && !s->link) {
+            int q = -1, r = -1;
+            for (int i = s->pos + 1; i + 1 < s->end; i++) {
+                if (s->t[i] == ']' && s->t[i + 1] == '(') {
+                    q = i;
+                    break;
+                }
+            }
+            for (int i = q + 2; q >= 0 && i < s->end; i++) {
+                if (s->t[i] == ')') {
+                    r = i;
+                    break;
+                }
+            }
+            if (r > q + 1) {
+                s->link = ++*s->link_no;
+                s->link_end = q;
+                s->link_cls = r;
+                s->pos++;
+                continue;
+            }
+        }
+        *c = ch;
+        *raw = (uint16_t)s->pos;
+        s->pos++;
+        return true;
+    }
+}
+
+/* ---- The walk ------------------------------------------------------------------------------ */
+
+typedef struct {
+    rw_fn fn;
+    void *ctx;
+    bool stop;
+    int width, x, y, lh, indent;
+    /* the word being gathered */
+    char wc[WORD_MAX];
+    uint16_t wraw[WORD_MAX], wlink[WORD_MAX];
+    const ui_font_t *wfont[WORD_MAX];
+    int wn, ww;
+} walk_t;
+
+static void emit(walk_t *k, const rw_item_t *it)
+{
+    if (!k->stop && k->fn && !k->fn(k->ctx, it)) {
+        k->stop = true;
+    }
+}
+
+static void new_line(walk_t *k)
+{
+    k->y += k->lh;
+    k->x = k->indent;
+}
+
+static void put_char(walk_t *k, const ui_font_t *f, char c, uint16_t raw, uint16_t link)
+{
+    int a = adv(f, c);
+    rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link};
+    emit(k, &it);
+    k->x += a;
+}
+
+static void flush_word(walk_t *k)
+{
+    if (!k->wn) {
+        return;
+    }
+    if (k->x + k->ww > k->width && k->x > k->indent) {
+        new_line(k);
+    }
+    for (int i = 0; i < k->wn; i++) {
+        int a = adv(k->wfont[i], k->wc[i]);
+        if (k->x + a > k->width && k->x > k->indent) { /* a word wider than the line */
+            new_line(k);
+        }
+        put_char(k, k->wfont[i], k->wc[i], k->wraw[i], k->wlink[i]);
+    }
+    k->wn = 0;
+    k->ww = 0;
+}
+
+static bool starts(const char *t, int n, const char *p)
+{
+    int m = (int)strlen(p);
+    return n >= m && memcmp(t, p, (size_t)m) == 0;
+}
+
+/* What a line is, by how it starts. */
+enum { LK_PLAIN, LK_BLANK, LK_RULE, LK_H1, LK_H2, LK_BULLET, LK_QUOTE, LK_NUMBER };
+
+/* The line's kind; *skip: the bytes of its mark ("# ", "- ", "12. "...). */
+static int classify(const char *ln, int n, int *skip)
+{
+    *skip = 0;
+    int lead = 0;
+    while (lead < n && ln[lead] == ' ') {
+        lead++;
+    }
+    if (lead == n) {
+        return LK_BLANK;
+    }
+    if (n >= 3) {
+        bool rule = true;
+        for (int i = 0; i < n && rule; i++) {
+            rule = ln[i] == '-';
+        }
+        if (rule) {
+            return LK_RULE;
+        }
+    }
+    if (starts(ln, n, "# ")) {
+        *skip = 2;
+        return LK_H1;
+    }
+    if (starts(ln, n, "## ") || starts(ln, n, "### ")) {
+        *skip = ln[2] == ' ' ? 3 : 4;
+        return LK_H2;
+    }
+    if (starts(ln, n, "- ") || starts(ln, n, "* ")) {
+        *skip = 2;
+        return LK_BULLET;
+    }
+    if (starts(ln, n, "> ")) {
+        *skip = 2;
+        return LK_QUOTE;
+    }
+    int d = 0;
+    while (d < n && d < 4 && isdigit((unsigned char)ln[d])) {
+        d++;
+    }
+    if (d > 0 && d + 1 < n && ln[d] == '.' && ln[d + 1] == ' ') {
+        *skip = d + 2;
+        return LK_NUMBER;
+    }
+    return LK_PLAIN;
+}
+
+/* Whether a line of kind nk (nlead leading spaces) carries on a block of kind bk. */
+static bool continues(int bk, int nk, int nlead)
+{
+    switch (bk) {
+    case LK_PLAIN:
+        return nk == LK_PLAIN;
+    case LK_BULLET:
+    case LK_NUMBER:
+        return nk == LK_PLAIN && nlead > 0; /* indented under the item */
+    case LK_QUOTE:
+        return nk == LK_QUOTE || (nk == LK_PLAIN && nlead > 0);
+    default:
+        return false;
+    }
+}
+
+static int line_end(const char *t, int len, int pos)
+{
+    while (pos < len && t[pos] != '\n') {
+        pos++;
+    }
+    return pos;
+}
+
+/* Walks the whole text at `width` pixels; returns the content's height. Lines next to each
+ * other join into one paragraph, as in Markdown. */
+static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
+{
+    static walk_t k; /* the UI runs on one task: kept off the stack */
+    memset(&k, 0, sizeof(k));
+    k.fn = fn;
+    k.ctx = ctx;
+    k.width = width < 8 ? 8 : width;
+    uint16_t link_no = 0;
+    const char *t = rt->text ? rt->text : "";
+    int len = rt->text ? rt->len : 0;
+    bool first = true, cont = false;
+    int bk = LK_PLAIN, top = 0;
+    const ui_font_t *bf = &ui_font_std;
+    rw_item_t end_it = {RW_LINE_END};
+    for (int pos = 0; pos < len && !k.stop;) {
+        int e = line_end(t, len, pos);
+        const char *ln = t + pos;
+        int n = e - pos, skip;
+        int kind = classify(ln, n, &skip);
+        if (cont) { /* carrying on the block: drop the quote mark or the indent */
+            int lead = 0;
+            while (lead < n && ln[lead] == ' ') {
+                lead++;
+            }
+            skip = kind == LK_QUOTE ? 2 : lead;
+            if (k.x > k.indent && k.x + adv(bf, ' ') <= k.width) {
+                put_char(&k, bf, ' ', (uint16_t)(pos - 1), 0); /* the line break, as a space */
+            }
+        } else if (kind == LK_BLANK) {
+            k.y += GAP;
+            emit(&k, &end_it);
+            pos = e + 1;
+            first = false;
+            continue;
+        } else if (kind == LK_RULE) {
+            rw_item_t it = {RW_RULE, 0, k.y + 4, k.width, 1};
+            emit(&k, &it);
+            k.y += 9;
+            emit(&k, &end_it);
+            pos = e + 1;
+            first = false;
+            continue;
+        } else {
+            bk = kind;
+            bf = kind == LK_H1 ? &ui_font_large : kind == LK_H2 ? &ui_font_bold : &ui_font_std;
+            int pre = first ? 0 : kind == LK_H1 ? 4 : kind == LK_H2 ? 3 : 0;
+            k.indent = kind == LK_BULLET ? BULLET_W : kind == LK_QUOTE ? QUOTE_W : 0;
+            k.y += pre;
+            k.lh = bf->line_height;
+            k.x = k.indent;
+            top = k.y;
+            if (kind == LK_NUMBER) { /* the number, then the rest hangs under its text */
+                for (int i = 0; i < skip; i++) {
+                    put_char(&k, bf, ln[i], (uint16_t)(pos + i), 0);
+                }
+                k.indent = k.x;
+            }
+        }
+        inl_t s = {t, pos + skip, e, false, 0, 0, 0, &link_no};
+        char c;
+        uint16_t raw;
+        while (!k.stop && inl_next(&s, &c, &raw)) {
+            const ui_font_t *f = s.bold && bf == &ui_font_std ? &ui_font_bold : bf;
+            if (c == ' ') {
+                flush_word(&k);
+                if (k.x > k.indent && k.x + adv(f, ' ') <= k.width) {
+                    put_char(&k, f, ' ', raw, s.link);
+                }
+                continue;
+            }
+            if (k.wn == WORD_MAX) {
+                flush_word(&k);
+            }
+            k.wc[k.wn] = c;
+            k.wraw[k.wn] = raw;
+            k.wlink[k.wn] = s.link;
+            k.wfont[k.wn] = f;
+            k.wn++;
+            k.ww += adv(f, c);
+        }
+        flush_word(&k);
+        pos = e + 1;
+        if (pos < len) { /* does the next line carry on this block? */
+            int ne = line_end(t, len, pos), nskip, nlead = 0;
+            int nk = classify(t + pos, ne - pos, &nskip);
+            while (pos + nlead < ne && t[pos + nlead] == ' ') {
+                nlead++;
+            }
+            cont = continues(bk, nk, nlead);
+            if (cont) {
+                continue;
+            }
+        }
+        cont = false;
+        k.y += k.lh;
+        if (bk == LK_BULLET) {
+            rw_item_t it = {RW_BULLET, 4, top + k.lh / 2 - 1, 3, 3};
+            emit(&k, &it);
+        }
+        if (bk == LK_QUOTE) {
+            rw_item_t it = {RW_BAR, 3, top, 2, k.y - top};
+            emit(&k, &it);
+        }
+        if (bk == LK_H2) {
+            rw_item_t it = {RW_RULE, 0, k.y, k.width, 1};
+            emit(&k, &it);
+            k.y += 3;
+        }
+        emit(&k, &end_it);
+        first = false;
+    }
+    return k.y;
+}
+
+/* ---- Size ---------------------------------------------------------------------------------- */
+
+void ui_rich_changed(ui_rich_t *rt)
+{
+    rt->height = -1;
+    rt->bar = -1;
+}
+
+static int measure(ui_rich_t *rt, int width)
+{
+    if (rt->height < 0 || rt->laid_w != width) {
+        rt->height = (int16_t)rich_walk(rt, width, NULL, NULL);
+        rt->laid_w = (int16_t)width;
+    }
+    return rt->height;
+}
+
+ui_rect_t ui_rich_area(ui_widget_t *w)
+{
+    ui_rich_t *rt = w->data;
+    int m = w->style == UI_S_RICH_FRAME ? MARGIN + 1 : MARGIN;
+    ui_rect_t a = ui_rect(w->r.x + m, w->r.y + m, w->r.w - 2 * m, w->r.h - 2 * m);
+    if (!rt) {
+        return a;
+    }
+    if (rt->bar < 0 || rt->bar_w != a.w) {
+        rt->bar = measure(rt, a.w) > a.h ? 1 : 0;
+        rt->bar_w = a.w;
+    }
+    if (rt->bar) {
+        a.w = (int16_t)(a.w - UI_PANE_BAR_W - 1);
+    }
+    return a;
+}
+
+int ui_rich_height(ui_widget_t *w)
+{
+    ui_rect_t a = ui_rich_area(w);
+    return w->data ? measure(w->data, a.w) : 0;
+}
+
+int ui_rich_max_top(ui_widget_t *w)
+{
+    ui_rect_t a = ui_rich_area(w);
+    int m = ui_rich_height(w) - a.h;
+    return m > 0 ? m : 0;
+}
+
+/* ---- Drawing ------------------------------------------------------------------------------- */
+
+typedef struct {
+    const ui_rich_t *rt;
+    ui_rect_t a;
+} paint_t;
+
+static bool paint_item(void *ctx, const rw_item_t *it)
+{
+    paint_t *p = ctx;
+    int x = p->a.x + it->x, y = p->a.y + it->y - p->rt->top;
+    if (y > p->a.y + p->a.h) {
+        return false; /* below the view: the rest is too */
+    }
+    if (y + it->h < p->a.y) {
+        return true;
+    }
+    switch (it->kind) {
+    case RW_CHAR: {
+        bool hl = it->raw >= p->rt->hl_start && it->raw < p->rt->hl_end;
+        bool pressed = it->link && it->link == p->rt->press;
+        ui_color_t fg = it->link ? ui_role(UI_ROLE_ACCENT) : ui_role(UI_ROLE_TEXT);
+        if (hl || pressed) {
+            ui_fb_fill_rect(x, y, it->w, it->h, ui_role(UI_ROLE_SELECT_BG));
+            fg = ui_role(UI_ROLE_SELECT_TEXT);
+        }
+        int ty = y + (it->h - it->font->line_height) / 2;
+        if (it->c != ' ') {
+            ui_text_draw_n(it->font, x, ty, &it->c, 1, fg);
+        }
+        if (it->link) {
+            ui_fb_hline(x, ty + it->font->ascent + 1, it->w, fg);
+        }
+        break;
+    }
+    case RW_BULLET:
+        ui_fb_fill_rect(x, y, it->w, it->h, ui_role(UI_ROLE_TEXT));
+        break;
+    case RW_BAR:
+        ui_fb_fill_rect(x, y, it->w, it->h, ui_role(UI_ROLE_FRAME));
+        break;
+    case RW_RULE:
+        ui_fb_hline(x, y, it->w, ui_role(UI_ROLE_FRAME));
+        break;
+    default:
+        break;
+    }
+    return true;
+}
+
+void ui_rich_paint(ui_widget_t *w)
+{
+    ui_rich_t *rt = w->data;
+    if (!rt) {
+        return;
+    }
+    ui_rect_t a = ui_rich_area(w);
+    int mx = ui_rich_max_top(w);
+    rt->top = (int16_t)(rt->top < 0 ? 0 : rt->top > mx ? mx : rt->top);
+    ui_rect_t old = ui_fb_get_clip();
+    ui_rect_t c = ui_rect_intersect(old, a);
+    if (c.w > 0 && c.h > 0) {
+        ui_fb_set_clip(&c);
+        paint_t p = {rt, a};
+        rich_walk(rt, a.w, paint_item, &p);
+        ui_fb_set_clip(&old);
+    }
+}
+
+/* ---- Links --------------------------------------------------------------------------------- */
+
+typedef struct {
+    const ui_rich_t *rt;
+    ui_rect_t a;
+    int x, y;
+    int link;
+} hit_t;
+
+static bool hit_item(void *ctx, const rw_item_t *it)
+{
+    hit_t *h = ctx;
+    int x = h->a.x + it->x, y = h->a.y + it->y - h->rt->top;
+    if (y > h->y) {
+        return false;
+    }
+    if (it->kind == RW_CHAR && it->link && h->y >= y && h->y < y + it->h && h->x >= x - 1 &&
+        h->x < x + it->w + 1) {
+        h->link = it->link;
+        return false;
+    }
+    return true;
+}
+
+int ui_rich_link_at(ui_widget_t *w, int x, int y)
+{
+    ui_rich_t *rt = w->data;
+    ui_rect_t a = ui_rich_area(w);
+    if (!rt || !ui_rect_contains(&a, x, y)) {
+        return 0;
+    }
+    hit_t h = {rt, a, x, y, 0};
+    rich_walk(rt, a.w, hit_item, &h);
+    return h.link;
+}
+
+int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap)
+{
+    if (!rt || !rt->text || n < 1 || cap < 1) {
+        return -1;
+    }
+    uint16_t link_no = 0;
+    for (int pos = 0; pos < rt->len;) {
+        int e = pos;
+        while (e < rt->len && rt->text[e] != '\n') {
+            e++;
+        }
+        inl_t s = {rt->text, pos, e, false, 0, 0, 0, &link_no};
+        char c;
+        uint16_t raw;
+        while (inl_next(&s, &c, &raw)) {
+            if (s.link == n) {
+                int a = s.link_end + 2, m = s.link_cls - a;
+                m = m < cap - 1 ? m : cap - 1;
+                memcpy(out, rt->text + a, (size_t)m);
+                out[m] = '\0';
+                return m;
+            }
+        }
+        pos = e + 1;
+    }
+    return -1;
+}
+
+/* ---- Finding ------------------------------------------------------------------------------- */
+
+#define FIND_MAX 63
+
+typedef struct {
+    char needle[FIND_MAX + 1];
+    int n;
+    int fail[FIND_MAX + 1];
+    int state;
+    uint16_t ring[FIND_MAX + 1]; /* the raw offsets of the last characters */
+    int ri;
+    int cur; /* the highlight now, -1: none */
+    int count, first_s, first_e, last_s, last_e;
+    int next_s, next_e, next_i; /* the first after cur */
+    int prev_s, prev_e, prev_i; /* the last before cur */
+    int at_s, at_i;             /* cur itself, if it is still a match */
+} find_t;
+
+static bool find_item(void *ctx, const rw_item_t *it)
+{
+    find_t *f = ctx;
+    if (it->kind == RW_LINE_END) {
+        f->state = 0;
+        return true;
+    }
+    if (it->kind != RW_CHAR) {
+        return true;
+    }
+    char c = (char)tolower((unsigned char)it->c);
+    f->ring[f->ri] = it->raw;
+    f->ri = (f->ri + 1) % (FIND_MAX + 1);
+    while (f->state > 0 && f->needle[f->state] != c) {
+        f->state = f->fail[f->state];
+    }
+    if (f->needle[f->state] == c) {
+        f->state++;
+    }
+    if (f->state == f->n) {
+        int s = f->ring[(f->ri - f->n + 2 * (FIND_MAX + 1)) % (FIND_MAX + 1)];
+        int e = it->raw + 1;
+        f->count++;
+        if (f->count == 1) {
+            f->first_s = s;
+            f->first_e = e;
+        }
+        f->last_s = s;
+        f->last_e = e;
+        if (s > f->cur && f->next_i == 0) {
+            f->next_s = s;
+            f->next_e = e;
+            f->next_i = f->count;
+        }
+        if (s < f->cur) {
+            f->prev_s = s;
+            f->prev_e = e;
+            f->prev_i = f->count;
+        }
+        if (s == f->cur) {
+            f->at_i = f->count;
+            f->at_s = e;
+        }
+        f->state = f->fail[f->state];
+    }
+    return true;
+}
+
+typedef struct {
+    int raw, y, h;
+    bool found;
+} ypos_t;
+
+static bool ypos_item(void *ctx, const rw_item_t *it)
+{
+    ypos_t *p = ctx;
+    if (it->kind == RW_CHAR && it->raw >= p->raw) {
+        p->y = it->y;
+        p->h = it->h;
+        p->found = true;
+        return false;
+    }
+    return true;
+}
+
+int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
+{
+    static find_t f;
+    ui_rich_t *rt = w->data;
+    if (count) {
+        *count = 0;
+    }
+    if (!rt) {
+        return 0;
+    }
+    int n = needle ? (int)strlen(needle) : 0;
+    if (n == 0 || n > FIND_MAX) {
+        rt->hl_start = rt->hl_end = 0;
+        return 0;
+    }
+    memset(&f, 0, sizeof(f));
+    for (int i = 0; i < n; i++) {
+        f.needle[i] = (char)tolower((unsigned char)needle[i]);
+    }
+    f.n = n;
+    f.fail[0] = f.fail[1] = 0; /* the KMP failure table */
+    for (int i = 1, j = 0; i < n; i++) {
+        while (j > 0 && f.needle[i] != f.needle[j]) {
+            j = f.fail[j];
+        }
+        if (f.needle[i] == f.needle[j]) {
+            j++;
+        }
+        f.fail[i + 1] = j;
+    }
+    f.cur = rt->hl_end > rt->hl_start ? rt->hl_start : -1;
+    rich_walk(rt, NO_WRAP, find_item, &f); /* unwrapped: no space lost at a wrap */
+    if (count) {
+        *count = f.count;
+    }
+    if (f.count == 0) {
+        rt->hl_start = rt->hl_end = 0;
+        return 0;
+    }
+    int s, e, idx;
+    if (dir > 0 && f.next_i) {
+        s = f.next_s, e = f.next_e, idx = f.next_i;
+    } else if (dir > 0) { /* past the last: round to the first */
+        s = f.first_s, e = f.first_e, idx = 1;
+    } else if (dir < 0 && f.prev_i) {
+        s = f.prev_s, e = f.prev_e, idx = f.prev_i;
+    } else if (dir < 0) {
+        s = f.last_s, e = f.last_e, idx = f.count;
+    } else if (f.at_i) { /* typing on: the match shown still matches */
+        s = f.cur, e = f.at_s, idx = f.at_i;
+    } else if (f.next_i) {
+        s = f.next_s, e = f.next_e, idx = f.next_i;
+    } else {
+        s = f.first_s, e = f.first_e, idx = 1;
+    }
+    rt->hl_start = (uint16_t)s;
+    rt->hl_end = (uint16_t)e;
+    /* into view: in the top two thirds */
+    ui_rect_t a = ui_rich_area(w);
+    ypos_t yp = {s, 0, 0, false};
+    rich_walk(rt, a.w, ypos_item, &yp);
+    if (yp.found && (yp.y < rt->top || yp.y + yp.h > rt->top + a.h * 2 / 3)) {
+        int top = yp.y - a.h / 3, mx = ui_rich_max_top(w);
+        rt->top = (int16_t)(top < 0 ? 0 : top > mx ? mx : top);
+    }
+    return idx;
+}

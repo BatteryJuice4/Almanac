@@ -548,8 +548,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    the Almanac's formulas, checked against NOAA's and 2026's eclipses; later also against
    PyEphem). **Cards and Tens done 2026-12-09** there too (Cards: Solitaire and Spider,
    numbered deals, undo, kept games, a game module per card game; Tens: our own number
-   puzzle, paths of digits adding up to ten). Item 9 is done; next is item 10's UI
-   elements.
+   puzzle, paths of digits adding up to ten). Item 9 is done.
+   **Item 10's first UI set, as three revisions (2026-12-09):** revision 22 done in the
+   simulator: styled text views (`PDA_CTL_TEXTVIEW`, light Markdown with links,
+   `ui/rich.c`), `pda_ctl_find` (views and fields) and the OS find bar `pda_find_bar`;
+   `sdk/examples/help.pda`, `tests/ui/textview.txt`. Next: revision 23 (QR code display
+   with our own encoder, the symbol picker), then 24 (zoomable image view, a PNG reader),
+   then the Rust SDK and Studio for all three.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

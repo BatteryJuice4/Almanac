@@ -2335,3 +2335,35 @@ The read-only summary API planned above, for Today and Power Log. Choices made:
   HAL call (measure first; untested on hardware).
 - Export rules for encryption are now tracked in `docs/licensing.md`.
 
+
+## 2026-12-09 — Styled text views and finding (pda.h revision 22)
+
+The first of item 10's UI sets, split into three added-only revisions so each is tested
+before the next: 22 styled text and finding, 23 QR codes and the symbol picker, 24 the
+zoomable image view. Choices made while building 22:
+- **Markup:** a small Markdown subset, as in Markdown for paragraphs (lines next to each
+  other join; a blank line starts the next): `#` / `##` headings, `-` / `*` bullets,
+  numbered lines, `>` quotes, `---` rules, `**bold**`, `[text](target)`, backslash
+  escapes. No italics or code spans: the fonts have no italic, and the Terminal font is too
+  small to read in running text. A first try made every line break a break on the screen;
+  long strings in an app's source then broke mid-sentence, so paragraphs join.
+- **One walk** (`ui/rich.c`) places every displayed character; drawing, link hits, finding
+  and "scroll this into view" are visitors of it, so they always agree. Nothing is cached
+  but the height (the text is walked again for each draw; a few KB is quick).
+- **Links** are only reported: the control event carries the link's number and
+  `pda_ctl_get_link` its target (Lua gets the target directly). The app decides what a
+  target means.
+- **Finding** searches the displayed text (not the markup: `**` and link targets are not
+  found), case ignored, up to 63 characters (KMP over the walk). It works on fields too
+  (the match becomes the selection). The find bar is the OS's: a modal strip at the bottom
+  of the app area, offering what was looked for last; Done or a tap above it closes it; a
+  text view's highlight goes with it, a field keeps its selection.
+- The text is copied onto the app heap (`pda_ctl_set_long_text`, up to 32,767 bytes); QR
+  codes (revision 23) will reuse the call. Static SRAM +1 KB (the walk's and the search's
+  state, kept off the stack; `__end__` 0x20054978).
+- **Not yet:** characters beyond ASCII. The fonts are ASCII only; accented letters and
+  symbols such as °, €, × need UTF-8 through the text code and new glyphs: a separate job
+  (the symbol picker in revision 23 covers ASCII's hard-to-write characters).
+- Tests: `tests/ui/textview.txt` (the Help Pages example and a field test app), 36 new
+  references. `tests/ui/crypto.txt` now shows "revision 21 or later" instead of the
+  number, so new revisions stop changing its picture (its two references changed).

@@ -31,7 +31,9 @@
  * apps' data (pda_agenda, pda_todos, pda_unread, pda_forecast, pda_power_history,
  * pda_power_source, pda_home_place); revision 21 (2026-12-09) cryptography
  * (pda_random_bytes, pda_sha256, pda_hmac_sha256, pda_pbkdf2_sha256, pda_aes_gcm_seal/open,
- * pda_wipe, PDA_E_AUTH).
+ * pda_wipe, PDA_E_AUTH); revision 22 (2026-12-09) styled text views and finding
+ * (PDA_CTL_TEXTVIEW, pda_ctl_set_long_text, pda_ctl_get_link, pda_ctl_find,
+ * pda_find_bar).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -71,7 +73,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 21
+#define PDA_API_REVISION 22
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -331,6 +333,21 @@ typedef enum {
                           it, with a scroll bar on its right (9 pixels). Value: how far
                           it is scrolled, in pixels; set it to scroll. The pen drags the
                           content too, and Up/Down scroll it a page */
+    /* Revision 22. */
+    PDA_CTL_TEXTVIEW = 24, /* styled text, wrapped and scrolled (pda_ctl_set_long_text):
+                              light Markdown: lines next to each other make one
+                              paragraph, a blank line starts the next; blocks start
+                              with a mark:
+                                # Heading   ## Heading   - item   * item   1. item
+                                > quote     ---   (a rule)
+                              (indented lines carry a list item on)
+                              and in a line **bold**, [link text](target), and \ before
+                              a character to show it as it is. A tap on a link: the
+                              control event, value = the link's number (1.. in the
+                              text's order; pda_ctl_get_link gives its target). Value:
+                              how far it is scrolled, in pixels; set it to scroll. The
+                              pen drags the text; Up/Down scroll it a page (after any
+                              pane). A scroll bar shows when the text is taller */
 } pda_ctl_kind_t;
 
 /* Controls at once, on every tab and in every pane. 32 before revision 12: an app that
@@ -491,6 +508,8 @@ enum {
     PDA_STYLE_SKETCH_SIGN = 1, /* a signature line along the bottom */
     /* Revision 11. Pane */
     PDA_STYLE_PANE_FRAME = 1, /* a frame around it */
+    /* Revision 22. Styled text view */
+    PDA_STYLE_TEXTVIEW_FRAME = 1, /* a frame around it */
     /* Revision 13. Label (a bit; a wrapped label that leaves text out now ends in "...") */
     PDA_STYLE_LABEL_MIDDLE = 0x40, /* one line too long: cut in the middle, "Start...end" */
     /* List (a bit; not with grid, outline or details) */
@@ -913,6 +932,31 @@ typedef struct {
 } pda_place_t;
 /* The home city (Settings > Date & Time). 1, or 0 when it has no position (UTC). */
 int pda_home_place(pda_place_t *out);
+
+/* ---- Styled text and finding (revision 22) --------------------------------------------- */
+
+#define PDA_LONG_TEXT_MAX 32767 /* bytes of a text view's text */
+
+/* A styled text view's text (PDA_CTL_TEXTVIEW), copied onto the app heap (up to
+ * PDA_LONG_TEXT_MAX bytes; NULL clears it); it goes back to its top. Draw it again
+ * after. PDA_E_NOMEM if the heap is full. */
+int pda_ctl_set_long_text(uint16_t id, const char *text);
+/* Link n's target (what is between the brackets after its text) into buf, NUL-ended
+ * (cut to cap - 1 bytes). Returns its length, or PDA_E_INVAL if there is no link n. */
+int pda_ctl_get_link(uint16_t id, int n, char *buf, int cap);
+/* Finds text (case ignored, up to 63 bytes) in a text view or a field (any field: a
+ * found field selects the text) and scrolls it into view, highlighted; draws it. dir 0:
+ * the match already shown if it still matches, else the next one; 1: the next (round to
+ * the first); -1: the one before. Returns its number (1..) and the number of matches in
+ * *count (may be NULL); 0 if none (an empty text takes the highlight away);
+ * PDA_E_INVAL if id is neither. */
+int pda_ctl_find(uint16_t id, const char *text, int dir, int *count);
+/* The system's find bar for a text view or field: a strip across the bottom of the app
+ * area (a field, the matches' count, previous / next, Done), open until Done or a tap
+ * above it; Return goes to the next match. It offers what was looked for last. Returns
+ * the number of the match shown when it closed (0: none); PDA_E_INVAL for another
+ * control. A text view's highlight goes with the bar; a field keeps the selection. */
+int pda_find_bar(uint16_t id);
 
 /* ---- Cryptography (revision 21) -------------------------------------------------------- */
 /*

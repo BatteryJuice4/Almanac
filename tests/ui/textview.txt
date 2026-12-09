@@ -1,0 +1,68 @@
+# themes: both
+# Styled text views and the find bar (pda.h revision 22), through the Help Pages SDK
+# example (sdk/examples/help.pda).
+settime 2026-12-09T09:00
+copydir sdk/examples/help.pda /sd/PDA/apps/help.pda
+usb connect
+usb eject
+wait 100
+app help
+wait 100
+check textview_home_$THEME
+down 60 134                     # hold "The silkscreen buttons": it shows pressed
+wait 20
+check textview_pressed_$THEME
+move 200 60                     # off the link: let go there and nothing happens
+up 200 60
+check textview_home_$THEME
+tap 60 134                      # follow it
+wait 50
+check textview_buttons_$THEME
+tap 20 228                      # Back
+wait 50
+tap 60 150                      # "Keeping the battery going": longer than the view
+wait 50
+check textview_battery_$THEME
+stroke 120 160 120 130 120 100  # drag the text up by 60
+check textview_dragged_$THEME
+key menu
+tap 40 26                       # Options > Find...
+wait 50
+type batt
+wait 50
+check textview_findbar_$THEME
+tap 189 226                     # the next match (down arrow)
+wait 50
+check textview_next_$THEME
+type \n                         # Return: next, round to the first
+wait 50
+check textview_third_$THEME
+tap 220 226                     # Done: the highlight goes
+wait 50
+check textview_done_$THEME
+# Finding in a field: pda.find (next, before, none) and the find bar.
+copydir tests/ui/textview/findtest.pda /sd/PDA/apps/findtest.pda
+usb connect
+usb eject
+wait 100
+app findtest
+wait 100
+tap 20 136                      # Next: the first "cat" (case ignored)
+tap 20 136                      # Next: the second
+wait 50
+check textview_field_next_$THEME
+tap 66 136                      # Prev: back to the first
+tap 66 136                      # Prev again: round to the last (scrolled into view)
+wait 50
+check textview_field_last_$THEME
+tap 156 136                     # None: no zebra
+wait 50
+check textview_field_none_$THEME
+tap 110 136                     # the find bar, offering "batt" from before
+wait 50
+type \b\b\b\bsun
+wait 50
+check textview_field_bar_$THEME
+tap 220 226                     # Done: the field keeps the selection
+wait 50
+check textview_field_closed_$THEME

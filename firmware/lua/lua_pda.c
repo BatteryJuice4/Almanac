@@ -390,6 +390,7 @@ static const struct {
     {"field", "combo", PDA_STYLE_FIELD_COMBO},
     {"sketch", "sign", PDA_STYLE_SKETCH_SIGN},
     {"pane", "frame", PDA_STYLE_PANE_FRAME},
+    {"textview", "frame", PDA_STYLE_TEXTVIEW_FRAME}, /* revision 22 */
     /* revision 13 */
     {"label", "middle", PDA_STYLE_LABEL_MIDDLE},
     {"list", "icons", PDA_STYLE_LIST_ICONS},
@@ -887,6 +888,58 @@ static int l_pane(lua_State *L)
     return simple(L, "pane", PDA_CTL_PANE, 232, 180);
 }
 
+/* Revision 22: pda.textview{id, x, y, w, h, text = "markup", style = "frame"}. */
+static int l_textview(lua_State *L)
+{
+    simple(L, "textview", PDA_CTL_TEXTVIEW, 232, 180);
+    int id = (int)lua_tointeger(L, -1);
+    int rc = pda_ctl_set_long_text((uint16_t)id, field_str(L, 1, "text", ""));
+    if (rc < 0) {
+        pda_ctl_remove((uint16_t)id);
+        forget(L, id);
+        return luaL_error(L, "textview: out of memory");
+    }
+    return 1;
+}
+
+/* pda.find(id, text, [dir]) -> number, count (nil if none) */
+static int l_find(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *t = luaL_checkstring(L, 2);
+    int dir = (int)luaL_optinteger(L, 3, 0);
+    int count = 0;
+    int r = pda_ctl_find((uint16_t)id, t, dir, &count);
+    if (r == PDA_E_INVAL) {
+        return luaL_argerror(L, 1, "not a text view or field");
+    }
+    if (r == 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, r);
+    }
+    lua_pushinteger(L, count);
+    return 2;
+}
+
+/* pda.find_bar(id) -> the match shown when it closed (nil: none) */
+static int l_find_bar(lua_State *L)
+{
+    int id = check_int(L, 1);
+    lua_rt_watchdog_pause();
+    int r = pda_find_bar((uint16_t)id);
+    lua_rt_watchdog_resume();
+    if (r == PDA_E_INVAL) {
+        return luaL_argerror(L, 1, "not a text view or field");
+    }
+    if (r <= 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, r);
+    }
+    return 1;
+}
+
 static int l_sketch(lua_State *L)
 {
     simple(L, "sketch", PDA_CTL_SKETCH, 224, 80);
@@ -1147,6 +1200,12 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
     } else if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs") ||
                !strcmp(k, "toolbar")) {
         lua_pushinteger(L, raw + 1);
+    } else if (!strcmp(k, "textview")) { /* a tapped link: its target */
+        char t[256];
+        if (pda_ctl_get_link((uint16_t)id, raw, t, sizeof(t)) < 0) {
+            t[0] = '\0';
+        }
+        lua_pushstring(L, t);
     } else if (!strcmp(k, "field")) {
         record(L, id);
         lua_getfield(L, -1, "buf");
@@ -1168,6 +1227,8 @@ static int l_get(lua_State *L)
     int v = pda_ctl_get_value((uint16_t)id);
     if (!strcmp(k, "month")) {
         push_date(L, id);
+    } else if (!strcmp(k, "textview")) {
+        lua_pushinteger(L, v); /* how far it is scrolled */
     } else if (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "table")) {
         if (v < 0) {
             lua_pushnil(L);
@@ -1249,6 +1310,10 @@ static int l_set(lua_State *L)
     } else if (!strcmp(k, "slider") || !strcmp(k, "progress") || !strcmp(k, "stepper") ||
                !strcmp(k, "scroll") || !strcmp(k, "pane")) {
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
+    } else if (!strcmp(k, "textview")) { /* a number scrolls, text replaces the text */
+        rc = lua_type(L, 2) == LUA_TNUMBER
+                 ? pda_ctl_set_value((uint16_t)id, check_int(L, 2))
+                 : pda_ctl_set_long_text((uint16_t)id, luaL_checkstring(L, 2));
     } else if (!strcmp(k, "gadget") || !strcmp(k, "image")) {
         rc = PDA_OK; /* nothing to set: just redraw */
     } else {
@@ -2372,6 +2437,9 @@ int luaopen_pda(lua_State *L)
         {"chart", l_chart},
         {"sketch", l_sketch},
         {"pane", l_pane},
+        {"textview", l_textview},
+        {"find", l_find},
+        {"find_bar", l_find_bar},
         {"toolbar", l_toolbar},
         {"swatch", l_swatch},
         {"bits", l_bits},

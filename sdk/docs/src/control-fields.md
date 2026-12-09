@@ -472,6 +472,25 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 22
+
+### Text view
+
+```lua
+pda.textview{id = 1, x = 0, y = 18, w = 240, h = 200, text = "# Title\nSome **bold** text.",
+             style = "frame"}
+```
+
+Size 232 × 180. `text`: the markup (up to 32,767 bytes, copied). The text sits 2 pixels in
+from the edges (3 with `"frame"`), less a 9-pixel scroll bar at the right when it is taller
+than the view. `control(id, target)` when a link is tapped (pressed and let go on the same
+link; it shows reversed while held). `pda.get` / `pda.set(id, number)` the scroll in pixels
+(kept from 0 to the text's height less the view's); `pda.set(id, "text")` new text, back at
+the top. Taps on the bar scroll 16 pixels at its arrows and a page (the view less 16) in its
+track; dragging the text moves it with the pen; Up and Down scroll the first pane, else the
+first text view, with more to show by a page. `pda.find(id, text, dir)` and
+`pda.find_bar(id)` find in it (and in fields), up to 63 characters, case ignored.
+
 ## Revision 13
 
 ### Revision 13 styles

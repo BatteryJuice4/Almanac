@@ -540,3 +540,23 @@ void pda_wipe(void *p, size_t len)
 {
     pda__api->wipe(p, len);
 }
+
+int pda_ctl_set_long_text(uint16_t id, const char *text)
+{
+    return pda__api->ctl_set_long_text(id, text);
+}
+
+int pda_ctl_get_link(uint16_t id, int n, char *buf, int cap)
+{
+    return pda__api->ctl_get_link(id, n, buf, cap);
+}
+
+int pda_ctl_find(uint16_t id, const char *text, int dir, int *count)
+{
+    return pda__api->ctl_find(id, text, dir, count);
+}
+
+int pda_find_bar(uint16_t id)
+{
+    return pda__api->find_bar(id);
+}
