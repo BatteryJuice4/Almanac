@@ -543,7 +543,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Password Keeper done 2026-12-09** as **Passwords** in `../Almanac-Apps` (Lua; vault
    format in its `main.lua`, `tools/vault.py` opens it on a PC); writing it found that
    `pda.clear_controls()` dropped the app's menus (fixed, `tests/ui/clearmenu.txt`).
-   Next: Journal, then Flashcards, Sky, Cards, the number puzzle.
+   **Journal, Flashcards and Sky done 2026-12-09** there too (Journal: Markdown pages
+   by date; Flashcards: Leitner boxes, Anki's plain-text decks; Sky: sun and moon from
+   the Almanac's formulas, checked against NOAA's and 2026's eclipses). Next: Cards
+   (Solitaire, Spider Solitaire), then the number puzzle.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
