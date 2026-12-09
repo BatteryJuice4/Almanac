@@ -23,16 +23,18 @@ The board has five wake lines:
 | Slot | Line | Pin | Level |
 |---|---|---|---|
 | 0 | Touch PENIRQ | GP38 | low |
-| 1 | Keypad INT (also USB VBUS, Qi, charger via the TCA8418) | GP39 | low |
+| 1 | Keypad INT (also USB VBUS, Qi, charger via the TCA8418, and the NFC IRQ) | GP39 | low |
 | 2 | RTC INT (alarm) | GP44 | low |
-| 3 | NFC IRQ while "Wake on NFC tap" is armed, else module INT | GP7 / GP2 | high / low |
+| 3 | Module INT | GP2 | low |
 | timer | AON timer alarm (no slot) | | |
 
-With Wake on NFC tap on **and** a module plugged in, the module can't wake the device
-(logged). **Proposed fix (needs the user's OK, a hardware change):** an N-MOSFET (2N7002,
-a JLCPCB basic part, ~$0.01) driven by the NFC IRQ pulls the keypad INT line low
-(open drain, sharing its pull-up). GP7 stays connected so the firmware can still read it.
-Then slot 3 is always the module INT, on Rev 0 and Rev 1 alike.
+**The NFC IRQ** (GP7, active high, push-pull) has no slot of its own: it drives an
+N-MOSFET (**2N7002**, a JLCPCB basic part, ~$0.01; user, 2026-12-08) that pulls the
+keypad INT line low (open drain, sharing its pull-up). GP7 stays connected so the
+firmware reads which chip it was. Same on Rev 0 and Rev 1 (Rev 1's diode-ORed button
+wake line takes this place). Schematic note: the 2N7002's gate is driven from the NFC
+chip's domain, which is powered off unless in use or armed; add a 100 kΩ gate pull-down
+so it stays off.
 
 A line already at its waking level when turning off would wake at once, so
 `hal_power_off()` stays on instead (returns false) and the OS reopens the app.

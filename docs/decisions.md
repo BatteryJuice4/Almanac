@@ -2168,4 +2168,15 @@ them, runs without the screen and turns off again; `hal_power_wake_cause()`;
 `board/power_off_pico.c` turns off into Pstate with the resume record in
 `__persistent_data`, four powman GPIO slots plus the AON timer. Five wake lines for four
 slots: slot 3 is the NFC IRQ while Wake on NFC tap is armed, otherwise the module INT.
-Proposed (asked, not yet decided): a 2N7002 from the NFC IRQ onto the keypad INT line.
+**Decided by the user 2026-12-08:** a 2N7002 from the NFC IRQ pulls the keypad INT line,
+so slot 3 is always the module INT (pins.h, `docs/power.md`).
+
+## 2026-12-08 — Rev 1 PSRAM: 16 MB
+
+User: plan on 16 MB of PSRAM for Rev 1 (Rev 0 stays at the Pico Plus 2 W's 8 MB). First
+choice: ISSI **IS66WVS16M8** (16 MB QSPI/QPI, same 8 pins as the APS6404L, two 64 Mbit
+dies). **The part may change** if it becomes unavailable or a better one appears (user):
+the firmware must keep finding the size at boot and keep working with 8 MB, and the
+choice is re-checked at the Rev 1 schematic. Before then: its datasheet (QPI commands,
+page/tCEM limits, die boundary), the SDK's PSRAM ID check, stock and price in the parts
+list. Flash stays at 16 MB (the RP2350's limit) and SRAM is fixed at 520 KB.

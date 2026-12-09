@@ -6,12 +6,10 @@
  * OS's resume record (alarms, the app, background jobs) waits in __persistent_data.
  *
  * Wake sources. powman has four GPIO power-up slots (RP2350 datasheet, POWMAN PWRUP0-3)
- * and one timer alarm; the board has five wake lines:
- *   PENIRQ (GP38, low), keypad INT (GP39, low; also USB VBUS, Qi and the charger through
- *   the TCA8418's queue), RTC INT (GP44, low), module INT (GP2, low), NFC IRQ (GP7, high).
- * Slots 0-2 are always touch, keypad and RTC. Slot 3 is the NFC IRQ while "Wake on NFC
- * tap" is armed, otherwise the module INT: with both wanted, a module can't wake the
- * device (logged). The hardware fix proposed in docs/power.md frees the slot. Timed wakes
+ * and one timer alarm: PENIRQ (GP38, low), keypad INT (GP39, low; also USB VBUS, Qi and
+ * the charger through the TCA8418's queue, and the NFC IRQ through a 2N7002 pulling the
+ * same line: user, 2026-12-08), RTC INT (GP44, low), module INT (GP2, low). GP7 still
+ * reads the NFC IRQ itself. Timed wakes
  * use both the RTC alarm (accurate, whole minutes, rounded up) and the AON timer alarm
  * (no slot needed; runs from the low-power oscillator, so it may wake early or late: an
  * early wake just goes back off, and the RTC covers a late one).
@@ -96,19 +94,12 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
         {PIN_TOUCH_PENIRQ, false, dev_present("touch")},
         {PIN_KEYPAD_INT, false, dev_present("keypad")},
         {PIN_RTC_INT, false, dev_present("RTC") && wake_rtc >= 0},
-        {-1, false, false}, /* slot 3: NFC or the module, below */
+        {PIN_EXP_INT, false, hal_exp_present()},
     };
-    bool nfc = nfc_pico_sleep_prepare(); /* armed: the chip's wake-up mode is running */
-    if (nfc) {
-        lines[3].pin = PIN_NFC_IRQ;
-        lines[3].high = true;
-        lines[3].want = true;
-        if (hal_exp_present()) {
-            LOG_W(TAG, "Wake on NFC tap takes the module's wake slot (docs/power.md)");
-        }
-    } else if (hal_exp_present()) {
-        lines[3].pin = PIN_EXP_INT;
-        lines[3].want = true;
+    /* Armed: the chip's wake-up mode runs, and its IRQ wakes through keypad INT. */
+    if (nfc_pico_sleep_prepare() && line_active(PIN_NFC_IRQ, true)) {
+        LOG_I(TAG, "NFC IRQ is active; staying on");
+        return false;
     }
     for (int i = 0; i < 4; i++) {
         if (!lines[i].want) {

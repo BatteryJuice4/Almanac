@@ -35,7 +35,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 |---|---|---|
 | MCU | Rev 0: Pimoroni Pico Plus 2 W module (RP2350B + 16 MB flash + 8 MB PSRAM + RM2). Rev 1: RP2350B | Dual Cortex-M33 @ 150 MHz, 520 KB SRAM |
 | Flash | W25Q128JV, 16 MB QSPI | Firmware, built-in apps, Lua apps, data |
-| PSRAM | APS6404L, 8 MB QSPI | Screen buffers, Lua heap, app loading |
+| PSRAM | APS6404L, 8 MB QSPI (Rev 0). **Rev 1: 16 MB**, ISSI IS66WVS16M8 for now; the part may change if it becomes unavailable (user, 2026-12-08) | Screen buffers, Lua heap, app loading. Firmware reads the size at boot and must still work with 8 MB |
 | Wi-Fi/BT | Raspberry Pi RM2 (CYW43439) | Power-gated; off unless an app needs it |
 | Display | **Sharp LS044Q7DH01** 4.4", 320×240, black-and-white memory LCD (reflective) (since 2026-11-24; was the JDI LPM027M128C 2.7" color, too small to read) | Used **portrait: 240×320**, ~0.28 mm pixels. 5 V supply (TI TPS61099 boost, 2026-11-26), 3 V logic, SPI 1–2 MHz, EXTCOMIN from the RTC. Firmware supports other panels too (`docs/display.md`) |
 | Brightness wheel | Side-mount thumbwheel potentiometer (10k–100k) into an ADC pin | Powered from a GPIO only while sampling (0 µA asleep). Firmware maps it to backlight PWM, and to contrast if the panel supports it |
@@ -657,7 +657,7 @@ the always-on timer, retained-RAM check, wake time < 100 ms.
 AON timer; `hal_power_wake_cause`), and **background wakes** (`os/bgwake.c`: Mail's timed
 checks and weather alerts by the RTC, the OS waking without the screen to run them;
 `tests/ui/bgwake.txt`). Five wake lines for four slots: a 2N7002 from NFC IRQ onto keypad
-INT proposed, waiting for the user.
+INT decided by the user 2026-12-08, so slot 3 is always the module INT.
 - [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.
 - [ ] Power gating for SD, IR, RM2, expansion.
 - [ ] Measure and log sleep current.

@@ -78,7 +78,8 @@
 #define PIN_NFC_MOSI 11 /* PROVISIONAL: spi1 TX */
 #define PIN_NFC_MISO 12 /* PROVISIONAL: spi1 RX (pulled down: reads 0 with no chip) */
 #define PIN_NFC_CS   13 /* PROVISIONAL: BSS, driven as a GPIO, active low */
-#define PIN_NFC_IRQ  7  /* PROVISIONAL: chip IRQ, active high, push-pull; a wake pin (Phase 2) */
+#define PIN_NFC_IRQ  7  /* PROVISIONAL: chip IRQ, active high, push-pull; also drives a 2N7002
+                         * pulling PIN_KEYPAD_INT low, which wakes (docs/power.md) */
 #define PIN_NFC_PWR  8  /* PROVISIONAL: load switch enable, high = chip powered */
 #define PIN_NFC_INST 1  /* spi1 */
 
