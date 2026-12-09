@@ -44,7 +44,9 @@ static void usage(const char *argv0)
         "  --clean-data          empty the storage root first (fresh device)\n"
         "  --no-sd               start with no microSD card inserted\n"
         "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
-        "  --lua-heap KB         Lua app arena (default 2048 as on the device; max 2048)\n"
+        "  --lua-heap KB         Lua app arena (default: as --psram's board; max 3072)\n"
+        "  --psram 8|16          PSRAM areas of the 8 MB test board or the 16 MB Rev 1\n"
+        "                        (default 16, or $PDA_SIM_PSRAM; hal/psram_sizes.h)\n"
         "  --power-log FILE      log every simulated sleep/wake to FILE\n"
         "  -v, --verbose         debug logging\n",
         argv0, PDA_SIM_REF_DIR);
@@ -71,6 +73,7 @@ int main(int argc, char **argv)
         {"no-sd", no_argument, 0, 'S'},
         {"sd-image", required_argument, 0, 'I'},
         {"lua-heap", required_argument, 0, 'L'},
+        {"psram", required_argument, 0, 'M'},
         {"verbose", no_argument, 0, 'v'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0},
@@ -84,6 +87,8 @@ int main(int argc, char **argv)
     g_sim.data_dir = "sim-data";
 
     int c;
+    const char *ps = getenv("PDA_SIM_PSRAM");
+    g_sim.psram_mb = ps && atoi(ps) == 8 ? 8 : 16;
     while ((c = getopt_long(argc, argv, "vh", opts, NULL)) != -1) {
         switch (c) {
         case 'H':
@@ -150,6 +155,9 @@ int main(int argc, char **argv)
             break;
         case 'L':
             g_sim.lua_heap_kb = (unsigned)atoi(optarg);
+            break;
+        case 'M':
+            g_sim.psram_mb = atoi(optarg) == 8 ? 8 : 16;
             break;
         case 'v':
             g_sim.verbose = true;

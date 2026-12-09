@@ -27,7 +27,8 @@ typedef struct {
                              (default "launcher") */
     bool color;           /* start in color mode (not saved) */
     bool clean;           /* empty data_dir first: a fresh device */
-    unsigned lua_heap_kb; /* Lua arena, default 2048 (as on the device) */
+    unsigned lua_heap_kb; /* Lua arena, 0 = as the board's (psram_mb) */
+    int psram_mb;         /* 8 or 16 (default, Rev 1): the board's PSRAM areas */
 } simlib_options_t;
 
 typedef struct simlib_stop simlib_stop_t;

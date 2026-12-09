@@ -15,6 +15,7 @@
 
 #include "board.h"
 #include "hal.h"
+#include "psram_sizes.h"
 #include "ui/fb.h"
 
 #include "hardware/psram.h"
@@ -59,11 +60,11 @@ void hal_delay_us(unsigned us)
  * if a buffer is usable, so a dead chip gives size 0 instead of a fault.
  * UNTESTED ON HARDWARE.
  */
-#define APP_HEAP_BYTES (2u * 1024u * 1024u)
-#define LUA_HEAP_BYTES (2u * 1024u * 1024u)
+#define APP_HEAP_BYTES PSRAM_APP_HEAP_BYTES /* hal/psram_sizes.h: by PDA_PSRAM_MB */
+#define LUA_HEAP_BYTES PSRAM_LUA_HEAP_BYTES
 #define UI_SAVE_BYTES  (UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2u)
-#define PKG_AREA_BYTES (1024u * 1024u)
-#define IDX_AREA_BYTES (2u * 1024u * 1024u)
+#define PKG_AREA_BYTES PSRAM_PKG_AREA_BYTES
+#define IDX_AREA_BYTES PSRAM_IDX_AREA_BYTES
 
 /* True if all of [p, p + n) is in PSRAM that answered at boot. */
 static bool psram_ok(const void *p, size_t n)

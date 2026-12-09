@@ -12,6 +12,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "psram_sizes.h"
 #include <unistd.h>
 #include <string.h>
 #include <time.h>
@@ -202,8 +203,8 @@ static int64_t host_utc_seconds(void)
 
 void *hal_app_heap(size_t *size)
 {
-    static uint64_t heap[2u * 1024u * 1024u / 8u]; /* the device's 2 MB of PSRAM */
-    *size = sizeof(heap);
+    static uint64_t heap[PSRAM16_APP_HEAP / 8u]; /* --psram: hal/psram_sizes.h */
+    *size = g_sim.psram_mb == 8 ? PSRAM8_APP_HEAP : sizeof(heap);
     return heap;
 }
 
@@ -265,23 +266,24 @@ void *hal_ui_save_area(size_t *size)
 
 void *hal_pkg_area(size_t *size)
 {
-    static uint64_t area[1024u * 1024u / 8u]; /* 1 MB, as on the board */
-    *size = sizeof(area);
+    static uint64_t area[PSRAM16_PKG_AREA / 8u];
+    *size = g_sim.psram_mb == 8 ? PSRAM8_PKG_AREA : sizeof(area);
     return area;
 }
 
 void *hal_index_cache(size_t *size)
 {
-    static uint64_t area[2u * 1024u * 1024u / 8u]; /* 2 MB, as on the board */
-    *size = sizeof(area);
+    static uint64_t area[PSRAM16_IDX_AREA / 8u];
+    *size = g_sim.psram_mb == 8 ? PSRAM8_IDX_AREA : sizeof(area);
     return area;
 }
 
 void *hal_lua_arena(size_t *size)
 {
-    /* 2 MB like the final board's PSRAM arena; --lua-heap tries smaller boards. */
-    static uint64_t arena[2u * 1024u * 1024u / 8u];
-    size_t kb = g_sim.lua_heap_kb ? g_sim.lua_heap_kb : 2048u;
+    /* As the board's PSRAM arena (--psram); --lua-heap tries other sizes. */
+    static uint64_t arena[PSRAM16_LUA_HEAP / 8u];
+    size_t kb = g_sim.lua_heap_kb ? g_sim.lua_heap_kb
+                                  : (g_sim.psram_mb == 8 ? PSRAM8_LUA_HEAP : PSRAM16_LUA_HEAP) / 1024u;
     *size = kb * 1024u < sizeof(arena) ? kb * 1024u : sizeof(arena);
     return arena;
 }

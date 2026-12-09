@@ -51,7 +51,8 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--clean-data` | Empty the storage root first (a fresh device). ctest uses this, with one folder per test. |
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
-| `--lua-heap KB` | Lua app heap size (default 2048, as on the device) |
+| `--lua-heap KB` | Lua app heap size (default: the `--psram` board's, 1024 or 3072) |
+| `--psram 8\|16` | the PSRAM areas of the 8 MB test board or the 16 MB Rev 1 (default 16, or `$PDA_SIM_PSRAM`; `firmware/hal/psram_sizes.h`) |
 | `--power-log FILE` | Log every simulated idle wait and turning off as `<ms> sleep\|wake\|off\|on <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 

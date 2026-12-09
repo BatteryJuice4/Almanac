@@ -218,7 +218,8 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     g_sim_log_hook = log_hook;
     g_sim.headless = false;
     g_sim.data_dir = opt->data_dir;
-    g_sim.lua_heap_kb = opt->lua_heap_kb ? opt->lua_heap_kb : 2048;
+    g_sim.lua_heap_kb = opt->lua_heap_kb;
+    g_sim.psram_mb = opt->psram_mb == 8 ? 8 : 16;
     g_sim.off = false;
     clock_gettime(CLOCK_MONOTONIC, &s_start);
     /* Input queued before this call is kept (a quit sent while the thread starts must

@@ -2180,3 +2180,25 @@ the firmware must keep finding the size at boot and keep working with 8 MB, and 
 choice is re-checked at the Rev 1 schematic. Before then: its datasheet (QPI commands,
 page/tCEM limits, die boundary), the SDK's PSRAM ID check, stock and price in the parts
 list. Flash stays at 16 MB (the RP2350's limit) and SRAM is fixed at 520 KB.
+
+## 2026-12-08 — PSRAM size profiles; built-in apps stay built in
+
+User: smaller areas on the 8 MB build so features keep fitting the Pico Plus 2 W, as
+large or larger on 16 MB. `firmware/hal/psram_sizes.h`, `-DPDA_PSRAM_MB=8|16`
+(`pico_override_psram_size` for 16), simulator `--psram`:
+
+| Area | Before | 8 MB build | 16 MB build |
+|---|---|---|---|
+| App heap | 2 MB | 1.5 MB | 4 MB |
+| Lua arena | 2 MB | 1 MB | 3 MB |
+| Date Book/Address index cache | 2 MB | 1 MB | 2 MB |
+| Installed-app list | 1 MB | 256 KB (~690 apps) | 1 MB |
+| PSRAM used / free | 7.95 / 0.05 MB | 4.7 / 3.3 MB | 10.9 / 5.1 MB |
+
+Also asked: which built-in apps could move to the card to free PSRAM. None should, for
+PSRAM: built-in apps' code runs from flash (2.0 MB of 16 MB used) and they take PSRAM
+only while open, from the app heap; an app on the card has its code loaded into PSRAM
+(Lua arena or app heap), so moving it would cost PSRAM, not free it. The only fixed PSRAM
+belonging to apps is for background services: Mail 256 KB, weather alerts 128 KB, NFC
+16 KB, IrDA 8 KB, texts 8 KB. Card apps stay a choice for updates and choice (Planned
+item 3), not for memory.

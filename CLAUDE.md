@@ -198,7 +198,7 @@ ctest --test-dir build-sim --output-on-failure
 
 # Firmware (prints arm-none-eabi-size after every build)
 # Default board: Pimoroni Pico Plus 2 W (pimoroni_pico_plus2_w_rp2350). PSRAM is required.
-cmake -S firmware -B build -G Ninja && cmake --build build
+cmake -S firmware -B build -G Ninja && cmake --build build   # -DPDA_PSRAM_MB=16 for Rev 1
 tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial console on /dev/ttyACM0
 ```
 
@@ -522,9 +522,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
-The plain Pico 2 W is dropped. Memory: ~220 KB of static SRAM free; PSRAM holds the
-2 MB app heap, the 2 MB Lua arena, the 1 MB installed-app list, the save area and the USB
-MSC buffer (~5 of 8 MB). No set number of installed apps (user, 2026-11-24).
+The plain Pico 2 W is dropped. Memory: ~220 KB of static SRAM free. **PSRAM size
+profiles** (user, 2026-12-08; `firmware/hal/psram_sizes.h`): `-DPDA_PSRAM_MB=8` (default:
+the Pico Plus 2 W and Rev 0; app heap 1.5 MB, Lua arena 1 MB, index cache 1 MB, app list
+256 KB; 4.7 MB used, ~3.3 MB free for new features) or `16` (Rev 1; 4 MB / 3 MB / 2 MB /
+1 MB; 10.9 MB used). The simulator's `--psram 8|16` (default 16, or `$PDA_SIM_PSRAM`);
+the tests pass with both. New big buffers: keep the 8 MB build fitting. No set number of
+installed apps (user, 2026-11-24).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 
 **Planned (agreed with the user 2026-11-22, updated 2026-11-24):**

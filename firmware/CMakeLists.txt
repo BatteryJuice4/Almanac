@@ -159,6 +159,17 @@ if(NOT PICO_PSRAM_SIZE_BYTES)
                         "(use pimoroni_pico_plus2_w_rp2350, the default)")
 endif()
 target_compile_definitions(pda PRIVATE PICO_AUTO_DETECT_PSRAM_SIZE=1)
+# How much PSRAM the build lays out (hal/psram_sizes.h; user, 2026-12-08): 8 for the
+# Pico Plus 2 W and Rev 0, 16 for Rev 1. A 16 MB build on an 8 MB chip finds the areas
+# past 8 MB missing at boot and goes without them (hal_pico.c psram_ok).
+set(PDA_PSRAM_MB 8 CACHE STRING "PSRAM the build lays out: 8 or 16 (MB)")
+set_property(CACHE PDA_PSRAM_MB PROPERTY STRINGS 8 16)
+if(PDA_PSRAM_MB EQUAL 16)
+    pico_override_psram_size(pda 16777216)
+elseif(NOT PDA_PSRAM_MB EQUAL 8)
+    message(FATAL_ERROR "PDA_PSRAM_MB must be 8 or 16")
+endif()
+target_compile_definitions(pda PRIVATE PDA_PSRAM_MB=${PDA_PSRAM_MB})
 target_link_libraries(pda PRIVATE hardware_psram)
 # Only the MSC class driver puts its endpoint buffer in PSRAM (tusb_config.h); the
 # console's buffers stay in SRAM so the serial port works even if PSRAM fails.
