@@ -472,6 +472,53 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 26
+
+### Duration selector
+
+```lua
+pda.duration{id = 1, x = 84, y = 70, w = 100, h = 16, secs = 1500, style = "seconds"}
+```
+
+`secs`: the length shown, 0 to 359999 (default 0); without `"seconds"` it is rounded
+down to whole minutes. Shown as its non-zero parts, `"1 h 30 min"`, `"2 min 30 s"`, or
+`"0 min"` / `"0 s"`. A tap opens the picker titled "Choose a Length"; OK sets the value
+and calls `control(id, seconds)`, Cancel does nothing. `pda.get`/`pda.set`: seconds.
+Default size 90 x 16.
+
+### Countdown
+
+```lua
+pda.countdown{id = 2, x = 4, y = 92, w = 232, h = 48, secs = 300, style = "digits",
+              align = "center", font = "bold", run = false}
+```
+
+`secs`: its time (default 0). `style`: `"up"` (counts up, a stopwatch), `"digits"`
+(seven-segment digits as tall as the control), or both. `align`: `"left"` (default),
+`"center"`, `"right"`. `font`: as a label's, for the text style. `run`: start at once.
+Text `m:ss` below an hour, `h:mm:ss` from one; it stops at 359999. `pda.get`: the
+seconds now; `pda.set(id, secs)` sets them (a running one keeps running from there);
+`pda.run(id, on)` starts or stops it (a countdown at 0 does not start); `pda.running(id)`.
+A countdown reaching 0 stops and calls `control(id, 0)`; nothing else calls `control`.
+It is redrawn each second while it runs and the app is open; time passed while the app
+was closed or the device off is not counted as an event, but the time shown is right
+again by the clock. Default size 90 x the standard font's height.
+
+### Week strip (month, `"week"`)
+
+Height 46 or more. The bold heading gives the week's dates ("6 - 12 Dec 2026"), with `<`
+and `>`; each day a column with its letter in the small font and its number; the chosen
+day is drawn chosen, today framed, marked days bold with a bar under them. `<` / `>`
+move the date a week, clear the marks and call `control(id, 0)` (the month's `moved`
+field is set). A tap on a day chooses it and calls `control(id, day)`, even in the next
+or last month. Marks: `pda.checked(id, 1..7, on)`, 1 = Sunday of the week shown.
+
+### Duration dialog
+
+`pda.prompt_duration(title, secs, seconds)`: title (default "Choose a Length"), the
+seconds shown first, `true` for a seconds wheel. Returns the seconds, or `nil` for
+Cancel.
+
 ## Revision 25
 
 ### Table column titles

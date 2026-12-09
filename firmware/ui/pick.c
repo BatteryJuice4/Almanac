@@ -460,3 +460,145 @@ bool ui_pick_time_one(const char *title, int *t, bool allow_none)
     int end = *t < 0 ? -1 : *t;
     return pick_time(title, t, &end, true, allow_none);
 }
+
+/* ---- Duration (pda.h revision 26) ------------------------------------------------------ */
+
+enum {
+    ID_U_TOTAL = 1,
+    ID_U_H_L,
+    ID_U_M_L,
+    ID_U_S_L,
+    ID_U_H,
+    ID_U_M,
+    ID_U_S,
+    ID_U_QUICK0, /* ..ID_U_QUICK0 + 7 */
+    ID_U_OK = ID_U_QUICK0 + 8,
+    ID_U_CANCEL,
+};
+
+#define DUR_MAX (99 * 3600 + 59 * 60 + 59)
+
+static const char *const s_quick_text[8] = {"1 min",  "5 min",  "10 min", "15 min",
+                                            "30 min", "45 min", "1 h",    "2 h"};
+static const int16_t s_quick_min[8] = {1, 5, 10, 15, 30, 45, 60, 120};
+static ui_range_t s_dur_h = {0, 0, 99, 1}, s_dur_m = {0, 0, 59, 1}, s_dur_s = {0, 0, 59, 1};
+static char s_total_text[24];
+static bool s_dur_seconds, s_dur_done;
+
+#define QUICK(i)                                                                                  \
+    {ID_U_QUICK0 + (i),                                                                           \
+     UI_BUTTON,                                                                                   \
+     0,                                                                                           \
+     {(int16_t)(6 + ((i) % 4) * 58), (int16_t)(152 + ((i) / 4) * 24), 54, 18},                    \
+     s_quick_text[i],                                                                             \
+     NULL,                                                                                        \
+     0,                                                                                           \
+     NULL,                                                                                        \
+     UI_A_HCENTER}
+
+static ui_widget_t s_dur_w[] = {
+    {ID_U_TOTAL, UI_LABEL, UI_F_CENTER, {4, 20, 232, 20}, s_total_text, &ui_font_large, 0, NULL,
+     UI_A_HCENTER},
+    {ID_U_H_L, UI_LABEL, UI_F_CENTER, {24, 48, 56, 11}, "Hours", &ui_font_small, 0, NULL,
+     UI_A_HCENTER},
+    {ID_U_M_L, UI_LABEL, UI_F_CENTER, {92, 48, 56, 11}, "Minutes", &ui_font_small, 0, NULL,
+     UI_A_HCENTER},
+    {ID_U_S_L, UI_LABEL, UI_F_CENTER, {160, 48, 56, 11}, "Seconds", &ui_font_small, 0, NULL,
+     UI_A_HCENTER},
+    {ID_U_H, UI_STEPPER, 0, {24, 62, 56, 80}, NULL, &ui_font_bold, 0, &s_dur_h, UI_A_HCENTER,
+     UI_S_STEPPER_WHEEL},
+    {ID_U_M, UI_STEPPER, 0, {92, 62, 56, 80}, NULL, &ui_font_bold, 0, &s_dur_m, UI_A_HCENTER,
+     UI_S_STEPPER_WHEEL},
+    {ID_U_S, UI_STEPPER, 0, {160, 62, 56, 80}, NULL, &ui_font_bold, 0, &s_dur_s, UI_A_HCENTER,
+     UI_S_STEPPER_WHEEL},
+    QUICK(0), QUICK(1), QUICK(2), QUICK(3), QUICK(4), QUICK(5), QUICK(6), QUICK(7),
+    {ID_U_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_U_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+};
+#undef QUICK
+
+static ui_form_t s_dur_form = {
+    .widgets = s_dur_w,
+    .count = (int)(sizeof(s_dur_w) / sizeof(s_dur_w[0])),
+};
+
+void ui_duration_text(int32_t secs, bool with_seconds, char *out, int cap)
+{
+    secs = secs < 0 ? 0 : secs;
+    int part[3] = {(int)(secs / 3600), (int)(secs / 60 % 60), with_seconds ? (int)(secs % 60) : 0};
+    static const char *const unit[3] = {"h", "min", "s"};
+    int n = 0;
+    out[0] = '\0';
+    for (int i = 0; i < 3; i++) { /* the parts that are not 0 */
+        if (part[i] && n < cap) {
+            n += snprintf(out + n, (size_t)(cap - n), "%s%d %s", n ? " " : "", part[i], unit[i]);
+        }
+    }
+    if (n == 0) {
+        snprintf(out, (size_t)cap, with_seconds ? "0 s" : "0 min");
+    }
+}
+
+static int32_t dur_value(void)
+{
+    return (int32_t)s_dur_h.value * 3600 + s_dur_m.value * 60 + (s_dur_seconds ? s_dur_s.value : 0);
+}
+
+static void dur_total(bool draw)
+{
+    ui_duration_text(dur_value(), s_dur_seconds, s_total_text, sizeof(s_total_text));
+    if (draw) {
+        ui_form_draw_widget(&s_dur_form, ID_U_TOTAL);
+    }
+}
+
+static void dur_set(int32_t secs, bool draw)
+{
+    secs = secs < 0 ? 0 : secs > DUR_MAX ? DUR_MAX : secs;
+    s_dur_h.value = (int16_t)(secs / 3600);
+    s_dur_m.value = (int16_t)(secs / 60 % 60);
+    s_dur_s.value = (int16_t)(secs % 60);
+    dur_total(draw);
+    if (draw) {
+        ui_form_draw_widget(&s_dur_form, ID_U_H);
+        ui_form_draw_widget(&s_dur_form, ID_U_M);
+        ui_form_draw_widget(&s_dur_form, ID_U_S);
+    }
+}
+
+static bool dur_handle(const evt_t *e)
+{
+    if (e->type == EVT_SCL_CHANGED) {
+        dur_total(true);
+    } else if (e->type == EVT_CTL_SELECT) {
+        if (e->ctl.id >= ID_U_QUICK0 && e->ctl.id < ID_U_QUICK0 + 8) {
+            dur_set((int32_t)s_quick_min[e->ctl.id - ID_U_QUICK0] * 60, true);
+        } else if (e->ctl.id == ID_U_OK) {
+            s_dur_done = true;
+            return false;
+        } else if (e->ctl.id == ID_U_CANCEL) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ui_pick_duration(const char *title, int32_t *secs, bool with_seconds)
+{
+    s_dur_seconds = with_seconds;
+    s_dur_done = false;
+    /* Without seconds: the hours and minutes, centred. */
+    s_dur_w[ID_U_S_L - 1].flags = (uint8_t)(UI_F_CENTER | (with_seconds ? 0 : UI_F_HIDDEN));
+    s_dur_w[ID_U_S - 1].flags = with_seconds ? 0 : UI_F_HIDDEN;
+    int hx = with_seconds ? 24 : 50, mx = with_seconds ? 92 : 134;
+    s_dur_w[ID_U_H_L - 1].r.x = s_dur_w[ID_U_H - 1].r.x = (int16_t)hx;
+    s_dur_w[ID_U_M_L - 1].r.x = s_dur_w[ID_U_M - 1].r.x = (int16_t)mx;
+    s_dur_form.title = title;
+    dur_set(*secs, false);
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
+    run_modal(&s_dur_form, dur_handle, saved);
+    if (s_dur_done) {
+        *secs = dur_value();
+    }
+    return s_dur_done;
+}

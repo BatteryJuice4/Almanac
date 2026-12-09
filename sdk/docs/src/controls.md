@@ -379,6 +379,39 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## Durations, countdowns and week strips (revision 26)
+
+<div class="shots">
+<figure><img class="shot" src="img/timers-running.png" alt="A week strip from 6 to 12 December 2026 with Monday and Tuesday in bold and Wednesday 9 chosen; Work for: 5 min in a dotted frame; 4:57 in large seven-segment digits; buttons Pause, Reset and Choose...; This session: 0:03"><figcaption>A countdown running</figcaption></figure>
+<figure><img class="shot" src="img/timers-picker.png" alt="The duration picker titled Choose a Length: 25 min at the top, wheels for Hours and Minutes, eight quick buttons from 1 min to 2 h, OK and Cancel"><figcaption>The duration picker</figcaption></figure>
+<figure><img class="shot" src="img/timers-done.png" alt="The countdown at 0:00, Wednesday 9 now in bold in the week strip, This session: 1:00, and the words Time's up: a session done"><figcaption>Time's up</figcaption></figure>
+</div>
+
+The **Timers** example (`sdk/examples/timers.pda`) is a small focus timer. A **week
+strip** is a month calendar showing one week; the app marks the days a session finished:
+
+```lua
+{{#include ../../examples/timers.pda/main.lua:week}}
+```
+
+```lua
+{{#include ../../examples/timers.pda/main.lua:marks}}
+```
+
+A **duration selector** shows a length of time and opens the duration picker when
+tapped. A **countdown** counts down by itself (or up, with `style = "up"`), redrawing
+each second, and calls `control(id, 0)` when it reaches 0:
+
+```lua
+{{#include ../../examples/timers.pda/main.lua:countdown}}
+```
+
+The same picker is a dialog too:
+
+```lua
+{{#include ../../examples/timers.pda/main.lua:prompt}}
+```
+
 ## Sorting, choosing several, trees and paths (revision 25)
 
 <div class="shots">

@@ -362,6 +362,43 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### Durations, countdowns and week strips (revision 26)
+
+Check `pda.API_REVISION >= 26`. `sdk/examples/timers.pda` uses them all.
+
+```lua
+pda.duration{id = 1, x = 84, y = 70, w = 100, secs = 25 * 60}   -- "25 min"; a tap: picker
+pda.duration{id = 2, x = 84, y = 90, secs = 150, style = "seconds"}  -- "2 min 30 s"
+pda.countdown{id = 3, x = 4, y = 92, w = 232, h = 48, secs = 300,
+              style = "digits", align = "center"}      -- "5:00" in big digits
+pda.countdown{id = 4, x = 120, y = 180, style = "up", run = true}   -- a stopwatch
+pda.run(3, true)                     -- start (false: stop where it is)
+pda.running(3)                       -- true or false
+pda.get(3)                           -- the seconds left now; pda.set(3, 60) sets them
+function app.control(id, value)
+  if id == 3 and value == 0 then --[[ time's up ]] end
+end
+local secs = pda.prompt_duration("Session Length", 300, true)  -- nil for Cancel
+pda.month{id = 5, x = 4, y = 18, w = 232, h = 46, style = "week"}  -- a week strip
+pda.checked(5, 1, true)              -- mark its Sunday (1..7 in the week shown)
+```
+
+- **Duration selector**: like the date selector, a dotted frame with the length in it;
+  a tap opens the **duration picker** (wheels for hours, minutes and, with `"seconds"`,
+  seconds, and quick choices from 1 minute to 2 hours) and on OK calls
+  `control(id, seconds)`. Values are seconds, 0 to 359,999 (99:59:59); without
+  `"seconds"` they are whole minutes.
+- **Countdown**: shows `m:ss`, or `h:mm:ss` from an hour, in the control's font
+  (`font =`) or, with `"digits"`, seven-segment digits as tall as the control. It keeps
+  time by the clock and redraws itself each second while it runs. Reaching 0 stops it
+  and calls `control(id, 0)`. `"up"` counts up from its value with no end. It only
+  counts while your app is open: an app that must ring later uses an alarm.
+- **Week strip** (`"week"` on a month calendar): the week of its date, one day per
+  column with its letter. `<` and `>` move a week, clear the marks and call
+  `control(id, 0)` so the app marks the new week's days. A tap on a day calls
+  `control(id, day)`, as in the month. `pda.get` gives the chosen date. Marks are by
+  place in the week (1 = Sunday).
+
 #### Sorting, choosing several, trees, paths and hints (revision 25)
 
 Check `pda.API_REVISION >= 25`. `sdk/examples/browse.pda` uses them all.
@@ -707,6 +744,12 @@ event `PDA_EVT_SORT` (value = the column, key = 1 from the end); `PDA_STYLE_LIST
 (several rows chosen: `pda_ctl_get_checked(id, -1)` counts them, `pda_ctl_set_checked(id,
 -1, on)` sets all); tree views (`PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_ICONS`); path
 bars (`PDA_STYLE_TABS_PATH`); and `pda_ctl_set_hint()` for fields.
+Revision 26 adds the duration selector `PDA_CTL_DURATION` and the countdown
+`PDA_CTL_COUNTDOWN` (value = seconds, up to `PDA_DURATION_MAX`; styles
+`PDA_STYLE_DURATION_SECONDS`, `PDA_STYLE_COUNTDOWN_UP`, `PDA_STYLE_COUNTDOWN_DIGITS`),
+`pda_ctl_set_running()` / `pda_ctl_get_running()`, the dialog `pda_prompt_duration()`,
+and week strips (`PDA_STYLE_MONTH_WEEK`: marks 0..6 by place in the week; the arrows send
+value 0).
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

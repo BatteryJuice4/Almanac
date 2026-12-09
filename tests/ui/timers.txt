@@ -1,0 +1,38 @@
+# themes: both
+# Durations, countdowns and week strips (pda.h revision 26), through the Timers SDK
+# example (sdk/examples/timers.pda). The countdown keeps time by the clock: `wait` moves it.
+settime 2026-12-09T09:00
+copydir sdk/examples/timers.pda /sd/PDA/apps/timers.pda
+usb connect
+usb eject
+wait 100
+app timers
+wait 100
+check timers_start_$THEME
+tap 130 78                      # the duration: its picker
+wait 50
+check timers_picker_$THEME
+tap 91 161                      # 5 min
+tap 22 229                      # OK
+wait 50
+check timers_five_$THEME
+tap 58 156                      # Start
+wait 3000
+check timers_running_$THEME
+tap 58 156                      # Pause
+wait 2000
+check timers_paused_$THEME
+tap 182 156                     # Choose...: the picker with seconds
+wait 50
+check timers_seconds_$THEME
+tap 75 229                      # Cancel
+tap 130 78                      # a 1 min session (shorter than auto-off)
+wait 50
+tap 33 161
+tap 22 229
+tap 58 156                      # Start: run to 0
+wait 61000
+check timers_done_$THEME
+tap 222 23                      # the week strip's >: the next week, unmarked
+wait 50
+check timers_week_$THEME

@@ -30,6 +30,14 @@ static int check_int(lua_State *L, int idx)
     return v < -100000 ? -100000 : v > 100000 ? 100000 : (int)v;
 }
 
+/* Seconds for a duration or countdown (check_int stops at 100000); out of range stays
+ * out of range, for the control to refuse. */
+static int check_secs(lua_State *L, int idx)
+{
+    lua_Integer v = luaL_checkinteger(L, idx);
+    return v < -1 ? -1 : v > 0x7FFFFFFF ? 0x7FFFFFFF : (int)v;
+}
+
 static pda_color_t opt_color(lua_State *L, int idx, pda_color_t def)
 {
     if (lua_isnoneornil(L, idx)) {
@@ -417,6 +425,11 @@ static const struct {
     {"list", "multi", PDA_STYLE_LIST_MULTI},
     {"list", "tree", PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_ICONS},
     {"tabs", "path", PDA_STYLE_TABS_PATH},
+    /* revision 26 */
+    {"duration", "seconds", PDA_STYLE_DURATION_SECONDS},
+    {"countdown", "up", PDA_STYLE_COUNTDOWN_UP},
+    {"countdown", "digits", PDA_STYLE_COUNTDOWN_DIGITS},
+    {"month", "week", PDA_STYLE_MONTH_WEEK},
 };
 
 /* The system icons' names, in PDA_ICON_* order. */
@@ -769,7 +782,20 @@ static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int 
         w = pda_text_width(PDA_FONT_STD, text) + 16;
     }
     unsigned flags = field_bool(L, 1, "none", false) ? PDA_CTL_F_NO_TIME : 0;
+    if (k == PDA_CTL_COUNTDOWN) { /* revision 26: aligned like a label */
+        const char *align = field_str(L, 1, "align", "left");
+        flags |= !strcmp(align, "center") ? PDA_CTL_F_CENTER
+                 : !strcmp(align, "right") ? PDA_CTL_F_RIGHT
+                                           : 0;
+    }
     int rc = pda_ctl_add((uint16_t)id, k, x, y, w, h, text, flags);
+    if (rc >= 0 && (k == PDA_CTL_DURATION || k == PDA_CTL_COUNTDOWN)) {
+        lua_getfield(L, 1, "font");
+        if (!lua_isnil(L, -1)) {
+            pda_ctl_set_font((uint16_t)id, opt_font(L, lua_gettop(L)));
+        }
+        lua_pop(L, 1);
+    }
     if (rc >= 0 && (k == PDA_CTL_SLIDER || k == PDA_CTL_PROGRESS || k == PDA_CTL_STEPPER ||
                     k == PDA_CTL_SCROLL)) {
         int mn = field_int(L, 1, "min", 0),
@@ -854,6 +880,20 @@ static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int 
     if (rc >= 0) {
         new_style(L, id, style);
     }
+    if (rc >= 0 && (k == PDA_CTL_DURATION || k == PDA_CTL_COUNTDOWN)) {
+        /* after the style: a duration without seconds rounds to whole minutes */
+        lua_getfield(L, 1, "secs");
+        int secs = lua_isnil(L, -1) ? 0 : check_secs(L, -1);
+        lua_pop(L, 1);
+        if (pda_ctl_set_value((uint16_t)id, secs) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "%s: secs must be 0..%d", kind, PDA_DURATION_MAX);
+        }
+    }
+    if (rc >= 0 && k == PDA_CTL_COUNTDOWN && field_bool(L, 1, "run", false)) {
+        pda_ctl_set_running((uint16_t)id, true);
+    }
     done(L, id, rc, kind);
     return 1;
 }
@@ -874,6 +914,48 @@ static int l_timepicker(lua_State *L)
 {
     return simple(L, "time", PDA_CTL_TIME, 70, 16);
 }
+static int l_duration(lua_State *L) /* revision 26 */
+{
+    return simple(L, "duration", PDA_CTL_DURATION, 90, 16);
+}
+static int l_countdown(lua_State *L)
+{
+    return simple(L, "countdown", PDA_CTL_COUNTDOWN, 90, pda_font_height(PDA_FONT_STD));
+}
+
+/* pda.run(id, on): starts or stops a countdown. pda.running(id) -> true/false. */
+static int l_run(lua_State *L)
+{
+    int id = check_int(L, 1);
+    check_rc(L, pda_ctl_set_running((uint16_t)id, lua_isnone(L, 2) || lua_toboolean(L, 2)),
+             "run");
+    return 0;
+}
+static int l_running(lua_State *L)
+{
+    int v = pda_ctl_get_running((uint16_t)check_int(L, 1));
+    check_rc(L, v, "running");
+    lua_pushboolean(L, v == 1);
+    return 1;
+}
+
+/* pda.prompt_duration(title, secs, seconds) -> the seconds chosen, or nil. */
+static int l_prompt_duration(lua_State *L)
+{
+    const char *title = luaL_optstring(L, 1, NULL);
+    lua_Integer v = luaL_optinteger(L, 2, 0);
+    int32_t secs = (int32_t)(v < 0 ? 0 : v > PDA_DURATION_MAX ? PDA_DURATION_MAX : v);
+    lua_rt_watchdog_pause();
+    int r = pda_prompt_duration(title, &secs, lua_toboolean(L, 3));
+    lua_rt_watchdog_resume();
+    if (r == 1) {
+        lua_pushinteger(L, secs);
+    } else {
+        lua_pushnil(L);
+    }
+    return 1;
+}
+
 static int l_slider(lua_State *L)
 {
     return simple(L, "slider", PDA_CTL_SLIDER, 120, 15);
@@ -1345,6 +1427,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         lua_pushboolean(L, 1);
     } else if (!strcmp(k, "date")) {
         push_date(L, id);
+    } else if (!strcmp(k, "duration") || !strcmp(k, "countdown")) { /* seconds */
+        lua_pushinteger(L, pda_ctl_get_value((uint16_t)id));
     } else if (!strcmp(k, "month")) {
         push_date(L, id);
         if (raw == 0) { /* its arrows changed the month */
@@ -1478,6 +1562,8 @@ static int l_set(lua_State *L)
     } else if (!strcmp(k, "slider") || !strcmp(k, "progress") || !strcmp(k, "stepper") ||
                !strcmp(k, "scroll") || !strcmp(k, "pane")) {
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
+    } else if (!strcmp(k, "duration") || !strcmp(k, "countdown")) { /* seconds */
+        rc = pda_ctl_set_value((uint16_t)id, check_secs(L, 2));
     } else if (!strcmp(k, "qr")) {
         rc = pda_ctl_set_long_text((uint16_t)id, luaL_checkstring(L, 2));
     } else if (!strcmp(k, "picture")) { /* a number zooms; a name loads (nil empties) */
@@ -2662,6 +2748,11 @@ int luaopen_pda(lua_State *L)
         {"set", l_set},
         {"items", l_items},
         {"checked", l_checked},
+        {"duration", l_duration}, /* revision 26 */
+        {"countdown", l_countdown},
+        {"run", l_run},
+        {"running", l_running},
+        {"prompt_duration", l_prompt_duration},
         {"heads", l_heads}, /* revision 25 */
         {"sort", l_sort},
         {"hint", l_hint},

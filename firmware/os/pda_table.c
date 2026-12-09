@@ -121,4 +121,7 @@ const pda_api_table_t pda_api_table = {
     pda_ctl_set_sort,
     pda_ctl_get_sort,
     pda_ctl_set_hint,
+    pda_ctl_set_running,
+    pda_ctl_get_running,
+    pda_prompt_duration,
 };

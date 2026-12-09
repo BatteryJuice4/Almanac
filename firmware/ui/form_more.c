@@ -293,6 +293,121 @@ static void month_tap(ui_widget_t *w, int part)
     evt_post_ctl(EVT_CTL_SELECT, w->id, 0);
 }
 
+/* ---- Week strip (UI_S_MONTH_WEEK, revision 26) ----------------------------------------- */
+
+/* The week of the chosen day: its Sunday as a day number (dt_days_from_civil). */
+static int32_t week_sunday(const ui_month_t *m)
+{
+    int32_t d = dt_days_from_civil(m->year, m->month, m->day);
+    return d - dt_weekday(m->year, m->month, m->day);
+}
+
+static ui_rect_t week_cell(const ui_widget_t *w, int i)
+{
+    int head = ui_font_bold.line_height + 3, cw = w->r.w / 7;
+    int x0 = w->r.x + (w->r.w - 7 * cw) / 2;
+    return ui_rect(x0 + i * cw, w->r.y + head, cw, w->r.h - head);
+}
+
+static void draw_week_day(const ui_widget_t *w, int i, bool pressed)
+{
+    const ui_month_t *m = w->data;
+    int y, mo, d;
+    dt_civil_from_days(week_sunday(m) + i, &y, &mo, &d);
+    ui_rect_t r = week_cell(w, i);
+    bool inv = (d == m->day && mo == m->month) != pressed;
+    ui_fb_fill_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2,
+                    role(inv ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+    ui_color_t fg = role(inv ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    if (dt_day_of(tz_now()) == week_sunday(m) + i) { /* today: framed */
+        ui_fb_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2,
+                   role(inv ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME));
+    }
+    static const char *const names = "SMTWTFS";
+    char s[4] = {names[i], 0};
+    int sh = ui_font_small.line_height;
+    ui_draw_text_centered(&ui_font_small, ui_rect(r.x, r.y + 2, r.w, sh), s, fg);
+    snprintf(s, sizeof(s), "%d", d & 63);
+    bool marked = (m->marks >> i) & 1u;
+    const ui_font_t *fn = marked ? &ui_font_bold : &ui_font_std;
+    ui_rect_t nr = ui_rect(r.x, r.y + 2 + sh, r.w, r.h - 4 - sh - (marked ? 2 : 0));
+    ui_draw_text_centered(fn, nr, s, fg);
+    if (marked) { /* bold, with a bar under it, as in the month */
+        ui_fb_fill_rect(r.x + r.w / 2 - 3, r.y + r.h - 3, 6, 1, fg);
+    }
+}
+
+static void draw_week(const ui_widget_t *w, int part)
+{
+    const ui_month_t *m = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, role(UI_ROLE_FORM_BG));
+    if (!m || m->month < 1 || m->month > 12) {
+        return;
+    }
+    int y0, m0, d0, y1, m1, d1;
+    dt_civil_from_days(week_sunday(m), &y0, &m0, &d0);
+    dt_civil_from_days(week_sunday(m) + 6, &y1, &m1, &d1);
+    char head[40]; /* "6 - 12 Dec 2026", "29 Nov - 5 Dec 2026", "28 Dec 2026 - 3 Jan 2027" */
+    if (m0 == m1) {
+        snprintf(head, sizeof(head), "%d - %d %s %d", d0, d1, dt_month_short[m1 - 1], y1);
+    } else if (y0 == y1) {
+        snprintf(head, sizeof(head), "%d %s - %d %s %d", d0, dt_month_short[m0 - 1], d1,
+                 dt_month_short[m1 - 1], y1);
+    } else {
+        snprintf(head, sizeof(head), "%d %s %d - %d %s %d", d0, dt_month_short[m0 - 1], y0, d1,
+                 dt_month_short[m1 - 1], y1);
+    }
+    ui_draw_text_centered(&ui_font_bold,
+                          ui_rect(w->r.x + 22, w->r.y, w->r.w - 44, ui_font_bold.line_height + 1),
+                          head, role(UI_ROLE_TEXT));
+    draw_month_arrow(w, false, part == UI_MORE_PREV);
+    draw_month_arrow(w, true, part == UI_MORE_NEXT);
+    for (int i = 0; i < 7; i++) {
+        draw_week_day(w, i, i + 1 == part);
+    }
+}
+
+/* A day's place in the week + 1 (1..7), or an arrow. */
+static int week_part(const ui_widget_t *w, int x, int y)
+{
+    ui_rect_t a = arrow_rect(w, false), b = arrow_rect(w, true);
+    if (ui_rect_contains(&a, x, y)) {
+        return UI_MORE_PREV;
+    }
+    if (ui_rect_contains(&b, x, y)) {
+        return UI_MORE_NEXT;
+    }
+    for (int i = 0; i < 7; i++) {
+        ui_rect_t r = week_cell(w, i);
+        if (ui_rect_contains(&r, x, y)) {
+            return i + 1;
+        }
+    }
+    return UI_MORE_NONE;
+}
+
+static void week_tap(ui_widget_t *w, int part)
+{
+    ui_month_t *m = w->data;
+    int32_t day = part > 0 ? week_sunday(m) + part - 1
+                           : dt_days_from_civil(m->year, m->month, m->day) +
+                                 (part == UI_MORE_NEXT ? 7 : -7);
+    int y, mo, d;
+    dt_civil_from_days(day, &y, &mo, &d);
+    if (y < 1970 || y > 2099) {
+        return;
+    }
+    m->year = (int16_t)y;
+    m->month = (int8_t)mo;
+    m->day = (int8_t)d;
+    if (part > 0) {
+        evt_post_ctl(EVT_CTL_SELECT, w->id, d); /* a day: the day of its month */
+        return;
+    }
+    m->marks = 0; /* another week: the app marks its days */
+    evt_post_ctl(EVT_CTL_SELECT, w->id, 0);
+}
+
 /* ---- Keypad ---------------------------------------------------------------------------- */
 
 /* Each layout: columns, rows, and the keys row by row ('\b' delete; several '\b' in a row
@@ -417,7 +532,11 @@ void ui_more_draw(ui_widget_t *w, int part)
         draw_icon(w);
         break;
     case UI_MONTH:
-        draw_month(w, part);
+        if (w->style & UI_S_MONTH_WEEK) {
+            draw_week(w, part);
+        } else {
+            draw_month(w, part);
+        }
         break;
     case UI_KEYPAD:
         draw_keypad(w, part);
@@ -430,7 +549,9 @@ void ui_more_draw(ui_widget_t *w, int part)
 int ui_more_part(const ui_widget_t *w, int x, int y)
 {
     if (w->kind == UI_MONTH) {
-        return month_part(w, x, y);
+        return !w->data ? UI_MORE_NONE
+               : (w->style & UI_S_MONTH_WEEK) ? week_part(w, x, y)
+                                              : month_part(w, x, y);
     }
     if (w->kind == UI_KEYPAD) {
         return keypad_part(w, x, y);
@@ -443,7 +564,9 @@ void ui_more_tap(ui_widget_t *w, int part)
     if (part == UI_MORE_NONE) {
         return;
     }
-    if (w->kind == UI_MONTH && w->data) {
+    if (w->kind == UI_MONTH && w->data && (w->style & UI_S_MONTH_WEEK)) {
+        week_tap(w, part);
+    } else if (w->kind == UI_MONTH && w->data) {
         month_tap(w, part);
     } else if (w->kind == UI_KEYPAD) {
         keypad_tap(w, part);

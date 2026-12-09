@@ -2456,3 +2456,24 @@ follow). All added-only; old apps see nothing new.
   is copied into the field's slot text, unused by fields.
 - Costs: 304 bytes of static SRAM (`__end__` 0x20054ab8; every built-in app's fields and
   tables carry the new members), no new buffers.
+
+## 2026-12-09 — Durations, countdowns, week strips (pda.h revision 26)
+
+The second of item 10's second UI set. All added-only.
+- **Duration selector = a selector**, like the date and time ones: a dotted frame and a
+  full-screen picker from the OS, so every app chooses lengths of time the same way. The
+  picker has wheels (the stepper's wheel style) and eight quick choices, because most
+  timers are round numbers. Values are **seconds** in an `int32_t`, the countdown's unit
+  too, capped at 99:59:59 so `h:mm:ss` never needs a fourth digit pair.
+- **Countdown = a label that keeps time**: its text is made from the clock
+  (`hal_time_ms`) each time it is drawn, never by counting ticks, so it is right after the
+  app was busy or the device slept. While one runs, the app's timeout is also set for the
+  next whole second (`arm_timeout`), and the nil event that wakes redraws it; nothing
+  wakes when none runs (power rule 6). Reaching 0 sends a control event (value 0), the
+  only event it sends. It counts only while the app is open: ringing later is the alarm
+  system's job, not a control's.
+- **Week strip = a month calendar style** (`PDA_STYLE_MONTH_WEEK`), reusing its date,
+  arrows, events and marks; marks are by place in the week (0..6) because a week crosses
+  months, and the arrows clear them so stale marks never show on another week.
+- Costs: 624 bytes of static SRAM (`__end__` 0x20054d28, mostly the picker's widgets);
+  the countdown and duration state share the control slot's union.

@@ -247,6 +247,43 @@ static int tests(void)
     CHECK(pda_ctl_set_hint(4, "x") == PDA_E_INVAL);      /* not a field */
     lua_rt_stop();
 
+    /* Revision 26: durations, countdowns, week strips. */
+    CHECK(run("return { start = function()\n"
+              "  pda.duration{id = 1, x = 0, y = 20, secs = 150}\n"
+              "  assert(pda.get(1) == 120)\n" /* whole minutes */
+              "  pda.duration{id = 2, x = 0, y = 40, secs = 150, style = 'seconds'}\n"
+              "  assert(pda.get(2) == 150)\n"
+              "  pda.set(2, 359999)\n" /* over check_int's 100000 */
+              "  assert(pda.get(2) == 359999)\n"
+              "  pda.countdown{id = 3, x = 0, y = 60, secs = 90, style = 'digits'}\n"
+              "  assert(pda.get(3) == 90 and not pda.running(3))\n"
+              "  pda.run(3, true)\n"
+              "  assert(pda.running(3))\n"
+              "  pda.set(3, 0)\n"
+              "  assert(not pda.running(3))\n" /* nothing left: stopped */
+              "  pda.run(3)\n"
+              "  assert(not pda.running(3))\n"
+              "  pda.countdown{id = 4, x = 0, y = 80, style = 'up', run = true}\n"
+              "  assert(pda.running(4) and pda.get(4) == 0)\n"
+              "  pda.month{id = 5, x = 0, y = 100, w = 230, h = 46, style = 'week',\n"
+              "            year = 2026, month = 12, day = 9}\n"
+              "  pda.checked(5, 7, true)\n"
+              "  assert(pda.checked(5, 7))\n"
+              "end }"));
+    CHECK(pda_ctl_get_value(1) == 120);
+    CHECK(pda_ctl_set_value(1, PDA_DURATION_MAX + 1) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_value(3, -1) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_running(1, true) == PDA_E_INVAL); /* not a countdown */
+    CHECK(pda_ctl_get_running(4) == 1);
+    CHECK(pda_ctl_set_checked(5, 7, true) == PDA_E_INVAL); /* a week has 0..6 */
+    CHECK(pda_ctl_set_style(3, 4) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_style(5, PDA_STYLE_MONTH_WEEK + 1) == PDA_E_INVAL);
+    lua_rt_stop();
+    CHECK(!run("return { start = function()\n"
+               "  pda.countdown{id = 1, x = 0, y = 20, secs = 400000} end }"));
+    CHECK(err_has("secs must be"));
+    lua_rt_stop();
+
     /* Memory and stack exhaustion. */
     CHECK(!run("local t = {} for i = 1, 1e9 do t[i] = ('x'):rep(100) .. i end"));
     CHECK(err_has("out of memory"));

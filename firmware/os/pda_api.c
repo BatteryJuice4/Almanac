@@ -79,6 +79,15 @@ typedef struct {
             char *qr_text;
             uint16_t qr_len;
         };
+        struct { /* revision 26: a countdown; its text is the slot's */
+            int32_t cd_secs;   /* stopped: the time shown; running: at cd_start */
+            uint64_t cd_start; /* hal_time_ms() when started */
+            bool cd_run, cd_up;
+        };
+        struct { /* revision 26: a duration selector */
+            int32_t dur_secs;
+            bool dur_seconds;
+        };
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -427,7 +436,8 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
-                                    UI_RICH,    UI_QR,       UI_IMAGE};
+                                    UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
+                                    UI_LABEL};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -533,10 +543,134 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
         s->minutes = -1;
         pda_ctl_set_value(id, s->no_time ? -1 : 9 * 60);
         break;
+    case PDA_CTL_DURATION:
+    case PDA_CTL_COUNTDOWN:
+        pda_ctl_set_value(id, 0); /* "0 min", "0:00" */
+        break;
     default:
         break;
     }
     return PDA_OK;
+}
+
+/* ---- Revision 26: durations and countdowns ---- */
+
+static slot_t *slot_of(uint16_t id, int kind);
+
+static int32_t cd_now(const slot_t *s)
+{
+    if (!s->cd_run) {
+        return s->cd_secs;
+    }
+    int32_t gone = (int32_t)((hal_time_ms() - s->cd_start) / 1000);
+    int32_t v = s->cd_up ? s->cd_secs + gone : s->cd_secs - gone;
+    return v < 0 ? 0 : v > PDA_DURATION_MAX ? PDA_DURATION_MAX : v;
+}
+
+/* Its text, "4:59" or "1:02:03"; true if that changed. */
+static bool cd_text(slot_t *s)
+{
+    int32_t v = cd_now(s);
+    char t[sizeof(s->text)];
+    if (v >= 3600) {
+        snprintf(t, sizeof(t), "%d:%02d:%02d", (int)(v / 3600), (int)(v / 60 % 60), (int)(v % 60));
+    } else {
+        snprintf(t, sizeof(t), "%d:%02d", (int)(v / 60), (int)(v % 60));
+    }
+    if (!strcmp(t, s->text)) {
+        return false;
+    }
+    memcpy(s->text, t, sizeof(t));
+    return true;
+}
+
+static void dur_text(slot_t *s)
+{
+    ui_duration_text(s->dur_secs, s->dur_seconds, s->text, (int)sizeof(s->text));
+}
+
+/* When the next running countdown's shown second ends (0: none runs). */
+static uint64_t cd_due(void)
+{
+    uint64_t due = 0, now = hal_time_ms();
+    for (int i = 0; i < s_form.count; i++) {
+        slot_t *s = &s_slot[i];
+        if (s->kind == PDA_CTL_COUNTDOWN && s->cd_run) {
+            uint64_t next = s->cd_start + ((now - s->cd_start) / 1000 + 1) * 1000;
+            due = !due || next < due ? next : due;
+        }
+    }
+    return due;
+}
+
+/* Each running countdown shows its time now; one that reached 0 stops, and its id comes
+ * back (0: none) for its event. */
+static uint16_t cd_tick(void)
+{
+    uint16_t done = 0;
+    for (int i = 0; i < s_form.count; i++) {
+        slot_t *s = &s_slot[i];
+        if (s->kind != PDA_CTL_COUNTDOWN || !s->cd_run) {
+            continue;
+        }
+        if (cd_text(s)) {
+            DRAW(ui_form_draw_widget(&s_form, s_w[i].id));
+        }
+        if (!s->cd_up && cd_now(s) == 0 && !done) {
+            s->cd_run = false;
+            s->cd_secs = 0;
+            done = s_w[i].id;
+        }
+    }
+    return done;
+}
+
+static void arm_timeout(void);
+
+int pda_ctl_set_running(uint16_t id, bool run)
+{
+    slot_t *s = slot_of(id, PDA_CTL_COUNTDOWN);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    if (run && !s->cd_run) {
+        s->cd_start = hal_time_ms();
+        s->cd_run = s->cd_up || s->cd_secs > 0; /* nothing left to count down */
+    } else if (!run && s->cd_run) {
+        s->cd_secs = cd_now(s);
+        s->cd_run = false;
+    }
+    arm_timeout();
+    return PDA_OK;
+}
+
+int pda_ctl_get_running(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_COUNTDOWN);
+    return s ? (s->cd_run ? 1 : 0) : PDA_E_INVAL;
+}
+
+/* The OS's picker over the whole screen, like the date and time pickers. */
+static bool pick_duration(const char *title, int32_t *secs, bool with_seconds)
+{
+    ui_rect_t clip = ui_fb_get_clip();
+    ui_fb_set_clip(NULL);
+    bool ok = ui_pick_duration(title, secs, with_seconds);
+    ui_fb_set_clip(&clip);
+    return ok;
+}
+
+int pda_prompt_duration(const char *title, int32_t *seconds, bool with_seconds)
+{
+    if (!seconds) {
+        return PDA_E_INVAL;
+    }
+    int32_t v = *seconds < 0 ? 0 : *seconds > PDA_DURATION_MAX ? PDA_DURATION_MAX : *seconds;
+    if (!pick_duration(title && *title ? title : "Choose a Length", &v, with_seconds)) {
+        return 0;
+    }
+    *seconds = v;
+    return 1;
 }
 
 /* ---- Revision 3 ---- */
@@ -901,6 +1035,15 @@ int pda_ctl_set_style(uint16_t id, int style)
     case PDA_CTL_QR:
         most = PDA_STYLE_QR_HIGH;
         break;
+    case PDA_CTL_DURATION:
+        most = PDA_STYLE_DURATION_SECONDS;
+        break;
+    case PDA_CTL_COUNTDOWN:
+        most = PDA_STYLE_COUNTDOWN_UP | PDA_STYLE_COUNTDOWN_DIGITS;
+        break;
+    case PDA_CTL_MONTH:
+        most = PDA_STYLE_MONTH_WEEK;
+        break;
     case PDA_CTL_PICTURE:
         most = PDA_STYLE_PICTURE_PLAIN | PDA_STYLE_PICTURE_FRAME;
         break;
@@ -988,14 +1131,34 @@ int pda_ctl_set_style(uint16_t id, int style)
     if (s->kind == PDA_CTL_QR) {
         return qr_encode(s, style);
     }
+    if (s->kind == PDA_CTL_COUNTDOWN) { /* a label underneath: digits are its shape */
+        int32_t now = cd_now(s);
+        s->cd_up = (style & PDA_STYLE_COUNTDOWN_UP) != 0;
+        s->cd_secs = now;
+        s->cd_start = hal_time_ms();
+        s_w[i].style = (style & PDA_STYLE_COUNTDOWN_DIGITS) ? UI_S_LABEL_DIGITS : 0;
+        cd_text(s);
+    } else if (s->kind == PDA_CTL_DURATION) {
+        s_w[i].style = 0;
+        s->dur_seconds = style == PDA_STYLE_DURATION_SECONDS;
+        if (!s->dur_seconds) {
+            s->dur_secs = s->dur_secs / 60 * 60;
+        }
+        dur_text(s);
+    } else if (s->kind == PDA_CTL_MONTH && style != s_w[i].style) {
+        s->month.marks = 0;
+    }
     return PDA_OK;
 }
 
 int pda_ctl_set_checked(uint16_t id, int row, bool on)
 {
     slot_t *m = slot_of(id, PDA_CTL_MONTH);
-    if (m) { /* revision 9: a marked day (row = day - 1) */
-        if (row < 0 || row >= dt_days_in_month(m->month.year, m->month.month)) {
+    if (m) { /* revision 9: a marked day (row = day - 1); a week: its place (revision 26) */
+        int n = (s_w[find(id)].style & UI_S_MONTH_WEEK)
+                    ? 7
+                    : dt_days_in_month(m->month.year, m->month.month);
+        if (row < 0 || row >= n) {
             return PDA_E_INVAL;
         }
         if (on) {
@@ -1028,7 +1191,10 @@ int pda_ctl_get_checked(uint16_t id, int row)
 {
     slot_t *m = slot_of(id, PDA_CTL_MONTH);
     if (m) {
-        if (row < 0 || row >= dt_days_in_month(m->month.year, m->month.month)) {
+        int n = (s_w[find(id)].style & UI_S_MONTH_WEEK)
+                    ? 7
+                    : dt_days_in_month(m->month.year, m->month.month);
+        if (row < 0 || row >= n) {
             return PDA_E_INVAL;
         }
         return (int)((m->month.marks >> row) & 1u);
@@ -1340,6 +1506,29 @@ int pda_ctl_set_value(uint16_t id, int value)
             time_text(&s_slot[i]);
             return PDA_OK;
         }
+        if (s_slot[i].kind == PDA_CTL_DURATION) { /* revision 26 */
+            if (value < 0 || value > PDA_DURATION_MAX) {
+                return PDA_E_INVAL;
+            }
+            s_slot[i].dur_secs = s_slot[i].dur_seconds ? value : value / 60 * 60;
+            dur_text(&s_slot[i]);
+            return PDA_OK;
+        }
+        return PDA_E_INVAL;
+    case UI_LABEL:
+        if (s_slot[i].kind == PDA_CTL_COUNTDOWN) { /* revision 26 */
+            if (value < 0 || value > PDA_DURATION_MAX) {
+                return PDA_E_INVAL;
+            }
+            s_slot[i].cd_secs = value;
+            s_slot[i].cd_start = hal_time_ms();
+            if (!s_slot[i].cd_up && value == 0) {
+                s_slot[i].cd_run = false;
+            }
+            cd_text(&s_slot[i]);
+            arm_timeout();
+            return PDA_OK;
+        }
         return PDA_E_INVAL;
     default:
         return PDA_E_INVAL;
@@ -1385,7 +1574,12 @@ int pda_ctl_get_value(uint16_t id)
     case UI_TABLE:
         return ((ui_table_t *)w->data)->sel;
     case UI_SELECTOR:
+        if (s_slot[i].kind == PDA_CTL_DURATION) {
+            return s_slot[i].dur_secs;
+        }
         return s_slot[i].kind == PDA_CTL_TIME ? s_slot[i].minutes : 1;
+    case UI_LABEL:
+        return s_slot[i].kind == PDA_CTL_COUNTDOWN ? cd_now(&s_slot[i]) : 0;
     default:
         return 0;
     }
@@ -1559,6 +1753,10 @@ static void arm_timeout(void)
     if (s_status_at && (!due || s_status_at < due)) {
         due = s_status_at;
     }
+    uint64_t tick = cd_due(); /* revision 26: a countdown's next second */
+    if (tick && (!due || tick < due)) {
+        due = tick;
+    }
     os_set_timeout(!due ? -1 : due <= now ? 0 : (int32_t)(due - now));
 }
 
@@ -1566,7 +1764,7 @@ void pda_set_timer(int32_t ms)
 {
     s_timer = ms >= 0;
     s_timer_at = hal_time_ms() + (uint64_t)(ms < 0 ? 0 : ms);
-    if (s_status_at) {
+    if (s_status_at || cd_due()) {
         arm_timeout();
     } else {
         os_set_timeout(ms < 0 ? -1 : ms); /* as before revision 8 */
@@ -1644,6 +1842,14 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
             pda_rt_clip_end();
             return false;
         }
+        uint16_t done = cd_tick(); /* revision 26: countdowns show the new second */
+        if (done) {
+            arm_timeout();
+            out->type = PDA_EVT_CONTROL;
+            out->id = done;
+            out->value = 0;
+            return true;
+        }
         if (s_status_at) {
             uint64_t now = hal_time_ms();
             if (now >= s_status_at) {
@@ -1657,13 +1863,12 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
                 return false;
             }
         }
-        if (!s_timer) {
+        if (!s_timer || hal_time_ms() < s_timer_at) {
+            arm_timeout(); /* a countdown's second, or nothing */
             return false;
         }
         s_timer = false;
-        if (s_status_at) {
-            arm_timeout();
-        }
+        arm_timeout();
         out->type = PDA_EVT_TIMER;
         return true;
     }
@@ -1713,6 +1918,19 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
                 return false;
             }
             pda_ctl_set_date(e->ctl.id, y, m, d);
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = 1;
+            return true;
+        }
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_DURATION) { /* revision 26 */
+            slot_t *s = &s_slot[i];
+            int32_t v = s->dur_secs;
+            if (!pick_duration("Choose a Length", &v, s->dur_seconds)) {
+                return false;
+            }
+            pda_ctl_set_value(e->ctl.id, (int)v);
             DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
             out->type = PDA_EVT_CONTROL;
             out->id = e->ctl.id;

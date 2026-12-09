@@ -595,3 +595,18 @@ int pda_ctl_set_hint(uint16_t id, const char *hint)
 {
     return pda__api->ctl_set_hint(id, hint);
 }
+
+int pda_ctl_set_running(uint16_t id, bool run)
+{
+    return pda__api->ctl_set_running(id, run);
+}
+
+int pda_ctl_get_running(uint16_t id)
+{
+    return pda__api->ctl_get_running(id);
+}
+
+int pda_prompt_duration(const char *title, int32_t *seconds, bool with_seconds)
+{
+    return pda__api->prompt_duration(title, seconds, with_seconds);
+}

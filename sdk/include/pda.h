@@ -39,7 +39,9 @@
  * (2026-12-09) sortable table columns (pda_ctl_set_heads, pda_ctl_set_sort,
  * pda_ctl_get_sort, PDA_EVT_SORT), choosing several list rows (PDA_STYLE_LIST_MULTI;
  * row -1 in pda_ctl_set/get_checked), tree views (outline + icons), path bars
- * (PDA_STYLE_TABS_PATH) and field hints (pda_ctl_set_hint).
+ * (PDA_STYLE_TABS_PATH) and field hints (pda_ctl_set_hint); revision 26 (2026-12-09)
+ * durations and countdowns (PDA_CTL_DURATION, PDA_CTL_COUNTDOWN, pda_ctl_set_running,
+ * pda_ctl_get_running, pda_prompt_duration) and week strips (PDA_STYLE_MONTH_WEEK).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -79,7 +81,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 25
+#define PDA_API_REVISION 26
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -375,7 +377,22 @@ typedef enum {
                            and send PDA_EVT_CONTROL with value = the new zoom. Pictures
                            over 393,216 pixels are kept shrunk to that (zooming further
                            enlarges its pixels) */
+    /* Revision 26. */
+    PDA_CTL_DURATION = 27, /* a length of time in a dotted frame, "1 h 30 min"; a tap opens
+                              the duration picker; chosen: value 1. pda_ctl_get_value /
+                              set_value: seconds (0..PDA_DURATION_MAX) */
+    PDA_CTL_COUNTDOWN = 28, /* a time counting down to 0 ("4:59", "1:02:03") or, with
+                               PDA_STYLE_COUNTDOWN_UP, up like a stopwatch. pda_ctl_set_value
+                               sets its seconds, pda_ctl_get_value reads them now;
+                               pda_ctl_set_running starts and stops it. It keeps time by the
+                               clock (right after sleep) and redraws itself each second while
+                               it runs and the app is open. Reaching 0 stops it and sends
+                               PDA_EVT_CONTROL with value 0. Its text uses the control's font
+                               and alignment (pda_ctl_add flags); display only */
 } pda_ctl_kind_t;
+
+/* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
+#define PDA_DURATION_MAX 359999
 
 /* Controls at once, on every tab and in every pane. 32 before revision 12: an app that
  * makes more checks PDA_API_REVISION. */
@@ -598,6 +615,17 @@ enum {
                                    shown) */
     /* Scroll bar */
     PDA_STYLE_SCROLL_ARROWS = 1, /* only the up and down arrows, one over the other */
+    /* Revision 26. Duration selector */
+    PDA_STYLE_DURATION_SECONDS = 1, /* seconds too ("2 min 30 s"; the picker has a seconds
+                                       wheel); otherwise whole minutes */
+    /* Countdown (bits) */
+    PDA_STYLE_COUNTDOWN_UP = 1,     /* counts up from its value, a stopwatch; no end */
+    PDA_STYLE_COUNTDOWN_DIGITS = 2, /* seven-segment digits as tall as the control */
+    /* Month calendar */
+    PDA_STYLE_MONTH_WEEK = 1, /* one week as a strip of days: < > move a week (value 0, its
+                                 marks cleared); marks are by place in the week,
+                                 pda_ctl_set_checked(id, 0..6, on), 0 = Sunday. A tap on a
+                                 day in the next month chooses that month's day */
 };
 int pda_ctl_set_style(uint16_t id, int style);
 
@@ -1031,6 +1059,15 @@ int pda_picture_size(const char *name, int *w, int *h);
 /* Revision 25. A field's hint: small text shown while the field is empty ("Search mail",
  * "Name"), never part of its text (copied, up to 63 bytes; NULL or "" takes it away). */
 int pda_ctl_set_hint(uint16_t id, const char *hint);
+
+/* Revision 26. A countdown (PDA_CTL_COUNTDOWN) started (true) or stopped where it is;
+ * get_running returns 1 or 0 (or a negative PDA_E_*). */
+int pda_ctl_set_running(uint16_t id, bool run);
+int pda_ctl_get_running(uint16_t id);
+/* Revision 26. The duration picker: hours, minutes and (with_seconds) seconds on wheels,
+ * quick choices from 1 minute to 2 hours. *seconds is shown first and set on OK (0 ..
+ * PDA_DURATION_MAX). Returns 1 for OK, 0 for Cancel. */
+int pda_prompt_duration(const char *title, int32_t *seconds, bool with_seconds);
 
 /* Revision 23. The symbol picker: a grid of the characters that are hard to write (ASCII's
  * punctuation and symbols, ! to ~). Returns the one tapped, or 0 if cancelled; the app

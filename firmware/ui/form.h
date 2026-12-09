@@ -160,6 +160,8 @@ typedef enum {
 #define UI_S_SLIDER_ROUND    0x20 /* bits, with UI_S_SLIDER_STARS: dots */
 #define UI_S_TABS_SEGMENT    3    /* a joined bar, the chosen one dark */
 #define UI_S_TABS_BOTTOM     4    /* folder tabs hanging below the page */
+#define UI_S_MONTH_WEEK      1    /* revision 26: one week as a strip, < > a week at a time;
+                                     marks are by place in the week (bit 0 Sunday) */
 #define UI_S_TABS_PATH       5    /* revision 25: a path bar, "Card > PDA > photos": a tap
                                      posts EVT_CTL_SELECT with the segment's index; the first
                                      segments fold into "..." when it is too narrow */

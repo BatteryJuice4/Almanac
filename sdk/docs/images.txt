@@ -119,3 +119,8 @@ settings-greeter.png    appsettings_app_mono
 browse-sorted.png       browse_bydate_desc_mono
 browse-tree.png         browse_deep_mono
 browse-chosen.png       browse_chosen_mono
+
+# Revision 26 (sdk/examples/timers.pda, tests/ui/timers.txt)
+timers-running.png      timers_running_mono
+timers-picker.png       timers_picker_mono
+timers-done.png         timers_done_mono
