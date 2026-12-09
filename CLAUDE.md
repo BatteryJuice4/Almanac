@@ -566,9 +566,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    chosen (`PDA_STYLE_LIST_MULTI`, row -1 in `pda_ctl_set/get_checked`), tree views
    (outline + icons), path bars (`PDA_STYLE_TABS_PATH`) and field hints
    (`pda_ctl_set_hint`); `sdk/examples/browse.pda`, `tests/ui/browse.txt`. The Rust SDK
-   (`tests/browse.pda`, the same pictures) and Studio's designer have it too. Next: the
-   duration picker and countdown, week strip, two-pane layout, keyboard focus, multi-step
-   undo.
+   (`tests/browse.pda`, the same pictures) and Studio's designer have it too.
+   **Revision 26 done in the simulator 2026-12-09:** duration selectors and the duration
+   picker (`PDA_CTL_DURATION`, `pda_prompt_duration`, `ui_pick_duration`), countdowns and
+   stopwatches (`PDA_CTL_COUNTDOWN`, `pda_ctl_set_running`; kept by the clock, redrawn
+   each second through the app's timeout) and week strips (`PDA_STYLE_MONTH_WEEK`);
+   `sdk/examples/timers.pda`, `tests/ui/timers.txt`. Next: two-pane layout, keyboard
+   focus, multi-step undo.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
