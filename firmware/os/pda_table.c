@@ -91,4 +91,9 @@ const pda_api_table_t pda_api_table = {
     pda_ctl_set_row_menu,
     pda_body_font,
     pda_notify,
+    pda_setting_int,
+    pda_setting_text,
+    pda_setting_set_int,
+    pda_setting_set_text,
+    pda_settings_open,
 };

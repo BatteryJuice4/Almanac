@@ -25,6 +25,8 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/pick.h"
+#include "os/appset.h"
+#include "os/pkg.h"
 #include "os/notify.h"
 #include "ui/theme.h"
 
@@ -124,6 +126,7 @@ static void *mem_grow(size_t n)
     return os_app_alloc(n);
 }
 
+static char s_id[PKG_ID_MAX + 1]; /* the running app's id (settings pages) */
 static bool s_gps;         /* this app asked for the location */
 static bool s_module_hold; /* this app talks to the module (pda_module_*) */
 static bool s_module_baud; /* ... and changed its UART speed */
@@ -137,6 +140,12 @@ void pda_rt_begin(const char *id, bool any_screen)
     pda_menu_clear();
     s_timer = false;
     snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
+    snprintf(s_id, sizeof(s_id), "%s", id);
+}
+
+const char *pda_rt_id(void)
+{
+    return s_id;
 }
 
 void pda_rt_end(void)
@@ -2250,4 +2259,39 @@ int pda_notify(const char *title, const char *text)
     }
     notify_post(app ? app->name : "", title, text ? text : "");
     return PDA_OK;
+}
+
+/* ---- Settings pages (revision 19) ------------------------------------------------------ */
+
+int32_t pda_setting_int(const char *key)
+{
+    const appset_item_t *it = appset_find(s_id, key);
+    return it && it->kind != APPSET_TEXT ? it->value : 0;
+}
+
+int pda_setting_text(const char *key, char *out, int cap)
+{
+    const appset_item_t *it = appset_find(s_id, key);
+    if (!it || !out || cap <= 0 || (it->kind != APPSET_TEXT && it->kind != APPSET_CHOICE)) {
+        return PDA_E_INVAL;
+    }
+    const char *t = it->kind == APPSET_TEXT ? it->text : it->items[it->value];
+    snprintf(out, (size_t)cap, "%s", t);
+    return (int)strlen(out);
+}
+
+int pda_setting_set_int(const char *key, int32_t value)
+{
+    return appset_set_int(s_id, key, value);
+}
+
+int pda_setting_set_text(const char *key, const char *text)
+{
+    return appset_set_text(s_id, key, text);
+}
+
+bool pda_settings_open(void)
+{
+    const pkg_t *p = pkg_find(s_id);
+    return p && appset_dialog(s_id, p->app.title);
 }

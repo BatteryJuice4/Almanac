@@ -20,7 +20,9 @@ weather requests api.weather.gov 4
 usb unplug
 app settings
 key menu
-tap 30 58                       # Options > Weather...
+tap 30 58                       # Options > App Settings...
+wait 50
+tap 60 46                       # Weather
 wait 50
 tap 70 157                      # Alerts: Check in the background
 check wxwatch_prefs_$THEME
@@ -42,6 +44,8 @@ check wxwatch_once_$THEME
 app settings
 key menu
 tap 30 58
+wait 50
+tap 60 46
 wait 50
 tap 70 157                      # turned off
 tap 20 228

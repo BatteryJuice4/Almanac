@@ -16,6 +16,7 @@
  * the whole app area instead of PDA_SCREEN_W x PDA_SCREEN_H. */
 void pda_rt_begin(const char *id, bool any_screen);
 void pda_rt_end(void);
+const char *pda_rt_id(void); /* the running card app's id ("" for none) */
 
 /*
  * Offers a system event to the app's form first; returns true and fills `out` if there

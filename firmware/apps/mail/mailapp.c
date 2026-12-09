@@ -931,4 +931,5 @@ const os_app_t mail_app = {
     .draw_icon = icon_mail,
     .flags = OS_APP_NEEDS_CARD,
     .categories = PDA_CAT_COMMUNICATION,
+    .settings = mprefs_dialog,
 };

@@ -94,3 +94,8 @@ rows-moved.png          reorder_moved_mono
 # Large text (tests/ui/largetext.txt)
 large-memo.png          largetext_memo_mono
 large-rows.png          largetext_rows_mono
+
+# Settings pages (sdk/examples/greeter.pda, tests/ui/appsettings.txt)
+settings-apps.png       appsettings_list_mono
+settings-page.png       appsettings_changed_mono
+settings-greeter.png    appsettings_app_mono

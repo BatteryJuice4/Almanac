@@ -55,6 +55,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/notify.c
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c
     ${PDA_FIRMWARE_DIR}/os/bgwake.c
+    ${PDA_FIRMWARE_DIR}/os/appset.c
     ${PDA_FIRMWARE_DIR}/os/nmea.c
     ${PDA_FIRMWARE_DIR}/os/gpx.c
     ${PDA_FIRMWARE_DIR}/os/gps.c

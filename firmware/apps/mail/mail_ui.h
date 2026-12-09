@@ -51,5 +51,6 @@ void mwrite_stop(void);
 /* Accounts and preferences screens. */
 void maccts_open(void);
 void mprefs_open(void);
+bool mprefs_dialog(void); /* Settings > Apps */
 
 #endif

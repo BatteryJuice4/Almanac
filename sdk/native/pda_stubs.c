@@ -445,3 +445,28 @@ int pda_notify(const char *title, const char *text)
 {
     return pda__api->notify(title, text);
 }
+
+int32_t pda_setting_int(const char *key)
+{
+    return pda__api->setting_int(key);
+}
+
+int pda_setting_text(const char *key, char *out, int cap)
+{
+    return pda__api->setting_text(key, out, cap);
+}
+
+int pda_setting_set_int(const char *key, int32_t value)
+{
+    return pda__api->setting_set_int(key, value);
+}
+
+int pda_setting_set_text(const char *key, const char *text)
+{
+    return pda__api->setting_set_text(key, text);
+}
+
+bool pda_settings_open(void)
+{
+    return pda__api->settings_open();
+}

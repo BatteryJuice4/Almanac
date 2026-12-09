@@ -8,6 +8,7 @@
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/fs.h"
+#include "os/appset.h"
 #include "os/json.h"
 #include "pda.h"
 #include "ui/fb.h"
@@ -202,19 +203,20 @@ static void read_qr(json_t *j, char *out, size_t cap)
     }
 }
 
-/* A manifest's text (they are small), for pkg_read_manifest and pkg_read_qr (UI task). */
-static char s_manifest[1024];
+/* A manifest's text, for pkg_read_manifest and pkg_read_qr (UI task): os/appset.c's
+ * buffer, APPSET_MANIFEST_MAX in PSRAM (1 KB without). */
 
 void pkg_read_qr(const char *id, char *out, int cap)
 {
-    char *text = s_manifest;
+    int tcap;
+    char *text = appset_manifest_buf(&tcap);
     char dir[HAL_FS_PATH_MAX], p[HAL_FS_PATH_MAX];
     out[0] = '\0';
     pkg_dir(id, dir, sizeof(dir));
     if (!join(p, sizeof(p), dir, "manifest.json")) {
         return;
     }
-    int n = fs_read_file(p, text, (int)sizeof(s_manifest));
+    int n = fs_read_file(p, text, tcap);
     if (n < 0) {
         return;
     }
@@ -235,14 +237,15 @@ void pkg_read_qr(const char *id, char *out, int cap)
 
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
 {
-    char *text = s_manifest;
+    int cap;
+    char *text = appset_manifest_buf(&cap);
     char p[HAL_FS_PATH_MAX];
     memset(out, 0, sizeof(*out));
     snprintf(out->id, sizeof(out->id), "%s", id);
     if (!join(p, sizeof(p), dir, "manifest.json")) {
         return false;
     }
-    int n = fs_read_file(p, text, (int)sizeof(s_manifest));
+    int n = fs_read_file(p, text, cap);
     if (n < 0) {
         return false;
     }
@@ -269,6 +272,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             char v[8];
             json_get_str(&j, v, sizeof(v));
             out->any_screen = !strcmp(v, "any");
+        } else if (!strcmp(key, "settings")) {
+            out->has_settings = appset_parse(&j, NULL, 0) > 0;
         } else if (!strcmp(key, "native")) {
             json_get_str(&j, out->native, sizeof(out->native));
             if (!native_name_ok(out->native)) {
@@ -442,6 +447,7 @@ int pkg_capacity(void)
 
 void pkg_scan(void)
 {
+    appset_forget(); /* a page may have changed or gone */
     s_count = 0;
     s_stale = false;
     s_card_seen = hal_fs_mounted("/sd");

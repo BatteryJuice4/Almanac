@@ -40,6 +40,7 @@ typedef struct {
     char native[16]; /* "native": "app.bin" (revision 4): a native app; "" = Lua */
     /* "categories": the launcher categories it belongs in, best first, '\n' between */
     char categories[PDA_CATS_MAX * (PDA_CAT_NAME_MAX + 1)];
+    bool has_settings; /* "settings": a page in Settings > Apps (os/appset.h) */
 } pkg_info_t;
 
 typedef struct {

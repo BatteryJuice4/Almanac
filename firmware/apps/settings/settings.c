@@ -3,24 +3,28 @@
  * and is saved as "display.color", the time zone ("clock.tz", see os/tz.h), and the way
  * to the Wi-Fi and Bluetooth screens, Wake on NFC tap ("nfc.wake", off by default; the OS
  * arms it when turning off), auto-off ("power.auto_off", seconds; os.h) and where power
- * comes from (battery, USB, a wireless pad).
+ * comes from (battery, USB, a wireless pad). Apps... lists the apps with a settings page
+ * (built-in apps' os_app_t.settings, card apps' manifest "settings": os/appset.h).
  */
 #include "apps/settings/settings.h"
 
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "apps/icons.h"
 #include "apps/bluetooth/bluetooth.h"
 #include "apps/digitizer/digitizer.h"
-#include "apps/weather/weather_app.h"
+#include "apps/apps.h"
 #include "apps/wifi/wifi.h"
 #include "apps/notify/notify_app.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/battery.h"
 #include "os/cfg.h"
+#include "os/appset.h"
 #include "os/bt.h"
+#include "os/pkg.h"
 #include "os/tz.h"
 #include "ui/form.h"
 #include "pda.h"
@@ -45,7 +49,8 @@ enum {
     ID_OFF_L,
     ID_OFF,
     ID_POWER_HINT,
-    ID_VERSION
+    ID_APPS_L,
+    ID_APPS
 };
 
 static const char *s_tz_items[80];
@@ -79,21 +84,18 @@ static ui_widget_t s_w[] = {
     {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 190, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
     {ID_OFF, UI_POPUP, 0, {80, 190, 110, 16}, "", NULL, 0, &s_off_list},
     {ID_POWER_HINT, UI_LABEL, 0, {80, 207, 156, 11}, s_power_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_VERSION,
-     UI_LABEL,
-     UI_F_CENTER,
-     {0, 226, 240, 11},
-     "Almanac - Phase 8 preview",
-     &ui_font_small,
-     0,
-     NULL, UI_A_BOTTOM | UI_A_WIDE}, /* version footer */
+    {ID_APPS_L, UI_LABEL, UI_F_RIGHT, {4, 222, 70, 16}, "Apps:", &ui_font_bold, 0, NULL,
+     UI_A_BOTTOM},
+    {ID_APPS, UI_BUTTON, 0, {80, 222, 60, 16}, "Apps...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-enum { CMD_DIGITIZER = 1, CMD_WEATHER, CMD_NOTIFY };
+enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_ABOUT };
 static const ui_menu_item_t s_opt_items[] = {{CMD_DIGITIZER, "Digitizer", 'D'},
                                              {CMD_NOTIFY, "Notifications...", 0},
-                                             {CMD_WEATHER, "Weather...", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 3}};
+                                             {CMD_APPS, "App Settings...", 'A'},
+                                             {0, NULL, 0},
+                                             {CMD_ABOUT, "About Almanac", 0}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 5}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {
@@ -200,6 +202,96 @@ static void sync_off(void)
     ui_form_get(&s_form, ID_OFF)->text = s_off_items[i];
 }
 
+/* ---- Settings > Apps ------------------------------------------------------------------ */
+
+#define APPS_MAX 64
+
+typedef struct {
+    const os_app_t *app; /* built in, with app->settings */
+    const pkg_t *pkg;    /* or a card app with a page in its manifest */
+} app_page_t;
+
+static int collect(app_page_t *out, const char **titles)
+{
+    int n = 0;
+    for (int i = 0; i < apps_builtin_count && n < APPS_MAX; i++) {
+        const os_app_t *a = apps_builtin[i];
+        if (a->settings && !(a->flags & OS_APP_HIDDEN)) {
+            out[n++] = (app_page_t){a, NULL};
+        }
+    }
+    pkg_refresh();
+    for (int i = 0; i < pkg_count() && n < APPS_MAX; i++) {
+        const pkg_t *p = pkg_get(i);
+        if (p->info.has_settings) {
+            out[n++] = (app_page_t){&p->app, p};
+        }
+    }
+    /* A-Z, as people look for a name */
+    for (int i = 1; i < n; i++) {
+        for (int k = i; k > 0 && strcmp(out[k - 1].app->title, out[k].app->title) > 0; k--) {
+            app_page_t t = out[k];
+            out[k] = out[k - 1];
+            out[k - 1] = t;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        titles[i] = out[i].app->title;
+    }
+    return n;
+}
+
+static void open_page(const app_page_t *p)
+{
+    if (p->pkg) {
+        appset_dialog(p->pkg->info.id, p->app->title);
+    } else {
+        p->app->settings();
+    }
+}
+
+void settings_apps_dialog(void)
+{
+    enum { A_LIST = 1, A_EMPTY, A_DONE };
+    static app_page_t pages[APPS_MAX];
+    static const char *titles[APPS_MAX];
+    static ui_list_t list = {titles, 0, -1, 0, NULL};
+    static ui_widget_t w[] = {
+        {A_LIST, UI_LIST, 0, {4, 20, 232, 196}, NULL, NULL, 0, &list, UI_A_FILL},
+        {A_EMPTY, UI_LABEL, UI_F_CENTER, {4, 100, 232, 15}, "No apps have settings.", NULL, 0,
+         NULL, UI_A_WIDE},
+        {A_DONE, UI_BUTTON, 0, {4, 222, 50, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    };
+    ui_form_t f = {.title = "App Settings", .widgets = w, .count = 3};
+    list.count = (int16_t)collect(pages, titles);
+    list.sel = -1;
+    list.top = 0;
+    w[0].flags = list.count ? 0 : UI_F_HIDDEN;
+    w[1].flags = (uint8_t)(UI_F_CENTER | (list.count ? UI_F_HIDDEN : 0));
+    f.track = -1;
+    ui_form_draw(&f);
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&f);
+            continue;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if (e.type == EVT_LST_SELECT && e.ctl.id == A_LIST && e.ctl.value >= 0 &&
+            e.ctl.value < list.count) {
+            open_page(&pages[e.ctl.value]);
+            list.sel = -1;
+            ui_form_draw(&f);
+        } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == A_DONE) ||
+                   (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+            break;
+        }
+    }
+    evt_post_simple(EVT_REDRAW);
+}
+
 static void settings_start(void)
 {
     if (s_tz_list.count == 0) {
@@ -274,8 +366,11 @@ static void settings_handle(const evt_t *e)
         os_switch_app(&digitizer_app); /* recalibrate the touch screen */
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_NOTIFY) {
         notify_app_open_settings(); /* whether opening an app clears its notifications */
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_WEATHER) {
-        weather_prefs_dialog(); /* the Weather app's own Preferences */
+    } else if ((e->type == EVT_MENU && e->ctl.id == CMD_APPS) ||
+               (e->type == EVT_CTL_SELECT && e->ctl.id == ID_APPS)) {
+        settings_apps_dialog();
+    } else if (e->type == EVT_MENU && e->ctl.id == CMD_ABOUT) {
+        ui_alert(UI_ALERT_INFO, "About Almanac", "Almanac - Phase 8 preview", "OK");
     }
 }
 

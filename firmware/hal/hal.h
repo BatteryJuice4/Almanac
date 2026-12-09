@@ -682,6 +682,7 @@ void *hal_ctl_area(size_t *size);
  */
 #define HAL_CLIP_AREA_BYTES (48u * 1024u)
 #define HAL_CLIP_NOTIFY_AT  (32u * 1024u)
+#define HAL_CLIP_APPSET_AT  (40u * 1024u) /* card apps' settings pages (os/appset.c) */
 void *hal_clip_area(size_t *size);
 
 /*

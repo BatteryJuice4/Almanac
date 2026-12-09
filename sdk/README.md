@@ -53,6 +53,16 @@ hello.pda/
   offers "Open in <your app>?" for an `ALMANAC:` code with `OPEN=<your id>` and one of
   these `KIND`s (up to 4, each up to 31 characters; `"*"` takes any kind). The format is
   in `docs/qr.md`; read the code with `pda.qr_body()` / `pda.qr_field()` below.
+  Add `"settings": [...]` (revision 19) for a page in Settings ▸ Apps, drawn by the
+  system without starting the app (example `examples/greeter.pda`). Up to 10 items,
+  each an object with `"type"`:
+  `"heading"` (`label`), `"switch"` (`key`, `label`, `default` true/false), `"choice"`
+  (`key`, `label`, `items`: 2–8 names up to 19 characters, `default`: index from 0),
+  `"number"` (`key`, `label`, `min`, `max`, `default`, whole numbers), `"text"` (`key`,
+  `label`, `max` characters up to 47, `default`). Keys: up to 23 letters, digits, `_`,
+  `.` or `-`, each once; labels up to 31 characters. A page with a mistake is not shown
+  at all. The whole manifest must stay under 4 KB. Read the values with `pda.setting()`;
+  they are kept in your folder as `settings.json`.
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
   launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
@@ -121,6 +131,9 @@ white in mono mode.
 | `pda.bitmap(x, y, w, h, bits, [color])` | `bits` is a string of rows, `(w + 7) // 8` bytes each, most significant bit first; 1 = draw. |
 | `pda.text(x, y, s, [font], [color])` → end x | `y` is the top of the line. |
 | `pda.text_width(s, [font])`, `pda.font_height([font])` | |
+| `pda.setting(key)` | Revision 19: a value from your settings page (the manifest's `"settings"`): a boolean for a switch, a number, a string for text, and for a choice its number from 1 **and** its name (two results). `nil` for a key the page doesn't have. Values never set read as the defaults. |
+| `pda.set_setting(key, value)` → ok | Revision 19: sets and saves one; a choice takes its number from 1 or its name. `false` if the page doesn't allow the value. |
+| `pda.settings_page()` → changed | Revision 19: opens your settings page from inside the app (the same page as Settings ▸ Apps), so you can keep a copy in a menu. `true` if the user changed something: show the new values. |
 | `pda.notify(title, [text])` | Revision 18: adds a notification to the system's list (the bell on the silkscreen) under your app's name. Tapping it opens your app; opening your app clears its notifications. Title up to 39 bytes (not empty), text up to 99, one line. |
 | `pda.body_font()` | Revision 17: `"large"` when the user turned on Large text in Settings, else `"std"`. Multi-line fields and text lists without a `font` follow it by themselves; use it for text you draw (table cells). A change calls `draw()`. |
 | `pda.title(s)` | The title tab. |
@@ -523,6 +536,10 @@ column; all from 0).
 Revision 16 adds dragging rows: the list style `PDA_STYLE_LIST_REORDER` and the event
 `PDA_EVT_ROW_MOVED` (`id`, `value` the row it was, `key` the row it should be; from 0).
 Revision 18 adds `pda_notify()` (the notification list).
+Revision 19 adds settings pages: `pda_setting_int(key)` (a switch 0/1, a choice's index
+from 0, a number), `pda_setting_text(key, out, cap)` (text, or a choice's name),
+`pda_setting_set_int`, `pda_setting_set_text` and `pda_settings_open()`; the page is the
+manifest's `"settings"` (above).
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

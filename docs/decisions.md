@@ -2085,7 +2085,7 @@ The third UI piece. Choices made while building it:
   `row_moved(id, from, to)`, from 1. The Rows example gained it (and two more items, so
   it scrolls); its row-menu references changed. Test `tests/ui/reorder.txt`.
 
-## 2026-12-08 — Apps' settings pages in the Settings app (user; planned)
+## 2026-12-08 — Apps' settings pages in the Settings app (user; built: see below)
 
 The user asked for apps to put their own settings page in the system's Settings app, as
 on the iPhone, while keeping a copy inside the app if they want one. Planned as the sixth
@@ -2217,3 +2217,30 @@ CLAUDE.md §7 Current focus item 10. Choices:
   can be added later (user). It replaces the planned "patience game". Both are
   traditional games; our own art and code, no copied look from any existing program
   (§9).
+
+## 2026-12-08 — Apps' settings pages (pda.h revision 19)
+
+The sixth UI piece, built as planned above. Choices made while building it:
+- **Settings ▸ Apps** is a row at the bottom of Settings ("Apps..."; also Options ▸ App
+  Settings..., A). It lists, A-Z, the built-in apps with a page and the card apps whose
+  manifest has one. The old "Almanac - Phase 8 preview" footer moved to Options ▸ About
+  Almanac; Options ▸ Weather... went (Weather is in the list). Notifications... stays in
+  Options: it's the system's, not an app's.
+- **Built-in pages:** `os_app_t.settings`, a modal dialog: Mail (its Preferences, a new
+  `mprefs_dialog()`) and Weather (its Preferences). The apps keep their own menu items.
+- **Card apps' pages** (`os/appset.c`): the manifest's `"settings"`, up to 10 items of
+  five types (heading, switch, choice, number, text), drawn as one form (a row each,
+  OK/Cancel). A page with any mistake is not shown at all, rather than shown wrong.
+  Values in `PDA/appdata/<id>/settings.json` (`{"key": value}`); missing or out-of-range
+  values read as the defaults; numbers typed outside the range are kept to it. The
+  manifest buffer grew from 1 KB to 4 KB (`APPSET_MANIFEST_MAX`, in the clip area's PSRAM
+  with the parsed page: `HAL_CLIP_APPSET_AT`), so manifests may now be up to 4 KB.
+- **API, revision 19 (added only):** `pda_setting_int`, `pda_setting_text`,
+  `pda_setting_set_int`, `pda_setting_set_text`, `pda_settings_open`; Lua `pda.setting`
+  (a choice gives its number from 1 and its name), `pda.set_setting`,
+  `pda.settings_page`. No change event: the page is either the app's own (the call says
+  whether something changed) or Settings' while the app isn't running.
+- Example `sdk/examples/greeter.pda`, test `tests/ui/appsettings.txt`, the guide's
+  "Files and data ▸ Settings". Every Settings picture changed (the Apps row);
+  `weather_settings_prefs` had shown the wrong dialog since the Notifications item was
+  added and now shows Weather's.

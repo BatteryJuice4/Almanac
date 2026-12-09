@@ -97,10 +97,13 @@ check weather_gps_$THEME
 app settings
 wait 50
 key menu
-tap 40 42                   # Weather...
+tap 30 58                   # App Settings...
+wait 50
+tap 60 46                   # Weather
 wait 50
 check weather_settings_prefs_$THEME
 tap 60 228                  # Cancel
+tap 20 230                  # Done
 wait 50
 
 # The Environment Sensor module: indoors, beside the update time

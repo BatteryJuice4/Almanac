@@ -520,8 +520,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    choice and per app (`/flash/notifyset.json`, `tests/ui/notifyset.txt`), and weather
    alerts in the background while on, off by default (`os/wxwatch.c`,
    `tests/ui/wxwatch.txt`); the settings store holds 64 keys now. Then waking from off
-   for background work (Phase 2 below, 2026-12-08). Next: apps' settings pages in
-   Settings ▸ Apps.
+   for background work (Phase 2 below, 2026-12-08). **Apps' settings pages done in the
+   simulator 2026-12-08 (revision 19):** Settings ▸ Apps lists built-in pages
+   (`os_app_t.settings`: Mail, Weather) and card apps' pages from the manifest's
+   `"settings"` (`os/appset.c`; `pda_setting_*`, `pda_settings_open`, Lua `pda.setting`,
+   `pda.set_setting`, `pda.settings_page`); `sdk/examples/greeter.pda`,
+   `tests/ui/appsettings.txt`. Next: **Files** (built in).
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

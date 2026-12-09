@@ -25,7 +25,9 @@
  * letters (the command stroke, Ctrl+letter on a keyboard); revision 15 (2026-12-08) row
  * menus (pda_ctl_set_row_menu, PDA_EVT_ROW_MENU); revision 16 (2026-12-08) rows dragged to
  * a new place (PDA_STYLE_LIST_REORDER, PDA_EVT_ROW_MOVED); revision 17 (2026-12-08) Large
- * text (pda_body_font); revision 18 (2026-12-08) the notification list (pda_notify).
+ * text (pda_body_font); revision 18 (2026-12-08) the notification list (pda_notify);
+ * revision 19 (2026-12-08) settings pages (pda_setting_*, pda_settings_open; the
+ * manifest's "settings").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -65,7 +67,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 18
+#define PDA_API_REVISION 19
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -194,6 +196,21 @@ pda_font_t pda_body_font(void);
  * line; longer is cut). For news the user would want later, such as a finished timer,
  * not for every change. */
 int pda_notify(const char *title, const char *text);
+
+/* Revision 19: the app's settings page. The app describes it in manifest.json as
+ * "settings" (up to 10 items: "heading", "switch", "choice", "number", "text"; see the
+ * SDK guide), and Settings > Apps shows it without starting the app. Values are kept in
+ * the app's folder; one never set, or out of range, reads as its default.
+ * pda_setting_int: a switch (0/1), a choice (its index from 0) or a number; 0 for a key
+ * the page doesn't have. pda_setting_text: a text's value or a choice's name; its length,
+ * or PDA_E_INVAL. The setters take only values the page allows (PDA_E_INVAL otherwise)
+ * and save at once. pda_settings_open shows the same page from inside the app (an app may
+ * keep its own copy of it in a menu); true if the user changed something. */
+int32_t pda_setting_int(const char *key);
+int pda_setting_text(const char *key, char *out, int cap);
+int pda_setting_set_int(const char *key, int32_t value);
+int pda_setting_set_text(const char *key, const char *text);
+bool pda_settings_open(void);
 
 /* Sets and draws the form's title tab. */
 void pda_title(const char *title);

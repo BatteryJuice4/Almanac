@@ -1197,4 +1197,5 @@ const os_app_t weather_app = {
     .stop = wapp_stop,
     .draw_icon = icon_weather,
     .categories = PDA_CAT_UTILITIES,
+    .settings = weather_prefs_dialog,
 };

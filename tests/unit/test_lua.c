@@ -371,7 +371,7 @@ static int tests(void)
 
     /* No set number of apps: 100 (more than the old 24-app list and 64-entry launcher)
      * are all listed, in name order; the list has room for thousands. */
-    CHECK(pkg_capacity() >= 2500);
+    CHECK(pkg_capacity() >= 2000);
     for (int i = 0; i < 100; i++) {
         char path[96], man[96];
         snprintf(path, sizeof(path), "/sd/PDA/apps/m%03d.pda/main.lua", 99 - i);

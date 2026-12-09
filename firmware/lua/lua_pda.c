@@ -10,6 +10,8 @@
 #include "lauxlib.h"
 #include "lua.h"
 #include "lua/lua_rt_internal.h"
+#include "os/appset.h"
+#include "os/pda_rt.h"
 #include "pda.h"
 
 #define CONTROLS "pda.controls"
@@ -1520,6 +1522,67 @@ static int l_notify(lua_State *L)
     return 0;
 }
 
+/* pda.setting(key) -> the value on the app's settings page (revision 19): a boolean for a
+ * switch, a number, a string for text, and for a choice its number from 1 and its name. */
+static int l_setting(lua_State *L)
+{
+    const char *key = luaL_checkstring(L, 1);
+    const appset_item_t *it = appset_find(pda_rt_id(), key);
+    if (!it || it->kind == APPSET_HEADING) {
+        lua_pushnil(L);
+        return 1;
+    }
+    switch (it->kind) {
+    case APPSET_SWITCH:
+        lua_pushboolean(L, it->value != 0);
+        return 1;
+    case APPSET_CHOICE:
+        lua_pushinteger(L, it->value + 1);
+        lua_pushstring(L, it->items[it->value]);
+        return 2;
+    case APPSET_TEXT:
+        lua_pushstring(L, it->text);
+        return 1;
+    default:
+        lua_pushinteger(L, it->value);
+        return 1;
+    }
+}
+
+/* pda.set_setting(key, value) -> true, or false if the page doesn't allow it (revision
+ * 19). A choice takes its number from 1 or its name. */
+static int l_set_setting(lua_State *L)
+{
+    const char *key = luaL_checkstring(L, 1);
+    const appset_item_t *it = appset_find(pda_rt_id(), key);
+    int r = PDA_E_INVAL;
+    if (it && it->kind == APPSET_SWITCH) {
+        r = pda_setting_set_int(key, lua_toboolean(L, 2) ? 1 : 0);
+    } else if (it && it->kind == APPSET_CHOICE && lua_type(L, 2) == LUA_TSTRING) {
+        const char *name = lua_tostring(L, 2);
+        for (int i = 0; i < it->nitems; i++) {
+            if (!strcmp(it->items[i], name)) {
+                r = pda_setting_set_int(key, i);
+            }
+        }
+    } else if (it && it->kind == APPSET_CHOICE && lua_isinteger(L, 2)) {
+        r = pda_setting_set_int(key, (int32_t)lua_tointeger(L, 2) - 1);
+    } else if (it && it->kind == APPSET_NUMBER && lua_isinteger(L, 2)) {
+        r = pda_setting_set_int(key, (int32_t)lua_tointeger(L, 2));
+    } else if (it && it->kind == APPSET_TEXT && lua_type(L, 2) == LUA_TSTRING) {
+        r = pda_setting_set_text(key, lua_tostring(L, 2));
+    }
+    lua_pushboolean(L, r == PDA_OK);
+    return 1;
+}
+
+/* pda.settings_page() -> true if the user changed something (revision 19). */
+static int l_settings_page(lua_State *L)
+{
+    lua_pushboolean(L, pda_settings_open());
+    return 1;
+}
+
 /* pda.clipboard() -> its text; pda.clipboard(text) sets it (revision 14). */
 static int l_clipboard(lua_State *L)
 {
@@ -1912,6 +1975,9 @@ int luaopen_pda(lua_State *L)
         {"font_height", l_font_height},
         {"body_font", l_body_font},
         {"notify", l_notify},
+        {"setting", l_setting},
+        {"set_setting", l_set_setting},
+        {"settings_page", l_settings_page},
         {"title", l_title},
         {"color_mode", l_color_mode},
         {"screen", l_screen},

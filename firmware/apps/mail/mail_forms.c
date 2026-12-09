@@ -961,7 +961,7 @@ static void show_interval(bool on)
     ui_form_get(&s_prefs_form, ID_P_LABELS)->flags = (uint8_t)(UI_F_RIGHT | f);
 }
 
-void mprefs_open(void)
+static void prefs_fill(void)
 {
     const mail_prefs_t *p = mail_prefs();
     set_popup(ID_P_CHECK, &s_check_list, index_of(s_check_vals, 4, p->check_min));
@@ -970,7 +970,59 @@ void mprefs_open(void)
     ui_form_set_on(&s_prefs_form, ID_P_NOTIFY, p->notify);
     show_interval(p->auto_sync);
     set_popup(ID_P_SIZE, &s_size_list, index_of(s_size_vals, 4, p->max_kb));
+}
+
+static void prefs_save(void)
+{
+    mail_prefs_t p = *mail_prefs();
+    p.check_min = s_check_vals[s_check_list.sel];
+    p.auto_sync = ui_form_is_on(&s_prefs_form, ID_P_AUTO);
+    p.notify = ui_form_is_on(&s_prefs_form, ID_P_NOTIFY);
+    p.keep_days = s_keep_vals[s_keep_list.sel];
+    p.max_kb = s_size_vals[s_size_list.sel];
+    if (mail_prefs_set(&p) != 0)
+        ui_alert(UI_ALERT_ERROR, "Mail Preferences", "The preferences could not be saved.",
+                 "OK");
+}
+
+void mprefs_open(void)
+{
+    prefs_fill();
     mui_show(&s_prefs_form);
+}
+
+/* The same page from Settings > Apps, as a dialog (os_app_t.settings). */
+bool mprefs_dialog(void)
+{
+    ui_form_t *f = &s_prefs_form;
+    bool ok = false;
+    evt_t e;
+    prefs_fill();
+    f->track = -1;
+    f->focus = 0;
+    ui_form_draw(f);
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(f);
+            continue;
+        }
+        if (ui_form_handle(f, &e))
+            continue;
+        if (e.type == EVT_CTL_SELECT && e.ctl.id == ID_P_AUTO) {
+            show_interval(e.ctl.value != 0);
+            ui_form_draw(f);
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == ID_P_OK) {
+            ok = true;
+            break;
+        } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == ID_P_CANCEL) ||
+                   (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+            break;
+        }
+    }
+    if (ok)
+        prefs_save();
+    evt_post_simple(EVT_REDRAW);
+    return ok;
 }
 
 static void prefs_handle(const evt_t *e)
@@ -983,15 +1035,7 @@ static void prefs_handle(const evt_t *e)
         return;
     }
     if (e->ctl.id == ID_P_OK) {
-        mail_prefs_t p = *mail_prefs();
-        p.check_min = s_check_vals[s_check_list.sel];
-        p.auto_sync = ui_form_is_on(&s_prefs_form, ID_P_AUTO);
-        p.notify = ui_form_is_on(&s_prefs_form, ID_P_NOTIFY);
-        p.keep_days = s_keep_vals[s_keep_list.sel];
-        p.max_kb = s_size_vals[s_size_list.sel];
-        if (mail_prefs_set(&p) != 0)
-            ui_alert(UI_ALERT_ERROR, "Mail Preferences", "The preferences could not be saved.",
-                     "OK");
+        prefs_save();
         mui_show_list(NULL);
     } else if (e->ctl.id == ID_P_CANCEL) {
         mui_show_list(NULL);

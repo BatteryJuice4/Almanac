@@ -36,6 +36,9 @@ typedef struct {
     /* The launcher categories the app belongs in, best first, separated by '\n' (pda.h's
      * PDA_CAT_* names where one fits; NULL or "": none). */
     const char *categories;
+    /* Its page in Settings > Apps, as a modal dialog; true if something changed. NULL:
+     * none. Card apps describe theirs in the manifest instead (os/appset.h). */
+    bool (*settings)(void);
 } os_app_t;
 
 /* Initializes the event queue, framebuffer, and display. Safe without a display. */

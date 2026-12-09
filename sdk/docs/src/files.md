@@ -56,6 +56,38 @@ The user can see these files: the device shows the memory card as a drive when i
 plugged into a computer. Plain text formats make your data easy to back up and to
 open elsewhere.
 
+## Settings
+
+If your app has choices the user sets once and rarely changes, describe them in the
+manifest instead of building a form: Settings ▸ Apps then lists your app and draws its
+page, without starting it, and you read the values with `pda.setting()`. This is Greeter
+(`sdk/examples/greeter.pda`):
+
+```json
+{{#include ../../examples/greeter.pda/manifest.json}}
+```
+
+```lua
+{{#include ../../examples/greeter.pda/main.lua:greet}}
+```
+
+A choice gives back two things, its number (from 1) and its name. You can keep a copy of
+the page in your own menu; `pda.settings_page()` opens it and says whether anything
+changed:
+
+```lua
+{{#include ../../examples/greeter.pda/main.lua:menu}}
+```
+
+<div class="shots">
+<figure><img class="shot" src="img/settings-apps.png" alt="Settings, App Settings"><figcaption>Settings ▸ Apps</figcaption></figure>
+<figure><img class="shot" src="img/settings-page.png" alt="Greeter's page"><figcaption>Greeter's page, from its manifest</figcaption></figure>
+<figure><img class="shot" src="img/settings-greeter.png" alt="Greeter using the values"><figcaption>The app reads the values</figcaption></figure>
+</div>
+
+The item types and their limits are in the API reference (`sdk/README.md`, manifest).
+Values are saved in your folder as `settings.json`; delete it to go back to the defaults.
+
 ## Files in your package
 
 Files you ship in the package (other Lua modules, data tables) are read-only and reached

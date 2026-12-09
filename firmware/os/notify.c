@@ -28,7 +28,7 @@ static char (*s_apps)[NOTIFY_APP];
 static int s_napps;
 static bool s_clear_all = true;
 
-_Static_assert(HAL_CLIP_AREA_BYTES - HAL_CLIP_NOTIFY_AT >= sizeof(notify_area_t),
+_Static_assert(HAL_CLIP_APPSET_AT - HAL_CLIP_NOTIFY_AT >= sizeof(notify_area_t),
                "the notification list must fit its part of the clip area");
 
 static bool area(void)

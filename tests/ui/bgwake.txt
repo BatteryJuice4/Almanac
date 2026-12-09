@@ -13,7 +13,9 @@ tap 128 220                     # US NWS
 wait 300
 app settings
 key menu
-tap 30 58                       # Options > Weather...
+tap 30 58                       # Options > App Settings...
+wait 50
+tap 60 46                       # Weather
 wait 50
 tap 70 157                      # Alerts: Check in the background
 tap 20 228                      # OK
@@ -34,6 +36,8 @@ check bgwake_woke_$THEME        # Memo Pad, the bell
 app settings
 key menu
 tap 30 58
+wait 50
+tap 60 46
 wait 50
 tap 70 157                      # background alerts off
 tap 20 228
