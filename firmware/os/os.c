@@ -11,6 +11,7 @@
 
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/bgwake.h"
 #include "os/notify.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
@@ -288,7 +289,11 @@ typedef struct {
     uint32_t magic;
     char app[24];
     alarm_keep_t alarms;
+    int64_t bg_last[BG_JOBS]; /* when each background job last ran (os/bgwake.c) */
 } resume_t;
+
+static bool s_bg_wake;   /* this start is a background wake: no screen (os_run) */
+static bool s_in_bg;     /* running background jobs now */
 
 _Static_assert(sizeof(resume_t) <= HAL_POWER_KEEP_MAX, "resume record too big");
 
@@ -304,7 +309,13 @@ const char *os_resume(void)
         return NULL;
     }
     alarm_restore(&r.alarms);
+    bgwake_restore(r.bg_last);
     r.app[sizeof(r.app) - 1] = '\0';
+    /* Woken by the timer for background work, with no alarm to ring: start without the
+     * screen (os_run). */
+    int64_t now = hal_rtc_get(), alarm = alarm_next(), bg = bgwake_next();
+    s_bg_wake = hal_power_wake_cause() == HAL_WAKE_TIMER && (alarm < 0 || alarm > now) &&
+                bg >= 0 && bg <= now + 60;
     return r.app[0] ? r.app : NULL;
 }
 
@@ -315,6 +326,7 @@ static bool power_off_now(const os_app_t *app)
     resume_t r = {.magic = RESUME_MAGIC};
     snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
+    bgwake_keep(r.bg_last);
     cfg_save();
     ui_fb_set_clip(NULL);
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
@@ -325,8 +337,12 @@ static bool power_off_now(const os_app_t *app)
     /* Settings: Wake on NFC tap; never on a charging pad (its field would trip it). */
     hal_nfc_set_wake(cfg_get_bool("nfc.wake", false) && !(hal_power_source() & HAL_PWR_WIRELESS));
     kbd_sleep(); /* the keyboard sled's next key wakes the PDA through the module INT */
+    int64_t wake = alarm_next(), bg = bgwake_next(); /* an alarm, or background work */
+    if (bg >= 0 && (wake < 0 || bg < wake)) {
+        wake = bg;
+    }
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
-    if (hal_power_off(alarm_next(), &r, sizeof(r))) {
+    if (hal_power_off(wake, &r, sizeof(r))) {
         return true;
     }
     kbd_wake();
@@ -391,6 +407,80 @@ static bool doze(void)
     irbeam_start();
     s_last_input = hal_time_ms(); /* waking counts as use */
     return woke;
+}
+
+bool os_background(void)
+{
+    return s_in_bg;
+}
+
+/* A background wake (bgwake.h): the screen stays off; Wi-Fi joins (net_init turned it on),
+ * the jobs due run, then the device turns off again. True if it turned off (the caller
+ * restarts the OS), false if the user woke it meanwhile (a tap, a button, USB) or an alarm
+ * came due: the app then opens as usual. */
+static bool background_run(const os_app_t *app)
+{
+    LOG_I(TAG, "background wake");
+    s_in_bg = true;
+    hal_power_doze(true);
+    uint64_t start = hal_time_ms();
+    bool started = false, user = false;
+    for (;;) {
+        uint64_t gone = hal_time_ms() - start;
+        if (!started && hal_wifi_state() == HAL_WIFI_CONNECTED) {
+            started = true;
+            if (!bgwake_run_due()) {
+                break;
+            }
+        }
+        if (started && !bgwake_busy()) {
+            break; /* done */
+        }
+        if ((!started && gone >= BGWAKE_WIFI_MS) || gone >= BGWAKE_MAX_MS) {
+            LOG_W(TAG, "background wake: %s", started ? "out of time" : "no Wi-Fi");
+            for (int j = 0; j < BG_JOBS && !started; j++) {
+                if (bgwake_due((bg_job_t)j) >= 0 &&
+                    bgwake_due((bg_job_t)j) <= hal_rtc_get() + BGWAKE_BATCH_S) {
+                    bgwake_retry((bg_job_t)j, BGWAKE_RETRY_S * 6); /* not every 5 minutes */
+                }
+            }
+            break;
+        }
+        int64_t alarm = alarm_next();
+        if (alarm >= 0 && alarm <= hal_rtc_get()) {
+            user = true; /* an alarm to ring: wake properly */
+            break;
+        }
+        int32_t limit = (int32_t)((started ? BGWAKE_MAX_MS : BGWAKE_WIFI_MS) - gone);
+        int32_t wait = bgwake_wait_ms();
+        wait = wait < 0 || wait > limit ? limit : wait;
+        evt_t e;
+        evt_get(&e, wait);
+        if (s_cut || s_quit) {
+            break;
+        }
+        mail_tick();
+        wxwatch_tick();
+        if (e.type == EVT_PEN_DOWN || (e.type == EVT_KEY_DOWN && e.key.code < KEY_HW_COUNT) ||
+            (e.type == EVT_USB && e.ctl.value == HAL_USB_HOST)) {
+            user = true;
+            break;
+        }
+        if (e.type != EVT_NIL && e.type != EVT_APP_STOP && e.type != EVT_REDRAW &&
+            e.type != EVT_PEN_MOVE && e.type != EVT_PEN_UP && e.type != EVT_KEY_UP) {
+            os_sys_handle(&e); /* the connections, Wi-Fi, modules */
+        }
+    }
+    s_in_bg = false;
+    hal_power_doze(false);
+    if (user || s_cut || s_quit) {
+        if (user) {
+            LOG_I(TAG, "background wake: woken by the user");
+            s_last_input = hal_time_ms();
+        }
+        return s_cut || s_quit;
+    }
+    return power_off_now(app);
 }
 
 static void (*s_find)(void);
@@ -650,6 +740,12 @@ void os_run(const os_app_t *first)
     s_cut = false;
     s_stop_posted = false;
     s_off = false;
+    if (s_bg_wake) {
+        s_bg_wake = false;
+        if (background_run(first)) {
+            return; /* off again: the caller restarts the OS on the next wake */
+        }
+    }
     while (app) {
         s_next = NULL;
         run_app(app);

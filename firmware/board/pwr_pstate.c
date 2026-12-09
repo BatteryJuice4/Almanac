@@ -1,6 +1,6 @@
 /*
- * pwr_pstate.c — Pstate sleep with SRAM0 retained (Phase 0 smoke test; Phase 2 builds the
- * real power manager on top of this).
+ * pwr_pstate.c — Pstate sleep with SRAM0 retained: the console's `sleep <ms>` test, and
+ * pwr_pstate_until() for turning off (board/power_off_pico.c). Untested on hardware.
  *
  * In Pstate the switched core (both CPUs, bus fabric, peripherals) is powered off; only the
  * always-on domain (powman, AON timer) and SRAM bank 0 stay powered. Waking reboots through
@@ -134,24 +134,19 @@ static void park_task(void *param)
     }
 }
 
-int pwr_pstate_sleep_ms(uint32_t ms)
+/* The radio, the card and core 1 stopped, the scheduler suspended: everything Pstate cuts.
+ * Returns 0, or an error with the system still running. */
+static int prepare(void)
 {
     uintptr_t pe = (uintptr_t)__persistent_data_end__;
     if (pe > SRAM4_BASE) {
         LOG_E(TAG, "persistent data is not inside SRAM bank 0; refusing to sleep");
         return PICO_ERROR_INVALID_STATE;
     }
-    if (ms < PICO_LOW_POWER_MIN_PSTATE_TIME_MS + 5) {
-        ms = PICO_LOW_POWER_MIN_PSTATE_TIME_MS + 5;
+    if (get_core_num() != 0) {
+        LOG_E(TAG, "Pstate must be entered from core 0");
+        return PICO_ERROR_INVALID_STATE;
     }
-
-    /* Prepare the retained record. */
-    s_persist.sleeps++;
-    s_persist.requested_ms = ms;
-    for (uint32_t i = 0; i < PATTERN_WORDS; i++) {
-        s_persist.pattern[i] = pattern_word(i, s_persist.sleeps);
-    }
-
     /* Pstate cuts the radio's SPI and core 1 (its task): power it off cleanly first. The
      * user's Wi-Fi choice is not touched; the OS starts the radio again after waking. */
     if (!wifi_pico_sleep_off()) {
@@ -164,18 +159,12 @@ int pwr_pstate_sleep_ms(uint32_t ms)
     sd_vol_power_off();
     fs_board_unlock();
 
-    LOG_I(TAG, "entering Pstate #%lu for %lu ms (SRAM0 retained); USB will disconnect",
-          (unsigned long)s_persist.sleeps, (unsigned long)ms);
     stdio_flush();
     vTaskDelay(pdMS_TO_TICKS(100)); /* let USB drain the log */
 
     /* Park core 1 at a clean point (inside a task, interrupts masked, holding no kernel
      * locks), then stop the scheduler and reset core 1 into the bootrom so core 0 owns
      * the chip. pico_low_power must run on core 0: USB/stdio deinit asserts otherwise. */
-    if (get_core_num() != 0) {
-        LOG_E(TAG, "pwr_pstate_sleep_ms must be called from core 0");
-        return PICO_ERROR_INVALID_STATE;
-    }
     s_core1_parked = false;
     TaskHandle_t park;
     /* Affinity must be set at creation: a max-priority task started on core 0 would
@@ -194,20 +183,82 @@ int pwr_pstate_sleep_ms(uint32_t ms)
     }
     vTaskSuspendAll();
     multicore_reset_core1();
+    return 0;
+}
 
-    pstate_bitset_t pstate = pstate_bitset_none();
-    pstate_bitset_add(&pstate, POWMAN_POWER_DOMAIN_SRAM_BANK0);
-    s_persist.sleep_at_ms = powman_timer_get_ms();
-    int rc = low_power_pstate_for_ms(ms, &pstate, on_resume);
-
-    /* Only reached on failure. Core 1 and USB are gone, so reboot cleanly; the next boot
-     * reports the error code stored in a free powman scratch register. */
+/* Only reached when Pstate could not be entered after prepare(): core 1 and USB are gone,
+ * so reboot cleanly; the next boot reports the error from a free powman scratch register. */
+static void failed(int rc)
+{
     powman_hw->scratch[0] = 0xE0000000u | ((uint32_t)rc & 0xFFFFu);
     watchdog_reboot(0, 0, 10);
     for (;;) {
         __wfi();
     }
-    return rc;
+}
+
+int pwr_pstate_sleep_ms(uint32_t ms)
+{
+    if (ms < PICO_LOW_POWER_MIN_PSTATE_TIME_MS + 5) {
+        ms = PICO_LOW_POWER_MIN_PSTATE_TIME_MS + 5;
+    }
+    /* Prepare the retained record. */
+    s_persist.sleeps++;
+    s_persist.requested_ms = ms;
+    for (uint32_t i = 0; i < PATTERN_WORDS; i++) {
+        s_persist.pattern[i] = pattern_word(i, s_persist.sleeps);
+    }
+    LOG_I(TAG, "entering Pstate #%lu for %lu ms (SRAM0 retained); USB will disconnect",
+          (unsigned long)s_persist.sleeps, (unsigned long)ms);
+    int rc = prepare();
+    if (rc) {
+        return rc;
+    }
+    pstate_bitset_t pstate = pstate_bitset_none();
+    pstate_bitset_add(&pstate, POWMAN_POWER_DOMAIN_SRAM_BANK0);
+    s_persist.sleep_at_ms = powman_timer_get_ms();
+    failed(low_power_pstate_for_ms(ms, &pstate, on_resume));
+    return PICO_ERROR_GENERIC;
+}
+
+int pwr_pstate_until(const pwr_wake_t *w)
+{
+    if (w->npins == 0 && w->alarm_ms == 0) {
+        return PICO_ERROR_INVALID_ARG; /* nothing would wake it */
+    }
+    s_persist.sleeps++;
+    s_persist.requested_ms = w->alarm_ms;
+    for (uint32_t i = 0; i < PATTERN_WORDS; i++) {
+        s_persist.pattern[i] = pattern_word(i, s_persist.sleeps);
+    }
+    LOG_I(TAG, "turning off: Pstate #%lu, %d wake pin(s)%s", (unsigned long)s_persist.sleeps,
+          w->npins, w->alarm_ms ? " and the AON timer" : "");
+    int rc = prepare();
+    if (rc) {
+        return rc;
+    }
+    pstate_bitset_t pstate = pstate_bitset_none();
+    pstate_bitset_add(&pstate, POWMAN_POWER_DOMAIN_SRAM_BANK0);
+    s_persist.sleep_at_ms = powman_timer_get_ms();
+    /* powman's four GPIO power-up slots (RP2350 datasheet, POWMAN PWRUP0-3), as levels:
+     * a line already active wakes it at once, which the caller checked against. */
+    for (int i = 1; i < w->npins; i++) {
+        powman_enable_gpio_wakeup((uint)i, w->pin[i], false, w->high[i]);
+    }
+    if (w->npins == 0) {
+        failed(low_power_pstate_for_ms(w->alarm_ms, &pstate, on_resume));
+    }
+    if (w->alarm_ms) {
+        powman_enable_alarm_wakeup_at_ms(powman_timer_get_ms() + w->alarm_ms);
+    }
+    failed(low_power_pstate_until_gpio_pin_state(w->pin[0], false, w->high[0], &pstate,
+                                                 on_resume));
+    return PICO_ERROR_GENERIC;
+}
+
+unsigned pwr_last_wake_source(void)
+{
+    return powman_hw->last_swcore_pwrup;
 }
 
 int pwr_take_failed_attempt(void)

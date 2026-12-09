@@ -187,40 +187,9 @@ void hal_wait_for_event(int32_t timeout_ms)
     ulTaskNotifyTake(pdTRUE, ticks);
 }
 
-/*
- * Turning off. Pstate sleep itself works (pwr_pstate.c, console `sleep <ms>`), but it can
- * only wake on the AON timer until the wake pins (touch PENIRQ, keypad INT, RTC INT) are
- * assigned in pins.h and programmed as powman wake sources (Phase 1/2 hardware). Until
- * then the board stays on rather than turn off with no way to wake by hand.
- */
-bool hal_power_can_off(void)
-{
-    return false;
-}
-
-bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
-{
-    (void)wake_rtc;
-    (void)keep;
-    (void)len;
-    return false;
-}
-
-void hal_power_doze(bool on)
-{
-    /* Phase 2: the panel and its 5 V boost (GP30) off while dozing, a slower system clock;
-     * measure with the PPK2 (CLAUDE.md §3 rule 7). Until then: the screen is only blank. */
-    LOG_I("pwr", "%s", on ? "dozing" : "awake");
-}
+/* hal_power_can_off, hal_power_off, hal_power_doze: board/power_off_pico.c. */
 
 /* hal_power_source, hal_battery_mv: board/power_pico.c. */
-
-size_t hal_power_resume(void *out, size_t cap)
-{
-    (void)out;
-    (void)cap;
-    return 0; /* will come from the persistent SRAM0 record once turning off works */
-}
 
 uint32_t hal_random(void)
 {

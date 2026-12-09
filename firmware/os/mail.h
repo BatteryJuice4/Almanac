@@ -44,6 +44,8 @@ void mail_set_app(const os_app_t *app);
  * Outbox. Ignored while a check runs (it is already doing it) or with no Wi-Fi (the status
  * says so). Returns false if nothing was started. */
 bool mail_check(int acct, bool send_only);
+/* Timed checks' interval in minutes: 0 when off or without accounts (os/bgwake.c). */
+int mail_auto_minutes(void);
 /* Stops the current check (keeps everything fetched so far). */
 void mail_cancel(void);
 bool mail_busy(void);

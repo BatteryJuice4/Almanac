@@ -18,6 +18,7 @@
 #include <strings.h>
 
 #include "hal.h"
+#include "os/bgwake.h"
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/mail_store.h"
@@ -155,7 +156,6 @@ static struct {
     mail_status_t status;
     int64_t last_check[MAIL_ACCT_MAX];
     char last_err[MAIL_ACCT_MAX][100];
-    uint64_t next_auto;
 } S;
 
 /* ---- Helpers ---------------------------------------------------------------------------- */
@@ -1368,7 +1368,12 @@ static void feed(const uint8_t *b, int n)
 static int auto_minutes(void)
 {
     const mail_prefs_t *p = mail_prefs();
-    return p->auto_sync ? p->check_min : 0;
+    return p->auto_sync && A && mail_acct_count() ? p->check_min : 0;
+}
+
+int mail_auto_minutes(void)
+{
+    return auto_minutes();
 }
 
 static void finish_all(void)
@@ -1499,8 +1504,6 @@ void mail_init(void)
     }
     memset(A->st_loaded, 0, sizeof(A->st_loaded));
     mail_acct_load(A->text, (int)sizeof(A->text));
-    int m = auto_minutes();
-    S.next_auto = m > 0 ? hal_time_ms() + (uint64_t)m * 60000u : 0;
 }
 
 void mail_set_app(const os_app_t *app)
@@ -1530,9 +1533,8 @@ bool mail_check(int which, bool send_only)
     S.new_unseen = 0;
     S.new_from[0][0] = S.new_from[1][0] = 0;
     S.phase = PH_NONE;
-    int m = auto_minutes();
-    if (!send_only && m > 0)
-        S.next_auto = hal_time_ms() + (uint64_t)m * 60000u;
+    if (!send_only)
+        bgwake_ran(BG_MAIL); /* the next timed check counts from now */
     next_phase();
     return true;
 }
@@ -1690,27 +1692,25 @@ void mail_tick(void)
             fail("%s", mail_net_error_text(HAL_NET_E_TIMEOUT));
         return;
     }
-    if (S.next_auto && now >= S.next_auto) {
-        int m = auto_minutes();
-        if (m <= 0) {
-            S.next_auto = 0;
-            return;
-        }
-        S.next_auto = now + (uint64_t)m * 60000u;
-        if (net_enabled() && hal_wifi_state() == HAL_WIFI_CONNECTED && !mail_check(-1, false))
-            S.next_auto = now + AUTO_RETRY_MS;
-    } else if (!S.next_auto && auto_minutes() > 0) {
-        S.next_auto = now + (uint64_t)auto_minutes() * 60000u;
+    int64_t due = bgwake_due(BG_MAIL); /* timed checks: os/bgwake.c, by the RTC */
+    if (due >= 0 && hal_rtc_get() >= due) {
+        if (!net_enabled() || hal_wifi_state() != HAL_WIFI_CONNECTED || !mail_check(-1, false))
+            bgwake_retry(BG_MAIL, AUTO_RETRY_MS / 1000);
     }
 }
 
 int32_t mail_wait_ms(void)
 {
     uint64_t now = hal_time_ms(), due = 0;
-    if (mail_busy())
+    if (mail_busy()) {
         due = S.deadline;
-    else
-        due = S.next_auto;
+    } else {
+        int64_t at = bgwake_due(BG_MAIL);
+        if (at < 0)
+            return -1;
+        int64_t secs = at - hal_rtc_get();
+        due = now + (uint64_t)(secs > 0 ? secs : 0) * 1000u;
+    }
     if (!due)
         return -1;
     if (due <= now)

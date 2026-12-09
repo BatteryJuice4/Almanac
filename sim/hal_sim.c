@@ -630,6 +630,8 @@ void hal_power_doze(bool on)
     LOG_I("pwr", "%s", on ? "dozing" : "awake");
 }
 
+static hal_wake_t s_wake_cause; /* set when hal_power_off() wakes; the restarted OS reads it */
+
 bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
 {
     s_keep_len = len < sizeof(s_keep) ? len : sizeof(s_keep);
@@ -699,8 +701,14 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
     g_sim.off = false;
     nfc_fake_set_off(false);
     LOG_I("pwr", "woke (%s)", why);
+    s_wake_cause = !strcmp(why, "alarm") ? HAL_WAKE_TIMER : HAL_WAKE_USER;
     g_sim.restart = true; /* like the board: waking restarts the OS */
     return true;
+}
+
+hal_wake_t hal_power_wake_cause(void)
+{
+    return s_wake_cause;
 }
 
 size_t hal_power_resume(void *out, size_t cap)

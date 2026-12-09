@@ -1,0 +1,44 @@
+# themes: mono
+# Background wakes (os/bgwake.c, docs/power.md): with weather alerts in the background on,
+# the device turned off wakes by itself when the check is due, with the screen off; Wi-Fi
+# joins, the alerts are asked for, a new one goes into the notification list, and it turns
+# off again. A tap then shows the bell. Turned off in Preferences, nothing wakes it.
+tz America/New_York
+settime 2026-12-08T10:00
+wifi join HomeNet secret123
+wait 300
+app weather
+wait 50
+tap 128 220                     # US NWS
+wait 300
+app settings
+key menu
+tap 30 58                       # Options > Weather...
+wait 50
+tap 70 157                      # Alerts: Check in the background
+tap 20 228                      # OK
+app memo
+wait 6000
+weather requests api.weather.gov 5   # the first check
+wait 130000                     # auto-off
+power state off
+weather alert on
+wait 1800000                    # 30 minutes after the first check: a background wake
+power state off                 # ...and off again
+weather requests api.weather.gov 6
+filehas /flash/notify.json "title":"Winter\sStorm\sWarning"
+tap 120 120                     # wakes
+wait 100
+power state on
+check bgwake_woke_$THEME        # Memo Pad, the bell
+app settings
+key menu
+tap 30 58
+wait 50
+tap 70 157                      # background alerts off
+tap 20 228
+wait 130000                     # auto-off
+power state off
+wait 7200000                    # two hours: nothing wakes it
+power state off
+weather requests api.weather.gov 6

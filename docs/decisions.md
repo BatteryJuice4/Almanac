@@ -2158,3 +2158,14 @@ The user asked for both after the notification list.
   so it waits for the user's go-ahead (power architecture, CLAUDE.md §6).
 - The simulator's fake alerts now keep their times (set by `weather alert on`), as real
   alerts do.
+
+## 2026-12-08 — Waking from off: background jobs and the four wake slots
+
+User: "do what's necessary for waking from sleep (hardware and software wise)". Built
+(untested on hardware; `docs/power.md`): `os/bgwake.c` schedules Mail's timed checks and
+the weather-alert check by the RTC, kept through turning off; the OS wakes by timer for
+them, runs without the screen and turns off again; `hal_power_wake_cause()`;
+`board/power_off_pico.c` turns off into Pstate with the resume record in
+`__persistent_data`, four powman GPIO slots plus the AON timer. Five wake lines for four
+slots: slot 3 is the NFC IRQ while Wake on NFC tap is armed, otherwise the module INT.
+Proposed (asked, not yet decided): a 2N7002 from the NFC IRQ onto the keypad INT line.

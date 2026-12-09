@@ -729,6 +729,10 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len);
 /* After waking from hal_power_off(): copies `keep` to out and returns its length (once);
  * 0 after a cold boot or reboot. */
 size_t hal_power_resume(void *out, size_t cap);
+/* Why the last hal_power_off() ended: the RTC time it was given (TIMER), or a tap, a
+ * button, the module, USB, NFC or a charging pad (USER). COLD after a cold boot or reboot. */
+typedef enum { HAL_WAKE_COLD, HAL_WAKE_TIMER, HAL_WAKE_USER } hal_wake_t;
+hal_wake_t hal_power_wake_cause(void);
 /* Dozing (os.c): "off" to the user (screen blank, light off) while background work goes
  * on, e.g. a GPS track recording. The OS keeps running; the board saves what it can
  * (Phase 2: the display's boost off, slower clocks; measured, docs/power-log.md). */

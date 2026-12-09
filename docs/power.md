@@ -1,0 +1,72 @@
+# Turning off and waking
+
+How Almanac turns off and wakes (CLAUDE.md §3, Phase 2). Measurements go in
+`docs/power-log.md`. Everything on this page is **untested on hardware**.
+
+## Off
+
+"Off" is Pstate with SRAM0 retained (`board/pwr_pstate.c`). The OS (`os/os.c`
+`power_off_now`) saves a resume record (the app to reopen, the alarm slots, when each
+background job last ran) and calls `hal_power_off(wake, record)`. The board
+(`board/power_off_pico.c`) copies the record into `__persistent_data`, turns off the front
+light, the panel and its 5 V boost, and EXTCOMIN, stops Wi-Fi, the card and core 1, and
+enters Pstate. Waking reboots through `main()`; `os_resume()` reads the record back.
+
+`hal_power_can_off()` is true only when touch or the keypad answered at boot, so a bare
+board never turns off with no way back.
+
+## Wake sources
+
+powman has **four** GPIO power-up slots (PWRUP0-3, level-triggered) plus a timer alarm.
+The board has five wake lines:
+
+| Slot | Line | Pin | Level |
+|---|---|---|---|
+| 0 | Touch PENIRQ | GP38 | low |
+| 1 | Keypad INT (also USB VBUS, Qi, charger via the TCA8418) | GP39 | low |
+| 2 | RTC INT (alarm) | GP44 | low |
+| 3 | NFC IRQ while "Wake on NFC tap" is armed, else module INT | GP7 / GP2 | high / low |
+| timer | AON timer alarm (no slot) | | |
+
+With Wake on NFC tap on **and** a module plugged in, the module can't wake the device
+(logged). **Proposed fix (needs the user's OK, a hardware change):** an N-MOSFET (2N7002,
+a JLCPCB basic part, ~$0.01) driven by the NFC IRQ pulls the keypad INT line low
+(open drain, sharing its pull-up). GP7 stays connected so the firmware can still read it.
+Then slot 3 is always the module INT, on Rev 0 and Rev 1 alike.
+
+A line already at its waking level when turning off would wake at once, so
+`hal_power_off()` stays on instead (returns false) and the OS reopens the app.
+
+**Timed wakes** use both the RTC alarm (accurate; whole minutes, so the time is rounded
+up) and the AON timer's alarm (needs no slot, but runs from the low-power oscillator, so
+it may be early or late: early just turns off again, the RTC covers late). The wake cause
+(`hal_power_wake_cause()`) comes from powman's `LAST_SWCORE_PWRUP`: the AON alarm or the
+RTC's slot is a timer wake, anything else a user wake.
+
+## Background wakes
+
+`os/bgwake.c` schedules jobs that run while the device is off: Mail's timed checks
+(`check_min`, default 30 minutes) and the weather-alert check (`os/wxwatch.c`, every 30
+minutes, off by default). Each job's last run is an RTC time kept in the resume record,
+so the next run is due an interval after the last whatever happens in between.
+
+Turning off, the wake time is the earlier of the next alarm and the next due job (none
+while Wi-Fi is off or no job is on). Woken by the timer with no alarm due, the OS starts
+**without the screen** (`os_background()`; `ui_alert` returns at once, news goes to the
+notification list), dozes, waits up to 20 s for Wi-Fi, runs every job due within 10
+minutes (one wake, one Wi-Fi join), and turns off again, 90 s at most. No Wi-Fi: the jobs
+wait 30 minutes more. A tap, a button, USB or a ringing alarm wakes it fully instead.
+Test: `tests/ui/bgwake.txt`.
+
+**Cost (estimate, to measure):** a wake of ~10 s at ~70 mA (Wi-Fi joining and TLS) is
+~0.2 mAh; every 30 minutes that is ~9 mAh/day, more than the ~7 mAh/day of sleep at
+0.3 mA. Mail and weather due near each other share one wake.
+
+## Still to do on the board
+
+- Check the four slots' levels and pulls while off (`docs/power-log.md`).
+- The TCA8418 INT must stay low while events are queued; the keypad task drains them.
+- The RTC's alarm flag must be cleared after a wake, or RTC INT stays low.
+- Wake on NFC tap loses the tap that woke it (the boot probe power-cycles the chip):
+  keep the wake state persistent and read the chip's cause first (CLAUDE.md Phase 2).
+- Wake time target < 100 ms.

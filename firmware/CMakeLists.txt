@@ -43,6 +43,7 @@ add_executable(pda
     board/native_pico.c
     board/board_probe.c
     board/pwr_pstate.c
+    board/power_off_pico.c
     board/console.c
     board/fs_lfs.c
     board/sd_pico.c

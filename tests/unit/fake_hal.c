@@ -503,6 +503,11 @@ bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
     return false;
 }
 
+hal_wake_t hal_power_wake_cause(void)
+{
+    return HAL_WAKE_COLD;
+}
+
 size_t hal_power_resume(void *out, size_t cap)
 {
     (void)out;

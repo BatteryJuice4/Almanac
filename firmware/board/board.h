@@ -100,6 +100,18 @@ uint32_t pwr_sleep_count(void);
 int pwr_pstate_sleep_ms(uint32_t ms);
 /* Error code of a Pstate attempt that failed on the previous boot (0 if none); clears it. */
 int pwr_take_failed_attempt(void);
+/* Turning off (power_off_pico.c): Pstate until one of up to four GPIO levels (powman's
+ * PWRUP slots) or the AON timer (alarm_ms from now; 0 = none). Returns only on failure,
+ * before anything was stopped. */
+typedef struct {
+    int npins;
+    uint8_t pin[4];
+    bool high[4]; /* the level that wakes */
+    uint32_t alarm_ms;
+} pwr_wake_t;
+int pwr_pstate_until(const pwr_wake_t *w);
+/* What woke the switched core last: 0 reset, 1-4 PWRUP0-3, 6 the AON timer alarm. */
+unsigned pwr_last_wake_source(void);
 
 /* ---- fs_lfs.c: the card for USB mass storage (locked wrappers of sd_vol.h) ---- */
 int fs_board_share_card(bool share);

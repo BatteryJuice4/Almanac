@@ -516,8 +516,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `tests/ui/notify.txt`. Then (user, 2026-12-08): clearing on opening as a system-wide
    choice and per app (`/flash/notifyset.json`, `tests/ui/notifyset.txt`), and weather
    alerts in the background while on, off by default (`os/wxwatch.c`,
-   `tests/ui/wxwatch.txt`); the settings store holds 64 keys now. Next: apps' settings
-   pages in Settings ▸ Apps.
+   `tests/ui/wxwatch.txt`); the settings store holds 64 keys now. Then waking from off
+   for background work (Phase 2 below, 2026-12-08). Next: apps' settings pages in
+   Settings ▸ Apps.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -650,6 +651,13 @@ the panel and its 5 V boost (GP30) off too, saving ≈ 90–100 µA. **Wake on N
 woke it is lost: keep the wake state in `__persistent_data` and read the chip's wake-up
 cause before the probe cuts its power. First tests on the bare board: wake from BOOTSEL and
 the always-on timer, retained-RAM check, wake time < 100 ms.
+**Written 2026-12-08 (untested on hardware; `docs/power.md`):** `board/power_off_pico.c`
+(`hal_power_off` into Pstate with the resume record in `__persistent_data`; powman slots
+0-2 touch, keypad, RTC, slot 3 NFC when armed else the module INT; the RTC alarm plus the
+AON timer; `hal_power_wake_cause`), and **background wakes** (`os/bgwake.c`: Mail's timed
+checks and weather alerts by the RTC, the OS waking without the screen to run them;
+`tests/ui/bgwake.txt`). Five wake lines for four slots: a 2N7002 from NFC IRQ onto keypad
+INT proposed, waiting for the user.
 - [ ] Power manager: idle → Pstate with SRAM0 retained; wake on touch, keys, RTC alarm.
 - [ ] Power gating for SD, IR, RM2, expansion.
 - [ ] Measure and log sleep current.

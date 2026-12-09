@@ -440,6 +440,9 @@ static void alert_line(void *ctx, const char *start, int len)
 
 int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const char *buttons)
 {
+    if (os_background()) {
+        return -1; /* nobody is looking: the notification list has the news */
+    }
     os_activity(); /* an alarm or a beam popping up gets the full auto-off time */
     /* Split "OK|Cancel" into labels. */
     char labels[ALERT_MAX_BTN][24];

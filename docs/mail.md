@@ -9,7 +9,7 @@ will also sync the same folders, for accounts the device can't sign in to by its
 
 Status (2026-12-05): steps 1–5 done in the simulator (`tests/unit/test_{mime,mail_store,mail}.c`,
 `tests/ui/mail.txt`); step 6 written (builds; untested on hardware), its TLS settings tested
-on the PC (`tests/unit/test_tls.c`); step 7 waits for Phase 2. Built in this order (each step tested in the simulator
+on the PC (`tests/unit/test_tls.c`); step 7 (checking while off) written 2026-12-08 in `os/bgwake.c` (`docs/power.md`), untested on hardware. Built in this order (each step tested in the simulator
 first):
 
 1. `os/mime.c`: reads and writes messages (RFC 5322 / MIME), with unit tests.

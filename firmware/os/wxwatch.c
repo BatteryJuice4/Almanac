@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/bgwake.h"
 #include "os/cfg.h"
 #include "os/http.h"
 #include "os/net.h"
@@ -17,9 +18,8 @@
 #include "os/weather.h"
 #include "os/wx.h"
 
-#define TAG      "wxwatch"
-#define FIRST_MS 5000u              /* after turning on, or at start */
-#define RETRY_MS (5u * 60u * 1000u) /* no Wi-Fi, or it failed */
+#define TAG     "wxwatch"
+#define FIRST_S 5 /* the first check, after turning it on */
 
 typedef struct {
     http_t http;
@@ -33,7 +33,6 @@ typedef struct {
 static watch_t *s_w;
 static int s_cap;
 static bool s_busy;
-static uint64_t s_next; /* hal_time_ms of the next check, 0 = none */
 
 static bool area(void)
 {
@@ -64,13 +63,20 @@ void wxwatch_set_enabled(bool on)
         http_cancel(&s_w->http);
         s_busy = false;
     }
-    s_next = on ? hal_time_ms() + FIRST_MS : 0;
+    if (on) {
+        bgwake_soon(BG_WEATHER, FIRST_S); /* the first check soon */
+    }
 }
 
 bool wxwatch_available(void)
 {
     wx_service_t s = weather_service();
     return s == WX_SVC_NWS || s == WX_SVC_METNO || s == WX_SVC_PIRATE;
+}
+
+bool wxwatch_busy(void)
+{
+    return s_busy;
 }
 
 /* The request for the service and place; false if there is nothing to ask. */
@@ -93,28 +99,31 @@ static bool make_url(const weather_place_t *p)
     }
 }
 
-static void start(void)
+bool wxwatch_check_now(void)
 {
     weather_place_t p;
     const os_app_t *cur = os_current_app();
-    if (cur && !strcmp(cur->name, "weather")) {
-        return; /* the app asks for itself */
+    if (s_busy) {
+        return true;
+    }
+    if (!wxwatch_enabled() || (cur && !strcmp(cur->name, "weather"))) {
+        return false; /* the app asks for itself */
     }
     if (!net_enabled() || hal_wifi_state() != HAL_WIFI_CONNECTED) {
-        s_next = hal_time_ms() + RETRY_MS;
-        return;
+        return false;
     }
     if (!area() || !weather_place_default(&p) || !make_url(&p)) {
-        return;
+        return false;
     }
     weather_place_tz(&p, &s_w->tz);
     const char *accept = s_w->svc == WX_SVC_NWS ? "application/geo+json" : "application/json";
-    if (http_get(&s_w->http, s_w->url, accept, NULL, s_w->buf, s_cap)) {
-        s_busy = true;
-        LOG_I(TAG, "asking for alerts");
-    } else {
-        s_next = hal_time_ms() + RETRY_MS;
+    if (!http_get(&s_w->http, s_w->url, accept, NULL, s_w->buf, s_cap)) {
+        return false;
     }
+    s_busy = true;
+    bgwake_ran(BG_WEATHER);
+    LOG_I(TAG, "asking for alerts");
+    return true;
 }
 
 static void finished(void)
@@ -124,7 +133,7 @@ static void finished(void)
     s_busy = false;
     if (r->err || r->status != 200) {
         LOG_W(TAG, "no answer (%d, status %d)", r->err, r->status);
-        s_next = hal_time_ms() + RETRY_MS;
+        bgwake_retry(BG_WEATHER, BGWAKE_RETRY_S);
         return;
     }
     int64_t now = hal_rtc_get();
@@ -153,16 +162,12 @@ void wxwatch_tick(void)
         }
         return;
     }
-    if (!wxwatch_enabled()) {
-        s_next = 0;
-        return;
-    }
-    uint64_t now = hal_time_ms();
-    if (!s_next) {
-        s_next = now + FIRST_MS;
-    } else if (now >= s_next) {
-        s_next = now + (uint64_t)WXWATCH_EVERY_S * 1000u;
-        start();
+    int64_t due = bgwake_due(BG_WEATHER); /* -1 while off: nothing at all */
+    if (due >= 0 && hal_rtc_get() >= due && !wxwatch_check_now()) {
+        const os_app_t *cur = os_current_app();
+        /* not now (no Wi-Fi, Weather open): try again later */
+        bgwake_retry(BG_WEATHER,
+                     cur && !strcmp(cur->name, "weather") ? WXWATCH_EVERY_S : BGWAKE_RETRY_S);
     }
 }
 
@@ -179,18 +184,13 @@ bool wxwatch_handle(const evt_t *e)
 
 int32_t wxwatch_wait_ms(void)
 {
-    uint64_t due = s_busy ? 0 : s_next;
     if (s_busy) {
-        int32_t h = http_wait_ms(&s_w->http);
-        return h;
+        return http_wait_ms(&s_w->http);
     }
-    if (!due) {
+    int64_t due = bgwake_due(BG_WEATHER);
+    if (due < 0) {
         return -1;
     }
-    uint64_t now = hal_time_ms();
-    if (due <= now) {
-        return 0;
-    }
-    uint64_t d = due - now;
-    return d > INT32_MAX ? INT32_MAX : (int32_t)d;
+    int64_t secs = due - hal_rtc_get();
+    return secs <= 0 ? 0 : secs > INT32_MAX / 1000 ? INT32_MAX : (int32_t)(secs * 1000);
 }

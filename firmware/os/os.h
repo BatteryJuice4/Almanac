@@ -98,6 +98,8 @@ void os_touch_raw_pause(void);
 const char *os_resume(void);
 /* Counts as use: restarts the auto-off timer (a dialog that pops up by itself). */
 void os_activity(void);
+/* Background jobs are running with the screen off (os/bgwake.h): dialogs are not shown. */
+bool os_background(void);
 
 /*
  * App heap: working memory for the running app, all released when it stops. There is no

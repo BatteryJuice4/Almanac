@@ -8,7 +8,9 @@
 #include "mail_fake.h"
 #include "os/evt.h"
 #include "os/fs.h"
+#include "os/bgwake.h"
 #include "os/mail.h"
+#include "os/net.h"
 #include "os/mime.h"
 #include "test.h"
 #include "test_data.h"
@@ -289,6 +291,11 @@ int main(int argc, char **argv)
     CHECK(mail_prefs()->auto_sync);
     CHECK(!mail_prefs()->notify);
     CHECK(mail_wait_ms() > 0); /* a timed sync is due later */
+    /* ...by the RTC, check_min after the last check (os/bgwake.c), so turning off and on
+     * in between doesn't put it off. */
+    int64_t due = bgwake_due(BG_MAIL);
+    CHECK(due > hal_rtc_get() && due <= hal_rtc_get() + mail_prefs()->check_min * 60);
+    CHECK_EQ(bgwake_next() >= 0, net_enabled());
     mail_prefs_t p = *mail_prefs();
     p.auto_sync = false;
     p.notify = true;
