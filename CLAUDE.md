@@ -525,7 +525,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`os_app_t.settings`: Mail, Weather) and card apps' pages from the manifest's
    `"settings"` (`os/appset.c`; `pda_setting_*`, `pda_settings_open`, Lua `pda.setting`,
    `pda.set_setting`, `pda.settings_page`); `sdk/examples/greeter.pda`,
-   `tests/ui/appsettings.txt`. Next: **Files** (built in).
+   `tests/ui/appsettings.txt`. The Rust SDK (`pda::settings`, its `tests/settest.pda`)
+   and Studio (Check Package reads the page with the device's parser; 4 KB manifests)
+   have revision 19 too. Next: **Files** (built in).
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
