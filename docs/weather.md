@@ -125,6 +125,20 @@ offline. It holds the service, the place, when it was fetched, MET Norway's `Exp
 still read); its fields are in `weather_cache_text()`. An alert that has ended is not
 shown from it.
 
+## Alerts in the background
+
+Weather ▸ Preferences ▸ **Alerts: Check in the background** (`wx.watch`, **off** by
+default; Settings ▸ Options ▸ Weather... is the same dialog). When on, `os/wxwatch.c` asks
+for the alerts of the default place (the chosen city, or the home city; not the GPS) every
+30 minutes while the device is on and Wi-Fi is connected: the NWS's alerts for the point,
+MetAlerts (places in Norway), or Pirate Weather's forecast (it carries the alerts; asked without the minutes, about 45 KB);
+OpenWeatherMap gives none here, and the dialog says so. A new alert goes into the
+notification list once: the alerts already told of, by the app or the check, are
+remembered by `weather_alert_new()` (the last 16, as hashes of the event, area and onset,
+in `/flash/wxalerts.json`). It never turns Wi-Fi on, does not ask while Weather is open,
+and asks nothing while turned off. Its request and a 128 KB answer buffer are in PSRAM
+(`hal_wxwatch_area()`). Test `tests/ui/wxwatch.txt`.
+
 ## Memory
 
 The service state (~14 KB: the forecast shown and the one coming in) and the 256 KB
@@ -148,8 +162,9 @@ box around the US (not Canada); OpenWeatherMap and Pirate Weather accept the key
 
 ## Not yet
 
-- Checking in the background while Weather is closed (needs the background timer and RTC
-  wake of Phase 2), and so an alarm when a new alert comes.
+- Checking while the device is off (asleep): the check above runs only while it is on.
+  Waking for it needs the RTC wake of Phase 2 (like Mail's checks while off), and an
+  alarm when a new alert comes.
 - A Norwegian city among the built-in ones: the cities are the time zones', and the list
   has none in Norway (Europe/Oslo), so MetAlerts is reached only by the GPS for now.
 - Alerts for places MET Norway's users choose outside Norway (the NWS's would cover the

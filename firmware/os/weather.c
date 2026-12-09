@@ -4,6 +4,7 @@
 #include "os/weather.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
@@ -512,17 +513,88 @@ weather_state_t weather_refresh(weather_t *w, const weather_place_t *p, bool for
     return w->state;
 }
 
-/* Alerts in the new forecast that the last one did not have go into the notification
- * list (the Weather app shows them all). */
+/* ---- Alerts told of --------------------------------------------------------------------- */
+
+static uint32_t s_seen[WEATHER_SEEN_MAX]; /* newest first; 0 = empty */
+static bool s_seen_loaded;
+
+static uint32_t alert_hash(const wx_alert_t *a)
+{
+    uint32_t h = 2166136261u; /* FNV-1a over the event, area and onset */
+    const char *parts[2] = {a->event, a->area};
+    for (int p = 0; p < 2; p++) {
+        for (const char *c = parts[p]; *c; c++) {
+            h = (h ^ (uint8_t)*c) * 16777619u;
+        }
+        h = (h ^ '|') * 16777619u;
+    }
+    for (int i = 0; i < 8; i++) {
+        h = (h ^ (uint8_t)(a->onset >> (i * 8))) * 16777619u;
+    }
+    return h ? h : 1;
+}
+
+static void seen_load(void)
+{
+    char text[WEATHER_SEEN_MAX * 12 + 32];
+    int len = fs_read_file(WEATHER_SEEN_FILE, text, (int)sizeof(text));
+    s_seen_loaded = true;
+    memset(s_seen, 0, sizeof(s_seen));
+    json_t j;
+    char key[8];
+    int n = 0;
+    if (len <= 0) {
+        return;
+    }
+    json_init(&j, text, (size_t)len);
+    if (json_obj_begin(&j)) {
+        while (json_obj_key(&j, key, sizeof(key))) {
+            if (strcmp(key, "seen") || !json_arr_begin(&j)) {
+                json_skip(&j);
+                continue;
+            }
+            while (json_arr_next(&j)) {
+                char hex[12];
+                if (json_get_str(&j, hex, sizeof(hex)) && n < WEATHER_SEEN_MAX) {
+                    s_seen[n++] = (uint32_t)strtoul(hex, NULL, 16);
+                }
+            }
+        }
+    }
+}
+
+bool weather_alert_new(const wx_alert_t *a)
+{
+    if (!s_seen_loaded) {
+        seen_load();
+    }
+    uint32_t h = alert_hash(a);
+    for (int i = 0; i < WEATHER_SEEN_MAX; i++) {
+        if (s_seen[i] == h) {
+            return false;
+        }
+    }
+    memmove(&s_seen[1], &s_seen[0], sizeof(s_seen[0]) * (WEATHER_SEEN_MAX - 1));
+    s_seen[0] = h;
+    fs_writer_t w;
+    if (fs_writer_open(&w, WEATHER_SEEN_FILE) == 0) {
+        fs_writer_puts(&w, "{\"seen\":[");
+        for (int i = 0; i < WEATHER_SEEN_MAX && s_seen[i]; i++) {
+            fs_writer_printf(&w, "%s\"%08lx\"", i ? "," : "", (unsigned long)s_seen[i]);
+        }
+        fs_writer_puts(&w, "]}\n");
+        fs_writer_commit(&w);
+    }
+    return true;
+}
+
+/* Alerts in the new forecast not told of before go into the notification list (the
+ * Weather app shows them all). */
 static void notify_new_alerts(const weather_t *w)
 {
     for (int i = 0; i < w->next.nalerts; i++) {
         const wx_alert_t *a = &w->next.alerts[i];
-        bool known = false;
-        for (int k = 0; w->have && k < w->f.nalerts && !known; k++) {
-            known = !strcmp(w->f.alerts[k].event, a->event) && w->f.alerts[k].onset == a->onset;
-        }
-        if (!known) {
+        if (weather_alert_new(a)) {
             notify_post("weather", a->event, a->area[0] ? a->area : a->text);
         }
     }

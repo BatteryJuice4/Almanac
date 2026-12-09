@@ -3,6 +3,8 @@
  * title and when, then the text). Tap one to open its app (it goes from the list); hold
  * it to open or delete it; Clear All empties the list; Done goes back. Opening the list
  * marks everything seen, which turns the silkscreen's mark from black to white.
+ * Options > Settings... (also Settings > Options > Notifications...) chooses whether
+ * opening an app clears its notifications: every app, or only the apps checked.
  */
 #include "apps/notify/notify_app.h"
 
@@ -13,6 +15,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/notify.h"
+#include "os/pkg.h"
 #include "os/tz.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -54,13 +57,61 @@ static ui_widget_t s_w[] = {
     {ID_CLEAR, UI_BUTTON, 0, {50, 220, 60, 18}, "Clear All", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
+enum { CMD_SETTINGS = 1 };
+static const ui_menu_item_t s_opt_items[] = {{CMD_SETTINGS, "Settings...", 'S'}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 1}};
+static const ui_menubar_t s_menubar = {s_menus, 1};
+
 static void list_draw(ui_form_t *f);
 
 static ui_form_t s_form = {
     .title = "Notifications",
     .widgets = s_w,
     .count = 4,
+    .menu = &s_menubar,
     .draw = list_draw,
+};
+
+/* ---- Settings: clearing when an app opens ---- */
+
+enum { ID_ALL = 1, ID_HINT, ID_APPS, ID_SET_DONE };
+
+static ui_list_t s_apps_list;
+static const char **s_titles; /* on the app heap: the launcher's apps */
+static const char **s_names;
+static uint8_t *s_checks;
+static bool s_settings_mode; /* the settings page is showing */
+static bool s_open_settings; /* open straight to it (from Settings) */
+
+static ui_widget_t s_set_w[] = {
+    {ID_ALL, UI_CHECK, 0, {4, 20, 232, 15}, "Clear when an app opens", NULL, 0, NULL, UI_A_WIDE},
+    {ID_HINT,
+     UI_LABEL,
+     0,
+     {4, 38, 232, 24},
+     "",
+     &ui_font_small,
+     0,
+     NULL,
+     UI_A_WIDE,
+     UI_S_LABEL_WRAP},
+    {ID_APPS,
+     UI_LIST,
+     0,
+     {4, 64, 232, 150},
+     NULL,
+     NULL,
+     0,
+     &s_apps_list,
+     UI_A_WIDE | UI_A_TALL,
+     UI_S_LIST_CHECKS},
+    {ID_SET_DONE, UI_BUTTON, 0, {4, 220, 40, 18}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+};
+
+static ui_form_t s_set_form = {
+    .title = "Notification Settings",
+    .widgets = s_set_w,
+    .count = 4,
 };
 
 /* "7:05 am" today, "Dec 7" before. */
@@ -140,6 +191,64 @@ static void open_row(int row)
     }
 }
 
+/* The launcher's apps (built in, then installed), with each one's choice. */
+static void load_apps(void)
+{
+    int cap = apps_builtin_count + pkg_count();
+    s_titles = os_app_alloc(sizeof(char *) * (size_t)cap);
+    s_names = os_app_alloc(sizeof(char *) * (size_t)cap);
+    s_checks = os_app_alloc((size_t)cap / 8 + 1);
+    int n = 0;
+    if (s_titles && s_names && s_checks) {
+        memset(s_checks, 0, (size_t)cap / 8 + 1);
+        for (int i = 0; i < cap; i++) {
+            const os_app_t *a =
+                i < apps_builtin_count ? apps_builtin[i] : &pkg_get(i - apps_builtin_count)->app;
+            if (a->flags & OS_APP_HIDDEN) {
+                continue;
+            }
+            s_titles[n] = a->title;
+            s_names[n] = a->name;
+            if (notify_app_clears(a->name)) {
+                s_checks[n / 8] |= (uint8_t)(1u << (n % 8));
+            }
+            n++;
+        }
+    }
+    s_apps_list =
+        (ui_list_t){.items = s_titles, .count = (int16_t)n, .sel = -1, .checks = s_checks};
+}
+
+static void show_settings(void)
+{
+    bool all = notify_clear_on_open();
+    ui_widget_t *w = ui_form_get(&s_set_form, ID_ALL);
+    w->flags = all ? UI_F_ON : 0;
+    ui_form_get(&s_set_form, ID_HINT)->text =
+        all ? "Opening an app clears its notifications. Turn this off to choose the apps "
+              "that do."
+            : "Only the apps checked here clear their notifications when they open.";
+    ui_form_get(&s_set_form, ID_APPS)->flags = all ? UI_F_HIDDEN : 0;
+    s_settings_mode = true;
+    s_set_form.track = -1;
+    ui_form_draw(&s_set_form);
+}
+
+/* Each app's check into the saved choices. */
+static void save_apps(void)
+{
+    for (int i = 0; i < s_apps_list.count; i++) {
+        notify_set_app_clears(s_names[i], (s_checks[i / 8] >> (i % 8)) & 1u);
+    }
+}
+
+void notify_app_open_settings(void)
+{
+    s_open_settings = true;
+    s_prev = os_current_app();
+    os_switch_app(&notify_app);
+}
+
 /* The silkscreen's mark. */
 static void open_list(void)
 {
@@ -159,12 +268,57 @@ static void app_start(void)
 {
     s_form.track = -1;
     s_table.top = 0;
+    s_settings_mode = false;
+    load_apps();
+    if (s_open_settings) {
+        show_settings();
+        return;
+    }
     notify_seen();
     show();
 }
 
+static void app_stop(void)
+{
+    if (s_settings_mode) {
+        save_apps();
+    }
+    s_open_settings = false;
+}
+
+static void settings_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        show_settings();
+        return;
+    }
+    if (ui_form_handle(&s_set_form, e)) {
+        return;
+    }
+    if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_ALL) {
+        notify_set_clear_on_open(e->ctl.value != 0);
+        show_settings();
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_SET_DONE) {
+        save_apps();
+        s_settings_mode = false;
+        if (s_open_settings) {
+            go_back(); /* to Settings */
+        } else {
+            show();
+        }
+    }
+}
+
 static void app_handle(const evt_t *e)
 {
+    if (s_settings_mode) {
+        settings_handle(e);
+        return;
+    }
+    if (e->type == EVT_MENU && e->ctl.id == CMD_SETTINGS) {
+        show_settings();
+        return;
+    }
     if (e->type == EVT_REDRAW) {
         show();
         return;
@@ -201,5 +355,6 @@ const os_app_t notify_app = {
     .title = "Notifications",
     .start = app_start,
     .handle = app_handle,
+    .stop = app_stop,
     .flags = OS_APP_HIDDEN,
 };

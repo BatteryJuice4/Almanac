@@ -17,10 +17,18 @@
 #define TAG      "notify"
 #define FILE_MAX (NOTIFY_MAX * 320)
 
+typedef struct {
+    notify_t list[NOTIFY_MAX];
+    char apps[NOTIFY_SET_APPS][NOTIFY_APP]; /* clear theirs while clear_all is off */
+} notify_area_t;
+
 static notify_t *s_list; /* NOTIFY_MAX, in PSRAM; NULL without it */
 static int s_n;
+static char (*s_apps)[NOTIFY_APP];
+static int s_napps;
+static bool s_clear_all = true;
 
-_Static_assert(HAL_CLIP_AREA_BYTES - HAL_CLIP_NOTIFY_AT >= NOTIFY_MAX * sizeof(notify_t),
+_Static_assert(HAL_CLIP_AREA_BYTES - HAL_CLIP_NOTIFY_AT >= sizeof(notify_area_t),
                "the notification list must fit its part of the clip area");
 
 static bool area(void)
@@ -29,7 +37,9 @@ static bool area(void)
         size_t size = 0;
         char *a = hal_clip_area(&size);
         if (size >= HAL_CLIP_AREA_BYTES) {
-            s_list = (notify_t *)(void *)(a + HAL_CLIP_NOTIFY_AT);
+            notify_area_t *na = (notify_area_t *)(void *)(a + HAL_CLIP_NOTIFY_AT);
+            s_list = na->list;
+            s_apps = na->apps;
         }
     }
     return s_list != NULL;
@@ -63,12 +73,15 @@ static void changed(void)
     evt_post_simple(EVT_NOTIFY); /* the silkscreen's mark */
 }
 
+static void set_load(void);
+
 void notify_init(void)
 {
     s_n = 0;
     if (!area()) {
         return;
     }
+    set_load();
     size_t mark = os_app_heap_mark();
     char *text = os_app_alloc(FILE_MAX);
     int len = text ? fs_read_file(NOTIFY_FILE, text, FILE_MAX) : -1;
@@ -198,4 +211,108 @@ void notify_seen(void)
     if (any) {
         changed();
     }
+}
+
+/* ---- Clearing when an app opens ---------------------------------------------------------- */
+
+static void set_load(void)
+{
+    s_clear_all = true;
+    s_napps = 0;
+    enum { CAP = NOTIFY_SET_APPS * (NOTIFY_APP + 4) + 64 };
+    size_t mark = os_app_heap_mark();
+    char *text = os_app_alloc(CAP);
+    int len = text ? fs_read_file(NOTIFY_SET_FILE, text, CAP) : -1;
+    if (len > 0) {
+        json_t j;
+        char key[16];
+        json_init(&j, text, (size_t)len);
+        if (json_obj_begin(&j)) {
+            while (json_obj_key(&j, key, sizeof(key))) {
+                if (!strcmp(key, "clear")) {
+                    json_get_bool(&j, &s_clear_all);
+                } else if (!strcmp(key, "apps") && json_arr_begin(&j)) {
+                    while (json_arr_next(&j)) {
+                        char name[NOTIFY_APP];
+                        if (json_get_str(&j, name, sizeof(name)) && name[0] &&
+                            s_napps < NOTIFY_SET_APPS) {
+                            memcpy(s_apps[s_napps++], name, sizeof(name));
+                        }
+                    }
+                } else {
+                    json_skip(&j);
+                }
+            }
+        }
+    }
+    os_app_heap_release(mark);
+}
+
+static void set_save(void)
+{
+    fs_writer_t w;
+    if (fs_writer_open(&w, NOTIFY_SET_FILE) != 0) {
+        LOG_W(TAG, "%s could not be written", NOTIFY_SET_FILE);
+        return;
+    }
+    fs_writer_puts(&w, s_clear_all ? "{\"clear\":true,\"apps\":[" : "{\"clear\":false,\"apps\":[");
+    for (int i = 0; i < s_napps; i++) {
+        if (i) {
+            fs_writer_puts(&w, ",");
+        }
+        json_write_str(&w, s_apps[i]);
+    }
+    fs_writer_puts(&w, "]}\n");
+    fs_writer_commit(&w);
+}
+
+bool notify_clear_on_open(void)
+{
+    return s_clear_all;
+}
+
+void notify_set_clear_on_open(bool on)
+{
+    if (on != s_clear_all) {
+        s_clear_all = on;
+        set_save();
+    }
+}
+
+static int app_index(const char *app)
+{
+    for (int i = 0; s_apps && i < s_napps; i++) {
+        if (!strcmp(s_apps[i], app)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool notify_app_clears(const char *app)
+{
+    return app_index(app) >= 0;
+}
+
+void notify_set_app_clears(const char *app, bool on)
+{
+    int i = app_index(app);
+    if (!area() || !app[0] || (i >= 0) == on) {
+        return;
+    }
+    if (on) {
+        if (s_napps == NOTIFY_SET_APPS) {
+            return;
+        }
+        snprintf(s_apps[s_napps++], NOTIFY_APP, "%s", app);
+    } else {
+        memmove(s_apps[i], s_apps[i + 1], (size_t)(s_napps - i - 1) * NOTIFY_APP);
+        s_napps--;
+    }
+    set_save();
+}
+
+bool notify_clears(const char *app)
+{
+    return s_clear_all || notify_app_clears(app);
 }

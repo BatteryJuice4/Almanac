@@ -1,0 +1,50 @@
+# themes: both
+# Weather alerts in the background (os/wxwatch.c, docs/weather.md): off by default; turned
+# on in Weather > Preferences, the alerts for the home city are asked for every 30 minutes
+# while Wi-Fi is on and a new one goes into the notification list, once; turned off, nothing
+# is asked at all. USB sync keeps the simulator on through the long waits.
+tz America/New_York
+settime 2026-12-08T10:00
+wifi join HomeNet secret123
+wait 300
+app weather
+wait 50
+tap 128 220                     # US NWS
+wait 300
+weather requests api.weather.gov 4
+weather alert on
+app memo
+usb connect
+wait 1900000                    # off by default: nothing asked in the background
+weather requests api.weather.gov 4
+usb unplug
+app settings
+key menu
+tap 30 58                       # Options > Weather...
+wait 50
+tap 70 157                      # Alerts: Check in the background
+check wxwatch_prefs_$THEME
+tap 20 228                      # OK
+app memo
+wait 6000                       # the first check soon after turning it on
+weather requests api.weather.gov 5
+weather asked api.weather.gov GET /alerts/active?point=40.7128,-74.0060
+check wxwatch_mark_$THEME
+tap 214 286                     # the bell
+wait 50
+check wxwatch_list_$THEME
+tap 20 229                      # Done
+usb connect
+wait 1800000                    # 30 minutes on: asked again, the same alert not told twice
+weather requests api.weather.gov 6
+usb unplug
+check wxwatch_once_$THEME
+app settings
+key menu
+tap 30 58
+wait 50
+tap 70 157                      # turned off
+tap 20 228
+usb connect
+wait 3700000                    # an hour: nothing asked
+weather requests api.weather.gov 6

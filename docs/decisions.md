@@ -2138,3 +2138,23 @@ The fifth UI piece. Choices made while building it:
 - **API, revision 18 (added only):** `pda_notify(title, text)`; Lua `pda.notify`.
   Tests `tests/ui/notify.txt`, `tests/unit/test_notify.c`; the alert pictures of Mail,
   Mesh, Messages and Weather now show the bell.
+
+## 2026-12-08 — Clearing notifications, and weather alerts in the background (user)
+
+The user asked for both after the notification list.
+- **Clearing when an app opens** is a system-wide choice (Settings ▸ Options ▸
+  Notifications..., also the list's Options ▸ Settings...; on by default) and, while that
+  is off, each app's own (a check list of the launcher's apps, card apps included; off by
+  default). The system-wide choice wins when on. Kept in `/flash/notifyset.json`
+  (`{"clear":bool,"apps":[names]}`), not in the settings store, which holds 32 keys; that
+  limit went to 64 at the same time (about 50 keys are in use across the apps, so a busy
+  device could lose settings; +4.6 KB static SRAM). Each app's switch will also appear on
+  its page in Settings ▸ Apps (the next piece).
+- **Weather alerts in the background** (`os/wxwatch.c`, docs/weather.md): a switch in
+  Weather ▸ Preferences, off by default; every 30 minutes while the device is on and Wi-Fi
+  is connected, for the default place; nothing runs while it is off. An alert is told of
+  once, whether the app or the check saw it first (`weather_alert_new`). Checking while
+  the device is asleep needs Phase 2's RTC wake and a change to how the device turns off,
+  so it waits for the user's go-ahead (power architecture, CLAUDE.md §6).
+- The simulator's fake alerts now keep their times (set by `weather alert on`), as real
+  alerts do.

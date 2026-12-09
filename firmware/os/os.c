@@ -12,6 +12,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/notify.h"
+#include "os/wxwatch.h"
 #include "os/cfg.h"
 #include "os/light.h"
 #include "os/beam.h"
@@ -177,6 +178,10 @@ static int32_t next_timeout(void)
     int32_t m = mail_wait_ms();
     if (m >= 0 && (t < 0 || m < t)) {
         t = m;
+    }
+    int32_t wx = wxwatch_wait_ms();
+    if (wx >= 0 && (t < 0 || wx < t)) {
+        t = wx;
     }
     int32_t fp = fprint_wait_ms(); /* the fingerprint reader's answers */
     if (fp >= 0 && (t < 0 || fp < t)) {
@@ -425,6 +430,7 @@ bool os_sys_handle(const evt_t *e)
     mail_tick(); /* its timeouts also while a dialog is open */
     fprint_tick();
     cell_tick();
+    wxwatch_tick(); /* weather alerts in the background, if turned on */
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
@@ -475,7 +481,9 @@ bool os_sys_handle(const evt_t *e)
         return light_handle(e); /* the app still sees it */
     case EVT_NET:
     case EVT_MAIL:
-        return mail_handle(e); /* Mail's connections; its news only for the Mail app */
+        /* Mail's connections and the background weather check's; Mail's news only for
+         * the Mail app */
+        return mail_handle(e) || wxwatch_handle(e);
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
@@ -563,7 +571,9 @@ static void run_app(const os_app_t *app)
         ui_silk_draw();
     }
     exp_app_starting(app->name); /* a module powered only while its app runs */
-    notify_clear_app(app->name); /* its news is no longer news */
+    if (notify_clears(app->name)) {
+        notify_clear_app(app->name); /* its news is no longer news */
+    }
     if (app->start) {
         app->start();
     }
@@ -582,6 +592,7 @@ static void run_app(const os_app_t *app)
         mail_tick();
         fprint_tick();
         cell_tick();
+        wxwatch_tick();
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }

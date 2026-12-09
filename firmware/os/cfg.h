@@ -16,7 +16,7 @@
 
 #define CFG_KEY_MAX  24 /* including the NUL */
 #define CFG_STR_MAX  40
-#define CFG_MAX_KEYS 32
+#define CFG_MAX_KEYS 64
 
 /* Loads the file (a missing or corrupt file leaves the defaults). */
 void cfg_load(void);

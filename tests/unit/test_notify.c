@@ -1,6 +1,8 @@
 /* test_notify.c — the notification list (os/notify.c): newest first, at most NOTIFY_MAX
  * (the oldest dropped), seen marks, removing one, an app's notifications going when it
- * opens, the file /flash/notify.json read back (JSON escapes, a damaged file). */
+ * opens, the file /flash/notify.json read back (JSON escapes, a damaged file), and the
+ * clearing rule (system-wide on by default; off: each app's own choice), kept in
+ * /flash/notifyset.json. */
 #include <stdio.h>
 #include <string.h>
 
@@ -54,10 +56,29 @@ static void test_damaged(void)
     CHECK(!strcmp(notify_get(0)->title, "Hi") && notify_get(0)->when == 5);
 }
 
+static void test_clearing(void)
+{
+    hal_fs_remove(NOTIFY_SET_FILE);
+    notify_init();
+    CHECK(notify_clear_on_open() && notify_clears("mesh") && !notify_app_clears("mesh"));
+    notify_set_clear_on_open(false);
+    CHECK(!notify_clears("mesh"));
+    notify_set_app_clears("mesh", true);
+    notify_set_app_clears("mail", true);
+    notify_set_app_clears("mesh", true); /* once */
+    CHECK(notify_clears("mesh") && notify_clears("mail") && !notify_clears("clock"));
+    notify_set_app_clears("mail", false);
+    notify_init(); /* read back */
+    CHECK(!notify_clear_on_open() && notify_clears("mesh") && !notify_clears("mail"));
+    notify_set_clear_on_open(true); /* overrides each app's choice */
+    CHECK(notify_clears("clock") && notify_app_clears("mesh"));
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_list();
     test_damaged();
+    test_clearing();
     TEST_MAIN_END();
 }

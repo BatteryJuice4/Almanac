@@ -113,6 +113,12 @@ bool weather_place_default(weather_place_t *p);
 void weather_place_at(double lat, double lon, weather_place_t *p);
 /* The time zone the place's days are counted in. */
 void weather_place_tz(const weather_place_t *p, tz_rule_t *tz);
+/* True the first time an alert is seen (by the app or the background check, os/wxwatch.c),
+ * false after: it goes into the notification list once. The last WEATHER_SEEN_MAX are
+ * remembered in WEATHER_SEEN_FILE. */
+#define WEATHER_SEEN_FILE "/flash/wxalerts.json"
+#define WEATHER_SEEN_MAX  16
+bool weather_alert_new(const wx_alert_t *a);
 /* The alerts of w's forecast still in force at `now` (UTC); out[] gets their indexes. */
 int weather_alerts_now(const weather_t *w, int64_t now, int out[WX_ALERTS]);
 

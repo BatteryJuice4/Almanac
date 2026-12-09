@@ -78,6 +78,7 @@ typedef struct {
 
 static fconn_t s_c[4];
 static bool s_on = true, s_down, s_alert;
+static int64_t s_alert_at; /* when `weather alert on` ran: its times stay put, as real alerts' do */
 static int s_cond = C_PARTLY, s_temp = 8; /* °C, today's high */
 static char s_key[H_COUNT][48] = {"", "", "simkey", "simkey"};
 static int s_count[H_COUNT];
@@ -436,8 +437,8 @@ static void nws_alerts(int h, double lat, double lon)
     put("{\"type\":\"FeatureCollection\",\"features\":[");
     if (s_alert) {
         char on[40], en[40];
-        iso(p.now - 3600, p.off, on, sizeof(on));
-        iso(p.now + 30 * 3600, p.off, en, sizeof(en));
+        iso(s_alert_at - 3600, p.off, on, sizeof(on));
+        iso(s_alert_at + 30 * 3600, p.off, en, sizeof(en));
         put("{\"id\":\"sim\",\"type\":\"Feature\",\"geometry\":null,\"properties\":{"
             "\"areaDesc\":\"%s Metro\",\"onset\":\"%s\",\"ends\":\"%s\",\"expires\":\"%s\","
             "\"status\":\"Actual\",\"messageType\":\"Alert\",\"severity\":\"Severe\","
@@ -465,8 +466,8 @@ static void metalerts(int h, double lat, double lon)
     put("{\"features\":[");
     if (s_alert) {
         char on[32], en[32];
-        iso_z(p.now - 3600, on, sizeof(on));
-        iso_z(p.now + 20 * 3600, en, sizeof(en));
+        iso_z(s_alert_at - 3600, on, sizeof(on));
+        iso_z(s_alert_at + 20 * 3600, en, sizeof(en));
         put("{\"geometry\":{\"coordinates\":[[[%.4f,%.4f]]],\"type\":\"Polygon\"},"
             "\"properties\":{\"area\":\"Parts of Eastern Norway\",\"awareness_level\":\"2; "
             "yellow; Moderate\",\"awareness_type\":\"3; Snow\",\"certainty\":\"Likely\","
@@ -581,7 +582,8 @@ static void pirate(int h, const place_t *p)
             "\"time\":%lld,\"expires\":%lld,\"description\":\"* WHAT...Heavy snow. Total "
             "snow\\naccumulations of 8 to 12 inches.\\n\\n* WHEN...Until 6 PM tomorrow.\","
             "\"uri\":\"https://alerts.weather.gov\"}",
-            nearest(p->lat, p->lon), (long long)(p->now - 3600), (long long)(p->now + 30 * 3600));
+            nearest(p->lat, p->lon), (long long)(s_alert_at - 3600),
+            (long long)(s_alert_at + 30 * 3600));
     }
     put("],\"flags\":{\"units\":\"si\"}}");
     finish(h, 200, "application/json", NULL);
@@ -728,6 +730,7 @@ bool weather_fake_command(int argc, char **argv, const char **why)
     }
     if (!strcmp(c, "alert") && argc == 2) {
         s_alert = !strcmp(argv[1], "on");
+        s_alert_at = hal_rtc_get();
         return true;
     }
     if (!strcmp(c, "key") && argc == 3) {

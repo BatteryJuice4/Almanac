@@ -29,6 +29,7 @@
 #include "os/os.h"
 #include "os/tz.h"
 #include "os/weather.h"
+#include "os/wxwatch.h"
 #include "os/wx_city.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -830,7 +831,10 @@ enum {
     P_OK,
     P_CANCEL,
     P_SVC_L,
-    P_GPS_L
+    P_GPS_L,
+    P_WATCH_L,
+    P_WATCH,
+    P_WATCH_HINT
 };
 
 static const char *const s_svc_items[] = {"MET Norway", "US National Weather Service",
@@ -857,8 +861,18 @@ static void prefs_key_shown(ui_form_t *f, int svc_i, char keys[][WEATHER_KEY_MAX
     }
 }
 
+/* What the background check does with the service chosen in the dialog. */
+static const char *watch_hint_for(wx_service_t s)
+{
+    return s == WX_SVC_OWM ? "OpenWeatherMap gives no alerts here."
+           : s == WX_SVC_METNO
+               ? "Every 30 minutes while Wi-Fi is on; MET Norway's alerts cover Norway."
+               : "Every 30 minutes while Wi-Fi is on, into the notification list.";
+}
+
 bool weather_prefs_dialog(void)
 {
+    const char *watch_hint;
     static char keys[2][WEATHER_KEY_MAX + 1];
     static char hint[64];
     static char city_text[WX_PLACE + 16];
@@ -879,10 +893,30 @@ bool weather_prefs_dialog(void)
         {P_CITY, UI_POPUP, 0, {62, 102, 174, 16}, city_text, NULL, 0, &city_list, UI_A_WIDE},
         {P_GPS_L, UI_LABEL, UI_F_RIGHT, {2, 126, 56, 16}, "GPS:", &ui_font_bold, 0, NULL},
         {P_GPS, UI_CHECK, 0, {62, 126, 174, 16}, "Use the GPS module", NULL, 0, NULL, UI_A_WIDE},
+        {P_WATCH_L, UI_LABEL, UI_F_RIGHT, {2, 150, 56, 16}, "Alerts:", &ui_font_bold, 0, NULL},
+        {P_WATCH,
+         UI_CHECK,
+         0,
+         {62, 150, 174, 16},
+         "Check in the background",
+         NULL,
+         0,
+         NULL,
+         UI_A_WIDE},
+        {P_WATCH_HINT,
+         UI_LABEL,
+         0,
+         {62, 167, 176, 24},
+         "",
+         &ui_font_small,
+         0,
+         NULL,
+         UI_A_WIDE,
+         UI_S_LABEL_WRAP},
         {P_OK, UI_BUTTON, 0, {6, 220, 40, 16}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
         {P_CANCEL, UI_BUTTON, 0, {52, 220, 50, 16}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     };
-    static ui_form_t f = {.title = "Weather Preferences", .widgets = w, .count = 14};
+    static ui_form_t f = {.title = "Weather Preferences", .widgets = w, .count = 17};
 
     /* the current settings */
     weather_key(WX_SVC_OWM, keys[0], sizeof(keys[0]));
@@ -916,6 +950,9 @@ bool weather_prefs_dialog(void)
     w[6].flags = fahr ? 0 : UI_F_ON;
     w[7].flags = fahr ? UI_F_ON : 0;
     w[11].flags = weather_use_gps() ? UI_F_ON : 0;
+    ui_form_get(&f, P_WATCH)->flags = wxwatch_enabled() ? UI_F_ON : 0;
+    watch_hint = watch_hint_for(s_svc_of[svc_i]);
+    ui_form_get(&f, P_WATCH_HINT)->text = watch_hint;
     prefs_key_shown(&f, svc_i, keys, &key_field, hint, sizeof(hint));
     f.track = -1;
     f.focus = 0;
@@ -936,6 +973,7 @@ bool weather_prefs_dialog(void)
             svc_i = e.ctl.value;
             w[1].text = s_svc_items[svc_i];
             prefs_key_shown(&f, svc_i, keys, &key_field, hint, sizeof(hint));
+            ui_form_get(&f, P_WATCH_HINT)->text = watch_hint_for(s_svc_of[svc_i]);
             if (wx_service_needs_key(s_svc_of[svc_i])) {
                 ui_form_set_focus(&f, P_KEY);
             }
@@ -960,6 +998,7 @@ bool weather_prefs_dialog(void)
         weather_set_fahrenheit(ui_form_is_on(&f, P_F));
         weather_set_city(city >= 0 ? wx_cities[city].tz_id : "");
         weather_set_use_gps(ui_form_is_on(&f, P_GPS));
+        wxwatch_set_enabled(ui_form_is_on(&f, P_WATCH));
     }
     evt_post_simple(EVT_REDRAW);
     return ok;

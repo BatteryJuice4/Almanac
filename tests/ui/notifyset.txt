@@ -1,0 +1,42 @@
+# themes: both
+# Whether opening an app clears its notifications (Settings > Options > Notifications...,
+# also the list's Options > Settings...): on for every app by default; turned off, only the
+# apps checked clear theirs; turned on again, every app does, whatever is checked.
+exp insert mesh
+app memo
+wait 50
+mesh text ANA Anyone up for a hike tomorrow morning?
+wait 50
+tap 30 220                      # OK
+app settings
+key menu
+tap 40 43                       # Options > Notifications...
+wait 50
+check notifyset_on_$THEME
+tap 8 27                        # Clear when an app opens: off
+wait 50
+check notifyset_off_$THEME
+tap 20 229                      # Done: back to Settings
+wait 50
+app mesh
+wait 50
+app memo
+wait 50
+check notifyset_kept_$THEME     # Mesh was opened: its notification is still there
+tap 214 286                     # the bell
+wait 50
+key menu
+tap 40 27                       # Options > Settings...
+wait 50
+tap 30 201                      # Mesh: clears its own
+wait 50
+check notifyset_mesh_$THEME
+tap 20 229                      # Done: back to the list
+wait 50
+tap 20 229                      # Done
+app mesh
+wait 50
+app memo
+wait 50
+check notifyset_cleared_$THEME  # now Mesh cleared it
+filehas /flash/notifyset.json {"clear":false,"apps":["mesh"]}

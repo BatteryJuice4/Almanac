@@ -513,7 +513,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    notification list done in the simulator 2026-12-08 (revision 18):** missed alarms,
    texts, mail, mesh messages, weather alerts and card apps' (`pda_notify`), a bell on the
    silkscreen, the list `apps/notify`, kept in `/flash/notify.json` (`os/notify.c`);
-   `tests/ui/notify.txt`. Next: apps' settings pages in Settings ▸ Apps.
+   `tests/ui/notify.txt`. Then (user, 2026-12-08): clearing on opening as a system-wide
+   choice and per app (`/flash/notifyset.json`, `tests/ui/notifyset.txt`), and weather
+   alerts in the background while on, off by default (`os/wxwatch.c`,
+   `tests/ui/wxwatch.txt`); the settings store holds 64 keys now. Next: apps' settings
+   pages in Settings ▸ Apps.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

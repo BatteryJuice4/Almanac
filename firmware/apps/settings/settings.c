@@ -15,6 +15,7 @@
 #include "apps/digitizer/digitizer.h"
 #include "apps/weather/weather_app.h"
 #include "apps/wifi/wifi.h"
+#include "apps/notify/notify_app.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/battery.h"
@@ -88,10 +89,11 @@ static ui_widget_t s_w[] = {
      NULL, UI_A_BOTTOM | UI_A_WIDE}, /* version footer */
 };
 
-enum { CMD_DIGITIZER = 1, CMD_WEATHER };
+enum { CMD_DIGITIZER = 1, CMD_WEATHER, CMD_NOTIFY };
 static const ui_menu_item_t s_opt_items[] = {{CMD_DIGITIZER, "Digitizer", 'D'},
+                                             {CMD_NOTIFY, "Notifications...", 0},
                                              {CMD_WEATHER, "Weather...", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 2}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 3}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {
@@ -270,6 +272,8 @@ static void settings_handle(const evt_t *e)
         os_switch_app(&bluetooth_app);
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_DIGITIZER) {
         os_switch_app(&digitizer_app); /* recalibrate the touch screen */
+    } else if (e->type == EVT_MENU && e->ctl.id == CMD_NOTIFY) {
+        notify_app_open_settings(); /* whether opening an app clears its notifications */
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_WEATHER) {
         weather_prefs_dialog(); /* the Weather app's own Preferences */
     }
