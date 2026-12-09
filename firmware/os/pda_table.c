@@ -117,4 +117,8 @@ const pda_api_table_t pda_api_table = {
     pda_pick_symbol,
     pda_ctl_set_picture,
     pda_picture_size,
+    pda_ctl_set_heads,
+    pda_ctl_set_sort,
+    pda_ctl_get_sort,
+    pda_ctl_set_hint,
 };

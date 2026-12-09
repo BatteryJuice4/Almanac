@@ -212,6 +212,41 @@ static int tests(void)
     CHECK(err_has("unknown style"));
     lua_rt_stop();
 
+    /* Revision 25: several rows chosen, trees, path bars, column titles, hints. */
+    CHECK(run("return { start = function()\n"
+              "  pda.list{id = 1, x = 0, y = 20, w = 90, h = 60, items = {'a', 'b', 'c'},\n"
+              "           style = 'multi'}\n"
+              "  pda.list{id = 2, x = 100, y = 20, w = 90, h = 60, items = {'folder\\tA'},\n"
+              "           style = 'tree'}\n"
+              "  pda.tabs{id = 3, x = 0, y = 0, w = 90, items = {'Card', 'PDA'}, style = 'path'}\n"
+              "  pda.table{id = 4, x = 0, y = 90, w = 120, h = 60, rows = 3, cols = 2,\n"
+              "            heads = {'Name'}, sort = 2, desc = true}\n"
+              "  pda.field{id = 5, x = 0, y = 160, w = 90, hint = 'Name'}\n"
+              "  assert(#pda.checked(1) == 0)\n"
+              "  pda.checked(1, true)\n"
+              "  local c = pda.checked(1)\n"
+              "  assert(#c == 3 and c[1] == 1 and c[3] == 3)\n"
+              "  pda.checked(1, 2, false)\n"
+              "  c = pda.checked(1)\n"
+              "  assert(#c == 2 and c[2] == 3)\n"
+              "  local col, desc = pda.sort(4)\n"
+              "  assert(col == 2 and desc == true)\n"
+              "  pda.sort(4, nil)\n"
+              "  assert(pda.sort(4) == nil)\n"
+              "  pda.heads(4, {'A', 'B'})\n"
+              "  pda.hint(5, nil)\n"
+              "end }"));
+    CHECK(pda_ctl_get_checked(1, -1) == 2);
+    CHECK(pda_ctl_set_style(1, PDA_STYLE_LIST_MULTI | PDA_STYLE_LIST_CHECKS) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_style(1, PDA_STYLE_LIST_MULTI | PDA_STYLE_LIST_REORDER) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_style(1, PDA_STYLE_LIST_MULTI | PDA_STYLE_LIST_OUTLINE) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_style(2, PDA_STYLE_LIST_ICONS | PDA_STYLE_LIST_GRID) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_style(3, PDA_STYLE_TABS_PATH + 1) == PDA_E_INVAL);
+    CHECK(pda_ctl_set_sort(4, 2, false) == PDA_E_INVAL); /* two columns: 0 and 1 */
+    CHECK(pda_ctl_set_sort(1, 0, false) == PDA_E_INVAL); /* not a table */
+    CHECK(pda_ctl_set_hint(4, "x") == PDA_E_INVAL);      /* not a field */
+    lua_rt_stop();
+
     /* Memory and stack exhaustion. */
     CHECK(!run("local t = {} for i = 1, 1e9 do t[i] = ('x'):rep(100) .. i end"));
     CHECK(err_has("out of memory"));

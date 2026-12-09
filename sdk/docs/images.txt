@@ -114,3 +114,8 @@ large-rows.png          largetext_rows_mono
 settings-apps.png       appsettings_list_mono
 settings-page.png       appsettings_changed_mono
 settings-greeter.png    appsettings_app_mono
+
+# Revision 25 (sdk/examples/browse.pda, tests/ui/browse.txt)
+browse-sorted.png       browse_bydate_desc_mono
+browse-tree.png         browse_deep_mono
+browse-chosen.png       browse_chosen_mono

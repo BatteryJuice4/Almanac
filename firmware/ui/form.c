@@ -615,6 +615,13 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
     int cl = cursor_line(fd, n);
     bool focused = f && f->focus == w->id && fd->editable;
     bool secret = fd->secret && !fd->multiline;
+    if (fd->len == 0 && fd->hint && *fd->hint) {
+        /* The hint: smaller than what is typed, gone at the first letter. (Grey by
+         * dithering leaves small letters unreadable on a black-and-white panel.) */
+        const ui_font_t *hf = &ui_font_small;
+        ui_text_draw_trunc(hf, a.x + 2, a.y + (lh - hf->line_height + 1) / 2, fd->hint, a.w - 3,
+                           ui_role(UI_ROLE_FIELD_TEXT));
+    }
     static const char stars[] = "********************************";
     for (int i = 0; i < vis; i++) {
         int line = fd->top + i;
@@ -862,7 +869,12 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite)
         }
         ui_rect_t row = {w->r.x + 1, w->r.y + 1 + i * lh, w->r.w - 2, lh};
         bool sel = idx == hilite;
-        if (sel) {
+        if ((w->style & UI_S_LIST_MULTI) && l->checks) { /* the marked rows, apart by a line */
+            sel = ((l->checks[idx >> 3] >> (idx & 7)) & 1) != (idx == hilite); /* pressed: flips */
+            if (sel) {
+                ui_fb_fill_rect(row.x, row.y, row.w, row.h - 1, ui_role(UI_ROLE_SELECT_BG));
+            }
+        } else if (sel) {
             ui_fb_fill_rect(row.x, row.y, row.w, row.h, ui_role(UI_ROLE_SELECT_BG));
         }
         int text_w = row.w - 6 - ((more_up || more_down) ? 10 : 0);
@@ -908,10 +920,16 @@ static void draw_list(ui_widget_t *w)
     ui_list_draw_rows(w, l->sel);
 }
 
+/* The header row's height (0 without titles). */
+static int table_head_h(const ui_table_t *t)
+{
+    return t->heads ? ui_font_bold.line_height + 3 : 0;
+}
+
 int ui_table_visible_rows(const ui_widget_t *w)
 {
     const ui_table_t *t = w->data;
-    int n = t->row_h ? w->r.h / t->row_h : 0;
+    int n = t->row_h ? (w->r.h - table_head_h(t)) / t->row_h : 0;
     return n > 0 ? n : 1;
 }
 
@@ -950,18 +968,50 @@ static int table_col_x(const ui_widget_t *w, int col, int *width)
     return x;
 }
 
+/* The header: each title in bold, the sorted column's with an arrow, a rule under it. */
+static void draw_table_head(ui_widget_t *w)
+{
+    ui_table_t *t = w->data;
+    int hh = table_head_h(t);
+    ui_color_t fg = ui_role(UI_ROLE_TEXT);
+    for (int c = 0; c < t->cols; c++) {
+        int cw;
+        int x = table_col_x(w, c, &cw);
+        const char *s = t->heads[c] ? t->heads[c] : "";
+        bool sorted = c == t->sort_col;
+        int room = cw - 4 - (sorted ? 9 : 0);
+        ui_text_draw_trunc(&ui_font_bold, x + (c > 0 ? 3 : 2), w->r.y + 1, s, room, fg);
+        if (sorted) {
+            int tw = ui_text_width(&ui_font_bold, s);
+            int ax = x + (c > 0 ? 3 : 2) + (tw < room ? tw : room) + 3, ay = w->r.y + (hh - 4) / 2;
+            if (t->sort_desc) {
+                ui_draw_arrow_down(ax, ay, 7, fg);
+            } else {
+                ui_draw_arrow_up(ax, ay - 1, 7, fg);
+            }
+        }
+        if (c > 0) {
+            ui_draw_dotted_vline(x, w->r.y + 1, hh - 3, ui_role(UI_ROLE_FRAME));
+        }
+    }
+    ui_fb_hline(w->r.x, w->r.y + hh - 2, w->r.w, ui_role(UI_ROLE_FRAME));
+}
+
 static void draw_table(ui_widget_t *w)
 {
     ui_table_t *t = w->data;
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    int vis = ui_table_visible_rows(w);
+    int vis = ui_table_visible_rows(w), hh = table_head_h(t);
+    if (hh) {
+        draw_table_head(w);
+    }
     ui_rect_t old = ui_fb_get_clip();
     for (int i = 0; i < vis; i++) {
         int row = t->top + i;
         if (row >= t->rows) {
             break;
         }
-        int y = w->r.y + i * t->row_h;
+        int y = w->r.y + hh + i * t->row_h;
         bool sel = row == t->sel;
         ui_fb_set_clip(&old); /* the previous row left a cell's clip */
         if (sel) {
@@ -1374,10 +1424,108 @@ static void tab_span(const ui_widget_t *w, int i, int *x, int *width)
     *width = w->r.x + w->r.w * (i + 1) / n - *x;
 }
 
+/* ---- Path bar (UI_S_TABS_PATH) ----------------------------------------------------- */
+
+#define PATH_SEP   11 /* the arrow between segments */
+#define PATH_CELLS 24
+
+typedef struct {
+    int n;                 /* cells shown */
+    int16_t x[PATH_CELLS]; /* each cell's left edge and width */
+    int16_t w[PATH_CELLS];
+    int16_t idx[PATH_CELLS]; /* its segment; a "..." cell stands for the one before the rest */
+    bool dots[PATH_CELLS];
+} path_geo_t;
+
+static const ui_font_t *path_font(const ui_widget_t *w, int i, int count)
+{
+    return i == count - 1 ? &ui_font_bold : wfont(w); /* where you are, in bold */
+}
+
+/* Segments from the last back while they fit; the rest fold into "...". */
+static void path_layout(const ui_widget_t *w, path_geo_t *g)
+{
+    const ui_list_t *l = w->data;
+    g->n = 0;
+    int count = l ? l->count : 0, room = w->r.w - 4, first = count, used = 0;
+    int dots_w = ui_text_width(wfont(w), "...") + 4;
+    while (first > 0) {
+        int cw = ui_text_width(path_font(w, first - 1, count), l->items[first - 1]) + 4;
+        int need = used + cw + (first < count ? PATH_SEP : 0);
+        bool last_left = first - 1 == 0;
+        if (need + (last_left ? 0 : dots_w + PATH_SEP) > room && first < count) {
+            break;
+        }
+        used = need;
+        first--;
+        if (count - first >= PATH_CELLS - 1) {
+            break;
+        }
+    }
+    int x = w->r.x + 2;
+    if (first > 0) {
+        g->x[0] = (int16_t)x;
+        g->w[0] = (int16_t)dots_w;
+        g->idx[0] = (int16_t)(first - 1);
+        g->dots[0] = true;
+        g->n = 1;
+        x += dots_w + PATH_SEP;
+    }
+    for (int i = first; i < count && g->n < PATH_CELLS; i++) {
+        int cw = ui_text_width(path_font(w, i, count), l->items[i]) + 4;
+        int maxw = w->r.x + w->r.w - 2 - x;
+        g->x[g->n] = (int16_t)x;
+        g->w[g->n] = (int16_t)(cw < maxw ? cw : maxw); /* a lone long one is cut */
+        g->idx[g->n] = (int16_t)i;
+        g->dots[g->n] = false;
+        g->n++;
+        x += cw + PATH_SEP;
+    }
+}
+
+static void draw_tabs_path(ui_widget_t *w, int pressed)
+{
+    const ui_list_t *l = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    path_geo_t g;
+    path_layout(w, &g);
+    for (int k = 0; k < g.n; k++) {
+        bool lit = g.idx[k] == pressed && pressed >= 0;
+        ui_rect_t c = ui_rect(g.x[k], w->r.y + 1, g.w[k], w->r.h - 2);
+        if (lit) {
+            ui_fill_round_rect(c, 2, ui_role(UI_ROLE_SELECT_BG));
+        }
+        ui_color_t fg = ui_role(lit ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+        const ui_font_t *fn = g.dots[k] ? wfont(w) : path_font(w, g.idx[k], l->count);
+        const char *s = g.dots[k] ? "..." : l->items[g.idx[k]];
+        ui_text_draw_trunc(fn, c.x + 2, ui_text_center_y(fn, c.y, c.h), s, c.w - 4, fg);
+        if (k + 1 < g.n) {
+            ui_draw_arrow_right(c.x + c.w + 3, w->r.y + (w->r.h - 7) / 2, 7,
+                                ui_role(UI_ROLE_FRAME));
+        }
+    }
+    ui_fb_hline(w->r.x, w->r.y + w->r.h - 1, w->r.w, ui_role(UI_ROLE_FRAME));
+}
+
+static int path_at(const ui_widget_t *w, int x)
+{
+    path_geo_t g;
+    path_layout(w, &g);
+    for (int k = 0; k < g.n; k++) {
+        if (x >= g.x[k] - 2 && x < g.x[k] + g.w[k] + 2) {
+            return g.idx[k];
+        }
+    }
+    return -1;
+}
+
 static int tab_at(const ui_widget_t *w, int x)
 {
     if (w->style == UI_S_TABS_TOOLBAR || w->style == UI_S_TABS_SWATCH) {
         return ui_more_tab_at(w, x);
+    }
+    if (w->style == UI_S_TABS_PATH) {
+        return path_at(w, x);
     }
     const ui_list_t *l = w->data;
     for (int i = 0; l && i < l->count; i++) {
@@ -1429,6 +1577,10 @@ static void draw_tabs(ui_widget_t *w, int pressed_tab)
     }
     if (w->style == UI_S_TABS_SEGMENT) {
         draw_tabs_segment(w, pressed_tab);
+        return;
+    }
+    if (w->style == UI_S_TABS_PATH) {
+        draw_tabs_path(w, pressed_tab);
         return;
     }
     bool bottom = w->style == UI_S_TABS_BOTTOM; /* the classic tabs upside down */
@@ -3081,7 +3233,8 @@ static void table_cell_at(const ui_widget_t *w, int x, int y, int *row, int *col
     if (!t->row_h) {
         return;
     }
-    int r = t->top + (y - w->r.y) / t->row_h;
+    int hh = table_head_h(t);
+    int r = y < w->r.y + hh ? UI_TABLE_HEAD : t->top + (y - w->r.y - hh) / t->row_h;
     if (r >= t->rows) {
         return;
     }
@@ -3095,6 +3248,8 @@ static void table_cell_at(const ui_widget_t *w, int x, int y, int *row, int *col
         }
     }
 }
+
+#define TABLE_HEAD_PART (-100) /* track_part: a column title is held (less its column) */
 
 static void post_table(uint16_t id, int row, int col)
 {
@@ -3258,6 +3413,10 @@ static bool pen_down(ui_form_t *f, int x, int y)
     case UI_TABLE: {
         int row, col;
         table_cell_at(w, x, y, &row, &col);
+        if (row == UI_TABLE_HEAD && col >= 0) {
+            f->track_part = (int16_t)(TABLE_HEAD_PART - col); /* a column title */
+            break;
+        }
         f->track_part = (int16_t)(row < 0 ? -1 : row * 64 + col);
         if (row >= 0) {
             hold_start(w, x, y);
@@ -3429,7 +3588,8 @@ static void pen_up(ui_form_t *f, int x, int y)
     case UI_TABS: {
         ui_list_t *l = w->data;
         int t = inside ? tab_at(w, x) : -1;
-        if (w->style == UI_S_TABS_TOOLBAR) { /* buttons: nothing stays chosen */
+        /* toolbar and path bar: nothing stays chosen */
+        if (w->style == UI_S_TABS_TOOLBAR || w->style == UI_S_TABS_PATH) {
             if (t >= 0 && t == f->track_part) {
                 evt_post_ctl(EVT_CTL_SELECT, w->id, t);
             }
@@ -3494,7 +3654,7 @@ static void pen_up(ui_form_t *f, int x, int y)
         if (UI_MORE_IS_FOLD(row) && row == f->track_part) { /* an outline's arrow */
             ui_more_fold(w, UI_MORE_FOLD_ITEM(row));
         } else if (row >= 0 && row == f->track_part) {
-            if ((w->style & UI_S_LIST_CHECKS) && l->checks) {
+            if ((w->style & (UI_S_LIST_CHECKS | UI_S_LIST_MULTI)) && l->checks) {
                 l->checks[row >> 3] ^= (uint8_t)(1u << (row & 7)); /* a check list: no highlight */
             } else if (!(w->style & UI_S_LIST_DETAILS)) {          /* nor details */
                 l->sel = (int16_t)row;
@@ -3507,7 +3667,17 @@ static void pen_up(ui_form_t *f, int x, int y)
     case UI_TABLE: {
         int row, col;
         table_cell_at(w, x, y, &row, &col);
-        if (inside && row >= 0 && row * 64 + col == f->track_part) {
+        if (inside && row == UI_TABLE_HEAD && col >= 0 && TABLE_HEAD_PART - col == f->track_part) {
+            ui_table_t *t = w->data; /* the same column again sorts the other way */
+            t->sort_desc = t->sort_col == col ? !t->sort_desc : false;
+            t->sort_col = (int8_t)col;
+            draw_widget(f, w, false);
+            evt_t e = {.type = EVT_TBL_SORT};
+            e.ctl.id = w->id;
+            e.ctl.value = (int16_t)col;
+            e.ctl.col = t->sort_desc ? 1 : 0;
+            evt_post(&e);
+        } else if (inside && row >= 0 && row * 64 + col == f->track_part) {
             post_table(w->id, row, col);
         }
         break;

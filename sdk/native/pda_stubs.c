@@ -575,3 +575,23 @@ int pda_picture_size(const char *name, int *w, int *h)
 {
     return pda__api->picture_size(name, w, h);
 }
+
+int pda_ctl_set_heads(uint16_t id, const char *const *heads)
+{
+    return pda__api->ctl_set_heads(id, heads);
+}
+
+int pda_ctl_set_sort(uint16_t id, int col, bool desc)
+{
+    return pda__api->ctl_set_sort(id, col, desc);
+}
+
+int pda_ctl_get_sort(uint16_t id, bool *desc)
+{
+    return pda__api->ctl_get_sort(id, desc);
+}
+
+int pda_ctl_set_hint(uint16_t id, const char *hint)
+{
+    return pda__api->ctl_set_hint(id, hint);
+}

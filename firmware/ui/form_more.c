@@ -962,11 +962,54 @@ static int shown_item(const ui_list_t *l, int v)
 
 #define OUTLINE_INDENT 10
 
+/* Tree view (outline + icons): rows tall enough for an icon. */
+static int outline_lh(const ui_widget_t *w)
+{
+    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
+    return (w->style & UI_S_LIST_ICONS) && fn->line_height < 18 ? 18 : fn->line_height;
+}
+
+/* Does a later item at depth d + 1 hang from the same level-d branch as item i (a guide
+ * line goes on down)? */
+static bool branch_goes_on(const ui_list_t *l, int i, int d)
+{
+    for (int j = i + 1; j < l->count; j++) {
+        int dj = depth_of(l->items[j]);
+        if (dj <= d) {
+            return false;
+        }
+        if (dj == d + 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A tree's dotted guides for row `item`: a line down for each open branch to its left,
+ * an elbow into the item itself. */
+static void tree_guides(const ui_list_t *l, int item, ui_rect_t row)
+{
+    ui_color_t c = role(UI_ROLE_FRAME);
+    int d = depth_of(l->items[item]), mid = row.y + row.h / 2;
+    for (int k = 0; k < d; k++) {
+        int gx = row.x + 3 + k * OUTLINE_INDENT + 3;
+        bool on = branch_goes_on(l, item, k);
+        if (k == d - 1) { /* the item's own branch: down to it, on if a sibling follows */
+            ui_draw_dotted_vline(gx, row.y, (on ? row.h : row.h / 2 + 1), c);
+            /* across to the arrow, or on to the icon of an item without children */
+            ui_draw_dotted_hline(gx, mid, OUTLINE_INDENT - 1 + (is_parent(l, item) ? 0 : 8), c);
+        } else if (on) {
+            ui_draw_dotted_vline(gx, row.y, row.h, c);
+        }
+    }
+}
+
 static void outline_draw(ui_widget_t *w, int hilite)
 {
     ui_list_t *l = w->data;
     const ui_font_t *fn = w->font ? w->font : &ui_font_std;
-    int lh = fn->line_height, vis = (w->r.h - 2) / lh, total = shown_count(l);
+    bool tree = (w->style & UI_S_LIST_ICONS) != 0;
+    int lh = outline_lh(w), vis = (w->r.h - 2) / lh, total = shown_count(l);
     vis = vis < 1 ? 1 : vis;
     bool more_up = l->top > 0, more_down = l->top + vis < total;
     int text_w = w->r.w - 2 - ((more_up || more_down) ? 12 : 2);
@@ -982,6 +1025,9 @@ static void outline_draw(ui_widget_t *w, int hilite)
                             row.x + text_w - (x + OUTLINE_INDENT - 2), row.h,
                             role(UI_ROLE_SELECT_BG));
         }
+        if (tree) {
+            tree_guides(l, item, row);
+        }
         if (is_parent(l, item)) {
             ui_color_t ac = role(UI_ROLE_TEXT);
             if (folded(l, item)) {
@@ -995,6 +1041,15 @@ static void outline_draw(ui_widget_t *w, int hilite)
         }
         ui_color_t fg = role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_MENU_TEXT);
         int tx = x + OUTLINE_INDENT;
+        if (tree) { /* "icon\tText": the icon, then the text */
+            const char *tab = strchr(s, '\t');
+            int icon = tab ? ui_sysicon_find(s, (int)(tab - s)) : -1;
+            if (icon >= 0) {
+                ui_draw_sysicon(icon, tx, row.y + (row.h - 16) / 2, 1, fg);
+            }
+            s = tab ? tab + 1 : s;
+            tx += 19;
+        }
         ui_text_draw_trunc(fn, tx, ui_text_center_y(fn, row.y, row.h), s, row.x + text_w - tx, fg);
     }
     int ax = w->r.x + w->r.w - 10;
@@ -1009,8 +1064,7 @@ static void outline_draw(ui_widget_t *w, int hilite)
 static int outline_row_at(const ui_widget_t *w, int x, int y)
 {
     const ui_list_t *l = w->data;
-    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
-    int lh = fn->line_height, vis = (w->r.h - 2) / lh, total = shown_count(l);
+    int lh = outline_lh(w), vis = (w->r.h - 2) / lh, total = shown_count(l);
     vis = vis < 1 ? 1 : vis;
     int r = (y - w->r.y - 1) / lh;
     if (y < w->r.y + 1 || r >= vis) {
@@ -1060,8 +1114,7 @@ void ui_more_list_scroll(ui_widget_t *w, int dir)
         step = g.cols * (g.rows > 1 ? g.rows - 1 : 1);
         total = (l->count + g.cols - 1) / g.cols * g.cols;
     } else {
-        const ui_font_t *fn = w->font ? w->font : &ui_font_std;
-        vis = (w->r.h - 2) / fn->line_height;
+        vis = (w->r.h - 2) / outline_lh(w);
         vis = vis < 1 ? 1 : vis;
         step = vis > 1 ? vis - 1 : 1;
         total = shown_count(l);
@@ -1079,8 +1132,7 @@ void ui_more_fold(ui_widget_t *w, int item)
     }
     l->checks[item >> 3] ^= (uint8_t)(1u << (item & 7));
     int total = shown_count(l);
-    const ui_font_t *fn = w->font ? w->font : &ui_font_std;
-    int vis = (w->r.h - 2) / fn->line_height;
+    int vis = (w->r.h - 2) / outline_lh(w);
     if (l->top > 0 && l->top + vis > total) {
         l->top = (int16_t)(total > vis ? total - vis : 0);
     }

@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 113
+#define PDA_TABLE_COUNT 117
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -126,6 +126,10 @@ typedef struct pda_api_table {
     int (*pick_symbol)(void);
     int (*ctl_set_picture)(uint16_t id, const char *name);
     int (*picture_size)(const char *name, int *w, int *h);
+    int (*ctl_set_heads)(uint16_t id, const char *const *heads);
+    int (*ctl_set_sort)(uint16_t id, int col, bool desc);
+    int (*ctl_get_sort)(uint16_t id, bool *desc);
+    int (*ctl_set_hint)(uint16_t id, const char *hint);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

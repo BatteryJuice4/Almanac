@@ -379,6 +379,49 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## Sorting, choosing several, trees and paths (revision 25)
+
+<div class="shots">
+<figure><img class="shot" src="img/browse-sorted.png" alt="A table of files with the column titles Name, Size and Date in bold, an arrow pointing down beside Date, the newest file first"><figcaption>Sorted by date, newest first</figcaption></figure>
+<figure><img class="shot" src="img/browse-tree.png" alt="A path bar reading ..., Winter walk, lane.jpg above a tree of folders and files with icons and dotted lines joining them, lane.jpg chosen"><figcaption>A path bar and a tree</figcaption></figure>
+<figure><img class="shot" src="img/browse-chosen.png" alt="A search field with the hint Filter trees in small letters, a list of tree names with Ash and Birch dark, buttons All, None and Delete, and 2 chosen"><figcaption>Several rows chosen</figcaption></figure>
+</div>
+
+The **Browse** example (`sdk/examples/browse.pda`) has a table sorted by its column
+titles, a tree under a path bar, and a list where several rows are chosen at once.
+
+A table gets a header row from `heads`, one title for each column. A tap on a title sorts
+by that column, a second tap the other way, and an arrow shows which. The table does not
+move your rows itself: it calls `sort`, and the app sorts its data and draws the table
+again.
+
+```lua
+{{#include ../../examples/browse.pda/main.lua:table}}
+```
+
+```lua
+{{#include ../../examples/browse.pda/main.lua:cell}}
+```
+
+A path bar (`style = "path"` on a tab row) shows where you are; a tap on a part calls
+`control` with its number and the app goes there. A tree view (`style = "tree"`) is an
+outline whose items have icons, joined by dotted lines:
+
+```lua
+{{#include ../../examples/browse.pda/main.lua:tree}}
+```
+
+A `"multi"` list lets several rows be chosen; `pda.checked(id)` gives their numbers, for a
+batch action such as Delete. `hint` puts a few words in an empty field:
+
+```lua
+{{#include ../../examples/browse.pda/main.lua:pick}}
+```
+
+```lua
+{{#include ../../examples/browse.pda/main.lua:batch}}
+```
+
 ## Pictures (revision 24)
 
 <div class="shots">

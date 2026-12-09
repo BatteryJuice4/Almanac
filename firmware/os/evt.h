@@ -51,6 +51,8 @@ typedef enum {
     EVT_ROW_MOVED,    /* a UI_S_LIST_REORDER row dragged by its grip: ctl.id, ctl.value = the
                          row it was, ctl.col = the row it should be (the app moves it) */
     EVT_NOTIFY,       /* the notification list changed (os/notify.h) */
+    EVT_TBL_SORT,     /* a table's column title tapped: ctl.id, ctl.value = the column now
+                         sorted by, ctl.col = 1 if from the end (descending) */
     EVT_COUNT
 } evt_type_t;
 

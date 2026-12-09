@@ -413,6 +413,10 @@ static const struct {
     {"tabs", "segment", PDA_STYLE_TABS_SEGMENT},
     {"tabs", "bottom", PDA_STYLE_TABS_BOTTOM},
     {"scroll", "arrows", PDA_STYLE_SCROLL_ARROWS},
+    /* revision 25 */
+    {"list", "multi", PDA_STYLE_LIST_MULTI},
+    {"list", "tree", PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_ICONS},
+    {"tabs", "path", PDA_STYLE_TABS_PATH},
 };
 
 /* The system icons' names, in PDA_ICON_* order. */
@@ -651,6 +655,12 @@ static int add_control(lua_State *L, const char *kind)
     }
     if (!strcmp(kind, "push") || !strcmp(kind, "check")) {
         pda_ctl_set_value((uint16_t)id, field_bool(L, 1, "on", false));
+    }
+    if (!strcmp(kind, "field")) { /* revision 25 */
+        const char *hint = field_str(L, 1, "hint", NULL);
+        if (hint) {
+            pda_ctl_set_hint((uint16_t)id, hint);
+        }
     }
     if (!strcmp(kind, "list") || !strcmp(kind, "popup") || !strcmp(kind, "field")) {
         lua_getfield(L, 1, "items"); /* a field's: a combo field's choices (revision 10) */
@@ -1145,6 +1155,8 @@ static int l_gadget(lua_State *L)
     return 1;
 }
 
+static void set_heads(lua_State *L, int id, int t, int rec);
+
 /* pda.table{id, x, y, w, h, rows, cols, row_h, widths = {..}, cell = function(row, col, x,
  * y, w, h, selected)} */
 static int l_table(lua_State *L)
@@ -1171,14 +1183,105 @@ static int l_table(lua_State *L)
     luaL_argcheck(L, lua_isnil(L, -1) || lua_isfunction(L, -1), 1, "cell must be a function");
     lua_setfield(L, rec, "cell");
     int rh = field_int(L, 1, "row_h", pda_font_height(PDA_FONT_STD) + 2);
+    lua_pushinteger(L, cols);
+    lua_setfield(L, rec, "cols");
     done(L, id, pda_ctl_table((uint16_t)id, x, y, w, h, rows, cols, rh, cw, cell_cb, NULL),
          "table");
+    lua_pop(L, 1);               /* done's id; pushed again below */
+    lua_getfield(L, 1, "heads"); /* revision 25 */
+    if (!lua_isnil(L, -1)) {
+        set_heads(L, id, lua_gettop(L), rec);
+        int sort = field_int(L, 1, "sort", 0);
+        if (sort > 0) {
+            check_rc(L, pda_ctl_set_sort((uint16_t)id, sort - 1, field_bool(L, 1, "desc", false)),
+                     "sort");
+        }
+    }
+    lua_pop(L, 1);
+    lua_pushinteger(L, id);
     lua_getfield(L, 1, "row_menu"); /* revision 15 */
     if (!lua_isnil(L, -1)) {
         set_row_menu(L, id, lua_gettop(L), rec);
     }
     lua_pop(L, 1);
     return 1;
+}
+
+/* A table's column titles from the Lua table at `t` (revision 25), as many as its columns
+ * (missing ones blank), the strings anchored in record `rec`. */
+static void set_heads(lua_State *L, int id, int t, int rec)
+{
+    lua_getfield(L, rec, "cols");
+    int cols = (int)lua_tointeger(L, -1);
+    lua_pop(L, 1);
+    if (lua_isnil(L, t) || lua_toboolean(L, t) == 0 || cols < 1) {
+        check_rc(L, pda_ctl_set_heads((uint16_t)id, NULL), "heads");
+        return;
+    }
+    luaL_checktype(L, t, LUA_TTABLE);
+    const char **arr = lua_newuserdatauv(L, sizeof(char *) * (size_t)cols, 0);
+    lua_setfield(L, rec, "harr");
+    lua_createtable(L, cols, 0);
+    for (int i = 1; i <= cols; i++) {
+        lua_geti(L, t, i);
+        if (lua_isnil(L, -1)) {
+            lua_pop(L, 1);
+            lua_pushliteral(L, "");
+        } else {
+            luaL_tolstring(L, -1, NULL);
+            lua_remove(L, -2);
+        }
+        arr[i - 1] = lua_tostring(L, -1);
+        lua_rawseti(L, -2, i); /* keep the string */
+    }
+    lua_setfield(L, rec, "hstrings");
+    check_rc(L, pda_ctl_set_heads((uint16_t)id, arr), "heads");
+}
+
+/* pda.heads(id, {titles}) or pda.heads(id, nil): a table's column titles. */
+static int l_heads(lua_State *L)
+{
+    int id = check_int(L, 1);
+    luaL_argcheck(L, lua_isnoneornil(L, 2) || lua_istable(L, 2), 2, "titles must be a table");
+    lua_settop(L, 2);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "table"), 1, "not a table");
+    record(L, id);
+    set_heads(L, id, 2, lua_gettop(L));
+    pda_ctl_draw((uint16_t)id);
+    return 0;
+}
+
+/* pda.sort(id) -> column (1-based, nil: none), descending; pda.sort(id, col, desc) shows
+ * an order (col nil: none). */
+static int l_sort(lua_State *L)
+{
+    int id = check_int(L, 1);
+    if (lua_gettop(L) >= 2) {
+        int col = lua_isnil(L, 2) ? -1 : check_int(L, 2) - 1;
+        check_rc(L, pda_ctl_set_sort((uint16_t)id, col, lua_toboolean(L, 3)), "sort");
+        pda_ctl_draw((uint16_t)id);
+        return 0;
+    }
+    bool desc = false;
+    int col = pda_ctl_get_sort((uint16_t)id, &desc);
+    check_rc(L, col < -1 ? col : 0, "sort");
+    if (col < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, col + 1);
+    }
+    lua_pushboolean(L, desc);
+    return 2;
+}
+
+/* pda.hint(id, text): a field's grey hint while it is empty (nil: none). */
+static int l_hint(lua_State *L)
+{
+    int id = check_int(L, 1);
+    check_rc(L, pda_ctl_set_hint((uint16_t)id, luaL_optstring(L, 2, NULL)), "hint");
+    pda_ctl_draw((uint16_t)id);
+    return 0;
 }
 
 static int l_range(lua_State *L)
@@ -1415,10 +1518,34 @@ static int l_items(lua_State *L)
     return 0;
 }
 
-/* pda.checked(id, row) -> true/false; pda.checked(id, row, on) sets it (rows from 1). */
+/* pda.checked(id, row) -> true/false; pda.checked(id, row, on) sets it (rows from 1).
+ * Revision 25: pda.checked(id) -> the marked rows, {2, 5, ...}; pda.checked(id, true|false)
+ * marks every row or none. */
 static int l_checked(lua_State *L)
 {
-    int id = check_int(L, 1), row = check_int(L, 2) - 1;
+    int id = check_int(L, 1);
+    if (lua_gettop(L) == 1) {
+        int n = pda_ctl_get_checked((uint16_t)id, -1);
+        check_rc(L, n, "checked");
+        lua_createtable(L, n, 0);
+        for (int r = 0, k = 0; k < n; r++) {
+            int v = pda_ctl_get_checked((uint16_t)id, r);
+            if (v < 0) {
+                break;
+            }
+            if (v) {
+                lua_pushinteger(L, r + 1);
+                lua_rawseti(L, -2, ++k);
+            }
+        }
+        return 1;
+    }
+    if (lua_isboolean(L, 2)) {
+        check_rc(L, pda_ctl_set_checked((uint16_t)id, -1, lua_toboolean(L, 2)), "checked");
+        pda_ctl_draw((uint16_t)id);
+        return 0;
+    }
+    int row = check_int(L, 2) - 1;
     if (lua_gettop(L) >= 3) {
         check_rc(L, pda_ctl_set_checked((uint16_t)id, row, lua_toboolean(L, 3)), "checked");
         pda_ctl_draw((uint16_t)id);
@@ -2535,6 +2662,9 @@ int luaopen_pda(lua_State *L)
         {"set", l_set},
         {"items", l_items},
         {"checked", l_checked},
+        {"heads", l_heads}, /* revision 25 */
+        {"sort", l_sort},
+        {"hint", l_hint},
         {"style", l_style},
         {"prompt", l_prompt},
         {"choose", l_choose},

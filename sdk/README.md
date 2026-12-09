@@ -362,6 +362,48 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### Sorting, choosing several, trees, paths and hints (revision 25)
+
+Check `pda.API_REVISION >= 25`. `sdk/examples/browse.pda` uses them all.
+
+```lua
+-- A table with column titles: a tap on one sorts by it, again the other way.
+pda.table{id = 1, x = 4, y = 42, w = 232, h = 170, rows = #files, cols = 3,
+          cell = cell, heads = {"Name", "Size", "Date"}, sort = 1}  -- desc = true
+function app.sort(id, col, desc) --[[ sort your rows ]] pda.draw_controls() end
+pda.sort(1)                          -- 1, false: the column (nil: none) and the direction
+pda.sort(1, 3, true)                 -- show an order you chose (nil: none)
+pda.heads(1, {"Name", "Size", "When"})   -- new titles (nil: no header)
+
+-- A list where several rows are chosen at once, for a batch action.
+pda.list{id = 2, x = 4, y = 60, w = 232, h = 124, items = names, style = "multi"}
+pda.checked(2)                       -- {2, 5}: the chosen rows
+pda.checked(2, true)                 -- all (false: none); pda.checked(2, row, on) one
+
+pda.list{id = 3, x = 4, y = 60, w = 232, h = 152, style = "tree",   -- a tree view
+         items = {"folder\tPDA", "  folder\tbooks", "    note\tmoths.md"}}
+pda.tabs{id = 4, x = 4, y = 40, w = 232, h = 16, style = "path",    -- a path bar
+         items = {"Card", "PDA", "photos"}}
+pda.field{id = 5, x = 4, y = 40, w = 232, style = "search", hint = "Filter trees"}
+pda.hint(5, "Name")                  -- nil takes it away
+```
+
+- **Column titles** take a row above the table's rows, in bold; the column sorted by has
+  an arrow (up: from the start, down: from the end). The table only shows the order:
+  `sort(id, column, descending)` is where the app sorts its rows, then draws them again.
+  A table starts unsorted; `sort =` and `desc =` show where the rows start.
+- **Several chosen** (`"multi"`): a tap marks or unmarks a row and calls
+  `control(id, row)`; the marked rows are drawn chosen. Marks are cleared when the items
+  change. Not with `"checks"`, `"grid"`, `"outline"`, `"details"` or `"reorder"`.
+- **Tree view** (`"tree"`, the same as `"outline icons"`): an outline whose items are
+  `"icon\tText"` with dotted lines joining each item to its parent; arrows fold
+  branches as in an outline.
+- **Path bar** (tabs, `"path"`): the parts with arrows between them, the last in bold.
+  A tap calls `control(id, part)` and nothing stays chosen: the app changes the items.
+  When they do not fit, the first parts fold into `...`, which taps as the part just
+  before those shown.
+- **Hints** show in the small font while a field is empty, and are never its text.
+
 #### Pictures (revision 24)
 
 Check `pda.API_REVISION >= 24`. A **picture view** shows a PNG or JPEG file, fitted or
@@ -659,6 +701,12 @@ Revision 24 adds picture views: `PDA_CTL_PICTURE` (`PDA_STYLE_PICTURE_PLAIN`,
 the app's folder, or `"pkg:path"` in its package; NULL empties it), `pda_picture_size()`,
 the zoom as the control's value (percent, 0 = fitted), and the error `PDA_E_FORMAT` for a
 file the call cannot read.
+Revision 25 adds column titles for tables, `pda_ctl_set_heads(id, heads)` (borrowed,
+one per column; NULL: none), with `pda_ctl_set_sort()` / `pda_ctl_get_sort()` and the
+event `PDA_EVT_SORT` (value = the column, key = 1 from the end); `PDA_STYLE_LIST_MULTI`
+(several rows chosen: `pda_ctl_get_checked(id, -1)` counts them, `pda_ctl_set_checked(id,
+-1, on)` sets all); tree views (`PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_ICONS`); path
+bars (`PDA_STYLE_TABS_PATH`); and `pda_ctl_set_hint()` for fields.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

@@ -694,6 +694,7 @@ int pda_ctl_table(uint16_t id, int x, int y, int w, int h, int rows, int cols, i
     s->table = (ui_table_t){.rows = (int16_t)rows,
                             .cols = (int16_t)cols,
                             .sel = -1,
+                            .sort_col = -1,
                             .row_h = (uint8_t)row_h,
                             .col_w = col_w,
                             .draw_cell = table_cell,
@@ -886,7 +887,7 @@ int pda_ctl_set_style(uint16_t id, int style)
         most = PDA_STYLE_BUTTON_HOLD;
         break;
     case PDA_CTL_TABS:
-        most = PDA_STYLE_TABS_BOTTOM;
+        most = PDA_STYLE_TABS_PATH;
         break;
     case PDA_CTL_SKETCH:
         most = PDA_STYLE_SKETCH_SIGN;
@@ -920,14 +921,19 @@ int pda_ctl_set_style(uint16_t id, int style)
             return PDA_E_INVAL; /* they share the marks */
         }
         if ((style & PDA_STYLE_LIST_ICONS) &&
-            (style & (PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_DETAILS))) {
+            (style & (PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_DETAILS))) {
+            return PDA_E_INVAL; /* with an outline (revision 25): a tree view */
+        }
+        if ((style & PDA_STYLE_LIST_MULTI) &&
+            (style & (PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_OUTLINE |
+                      PDA_STYLE_LIST_DETAILS | PDA_STYLE_LIST_REORDER))) {
             return PDA_E_INVAL;
         }
         if ((style & PDA_STYLE_LIST_REORDER) &&
             (style & (PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_OUTLINE))) {
             return PDA_E_INVAL; /* rows in a grid or a tree do not move */
         }
-        most = 0x7F;
+        most = 0xFF;
         break;
     case PDA_CTL_CHART:
         most = PDA_STYLE_CHART_DOTS;
@@ -956,12 +962,13 @@ int pda_ctl_set_style(uint16_t id, int style)
         if (rc < 0) {
             return rc;
         }
-    } else if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_CHECKS)) {
+    } else if (s->kind == PDA_CTL_LIST &&
+               (style & (PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_MULTI))) {
         int rc = checks_fit(s);
         if (rc < 0) {
             return rc;
         }
-        s->list.sel = -1; /* a check list highlights no row */
+        s->list.sel = -1; /* a check list highlights no row; several chosen: its marks */
     } else if (s->kind == PDA_CTL_LIST && (style & PDA_STYLE_LIST_DETAILS)) {
         checks_free(s);
         s->list.sel = -1; /* nor do details */
@@ -999,6 +1006,13 @@ int pda_ctl_set_checked(uint16_t id, int row, bool on)
         return PDA_OK;
     }
     slot_t *s = slot_of(id, PDA_CTL_LIST);
+    if (s && s->list.checks && row == -1) { /* revision 25: every row */
+        memset(s->list.checks, 0, s->checks_cap);
+        for (int r = 0; on && r < s->list.count; r++) {
+            s->list.checks[r >> 3] |= (uint8_t)(1u << (r & 7));
+        }
+        return PDA_OK;
+    }
     if (!s || !s->list.checks || row < 0 || row >= s->list.count) {
         return PDA_E_INVAL;
     }
@@ -1020,10 +1034,68 @@ int pda_ctl_get_checked(uint16_t id, int row)
         return (int)((m->month.marks >> row) & 1u);
     }
     slot_t *s = slot_of(id, PDA_CTL_LIST);
+    if (s && s->list.checks && row == -1) { /* revision 25: how many */
+        int n = 0;
+        for (int r = 0; r < s->list.count; r++) {
+            n += (s->list.checks[r >> 3] >> (r & 7)) & 1;
+        }
+        return n;
+    }
     if (!s || !s->list.checks || row < 0 || row >= s->list.count) {
         return PDA_E_INVAL;
     }
     return (s->list.checks[row >> 3] >> (row & 7)) & 1;
+}
+
+/* ---- Revision 25 ---- */
+
+int pda_ctl_set_heads(uint16_t id, const char *const *heads)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    s->table.heads = heads;
+    if (!heads) {
+        s->table.sort_col = -1;
+    }
+    ui_form_sync_scrollbars(&s_form); /* fewer rows show under a header */
+    return PDA_OK;
+}
+
+int pda_ctl_set_sort(uint16_t id, int col, bool desc)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    if (!s || col < -1 || col >= s->table.cols) {
+        return PDA_E_INVAL;
+    }
+    s->table.sort_col = (int8_t)col;
+    s->table.sort_desc = col >= 0 && desc;
+    return PDA_OK;
+}
+
+int pda_ctl_get_sort(uint16_t id, bool *desc)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    if (desc) {
+        *desc = s->table.sort_desc;
+    }
+    return s->table.sort_col;
+}
+
+int pda_ctl_set_hint(uint16_t id, const char *hint)
+{
+    slot_t *s = slot_of(id, PDA_CTL_FIELD);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    /* A field's text lives in the app's buffer, so its slot's text holds the hint. */
+    snprintf(s->text, sizeof(s->text), "%s", hint ? hint : "");
+    s->field.hint = s->text[0] ? s->text : NULL;
+    return PDA_OK;
 }
 
 /* Shows or hides one control as the app and its tab say. Returns true if it changed. */
@@ -1340,7 +1412,7 @@ int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
     l->count = (int16_t)count;
     l->top = 0;
     if (s_slot[i].kind == PDA_CTL_LIST &&
-        (s_w[i].style & (PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_OUTLINE))) {
+        (s_w[i].style & (PDA_STYLE_LIST_CHECKS | PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_MULTI))) {
         int rc = checks_fit(&s_slot[i]); /* new items: no marks (or folds) */
         if (rc < 0) {
             return rc;
@@ -1732,6 +1804,12 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->x = e->ctl.col;
         return true;
     }
+    case EVT_TBL_SORT:
+        out->type = PDA_EVT_SORT;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        out->key = (uint16_t)e->ctl.col;
+        return true;
     case EVT_ROW_MOVED:
         out->type = PDA_EVT_ROW_MOVED;
         out->id = e->ctl.id;

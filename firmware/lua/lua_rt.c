@@ -611,6 +611,12 @@ static int dispatch(lua_State *L)
         lua_pushinteger(L, e->id);
         n = 1;
         break;
+    case PDA_EVT_SORT: /* sort(id, column from 1, descending) */
+        lua_pushinteger(L, e->id);
+        lua_pushinteger(L, e->value + 1);
+        lua_pushboolean(L, e->key != 0);
+        n = 3;
+        break;
     case PDA_EVT_ROW_MOVED: /* row_moved(id, from, to), from 1 */
         lua_pushinteger(L, e->id);
         lua_pushinteger(L, e->value + 1);
@@ -748,6 +754,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_ROW_MOVED:
         call("row_moved", &pe);
+        break;
+    case PDA_EVT_SORT:
+        call("sort", &pe);
         break;
     case PDA_EVT_MENU:
         call("menu", &pe);

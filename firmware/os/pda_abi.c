@@ -286,3 +286,7 @@ ABI(PDA_STYLE_QR_LOW == 1 && PDA_STYLE_QR_QUARTILE == 2 && PDA_STYLE_QR_HIGH == 
 /* Revision 24: picture views. */
 ABI(PDA_API_REVISION >= 24 && PDA_CTL_PICTURE == 26 && PDA_E_FORMAT == -10);
 ABI(PDA_STYLE_PICTURE_PLAIN == 1 && PDA_STYLE_PICTURE_FRAME == 2);
+/* Revision 25: sortable tables, several rows chosen, trees, path bars, field hints. */
+ABI(PDA_API_REVISION >= 25 && PDA_EVT_SORT == 14);
+ABI(PDA_STYLE_LIST_MULTI == UI_S_LIST_MULTI && PDA_STYLE_LIST_MULTI == 0x80);
+ABI(PDA_STYLE_TABS_PATH == UI_S_TABS_PATH && PDA_STYLE_TABS_PATH == 5);

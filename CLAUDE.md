@@ -561,8 +561,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`tests/unit/test_png.c`, vectors by `tools/mkpngvec.py`) and `PDA_E_FORMAT`;
    `sdk/examples/pictures.pda`, `tests/ui/pictures.txt`. The Rust SDK (`tests/{help,
    qrcode,pictures}.pda`, the same pictures) and Studio's designer (text views, QR codes,
-   pictures) have revisions 22-24 too (2026-12-09). Next: the rest of item 10's UI
-   elements, from sortable table columns.
+   pictures) have revisions 22-24 too (2026-12-09). **Revision 25 done in the simulator
+   2026-12-09:** sortable table columns (`pda_ctl_set_heads`, `PDA_EVT_SORT`), several rows
+   chosen (`PDA_STYLE_LIST_MULTI`, row -1 in `pda_ctl_set/get_checked`), tree views
+   (outline + icons), path bars (`PDA_STYLE_TABS_PATH`) and field hints
+   (`pda_ctl_set_hint`); `sdk/examples/browse.pda`, `tests/ui/browse.txt`. Next: the Rust
+   SDK and Studio for revision 25, then the duration picker and countdown.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

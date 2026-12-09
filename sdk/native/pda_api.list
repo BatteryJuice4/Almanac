@@ -113,3 +113,7 @@ pda_find_bar
 pda_pick_symbol
 pda_ctl_set_picture
 pda_picture_size
+pda_ctl_set_heads
+pda_ctl_set_sort
+pda_ctl_get_sort
+pda_ctl_set_hint

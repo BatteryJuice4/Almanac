@@ -1,0 +1,44 @@
+# themes: both
+# Sortable table columns, a tree view under a path bar, several rows chosen at once and a
+# field hint (pda.h revision 25), through the Browse SDK example (sdk/examples/browse.pda).
+settime 2026-12-09T09:00
+copydir sdk/examples/browse.pda /sd/PDA/apps/browse.pda
+usb connect
+usb eject
+wait 100
+app browse
+wait 100
+check browse_table_$THEME
+tap 190 48                      # Date: sorted by date
+wait 50
+check browse_bydate_$THEME
+tap 190 48                      # Date again: from the end
+wait 50
+check browse_bydate_desc_$THEME
+tap 120 28                      # Tree
+wait 50
+check browse_tree_$THEME
+tap 120 196                     # lane.jpg: its path, too long, folds into "..."
+wait 50
+check browse_deep_$THEME
+tap 10 48                       # "...": back up to December 2026
+wait 50
+check browse_up_$THEME
+tap 21 88                       # books' arrow: folded
+wait 50
+check browse_folded_$THEME
+tap 160 28                      # Pick
+wait 50
+check browse_pick_$THEME
+tap 100 85                      # Ash
+tap 100 117                     # Birch
+wait 50
+check browse_chosen_$THEME
+tap 100 200                     # Delete the two
+wait 50
+check browse_deleted_$THEME
+type h                          # the filter: names with an h
+wait 50
+tap 20 200                      # All
+wait 50
+check browse_filtered_$THEME

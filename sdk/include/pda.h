@@ -35,7 +35,11 @@
  * (PDA_CTL_TEXTVIEW, pda_ctl_set_long_text, pda_ctl_get_link, pda_ctl_find,
  * pda_find_bar); revision 23 (2026-12-09) QR codes (PDA_CTL_QR) and the symbol picker
  * (pda_pick_symbol); revision 24 (2026-12-09) picture views (PDA_CTL_PICTURE,
- * pda_ctl_set_picture, pda_picture_size; PNG and JPEG) and PDA_E_FORMAT.
+ * pda_ctl_set_picture, pda_picture_size; PNG and JPEG) and PDA_E_FORMAT; revision 25
+ * (2026-12-09) sortable table columns (pda_ctl_set_heads, pda_ctl_set_sort,
+ * pda_ctl_get_sort, PDA_EVT_SORT), choosing several list rows (PDA_STYLE_LIST_MULTI;
+ * row -1 in pda_ctl_set/get_checked), tree views (outline + icons), path bars
+ * (PDA_STYLE_TABS_PATH) and field hints (pda_ctl_set_hint).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -75,7 +79,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 24
+#define PDA_API_REVISION 25
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -245,6 +249,9 @@ typedef enum {
     PDA_EVT_ROW_MOVED = 13, /* revision 16: id: the list, value: the row dragged, key: the
                                row it should now be (0-based). The app moves the item and
                                gives the list its new items. */
+    PDA_EVT_SORT = 14,      /* revision 25: id: the table, value: the column (0-based) whose
+                               title was tapped, key: 1 if from the end (descending), else
+                               0. The app sorts its rows and draws the table again. */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -433,6 +440,14 @@ typedef void (*pda_cell_fn)(uint16_t id, int row, int col, int x, int y, int w, 
 int pda_ctl_table(uint16_t id, int x, int y, int w, int h, int rows, int cols, int row_h,
                   const uint8_t *col_w, pda_cell_fn draw, void *ctx);
 int pda_ctl_set_rows(uint16_t id, int rows); /* the table's row count changed */
+/* Revision 25. Column titles in a header row above the rows (heads[cols], borrowed like
+ * items; NULL takes them away). A tap on a title sorts by that column, again the other
+ * way: an arrow shows which, and PDA_EVT_SORT tells the app, which sorts its rows.
+ * set_sort shows an order the app chose (col -1: none); get_sort returns the column
+ * (-1: none) and sets *desc if not NULL. */
+int pda_ctl_set_heads(uint16_t id, const char *const *heads);
+int pda_ctl_set_sort(uint16_t id, int col, bool desc);
+int pda_ctl_get_sort(uint16_t id, bool *desc);
 /* Highlighted row of a table (-1 = none), also pda_ctl_set_value(). */
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
@@ -546,6 +561,13 @@ enum {
     PDA_STYLE_LIST_REORDER = 0x40, /* a grip at each row's right: dragging it moves the row
                                       (PDA_EVT_ROW_MOVED); a list longer than it shows
                                       scrolls when the row is carried to its edge */
+    /* Revision 25. List (a bit; not with checks, grid, outline, details or reorder) */
+    PDA_STYLE_LIST_MULTI = 0x80, /* several rows chosen at once: a tap marks or unmarks a
+                                    row (PDA_EVT_CONTROL, value = the row); read and set
+                                    the marks with pda_ctl_get/set_checked. Revision 25
+                                    also allows PDA_STYLE_LIST_OUTLINE with
+                                    PDA_STYLE_LIST_ICONS: a tree view, "icon\tText" items
+                                    with dotted guide lines */
     /* Popup trigger */
     PDA_STYLE_POPUP_BUTTON = 1, /* a rounded button, its arrow at the right */
     /* Field */
@@ -569,6 +591,11 @@ enum {
     /* Tab row */
     PDA_STYLE_TABS_SEGMENT = 3, /* a joined bar, the chosen one dark */
     PDA_STYLE_TABS_BOTTOM = 4,  /* folder tabs hanging under the page */
+    PDA_STYLE_TABS_PATH = 5,    /* revision 25: a path bar, "Card > PDA > photos", the last
+                                   in bold: a tap sends value = the part (0-based), nothing
+                                   stays chosen; the first parts fold into "..." when it is
+                                   too narrow (tapping "..." sends the one before those
+                                   shown) */
     /* Scroll bar */
     PDA_STYLE_SCROLL_ARROWS = 1, /* only the up and down arrows, one over the other */
 };
@@ -576,7 +603,9 @@ int pda_ctl_set_style(uint16_t id, int style);
 
 /* A check list's marks (PDA_STYLE_LIST_CHECKS): row (0-based) on or off. A tap toggles a
  * row and sends PDA_EVT_CONTROL with value = the row. Marks are cleared when the items
- * change. get_checked returns 1, 0 or a negative PDA_E_*. */
+ * change. get_checked returns 1, 0 or a negative PDA_E_*. Also the rows chosen in a
+ * PDA_STYLE_LIST_MULTI list. Revision 25: row -1 sets every row (all or none), and
+ * get_checked(id, -1) returns how many rows are marked. */
 int pda_ctl_set_checked(uint16_t id, int row, bool on);
 int pda_ctl_get_checked(uint16_t id, int row);
 
@@ -998,6 +1027,10 @@ int pda_find_bar(uint16_t id);
  * size without loading it. */
 int pda_ctl_set_picture(uint16_t id, const char *name);
 int pda_picture_size(const char *name, int *w, int *h);
+
+/* Revision 25. A field's hint: small text shown while the field is empty ("Search mail",
+ * "Name"), never part of its text (copied, up to 63 bytes; NULL or "" takes it away). */
+int pda_ctl_set_hint(uint16_t id, const char *hint);
 
 /* Revision 23. The symbol picker: a grid of the characters that are hard to write (ASCII's
  * punctuation and symbols, ! to ~). Returns the one tapped, or 0 if cancelled; the app

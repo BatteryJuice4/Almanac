@@ -144,6 +144,8 @@ typedef enum {
 #define UI_S_LABEL_MIDDLE    0x40 /* bits: a long text cut in the middle ("Start...end") */
 #define UI_S_LIST_ICONS      0x20 /* bits: "icon\tText" items, a system icon before each */
 /* Revision 16. */
+#define UI_S_LIST_MULTI      0x80 /* bits, revision 25: several rows chosen at once, marks in
+                                       ui_list_t.checks; a tap marks or unmarks a row */
 #define UI_S_LIST_REORDER    0x40 /* bits: a grip at each row's right; dragging it moves the
                                      row: EVT_ROW_MOVED (not with grid or outline) */
 #define UI_S_POPUP_BUTTON    1    /* the trigger as a rounded button, its arrow at the right */
@@ -158,6 +160,9 @@ typedef enum {
 #define UI_S_SLIDER_ROUND    0x20 /* bits, with UI_S_SLIDER_STARS: dots */
 #define UI_S_TABS_SEGMENT    3    /* a joined bar, the chosen one dark */
 #define UI_S_TABS_BOTTOM     4    /* folder tabs hanging below the page */
+#define UI_S_TABS_PATH       5    /* revision 25: a path bar, "Card > PDA > photos": a tap
+                                     posts EVT_CTL_SELECT with the segment's index; the first
+                                     segments fold into "..." when it is too narrow */
 #define UI_S_SCROLL_ARROWS   1    /* only the two arrows, stacked */
 #define UI_S_KEYPAD_SIGNED   3    /* (the OS's own) 7 8 9 / 4 5 6 / 1 2 3 / - 0 delete */
 /* Revision 22. */
@@ -181,6 +186,7 @@ typedef struct {
     const char *const *choices; /* UI_S_FIELD_SUGGEST: what it suggests (app-owned) */
     int16_t nchoices;
     uint16_t sel_start, sel_end; /* the selection (none if equal); the cursor is at an end */
+    const char *hint; /* pda.h revision 25: shown small while the field is empty (or NULL) */
 } ui_field_t;
 
 typedef struct {
@@ -210,6 +216,12 @@ typedef struct {
     void (*draw_cell)(void *ctx, int row, int col, ui_rect_t r, bool selected);
     void *ctx;
     uint16_t scroll_id; /* linked scroll bar (0 = none) */
+    /* 2026-12-09 (pda.h revision 25): column titles in a header row above the rows (NULL:
+     * none). A tap on a title sorts by it (again: the other way) and posts EVT_TBL_SORT;
+     * the column sorted by shows an arrow. The app sorts its rows. */
+    const char *const *heads;
+    int8_t sort_col; /* -1: none */
+    bool sort_desc;
 } ui_table_t;
 
 /* Slider, progress bar, stepper. Value in [min, max], moved in steps of `step` (>= 1). */
@@ -402,6 +414,7 @@ void ui_widget_draw(ui_form_t *f, ui_widget_t *w, bool pressed);
 #define UI_LIST_ARROW_UP   (-2)
 #define UI_LIST_ARROW_DOWN (-3)
 int ui_list_visible_rows(const ui_widget_t *w);
+#define UI_TABLE_HEAD (-4) /* table_cell_at: the header row */
 /* Row under the pen, -1 for none, or UI_LIST_ARROW_UP/DOWN on a scroll arrow. */
 int ui_list_row_at(const ui_widget_t *w, int x, int y);
 void ui_list_draw_rows(ui_widget_t *w, int hilite);       /* rows only, frame untouched */

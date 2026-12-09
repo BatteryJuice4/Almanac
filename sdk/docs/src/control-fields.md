@@ -472,6 +472,55 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 25
+
+### Table column titles
+
+```lua
+pda.table{id = 1, x = 4, y = 42, w = 232, h = 170, rows = 8, cols = 3, cell = cell,
+          heads = {"Name", "Size", "Date"}, sort = 1, desc = false}
+```
+
+`heads`: one title per column (missing ones blank, more ignored), in bold in a header row
+as tall as the bold font's line plus 3 pixels, a rule under it and dotted lines between
+the columns; the rows start below it, so fewer of them show.
+`sort`: the column (from 1) shown as sorted at the start, `desc` true for from the end;
+without `sort` the table starts unsorted. A tap on a title sets the order:
+a new column from the start, the same column the other way. Then `sort(id, column,
+descending)` is called; the app sorts its rows and draws the table again. `pda.sort(id)`
+returns the column (or `nil`) and `descending`; `pda.sort(id, column, descending)` shows
+an order (`nil`: none); `pda.heads(id, titles)` changes the titles (`nil` takes the header
+away and the order with it).
+
+### Several rows chosen (list, `"multi"`)
+
+A tap let go on a row toggles its mark and calls `control(id, row)`; marked rows are drawn
+in the chosen colours with a 1-pixel gap under each, and a pressed row shows what it will
+become. `pda.checked(id)`: the marked
+rows in order; `pda.checked(id, true|false)`: all or none; `pda.checked(id, row)`,
+`pda.checked(id, row, on)`: one. Marks are cleared by new items. Not with `"checks"`,
+`"grid"`, `"outline"`, `"details"` or `"reorder"`.
+
+### Tree view (list, `"tree"`)
+
+The same as `"outline icons"`. Items as an outline's (two leading spaces a level, a
+parent's arrow folds it), after the spaces `"icon\tText"` with a system icon's name. Rows
+are at least 18 pixels tall. Dotted lines go down from each parent beside its children and
+across to each item; across to the icon for an item without children.
+
+### Path bar (tabs, `"path"`)
+
+`items`: the parts, the last drawn in bold, with arrows between them and a rule under the
+bar. A tap let go on a part calls `control(id, part)` (from 1); nothing stays chosen.
+Parts that do not fit are left out from the start and replaced by
+`...`, which counts as the part just before the first one shown. A last part too long on
+its own is cut short.
+
+### Field hint
+
+`hint` (or `pda.hint(id, text)`): up to 63 bytes in the small font, 2 pixels in, shown
+only while the field is empty; never its text, never sent to `control`.
+
 ## Revision 24
 
 ### Picture view

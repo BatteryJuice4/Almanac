@@ -2428,3 +2428,31 @@ The last of item 10's first three revisions.
   references). The example's landscape is drawn by `tools/mkpictures.py`; its photo is the
   camera tests' own (`tests/ui/camera/make_pictures.py`).
 - Not done here: Photos and Files opening PNG files (they could now; a later small step).
+
+## 2026-12-09 — Sorting, several chosen, trees, path bars, hints (pda.h revision 25)
+
+The first of item 10's second UI set (multi-step undo, keyboard focus and the rest
+follow). All added-only; old apps see nothing new.
+- **Sortable columns are titles on the existing table**, not a new control:
+  `pda_ctl_set_heads` gives a header row; a tap on a title sets the order (a new column
+  from the start, the same column the other way) and sends **`PDA_EVT_SORT`**, a new
+  event rather than a control event, so an old table's taps keep their meaning. **The
+  app sorts its own rows**: the table only knows how to draw them (cells are the app's),
+  so the system could not compare them. `pda_ctl_set_sort` shows an order the app chose.
+- **Several rows chosen** is a list bit, `PDA_STYLE_LIST_MULTI` (0x80, the last free bit of
+  the list's style byte), keeping its marks where a check list keeps its own, so
+  `pda_ctl_get/set_checked` read and set them. Row **-1** (refused before) now means
+  every row: set all or none, or count the marks, which is what a batch action needs
+  (Delete 3?) without a new function. Chosen rows are drawn dark with a line between
+  neighbours so a run of them still reads as rows; a pressed row shows what it will be.
+- **Tree view = outline + icons**, a mix refused before, so no style bit was spent:
+  "icon\tText" items with dotted guide lines; folding is the outline's.
+- **Path bar = tab row style 5**: tapped like the toolbar (nothing stays chosen; the app
+  changes the items). Parts that do not fit fold into "..." from the start, which taps
+  as the part before those shown, so going up still works.
+- **Field hints** are drawn in the small font, not grey: a dithered grey (tried first,
+  even with only a quarter of the pixels taken out) left small letters unreadable on the
+  black-and-white panel. Smaller than typed text and gone at the first letter. The hint
+  is copied into the field's slot text, unused by fields.
+- Costs: 304 bytes of static SRAM (`__end__` 0x20054ab8; every built-in app's fields and
+  tables carry the new members), no new buffers.
