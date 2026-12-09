@@ -2084,3 +2084,21 @@ The third UI piece. Choices made while building it:
   (`value` from, `key` to); Lua `style = "reorder"` and the callback
   `row_moved(id, from, to)`, from 1. The Rows example gained it (and two more items, so
   it scrolls); its row-menu references changed. Test `tests/ui/reorder.txt`.
+
+## 2026-12-08 — Apps' settings pages in the Settings app (user; planned)
+
+The user asked for apps to put their own settings page in the system's Settings app, as
+on the iPhone, while keeping a copy inside the app if they want one. Planned as the sixth
+UI piece, after the notification list and before Files. The plan (details to confirm
+when it is built, since it changes the manifest and `pda.h`):
+- **Settings ▸ Apps** lists every app with settings, built-in and card; a tap opens its
+  page. The Options menu's Weather... item (today's one case) moves there.
+- **Card apps describe their page in `manifest.json`** (`"settings"`: switches, choices,
+  numbers and text, each with a key, a label and a default), so Settings draws it without
+  starting the app, like an iPhone settings bundle. The values are kept in the app's own
+  folder (`PDA/appdata/<app>/settings.json`).
+- **Apps read and watch them** through a new `pda.h` revision (a value by key, an event
+  when one changes) and can open the same page themselves (their own copy, "if they so
+  decide").
+- **Built-in apps** give Settings a function that draws their page, so one dialog serves
+  both places.

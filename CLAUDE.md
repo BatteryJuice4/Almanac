@@ -493,6 +493,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    in); then card apps in the new repo `../Almanac-Apps`: Today and Power Log first, then
    Password Keeper, Journal, Flashcards, Sky and two games. New `pda.h` revisions: a
    read-only summary API for card apps and an OS crypto API (PBKDF2, AES-256-GCM).
+   **Added by the user 2026-12-08, after the notification list and before Files:** apps'
+   settings pages in Settings ▸ Apps (card apps describe theirs in the manifest; a copy in
+   the app if it wants; plan in `docs/decisions.md`).
    **Editing done in the simulator 2026-12-08 (revision 14):** selection, clipboard and
    one-step undo in every field, the OS's Edit menu, the command stroke and Ctrl+letter
    running menu shortcuts (`ui/edit.c`, `pda_clipboard_set/get`, Lua `pda.clipboard`;
