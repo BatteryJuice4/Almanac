@@ -9,38 +9,38 @@ wait 100
 key home
 wait 50
 check lhold_grid_$THEME
-down 200 180                # hold Memo Pad...
+down 143 180                # hold Macros...
 wait 600
-check lhold_memo_$THEME     # ...its menu: Info, Category...
-up 200 180
+check lhold_macros_$THEME   # ...its menu: Info, Category...
+up 143 180
 tap 200 205                 # Info
 wait 50
 check lhold_info_$THEME
 tap 30 220                  # OK
 wait 50
-down 143 180                # hold Mail
+down 200 180                # hold Mail
 wait 600
 check lhold_mail_$THEME     # Info, Category..., Settings...
-up 143 180
+up 200 180
 tap 120 100                 # a tap outside closes the menu
 wait 50
 key down                    # two pages on: Tiles, from the card
 key down
 wait 50
 check lhold_page2_$THEME
-down 200 115                # hold Tiles, a card app
+down 30 180                 # hold Tiles, a card app
 wait 600
 check lhold_tiles_$THEME    # Info, Category..., Delete...
-up 200 115
-tap 200 140                 # Info
+up 30 180
+tap 40 204                  # Info
 wait 50
 check lhold_tiles_info_$THEME
 tap 30 220                  # OK
 wait 50
-down 200 115
+down 30 180
 wait 600
-up 200 115
-tap 200 172                 # Delete...
+up 30 180
+tap 40 236                  # Delete...
 wait 50
 check lhold_delete_$THEME   # asks first
 tap 30 220                  # Delete
@@ -70,9 +70,9 @@ wait 600
 check lhold_gps_stopped_$THEME  # no Stop item now
 up 28 180
 tap 120 100
-down 200 180                    # Memo Pad again: Category...
+down 143 180                    # Macros again: Category...
 wait 600
-up 200 180
+up 143 180
 tap 200 220
 wait 50
 check lhold_category_$THEME     # the Category dialog, for this app alone

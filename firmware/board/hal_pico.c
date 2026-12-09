@@ -142,6 +142,13 @@ void *hal_ctl_area(size_t *size)
     return area;
 }
 
+void *hal_macro_area(size_t *size)
+{
+    static uint64_t __uninitialized_psram("macro") area[HAL_MACRO_AREA_BYTES / 8u];
+    *size = psram_ok(area, sizeof(area)) ? sizeof(area) : 0;
+    return area;
+}
+
 void *hal_handoff_area(size_t *size)
 {
     static uint64_t __uninitialized_psram("handoff") area[HAL_HANDOFF_BYTES / 8u];

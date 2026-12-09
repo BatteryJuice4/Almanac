@@ -91,6 +91,36 @@ int ui_table_row_menu(ui_form_t *f, uint16_t id, int row, const char *const *ite
     return r;
 }
 
+static ui_widget_t *s_pop_w; /* the popup list open, or NULL */
+
+bool ui_popup_point(int row, int *x, int *y)
+{
+    ui_widget_t *w = s_pop_w;
+    if (!w) {
+        return false;
+    }
+    ui_list_t *l = w->data;
+    if (row < 0 || row >= l->count) {
+        return false;
+    }
+    int vis = ui_list_visible_rows(w);
+    if (row < l->top || row >= l->top + vis) {
+        l->top = (int16_t)(row - vis / 2 < 0 ? 0 : row - vis / 2);
+        if (l->top > l->count - vis) {
+            l->top = (int16_t)(l->count - vis < 0 ? 0 : l->count - vis);
+        }
+        ui_widget_draw(NULL, w, false);
+    }
+    for (int yy = w->r.y + 1; yy < w->r.y + w->r.h - 1; yy++) {
+        if (ui_list_row_at(w, w->r.x + 4, yy) == row) {
+            *x = w->r.x + 4;
+            *y = yy + 2;
+            return true;
+        }
+    }
+    return false;
+}
+
 int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
 {
     const ui_font_t *fn = &ui_font_std;
@@ -128,6 +158,11 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
     int result = -1, hilite = -1;
     bool down_inside = false;
     evt_t e;
+    const ui_rec_hooks_t *rec = ui_rec_hooks();
+    if (rec && rec->modal) {
+        rec->modal(UI_REC_POPUP, true);
+    }
+    s_pop_w = &w; /* ui_popup_point() while it is open */
     while (ui_modal_get(&e, -1)) {
         if (e.type == EVT_PEN_DOWN || e.type == EVT_PEN_MOVE) {
             bool inside = ui_rect_contains(&r, e.pen.x, e.pen.y);
@@ -170,6 +205,13 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
             result = hilite;
             break;
         }
+    }
+    s_pop_w = NULL;
+    if (rec && rec->modal) {
+        rec->modal(UI_REC_POPUP, false);
+    }
+    if (rec && rec->popup) {
+        rec->popup(result);
     }
     close_saved(saved);
     return result;
@@ -502,6 +544,10 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     int result = -1, track = -1;
     bool inside = false;
     evt_t e;
+    const ui_rec_hooks_t *rec = ui_rec_hooks();
+    if (rec && rec->modal) {
+        rec->modal(UI_REC_ALERT, true); /* its buttons are kept as taps */
+    }
     while (ui_modal_get(&e, -1)) {
         if (e.type == EVT_PEN_DOWN) {
             for (int i = 0; i < nb; i++) {
@@ -528,6 +574,9 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
             result = 0; /* return chooses the default (first) button */
             break;
         }
+    }
+    if (rec && rec->modal) {
+        rec->modal(UI_REC_ALERT, false);
     }
     close_saved(saved);
     return result;
@@ -665,6 +714,7 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
             break;
         }
     }
+    ui_form_closed(&f);
     close_saved(saved);
     return ok;
 }
@@ -805,6 +855,7 @@ bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32
             range_hint(hint_r, hint, true); /* not taken: the range, in dark */
         }
     }
+    ui_form_closed(&f);
     close_saved(saved);
     return ok;
 }
@@ -874,6 +925,7 @@ int ui_choose(const char *title, const char *const *items, int count, int sel)
             break;
         }
     }
+    ui_form_closed(&f);
     close_saved(saved);
     return result;
 }
@@ -1081,6 +1133,7 @@ int ui_find_bar(ui_form_t *f, uint16_t id)
         find_count(count_r, idx, count, buf[0] != '\0');
     }
     snprintf(s_find_text, sizeof(s_find_text), "%s", buf);
+    ui_form_closed(&bar);
     close_saved(saved);
     if (target->kind == UI_RICH) { /* the highlight goes with the bar */
         ui_rich_t *rt = target->data;
@@ -1186,6 +1239,7 @@ int ui_pick_symbol(void)
             break; /* Cancel */
         }
     }
+    ui_form_closed(&f);
     close_saved(saved);
     return result;
 }

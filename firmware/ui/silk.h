@@ -30,6 +30,10 @@ void ui_silk_draw(void);
  * caller redraws the silkscreen if it owns it). */
 bool ui_silk_set_notes(int count, bool fresh);
 void ui_silk_set_notes_open(void (*open)(void)); /* a tap on the mark */
+/* A macro is being recorded (os/macro.c): a "Stop" mark on the writing area calls `stop`
+ * when tapped. NULL: no mark. Redraw the silkscreen after. */
+void ui_silk_set_rec(void (*stop)(void));
+ui_rect_t ui_silk_rec_rect(void);
 
 /* Pen events that started on the silkscreen. */
 void ui_silk_pen(const evt_t *e);

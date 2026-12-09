@@ -524,6 +524,7 @@ bool appset_dialog(const char *id, const char *title)
             ui_alert(UI_ALERT_ERROR, ttl, "The settings could not be saved.", "OK");
         }
     }
+    ui_form_closed(&f);
     evt_post_simple(EVT_REDRAW);
     return changed;
 }

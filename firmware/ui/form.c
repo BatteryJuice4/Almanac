@@ -1899,8 +1899,50 @@ void ui_form_layout(ui_form_t *f)
     f->laid_h = (int16_t)h;
 }
 
+/* The forms showing, the top one last: an app's form, a dialog's over it... A dialog's form
+ * on the stack is taken off by ui_form_closed(), so nothing points at it once it is gone. */
+#define ACTIVE_MAX 8
+static ui_form_t *s_active[ACTIVE_MAX];
+static int s_nactive;
+
+static void set_active(ui_form_t *f)
+{
+    for (int i = 0; i < s_nactive; i++) {
+        if (s_active[i] == f) {
+            s_nactive = i + 1; /* back to it: the forms above it have gone */
+            return;
+        }
+    }
+    if (s_nactive == ACTIVE_MAX) {
+        memmove(s_active, s_active + 1, sizeof(s_active[0]) * (ACTIVE_MAX - 1));
+        s_nactive--;
+    }
+    s_active[s_nactive++] = f;
+}
+
+ui_form_t *ui_form_active(void)
+{
+    return s_nactive ? s_active[s_nactive - 1] : NULL;
+}
+
+void ui_form_closed(ui_form_t *f)
+{
+    for (int i = 0; i < s_nactive; i++) {
+        if (s_active[i] == f) {
+            s_nactive = i;
+            return;
+        }
+    }
+}
+
+void ui_form_forget_all(void)
+{
+    s_nactive = 0;
+}
+
 void ui_form_draw(ui_form_t *f)
 {
+    set_active(f);
     ui_form_layout(f);
     ui_fb_set_clip(NULL);
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_app_height(), ui_role(UI_ROLE_FORM_BG));
@@ -4170,6 +4212,9 @@ static void repeat_tick(ui_form_t *f)
 
 bool ui_form_handle(ui_form_t *f, const evt_t *e)
 {
+    if (e->type != EVT_NIL && e->type != EVT_REDRAW) {
+        set_active(f);
+    }
     ui_form_layout(f);
     switch (e->type) {
     case EVT_PEN_DOWN: {
@@ -4321,4 +4366,89 @@ void ui_form_sync_scrollbars(ui_form_t *f)
             sync_table_scroll(f, w);
         }
     }
+}
+
+/* ---- For Macros (2026-12-09) ------------------------------------------------------------ */
+
+int ui_form_widget_at(ui_form_t *f, int x, int y)
+{
+    ui_form_layout(f);
+    return hit_widget(f, x, y);
+}
+
+int ui_form_row_at(ui_form_t *f, int index, int x, int y, int *col)
+{
+    *col = -1;
+    if (index < 0 || index >= f->count) {
+        return -1;
+    }
+    ui_widget_t *w = &f->widgets[index];
+    if (w->kind == UI_LIST && w->data) {
+        int r = ui_list_row_at(w, x, y);
+        return r >= 0 ? r : -1;
+    }
+    if (w->kind == UI_TABLE && w->data) {
+        int row, c;
+        table_cell_at(w, x, y, &row, &c);
+        if (row < 0) {
+            return -1;
+        }
+        *col = c;
+        return row;
+    }
+    return -1;
+}
+
+bool ui_form_tap_point(ui_form_t *f, uint16_t id, int row, int col, int *x, int *y)
+{
+    ui_form_layout(f);
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || !visible(w)) {
+        return false;
+    }
+    ui_pane_reveal(f, w);
+    ui_rect_t r = w->r;
+    *x = r.x + r.w / 2;
+    *y = r.y + r.h / 2;
+    if (row >= 0 && w->kind == UI_LIST && w->data) {
+        ui_list_t *l = w->data;
+        if (row >= l->count) {
+            return false;
+        }
+        int vis = ui_list_visible_rows(w);
+        if (row < l->top || row >= l->top + vis) { /* into sight */
+            l->top = (int16_t)clampi(row - vis / 2, 0, l->count > vis ? l->count - vis : 0);
+            draw_widget(f, w, false);
+        }
+        /* Look for it down the list (rows may differ in height in its styles). */
+        int x0 = r.x + (r.w - 12) / 3, first = -1, last = -1;
+        for (int yy = r.y + 1; yy < r.y + r.h - 1; yy++) {
+            if (ui_list_row_at(w, x0, yy) == row) {
+                first = first < 0 ? yy : first;
+                last = yy;
+            }
+        }
+        if (first < 0) {
+            return false;
+        }
+        *x = x0;
+        *y = (first + last) / 2;
+    } else if (row >= 0 && w->kind == UI_TABLE && w->data) {
+        ui_table_t *t = w->data;
+        if (row >= t->rows || !t->row_h) {
+            return false;
+        }
+        int vis = (w->r.h - table_head_h(t)) / t->row_h;
+        vis = vis < 1 ? 1 : vis;
+        if (row < t->top || row >= t->top + vis) {
+            t->top = (int16_t)clampi(row - vis / 2, 0, t->rows > vis ? t->rows - vis : 0);
+            draw_widget(f, w, false);
+            sync_table_scroll(f, w);
+        }
+        int cw;
+        int c = col >= 0 && col < t->cols ? col : 0;
+        *x = table_col_x(w, c, &cw) + cw / 2;
+        *y = r.y + table_head_h(t) + (row - t->top) * t->row_h + t->row_h / 2;
+    }
+    return *x >= 0 && *y >= 0 && *x < ui_app_width() && *y < ui_app_height();
 }

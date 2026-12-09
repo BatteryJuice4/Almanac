@@ -138,6 +138,7 @@ static const char *const s_type_names[] = {
     "row_moved",
     "notify",
     "tblSort",
+    "macro",
 };
 
 static const char *const s_key_names[] = {

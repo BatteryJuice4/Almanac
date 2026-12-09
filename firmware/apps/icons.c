@@ -198,6 +198,22 @@ void icon_messages(int x, int y, bool sel)
     ui_fb_fill_rect(x + 7, y + 17, 10, 2, txt);
 }
 
+void icon_macros(int x, int y, bool sel)
+{
+    /* A card of steps with a record dot and a play arrow beside it. */
+    ui_color_t k = ink(sel, UI_BLACK), dot = ink(sel, UI_RED), arrow = ink(sel, UI_GREEN);
+    ui_fb_fill_rect(x + 3, y + 3, 18, 24, paper(sel));
+    ui_fb_rect(x + 3, y + 3, 18, 24, k);
+    for (int i = 0; i < 4; i++) {
+        ui_fb_fill_rect(x + 6, y + 7 + i * 5, i & 1 ? 9 : 12, 2, k);
+    }
+    ui_fb_fill_rect(x + 24, y + 5, 4, 6, dot); /* the record dot */
+    ui_fb_fill_rect(x + 23, y + 6, 6, 4, dot);
+    for (int i = 0; i < 6; i++) { /* the play arrow */
+        ui_fb_vline(x + 23 + i, y + 15 + i, 12 - 2 * i, arrow);
+    }
+}
+
 void icon_terminal(int x, int y, bool sel)
 {
     /* A small screen with a prompt and a cursor. */

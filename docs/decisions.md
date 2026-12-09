@@ -2617,3 +2617,67 @@ Mail "Stop Checking" (while a check runs, `mail_cancel`), Messages "Turn Off Cel
 (the modem kept on, `cell_set_on(false)`), Weather "Turn Off Alert Checks"
 (`wxwatch_set_enabled(false)`); the Mesh radio has no switch of its own, so none. The
 Stop item asks first. Beam is still to decide. Test: `tests/ui/launcherhold.txt`.
+
+## 2026-12-09 — Macros: the file format agreed, and built
+
+The user agreed the proposed format ("I like all of your suggestions on this just now.
+Make it so"): one plain-text file per macro in the card's `PDA/macros/<name>.txt`, one
+step a line, `#` starting a comment outside quotes:
+
+```
+almanac-macro 1
+name Shopping memo
+app memo  # Memo Pad
+in memo "Memo Pad"
+control 3  # New
+in memo "New Memo"
+type "Shopping\nmilk"
+control 3  # Done
+menu "Record" "Delete Memo..."
+row 1 0 0
+key home
+pen 30,220 30,220
+wait 1500
+```
+
+`app` opens an app by name; `in` checks the app and the screen's title (titles with
+digits in them, a date or "Memo 1 of 2", are not compared); `control` taps a control by
+id (a field gets the cursor at its end instead); `row` chooses a list or table row (a
+table's column after it), or a row of the popup list open; `type` is text (`\n`, `\t`,
+`\b`, `\"`, `\\`); `menu` is a menu item by its menu and label; `key` a button; `pen` a
+raw stroke; `wait` milliseconds, used only when "Play at recorded speed" is on (at most
+10 s). A comment after a step is its note: the recorder writes a control's label, a
+list row's text or an app's title there, and the Macros app shows "Tap New" with it.
+Lines are read and written by `os/macro_fmt.c` (`tests/unit/test_macro.c`).
+
+Built in the simulator as planned. `os/macro.c` hears every event first in
+`os_sys_handle()` (the OS loop's and every dialog's). Recording keeps steps by meaning:
+a tap that stayed still on a button, push button, check box, popup trigger, field or
+selector becomes `control`, one on a list or table row `row`; anything else (gadgets,
+sliders, tabs, a drag, an alert's buttons) a raw `pen`. Menu choices come through a hook
+in `ui/edit.c` (the menu bar and command letters alike), popup lists' choices through a
+hook in `ui_popup_list`, and the button or launcher tap that opened an app is replaced by
+`app`. Typing is gathered into one `type` until something else happens. Nothing is
+recorded in Security, on the lock screen (`OS_APP_LOCKED`) or while a password field
+shows. To know the screen, the UI keeps a stack of the forms showing
+(`ui_form_active()`); dialogs with forms of their own call `ui_form_closed()` before
+returning, so nothing points at a dialog that is gone.
+
+Playback (`macro_play`) checks every line first, then takes one step each time the event
+queue has emptied (one `EVT_MACRO` token, put back while other events wait), posting
+taps marked as its own (`evt_t.pad`). A real tap, key or character stops it with a
+message; a step that finds another app or screen, or no such control, row or menu item,
+stops it and says which line. While a password field shows it waits for the user, then
+goes on. Timed waits use the OS loop's timeout, not a busy wait. At most 2,000 steps a
+run; the file at most 32 KB (`hal_macro_area()`, PSRAM).
+
+The app (`apps/macros`, Utilities): the list, Run, Record (an alert explains, then the
+launcher with a Stop mark on the writing area's divider; Stop asks for the name), Steps
+(the steps in words, one can be deleted), and on holding a macro, or in its menu,
+Rename... and Delete.... "Play at recorded speed" is kept until a restart only (the
+settings store is nearly full). Not yet: holding is not recorded as a hold (a row menu
+opened by holding replays as a tap), a step's note is not shown for tables and popups,
+and the later ideas (timed runs, a hardware button, the shell, a `pda.h` call). Tests:
+`tests/unit/test_macro.c`, `tests/ui/macros.txt`; adding the icon moved the launcher's
+grid in other tests' pictures, and `launcherhold.txt` now holds Macros where it held
+Memo Pad.

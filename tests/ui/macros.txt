@@ -1,0 +1,107 @@
+# themes: both
+# Macros (2026-12-09): record what the user does, play it back. Record opens the launcher
+# with a Stop mark on the writing area; Stop asks for a name. Steps are kept by meaning
+# (app, control, row, menu, typing; taps on alerts as raw strokes), a control's label as a
+# note after it, and the app and screen checked when played.
+key home
+key down
+wait 50
+tap 143 50                  # Macros
+wait 50
+check mac_empty_$THEME
+tap 70 229                  # Record
+wait 50
+check mac_record_alert_$THEME
+tap 38 220                  # Record: to the launcher
+wait 50
+check mac_recording_$THEME  # the Stop mark on the writing area
+key app4                    # Memo Pad: kept as "app memo"
+wait 50
+tap 24 229                  # New
+type Shopping\nmilk
+tap 26 229                  # Done
+wait 50
+tap 144 338                 # Stop
+wait 50
+check mac_name_$THEME
+type Shopping
+tap 30 220                  # OK: saved, back to Macros
+wait 50
+check mac_list_$THEME
+filehas /sd/PDA/macros/Shopping.txt almanac-macro 1\nname Shopping\napp memo\s\s
+filehas /sd/PDA/macros/Shopping.txt \nin memo "Memo Pad"\ncontrol 3\s\s
+filehas /sd/PDA/macros/Shopping.txt \nin memo "New Memo"\ntype "Shopping\\nmilk"\ncontrol 3\s
+tap 20 229                  # Run: a second memo
+wait 300
+check mac_played_$THEME
+key home
+wait 50
+tap 143 50                  # Macros
+wait 50
+tap 122 229                 # Steps
+wait 50
+check mac_steps_$THEME
+tap 60 46                   # the second step (the check)...
+tap 75 229                  # ...Delete
+wait 50
+check mac_delete_step_$THEME
+tap 30 220                  # Delete
+wait 50
+check mac_steps_after_$THEME
+tap 24 229                  # Done
+wait 50
+# A second macro: a list row, a menu item and the alert's OK.
+tap 70 229                  # Record
+wait 50
+tap 38 220
+wait 50
+key app4
+wait 50
+tap 80 28                   # memo 1
+wait 50
+key menu
+tap 40 42                   # Record > Delete Memo...
+wait 50
+tap 30 220                  # OK
+wait 50
+tap 144 338                 # Stop
+wait 50
+type Deleter
+tap 30 220
+wait 50
+filehas /sd/PDA/macros/Deleter.txt \nin memo "Memo Pad"\nrow 1 0 0\nin memo "Memo 1 of 2"\nmenu "Record" "Delete Memo..."\npen 30,220 30,220\n
+down 60 28                  # hold a macro: its options
+wait 600
+check mac_hold_$THEME
+up 60 28
+tap 150 150                 # outside: closed
+wait 50
+# A macro that meets another screen stops and says where.
+putfile /sd/PDA/macros/Bad.txt almanac-macro 1\nname Bad\napp memo\nin memo "Nowhere"\ncontrol 3\n
+key home
+wait 50
+tap 143 50
+wait 50
+check mac_three_$THEME
+tap 60 28                   # Bad
+tap 20 229                  # Run
+wait 300
+check mac_stopped_$THEME
+tap 30 220                  # OK
+wait 50
+# A real tap stops a macro playing at its recorded speed.
+putfile /sd/PDA/macros/Slow.txt almanac-macro 1\nname Slow\napp memo\nwait 5000\napp todo\n
+key home
+wait 50
+tap 143 50
+wait 50
+tap 8 209                   # Play at recorded speed
+tap 60 76                   # Slow
+tap 20 229                  # Run: Memo Pad, then a wait
+wait 500
+tap 120 120                 # a real tap
+wait 50
+check mac_interrupted_$THEME
+tap 30 220
+wait 6000
+check mac_still_memo_$THEME # To Do never opened

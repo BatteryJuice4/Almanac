@@ -593,4 +593,32 @@ bool ui_split_both(const ui_widget_t *w);
 /* A side's rectangle (0 the list, 1 the details), below the Back bar when one at a time. */
 ui_rect_t ui_split_side(const ui_widget_t *w, int side);
 
+/* ---- For Macros (os/macro.c, 2026-12-09) ------------------------------------------------
+ * What the screen shows and what a tap there would do, so steps can be kept by meaning;
+ * and hooks the recorder sets to hear of menu choices and popup lists. */
+ui_form_t *ui_form_active(void); /* the form drawn or handled last: the one showing */
+/* A form on the stack (a dialog's) is gone: the one under it is showing again. Every
+ * dialog with a form of its own on the stack calls it before returning. */
+void ui_form_closed(ui_form_t *f);
+void ui_form_forget_all(void); /* a new app: none of the old forms are showing */
+int ui_form_widget_at(ui_form_t *f, int x, int y); /* index of the widget there, or -1 */
+/* The row (and *col, tables) of list or table widget `index` at x, y; -1 if none. */
+int ui_form_row_at(ui_form_t *f, int index, int x, int y, int *col);
+/* Where to tap control `id` (row >= 0: that row of a list or table, scrolled into sight;
+ * col: a table's column). False if it is not there or not in sight. */
+bool ui_form_tap_point(ui_form_t *f, uint16_t id, int row, int col, int *x, int *y);
+/* A menu item of the form's menus (the Edit menu too) by menu title and label. */
+bool ui_form_menu_find(ui_form_t *f, const char *menu, const char *item, uint16_t *cmd);
+void ui_form_menu_do(ui_form_t *f, uint16_t cmd); /* as if chosen */
+/* While a popup list is open: where to tap its row (scrolled into sight). */
+bool ui_popup_point(int row, int *x, int *y);
+enum { UI_REC_MENU, UI_REC_POPUP, UI_REC_ALERT };
+typedef struct {
+    void (*menu)(ui_form_t *f, const char *menu, const char *item); /* an item chosen */
+    void (*modal)(int kind, bool open); /* UI_REC_MENU / _POPUP / _ALERT opens or closes */
+    void (*popup)(int result);          /* a popup list closed: the row chosen, or -1 */
+} ui_rec_hooks_t;
+void ui_set_rec_hooks(const ui_rec_hooks_t *h); /* NULL: none */
+const ui_rec_hooks_t *ui_rec_hooks(void);
+
 #endif /* PDA_UI_FORM_H */

@@ -588,10 +588,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    in the simulator 2026-12-09** (user): hold an icon for Info, Category..., Settings...,
    Delete... (card apps) and a Stop item only while the app's background work runs
    (`os_app_t.bg_label/bg_stop`: GPS, Mail, Messages, Weather); `tests/ui/launcherhold.txt`.
-   Next: **Macros** (user, 2026-12-09; plan in `docs/decisions.md`): a built-in app that
-   records the user's taps and typing and replays them, steps stored by meaning (app,
-   control, menu, text) with raw taps only as a fallback, in `PDA/macros/` (format to
-   agree first).
+   **Macros done in the simulator 2026-12-09** (user; format agreed the same day,
+   `docs/decisions.md`): records the user's taps and typing and replays them, steps kept
+   by meaning (app, control, row, menu, text; raw strokes only as a fallback) in plain
+   text files in `PDA/macros/` (`os/macro_fmt.c`, the service `os/macro.c` hooked into
+   `os_sys_handle`, the app `apps/macros`, a Stop mark on the silkscreen while recording);
+   `tests/unit/test_macro.c`, `tests/ui/macros.txt`. Next: the network API for card apps
+   (item 10).
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

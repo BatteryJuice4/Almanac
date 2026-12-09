@@ -34,7 +34,16 @@ static int s_pressed = -1; /* button index held by the pen */
 static int s_down = -1;    /* button the pen went down on */
 
 /* Where the current pen stroke started. */
-enum { PEN_NONE, PEN_BUTTON, PEN_KBD, PEN_CORNER_ABC, PEN_CORNER_123, PEN_WRITE, PEN_NOTES };
+enum {
+    PEN_NONE,
+    PEN_BUTTON,
+    PEN_KBD,
+    PEN_CORNER_ABC,
+    PEN_CORNER_123,
+    PEN_WRITE,
+    PEN_NOTES,
+    PEN_REC
+};
 static int s_pen = PEN_NONE;
 
 #define CORNER_W 34
@@ -52,6 +61,8 @@ static void draw_notes(void);
 static int s_notes;     /* notifications in the list (os/notify.h) */
 static bool s_notes_fresh;
 static void (*s_notes_open)(void);
+static void (*s_rec_stop)(void); /* a macro is being recorded: its mark's tap stops it */
+static void draw_rec(void);
 
 bool ui_silk_compact(void)
 {
@@ -206,7 +217,39 @@ void ui_silk_draw(void)
         }
     }
     draw_notes();
+    draw_rec();
     ui_fb_set_clip(&old);
+}
+
+/* The recording mark: on the divider, halfway down the writing area. */
+ui_rect_t ui_silk_rec_rect(void)
+{
+    ui_rect_t wa = ui_silk_write_rect();
+    int w = 8 + 6 + ui_text_width(&ui_font_small, "Stop") + 6;
+    return ui_rect(ui_silk_divider_x() - w / 2, wa.y + wa.h / 2 - 7, w, 14);
+}
+
+/* A reversed box with a dot and "Stop". */
+static void draw_rec(void)
+{
+    if (!s_rec_stop) {
+        return;
+    }
+    ui_rect_t r = ui_silk_rec_rect();
+    ui_color_t ink = ui_role(UI_ROLE_SILK_INK), bg = ui_role(UI_ROLE_SILK_BG);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, bg);
+    ui_fill_round_rect(r, 3, ink);
+    int cx = r.x + 4, cy = r.y + 3;
+    ui_fb_fill_rect(cx + 2, cy, 4, 8, bg); /* the dot */
+    ui_fb_fill_rect(cx + 1, cy + 1, 6, 6, bg);
+    ui_fb_fill_rect(cx, cy + 2, 8, 4, bg);
+    const ui_font_t *f = &ui_font_small;
+    ui_text_draw(f, cx + 8 + 4, ui_text_center_y(f, r.y, r.h), "Stop", bg);
+}
+
+void ui_silk_set_rec(void (*stop)(void))
+{
+    s_rec_stop = stop;
 }
 
 static ui_rect_t notes_rect(void)
@@ -362,7 +405,10 @@ void ui_silk_pen(const evt_t *e)
         ui_rect_t abc = corner_rect(false), num = corner_rect(true);
         ui_rect_t kb = ui_silk_kbd_rect();
         ui_rect_t nr = notes_rect();
-        if (ui_kbd_mode() != UI_KBD_OFF && ui_rect_contains(&kb, x, y)) {
+        ui_rect_t rr = ui_silk_rec_rect();
+        if (s_rec_stop && ui_kbd_mode() == UI_KBD_OFF && ui_rect_contains(&rr, x, y)) {
+            s_pen = PEN_REC;
+        } else if (ui_kbd_mode() != UI_KBD_OFF && ui_rect_contains(&kb, x, y)) {
             s_pen = PEN_KBD;
         } else if (button_at(x, y) >= 0) {
             s_pen = PEN_BUTTON;
@@ -396,6 +442,15 @@ void ui_silk_pen(const evt_t *e)
         if (e->type == EVT_PEN_UP) {
             s_pen = PEN_NONE;
             write_end(x, y);
+        }
+        break;
+    case PEN_REC:
+        if (e->type == EVT_PEN_UP) {
+            ui_rect_t r = ui_silk_rec_rect();
+            s_pen = PEN_NONE;
+            if (s_rec_stop && ui_rect_contains(&r, x, y)) {
+                s_rec_stop();
+            }
         }
         break;
     case PEN_NOTES:

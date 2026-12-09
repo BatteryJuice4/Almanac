@@ -490,8 +490,48 @@ const ui_menubar_t *ui_form_menus(ui_form_t *f)
     return &bar;
 }
 
+static const ui_rec_hooks_t *s_rec; /* the macro recorder's hooks (os/macro.c) */
+
+void ui_set_rec_hooks(const ui_rec_hooks_t *h)
+{
+    s_rec = h;
+}
+
+const ui_rec_hooks_t *ui_rec_hooks(void)
+{
+    return s_rec;
+}
+
+/* The menu title and label of command `cmd` in f's menus. */
+static bool menu_labels(ui_form_t *f, uint16_t cmd, const char **menu, const char **item)
+{
+    const ui_menubar_t *mb = ui_form_menus(f);
+    for (int i = 0; mb && i < mb->count; i++) {
+        const ui_menu_t *m = &mb->menus[i];
+        for (int k = 0; k < m->count; k++) {
+            if (m->items[k].id == cmd && m->items[k].label) {
+                *menu = m->title;
+                *item = m->items[k].label;
+                return true;
+            }
+        }
+    }
+    for (int k = 0; k < ui_edit_menu.count; k++) { /* letters work without the menu too */
+        if (ui_edit_menu.items[k].id == cmd && ui_edit_menu.items[k].label) {
+            *menu = ui_edit_menu.title;
+            *item = ui_edit_menu.items[k].label;
+            return true;
+        }
+    }
+    return false;
+}
+
 static void run(ui_form_t *f, uint16_t cmd)
 {
+    const char *m, *it;
+    if (cmd && s_rec && s_rec->menu && menu_labels(f, cmd, &m, &it)) {
+        s_rec->menu(f, m, it);
+    }
     if (!cmd || ui_edit_command(f, cmd)) {
         return;
     }
@@ -502,8 +542,46 @@ void ui_form_menu(ui_form_t *f)
 {
     const ui_menubar_t *mb = ui_form_menus(f);
     if (mb) {
-        run(f, ui_menu_run(mb, &f->last_menu));
+        if (s_rec && s_rec->modal) {
+            s_rec->modal(UI_REC_MENU, true);
+        }
+        uint16_t cmd = ui_menu_run(mb, &f->last_menu);
+        if (s_rec && s_rec->modal) {
+            s_rec->modal(UI_REC_MENU, false);
+        }
+        run(f, cmd);
     }
+}
+
+bool ui_form_menu_find(ui_form_t *f, const char *menu, const char *item, uint16_t *cmd)
+{
+    const ui_menubar_t *mb = ui_form_menus(f);
+    for (int i = 0; mb && i < mb->count; i++) {
+        const ui_menu_t *m = &mb->menus[i];
+        if (!m->title || strcmp(m->title, menu) != 0) {
+            continue;
+        }
+        for (int k = 0; k < m->count; k++) {
+            if (m->items[k].label && !strcmp(m->items[k].label, item)) {
+                *cmd = m->items[k].id;
+                return true;
+            }
+        }
+    }
+    if (!strcmp(menu, ui_edit_menu.title) && focused_field(f)) {
+        for (int k = 0; k < ui_edit_menu.count; k++) {
+            if (ui_edit_menu.items[k].label && !strcmp(ui_edit_menu.items[k].label, item)) {
+                *cmd = ui_edit_menu.items[k].id;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void ui_form_menu_do(ui_form_t *f, uint16_t cmd)
+{
+    run(f, cmd);
 }
 
 bool ui_form_command(ui_form_t *f, unsigned letter)

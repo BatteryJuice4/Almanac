@@ -675,6 +675,11 @@ void *hal_handoff_area(size_t *size);
 #define HAL_CTL_AREA_BYTES (64u * 1024u)
 void *hal_ctl_area(size_t *size);
 
+/* A macro being recorded or played (os/macro.c, 2026-12-09): its text. HAL_MACRO_AREA_BYTES
+ * of PSRAM; *size 0 if the PSRAM failed (no macros then). */
+#define HAL_MACRO_AREA_BYTES (32u * 1024u)
+void *hal_macro_area(size_t *size);
+
 /*
  * The clipboard and the undo copy (ui/edit.c, the first 32 KB), the notification list
  * (os/notify.c, from HAL_CLIP_NOTIFY_AT), card apps' settings pages and the undo history

@@ -54,6 +54,7 @@ typedef enum {
     EVT_NOTIFY,       /* the notification list changed (os/notify.h) */
     EVT_TBL_SORT,     /* a table's column title tapped: ctl.id, ctl.value = the column now
                          sorted by, ctl.col = 1 if from the end (descending) */
+    EVT_MACRO,        /* the macro player's turn (os/macro.c); never reaches an app */
     EVT_COUNT
 } evt_type_t;
 

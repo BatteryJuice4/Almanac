@@ -289,6 +289,7 @@ void settings_apps_dialog(void)
             break;
         }
     }
+    ui_form_closed(&f);
     evt_post_simple(EVT_REDRAW);
 }
 

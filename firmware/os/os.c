@@ -1,3 +1,4 @@
+#include "os/macro.h"
 #include "os/mail.h"
 #include "os/cell.h"
 #include "os/fprint.h"
@@ -126,6 +127,7 @@ void os_init(void)
     touchcal_load(); /* pen positions mapped before the first app runs */
     light_init();    /* the front light back at its level */
     tz_init();
+    macro_init();
     notify_init(); /* the notification list kept while off */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     s_wake_noted = false;
@@ -184,6 +186,10 @@ static int32_t next_timeout(void)
     int32_t m = mail_wait_ms();
     if (m >= 0 && (t < 0 || m < t)) {
         t = m;
+    }
+    int32_t mw = macro_wait_ms();
+    if (mw >= 0 && (t < 0 || mw < t)) {
+        t = mw;
     }
     int32_t wx = wxwatch_wait_ms();
     if (wx >= 0 && (t < 0 || wx < t)) {
@@ -545,6 +551,10 @@ bool os_sys_handle(const evt_t *e)
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
     }
+    macro_tick();
+    if (macro_observe(e) || macro_handle(e)) {
+        return true; /* a macro's turn, or a tap that stopped one */
+    }
     switch (e->type) {
     case EVT_PEN_DOWN:
         s_silk_pen = owns_silkscreen() && e->pen.y >= ui_silk_y();
@@ -683,12 +693,14 @@ static void run_app(const os_app_t *app)
     }
     exp_app_starting(app->name); /* a module powered only while its app runs */
     ui_undo_clear(); /* the last app's fields are gone */
+    ui_form_forget_all(); /* and its forms */
     if (notify_clears(app->name)) {
         notify_clear_app(app->name); /* its news is no longer news */
     }
     if (app->start) {
         app->start();
     }
+    macro_app_started(app); /* recorded, or the macro playing goes on */
     ui_fb_flush();
 
     for (;;) {
@@ -730,6 +742,7 @@ static void run_app(const os_app_t *app)
         if (app->handle) {
             app->handle(&e);
         }
+        macro_tick(); /* a password question it waited for answered */
         ui_fb_flush();
         if (e.type == EVT_APP_STOP) {
             s_stop_posted = false;

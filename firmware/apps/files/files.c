@@ -382,6 +382,7 @@ static void view_text(const char *path, const char *name, int n, uint32_t size)
             break;
         }
     }
+    ui_form_closed(&f);
     ui_form_draw(&s_form);
 }
 

@@ -60,6 +60,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/crypto.c
     ${PDA_FIRMWARE_DIR}/os/pda_crypto.c
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c
+    ${PDA_FIRMWARE_DIR}/os/macro_fmt.c
+    ${PDA_FIRMWARE_DIR}/os/macro.c
     ${PDA_FIRMWARE_DIR}/os/bgwake.c
     ${PDA_FIRMWARE_DIR}/os/appset.c
     ${PDA_FIRMWARE_DIR}/os/nmea.c
@@ -164,6 +166,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_keys.c
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
     ${PDA_FIRMWARE_DIR}/apps/notify/notify_app.c
+    ${PDA_FIRMWARE_DIR}/apps/macros/macros.c
     ${PDA_FIRMWARE_DIR}/apps/security/security.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch_db.c
