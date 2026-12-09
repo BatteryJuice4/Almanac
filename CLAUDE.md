@@ -545,7 +545,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      mine-finding puzzle, mancala.
    - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
      work/break focus timer; not a separate app); Calculator gains scientific, RPN and
-     programmer modes.
+     programmer modes. **Terminal's local shell, fish-like** (user, 2026-12-08): suggestions
+     as you type from history and completions (shown dim after the cursor, → accepts),
+     Tab completing commands, options and paths with a list when several match, colour
+     for valid/unknown commands; and **scripting** in a fish-like language (variables with
+     `set`, `if`/`else`/`end`, `for ... in`, `while`, `function`, `(command)`
+     substitution, `and`/`or`/`not`, pipes between built-in commands, `.fish`-style
+     scripts on the card run by name). Our own code: fish is GPL-2.0, only its behaviour
+     is followed (§9).
    - **Someday:** a graphical browser with images and JavaScript.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

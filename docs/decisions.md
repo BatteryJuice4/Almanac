@@ -2244,3 +2244,15 @@ The sixth UI piece, built as planned above. Choices made while building it:
   "Files and data ▸ Settings". Every Settings picture changed (the Apps row);
   `weather_settings_prefs` had shown the wrong dialog since the Notifications item was
   added and now shows Weather's.
+
+## 2026-12-08 — Terminal: fish-like suggestions and scripting (user; planned)
+
+User: "add autocomplete to the terminal, similar to how FISH works ... as well as ...
+scripting similar to how FISH works". Planned in CLAUDE.md §7 item 10 (built-in work):
+suggestions while typing from history and completions (dim text after the cursor; →
+or End accepts, Alt+→ one word), Tab completion of commands, options and paths (a list
+when several match), command colouring; a fish-like script language for the local
+shell (`set`, `if/else/end`, `for/in`, `while`, `function`, `(command)` substitution,
+`and/or/not`, `$status`, pipes between built-ins, scripts on the card). Our own code:
+fish itself is GPL-2.0 and stays out of the firmware (§9); only its behaviour is
+followed. Details (script folder, how much of the language) to settle when it is built.
