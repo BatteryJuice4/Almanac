@@ -2302,3 +2302,13 @@ The read-only summary API planned above, for Today and Power Log. Choices made:
   internal flash so it works without a card and while the card is shared over USB; when
   it passes 2,048 records the next start keeps the newest 1,024 (16 KB at most).
   LittleFS spreads the small appends; about 50 records a day of normal use.
+
+## 2026-12-09: the card apps' repository, Today and Power Log
+
+- Card apps live in `../Almanac-Apps` (MIT, like the driver and SDK repos), one
+  `apps/<name>.pda` folder each, with the OS as the submodule `os/` like the other repos.
+  Its tests run the OS's simulator headless (mono on the ls044, color on the jdi027) with
+  references in its own `tests/ref/`; `$PDA_SIM_BUILD` reuses an OS checkout's build.
+- **Today** and **Power Log** are Lua and use only revision 20's summaries. Today reads
+  its data on start, on Refresh and at midnight (a timer), never on a polling timer (§3).
+  Power Log estimates time left from the past week's drain off the charger.

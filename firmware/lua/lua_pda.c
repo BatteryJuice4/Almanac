@@ -1616,7 +1616,7 @@ static const char *wx_name(int c)
 }
 
 /* pda.agenda([days [, from]]) -> Date Book's events on `days` days (1, up to 31) from the
- * day of `from` (pda.time()): {start=, minutes= (nil all day), all_day=, alarm=, title=}. */
+ * day of `from` (pda.now()): {start=, minutes= (nil all day), all_day=, alarm=, title=}. */
 static int l_agenda(lua_State *L)
 {
     int days = (int)luaL_optinteger(L, 1, 1);
@@ -1640,7 +1640,7 @@ static int l_agenda(lua_State *L)
     return 1;
 }
 
-/* pda.todos([by [, undated]]) -> unfinished to-dos due by the day of `by` (pda.time()),
+/* pda.todos([by [, undated]]) -> unfinished to-dos due by the day of `by` (pda.now()),
  * and undated ones unless undated is false: {text=, priority=, due= (nil: no date)}. */
 static int l_todos(lua_State *L)
 {
