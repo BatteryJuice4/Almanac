@@ -17,3 +17,4 @@ sdk/docs/src/img/
 sdk/examples/*.pda/app.so
 sdk/examples/*.pda/app.bin
 sdk/examples/*.pda/build/
+*.actual.png
