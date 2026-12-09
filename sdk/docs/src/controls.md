@@ -379,6 +379,35 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## Pictures (revision 24)
+
+<div class="shots">
+<figure><img class="shot" src="img/pic-fitted.png" alt="A landscape picture with hills, trees, a path and the sun, dithered in black and white, fitted in a framed view with zoom out and zoom in buttons at its bottom right; under it a popup Hills and 480 x 320, fitted"><figcaption>A PNG, fitted</figcaption></figure>
+<figure><img class="shot" src="img/pic-zoomed.png" alt="The same picture at 100 %, dragged to show the trees on the left"><figcaption>Zoomed and dragged</figcaption></figure>
+<figure><img class="shot" src="img/pic-jpeg.png" alt="A still life photo: a jug, an apple and a window, dithered, at 50 %"><figcaption>A JPEG at 50 %</figcaption></figure>
+</div>
+
+A **picture view** shows a PNG or JPEG file: maps, diagrams, photos, a game's art. The
+**Pictures** example (`sdk/examples/pictures.pda`) keeps its pictures in its package's
+`images` folder:
+
+```lua
+{{#include ../../examples/pictures.pda/main.lua:picture}}
+```
+
+```lua
+{{#include ../../examples/pictures.pda/main.lua:load}}
+```
+
+- A name is a file in the app's folder, or `pkg:` and a path in the app's package.
+- The picture starts **fitted**: all of it in the view, never enlarged. The two buttons
+  at the bottom right zoom out and in; each press calls `control` with the new zoom (a
+  percent of the picture's own pixels, 0 when fitted). The pen drags a zoomed picture.
+- `pda.set(id, zoom)` zooms from the app; `style = "plain"` leaves the buttons and the
+  dragging out, for apps that zoom their own way.
+- Pictures are shown in black and white, dithered, in both themes. Very big pictures are
+  kept at 768 × 512 pixels' worth (zooming in past that shows bigger pixels).
+
 ## QR codes and the symbol picker (revision 23)
 
 <div class="shots">

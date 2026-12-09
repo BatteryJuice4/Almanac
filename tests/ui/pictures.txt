@@ -1,0 +1,29 @@
+# themes: both
+# Picture views (pda.h revision 24), through the Pictures SDK example
+# (sdk/examples/pictures.pda): PNG and JPEG from the package, zoom buttons, dragging.
+# tests/unit/test_png.c checks the PNG reader itself.
+settime 2026-12-09T09:00
+copydir sdk/examples/pictures.pda /sd/PDA/apps/pictures.pda
+usb connect
+usb eject
+wait 100
+app pictures
+wait 100
+check pictures_fitted_$THEME
+tap 229 205                     # zoom in: 50 %
+tap 229 205                     # 100 %
+wait 50
+check pictures_zoomed_$THEME
+stroke 60 150 110 125 160 100    # drag the picture right and up
+wait 50
+check pictures_dragged_$THEME
+tap 212 205                     # zoom out: 50 %
+tap 212 205                     # fitted again
+tap 40 228                      # the picture popup
+check pictures_popup_$THEME
+tap 30 229                      # Still life (a JPEG)
+wait 100
+check pictures_jpeg_$THEME
+tap 229 205                     # zoom in
+wait 50
+check pictures_jpeg_zoomed_$THEME

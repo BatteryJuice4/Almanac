@@ -59,6 +59,11 @@ pane-top.png            longpage_top_mono
 pane-end.png            longpage_end_mono
 pane-color.png          longpage_tapped_color
 
+# Pictures, revision 24 (sdk/examples/pictures.pda, tests/ui/pictures.txt)
+pic-fitted.png          pictures_fitted_mono
+pic-zoomed.png          pictures_dragged_mono
+pic-jpeg.png            pictures_jpeg_zoomed_mono
+
 # QR codes, revision 23 (sdk/examples/qrcode.pda, tests/ui/qrcode.txt)
 qr-code.png             qrcode_typed_mono
 qr-symbols.png          qrcode_symbols_mono

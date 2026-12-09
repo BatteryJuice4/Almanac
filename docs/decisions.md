@@ -2395,3 +2395,36 @@ The second of item 10's three revisions (plan in the revision 22 entry above).
 - Tests: `tests/ui/qrcode.txt` (the QR Code example, 16 references) and two more checks in
   `tests/ui/editing.txt` (the picker from the menu; `editing_menu_{mono,color}` changed for
   the new item).
+
+## 2026-12-09 — Picture views and a PNG reader (pda.h revision 24)
+
+The last of item 10's first three revisions.
+- **PNG reader** `os/png.c`, our own from the PNG specification, on the existing
+  `os/inflate.c`: every colour type and bit depth, palettes with transparency, a
+  transparent colour; read row by row and shrunk by averaging as it goes, so a picture
+  of any size up to 8192 pixels a side needs only two of its rows in memory (plus inflate's
+  34 KB), all from the app heap. **Interlaced PNGs are refused** (`PDA_E_FORMAT`) for now:
+  the passes would need the whole picture held at full size. Chunk CRCs and the zlib
+  checksum are not checked (damage shows as an error or a damaged picture, never as
+  reading out of bounds).
+- **Checked against an independent encoder**: `tools/mkpngvec.py` writes 17 small PNGs
+  with its own writer (every filter type in turn, IDAT split in 7-byte chunks, extra
+  chunks) and the grey values each must give, worked out in Python, at full size and
+  fitted; `tests/unit/test_png.c` also cuts a file at every length and changes every byte
+  in turn (an error or the right picture, no crash).
+- `os/image.c` tells PNG from JPEG by their first bytes and hands on to either reader.
+- **The control** is `PDA_CTL_PICTURE = 26` (Lua `pda.picture`; `pda.image` has been the
+  small 1-bit bitmap since revision 3). Names are the app's files, or `pkg:path` in its own
+  package (each part a valid file name, so no `..`): apps can carry their art. The zoom is
+  its value (a percent of the picture's own pixels, 0 = fitted); its own buttons step
+  through fitted / 25 ... 800 % and post the control event; the pen drags. Pictures over
+  393,216 pixels are kept shrunk (384 KB of the app heap at most); zooming past that
+  enlarges pixels, a fair trade on a 240-pixel screen. Shown dithered black on white in
+  every theme, like Photos (colour pictures in colour themes: later, if a colour panel
+  comes).
+- **New error** `PDA_E_FORMAT = -10`: a file is not in a format the call reads.
+- No static SRAM (`__end__` unchanged, 0x20054988).
+- Tests: `tests/unit/test_png.c`, `tests/ui/pictures.txt` (the Pictures example, 12
+  references). The example's landscape is drawn by `tools/mkpictures.py`; its photo is the
+  camera tests' own (`tests/ui/camera/make_pictures.py`).
+- Not done here: Photos and Files opening PNG files (they could now; a later small step).

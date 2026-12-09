@@ -5,6 +5,7 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/rich.h"
+#include "os/jpeg.h" /* jpeg_dither, for pictures */
 
 #include <ctype.h>
 #include <stdio.h>
@@ -1553,6 +1554,7 @@ static void draw_pane(ui_form_t *f, ui_widget_t *p);
 static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w);
 static void draw_rich(ui_widget_t *w);
 static void draw_qr(ui_widget_t *w);
+static void draw_image(ui_widget_t *w);
 
 static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
@@ -1627,6 +1629,9 @@ static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
         break;
     case UI_QR:
         draw_qr(w);
+        break;
+    case UI_IMAGE:
+        draw_image(w);
         break;
     default:
         break;
@@ -2595,6 +2600,232 @@ static void draw_qr(ui_widget_t *w)
     }
 }
 
+/* ---- Pictures (UI_IMAGE) ----------------------------------------------------------------- */
+
+#define IMG_BTN 15 /* a zoom button's side */
+
+static ui_rect_t image_view(const ui_widget_t *w)
+{
+    int in = (w->style & UI_S_IMAGE_FRAME) ? 1 : 0;
+    return ui_rect(w->r.x + in, w->r.y + in, w->r.w - 2 * in, w->r.h - 2 * in);
+}
+
+/* On-screen pixels per 1000 of the picture's own. */
+static long image_scale(const ui_image_t *im, ui_rect_t v)
+{
+    if (im->zoom) {
+        return im->zoom * 10L;
+    }
+    long sx = v.w * 1000L / im->iw, sy = v.h * 1000L / im->ih;
+    long s = sx < sy ? sx : sy;
+    return s > 1000 ? 1000 : s < 1 ? 1 : s;
+}
+
+/* The picture's size on screen at the zoom, and the pan kept inside it. */
+static void image_fix(ui_image_t *im, ui_rect_t v, int *dw, int *dh)
+{
+    long s = image_scale(im, v);
+    *dw = (int)(im->iw * s / 1000);
+    *dh = (int)(im->ih * s / 1000);
+    *dw = *dw < 1 ? 1 : *dw;
+    *dh = *dh < 1 ? 1 : *dh;
+    im->px = (int16_t)clampi(im->px, 0, *dw > v.w ? *dw - v.w : 0);
+    im->py = (int16_t)clampi(im->py, 0, *dh > v.h ? *dh - v.h : 0);
+}
+
+static ui_rect_t image_button(const ui_widget_t *w, int which) /* 1 out, 2 in */
+{
+    ui_rect_t v = image_view(w);
+    return ui_rect(v.x + v.w - (which == 2 ? 1 : 2) * (IMG_BTN + 2), v.y + v.h - IMG_BTN - 2,
+                   IMG_BTN, IMG_BTN);
+}
+
+static void draw_image(ui_widget_t *w)
+{
+    ui_image_t *im = w->data;
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    if (w->style & UI_S_IMAGE_FRAME) {
+        ui_fb_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FRAME));
+    }
+    ui_rect_t v = image_view(w);
+    if (!im || !im->gray || !im->work) {
+        if (im && im->message) {
+            ui_draw_text_centered(&ui_font_small, v, im->message, ui_role(UI_ROLE_TEXT));
+        }
+        return;
+    }
+    int dw, dh;
+    image_fix(im, v, &dw, &dh);
+    int sw = dw < v.w ? dw : v.w, sh = dh < v.h ? dh : v.h; /* the part shown */
+    sw = sw < im->work_w ? sw : im->work_w;
+    sh = sh < im->work_h ? sh : im->work_h;
+    int ox = v.x + (v.w - sw) / 2, oy = v.y + (v.h - sh) / 2;
+    if (dw > v.w) {
+        ox = v.x;
+    }
+    if (dh > v.h) {
+        oy = v.y;
+    }
+    /* each screen pixel: the average of the decoded pixels under it (one when enlarged) */
+    uint8_t *g = im->work;
+    for (int y = 0; y < sh; y++) {
+        int y0 = (int)((long)(im->py + y) * im->gh / dh), y1 = (int)((long)(im->py + y + 1) * im->gh / dh);
+        y1 = y1 > y0 ? y1 : y0 + 1;
+        for (int x = 0; x < sw; x++) {
+            int x0 = (int)((long)(im->px + x) * im->gw / dw);
+            int x1 = (int)((long)(im->px + x + 1) * im->gw / dw);
+            x1 = x1 > x0 ? x1 : x0 + 1;
+            unsigned sum = 0, n = 0;
+            for (int yy = y0; yy < y1 && yy < im->gh; yy++) {
+                for (int xx = x0; xx < x1 && xx < im->gw; xx++) {
+                    sum += im->gray[(size_t)yy * im->gw + xx];
+                    n++;
+                }
+            }
+            g[y * sw + x] = (uint8_t)(n ? sum / n : 255);
+        }
+    }
+    uint8_t *bits = im->work + (size_t)im->work_w * im->work_h;
+    jpeg_dither(g, sw, sh, bits);
+    ui_fb_fill_rect(ox, oy, sw, sh, UI_WHITE);
+    ui_fb_bitmap(ox, oy, bits, sw, sh, (sw + 7) / 8, UI_BLACK);
+    if (!(w->style & UI_S_IMAGE_PLAIN)) {
+        for (int b = 1; b <= 2; b++) {
+            ui_rect_t r = image_button(w, b);
+            bool lit = im->press == b;
+            ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+            ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(lit ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+            ui_fb_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FRAME));
+            ui_color_t c = ui_role(lit ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+            ui_fb_hline(r.x + 3, r.y + r.h / 2, r.w - 6, c); /* minus */
+            if (b == 2) {
+                ui_fb_vline(r.x + r.w / 2, r.y + 3, r.h - 6, c); /* plus */
+            }
+        }
+    }
+}
+
+int ui_image_zoom(ui_form_t *f, uint16_t id, int zoom)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || w->kind != UI_IMAGE || !w->data) {
+        return 0;
+    }
+    ui_image_t *im = w->data;
+    ui_rect_t v = image_view(w);
+    zoom = clampi(zoom, 0, UI_IMAGE_ZOOM_MAX);
+    if (im->iw > 0 && im->ih > 0) {
+        long before = image_scale(im, v);
+        int dw, dh;
+        image_fix(im, v, &dw, &dh);
+        /* the picture point in the view's middle stays there */
+        long cx = (im->px + (dw < v.w ? dw : v.w) / 2) * 1000L / before;
+        long cy = (im->py + (dh < v.h ? dh : v.h) / 2) * 1000L / before;
+        im->zoom = (uint16_t)zoom;
+        long after = image_scale(im, v);
+        image_fix(im, v, &dw, &dh);
+        im->px = (int16_t)clampi((int)(cx * after / 1000 - v.w / 2), -32000, 32000);
+        im->py = (int16_t)clampi((int)(cy * after / 1000 - v.h / 2), -32000, 32000);
+        image_fix(im, v, &dw, &dh);
+    } else {
+        im->zoom = (uint16_t)zoom;
+    }
+    if (f) {
+        draw_widget(f, w, false);
+    }
+    return im->zoom;
+}
+
+/* The zoom a button gives: the next of 25 % ... 800 % above (in) or below (out) the
+ * scale shown, or fitted when that is nearer. */
+static int image_step(const ui_image_t *im, ui_rect_t v, bool in)
+{
+    static const int LEVELS[] = {25, 50, 100, 200, 400, 800};
+    long now = image_scale(im, v);
+    ui_image_t fitted = *im;
+    fitted.zoom = 0;
+    long fit = image_scale(&fitted, v);
+    if (in) {
+        for (int i = 0; i < 6; i++) {
+            if (LEVELS[i] * 10L > now && LEVELS[i] * 10L > fit) {
+                return LEVELS[i];
+            }
+        }
+        return im->zoom ? im->zoom : (int)(fit / 10);
+    }
+    for (int i = 5; i >= 0; i--) {
+        if (LEVELS[i] * 10L < now && LEVELS[i] * 10L > fit) {
+            return LEVELS[i];
+        }
+    }
+    return 0; /* fitted */
+}
+
+#define IMAGE_BTN (PANE_DRAG - 2) /* track_part: a zoom button is held */
+static int16_t s_drag_x;
+static uint8_t s_img_btn; /* the zoom button held */
+
+static void image_pen_down(ui_form_t *f, ui_widget_t *w, int x, int y)
+{
+    ui_image_t *im = w->data;
+    if (!im || !im->gray || (w->style & UI_S_IMAGE_PLAIN)) {
+        f->track = -1;
+        return;
+    }
+    for (int b = 1; b <= 2; b++) {
+        ui_rect_t r = image_button(w, b);
+        if (ui_rect_contains(&r, x, y)) {
+            im->press = s_img_btn = (uint8_t)b;
+            f->track_part = IMAGE_BTN;
+            draw_widget(f, w, false);
+            return;
+        }
+    }
+    f->track_part = PANE_DRAG; /* the pen drags the picture */
+    s_drag_x = (int16_t)x;
+    s_pane_y = (int16_t)y;
+}
+
+static void image_pen_move(ui_form_t *f, ui_widget_t *w, int x, int y)
+{
+    ui_image_t *im = w->data;
+    if (f->track_part == PANE_DRAG) {
+        int ox = im->px, oy = im->py, dw, dh;
+        im->px = (int16_t)(im->px + s_drag_x - x);
+        im->py = (int16_t)(im->py + s_pane_y - y);
+        image_fix(im, image_view(w), &dw, &dh);
+        s_drag_x = (int16_t)x;
+        s_pane_y = (int16_t)y;
+        if (im->px != ox || im->py != oy) {
+            draw_widget(f, w, false);
+        }
+    } else if (f->track_part == IMAGE_BTN) { /* lit only while the pen is on it */
+        ui_rect_t r = image_button(w, s_img_btn);
+        uint8_t want = ui_rect_contains(&r, x, y) ? s_img_btn : 0;
+        if (want != im->press) {
+            im->press = want;
+            draw_widget(f, w, false);
+        }
+    }
+}
+
+static void image_pen_up(ui_form_t *f, ui_widget_t *w, int x, int y)
+{
+    ui_image_t *im = w->data;
+    if (f->track_part != IMAGE_BTN) {
+        return;
+    }
+    int b = s_img_btn;
+    im->press = 0;
+    ui_rect_t r = image_button(w, b);
+    if (ui_rect_contains(&r, x, y)) {
+        int z = ui_image_zoom(f, w->id, image_step(im, image_view(w), b == 2));
+        evt_post_ctl(EVT_CTL_SELECT, w->id, z);
+    } else {
+        draw_widget(f, w, false);
+    }
+}
+
 static void rich_to(ui_form_t *f, ui_widget_t *w, int top)
 {
     ui_rich_t *rt = w->data;
@@ -2945,6 +3176,9 @@ static bool pen_down(ui_form_t *f, int x, int y)
     case UI_RICH:
         rich_pen_down(f, w, x, y);
         break;
+    case UI_IMAGE:
+        image_pen_down(f, w, x, y);
+        break;
     case UI_PUSH:
     case UI_CHECK:
     case UI_POPUP:
@@ -3102,6 +3336,9 @@ static void pen_move(ui_form_t *f, int x, int y)
     case UI_RICH:
         rich_pen_move(f, w, x, y);
         break;
+    case UI_IMAGE:
+        image_pen_move(f, w, x, y);
+        break;
     case UI_FIELD:
         if (w->style == UI_S_FIELD_VIEW && f->track_part >= PART_THUMB * 1000) {
             view_drag(f, w, y);
@@ -3170,6 +3407,9 @@ static void pen_up(ui_form_t *f, int x, int y)
         break;
     case UI_RICH:
         rich_pen_up(f, w, x, y);
+        break;
+    case UI_IMAGE:
+        image_pen_up(f, w, x, y);
         break;
     case UI_REPEAT:
         draw_widget(f, w, false);

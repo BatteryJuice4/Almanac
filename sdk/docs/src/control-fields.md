@@ -472,6 +472,33 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 24
+
+### Picture view
+
+```lua
+pda.picture{id = 1, x = 0, y = 18, w = 240, h = 198, file = "pkg:images/map.png",
+            style = "plain frame"}
+```
+
+Size 120 × 120. `file`: a file in the app's folder or `"pkg:path"` in its package; a PNG
+(colour types 0, 2, 3, 4, 6, depths 1 to 16, not interlaced) or a baseline JPEG, at most
+8192 pixels a side. Loaded at once: kept as grey, shrunk (averaged) to 393,216 pixels if
+bigger, plus the view's own size for drawing, on the app heap. Drawn black on white,
+dithered (Floyd-Steinberg) each time it is drawn; colour by luminance, transparency over
+white. `"frame"`: a 1-pixel frame, the picture inside it. Unless `"plain"`: two 15 × 15
+buttons 2 pixels in from the bottom right (zoom out, zoom in) that step through fitted,
+25, 50, 100, 200, 400 and 800 % (only levels above the fitted scale), keep the point in
+the view's middle there, and call `control(id, zoom)` when let go on; the pen elsewhere
+drags a picture bigger than the view (kept inside its edges). A picture smaller than the
+view is centred. `pda.get` the zoom (0 fitted, else 1..800 % of the picture's own
+pixels); `pda.set(id, number)` zooms the same way; `pda.set(id, "name")` loads another
+(returns `true`, or `false` and the view says why: "The picture could not be read.",
+"This kind of picture cannot be shown.", "The picture is damaged, or is not a PNG or
+JPEG.", "Not enough memory to show this picture."); `pda.set(id, nil)` empties it.
+`pda.picture_size(name)`: its size from the file's header, or `nil` and `"not found"`,
+`"not a PNG or JPEG picture"`, `"bad name"` or `"cannot read"`.
+
 ## Revision 23
 
 ### QR code

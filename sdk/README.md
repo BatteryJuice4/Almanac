@@ -362,6 +362,32 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### Pictures (revision 24)
+
+Check `pda.API_REVISION >= 24`. A **picture view** shows a PNG or JPEG file, fitted or
+zoomed. `sdk/examples/pictures.pda` shows the pictures in its package.
+
+```lua
+pda.picture{id = 1, x = 0, y = 18, w = 240, h = 198, file = "pkg:images/map.png",
+            style = "frame"}         -- "plain": no zoom buttons, no dragging
+pda.set(1, "photo.jpg")              -- another picture: true, or false (it says why)
+pda.set(1, 200)                      -- zoom: a percent of the picture's pixels; 0 fits it
+pda.get(1)                           -- the zoom (0 = fitted)
+local w, h = pda.picture_size("photo.jpg")  -- or nil and a message
+```
+
+- **Names**: a file in the app's folder (as `pda.file_*` names), or `pkg:` and a path in
+  the app's own package (`"pkg:images/map.png"`, folders by `/`).
+- **Kinds**: PNG (every colour type and depth; not interlaced) and baseline JPEG (as
+  cameras write; not progressive), up to 8192 pixels a side. Shown in black and white,
+  dithered, in every theme; transparent parts on white.
+- **Fitted** (the start, and zoom 0): the whole picture in the view, centred, never
+  enlarged. The **zoom buttons** at its bottom right step through fitted, 25, 50, 100,
+  200, 400 and 800 % about the middle and call `control(id, zoom)`; the pen drags a
+  zoomed picture. A `"plain"` view has neither: the app zooms with `pda.set`.
+- Pictures over 393,216 pixels (768 × 512) are kept shrunk to that when loaded, about
+  400 KB of the app heap; zooming further in enlarges its pixels.
+
 #### QR codes and the symbol picker (revision 23)
 
 Check `pda.API_REVISION >= 23`. `sdk/examples/qrcode.pda` uses both.
@@ -628,6 +654,11 @@ Revision 23 adds QR codes: `PDA_CTL_QR` (styles `PDA_STYLE_QR_LOW` / `_QUARTILE`
 `PDA_QR_MAX` bytes; the code is made at once, about 4 KB of the app heap), its size in
 modules from `pda_ctl_get_value()`; and `pda_pick_symbol()`, the symbol picker (returns
 the character, or 0).
+Revision 24 adds picture views: `PDA_CTL_PICTURE` (`PDA_STYLE_PICTURE_PLAIN`,
+`PDA_STYLE_PICTURE_FRAME`), `pda_ctl_set_picture(id, name)` (a PNG or baseline JPEG from
+the app's folder, or `"pkg:path"` in its package; NULL empties it), `pda_picture_size()`,
+the zoom as the control's value (percent, 0 = fitted), and the error `PDA_E_FORMAT` for a
+file the call cannot read.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

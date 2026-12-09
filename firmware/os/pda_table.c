@@ -115,4 +115,6 @@ const pda_api_table_t pda_api_table = {
     pda_ctl_find,
     pda_find_bar,
     pda_pick_symbol,
+    pda_ctl_set_picture,
+    pda_picture_size,
 };

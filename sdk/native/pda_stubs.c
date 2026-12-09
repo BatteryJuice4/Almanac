@@ -565,3 +565,13 @@ int pda_pick_symbol(void)
 {
     return pda__api->pick_symbol();
 }
+
+int pda_ctl_set_picture(uint16_t id, const char *name)
+{
+    return pda__api->ctl_set_picture(id, name);
+}
+
+int pda_picture_size(const char *name, int *w, int *h)
+{
+    return pda__api->picture_size(name, w, h);
+}

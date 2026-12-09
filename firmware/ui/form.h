@@ -56,6 +56,8 @@ typedef enum {
                   scrolls; a tap on a link posts EVT_CTL_SELECT (the link's number) */
     UI_QR,     /* a QR code (data ui_qr_t): black on white, centred, as big as fits;
                   display only */
+    UI_IMAGE,  /* a picture (data ui_image_t): fitted, or zoomed and dragged; its zoom
+                  buttons post EVT_CTL_SELECT (the new zoom) */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -160,6 +162,8 @@ typedef enum {
 #define UI_S_KEYPAD_SIGNED   3    /* (the OS's own) 7 8 9 / 4 5 6 / 1 2 3 / - 0 delete */
 /* Revision 22. */
 #define UI_S_RICH_FRAME      1    /* a styled text view with a frame */
+#define UI_S_IMAGE_PLAIN     1    /* an image view without zoom buttons or dragging */
+#define UI_S_IMAGE_FRAME     2    /* ... with a frame (combines with PLAIN) */
 
 struct ui_widget;
 
@@ -247,6 +251,23 @@ typedef struct {
     const uint8_t *bits;
     int16_t size;
 } ui_qr_t;
+
+/* A picture (UI_IMAGE): shades of grey shown dithered black on white. zoom is a percent
+ * of the picture's own pixels, 0 = fitted into the view (never enlarged) and centred. */
+#define UI_IMAGE_ZOOM_MAX 800
+typedef struct {
+    const uint8_t *gray; /* the picture as decoded: gw x gh (may be smaller than iw x ih) */
+    int16_t gw, gh;
+    int16_t iw, ih;      /* the picture's own size */
+    uint16_t zoom;
+    int16_t px, py;      /* the view's top left in the zoomed picture */
+    uint8_t *work;       /* work_w * work_h grey, then the same in bits: the owner's */
+    int16_t work_w, work_h;
+    const char *message; /* shown instead of a picture (why there is none), or NULL */
+    uint8_t press;       /* a zoom button held: 1 out, 2 in */
+} ui_image_t;
+/* Bytes of work an image view of w x h needs. */
+#define UI_IMAGE_WORK(w, h) ((size_t)(w) * (size_t)(h) + (size_t)(((w) + 7) / 8) * (size_t)(h))
 
 /* A styled text view (UI_RICH): the markup and where it is scrolled. */
 typedef struct {
@@ -493,6 +514,10 @@ bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32
  * `sel` is chosen at first (-1: none). Returns the item chosen, or -1 (Cancel, nothing
  * chosen, the app stopping). */
 int ui_choose(const char *title, const char *const *items, int count, int sel);
+/* An image view's zoom (percent of the picture's pixels, 0 = fitted), kept about the
+ * view's middle; redraws. Returns the zoom set. */
+int ui_image_zoom(ui_form_t *f, uint16_t id, int zoom);
+
 /* The symbol picker (pda.h revision 23): a grid of the characters that are hard to write
  * (ASCII's punctuation and symbols). Returns the one tapped, or 0 for Cancel. */
 int ui_pick_symbol(void);

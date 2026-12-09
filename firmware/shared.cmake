@@ -20,6 +20,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/zip.c
     ${PDA_FIRMWARE_DIR}/os/qr.c
     ${PDA_FIRMWARE_DIR}/os/qrenc.c
+    ${PDA_FIRMWARE_DIR}/os/png.c
+    ${PDA_FIRMWARE_DIR}/os/image.c
     ${PDA_FIRMWARE_DIR}/os/qr_act.c
     ${PDA_FIRMWARE_DIR}/os/dbindex.c
     ${PDA_FIRMWARE_DIR}/os/ndef.c

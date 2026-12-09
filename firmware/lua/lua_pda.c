@@ -394,6 +394,8 @@ static const struct {
     {"qr", "low", PDA_STYLE_QR_LOW},                  /* revision 23 */
     {"qr", "quartile", PDA_STYLE_QR_QUARTILE},
     {"qr", "high", PDA_STYLE_QR_HIGH},
+    {"picture", "plain", PDA_STYLE_PICTURE_PLAIN}, /* revision 24 */
+    {"picture", "frame", PDA_STYLE_PICTURE_FRAME},
     /* revision 13 */
     {"label", "middle", PDA_STYLE_LABEL_MIDDLE},
     {"list", "icons", PDA_STYLE_LIST_ICONS},
@@ -919,6 +921,37 @@ static int l_qr(lua_State *L)
     return 1;
 }
 
+/* Revision 24: pda.picture{id, x, y, w, h, file = "name" or "pkg:path", style = "plain
+ * frame"}. A picture that cannot be shown says why in its place. */
+static int l_picture(lua_State *L)
+{
+    simple(L, "picture", PDA_CTL_PICTURE, 120, 120);
+    int id = (int)lua_tointeger(L, -1);
+    const char *file = field_str(L, 1, "file", "");
+    if (*file) {
+        pda_ctl_set_picture((uint16_t)id, file);
+    }
+    return 1;
+}
+
+/* pda.picture_size(name) -> w, h; or nil and a message */
+static int l_picture_size(lua_State *L)
+{
+    int w, h;
+    int rc = pda_picture_size(luaL_checkstring(L, 1), &w, &h);
+    if (rc < 0) {
+        lua_pushnil(L);
+        lua_pushstring(L, rc == PDA_E_NOENT    ? "not found"
+                          : rc == PDA_E_FORMAT ? "not a PNG or JPEG picture"
+                          : rc == PDA_E_INVAL  ? "bad name"
+                                               : "cannot read");
+        return 2;
+    }
+    lua_pushinteger(L, w);
+    lua_pushinteger(L, h);
+    return 2;
+}
+
 /* pda.pick_symbol() -> the character tapped, or nil */
 static int l_pick_symbol(lua_State *L)
 {
@@ -1344,6 +1377,15 @@ static int l_set(lua_State *L)
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
     } else if (!strcmp(k, "qr")) {
         rc = pda_ctl_set_long_text((uint16_t)id, luaL_checkstring(L, 2));
+    } else if (!strcmp(k, "picture")) { /* a number zooms; a name loads (nil empties) */
+        if (lua_type(L, 2) == LUA_TNUMBER) {
+            rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
+        } else {
+            rc = pda_ctl_set_picture((uint16_t)id, luaL_optstring(L, 2, NULL));
+            pda_ctl_draw((uint16_t)id);
+            lua_pushboolean(L, rc == PDA_OK); /* false: it says why in its place */
+            return 1;
+        }
     } else if (!strcmp(k, "textview")) { /* a number scrolls, text replaces the text */
         rc = lua_type(L, 2) == LUA_TNUMBER
                  ? pda_ctl_set_value((uint16_t)id, check_int(L, 2))
@@ -2473,6 +2515,8 @@ int luaopen_pda(lua_State *L)
         {"pane", l_pane},
         {"textview", l_textview},
         {"qr", l_qr},
+        {"picture", l_picture},
+        {"picture_size", l_picture_size},
         {"pick_symbol", l_pick_symbol},
         {"find", l_find},
         {"find_bar", l_find_bar},

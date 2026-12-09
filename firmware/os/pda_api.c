@@ -28,6 +28,7 @@
 #include "os/appset.h"
 #include "os/pkg.h"
 #include "os/qrenc.h"
+#include "os/image.h"
 #include "os/notify.h"
 #include "ui/rich.h"
 #include "ui/theme.h"
@@ -72,6 +73,7 @@ typedef struct {
         ui_month_t month;
         int16_t minutes; /* time selector, -1 = no time */
         ui_rich_t rich;  /* text view: its text on the app heap */
+        ui_image_t img;  /* image view: its picture and work memory on the app heap */
         struct {         /* QR code: its text and modules on the app heap */
             ui_qr_t qr;
             char *qr_text;
@@ -425,7 +427,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
-                                    UI_RICH,    UI_QR};
+                                    UI_RICH,    UI_QR,       UI_IMAGE};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -486,6 +488,10 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
         break;
     case PDA_CTL_QR:
         wd->data = &s->qr; /* no code until it has text */
+        break;
+    case PDA_CTL_PICTURE:
+        s->img = (ui_image_t){0};
+        wd->data = &s->img; /* no picture until one is set */
         break;
     case PDA_CTL_SKETCH: { /* its ink, on the app heap */
         int iw = wd->r.w - 2, ih = wd->r.h - 2;
@@ -802,6 +808,15 @@ static void checks_free(slot_t *s)
         s->rich.text = NULL;
         s->rich.len = 0;
     }
+    if (s->kind == PDA_CTL_PICTURE) { /* a picture and its work memory */
+        if (s->img.gray) {
+            afree(&s_mem, (void *)s->img.gray);
+        }
+        if (s->img.work) {
+            afree(&s_mem, s->img.work);
+        }
+        s->img = (ui_image_t){0};
+    }
     if (s->kind == PDA_CTL_QR) { /* a QR code's text and modules */
         if (s->qr_text) {
             afree(&s_mem, s->qr_text);
@@ -884,6 +899,9 @@ int pda_ctl_set_style(uint16_t id, int style)
         break;
     case PDA_CTL_QR:
         most = PDA_STYLE_QR_HIGH;
+        break;
+    case PDA_CTL_PICTURE:
+        most = PDA_STYLE_PICTURE_PLAIN | PDA_STYLE_PICTURE_FRAME;
         break;
     case PDA_CTL_PUSH:
         most = PDA_STYLE_PUSH_SEGMENT;
@@ -1211,6 +1229,9 @@ int pda_ctl_set_value(uint16_t id, int value)
     case UI_PANE:
         DRAW(ui_pane_scroll(&s_form, id, value));
         return PDA_OK;
+    case UI_IMAGE:
+        DRAW(ui_image_zoom(&s_form, id, value));
+        return PDA_OK;
     case UI_RICH:
         DRAW(ui_rich_scroll(&s_form, id, value));
         return PDA_OK;
@@ -1281,6 +1302,8 @@ int pda_ctl_get_value(uint16_t id)
         return ((ui_pane_t *)w->data)->sb.value;
     case UI_RICH:
         return ((ui_rich_t *)w->data)->top;
+    case UI_IMAGE: /* the zoom, 0 = fitted */
+        return ((ui_image_t *)w->data)->zoom;
     case UI_QR: /* its size in modules, 0 if none */
         return ((ui_qr_t *)w->data)->size > 0 ? ((ui_qr_t *)w->data)->size : 0;
     case UI_ICON:
@@ -1806,6 +1829,129 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
         WHOLE(ok = ui_prompt(title ? title : "", label, buf, cap));
     }
     return ok ? 1 : 0;
+}
+
+/* ---- Revision 24: pictures ---- */
+
+static bool valid_name(const char *name);
+static bool file_path(const char *name, char *out, size_t cap);
+
+/* The most pixels a picture is kept at (bigger ones are shrunk when loaded; zooming in
+ * past that enlarges its pixels): 384 KB of the app heap. */
+#define IMAGE_PIXELS (512L * 768L)
+
+/* A picture's name: a file in the app's folder (as pda_file_*), or "pkg:" and a path
+ * inside the app's own package (folders by "/"; each part a file name). */
+static bool image_path(const char *name, char *out, size_t cap)
+{
+    if (!name || strncmp(name, "pkg:", 4) != 0) {
+        return file_path(name, out, cap);
+    }
+    const char *rel = name + 4, *part = rel;
+    for (const char *c = rel;; c++) {
+        if (*c == '/' || !*c) {
+            char seg[PDA_FILE_NAME_MAX + 1];
+            size_t n = (size_t)(c - part);
+            if (n == 0 || n > PDA_FILE_NAME_MAX) {
+                return false;
+            }
+            memcpy(seg, part, n);
+            seg[n] = '\0';
+            if (!valid_name(seg)) {
+                return false; /* also refuses "." and ".." (they start with a dot) */
+            }
+            if (!*c) {
+                break;
+            }
+            part = c + 1;
+        }
+    }
+    char dir[HAL_FS_PATH_MAX];
+    pkg_dir(s_id, dir, sizeof(dir));
+    return s_id[0] && (size_t)snprintf(out, cap, "%s/%s", dir, rel) < cap;
+}
+
+static int image_rc(int rc)
+{
+    switch (rc) {
+    case JPEG_OK: return PDA_OK;
+    case JPEG_EOPEN: return PDA_E_NOENT;
+    case JPEG_EMEM: return PDA_E_NOMEM;
+    default: return PDA_E_FORMAT;
+    }
+}
+
+int pda_picture_size(const char *name, int *w, int *h)
+{
+    char p[HAL_FS_PATH_MAX];
+    int iw = 0, ih = 0;
+    if (!image_path(name, p, sizeof(p))) {
+        return PDA_E_INVAL;
+    }
+    int rc = image_rc(image_size(p, &iw, &ih));
+    if (w) {
+        *w = iw;
+    }
+    if (h) {
+        *h = ih;
+    }
+    return rc;
+}
+
+int pda_ctl_set_picture(uint16_t id, const char *name)
+{
+    slot_t *s = slot_of(id, PDA_CTL_PICTURE);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    checks_free(s); /* the picture before */
+    if (!name || !*name) {
+        return PDA_OK;
+    }
+    char p[HAL_FS_PATH_MAX];
+    if (!image_path(name, p, sizeof(p))) {
+        return PDA_E_INVAL;
+    }
+    ui_image_t *im = &s->img;
+    int iw, ih, rc = image_size(p, &iw, &ih);
+    uint8_t *gray = NULL;
+    if (rc == JPEG_OK) {
+        int bw = iw, bh = ih;
+        if ((long)iw * ih > IMAGE_PIXELS) { /* shrink to IMAGE_PIXELS, shape kept */
+            double k = sqrt((double)IMAGE_PIXELS / ((double)iw * ih));
+            bw = (int)(iw * k);
+            bh = (int)(ih * k);
+            bw = bw < 1 ? 1 : bw;
+            bh = bh < 1 ? 1 : bh;
+        }
+        gray = amalloc(&s_mem, (size_t)bw * bh);
+        rc = gray ? JPEG_OK : JPEG_EMEM;
+        int gw = 0, gh = 0;
+        if (rc == JPEG_OK) {
+            rc = image_decode_fit(p, bw, bh, gray, &gw, &gh);
+        }
+        if (rc == JPEG_OK) {
+            ui_widget_t *wd = &s_w[find(id)];
+            im->work = amalloc(&s_mem, UI_IMAGE_WORK(wd->r.w, wd->r.h));
+            rc = im->work ? JPEG_OK : JPEG_EMEM;
+            im->work_w = wd->r.w;
+            im->work_h = wd->r.h;
+        }
+        if (rc == JPEG_OK) {
+            im->gray = gray;
+            im->gw = (int16_t)gw;
+            im->gh = (int16_t)gh;
+            im->iw = (int16_t)iw;
+            im->ih = (int16_t)ih;
+            return PDA_OK;
+        }
+    }
+    if (gray) {
+        afree(&s_mem, gray);
+    }
+    checks_free(s);
+    im->message = image_error_text(rc); /* shown in its place */
+    return image_rc(rc);
 }
 
 /* ---- Revision 22: styled text, finding ---- */

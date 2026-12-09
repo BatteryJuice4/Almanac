@@ -34,7 +34,8 @@
  * pda_wipe, PDA_E_AUTH); revision 22 (2026-12-09) styled text views and finding
  * (PDA_CTL_TEXTVIEW, pda_ctl_set_long_text, pda_ctl_get_link, pda_ctl_find,
  * pda_find_bar); revision 23 (2026-12-09) QR codes (PDA_CTL_QR) and the symbol picker
- * (pda_pick_symbol).
+ * (pda_pick_symbol); revision 24 (2026-12-09) picture views (PDA_CTL_PICTURE,
+ * pda_ctl_set_picture, pda_picture_size; PNG and JPEG) and PDA_E_FORMAT.
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -74,7 +75,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 23
+#define PDA_API_REVISION 24
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -109,6 +110,7 @@ enum {
     PDA_E_NOMEM = -7, /* out of memory */
     PDA_E_BUSY = -8,  /* revision 7: in use by the system (a module it drives itself) */
     PDA_E_AUTH = -9,  /* revision 21: sealed data was changed, or the key is wrong */
+    PDA_E_FORMAT = -10, /* revision 24: a file is not in a format the call reads */
 };
 
 /* ---- Screen and colors ----------------------------------------------------------------- */
@@ -356,6 +358,16 @@ typedef enum {
                         "Too small" / "Too long" when it cannot be shown). Error
                         correction by style (default medium). Value: its size in
                         modules (21 = version 1 ... 177), 0 if none. Display only */
+    /* Revision 24. */
+    PDA_CTL_PICTURE = 26, /* a picture (pda_ctl_set_picture: PNG or baseline JPEG), shown in
+                           black and white (dithered), fitted into the control and centred
+                           (never enlarged), or zoomed: value = the zoom as a percent of
+                           the picture's own pixels (1..800), 0 = fitted. Unless plain:
+                           the pen drags a zoomed picture, and zoom out / in buttons at the
+                           bottom right step through fitted, 25, 50, 100, 200, 400, 800 %
+                           and send PDA_EVT_CONTROL with value = the new zoom. Pictures
+                           over 393,216 pixels are kept shrunk to that (zooming further
+                           enlarges its pixels) */
 } pda_ctl_kind_t;
 
 /* Controls at once, on every tab and in every pane. 32 before revision 12: an app that
@@ -523,6 +535,9 @@ enum {
     PDA_STYLE_QR_LOW = 1,      /* ~7 %: the most text in the smallest code */
     PDA_STYLE_QR_QUARTILE = 2, /* ~25 % */
     PDA_STYLE_QR_HIGH = 3,     /* ~30 % */
+    /* Revision 24. Image view (bits, combined) */
+    PDA_STYLE_PICTURE_PLAIN = 1, /* no zoom buttons and no dragging (the app zooms) */
+    PDA_STYLE_PICTURE_FRAME = 2, /* a frame around it */
     /* Revision 13. Label (a bit; a wrapped label that leaves text out now ends in "...") */
     PDA_STYLE_LABEL_MIDDLE = 0x40, /* one line too long: cut in the middle, "Start...end" */
     /* List (a bit; not with grid, outline or details) */
@@ -973,6 +988,16 @@ int pda_ctl_find(uint16_t id, const char *text, int dir, int *count);
  * the number of the match shown when it closed (0: none); PDA_E_INVAL for another
  * control. A text view's highlight goes with the bar; a field keeps the selection. */
 int pda_find_bar(uint16_t id);
+
+/* Revision 24. Pictures. `name` is a file in the app's folder (as pda_file_*), or "pkg:"
+ * and a path in the app's own package ("pkg:images/map.png"). pda_ctl_set_picture loads
+ * one into a picture view (PDA_CTL_PICTURE), fitted, about 400 KB of the app heap at most;
+ * NULL or "" empties it; draw it again after. PDA_E_NOENT if it cannot be read,
+ * PDA_E_FORMAT if it is not a PNG or baseline JPEG (or an interlaced PNG, or over 8192
+ * pixels a side), PDA_E_NOMEM; the view then says why. pda_picture_size gives a picture's
+ * size without loading it. */
+int pda_ctl_set_picture(uint16_t id, const char *name);
+int pda_picture_size(const char *name, int *w, int *h);
 
 /* Revision 23. The symbol picker: a grid of the characters that are hard to write (ASCII's
  * punctuation and symbols, ! to ~). Returns the one tapped, or 0 if cancelled; the app
