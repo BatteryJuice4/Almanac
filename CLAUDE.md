@@ -22,7 +22,9 @@ and the order the work should happen in. Keep it up to date as decisions are mad
   Meshtastic LoRa.
 
 ### Non-goals
-- Not a smartphone. No animations, no web browser.
+- Not a smartphone. No animations. No full web browser **for now**: a basic text browser
+  (HTML and Gemini) is a card app, and a graphical browser with images and JavaScript is
+  planned for someday (user, 2026-12-08).
 - Color is a **user-toggled option**, not the default look. Mono mode must remain a
   first-class, Palm-faithful experience.
 - No use of real Palm OS code, ROMs, fonts, icons, or trademarks (see §9).
@@ -491,7 +493,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    selection and undo in fields (Edit menus, command stroke, Ctrl+letter), row menus (tap
    and hold), drag to reorder, larger text, a notification list; then **Files** (built
    in); then card apps in the new repo `../Almanac-Apps`: Today and Power Log first, then
-   Password Keeper, Journal, Flashcards, Sky and two games. New `pda.h` revisions: a
+   Password Keeper, Journal, Flashcards, Sky, **Cards** (Solitaire and Spider Solitaire,
+   more card games later; it replaces the "patience game") and an original number puzzle. New `pda.h` revisions: a
    read-only summary API for card apps and an OS crypto API (PBKDF2, AES-256-GCM).
    **Added by the user 2026-12-08, after the notification list and before Files:** apps'
    settings pages in Settings ▸ Apps (card apps describe theirs in the manifest; a copy in
@@ -519,6 +522,25 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `tests/ui/wxwatch.txt`); the settings store holds 64 keys now. Then waking from off
    for background work (Phase 2 below, 2026-12-08). Next: apps' settings pages in
    Settings ▸ Apps.
+10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
+   - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
+     find bar, zoomable image view, QR code display (our own encoder), symbol picker;
+     sortable table columns, multi-select with batch actions, tree view, path bar, field
+     hints; duration picker and countdown, week strip, two-pane layout, keyboard focus
+     (Tab/arrows), multi-step undo.
+   - **Network API for card apps** (`pda.h` revision): HTTPS GET/POST, headers,
+     redirects, size limit, gzip (`os/inflate.c`), per-app cookies, `"net": true` in the
+     manifest.
+   - **Card apps** (`../Almanac-Apps`): **Browser** in Rust (text HTML: headings, lists,
+     links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
+     Reader; later forms and images on request; **Gemini** `gemini://` too; our own
+     parser), Feeds (RSS/Atom), CalDAV/CardDAV sync, Offline Maps (OSM tiles on the card,
+     GPS), Dictionary (WordNet), Habits, Sheets (CSV), Recipes, games: chess, a
+     mine-finding puzzle, mancala.
+   - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
+     work/break focus timer; not a separate app); Calculator gains scientific, RPN and
+     programmer modes.
+   - **Someday:** a graphical browser with images and JavaScript.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

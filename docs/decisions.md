@@ -2202,3 +2202,18 @@ only while open, from the app heap; an app on the card has its code loaded into 
 belonging to apps is for background services: Mail 256 KB, weather alerts 128 KB, NFC
 16 KB, IrDA 8 KB, texts 8 KB. Card apps stay a choice for updates and choice (Planned
 item 3), not for memory.
+
+## 2026-12-08 — The next plan: UI elements, apps, a text browser
+
+User: "let's do all of these suggestions ... right after the current plan." The list is
+CLAUDE.md §7 Current focus item 10. Choices:
+- **Browser:** a basic text browser, a **Rust** card app in `../Almanac-Apps`, with
+  **Gemini** support. Needs a network API for card apps (new `pda.h` revision). The
+  non-goal "no web browser" becomes "no full browser for now" (CLAUDE.md §1).
+- **Someday:** a graphical browser with images and JavaScript (user). Not scheduled; a
+  JavaScript engine would need its own licence check (§9) and a lot of the app heap.
+- **Timers** go into the **Clock** app as new features, not a separate app (user).
+- **Cards** card app: Solitaire (Klondike) and Spider Solitaire, built so more card games
+  can be added later (user). It replaces the planned "patience game". Both are
+  traditional games; our own art and code, no copied look from any existing program
+  (§9).
