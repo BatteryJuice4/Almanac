@@ -578,7 +578,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    with a Back bar; `sdk/examples/birds.pda`, `tests/ui/{birds,birdswide}.txt`. The Rust
    SDK (`tests/birds.pda`, the same pictures on both panels) and Studio's designer have
    it too. Next:
-   keyboard focus, multi-step undo.
+   keyboard focus, multi-step undo; then **app options in the launcher** (user,
+   2026-12-09; plan in `docs/decisions.md`): hold an app's icon for a menu of Info,
+   Category..., Settings..., Delete... (card apps) and Stop ... (only while that app's
+   background work runs: GPS recording, a Mail check, a radio kept on).
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

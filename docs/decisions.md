@@ -2497,3 +2497,37 @@ The third of item 10's second UI set. Added-only.
   itself is hidden (by the app or by a side), so tabs can sit on a side.
 - Costs: no static SRAM (the control tables are in PSRAM; each slot gains about 12 bytes for its
   side and place).
+
+## 2026-12-09 — Planned: app options in the launcher (hold an icon)
+
+Asked by the user: holding an app's icon, as holding a Memo Pad row already does, opens a
+list of options. Planned after keyboard focus and multi-step undo (the rest of item 10's
+current UI set), before the network API; not built yet.
+- **How it opens:** the pen held still on an icon for `UI_HOLD_MS` (500 ms, the row menus'
+  time) shows that icon chosen and a menu beside it (`ui_row_menu`); a tap outside closes
+  it, and a pen moved away before the time scrolls or does nothing, as now. A tap still
+  opens the app.
+- **Items, only those that apply to the app:**
+  - **Info:** name, version, author, built in or on the card, size on the card, its
+    categories (card apps: the `pda.h` revision it needs).
+  - **Category...:** the App > Category dialog, already pointed at this app.
+  - **Settings...:** its page in Settings > Apps, when it has one (built-in
+    `os_app_t.settings`, or a card app's manifest `"settings"`).
+  - **Delete...:** card apps only (built-in apps are part of the firmware), with App >
+    Delete App's confirmation.
+  - **Stop ...:** only while the app has background work running, named for what it
+    stops: "Stop Recording" (GPS track), "Stop Checking" (a Mail check under way), "Turn
+    Off Cellular" (the modem kept on while the PDA is off). Asks first.
+- **Why no plain "Force stop":** as on a Palm, only one app runs; leaving an app stops
+  it. What keeps going is OS services that belong to an app (`os/gps.c`, Mail's
+  `bgwake` checks, `os/cell.c`, the mesh radio, `os/wxwatch.c`), so stopping means
+  stopping that service, and the item appears only when one is running. Card apps (Lua,
+  native) never run in the background, so they never get it.
+- **Work:** hold detection in the launcher's grid gadget; two optional `os_app_t` hooks for
+  built-in apps, `bg_active()` (the item's label, or NULL) and `bg_stop()`; a card app's
+  details from `os/pkg.c`. No `pda.h` or file format change. Tests: `tests/ui/
+  launcherhold.txt` in both themes (the menu for a built-in app, a card app, GPS while
+  recording; Info; Delete).
+- **To decide when it is built:** whether to add **Beam** (send a card app to another
+  Almanac over IrDA/Bluetooth, as Palm's launcher did): the beaming protocol carries
+  records today, not whole packages.
