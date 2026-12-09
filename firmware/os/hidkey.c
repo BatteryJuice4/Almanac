@@ -63,6 +63,9 @@ static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
                 a.type = EVT_COMMAND;
                 a.code = (uint16_t)(ch >= 'a' && ch <= 'z' ? ch - 'a' + 'A' : ch);
+                if (usage == 0x1D) { /* as on PCs: Ctrl+Z undoes (U), Ctrl+Shift+Z redoes (Z) */
+                    a.code = shift ? 'Z' : 'U';
+                }
             }
             return a;
         }

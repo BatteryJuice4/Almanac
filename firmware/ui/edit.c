@@ -1,6 +1,6 @@
 /*
- * edit.c — text editing shared by every field: the selection, the clipboard, one step
- * of undo, the standard Edit menu, and command letters (a command stroke then a letter,
+ * edit.c — text editing shared by every field: the selection, the clipboard, undo and
+ * redo (several steps), the standard Edit menu, and command letters (a command stroke then a letter,
  * or Ctrl+letter on a keyboard) that run menu items.
  *
  * The clipboard and the undo copy live in PSRAM (hal_clip_area) and survive app
@@ -16,6 +16,7 @@
 
 static const ui_menu_item_t k_edit_items[] = {
     {UI_CMD_UNDO, "Undo", 'U'},
+    {UI_CMD_REDO, "Redo", 'Z'},
     {UI_CMD_CUT, "Cut", 'X'},
     {UI_CMD_COPY, "Copy", 'C'},
     {UI_CMD_PASTE, "Paste", 'P'},
@@ -32,12 +33,24 @@ const ui_menu_t ui_edit_menu = {"Edit", k_edit_items, EDIT_ITEMS};
 
 #define UNDO_MAX (16 * 1024 - 1)
 
+/* A step in the history: a header, then the text taken out, then the text put in. */
+typedef struct {
+    const void *fd; /* the field (only compared, never read through) */
+    uint16_t pos, del, ins;
+    uint16_t cur_before, cur_after;
+    uint8_t redo; /* undone: waiting to be redone */
+    uint8_t pad[3];
+} step_t;
+
 static struct {
-    char *clip, *undo; /* NULL until first used (or without PSRAM) */
+    char *clip, *base; /* NULL until first used (or without PSRAM) */
     bool ready;
-    const ui_field_t *undo_fd; /* the field the undo copy belongs to */
-    uint16_t undo_cursor;
-    bool typing; /* the copy is from before a run of typing still going on */
+    uint8_t *hist; /* the steps, packed, oldest first */
+    size_t hist_len, hist_cap;
+    const ui_field_t *open_fd; /* the field the step being made belongs to, or NULL */
+    uint16_t base_cursor;      /* the cursor when the base copy was taken */
+    bool open_written;         /* the open step is already the history's last */
+    bool typing;               /* the open step is a run of typing still going on */
 } s;
 
 static bool areas(void)
@@ -46,14 +59,20 @@ static bool areas(void)
         s.ready = true;
         size_t size = 0;
         char *a = hal_clip_area(&size);
-        if (size >= (size_t)(UI_CLIP_MAX + 1 + UNDO_MAX + 1)) {
+        if (size >= HAL_CLIP_AREA_BYTES) {
             s.clip = a;
-            s.undo = a + UI_CLIP_MAX + 1;
-            s.clip[0] = s.undo[0] = '\0';
+            s.base = a + UI_CLIP_MAX + 1;
+            s.clip[0] = s.base[0] = '\0';
+            s.hist = (uint8_t *)a + HAL_CLIP_UNDO_AT;
+            s.hist_cap = HAL_CLIP_AREA_BYTES - HAL_CLIP_UNDO_AT;
+            s.hist_len = 0;
         }
     }
     return s.clip != NULL;
 }
+
+_Static_assert(UI_CLIP_MAX + 1 + UNDO_MAX + 1 <= HAL_CLIP_NOTIFY_AT,
+               "the clipboard and the undo copy fit before the notification list");
 
 void ui_clip_set(const char *t, int len)
 {
@@ -70,50 +89,215 @@ const char *ui_clip_text(void)
     return areas() ? s.clip : "";
 }
 
+/* ---- The undo history ---------------------------------------------------------------- */
+
+static size_t step_size(const step_t *st)
+{
+    return (sizeof(step_t) + st->del + st->ins + 7u) & ~(size_t)7u;
+}
+
+static step_t *step_at(size_t off)
+{
+    return (step_t *)(void *)(s.hist + off);
+}
+
+/* Takes the step at `off` out of the history. */
+static void remove_at(size_t off)
+{
+    size_t n = step_size(step_at(off));
+    memmove(s.hist + off, s.hist + off + n, s.hist_len - off - n);
+    s.hist_len -= n;
+}
+
+/* Drops fd's steps: all, or only those waiting to be redone. */
+static void drop(const void *fd, bool only_redo)
+{
+    size_t off = 0;
+    while (off < s.hist_len) {
+        step_t *st = step_at(off);
+        if (st->fd == fd && (!only_redo || st->redo)) {
+            remove_at(off);
+        } else {
+            off += step_size(st);
+        }
+    }
+}
+
+/* The newest step of fd that is (redo) or is not (undo) waiting to be redone; its offset,
+ * or -1. */
+static long newest(const void *fd, bool redo)
+{
+    long found = -1;
+    for (size_t off = 0; off < s.hist_len; off += step_size(step_at(off))) {
+        const step_t *st = step_at(off);
+        if (st->fd == fd && (st->redo != 0) == redo) {
+            found = (long)off;
+        }
+    }
+    return found;
+}
+
+/* Appends a step, dropping the oldest ones to make room. False if it can never fit. */
+static bool append(const step_t *h, const char *del, const char *ins)
+{
+    size_t need = step_size(h);
+    if (need > s.hist_cap) {
+        return false;
+    }
+    while (s.hist_len + need > s.hist_cap) {
+        remove_at(0);
+    }
+    step_t *st = step_at(s.hist_len);
+    *st = *h;
+    memcpy(s.hist + s.hist_len + sizeof(step_t), del, h->del);
+    memcpy(s.hist + s.hist_len + sizeof(step_t) + h->del, ins, h->ins);
+    s.hist_len += need;
+    return true;
+}
+
+/* The open step's last place: the history's end when it was written. */
+static size_t s_open_off;
+
 void ui_undo_note(const ui_field_t *fd, bool typing)
 {
-    if (!areas() || (typing && s.typing && s.undo_fd == fd)) {
-        return; /* the run's first character already noted it */
+    if (!areas()) {
+        return;
     }
+    if (typing && s.typing && s.open_fd == fd) {
+        return; /* the run goes on: ui_undo_done() updates its step */
+    }
+    s.open_fd = NULL;
+    s.open_written = false;
     size_t n = strlen(fd->buf);
-    n = n > UNDO_MAX ? UNDO_MAX : n;
-    memcpy(s.undo, fd->buf, n);
-    s.undo[n] = '\0';
-    s.undo_fd = fd;
-    s.undo_cursor = fd->cursor;
+    if (n > UNDO_MAX) {
+        drop(fd, false); /* too long to copy: no undo for it */
+        return;
+    }
+    drop(fd, true); /* a new change: what was undone can't come back */
+    memcpy(s.base, fd->buf, n + 1);
+    s.base_cursor = fd->cursor;
+    s.open_fd = fd;
     s.typing = typing;
+}
+
+void ui_undo_done(const ui_field_t *fd)
+{
+    if (!areas() || s.open_fd != fd) {
+        return;
+    }
+    if (s.open_written) { /* a run's step: made again from the copy */
+        if (s_open_off < s.hist_len && step_at(s_open_off)->fd == fd &&
+            s_open_off + step_size(step_at(s_open_off)) == s.hist_len) {
+            remove_at(s_open_off);
+        }
+        s.open_written = false;
+    }
+    /* The change: what the two texts don't share at their start and end. */
+    const char *a = s.base, *b = fd->buf;
+    size_t la = strlen(a), lb = strlen(b), p = 0;
+    while (p < la && p < lb && a[p] == b[p]) {
+        p++;
+    }
+    size_t e = 0;
+    while (e < la - p && e < lb - p && a[la - 1 - e] == b[lb - 1 - e]) {
+        e++;
+    }
+    if (la == lb && p == la) {
+        return; /* nothing changed (yet) */
+    }
+    step_t h = {.fd = fd,
+                .pos = (uint16_t)p,
+                .del = (uint16_t)(la - p - e),
+                .ins = (uint16_t)(lb - p - e),
+                .cur_before = s.base_cursor,
+                .cur_after = fd->cursor};
+    if (append(&h, a + p, b + p)) {
+        /* append() may have dropped old steps: the new one is the last */
+        s_open_off = s.hist_len - step_size(&h);
+        s.open_written = true;
+    } else {
+        drop(fd, false);
+        s.open_fd = NULL;
+    }
 }
 
 void ui_undo_break(void)
 {
     s.typing = false;
+    s.open_fd = NULL;
+    s.open_written = false;
+}
+
+void ui_undo_clear(void)
+{
+    ui_undo_break();
+    s.hist_len = 0;
+}
+
+bool ui_undo_can(const ui_field_t *fd, bool redo)
+{
+    return areas() && newest(fd, redo) >= 0;
+}
+
+static void reverse(uint8_t *p, size_t n)
+{
+    for (size_t i = 0, j = n; i + 1 < j; i++, j--) {
+        uint8_t t = p[i];
+        p[i] = p[j - 1];
+        p[j - 1] = t;
+    }
+}
+
+/* Undoes (redo false) or redoes fd's newest step, after checking the text still holds
+ * what the step left there. */
+static bool apply(ui_field_t *fd, bool redo)
+{
+    if (!areas()) {
+        return false;
+    }
+    ui_undo_break();
+    long off = newest(fd, redo);
+    if (off < 0) {
+        return false;
+    }
+    step_t h = *step_at((size_t)off);
+    const char *del = (const char *)s.hist + off + sizeof(step_t), *ins = del + h.del;
+    const char *have = redo ? del : ins, *want = redo ? ins : del;
+    size_t hn = redo ? h.del : h.ins, wn = redo ? h.ins : h.del;
+    size_t len = strlen(fd->buf);
+    if (h.pos + hn > len || memcmp(fd->buf + h.pos, have, hn) != 0 ||
+        len - hn + wn + 1 > (size_t)fd->cap) {
+        drop(fd, false); /* the text changed some other way: these steps no longer fit */
+        return false;
+    }
+    memmove(fd->buf + h.pos + wn, fd->buf + h.pos + hn, len - h.pos - hn + 1);
+    memcpy(fd->buf + h.pos, want, wn);
+    fd->len = (uint16_t)strlen(fd->buf);
+    uint16_t c = redo ? h.cur_after : h.cur_before;
+    fd->cursor = c > fd->len ? fd->len : c;
+    fd->sel_start = fd->sel_end = 0;
+    /* It moves to the end, turned round: the next Redo (or Undo) finds it first. */
+    size_t n = step_size(&h);
+    uint8_t tmp[sizeof(step_t)];
+    memcpy(tmp, &h, sizeof(step_t));
+    ((step_t *)(void *)tmp)->redo = (uint8_t)!redo;
+    if ((size_t)off + n != s.hist_len) { /* [off, end) turned left by n: three reversals */
+        reverse(s.hist + off, n);
+        reverse(s.hist + off + n, s.hist_len - (size_t)off - n);
+        reverse(s.hist + off, s.hist_len - (size_t)off);
+    }
+    memcpy(s.hist + s.hist_len - n, tmp, sizeof(step_t));
+    return true;
 }
 
 bool ui_undo(ui_field_t *fd)
 {
-    if (!areas() || s.undo_fd != fd) {
-        return false;
-    }
-    /* Swap the text with the copy, so a second Undo puts it back. */
-    size_t a = strlen(fd->buf), b = strlen(s.undo), n = (a > b ? a : b) + 1;
-    for (size_t i = 0; i < n; i++) {
-        char t = i < (size_t)fd->cap ? fd->buf[i] : '\0';
-        if (i < (size_t)fd->cap) {
-            fd->buf[i] = i <= b ? s.undo[i] : '\0';
-        }
-        if (i <= UNDO_MAX) {
-            s.undo[i] = i <= a ? t : '\0';
-        }
-    }
-    fd->buf[fd->cap - 1] = '\0';
-    s.undo[UNDO_MAX] = '\0';
-    uint16_t c = fd->cursor;
-    fd->len = (uint16_t)strlen(fd->buf);
-    fd->cursor = s.undo_cursor > fd->len ? fd->len : s.undo_cursor;
-    fd->sel_start = fd->sel_end = 0;
-    s.undo_cursor = c;
-    s.typing = false;
-    return true;
+    return apply(fd, false);
+}
+
+bool ui_redo(ui_field_t *fd)
+{
+    return apply(fd, true);
 }
 
 /* ---- The selection ------------------------------------------------------------------ */
@@ -136,12 +320,15 @@ bool ui_field_delete_selection(ui_field_t *fd)
     if (!ui_field_selection(fd, &a, &b)) {
         return false;
     }
-    ui_undo_note(fd, false);
+    if (!(s.typing && s.open_fd == fd)) { /* typed over: part of the typing's step */
+        ui_undo_note(fd, false);
+    }
     size_t len = strlen(fd->buf);
     memmove(fd->buf + a, fd->buf + b, len - (size_t)b + 1);
     fd->len = (uint16_t)(len - (size_t)(b - a));
     fd->cursor = (uint16_t)a;
     fd->sel_start = fd->sel_end = 0;
+    ui_undo_done(fd);
     return true;
 }
 
@@ -161,7 +348,7 @@ static void changed(ui_form_t *f, ui_widget_t *w)
 
 bool ui_edit_command(ui_form_t *f, uint16_t cmd)
 {
-    if (cmd < UI_CMD_UNDO || cmd > UI_CMD_SYMBOLS) {
+    if (cmd < UI_CMD_UNDO || cmd > UI_CMD_REDO) {
         return false;
     }
     if (cmd == UI_CMD_KEYBOARD) {
@@ -189,7 +376,8 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd)
     bool sel = ui_field_selection(fd, &a, &b);
     switch (cmd) {
     case UI_CMD_UNDO:
-        if (fd->editable && ui_undo(fd)) {
+    case UI_CMD_REDO:
+        if (fd->editable && (cmd == UI_CMD_UNDO ? ui_undo(fd) : ui_redo(fd))) {
             changed(f, w);
         }
         break;
@@ -232,6 +420,7 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd)
             n++;
         }
         fd->cursor = (uint16_t)at;
+        ui_undo_done(fd);
         changed(f, w);
         break;
     }

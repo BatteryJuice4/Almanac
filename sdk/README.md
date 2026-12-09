@@ -592,8 +592,9 @@ Up to 4 menus of 10 items: `{id, label, [shortcut letter]}`. `pda.menu(nil)` rem
 The menu button or a tap on the title opens them; a choice calls `app.menu(id)`. A
 shortcut letter runs its item without opening the menu: the command stroke (a line up and
 to the right in the writing area) then the letter, or Ctrl+letter on a keyboard. A form
-with a text field also gets the system's **Edit** menu (Undo /U, Cut /X, Copy /C, Paste /P,
-Select All /S, Keyboard /K, Writing Help /G) after its first menu, unless the app has a
+with a text field also gets the system's **Edit** menu (Undo /U, Redo /Z, Cut /X, Copy /C, Paste /P,
+Select All /S, Keyboard /K, Symbols /Y, Writing Help /G; on a keyboard Ctrl+Z undoes and
+Ctrl+Shift+Z redoes) after its first menu, unless the app has a
 menu called "Edit"; the system runs those items itself, and a letter the app's own menus
 use is left off it (the app's item wins).
 
@@ -730,7 +731,8 @@ Revision 13 adds `pda_prompt_number(title, label, &value, min, max)` and the sty
 Revision 14 adds the clipboard, `pda_clipboard_set(text, len)` and
 `pda_clipboard_get(buf, size)` (returns the whole length; `(NULL, 0)` asks it). With no
 change to the API, fields gained text selection (drag across it, or tap a word twice),
-one step of Undo (Undo again puts it back), the Edit menu and working shortcut letters.
+one step of Undo (Undo again puts it back), the Edit menu and working shortcut letters;
+since 2026-12-09, several steps of Undo and a Redo, still with no change to the API.
 Revision 15 adds row menus: `pda_ctl_set_row_menu(id, items, count)` on a list or table
 and the event `PDA_EVT_ROW_MENU` (`id`, `value` the row, `key` the item, `x` a table's
 column; all from 0).

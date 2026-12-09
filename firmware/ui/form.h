@@ -344,13 +344,13 @@ typedef struct ui_form {
 
     /* State owned by the form. */
     uint16_t focus; /* focused field id, 0 = none */
-    uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
-    bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
     int16_t track;  /* widget index the pen is tracking, -1 = none */
     int16_t track_part;
     bool track_inside;
     uint8_t last_menu;      /* menu that opens first next time */
     int16_t laid_w, laid_h; /* app area the widgets were laid out for, 0 = not yet */
+    uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
+    bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
 } ui_form_t;
 
 /* Gives the form fresh widgets in design positions (copies of a template made when the app
@@ -457,6 +457,7 @@ enum {
     UI_CMD_KEYBOARD,
     UI_CMD_HELP,
     UI_CMD_SYMBOLS, /* 2026-12-09: the symbol picker, typing into the field */
+    UI_CMD_REDO,    /* 2026-12-09: multi-step undo's other half */
 };
 extern const ui_menu_t ui_edit_menu;
 
@@ -487,11 +488,22 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd);
 void ui_clip_set(const char *s, int len);
 const char *ui_clip_text(void); /* "" when empty */
 
-/* Undo (one step, like the classic devices: undoing again redoes). Before a change to
- * fd's text: `typing` joins a run of typed characters into one step. */
+/* Undo and Redo, several steps (2026-12-09; one step before, undoing again redid).
+ * ui_undo_note() before a change to fd's text and ui_undo_done() after it make one step
+ * (`typing` joins a run of typed characters into one, until the cursor moves or a new
+ * line starts). The steps are kept as changes (where, the text taken out, the text put
+ * in), newest last, UI_UNDO_AREA bytes of them in PSRAM; each field has its own, and
+ * undoing in one field leaves the others' alone. A step is checked against the text
+ * before it is undone or redone: if the app changed the text meanwhile, that field's
+ * steps are dropped instead. A new change drops the field's redo steps; starting an app
+ * drops all (ui_undo_clear). */
 void ui_undo_note(const ui_field_t *fd, bool typing);
+void ui_undo_done(const ui_field_t *fd);
 void ui_undo_break(void); /* a typing run ends (the cursor moved) */
 bool ui_undo(ui_field_t *fd);
+bool ui_redo(ui_field_t *fd);
+bool ui_undo_can(const ui_field_t *fd, bool redo); /* a step to undo / redo? */
+void ui_undo_clear(void);
 
 /* The selection: [*a, *b) if fd has one. */
 bool ui_field_selection(const ui_field_t *fd, int *a, int *b);

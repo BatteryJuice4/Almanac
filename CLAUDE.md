@@ -582,7 +582,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    choose; `pda_ctl_get_focus`, Lua `pda.get_focus`); `sdk/examples/order.pda`,
    `tests/ui/order.txt`. The Rust SDK (`ctl::focused`, `tests/order.pda`, the same
    pictures) and Studio's designer (Show Tab Order, Earlier/Later in Tab Order) have it
-   too. Next: multi-step undo; then **app options in the launcher** (user,
+   too. **Multi-step undo done in the simulator 2026-12-09:** a history of changes per
+   field in PSRAM, Edit ▸ Redo (/Z), Ctrl+Z / Ctrl+Shift+Z; no `pda.h` change
+   (`tests/ui/undo.txt`). Item 10's UI set is done. Next: **app options in the launcher** (user,
    2026-12-09; plan in `docs/decisions.md`): hold an app's icon for a menu of Info,
    Category..., Settings..., Delete... (card apps) and Stop ... (only while that app's
    background work runs: GPS recording, a Mail check, a radio kept on).

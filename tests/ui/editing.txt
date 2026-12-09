@@ -1,7 +1,7 @@
 # themes: both
 # Editing text in any field: a double tap selects a word, dragging selects, the command
 # stroke (a line up and to the right) then a letter runs an Edit command (C copy, P
-# paste, U undo, X cut), typing replaces the selection, and the Edit menu the OS adds
+# paste, U undo, Z redo, X cut), typing replaces the selection, and the Edit menu the OS adds
 # (ui/edit.c). In Memo Pad.
 key app4                    # Memo Pad
 tap 24 229                  # New
@@ -21,7 +21,7 @@ stroke 40 380 70 350 100 320
 write u                     # Undo: the paste goes
 check editing_undone_$THEME
 stroke 40 380 70 350 100 320
-write u                     # Undo again: it comes back (redo)
+write z                     # Redo: it comes back
 check editing_pasted_$THEME
 stroke 4 27 30 27 60 43     # drag from the start of the first line into the second
 check editing_dragged_$THEME
@@ -30,11 +30,11 @@ check editing_replaced_$THEME
 key menu                    # the menus: Edit added by the OS
 tap 70 8
 check editing_menu_$THEME
-tap 85 74                   # Paste (still "world")
+tap 85 90                   # Paste (still "world")
 check editing_menu_paste_$THEME
 key menu
 tap 70 8
-tap 85 122                  # Symbols...: the picker (pda.h revision 23)
+tap 85 138                  # Symbols...: the picker (pda.h revision 23)
 check editing_symbols_$THEME
 tap 160 170                 # @, typed at the cursor
 check editing_symbol_typed_$THEME

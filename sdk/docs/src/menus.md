@@ -31,11 +31,13 @@ letter. On a keyboard, Ctrl (or Alt, or the Windows/Command key) and the letter 
 ### The Edit menu
 
 When a form has a text field, the system adds an **Edit** menu after the first one: Undo,
-Cut, Copy, Paste, Select All, Keyboard and Writing Help. It works on the field with the
+Redo, Cut, Copy, Paste, Select All, Keyboard, Symbols and Writing Help. It works on the field with the
 cursor, and the app is not told (it gets `field_changed`, as for typing). Text is chosen
 by dragging across it or by tapping a word twice; typing replaces the chosen text. Undo
-takes back the last change (a run of typing counts as one), and choosing it again puts it
-back. The clipboard is shared by every app (`pda.clipboard()` reads and sets it).
+takes back the last change, and again the one before (a run of typing counts as one, each
+line its own); Redo puts them back, until something new is typed. Each field keeps its
+own steps while the app runs. If your app changes a field's text itself (`pda.set`), that
+field's steps are dropped the next time Undo is tried. The clipboard is shared by every app (`pda.clipboard()` reads and sets it).
 
 If the app has its own menu called "Edit", the system adds none. A letter the app already
 uses (P for Print, say) is left off the Edit menu's item.

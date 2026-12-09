@@ -1,0 +1,29 @@
+# themes: both
+# Undo and Redo, several steps (2026-12-09), in Memo Pad: each line typed is a step;
+# the command stroke then U undoes the newest, Z redoes; typing something new ends what
+# could be redone.
+key app4                    # Memo Pad
+tap 24 229                  # New
+type Shopping\n
+type milk\n
+type eggs
+check undo_typed_$THEME
+stroke 40 380 70 350 100 320
+write u                     # eggs goes
+stroke 40 380 70 350 100 320
+write u                     # milk goes
+check undo_twice_$THEME
+stroke 40 380 70 350 100 320
+write z                     # milk is back
+check undo_redone_$THEME
+type tea
+stroke 40 380 70 350 100 320
+write z                     # nothing: eggs can't come back after typing tea
+check undo_new_$THEME
+stroke 40 380 70 350 100 320
+write u                     # tea goes
+stroke 40 380 70 350 100 320
+write u
+stroke 40 380 70 350 100 320
+write u                     # all three lines: an empty memo
+check undo_empty_$THEME

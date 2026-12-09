@@ -126,5 +126,70 @@ int main(void)
     ui_field_set_text(&s_form, 8, "a\n");
     CHECK_EQ(ui_field_line_count(ui_form_get(&s_form, 8)), 2); /* trailing newline */
 
+    /* Undo and redo, several steps (2026-12-09): a typing run, each line, a paste. */
+    ui_undo_clear();
+    ui_field_set_text(&s_form, 8, "");
+    ui_form_set_focus(&s_form, 8);
+    for (const char *p = "one\ntwo\nthree"; *p; p++) {
+        ui_field_insert(&s_form, 8, (unsigned char)*p);
+    }
+    CHECK(strcmp(s_mbuf, "one\ntwo\nthree") == 0);
+    CHECK(ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\ntwo\n") == 0);
+    CHECK(ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\n") == 0);
+    CHECK_EQ(s_mfld.cursor, 4);
+    CHECK(ui_redo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\ntwo\n") == 0);
+    CHECK(ui_undo_can(&s_mfld, true));
+    ui_field_insert(&s_form, 8, '4'); /* a new change: "three" can't come back */
+    CHECK(!ui_undo_can(&s_mfld, true));
+    CHECK(strcmp(s_mbuf, "one\ntwo\n4") == 0);
+    /* Backspace joins the run; a cursor move ends it. */
+    ui_field_insert(&s_form, 8, '\b');
+    ui_field_insert(&s_form, 8, '5');
+    ui_undo_break();
+    ui_field_insert(&s_form, 8, '6');
+    CHECK(ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\ntwo\n5") == 0);
+    CHECK(ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\ntwo\n") == 0);
+    CHECK(ui_redo(&s_mfld)); /* both back, in order */
+    CHECK(strcmp(s_mbuf, "one\ntwo\n5") == 0);
+    CHECK(ui_redo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\ntwo\n56") == 0);
+    CHECK(!ui_redo(&s_mfld));
+    ui_field_set_text(&s_form, 8, "");
+    ui_undo_clear();
+    for (const char *p = "one\ntwo\n"; *p; p++) {
+        ui_field_insert(&s_form, 8, (unsigned char)*p);
+    }
+    /* Another field's steps are its own. */
+    ui_field_set_text(&s_form, 1, "");
+    ui_form_set_focus(&s_form, 1);
+    ui_field_insert(&s_form, 1, 'q');
+    CHECK(ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "one\n") == 0);
+    CHECK(strcmp(s_buf, "q") == 0);
+    CHECK(ui_undo(&s_fld));
+    CHECK(strcmp(s_buf, "") == 0);
+    /* The app changed the text: the field's steps no longer fit and are dropped. */
+    CHECK(ui_undo_can(&s_mfld, false));
+    ui_field_set_text(&s_form, 8, "other");
+    CHECK(!ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "other") == 0);
+    CHECK(!ui_undo_can(&s_mfld, false));
+    /* Replacing a selection by typing is one step with the run. */
+    s_mfld.sel_start = 0;
+    s_mfld.sel_end = s_mfld.cursor = 5;
+    ui_form_set_focus(&s_form, 8);
+    ui_field_insert(&s_form, 8, 'h');
+    ui_field_insert(&s_form, 8, 'i');
+    CHECK(strcmp(s_mbuf, "hi") == 0);
+    CHECK(ui_undo(&s_mfld));
+    CHECK(strcmp(s_mbuf, "other") == 0);
+    CHECK(!ui_undo(&s_mfld));
+    drain(EVT_NIL, &last);
+
     TEST_MAIN_END();
 }

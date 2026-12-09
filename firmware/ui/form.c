@@ -2420,6 +2420,7 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         if (sug) { /* Return takes the suggestion */
             ui_undo_note(fd, false);
             field_set_suggestion(w, sug);
+            ui_undo_done(fd);
             draw_widget(f, w, false);
             evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
             return true;
@@ -2436,10 +2437,9 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
                 return false;
             }
         }
-        if (sel) { /* typing replaces the selection */
+        ui_undo_note(fd, true); /* typing replaces the selection: one step with the run */
+        if (sel) {
             ui_field_delete_selection(fd);
-        } else {
-            ui_undo_note(fd, true);
         }
         if (fd->len + 1u >= fd->cap) {
             draw_widget(f, w, false);
@@ -2448,6 +2448,10 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         memmove(fd->buf + fd->cursor + 1, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
         fd->buf[fd->cursor++] = (char)ch;
         fd->len++;
+    }
+    ui_undo_done(fd);
+    if (ch == '\n') {
+        ui_undo_break(); /* each line its own step */
     }
     draw_widget(f, w, false);
     sync_field_scroll(f, w);

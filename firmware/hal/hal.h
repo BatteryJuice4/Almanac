@@ -676,13 +676,15 @@ void *hal_handoff_area(size_t *size);
 void *hal_ctl_area(size_t *size);
 
 /*
- * The clipboard and the undo copy (ui/edit.c, the first 32 KB) and the notification list
- * (os/notify.c, from HAL_CLIP_NOTIFY_AT): HAL_CLIP_AREA_BYTES of PSRAM, kept while
- * apps change. *size is 0 if the board's PSRAM failed: then there is no clipboard.
+ * The clipboard and the undo copy (ui/edit.c, the first 32 KB), the notification list
+ * (os/notify.c, from HAL_CLIP_NOTIFY_AT), card apps' settings pages and the undo history
+ * (ui/edit.c, from HAL_CLIP_UNDO_AT, 2026-12-09): HAL_CLIP_AREA_BYTES of PSRAM, kept
+ * while apps change. *size is 0 if the board's PSRAM failed: then there is no clipboard.
  */
-#define HAL_CLIP_AREA_BYTES (48u * 1024u)
+#define HAL_CLIP_AREA_BYTES (96u * 1024u)
 #define HAL_CLIP_NOTIFY_AT  (32u * 1024u)
 #define HAL_CLIP_APPSET_AT  (40u * 1024u) /* card apps' settings pages (os/appset.c) */
+#define HAL_CLIP_UNDO_AT    (48u * 1024u) /* the undo history, to the end */
 void *hal_clip_area(size_t *size);
 
 /*

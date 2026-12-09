@@ -13,8 +13,9 @@
  *   Menu key (Application), F5                KEY_MENU
  *   F1 .. F4                                  KEY_APP1 .. KEY_APP4
  *
- * With Ctrl, Alt or the Windows/Command key held, characters are not typed (shortcuts
- * come later). The last key pressed repeats while held: after HIDKEY_REPEAT_DELAY_MS,
+ * With Ctrl, Alt or the Windows/Command key held, characters are not typed: letters and
+ * digits come as EVT_COMMAND (menu shortcuts), except Ctrl+Z = 'U' (Undo) and
+ * Ctrl+Shift+Z = 'Z' (Redo), as on PCs. The last key pressed repeats while held: after HIDKEY_REPEAT_DELAY_MS,
  * every HIDKEY_REPEAT_MS (characters, Backspace and arrows only).
  *
  * hidkey_report() may be called from any task (the radio task on the device); repeats

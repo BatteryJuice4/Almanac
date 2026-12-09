@@ -2585,3 +2585,21 @@ name (Apple's own recorder was MacroMaker: don't use that name, §9).
 - **Tests:** unit tests of the step format and the matching; `tests/ui/macros.txt`
   records a memo being made, replays it, and checks a replay that stops when the screen
   differs, in both themes.
+
+## 2026-12-09 — Multi-step undo and Redo in every field
+
+Item 10's last UI element. Before, one step: a copy of the field's text, and undoing again
+swapped it back. Now `ui/edit.c` keeps a history of steps in PSRAM (48 KB at
+`HAL_CLIP_UNDO_AT`; the clip area grew from 48 to 96 KB): each step is the change only
+(where, the text taken out, the text put in, the cursor before and after), found by
+comparing a copy taken before the change (`ui_undo_note`) with the text after it
+(`ui_undo_done`, new, called at once by every editing path, so the history never reads a
+field later, when a dialog's field may be gone). A typing run is one step, each line
+its own; typing over a selection joins the run. Every field has its own steps; Undo
+takes the field's newest, Redo (new, Edit menu "Redo /Z") puts it back; a new change
+drops the field's redo steps. A step is checked against the text before it is applied:
+if the app changed the text another way, the field's steps are dropped. Starting an app
+clears the history; the oldest steps go when it is full. On a keyboard, Ctrl+Z is Undo
+(U) and Ctrl+Shift+Z Redo (Z), as on PCs. No `pda.h` change: card apps get it in their
+fields, so the Rust SDK and Studio need nothing. Tests: `tests/unit/test_form.c`,
+`tests/ui/undo.txt`; `editing.txt`'s menu pictures gained Redo.

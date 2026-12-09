@@ -682,6 +682,7 @@ static void run_app(const os_app_t *app)
         ui_silk_draw();
     }
     exp_app_starting(app->name); /* a module powered only while its app runs */
+    ui_undo_clear(); /* the last app's fields are gone */
     if (notify_clears(app->name)) {
         notify_clear_app(app->name); /* its news is no longer news */
     }
