@@ -545,8 +545,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda.clear_controls()` dropped the app's menus (fixed, `tests/ui/clearmenu.txt`).
    **Journal, Flashcards and Sky done 2026-12-09** there too (Journal: Markdown pages
    by date; Flashcards: Leitner boxes, Anki's plain-text decks; Sky: sun and moon from
-   the Almanac's formulas, checked against NOAA's and 2026's eclipses). Next: Cards
-   (Solitaire, Spider Solitaire), then the number puzzle.
+   the Almanac's formulas, checked against NOAA's and 2026's eclipses; later also against
+   PyEphem). **Cards and Tens done 2026-12-09** there too (Cards: Solitaire and Spider,
+   numbered deals, undo, kept games, a game module per card game; Tens: our own number
+   puzzle, paths of digits adding up to ten). Item 9 is done; next is item 10's UI
+   elements.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
