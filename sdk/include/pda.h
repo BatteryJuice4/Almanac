@@ -355,7 +355,8 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
 /* A text field editing the app's buffer `buf` (capacity `cap` including the NUL), which
  * must stay valid while the control exists. */
 int pda_ctl_field(uint16_t id, int x, int y, int w, int h, char *buf, int cap, unsigned flags);
-/* Removes every control and the title (a new screen). */
+/* Removes every control and the title (a new screen); the menus stay (they went too
+ * before 2026-12-09, within revision 21: set them again for older systems). */
 void pda_ctl_clear(void);
 int pda_ctl_remove(uint16_t id);
 int pda_ctl_set_text(uint16_t id, const char *text); /* labels etc.: copied; fields: set */

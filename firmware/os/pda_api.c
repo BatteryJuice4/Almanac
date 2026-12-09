@@ -1048,7 +1048,13 @@ void pda_ctl_clear(void)
     for (int i = 0; i < s_form.count; i++) {
         checks_free(&s_slot[i]);
     }
+    /* Controls only: the app's menus stay (an app that builds each screen afresh, as
+     * Passwords does, kept no menu bar before 2026-12-09). */
+    const ui_menubar_t *menu = s_form.menu;
+    uint8_t last = s_form.last_menu;
     reset_form();
+    s_form.menu = menu;
+    s_form.last_menu = last;
 }
 
 int pda_ctl_remove(uint16_t id)

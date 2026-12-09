@@ -1,0 +1,17 @@
+# pda.clear_controls() removes the controls and the title but keeps the app's menus
+# (they went with it before 2026-12-09); menus still work after a second clear.
+copydir tests/ui/clearmenu/menutest.pda /sd/PDA/apps/menutest.pda
+usb connect
+usb eject
+wait 100
+app menutest
+wait 100
+key menu
+wait 50
+check clearmenu_open
+tap 30 26                   # First
+wait 50
+key menu
+tap 30 42                   # Second, after another clear
+wait 50
+check clearmenu_chose
