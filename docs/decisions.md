@@ -2546,3 +2546,42 @@ button reached takes it away (typing goes nowhere). Fields cannot hold a tab, so
 never typed. Terminal: Tab goes to the remote end as before, Shift+Tab as `ESC [ Z`.
 API: `pda_ctl_focus` now takes any reachable control; new `pda_ctl_get_focus`; Lua
 `pda.get_focus()`. Example `sdk/examples/order.pda`, `tests/ui/order.txt`.
+
+## 2026-12-09 — Planned: Macros, an app that records and replays what the user does
+
+Asked by the user: record the user's taps and typing once, then replay them on request,
+like the macro recorders of 1990s Macs. A built-in app plus an OS service; not built yet.
+Planned after app options in the launcher, before the network API. "Macros" is a working
+name (Apple's own recorder was MacroMaker: don't use that name, §9).
+- **Why built in:** it must see and post events for every app, which card apps' sandbox
+  forbids. The service (`os/macro.c`) sits in the OS's event loop (`os.c`): while
+  recording it copies events as they are taken from the queue, and while playing it posts
+  them back, one step at a time.
+- **Steps by meaning, raw taps only as a fallback.** A recorded tap at x, y breaks as soon
+  as a list scrolls or the panel differs, so the recorder stores what the tap did where
+  it can: "open app Memo Pad" (not the launcher icon's place), "control 12 in form
+  Edit" (buttons, check boxes, push buttons, popups and list rows by id and row, in
+  built-in and card apps alike), "menu Record > New", "type 'Shopping list'", a
+  hardware or silkscreen key. Strokes on an ink pad or in a gadget are kept as raw pen
+  paths. Each step also notes the app and form it happened in.
+- **Playing safely:** before each step it checks that the same app and form are showing
+  (else it stops and says where); it waits for the screen to settle instead of
+  replaying the recorded pauses (an option plays at the recorded speed); any pen touch
+  or button press stops it; auto-off waits while it plays; at most a set number of steps
+  (to stop loops).
+- **Never recorded:** password and other secret fields, and anything in Security and
+  the lock screen. Playing stops at a password question and lets the user answer it.
+- **Recording:** Record in the app, then the launcher opens with a recording mark on the
+  silkscreen; tapping the mark stops and asks for a name. Each macro is a plain text
+  file in the card's `PDA/macros/` (one step a line, readable and editable on a PC;
+  a new file format: the exact format is agreed with the user before it is built).
+- **The app:** a list of macros (Run, Record, Rename, Delete, Beam later); a macro's
+  steps listed, with deleting a step and changing a typed text or a pause; running one
+  from the launcher's hold menu or its own icon is to decide then.
+- **Later, if wanted:** run a macro at a time (an RTC alarm, as `os/bgwake.c` does),
+  from a hardware button, from the Terminal's fish-like shell, or from card apps through
+  a `pda.h` call (asks the user first); conditions and repeats belong in the shell's
+  scripting, not here.
+- **Tests:** unit tests of the step format and the matching; `tests/ui/macros.txt`
+  records a memo being made, replays it, and checks a replay that stops when the screen
+  differs, in both themes.

@@ -586,6 +586,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-12-09; plan in `docs/decisions.md`): hold an app's icon for a menu of Info,
    Category..., Settings..., Delete... (card apps) and Stop ... (only while that app's
    background work runs: GPS recording, a Mail check, a radio kept on).
+   Then **Macros** (user, 2026-12-09; plan in `docs/decisions.md`): a built-in app that
+   records the user's taps and typing and replays them, steps stored by meaning (app,
+   control, menu, text) with raw taps only as a fallback, in `PDA/macros/` (format to
+   agree first).
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
