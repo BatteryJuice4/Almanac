@@ -505,3 +505,38 @@ int pda_home_place(pda_place_t *out)
 {
     return pda__api->home_place(out);
 }
+
+int pda_random_bytes(void *out, size_t len)
+{
+    return pda__api->random_bytes(out, len);
+}
+
+int pda_sha256(const void *data, size_t len, uint8_t *out)
+{
+    return pda__api->sha256(data, len, out);
+}
+
+int pda_hmac_sha256(const void *key, size_t klen, const void *data, size_t len, uint8_t *out)
+{
+    return pda__api->hmac_sha256(key, klen, data, len, out);
+}
+
+int pda_pbkdf2_sha256(const void *password, size_t plen, const void *salt, size_t slen, uint32_t iterations, uint8_t *out, size_t outlen)
+{
+    return pda__api->pbkdf2_sha256(password, plen, salt, slen, iterations, out, outlen);
+}
+
+int pda_aes_gcm_seal(const uint8_t *key, const uint8_t *iv, const void *aad, size_t aadlen, const void *in, size_t len, void *out, uint8_t *tag)
+{
+    return pda__api->aes_gcm_seal(key, iv, aad, aadlen, in, len, out, tag);
+}
+
+int pda_aes_gcm_open(const uint8_t *key, const uint8_t *iv, const void *aad, size_t aadlen, const void *in, size_t len, void *out, const uint8_t *tag)
+{
+    return pda__api->aes_gcm_open(key, iv, aad, aadlen, in, len, out, tag);
+}
+
+void pda_wipe(void *p, size_t len)
+{
+    pda__api->wipe(p, len);
+}

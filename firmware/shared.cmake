@@ -54,6 +54,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/notify.c
     ${PDA_FIRMWARE_DIR}/os/powerlog.c
+    ${PDA_FIRMWARE_DIR}/os/crypto.c
+    ${PDA_FIRMWARE_DIR}/os/pda_crypto.c
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c
     ${PDA_FIRMWARE_DIR}/os/bgwake.c
     ${PDA_FIRMWARE_DIR}/os/appset.c

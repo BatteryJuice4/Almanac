@@ -120,3 +120,26 @@ return {
   {name = "Hard", size = 5},
 }
 ```
+
+## Keeping secrets
+
+An app that stores passwords or private notes can encrypt them with the system's
+cryptography (revision 21). Keep a random salt beside the data, make the key from the
+user's password, and seal each save with a fresh random IV:
+
+```lua
+local salt = pda.random_bytes(16)            -- once, kept with the data (pda.hex for text)
+local key = pda.pbkdf2(password, salt, 20000)
+pda.write("vault.bin", salt .. pda.encrypt(key, text, "vault v1"))
+
+local data = pda.read("vault.bin")
+local text, err = pda.decrypt(pda.pbkdf2(password, data:sub(1, 16), 20000), data:sub(17),
+                              "vault v1")
+if not text then pda.alert("Vault", "Wrong password") end
+```
+
+`pda.decrypt` refuses a box that was changed, or opened with the wrong key, so the wrong
+password needs no separate check. The iteration count is the price of each guess for
+someone who copies the file: as high as the user will wait for, measured on the device.
+Never reuse an IV with the same key in C (`pda.encrypt` makes a new one each time).
+

@@ -1,0 +1,12 @@
+# themes: both
+# Cryptography for apps (pda.h revision 21, os/crypto.c, os/pda_crypto.c) from Lua: a
+# box sealed on a PC opens, the app's own boxes open, and changed data, a wrong key or
+# other associated data are refused. tests/unit/test_crypto.c checks the algorithms.
+copydir tests/ui/crypto/cryptest.pda /sd/PDA/apps/cryptest.pda
+usb connect
+usb eject
+wait 100
+app cryptest
+wait 100
+check crypto_$THEME
+filehas /sd/PDA/appdata/cryptest/result.txt revision 21\nsha256(abc) ba7816bf8f01cfea\nhmac f7bc83f430538424\npbkdf2 matches PC\nPC box: Sealed on a PC\nsealed 39 bytes\nopened: Sealed here\nnew IV each time: true\nchanged byte: changed or wrong key\nwrong key: changed or wrong key\nother aad: changed or wrong key\nshort: too short\nrandom 16 bytes, differ: true\nunhex(zz): nil\nbad key: a key is 32 bytes\n

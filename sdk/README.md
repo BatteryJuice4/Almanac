@@ -141,6 +141,12 @@ white in mono mode.
 | `pda.power_history([max])` | Revision 20: the newest `max` (default 200, up to 1024) power events, oldest first: `{time = t, kind = s, percent = n, mv = n}`; `kind` is `"start"` (a cold start), `"on"`, `"alarm"` (woken by one), `"background"` (woken for mail or weather), `"off"`, `"plug"`, `"unplug"` or `"sample"` (a reading every 30 minutes while on); `percent`/`mv` nil when unknown. Works without a card. |
 | `pda.power_source()` | Revision 20: `{usb = b, pad = b, charging = b, full = b, fault = b}`, all false on battery. |
 | `pda.home()` | Revision 20: the home city (Settings ▸ Date & Time) as `{lat = deg, lon = deg, city = s, zone = s}`, or nil when it has no position (UTC). |
+| `pda.pbkdf2(password, salt, iterations, [bytes])` | Revision 21: a key (32 bytes unless asked) from a password, PBKDF2-HMAC-SHA-256, 1 to 2,000,000 iterations. Runs on the CPU and blocks: measure on the device; its time does not count against the watchdog. |
+| `pda.encrypt(key, text, [aad])` | Revision 21: AES-256-GCM with a 32-byte key and a new random IV each time; returns IV (12 bytes) .. ciphertext .. tag (16). `aad`, if given, is checked but not hidden (a version or record name). |
+| `pda.decrypt(key, box, [aad])` | Revision 21: the text, or nil and `"changed or wrong key"` (or `"too short"`). |
+| `pda.random_bytes(n)` | Revision 21: n random bytes (1 to 4096) for salts and keys. |
+| `pda.sha256(s)`, `pda.hmac(key, s)` | Revision 21: 32-byte SHA-256 and HMAC-SHA-256. |
+| `pda.hex(s)`, `pda.unhex(h)` | Revision 21: bytes to lowercase hex and back (nil if `h` is not hex), to keep keys and boxes in text files. |
 | `pda.notify(title, [text])` | Revision 18: adds a notification to the system's list (the bell on the silkscreen) under your app's name. Tapping it opens your app; opening your app clears its notifications. Title up to 39 bytes (not empty), text up to 99, one line. |
 | `pda.body_font()` | Revision 17: `"large"` when the user turned on Large text in Settings, else `"std"`. Multi-line fields and text lists without a `font` follow it by themselves; use it for text you draw (table cells). A change calls `draw()`. |
 | `pda.title(s)` | The title tab. |
@@ -553,6 +559,11 @@ Revision 20 adds read-only summaries of the built-in apps' data: `pda_agenda()`,
 `pda_todo_item_t`, `pda_unread_t`, `pda_forecast_t`, `pda_power_event_t`, `pda_place_t`).
 Temperatures are tenths of a degree C (`PDA_WX_NONE` when missing), times local as
 `pda_time()`; lists come back in the caller's array.
+Revision 21 adds cryptography: `pda_random_bytes()`, `pda_sha256()`, `pda_hmac_sha256()`,
+`pda_pbkdf2_sha256()`, `pda_aes_gcm_seal()` / `pda_aes_gcm_open()` (AES-256-GCM, 12-byte
+IV, 16-byte tag; open gives the new `PDA_E_AUTH` when anything was changed or the key is
+wrong) and `pda_wipe()`. The system's own code, the same everywhere, so data sealed in the
+simulator opens on the device.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

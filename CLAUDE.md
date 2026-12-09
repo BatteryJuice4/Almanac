@@ -536,8 +536,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda.agenda` ...), the power history `os/powerlog.c` (`/flash/powerlog.bin`);
    `tests/ui/summary.txt`, `tests/unit/test_powerlog.c`. **Today and Power Log done
    2026-12-09** in the new local repo `../Almanac-Apps` (Lua; `os` submodule; its
-   `tests/run.sh` reuses `$PDA_SIM_BUILD`; not yet on GitHub). Next: the crypto API
-   revision, then Password Keeper.
+   `tests/run.sh` reuses `$PDA_SIM_BUILD`; on GitHub since 2026-12-09). **Cryptography
+   done in the simulator 2026-12-09 (revision 21):** PBKDF2, AES-256-GCM, random bytes,
+   SHA-256/HMAC (`os/crypto.c`, our own code; `pda_pbkdf2_sha256`, `pda_aes_gcm_*`, Lua
+   `pda.pbkdf2/encrypt/decrypt`); `tests/unit/test_crypto.c`, `tests/ui/crypto.txt`.
+   Next: Password Keeper.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

@@ -103,4 +103,11 @@ const pda_api_table_t pda_api_table = {
     pda_power_history,
     pda_power_source,
     pda_home_place,
+    pda_random_bytes,
+    pda_sha256,
+    pda_hmac_sha256,
+    pda_pbkdf2_sha256,
+    pda_aes_gcm_seal,
+    pda_aes_gcm_open,
+    pda_wipe,
 };

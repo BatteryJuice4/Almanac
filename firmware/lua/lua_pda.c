@@ -1776,6 +1776,161 @@ static int l_home(lua_State *L)
     return 1;
 }
 
+/* ---- Cryptography (revision 21) ------------------------------------------------------ */
+
+/* pda.random_bytes(n) -> a string of n random bytes (1..4096) */
+static int l_random_bytes(lua_State *L)
+{
+    lua_Integer n = luaL_checkinteger(L, 1);
+    luaL_argcheck(L, n >= 1 && n <= PDA_RANDOM_MAX, 1, "1 to 4096 bytes");
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, (size_t)n);
+    pda_random_bytes(p, (size_t)n);
+    luaL_pushresultsize(&b, (size_t)n);
+    return 1;
+}
+
+/* pda.sha256(s) -> 32 bytes */
+static int l_sha256(lua_State *L)
+{
+    size_t len;
+    const char *s = luaL_checklstring(L, 1, &len);
+    uint8_t out[32];
+    pda_sha256(s, len, out);
+    lua_pushlstring(L, (const char *)out, 32);
+    return 1;
+}
+
+/* pda.hmac(key, s) -> 32 bytes (HMAC-SHA-256) */
+static int l_hmac(lua_State *L)
+{
+    size_t klen, len;
+    const char *k = luaL_checklstring(L, 1, &klen);
+    const char *s = luaL_checklstring(L, 2, &len);
+    uint8_t out[32];
+    pda_hmac_sha256(k, klen, s, len, out);
+    lua_pushlstring(L, (const char *)out, 32);
+    return 1;
+}
+
+/* pda.pbkdf2(password, salt, iterations, [bytes = 32]) -> a key. The time it takes does
+ * not count against the watchdog. */
+static int l_pbkdf2(lua_State *L)
+{
+    size_t plen, slen;
+    const char *pw = luaL_checklstring(L, 1, &plen);
+    const char *salt = luaL_checklstring(L, 2, &slen);
+    lua_Integer it = luaL_checkinteger(L, 3);
+    lua_Integer n = luaL_optinteger(L, 4, 32);
+    luaL_argcheck(L, it >= 1 && it <= PDA_PBKDF2_MAX_ITERATIONS, 3, "1 to 2000000");
+    luaL_argcheck(L, n >= 1 && n <= 1024, 4, "1 to 1024 bytes");
+    uint8_t out[1024];
+    lua_rt_watchdog_pause();
+    pda_pbkdf2_sha256(pw, plen, salt, slen, (uint32_t)it, out, (size_t)n);
+    lua_rt_watchdog_resume();
+    lua_pushlstring(L, (const char *)out, (size_t)n);
+    pda_wipe(out, sizeof out);
+    return 1;
+}
+
+static const uint8_t *check_key(lua_State *L, int arg)
+{
+    size_t len;
+    const char *k = luaL_checklstring(L, arg, &len);
+    luaL_argcheck(L, len == 32, arg, "a key is 32 bytes");
+    return (const uint8_t *)k;
+}
+
+/* pda.encrypt(key, text, [aad]) -> IV (12) .. ciphertext .. tag (16), with a new random IV
+ * (AES-256-GCM). */
+static int l_encrypt(lua_State *L)
+{
+    const uint8_t *key = check_key(L, 1);
+    size_t len, alen = 0;
+    const char *in = luaL_checklstring(L, 2, &len);
+    const char *aad = luaL_optlstring(L, 3, NULL, &alen);
+    luaL_Buffer b;
+    uint8_t *p = (uint8_t *)luaL_buffinitsize(L, &b, len + 28);
+    pda_random_bytes(p, 12);
+    pda_aes_gcm_seal(key, p, aad, alen, in, len, p + 12, p + 12 + len);
+    luaL_pushresultsize(&b, len + 28);
+    return 1;
+}
+
+/* pda.decrypt(key, box, [aad]) -> the text, or nil and "changed or wrong key" */
+static int l_decrypt(lua_State *L)
+{
+    const uint8_t *key = check_key(L, 1);
+    size_t blen, alen = 0;
+    const uint8_t *box = (const uint8_t *)luaL_checklstring(L, 2, &blen);
+    const char *aad = luaL_optlstring(L, 3, NULL, &alen);
+    if (blen < 28) {
+        lua_pushnil(L);
+        lua_pushliteral(L, "too short");
+        return 2;
+    }
+    size_t len = blen - 28;
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, len ? len : 1);
+    if (pda_aes_gcm_open(key, box, aad, alen, box + 12, len, p, box + 12 + len) != 0) {
+        luaL_pushresultsize(&b, 0);
+        lua_pop(L, 1);
+        lua_pushnil(L);
+        lua_pushliteral(L, "changed or wrong key");
+        return 2;
+    }
+    luaL_pushresultsize(&b, len);
+    return 1;
+}
+
+/* pda.hex(s) -> lowercase hex; pda.unhex(h) -> the bytes, or nil if h is not hex */
+static int l_hex(lua_State *L)
+{
+    size_t len;
+    const uint8_t *s = (const uint8_t *)luaL_checklstring(L, 1, &len);
+    static const char D[] = "0123456789abcdef";
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, len * 2 + 1);
+    for (size_t i = 0; i < len; i++) {
+        p[2 * i] = D[s[i] >> 4];
+        p[2 * i + 1] = D[s[i] & 15];
+    }
+    luaL_pushresultsize(&b, len * 2);
+    return 1;
+}
+
+static int hexval(char c)
+{
+    return c >= '0' && c <= '9'   ? c - '0'
+           : c >= 'a' && c <= 'f' ? c - 'a' + 10
+           : c >= 'A' && c <= 'F' ? c - 'A' + 10
+                                  : -1;
+}
+
+static int l_unhex(lua_State *L)
+{
+    size_t len;
+    const char *h = luaL_checklstring(L, 1, &len);
+    if (len % 2) {
+        lua_pushnil(L);
+        return 1;
+    }
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, len / 2 + 1);
+    for (size_t i = 0; i < len; i += 2) {
+        int hi = hexval(h[i]), lo = hexval(h[i + 1]);
+        if (hi < 0 || lo < 0) {
+            luaL_pushresultsize(&b, 0);
+            lua_pop(L, 1);
+            lua_pushnil(L);
+            return 1;
+        }
+        p[i / 2] = (char)(hi << 4 | lo);
+    }
+    luaL_pushresultsize(&b, len / 2);
+    return 1;
+}
+
 /* pda.settings_page() -> true if the user changed something (revision 19). */
 static int l_settings_page(lua_State *L)
 {
@@ -2185,6 +2340,14 @@ int luaopen_pda(lua_State *L)
         {"power_history", l_power_history},
         {"power_source", l_power_source},
         {"home", l_home},
+        {"random_bytes", l_random_bytes},
+        {"sha256", l_sha256},
+        {"hmac", l_hmac},
+        {"pbkdf2", l_pbkdf2},
+        {"encrypt", l_encrypt},
+        {"decrypt", l_decrypt},
+        {"hex", l_hex},
+        {"unhex", l_unhex},
         {"title", l_title},
         {"color_mode", l_color_mode},
         {"screen", l_screen},

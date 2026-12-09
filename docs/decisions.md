@@ -2312,3 +2312,26 @@ The read-only summary API planned above, for Today and Power Log. Choices made:
 - **Today** and **Power Log** are Lua and use only revision 20's summaries. Today reads
   its data on start, on Refresh and at midnight (a timer), never on a polling timer (§3).
   Power Log estimates time left from the past week's drain off the charger.
+
+## 2026-12-09: cryptography for apps (pda.h revision 21)
+
+- Planned with the user 2026-12-08 for Password Keeper: PBKDF2 and AES-256-GCM, plus
+  random bytes, SHA-256, HMAC-SHA-256 and a wipe; `PDA_E_AUTH` for a box that was
+  changed or opened with the wrong key. Lua: `pda.pbkdf2`, `pda.encrypt` / `pda.decrypt`
+  (a new random IV each time; the box is IV .. ciphertext .. tag), `pda.random_bytes`,
+  `pda.sha256`, `pda.hmac`, `pda.hex` / `pda.unhex`.
+- **Our own portable code** (`os/crypto.c`), not mbedTLS: the simulator builds mbedTLS
+  only when the SDK's submodule is fetched, and the copies of the simulator inside the
+  Rust SDK and Studio do not fetch it, yet card apps must behave the same in all of them.
+  Checked against Python's hashlib and the cryptography package (OpenSSL) and NIST's GCM
+  cases by `tests/unit/test_crypto.c` (`tools/mkcryptovec.py`); a box sealed in Python
+  opens in the simulator (`tests/ui/crypto.txt`). GHASH is a masked bit-by-bit multiply
+  and the tag compare has no early exit; the AES S-box is kept in SRAM.
+- Random bytes: an HMAC-DRBG (SP 800-90A, SHA-256) reseeded with 512 bits from
+  `hal_random()` (the RP2350's TRNG via the SDK's `get_rand_32`) on every call, since
+  that source is not documented as cryptographic on its own.
+- PBKDF2 runs in software: the Lua binding pauses the watchdog. Later, if counts that
+  are safe enough take too long on the device, the RP2350's SHA-256 accelerator behind a
+  HAL call (measure first; untested on hardware).
+- Export rules for encryption are now tracked in `docs/licensing.md`.
+

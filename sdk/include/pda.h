@@ -29,7 +29,9 @@
  * revision 19 (2026-12-08) settings pages (pda_setting_*, pda_settings_open; the
  * manifest's "settings"); revision 20 (2026-12-08) read-only summaries of the built-in
  * apps' data (pda_agenda, pda_todos, pda_unread, pda_forecast, pda_power_history,
- * pda_power_source, pda_home_place).
+ * pda_power_source, pda_home_place); revision 21 (2026-12-09) cryptography
+ * (pda_random_bytes, pda_sha256, pda_hmac_sha256, pda_pbkdf2_sha256, pda_aes_gcm_seal/open,
+ * pda_wipe, PDA_E_AUTH).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -69,7 +71,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 20
+#define PDA_API_REVISION 21
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -103,6 +105,7 @@ enum {
     PDA_E_LIMIT = -6, /* a fixed limit was reached (controls, menu items, files) */
     PDA_E_NOMEM = -7, /* out of memory */
     PDA_E_BUSY = -8,  /* revision 7: in use by the system (a module it drives itself) */
+    PDA_E_AUTH = -9,  /* revision 21: sealed data was changed, or the key is wrong */
 };
 
 /* ---- Screen and colors ----------------------------------------------------------------- */
@@ -909,6 +912,47 @@ typedef struct {
 } pda_place_t;
 /* The home city (Settings > Date & Time). 1, or 0 when it has no position (UTC). */
 int pda_home_place(pda_place_t *out);
+
+/* ---- Cryptography (revision 21) -------------------------------------------------------- */
+/*
+ * For apps that keep secrets: derive a key from a password with PBKDF2, then seal records
+ * with AES-256-GCM, which both hides them and detects any change. The system's own code,
+ * the same on the device and in the simulator, so a file sealed in one opens in the other.
+ *
+ * Typical use: keep a random 16-byte salt and the iteration count beside the data; key =
+ * PBKDF2(password, salt, iterations, 32); for each save a fresh random 12-byte IV (never
+ * reuse an IV with the same key), seal, and store IV + ciphertext + tag. Opening with the
+ * wrong password gives PDA_E_AUTH, so no separate password check is needed.
+ *
+ * PBKDF2 runs on the CPU and blocks the app: each iteration is two SHA-256 blocks.
+ * Measure on the device before choosing a count (and show pda_status() meanwhile).
+ * Lengths are bytes: a hash or MAC is 32, a key 32, an IV 12 and a tag 16. In and out
+ * of the GCM calls may be the same buffer.
+ */
+#define PDA_PBKDF2_MAX_ITERATIONS 2000000
+#define PDA_RANDOM_MAX 4096
+
+/* Random bytes for keys, salts and IVs (a DRBG reseeded from the hardware's random source
+ * on every call). 0, or PDA_E_INVAL for len over PDA_RANDOM_MAX. */
+int pda_random_bytes(void *out, size_t len);
+/* SHA-256 and HMAC-SHA-256: 0 (out gets 32 bytes) or PDA_E_INVAL. */
+int pda_sha256(const void *data, size_t len, uint8_t *out);
+int pda_hmac_sha256(const void *key, size_t klen, const void *data, size_t len,
+                    uint8_t *out);
+/* PBKDF2-HMAC-SHA-256 (RFC 8018): 1..PDA_PBKDF2_MAX_ITERATIONS iterations, 1..1024 bytes
+ * out. 0 or PDA_E_INVAL. */
+int pda_pbkdf2_sha256(const void *password, size_t plen, const void *salt, size_t slen,
+                      uint32_t iterations, uint8_t *out, size_t outlen);
+/* AES-256-GCM with a 12-byte IV and a 16-byte tag; aad (may be NULL) is checked but not
+ * hidden. seal: 0 or PDA_E_INVAL. open: 0; PDA_E_AUTH (out cleared) when the tag does not
+ * match; PDA_E_INVAL. */
+int pda_aes_gcm_seal(const uint8_t *key, const uint8_t *iv, const void *aad,
+                     size_t aadlen, const void *in, size_t len, void *out, uint8_t *tag);
+int pda_aes_gcm_open(const uint8_t *key, const uint8_t *iv, const void *aad,
+                     size_t aadlen, const void *in, size_t len, void *out,
+                     const uint8_t *tag);
+/* Clears memory in a way the compiler keeps (keys, passwords after use). */
+void pda_wipe(void *p, size_t len);
 
 #ifdef __cplusplus
 }

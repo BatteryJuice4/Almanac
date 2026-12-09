@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 99
+#define PDA_TABLE_COUNT 106
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -112,6 +112,13 @@ typedef struct pda_api_table {
     int (*power_history)(pda_power_event_t *out, int max);
     unsigned (*power_source)(void);
     int (*home_place)(pda_place_t *out);
+    int (*random_bytes)(void *out, size_t len);
+    int (*sha256)(const void *data, size_t len, uint8_t *out);
+    int (*hmac_sha256)(const void *key, size_t klen, const void *data, size_t len, uint8_t *out);
+    int (*pbkdf2_sha256)(const void *password, size_t plen, const void *salt, size_t slen, uint32_t iterations, uint8_t *out, size_t outlen);
+    int (*aes_gcm_seal)(const uint8_t *key, const uint8_t *iv, const void *aad, size_t aadlen, const void *in, size_t len, void *out, uint8_t *tag);
+    int (*aes_gcm_open)(const uint8_t *key, const uint8_t *iv, const void *aad, size_t aadlen, const void *in, size_t len, void *out, const uint8_t *tag);
+    void (*wipe)(void *p, size_t len);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */
