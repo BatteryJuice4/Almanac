@@ -922,6 +922,11 @@ ui_form_t *mui_current_form(void)
     return s_form;
 }
 
+static const char *mail_bg_label(void)
+{
+    return mail_busy() ? "Stop Checking" : NULL;
+}
+
 const os_app_t mail_app = {
     .name = "mail",
     .title = "Mail",
@@ -932,4 +937,6 @@ const os_app_t mail_app = {
     .flags = OS_APP_NEEDS_CARD,
     .categories = PDA_CAT_COMMUNICATION,
     .settings = mprefs_dialog,
+    .bg_label = mail_bg_label,
+    .bg_stop = mail_cancel,
 };

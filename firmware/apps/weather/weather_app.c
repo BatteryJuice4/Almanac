@@ -1189,6 +1189,17 @@ static bool wapp_net(const evt_t *e)
     return true;
 }
 
+/* Weather alerts checked in the background (os/wxwatch.c). */
+static const char *weather_bg_label(void)
+{
+    return wxwatch_enabled() ? "Turn Off Alert Checks" : NULL;
+}
+
+static void weather_bg_stop(void)
+{
+    wxwatch_set_enabled(false);
+}
+
 const os_app_t weather_app = {
     .name = "weather",
     .title = "Weather",
@@ -1198,4 +1209,6 @@ const os_app_t weather_app = {
     .draw_icon = icon_weather,
     .categories = PDA_CAT_UTILITIES,
     .settings = weather_prefs_dialog,
+    .bg_label = weather_bg_label,
+    .bg_stop = weather_bg_stop,
 };

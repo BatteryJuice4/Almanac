@@ -2603,3 +2603,17 @@ clears the history; the oldest steps go when it is full. On a keyboard, Ctrl+Z i
 (U) and Ctrl+Shift+Z Redo (Z), as on PCs. No `pda.h` change: card apps get it in their
 fields, so the Rust SDK and Studio need nothing. Tests: `tests/unit/test_form.c`,
 `tests/ui/undo.txt`; `editing.txt`'s menu pictures gained Redo.
+
+## 2026-12-09 — App options in the launcher: built
+
+The plan above (holding an icon), done in the simulator. The grid gadget is `UI_F_HOLD`
+(holds now work on gadgets too: `EVT_ROW_HOLD`, value 0, the place from
+`ui_form_hold_point`); the menu is `launcher_app_options()` (launcher_pkg.c): Info (an
+alert: built in, or version, author, Lua/native, size, app interface version, and
+category), Category... (the Category dialog for that app alone), Settings... (when it has
+a page), Delete... (card apps, App > Delete App's confirmation) and the Stop item.
+`os_app_t` gained `bg_label()` / `bg_stop()`: GPS "Stop Recording" (`gps_record_stop`),
+Mail "Stop Checking" (while a check runs, `mail_cancel`), Messages "Turn Off Cellular"
+(the modem kept on, `cell_set_on(false)`), Weather "Turn Off Alert Checks"
+(`wxwatch_set_enabled(false)`); the Mesh radio has no switch of its own, so none. The
+Stop item asks first. Beam is still to decide. Test: `tests/ui/launcherhold.txt`.

@@ -1,13 +1,17 @@
 /*
  * launcher_pkg.c — the launcher's App menu: delete an installed app (a modal dialog
  * with the list of apps). Apps are installed by copying them to the card's PDA/apps.
+ * Also the menu of an icon held in the grid (2026-12-09): Info, Category..., Settings...,
+ * Delete... and the app's Stop item while its background work runs.
  */
 #include <stdio.h>
+#include <string.h>
 
 #include "apps/launcher/launcher.h"
 #include "apps/launcher/launcher_db.h"
 #include "hal.h"
 #include "os/os.h"
+#include "os/appset.h"
 #include "os/pkg.h"
 #include "ui/form.h"
 
@@ -71,6 +75,8 @@ static void row_text(char *out, const pkg_info_t *p)
     snprintf(out, ROW_MAX, "%.30s %.15s", p->name, p->version);
 }
 
+static bool delete_pkg(const pkg_info_t *p);
+
 bool launcher_delete_app(void)
 {
     int n = pkg_count();
@@ -103,6 +109,13 @@ bool launcher_delete_app(void)
     if (i < 0) {
         return false;
     }
+    return delete_pkg(&chosen);
+}
+
+/* Asks, then deletes a card app with its data. True if the installed apps changed. */
+static bool delete_pkg(const pkg_info_t *p)
+{
+    pkg_info_t chosen = *p;
     char msg[160];
     snprintf(msg, sizeof(msg), "Delete %s and all of its data?", chosen.name);
     if (ui_alert(UI_ALERT_WARNING, "Delete App", msg, "Delete|Cancel") != 0) {
@@ -120,4 +133,85 @@ bool launcher_delete_app(void)
         ui_alert(UI_ALERT_ERROR, "Delete App", msg, "OK");
     }
     return true;
+}
+
+/* ---- The menu of a held icon ------------------------------------------------------------ */
+
+static void show_info(const os_app_t *app)
+{
+    const pkg_t *p = pkg_of(app);
+    int cat = launcher_db_app_cat(app->name);
+    const char *cname = cat == LDB_UNFILED ? "Unfiled" : launcher_db_cat_name(cat);
+    char msg[320];
+    if (p) {
+        unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
+        snprintf(msg, sizeof(msg),
+                 "Version %s%s%s. A %s app on the memory card, %u KB with its files. It uses "
+                 "version %u of the app interface. Category: %s.",
+                 p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
+                 p->info.author, p->info.native[0] ? "native" : "Lua", kb, (unsigned)p->info.api,
+                 cname ? cname : "Unfiled");
+    } else {
+        snprintf(msg, sizeof(msg), "Built into the system: it can't be deleted. Category: %s.",
+                 cname ? cname : "Unfiled");
+    }
+    ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, "OK");
+}
+
+bool launcher_app_options(const os_app_t *app)
+{
+    enum { O_INFO, O_CATEGORY, O_SETTINGS, O_DELETE, O_STOP };
+    const pkg_t *p = pkg_of(app);
+    const char *items[5];
+    int what[5], n = 0;
+    items[n] = "Info";
+    what[n++] = O_INFO;
+    items[n] = "Category...";
+    what[n++] = O_CATEGORY;
+    if (p ? p->info.has_settings : app->settings != NULL) {
+        items[n] = "Settings...";
+        what[n++] = O_SETTINGS;
+    }
+    if (p) {
+        items[n] = "Delete...";
+        what[n++] = O_DELETE;
+    }
+    const char *stop = app->bg_label && app->bg_stop ? app->bg_label() : NULL;
+    if (stop) {
+        items[n] = stop;
+        what[n++] = O_STOP;
+    }
+    int k = ui_row_menu(items, n);
+    if (k < 0) {
+        return false;
+    }
+    switch (what[k]) {
+    case O_INFO:
+        show_info(app);
+        return false;
+    case O_CATEGORY: {
+        const os_app_t *one[1] = {app};
+        launcher_assign_categories(one, 1);
+        return true;
+    }
+    case O_SETTINGS:
+        if (p) {
+            appset_dialog(p->info.id, launcher_app_title(app));
+        } else {
+            app->settings();
+        }
+        return false;
+    case O_DELETE:
+        return delete_pkg(&p->info);
+    case O_STOP: {
+        char msg[96];
+        snprintf(msg, sizeof(msg), "%s now?", stop);
+        if (ui_alert(UI_ALERT_CONFIRM, launcher_app_title(app), msg, "Yes|No") == 0) {
+            app->bg_stop();
+        }
+        return false;
+    }
+    default:
+        return false;
+    }
 }

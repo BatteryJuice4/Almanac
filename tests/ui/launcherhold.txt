@@ -1,0 +1,78 @@
+# themes: both
+# Holding an icon in the launcher (2026-12-09): its options. A built-in app has Info and
+# Category... (Mail also Settings...); a card app adds Delete...; GPS adds Stop Recording
+# only while it records. A quick tap still opens the app.
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+usb connect
+usb eject
+wait 100
+key home
+wait 50
+check lhold_grid_$THEME
+down 200 180                # hold Memo Pad...
+wait 600
+check lhold_memo_$THEME     # ...its menu: Info, Category...
+up 200 180
+tap 200 205                 # Info
+wait 50
+check lhold_info_$THEME
+tap 30 220                  # OK
+wait 50
+down 143 180                # hold Mail
+wait 600
+check lhold_mail_$THEME     # Info, Category..., Settings...
+up 143 180
+tap 120 100                 # a tap outside closes the menu
+wait 50
+key down                    # two pages on: Tiles, from the card
+key down
+wait 50
+check lhold_page2_$THEME
+down 200 115                # hold Tiles, a card app
+wait 600
+check lhold_tiles_$THEME    # Info, Category..., Delete...
+up 200 115
+tap 200 140                 # Info
+wait 50
+check lhold_tiles_info_$THEME
+tap 30 220                  # OK
+wait 50
+down 200 115
+wait 600
+up 200 115
+tap 200 172                 # Delete...
+wait 50
+check lhold_delete_$THEME   # asks first
+tap 30 220                  # Delete
+wait 100
+check lhold_deleted_$THEME  # gone from the grid
+gps at 51.5008 -0.1274 12.4
+gps fix 3d
+exp insert gps                  # opens GPS
+wait 2000
+tap 34 229                      # Record
+wait 2000
+key home
+wait 50
+key up                          # back to the first page
+key up
+down 28 180                     # hold GPS
+wait 600
+check lhold_gps_$THEME          # ...Stop Recording, while it records
+up 28 180
+tap 40 236                      # Stop Recording
+wait 50
+check lhold_stop_$THEME         # asks first
+tap 30 220                      # Yes
+wait 100
+down 28 180
+wait 600
+check lhold_gps_stopped_$THEME  # no Stop item now
+up 28 180
+tap 120 100
+down 200 180                    # Memo Pad again: Category...
+wait 600
+up 200 180
+tap 200 220
+wait 50
+check lhold_category_$THEME     # the Category dialog, for this app alone

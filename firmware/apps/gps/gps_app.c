@@ -472,6 +472,11 @@ static void gpsapp_handle(const evt_t *e)
     }
 }
 
+static const char *gps_bg_label(void)
+{
+    return gps_recording() ? "Stop Recording" : NULL;
+}
+
 const os_app_t gps_app = {
     .name = "gps",
     .title = "GPS",
@@ -480,4 +485,6 @@ const os_app_t gps_app = {
     .stop = gpsapp_stop,
     .draw_icon = icon_gps,
     .categories = PDA_CAT_UTILITIES,
+    .bg_label = gps_bg_label,
+    .bg_stop = gps_record_stop,
 };

@@ -71,7 +71,9 @@ typedef enum {
 #define UI_F_RIGHT    0x10u /* label: right-aligned in its rect */
 #define UI_F_CENTER   0x20u /* label: centered in its rect */
 #define UI_F_HOLD     0x40u /* list or table: holding the pen still on a row posts
-                               EVT_ROW_HOLD (and the release selects nothing) */
+                               EVT_ROW_HOLD (and the release selects nothing); a gadget
+                               (2026-12-09): EVT_ROW_HOLD with value 0, the place from
+                               ui_form_hold_point(), and no pen up follows */
 
 /*
  * Widget anchors (the widget's `anchor`): how a widget follows the app area when it is bigger

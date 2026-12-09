@@ -42,6 +42,12 @@ typedef struct {
     /* Files (apps/files): true if the app shows this file (a full /sd path) when it
      * starts next, which it remembers; false if it isn't one of its own. NULL: none. */
     bool (*open_file)(const char *path);
+    /* The launcher's hold menu (2026-12-09): while the app has background work running
+     * (an OS service of its own: a GPS track being recorded, a Mail check, the modem kept
+     * on), the menu item that stops it ("Stop Recording"); NULL when nothing runs. NULL
+     * hook: the app has none. bg_stop() stops it. */
+    const char *(*bg_label)(void);
+    void (*bg_stop)(void);
 } os_app_t;
 
 /* Initializes the event queue, framebuffer, and display. Safe without a display. */

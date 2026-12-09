@@ -584,11 +584,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    pictures) and Studio's designer (Show Tab Order, Earlier/Later in Tab Order) have it
    too. **Multi-step undo done in the simulator 2026-12-09:** a history of changes per
    field in PSRAM, Edit ▸ Redo (/Z), Ctrl+Z / Ctrl+Shift+Z; no `pda.h` change
-   (`tests/ui/undo.txt`). Item 10's UI set is done. Next: **app options in the launcher** (user,
-   2026-12-09; plan in `docs/decisions.md`): hold an app's icon for a menu of Info,
-   Category..., Settings..., Delete... (card apps) and Stop ... (only while that app's
-   background work runs: GPS recording, a Mail check, a radio kept on).
-   Then **Macros** (user, 2026-12-09; plan in `docs/decisions.md`): a built-in app that
+   (`tests/ui/undo.txt`). Item 10's UI set is done. **App options in the launcher done
+   in the simulator 2026-12-09** (user): hold an icon for Info, Category..., Settings...,
+   Delete... (card apps) and a Stop item only while the app's background work runs
+   (`os_app_t.bg_label/bg_stop`: GPS, Mail, Messages, Weather); `tests/ui/launcherhold.txt`.
+   Next: **Macros** (user, 2026-12-09; plan in `docs/decisions.md`): a built-in app that
    records the user's taps and typing and replays them, steps stored by meaning (app,
    control, menu, text) with raw taps only as a fallback, in `PDA/macros/` (format to
    agree first).

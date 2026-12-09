@@ -842,6 +842,17 @@ static void app_handle(const evt_t *e)
     }
 }
 
+/* The modem kept on for texts while the PDA is off. */
+static const char *msg_bg_label(void)
+{
+    return cell_present() && cell_on() ? "Turn Off Cellular" : NULL;
+}
+
+static void msg_bg_stop(void)
+{
+    cell_set_on(false);
+}
+
 const os_app_t messages_app = {
     .name = "messages",
     .title = "Messages",
@@ -851,4 +862,6 @@ const os_app_t messages_app = {
     .draw_icon = icon_messages,
     .flags = OS_APP_NEEDS_CARD,
     .categories = PDA_CAT_COMMUNICATION,
+    .bg_label = msg_bg_label,
+    .bg_stop = msg_bg_stop,
 };

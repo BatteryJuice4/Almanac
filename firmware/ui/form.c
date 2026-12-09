@@ -2528,7 +2528,9 @@ static void hold_tick(ui_form_t *f, ui_widget_t *w)
     s_hold_at = 0;
     evt_t e = {.type = EVT_ROW_HOLD};
     e.ctl.id = w->id;
-    if (w->kind == UI_LIST) {
+    if (w->kind == UI_GADGET) {
+        e.ctl.value = 0; /* where: ui_form_hold_point() */
+    } else if (w->kind == UI_LIST) {
         e.ctl.value = f->track_part;
     } else {
         e.ctl.value = (int16_t)(f->track_part / 64);
@@ -3809,6 +3811,7 @@ static bool pen_down(ui_form_t *f, int x, int y)
         if (g && g->handle) {
             g->handle(w, &e);
         }
+        hold_start(w, x, y); /* a UI_F_HOLD gadget: holding the pen posts EVT_ROW_HOLD */
         break;
     }
     default:
@@ -3921,6 +3924,7 @@ static void pen_move(ui_form_t *f, int x, int y)
         evt_t e = {.type = EVT_PEN_MOVE};
         e.pen.x = (int16_t)x;
         e.pen.y = (int16_t)y;
+        hold_moved(x, y);
         if (g && g->handle) {
             g->handle(w, &e);
         }
@@ -4159,7 +4163,7 @@ static void repeat_tick(ui_form_t *f)
     } else if (w->kind == UI_FIELD && f->track_part > PART_NONE && f->track_part < PART_THUMB) {
         view_part(f, w, f->track_part);
         os_set_timeout(REPEAT_NEXT);
-    } else if (w->kind == UI_LIST || w->kind == UI_TABLE) {
+    } else if (w->kind == UI_LIST || w->kind == UI_TABLE || w->kind == UI_GADGET) {
         hold_tick(f, w);
     }
 }

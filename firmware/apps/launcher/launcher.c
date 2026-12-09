@@ -3,7 +3,8 @@
  * The title tab shows the time; the popup at the top right picks a category (All, the
  * user's categories, Unfiled, Edit Categories...). Options > Sort Apps orders the grid by
  * name, date first listed, size, or groups it under category headings. Up/down buttons or
- * the scroll bar page through it. Categories are kept on the card (launcher_db.h); the
+ * the scroll bar page through it. Holding the pen on an icon opens its options
+ * (launcher_app_options). Categories are kept on the card (launcher_db.h); the
  * category shown and the order are system settings.
  */
 #include "apps/launcher/launcher.h"
@@ -72,7 +73,7 @@ static ui_gadget_t s_grid = {grid_draw, grid_handle};
 static ui_scroll_t s_scroll;
 
 static ui_widget_t s_w[] = {
-    {ID_GRID, UI_GADGET, 0, {GRID_X, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * MIN_CELL_H},
+    {ID_GRID, UI_GADGET, UI_F_HOLD, {GRID_X, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * MIN_CELL_H},
      NULL, NULL, 0, &s_grid, UI_A_FILL},
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
@@ -640,6 +641,7 @@ static void launcher_handle(const evt_t *e)
     }
     if (e->type == EVT_NIL) {
         refresh_clock(true);
+        ui_form_handle(&s_form, e); /* an icon held: its options when the time is up */
         return;
     }
     if (e->type == EVT_REDRAW) {
@@ -650,7 +652,26 @@ static void launcher_handle(const evt_t *e)
     if (ui_form_handle(&s_form, e)) {
         return;
     }
-    if (e->type == EVT_MENU) {
+    if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_GRID) {
+        int hx, hy;
+        ui_form_hold_point(&hx, &hy);
+        int i = app_at(hx, hy);
+        s_down = -1;
+        if (i < 0 || i != s_pressed) {
+            s_pressed = -1;
+            ui_form_draw_widget(&s_form, ID_GRID);
+            return;
+        }
+        draw_cell(i); /* stays chosen while the menu is open */
+        bool changed = launcher_app_options(app_of(s_view[i]));
+        s_pressed = -1;
+        if (changed) {
+            os_app_heap_release(s_view_mark);
+            refresh_view(true);
+        } else {
+            draw_cell(i);
+        }
+    } else if (e->type == EVT_MENU) {
         do_command(e->ctl.id);
     } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_CAT) {
         int v = e->ctl.value;

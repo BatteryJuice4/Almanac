@@ -24,6 +24,10 @@ enum {
 
 /* App menu dialogs (launcher_pkg.c). True if the installed apps changed. */
 bool launcher_delete_app(void);
+/* The menu of an icon held in the grid: Info, Category..., Settings... (if it has a page),
+ * Delete... (card apps), and the app's Stop item while its background work runs
+ * (os_app_t.bg_label). True if the grid must be made again (deleted, recategorised). */
+bool launcher_app_options(const os_app_t *app);
 
 /* Category and sort dialogs (launcher_cat.c). Memory from the app heap, released after. */
 /* The order chosen, or -1 (Cancel). */
