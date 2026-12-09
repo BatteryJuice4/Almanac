@@ -45,7 +45,8 @@
  * revision 27 (2026-12-09) two sides, a list and its details (PDA_CTL_SPLIT,
  * pda_ctl_set_side, pda_ctl_get_side); revision 28 (2026-12-09) keyboard focus (Tab and
  * Shift+Tab move it, Enter or Space works the control, arrows move in lists and the like;
- * pda_ctl_focus takes any such control, pda_ctl_get_focus).
+ * pda_ctl_focus takes any such control, pda_ctl_get_focus); revision 29 (2026-12-09) the
+ * network: web requests (pda_http_*), connections (pda_net_*), PDA_EVT_NET, PDA_E_DENIED.
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -85,7 +86,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 28
+#define PDA_API_REVISION 29
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -121,6 +122,7 @@ enum {
     PDA_E_BUSY = -8,  /* revision 7: in use by the system (a module it drives itself) */
     PDA_E_AUTH = -9,  /* revision 21: sealed data was changed, or the key is wrong */
     PDA_E_FORMAT = -10, /* revision 24: a file is not in a format the call reads */
+    PDA_E_DENIED = -11, /* revision 29: the network is not allowed for this app */
 };
 
 /* ---- Screen and colors ----------------------------------------------------------------- */
@@ -258,6 +260,9 @@ typedef enum {
     PDA_EVT_SORT = 14,      /* revision 25: id: the table, value: the column (0-based) whose
                                title was tapped, key: 1 if from the end (descending), else
                                0. The app sorts its rows and draws the table again. */
+    PDA_EVT_NET = 15,       /* revision 29: id: the request or connection, key: PDA_NET_*
+                               (what happened), value: an HTTP status for PDA_NET_DONE, else
+                               0, or a PDA_NET_E_* error. See "Network" below. */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1156,6 +1161,127 @@ int pda_aes_gcm_open(const uint8_t *key, const uint8_t *iv, const void *aad,
                      const uint8_t *tag);
 /* Clears memory in a way the compiler keeps (keys, passwords after use). */
 void pda_wipe(void *p, size_t len);
+
+/* ---- Network (revision 29) -------------------------------------------------------------
+ * Web requests and connections for card apps, over Wi-Fi (docs/network.md, the guide's
+ * "Network" chapter). An app may use them only if its manifest says "net": true, and the
+ * first time it does, the user is asked whether it may; the answer is kept, and can be
+ * changed later in the launcher (hold the icon, Info). Without either, the calls return
+ * PDA_E_DENIED. Every call returns at once; what happens comes later as PDA_EVT_NET (Lua:
+ * the `fetched` and `net` callbacks). When the app stops, everything it opened is closed.
+ * At most PDA_NET_MAX requests and connections at once (PDA_E_LIMIT); the device has
+ * fewer real connections than that, so some may wait their turn.
+ *
+ * Requests: pda_http_request starts one and returns its id (>= 1). PDA_EVT_NET with
+ * PDA_NET_DONE and the same id follows: value = the HTTP status (200, 404...), or a
+ * PDA_NET_E_* error. Then read the answer with pda_http_answer, pda_http_body,
+ * pda_http_header and pda_http_url, and free it with pda_http_close (which also cancels
+ * a request still running). Addresses are http:// or https://, with a port if needed;
+ * https:// certificates must be from a trusted authority. The system sends its own
+ * User-Agent, Accept: * / *, Accept-Encoding: gzip (and unpacks the answer unless
+ * PDA_HTTP_F_RAW), Content-Length, Connection and Host; the app's headers replace the
+ * first three. Redirects are followed (5 at most) unless PDA_HTTP_F_NO_REDIRECT; the
+ * app's headers go only to the host first asked, and a 303, or a 301/302 after a POST,
+ * becomes a GET without the body. Cookies: each app has its own; those with an expiry
+ * are kept in its data folder (".cookies") between runs; PDA_HTTP_F_NO_COOKIES leaves
+ * them out of one request, pda_http_clear_cookies forgets them all.
+ *
+ * Connections: pda_net_open connects to host:port, with TLS when PDA_NET_F_TLS. Then
+ * PDA_EVT_NET with PDA_NET_OPEN (value 0 or a PDA_NET_E_* error), PDA_NET_DATA when
+ * bytes arrive (pda_net_read them; it comes again only after a read has taken them all),
+ * PDA_NET_SENT when a short pda_net_write may go on, and PDA_NET_CLOSED (value 0 or an
+ * error) once the far end has closed; read what is left, then pda_net_close.
+ * PDA_NET_F_TOFU (with TLS; Gemini and other services that sign their own certificates):
+ * a certificate not from a trusted authority is accepted the first time and remembered
+ * for host:port; a different one later fails with PDA_NET_E_CERT_CHANGED until
+ * pda_net_forget_cert(host, port) (ask the user first: it can mean someone is in the
+ * way). */
+#define PDA_NET_MAX           4
+#define PDA_URL_MAX           1024 /* addresses, with the terminating 0 */
+#define PDA_HTTP_BODY_DEFAULT (256 * 1024)
+#define PDA_HTTP_BODY_MAX     (1024 * 1024)
+#define PDA_HTTP_SEND_MAX     (256 * 1024) /* a request's body */
+#define PDA_HTTP_HEADERS_MAX  2048         /* a request's extra headers */
+
+enum { /* PDA_EVT_NET's key */
+       PDA_NET_DONE = 1,   /* a request finished */
+       PDA_NET_OPEN = 2,   /* a connection is open (or failed) */
+       PDA_NET_DATA = 3,   /* bytes arrived on it */
+       PDA_NET_SENT = 4,   /* there is room to write again */
+       PDA_NET_CLOSED = 5, /* the far end closed it, or it broke */
+};
+enum { /* PDA_EVT_NET's value when something failed */
+       PDA_NET_E_OFFLINE = -100,   /* Wi-Fi is off or not connected */
+       PDA_NET_E_DNS = -101,       /* the host name was not found */
+       PDA_NET_E_CONNECT = -102,   /* refused or unreachable */
+       PDA_NET_E_TIMEOUT = -103,   /* no answer for 30 seconds */
+       PDA_NET_E_TLS = -104,       /* the secure connection failed */
+       PDA_NET_E_CERT = -105,      /* the certificate is not from a trusted authority */
+       PDA_NET_E_CERT_NAME = -106, /* ... is for another name */
+       PDA_NET_E_CERT_DATE = -107, /* ... has expired or is not valid yet (or the clock is
+                                      wrong) */
+       PDA_NET_E_CERT_CHANGED = -108, /* PDA_NET_F_TOFU: not the certificate seen before */
+       PDA_NET_E_CLOSED = -109,       /* the connection broke */
+       PDA_NET_E_PROTOCOL = -110,     /* not an HTTP answer, or a damaged gzip body */
+       PDA_NET_E_TOO_BIG = -111,      /* the body is over max_bytes */
+       PDA_NET_E_REDIRECTS = -112,    /* more than 5 redirects */
+       PDA_NET_E_NOMEM = -113,        /* no memory left for the answer */
+};
+enum { /* pda_http_request_t.flags */
+       PDA_HTTP_F_NO_REDIRECT = 0x1, /* a 3xx is the answer (Location in its headers) */
+       PDA_HTTP_F_NO_COOKIES = 0x2,  /* cookies neither sent nor kept */
+       PDA_HTTP_F_RAW = 0x4,         /* a gzip body is left as it came */
+};
+enum { /* pda_net_open's flags */
+       PDA_NET_F_TLS = 0x1,
+       PDA_NET_F_TOFU = 0x2,
+};
+
+typedef struct {
+    const char *url;     /* http:// or https:// */
+    const char *method;  /* NULL: "GET"; "POST", "PUT", "PATCH", "DELETE", "HEAD"... */
+    const char *headers; /* NULL, or "Name: value" lines, '\n' (or "\r\n") between; no
+                            Host, Content-Length, Connection or Transfer-Encoding */
+    const void *body;    /* sent with Content-Length (copied; up to PDA_HTTP_SEND_MAX) */
+    int32_t body_len;
+    int32_t max_bytes; /* the largest body taken: 0 = PDA_HTTP_BODY_DEFAULT; at most
+                          PDA_HTTP_BODY_MAX */
+    uint32_t flags;    /* PDA_HTTP_F_* */
+} pda_http_request_t;
+
+typedef struct {
+    int16_t status;    /* 200, 404...; 0 if it failed */
+    int16_t error;     /* 0 or a PDA_NET_E_* */
+    int32_t length;    /* the body's bytes (after unpacking) */
+    char type[64];     /* Content-Type, "" if none */
+} pda_http_answer_t;
+
+/* The id (>= 1), or PDA_E_INVAL (a bad address, method or header), PDA_E_LIMIT,
+ * PDA_E_NOMEM, PDA_E_DENIED. */
+int pda_http_request(const pda_http_request_t *req);
+/* 0 and out filled once PDA_NET_DONE has come; PDA_E_BUSY before; PDA_E_INVAL for an id
+ * that is not a request. */
+int pda_http_answer(int id, pda_http_answer_t *out);
+/* Copies body bytes from `offset` into buf; returns how many (0 past the end). */
+int pda_http_body(int id, int32_t offset, void *buf, int cap);
+/* A header of the answer (name in any case; several of one name joined with ", ") into
+ * out; its length, or PDA_E_NOENT. */
+int pda_http_header(int id, const char *name, char *out, int cap);
+/* The address the answer came from, after redirects; its length. */
+int pda_http_url(int id, char *out, int cap);
+void pda_http_close(int id);
+void pda_http_clear_cookies(void);
+
+/* The id (>= 1), or PDA_E_INVAL, PDA_E_LIMIT, PDA_E_DENIED. */
+int pda_net_open(const char *host, uint16_t port, uint32_t flags);
+/* How many bytes were taken (fewer when the send buffer is full: wait for PDA_NET_SENT),
+ * or PDA_E_INVAL / PDA_NET_E_CLOSED. */
+int pda_net_write(int id, const void *data, int len);
+/* Bytes that arrived (0: none yet), or PDA_NET_E_CLOSED once closed and empty. */
+int pda_net_read(int id, void *buf, int cap);
+void pda_net_close(int id);
+/* Forgets the certificate kept for host:port (PDA_NET_F_TOFU). 0 or PDA_E_NOENT. */
+int pda_net_forget_cert(const char *host, uint16_t port);
 
 #ifdef __cplusplus
 }

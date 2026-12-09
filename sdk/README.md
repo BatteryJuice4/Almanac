@@ -63,6 +63,10 @@ hello.pda/
   `.` or `-`, each once; labels up to 31 characters. A page with a mistake is not shown
   at all. The whole manifest must stay under 4 KB. Read the values with `pda.setting()`;
   they are kept in your folder as `settings.json`.
+  Add `"net": true` (revision 29) if the app uses the network (`pda.fetch`,
+  `pda.connect`): without it those calls answer `"denied"`. With it, the user is asked
+  the first time ("Let ... use the network?"), and can change the answer later in the
+  launcher (hold the icon ▸ Info).
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
   launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
@@ -96,6 +100,8 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
 | `timer()` | The timer set with `pda.timer(ms)` ran out. |
+| `fetched(id, answer)` | Revision 29: the request `pda.fetch` returned `id` for has finished. `answer` is `{status, body, type, url, headers, error}`: the HTTP status (0 if it failed), the body as a string (unpacked if it came gzipped), the Content-Type, the address it came from after redirects, the headers (names in lower case, repeated ones joined with `", "`), and on failure `error`: `"offline"`, `"dns"`, `"connect"`, `"timeout"`, `"tls"`, `"cert"`, `"cert_name"`, `"cert_date"`, `"closed"`, `"protocol"`, `"too_big"`, `"redirects"` or `"nomem"`. |
+| `net(id, what, error)` | Revision 29: news of a connection from `pda.connect`: `what` is `"open"` (connected, or failed if `error` is set), `"data"` (bytes arrived: take them with `pda.receive`; the next `"data"` comes only after a receive found nothing more), `"sent"` (room to send again after a short `pda.send`) or `"closed"`. `error` as for `fetched`, plus `"cert_changed"`. |
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 
 The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
@@ -654,6 +660,12 @@ The package folder itself is read-only, and only through `require`.
 | `pda.module_data()` | Revision 7: the module-specific bytes of its ID EEPROM (186, laid out by the module's maker) as a string, or nil. |
 | `pda.i2c(addr, tx, [nrx])` | Revision 7: one transaction with a chip on the module: writes the string `tx` (may be `""`), then reads `nrx` bytes (0–256); returns them as a string (`""` when `nrx` is 0), or nil and `"no module"`, `"no answer"` or `"invalid"` (the device's own addresses 0x34, 0x48, 0x50, 0x51). |
 | `pda.uart_open([baud])`, `pda.uart_write(s)`, `pda.uart_read([max])` | Revision 7: the module's serial port. `uart_open` sets the speed (default: the module's own; it goes back when the app stops); `uart_write` returns the bytes taken; `uart_read` what arrived (`""` for nothing, up to `max`, 1024 by default). nil and `"busy"` for modules the system drives itself (Meshtastic, GPS, keyboard sled, fingerprint reader). A module powered only while its own app runs is powered by the first call until the app stops. Example: `sdk/examples/meter.pda` (the Maker module, `docs/maker.md`). |
+| `pda.fetch(url \| {...})` | Revision 29: starts a web request and returns its id, or nil and why (`"denied"`, `"limit"`, `"invalid"`, `"nomem"`); the answer comes to `fetched(id, answer)`. A table may give `url`, `method` (default `"GET"`), `headers` (a table of names and values, or `"Name: value"` lines), `body` (a string, up to 256 KB), `max` (the largest body taken, default 256 KB, at most 1 MB; your Lua memory must hold it too), `redirects = false`, `cookies = false`, `raw = true` (a gzip body left packed). Addresses are `http://` or `https://`; https certificates must come from a trusted authority. Up to 4 requests and connections at once. Cookies are kept per app (lasting ones in your data folder as `.cookies`). Needs `"net": true` in the manifest. Example: `sdk/examples/fetch.pda`. |
+| `pda.cancel(id)` | Revision 29: stops a request (no `fetched` comes) or closes a connection. |
+| `pda.clear_cookies()` | Revision 29: forgets the app's cookies. |
+| `pda.connect(host, port, [{tls=, tofu=}])` | Revision 29: opens a connection; returns its id, or nil and why. News comes to `net(id, what, error)`. `tls = true` for TLS with a trusted certificate; `tofu = true` (TLS too) for services that sign their own, such as Gemini: the first certificate seen for `host:port` is kept, and a different one later fails with `"cert_changed"`. |
+| `pda.send(id, s)`, `pda.receive(id, [max])`, `pda.disconnect(id)` | Revision 29: `send` returns the bytes taken (fewer when the buffer is full: wait for `"sent"`); `receive` what arrived (`""` for nothing yet, up to `max`, 64 KB by default), or nil and `"closed"` once closed and empty; `disconnect` closes it. |
+| `pda.forget_cert(host, port)` | Revision 29: forgets the certificate kept for `host:port` (after asking the user: a changed certificate can mean someone is in the way). True if one was kept. |
 | `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
 ## The sandbox
@@ -784,6 +796,15 @@ value 0).
 Revision 27 adds two-sided screens: `PDA_CTL_SPLIT` (value = the side shown, 2 when side
 by side; Back sends value 0; styles `PDA_STYLE_SPLIT_ONE` and `PDA_STYLE_SPLIT_BOTH`),
 `pda_ctl_set_side()` and `pda_ctl_get_side()`.
+Revision 29 adds the network: `pda_http_request(&req)` (a `pda_http_request_t`: url,
+method, headers, body, max_bytes, `PDA_HTTP_F_*` flags) returns an id; `PDA_EVT_NET`
+with `key` `PDA_NET_DONE` and `value` the status (or a `PDA_NET_E_*` error) follows; then
+`pda_http_answer`, `pda_http_body`, `pda_http_header`, `pda_http_url`, and
+`pda_http_close` to free it. Connections: `pda_net_open(host, port, PDA_NET_F_TLS |
+PDA_NET_F_TOFU)`, `pda_net_write`, `pda_net_read`, `pda_net_close`, with `PDA_EVT_NET`
+keys `PDA_NET_OPEN`, `_DATA`, `_SENT`, `_CLOSED`; `pda_net_forget_cert`,
+`pda_http_clear_cookies`, and the error `PDA_E_DENIED` (no `"net": true`, or the user
+said no).
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

@@ -301,3 +301,11 @@ ABI(PDA_API_REVISION >= 27 && PDA_CTL_SPLIT == 29);
 ABI(PDA_STYLE_SPLIT_ONE == UI_S_SPLIT_ONE && PDA_STYLE_SPLIT_BOTH == UI_S_SPLIT_BOTH);
 /* Revision 28: keyboard focus. */
 ABI(PDA_API_REVISION >= 28);
+/* Revision 29: the network. */
+ABI(PDA_API_REVISION >= 29 && PDA_EVT_NET == 15 && PDA_E_DENIED == -11 && PDA_NET_MAX == 4);
+ABI(PDA_NET_DONE == 1 && PDA_NET_CLOSED == 5 && PDA_NET_E_OFFLINE == -100 &&
+    PDA_NET_E_NOMEM == -113);
+ABI(PDA_HTTP_F_RAW == 4 && PDA_NET_F_TLS == 1 && PDA_NET_F_TOFU == 2);
+ABI(sizeof(pda_http_answer_t) == 72);
+ABI(offsetof(pda_http_request_t, body_len) == 4 * sizeof(void *) &&
+    sizeof(pda_http_request_t) == 4 * sizeof(void *) + 12 + (sizeof(void *) == 8 ? 4 : 0));

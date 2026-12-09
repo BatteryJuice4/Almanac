@@ -81,11 +81,11 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
     ${CMAKE_CURRENT_SOURCE_DIR}/nfc_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/irda_fake.c
     ${CMAKE_CURRENT_SOURCE_DIR}/mail_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/net_sim.c
     ${CMAKE_CURRENT_SOURCE_DIR}/telnet_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/ssh_sim.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/weather_fake.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/weather_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/web_fake.c)
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)

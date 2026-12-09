@@ -158,6 +158,10 @@ of earlier input.
 | `fprint finger N\|smudge\|none` | Put finger N (any number) on the simulated fingerprint reader, a finger too messy to read, or lift it (`sim/fprint_fake.c`, `docs/fingerprint.md`) |
 | `fprint stored SLOT N` / `fprint slot SLOT is N\|empty` | Put finger N's print in the reader's library; fail unless a slot holds finger N (or nothing) |
 | `fprint led is MODE [COLOUR]` / `fprint silent on\|off` | Fail unless the reader's ring light is off/on/breathe/flash (in red/blue/purple); make the reader stop answering |
+| `web asked TEXT...` | Fail unless the last request to the fake web servers or Gemini capsule (below) holds TEXT (words joined by one space) |
+| `web requests N` | Fail unless N requests came since `web reset` |
+| `web reset` | Forget the requests seen |
+| `web cert HOST` | `www.test`, `self.test`, `gemini.test` or `plain.test` gets a new certificate (a changed certificate for trust on first use) |
 | `weather cond NAME` / `weather temp C` | The simulator's forecast servers (`sim/weather_fake.c`, `docs/weather.md`: MET Norway, the NWS, OpenWeatherMap, Pirate Weather, always answered in-process): today's condition (`clear partly cloudy fog drizzle rain heavy showers sleet snow thunder wind`) and high in °C; the next days follow a fixed sequence |
 | `weather key owm\|pirate KEY` / `weather down on\|off` / `weather fake on\|off` | The key the fake OpenWeatherMap / Pirate Weather accepts (`simkey` at start); answer 503 to everything; let requests through to the real services (only in a build with real networking) |
 | `weather alert on\|off` | A weather alert at the place: a winter storm warning from the fake NWS and Pirate Weather (US places), a yellow snow warning from the fake MetAlerts (Norway); off at start |
@@ -230,3 +234,16 @@ the fake server answers. A real account works from the interactive simulator onc
 simulated Wi-Fi is connected (Settings ▸ Wi-Fi); headless tests always use the fake server.
 
 Battery and charger have no keyboard keys yet; use the script commands `power source` and `power battery`.
+
+## Fake web servers (card apps' network, pda.h revision 29)
+
+Names ending in `.test` (except `bbs.test`, the Telnet BBS) always go to `sim/web_fake.c`,
+with or without real networking. Wi-Fi must be joined first.
+
+| Host | What |
+|---|---|
+| `www.test` | http (80) and https (443, a trusted certificate). `/hello`, `/json`, `/long` (5000 bytes), `/chunked`, `/gzip` (gzipped when asked for), `/echo` (any method: method, length, Content-Type, X-Key and body sent back), `/redirect` (302 to `/hello`), `/away` (301 to `http://plain.test/page`), `/loop` (redirects to itself), `/cookie/set` (a session cookie and a lasting one), `/cookie/show` (the Cookie header received); others 404 |
+| `plain.test` | http only: `/page` |
+| `self.test` | https with a self-signed certificate: refused unless trusted on first use |
+| `gemini.test` | a Gemini capsule (1965, self-signed): `/` (a page with a link), `/next`; others `51` |
+| other `.test` names | not found (`dns`) |

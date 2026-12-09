@@ -611,6 +611,10 @@ static int dispatch(lua_State *L)
         lua_pushinteger(L, e->id);
         n = 1;
         break;
+    case PDA_EVT_NET: /* fetched(id, answer) or net(id, what, error) */
+        lua_pushinteger(L, e->id);
+        n = 1 + lpda_push_net(L, e);
+        break;
     case PDA_EVT_SORT: /* sort(id, column from 1, descending) */
         lua_pushinteger(L, e->id);
         lua_pushinteger(L, e->value + 1);
@@ -684,6 +688,7 @@ bool lua_rt_start_dir(const char *id, const char *title, const char *dir)
     snprintf(s_dir, sizeof(s_dir), "%s", dir);
     s_dead = false;
     pda_rt_begin(id, any_screen);
+    pda_rt_set_package_dir(dir);
     size_t size;
     void *arena = hal_lua_arena(&size);
     if (size < 4096u) {
@@ -757,6 +762,14 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_SORT:
         call("sort", &pe);
+        break;
+    case PDA_EVT_NET:
+        if (pe.key == PDA_NET_DONE) {
+            call("fetched", &pe);
+            pda_http_close(pe.id); /* Lua has it all now */
+        } else {
+            call("net", &pe);
+        }
         break;
     case PDA_EVT_MENU:
         call("menu", &pe);

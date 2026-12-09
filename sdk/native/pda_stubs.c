@@ -625,3 +625,63 @@ int pda_ctl_get_focus(void)
 {
     return pda__api->ctl_get_focus();
 }
+
+int pda_http_request(const pda_http_request_t *req)
+{
+    return pda__api->http_request(req);
+}
+
+int pda_http_answer(int id, pda_http_answer_t *out)
+{
+    return pda__api->http_answer(id, out);
+}
+
+int pda_http_body(int id, int32_t offset, void *buf, int cap)
+{
+    return pda__api->http_body(id, offset, buf, cap);
+}
+
+int pda_http_header(int id, const char *name, char *out, int cap)
+{
+    return pda__api->http_header(id, name, out, cap);
+}
+
+int pda_http_url(int id, char *out, int cap)
+{
+    return pda__api->http_url(id, out, cap);
+}
+
+void pda_http_close(int id)
+{
+    pda__api->http_close(id);
+}
+
+void pda_http_clear_cookies(void)
+{
+    pda__api->http_clear_cookies();
+}
+
+int pda_net_open(const char *host, uint16_t port, uint32_t flags)
+{
+    return pda__api->net_open(host, port, flags);
+}
+
+int pda_net_write(int id, const void *data, int len)
+{
+    return pda__api->net_write(id, data, len);
+}
+
+int pda_net_read(int id, void *buf, int cap)
+{
+    return pda__api->net_read(id, buf, cap);
+}
+
+void pda_net_close(int id)
+{
+    pda__api->net_close(id);
+}
+
+int pda_net_forget_cert(const char *host, uint16_t port)
+{
+    return pda__api->net_forget_cert(host, port);
+}

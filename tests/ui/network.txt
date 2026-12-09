@@ -1,0 +1,136 @@
+# themes: both
+# The network for card apps (pda.h revision 29), through the Fetch SDK example
+# (sdk/examples/fetch.pda) and the simulator's fake web servers and Gemini capsule
+# (sim/web_fake.c): asking the user first, GET, gzip, POST, cookies kept between runs,
+# redirects to http://, refused certificates, Gemini trusted on first use and a changed
+# certificate, Wi-Fi off, and blocking the app from the launcher's Info.
+settime 2026-12-09T09:00
+copydir sdk/examples/fetch.pda /sd/PDA/apps/fetch.pda
+usb connect
+usb eject
+wifi join HomeNet secret123
+wait 100
+app fetch
+wait 100
+check net_start_$THEME
+tap 200 24                      # the address, after its text
+type www.test/hello
+tap 218 24                      # Go: the first time, the user is asked
+wait 50
+check net_ask_$THEME
+tap 30 220                      # Allow
+wait 100
+filehas /flash/netperm.txt fetch 1
+check net_hello_$THEME
+web asked GET /hello HTTP/1.1
+web asked User-Agent: Almanac
+web asked Accept-Encoding: gzip
+
+# A gzipped answer is unpacked; the address field shows where the answer came from.
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\b\b\bgzip
+tap 218 24
+wait 100
+check net_gzip_$THEME
+
+# A form posted, with its own Content-Type.
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\b\becho
+tap 70 230                      # Post
+wait 100
+check net_post_$THEME
+web asked Content-Length: 21
+
+# Cookies: kept, sent back, and the lasting one saved when the app stops.
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\b\bcookie/set
+tap 218 24
+wait 100
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\bshow
+tap 218 24
+wait 100
+check net_cookies_$THEME
+web asked Cookie: session=abc123; keep=yes
+key home
+wait 100
+filehas /sd/PDA/appdata/fetch/.cookies keep
+app fetch
+wait 100
+wait 600                        # not a double tap
+tap 200 24
+type www.test/cookie/show
+tap 218 24
+wait 100
+web asked Cookie: keep=yes
+web asked Host: www.test
+
+# Redirected to a plain http:// page on another host.
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\b\b\b\b\b\b\b\b\baway
+tap 218 24
+wait 100
+check net_redirect_$THEME
+web asked GET /page HTTP/1.1
+
+# A self-signed certificate is refused for https://.
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\bhttps://self.test/
+tap 218 24
+wait 100
+check net_cert_$THEME
+
+# Gemini over a connection, the capsule's certificate trusted on first use; a link.
+wait 600                        # not a double tap
+tap 200 24
+type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\bgemini://gemini.test/
+tap 218 24
+wait 100
+check net_gemini_$THEME
+filehas /flash/tofu.txt gemini.test:1965
+tap 60 86                       # "The next page"
+wait 100
+check net_gemini_next_$THEME
+web cert gemini.test            # the capsule's certificate changes
+tap 26 230                      # Back
+wait 100
+check net_changed_$THEME
+
+# Wi-Fi off.
+wifi away
+wait 50
+tap 218 24
+wait 100
+check net_offline_$THEME
+wifi near
+wait 100
+
+# Blocked from the launcher's Info: the app is refused at once.
+web reset
+key home
+wait 50
+down 200 114                    # hold Fetch
+wait 600
+up 200 114
+check net_menu_$THEME
+tap 180 132                     # Info
+wait 50
+check net_info_$THEME
+tap 100 220                     # Block Network
+wait 50
+filehas /flash/netperm.txt fetch 0
+app fetch
+wait 100
+wait 600
+tap 200 24
+type www.test/hello
+tap 218 24
+wait 100
+check net_denied_$THEME
+web requests 0

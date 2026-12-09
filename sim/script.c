@@ -30,6 +30,7 @@
 #include "irda_fake.h"
 #include "mail_fake.h"
 #include "weather_fake.h"
+#include "web_fake.h"
 #include "nfc_fake.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
@@ -1544,6 +1545,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         char err[256];
         if (mail_fake_command(argc - 1, argv + 1, err, (int)sizeof(err)) < 0) {
             fail("%s", err);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "web") == 0 && argc >= 2) {
+        const char *why = "";
+        if (!web_fake_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
         }
         return SCRIPT_CONTINUE;
     }

@@ -18,6 +18,7 @@
 #include "mail_fake.h"
 #include "telnet_fake.h"
 #include "weather_fake.h"
+#include "web_fake.h"
 #include "os/evt.h"
 
 #ifdef PDA_SIM_REAL_NET
@@ -40,6 +41,10 @@ typedef struct {
     bool used, fake;
     bool telnet; /* with fake: the Telnet server (telnet_fake.c), not the mail one */
     bool weather; /* with fake: a forecast server (weather_fake.c) */
+    bool web;     /* with fake: a web server or Gemini capsule (web_fake.c) */
+    bool tls_any; /* HAL_NET_TLS_ANY */
+    uint8_t cert[32]; /* hal_net_cert */
+    bool cert_have, cert_trusted;
     int handle; /* slot + HAL_NET_MAX * a generation count: stale events are told apart */
     bool ended; /* closed by the far end or an error */
     int end_err;
@@ -156,6 +161,8 @@ static int tls_handshake(conn_t *c)
     if (!c->ssl)
         return HAL_NET_E_MEM;
     SSL_set_tlsext_host_name(c->ssl, c->host);
+    if (c->tls_any)
+        SSL_set_verify(c->ssl, SSL_VERIFY_NONE, NULL); /* checked by its hash instead */
 #if OPENSSL_VERSION_MAJOR >= 4
     int named = SSL_set1_dnsname(c->ssl, c->host); /* the certificate must name the host */
 #else
@@ -177,6 +184,17 @@ static int tls_handshake(conn_t *c)
         c->ssl = NULL;
         return e;
     }
+#if OPENSSL_VERSION_MAJOR >= 3
+    X509 *peer = SSL_get1_peer_certificate(c->ssl);
+#else
+    X509 *peer = SSL_get_peer_certificate(c->ssl);
+#endif
+    unsigned dn = 0;
+    if (peer && X509_digest(peer, EVP_sha256(), c->cert, &dn) == 1 && dn == 32) {
+        c->cert_have = true;
+        c->cert_trusted = SSL_get_verify_result(c->ssl) == X509_V_OK;
+    }
+    X509_free(peer);
     return HAL_NET_OK;
 }
 
@@ -401,7 +419,17 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
     c->rx_len = 0;
     pthread_mutex_unlock(&s_mu);
 
-    c->telnet = c->weather = false;
+    c->telnet = c->weather = c->web = false;
+    c->tls_any = (flags & HAL_NET_TLS_ANY) != 0;
+    if (web_fake_match(host, port)) {
+        c->fake = c->web = true;
+        int rc = web_fake_connect(h, host, port, flags, c->cert, &c->cert_trusted);
+        c->cert_have = rc == HAL_NET_OK && (flags & HAL_NET_TLS);
+        if (rc != HAL_NET_OK)
+            c->ended = true;
+        post(h, HAL_NET_EV_OPEN, rc);
+        return h;
+    }
     if (weather_fake_match(host, port)) {
         c->fake = c->weather = true;
         int rc = weather_fake_connect(h, host);
@@ -479,7 +507,9 @@ int hal_net_write(int h, const void *data, int len)
     if (len <= 0)
         return 0;
     if (c->fake) {
-        if (c->weather)
+        if (c->web)
+            web_fake_recv(h, data, len);
+        else if (c->weather)
             weather_fake_recv(h, data, len);
         else if (c->telnet)
             telnet_fake_recv(h, data, len);
@@ -537,7 +567,9 @@ void hal_net_close(int h)
     if (!c)
         return;
     if (c->fake) {
-        if (c->weather)
+        if (c->web)
+            web_fake_disconnect(h);
+        else if (c->weather)
             weather_fake_disconnect(h);
         else if (c->telnet)
             telnet_fake_disconnect(h);
@@ -555,9 +587,23 @@ void hal_net_close(int h)
     pthread_mutex_unlock(&s_mu);
 }
 
+int hal_net_cert(int h, uint8_t hash[32], bool *trusted)
+{
+    pthread_mutex_lock(&s_mu);
+    conn_t *c = conn(h);
+    int r = !c ? HAL_NET_E_CLOSED : !c->cert_have ? HAL_NET_E_TLS : HAL_NET_OK;
+    if (r == HAL_NET_OK) {
+        memcpy(hash, c->cert, 32);
+        *trusted = c->cert_trusted;
+    }
+    pthread_mutex_unlock(&s_mu);
+    return r;
+}
+
 void net_sim_reset(void)
 {
     weather_fake_reset();
+    web_fake_reset();
     for (int i = 0; i < HAL_NET_MAX; i++)
         if (s_conn[i].used)
             hal_net_close(s_conn[i].handle);

@@ -12,6 +12,7 @@
 - [Drawing](drawing.md)
 - [Files and data](files.md)
 - [Expansion modules](modules.md)
+- [The network](network.md)
 - [Design guidelines](design.md)
 - [Packaging and installing](packaging.md)
 - [Testing your app](testing.md)

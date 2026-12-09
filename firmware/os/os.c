@@ -12,6 +12,7 @@
 
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/appnet.h"
 #include "os/bgwake.h"
 #include "os/notify.h"
 #include "os/powerlog.h"
@@ -186,6 +187,10 @@ static int32_t next_timeout(void)
     int32_t m = mail_wait_ms();
     if (m >= 0 && (t < 0 || m < t)) {
         t = m;
+    }
+    int32_t an = appnet_wait_ms(); /* card apps' requests */
+    if (an >= 0 && (t < 0 || an < t)) {
+        t = an;
     }
     int32_t mw = macro_wait_ms();
     if (mw >= 0 && (t < 0 || mw < t)) {
@@ -604,7 +609,7 @@ bool os_sys_handle(const evt_t *e)
     case EVT_MAIL:
         /* Mail's connections and the background weather check's; Mail's news only for
          * the Mail app */
-        return mail_handle(e) || wxwatch_handle(e);
+        return mail_handle(e) || wxwatch_handle(e) || appnet_handle(e);
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
@@ -717,6 +722,7 @@ static void run_app(const os_app_t *app)
         fprint_tick();
         cell_tick();
         wxwatch_tick();
+        appnet_tick();
         powerlog_tick();
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */

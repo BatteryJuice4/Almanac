@@ -41,6 +41,7 @@ typedef struct {
     /* "categories": the launcher categories it belongs in, best first, '\n' between */
     char categories[PDA_CATS_MAX * (PDA_CAT_NAME_MAX + 1)];
     bool has_settings; /* "settings": a page in Settings > Apps (os/appset.h) */
+    bool net;          /* "net": true (revision 29): it may ask to use the network */
 } pkg_info_t;
 
 typedef struct {

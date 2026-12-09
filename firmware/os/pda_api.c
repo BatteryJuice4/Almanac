@@ -4,6 +4,7 @@
  * One app runs at a time, so its controls, menus and title live in static storage here,
  * reset by pda_rt_begin(). Nothing is allocated.
  */
+#include "os/appnet.h"
 #include "os/pda_rt.h"
 
 #include <math.h>
@@ -150,6 +151,7 @@ static void *mem_grow(size_t n)
 }
 
 static char s_id[PKG_ID_MAX + 1]; /* the running app's id (settings pages) */
+static char s_pkg_dir[HAL_FS_PATH_MAX]; /* its package (pda_rt_set_package_dir) */
 static bool s_gps;         /* this app asked for the location */
 static bool s_module_hold; /* this app talks to the module (pda_module_*) */
 static bool s_module_baud; /* ... and changed its UART speed */
@@ -164,11 +166,22 @@ void pda_rt_begin(const char *id, bool any_screen)
     s_timer = false;
     snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
     snprintf(s_id, sizeof(s_id), "%s", id);
+    s_pkg_dir[0] = '\0';
 }
 
 const char *pda_rt_id(void)
 {
     return s_id;
+}
+
+void pda_rt_set_package_dir(const char *dir)
+{
+    snprintf(s_pkg_dir, sizeof(s_pkg_dir), "%s", dir ? dir : "");
+}
+
+const char *pda_rt_package_dir(void)
+{
+    return s_pkg_dir;
 }
 
 void pda_rt_end(void)
@@ -192,6 +205,8 @@ void pda_rt_end(void)
         s_module_hold = false;
         exp_app_hold(false);
     }
+    /* Its requests and connections closed, its cookies saved. */
+    appnet_app_stopped();
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;
@@ -2180,6 +2195,15 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->x = e->ctl.col;
         return true;
     }
+    case EVT_APPNET:
+        if (!appnet_live(e->ctl.id)) {
+            return false; /* a closed one's, or a stopped app's */
+        }
+        out->type = PDA_EVT_NET;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        out->key = (uint16_t)e->ctl.col;
+        return true;
     case EVT_TBL_SORT:
         out->type = PDA_EVT_SORT;
         out->id = e->ctl.id;

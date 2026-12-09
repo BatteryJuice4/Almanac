@@ -5,6 +5,7 @@
 #include <stdbool.h>
 
 #include "lua.h"
+#include "pda.h"
 
 /* Opens the `pda` module (lua_pda.c) and leaves it on the stack. */
 int luaopen_pda(lua_State *L);
@@ -16,6 +17,9 @@ void lpda_push_control_value(lua_State *L, int id, int raw);
 bool lpda_is_table(lua_State *L, int id);
 /* Pushes what else app.control() gets (a table's column, 1-based); returns how many. */
 int lpda_push_control_extra(lua_State *L, int id, int x);
+/* Revision 29: PDA_EVT_NET's arguments after the id: fetched(id, answer) or
+ * net(id, what, error). Returns how many were pushed. */
+int lpda_push_net(lua_State *L, const pda_event_t *e);
 
 /* Runs fn(L) with `arg` as a light userdata: inside the app's running code directly,
  * otherwise protected like an app callback. False if the app stopped. */

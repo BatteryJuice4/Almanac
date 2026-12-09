@@ -10,6 +10,7 @@
 #include "lauxlib.h"
 #include "lua.h"
 #include "lua/lua_rt_internal.h"
+#include "os/appnet.h"
 #include "os/appset.h"
 #include "os/pda_rt.h"
 #include "pda.h"
@@ -968,6 +969,242 @@ static int l_prompt_duration(lua_State *L)
     } else {
         lua_pushnil(L);
     }
+    return 1;
+}
+
+/* ---- Network (revision 29) ---- */
+
+static const char *net_error_name(int e)
+{
+    static const char *const names[] = {
+        "offline",   "dns",          "connect", "timeout",  "tls",     "cert",      "cert_name",
+        "cert_date", "cert_changed", "closed",  "protocol", "too_big", "redirects", "nomem"};
+    int i = PDA_NET_E_OFFLINE - e;
+    if (i >= 0 && i < (int)(sizeof(names) / sizeof(names[0]))) {
+        return names[i];
+    }
+    switch (e) {
+    case PDA_E_DENIED:
+        return "denied";
+    case PDA_E_LIMIT:
+        return "limit";
+    case PDA_E_NOMEM:
+        return "nomem";
+    default:
+        return "invalid";
+    }
+}
+
+/* nil and the error's name, for a failed call. */
+static int net_fail(lua_State *L, int e)
+{
+    lua_pushnil(L);
+    lua_pushstring(L, net_error_name(e));
+    return 2;
+}
+
+static bool opt_bool(lua_State *L, int t, const char *k, bool def)
+{
+    lua_getfield(L, t, k);
+    bool v = lua_isnil(L, -1) ? def : lua_toboolean(L, -1);
+    lua_pop(L, 1);
+    return v;
+}
+
+/* pda.fetch(url | {url=, method=, headers=, body=, max=, redirects=, cookies=, raw=})
+ * -> id, or nil and why. The answer comes to fetched(id, answer). */
+static int l_fetch(lua_State *L)
+{
+    pda_http_request_t r;
+    memset(&r, 0, sizeof(r));
+    char headers[PDA_HTTP_HEADERS_MAX + 1];
+    if (lua_type(L, 1) == LUA_TSTRING) {
+        r.url = lua_tostring(L, 1);
+    } else {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        lua_getfield(L, 1, "url");
+        r.url = luaL_checkstring(L, -1);
+        lua_getfield(L, 1, "method");
+        r.method = luaL_optstring(L, -1, NULL);
+        size_t blen = 0;
+        lua_getfield(L, 1, "body");
+        r.body = luaL_optlstring(L, -1, NULL, &blen);
+        luaL_argcheck(L, blen <= PDA_HTTP_SEND_MAX, 1, "body too long");
+        r.body_len = (int32_t)blen;
+        lua_getfield(L, 1, "max");
+        lua_Integer max = luaL_optinteger(L, -1, 0);
+        luaL_argcheck(L, max >= 0 && max <= PDA_HTTP_BODY_MAX, 1, "max out of range");
+        r.max_bytes = (int32_t)max;
+        lua_getfield(L, 1, "headers");
+        if (lua_type(L, -1) == LUA_TSTRING) {
+            r.headers = lua_tostring(L, -1);
+        } else if (lua_istable(L, -1)) {
+            int o = 0;
+            lua_pushnil(L);
+            while (lua_next(L, -2)) {
+                luaL_argcheck(L, lua_type(L, -2) == LUA_TSTRING && lua_isstring(L, -1), 1,
+                              "headers: names and values must be strings");
+                int n = snprintf(headers + o, sizeof(headers) - (size_t)o, "%s: %s\n",
+                                 lua_tostring(L, -2), lua_tostring(L, -1));
+                luaL_argcheck(L, n > 0 && o + n < (int)sizeof(headers), 1, "headers too long");
+                o += n;
+                lua_pop(L, 1);
+            }
+            headers[o] = '\0';
+            r.headers = headers;
+        }
+        r.flags = (opt_bool(L, 1, "redirects", true) ? 0 : PDA_HTTP_F_NO_REDIRECT) |
+                  (opt_bool(L, 1, "cookies", true) ? 0 : PDA_HTTP_F_NO_COOKIES) |
+                  (opt_bool(L, 1, "raw", false) ? PDA_HTTP_F_RAW : 0);
+    }
+    lua_rt_watchdog_pause(); /* the first time, the user is asked */
+    int id = pda_http_request(&r);
+    lua_rt_watchdog_resume();
+    if (id < 0) {
+        return net_fail(L, id);
+    }
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+int lpda_push_net(lua_State *L, const pda_event_t *e)
+{
+    if (e->key != PDA_NET_DONE) {
+        static const char *const what[] = {"?", "done", "open", "data", "sent", "closed"};
+        lua_pushstring(L, e->key < 6 ? what[e->key] : "?");
+        if (e->value < 0) {
+            lua_pushstring(L, net_error_name(e->value));
+        } else {
+            lua_pushnil(L);
+        }
+        return 2;
+    }
+    pda_http_answer_t a;
+    lua_createtable(L, 0, 6);
+    if (pda_http_answer(e->id, &a) < 0) {
+        lua_pushstring(L, "closed");
+        lua_setfield(L, -2, "error");
+        return 1;
+    }
+    lua_pushinteger(L, a.status);
+    lua_setfield(L, -2, "status");
+    if (a.error) {
+        lua_pushstring(L, net_error_name(a.error));
+        lua_setfield(L, -2, "error");
+    }
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, (size_t)a.length);
+    luaL_pushresultsize(&b, (size_t)pda_http_body(e->id, 0, p, a.length));
+    lua_setfield(L, -2, "body");
+    lua_pushstring(L, a.type);
+    lua_setfield(L, -2, "type");
+    char url[PDA_URL_MAX];
+    pda_http_url(e->id, url, sizeof(url));
+    lua_pushstring(L, url);
+    lua_setfield(L, -2, "url");
+    lua_newtable(L); /* headers, names in lower case; repeated ones joined with ", " */
+    for (const char *l = appnet_answer_headers(e->id); *l;) {
+        const char *colon = strchr(l, ':'), *end = strchr(l, '\n');
+        if (!colon || !end || colon > end) {
+            break;
+        }
+        char name[64];
+        int nn = (int)(colon - l) < 63 ? (int)(colon - l) : 63;
+        for (int i = 0; i < nn; i++) {
+            name[i] = (char)(l[i] >= 'A' && l[i] <= 'Z' ? l[i] + 32 : l[i]);
+        }
+        name[nn] = '\0';
+        const char *v = colon + (colon[1] == ' ' ? 2 : 1);
+        lua_getfield(L, -1, name);
+        if (lua_isstring(L, -1)) {
+            lua_pushstring(L, ", ");
+            lua_pushlstring(L, v, (size_t)(end - v));
+            lua_concat(L, 3);
+        } else {
+            lua_pop(L, 1);
+            lua_pushlstring(L, v, (size_t)(end - v));
+        }
+        lua_setfield(L, -2, name);
+        l = end + 1;
+    }
+    lua_setfield(L, -2, "headers");
+    return 1;
+}
+
+/* pda.cancel(id): a request or connection, stopped and forgotten. */
+static int l_cancel(lua_State *L)
+{
+    int id = (int)luaL_checkinteger(L, 1);
+    pda_http_close(id);
+    pda_net_close(id);
+    return 0;
+}
+
+static int l_clear_cookies(lua_State *L)
+{
+    pda_http_clear_cookies();
+    return 0;
+}
+
+/* pda.connect(host, port, {tls=, tofu=}) -> id, or nil and why. News comes to
+ * net(id, what, error). */
+static int l_connect(lua_State *L)
+{
+    const char *host = luaL_checkstring(L, 1);
+    lua_Integer port = luaL_checkinteger(L, 2);
+    luaL_argcheck(L, port >= 1 && port <= 65535, 2, "port out of range");
+    uint32_t flags = 0;
+    if (lua_istable(L, 3)) {
+        bool tofu = opt_bool(L, 3, "tofu", false);
+        flags = (opt_bool(L, 3, "tls", tofu) ? PDA_NET_F_TLS : 0) | (tofu ? PDA_NET_F_TOFU : 0);
+    }
+    lua_rt_watchdog_pause();
+    int id = pda_net_open(host, (uint16_t)port, flags);
+    lua_rt_watchdog_resume();
+    if (id < 0) {
+        return net_fail(L, id);
+    }
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+/* pda.send(id, text) -> bytes taken, or nil and why */
+static int l_send(lua_State *L)
+{
+    int id = (int)luaL_checkinteger(L, 1);
+    size_t n;
+    const char *s = luaL_checklstring(L, 2, &n);
+    int r = pda_net_write(id, s, n > 0x7FFFFFFF ? 0x7FFFFFFF : (int)n);
+    if (r < 0) {
+        return net_fail(L, r);
+    }
+    lua_pushinteger(L, r);
+    return 1;
+}
+
+/* pda.receive(id[, max]) -> what arrived ("" if nothing yet), or nil and "closed" */
+static int l_receive(lua_State *L)
+{
+    int id = (int)luaL_checkinteger(L, 1);
+    lua_Integer max = luaL_optinteger(L, 2, 65536);
+    luaL_argcheck(L, max >= 1 && max <= 1048576, 2, "max out of range");
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, (size_t)max);
+    int n = pda_net_read(id, p, (int)max);
+    if (n < 0) {
+        luaL_pushresultsize(&b, 0);
+        return net_fail(L, n);
+    }
+    luaL_pushresultsize(&b, (size_t)n);
+    return 1;
+}
+
+static int l_forget_cert(lua_State *L)
+{
+    const char *host = luaL_checkstring(L, 1);
+    lua_Integer port = luaL_checkinteger(L, 2);
+    luaL_argcheck(L, port >= 1 && port <= 65535, 2, "port out of range");
+    lua_pushboolean(L, pda_net_forget_cert(host, (uint16_t)port) == 0);
     return 1;
 }
 
@@ -2801,8 +3038,16 @@ int luaopen_pda(lua_State *L)
         {"set", l_set},
         {"items", l_items},
         {"checked", l_checked},
+        {"fetch", l_fetch}, /* revision 29 */
+        {"cancel", l_cancel},
+        {"clear_cookies", l_clear_cookies},
+        {"connect", l_connect},
+        {"send", l_send},
+        {"receive", l_receive},
+        {"disconnect", l_cancel},
+        {"forget_cert", l_forget_cert},
         {"get_focus", l_get_focus}, /* revision 28 */
-        {"split", l_split}, /* revision 27 */
+        {"split", l_split},         /* revision 27 */
         {"side_size", l_side_size},
         {"duration", l_duration}, /* revision 26 */
         {"countdown", l_countdown},

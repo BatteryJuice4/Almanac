@@ -58,6 +58,7 @@ static void native_start(void)
     pda_rt_begin(p->info.id, p->info.any_screen);
     char dir[HAL_FS_PATH_MAX], err[120] = "";
     pkg_dir(p->info.id, dir, sizeof(dir));
+    pda_rt_set_package_dir(dir);
     LOG_I(TAG, "starting %s (%s)", p->info.id, p->info.native);
     const pda_app_t *app = hal_native_open(dir, p->info.native, &pda_api_table, err, sizeof(err));
     if (!app) {

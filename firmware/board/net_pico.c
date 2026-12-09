@@ -40,6 +40,7 @@
 #include "hardware/psram.h"
 #include "lwip/dns.h"
 #include "lwip/tcp.h"
+#include "mbedtls/sha256.h"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/error.h"
@@ -77,6 +78,8 @@ typedef struct {
     int state;
     int handle;
     bool closing; /* hal_net_close() called; the task frees it */
+    uint8_t cert_hash[32]; /* the server certificate's SHA-256 (hal_net_cert) */
+    bool cert_have, cert_bad;
     char host[HAL_NET_HOST_MAX + 1];
     uint16_t port;
     unsigned flags;
@@ -511,6 +514,20 @@ static void start_connect(conn_t *c)
     c->deadline = now_ms() + CONNECT_MS;
 }
 
+/* Each certificate of the chain, the server's last (depth 0): its hash is kept, and with
+ * HAL_NET_TLS_ANY a failed check is only noted (hal_net_cert) instead of ending it. */
+static int verify_cb(void *ctx, mbedtls_x509_crt *crt, int depth, uint32_t *flags)
+{
+    conn_t *c = ctx;
+    if (depth == 0 && mbedtls_sha256(crt->raw.p, crt->raw.len, c->cert_hash, 0) == 0)
+        c->cert_have = true;
+    if (*flags)
+        c->cert_bad = true;
+    if (c->flags & HAL_NET_TLS_ANY)
+        *flags = 0;
+    return 0;
+}
+
 static void begin_tls(conn_t *c, bool from_start)
 {
     c->tls_from_start = from_start;
@@ -531,6 +548,8 @@ static void begin_tls(conn_t *c, bool from_start)
         return;
     }
     mbedtls_ssl_set_bio(&c->ssl, c, bio_send, bio_recv, NULL);
+    c->cert_have = c->cert_bad = false;
+    mbedtls_ssl_set_verify(&c->ssl, verify_cb, c);
     c->deadline = now_ms() + HANDSHAKE_MS;
 }
 
@@ -857,6 +876,19 @@ int hal_net_write(int h, const void *data, int len)
     if (rc > 0)
         wake();
     return rc;
+}
+
+int hal_net_cert(int h, uint8_t hash[32], bool *trusted)
+{
+    lock();
+    conn_t *c = find(h);
+    int r = !c ? HAL_NET_E_CLOSED : !c->tls_ready || !c->cert_have ? HAL_NET_E_TLS : HAL_NET_OK;
+    if (r == HAL_NET_OK) {
+        memcpy(hash, c->cert_hash, 32);
+        *trusted = !c->cert_bad;
+    }
+    unlock();
+    return r;
 }
 
 int hal_net_read(int h, void *buf, int cap)

@@ -2706,3 +2706,37 @@ Beam... (card apps only, before Delete...), and `bt receive app ID VERSION FOLDE
 simulator's scripts. Data never travels; hidden files are not sent. Tests:
 `tests/unit/test_beam.c` (the header, the body's rules, a pack/unpack round trip),
 `tests/ui/beamapp.txt`; `launcherhold.txt`'s card-app menu gained the item.
+
+## 2026-12-09 — The network API for card apps (pda.h revision 29)
+
+Planned in item 10 (HTTPS GET/POST, headers, redirects, a size limit, gzip, per-app
+cookies, `"net": true`). The user chose, from the proposals:
+
+- **Calls start and an event follows** (not blocking with a dialog): `pda_http_request`
+  returns an id at once, `PDA_EVT_NET` with `PDA_NET_DONE` brings the answer; Lua
+  `pda.fetch` and the `fetched(id, answer)` callback. Up to 4 at once per app.
+- **A connections API too**, for Gemini (the text browser) and later protocols:
+  `pda_net_open/write/read/close`, Lua `pda.connect/send/receive/disconnect` and the
+  `net(id, what, error)` callback. The OS still checks certificates; for services that
+  sign their own (Gemini) `PDA_NET_F_TOFU` trusts the first one per host:port and refuses
+  a different one (`PDA_NET_E_CERT_CHANGED`) until the app calls `pda_net_forget_cert`
+  after asking the user. A certificate from a trusted authority always passes and
+  replaces the kept one.
+- **Manifest and a question:** `"net": true` is required, and the first use asks "Let
+  ... use the network?"; the answer is kept in `/flash/netperm.txt`, changed from the
+  launcher's Info (Allow / Block Network), forgotten when the app is deleted.
+- **http:// as well as https://** (old and text-friendly sites); https must still have a
+  trusted certificate.
+
+Choices made while building it: answers up to 256 KB by default, 1 MB at most; request
+bodies up to 256 KB; 5 redirects; the app's headers only to the host first asked (a
+redirect elsewhere drops them, so an Authorization never leaks); a 303, or a 301/302
+after a POST, becomes a GET; cookies per app, the lasting ones kept as `.cookies` in the
+app's data folder; gzip asked for and unpacked unless `PDA_HTTP_F_RAW`; everything on the
+app heap and closed when the app stops; nothing in the background. Static SRAM +1 KB.
+`HAL_NET_TLS_ANY` and `hal_net_cert()` are new in the HAL (board: an mbedTLS verify
+callback, untested on hardware). Design: `docs/network.md`; example
+`sdk/examples/fetch.pda` (web pages, a form, Gemini with links); guide chapter "The
+network"; the simulator's `.test` servers (`sim/web_fake.c`); tests
+`tests/unit/test_cookie.c` (cookies, gzip, header rules), `tests/unit/test_http.c`
+(addresses, redirects, request text, HEAD, a growing body), `tests/ui/network.txt`.

@@ -132,3 +132,8 @@ birds-wide.png          birdswide_chosen_mono
 
 # Revision 28 (sdk/examples/order.pda, tests/ui/order.txt)
 order-list.png          order_list_mono
+
+# The network (sdk/examples/fetch.pda, tests/ui/network.txt)
+net-ask.png             net_ask_mono
+net-hello.png           net_hello_mono
+net-gemini.png          net_gemini_mono

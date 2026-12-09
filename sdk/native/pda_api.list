@@ -123,3 +123,15 @@ pda_prompt_duration
 pda_ctl_set_side
 pda_ctl_get_side
 pda_ctl_get_focus
+pda_http_request
+pda_http_answer
+pda_http_body
+pda_http_header
+pda_http_url
+pda_http_close
+pda_http_clear_cookies
+pda_net_open
+pda_net_write
+pda_net_read
+pda_net_close
+pda_net_forget_cert

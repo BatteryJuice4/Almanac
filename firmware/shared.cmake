@@ -43,6 +43,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/fp_proto.c
     ${PDA_FIRMWARE_DIR}/os/sms_pdu.c
     ${PDA_FIRMWARE_DIR}/os/http.c
+    ${PDA_FIRMWARE_DIR}/os/cookie.c
+    ${PDA_FIRMWARE_DIR}/os/gzip.c
+    ${PDA_FIRMWARE_DIR}/os/appnet.c
     ${PDA_FIRMWARE_DIR}/os/wx.c
     ${PDA_FIRMWARE_DIR}/os/wx_city.c
     ${PDA_FIRMWARE_DIR}/os/weather.c

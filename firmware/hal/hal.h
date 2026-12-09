@@ -418,6 +418,9 @@ enum {
  * closed connection never look like the next one's. */
 #define HAL_NET_HANDLES 256
 #define HAL_NET_TLS  0x1u /* TLS from the start */
+/* With HAL_NET_TLS: any certificate is accepted, and the caller checks it itself with
+ * hal_net_cert() (Gemini's "trust on first use", os/appnet.c; 2026-12-09). */
+#define HAL_NET_TLS_ANY  0x2u
 #define HAL_NET_HOST_MAX 64
 
 /* Starts connecting. Returns a handle (>= 0) or HAL_NET_E_*. */
@@ -432,6 +435,10 @@ int hal_net_write(int h, const void *data, int len);
 int hal_net_read(int h, void *buf, int cap);
 /* Ends the connection (if open) and frees the handle. No more events come for it. */
 void hal_net_close(int h);
+/* After the TLS handshake: the SHA-256 of the server's certificate (its DER) into hash,
+ * and whether it chains to a trusted root, names the host and is in date. 0, or
+ * HAL_NET_E_CLOSED (no such connection) / HAL_NET_E_TLS (no handshake yet). */
+int hal_net_cert(int h, uint8_t hash[32], bool *trusted);
 
 /* ---- Expansion connector --------------------------------------------------------------- */
 

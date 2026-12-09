@@ -17,6 +17,10 @@
 void pda_rt_begin(const char *id, bool any_screen);
 void pda_rt_end(void);
 const char *pda_rt_id(void); /* the running card app's id ("" for none) */
+/* The running app's package folder (its manifest), set by the runtime after
+ * pda_rt_begin(); "" if unknown. */
+void pda_rt_set_package_dir(const char *dir);
+const char *pda_rt_package_dir(void);
 
 /*
  * Offers a system event to the app's form first; returns true and fills `out` if there

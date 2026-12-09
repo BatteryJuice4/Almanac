@@ -596,17 +596,22 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `tests/unit/test_macro.c`, `tests/ui/macros.txt`. **Beaming card apps** from the
    launcher's hold menu (Beam...) done in the simulator 2026-12-09 (user's choices: beam
    kind `app` with a plain file list, beams up to 256 KB in PSRAM, replace after asking
-   with both versions; `os/beam_app.c`, `docs/beam.md`, `tests/ui/beamapp.txt`). Next:
-   the network API for card apps (item 10).
+   with both versions; `os/beam_app.c`, `docs/beam.md`, `tests/ui/beamapp.txt`).
+   **The network API for card apps done in the simulator 2026-12-09 (revision 29;**
+   user's choices: start + event, a TLS connections API for Gemini with trust on first
+   use, `"net": true` plus asking once, http:// allowed): `os/appnet.c`, `os/http.c`'s
+   `http_request`, `os/cookie.c`, `os/gzip.c`, `hal_net_cert`; Lua `pda.fetch`/`connect`;
+   `sdk/examples/fetch.pda`, `docs/network.md`, `sim/web_fake.c`, `tests/ui/network.txt`.
+   Next: the card apps of item 10, the Browser first.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
      sortable table columns, multi-select with batch actions, tree view, path bar, field
      hints; duration picker and countdown, week strip, two-pane layout, keyboard focus
      (Tab/arrows), multi-step undo.
-   - **Network API for card apps** (`pda.h` revision): HTTPS GET/POST, headers,
-     redirects, size limit, gzip (`os/inflate.c`), per-app cookies, `"net": true` in the
-     manifest.
+   - ~~**Network API for card apps**~~ (done 2026-12-09, `pda.h` revision 29): HTTPS
+     GET/POST, headers, redirects, size limit, gzip (`os/inflate.c`), per-app cookies,
+     `"net": true` in the manifest; connections for Gemini.
    - **Card apps** (`../Almanac-Apps`): **Browser** in Rust (text HTML: headings, lists,
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
