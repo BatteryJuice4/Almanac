@@ -571,7 +571,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    picker (`PDA_CTL_DURATION`, `pda_prompt_duration`, `ui_pick_duration`), countdowns and
    stopwatches (`PDA_CTL_COUNTDOWN`, `pda_ctl_set_running`; kept by the clock, redrawn
    each second through the app's timeout) and week strips (`PDA_STYLE_MONTH_WEEK`);
-   `sdk/examples/timers.pda`, `tests/ui/timers.txt`. Next: two-pane layout, keyboard
+   `sdk/examples/timers.pda`, `tests/ui/timers.txt`. The Rust SDK (`tests/timers.pda`,
+   the same pictures) and Studio's designer have it too. Next: two-pane layout, keyboard
    focus, multi-step undo.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
