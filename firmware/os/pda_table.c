@@ -96,4 +96,11 @@ const pda_api_table_t pda_api_table = {
     pda_setting_set_int,
     pda_setting_set_text,
     pda_settings_open,
+    pda_agenda,
+    pda_todos,
+    pda_unread,
+    pda_forecast,
+    pda_power_history,
+    pda_power_source,
+    pda_home_place,
 };

@@ -8,6 +8,9 @@
 #include <stddef.h>
 
 #include "os/exp.h"
+#include "os/powerlog.h"
+#include "os/wx.h"
+#include "hal.h"
 #include "pda.h"
 
 #define ABI(cond) _Static_assert(cond, "pda.h v1 ABI changed: " #cond)
@@ -253,3 +256,22 @@ ABI(PDA_STYLE_SLIDER_ROUND == (UI_S_SLIDER_STARS | UI_S_SLIDER_ROUND) &&
 ABI(PDA_STYLE_TABS_SEGMENT == UI_S_TABS_SEGMENT && PDA_STYLE_TABS_SEGMENT == 3);
 ABI(PDA_STYLE_TABS_BOTTOM == UI_S_TABS_BOTTOM && PDA_STYLE_TABS_BOTTOM == 4);
 ABI(PDA_STYLE_SCROLL_ARROWS == UI_S_SCROLL_ARROWS && PDA_STYLE_SCROLL_ARROWS == 1);
+
+/* Revision 20: summaries. Layouts as apps compiled against them see them; the kinds and
+ * conditions are the system's own values. */
+ABI(PDA_API_REVISION >= 20 && PDA_SUMMARY_TEXT == 64 && PDA_WX_NONE == WX_NONE);
+ABI(sizeof(pda_agenda_item_t) == 80 && offsetof(pda_agenda_item_t, title) == 16);
+ABI(sizeof(pda_todo_item_t) == 80 && offsetof(pda_todo_item_t, text) == 12);
+ABI(sizeof(pda_unread_t) == 8);
+ABI(sizeof(pda_wx_day_t) == 16);
+ABI(offsetof(pda_forecast_t, days) == 96 && offsetof(pda_forecast_t, alert) == 212 &&
+    sizeof(pda_forecast_t) == 264);
+ABI(sizeof(pda_power_event_t) == 16 && sizeof(pda_place_t) == 88);
+ABI((int)PDA_WX_CLEAR == (int)WX_CLEAR && (int)PDA_WX_SNOW == (int)WX_SNOW &&
+    (int)PDA_WX_WIND == (int)WX_WIND && (int)PDA_WX_WIND + 1 == (int)WX_COND_COUNT);
+ABI((int)PDA_PWR_START == (int)PWRLOG_START && (int)PDA_PWR_OFF == (int)PWRLOG_OFF &&
+    (int)PDA_PWR_BACKGROUND == (int)PWRLOG_BACKGROUND &&
+    (int)PDA_PWR_SAMPLE == (int)PWRLOG_SAMPLE);
+ABI(PDA_POWER_USB == HAL_PWR_USB && PDA_POWER_PAD == HAL_PWR_WIRELESS &&
+    PDA_POWER_CHARGING == HAL_PWR_CHARGING && PDA_POWER_FULL == HAL_PWR_FULL &&
+    PDA_POWER_FAULT == HAL_PWR_FAULT);

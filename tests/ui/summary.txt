@@ -1,0 +1,32 @@
+# Summaries for card apps (pda.h revision 20, os/pda_summary.c): a test app shows what
+# pda.agenda, pda.todos, pda.unread, pda.forecast, pda.home, pda.power_source and
+# pda.power_history return; private records are left out once Security hides them.
+tz America/New_York
+settime 2026-12-08T10:00
+putfile /sd/PDA/datebook.ics BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:s1\nDTSTART;TZID=America/New_York:20261208T143000\nDTEND;TZID=America/New_York:20261208T153000\nSUMMARY:Dentist\nBEGIN:VALARM\nTRIGGER:-PT15M\nACTION:DISPLAY\nEND:VALARM\nEND:VEVENT\nBEGIN:VEVENT\nUID:s2\nDTSTART;VALUE=DATE:20261208\nSUMMARY:Recycling day\nEND:VEVENT\nBEGIN:VEVENT\nUID:s3\nDTSTART;TZID=America/New_York:20261201T090000\nDTEND;TZID=America/New_York:20261201T093000\nRRULE:FREQ=DAILY\nSUMMARY:Stand-up\nEND:VEVENT\nBEGIN:VEVENT\nUID:s4\nDTSTART;TZID=America/New_York:20261209T120000\nDTEND;TZID=America/New_York:20261209T130000\nSUMMARY:Secret lunch\nCLASS:PRIVATE\nEND:VEVENT\nBEGIN:VEVENT\nUID:s5\nDTSTART;TZID=America/New_York:20261212T120000\nDTEND;TZID=America/New_York:20261212T130000\nSUMMARY:Next week\nEND:VEVENT\nEND:VCALENDAR\n
+putfile /sd/PDA/todo.json [\n{"text": "Pay rent", "done": false, "priority": 1, "due": "2026-12-07"},\n{"text": "Call Sam about the car", "done": false, "priority": 2, "due": "2026-12-08"},\n{"text": "Already done", "done": true, "priority": 1, "due": "2026-12-08"},\n{"text": "Later", "done": false, "priority": 1, "due": "2026-12-20"},\n{"text": "Some day", "done": false, "priority": 3},\n{"text": "Hidden thing", "done": false, "priority": 2, "private": true}\n]\n
+copydir tests/ui/summary/cache /sd/PDA/.cache
+copydir tests/ui/summary/sumtest.pda /sd/PDA/apps/sumtest.pda
+usb connect
+usb eject
+power source usb charging
+power source battery
+exp insert mesh             # a mesh message waiting: unread, and a notification
+wait 300
+key home
+wait 50
+mesh text ANA Lunch at noon?
+wait 300
+app sumtest
+wait 100
+check summary_shown
+key home
+app security
+tap 140 39                  # a password first (typed twice)
+type 1234\n
+type 1234\n
+tap 208 89                  # Hide private records
+wait 50
+app sumtest
+wait 100
+check summary_hidden        # the private lunch and to-do are gone

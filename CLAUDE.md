@@ -530,7 +530,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    have revision 19 too. **Files done in the simulator 2026-12-08** (`apps/files`: the
    card's folders, open in the app that keeps a file (`os_app_t.open_file`: Memo Pad,
    Reader, Photos) or as text, New Folder, Rename, Copy/Cut/Paste, Delete, Info, sort,
-   hidden files; `tests/ui/files.txt`). Next: the card apps in `../Almanac-Apps`.
+   hidden files; `tests/ui/files.txt`). **Summaries for card apps done in the simulator
+   2026-12-08 (revision 20):** `pda_agenda`, `pda_todos`, `pda_unread`, `pda_forecast`,
+   `pda_power_history`, `pda_power_source`, `pda_home_place` (`os/pda_summary.c`; Lua
+   `pda.agenda` ...), the power history `os/powerlog.c` (`/flash/powerlog.bin`);
+   `tests/ui/summary.txt`, `tests/unit/test_powerlog.c`. Next: the card apps in
+   `../Almanac-Apps` (Today, Power Log first).
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

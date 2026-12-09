@@ -470,3 +470,38 @@ bool pda_settings_open(void)
 {
     return pda__api->settings_open();
 }
+
+int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max)
+{
+    return pda__api->agenda(from, days, out, max);
+}
+
+int pda_todos(int64_t by, bool undated, pda_todo_item_t *out, int max)
+{
+    return pda__api->todos(by, undated, out, max);
+}
+
+void pda_unread(pda_unread_t *out)
+{
+    pda__api->unread(out);
+}
+
+int pda_forecast(pda_forecast_t *out)
+{
+    return pda__api->forecast(out);
+}
+
+int pda_power_history(pda_power_event_t *out, int max)
+{
+    return pda__api->power_history(out, max);
+}
+
+unsigned pda_power_source(void)
+{
+    return pda__api->power_source();
+}
+
+int pda_home_place(pda_place_t *out)
+{
+    return pda__api->home_place(out);
+}

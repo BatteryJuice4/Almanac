@@ -53,6 +53,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/sha256.c
     ${PDA_FIRMWARE_DIR}/os/net.c
     ${PDA_FIRMWARE_DIR}/os/notify.c
+    ${PDA_FIRMWARE_DIR}/os/powerlog.c
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c
     ${PDA_FIRMWARE_DIR}/os/bgwake.c
     ${PDA_FIRMWARE_DIR}/os/appset.c
@@ -85,6 +86,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/os/amalloc.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c
+    ${PDA_FIRMWARE_DIR}/os/pda_summary.c
     ${PDA_FIRMWARE_DIR}/os/pda_table.c
     ${PDA_FIRMWARE_DIR}/os/native_bin.c
     ${PDA_FIRMWARE_DIR}/os/native_rt.c

@@ -2279,3 +2279,26 @@ building it:
   the clock and was wrong on the card before.
 - Files keeps its folder while the device runs, so coming back from Memo Pad or Reader
   lands in the same place; about 0.9 KB of static SRAM, the rest on the app heap.
+
+## 2026-12-08 — Summaries for card apps (pda.h revision 20) and the power history
+
+The read-only summary API planned above, for Today and Power Log. Choices made:
+- **Calls:** `pda_agenda(from, days)` (events per day, untimed first, repeats expanded),
+  `pda_todos(by, undated)` (unfinished, due by a day, late ones included), `pda_unread()`
+  (mail, texts, mesh, notifications), `pda_forecast()` (Weather's last copy, never a
+  fetch; °C in tenths with the user's °F choice as a flag, up to 7 days, the most
+  severe alert in force), `pda_power_history()`, `pda_power_source()` and
+  `pda_home_place()`. Lua gets tables with degrees as numbers and names for conditions
+  and kinds. Times are local, as `pda_time()`. Not in this revision: address book
+  birthdays, memos (left for later if an app needs them).
+- **Privacy:** a private record is left out unless Security is in Show mode (as Find).
+- **Memory:** each call loads the data onto the app heap above a mark and releases it
+  before returning (as Find and Messages do); lists go into the caller's own array, so
+  nothing is kept and the running app's memory is untouched.
+- **The power history** is new: `/flash/powerlog.bin`, 8-byte records (time, kind,
+  percent, millivolts) appended one at a time: a cold start, turning on, waking for an
+  alarm or for background work, turning off (and dozing), plugging in and unplugging,
+  and a reading every 30 minutes while on. Nothing is noted before the clock is set. On
+  internal flash so it works without a card and while the card is shared over USB; when
+  it passes 2,048 records the next start keeps the newest 1,024 (16 KB at most).
+  LittleFS spreads the small appends; about 50 records a day of normal use.

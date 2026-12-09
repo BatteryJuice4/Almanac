@@ -1576,6 +1576,206 @@ static int l_set_setting(lua_State *L)
     return 1;
 }
 
+/* ---- Summaries (revision 20) ---- */
+
+static void set_int(lua_State *L, const char *k, lua_Integer v)
+{
+    lua_pushinteger(L, v);
+    lua_setfield(L, -2, k);
+}
+
+static void set_str(lua_State *L, const char *k, const char *v)
+{
+    lua_pushstring(L, v);
+    lua_setfield(L, -2, k);
+}
+
+static void set_bool(lua_State *L, const char *k, bool v)
+{
+    lua_pushboolean(L, v);
+    lua_setfield(L, -2, k);
+}
+
+/* tenths of a degree (or a %) to a number; nil when the service gave none */
+static void set_tenths(lua_State *L, const char *k, int16_t v)
+{
+    if (v != PDA_WX_NONE) {
+        lua_pushnumber(L, v / 10.0);
+        lua_setfield(L, -2, k);
+    }
+}
+
+static const char *const s_wx_names[] = {"unknown", "clear",  "partly", "cloudy",  "fog",
+                                         "drizzle", "rain",   "heavy_rain", "showers",
+                                         "sleet",   "snow",   "thunder", "wind"};
+
+static const char *wx_name(int c)
+{
+    return c >= 0 && c < (int)(sizeof(s_wx_names) / sizeof(s_wx_names[0])) ? s_wx_names[c]
+                                                                             : "unknown";
+}
+
+/* pda.agenda([days [, from]]) -> Date Book's events on `days` days (1, up to 31) from the
+ * day of `from` (pda.time()): {start=, minutes= (nil all day), all_day=, alarm=, title=}. */
+static int l_agenda(lua_State *L)
+{
+    int days = (int)luaL_optinteger(L, 1, 1);
+    int64_t from = (int64_t)luaL_optinteger(L, 2, pda_time());
+    luaL_argcheck(L, days >= 1 && days <= 31, 1, "1 to 31 days");
+    enum { MAX = 200 };
+    pda_agenda_item_t *a = lua_newuserdatauv(L, MAX * sizeof(*a), 0);
+    int n = pda_agenda(from, days, a, MAX);
+    lua_createtable(L, n > 0 ? n : 0, 0);
+    for (int i = 0; i < n; i++) {
+        lua_createtable(L, 0, 5);
+        set_int(L, "start", a[i].start);
+        if (a[i].minutes >= 0) {
+            set_int(L, "minutes", a[i].minutes);
+        }
+        set_bool(L, "all_day", a[i].minutes < 0);
+        set_bool(L, "alarm", a[i].alarm);
+        set_str(L, "title", a[i].title);
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.todos([by [, undated]]) -> unfinished to-dos due by the day of `by` (pda.time()),
+ * and undated ones unless undated is false: {text=, priority=, due= (nil: no date)}. */
+static int l_todos(lua_State *L)
+{
+    int64_t by = (int64_t)luaL_optinteger(L, 1, pda_time());
+    bool undated = lua_isnoneornil(L, 2) ? true : lua_toboolean(L, 2);
+    enum { MAX = 200 };
+    pda_todo_item_t *t = lua_newuserdatauv(L, MAX * sizeof(*t), 0);
+    int n = pda_todos(by, undated, t, MAX);
+    lua_createtable(L, n > 0 ? n : 0, 0);
+    for (int i = 0; i < n; i++) {
+        lua_createtable(L, 0, 3);
+        set_str(L, "text", t[i].text);
+        set_int(L, "priority", t[i].priority);
+        if (t[i].due >= 0) {
+            set_int(L, "due", t[i].due);
+        }
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.unread() -> {mail=, texts=, mesh=, notifications=} */
+static int l_unread(lua_State *L)
+{
+    pda_unread_t u;
+    pda_unread(&u);
+    lua_createtable(L, 0, 4);
+    set_int(L, "mail", u.mail);
+    set_int(L, "texts", u.texts);
+    set_int(L, "mesh", u.mesh);
+    set_int(L, "notifications", u.notifications);
+    return 1;
+}
+
+/* pda.forecast() -> Weather's last forecast or nil: {fetched=, place=, text=, temp= (°C),
+ * humidity=, cond= ("clear", "rain"...), night=, fahrenheit=, alerts=, alert=, severity=,
+ * days = {{date=, hi=, lo=, pop=, cond=}, ...}}; values a service did not give are nil. */
+static int l_forecast(lua_State *L)
+{
+    pda_forecast_t *f = lua_newuserdatauv(L, sizeof(*f), 0);
+    if (!pda_forecast(f)) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_createtable(L, 0, 12);
+    set_int(L, "fetched", f->fetched);
+    set_str(L, "place", f->place);
+    set_str(L, "text", f->text);
+    set_tenths(L, "temp", f->temp);
+    if (f->humidity != PDA_WX_NONE) {
+        set_int(L, "humidity", f->humidity);
+    }
+    set_str(L, "cond", wx_name(f->cond));
+    set_bool(L, "night", f->night);
+    set_bool(L, "fahrenheit", f->fahrenheit);
+    set_int(L, "alerts", f->nalerts);
+    if (f->nalerts) {
+        set_str(L, "alert", f->alert);
+        set_int(L, "severity", f->severity);
+    }
+    lua_createtable(L, f->ndays, 0);
+    for (int i = 0; i < f->ndays; i++) {
+        const pda_wx_day_t *d = &f->days[i];
+        lua_createtable(L, 0, 5);
+        set_int(L, "date", d->date);
+        set_tenths(L, "hi", d->hi);
+        set_tenths(L, "lo", d->lo);
+        if (d->pop != PDA_WX_NONE) {
+            set_int(L, "pop", d->pop);
+        }
+        set_str(L, "cond", wx_name(d->cond));
+        lua_rawseti(L, -2, i + 1);
+    }
+    lua_setfield(L, -2, "days");
+    return 1;
+}
+
+/* pda.power_history([max]) -> the newest max (200, up to 1024) power events, oldest
+ * first: {time=, kind= ("start", "on", "alarm", "background", "off", "plug", "unplug",
+ * "sample"), percent=, mv=} (nil when unknown). */
+static int l_power_history(lua_State *L)
+{
+    static const char *const kinds[] = {"",    "start", "on",     "alarm", "background",
+                                        "off", "plug",  "unplug", "sample"};
+    int max = (int)luaL_optinteger(L, 1, 200);
+    luaL_argcheck(L, max >= 1 && max <= 1024, 1, "1 to 1024");
+    pda_power_event_t *e = lua_newuserdatauv(L, (size_t)max * sizeof(*e), 0);
+    int n = pda_power_history(e, max);
+    lua_createtable(L, n > 0 ? n : 0, 0);
+    for (int i = 0; i < n; i++) {
+        lua_createtable(L, 0, 4);
+        set_int(L, "time", e[i].time);
+        set_str(L, "kind", e[i].kind < sizeof(kinds) / sizeof(kinds[0]) ? kinds[e[i].kind] : "");
+        if (e[i].percent >= 0) {
+            set_int(L, "percent", e[i].percent);
+        }
+        if (e[i].mv) {
+            set_int(L, "mv", e[i].mv);
+        }
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.power_source() -> {usb=, pad=, charging=, full=, fault=} (all false on battery) */
+static int l_power_source(lua_State *L)
+{
+    unsigned p = pda_power_source();
+    lua_createtable(L, 0, 5);
+    set_bool(L, "usb", p & PDA_POWER_USB);
+    set_bool(L, "pad", p & PDA_POWER_PAD);
+    set_bool(L, "charging", p & PDA_POWER_CHARGING);
+    set_bool(L, "full", p & PDA_POWER_FULL);
+    set_bool(L, "fault", p & PDA_POWER_FAULT);
+    return 1;
+}
+
+/* pda.home() -> {lat=, lon= (degrees), city=, zone=} or nil (no position: UTC) */
+static int l_home(lua_State *L)
+{
+    pda_place_t p;
+    if (!pda_home_place(&p)) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_createtable(L, 0, 4);
+    lua_pushnumber(L, p.lat / 10000.0);
+    lua_setfield(L, -2, "lat");
+    lua_pushnumber(L, p.lon / 10000.0);
+    lua_setfield(L, -2, "lon");
+    set_str(L, "city", p.city);
+    set_str(L, "zone", p.zone);
+    return 1;
+}
+
 /* pda.settings_page() -> true if the user changed something (revision 19). */
 static int l_settings_page(lua_State *L)
 {
@@ -1978,6 +2178,13 @@ int luaopen_pda(lua_State *L)
         {"setting", l_setting},
         {"set_setting", l_set_setting},
         {"settings_page", l_settings_page},
+        {"agenda", l_agenda},
+        {"todos", l_todos},
+        {"unread", l_unread},
+        {"forecast", l_forecast},
+        {"power_history", l_power_history},
+        {"power_source", l_power_source},
+        {"home", l_home},
         {"title", l_title},
         {"color_mode", l_color_mode},
         {"screen", l_screen},

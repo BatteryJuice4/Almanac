@@ -88,6 +88,25 @@ changed:
 The item types and their limits are in the API reference (`sdk/README.md`, manifest).
 Values are saved in your folder as `settings.json`; delete it to go back to the defaults.
 
+## Other apps' data
+
+Your app can't open other apps' files, but it can ask the system for a summary of them,
+read-only: today's events (`pda.agenda`), the to-dos that are due (`pda.todos`), unread
+counts (`pda.unread`), Weather's last forecast (`pda.forecast`), the battery and power
+history (`pda.power_history`, `pda.power_source`) and the home city (`pda.home`). Private
+records are left out unless the user has Security showing them. Each call reads when you
+make it, so call it when your screen opens (and again on `redraw` if you show the time),
+not in a loop:
+
+```lua
+for _, e in ipairs(pda.agenda(1)) do
+  local d = pda.date(e.start)
+  print(e.all_day and "all day" or string.format("%02d:%02d", d.hour, d.min), e.title)
+end
+```
+
+The fields of each are in the API reference.
+
 ## Files in your package
 
 Files you ship in the package (other Lua modules, data tables) are read-only and reached

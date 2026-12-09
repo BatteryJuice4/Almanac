@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 92
+#define PDA_TABLE_COUNT 99
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -105,6 +105,13 @@ typedef struct pda_api_table {
     int (*setting_set_int)(const char *key, int32_t value);
     int (*setting_set_text)(const char *key, const char *text);
     bool (*settings_open)(void);
+    int (*agenda)(int64_t from, int days, pda_agenda_item_t *out, int max);
+    int (*todos)(int64_t by, bool undated, pda_todo_item_t *out, int max);
+    void (*unread)(pda_unread_t *out);
+    int (*forecast)(pda_forecast_t *out);
+    int (*power_history)(pda_power_event_t *out, int max);
+    unsigned (*power_source)(void);
+    int (*home_place)(pda_place_t *out);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

@@ -27,7 +27,9 @@
  * a new place (PDA_STYLE_LIST_REORDER, PDA_EVT_ROW_MOVED); revision 17 (2026-12-08) Large
  * text (pda_body_font); revision 18 (2026-12-08) the notification list (pda_notify);
  * revision 19 (2026-12-08) settings pages (pda_setting_*, pda_settings_open; the
- * manifest's "settings").
+ * manifest's "settings"); revision 20 (2026-12-08) read-only summaries of the built-in
+ * apps' data (pda_agenda, pda_todos, pda_unread, pda_forecast, pda_power_history,
+ * pda_power_source, pda_home_place).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -67,7 +69,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 19
+#define PDA_API_REVISION 20
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -786,6 +788,127 @@ int pda_module_uart_open(uint32_t baud);
 int pda_module_uart_write(const void *data, int len);
 int pda_module_uart_read(void *buf, int cap);
 int pda_module_i2c(uint8_t addr, const void *tx, int ntx, void *rx, int nrx);
+
+/* ---- Summaries (revision 20) ----------------------------------------------------------- */
+
+/* Read-only summaries of the built-in apps' data, for apps such as a "today" screen. An
+ * app still never opens another app's files: these calls read them and hand over only
+ * what is described here. Each call reads when it is made (from the card, so it can take
+ * a moment with very large files) and keeps nothing. Private records are left out unless
+ * Security is set to show them. Times are local, as pda_time(). The calls that fill a list
+ * return how many items they stored (at most max), or PDA_E_NOENT without a memory card. */
+#define PDA_SUMMARY_TEXT 64
+
+typedef struct {
+    int64_t start;   /* local time; an untimed event: midnight of the day */
+    int32_t minutes; /* how long; -1 for an untimed (all-day) event */
+    uint8_t alarm;   /* 1 if it has an alarm */
+    uint8_t reserved[3];
+    char title[PDA_SUMMARY_TEXT];
+} pda_agenda_item_t;
+/* Date Book: the events on `days` days (1..31) from the day of local time `from`, a day
+ * after another; within a day, untimed events first, then by start time. A repeating
+ * event comes once for each day it happens on. */
+int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max);
+
+typedef struct {
+    int64_t due;      /* local midnight of the day it is due, or -1 for no date */
+    uint8_t priority; /* 1 (highest) .. 5 */
+    uint8_t reserved[3];
+    char text[PDA_SUMMARY_TEXT]; /* its first line */
+} pda_todo_item_t;
+/* To Do List: unfinished items due on or before the day of `by` (late ones too) and, if
+ * `undated`, those with no due date; by due date (undated last), then priority. */
+int pda_todos(int64_t by, bool undated, pda_todo_item_t *out, int max);
+
+typedef struct {
+    int16_t mail;          /* unread messages in Mail's inboxes */
+    int16_t texts;         /* unread text messages (Messages) */
+    int16_t mesh;          /* mesh messages since Mesh was last opened */
+    int16_t notifications; /* entries in the notification list */
+} pda_unread_t;
+void pda_unread(pda_unread_t *out);
+
+#define PDA_WX_NONE (-32768) /* a value the weather service did not give */
+enum {                       /* weather conditions */
+       PDA_WX_UNKNOWN = 0,
+       PDA_WX_CLEAR = 1,
+       PDA_WX_PARTLY = 2, /* partly cloudy */
+       PDA_WX_CLOUDY = 3,
+       PDA_WX_FOG = 4,
+       PDA_WX_DRIZZLE = 5,
+       PDA_WX_RAIN = 6,
+       PDA_WX_HEAVY_RAIN = 7,
+       PDA_WX_SHOWERS = 8,
+       PDA_WX_SLEET = 9,
+       PDA_WX_SNOW = 10,
+       PDA_WX_THUNDER = 11,
+       PDA_WX_WIND = 12,
+};
+typedef struct {
+    int64_t date;   /* local midnight */
+    int16_t hi, lo; /* tenths of a degree C, or PDA_WX_NONE */
+    int16_t pop;    /* chance of rain or snow, %, or PDA_WX_NONE */
+    uint8_t cond;   /* PDA_WX_* */
+    uint8_t reserved;
+} pda_wx_day_t;
+typedef struct {
+    int64_t fetched;  /* local time Weather fetched it */
+    char place[40];   /* "Oslo" */
+    char text[40];    /* the service's words for now, or "" */
+    int16_t temp;     /* now: tenths of a degree C, or PDA_WX_NONE */
+    int16_t humidity; /* %, or PDA_WX_NONE */
+    uint8_t cond;     /* PDA_WX_* */
+    uint8_t night;    /* 1 after dark */
+    uint8_t fahrenheit; /* 1 if the user has Weather show degrees F */
+    uint8_t ndays;
+    pda_wx_day_t days[7]; /* today first */
+    uint8_t nalerts;      /* weather alerts in force */
+    uint8_t severity;     /* the first one's: 1 minor, 2 moderate, 3 severe, 4 extreme */
+    uint8_t reserved[2];
+    char alert[48];       /* the most severe one's name, or "" */
+} pda_forecast_t;
+/* Weather's last forecast, as it was fetched (nothing is fetched here). 1 if there is
+ * one, 0 if not (out zeroed). */
+int pda_forecast(pda_forecast_t *out);
+
+enum { /* pda_power_event_t.kind */
+       PDA_PWR_START = 1,      /* a cold start: battery in, reset, new firmware */
+       PDA_PWR_ON = 2,         /* turned on */
+       PDA_PWR_ALARM = 3,      /* woken by an alarm */
+       PDA_PWR_BACKGROUND = 4, /* woken for background work (mail, weather alerts) */
+       PDA_PWR_OFF = 5,        /* turned off */
+       PDA_PWR_PLUG = 6,       /* outside power came: USB or a charging pad */
+       PDA_PWR_UNPLUG = 7,     /* ... and went */
+       PDA_PWR_SAMPLE = 8,     /* a battery reading while on (every 30 minutes) */
+};
+typedef struct {
+    int64_t time;    /* local */
+    uint8_t kind;    /* PDA_PWR_* */
+    int8_t percent;  /* battery, or -1 if unknown */
+    uint16_t mv;     /* battery millivolts, or 0 */
+    uint32_t reserved;
+} pda_power_event_t;
+/* The power history, oldest first: the newest `max` events (the system keeps at least the
+ * last 1,024). Works without a card. */
+int pda_power_history(pda_power_event_t *out, int max);
+
+enum { /* pda_power_source() */
+       PDA_POWER_USB = 0x01,
+       PDA_POWER_PAD = 0x02,      /* a wireless charging pad */
+       PDA_POWER_CHARGING = 0x04,
+       PDA_POWER_FULL = 0x08,     /* charged, still on outside power */
+       PDA_POWER_FAULT = 0x10,    /* on outside power but not charging (too hot or cold) */
+};
+unsigned pda_power_source(void); /* 0: on battery */
+
+typedef struct {
+    int32_t lat, lon; /* 1e-4 degrees, north and east positive */
+    char city[40];    /* "New York" */
+    char zone[40];    /* "America/New_York" */
+} pda_place_t;
+/* The home city (Settings > Date & Time). 1, or 0 when it has no position (UTC). */
+int pda_home_place(pda_place_t *out);
 
 #ifdef __cplusplus
 }

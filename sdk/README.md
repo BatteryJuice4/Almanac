@@ -134,6 +134,13 @@ white in mono mode.
 | `pda.setting(key)` | Revision 19: a value from your settings page (the manifest's `"settings"`): a boolean for a switch, a number, a string for text, and for a choice its number from 1 **and** its name (two results). `nil` for a key the page doesn't have. Values never set read as the defaults. |
 | `pda.set_setting(key, value)` → ok | Revision 19: sets and saves one; a choice takes its number from 1 or its name. `false` if the page doesn't allow the value. |
 | `pda.settings_page()` → changed | Revision 19: opens your settings page from inside the app (the same page as Settings ▸ Apps), so you can keep a copy in a menu. `true` if the user changed something: show the new values. |
+| `pda.agenda([days], [from])` | Revision 20: Date Book's events on `days` days (1 to 31, default 1) from the day of `from` (default `pda.time()`), each `{start = t, minutes = n, all_day = b, alarm = b, title = s}` (`minutes` is nil for an all-day event); untimed first each day, then by time. A repeating event comes once a day it happens. Read-only, private events left out unless Security shows them; empty without a card. |
+| `pda.todos([by], [undated])` | Revision 20: unfinished to-dos due by the day of `by` (default now; late ones too) and, unless `undated` is false, those with no date: `{text = s, priority = n, due = t}` (`due` nil for none), by due date then priority. The text is the first line. |
+| `pda.unread()` | Revision 20: `{mail = n, texts = n, mesh = n, notifications = n}`: unread mail in the inboxes, unread texts, mesh messages since Mesh was opened, entries in the notification list. |
+| `pda.forecast()` | Revision 20: Weather's last forecast, as fetched (nothing is fetched), or nil: `{fetched = t, place = s, text = s, temp = °C, humidity = %, cond = s, night = b, fahrenheit = b, alerts = n, alert = s, severity = n, days = {{date = t, hi = °C, lo = °C, pop = %, cond = s}, ...}}`. Temperatures are degrees C with one decimal (convert when `fahrenheit` is true); `cond` is `"clear"`, `"partly"`, `"cloudy"`, `"fog"`, `"drizzle"`, `"rain"`, `"heavy_rain"`, `"showers"`, `"sleet"`, `"snow"`, `"thunder"`, `"wind"` or `"unknown"`; a value the service didn't give is nil. `alert` is the most severe alert in force (`severity` 1 minor to 4 extreme). |
+| `pda.power_history([max])` | Revision 20: the newest `max` (default 200, up to 1024) power events, oldest first: `{time = t, kind = s, percent = n, mv = n}`; `kind` is `"start"` (a cold start), `"on"`, `"alarm"` (woken by one), `"background"` (woken for mail or weather), `"off"`, `"plug"`, `"unplug"` or `"sample"` (a reading every 30 minutes while on); `percent`/`mv` nil when unknown. Works without a card. |
+| `pda.power_source()` | Revision 20: `{usb = b, pad = b, charging = b, full = b, fault = b}`, all false on battery. |
+| `pda.home()` | Revision 20: the home city (Settings ▸ Date & Time) as `{lat = deg, lon = deg, city = s, zone = s}`, or nil when it has no position (UTC). |
 | `pda.notify(title, [text])` | Revision 18: adds a notification to the system's list (the bell on the silkscreen) under your app's name. Tapping it opens your app; opening your app clears its notifications. Title up to 39 bytes (not empty), text up to 99, one line. |
 | `pda.body_font()` | Revision 17: `"large"` when the user turned on Large text in Settings, else `"std"`. Multi-line fields and text lists without a `font` follow it by themselves; use it for text you draw (table cells). A change calls `draw()`. |
 | `pda.title(s)` | The title tab. |
@@ -540,6 +547,12 @@ Revision 19 adds settings pages: `pda_setting_int(key)` (a switch 0/1, a choice'
 from 0, a number), `pda_setting_text(key, out, cap)` (text, or a choice's name),
 `pda_setting_set_int`, `pda_setting_set_text` and `pda_settings_open()`; the page is the
 manifest's `"settings"` (above).
+Revision 20 adds read-only summaries of the built-in apps' data: `pda_agenda()`,
+`pda_todos()`, `pda_unread()`, `pda_forecast()`, `pda_power_history()`,
+`pda_power_source()` and `pda_home_place()` with their structures (`pda_agenda_item_t`,
+`pda_todo_item_t`, `pda_unread_t`, `pda_forecast_t`, `pda_power_event_t`, `pda_place_t`).
+Temperatures are tenths of a degree C (`PDA_WX_NONE` when missing), times local as
+`pda_time()`; lists come back in the caller's array.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

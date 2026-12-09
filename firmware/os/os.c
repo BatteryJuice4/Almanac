@@ -13,6 +13,7 @@
 #include "os/alarm.h"
 #include "os/bgwake.h"
 #include "os/notify.h"
+#include "os/powerlog.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
 #include "os/light.h"
@@ -106,6 +107,8 @@ static void request_stop(void)
     }
 }
 
+static bool s_wake_noted; /* os_resume noted this start in the power history */
+
 void os_init(void)
 {
     evt_init();
@@ -124,6 +127,8 @@ void os_init(void)
     light_init();    /* the front light back at its level */
     tz_init();
     notify_init(); /* the notification list kept while off */
+    powerlog_init(); /* the power history (Power Log), trimmed if long */
+    s_wake_noted = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
     ui_theme_set_color(cfg_get_bool("display.color", false));
     ui_text_set_large(cfg_get_bool("display.large_text", false));
@@ -305,7 +310,12 @@ void os_activity(void)
 const char *os_resume(void)
 {
     static resume_t r;
+    bool first = !s_wake_noted;
+    s_wake_noted = true;
     if (hal_power_resume(&r, sizeof(r)) != sizeof(r) || r.magic != RESUME_MAGIC) {
+        if (first) {
+            powerlog_note(PWRLOG_START);
+        }
         return NULL;
     }
     alarm_restore(&r.alarms);
@@ -316,6 +326,11 @@ const char *os_resume(void)
     int64_t now = hal_rtc_get(), alarm = alarm_next(), bg = bgwake_next();
     s_bg_wake = hal_power_wake_cause() == HAL_WAKE_TIMER && (alarm < 0 || alarm > now) &&
                 bg >= 0 && bg <= now + 60;
+    if (first) {
+        powerlog_note(s_bg_wake                                     ? PWRLOG_BACKGROUND
+                      : hal_power_wake_cause() == HAL_WAKE_TIMER ? PWRLOG_ALARM
+                                                                    : PWRLOG_ON);
+    }
     return r.app[0] ? r.app : NULL;
 }
 
@@ -342,6 +357,7 @@ static bool power_off_now(const os_app_t *app)
         wake = bg;
     }
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
+    powerlog_note(PWRLOG_OFF);
     if (hal_power_off(wake, &r, sizeof(r))) {
         return true;
     }
@@ -368,6 +384,7 @@ static bool doze(void)
     light_off();
     irbeam_stop();
     hal_power_doze(true);
+    powerlog_note(PWRLOG_OFF);
     LOG_I(TAG, "dozing: a track is recording");
     bool woke = false;
     while (!woke && gps_recording() && !s_cut && !s_quit) {
@@ -403,6 +420,9 @@ static bool doze(void)
         }
     }
     hal_power_doze(false);
+    if (woke) {
+        powerlog_note(PWRLOG_ON);
+    }
     light_init();
     irbeam_start();
     s_last_input = hal_time_ms(); /* waking counts as use */
@@ -565,6 +585,7 @@ bool os_sys_handle(const evt_t *e)
         return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
                fprint_handle(e) || cell_handle(e);
     case EVT_POWER:
+        powerlog_power_changed(); /* plugged in or unplugged: the power history */
         nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
         return false;
     case EVT_WHEEL:
@@ -683,6 +704,7 @@ static void run_app(const os_app_t *app)
         fprint_tick();
         cell_tick();
         wxwatch_tick();
+        powerlog_tick();
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }
