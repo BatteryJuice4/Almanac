@@ -12,6 +12,7 @@
 #include "os/json.h"
 #include "os/mail.h"
 #include "os/wx_city.h"
+#include "os/notify.h"
 
 enum {
     STEP_NONE,
@@ -511,8 +512,25 @@ weather_state_t weather_refresh(weather_t *w, const weather_place_t *p, bool for
     return w->state;
 }
 
+/* Alerts in the new forecast that the last one did not have go into the notification
+ * list (the Weather app shows them all). */
+static void notify_new_alerts(const weather_t *w)
+{
+    for (int i = 0; i < w->next.nalerts; i++) {
+        const wx_alert_t *a = &w->next.alerts[i];
+        bool known = false;
+        for (int k = 0; w->have && k < w->f.nalerts && !known; k++) {
+            known = !strcmp(w->f.alerts[k].event, a->event) && w->f.alerts[k].onset == a->onset;
+        }
+        if (!known) {
+            notify_post("weather", a->event, a->area[0] ? a->area : a->text);
+        }
+    }
+}
+
 static void done(weather_t *w, const char *note)
 {
+    notify_new_alerts(w);
     w->f = w->next;
     w->have = true;
     w->from = w->svc;

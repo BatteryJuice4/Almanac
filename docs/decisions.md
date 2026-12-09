@@ -2119,3 +2119,22 @@ The fourth UI piece. Choices made while building it:
   them. Address keeps phone numbers standard so they fit.
 - **API, revision 17 (added only):** `pda_body_font()`; Lua `pda.body_font()`. A change
   posts the redraw event. Test `tests/ui/largetext.txt`; every Settings picture changed.
+
+## 2026-12-08 — The notification list (pda.h revision 18)
+
+The fifth UI piece. Choices made while building it:
+- **What goes in:** an alarm nobody answered (the device turned off, or another app took
+  over while it rang), texts (Messages), new mail, mesh messages, weather alerts the last
+  forecast did not have, and card apps' own (`pda_notify`). Answered alarms do not.
+  Weather fetches only while its app is open, so its alerts come in then.
+- **Where:** a bell with the count at the top right of the writing area, reversed while
+  some are new; a tap opens the list (`apps/notify`, hidden): newest first, title, time and
+  one line of text. Tap one to open its app; hold one for Open/Delete; Clear All.
+- **Opening an app clears its notifications** (also when it opens by itself, such as Mesh
+  when its module is plugged in): its screen now shows the news.
+- **Kept in `/flash/notify.json`** (internal storage, as waking from deep sleep restarts
+  the firmware; the card may be missing), at most 32, the oldest dropped; in memory in the
+  PSRAM clip area (now 48 KB), no SRAM. The list can't open while the device is locked.
+- **API, revision 18 (added only):** `pda_notify(title, text)`; Lua `pda.notify`.
+  Tests `tests/ui/notify.txt`, `tests/unit/test_notify.c`; the alert pictures of Mail,
+  Mesh, Messages and Weather now show the bell.

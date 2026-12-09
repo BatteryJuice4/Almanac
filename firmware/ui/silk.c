@@ -1,6 +1,7 @@
 #include "ui/silk.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "ui/draw.h"
 #include "ui/kbd.h"
@@ -33,7 +34,7 @@ static int s_pressed = -1; /* button index held by the pen */
 static int s_down = -1;    /* button the pen went down on */
 
 /* Where the current pen stroke started. */
-enum { PEN_NONE, PEN_BUTTON, PEN_KBD, PEN_CORNER_ABC, PEN_CORNER_123, PEN_WRITE };
+enum { PEN_NONE, PEN_BUTTON, PEN_KBD, PEN_CORNER_ABC, PEN_CORNER_123, PEN_WRITE, PEN_NOTES };
 static int s_pen = PEN_NONE;
 
 #define CORNER_W 34
@@ -47,6 +48,10 @@ static int s_ink_n;
 static bool s_ink_numbers;
 static uint8_t s_shift; /* 0, 1 = next letter capital, 2 = caps lock */
 static bool s_command;  /* the command stroke was written: the next letter is a command */
+static void draw_notes(void);
+static int s_notes;     /* notifications in the list (os/notify.h) */
+static bool s_notes_fresh;
+static void (*s_notes_open)(void);
 
 bool ui_silk_compact(void)
 {
@@ -200,7 +205,55 @@ void ui_silk_draw(void)
             ui_fb_hline(wa.x + 6, wa.y + 10, 7, ink);
         }
     }
+    draw_notes();
     ui_fb_set_clip(&old);
+}
+
+static ui_rect_t notes_rect(void)
+{
+    ui_rect_t wa = ui_silk_write_rect();
+    return ui_rect(wa.x + wa.w - CORNER_W - 1, wa.y + 2, CORNER_W - 1, 13);
+}
+
+/* A small bell and the count; reversed while some are new. */
+static void draw_notes(void)
+{
+    if (s_notes <= 0) {
+        return;
+    }
+    ui_rect_t r = notes_rect();
+    ui_color_t ink = ui_role(UI_ROLE_SILK_INK), bg = ui_role(UI_ROLE_SILK_BG);
+    ui_color_t fg = s_notes_fresh ? bg : ink;
+    if (s_notes_fresh) {
+        ui_fill_round_rect(r, 3, ink);
+    } else {
+        ui_draw_round_rect(r, 3, ink);
+    }
+    int x = r.x + 5, y = r.y + 2;
+    ui_fb_fill_rect(x + 3, y, 2, 1, fg); /* the bell */
+    ui_fb_fill_rect(x + 2, y + 1, 4, 1, fg);
+    ui_fb_fill_rect(x + 1, y + 2, 6, 4, fg);
+    ui_fb_fill_rect(x, y + 6, 8, 2, fg);
+    ui_fb_fill_rect(x + 3, y + 8, 2, 1, fg);
+    char n[12];
+    snprintf(n, sizeof(n), "%d", s_notes > 99 ? 99 : s_notes);
+    const ui_font_t *f = &ui_font_small;
+    ui_text_draw(f, x + 11, ui_text_center_y(f, r.y, r.h), n, fg);
+}
+
+bool ui_silk_set_notes(int count, bool fresh)
+{
+    if (count == s_notes && fresh == s_notes_fresh) {
+        return false;
+    }
+    s_notes = count;
+    s_notes_fresh = fresh;
+    return true;
+}
+
+void ui_silk_set_notes_open(void (*open)(void))
+{
+    s_notes_open = open;
 }
 
 static int button_at(int x, int y)
@@ -308,10 +361,14 @@ void ui_silk_pen(const evt_t *e)
     if (e->type == EVT_PEN_DOWN) {
         ui_rect_t abc = corner_rect(false), num = corner_rect(true);
         ui_rect_t kb = ui_silk_kbd_rect();
+        ui_rect_t nr = notes_rect();
         if (ui_kbd_mode() != UI_KBD_OFF && ui_rect_contains(&kb, x, y)) {
             s_pen = PEN_KBD;
         } else if (button_at(x, y) >= 0) {
             s_pen = PEN_BUTTON;
+        } else if (s_notes > 0 && s_notes_open && ui_kbd_mode() == UI_KBD_OFF &&
+                   ui_rect_contains(&nr, x, y)) {
+            s_pen = PEN_NOTES;
         } else if (ui_rect_contains(&abc, x, y)) {
             s_pen = PEN_CORNER_ABC;
         } else if (ui_rect_contains(&num, x, y)) {
@@ -339,6 +396,14 @@ void ui_silk_pen(const evt_t *e)
         if (e->type == EVT_PEN_UP) {
             s_pen = PEN_NONE;
             write_end(x, y);
+        }
+        break;
+    case PEN_NOTES:
+        if (e->type == EVT_PEN_UP) {
+            ui_rect_t r = notes_rect();
+            if (ui_rect_contains(&r, x, y)) {
+                s_notes_open();
+            }
         }
         break;
     case PEN_CORNER_ABC:

@@ -440,3 +440,8 @@ pda_font_t pda_body_font(void)
 {
     return pda__api->body_font();
 }
+
+int pda_notify(const char *title, const char *text)
+{
+    return pda__api->notify(title, text);
+}

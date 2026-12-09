@@ -136,6 +136,7 @@ static const char *const s_type_names[] = {
     "command",
     "row_hold",
     "row_moved",
+    "notify",
 };
 
 static const char *const s_key_names[] = {

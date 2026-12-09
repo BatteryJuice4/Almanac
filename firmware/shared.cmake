@@ -52,6 +52,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/priv.c
     ${PDA_FIRMWARE_DIR}/os/sha256.c
     ${PDA_FIRMWARE_DIR}/os/net.c
+    ${PDA_FIRMWARE_DIR}/os/notify.c
     ${PDA_FIRMWARE_DIR}/os/nmea.c
     ${PDA_FIRMWARE_DIR}/os/gpx.c
     ${PDA_FIRMWARE_DIR}/os/gps.c
@@ -151,6 +152,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_ssh.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_keys.c
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
+    ${PDA_FIRMWARE_DIR}/apps/notify/notify_app.c
     ${PDA_FIRMWARE_DIR}/apps/security/security.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch_db.c

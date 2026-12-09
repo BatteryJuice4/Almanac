@@ -25,6 +25,7 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/pick.h"
+#include "os/notify.h"
 #include "ui/theme.h"
 
 #define TAG "app"
@@ -2237,4 +2238,16 @@ int pda_clipboard_get(char *buf, int size)
 pda_font_t pda_body_font(void)
 {
     return ui_text_large() ? PDA_FONT_LARGE : PDA_FONT_STD;
+}
+
+/* ---- Notifications (revision 18) ------------------------------------------------------- */
+
+int pda_notify(const char *title, const char *text)
+{
+    const os_app_t *app = os_current_app();
+    if (!title || !title[0]) {
+        return PDA_E_INVAL;
+    }
+    notify_post(app ? app->name : "", title, text ? text : "");
+    return PDA_OK;
 }

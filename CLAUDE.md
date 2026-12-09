@@ -509,8 +509,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `PDA_EVT_ROW_MOVED`, Lua `row_moved`); `tests/ui/reorder.txt`; the Rust SDK and Studio
    have it too. **Large text done in the simulator 2026-12-08 (revision 17):** Settings ▸
    Large text, the large font for multi-line fields, text lists, Memo/To Do/Address lists
-   and Reader (`ui_font_body()`, `pda_body_font`); `tests/ui/largetext.txt`. Next: the
-   notification list.
+   and Reader (`ui_font_body()`, `pda_body_font`); `tests/ui/largetext.txt`. **The
+   notification list done in the simulator 2026-12-08 (revision 18):** missed alarms,
+   texts, mail, mesh messages, weather alerts and card apps' (`pda_notify`), a bell on the
+   silkscreen, the list `apps/notify`, kept in `/flash/notify.json` (`os/notify.c`);
+   `tests/ui/notify.txt`. Next: apps' settings pages in Settings ▸ Apps.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

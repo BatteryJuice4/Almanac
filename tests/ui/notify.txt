@@ -1,0 +1,47 @@
+# themes: both
+# The notification list (os/notify.c, apps/notify): texts from the mesh and an alarm
+# nobody answered go into it; the silkscreen's mark shows how many (reversed while some
+# are new); the list opens from the mark and survives a restart; holding a row deletes
+# it; tapping one opens its app (and that app's notifications go); Clear All empties it.
+settime 2026-12-08T06:58
+app clock
+tap 12 108                      # Daily alarm on (7:00 am)
+exp insert mesh
+app memo
+wait 50
+mesh text ANA Anyone up for a hike tomorrow morning?
+wait 50
+tap 30 220                      # OK
+mesh dm TBOT Battery low at the ridge relay
+wait 50
+tap 30 220                      # OK
+exp remove                      # (plugged in, it would open Mesh after waking)
+wait 125000                     # 7:00: the alarm rings over Memo Pad
+wait 130000                     # nobody answers: it turns off
+power state off
+tap 120 120                     # wakes
+wait 50
+check notify_mark_$THEME        # three new
+tap 214 286                     # the mark
+wait 50
+check notify_list_$THEME
+reboot                          # kept while off
+wait 100
+check notify_seen_$THEME        # seen: the mark is no longer reversed
+tap 214 286
+wait 50
+down 100 66                     # hold the second row: its menu
+wait 600
+check notify_menu_$THEME
+up 100 66
+tap 112 101                     # Delete
+wait 50
+check notify_deleted_$THEME
+tap 100 36                      # the alarm: opens Clock, and its notification goes
+wait 50
+check notify_opened_$THEME
+tap 214 286
+wait 50
+tap 74 229                      # Clear All: back to Clock, the mark gone
+wait 50
+check notify_cleared_$THEME

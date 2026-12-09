@@ -23,6 +23,7 @@
 #include "os/mail_store.h"
 #include "os/mime.h"
 #include "os/net.h"
+#include "os/notify.h"
 #include "ui/form.h"
 
 #define TAG "mail"
@@ -1389,6 +1390,7 @@ static void finish_all(void)
         else
             snprintf(msg, sizeof(msg), "%d new messages, from %s, %s and others.", fresh,
                      S.new_from[0], S.new_from[1]);
+        notify_post(S.app->name, "New Mail", msg); /* until Mail is opened */
         ui_alert(UI_ALERT_INFO, "New Mail", msg, "OK");
     }
 }

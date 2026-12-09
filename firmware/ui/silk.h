@@ -25,6 +25,11 @@ int ui_silk_divider_x(void);        /* letters left of this, numbers right */
 ui_rect_t ui_silk_kbd_rect(void);   /* where the on-screen keyboard goes */
 
 void ui_silk_draw(void);
+/* The notification mark at the top right of the writing area: count notifications,
+ * fresh = some not yet looked at (drawn reversed); 0 hides it. True if it changed (the
+ * caller redraws the silkscreen if it owns it). */
+bool ui_silk_set_notes(int count, bool fresh);
+void ui_silk_set_notes_open(void (*open)(void)); /* a tap on the mark */
 
 /* Pen events that started on the silkscreen. */
 void ui_silk_pen(const evt_t *e);

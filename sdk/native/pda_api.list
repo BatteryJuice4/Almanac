@@ -86,3 +86,4 @@ pda_clipboard_set
 pda_clipboard_get
 pda_ctl_set_row_menu
 pda_body_font
+pda_notify

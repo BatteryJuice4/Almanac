@@ -676,10 +676,12 @@ void *hal_handoff_area(size_t *size);
 void *hal_ctl_area(size_t *size);
 
 /*
- * The clipboard and the undo copy (ui/edit.c): HAL_CLIP_AREA_BYTES of PSRAM, kept while
+ * The clipboard and the undo copy (ui/edit.c, the first 32 KB) and the notification list
+ * (os/notify.c, from HAL_CLIP_NOTIFY_AT): HAL_CLIP_AREA_BYTES of PSRAM, kept while
  * apps change. *size is 0 if the board's PSRAM failed: then there is no clipboard.
  */
-#define HAL_CLIP_AREA_BYTES (32u * 1024u)
+#define HAL_CLIP_AREA_BYTES (48u * 1024u)
+#define HAL_CLIP_NOTIFY_AT  (32u * 1024u)
 void *hal_clip_area(size_t *size);
 
 /* ---- Native apps (sdk/include/pda_native.h, os/native_rt.c) ------------------------------

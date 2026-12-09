@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 17.
+ * pda.h — the Almanac app API, version 1, revision 18.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -25,7 +25,7 @@
  * letters (the command stroke, Ctrl+letter on a keyboard); revision 15 (2026-12-08) row
  * menus (pda_ctl_set_row_menu, PDA_EVT_ROW_MENU); revision 16 (2026-12-08) rows dragged to
  * a new place (PDA_STYLE_LIST_REORDER, PDA_EVT_ROW_MOVED); revision 17 (2026-12-08) Large
- * text (pda_body_font).
+ * text (pda_body_font); revision 18 (2026-12-08) the notification list (pda_notify).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -65,7 +65,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 17
+#define PDA_API_REVISION 18
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -187,6 +187,14 @@ int pda_font_height(pda_font_t f); /* line height in pixels */
  * themselves (unless given a font); use it for text the app draws, such as table cells.
  * A change sends PDA_EVT_REDRAW. */
 pda_font_t pda_body_font(void);
+
+/* Revision 18. Adds a notification to the system's list (the bell on the silkscreen),
+ * under the app's name: tapping it opens the app, and opening the app clears the app's
+ * notifications. title: up to 39 bytes (not empty: PDA_E_INVAL), text: up to 99 (one
+ * line; longer is cut). For news the user would want later, such as a finished timer,
+ * not for every change. */
+int pda_notify(const char *title, const char *text);
+
 /* Sets and draws the form's title tab. */
 void pda_title(const char *title);
 

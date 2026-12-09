@@ -12,6 +12,7 @@
 #include "lua/lua_rt.h"
 #include "ui/theme.h"
 #include "os/fs.h"
+#include "os/notify.h"
 #include "os/pkg.h"
 #include "test.h"
 #include "test_data.h"
@@ -136,6 +137,12 @@ static int tests(void)
     ui_text_set_large(true);
     CHECK(run("assert(pda.body_font() == 'large')\nreturn {}"));
     ui_text_set_large(false);
+    /* Revision 18: a notification in the system's list; an empty title is an error. */
+    int notes = notify_count();
+    CHECK(run("pda.notify('Timer', 'Tea is ready')\n"
+              "assert(not pcall(pda.notify, ''))\nreturn {}"));
+    CHECK_EQ(notify_count(), notes + 1);
+    CHECK(!strcmp(notify_get(0)->title, "Timer") && !strcmp(notify_get(0)->text, "Tea is ready"));
     /* Revision 14: the clipboard, shared with every field's Copy and Paste. */
     CHECK(run("pda.clipboard('two\\nlines')\n"
               "assert(pda.clipboard() == 'two\\nlines' and pda.API_REVISION >= 14)\n"

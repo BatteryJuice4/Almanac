@@ -6,6 +6,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/tz.h"
+#include "os/notify.h"
 #include "ui/form.h"
 
 #define TAG "alarm"
@@ -133,6 +134,11 @@ static void ring(alarm_slot_t slot)
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     /* Buzzer and vibration motor: driver arrives with the hardware (Phase 1). */
     int b = ui_alert(UI_ALERT_INFO, "Alarm", msg, "OK|Snooze");
+    if (b < 0) { /* nobody answered: it turned off, or another app took over */
+        char text[ALARM_LABEL_MAX + 24];
+        snprintf(text, sizeof(text), "%s at %s", label, tm);
+        notify_post(slot == ALARM_CLOCK ? "clock" : "datebook", "Missed alarm", text);
+    }
     if (b == 1) {
         alarm_set(slot, hal_rtc_get() + ALARM_SNOOZE_S, label, fired);
         return;

@@ -27,6 +27,7 @@
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/lock.h"
+#include "os/notify.h"
 #include "ui/form.h"
 
 #define TAG "cell"
@@ -379,6 +380,7 @@ static void show_alert(void)
         s_alert_pending = false;
         char title[48];
         snprintf(title, sizeof(title), "Text from %.24s", s_alert_from);
+        notify_post(s_app ? s_app->name : "", title, s_alert_text); /* until it is read */
         if (lock_active()) { /* nothing private on the lock screen */
             ui_alert(UI_ALERT_INFO, "Messages", "A new text message.", "OK");
         } else if (ui_alert(UI_ALERT_INFO, title, s_alert_text, s_app ? "Read|Later" : "OK") == 0 &&

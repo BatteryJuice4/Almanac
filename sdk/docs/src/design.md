@@ -56,6 +56,9 @@ while titles, buttons, menus and one-line fields keep their size.
 - No animations, no splash screens, no "loading" waits for small things.
 - Don't make the user save: save in `stop()` without being asked.
 - Avoid timers that run while nothing is happening; each wake-up costs battery.
+- `pda.notify(title, text)` leaves a note in the system's notification list (the bell at
+  the top right of the writing area). Use it for news the user would want later, such as
+  a finished timer, not for every change; opening your app clears your notes.
 
 ## Words
 

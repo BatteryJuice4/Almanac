@@ -1510,6 +1510,16 @@ static int l_body_font(lua_State *L)
     return 1;
 }
 
+/* pda.notify(title, [text]): a notification in the system's list (revision 18). */
+static int l_notify(lua_State *L)
+{
+    const char *title = luaL_checkstring(L, 1);
+    const char *text = luaL_optstring(L, 2, "");
+    luaL_argcheck(L, title[0], 1, "empty title");
+    pda_notify(title, text);
+    return 0;
+}
+
 /* pda.clipboard() -> its text; pda.clipboard(text) sets it (revision 14). */
 static int l_clipboard(lua_State *L)
 {
@@ -1901,6 +1911,7 @@ int luaopen_pda(lua_State *L)
         {"text_width", l_text_width},
         {"font_height", l_font_height},
         {"body_font", l_body_font},
+        {"notify", l_notify},
         {"title", l_title},
         {"color_mode", l_color_mode},
         {"screen", l_screen},

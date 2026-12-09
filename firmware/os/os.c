@@ -11,6 +11,7 @@
 
 #include "hal.h"
 #include "os/alarm.h"
+#include "os/notify.h"
 #include "os/cfg.h"
 #include "os/light.h"
 #include "os/beam.h"
@@ -120,6 +121,8 @@ void os_init(void)
     touchcal_load(); /* pen positions mapped before the first app runs */
     light_init();    /* the front light back at its level */
     tz_init();
+    notify_init(); /* the notification list kept while off */
+    ui_silk_set_notes(notify_count(), notify_unseen() > 0);
     ui_theme_set_color(cfg_get_bool("display.color", false));
     ui_text_set_large(cfg_get_bool("display.large_text", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
@@ -443,6 +446,12 @@ bool os_sys_handle(const evt_t *e)
             return true;
         }
         return false;
+    case EVT_NOTIFY:
+        /* The silkscreen's mark follows the list; the app hears of it too. */
+        if (ui_silk_set_notes(notify_count(), notify_unseen() > 0) && owns_silkscreen()) {
+            ui_silk_draw();
+        }
+        return false;
     case EVT_BT:
         /* A beam arrived (asks the user) or a phone request (answered); other news goes to
          * the app. */
@@ -554,6 +563,7 @@ static void run_app(const os_app_t *app)
         ui_silk_draw();
     }
     exp_app_starting(app->name); /* a module powered only while its app runs */
+    notify_clear_app(app->name); /* its news is no longer news */
     if (app->start) {
         app->start();
     }
