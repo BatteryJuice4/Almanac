@@ -559,8 +559,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    simulator: picture views (`PDA_CTL_PICTURE`, Lua `pda.picture`, zoom buttons and
    dragging, `pkg:` names for an app's own art), our own PNG reader `os/png.c`
    (`tests/unit/test_png.c`, vectors by `tools/mkpngvec.py`) and `PDA_E_FORMAT`;
-   `sdk/examples/pictures.pda`, `tests/ui/pictures.txt`. Next: the Rust SDK and Studio
-   for revisions 22-24.
+   `sdk/examples/pictures.pda`, `tests/ui/pictures.txt`. The Rust SDK (`tests/{help,
+   qrcode,pictures}.pda`, the same pictures) and Studio's designer (text views, QR codes,
+   pictures) have revisions 22-24 too (2026-12-09). Next: the rest of item 10's UI
+   elements, from sortable table columns.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
