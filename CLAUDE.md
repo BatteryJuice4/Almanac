@@ -527,7 +527,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda.set_setting`, `pda.settings_page`); `sdk/examples/greeter.pda`,
    `tests/ui/appsettings.txt`. The Rust SDK (`pda::settings`, its `tests/settest.pda`)
    and Studio (Check Package reads the page with the device's parser; 4 KB manifests)
-   have revision 19 too. Next: **Files** (built in).
+   have revision 19 too. **Files done in the simulator 2026-12-08** (`apps/files`: the
+   card's folders, open in the app that keeps a file (`os_app_t.open_file`: Memo Pad,
+   Reader, Photos) or as text, New Folder, Rename, Copy/Cut/Paste, Delete, Info, sort,
+   hidden files; `tests/ui/files.txt`). Next: the card apps in `../Almanac-Apps`.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;

@@ -44,6 +44,8 @@
 
 /* Creates `path` and any missing parents. 0 on success (also if it exists). */
 int fs_mkdirs(const char *path);
+/* True if `path` is a file directly inside folder `dir`; its name goes to name (cap). */
+bool fs_in_dir(const char *path, const char *dir, char *name, int cap);
 
 /*
  * Reads a whole file into buf and NUL-terminates it. Returns the length, or a negative

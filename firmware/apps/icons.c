@@ -562,3 +562,31 @@ void icon_weather(int x, int y, bool sel)
     }
     ui_fb_fill_rect(x + 9, y + 22, 20, 5, p);
 }
+
+void icon_files(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), y2 = ink(sel, UI_YELLOW);
+    bool col = ui_theme_is_color() && !sel;
+    /* An open folder with two pages standing in it. */
+    ui_fb_fill_rect(x + 3, y + 8, 12, 4, p); /* the back's tab */
+    ui_fb_rect(x + 3, y + 8, 12, 4, k);
+    ui_fb_fill_rect(x + 3, y + 11, 27, 17, col ? y2 : p);
+    ui_fb_rect(x + 3, y + 11, 27, 17, k);
+    for (int i = 0; i < 2; i++) { /* pages */
+        int px = x + 8 + i * 7, py = y + 5 + i * 3;
+        ui_fb_fill_rect(px, py, 14, 14, p);
+        ui_fb_rect(px, py, 14, 14, k);
+        for (int l = 0; l < 3; l++) {
+            ui_fb_hline(px + 3, py + 3 + l * 3, 8, k);
+        }
+    }
+    /* the front flap, leaning out */
+    for (int r = 0; r < 12; r++) {
+        int inset = r / 4;
+        ui_fb_hline(x + 2 + inset, y + 16 + r, 29 - 2 * inset, col ? y2 : p);
+    }
+    ui_fb_line(x + 2, y + 16, x + 31, y + 16, k);
+    ui_fb_line(x + 2, y + 16, x + 5, y + 27, k);
+    ui_fb_line(x + 31, y + 16, x + 28, y + 27, k);
+    ui_fb_hline(x + 5, y + 27, 24, k);
+}

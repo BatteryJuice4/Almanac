@@ -719,6 +719,8 @@ static void close_book(void)
 
 /* ---- App ------------------------------------------------------------------------------- */
 
+static char s_open[HAL_FS_NAME_MAX]; /* a book to open at start (Files) */
+
 static void reader_start(void)
 {
     s = os_app_alloc(sizeof(*s));
@@ -737,6 +739,25 @@ static void reader_start(void)
     s_table.top = 0;
     scan_books();
     show_list();
+    if (s_open[0]) { /* Files asked for this book */
+        for (int i = 0; i < s->nbooks; i++) {
+            if (!strcmp(s->books[i].name, s_open)) {
+                open_book(i);
+                break;
+            }
+        }
+        s_open[0] = '\0';
+    }
+}
+
+static bool reader_open_file(const char *path)
+{
+    char name[HAL_FS_NAME_MAX];
+    if (!fs_in_dir(path, BOOK_DIR, name, sizeof(name)) || !is_book(name)) {
+        return false;
+    }
+    snprintf(s_open, sizeof(s_open), "%s", name);
+    return true;
 }
 
 static void reader_stop(void)
@@ -830,6 +851,7 @@ const os_app_t reader_app = {
     .name = "reader",
     .title = "Reader",
     .start = reader_start,
+    .open_file = reader_open_file,
     .handle = reader_handle,
     .stop = reader_stop,
     .draw_icon = icon_reader,

@@ -35,6 +35,7 @@ void icon_gps(int x, int y, bool selected);
 void icon_voice(int x, int y, bool selected);
 void icon_thermal(int x, int y, bool selected);
 void icon_photos(int x, int y, bool selected);
+void icon_files(int x, int y, bool selected);
 void icon_reader(int x, int y, bool selected);
 void icon_gallery(int x, int y, bool selected);
 void icon_generic(int x, int y, bool selected);

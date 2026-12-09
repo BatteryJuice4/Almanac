@@ -172,7 +172,16 @@ static void fill_entry(hal_fs_entry_t *out)
     snprintf(out->name, sizeof(out->name), "%.63s", s_info.fname);
     out->is_dir = (s_info.fattrib & AM_DIR) != 0;
     out->size = s_info.fsize > UINT32_MAX ? UINT32_MAX : (uint32_t)s_info.fsize;
-    out->mtime = ((uint32_t)s_info.fdate << 16) | s_info.ftime; /* FAT date and time, packed */
+    /* FAT keeps local wall time (get_fattime): report seconds since 1970 UTC, as the other
+     * volumes do, so times compare with the clock (Mail's clean-up) and show as dates. */
+    dt_t t = {.year = (int16_t)(1980 + (s_info.fdate >> 9)),
+              .month = (int8_t)((s_info.fdate >> 5) & 15),
+              .day = (int8_t)(s_info.fdate & 31),
+              .hour = (int8_t)(s_info.ftime >> 11),
+              .min = (int8_t)((s_info.ftime >> 5) & 63),
+              .sec = (int8_t)((s_info.ftime & 31) * 2)};
+    int64_t utc = t.month >= 1 && t.day >= 1 ? tz_utc(dt_to_secs(&t)) : 0;
+    out->mtime = utc > 0 && utc <= (int64_t)UINT32_MAX ? (uint32_t)utc : 0;
 }
 
 /*

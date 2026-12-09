@@ -16,6 +16,7 @@
 #include "apps/icons.h"
 #include "apps/memo/memo_db.h"
 #include "hal.h"
+#include "os/fs.h"
 #include "os/beam.h"
 #include "os/qr_act.h"
 #include "apps/voice/voice_app.h"
@@ -323,6 +324,18 @@ void memo_open(const char *name)
     snprintf(s_open_name, sizeof(s_open_name), "%s", name);
 }
 
+static bool memo_open_file(const char *path)
+{
+    char name[HAL_FS_NAME_MAX];
+    size_t n;
+    if (!fs_in_dir(path, MEMO_DIR, name, sizeof(name)) || (n = strlen(name)) < 4 ||
+        strcmp(name + n - 3, ".md") != 0 || n >= sizeof(s_open_name)) {
+        return false;
+    }
+    memo_open(name);
+    return true;
+}
+
 /* Voice notes (docs/audio.md "Memos"): Voice Memo records one and links it at the end of
  * this memo, then comes back; or plays the memo's first linked recording. */
 static void record_voice(void)
@@ -570,4 +583,5 @@ const os_app_t memo_app = {
     .draw_icon = icon_memo,
     .flags = OS_APP_NEEDS_CARD,
     .categories = PDA_CAT_ORGANIZER,
+    .open_file = memo_open_file,
 };

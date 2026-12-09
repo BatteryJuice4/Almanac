@@ -291,3 +291,13 @@ int fs_write_file(const char *path, const char *data, int len)
     }
     return fs_writer_commit(&w);
 }
+
+bool fs_in_dir(const char *path, const char *dir, char *name, int cap)
+{
+    size_t n = strlen(dir);
+    if (strncmp(path, dir, n) != 0 || path[n] != '/' || !path[n + 1] || strchr(path + n + 1, '/')) {
+        return false;
+    }
+    snprintf(name, (size_t)cap, "%s", path + n + 1);
+    return true;
+}

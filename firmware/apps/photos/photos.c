@@ -327,6 +327,8 @@ static void details(void)
 
 /* ---- App -------------------------------------------------------------------------------- */
 
+static char s_open[HAL_FS_NAME_MAX]; /* a photo to show at start (Files) */
+
 static void photos_start(void)
 {
     s = os_app_alloc(sizeof(*s));
@@ -354,6 +356,25 @@ static void photos_start(void)
     s->cur = -1;
     scan();
     show_list();
+    if (s_open[0]) { /* Files asked for this photo */
+        for (int i = 0; i < s->n; i++) {
+            if (!strcmp(s->photos[i].name, s_open)) {
+                show_photo(i);
+                break;
+            }
+        }
+        s_open[0] = '\0';
+    }
+}
+
+static bool photos_open_file(const char *path)
+{
+    char name[HAL_FS_NAME_MAX];
+    if (!fs_in_dir(path, PHOTO_DIR, name, sizeof(name)) || !is_photo(name)) {
+        return false;
+    }
+    snprintf(s_open, sizeof(s_open), "%s", name);
+    return true;
 }
 
 static void photos_stop(void)
@@ -415,6 +436,7 @@ const os_app_t photos_app = {
     .name = "photos",
     .title = "Photos",
     .start = photos_start,
+    .open_file = photos_open_file,
     .handle = photos_handle,
     .stop = photos_stop,
     .draw_icon = icon_photos,

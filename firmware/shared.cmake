@@ -169,6 +169,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/voice/voice_app.c
     ${PDA_FIRMWARE_DIR}/apps/voice/voice_link.c
     ${PDA_FIRMWARE_DIR}/apps/photos/photos.c
+    ${PDA_FIRMWARE_DIR}/apps/files/files.c
     ${PDA_FIRMWARE_DIR}/apps/air/air_log.c
     ${PDA_FIRMWARE_DIR}/os/envsense.c
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/src/sht4x.c

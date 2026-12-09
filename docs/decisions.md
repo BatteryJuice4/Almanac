@@ -2256,3 +2256,26 @@ shell (`set`, `if/else/end`, `for/in`, `while`, `function`, `(command)` substitu
 `and/or/not`, `$status`, pipes between built-ins, scripts on the card). Our own code:
 fish itself is GPL-2.0 and stays out of the firmware (§9); only its behaviour is
 followed. Details (script folder, how much of the language) to settle when it is built.
+
+## 2026-12-08 — Files, the built-in file browser
+
+Built as planned (entry "Next: five UI pieces, Files built in" above). Choices made while
+building it:
+- **Only the card** (`/sd`): internal flash holds the system's own files, and changing them
+  by hand could break the device. Names starting with `.` (apps' caches and indexes) are
+  hidden unless Options ▸ Show Hidden Files.
+- **Opening a file** asks each built-in app in turn through a new optional
+  `os_app_t.open_file(path)` (not `pda.h`; card apps can't claim files yet): Memo Pad
+  takes `.md` files in `PDA/memos/`, Reader its books in `PDA/books/`, Photos JPEGs in
+  `PDA/photos/`. Otherwise a file that looks like text (no NUL in its first 512 bytes)
+  is shown read-only, its first 16 KB; anything else gets Info.
+- **Copy / Cut and Paste** hold one file or folder until pasted; a copy may be pasted
+  again, a cut once. A name in use gets " copy", " copy 2"... Folders are copied and
+  deleted entry by entry (never listing and changing a folder at once), at most 12
+  levels deep. A folder can't be pasted into itself.
+- **Times:** the FAT driver now reports `mtime` as seconds since 1970 UTC (it was FAT's
+  packed date), like the simulator, so Info can show the date. Nothing compared FAT
+  times with anything but other FAT times except Mail's clean-up, which compares with
+  the clock and was wrong on the card before.
+- Files keeps its folder while the device runs, so coming back from Memo Pad or Reader
+  lands in the same place; about 0.9 KB of static SRAM, the rest on the app heap.

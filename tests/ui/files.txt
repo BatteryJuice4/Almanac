@@ -1,0 +1,77 @@
+# themes: both
+# Files: the card's folders (folders first, sizes), into a folder and back up by the
+# popup, a text file shown, a memo opened in Memo Pad, New Folder, Copy and Paste, Rename,
+# Info and Delete through a row's menu.
+putfile /sd/PDA/memos/Shopping.md Shopping\nMilk\nBread
+putfile /sd/Notes/readme.txt Hello from the card.\nA second line.
+putfile /sd/Notes/todo.txt Fix the gate.
+putfile /sd/list.csv a,b\n1,2
+app files
+wait 100
+check files_top_$THEME
+tap 40 44                   # Notes
+wait 50
+check files_notes_$THEME
+tap 40 44                   # readme.txt: shown as text
+wait 50
+check files_text_$THEME
+tap 20 230                  # Done
+down 40 56                  # hold todo.txt
+wait 600
+up 40 56
+check files_rowmenu_$THEME
+tap 60 107                  # Copy
+wait 50
+check files_copied_$THEME
+tap 60 26                   # popup: Card / Notes
+wait 50
+check files_crumbs_$THEME
+tap 40 27                   # Card
+wait 50
+tap 132 230                 # Paste: into the card's top folder
+wait 50
+check files_pasted_$THEME
+filehas /sd/todo.txt Fix the gate.
+tap 72 230                  # New Folder
+wait 50
+type \b\b\b\b\b\b\b\b\b\bTrips
+tap 22 220                  # OK
+wait 50
+check files_newdir_$THEME
+down 40 108                 # hold todo.txt (below the new folder)
+wait 600
+up 40 108
+tap 60 143                  # Rename...
+wait 50
+type \b\b\b\b\b\b\b\bgate.txt
+tap 22 220                  # OK
+wait 50
+check files_renamed_$THEME
+filehas /sd/gate.txt Fix the gate.
+down 40 92                  # hold gate.txt
+wait 600
+up 40 92
+tap 60 191                  # Info (its time is the host's: no picture)
+wait 50
+tap 30 220                  # OK
+down 40 108                 # hold list.csv
+wait 600
+up 40 108
+tap 60 191                  # Delete...
+wait 50
+check files_delete_$THEME
+tap 30 220                  # Delete
+wait 50
+check files_deleted_$THEME
+tap 40 60                   # PDA
+wait 50
+check files_pda_$THEME
+tap 40 44                   # memos
+wait 50
+tap 40 44                   # Shopping.md: opens in Memo Pad
+wait 100
+check files_memo_$THEME
+key home
+app files
+wait 100
+check files_back_$THEME     # Files again: still in PDA/memos

@@ -39,6 +39,9 @@ typedef struct {
     /* Its page in Settings > Apps, as a modal dialog; true if something changed. NULL:
      * none. Card apps describe theirs in the manifest instead (os/appset.h). */
     bool (*settings)(void);
+    /* Files (apps/files): true if the app shows this file (a full /sd path) when it
+     * starts next, which it remembers; false if it isn't one of its own. NULL: none. */
+    bool (*open_file)(const char *path);
 } os_app_t;
 
 /* Initializes the event queue, framebuffer, and display. Safe without a display. */
