@@ -391,6 +391,9 @@ static const struct {
     {"sketch", "sign", PDA_STYLE_SKETCH_SIGN},
     {"pane", "frame", PDA_STYLE_PANE_FRAME},
     {"textview", "frame", PDA_STYLE_TEXTVIEW_FRAME}, /* revision 22 */
+    {"qr", "low", PDA_STYLE_QR_LOW},                  /* revision 23 */
+    {"qr", "quartile", PDA_STYLE_QR_QUARTILE},
+    {"qr", "high", PDA_STYLE_QR_HIGH},
     /* revision 13 */
     {"label", "middle", PDA_STYLE_LABEL_MIDDLE},
     {"list", "icons", PDA_STYLE_LIST_ICONS},
@@ -902,6 +905,35 @@ static int l_textview(lua_State *L)
     return 1;
 }
 
+/* Revision 23: pda.qr{id, x, y, w, h, text = "...", style = "low|quartile|high"}. */
+static int l_qr(lua_State *L)
+{
+    simple(L, "qr", PDA_CTL_QR, 120, 120);
+    int id = (int)lua_tointeger(L, -1);
+    int rc = pda_ctl_set_long_text((uint16_t)id, field_str(L, 1, "text", ""));
+    if (rc < 0) {
+        pda_ctl_remove((uint16_t)id);
+        forget(L, id);
+        return luaL_error(L, "qr: out of memory");
+    }
+    return 1;
+}
+
+/* pda.pick_symbol() -> the character tapped, or nil */
+static int l_pick_symbol(lua_State *L)
+{
+    lua_rt_watchdog_pause();
+    int c = pda_pick_symbol();
+    lua_rt_watchdog_resume();
+    if (c <= 0) {
+        lua_pushnil(L);
+    } else {
+        char t[2] = {(char)c, 0};
+        lua_pushstring(L, t);
+    }
+    return 1;
+}
+
 /* pda.find(id, text, [dir]) -> number, count (nil if none) */
 static int l_find(lua_State *L)
 {
@@ -1310,6 +1342,8 @@ static int l_set(lua_State *L)
     } else if (!strcmp(k, "slider") || !strcmp(k, "progress") || !strcmp(k, "stepper") ||
                !strcmp(k, "scroll") || !strcmp(k, "pane")) {
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
+    } else if (!strcmp(k, "qr")) {
+        rc = pda_ctl_set_long_text((uint16_t)id, luaL_checkstring(L, 2));
     } else if (!strcmp(k, "textview")) { /* a number scrolls, text replaces the text */
         rc = lua_type(L, 2) == LUA_TNUMBER
                  ? pda_ctl_set_value((uint16_t)id, check_int(L, 2))
@@ -2438,6 +2472,8 @@ int luaopen_pda(lua_State *L)
         {"sketch", l_sketch},
         {"pane", l_pane},
         {"textview", l_textview},
+        {"qr", l_qr},
+        {"pick_symbol", l_pick_symbol},
         {"find", l_find},
         {"find_bar", l_find_bar},
         {"toolbar", l_toolbar},

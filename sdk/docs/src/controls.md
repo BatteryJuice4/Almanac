@@ -379,6 +379,36 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## QR codes and the symbol picker (revision 23)
+
+<div class="shots">
+<figure><img class="shot" src="img/qr-code.png" alt="A boxed field holding a web address, its QR code under it, Version 3, 29 x 29, a level popup and a Symbol button"><figcaption>A QR code of the field's text</figcaption></figure>
+<figure><img class="shot" src="img/qr-symbols.png" alt="The Symbols dialog: a grid of 32 punctuation marks and symbols, and Cancel"><figcaption>The symbol picker</figcaption></figure>
+<figure><img class="shot" src="img/qr-color.png" alt="The same screen in colour: the code stays black on white"><figcaption>In colour</figcaption></figure>
+</div>
+
+A **QR code** shows any text as a code a phone or another Almanac can scan: a web
+address, a contact, Wi-Fi details. The **QR Code** example (`sdk/examples/qrcode.pda`)
+makes one from whatever is typed:
+
+```lua
+{{#include ../../examples/qrcode.pda/main.lua:qr}}
+```
+
+- `pda.set(id, text)` makes a new code; `pda.get(id)` is its size in modules.
+- The style picks the error correction: `"low"`, medium (the default), `"quartile"` or
+  `"high"`. More correction reads through more damage but makes a bigger code.
+- Codes are always black on white with a quiet zone around them, and drawn as big as
+  the control allows. Leave room: a long text needs a big code.
+
+The **symbol picker** helps with characters that are hard to write:
+
+```lua
+{{#include ../../examples/qrcode.pda/main.lua:symbol}}
+```
+
+Fields do not need this: the system's Edit menu has **Symbols...** for every field.
+
 ## Styled text and finding (revision 22)
 
 <div class="shots">

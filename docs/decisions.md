@@ -2367,3 +2367,31 @@ zoomable image view. Choices made while building 22:
 - Tests: `tests/ui/textview.txt` (the Help Pages example and a field test app), 36 new
   references. `tests/ui/crypto.txt` now shows "revision 21 or later" instead of the
   number, so new revisions stop changing its picture (its two references changed).
+
+## 2026-12-09 — QR codes and the symbol picker (pda.h revision 23)
+
+The second of item 10's three revisions (plan in the revision 22 entry above).
+- **QR codes are made by our own encoder** (`os/qrenc.c`, from ISO/IEC 18004): byte mode
+  only (any text as bytes; numeric and alphanumeric modes would make some codes a little
+  smaller, not worth the code), versions 1 to 40, the four levels, the mask picked by the
+  standard's penalty rules. About 8 KB of working memory and 4 KB for the result, both on
+  the app heap while the control lives; no static SRAM (+16 bytes in all,
+  `__end__` 0x20054988).
+- **Checked by decoding**: `tests/unit/test_qrenc.c` draws codes of every level and every
+  version (each filled to its last byte at level L) and reads them back with quirc (ISC,
+  already here for the camera module; test only, never in the firmware or simulator), which
+  must give the same bytes, version and level. The screenshots of `tests/ui/qrcode.txt` were
+  also read back by zxing-cpp (a second decoder, not kept in the repo).
+- **The control** `PDA_CTL_QR = 25` takes its text through `pda_ctl_set_long_text` (no new
+  call), its level through the style (default medium, the usual choice for screens), and
+  draws black on white in every theme (readers need contrast; a colour theme's form
+  background may be tinted), whole pixels a module, a 4-module quiet zone, as big as fits.
+  "Too small" / "Too long" instead of a code that cannot be read or made.
+- **The symbol picker** is a dialog of ASCII's 32 punctuation marks and symbols (the fonts
+  are ASCII only, see revision 22's "Not yet"). `pda_pick_symbol()` returns the character
+  for the app to use; the OS Edit menu gained **Symbols...** (`/Y`, after Keyboard), which
+  types it into the focused field. The Edit menu now takes its length from its table (it
+  was a fixed 8, which would have dropped Writing Help).
+- Tests: `tests/ui/qrcode.txt` (the QR Code example, 16 references) and two more checks in
+  `tests/ui/editing.txt` (the picker from the menu; `editing_menu_{mono,color}` changed for
+  the new item).

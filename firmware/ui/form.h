@@ -54,6 +54,8 @@ typedef enum {
                   right */
     UI_RICH,   /* styled text (data ui_rich_t, rich.h): wrapped light Markdown that
                   scrolls; a tap on a link posts EVT_CTL_SELECT (the link's number) */
+    UI_QR,     /* a QR code (data ui_qr_t): black on white, centred, as big as fits;
+                  display only */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -239,6 +241,13 @@ typedef struct {
     uint32_t marks;
 } ui_month_t;
 
+/* A QR code (UI_QR): its modules (os/qrenc.h's layout), size 0: none; -1: the text was
+ * too long for a code. */
+typedef struct {
+    const uint8_t *bits;
+    int16_t size;
+} ui_qr_t;
+
 /* A styled text view (UI_RICH): the markup and where it is scrolled. */
 typedef struct {
     const char *text; /* the markup, owned by whoever set it; len bytes */
@@ -404,6 +413,7 @@ enum {
     UI_CMD_SELECT_ALL,
     UI_CMD_KEYBOARD,
     UI_CMD_HELP,
+    UI_CMD_SYMBOLS, /* 2026-12-09: the symbol picker, typing into the field */
 };
 extern const ui_menu_t ui_edit_menu;
 
@@ -483,6 +493,9 @@ bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32
  * `sel` is chosen at first (-1: none). Returns the item chosen, or -1 (Cancel, nothing
  * chosen, the app stopping). */
 int ui_choose(const char *title, const char *const *items, int count, int sel);
+/* The symbol picker (pda.h revision 23): a grid of the characters that are hard to write
+ * (ASCII's punctuation and symbols). Returns the one tapped, or 0 for Cancel. */
+int ui_pick_symbol(void);
 
 /* A progress dialog for work the app does itself (not modal: the app keeps running). open
  * draws it; set moves its bar (0..100) and, if message is not NULL, changes its line; both

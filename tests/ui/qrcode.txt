@@ -1,0 +1,26 @@
+# themes: both
+# QR codes and the symbol picker (pda.h revision 23), through the QR Code SDK example
+# (sdk/examples/qrcode.pda). tests/unit/test_qrenc.c reads codes back with a decoder.
+settime 2026-12-09T09:00
+copydir sdk/examples/qrcode.pda /sd/PDA/apps/qrcode.pda
+usb connect
+usb eject
+wait 100
+app qrcode
+wait 100
+check qrcode_start_$THEME
+type /almanac/apps
+wait 50
+check qrcode_typed_$THEME
+tap 40 228                      # the level popup
+wait 50
+check qrcode_levels_$THEME
+tap 60 196                      # Low (the list is open)
+wait 50
+check qrcode_low_$THEME
+tap 190 228                     # Symbol...
+wait 50
+check qrcode_symbols_$THEME
+tap 132 170                     # ?
+wait 50
+check qrcode_picked_$THEME

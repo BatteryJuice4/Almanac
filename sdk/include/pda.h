@@ -33,7 +33,8 @@
  * (pda_random_bytes, pda_sha256, pda_hmac_sha256, pda_pbkdf2_sha256, pda_aes_gcm_seal/open,
  * pda_wipe, PDA_E_AUTH); revision 22 (2026-12-09) styled text views and finding
  * (PDA_CTL_TEXTVIEW, pda_ctl_set_long_text, pda_ctl_get_link, pda_ctl_find,
- * pda_find_bar).
+ * pda_find_bar); revision 23 (2026-12-09) QR codes (PDA_CTL_QR) and the symbol picker
+ * (pda_pick_symbol).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -73,7 +74,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 22
+#define PDA_API_REVISION 23
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -348,6 +349,13 @@ typedef enum {
                               how far it is scrolled, in pixels; set it to scroll. The
                               pen drags the text; Up/Down scroll it a page (after any
                               pane). A scroll bar shows when the text is taller */
+    /* Revision 23. */
+    PDA_CTL_QR = 25, /* a QR code of pda_ctl_set_long_text's text (bytes, as given: UTF-8
+                        or ASCII), black on white in any theme, centred and as big as
+                        fits with its quiet zone (a whole number of pixels a module;
+                        "Too small" / "Too long" when it cannot be shown). Error
+                        correction by style (default medium). Value: its size in
+                        modules (21 = version 1 ... 177), 0 if none. Display only */
 } pda_ctl_kind_t;
 
 /* Controls at once, on every tab and in every pane. 32 before revision 12: an app that
@@ -510,6 +518,11 @@ enum {
     PDA_STYLE_PANE_FRAME = 1, /* a frame around it */
     /* Revision 22. Styled text view */
     PDA_STYLE_TEXTVIEW_FRAME = 1, /* a frame around it */
+    /* Revision 23. QR code: its error correction (the default, 0, is medium: ~15 % of the
+     * code may be lost or covered) */
+    PDA_STYLE_QR_LOW = 1,      /* ~7 %: the most text in the smallest code */
+    PDA_STYLE_QR_QUARTILE = 2, /* ~25 % */
+    PDA_STYLE_QR_HIGH = 3,     /* ~30 % */
     /* Revision 13. Label (a bit; a wrapped label that leaves text out now ends in "...") */
     PDA_STYLE_LABEL_MIDDLE = 0x40, /* one line too long: cut in the middle, "Start...end" */
     /* List (a bit; not with grid, outline or details) */
@@ -936,10 +949,13 @@ int pda_home_place(pda_place_t *out);
 /* ---- Styled text and finding (revision 22) --------------------------------------------- */
 
 #define PDA_LONG_TEXT_MAX 32767 /* bytes of a text view's text */
+#define PDA_QR_MAX        2953  /* bytes a QR code holds at most (low correction; medium
+                                   2331, quartile 1663, high 1273) */
 
 /* A styled text view's text (PDA_CTL_TEXTVIEW), copied onto the app heap (up to
  * PDA_LONG_TEXT_MAX bytes; NULL clears it); it goes back to its top. Draw it again
- * after. PDA_E_NOMEM if the heap is full. */
+ * after. PDA_E_NOMEM if the heap is full. Revision 23: a QR code's text (PDA_CTL_QR;
+ * the code is made at once, ~4 KB on the app heap). */
 int pda_ctl_set_long_text(uint16_t id, const char *text);
 /* Link n's target (what is between the brackets after its text) into buf, NUL-ended
  * (cut to cap - 1 bytes). Returns its length, or PDA_E_INVAL if there is no link n. */
@@ -957,6 +973,11 @@ int pda_ctl_find(uint16_t id, const char *text, int dir, int *count);
  * the number of the match shown when it closed (0: none); PDA_E_INVAL for another
  * control. A text view's highlight goes with the bar; a field keeps the selection. */
 int pda_find_bar(uint16_t id);
+
+/* Revision 23. The symbol picker: a grid of the characters that are hard to write (ASCII's
+ * punctuation and symbols, ! to ~). Returns the one tapped, or 0 if cancelled; the app
+ * types it where it likes. (Every field also has it in the system's Edit menu.) */
+int pda_pick_symbol(void);
 
 /* ---- Cryptography (revision 21) -------------------------------------------------------- */
 /*

@@ -1552,6 +1552,7 @@ static void stepper_step(ui_widget_t *w, int part)
 static void draw_pane(ui_form_t *f, ui_widget_t *p);
 static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w);
 static void draw_rich(ui_widget_t *w);
+static void draw_qr(ui_widget_t *w);
 
 static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
@@ -1623,6 +1624,9 @@ static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
         break;
     case UI_RICH:
         draw_rich(w);
+        break;
+    case UI_QR:
+        draw_qr(w);
         break;
     default:
         break;
@@ -2190,7 +2194,7 @@ static int hit_widget(ui_form_t *f, int x, int y)
             continue;
         }
         bool inert = w->kind == UI_LABEL || w->kind == UI_PROGRESS || w->kind == UI_BITMAP ||
-                     w->kind == UI_CHART || w->kind == UI_ICON;
+                     w->kind == UI_CHART || w->kind == UI_ICON || w->kind == UI_QR;
         if (visible(w) && !inert && ui_rect_contains(&w->r, x, y)) {
             ui_widget_t *p = pane_of(f, w);
             if (p) {
@@ -2557,6 +2561,37 @@ static void draw_rich(ui_widget_t *w)
         ui_scroll_t sb;
         ui_widget_t bar = rich_bar(w, &sb);
         draw_scroll(&bar);
+    }
+}
+
+/* ---- QR codes (UI_QR) -------------------------------------------------------------------- */
+
+/* Black on white whatever the theme (readers want contrast), with the standard's quiet
+ * zone of 4 modules, each module a whole number of pixels. */
+static void draw_qr(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    const ui_qr_t *q = w->data;
+    if (!q || q->size == 0) {
+        return;
+    }
+    int side = w->r.w < w->r.h ? w->r.w : w->r.h;
+    int px = q->size > 0 ? side / (q->size + 8) : 0;
+    if (px < 1) { /* too long, or too small to show */
+        ui_draw_text_centered(&ui_font_small, w->r, q->size > 0 ? "Too small" : "Too long",
+                              ui_role(UI_ROLE_TEXT));
+        return;
+    }
+    int full = (q->size + 8) * px;
+    int x0 = w->r.x + (w->r.w - full) / 2, y0 = w->r.y + (w->r.h - full) / 2;
+    ui_fb_fill_rect(x0, y0, full, full, UI_WHITE);
+    int stride = (q->size + 7) / 8;
+    for (int y = 0; y < q->size; y++) {
+        for (int x = 0; x < q->size; x++) {
+            if ((q->bits[y * stride + x / 8] >> (7 - x % 8)) & 1) {
+                ui_fb_fill_rect(x0 + (x + 4) * px, y0 + (y + 4) * px, px, px, UI_BLACK);
+            }
+        }
     }
 }
 

@@ -22,9 +22,11 @@ static const ui_menu_item_t k_edit_items[] = {
     {UI_CMD_SELECT_ALL, "Select All", 'S'},
     {0, NULL, 0},
     {UI_CMD_KEYBOARD, "Keyboard", 'K'},
+    {UI_CMD_SYMBOLS, "Symbols...", 'Y'},
     {UI_CMD_HELP, "Writing Help", 'G'},
 };
-const ui_menu_t ui_edit_menu = {"Edit", k_edit_items, 8};
+#define EDIT_ITEMS ((int)(sizeof(k_edit_items) / sizeof(k_edit_items[0])))
+const ui_menu_t ui_edit_menu = {"Edit", k_edit_items, EDIT_ITEMS};
 
 /* ---- The clipboard and the undo copy ---------------------------------------------- */
 
@@ -159,7 +161,7 @@ static void changed(ui_form_t *f, ui_widget_t *w)
 
 bool ui_edit_command(ui_form_t *f, uint16_t cmd)
 {
-    if (cmd < UI_CMD_UNDO || cmd > UI_CMD_HELP) {
+    if (cmd < UI_CMD_UNDO || cmd > UI_CMD_SYMBOLS) {
         return false;
     }
     if (cmd == UI_CMD_KEYBOARD) {
@@ -173,6 +175,13 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd)
     ui_widget_t *w = focused_field(f);
     if (!w) {
         return true; /* nothing to act on */
+    }
+    if (cmd == UI_CMD_SYMBOLS) {
+        int c = ((ui_field_t *)w->data)->editable ? ui_pick_symbol() : 0;
+        if (c) {
+            ui_field_insert(f, w->id, (unsigned)c);
+        }
+        return true;
     }
     ui_field_t *fd = w->data;
     fd->len = (uint16_t)strlen(fd->buf);
@@ -270,9 +279,9 @@ const ui_menubar_t *ui_form_menus(ui_form_t *f)
         menus[n++] = mb->menus[i];
     }
     /* The Edit menu, without the letters the app's own menus use (theirs win). */
-    static ui_menu_item_t items[8];
+    static ui_menu_item_t items[EDIT_ITEMS];
     memcpy(items, k_edit_items, sizeof(items));
-    for (int k = 0; k < 8; k++) {
+    for (int k = 0; k < EDIT_ITEMS; k++) {
         for (int i = 0; i < n && items[k].shortcut; i++) {
             for (int j = 0; j < menus[i].count; j++) {
                 char sc = menus[i].items[j].shortcut;
@@ -286,7 +295,7 @@ const ui_menubar_t *ui_form_menus(ui_form_t *f)
     /* After the first menu (Record, Message...), as the classic apps had it. */
     int at = n ? 1 : 0;
     memmove(&menus[at + 1], &menus[at], sizeof(menus[0]) * (size_t)(n - at));
-    menus[at] = (ui_menu_t){"Edit", items, 8};
+    menus[at] = (ui_menu_t){"Edit", items, EDIT_ITEMS};
     bar.menus = menus;
     bar.count = (uint8_t)(n + 1);
     return &bar;

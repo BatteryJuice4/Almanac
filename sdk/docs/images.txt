@@ -59,6 +59,11 @@ pane-top.png            longpage_top_mono
 pane-end.png            longpage_end_mono
 pane-color.png          longpage_tapped_color
 
+# QR codes, revision 23 (sdk/examples/qrcode.pda, tests/ui/qrcode.txt)
+qr-code.png             qrcode_typed_mono
+qr-symbols.png          qrcode_symbols_mono
+qr-color.png            qrcode_typed_color
+
 # Styled text, revision 22 (sdk/examples/help.pda, tests/ui/textview.txt)
 tv-home.png             textview_home_mono
 tv-find.png             textview_next_mono

@@ -560,3 +560,8 @@ int pda_find_bar(uint16_t id)
 {
     return pda__api->find_bar(id);
 }
+
+int pda_pick_symbol(void)
+{
+    return pda__api->pick_symbol();
+}

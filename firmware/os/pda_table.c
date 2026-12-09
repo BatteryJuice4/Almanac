@@ -114,4 +114,5 @@ const pda_api_table_t pda_api_table = {
     pda_ctl_get_link,
     pda_ctl_find,
     pda_find_bar,
+    pda_pick_symbol,
 };

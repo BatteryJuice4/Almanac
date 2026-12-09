@@ -472,6 +472,32 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 23
+
+### QR code
+
+```lua
+pda.qr{id = 1, x = 30, y = 40, w = 180, h = 180, text = "https://example.org", style = "high"}
+```
+
+Size 120 × 120. `text`: the bytes to encode (byte mode, versions 1 to 40), up to 2,953 at
+`"low"`, 2,331 at medium (style 0, the default), 1,663 at `"quartile"`, 1,273 at `"high"`;
+copied. The smallest version that holds the text is used, its mask chosen by the
+standard's penalty rules. Drawn on the form background: a white square of (size + 8) ×
+p pixels with the modules in black, p the largest whole number that fits the control's
+shorter side, centred; "Too small" when p would be 0, "Too long" when no code holds the
+text, nothing with no text. No `control` call, no pen. `pda.get` its size in modules (0
+if none); `pda.set(id, "text")` a new code; `pda.style` a new level (the code is made
+again).
+
+### Symbol picker
+
+`pda.pick_symbol()`: a dialog titled Symbols with an 8 × 4 grid of `` !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~ ``
+in the large font and a Cancel button. The cell under the pen is reversed; letting go on
+it returns the character as a string. A keyboard may type one of them instead. Cancel
+returns `nil`. The same dialog is **Symbols...** (`/Y`) in the Edit menu the system adds
+to forms with editable fields; there it types the character into the focused field.
+
 ## Revision 22
 
 ### Text view

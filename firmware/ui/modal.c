@@ -1089,3 +1089,103 @@ int ui_find_bar(ui_form_t *f, uint16_t id)
     ui_widget_draw(f, target, false);
     return idx;
 }
+
+/* ---- The symbol picker ------------------------------------------------------------------ */
+
+static const char k_symbols[] = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
+#define SYM_COLS 8
+#define SYM_H    22
+
+static void sym_cell(ui_rect_t g, int i, bool lit)
+{
+    int cw = g.w / SYM_COLS;
+    ui_rect_t c = ui_rect(g.x + (i % SYM_COLS) * cw, g.y + (i / SYM_COLS) * SYM_H, cw, SYM_H);
+    ui_fb_fill_rect(c.x + 1, c.y + 1, c.w - 1, c.h - 1,
+                    ui_role(lit ? UI_ROLE_SELECT_BG : UI_ROLE_FORM_BG));
+    char s[2] = {k_symbols[i], 0};
+    ui_draw_text_centered(&ui_font_large, c, s,
+                          ui_role(lit ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+}
+
+static int sym_at(ui_rect_t g, int x, int y)
+{
+    int n = (int)sizeof(k_symbols) - 1, cw = g.w / SYM_COLS;
+    if (x < g.x || y < g.y || x >= g.x + cw * SYM_COLS) {
+        return -1;
+    }
+    int i = (y - g.y) / SYM_H * SYM_COLS + (x - g.x) / cw;
+    return (y - g.y) / SYM_H < (n + SYM_COLS - 1) / SYM_COLS && i < n ? i : -1;
+}
+
+int ui_pick_symbol(void)
+{
+    int n = (int)sizeof(k_symbols) - 1, rows = (n + SYM_COLS - 1) / SYM_COLS;
+    int h = ALERT_TITLE_H + 6 + rows * SYM_H + 1 + 8 + ALERT_BTN_H + 8;
+    ui_rect_t r = {ALERT_MARGIN, (int16_t)(ui_app_height() - ALERT_MARGIN - h),
+                   (int16_t)(ui_fb_width() - 2 * ALERT_MARGIN), (int16_t)h};
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), "Symbols",
+                          ui_role(UI_ROLE_TITLE_TEXT));
+    int gw = (r.w - 16) / SYM_COLS * SYM_COLS;
+    ui_rect_t g = ui_rect(r.x + (r.w - gw) / 2, r.y + ALERT_TITLE_H + 6, gw, rows * SYM_H);
+    for (int i = 0; i <= SYM_COLS; i++) { /* the grid's lines */
+        ui_fb_fill_rect(g.x + i * (gw / SYM_COLS), g.y, 1, rows * SYM_H + 1,
+                        ui_role(UI_ROLE_FRAME));
+    }
+    for (int i = 0; i <= rows; i++) {
+        ui_fb_hline(g.x, g.y + i * SYM_H, gw + 1, ui_role(UI_ROLE_FRAME));
+    }
+    for (int i = 0; i < n; i++) {
+        sym_cell(g, i, false);
+    }
+    int by = r.y + r.h - 8 - ALERT_BTN_H;
+    ui_widget_t cancel = {.id = 1, .kind = UI_BUTTON, .r = ui_rect(r.x + 8, by, 56, ALERT_BTN_H),
+                          .text = "Cancel"};
+    ui_form_t f = {.widgets = &cancel, .count = 1, .track = -1};
+    ui_widget_draw(&f, &cancel, false);
+    int result = 0, held = -1;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_PEN_DOWN || (e.type == EVT_PEN_MOVE && held != -2)) {
+            int i = sym_at(g, e.pen.x, e.pen.y);
+            if (e.type == EVT_PEN_DOWN && i < 0) {
+                held = -2; /* not on the grid: the button may want it */
+            } else if (i != held) {
+                if (held >= 0) {
+                    sym_cell(g, held, false);
+                }
+                held = i;
+                if (held >= 0) {
+                    sym_cell(g, held, true);
+                }
+                continue;
+            } else {
+                continue;
+            }
+        }
+        if (e.type == EVT_PEN_UP && held >= 0) {
+            result = (unsigned char)k_symbols[held];
+            break;
+        }
+        if (e.type == EVT_PEN_UP) {
+            held = -1;
+        }
+        if (e.type == EVT_CHAR && e.key.code >= 0x21 && e.key.code < 0x7F &&
+            strchr(k_symbols, (int)e.key.code)) {
+            result = (int)e.key.code; /* a keyboard may type one too */
+            break;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if (e.type == EVT_CTL_SELECT) {
+            break; /* Cancel */
+        }
+    }
+    close_saved(saved);
+    return result;
+}

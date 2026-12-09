@@ -27,6 +27,7 @@
 #include "ui/pick.h"
 #include "os/appset.h"
 #include "os/pkg.h"
+#include "os/qrenc.h"
 #include "os/notify.h"
 #include "ui/rich.h"
 #include "ui/theme.h"
@@ -71,6 +72,11 @@ typedef struct {
         ui_month_t month;
         int16_t minutes; /* time selector, -1 = no time */
         ui_rich_t rich;  /* text view: its text on the app heap */
+        struct {         /* QR code: its text and modules on the app heap */
+            ui_qr_t qr;
+            char *qr_text;
+            uint16_t qr_len;
+        };
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -419,7 +425,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_GADGET,  UI_SELECTOR, UI_SELECTOR, UI_SLIDER, UI_PROGRESS,
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
-                                    UI_RICH};
+                                    UI_RICH,    UI_QR};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -477,6 +483,9 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     case PDA_CTL_TEXTVIEW:
         s->rich = (ui_rich_t){.height = -1, .bar = -1};
         wd->data = &s->rich;
+        break;
+    case PDA_CTL_QR:
+        wd->data = &s->qr; /* no code until it has text */
         break;
     case PDA_CTL_SKETCH: { /* its ink, on the app heap */
         int iw = wd->r.w - 2, ih = wd->r.h - 2;
@@ -775,6 +784,8 @@ static int checks_fit(slot_t *s)
     return PDA_OK;
 }
 
+static int qr_encode(slot_t *s, int style);
+
 static void checks_free(slot_t *s)
 {
     if (s->kind == PDA_CTL_LIST && s->list.checks) {
@@ -790,6 +801,17 @@ static void checks_free(slot_t *s)
         afree(&s_mem, (void *)s->rich.text);
         s->rich.text = NULL;
         s->rich.len = 0;
+    }
+    if (s->kind == PDA_CTL_QR) { /* a QR code's text and modules */
+        if (s->qr_text) {
+            afree(&s_mem, s->qr_text);
+        }
+        if (s->qr.bits) {
+            afree(&s_mem, (void *)s->qr.bits);
+        }
+        s->qr_text = NULL;
+        s->qr_len = 0;
+        s->qr = (ui_qr_t){NULL, 0};
     }
     if (s->kind == PDA_CTL_CHART && s->chart.v) { /* and a chart's values */
         afree(&s_mem, (void *)s->chart.v);
@@ -859,6 +881,9 @@ int pda_ctl_set_style(uint16_t id, int style)
         break;
     case PDA_CTL_TEXTVIEW:
         most = PDA_STYLE_TEXTVIEW_FRAME;
+        break;
+    case PDA_CTL_QR:
+        most = PDA_STYLE_QR_HIGH;
         break;
     case PDA_CTL_PUSH:
         most = PDA_STYLE_PUSH_SEGMENT;
@@ -935,6 +960,9 @@ int pda_ctl_set_style(uint16_t id, int style)
         s->list.sel = 0;
     }
     s_w[i].style = (uint8_t)style;
+    if (s->kind == PDA_CTL_QR) {
+        return qr_encode(s, style);
+    }
     return PDA_OK;
 }
 
@@ -1253,6 +1281,8 @@ int pda_ctl_get_value(uint16_t id)
         return ((ui_pane_t *)w->data)->sb.value;
     case UI_RICH:
         return ((ui_rich_t *)w->data)->top;
+    case UI_QR: /* its size in modules, 0 if none */
+        return ((ui_qr_t *)w->data)->size > 0 ? ((ui_qr_t *)w->data)->size : 0;
     case UI_ICON:
         return ((ui_range_t *)w->data)->value;
     case UI_MONTH:
@@ -1780,10 +1810,60 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
 
 /* ---- Revision 22: styled text, finding ---- */
 
+/* Revision 23: a QR code's modules from its text, at the style's level. */
+static int qr_encode(slot_t *s, int style)
+{
+    static const uint8_t level[] = {QRENC_M, QRENC_L, QRENC_Q, QRENC_H}; /* by style */
+    if (!s->qr_text) {
+        s->qr.size = 0;
+        return PDA_OK;
+    }
+    if (!s->qr.bits) {
+        s->qr.bits = amalloc(&s_mem, QRENC_BITS_MAX);
+        if (!s->qr.bits) {
+            return PDA_E_NOMEM;
+        }
+    }
+    uint8_t *work = amalloc(&s_mem, QRENC_WORK_BYTES);
+    if (!work) {
+        return PDA_E_NOMEM;
+    }
+    int size = qrenc_make((const uint8_t *)s->qr_text, s->qr_len, level[style & 3], 1,
+                          (uint8_t *)s->qr.bits, work);
+    afree(&s_mem, work);
+    s->qr.size = (int16_t)(size > 0 ? size : -1); /* -1: too long for a code */
+    return PDA_OK;
+}
+
+static int qr_set(slot_t *s, const char *text, int style)
+{
+    size_t n = text ? strlen(text) : 0;
+    if (n > PDA_QR_MAX) {
+        n = PDA_QR_MAX + 1; /* kept as too long */
+    }
+    char *copy = NULL;
+    if (n) {
+        copy = amalloc(&s_mem, n);
+        if (!copy) {
+            return PDA_E_NOMEM;
+        }
+        memcpy(copy, text, n);
+    }
+    if (s->qr_text) {
+        afree(&s_mem, s->qr_text);
+    }
+    s->qr_text = copy;
+    s->qr_len = (uint16_t)n;
+    return qr_encode(s, style);
+}
+
 int pda_ctl_set_long_text(uint16_t id, const char *text)
 {
-    slot_t *s = slot_of(id, PDA_CTL_TEXTVIEW);
-    if (!s) {
+    slot_t *s = slot_of(id, -1);
+    if (s && s->kind == PDA_CTL_QR) {
+        return qr_set(s, text, s_w[find(id)].style);
+    }
+    if (!s || s->kind != PDA_CTL_TEXTVIEW) {
         return PDA_E_INVAL;
     }
     size_t n = text ? strlen(text) : 0;
@@ -1834,6 +1914,13 @@ int pda_find_bar(uint16_t id)
     int r;
     DRAW(r = ui_find_bar(&s_form, id));
     return r < 0 ? PDA_E_INVAL : r;
+}
+
+int pda_pick_symbol(void)
+{
+    int r;
+    WHOLE(r = ui_pick_symbol());
+    return r;
 }
 
 int pda_choose(const char *title, const char *const *items, int count, int sel)

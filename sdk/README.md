@@ -362,6 +362,30 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### QR codes and the symbol picker (revision 23)
+
+Check `pda.API_REVISION >= 23`. `sdk/examples/qrcode.pda` uses both.
+
+```lua
+pda.qr{id = 2, x = 30, y = 42, w = 180, h = 160, text = "https://example.org"}
+pda.set(2, "WIFI:T:WPA;S:Home;P:secret;;")  -- a new code at once
+pda.style(2, "high")         -- "low", "quartile", "high"; 0 is medium (the default)
+pda.get(2)                   -- its size in modules (21 = version 1 ... 177), 0 if none
+local c = pda.pick_symbol()  -- the character tapped ("@", "#", ...), or nil
+```
+
+- The code is **black on white** in every theme, centred, as big as fits with its
+  4-module quiet zone, each module a whole number of pixels. A code too big for the
+  control says "Too small"; text too long for any code says "Too long" (up to 2,953
+  bytes at low correction, 2,331 medium, 1,663 quartile, 1,273 high).
+- The text is bytes as given: UTF-8 or ASCII, a web address, `WIFI:...`, `MECARD:...`
+  or anything else a reader understands (`docs/qr.md` on the device side).
+- **Error correction**: a higher level survives more damage or a logo over the code, but
+  makes a bigger code for the same text.
+- `pda.pick_symbol()` shows a grid of the punctuation and symbols that are hard to write
+  (ASCII `!` to `~`). The app types the character where it wants it. Every field also
+  has the picker as **Symbols...** in the system's Edit menu (`/Y`).
+
 #### Styled text and finding (revision 22)
 
 Check `pda.API_REVISION >= 22`. A **text view** shows a few kilobytes of light Markdown,
@@ -599,6 +623,11 @@ Revision 22 adds styled text views: `PDA_CTL_TEXTVIEW` (`PDA_STYLE_TEXTVIEW_FRAM
 with `value` = the tapped link's number (1..) and `pda_ctl_get_link(id, n, buf, cap)` for
 its target; `pda_ctl_find(id, text, dir, &count)` for text views and fields, and
 `pda_find_bar(id)`. `pda_ctl_get_value` / `set_value` are the scroll in pixels.
+Revision 23 adds QR codes: `PDA_CTL_QR` (styles `PDA_STYLE_QR_LOW` / `_QUARTILE` /
+`_HIGH`, default medium), its text through `pda_ctl_set_long_text()` (up to
+`PDA_QR_MAX` bytes; the code is made at once, about 4 KB of the app heap), its size in
+modules from `pda_ctl_get_value()`; and `pda_pick_symbol()`, the symbol picker (returns
+the character, or 0).
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
