@@ -88,3 +88,5 @@ edit-word.png           editing_word_mono
 # Row menus (sdk/examples/rows.pda, tests/ui/rowmenu.txt)
 rows-list.png           rowmenu_list_mono
 rows-table.png          rowmenu_table_color
+rows-carry.png          reorder_carry_mono
+rows-moved.png          reorder_moved_mono

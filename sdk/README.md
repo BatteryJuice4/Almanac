@@ -83,6 +83,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
 | `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based). |
 | `menu(id)` | A menu command was chosen. |
+| `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
 | `timer()` | The timer set with `pda.timer(ms)` ran out. |
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
@@ -348,6 +349,7 @@ pda.stepper{id = 3, x = 64, y = 68, w = 110, h = 20, min = 1, max = 5, style = "
 |---|---|---|
 | label | `"middle"` | One line too long is cut in the middle, `"/sd/PDA/bo...Hedges.txt"`, keeping the end in sight (file names). A wrapped label that leaves text out now always ends with `...`. |
 | list | `"icons"` | Items `"icon\tText"`: a system icon before each row (rows are at least 18 pixels). Mixes with `"columns"` and `"checks"`; not with grid, outline or details. |
+| list | `"reorder"` | Revision 16: a grip at each row's right; dragging it carries the row (a line shows where it goes; past the list's top or bottom edge it scrolls) and calls `row_moved(id, from, to)`. The app moves the item and calls `pda.items`. Mixes with the other bits; not with grid or outline. |
 | popup | `"button"` | The trigger drawn as a rounded button, its arrow at the right end. |
 | field | `"suggest"` | A boxed field that suggests as you type: the rest of the first of its `items` that starts with the text (any case) is shown chosen after the cursor. Return or a tap on it takes it. |
 | | `"view"` | Read-only wrapped text in a frame with its own scroll bar (the arrows, the track or the thumb). Sets `multiline` and `readonly`. |
@@ -516,6 +518,8 @@ one step of Undo (Undo again puts it back), the Edit menu and working shortcut l
 Revision 15 adds row menus: `pda_ctl_set_row_menu(id, items, count)` on a list or table
 and the event `PDA_EVT_ROW_MENU` (`id`, `value` the row, `key` the item, `x` a table's
 column; all from 0).
+Revision 16 adds dragging rows: the list style `PDA_STYLE_LIST_REORDER` and the event
+`PDA_EVT_ROW_MOVED` (`id`, `value` the row it was, `key` the row it should be; from 0).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something

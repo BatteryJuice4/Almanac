@@ -391,6 +391,7 @@ static const struct {
     /* revision 13 */
     {"label", "middle", PDA_STYLE_LABEL_MIDDLE},
     {"list", "icons", PDA_STYLE_LIST_ICONS},
+    {"list", "reorder", PDA_STYLE_LIST_REORDER},
     {"popup", "button", PDA_STYLE_POPUP_BUTTON},
     {"field", "suggest", PDA_STYLE_FIELD_SUGGEST},
     {"field", "view", PDA_STYLE_FIELD_VIEW},

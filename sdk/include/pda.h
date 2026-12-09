@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 15.
+ * pda.h — the Almanac app API, version 1, revision 16.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -23,7 +23,8 @@
  * (2026-12-08) the clipboard (pda_clipboard_set/get) and, with no change to the API,
  * text selection, undo, an Edit menu added to forms with fields, and working shortcut
  * letters (the command stroke, Ctrl+letter on a keyboard); revision 15 (2026-12-08) row
- * menus (pda_ctl_set_row_menu, PDA_EVT_ROW_MENU).
+ * menus (pda_ctl_set_row_menu, PDA_EVT_ROW_MENU); revision 16 (2026-12-08) rows dragged to
+ * a new place (PDA_STYLE_LIST_REORDER, PDA_EVT_ROW_MOVED).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -63,7 +64,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 15
+#define PDA_API_REVISION 16
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -192,14 +193,17 @@ typedef enum {
     PDA_EVT_PEN_UP = 3,
     PDA_EVT_KEY_DOWN = 4, /* key: pda_key_t */
     PDA_EVT_KEY_UP = 5,
-    PDA_EVT_CHAR = 6,      /* key: the character ('\b' backspace, '\n' return) */
-    PDA_EVT_CONTROL = 7,   /* id, value: a control was used (see pda_ctl_kind_t) */
-    PDA_EVT_MENU = 8,      /* id: the menu command chosen */
-    PDA_EVT_TIMER = 9,     /* the pda_set_timer() deadline passed */
-    PDA_EVT_REDRAW = 10,   /* repaint everything (the theme changed) */
-    PDA_EVT_MODULE = 11,   /* revision 7: id: PDA_MODULE_* (expansion modules, below) */
-    PDA_EVT_ROW_MENU = 12, /* revision 15: id: the list or table, value: its row, key: the
-                              item chosen from its row menu (0-based), x: a table's column */
+    PDA_EVT_CHAR = 6,       /* key: the character ('\b' backspace, '\n' return) */
+    PDA_EVT_CONTROL = 7,    /* id, value: a control was used (see pda_ctl_kind_t) */
+    PDA_EVT_MENU = 8,       /* id: the menu command chosen */
+    PDA_EVT_TIMER = 9,      /* the pda_set_timer() deadline passed */
+    PDA_EVT_REDRAW = 10,    /* repaint everything (the theme changed) */
+    PDA_EVT_MODULE = 11,    /* revision 7: id: PDA_MODULE_* (expansion modules, below) */
+    PDA_EVT_ROW_MENU = 12,  /* revision 15: id: the list or table, value: its row, key: the
+                               item chosen from its row menu (0-based), x: a table's column */
+    PDA_EVT_ROW_MOVED = 13, /* revision 16: id: the list, value: the row dragged, key: the
+                               row it should now be (0-based). The app moves the item and
+                               gives the list its new items. */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -454,6 +458,10 @@ enum {
     PDA_STYLE_LABEL_MIDDLE = 0x40, /* one line too long: cut in the middle, "Start...end" */
     /* List (a bit; not with grid, outline or details) */
     PDA_STYLE_LIST_ICONS = 0x20, /* items "icon\tText" (PDA_ICON_* names): an icon a row */
+    /* Revision 16. List (a bit; not with grid or outline) */
+    PDA_STYLE_LIST_REORDER = 0x40, /* a grip at each row's right: dragging it moves the row
+                                      (PDA_EVT_ROW_MOVED); a list longer than it shows
+                                      scrolls when the row is carried to its edge */
     /* Popup trigger */
     PDA_STYLE_POPUP_BUTTON = 1, /* a rounded button, its arrow at the right */
     /* Field */

@@ -1,11 +1,12 @@
--- Rows: menus on list and table rows (pda.h revision 15). An SDK example: hold the pen
--- still on a row for half a second and its menu opens; a quick tap still selects.
+-- Rows: menus on list and table rows (pda.h revision 15) and rows dragged to a new place
+-- (revision 16). An SDK example: hold the pen still on a row for half a second and its
+-- menu opens; a quick tap still selects; drag a shopping row by its grip to move it.
 
 local app = {}
 
 local ID_LIST, ID_TABLE, ID_SAID = 1, 2, 3
 
-local items = {"Bread", "Milk", "Apples", "Cheese", "Tea"}
+local items = {"Bread", "Milk", "Apples", "Cheese", "Tea", "Eggs", "Rice"}
 local chores = {{"Bins", "Mon"}, {"Hoover", "Wed"}, {"Windows", "Sat"}}
 
 local function said(text)
@@ -27,7 +28,7 @@ function app.start()
   pda.label{id = 4, x = 4, y = 20, text = "Shopping", font = "bold"}
   -- ANCHOR: list
   pda.list{id = ID_LIST, x = 4, y = 36, w = 232, h = 82, items = items,
-           row_menu = {"Move to Top", "Duplicate", "Delete"}}
+           row_menu = {"Move to Top", "Duplicate", "Delete"}, style = "reorder"}
   -- ANCHOR_END: list
   pda.label{id = 5, x = 4, y = 124, text = "Chores", font = "bold"}
   pda.table{id = ID_TABLE, x = 4, y = 140, w = 232, h = 54, rows = #chores, cols = 2,
@@ -66,6 +67,16 @@ function app.row_menu(id, row, item)
   end
 end
 -- ANCHOR_END: row_menu
+
+-- ANCHOR: row_moved
+function app.row_moved(id, from, to)
+  local name = table.remove(items, from)
+  table.insert(items, to, name)
+  pda.items(ID_LIST, items)
+  pda.set(ID_LIST, to)
+  said("Moved " .. name .. " to " .. to .. ".")
+end
+-- ANCHOR_END: row_moved
 
 function app.control(id, value)
   if id == ID_LIST then

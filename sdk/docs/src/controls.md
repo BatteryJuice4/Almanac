@@ -472,3 +472,23 @@ outside the menu closes it and sends nothing:
 
 Keep row menus short (two to five items) and put the same commands in the app's menus
 too: nothing on the screen shows that a row can be held.
+
+## Dragging rows to a new place (revision 16)
+
+A list with the style `"reorder"` shows a grip at the right of each row. Dragging the
+grip carries the row: a line shows where it will go, and carrying it past the list's top
+or bottom edge scrolls the list. The rest of the row still taps and holds as before. The
+items belong to the app, so the system only says what happened; the app moves the item
+and gives the list its new items:
+
+```lua
+{{#include ../../examples/rows.pda/main.lua:row_moved}}
+```
+
+<div class="shots">
+<figure><img class="shot" src="img/rows-carry.png" alt="A row carried by its grip, a line where it will go"><figcaption>Carrying Bread</figcaption></figure>
+<figure><img class="shot" src="img/rows-moved.png" alt="The row in its new place"><figcaption>In its new place</figcaption></figure>
+</div>
+
+For a long list, keep its order where the user can find it again (a file, say) and put a
+**Sort** command in a menu too: dragging a row far down a long list is slow.

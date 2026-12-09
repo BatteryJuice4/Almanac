@@ -137,6 +137,9 @@ typedef enum {
 /* Revision 13. */
 #define UI_S_LABEL_MIDDLE    0x40 /* bits: a long text cut in the middle ("Start...end") */
 #define UI_S_LIST_ICONS      0x20 /* bits: "icon\tText" items, a system icon before each */
+/* Revision 16. */
+#define UI_S_LIST_REORDER    0x40 /* bits: a grip at each row's right; dragging it moves the
+                                     row: EVT_ROW_MOVED (not with grid or outline) */
 #define UI_S_POPUP_BUTTON    1    /* the trigger as a rounded button, its arrow at the right */
 #define UI_S_FIELD_SUGGEST   4    /* boxed; typing offers the rest of a matching choice */
 #define UI_S_FIELD_VIEW      5    /* boxed, read-only, wrapped, its own scroll bar */

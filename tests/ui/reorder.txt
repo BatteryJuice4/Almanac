@@ -1,0 +1,30 @@
+# themes: both
+# Dragging list rows to a new place (pda.h revision 16) through the Rows SDK example
+# (sdk/examples/rows.pda): the grip carries a row, a line shows where it goes, the list
+# scrolls when it is carried past its edge, and a drop in its own place does nothing.
+copydir sdk/examples/rows.pda /sd/PDA/apps/rows.pda
+usb connect
+usb eject
+wait 100
+app rows
+wait 100
+down 218 44                     # Bread's grip...
+move 218 70
+move 218 86
+check reorder_carry_$THEME      # ...carried: the line under Apples
+up 218 86
+wait 50
+check reorder_moved_$THEME      # Bread is third
+down 218 44                     # Milk's grip, carried below the list's bottom edge
+move 218 100
+move 218 130                    # the list scrolls while it stays there
+wait 700
+check reorder_scroll_$THEME
+up 218 130
+wait 50
+check reorder_end_$THEME
+down 218 60                     # a row dropped where it was: nothing happens
+move 218 63
+up 218 63
+wait 50
+check reorder_same_$THEME

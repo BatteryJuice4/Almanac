@@ -855,7 +855,11 @@ int pda_ctl_set_style(uint16_t id, int style)
             (style & (PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_OUTLINE | PDA_STYLE_LIST_DETAILS))) {
             return PDA_E_INVAL;
         }
-        most = 0x3F;
+        if ((style & PDA_STYLE_LIST_REORDER) &&
+            (style & (PDA_STYLE_LIST_GRID | PDA_STYLE_LIST_OUTLINE))) {
+            return PDA_E_INVAL; /* rows in a grid or a tree do not move */
+        }
+        most = 0x7F;
         break;
     case PDA_CTL_CHART:
         most = PDA_STYLE_CHART_DOTS;
@@ -1639,6 +1643,12 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->x = e->ctl.col;
         return true;
     }
+    case EVT_ROW_MOVED:
+        out->type = PDA_EVT_ROW_MOVED;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        out->key = (uint16_t)e->ctl.col;
+        return true;
     case EVT_CTL_REPEAT:
     case EVT_SCL_CHANGED:
         out->type = PDA_EVT_CONTROL;

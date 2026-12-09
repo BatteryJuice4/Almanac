@@ -135,6 +135,7 @@ static const char *const s_type_names[] = {
     "exp",        "nfc",       "power",     "wheel",     "irda",       "net",        "mail",
     "command",
     "row_hold",
+    "row_moved",
 };
 
 static const char *const s_key_names[] = {

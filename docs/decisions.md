@@ -2067,3 +2067,20 @@ The second UI piece. Choices made while building it:
   item, `x` column); Lua `row_menu = {...}` on `pda.list`/`pda.table`, `pda.row_menu(id,
   items)`, and the callback `row_menu(id, row, item, [col])`, all from 1. Example
   `sdk/examples/rows.pda`, test `tests/ui/rowmenu.txt`.
+
+## 2026-12-08 — Dragging list rows to a new place (pda.h revision 16)
+
+The third UI piece. Choices made while building it:
+- **A grip, not a hold:** a hold already opens the row menu, so dragging starts from a
+  grip (three short lines) at the right of each row of a `UI_S_LIST_REORDER` list. The
+  rest of the row taps and holds as before. Lists only: tables draw their own cells and
+  rows in a grid or an outline do not move.
+- **While carried** the row stays dark and a 2-pixel line shows the gap it will drop
+  into; carrying it past the list's top or bottom edge scrolls a row every 100 ms (after
+  400). A drop in its own place sends nothing.
+- **The app moves the item:** items belong to the app, so the OS posts `EVT_ROW_MOVED`
+  (from, to) and draws nothing new until the app gives the list its new items.
+- **API, revision 16 (added only):** `PDA_STYLE_LIST_REORDER` (0x40), `PDA_EVT_ROW_MOVED`
+  (`value` from, `key` to); Lua `style = "reorder"` and the callback
+  `row_moved(id, from, to)`, from 1. The Rows example gained it (and two more items, so
+  it scrolls); its row-menu references changed. Test `tests/ui/reorder.txt`.

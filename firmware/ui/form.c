@@ -820,6 +820,21 @@ int ui_list_visible_rows(const ui_widget_t *w)
     return n > 0 ? n : 1;
 }
 
+/* Dragging a UI_S_LIST_REORDER row by its grip (one pen: one drag at a time). */
+#define LIST_DRAGGING (-5)          /* f->track_part while a row is carried */
+#define GRIP_W        12            /* the grip's column at a row's right */
+static const ui_widget_t *s_drag_w; /* the list, or NULL */
+static int s_drag_from, s_drag_gap, s_drag_py;
+
+/* The grip column's left edge, left of the scroll arrows when they show. */
+static int list_grip_x(const ui_widget_t *w)
+{
+    const ui_list_t *l = w->data;
+    int vis = ui_list_visible_rows(w);
+    bool arrows = l->top > 0 || l->top + vis < l->count;
+    return w->r.x + w->r.w - 1 - GRIP_W - (arrows ? 10 : 0);
+}
+
 void ui_list_draw_rows(ui_widget_t *w, int hilite)
 {
     if (ui_more_list(w)) { /* grid, outline */
@@ -842,11 +857,31 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite)
             ui_fb_fill_rect(row.x, row.y, row.w, row.h, ui_role(UI_ROLE_SELECT_BG));
         }
         int text_w = row.w - 6 - ((more_up || more_down) ? 10 : 0);
+        bool grip = (w->style & UI_S_LIST_REORDER) != 0;
+        if (grip) {
+            text_w -= GRIP_W;
+            row.w = (int16_t)(row.w - GRIP_W);
+        }
         if (l->draw_item) {
             l->draw_item(idx, row, sel);
         } else {
             list_row_text(w, l, idx, row, text_w, sel);
         }
+        if (grip) { /* three short lines: "hold here and drag" */
+            int gx = list_grip_x(w) + 3, gy = row.y + lh / 2 - 3;
+            ui_color_t c = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME);
+            if (sel) {
+                ui_fb_fill_rect(row.x + row.w, row.y, GRIP_W, row.h, ui_role(UI_ROLE_SELECT_BG));
+            }
+            for (int k = 0; k < 3; k++) {
+                ui_fb_hline(gx, gy + k * 3, 7, c);
+            }
+        }
+    }
+    if (s_drag_w == w) { /* where the carried row will go: a thick line between rows */
+        int gy = w->r.y + 1 + (s_drag_gap - l->top) * lh - 1;
+        gy = gy < w->r.y + 1 ? w->r.y + 1 : gy > w->r.y + w->r.h - 3 ? w->r.y + w->r.h - 3 : gy;
+        ui_fb_fill_rect(w->r.x + 2, gy, w->r.w - 4, 2, ui_role(UI_ROLE_TEXT));
     }
     int ax = w->r.x + w->r.w - 10;
     if (more_up) {
@@ -2599,6 +2634,7 @@ static bool pen_down(ui_form_t *f, int x, int y)
     }
 
     s_hold_at = 0;
+    s_drag_w = NULL;
     int i = hit_widget(f, x, y);
     if (i < 0) {
         return false;
@@ -2683,6 +2719,15 @@ static bool pen_down(ui_form_t *f, int x, int y)
     case UI_LIST: {
         int row = ui_list_row_at(w, x, y);
         f->track_part = (int16_t)row;
+        if (row >= 0 && (w->style & UI_S_LIST_REORDER) && !ui_more_list(w) && x >= list_grip_x(w) &&
+            x < list_grip_x(w) + GRIP_W) { /* the grip: carry it */
+            s_drag_w = w;
+            s_drag_from = s_drag_gap = row;
+            s_drag_py = (int16_t)y;
+            f->track_part = LIST_DRAGGING;
+            ui_list_draw_rows(w, row);
+            break;
+        }
         if (row == LIST_ARROW_UP || row == LIST_ARROW_DOWN) {
             ui_list_scroll(w, row == LIST_ARROW_UP ? -1 : 1);
             f->track = -1;
@@ -2718,6 +2763,8 @@ static bool pen_down(ui_form_t *f, int x, int y)
     }
     return true;
 }
+
+static void list_drag_to(ui_widget_t *w);
 
 static void pen_move(ui_form_t *f, int x, int y)
 {
@@ -2787,6 +2834,14 @@ static void pen_move(ui_form_t *f, int x, int y)
         break;
     }
     case UI_LIST: {
+        if (f->track_part == LIST_DRAGGING) {
+            s_drag_py = y;
+            list_drag_to(w);
+            if (y < w->r.y + 4 || y > w->r.y + w->r.h - 4) {
+                os_set_timeout(REPEAT_FIRST); /* at an edge: scroll while it stays there */
+            }
+            break;
+        }
         int row = inside ? ui_list_row_at(w, x, y) : -1;
         if (row < -1 && !UI_MORE_IS_FOLD(row)) {
             row = -1;
@@ -2894,6 +2949,19 @@ static void pen_up(ui_form_t *f, int x, int y)
     }
     case UI_LIST: {
         ui_list_t *l = w->data;
+        if (f->track_part == LIST_DRAGGING) {
+            int to = s_drag_gap > s_drag_from ? s_drag_gap - 1 : s_drag_gap;
+            s_drag_w = NULL;
+            if (to != s_drag_from) {
+                evt_t e = {.type = EVT_ROW_MOVED};
+                e.ctl.id = w->id;
+                e.ctl.value = (int16_t)s_drag_from;
+                e.ctl.col = (int16_t)to;
+                evt_post(&e);
+            }
+            ui_list_draw_rows(w, l->sel);
+            break;
+        }
         int row = inside ? ui_list_row_at(w, x, y) : -1;
         if (UI_MORE_IS_FOLD(row) && row == f->track_part) { /* an outline's arrow */
             ui_more_fold(w, UI_MORE_FOLD_ITEM(row));
@@ -2931,10 +2999,44 @@ static void pen_up(ui_form_t *f, int x, int y)
     }
 }
 
+/* The carried row's new place, from the pen's height: the gap between rows nearest it. */
+static void list_drag_to(ui_widget_t *w)
+{
+    ui_list_t *l = w->data;
+    int lh = list_lh(w), vis = ui_list_visible_rows(w);
+    int g = (s_drag_py - w->r.y - 1 + lh / 2) / lh;
+    g = g < 0 ? 0 : g > vis ? vis : g;
+    g += l->top;
+    g = g > l->count ? l->count : g;
+    if (g != s_drag_gap) {
+        s_drag_gap = g;
+        ui_list_draw_rows(w, s_drag_from);
+    }
+}
+
+/* A tick while a row is carried to the list's top or bottom edge: scroll one row. */
+static void list_drag_scroll(ui_widget_t *w)
+{
+    ui_list_t *l = w->data;
+    int vis = ui_list_visible_rows(w);
+    int d = s_drag_py < w->r.y + 4 ? -1 : s_drag_py > w->r.y + w->r.h - 4 ? 1 : 0;
+    if (!d || (d < 0 && l->top == 0) || (d > 0 && l->top + vis >= l->count)) {
+        return;
+    }
+    l->top = (int16_t)(l->top + d);
+    s_drag_gap = -1; /* drawn again below */
+    list_drag_to(w);
+    os_set_timeout(REPEAT_NEXT);
+}
+
 /* Held repeat button or scroll arrow: fire again. */
 static void repeat_tick(ui_form_t *f)
 {
     ui_widget_t *w = &f->widgets[f->track];
+    if (w->kind == UI_LIST && f->track_part == LIST_DRAGGING) {
+        list_drag_scroll(w); /* the pen is past the list's edge: that is the point */
+        return;
+    }
     if (!f->track_inside) {
         os_set_timeout(REPEAT_NEXT);
         return;
