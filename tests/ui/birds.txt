@@ -1,0 +1,19 @@
+# themes: both
+# Two sides one at a time (pda.h revision 27), through the Birds SDK example
+# (sdk/examples/birds.pda) on the 240-pixel screen: the list, a bird's details under a
+# Back bar, and Back. tests/ui/birdswide.txt has both sides at once.
+settime 2026-12-09T09:00
+copydir sdk/examples/birds.pda /sd/PDA/apps/birds.pda
+usb connect
+usb eject
+wait 100
+app birds
+wait 100
+check birds_list_$THEME
+tap 60 70                       # Song thrush
+wait 50
+check birds_detail_$THEME
+tap 12 230                      # Seen this year
+tap 20 27                       # Back: the list, Song thrush chosen
+wait 50
+check birds_back_$THEME

@@ -362,6 +362,34 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
 
+#### Two sides: a list and its details (revision 27)
+
+Check `pda.API_REVISION >= 27`. `sdk/examples/birds.pda` uses it.
+
+```lua
+pda.split{id = 1, y = 18}            -- the app area under the title; style = "one"|"both"
+local w1, h1 = pda.side_size(1, 1)   -- the list side's size now
+local w2, h2 = pda.side_size(1, 2)   -- the details side's (under Back, one at a time)
+pda.list{id = 2, split = 1, side = 1, x = 2, y = 2, w = w1 - 4, h = h1 - 4, items = names}
+pda.label{id = 3, split = 1, side = 2, x = 4, y = 2, w = w2 - 8, font = "large"}
+pda.get(1)                           -- 1 the list shown, 2 the details, 3 side by side
+pda.set(1, 2)                        -- show the details (one at a time); then draw
+function app.control(id, value)
+  if id == 1 then --[[ Back was tapped: the list is shown ]] end
+end
+```
+
+- A split is two **sides**: 1 a list, 2 the details of what is chosen in it. Controls
+  go on a side with `split = id, side = 1|2`; their `x` and `y` count from the side's
+  corner.
+- **Side by side** when the split is 320 pixels wide or more (a bigger screen, with
+  `"screen": "any"` in the manifest): the list takes two fifths (at least 120 pixels),
+  with a line between. On the 240-pixel screen, **one side at a time**: the app shows the
+  details with `pda.set(id, 2)` when a row is chosen, and a **Back** bar over them
+  (`text =` renames it) brings the list back and calls `control(id, 1)`.
+- A control too wide or tall for its side is cut to fit, so a side's controls can be
+  sized from `pda.side_size` or simply made wide.
+
 #### Durations, countdowns and week strips (revision 26)
 
 Check `pda.API_REVISION >= 26`. `sdk/examples/timers.pda` uses them all.
@@ -750,6 +778,9 @@ Revision 26 adds the duration selector `PDA_CTL_DURATION` and the countdown
 `pda_ctl_set_running()` / `pda_ctl_get_running()`, the dialog `pda_prompt_duration()`,
 and week strips (`PDA_STYLE_MONTH_WEEK`: marks 0..6 by place in the week; the arrows send
 value 0).
+Revision 27 adds two-sided screens: `PDA_CTL_SPLIT` (value = the side shown, 2 when side
+by side; Back sends value 0; styles `PDA_STYLE_SPLIT_ONE` and `PDA_STYLE_SPLIT_BOTH`),
+`pda_ctl_set_side()` and `pda_ctl_get_side()`.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

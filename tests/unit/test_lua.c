@@ -284,6 +284,32 @@ static int tests(void)
     CHECK(err_has("secs must be"));
     lua_rt_stop();
 
+    /* Revision 27: two sides. The test screen is 240 wide: one side at a time. */
+    CHECK(run("return { start = function()\n"
+              "  pda.split{id = 1, y = 18}\n"
+              "  assert(pda.get(1) == 1)\n"
+              "  local w, h = pda.side_size(1, 2)\n"
+              "  pda.list{id = 2, split = 1, side = 1, x = 0, y = 0, w = 400, h = 400}\n"
+              "  pda.label{id = 3, split = 1, side = 2, x = 4, y = 2, text = 'Hi'}\n"
+              "  pda.set(1, 2)\n"
+              "  assert(pda.get(1) == 2)\n"
+              "end }"));
+    {
+        int w = 0, h = 0;
+        CHECK(pda_ctl_get_side(1, 0, &w, &h) == PDA_OK && w > 200 && h > 100);
+        int w2 = 0, h2 = 0;
+        CHECK(pda_ctl_get_side(1, 1, &w2, &h2) == PDA_OK && w2 == w && h2 < h); /* Back */
+        CHECK(pda_ctl_get_side(1, 2, &w, &h) == PDA_E_INVAL);
+        CHECK(pda_ctl_set_side(1, 1, 0, 0, 0) == PDA_E_INVAL); /* not in itself */
+        CHECK(pda_ctl_set_side(3, 2, 0, 0, 0) == PDA_E_INVAL); /* 2 is a list */
+        CHECK(pda_ctl_set_value(1, 2) == PDA_E_INVAL);
+        CHECK(pda_ctl_set_style(1, PDA_STYLE_SPLIT_BOTH) == PDA_OK);
+        CHECK(pda_ctl_get_value(1) == 2); /* side by side */
+        CHECK(pda_ctl_get_side(1, 0, &w, &h) == PDA_OK && w == 119); /* the details keep 120 */
+        CHECK(pda_ctl_set_style(1, PDA_STYLE_SPLIT_BOTH + 1) == PDA_E_INVAL);
+    }
+    lua_rt_stop();
+
     /* Memory and stack exhaustion. */
     CHECK(!run("local t = {} for i = 1, 1e9 do t[i] = ('x'):rep(100) .. i end"));
     CHECK(err_has("out of memory"));

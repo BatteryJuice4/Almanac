@@ -58,6 +58,9 @@ typedef enum {
                   display only */
     UI_IMAGE,  /* a picture (data ui_image_t): fitted, or zoomed and dragged; its zoom
                   buttons post EVT_CTL_SELECT (the new zoom) */
+    UI_SPLIT,  /* revision 27: two sides, a list and its details (data ui_split_t), side by
+                  side when wide enough, else one at a time with a Back bar over the
+                  details (a tap: EVT_CTL_SELECT 0). Draws only that bar or the divider */
 } ui_kind_t;
 
 /* Widget flags. */
@@ -160,6 +163,8 @@ typedef enum {
 #define UI_S_SLIDER_ROUND    0x20 /* bits, with UI_S_SLIDER_STARS: dots */
 #define UI_S_TABS_SEGMENT    3    /* a joined bar, the chosen one dark */
 #define UI_S_TABS_BOTTOM     4    /* folder tabs hanging below the page */
+#define UI_S_SPLIT_ONE       1    /* revision 27: a split always one side at a time */
+#define UI_S_SPLIT_BOTH      2    /* ... always side by side */
 #define UI_S_MONTH_WEEK      1    /* revision 26: one week as a strip, < > a week at a time;
                                      marks are by place in the week (bit 0 Sunday) */
 #define UI_S_TABS_PATH       5    /* revision 25: a path bar, "Card > PDA > photos": a tap
@@ -550,5 +555,16 @@ bool ui_progress_event(const evt_t *e);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);
+
+/* ---- Two sides (UI_SPLIT, revision 27) ---- */
+
+typedef struct {
+    int8_t shown; /* the side shown when one at a time: 0 the list, 1 the details */
+} ui_split_t;
+
+/* Side by side? (UI_S_SPLIT_BOTH, or 320 pixels wide or more unless UI_S_SPLIT_ONE.) */
+bool ui_split_both(const ui_widget_t *w);
+/* A side's rectangle (0 the list, 1 the details), below the Back bar when one at a time. */
+ui_rect_t ui_split_side(const ui_widget_t *w, int side);
 
 #endif /* PDA_UI_FORM_H */

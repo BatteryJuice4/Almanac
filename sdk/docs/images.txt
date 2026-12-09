@@ -124,3 +124,8 @@ browse-chosen.png       browse_chosen_mono
 timers-running.png      timers_running_mono
 timers-picker.png       timers_picker_mono
 timers-done.png         timers_done_mono
+
+# Revision 27 (sdk/examples/birds.pda, tests/ui/birds.txt, tests/ui/birdswide.txt)
+birds-list.png          birds_list_mono
+birds-detail.png        birds_detail_mono
+birds-wide.png          birdswide_chosen_mono

@@ -1707,6 +1707,7 @@ static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w);
 static void draw_rich(ui_widget_t *w);
 static void draw_qr(ui_widget_t *w);
 static void draw_image(ui_widget_t *w);
+static void draw_split(const ui_widget_t *w, bool pressed);
 
 static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
@@ -1784,6 +1785,9 @@ static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
         break;
     case UI_IMAGE:
         draw_image(w);
+        break;
+    case UI_SPLIT:
+        draw_split(w, false);
         break;
     default:
         break;
@@ -2347,7 +2351,7 @@ static int hit_widget(ui_form_t *f, int x, int y)
     for (int k = 0; k < 2 * f->count; k++) {
         int i = f->count - 1 - k % f->count;
         ui_widget_t *w = &f->widgets[i];
-        if ((w->kind == UI_PANE) != (k >= f->count)) {
+        if ((w->kind == UI_PANE || w->kind == UI_SPLIT) != (k >= f->count)) {
             continue;
         }
         bool inert = w->kind == UI_LABEL || w->kind == UI_PROGRESS || w->kind == UI_BITMAP ||
@@ -2719,6 +2723,86 @@ static void draw_rich(ui_widget_t *w)
         ui_widget_t bar = rich_bar(w, &sb);
         draw_scroll(&bar);
     }
+}
+
+/* ---- Two sides (UI_SPLIT, revision 27) ---------------------------------------------------- */
+
+static int split_bar_h(void)
+{
+    return ui_font_bold.line_height + 4;
+}
+
+bool ui_split_both(const ui_widget_t *w)
+{
+    return w->style == UI_S_SPLIT_BOTH || (w->style != UI_S_SPLIT_ONE && w->r.w >= 320);
+}
+
+/* The list side's width when side by side: two fifths, at least 120, the details too. */
+static int split_list_w(const ui_widget_t *w)
+{
+    int lw = w->r.w * 2 / 5;
+    lw = lw < 120 ? 120 : lw;
+    return lw > w->r.w - 121 ? w->r.w - 121 : lw;
+}
+
+ui_rect_t ui_split_side(const ui_widget_t *w, int side)
+{
+    ui_rect_t r = w->r;
+    if (ui_split_both(w)) {
+        int lw = split_list_w(w);
+        return side == 0 ? ui_rect(r.x, r.y, lw, r.h)
+                         : ui_rect(r.x + lw + 1, r.y, r.w - lw - 1, r.h);
+    }
+    if (side == 1) {
+        int bh = split_bar_h();
+        return ui_rect(r.x, r.y + bh, r.w, r.h - bh);
+    }
+    return r;
+}
+
+/* The Back bar's button. */
+static ui_rect_t split_back_rect(const ui_widget_t *w)
+{
+    const char *t = w->text && *w->text ? w->text : "Back";
+    return ui_rect(w->r.x, w->r.y, ui_text_width(&ui_font_bold, t) + 18, split_bar_h() - 2);
+}
+
+/* The divider when side by side; the Back bar over the details when one at a time. */
+static void draw_split(const ui_widget_t *w, bool pressed)
+{
+    const ui_split_t *sp = w->data;
+    if (ui_split_both(w)) {
+        ui_fb_vline(w->r.x + split_list_w(w), w->r.y, w->r.h, ui_role(UI_ROLE_FRAME));
+        return;
+    }
+    if (!sp || sp->shown != 1) {
+        return;
+    }
+    int bh = split_bar_h();
+    const char *t = w->text && *w->text ? w->text : "Back";
+    ui_rect_t b = split_back_rect(w);
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, bh, ui_role(UI_ROLE_FORM_BG));
+    ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    if (pressed) {
+        ui_fb_fill_rect(b.x, b.y, b.w, b.h, ui_role(UI_ROLE_SELECT_BG));
+    }
+    int cy = b.y + b.h / 2;
+    for (int k = 0; k < 5; k++) { /* a left-pointing arrow */
+        ui_fb_vline(b.x + 3 + k, cy - k, 2 * k + 1, fg);
+    }
+    ui_text_draw(&ui_font_bold, b.x + 12, ui_text_center_y(&ui_font_bold, b.y, b.h), t, fg);
+    ui_fb_hline(w->r.x, w->r.y + bh - 2, w->r.w, ui_role(UI_ROLE_FRAME));
+}
+
+/* The Back bar's button under the pen? */
+static bool split_back_at(const ui_widget_t *w, int x, int y)
+{
+    const ui_split_t *sp = w->data;
+    if (ui_split_both(w) || !sp || sp->shown != 1) {
+        return false;
+    }
+    ui_rect_t b = split_back_rect(w);
+    return ui_rect_contains(&b, x, y);
 }
 
 /* ---- QR codes (UI_QR) -------------------------------------------------------------------- */
@@ -3374,6 +3458,12 @@ static bool pen_down(ui_form_t *f, int x, int y)
         f->track_part = (int16_t)ui_more_part(w, x, y);
         ui_more_draw(w, f->track_part);
         break;
+    case UI_SPLIT:
+        f->track_part = split_back_at(w, x, y) ? PART_UP : PART_NONE;
+        if (f->track_part == PART_UP) {
+            draw_split(w, true);
+        }
+        break;
     case UI_SCROLL: {
         int part = scroll_part(w, y);
         if (part == PART_THUMB) {
@@ -3514,6 +3604,11 @@ static void pen_move(ui_form_t *f, int x, int y)
         }
         break;
     }
+    case UI_SPLIT:
+        if (f->track_part == PART_UP) {
+            draw_split(w, split_back_at(w, x, y));
+        }
+        break;
     case UI_LIST: {
         if (f->track_part == LIST_DRAGGING) {
             s_drag_py = y;
@@ -3635,6 +3730,15 @@ static void pen_up(ui_form_t *f, int x, int y)
         ui_more_draw(w, UI_MORE_NONE);
         break;
     }
+    case UI_SPLIT:
+        if (f->track_part == PART_UP) {
+            bool back = split_back_at(w, x, y);
+            draw_split(w, false);
+            if (back) { /* pda_api shows the list again */
+                evt_post_ctl(EVT_CTL_SELECT, w->id, 0);
+            }
+        }
+        break;
     case UI_LIST: {
         ui_list_t *l = w->data;
         if (f->track_part == LIST_DRAGGING) {

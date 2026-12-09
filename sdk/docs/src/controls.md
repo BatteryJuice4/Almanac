@@ -379,6 +379,30 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## Two sides: a list and its details (revision 27)
+
+<div class="shots">
+<figure><img class="shot" src="img/birds-list.png" alt="A list of garden birds, Robin to Magpie, filling the screen under the title Birds"><figcaption>One side at a time: the list</figcaption></figure>
+<figure><img class="shot" src="img/birds-detail.png" alt="A Back bar with a left arrow at the top; Song thrush in large letters, Turdus philomelos small under it, a few lines about the bird with spotted below in bold, and a check box Seen this year at the bottom"><figcaption>The details, with Back</figcaption></figure>
+<figure><img class="shot" src="img/birds-wide.png" alt="On a wider screen, the list of birds on the left with Great tit chosen, a line, and Great tit's details on the right"><figcaption>Side by side on a wider screen</figcaption></figure>
+</div>
+
+Many apps are a list and the details of the row chosen. A **split** lays that out for
+the screen the app is on: side by side when there is room, otherwise one side at a time
+with a Back bar. The **Birds** example (`sdk/examples/birds.pda`) puts its controls on
+the two sides:
+
+```lua
+{{#include ../../examples/birds.pda/main.lua:split}}
+```
+
+When a row is chosen, it shows the details, going to them only when the sides are not
+both on the screen:
+
+```lua
+{{#include ../../examples/birds.pda/main.lua:choose}}
+```
+
 ## Durations, countdowns and week strips (revision 26)
 
 <div class="shots">

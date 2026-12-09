@@ -45,6 +45,9 @@ typedef struct {
     uint16_t tabs_id; /* on a tab of this tab row (0 = none) */
     int16_t tab;
     uint16_t checks_cap; /* check list: bytes at list.checks (on the app heap) */
+    uint16_t split_id;   /* revision 27: on a side of this split (0 = none) */
+    int8_t side;         /* 0 the list, 1 the details */
+    int16_t sx, sy, sw, sh; /* its place and size in the side */
     union {              /* by kind */
         ui_field_t field;
         ui_list_t list; /* list, popup, tabs */
@@ -88,6 +91,7 @@ typedef struct {
             int32_t dur_secs;
             bool dur_seconds;
         };
+        ui_split_t split; /* revision 27 */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -437,7 +441,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
-                                    UI_LABEL};
+                                    UI_LABEL,   UI_SPLIT};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET) {
         return PDA_E_INVAL; /* their own functions */
@@ -547,6 +551,9 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     case PDA_CTL_COUNTDOWN:
         pda_ctl_set_value(id, 0); /* "0 min", "0:00" */
         break;
+    case PDA_CTL_SPLIT:
+        wd->data = &s->split; /* the list shown first */
+        break;
     default:
         break;
     }
@@ -554,6 +561,8 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
 }
 
 /* ---- Revision 26: durations and countdowns ---- */
+
+static void split_layout(int si);
 
 static slot_t *slot_of(uint16_t id, int kind);
 
@@ -1044,6 +1053,9 @@ int pda_ctl_set_style(uint16_t id, int style)
     case PDA_CTL_MONTH:
         most = PDA_STYLE_MONTH_WEEK;
         break;
+    case PDA_CTL_SPLIT:
+        most = PDA_STYLE_SPLIT_BOTH;
+        break;
     case PDA_CTL_PICTURE:
         most = PDA_STYLE_PICTURE_PLAIN | PDA_STYLE_PICTURE_FRAME;
         break;
@@ -1147,6 +1159,8 @@ int pda_ctl_set_style(uint16_t id, int style)
         dur_text(s);
     } else if (s->kind == PDA_CTL_MONTH && style != s_w[i].style) {
         s->month.marks = 0;
+    } else if (s->kind == PDA_CTL_SPLIT) {
+        split_layout(i); /* side by side or not */
     }
     return PDA_OK;
 }
@@ -1271,7 +1285,15 @@ static bool apply_shown(int i)
     bool show = !s->hidden;
     if (show && s->tabs_id) {
         slot_t *t = slot_of(s->tabs_id, PDA_CTL_TABS);
-        show = t && t->list.sel == s->tab;
+        int k = find(s->tabs_id); /* revision 27: a tab row hidden hides its tabs' controls */
+        show = t && t->list.sel == s->tab && !(s_w[k].flags & UI_F_HIDDEN);
+    }
+    if (show && s->split_id) { /* revision 27: its side shown */
+        int k = find(s->split_id);
+        if (k >= 0 && s_slot[k].kind == PDA_CTL_SPLIT) {
+            show = !(s_w[k].flags & UI_F_HIDDEN) &&
+                   (ui_split_both(&s_w[k]) || s_slot[k].split.shown == s->side);
+        }
     }
     bool was = !(s_w[i].flags & UI_F_HIDDEN);
     if (show) {
@@ -1300,6 +1322,100 @@ static void apply_tabs(uint16_t tabs_id)
     }
 }
 
+/* ---- Revision 27: two sides ---- */
+
+/* Every control shown or hidden again: twice, so that a tab row's or a side's own change
+ * reaches the controls in it (containers come in any order). */
+static void apply_all(void)
+{
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < s_form.count; i++) {
+            if (s_w[i].id) {
+                apply_shown(i);
+            }
+        }
+    }
+}
+
+/* Moves a control to x, y (a pane takes the controls in it along). */
+static void move_to(int i, int x, int y)
+{
+    int dx = x - s_w[i].r.x, dy = y - s_w[i].r.y;
+    s_w[i].r.x = (int16_t)x;
+    s_w[i].r.y = (int16_t)y;
+    if (s_w[i].kind == UI_PANE && (dx || dy)) {
+        for (int k = 0; k < s_form.count; k++) {
+            if (s_w[k].id && s_w[k].pane == s_w[i].id) {
+                s_w[k].r.x = (int16_t)(s_w[k].r.x + dx);
+                s_w[k].r.y = (int16_t)(s_w[k].r.y + dy);
+            }
+        }
+    }
+}
+
+/* Puts a split's controls in their sides: their places from the side's corner, cut to
+ * the side's size. */
+static void split_layout(int si)
+{
+    uint16_t id = s_w[si].id;
+    for (int i = 0; i < s_form.count; i++) {
+        slot_t *s = &s_slot[i];
+        if (!s_w[i].id || s->split_id != id) {
+            continue;
+        }
+        ui_rect_t r = ui_split_side(&s_w[si], s->side);
+        int w = s->sw < r.w - s->sx ? s->sw : r.w - s->sx;
+        int h = s->sh < r.h - s->sy ? s->sh : r.h - s->sy;
+        s_w[i].r.w = (int16_t)(w < 8 ? 8 : w);
+        s_w[i].r.h = (int16_t)(h < 8 ? 8 : h);
+        move_to(i, r.x + s->sx, r.y + s->sy);
+    }
+    apply_all();
+}
+
+int pda_ctl_set_side(uint16_t id, uint16_t split, int side, int x, int y)
+{
+    int i = find(id);
+    int si = find(split);
+    if (i < 0 || id == split || s_w[i].kind == UI_SPLIT || side < -1 || side > 1) {
+        return PDA_E_INVAL; /* no splits in splits */
+    }
+    slot_t *s = &s_slot[i];
+    if (side < 0) {
+        s->split_id = 0;
+        apply_shown(i);
+        return PDA_OK;
+    }
+    if (si < 0 || s_slot[si].kind != PDA_CTL_SPLIT || x < 0 || y < 0 || x > 1000 ||
+        y > 1000) {
+        return PDA_E_INVAL;
+    }
+    s->split_id = split;
+    s->side = (int8_t)side;
+    s->sx = (int16_t)x;
+    s->sy = (int16_t)y;
+    s->sw = s_w[i].r.w;
+    s->sh = s_w[i].r.h;
+    split_layout(si);
+    return PDA_OK;
+}
+
+int pda_ctl_get_side(uint16_t split, int side, int *w, int *h)
+{
+    int si = find(split);
+    if (si < 0 || s_slot[si].kind != PDA_CTL_SPLIT || side < 0 || side > 1) {
+        return PDA_E_INVAL;
+    }
+    ui_rect_t r = ui_split_side(&s_w[si], side);
+    if (w) {
+        *w = r.w;
+    }
+    if (h) {
+        *h = r.h;
+    }
+    return PDA_OK;
+}
+
 int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab)
 {
     int i = find(id);
@@ -1310,6 +1426,9 @@ int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab)
     s_slot[i].tabs_id = tab < 0 ? 0 : tabs_id;
     s_slot[i].tab = (int16_t)tab;
     apply_shown(i);
+    if (s_w[i].kind == UI_TABS) {
+        apply_all(); /* revision 27: a tab row on a tab or side */
+    }
     return PDA_OK;
 }
 
@@ -1515,6 +1634,13 @@ int pda_ctl_set_value(uint16_t id, int value)
             return PDA_OK;
         }
         return PDA_E_INVAL;
+    case UI_SPLIT: /* revision 27: the side shown when one at a time */
+        if (value < 0 || value > 1) {
+            return PDA_E_INVAL;
+        }
+        s_slot[i].split.shown = (int8_t)value;
+        apply_all(); /* drawn with the next pda_form_draw() */
+        return PDA_OK;
     case UI_LABEL:
         if (s_slot[i].kind == PDA_CTL_COUNTDOWN) { /* revision 26 */
             if (value < 0 || value > PDA_DURATION_MAX) {
@@ -1580,6 +1706,8 @@ int pda_ctl_get_value(uint16_t id)
         return s_slot[i].kind == PDA_CTL_TIME ? s_slot[i].minutes : 1;
     case UI_LABEL:
         return s_slot[i].kind == PDA_CTL_COUNTDOWN ? cd_now(&s_slot[i]) : 0;
+    case UI_SPLIT:
+        return ui_split_both(w) ? 2 : s_slot[i].split.shown;
     default:
         return 0;
     }
@@ -1673,6 +1801,9 @@ int pda_ctl_show(uint16_t id, bool show)
     }
     s_slot[i].hidden = !show;
     apply_shown(i);
+    if (s_w[i].kind == UI_TABS || s_w[i].kind == UI_SPLIT) {
+        apply_all(); /* revision 27: the controls in it come and go with it */
+    }
     return PDA_OK;
 }
 
@@ -1922,6 +2053,15 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
             out->type = PDA_EVT_CONTROL;
             out->id = e->ctl.id;
             out->value = 1;
+            return true;
+        }
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_SPLIT) { /* revision 27: Back */
+            s_slot[i].split.shown = 0;
+            apply_all();
+            DRAW(ui_form_draw(&s_form));
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = 0;
             return true;
         }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_DURATION) { /* revision 26 */

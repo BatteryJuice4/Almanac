@@ -124,4 +124,6 @@ const pda_api_table_t pda_api_table = {
     pda_ctl_set_running,
     pda_ctl_get_running,
     pda_prompt_duration,
+    pda_ctl_set_side,
+    pda_ctl_get_side,
 };

@@ -430,6 +430,9 @@ static const struct {
     {"countdown", "up", PDA_STYLE_COUNTDOWN_UP},
     {"countdown", "digits", PDA_STYLE_COUNTDOWN_DIGITS},
     {"month", "week", PDA_STYLE_MONTH_WEEK},
+    /* revision 27 */
+    {"split", "one", PDA_STYLE_SPLIT_ONE},
+    {"split", "both", PDA_STYLE_SPLIT_BOTH},
 };
 
 /* The system icons' names, in PDA_ICON_* order. */
@@ -735,6 +738,18 @@ static void opt_tab(lua_State *L, int id)
     if (tabs > 0 && tab > 0) {
         check_rc(L, pda_ctl_set_tab((uint16_t)id, (uint16_t)tabs, tab - 1), "tab");
     }
+    /* revision 27: `split = id, side = 1|2`, x and y from the side's corner */
+    int split = field_int(L, 1, "split", 0);
+    if (split > 0) {
+        int side = field_int(L, 1, "side", 1);
+        if (side < 1 || side > 2 ||
+            pda_ctl_set_side((uint16_t)id, (uint16_t)split, side - 1, field_int(L, 1, "x", 0),
+                             field_int(L, 1, "y", 0)) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            luaL_error(L, "split %d: not a split, or a bad side, x or y", split);
+        }
+    }
 }
 
 /* Common part: id, rect (with defaults), record. Leaves the record on the stack. */
@@ -954,6 +969,28 @@ static int l_prompt_duration(lua_State *L)
         lua_pushnil(L);
     }
     return 1;
+}
+
+/* revision 27: by default the app area under the title */
+static int l_split(lua_State *L)
+{
+    pda_screen_t sc;
+    pda_screen(&sc);
+    lua_getfield(L, 1, "y");
+    int y = lua_isnil(L, -1) ? 0 : (int)lua_tointeger(L, -1);
+    lua_pop(L, 1);
+    return simple(L, "split", PDA_CTL_SPLIT, sc.width, sc.height - y);
+}
+
+/* pda.side_size(id, side) -> w, h */
+static int l_side_size(lua_State *L)
+{
+    int w = 0, h = 0;
+    check_rc(L, pda_ctl_get_side((uint16_t)check_int(L, 1), check_int(L, 2) - 1, &w, &h),
+             "side_size");
+    lua_pushinteger(L, w);
+    lua_pushinteger(L, h);
+    return 2;
 }
 
 static int l_slider(lua_State *L)
@@ -1429,6 +1466,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         push_date(L, id);
     } else if (!strcmp(k, "duration") || !strcmp(k, "countdown")) { /* seconds */
         lua_pushinteger(L, pda_ctl_get_value((uint16_t)id));
+    } else if (!strcmp(k, "split")) { /* 1 the list, 2 the details, 3 side by side */
+        lua_pushinteger(L, raw + 1);
     } else if (!strcmp(k, "month")) {
         push_date(L, id);
         if (raw == 0) { /* its arrows changed the month */
@@ -1564,6 +1603,8 @@ static int l_set(lua_State *L)
         rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2));
     } else if (!strcmp(k, "duration") || !strcmp(k, "countdown")) { /* seconds */
         rc = pda_ctl_set_value((uint16_t)id, check_secs(L, 2));
+    } else if (!strcmp(k, "split")) {
+        rc = pda_ctl_set_value((uint16_t)id, check_int(L, 2) - 1);
     } else if (!strcmp(k, "qr")) {
         rc = pda_ctl_set_long_text((uint16_t)id, luaL_checkstring(L, 2));
     } else if (!strcmp(k, "picture")) { /* a number zooms; a name loads (nil empties) */
@@ -2748,6 +2789,8 @@ int luaopen_pda(lua_State *L)
         {"set", l_set},
         {"items", l_items},
         {"checked", l_checked},
+        {"split", l_split}, /* revision 27 */
+        {"side_size", l_side_size},
         {"duration", l_duration}, /* revision 26 */
         {"countdown", l_countdown},
         {"run", l_run},

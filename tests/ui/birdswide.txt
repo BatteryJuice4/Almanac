@@ -1,0 +1,16 @@
+# panel: ls032
+# (A black-and-white panel: one theme.)
+# Two sides at once (pda.h revision 27), through the Birds SDK example
+# (sdk/examples/birds.pda) on the 336-pixel test panel: the list and the chosen
+# bird side by side, another bird chosen. tests/ui/birds.txt has one at a time.
+settime 2026-12-09T09:00
+copydir sdk/examples/birds.pda /sd/PDA/apps/birds.pda
+usb connect
+usb eject
+wait 100
+app birds
+wait 100
+check birdswide_start_$THEME
+tap 40 102                      # Great tit: its details beside the list
+wait 50
+check birdswide_chosen_$THEME

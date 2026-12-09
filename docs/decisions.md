@@ -2477,3 +2477,23 @@ The second of item 10's second UI set. All added-only.
   months, and the arrows clear them so stale marks never show on another week.
 - Costs: 624 bytes of static SRAM (`__end__` 0x20054d28, mostly the picker's widgets);
   the countdown and duration state share the control slot's union.
+
+## 2026-12-09 — Two sides, a list and its details (pda.h revision 27)
+
+The third of item 10's second UI set. Added-only.
+- **A split control, not a layout engine.** Apps lay themselves out from `pda_screen()`
+  (no anchors in pda.h), so the OS only decides what changes with the screen's width:
+  whether both sides fit (320 pixels or more: on the 336-pixel test panel the list gets
+  134 and the details 201; on 240 neither side would be usable at half width) and, when
+  not, which side shows. Controls join a side with `pda_ctl_set_side` and keep their
+  place from its corner; a control too big for its side is cut to it, so a form designed
+  for one side at a time still fits beside the list.
+- **The app goes forward, the OS goes back.** Choosing a row means different things in
+  each app, so the app shows the details (`pda_ctl_set_value(split, 1)`); Back is the
+  same everywhere, so the split draws it and handles it, then tells the app (value 0).
+  Side by side there is no Back and `pda_ctl_get_value` says 2, which is how an app knows
+  not to switch.
+- Visibility now follows containers: a control on a tab row's tab hides when the tab row
+  itself is hidden (by the app or by a side), so tabs can sit on a side.
+- Costs: no static SRAM (the control tables are in PSRAM; each slot gains about 12 bytes for its
+  side and place).

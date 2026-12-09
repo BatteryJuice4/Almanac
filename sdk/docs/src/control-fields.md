@@ -472,6 +472,32 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 27
+
+### Split
+
+```lua
+pda.split{id = 1, x = 0, y = 18, w = 240, h = 222, text = "Back", style = "one"}
+```
+
+Defaults: `x` 0, `y` 0, the screen's width, and down to the bottom of the app area.
+`text`: the Back bar's label (default `"Back"`). `style`: `"one"` (always one side at a
+time) or `"both"` (always side by side); otherwise side by side from 320 pixels wide.
+Side by side: the list is two fifths of the width, at least 120 pixels while the details
+keep 120, a 1-pixel line, then the details. One at a time: the Back bar (the bold font's
+line plus 4 pixels, a rule under it) is over the details; a tap on its arrow and label
+shows the list and calls `control(id, 1)`. `pda.get`: 1 or 2, the side shown, or 3 side
+by side; `pda.set(id, 1|2)` chooses the side shown one at a time (draw with
+`pda.draw_controls()`). The split draws only the bar or the line. `pda.side_size(id,
+side)`: the side's width and height now.
+
+### On a side (any control)
+
+`split = id, side = 1|2` (default 1): `x` and `y` from the side's top-left corner (0 to
+1000). The control keeps the size it was made with, cut to the side's width less `x` and
+height less `y` (at least 8). It shows only while its side does (and while the split
+itself is shown). A tab row on a side takes its tabs' controls with it. Not a split.
+
 ## Revision 26
 
 ### Duration selector

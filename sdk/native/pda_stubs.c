@@ -610,3 +610,13 @@ int pda_prompt_duration(const char *title, int32_t *seconds, bool with_seconds)
 {
     return pda__api->prompt_duration(title, seconds, with_seconds);
 }
+
+int pda_ctl_set_side(uint16_t id, uint16_t split, int side, int x, int y)
+{
+    return pda__api->ctl_set_side(id, split, side, x, y);
+}
+
+int pda_ctl_get_side(uint16_t split, int side, int *w, int *h)
+{
+    return pda__api->ctl_get_side(split, side, w, h);
+}

@@ -41,7 +41,9 @@
  * row -1 in pda_ctl_set/get_checked), tree views (outline + icons), path bars
  * (PDA_STYLE_TABS_PATH) and field hints (pda_ctl_set_hint); revision 26 (2026-12-09)
  * durations and countdowns (PDA_CTL_DURATION, PDA_CTL_COUNTDOWN, pda_ctl_set_running,
- * pda_ctl_get_running, pda_prompt_duration) and week strips (PDA_STYLE_MONTH_WEEK).
+ * pda_ctl_get_running, pda_prompt_duration) and week strips (PDA_STYLE_MONTH_WEEK);
+ * revision 27 (2026-12-09) two sides, a list and its details (PDA_CTL_SPLIT,
+ * pda_ctl_set_side, pda_ctl_get_side).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -81,7 +83,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 26
+#define PDA_API_REVISION 27
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -389,6 +391,17 @@ typedef enum {
                                it runs and the app is open. Reaching 0 stops it and sends
                                PDA_EVT_CONTROL with value 0. Its text uses the control's font
                                and alignment (pda_ctl_add flags); display only */
+    /* Revision 27. */
+    PDA_CTL_SPLIT = 29, /* two sides, a list (0) and its details (1), for controls put in
+                           them with pda_ctl_set_side. Side by side when 320 pixels wide or
+                           more (the list two fifths, at least 120 while the details keep
+                           120), with a line between;
+                           otherwise one side at a time, and over the details a Back bar
+                           (text = its label, "" for "Back"). A tap on Back shows the list
+                           and sends PDA_EVT_CONTROL with value 0. pda_ctl_set_value(id,
+                           side) chooses the side shown one at a time (drawn with the next
+                           pda_form_draw); pda_ctl_get_value: that side, or 2 when side by
+                           side. Give it the whole app area from pda_screen() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -622,6 +635,9 @@ enum {
     PDA_STYLE_COUNTDOWN_UP = 1,     /* counts up from its value, a stopwatch; no end */
     PDA_STYLE_COUNTDOWN_DIGITS = 2, /* seven-segment digits as tall as the control */
     /* Month calendar */
+    /* Revision 27. Split */
+    PDA_STYLE_SPLIT_ONE = 1,  /* always one side at a time */
+    PDA_STYLE_SPLIT_BOTH = 2, /* always side by side */
     PDA_STYLE_MONTH_WEEK = 1, /* one week as a strip of days: < > move a week (value 0, its
                                  marks cleared); marks are by place in the week,
                                  pda_ctl_set_checked(id, 0..6, on), 0 = Sunday. A tap on a
@@ -1068,6 +1084,15 @@ int pda_ctl_get_running(uint16_t id);
  * quick choices from 1 minute to 2 hours. *seconds is shown first and set on OK (0 ..
  * PDA_DURATION_MAX). Returns 1 for OK, 0 for Cancel. */
 int pda_prompt_duration(const char *title, int32_t *seconds, bool with_seconds);
+
+/* Revision 27. Puts a control on a side of a split (0 the list, 1 the details; -1 takes
+ * it off) at x, y from the side's top-left corner. Its width and height as made, cut to
+ * the side whenever the side is narrower or shorter, so design a side for the narrowest
+ * it gets (the whole split one at a time, 120 pixels or more side by side: ask
+ * pda_ctl_get_side). Shown only while its side is. No splits in splits. */
+int pda_ctl_set_side(uint16_t id, uint16_t split, int side, int x, int y);
+/* Revision 27. A side's size now (below the Back bar when one at a time). */
+int pda_ctl_get_side(uint16_t split, int side, int *w, int *h);
 
 /* Revision 23. The symbol picker: a grid of the characters that are hard to write (ASCII's
  * punctuation and symbols, ! to ~). Returns the one tapped, or 0 if cancelled; the app
