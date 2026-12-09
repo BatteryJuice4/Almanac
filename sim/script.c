@@ -435,6 +435,7 @@ static script_result_t bt_kbd_command(int argc, char **argv)
         } keys[] = {
             {"enter", HIDKEY_USAGE_ENTER},
             {"esc", HIDKEY_USAGE_ESC},
+            {"tab", HIDKEY_USAGE_TAB},
             {"backspace", HIDKEY_USAGE_BACKSPACE},
             {"capslock", HIDKEY_USAGE_CAPS_LOCK},
             {"right", HIDKEY_USAGE_RIGHT},

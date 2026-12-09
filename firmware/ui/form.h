@@ -344,6 +344,8 @@ typedef struct ui_form {
 
     /* State owned by the form. */
     uint16_t focus; /* focused field id, 0 = none */
+    uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
+    bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
     int16_t track;  /* widget index the pen is tracking, -1 = none */
     int16_t track_part;
     bool track_inside;
@@ -552,6 +554,16 @@ void ui_progress_close(void);
 /* While the box is open, a pen event anywhere is its (a tap on Cancel cancels); true if
  * it took the event. For apps that do the work a step at a time between events. */
 bool ui_progress_event(const evt_t *e);
+
+/* ---- Keyboard focus (2026-12-09) ----
+ * Tab / Shift+Tab (EVT_CH_TAB, EVT_CH_BACKTAB) move a keyboard focus through the controls
+ * that take one, in the form's order; it shows as a dotted ring until the pen is used.
+ * Enter or Space works the control as a tap; arrows move in lists, tables, tab rows,
+ * sliders, steppers and month calendars. A field reached keeps the typing focus too. */
+/* Can the keyboard focus reach this control? */
+bool ui_form_focusable(const ui_widget_t *w);
+/* Moves the keyboard focus to `id` (0: none) and shows its ring. */
+void ui_form_key_focus(ui_form_t *f, uint16_t id);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);

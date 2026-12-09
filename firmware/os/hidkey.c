@@ -43,6 +43,14 @@ static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
     bool cmd = (mods & (HIDKEY_MOD_LCTRL | HIDKEY_MOD_RCTRL | HIDKEY_MOD_LALT | HIDKEY_MOD_RALT |
                         HIDKEY_MOD_LGUI | HIDKEY_MOD_RGUI)) != 0;
     char ch = 0;
+    if (usage == HIDKEY_USAGE_TAB) { /* moves the focus in forms (Shift: back) */
+        if (cmd) {
+            return a;
+        }
+        a.type = EVT_CHAR;
+        a.code = shift ? EVT_CH_BACKTAB : EVT_CH_TAB;
+        return a;
+    }
     if (usage >= FIRST_CHAR && usage <= LAST_CHAR) {
         int i = usage - FIRST_CHAR;
         bool letter = usage <= 0x1D;

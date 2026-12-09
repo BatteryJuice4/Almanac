@@ -1,0 +1,54 @@
+# themes: both
+# Keyboard focus (pda.h revision 28), through the Order SDK example
+# (sdk/examples/order.pda) with a Bluetooth keyboard: Tab and Shift+Tab move the focus
+# ring, Space and Enter work the control, arrows choose in a list, a slider and push
+# buttons' row is reached in order; the pen takes the ring away.
+copydir sdk/examples/order.pda /sd/PDA/apps/order.pda
+usb connect
+usb eject
+wait 100
+app bluetooth
+wait 50
+tap 99 28                   # On
+wait 50
+tap 72 224                  # Look
+wait 50
+tap 60 152                  # Travel Keyboard
+wait 50
+bt kbd passkey
+wait 50
+tap 30 220                  # OK
+wait 50
+bt kbd state connected
+app order
+wait 100
+bt kbd type Ann
+check order_start_$THEME
+bt kbd key tab              # S
+bt kbd key tab              # M
+bt kbd key tab              # L
+bt kbd key tab              # Oat milk
+wait 50
+check order_check_$THEME
+bt kbd type \s              # Space ticks it
+bt kbd key tab              # the list
+bt kbd key down             # Tea
+bt kbd key down             # Coffee
+wait 50
+check order_list_$THEME
+bt kbd type \n              # Enter sends Coffee
+bt kbd key tab              # the stepper
+bt kbd key up               # 2
+bt kbd key tab              # the slider
+bt kbd key right            # 4
+wait 50
+check order_slider_$THEME
+bt kbd key shift tab        # back to the stepper
+bt kbd key tab
+bt kbd key tab              # Order
+bt kbd type \n
+wait 50
+check order_sent_$THEME
+tap 200 150                 # the pen on empty space: no ring
+wait 50
+check order_pen_$THEME

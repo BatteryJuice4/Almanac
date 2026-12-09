@@ -577,8 +577,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda_ctl_set_side`/`get_side`): side by side from 320 pixels, else one side at a time
    with a Back bar; `sdk/examples/birds.pda`, `tests/ui/{birds,birdswide}.txt`. The Rust
    SDK (`tests/birds.pda`, the same pictures on both panels) and Studio's designer have
-   it too. Next:
-   keyboard focus, multi-step undo; then **app options in the launcher** (user,
+   it too. **Revision 28 done in the simulator 2026-12-09:** keyboard focus (Tab and
+   Shift+Tab move a dotted ring through the controls, Enter/Space works them, arrows
+   choose; `pda_ctl_get_focus`, Lua `pda.get_focus`); `sdk/examples/order.pda`,
+   `tests/ui/order.txt`. Next: multi-step undo; then **app options in the launcher** (user,
    2026-12-09; plan in `docs/decisions.md`): hold an app's icon for a menu of Info,
    Category..., Settings..., Delete... (card apps) and Stop ... (only while that app's
    background work runs: GPS recording, a Mail check, a radio kept on).

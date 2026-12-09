@@ -21,7 +21,8 @@ typedef enum {
     EVT_APP_STOP, /* current app must save state and return */
 
     /* Text input (handwriting strokes, on-screen keyboard): key.code is the character.
-     * '\b' = backspace, '\n' = return. ASCII for now. */
+     * '\b' = backspace, '\n' = return, EVT_CH_TAB / EVT_CH_BACKTAB (a keyboard's Tab and
+     * Shift+Tab: forms move the keyboard focus with them). ASCII for now. */
     EVT_CHAR,
 
     /* Posted by the UI toolkit (ctl.id = widget id). */
@@ -80,6 +81,10 @@ typedef enum {
     KEY_FIND,
     KEY_COUNT
 } evt_key_t;
+
+/* EVT_CHAR codes for a keyboard's Tab and Shift+Tab (2026-12-09). */
+#define EVT_CH_TAB     '\t'
+#define EVT_CH_BACKTAB 0x19
 
 typedef struct {
     uint16_t type; /* evt_type_t */

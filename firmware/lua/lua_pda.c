@@ -971,6 +971,18 @@ static int l_prompt_duration(lua_State *L)
     return 1;
 }
 
+/* pda.get_focus() -> the control with the keyboard focus, or nil (revision 28). */
+static int l_get_focus(lua_State *L)
+{
+    int id = pda_ctl_get_focus();
+    if (id > 0) {
+        lua_pushinteger(L, id);
+    } else {
+        lua_pushnil(L);
+    }
+    return 1;
+}
+
 /* revision 27: by default the app area under the title */
 static int l_split(lua_State *L)
 {
@@ -2789,6 +2801,7 @@ int luaopen_pda(lua_State *L)
         {"set", l_set},
         {"items", l_items},
         {"checked", l_checked},
+        {"get_focus", l_get_focus}, /* revision 28 */
         {"split", l_split}, /* revision 27 */
         {"side_size", l_side_size},
         {"duration", l_duration}, /* revision 26 */

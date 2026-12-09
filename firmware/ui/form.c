@@ -14,6 +14,7 @@
 
 #include "hal.h"
 #include "os/os.h"
+#include "os/dt.h"
 
 #define BUTTON_RADIUS   3
 #define CHECK_BOX       12
@@ -1815,6 +1816,8 @@ static bool pane_clip(ui_form_t *f, const ui_widget_t *w, ui_rect_t *old)
     return true;
 }
 
+static void draw_ring(ui_form_t *f, const ui_widget_t *w);
+
 static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
     if (!visible(w)) {
@@ -1823,6 +1826,9 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed)
     ui_rect_t old;
     if (pane_clip(f, w, &old)) {
         draw_widget_raw(f, w, pressed);
+        if (f && f->kring && f->kfocus == w->id) {
+            draw_ring(f, w);
+        }
         ui_fb_set_clip(&old);
     }
 }
@@ -1908,8 +1914,286 @@ void ui_form_draw(ui_form_t *f)
         }
     }
     ui_form_sync_scrollbars(f);
+    if (f->kring && f->kfocus) { /* over its neighbours, which may come after it */
+        ui_widget_t *k = ui_form_get(f, f->kfocus);
+        if (k && visible(k)) {
+            ui_rect_t old;
+            if (pane_clip(f, k, &old)) {
+                draw_ring(f, k);
+                ui_fb_set_clip(&old);
+            }
+        }
+    }
     if (f->draw) {
         f->draw(f);
+    }
+}
+
+/* ---- Keyboard focus (2026-12-09) ------------------------------------------------------- */
+
+bool ui_form_focusable(const ui_widget_t *w)
+{
+    if (!w->id || !visible(w) || (w->flags & UI_F_DISABLED)) {
+        return false;
+    }
+    switch (w->kind) {
+    case UI_BUTTON:
+    case UI_REPEAT:
+    case UI_PUSH:
+    case UI_CHECK:
+    case UI_POPUP:
+    case UI_SELECTOR:
+    case UI_LIST:
+    case UI_TABLE:
+    case UI_SLIDER:
+    case UI_STEPPER:
+    case UI_MONTH:
+        return true;
+    case UI_TABS: /* not a toolbar's or path's: nothing in them stays chosen */
+        return w->style != UI_S_TABS_TOOLBAR && w->style != UI_S_TABS_PATH;
+    case UI_FIELD:
+        return ((ui_field_t *)w->data)->editable;
+    default:
+        return false;
+    }
+}
+
+/* The ring: a dotted rectangle 2 pixels outside the control. */
+static ui_rect_t ring_rect(const ui_widget_t *w)
+{
+    return ui_rect(w->r.x - 2, w->r.y - 2, w->r.w + 4, w->r.h + 4);
+}
+
+static void draw_ring(ui_form_t *f, const ui_widget_t *w)
+{
+    (void)f;
+    ui_rect_t r = ring_rect(w);
+    ui_color_t c = ui_role(UI_ROLE_TEXT);
+    for (int x = r.x; x < r.x + r.w; x += 2) {
+        ui_fb_set_pixel(x, r.y, c);
+        ui_fb_set_pixel(x, r.y + r.h - 1, c);
+    }
+    for (int y = r.y; y < r.y + r.h; y += 2) {
+        ui_fb_set_pixel(r.x, y, c);
+        ui_fb_set_pixel(r.x + r.w - 1, y, c);
+    }
+}
+
+/* Takes the ring away: its edges cleared, the controls under them drawn again. */
+static void erase_ring(ui_form_t *f)
+{
+    ui_widget_t *k = f->kfocus ? ui_form_get(f, f->kfocus) : NULL;
+    bool was = f->kring;
+    f->kring = false;
+    if (!was || !k || !visible(k)) {
+        return;
+    }
+    ui_rect_t r = ring_rect(k);
+    ui_rect_t old;
+    if (!pane_clip(f, k, &old)) {
+        return;
+    }
+    ui_color_t bg = ui_role(UI_ROLE_FORM_BG);
+    ui_fb_fill_rect(r.x, r.y, r.w, 2, bg);
+    ui_fb_fill_rect(r.x, r.y + r.h - 2, r.w, 2, bg);
+    ui_fb_fill_rect(r.x, r.y, 2, r.h, bg);
+    ui_fb_fill_rect(r.x + r.w - 2, r.y, 2, r.h, bg);
+    ui_fb_set_clip(&old);
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *w = &f->widgets[i];
+        ui_rect_t a = w->r;
+        bool meets = a.x < r.x + r.w && r.x < a.x + a.w && a.y < r.y + r.h && r.y < a.y + a.h;
+        if (meets && visible(w) && w->kind != UI_SPLIT) {
+            ui_widget_t *p = pane_of(f, w);
+            draw_widget(f, p ? p : w, false);
+        }
+    }
+}
+
+void ui_form_key_focus(ui_form_t *f, uint16_t id)
+{
+    erase_ring(f);
+    ui_widget_t *w = id ? ui_form_get(f, id) : NULL;
+    f->kfocus = w ? id : 0;
+    if (!w) {
+        return;
+    }
+    if (w->kind == UI_FIELD) {
+        if (f->focus != id) {
+            ui_form_set_focus(f, id);
+        }
+    } else if (f->focus) {
+        ui_form_set_focus(f, 0); /* typing goes nowhere while a button has the focus */
+    }
+    ui_pane_reveal(f, w);
+    f->kring = true;
+    draw_widget(f, w, false);
+}
+
+/* Tab (dir 1) or Shift+Tab (-1): the next control that takes the focus, round. */
+static void focus_step(ui_form_t *f, int dir)
+{
+    uint16_t cur = f->kring ? f->kfocus : (f->focus ? f->focus : f->kfocus);
+    int at = -1;
+    for (int i = 0; i < f->count; i++) {
+        if (cur && f->widgets[i].id == cur) {
+            at = i;
+        }
+    }
+    for (int k = 1; k <= f->count; k++) {
+        int i = at < 0 ? (dir > 0 ? k - 1 : f->count - k)
+                       : ((at + dir * k) % f->count + f->count) % f->count;
+        if (ui_form_focusable(&f->widgets[i])) {
+            ui_form_key_focus(f, f->widgets[i].id);
+            return;
+        }
+    }
+}
+
+static bool pen_down(ui_form_t *f, int x, int y);
+static void pen_up(ui_form_t *f, int x, int y);
+static void post_table(uint16_t id, int row, int col);
+static void stepper_step(ui_widget_t *w, int part);
+static void sync_table_scroll(ui_form_t *f, ui_widget_t *w);
+
+/* Enter or Space on the focused control: what a tap on it does. */
+static bool focus_press(ui_form_t *f, ui_widget_t *w)
+{
+    switch (w->kind) {
+    case UI_BUTTON:
+    case UI_REPEAT:
+    case UI_PUSH:
+    case UI_CHECK:
+    case UI_POPUP:
+    case UI_SELECTOR: {
+        int x = w->r.x + w->r.w / 2, y = w->r.y + w->r.h / 2;
+        if (pen_down(f, x, y)) {
+            pen_up(f, x, y);
+        }
+        f->track = -1;
+        draw_widget(f, w, false);
+        return true;
+    }
+    case UI_LIST: {
+        ui_list_t *l = w->data;
+        if (l->sel < 0 || l->sel >= l->count) {
+            return true;
+        }
+        if ((w->style & (UI_S_LIST_CHECKS | UI_S_LIST_MULTI)) && l->checks) {
+            l->checks[l->sel >> 3] ^= (uint8_t)(1u << (l->sel & 7));
+            draw_widget(f, w, false);
+        }
+        evt_post_ctl(EVT_LST_SELECT, w->id, l->sel);
+        return true;
+    }
+    case UI_TABLE: {
+        ui_table_t *t = w->data;
+        if (t->sel >= 0 && t->sel < t->rows) {
+            post_table(w->id, t->sel, 0);
+        }
+        return true;
+    }
+    case UI_MONTH: {
+        ui_month_t *m = w->data;
+        if (m) {
+            evt_post_ctl(EVT_CTL_SELECT, w->id, m->day);
+        }
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+/* An arrow key on the focused control; false if it has no use for it. */
+static bool focus_arrow(ui_form_t *f, ui_widget_t *w, int key)
+{
+    bool up = key == KEY_UP, down = key == KEY_DOWN;
+    bool left = key == KEY_LEFT, right = key == KEY_RIGHT;
+    switch (w->kind) {
+    case UI_LIST: {
+        ui_list_t *l = w->data;
+        if ((!up && !down) || l->count <= 0) {
+            return false;
+        }
+        int s = l->sel < 0 ? 0 : clampi(l->sel + (down ? 1 : -1), 0, l->count - 1);
+        if (w->style & UI_S_LIST_DETAILS) {
+            return false; /* nothing in it stays chosen */
+        }
+        ui_list_set_sel(f, w->id, s);
+        return true;
+    }
+    case UI_TABLE: {
+        ui_table_t *t = w->data;
+        if ((!up && !down) || t->rows <= 0) {
+            return false;
+        }
+        t->sel = (int16_t)(t->sel < 0 ? 0 : clampi(t->sel + (down ? 1 : -1), 0, t->rows - 1));
+        int vis = t->row_h ? (w->r.h - table_head_h(t)) / t->row_h : 1;
+        vis = vis < 1 ? 1 : vis;
+        if (t->sel < t->top) {
+            t->top = t->sel;
+        } else if (t->sel >= t->top + vis) {
+            t->top = (int16_t)(t->sel - vis + 1);
+        }
+        draw_widget(f, w, false);
+        sync_table_scroll(f, w);
+        return true;
+    }
+    case UI_TABS: {
+        ui_list_t *l = w->data;
+        int n = w->style == UI_S_TABS_SWATCH ? 8 : l->count;
+        if ((!left && !right) || n <= 0) {
+            return false;
+        }
+        int t = clampi(l->sel + (right ? 1 : -1), 0, n - 1);
+        if (t != l->sel) {
+            l->sel = (int16_t)t;
+            evt_post_ctl(EVT_LST_SELECT, w->id, t);
+            draw_widget(f, w, false);
+        }
+        return true;
+    }
+    case UI_SLIDER: {
+        ui_range_t *g = w->data;
+        bool vert = (w->style & UI_S_SLIDER_VERTICAL) != 0;
+        bool more = vert ? up : right, less = vert ? down : left;
+        if (!more && !less) {
+            return false;
+        }
+        int step = (w->style & UI_S_SLIDER_STARS) || g->step <= 0 ? 1 : g->step;
+        int v = range_clamp(g, g->value + (more ? step : -step));
+        if (v != g->value) {
+            g->value = (int16_t)v;
+            evt_post_ctl(EVT_SCL_CHANGED, w->id, v);
+        }
+        draw_widget(f, w, false);
+        return true;
+    }
+    case UI_STEPPER:
+        stepper_step(w, up || right ? PART_UP : PART_DOWN);
+        draw_widget(f, w, false);
+        return true;
+    case UI_MONTH: {
+        ui_month_t *m = w->data;
+        if (!m) {
+            return false;
+        }
+        int d = m->day + (left ? -1 : right ? 1 : (w->style & UI_S_MONTH_WEEK) ? 0 : up ? -7 : 7);
+        int n = dt_days_in_month(m->year, m->month);
+        if (w->style & UI_S_MONTH_WEEK) { /* within the week shown */
+            int wd = dt_weekday(m->year, m->month, m->day);
+            int lo = m->day - wd, hi = m->day + 6 - wd;
+            lo = lo < 1 ? 1 : lo;
+            hi = hi > n ? n : hi;
+            d = clampi(d, lo, hi);
+        }
+        m->day = (int8_t)clampi(d, 1, n);
+        draw_widget(f, w, false);
+        return true;
+    }
+    default:
+        return false;
     }
 }
 
@@ -3885,6 +4169,9 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         if (e->pen.y >= ui_app_height()) {
             return false;
         }
+        if (f->kring) {
+            erase_ring(f); /* the pen again: no ring until the next key */
+        }
         /* Drawing while the pen works a widget in a pane stays inside the pane. */
         int i = hit_widget(f, e->pen.x, e->pen.y);
         ui_rect_t old = ui_fb_get_clip();
@@ -3915,6 +4202,16 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         return true;
     }
     case EVT_CHAR:
+        if (e->key.code == EVT_CH_TAB || e->key.code == EVT_CH_BACKTAB) {
+            focus_step(f, e->key.code == EVT_CH_TAB ? 1 : -1);
+            return true;
+        }
+        if ((e->key.code == '\n' || e->key.code == ' ') && f->kring && f->kfocus) {
+            ui_widget_t *k = ui_form_get(f, f->kfocus);
+            if (k && visible(k) && k->kind != UI_FIELD && focus_press(f, k)) {
+                return true;
+            }
+        }
         if (e->key.code == '\n') {
             /* Return presses the default button, unless a field takes several lines. */
             ui_widget_t *fw = f->focus ? ui_form_get(f, f->focus) : NULL;
@@ -3939,6 +4236,12 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         }
         return false;
     case EVT_KEY_DOWN:
+        if (f->kring && f->kfocus && e->key.code >= KEY_UP && e->key.code <= KEY_RIGHT) {
+            ui_widget_t *k = ui_form_get(f, f->kfocus);
+            if (k && visible(k) && focus_arrow(f, k, e->key.code)) {
+                return true;
+            }
+        }
         if (e->key.code == KEY_UP || e->key.code == KEY_DOWN) {
             /* Up and Down scroll the first pane with more to show, a page at a time. */
             for (int i = 0; i < f->count; i++) {

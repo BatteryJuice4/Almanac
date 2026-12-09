@@ -49,7 +49,9 @@ int main(void)
     CHECK_EQ(typed(HIDKEY_MOD_LSHIFT, 0x34), '"');
     CHECK_EQ(typed(0, HIDKEY_USAGE_ENTER), '\n');
     CHECK_EQ(typed(0, HIDKEY_USAGE_BACKSPACE), '\b');
-    CHECK_EQ(typed(0, 0x2B), -1);   /* Tab types nothing (yet) */
+    CHECK_EQ(typed(0, 0x2B), EVT_CH_TAB); /* Tab moves the focus (revision 28) */
+    CHECK_EQ(typed(HIDKEY_MOD_LSHIFT, 0x2B), EVT_CH_BACKTAB);
+    CHECK_EQ(typed(HIDKEY_MOD_LCTRL, 0x2B), -1); /* Ctrl+Tab: nothing */
     CHECK_EQ(typed(0, 0x58), '\n'); /* keypad Enter */
     CHECK_EQ(typed(0, 0x59), '1');
     CHECK_EQ(typed(0, 0x63), '.');

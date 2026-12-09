@@ -1810,11 +1810,29 @@ int pda_ctl_show(uint16_t id, bool show)
 int pda_ctl_focus(uint16_t id)
 {
     int i = find(id);
-    if (i < 0 || s_w[i].kind != UI_FIELD) {
+    if (i < 0) {
         return PDA_E_INVAL;
     }
-    DRAW(ui_form_set_focus(&s_form, id));
+    if (s_w[i].kind == UI_FIELD) {
+        s_form.kfocus = id;
+        DRAW(ui_form_set_focus(&s_form, id));
+        return PDA_OK;
+    }
+    if (!ui_form_focusable(&s_w[i]) && !(s_w[i].flags & UI_F_HIDDEN)) {
+        return PDA_E_INVAL; /* revision 28: a control the keyboard reaches (hidden: later) */
+    }
+    if (s_form.kring) { /* the keyboard is in use: the ring moves there */
+        DRAW(ui_form_key_focus(&s_form, id));
+    } else {
+        s_form.kfocus = id;
+    }
     return PDA_OK;
+}
+
+int pda_ctl_get_focus(void)
+{
+    uint16_t k = s_form.kring || !s_form.focus ? s_form.kfocus : s_form.focus;
+    return find(k) >= 0 ? k : 0;
 }
 
 void pda_form_draw(void)

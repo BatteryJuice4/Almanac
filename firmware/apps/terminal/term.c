@@ -881,6 +881,10 @@ static void term_handle(const evt_t *e)
         }
     }
     if (e->type == EVT_CHAR && s_vt) {
+        if (e->key.code == EVT_CH_BACKTAB) {
+            send("\x1b[Z", 3); /* Shift+Tab: back-tab */
+            return;
+        }
         send_key(e->key.code);
         return;
     }

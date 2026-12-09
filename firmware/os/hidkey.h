@@ -7,6 +7,7 @@
  *
  *   letters, digits, symbols, space, keypad   EVT_CHAR (Shift and Caps Lock apply)
  *   Enter, keypad Enter / Backspace           EVT_CHAR '\n' / '\b'
+ *   Tab / Shift+Tab                           EVT_CHAR EVT_CH_TAB / EVT_CH_BACKTAB
  *   arrows, Page Up / Page Down               EVT_KEY_DOWN/UP KEY_LEFT ... (Page = Up/Down)
  *   Esc                                       KEY_HOME (the launcher)
  *   Menu key (Application), F5                KEY_MENU
@@ -43,6 +44,7 @@
 /* A few usages, for the simulator and tests */
 #define HIDKEY_USAGE_ENTER     0x28
 #define HIDKEY_USAGE_ESC       0x29
+#define HIDKEY_USAGE_TAB       0x2B
 #define HIDKEY_USAGE_BACKSPACE 0x2A
 #define HIDKEY_USAGE_CAPS_LOCK 0x39
 #define HIDKEY_USAGE_RIGHT     0x4F

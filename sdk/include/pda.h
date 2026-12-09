@@ -43,7 +43,9 @@
  * durations and countdowns (PDA_CTL_DURATION, PDA_CTL_COUNTDOWN, pda_ctl_set_running,
  * pda_ctl_get_running, pda_prompt_duration) and week strips (PDA_STYLE_MONTH_WEEK);
  * revision 27 (2026-12-09) two sides, a list and its details (PDA_CTL_SPLIT,
- * pda_ctl_set_side, pda_ctl_get_side).
+ * pda_ctl_set_side, pda_ctl_get_side); revision 28 (2026-12-09) keyboard focus (Tab and
+ * Shift+Tab move it, Enter or Space works the control, arrows move in lists and the like;
+ * pda_ctl_focus takes any such control, pda_ctl_get_focus).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -83,7 +85,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 27
+#define PDA_API_REVISION 28
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -446,7 +448,8 @@ int pda_ctl_set_row_menu(uint16_t id, const char *const *items, int count);
 int pda_ctl_set_group(uint16_t id, int group); /* push buttons */
 int pda_ctl_set_font(uint16_t id, pda_font_t f);
 int pda_ctl_show(uint16_t id, bool show);
-int pda_ctl_focus(uint16_t id); /* text input goes to this field */
+int pda_ctl_focus(uint16_t id); /* text input goes to this field; revision 28: or the
+                                   keyboard focus to any control Tab reaches (below) */
 /* ---- Revision 3 controls ---- */
 
 /* Slider, progress bar, stepper: range and step (step >= 1); the value is kept inside
@@ -1093,6 +1096,20 @@ int pda_prompt_duration(const char *title, int32_t *seconds, bool with_seconds);
 int pda_ctl_set_side(uint16_t id, uint16_t split, int side, int x, int y);
 /* Revision 27. A side's size now (below the Back bar when one at a time). */
 int pda_ctl_get_side(uint16_t split, int side, int *w, int *h);
+
+/* Revision 28: keyboard focus. With a keyboard (Bluetooth or the keyboard sled), Tab and
+ * Shift+Tab move a focus through the controls that take one, in the order they were
+ * added: buttons, push buttons, check boxes, popups, selectors, fields that can be
+ * typed in, lists, tables, tab rows (not toolbars or path bars), sliders, steppers and
+ * month calendars; hidden and disabled ones are passed over. A dotted ring shows it once
+ * a key was used, until the pen is. Enter or Space works the control as a tap (a list's
+ * or table's chosen row is sent; a month's chosen day); Up and Down choose a list's or
+ * table's row without sending it, Left and Right change a tab row's tab (sent), a
+ * slider's or stepper's value (sent), and a month's day (Up and Down: a week). A field
+ * reached takes the typing too. Tab is never sent to the app as a character (a field
+ * cannot hold one). pda_ctl_focus(id) moves the focus there (a field also takes the
+ * typing); pda_ctl_get_focus returns the control with the focus, or 0. */
+int pda_ctl_get_focus(void);
 
 /* Revision 23. The symbol picker: a grid of the characters that are hard to write (ASCII's
  * punctuation and symbols, ! to ~). Returns the one tapped, or 0 if cancelled; the app

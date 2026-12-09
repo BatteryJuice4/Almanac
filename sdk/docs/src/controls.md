@@ -379,6 +379,26 @@ the pane and anything else outside it stay where they are. The **Long Page** exa
   it.
 - The pane and the controls in it count towards the form's 256 controls.
 
+## Keyboard focus (revision 28)
+
+![The Order example with the focus on the list](images/order-list.png)
+
+With a keyboard (Bluetooth or the keyboard sled), **Tab** and **Shift+Tab** move a focus
+from control to control in the order your app made them. A dotted ring shows where it is
+until the pen is used again. **Enter** or **Space** works the control as a tap would;
+**Up** and **Down** choose a row in a list or table (Enter sends it), **Left** and
+**Right** change a slider, a stepper, a tab row or a month's day. A field the focus
+reaches takes the typing. Hidden and disabled controls are passed over, and so are labels,
+pictures and other controls you cannot work.
+
+You need no code for this: make your controls in the order a person fills the form in.
+`pda.focus(id)` moves the focus to any control it can reach (a field also gets the cursor),
+and `pda.get_focus()` says which control has it.
+
+```lua
+{{#include ../../examples/order.pda/main.lua:form}}
+```
+
 ## Two sides: a list and its details (revision 27)
 
 <div class="shots">

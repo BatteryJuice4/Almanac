@@ -177,7 +177,8 @@ or `"right"` (labels).
 | `pda.set(id, v)` | The same kinds of value; text for labels and buttons. Redraws the control. |
 | `pda.items(id, list)` | New rows for a list or popup. |
 | `pda.row_menu(id, items)` | Revision 15: the menu a list's or table's rows open when the pen is held on one (`nil` takes it away); choices come to `row_menu(id, row, item)`. |
-| `pda.show(id, [visible])`, `pda.focus(id)` | Show or hide; put the cursor in a field. |
+| `pda.show(id, [visible])`, `pda.focus(id)` | Show or hide; put the cursor in a field, or (revision 28) the keyboard focus on any control Tab reaches. |
+| `pda.get_focus()` | Revision 28: the control with the keyboard focus, or nil. Tab / Shift+Tab move it, Enter or Space works it, arrows choose in lists, sliders, steppers, tabs, months. |
 | `pda.remove(id)`, `pda.clear_controls()` | `clear_controls` removes every control and the title; the menus stay (since 2026-12-09: before, they went too, so set them again after it for older systems). |
 | `pda.draw_controls()` | Repaint every control. |
 

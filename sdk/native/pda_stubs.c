@@ -620,3 +620,8 @@ int pda_ctl_get_side(uint16_t split, int side, int *w, int *h)
 {
     return pda__api->ctl_get_side(split, side, w, h);
 }
+
+int pda_ctl_get_focus(void)
+{
+    return pda__api->ctl_get_focus();
+}

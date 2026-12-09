@@ -2531,3 +2531,18 @@ current UI set), before the network API; not built yet.
 - **To decide when it is built:** whether to add **Beam** (send a card app to another
   Almanac over IrDA/Bluetooth, as Palm's launcher did): the beaming protocol carries
   records today, not whole packages.
+
+## 2026-12-09 — pda.h revision 28: keyboard focus
+
+Item 10's "keyboard focus (Tab/arrows)". A keyboard's Tab and Shift+Tab now reach the OS
+as `EVT_CHAR` `EVT_CH_TAB` ('\t') / `EVT_CH_BACKTAB` (0x19) (`os/hidkey.c`; before, Tab
+typed nothing). Forms move a keyboard focus (`ui_form_t.kfocus`) through the controls that
+take one, in the order they were added, round; a dotted ring 2 pixels outside the control
+shows it from the first key until the pen touches the form. Enter or Space works it as a
+tap (buttons, push buttons, check boxes, popups, selectors; a list's or table's chosen
+row; a month's day); arrows choose a list's/table's row (not sent), change a tab row,
+slider, stepper (sent) or a month's day. A field reached also takes the typing, and a
+button reached takes it away (typing goes nowhere). Fields cannot hold a tab, so it is
+never typed. Terminal: Tab goes to the remote end as before, Shift+Tab as `ESC [ Z`.
+API: `pda_ctl_focus` now takes any reachable control; new `pda_ctl_get_focus`; Lua
+`pda.get_focus()`. Example `sdk/examples/order.pda`, `tests/ui/order.txt`.

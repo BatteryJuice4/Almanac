@@ -129,3 +129,6 @@ timers-done.png         timers_done_mono
 birds-list.png          birds_list_mono
 birds-detail.png        birds_detail_mono
 birds-wide.png          birdswide_chosen_mono
+
+# Revision 28 (sdk/examples/order.pda, tests/ui/order.txt)
+order-list.png          order_list_mono
