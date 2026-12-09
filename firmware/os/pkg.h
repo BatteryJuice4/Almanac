@@ -89,6 +89,8 @@ void pkg_read_qr(const char *id, char *out, int cap);
  * spaces at either end, not "All" or "Unfiled"). */
 bool pkg_category_ok(const char *name);
 
+/* Deletes a folder and everything in it (or a file). 0, or a HAL_FS_E* error. */
+int pkg_remove_tree(const char *path);
 /* Deletes the installed app and its data folder. */
 int pkg_remove(const char *id);
 

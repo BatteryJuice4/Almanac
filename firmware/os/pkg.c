@@ -613,6 +613,11 @@ static int remove_tree(const char *path, int depth)
     return hal_fs_remove(path);
 }
 
+int pkg_remove_tree(const char *path)
+{
+    return remove_tree(path, 0);
+}
+
 int pkg_remove(const char *id)
 {
     if (!pkg_valid_id(id)) {

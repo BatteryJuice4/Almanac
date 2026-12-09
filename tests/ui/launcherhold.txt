@@ -30,9 +30,9 @@ wait 50
 check lhold_page2_$THEME
 down 30 180                 # hold Tiles, a card app
 wait 600
-check lhold_tiles_$THEME    # Info, Category..., Delete...
+check lhold_tiles_$THEME    # Info, Category..., Beam..., Delete...
 up 30 180
-tap 40 204                  # Info
+tap 40 188                  # Info
 wait 50
 check lhold_tiles_info_$THEME
 tap 30 220                  # OK
@@ -40,7 +40,7 @@ wait 50
 down 30 180
 wait 600
 up 30 180
-tap 40 236                  # Delete...
+tap 40 229                  # Delete...
 wait 50
 check lhold_delete_$THEME   # asks first
 tap 30 220                  # Delete

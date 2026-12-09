@@ -1,0 +1,62 @@
+# themes: both
+# Beaming a card app (2026-12-09): hold its icon in the launcher, Beam..., and it goes to
+# "Sam's PDA" with all its files but none of its data. One that arrives is installed
+# after asking; an installed one is replaced (both versions shown), keeping its data; a
+# damaged one is refused.
+settime 2026-11-19T09:00
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+putfile /sd/PDA/appdata/tiles/best.txt 42 moves
+usb connect
+usb eject
+wait 100
+app settings
+tap 122 132                 # Bluetooth...
+tap 99 28                   # On
+wait 50
+tap 26 224                  # Done
+wait 100
+key home
+wait 50
+key down
+key down
+wait 50
+down 30 180                 # hold Tiles
+wait 600
+check beamapp_menu_$THEME   # Info, Category..., Beam..., Delete...
+up 30 180
+tap 40 220                  # Beam...
+wait 50
+check beamapp_dialog_$THEME
+tap 28 224                  # Send
+wait 50
+check beamapp_sent_$THEME
+bt sent app file: manifest.json
+bt sent app file: main.lua
+tap 30 220                  # OK
+
+# A new app from Sam: asked, then installed and in the launcher.
+copydir sdk/examples/units.pda /sd/stash/units.pda
+bt receive app units 1.2 /sd/stash/units.pda
+wait 50
+check beamapp_install_ask_$THEME
+tap 30 220                  # Yes
+wait 100
+check beamapp_installed_$THEME
+filehas /sd/PDA/apps/units.pda/manifest.json "name"
+
+# Tiles again: replacing it keeps its data.
+copydir sdk/examples/tiles.pda /sd/stash/tiles.pda
+bt receive app tiles 2.0 /sd/stash/tiles.pda
+wait 50
+check beamapp_replace_ask_$THEME
+tap 30 220                  # Yes
+wait 100
+filehas /sd/PDA/appdata/tiles/best.txt 42 moves
+filehas /sd/PDA/apps/tiles.pda/main.lua pda
+
+# A package without a manifest is refused before anyone is asked.
+putfile /sd/stash/bad/main.lua print(1)
+bt receive app bad 1 /sd/stash/bad
+wait 50
+check beamapp_damaged_$THEME
+tap 30 220                  # OK

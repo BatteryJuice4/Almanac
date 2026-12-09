@@ -37,7 +37,7 @@ Messages are cut into packets the same way beams are. The first byte of each GAT
 A DATA packet carries at most ATT MTU − 3 − 1 bytes. The client sends one request at a
 time and waits for its response before the next. A request that breaks the rules (DATA
 before START, too long, wrong CRC) is refused with an ATT error on the write
-(`0x82`); `0x80` means the PDA is busy (its 8 KB message buffer holds a beam): retry
+(`0x82`); `0x80` means the PDA is busy (its message buffer holds a beam): retry
 after a second.
 
 ## Messages

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/beam_app.h"
 #include "os/bt.h"
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
@@ -20,8 +21,11 @@
 
 #define BEAM_MAGIC "PDA-BEAM 1\n"
 
-static const char *const s_kind_names[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
-static const char *const s_kind_titles[BEAM_KINDS] = {"Memo", "Contact", "Event", "To Do"};
+static const char *const s_kind_names[BEAM_KINDS] = {"memo", "contact", "event", "todo", "app"};
+static const char *const s_kind_titles[BEAM_KINDS] = {"Memo", "Contact", "Event", "To Do", "App"};
+
+/* An app's header lines ("id: ...\nversion: ...\n"), while one is being sent. */
+static char s_extra[2 * BEAM_TITLE_MAX + 24];
 
 static struct {
     const os_app_t *app;
@@ -77,8 +81,8 @@ static int build_fill(uint8_t *buf, int cap, beam_kind_t kind, const char *title
     char t[BEAM_TITLE_MAX + 1], f[BEAM_TITLE_MAX + 1], hdr[HEADER_ROOM];
     clean(t, sizeof(t), title);
     clean(f, sizeof(f), from);
-    int h = snprintf(hdr, sizeof(hdr), BEAM_MAGIC "kind: %s\ntitle: %s\nfrom: %s\nlength: %d\n\n",
-                     s_kind_names[kind], t, f, len);
+    int h = snprintf(hdr, sizeof(hdr), BEAM_MAGIC "kind: %s\ntitle: %s\n%sfrom: %s\nlength: %d\n\n",
+                     s_kind_names[kind], t, kind == BEAM_APP ? s_extra : "", f, len);
     if (h < 0 || h >= HEADER_ROOM) {
         return -1;
     }
@@ -107,6 +111,21 @@ int beam_build(uint8_t *buf, int cap, beam_kind_t kind, const char *title, const
 {
     plain_t p = {body, len};
     return build_fill(buf, cap, kind, title, from, fill_plain, &p);
+}
+
+static void set_extra(const char *id, const char *version)
+{
+    char i[BEAM_TITLE_MAX + 1], v[BEAM_TITLE_MAX + 1];
+    clean(i, sizeof(i), id);
+    clean(v, sizeof(v), version ? version : "");
+    snprintf(s_extra, sizeof(s_extra), "id: %s\nversion: %s\n", i, v);
+}
+
+int beam_build_app(uint8_t *buf, int cap, const char *id, const char *title, const char *version,
+                   const char *from, const char *body, int len)
+{
+    set_extra(id, version);
+    return beam_build(buf, cap, BEAM_APP, title, from, body, len);
 }
 
 bool beam_parse(const uint8_t *data, int len, beam_info_t *out)
@@ -153,6 +172,10 @@ bool beam_parse(const uint8_t *data, int len, beam_info_t *out)
                 snprintf(out->title, sizeof(out->title), "%s", val);
             } else if (kl == 4 && !memcmp(p, "from", 4)) {
                 snprintf(out->from, sizeof(out->from), "%s", val);
+            } else if (kl == 2 && !memcmp(p, "id", 2)) {
+                snprintf(out->id, sizeof(out->id), "%s", val);
+            } else if (kl == 7 && !memcmp(p, "version", 7)) {
+                snprintf(out->version, sizeof(out->version), "%s", val);
             } else if (kl == 6 && !memcmp(p, "length", 6)) {
                 length = atoi(val);
             } /* other keys: from a newer version; ignored */
@@ -401,6 +424,13 @@ bool beam_send(beam_kind_t kind, const char *title, const char *body, int len)
     return beam_send_fill(kind, title, fill_plain, &p);
 }
 
+bool beam_send_app(const char *id, const char *title, const char *version, beam_fill_fn fill,
+                   void *ctx)
+{
+    set_extra(id, version);
+    return beam_send_fill(BEAM_APP, title, fill, ctx);
+}
+
 bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx)
 {
     char msg[120];
@@ -556,6 +586,11 @@ static beam_info_t s_in;
 static void (*s_in_done)(void);
 static bool s_in_open; /* an offer is under way (beam_offer_open) */
 
+const beam_info_t *beam_incoming(void)
+{
+    return &s_in;
+}
+
 bool beam_offer_open(void)
 {
     return s_in_open;
@@ -606,10 +641,20 @@ void beam_offer(const uint8_t *data, int len, void (*done)(void))
         ui_alert(UI_ALERT_INFO, "Beam", msg, "OK");
         return;
     }
+    if (s_in.kind == BEAM_APP && !beam_app_check(s_in.body, s_in.len)) {
+        snprintf(msg, sizeof(msg), "%.24s sent an app that is damaged; it was not kept.", from);
+        answered();
+        ui_alert(UI_ALERT_ERROR, "Beam", msg, "OK");
+        return;
+    }
     const os_app_t *app = s_recv[s_in.kind].app;
-    snprintf(msg, sizeof(msg), "Accept the %s \"%.28s\" from %.24s into %s?",
-             s_in.kind == BEAM_TODO ? "item" : s_kind_names[s_in.kind],
-             s_in.title[0] ? s_in.title : "Untitled", from, app->title);
+    if (s_in.kind == BEAM_APP) {
+        beam_app_question(&s_in, from, msg, sizeof(msg));
+    } else {
+        snprintf(msg, sizeof(msg), "Accept the %s \"%.28s\" from %.24s into %s?",
+                 s_in.kind == BEAM_TODO ? "item" : s_kind_names[s_in.kind],
+                 s_in.title[0] ? s_in.title : "Untitled", from, app->title);
+    }
     if (ui_alert(UI_ALERT_CONFIRM, "Beam", msg, "Yes|No") != 0) {
         LOG_I(TAG, "declined %s from %s", s_kind_names[s_in.kind], from);
         answered();

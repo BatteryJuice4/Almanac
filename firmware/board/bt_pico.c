@@ -106,8 +106,8 @@ static int s_found_n;
 static bool s_scan_pda_only;
 static btstack_timer_source_t s_scan_timer;
 
-/* Beam buffer (under the lock) */
-static uint8_t s_buf[HAL_BT_BEAM_MAX];
+/* Beam buffer (under the lock), in PSRAM: unusable if the PSRAM failed (board_psram_ok). */
+static uint8_t __uninitialized_psram("btbeam") s_buf[HAL_BT_BEAM_MAX];
 static enum {
     BUF_FREE,
     BUF_TX,        /* a beam being sent */
@@ -298,7 +298,7 @@ static int rx_packet(hci_con_handle_t con, const uint8_t *buf, uint16_t size, in
         if (s_buf_use != BUF_FREE) {
             return ATT_E_BUSY;
         }
-        if (len == 0 || len > HAL_BT_BEAM_MAX) {
+        if (len == 0 || len > HAL_BT_BEAM_MAX || !board_psram_ok()) {
             return ATT_E_TOO_BIG;
         }
         s_buf_use = part;
@@ -1603,7 +1603,7 @@ uint8_t *hal_bt_beam_buffer(void)
 {
     bool locked = radio_lock();
     uint8_t *b = NULL;
-    if (s_buf_use == BUF_FREE) {
+    if (s_buf_use == BUF_FREE && board_psram_ok()) {
         s_buf_use = BUF_TX;
         b = s_buf;
     }

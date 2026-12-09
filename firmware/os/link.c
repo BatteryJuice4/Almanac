@@ -243,7 +243,7 @@ static void reply(int len)
     if (len < 0) { /* did not fit */
         int n = 0;
         uint8_t *buf = hal_bt_link_request(&n);
-        len = buf ? link_reply_error(buf, HAL_BT_BEAM_MAX, "too-big", NULL) : 0;
+        len = buf ? link_reply_error(buf, HAL_BT_LINK_MAX, "too-big", NULL) : 0;
     }
     hal_bt_link_reply(len);
 }
@@ -253,7 +253,7 @@ static void reply_error(const char *error, const char *message)
     int len = 0;
     uint8_t *buf = hal_bt_link_request(&len);
     if (buf) {
-        reply(link_reply_error(buf, HAL_BT_BEAM_MAX, error, message));
+        reply(link_reply_error(buf, HAL_BT_LINK_MAX, error, message));
     }
 }
 
@@ -266,7 +266,7 @@ void link_sync_open(link_sync_fn fn)
         uint8_t *buf = hal_bt_link_request(&len);
         if (buf) {
             link_out_t o;
-            link_reply_begin(&o, buf, HAL_BT_BEAM_MAX, true);
+            link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
             reply(link_reply_end(&o, NULL, 0));
         }
     }
@@ -293,7 +293,7 @@ static link_req_t s_req;
 static int answer_hello(uint8_t *buf)
 {
     link_out_t o;
-    link_reply_begin(&o, buf, HAL_BT_BEAM_MAX, true);
+    link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
     link_reply_header(&o, "name", bt_name());
     link_reply_int(&o, "api", LINK_VERSION);
     link_reply_header(&o, "kinds", "memo contact event todo");
@@ -314,11 +314,11 @@ bool link_handle(const evt_t *e)
     }
     if (!link_parse(buf, len, &s_req)) {
         LOG_W(TAG, "%d bytes that are not a request; refused", len);
-        reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "bad-request", NULL));
+        reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", NULL));
         return true;
     }
     if (s_req.version > LINK_VERSION) {
-        reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "bad-request", "newer protocol"));
+        reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", "newer protocol"));
         return true;
     }
     const char *op = s_req.op;
@@ -328,13 +328,13 @@ bool link_handle(const evt_t *e)
         reply(answer_hello(buf));
     } else if (!strcmp(op, "time")) {
         if (s_req.utc < 946684800LL) { /* before 2000: not a clock */
-            reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "bad-request", "utc missing"));
+            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", "utc missing"));
             return true;
         }
         hal_rtc_set(s_req.utc);
         LOG_I(TAG, "clock set from the phone");
         link_out_t o;
-        link_reply_begin(&o, buf, HAL_BT_BEAM_MAX, true);
+        link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
         reply(link_reply_end(&o, NULL, 0));
         evt_post_simple(EVT_REDRAW); /* clocks on screen */
     } else if (!strcmp(op, "notify")) {
@@ -349,18 +349,18 @@ bool link_handle(const evt_t *e)
         }
         n->time = hal_rtc_get();
         link_out_t o;
-        link_reply_begin(&o, buf, HAL_BT_BEAM_MAX, true);
+        link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
         reply(link_reply_end(&o, NULL, 0));
         s_show_note = true;
     } else if (!strcmp(op, "sync-start")) {
         if (s_sync_fn) {
             link_out_t o;
-            link_reply_begin(&o, buf, HAL_BT_BEAM_MAX, true);
+            link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
             reply(link_reply_end(&o, NULL, 0));
         } else if (!s_sync_app) {
-            reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "refused", NULL));
+            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "refused", NULL));
         } else if (!hal_fs_mounted("/sd")) {
-            reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "no-card", "Insert the memory card."));
+            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "no-card", "Insert the memory card."));
         } else {
             snprintf(s_sync_client, sizeof(s_sync_client), "%s",
                      s_req.client[0] ? s_req.client : "Phone");
@@ -371,7 +371,7 @@ bool link_handle(const evt_t *e)
         }
     } else if (!strcmp(op, "sync-end")) {
         link_out_t o;
-        link_reply_begin(&o, buf, HAL_BT_BEAM_MAX, true);
+        link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
         reply(link_reply_end(&o, NULL, 0));
         if (s_sync_fn) {
             link_sync_close_by_user();
@@ -379,12 +379,12 @@ bool link_handle(const evt_t *e)
     } else if (!strcmp(op, "list") || !strcmp(op, "get") || !strcmp(op, "put") ||
                !strcmp(op, "delete")) {
         if (!s_sync_fn) {
-            reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "no-sync", NULL));
+            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "no-sync", NULL));
         } else {
-            reply(s_sync_fn(&s_req, buf, HAL_BT_BEAM_MAX));
+            reply(s_sync_fn(&s_req, buf, HAL_BT_LINK_MAX));
         }
     } else {
-        reply(link_reply_error(buf, HAL_BT_BEAM_MAX, "bad-request", "unknown op"));
+        reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", "unknown op"));
     }
     if (s_show_note) {
         s_show_note = false;

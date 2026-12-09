@@ -62,6 +62,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c
     ${PDA_FIRMWARE_DIR}/os/macro_fmt.c
     ${PDA_FIRMWARE_DIR}/os/macro.c
+    ${PDA_FIRMWARE_DIR}/os/beam_app.c
     ${PDA_FIRMWARE_DIR}/os/bgwake.c
     ${PDA_FIRMWARE_DIR}/os/appset.c
     ${PDA_FIRMWARE_DIR}/os/nmea.c

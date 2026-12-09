@@ -15,7 +15,8 @@
 #include "os/evt.h"
 #include "os/os.h"
 
-typedef enum { BEAM_MEMO, BEAM_CONTACT, BEAM_EVENT, BEAM_TODO, BEAM_KINDS } beam_kind_t;
+/* BEAM_APP (2026-12-09): a card app's package (os/beam_app.h). */
+typedef enum { BEAM_MEMO, BEAM_CONTACT, BEAM_EVENT, BEAM_TODO, BEAM_APP, BEAM_KINDS } beam_kind_t;
 
 #define BEAM_TITLE_MAX 40
 
@@ -46,18 +47,29 @@ typedef int (*beam_fill_fn)(char *out, int cap, void *ctx);
 
 /* Like beam_send(), for records written straight into the beam buffer. */
 bool beam_send_fill(beam_kind_t kind, const char *title, beam_fill_fn fill, void *ctx);
+/* The same with an app's "id:" and "version:" header lines (BEAM_APP). */
+bool beam_send_app(const char *id, const char *title, const char *version, beam_fill_fn fill,
+                   void *ctx);
 
 /* Builds a beam into buf (exposed for tests). Returns its length, or -1 if too big. */
 int beam_build(uint8_t *buf, int cap, beam_kind_t kind, const char *title, const char *from,
                const char *body, int len);
+/* The same for an app (its id and version in the header). */
+int beam_build_app(uint8_t *buf, int cap, const char *id, const char *title, const char *version,
+                   const char *from, const char *body, int len);
 
 typedef struct {
     beam_kind_t kind;
     char title[BEAM_TITLE_MAX + 1];
     char from[BEAM_TITLE_MAX + 1];
+    char id[BEAM_TITLE_MAX + 1];      /* BEAM_APP: the package's id */
+    char version[BEAM_TITLE_MAX + 1]; /* BEAM_APP: its version, or "" */
     const char *body;
     int len;
 } beam_info_t;
+
+/* The beam being stored (inside a beam_store_fn), for its header. */
+const beam_info_t *beam_incoming(void);
 
 /* Parses a received beam. False if it is not one we understand. */
 bool beam_parse(const uint8_t *data, int len, beam_info_t *out);

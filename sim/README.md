@@ -109,7 +109,8 @@ of earlier input.
 | `bt away` / `bt near` / `bt busy` | The simulated other Almanac ("Sam's PDA") leaves, comes back, or answers "busy" to beams. The other devices it finds are "Fitness Band" and one with no name |
 | `bt radio on` / `bt radio off` | Fail unless Bluetooth is on (or off) |
 | `bt receive KIND TITLE WORDS...` | "Sam's PDA" beams a record here: KIND is `memo`, `contact`, `event` or `todo`, TITLE one word (`\s` for spaces), the body as in `putfile`. Fails if this device would refuse it (Bluetooth off, or a beam already waiting) |
-| `bt sent KIND WORDS...` | Fail unless the last beam sent was KIND and its body contains WORDS (as in `putfile`) |
+| `bt receive app ID VERSION FOLDER` | "Sam's PDA" beams a card app: the package in FOLDER on the simulated storage (`/sd/...`, e.g. put there with `copydir`) as app ID, version VERSION |
+| `bt sent KIND WORDS...` | Fail unless the last beam sent was KIND (`app` too) and its body contains WORDS (as in `putfile`) |
 | `bt kbd passkey` / `bt kbd wrong` | The keyboard being paired ("Travel Keyboard", found by Look in Settings ▸ Bluetooth; it always shows passkey 482916) has the passkey typed right, or wrong |
 | `bt kbd away` / `bt kbd near` | The paired keyboard goes to sleep or out of range (disconnects), or wakes up (connects again while Bluetooth is on) |
 | `bt kbd state none\|waiting\|pairing\|connected` | Fail unless the keyboard is in that state |

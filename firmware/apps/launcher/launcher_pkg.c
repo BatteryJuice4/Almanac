@@ -12,6 +12,8 @@
 #include "hal.h"
 #include "os/os.h"
 #include "os/appset.h"
+#include "os/beam.h"
+#include "os/beam_app.h"
 #include "os/pkg.h"
 #include "ui/form.h"
 
@@ -158,12 +160,27 @@ static void show_info(const os_app_t *app)
     ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, "OK");
 }
 
+/* Packs the package's folder into the beam (os/beam_app.c). */
+static int fill_pkg(char *out, int cap, void *ctx)
+{
+    char dir[HAL_FS_PATH_MAX];
+    pkg_dir(((const pkg_info_t *)ctx)->id, dir, sizeof(dir));
+    return beam_app_pack(dir, out, cap);
+}
+
+/* Beam...: the app to another Almanac (never its data). */
+static void beam_pkg(const pkg_info_t *info)
+{
+    beam_send_app(info->id, info->name[0] ? info->name : info->id, info->version, fill_pkg,
+                  (void *)info);
+}
+
 bool launcher_app_options(const os_app_t *app)
 {
-    enum { O_INFO, O_CATEGORY, O_SETTINGS, O_DELETE, O_STOP };
+    enum { O_INFO, O_CATEGORY, O_SETTINGS, O_BEAM, O_DELETE, O_STOP };
     const pkg_t *p = pkg_of(app);
-    const char *items[5];
-    int what[5], n = 0;
+    const char *items[6];
+    int what[6], n = 0;
     items[n] = "Info";
     what[n++] = O_INFO;
     items[n] = "Category...";
@@ -173,6 +190,8 @@ bool launcher_app_options(const os_app_t *app)
         what[n++] = O_SETTINGS;
     }
     if (p) {
+        items[n] = "Beam...";
+        what[n++] = O_BEAM;
         items[n] = "Delete...";
         what[n++] = O_DELETE;
     }
@@ -200,6 +219,9 @@ bool launcher_app_options(const os_app_t *app)
         } else {
             app->settings();
         }
+        return false;
+    case O_BEAM:
+        beam_pkg(&p->info);
         return false;
     case O_DELETE:
         return delete_pkg(&p->info);

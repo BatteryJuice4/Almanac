@@ -1,7 +1,8 @@
 # Beaming between Almanacs
 
-Beaming sends one record (a memo, contact, event or to-do) from one Almanac to another
-over Bluetooth Low Energy, NFC or infrared, the way older PDAs beamed. Version 1 is
+Beaming sends one record (a memo, contact, event or to-do), or a card app (since
+2026-12-09), from one Almanac to another over Bluetooth Low Energy, NFC or infrared, the
+way older PDAs beamed. Version 1 is
 described here. Change it only in ways older devices ignore (see "Compatibility").
 
 Code: `firmware/os/beam.c` (format, sending dialog, receiving),
@@ -18,6 +19,12 @@ records (`addr_db_export/import`, `dbk_db_export/import`, `todo_db_format/parse`
   turn it on. It then lists the Almanacs nearby, the user picks one and taps Send. The
   sender reports "Sent" once the other device has the whole record, before its user
   answers.
+- **Sending an app:** hold a card app's icon in the launcher ▸ Beam... (the same dialog,
+  titled "Beam App"). The package's files go; its data in `PDA/appdata/<id>/` never does.
+- **Receiving an app:** "Install the app "Units" 1.2 from Sam's PDA?", or, if it is
+  installed, "Replace Tiles 1.0 with 2.0 from Sam's PDA? Its data is kept." Yes installs
+  it (the old copy is swapped out only once the new one is complete and its manifest
+  reads) and opens the launcher. A damaged package is refused before asking.
 - **Receiving:** while Bluetooth is on, any app can be interrupted by "Accept the memo
   "Lunch?" from Sam's PDA into Memo Pad?". Yes stops the current app (it saves first),
   stores the record, and opens it in its app. No discards it. Until the question is
@@ -32,7 +39,7 @@ records (`addr_db_export/import`, `dbk_db_export/import`, `todo_db_format/parse`
 | Beam characteristic | `7d1b0002-5c3e-4a8f-9b2e-6f1d8a3c4e50`, Write (with response) |
 | Security | Encrypted link required (LE Secure Connections, "just works", no bonding) |
 | Advertising | Connectable, ~1 s interval, service UUID in the advertisement, device name in the scan response |
-| Largest beam | 8192 bytes (`HAL_BT_BEAM_MAX`), header included |
+| Largest beam | 262,144 bytes (256 KB, `HAL_BT_BEAM_MAX`, in PSRAM), header included; 8192 before 2026-12-09, so an older receiver answers "too big" to anything larger |
 
 The sender writes these packets to the beam characteristic, in order. The first byte of
 each write says what kind of packet it is:
@@ -112,7 +119,7 @@ protocol), `firmware/os/irbeam.c` (the service), `firmware/board/irda_pico.c` +
 | `R` ready | receiver | largest beam it takes (u32), its name |
 | `B` busy | receiver | its name; it holds a beam its user has not answered |
 | `S` start | sender | beam length (u32), CRC-32 of the beam (u32, as zlib) |
-| `D` data | sender | chunk number (u8, from 0), up to 384 bytes of the beam |
+| `D` data | sender | chunk number (u8, from 0, counting on from 255 to 0 again: beams past 96 KB have more than 256 chunks), up to 384 bytes of the beam |
 | `A` ack | receiver | `0xFF` for start, else the chunk number |
 | `T` too big | receiver | none |
 | `N` damaged | receiver | none: the whole beam's CRC-32 did not match |
@@ -149,7 +156,9 @@ milk, eggs
 - The first line is exactly `PDA-BEAM 1`.
 - The header lines are `key: value`, one per line, in UTF-8 with LF line endings.
   Values are one line, at most 40 bytes.
-- `kind` is one of `memo`, `contact`, `event`, `todo`.
+- `kind` is one of `memo`, `contact`, `event`, `todo`, `app`.
+- `id` and `version` (kind `app` only, after `title`): the package's id (its folder
+  `<id>.pda`) and its manifest's version.
 - `title` is shown in the receiver's question. `from` is the sender's Bluetooth name.
 - `length` is the size of the body in bytes, and must match exactly.
 - The body is the record in the format its app stores:
@@ -160,6 +169,7 @@ milk, eggs
 | contact | Exactly one vCard (`BEGIN:VCARD` … `END:VCARD`), as stored in `contacts.vcf` (any version the Address Book reads). An unchanged card is sent byte for byte, photo and unknown lines included |
 | event | One iCalendar object: `BEGIN:VCALENDAR`, the `VTIMEZONE` of the event's zone if it has one, the `VEVENT`, and any other `VEVENT`s with the same UID (moved dates of a repeating event), `END:VCALENDAR` |
 | todo | One to-do as a JSON object, as in `todo.json` (`text`, `done`, `priority`, optional `due` and `private`) |
+| app | The package's files: for each, a line `file: <path> <length>`, then its bytes, then a newline. Paths are relative to the package folder, `/` between folders (at most 3 folders deep), each part printable and not starting with `.`; at most 128 files; hidden files are not sent. It must hold `manifest.json` |
 
 Receiving:
 
@@ -169,6 +179,11 @@ Receiving:
   The rest of the file is kept byte for byte. If the event's UID is already in the
   file, the copy's UID gets `-beam<time>` added, so the two stay separate events.
 - **todo:** refused unless it is an object with non-empty `text`. Added to `todo.json`.
+- **app:** refused unless the id is a valid package id and the body follows the rules
+  above. Unpacked into `PDA/apps/.incoming`, its manifest read as the launcher reads it,
+  then moved to `PDA/apps/<id>.pda` (an installed copy moved aside first and deleted
+  after, or put back if the move fails). `os/beam_app.c`, `tests/unit/test_beam.c`,
+  `tests/ui/beamapp.txt`.
 
 ## Compatibility
 

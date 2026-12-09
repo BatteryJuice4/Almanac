@@ -227,7 +227,7 @@ int hal_ir_learned(hal_ir_code_t *out);
  * (once, until hal_irda_read() takes them). Bytes sent are not received back.
  */
 #define HAL_IRDA_BAUD     115200
-#define HAL_IRDA_BEAM_MAX 8192 /* the beam buffer, bytes */
+#define HAL_IRDA_BEAM_MAX (256 * 1024) /* the beam buffer, bytes (PSRAM on the device) */
 bool hal_irda_present(void);
 void hal_irda_power(bool on); /* off: shut down, under 1 µA */
 /* Sends len bytes and returns at once (they are copied). False if off, or a send is
@@ -547,7 +547,10 @@ enum {
 };
 #define HAL_BT_NAME_MAX 24
 #define HAL_BT_SCAN_MAX 16
-#define HAL_BT_BEAM_MAX 8192
+/* The beam buffer (PSRAM on the device): 8 KB until 2026-12-09, 256 KB since, for apps. */
+#define HAL_BT_BEAM_MAX (256 * 1024)
+/* A phone link message's largest size (docs/link.md), in the same buffer. */
+#define HAL_BT_LINK_MAX 8192
 
 typedef struct {
     uint8_t addr[6];

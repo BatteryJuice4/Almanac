@@ -101,6 +101,13 @@ To update an app, replace its folder. Its data (in `PDA/appdata/<id>/`) stays. T
 remove one, use **App ▸ Delete App...** in the launcher's menu; that deletes its data
 too.
 
+An installed app can also go from one Almanac to another: hold its icon in the launcher
+and choose **Beam...**. Everything in its folder is sent (up to 256 KB, files whose names
+start with `.` left out); its data never is. The other Almanac asks before installing it,
+shows both versions if it already has the app, and keeps that app's data. Keep a
+package's folder to what the app needs, and its `version` up to date, so the question
+makes sense.
+
 ## Installing in the simulator
 
 Copy the folder into `sim-data/sd/PDA/apps/` and start the simulator, with `--app <id>`

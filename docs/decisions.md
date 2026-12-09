@@ -2681,3 +2681,28 @@ and the later ideas (timed runs, a hardware button, the shell, a `pda.h` call). 
 `tests/unit/test_macro.c`, `tests/ui/macros.txt`; adding the icon moved the launcher's
 grid in other tests' pictures, and `launcherhold.txt` now holds Macros where it held
 Memo Pad.
+
+## 2026-12-09 — Beaming card apps from the launcher
+
+The open question from the launcher's plan, answered by the user: add **Beam...** to a
+card app's hold menu. The user chose, from the proposals:
+
+- **Format:** a new beam kind `app` (`PDA-BEAM 1` stays: older receivers refuse an unknown
+  kind with a message), with `id:` and `version:` header lines, and our own plain file
+  list as the body: `file: <path> <length>`, the bytes, a newline, for each file
+  (docs/beam.md). Not a ZIP.
+- **Size:** beams up to **256 KB** (8 KB before), both beam buffers in PSRAM: Bluetooth's
+  moved out of SRAM (static SRAM about 8 KB smaller), infrared's grew; 512 KB of PSRAM in
+  all, which the 8 MB build has room for. Phone link messages keep their 8 KB limit
+  (`HAL_BT_LINK_MAX`). Infrared chunk numbers count on past 255 (the link was already
+  stop-and-wait, comparing them modulo 256).
+- **Already installed:** ask, showing both versions; the app's data in
+  `PDA/appdata/<id>/` is kept. A damaged package is refused before asking.
+
+Built in the simulator: `os/beam_app.c` (pack, check, unpack, install by way of
+`PDA/apps/.incoming`, the old copy moved aside until the new one is in place),
+`beam_send_app`/`beam_build_app`, `beam_incoming()`, `pkg_remove_tree()`, the launcher's
+Beam... (card apps only, before Delete...), and `bt receive app ID VERSION FOLDER` in the
+simulator's scripts. Data never travels; hidden files are not sent. Tests:
+`tests/unit/test_beam.c` (the header, the body's rules, a pack/unpack round trip),
+`tests/ui/beamapp.txt`; `launcherhold.txt`'s card-app menu gained the item.

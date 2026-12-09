@@ -39,6 +39,7 @@
 #include "os/aud_proto.h"
 #include "os/mesh_proto.h"
 #include "os/beam.h"
+#include "os/beam_app.h"
 #include "os/fs.h"
 #include "os/hidkey.h"
 #include "os/mail.h"
@@ -663,7 +664,7 @@ static script_result_t phone_command(int argc, char **argv)
         want[wl] = '\0';
         int len;
         const uint8_t *r = sim_phone_last_reply(&len);
-        char got[HAL_BT_BEAM_MAX + 1];
+        static char got[HAL_BT_BEAM_MAX + 1];
         if (r) {
             memcpy(got, r, (size_t)len);
         }
@@ -705,6 +706,18 @@ static void first_record(const nfc_tag_t *t, char *out, int cap)
             ndef_describe(&r, out, cap);
         }
     }
+}
+
+/* A beam kind by its name in docs/beam.md, or -1. */
+static int beam_kind_of(const char *name)
+{
+    static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo", "app"};
+    for (int k = 0; k < BEAM_KINDS; k++) {
+        if (!strcmp(name, kinds[k])) {
+            return k;
+        }
+    }
+    return -1;
 }
 
 static script_result_t nfc_command(int argc, char **argv)
@@ -797,15 +810,9 @@ static script_result_t nfc_command(int argc, char **argv)
         /* nfc beamed KIND WORDS...: fail unless the Almanac held here got a beam of KIND
          * containing WORDS. nfc beam KIND TITLE WORDS...: the Almanac held here beams this
          * record to this device. Words as in putfile (\n newline, \s space). */
-        static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
         static char text[4096];
         static uint8_t beam[HAL_BT_BEAM_MAX];
-        int kind = -1;
-        for (int k = 0; k < BEAM_KINDS; k++) {
-            if (!strcmp(argv[1], kinds[k])) {
-                kind = k;
-            }
-        }
+        int kind = beam_kind_of(argv[1]);
         if (kind < 0) {
             fail("nfc: unknown kind '%s'", argv[1]);
             return SCRIPT_CONTINUE;
@@ -853,17 +860,6 @@ static script_result_t nfc_command(int argc, char **argv)
 }
 
 /* ---- IrDA (docs/beam.md, "Infrared") ---- */
-
-static int beam_kind_of(const char *name)
-{
-    static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
-    for (int k = 0; k < BEAM_KINDS; k++) {
-        if (!strcmp(name, kinds[k])) {
-            return k;
-        }
-    }
-    return -1;
-}
 
 static script_result_t irda_command(int argc, char **argv)
 {
@@ -1725,19 +1721,31 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
          * bt sent KIND WORDS...: the last beam sent must be KIND and contain WORDS.
          * KIND = memo, contact, event, todo. Words (and the title) as in putfile
          * (\n = newline, \s = space). */
-        static const char *const kinds[BEAM_KINDS] = {"memo", "contact", "event", "todo"};
-        int kind = -1;
-        for (int k = 0; k < BEAM_KINDS; k++) {
-            if (!strcmp(argv[2], kinds[k])) {
-                kind = k;
-            }
-        }
+        int kind = beam_kind_of(argv[2]);
         if (kind < 0) {
             fail("bt: unknown kind '%s'", argv[2]);
             return SCRIPT_CONTINUE;
         }
         static char text[4096];
         static uint8_t beam[HAL_BT_BEAM_MAX];
+        if (argv[1][0] == 'r' && kind == BEAM_APP) {
+            /* bt receive app ID VERSION FOLDER: Sam's PDA beams the package in FOLDER (on
+             * this device's storage, e.g. made with copydir) as app ID. */
+            static char body[HAL_BT_BEAM_MAX];
+            int n = argc == 6 ? beam_app_pack(argv[5], body, sizeof(body)) : -1;
+            pkg_info_t mi;
+            const char *title = argc == 6 && pkg_read_manifest(argv[5], argv[3], &mi) && mi.name[0]
+                                    ? mi.name
+                                    : argv[3];
+            int len = n < 0 ? -1
+                            : beam_build_app(beam, sizeof(beam), argv[3], title, argv[4],
+                                             "Sam's PDA", body, n);
+            if (len < 0 || !sim_bt_receive(beam, len)) {
+                fail("bt receive app: %s",
+                     "needs ID VERSION FOLDER, or the device did not take it");
+            }
+            return SCRIPT_POSTED;
+        }
         if (argv[1][0] == 'r') {
             if (argc < 5) {
                 fail("bt receive: %s", "needs KIND TITLE WORDS...");
