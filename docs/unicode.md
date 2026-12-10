@@ -1,0 +1,199 @@
+# Unicode and languages
+
+User's request (2026-12-10): Unicode and multi-language support in the OS; a system
+language set in Settings that apps can read and follow; apps list their languages in the
+manifest, beside their name and version, so a later app store can show them.
+
+User's choices (2026-12-10):
+
+- **Latin first.** Western and Central European letters in stage 1; Greek and Cyrillic in
+  stage 2; right-to-left scripts (Hebrew, Arabic) and Chinese/Japanese/Korean later.
+- **Apps first, the OS ready.** The OS's own screens stay English for now, but their text
+  moves into string tables later, so a language can be added without code changes.
+- **Language plus string files.** Apps can read the user's languages and do what they
+  like; the OS also looks up an app's text in per-language files in its package.
+- **A ranked list** of languages in Settings (e.g. Swiss German, German, English); an app
+  uses the first one it supports.
+
+## Text is UTF-8
+
+Every string in the OS, `pda.h`, Lua and the Rust SDK is UTF-8. This doesn't change
+anything that works today: ASCII is UTF-8, and the file formats (`.vcf`, `.ics`, `.md`,
+`.json`, `.eml` after decoding) are already UTF-8. FatFs already gives UTF-8 file names
+(`FF_LFN_UNICODE 2`), and Mail already turns other character sets into UTF-8 (`os/mime.c`).
+
+Rules for code that handles text:
+
+- Lengths stay in **bytes** (`n` in `ui_text_width_n`, field lengths, `pda_*` buffers).
+- Nothing cuts a string inside a character: fitting, wrapping, truncating ("..."),
+  cursor moves, selection, deleting and the length limits of fields all stop on character
+  boundaries (`ui/utf8.h`: `utf8_next`, `utf8_prev`, `utf8_decode`, `utf8_clip`).
+- Bad UTF-8 never crashes anything. Each bad byte is read as U+FFFD and drawn as a box.
+- Text typed or pasted is stored as typed; Latin input methods produce precomposed
+  letters (NFC), so a combining mark is rare and is drawn after its letter.
+
+## Fonts
+
+The fonts stay our own bitmaps, drawn in `assets/fonts/*.font` and converted by
+`tools/fontconv.py`; `bold` and `large` are still made from `std` and `small`.
+
+- **Any code point.** `ui_font_t` gets a table of code point ranges instead of
+  `first`/`count`, and a glyph is found by a binary search of the ranges. A glyph's bits
+  offset becomes 32-bit, as the fonts grow past 64 KB.
+- **Names.** A glyph can be named by the character itself (`: é`) or `U+00E9`.
+- **Accents built, not drawn.** Each font draws the accent marks once (combining grave,
+  acute, circumflex, tilde, macron, breve, dot above, diaeresis, ring, double acute,
+  caron, cedilla, ogonek, comma below), in a form for small letters and one for capitals.
+  fontconv builds every precomposed letter from Unicode's decomposition: the base letter
+  with the mark centred over it (or under it), moved over the letter's ink. A hand-drawn
+  glyph replaces a built one whenever a built one looks wrong.
+- **Line spacing doesn't change.** The `std` font has one empty row above its capitals,
+  so a capital's accent fits only if the letter is drawn a row shorter. fontconv does that
+  (it drops a middle row of the capital's body) unless the letter is drawn by hand.
+  Keeping the metrics means no screen moves and no old screenshot changes. The pictures
+  of every accented letter are checked by eye (`tests/ui/unicode.txt`).
+- **Fallbacks when a font lacks a character:** first the letter without its accents (the
+  fonts keep a small table of each built letter's base: `ơ` would draw as `o`), then a
+  hollow box the width of an `n`. So Vietnamese, for example, is readable before it is
+  drawn properly, and the apps that fold text to ASCII today (Browser, Feeds, Dictionary)
+  can stop doing it.
+
+### Stage 1 coverage
+
+- **Latin-1 Supplement** (U+00A0-U+00FF): À-ÿ, ß, Æ æ, Ð ð, Þ þ, Ø ø, ¡ ¿, « », £ ¥ ¢,
+  © ®, °, ±, ×, ÷, µ, ¶, §, ·, ¼ ½ ¾, ¹ ² ³, ª º, ¬, ¦, ¨, ¯, ´, ¸, ¤ and the no-break space.
+- **Latin Extended-A** (U+0100-U+017F): Central European, Baltic, Turkish (ğ ı İ ş),
+  Maltese, Welsh, Esperanto; Œ œ, Ł ł, Đ đ, Ħ ħ, ĳ, ŉ, ſ.
+- From **Latin Extended-B**: Ș ș Ț ț (Romanian), ƒ.
+- **Punctuation and symbols**: ‘ ’ ‚ “ ” „ (curly quotes), – — (dashes), … (ellipsis),
+  • (bullet), † ‡, ‰, ‹ ›, € (euro), ™, ′ ″, ← ↑ → ↓, ✓ (check) and the replacement box.
+
+That is about 330 glyphs a font, most of them built from about 100 drawn ones. In flash
+the five fonts grow from ~25 KB to roughly 90 KB.
+
+The Terminal's font (3 pixels wide) gets the same set as far as 3 pixels allow; the
+emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
+
+## Typing
+
+- **On-screen keyboard:** a new "àé" page of accented letters and symbols (our own
+  layout), and holding a key shows that letter's accented forms to choose from.
+- **Writing area:** an accent stroke after a letter adds the accent (our own strokes,
+  listed in the stroke help), and the punctuation shift reaches the new symbols.
+- **Hardware keyboards** (Bluetooth, the keyboard sled): a dead-key accent key (Fn +
+  `'` `` ` `` `^` `~` `"`) followed by the letter, so no keyboard layout change is needed.
+
+## Comparing, sorting and searching
+
+- Upper and lower case for the stage 1 letters (`utf8_lower`), so Find, list searches
+  and case-blind sorts work on them (`İ`/`ı` follow the general rules, not Turkish ones).
+- **Searches ignore accents** by default: "cafe" finds "café", through the same base-letter
+  table as the fonts.
+- **Sorting** by base letter first, then accents (so `é` sorts with `e`, not after `z`).
+  Language-specific orders (Swedish `å` after `z`) come later, with the OS's own strings.
+
+## Languages
+
+### The setting
+
+**Settings ▸ Language** keeps up to four languages in order, as BCP 47 tags: `de-CH`, `de`,
+`en`. The list offered is the languages stage 1's fonts can write, each shown by its own
+name ("Deutsch", "Español", "Polski", "Türkçe", ...), with regions where they differ
+(English US/UK, Português Brasil/Portugal, Español España/Latinoamérica, Français
+France/Canada, Deutsch Deutschland/Schweiz/Österreich). A fresh device has `en`.
+
+It is one settings key, `lang` (`de-CH,de,en`). The change takes effect for an app the next
+time it opens; since Settings is itself the app running when the language changes, that
+is every app.
+
+### The manifest
+
+Two new, optional keys in a card app's `manifest.json`:
+
+```json
+{
+  "name": "Bible",
+  "version": "1.0",
+  "languages": ["en", "de", "es"],
+  "names": { "de": "Bibel", "es": "Biblia" }
+}
+```
+
+- `"languages"`: the languages the app's own text comes in; **the first is its default**.
+  An app without the key is taken as English only. A later app store lists these.
+- `"names"`: the app's name in other languages. The launcher, the app's Info and Settings ▸
+  Apps show the name in the user's language when there is one.
+
+Built-in apps report `en` until the OS is translated.
+
+### Choosing the app's language
+
+The OS matches the user's list against the app's: for each of the user's tags in order,
+the tag itself, then shorter forms of it (`de-CH` → `de`), against the app's tags and
+theirs (an app's `pt-BR` serves a user's `pt`). Failing all of them, the app gets its
+first listed language. This is RFC 4647's "lookup", plus the step from a user's general
+tag to an app's regional one.
+
+### The API (`pda.h` revision 33)
+
+```c
+/* The user's languages in order (BCP 47 tags such as "de-CH"); i from 0. Returns the
+ * tag's length, or 0 past the end of the list. */
+int pda_language(int i, char *buf, int len);
+
+/* The language this app should show: the best match of the user's list with the
+ * manifest's "languages" (its first one if none match). */
+int pda_app_language(char *buf, int len);
+
+/* The text for key in the app's language, from the package's lang/<tag>.txt, falling
+ * back to the manifest's first language and then to the key itself. {1}..{9} in the text
+ * are replaced by args (NULL-ended); returns the length written. */
+int pda_text(const char *key, char *buf, int len, const char *const *args);
+```
+
+Lua: `pda.language(i)`, `pda.app_language()`, `pda.text(key, ...)`. The Rust SDK:
+`pda::lang::{languages, app_language, text}`. Studio's App Details edits the two manifest
+keys and Check Package checks the string files.
+
+### String files
+
+`lang/<tag>.txt` in the package, one per language listed, UTF-8:
+
+```
+# Bible, German
+title = Bibel
+go_to = Gehe zu {1}
+verses_found = {1} Verse gefunden
+long_text = Erste Zeile\nZweite Zeile
+```
+
+- `key = text`, one per line. Keys are letters, digits, `_` and `.`; spaces around `=` and
+  at the line's end are dropped; `\n`, `\t`, `\\` and `\{` are escapes; `#` starts a comment
+  line.
+- Read once when the app starts (up to 32 KB a file, on the app heap), looked up by key.
+- A key missing from the user's file is looked up in the default language's file, so a
+  translation can be partial.
+- Plurals: keys may end in `.one` and `.other`; `pda_text("verses_found", ...)` with a
+  number as `{1}` picks `.one` for 1 and `.other` otherwise. Languages with more forms
+  (Polish, Czech) get `.few` and `.many` by CLDR's rules for the stage 1 languages.
+
+The OS later uses the same files for its own text (`/flash`'s copy of `lang/<tag>.txt`
+for each built-in app), which is the "OS ready" half of the plan.
+
+## Stages
+
+1. **Stage 1a, the text engine:** `ui/utf8.h`; fonts with ranges, built accents, the
+   base-letter fallback and the box; every text function on character boundaries.
+2. **Stage 1b, the Latin glyphs** in `std`, `small` and `term` (so `bold` and `large`
+   too), checked by eye.
+3. **Stage 1c, editing and typing:** fields, selection, undo and the clipboard on
+   characters; the keyboard page and hold menu, accent strokes, dead keys.
+4. **Stage 1d, languages:** Settings ▸ Language, `pda.h` revision 33, the manifest keys,
+   the launcher's names; Lua, the Rust SDK and Studio.
+5. **Stage 1e, the rest of the OS:** case and accent-blind Find and list searches, sorting,
+   the Terminal's cells, Reader and Mail no longer folding text; the Apps repo's ASCII
+   folding removed.
+6. **Stage 2:** Greek and Cyrillic glyphs.
+7. **Later:** the OS's own text in string tables and its first translations (each checked
+   by a native speaker); dates and numbers by region; right-to-left layout; a font for
+   Chinese, Japanese and Korean read from the card.

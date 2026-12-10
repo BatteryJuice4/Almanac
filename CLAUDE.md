@@ -694,6 +694,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      scripts on the card run by name). Our own code: fish is GPL-2.0, only its behaviour
      is followed (§9).
    - **Someday:** a graphical browser with images and JavaScript.
+11. **Unicode and languages (user, 2026-12-10; `docs/unicode.md`, `docs/decisions.md`):**
+   UTF-8 text with Latin letters first (Greek and Cyrillic next), a ranked language list
+   in Settings, `pda.h` revision 33 (`pda_language`, `pda_app_language`, `pda_text`,
+   string files `lang/<tag>.txt`), manifest `"languages"` and `"names"`. In stages 1a-1e,
+   then 2. Then the **Bible** card app (`../Almanac-Apps/docs/bible.md`: KJV, WEB, BSB, and
+   any translation a user copies in, converted on the device).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

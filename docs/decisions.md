@@ -2891,3 +2891,22 @@ fish is GPL-2.0 and none of its code or text is used (CLAUDE.md §9).
 
 `apps/terminal/term_lang.c` (`tests/unit/test_tshell.c`), `term_shell.c`, `os/vt.c`;
 `tests/ui/termfish.txt`; `docs/terminal.md` "Local command line".
+
+## 2026-12-10 — Unicode and languages: Latin first, a ranked language list, string files
+
+User's request: Unicode and multi-language support; apps read the system language and
+show theirs; apps list their languages in the manifest for a later app store. User's
+choices: Latin letters first (Greek and Cyrillic next; right-to-left and Chinese,
+Japanese, Korean later); apps first with the OS's own text ready to translate later; the
+OS reads apps' text from per-language string files as well as giving them the language;
+a ranked list of up to four languages in Settings.
+
+- Text is UTF-8 everywhere; lengths stay in bytes; nothing cuts inside a character.
+- Fonts stay our own bitmaps; accented letters are built by `tools/fontconv.py` from
+  drawn marks without changing line spacing; missing letters fall back to the letter
+  without accents, then a box.
+- One settings key `lang` (BCP 47 tags, `de-CH,de,en`); manifest keys `"languages"` (the
+  first is the app's default) and `"names"`; `pda.h` revision 33 `pda_language`,
+  `pda_app_language`, `pda_text`; string files `lang/<tag>.txt` in the package.
+
+Design and stages: `docs/unicode.md`.
