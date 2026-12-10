@@ -133,11 +133,16 @@ static void ring(alarm_slot_t slot)
     }
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     /* Buzzer and vibration motor: driver arrives with the hardware (Phase 1). */
-    int b = ui_alert(UI_ALERT_INFO, "Alarm", msg, "OK|Snooze");
+    bool timer = slot == ALARM_TIMER; /* a timer has nothing to snooze */
+    int b = ui_alert(UI_ALERT_INFO, timer ? "Timer" : "Alarm", msg, timer ? "OK" : "OK|Snooze");
     if (b < 0) { /* nobody answered: it turned off, or another app took over */
-        char text[ALARM_LABEL_MAX + 24];
+        char text[ALARM_LABEL_MAX + 24], *nl;
         snprintf(text, sizeof(text), "%s at %s", label, tm);
-        notify_post(slot == ALARM_CLOCK ? "clock" : "datebook", "Missed alarm", text);
+        if ((nl = strchr(text, '\n')) != NULL) { /* "Tea is done\n3:00 timer": the first line */
+            snprintf(nl, sizeof(text) - (size_t)(nl - text), " at %s", tm);
+        }
+        notify_post(slot == ALARM_DATEBOOK ? "datebook" : "clock",
+                    timer ? "Timer done" : "Missed alarm", text);
     }
     if (b == 1) {
         alarm_set(slot, hal_rtc_get() + ALARM_SNOOZE_S, label, fired);

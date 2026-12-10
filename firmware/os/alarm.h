@@ -1,5 +1,5 @@
 /*
- * alarm.h — system alarms. Each owner (the Clock app, later the Date Book) has one slot
+ * alarm.h — system alarms. Each owner (the Clock, its timers, the Date Book) has one slot
  * holding its next alarm time. The OS wakes for the earliest slot (its own timeout while
  * awake, the RTC alarm while asleep), then shows an alert whatever app is running,
  * sounds the buzzer, and offers Snooze (5 minutes). After the alert the owner's `fired`
@@ -17,6 +17,7 @@
 typedef enum {
     ALARM_CLOCK,
     ALARM_DATEBOOK,
+    ALARM_TIMER, /* the Clock's timers and focus timer: titled "Timer", no Snooze */
     ALARM_SLOTS
 } alarm_slot_t;
 
