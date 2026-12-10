@@ -121,6 +121,8 @@ static void test_math_subst(void)
     SEE("math 10 / 4", "2.5\n");
     SEE("math 7 % 3", "1\n");
     SEE("math 2 x 3", "6\n");
+    SEE("math 6 \\* 7", "42\n");
+    SEE("math '6 * 7'", "42\n");
     SEE("math '2^10'", "1024\n");
     SEE("math -s0 10 / 3", "3\n");
     SEE("math 'sqrt(16) + abs(-2)'", "6\n");
