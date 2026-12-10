@@ -132,6 +132,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/calc/calc_engine.c
     ${PDA_FIRMWARE_DIR}/apps/clock/clock.c
     ${PDA_FIRMWARE_DIR}/apps/clock/clock_timer.c
+    ${PDA_FIRMWARE_DIR}/apps/clock/clock_views.c
     ${PDA_FIRMWARE_DIR}/apps/gallery/gallery.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_pkg.c

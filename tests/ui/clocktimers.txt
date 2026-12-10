@@ -1,0 +1,49 @@
+# themes: both
+# Clock ▸ Timers: two named timers made with the editor and the duration picker, one
+# running and one paused; the running one rings over Memo Pad (OK only, no Snooze) and is
+# reset; the Clock reopens on Timers; deleting a timer; a timer keeps running through a
+# restart. The state is in /flash/timers.json.
+settime 2026-12-10T09:00
+app clock
+tap 150 8                   # Timers
+check clocktimers_empty_$THEME
+tap 24 229                  # New
+tap 200 37                  # the name field, after "Timer 1"
+type \b\b\b\b\b\b\bTea
+tap 110 61                  # Length
+tap 32 161                  # 1 min
+tap 21 229                  # OK
+check clocktimers_edit_$THEME
+tap 22 229                  # OK
+tap 24 229                  # New
+tap 200 37
+type \b\b\b\b\b\b\bEggs
+tap 110 61
+tap 148 161                 # 10 min
+tap 21 229
+tap 22 229
+tap 60 26                   # Tea
+tap 120 229                 # Start
+tap 60 40                   # Eggs
+tap 120 229                 # Start
+wait 3000
+tap 120 229                 # Pause
+wait 2000
+check clocktimers_running_$THEME
+filehas /flash/timers.json "name":"Tea","secs":60
+app memo
+wait 56000                  # Tea ends while Memo Pad is open
+check clocktimers_rang_$THEME
+tap 30 220                  # OK
+app clock
+check clocktimers_after_$THEME   # reopened on Timers: Tea reset, Eggs paused at 9:57
+tap 70 229                  # Edit (Eggs)
+tap 136 229                 # Delete
+tap 30 220                  # confirm
+check clocktimers_deleted_$THEME
+tap 60 26
+tap 120 229                 # Start Tea again
+reboot
+wait 61000                  # it rings after the restart
+check clocktimers_reboot_$THEME
+tap 30 220

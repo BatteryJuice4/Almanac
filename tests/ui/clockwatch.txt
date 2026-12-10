@@ -1,0 +1,30 @@
+# themes: both
+# Clock ▸ Watch and Focus: the stopwatch with two laps (newest first), stopped and reset;
+# the focus timer's work and break lengths, a work phase ringing for the break, and the
+# break starting by itself.
+settime 2026-12-10T09:00
+app clock
+tap 190 8                   # Watch
+check clockwatch_fresh_$THEME
+tap 28 229                  # Start
+wait 1234
+tap 80 229                  # Lap
+wait 2050
+tap 80 229                  # Lap
+wait 500
+tap 28 229                  # Stop
+check clockwatch_laps_$THEME
+filehas /flash/timers.json "watch":{"on":false,"acc":3784
+tap 80 229                  # Reset
+check clockwatch_reset_$THEME
+tap 225 8                   # Focus
+tap 144 136                 # work: down (25 -> 20)
+tap 144 152                 # break: up (5 -> 6)
+check clockwatch_focus_$THEME
+tap 28 229                  # Start
+wait 2000
+check clockwatch_work_$THEME
+wait 1198000                # 20 minutes of work end
+check clockwatch_break_alert_$THEME
+tap 30 220                  # OK
+check clockwatch_break_$THEME

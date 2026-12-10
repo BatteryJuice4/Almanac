@@ -653,7 +653,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    rule, notation, an alpha-beta engine checked by the published perft counts;
    `crates/minefield`: numbered deals, a safe first tap; `crates/sowing`: the six-pit game
    and an engine). Their speed on the device is unknown. Untested on hardware.
-   Next: the built-in items of item 10 (Clock timers first).
+   **Clock timers done in the simulator 2026-12-10:** Timers (8 named countdowns), Watch
+   (stopwatch, laps) and Focus (work/break) views in the Clock, switched from its title
+   row; a third alarm slot `ALARM_TIMER` (OK only, no Snooze), `/flash/timers.json`
+   (`apps/clock/clock_timer.c`, `clock_views.c`; `tests/unit/test_clock_timer.c`,
+   `tests/ui/{clocktimers,clockwatch}.txt`; `docs/decisions.md`). Untested on hardware.
+   Next: Calculator's scientific, RPN and programmer modes, then the fish-like shell.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -669,8 +674,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), ~~CalDAV/CardDAV sync~~ (DAV Sync, done 2026-12-09, Rust), ~~Offline Maps~~ (Maps, done 2026-12-10, Rust:
      OSM data on the card, GPS), ~~Dictionary (WordNet)~~ (done 2026-12-10, Rust), ~~Habits~~ (done 2026-12-10, Rust), ~~Sheets (CSV)~~ (done 2026-12-10, Rust), ~~Recipes~~ (done 2026-12-10, Rust), games: ~~chess, a
      mine-finding puzzle, mancala~~ (Chess, Mines, Mancala, done 2026-12-10, Rust).
-   - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
-     work/break focus timer; not a separate app); Calculator gains scientific, RPN and
+   - **Built in:** ~~**Clock gains timers**~~ (done 2026-12-10: several named countdowns, a
+     stopwatch, a work/break focus timer; not a separate app); Calculator gains scientific, RPN and
      programmer modes. **Terminal's local shell, fish-like** (user, 2026-12-08): suggestions
      as you type from history and completions (shown dim after the cursor, → accepts),
      Tab completing commands, options and paths with a list when several match, colour

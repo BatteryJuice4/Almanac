@@ -2811,3 +2811,33 @@ Info and forgotten when the app is deleted. The Info now lists every permission 
 has; with three, its button is Change..., a list of Allow/Block choices.
 
 `os/pda_docread.c`; `tests/ui/docread.txt` (its test app `tests/ui/docread/doctest.pda`).
+
+## 2026-12-10 — Clock timers: Timers, Watch and Focus in the Clock; a timer alarm slot; /flash/timers.json
+
+Item 10's first built-in: the Clock gains timers instead of a new app (the user's plan,
+2026-12-08). A bar of push buttons in the Clock's title row switches between **Clock**
+(time, date, daily alarm), **Timers** (up to 8 named countdowns, each started, paused and
+reset on its own; New and Edit with a name and the duration picker), **Watch** (a
+stopwatch with up to 20 laps, newest first) and **Focus** (work and break phases of set
+lengths taking turns until stopped, with the rounds done). The Clock reopens on the view
+last used.
+
+- Timers and focus keep going with the Clock closed and the device off: their ends are
+  UTC seconds and a third system alarm slot, `ALARM_TIMER`, wakes the device for the
+  earliest (re-armed at boot, kept through turning off in the resume record, which grows
+  to about 192 of its 256 bytes). Its alert is titled "Timer" and has only OK: there is
+  nothing to snooze, and a snoozed slot would have left the timer unfinished. A missed
+  one goes to the notification list as "Timer done".
+- What is due is worked out at the time the slot was armed for, not when the alert is
+  answered, so a timer that ends while another's alert is showing rings next.
+- After a focus phase rings, the next starts by itself from the end of the last (from
+  the alert's time if the device was off for longer than a phase).
+- The stopwatch counts milliseconds while the OS runs and the RTC's whole seconds
+  across turning off; its display redraws ten times a second only while it is running
+  and on screen (timers and focus: once a second), never otherwise.
+- The state is an OS file like `/flash/notify.json`, not user data:
+  `/flash/timers.json` = `{"timers":[{"name","secs","end","left"}...],
+  "focus":{"work","break","phase","end","rounds"}, "watch":{"on","acc","rtc","laps"}}`.
+
+`apps/clock/clock_timer.c` (no drawing; `tests/unit/test_clock_timer.c`),
+`apps/clock/clock_views.c`; `tests/ui/clocktimers.txt`, `tests/ui/clockwatch.txt`.

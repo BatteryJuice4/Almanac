@@ -1,8 +1,10 @@
 /*
- * clock — Clock and daily alarm.
+ * clock — Clock and daily alarm, timers, stopwatch and focus timer.
  *
  * Shows the time and date (refreshed at each minute boundary, never more often), a
- * daily alarm (on/off, hour and minute), and Set Clock for the date and time. The alarm
+ * daily alarm (on/off, hour and minute), and Set Clock for the date and time. A bar in
+ * the title row switches to Timers, the stopwatch (Watch) and Focus (clock_views.c, with
+ * the timers kept by clock_timer.c). The alarm
  * is saved as "clock.alarm_on" / "clock.alarm" (minute of the day) and re-armed at boot by
  * clock_init(), so it survives reboots. When it rings the OS shows the alert (os/alarm.c)
  * in whatever app is open.
@@ -12,6 +14,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/clock/clock_timer.h"
+#include "apps/clock/clock_views.h"
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/alarm.h"
@@ -46,6 +50,7 @@ void clock_init(void)
 {
     alarm_set_rearm(ALARM_CLOCK, arm);
     arm();
+    ctimer_init();
 }
 
 /* ---- Main view ------------------------------------------------------------------------- */
@@ -79,6 +84,7 @@ static ui_widget_t s_w[] = {
     {ID_MIN_DN, UI_REPEAT, 0, {174, 126, 26, 18}, "-", NULL, 0, NULL, UI_A_HCENTER},
     {ID_MIN_UP, UI_REPEAT, 0, {204, 126, 26, 18}, "+", NULL, 0, NULL, UI_A_HCENTER},
     {ID_SET, UI_BUTTON, 0, {4, 220, 72, 18}, "Set Clock", NULL, 0, NULL, UI_A_BOTTOM},
+    CLOCK_BAR_WIDGETS,
 };
 
 static ui_form_t s_form = {
@@ -185,6 +191,7 @@ static void tick(bool draw)
 static void show_main(void)
 {
     s_cur = &s_form;
+    clock_bar_setup(&s_form, CLOCK_VIEW_CLOCK);
     update_alarm_widgets(false);
     ui_form_draw(&s_form);
     tick(false);
@@ -241,13 +248,42 @@ static void adjust_edit(uint16_t id)
 
 /* ---- App ------------------------------------------------------------------------------- */
 
+static int s_view; /* the view last shown: the Clock reopens on it */
+
+void clock_show_view(int v)
+{
+    s_view = v;
+    if (v == CLOCK_VIEW_CLOCK) {
+        show_main();
+    } else {
+        s_cur = cview_show(v);
+    }
+}
+
 static void clock_start(void)
 {
-    show_main();
+    clock_show_view(s_view);
 }
 
 static void clock_handle(const evt_t *e)
 {
+    if (s_cur != &s_form && s_cur != &s_set_form) { /* Timers, Watch, Focus */
+        if (e->type == EVT_REDRAW) {
+            cview_handle(e);
+            return;
+        }
+        if (ui_form_handle(cview_form(), e)) {
+            return;
+        }
+        if (e->type == EVT_CTL_SELECT && e->ctl.id >= CLOCK_BAR_ID &&
+            e->ctl.id < CLOCK_BAR_ID + CLOCK_VIEWS) {
+            clock_show_view(e->ctl.id - CLOCK_BAR_ID);
+            return;
+        }
+        cview_handle(e);
+        s_cur = cview_form();
+        return;
+    }
     if (e->type == EVT_REDRAW) {
         ui_form_draw(s_cur);
         return;
@@ -276,6 +312,11 @@ static void clock_handle(const evt_t *e)
         case ID_MIN_DN: adjust_alarm(-1); break;
         case ID_MIN_UP: adjust_alarm(1); break;
         case ID_SET: show_set(); break;
+        default:
+            if (e->ctl.id >= CLOCK_BAR_ID && e->ctl.id < CLOCK_BAR_ID + CLOCK_VIEWS) {
+                clock_show_view(e->ctl.id - CLOCK_BAR_ID);
+            }
+            break;
         }
     } else {
         if (e->ctl.id == ID_S_OK) {
