@@ -17,6 +17,8 @@
  */
 #include "apps/terminal/term_shell.h"
 
+#include "apps/terminal/term_lang.h"
+
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -49,6 +51,8 @@ typedef struct {
     bool in_esc;
     hal_fs_entry_t *ents; /* ls */
     uint8_t *buf;         /* cp, cat, hexdump */
+    char more[2048];      /* the lines of an unfinished block (if ... without end) */
+    bool in_more;
 } shell_t;
 
 static const tsh_io_t *s_io;
@@ -57,25 +61,42 @@ static int s_cols = 40;
 
 /* ---- Output ---------------------------------------------------------------------------- */
 
+static bool s_at_bol = true; /* the screen's cursor is at the start of a line */
+
+/* Straight to the screen (the editing line). */
+static void scr_n(const char *s, int n)
+{
+    if (n > 0) {
+        s_io->out(s, n);
+        s_at_bol = s[n - 1] == '\n';
+    }
+}
+
+/* Text for the screen: "\n" becomes "\r\n". */
+static void scr_text(const char *s, int len)
+{
+    const char *p = s, *end = s + len;
+    while (p < end) {
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        int n = nl ? (int)(nl - p) : (int)(end - p);
+        if (n)
+            scr_n(p, n);
+        if (!nl)
+            break;
+        scr_n("\r\n", 2);
+        p = nl + 1;
+    }
+}
+
+/* A command's output: through the language, into a pipe, (command) or file, or shown. */
 static void out_n(const char *s, int n)
 {
-    s_io->out(s, n);
+    tl_out(s, n);
 }
 
 static void out(const char *s)
 {
-    /* "\n" becomes "\r\n" */
-    const char *p = s;
-    while (*p) {
-        const char *nl = strchr(p, '\n');
-        int n = nl ? (int)(nl - p) : (int)strlen(p);
-        if (n)
-            out_n(p, n);
-        if (!nl)
-            break;
-        out_n("\r\n", 2);
-        p = nl + 1;
-    }
+    tl_out(s, (int)strlen(s));
 }
 
 static void outf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -87,6 +108,18 @@ static void outf(const char *fmt, ...)
     vsnprintf(b, sizeof(b), fmt, ap);
     va_end(ap);
     out(b);
+}
+
+/* A command's error: on the screen even in a pipe, and the command fails. */
+static void errf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void errf(const char *fmt, ...)
+{
+    char b[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof(b), fmt, ap);
+    va_end(ap);
+    tl_err(b);
 }
 
 static const char *fs_error(int rc)
@@ -167,7 +200,7 @@ static bool card_ok(void)
 {
     if (hal_fs_mounted("/sd"))
         return true;
-    out("No memory card.\n");
+    tl_err("No memory card.\n");
     return false;
 }
 
@@ -178,14 +211,19 @@ typedef struct {
     const char *opts; /* "-l long listing|-a ..." : an option, a space, what it does */
 } cmd_info_t;
 
+/* The shell's own commands (the language's are in term_lang.c). */
 static const cmd_info_t k_cmds[] = {
-    {"battery", NULL}, {"cat", NULL},     {"cd", NULL},      {"clear", NULL},
-    {"cp", NULL},      {"date", NULL},    {"dir", NULL},     {"echo", NULL},
-    {"exit", NULL},    {"head", NULL},    {"help", NULL},    {"hexdump", NULL},
-    {"logout", NULL},  {"ls", "-l long listing"},            {"mem", NULL},
-    {"mkdir", NULL},   {"mv", NULL},      {"pwd", NULL},     {"rm", NULL},
-    {"rmdir", NULL},   {"touch", NULL},   {"type", NULL},    {"uptime", NULL},
-    {"ver", NULL},     {"wifi", NULL},
+    {"battery", NULL}, {"cat", NULL},
+    {"cd", NULL},      {"clear", NULL},
+    {"cp", NULL},      {"date", NULL},
+    {"dir", NULL},     {"help", NULL},
+    {"hexdump", NULL}, {"ls", "-l long listing"},
+    {"mem", NULL},     {"mkdir", NULL},
+    {"mv", NULL},      {"pwd", NULL},
+    {"rm", NULL},      {"rmdir", NULL},
+    {"touch", NULL},   {"type", NULL},
+    {"uptime", NULL},  {"ver", NULL},
+    {"wifi", NULL},
 };
 #define NCMDS ((int)(sizeof(k_cmds) / sizeof(k_cmds[0])))
 
@@ -225,14 +263,14 @@ static void cmd_ls(int argc, char **argv)
         hal_fs_entry_t e;
         int rc = hal_fs_stat(full, &e);
         if (rc < 0)
-            outf("ls: %s: %s\n", path, fs_error(rc));
+            errf("ls: %s: %s\n", path, fs_error(rc));
         else
             outf("%s  %lu\n", path, (unsigned long)e.size);
         return;
     }
     int dh = hal_fs_dir_open(full);
     if (dh < 0) {
-        outf("ls: %s: %s\n", path, fs_error(dh));
+        errf("ls: %s: %s\n", path, fs_error(dh));
         return;
     }
     int n = 0;
@@ -240,6 +278,11 @@ static void cmd_ls(int argc, char **argv)
         n++;
     hal_fs_dir_close(dh);
     qsort(S->ents, (size_t)n, sizeof(S->ents[0]), cmp_ent);
+    if (!lng && !tl_to_screen()) { /* into a pipe or (ls): one name a line */
+        for (int i = 0; i < n; i++)
+            outf("%s%s\n", S->ents[i].name, S->ents[i].is_dir ? "/" : "");
+        return;
+    }
     if (lng) {
         for (int i = 0; i < n; i++) {
             const hal_fs_entry_t *e = &S->ents[i];
@@ -287,13 +330,13 @@ static void cmd_cd(int argc, char **argv)
 {
     char full[HAL_FS_PATH_MAX], shown[HAL_FS_PATH_MAX];
     if (!resolve(argc > 1 ? argv[1] : "/", full, sizeof(full), shown)) {
-        out("cd: path too long\n");
+        tl_err("cd: path too long\n");
         return;
     }
     if (!card_ok())
         return;
     if (!is_dir(full)) {
-        outf("cd: %s: %s\n", argv[1],
+        errf("cd: %s: %s\n", argv[1],
              hal_fs_stat(full, &S->ents[0]) < 0 ? "No such folder" : "Not a folder");
         return;
     }
@@ -304,7 +347,7 @@ static void cmd_cd(int argc, char **argv)
 static void cmd_cat(int argc, char **argv, int max_lines)
 {
     if (argc < 2) {
-        outf("usage: %s FILE\n", argv[0]);
+        errf("usage: %s FILE\n", argv[0]);
         return;
     }
     if (!card_ok())
@@ -314,12 +357,12 @@ static void cmd_cat(int argc, char **argv, int max_lines)
             continue;
         char full[HAL_FS_PATH_MAX];
         if (!resolve(argv[a], full, sizeof(full), NULL) || is_dir(full)) {
-            outf("%s: %s: not a file\n", argv[0], argv[a]);
+            errf("%s: %s: not a file\n", argv[0], argv[a]);
             continue;
         }
         int fd = hal_fs_open(full, HAL_FS_READ);
         if (fd < 0) {
-            outf("%s: %s: %s\n", argv[0], argv[a], fs_error(fd));
+            errf("%s: %s: %s\n", argv[0], argv[a], fs_error(fd));
             continue;
         }
         int total = 0, lines = 0, r;
@@ -331,7 +374,7 @@ static void cmd_cat(int argc, char **argv, int max_lines)
                 if (c == '\n' || (c < 0x20 && c != '\t' && c != '\r') || c == 0x7F) {
                     if (i > start)
                         out_n((char *)S->buf + start, i - start);
-                    out_n(c == '\n' ? "\r\n" : ".", c == '\n' ? 2 : 1);
+                    out_n(c == '\n' ? "\n" : ".", 1);
                     start = i + 1;
                     if (c == '\n' && ++lines == max_lines) {
                         r = i + 1;
@@ -361,7 +404,7 @@ static void cmd_cat(int argc, char **argv, int max_lines)
 static void cmd_hexdump(int argc, char **argv)
 {
     if (argc < 2) {
-        out("usage: hexdump FILE [OFFSET]\n");
+        tl_err("usage: hexdump FILE [OFFSET]\n");
         return;
     }
     char full[HAL_FS_PATH_MAX];
@@ -369,7 +412,7 @@ static void cmd_hexdump(int argc, char **argv)
         return;
     int fd = hal_fs_open(full, HAL_FS_READ);
     if (fd < 0) {
-        outf("hexdump: %s: %s\n", argv[1], fs_error(fd));
+        errf("hexdump: %s: %s\n", argv[1], fs_error(fd));
         return;
     }
     uint32_t off = argc > 2 ? (uint32_t)strtoul(argv[2], NULL, 0) : 0;
@@ -413,16 +456,16 @@ static bool target(const char *src_full, const char *dst, char *out_full)
 static void cmd_cp_mv(int argc, char **argv, bool move)
 {
     if (argc != 3) {
-        outf("usage: %s FROM TO\n", argv[0]);
+        errf("usage: %s FROM TO\n", argv[0]);
         return;
     }
     char from[HAL_FS_PATH_MAX], to[HAL_FS_PATH_MAX];
     if (!card_ok() || !resolve(argv[1], from, sizeof(from), NULL) || !target(from, argv[2], to)) {
-        outf("%s: bad path\n", argv[0]);
+        errf("%s: bad path\n", argv[0]);
         return;
     }
     if (!strcmp(from, to)) {
-        outf("%s: the same file\n", argv[0]);
+        errf("%s: the same file\n", argv[0]);
         return;
     }
     int rc;
@@ -430,12 +473,12 @@ static void cmd_cp_mv(int argc, char **argv, bool move)
         rc = hal_fs_rename(from, to);
     } else {
         if (is_dir(from)) {
-            out("cp: folders are not copied\n");
+            tl_err("cp: folders are not copied\n");
             return;
         }
         int in = hal_fs_open(from, HAL_FS_READ);
         if (in < 0) {
-            outf("cp: %s: %s\n", argv[1], fs_error(in));
+            errf("cp: %s: %s\n", argv[1], fs_error(in));
             return;
         }
         int o = hal_fs_open(to, HAL_FS_WRITE);
@@ -460,14 +503,14 @@ static void cmd_cp_mv(int argc, char **argv, bool move)
         hal_fs_close(in);
     }
     if (rc < 0)
-        outf("%s: %s\n", argv[0], fs_error(rc));
+        errf("%s: %s\n", argv[0], fs_error(rc));
 }
 
 static void cmd_simple(int argc, char **argv)
 {
     const char *c = argv[0];
     if (argc < 2) {
-        outf("usage: %s NAME...\n", c);
+        errf("usage: %s NAME...\n", c);
         return;
     }
     if (!card_ok())
@@ -475,7 +518,7 @@ static void cmd_simple(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         char full[HAL_FS_PATH_MAX];
         if (!resolve(argv[i], full, sizeof(full), NULL) || !strcmp(full, "/sd")) {
-            outf("%s: %s: not allowed\n", c, argv[i]);
+            errf("%s: %s: not allowed\n", c, argv[i]);
             continue;
         }
         int rc = 0;
@@ -484,12 +527,12 @@ static void cmd_simple(int argc, char **argv)
         } else if (!strcmp(c, "rm") || !strcmp(c, "rmdir")) {
             bool d = is_dir(full);
             if (d != !strcmp(c, "rmdir")) {
-                outf("%s: %s: %s\n", c, argv[i], d ? "is a folder (use rmdir)" : "not a folder");
+                errf("%s: %s: %s\n", c, argv[i], d ? "is a folder (use rmdir)" : "not a folder");
                 continue;
             }
             rc = hal_fs_remove(full);
             if (rc < 0 && d && rc != HAL_FS_ENOENT) {
-                outf("rmdir: %s: not empty\n", argv[i]);
+                errf("rmdir: %s: not empty\n", argv[i]);
                 continue;
             }
         } else if (!strcmp(c, "touch")) {
@@ -501,48 +544,8 @@ static void cmd_simple(int argc, char **argv)
             }
         }
         if (rc < 0)
-            outf("%s: %s: %s\n", c, argv[i], fs_error(rc));
+            errf("%s: %s: %s\n", c, argv[i], fs_error(rc));
     }
-}
-
-/* echo WORDS [> FILE | >> FILE] */
-static void cmd_echo(int argc, char **argv)
-{
-    char text[LINE_MAX + 2];
-    int k = 0, redir = 0;
-    const char *file = NULL;
-    text[0] = 0;
-    for (int i = 1; i < argc; i++) {
-        if ((!strcmp(argv[i], ">") || !strcmp(argv[i], ">>")) && i + 1 < argc) {
-            redir = argv[i][1] ? 2 : 1;
-            file = argv[++i];
-            continue;
-        }
-        k += snprintf(text + k, sizeof(text) - (size_t)k, "%s%s", k ? " " : "", argv[i]);
-        if (k >= (int)sizeof(text) - 1)
-            k = (int)sizeof(text) - 2;
-    }
-    text[k++] = '\n';
-    text[k] = 0;
-    if (!redir) {
-        out(text);
-        return;
-    }
-    char full[HAL_FS_PATH_MAX];
-    if (!card_ok() || !resolve(file, full, sizeof(full), NULL) || is_dir(full)) {
-        out("echo: bad file\n");
-        return;
-    }
-    int fd = hal_fs_open(full, redir == 2 ? HAL_FS_WRITE | HAL_FS_APPEND : HAL_FS_WRITE);
-    int rc = fd;
-    if (fd >= 0) {
-        rc = hal_fs_write(fd, text, k) == k ? 0 : HAL_FS_ENOSPC;
-        int c = hal_fs_close(fd);
-        if (!rc)
-            rc = c < 0 ? c : 0;
-    }
-    if (rc < 0)
-        outf("echo: %s\n", fs_error(rc));
 }
 
 static void cmd_date(void)
@@ -585,51 +588,32 @@ static void cmd_help(void)
 {
     out("Files (on the card; / is its top):\n"
         "  ls [-l] [PATH]  cd [PATH]  pwd\n"
-        "  cat FILE  head FILE\n"
+        "  cat FILE  head/tail [-n N] FILE\n"
         "  hexdump FILE [OFFSET]\n"
         "  cp FROM TO  mv FROM TO  rm FILE\n"
         "  mkdir NAME  rmdir NAME  touch FILE\n"
-        "  echo TEXT [> FILE | >> FILE]\n"
+        "  grep [-i -v -c -n] TEXT FILE\n"
+        "  wc FILE  sort [-r -n -u] FILE\n"
         "Device:\n"
         "  date uptime battery wifi mem ver\n"
         "  clear help exit\n"
-        "Tab completes names; Up/Down: history.\n");
+        "Scripts (like fish):\n"
+        "  set NAME VALUE...  echo $NAME\n"
+        "  if/else if/else/end  while/end\n"
+        "  for X in WORDS; ...; end\n"
+        "  function NAME; ...; end ($argv)\n"
+        "  (command)  a | b  > FILE  >> FILE\n"
+        "  and or not && ||  test math count\n"
+        "  seq string read source functions\n"
+        "  NAME runs /PDA/scripts/NAME.fish\n"
+        "Tab completes; Right takes a hint.\n");
 }
 
 /* ---- Running a line -------------------------------------------------------------------- */
 
-static int split(char *s, char **argv)
+/* The shell's own commands, for the language (tl_host_t.command): -1 if not one. */
+static int host_command(int argc, char **argv)
 {
-    int argc = 0;
-    while (*s && argc < ARGS_MAX) {
-        while (*s == ' ')
-            s++;
-        if (!*s)
-            break;
-        if (*s == '"') {
-            argv[argc++] = ++s;
-            while (*s && *s != '"')
-                s++;
-        } else {
-            argv[argc++] = s;
-            while (*s && *s != ' ')
-                s++;
-        }
-        if (*s)
-            *s++ = 0;
-    }
-    return argc;
-}
-
-static void prompt(void);
-static void insert(const char *s, int n);
-
-static void run(char *line)
-{
-    char *argv[ARGS_MAX];
-    int argc = split(line, argv);
-    if (!argc)
-        return;
     const char *c = argv[0];
     if (!strcmp(c, "help") || !strcmp(c, "?"))
         cmd_help();
@@ -641,16 +625,12 @@ static void run(char *line)
         outf("%s\n", S->cwd);
     else if (!strcmp(c, "cat") || !strcmp(c, "type"))
         cmd_cat(argc, argv, 0);
-    else if (!strcmp(c, "head"))
-        cmd_cat(argc, argv, 10);
     else if (!strcmp(c, "hexdump"))
         cmd_hexdump(argc, argv);
     else if (!strcmp(c, "cp") || !strcmp(c, "mv"))
         cmd_cp_mv(argc, argv, c[0] == 'm');
     else if (!strcmp(c, "rm") || !strcmp(c, "rmdir") || !strcmp(c, "mkdir") || !strcmp(c, "touch"))
         cmd_simple(argc, argv);
-    else if (!strcmp(c, "echo"))
-        cmd_echo(argc, argv);
     else if (!strcmp(c, "date"))
         cmd_date();
     else if (!strcmp(c, "uptime") || !strcmp(c, "battery") || !strcmp(c, "wifi") ||
@@ -658,17 +638,32 @@ static void run(char *line)
         cmd_status(c);
     else if (!strcmp(c, "clear"))
         s_io->clear();
-    else if (!strcmp(c, "exit") || !strcmp(c, "logout")) {
-        s_io->clear();
-        tsh_start(s_io, s_cols);
-    } else
-        outf("%s: unknown command (try help)\n", c);
+    else
+        return -1;
+    return 0;
 }
+
+static bool host_resolve(const char *p, char *full, int cap)
+{
+    return resolve(p, full, cap, NULL);
+}
+
+static const char *host_cwd(void)
+{
+    return S->cwd;
+}
+
+static const tl_host_t k_host = {scr_text, host_command, host_resolve, host_cwd};
+
+static void prompt(void);
+static void insert(const char *s, int n);
 
 /* ---- The editing line ------------------------------------------------------------------ */
 
 static int prompt_text(char *p, int cap)
 {
+    if (S->in_more) /* inside an unfinished block */
+        return snprintf(p, (size_t)cap, "> ");
     const char *b = strcmp(S->cwd, "/") ? base_name(S->cwd) : "/";
     return snprintf(p, (size_t)cap, "%s$ ", b);
 }
@@ -712,12 +707,17 @@ static void classify(const char *l, int n, uint8_t *st)
         }
         uint8_t k = ST_PLAIN;
         if (cmd_next && !quoted) {
-            k = cmd_find(l + b, i - b) ? ST_CMD : ST_BAD;
+            k = cmd_find(l + b, i - b) || tl_known(l + b, i - b) ? ST_CMD : ST_BAD;
         }
         for (int j = b; j < i; j++) {
             st[j] = quoted && (l[j] == '"' || l[j] == '\'' || k == ST_PLAIN) ? ST_STR : k;
         }
-        cmd_next = false;
+        /* after these words comes a command too: if test ..., and echo ... */
+        static const char *const lead[] = {"if", "while", "and", "or", "not", "else", "!"};
+        bool again = false;
+        for (size_t w = 0; cmd_next && w < sizeof(lead) / sizeof(lead[0]); w++)
+            again |= (int)strlen(lead[w]) == i - b && !strncmp(l + b, lead[w], (size_t)(i - b));
+        cmd_next = again;
     }
 }
 
@@ -736,12 +736,15 @@ static const char *suggestion(void)
     }
     if (!strpbrk(S->line, " |;")) {
         const char *only = NULL;
-        for (int i = 0; i < NCMDS; i++) {
-            if (!strncmp(k_cmds[i].name, S->line, (size_t)S->len)) {
+        for (int i = 0;; i++) {
+            const char *k = i < NCMDS ? k_cmds[i].name : tl_name(i - NCMDS);
+            if (!k)
+                break;
+            if (!strncmp(k, S->line, (size_t)S->len) && (!only || strcmp(only, k))) {
                 if (only) {
                     return "";
                 }
-                only = k_cmds[i].name;
+                only = k;
             }
         }
         if (only) {
@@ -766,33 +769,33 @@ static void redraw(void)
     int vis = S->len - off < w ? S->len - off : w;
     uint8_t st[LINE_MAX + 1];
     classify(S->line, S->len, st);
-    out_n("\r", 1);
-    out_n(p, pl);
+    scr_n("\r", 1);
+    scr_n(p, pl);
     int cur = ST_PLAIN;
     for (int i = off; i < off + vis; i++) {
         if (st[i] != cur) {
             cur = st[i];
-            out(k_sgr[cur]);
+            scr_n(k_sgr[cur], (int)strlen(k_sgr[cur]));
         }
-        out_n(S->line + i, 1);
+        scr_n(S->line + i, 1);
     }
-    out(k_sgr[ST_PLAIN]);
+    scr_n(k_sgr[ST_PLAIN], (int)strlen(k_sgr[ST_PLAIN]));
     const char *sug = suggestion();
     int sl = (int)strlen(sug);
     if (sl > w - vis) {
         sl = w - vis;
     }
     if (sl > 0) {
-        out("\033[2m");
-        out_n(sug, sl);
-        out("\033[22m");
+        scr_n("\033[2m", 4);
+        scr_n(sug, sl);
+        scr_n("\033[22m", 5);
     }
-    out_n("\033[K", 3);
+    scr_n("\033[K", 3);
     int back = off + vis + (sl > 0 ? sl : 0) - S->pos;
     if (back > 0) {
         char m[16];
         int n = snprintf(m, sizeof(m), "\033[%dD", back);
-        out_n(m, n);
+        scr_n(m, n);
     }
 }
 
@@ -853,9 +856,20 @@ static int comp_cmp(const void *a, const void *b)
     return strcmp(((const comp_t *)a)->name, ((const comp_t *)b)->name);
 }
 
+static void scrf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void scrf(const char *fmt, ...)
+{
+    char b[256];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(b, sizeof(b), fmt, ap);
+    va_end(ap);
+    scr_text(b, n < (int)sizeof(b) ? n : (int)sizeof(b) - 1);
+}
+
 static void list_comps(const comp_t *c, int n)
 {
-    out("\r\n");
+    scr_n("\r\n", 2);
     int widest = 0;
     bool about = false;
     for (int i = 0; i < n; i++) {
@@ -865,7 +879,7 @@ static void list_comps(const comp_t *c, int n)
     }
     if (about) { /* options: one a line, with what they do */
         for (int i = 0; i < n; i++) {
-            outf("%-*s  %s\n", widest, c[i].name, c[i].about ? c[i].about : "");
+            scrf("%-*s  %s\n", widest, c[i].name, c[i].about ? c[i].about : "");
         }
         return;
     }
@@ -873,10 +887,10 @@ static void list_comps(const comp_t *c, int n)
     int rows = (n + per - 1) / per;
     for (int r = 0; r < rows; r++) {
         for (int k = r; k < n; k += rows) {
-            outf("%s%s%*s", c[k].name, c[k].dir ? "/" : "",
+            scrf("%s%s%*s", c[k].name, c[k].dir ? "/" : "",
                  k + rows < n ? colw - (int)strlen(c[k].name) - (c[k].dir ? 1 : 0) : 0, "");
         }
-        out("\n");
+        scr_n("\r\n", 2);
     }
 }
 
@@ -910,9 +924,15 @@ static void complete(void)
     int found = 0;
     const char *stem = word;
     if (first) {
-        for (int i = 0; i < NCMDS && found < COMP_MAX; i++) {
-            if (!strncmp(k_cmds[i].name, word, (size_t)wl)) {
-                snprintf(c[found].name, sizeof(c[found].name), "%s", k_cmds[i].name);
+        for (int i = 0; found < COMP_MAX; i++) {
+            const char *k = i < NCMDS ? k_cmds[i].name : tl_name(i - NCMDS);
+            if (!k)
+                break;
+            bool dup = false;
+            for (int j = 0; j < found && !dup; j++)
+                dup = !strcmp(c[j].name, k);
+            if (!dup && !strncmp(k, word, (size_t)wl)) {
+                snprintf(c[found].name, sizeof(c[found].name), "%s", k);
                 c[found].about = NULL;
                 c[found++].dir = false;
             }
@@ -976,17 +996,40 @@ static void complete(void)
 
 static void enter(void)
 {
-    out("\r\n");
-    char line[LINE_MAX + 1];
-    memcpy(line, S->line, (size_t)S->len + 1);
-    if (S->len && (!S->hist_n || strcmp(S->hist[S->hist_n - 1], line))) {
+    scr_n("\r\n", 2);
+    if (S->len && (!S->hist_n || strcmp(S->hist[S->hist_n - 1], S->line))) {
         if (S->hist_n == HIST_MAX) {
             memmove(S->hist[0], S->hist[1], sizeof(S->hist[0]) * (HIST_MAX - 1));
             S->hist_n--;
         }
-        memcpy(S->hist[S->hist_n++], line, (size_t)S->len + 1);
+        memcpy(S->hist[S->hist_n++], S->line, (size_t)S->len + 1);
     }
-    run(line);
+    size_t have = strlen(S->more);
+    if (have + (size_t)S->len + 2 > sizeof(S->more)) {
+        tl_err("Too long: the block is dropped.\n");
+        S->more[0] = 0;
+        S->in_more = false;
+        prompt();
+        return;
+    }
+    memcpy(S->more + have, S->line, (size_t)S->len);
+    S->more[have + (size_t)S->len] = '\n';
+    S->more[have + (size_t)S->len + 1] = 0;
+    if (tl_incomplete(S->more)) { /* if/for/while/function... not ended yet */
+        S->in_more = true;
+        prompt();
+        return;
+    }
+    S->in_more = false;
+    tl_run(S->more);
+    S->more[0] = 0;
+    if (tl_exit_asked()) {
+        s_io->clear();
+        tsh_start(s_io, s_cols);
+        return;
+    }
+    if (!s_at_bol) /* output without a line end (echo -n): the prompt on a new line */
+        scr_n("\r\n", 2);
     prompt();
 }
 
@@ -1112,7 +1155,9 @@ void tsh_input(const char *s, int n)
             }
             break;
         case 0x03:
-            out("^C\r\n");
+            scr_n("^C\r\n", 4);
+            S->more[0] = 0;
+            S->in_more = false;
             prompt();
             break;
         case 0x0C:
@@ -1152,8 +1197,10 @@ void tsh_start(const tsh_io_t *io, int cols)
         snprintf(S->cwd, sizeof(S->cwd), "/");
     }
     S->in_esc = false;
-    if (!S->ents || !S->buf) {
-        out("Not enough memory.\n");
+    S->more[0] = 0;
+    S->in_more = false;
+    if (!S->ents || !S->buf || !tl_init(&k_host)) {
+        scr_text("Not enough memory.\n", 19);
         return;
     }
     out("Almanac command line. Type help.\n");
@@ -1163,4 +1210,5 @@ void tsh_start(const tsh_io_t *io, int cols)
 void tsh_forget(void)
 {
     S = NULL;
+    tl_forget();
 }

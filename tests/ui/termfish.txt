@@ -2,7 +2,7 @@
 # Terminal's local shell, fish-like help while typing (term_shell.c): an earlier command
 # suggested faint after the cursor and taken with the right arrow, the only command a
 # start can be suggested, Tab listing several commands, completing a command, an option
-# (with what it does) and a path.
+# (with what it does) and a path; a block over several lines, a function, a pipe.
 settime 2026-12-10T10:30
 putfile /sd/PDA/memos/Shopping.md Milk
 putfile /sd/PDA/memos/Shed.md Paint
@@ -46,3 +46,20 @@ tap 75 231
 type \n
 wait 20
 term has Shopping.md
+
+# A block typed over several lines ("> " until its end), then a function and a pipe.
+type clear\n
+type for i in (seq 3)\n
+type echo "line $i"\n
+type end\n
+wait 20
+term has line 3
+type function shout; echo $argv | string upper; end\n
+type shout quiet please\n
+wait 20
+term has QUIET PLEASE
+type set n (math 6 x 7); echo $n\n
+type if test $n -gt 40
+wait 20
+check termfish_block_$THEME
+type \n

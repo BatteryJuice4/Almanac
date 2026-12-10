@@ -2865,3 +2865,29 @@ modes; Basic keeps its keypad and behaviour exactly (immediate execution, memory
 
 `apps/calc/calc_modes.c` (no drawing; `tests/unit/test_calc.c`), `apps/calc/calc.c`;
 `tests/ui/calcmodes.txt`.
+
+## 2026-12-10 — Terminal's local shell behaves like fish
+
+Item 10's last built-in (user, 2026-12-08). Our own code following fish's behaviour;
+fish is GPL-2.0 and none of its code or text is used (CLAUDE.md §9).
+
+- **While typing:** an earlier command (or the only command a start can be) suggested
+  faint after the cursor, taken with → / Ctrl-F / End; Tab completing commands, options
+  and paths with a list when several match; known commands green, unknown ones red and
+  underlined. The emulator gained SGR 2 (faint), shown as a dotted underline (blue in
+  colour), because the terminal fonts' one-pixel strokes do not survive half-toning.
+- **The language** is a subset of fish's: list variables with indexes and ranges, the
+  product of words and lists, `(command)` and `"$(command)"`, `if`/`else if`/`else`,
+  `while`, `for ... in`, `begin`, `function` with `$argv` and `set -l`, `and`/`or`/`not`,
+  `&&`/`||`, pipes between the shell's own commands (blocks may take a pipe's text:
+  `cat f | while read l ...`), `> FILE` and `>> FILE`, wildcards, and commands `set test
+  math count seq string read grep wc sort head tail source functions`. `math` is our own
+  evaluator (`%` is the remainder, `x` multiplies), not the Calculator's.
+- **Scripts** are plain text files: a path, a `.fish` name, or `/PDA/scripts/NAME.fish` run
+  by name. A script has its own variables; `source` shares the caller's.
+- **Limits** because the shell runs in the UI task: 100,000 commands a line typed, 12
+  nested calls, 16 KB through a pipe, 16 KB scripts. Its memory (~185 KB) is on the app
+  heap, so static SRAM is unchanged but for 24 bytes.
+
+`apps/terminal/term_lang.c` (`tests/unit/test_tshell.c`), `term_shell.c`, `os/vt.c`;
+`tests/ui/termfish.txt`; `docs/terminal.md` "Local command line".

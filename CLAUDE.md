@@ -662,7 +662,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    functions, degrees by default), RPN (four-level stack) and Prog (8-64 bits, four bases,
    bit operations) beside Basic, switched from the title row (`apps/calc/calc_modes.c`;
    `tests/unit/test_calc.c`, `tests/ui/calcmodes.txt`; `docs/decisions.md`). Untested on
-   hardware. Next: Terminal's fish-like local shell.
+   hardware. **Terminal's fish-like local shell done in the simulator 2026-12-10:**
+   suggestions, Tab lists and colours as you type (faint text in `os/vt.c`), and a
+   fish-like language (`apps/terminal/term_lang.c`: lists, `(command)`, if/while/for,
+   functions, pipes, `> FILE`, scripts in `PDA/scripts/`; `tests/unit/test_tshell.c`,
+   `tests/ui/termfish.txt`; `docs/terminal.md`). Untested on hardware. Item 10's built-ins
+   are done; left of item 10: "Someday" only.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -680,7 +685,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      mine-finding puzzle, mancala~~ (Chess, Mines, Mancala, done 2026-12-10, Rust).
    - **Built in:** ~~**Clock gains timers**~~ (done 2026-12-10: several named countdowns, a
      stopwatch, a work/break focus timer; not a separate app); ~~Calculator gains scientific, RPN and
-     programmer modes~~ (done 2026-12-10). **Terminal's local shell, fish-like** (user, 2026-12-08): suggestions
+     programmer modes~~ (done 2026-12-10). ~~**Terminal's local shell, fish-like**~~ (done 2026-12-10; user, 2026-12-08): suggestions
      as you type from history and completions (shown dim after the cursor, → accepts),
      Tab completing commands, options and paths with a list when several match, colour
      for valid/unknown commands; and **scripting** in a fish-like language (variables with

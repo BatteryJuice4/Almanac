@@ -59,10 +59,80 @@ out through `vt_key()` (arrows as `ESC [ A` or `ESC O A`, Enter as CR, Backspace
 Runs in the app (`apps/terminal/term_shell.c`), with line editing (← → Backspace) and a
 history (↑ ↓). Only the **card** (`/sd`): the internal flash holds the Wi-Fi and mail
 passwords, so it is not reachable from here. Commands: `help`, `ls`, `cd`, `pwd`, `cat`,
-`head`, `hexdump`, `cp`, `mv`, `rm`, `mkdir`, `rmdir`, `touch`, `echo` (with `>` and `>>`),
-`date`,
-`uptime`, `battery`, `wifi`, `mem`, `ver`, `clear`, `exit`. No `df` yet (the HAL has
-no free-space call). A Lua prompt (`lua`) may come later.
+`head`, `tail`, `hexdump`, `cp`, `mv`, `rm`, `mkdir`, `rmdir`, `touch`, `echo`, `grep`,
+`wc`, `sort`, `date`, `uptime`, `battery`, `wifi`, `mem`, `ver`, `clear`, `exit`. No `df`
+yet (the HAL has no free-space call). A Lua prompt (`lua`) may come later.
+
+It behaves like **fish** (user, 2026-12-08), but none of fish's code is used: fish is
+GPL-2.0, and only its behaviour is followed (CLAUDE.md §9).
+
+### Help while typing
+
+- **Suggestions:** the rest of the newest earlier command that starts with what is typed
+  (or of the only command a start can be) shows faint after the cursor: a dotted
+  underline, blue in colour (the emulator's SGR 2, `VT_A_DIM`). → at the end of the line,
+  Ctrl-F or End takes it. Paths are not suggested (that would read the card at every key).
+- **Tab** completes the word before the cursor: a command (the shell's, the language's,
+  the user's functions and scripts), an option (`ls -` lists `-l` with what it does) or
+  a path. Several matches: their common start is added; if nothing more can be added
+  they are listed in columns.
+- **Colour:** a known command green, an unknown one red and underlined (so it shows in
+  black and white too), quoted text yellow. The word after `if`, `while`, `and`, `or`,
+  `not`, `else`, `;` and `|` is a command too.
+
+### The language (`apps/terminal/term_lang.c`)
+
+```fish
+set names Ann Bo Cy          # variables are lists
+echo $names[2] $names[-1]    # Bo Cy; ranges: $names[1..2]
+echo "all: $names"           # in double quotes: joined with spaces; 'single' is literal
+echo pre$names               # preAnn preBo preCy (fish's product)
+set n (math 6 x 7)           # (command): its output, a line an element
+if test $n -gt 40
+    echo big
+else if test $n -gt 10
+    echo medium
+else
+    echo small
+end
+for f in *.md; echo $f; end  # wildcards: * and ? in a path's last part
+while test $n -gt 0; set n (math $n - 10); end
+function greet               # its arguments in $argv; set -l is local to it
+    echo hello $argv[1]
+end
+cat list.txt | while read line; echo "[$line]"; end
+seq 10 | grep 1 | count      # pipes between the shell's commands
+echo done > log.txt; echo again >> log.txt
+false; or echo failed; true && echo ok || echo not ok; not true
+```
+
+- **Commands of the language:** `set` (`-l -g -e -q`, alone lists the variables), `echo`
+  (`-n -s`), `test` / `[` (`= != -eq -ne -lt -le -gt -ge -n -z -e -f -d -s ! -a -o`),
+  `math` (`+ - * x / % ^`, brackets, `abs ceil floor round sqrt sin cos tan asin acos atan
+  ln log log2 exp pi e`, `-s N` decimals; write `x` or quote `*`, which is a wildcard),
+  `count`, `seq`, `string` (`length lower upper trim join split replace [-a] sub [-s -l]
+  repeat [-n] match`), `read` (from a pipe), `grep` (text, not patterns: `-i -v -c -n
+  -q`), `wc`, `sort` (`-r -n -u`), `head` / `tail` (`-n N`), `true`, `false`, `break`,
+  `continue`, `return [N]`, `exit [N]`, `source FILE` (`.`), `functions` (`-e NAME`, or a
+  body shown).
+- **`$status`** is the last command's (0 is success; an unknown command is 127, a mistake
+  in the text 2), **`$argv`** a function's or script's arguments, **`$PWD`** the folder.
+- **Scripts:** a word with `/` or ending `.fish` runs that file; any other unknown name
+  runs `/PDA/scripts/NAME.fish` if it is there (and is then coloured and completed as a
+  command). A script has its own variables (as fish runs scripts apart); `source` runs a
+  file in the caller's. `exit` in a script ends the script; typed, it starts a new session
+  (variables and functions gone).
+- **Typing a block:** a line that leaves a block, quote, bracket or pipe open shows `> `
+  and waits for the rest; Ctrl-C drops it.
+- **Errors** go to the screen even in a pipe; output into a pipe or `(command)` is at most
+  16 KB (a note says if it was cut); `> FILE` writes straight to the file.
+- **Limits** keep the device responsive (the shell runs in the UI task): 100,000
+  commands for one line typed, 12 nested calls, scripts up to 16 KB, files read up to
+  64 KB by `grep`, `sort`, `wc`, `head`, `tail` (the last 64 KB for `tail`). Memory:
+  ~185 KB of the app heap (a 160 KB arena released after every command, 16 KB of
+  variables, 8 KB of functions).
+- **Not (yet):** brace expansion `{a,b}`, `~`, `switch`, `string` regular expressions,
+  `$var[1]` assignment, background jobs, input redirection `<`, `2>`, interactive `read`.
 
 ## Serial
 
@@ -178,6 +248,12 @@ Step 3 done in the simulator (2026-12-05): SSH with libssh2 (`term_ssh.c`), SSH 
 (`term_keys.c`), tested against OpenSSH 10 on this PC. Untested on hardware (speed of
 the key exchange and signing on the RP2350, the pool's use). Firmware: +119 KB flash,
 +2.3 KB static SRAM; the PSRAM network pool 160 → 320 KB. Keepalives added the same day (below). Not yet: Ed25519.
+
+The fish-like local shell done in the simulator (2026-12-10): suggestions, Tab lists and
+colours (`term_shell.c`, faint text in `os/vt.c`; `tests/ui/termfish.txt`), and the
+language (`term_lang.c`, `tests/unit/test_tshell.c`, also run with AddressSanitizer and
+UBSan). Firmware: static SRAM +24 bytes. Untested on hardware: speed of long scripts
+on the RP2350.
 
 ## Build order
 

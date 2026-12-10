@@ -169,6 +169,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/mail/mail_forms.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_shell.c
+    ${PDA_FIRMWARE_DIR}/apps/terminal/term_lang.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_hosts.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_net.c
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_ssh.c
