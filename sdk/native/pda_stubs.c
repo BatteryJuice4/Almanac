@@ -750,3 +750,18 @@ int pda_ctl_set_words(uint16_t id, bool on)
 {
     return pda__api->ctl_set_words(id, on);
 }
+
+int pda_file_append(const char *name, const void *data, int len)
+{
+    return pda__api->file_append(name, data, len);
+}
+
+int pda_file_write_at(const char *name, uint32_t offset, const void *data, int len)
+{
+    return pda__api->file_write_at(name, offset, data, len);
+}
+
+int pda_file_rename(const char *from, const char *to)
+{
+    return pda__api->file_rename(from, to);
+}

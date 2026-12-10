@@ -55,7 +55,10 @@
  * (2026-12-10) languages (pda_language, pda_app_language, pda_tr; the manifest's
  * "languages" and "names", string files lang/<tag>.txt in the package), and all text
  * UTF-8 with accented Latin letters drawn; revision 34 (2026-12-10) word suggestions and
- * spelling correction turned off for a field (pda_ctl_set_words).
+ * spelling correction turned off for a field (pda_ctl_set_words); revision 35 (2026-12-10)
+ * more text-view markup (indents ": ", line breaks, spans {r|...} {s|...} {1|...}; no new
+ * functions); revision 36 (2026-12-10) big files written in parts (pda_file_append,
+ * pda_file_write_at, pda_file_rename).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -95,7 +98,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 34
+#define PDA_API_REVISION 36
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1413,6 +1416,20 @@ int pda_app_language(char *buf, int len);
  * whole number, "key.one", "key.few"... is looked up first, as the language's plural rules
  * say (CLDR), then "key.other". Returns the length written. */
 int pda_tr(const char *key, char *buf, int len, const char *const *args);
+
+/* ---- Big files (revision 36) --------------------------------------------------------------
+ * For files too big to hold in memory at once, such as a book converted on the device:
+ * written a part at a time. These are not power-safe like pda_file_write: write to a
+ * working name, then pda_file_rename it into place when it is complete. */
+/* Adds data at the end of the file, making it if missing: 0, or PDA_E_INVAL, PDA_E_IO
+ * (also when the card is full), PDA_E_NOENT (no card). */
+int pda_file_append(const char *name, const void *data, int len);
+/* Writes over the file from `offset` (at most its size: no gaps), growing it if the data
+ * runs past its end: 0, or PDA_E_NOENT (no such file), PDA_E_INVAL, PDA_E_IO. */
+int pda_file_write_at(const char *name, uint32_t offset, const void *data, int len);
+/* Renames one of the app's files, replacing `to` if it is there: 0, or PDA_E_NOENT,
+ * PDA_E_INVAL, PDA_E_IO. */
+int pda_file_rename(const char *from, const char *to);
 
 #ifdef __cplusplus
 }

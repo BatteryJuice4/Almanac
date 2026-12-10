@@ -658,6 +658,9 @@ Writes are power-safe: a file holds the old or the new contents, never a mix.
 |---|---|
 | `pda.read(name, [offset, length])` → string, or nil + message | With `offset` (from 0, revision 32): `length` bytes from there (default: to the end, at most 1 MB); `""` at or past the end. For big files read a part at a time. |
 | `pda.write(name, data)` → true, or nil + message | Up to 1 MB. |
+| `pda.append(name, data)` → true, or nil + message | Revision 36: adds to the end, making the file if missing. Up to 1 MB a call. Not power-safe: write big files under a working name and `pda.rename` them when complete. |
+| `pda.write_at(name, offset, data)` → true, or nil + message | Revision 36: writes over an existing file from `offset` (at most its size), growing it past its end. Not power-safe. |
+| `pda.rename(from, to)` → true, or nil + message | Revision 36: replaces `to` if it is there. |
 | `pda.delete(name)` → true, or nil + message | |
 | `pda.files()` → list of names | |
 
@@ -852,6 +855,14 @@ Revision 33 adds languages: `pda_language(i, buf, len)` (the user's list),
 `"languages"` and `"names"`. All text, in every call, is UTF-8.
 Revision 34 adds `pda_ctl_set_words(id, on)`: word suggestions and spelling correction
 (Settings ▸ Words) on (the default) or off for one field.
+Revision 35 adds text-view markup (no new functions): `: `, `:: `, `::: ` indented lines
+whose wrapped lines hang (poetry), a line ending in `\` breaking the line, and spans
+closed by `}`: `{r|...}` the emphasis colour (red in colour, plain in mono), `{s|...}`
+small raised text, `{1|...}` `{2|...}` `{3|...}` marks (yellow, green, cyan behind the
+text in colour; underline, box, dotted underline in mono). Escape `{` and `}` in plain
+text with `\`. Revision 36 adds `pda_file_append(name, data, len)`,
+`pda_file_write_at(name, offset, data, len)` and `pda_file_rename(from, to)` for files
+too big to write whole (Lua `pda.append`, `pda.write_at`, `pda.rename`).
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

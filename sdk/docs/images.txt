@@ -79,6 +79,10 @@ tv-home.png             textview_home_mono
 tv-find.png             textview_next_mono
 tv-color.png            textview_home_color
 
+# Text-view markup, revision 35 (sdk/examples/verses.pda, tests/ui/richmarks.txt)
+tv-marks.png            richmarks_marked_mono
+tv-marks-color.png      richmarks_marked_color
+
 # More styles, revision 13 (sdk/examples/extras.pda, tests/ui/extras.txt)
 ex-choose.png           extras_suggest_mono
 ex-numbers.png          extras_numbers2_mono

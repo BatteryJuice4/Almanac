@@ -7,6 +7,7 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "ui/color.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/font.h"
@@ -18,6 +19,7 @@
 #define GAP      6  /* a blank line */
 #define BULLET_W 12 /* a bullet's indent */
 #define QUOTE_W  10 /* a quote's indent */
+#define INDENT_W 12 /* each level of ": " indent, and the hang of its wrapped lines */
 #define WORD_MAX 48 /* longer words are broken where they meet the edge */
 #define NO_WRAP  30000
 
@@ -31,7 +33,15 @@ typedef struct {
     uint16_t raw;  /* the character's offset in the text */
     uint16_t link; /* 1.. inside a link's text */
     uint8_t len;   /* its length in bytes */
+    uint8_t sty;   /* RS_* from {x|...} spans */
 } rw_item_t;
+
+/* Spans (revision 35): {r|...} the emphasis colour (red on colour screens), {s|...} small
+ * raised text, {1|...} {2|...} {3|...} marks. */
+#define RS_RED     0x01u
+#define RS_SMALL   0x02u
+#define RS_MARK(s) (((s) >> 2) & 3u)
+#define RS_SPANS   4 /* nested at most */
 
 typedef bool (*rw_fn)(void *ctx, const rw_item_t *it); /* false: stop walking */
 
@@ -50,6 +60,8 @@ typedef struct {
     uint16_t link;          /* the link whose text we are in, 0 = none */
     int link_end, link_cls; /* its "]" and its ")" */
     uint16_t *link_no;      /* links so far in the document */
+    uint8_t sty, nsty;      /* the spans' style now, how many are open */
+    uint8_t saved[RS_SPANS];
 } inl_t;
 
 /* The next displayed character of the line; false at its end. */
@@ -70,6 +82,25 @@ static bool inl_next(inl_t *s, uint32_t *c, uint16_t *raw, int *len)
             *raw = (uint16_t)(s->pos + 1);
             s->pos += 1 + *len;
             return true;
+        }
+        if (ch == '{' && s->pos + 2 < s->end && s->t[s->pos + 2] == '|' &&
+            isalnum((unsigned char)s->t[s->pos + 1]) && s->nsty < RS_SPANS) {
+            char x = s->t[s->pos + 1];
+            s->saved[s->nsty++] = s->sty;
+            if (x == 'r') {
+                s->sty |= RS_RED;
+            } else if (x == 's') {
+                s->sty |= RS_SMALL;
+            } else if (x >= '1' && x <= '3') {
+                s->sty = (uint8_t)((s->sty & ~(3u << 2)) | (unsigned)(x - '0') << 2);
+            } /* other letters: a span that changes nothing (later revisions) */
+            s->pos += 3;
+            continue;
+        }
+        if (ch == '}' && s->nsty > 0) {
+            s->sty = s->saved[--s->nsty];
+            s->pos++;
+            continue;
         }
         if (ch == '*' && s->pos + 1 < s->end && s->t[s->pos + 1] == '*') {
             s->bold = !s->bold;
@@ -111,11 +142,11 @@ typedef struct {
     rw_fn fn;
     void *ctx;
     bool stop;
-    int width, x, y, lh, indent;
+    int width, x, y, lh, indent, first_x, line_x; /* line_x: where this line starts */
     /* the word being gathered */
     uint32_t wc[WORD_MAX];
     uint16_t wraw[WORD_MAX], wlink[WORD_MAX];
-    uint8_t wlen[WORD_MAX];
+    uint8_t wlen[WORD_MAX], wsty[WORD_MAX];
     const ui_font_t *wfont[WORD_MAX];
     int wn, ww;
 } walk_t;
@@ -131,13 +162,14 @@ static void new_line(walk_t *k)
 {
     k->y += k->lh;
     k->x = k->indent;
+    k->line_x = k->x;
 }
 
 static void put_char(walk_t *k, const ui_font_t *f, uint32_t c, uint16_t raw, uint16_t link,
-                     int len)
+                     int len, uint8_t sty)
 {
     int a = adv(f, c);
-    rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link, (uint8_t)len};
+    rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link, (uint8_t)len, sty};
     emit(k, &it);
     k->x += a;
 }
@@ -147,15 +179,15 @@ static void flush_word(walk_t *k)
     if (!k->wn) {
         return;
     }
-    if (k->x + k->ww > k->width && k->x > k->indent) {
+    if (k->x + k->ww > k->width && k->x > k->line_x) {
         new_line(k);
     }
     for (int i = 0; i < k->wn; i++) {
         int a = adv(k->wfont[i], k->wc[i]);
-        if (k->x + a > k->width && k->x > k->indent) { /* a word wider than the line */
+        if (k->x + a > k->width && k->x > k->line_x) { /* a word wider than the line */
             new_line(k);
         }
-        put_char(k, k->wfont[i], k->wc[i], k->wraw[i], k->wlink[i], k->wlen[i]);
+        put_char(k, k->wfont[i], k->wc[i], k->wraw[i], k->wlink[i], k->wlen[i], k->wsty[i]);
     }
     k->wn = 0;
     k->ww = 0;
@@ -168,7 +200,19 @@ static bool starts(const char *t, int n, const char *p)
 }
 
 /* What a line is, by how it starts. */
-enum { LK_PLAIN, LK_BLANK, LK_RULE, LK_H1, LK_H2, LK_BULLET, LK_QUOTE, LK_NUMBER };
+enum {
+    LK_PLAIN,
+    LK_BLANK,
+    LK_RULE,
+    LK_H1,
+    LK_H2,
+    LK_BULLET,
+    LK_QUOTE,
+    LK_NUMBER,
+    LK_IND1,
+    LK_IND2,
+    LK_IND3
+};
 
 /* The line's kind; *skip: the bytes of its mark ("# ", "- ", "12. "...). */
 static int classify(const char *ln, int n, int *skip)
@@ -206,6 +250,11 @@ static int classify(const char *ln, int n, int *skip)
         *skip = 2;
         return LK_QUOTE;
     }
+    if (starts(ln, n, ": ") || starts(ln, n, ":: ") || starts(ln, n, "::: ")) {
+        int lv = ln[1] == ' ' ? 1 : ln[2] == ' ' ? 2 : 3;
+        *skip = lv + 1;
+        return LK_IND1 + lv - 1;
+    }
     int d = 0;
     while (d < n && d < 4 && isdigit((unsigned char)ln[d])) {
         d++;
@@ -225,6 +274,9 @@ static bool continues(int bk, int nk, int nlead)
         return nk == LK_PLAIN;
     case LK_BULLET:
     case LK_NUMBER:
+    case LK_IND1:
+    case LK_IND2:
+    case LK_IND3:
         return nk == LK_PLAIN && nlead > 0; /* indented under the item */
     case LK_QUOTE:
         return nk == LK_QUOTE || (nk == LK_PLAIN && nlead > 0);
@@ -241,6 +293,16 @@ static int line_end(const char *t, int len, int pos)
     return pos;
 }
 
+/* Whether the line [pos, e) ends with a lone "\\": a line break inside the block. */
+static bool hard_break(const char *t, int pos, int e)
+{
+    int n = 0;
+    while (e - 1 - n >= pos && t[e - 1 - n] == '\\') {
+        n++;
+    }
+    return n % 2 == 1;
+}
+
 /* Walks the whole text at `width` pixels; returns the content's height. Lines next to each
  * other join into one paragraph, as in Markdown. */
 static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
@@ -253,7 +315,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
     uint16_t link_no = 0;
     const char *t = rt->text ? rt->text : "";
     int len = rt->text ? rt->len : 0;
-    bool first = true, cont = false;
+    bool first = true, cont = false, brk = false;
     int bk = LK_PLAIN, top = 0;
     const ui_font_t *bf = &ui_font_std;
     rw_item_t end_it = {RW_LINE_END};
@@ -268,8 +330,12 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
                 lead++;
             }
             skip = kind == LK_QUOTE ? 2 : lead;
-            if (k.x > k.indent && k.x + adv(bf, ' ') <= k.width) {
-                put_char(&k, bf, ' ', (uint16_t)(pos - 1), 0, 1); /* the line break, as a space */
+            if (brk) { /* "\\" at the end of the last line: a new line, as the block's first */
+                k.y += k.lh;
+                k.x = k.line_x = k.first_x;
+            } else if (k.x > k.line_x && k.x + adv(bf, ' ') <= k.width) {
+                put_char(&k, bf, ' ', (uint16_t)(pos - 1), 0, 1,
+                         0); /* the line break, as a space */
             }
         } else if (kind == LK_BLANK) {
             k.y += GAP;
@@ -293,24 +359,33 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             k.y += pre;
             k.lh = bf->line_height;
             k.x = k.indent;
+            if (kind >= LK_IND1) { /* ": " poetry and indented lines: wrapped lines hang */
+                k.x = (kind - LK_IND1 + 1) * INDENT_W;
+                k.indent = k.x + INDENT_W;
+            }
+            k.first_x = k.line_x = k.x;
             top = k.y;
             if (kind == LK_NUMBER) { /* the number, then the rest hangs under its text */
                 for (int i = 0; i < skip; i++) {
-                    put_char(&k, bf, (unsigned char)ln[i], (uint16_t)(pos + i), 0, 1);
+                    put_char(&k, bf, (unsigned char)ln[i], (uint16_t)(pos + i), 0, 1, 0);
                 }
                 k.indent = k.x;
             }
         }
-        inl_t s = {t, pos + skip, e, false, 0, 0, 0, &link_no};
+        brk = hard_break(t, pos + skip, e);
+        inl_t s = {t, pos + skip, brk ? e - 1 : e, false, 0, 0, 0, &link_no, 0, 0, {0}};
         uint32_t c;
         uint16_t raw;
         int clen;
         while (!k.stop && inl_next(&s, &c, &raw, &clen)) {
             const ui_font_t *f = s.bold && bf == &ui_font_std ? &ui_font_bold : bf;
+            if ((s.sty & RS_SMALL) && bf == &ui_font_std) {
+                f = &ui_font_small;
+            }
             if (c == ' ') {
                 flush_word(&k);
-                if (k.x > k.indent && k.x + adv(f, ' ') <= k.width) {
-                    put_char(&k, f, ' ', raw, s.link, 1);
+                if (k.x > k.line_x && k.x + adv(f, ' ') <= k.width) {
+                    put_char(&k, f, ' ', raw, s.link, 1, s.sty);
                 }
                 continue;
             }
@@ -321,6 +396,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             k.wraw[k.wn] = raw;
             k.wlink[k.wn] = s.link;
             k.wlen[k.wn] = (uint8_t)clen;
+            k.wsty[k.wn] = s.sty;
             k.wfont[k.wn] = f;
             k.wn++;
             k.ww += adv(f, c);
@@ -412,7 +488,17 @@ int ui_rich_max_top(ui_widget_t *w)
 typedef struct {
     const ui_rich_t *rt;
     ui_rect_t a;
+    int box_x, box_y, box_h; /* a mono box mark (2) waiting for its right edge; box_h 0: none */
 } paint_t;
+
+/* Closes a mono box mark at x. */
+static void box_end(paint_t *p, int x)
+{
+    if (p->box_h) {
+        ui_fb_vline(x, p->box_y, p->box_h, ui_role(UI_ROLE_TEXT));
+        p->box_h = 0;
+    }
+}
 
 static bool paint_item(void *ctx, const rw_item_t *it)
 {
@@ -424,21 +510,59 @@ static bool paint_item(void *ctx, const rw_item_t *it)
     if (y + it->h < p->a.y) {
         return true;
     }
+    unsigned mark = it->kind == RW_CHAR ? RS_MARK(it->sty) : 0;
+    bool color = ui_theme_is_color();
+    if (p->box_h && (mark != 2 || color || y != p->box_y)) {
+        box_end(p, p->box_x);
+    }
     switch (it->kind) {
     case RW_CHAR: {
         bool hl = it->raw >= p->rt->hl_start && it->raw < p->rt->hl_end;
         bool pressed = it->link && it->link == p->rt->press;
         ui_color_t fg = it->link ? ui_role(UI_ROLE_ACCENT) : ui_role(UI_ROLE_TEXT);
+        if ((it->sty & RS_RED) && !it->link && color) {
+            fg = UI_RED;
+        }
+        if (mark && color && !(hl || pressed)) {
+            static const ui_color_t bg[4] = {0, UI_YELLOW, UI_GREEN, UI_CYAN};
+            ui_fb_fill_rect(x, y, it->w, it->h, bg[mark]);
+            fg = it->link ? fg : UI_BLACK;
+        }
         if (hl || pressed) {
             ui_fb_fill_rect(x, y, it->w, it->h, ui_role(UI_ROLE_SELECT_BG));
             fg = ui_role(UI_ROLE_SELECT_TEXT);
         }
         int ty = y + (it->h - it->font->line_height) / 2;
+        if (it->sty & RS_SMALL) {
+            ty = y; /* raised */
+        }
         if (it->c != ' ') {
             ui_glyph_draw(it->font, ui_font_glyph(it->font, it->c), x, ty, fg);
         }
         if (it->link) {
             ui_fb_hline(x, ty + it->font->ascent + 1, it->w, fg);
+        }
+        if (mark && !color) { /* mono: underline, box, dotted underline */
+            ui_color_t ink = ui_role(UI_ROLE_TEXT);
+            int uy = y + it->h - 1;
+            if (mark == 1) {
+                ui_fb_hline(x, uy, it->w, ink);
+            } else if (mark == 3) {
+                for (int i = 0; i < it->w; i++) {
+                    if (((x + i) & 1) == 0) {
+                        ui_fb_set_pixel(x + i, uy, ink);
+                    }
+                }
+            } else {
+                if (!p->box_h) {
+                    ui_fb_vline(x, y, it->h, ink);
+                }
+                ui_fb_hline(x, y, it->w, ink);
+                ui_fb_hline(x, uy, it->w, ink);
+                p->box_x = x + it->w - 1;
+                p->box_y = y;
+                p->box_h = it->h;
+            }
         }
         break;
     }
@@ -470,8 +594,9 @@ void ui_rich_paint(ui_widget_t *w)
     ui_rect_t c = ui_rect_intersect(old, a);
     if (c.w > 0 && c.h > 0) {
         ui_fb_set_clip(&c);
-        paint_t p = {rt, a};
+        paint_t p = {rt, a, 0, 0, 0};
         rich_walk(rt, a.w, paint_item, &p);
+        box_end(&p, p.box_x);
         ui_fb_set_clip(&old);
     }
 }
@@ -523,7 +648,7 @@ int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap)
         while (e < rt->len && rt->text[e] != '\n') {
             e++;
         }
-        inl_t s = {rt->text, pos, e, false, 0, 0, 0, &link_no};
+        inl_t s = {rt->text, pos, e, false, 0, 0, 0, &link_no, 0, 0, {0}};
         uint32_t c;
         uint16_t raw;
         int clen;

@@ -152,4 +152,7 @@ const pda_api_table_t pda_api_table = {
     pda_app_language,
     pda_tr,
     pda_ctl_set_words,
+    pda_file_append,
+    pda_file_write_at,
+    pda_file_rename,
 };

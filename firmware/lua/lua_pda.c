@@ -2976,6 +2976,49 @@ static int l_write(lua_State *L)
     return 1;
 }
 
+/* pda.append(name, data) -> true, or nil + message (revision 36) */
+static int l_append(lua_State *L)
+{
+    size_t len;
+    const char *name = luaL_checkstring(L, 1);
+    const char *data = luaL_checklstring(L, 2, &len);
+    luaL_argcheck(L, len <= 1024 * 1024, 2, "larger than 1 MB");
+    int rc = pda_file_append(name, data, (int)len);
+    if (rc < 0) {
+        return fail_code(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+/* pda.write_at(name, offset, data) -> true, or nil + message (revision 36) */
+static int l_write_at(lua_State *L)
+{
+    size_t len;
+    const char *name = luaL_checkstring(L, 1);
+    lua_Integer off = luaL_checkinteger(L, 2);
+    luaL_argcheck(L, off >= 0 && off <= 0x7FFFFFFF, 2, "offset out of range");
+    const char *data = luaL_checklstring(L, 3, &len);
+    luaL_argcheck(L, len <= 1024 * 1024, 3, "larger than 1 MB");
+    int rc = pda_file_write_at(name, (uint32_t)off, data, (int)len);
+    if (rc < 0) {
+        return fail_code(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+/* pda.rename(from, to) -> true, or nil + message (revision 36) */
+static int l_rename(lua_State *L)
+{
+    int rc = pda_file_rename(luaL_checkstring(L, 1), luaL_checkstring(L, 2));
+    if (rc < 0) {
+        return fail_code(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 static int l_remove_file(lua_State *L)
 {
     int rc = pda_file_remove(luaL_checkstring(L, 1));
@@ -3362,6 +3405,9 @@ int luaopen_pda(lua_State *L)
         {"date", l_date},
         {"read", l_read},
         {"write", l_write},
+        {"append", l_append},
+        {"write_at", l_write_at},
+        {"rename", l_rename},
         {"delete", l_remove_file},
         {"files", l_files},
         {"log", l_log},

@@ -2968,3 +2968,22 @@ was built are `docs/words.md`.
   word a word's beginning, it is typed (`ui_stroke_recognize_alts`).
 - Existing screenshots changed where tests type part of a word (suggestions now show):
   accents, keyboard, writing, writealpha, and the Settings and Language pages (Words...).
+
+## 2026-12-10: Text-view markup and big files (pda.h revisions 35 and 36)
+
+Approved by the user for the Bible card app (`../Almanac-Apps/docs/bible.md`).
+
+- **Revision 35, markup only (no new functions):** `: `, `:: `, `::: ` lines indented one
+  to three steps of 12 pixels with their wrapped lines hanging a step further (poetry);
+  a line ending in a lone `\` breaks the line inside its block; spans `{x|...}` closed by
+  `}` or the line's end, up to four nested: `r` the emphasis colour (red on colour
+  screens, plain in mono: it is meaning that a mono screen can lose), `s` small raised
+  text (verse numbers), `1`-`3` marks (yellow, green, cyan behind the text; in mono an
+  underline, a box and a dotted underline). Other letters make spans that change
+  nothing, so later revisions can add some. Older systems show the marks as typed:
+  apps check the revision.
+- **Revision 36:** `pda_file_append`, `pda_file_write_at` (no gaps: offset at most the
+  size) and `pda_file_rename` (replaces the target). Unlike `pda_file_write` they are not
+  power-safe; the pattern is a working name renamed into place when complete. Lua
+  `pda.append`, `pda.write_at`, `pda.rename`. Example and test: `sdk/examples/verses.pda`,
+  `tests/ui/richmarks.txt`; the file calls in `tests/unit/test_lua.c`.

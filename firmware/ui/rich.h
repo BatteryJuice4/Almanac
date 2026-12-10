@@ -8,9 +8,17 @@
  *   - item, * item     a bullet              1. item       a number, the rest hangs
  *   > quote            indented, a bar       ---           a rule across
  *   (a blank line)     a small gap between paragraphs
+ *   : line             indented one step; wrapped lines hang one step further (poetry)
+ *   :: line, ::: line  two and three steps                       (revision 35)
  * Lines indented under a list item carry it on; "> " lines next to each other make one
- * quote.
+ * quote. A line ending in a lone \ breaks the line there instead of joining the next
+ * (revision 35); the block goes on at its first line's indent.
  * Inside a line: **bold**, [link text](target), and \ before a character shows it as is.
+ * Spans (revision 35), closed by "}" and ending with the line: {r|text} in the emphasis
+ * colour (red on colour screens, plain in mono), {s|text} small and raised (verse
+ * numbers), {1|text} {2|text} {3|text} marks (yellow, green and cyan behind the text on
+ * colour screens; an underline, a box and a dotted underline in mono). Up to four nest;
+ * a letter not listed makes a span that changes nothing.
  *
  * Everything here walks the text one displayed character at a time (rich_walk), so
  * drawing, hitting a link and finding text all agree on where each character is.

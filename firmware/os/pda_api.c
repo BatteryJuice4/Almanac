@@ -2798,6 +2798,73 @@ int pda_file_write(const char *name, const void *data, int len)
     return map_fs(fs_write_file(p, data, len));
 }
 
+/* Revision 36: big files written in parts. */
+int pda_file_append(const char *name, const void *data, int len)
+{
+    char p[HAL_FS_PATH_MAX];
+    if (!file_path(name, p, sizeof(p)) || len < 0 || (len > 0 && !data)) {
+        return PDA_E_INVAL;
+    }
+    fs_mkdirs(s_dir);
+    int fd = hal_fs_open(p, HAL_FS_WRITE | HAL_FS_APPEND);
+    if (fd < 0) {
+        return map_fs(fd);
+    }
+    int n = len ? hal_fs_write(fd, data, len) : 0;
+    int rc = hal_fs_close(fd);
+    if (n >= 0 && n != len) {
+        n = HAL_FS_EIO; /* the card is full */
+    }
+    return map_fs(n < 0 ? n : rc < 0 ? rc : 0);
+}
+
+int pda_file_write_at(const char *name, uint32_t offset, const void *data, int len)
+{
+    char p[HAL_FS_PATH_MAX];
+    if (!file_path(name, p, sizeof(p)) || len < 0 || (len > 0 && !data)) {
+        return PDA_E_INVAL;
+    }
+    hal_fs_entry_t e;
+    int rc = hal_fs_stat(p, &e);
+    if (rc < 0 || e.is_dir) {
+        return rc < 0 ? map_fs(rc) : PDA_E_NOENT;
+    }
+    if (offset > e.size) {
+        return PDA_E_INVAL; /* no gaps */
+    }
+    int fd = hal_fs_open(p, HAL_FS_WRITE | HAL_FS_UPDATE);
+    if (fd < 0) {
+        return map_fs(fd);
+    }
+    int32_t at = hal_fs_seek(fd, offset);
+    int n = at;
+    if (at >= 0) {
+        n = (uint32_t)at != offset ? HAL_FS_EIO : len ? hal_fs_write(fd, data, len) : 0;
+    }
+    rc = hal_fs_close(fd);
+    if (n >= 0 && n != len) {
+        n = HAL_FS_EIO;
+    }
+    return map_fs(n < 0 ? n : rc < 0 ? rc : 0);
+}
+
+int pda_file_rename(const char *from, const char *to)
+{
+    char a[HAL_FS_PATH_MAX], b[HAL_FS_PATH_MAX];
+    if (!file_path(from, a, sizeof(a)) || !file_path(to, b, sizeof(b))) {
+        return PDA_E_INVAL;
+    }
+    hal_fs_entry_t e;
+    int rc = hal_fs_stat(a, &e);
+    if (rc < 0 || e.is_dir) {
+        return rc < 0 ? map_fs(rc) : PDA_E_NOENT;
+    }
+    if (strcmp(a, b) == 0) {
+        return PDA_OK;
+    }
+    return map_fs(hal_fs_rename(a, b));
+}
+
 int pda_file_remove(const char *name)
 {
     char p[HAL_FS_PATH_MAX];

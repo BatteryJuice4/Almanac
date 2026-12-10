@@ -1,0 +1,28 @@
+# themes: both
+# Text-view markup of pda.h revision 35 through the Verses SDK example
+# (sdk/examples/verses.pda): indented poetry lines whose wrapped lines hang, small raised
+# verse numbers as links, line breaks, the emphasis colour, and the three marks, in turn
+# on one verse each.
+settime 2026-12-10T09:00
+copydir sdk/examples/verses.pda /sd/PDA/apps/verses.pda
+usb connect
+usb eject
+wait 100
+app verses
+wait 100
+check richmarks_page_$THEME
+tap 14 48                       # verse 1: mark 1
+wait 50
+tap 28 84                       # verse 2: mark 1, then mark 2
+wait 50
+tap 28 84
+wait 50
+tap 17 131                      # verse 3: marks 1, 2, then 3
+wait 50
+tap 17 131
+wait 50
+tap 17 131
+wait 50
+check richmarks_marked_$THEME
+stroke 120 200 120 150 120 100 120 60  # drag up: Matthew's red words and line breaks
+check richmarks_red_$THEME

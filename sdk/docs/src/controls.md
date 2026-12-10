@@ -594,6 +594,31 @@ light Markdown and it wraps, scrolls and shows links. The **Help Pages** example
   `pda.find(id, text, dir)` finds without it. Both highlight the match and scroll it into
   view.
 
+### Poetry, verse numbers, colour and marks (revision 35)
+
+<div class="shots">
+<figure><img class="shot" src="img/tv-marks.png" alt="Psalm 23 in indented lines with small raised verse numbers, the verses underlined, boxed and dotted"><figcaption>Indents, raised numbers and marks in mono</figcaption></figure>
+<figure><img class="shot" src="img/tv-marks-color.png" alt="The same verses on yellow, green and cyan"><figcaption>The marks in colour</figcaption></figure>
+</div>
+
+Revision 35 adds markup for texts such as poetry and scripture; the **Verses** example
+(`sdk/examples/verses.pda`) uses all of it:
+
+```lua
+{{#include ../../examples/verses.pda/main.lua:page}}
+```
+
+- A line starting `: `, `:: ` or `::: ` is indented one, two or three steps, and its
+  wrapped lines hang one step further, as poetry is set.
+- A line ending in a lone `\` breaks there: the next line starts a new line in the same
+  paragraph instead of joining it.
+- Spans run to their `}` (or the end of the line): `{r|words}` in the emphasis colour
+  (red on colour screens, plain in mono), `{s|12}` small and raised, for verse numbers
+  (`[{s|12}](v12)` makes one a link), and `{1|...}`, `{2|...}`, `{3|...}` marks: yellow,
+  green and cyan behind the text in colour; an underline, a box and a dotted underline
+  in mono. In plain text write `\{` and `\}`.
+- Check `pda.API_REVISION >= 35`: older systems show the marks as they are typed.
+
 ## More styles and a number dialog (revision 13)
 
 <div class="shots">

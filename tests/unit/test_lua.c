@@ -392,6 +392,24 @@ static int tests(void)
     CHECK(!fs_exists("/flash/x"));
     CHECK(!fs_exists("/sd/PDA/appdata/x"));
 
+    /* Revision 36: big files written in parts. */
+    CHECK(run("assert(pda.append('big.part', 'abc'))\n"
+              "assert(pda.append('big.part', 'def'))\n"
+              "assert(pda.read('big.part') == 'abcdef')\n"
+              "assert(pda.write_at('big.part', 1, 'XY'))\n"
+              "assert(pda.write_at('big.part', 5, 'ZZZ'))\n" /* runs past the end */
+              "assert(pda.read('big.part') == 'aXYdeZZZ')\n"
+              "assert(pda.write_at('big.part', 9, 'x') == nil)\n" /* a gap */
+              "assert(pda.write_at('none.part', 0, 'x') == nil)\n"
+              "assert(pda.write('big.bin', 'old'))\n"
+              "assert(pda.rename('big.part', 'big.bin'))\n" /* replaces it */
+              "assert(pda.read('big.bin') == 'aXYdeZZZ' and pda.read('big.part') == nil)\n"
+              "assert(pda.rename('none', 'x') == nil and pda.rename('big.bin', '../x') == nil)\n"
+              "assert(pda.append('../x', 'y') == nil)\n"
+              "assert(pda.delete('big.bin'))\n"
+              "return {}"));
+    lua_rt_stop();
+
     /* Finalizers run with hooks off (no watchdog), so the sandbox refuses them. */
     CHECK(run("assert(not pcall(setmetatable, {}, {__gc = function() while true do end end}))\n"
               "local mt = {} ; local t = setmetatable({}, mt) ; mt.__gc = print\n"
