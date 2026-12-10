@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "os/lang.h"
 #include "ui/accent.h"
 #include "ui/draw.h"
 #include "ui/kbd.h"
@@ -44,9 +45,69 @@ enum {
     PEN_CORNER_123,
     PEN_WRITE,
     PEN_NOTES,
-    PEN_REC
+    PEN_REC,
+    PEN_ALPHA
 };
 static int s_pen = PEN_NONE;
+
+/* The alphabets the writing area offers: the user's languages' (Settings > Language), the
+ * first language's first, and Latin always. With more than one, a box at the top of the
+ * letters half shows the one in use; a tap changes it. */
+static ui_alphabet_t s_alphas[3];
+static int s_nalpha;
+static const char *const k_alpha_label[] = {"abc", "\xce\xb1\xce\xb2\xce\xb3",
+                                            "\xd0\xb0\xd0\xb1\xd0\xb2"};
+
+/* Reads the user's languages; a changed list starts on the first one's alphabet. */
+static void update_alphabets(void)
+{
+    char tags[LANG_MAX][LANG_TAG_MAX + 1];
+    int n = lang_user(tags);
+    ui_alphabet_t a[3];
+    int na = 0;
+    for (int i = 0; i <= n; i++) {
+        ui_alphabet_t x = i < n ? (ui_alphabet_t)lang_script(tags[i]) : UI_ALPHA_LATIN;
+        bool have = false;
+        for (int j = 0; j < na; j++) {
+            have = have || a[j] == x;
+        }
+        if (!have) {
+            a[na++] = x;
+        }
+    }
+    bool same = na == s_nalpha;
+    for (int j = 0; same && j < na; j++) {
+        same = a[j] == s_alphas[j];
+    }
+    if (!same) {
+        for (int j = 0; j < na; j++) {
+            s_alphas[j] = a[j];
+        }
+        s_nalpha = na;
+        ui_stroke_set_alphabet(a[0]);
+    }
+}
+
+static ui_rect_t alpha_rect(void)
+{
+    if (s_nalpha < 2) {
+        return ui_rect(0, 0, 0, 0);
+    }
+    ui_rect_t wa = ui_silk_write_rect();
+    int w = ui_text_width(&ui_font_small, k_alpha_label[UI_ALPHA_CYRILLIC]) + 8;
+    return ui_rect(ui_silk_divider_x() - 6 - w, wa.y + 2, w, 13);
+}
+
+static void draw_alpha(void)
+{
+    ui_rect_t r = alpha_rect();
+    if (r.w == 0) {
+        return;
+    }
+    ui_color_t ink = ui_role(UI_ROLE_SILK_INK);
+    ui_draw_round_rect(r, 2, ink);
+    ui_draw_text_centered(&ui_font_small, r, k_alpha_label[ui_stroke_alphabet()], ink);
+}
 
 #define CORNER_W 34
 #define CORNER_H 18
@@ -61,12 +122,12 @@ static uint8_t s_shift; /* 0, 1 = next letter capital, 2 = caps lock */
 static bool s_command;  /* the command stroke was written: the next letter is a command */
 /* The letter last written here, which an accent stroke changes (0: none, or something
  * else came in between). */
-static uint32_t s_letter;  /* as it is now: 'e', then 'é'... */
-static uint32_t s_base;    /* as written: 'e' or 'E' */
-static int s_form;         /* the accent stroke's step through its forms: -1 = the letter */
-static int s_own_chars;    /* characters posted here not yet seen (ui_silk_saw_char) */
+static uint32_t s_letter; /* as it is now: 'e', then 'é'... */
+static uint32_t s_base;   /* as written: 'e' or 'E' */
+static int s_form;        /* the accent stroke's step through its forms: -1 = the letter */
+static int s_own_chars;   /* characters posted here not yet seen (ui_silk_saw_char) */
 static void draw_notes(void);
-static int s_notes;     /* notifications in the list (os/notify.h) */
+static int s_notes; /* notifications in the list (os/notify.h) */
 static bool s_notes_fresh;
 static void (*s_notes_open)(void);
 static void (*s_rec_stop)(void); /* a macro is being recorded: its mark's tap stops it */
@@ -204,6 +265,8 @@ void ui_silk_draw(void)
         return;
     }
     ui_draw_round_rect(wa, 4, ink);
+    update_alphabets();
+    draw_alpha();
     int dx = ui_silk_divider_x();
     ui_draw_dotted_vline(dx, wa.y + 8, wa.h - 16, ink);
     ui_draw_arrow_down(dx - 3, wa.y + 1, 7, ink);
@@ -418,9 +481,8 @@ static void write_end(int x, int y)
 {
     (void)x;
     bool help = y < ui_silk_y() - HELP_RISE;
-    int r = (help || s_ink_n == 0)
-                ? UI_STROKE_NONE
-                : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);
+    int r = (help || s_ink_n == 0) ? UI_STROKE_NONE
+                                   : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);
     s_ink_n = 0;
     int ch = UI_STROKE_NONE;
     bool replace = false; /* an accent: the letter before is taken back first */
@@ -445,8 +507,8 @@ static void write_end(int x, int y)
         s_shift = (uint8_t)((s_shift + 1) % 3);
     } else if (r != UI_STROKE_NONE) {
         ch = r;
-        if (ch >= 'a' && ch <= 'z' && s_shift) {
-            ch -= 'a' - 'A';
+        if (s_shift && utf8_is_letter((uint32_t)ch) && utf8_upper((uint32_t)ch) != (uint32_t)ch) {
+            ch = (int)utf8_upper((uint32_t)ch);
             if (s_shift == 1) {
                 s_shift = 0;
             }
@@ -479,7 +541,10 @@ void ui_silk_pen(const evt_t *e)
         ui_rect_t kb = ui_silk_kbd_rect();
         ui_rect_t nr = notes_rect();
         ui_rect_t rr = ui_silk_rec_rect();
-        if (s_rec_stop && ui_kbd_mode() == UI_KBD_OFF && ui_rect_contains(&rr, x, y)) {
+        ui_rect_t ar = alpha_rect();
+        if (ui_kbd_mode() == UI_KBD_OFF && ar.w && ui_rect_contains(&ar, x, y)) {
+            s_pen = PEN_ALPHA;
+        } else if (s_rec_stop && ui_kbd_mode() == UI_KBD_OFF && ui_rect_contains(&rr, x, y)) {
             s_pen = PEN_REC;
         } else if (ui_kbd_mode() != UI_KBD_OFF && ui_rect_contains(&kb, x, y)) {
             s_pen = PEN_KBD;
@@ -534,12 +599,32 @@ void ui_silk_pen(const evt_t *e)
             }
         }
         break;
+    case PEN_ALPHA:
+        if (e->type == EVT_PEN_UP) {
+            ui_rect_t r = alpha_rect();
+            if (s_nalpha > 1 && ui_rect_contains(&r, x, y)) {
+                int i = 0;
+                while (i < s_nalpha && s_alphas[i] != ui_stroke_alphabet()) {
+                    i++;
+                }
+                ui_stroke_set_alphabet(s_alphas[(i + 1) % s_nalpha]);
+                s_letter = 0; /* an accent stroke next would change a letter of the old one */
+                ui_silk_draw();
+            }
+        }
+        break;
     case PEN_CORNER_ABC:
     case PEN_CORNER_123:
         if (e->type == EVT_PEN_UP) {
             ui_rect_t r = corner_rect(s_pen == PEN_CORNER_123);
             if (ui_rect_contains(&r, x, y)) {
-                ui_kbd_set_mode(s_pen == PEN_CORNER_123 ? UI_KBD_NUM : UI_KBD_ALPHA);
+                /* letters: the page of the alphabet being written, if there is a choice */
+                ui_alphabet_t a = ui_stroke_alphabet();
+                ui_kbd_mode_t m = s_nalpha < 2             ? UI_KBD_ALPHA
+                                  : a == UI_ALPHA_GREEK    ? UI_KBD_GREEK
+                                  : a == UI_ALPHA_CYRILLIC ? UI_KBD_CYR
+                                                           : UI_KBD_LATIN;
+                ui_kbd_set_mode(s_pen == PEN_CORNER_123 ? UI_KBD_NUM : m);
             }
         }
         break;

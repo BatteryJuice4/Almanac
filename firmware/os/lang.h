@@ -34,6 +34,11 @@ extern const int lang_known_count;
 /* A known language by tag (any letter case), or NULL. */
 const lang_info_t *lang_info(const char *tag);
 
+/* The alphabet a language is written in: a script subtag decides ("sr-Latn"), else the
+ * language ("el" Greek; "be", "bg", "mk", "ru", "sr", "uk" Cyrillic; the rest Latin). */
+typedef enum { LANG_SCRIPT_LATIN, LANG_SCRIPT_GREEK, LANG_SCRIPT_CYRILLIC } lang_script_t;
+lang_script_t lang_script(const char *tag);
+
 /* Whether tag is a well-formed BCP 47 tag of the kinds used here: a 2-3 letter language,
  * then optionally a 4-letter script, a 2-letter or 3-digit region, and variants of 5-8
  * letters or digits (or 4 starting with a digit), joined by '-' (or '_'). At most LANG_TAG_MAX

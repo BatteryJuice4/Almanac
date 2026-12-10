@@ -108,6 +108,46 @@ const lang_info_t *lang_info(const char *tag)
     return NULL;
 }
 
+lang_script_t lang_script(const char *tag)
+{
+    if (!tag) {
+        return LANG_SCRIPT_LATIN;
+    }
+    const char *p = tag;
+    while (*p && *p != '-' && *p != '_') {
+        p++;
+    }
+    int n = (int)(p - tag);
+    /* a script subtag: four letters after the language */
+    if (*p && strlen(p + 1) >= 4 && (p[5] == '\0' || p[5] == '-' || p[5] == '_')) {
+        char sc[5];
+        for (int i = 0; i < 4; i++) {
+            sc[i] = (char)tolower((unsigned char)p[1 + i]);
+        }
+        sc[4] = '\0';
+        if (!strcmp(sc, "grek")) {
+            return LANG_SCRIPT_GREEK;
+        }
+        if (!strcmp(sc, "cyrl")) {
+            return LANG_SCRIPT_CYRILLIC;
+        }
+        if (!strcmp(sc, "latn")) {
+            return LANG_SCRIPT_LATIN;
+        }
+    }
+    static const char cyr[][3] = {"be", "bg", "mk", "ru", "sr", "uk"};
+    if (n == 2 && tolower((unsigned char)tag[0]) == 'e' && tolower((unsigned char)tag[1]) == 'l') {
+        return LANG_SCRIPT_GREEK;
+    }
+    for (unsigned i = 0; n == 2 && i < sizeof(cyr) / sizeof(cyr[0]); i++) {
+        if (tolower((unsigned char)tag[0]) == cyr[i][0] &&
+            tolower((unsigned char)tag[1]) == cyr[i][1]) {
+            return LANG_SCRIPT_CYRILLIC;
+        }
+    }
+    return LANG_SCRIPT_LATIN;
+}
+
 static bool all(const char *s, int n, int (*is)(int))
 {
     for (int i = 0; i < n; i++) {

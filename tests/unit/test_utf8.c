@@ -199,6 +199,12 @@ static void test_accents(void)
     CHECK_EQ(ui_accent_add('y', UI_ACC_DIAERESIS), 0xFF);
     CHECK_EQ(ui_accent_add('Y', UI_ACC_DIAERESIS), 0x178);
     CHECK_EQ(ui_accent_add('x', UI_ACC_ACUTE), 0);
+    CHECK_EQ(ui_accent_add(0x3B5, UI_ACC_ACUTE), 0x3AD);     /* ε: έ (tonos) */
+    CHECK_EQ(ui_accent_add(0x3A9, UI_ACC_ACUTE), 0x38F);     /* Ω: Ώ */
+    CHECK_EQ(ui_accent_add(0x3C5, UI_ACC_DIAERESIS), 0x3CB); /* υ: ϋ */
+    CHECK_EQ(ui_accent_add(0x415, UI_ACC_DIAERESIS), 0x401); /* Е: Ё */
+    CHECK_EQ(ui_accent_add(0x456, UI_ACC_DIAERESIS), 0x457); /* і: ї */
+    CHECK_EQ(ui_accent_add(0x433, UI_ACC_ACUTE), 0x453);     /* г: ѓ */
     CHECK_EQ(ui_accent_add('e', (ui_accent_t)99), 0);
     uint16_t f[16];
     int n = ui_accent_forms('e', f, 16);

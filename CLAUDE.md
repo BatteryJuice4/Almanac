@@ -721,7 +721,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    pages done in the simulator 2026-12-10** (from the "àé" page; holding a letter for
    tonos forms and the other Cyrillic languages' letters; `tests/ui/alphakbd.txt`), and
    the Apps repo's map and dictionary files moved to UTF-8 (version 2 of each, version 1
-   still read). Next: the Bible card app.
+   still read). **Greek and Cyrillic handwriting done in the simulator 2026-12-10:** a
+   letter set per alphabet in `ui/stroke.c`, offered by the user's languages with a switch
+   in the writing area, accent strokes on them (`tests/ui/writealpha.txt`; 4.8 KB flash).
+   Next: the Bible card app.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

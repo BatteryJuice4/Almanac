@@ -12,6 +12,12 @@
  * forms (ë ē ę ... and back to e). The help chart
  * draws each shape with ui_stroke_render().
  *
+ * Letters come from one alphabet at a time (ui_stroke_set_alphabet): Latin, or Greek or
+ * Cyrillic for users whose languages need them (the writing area switches). The Greek and
+ * Cyrillic shapes are our own too, each like its handwritten lowercase letter; Cyrillic
+ * letters that look like Latin ones (а е о р с у х ѕ ј) share their shapes. The straight
+ * line down is i, ι or і; the gestures and digits are the same for every alphabet.
+ *
  * Recognition resamples the stroke to 32 points, scales it uniformly (so a line stays
  * a line) and picks the template with the smallest mean point distance; direction
  * counts, so a stroke drawn backwards is not the same letter. Templates are short path
@@ -38,20 +44,27 @@ typedef struct {
 #define UI_STROKE_CIRCUMFLEX 0x104 /* up and down, a caret: ê */
 #define UI_STROKE_ACCENT     0x105 /* a line up and to the left: the letter's next form */
 
+typedef enum { UI_ALPHA_LATIN, UI_ALPHA_GREEK, UI_ALPHA_CYRILLIC } ui_alphabet_t;
+
+/* The alphabet letters are read in (Latin at start). */
+void ui_stroke_set_alphabet(ui_alphabet_t a);
+ui_alphabet_t ui_stroke_alphabet(void);
+
 /*
  * Recognizes one stroke (screen points in drawing order). `numbers` = written in the
- * numbers half. Returns a character ('a'..'z', '0'..'9', ' ', '\b', '\n', '.'),
+ * numbers half. Returns a character (a letter of the alphabet, '0'..'9', ' ', '\b', '\n', '.'),
  * UI_STROKE_SHIFT or UI_STROKE_NONE. `score` (may be NULL) gets the match distance
  * x1000 (0 = perfect).
  */
 int ui_stroke_recognize(const ui_pt_t *pts, int n, bool numbers, int *score);
 
-/* The shapes, in chart order. Returns how many; `ch` / `numbers` of entry i. */
+/* The shapes of the alphabet in use, in chart order. Returns how many; `ch` / `numbers` of
+ * entry i. */
 int ui_stroke_count(void);
 void ui_stroke_entry(int i, int *ch, bool *numbers);
 
 /*
- * Points of the shape for `ch` fitted into `r` (aspect kept, centred), as a writer
+ * Points of the shape for `ch` (any alphabet's) fitted into `r` (aspect kept, centred), as a writer
  * would draw it. Returns the point count (0 if there is no shape for it).
  */
 int ui_stroke_render(int ch, bool numbers, ui_rect_t r, ui_pt_t *out, int cap);

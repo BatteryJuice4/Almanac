@@ -2924,3 +2924,19 @@ for the alphabets the fonts draw.
   holding `,` or `"` still gives them). The Cyrillic page has twelve keys a row. The
   other Cyrillic languages' letters come from holding the nearest Russian letter. "abc"
   opens the letters page used last. Details: `docs/unicode.md` "Typing".
+
+## 2026-12-10 — Greek and Cyrillic handwriting strokes
+
+The user asked for strokes for the languages Settings can choose, unless they cost too
+much memory. They cost about 4.8 KB of flash and 8 bytes of SRAM (templates are path
+strings in flash), so all of them were made.
+
+- One alphabet at a time: Latin, Greek or Cyrillic (`ui_stroke_set_alphabet`). The
+  writing area offers the alphabets of the user's languages, the first language's first,
+  with Latin always; a box at the top of the letters half switches. One set at a time
+  keeps look-alike letters (Latin p, Cyrillic р, Greek ρ) from competing.
+- Our own shapes, each like the handwritten lowercase letter, not taken from any other
+  device's stroke set (§9). Cyrillic look-alikes of Latin letters share their strokes.
+  Letters with marks come from the accent strokes and the "more" stroke, as in Latin.
+- The accent table (`ui/accent.c`) takes UTF-8 base letters now, so the AltGr dead keys
+  also give ά, ё, ї.

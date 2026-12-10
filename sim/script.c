@@ -54,6 +54,7 @@
 #include "ui/color.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
+#include "os/cfg.h"
 #include "ui/silk.h"
 #include "ui/stroke.h"
 
@@ -325,12 +326,17 @@ static void post_points(const ui_pt_t *p, int n)
 
 static script_result_t write_next(void)
 {
-    char c = s_write[s_write_pos];
-    if (!c) {
+    if (!s_write[s_write_pos]) {
         s_write_pos = -1;
         return SCRIPT_CONTINUE;
     }
-    if (c >= 'A' && c <= 'Z' && !s_write_shifted) {
+    /* one character, UTF-8: Greek and Cyrillic letters are written in their alphabet (the
+     * writing area's switch must be set to it) */
+    int len = 0;
+    uint32_t c = utf8_decode(s_write + s_write_pos, -1, &len);
+    len = len > 0 ? len : 1;
+    bool capital = utf8_is_letter(c) && utf8_lower(c) != c;
+    if (capital && !s_write_shifted) {
         /* Shift: a line up. Positions scale with the writing area (ui/silk.h); on the
          * 2.7" panel these are (60,385) (60,340) (61,295). */
         ui_rect_t wa = ui_silk_write_rect();
@@ -343,9 +349,9 @@ static script_result_t write_next(void)
         return SCRIPT_POSTED;
     }
     s_write_shifted = false;
-    s_write_pos++;
+    s_write_pos += len;
     bool numbers = c >= '0' && c <= '9';
-    int ch = (c >= 'A' && c <= 'Z') ? c - 'A' + 'a' : (unsigned char)c;
+    int ch = capital ? (int)utf8_lower(c) : (int)c;
     /* The glyph's box in its half of the writing area; on the 2.7" panel letters go in
      * (28,292,72,80) and numbers in (162,292,56,80). */
     ui_rect_t wa = ui_silk_write_rect();
@@ -356,7 +362,8 @@ static script_result_t write_next(void)
     ui_pt_t p[128];
     int n = ui_stroke_render(ch, numbers, r, p, 128);
     if (n == 0) {
-        char cs[2] = {c, 0};
+        char cs[5] = {0};
+        utf8_encode(c, cs);
         fail("write: no stroke for '%s'", cs);
         return SCRIPT_CONTINUE;
     }
@@ -1319,6 +1326,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
                      (unsigned)got);
             fail("%s", msg);
         }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "setting") == 0 && argc == 3) {
+        /* A system setting, as Settings would save it; the silkscreen is drawn again (its
+         * writing area follows "lang"). */
+        if (!cfg_set_str(argv[1], argv[2])) {
+            fail("setting %s: not saved", argv[1]);
+        }
+        ui_silk_draw();
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "log") == 0) {

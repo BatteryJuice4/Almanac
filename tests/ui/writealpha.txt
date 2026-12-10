@@ -1,0 +1,41 @@
+# themes: both
+# Writing Greek and Cyrillic (docs/unicode.md "Typing"): with a Greek or Cyrillic
+# language in Settings > Language the writing area shows a switch at the top of its
+# letters half (the alphabet in use; a tap changes it); the letters are read in that
+# alphabet, accent strokes work on them (έ, ї), the stroke help shows its shapes, and the
+# "abc" corner opens its keyboard page.
+key app4                    # Memo Pad
+tap 24 229                  # New
+setting lang el,en          # Greek first: the writing area starts in Greek
+wait 50
+check writealpha_greek_$THEME
+write Καλημε
+stroke 90 300 70 330 50 360 # a line down-left: tonos (έ)
+write ρα\sκοσμε
+tap 125 287                 # the switch: Latin
+wait 20
+write \sok
+check writealpha_written_$THEME
+tap 125 287                 # and back to Greek
+wait 20
+stroke 100 360 100 300 100 200 100 150 # up into the app area: the help chart, in Greek
+check writealpha_help_greek_$THEME
+tap 120 120
+wait 20
+setting lang uk,en          # Ukrainian: Cyrillic
+wait 50
+write \nПривіт\sКиі
+stroke 90 360 70 330 50 300 # up-left: the next form (ї)
+write в
+check writealpha_cyr_$THEME
+stroke 100 360 100 300 100 200 100 150
+check writealpha_help_cyr_$THEME
+tap 120 120
+wait 20
+tap 20 388                  # the "abc" corner: the Cyrillic keyboard page
+check writealpha_kbd_$THEME
+tap 214 380                 # Hide
+tap 18 228                  # Done
+wait 50
+filehas /sd/PDA/memos/0001.md Καλημέρα κοσμε ok
+filehas /sd/PDA/memos/0001.md Привіт Київ

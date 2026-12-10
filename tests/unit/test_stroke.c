@@ -63,7 +63,13 @@ static const char *name(int ch)
         return ch == UI_STROKE_ACUTE ? "acute" : ch == UI_STROKE_GRAVE ? "grave"
                                              : ch == UI_STROKE_CIRCUMFLEX ? "circ" : "accent";
     }
-    snprintf(b, 8, "%c", ch);
+    if (ch < 0x80) {
+        snprintf(b, 8, "%c", ch);
+    } else { /* UTF-8 */
+        b[0] = (char)(0xC0 | (ch >> 6));
+        b[1] = (char)(0x80 | (ch & 0x3F));
+        b[2] = 0;
+    }
     return b;
 }
 
@@ -73,6 +79,9 @@ int main(void)
     const float scales[][2] = {{1, 1}, {0.7f, 1}, {1, 0.75f}, {1.3f, 1}, {0.5f, 0.5f}};
     const float rots[] = {0, -12, 12};
     const float shears[] = {0, 0.2f, -0.15f};
+    static const char *const alpha_name[] = {"Latin", "Greek", "Cyrillic"};
+    for (int al = UI_ALPHA_LATIN; al <= UI_ALPHA_CYRILLIC; al++) {
+    ui_stroke_set_alphabet((ui_alphabet_t)al);
     int total = 0, bad = 0, worst = 0;
     for (int i = 0; i < ui_stroke_count(); i++) {
         int ch;
@@ -116,7 +125,8 @@ int main(void)
             printf("  %-6s %2d/%d wrong (e.g. %s)\n", name(ch), fails, tries, name(got_bad));
         }
     }
-    printf("%d of %d distorted strokes wrong; worst accepted score %d\n", bad, total, worst);
+    printf("%s: %d of %d distorted strokes wrong; worst accepted score %d\n", alpha_name[al], bad,
+           total, worst);
     CHECK(bad * 100 <= total); /* at most 1% wrong under heavy distortion */
 
     /* Undistorted shapes are always right, in their own half only. */
@@ -127,6 +137,15 @@ int main(void)
         int n = write_shape(ch, num, 1, 1, 0, 0, 0, pts);
         CHECK_EQ(ui_stroke_recognize(pts, n, num, NULL), ch);
     }
+    }
+    /* The line down is the alphabet's i. */
+    ui_pt_t line[] = {{60, 300}, {61, 380}};
+    ui_stroke_set_alphabet(UI_ALPHA_GREEK);
+    CHECK_EQ(ui_stroke_recognize(line, 2, false, NULL), 0x3B9);
+    ui_stroke_set_alphabet(UI_ALPHA_CYRILLIC);
+    CHECK_EQ(ui_stroke_recognize(line, 2, false, NULL), 0x456);
+    CHECK_EQ(ui_stroke_count() > 40, true); /* 35 letters, the digits, the gestures */
+    ui_stroke_set_alphabet(UI_ALPHA_LATIN);
     /* Gestures. */
     ui_pt_t tap[] = {{100, 300}, {101, 301}};
     CHECK_EQ(ui_stroke_recognize(tap, 2, false, NULL), '.');

@@ -87,8 +87,8 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
   term font's 3 pixels make Ж Ш Щ Ы Ю only hints of their shape and Љ Њ look like Л Н.
 - Flash: the five fonts grow by about 22 KB. Settings ▸ Language offers Greek,
   Belarusian, Bulgarian, Macedonian, Russian, Serbian (Cyrillic) and Ukrainian, with
-  their plural rules. The keyboard has Greek and Cyrillic pages (below, 2026-12-10); the
-  writing area's strokes stay Latin.
+  their plural rules. The keyboard has Greek and Cyrillic pages, and the writing area
+  Greek and Cyrillic strokes (below, 2026-12-10).
 
 ## Typing
 
@@ -113,6 +113,20 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
   letter's forms and back. Anything typed or tapped in between ends it. (There was no
   punctuation shift to extend: the writing area writes letters, digits, space, return and
   the period; the keyboard has the rest.)
+- **Writing Greek and Cyrillic** (2026-12-10): when Settings ▸ Language lists Greek or a
+  Cyrillic language (`lang_script()`: `el`; `be bg mk ru sr uk`; a `-Latn`/`-Cyrl`/`-Grek`
+  subtag decides), the writing area shows a small box at the top of its letters half with
+  the alphabet in use (abc, αβγ, абв); a tap goes to the next. It starts in the first
+  language's alphabet and Latin is always offered. Each alphabet has its own single-stroke
+  letters, our own shapes like the handwritten lowercase letters (`ui/stroke.c`); Cyrillic
+  letters that look like Latin ones (а е о р с у х ѕ ј) share their strokes, the line down
+  is ι or і. Shift, the gestures and the digits are the same for all. Accent strokes work
+  on them too: the acute is the tonos (έ) and gives ѓ ќ, the grave ѐ ѝ, and "more" steps
+  through ё ї й ў ϊ and the other languages' letters (и: і ї й ѝ, д: ђ џ, ...). The stroke
+  help shows the alphabet in use (eight columns for Cyrillic's 35 letters). Each set is
+  tested like Latin with distorted strokes (`tests/unit/test_stroke.c`, about 0.2 % wrong).
+  Cost: about 4.8 KB of flash, no RAM tables; the "abc" corner opens the matching keyboard
+  page.
 - **Hardware keyboards** (Bluetooth): dead keys with Right Alt (AltGr): `'` acute, `"`
   diaeresis, `` ` `` grave, `~` tilde, `6` circumflex, `^` caron, `0` ring, then the letter
   (AltGr+' then e: é); Space types the accent itself, another key the accent and then

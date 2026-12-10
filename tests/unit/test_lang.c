@@ -105,6 +105,14 @@ static void test_pick(void)
 
 static void test_plural(void)
 {
+    CHECK_EQ(lang_script("el"), LANG_SCRIPT_GREEK); /* alphabets, for the writing area */
+    CHECK_EQ(lang_script("RU"), LANG_SCRIPT_CYRILLIC);
+    CHECK_EQ(lang_script("sr"), LANG_SCRIPT_CYRILLIC);
+    CHECK_EQ(lang_script("sr-Latn"), LANG_SCRIPT_LATIN);
+    CHECK_EQ(lang_script("uk-UA"), LANG_SCRIPT_CYRILLIC);
+    CHECK_EQ(lang_script("de-CH"), LANG_SCRIPT_LATIN);
+    CHECK_EQ(lang_script("eli"), LANG_SCRIPT_LATIN);
+    CHECK_EQ(lang_script(NULL), LANG_SCRIPT_LATIN);
     CHECK_STR(lang_plural("ru", 1), "one"); /* Russian: 1 21 101, 2-4, the rest */
     CHECK_STR(lang_plural("ru", 21), "one");
     CHECK_STR(lang_plural("ru", 11), "many");

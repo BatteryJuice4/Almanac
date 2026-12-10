@@ -9,9 +9,9 @@
 #include "ui/form.h"
 #include "ui/stroke.h"
 #include "ui/theme.h"
+#include "ui/utf8.h"
 
-#define COLS    6
-#define CELL_W  40
+#define COLS    6 /* 8 when the alphabet's letters and the digits are more than 36 */
 #define CELL_H  26
 #define GRID_Y  17
 #define SPEC_Y  (GRID_Y + 6 * CELL_H + 1)
@@ -48,6 +48,15 @@ static const char *special_name(int ch)
     }
 }
 
+/* A letter or digit (a grid cell), not a gesture (UI_STROKE_* share code point values). */
+static bool is_glyph(int ch)
+{
+    if (ch >= UI_STROKE_SHIFT && ch <= UI_STROKE_ACCENT) {
+        return false;
+    }
+    return utf8_is_letter((uint32_t)ch) || (ch >= '0' && ch <= '9');
+}
+
 static void draw_chart(void)
 {
     ui_fb_set_clip(NULL);
@@ -57,17 +66,26 @@ static void draw_chart(void)
     ui_color_t text = ui_role(UI_ROLE_TEXT), line = ui_role(UI_ROLE_FIELD_LINE);
     const char *hint = "Dot = start. Tap to close.";
     ui_text_draw(sf, ui_fb_width() - 2 - ui_text_width(sf, hint), 3, hint, text);
-    int cell = 0, spec = 0;
+    int cell = 0, spec = 0, glyphs = 0;
     for (int i = 0; i < ui_stroke_count(); i++) {
         int ch;
         bool numbers;
         ui_stroke_entry(i, &ch, &numbers);
-        bool glyph = (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9');
-        if (glyph && cell < COLS * 6) {
-            int x = (cell % COLS) * CELL_W, y = GRID_Y + (cell / COLS) * CELL_H;
-            char s[2] = {(char)ch, 0};
+        glyphs += is_glyph(ch);
+    }
+    int cols = glyphs > COLS * 6 ? 8 : COLS, cw = ui_fb_width() / cols;
+    for (int i = 0; i < ui_stroke_count(); i++) {
+        int ch;
+        bool numbers;
+        ui_stroke_entry(i, &ch, &numbers);
+        bool glyph = is_glyph(ch);
+        if (glyph && cell < cols * 6) {
+            int x = (cell % cols) * cw, y = GRID_Y + (cell / cols) * CELL_H;
+            char s[5] = {0};
+            utf8_encode((uint32_t)ch, s);
             ui_text_draw(&ui_font_bold, x + 2, y + 2, s, text);
-            draw_shape(ch, numbers, ui_rect(x + 16, y + 3, 22, 20));
+            /* the shape beside its letter: 22 x 20 in a 40-pixel cell, narrower in 8 */
+            draw_shape(ch, numbers, ui_rect(x + cw * 16 / 40, y + 3, cw * 22 / 40, 20));
             cell++;
         } else if (!glyph && spec < 10) {
             int x = (spec % 5) * SPEC_W, y = SPEC_Y + (spec / 5) * SPEC_H;
