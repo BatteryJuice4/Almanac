@@ -17,6 +17,7 @@
 #define VT_A_BOLD    0x01u
 #define VT_A_UNDER   0x02u
 #define VT_A_REVERSE 0x04u
+#define VT_A_DIM     0x08u /* SGR 2, faint: dotted underline (blue in colour) */
 
 /* Colours: a nibble each for foreground (low) and background (high); 0-7 the ANSI colours
  * (black, red, green, yellow, blue, magenta, cyan, white), VT_C_DEFAULT the theme's. */

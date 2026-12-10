@@ -1,0 +1,48 @@
+# themes: both
+# Terminal's local shell, fish-like help while typing (term_shell.c): an earlier command
+# suggested faint after the cursor and taken with the right arrow, the only command a
+# start can be suggested, Tab listing several commands, completing a command, an option
+# (with what it does) and a path.
+settime 2026-12-10T10:30
+putfile /sd/PDA/memos/Shopping.md Milk
+putfile /sd/PDA/memos/Shed.md Paint
+app terminal
+wait 50
+type cd PDA\n
+type pwd\n
+type ls\n
+type p
+wait 20
+check termfish_suggest_$THEME   # "p" and "wd" faint after it
+tap 195 231                 # right arrow: takes it
+type \n
+wait 20
+term lacks pwd: unknown
+tap 15 231                  # Ctrl-U: clears the line
+type u
+type upt
+wait 20
+check termfish_command_$THEME
+tap 15 231
+type u
+type he
+tap 75 231                  # Tab: head, help, hexdump
+wait 20
+term has hexdump
+type x
+tap 75 231                  # Tab: hexdump
+wait 20
+term has $ hexdump
+tap 15 231
+type u
+type ls -
+tap 75 231                  # Tab: the only option, -l
+type memos/Sh
+tap 75 231                  # Tab: Shed.md and Shopping.md share "Sh"; listed
+wait 20
+check termfish_tab_$THEME
+type o
+tap 75 231
+type \n
+wait 20
+term has Shopping.md

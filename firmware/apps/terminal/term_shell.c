@@ -2,9 +2,16 @@
  * term_shell.c — the Terminal's local command line (term_shell.h).
  *
  * The line being typed is edited in place: ← → move, Backspace and Delete, Ctrl-A / Ctrl-E
- * to the ends, Ctrl-U clears, Ctrl-C abandons it, Tab completes a file name, ↑ ↓ go
- * through the last HIST_MAX commands. A line longer than the screen scrolls sideways
- * within the row (it never wraps), so redrawing it is always "CR, prompt, visible part".
+ * to the ends, Ctrl-U clears, Ctrl-C abandons it, ↑ ↓ go through the last HIST_MAX
+ * commands. A line longer than the screen scrolls sideways within the row (it never
+ * wraps), so redrawing it is always "CR, prompt, visible part".
+ *
+ * Fish-like help while typing (its behaviour followed, none of its code: fish is GPL):
+ * the rest of the newest earlier command starting with what is typed (or of the only
+ * command name it can be) shows faint after the cursor, and → (or Ctrl-F, or End) at the
+ * end of the line takes it; Tab completes a command name, a command's option or a path,
+ * listing them when several match; a known command shows green, an unknown one red and
+ * underlined (so it shows in black and white too), quoted text yellow.
  *
  * Buffers come from the app heap (os_app_alloc), freed when the Terminal closes.
  */
@@ -162,6 +169,34 @@ static bool card_ok(void)
         return true;
     out("No memory card.\n");
     return false;
+}
+
+/* ---- What the shell knows ------------------------------------------------------------- */
+
+typedef struct {
+    const char *name;
+    const char *opts; /* "-l long listing|-a ..." : an option, a space, what it does */
+} cmd_info_t;
+
+static const cmd_info_t k_cmds[] = {
+    {"battery", NULL}, {"cat", NULL},     {"cd", NULL},      {"clear", NULL},
+    {"cp", NULL},      {"date", NULL},    {"dir", NULL},     {"echo", NULL},
+    {"exit", NULL},    {"head", NULL},    {"help", NULL},    {"hexdump", NULL},
+    {"logout", NULL},  {"ls", "-l long listing"},            {"mem", NULL},
+    {"mkdir", NULL},   {"mv", NULL},      {"pwd", NULL},     {"rm", NULL},
+    {"rmdir", NULL},   {"touch", NULL},   {"type", NULL},    {"uptime", NULL},
+    {"ver", NULL},     {"wifi", NULL},
+};
+#define NCMDS ((int)(sizeof(k_cmds) / sizeof(k_cmds[0])))
+
+static const cmd_info_t *cmd_find(const char *w, int n)
+{
+    for (int i = 0; i < NCMDS; i++) {
+        if ((int)strlen(k_cmds[i].name) == n && !strncmp(k_cmds[i].name, w, (size_t)n)) {
+            return &k_cmds[i];
+        }
+    }
+    return NULL;
 }
 
 /* ---- Commands -------------------------------------------------------------------------- */
@@ -587,6 +622,7 @@ static int split(char *s, char **argv)
 }
 
 static void prompt(void);
+static void insert(const char *s, int n);
 
 static void run(char *line)
 {
@@ -637,6 +673,84 @@ static int prompt_text(char *p, int cap)
     return snprintf(p, (size_t)cap, "%s$ ", b);
 }
 
+/* Styles of the line's characters. */
+enum { ST_PLAIN, ST_CMD, ST_BAD, ST_STR };
+/* Not bold: it smears the narrow terminal fonts. Unknown is underlined to show in mono. */
+static const char *const k_sgr[] = {"\033[0m", "\033[0;32m", "\033[0;4;31m", "\033[0;33m"};
+
+/* Marks each character of the line with its style: the first word of a command (at the
+ * start, after | or ;) known or not, quoted text. */
+static void classify(const char *l, int n, uint8_t *st)
+{
+    bool cmd_next = true;
+    int i = 0;
+    while (i < n) {
+        if (l[i] == ' ') {
+            st[i++] = ST_PLAIN;
+            continue;
+        }
+        if (l[i] == '|' || l[i] == ';') {
+            st[i++] = ST_PLAIN;
+            cmd_next = true;
+            continue;
+        }
+        int b = i;
+        bool quoted = false;
+        while (i < n && l[i] != ' ' && l[i] != '|' && l[i] != ';') {
+            if (l[i] == '"' || l[i] == '\'') {
+                char q = l[i++];
+                quoted = true;
+                while (i < n && l[i] != q) {
+                    i++;
+                }
+                if (i < n) {
+                    i++;
+                }
+            } else {
+                i++;
+            }
+        }
+        uint8_t k = ST_PLAIN;
+        if (cmd_next && !quoted) {
+            k = cmd_find(l + b, i - b) ? ST_CMD : ST_BAD;
+        }
+        for (int j = b; j < i; j++) {
+            st[j] = quoted && (l[j] == '"' || l[j] == '\'' || k == ST_PLAIN) ? ST_STR : k;
+        }
+        cmd_next = false;
+    }
+}
+
+/* The faint suggestion after the cursor: the rest of the newest earlier command that
+ * starts with the line, else of the only command name the line can be. Paths are not
+ * read here (that would read the card at every key); Tab completes them. */
+static const char *suggestion(void)
+{
+    if (!S->len || S->pos != S->len) {
+        return "";
+    }
+    for (int h = S->hist_n - 1; h >= 0; h--) {
+        if ((int)strlen(S->hist[h]) > S->len && !strncmp(S->hist[h], S->line, (size_t)S->len)) {
+            return S->hist[h] + S->len;
+        }
+    }
+    if (!strpbrk(S->line, " |;")) {
+        const char *only = NULL;
+        for (int i = 0; i < NCMDS; i++) {
+            if (!strncmp(k_cmds[i].name, S->line, (size_t)S->len)) {
+                if (only) {
+                    return "";
+                }
+                only = k_cmds[i].name;
+            }
+        }
+        if (only) {
+            return only + S->len;
+        }
+    }
+    return "";
+}
+
 static void redraw(void)
 {
     char p[HAL_FS_NAME_MAX + 4];
@@ -650,16 +764,49 @@ static void redraw(void)
     if (S->len - off > w && S->pos - off < w / 2 && off > 0)
         off = S->pos - w / 2 > 0 ? S->pos - w / 2 : 0;
     int vis = S->len - off < w ? S->len - off : w;
+    uint8_t st[LINE_MAX + 1];
+    classify(S->line, S->len, st);
     out_n("\r", 1);
     out_n(p, pl);
-    out_n(S->line + off, vis);
+    int cur = ST_PLAIN;
+    for (int i = off; i < off + vis; i++) {
+        if (st[i] != cur) {
+            cur = st[i];
+            out(k_sgr[cur]);
+        }
+        out_n(S->line + i, 1);
+    }
+    out(k_sgr[ST_PLAIN]);
+    const char *sug = suggestion();
+    int sl = (int)strlen(sug);
+    if (sl > w - vis) {
+        sl = w - vis;
+    }
+    if (sl > 0) {
+        out("\033[2m");
+        out_n(sug, sl);
+        out("\033[22m");
+    }
     out_n("\033[K", 3);
-    int back = off + vis - S->pos;
+    int back = off + vis + (sl > 0 ? sl : 0) - S->pos;
     if (back > 0) {
         char m[16];
         int n = snprintf(m, sizeof(m), "\033[%dD", back);
         out_n(m, n);
     }
+}
+
+/* → at the end of the line (or Ctrl-F, End): takes the suggestion. */
+static bool accept_suggestion(void)
+{
+    const char *sug = suggestion();
+    if (!*sug) {
+        return false;
+    }
+    char rest[LINE_MAX + 1];
+    snprintf(rest, sizeof(rest), "%s", sug);
+    insert(rest, (int)strlen(rest));
+    return true;
 }
 
 static void prompt(void)
@@ -690,52 +837,141 @@ static void insert(const char *s, int n)
     redraw();
 }
 
-/* Tab: completes the last word as a name in its folder. */
+/* Tab: completes the word before the cursor: a command name (the first word of a
+ * command), one of its options (a word starting with '-'), else a name in its folder.
+ * Several: their common start is added; if that adds nothing, they are listed. */
+#define COMP_MAX 120
+
+typedef struct {
+    char name[HAL_FS_NAME_MAX];
+    const char *about; /* an option's description */
+    bool dir;
+} comp_t;
+
+static int comp_cmp(const void *a, const void *b)
+{
+    return strcmp(((const comp_t *)a)->name, ((const comp_t *)b)->name);
+}
+
+static void list_comps(const comp_t *c, int n)
+{
+    out("\r\n");
+    int widest = 0;
+    bool about = false;
+    for (int i = 0; i < n; i++) {
+        int l = (int)strlen(c[i].name) + (c[i].dir ? 1 : 0);
+        widest = l > widest ? l : widest;
+        about |= c[i].about != NULL;
+    }
+    if (about) { /* options: one a line, with what they do */
+        for (int i = 0; i < n; i++) {
+            outf("%-*s  %s\n", widest, c[i].name, c[i].about ? c[i].about : "");
+        }
+        return;
+    }
+    int colw = widest + 2, per = s_cols / colw > 0 ? s_cols / colw : 1;
+    int rows = (n + per - 1) / per;
+    for (int r = 0; r < rows; r++) {
+        for (int k = r; k < n; k += rows) {
+            outf("%s%s%*s", c[k].name, c[k].dir ? "/" : "",
+                 k + rows < n ? colw - (int)strlen(c[k].name) - (c[k].dir ? 1 : 0) : 0, "");
+        }
+        out("\n");
+    }
+}
+
 static void complete(void)
 {
     int start = S->pos;
-    while (start > 0 && S->line[start - 1] != ' ')
+    while (start > 0 && S->line[start - 1] != ' ' && S->line[start - 1] != '|' &&
+           S->line[start - 1] != ';')
         start--;
     char word[LINE_MAX + 1];
     int wl = S->pos - start;
     memcpy(word, S->line + start, (size_t)wl);
     word[wl] = 0;
-    char *slash = strrchr(word, '/');
-    const char *dir = slash ? (slash == word ? "/" : word) : ".";
-    const char *stem = slash ? slash + 1 : word;
-    if (slash && slash != word)
-        *slash = 0;
-    char full[HAL_FS_PATH_MAX];
-    if (!hal_fs_mounted("/sd") || !resolve(dir, full, sizeof(full), NULL))
+    /* the first word of its command? and which command is it? */
+    int b = start;
+    while (b > 0 && S->line[b - 1] == ' ')
+        b--;
+    bool first = b == 0 || S->line[b - 1] == '|' || S->line[b - 1] == ';';
+    int cs = b;
+    while (cs > 0 && S->line[cs - 1] != '|' && S->line[cs - 1] != ';')
+        cs--;
+    while (S->line[cs] == ' ')
+        cs++;
+    int ce = cs;
+    while (ce < S->len && S->line[ce] != ' ')
+        ce++;
+    size_t mark = os_app_heap_mark();
+    comp_t *c = os_app_alloc(sizeof(comp_t) * COMP_MAX);
+    if (!c)
         return;
-    int dh = hal_fs_dir_open(full);
-    if (dh < 0)
-        return;
-    int sl = (int)strlen(stem), found = 0;
-    char best[HAL_FS_NAME_MAX] = "";
-    bool best_dir = false;
-    hal_fs_entry_t e;
-    while (hal_fs_dir_read(dh, &e) == 1) {
-        if (strncmp(e.name, stem, (size_t)sl))
-            continue;
-        if (!found++) {
-            snprintf(best, sizeof(best), "%s", e.name);
-            best_dir = e.is_dir;
-        } else { /* keep the common start */
-            int k = 0;
-            while (best[k] && best[k] == e.name[k])
-                k++;
-            best[k] = 0;
+    int found = 0;
+    const char *stem = word;
+    if (first) {
+        for (int i = 0; i < NCMDS && found < COMP_MAX; i++) {
+            if (!strncmp(k_cmds[i].name, word, (size_t)wl)) {
+                snprintf(c[found].name, sizeof(c[found].name), "%s", k_cmds[i].name);
+                c[found].about = NULL;
+                c[found++].dir = false;
+            }
+        }
+    } else if (word[0] == '-') {
+        const cmd_info_t *ci = cmd_find(S->line + cs, ce - cs);
+        for (const char *o = ci ? ci->opts : NULL; o && *o && found < COMP_MAX;) {
+            const char *sp = strchr(o, ' '), *bar = strchr(o, '|');
+            int ol = sp ? (int)(sp - o) : (int)strlen(o);
+            if (ol >= wl && !strncmp(o, word, (size_t)wl)) {
+                snprintf(c[found].name, sizeof(c[found].name), "%.*s", ol, o);
+                c[found].about = sp ? sp + 1 : NULL;
+                c[found++].dir = false;
+            }
+            o = bar ? bar + 1 : NULL;
+        }
+    } else {
+        char *slash = strrchr(word, '/');
+        const char *dir = slash ? (slash == word ? "/" : word) : ".";
+        stem = slash ? slash + 1 : word;
+        if (slash && slash != word)
+            *slash = 0;
+        char full[HAL_FS_PATH_MAX];
+        int dh;
+        if (hal_fs_mounted("/sd") && resolve(dir, full, sizeof(full), NULL) &&
+            (dh = hal_fs_dir_open(full)) >= 0) {
+            hal_fs_entry_t e;
+            int sl = (int)strlen(stem);
+            while (hal_fs_dir_read(dh, &e) == 1 && found < COMP_MAX) {
+                if (!strncmp(e.name, stem, (size_t)sl)) {
+                    snprintf(c[found].name, sizeof(c[found].name), "%s", e.name);
+                    c[found].about = NULL;
+                    c[found++].dir = e.is_dir;
+                }
+            }
+            hal_fs_dir_close(dh);
         }
     }
-    hal_fs_dir_close(dh);
-    if (!found)
-        return;
-    int add = (int)strlen(best) - sl;
-    if (add > 0)
-        insert(best + sl, add);
-    if (found == 1)
-        insert(best_dir ? "/" : " ", 1);
+    int sl = (int)strlen(stem);
+    if (found == 1) {
+        insert(c[0].name + sl, (int)strlen(c[0].name) - sl);
+        insert(c[0].dir ? "/" : " ", 1);
+    } else if (found > 1) {
+        int k = (int)strlen(c[0].name);
+        for (int i = 1; i < found; i++) {
+            int m = 0;
+            while (m < k && c[i].name[m] == c[0].name[m])
+                m++;
+            k = m;
+        }
+        if (k > sl) {
+            insert(c[0].name + sl, k - sl);
+        } else {
+            qsort(c, (size_t)found, sizeof(comp_t), comp_cmp);
+            list_comps(c, found);
+            redraw();
+        }
+    }
+    os_app_heap_release(mark);
 }
 
 static void enter(void)
@@ -779,6 +1015,8 @@ static void escape_done(void)
             if (S->pos < S->len) {
                 S->pos++;
                 redraw();
+            } else {
+                accept_suggestion();
             }
             break;
         case 'D':
@@ -792,6 +1030,9 @@ static void escape_done(void)
             redraw();
             break;
         case 'F':
+            if (S->pos == S->len) {
+                accept_suggestion();
+            }
             S->pos = S->len;
             redraw();
             break;
@@ -856,8 +1097,19 @@ void tsh_input(const char *s, int n)
             redraw();
             break;
         case 0x05:
+            if (S->pos == S->len) {
+                accept_suggestion();
+            }
             S->pos = S->len;
             redraw();
+            break;
+        case 0x06: /* Ctrl-F */
+            if (S->pos < S->len) {
+                S->pos++;
+                redraw();
+            } else {
+                accept_suggestion();
+            }
             break;
         case 0x03:
             out("^C\r\n");

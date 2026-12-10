@@ -182,6 +182,8 @@ static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
     bool rev = (c->attr & VT_A_REVERSE) != 0;
     int cf = VT_FG(c->color), cb = VT_BG(c->color);
     if (ui_theme_is_color()) {
+        if (cf == VT_C_DEFAULT && (c->attr & VT_A_DIM))
+            cf = 4; /* faint: blue, the panel having no grey */
         if (cf != VT_C_DEFAULT)
             fg = ansi(cf);
         if (cb != VT_C_DEFAULT)
@@ -224,6 +226,11 @@ static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
     }
     if (c->attr & VT_A_UNDER)
         ui_fb_hline(px, py + f->ascent, cw, fg);
+    /* Faint: the glyphs are too thin to half-tone and stay readable, so a dotted line
+     * under it marks it instead (the shell's suggestions: not typed yet). */
+    if ((c->attr & VT_A_DIM) && !(c->attr & VT_A_UNDER))
+        for (int xx = (px & 1); xx < cw; xx += 2)
+            ui_fb_set_pixel(px + xx, py + f->ascent + 1 < py + ch ? py + f->ascent + 1 : py + ch - 1, fg);
 }
 
 static void draw_row(const ui_rect_t *r, int y)

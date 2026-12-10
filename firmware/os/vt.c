@@ -465,12 +465,14 @@ static void sgr(vt_t *vt)
             fg = bg = VT_C_DEFAULT;
         } else if (p == 1) {
             vt->attr |= VT_A_BOLD;
+        } else if (p == 2) {
+            vt->attr |= VT_A_DIM;
         } else if (p == 4) {
             vt->attr |= VT_A_UNDER;
         } else if (p == 7) {
             vt->attr |= VT_A_REVERSE;
-        } else if (p == 22) {
-            vt->attr &= (uint8_t)~VT_A_BOLD;
+        } else if (p == 22) { /* neither bold nor faint */
+            vt->attr &= (uint8_t)~(VT_A_BOLD | VT_A_DIM);
         } else if (p == 24) {
             vt->attr &= (uint8_t)~VT_A_UNDER;
         } else if (p == 27) {

@@ -158,6 +158,13 @@ static void test_attributes(void)
     CHECK(r[2].attr & VT_A_BOLD);
     CHECK_EQ(VT_FG(r[3].color), 1); /* 196 = bright red */
     CHECK_EQ(VT_FG(r[4].color), 4);
+    /* faint, and 22 ending both faint and bold */
+    fresh(10, 2);
+    vt_puts(&vt, "\033[2mA\033[1mB\033[22mC");
+    r = vt_line(&vt, 0, 0);
+    CHECK_EQ(r[0].attr, VT_A_DIM);
+    CHECK_EQ(r[1].attr, VT_A_DIM | VT_A_BOLD);
+    CHECK_EQ(r[2].attr, 0);
     /* erasing takes the background colour */
     fresh(10, 2);
     vt_puts(&vt, "\033[44m\033[2J");
