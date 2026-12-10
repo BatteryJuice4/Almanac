@@ -57,6 +57,9 @@ ui_alphabet_t ui_stroke_alphabet(void);
  * x1000 (0 = perfect).
  */
 int ui_stroke_recognize(const ui_pt_t *pts, int n, bool numbers, int *score);
+/* The same, with the two likeliest characters (different ones) and their scores: ch[0] is
+ * what ui_stroke_recognize returns; ch[1] the runner-up (UI_STROKE_NONE if none). */
+int ui_stroke_recognize_alts(const ui_pt_t *pts, int n, bool numbers, int ch[2], int score[2]);
 
 /* The shapes of the alphabet in use, in chart order. Returns how many; `ch` / `numbers` of
  * entry i. */

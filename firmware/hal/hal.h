@@ -685,6 +685,13 @@ void *hal_handoff_area(size_t *size);
 #define HAL_CTL_AREA_BYTES (64u * 1024u)
 void *hal_ctl_area(size_t *size);
 
+/*
+ * Word lists read from the card and the user's own words (os/words.c, docs/words.md).
+ * PSRAM (hal/psram_sizes.h: 1 MB on the 8 MB build, 2 MB on 16 MB), 8-byte aligned.
+ * Never NULL, but *size is 0 if the board's PSRAM failed: then only the built-in list.
+ */
+void *hal_words_area(size_t *size);
+
 /* A macro being recorded or played (os/macro.c, 2026-12-09): its text. HAL_MACRO_AREA_BYTES
  * of PSRAM; *size 0 if the PSRAM failed (no macros then). */
 #define HAL_MACRO_AREA_BYTES (32u * 1024u)

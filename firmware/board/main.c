@@ -20,6 +20,7 @@
 #include "apps/launcher/launcher.h"
 #include "board.h"
 #include "hal.h"
+#include "os/words.h"
 #include "os/os.h"
 #include "os/touchcal.h"
 
@@ -77,6 +78,7 @@ static void ui_task(void *param)
     (void)param;
     hal_pico_set_ui_task(xTaskGetCurrentTaskHandle());
     boot_report();
+    words_builtin_install();
     os_init();
     apps_setup();
     if (!hal_lcd_present()) {

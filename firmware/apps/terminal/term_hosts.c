@@ -252,9 +252,12 @@ enum {
 };
 static char e_name[24], e_host[64], e_port[6], e_user[32];
 static ui_field_t e_name_f = {e_name, sizeof(e_name), 0, 0, 0, false, true, 0};
-static ui_field_t e_host_f = {e_host, sizeof(e_host), 0, 0, 0, false, true, 0};
-static ui_field_t e_port_f = {e_port, sizeof(e_port), 0, 0, 0, false, true, 0};
-static ui_field_t e_user_f = {e_user, sizeof(e_user), 0, 0, 0, false, true, 0};
+static ui_field_t e_host_f = {
+    .buf = e_host, .cap = sizeof(e_host), .editable = true, .no_words = true};
+static ui_field_t e_port_f = {
+    .buf = e_port, .cap = sizeof(e_port), .editable = true, .no_words = true};
+static ui_field_t e_user_f = {
+    .buf = e_user, .cap = sizeof(e_user), .editable = true, .no_words = true};
 static const char *const s_type_items[] = {"Telnet", "SSH"};
 static ui_list_t s_type_list = {s_type_items, 2, 0, 0, NULL};
 static char s_key_names[TK_MAX][24];

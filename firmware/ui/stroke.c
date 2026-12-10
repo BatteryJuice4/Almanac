@@ -325,6 +325,18 @@ static bool shape_points(const shape_t *sh, fpt_t *out)
 
 int ui_stroke_recognize(const ui_pt_t *pts, int n, bool numbers, int *score)
 {
+    int ch[2], sc[2];
+    int r = ui_stroke_recognize_alts(pts, n, numbers, ch, sc);
+    if (score) {
+        *score = sc[0];
+    }
+    return r;
+}
+
+int ui_stroke_recognize_alts(const ui_pt_t *pts, int n, bool numbers, int ch[2], int score[2])
+{
+    ch[0] = ch[1] = UI_STROKE_NONE;
+    score[0] = score[1] = 1000000;
     if (score) {
         *score = 1000;
     }
@@ -388,29 +400,40 @@ int ui_stroke_recognize(const ui_pt_t *pts, int n, bool numbers, int *score)
         }
     }
     int want = numbers ? A_NUMBERS : letters_area();
-    float best = 1e9f;
-    int best_ch = UI_STROKE_NONE;
+    float best = 1e9f, second = 1e9f; /* the two best characters (different ones) */
+    int best_ch = UI_STROKE_NONE, second_ch = UI_STROKE_NONE;
     for (int s = 0; s < SHAPES; s++) {
         static fpt_t t[NPTS];
         if (!(s_shapes[s].area & want) || !shape_points(&s_shapes[s], t)) {
             continue;
         }
+        float d_shape = 1e9f;
         for (int k = 0; k < TURNS; k++) {
             float d = 0;
             for (int i = 0; i < NPTS; i++) {
                 d += dist(turned[k][i], t[i]);
             }
             d = d / NPTS + (k ? TURN_COST : 0);
-            if (d < best) {
-                best = d;
-                best_ch = s_shapes[s].ch;
+            d_shape = d < d_shape ? d : d_shape;
+        }
+        int c = s_shapes[s].ch;
+        if (d_shape < best) {
+            if (c != best_ch) {
+                second = best;
+                second_ch = best_ch;
             }
+            best = d_shape;
+            best_ch = c;
+        } else if (d_shape < second && c != best_ch) {
+            second = d_shape;
+            second_ch = c;
         }
     }
-    if (score) {
-        *score = (int)(best * 1000.0f);
-    }
-    return best <= ACCEPT ? best_ch : UI_STROKE_NONE;
+    score[0] = (int)(best * 1000.0f);
+    score[1] = (int)(second * 1000.0f);
+    ch[0] = best <= ACCEPT ? best_ch : UI_STROKE_NONE;
+    ch[1] = second <= ACCEPT ? second_ch : UI_STROKE_NONE;
+    return ch[0];
 }
 
 /* ---- Chart ----------------------------------------------------------------------------- */

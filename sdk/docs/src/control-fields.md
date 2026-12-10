@@ -472,6 +472,17 @@ scroll the first pane with more to show by a page. No `control` call: `pda.get` 
 view). Focusing or typing into a field in the pane scrolls it into sight. Removing the
 pane removes its controls. A pane cannot go in a pane.
 
+## Revision 34
+
+### Words in fields
+
+`words` (default `true`; or `pda.words(id, on)`): word suggestions and spelling
+correction, as the user set them in Settings ▸ Words. While a word is typed the rest of
+the likeliest word is shown highlighted after the cursor (→ or a tap takes it); with
+correction on, a misspelt word is corrected when it ends, and Backspace right after puts
+it back. `words = false` for names, user and host names, addresses and codes. Password
+and number fields, search fields and fields with their own suggestions never have them.
+
 ## Revision 27
 
 ### Split

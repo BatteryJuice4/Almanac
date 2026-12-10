@@ -724,15 +724,24 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    still read). **Greek and Cyrillic handwriting done in the simulator 2026-12-10:** a
    letter set per alphabet in `ui/stroke.c`, offered by the user's languages with a switch
    in the writing area, accent strokes on them (`tests/ui/writealpha.txt`; 4.8 KB flash).
-   Next: the Bible card app.
+   **Word suggestions and spelling correction done in the simulator 2026-12-10** (user:
+   each with its own switch; plan and build in `docs/words.md`): word lists in our own
+   format (`tools/mkwords.py`, `os/words.c`), English built in from SCOWL (544 KB flash,
+   `assets/words/en.words`), other languages' `.words` files on the card in PSRAM
+   (`hal_words_area()`), the user's words in `PDA/words/mine.txt`; the rest of the likeliest
+   word after the cursor in every field (→ or a tap), corrections on a word's end with
+   Backspace to undo, learning, help for close handwriting calls; Settings ▸ Words
+   (`apps/words`; setting `words`), `pda.h` revision 34 `pda_ctl_set_words` (Lua
+   `words = false`); `tests/unit/test_words.c`, `tests/ui/words.txt`. Untested on
+   hardware. Next: the Bible card app.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
 The plain Pico 2 W is dropped. Memory: ~220 KB of static SRAM free. **PSRAM size
 profiles** (user, 2026-12-08; `firmware/hal/psram_sizes.h`): `-DPDA_PSRAM_MB=8` (default:
 the Pico Plus 2 W and Rev 0; app heap 1.5 MB, Lua arena 1 MB, index cache 1 MB, app list
-256 KB; 4.7 MB used, ~3.3 MB free for new features) or `16` (Rev 1; 4 MB / 3 MB / 2 MB /
-1 MB; 10.9 MB used). The simulator's `--psram 8|16` (default 16, or `$PDA_SIM_PSRAM`);
+256 KB, word lists 1 MB; 5.7 MB used, ~2.3 MB free for new features) or `16` (Rev 1; 4 MB /
+3 MB / 2 MB / 1 MB / 2 MB; 12.9 MB used). The simulator's `--psram 8|16` (default 16, or `$PDA_SIM_PSRAM`);
 the tests pass with both. New big buffers: keep the 8 MB build fitting. No set number of
 installed apps (user, 2026-11-24).
 Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.

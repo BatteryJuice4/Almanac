@@ -472,6 +472,11 @@ pda.field{id = 5, x = 4, y = 40, w = 232, style = "search", hint = "Filter trees
 pda.hint(5, "Name")                  -- nil takes it away
 ```
 
+Revision 34: `words = false` on a field (or `pda.words(id, false)`) turns off word
+suggestions and spelling correction there (Settings ▸ Words), for text that is not made
+of words: names, user and host names, addresses, codes. They are on by default; password
+and number fields never have them.
+
 - **Column titles** take a row above the table's rows, in bold; the column sorted by has
   an arrow (up: from the start, down: from the end). The table only shows the order:
   `sort(id, column, descending)` is where the app sorts its rows, then draws them again.
@@ -845,6 +850,8 @@ Revision 33 adds languages: `pda_language(i, buf, len)` (the user's list),
 `pda_app_language(buf, len)` and `pda_tr(key, buf, len, args)` (text from the package's
 `lang/<tag>.txt`, `args` NULL-ended), `PDA_LANG_TAG_MAX`, and the manifest's
 `"languages"` and `"names"`. All text, in every call, is UTF-8.
+Revision 34 adds `pda_ctl_set_words(id, on)`: word suggestions and spelling correction
+(Settings ▸ Words) on (the default) or off for one field.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

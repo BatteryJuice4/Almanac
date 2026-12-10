@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 33.
+ * pda.h — the Almanac app API, version 1, revision 34.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -54,7 +54,8 @@
  * pda_doc_size, pda_doc_read, pda_file_read_at; the manifest's "tracks"); revision 33
  * (2026-12-10) languages (pda_language, pda_app_language, pda_tr; the manifest's
  * "languages" and "names", string files lang/<tag>.txt in the package), and all text
- * UTF-8 with accented Latin letters drawn.
+ * UTF-8 with accented Latin letters drawn; revision 34 (2026-12-10) word suggestions and
+ * spelling correction turned off for a field (pda_ctl_set_words).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -94,7 +95,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 33
+#define PDA_API_REVISION 34
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1092,6 +1093,12 @@ int pda_picture_size(const char *name, int *w, int *h);
 /* Revision 25. A field's hint: small text shown while the field is empty ("Search mail",
  * "Name"), never part of its text (copied, up to 63 bytes; NULL or "" takes it away). */
 int pda_ctl_set_hint(uint16_t id, const char *hint);
+
+/* Revision 34. Word suggestions and spelling correction in a field (Settings > Words): on
+ * (true, the default) or off for this field. Turn them off where words are not words:
+ * names, user and host names, addresses, codes. Password and number fields never have
+ * them. */
+int pda_ctl_set_words(uint16_t id, bool on);
 
 /* Revision 26. A countdown (PDA_CTL_COUNTDOWN) started (true) or stopped where it is;
  * get_running returns 1 or 0 (or a negative PDA_E_*). */

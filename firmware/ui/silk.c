@@ -2,10 +2,13 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "os/lang.h"
+#include "os/words.h"
 #include "ui/accent.h"
 #include "ui/draw.h"
+#include "ui/form.h" /* ui_field_word_before */
 #include "ui/kbd.h"
 #include "ui/stroke.h"
 #include "ui/utf8.h"
@@ -476,13 +479,44 @@ static void ink_add(int x, int y)
     }
 }
 
+#define WORD_HELP 20 /* scores this close (x1000): the word decides (docs/words.md) */
+
+/* Two letters read nearly as well: the one that keeps the word in the focused field on its
+ * way to a real word, if only one of them does. */
+static int word_help(int a, int b)
+{
+    if (a == UI_STROKE_NONE || b == UI_STROKE_NONE || !utf8_is_letter((uint32_t)a) ||
+        !utf8_is_letter((uint32_t)b) || !(words_settings() & (WORDS_SUGGEST | WORDS_CORRECT))) {
+        return a;
+    }
+    char w[WORDS_MAX + 8];
+    int n = ui_field_word_before(w, WORDS_MAX);
+    if (n == 0) {
+        return a; /* a word's first letter: no help */
+    }
+    char wa[WORDS_MAX + 8], wb[WORDS_MAX + 8];
+    memcpy(wa, w, (size_t)n);
+    memcpy(wb, w, (size_t)n);
+    int la = utf8_encode((uint32_t)a, wa + n), lb = utf8_encode((uint32_t)b, wb + n);
+    if (!words_prefix_known(wa, n + la) && words_prefix_known(wb, n + lb)) {
+        return b;
+    }
+    return a;
+}
+
 /* The pen left the writing area: read the stroke and type what it was. */
 static void write_end(int x, int y)
 {
     (void)x;
     bool help = y < ui_silk_y() - HELP_RISE;
-    int r = (help || s_ink_n == 0) ? UI_STROKE_NONE
-                                   : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);
+    int r = UI_STROKE_NONE;
+    if (!help && s_ink_n > 0) {
+        int alt[2], score[2];
+        r = ui_stroke_recognize_alts(s_ink, s_ink_n, s_ink_numbers, alt, score);
+        if (!s_command && !s_ink_numbers && score[1] - score[0] <= WORD_HELP) {
+            r = word_help(alt[0], alt[1]);
+        }
+    }
     s_ink_n = 0;
     int ch = UI_STROKE_NONE;
     bool replace = false; /* an accent: the letter before is taken back first */

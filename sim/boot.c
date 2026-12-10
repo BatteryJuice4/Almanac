@@ -12,6 +12,7 @@
 
 #include "apps/apps.h"
 #include "fs_posix.h"
+#include "os/words.h"
 #include "os/os.h"
 #include "sim.h"
 #include "ui/theme.h"
@@ -71,6 +72,7 @@ void sim_run_os(const char *app_name, bool start_color)
     do {
         g_sim.restart = false;
         sim_wifi_reset(); /* a restarted device starts with the radio unpowered */
+        words_builtin_install();
         os_init();
         apps_setup();
         const char *resume = os_resume(); /* woke from being off: its app and alarms */

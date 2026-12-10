@@ -86,6 +86,13 @@ void *hal_macro_area(size_t *size)
     return area;
 }
 
+void *hal_words_area(size_t *size)
+{
+    static uint64_t area[(1024u * 1024u) / 8u]; /* the 8 MB build's */
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_ctl_area(size_t *size)
 {
     static uint64_t area[HAL_CTL_AREA_BYTES / 8u];

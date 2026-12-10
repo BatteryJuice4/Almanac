@@ -196,7 +196,8 @@ enum { ID_P_TEXT = 1, ID_P_LABEL, ID_P_FIELD, ID_P_OK, ID_P_CANCEL };
 
 static char s_pw_prompt[64];
 static char s_pw_buf[HAL_WIFI_PASS_MAX + 1];
-static ui_field_t s_pw_field = {.buf = s_pw_buf, .cap = sizeof(s_pw_buf), .editable = true};
+static ui_field_t s_pw_field = {
+    .buf = s_pw_buf, .cap = sizeof(s_pw_buf), .editable = true, .no_words = true};
 static ui_widget_t s_pw_w[] = {
     {ID_P_TEXT, UI_LABEL, 0, {6, 28, 228, 14}, s_pw_prompt, NULL, 0, NULL, UI_A_WIDE},
     {ID_P_LABEL, UI_LABEL, 0, {6, 50, 76, 14}, "Password:", &ui_font_bold, 0, NULL},

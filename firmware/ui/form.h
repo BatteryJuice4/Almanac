@@ -196,6 +196,7 @@ typedef struct {
     int16_t nchoices;
     uint16_t sel_start, sel_end; /* the selection (none if equal); the cursor is at an end */
     const char *hint; /* pda.h revision 25: shown small while the field is empty (or NULL) */
+    bool no_words;    /* no word suggestions or spelling correction (docs/words.md) */
 } ui_field_t;
 
 typedef struct {
@@ -597,6 +598,9 @@ ui_rect_t ui_split_side(const ui_widget_t *w, int side);
  * What the screen shows and what a tap there would do, so steps can be kept by meaning;
  * and hooks the recorder sets to hear of menu choices and popup lists. */
 ui_form_t *ui_form_active(void); /* the form drawn or handled last: the one showing */
+/* The word before the cursor in the showing form's focused field, if it is one that word
+ * suggestions work in (docs/words.md), into out; its length, or 0. */
+int ui_field_word_before(char *out, int cap);
 /* A form on the stack (a dialog's) is gone: the one under it is showing again. Every
  * dialog with a form of its own on the stack calls it before returning. */
 void ui_form_closed(ui_form_t *f);

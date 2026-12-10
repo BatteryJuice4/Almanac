@@ -1,0 +1,34 @@
+# themes: both
+# Word suggestions and spelling correction (docs/words.md): the rest of the likeliest word
+# is shown after the cursor and → takes it; with Correct spelling on, a word ended that no
+# list has becomes the nearest one, and Backspace right after puts the typed word back and
+# keeps it as one of the user's words; a word typed twice is learnt. A stroke that reads
+# nearly as well as two letters becomes the one that keeps the word a word. Settings > Words.
+setting words 7             # suggest, correct and learn
+key app4                    # Memo Pad
+tap 24 229                  # New
+type Tomorro
+check words_suggest_$THEME
+key right                   # → takes "tomorrow", in the typed case
+type \steh\s                # corrected: "the"
+type recieve\s\b            # corrected, then put back by Backspace
+type \sZorblat\sZorblat\sZor
+check words_typed_$THEME
+type blat\sgol
+stroke 69 305 68 306 65 307 62 310 60 313 57 318 55 324 55 330 55 336 55 342 56 348 57 353 60 358 63 361 66 363 69 364 70 364 # read as t, f nearly as well: "golf"
+type \s
+setting words 0             # both off: no suggestion, no correction
+type Tomo
+type rro\steh\sgol
+stroke 69 305 68 306 65 307 62 310 60 313 57 318 55 324 55 330 55 336 55 342 56 348 57 353 60 358 63 361 66 363 69 364 70 364 # words off: "golt"
+check words_off_$THEME
+tap 18 228                  # Done
+wait 50
+filehas /sd/PDA/memos/0001.md Tomorrow the recieve Zorblat Zorblat Zorblat golf Tomorro teh golt
+filehas /sd/PDA/words/mine.txt recieve
+filehas /sd/PDA/words/mine.txt Zorblat
+setting words 5             # Settings > Words: suggest and learn on, correct off
+app words
+check words_page_$THEME
+tap 40 198                  # My Words...
+check words_mine_$THEME

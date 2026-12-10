@@ -879,7 +879,8 @@ bool weather_prefs_dialog(void)
     static const char *city_items[PLACES_MAX];
     static ui_list_t svc_list = {s_svc_items, 4, 0, 0, NULL};
     static ui_list_t city_list = {city_items, 0, 0, 0, NULL};
-    static ui_field_t key_field = {keys[0], WEATHER_KEY_MAX + 1, 0, 0, 0, false, true, 0};
+    static ui_field_t key_field = {
+        .buf = keys[0], .cap = WEATHER_KEY_MAX + 1, .editable = true, .no_words = true};
     static ui_widget_t w[] = {
         {P_SVC_L, UI_LABEL, UI_F_RIGHT, {2, 22, 56, 16}, "Service:", &ui_font_bold, 0, NULL},
         {P_SVC, UI_POPUP, 0, {62, 22, 174, 16}, "", NULL, 0, &svc_list, UI_A_WIDE},

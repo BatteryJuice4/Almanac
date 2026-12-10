@@ -73,8 +73,28 @@ static const char *name(int ch)
     return b;
 }
 
+/* The runner-up: a stroke between t and f reads as t, with f a close second. */
+static void test_alts(void)
+{
+    static const int16_t xy[] = {69, 305, 68, 306, 65, 307, 62, 310, 60, 313, 57, 318,
+                                 55, 324, 55, 330, 55, 336, 55, 342, 56, 348, 57, 353,
+                                 60, 358, 63, 361, 66, 363, 69, 364, 70, 364};
+    ui_pt_t p[17];
+    for (int i = 0; i < 17; i++) {
+        p[i] = (ui_pt_t){xy[2 * i], xy[2 * i + 1]};
+    }
+    ui_stroke_set_alphabet(UI_ALPHA_LATIN);
+    int ch[2], sc[2], one;
+    CHECK_EQ(ui_stroke_recognize_alts(p, 17, false, ch, sc), 't');
+    CHECK_EQ(ch[1], 'f');
+    CHECK(sc[0] <= sc[1] && sc[1] - sc[0] <= 20);
+    CHECK_EQ(ui_stroke_recognize(p, 17, false, &one), 't');
+    CHECK_EQ(one, sc[0]);
+}
+
 int main(void)
 {
+    test_alts();
     static ui_pt_t pts[MAXP];
     const float scales[][2] = {{1, 1}, {0.7f, 1}, {1, 0.75f}, {1.3f, 1}, {0.5f, 0.5f}};
     const float rots[] = {0, -12, 12};

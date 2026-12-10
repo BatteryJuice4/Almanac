@@ -114,6 +114,13 @@ void *hal_mail_area(size_t *size)
     return area;
 }
 
+void *hal_words_area(size_t *size)
+{
+    static uint64_t __uninitialized_psram("words") area[PSRAM_WORDS_AREA_BYTES / 8u];
+    *size = psram_ok(area, sizeof(area)) ? sizeof(area) : 0;
+    return area;
+}
+
 void *hal_cell_area(size_t *size)
 {
     static uint64_t __uninitialized_psram("cell") area[HAL_CELL_AREA_BYTES / 8u];

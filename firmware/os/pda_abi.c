@@ -317,3 +317,5 @@ ABI(sizeof(pda_rec_info_t) == 80 && offsetof(pda_rec_info_t, changed) == 64 &&
     offsetof(pda_rec_info_t, sum) == 72);
 ABI(offsetof(pda_http_request_t, body_len) == 4 * sizeof(void *) &&
     sizeof(pda_http_request_t) == 4 * sizeof(void *) + 12 + (sizeof(void *) == 8 ? 4 : 0));
+/* Revision 34: word suggestions per field. */
+ABI(PDA_API_REVISION >= 34);

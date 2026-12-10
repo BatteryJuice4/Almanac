@@ -208,6 +208,13 @@ void *hal_app_heap(size_t *size)
     return heap;
 }
 
+void *hal_words_area(size_t *size)
+{
+    static uint64_t area[PSRAM16_WORDS_AREA / 8u]; /* --psram: hal/psram_sizes.h */
+    *size = g_sim.psram_mb == 8 ? PSRAM8_WORDS_AREA : sizeof(area);
+    return area;
+}
+
 void *hal_nfc_area(size_t *size)
 {
     static uint64_t area[HAL_NFC_AREA_BYTES / 8u];

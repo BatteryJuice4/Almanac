@@ -1329,9 +1329,12 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "setting") == 0 && argc == 3) {
-        /* A system setting, as Settings would save it; the silkscreen is drawn again (its
-         * writing area follows "lang"). */
-        if (!cfg_set_str(argv[1], argv[2])) {
+        /* A system setting, as Settings would save it (a whole number as a number); the
+         * silkscreen is drawn again (its writing area follows "lang"). */
+        char *end;
+        long num = strtol(argv[2], &end, 10);
+        bool isnum = *argv[2] && !*end; /* a number is saved as one ("words" 7) */
+        if (!(isnum ? cfg_set_int(argv[1], (int32_t)num) : cfg_set_str(argv[1], argv[2]))) {
             fail("setting %s: not saved", argv[1]);
         }
         ui_silk_draw();

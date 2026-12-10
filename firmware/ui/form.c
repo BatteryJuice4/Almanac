@@ -17,6 +17,7 @@
 #include "hal.h"
 #include "os/os.h"
 #include "os/dt.h"
+#include "os/words.h"
 
 #define BUTTON_RADIUS   3
 #define CHECK_BOX       12
@@ -133,6 +134,246 @@ static void field_set_suggestion(ui_widget_t *w, const char *c)
     memcpy(fd->buf, c, n);
     fd->buf[n] = '\0';
     fd->len = fd->cursor = (uint16_t)n;
+}
+
+/* ---- Word suggestions and spelling correction (os/words.c, docs/words.md) ---- */
+
+static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed);
+static void sync_field_scroll(ui_form_t *f, ui_widget_t *w);
+
+/* Whether the field gets them at all. */
+static bool words_field(const ui_widget_t *w)
+{
+    const ui_field_t *fd = w->data;
+    return w->kind == UI_FIELD && fd->editable && !fd->secret && !fd->numeric && !fd->no_words &&
+           w->style != UI_S_FIELD_SUGGEST && w->style != UI_S_FIELD_SEARCH &&
+           w->style != UI_S_FIELD_VIEW && w->style != UI_S_FIELD_COMBO;
+}
+
+static bool word_cp(uint32_t cp)
+{
+    return utf8_is_letter(cp) || cp == '\'' || cp == 0x2019;
+}
+
+/* Characters that make the text around them not a word: codes, addresses, links. */
+static bool word_breaker(uint32_t cp)
+{
+    return (cp >= '0' && cp <= '9') || cp == '@' || cp == '/' || cp == ':' || cp == '_' ||
+           cp == '\\' || cp == '#' || cp == '&' || cp == '=';
+}
+
+/* The word ending at byte p: its start into *start and its length in bytes, or 0 if
+ * there is none or it is not a word these features touch (it holds or follows a digit,
+ * '@', '/' ...; it is written in capitals). *letters gets how many letters it has. */
+static int word_before(const ui_field_t *fd, int p, int *start, int *letters)
+{
+    int s = p;
+    while (s > 0) {
+        int q = utf8_prev(fd->buf, s), l;
+        uint32_t cp = utf8_decode(fd->buf + q, s - q, &l);
+        if (word_cp(cp)) {
+            s = q;
+            continue;
+        }
+        if (word_breaker(cp) || cp == '.') {
+            return 0; /* "a.b", "x@y", "3rd" */
+        }
+        break;
+    }
+    while (s < p && (fd->buf[s] == '\'' || (unsigned char)fd->buf[s] == 0xE2)) {
+        s = utf8_next(fd->buf, s, p); /* quotes before the word */
+    }
+    int n = 0, up = 0;
+    for (int i = s; i < p;) {
+        int l;
+        uint32_t cp = utf8_decode(fd->buf + i, p - i, &l);
+        i += l > 0 ? l : 1;
+        if (utf8_is_letter(cp)) {
+            n++;
+            up += utf8_lower(cp) != cp;
+        }
+    }
+    if (n == 0 || (n >= 2 && up == n)) {
+        return 0;
+    }
+    if (p < fd->len) { /* what follows must not make it part of something else */
+        int l;
+        uint32_t cp = utf8_decode(fd->buf + p, fd->len - p, &l);
+        if (word_cp(cp) || word_breaker(cp)) {
+            return 0;
+        }
+    }
+    *start = s;
+    *letters = n;
+    return p - s;
+}
+
+static struct {
+    const ui_field_t *fd;
+    char word[WORDS_MAX];
+    char sug[WORDS_MAX]; /* "" for none */
+} s_wsug;
+
+/* The word suggestion for the focused field w: the whole word (in the typed case), the
+ * typed part's start into *start and the bytes of the suggestion it stands for into
+ * *covered; NULL if none. Only with the cursor at the end of its line (the rest is drawn
+ * after it) and no selection. */
+static const char *word_suggestion(const ui_widget_t *w, int *start, int *covered)
+{
+    const ui_field_t *fd = w->data;
+    if (!words_field(w) || !(words_settings() & WORDS_SUGGEST) || fd->sel_start != fd->sel_end ||
+        fd->cursor > fd->len || (fd->cursor < fd->len && fd->buf[fd->cursor] != '\n')) {
+        return NULL;
+    }
+    int s, letters, n = word_before(fd, fd->cursor, &s, &letters);
+    if (n <= 0 || letters < 2 || n >= WORDS_MAX) {
+        return NULL;
+    }
+    if (s_wsug.fd != fd || strncmp(s_wsug.word, fd->buf + s, (size_t)n) != 0 ||
+        s_wsug.word[n] != '\0') {
+        s_wsug.fd = fd;
+        memcpy(s_wsug.word, fd->buf + s, (size_t)n);
+        s_wsug.word[n] = '\0';
+        if (!words_complete(s_wsug.word, n, s_wsug.sug, sizeof(s_wsug.sug))) {
+            s_wsug.sug[0] = '\0';
+        }
+    }
+    int k;
+    if (!s_wsug.sug[0] || !ui_str_starts(s_wsug.sug, s_wsug.word, &k) || !s_wsug.sug[k]) {
+        return NULL;
+    }
+    *start = s;
+    *covered = k;
+    return s_wsug.sug;
+}
+
+/* Replaces bytes [a, b) of fd's text with s (n bytes); false if it would not fit. */
+static bool field_replace(ui_field_t *fd, int a, int b, const char *s, int n)
+{
+    if (fd->len - (b - a) + n >= fd->cap) {
+        return false;
+    }
+    memmove(fd->buf + a + n, fd->buf + b, (size_t)(fd->len - b + 1));
+    memcpy(fd->buf + a, s, (size_t)n);
+    fd->len = (uint16_t)(fd->len - (b - a) + n);
+    if (fd->cursor >= b) {
+        fd->cursor = (uint16_t)(fd->cursor + n - (b - a));
+    } else if (fd->cursor > a) {
+        fd->cursor = (uint16_t)(a + n);
+    }
+    fd->sel_start = fd->sel_end = 0;
+    return true;
+}
+
+/* Takes the word suggestion of w (→ or a tap on it). */
+static bool take_word_suggestion(ui_form_t *f, ui_widget_t *w)
+{
+    ui_field_t *fd = w->data;
+    int s, cov;
+    const char *sug = word_suggestion(w, &s, &cov);
+    if (!sug) {
+        return false;
+    }
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, s, fd->cursor, sug, (int)strlen(sug));
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (ok) {
+        draw_widget(f, w, false);
+        sync_field_scroll(f, w);
+        evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+    }
+    return ok;
+}
+
+/* The last correction, while Backspace right after it can still take it back. */
+static struct {
+    const ui_field_t *fd;
+    uint16_t start, end; /* the corrected word and the character that ended it */
+    char typed[WORDS_MAX], fixed[WORDS_MAX];
+} s_fix;
+
+static bool word_ender(unsigned ch)
+{
+    return ch == ' ' || ch == '\n' || ch == '.' || ch == ',' || ch == ';' || ch == '!' ||
+           ch == '?' || ch == ')' || ch == '"' || ch == 0x201D || ch == 0xA0;
+}
+
+/* ch is about to be typed into w at the cursor: if it ends a word, the word is corrected
+ * or learnt. Returns true if the word was changed. */
+static bool word_ended(ui_widget_t *w, unsigned ch)
+{
+    ui_field_t *fd = w->data;
+    unsigned set = words_settings();
+    if (!word_ender(ch) || !words_field(w) || fd->sel_start != fd->sel_end ||
+        !(set & (WORDS_SUGGEST | WORDS_CORRECT))) {
+        return false;
+    }
+    int s, letters, n = word_before(fd, fd->cursor, &s, &letters);
+    if (n <= 0 || n >= WORDS_MAX || letters < 2) {
+        return false;
+    }
+    char typed[WORDS_MAX], fixed[WORDS_MAX];
+    memcpy(typed, fd->buf + s, (size_t)n);
+    typed[n] = '\0';
+    if (words_known(typed, n)) {
+        return false;
+    }
+    int m = set & WORDS_CORRECT ? words_correct(typed, n, fixed, sizeof(fixed)) : 0;
+    if (m <= 0) {
+        words_learn(typed, n, false); /* the second time, one of the user's words */
+        return false;
+    }
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, s, fd->cursor, fixed, m);
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (!ok) {
+        return false;
+    }
+    s_fix.fd = fd;
+    s_fix.start = (uint16_t)s;
+    memcpy(s_fix.typed, typed, (size_t)n + 1);
+    memcpy(s_fix.fixed, fixed, (size_t)m + 1);
+    return true;
+}
+
+/* Backspace right after a correction: the typed word back (without what ended it), and
+ * never corrected again. */
+static bool unfix_word(ui_field_t *fd)
+{
+    int fl = (int)strlen(s_fix.fixed);
+    if (s_fix.fd != fd || fd->cursor != s_fix.end || fd->sel_start != fd->sel_end ||
+        s_fix.start + fl > fd->len || memcmp(fd->buf + s_fix.start, s_fix.fixed, (size_t)fl)) {
+        return false;
+    }
+    s_fix.fd = NULL;
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, s_fix.start, s_fix.end, s_fix.typed, (int)strlen(s_fix.typed));
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (ok) {
+        words_learn(s_fix.typed, -1, true);
+    }
+    return ok;
+}
+
+int ui_field_word_before(char *out, int cap)
+{
+    ui_form_t *f = ui_form_active();
+    ui_widget_t *w = f && f->focus ? ui_form_get(f, f->focus) : NULL;
+    if (!w || w->kind != UI_FIELD || !words_field(w)) {
+        return 0;
+    }
+    ui_field_t *fd = w->data;
+    fd->len = (uint16_t)strlen(fd->buf);
+    int s, letters, n = fd->cursor <= fd->len ? word_before(fd, fd->cursor, &s, &letters) : 0;
+    if (n <= 0 || n >= cap) {
+        return 0;
+    }
+    memcpy(out, fd->buf + s, (size_t)n);
+    out[n] = '\0';
+    return n;
 }
 
 /* A search field's frame, magnifier and (with text) clear button. */
@@ -675,6 +916,14 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
         const char *sug = focused && !secret && line == cl ? field_suggestion_n(w, &cov) : NULL;
         if (sug) { /* the rest of the choice, highlighted: Return or a tap takes it */
             const char *rest = sug + cov;
+            int sw = ui_text_width(fn, rest);
+            ui_fb_fill_rect(cx + 1, y, sw + 1, lh, ui_role(UI_ROLE_SELECT_BG));
+            ui_text_draw(fn, cx + 1, y + 1, rest, ui_role(UI_ROLE_SELECT_TEXT));
+        }
+        int ws;
+        const char *word = focused && !secret && line == cl ? word_suggestion(w, &ws, &cov) : NULL;
+        if (word) { /* the rest of the likeliest word, highlighted: → or a tap takes it */
+            const char *rest = word + cov;
             int sw = ui_text_width(fn, rest);
             ui_fb_fill_rect(cx + 1, y, sw + 1, lh, ui_role(UI_ROLE_SELECT_BG));
             ui_text_draw(fn, cx + 1, y + 1, rest, ui_role(UI_ROLE_SELECT_TEXT));
@@ -2459,6 +2708,8 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
     bool sel = ui_field_selection(fd, &sa, &sb);
     if (ch == '\b' && sel) { /* backspace takes the selection */
         ui_field_delete_selection(fd);
+    } else if (ch == '\b' && unfix_word(fd)) {
+        /* the typed word put back */
     } else if (ch == '\b') {
         if (fd->cursor == 0) {
             return false;
@@ -2491,6 +2742,7 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
                 return false;
             }
         }
+        bool fixed = !sel && word_ended(w, ch);
         ui_undo_note(fd, true); /* typing replaces the selection: one step with the run */
         if (sel) {
             ui_field_delete_selection(fd);
@@ -2505,6 +2757,11 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         memcpy(fd->buf + fd->cursor, u, (size_t)k);
         fd->cursor = (uint16_t)(fd->cursor + k);
         fd->len = (uint16_t)(fd->len + k);
+        if (fixed) {
+            s_fix.end = fd->cursor; /* Backspace now takes the correction back */
+        } else if (s_fix.fd == fd) {
+            s_fix.fd = NULL;
+        }
     }
     ui_undo_done(fd);
     if (ch == '\n') {
@@ -2646,6 +2903,18 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
         draw_widget(f, w, false);
         evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
         return;
+    }
+    int ws, wcov;
+    const char *word = f->focus == w->id ? word_suggestion(w, &ws, &wcov) : NULL;
+    if (word) { /* on the rest of the suggested word: take it */
+        int cl = cursor_line(fd, n);
+        int cy = a.y + (cl - fd->top) * fn->line_height;
+        int k = fd->cursor - s_ls[cl];
+        int cx = a.x + (k > 0 ? 1 + ui_text_width_n(fn, fd->buf + s_ls[cl], k) : 0);
+        if (py >= cy && py < cy + fn->line_height && px > cx &&
+            px <= cx + 2 + ui_text_width(fn, word + wcov) && take_word_suggestion(f, w)) {
+            return;
+        }
     }
     if (fd->secret) { /* the stars give no place to aim at: the end */
         fd->cursor = fd->len;
@@ -4345,6 +4614,8 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
                 int sa, sb;
                 if (ui_field_selection(fd, &sa, &sb)) { /* to the selection's end */
                     fd->cursor = (uint16_t)(e->key.code == KEY_LEFT ? sa : sb);
+                } else if (e->key.code == KEY_RIGHT && take_word_suggestion(f, w)) {
+                    return true; /* → takes the suggested word */
                 } else if (e->key.code == KEY_LEFT && fd->cursor > 0) {
                     fd->cursor = (uint16_t)utf8_prev(fd->buf, fd->cursor); /* a character */
                 } else if (e->key.code == KEY_RIGHT && fd->cursor < fd->len) {

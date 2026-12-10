@@ -52,8 +52,8 @@ enum {
 static char s_to[512], s_cc[512], s_bcc[256], s_subj[160];
 static char *s_text;  /* TEXT_MAX */
 static char *s_quote; /* QUOTE_MAX scratch for the message answered */
-static ui_field_t s_to_f = {s_to, sizeof(s_to), 0, 0, 0, false, true, 0};
-static ui_field_t s_cc_f = {s_cc, sizeof(s_cc), 0, 0, 0, false, true, 0};
+static ui_field_t s_to_f = {.buf = s_to, .cap = sizeof(s_to), .editable = true, .no_words = true};
+static ui_field_t s_cc_f = {.buf = s_cc, .cap = sizeof(s_cc), .editable = true, .no_words = true};
 static ui_field_t s_subj_f = {s_subj, sizeof(s_subj), 0, 0, 0, false, true, 0};
 static ui_field_t s_text_f = {NULL, TEXT_MAX, 0, 0, 0, true, true, ID_W_SCROLL};
 static ui_scroll_t s_text_scroll;
@@ -100,7 +100,8 @@ static ui_form_t s_write_form = {
 
 enum { ID_D_BCC = 1, ID_D_FROM, ID_D_OK, ID_D_L1, ID_D_L2 };
 
-static ui_field_t s_bcc_f = {s_bcc, sizeof(s_bcc), 0, 0, 0, false, true, 0};
+static ui_field_t s_bcc_f = {
+    .buf = s_bcc, .cap = sizeof(s_bcc), .editable = true, .no_words = true};
 static const char *s_acct_items[MAIL_ACCT_MAX];
 static ui_list_t s_from_list = {s_acct_items, 0, 0, 0, NULL};
 
@@ -177,12 +178,18 @@ static char e_name[24], e_you[48], e_addr[96], e_user[96], e_pass[96], e_imap[65
     e_iport[6], e_sport[6], e_sig[80], e_pass_text[16];
 static ui_field_t e_name_f = {e_name, sizeof(e_name), 0, 0, 0, false, true, 0};
 static ui_field_t e_you_f = {e_you, sizeof(e_you), 0, 0, 0, false, true, 0};
-static ui_field_t e_addr_f = {e_addr, sizeof(e_addr), 0, 0, 0, false, true, 0};
-static ui_field_t e_user_f = {e_user, sizeof(e_user), 0, 0, 0, false, true, 0};
-static ui_field_t e_imap_f = {e_imap, sizeof(e_imap), 0, 0, 0, false, true, 0};
-static ui_field_t e_iport_f = {e_iport, sizeof(e_iport), 0, 0, 0, false, true, 0};
-static ui_field_t e_smtp_f = {e_smtp, sizeof(e_smtp), 0, 0, 0, false, true, 0};
-static ui_field_t e_sport_f = {e_sport, sizeof(e_sport), 0, 0, 0, false, true, 0};
+static ui_field_t e_addr_f = {
+    .buf = e_addr, .cap = sizeof(e_addr), .editable = true, .no_words = true};
+static ui_field_t e_user_f = {
+    .buf = e_user, .cap = sizeof(e_user), .editable = true, .no_words = true};
+static ui_field_t e_imap_f = {
+    .buf = e_imap, .cap = sizeof(e_imap), .editable = true, .no_words = true};
+static ui_field_t e_iport_f = {
+    .buf = e_iport, .cap = sizeof(e_iport), .editable = true, .no_words = true};
+static ui_field_t e_smtp_f = {
+    .buf = e_smtp, .cap = sizeof(e_smtp), .editable = true, .no_words = true};
+static ui_field_t e_sport_f = {
+    .buf = e_sport, .cap = sizeof(e_sport), .editable = true, .no_words = true};
 static ui_field_t e_sig_f = {e_sig, sizeof(e_sig), 0, 0, 0, false, true, 0};
 static char e_title[24];
 

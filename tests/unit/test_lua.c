@@ -247,6 +247,24 @@ static int tests(void)
     CHECK(pda_ctl_set_hint(4, "x") == PDA_E_INVAL);      /* not a field */
     lua_rt_stop();
 
+    /* Revision 34: word suggestions off for a field. */
+    CHECK(run("return { start = function()\n"
+              "  pda.field{id = 1, x = 0, y = 20, w = 90, words = false}\n"
+              "  pda.field{id = 2, x = 0, y = 40, w = 90}\n"
+              "  pda.label{id = 3, x = 0, y = 60, text = 'x'}\n"
+              "  pda.words(2, false)\n"
+              "  pda.words(2, true)\n"
+              "end }"));
+    CHECK(pda_ctl_set_words(1, true) == PDA_OK);
+    CHECK(pda_ctl_set_words(3, false) == PDA_E_INVAL); /* not a field */
+    CHECK(pda_ctl_set_words(9, false) == PDA_E_INVAL); /* no such control */
+    lua_rt_stop();
+    CHECK(!run("return { start = function()\n"
+               "  pda.field{id = 1, x = 0, y = 20, w = 90}\n"
+               "  pda.words(1, 'no')\n"
+               "end }"));
+    lua_rt_stop();
+
     /* Revision 26: durations, countdowns, week strips. */
     CHECK(run("return { start = function()\n"
               "  pda.duration{id = 1, x = 0, y = 20, secs = 150}\n"

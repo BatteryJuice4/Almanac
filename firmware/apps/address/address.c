@@ -65,7 +65,8 @@ static const uint8_t s_cols[] = {0, 93}; /* the name takes the rest (136 in 240)
 static ui_table_t s_table = {0, 2, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
 static char s_lookup[24];
-static ui_field_t s_lookup_field = {s_lookup, sizeof(s_lookup), 0, 0, 0, false, true, 0};
+static ui_field_t s_lookup_field = {
+    .buf = s_lookup, .cap = sizeof(s_lookup), .editable = true, .no_words = true};
 
 static ui_widget_t s_list_w[] = {
     {ID_TABLE, UI_TABLE, UI_F_HOLD, {0, LIST_Y, 229, LIST_ROWS * ROW_H}, NULL, NULL, 0, &s_table, UI_A_WIDE | UI_A_TALL},
@@ -488,6 +489,8 @@ static void edit_goto(int row, bool draw)
         s_etable.top = (int16_t)(row - LIST_ROWS + 1);
     }
     s_efield.buf = s_vals[row];
+    /* names, numbers and addresses: no word suggestions or corrections */
+    s_efield.no_words = !(row == 2 || row == 3 || row == 9 || row == 10 || row == 13);
     s_efield.len = (uint16_t)strlen(s_vals[row]);
     s_efield.cursor = s_efield.len;
     s_efield.top = 0;

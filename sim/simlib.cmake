@@ -13,6 +13,7 @@ set(PDA_SIMLIB_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/hal_sim.c
     ${PDA_SIMLIB_DIR}/boot.c
+    ${PDA_SIMLIB_DIR}/../firmware/os/words_builtin.c  # the built-in English word list
     ${PDA_SIMLIB_DIR}/script.c
     ${PDA_SIMLIB_DIR}/png_io.c
     ${PDA_SIMLIB_DIR}/fs_posix.c
@@ -48,3 +49,8 @@ set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR} ${PDA_SIMLIB_DIR}/../modules/keybo
     ${PDA_SIMLIB_DIR}/../modules/camera/src)
 # The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
 set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)
+
+# The built-in word list (docs/words.md), pulled into os/words_builtin.c by .incbin.
+get_filename_component(PDA_WORDS_EN ${PDA_SIMLIB_DIR}/../assets/words/en.words ABSOLUTE)
+set_source_files_properties(${PDA_SIMLIB_DIR}/../firmware/os/words_builtin.c PROPERTIES
+    COMPILE_DEFINITIONS PDA_WORDS_EN="${PDA_WORDS_EN}" OBJECT_DEPENDS ${PDA_WORDS_EN})

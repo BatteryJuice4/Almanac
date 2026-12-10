@@ -39,6 +39,7 @@ endif()
 add_executable(pda
     ${PDA_SHARED_SOURCES}
     board/main.c
+    os/words_builtin.c  # the built-in English word list (assets/words/en.words)
     board/hal_pico.c
     board/native_pico.c
     board/board_probe.c
@@ -77,6 +78,9 @@ add_executable(pda
     ${PDA_ROOT}/third_party/littlefs/lfs.c
     ${PDA_ROOT}/third_party/littlefs/lfs_util.c
 )
+set_source_files_properties(os/words_builtin.c PROPERTIES
+    COMPILE_DEFINITIONS PDA_WORDS_EN="${PDA_ROOT}/assets/words/en.words"
+    OBJECT_DEPENDS ${PDA_ROOT}/assets/words/en.words)
 # The Terminal's SSH: libssh2 on the SDK's mbedTLS (firmware/libssh2.cmake).
 include(${CMAKE_CURRENT_LIST_DIR}/libssh2.cmake)
 target_sources(pda PRIVATE ${PDA_LIBSSH2_SOURCES})

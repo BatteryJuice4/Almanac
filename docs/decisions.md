@@ -2940,3 +2940,31 @@ strings in flash), so all of them were made.
   Letters with marks come from the accent strokes and the "more" stroke, as in Latin.
 - The accent table (`ui/accent.c`) takes UTF-8 base letters now, so the AltGr dead keys
   also give ά, ё, ї.
+
+## 2026-12-10 — Word suggestions and spelling correction
+
+The user asked whether a spelling suggestion / autocorrect feature with separate switches
+was a good idea, then: "write the plan in docs first, then make it so". The plan and what
+was built are `docs/words.md`.
+
+- **Two switches, one key.** Suggest words (on), Correct spelling (off), Learn new words
+  (on), kept as bits of one setting `words` (default 5), because the settings store
+  holds 64 keys. The page is Settings ▸ Options ▸ Words... and Language's Words...
+  (Settings had no room for another row).
+- **English built in from SCOWL** 2020.12.07, sizes 10-50, 73,639 words in our own
+  `ALWRD` format (544 KB of flash, read in place; flash has room: 16 MB, firmware now
+  2.86 MB). Other languages: `.words` files on the card, read into a PSRAM area (1 MB on
+  8 MB boards, 2 MB on 16 MB). No corrections without a list for the first language.
+- **Suggestions shown highlighted** like suggestion fields, not with the planned dotted
+  underline (it merged with the dotted line under plain fields); only at the end of a
+  line; never for a word already known (SCOWL's coarse ranks offered "Hid" for "Hi").
+- **A word with its accents left off is known** ("cafe"), a capital is not ("paris" →
+  "Paris"). Backspace right after a correction undoes it and learns the word.
+- **Off where words are not words:** `ui_field_t.no_words`, `pda_ctl_set_words` (`pda.h`
+  revision 34, Lua `words = false`), set in Mail's address and account fields, the
+  Terminal's host editor, Address's names/numbers/e-mail/Zip/Look Up, the Wi-Fi password
+  and the weather key.
+- **Handwriting:** when the runner-up letter scores within 0.02 and only it keeps the
+  word a word's beginning, it is typed (`ui_stroke_recognize_alts`).
+- Existing screenshots changed where tests type part of a word (suggestions now show):
+  accents, keyboard, writing, writealpha, and the Settings and Language pages (Words...).

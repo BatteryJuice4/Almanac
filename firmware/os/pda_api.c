@@ -1309,6 +1309,16 @@ int pda_ctl_set_hint(uint16_t id, const char *hint)
     return PDA_OK;
 }
 
+int pda_ctl_set_words(uint16_t id, bool on)
+{
+    slot_t *s = slot_of(id, PDA_CTL_FIELD);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    s->field.no_words = !on;
+    return PDA_OK;
+}
+
 /* Shows or hides one control as the app and its tab say. Returns true if it changed. */
 static bool apply_shown(int i)
 {

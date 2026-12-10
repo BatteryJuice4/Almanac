@@ -678,6 +678,7 @@ static int add_control(lua_State *L, const char *kind)
         if (hint) {
             pda_ctl_set_hint((uint16_t)id, hint);
         }
+        pda_ctl_set_words((uint16_t)id, field_bool(L, 1, "words", true)); /* revision 34 */
     }
     if (!strcmp(kind, "list") || !strcmp(kind, "popup") || !strcmp(kind, "field")) {
         lua_getfield(L, 1, "items"); /* a field's: a combo field's choices (revision 10) */
@@ -1846,6 +1847,15 @@ static int l_sort(lua_State *L)
     }
     lua_pushboolean(L, desc);
     return 2;
+}
+
+/* pda.words(id, on): word suggestions and spelling correction in a field (revision 34). */
+static int l_words(lua_State *L)
+{
+    int id = check_int(L, 1);
+    luaL_checktype(L, 2, LUA_TBOOLEAN);
+    check_rc(L, pda_ctl_set_words((uint16_t)id, lua_toboolean(L, 2)), "words");
+    return 0;
 }
 
 /* pda.hint(id, text): a field's grey hint while it is empty (nil: none). */
@@ -3327,6 +3337,7 @@ int luaopen_pda(lua_State *L)
         {"heads", l_heads}, /* revision 25 */
         {"sort", l_sort},
         {"hint", l_hint},
+        {"words", l_words},
         {"style", l_style},
         {"prompt", l_prompt},
         {"choose", l_choose},

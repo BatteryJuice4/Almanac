@@ -745,3 +745,8 @@ int pda_tr(const char *key, char *buf, int len, const char *const *args)
 {
     return pda__api->tr(key, buf, len, args);
 }
+
+int pda_ctl_set_words(uint16_t id, bool on)
+{
+    return pda__api->ctl_set_words(id, on);
+}

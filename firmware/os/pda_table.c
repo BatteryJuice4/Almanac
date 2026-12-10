@@ -151,4 +151,5 @@ const pda_api_table_t pda_api_table = {
     pda_language,
     pda_app_language,
     pda_tr,
+    pda_ctl_set_words,
 };

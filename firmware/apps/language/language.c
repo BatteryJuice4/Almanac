@@ -11,12 +11,24 @@
 #include <string.h>
 
 #include "apps/settings/settings.h"
+#include "apps/words/words.h"
 #include "os/cfg.h"
 #include "os/lang.h"
 #include "os/pkg.h"
 #include "ui/form.h"
 
-enum { ID_INTRO = 1, ID_LIST, ID_ADD, ID_REMOVE, ID_UP, ID_DOWN, ID_ABOUT, ID_NOTE, ID_DONE };
+enum {
+    ID_INTRO = 1,
+    ID_LIST,
+    ID_ADD,
+    ID_REMOVE,
+    ID_UP,
+    ID_DOWN,
+    ID_ABOUT,
+    ID_NOTE,
+    ID_DONE,
+    ID_WORDS
+};
 
 static char s_tags[LANG_MAX][LANG_TAG_MAX + 1];
 static int s_n;
@@ -53,6 +65,7 @@ static ui_widget_t s_w[] = {
      UI_A_WIDE,
      UI_S_LABEL_WRAP},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_WORDS, UI_BUTTON, 0, {52, 216, 60, 16}, "Words...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_form = {
@@ -208,6 +221,9 @@ static void language_handle(const evt_t *e)
             break;
         case ID_DONE:
             os_switch_app(&settings_app);
+            break;
+        case ID_WORDS:
+            os_switch_app(&words_app); /* suggestions and spelling follow the languages */
             break;
         default:
             break;

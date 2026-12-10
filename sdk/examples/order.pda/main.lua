@@ -19,7 +19,8 @@ function app.start()
   -- ANCHOR: form
   -- The focus goes through the controls in the order they are made.
   pda.label{id = ID_NAME_L, x = 4, y = 22, text = "Name:", font = "bold"}
-  pda.field{id = ID_NAME, x = 60, y = 22, w = 170, max = 30, style = "boxed"}
+  pda.field{id = ID_NAME, x = 60, y = 22, w = 170, max = 30, style = "boxed",
+            words = false} -- a name: no word suggestions
   pda.push{id = ID_S, x = 60, y = 44, w = 30, text = "S", group = 1}
   pda.push{id = ID_M, x = 91, y = 44, w = 30, text = "M", group = 1, on = true}
   pda.push{id = ID_L, x = 122, y = 44, w = 30, text = "L", group = 1}
