@@ -7,12 +7,15 @@
  *                /loop (to itself), /cookie/set, /cookie/show, anything else 404
  *   plain.test   http only: /page
  *   self.test    https with a self-signed certificate (refused unless trusted on first use)
- *   gemini.test  Gemini (1965, self-signed): /, /next, others 51
+ *   gemini.test  Gemini (1965, self-signed): /, /next, /search (10: asks for input; with a
+ *                query, a page saying it), others 51
  *   other names under .test: not found (HAL_NET_E_DNS)
  *
  * Each connection collects its request, answers and closes. Scripts: `web cert HOST`
  * (the host gets a new certificate), `web asked TEXT...` (the last request holds TEXT),
- * `web requests N` (requests since `web reset`), `web reset`.
+ * `web requests N` (requests since `web reset`), `web reset`, `web serve HOST PATH FILE
+ * [TYPE]` (a file from the PC answers PATH on www.test, plain.test or gemini.test: apps'
+ * own test pages).
  */
 #include "web_fake.h"
 
@@ -43,6 +46,14 @@ typedef struct {
     int n;
     char req[REQ_MAX + 1];
 } fconn_t;
+
+typedef struct {
+    char host[16], path[128], type[64];
+    char *body;
+    int len;
+} served_t;
+#define SERVED_MAX 16
+static served_t s_served[SERVED_MAX];
 
 static fconn_t s_c[CONNS];
 static char s_last[REQ_MAX + 1];
@@ -159,6 +170,20 @@ static void answer(int h, int status, const char *type, const char *extra, const
     }
 }
 
+/* A file `web serve` registered for host and path (the query counts if given). */
+static const served_t *served(const char *host, const char *path)
+{
+    for (int i = 0; i < SERVED_MAX; i++) {
+        const served_t *s = &s_served[i];
+        size_t n = strlen(s->path);
+        if (s->body && !strcasecmp(s->host, host) && !strncmp(s->path, path, n) &&
+            (path[n] == 0 || path[n] == '\r' || (path[n] == '?' && !strchr(s->path, '?')))) {
+            return s;
+        }
+    }
+    return NULL;
+}
+
 static void serve_http(fconn_t *c, const char *req, const char *body, int body_len)
 {
     char method[12] = "", path[256] = "";
@@ -166,6 +191,11 @@ static void serve_http(fconn_t *c, const char *req, const char *body, int body_l
     int h = c->h;
     bool head = !strcmp(method, "HEAD");
     char out[6000];
+    const served_t *sv = served(c->host, path);
+    if (sv) {
+        answer(h, 200, sv->type, NULL, sv->body, head ? 0 : sv->len);
+        return;
+    }
     if (!strcasecmp(c->host, "plain.test")) {
         if (!strcmp(path, "/page")) {
             static const char page[] = "<h1>Plain page</h1>\n<p>No TLS here.</p>\n";
@@ -231,6 +261,26 @@ static void serve_gemini(fconn_t *c, const char *line)
 {
     const char *p = strstr(line, "://");
     p = p ? strchr(p + 3, '/') : NULL;
+    const served_t *sv = p ? served(c->host, p) : NULL;
+    if (sv) {
+        char head[96];
+        snprintf(head, sizeof(head), "20 %s\r\n", sv->type);
+        send_text(c->h, head);
+        net_sim_deliver(c->h, sv->body, sv->len);
+        return;
+    }
+    if (p && !strncmp(p, "/search?", 8)) {
+        char out[300];
+        const char *q = p + 8, *e = strstr(q, "\r");
+        snprintf(out, sizeof(out), "20 text/gemini\r\n# Results\nYou searched for: %.*s\n",
+                 e ? (int)(e - q) : 0, q);
+        send_text(c->h, out);
+        return;
+    }
+    if (p && !strncmp(p, "/search\r", 8)) {
+        send_text(c->h, "10 Search for\r\n");
+        return;
+    }
     if (!p || p[0] == '\r' || !strncmp(p, "/\r", 2)) {
         send_text(c->h, "20 text/gemini\r\n# Gemini test\n\nHello from the fake capsule.\n"
                         "=> /next The next page\n");
@@ -294,6 +344,10 @@ void web_fake_disconnect(int h)
 
 void web_fake_reset(void)
 {
+    for (int i = 0; i < SERVED_MAX; i++) {
+        free(s_served[i].body);
+    }
+    memset(s_served, 0, sizeof(s_served));
     memset(s_c, 0, sizeof(s_c));
     memset(s_cert_gen, 0, sizeof(s_cert_gen));
     s_requests = 0;
@@ -333,6 +387,48 @@ bool web_fake_command(int argc, char **argv, const char **why)
         }
         return true;
     }
-    *why = "web: cert HOST | asked TEXT... | requests N | reset";
+    if (!strcmp(argv[0], "serve") && (argc == 4 || argc == 5)) {
+        int slot = -1;
+        for (int i = 0; i < SERVED_MAX; i++) {
+            if (s_served[i].body && !strcasecmp(s_served[i].host, argv[1]) &&
+                !strcmp(s_served[i].path, argv[2])) {
+                slot = i; /* replaced */
+                break;
+            }
+            if (!s_served[i].body && slot < 0) {
+                slot = i;
+            }
+        }
+        FILE *f = fopen(argv[3], "rb");
+        if (slot < 0 || !f || host_index(argv[1]) < 0 || argv[2][0] != '/') {
+            if (f) {
+                fclose(f);
+            }
+            snprintf(msg, sizeof(msg), "web serve: cannot serve %s at %s%s", argv[3], argv[1],
+                     argv[2]);
+            *why = msg;
+            return false;
+        }
+        served_t *s = &s_served[slot];
+        free(s->body);
+        fseek(f, 0, SEEK_END);
+        s->len = (int)ftell(f);
+        fseek(f, 0, SEEK_SET);
+        s->body = malloc((size_t)s->len + 1);
+        s->len = (int)fread(s->body, 1, (size_t)s->len, f);
+        fclose(f);
+        snprintf(s->host, sizeof(s->host), "%s", argv[1]);
+        snprintf(s->path, sizeof(s->path), "%s", argv[2]);
+        const char *ext = strrchr(argv[3], '.');
+        const char *type = argc == 5                      ? argv[4]
+                           : ext && !strcmp(ext, ".html") ? "text/html; charset=utf-8"
+                           : ext && !strcmp(ext, ".gmi")  ? "text/gemini"
+                           : ext && !strcmp(ext, ".txt")  ? "text/plain; charset=utf-8"
+                           : ext && !strcmp(ext, ".png")  ? "image/png"
+                                                          : "application/octet-stream";
+        snprintf(s->type, sizeof(s->type), "%s", type);
+        return true;
+    }
+    *why = "web: cert HOST | asked TEXT... | requests N | reset | serve HOST PATH FILE [TYPE]";
     return false;
 }

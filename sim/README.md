@@ -161,6 +161,7 @@ of earlier input.
 | `web asked TEXT...` | Fail unless the last request to the fake web servers or Gemini capsule (below) holds TEXT (words joined by one space) |
 | `web requests N` | Fail unless N requests came since `web reset` |
 | `web reset` | Forget the requests seen |
+| `web serve HOST PATH FILE [TYPE]` | The fake `www.test`, `plain.test` or `gemini.test` answers PATH (with a query only if PATH has one) with FILE, found like `copydir`'s folders (the script's folder, then the repository, or absolute). TYPE (one word, e.g. `text/html;charset=iso-8859-1`) or from the extension: `.html`, `.gmi`, `.txt`, `.png`. Lasts until the simulator stops: apps' own test pages |
 | `web cert HOST` | `www.test`, `self.test`, `gemini.test` or `plain.test` gets a new certificate (a changed certificate for trust on first use) |
 | `weather cond NAME` / `weather temp C` | The simulator's forecast servers (`sim/weather_fake.c`, `docs/weather.md`: MET Norway, the NWS, OpenWeatherMap, Pirate Weather, always answered in-process): today's condition (`clear partly cloudy fog drizzle rain heavy showers sleet snow thunder wind`) and high in °C; the next days follow a fixed sequence |
 | `weather key owm\|pirate KEY` / `weather down on\|off` / `weather fake on\|off` | The key the fake OpenWeatherMap / Pirate Weather accepts (`simkey` at start); answer 503 to everything; let requests through to the real services (only in a build with real networking) |
@@ -245,5 +246,5 @@ with or without real networking. Wi-Fi must be joined first.
 | `www.test` | http (80) and https (443, a trusted certificate). `/hello`, `/json`, `/long` (5000 bytes), `/chunked`, `/gzip` (gzipped when asked for), `/echo` (any method: method, length, Content-Type, X-Key and body sent back), `/redirect` (302 to `/hello`), `/away` (301 to `http://plain.test/page`), `/loop` (redirects to itself), `/cookie/set` (a session cookie and a lasting one), `/cookie/show` (the Cookie header received); others 404 |
 | `plain.test` | http only: `/page` |
 | `self.test` | https with a self-signed certificate: refused unless trusted on first use |
-| `gemini.test` | a Gemini capsule (1965, self-signed): `/` (a page with a link), `/next`; others `51` |
+| `gemini.test` | a Gemini capsule (1965, self-signed): `/` (a page with a link), `/next`, `/search` (`10 Search for`; with a query, a page repeating it); others `51` |
 | other `.test` names | not found (`dns`) |

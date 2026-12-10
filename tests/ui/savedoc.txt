@@ -34,3 +34,16 @@ wait 50
 app reader
 wait 100
 check savedoc_reader_$THEME
+
+# A page served from a file (the simulator's `web serve`), saved as it was shown.
+web serve www.test /served tests/ui/web/served.txt
+app fetch
+wait 100
+tap 200 24
+type www.test/served
+tap 218 24
+wait 100
+key menu
+tap 30 26
+wait 50
+filehas /sd/PDA/books/www.test-served.md It came from a file.
