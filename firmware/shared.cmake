@@ -114,6 +114,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_ROOT_DIR}/third_party/fatfs/ffunicode.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
     ${PDA_FIRMWARE_DIR}/ui/font.c
+    ${PDA_FIRMWARE_DIR}/ui/utf8.c
     ${PDA_FIRMWARE_DIR}/ui/draw.c
     ${PDA_FIRMWARE_DIR}/ui/theme.c
     ${PDA_FIRMWARE_DIR}/ui/form.c

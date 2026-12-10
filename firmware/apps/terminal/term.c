@@ -201,12 +201,11 @@ static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
     ui_fb_fill_rect(px, py, cw, ch, bg);
     uint8_t k = c->ch;
     if (k > 0x20 && k < 0x7F) {
-        const ui_glyph_t *g = &f->glyphs[k - f->first];
+        const ui_glyph_t *g = ui_font_glyph(f, k);
         int gx = px + (cw - g->width) / 2;
-        ui_fb_bitmap(gx, py, f->bits + g->offset, g->width, f->height, (g->width + 7) / 8, fg);
+        ui_glyph_draw(f, g, gx, py, fg);
         if ((c->attr & VT_A_BOLD) && g->width < cw)
-            ui_fb_bitmap(gx + 1, py, f->bits + g->offset, g->width, f->height, (g->width + 7) / 8,
-                         fg);
+            ui_glyph_draw(f, g, gx + 1, py, fg);
     } else if (k >= VT_CH_LINE && k < VT_CH_FULL) {
         int mx = px + (cw - 1) / 2, my = py + (ch - 1) / 2;
         if (k & VT_LINE_U)

@@ -9,7 +9,9 @@
  *   ui_font_large  2x smoothed small (clock, calculator), cap height 14, line 22
  *   ui_font_term   the Terminal's monospaced font, every glyph 3 wide, cap height 5, line 8
  *
- * Text is ASCII for now; other bytes draw as '?'.
+ * Text is UTF-8 (docs/unicode.md); lengths are in bytes and are never cut inside a
+ * character. A character a font lacks draws as its letter without accents (ui_char_base),
+ * else as a box; a combining accent it lacks draws as nothing.
  * Coordinates are the top-left of the line box; the baseline is at y + ascent.
  */
 #ifndef PDA_UI_FONT_H
@@ -20,10 +22,17 @@
 #include "ui/color.h"
 
 typedef struct {
-    uint16_t offset; /* into bits[] */
+    uint32_t offset; /* into bits[] */
     uint8_t width;   /* ink columns */
     uint8_t advance; /* width + spacing */
 } ui_glyph_t;
+
+/* count glyphs for code points first.., starting at glyphs[index]. Sorted, not overlapping. */
+typedef struct {
+    uint32_t first;
+    uint16_t count;
+    uint16_t index;
+} ui_font_range_t;
 
 typedef struct {
     const char *name;
@@ -31,8 +40,8 @@ typedef struct {
     uint8_t ascent;      /* rows above the baseline */
     uint8_t cap_height;  /* rows of ink in 'H' (ends at the baseline) */
     uint8_t line_height; /* height + leading */
-    uint8_t first;       /* first character code */
-    uint8_t count;
+    uint16_t nranges;
+    const ui_font_range_t *ranges;
     const ui_glyph_t *glyphs;
     const uint8_t *bits; /* per glyph: height rows of (width + 7) / 8 bytes, MSB first */
 } ui_font_t;
@@ -42,6 +51,23 @@ extern const ui_font_t ui_font_bold;
 extern const ui_font_t ui_font_small;
 extern const ui_font_t ui_font_large;
 extern const ui_font_t ui_font_term; /* the Terminal's: 3 px wide, monospaced, line 8 */
+
+/* Generated with the fonts: (code point, its letter without accents), sorted. */
+extern const uint16_t ui_font_bases[][2];
+extern const int ui_font_nbases;
+
+/* The glyph that draws code point cp in f: its own, else its base letter's, else the box
+ * (U+FFFD). NULL for a combining mark (U+0300-U+036F) the font has no glyph for. */
+const ui_glyph_t *ui_font_glyph(const ui_font_t *f, uint32_t cp);
+
+/* Whether f has a glyph of its own for cp. */
+int ui_font_has(const ui_font_t *f, uint32_t cp);
+
+/* cp's letter without accents ('é' -> 'e', 'ł' -> 'l', '“' -> '"'), or cp itself. */
+uint32_t ui_char_base(uint32_t cp);
+
+/* Draws glyph g of f with its top-left at x, y. */
+void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c);
 
 /* Width in pixels of the first n bytes of s (n < 0: whole string). No trailing spacing. */
 int ui_text_width_n(const ui_font_t *f, const char *s, int n);

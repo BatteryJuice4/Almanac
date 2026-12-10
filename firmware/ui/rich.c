@@ -11,6 +11,7 @@
 #include "ui/fb.h"
 #include "ui/font.h"
 #include "ui/theme.h"
+#include "ui/utf8.h"
 
 #define MARGIN   2  /* inside the rect (3 with a frame) */
 #define GAP      6  /* a blank line */
@@ -25,20 +26,18 @@ typedef struct {
     rw_kind_t kind;
     int x, y, w, h; /* RW_CHAR: its box (h = the line's height); others: their shape */
     const ui_font_t *font;
-    char c;
+    uint32_t c;    /* RW_CHAR: the code point */
     uint16_t raw;  /* the character's offset in the text */
     uint16_t link; /* 1.. inside a link's text */
+    uint8_t len;   /* its length in bytes */
 } rw_item_t;
 
 typedef bool (*rw_fn)(void *ctx, const rw_item_t *it); /* false: stop walking */
 
-static int adv(const ui_font_t *f, char c)
+static int adv(const ui_font_t *f, uint32_t c)
 {
-    unsigned u = (unsigned char)c;
-    if (u < f->first || u >= (unsigned)f->first + f->count) {
-        u = '?';
-    }
-    return f->glyphs[u - f->first].advance;
+    const ui_glyph_t *g = ui_font_glyph(f, c);
+    return g ? g->advance : 0;
 }
 
 /* ---- Inside a line: bold, links, escapes ------------------------------------------------ */
@@ -53,7 +52,7 @@ typedef struct {
 } inl_t;
 
 /* The next displayed character of the line; false at its end. */
-static bool inl_next(inl_t *s, char *c, uint16_t *raw)
+static bool inl_next(inl_t *s, uint32_t *c, uint16_t *raw, int *len)
 {
     for (;;) {
         if (s->pos >= s->end) {
@@ -66,9 +65,9 @@ static bool inl_next(inl_t *s, char *c, uint16_t *raw)
         }
         char ch = s->t[s->pos];
         if (ch == '\\' && s->pos + 1 < s->end) {
-            *c = s->t[s->pos + 1];
+            *c = utf8_decode(s->t + s->pos + 1, s->end - s->pos - 1, len);
             *raw = (uint16_t)(s->pos + 1);
-            s->pos += 2;
+            s->pos += 1 + *len;
             return true;
         }
         if (ch == '*' && s->pos + 1 < s->end && s->t[s->pos + 1] == '*') {
@@ -98,9 +97,9 @@ static bool inl_next(inl_t *s, char *c, uint16_t *raw)
                 continue;
             }
         }
-        *c = ch;
+        *c = utf8_decode(s->t + s->pos, s->end - s->pos, len);
         *raw = (uint16_t)s->pos;
-        s->pos++;
+        s->pos += *len;
         return true;
     }
 }
@@ -113,8 +112,9 @@ typedef struct {
     bool stop;
     int width, x, y, lh, indent;
     /* the word being gathered */
-    char wc[WORD_MAX];
+    uint32_t wc[WORD_MAX];
     uint16_t wraw[WORD_MAX], wlink[WORD_MAX];
+    uint8_t wlen[WORD_MAX];
     const ui_font_t *wfont[WORD_MAX];
     int wn, ww;
 } walk_t;
@@ -132,10 +132,11 @@ static void new_line(walk_t *k)
     k->x = k->indent;
 }
 
-static void put_char(walk_t *k, const ui_font_t *f, char c, uint16_t raw, uint16_t link)
+static void put_char(walk_t *k, const ui_font_t *f, uint32_t c, uint16_t raw, uint16_t link,
+                     int len)
 {
     int a = adv(f, c);
-    rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link};
+    rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link, (uint8_t)len};
     emit(k, &it);
     k->x += a;
 }
@@ -153,7 +154,7 @@ static void flush_word(walk_t *k)
         if (k->x + a > k->width && k->x > k->indent) { /* a word wider than the line */
             new_line(k);
         }
-        put_char(k, k->wfont[i], k->wc[i], k->wraw[i], k->wlink[i]);
+        put_char(k, k->wfont[i], k->wc[i], k->wraw[i], k->wlink[i], k->wlen[i]);
     }
     k->wn = 0;
     k->ww = 0;
@@ -267,7 +268,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             }
             skip = kind == LK_QUOTE ? 2 : lead;
             if (k.x > k.indent && k.x + adv(bf, ' ') <= k.width) {
-                put_char(&k, bf, ' ', (uint16_t)(pos - 1), 0); /* the line break, as a space */
+                put_char(&k, bf, ' ', (uint16_t)(pos - 1), 0, 1); /* the line break, as a space */
             }
         } else if (kind == LK_BLANK) {
             k.y += GAP;
@@ -294,20 +295,21 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             top = k.y;
             if (kind == LK_NUMBER) { /* the number, then the rest hangs under its text */
                 for (int i = 0; i < skip; i++) {
-                    put_char(&k, bf, ln[i], (uint16_t)(pos + i), 0);
+                    put_char(&k, bf, (unsigned char)ln[i], (uint16_t)(pos + i), 0, 1);
                 }
                 k.indent = k.x;
             }
         }
         inl_t s = {t, pos + skip, e, false, 0, 0, 0, &link_no};
-        char c;
+        uint32_t c;
         uint16_t raw;
-        while (!k.stop && inl_next(&s, &c, &raw)) {
+        int clen;
+        while (!k.stop && inl_next(&s, &c, &raw, &clen)) {
             const ui_font_t *f = s.bold && bf == &ui_font_std ? &ui_font_bold : bf;
             if (c == ' ') {
                 flush_word(&k);
                 if (k.x > k.indent && k.x + adv(f, ' ') <= k.width) {
-                    put_char(&k, f, ' ', raw, s.link);
+                    put_char(&k, f, ' ', raw, s.link, 1);
                 }
                 continue;
             }
@@ -317,6 +319,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             k.wc[k.wn] = c;
             k.wraw[k.wn] = raw;
             k.wlink[k.wn] = s.link;
+            k.wlen[k.wn] = (uint8_t)clen;
             k.wfont[k.wn] = f;
             k.wn++;
             k.ww += adv(f, c);
@@ -431,7 +434,7 @@ static bool paint_item(void *ctx, const rw_item_t *it)
         }
         int ty = y + (it->h - it->font->line_height) / 2;
         if (it->c != ' ') {
-            ui_text_draw_n(it->font, x, ty, &it->c, 1, fg);
+            ui_glyph_draw(it->font, ui_font_glyph(it->font, it->c), x, ty, fg);
         }
         if (it->link) {
             ui_fb_hline(x, ty + it->font->ascent + 1, it->w, fg);
@@ -520,12 +523,13 @@ int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap)
             e++;
         }
         inl_t s = {rt->text, pos, e, false, 0, 0, 0, &link_no};
-        char c;
+        uint32_t c;
         uint16_t raw;
-        while (inl_next(&s, &c, &raw)) {
+        int clen;
+        while (inl_next(&s, &c, &raw, &clen)) {
             if (s.link == n) {
                 int a = s.link_end + 2, m = s.link_cls - a;
-                m = m < cap - 1 ? m : cap - 1;
+                m = m < cap - 1 ? m : utf8_clip(rt->text + a, cap - 1);
                 memcpy(out, rt->text + a, (size_t)m);
                 out[m] = '\0';
                 return m;
@@ -541,7 +545,7 @@ int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap)
 #define FIND_MAX 63
 
 typedef struct {
-    char needle[FIND_MAX + 1];
+    uint32_t needle[FIND_MAX + 1]; /* code points, ASCII lowered */
     int n;
     int fail[FIND_MAX + 1];
     int state;
@@ -564,7 +568,7 @@ static bool find_item(void *ctx, const rw_item_t *it)
     if (it->kind != RW_CHAR) {
         return true;
     }
-    char c = (char)tolower((unsigned char)it->c);
+    uint32_t c = it->c < 0x80 ? (uint32_t)tolower((int)it->c) : it->c;
     f->ring[f->ri] = it->raw;
     f->ri = (f->ri + 1) % (FIND_MAX + 1);
     while (f->state > 0 && f->needle[f->state] != c) {
@@ -575,7 +579,7 @@ static bool find_item(void *ctx, const rw_item_t *it)
     }
     if (f->state == f->n) {
         int s = f->ring[(f->ri - f->n + 2 * (FIND_MAX + 1)) % (FIND_MAX + 1)];
-        int e = it->raw + 1;
+        int e = it->raw + it->len;
         f->count++;
         if (f->count == 1) {
             f->first_s = s;
@@ -629,14 +633,16 @@ int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
     if (!rt) {
         return 0;
     }
-    int n = needle ? (int)strlen(needle) : 0;
+    int bytes = needle ? (int)strlen(needle) : 0;
+    int n = needle ? utf8_count(needle, bytes) : 0;
     if (n == 0 || n > FIND_MAX) {
         rt->hl_start = rt->hl_end = 0;
         return 0;
     }
     memset(&f, 0, sizeof(f));
-    for (int i = 0; i < n; i++) {
-        f.needle[i] = (char)tolower((unsigned char)needle[i]);
+    for (int i = 0, at = 0, len; i < n; i++, at += len) {
+        uint32_t c = utf8_decode(needle + at, bytes - at, &len);
+        f.needle[i] = c < 0x80 ? (uint32_t)tolower((int)c) : c;
     }
     f.n = n;
     f.fail[0] = f.fail[1] = 0; /* the KMP failure table */
