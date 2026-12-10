@@ -2907,6 +2907,6 @@ a ranked list of up to four languages in Settings.
   without accents, then a box.
 - One settings key `lang` (BCP 47 tags, `de-CH,de,en`); manifest keys `"languages"` (the
   first is the app's default) and `"names"`; `pda.h` revision 33 `pda_language`,
-  `pda_app_language`, `pda_text`; string files `lang/<tag>.txt` in the package.
+  `pda_app_language`, `pda_tr`; string files `lang/<tag>.txt` in the package.
 
 Design and stages: `docs/unicode.md`.

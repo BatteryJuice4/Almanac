@@ -147,12 +147,13 @@ int pda_app_language(char *buf, int len);
 
 /* The text for key in the app's language, from the package's lang/<tag>.txt, falling
  * back to the manifest's first language and then to the key itself. {1}..{9} in the text
- * are replaced by args (NULL-ended); returns the length written. */
-int pda_text(const char *key, char *buf, int len, const char *const *args);
+ * are replaced by args (NULL-ended); returns the length written. (pda_text was taken:
+ * it draws text.) */
+int pda_tr(const char *key, char *buf, int len, const char *const *args);
 ```
 
-Lua: `pda.language(i)`, `pda.app_language()`, `pda.text(key, ...)`. The Rust SDK:
-`pda::lang::{languages, app_language, text}`. Studio's App Details edits the two manifest
+Lua: `pda.language(i)`, `pda.app_language()`, `pda.tr(key, ...)`. The Rust SDK:
+`pda::lang::{languages, app_language, tr}`. Studio's App Details edits the two manifest
 keys and Check Package checks the string files.
 
 ### String files
@@ -173,7 +174,7 @@ long_text = Erste Zeile\nZweite Zeile
 - Read once when the app starts (up to 32 KB a file, on the app heap), looked up by key.
 - A key missing from the user's file is looked up in the default language's file, so a
   translation can be partial.
-- Plurals: keys may end in `.one` and `.other`; `pda_text("verses_found", ...)` with a
+- Plurals: keys may end in `.one` and `.other`; `pda_tr("verses_found", ...)` with a
   number as `{1}` picks `.one` for 1 and `.other` otherwise. Languages with more forms
   (Polish, Czech) get `.few` and `.many` by CLDR's rules for the stage 1 languages.
 
@@ -189,7 +190,10 @@ for each built-in app), which is the "OS ready" half of the plan.
 3. **Stage 1c, editing and typing:** fields, selection, undo and the clipboard on
    characters; the keyboard page and hold menu, accent strokes, dead keys.
 4. **Stage 1d, languages:** Settings ▸ Language, `pda.h` revision 33, the manifest keys,
-   the launcher's names; Lua, the Rust SDK and Studio.
+   the launcher's names; Lua, the Rust SDK and Studio. **OS side done 2026-12-10**
+   (`os/lang.c`, `apps/language`, `sdk/examples/fruit.pda`, `tests/ui/language.txt`,
+   `tests/unit/test_lang.c`, the guide's "Languages" chapter); the Rust SDK and Studio
+   still to do.
 5. **Stage 1e, the rest of the OS:** case and accent-blind Find and list searches, sorting,
    the Terminal's cells, Reader and Mail no longer folding text; the Apps repo's ASCII
    folding removed.

@@ -1,0 +1,8 @@
+# Owoce, polski (three plural forms: 1, 2-4, 5 and more)
+title = Owoce
+hello = Witamy! Wszystkie jabłka są dziś świeże.
+apples.one = {1} jabłko w koszyku
+apples.few = {1} jabłka w koszyku
+apples.many = {1} jabłek w koszyku
+yours = Twoje języki: {1}
+shown = Ta aplikacja pokazuje: {1}

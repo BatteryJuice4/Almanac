@@ -1,0 +1,9 @@
+{
+  "name": "Fruit Stand",
+  "version": "1.0",
+  "api": 1,
+  "author": "Almanac examples",
+  "categories": ["Utilities"],
+  "languages": ["en", "de", "es", "fr", "pl"],
+  "names": {"de": "Obststand", "es": "Frutería", "fr": "Étal de fruits", "pl": "Owoce"}
+}

@@ -730,3 +730,18 @@ int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap)
 {
     return pda__api->file_read_at(name, offset, buf, cap);
 }
+
+int pda_language(int i, char *buf, int len)
+{
+    return pda__api->language(i, buf, len);
+}
+
+int pda_app_language(char *buf, int len)
+{
+    return pda__api->app_language(buf, len);
+}
+
+int pda_tr(const char *key, char *buf, int len, const char *const *args)
+{
+    return pda__api->tr(key, buf, len, args);
+}

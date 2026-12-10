@@ -1,0 +1,7 @@
+# Frutería, español
+title = Frutería
+hello = ¡Bienvenido! Todas las manzanas están frescas hoy.
+apples.one = {1} manzana en la cesta
+apples.other = {1} manzanas en la cesta
+yours = Sus idiomas: {1}
+shown = Esta app muestra: {1}

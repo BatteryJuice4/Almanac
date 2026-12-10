@@ -2804,6 +2804,56 @@ static int l_clipboard(lua_State *L)
     return 1;
 }
 
+/* pda.language(i) -> the user's i-th language (from 1; "en"...), or nil past the end. With
+ * no argument: the list as a table. */
+static int l_language(lua_State *L)
+{
+    char tag[PDA_LANG_TAG_MAX + 1];
+    if (lua_isnoneornil(L, 1)) {
+        lua_newtable(L);
+        for (int i = 0; pda_language(i, tag, sizeof(tag)) > 0; i++) {
+            lua_pushstring(L, tag);
+            lua_rawseti(L, -2, i + 1);
+        }
+        return 1;
+    }
+    lua_Integer i = luaL_checkinteger(L, 1);
+    if (i < 1 || i > 64 || pda_language((int)i - 1, tag, sizeof(tag)) == 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushstring(L, tag);
+    }
+    return 1;
+}
+
+/* pda.app_language() -> the language this app shows. */
+static int l_app_language(lua_State *L)
+{
+    char tag[PDA_LANG_TAG_MAX + 1];
+    pda_app_language(tag, sizeof(tag));
+    lua_pushstring(L, tag);
+    return 1;
+}
+
+/* pda.tr(key, ...) -> key's text in the app's language; the arguments fill {1}..{9}
+ * (numbers too; a whole number first picks the plural form). */
+static int l_tr(lua_State *L)
+{
+    const char *key = luaL_checkstring(L, 1);
+    int n = lua_gettop(L) - 1;
+    n = n > 9 ? 9 : n;
+    const char *args[10];
+    for (int i = 0; i < n; i++) {
+        args[i] = luaL_tolstring(L, i + 2, NULL); /* left on the stack until we return */
+    }
+    args[n] = NULL;
+    luaL_Buffer b;
+    char *out = luaL_buffinitsize(L, &b, 1024);
+    int len = pda_tr(key, out, 1024, args);
+    luaL_pushresultsize(&b, (size_t)len);
+    return 1;
+}
+
 /* pda.status(message, ms) or pda.status(nil). */
 static int l_status(lua_State *L)
 {
@@ -3264,6 +3314,9 @@ int luaopen_pda(lua_State *L)
         {"put_record", l_put_record},
         {"delete_record", l_delete_record},
         {"get_focus", l_get_focus}, /* revision 28 */
+        {"language", l_language}, /* revision 33 */
+        {"app_language", l_app_language},
+        {"tr", l_tr},
         {"split", l_split},         /* revision 27 */
         {"side_size", l_side_size},
         {"duration", l_duration}, /* revision 26 */

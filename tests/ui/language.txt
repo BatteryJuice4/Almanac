@@ -1,0 +1,53 @@
+# themes: both
+# Languages (docs/unicode.md, pda.h revision 33): Settings > Language keeps the user's
+# list; a card app in five languages (sdk/examples/fruit.pda) shows its text, its name and
+# its plurals in the first one it has.
+copydir sdk/examples/fruit.pda /sd/PDA/apps/fruit.pda
+usb connect
+usb eject
+wait 100
+app fruit
+wait 50
+check language_fruit_en_$THEME
+app settings
+wait 50
+check language_settings_$THEME
+tap 188 230                     # Language...
+wait 50
+check language_screen_$THEME
+tap 208 54                      # Add...
+wait 50
+check language_choose_$THEME
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+check language_choose_ch_$THEME
+tap 32 221                      # OK: Deutsch (Schweiz) second
+wait 50
+check language_two_$THEME
+tap 208 90                      # Up: first
+wait 50
+check language_first_$THEME
+tap 26 224                      # Done
+wait 50
+app launcher
+wait 100
+key down                        # the next page: its German name, in its place
+wait 20
+check language_launcher_$THEME
+app fruit
+wait 50
+check language_fruit_de_$THEME
+tap 175 115                     # +: two apples, the plural
+wait 20
+check language_fruit_de2_$THEME

@@ -235,8 +235,72 @@ void pkg_read_qr(const char *id, char *out, int cap)
     }
 }
 
+#define PKG_LANGS 24 /* languages and names looked at in a manifest */
+
+typedef struct {
+    char tag[PKG_LANGS][LANG_TAG_MAX + 1];
+    int n;
+} tags_t;
+
+/* "languages": well-formed tags, repeats left out, in order. */
+static void read_languages(json_t *j, tags_t *t)
+{
+    t->n = 0;
+    if (json_peek(j) != JSON_ARR) {
+        json_skip(j);
+        return;
+    }
+    json_arr_begin(j);
+    while (json_arr_next(j)) {
+        char v[LANG_TAG_MAX + 2] = "";
+        if (json_peek(j) != JSON_STR) {
+            json_skip(j);
+            continue;
+        }
+        json_get_str(j, v, sizeof(v));
+        if (!lang_tag_ok(v) || t->n == PKG_LANGS) {
+            continue;
+        }
+        char norm[LANG_TAG_MAX + 1];
+        lang_tag_norm(v, norm);
+        bool dup = false;
+        for (int i = 0; i < t->n && !dup; i++) {
+            dup = !strcmp(t->tag[i], norm);
+        }
+        if (!dup) {
+            strcpy(t->tag[t->n++], norm);
+        }
+    }
+}
+
+/* "names": {"de": "Hallo", ...}; tags in t, names in names[]. */
+static void read_names(json_t *j, tags_t *t, char names[][32])
+{
+    t->n = 0;
+    if (json_peek(j) != JSON_OBJ) {
+        json_skip(j);
+        return;
+    }
+    json_obj_begin(j);
+    char k[LANG_TAG_MAX + 2];
+    while (json_obj_key(j, k, sizeof(k))) {
+        if (json_peek(j) != JSON_STR || !lang_tag_ok(k) || t->n == PKG_LANGS) {
+            json_skip(j);
+            continue;
+        }
+        names[t->n][0] = '\0';
+        json_get_str(j, names[t->n], 32);
+        if (names[t->n][0]) {
+            lang_tag_norm(k, t->tag[t->n++]);
+        }
+    }
+}
+
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
 {
+    static tags_t langs, ntags; /* the UI task only: kept off its stack */
+    static char names[PKG_LANGS][32];
+    langs.n = ntags.n = 0;
     int cap;
     char *text = appset_manifest_buf(&cap);
     char p[HAL_FS_PATH_MAX];
@@ -280,6 +344,11 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->records);
         } else if (!strcmp(key, "tracks")) {
             json_get_bool(&j, &out->tracks);
+        } else if (!strcmp(key, "languages")) {
+            read_languages(&j, &langs);
+            out->lang_count = (uint8_t)(langs.n ? langs.n : 1);
+        } else if (!strcmp(key, "names")) {
+            read_names(&j, &ntags, names);
         } else if (!strcmp(key, "native")) {
             json_get_str(&j, out->native, sizeof(out->native));
             if (!native_name_ok(out->native)) {
@@ -307,6 +376,27 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
     out->api = (uint16_t)api;
     if (!out->name[0]) {
         snprintf(out->name, sizeof(out->name), "%s", id);
+    }
+    /* The language it shows for the user's list, and its name in the user's language. */
+    const char *have[PKG_LANGS + 1];
+    if (langs.n == 0) {
+        strcpy(langs.tag[0], "en");
+        langs.n = 1;
+    }
+    for (int i = 0; i < langs.n; i++) {
+        have[i] = langs.tag[i];
+    }
+    strcpy(out->lang_default, langs.tag[0]);
+    strcpy(out->lang, langs.tag[lang_pick_user(have, langs.n)]);
+    if (ntags.n) {
+        have[0] = out->lang_default; /* "name" is in the default language */
+        for (int i = 0; i < ntags.n; i++) {
+            have[i + 1] = ntags.tag[i];
+        }
+        int k = lang_pick_user(have, ntags.n + 1);
+        if (k > 0) {
+            snprintf(out->name, sizeof(out->name), "%s", names[k - 1]);
+        }
     }
     return true;
 }

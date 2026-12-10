@@ -1,0 +1,7 @@
+# Fruit Stand, English (the default: every key is here)
+title = Fruit Stand
+hello = Welcome! Every apple here is fresh today.
+apples.one = {1} apple in the basket
+apples.other = {1} apples in the basket
+yours = Your languages: {1}
+shown = This app is showing: {1}

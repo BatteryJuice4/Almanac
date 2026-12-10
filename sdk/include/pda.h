@@ -1,5 +1,5 @@
 /*
- * pda.h — the Almanac app API, version 1, revision 18.
+ * pda.h — the Almanac app API, version 1, revision 33.
  *
  * STATUS: v1 FROZEN (2026-11-20). Revision 1 (2026-11-24) adds pda_screen(); revision 2
  * standard app categories; revision 3 (2026-11-26) more controls (repeat button, scroll
@@ -51,7 +51,10 @@
  * books); revision 31 (2026-12-09) the built-in apps' records for sync apps
  * (pda_records, pda_record_get/put/delete; the manifest's "records"); revision 32
  * (2026-12-09) reading the card's maps and tracks, and files in parts (pda_doc_list,
- * pda_doc_size, pda_doc_read, pda_file_read_at; the manifest's "tracks").
+ * pda_doc_size, pda_doc_read, pda_file_read_at; the manifest's "tracks"); revision 33
+ * (2026-12-10) languages (pda_language, pda_app_language, pda_tr; the manifest's
+ * "languages" and "names", string files lang/<tag>.txt in the package), and all text
+ * UTF-8 with accented Latin letters drawn.
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -91,7 +94,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 32
+#define PDA_API_REVISION 33
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1376,6 +1379,33 @@ int pda_doc_size(int kind, const char *name);
 int pda_doc_read(int kind, const char *name, uint32_t offset, void *buf, int cap);
 /* The same for one of the app's own files (as pda_file_read). */
 int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap);
+
+/* ---- Languages (revision 33) --------------------------------------------------------------
+ * All text is UTF-8. The user keeps up to four languages in order in Settings > Language,
+ * as BCP 47 tags ("de-CH", "es-419"); an app lists the ones its own text comes in in its
+ * manifest, its default first: "languages": ["en", "de"] (without the key: English only),
+ * and may give its name in others: "names": {"de": "Bibel"}. The system picks the app's
+ * language when the app starts: the user's first language the app has, also as a shorter
+ * form ("de-CH" -> "de") or a regional one of the app's (a user's "pt" takes "pt-BR"),
+ * else the app's default. The app's text can come from string files in its package,
+ * lang/<tag>.txt, one per language listed (UTF-8, up to 32 KB):
+ *     # comment
+ *     greeting = Hello, {1}!
+ *     items.one = {1} item
+ *     items.other = {1} items
+ * Spaces around '=' and at the end are dropped; \n \t \\ \{ are escapes. */
+#define PDA_LANG_TAG_MAX 12 /* characters in a tag */
+/* The user's i-th language (from 0) into buf: its length, or 0 past the end of the list
+ * (there is always a first). */
+int pda_language(int i, char *buf, int len);
+/* The language this app shows (one of its manifest's "languages") into buf: its length. */
+int pda_app_language(char *buf, int len);
+/* key's text in the app's language from its string files, falling back to its default
+ * language's file and then to key itself, into buf (NUL-ended, never cut inside a
+ * character). {1}..{9} are replaced by args (NULL-ended; may be NULL). If args[0] is a
+ * whole number, "key.one", "key.few"... is looked up first, as the language's plural rules
+ * say (CLDR), then "key.other". Returns the length written. */
+int pda_tr(const char *key, char *buf, int len, const char *const *args);
 
 #ifdef __cplusplus
 }

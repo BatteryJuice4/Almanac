@@ -6,7 +6,9 @@
  *   app.bin        a native app ("native": "app.bin" in the manifest; pda_native.h),
  *                  with app.so beside it for the simulator
  *   manifest.json  {"name": "Hello", "version": "1.0", "api": 1, "author": "...",
- *                   "categories": ["Games"]}
+ *                   "categories": ["Games"], "languages": ["en", "de"],
+ *                   "names": {"de": "Hallo"}}
+ *   lang/<tag>.txt string files, one per language listed (os/lang.h, docs/unicode.md)
  *   icon.pbm       optional launcher icon, 1-bit PBM (P1 or P4), up to 32x32
  *   *.lua, ...     modules for require(), data files (read-only for the app)
  * `id` is 1-24 characters of a-z, 0-9, '-', '_'. A package is installed by putting it in
@@ -21,6 +23,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "os/lang.h"
 #include "os/os.h"
 #include "pda.h"
 
@@ -44,6 +47,12 @@ typedef struct {
     bool net;          /* "net": true (revision 29): it may ask to use the network */
     bool records;      /* "records": true (revision 31): it may ask for the apps' records */
     bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */
+    /* "languages" (revision 33): the one it shows for the user's list (os/lang.h), and its
+     * default (the first listed; "en" without the key). Worked out when the packages are
+     * read, as is `name` from "names": the language changing rescans them. */
+    char lang[LANG_TAG_MAX + 1];
+    char lang_default[LANG_TAG_MAX + 1];
+    uint8_t lang_count; /* languages listed (0: the key is missing) */
 } pkg_info_t;
 
 typedef struct {

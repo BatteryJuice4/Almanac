@@ -148,4 +148,7 @@ const pda_api_table_t pda_api_table = {
     pda_doc_size,
     pda_doc_read,
     pda_file_read_at,
+    pda_language,
+    pda_app_language,
+    pda_tr,
 };

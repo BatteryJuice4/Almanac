@@ -1,0 +1,7 @@
+# Obststand, Deutsch
+title = Obststand
+hello = Willkommen! Alle Äpfel sind heute frisch.
+apples.one = {1} Apfel im Korb
+apples.other = {1} Äpfel im Korb
+yours = Ihre Sprachen: {1}
+shown = Diese App zeigt: {1}

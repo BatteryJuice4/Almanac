@@ -11,6 +11,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
@@ -29,6 +30,7 @@
 #include "ui/form_more.h"
 #include "ui/pick.h"
 #include "os/appset.h"
+#include "os/lang.h"
 #include "os/pkg.h"
 #include "os/qrenc.h"
 #include "os/image.h"
@@ -158,6 +160,14 @@ static bool s_gps;         /* this app asked for the location */
 static bool s_module_hold; /* this app talks to the module (pda_module_*) */
 static bool s_module_baud; /* ... and changed its UART speed */
 
+/* The app's string files (pda_tr), read on first use: its language's and its default's. */
+typedef struct {
+    bool tried;
+    char *text;
+    int len;
+} strings_t;
+static strings_t s_str[2];
+
 void pda_rt_begin(const char *id, bool any_screen)
 {
     amalloc_reset(&s_mem, mem_grow, 64 * 1024);
@@ -169,6 +179,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
     snprintf(s_id, sizeof(s_id), "%s", id);
     s_pkg_dir[0] = '\0';
+    memset(s_str, 0, sizeof(s_str));
 }
 
 const char *pda_rt_id(void)
@@ -211,6 +222,7 @@ void pda_rt_end(void)
     appnet_app_stopped();
     pda_records_app_stopped();
     pda_docread_app_stopped();
+    memset(s_str, 0, sizeof(s_str));
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;
@@ -3223,4 +3235,121 @@ bool pda_settings_open(void)
 {
     const pkg_t *p = pkg_find(s_id);
     return p && appset_dialog(s_id, p->app.title);
+}
+
+/* ---- Languages (revision 33) -------------------------------------------------------------- */
+
+#define STRINGS_MAX (32 * 1024)
+
+int pda_language(int i, char *buf, int len)
+{
+    char tags[LANG_MAX][LANG_TAG_MAX + 1];
+    int n = lang_user(tags);
+    if (!buf || len < 1) {
+        return 0;
+    }
+    buf[0] = '\0';
+    if (i < 0 || i >= n) {
+        return 0;
+    }
+    return snprintf(buf, (size_t)len, "%s", tags[i]) < len ? (int)strlen(buf) : 0;
+}
+
+/* The running app's language (which = 0) or its default (1). */
+static const char *app_lang(int which)
+{
+    const pkg_t *p = pkg_find(s_id);
+    if (!p) {
+        return "en";
+    }
+    return which ? p->info.lang_default : p->info.lang;
+}
+
+int pda_app_language(char *buf, int len)
+{
+    if (!buf || len < 1) {
+        return 0;
+    }
+    int n = snprintf(buf, (size_t)len, "%s", app_lang(0));
+    return n < len ? n : 0;
+}
+
+/* String file `which` (0: the app's language, 1: its default), read the first time. */
+static const strings_t *strings(int which)
+{
+    strings_t *f = &s_str[which];
+    if (f->tried) {
+        return f;
+    }
+    f->tried = true;
+    if (which == 1 && !strcmp(app_lang(0), app_lang(1))) {
+        return f; /* the same file as the first */
+    }
+    char dir[HAL_FS_PATH_MAX], path[HAL_FS_PATH_MAX];
+    pkg_dir(s_id, dir, sizeof(dir));
+    if (!s_id[0] || (size_t)snprintf(path, sizeof(path), "%s/lang/%s.txt", dir,
+                                     app_lang(which)) >= sizeof(path)) {
+        return f;
+    }
+    char *buf = amalloc(&s_mem, STRINGS_MAX);
+    if (!buf) {
+        return f;
+    }
+    int n = fs_read_file(path, buf, STRINGS_MAX);
+    if (n <= 0) {
+        afree(&s_mem, buf);
+        return f;
+    }
+    f->text = arealloc(&s_mem, buf, (size_t)n);
+    f->text = f->text ? f->text : buf;
+    f->len = n;
+    return f;
+}
+
+/* key's raw text in the app's files: its language's, then its default's. */
+static const char *tr_find(const char *key, int *n)
+{
+    for (int k = 0; k < 2; k++) {
+        const strings_t *f = strings(k);
+        const char *v = f->text ? lang_find(f->text, f->len, key, n) : NULL;
+        if (v) {
+            return v;
+        }
+    }
+    return NULL;
+}
+
+int pda_tr(const char *key, char *buf, int len, const char *const *args)
+{
+    if (!buf || len < 1) {
+        return 0;
+    }
+    buf[0] = '\0';
+    if (!key) {
+        return 0;
+    }
+    int n = 0;
+    const char *v = NULL;
+    if (args && args[0]) { /* a count: the plural form first */
+        char *end;
+        long num = strtol(args[0], &end, 10);
+        if (end != args[0] && !*end) {
+            char k[96];
+            const char *cat = lang_plural(app_lang(0), num);
+            if ((size_t)snprintf(k, sizeof(k), "%s.%s", key, cat) < sizeof(k)) {
+                v = tr_find(k, &n);
+            }
+            if (!v && (size_t)snprintf(k, sizeof(k), "%s.other", key) < sizeof(k)) {
+                v = tr_find(k, &n);
+            }
+        }
+    }
+    if (!v) {
+        v = tr_find(key, &n);
+    }
+    if (!v) { /* not translated: the key itself, with its arguments */
+        v = key;
+        n = (int)strlen(key);
+    }
+    return lang_format(v, n, args, buf, len);
 }

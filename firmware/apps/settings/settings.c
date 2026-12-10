@@ -4,7 +4,8 @@
  * to the Wi-Fi and Bluetooth screens, Wake on NFC tap ("nfc.wake", off by default; the OS
  * arms it when turning off), auto-off ("power.auto_off", seconds; os.h) and where power
  * comes from (battery, USB, a wireless pad). Apps... lists the apps with a settings page
- * (built-in apps' os_app_t.settings, card apps' manifest "settings": os/appset.h).
+ * (built-in apps' os_app_t.settings, card apps' manifest "settings": os/appset.h);
+ * Language... opens the user's languages (apps/language, docs/unicode.md).
  */
 #include "apps/settings/settings.h"
 
@@ -16,6 +17,7 @@
 #include "apps/bluetooth/bluetooth.h"
 #include "apps/digitizer/digitizer.h"
 #include "apps/apps.h"
+#include "apps/language/language.h"
 #include "apps/wifi/wifi.h"
 #include "apps/notify/notify_app.h"
 #include "hal.h"
@@ -50,7 +52,8 @@ enum {
     ID_OFF,
     ID_POWER_HINT,
     ID_APPS_L,
-    ID_APPS
+    ID_APPS,
+    ID_LANG
 };
 
 static const char *s_tz_items[80];
@@ -84,18 +87,20 @@ static ui_widget_t s_w[] = {
     {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 190, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
     {ID_OFF, UI_POPUP, 0, {80, 190, 110, 16}, "", NULL, 0, &s_off_list},
     {ID_POWER_HINT, UI_LABEL, 0, {80, 207, 156, 11}, s_power_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_APPS_L, UI_LABEL, UI_F_RIGHT, {4, 222, 70, 16}, "Apps:", &ui_font_bold, 0, NULL,
+    {ID_APPS_L, UI_LABEL, UI_F_RIGHT, {4, 222, 70, 16}, "More:", &ui_font_bold, 0, NULL,
      UI_A_BOTTOM},
     {ID_APPS, UI_BUTTON, 0, {80, 222, 60, 16}, "Apps...", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_LANG, UI_BUTTON, 0, {146, 222, 84, 16}, "Language...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_ABOUT };
+enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_LANG, CMD_ABOUT };
 static const ui_menu_item_t s_opt_items[] = {{CMD_DIGITIZER, "Digitizer", 'D'},
                                              {CMD_NOTIFY, "Notifications...", 0},
                                              {CMD_APPS, "App Settings...", 'A'},
+                                             {CMD_LANG, "Language...", 'L'},
                                              {0, NULL, 0},
                                              {CMD_ABOUT, "About Almanac", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 5}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 6}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {
@@ -370,6 +375,9 @@ static void settings_handle(const evt_t *e)
     } else if ((e->type == EVT_MENU && e->ctl.id == CMD_APPS) ||
                (e->type == EVT_CTL_SELECT && e->ctl.id == ID_APPS)) {
         settings_apps_dialog();
+    } else if ((e->type == EVT_MENU && e->ctl.id == CMD_LANG) ||
+               (e->type == EVT_CTL_SELECT && e->ctl.id == ID_LANG)) {
+        os_switch_app(&language_app);
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_ABOUT) {
         ui_alert(UI_ALERT_INFO, "About Almanac", "Almanac - Phase 8 preview", "OK");
     }

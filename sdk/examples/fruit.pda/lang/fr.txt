@@ -1,0 +1,7 @@
+# Étal de fruits, français
+title = Étal de fruits
+hello = Bienvenue ! Toutes les pommes sont fraîches aujourd’hui.
+apples.one = {1} pomme dans le panier
+apples.other = {1} pommes dans le panier
+yours = Vos langues : {1}
+shown = Cette app affiche : {1}

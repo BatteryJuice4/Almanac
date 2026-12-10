@@ -102,7 +102,10 @@ int utf8_clip(const char *s, int n)
         j--;
     }
     unsigned c = (unsigned char)s[j];
-    int want = c >= 0xF0 && c <= 0xF4 ? 4 : c >= 0xE0 && c <= 0xEF ? 3 : c >= 0xC2 && c <= 0xDF ? 2 : 1;
+    int want = c >= 0xF0 && c <= 0xF4   ? 4
+               : c >= 0xE0 && c <= 0xEF ? 3
+               : c >= 0xC2 && c <= 0xDF ? 2
+                                        : 1;
     return want > n - j ? j : n; /* a character cut short is dropped whole */
 }
 

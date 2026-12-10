@@ -25,6 +25,7 @@ hello.pda/
   main.lua        the app (required, unless the app is native)
   manifest.json   name, version, API (required)
   icon.pbm        launcher icon (optional)
+  lang/de.txt ... the app's text in each of its languages (optional, revision 33)
   ui.lua ...      modules for require(), other read-only files
 ```
 
@@ -72,6 +73,12 @@ hello.pda/
   `"tracks": true` (revision 32) for apps that read the GPS app's tracks
   (`pda.documents("track")` ...): they show where the user has been, so the user is asked
   once too.
+  Add `"languages": ["en", "de"]` (revision 33) to list the languages your app's text
+  comes in, as BCP 47 tags (`"de"`, `"de-CH"`, `"pt-BR"`, `"es-419"`), **your default
+  first**; without the key the app counts as English only. `"names": {"de": "Bibel"}`
+  gives the app's name in other languages: the launcher shows the one for the user's
+  language. The text itself goes in `lang/<tag>.txt` (below, `pda.tr`). Example:
+  `examples/fruit.pda`; the guide's "Languages" chapter.
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
   launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
@@ -679,6 +686,9 @@ The package folder itself is read-only, and only through `require`.
 | `pda.read_document(kind, name, [offset, length])` | Revision 32: the file's bytes from `offset` (from 0; default 0), `length` of them (default: to the end, at most 1 MB); `""` at or past the end. Or nil and why (`"not found"`, `"not allowed"`, `"the file can't be read"` for a name with a folder in it). |
 | `pda.save_document("book", title, text, [ext])` | Revision 30: saves `text` (up to 1 MB) as a new file in the card's `PDA/books/` for Reader, named from `title` (characters a file name can't hold become `-`, at most 63 bytes; " 2", " 3"... added when taken: nothing is replaced). `ext` is `".md"` (default) or `".txt"`. Returns the file name, or nil and why (`"no card"`, `"storage full"`, `"already exists"` when 99 are taken). |
 | `pda.forget_cert(host, port)` | Revision 29: forgets the certificate kept for `host:port` (after asking the user: a changed certificate can mean someone is in the way). True if one was kept. |
+| `pda.language([i])` | Revision 33: the user's `i`-th language (from 1) as a BCP 47 tag (`"de-CH"`), or nil past the end of their list (up to 4, in order; Settings ▸ Language). With no argument, the whole list as a table. There is always a first. |
+| `pda.app_language()` | Revision 33: the language your app shows: one of the manifest's `"languages"`, the first the user has (also as a shorter form, `"de-CH"` → `"de"`, or one of yours that starts with theirs, `"pt"` → `"pt-BR"`), else your default. Chosen when the app starts. |
+| `pda.tr(key, ...)` | Revision 33: `key`'s text in the app's language from `lang/<tag>.txt` in your package, else from your default language's file, else `key` itself. Arguments fill `{1}`..`{9}` (numbers become text). If the first argument is a whole number, `key.one`, `key.few`... is looked up first as the language's plural rules say (CLDR: English has `one`/`other`, Polish `one`/`few`/`many`, French puts 0 under `one`), then `key.other`. String files are UTF-8, up to 32 KB: `key = text` lines, `#` comment lines, spaces around `=` and at the end dropped, escapes `\n` `\t` `\\` `\{`. Keys: letters, digits, `_` and `.`. |
 | `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
 ## The sandbox
@@ -831,6 +841,10 @@ Revision 32 adds reading the card's document folders, a part at a time:
 buf, cap)` for `PDA_DOC_BOOK`, `PDA_DOC_MAP` (`PDA/maps/`) and `PDA_DOC_TRACK`
 (`PDA/tracks/`; the manifest's `"tracks": true`, asked once), and `pda_file_read_at` for
 the app's own files.
+Revision 33 adds languages: `pda_language(i, buf, len)` (the user's list),
+`pda_app_language(buf, len)` and `pda_tr(key, buf, len, args)` (text from the package's
+`lang/<tag>.txt`, `args` NULL-ended), `PDA_LANG_TAG_MAX`, and the manifest's
+`"languages"` and `"names"`. All text, in every call, is UTF-8.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

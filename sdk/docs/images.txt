@@ -8,6 +8,11 @@ intro-controls.png      newctl_basics_mono
 start-launcher.png      luaapp_launcher_mono      full  1
 start-hello.png         luaapp_hello_mono
 
+# Languages (sdk/examples/fruit.pda, tests/ui/language.txt)
+lang-fruit-en.png       language_fruit_en_mono
+lang-fruit-de.png       language_fruit_de2_mono
+lang-settings.png       language_first_mono
+
 # Tutorial (sdk/examples/tally.pda, tests/ui/tally.txt)
 tally-start.png         tally_start_mono
 tally-two.png           tally_two_mono

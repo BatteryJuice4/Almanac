@@ -63,7 +63,8 @@ static void test_encode(void)
 
 static void test_moves(void)
 {
-    const char *s = "a\xC3\xA9\xE2\x82\xAC" "b"; /* a é € b: bytes 0, 1-2, 3-5, 6 */
+    const char *s = "a\xC3\xA9\xE2\x82\xAC"
+                    "b"; /* a é € b: bytes 0, 1-2, 3-5, 6 */
     CHECK_EQ(utf8_next(s, 0, -1), 1);
     CHECK_EQ(utf8_next(s, 1, -1), 3);
     CHECK_EQ(utf8_next(s, 3, -1), 6);
@@ -94,11 +95,11 @@ static void test_fonts(void)
 {
     const ui_font_t *f = &ui_font_std;
     CHECK(ui_font_has(f, 'A'));
-    CHECK(ui_font_has(f, 0xFFFD)); /* every font has the box */
-    CHECK_EQ(ui_char_base(0xE9), 'e');      /* é */
-    CHECK_EQ(ui_char_base(0x1EDD), 'o');    /* ờ: two accents */
-    CHECK_EQ(ui_char_base(0x142), 'l');     /* ł: not a decomposition */
-    CHECK_EQ(ui_char_base(0x201C), '"');    /* curly quote */
+    CHECK(ui_font_has(f, 0xFFFD));       /* every font has the box */
+    CHECK_EQ(ui_char_base(0xE9), 'e');   /* é */
+    CHECK_EQ(ui_char_base(0x1EDD), 'o'); /* ờ: two accents */
+    CHECK_EQ(ui_char_base(0x142), 'l');  /* ł: not a decomposition */
+    CHECK_EQ(ui_char_base(0x201C), '"'); /* curly quote */
     CHECK_EQ(ui_char_base('A'), 'A');
     CHECK_EQ(ui_char_base(0x4E2D), 0x4E2D); /* a Chinese character has no base */
 

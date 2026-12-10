@@ -144,3 +144,6 @@ pda_doc_list
 pda_doc_size
 pda_doc_read
 pda_file_read_at
+pda_language
+pda_app_language
+pda_tr
