@@ -7,13 +7,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch the chip drivers (host tests build them)
+      - name: Fetch the chip drivers and libraries the host tests build
         run: >
           git submodule update --init --depth 1
           third_party/st25r3916b-driver third_party/sharp-memory-lcd-driver
           third_party/rv3032-driver third_party/tsc2007-driver third_party/tca8418-driver
           third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
-          third_party/libssh2
+          third_party/libssh2 third_party/quirc
       - name: Fetch the SDK's mbedTLS (TLS and the Terminal's SSH, tested on the host)
         run: |
           git submodule update --init --depth 1 third_party/pico-sdk
