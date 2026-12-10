@@ -33,6 +33,10 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out);
 const char *pda_rt_data_dir(void);
 
 /* Restricts drawing to the app area for the duration of an app callback. */
+/* Revision 30: a file name from a document's title (pda_save_document's rules), with
+ * " n" added when n > 1 and then ext. False if it does not fit. */
+bool pda_doc_file_name(const char *title, int n, const char *ext, char *out, int cap);
+
 void pda_rt_clip_begin(void);
 void pda_rt_clip_end(void);
 /* For a runtime whose errors unwind past pda_rt_clip_end() (Lua's longjmp): the current

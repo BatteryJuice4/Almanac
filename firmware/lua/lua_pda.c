@@ -1208,6 +1208,33 @@ static int l_forget_cert(lua_State *L)
     return 1;
 }
 
+/* pda.save_document(kind, title, text [, ext]) -> the file name, or nil and a message
+ * (revision 30). kind "book": the card's PDA/books/ for Reader; ext ".md" (default) or
+ * ".txt". */
+static int l_save_document(lua_State *L)
+{
+    static const char *const kinds[] = {"book", NULL};
+    int kind = luaL_checkoption(L, 1, NULL, kinds) + PDA_DOC_BOOK;
+    const char *title = luaL_checkstring(L, 2);
+    size_t len;
+    const char *text = luaL_checklstring(L, 3, &len);
+    const char *ext = luaL_optstring(L, 4, ".md");
+    luaL_argcheck(L, len <= PDA_DOC_MAX, 3, "too long (at most 1 MB)");
+    luaL_argcheck(L, !strcmp(ext, ".md") || !strcmp(ext, ".txt"), 4, "\".md\" or \".txt\"");
+    char saved[PDA_DOC_TITLE_MAX + 16];
+    int rc = pda_save_document(kind, title, ext, text, (int)len, saved, sizeof(saved));
+    if (rc < 0) {
+        if (rc == PDA_E_NOENT) {
+            luaL_pushfail(L);
+            lua_pushstring(L, "no card");
+            return 2;
+        }
+        return fail_code(L, rc);
+    }
+    lua_pushstring(L, saved);
+    return 1;
+}
+
 /* pda.get_focus() -> the control with the keyboard focus, or nil (revision 28). */
 static int l_get_focus(lua_State *L)
 {
@@ -3046,6 +3073,8 @@ int luaopen_pda(lua_State *L)
         {"receive", l_receive},
         {"disconnect", l_cancel},
         {"forget_cert", l_forget_cert},
+        /* revision 30 */
+        {"save_document", l_save_document},
         {"get_focus", l_get_focus}, /* revision 28 */
         {"split", l_split},         /* revision 27 */
         {"side_size", l_side_size},

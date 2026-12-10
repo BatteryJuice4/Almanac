@@ -6,13 +6,15 @@
 local app = {}
 
 local URL, GO, POST, BACK, VIEW = 1, 2, 3, 4, 5
-local M_COOKIES, M_ABOUT = 1, 2
+local M_COOKIES, M_ABOUT, M_SAVE = 1, 2, 3
 
 local history = {}
 local current = ""
+local shown = "" -- the text view's text, for Save for Reader
 local gemini -- the Gemini page being received: {id, url, data}
 
 local function show(text)
+  shown = text
   pda.set(VIEW, text)
   pda.show(BACK, #history > 0)
   pda.draw_controls()
@@ -116,7 +118,8 @@ end
 function app.start()
   pda.title("Fetch")
   local s = pda.screen()
-  pda.menu{{"Options", {M_COOKIES, "Forget Cookies"}, {M_ABOUT, "About Fetch"}}}
+  pda.menu{{"Page", {M_SAVE, "Save for Reader"}},
+           {"Options", {M_COOKIES, "Forget Cookies"}, {M_ABOUT, "About Fetch"}}}
   pda.field{id = URL, x = 2, y = 18, w = s.width - 36, text = "https://", max = 300,
             anchor = "top_fill"}
   pda.button{id = GO, x = s.width - 30, y = 17, text = "Go", anchor = "right"}
@@ -147,7 +150,14 @@ function app.control(id, value)
 end
 
 function app.menu(id)
-  if id == M_COOKIES then
+  if id == M_SAVE then
+    if current == "" then return pda.status("Nothing to save yet") end
+    -- ANCHOR: save
+    local name, why = pda.save_document("book", current:gsub("^%a+://", ""),
+                                        "# " .. current .. "\n\n" .. shown)
+    pda.status(name and ("Saved as " .. name) or ("Not saved: " .. why))
+    -- ANCHOR_END: save
+  elseif id == M_COOKIES then
     pda.clear_cookies()
     pda.status("Cookies forgotten")
   elseif id == M_ABOUT then

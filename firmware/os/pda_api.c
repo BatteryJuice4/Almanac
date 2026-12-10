@@ -2788,6 +2788,115 @@ int pda_file_list(int index, char *name, int cap)
     return rc < 0 ? map_fs(rc) : found;
 }
 
+/* ---- Documents for other apps (revision 30) ---------------------------------------------- */
+
+#define DOC_BOOK_DIR "/sd/PDA/books"
+
+/* Length of the UTF-8 sequence at s if it is a whole, valid one; 0 if not. */
+static int utf8_len(const unsigned char *s)
+{
+    int n = s[0] < 0x80             ? 1
+            : (s[0] & 0xE0) == 0xC0 ? 2
+            : (s[0] & 0xF0) == 0xE0 ? 3
+            : (s[0] & 0xF8) == 0xF0 ? 4
+                                    : 0;
+    if (n == 0 || (n == 2 && s[0] < 0xC2)) {
+        return 0;
+    }
+    for (int i = 1; i < n; i++) {
+        if ((s[i] & 0xC0) != 0x80) {
+            return 0;
+        }
+    }
+    return n;
+}
+
+bool pda_doc_file_name(const char *title, int n, const char *ext, char *out, int cap)
+{
+    char base[PDA_DOC_TITLE_MAX + 1];
+    int len = 0;
+    bool space = false; /* runs of spaces and tabs become one space */
+    const unsigned char *s = (const unsigned char *)(title ? title : "");
+    while (*s) {
+        if (*s == ' ' || *s == '\t') {
+            s++;
+            if (len > 0 && !space && len < PDA_DOC_TITLE_MAX) {
+                base[len++] = ' ';
+            }
+            space = true;
+            continue;
+        }
+        space = false;
+        int k = utf8_len(s);
+        if (k == 0 || *s < 0x20 || *s == 0x7F || strchr("/\\:*?\"<>|", *s)) {
+            s += k ? k : 1;
+            k = 1; /* one '-' in its place */
+            if (len + k > PDA_DOC_TITLE_MAX) {
+                break;
+            }
+            base[len++] = '-';
+            continue;
+        }
+        if (len + k > PDA_DOC_TITLE_MAX) {
+            break;
+        }
+        memcpy(base + len, s, (size_t)k);
+        len += k;
+        s += k;
+    }
+    while (len > 0 && (base[len - 1] == ' ' || base[len - 1] == '-' || base[len - 1] == '.')) {
+        len--;
+    }
+    int start = 0;
+    while (start < len && base[start] == '.') { /* no hidden files */
+        start++;
+    }
+    base[len] = 0;
+    const char *b = start < len ? base + start : "Untitled";
+    int w = n > 1 ? snprintf(out, (size_t)cap, "%s %d%s", b, n, ext)
+                  : snprintf(out, (size_t)cap, "%s%s", b, ext);
+    return w > 0 && w < cap;
+}
+
+int pda_save_document(int kind, const char *title, const char *ext, const void *data, int len,
+                      char *saved, int cap)
+{
+    if (saved && cap > 0) {
+        saved[0] = 0;
+    }
+    if (kind != PDA_DOC_BOOK || !ext || (strcmp(ext, ".md") && strcmp(ext, ".txt")) || len < 0 ||
+        len > PDA_DOC_MAX || (len > 0 && !data)) {
+        return PDA_E_INVAL;
+    }
+    if (!hal_fs_mounted("/sd")) {
+        return PDA_E_NOENT;
+    }
+    int rc = fs_mkdirs(DOC_BOOK_DIR);
+    if (rc < 0 && rc != HAL_FS_EEXIST) {
+        return map_fs(rc);
+    }
+    char name[PDA_DOC_TITLE_MAX + 16], path[HAL_FS_PATH_MAX];
+    for (int n = 1; n <= 99; n++) {
+        if (!pda_doc_file_name(title, n, ext, name, sizeof(name)) ||
+            snprintf(path, sizeof(path), DOC_BOOK_DIR "/%s", name) >= (int)sizeof(path)) {
+            return PDA_E_INVAL;
+        }
+        if (fs_exists(path)) {
+            continue;
+        }
+        rc = fs_write_file(path, (const char *)data, len);
+        if (rc < 0) {
+            return map_fs(rc);
+        }
+        if (saved && cap > 0) {
+            snprintf(saved, (size_t)cap, "%s", name);
+        }
+        LOG_I(TAG, "saved %d bytes as %s", len, path);
+        return 0;
+    }
+    return PDA_E_EXIST;
+}
+
 /* ---- System ---------------------------------------------------------------------------- */
 
 void pda_log(const char *msg)

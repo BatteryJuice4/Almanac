@@ -2740,3 +2740,18 @@ callback, untested on hardware). Design: `docs/network.md`; example
 network"; the simulator's `.test` servers (`sim/web_fake.c`); tests
 `tests/unit/test_cookie.c` (cookies, gzip, header rules), `tests/unit/test_http.c`
 (addresses, redirects, request text, HEAD, a growing body), `tests/ui/network.txt`.
+
+## 2026-12-09 — Documents saved for other apps (pda.h revision 30)
+
+Card apps write only in their own folder, so the Browser could not save a page for
+Reader. The user chose a new call, added-only (revision 30), over keeping saved pages
+inside the Browser or leaving saving out: `pda_save_document(kind, title, ext, data,
+len, saved, cap)`, Lua `pda.save_document("book", title, text, [ext])`. The one kind so
+far is `PDA_DOC_BOOK` (the card's `PDA/books/`, `.md` or `.txt`, up to 1 MB). The OS
+makes the file name from the title (characters FAT cannot hold and control characters
+become `-`, runs of spaces one space, no leading dots, 63 bytes cut at a whole UTF-8
+character, "Untitled" if nothing is left) and adds " 2" ... " 99" when the name is
+taken: it never replaces a file. No manifest key or question: the app writes only new
+files, where the user will see them. Fetch's Page ▸ Save for Reader shows it;
+`tests/unit/test_doc.c`, `tests/ui/savedoc.txt`. More kinds (memos, say) can come later
+as new values.

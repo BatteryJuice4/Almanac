@@ -685,3 +685,8 @@ int pda_net_forget_cert(const char *host, uint16_t port)
 {
     return pda__api->net_forget_cert(host, port);
 }
+
+int pda_save_document(int kind, const char *title, const char *ext, const void *data, int len, char *saved, int cap)
+{
+    return pda__api->save_document(kind, title, ext, data, len, saved, cap);
+}

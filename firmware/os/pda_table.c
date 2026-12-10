@@ -139,4 +139,5 @@ const pda_api_table_t pda_api_table = {
     pda_net_read,
     pda_net_close,
     pda_net_forget_cert,
+    pda_save_document,
 };

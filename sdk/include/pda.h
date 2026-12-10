@@ -46,7 +46,9 @@
  * pda_ctl_set_side, pda_ctl_get_side); revision 28 (2026-12-09) keyboard focus (Tab and
  * Shift+Tab move it, Enter or Space works the control, arrows move in lists and the like;
  * pda_ctl_focus takes any such control, pda_ctl_get_focus); revision 29 (2026-12-09) the
- * network: web requests (pda_http_*), connections (pda_net_*), PDA_EVT_NET, PDA_E_DENIED.
+ * network: web requests (pda_http_*), connections (pda_net_*), PDA_EVT_NET, PDA_E_DENIED;
+ * revision 30 (2026-12-09) documents saved for other apps (pda_save_document: Reader's
+ * books).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -86,7 +88,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 29
+#define PDA_API_REVISION 30
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1282,6 +1284,22 @@ int pda_net_read(int id, void *buf, int cap);
 void pda_net_close(int id);
 /* Forgets the certificate kept for host:port (PDA_NET_F_TOFU). 0 or PDA_E_NOENT. */
 int pda_net_forget_cert(const char *host, uint16_t port);
+
+/* ---- Documents for other apps (revision 30) ---------------------------------------------
+ * An app's files are its own (pda_file_*); this saves a copy where another app looks for
+ * it. A new file only: nothing of the user's is ever replaced. */
+typedef enum {
+    PDA_DOC_BOOK = 1, /* the card's PDA/books/, where Reader finds it (ext ".md" or ".txt") */
+} pda_doc_kind_t;
+#define PDA_DOC_MAX       (1024 * 1024) /* bytes of one document */
+#define PDA_DOC_TITLE_MAX 63            /* bytes of the file name made from the title */
+/* Saves `len` bytes as a new file of that kind, named from `title` (a page's title, say):
+ * characters a file name cannot hold become '-', and it is cut to PDA_DOC_TITLE_MAX bytes;
+ * if the name is taken, " 2", " 3"... is added. The file name used goes into `saved`
+ * (may be NULL). Returns 0, or PDA_E_INVAL (kind, extension, size), PDA_E_NOENT (no card),
+ * PDA_E_NOSPC, PDA_E_EXIST (99 taken), PDA_E_IO. */
+int pda_save_document(int kind, const char *title, const char *ext, const void *data, int len,
+                      char *saved, int cap);
 
 #ifdef __cplusplus
 }

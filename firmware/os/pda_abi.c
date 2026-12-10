@@ -307,5 +307,7 @@ ABI(PDA_NET_DONE == 1 && PDA_NET_CLOSED == 5 && PDA_NET_E_OFFLINE == -100 &&
     PDA_NET_E_NOMEM == -113);
 ABI(PDA_HTTP_F_RAW == 4 && PDA_NET_F_TLS == 1 && PDA_NET_F_TOFU == 2);
 ABI(sizeof(pda_http_answer_t) == 72);
+/* Revision 30: documents for other apps. */
+ABI(PDA_API_REVISION >= 30 && PDA_DOC_BOOK == 1 && PDA_DOC_TITLE_MAX == 63);
 ABI(offsetof(pda_http_request_t, body_len) == 4 * sizeof(void *) &&
     sizeof(pda_http_request_t) == 4 * sizeof(void *) + 12 + (sizeof(void *) == 8 ? 4 : 0));

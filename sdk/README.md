@@ -665,6 +665,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.clear_cookies()` | Revision 29: forgets the app's cookies. |
 | `pda.connect(host, port, [{tls=, tofu=}])` | Revision 29: opens a connection; returns its id, or nil and why. News comes to `net(id, what, error)`. `tls = true` for TLS with a trusted certificate; `tofu = true` (TLS too) for services that sign their own, such as Gemini: the first certificate seen for `host:port` is kept, and a different one later fails with `"cert_changed"`. |
 | `pda.send(id, s)`, `pda.receive(id, [max])`, `pda.disconnect(id)` | Revision 29: `send` returns the bytes taken (fewer when the buffer is full: wait for `"sent"`); `receive` what arrived (`""` for nothing yet, up to `max`, 64 KB by default), or nil and `"closed"` once closed and empty; `disconnect` closes it. |
+| `pda.save_document("book", title, text, [ext])` | Revision 30: saves `text` (up to 1 MB) as a new file in the card's `PDA/books/` for Reader, named from `title` (characters a file name can't hold become `-`, at most 63 bytes; " 2", " 3"... added when taken: nothing is replaced). `ext` is `".md"` (default) or `".txt"`. Returns the file name, or nil and why (`"no card"`, `"storage full"`, `"already exists"` when 99 are taken). |
 | `pda.forget_cert(host, port)` | Revision 29: forgets the certificate kept for `host:port` (after asking the user: a changed certificate can mean someone is in the way). True if one was kept. |
 | `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
@@ -805,6 +806,9 @@ PDA_NET_F_TOFU)`, `pda_net_write`, `pda_net_read`, `pda_net_close`, with `PDA_EV
 keys `PDA_NET_OPEN`, `_DATA`, `_SENT`, `_CLOSED`; `pda_net_forget_cert`,
 `pda_http_clear_cookies`, and the error `PDA_E_DENIED` (no `"net": true`, or the user
 said no).
+Revision 30 adds `pda_save_document(PDA_DOC_BOOK, title, ".md" or ".txt", data, len,
+saved, cap)`: a new file in the card's `PDA/books/` for Reader, named from the title, the
+name used in `saved`; never replacing one.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

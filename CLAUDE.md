@@ -602,6 +602,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    use, `"net": true` plus asking once, http:// allowed): `os/appnet.c`, `os/http.c`'s
    `http_request`, `os/cookie.c`, `os/gzip.c`, `hal_net_cert`; Lua `pda.fetch`/`connect`;
    `sdk/examples/fetch.pda`, `docs/network.md`, `sim/web_fake.c`, `tests/ui/network.txt`.
+   **Revision 30 (user, 2026-12-09):** `pda_save_document` saves a copy for another app,
+   so far a book for Reader in `PDA/books/` (Lua `pda.save_document`; Fetch's Save for
+   Reader; `tests/ui/savedoc.txt`, `tests/unit/test_doc.c`).
    Next: the card apps of item 10, the Browser first.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),

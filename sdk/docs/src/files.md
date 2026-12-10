@@ -107,6 +107,23 @@ end
 
 The fields of each are in the API reference.
 
+## Saving for other apps
+
+The other way, your app can hand the user a copy for another app (revision 30).
+`pda.save_document("book", title, text)` saves `text` as a new Markdown file in the
+card's `PDA/books/`, where Reader lists it; `".txt"` as a fourth argument saves plain
+text. The file is named from `title` (characters a file name can't hold become `-`), and
+a name that is taken gets " 2", " 3"... added: nothing of the user's is ever replaced.
+It returns the file name, or nil and why (`"no card"`, `"storage full"`...). Fetch saves
+the page it shows:
+
+```lua
+{{#include ../../examples/fetch.pda/main.lua:save}}
+```
+
+Only save when the user asks: the file is theirs from then on, and stays when your app is
+deleted.
+
 ## Files in your package
 
 Files you ship in the package (other Lua modules, data tables) are read-only and reached

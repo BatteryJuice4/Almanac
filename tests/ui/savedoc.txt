@@ -1,0 +1,36 @@
+# themes: both
+# Documents saved for other apps (pda.h revision 30): Fetch's Page > Save for Reader
+# writes the page into the card's PDA/books/ with pda.save_document, a second save gets
+# " 2", and Reader lists and opens it.
+settime 2026-12-09T09:00
+copydir sdk/examples/fetch.pda /sd/PDA/apps/fetch.pda
+usb connect
+usb eject
+wifi join HomeNet secret123
+wait 100
+app fetch
+wait 100
+key menu
+tap 30 26                       # Page > Save for Reader: nothing yet
+wait 50
+check savedoc_nothing_$THEME
+tap 200 24
+type www.test/hello
+tap 218 24
+wait 50
+tap 30 220                      # Allow
+wait 100
+key menu
+wait 50
+check savedoc_menu_$THEME
+tap 30 26                       # Save for Reader
+wait 50
+check savedoc_saved_$THEME
+filehas /sd/PDA/books/www.test-hello.md https://www.test/hello
+filehas /sd/PDA/books/www.test-hello.md Hello from the fake web
+key menu
+tap 30 26                       # again: "www.test-hello 2.md" (Reader lists both)
+wait 50
+app reader
+wait 100
+check savedoc_reader_$THEME
