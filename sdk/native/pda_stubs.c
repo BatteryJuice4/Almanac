@@ -710,3 +710,23 @@ int pda_record_delete(int kind, const char *id)
 {
     return pda__api->record_delete(kind, id);
 }
+
+int pda_doc_list(int kind, int index, char *name, int cap)
+{
+    return pda__api->doc_list(kind, index, name, cap);
+}
+
+int pda_doc_size(int kind, const char *name)
+{
+    return pda__api->doc_size(kind, name);
+}
+
+int pda_doc_read(int kind, const char *name, uint32_t offset, void *buf, int cap)
+{
+    return pda__api->doc_read(kind, name, offset, buf, cap);
+}
+
+int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap)
+{
+    return pda__api->file_read_at(name, offset, buf, cap);
+}

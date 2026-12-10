@@ -278,6 +278,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->net);
         } else if (!strcmp(key, "records")) {
             json_get_bool(&j, &out->records);
+        } else if (!strcmp(key, "tracks")) {
+            json_get_bool(&j, &out->tracks);
         } else if (!strcmp(key, "native")) {
             json_get_str(&j, out->native, sizeof(out->native));
             if (!native_name_ok(out->native)) {

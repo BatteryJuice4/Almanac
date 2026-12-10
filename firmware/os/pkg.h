@@ -43,6 +43,7 @@ typedef struct {
     bool has_settings; /* "settings": a page in Settings > Apps (os/appset.h) */
     bool net;          /* "net": true (revision 29): it may ask to use the network */
     bool records;      /* "records": true (revision 31): it may ask for the apps' records */
+    bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */
 } pkg_info_t;
 
 typedef struct {

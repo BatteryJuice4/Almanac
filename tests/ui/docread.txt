@@ -1,0 +1,41 @@
+# themes: both
+# Reading the card's documents (pda.h revision 32, os/pda_docread.c) from Lua: maps and
+# books listed (not hidden files or folders) and read in parts, the app's own files read
+# in parts, names that leave the folder refused, the GPS tracks asked for once; the
+# launcher's Info with three permissions (Change...), tracks blocked there.
+settime 2026-12-09T09:00
+copydir tests/ui/docread/data /sd/PDA
+copydir tests/ui/docread/doctest.pda /sd/PDA/apps/doctest.pda
+usb connect
+usb eject
+wait 100
+app doctest
+wait 100
+check docread_ask_$THEME
+tap 30 220                      # Allow the tracks
+wait 200
+check docread_$THEME
+filehas /sd/PDA/appdata/doctest/result.txt revision 32 or later\nmaps: city.map park.map\ncity size: 30\ncity 11..20: "0123456789"\ncity from 26: "end|"\ncity past end: ""\npark whole: "park|"\nno such map: nil, not found\nclimbing out: nil, the file can't be read\nin a folder: nil, the file can't be read\nbooks: wrens.md\nown 3..6: "3456"\nown from 8: "89"\nown past end: ""\ntracks: 2026-12-08-walk.gpx\ntrack start: "<?xml"\nbad kind: false\n
+filehas /flash/trackperm.txt doctest 1
+key home                        # the launcher: hold Doc Test for Info
+wait 100
+down 143 110
+wait 600
+up 143 110
+wait 50
+check docread_hold_$THEME
+tap 150 129                     # Info: three permissions
+wait 100
+check docread_info_$THEME
+tap 120 220                     # Change...
+wait 100
+check docread_change_$THEME
+tap 60 195                      # Block GPS tracks
+wait 100
+tap 32 220                      # OK
+wait 100
+filehas /flash/trackperm.txt doctest 0
+app doctest                     # again: the tracks are refused now
+wait 200
+check docread_blocked_$THEME
+filehas /sd/PDA/appdata/doctest/blocked.txt tracks: (not allowed)\ntrack read: nil, not allowed\nmaps still: city.map park.map\n

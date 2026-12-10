@@ -1235,6 +1235,83 @@ static int l_save_document(lua_State *L)
     return 1;
 }
 
+/* ---- Reading the card's documents (revision 32) ---- */
+
+static int doc_kind(lua_State *L, int arg)
+{
+    static const char *const kinds[] = {"book", "map", "track", NULL};
+    return luaL_checkoption(L, arg, NULL, kinds) + PDA_DOC_BOOK;
+}
+
+static int doc_fail(lua_State *L, int rc)
+{
+    luaL_pushfail(L);
+    lua_pushstring(L, rc == PDA_E_DENIED  ? "not allowed"
+                      : rc == PDA_E_NOENT ? "not found"
+                                          : "the file can't be read");
+    return 2;
+}
+
+/* pda.documents(kind) -> {name...} (kind "book", "map" or "track"), or nil + message */
+static int l_documents(lua_State *L)
+{
+    int kind = doc_kind(L, 1);
+    char name[128];
+    lua_newtable(L);
+    for (int i = 0;; i++) {
+        int rc = pda_doc_list(kind, i, name, sizeof(name));
+        if (rc < 0) {
+            return doc_fail(L, rc);
+        }
+        if (rc == 0) {
+            return 1;
+        }
+        lua_pushstring(L, name);
+        lua_rawseti(L, -2, i + 1);
+    }
+}
+
+/* pda.document_size(kind, name) -> bytes, or nil + message */
+static int l_document_size(lua_State *L)
+{
+    int n = pda_doc_size(doc_kind(L, 1), luaL_checkstring(L, 2));
+    if (n < 0) {
+        return doc_fail(L, n);
+    }
+    lua_pushinteger(L, n);
+    return 1;
+}
+
+/* Reads `len` bytes (default: to the end, at most 1 MB) from `offset` (from 0). */
+static int read_part(lua_State *L, int kind, const char *name, int arg)
+{
+    lua_Integer off = luaL_optinteger(L, arg, 0);
+    luaL_argcheck(L, off >= 0 && off <= 0x7FFFFFFF, arg, "offset out of range");
+    int size = kind ? pda_doc_size(kind, name) : pda_file_size(name);
+    if (size < 0) {
+        return kind ? doc_fail(L, size) : fail_code(L, size);
+    }
+    lua_Integer left = off < size ? size - off : 0;
+    lua_Integer len = luaL_optinteger(L, arg + 1, left < 1024 * 1024 ? left : 1024 * 1024);
+    luaL_argcheck(L, len >= 0 && len <= 1024 * 1024, arg + 1, "length out of range (1 MB)");
+    luaL_Buffer b;
+    char *p = luaL_buffinitsize(L, &b, (size_t)len + 1);
+    int n = kind ? pda_doc_read(kind, name, (uint32_t)off, p, (int)len)
+                 : pda_file_read_at(name, (uint32_t)off, p, (int)len);
+    if (n < 0) {
+        return kind ? doc_fail(L, n) : fail_code(L, n);
+    }
+    luaL_pushresultsize(&b, (size_t)n);
+    return 1;
+}
+
+/* pda.read_document(kind, name [, offset [, length]]) -> bytes, or nil + message */
+static int l_read_document(lua_State *L)
+{
+    int kind = doc_kind(L, 1);
+    return read_part(L, kind, luaL_checkstring(L, 2), 3);
+}
+
 /* ---- The apps' records (revision 31) ---- */
 
 static int rec_kind(lua_State *L, int arg)
@@ -2808,6 +2885,9 @@ static int l_date(lua_State *L)
 static int l_read(lua_State *L)
 {
     const char *name = luaL_checkstring(L, 1);
+    if (!lua_isnoneornil(L, 2)) { /* revision 32: a part */
+        return read_part(L, 0, name, 2);
+    }
     int size = pda_file_size(name);
     if (size < 0) {
         return fail_code(L, size);
@@ -3177,6 +3257,9 @@ int luaopen_pda(lua_State *L)
         /* revision 30 */
         {"save_document", l_save_document},
         {"records", l_records},
+        {"documents", l_documents},
+        {"document_size", l_document_size},
+        {"read_document", l_read_document},
         {"record", l_record},
         {"put_record", l_put_record},
         {"delete_record", l_delete_record},

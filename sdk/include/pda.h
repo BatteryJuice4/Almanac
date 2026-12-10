@@ -49,7 +49,9 @@
  * network: web requests (pda_http_*), connections (pda_net_*), PDA_EVT_NET, PDA_E_DENIED;
  * revision 30 (2026-12-09) documents saved for other apps (pda_save_document: Reader's
  * books); revision 31 (2026-12-09) the built-in apps' records for sync apps
- * (pda_records, pda_record_get/put/delete; the manifest's "records").
+ * (pda_records, pda_record_get/put/delete; the manifest's "records"); revision 32
+ * (2026-12-09) reading the card's maps and tracks, and files in parts (pda_doc_list,
+ * pda_doc_size, pda_doc_read, pda_file_read_at; the manifest's "tracks").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -89,7 +91,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 31
+#define PDA_API_REVISION 32
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1292,7 +1294,9 @@ int pda_net_forget_cert(const char *host, uint16_t port);
  * An app's files are its own (pda_file_*); this saves a copy where another app looks for
  * it. A new file only: nothing of the user's is ever replaced. */
 typedef enum {
-    PDA_DOC_BOOK = 1, /* the card's PDA/books/, where Reader finds it (ext ".md" or ".txt") */
+    PDA_DOC_BOOK = 1,  /* the card's PDA/books/, where Reader finds it (ext ".md" or ".txt") */
+    PDA_DOC_MAP = 2,   /* PDA/maps/: map files made on a computer (revision 32; read only) */
+    PDA_DOC_TRACK = 3, /* PDA/tracks/: the GPS app's GPX tracks (revision 32; read only) */
 } pda_doc_kind_t;
 #define PDA_DOC_MAX       (1024 * 1024) /* bytes of one document */
 #define PDA_DOC_TITLE_MAX 63            /* bytes of the file name made from the title */
@@ -1355,6 +1359,23 @@ int pda_record_put(int kind, const char *text, int len, char *id_out, int cap);
 /* Deletes the record with this ID (an event with its moved dates). 0, or PDA_E_NOENT,
  * PDA_E_DENIED, PDA_E_FORMAT, PDA_E_IO. */
 int pda_record_delete(int kind, const char *id);
+
+/* ---- Reading the card's documents, files in parts (revision 32) ---------------------------
+ * Read only: the files of a kind's folder (not its subfolders or hidden files), for apps
+ * that show what the user or another app keeps there, such as maps and GPS tracks. Tracks
+ * are where the user has been: the manifest needs "tracks": true, and the user is asked
+ * once (PDA_E_DENIED without it; the app's Info changes the answer). Big files are read
+ * a part at a time. */
+/* The index-th file of the kind (from 0): 1 with its name in `name`, 0 past the end (or
+ * no folder), PDA_E_INVAL, PDA_E_NOENT (no card), PDA_E_DENIED, PDA_E_IO. */
+int pda_doc_list(int kind, int index, char *name, int cap);
+/* Its size in bytes, or PDA_E_NOENT, PDA_E_INVAL (kind, name), PDA_E_DENIED. */
+int pda_doc_size(int kind, const char *name);
+/* Up to `cap` bytes from `offset`: the bytes read (0 at or past the end), or as
+ * pda_doc_size. */
+int pda_doc_read(int kind, const char *name, uint32_t offset, void *buf, int cap);
+/* The same for one of the app's own files (as pda_file_read). */
+int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap);
 
 #ifdef __cplusplus
 }

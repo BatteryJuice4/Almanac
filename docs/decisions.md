@@ -2787,3 +2787,27 @@ added-only: `pda_records(kind, out, max)`, `pda_record_get(kind, id, out, cap)`,
   summaries do); changes are saved at once and re-arm the Date Book's alarm.
 
 `os/pda_records.c`; `tests/ui/records.txt` (its test app `tests/ui/records/rectest.pda`).
+
+## 2026-12-09 — Offline Maps: vector maps made on a computer; reading the card's maps and tracks (pda.h revision 32)
+
+Offline Maps is the next card app. OpenStreetMap's own tile servers forbid bulk
+downloading, so asked where the map data should come from, the user chose **vector maps
+made on a computer**: a tool in `../Almanac-Apps` turns an OpenStreetMap extract into our
+own compact file, and the device draws roads, water, parks and names itself (sharp on the
+1-bit screen, street names searchable). First version (user's choice): the map with pan
+and zoom, the GPS position, the GPS app's tracks, places and search, and measuring.
+
+Card apps could only read whole files from their own folder, too little for maps of many
+megabytes and with no way to the tracks. Asked about the API's shape, the user chose
+**shared folders**. Revision 32, added-only: `pda_doc_list(kind, index, name, cap)`,
+`pda_doc_size(kind, name)`, `pda_doc_read(kind, name, offset, buf, cap)` for
+`PDA_DOC_BOOK`, `PDA_DOC_MAP` (`PDA/maps/`, new) and `PDA_DOC_TRACK` (`PDA/tracks/`), read
+only, a folder's own files (no hidden files, subfolders or names with a folder in them);
+and `pda_file_read_at` for the app's own files. Lua: `pda.documents`,
+`pda.document_size`, `pda.read_document`, and `pda.read(name, offset, length)`.
+Tracks are where the user has been: the manifest's `"tracks": true`, one question ("Let
+... read your GPS tracks?"), kept in `/flash/trackperm.txt`, changed in the launcher's
+Info and forgotten when the app is deleted. The Info now lists every permission an app
+has; with three, its button is Change..., a list of Allow/Block choices.
+
+`os/pda_docread.c`; `tests/ui/docread.txt` (its test app `tests/ui/docread/doctest.pda`).

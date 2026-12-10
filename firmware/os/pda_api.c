@@ -5,6 +5,7 @@
  * reset by pda_rt_begin(). Nothing is allocated.
  */
 #include "os/appnet.h"
+#include "os/pda_docread.h"
 #include "os/pda_records.h"
 #include "os/pda_rt.h"
 
@@ -209,6 +210,7 @@ void pda_rt_end(void)
     /* Its requests and connections closed, its cookies saved. */
     appnet_app_stopped();
     pda_records_app_stopped();
+    pda_docread_app_stopped();
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;
@@ -2725,6 +2727,22 @@ int pda_file_read(const char *name, void *buf, int cap)
         return map_fs(fd);
     }
     int n = hal_fs_read(fd, buf, cap);
+    hal_fs_close(fd);
+    return map_fs(n);
+}
+
+int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap)
+{
+    char p[HAL_FS_PATH_MAX];
+    if (!file_path(name, p, sizeof(p)) || !buf || cap < 0) {
+        return PDA_E_INVAL;
+    }
+    int fd = hal_fs_open(p, HAL_FS_READ);
+    if (fd < 0) {
+        return map_fs(fd);
+    }
+    int32_t at = offset > 0 ? hal_fs_seek(fd, offset) : 0;
+    int n = at < 0 ? at : (uint32_t)at != offset ? 0 : hal_fs_read(fd, buf, cap);
     hal_fs_close(fd);
     return map_fs(n);
 }

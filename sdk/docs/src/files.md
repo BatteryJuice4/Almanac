@@ -143,6 +143,18 @@ photos, `X-` lines) are kept when a record is replaced.
 A private record whose `locked` is true can't be read, changed or deleted while private
 records are hidden (Security): skip it rather than treating it as gone.
 
+## Maps, books and GPS tracks
+
+Some card folders hold files your app may read but not change (revision 32): maps made
+on a computer (`PDA/maps/`), books (`PDA/books/`) and the GPS app's tracks
+(`PDA/tracks/`, GPX files). `pda.documents("map")` lists a folder's files,
+`pda.document_size(kind, name)` gives a file's size, and `pda.read_document(kind, name,
+offset, length)` reads part of it: a map can be far bigger than an app's memory, so read
+only what you need. Tracks show where the user has been: add `"tracks": true` to the
+manifest, and the user is asked once.
+
+Your own big files can be read in parts too: `pda.read(name, offset, length)`.
+
 ## Files in your package
 
 Files you ship in the package (other Lua modules, data tables) are read-only and reached

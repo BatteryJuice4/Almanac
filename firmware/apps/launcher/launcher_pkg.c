@@ -12,6 +12,7 @@
 #include "hal.h"
 #include "os/os.h"
 #include "os/appnet.h"
+#include "os/pda_docread.h"
 #include "os/pda_records.h"
 #include "os/appset.h"
 #include "os/beam.h"
@@ -133,6 +134,9 @@ static bool delete_pkg(const pkg_info_t *p)
         if (pda_records_perm(chosen.id) >= 0) {
             pda_records_set_perm(chosen.id, -1);
         }
+        if (pda_tracks_perm(chosen.id) >= 0) {
+            pda_tracks_set_perm(chosen.id, -1);
+        }
         launcher_db_forget(chosen.id); /* its category and date */
         if (launcher_db_dirty() && launcher_db_writable()) {
             launcher_db_save();
@@ -153,19 +157,33 @@ static void show_info(const os_app_t *app)
     int cat = launcher_db_app_cat(app->name);
     const char *cname = cat == LDB_UNFILED ? "Unfiled" : launcher_db_cat_name(cat);
     char msg[400];
-    if (p && (p->info.net || p->info.records)) {
-        /* revisions 29 and 31: the user's answers, and a way to change them */
+    if (p && (p->info.net || p->info.records || p->info.tracks)) {
+        /* revisions 29, 31 and 32: the user's answers, and a way to change them */
         unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
-        int net = appnet_perm(p->info.id), rec = pda_records_perm(p->info.id);
         static const char *const words[] = {"it will ask first", "not allowed", "allowed"};
-        char perms[120] = "";
+        typedef struct {
+            const char *what, *button;
+            int (*get)(const char *);
+            void (*set)(const char *, int);
+        } perm_t;
+        perm_t perm[3];
+        int np = 0;
         if (p->info.net) {
-            snprintf(perms, sizeof(perms), " Network: %s.", words[net + 1]);
+            perm[np++] = (perm_t){"Network", "Network", appnet_perm, appnet_set_perm};
         }
         if (p->info.records) {
+            perm[np++] = (perm_t){"Calendar, contacts and to-dos", "Records", pda_records_perm,
+                                  pda_records_set_perm};
+        }
+        if (p->info.tracks) {
+            perm[np++] = (perm_t){"GPS tracks", "Tracks", pda_tracks_perm, pda_tracks_set_perm};
+        }
+        int v[3];
+        char perms[160] = "";
+        for (int i = 0; i < np; i++) {
+            v[i] = perm[i].get(p->info.id);
             size_t l = strlen(perms);
-            snprintf(perms + l, sizeof(perms) - l, " Calendar, contacts and to-dos: %s.",
-                     words[rec + 1]);
+            snprintf(perms + l, sizeof(perms) - l, " %s: %s.", perm[i].what, words[v[i] + 1]);
         }
         snprintf(msg, sizeof(msg),
                  "Version %s%s%s. A %s app on the memory card, %u KB with its files. Category: "
@@ -173,20 +191,29 @@ static void show_info(const os_app_t *app)
                  p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb,
                  cname ? cname : "Unfiled", perms);
-        char buttons[48];
-        if (p->info.net && p->info.records) {
-            snprintf(buttons, sizeof(buttons), "OK|%s Network|%s Records",
-                     net > 0 ? "Block" : "Allow", rec > 0 ? "Block" : "Allow");
-        } else if (p->info.net) {
-            snprintf(buttons, sizeof(buttons), "OK|%s Network", net > 0 ? "Block" : "Allow");
+        char buttons[64] = "OK";
+        if (np <= 2) {
+            for (int i = 0; i < np; i++) {
+                size_t l = strlen(buttons);
+                snprintf(buttons + l, sizeof(buttons) - l, "|%s %s", v[i] > 0 ? "Block" : "Allow",
+                         perm[i].button);
+            }
         } else {
-            snprintf(buttons, sizeof(buttons), "OK|%s Records", rec > 0 ? "Block" : "Allow");
+            snprintf(buttons, sizeof(buttons), "OK|Change...");
         }
         int b = ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, buttons);
-        if (b == 1 && p->info.net) {
-            appnet_set_perm(p->info.id, net > 0 ? 0 : 1);
-        } else if (b >= 1) {
-            pda_records_set_perm(p->info.id, rec > 0 ? 0 : 1);
+        if (b >= 1 && np > 2) {
+            char items[3][48];
+            const char *list[3];
+            for (int i = 0; i < np; i++) {
+                snprintf(items[i], sizeof(items[i]), "%s %s", v[i] > 0 ? "Block" : "Allow",
+                         perm[i].what);
+                list[i] = items[i];
+            }
+            b = ui_choose("Change", list, np, -1) + 1;
+        }
+        if (b >= 1 && b <= np) {
+            perm[b - 1].set(p->info.id, v[b - 1] > 0 ? 0 : 1);
         }
         return;
     }

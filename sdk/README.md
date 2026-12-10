@@ -68,7 +68,10 @@ hello.pda/
   the first time ("Let ... use the network?"), and can change the answer later in the
   launcher (hold the icon ▸ Info). Likewise `"records": true` (revision 31) for apps that
   read and change Date Book, Address and To Do records (`pda.records` ...): the user is
-  asked once, and every record call answers `"not allowed"` without it.
+  asked once, and every record call answers `"not allowed"` without it. And
+  `"tracks": true` (revision 32) for apps that read the GPS app's tracks
+  (`pda.documents("track")` ...): they show where the user has been, so the user is asked
+  once too.
 - `icon.pbm`: 1-bit [PBM](https://netpbm.sourceforge.net/doc/pbm.html), plain (`P1`) or
   raw (`P4`), up to 32×32 (24×24 to 32×32 looks right). 1 = ink. Without one the
   launcher shows a generic icon. The file must be under 1200 bytes: in a plain 32×32 file,
@@ -641,7 +644,7 @@ Writes are power-safe: a file holds the old or the new contents, never a mix.
 
 | Call | |
 |---|---|
-| `pda.read(name)` → string, or nil + message | |
+| `pda.read(name, [offset, length])` → string, or nil + message | With `offset` (from 0, revision 32): `length` bytes from there (default: to the end, at most 1 MB); `""` at or past the end. For big files read a part at a time. |
 | `pda.write(name, data)` → true, or nil + message | Up to 1 MB. |
 | `pda.delete(name)` → true, or nil + message | |
 | `pda.files()` → list of names | |
@@ -671,6 +674,9 @@ The package folder itself is read-only, and only through `require`.
 | `pda.record(kind, id)` | Revision 31: the record as text in its file's format: an iCalendar object (`BEGIN:VCALENDAR`, the zone it uses, the event and its moved dates), one vCard, or a to-do's JSON object as in `todo.json`. Or nil and why (`"not found"`, `"not allowed"`). |
 | `pda.put_record(kind, text)` | Revision 31: adds the record, or replaces the one with the same ID (taken from the text; none: a new ID is given). Lines the device doesn't use (attendees, photos, `X-` lines) are kept. A replaced record moves to the end of its file. Returns the ID, or nil and why (`"invalid argument"` for text that is not one record of that kind). |
 | `pda.delete_record(kind, id)` | Revision 31: deletes the record (an event with its moved dates). True, or nil and why. |
+| `pda.documents(kind)` | Revision 32: the names of the files in a card folder, read only: `"map"` (`PDA/maps/`, maps made on a computer), `"book"` (`PDA/books/`) or `"track"` (`PDA/tracks/`, the GPS app's GPX tracks; needs `"tracks": true`, and the user is asked once). Not hidden files or subfolders. Or nil and why (`"not allowed"`, `"not found"` when there is no card). |
+| `pda.document_size(kind, name)` | Revision 32: the file's size in bytes, or nil and why. |
+| `pda.read_document(kind, name, [offset, length])` | Revision 32: the file's bytes from `offset` (from 0; default 0), `length` of them (default: to the end, at most 1 MB); `""` at or past the end. Or nil and why (`"not found"`, `"not allowed"`, `"the file can't be read"` for a name with a folder in it). |
 | `pda.save_document("book", title, text, [ext])` | Revision 30: saves `text` (up to 1 MB) as a new file in the card's `PDA/books/` for Reader, named from `title` (characters a file name can't hold become `-`, at most 63 bytes; " 2", " 3"... added when taken: nothing is replaced). `ext` is `".md"` (default) or `".txt"`. Returns the file name, or nil and why (`"no card"`, `"storage full"`, `"already exists"` when 99 are taken). |
 | `pda.forget_cert(host, port)` | Revision 29: forgets the certificate kept for `host:port` (after asking the user: a changed certificate can mean someone is in the way). True if one was kept. |
 | `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
@@ -820,6 +826,11 @@ Revision 31 adds the built-in apps' records for sync apps: `pda_records(kind, ou
 `pda_record_get`, `pda_record_put`, `pda_record_delete`, kinds `PDA_REC_EVENT`,
 `PDA_REC_CONTACT`, `PDA_REC_TODO`, and the manifest's `"records": true` (asked once; else
 `PDA_E_DENIED`).
+Revision 32 adds reading the card's document folders, a part at a time:
+`pda_doc_list(kind, index, name, cap)`, `pda_doc_size`, `pda_doc_read(kind, name, offset,
+buf, cap)` for `PDA_DOC_BOOK`, `PDA_DOC_MAP` (`PDA/maps/`) and `PDA_DOC_TRACK`
+(`PDA/tracks/`; the manifest's `"tracks": true`, asked once), and `pda_file_read_at` for
+the app's own files.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

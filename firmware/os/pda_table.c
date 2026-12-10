@@ -144,4 +144,8 @@ const pda_api_table_t pda_api_table = {
     pda_record_get,
     pda_record_put,
     pda_record_delete,
+    pda_doc_list,
+    pda_doc_size,
+    pda_doc_read,
+    pda_file_read_at,
 };

@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 140
+#define PDA_TABLE_COUNT 144
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -153,6 +153,10 @@ typedef struct pda_api_table {
     int (*record_get)(int kind, const char *id, char *out, int cap);
     int (*record_put)(int kind, const char *text, int len, char *id_out, int cap);
     int (*record_delete)(int kind, const char *id);
+    int (*doc_list)(int kind, int index, char *name, int cap);
+    int (*doc_size)(int kind, const char *name);
+    int (*doc_read)(int kind, const char *name, uint32_t offset, void *buf, int cap);
+    int (*file_read_at)(const char *name, uint32_t offset, void *buf, int cap);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */
