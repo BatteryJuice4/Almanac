@@ -642,7 +642,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Habits done 2026-12-10** there too (Rust, `crates/habitbook`: habits due on days of
    the week, ticked off by day on a week strip, streaks that rest days don't break, a
    month's details; plain-text files in its own folder). Untested on hardware.
-   Next: the other card apps of item 10 (Sheets next), then the built-in items.
+   **Sheets done 2026-12-10** there too (Rust, `crates/sheetcalc`: CSV files as
+   spreadsheets in its own folder, formulas worked out when shown and saved as typed,
+   rows and columns inserted, deleted and sorted with the formulas following). Untested
+   on hardware.
+   Next: the other card apps of item 10 (Recipes next), then the built-in items.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -656,7 +660,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
      parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), ~~CalDAV/CardDAV sync~~ (DAV Sync, done 2026-12-09, Rust), ~~Offline Maps~~ (Maps, done 2026-12-10, Rust:
-     OSM data on the card, GPS), ~~Dictionary (WordNet)~~ (done 2026-12-10, Rust), ~~Habits~~ (done 2026-12-10, Rust), Sheets (CSV), Recipes, games: chess, a
+     OSM data on the card, GPS), ~~Dictionary (WordNet)~~ (done 2026-12-10, Rust), ~~Habits~~ (done 2026-12-10, Rust), ~~Sheets (CSV)~~ (done 2026-12-10, Rust), Recipes, games: chess, a
      mine-finding puzzle, mancala.
    - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
      work/break focus timer; not a separate app); Calculator gains scientific, RPN and
