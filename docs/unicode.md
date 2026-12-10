@@ -154,7 +154,8 @@ int pda_tr(const char *key, char *buf, int len, const char *const *args);
 
 Lua: `pda.language(i)`, `pda.app_language()`, `pda.tr(key, ...)`. The Rust SDK:
 `pda::lang::{languages, app_language, tr}`. Studio's App Details edits the two manifest
-keys and Check Package checks the string files.
+keys, Check Package checks the string files and Project ▸ Add String Files writes the
+missing ones.
 
 ### String files
 
@@ -192,8 +193,11 @@ for each built-in app), which is the "OS ready" half of the plan.
 4. **Stage 1d, languages:** Settings ▸ Language, `pda.h` revision 33, the manifest keys,
    the launcher's names; Lua, the Rust SDK and Studio. **OS side done 2026-12-10**
    (`os/lang.c`, `apps/language`, `sdk/examples/fruit.pda`, `tests/ui/language.txt`,
-   `tests/unit/test_lang.c`, the guide's "Languages" chapter); the Rust SDK and Studio
-   still to do.
+   `tests/unit/test_lang.c`, the guide's "Languages" chapter). **Rust SDK and Studio done
+   2026-12-10:** `pda::lang` and a Rust Fruit Stand matching the Lua example's pictures
+   (the Rust repo's `tests/fruit.txt`); Studio's App Details (Languages, Names), Check
+   Package reading the string files with `lang_find()`, Project ▸ Add String Files and
+   Device ▸ Languages... (its `src/langfiles.cpp`). Stage 1d is done.
 5. **Stage 1e, the rest of the OS:** case and accent-blind Find and list searches, sorting,
    the Terminal's cells, Reader and Mail no longer folding text; the Apps repo's ASCII
    folding removed.

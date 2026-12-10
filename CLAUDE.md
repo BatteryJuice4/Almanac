@@ -705,8 +705,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    OS side done in the simulator 2026-12-10 (revision 33):** `os/lang.c` (known languages,
    matching, CLDR plurals, string files), Settings ▸ Language (`apps/language`; Settings'
    last row is now "More:"), the manifest keys read by `os/pkg.c`, Lua `pda.language`,
-   `pda.app_language`, `pda.tr`; `sdk/examples/fruit.pda`, `tests/ui/language.txt`. Left
-   of 1d: the Rust SDK and Studio.
+   `pda.app_language`, `pda.tr`; `sdk/examples/fruit.pda`, `tests/ui/language.txt`. **The
+   Rust SDK (`pda::lang`, its `tests/fruit.txt`: the same pictures) and Studio (App Details'
+   Languages and Names, Check Package reading the string files, Add String Files) done
+   2026-12-10:** stage 1d is done. Next: stage 1c (typing accents), 1e, then 2.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
