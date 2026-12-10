@@ -213,6 +213,14 @@ static void test_accents(void)
     }
     CHECK_EQ(ui_accent_forms('1', f, 16), 0);
     CHECK_EQ(ui_accent_forms('o', f, 3), 3);
+    n = ui_accent_forms(0x3B9, f, 16); /* ι: ί ϊ (the fonts have no ΐ) */
+    CHECK(n == 2 && f[0] == 0x3AF && f[1] == 0x3CA);
+    n = ui_accent_forms(0x3A3, f, 16); /* Σ: ς's capital is Σ itself, left out */
+    CHECK_EQ(n, 0);
+    n = ui_accent_forms(0x438, f, 16); /* и: the other languages' letters first */
+    CHECK(n >= 3 && f[0] == 0x456 && f[1] == 0x457 && f[2] == 0x439);
+    n = ui_accent_forms(0x414, f, 16); /* Д: Ђ Џ */
+    CHECK(n == 2 && f[0] == 0x402 && f[1] == 0x40F);
 }
 
 int main(void)

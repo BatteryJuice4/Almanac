@@ -15,7 +15,17 @@
 #include "os/evt.h"
 #include "ui/fb.h"
 
-typedef enum { UI_KBD_OFF, UI_KBD_ALPHA, UI_KBD_NUM, UI_KBD_ACC } ui_kbd_mode_t;
+/* ALPHA shows the letters page used last: Latin, Greek or Cyrillic (the accents page
+ * switches between them). LATIN, GREEK and CYR show one of them. */
+typedef enum {
+    UI_KBD_OFF,
+    UI_KBD_ALPHA,
+    UI_KBD_NUM,
+    UI_KBD_ACC,
+    UI_KBD_LATIN,
+    UI_KBD_GREEK,
+    UI_KBD_CYR
+} ui_kbd_mode_t;
 
 ui_kbd_mode_t ui_kbd_mode(void);
 /* Switches mode and redraws the writing area. */

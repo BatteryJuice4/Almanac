@@ -87,7 +87,8 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
   term font's 3 pixels make Ж Ш Щ Ы Ю only hints of their shape and Љ Њ look like Л Н.
 - Flash: the five fonts grow by about 22 KB. Settings ▸ Language offers Greek,
   Belarusian, Bulgarian, Macedonian, Russian, Serbian (Cyrillic) and Ukrainian, with
-  their plural rules. Typing them (keyboard pages, strokes) is not part of stage 2.
+  their plural rules. The keyboard has Greek and Cyrillic pages (below, 2026-12-10); the
+  writing area's strokes stay Latin.
 
 ## Typing
 
@@ -96,6 +97,16 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
   the other pages for half a second shows its other forms over the next row of keys
   (`e`: è é ê ë ē ĕ ė ę ě; `a` adds æ, `s` ß...; `'` ’ ‘ ‚, `$` € £ ¥ ¢, `-` – —, `1` ¹ ½ ¼
   ...); sliding onto one and lifting types it, lifting anywhere else types nothing.
+- **Greek and Cyrillic pages** (2026-12-10): the "àé" page's `αβγ` and `абв` keys open
+  them (they replaced its « » keys: holding `,` or `"` gives those). Greek follows the
+  usual Greek keyboards (`; ς ε ρ τ υ θ ι ο π` / `α σ δ φ γ η ξ κ λ ·` / `ζ χ ψ ω β ν μ`);
+  holding a vowel gives its tonos and dialytika forms (ι: ί ϊ), σ gives ς. Cyrillic has
+  the 33 Russian letters in the usual order, twelve keys a row (19 px keys on both
+  panels); holding a letter gives the other languages' letters first (и: і ї й ѝ, е: є ё
+  ѐ, г: ґ ѓ, у: ў, д: ђ џ, ч: ћ џ, л: љ, н: њ, й: ј, к: ќ, з: ѕ). The letters key on the
+  numbers page and the silkscreen's "abc" corner open the letters page used last (its
+  label says αβγ or абв); the "àé" page's `abc` goes back to Latin. On the 4.4" panel's
+  short keys a letter's tail is raised off the key's edge (y, ρ, щ were cut before).
 - **Writing area:** right after a written letter, accent strokes change it (our own
   strokes, in the stroke help): a line down-left adds an acute, down-right a grave, a
   caret (up, then down) a circumflex, and a line up-left steps through all of the
@@ -137,9 +148,9 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
   (`rt_char`). Mail already sent UTF-8 (quoted-printable, encoded headers).
 - **Card apps** (`../Almanac-Apps`): `webtext::doc::fold_into` keeps what the fonts draw
   (`drawn()`) and maps the rest; `search_key` (ASCII, lower case) is for searching and
-  sorting. Maps' search ignores accents typed. The map and dictionary files still store
-  ASCII names and text (`tools/mkmap.py`, `tools/mkdict.py`): moving them to UTF-8 is a
-  file format change, not made yet.
+  sorting. Maps' search ignores accents typed. Map files version 2 and dictionary files
+  version 2 (user's go-ahead 2026-12-10) store names and text in UTF-8; the apps still
+  read version 1. A dictionary's keys drop Latin accents, so "cafe" finds "café".
 
 ## Languages
 

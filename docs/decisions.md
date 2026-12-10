@@ -2910,3 +2910,17 @@ a ranked list of up to four languages in Settings.
   `pda_app_language`, `pda_tr`; string files `lang/<tag>.txt` in the package.
 
 Design and stages: `docs/unicode.md`.
+
+## 2026-12-10 — Maps and Dictionary files in UTF-8; Greek and Cyrillic keyboard pages
+
+The user approved moving the card apps' own files to UTF-8 and adding keyboard pages
+for the alphabets the fonts draw.
+
+- `../Almanac-Apps`: map files version 2 (`tools/mkmap.py`, `crates/omap`) and
+  dictionary files version 2 (`tools/mkdict.py`, `crates/dict`) store names and text in
+  UTF-8 (NFC). The apps still read version 1. Dictionary keys drop Latin accents and
+  are lower case by Unicode's rules, made the same way by the tool and the crate.
+- Keyboard: Greek and Cyrillic pages reached from the "àé" page (its « » keys gave way;
+  holding `,` or `"` still gives them). The Cyrillic page has twelve keys a row. The
+  other Cyrillic languages' letters come from holding the nearest Russian letter. "abc"
+  opens the letters page used last. Details: `docs/unicode.md` "Typing".

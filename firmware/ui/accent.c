@@ -40,22 +40,31 @@ uint32_t ui_accent_add(uint32_t letter, ui_accent_t accent)
     return 0;
 }
 
-/* Letters with no accent mark that belong with a letter. */
+/* Letters with no accent mark that belong with a letter: Latin ligatures and letters, and
+ * the Cyrillic letters other languages than Russian add (Ukrainian є ґ ї, Serbian ђ ћ љ њ
+ * џ ј, Macedonian ѕ), under the Russian letter closest in sound or shape. */
 static const struct {
-    char letter;
-    uint16_t more[2];
+    uint16_t letter;
+    uint16_t more[3];
 } k_extra[] = {
-    {'a', {0xE6}}, {'o', {0x153}}, {'s', {0xDF}}, {'d', {0xF0}}, {'t', {0xFE}},
+    {'a', {0xE6}},           {'o', {0x153}},          {'s', {0xDF}},  {'d', {0xF0}},
+    {'t', {0xFE}},           {0x3C3, {0x3C2}},        /* σ: ς */
+    {0x435, {0x454}},        /* е: є */
+    {0x44D, {0x454}},        /* э: є */
+    {0x438, {0x456, 0x457}}, /* и: і ї */
+    {0x433, {0x491}},        /* г: ґ */
+    {0x434, {0x452, 0x45F}}, /* д: ђ џ */
+    {0x447, {0x45B, 0x45F}}, /* ч: ћ џ */
+    {0x446, {0x45F}},        /* ц: џ */
+    {0x43B, {0x459}},        /* л: љ */
+    {0x43D, {0x45A}},        /* н: њ */
+    {0x439, {0x458}},        /* й: ј */
+    {0x437, {0x455}},        /* з: ѕ */
 };
 
-int ui_accent_forms(uint32_t letter, uint16_t *out, int cap)
+/* The accented forms of a base letter (lower case: low) the fonts draw. */
+static int add_bases(uint32_t low, bool upper, uint16_t *out, int n, int cap)
 {
-    uint32_t low = utf8_lower(letter);
-    bool upper = low != letter;
-    if (low < 'a' || low > 'z') {
-        return 0;
-    }
-    int n = 0;
     for (int i = 0; i < ui_font_nbases && n < cap; i++) {
         uint32_t cp = ui_font_bases[i][0];
         if (ui_font_bases[i][1] == low && cp >= 0xC0 && utf8_is_letter(cp) &&
@@ -67,13 +76,37 @@ int ui_accent_forms(uint32_t letter, uint16_t *out, int cap)
             out[n++] = (uint16_t)r;
         }
     }
+    return n;
+}
+
+static int add_extras(uint32_t letter, uint32_t low, bool upper, uint16_t *out, int n, int cap)
+{
     for (unsigned i = 0; i < sizeof(k_extra) / sizeof(k_extra[0]); i++) {
-        if ((uint32_t)k_extra[i].letter == low) {
-            for (int j = 0; j < 2 && k_extra[i].more[j] && n < cap; j++) {
+        if (k_extra[i].letter == low) {
+            for (int j = 0; j < 3 && k_extra[i].more[j] && n < cap; j++) {
                 uint32_t r = upper ? utf8_upper(k_extra[i].more[j]) : k_extra[i].more[j];
+                if (r == letter) {
+                    continue; /* ς's capital is Σ */
+                }
                 out[n++] = (uint16_t)r; /* ß stays ß */
             }
         }
     }
     return n;
+}
+
+int ui_accent_forms(uint32_t letter, uint16_t *out, int cap)
+{
+    uint32_t low = utf8_lower(letter);
+    bool upper = low != letter;
+    if (!((low >= 'a' && low <= 'z') || (low >= 0x3B1 && low <= 0x3C9) ||
+          (low >= 0x430 && low <= 0x45F))) {
+        return 0; /* the base letters of Latin, Greek and Cyrillic */
+    }
+    if (low >= 0x430) { /* Cyrillic: the other languages' own letters first (и: і ї й ѝ) */
+        int n = add_extras(letter, low, upper, out, 0, cap);
+        return add_bases(low, upper, out, n, cap);
+    }
+    int n = add_bases(low, upper, out, 0, cap);
+    return add_extras(letter, low, upper, out, n, cap);
 }

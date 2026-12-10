@@ -1,0 +1,77 @@
+# themes: both
+# Greek and Cyrillic keyboard pages (docs/unicode.md "Typing"): reached from the "àé"
+# page, holding a letter for its other forms (ε: έ; и: і ї; д: ђ џ), and the "abc"
+# corner coming back to the letters page used last. Rows are 29 px from y 279; one key
+# is 23 px wide from x 5 (19 px on the Cyrillic page, which has twelve a row).
+key app4                    # Memo Pad
+tap 24 229                  # New
+tap 20 388                  # "abc" corner: letters keyboard
+tap 74 380                  # àé
+tap 57 380                  # αβγ: the Greek page
+check alphakbd_greek_$THEME
+tap 22 351                  # Shift
+tap 172 322                 # Κ
+tap 16 322                  # α
+tap 200 322                 # λ
+tap 131 322                 # η
+tap 189 351                 # μ
+down 62 293                 # hold ε: έ over the row below
+wait 600
+check alphakbd_greek_hold_$THEME
+move 62 322
+wait 20
+up 62 322
+tap 85 293                  # ρ
+tap 16 322                  # α
+tap 114 380                 # space
+tap 172 322                 # κ
+down 200 293                # hold ο: ό
+wait 600
+move 200 322
+wait 20
+up 200 322
+tap 39 322                  # σ
+tap 189 351                 # μ
+tap 62 293                  # ε
+tap 183 380                 # return
+tap 74 380                  # àé
+tap 91 380                  # абв: the Cyrillic page
+check alphakbd_cyr_$THEME
+tap 19 351                  # Shift
+tap 90 322                  # П
+tap 109 322                 # р
+tap 119 351                 # и
+tap 52 322                  # в
+down 119 351                # hold и: і ї й ѝ
+wait 600
+check alphakbd_cyr_hold_$THEME
+move 90 322                # onto і
+wait 20
+up 90 322
+tap 138 351                 # т
+tap 43 380                  # ,
+tap 109 380                 # space
+tap 81 351                  # с
+tap 52 322                  # в
+down 119 351                # hold и, і again
+wait 600
+move 90 322
+wait 20
+up 90 322
+tap 138 351                 # т
+tap 90 293                  # е
+down 166 322                # hold д: ђ џ (Serbian); lifted off them, nothing typed
+wait 600
+check alphakbd_cyr_hold2_$THEME
+move 30 380
+up 30 380
+tap 19 380                  # 123: its letters key now reads "абв"
+check alphakbd_num_$THEME
+tap 22 351                  # абв: back to Cyrillic
+tap 210 380                 # Hide
+tap 20 388                  # the corner opens the letters page used last: Cyrillic
+check alphakbd_corner_$THEME
+tap 18 228                  # Done: saved as UTF-8
+wait 50
+filehas /sd/PDA/memos/0001.md Καλημέρα κόσμε
+filehas /sd/PDA/memos/0001.md Привіт, світе

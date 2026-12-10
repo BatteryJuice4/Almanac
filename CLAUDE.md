@@ -717,7 +717,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`tests/ui/{searching,termtext}.txt`). **Stage 2 done in the simulator 2026-12-10:**
    Greek and Cyrillic glyphs in every font (look-alikes shared with Latin, accented
    letters built by `tools/fontconv.py`; +22 KB flash), seven more languages in
-   Settings with their plurals (`tests/ui/alphabets.txt`). Next: the Bible card app.
+   Settings with their plurals (`tests/ui/alphabets.txt`). **Greek and Cyrillic keyboard
+   pages done in the simulator 2026-12-10** (from the "àé" page; holding a letter for
+   tonos forms and the other Cyrillic languages' letters; `tests/ui/alphakbd.txt`), and
+   the Apps repo's map and dictionary files moved to UTF-8 (version 2 of each, version 1
+   still read). Next: the Bible card app.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

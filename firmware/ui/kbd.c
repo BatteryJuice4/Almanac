@@ -13,16 +13,17 @@
 #include "ui/utf8.h"
 
 /* Special keys (not characters): in the private use area, above every character. */
-enum { K_SHIFT = 0xF800, K_ALPHA, K_NUM, K_ACC, K_HIDE };
+enum { K_SHIFT = 0xF800, K_ALPHA, K_NUM, K_ACC, K_HIDE, K_LATIN, K_GREEK, K_CYR };
 
 typedef struct {
     const char *label;
     uint16_t code;  /* character, or K_* */
-    uint8_t width;  /* in half key units; every row adds up to ROW_UNITS */
+    uint8_t width;  /* in half key units; every row adds up to row_units() */
 } kbd_key_t;
 
 #define ROWS      4
-#define ROW_UNITS 20
+#define ROW_UNITS 20 /* ten keys a row; the Cyrillic page has twelve (CYR_UNITS) */
+#define CYR_UNITS 24
 
 /* Key size from the room the silkscreen gives (ui_silk_kbd_rect()): 23 x 29 pixels in the
  * 2.7" panel's writing area, 23 x 19 across the 4.4" panel's whole silkscreen. */
@@ -30,10 +31,12 @@ typedef struct {
     int x, y, unit_w, key_h; /* unit_w: pixels per key (two half units) */
 } kbd_geom_t;
 
+static int row_units(void);
+
 static kbd_geom_t geom(void)
 {
     ui_rect_t r = ui_silk_kbd_rect();
-    return (kbd_geom_t){r.x + 1, r.y + 1, (r.w - 2) / (ROW_UNITS / 2), (r.h - 2) / ROWS};
+    return (kbd_geom_t){r.x + 1, r.y + 1, (r.w - 2) / (row_units() / 2), (r.h - 2) / ROWS};
 }
 
 #define K(l, c) {l, c, 2}
@@ -72,8 +75,41 @@ static const kbd_key_t s_acc[ROWS][12] = {
     {{"Shift", K_SHIFT, 3}, K("\xc3\xba", 0xFA), K("\xc3\xbb", 0xFB), K("\xc3\xbc", 0xFC),
      K("\xc3\x9f", 0xDF), K("\xc5\x93", 0x153), K("\xc2\xbf", 0xBF), K("\xc2\xa1", 0xA1),
      {"Back", '\b', 3}},
-    {{"abc", K_ALPHA, 3}, K("\xc2\xab", 0xAB), K("\xc2\xbb", 0xBB), {"", ' ', 5},
-     K("\xe2\x82\xac", 0x20AC), {"", '\n', 3}, {"Hide", K_HIDE, 3}},
+    {{"abc", K_LATIN, 3}, {"\xce\xb1\xce\xb2\xce\xb3", K_GREEK, 3},
+     {"\xd0\xb0\xd0\xb1\xd0\xb2", K_CYR, 3}, {"", ' ', 3}, K("\xe2\x82\xac", 0x20AC),
+     {"", '\n', 3}, {"Hide", K_HIDE, 3}},
+};
+
+/* Greek, in the order of the usual Greek keyboards; holding a vowel gives its tonos and
+ * dialytika forms, holding σ gives ς. */
+static const kbd_key_t s_greek[ROWS][12] = {
+    {K(";", ';'), K("\xcf\x82", 0x3C2), K("\xce\xb5", 0x3B5), K("\xcf\x81", 0x3C1),
+     K("\xcf\x84", 0x3C4), K("\xcf\x85", 0x3C5), K("\xce\xb8", 0x3B8), K("\xce\xb9", 0x3B9),
+     K("\xce\xbf", 0x3BF), K("\xcf\x80", 0x3C0)},
+    {K("\xce\xb1", 0x3B1), K("\xcf\x83", 0x3C3), K("\xce\xb4", 0x3B4), K("\xcf\x86", 0x3C6),
+     K("\xce\xb3", 0x3B3), K("\xce\xb7", 0x3B7), K("\xce\xbe", 0x3BE), K("\xce\xba", 0x3BA),
+     K("\xce\xbb", 0x3BB), K("\xc2\xb7", 0xB7)},
+    {{"Shift", K_SHIFT, 3}, K("\xce\xb6", 0x3B6), K("\xcf\x87", 0x3C7), K("\xcf\x88", 0x3C8),
+     K("\xcf\x89", 0x3C9), K("\xce\xb2", 0x3B2), K("\xce\xbd", 0x3BD), K("\xce\xbc", 0x3BC),
+     {"Back", '\b', 3}},
+    {{"123", K_NUM, 3}, K(",", ','), {"\xc3\xa0\xc3\xa9", K_ACC, 2}, {"", ' ', 5}, K(".", '.'),
+     {"", '\n', 3}, {"Hide", K_HIDE, 3}},
+};
+
+/* Cyrillic: the Russian letters in the usual order, twelve keys a row. Holding a letter
+ * gives the other languages' letters (и: і ї, г: ґ ѓ, у: ў, д: ђ џ, л: љ, ...). */
+static const kbd_key_t s_cyr[ROWS][12] = {
+    {K("\xd0\xb9", 0x439), K("\xd1\x86", 0x446), K("\xd1\x83", 0x443), K("\xd0\xba", 0x43A),
+     K("\xd0\xb5", 0x435), K("\xd0\xbd", 0x43D), K("\xd0\xb3", 0x433), K("\xd1\x88", 0x448),
+     K("\xd1\x89", 0x449), K("\xd0\xb7", 0x437), K("\xd1\x85", 0x445), K("\xd1\x8a", 0x44A)},
+    {K("\xd1\x84", 0x444), K("\xd1\x8b", 0x44B), K("\xd0\xb2", 0x432), K("\xd0\xb0", 0x430),
+     K("\xd0\xbf", 0x43F), K("\xd1\x80", 0x440), K("\xd0\xbe", 0x43E), K("\xd0\xbb", 0x43B),
+     K("\xd0\xb4", 0x434), K("\xd0\xb6", 0x436), K("\xd1\x8d", 0x44D), K("\xd1\x91", 0x451)},
+    {{"Shift", K_SHIFT, 3}, K("\xd1\x8f", 0x44F), K("\xd1\x87", 0x447), K("\xd1\x81", 0x441),
+     K("\xd0\xbc", 0x43C), K("\xd0\xb8", 0x438), K("\xd1\x82", 0x442), K("\xd1\x8c", 0x44C),
+     K("\xd0\xb1", 0x431), K("\xd1\x8e", 0x44E), {"Back", '\b', 3}},
+    {{"123", K_NUM, 3}, K(",", ','), {"\xc3\xa0\xc3\xa9", K_ACC, 3}, {"", ' ', 6}, K(".", '.'),
+     {"", '\n', 4}, {"Hide", K_HIDE, 4}},
 };
 
 /* What holding a key that is not a letter offers. */
@@ -104,7 +140,8 @@ static const struct {
 
 #define HOLD_MAX 10 /* choices a hold shows: one row of keys */
 
-static ui_kbd_mode_t s_mode = UI_KBD_OFF;
+static ui_kbd_mode_t s_mode = UI_KBD_OFF;  /* never ALPHA: that is one of the next three */
+static ui_kbd_mode_t s_letters = UI_KBD_LATIN; /* the letters page used last */
 static uint64_t s_hold_at;           /* when the held key shows its choices; 0 = none */
 static uint16_t s_alt[HOLD_MAX];     /* the choices shown, as typed (case applied) */
 static int s_nalt;                   /* 0: no choices showing */
@@ -116,12 +153,28 @@ static bool s_pressed;                      /* pen still on that key */
 
 static const kbd_key_t (*layout(void))[12]
 {
-    return s_mode == UI_KBD_NUM ? s_num : s_mode == UI_KBD_ACC ? s_acc : s_alpha;
+    switch (s_mode) {
+    case UI_KBD_NUM:
+        return s_num;
+    case UI_KBD_ACC:
+        return s_acc;
+    case UI_KBD_GREEK:
+        return s_greek;
+    case UI_KBD_CYR:
+        return s_cyr;
+    default:
+        return s_alpha;
+    }
+}
+
+static int row_units(void)
+{
+    return s_mode == UI_KBD_CYR ? CYR_UNITS : ROW_UNITS;
 }
 
 ui_kbd_mode_t ui_kbd_mode(void)
 {
-    return s_mode;
+    return s_mode == UI_KBD_LATIN ? UI_KBD_ALPHA : s_mode; /* callers ask "letters?" */
 }
 
 static ui_rect_t key_rect(int row, int col)
@@ -141,10 +194,27 @@ static int row_len(int row)
 {
     const kbd_key_t *k = layout()[row];
     int n = 0, units = 0;
-    while (n < 12 && units < ROW_UNITS && k[n].width) {
+    while (n < 12 && units < row_units() && k[n].width) {
         units += k[n++].width;
     }
     return n;
+}
+
+/* A key's label centred in its box; a letter's tail (y, ρ, щ) is kept off the bottom edge on
+ * short keys (19 px on the 4.4" panel) by raising it as far as it needs. */
+static void draw_label(const ui_font_t *f, ui_rect_t in, const char *label, ui_color_t c)
+{
+    int ty = ui_text_center_y(f, in.y, in.h);
+    int lowest = in.y + in.h - 2; /* the last row inside the border */
+    if (ty + f->height - 1 > lowest) {
+        ty = lowest - f->height + 1;
+    }
+    int w = ui_text_width(f, label);
+    if (w > in.w) {
+        ui_draw_text_centered(f, in, label, c);
+        return;
+    }
+    ui_text_draw(f, in.x + (in.w - w) / 2, ty, label, c);
 }
 
 static void draw_key(int row, int col, bool pressed)
@@ -157,6 +227,11 @@ static void draw_key(int row, int col, bool pressed)
     ui_fill_round_rect(in, 2, on ? ink : bg);
     ui_draw_round_rect(in, 2, ink);
     const char *label = k->label;
+    if (k->code == K_ALPHA) { /* back to the letters page used last */
+        label = s_letters == UI_KBD_GREEK ? "\xce\xb1\xce\xb2\xce\xb3"
+                : s_letters == UI_KBD_CYR ? "\xd0\xb0\xd0\xb1\xd0\xb2"
+                                          : "abc";
+    }
     char up[5];
     if (s_shift && k->code < K_SHIFT && utf8_is_letter(k->code)) {
         int n = utf8_encode(utf8_upper(k->code), up); /* ß has no capital: stays */
@@ -176,7 +251,7 @@ static void draw_key(int row, int col, bool pressed)
     const ui_font_t *f =
         (k->code < K_SHIFT && label[0] && utf8_count(label, -1) == 1) ? &ui_font_std
                                                                       : &ui_font_small;
-    ui_draw_text_centered(f, in, label, fg);
+    draw_label(f, in, label, fg);
 }
 
 void ui_kbd_draw(void)
@@ -198,6 +273,12 @@ void ui_kbd_draw(void)
 
 void ui_kbd_set_mode(ui_kbd_mode_t mode)
 {
+    if (mode == UI_KBD_ALPHA) {
+        mode = s_letters;
+    }
+    if (mode == UI_KBD_LATIN || mode == UI_KBD_GREEK || mode == UI_KBD_CYR) {
+        s_letters = mode;
+    }
     s_mode = mode;
     s_shift = false;
     s_down_row = s_down_col = -1;
@@ -247,6 +328,15 @@ static void activate(const kbd_key_t *k)
         return;
     case K_HIDE:
         ui_kbd_set_mode(UI_KBD_OFF);
+        return;
+    case K_LATIN:
+        ui_kbd_set_mode(UI_KBD_LATIN);
+        return;
+    case K_GREEK:
+        ui_kbd_set_mode(UI_KBD_GREEK);
+        return;
+    case K_CYR:
+        ui_kbd_set_mode(UI_KBD_CYR);
         return;
     default:
         break;
@@ -313,7 +403,7 @@ static void draw_alts(void)
         ui_draw_round_rect(in, 2, ink);
         char t[5];
         t[utf8_encode(s_alt[i], t)] = '\0';
-        ui_draw_text_centered(&ui_font_std, in, t, on ? bg : ink);
+        draw_label(&ui_font_std, in, t, on ? bg : ink);
     }
     ui_fb_set_clip(&old);
 }
