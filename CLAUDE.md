@@ -604,8 +604,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `sdk/examples/fetch.pda`, `docs/network.md`, `sim/web_fake.c`, `tests/ui/network.txt`.
    **Revision 30 (user, 2026-12-09):** `pda_save_document` saves a copy for another app,
    so far a book for Reader in `PDA/books/` (Lua `pda.save_document`; Fetch's Save for
-   Reader; `tests/ui/savedoc.txt`, `tests/unit/test_doc.c`).
-   Next: the card apps of item 10, the Browser first.
+   Reader; `tests/ui/savedoc.txt`, `tests/unit/test_doc.c`). The simulator's `web serve`
+   gives apps' tests their own pages. **Browser done 2026-12-09** in `../Almanac-Apps`
+   (Rust, its first native app; the Rust SDK as its submodule `rust/`): web pages as text
+   by our own HTML converter, Gemini, bookmarks, history, Find, Save for Reader, parts for
+   long pages, ASCII folding (the fonts draw ASCII only). Untested on hardware.
+   Next: the other card apps of item 10 (Feeds first), then the built-in items.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -615,7 +619,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    - ~~**Network API for card apps**~~ (done 2026-12-09, `pda.h` revision 29): HTTPS
      GET/POST, headers, redirects, size limit, gzip (`os/inflate.c`), per-app cookies,
      `"net": true` in the manifest; connections for Gemini.
-   - **Card apps** (`../Almanac-Apps`): **Browser** in Rust (text HTML: headings, lists,
+   - **Card apps** (`../Almanac-Apps`): ~~**Browser**~~ (done 2026-12-09) in Rust (text HTML: headings, lists,
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
      parser), Feeds (RSS/Atom), CalDAV/CardDAV sync, Offline Maps (OSM tiles on the card,
