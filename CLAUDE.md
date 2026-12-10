@@ -658,7 +658,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    row; a third alarm slot `ALARM_TIMER` (OK only, no Snooze), `/flash/timers.json`
    (`apps/clock/clock_timer.c`, `clock_views.c`; `tests/unit/test_clock_timer.c`,
    `tests/ui/{clocktimers,clockwatch}.txt`; `docs/decisions.md`). Untested on hardware.
-   Next: Calculator's scientific, RPN and programmer modes, then the fish-like shell.
+   **Calculator modes done in the simulator 2026-12-10:** Sci (expressions with
+   functions, degrees by default), RPN (four-level stack) and Prog (8-64 bits, four bases,
+   bit operations) beside Basic, switched from the title row (`apps/calc/calc_modes.c`;
+   `tests/unit/test_calc.c`, `tests/ui/calcmodes.txt`; `docs/decisions.md`). Untested on
+   hardware. Next: Terminal's fish-like local shell.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -675,8 +679,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      OSM data on the card, GPS), ~~Dictionary (WordNet)~~ (done 2026-12-10, Rust), ~~Habits~~ (done 2026-12-10, Rust), ~~Sheets (CSV)~~ (done 2026-12-10, Rust), ~~Recipes~~ (done 2026-12-10, Rust), games: ~~chess, a
      mine-finding puzzle, mancala~~ (Chess, Mines, Mancala, done 2026-12-10, Rust).
    - **Built in:** ~~**Clock gains timers**~~ (done 2026-12-10: several named countdowns, a
-     stopwatch, a work/break focus timer; not a separate app); Calculator gains scientific, RPN and
-     programmer modes. **Terminal's local shell, fish-like** (user, 2026-12-08): suggestions
+     stopwatch, a work/break focus timer; not a separate app); ~~Calculator gains scientific, RPN and
+     programmer modes~~ (done 2026-12-10). **Terminal's local shell, fish-like** (user, 2026-12-08): suggestions
      as you type from history and completions (shown dim after the cursor, → accepts),
      Tab completing commands, options and paths with a list when several match, colour
      for valid/unknown commands; and **scripting** in a fish-like language (variables with

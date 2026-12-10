@@ -2841,3 +2841,27 @@ last used.
 
 `apps/clock/clock_timer.c` (no drawing; `tests/unit/test_clock_timer.c`),
 `apps/clock/clock_views.c`; `tests/ui/clocktimers.txt`, `tests/ui/clockwatch.txt`.
+
+## 2026-12-10 — Calculator modes: Sci, RPN and Prog beside Basic
+
+Item 10's second built-in. A bar in the Calculator's title row switches between four
+modes; Basic keeps its keypad and behaviour exactly (immediate execution, memory in
+`calc.mem`).
+
+- **Sci** types the whole expression and works it out on "=": precedence, brackets
+  (missing ones closed), implicit multiplication (2pi), unary minus, `!` and `%`, sin cos
+  tan and their inverses, ln, log, square root, e^x, 10^x, x^2, x^y, 1/x, pi, e, Ans and an
+  exponent key. A preview of the value shows while typing. Degrees by default (Deg/Rad
+  key). After "=", a digit starts again and an operator goes on from Ans. Our own
+  recursive-descent evaluator; ASCII names (sqrt, pi) because the fonts draw ASCII only.
+- **RPN** is a four-level stack (X Y Z T, T copied down), Enter, x<>y, roll down, CLx,
+  LastX, backspace that drops X when not typing, y^x, and % that keeps Y.
+- **Prog** works on whole numbers of 8, 16, 32 or 64 bits in hex, decimal, octal or
+  binary (only the base's digits usable), showing all four; decimal is signed (two's
+  complement), the others show the bits. AND OR XOR NOT, shifts, rotates, MOD, +/-. All
+  clear is AC there, since C is a digit.
+- The mode and each mode's state last while the device is on, not across a restart (no
+  new settings key; the store holds 64).
+
+`apps/calc/calc_modes.c` (no drawing; `tests/unit/test_calc.c`), `apps/calc/calc.c`;
+`tests/ui/calcmodes.txt`.

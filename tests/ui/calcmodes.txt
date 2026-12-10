@@ -1,0 +1,28 @@
+# themes: both
+# Calculator modes: Sci (functions in degrees, precedence, a preview, the answer used
+# again), RPN (the stack, y^x), Prog (decimal to hex, AND, NOT at 32 bits); each mode
+# keeps its state while switching.
+key calc
+tap 163 8                   # Sci
+tap 22 100                  # sin
+type 30)+2
+tap 22 148                  # x^2
+check calcmodes_sci_typing_$THEME
+tap 217 220                 # =
+check calcmodes_sci_$THEME
+type *2\n                   # goes on from the answer
+check calcmodes_sci_ans_$THEME
+tap 190 8                   # RPN
+type 3\n4+2\n10
+tap 25 202                  # y^x: 2^10 over 7
+check calcmodes_rpn_$THEME
+tap 221 8                   # Prog
+type 255
+tap 22 98                   # HEX: FF, A-F usable
+check calcmodes_prog_hex_$THEME
+tap 22 119                  # AND
+type f\n
+tap 139 119                 # NOT
+check calcmodes_prog_$THEME
+tap 163 8                   # back to Sci: its state kept
+check calcmodes_sci_kept_$THEME
