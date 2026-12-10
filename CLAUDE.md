@@ -635,7 +635,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    position, tracks, places and search, measuring). Writing it found that a dialog's
    typing reached the app as news of its own control 1 and could crash the OS (fixed,
    `tests/ui/promptid.txt`). Untested on hardware.
-   Next: the other card apps of item 10 (Dictionary next), then the built-in items.
+   **Dictionary done 2026-12-10** there too (Rust, `crates/dict`: a WordNet made into our
+   own file on a PC by its `tools/mkdict.py` from WN-LMF XML, such as Open English
+   WordNet; read in parts from the app's own folder with `pda_file_read_at`). Untested on
+   hardware.
+   Next: the other card apps of item 10 (Habits next), then the built-in items.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -649,7 +653,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
      parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), ~~CalDAV/CardDAV sync~~ (DAV Sync, done 2026-12-09, Rust), ~~Offline Maps~~ (Maps, done 2026-12-10, Rust:
-     OSM data on the card, GPS), Dictionary (WordNet), Habits, Sheets (CSV), Recipes, games: chess, a
+     OSM data on the card, GPS), ~~Dictionary (WordNet)~~ (done 2026-12-10, Rust), Habits, Sheets (CSV), Recipes, games: chess, a
      mine-finding puzzle, mancala.
    - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
      work/break focus timer; not a separate app); Calculator gains scientific, RPN and
