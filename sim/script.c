@@ -30,6 +30,7 @@
 #include "irda_fake.h"
 #include "mail_fake.h"
 #include "weather_fake.h"
+#include "dav_fake.h"
 #include "web_fake.h"
 #include "nfc_fake.h"
 #include "os/ndef.h"
@@ -1562,6 +1563,23 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             argv[4] = file;
         }
         if (!web_fake_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "dav") == 0 && argc >= 2) {
+        const char *why = "";
+        char file[512];
+        if (!strcmp(argv[1], "put") && argc == 4 && argv[3][0] != '/') {
+            const char *slash = s_path ? strrchr(s_path, '/') : NULL;
+            snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1,
+                     slash ? s_path : ".", argv[3]);
+            if (access(file, R_OK) != 0) {
+                snprintf(file, sizeof(file), "%s/%s", PDA_SIM_ROOT_DIR, argv[3]);
+            }
+            argv[3] = file;
+        }
+        if (!dav_fake_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;

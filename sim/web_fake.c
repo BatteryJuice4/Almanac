@@ -9,6 +9,7 @@
  *   self.test    https with a self-signed certificate (refused unless trusted on first use)
  *   gemini.test  Gemini (1965, self-signed): /, /next, /search (10: asks for input; with a
  *                query, a page saying it), others 51
+ *   dav.test     https (a trusted certificate): a CalDAV / CardDAV server (dav_fake.c)
  *   other names under .test: not found (HAL_NET_E_DNS)
  *
  * Each connection collects its request, answers and closes. Scripts: `web cert HOST`
@@ -18,6 +19,8 @@
  * own test pages).
  */
 #include "web_fake.h"
+
+#include "dav_fake.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,7 +39,7 @@ static const unsigned char GZ_SQUEEZED[68] = {
     0x04, 0xAA, 0x03, 0x00, 0x88, 0xFB, 0xE1, 0x31, 0x20, 0x03, 0x00, 0x00,
 };
 
-#define REQ_MAX 8192
+#define REQ_MAX 65536 /* a vCard with a photo, put to dav.test */
 #define CONNS   4
 
 typedef struct {
@@ -58,12 +61,13 @@ static served_t s_served[SERVED_MAX];
 static fconn_t s_c[CONNS];
 static char s_last[REQ_MAX + 1];
 static int s_requests;
-static int s_cert_gen[4]; /* www, self, gemini, plain */
+static int s_cert_gen[5]; /* www, self, gemini, plain, dav */
 
 static int host_index(const char *host)
 {
-    static const char *const names[] = {"www.test", "self.test", "gemini.test", "plain.test"};
-    for (int i = 0; i < 4; i++) {
+    static const char *const names[] = {"www.test", "self.test", "gemini.test", "plain.test",
+                                        "dav.test"};
+    for (int i = 0; i < 5; i++) {
         if (!strcasecmp(host, names[i])) {
             return i;
         }
@@ -87,7 +91,7 @@ int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uin
     bool tls = (flags & HAL_NET_TLS) != 0;
     bool ok = (i == 0 && ((port == 80 && !tls) || (port == 443 && tls))) ||
               (i == 1 && port == 443 && tls) || (i == 2 && port == 1965 && tls) ||
-              (i == 3 && port == 80 && !tls);
+              (i == 3 && port == 80 && !tls) || (i == 4 && port == 443 && tls);
     if (!ok) {
         return HAL_NET_E_CONNECT;
     }
@@ -98,7 +102,7 @@ int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uin
         sha256_init(&s);
         sha256_update(&s, seed, strlen(seed));
         sha256_final(&s, cert);
-        *trusted = i == 0;
+        *trusted = i == 0 || i == 4;
         if (!*trusted && !(flags & HAL_NET_TLS_ANY)) {
             return HAL_NET_E_CERT;
         }
@@ -191,6 +195,10 @@ static void serve_http(fconn_t *c, const char *req, const char *body, int body_l
     int h = c->h;
     bool head = !strcmp(method, "HEAD");
     char out[6000];
+    if (!strcasecmp(c->host, "dav.test")) {
+        dav_fake_serve(h, method, path, req, body, body_len);
+        return;
+    }
     const served_t *sv = served(c->host, path);
     if (sv) {
         answer(h, 200, sv->type, NULL, sv->body, head ? 0 : sv->len);
@@ -352,6 +360,7 @@ void web_fake_reset(void)
     memset(s_cert_gen, 0, sizeof(s_cert_gen));
     s_requests = 0;
     s_last[0] = '\0';
+    dav_fake_reset();
 }
 
 bool web_fake_command(int argc, char **argv, const char **why)

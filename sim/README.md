@@ -162,6 +162,10 @@ of earlier input.
 | `web requests N` | Fail unless N requests came since `web reset` |
 | `web reset` | Forget the requests seen |
 | `web serve HOST PATH FILE [TYPE]` | The fake `www.test`, `plain.test` or `gemini.test` answers PATH (with a query only if PATH has one) with FILE, found like `copydir`'s folders (the script's folder, then the repository, or absolute). TYPE (one word, e.g. `text/html;charset=iso-8859-1`) or from the extension: `.html`, `.gmi`, `.txt`, `.png`. Lasts until the simulator stops: apps' own test pages |
+| `dav put PATH FILE` | The fake CalDAV / CardDAV server `dav.test` (`sim/dav_fake.c`: user `sam`, password `secret`; collections `/dav/cal/sam/home/` (events), `/dav/cal/sam/tasks/` (to-dos), `/dav/card/sam/contacts/`) holds FILE at PATH, found like `web serve`'s files |
+| `dav has PATH WORDS...` / `dav missing PATH` | Fail unless the server's resource at PATH holds WORDS (joined by one space) / unless there is none |
+| `dav count COLLECTION N` | Fail unless the collection holds N resources |
+| `dav password WORD` / `dav reset` | The password the server takes from now on; empty the server (and `secret` again) |
 | `web cert HOST` | `www.test`, `self.test`, `gemini.test` or `plain.test` gets a new certificate (a changed certificate for trust on first use) |
 | `weather cond NAME` / `weather temp C` | The simulator's forecast servers (`sim/weather_fake.c`, `docs/weather.md`: MET Norway, the NWS, OpenWeatherMap, Pirate Weather, always answered in-process): today's condition (`clear partly cloudy fog drizzle rain heavy showers sleet snow thunder wind`) and high in °C; the next days follow a fixed sequence |
 | `weather key owm\|pirate KEY` / `weather down on\|off` / `weather fake on\|off` | The key the fake OpenWeatherMap / Pirate Weather accepts (`simkey` at start); answer 503 to everything; let requests through to the real services (only in a build with real networking) |

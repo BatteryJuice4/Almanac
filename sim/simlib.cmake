@@ -39,6 +39,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/telnet_fake.c
     ${PDA_SIMLIB_DIR}/weather_fake.c
     ${PDA_SIMLIB_DIR}/web_fake.c
+    ${PDA_SIMLIB_DIR}/dav_fake.c
     ${PDA_SIMLIB_DIR}/ssh_sim.c
 )
 set(PDA_SIMLIB_SOURCES ${PDA_SIMCORE_SOURCES} ${PDA_SIMLIB_DIR}/simlib.c ${PDA_SIMLIB_DIR}/debug.c)

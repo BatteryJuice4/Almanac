@@ -81,7 +81,8 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
     ${CMAKE_CURRENT_SOURCE_DIR}/nfc_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/irda_fake.c
     ${CMAKE_CURRENT_SOURCE_DIR}/mail_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/net_sim.c
     ${CMAKE_CURRENT_SOURCE_DIR}/telnet_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/ssh_sim.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/weather_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/web_fake.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/weather_fake.c ${CMAKE_CURRENT_SOURCE_DIR}/web_fake.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/dav_fake.c)
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 

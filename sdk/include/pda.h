@@ -1243,7 +1243,8 @@ enum { /* pda_net_open's flags */
 
 typedef struct {
     const char *url;     /* http:// or https:// */
-    const char *method;  /* NULL: "GET"; "POST", "PUT", "PATCH", "DELETE", "HEAD"... */
+    const char *method;  /* NULL: "GET"; "POST", "PUT", "PATCH", "DELETE", "HEAD",
+                            "PROPFIND"...: capital letters, at most 15 */
     const char *headers; /* NULL, or "Name: value" lines, '\n' (or "\r\n") between; no
                             Host, Content-Length, Connection or Transfer-Encoding */
     const void *body;    /* sent with Content-Length (copied; up to PDA_HTTP_SEND_MAX) */

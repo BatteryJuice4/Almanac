@@ -549,7 +549,7 @@ static bool method_ok(const char *m)
     while (m[n] >= 'A' && m[n] <= 'Z') {
         n++;
     }
-    return n > 0 && n < 8 && m[n] == '\0' && strcmp(m, "CONNECT") != 0;
+    return n > 0 && n < 16 && m[n] == '\0' && strcmp(m, "CONNECT") != 0;
 }
 
 int pda_http_request(const pda_http_request_t *req)
@@ -613,8 +613,8 @@ int pda_http_request(const pda_http_request_t *req)
     }
     s->o.method = req->method;
     if (req->method) { /* the caller's string may go */
-        static char methods[PDA_NET_MAX][8];
-        snprintf(methods[(s->id - 1) % PDA_NET_MAX], 8, "%s", req->method);
+        static char methods[PDA_NET_MAX][16];
+        snprintf(methods[(s->id - 1) % PDA_NET_MAX], 16, "%s", req->method);
         s->o.method = methods[(s->id - 1) % PDA_NET_MAX];
     }
     s->o.headers = hdrs;

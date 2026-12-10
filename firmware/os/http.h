@@ -92,7 +92,7 @@ struct http_s {
     char path[HTTP_PATH_MAX + 1];
     char accept[48];
     char if_modified[HTTP_DATE_MAX]; /* "" or a Last-Modified value to send back */
-    char method[8];                  /* "" = GET */
+    char method[16];                 /* "" = GET; up to 15 letters (PROPFIND, MKCALENDAR) */
     const char *headers;             /* http_opts_t's, NULL after a redirect to another host */
     const char *send_body;
     int send_len;

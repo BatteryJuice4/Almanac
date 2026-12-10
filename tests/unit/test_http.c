@@ -249,6 +249,9 @@ static void test_card_apps(void)
     n = http_request_text(&r, req, sizeof(req));
     CHECK(strstr(req, "Host: example.org\r\n") != NULL);
     CHECK(strstr(req, "Content-Length") == NULL);
+    snprintf(r.method, sizeof(r.method), "%s", "MKCALENDAR"); /* WebDAV's long names */
+    n = http_request_text(&r, req, sizeof(req));
+    CHECK(!strncmp(req, "MKCALENDAR /docs/", 17));
 
     /* HEAD: the headers only, though they name a length */
     memset(&r, 0, sizeof(r));
