@@ -613,7 +613,17 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    they share in crates in `../Almanac-Apps/crates/` (`webtext`: HTML, Gemtext, feeds).
    **Feeds done 2026-12-09** there (RSS and Atom as text, a site's feed found from its
    page, new items, Save for Reader, a settings page). Untested on hardware.
-   Next: the other card apps of item 10 (CalDAV/CardDAV next), then the built-in items.
+   **Revision 31 done in the simulator 2026-12-09** (user's choice: a card app plus a new
+   API): the built-in apps' records for card apps, listed, read, replaced or added, and
+   deleted by UID with a checksum each (`pda_records`, `pda_record_get/put/delete`;
+   `os/pda_records.c`, manifest `"records": true` plus asking once, `/flash/recperm.txt`;
+   Lua `pda.records` ...; `tests/ui/records.txt`). The Rust SDK (`pda::records`) and
+   Studio (App Details' Records box, Check Package) have it too. Card apps' requests take
+   methods of up to 15 letters (PROPFIND). The simulator's fake CalDAV/CardDAV server
+   `dav.test` (`sim/dav_fake.c`, script `dav ...`). **DAV Sync done 2026-12-09** in
+   `../Almanac-Apps` (Rust, `crates/dav`): Date Book, To Do and Address with a CalDAV and
+   CardDAV server, both copies kept on a conflict. Untested on hardware.
+   Next: the other card apps of item 10 (Offline Maps next), then the built-in items.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -626,7 +636,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    - **Card apps** (`../Almanac-Apps`): ~~**Browser**~~ (done 2026-12-09) in Rust (text HTML: headings, lists,
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
-     parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), CalDAV/CardDAV sync, Offline Maps (OSM tiles on the card,
+     parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), ~~CalDAV/CardDAV sync~~ (DAV Sync, done 2026-12-09, Rust), Offline Maps (OSM tiles on the card,
      GPS), Dictionary (WordNet), Habits, Sheets (CSV), Recipes, games: chess, a
      mine-finding puzzle, mancala.
    - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a

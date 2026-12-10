@@ -16,8 +16,8 @@
  * If-None-Match: *; 412 when they fail; the answer carries the new ETag) and DELETE
  * (If-Match) on resources inside the three collections. ETags are a hash of the body.
  *
- * Scripts (`dav ...`, sim/README.md): put PATH FILE, has PATH WORDS..., missing PATH,
- * count COLLECTION N, reset, password WORD.
+ * Scripts (`dav ...`, sim/README.md): put PATH FILE, delete PATH, has PATH WORDS...,
+ * missing PATH, count COLLECTION N, reset, password WORD.
  */
 #include "dav_fake.h"
 
@@ -388,6 +388,17 @@ bool dav_fake_command(int argc, char **argv, const char **why)
         }
         return true;
     }
+    if (!strcmp(argv[0], "delete") && argc == 2) {
+        res_t *r = find(argv[1]);
+        if (!r) {
+            snprintf(msg, sizeof(msg), "dav delete: %s is not there", argv[1]);
+            *why = msg;
+            return false;
+        }
+        free(r->body);
+        memset(r, 0, sizeof(*r));
+        return true;
+    }
     if (!strcmp(argv[0], "missing") && argc == 2) {
         if (find(argv[1])) {
             snprintf(msg, sizeof(msg), "dav missing: %s is there", argv[1]);
@@ -421,7 +432,8 @@ bool dav_fake_command(int argc, char **argv, const char **why)
         snprintf(s_password, sizeof(s_password), "%s", argv[1]);
         return true;
     }
-    *why = "dav: put PATH FILE | has PATH WORDS... | missing PATH | count COLLECTION N | reset | "
+    *why = "dav: put PATH FILE | delete PATH | has PATH WORDS... | missing PATH | count COLLECTION "
+           "N | reset | "
            "password WORD";
     return false;
 }
