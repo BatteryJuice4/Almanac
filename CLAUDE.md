@@ -239,6 +239,11 @@ Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not a
     client app can be built before the module exists.
   - **Power:** "sleep" is simulated (screen freezes, events wake it) and every sleep/wake
     is logged, so power-manager logic can be tested even though current can't be.
+  - **Speed:** `--speed device` (F9; script `speed`) runs apps as slowly as the device:
+    processor time stretched by `os/bench.c`'s score ratio, display bus and storage times
+    added; device profiles (`rev1`, `rev0`, `picoplus2w`, `pc`, or a file) for later
+    devices. The RP2350's score is an estimate until the console's `bench` runs on a
+    board (`docs/speed.md`, 2026-12-10).
 - **Headless mode** for automated checks:
   `pda-sim --headless --script tests/ui/<name>.txt --screenshot out.png`.
   Scripts send taps, strokes, keys, and time jumps, then take screenshots or assert text.

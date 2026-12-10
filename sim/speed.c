@@ -1,0 +1,322 @@
+/*
+ * speed.c — running at a device's speed (speed.h).
+ */
+#define _POSIX_C_SOURCE 200809L
+#include "speed.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include "os/bench.h"
+#include "sim.h"
+
+/*
+ * The built-in devices. The RP2350's bench_int figure is an ESTIMATE until the console's
+ * `bench` command runs on a board: this PC's figure scaled by clocks and a guess at
+ * instructions per clock (docs/speed.md). Display: the Sharp panel's SPI at 2 MHz.
+ * Storage: the card on SPI at 25 MHz (about 1.5 MB/s reading, 500 KB/s writing, the
+ * Phase 5 target) and LittleFS on the QSPI flash (reads fast, writes slow: erasing).
+ */
+#define RP2350_RPS 4800.0
+static const speed_device_t k_devices[] = {
+    {"pc", "This PC (no slowing)", 0, 0, true, 16, 0, 0, 0, 0, 0, 0, 0},
+    {"picoplus2w", "Pico Plus 2 W test board: RP2350B at 150 MHz, 8 MB PSRAM", 150, RP2350_RPS,
+     false, 8, 2000000, 1500, 500, 300, 20000, 100, 200},
+    {"rev0", "Almanac Rev 0: Pico Plus 2 W module, 150 MHz, 8 MB PSRAM", 150, RP2350_RPS, false,
+     8, 2000000, 1500, 500, 300, 20000, 100, 200},
+    {"rev1", "Almanac Rev 1: RP2350B at 150 MHz, 16 MB PSRAM", 150, RP2350_RPS, false, 16,
+     2000000, 1500, 500, 300, 20000, 100, 200},
+};
+#define N_DEVICES (sizeof(k_devices) / sizeof(k_devices[0]))
+
+static speed_device_t s_dev = {"rev1", "", 0, 0, false, 16, 0, 0, 0, 0, 0, 0, 0};
+static bool s_dev_set;
+static bool s_on;
+static double s_host_rps; /* 0 until measured */
+
+/* the current stretch: since the last mark */
+static double s_wall0, s_cpu0, s_excluded, s_io_s;
+static int s_exclude_depth;
+static double s_exclude_start;
+/* totals while on */
+static double s_busy_host, s_busy_device;
+
+static double now_s(clockid_t c)
+{
+    struct timespec t;
+    if (clock_gettime(c, &t) != 0) {
+        clock_gettime(CLOCK_MONOTONIC, &t);
+    }
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+static double cpu_s(void)
+{
+    return now_s(CLOCK_THREAD_CPUTIME_ID);
+}
+
+static double wall_s(void)
+{
+    return now_s(CLOCK_MONOTONIC);
+}
+
+const char *speed_device_names(void)
+{
+    return "pc, picoplus2w, rev0, rev1";
+}
+
+const speed_device_t *speed_device(void)
+{
+    if (!s_dev_set) {
+        s_dev = k_devices[N_DEVICES - 1];
+        s_dev_set = true;
+    }
+    return &s_dev;
+}
+
+/* A profile file: key=value lines, # comments; missing keys keep rev1's values. */
+static bool load_file(const char *path, speed_device_t *d)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return false;
+    }
+    *d = k_devices[N_DEVICES - 1];
+    snprintf(d->name, sizeof(d->name), "%s", path);
+    d->bench_measured = false;
+    char line[256];
+    while (fgets(line, sizeof(line), f)) {
+        char *h = strchr(line, '#');
+        if (h) {
+            *h = '\0';
+        }
+        char *eq = strchr(line, '=');
+        if (!eq) {
+            continue;
+        }
+        *eq = '\0';
+        char *k = line, *v = eq + 1;
+        while (*k == ' ' || *k == '\t') {
+            k++;
+        }
+        for (char *e = k + strlen(k); e > k && (e[-1] == ' ' || e[-1] == '\t'); e--) {
+            e[-1] = '\0';
+        }
+        while (*v == ' ' || *v == '\t') {
+            v++;
+        }
+        v[strcspn(v, "\r\n")] = '\0';
+        unsigned long n = strtoul(v, NULL, 10);
+        if (!strcmp(k, "name")) {
+            snprintf(d->name, sizeof(d->name), "%s", v);
+        } else if (!strcmp(k, "label")) {
+            snprintf(d->label, sizeof(d->label), "%s", v);
+        } else if (!strcmp(k, "cpu_mhz")) {
+            d->cpu_mhz = (unsigned)n;
+        } else if (!strcmp(k, "bench")) {
+            d->bench_rps = strtod(v, NULL);
+        } else if (!strcmp(k, "bench_measured")) {
+            d->bench_measured = n != 0 || !strcmp(v, "yes") || !strcmp(v, "true");
+        } else if (!strcmp(k, "psram_mb")) {
+            d->psram_mb = n == 8 ? 8 : 16;
+        } else if (!strcmp(k, "lcd_bus_hz")) {
+            d->lcd_bus_hz = (unsigned)n;
+        } else if (!strcmp(k, "sd_read_kbs")) {
+            d->sd_read_kbs = (unsigned)n;
+        } else if (!strcmp(k, "sd_write_kbs")) {
+            d->sd_write_kbs = (unsigned)n;
+        } else if (!strcmp(k, "sd_op_us")) {
+            d->sd_op_us = (unsigned)n;
+        } else if (!strcmp(k, "flash_read_kbs")) {
+            d->flash_read_kbs = (unsigned)n;
+        } else if (!strcmp(k, "flash_write_kbs")) {
+            d->flash_write_kbs = (unsigned)n;
+        } else if (!strcmp(k, "flash_op_us")) {
+            d->flash_op_us = (unsigned)n;
+        } else {
+            LOG_W("speed", "%s: unknown key %s", path, k);
+        }
+    }
+    fclose(f);
+    return true;
+}
+
+bool speed_set_device(const char *name)
+{
+    speed_device();
+    for (size_t i = 0; i < N_DEVICES; i++) {
+        if (!strcmp(name, k_devices[i].name)) {
+            s_dev = k_devices[i];
+            return true;
+        }
+    }
+    speed_device_t d;
+    if (load_file(name, &d)) {
+        s_dev = d;
+        return true;
+    }
+    return false;
+}
+
+/* bench_int's rounds a second on this PC: the best of a few runs of about 50 ms. */
+static void measure_host(void)
+{
+    uint32_t rounds = 64;
+    double best = 0;
+    volatile uint32_t sink = 0;
+    for (int tries = 0; tries < 12; tries++) {
+        double t0 = cpu_s();
+        sink += bench_int(rounds);
+        double t = cpu_s() - t0;
+        if (t < 0.02) {
+            rounds *= 2;
+            continue;
+        }
+        double rps = rounds / t;
+        if (rps > best) {
+            best = rps;
+        }
+        if (tries > 6) {
+            break;
+        }
+    }
+    (void)sink;
+    s_host_rps = best > 0 ? best : 1e6;
+    LOG_I("speed", "this PC: %.0f bench rounds a second", s_host_rps);
+}
+
+double speed_host_rps(void)
+{
+    if (s_host_rps == 0) {
+        measure_host();
+    }
+    return s_host_rps;
+}
+
+double speed_ratio(void)
+{
+    const speed_device_t *d = speed_device();
+    if (!s_on || d->bench_rps <= 0) {
+        return 1.0;
+    }
+    double r = speed_host_rps() / d->bench_rps;
+    return r < 1.0 ? 1.0 : r; /* a device faster than this PC can't be shown faster */
+}
+
+void speed_set(bool on)
+{
+    if (on && s_host_rps == 0) {
+        measure_host();
+    }
+    s_on = on;
+    s_busy_host = s_busy_device = 0;
+    speed_mark();
+}
+
+bool speed_on(void)
+{
+    return s_on;
+}
+
+void speed_describe(char *out, int cap)
+{
+    const speed_device_t *d = speed_device();
+    if (!s_on) {
+        snprintf(out, (size_t)cap, "%s: off (as fast as this PC)", d->name);
+        return;
+    }
+    snprintf(out, (size_t)cap, "%s: %.1fx slower than this PC%s; %.0f ms busy here = %.0f ms on the device",
+             d->name, speed_ratio(), d->bench_measured ? "" : " (estimate)", s_busy_host * 1000,
+             s_busy_device * 1000);
+}
+
+void speed_mark(void)
+{
+    s_wall0 = wall_s();
+    s_cpu0 = cpu_s();
+    s_excluded = 0;
+    s_io_s = 0;
+    s_exclude_depth = 0;
+}
+
+void speed_exclude_begin(void)
+{
+    if (s_on && s_exclude_depth++ == 0) {
+        s_exclude_start = cpu_s();
+    }
+}
+
+void speed_exclude_end(void)
+{
+    if (s_on && s_exclude_depth > 0 && --s_exclude_depth == 0) {
+        s_excluded += cpu_s() - s_exclude_start;
+    }
+}
+
+void speed_sync(void)
+{
+    if (!s_on) {
+        return;
+    }
+    double cpu = cpu_s() - s_cpu0 - s_excluded;
+    if (cpu < 0) {
+        cpu = 0;
+    }
+    double target = cpu * speed_ratio() + s_io_s;
+    s_busy_host += cpu;
+    s_busy_device += target;
+    if (g_sim.headless) {
+        static double carry_ms;
+        carry_ms += target * 1000.0;
+        uint32_t whole = (uint32_t)carry_ms;
+        carry_ms -= whole;
+        sim_advance_time(whole);
+    } else {
+        double extra = target - (wall_s() - s_wall0);
+        if (extra > 0.0005) {
+            struct timespec ts = {(time_t)extra, (long)((extra - (double)(time_t)extra) * 1e9)};
+            while (nanosleep(&ts, &ts) != 0 && errno == EINTR) {
+            }
+        }
+    }
+    speed_mark();
+}
+
+void speed_lcd(int width, int height, int y0, int y1, bool color, bool rotated)
+{
+    const speed_device_t *d = speed_device();
+    if (!s_on || d->lcd_bus_hz == 0) {
+        return;
+    }
+    /* A memory LCD line: two address bytes, the pixels, a trailer byte. Turned on its
+     * side (the 4.4" panel is used portrait), every native line holds a bit of each row,
+     * so any change sends the whole frame. */
+    int bpp = color ? 3 : 1;
+    double bytes;
+    if (rotated) {
+        bytes = (double)width * ((double)height * bpp / 8.0 + 3.0);
+    } else {
+        bytes = (double)(y1 - y0 + 1) * ((double)width * bpp / 8.0 + 3.0);
+    }
+    s_io_s += bytes * 8.0 / (double)d->lcd_bus_hz;
+}
+
+void speed_fs(bool sd, bool write, int bytes)
+{
+    const speed_device_t *d = speed_device();
+    if (!s_on) {
+        return;
+    }
+    unsigned op = sd ? d->sd_op_us : d->flash_op_us;
+    if (bytes < 0) {
+        s_io_s += op / 1e6;
+        return;
+    }
+    unsigned kbs = sd ? (write ? d->sd_write_kbs : d->sd_read_kbs) : (write ? d->flash_write_kbs : d->flash_read_kbs);
+    if (kbs > 0) {
+        s_io_s += (double)bytes / ((double)kbs * 1024.0);
+    }
+}

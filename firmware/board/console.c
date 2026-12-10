@@ -18,6 +18,7 @@
 #include "apps/ir/ir_code.h"
 #include "hal.h"
 #include "apps/apps.h"
+#include "os/bench.h"
 #include "os/evt.h"
 #include "radio.h"
 
@@ -47,6 +48,8 @@ static void cmd_help(void)
            "  ls [dir]        list a directory (default /flash)\n"
            "  cat <file>      print a file\n"
            "  sdbench         write and read a 2 MB file on the card; prints KB/s\n"
+           "  bench           os/bench.c's rounds a second: the simulator's device profile\n"
+           "                  figure (sim/speed.c, docs/speed.md)\n"
            "  irsend <hex>    send a NEC code on the IR LED (e.g. 0x20DF10EF)\n"
            "  wifi on|off|scan|leave|time   radio power (not saved), scan, leave, ask the time\n"
            "  wifi join <ssid> [password]   join (names without spaces); results are logged\n"
@@ -154,6 +157,24 @@ static void cmd_sdbench(void)
            (unsigned long long)(t2 - t1), (unsigned long long)(kb * 1000ull / (t2 - t1 + 1)));
 }
 
+/* The fixed workload of os/bench.h, timed: its rounds a second go into the simulator's
+ * device profiles (sim/speed.c), replacing the estimate there. */
+static void cmd_bench(void)
+{
+    volatile uint32_t sink = 0;
+    uint32_t rounds = 500;
+    uint64_t t0 = hal_time_ms();
+    sink += bench_int(rounds);
+    uint64_t t1 = hal_time_ms();
+    uint32_t frounds = 2000;
+    sink += bench_float(frounds);
+    uint64_t t2 = hal_time_ms();
+    printf("bench: int %llu rounds/s (checksum %lu for 10), float %llu rounds/s\n",
+           (unsigned long long)(rounds * 1000ull / (t1 - t0 + 1)), (unsigned long)bench_int(10),
+           (unsigned long long)(frounds * 1000ull / (t2 - t1 + 1)));
+    (void)sink;
+}
+
 /* Wi-Fi bring-up without a display: the driver logs every result. */
 static void cmd_wifi(int argc, char **argv)
 {
@@ -247,6 +268,8 @@ static void run_command(char *line)
         cmd_help();
     } else if (!strcmp(argv[0], "status")) {
         cmd_status();
+    } else if (!strcmp(argv[0], "bench")) {
+        cmd_bench();
     } else if (!strcmp(argv[0], "sleep") && argc == 2) {
         int rc = pwr_pstate_sleep_ms((uint32_t)strtoul(argv[1], NULL, 0));
         printf("sleep failed: %d\n", rc);

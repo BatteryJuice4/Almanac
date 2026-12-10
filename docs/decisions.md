@@ -2987,3 +2987,15 @@ Approved by the user for the Bible card app (`../Almanac-Apps/docs/bible.md`).
   power-safe; the pattern is a working name renamed into place when complete. Lua
   `pda.append`, `pda.write_at`, `pda.rename`. Example and test: `sdk/examples/verses.pda`,
   `tests/ui/richmarks.txt`; the file calls in `tests/unit/test_lua.c`.
+
+## 2026-12-10: Running at the device's speed (simulator and Studio)
+
+The user asked for the simulator and Almanac Studio to run apps at the device's real
+speed, allowing for later, faster devices with other specs. Done as device profiles
+(`sim/speed.c`, `docs/speed.md`): the OS thread's processor time between waits is
+stretched by the ratio of `os/bench.c`'s score here to the device's, and the display bus,
+card and flash add their times (interactive: sleeps; headless: the virtual clock).
+Built in: `pc`, `picoplus2w`, `rev0`, `rev1`; a profile file describes any other device.
+The RP2350's score is an estimate (from this PC's clock) until the firmware's new console
+command `bench` runs on a board. Not an instruction-level emulator: much simpler, works
+for C, Rust and Lua apps alike, and good enough to show what drags.

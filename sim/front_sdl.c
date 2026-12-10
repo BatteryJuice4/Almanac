@@ -10,6 +10,7 @@
 #include "os/evt.h"
 #include "os/os.h"
 #include "sim.h"
+#include "speed.h"
 #include "ui/theme.h"
 
 #define TAG     "sim"
@@ -34,9 +35,12 @@ static void update_title(void)
     if (!s_window) {
         return;
     }
-    char title[96];
-    snprintf(title, sizeof(title), "Almanac sim — %s — light %d%%",
-             sim_panel_color_mode() ? "color" : "mono", sim_light());
+    char title[160], speed[64] = "";
+    if (speed_on()) {
+        snprintf(speed, sizeof(speed), " — %s speed (%.0fx slower)", speed_device()->name, speed_ratio());
+    }
+    snprintf(title, sizeof(title), "Almanac sim — %s — light %d%%%s",
+             sim_panel_color_mode() ? "color" : "mono", sim_light(), speed);
     SDL_SetWindowTitle(s_window, title);
 }
 
@@ -256,6 +260,14 @@ static bool handle_sdl_event(const SDL_Event *ev)
             ir_nec_encode(sample, &c);
             sample += 0x00010001u;
             sim_ir_receive(&c);
+            return false;
+        }
+        if (down && k == SDLK_F9) { /* the device's speed on or off (speed.h) */
+            speed_set(!speed_on());
+            char t[160];
+            speed_describe(t, sizeof(t));
+            LOG_I("speed", "%s", t);
+            update_title();
             return false;
         }
         if (down && k == SDLK_F12) {

@@ -25,6 +25,7 @@
 
 #include "drivers/fat_vol.h"
 #include "fs_posix.h"
+#include "speed.h"
 #include "hal.h"
 
 #define MAX_FILES 8
@@ -210,8 +211,17 @@ int fs_posix_host_path(const char *path, char *out, size_t cap)
     return rc < 0 ? rc : 0;
 }
 
+/* Which files are on the card, for the device-speed mode's storage times (speed.h). */
+static bool s_on_sd[MAX_FILES];
+
+static bool is_sd_path(const char *path)
+{
+    return strncmp(path, "/sd", 3) == 0 && (path[3] == '/' || path[3] == '\0');
+}
+
 int hal_fs_open(const char *path, unsigned mode)
 {
+    speed_fs(is_sd_path(path), false, -1);
     if (img_path(path)) {
         return img_handle(fat_vol_open(FAT_VOL_SD, img_path(path), mode));
     }
@@ -235,6 +245,7 @@ int hal_fs_open(const char *path, unsigned mode)
         return err_code();
     }
     s_files[fd] = f;
+    s_on_sd[fd] = is_sd_path(path);
     return fd;
 }
 
@@ -246,13 +257,18 @@ static FILE *file(int fd)
 int hal_fs_read(int fd, void *buf, int len)
 {
     if (fd >= SD_FD_BASE) {
-        return fat_vol_read(fd - SD_FD_BASE, buf, len);
+        int n = fat_vol_read(fd - SD_FD_BASE, buf, len);
+        speed_fs(true, false, n > 0 ? n : 0);
+        return n;
     }
     FILE *f = file(fd);
     if (!f || len < 0) {
         return HAL_FS_EINVAL;
     }
+    speed_exclude_begin(); /* the PC's own file call is not the device's time */
     size_t n = fread(buf, 1, (size_t)len, f);
+    speed_exclude_end();
+    speed_fs(s_on_sd[fd], false, (int)n);
     return ferror(f) ? HAL_FS_EIO : (int)n;
 }
 
@@ -273,13 +289,18 @@ int32_t hal_fs_seek(int fd, uint32_t offset)
 int hal_fs_write(int fd, const void *buf, int len)
 {
     if (fd >= SD_FD_BASE) {
-        return fat_vol_write(fd - SD_FD_BASE, buf, len);
+        int n = fat_vol_write(fd - SD_FD_BASE, buf, len);
+        speed_fs(true, true, n > 0 ? n : 0);
+        return n;
     }
     FILE *f = file(fd);
     if (!f || len < 0) {
         return HAL_FS_EINVAL;
     }
+    speed_exclude_begin();
     size_t n = fwrite(buf, 1, (size_t)len, f);
+    speed_exclude_end();
+    speed_fs(s_on_sd[fd], true, (int)n);
     return n == (size_t)len ? (int)n : err_code();
 }
 

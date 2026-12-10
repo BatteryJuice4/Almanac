@@ -28,7 +28,11 @@ typedef struct {
     bool color;           /* start in color mode (not saved) */
     bool clean;           /* empty data_dir first: a fresh device */
     unsigned lua_heap_kb; /* Lua arena, 0 = as the board's (psram_mb) */
-    int psram_mb;         /* 8 or 16 (default, Rev 1): the board's PSRAM areas */
+    int psram_mb;         /* 8 or 16 (default, Rev 1): the board's PSRAM areas; 0 with
+                             a device: the device's */
+    const char *device;   /* the device to be like (simlib_devices(), or a profile file;
+                             NULL: "rev1") */
+    bool device_speed;    /* start at the device's speed (simlib_set_speed) */
 } simlib_options_t;
 
 typedef struct simlib_stop simlib_stop_t;
@@ -76,6 +80,18 @@ void simlib_key(simlib_key_t key, bool down);
 /* Runs one simulator script command (sim/README.md: "settime 2026-11-26T09:00",
  * "power battery 3600", "power source usb", "nfc tag ntag213", ...). */
 void simlib_command(const char *line);
+
+/* ---- Running at a device's speed (sim/speed.h, docs/speed.md) ------------------------
+ * The app's work is stretched by how much slower the device's processor is than this
+ * computer, and the display and storage take the device's time. */
+/* The built-in devices' names, comma-separated. */
+const char *simlib_devices(void);
+/* At `device`'s speed (a name or a profile file), or as fast as this computer (NULL).
+ * False if there is no such device. Any thread; takes effect on the OS thread. */
+bool simlib_set_speed(const char *device);
+/* A line about it: "rev1: 27.4x slower than this PC (estimate); 340 ms busy here =
+ * 9.3 s on the device", or "...: off". */
+void simlib_speed_text(char *out, int cap);
 
 /* Switches black-and-white / color, as the user's setting would (not saved). */
 void simlib_set_color(bool color);

@@ -35,6 +35,7 @@
 #include "env_fake.h"
 #include "maker_fake.h"
 #include "sim.h"
+#include "speed.h"
 #include "ui/color.h"
 #include "ui/fb.h"
 #include "ui/theme.h"
@@ -162,6 +163,10 @@ static void window_present(void);
 
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
 {
+    /* at the device's speed: the work before it and the bus's time pass first */
+    speed_lcd(PANEL_W, PANEL_H, y0, y1, s_panel_color, true); /* all are used turned */
+    speed_sync();
+    speed_exclude_begin();
     for (int y = y0; y <= y1; y++) {
         const uint8_t *row = fb + (size_t)y * PANEL_W / 2;
         uint32_t *out = s_panel + (size_t)y * PANEL_W;
@@ -173,6 +178,7 @@ void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
     }
     s_panel_changed = true;
     window_present();
+    speed_exclude_end();
 }
 
 /* ---- Time HAL -------------------------------------------------------------------------- */
@@ -586,6 +592,7 @@ void hal_wait_for_event(int32_t timeout_ms)
     if (evt_pending()) {
         return;
     }
+    speed_sync(); /* the device's time for the work since it woke */
     s_sleep_count++;
     power_log("sleep", NULL);
     if (g_sim.headless) {
@@ -594,6 +601,7 @@ void hal_wait_for_event(int32_t timeout_ms)
         wait_interactive(timeout_ms);
     }
     power_log("wake", evt_pending() ? "event" : "timeout");
+    speed_mark();
 }
 
 /* ---- Turning off (simulated) --------------------------------------------------------- */

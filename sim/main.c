@@ -14,6 +14,7 @@
 #include "fs_posix.h"
 #include "os/os.h"
 #include "sim.h"
+#include "speed.h"
 #include "ui/fb.h"
 #include "ui/theme.h"
 
@@ -47,6 +48,10 @@ static void usage(const char *argv0)
         "  --lua-heap KB         Lua app arena (default: as --psram's board; max 3072)\n"
         "  --psram 8|16          PSRAM areas of the 8 MB test board or the 16 MB Rev 1\n"
         "                        (default 16, or $PDA_SIM_PSRAM; hal/psram_sizes.h)\n"
+        "  --device NAME|FILE    the device to be like: rev1 (default), rev0, picoplus2w, pc,\n"
+        "                        or a profile file (docs/speed.md); sets --psram too\n"
+        "  --speed device|full   run at the device's speed, or as fast as this PC (default;\n"
+        "                        F9 in the window switches)\n"
         "  --power-log FILE      log every simulated sleep/wake to FILE\n"
         "  -v, --verbose         debug logging\n",
         argv0, PDA_SIM_REF_DIR);
@@ -74,11 +79,14 @@ int main(int argc, char **argv)
         {"sd-image", required_argument, 0, 'I'},
         {"lua-heap", required_argument, 0, 'L'},
         {"psram", required_argument, 0, 'M'},
+        {"device", required_argument, 0, 'D'},
+        {"speed", required_argument, 0, 'E'},
         {"verbose", no_argument, 0, 'v'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0},
     };
     bool start_color = false;
+    bool psram_given = false, device_given = false, device_speed = false;
     bool clean_data = false, no_sd = false;
     const char *app_name = "launcher";
     const char *power_log_path = NULL;
@@ -158,6 +166,21 @@ int main(int argc, char **argv)
             break;
         case 'M':
             g_sim.psram_mb = atoi(optarg) == 8 ? 8 : 16;
+            psram_given = true;
+            break;
+        case 'D':
+            if (!speed_set_device(optarg)) {
+                fprintf(stderr, "--device: one of %s, or a profile file\n", speed_device_names());
+                return 2;
+            }
+            device_given = true;
+            break;
+        case 'E':
+            if (strcmp(optarg, "device") && strcmp(optarg, "full")) {
+                fprintf(stderr, "--speed: device or full\n");
+                return 2;
+            }
+            device_speed = !strcmp(optarg, "device");
             break;
         case 'v':
             g_sim.verbose = true;
@@ -166,6 +189,13 @@ int main(int argc, char **argv)
             usage(argv[0]);
             return c == 'h' ? 0 : 2;
         }
+    }
+
+    if (device_given && !psram_given) {
+        g_sim.psram_mb = speed_device()->psram_mb;
+    }
+    if (device_speed) {
+        speed_set(true);
     }
 
     if (power_log_path) {

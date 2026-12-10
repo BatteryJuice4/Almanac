@@ -51,6 +51,7 @@
 #include "os/tz.h"
 #include "fs_posix.h"
 #include "sim.h"
+#include "speed.h"
 #include "ui/color.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -1857,6 +1858,25 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
                       : argv[1][0] == 'e' ? HAL_USB_EJECTED
                                           : HAL_USB_GONE);
         return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "speed") == 0 && argc >= 2) {
+        /* speed device [NAME|FILE] | full | show: run at a device's speed (speed.h) */
+        if (!strcmp(argv[1], "device")) {
+            if (argc >= 3 && !speed_set_device(argv[2])) {
+                fail("no device '%s' (built in: pc, picoplus2w, rev0, rev1; or a file)", argv[2]);
+                return SCRIPT_CONTINUE;
+            }
+            speed_set(true);
+        } else if (!strcmp(argv[1], "full")) {
+            speed_set(false);
+        } else if (strcmp(argv[1], "show") != 0) {
+            fail("%s: speed device [NAME] | full | show", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        char t[160];
+        speed_describe(t, sizeof(t));
+        LOG_I("speed", "%s", t);
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "app") == 0 && argc == 2) {
         const os_app_t *app = apps_find(argv[1]);

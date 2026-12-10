@@ -551,3 +551,19 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
 void hal_native_close(void)
 {
 }
+
+/* fs_posix.c charges the device-speed mode's storage times (sim/speed.h): nothing here. */
+void speed_fs(bool sd, bool write, int bytes)
+{
+    (void)sd;
+    (void)write;
+    (void)bytes;
+}
+
+void speed_exclude_begin(void)
+{
+}
+
+void speed_exclude_end(void)
+{
+}

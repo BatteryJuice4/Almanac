@@ -12,6 +12,7 @@
 set(PDA_SIMLIB_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/hal_sim.c
+    ${PDA_SIMLIB_DIR}/speed.c
     ${PDA_SIMLIB_DIR}/boot.c
     ${PDA_SIMLIB_DIR}/../firmware/os/words_builtin.c  # the built-in English word list
     ${PDA_SIMLIB_DIR}/script.c

@@ -16,6 +16,7 @@
 #include "os/os.h"
 #include "os/pkg.h"
 #include "sim.h"
+#include "speed.h"
 #include "ui/theme.h"
 
 #define TAG "simlib"
@@ -219,7 +220,14 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     g_sim.headless = false;
     g_sim.data_dir = opt->data_dir;
     g_sim.lua_heap_kb = opt->lua_heap_kb;
-    g_sim.psram_mb = opt->psram_mb == 8 ? 8 : 16;
+    if (opt->device && !speed_set_device(opt->device)) {
+        LOG_W(TAG, "no device '%s': as rev1", opt->device);
+        speed_set_device("rev1");
+    } else if (!opt->device) {
+        speed_set_device("rev1");
+    }
+    g_sim.psram_mb = opt->psram_mb == 8 ? 8 : opt->psram_mb == 16 ? 16 : speed_device()->psram_mb;
+    speed_set(opt->device_speed);
     g_sim.off = false;
     clock_gettime(CLOCK_MONOTONIC, &s_start);
     /* Input queued before this call is kept (a quit sent while the thread starts must
@@ -276,4 +284,34 @@ void simlib_quit(void)
     push(IN_QUIT, 0, 0, 0, NULL);
     sim_debug_release();
     pthread_mutex_unlock(&s_quit_lock);
+}
+
+/* ---- device speed ---- */
+
+const char *simlib_devices(void)
+{
+    return speed_device_names();
+}
+
+bool simlib_set_speed(const char *device)
+{
+    char line[300];
+    if (!device) {
+        simlib_command("speed full");
+        return true;
+    }
+    /* check it here, so the caller learns of a wrong name; the OS thread switches */
+    speed_device_t was = *speed_device();
+    bool ok = speed_set_device(device);
+    if (ok) {
+        speed_set_device(was.name[0] ? was.name : "rev1");
+        snprintf(line, sizeof(line), "speed device %s", device);
+        simlib_command(line);
+    }
+    return ok;
+}
+
+void simlib_speed_text(char *out, int cap)
+{
+    speed_describe(out, cap);
 }
