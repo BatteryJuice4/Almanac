@@ -609,7 +609,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (Rust, its first native app; the Rust SDK as its submodule `rust/`): web pages as text
    by our own HTML converter, Gemini, bookmarks, history, Find, Save for Reader, parts for
    long pages, ASCII folding (the fonts draw ASCII only). Untested on hardware.
-   Next: the other card apps of item 10 (Feeds first), then the built-in items.
+   **New card apps are written in Rust** (user, 2026-12-09; the Lua apps stay Lua), code
+   they share in crates in `../Almanac-Apps/crates/` (`webtext`: HTML, Gemtext, feeds).
+   **Feeds done 2026-12-09** there (RSS and Atom as text, a site's feed found from its
+   page, new items, Save for Reader, a settings page). Untested on hardware.
+   Next: the other card apps of item 10 (CalDAV/CardDAV next), then the built-in items.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -622,7 +626,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    - **Card apps** (`../Almanac-Apps`): ~~**Browser**~~ (done 2026-12-09) in Rust (text HTML: headings, lists,
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
-     parser), Feeds (RSS/Atom), CalDAV/CardDAV sync, Offline Maps (OSM tiles on the card,
+     parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), CalDAV/CardDAV sync, Offline Maps (OSM tiles on the card,
      GPS), Dictionary (WordNet), Habits, Sheets (CSV), Recipes, games: chess, a
      mine-finding puzzle, mancala.
    - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
