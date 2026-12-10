@@ -11,6 +11,7 @@
 #include "os/recid.h"
 #include "os/strpool.h"
 #include "os/vtext.h"
+#include "ui/textcmp.h"
 
 #define TAG "address"
 
@@ -180,9 +181,9 @@ static int rec_cmp(int a, int b)
     if (!*ka != !*kb) {
         return *ka ? -1 : 1;
     }
-    int c = icmp(ka, kb);
+    int c = ui_str_collate(ka, kb); /* é with e, not after z */
     if (c == 0) {
-        c = icmp(list_str(a, L_FIRST), list_str(b, L_FIRST));
+        c = ui_str_collate(list_str(a, L_FIRST), list_str(b, L_FIRST));
     }
     return c != 0 ? c : a - b;
 }
@@ -264,17 +265,12 @@ int addr_db_pos(int rec)
 
 int addr_db_lookup(const char *prefix)
 {
-    size_t n = strlen(prefix);
     for (int i = 0; i < s.n; i++) {
         const char *k = key1(s.order[i]);
-        size_t j = 0;
-        while (j < n && k[j] && lower(k[j]) == lower(prefix[j])) {
-            j++;
-        }
-        if (j == n) {
+        if (ui_str_starts(k, prefix, NULL)) { /* "zol" finds "Žołądź" */
             return i;
         }
-        if (*k && icmp(k, prefix) > 0) {
+        if (*k && ui_str_collate(k, prefix) > 0) {
             return i; /* past where it would be: the nearest */
         }
     }

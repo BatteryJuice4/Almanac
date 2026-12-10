@@ -1,4 +1,5 @@
 #include "os/find.h"
+#include "ui/textcmp.h"
 
 static const find_source_t *s_src[FIND_SOURCES];
 static int s_n;
@@ -20,25 +21,10 @@ const find_source_t *find_source(int i)
     return i >= 0 && i < s_n ? s_src[i] : 0;
 }
 
-static char lower(char c)
-{
-    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
-}
-
 bool find_match(const char *h, const char *n)
 {
     if (!h || !n || !*n) {
         return false;
     }
-    for (; *h; h++) {
-        const char *a = h, *b = n;
-        while (*a && *b && lower(*a) == lower(*b)) {
-            a++;
-            b++;
-        }
-        if (!*b) {
-            return true;
-        }
-    }
-    return false;
+    return ui_str_find(h, n, NULL, NULL); /* "cafe" finds "Café" */
 }

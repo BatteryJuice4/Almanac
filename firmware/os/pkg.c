@@ -13,6 +13,7 @@
 #include "pda.h"
 #include "ui/fb.h"
 #include "ui/theme.h"
+#include "ui/textcmp.h"
 
 #define TAG       "pkg"
 #define MAX_DEPTH 3 /* folders inside a package */
@@ -527,7 +528,7 @@ static uint32_t tree_bytes(const char *path, int depth)
 
 static int cmp_name(const void *a, const void *b)
 {
-    int c = strcmp(((const pkg_t *)a)->info.name, ((const pkg_t *)b)->info.name);
+    int c = ui_str_collate(((const pkg_t *)a)->info.name, ((const pkg_t *)b)->info.name);
     return c ? c : strcmp(((const pkg_t *)a)->info.id, ((const pkg_t *)b)->info.id);
 }
 

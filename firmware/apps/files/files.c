@@ -29,6 +29,7 @@
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "ui/textcmp.h"
 #include "pda.h"
 
 #define ROOT      "/sd"
@@ -190,7 +191,7 @@ static int cmp(const void *a, const void *b)
     if (s_sort == 2 && !x->dir && x->size != y->size) {
         return x->size > y->size ? -1 : 1;
     }
-    return strcasecmp(x->name, y->name);
+    return ui_str_collate(x->name, y->name);
 }
 
 static void set_crumbs(void)

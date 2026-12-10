@@ -11,6 +11,7 @@
 #include "ui/fb.h"
 #include "ui/font.h"
 #include "ui/theme.h"
+#include "ui/textcmp.h"
 #include "ui/utf8.h"
 
 #define MARGIN   2  /* inside the rect (3 with a frame) */
@@ -568,40 +569,44 @@ static bool find_item(void *ctx, const rw_item_t *it)
     if (it->kind != RW_CHAR) {
         return true;
     }
-    uint32_t c = it->c < 0x80 ? (uint32_t)tolower((int)it->c) : it->c;
-    f->ring[f->ri] = it->raw;
-    f->ri = (f->ri + 1) % (FIND_MAX + 1);
-    while (f->state > 0 && f->needle[f->state] != c) {
-        f->state = f->fail[f->state];
-    }
-    if (f->needle[f->state] == c) {
-        f->state++;
-    }
-    if (f->state == f->n) {
-        int s = f->ring[(f->ri - f->n + 2 * (FIND_MAX + 1)) % (FIND_MAX + 1)];
-        int e = it->raw + it->len;
-        f->count++;
-        if (f->count == 1) {
-            f->first_s = s;
-            f->first_e = e;
+    uint32_t folded[2]; /* "ß" counts as "ss", "É" as "e" (ui/textcmp.h) */
+    int nf = ui_char_fold(it->c, folded);
+    for (int fi = 0; fi < nf; fi++) {
+        uint32_t c = folded[fi];
+        f->ring[f->ri] = it->raw;
+        f->ri = (f->ri + 1) % (FIND_MAX + 1);
+        while (f->state > 0 && f->needle[f->state] != c) {
+            f->state = f->fail[f->state];
         }
-        f->last_s = s;
-        f->last_e = e;
-        if (s > f->cur && f->next_i == 0) {
-            f->next_s = s;
-            f->next_e = e;
-            f->next_i = f->count;
+        if (f->needle[f->state] == c) {
+            f->state++;
         }
-        if (s < f->cur) {
-            f->prev_s = s;
-            f->prev_e = e;
-            f->prev_i = f->count;
+        if (f->state == f->n) {
+            int s = f->ring[(f->ri - f->n + 2 * (FIND_MAX + 1)) % (FIND_MAX + 1)];
+            int e = it->raw + it->len;
+            f->count++;
+            if (f->count == 1) {
+                f->first_s = s;
+                f->first_e = e;
+            }
+            f->last_s = s;
+            f->last_e = e;
+            if (s > f->cur && f->next_i == 0) {
+                f->next_s = s;
+                f->next_e = e;
+                f->next_i = f->count;
+            }
+            if (s < f->cur) {
+                f->prev_s = s;
+                f->prev_e = e;
+                f->prev_i = f->count;
+            }
+            if (s == f->cur) {
+                f->at_i = f->count;
+                f->at_s = e;
+            }
+            f->state = f->fail[f->state];
         }
-        if (s == f->cur) {
-            f->at_i = f->count;
-            f->at_s = e;
-        }
-        f->state = f->fail[f->state];
     }
     return true;
 }
@@ -634,15 +639,22 @@ int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
         return 0;
     }
     int bytes = needle ? (int)strlen(needle) : 0;
-    int n = needle ? utf8_count(needle, bytes) : 0;
+    memset(&f, 0, sizeof(f));
+    int n = 0;
+    for (int at = 0, len; at < bytes; at += len ? len : 1) {
+        uint32_t folded[2];
+        int nf = ui_char_fold(utf8_decode(needle + at, bytes - at, &len), folded);
+        for (int k = 0; k < nf; k++) {
+            if (n >= FIND_MAX) {
+                n = FIND_MAX + 1;
+                break;
+            }
+            f.needle[n++] = folded[k];
+        }
+    }
     if (n == 0 || n > FIND_MAX) {
         rt->hl_start = rt->hl_end = 0;
         return 0;
-    }
-    memset(&f, 0, sizeof(f));
-    for (int i = 0, at = 0, len; i < n; i++, at += len) {
-        uint32_t c = utf8_decode(needle + at, bytes - at, &len);
-        f.needle[i] = c < 0x80 ? (uint32_t)tolower((int)c) : c;
     }
     f.n = n;
     f.fail[0] = f.fail[1] = 0; /* the KMP failure table */

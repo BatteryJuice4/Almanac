@@ -30,6 +30,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "ui/textcmp.h"
 
 #define TAG "nfc"
 
@@ -91,7 +92,7 @@ static ui_form_t s_main = {.title = "NFC", .widgets = s_mw, .count = 4, .menu = 
 
 static int name_cmp(const void *a, const void *b)
 {
-    return strcasecmp((const char *)a, (const char *)b);
+    return ui_str_collate((const char *)a, (const char *)b);
 }
 
 static void add_name(void *ctx, const char *stem)

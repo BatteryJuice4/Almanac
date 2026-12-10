@@ -134,7 +134,7 @@ static void decode(const char *s, int n, char *out, int cap)
     out[k] = '\0';
 }
 
-/* UTF-8 text to a chapter name: ASCII (as the Reader shows it), spaces collapsed. */
+/* UTF-8 text to a chapter name: as the Reader shows it, spaces collapsed. */
 static void to_name(const char *s, int n, char *out, int cap)
 {
     int k = 0;
@@ -143,16 +143,18 @@ static void to_name(const char *s, int n, char *out, int cap)
         int used;
         const char *a = rt_char(s + i, n - i, &used);
         i += used;
-        for (; *a && k < cap - 1; a++) {
-            if (*a == ' ' || *a == '\n' || *a == '\r' || *a == '\t') {
-                space = k > 0;
-                continue;
-            }
-            if (space && k < cap - 2)
-                out[k++] = ' ';
-            space = false;
-            out[k++] = *a;
+        int al = (int)strlen(a);
+        if (al == 1 && (*a == ' ' || *a == '\n' || *a == '\r' || *a == '\t')) {
+            space = k > 0;
+            continue;
         }
+        if (al == 0 || k + (space ? 1 : 0) + al > cap - 1)
+            continue; /* a character that doesn't fit whole is left out */
+        if (space)
+            out[k++] = ' ';
+        space = false;
+        memcpy(out + k, a, (size_t)al);
+        k += al;
     }
     out[k] = '\0';
 }

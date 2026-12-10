@@ -32,6 +32,7 @@
 #include "os/os.h"
 #include "os/tz.h"
 #include "pda.h"
+#include "ui/utf8.h"
 
 #define LINE_MAX 200
 #define HIST_MAX 16
@@ -754,36 +755,51 @@ static const char *suggestion(void)
     return "";
 }
 
+/* The byte where character number c of the line starts. */
+static int line_byte(int c)
+{
+    int i = 0;
+    while (c-- > 0 && i < S->len)
+        i = utf8_next(S->line, i, S->len);
+    return i;
+}
+
+/* The line from its prompt, scrolled so the cursor shows; columns count characters. */
 static void redraw(void)
 {
     char p[HAL_FS_NAME_MAX + 4];
     int pl = prompt_text(p, sizeof(p));
-    int w = s_cols - pl - 1; /* room for the line */
+    int w = s_cols - utf8_count(p, pl) - 1; /* room for the line */
     if (w < 4)
         w = 4;
+    int cpos = utf8_count(S->line, S->pos), clen = utf8_count(S->line, S->len);
     int off = 0;
-    if (S->pos > w)
-        off = S->pos - w;
-    if (S->len - off > w && S->pos - off < w / 2 && off > 0)
-        off = S->pos - w / 2 > 0 ? S->pos - w / 2 : 0;
-    int vis = S->len - off < w ? S->len - off : w;
+    if (cpos > w)
+        off = cpos - w;
+    if (clen - off > w && cpos - off < w / 2 && off > 0)
+        off = cpos - w / 2 > 0 ? cpos - w / 2 : 0;
+    int vis = clen - off < w ? clen - off : w;
     uint8_t st[LINE_MAX + 1];
     classify(S->line, S->len, st);
     scr_n("\r", 1);
     scr_n(p, pl);
     int cur = ST_PLAIN;
-    for (int i = off; i < off + vis; i++) {
+    int b0 = line_byte(off), b1 = line_byte(off + vis);
+    for (int i = b0; i < b1;) {
         if (st[i] != cur) {
             cur = st[i];
             scr_n(k_sgr[cur], (int)strlen(k_sgr[cur]));
         }
-        scr_n(S->line + i, 1);
+        int nx = utf8_next(S->line, i, S->len);
+        scr_n(S->line + i, nx - i);
+        i = nx;
     }
     scr_n(k_sgr[ST_PLAIN], (int)strlen(k_sgr[ST_PLAIN]));
     const char *sug = suggestion();
-    int sl = (int)strlen(sug);
-    if (sl > w - vis) {
-        sl = w - vis;
+    int sl = 0, sc = 0; /* bytes and characters of it that fit */
+    while (sug[sl] && sc < w - vis) {
+        sl = utf8_next(sug, sl, -1);
+        sc++;
     }
     if (sl > 0) {
         scr_n("\033[2m", 4);
@@ -791,7 +807,7 @@ static void redraw(void)
         scr_n("\033[22m", 5);
     }
     scr_n("\033[K", 3);
-    int back = off + vis + (sl > 0 ? sl : 0) - S->pos;
+    int back = off + vis + sc - cpos;
     if (back > 0) {
         char m[16];
         int n = snprintf(m, sizeof(m), "\033[%dD", back);
@@ -830,7 +846,7 @@ static void set_line(const char *s)
 static void insert(const char *s, int n)
 {
     if (S->len + n > LINE_MAX)
-        n = LINE_MAX - S->len;
+        n = utf8_clip(s, LINE_MAX - S->len); /* whole characters only */
     if (n <= 0)
         return;
     memmove(S->line + S->pos + n, S->line + S->pos, (size_t)(S->len - S->pos + 1));
@@ -1056,7 +1072,7 @@ static void escape_done(void)
             break;
         case 'C':
             if (S->pos < S->len) {
-                S->pos++;
+                S->pos = utf8_next(S->line, S->pos, S->len);
                 redraw();
             } else {
                 accept_suggestion();
@@ -1064,7 +1080,7 @@ static void escape_done(void)
             break;
         case 'D':
             if (S->pos > 0) {
-                S->pos--;
+                S->pos = utf8_prev(S->line, S->pos);
                 redraw();
             }
             break;
@@ -1085,8 +1101,9 @@ static void escape_done(void)
     } else if (e[0] == '[' && last == '~') {
         int k = atoi(e + 1);
         if (k == 3 && S->pos < S->len) {
-            memmove(S->line + S->pos, S->line + S->pos + 1, (size_t)(S->len - S->pos));
-            S->len--;
+            int nx = utf8_next(S->line, S->pos, S->len), d = nx - S->pos;
+            memmove(S->line + S->pos, S->line + nx, (size_t)(S->len - nx + 1));
+            S->len -= d;
             redraw();
         } else if (k == 1 || k == 4) {
             S->pos = k == 1 ? 0 : S->len;
@@ -1129,9 +1146,10 @@ void tsh_input(const char *s, int n)
         case 0x7F:
         case 0x08:
             if (S->pos > 0) {
-                memmove(S->line + S->pos - 1, S->line + S->pos, (size_t)(S->len - S->pos + 1));
-                S->pos--;
-                S->len--;
+                int pv = utf8_prev(S->line, S->pos), d = S->pos - pv;
+                memmove(S->line + pv, S->line + S->pos, (size_t)(S->len - S->pos + 1));
+                S->pos = pv;
+                S->len -= d;
                 redraw();
             }
             break;
@@ -1148,7 +1166,7 @@ void tsh_input(const char *s, int n)
             break;
         case 0x06: /* Ctrl-F */
             if (S->pos < S->len) {
-                S->pos++;
+                S->pos = utf8_next(S->line, S->pos, S->len);
                 redraw();
             } else {
                 accept_suggestion();
@@ -1171,8 +1189,14 @@ void tsh_input(const char *s, int n)
             complete();
             break;
         default:
-            if (c >= 0x20 && c < 0x7F)
+            if (c >= 0x20 && c < 0x7F) {
                 insert((const char *)&c, 1);
+            } else if (c >= 0xC2 && c <= 0xF4) { /* a UTF-8 letter: taken whole */
+                int need = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2, len;
+                if (i + need <= n && utf8_decode(s + i, need, &len) != UTF8_BAD && len == need)
+                    insert(s + i, need);
+                i += need - 1;
+            }
             break;
         }
     }

@@ -185,7 +185,7 @@ static void reverse_index(vt_t *vt)
 
 /* ---- Printing -------------------------------------------------------------------------- */
 
-static void put_cell(vt_t *vt, uint8_t ch)
+static void put_cell(vt_t *vt, uint16_t ch)
 {
     if (vt->wrap_next) {
         if (vt->autowrap) {
@@ -289,19 +289,20 @@ static bool is_zero_width(uint32_t c)
            (c >= 0xFE00 && c <= 0xFE0F) || c == 0xFEFF;
 }
 
-/* A character beyond ASCII, shown as the nearest thing the font has. */
+/* A character beyond ASCII: its code point (the Terminal draws it, or its letter without
+ * accents if the font lacks it); box drawing and blocks become the cell's own lines. */
 static void put_unicode(vt_t *vt, uint32_t c)
 {
     if (is_zero_width(c))
         return;
-    uint8_t ch = '?';
+    uint16_t ch = '?'; /* beyond the BMP, or a wide character: no font for them yet */
     if (c == 0xA0)
         ch = ' ';
     else if (c >= 0x2500 && c <= 0x257F) {
         ch = '+';
         for (size_t i = 0; i < sizeof(k_box) / sizeof(k_box[0]); i++) {
             if (k_box[i].cp == c) {
-                ch = (uint8_t)(VT_CH_LINE | k_box[i].arms);
+                ch = (uint16_t)(VT_CH_LINE | k_box[i].arms);
                 break;
             }
         }
@@ -313,26 +314,8 @@ static void put_unicode(vt_t *vt, uint32_t c)
         ch = VT_CH_LOWER;
     else if (c >= 0x2591 && c <= 0x2593)
         ch = VT_CH_SHADE;
-    else if (c == 0x2018 || c == 0x2019 || c == 0xB4)
-        ch = '\'';
-    else if (c == 0x201C || c == 0x201D || c == 0xAB || c == 0xBB)
-        ch = '"';
-    else if (c == 0x2010 || c == 0x2013 || c == 0x2014 || c == 0x2212)
-        ch = '-';
-    else if (c == 0x2022 || c == 0x25CF || c == 0xD7)
-        ch = '*';
-    else if (c == 0x2026 || c == 0xB7)
-        ch = '.';
-    else if (c == 0x2190)
-        ch = '<';
-    else if (c == 0x2191)
-        ch = '^';
-    else if (c == 0x2192)
-        ch = '>';
-    else if (c == 0x2193)
-        ch = 'v';
-    else if (c == 0xB0)
-        ch = 'o';
+    else if (c >= 0xA0 && c < 0x10000 && !is_wide(c) && !(c >= 0xD800 && c <= 0xDFFF))
+        ch = (uint16_t)c;
     put_cell(vt, ch);
     if (is_wide(c))
         put_cell(vt, ' ');
@@ -1008,15 +991,32 @@ void vt_row_text(const vt_t *vt, int row, char *out, int cap)
 {
     const vt_cell_t *r = vt_line(vt, row, 0);
     int n = 0, last = 0;
-    for (int x = 0; x < vt->cols && n < cap - 1; x++) {
-        uint8_t c = r[x].ch;
+    for (int x = 0; x < vt->cols; x++) {
+        uint16_t c = r[x].ch;
         if (c >= VT_CH_LINE && c < VT_CH_FULL) {
             int a = c & 0x0F;
             c = a == (VT_LINE_L | VT_LINE_R) ? '-' : a == (VT_LINE_U | VT_LINE_D) ? '|' : '+';
-        } else if (c >= VT_CH_FULL) {
+        } else if (c >= VT_CH_FULL && c < 0xA0) {
             c = '#';
         }
-        out[n++] = (char)c;
+        char u[4];
+        int k = 1;
+        if (c < 0x80)
+            u[0] = (char)c;
+        else if (c < 0x800) {
+            u[0] = (char)(0xC0 | (c >> 6));
+            u[1] = (char)(0x80 | (c & 0x3F));
+            k = 2;
+        } else {
+            u[0] = (char)(0xE0 | (c >> 12));
+            u[1] = (char)(0x80 | ((c >> 6) & 0x3F));
+            u[2] = (char)(0x80 | (c & 0x3F));
+            k = 3;
+        }
+        if (n + k > cap - 1)
+            break;
+        memcpy(out + n, u, (size_t)k);
+        n += k;
         if (c != ' ')
             last = n;
     }

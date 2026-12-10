@@ -1,0 +1,30 @@
+# themes: both
+# The Terminal shows letters beyond ASCII (docs/unicode.md, stage 1e): its cells keep
+# code points; a letter the font lacks draws as its letter without accents. Large (40
+# columns) and Small (80 columns); the shell's line editor works on whole letters.
+putfile /sd/PDA/memos/Lettres.md Crème brûlée, Ærøskøbing, Łódź\nStraße “quoted” – 5 €\n
+app terminal
+wait 50
+type cd PDA/memos\n
+type cat Lettres.md\n
+wait 20
+term has Łódź
+term has Straße “quoted”
+type echo Grüße\b\bsse\n     # Backspace takes a whole letter: ß, then e
+wait 20
+term has memos$ echo Grüsse
+term has Grüsse
+key menu
+wait 50
+tap 110 8                   # View
+wait 50
+tap 150 26                  # Large
+wait 50
+check termtext_large_$THEME
+key menu
+wait 50
+tap 110 8
+wait 50
+tap 150 58                  # Small
+wait 50
+check termtext_small_$THEME

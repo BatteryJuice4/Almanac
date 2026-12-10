@@ -26,8 +26,10 @@
 #define VT_FG(c)         ((c) & 0x0Fu)
 #define VT_BG(c)         ((c) >> 4)
 
-/* Cell characters 0x20-0x7E are ASCII. Line drawing: VT_CH_LINE | the arms that reach
- * the cell's edges (up, down, left, right); blocks: VT_CH_FULL ... VT_CH_SHADE. */
+/* Cell characters 0x20-0x7E are ASCII and 0xA0 on Unicode code points (the BMP; wide
+ * characters show as '?'). 0x80-0x9F, never printed as C1 controls, are the cell's own
+ * shapes. Line drawing: VT_CH_LINE | the arms that reach the cell's edges (up, down,
+ * left, right); blocks: VT_CH_FULL ... VT_CH_SHADE. */
 #define VT_CH_LINE  0x80u
 #define VT_LINE_U   0x01u
 #define VT_LINE_D   0x02u
@@ -39,7 +41,8 @@
 #define VT_CH_SHADE 0x93u
 
 typedef struct {
-    uint8_t ch, attr, color;
+    uint16_t ch;
+    uint8_t attr, color;
 } vt_cell_t;
 
 /* Keys for vt_key() besides characters: in Unicode's private use area, so every

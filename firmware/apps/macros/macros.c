@@ -18,6 +18,7 @@
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
+#include "ui/textcmp.h"
 
 #define MAX_MACROS 100
 #define MAX_STEPS  600
@@ -108,7 +109,7 @@ static ui_form_t s_sform = {
 
 static int by_name(const void *a, const void *b)
 {
-    return strcasecmp(((const entry_t *)a)->name, ((const entry_t *)b)->name);
+    return ui_str_collate(((const entry_t *)a)->name, ((const entry_t *)b)->name);
 }
 
 /* A file's "name" line, or its file name without ".txt". */

@@ -38,7 +38,8 @@ bool rt_line(const ui_font_t *font, const ui_font_t *bold_font, const char *buf,
 void rt_draw(const ui_font_t *f, int x, int y, const char *buf, const rt_line_t *l,
              ui_color_t c);
 
-/* The ASCII shown for the UTF-8 character at s (n bytes left); *used = its byte count. */
+/* What is shown for the UTF-8 character at s (n bytes left): the character itself if the
+ * fonts draw it, "" for zero-width ones, else "?"; *used = its byte count. */
 const char *rt_char(const char *s, int n, int *used);
 
 #endif

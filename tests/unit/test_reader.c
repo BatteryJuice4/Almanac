@@ -1,4 +1,4 @@
-/* test_reader.c — Reader's line layout (apps/reader/reader_text.h): UTF-8 shown as ASCII,
+/* test_reader.c — Reader's line layout (apps/reader/reader_text.h): UTF-8 kept where the fonts draw it,
  * word wrap with exact byte offsets, Markdown headings, long words, partial windows. */
 #include <string.h>
 
@@ -17,10 +17,12 @@ static void test_chars(void)
 {
     int used;
     CHECK(!strcmp(rt_char("A", 1, &used), "A") && used == 1);
-    CHECK(!strcmp(ascii("\xe2\x80\x9c"), "\"") && !strcmp(ascii("\xe2\x80\x99"), "'"));
-    CHECK(!strcmp(ascii("\xe2\x80\x94"), "-") && !strcmp(ascii("\xe2\x80\xa6"), "..."));
-    CHECK(!strcmp(ascii("\xc3\xa9"), "e") && !strcmp(ascii("\xc3\x91"), "N"));
-    CHECK(!strcmp(rt_char("\xe2\x80\xa6x", 4, &used), "...") && used == 3);
+    CHECK(!strcmp(ascii("\xe2\x80\x9c"), "\xe2\x80\x9c")); /* curly quotes kept */
+    CHECK(!strcmp(ascii("\xe2\x80\x94"), "\xe2\x80\x94") && !strcmp(ascii("\xe2\x80\xa6"), "\xe2\x80\xa6"));
+    CHECK(!strcmp(ascii("\xc3\xa9"), "\xc3\xa9") && !strcmp(ascii("\xc3\x91"), "\xc3\x91"));
+    CHECK(!strcmp(rt_char("\xe2\x80\xa6x", 4, &used), "\xe2\x80\xa6") && used == 3);
+    CHECK(!strcmp(ascii("\xc8\x9b"), "\xc8\x9b"));   /* ț */
+    CHECK(!strcmp(ascii("\xf0\x9f\x98\x80"), "?")); /* an emoji */
     CHECK(!strcmp(ascii("\xef\xbb\xbf"), "")); /* byte order mark */
     CHECK(!strcmp(ascii("\xe4\xb8\xad"), "?")); /* a CJK character */
     CHECK(!strcmp(rt_char("\xc3", 1, &used), "?") && used == 1); /* cut short */

@@ -33,7 +33,7 @@ void find_register(const find_source_t *src);
 int find_source_count(void);
 const find_source_t *find_source(int i);
 
-/* Case-insensitive (ASCII letters) substring test. */
+/* Substring test, case and accents ignored (ui_str_find). */
 bool find_match(const char *haystack, const char *needle);
 
 #endif

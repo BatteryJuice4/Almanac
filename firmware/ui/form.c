@@ -5,6 +5,7 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/rich.h"
+#include "ui/textcmp.h"
 #include "ui/utf8.h"
 #include "os/jpeg.h" /* jpeg_dither, for pictures */
 
@@ -97,9 +98,10 @@ static ui_rect_t field_area(const ui_widget_t *w)
     return ui_rect(w->r.x + 3, w->r.y + 2, w->r.w - 6, w->r.h - 4);
 }
 
-/* UI_S_FIELD_SUGGEST: the first choice that starts with what is typed (any case) and is
- * longer, or NULL. */
-static const char *field_suggestion(const ui_widget_t *w)
+/* UI_S_FIELD_SUGGEST: the first choice that starts with what is typed (case and accents
+ * ignored: "zur" suggests "Zürich") and is longer, or NULL. *covered (may be NULL) gets the
+ * bytes of the choice the typing stands for. */
+static const char *field_suggestion_n(const ui_widget_t *w, int *covered)
 {
     const ui_field_t *fd = w->data;
     if (w->style != UI_S_FIELD_SUGGEST || !fd->choices || fd->len == 0 || fd->cursor != fd->len) {
@@ -107,17 +109,20 @@ static const char *field_suggestion(const ui_widget_t *w)
     }
     for (int i = 0; i < fd->nchoices; i++) {
         const char *c = fd->choices[i];
-        size_t k = 0;
-        while (
-            k < fd->len && c[k] && (c[k] | 0x20) == (fd->buf[k] | 0x20) &&
-            ((c[k] >= 'A' && c[k] <= 'Z') || (c[k] >= 'a' && c[k] <= 'z') || c[k] == fd->buf[k])) {
-            k++;
-        }
-        if (k == fd->len && c[k]) {
+        int k;
+        if (ui_str_starts(c, fd->buf, &k) && c[k]) {
+            if (covered) {
+                *covered = k;
+            }
             return c;
         }
     }
     return NULL;
+}
+
+static const char *field_suggestion(const ui_widget_t *w)
+{
+    return field_suggestion_n(w, NULL);
 }
 
 static void field_set_suggestion(ui_widget_t *w, const char *c)
@@ -666,9 +671,10 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
                 }
             }
         }
-        const char *sug = focused && !secret && line == cl ? field_suggestion(w) : NULL;
+        int cov = 0;
+        const char *sug = focused && !secret && line == cl ? field_suggestion_n(w, &cov) : NULL;
         if (sug) { /* the rest of the choice, highlighted: Return or a tap takes it */
-            const char *rest = sug + fd->len;
+            const char *rest = sug + cov;
             int sw = ui_text_width(fn, rest);
             ui_fb_fill_rect(cx + 1, y, sw + 1, lh, ui_role(UI_ROLE_SELECT_BG));
             ui_text_draw(fn, cx + 1, y + 1, rest, ui_role(UI_ROLE_SELECT_TEXT));
@@ -3513,39 +3519,33 @@ static void rich_pen_up(ui_form_t *f, ui_widget_t *w, int x, int y)
 
 /* ---- Finding text in a view or a field ------------------------------------------------- */
 
-static bool ci_equal(const char *a, const char *b, int n)
-{
-    for (int i = 0; i < n; i++) {
-        if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
 /* A field: the match becomes its selection. Same choices as ui_rich_find. */
 static int field_find(ui_form_t *f, ui_widget_t *w, const char *needle, int dir, int *count)
 {
     ui_field_t *fd = w->data;
-    int len = (int)strlen(fd->buf), n = (int)strlen(needle);
+    int len = (int)strlen(fd->buf);
     int cur = fd->sel_end > fd->sel_start ? fd->sel_start : -1;
     int total = 0, first = -1, last = -1, next = -1, prev = -1, at = -1;
     int next_i = 0, prev_i = 0, at_i = 0;
-    for (int i = 0; n > 0 && i + n <= len; i++) {
-        if (!ci_equal(fd->buf + i, needle, n)) {
+    int first_n = 0, last_n = 0, next_n = 0, prev_n = 0, at_n = 0; /* matches' bytes */
+    for (int i = 0; *needle && i < len; i = utf8_next(fd->buf, i, len)) {
+        int m; /* case and accents ignored: its length may differ from the needle's */
+        if (!ui_str_starts(fd->buf + i, needle, &m)) {
             continue;
         }
         total++;
-        first = first < 0 ? i : first;
-        last = i;
+        if (first < 0) {
+            first = i, first_n = m;
+        }
+        last = i, last_n = m;
         if (i > cur && next < 0) {
-            next = i, next_i = total;
+            next = i, next_i = total, next_n = m;
         }
         if (i < cur) {
-            prev = i, prev_i = total;
+            prev = i, prev_i = total, prev_n = m;
         }
         if (i == cur) {
-            at = i, at_i = total;
+            at = i, at_i = total, at_n = m;
         }
     }
     if (count) {
@@ -3556,15 +3556,18 @@ static int field_find(ui_form_t *f, ui_widget_t *w, const char *needle, int dir,
         draw_widget(f, w, false);
         return 0;
     }
-    int s, idx;
+    int s, idx, n;
     if (dir > 0) {
         s = next >= 0 ? next : first, idx = next >= 0 ? next_i : 1;
+        n = next >= 0 ? next_n : first_n;
     } else if (dir < 0) {
         s = prev >= 0 ? prev : last, idx = prev >= 0 ? prev_i : total;
+        n = prev >= 0 ? prev_n : last_n;
     } else if (at >= 0) {
-        s = at, idx = at_i;
+        s = at, idx = at_i, n = at_n;
     } else {
         s = next >= 0 ? next : first, idx = next >= 0 ? next_i : 1;
+        n = next >= 0 ? next_n : first_n;
     }
     fd->sel_start = (uint16_t)s;
     fd->sel_end = (uint16_t)(s + n);

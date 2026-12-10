@@ -231,7 +231,8 @@ static void test_unicode_and_lines(void)
     const vt_cell_t *r = vt_line(&vt, 0, 0);
     CHECK_EQ(r[0].ch, VT_CH_LINE | VT_LINE_D | VT_LINE_R);
     CHECK_EQ(r[1].ch, VT_CH_LINE | VT_LINE_L | VT_LINE_R);
-    CHECK_STR(row(0), "+-+ caf? \"q\"");
+    CHECK_STR(row(0), "+-+ caf\xc3\xa9 \xe2\x80\x9cq\xe2\x80\x9d"); /* letters kept */
+    CHECK_EQ(r[7].ch, 0xE9);
     /* a wide character takes two cells; combining marks none */
     fresh(20, 3);
     vt_puts(&vt, "\xe4\xb8\xad|e\xcc\x81|");

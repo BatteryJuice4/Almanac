@@ -14,6 +14,7 @@
 #include "os/json.h"
 #include "os/os.h"
 #include "os/recid.h"
+#include "ui/utf8.h"
 
 #define TAG "launchdb"
 
@@ -32,14 +33,21 @@ static ldb_app_t *s_apps;
 static int s_napps, s_cap;
 static bool s_writable, s_dirty;
 
+/* The same name in any case ("Jeux" and "JEUX"; É and é too). */
 static bool eq_ci(const char *a, const char *b)
 {
-    for (; *a && *b; a++, b++) {
-        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
+    for (;;) {
+        int la, lb;
+        uint32_t p = utf8_decode(a, -1, &la), q = utf8_decode(b, -1, &lb);
+        if (utf8_lower(p) != utf8_lower(q)) {
             return false;
         }
+        if (!p) {
+            return true;
+        }
+        a += la ? la : 1;
+        b += lb ? lb : 1;
     }
-    return *a == *b;
 }
 
 /* ---- Apps ---------------------------------------------------------------------------- */

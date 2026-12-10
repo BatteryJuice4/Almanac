@@ -28,6 +28,7 @@
 #include "os/fs.h"
 #include "os/json.h"
 #include "ui/form.h"
+#include "ui/textcmp.h"
 #include "pda.h"
 
 #define BOOK_DIR   "/sd/PDA/books"
@@ -458,16 +459,21 @@ static void add_mark(void)
     char name[MARK_NAME] = "";
     for (int i = 0; i < s->nlines && !name[0]; i++) {
         int k = 0;
-        for (int b = s->lines[i].start; b < s->lines[i].start + s->lines[i].len && k < MARK_NAME - 1;) {
+        bool full = false;
+        for (int b = s->lines[i].start; b < s->lines[i].start + s->lines[i].len && !full;) {
             int used;
             const char *a = rt_char(s->buf + b, s->lines[i].start + s->lines[i].len - b, &used);
-            for (; *a && k < MARK_NAME - 1; a++) {
-                name[k++] = *a;
+            int al = (int)strlen(a);
+            if (k + al > MARK_NAME - 1) {
+                full = true; /* whole characters only */
+                break;
             }
+            memcpy(name + k, a, (size_t)al);
+            k += al;
             b += used;
         }
         name[k] = '\0';
-        if (k == MARK_NAME - 1 && strrchr(name, ' ') && strrchr(name, ' ') > name + 8) {
+        if ((full || k == MARK_NAME - 1) && strrchr(name, ' ') && strrchr(name, ' ') > name + 8) {
             *strrchr(name, ' ') = '\0'; /* cut at a whole word */
             k = (int)strlen(name);
         }
@@ -499,7 +505,7 @@ static bool is_book(const char *name)
 
 static int cmp_book(const void *a, const void *b)
 {
-    return strcasecmp(((const book_t *)a)->name, ((const book_t *)b)->name);
+    return ui_str_collate(((const book_t *)a)->name, ((const book_t *)b)->name);
 }
 
 static void scan_books(void)

@@ -6,8 +6,8 @@
  * Outbox and, with Wi-Fi on, starts sending at once. Cancel offers to keep it in Drafts;
  * a message being written when the app stops is kept in Drafts without asking. Replies
  * quote the message ("> "), forwards copy it under a "Forwarded message" line; the
- * account's signature goes under new text. Text is ASCII here (the fonts have nothing
- * else), so quoted text has its accents dropped.
+ * account's signature goes under new text. Text is UTF-8; characters no font draws
+ * (emoji) show as '?' (mui_fold).
  *
  * Accounts: New asks for the provider first (its servers and ports are filled in), then
  * the rest. The port picks the security: 993 and 465 are TLS from the start, any other
@@ -378,7 +378,7 @@ static void header_text(const char *m, int n, const char *name, char *out, int c
     }
 }
 
-/* The original's text (folded to ASCII) into s_quote. */
+/* The original's text (as shown: mui_fold) into s_quote. */
 static int original_text(const char *msg, int len)
 {
     mime_body_t b;

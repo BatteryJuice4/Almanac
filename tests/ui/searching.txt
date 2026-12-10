@@ -1,0 +1,18 @@
+# themes: both
+# Searching and sorting with accents (docs/unicode.md, stage 1e): Address sorts É with E
+# (not after Z) and lower case first, Look Up finds "Öz" from "oz", and Find matches
+# "cafe" to "Café", "strasse" to "Straße", in any case.
+settime 2026-12-10T09:00
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Zola;Émile;;;\nFN:Émile\sZola\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Özdemir;Aylin;;;\nFN:Aylin\sÖzdemir\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Éclair;Café;;;\nFN:Café\sÉclair\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Eastwood;Clara;;;\nFN:Clara\sEastwood\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Ortiz;Luis;;;\nORG:Große\sStraße\sBäckerei\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Fox;Ann;;;\nEND:VCARD\n
+putfile /sd/PDA/memos/0001.md Café list\nBeans from the CAFÉ on the corner\n
+putfile /sd/PDA/memos/0002.md Notes\nMeet at Grosse Strasse 4\n
+key app2                    # Address: Eastwood, Éclair, Fox, Ortiz, Özdemir, Zola
+check search_sorted_$THEME
+type oz                     # Look Up: Özdemir
+check search_lookup_$THEME
+tap 205 258                 # Find
+type cafe\n                 # Café Éclair's card and the Café memo
+check search_find_cafe_$THEME
+tap 98 226                  # Find Again...
+type \b\b\b\bSTRASSE\n              # Straße in a company, Strasse in a memo
+check search_find_strasse_$THEME

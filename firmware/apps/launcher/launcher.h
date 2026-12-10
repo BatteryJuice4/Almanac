@@ -40,7 +40,7 @@ void launcher_assign_categories(const os_app_t **apps, int n);
 
 /* An app's name in the launcher (its title). */
 const char *launcher_app_title(const os_app_t *app);
-/* strcmp ignoring ASCII case. */
+/* Order for lists: letters, then accents, then case (ui_str_collate). */
 int launcher_strcmp_ci(const char *a, const char *b);
 
 #endif

@@ -199,9 +199,9 @@ static void draw_cell(int px, int py, const vt_cell_t *c, bool cursor)
     if (fg == bg) /* colours that look the same: keep the text readable */
         fg = light(bg) ? UI_BLACK : UI_WHITE;
     ui_fb_fill_rect(px, py, cw, ch, bg);
-    uint8_t k = c->ch;
-    if (k > 0x20 && k < 0x7F) {
-        const ui_glyph_t *g = ui_font_glyph(f, k);
+    uint16_t k = c->ch;
+    const ui_glyph_t *g = (k > 0x20 && k < 0x7F) || k > 0xA0 ? ui_font_glyph(f, k) : NULL;
+    if (g) { /* a letter the font lacks draws as its letter without accents */
         int gx = px + (cw - g->width) / 2;
         ui_glyph_draw(f, g, gx, py, fg);
         if ((c->attr & VT_A_BOLD) && g->width < cw)

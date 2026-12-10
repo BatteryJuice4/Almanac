@@ -24,7 +24,7 @@ void mui_show(ui_form_t *f);
 ui_form_t *mui_current_form(void);
 /* Back to the message list, reloaded; `select` a file name to keep in view, or NULL. */
 void mui_show_list(const char *select);
-/* Writes UTF-8 text as the ASCII the fonts have (accents dropped, quotes straightened). */
+/* Writes UTF-8 text as shown: characters no font draws (emoji) as "?", tabs as spaces. */
 void mui_fold(const char *in, char *out, int cap);
 /* A short status line for the list ("Checked 10:42", the last error, the progress). */
 void mui_status_text(char *out, int cap);

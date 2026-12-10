@@ -105,8 +105,26 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
   and case-blind sorts work on them (`İ`/`ı` follow the general rules, not Turkish ones).
 - **Searches ignore accents** by default: "cafe" finds "café", through the same base-letter
   table as the fonts.
-- **Sorting** by base letter first, then accents (so `é` sorts with `e`, not after `z`).
-  Language-specific orders (Swedish `å` after `z`) come later, with the OS's own strings.
+- **Sorting** by base letter first, then accents (so `é` sorts with `e`, not after `z`),
+  then case (lower case first). Language-specific orders (Swedish `å` after `z`) come
+  later, with the OS's own strings.
+- All of it is `ui/textcmp.c`: `ui_char_fold` (a character for comparing: lower case,
+  no accents; ß, æ, œ and ĳ as two letters, curly quotes as straight ones, combining marks
+  skipped), `ui_str_find` / `ui_str_starts` (with the matched bytes, which can differ from
+  the typed ones) and `ui_str_collate`. Find, Address's Look Up and sort, suggesting
+  fields, the find bar in text views and fields (`pda_ctl_find`), and the lists of apps,
+  files, books, macros, NFC tags and card apps use it; launcher category names compare
+  by Unicode case.
+- **The Terminal** keeps a code point per cell (16 bits, BMP; wide characters as `?`);
+  a letter its font lacks draws as its letter without accents. Its local shell edits whole
+  characters.
+- **Reader and Mail** show text as written: only what no font draws (emoji) becomes `?`
+  (`rt_char`). Mail already sent UTF-8 (quoted-printable, encoded headers).
+- **Card apps** (`../Almanac-Apps`): `webtext::doc::fold_into` keeps what the fonts draw
+  (`drawn()`) and maps the rest; `search_key` (ASCII, lower case) is for searching and
+  sorting. Maps' search ignores accents typed. The map and dictionary files still store
+  ASCII names and text (`tools/mkmap.py`, `tools/mkdict.py`): moving them to UTF-8 is a
+  file format change, not made yet.
 
 ## Languages
 
@@ -219,7 +237,9 @@ for each built-in app), which is the "OS ready" half of the plan.
    Device ▸ Languages... (its `src/langfiles.cpp`). Stage 1d is done.
 5. **Stage 1e, the rest of the OS:** case and accent-blind Find and list searches, sorting,
    the Terminal's cells, Reader and Mail no longer folding text; the Apps repo's ASCII
-   folding removed.
+   folding removed. **Done in the simulator 2026-12-10** (`ui/textcmp.c`,
+   `tests/unit/test_textcmp.c`, `tests/ui/{searching,termtext}.txt`; the Apps repo's
+   `webtext` crate).
 6. **Stage 2:** Greek and Cyrillic glyphs.
 7. **Later:** the OS's own text in string tables and its first translations (each checked
    by a native speaker); dates and numbers by region; right-to-left layout; a font for

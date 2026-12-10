@@ -608,7 +608,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    gives apps' tests their own pages. **Browser done 2026-12-09** in `../Almanac-Apps`
    (Rust, its first native app; the Rust SDK as its submodule `rust/`): web pages as text
    by our own HTML converter, Gemini, bookmarks, history, Find, Save for Reader, parts for
-   long pages, ASCII folding (the fonts draw ASCII only). Untested on hardware.
+   long pages, characters no font draws mapped to ASCII (stage 1e). Untested on hardware.
    **New card apps are written in Rust** (user, 2026-12-09; the Lua apps stay Lua), code
    they share in crates in `../Almanac-Apps/crates/` (`webtext`: HTML, Gemtext, feeds).
    **Feeds done 2026-12-09** there (RSS and Atom as text, a site's feed found from its
@@ -711,7 +711,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    2026-12-10:** stage 1d is done. **Stage 1c done in the simulator 2026-12-10:** typing
    and editing accented letters (the keyboard's "àé" page and hold menu, accent strokes,
    AltGr dead keys, fields on whole characters; `ui/accent.c`, `tests/ui/accents.txt`).
-   Next: 1e, then 2.
+   **Stage 1e done in the simulator 2026-12-10:** searching and sorting that ignore case
+   and accents (`ui/textcmp.c`), the Terminal's cells holding code points, Reader and Mail
+   showing text as written, the Apps repo's `webtext` keeping what the fonts draw
+   (`tests/ui/{searching,termtext}.txt`). Next: stage 2.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

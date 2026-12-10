@@ -24,6 +24,7 @@
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
+#include "ui/textcmp.h"
 
 /* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more
  * cells (at least that size each) and shares out the spare pixels. */
@@ -127,13 +128,7 @@ const char *launcher_app_title(const os_app_t *app)
 
 int launcher_strcmp_ci(const char *a, const char *b)
 {
-    for (; *a && *b; a++, b++) {
-        int d = tolower((unsigned char)*a) - tolower((unsigned char)*b);
-        if (d) {
-            return d;
-        }
-    }
-    return (unsigned char)*a - (unsigned char)*b;
+    return ui_str_collate(a, b); /* letters first, then accents, then case */
 }
 
 /* ---- View ------------------------------------------------------------------------------ */
