@@ -80,6 +80,10 @@ static const shape_t s_shapes[] = {
     {'\n', A_BOTH, 1, "M 100 0 L 100 70 L 0 70"},
     {UI_STROKE_SHIFT, A_LETTERS, 1, "M 50 100 L 50 0"},
     {UI_STROKE_COMMAND, A_BOTH, 1, "M 0 100 L 100 0"},
+    {UI_STROKE_ACUTE, A_LETTERS, 1, "M 100 0 L 0 100"},
+    {UI_STROKE_GRAVE, A_LETTERS, 1, "M 0 0 L 100 100"},
+    {UI_STROKE_CIRCUMFLEX, A_LETTERS, 1, "M 0 100 L 50 0 L 100 100"},
+    {UI_STROKE_ACCENT, A_LETTERS, 1, "M 100 100 L 0 0"},
     {'.', A_BOTH, 1, ""}, /* a tap */
 };
 
@@ -256,6 +260,8 @@ int ui_stroke_recognize(const ui_pt_t *pts, int n, bool numbers, int *score)
             r = dy > 0 ? (numbers ? '1' : 'i') : (numbers ? UI_STROKE_NONE : UI_STROKE_SHIFT);
         } else if (dx > 0 && dy < 0) { /* up and to the right: the command stroke */
             r = UI_STROKE_COMMAND;
+        } else if (!numbers) { /* the other diagonals: accents */
+            r = dy > 0 ? (dx < 0 ? UI_STROKE_ACUTE : UI_STROKE_GRAVE) : UI_STROKE_ACCENT;
         }
         if (r != UI_STROKE_NONE) {
             if (score) {

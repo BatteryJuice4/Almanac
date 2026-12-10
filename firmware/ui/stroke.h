@@ -6,7 +6,10 @@
  * half look like ordinary handwritten digits. Straight lines are editing gestures:
  * right = space, left = backspace, up = shift (one stroke: next letter capital; two:
  * caps lock), down-then-left (like the return key's arrow) = return, and a line up
- * and to the right = command (the next letter runs a menu item). A tap is a period. The help chart
+ * and to the right = command (the next letter runs a menu item). A tap is a period. Right
+ * after a letter, accent strokes change it: a line down-left adds an acute, down-right a
+ * grave, a caret (up, then down) a circumflex, and a line up-left steps through all of its
+ * forms (ë ē ę ... and back to e). The help chart
  * draws each shape with ui_stroke_render().
  *
  * Recognition resamples the stroke to 32 points, scales it uniformly (so a line stays
@@ -29,6 +32,11 @@ typedef struct {
 #define UI_STROKE_NONE    0     /* not recognized */
 #define UI_STROKE_SHIFT   0x100 /* the shift gesture */
 #define UI_STROKE_COMMAND 0x101 /* a straight line up and to the right: a command letter next */
+/* Accent strokes, written after a letter (stage 1c): */
+#define UI_STROKE_ACUTE      0x102 /* a line down and to the left: é */
+#define UI_STROKE_GRAVE      0x103 /* a line down and to the right: è */
+#define UI_STROKE_CIRCUMFLEX 0x104 /* up and down, a caret: ê */
+#define UI_STROKE_ACCENT     0x105 /* a line up and to the left: the letter's next form */
 
 /*
  * Recognizes one stroke (screen points in drawing order). `numbers` = written in the

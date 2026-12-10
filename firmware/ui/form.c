@@ -5,6 +5,7 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/rich.h"
+#include "ui/utf8.h"
 #include "os/jpeg.h" /* jpeg_dither, for pictures */
 
 #include <ctype.h>
@@ -123,7 +124,7 @@ static void field_set_suggestion(ui_widget_t *w, const char *c)
 {
     ui_field_t *fd = w->data;
     size_t n = strlen(c);
-    n = n < (size_t)fd->cap - 1u ? n : (size_t)fd->cap - 1u;
+    n = n < (size_t)fd->cap - 1u ? n : (size_t)utf8_clip(c, (int)fd->cap - 1);
     memcpy(fd->buf, c, n);
     fd->buf[n] = '\0';
     fd->len = fd->cursor = (uint16_t)n;
@@ -636,10 +637,13 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
         int k = fd->cursor - s_ls[line], cx;
         if (secret) { /* one '*' per character, never the text */
             int x = a.x + 1;
-            for (int left = line_len(fd, line); left > 0; left -= (int)sizeof(stars) - 1) {
+            const char *ls = fd->buf + s_ls[line];
+            for (int left = utf8_count(ls, line_len(fd, line)); left > 0;
+                 left -= (int)sizeof(stars) - 1) {
                 int c = left < (int)sizeof(stars) - 1 ? left : (int)sizeof(stars) - 1;
                 x = ui_text_draw_n(fn, x, y + 1, stars, c, ui_role(UI_ROLE_FIELD_TEXT));
             }
+            k = k > 0 ? utf8_count(ls, k) : 0; /* characters before the cursor */
             cx = a.x + (k > 0 ? 1 + k * ui_text_width_n(fn, stars, 1) : 0);
         } else {
             const char *ls = fd->buf + s_ls[line];
@@ -2419,7 +2423,7 @@ void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text)
     ui_field_t *fd = w->data;
     size_t n = strlen(text);
     if (n >= fd->cap) {
-        n = fd->cap - 1u;
+        n = (size_t)utf8_clip(text, (int)fd->cap - 1); /* never half a character */
     }
     memcpy(fd->buf, text, n);
     fd->buf[n] = '\0';
@@ -2454,9 +2458,10 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
             return false;
         }
         ui_undo_note(fd, true);
-        memmove(fd->buf + fd->cursor - 1, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
-        fd->cursor--;
-        fd->len--;
+        int prev = utf8_prev(fd->buf, fd->cursor), k = fd->cursor - prev; /* a whole character */
+        memmove(fd->buf + prev, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
+        fd->cursor = (uint16_t)prev;
+        fd->len = (uint16_t)(fd->len - k);
     } else {
         const char *sug = ch == '\n' && f->focus == w->id ? field_suggestion(w) : NULL;
         if (sug) { /* Return takes the suggestion */
@@ -2467,7 +2472,8 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
             evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
             return true;
         }
-        if ((ch == '\n' && !fd->multiline) || ch > 0xFF || (ch < ' ' && ch != '\n')) {
+        if ((ch == '\n' && !fd->multiline) || ch == 0x7F || (ch >= 0x80 && ch < 0xA0) ||
+            (ch >= 0xD800 && ch <= 0xDFFF) || ch > 0x10FFFF || (ch < ' ' && ch != '\n')) {
             return false;
         }
         if (fd->numeric) {
@@ -2483,13 +2489,16 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         if (sel) {
             ui_field_delete_selection(fd);
         }
-        if (fd->len + 1u >= fd->cap) {
+        char u[4];
+        int k = utf8_encode(ch, u); /* stored as UTF-8: 1-4 bytes */
+        if (fd->len + (unsigned)k >= fd->cap) {
             draw_widget(f, w, false);
             return sel; /* full */
         }
-        memmove(fd->buf + fd->cursor + 1, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
-        fd->buf[fd->cursor++] = (char)ch;
-        fd->len++;
+        memmove(fd->buf + fd->cursor + k, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
+        memcpy(fd->buf + fd->cursor, u, (size_t)k);
+        fd->cursor = (uint16_t)(fd->cursor + k);
+        fd->len = (uint16_t)(fd->len + k);
     }
     ui_undo_done(fd);
     if (ch == '\n') {
@@ -2514,9 +2523,9 @@ static int field_pos_at(const ui_widget_t *w, int px, int py)
     const char *s = fd->buf + s_ls[line];
     int len = line_len(fd, line);
     int best = len;
-    for (int k = 0; k < len; k++) {
+    for (int k = 0; k < len; k = utf8_next(s, k, len)) { /* character by character */
         int left = ui_text_width_n(fn, s, k);
-        int right = ui_text_width_n(fn, s, k + 1);
+        int right = ui_text_width_n(fn, s, utf8_next(s, k, len));
         if (px - (a.x + 1) < (left + right) / 2) {
             best = k;
             break;
@@ -4334,9 +4343,9 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
                 if (ui_field_selection(fd, &sa, &sb)) { /* to the selection's end */
                     fd->cursor = (uint16_t)(e->key.code == KEY_LEFT ? sa : sb);
                 } else if (e->key.code == KEY_LEFT && fd->cursor > 0) {
-                    fd->cursor--;
+                    fd->cursor = (uint16_t)utf8_prev(fd->buf, fd->cursor); /* a character */
                 } else if (e->key.code == KEY_RIGHT && fd->cursor < fd->len) {
-                    fd->cursor++;
+                    fd->cursor = (uint16_t)utf8_next(fd->buf, fd->cursor, fd->len);
                 }
                 fd->sel_start = fd->sel_end = 0;
                 ui_undo_break();

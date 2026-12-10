@@ -8,6 +8,7 @@
 #include "hal/hal.h"
 #include "os/macro_fmt.h"
 #include "ui/form.h"
+#include "ui/utf8.h"
 #include "ui/silk.h"
 
 #define TAG        "macro"
@@ -156,14 +157,20 @@ static void flush_type(void)
 
 static void rec_char(unsigned ch)
 {
-    if (ch == 0 || ch > 0xFF) {
+    if (ch == 0 || ch > 0xFFFF || (ch >= 0xD800 && ch <= 0xDFFF)) {
         return;
+    }
+    char u[4];
+    int k = utf8_encode(ch, u); /* the text is kept as UTF-8 */
+    if (s_type_n + k > MACRO_TEXT_MAX) {
+        flush_type();
     }
     if (!s_type_n) {
         copy(s_type_app, sizeof(s_type_app), cur_app_name());
         copy(s_type_title, sizeof(s_type_title), form_title(ui_form_active()));
     }
-    s_type[s_type_n++] = (char)ch;
+    memcpy(s_type + s_type_n, u, (size_t)k);
+    s_type_n += k;
     if (s_type_n >= MACRO_TEXT_MAX) {
         flush_type();
     }
@@ -626,7 +633,10 @@ static void play_step(void)
     }
     if (s_sub_i < s_sub_n) { /* typing, a few characters at a time */
         for (int k = 0; k < TYPE_CHUNK && s_sub_i < s_sub_n; k++) {
-            inject_key(EVT_CHAR, (unsigned char)s_sub[s_sub_i++]);
+            int len;
+            uint32_t cp = utf8_decode(s_sub + s_sub_i, s_sub_n - s_sub_i, &len);
+            s_sub_i += len ? len : 1;
+            inject_key(EVT_CHAR, cp); /* a character, however many bytes */
         }
         post_token();
         return;

@@ -3,9 +3,11 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "ui/accent.h"
 #include "ui/draw.h"
 #include "ui/kbd.h"
 #include "ui/stroke.h"
+#include "ui/utf8.h"
 
 /* Tall layout: a row of buttons, the writing area below. */
 #define BTN_Y   (ui_silk_y() + 5)
@@ -57,6 +59,12 @@ static int s_ink_n;
 static bool s_ink_numbers;
 static uint8_t s_shift; /* 0, 1 = next letter capital, 2 = caps lock */
 static bool s_command;  /* the command stroke was written: the next letter is a command */
+/* The letter last written here, which an accent stroke changes (0: none, or something
+ * else came in between). */
+static uint32_t s_letter;  /* as it is now: 'e', then 'é'... */
+static uint32_t s_base;    /* as written: 'e' or 'E' */
+static int s_form;         /* the accent stroke's step through its forms: -1 = the letter */
+static int s_own_chars;    /* characters posted here not yet seen (ui_silk_saw_char) */
 static void draw_notes(void);
 static int s_notes;     /* notifications in the list (os/notify.h) */
 static bool s_notes_fresh;
@@ -323,8 +331,53 @@ static bool in_write_area(int x, int y)
     return ui_rect_contains(&wa, x, y);
 }
 
+void ui_silk_forget(void)
+{
+    s_letter = 0;
+}
+
+void ui_silk_saw_char(void)
+{
+    if (s_own_chars > 0) {
+        s_own_chars--; /* one of ours */
+    } else {
+        s_letter = 0; /* typed elsewhere: an accent stroke must not change it */
+    }
+}
+
+/* An accent stroke: the letter just written, changed. Returns the new letter, or 0. */
+static uint32_t accent_stroke(int r)
+{
+    if (!s_letter) {
+        return 0;
+    }
+    if (r == UI_STROKE_ACCENT) { /* the next form, and after the last, the letter again */
+        uint16_t forms[16];
+        int n = ui_accent_forms(s_base, forms, 16);
+        if (n == 0) {
+            return 0;
+        }
+        s_form = s_form + 1 >= n ? -1 : s_form + 1;
+        return s_form < 0 ? s_base : forms[s_form];
+    }
+    ui_accent_t a = r == UI_STROKE_ACUTE   ? UI_ACC_ACUTE
+                    : r == UI_STROKE_GRAVE ? UI_ACC_GRAVE
+                                           : UI_ACC_CIRCUMFLEX;
+    uint32_t c = ui_accent_add(s_base, a);
+    if (c) {
+        uint16_t forms[16];
+        int n = ui_accent_forms(s_base, forms, 16);
+        s_form = -1;
+        for (int i = 0; i < n; i++) {
+            s_form = forms[i] == c ? i : s_form; /* "more" goes on from here */
+        }
+    }
+    return c;
+}
+
 void ui_silk_reset(void)
 {
+    s_letter = 0;
     s_pen = PEN_NONE;
     s_down = s_pressed = -1;
     s_ink_n = 0;
@@ -370,7 +423,16 @@ static void write_end(int x, int y)
                 : ui_stroke_recognize(s_ink, s_ink_n, s_ink_numbers, NULL);
     s_ink_n = 0;
     int ch = UI_STROKE_NONE;
-    if (r == UI_STROKE_COMMAND) {
+    bool replace = false; /* an accent: the letter before is taken back first */
+    if (r == UI_STROKE_ACUTE || r == UI_STROKE_GRAVE || r == UI_STROKE_CIRCUMFLEX ||
+        r == UI_STROKE_ACCENT) {
+        uint32_t c = s_command ? 0 : accent_stroke(r);
+        if (c && c != s_letter) {
+            ch = (int)c;
+            replace = true;
+            s_letter = c;
+        }
+    } else if (r == UI_STROKE_COMMAND) {
         s_command = !s_command; /* written twice: never mind */
     } else if (s_command && r != UI_STROKE_NONE) {
         s_command = false;
@@ -390,11 +452,22 @@ static void write_end(int x, int y)
             }
         }
     }
+    if (!replace && r != UI_STROKE_SHIFT) {
+        bool letter = ch != UI_STROKE_NONE && utf8_is_letter((uint32_t)ch);
+        s_letter = letter ? (uint32_t)ch : 0; /* what an accent stroke would change */
+        s_base = s_letter;
+        s_form = -1;
+    }
     ui_silk_draw(); /* clears the ink, shows the shift state */
     if (help) {
         ui_stroke_help();
     } else if (ch != UI_STROKE_NONE) {
+        if (replace) {
+            evt_post_char('\b');
+            s_own_chars++;
+        }
         evt_post_char((unsigned)ch);
+        s_own_chars++;
     }
 }
 

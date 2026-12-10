@@ -12,9 +12,10 @@
 
 #define COLS    6
 #define CELL_W  40
-#define CELL_H  30
+#define CELL_H  26
 #define GRID_Y  17
-#define SPEC_Y  (GRID_Y + 6 * CELL_H + 2)
+#define SPEC_Y  (GRID_Y + 6 * CELL_H + 1)
+#define SPEC_H  33 /* two rows of five */
 #define SPEC_W  48
 #define MAX_PTS 128
 
@@ -39,6 +40,10 @@ static const char *special_name(int ch)
     case '\n': return "return";
     case '.': return "period";
     case UI_STROKE_COMMAND: return "command";
+    case UI_STROKE_ACUTE: return "\xc2\xb4 acute";
+    case UI_STROKE_GRAVE: return "` grave";
+    case UI_STROKE_CIRCUMFLEX: return "^ circ.";
+    case UI_STROKE_ACCENT: return "more";
     default: return "shift";
     }
 }
@@ -62,13 +67,13 @@ static void draw_chart(void)
             int x = (cell % COLS) * CELL_W, y = GRID_Y + (cell / COLS) * CELL_H;
             char s[2] = {(char)ch, 0};
             ui_text_draw(&ui_font_bold, x + 2, y + 2, s, text);
-            draw_shape(ch, numbers, ui_rect(x + 16, y + 3, 22, 24));
+            draw_shape(ch, numbers, ui_rect(x + 16, y + 3, 22, 20));
             cell++;
-        } else if (!glyph && spec < 5) {
-            int x = spec * SPEC_W;
+        } else if (!glyph && spec < 10) {
+            int x = (spec % 5) * SPEC_W, y = SPEC_Y + (spec / 5) * SPEC_H;
             const char *nm = special_name(ch);
-            ui_text_draw(sf, x + (SPEC_W - ui_text_width(sf, nm)) / 2, SPEC_Y + 1, nm, text);
-            draw_shape(ch, numbers, ui_rect(x + 10, SPEC_Y + 13, SPEC_W - 20, 22));
+            ui_text_draw(sf, x + (SPEC_W - ui_text_width(sf, nm)) / 2, y + 1, nm, text);
+            draw_shape(ch, numbers, ui_rect(x + 12, y + 13, SPEC_W - 24, 18));
             spec++;
         }
     }

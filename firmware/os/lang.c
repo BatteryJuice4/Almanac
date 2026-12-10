@@ -153,7 +153,7 @@ void lang_tag_norm(const char *tag, char out[LANG_TAG_MAX + 1])
             int c = (unsigned char)s[i];
             if (part && n == 2) {
                 c = toupper(c); /* region */
-            } else if (part && n == 4 && isalpha(s[0])) {
+            } else if (part && n == 4 && isalpha((unsigned char)s[0])) {
                 c = i ? tolower(c) : toupper(c); /* script */
             } else {
                 c = tolower(c);

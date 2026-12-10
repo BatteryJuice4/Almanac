@@ -64,6 +64,33 @@ int main(void)
     CHECK_EQ(typed(0, HIDKEY_USAGE_CAPS_LOCK), -1);
     CHECK_EQ(typed(0, 0x05), 'b');
 
+    /* Dead keys (docs/unicode.md stage 1c): AltGr with ' " ` ~ 6 ^ 0, then the letter. */
+    const uint8_t ALTGR = HIDKEY_MOD_RALT, SHIFT = HIDKEY_MOD_LSHIFT;
+    CHECK_EQ(typed(ALTGR, 0x34), -1);             /* AltGr+' types nothing yet */
+    CHECK_EQ(typed(0, 0x08), 0xE9);               /* e: é */
+    CHECK_EQ(typed(ALTGR | SHIFT, 0x34), -1);     /* AltGr+" */
+    CHECK_EQ(typed(0, 0x18), 0xFC);               /* u: ü */
+    CHECK_EQ(typed(ALTGR, 0x35), -1);             /* AltGr+` */
+    CHECK_EQ(typed(SHIFT, 0x04), 0xC0);           /* A: À, the case kept */
+    CHECK_EQ(typed(ALTGR, 0x23), -1);             /* AltGr+6 */
+    CHECK_EQ(typed(0, 0x12), 0xF4);               /* o: ô */
+    CHECK_EQ(typed(ALTGR | SHIFT, 0x35), -1);     /* AltGr+~ */
+    CHECK_EQ(typed(0, 0x11), 0xF1);               /* n: ñ */
+    CHECK_EQ(typed(ALTGR | SHIFT, 0x23), -1);     /* AltGr+^ */
+    CHECK_EQ(typed(0, 0x06), 0x10D);              /* c: č */
+    CHECK_EQ(typed(ALTGR, 0x27), -1);             /* AltGr+0 */
+    CHECK_EQ(typed(0, 0x04), 0xE5);               /* a: å */
+    CHECK_EQ(typed(ALTGR, 0x34), -1);
+    CHECK_EQ(typed(0, 0x2C), 0xB4);               /* Space: the accent alone */
+    CHECK_EQ(typed(ALTGR, 0x34), -1);
+    report(0, 0, 0x1B, 0);                         /* x has no acute: ´ then x */
+    report(0, 0, 0, 0);
+    CHECK_EQ(next_char(), 0xB4);
+    CHECK_EQ(next_char(), 'x');
+    CHECK_EQ(next_char(), -1);
+    CHECK_EQ(typed(0, 0x08), 'e');                /* and nothing is left waiting */
+    CHECK_EQ(typed(ALTGR, 0x04), 0x1000 + 'A');   /* AltGr+a: a shortcut, as before */
+
     /* Shortcuts type nothing (they are command letters); Ctrl+Backspace still deletes. */
     CHECK_EQ(typed(HIDKEY_MOD_LCTRL, 0x06), 0x1000 + 'C');
     CHECK_EQ(typed(HIDKEY_MOD_RGUI, 0x06), 0x1000 + 'C');

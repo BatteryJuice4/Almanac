@@ -115,7 +115,7 @@ of earlier input.
 | `bt kbd away` / `bt kbd near` | The paired keyboard goes to sleep or out of range (disconnects), or wakes up (connects again while Bluetooth is on) |
 | `bt kbd state none\|waiting\|pairing\|connected` | Fail unless the keyboard is in that state |
 | `bt kbd type TEXT...` | The connected keyboard types TEXT as key presses (Shift added where needed), words joined by one space; `\n` Enter, `\b` Backspace, `\s` space. At most 60 keys per command |
-| `bt kbd key [shift\|ctrl\|alt]... NAME` | One key press on the connected keyboard. NAME is one character or `enter esc backspace capslock left right up down pageup pagedown menu f1`..`f5` (what each does: `firmware/os/hidkey.h`) |
+| `bt kbd key [shift\|ctrl\|alt\|altgr]... NAME` | One key press on the connected keyboard. NAME is one character or `enter esc backspace capslock left right up down pageup pagedown menu f1`..`f5` (what each does: `firmware/os/hidkey.h`) |
 | `phone pair` / `phone pair refused` | The simulated phone ("Pixel 8") starts pairing; fail unless the PDA accepts it (only while Settings ▸ Bluetooth ▸ Pair Phone is open; passkey 135792), or with `refused`, unless it refuses |
 | `phone passkey` / `phone wrong` | The user types the passkey on the phone right, or wrong |
 | `phone away` / `phone near` | The paired phone disconnects, or connects again |

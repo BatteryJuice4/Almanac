@@ -15,7 +15,10 @@
  *
  * With Ctrl, Alt or the Windows/Command key held, characters are not typed: letters and
  * digits come as EVT_COMMAND (menu shortcuts), except Ctrl+Z = 'U' (Undo) and
- * Ctrl+Shift+Z = 'Z' (Redo), as on PCs. The last key pressed repeats while held: after HIDKEY_REPEAT_DELAY_MS,
+ * Ctrl+Shift+Z = 'Z' (Redo), as on PCs. Dead keys (stage 1c, docs/unicode.md): Right Alt
+ * (AltGr) with ' " ` ~ 6 ^ 0 adds an acute, diaeresis, grave, tilde, circumflex, caron or
+ * ring to the next letter (AltGr+' then e: é); another key types the accent by itself and
+ * then that key, Space the accent alone. The last key pressed repeats while held: after HIDKEY_REPEAT_DELAY_MS,
  * every HIDKEY_REPEAT_MS (characters, Backspace and arrows only).
  *
  * hidkey_report() may be called from any task (the radio task on the device); repeats

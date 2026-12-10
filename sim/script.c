@@ -62,6 +62,7 @@
 #define PDA_SIM_ROOT_DIR "."
 #endif
 #include "ui/theme.h"
+#include "ui/utf8.h"
 
 #define TAG      "script"
 #define MAX_ARGS 66
@@ -460,6 +461,7 @@ static script_result_t bt_kbd_command(int argc, char **argv)
             mods |= !strcmp(argv[i], "shift")  ? HIDKEY_MOD_LSHIFT
                     : !strcmp(argv[i], "ctrl") ? HIDKEY_MOD_LCTRL
                     : !strcmp(argv[i], "alt")  ? HIDKEY_MOD_LALT
+                    : !strcmp(argv[i], "altgr") ? HIDKEY_MOD_RALT /* dead keys */
                                                : 0;
         }
         uint8_t u = 0;
@@ -1360,7 +1362,9 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
                 posted++;
             }
             for (const char *c = argv[i]; *c; c++) {
-                unsigned ch = (unsigned char)*c;
+                int len;
+                unsigned ch = utf8_decode(c, -1, &len); /* UTF-8: "type café" */
+                c += len - 1;
                 if (ch == '\\' && c[1]) {
                     c++;
                     ch = *c == 'n' ? '\n' : *c == 'b' ? '\b' : *c == 's' ? ' ' : (unsigned char)*c;

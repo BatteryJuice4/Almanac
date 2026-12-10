@@ -4,6 +4,7 @@
 
 #include "hal.h"
 #include "os/evt.h"
+#include "ui/accent.h"
 
 #define KEYS 6 /* key slots in a boot report */
 
@@ -20,16 +21,30 @@ static const char s_pad[] = "/*-+\n1234567890.";
 #define LAST_PAD (FIRST_PAD + (int)sizeof(s_pad) - 2)
 
 typedef struct {
-    uint8_t type; /* EVT_CHAR or EVT_KEY_DOWN; 0 = nothing */
+    uint8_t type; /* EVT_CHAR or EVT_KEY_DOWN, or ACT_DEAD (code: a ui_accent_t); 0 = nothing */
     uint16_t code;
     bool repeats;
 } action_t;
+
+#define ACT_DEAD 0xFF
+
+/* Dead keys: Right Alt (AltGr) with a key adds an accent to the next letter. */
+static const struct {
+    char ch; /* the key's character, Shift applied */
+    uint8_t accent;
+    uint16_t alone; /* typed when the next key is Space, or no such letter */
+} k_dead[] = {
+    {'\'', UI_ACC_ACUTE, 0xB4},     {'"', UI_ACC_DIAERESIS, 0xA8}, {'`', UI_ACC_GRAVE, '`'},
+    {'~', UI_ACC_TILDE, '~'},        {'6', UI_ACC_CIRCUMFLEX, '^'}, {'^', UI_ACC_CARON, 0x2C7},
+    {'0', UI_ACC_RING, 0xB0},
+};
 
 static struct {
     uint8_t held[KEYS]; /* usages in the last report */
     uint8_t mods;
     bool caps;
     action_t rep; /* the key that repeats, if rep.type */
+    uint8_t dead; /* a dead key's accent waiting for the next letter (0: none) */
     uint8_t rep_usage;
     uint64_t rep_at;   /* when the next repeat is due */
     uint64_t last_at;  /* the last report */
@@ -57,6 +72,15 @@ static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
         ch = (shift != (letter && caps)) ? s_shift[i] : s_plain[i];
     } else if (usage >= FIRST_PAD && usage <= LAST_PAD) {
         ch = s_pad[usage - FIRST_PAD];
+    }
+    if (ch && (mods & HIDKEY_MOD_RALT) && !(mods & (HIDKEY_MOD_LCTRL | HIDKEY_MOD_RCTRL))) {
+        for (unsigned i = 0; i < sizeof(k_dead) / sizeof(k_dead[0]); i++) {
+            if (k_dead[i].ch == ch) { /* AltGr + ' ` ^ ~ " ...: a dead key */
+                a.type = ACT_DEAD;
+                a.code = k_dead[i].accent;
+                return a;
+            }
+        }
     }
     if (ch) {
         if (cmd && ch != '\n' && ch != '\b') { /* a shortcut, not typing */
@@ -103,8 +127,37 @@ static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
     return a;
 }
 
+static uint16_t dead_alone(uint8_t accent)
+{
+    for (unsigned i = 0; i < sizeof(k_dead) / sizeof(k_dead[0]); i++) {
+        if (k_dead[i].accent == accent) {
+            return k_dead[i].alone;
+        }
+    }
+    return 0;
+}
+
 static void post(const action_t *a)
 {
+    if (a->type == ACT_DEAD) {
+        s.dead = (uint8_t)a->code; /* the next letter gets it */
+        return;
+    }
+    if (a->type == EVT_CHAR && s.dead) {
+        uint8_t acc = s.dead;
+        s.dead = 0;
+        uint32_t with = a->code < 0x80 ? ui_accent_add(a->code, (ui_accent_t)acc) : 0;
+        if (with) {
+            evt_post_char(with); /* AltGr+' then e: é */
+            return;
+        }
+        evt_post_char(dead_alone(acc)); /* the accent by itself, then what was typed */
+        if (a->code == ' ') {
+            return;
+        }
+    } else if (a->type == EVT_KEY_DOWN) {
+        s.dead = 0;
+    }
     if (a->type == EVT_CHAR) {
         evt_post_char(a->code);
     } else if (a->type) {
@@ -167,7 +220,7 @@ static void report(const uint8_t *r, int len, uint64_t now, uint32_t stale_ms)
             continue;
         }
         down[nd++] = a;
-        if (a.repeats) {
+        if (a.repeats && a.type != ACT_DEAD) {
             s.rep = a;
             s.rep_usage = u;
             s.rep_at = now + HIDKEY_REPEAT_DELAY_MS;

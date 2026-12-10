@@ -10,6 +10,7 @@
 
 #include "hal.h"
 #include "os/evt.h"
+#include "ui/utf8.h"
 #include "ui/form.h"
 #include "ui/kbd.h"
 #include "ui/stroke.h"
@@ -199,8 +200,12 @@ void ui_undo_done(const ui_field_t *fd)
         p++;
     }
     size_t e = 0;
+    p = (size_t)utf8_clip(a, (int)p); /* the change starts and ends between characters */
     while (e < la - p && e < lb - p && a[la - 1 - e] == b[lb - 1 - e]) {
         e++;
+    }
+    while (e > 0 && utf8_is_cont(a[la - e])) {
+        e--;
     }
     if (la == lb && p == la) {
         return; /* nothing changed (yet) */
@@ -402,22 +407,29 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd)
         /* What fits, without characters the field would not take. */
         size_t at = fd->cursor, room = fd->cap - 1u - fd->len, n = 0;
         char *tmp = fd->buf; /* insert in place, one character at a time */
-        for (; *t && n < room; t++) {
-            char c = *t;
-            if (c == '\r' || (c == '\n' && !fd->multiline)) {
-                c = ' ';
+        while (*t) { /* a character at a time, as typed: one that doesn't fit ends it */
+            int k;
+            uint32_t cp = utf8_decode(t, -1, &k);
+            char u[4];
+            t += k;
+            if (cp == '\r' || cp == '\t' || (cp == '\n' && !fd->multiline)) {
+                cp = ' ';
             }
-            if ((unsigned char)c < ' ' && c != '\n' && c != '\t') {
+            if ((cp < ' ' && cp != '\n') || cp == 0x7F || (cp >= 0x80 && cp < 0xA0)) {
                 continue;
             }
-            c = c == '\t' ? ' ' : c;
-            if (fd->numeric && !((c >= '0' && c <= '9') || c == '-' || c == '.')) {
+            if (fd->numeric && !((cp >= '0' && cp <= '9') || cp == '-' || cp == '.')) {
                 continue;
             }
-            memmove(tmp + at + 1, tmp + at, fd->len - at + 1u);
-            tmp[at++] = c;
-            fd->len++;
-            n++;
+            int m = utf8_encode(cp, u); /* bad bytes become U+FFFD */
+            if (n + (size_t)m > room) {
+                break;
+            }
+            memmove(tmp + at + m, tmp + at, fd->len - at + 1u);
+            memcpy(tmp + at, u, (size_t)m);
+            at += (size_t)m;
+            fd->len = (uint16_t)(fd->len + m);
+            n += (size_t)m;
         }
         fd->cursor = (uint16_t)at;
         ui_undo_done(fd);

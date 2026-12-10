@@ -34,6 +34,7 @@
 #include "ui/theme.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "ui/kbd.h"
 #include "ui/silk.h"
 
 #define TAG "os"
@@ -559,6 +560,15 @@ bool os_sys_handle(const evt_t *e)
     macro_tick();
     if (macro_observe(e) || macro_handle(e)) {
         return true; /* a macro's turn, or a tap that stopped one */
+    }
+    if (s_silk_pen && e->type == EVT_NIL) {
+        ui_kbd_tick(); /* a key held on the on-screen keyboard */
+    }
+    if (e->type == EVT_CHAR) {
+        ui_silk_saw_char(); /* typed elsewhere: accent strokes leave the letter alone */
+    } else if (e->type == EVT_KEY_DOWN ||
+               (e->type == EVT_PEN_DOWN && !(owns_silkscreen() && e->pen.y >= ui_silk_y()))) {
+        ui_silk_forget();
     }
     switch (e->type) {
     case EVT_PEN_DOWN:

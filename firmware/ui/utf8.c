@@ -119,3 +119,118 @@ int utf8_count(const char *s, int n)
     }
     return c;
 }
+
+/* ---- Letter case (Latin, Greek, Cyrillic) ---------------------------------------------- */
+
+/* Ranges where upper and lower case alternate: the even code point is the capital (odd
+ * when `odd_upper`). */
+typedef struct {
+    uint16_t first, last;
+    bool odd_upper;
+} case_pairs_t;
+
+static const case_pairs_t k_pairs[] = {
+    {0x0100, 0x012F, false}, {0x0132, 0x0137, false}, {0x0139, 0x0148, true},
+    {0x014A, 0x0177, false}, {0x0179, 0x017E, true},  {0x01DE, 0x01EF, false},
+    {0x01F8, 0x021F, false}, {0x0222, 0x0233, false}, {0x03D8, 0x03EF, false},
+    {0x0460, 0x0481, false}, {0x048A, 0x04BF, false}, {0x04C1, 0x04CE, true},
+    {0x04D0, 0x052F, false}, {0x1E00, 0x1E95, false}, {0x1EA0, 0x1EFF, false},
+};
+
+static const case_pairs_t *pair_range(uint32_t cp)
+{
+    for (unsigned i = 0; i < sizeof(k_pairs) / sizeof(k_pairs[0]); i++) {
+        if (cp >= k_pairs[i].first && cp <= k_pairs[i].last) {
+            return &k_pairs[i];
+        }
+    }
+    return 0;
+}
+
+/* Single pairs that follow no rule: {capital, small}. */
+static const uint16_t k_odd[][2] = {
+    {0x0178, 0x00FF}, /* Ÿ ÿ */
+    {0x0386, 0x03AC}, {0x0388, 0x03AD}, {0x0389, 0x03AE}, {0x038A, 0x03AF},
+    {0x038C, 0x03CC}, {0x038E, 0x03CD}, {0x038F, 0x03CE}, /* Greek with tonos */
+    {0x04C0, 0x04CF}, /* Ӏ ӏ */
+    {0x0191, 0x0192}, /* Ƒ ƒ */
+};
+
+uint32_t utf8_lower(uint32_t cp)
+{
+    if (cp < 0x80) {
+        return cp >= 'A' && cp <= 'Z' ? cp + 32 : cp;
+    }
+    if ((cp >= 0xC0 && cp <= 0xDE && cp != 0xD7) || (cp >= 0x391 && cp <= 0x3AB && cp != 0x3A2) ||
+        (cp >= 0x410 && cp <= 0x42F)) {
+        return cp + 0x20;
+    }
+    if (cp >= 0x400 && cp <= 0x40F) {
+        return cp + 0x50;
+    }
+    if (cp == 0x130) {
+        return 'i'; /* İ: the general rule, not Turkish */
+    }
+    if (cp == 0x1E9E) {
+        return 0xDF; /* ẞ */
+    }
+    const case_pairs_t *r = pair_range(cp);
+    if (r) {
+        bool upper = (cp & 1) == (r->odd_upper ? 1u : 0u);
+        return upper ? cp + 1 : cp;
+    }
+    for (unsigned i = 0; i < sizeof(k_odd) / sizeof(k_odd[0]); i++) {
+        if (cp == k_odd[i][0]) {
+            return k_odd[i][1];
+        }
+    }
+    return cp;
+}
+
+uint32_t utf8_upper(uint32_t cp)
+{
+    if (cp < 0x80) {
+        return cp >= 'a' && cp <= 'z' ? cp - 32 : cp;
+    }
+    if ((cp >= 0xE0 && cp <= 0xFE && cp != 0xF7) || (cp >= 0x3B1 && cp <= 0x3CB && cp != 0x3C2) ||
+        (cp >= 0x430 && cp <= 0x44F)) {
+        return cp - 0x20;
+    }
+    if (cp >= 0x450 && cp <= 0x45F) {
+        return cp - 0x50;
+    }
+    switch (cp) {
+    case 0x131: /* ı */
+        return 'I';
+    case 0x17F: /* ſ */
+        return 'S';
+    case 0x3C2: /* final sigma */
+        return 0x3A3;
+    case 0xB5: /* micro sign: Greek mu */
+        return 0x39C;
+    default:
+        break;
+    }
+    const case_pairs_t *r = pair_range(cp);
+    if (r) {
+        bool upper = (cp & 1) == (r->odd_upper ? 1u : 0u);
+        return upper ? cp : cp - 1;
+    }
+    for (unsigned i = 0; i < sizeof(k_odd) / sizeof(k_odd[0]); i++) {
+        if (cp == k_odd[i][1]) {
+            return k_odd[i][0];
+        }
+    }
+    return cp;
+}
+
+bool utf8_is_letter(uint32_t cp)
+{
+    if (cp < 0x80) {
+        return (cp | 32) >= 'a' && (cp | 32) <= 'z';
+    }
+    return (cp >= 0xC0 && cp <= 0x24F && cp != 0xD7 && cp != 0xF7) || cp == 0xAA || cp == 0xBA ||
+           cp == 0xB5 || (cp >= 0x370 && cp <= 0x3FF && cp != 0x37E && cp != 0x387) ||
+           (cp >= 0x400 && cp <= 0x52F && !(cp >= 0x482 && cp <= 0x489)) ||
+           (cp >= 0x1E00 && cp <= 0x1EFF);
+}

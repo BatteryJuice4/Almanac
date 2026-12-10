@@ -40,5 +40,10 @@ void ui_silk_pen(const evt_t *e);
 
 /* Back to the writing area and no pen tracking (the OS calls this when an app starts). */
 void ui_silk_reset(void);
+/* Input that didn't come from the writing area (a tap elsewhere, a key): an accent stroke
+ * no longer changes the letter written last. */
+void ui_silk_forget(void);
+/* Called for each EVT_CHAR: one of the writing area's own, or typed elsewhere. */
+void ui_silk_saw_char(void);
 
 #endif /* PDA_UI_SILK_H */

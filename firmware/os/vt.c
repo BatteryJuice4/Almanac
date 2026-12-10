@@ -991,6 +991,12 @@ int vt_key(const vt_t *vt, int key, char out[8])
             out[1] = (char)(0x80 | (key & 0x3F));
             return 2;
         }
+        if (key >= 0x800 && key < 0x10000 && !(key >= 0xD800 && key <= 0xDFFF)) {
+            out[0] = (char)(0xE0 | (key >> 12));
+            out[1] = (char)(0x80 | ((key >> 6) & 0x3F));
+            out[2] = (char)(0x80 | (key & 0x3F));
+            return 3;
+        }
         return 0;
     }
     int n = (int)strlen(s);

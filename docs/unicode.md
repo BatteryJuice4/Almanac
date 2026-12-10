@@ -76,12 +76,28 @@ emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
 
 ## Typing
 
-- **On-screen keyboard:** a new "àé" page of accented letters and symbols (our own
-  layout), and holding a key shows that letter's accented forms to choose from.
-- **Writing area:** an accent stroke after a letter adds the accent (our own strokes,
-  listed in the stroke help), and the punctuation shift reaches the new symbols.
-- **Hardware keyboards** (Bluetooth, the keyboard sled): a dead-key accent key (Fn +
-  `'` `` ` `` `^` `~` `"`) followed by the letter, so no keyboard layout change is needed.
+- **On-screen keyboard:** an "àé" key on the letters and numbers pages opens a page of
+  accented letters and symbols (our own layout; Shift gives capitals). Holding a key on
+  the other pages for half a second shows its other forms over the next row of keys
+  (`e`: è é ê ë ē ĕ ė ę ě; `a` adds æ, `s` ß...; `'` ’ ‘ ‚, `$` € £ ¥ ¢, `-` – —, `1` ¹ ½ ¼
+  ...); sliding onto one and lifting types it, lifting anywhere else types nothing.
+- **Writing area:** right after a written letter, accent strokes change it (our own
+  strokes, in the stroke help): a line down-left adds an acute, down-right a grave, a
+  caret (up, then down) a circumflex, and a line up-left steps through all of the
+  letter's forms and back. Anything typed or tapped in between ends it. (There was no
+  punctuation shift to extend: the writing area writes letters, digits, space, return and
+  the period; the keyboard has the rest.)
+- **Hardware keyboards** (Bluetooth): dead keys with Right Alt (AltGr): `'` acute, `"`
+  diaeresis, `` ` `` grave, `~` tilde, `6` circumflex, `^` caron, `0` ring, then the letter
+  (AltGr+' then e: é); Space types the accent itself, another key the accent and then
+  that key. Boot-protocol keyboards don't report Fn, so AltGr stands in for it. The
+  keyboard sled has no AltGr key yet: a later sled firmware could send AltGr from an Fn
+  combination.
+- All of them share `ui/accent.c` (letters with an accent, a letter's forms: those the
+  fonts draw) and post code points; fields store UTF-8 (`ui_field_insert`), and Backspace,
+  the arrows, taps, selection, paste, undo and password fields work on whole characters.
+  The Terminal's special keys moved to the private use area (U+F700) so every letter is a
+  key; macros record and replay UTF-8.
 
 ## Comparing, sorting and searching
 
@@ -189,7 +205,10 @@ for each built-in app), which is the "OS ready" half of the plan.
 2. **Stage 1b, the Latin glyphs** in `std`, `small` and `term` (so `bold` and `large`
    too), checked by eye.
 3. **Stage 1c, editing and typing:** fields, selection, undo and the clipboard on
-   characters; the keyboard page and hold menu, accent strokes, dead keys.
+   characters; the keyboard page and hold menu, accent strokes, dead keys. **Done in the
+   simulator 2026-12-10** (`ui/accent.c`, `ui/kbd.c`, `ui/silk.c`, `os/hidkey.c`,
+   `utf8_lower`/`utf8_upper`/`utf8_is_letter`; `tests/ui/accents.txt`,
+   `tests/unit/test_{utf8,hidkey,stroke}.c`).
 4. **Stage 1d, languages:** Settings ▸ Language, `pda.h` revision 33, the manifest keys,
    the launcher's names; Lua, the Rust SDK and Studio. **OS side done 2026-12-10**
    (`os/lang.c`, `apps/language`, `sdk/examples/fruit.pda`, `tests/ui/language.txt`,

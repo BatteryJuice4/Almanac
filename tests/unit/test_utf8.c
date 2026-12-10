@@ -4,6 +4,7 @@
 #include "test.h"
 #include "ui/fb.h"
 #include "ui/font.h"
+#include "ui/accent.h"
 #include "ui/utf8.h"
 
 static void test_decode(void)
@@ -157,9 +158,68 @@ static void test_wrap(void)
     CHECK(!strcmp(s_lines[0], "\xC3\xA9"));
 }
 
+static void test_case(void)
+{
+    CHECK_EQ(utf8_lower('A'), 'a');
+    CHECK_EQ(utf8_upper('z'), 'Z');
+    CHECK_EQ(utf8_lower('1'), '1');
+    CHECK_EQ(utf8_lower(0xC9), 0xE9);   /* É é */
+    CHECK_EQ(utf8_upper(0xE9), 0xC9);
+    CHECK_EQ(utf8_upper(0xF7), 0xF7);   /* ÷ */
+    CHECK_EQ(utf8_lower(0xD7), 0xD7);   /* × */
+    CHECK_EQ(utf8_upper(0xDF), 0xDF);   /* ß has no single capital */
+    CHECK_EQ(utf8_upper(0xFF), 0x178);  /* ÿ Ÿ */
+    CHECK_EQ(utf8_lower(0x178), 0xFF);
+    CHECK_EQ(utf8_lower(0x141), 0x142); /* Ł ł (odd capitals) */
+    CHECK_EQ(utf8_upper(0x142), 0x141);
+    CHECK_EQ(utf8_lower(0x104), 0x105); /* Ą ą (even capitals) */
+    CHECK_EQ(utf8_upper(0x17E), 0x17D); /* ž Ž */
+    CHECK_EQ(utf8_lower(0x130), 'i');   /* İ: the general rule */
+    CHECK_EQ(utf8_upper(0x131), 'I');   /* ı */
+    CHECK_EQ(utf8_upper(0x219), 0x218); /* ș Ș */
+    CHECK_EQ(utf8_lower(0x152), 0x153); /* Œ œ */
+    CHECK_EQ(utf8_lower(0x391), 0x3B1); /* Α α */
+    CHECK_EQ(utf8_upper(0x3C2), 0x3A3); /* final ς: Σ */
+    CHECK_EQ(utf8_lower(0x3A3), 0x3C3);
+    CHECK_EQ(utf8_lower(0x386), 0x3AC); /* Ά ά */
+    CHECK_EQ(utf8_lower(0x410), 0x430); /* А а */
+    CHECK_EQ(utf8_upper(0x451), 0x401); /* ё Ё */
+    CHECK_EQ(utf8_upper(0x491), 0x490); /* ґ Ґ */
+    CHECK_EQ(utf8_lower(0x2014), 0x2014);
+    CHECK(utf8_is_letter(0xE9) && utf8_is_letter(0x3C9) && utf8_is_letter(0x44F));
+    CHECK(!utf8_is_letter(0xD7) && !utf8_is_letter(0x2019) && !utf8_is_letter('3'));
+}
+
+static void test_accents(void)
+{
+    CHECK_EQ(ui_accent_add('e', UI_ACC_ACUTE), 0xE9);
+    CHECK_EQ(ui_accent_add('E', UI_ACC_GRAVE), 0xC8);
+    CHECK_EQ(ui_accent_add('s', UI_ACC_CARON), 0x161);
+    CHECK_EQ(ui_accent_add('Z', UI_ACC_CARON), 0x17D);
+    CHECK_EQ(ui_accent_add('y', UI_ACC_DIAERESIS), 0xFF);
+    CHECK_EQ(ui_accent_add('Y', UI_ACC_DIAERESIS), 0x178);
+    CHECK_EQ(ui_accent_add('x', UI_ACC_ACUTE), 0);
+    CHECK_EQ(ui_accent_add('e', (ui_accent_t)99), 0);
+    uint16_t f[16];
+    int n = ui_accent_forms('e', f, 16);
+    CHECK(n >= 9);
+    CHECK_EQ(f[0], 0xE8); /* è é ê ë ē ĕ ė ę ě */
+    CHECK_EQ(f[1], 0xE9);
+    n = ui_accent_forms('A', f, 16);
+    CHECK(n >= 9 && f[0] == 0xC0 && f[n - 1] == 0xC6); /* À ... Æ */
+    n = ui_accent_forms('I', f, 16);
+    for (int i = 0; i < n; i++) {
+        CHECK(f[i] != 'I'); /* ı's capital is plain I: left out */
+    }
+    CHECK_EQ(ui_accent_forms('1', f, 16), 0);
+    CHECK_EQ(ui_accent_forms('o', f, 3), 3);
+}
+
 int main(void)
 {
     ui_fb_init();
+    test_case();
+    test_accents();
     test_decode();
     test_encode();
     test_moves();

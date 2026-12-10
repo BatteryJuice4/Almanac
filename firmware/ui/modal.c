@@ -9,6 +9,7 @@
 
 #include "hal.h"
 #include "os/os.h"
+#include "ui/utf8.h"
 #include "ui/form.h"
 
 static void close_saved(bool saved)
@@ -695,14 +696,20 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
         }
         if (secret && e.type == EVT_CHAR) {
             int n = (int)strlen(buf);
+            char u[4];
+            int k = utf8_encode(e.key.code, u);
             if (e.key.code == '\b' && n > 0) {
-                buf[--n] = '\0';
-            } else if (e.key.code >= ' ' && e.key.code < 0x7f && n < cap - 1) {
-                buf[n++] = (char)e.key.code;
+                n = utf8_prev(buf, n); /* a whole character */
+                buf[n] = '\0';
+            } else if (e.key.code >= ' ' && e.key.code != 0x7f &&
+                       !(e.key.code >= 0x80 && e.key.code < 0xA0) && n + k < cap) {
+                memcpy(buf + n, u, (size_t)k);
+                n += k;
                 buf[n] = '\0';
             }
-            memset(stars, '*', (size_t)n);
-            stars[n] = '\0';
+            int chars = utf8_count(buf, n); /* one star per character */
+            memset(stars, '*', (size_t)chars);
+            stars[chars] = '\0';
             ui_field_set_text(&f, PROMPT_FIELD, stars);
             continue;
         }

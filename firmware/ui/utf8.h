@@ -34,6 +34,13 @@ int utf8_clip(const char *s, int n);
 /* Characters in the first n bytes (n < 0: NUL-ended). */
 int utf8_count(const char *s, int n);
 
+/* Letter case for Latin, Greek and Cyrillic letters (others are returned unchanged); İ and
+ * ı follow the general rules, not Turkish ones, and ß has no single capital. */
+uint32_t utf8_lower(uint32_t cp);
+uint32_t utf8_upper(uint32_t cp);
+/* Whether cp is a Latin, Greek or Cyrillic letter (ASCII letters too). */
+bool utf8_is_letter(uint32_t cp);
+
 /* Whether byte c continues a character (10xxxxxx). */
 static inline bool utf8_is_cont(char c)
 {

@@ -42,9 +42,10 @@ typedef struct {
     uint8_t ch, attr, color;
 } vt_cell_t;
 
-/* Keys for vt_key() besides characters */
+/* Keys for vt_key() besides characters: in Unicode's private use area, so every
+ * character (Latin, Greek, Cyrillic...) is a key too. */
 enum {
-    VT_KEY_UP = 0x100,
+    VT_KEY_UP = 0xF700,
     VT_KEY_DOWN,
     VT_KEY_RIGHT,
     VT_KEY_LEFT,

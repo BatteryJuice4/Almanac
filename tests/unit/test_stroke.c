@@ -56,7 +56,13 @@ static const char *name(int ch)
     if (ch == '\b') return "bksp";
     if (ch == '\n') return "return";
     if (ch == UI_STROKE_SHIFT) return "shift";
+    if (ch == UI_STROKE_COMMAND) return "command";
     if (ch == UI_STROKE_NONE) return "none";
+    if (ch == UI_STROKE_ACUTE || ch == UI_STROKE_GRAVE || ch == UI_STROKE_CIRCUMFLEX ||
+        ch == UI_STROKE_ACCENT) {
+        return ch == UI_STROKE_ACUTE ? "acute" : ch == UI_STROKE_GRAVE ? "grave"
+                                             : ch == UI_STROKE_CIRCUMFLEX ? "circ" : "accent";
+    }
     snprintf(b, 8, "%c", ch);
     return b;
 }
@@ -74,9 +80,17 @@ int main(void)
         ui_stroke_entry(i, &ch, &num);
         int fails = 0, tries = 0;
         int got_bad = 0;
+        /* The diagonal lines (command, accents) are read by their angle alone: squashed or
+         * sheared they become other lines, by design. They must be right when scaled
+         * evenly and turned up to 12 degrees. */
+        bool diagonal = ch == UI_STROKE_COMMAND || ch == UI_STROKE_ACUTE ||
+                        ch == UI_STROKE_GRAVE || ch == UI_STROKE_ACCENT;
         for (size_t a = 0; a < sizeof(scales) / sizeof(scales[0]); a++) {
             for (size_t b = 0; b < sizeof(rots) / sizeof(rots[0]); b++) {
                 for (size_t sh = 0; sh < sizeof(shears) / sizeof(shears[0]); sh++) {
+                    if (diagonal && (scales[a][0] != scales[a][1] || sh != 0)) {
+                        continue;
+                    }
                     int n = write_shape(ch, num, scales[a][0], scales[a][1], rots[b], shears[sh],
                                         1, pts);
                     int score;

@@ -1,0 +1,51 @@
+# themes: both
+# Typing accented letters (docs/unicode.md, stage 1c): the keyboard's "àé" page with
+# Shift, holding a key for its other forms, accent strokes after a written letter, and
+# Backspace and the arrows taking a whole letter. Rows are 29 px from y 279; one key is
+# 23 px wide from x 5.
+key app4                    # Memo Pad
+tap 24 229                  # New
+tap 20 388                  # "abc" corner: letters keyboard
+tap 74 380                  # àé: accented letters and symbols
+check accents_page_$THEME
+tap 22 352                  # Shift: capitals
+check accents_shift_$THEME
+tap 16 293                  # À (Shift is for one letter)
+tap 223 293                 # é
+tap 22 380                  # abc
+down 62 293                 # hold e: its other forms over the next row
+wait 600
+check accents_hold_$THEME
+move 40 322                 # slide onto é
+wait 20
+check accents_hold_sel_$THEME
+up 40 322                   # lifted there: typed
+down 85 293                 # hold r, slide off the choices: nothing typed
+wait 600
+move 200 380
+up 200 380
+tap 218 352                 # Back: the é goes whole
+tap 102 380                 # space
+tap 218 380                 # Hide
+write cafe
+stroke 90 300 70 330 50 360 # a line down-left: acute (café)
+write \sfete
+stroke 30 300 50 330 70 360 # down-right: grave (fetè)
+write \sfore
+stroke 30 360 50 300 70 360 # a caret: circumflex (forê)
+write \smoo
+stroke 90 360 70 330 50 300 # up-left: the next form, three times (ò ó ô)
+stroke 90 360 70 330 50 300
+stroke 90 360 70 330 50 300
+write \sNa
+stroke 90 360 70 330 50 300 # à, in the letter's case
+check accents_strokes_$THEME
+tap 220 28                  # a tap past the end: the next accent stroke changes nothing
+stroke 90 300 70 330 50 360
+key left                    # the arrows step over a whole letter: before "Nà"
+key left
+write x
+check accents_edit_$THEME
+tap 18 228                  # Done: saved as UTF-8
+wait 50
+filehas /sd/PDA/memos/0001.md Àé café fetè forê moô xNà
