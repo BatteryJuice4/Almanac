@@ -6,6 +6,7 @@ sim-data/
 *.bin
 *.dis
 *.map
+!tests/**/*.map
 /out*.png
 .cache/
 compile_commands.json
