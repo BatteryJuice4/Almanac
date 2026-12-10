@@ -5,6 +5,7 @@
  * reset by pda_rt_begin(). Nothing is allocated.
  */
 #include "os/appnet.h"
+#include "os/pda_records.h"
 #include "os/pda_rt.h"
 
 #include <math.h>
@@ -207,6 +208,7 @@ void pda_rt_end(void)
     }
     /* Its requests and connections closed, its cookies saved. */
     appnet_app_stopped();
+    pda_records_app_stopped();
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
     s_timer = false;

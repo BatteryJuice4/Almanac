@@ -1235,6 +1235,107 @@ static int l_save_document(lua_State *L)
     return 1;
 }
 
+/* ---- The apps' records (revision 31) ---- */
+
+static int rec_kind(lua_State *L, int arg)
+{
+    static const char *const kinds[] = {"event", "contact", "todo", NULL};
+    return luaL_checkoption(L, arg, NULL, kinds) + PDA_REC_EVENT;
+}
+
+static int rec_fail(lua_State *L, int rc)
+{
+    const char *m = rc == PDA_E_DENIED   ? "not allowed"
+                    : rc == PDA_E_FORMAT ? "the file can't be read"
+                    : rc == PDA_E_NOENT  ? "not found"
+                                         : NULL;
+    if (!m) {
+        return fail_code(L, rc);
+    }
+    luaL_pushfail(L);
+    lua_pushstring(L, m);
+    return 2;
+}
+
+/* pda.records(kind) -> {{id=, changed=, sum=, private=, locked=}...}, or nil + message */
+static int l_records(lua_State *L)
+{
+    int kind = rec_kind(L, 1);
+    int n = pda_records(kind, NULL, 0);
+    if (n < 0) {
+        return rec_fail(L, n);
+    }
+    pda_rec_info_t *r = lua_newuserdatauv(L, sizeof(*r) * (size_t)(n ? n : 1), 0);
+    n = pda_records(kind, r, n);
+    if (n < 0) {
+        return rec_fail(L, n);
+    }
+    lua_createtable(L, n, 0);
+    for (int i = 0; i < n; i++) {
+        lua_createtable(L, 0, 5);
+        lua_pushstring(L, r[i].id);
+        lua_setfield(L, -2, "id");
+        lua_pushinteger(L, (lua_Integer)r[i].changed);
+        lua_setfield(L, -2, "changed");
+        lua_pushinteger(L, (lua_Integer)r[i].sum);
+        lua_setfield(L, -2, "sum");
+        lua_pushboolean(L, r[i].flags & PDA_REC_F_PRIVATE);
+        lua_setfield(L, -2, "private");
+        lua_pushboolean(L, r[i].flags & PDA_REC_F_LOCKED);
+        lua_setfield(L, -2, "locked");
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.record(kind, id) -> text, or nil + message */
+static int l_record(lua_State *L)
+{
+    int kind = rec_kind(L, 1);
+    const char *id = luaL_checkstring(L, 2);
+    int cap = 4096;
+    for (;;) {
+        char *buf = lua_newuserdatauv(L, (size_t)cap, 0);
+        int rc = pda_record_get(kind, id, buf, cap);
+        if (rc >= 0) {
+            lua_pushlstring(L, buf, (size_t)rc);
+            return 1;
+        }
+        if (rc != PDA_E_LIMIT || cap >= 256 * 1024) {
+            return rec_fail(L, rc);
+        }
+        lua_pop(L, 1);
+        cap *= 4;
+    }
+}
+
+/* pda.put_record(kind, text) -> its id, or nil + message */
+static int l_put_record(lua_State *L)
+{
+    int kind = rec_kind(L, 1);
+    size_t len;
+    const char *text = luaL_checklstring(L, 2, &len);
+    char id[PDA_REC_ID_MAX];
+    int rc = pda_record_put(kind, text, (int)len, id, sizeof(id));
+    if (rc < 0) {
+        return rec_fail(L, rc);
+    }
+    lua_pushstring(L, id);
+    return 1;
+}
+
+/* pda.delete_record(kind, id) -> true, or nil + message */
+static int l_delete_record(lua_State *L)
+{
+    int kind = rec_kind(L, 1);
+    int rc = pda_record_delete(kind, luaL_checkstring(L, 2));
+    if (rc < 0) {
+        return rec_fail(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 /* pda.get_focus() -> the control with the keyboard focus, or nil (revision 28). */
 static int l_get_focus(lua_State *L)
 {
@@ -3075,6 +3176,10 @@ int luaopen_pda(lua_State *L)
         {"forget_cert", l_forget_cert},
         /* revision 30 */
         {"save_document", l_save_document},
+        {"records", l_records},
+        {"record", l_record},
+        {"put_record", l_put_record},
+        {"delete_record", l_delete_record},
         {"get_focus", l_get_focus}, /* revision 28 */
         {"split", l_split},         /* revision 27 */
         {"side_size", l_side_size},

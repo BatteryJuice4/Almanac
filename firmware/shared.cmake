@@ -98,6 +98,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/amalloc.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c
     ${PDA_FIRMWARE_DIR}/os/pda_summary.c
+    ${PDA_FIRMWARE_DIR}/os/pda_records.c
     ${PDA_FIRMWARE_DIR}/os/pda_table.c
     ${PDA_FIRMWARE_DIR}/os/native_bin.c
     ${PDA_FIRMWARE_DIR}/os/native_rt.c

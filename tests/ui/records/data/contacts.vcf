@@ -1,0 +1,14 @@
+BEGIN:VCARD
+VERSION:3.0
+UID:u-ann
+N:Lee;Ann;;;
+FN:Ann Lee
+TEL;TYPE=WORK:555-0101
+X-PET:Biscuit
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:u-bob
+N:Ross;Bob;;;
+FN:Bob Ross
+END:VCARD

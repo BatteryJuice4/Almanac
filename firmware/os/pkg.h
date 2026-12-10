@@ -42,6 +42,7 @@ typedef struct {
     char categories[PDA_CATS_MAX * (PDA_CAT_NAME_MAX + 1)];
     bool has_settings; /* "settings": a page in Settings > Apps (os/appset.h) */
     bool net;          /* "net": true (revision 29): it may ask to use the network */
+    bool records;      /* "records": true (revision 31): it may ask for the apps' records */
 } pkg_info_t;
 
 typedef struct {

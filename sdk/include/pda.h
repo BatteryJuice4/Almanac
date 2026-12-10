@@ -48,7 +48,8 @@
  * pda_ctl_focus takes any such control, pda_ctl_get_focus); revision 29 (2026-12-09) the
  * network: web requests (pda_http_*), connections (pda_net_*), PDA_EVT_NET, PDA_E_DENIED;
  * revision 30 (2026-12-09) documents saved for other apps (pda_save_document: Reader's
- * books).
+ * books); revision 31 (2026-12-09) the built-in apps' records for sync apps
+ * (pda_records, pda_record_get/put/delete; the manifest's "records").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -88,7 +89,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 30
+#define PDA_API_REVISION 31
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -124,7 +125,8 @@ enum {
     PDA_E_BUSY = -8,  /* revision 7: in use by the system (a module it drives itself) */
     PDA_E_AUTH = -9,  /* revision 21: sealed data was changed, or the key is wrong */
     PDA_E_FORMAT = -10, /* revision 24: a file is not in a format the call reads */
-    PDA_E_DENIED = -11, /* revision 29: the network is not allowed for this app */
+    PDA_E_DENIED = -11, /* revision 29: the network is not allowed for this app (revision
+                           31: nor the records, or a private record while they are hidden) */
 };
 
 /* ---- Screen and colors ----------------------------------------------------------------- */
@@ -1300,6 +1302,58 @@ typedef enum {
  * PDA_E_NOSPC, PDA_E_EXIST (99 taken), PDA_E_IO. */
 int pda_save_document(int kind, const char *title, const char *ext, const void *data, int len,
                       char *saved, int cap);
+
+/* ---- The built-in apps' records (revision 31) ---------------------------------------------
+ * For apps that sync Date Book, Address and To Do with a server or another program: list,
+ * read, write and delete whole records, found by their stable ID (the iCalendar or vCard
+ * UID, the to-do's "id"). Each record is in its file's own format:
+ *   PDA_REC_EVENT    an iCalendar object: BEGIN:VCALENDAR, the VTIMEZONE it uses, the
+ *                    VEVENT and the moved dates of its series (RECURRENCE-ID, same UID)
+ *   PDA_REC_CONTACT  one vCard (2.1, 3.0 or 4.0; new ones are written as 3.0)
+ *   PDA_REC_TODO     one to-do as a JSON object, as in todo.json:
+ *                    {"id": "...", "text": "...", "done": false, "priority": 1,
+ *                     "due": "2026-12-24", "private": true, "changed": "...Z"}
+ * The app's manifest needs "records": true, and the user is asked once ("Let ... read and
+ * change your calendar, contacts and to-dos?"; the answer can be changed in the app's
+ * Info); without it every call returns PDA_E_DENIED. Private records are listed, but
+ * while private records are hidden or masked (Security) their contents can't be read,
+ * changed or deleted (PDA_E_DENIED; PDA_REC_F_LOCKED in the list): a sync app should leave
+ * them alone. Changes are saved at once; the apps see them when they next open. */
+typedef enum {
+    PDA_REC_EVENT = 1,
+    PDA_REC_CONTACT = 2,
+    PDA_REC_TODO = 3,
+} pda_rec_kind_t;
+#define PDA_REC_ID_MAX   64           /* bytes of an ID with its terminator */
+#define PDA_REC_TEXT_MAX (128 * 1024) /* records longer than this have no `sum` */
+enum {
+    PDA_REC_F_PRIVATE = 0x1, /* marked private */
+    PDA_REC_F_LOCKED = 0x2,  /* private while private records are hidden: no access */
+    PDA_REC_F_BIG = 0x4,     /* over PDA_REC_TEXT_MAX: `sum` is 0 */
+};
+typedef struct {
+    char id[PDA_REC_ID_MAX];
+    int64_t changed; /* when it was last changed (UTC seconds): vCard REV, iCalendar
+                        LAST-MODIFIED, the to-do's "changed"; 0 = not known */
+    uint32_t sum;    /* a checksum of its text (as pda_record_get gives it): it changes
+                        when the record changes, wherever it was changed */
+    uint32_t flags;  /* PDA_REC_F_* */
+} pda_rec_info_t;
+/* Every record of a kind, in the file's order: how many there are (only the first `max`
+ * are filled; out may be NULL to count). Or PDA_E_INVAL, PDA_E_DENIED, PDA_E_NOENT (no
+ * card), PDA_E_FORMAT (the file can't be read; the app shows it read-only too). */
+int pda_records(int kind, pda_rec_info_t *out, int max);
+/* The record with this ID: its length (out gets it with a terminator), or PDA_E_NOENT
+ * (none), PDA_E_LIMIT (cap is too small: the length + 1 is needed), PDA_E_DENIED. */
+int pda_record_get(int kind, const char *id, char *out, int cap);
+/* Adds a record, or replaces the one with the same ID (taken from the text; a record
+ * without one gets a new ID). The ID used goes into `id_out` (may be NULL; cap at least
+ * PDA_REC_ID_MAX). 0, or PDA_E_INVAL (not one record of that kind), PDA_E_DENIED,
+ * PDA_E_FORMAT, PDA_E_LIMIT (the list is full), PDA_E_NOENT, PDA_E_NOSPC, PDA_E_IO. */
+int pda_record_put(int kind, const char *text, int len, char *id_out, int cap);
+/* Deletes the record with this ID (an event with its moved dates). 0, or PDA_E_NOENT,
+ * PDA_E_DENIED, PDA_E_FORMAT, PDA_E_IO. */
+int pda_record_delete(int kind, const char *id);
 
 #ifdef __cplusplus
 }

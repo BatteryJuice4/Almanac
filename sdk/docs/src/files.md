@@ -124,6 +124,25 @@ the page it shows:
 Only save when the user asks: the file is theirs from then on, and stays when your app is
 deleted.
 
+## The calendar, contacts and to-dos
+
+An app that syncs with a server or another program can read and change the built-in
+apps' records (revision 31). Add `"records": true` to the manifest; the user is asked
+once whether your app may "read and change your calendar, contacts and to-dos", and can
+change the answer in its Info.
+
+`pda.records("event")` (or `"contact"`, `"todo"`) lists every record: its `id` (the
+iCalendar or vCard UID, the to-do's `"id"`), `changed` (UTC seconds, 0 if not known)
+and `sum`, a checksum that changes whenever the record changes, on the device or on a
+computer: keep the sums from your last sync to see what changed since. `pda.record(kind,
+id)` gives a record as text in its own file's format (an iCalendar object, a vCard, a
+to-do's JSON), `pda.put_record(kind, text)` adds it or replaces the one with the same ID,
+and `pda.delete_record(kind, id)` deletes it. Lines the device doesn't use (attendees,
+photos, `X-` lines) are kept when a record is replaced.
+
+A private record whose `locked` is true can't be read, changed or deleted while private
+records are hidden (Security): skip it rather than treating it as gone.
+
 ## Files in your package
 
 Files you ship in the package (other Lua modules, data tables) are read-only and reached

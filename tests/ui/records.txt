@@ -1,0 +1,64 @@
+# themes: both
+# The built-in apps' records for card apps (pda.h revision 31, os/pda_records.c) from Lua:
+# asked once; events, contacts and to-dos listed, read, replaced (lines the device doesn't
+# use survive), added without an ID, deleted; bad records refused; Date Book, Address and
+# To Do show the changes; a private event is locked while private records are hidden.
+settime 2026-12-09T09:00
+copydir tests/ui/records/data /sd/PDA
+copydir tests/ui/records/rectest.pda /sd/PDA/apps/rectest.pda
+usb connect
+usb eject
+wait 100
+app rectest
+wait 100
+check records_ask_$THEME
+tap 30 220                      # Allow
+wait 200
+check records_$THEME
+filehas /sd/PDA/appdata/rectest/result.txt revision 31 or later\nevents: a1 b2 c3(p)\nsummed: true\na1 keeps ATTENDEE: true\nb2 has its moved date: true\nput a1: a1\na1 now: true, ATTENDEE true\na1's sum changed: true\nnew event id: 36\ndelete b2: true\nb2 again: not found\ndelete b2 again: not found\nnot an event: invalid argument\nevents: 3\ncontacts: u-ann u-bob\nann keeps X-PET: true\nnew contact id: 36\ndelete bob: true\ntwo cards: invalid argument\ncontacts: 2\ntodos: t1 t2\nput t1: t1\nnew todo id: 36\ndelete t2: true\ntodos: 2\nbad kind: false\n
+filehas /sd/PDA/datebook.ics SUMMARY:Dentist moved
+filehas /sd/PDA/datebook.ics X-TEST:kept
+filehas /sd/PDA/contacts.vcf X-PET:Biscuit
+settime 2026-12-10T09:00
+app datebook                    # the 10th: Dentist moved, and Tea with Ana added
+wait 100
+check records_datebook_$THEME
+app address                     # Bob deleted, Cy added
+wait 100
+check records_address_$THEME
+app todo                        # t1 changed, t2 deleted, a new one
+wait 100
+check records_todo_$THEME
+app security
+wait 100
+check records_security_$THEME
+tap 140 39                      # Password (needed before hiding): 1234, twice
+type 1234\n
+type 1234\n
+wait 100
+tap 207 86                      # Private: Hide
+wait 100
+check records_hidden_$THEME
+wait 100
+app rectest                     # again: the private event is locked now
+wait 200
+check records_locked_$THEME
+filehas /sd/PDA/appdata/rectest/locked.txt events: c3(pL) a1 new\n
+filehas /sd/PDA/appdata/rectest/locked.txt get c3: not allowed\ndelete c3: not allowed\nput c3: not allowed\n
+filehas /sd/PDA/datebook.ics SUMMARY:Secret
+key home                        # the launcher: hold Rec Test for Info
+wait 100
+key down
+key down
+wait 50
+down 200 50
+wait 600
+up 200 50
+wait 50
+check records_hold_$THEME
+tap 185 70                      # Info: "Calendar, contacts and to-dos: allowed"
+wait 100
+check records_info_$THEME
+tap 120 220                     # Block Records
+wait 100
+filehas /flash/recperm.txt rectest 0

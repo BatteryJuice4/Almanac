@@ -2755,3 +2755,35 @@ taken: it never replaces a file. No manifest key or question: the app writes onl
 files, where the user will see them. Fetch's Page ▸ Save for Reader shows it;
 `tests/unit/test_doc.c`, `tests/ui/savedoc.txt`. More kinds (memos, say) can come later
 as new values.
+
+## 2026-12-09 — The built-in apps' records for card apps (pda.h revision 31)
+
+CalDAV/CardDAV sync was next, but card apps could only read summaries of Date Book and
+To Do. Asked whether to build sync into the OS (like Mail) or give card apps an API, the
+user chose the API, with the sync app in Rust in `../Almanac-Apps`. Revision 31,
+added-only: `pda_records(kind, out, max)`, `pda_record_get(kind, id, out, cap)`,
+`pda_record_put(kind, text, len, id_out, cap)`, `pda_record_delete(kind, id)`; Lua
+`pda.records`, `pda.record`, `pda.put_record`, `pda.delete_record`. Choices made with it:
+
+- **Whole records in the files' own formats**, found by the stable IDs of 2026-11-22
+  (`os/recid.h`): an event is an iCalendar object (its VTIMEZONE, the VEVENT and the moved
+  dates of its series), a contact one vCard, a to-do its JSON object. These are what
+  CalDAV and CardDAV carry (to-dos become VTODOs in the app), and they go in through the
+  apps' beaming import, so lines the device doesn't use (ATTENDEE, PHOTO, X-...) survive
+  a round trip. Replacing is delete, save, add: a replaced record moves to the end of
+  its file.
+- **A checksum per record** (FNV-1a of its text, `sum`) beside the change time: many
+  events from computers carry no LAST-MODIFIED, and a sync app needs to see changes made
+  anywhere, the way a server's ETag works.
+- **Permission like the network:** the manifest's `"records": true`, then one question
+  ("Let ... read and change your calendar, contacts and to-dos? It could send them
+  elsewhere."), kept in `/flash/recperm.txt`, changed in the launcher's Info (Block /
+  Allow Records), forgotten when the app is deleted.
+- **Private records** are listed (so a sync app does not take a missing one as deleted)
+  but, while private records are hidden or masked, flagged locked and refused
+  (PDA_E_DENIED), like Find. Memos are left out (they are files, not records, and
+  CalDAV/CardDAV do not carry them).
+- Each call loads the app's database above an app-heap mark and releases it (as the
+  summaries do); changes are saved at once and re-arm the Date Book's alarm.
+
+`os/pda_records.c`; `tests/ui/records.txt` (its test app `tests/ui/records/rectest.pda`).

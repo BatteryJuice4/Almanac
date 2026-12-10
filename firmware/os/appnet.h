@@ -34,6 +34,12 @@ const char *appnet_answer_headers(int id);
 /* The app stopped: closes everything and saves its cookies. */
 void appnet_app_stopped(void);
 
+/* A small "key value" file, a line each (the answers below, trusted certificates, and
+ * os/pda_records.c's): the value of `key` into out, or false. */
+bool appnet_kv_get(const char *path, const char *key, char *out, int cap);
+/* Sets (value != NULL) or removes `key`; the newest line last, at most `max` lines. */
+void appnet_kv_put(const char *path, const char *key, const char *value, int max);
+
 /* The user's answer for app `id`: 1 allowed, 0 refused, -1 never asked. */
 int appnet_perm(const char *id);
 /* Keeps an answer (1 or 0), or forgets it (-1: asked again next time). */

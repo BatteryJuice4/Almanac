@@ -139,7 +139,7 @@ bool appnet_live(uint16_t id)
 #define KV_LINE 160
 
 /* The value for key into out, or false. */
-static bool kv_get(const char *path, const char *key, char *out, int cap)
+bool appnet_kv_get(const char *path, const char *key, char *out, int cap)
 {
     fs_reader_t rd;
     if (fs_reader_open(&rd, path) < 0) {
@@ -159,7 +159,7 @@ static bool kv_get(const char *path, const char *key, char *out, int cap)
 }
 
 /* Sets (value != NULL) or removes key; the newest line last, at most `max` lines. */
-static void kv_put(const char *path, const char *key, const char *value, int max)
+void appnet_kv_put(const char *path, const char *key, const char *value, int max)
 {
     fs_reader_t rd;
     char line[KV_LINE];
@@ -201,12 +201,12 @@ static void kv_put(const char *path, const char *key, const char *value, int max
 int appnet_perm(const char *id)
 {
     char v[4];
-    return kv_get(APPNET_PERM_FILE, id, v, sizeof(v)) ? v[0] == '1' : -1;
+    return appnet_kv_get(APPNET_PERM_FILE, id, v, sizeof(v)) ? v[0] == '1' : -1;
 }
 
 void appnet_set_perm(const char *id, int allowed)
 {
-    kv_put(APPNET_PERM_FILE, id, allowed < 0 ? NULL : allowed ? "1" : "0", 1000);
+    appnet_kv_put(APPNET_PERM_FILE, id, allowed < 0 ? NULL : allowed ? "1" : "0", 1000);
 }
 
 static void tofu_key(const char *host, uint16_t port, char *out, int cap)
@@ -224,7 +224,7 @@ int appnet_tofu_check(const char *host, uint16_t port, const uint8_t hash[32], b
     for (int i = 0; i < 32; i++) {
         snprintf(hex + 2 * i, 3, "%02x", hash[i]);
     }
-    bool have = kv_get(APPNET_TOFU_FILE, key, kept, sizeof(kept));
+    bool have = appnet_kv_get(APPNET_TOFU_FILE, key, kept, sizeof(kept));
     if (have && !strcmp(kept, hex)) {
         return 0;
     }
@@ -232,7 +232,7 @@ int appnet_tofu_check(const char *host, uint16_t port, const uint8_t hash[32], b
         LOG_W(TAG, "%s: its certificate changed", key);
         return PDA_NET_E_CERT_CHANGED;
     }
-    kv_put(APPNET_TOFU_FILE, key, hex, APPNET_TOFU_MAX);
+    appnet_kv_put(APPNET_TOFU_FILE, key, hex, APPNET_TOFU_MAX);
     LOG_I(TAG, "%s: certificate %s (%s)", key, have ? "replaced" : "kept",
           trusted ? "from a trusted authority" : "trusted on first use");
     return 0;
@@ -242,10 +242,10 @@ int appnet_tofu_forget(const char *host, uint16_t port)
 {
     char key[HTTP_HOST_MAX + 8], kept[80];
     tofu_key(host, port, key, sizeof(key));
-    if (!kv_get(APPNET_TOFU_FILE, key, kept, sizeof(kept))) {
+    if (!appnet_kv_get(APPNET_TOFU_FILE, key, kept, sizeof(kept))) {
         return PDA_E_NOENT;
     }
-    kv_put(APPNET_TOFU_FILE, key, NULL, APPNET_TOFU_MAX);
+    appnet_kv_put(APPNET_TOFU_FILE, key, NULL, APPNET_TOFU_MAX);
     return 0;
 }
 

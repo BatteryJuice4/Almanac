@@ -276,6 +276,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             out->has_settings = appset_parse(&j, NULL, 0) > 0;
         } else if (!strcmp(key, "net")) {
             json_get_bool(&j, &out->net);
+        } else if (!strcmp(key, "records")) {
+            json_get_bool(&j, &out->records);
         } else if (!strcmp(key, "native")) {
             json_get_str(&j, out->native, sizeof(out->native));
             if (!native_name_ok(out->native)) {

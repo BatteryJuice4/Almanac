@@ -690,3 +690,23 @@ int pda_save_document(int kind, const char *title, const char *ext, const void *
 {
     return pda__api->save_document(kind, title, ext, data, len, saved, cap);
 }
+
+int pda_records(int kind, pda_rec_info_t *out, int max)
+{
+    return pda__api->records(kind, out, max);
+}
+
+int pda_record_get(int kind, const char *id, char *out, int cap)
+{
+    return pda__api->record_get(kind, id, out, cap);
+}
+
+int pda_record_put(int kind, const char *text, int len, char *id_out, int cap)
+{
+    return pda__api->record_put(kind, text, len, id_out, cap);
+}
+
+int pda_record_delete(int kind, const char *id)
+{
+    return pda__api->record_delete(kind, id);
+}

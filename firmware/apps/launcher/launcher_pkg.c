@@ -12,6 +12,7 @@
 #include "hal.h"
 #include "os/os.h"
 #include "os/appnet.h"
+#include "os/pda_records.h"
 #include "os/appset.h"
 #include "os/beam.h"
 #include "os/beam_app.h"
@@ -129,6 +130,9 @@ static bool delete_pkg(const pkg_info_t *p)
         if (appnet_perm(chosen.id) >= 0) {
             appnet_set_perm(chosen.id, -1); /* a new copy asks again */
         }
+        if (pda_records_perm(chosen.id) >= 0) {
+            pda_records_set_perm(chosen.id, -1);
+        }
         launcher_db_forget(chosen.id); /* its category and date */
         if (launcher_db_dirty() && launcher_db_writable()) {
             launcher_db_save();
@@ -149,22 +153,40 @@ static void show_info(const os_app_t *app)
     int cat = launcher_db_app_cat(app->name);
     const char *cname = cat == LDB_UNFILED ? "Unfiled" : launcher_db_cat_name(cat);
     char msg[400];
-    if (p && p->info.net) { /* revision 29: the user's answer, and a way to change it */
+    if (p && (p->info.net || p->info.records)) {
+        /* revisions 29 and 31: the user's answers, and a way to change them */
         unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
-        int perm = appnet_perm(p->info.id);
+        int net = appnet_perm(p->info.id), rec = pda_records_perm(p->info.id);
+        static const char *const words[] = {"it will ask first", "not allowed", "allowed"};
+        char perms[120] = "";
+        if (p->info.net) {
+            snprintf(perms, sizeof(perms), " Network: %s.", words[net + 1]);
+        }
+        if (p->info.records) {
+            size_t l = strlen(perms);
+            snprintf(perms + l, sizeof(perms) - l, " Calendar, contacts and to-dos: %s.",
+                     words[rec + 1]);
+        }
         snprintf(msg, sizeof(msg),
                  "Version %s%s%s. A %s app on the memory card, %u KB with its files. Category: "
-                 "%s. Network: %s.",
+                 "%s.%s",
                  p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb,
-                 cname ? cname : "Unfiled",
-                 perm > 0    ? "allowed"
-                 : perm == 0 ? "not allowed"
-                             : "it will ask first");
-        int b = ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg,
-                         perm > 0 ? "OK|Block Network" : "OK|Allow Network");
-        if (b == 1) {
-            appnet_set_perm(p->info.id, perm > 0 ? 0 : 1);
+                 cname ? cname : "Unfiled", perms);
+        char buttons[48];
+        if (p->info.net && p->info.records) {
+            snprintf(buttons, sizeof(buttons), "OK|%s Network|%s Records",
+                     net > 0 ? "Block" : "Allow", rec > 0 ? "Block" : "Allow");
+        } else if (p->info.net) {
+            snprintf(buttons, sizeof(buttons), "OK|%s Network", net > 0 ? "Block" : "Allow");
+        } else {
+            snprintf(buttons, sizeof(buttons), "OK|%s Records", rec > 0 ? "Block" : "Allow");
+        }
+        int b = ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, buttons);
+        if (b == 1 && p->info.net) {
+            appnet_set_perm(p->info.id, net > 0 ? 0 : 1);
+        } else if (b >= 1) {
+            pda_records_set_perm(p->info.id, rec > 0 ? 0 : 1);
         }
         return;
     }
