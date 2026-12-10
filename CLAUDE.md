@@ -733,7 +733,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Backspace to undo, learning, help for close handwriting calls; Settings ▸ Words
    (`apps/words`; setting `words`), `pda.h` revision 34 `pda_ctl_set_words` (Lua
    `words = false`); `tests/unit/test_words.c`, `tests/ui/words.txt`. Untested on
-   hardware. Next: the Bible card app.
+   hardware. **The Bible card app started 2026-12-10** in `../Almanac-Apps` (Rust,
+   `crates/bible`; `docs/bible.md` there): the `.bible` format and its search index,
+   `tools/mkbible` and `tools/getbibles.sh` (KJV, WEB, BSB from eBible.org's USFM),
+   reading, Go To, translations at the same place, Search, Copy and Compare. Still to
+   come: bookmarks, highlights, notes, importing on the device (needs appending to a file:
+   a `pda.h` revision, to ask), side by side, cross-references, reading plans; red
+   letters and poetry indents need text-view additions (to ask). Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
