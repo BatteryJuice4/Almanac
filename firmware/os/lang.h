@@ -28,7 +28,7 @@ typedef struct {
     const char *english; /* "German (Switzerland)" */
 } lang_info_t;
 
-/* The languages Settings offers: those the fonts can write (Latin letters, for now). */
+/* The languages Settings offers: those the fonts can write (Latin, Greek, Cyrillic). */
 extern const lang_info_t lang_known[];
 extern const int lang_known_count;
 /* A known language by tag (any letter case), or NULL. */

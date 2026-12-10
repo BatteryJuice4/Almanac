@@ -105,6 +105,17 @@ static void test_pick(void)
 
 static void test_plural(void)
 {
+    CHECK_STR(lang_plural("ru", 1), "one"); /* Russian: 1 21 101, 2-4, the rest */
+    CHECK_STR(lang_plural("ru", 21), "one");
+    CHECK_STR(lang_plural("ru", 11), "many");
+    CHECK_STR(lang_plural("uk", 3), "few");
+    CHECK_STR(lang_plural("uk", 13), "many");
+    CHECK_STR(lang_plural("be", 25), "many");
+    CHECK_STR(lang_plural("mk", 21), "one");
+    CHECK_STR(lang_plural("mk", 11), "other");
+    CHECK_STR(lang_plural("el", 1), "one");
+    CHECK_STR(lang_plural("bg", 2), "other");
+    CHECK(lang_info("RU") && !strcmp(lang_info("ru")->english, "Russian"));
     CHECK_STR(lang_plural("en", 1), "one");
     CHECK_STR(lang_plural("en", 0), "other");
     CHECK_STR(lang_plural("en-GB", 2), "other");

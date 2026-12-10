@@ -62,6 +62,14 @@ const lang_info_t lang_known[] = {
     {"sv", "Svenska", "Swedish"},
     {"tl", "Tagalog", "Tagalog"},
     {"tr", "Türkçe", "Turkish"},
+    /* Greek and Cyrillic (stage 2) */
+    {"el", "Ελληνικά", "Greek"},
+    {"be", "Беларуская", "Belarusian"},
+    {"bg", "Български", "Bulgarian"},
+    {"mk", "Македонски", "Macedonian"},
+    {"ru", "Русский", "Russian"},
+    {"sr", "Српски", "Serbian"},
+    {"uk", "Українська", "Ukrainian"},
 };
 const int lang_known_count = (int)(sizeof(lang_known) / sizeof(lang_known[0]));
 
@@ -286,6 +294,16 @@ const char *lang_plural(const char *tag, long n)
         if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14))
             return "few";
         return "many";
+    }
+    if (IS("ru") || IS("uk") || IS("be")) {
+        if (m10 == 1 && m100 != 11)
+            return "one";
+        if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14))
+            return "few";
+        return "many";
+    }
+    if (IS("mk")) {
+        return m10 == 1 && m100 != 11 ? "one" : "other";
     }
     if (IS("cs") || IS("sk")) {
         return a == 1 ? "one" : a >= 2 && a <= 4 ? "few" : "other";

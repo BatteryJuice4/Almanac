@@ -141,7 +141,33 @@ MARKS = {0x300: "grave", 0x301: "acute", 0x302: "circumflex", 0x303: "tilde", 0x
          0x306: "breve", 0x307: "dot", 0x308: "diaeresis", 0x30A: "ring", 0x30B: "dblacute",
          0x30C: "caron", 0x327: "cedilla", 0x328: "ogonek", 0x326: "commabelow"}
 BELOW = {"cedilla", "ogonek", "commabelow"}
-COMPOSE = list(range(0xC0, 0x180)) + [0x218, 0x219, 0x21A, 0x21B]
+COMPOSE = (list(range(0xC0, 0x180)) + [0x218, 0x219, 0x21A, 0x21B]
+           # Greek with tonos or dialytika; Cyrillic Ѐ Ё Ѓ Ї Ќ Ѝ Ў Й and their small letters
+           + [0x386, 0x388, 0x389, 0x38A, 0x38C, 0x38E, 0x38F, 0x3AA, 0x3AB, 0x3AC, 0x3AD,
+              0x3AE, 0x3AF, 0x3CA, 0x3CB, 0x3CC, 0x3CD, 0x3CE]
+           + [0x400, 0x401, 0x403, 0x407, 0x40C, 0x40D, 0x40E, 0x419, 0x439, 0x450, 0x451,
+              0x453, 0x457, 0x45C, 0x45D, 0x45E])
+
+# Greek and Cyrillic letters that look like another letter the font draws, used when the
+# font doesn't draw them itself (Greek Alpha = A, Cyrillic Ge = Greek Gamma...).
+ALIASES = {
+    0x391: "A", 0x392: "B", 0x395: "E", 0x396: "Z", 0x397: "H", 0x399: "I", 0x39A: "K",
+    0x39C: "M", 0x39D: "N", 0x39F: "O", 0x3A1: "P", 0x3A4: "T", 0x3A5: "Y", 0x3A7: "X",
+    0x3BA: 0x138, 0x3BC: 0xB5, 0x3BD: "v", 0x3BF: "o", 0x37E: ";", 0x387: 0xB7,
+    0x405: "S", 0x406: "I", 0x408: "J", 0x410: "A", 0x412: "B", 0x413: 0x393, 0x415: "E",
+    0x41A: "K", 0x41C: "M", 0x41D: "H", 0x41E: "O", 0x41F: 0x3A0, 0x420: "P", 0x421: "C",
+    0x422: "T", 0x424: 0x3A6, 0x425: "X", 0x4C0: "I",
+    0x430: "a", 0x435: "e", 0x43E: "o", 0x440: "p", 0x441: "c", 0x443: "y", 0x445: "x",
+    0x455: "s", 0x456: "i", 0x458: "j",
+}
+
+
+def aliases(font):
+    """Adds the look-alike letters (ALIASES) a font doesn't draw."""
+    for cp, like in ALIASES.items():
+        src = ord(like) if isinstance(like, str) else like
+        if cp not in font.glyphs and src in font.glyphs:
+            font.glyphs[cp] = font.glyphs[src]
 
 
 def blank(font, w):
@@ -249,9 +275,15 @@ def compose(font):
         if len(d) != 2 or d[0].startswith("<"):
             continue
         base, mk = chr(int(d[0], 16)), int(d[1], 16)
-        if mk not in MARKS:
+        if mk not in MARKS or ord(base) not in g:
             continue
         name = MARKS[mk]
+        if name == "acute" and 0x386 <= cp <= 0x38F and not font.mono:
+            # Greek capitals take the tonos before the letter, at its top, as printed.
+            m = font.marks.get("acute:cap", font.marks["acute"])
+            cols = [i for i in range(len(m[0])) if any(r[i] == "#" for r in m)]
+            add(cp, join(font, [r[cols[0]:cols[-1] + 1] for r in m], g[ord(base)], gap=0))
+            continue
         if name == "caron" and base in "dltL" and not font.mono:  # an apostrophe after it
             add(cp, join(font, g[ord(base)], g[ord("'")]))
             continue
@@ -259,7 +291,8 @@ def compose(font):
             name = "commabelow"
         if name == "cedilla" and base == "g":
             name = "acute"
-        rows = dotless(font, base) if base in "ij" and name not in BELOW else g[ord(base)]
+        dl = {"i": "i", "j": "j", "\u0456": "i", "\u0458": "j"}.get(base)  # і ј too
+        rows = dotless(font, dl) if dl and name not in BELOW else g[ord(base)]
         m, touch = mark_for(name, rows)
         add(cp, place(font, rows, m, name, touch))
     if not font.mono:
@@ -428,14 +461,14 @@ EXTRA_BASES = {
 def bases():
     """(code point, base) for the Latin letters with accents, and EXTRA_BASES."""
     out = {}
-    for cp in list(range(0xA0, 0x250)) + list(range(0x1E00, 0x1F00)):
+    for cp in list(range(0xA0, 0x250)) + list(range(0x370, 0x530)) + list(range(0x1E00, 0x1F00)):
         b = cp
         while True:
             d = unicodedata.decomposition(chr(b)).split()
             if not d or d[0].startswith("<"):
                 break
             b = int(d[0], 16)
-        if b != cp and b < 0x250:
+        if b != cp and (b < 0x250 or 0x370 <= b < 0x530):
             out[cp] = b
         d = unicodedata.decomposition(chr(cp)).split()  # ¹ -> 1, ª -> a, ſ -> s
         if cp not in out and len(d) == 2 and d[0] in ("<super>", "<compat>") and int(d[1], 16) < 0x80:
@@ -563,6 +596,7 @@ def main():
     for f in (std, small, term):
         if f.sup == "term":
             add_sup(f, term)
+        aliases(f)
         if f.marks:
             compose(f)
     text = emit([std, embolden(std, "bold"), small, scale2x(small, "large"), term])

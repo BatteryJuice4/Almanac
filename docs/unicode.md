@@ -74,6 +74,21 @@ the five fonts grow from ~25 KB to roughly 90 KB.
 The Terminal's font (3 pixels wide) gets the same set as far as 3 pixels allow; the
 emulator (`os/vt.c`) already decodes UTF-8, and its cells keep the code point.
 
+### Stage 2 coverage
+
+- **Greek** (U+0386-U+03CE): the 24 letters in both cases, final ς, the letters with
+  tonos (Ά Έ Ή Ί Ό Ύ Ώ, ά έ ή ί ό ύ ώ: on capitals the tonos stands before the letter, as
+  printed) and dialytika (Ϊ Ϋ ϊ ϋ), the Greek question mark and ano teleia. ΐ ΰ show as ι υ.
+- **Cyrillic** (U+0400-U+045F, U+0490/U+0491): Russian, Ukrainian (Є І Ї Ґ), Belarusian
+  (Ў), Bulgarian, Serbian (Ђ Ћ Љ Њ Џ Ј) and Macedonian (Ѓ Ќ Ѕ), and Ѐ Ѝ.
+- Letters shaped like ones the font already draws are the same glyph (`ALIASES` in
+  `tools/fontconv.py`: Α = A, О = O, р = p, κ = ĸ, μ = µ, Г = Γ, П = Π, Ф = Φ...); the
+  accented ones are built with the fonts' marks; about 60 letters a font are drawn. The
+  term font's 3 pixels make Ж Ш Щ Ы Ю only hints of their shape and Љ Њ look like Л Н.
+- Flash: the five fonts grow by about 22 KB. Settings ▸ Language offers Greek,
+  Belarusian, Bulgarian, Macedonian, Russian, Serbian (Cyrillic) and Ukrainian, with
+  their plural rules. Typing them (keyboard pages, strokes) is not part of stage 2.
+
 ## Typing
 
 - **On-screen keyboard:** an "àé" key on the letters and numbers pages opens a page of
@@ -240,7 +255,9 @@ for each built-in app), which is the "OS ready" half of the plan.
    folding removed. **Done in the simulator 2026-12-10** (`ui/textcmp.c`,
    `tests/unit/test_textcmp.c`, `tests/ui/{searching,termtext}.txt`; the Apps repo's
    `webtext` crate).
-6. **Stage 2:** Greek and Cyrillic glyphs.
+6. **Stage 2:** Greek and Cyrillic glyphs. **Done in the simulator 2026-12-10**
+   (`assets/fonts/*.font`, `tools/fontconv.py`'s aliases and composing, `os/lang.c`;
+   `tests/ui/alphabets.txt`).
 7. **Later:** the OS's own text in string tables and its first translations (each checked
    by a native speaker); dates and numbers by region; right-to-left layout; a font for
    Chinese, Japanese and Korean read from the card.

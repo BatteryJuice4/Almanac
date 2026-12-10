@@ -1,0 +1,92 @@
+# themes: both
+# Greek and Cyrillic (docs/unicode.md stage 2): a memo in both alphabets, Address sorting
+# Cyrillic and Greek names after the Latin ones (Ё with Е), and the languages Settings
+# offers for them.
+settime 2026-12-10T09:00
+putfile /sd/PDA/memos/0001.md Αλφάβητα\nΗ γρήγορη καφέ αλεπού πηδά πάνω από τον σκύλο.\nΣυνάντηση: Πέμπτη, 10:00. Ψάξε ζωή!\n\nСъешь же ещё этих мягких французских булок, да выпей чаю.\nГей, хлопці, ґанок і їжак!\nЉубав, Њујорк, Ђурђевдан, Џеп.\n
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Ёлкин;Пётр;;;\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Ершова;Анна;;;\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Шевченко;Тарас;;;\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Αλεξίου;Μαρία;;;\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Brown;Ann;;;\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Жуков;Илья;;;\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Ωραίος;Νίκος;;;\nEND:VCARD\n
+key app4                        # Memo Pad
+wait 50
+tap 60 28                       # the memo
+wait 50
+check alphabets_memo_$THEME
+key app2                        # Address: Brown, Αλεξίου, Ωραίος, Ёлкин... (Greek, then Cyrillic)
+wait 50
+check alphabets_address_$THEME
+app settings
+wait 50
+tap 188 230                     # Language...
+wait 50
+tap 208 54                      # Add...
+wait 50
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+check alphabets_languages_$THEME

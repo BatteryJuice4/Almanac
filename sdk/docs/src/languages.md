@@ -10,7 +10,8 @@ picks the first of the user's that your app has when it starts.
 
 Every string the system gives you or takes from you is UTF-8: labels, fields, files,
 `pda.tr`. The fonts draw the accented Latin letters of Western and Central European
-languages (Greek and Cyrillic come next). A letter the fonts don't have yet shows without
+languages, Greek (with tonos and dialytika) and Cyrillic (Russian, Ukrainian,
+Belarusian, Bulgarian, Serbian and Macedonian letters). A letter the fonts don't have yet shows without
 its accents, or as a box.
 
 ## Listing your languages
