@@ -1,0 +1,13 @@
+# themes: both
+# Text beyond ASCII (docs/unicode.md): accented letters built by tools/fontconv.py, letters
+# drawn by hand, symbols, and the fallbacks (a letter the fonts lack shows without its
+# accents, anything else as a box). Memos put on the card: the list, and one memo.
+putfile /sd/PDA/memos/0001.md Größe, Übung, Ça déjà vu\nŁódź, Škoda, Ærø, Señor\n«œuvre» 25 € – „Grüße“ … ©®™\nİstanbul Ağrı Øresund Ţară\nÀÁÂÃÄÅ ÈÉÊË ÌÍÎÏ ÒÓÔÕÖ\nàáâãäå èéêë ìíîï òóôõö\nŐő Űű Ŵŵ Ŷŷ ĳ ŀ ŉ ď ľ ť\n½ ¼ ¾ ¹²³ ° ± × ÷ µ ¶ §\n← ↑ → ↓ ✓ • † ‡ ‰ ¡¿\nTiếng Việt: Hà Nội\n中文 ★
+putfile /sd/PDA/memos/0002.md Café crème\nAu revoir
+putfile /sd/PDA/memos/0003.md Smørrebrød
+key app4                        # Memo Pad
+wait 50
+check unicode_list_$THEME
+tap 60 32                       # the first memo
+wait 50
+check unicode_memo_$THEME
