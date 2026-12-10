@@ -623,7 +623,19 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `dav.test` (`sim/dav_fake.c`, script `dav ...`). **DAV Sync done 2026-12-09** in
    `../Almanac-Apps` (Rust, `crates/dav`): Date Book, To Do and Address with a CalDAV and
    CardDAV server, both copies kept on a conflict. Untested on hardware.
-   Next: the other card apps of item 10 (Offline Maps next), then the built-in items.
+   **Revision 32 done in the simulator 2026-12-09** (user's choice: shared folders): card
+   apps list, size and read in parts the card's maps (`PDA/maps/`) and GPS tracks
+   (`PDA/tracks/`, manifest `"tracks": true` plus asking once, `/flash/trackperm.txt`)
+   and their own files (`pda_doc_list/size/read`, `pda_file_read_at`; `os/pda_docread.c`;
+   Lua `pda.documents` ...; `tests/ui/docread.txt`); the launcher's Info lists three or
+   more permissions behind Change.... The Rust SDK (`fs::documents`, `read_document`,
+   `read_at`) and Studio (App Details' Tracks box) have it too. **Maps done 2026-12-10**
+   in `../Almanac-Apps` (Rust, `crates/omap`; user's choices: vector maps made on a PC by
+   its `tools/mkmap.py` from OpenStreetMap `.osm`/`.osm.pbf`, drawn by the device; GPS
+   position, tracks, places and search, measuring). Writing it found that a dialog's
+   typing reached the app as news of its own control 1 and could crash the OS (fixed,
+   `tests/ui/promptid.txt`). Untested on hardware.
+   Next: the other card apps of item 10 (Dictionary next), then the built-in items.
 10. **After item 9 (user, 2026-12-08; `docs/decisions.md`), in this order:**
    - **UI elements** (each set an added-only `pda.h` revision): styled text view (links),
      find bar, zoomable image view, QR code display (our own encoder), symbol picker;
@@ -636,8 +648,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    - **Card apps** (`../Almanac-Apps`): ~~**Browser**~~ (done 2026-12-09) in Rust (text HTML: headings, lists,
      links, tables as text, no CSS or JavaScript; bookmarks, history, find, save to
      Reader; later forms and images on request; **Gemini** `gemini://` too; our own
-     parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), ~~CalDAV/CardDAV sync~~ (DAV Sync, done 2026-12-09, Rust), Offline Maps (OSM tiles on the card,
-     GPS), Dictionary (WordNet), Habits, Sheets (CSV), Recipes, games: chess, a
+     parser), ~~Feeds (RSS/Atom)~~ (done 2026-12-09, Rust), ~~CalDAV/CardDAV sync~~ (DAV Sync, done 2026-12-09, Rust), ~~Offline Maps~~ (Maps, done 2026-12-10, Rust:
+     OSM data on the card, GPS), Dictionary (WordNet), Habits, Sheets (CSV), Recipes, games: chess, a
      mine-finding puzzle, mancala.
    - **Built in:** **Clock gains timers** (several named countdowns, a stopwatch, a
      work/break focus timer; not a separate app); Calculator gains scientific, RPN and
