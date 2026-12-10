@@ -1,0 +1,14 @@
+# A prompt's typing doesn't reach the app as news of its own controls: tests/ui/promptid/
+# asker.pda's label 1, button 2 and field 3 share the prompt dialog's ids, and the text is
+# typed at once, so the dialog closes with its "field changed" news still queued.
+copydir tests/ui/promptid/asker.pda /sd/PDA/apps/asker.pda
+usb connect
+usb eject
+wait 100
+app asker
+wait 100
+tap 40 66                       # Ask
+wait 100
+type Sam\n
+wait 300
+filehas /sd/PDA/appdata/asker/events.txt control 2 true\nasked Sam\ncount 2\n

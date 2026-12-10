@@ -2239,10 +2239,15 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         return true;
     }
     case EVT_FLD_CHANGED: {
+        /* Only the app's own fields: a dialog's field (pda_prompt) can leave a change
+           queued whose id is one of the app's other controls. */
         int i = find(e->ctl.id);
+        if (i < 0 || s_w[i].kind != UI_FIELD || !s_w[i].data) {
+            return false;
+        }
         out->type = PDA_EVT_CONTROL;
         out->id = e->ctl.id;
-        out->value = i >= 0 ? (int16_t)((ui_field_t *)s_w[i].data)->len : 0;
+        out->value = (int16_t)((ui_field_t *)s_w[i].data)->len;
         return true;
     }
     case EVT_MENU:
