@@ -736,8 +736,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    hardware. **The Bible card app started 2026-12-10** in `../Almanac-Apps` (Rust,
    `crates/bible`; `docs/bible.md` there): the `.bible` format and its search index,
    `tools/mkbible` and `tools/getbibles.sh` (KJV, WEB, BSB from eBible.org's USFM),
-   reading, Go To, translations at the same place, Search, Copy and Compare. Still to
-   come: bookmarks, highlights, notes, importing on the device, side by side,
+   reading, Go To, translations at the same place, Search, Copy and Compare; then
+   (2026-12-10) bookmarks, highlights and notes, revision 35's markup (raised verse
+   numbers, poetry, red letters), and importing USFM files or zips on the device a step at
+   a time (`crates/bible/src/convert.rs`, revision 36's calls; the PC's `mkbible` runs the
+   same code). Still to come: OSIS/Zefania/USX/VPL imports, side by side,
    cross-references, reading plans. Untested on hardware. **Revisions 35 and 36 done in
    the simulator 2026-12-10** (user approved, for the Bible): text-view markup (`: `
    indents with hanging lines, `\` line breaks, spans `{r|}` red, `{s|}` small raised,
