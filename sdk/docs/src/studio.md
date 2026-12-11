@@ -198,6 +198,33 @@ Under the pictures it lists what won't look right:
 The last two matter only to apps that use the whole of a bigger screen (`"screen": "any"`
 in the manifest); other apps keep to 240 × 240 everywhere.
 
+## Memory and speed
+
+The **Memory and Speed** tab shows what your app would cost on the device while you use it
+on the simulated one. You don't need to slow the simulator down for this.
+
+- **The graph** is your app's memory since it started: Lua memory for a Lua app, the app
+  heap for a C or Rust one. Point at it to read a value. The dashed line is what boards
+  with 8 MB have. Memory that rises each time you open a screen and never comes back down
+  is being kept somewhere. Some rise and fall is normal, because Lua clears up unused
+  values only now and then.
+- **The list** has a row for each thing the app did: starting, a tap, a drag, a timer. The
+  bar shows how long it takes on the device, split into the processor (your code and the
+  drawing), the display (sending the picture to the screen, about 41 ms each time) and
+  storage (reading and writing files). Click a heading to sort by it.
+
+A warning marks anything over a quarter of a second, which people notice. In a Lua app an
+error marks anything over 5 seconds, because the device stops an app that is busy that
+long.
+
+To make a slow row faster, look at its longest part. If it's the display, change several
+controls in one go rather than in several timers. If it's storage, read files once and
+keep what you need. If it's the processor, do less per tap, or spread the work over a
+timer.
+
+The processor times are estimates, and the same tap can differ by half from one time to
+the next. Use them to compare, and check on a real device when it matters.
+
 ## Debugging
 
 Click in a Lua file's line numbers (or press **F9**) to set a breakpoint, then run. When
