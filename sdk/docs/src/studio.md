@@ -155,6 +155,31 @@ to a form: change those in the form designer.
 For C apps these need clang-format and clangd, for Rust apps rustfmt and rust-analyzer.
 **Help ▸ Build Tools** shows which you have and how to install the rest.
 
+## Keeping versions with Git
+
+Git keeps every version of your app that you *commit*, so you can look back, undo, and
+work with others. The **Git** tab beside Files does the everyday parts. It uses the `git`
+program on your computer, which you install yourself.
+
+- **Start a Repository** begins one in the project's folder.
+- **Changes** lists the files that differ from the last commit: **M** changed, **A** new,
+  **D** deleted. Click one to see its lines. Tick what belongs together, write what you
+  did, and press **Commit**. Right-click a file to discard its change; the version you
+  discard goes to the trash.
+- **Push** sends your commits to a server, and **Pull** gets other people's. The first
+  push asks for the address of an empty repository. Nothing leaves your computer until you
+  press Push.
+- **History** lists the commits. Those in bold aren't pushed yet.
+
+While you type, a green bar beside the line numbers marks new lines, a blue one changed
+lines, and a red triangle shows where lines were deleted.
+
+If you and someone else changed the same lines, the pull stops and marks those files with
+**!**. In each, keep the lines you want, remove the `<<<<<<<`, `=======` and `>>>>>>>`
+ones, and commit. **Cancel the Merge** goes back to how it was before the pull.
+
+For branches and everything else, use `git` in the Terminal tab.
+
 ## On every screen
 
 Almanacs can have different screens ([Design guidelines](design.md)). **Device ▸ On Every
