@@ -42,7 +42,7 @@ tools again when you start Studio.
 When the AI wants to change a file, Studio opens the **AI Changes** page with the old
 lines in red and the new ones in green. Nothing is changed yet.
 
-- **Accept** makes the change. If the file is open, **Edit ▸ Undo** undoes it like your
+- **Accept** makes the change. If the file is open, **Ctrl+Z** undoes it like your
   own typing.
 - **Decline** leaves the file alone. Write a few words first and the AI is told why.
 - **Accept All** takes every change on the list.
