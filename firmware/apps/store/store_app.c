@@ -475,6 +475,19 @@ static void append_escaped(char **o, char *end, const char *t)
     **o = '\0';
 }
 
+/* An app's description is Markdown (the website shows it too); only the text view's
+ * spans are taken as text, so a description can't look like the Store's own warnings. */
+static void append_markdown(char **o, char *end, const char *t)
+{
+    for (; *t && *o < end - 2; t++) {
+        if (*t == '{' || *t == '}') {
+            *(*o)++ = '\\';
+        }
+        *(*o)++ = *t;
+    }
+    **o = '\0';
+}
+
 static void size_text(uint32_t b, char *out, int cap)
 {
     if (b < 1024) {
@@ -520,13 +533,12 @@ static void show_app(int i, const char *description)
     char line[160], size[24];
     S->view[0] = '\0';
     if (a->summary[0]) {
-        o += 0;
         append(&o, end, "**");
         append_escaped(&o, end, a->summary);
         append(&o, end, "**\n\n");
     }
     if (description && description[0]) {
-        append_escaped(&o, end, description);
+        append_markdown(&o, end, description);
         append(&o, end, "\n\n");
     }
     size_text(a->size, size, sizeof(size));

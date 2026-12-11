@@ -763,7 +763,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Store** app (`apps/store`, `os/store.c`: sources added after showing their key's
    fingerprint, signed lists cached in `PDA/.cache/store/`, pages, install, updates from
    the app's own source, remove; `tests/ui/store.txt`, `tests/unit/test_appstore.c`).
-   Next: step 4, the server and website in `../Almanac-Store`.
+   **Step 4 done on this PC 2026-12-10:** `almanac-server` in `../Almanac-Store/server`
+   (axum + SQLite: accounts, API tokens, publishing with the device's package checks, the
+   signed source served at the site's root, the website; the simulator's Store installs
+   from it; script command `realwait`). Next: step 5, Studio's Publish and Desktop's store
+   window; the real store's address, hosting and key are still to choose.
    Untested on hardware. **Revisions 35 and 36 done in
    the simulator 2026-12-10** (user approved, for the Bible): text-view markup (`: `
    indents with hanging lines, `\` line breaks, spans `{r|}` red, `{s|}` small raised,

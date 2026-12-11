@@ -145,7 +145,7 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   `tests/unit/test_ed25519.c` against vectors from Python's cryptography/OpenSSL,
   `tools/mked25519vec.py`), the catalog reader `os/store_idx.c` (`tests/unit/test_store_idx.c`;
   the catalog gained an optional `"revision"`), and the new repository
-  `../Almanac-Store` (local; not on GitHub yet): `almanac-store keygen | build | verify`
+  `../Almanac-Store` (on GitHub, public, since 2026-12-10): `almanac-store keygen | build | verify`
   (`store-core`: the device's package rules, the index, ed25519-dalek signatures). The
   device's checker accepts the tool's signatures. Summaries and descriptions come from an
   `<id>.md` beside each package (no manifest change). Key fingerprints: SHA-256's first 16
@@ -169,6 +169,29 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   `tests/ui/store.txt` (a test source made by `tools/mkstoretest.sh` with a test key,
   served by the new script command `web serve-dir`). Not yet: icons in the list, search,
   checking for updates in the background, a QR code for adding a source.
+- **Step 4, the server and website (2026-12-10, on this PC):** `almanac-server` in
+  `../Almanac-Store/server` (axum, SQLite with `rusqlite`, Argon2id passwords, pages made
+  on the server with no scripts, Markdown descriptions made safe by `pulldown-cmark`).
+  `init` makes the database and the store's key; `serve` runs the website, the API and
+  the source. **The source is the site's root** (`/index.json`, `/key.pub`, `/pkg/...`),
+  so people add the store on a device by its plain address, which every page's footer
+  shows with the key's fingerprint. Accounts: email, author name (shown on apps' pages),
+  password; sessions and API tokens kept by their SHA-256 only; forms carry a per-session
+  token; 10 wrong passwords for an email lock it for 15 minutes. Publishing (the website's
+  form or `POST /api/publish` with a token): the device's package checks, a manifest
+  `"version"` higher than the last, the first account to publish an id owns it, notes as in
+  `<id>.md` (kept from the last version when left out), summary ≤ 100 characters,
+  description ≤ 8,000 bytes (the device reads a page into 16 KB); the source is rebuilt and
+  signed at once. Owners take their apps out (a new version brings one back); the
+  operator's `remove` and `disable` take apps and accounts down for good. Every version's
+  package is kept; the source lists the newest. Tested by `server/tests/flow.rs`, and by
+  hand: three apps published with curl, then added, listed and installed by the
+  simulator's Store over the real network (the new script command `realwait MS`). The
+  Store app now shows descriptions as Markdown, as the website does (the text view's
+  `{x|...}` spans excepted). Not yet: email checks and password resets (they need mail
+  sending), the package checks that need the OS's own code (`pkg.c` through the `cc`
+  crate, Lua compiling, `app.bin` loading), screenshots on app pages, download counts,
+  an address and hosting for the real store, and its key.
 
 ## Order of work
 
@@ -180,6 +203,7 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
    source.
 3. The Store app against a fake source in the simulator (`sim/web_fake.c` already serves
    test pages), with `tests/ui/store*.txt`.
-4. The server and website (its own repo), run on this PC first and online later.
+4. The server and website (its own repo), run on this PC first and online later. (Done
+   on this PC, 2026-12-10.)
 5. Studio's Publish, and Desktop's store window.
 6. Later: paid apps (licences), plugins.

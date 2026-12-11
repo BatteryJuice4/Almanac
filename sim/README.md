@@ -75,6 +75,7 @@ of earlier input.
 | `speed device [NAME\|FILE]` / `speed full` / `speed show` | Run at a device's speed (`docs/speed.md`): built-in `rev1` `rev0` `picoplus2w` `pc`, or a profile file; `show` logs how much slower it is and the time the work took on the device |
 | `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space. At most 60 characters per command |
 | `wait MS` | Advance time (virtual in headless mode) |
+| `realwait MS` | Wait MS of **real** time, the simulated clock moving with it, for real servers' answers (e.g. the app store's server run on this PC) |
 | `mode mono\|color` | Switch the color mode |
 | `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |

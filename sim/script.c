@@ -184,6 +184,8 @@ int script_failures(void)
 /* "term await": waiting in real time for a real server (an SSH test against sshd). */
 static char s_await[200];
 static uint64_t s_await_until; /* CLOCK_MONOTONIC ms */
+/* "realwait MS": real time for a real server's answers (the app store's server). */
+static uint64_t s_realwait_until;
 
 static uint64_t real_ms(void)
 {
@@ -1304,6 +1306,10 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         hal_rtc_set(tz_utc(secs)); /* scripts give local time */
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "realwait") == 0 && argc == 2) {
+        s_realwait_until = real_ms() + (uint64_t)strtoul(argv[1], NULL, 10);
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "screenshot") == 0 && argc == 2) {
         if (!sim_screenshot(argv[1])) {
             fail("screenshot failed: %s", argv[1]);
@@ -2001,6 +2007,14 @@ script_result_t script_command(const char *text, uint32_t *wait_ms)
 
 script_result_t script_step(uint32_t *wait_ms)
 {
+    if (s_realwait_until) {
+        if (real_ms() < s_realwait_until) {
+            usleep(10 * 1000); /* the network thread posts its events meanwhile */
+            *wait_ms = 10;
+            return SCRIPT_WAIT;
+        }
+        s_realwait_until = 0;
+    }
     if (s_await[0]) {
         if (term_screen_has(s_await)) {
             s_await[0] = 0;
