@@ -13,7 +13,8 @@
  * listing them when several match; a known command shows green, an unknown one red and
  * underlined (so it shows in black and white too), quoted text yellow.
  *
- * Buffers come from the app heap (os_app_alloc), freed when the Terminal closes.
+ * Buffers come from the app heap (os_app_alloc), freed when the Terminal closes, or from
+ * the allocator tsh_set_alloc gives (the simulator's host shell).
  */
 #include "apps/terminal/term_shell.h"
 
@@ -55,6 +56,19 @@ typedef struct {
     char more[2048];      /* the lines of an unfinished block (if ... without end) */
     bool in_more;
 } shell_t;
+
+static void *(*s_alloc)(size_t size);
+
+static void *shell_alloc(size_t size)
+{
+    return s_alloc ? s_alloc(size) : os_app_alloc(size);
+}
+
+void tsh_set_alloc(void *(*alloc)(size_t size))
+{
+    s_alloc = alloc;
+    tl_set_alloc(alloc);
+}
 
 static const tsh_io_t *s_io;
 static shell_t *S;
@@ -934,7 +948,7 @@ static void complete(void)
     while (ce < S->len && S->line[ce] != ' ')
         ce++;
     size_t mark = os_app_heap_mark();
-    comp_t *c = os_app_alloc(sizeof(comp_t) * COMP_MAX);
+    comp_t *c = shell_alloc(sizeof(comp_t) * COMP_MAX);
     if (!c)
         return;
     int found = 0;
@@ -1212,12 +1226,12 @@ void tsh_start(const tsh_io_t *io, int cols)
     s_io = io;
     tsh_set_cols(cols);
     if (!S) {
-        S = os_app_alloc(sizeof(*S));
+        S = shell_alloc(sizeof(*S));
         if (!S)
             return;
         memset(S, 0, sizeof(*S));
-        S->ents = os_app_alloc(sizeof(hal_fs_entry_t) * LS_MAX);
-        S->buf = os_app_alloc(COPY_BUF);
+        S->ents = shell_alloc(sizeof(hal_fs_entry_t) * LS_MAX);
+        S->buf = shell_alloc(COPY_BUF);
         snprintf(S->cwd, sizeof(S->cwd), "/");
     }
     S->in_esc = false;
@@ -1229,6 +1243,11 @@ void tsh_start(const tsh_io_t *io, int cols)
     }
     out("Almanac command line. Type help.\n");
     prompt();
+}
+
+bool tsh_active(void)
+{
+    return S != NULL;
 }
 
 void tsh_forget(void)

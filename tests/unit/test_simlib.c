@@ -80,9 +80,37 @@ static bool stopped(int n, const char *head, const char *has)
     return false;
 }
 
+static char s_shell[8192]; /* what the device's command line wrote (simlib_shell) */
+static void on_shell(void *ctx, const char *s, int n)
+{
+    (void)ctx;
+    pthread_mutex_lock(&s_lock);
+    size_t len = strlen(s_shell);
+    if (len + (size_t)n < sizeof(s_shell)) {
+        memcpy(s_shell + len, s, (size_t)n);
+        s_shell[len + (size_t)n] = '\0';
+    }
+    pthread_mutex_unlock(&s_lock);
+}
+
+/* Waits up to 5 s for text from the command line. */
+static bool shell_has(const char *text)
+{
+    for (int i = 0; i < 500; i++) {
+        pthread_mutex_lock(&s_lock);
+        bool found = strstr(s_shell, text) != NULL;
+        pthread_mutex_unlock(&s_lock);
+        if (found) {
+            return true;
+        }
+        usleep(10000);
+    }
+    return false;
+}
+
 static simlib_options_t s_opt;
-static const simlib_host_t s_host = {NULL, on_frame, on_log, NULL};
-static const simlib_host_t s_debug_host = {NULL, on_frame, on_log, on_paused};
+static const simlib_host_t s_host = {NULL, on_frame, on_log, NULL, on_shell};
+static const simlib_host_t s_debug_host = {NULL, on_frame, on_log, on_paused, NULL};
 static const simlib_host_t *s_run_host = &s_host;
 static int s_rc = -1;
 
@@ -167,6 +195,14 @@ int main(int argc, char **argv)
     CHECK(log_has("battery"));
     simlib_command("frobnicate"); /* a bad one is reported, not fatal */
     CHECK(log_has("starting app 'launcher'"));
+
+    /* the device's command line for the host: a greeting, a command, its answer */
+    simlib_shell(NULL, 60);
+    CHECK(shell_has("Almanac command line"));
+    simlib_shell("echo shell works\r", 0);
+    CHECK(shell_has("shell works\r\n"));
+    simlib_shell("cd /PDA\rpwd\r", 0);
+    CHECK(shell_has("/PDA\r\n"));
 
     simlib_set_color(true);
     simlib_pen(SIMLIB_PEN_DOWN, 120, 100);

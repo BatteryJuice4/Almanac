@@ -19,6 +19,7 @@
 #define PDA_TERM_LANG_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 typedef struct {
     void (*screen)(const char *s, int n); /* text for the screen, "\n" line ends */
@@ -33,6 +34,8 @@ typedef struct {
 bool tl_init(const tl_host_t *host);
 /* The Terminal closed: its heap is gone. */
 void tl_forget(void);
+/* Where the language's memory comes from (NULL: os_app_alloc); set by tsh_set_alloc. */
+void tl_set_alloc(void *(*alloc)(size_t size));
 
 /* Runs what was typed (or a script's text): its status. Errors go to the screen. */
 int tl_run(const char *src);

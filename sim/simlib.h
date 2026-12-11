@@ -48,6 +48,9 @@ typedef struct {
      * thread, which then waits until simlib_debug() lets it go on. `stop` is valid during
      * the call only. NULL: no debugger (breakpoints are ignored). */
     void (*paused)(void *ctx, const simlib_stop_t *stop);
+    /* Text from the device's command line (simlib_shell), for a terminal emulator
+     * ("\r\n" line ends, VT100 sequences); called on the OS thread. */
+    void (*shell_out)(void *ctx, const char *s, int n);
 } simlib_host_t;
 
 /* Runs the device until simlib_quit(). Returns 0, or 2 if the options are bad. */
@@ -80,6 +83,13 @@ void simlib_key(simlib_key_t key, bool down);
 /* Runs one simulator script command (sim/README.md: "settime 2026-11-26T09:00",
  * "power battery 3600", "power source usb", "nfc tag ntag213", ...). */
 void simlib_command(const char *line);
+
+/* The device's own command line (the Terminal app's local shell, docs/terminal.md) for a
+ * host's terminal tab: cols > 0 with no bytes starts it (or tells it the width), bytes
+ * are the keys' (vt_key's) bytes; its text comes back through host->shell_out. Its memory
+ * is the host's, not an app's, so it lasts until the run ends; the device's own Terminal
+ * app shares the session while it is open. */
+void simlib_shell(const char *bytes, int cols);
 
 /* ---- Running at a device's speed (sim/speed.h, docs/speed.md) ------------------------
  * The app's work is stretched by how much slower the device's processor is than this

@@ -5,11 +5,13 @@
 #include "simlib.h"
 
 #include <pthread.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "apps/apps.h"
+#include "apps/terminal/term_shell.h"
 #include "lua/lua_rt.h"
 #include "os/native_rt.h"
 #include "os/evt.h"
@@ -30,13 +32,13 @@ void sim_debug_reset(void); /* a run ended: the next one starts unreleased */
 
 /* ---- Input queue (any thread -> the OS thread) ------------------------------------------ */
 
-typedef enum { IN_PEN, IN_KEY, IN_COMMAND, IN_COLOR, IN_QUIT } in_kind_t;
+typedef enum { IN_PEN, IN_KEY, IN_COMMAND, IN_COLOR, IN_QUIT, IN_SHELL } in_kind_t;
 
 typedef struct in_item {
     struct in_item *next;
     in_kind_t kind;
     int a, b, c;
-    char text[]; /* IN_COMMAND */
+    char text[]; /* IN_COMMAND, IN_SHELL */
 } in_item_t;
 
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -47,6 +49,58 @@ static pthread_cond_t s_cond = PTHREAD_COND_INITIALIZER;
 static in_item_t *s_head, *s_tail;
 static bool s_woken;
 static const simlib_host_t *s_host;
+
+/* ---- The device's command line for the host (simlib_shell) ------------------------------ */
+
+/* Its memory: the host's, every block kept in a list and freed when the run ends. */
+typedef struct shell_block {
+    struct shell_block *next;
+    max_align_t data[];
+} shell_block_t;
+static shell_block_t *s_shell_blocks;
+static bool s_shell_on;
+
+static void *shell_alloc(size_t size)
+{
+    shell_block_t *b = calloc(1, sizeof(*b) + size);
+    if (!b) {
+        return NULL;
+    }
+    b->next = s_shell_blocks;
+    s_shell_blocks = b;
+    return b->data;
+}
+
+static void shell_out(const char *s, int n)
+{
+    if (s_host && s_host->shell_out) {
+        s_host->shell_out(s_host->ctx, s, n);
+    }
+}
+
+static void shell_clear(void)
+{
+    shell_out("\033[H\033[2J", 7);
+}
+
+static const tsh_io_t s_shell_io = {shell_out, shell_clear};
+
+static void shell_end(void)
+{
+    if (!s_shell_on) {
+        return;
+    }
+    tsh_forget();
+    tsh_set_alloc(NULL);
+    while (s_shell_blocks) {
+        shell_block_t *n = s_shell_blocks->next;
+        free(s_shell_blocks);
+        s_shell_blocks = n;
+    }
+    s_shell_on = false;
+}
+
+static void shell_item(const struct in_item *it);
 
 static void push(in_kind_t kind, int a, int b, int c, const char *text)
 {
@@ -139,6 +193,9 @@ static void handle(const in_item_t *it)
         evt_post_simple(EVT_NIL); /* let the loop redraw */
         break;
     }
+    case IN_SHELL:
+        shell_item(it);
+        break;
     case IN_COLOR:
         ui_theme_set_color(it->a != 0);
         evt_post_simple(EVT_NIL);
@@ -254,6 +311,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     drop_queue();
     pthread_mutex_unlock(&s_quit_lock);
     g_sim_log_hook = NULL;
+    shell_end();
     s_host = NULL;
     return 0;
 }
@@ -273,6 +331,26 @@ void simlib_command(const char *line)
     if (line) {
         push(IN_COMMAND, 0, 0, 0, line);
     }
+}
+
+static void shell_item(const in_item_t *it)
+{
+    if (!s_shell_on || !tsh_active()) { /* new, or the device's Terminal app closed it */
+        s_shell_on = true;
+        tsh_set_alloc(shell_alloc);
+        tsh_start(&s_shell_io, it->a > 0 ? it->a : 40);
+    } else if (it->a > 0) {
+        tsh_set_cols(it->a);
+    }
+    if (it->text[0]) {
+        tsh_input(it->text, (int)strlen(it->text));
+    }
+    evt_post_simple(EVT_NIL); /* let the loop redraw */
+}
+
+void simlib_shell(const char *bytes, int cols)
+{
+    push(IN_SHELL, cols, 0, 0, bytes ? bytes : "");
 }
 
 void simlib_set_color(bool color)

@@ -2519,16 +2519,28 @@ static void scan_scripts(void)
 
 /* ---- The interface --------------------------------------------------------------------- */
 
+static void *(*s_alloc)(size_t size);
+
+void tl_set_alloc(void *(*alloc)(size_t size))
+{
+    s_alloc = alloc;
+}
+
+static void *lang_alloc(size_t size)
+{
+    return s_alloc ? s_alloc(size) : os_app_alloc(size);
+}
+
 bool tl_init(const tl_host_t *host)
 {
     if (L) {
         L->host = *host;
         return true;
     }
-    lang_t *l = os_app_alloc(sizeof(lang_t));
-    uint8_t *a = os_app_alloc(ARENA_SIZE);
-    char *v = os_app_alloc(VAR_AREA);
-    char *f = os_app_alloc(FUNC_AREA);
+    lang_t *l = lang_alloc(sizeof(lang_t));
+    uint8_t *a = lang_alloc(ARENA_SIZE);
+    char *v = lang_alloc(VAR_AREA);
+    char *f = lang_alloc(FUNC_AREA);
     if (!l || !a || !v || !f)
         return false;
     memset(l, 0, sizeof(*l));
