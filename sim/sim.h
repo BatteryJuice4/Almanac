@@ -151,6 +151,9 @@ typedef enum {
 } script_result_t;
 
 bool script_open(const char *path);
+/* Before another headless script in the same process (simlib_run_script): its end not
+ * yet seen, the virtual clock back at its start. */
+void sim_script_reset(void);
 /* Runs one script command (a line as in a script file, sim/README.md) outside any file:
  * for an embedding app. Multi-step commands (type, phone socket) may not finish. */
 script_result_t script_command(const char *line, uint32_t *wait_ms);

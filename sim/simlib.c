@@ -6,6 +6,7 @@
 
 #include <pthread.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -314,6 +315,64 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     shell_end();
     s_host = NULL;
     return 0;
+}
+
+int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script,
+                      const simlib_host_t *host)
+{
+    if (!opt || !opt->data_dir || !script || !script->path ||
+        !sim_set_panel(opt->panel ? opt->panel : "ls044")) {
+        return -1;
+    }
+    static char dir[1024]; /* the script's folder: the default for the pictures */
+    snprintf(dir, sizeof(dir), "%s", script->path);
+    char *slash = strrchr(dir, '/');
+    if (slash) {
+        *slash = '\0';
+    } else {
+        snprintf(dir, sizeof(dir), ".");
+    }
+    s_host = host;
+    g_sim_log_hook = host ? log_hook : NULL;
+    g_sim.headless = true;
+    g_sim.data_dir = opt->data_dir;
+    g_sim.lua_heap_kb = opt->lua_heap_kb;
+    if (!opt->device || !speed_set_device(opt->device)) {
+        speed_set_device("rev1");
+    }
+    g_sim.psram_mb = opt->psram_mb == 8 ? 8 : opt->psram_mb == 16 ? 16 : speed_device()->psram_mb;
+    speed_set(opt->device_speed);
+    g_sim.ref_dir = script->ref_dir ? script->ref_dir : dir;
+    g_sim.out_dir = script->out_dir ? script->out_dir : g_sim.ref_dir;
+    g_sim.update_refs = script->update_refs;
+    g_sim.script_path = script->path;
+    g_sim.off = false;
+
+    sim_prepare_storage(opt->clean, false);
+    lua_rt_init();
+    native_rt_init();
+    pkg_set_scan_hook(pkgzip_install_dropped);
+    pkg_scan();
+    const char *app = opt->app && *opt->app ? opt->app : "launcher";
+    if (!apps_find(app)) {
+        LOG_W(TAG, "no app '%s': starting the launcher", app);
+        app = "launcher";
+    }
+    if (!script_open(script->path)) {
+        g_sim.headless = false;
+        g_sim_log_hook = NULL;
+        s_host = NULL;
+        return -1;
+    }
+    g_front = NULL; /* headless */
+    sim_script_reset();
+    int before = script_failures(); /* (counted for the process) */
+    sim_run_os(app, opt->color);
+    g_sim.headless = false;
+    g_sim.script_path = NULL;
+    g_sim_log_hook = NULL;
+    s_host = NULL;
+    return script_failures() - before;
 }
 
 void simlib_pen(simlib_pen_t what, int x, int y)

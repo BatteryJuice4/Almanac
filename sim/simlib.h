@@ -91,6 +91,22 @@ void simlib_command(const char *line);
  * app shares the session while it is open. */
 void simlib_shell(const char *bytes, int cols);
 
+/* A test script (sim/README.md "Scripts"), run as `pda-sim --headless --script` runs one:
+ * no window, the virtual clock, and back when the script ends. */
+typedef struct {
+    const char *path;    /* the script; copydir looks next to it first */
+    const char *ref_dir; /* `check`'s pictures (default: the script's folder) */
+    const char *out_dir; /* where a failed `check` writes <name>.actual.png (default ref_dir) */
+    bool update_refs;    /* `check` saves the screen as the picture instead */
+} simlib_script_t;
+
+/* Runs `script` on the device `opt` describes (opt->app first, as simlib_run) and returns
+ * how many checks failed (each also written to stderr as "script:line: why"), or -1 if
+ * it couldn't start. host may be NULL, else gets frames and log lines as with
+ * simlib_run. */
+int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script,
+                      const simlib_host_t *host);
+
 /* ---- Running at a device's speed (sim/speed.h, docs/speed.md) ------------------------
  * The app's work is stretched by how much slower the device's processor is than this
  * computer, and the display and storage take the device's time. */

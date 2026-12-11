@@ -459,6 +459,13 @@ static void script_finished(void)
 /* Headless: the script is the only source of input; time is virtual. */
 static uint32_t s_wait_left; /* rest of a script `wait` cut short by an OS timeout */
 
+void sim_script_reset(void)
+{
+    s_script_finished_posted = false;
+    s_wait_left = 0;
+    s_virtual_ms = 0; /* the same clock each run: pictures with the time on them match */
+}
+
 /* Simulated modules that act on their own time: the GPS's second (gps_fake.c), the
  * keyboard sled's key steps and resent reports (kbd_fake.c), sound recorded and played
  * (audio_fake.c), the camera's unanswered message (camera_fake.c). */

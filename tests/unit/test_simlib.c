@@ -321,5 +321,30 @@ int main(int argc, char **argv)
     simlib_quit();
     CHECK_EQ(pthread_join(t, NULL), 0);
     simlib_break_clear();
+
+    /* A test script, headless: its pictures made, then compared (same screen: no
+     * failures; another app: the check fails and what was seen is written). */
+    char script[600], refs[600];
+    snprintf(script, sizeof(script), "%s-script/t.txt", dir); /* not in the data: cleaned */
+    snprintf(refs, sizeof(refs), "%s-script/ref", dir);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", refs);
+    CHECK_EQ(system(cmd), 0);
+    FILE *sf = fopen(script, "w");
+    CHECK(sf != NULL);
+    fputs("wait 100\ncheck first\n", sf);
+    fclose(sf);
+    simlib_options_t so = {.data_dir = dir, .clean = true, .app = "calc"};
+    simlib_script_t sc = {.path = script, .ref_dir = refs, .update_refs = true};
+    CHECK_EQ(simlib_run_script(&so, &sc, NULL), 0);
+    snprintf(path, sizeof(path), "%s/first.png", refs);
+    CHECK(access(path, R_OK) == 0);
+    sc.update_refs = false;
+    CHECK_EQ(simlib_run_script(&so, &sc, &s_host), 0);
+    so.app = "memo";
+    CHECK_EQ(simlib_run_script(&so, &sc, NULL), 1);
+    snprintf(path, sizeof(path), "%s/first.actual.png", refs);
+    CHECK(access(path, R_OK) == 0);
+    simlib_script_t none = {.path = "/no/such/script.txt"};
+    CHECK_EQ(simlib_run_script(&so, &none, NULL), -1);
     TEST_MAIN_END();
 }
