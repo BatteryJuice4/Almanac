@@ -93,6 +93,38 @@ static void test_signed(void)
     CHECK(false);
 }
 
+#define H64 "abababababababababababababababababababababababababababababababab"
+
+static void test_page(void)
+{
+    static const char page[] =
+        "{\"id\": \"tiles\", \"description\": \"Slide **them**.\", \"changes\": \"Faster.\","
+        " \"versions\": ["
+        "  {\"version\": \"1.1\", \"date\": \"2026-12-11\", \"size\": 900, \"sha256\": "
+        "\"" H64 "\", \"api\": 1, \"changes\": \"Faster.\"},"
+        "  {\"version\": \"../x\", \"sha256\": \"" H64 "\"},"
+        "  {\"version\": \"1.0\", \"sha256\": \"nope\"},"
+        "  {\"version\": \"0.9\", \"date\": \"2026-11-01\", \"size\": 800, \"sha256\": \"" H64
+        "\", \"api\": 1, \"revision\": 9999, \"changes\": \"\"}],"
+        " \"later\": {\"a\": [1, 2]}}";
+    static store_page_t p;
+    char text[256];
+    CHECK(store_page_parse(page, strlen(page), &p, text, sizeof(text)));
+    CHECK(!strcmp(text + p.description, "Slide **them**."));
+    CHECK(!strcmp(text + p.changes, "Faster."));
+    CHECK(p.nversions == 2);
+    CHECK(!strcmp(p.versions[0].version, "1.1") && p.versions[0].size == 900);
+    CHECK(!strcmp(text + p.versions[0].changes, "Faster.") && !p.versions[0].too_new);
+    CHECK(!strcmp(p.versions[1].version, "0.9") && !strcmp(p.versions[1].date, "2026-11-01"));
+    CHECK(p.versions[1].too_new && text[p.versions[1].changes] == '\0');
+    CHECK(p.versions[1].sha256[0] == 0xab);
+    /* an old page: no versions; the text arena running out leaves "" */
+    CHECK(store_page_parse("{\"description\": \"D\"}", 20, &p, text, sizeof(text)));
+    CHECK(p.nversions == 0 && !strcmp(text + p.description, "D") && text[p.changes] == '\0');
+    CHECK(store_page_parse(page, strlen(page), &p, text, 4) && strlen(text + p.description) < 4);
+    CHECK(!store_page_parse("{\"description\": ", 16, &p, text, sizeof(text)));
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -100,5 +132,6 @@ int main(int argc, char **argv)
     test_parse();
     test_versions();
     test_signed();
+    test_page();
     TEST_MAIN_END();
 }

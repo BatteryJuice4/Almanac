@@ -1,0 +1,27 @@
+{
+  "author": "Almanac examples",
+  "categories": [
+    "Games"
+  ],
+  "changes": "Built by someone else.",
+  "description": "The same puzzle, from a second source.",
+  "files": 3,
+  "id": "tiles",
+  "languages": [],
+  "name": "Tiles",
+  "native": false,
+  "needs": [],
+  "summary": "Slide the tiles into order (another build).",
+  "unpacked": 7785,
+  "version": "1.2",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "Built by someone else.",
+      "date": "2026-12-12",
+      "sha256": "3bf6005dc7f311d3b3e884aace824fb0b4a328214f3d930f1f59d775a069597b",
+      "size": 2929,
+      "version": "1.2"
+    }
+  ]
+}

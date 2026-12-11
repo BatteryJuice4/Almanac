@@ -3,6 +3,7 @@
   "categories": [
     "Utilities"
   ],
+  "changes": "",
   "description": "",
   "files": 3,
   "id": "units",
@@ -12,5 +13,15 @@
   "needs": [],
   "summary": "Convert lengths, weights, temperatures and more.",
   "unpacked": 7277,
-  "version": "1.0"
+  "version": "1.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-10",
+      "sha256": "b7ee2d34d9f425f648a4d8034553bcc9031a7ba19f9188dd625507cad43967d4",
+      "size": 3054,
+      "version": "1.0"
+    }
+  ]
 }

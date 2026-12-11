@@ -3,6 +3,7 @@
   "categories": [
     "Utilities"
   ],
+  "changes": "",
   "description": "The first app of the guide's tutorial.",
   "files": 3,
   "id": "tally",
@@ -12,5 +13,15 @@
   "needs": [],
   "summary": "Count things with a tap.",
   "unpacked": 3398,
-  "version": "1.0"
+  "version": "1.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-10",
+      "sha256": "420850fb356a3dce2c109f760de746f2a0ec68b753bdd7fcac3f11924d2fd1ad",
+      "size": 1591,
+      "version": "1.0"
+    }
+  ]
 }

@@ -768,7 +768,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    signed source served at the site's root, the website; the simulator's Store installs
    from it; script command `realwait`). **Step 5 done 2026-12-10:** Studio's Project ▸
    Publish to Store... and Desktop's File ▸ App Store… (their repos). App origins moved to the
-   card (`PDA/apps/.origins.json`, shared with Desktop; user, 2026-12-10). Until the real
+   card (`PDA/apps/.origins.json`, shared with Desktop; user, 2026-12-10). Store pages like
+   Ubuntu Software (user, 2026-12-10): Apps / Installed / Updates tabs, Update All, each
+   app's versions (with what's new) and sources to choose from (`docs/store.md`). Until the real
    store is online, `../Almanac-Store/tools/devstore.sh` runs one locally for testing.
    Left: paid apps and plugins (later), the real store's address, hosting and key, and
    its terms (`docs/licensing.md`).

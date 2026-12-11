@@ -229,3 +229,95 @@ bool store_idx_parse(const char *text, size_t len, store_idx_t *idx, store_app_t
     }
     return is_store && have_apps && !j.err;
 }
+
+/* ---- An app's page ---- */
+
+/* The next string into the text arena; its offset (0: "" when it is empty or full). */
+static uint32_t page_text(json_t *j, char *text, size_t cap, size_t *used)
+{
+    if (*used + 2 > cap) {
+        json_skip(j);
+        return 0;
+    }
+    char *out = text + *used;
+    if (!json_get_str(j, out, cap - *used) || !out[0]) {
+        out[0] = '\0';
+        return 0;
+    }
+    uint32_t at = (uint32_t)*used;
+    *used += strlen(out) + 1;
+    return at;
+}
+
+static bool read_version(json_t *j, store_ver_t *v, char *text, size_t cap, size_t *used)
+{
+    memset(v, 0, sizeof(*v));
+    char key[16], hex[72];
+    bool have_sum = false;
+    if (!json_obj_begin(j)) {
+        json_skip(j);
+        return false;
+    }
+    while (json_obj_key(j, key, sizeof(key))) {
+        int32_t n;
+        if (!strcmp(key, "version")) {
+            json_get_str(j, v->version, sizeof(v->version));
+        } else if (!strcmp(key, "date")) {
+            json_get_str(j, v->date, sizeof(v->date));
+        } else if (!strcmp(key, "size") && json_get_int(j, &n)) {
+            v->size = n < 0 ? 0 : (uint32_t)n;
+        } else if (!strcmp(key, "sha256")) {
+            have_sum = json_get_str(j, hex, sizeof(hex)) && store_hex32(hex, v->sha256);
+        } else if (!strcmp(key, "api") && json_get_int(j, &n)) {
+            v->api = (uint16_t)(n < 0 ? 0 : n > 65535 ? 65535 : n);
+        } else if (!strcmp(key, "revision") && json_get_int(j, &n)) {
+            v->revision = (uint16_t)(n < 0 ? 0 : n > 65535 ? 65535 : n);
+        } else if (!strcmp(key, "changes")) {
+            v->changes = page_text(j, text, cap, used);
+        } else {
+            json_skip(j);
+        }
+    }
+    v->too_new = v->api > PDA_API_VERSION || v->revision > PDA_API_REVISION;
+    /* the version goes into a URL: what the store allows (os/store_idx.h's callers) */
+    bool ok = v->version[0] >= '0' && v->version[0] <= '9';
+    for (const char *c = v->version; *c; c++) {
+        ok &= (*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') ||
+              *c == '.' || *c == '-' || *c == '+';
+    }
+    return ok && have_sum && !strstr(v->version, "..");
+}
+
+bool store_page_parse(const char *json, size_t len, store_page_t *p, char *text, size_t cap)
+{
+    memset(p, 0, sizeof(*p));
+    if (cap < 1) {
+        return false;
+    }
+    text[0] = '\0';
+    size_t used = 1; /* offset 0 is "" */
+    json_t j;
+    json_init(&j, json, len);
+    char key[16];
+    if (!json_obj_begin(&j)) {
+        return false;
+    }
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (!strcmp(key, "description")) {
+            p->description = page_text(&j, text, cap, &used);
+        } else if (!strcmp(key, "changes")) {
+            p->changes = page_text(&j, text, cap, &used);
+        } else if (!strcmp(key, "versions") && json_arr_begin(&j)) {
+            while (json_arr_next(&j)) {
+                if (p->nversions >= STORE_VERSIONS_MAX) {
+                    json_skip(&j);
+                } else if (read_version(&j, &p->versions[p->nversions], text, cap, &used)) {
+                    p->nversions++;
+                }
+            }
+        } else {
+            json_skip(&j);
+        }
+    }
+    return !j.err;
+}

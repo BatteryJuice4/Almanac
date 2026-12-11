@@ -3,6 +3,7 @@
   "categories": [
     "Games"
   ],
+  "changes": "",
   "description": "The traditional fifteen puzzle: tap a tile next to the gap to slide it. Counts your\nmoves.",
   "files": 3,
   "id": "tiles",
@@ -12,5 +13,15 @@
   "needs": [],
   "summary": "Slide the tiles into order.",
   "unpacked": 7785,
-  "version": "1.0"
+  "version": "1.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-10",
+      "sha256": "30a7225fdfe4dc1f22b8b1038e79ebd522c340205c017492b23a7e0a87521b69",
+      "size": 2929,
+      "version": "1.0"
+    }
+  ]
 }

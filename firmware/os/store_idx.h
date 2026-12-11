@@ -54,6 +54,34 @@ typedef struct {
     bool more;   /* apps ran out of room */
 } store_idx_t;
 
+/* ---- An app's page (`apps/<id>.json`, checked against the index's page_sha256) ---- */
+
+#define STORE_VERSIONS_MAX 20
+
+/* One version the page offers (the newest first). Its package is checked against
+ * `sha256`, trusted because the page's own SHA-256 is in the signed index. */
+typedef struct {
+    char version[16];
+    char date[12]; /* YYYY-MM-DD */
+    uint32_t size;
+    uint8_t sha256[32];
+    uint16_t api, revision;
+    bool too_new;     /* api > PDA_API_VERSION or revision > PDA_API_REVISION */
+    uint32_t changes; /* what's new in it: an offset into the page's text ("" if none) */
+} store_ver_t;
+
+typedef struct {
+    uint32_t description; /* offsets into the text given to store_page_parse */
+    uint32_t changes;     /* the newest version's */
+    store_ver_t versions[STORE_VERSIONS_MAX];
+    int nversions; /* 0: a page from before versions were listed */
+} store_page_t;
+
+/* Reads a page. Its texts (description, each version's changes; Markdown) are copied into
+ * text[0..cap), NUL-terminated, cut short if it runs out; text[0] is "" for missing ones.
+ * Versions with a bad sum or version are left out. False if it isn't a page (bad JSON). */
+bool store_page_parse(const char *json, size_t len, store_page_t *p, char *text, size_t cap);
+
 /* Whether `sig` is the source's signature of the index's bytes. */
 bool store_idx_signed(const void *text, size_t len, const uint8_t sig[STORE_SIG_BYTES],
                       const uint8_t key[STORE_KEY_BYTES]);

@@ -427,10 +427,10 @@ static int pbm_num(const uint8_t *b, int n, int *pos)
     return digits ? v : -1;
 }
 
-/* Loads a 1-bit PBM (P1 text or P4 binary) up to 32x32, centred in the icon. */
+/* Loads a package's icon.pbm. */
 static bool load_icon(const char *dir, uint8_t *icon)
 {
-    static uint8_t b[1200];
+    static uint8_t b[PKG_PBM_MAX];
     char p[HAL_FS_PATH_MAX];
     if (!join(p, sizeof(p), dir, "icon.pbm")) {
         return false;
@@ -441,6 +441,11 @@ static bool load_icon(const char *dir, uint8_t *icon)
     }
     int n = hal_fs_read(fd, b, sizeof(b));
     hal_fs_close(fd);
+    return pkg_icon_from_pbm(b, n, icon);
+}
+
+bool pkg_icon_from_pbm(const uint8_t *b, int n, uint8_t icon[PKG_ICON * PKG_ICON / 8])
+{
     if (n < 3 || b[0] != 'P' || (b[1] != '1' && b[1] != '4')) {
         return false;
     }

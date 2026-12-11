@@ -3025,3 +3025,11 @@ Asked of the user over two rounds (plan: `docs/store.md`):
   the next save); the sources stay on flash. A hidden name beside the apps: the launcher
   and Files skip it. Installing a package by hand (Desktop's Apps on Card) or deleting an
   app forgets its source.
+- **Store pages like Ubuntu Software / the OpenStore** (user, 2026-12-10): an app's page
+  shows its size, permissions, description and what's new (shown on a tap), and lets the
+  user choose the version and, with two or more sources having it, the source. A
+  Updates tab updates all apps or one. Answers to the questions asked: what's new is its
+  own field per version (the website's form, Studio, the API's `changes`,
+  `<id>.changes.md`); every version is listed in the app's page (checked through
+  `page_sha256`), the newest 20; three tabs, Apps / Installed / Updates; Desktop gets the
+  same in this round. Page format in `docs/store.md`.

@@ -3,6 +3,7 @@
   "categories": [
     "Games"
   ],
+  "changes": "- A **Shuffle** button for a new game.\n- Moves are counted from the first tap.",
   "description": "The traditional fifteen puzzle: tap a tile next to the gap to slide it. Counts your\nmoves.",
   "files": 3,
   "id": "tiles",
@@ -12,5 +13,23 @@
   "needs": [],
   "summary": "Slide the tiles into order.",
   "unpacked": 7785,
-  "version": "1.1"
+  "version": "1.1",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "- A **Shuffle** button for a new game.\n- Moves are counted from the first tap.",
+      "date": "2026-12-11",
+      "sha256": "e976322b45eabb2a1c1538672a166dcfa8ff4ef853103513bb46059c0471cf0b",
+      "size": 2929,
+      "version": "1.1"
+    },
+    {
+      "api": 1,
+      "changes": "The first version.",
+      "date": "2026-12-10",
+      "sha256": "30a7225fdfe4dc1f22b8b1038e79ebd522c340205c017492b23a7e0a87521b69",
+      "size": 2929,
+      "version": "1.0"
+    }
+  ]
 }

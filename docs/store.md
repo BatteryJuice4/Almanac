@@ -91,6 +91,34 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
 - The app's page, its icon and the package are checked against the SHA-256 sums in the
   signed index, so none of them needs its own signature.
 
+## An app's page (`apps/<id>.json`)
+
+Checked against the index's `page_sha256`, so what it lists is as trusted as the index.
+Read whole into 64 KB on the device (`store_page_parse`, `os/store_idx.c`).
+
+```json
+{"id": "tiles", "name": "Tiles", "version": "1.1", "author": "...",
+ "summary": "...", "description": "Markdown", "changes": "what's new in 1.1 (Markdown)",
+ "categories": [...], "languages": [...], "needs": [...], "files": 3, "unpacked": 4096,
+ "native": false,
+ "versions": [
+  {"version": "1.1", "date": "2026-12-11", "size": 2945, "sha256": "...", "api": 1,
+   "changes": "..."},
+  {"version": "1.0", "date": "2026-12-10", "size": 2901, "sha256": "...", "api": 1,
+   "revision": 33, "changes": "The first version."}]}
+```
+
+- `versions` (2026-12-10, user's choice: "all, in the app page"): every published version,
+  the newest first, at most 20, each with its package's size and SHA-256, the `pda.h`
+  version and revision it needs, its date and what's new in it. The device installs any of
+  them from `pkg/<id>.<version>.pda`, checked against that SHA-256. A page past 48 KB loses
+  the oldest versions' `changes` first. Pages from before have no `versions`: the index's
+  version is the only one offered.
+- `changes` (user's choice: a "What's new" field): at most 2,000 bytes a version. Authors
+  give it on the website's Publish form, in Studio's Publish dialog, as the API's
+  `changes` field, or for `almanac-store build` as `<id>.changes.md` (the newest) or
+  `<id>.<version>.changes.md` beside the packages.
+
 ## The package (`.pda` file)
 
 - A zip (stored or deflated; the OS already has `os/zip.c` and
@@ -122,11 +150,24 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
 
 ## The Store app (on the device)
 
-- **Browse:** categories (the launcher's standard ones), search, the newest; each row
-  shows the icon, name, summary and "Installed" / "Update".
-- **An app's page:** the description, author, version, size, languages, the permissions
-  it asks for (network, records, tracks), and Install / Update / Remove / Open.
-- **Updates:** checks every source and offers Update All. An optional background check
+Like Ubuntu Software or the OpenStore (user, 2026-12-10): three tabs.
+
+- **Apps:** every source's apps, one row an app (when several sources have it, the one
+  it was installed from, else the newest this system runs), with its icon, name, summary
+  and its version, "Installed" or "Update"; a search field and a category.
+- **Installed:** the apps on the card and the source each came from (or "Not from a
+  source": the Store offers Open or Remove for those).
+- **Updates (N):** installed apps with a newer version from the source they came from,
+  "1.0 to 1.1", an **Update** button on each row, and **Update All** (one after another,
+  with a summary of any that failed).
+- **An app's page:** icon, name, author and the main button (Install, Update, Open);
+  **Version** (every version the page lists: "(newest)", "(installed)", "(needs update)";
+  an earlier one is installed after a warning that its data might not be read) and
+  **Source** (a choice when two or more sources have the app; changing it fetches that
+  source's page); then the summary, size, release date, permissions (network, records,
+  tracks), where the installed copy came from, **Show what's new in X** (opened and closed
+  by a tap), and the description; Remove and Back.
+- **Updates in the background:** An optional background check
   (Settings ▸ Apps) runs once a day while Wi-Fi is on, through `os/bgwake.c`, and posts a
   notification.
 - **Sources:** list, add (address, or a QR code), remove, show the key's fingerprint.
@@ -169,8 +210,8 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   that comes in events). GitHub repositories as sources: `github.com/OWNER/REPO` means
   its `almanac/` folder on raw.githubusercontent.com. Tests `tests/unit/test_appstore.c`,
   `tests/ui/store.txt` (a test source made by `tools/mkstoretest.sh` with a test key,
-  served by the new script command `web serve-dir`). Not yet: icons in the list, search,
-  checking for updates in the background, a QR code for adding a source.
+  served by the new script command `web serve-dir`). Not yet: checking for updates in the
+  background, a QR code for adding a source.
 - **Step 4, the server and website (2026-12-10, on this PC):** `almanac-server` in
   `../Almanac-Store/server` (axum, SQLite with `rusqlite`, Argon2id passwords, pages made
   on the server with no scripts, Markdown descriptions made safe by `pulldown-cmark`).
@@ -207,6 +248,16 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   from is kept on the card in `PDA/apps/.origins.json` (approved by the user 2026-12-10),
   written by the device's Store and by Desktop through `os/store.c`, so an app Desktop
   installed is offered as an update on the device (`tests/ui/store.txt`).
+- **Pages like Ubuntu's (2026-12-10, user's choices):** app pages list every version with
+  what's new (`versions`, `changes`, above); the Store's three tabs (Apps with icons,
+  search and a category; Installed; Updates with Update All and a row's own Update), the
+  page's Version and Source choices and its what's new opened on a tap; icons fetched
+  after a refresh, checked against `icon_sha256` and kept in `PDA/.cache/store/icons/`
+  (`pkg_icon_from_pbm`). The server keeps what's new per version (a `changes` column added
+  to old databases) and lists every version on the website's app page; `almanac-store
+  build` keeps up to 20 versions of each app. Desktop and Studio have them too. Tests:
+  `tests/unit/test_store_idx.c` (pages), `tests/ui/store.txt` (a second test source,
+  `tests/ui/store/other`).
 
 ## Testing with a local store
 

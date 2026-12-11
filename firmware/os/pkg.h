@@ -85,6 +85,10 @@ const pkg_t *pkg_get(int i);
 /* The package behind a launcher entry, or NULL for built-in apps. */
 const pkg_t *pkg_of(const os_app_t *app);
 const pkg_t *pkg_find(const char *id);
+/* A 1-bit PBM (P1 text or P4 binary) up to 32x32, as the icon (centred): false if it isn't
+ * one. The longest icon file read is PKG_PBM_MAX bytes. */
+#define PKG_PBM_MAX 1200
+bool pkg_icon_from_pbm(const uint8_t *pbm, int n, uint8_t icon[PKG_ICON * PKG_ICON / 8]);
 /* Draws a package's 32x32 icon (or a generic one). False if `app` is not a package. */
 bool pkg_draw_icon(const os_app_t *app, int x, int y, bool selected);
 /* "/sd/PDA/apps/<id>.pda" */
