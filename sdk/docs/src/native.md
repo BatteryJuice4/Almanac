@@ -29,7 +29,7 @@ Building it makes two files:
 
 - `app.bin` for the device: the code, loaded into the app's memory when the app starts.
 - `app.so` for the simulator and Studio: the same source built for your computer, so
-  you can debug it with ordinary tools.
+  you can debug it in [Almanac Studio](studio.md#debugging) or with ordinary tools.
 
 Only those, the manifest, the icon and any data files go onto the card: the sources and
 build folders stay on your computer (Studio's Install to Card and `tools/pdabuild.sh`

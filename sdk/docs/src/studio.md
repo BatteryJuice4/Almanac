@@ -227,10 +227,10 @@ the next. Use them to compare, and check on a real device when it matters.
 
 ## Debugging
 
-Click in a Lua file's line numbers (or press **F9**) to set a breakpoint, then run. When
+Click in a code file's line numbers (or press **F9**) to set a breakpoint, then run. When
 the app reaches the line, the device stops: the editor shows the line, and the
 **Debugger** tab lists the calls that led there with each one's variables (the enclosing
-functions' variables in grey).
+functions' variables, or a C or Rust file's own, in grey).
 
 | Key | |
 |---|---|
@@ -240,5 +240,16 @@ functions' variables in grey).
 | Shift+F11 | Step out: run until this function returns |
 | Pause | Stop at the next line the app runs |
 
-The time an app spends stopped doesn't count towards the 5-second limit on each call
+**C and Rust apps** are debugged the same way. This uses `gdb`, on Linux for now; **Help ▸
+Build Tools** says whether you have it. A few things differ:
+
+- If the app crashes, it stops at the line that did it, with the variables as they were.
+  Continue ends the run. Studio itself isn't affected.
+- A variable holds whatever was in memory until the line that sets it has run.
+- Stepping in goes into your own functions, not into the SDK's or the language's library.
+- An app stuck in a loop can be paused to see where it is. **Stop** ends it after three
+  seconds. The device has no such help: there, a native app that hangs or crashes takes
+  the device with it.
+
+The time a Lua app spends stopped doesn't count towards the 5-second limit on each call
 ([An app's life](app-life.md)).
