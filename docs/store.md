@@ -192,6 +192,19 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   sending), the package checks that need the OS's own code (`pkg.c` through the `cc`
   crate, Lua compiling, `app.bin` loading), screenshots on app pages, download counts,
   an address and hosting for the real store, and its key.
+- **Step 5, Studio and Desktop (2026-12-10):** Studio's **Project ▸ Publish to Store...**
+  (the store's address, an API token checked with `/api/whoami` and remembered only if
+  asked, the notes in `<id>.md` beside the project folder; Check Package, the `.pda`,
+  then `POST /api/publish`; `../Almanac-Studio/src/storeclient.cpp`, tested against a
+  fake store and once against `almanac-server`). Desktop's **File ▸ App Store…** (sources
+  added with their fingerprint, signed lists, pages, icons, Install / Update / Replace /
+  Remove on a card, through the device's own C code: `store_source_url`,
+  `store_fingerprint`, `store_idx.c`, `pkgzip_install`; sources and origins kept in
+  Desktop's data folder; `../Almanac-Desktop/src/storeclient.cpp`, tested against this
+  repo's signed test source), and Apps on Card installing `.pda` files. Not yet: the
+  device knows where an app came from only when its own Store installed it (Desktop's
+  record is on the PC), so it offers Replace, not Update, for apps Desktop installed;
+  sharing that would need a file on the card (a format change: ask first).
 
 ## Order of work
 
@@ -205,5 +218,5 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
    test pages), with `tests/ui/store*.txt`.
 4. The server and website (its own repo), run on this PC first and online later. (Done
    on this PC, 2026-12-10.)
-5. Studio's Publish, and Desktop's store window.
+5. Studio's Publish, and Desktop's store window. (Done 2026-12-10.)
 6. Later: paid apps (licences), plugins.
