@@ -69,7 +69,7 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
  "next_key": null,
  "apps": [
   {"id": "bible", "kind": "app", "name": "Bible", "names": {"de": "Bibel"},
-   "version": "1.2", "api": 36, "author": "BatteryJuice4",
+   "version": "1.2", "api": 1, "revision": 36, "author": "BatteryJuice4",
    "summary": "Translations on the card, search, plans",
    "categories": ["Reading"], "languages": ["en"],
    "needs": ["net"], "size": 412345,
@@ -83,8 +83,9 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
 - `price` is always 0 for now. When paid apps come: bought on the website, and a
   **licence**, a small file signed by the store that names the app and the buyer's
   account, goes on the card. The OS checks it before starting the app. Not built yet.
-- `api` is the `pda.h` revision the app needs. The Store shows apps the device can't run
-  as "needs a system update".
+- `api` is `pda.h`'s major version (the manifest's), `revision` the lowest `pda.h`
+  revision the app needs (optional). The Store shows apps the device can't run as "needs
+  a system update".
 - The app's page, its icon and the package are checked against the SHA-256 sums in the
   signed index, so none of them needs its own signature.
 
