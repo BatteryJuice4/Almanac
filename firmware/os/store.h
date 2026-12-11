@@ -2,9 +2,13 @@
  * store.h — the app store's service (docs/store.md) under the Store app (apps/store):
  * the sources the user trusts, which source each installed app came from, and downloads.
  *
- * Saved in /flash/store.json:
- *   {"sources": [{"name": "...", "url": "https://.../", "key": "<64 hex>"}],
- *    "origins": {"<app id>": "<source url>"}}
+ * The sources are saved in /flash/store.json:
+ *   {"sources": [{"name": "...", "url": "https://.../", "key": "<64 hex>"}], "origins": {}}
+ * and where each installed app came from on the card, beside the apps, in
+ * PDA/apps/.origins.json (written by Almanac Desktop too, 2026-12-10):
+ *   {"origins": {"<app id>": "<source url>"}}
+ * (Before that, the origins were in /flash/store.json: still read from there while the
+ * card has no file.)
  * A source's key is pinned when it is added (the user compares its fingerprint); an index
  * that its key didn't sign is refused. Updates come only from an app's own source.
  */

@@ -11,6 +11,9 @@
 
 #define TAG       "store"
 #define FILE_PATH "/flash/store.json"
+/* Where each installed app came from, on the card beside the apps: the device's Store and
+ * Almanac Desktop both write it, so either knows an update from an app's own source. */
+#define ORIGINS_PATH "/sd/PDA/apps/.origins.json"
 
 typedef struct {
     store_source_t sources[STORE_SOURCES_MAX];
@@ -21,7 +24,7 @@ typedef struct {
     int nurls, norigins;
 } saved_t;
 
-#define TEXT_CAP 8192
+#define TEXT_CAP 32768 /* STORE_ORIGINS_MAX origins with long addresses */
 
 /* Lent by the Store app (store_begin): no static SRAM while it isn't running. */
 static saved_t *s_work;
@@ -59,65 +62,118 @@ static int url_slot(saved_t *s, const char *url)
     return s->nurls++;
 }
 
+static void read_origins(saved_t *s, json_t *j)
+{
+    char id[PKG_ID_MAX + 1];
+    s->norigins = 0;
+    while (json_obj_key(j, id, sizeof(id))) {
+        char url[STORE_URL_MAX];
+        if (json_get_str(j, url, sizeof(url)) && pkg_valid_id(id) &&
+            s->norigins < STORE_ORIGINS_MAX) {
+            int slot = url_slot(s, url);
+            if (slot >= 0) {
+                snprintf(s->ids[s->norigins], sizeof(s->ids[0]), "%s", id);
+                s->from[s->norigins++] = (uint8_t)slot;
+            }
+        }
+    }
+}
+
+/* The card's origins file; false if there is none (or it isn't one). */
+static bool load_card_origins(saved_t *s)
+{
+    int n = fs_read_file(ORIGINS_PATH, s_text, TEXT_CAP);
+    if (n <= 0) {
+        return false;
+    }
+    json_t j;
+    json_init(&j, s_text, (size_t)n);
+    char key[16];
+    if (!json_obj_begin(&j)) {
+        return false;
+    }
+    while (json_obj_key(&j, key, sizeof(key))) {
+        if (!strcmp(key, "origins") && json_obj_begin(&j)) {
+            read_origins(s, &j);
+        } else {
+            json_skip(&j);
+        }
+    }
+    return true;
+}
+
+/* The sources from flash; the origins from the card, or (a card without the file yet, as
+ * before 2026-12-10) from flash. */
 static void load(saved_t *s)
 {
     memset(s, 0, sizeof(*s));
     char *text = s_text;
     int n = fs_read_file(FILE_PATH, text, TEXT_CAP);
-    if (n <= 0) {
-        return;
-    }
-    json_t j;
-    json_init(&j, text, (size_t)n);
-    char key[16];
-    if (!json_obj_begin(&j)) {
-        return;
-    }
-    while (json_obj_key(&j, key, sizeof(key))) {
-        if (!strcmp(key, "sources") && json_arr_begin(&j)) {
-            while (json_arr_next(&j)) {
-                store_source_t src = {0};
-                char hex[72] = "", k[8];
-                bool key_ok = false;
-                if (!json_obj_begin(&j)) {
-                    break;
-                }
-                while (json_obj_key(&j, k, sizeof(k))) {
-                    if (!strcmp(k, "name")) {
-                        json_get_str(&j, src.name, sizeof(src.name));
-                    } else if (!strcmp(k, "url")) {
-                        json_get_str(&j, src.url, sizeof(src.url));
-                    } else if (!strcmp(k, "key")) {
-                        key_ok = json_get_str(&j, hex, sizeof(hex)) && store_hex32(hex, src.key);
-                    } else {
-                        json_skip(&j);
+    if (n > 0) {
+        json_t j;
+        json_init(&j, text, (size_t)n);
+        char key[16];
+        if (json_obj_begin(&j)) {
+            while (json_obj_key(&j, key, sizeof(key))) {
+                if (!strcmp(key, "sources") && json_arr_begin(&j)) {
+                    while (json_arr_next(&j)) {
+                        store_source_t src = {0};
+                        char hex[72] = "", k[8];
+                        bool key_ok = false;
+                        if (!json_obj_begin(&j)) {
+                            break;
+                        }
+                        while (json_obj_key(&j, k, sizeof(k))) {
+                            if (!strcmp(k, "name")) {
+                                json_get_str(&j, src.name, sizeof(src.name));
+                            } else if (!strcmp(k, "url")) {
+                                json_get_str(&j, src.url, sizeof(src.url));
+                            } else if (!strcmp(k, "key")) {
+                                key_ok =
+                                    json_get_str(&j, hex, sizeof(hex)) && store_hex32(hex, src.key);
+                            } else {
+                                json_skip(&j);
+                            }
+                        }
+                        if (key_ok && src.url[0] && s->nsources < STORE_SOURCES_MAX) {
+                            s->sources[s->nsources++] = src;
+                        }
                     }
-                }
-                if (key_ok && src.url[0] && s->nsources < STORE_SOURCES_MAX) {
-                    s->sources[s->nsources++] = src;
+                } else if (!strcmp(key, "origins") && json_obj_begin(&j)) {
+                    read_origins(s, &j);
+                } else {
+                    json_skip(&j);
                 }
             }
-        } else if (!strcmp(key, "origins") && json_obj_begin(&j)) {
-            char id[PKG_ID_MAX + 1];
-            while (json_obj_key(&j, id, sizeof(id))) {
-                char url[STORE_URL_MAX];
-                if (json_get_str(&j, url, sizeof(url)) && pkg_valid_id(id) &&
-                    s->norigins < STORE_ORIGINS_MAX) {
-                    int slot = url_slot(s, url);
-                    if (slot >= 0) {
-                        snprintf(s->ids[s->norigins], sizeof(s->ids[0]), "%s", id);
-                        s->from[s->norigins++] = (uint8_t)slot;
-                    }
-                }
-            }
-        } else {
-            json_skip(&j);
         }
+    }
+    int flash_origins = s->norigins;
+    if (!load_card_origins(s)) {
+        s->norigins = flash_origins;
     }
 }
 
+static void write_origins(fs_writer_t *w, const saved_t *s)
+{
+    fs_writer_puts(w, "\"origins\": {");
+    for (int i = 0; i < s->norigins; i++) {
+        fs_writer_puts(w, i ? ",\n  " : "\n  ");
+        json_write_str(w, s->ids[i]);
+        fs_writer_puts(w, ": ");
+        json_write_str(w, s->urls[s->from[i]]);
+    }
+    fs_writer_puts(w, "}");
+}
+
+/* The sources, on flash (the origins are on the card now: an empty object is kept for
+ * the format's sake). */
+static bool save_origins(const saved_t *s);
+
 static bool save(const saved_t *s)
 {
+    if (s->norigins > 0) {
+        save_origins(s); /* moved to the card, if they were still on flash */
+    }
     fs_writer_t w;
     if (fs_writer_open(&w, FILE_PATH) < 0) {
         return false;
@@ -135,14 +191,20 @@ static bool save(const saved_t *s)
         }
         fs_writer_puts(&w, "\"}");
     }
-    fs_writer_puts(&w, "],\n \"origins\": {");
-    for (int i = 0; i < s->norigins; i++) {
-        fs_writer_puts(&w, i ? ",\n  " : "\n  ");
-        json_write_str(&w, s->ids[i]);
-        fs_writer_puts(&w, ": ");
-        json_write_str(&w, s->urls[s->from[i]]);
+    fs_writer_puts(&w, "],\n \"origins\": {}}\n");
+    return fs_writer_commit(&w) >= 0;
+}
+
+static bool save_origins(const saved_t *s)
+{
+    fs_writer_t w;
+    fs_mkdirs("/sd/PDA/apps");
+    if (fs_writer_open(&w, ORIGINS_PATH) < 0) {
+        return false;
     }
-    fs_writer_puts(&w, "}}\n");
+    fs_writer_puts(&w, "{");
+    write_origins(&w, s);
+    fs_writer_puts(&w, "}\n");
     return fs_writer_commit(&w) >= 0;
 }
 
@@ -289,7 +351,7 @@ void store_set_origin(const char *id, const char *url)
                     sizeof(s_saved.ids[0]) * (size_t)(s_saved.norigins - i - 1));
             memmove(&s_saved.from[i], &s_saved.from[i + 1], (size_t)(s_saved.norigins - i - 1));
             s_saved.norigins--;
-            save(&s_saved);
+            save_origins(&s_saved);
         }
         return;
     }
@@ -303,7 +365,7 @@ void store_set_origin(const char *id, const char *url)
     if (i == s_saved.norigins) {
         s_saved.norigins++;
     }
-    save(&s_saved);
+    save_origins(&s_saved);
 }
 
 /* ---- Downloads ---- */

@@ -56,7 +56,9 @@ shows its key's fingerprint (eight groups of four letters) when it is added, and
 is pinned from then on, like SSH's known hosts. A catalog may name a next key, signed by
 the current one, so a source can move to a new key. An unsigned source is refused.
 
-**Which source an app came from** is remembered (`/flash/store.json`). Updates come only
+**Which source an app came from** is remembered on the card, in
+`PDA/apps/.origins.json` (`{"origins": {"<id>": "<url>"}}`; the device's Store and Almanac
+Desktop both keep it; on flash in `/flash/store.json` before 2026-12-10). Updates come only
 from that source unless the user moves the app to another one, so one source can't
 replace another's app with the same id.
 
@@ -201,10 +203,10 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   Remove on a card, through the device's own C code: `store_source_url`,
   `store_fingerprint`, `store_idx.c`, `pkgzip_install`; sources and origins kept in
   Desktop's data folder; `../Almanac-Desktop/src/storeclient.cpp`, tested against this
-  repo's signed test source), and Apps on Card installing `.pda` files. Not yet: the
-  device knows where an app came from only when its own Store installed it (Desktop's
-  record is on the PC), so it offers Replace, not Update, for apps Desktop installed;
-  sharing that would need a file on the card (a format change: ask first).
+  repo's signed test source), and Apps on Card installing `.pda` files. Where each app came
+  from is kept on the card in `PDA/apps/.origins.json` (approved by the user 2026-12-10),
+  written by the device's Store and by Desktop through `os/store.c`, so an app Desktop
+  installed is offered as an update on the device (`tests/ui/store.txt`).
 
 ## Order of work
 

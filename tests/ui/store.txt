@@ -48,7 +48,7 @@ tap 30 220                      # OK
 wait 1500
 check store_installed_$THEME
 filehas /sd/PDA/apps/tiles.pda/manifest.json "version": "1.0"
-filehas /flash/store.json "tiles": "https://www.test/store/"
+filehas /sd/PDA/apps/.origins.json "tiles": "https://www.test/store/"
 nofile /sd/PDA/.cache/store/download.pda
 tap 134 230                     # Back
 wait 100
@@ -77,6 +77,23 @@ wait 100
 nofile /sd/PDA/apps/tiles.pda
 tap 134 230                     # Back
 wait 100
+
+# Installed as Almanac Desktop does: the package file copied to the card and its source
+# written in PDA/apps/.origins.json. The Store offers it as an update (not "Replace").
+copydir tests/ui/store/v1/pkg/tiles.1.0.pda /sd/PDA/apps/tiles.1.0.pda
+putfile /sd/PDA/apps/.origins.json {"origins":\s{"tiles":\s"https://www.test/store/"}}
+usb connect
+wait 100
+usb eject
+wait 300
+filehas /sd/PDA/apps/tiles.pda/manifest.json "version": "1.0"
+app store
+wait 100
+tap 28 230                      # Refresh
+wait 1500
+tap 84 230                      # Updates
+wait 100
+check store_updates_$THEME
 
 # A list its key didn't sign (v1's list with v2's signature) is refused; the last good
 # one stays.

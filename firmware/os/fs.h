@@ -22,6 +22,7 @@
  * Private records (os/priv.h): CLASS:PRIVATE in .ics / .vcf, "private": true in
  * todo.json, a first line "<!-- private -->" in a memo.
  *   apps/<id>.pda/  installed apps (os/pkg.h)
+ *   apps/.origins.json  the app store source each app came from (os/store.h)
  *   appdata/<id>/   installed apps' own files
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote

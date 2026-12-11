@@ -1,6 +1,7 @@
 /* test_appstore.c — the app store's service (os/store.c, docs/store.md): addresses made
  * into sources' base URLs, key fingerprints (as `almanac-store` prints them), and the
- * saved sources and origins in /flash/store.json. */
+ * saved sources in /flash/store.json, origins on the card in PDA/apps/.origins.json (and
+ * moved there from flash, where they were before). */
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -54,9 +55,10 @@ static void test_fingerprint(void)
 
 static void test_saved(void)
 {
-    static char work[32 * 1024];
+    static char work[64 * 1024];
     CHECK(store_work_size() <= sizeof(work));
     hal_fs_remove("/flash/store.json");
+    hal_fs_remove("/sd/PDA/apps/.origins.json");
     store_source_t out[STORE_SOURCES_MAX];
     CHECK_EQ(store_sources(out, STORE_SOURCES_MAX), 0); /* not begun: nothing */
     store_begin(work);
@@ -75,6 +77,12 @@ static void test_saved(void)
     store_set_origin("units", b.url);
     store_set_origin("tiles", b.url);
     store_end();
+    /* the origins on the card, not on flash */
+    char text[1024];
+    CHECK(fs_read_file("/sd/PDA/apps/.origins.json", text, sizeof(text)) > 0);
+    CHECK(strstr(text, "\"tiles\": \"https://b.test/\"") != NULL);
+    CHECK(fs_read_file("/flash/store.json", text, sizeof(text)) > 0);
+    CHECK(strstr(text, "tiles") == NULL);
 
     store_begin(work); /* read back from the file */
     CHECK_EQ(store_sources(out, STORE_SOURCES_MAX), 2);
@@ -99,11 +107,43 @@ static void test_saved(void)
     store_end();
 }
 
+/* A device from before the card file: its origins are read from flash, and moved to the
+ * card at the next save. */
+static int put(const char *path, const char *text)
+{
+    fs_mkdirs("/sd/PDA/apps");
+    return fs_write_file(path, text, (int)strlen(text));
+}
+
+static void test_moved(void)
+{
+    static char work[64 * 1024];
+    hal_fs_remove("/sd/PDA/apps/.origins.json");
+    CHECK(put("/flash/store.json",
+                        "{\"sources\": [{\"name\": \"A\", \"url\": \"https://a.test/\", \"key\": "
+                        "\"0000000000000000000000000000000000000000000000000000000000000000\"}],\n"
+                        " \"origins\": {\"tiles\": \"https://a.test/\"}}\n") >= 0);
+    store_begin(work);
+    char url[STORE_URL_MAX];
+    CHECK(store_origin("tiles", url, sizeof(url)) && !strcmp(url, "https://a.test/"));
+    store_source_t b = {.name = "B", .url = "https://b.test/"};
+    CHECK(store_source_add(&b));
+    char text[1024];
+    CHECK(fs_read_file("/sd/PDA/apps/.origins.json", text, sizeof(text)) > 0);
+    CHECK(strstr(text, "\"tiles\": \"https://a.test/\"") != NULL);
+    CHECK(store_origin("tiles", url, sizeof(url)) && !strcmp(url, "https://a.test/"));
+    /* the card's file wins once it is there, even empty */
+    CHECK(put("/sd/PDA/apps/.origins.json", "{\"origins\": {}}\n") >= 0);
+    CHECK(!store_origin("tiles", url, sizeof(url)));
+    store_end();
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_urls();
     test_fingerprint();
     test_saved();
+    test_moved();
     TEST_MAIN_END();
 }

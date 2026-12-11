@@ -3016,3 +3016,12 @@ Asked of the user over two rounds (plan: `docs/store.md`):
   root, nothing outside it, 4 MB unpacked at most; unpacked to a temporary folder and
   swapped in), and a **Store app built into the firmware**.
 - The server in **Rust**, in the new repository `../Almanac-Store`.
+- **Where an app came from is on the card** (user, 2026-12-10: "Fix the 'Replace' to now
+  be 'Update' ... via writing a small file on the card"): `PDA/apps/.origins.json`,
+  `{"origins": {"<app id>": "<source url>"}}`, written by the device's Store and by
+  Almanac Desktop through the same `os/store.c`, so an app Desktop installed from a
+  source is offered as an update from it on the device, and the other way round. It was
+  in `/flash/store.json` before (read from there while a card has no file, and moved at
+  the next save); the sources stay on flash. A hidden name beside the apps: the launcher
+  and Files skip it. Installing a package by hand (Desktop's Apps on Card) or deleting an
+  app forgets its source.
