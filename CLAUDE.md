@@ -746,8 +746,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    numbers, poetry, red letters), and importing USFM files or zips on the device a step at
    a time (`crates/bible/src/convert.rs`, revision 36's calls; the PC's `mkbible` runs the
    same code); reading plans, a verse of the day and side by side; cross-references from
-   OpenBible.info's data (CC BY 4.0, credited; user's choice; `tools/getxrefs.sh`). Still
-   to come: OSIS/Zefania/USX/VPL imports.
+   OpenBible.info's data (CC BY 4.0, credited; user's choice; `tools/getxrefs.sh`).
+   **OSIS, Zefania, USX and VPL/tab imports done 2026-12-11** (each turned into USFM text
+   as it is read: `crates/bible/src/{formats,xml,emit,osis,zefania,usx,vpl}.rs`; zipped
+   files inflated a piece at a time; title and language from the file; the search index's
+   passes split themselves when a language has many word forms; checked against whole
+   public-domain files, `tools/getformats.sh`). Untested on hardware.
 12. **Device speed and the app store (user, 2026-12-10).** Running apps at the device's
    speed in the simulator and Studio: done 2026-12-10 (`docs/speed.md`). **The app
    store** (plan and the user's choices in `docs/store.md`): our own server and website
