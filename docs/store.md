@@ -141,6 +141,15 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   file, `nofile`). `cargo pda pack` (the Rust SDK; `--sim` adds the simulator's `.so`
   for tests) and Studio's Project ▸ Make Package File... write `.pda` files (2026-12-10).
   Step 1 is done.
+- **Step 2 (2026-12-10):** `os/sha512.c` and `os/ed25519.c` (checking only, our own code;
+  `tests/unit/test_ed25519.c` against vectors from Python's cryptography/OpenSSL,
+  `tools/mked25519vec.py`), the catalog reader `os/store_idx.c` (`tests/unit/test_store_idx.c`;
+  the catalog gained an optional `"revision"`), and the new repository
+  `../Almanac-Store` (local; not on GitHub yet): `almanac-store keygen | build | verify`
+  (`store-core`: the device's package rules, the index, ed25519-dalek signatures). The
+  device's checker accepts the tool's signatures. Summaries and descriptions come from an
+  `<id>.md` beside each package (no manifest change). Key fingerprints: SHA-256's first 16
+  bytes as eight groups of four consonants.
   Packages in the catalog are named `<id>.<version>.pda` (ids have no dots).
 
 ## Order of work

@@ -755,7 +755,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Ed25519-signed catalogs, open publishing of free apps (paid apps and plugins later),
    one-file `.pda` zip packages, a Store app built in. **Step 1's OS side done in the
    simulator 2026-12-10:** `os/pkgzip.c`, dropped `.pda` files installed,
-   `tools/mkpda.py` (`tests/unit/test_pkgzip.c`, `tests/ui/pkgfile.txt`).
+   `tools/mkpda.py` (`tests/unit/test_pkgzip.c`, `tests/ui/pkgfile.txt`). `cargo pda pack` and
+   Studio's Make Package File write `.pda` files. **Step 2 done 2026-12-10:** Ed25519
+   checks and SHA-512 (`os/ed25519.c`, `os/sha512.c`), the catalog reader
+   `os/store_idx.c`, and `../Almanac-Store` (Rust): `almanac-store keygen | build | verify`
+   making signed static sources. Next: step 3, the Store app in the simulator.
    Untested on hardware. **Revisions 35 and 36 done in
    the simulator 2026-12-10** (user approved, for the Bible): text-view markup (`: `
    indents with hanging lines, `\` line breaks, spans `{r|}` red, `{s|}` small raised,
