@@ -53,6 +53,7 @@
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/pkg.h"
+#include "os/pkgzip.h"
 
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
@@ -90,6 +91,7 @@ void apps_setup(void)
     os_bind_key(KEY_CALC, &calc_app);
     lua_rt_init(); /* installed apps run on the Lua runtime */
     native_rt_init(); /* and native ones (pda_native.h) */
+    pkg_set_scan_hook(pkgzip_install_dropped); /* .pda files copied to PDA/apps/ */
     pkg_scan();
     beam_register(BEAM_APP, &launcher_app, beam_app_store); /* card apps beamed in */
     clock_init(); /* re-arm the saved alarms */

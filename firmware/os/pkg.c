@@ -542,8 +542,47 @@ int pkg_capacity(void)
     return s_cap;
 }
 
+static int (*s_scan_hook)(void);
+
+void pkg_set_scan_hook(int (*hook)(void))
+{
+    s_scan_hook = hook;
+}
+
+#define REPLACED PKG_DIR "/.replaced"
+
+bool pkg_swap_in(const char *staged, const char *id)
+{
+    char dir[HAL_FS_PATH_MAX];
+    pkg_dir(id, dir, sizeof(dir));
+    pkg_remove_tree(REPLACED);
+    hal_fs_entry_t st;
+    bool had = hal_fs_stat(dir, &st) == 0;
+    if (had && hal_fs_rename(dir, REPLACED) < 0) {
+        return false;
+    }
+    if (hal_fs_rename(staged, dir) < 0) {
+        if (had) {
+            hal_fs_rename(REPLACED, dir); /* the old one back */
+        }
+        return false;
+    }
+    if (had) {
+        pkg_remove_tree(REPLACED);
+    }
+    pkg_invalidate();
+    pkg_refresh();
+    return true;
+}
+
 void pkg_scan(void)
 {
+    if (s_scan_hook) {
+        int (*hook)(void) = s_scan_hook;
+        s_scan_hook = NULL; /* installing rescans: not again from inside */
+        hook();
+        s_scan_hook = hook;
+    }
     appset_forget(); /* a page may have changed or gone */
     s_count = 0;
     s_stale = false;

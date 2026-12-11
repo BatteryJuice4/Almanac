@@ -1,0 +1,18 @@
+# themes: both
+# One-file app packages (docs/store.md, os/pkgzip.c): a .pda file copied into PDA/apps/
+# (here Tiles, made by tools/mkpda.py) is installed when the apps are next looked at,
+# and the file goes; a damaged one is renamed .failed and left alone.
+settime 2026-12-10T09:00
+usb connect
+copydir pkgfile/tiles.1.0.pda /sd/PDA/apps/tiles.1.0.pda
+putfile /sd/PDA/apps/broken.pda not a zip at all
+usb eject
+wait 200
+filehas /sd/PDA/apps/tiles.pda/manifest.json Tiles
+nofile /sd/PDA/apps/tiles.1.0.pda
+nofile /sd/PDA/apps/.incoming
+filehas /sd/PDA/apps/broken.pda.failed not a zip
+nofile /sd/PDA/apps/broken.pda
+app tiles
+wait 100
+check pkgfile_tiles_$THEME

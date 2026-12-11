@@ -12,7 +12,6 @@
 #define TAG "beamapp"
 
 #define INCOMING PKG_DIR "/.incoming"
-#define OUTGOING PKG_DIR "/.replaced"
 
 typedef struct {
     char *out;
@@ -246,7 +245,6 @@ bool beam_app_store(const char *body, int len)
     hal_fs_mkdir("/sd/PDA");
     hal_fs_mkdir(PKG_DIR);
     pkg_remove_tree(INCOMING); /* left by an earlier try */
-    pkg_remove_tree(OUTGOING);
     if (!beam_app_unpack(body, len, INCOMING)) {
         return fail("The app could not be saved on the memory card.");
     }
@@ -254,24 +252,9 @@ bool beam_app_store(const char *body, int len)
     if (!pkg_read_manifest(INCOMING, in->id, &info)) {
         return fail("The app that arrived is damaged or not for this device.");
     }
-    char dir[HAL_FS_PATH_MAX];
-    pkg_dir(in->id, dir, sizeof(dir));
-    hal_fs_entry_t st;
-    bool had = hal_fs_stat(dir, &st) == 0;
-    if (had && hal_fs_rename(dir, OUTGOING) < 0) {
-        return fail("The installed copy could not be replaced.");
-    }
-    if (hal_fs_rename(INCOMING, dir) < 0) {
-        if (had) {
-            hal_fs_rename(OUTGOING, dir); /* the old one back */
-        }
+    if (!pkg_swap_in(INCOMING, in->id)) {
         return fail("The app could not be installed.");
     }
-    if (had) {
-        pkg_remove_tree(OUTGOING);
-    }
-    pkg_invalidate();
-    pkg_refresh();
     LOG_I(TAG, "installed %s %s (%d bytes)", in->id, info.version, len);
     return true;
 }

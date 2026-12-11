@@ -11,6 +11,7 @@
 #include "lua/lua_rt.h"
 #include "os/native_rt.h"
 #include "os/pkg.h"
+#include "os/pkgzip.h"
 #include "fs_posix.h"
 #include "os/os.h"
 #include "sim.h"
@@ -210,6 +211,7 @@ int main(int argc, char **argv)
 
     lua_rt_init(); /* installed apps can be started with --app too */
     native_rt_init(); /* and native ones (pda_native.h) */
+    pkg_set_scan_hook(pkgzip_install_dropped); /* .pda files copied to PDA/apps/ */
     pkg_scan();
     if (!apps_find(app_name)) {
         LOG_E(TAG, "unknown app '%s'", app_name);

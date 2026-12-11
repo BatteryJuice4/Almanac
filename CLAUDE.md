@@ -748,6 +748,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    same code); reading plans, a verse of the day and side by side; cross-references from
    OpenBible.info's data (CC BY 4.0, credited; user's choice; `tools/getxrefs.sh`). Still
    to come: OSIS/Zefania/USX/VPL imports.
+12. **Device speed and the app store (user, 2026-12-10).** Running apps at the device's
+   speed in the simulator and Studio: done 2026-12-10 (`docs/speed.md`). **The app
+   store** (plan and the user's choices in `docs/store.md`): our own server and website
+   in Rust (`../Almanac-Store`, new), sources the user adds (servers, GitHub repos),
+   Ed25519-signed catalogs, open publishing of free apps (paid apps and plugins later),
+   one-file `.pda` zip packages, a Store app built in. **Step 1's OS side done in the
+   simulator 2026-12-10:** `os/pkgzip.c`, dropped `.pda` files installed,
+   `tools/mkpda.py` (`tests/unit/test_pkgzip.c`, `tests/ui/pkgfile.txt`).
    Untested on hardware. **Revisions 35 and 36 done in
    the simulator 2026-12-10** (user approved, for the Bible): text-view markup (`: `
    indents with hanging lines, `\` line breaks, spans `{r|}` red, `{s|}` small raised,

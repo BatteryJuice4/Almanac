@@ -101,6 +101,18 @@ To update an app, replace its folder. Its data (in `PDA/appdata/<id>/`) stays. T
 remove one, use **App ▸ Delete App...** in the launcher's menu; that deletes its data
 too.
 
+### One-file packages
+
+A package can also travel as **one file**: the folder's files in a ZIP, named
+`<id>.pda` or `<id>.<version>.pda` (`tally.1.0.pda`). Make one with
+`tools/mkpda.py tally.pda` (it checks the device's rules and writes
+`build/pkg/tally.1.0.pda`). Copied into `PDA/apps/`, the file is installed the next time
+the launcher looks at the card, replacing an installed copy, and the file is removed. A
+file that isn't a good package is renamed `<name>.failed`. The rules: the files at the
+ZIP's root (or all inside one `<something>.pda/` folder), `manifest.json` among them, no
+name starting with `.`, at most 4 folders deep, 256 files and 4 MB unpacked. This is the
+form the app store will use (`docs/store.md` in the OS repository).
+
 An installed app can also go from one Almanac to another: hold its icon in the launcher
 and choose **Beam...**. Everything in its folder is sent (up to 256 KB, files whose names
 start with `.` left out); its data never is. The other Almanac asks before installing it,

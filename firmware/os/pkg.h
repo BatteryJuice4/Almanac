@@ -103,6 +103,12 @@ bool pkg_category_ok(const char *name);
 
 /* Deletes a folder and everything in it (or a file). 0, or a HAL_FS_E* error. */
 int pkg_remove_tree(const char *path);
+/* Puts the package folder `staged` (inside PKG_DIR, its manifest already read) in place as
+ * app `id`, replacing an installed copy; a failure puts the old copy back. Then rescans. */
+bool pkg_swap_in(const char *staged, const char *id);
+/* Called at the start of every pkg_scan (the OS installs dropped .pda files with it:
+ * os/pkgzip.c); NULL for none. */
+void pkg_set_scan_hook(int (*hook)(void));
 /* Deletes the installed app and its data folder. */
 int pkg_remove(const char *id);
 

@@ -15,6 +15,7 @@
 #include "os/evt.h"
 #include "os/os.h"
 #include "os/pkg.h"
+#include "os/pkgzip.h"
 #include "sim.h"
 #include "speed.h"
 #include "ui/theme.h"
@@ -236,6 +237,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     sim_prepare_storage(opt->clean, false);
     lua_rt_init();
     native_rt_init(); /* and native ones (pda_native.h) */
+    pkg_set_scan_hook(pkgzip_install_dropped); /* .pda files copied to PDA/apps/ */
     pkg_scan();
     const char *app = opt->app && *opt->app ? opt->app : "launcher";
     if (!apps_find(app)) {

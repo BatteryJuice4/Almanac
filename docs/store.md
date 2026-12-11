@@ -37,7 +37,7 @@ A **source** is a base URL plus an Ed25519 public key, served as static files:
 <base>/index.json       the catalog: every app's short entry (below)
 <base>/index.sig        Ed25519 signature of index.json's bytes (64 bytes)
 <base>/apps/<id>.json   an app's page: description, screenshots, changes
-<base>/pkg/<id>-<version>.pda
+<base>/pkg/<id>.<version>.pda
 <base>/icons/<id>.pbm
 ```
 
@@ -130,6 +130,15 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
 - **Cache:** the indexes and icons go in `PDA/.cache/store/` and are refreshed when the
   Store opens.
 - Uses `os/http.c` (HTTPS, gzip). No change to `pda.h`: card apps don't need the store.
+
+## Built so far
+
+- **Step 1, the OS side (2026-12-10, simulator):** `os/pkgzip.c` (rules, unpack into
+  `PDA/apps/.incoming`, `pkg_swap_in` shared with beamed apps), hand-copied `.pda` files
+  installed at each scan (`pkg_set_scan_hook`), `tools/mkpda.py`; tests
+  `tests/unit/test_pkgzip.c`, `tests/ui/pkgfile.txt` (script commands `copydir` of a
+  file, `nofile`). Still in step 1: `cargo pda` and Studio writing `.pda` files.
+  Packages in the catalog are named `<id>.<version>.pda` (ids have no dots).
 
 ## Order of work
 

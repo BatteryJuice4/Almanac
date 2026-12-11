@@ -92,6 +92,25 @@ static int join_words(char **words, int count, char *text, int cap)
 
 /* Copies a host folder into simulated storage through the storage HAL (works with
  * --sd-image too). False on any error. */
+/* Whole files, however big (a native app's debug app.so is several MB). */
+static bool copy_host_file(const char *a, const char *b)
+{
+    FILE *f = fopen(a, "rb");
+    long len = -1;
+    if (f && fseek(f, 0, SEEK_END) == 0) {
+        len = ftell(f);
+        rewind(f);
+    }
+    char *buf = len >= 0 && len < (64L << 20) ? malloc((size_t)len + 1) : NULL;
+    bool ok = buf && fread(buf, 1, (size_t)len, f) == (size_t)len &&
+              fs_write_file(b, buf, (int)len) >= 0;
+    free(buf);
+    if (f) {
+        fclose(f);
+    }
+    return ok;
+}
+
 static bool copy_host_dir(const char *from, const char *to)
 {
     DIR *d = opendir(from);
@@ -117,20 +136,7 @@ static bool copy_host_dir(const char *from, const char *to)
             ok = copy_host_dir(a, b);
             continue;
         }
-        /* Whole files, however big (a native app's debug app.so is several MB). */
-        FILE *f = fopen(a, "rb");
-        long len = -1;
-        if (f && fseek(f, 0, SEEK_END) == 0) {
-            len = ftell(f);
-            rewind(f);
-        }
-        char *buf = len >= 0 && len < (64L << 20) ? malloc((size_t)len + 1) : NULL;
-        ok = buf && fread(buf, 1, (size_t)len, f) == (size_t)len &&
-             fs_write_file(b, buf, (int)len) >= 0;
-        free(buf);
-        if (f) {
-            fclose(f);
-        }
+        ok = copy_host_file(a, b);
     }
     closedir(d);
     return ok;
@@ -141,7 +147,7 @@ static const char *s_path;
 static int s_line_no;
 static int s_failures;
 
-/* "<the script's folder>/<rel>" in out if that folder exists (copydir). */
+/* "<the script's folder>/<rel>" in out if that folder or file exists (copydir). */
 static bool script_dir_path(const char *rel, char *out, size_t cap)
 {
     if (!s_path) {
@@ -150,12 +156,7 @@ static bool script_dir_path(const char *rel, char *out, size_t cap)
     const char *slash = strrchr(s_path, '/');
     int dir_len = slash ? (int)(slash - s_path) : 1;
     snprintf(out, cap, "%.*s/%s", dir_len, slash ? s_path : ".", rel);
-    DIR *d = opendir(out);
-    if (!d) {
-        return false;
-    }
-    closedir(d);
-    return true;
+    return access(out, R_OK) == 0; /* a folder, or a file (a .pda package) */
 }
 
 bool script_open(const char *path)
@@ -1453,6 +1454,14 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         fs_posix_share_card(shared);
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "nofile") == 0 && argc == 2) {
+        /* nofile PATH: fail if the file or folder is there */
+        hal_fs_entry_t st;
+        if (hal_fs_stat(argv[1], &st) == 0) {
+            fail("nofile: %s is there", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "copydir") == 0 && argc == 3) {
         /* copydir HOSTDIR PATH: HOSTDIR is relative to the script's folder if it is there
          * (app makers' own tests), else to the repository root, or absolute
@@ -1467,7 +1476,20 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         bool shared = fs_posix_card_shared();
         fs_posix_share_card(false);
-        if (!copy_host_dir(from, argv[2])) {
+        DIR *isdir = opendir(from);
+        if (isdir) {
+            closedir(isdir);
+        }
+        if (!isdir) {
+            char parent[HAL_FS_PATH_MAX];
+            snprintf(parent, sizeof(parent), "%s", argv[2]);
+            char *slash = strrchr(parent, '/');
+            if (slash && slash != parent) {
+                *slash = '\0';
+                fs_mkdirs(parent);
+            }
+        }
+        if (isdir ? !copy_host_dir(from, argv[2]) : !copy_host_file(from, argv[2])) {
             fail("copydir: cannot copy %s", argv[1]);
         }
         fs_posix_share_card(shared);
