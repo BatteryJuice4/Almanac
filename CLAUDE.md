@@ -1159,6 +1159,13 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       Scene, Controls, Inspector, Output, Problems, Debugger, Device), live Problems,
       Project Settings on one page, and a Project Manager start screen. Studio's
       CLAUDE.md "UI redesign".
+- [x] Round 2 (user, 2026-12-11): Terminal and Device Shell tabs beside Output and
+      Problems (`simlib_shell`); forms for C, Lua and Rust (`forms/<name>.form` plus
+      generated code and handlers; `docs/decisions.md` 2026-12-11); code help over LSP
+      (clangd, rust-analyzer); a test recorder and Tests tab (`simlib_run_script`, the
+      SDK's script format); example previews from the screenshot tests; Find/Replace,
+      Find in Files and a command palette; Help ▸ Build Tools; Copy Again, designer
+      zoom, device screenshots. Studio's CLAUDE.md "Round 2".
 - [x] C and Rust projects (2026-11-26, Phase 10): File ▸ New Project ▸ Language, Run builds
       with `tools/pdabuild.sh` first (errors open at their line), Install to Card builds
       `app.bin` and installs only what the device needs.
