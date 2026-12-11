@@ -135,6 +135,24 @@ A C or Rust app redraws a control it changes itself (`pda_ctl_draw`, `ctl::draw`
 `pda.set` does that for you. Studio writes the form's code again each time you save the
 form, so keep your own code in your files. **Project ▸ Form's Code** shows what it writes.
 
+## On every screen
+
+Almanacs can have different screens ([Design guidelines](design.md)). **Device ▸ On Every
+Screen...** (Ctrl+E) draws the open form on all of them side by side, in black and white
+and in color, and draws it again as you change it. With no form open it shows the app's
+first screen.
+
+Under the pictures it lists what won't look right:
+
+- **Text that is cut:** make the control wider, or its text shorter.
+- **A control that stays where it is on a bigger screen.** Choose *Right edge*, *Bottom
+  edge* or *Stretch* for it in the Inspector.
+- **Controls that overlap on a bigger screen,** usually because one stretches and its
+  neighbor doesn't follow the edge.
+
+The last two matter only to apps that use the whole of a bigger screen (`"screen": "any"`
+in the manifest); other apps keep to 240 × 240 everywhere.
+
 ## Debugging
 
 Click in a Lua file's line numbers (or press **F9**) to set a breakpoint, then run. When

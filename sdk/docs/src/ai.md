@@ -66,6 +66,7 @@ your project, or use version control, before you let an AI work without asking.
 | `guide` | Read and search this guide |
 | `edit_file`, `write_file`, `changes` | Ask to change files, and see what you decided |
 | `form_controls`, `form_read`, `form_edit` | Read and change the designer's forms |
+| `every_screen` | See a form, or the app, on every screen |
 | `problems`, `output` | The Problems list, and what the app printed |
 | `run`, `stop`, `screenshot` | Run the app and look at the device |
 | `tap`, `stroke`, `key`, `type_text`, `device_command` | Use the device |
