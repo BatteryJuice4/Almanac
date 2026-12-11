@@ -156,6 +156,24 @@ simulator's output:
 [  3120] E lua: tally stopped: tally/main.lua:42: attempt to add a nil value (global 'cuont')
 ```
 
+## Recording a test in Almanac Studio
+
+[Almanac Studio](studio.md) writes these scripts for you. In its **Tests** tab, press
+**Record** and give the test a name. The app starts on a fresh device, and what you do
+on it is written down as `tap`, `stroke`, `key` and `wait` lines. Press **Check Screen**
+(Ctrl+K) wherever the screen should be compared, then **Stop Recording**. Studio saves
+the script as `tests/<name>.txt` in your project and plays it back once to make its
+pictures in `tests/ref/`.
+
+**Run** plays the tests again, each on a fresh device, and lists the ones that fail. A
+failed check shows the test's picture, what the run saw, and the pixels that differ. If
+the app is right and the picture is old, **Use the New Picture** keeps the new one.
+
+Studio keeps `tests/` inside the project folder, but never installs it or puts it in a
+package. Its scripts start the app themselves. To run one with pda-sim, put the
+`copydir` and `app` lines from "Installing the app" first: the script's opening comment
+names them.
+
 ## Running every test
 
 A test is one command, so a short shell script runs them all and fails if any fails:
