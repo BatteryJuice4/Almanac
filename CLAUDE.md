@@ -759,7 +759,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Studio's Make Package File write `.pda` files. **Step 2 done 2026-12-10:** Ed25519
    checks and SHA-512 (`os/ed25519.c`, `os/sha512.c`), the catalog reader
    `os/store_idx.c`, and `../Almanac-Store` (Rust): `almanac-store keygen | build | verify`
-   making signed static sources. Next: step 3, the Store app in the simulator.
+   making signed static sources. **Step 3 done in the simulator 2026-12-10:** the
+   **Store** app (`apps/store`, `os/store.c`: sources added after showing their key's
+   fingerprint, signed lists cached in `PDA/.cache/store/`, pages, install, updates from
+   the app's own source, remove; `tests/ui/store.txt`, `tests/unit/test_appstore.c`).
+   Next: step 4, the server and website in `../Almanac-Store`.
    Untested on hardware. **Revisions 35 and 36 done in
    the simulator 2026-12-10** (user approved, for the Bible): text-view markup (`: `
    indents with hanging lines, `\` line breaks, spans `{r|}` red, `{s|}` small raised,

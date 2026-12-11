@@ -14,6 +14,7 @@
 #include "apps/launcher/launcher.h"
 #include "apps/find/find.h"
 #include "apps/notify/notify_app.h"
+#include "apps/store/store_app.h"
 #include "apps/macros/macros.h"
 #include "apps/mail/mailapp.h"
 #include "apps/terminal/term.h"
@@ -59,7 +60,7 @@
 const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app,  &todo_app,      &memo_app,      &calc_app,
     &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &messages_app, &mail_app,      &terminal_app,      &settings_app,  &security_app,
-    &phone_app,    &sketch_app,   &worldclock_app, &weather_app, &air_app, &camera_app, &gps_app, &photos_app, &files_app, &macros_app, &voice_app, &thermal_app, &expense_app, &reader_app, &launcher_app, &gallery_app,   &find_app,      &notify_app,   &testpattern_app,
+    &phone_app,    &sketch_app,   &worldclock_app, &weather_app, &air_app, &camera_app, &gps_app, &photos_app, &files_app, &store_app, &macros_app, &voice_app, &thermal_app, &expense_app, &reader_app, &launcher_app, &gallery_app,   &find_app,      &notify_app,   &testpattern_app,
     &sync_app,     &wifi_app,     &language_app, &words_app, &bluetooth_app, &phonesync_app, &digitizer_app, &hwtest_app,
 };
 

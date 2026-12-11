@@ -1,0 +1,16 @@
+{
+  "author": "Almanac examples",
+  "categories": [
+    "Games"
+  ],
+  "description": "The traditional fifteen puzzle: tap a tile next to the gap to slide it. Counts your\nmoves.",
+  "files": 3,
+  "id": "tiles",
+  "languages": [],
+  "name": "Tiles",
+  "native": false,
+  "needs": [],
+  "summary": "Slide the tiles into order.",
+  "unpacked": 7785,
+  "version": "1.0"
+}

@@ -1,0 +1,98 @@
+# themes: both
+# The Store (apps/store, docs/store.md) against a source served by the fake web server:
+# tests/ui/store/v1 and v2 made by tools/mkstoretest.sh with `almanac-store build` and a
+# test key (fingerprint zcpc xfhk zdhk vmkd qzth mmcd rdwh zwph). Adding the source shows
+# its key's fingerprint; the list, an app's page, installing, an update from the same
+# source, removing; a list its key didn't sign is refused; no Wi-Fi.
+settime 2026-12-10T09:00
+wifi join HomeNet secret123
+web serve-dir www.test /store tests/ui/store/v1
+wait 100
+app store
+wait 100
+check store_empty_$THEME
+
+# Sources > Add...: the address, then its key's fingerprint to compare.
+tap 140 230                     # Sources
+wait 100
+tap 24 230                      # Add...
+wait 100
+type www.test/store
+tap 30 220                      # OK
+wait 1500
+check store_trust_$THEME
+web asked GET /store/key.pub
+tap 30 220                      # Trust
+wait 100
+tap 30 220                      # OK: the name it offers (the host)
+wait 100
+check store_sources_$THEME
+filehas /flash/store.json https://www.test/store/
+filehas /flash/store.json 2152f8d19b791d24
+tap 126 230                     # Done
+
+# Refresh: the signed list, kept on the card for next time.
+tap 28 230
+wait 1500
+check store_list_$THEME
+web asked GET /store/index.sig
+
+# An app's page (its description checked against the list), then Install.
+tap 60 63                       # Tiles
+wait 1000
+check store_page_$THEME
+tap 28 230                      # Install
+wait 100
+check store_confirm_$THEME
+tap 30 220                      # OK
+wait 1500
+check store_installed_$THEME
+filehas /sd/PDA/apps/tiles.pda/manifest.json "version": "1.0"
+filehas /flash/store.json "tiles": "https://www.test/store/"
+nofile /sd/PDA/.cache/store/download.pda
+tap 134 230                     # Back
+wait 100
+
+# The source has Tiles 1.1: Refresh, then Updates lists it.
+web serve-dir www.test /store tests/ui/store/v2
+tap 28 230
+wait 1500
+tap 84 230                      # Updates
+wait 100
+check store_updates_$THEME
+tap 60 25                       # Tiles
+wait 1000
+tap 28 230                      # Update
+wait 100
+tap 30 220                      # OK
+wait 1500
+check store_updated_$THEME
+filehas /sd/PDA/apps/tiles.pda/manifest.json "version": "1.1"
+
+# Remove takes the app away, and the Store forgets where it came from.
+tap 84 230                      # Remove
+wait 100
+tap 30 220                      # Remove
+wait 100
+nofile /sd/PDA/apps/tiles.pda
+tap 134 230                     # Back
+wait 100
+
+# A list its key didn't sign (v1's list with v2's signature) is refused; the last good
+# one stays.
+web serve www.test /store/index.json tests/ui/store/v1/index.json
+tap 84 230                      # Updates off: every app
+wait 100
+tap 28 230                      # Refresh
+wait 1500
+check store_badsig_$THEME
+tap 30 220                      # OK
+wait 100
+
+# No Wi-Fi.
+wifi away                       # the network is gone
+wait 100
+tap 28 230
+wait 100
+check store_nowifi_$THEME
+tap 30 220

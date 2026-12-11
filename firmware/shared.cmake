@@ -112,6 +112,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/pkg.c
     ${PDA_FIRMWARE_DIR}/os/pkgzip.c
     ${PDA_FIRMWARE_DIR}/os/store_idx.c
+    ${PDA_FIRMWARE_DIR}/os/store.c
     ${PDA_FIRMWARE_DIR}/lua/lua_heap.c
     ${PDA_FIRMWARE_DIR}/lua/lua_rt.c
     ${PDA_FIRMWARE_DIR}/lua/lua_pda.c
@@ -203,6 +204,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/voice/voice_link.c
     ${PDA_FIRMWARE_DIR}/apps/photos/photos.c
     ${PDA_FIRMWARE_DIR}/apps/files/files.c
+    ${PDA_FIRMWARE_DIR}/apps/store/store_app.c
     ${PDA_FIRMWARE_DIR}/apps/air/air_log.c
     ${PDA_FIRMWARE_DIR}/os/envsense.c
     ${PDA_ROOT_DIR}/third_party/sht4x-driver/src/sht4x.c

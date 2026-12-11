@@ -1598,7 +1598,8 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     if (strcmp(cmd, "web") == 0 && argc >= 2) {
         const char *why = "";
         char file[512];
-        if (!strcmp(argv[1], "serve") && argc >= 5 && argv[4][0] != '/') {
+        if ((!strcmp(argv[1], "serve") || !strcmp(argv[1], "serve-dir")) && argc >= 5 &&
+            argv[4][0] != '/') {
             /* FILE as copydir finds folders: the script's folder first, then the repo */
             const char *slash = s_path ? strrchr(s_path, '/') : NULL;
             snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1,

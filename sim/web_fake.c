@@ -22,6 +22,7 @@
 
 #include "dav_fake.h"
 
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,7 +56,7 @@ typedef struct {
     char *body;
     int len;
 } served_t;
-#define SERVED_MAX 16
+#define SERVED_MAX 64
 static served_t s_served[SERVED_MAX];
 
 static fconn_t s_c[CONNS];
@@ -363,6 +364,41 @@ void web_fake_reset(void)
     dav_fake_reset();
 }
 
+bool web_fake_command(int argc, char **argv, const char **why);
+
+static bool serve_dir(const char *host, const char *prefix, const char *dir, const char *rel,
+                      const char **why)
+{
+    char path[512];
+    snprintf(path, sizeof(path), "%s%s%s", dir, rel[0] ? "/" : "", rel);
+    DIR *d = opendir(path);
+    if (!d) {
+        *why = "web serve-dir: cannot read the folder";
+        return false;
+    }
+    bool ok = true;
+    struct dirent *de;
+    while (ok && (de = readdir(d)) != NULL) {
+        if (de->d_name[0] == '.') {
+            continue;
+        }
+        char sub[256], full[768], url[300];
+        snprintf(sub, sizeof(sub), "%s%s%s", rel, rel[0] ? "/" : "", de->d_name);
+        snprintf(full, sizeof(full), "%s/%s", dir, sub);
+        DIR *isdir = opendir(full);
+        if (isdir) {
+            closedir(isdir);
+            ok = serve_dir(host, prefix, dir, sub, why);
+            continue;
+        }
+        snprintf(url, sizeof(url), "%s/%s", prefix, sub);
+        char *args[] = {"serve", (char *)host, url, full};
+        ok = web_fake_command(4, args, why);
+    }
+    closedir(d);
+    return ok;
+}
+
 bool web_fake_command(int argc, char **argv, const char **why)
 {
     static char msg[240];
@@ -395,6 +431,11 @@ bool web_fake_command(int argc, char **argv, const char **why)
             return false;
         }
         return true;
+    }
+    if (!strcmp(argv[0], "serve-dir") && argc == 4) {
+        /* serve-dir HOST PREFIX DIR: every file under DIR at PREFIX/<its path> (an app
+         * store source, docs/store.md) */
+        return serve_dir(argv[1], argv[2], argv[3], "", why);
     }
     if (!strcmp(argv[0], "serve") && (argc == 4 || argc == 5)) {
         int slot = -1;

@@ -166,6 +166,7 @@ of earlier input.
 | `web requests N` | Fail unless N requests came since `web reset` |
 | `web reset` | Forget the requests seen |
 | `web serve HOST PATH FILE [TYPE]` | The fake `www.test`, `plain.test` or `gemini.test` answers PATH (with a query only if PATH has one) with FILE, found like `copydir`'s folders (the script's folder, then the repository, or absolute). TYPE (one word, e.g. `text/html;charset=iso-8859-1`) or from the extension: `.html`, `.gmi`, `.txt`, `.png`. Lasts until the simulator stops: apps' own test pages |
+| `web serve-dir HOST PREFIX DIR` | Every file under DIR (found like `web serve`'s FILE) served at PREFIX/its path: an app store source (`docs/store.md`). 64 files at most in all |
 | `dav put PATH FILE` | The fake CalDAV / CardDAV server `dav.test` (`sim/dav_fake.c`: user `sam`, password `secret`; collections `/dav/cal/sam/home/` (events), `/dav/cal/sam/tasks/` (to-dos), `/dav/card/sam/contacts/`) holds FILE at PATH, found like `web serve`'s files |
 | `dav delete PATH` | The server's resource at PATH deleted (as another program would) |
 | `dav has PATH WORDS...` / `dav missing PATH` | Fail unless the server's resource at PATH holds WORDS (joined by one space) / unless there is none |

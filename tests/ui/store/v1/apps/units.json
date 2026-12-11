@@ -1,0 +1,16 @@
+{
+  "author": "Almanac examples",
+  "categories": [
+    "Utilities"
+  ],
+  "description": "",
+  "files": 3,
+  "id": "units",
+  "languages": [],
+  "name": "Units",
+  "native": false,
+  "needs": [],
+  "summary": "Convert lengths, weights, temperatures and more.",
+  "unpacked": 7277,
+  "version": "1.0"
+}

@@ -569,6 +569,11 @@ void ui_progress_close(void);
 /* While the box is open, a pen event anywhere is its (a tap on Cancel cancels); true if
  * it took the event. For apps that do the work a step at a time between events. */
 bool ui_progress_event(const evt_t *e);
+/* For apps whose work comes in events (downloads: EVT_NET): draw moves the bar and line
+ * without looking at the events (ui_progress_set takes them all); give the box the pen
+ * with ui_progress_event and ask ui_progress_cancelled whether Cancel was tapped. */
+void ui_progress_draw(int percent, const char *message);
+bool ui_progress_cancelled(void);
 
 /* ---- Keyboard focus (2026-12-09) ----
  * Tab / Shift+Tab (EVT_CH_TAB, EVT_CH_BACKTAB) move a keyboard focus through the controls

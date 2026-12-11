@@ -82,6 +82,10 @@ typedef struct {
     /* A bigger body buffer holding the first `len` bytes, at least `need` bytes; NULL if
      * none. */
     char *(*grow)(void *ctx, char *old, int len, int need, int *cap);
+    /* When set, the body goes here as it arrives instead of into buf (a big download
+     * written to a file: the app store's packages); r->len counts it. < 0 stops (HTTP_E_MEM).
+     * Redirects' and errors' bodies come here too: look at r->status when done. */
+    int (*sink)(void *ctx, const char *data, int n);
 } http_opts_t;
 
 struct http_s {
@@ -105,6 +109,7 @@ struct http_s {
     void (*on_header)(void *ctx, const http_t *r, const char *name, const char *value);
     int (*cookies)(void *ctx, const http_t *r, char *out, int cap);
     char *(*grow)(void *ctx, char *old, int len, int need, int *cap);
+    int (*sink)(void *ctx, const char *data, int n);
     int32_t limit;
     /* The answer */
     int status; /* 200, 304, 404... (0 until known) */

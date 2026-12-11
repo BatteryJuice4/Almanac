@@ -243,6 +243,13 @@ static bool body_add(http_t *r, const char *d, int n)
     if (r->limit > 0 && r->len + n > r->limit) {
         return fail(r, HTTP_E_TOO_BIG);
     }
+    if (r->sink) {
+        if (r->sink(r->ctx, d, n) < 0) {
+            return fail(r, HTTP_E_MEM);
+        }
+        r->len += n;
+        return true;
+    }
     if (r->len + n >= r->cap) {
         if (!r->grow) {
             return fail(r, HTTP_E_TOO_BIG);
@@ -504,6 +511,7 @@ bool http_request(http_t *r, const char *url, const http_opts_t *o)
     r->on_header = o->on_header;
     r->cookies = o->cookies;
     r->grow = o->grow;
+    r->sink = o->sink;
     if (!r->req || r->req_cap < 256) {
         r->err = HTTP_E_URL;
         r->phase = HTTP_DONE;

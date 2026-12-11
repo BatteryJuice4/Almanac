@@ -606,3 +606,24 @@ void icon_files(int x, int y, bool sel)
     ui_fb_line(x + 31, y + 16, x + 28, y + 27, k);
     ui_fb_hline(x + 5, y + 27, 24, k);
 }
+
+void icon_store(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), c = ink(sel, UI_BLUE);
+    bool col = ui_theme_is_color() && !sel;
+    /* A shopping bag with a down arrow on it: apps to get. Handles first. */
+    for (int i = 0; i < 2; i++) {
+        int hx = x + 10 + i * 9;
+        ui_fb_vline(hx, y + 4, 6, k);
+        ui_fb_vline(hx + 4, y + 4, 6, k);
+        ui_fb_hline(hx, y + 3, 5, k);
+    }
+    ui_fb_fill_rect(x + 5, y + 9, 23, 20, p);
+    ui_fb_rect(x + 5, y + 9, 23, 20, k);
+    /* the arrow */
+    ui_color_t a = col ? c : k;
+    ui_fb_fill_rect(x + 15, y + 12, 3, 8, a);
+    for (int r = 0; r < 5; r++) {
+        ui_fb_hline(x + 12 + r, y + 20 + r, 9 - 2 * r, a);
+    }
+}

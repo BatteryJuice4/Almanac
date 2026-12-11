@@ -151,6 +151,24 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   `<id>.md` beside each package (no manifest change). Key fingerprints: SHA-256's first 16
   bytes as eight groups of four consonants.
   Packages in the catalog are named `<id>.<version>.pda` (ids have no dots).
+- **Step 3, the Store app (2026-12-10, simulator):** `apps/store` (category System): the
+  list of every source's apps (Installed, Update, "needs update"), Refresh,
+  Updates, an app's page (its description fetched and checked against the index's
+  `page_sha256`), Install / Update / Open / Remove, Sources (Add... fetches the source's
+  `key.pub`, shows its fingerprint and asks before trusting it; Remove). The service
+  `os/store.c`: sources and each installed app's origin in `/flash/store.json` (memory
+  lent by the app: no static SRAM), downloads into memory or straight to a file with
+  their SHA-256 (`http_opts_t.sink`, new). Each source's index and signature are kept in
+  `PDA/.cache/store/` and checked again when read; a list its key didn't sign is refused
+  and the last good one kept. Updates come only from the app's own source. A package
+  goes to `PDA/.cache/store/download.pda`, its size and SHA-256 must match the signed
+  index, then `pkgzip_install`. `almanac-store build` now writes `key.pub`. The progress
+  box gained `ui_progress_draw` / `ui_progress_cancelled` (no events taken, for work
+  that comes in events). GitHub repositories as sources: `github.com/OWNER/REPO` means
+  its `almanac/` folder on raw.githubusercontent.com. Tests `tests/unit/test_appstore.c`,
+  `tests/ui/store.txt` (a test source made by `tools/mkstoretest.sh` with a test key,
+  served by the new script command `web serve-dir`). Not yet: icons in the list, search,
+  checking for updates in the background, a QR code for adding a source.
 
 ## Order of work
 

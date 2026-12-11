@@ -995,10 +995,10 @@ bool ui_progress_event(const evt_t *e)
     return true;
 }
 
-bool ui_progress_set(int percent, const char *message)
+void ui_progress_draw(int percent, const char *message)
 {
     if (!s_prog.open) {
-        return false;
+        return;
     }
     if (message) {
         ui_fb_fill_rect(s_prog.msg.x, s_prog.msg.y, s_prog.msg.w, s_prog.msg.h,
@@ -1010,6 +1010,19 @@ bool ui_progress_set(int percent, const char *message)
     s_prog.range.value = (int16_t)(percent < 0 ? 0 : percent > 100 ? 100 : percent);
     ui_widget_t bar = {.kind = UI_PROGRESS, .r = s_prog.bar, .data = &s_prog.range};
     ui_widget_draw(NULL, &bar, false);
+}
+
+bool ui_progress_cancelled(void)
+{
+    return !s_prog.open || s_prog.cancelled;
+}
+
+bool ui_progress_set(int percent, const char *message)
+{
+    if (!s_prog.open) {
+        return false;
+    }
+    ui_progress_draw(percent, message);
     /* The app is busy: look at what is waiting without blocking, for a tap on Cancel. */
     evt_t e;
     for (;;) {
