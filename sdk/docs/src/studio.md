@@ -135,6 +135,26 @@ A C or Rust app redraws a control it changes itself (`pda_ctl_draw`, `ctl::draw`
 `pda.set` does that for you. Studio writes the form's code again each time you save the
 form, so keep your own code in your files. **Project ▸ Form's Code** shows what it writes.
 
+## Tidying and renaming
+
+**Edit ▸ Format Document** (Ctrl+Shift+I) lays the open file out evenly: indentation, and
+spaces around `=` and after commas. Lua files keep their own indentation step and every
+line break. Preferences can do it each time you save.
+
+To give something a better name, put the cursor on it and choose **Edit ▸ Rename...**
+(F2). Studio lists every place the name is used, in all the app's files, and changes them
+together. Nothing is saved until you save, and Ctrl+Z undoes each file's changes.
+
+In Lua, a *field* (`item.size`) can share its name with fields of other tables. Studio
+ticks the places where it is on a variable of the same name and lists the others unticked,
+so look through them. It doesn't see names written as text, such as `item["size"]`.
+
+Studio won't rename the device's own names (`pda.text`, `app.start`) or ones that belong
+to a form: change those in the form designer.
+
+For C apps these need clang-format and clangd, for Rust apps rustfmt and rust-analyzer.
+**Help ▸ Build Tools** shows which you have and how to install the rest.
+
 ## On every screen
 
 Almanacs can have different screens ([Design guidelines](design.md)). **Device ▸ On Every
