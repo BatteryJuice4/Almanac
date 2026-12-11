@@ -1150,6 +1150,11 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       Markdown itself, so keep `sdk/docs/README.md`'s conventions or update Studio's
       `guide.cpp` with them.
       A forms file format, if the designer needs one, is a file format change: ask first.
+- [x] A window like Godot's editor (user, 2026-12-11; Studio 0.7): a dark theme (Light
+      as a choice), workspaces (Design, Script, Device, Guide), movable docks (Files,
+      Scene, Controls, Inspector, Output, Problems, Debugger, Device), live Problems,
+      Project Settings on one page, and a Project Manager start screen. Studio's
+      CLAUDE.md "UI redesign".
 - [x] C and Rust projects (2026-11-26, Phase 10): File ▸ New Project ▸ Language, Run builds
       with `tools/pdabuild.sh` first (errors open at their line), Install to Card builds
       `app.bin` and installs only what the device needs.
