@@ -3033,3 +3033,25 @@ Asked of the user over two rounds (plan: `docs/store.md`):
   `<id>.changes.md`); every version is listed in the app's page (checked through
   `page_sha256`), the newest 20; three tabs, Apps / Installed / Updates; Desktop gets the
   same in this round. Page format in `docs/store.md`.
+
+## 2026-12-11: Forms for C, Lua and Rust apps (Almanac Studio)
+
+- **User's choice** (of: a design file plus generated code, or generated code only): a
+  **design file plus code**. `forms/<name>.form` is JSON written by Studio and read by
+  Studio only; it is **never installed** (Studio's package lists skip it), so the device
+  and `pda.h` don't change. Saving a form writes the project language's code: Lua
+  `forms/<name>.lua` (as before, 2026-11-26), C `src/forms/<name>.c` + `.h`, Rust
+  `src/forms/<name>.rs`. The C and Rust code makes the same calls, in the same order, as
+  the Lua binding makes for the Lua module (Studio's `test_formcode` compares the
+  screens). Lua forms made before keep working and gain a `.form` when saved.
+- **Handlers for all three (user's choice):** each control kind's event calls a handler
+  the app writes, through a dispatcher in the generated code: Lua `form.control(app, id,
+  value, col)` calls `app.<handler>(value, col)`; C `<form>_form_control(id, value)` calls
+  `on_<handler>(...)` (weak empty ones in the generated file); Rust
+  `forms::<form>::control(app, id, value)` calls a method of the trait
+  `forms::<form>::Events` (empty defaults). Names default to `<control>_<verb>`
+  (tapped, changed, chosen, finished, drawn, linked, zoomed) and can be changed per
+  control. The design file's format: `{"almanac-studio-form": 1, "title", "controls":
+  [{kind, name, id, x, y, w, h, follow_x, follow_y, tabs, tab, pane, split, side,
+  handler, props}], "preview"}`; a newer version number is refused.
+

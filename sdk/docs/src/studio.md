@@ -50,40 +50,90 @@ and the **Device** menu has the common ones.
 
 ## Forms
 
-The form designer lays out a screen of controls. **Project ▸ New Form** makes
-`forms/main.lua` and opens it: choose a control from the list, click to place it, drag to
-move it, and drag its handles to size it. Each control has a name, an id and the fields
-the [controls](controls.md) take; it can sit on a tab, and on bigger screens it can keep
-its distance to the right or bottom edge, or stretch.
+The form designer lays out a screen of controls, for Lua, C and Rust apps alike.
+**Project ▸ New Form** makes `forms/main.form` and opens it: choose a control from the
+list, click to place it, drag to move it, and drag its handles to size it. Each control
+has a name, an id and the fields the [controls](controls.md) take; it can sit on a tab,
+and on bigger screens it can keep its distance to the right or bottom edge, or stretch.
 
 What you see is the simulated device drawing the form, so it looks exactly as it will in
 the app.
 
-A form is saved as a plain Lua module, so the device needs nothing new to use it. Your
-`main.lua` loads it and makes its controls in `start()`:
+`forms/main.form` is Studio's own file and never goes onto the device. Saving the form
+writes code in your app's language that makes its controls with the ordinary calls, so
+the device needs nothing new:
+
+| App | The form's code | You use it in |
+|---|---|---|
+| Lua | `forms/main.lua` | `main.lua` |
+| C | `src/forms/main.c`, `main.h` (added to `CMakeLists.txt`) | `src/main.c` |
+| Rust | `src/forms/main.rs` (in `src/forms/mod.rs`; `mod forms;` in `lib.rs`) | `src/lib.rs` |
+
+The code also has a **dispatcher**: each control that sends something (a button tapped,
+a check box changed, a list row chosen...) calls a handler you write. **Double-click a
+control** in the designer, or use **Go to Code** in the Inspector's Events, and Studio
+opens your file at that control's handler, adding it if it isn't there. A handler is
+named after its control (`save_tapped` for a button named SAVE) unless you give it
+another name in Events. Handlers you don't write do nothing.
+
+In Lua:
 
 ```lua
 local form = require("forms.main")
 local app = {}
 
-local on = {}                      -- the functions tables and gadgets name
-function on.cell_scores(row, col, x, y, w, h, selected) --[[ draw a cell ]] end
-
 function app.start()
-  form.create(on)
+  form.create(app)                 -- tables and gadgets draw with app.cell_x, app.draw_x
 end
 
-function app.control(id, value)
-  if id == form.SAVE then
-    -- form.SAVE is the id of the control named SAVE
-  end
+function app.control(id, value, col)
+  if form.control(app, id, value, col) then return end
+end
+
+function app.save_tapped()         -- SAVE, a button; form.SAVE is its id
 end
 
 return app
 ```
 
-Studio rewrites the form's file each time you save the form, so keep your own code in
-`main.lua` (or other modules). **Project ▸ Form as Text** shows the Lua it writes.
+In C:
+
+```c
+#include "forms/main.h"
+
+void on_save_tapped(void)          /* SAVE, a button; MAIN_SAVE is its id */
+{
+}
+
+static void start(void)
+{
+    main_form_create();
+}
+
+static void event(const pda_event_t *e)
+{
+    if (e->type == PDA_EVT_CONTROL && main_form_control(e->id, e->value)) {
+        return;
+    }
+}
+```
+
+In Rust:
+
+```rust
+mod forms;
+
+impl forms::main::Events for MyApp {
+    fn save_tapped(&mut self) {}   // SAVE, a button; forms::main::SAVE is its id
+}
+
+// in start: forms::main::create::<MyApp>()?;
+// in event: Event::Control { id, value, .. } => { forms::main::control(self, id, value); }
+```
+
+A C or Rust app redraws a control it changes itself (`pda_ctl_draw`, `ctl::draw`); Lua's
+`pda.set` does that for you. Studio writes the form's code again each time you save the
+form, so keep your own code in your files. **Project ▸ Form's Code** shows what it writes.
 
 ## Debugging
 
