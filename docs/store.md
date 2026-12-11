@@ -137,7 +137,9 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   `PDA/apps/.incoming`, `pkg_swap_in` shared with beamed apps), hand-copied `.pda` files
   installed at each scan (`pkg_set_scan_hook`), `tools/mkpda.py`; tests
   `tests/unit/test_pkgzip.c`, `tests/ui/pkgfile.txt` (script commands `copydir` of a
-  file, `nofile`). Still in step 1: `cargo pda` and Studio writing `.pda` files.
+  file, `nofile`). `cargo pda pack` (the Rust SDK; `--sim` adds the simulator's `.so`
+  for tests) and Studio's Project ▸ Make Package File... write `.pda` files (2026-12-10).
+  Step 1 is done.
   Packages in the catalog are named `<id>.<version>.pda` (ids have no dots).
 
 ## Order of work
