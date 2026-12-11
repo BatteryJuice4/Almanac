@@ -2999,3 +2999,20 @@ Built in: `pc`, `picoplus2w`, `rev0`, `rev1`; a profile file describes any other
 The RP2350's score is an estimate (from this PC's clock) until the firmware's new console
 command `bench` runs on a board. Not an instruction-level emulator: much simpler, works
 for C, Rust and Lua apps alike, and good enough to show what drags.
+
+## 2026-12-10: The app store
+
+Asked of the user over two rounds (plan: `docs/store.md`):
+- **Our own web server**, online eventually, with a **website** to browse on a computer;
+  the device pulls the catalog and checks for updates there. **Other sources** can be
+  added: other people's servers and sites, and GitHub repositories (static files made by
+  `almanac-store build`).
+- **Signed catalogs** (Ed25519, our own verifier). The official key is built in, added
+  sources' keys are pinned when added, and each package's SHA-256 is in the signed index.
+- **Open publishing, free only:** an app goes live once the automatic checks pass, with
+  no review. Paid apps and plugins (for apps, the OS, Studio, Desktop) come later; the
+  catalog has `kind`, `for` and `price` for them.
+- **One-file `.pda` zip packages** (file format approved: the folder's files at the zip's
+  root, nothing outside it, 4 MB unpacked at most; unpacked to a temporary folder and
+  swapped in), and a **Store app built into the firmware**.
+- The server in **Rust**, in the new repository `../Almanac-Store`.

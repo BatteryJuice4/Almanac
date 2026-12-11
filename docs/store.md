@@ -1,0 +1,146 @@
+# The app store (plan, 2026-12-10)
+
+Choices made by the user on 2026-12-10 (`docs/decisions.md`):
+
+- **Our own web server**, hosted online eventually, with a **website** for browsing on a
+  computer. The device pulls the catalog from it and checks for updates.
+- **More sources:** the user can add other people's servers and sites, and **GitHub
+  repositories**.
+- **Signed catalogs:** the device trusts a package because its SHA-256 is in a catalog
+  signed by the source's key.
+- **Open publishing, free only:** any author publishes, and an app goes live as soon as
+  the package checks pass. No human review. Later: **paid apps**, and **plugins** for
+  apps, the OS, Almanac Studio and Almanac Desktop. The formats below leave room for
+  both.
+- **One-file packages** (a `.pda` zip) and a **Store app built into the firmware**.
+
+Second round, the same day: the server in **Rust**, in a new repository
+**`../Almanac-Store`** (the OS pinned as `os/`), and the package format below **as
+planned** (4 MB unpacked). Still open: the website's address and hosting.
+
+## The parts
+
+| Part | Where | What |
+|---|---|---|
+| Package format | this repo, `os/pkgzip.c` | A `.pda` file is a zip of the package folder. Installed from the Store, from a `.pda` file copied to `PDA/apps/`, by Desktop, or by a QR code |
+| Signatures | this repo, `os/ed25519.c` | Ed25519 verification (RFC 8032), our own code; mbedTLS 3.6 has no Ed25519 |
+| Store app | this repo, `apps/store` (built in) | Browse, search, an app's page, Install / Update / Remove, Updates, Sources |
+| Static source tool | server repo, `almanac-store build` | Turns a folder of `.pda` files into a signed source anyone can host (GitHub Pages, a repo, any web server) |
+| Server + website | `../Almanac-Store` (Rust) | Author accounts, uploads, package checks, the signed catalog, web pages |
+| Desktop / Studio | their repos, later | Studio: **Publish**. Desktop: browse and install to the card |
+
+## Sources
+
+A **source** is a base URL plus an Ed25519 public key, served as static files:
+
+```
+<base>/index.json       the catalog: every app's short entry (below)
+<base>/index.sig        Ed25519 signature of index.json's bytes (64 bytes)
+<base>/apps/<id>.json   an app's page: description, screenshots, changes
+<base>/pkg/<id>-<version>.pda
+<base>/icons/<id>.pbm
+```
+
+The server writes these files itself, so a plain web host can serve a source too. That
+covers both kinds of extra source:
+
+- **Another server or site:** the user types its address (or scans an `ALMANAC:` QR
+  code with `SRC` and `KEY`; the keys are reserved in `docs/qr.md`).
+- **A GitHub repository:** `github.com/OWNER/REPO` is read from
+  `https://raw.githubusercontent.com/OWNER/REPO/HEAD/almanac/`, a folder that
+  `almanac-store build` makes. Releases could hold the `.pda` files instead (the catalog
+  just points at their URLs).
+
+**Keys.** The official store's key is built into the firmware. A source the user adds
+shows its key's fingerprint (eight groups of four letters) when it is added, and the key
+is pinned from then on, like SSH's known hosts. A catalog may name a next key, signed by
+the current one, so a source can move to a new key. An unsigned source is refused.
+
+**Which source an app came from** is remembered (`/flash/store.json`). Updates come only
+from that source unless the user moves the app to another one, so one source can't
+replace another's app with the same id.
+
+## The catalog (`index.json`)
+
+Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
+
+```json
+{"store": 1, "name": "Almanac Store", "updated": "2026-12-10T12:00:00Z",
+ "next_key": null,
+ "apps": [
+  {"id": "bible", "kind": "app", "name": "Bible", "names": {"de": "Bibel"},
+   "version": "1.2", "api": 36, "author": "BatteryJuice4",
+   "summary": "Translations on the card, search, plans",
+   "categories": ["Reading"], "languages": ["en"],
+   "needs": ["net"], "size": 412345,
+   "sha256": "…", "page_sha256": "…", "icon_sha256": "…",
+   "price": 0, "updated": "2026-12-10"}
+ ]}
+```
+
+- `kind` is `"app"` for now. Later `"plugin"` with `"for": "os" | "studio" | "desktop"
+  | "app:<id>"`. A device skips kinds it doesn't know.
+- `price` is always 0 for now. When paid apps come: bought on the website, and a
+  **licence**, a small file signed by the store that names the app and the buyer's
+  account, goes on the card. The OS checks it before starting the app. Not built yet.
+- `api` is the `pda.h` revision the app needs. The Store shows apps the device can't run
+  as "needs a system update".
+- The app's page, its icon and the package are checked against the SHA-256 sums in the
+  signed index, so none of them needs its own signature.
+
+## The package (`.pda` file)
+
+- A zip (stored or deflated; the OS already has `os/zip.c` and
+  `os/inflate.c`) whose root holds the package folder's files: `manifest.json`,
+  `main.lua` or `app.bin`, `icon.pbm`, `lang/*.txt`, the app's own files. Nothing
+  outside the root (no `..`, no absolute names), at most 4 MB unpacked.
+- **Installing:** checked against the catalog's SHA-256, unpacked into
+  `PDA/apps/.new-<id>/`, its manifest read with the device's own rules (`pkg.c`), then
+  swapped for the old version by renaming. A failure leaves the old version in place.
+  The app's data in `PDA/appdata/<id>/` is never touched.
+- **Copied by hand:** a `.pda` file put in `PDA/apps/` is installed at the next start,
+  with no signature to check. That matches copying a folder there today.
+
+## Publishing (the server)
+
+- **Author accounts** (email and password on the website, with API tokens for Studio's
+  Publish button). The first account to publish an id owns it, and only its owner can
+  publish new versions.
+- **Package checks** before an app goes live: the zip's rules above; the manifest by
+  `pkg.c` itself (a host tool built from this repo's shared sources, like Studio's Check
+  Package); Lua files compile; `app.bin` loads (`os/native_bin.c`); the version is higher
+  than the last; the size limits; the permissions it asks for are shown on its page.
+- If all pass, the server rebuilds `index.json`, signs it, and the app is live. Abuse
+  (malware, someone else's work) is handled by removing it and the author. There is no
+  review step, so the device's own limits (the sandbox, permissions asked once) are what
+  protect the user.
+- Written in **Rust** (axum + SQLite, one program with the web pages rendered on the
+  server; `pkg.c` built through the `cc` crate).
+
+## The Store app (on the device)
+
+- **Browse:** categories (the launcher's standard ones), search, the newest; each row
+  shows the icon, name, summary and "Installed" / "Update".
+- **An app's page:** the description, author, version, size, languages, the permissions
+  it asks for (network, records, tracks), and Install / Update / Remove / Open.
+- **Updates:** checks every source and offers Update All. An optional background check
+  (Settings ▸ Apps) runs once a day while Wi-Fi is on, through `os/bgwake.c`, and posts a
+  notification.
+- **Sources:** list, add (address, or a QR code), remove, show the key's fingerprint.
+- **Cache:** the indexes and icons go in `PDA/.cache/store/` and are refreshed when the
+  Store opens.
+- Uses `os/http.c` (HTTPS, gzip). No change to `pda.h`: card apps don't need the store.
+
+## Order of work
+
+1. One-file packages: `os/pkgzip.c` (check, unpack, swap), install of `.pda` files found
+   in `PDA/apps/`, and `tools/mkpda.py` / `cargo pda` / Studio writing `.pda` files.
+   Simulator only.
+2. Signatures and catalogs: `os/ed25519.c` (checked against RFC 8032's test vectors),
+   the catalog reader `os/store_idx.c`, and `almanac-store build` making a signed static
+   source.
+3. The Store app against a fake source in the simulator (`sim/web_fake.c` already serves
+   test pages), with `tests/ui/store*.txt`.
+4. The server and website (its own repo), run on this PC first and online later.
+5. Studio's Publish, and Desktop's store window.
+6. Later: paid apps (licences), plugins.
