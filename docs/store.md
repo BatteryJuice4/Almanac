@@ -208,6 +208,14 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   written by the device's Store and by Desktop through `os/store.c`, so an app Desktop
   installed is offered as an update on the device (`tests/ui/store.txt`).
 
+## Testing with a local store
+
+Until the real store is online, `../Almanac-Store/tools/devstore.sh` runs one on this PC
+(`almanac-server dev`): the SDK's Lua examples published, a test account and token, and a
+simulator script that adds the store and opens Store (`pda-sim --script
+../Almanac-Store/dev-store/simulator.txt`). It prints what to type in Studio and Desktop.
+`--listen 0.0.0.0:8080` lets a device on the same Wi-Fi in. See that repository's README.
+
 ## Order of work
 
 1. One-file packages: `os/pkgzip.c` (check, unpack, swap), install of `.pda` files found
