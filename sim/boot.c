@@ -15,6 +15,7 @@
 #include "os/words.h"
 #include "os/os.h"
 #include "sim.h"
+#include "speed.h"
 #include "ui/theme.h"
 
 #define TAG "sim"
@@ -82,6 +83,9 @@ void sim_run_os(const char *app_name, bool start_color)
         if (start_color) {
             ui_theme_set_color(true); /* not saved: a command-line override */
         }
+        speed_work_t boot;
+        speed_sync();
+        speed_take_work(&boot); /* starting the OS is not the first app's work */
         os_run(first);
         if (g_sim.restart) {
             LOG_I(TAG, "restarting (reboot, power cut or waking up)");

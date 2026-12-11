@@ -28,4 +28,7 @@ void *arealloc(amalloc_t *a, void *p, size_t size);
 /* Frees p (NULL is fine). A pointer that isn't a live block is ignored (and false). */
 int afree(amalloc_t *a, void *p);
 
+/* Bytes got from `grow` that are free now. */
+size_t amalloc_spare(const amalloc_t *a);
+
 #endif /* PDA_OS_AMALLOC_H */

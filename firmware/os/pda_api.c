@@ -154,6 +154,13 @@ static void *mem_grow(size_t n)
     return os_app_alloc(n);
 }
 
+void pda_rt_malloc_info(size_t *in_use, size_t *peak, size_t *spare)
+{
+    *in_use = s_mem.in_use;
+    *peak = s_mem.peak;
+    *spare = amalloc_spare(&s_mem);
+}
+
 static char s_id[PKG_ID_MAX + 1]; /* the running app's id (settings pages) */
 static char s_pkg_dir[HAL_FS_PATH_MAX]; /* its package (pda_rt_set_package_dir) */
 static bool s_gps;         /* this app asked for the location */

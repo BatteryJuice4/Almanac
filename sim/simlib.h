@@ -36,6 +36,34 @@ typedef struct {
 } simlib_options_t;
 
 typedef struct simlib_stop simlib_stop_t;
+
+/* ---- What the device's work costs (simlib_host_t.work) ---- */
+typedef enum {
+    SIMLIB_WHY_OTHER,    /* a timer, a message, the OS's own chores */
+    SIMLIB_WHY_START,    /* the app started (the last one's stop() included) */
+    SIMLIB_WHY_PEN_DOWN,
+    SIMLIB_WHY_PEN_MOVE,
+    SIMLIB_WHY_PEN_UP,   /* a tap: most controls act when the pen lifts */
+    SIMLIB_WHY_KEY,
+    SIMLIB_WHY_COMMAND,  /* simlib_command() */
+} simlib_why_t;
+typedef enum { SIMLIB_APP_BUILTIN, SIMLIB_APP_LUA, SIMLIB_APP_NATIVE } simlib_app_kind_t;
+typedef struct {
+    unsigned used, peak, size; /* bytes; peak since the app started */
+} simlib_mem_t;
+typedef struct simlib_work {
+    const char *app; /* its name or package id */
+    simlib_app_kind_t kind;
+    simlib_why_t why;
+    /* The device's milliseconds (simlib_options_t.device, else rev1), also while running
+     * at this computer's speed: the processor, the display's bus, the card and flash. */
+    double cpu_ms, lcd_ms, storage_ms;
+    double host_ms; /* the processor's part on this computer */
+    int draws;      /* how often the display was updated */
+    simlib_mem_t lua;  /* the Lua arena (size 0: not a Lua app) */
+    simlib_mem_t heap; /* the app heap: pda_malloc, pictures, built-in apps' records. A
+                          native app's own code is there too on the device, not here */
+} simlib_work_t;
 typedef struct {
     void *ctx;
     /* The panel changed: rgb is width x height pixels, 0xRRGGBB. Copy it; it is only
@@ -51,6 +79,10 @@ typedef struct {
     /* Text from the device's command line (simlib_shell), for a terminal emulator
      * ("\r\n" line ends, VT100 sequences); called on the OS thread. */
     void (*shell_out)(void *ctx, const char *s, int n);
+    /* The device did some work and waits again: how long it takes on the device, and the
+     * app's memory after it. Called on the OS thread; `work` is valid during the call
+     * only. NULL: nothing is measured. */
+    void (*work)(void *ctx, const simlib_work_t *work);
 } simlib_host_t;
 
 /* Runs the device until simlib_quit(). Returns 0, or 2 if the options are bad. */

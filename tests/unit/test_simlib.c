@@ -108,9 +108,40 @@ static bool shell_has(const char *text)
     return false;
 }
 
+/* What the work cost (simlib_host_t.work): the last report of each kind for app "busy". */
+static simlib_work_t s_work[SIMLIB_WHY_COMMAND + 1];
+static int s_works[SIMLIB_WHY_COMMAND + 1];
+static void on_work(void *ctx, const simlib_work_t *w)
+{
+    (void)ctx;
+    if (strcmp(w->app, "busy") != 0) {
+        return;
+    }
+    pthread_mutex_lock(&s_lock);
+    s_work[w->why] = *w;
+    s_works[w->why]++;
+    pthread_mutex_unlock(&s_lock);
+}
+
+static bool worked(simlib_why_t why, int n, simlib_work_t *out)
+{
+    for (int i = 0; i < 1000; i++) {
+        pthread_mutex_lock(&s_lock);
+        bool there = s_works[why] >= n;
+        *out = s_work[why];
+        pthread_mutex_unlock(&s_lock);
+        if (there) {
+            return true;
+        }
+        usleep(10000);
+    }
+    return false;
+}
+
 static simlib_options_t s_opt;
 static const simlib_host_t s_host = {NULL, on_frame, on_log, NULL, on_shell};
 static const simlib_host_t s_debug_host = {NULL, on_frame, on_log, on_paused, NULL};
+static const simlib_host_t s_work_host = {NULL, on_frame, on_log, on_paused, NULL, on_work};
 static const simlib_host_t *s_run_host = &s_host;
 static int s_rc = -1;
 
@@ -319,6 +350,72 @@ int main(int argc, char **argv)
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
     CHECK(stopped(stops + 1, "breakpoint dbg/main.lua:10 ", NULL));
     simlib_quit();
+    CHECK_EQ(pthread_join(t, NULL), 0);
+    simlib_break_clear();
+
+    /* What work costs, at this PC's speed: the start, a tap that computes, one that takes
+     * memory; and a loop already running can still be paused. */
+    snprintf(path, sizeof(path), "%s/sd/PDA/apps/busy.pda", dir);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", path);
+    CHECK_EQ(system(cmd), 0);
+    snprintf(file, sizeof(file), "%s/main.lua", path);
+    fp = fopen(file, "w");
+    CHECK(fp != NULL);
+    fputs("local app, keep = {}, {}\n"
+          "function app.start() pda.title('Busy') end\n"
+          "function app.pen_up(x, y)\n"
+          "  if y < 100 then\n"
+          "    local n = 0\n"
+          "    for i = 1, 2000000 do n = n + i % 7 end\n"
+          "    print('sum ' .. n)\n"
+          "  else\n"
+          "    for i = 1, 200 do keep[#keep + 1] = ('x'):rep(1000) .. i end\n"
+          "  end\n"
+          "end\n"
+          "function app.key(k)\n"
+          "  print('looping')\n"
+          "  local go = true\n"
+          "  while go do\n"
+          "    go = go and true\n" /* 16 */
+          "  end\n"
+          "end\n"
+          "return app\n",
+          fp);
+    fclose(fp);
+    snprintf(file, sizeof(file), "%s/manifest.json", path);
+    fp = fopen(file, "w");
+    CHECK(fp != NULL);
+    fputs("{\"name\": \"Busy\", \"version\": \"1\", \"api\": 1}", fp);
+    fclose(fp);
+    clear_log();
+    s_run_host = &s_work_host;
+    s_opt = (simlib_options_t){.data_dir = dir, .app = "busy"};
+    CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
+    simlib_work_t st, w1, w2;
+    CHECK(worked(SIMLIB_WHY_START, 1, &st));
+    CHECK_EQ(st.kind, SIMLIB_APP_LUA);
+    CHECK_EQ(st.lua.size, 3072 * 1024); /* Rev 1's */
+    CHECK_EQ(st.heap.size, 4096 * 1024);
+    CHECK(st.lua.used > 1000 && st.lua.peak >= st.lua.used);
+    CHECK(st.draws > 0 && st.lcd_ms > 20); /* a whole frame at 2 MHz is about 40 ms */
+    CHECK(st.storage_ms > 0);
+    simlib_pen(SIMLIB_PEN_DOWN, 120, 60);
+    simlib_pen(SIMLIB_PEN_UP, 120, 60);
+    CHECK(worked(SIMLIB_WHY_PEN_UP, 1, &w1));
+    CHECK(w1.host_ms > 1 && w1.cpu_ms > w1.host_ms * 2); /* slower there than here */
+    CHECK(w1.cpu_ms > 200);
+    simlib_pen(SIMLIB_PEN_DOWN, 120, 200);
+    simlib_pen(SIMLIB_PEN_UP, 120, 200);
+    CHECK(worked(SIMLIB_WHY_PEN_UP, 2, &w2));
+    CHECK(w2.lua.used > w1.lua.used + 190000);
+    CHECK(w2.lua.peak >= w2.lua.used);
+    CHECK(w2.cpu_ms < w1.cpu_ms);
+    stops = s_stops;
+    simlib_key(SIMLIB_KEY_UP, true);
+    CHECK(log_has("busy: looping"));
+    simlib_debug(SIMLIB_DEBUG_PAUSE);
+    CHECK(stopped(stops + 1, "pause busy/main.lua:1", "go=true"));
+    simlib_quit(); /* the watchdog ends the loop */
     CHECK_EQ(pthread_join(t, NULL), 0);
     simlib_break_clear();
 

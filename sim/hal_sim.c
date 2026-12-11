@@ -111,6 +111,7 @@ static bool s_panel_color;
 static bool s_panel_changed;
 
 const sim_front_t *g_front; /* NULL: headless */
+void (*g_sim_work_hook)(void);
 void (*g_sim_log_hook)(int level, const char *tag, const char *msg);
 static unsigned s_power;        /* HAL_PWR_* (script: power source) */
 static int s_battery_mv = 3900; /* script: power battery; about 70 % */
@@ -600,6 +601,9 @@ void hal_wait_for_event(int32_t timeout_ms)
         return;
     }
     speed_sync(); /* the device's time for the work since it woke */
+    if (g_sim_work_hook) {
+        g_sim_work_hook();
+    }
     s_sleep_count++;
     power_log("sleep", NULL);
     if (g_sim.headless) {

@@ -40,14 +40,26 @@ const speed_device_t *speed_device(void);
  * time measures this PC (about a fifth of a second). */
 void speed_set(bool on);
 bool speed_on(void);
-/* How many times slower the device is than this PC (1 when off or for "pc"). */
+/* How many times slower the device is than this PC (1 when neither on nor watched, or
+ * for "pc"). */
 double speed_ratio(void);
 /* bench_int rounds a second here. */
 double speed_host_rps(void);
 /* "rev1: 12.8x slower than this PC (estimate); 340 ms busy here = 4.35 s on the device". */
 void speed_describe(char *out, int cap);
 
-/* ---- hooks (hal_sim.c, fs_posix.c): all do nothing while off ---- */
+/* ---- Measuring without slowing down (Almanac Studio's Memory and Speed tab) ---- */
+/* The device's time for a stretch of work, in milliseconds (host_ms: this PC's). */
+typedef struct {
+    double host_ms, cpu_ms, lcd_ms, storage_ms;
+    int flushes; /* how often the display was updated */
+} speed_work_t;
+/* Counts the device's time while speed_on() is false too. */
+void speed_watch(bool on);
+/* The work since the last call, up to the last speed_sync(). */
+void speed_take_work(speed_work_t *w);
+
+/* ---- hooks (hal_sim.c, fs_posix.c): all do nothing while off and not watched ---- */
 void speed_sync(void);   /* make up the device's time for the work since the last mark */
 void speed_mark(void);   /* start counting again (after a wait) */
 void speed_exclude_begin(void); /* the simulator's own work: not the device's */

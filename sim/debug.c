@@ -16,8 +16,10 @@
 #include "lauxlib.h"
 #include "lua.h"
 #include "lua/lua_rt.h"
+#include "lua/lua_rt_internal.h"
 #include "sim.h"
 #include "simlib.h"
+#include "speed.h"
 
 #define MAX_BREAKS 256
 #define MAX_FRAMES 16
@@ -41,6 +43,17 @@ static bool s_pause_req, s_released;
 static int s_cmd = -1; /* simlib_debug_t while paused, -1 while waiting */
 static const simlib_host_t *s_host;
 
+static void line_hook(lua_State *L, lua_Debug *ar);
+
+/* With s_lock held: the hook is on only while there is something to stop for, because it
+ * costs time on every line the app runs. */
+static void update_hook(void)
+{
+    bool want = s_host && s_host->paused && !s_released &&
+                (s_nbreaks > 0 || s_mode != MODE_RUN || s_pause_req);
+    lua_rt_set_line_hook(want ? line_hook : NULL);
+}
+
 /* ---- Breakpoints and commands (any thread) ---------------------------------------------- */
 
 void simlib_break(const char *file, int line, bool on)
@@ -61,6 +74,7 @@ void simlib_break(const char *file, int line, bool on)
     } else if (!on && at >= 0) {
         s_breaks[at] = s_breaks[--s_nbreaks];
     }
+    update_hook();
     pthread_mutex_unlock(&s_lock);
 }
 
@@ -68,6 +82,7 @@ void simlib_break_clear(void)
 {
     pthread_mutex_lock(&s_lock);
     s_nbreaks = 0;
+    update_hook();
     pthread_mutex_unlock(&s_lock);
 }
 
@@ -76,6 +91,7 @@ void simlib_debug(simlib_debug_t what)
     pthread_mutex_lock(&s_lock);
     if (what == SIMLIB_DEBUG_PAUSE) {
         s_pause_req = true;
+        update_hook();
     } else {
         s_cmd = (int)what;
         pthread_cond_broadcast(&s_cond);
@@ -332,10 +348,16 @@ static bool has_break(const char *file, int line)
 
 static void line_hook(lua_State *L, lua_Debug *ar)
 {
+    /* Most lines have nothing to stop for: find that out from the line number alone (Lua
+     * gives it), as asking for the file and the stack's depth takes many times longer. */
     pthread_mutex_lock(&s_lock);
-    bool idle = s_released || (s_nbreaks == 0 && s_mode == MODE_RUN && !s_pause_req);
+    bool look = s_mode != MODE_RUN || s_pause_req;
+    for (int i = 0; i < s_nbreaks && !look; i++) {
+        look = s_breaks[i].line == ar->currentline;
+    }
+    look = look && !s_released;
     pthread_mutex_unlock(&s_lock);
-    if (idle || !lua_getinfo(L, "Sl", ar) || ar->source[0] != '@') {
+    if (!look || !lua_getinfo(L, "Sl", ar) || ar->source[0] != '@') {
         return;
     }
     const char *file = ar->source + 1;
@@ -355,6 +377,8 @@ static void line_hook(lua_State *L, lua_Debug *ar)
         return;
     }
 
+    lua_rt_watchdog_pause(); /* the time stopped here doesn't count */
+    speed_exclude_begin();   /* and the debugger's work is not the app's */
     simlib_stop_t stop = {reason, snapshot(L), s_frames};
     pthread_mutex_lock(&s_lock);
     s_pause_req = false;
@@ -373,7 +397,10 @@ static void line_hook(lua_State *L, lua_Debug *ar)
                                              : MODE_RUN;
     s_step_depth = depth;
     s_cmd = -1;
+    update_hook();
     pthread_mutex_unlock(&s_lock);
+    speed_exclude_end();
+    lua_rt_watchdog_resume();
 }
 
 void sim_debug_attach(const simlib_host_t *host);
@@ -392,8 +419,8 @@ void sim_debug_attach(const simlib_host_t *host)
     s_mode = MODE_RUN;
     s_pause_req = false;
     s_cmd = -1;
+    update_hook();
     pthread_mutex_unlock(&s_lock);
-    lua_rt_set_line_hook(host && host->paused ? line_hook : NULL);
 }
 
 void sim_debug_release(void)
@@ -408,8 +435,11 @@ void sim_debug_release(void)
 
 void sim_debug_detach(void)
 {
-    lua_rt_set_line_hook(NULL);
     sim_debug_release();
+    pthread_mutex_lock(&s_lock);
+    s_host = NULL;
+    update_hook();
+    pthread_mutex_unlock(&s_lock);
 }
 
 void sim_debug_reset(void)

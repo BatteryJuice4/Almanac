@@ -7,6 +7,7 @@
 #define PDA_OS_PDA_RT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "os/evt.h"
 #include "pda.h"
@@ -31,6 +32,10 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out);
 
 /* The app's data folder ("/sd/PDA/appdata/<id>"). */
 const char *pda_rt_data_dir(void);
+
+/* pda_malloc's memory, which is part of the app heap: bytes handed out now and at most,
+ * and bytes taken from the app heap for it but free again (for the simulator's host). */
+void pda_rt_malloc_info(size_t *in_use, size_t *peak, size_t *spare);
 
 /* Restricts drawing to the app area for the duration of an app callback. */
 /* Revision 30: a file name from a document's title (pda_save_document's rules), with

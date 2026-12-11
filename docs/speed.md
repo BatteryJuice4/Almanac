@@ -18,6 +18,11 @@ or storage are more device profiles, not more code.
   `simlib_options_t.device` / `.device_speed`, `simlib_set_speed()`,
   `simlib_speed_text()`, `simlib_devices()` (`sim/simlib.h`).
 
+- **Without slowing down:** a host that gives `simlib_host_t.work` is told after every
+  stretch of work (from waking to waiting again) what it would take on the device
+  (processor, display, storage), what caused it, and the app's memory. Almanac Studio's
+  **Memory and Speed** tab draws these.
+
 ## How it works (`sim/speed.c`)
 
 1. **Processor.** The processor time the OS thread uses between waits is multiplied by

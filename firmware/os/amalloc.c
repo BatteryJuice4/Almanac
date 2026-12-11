@@ -180,3 +180,12 @@ void *arealloc(amalloc_t *a, void *p, size_t size)
     afree(a, p);
     return q;
 }
+
+size_t amalloc_spare(const amalloc_t *a)
+{
+    size_t n = 0;
+    for (const amalloc_free_t *f = a->free; f; f = f->next) {
+        n += f->h.size;
+    }
+    return n;
+}

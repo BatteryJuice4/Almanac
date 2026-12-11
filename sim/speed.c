@@ -34,15 +34,22 @@ static const speed_device_t k_devices[] = {
 
 static speed_device_t s_dev = {"rev1", "", 0, 0, false, 16, 0, 0, 0, 0, 0, 0, 0};
 static bool s_dev_set;
-static bool s_on;
+static bool s_on, s_watch;
 static double s_host_rps; /* 0 until measured */
 
 /* the current stretch: since the last mark */
-static double s_wall0, s_cpu0, s_excluded, s_io_s;
+static double s_wall0, s_cpu0, s_excluded, s_io_s, s_lcd_s; /* s_io_s includes s_lcd_s */
+static int s_flushes;
 static int s_exclude_depth;
 static double s_exclude_start;
 /* totals while on */
 static double s_busy_host, s_busy_device;
+static speed_work_t s_work; /* since speed_take_work() */
+
+static bool counting(void)
+{
+    return s_on || s_watch;
+}
 
 static double now_s(clockid_t c)
 {
@@ -199,7 +206,7 @@ double speed_host_rps(void)
 double speed_ratio(void)
 {
     const speed_device_t *d = speed_device();
-    if (!s_on || d->bench_rps <= 0) {
+    if (!counting() || d->bench_rps <= 0) {
         return 1.0;
     }
     double r = speed_host_rps() / d->bench_rps;
@@ -214,6 +221,22 @@ void speed_set(bool on)
     s_on = on;
     s_busy_host = s_busy_device = 0;
     speed_mark();
+}
+
+void speed_watch(bool on)
+{
+    if (on && s_host_rps == 0) {
+        measure_host();
+    }
+    s_watch = on;
+    memset(&s_work, 0, sizeof(s_work));
+    speed_mark();
+}
+
+void speed_take_work(speed_work_t *w)
+{
+    *w = s_work;
+    memset(&s_work, 0, sizeof(s_work));
 }
 
 bool speed_on(void)
@@ -238,27 +261,28 @@ void speed_mark(void)
     s_wall0 = wall_s();
     s_cpu0 = cpu_s();
     s_excluded = 0;
-    s_io_s = 0;
+    s_io_s = s_lcd_s = 0;
+    s_flushes = 0;
     s_exclude_depth = 0;
 }
 
 void speed_exclude_begin(void)
 {
-    if (s_on && s_exclude_depth++ == 0) {
+    if (counting() && s_exclude_depth++ == 0) {
         s_exclude_start = cpu_s();
     }
 }
 
 void speed_exclude_end(void)
 {
-    if (s_on && s_exclude_depth > 0 && --s_exclude_depth == 0) {
+    if (counting() && s_exclude_depth > 0 && --s_exclude_depth == 0) {
         s_excluded += cpu_s() - s_exclude_start;
     }
 }
 
 void speed_sync(void)
 {
-    if (!s_on) {
+    if (!counting()) {
         return;
     }
     double cpu = cpu_s() - s_cpu0 - s_excluded;
@@ -266,6 +290,15 @@ void speed_sync(void)
         cpu = 0;
     }
     double target = cpu * speed_ratio() + s_io_s;
+    s_work.host_ms += cpu * 1000;
+    s_work.cpu_ms += cpu * speed_ratio() * 1000;
+    s_work.lcd_ms += s_lcd_s * 1000;
+    s_work.storage_ms += (s_io_s - s_lcd_s) * 1000;
+    s_work.flushes += s_flushes;
+    if (!s_on) {
+        speed_mark();
+        return;
+    }
     s_busy_host += cpu;
     s_busy_device += target;
     if (g_sim.headless) {
@@ -288,7 +321,11 @@ void speed_sync(void)
 void speed_lcd(int width, int height, int y0, int y1, bool color, bool rotated)
 {
     const speed_device_t *d = speed_device();
-    if (!s_on || d->lcd_bus_hz == 0) {
+    if (!counting()) {
+        return;
+    }
+    s_flushes++;
+    if (d->lcd_bus_hz == 0) {
         return;
     }
     /* A memory LCD line: two address bytes, the pixels, a trailer byte. Turned on its
@@ -301,13 +338,14 @@ void speed_lcd(int width, int height, int y0, int y1, bool color, bool rotated)
     } else {
         bytes = (double)(y1 - y0 + 1) * ((double)width * bpp / 8.0 + 3.0);
     }
+    s_lcd_s += bytes * 8.0 / (double)d->lcd_bus_hz;
     s_io_s += bytes * 8.0 / (double)d->lcd_bus_hz;
 }
 
 void speed_fs(bool sd, bool write, int bytes)
 {
     const speed_device_t *d = speed_device();
-    if (!s_on) {
+    if (!counting()) {
         return;
     }
     unsigned op = sd ? d->sd_op_us : d->flash_op_us;

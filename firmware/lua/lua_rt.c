@@ -39,7 +39,7 @@ static jmp_buf s_jmp;
 static bool s_jmp_armed;
 
 static void (*s_error_hook)(const char *title, const char *msg);
-static lua_rt_line_hook_t s_line_hook; /* a debugger (simulator only) */
+static _Atomic(lua_rt_line_hook_t) s_line_hook; /* a debugger (simulator only) */
 
 /* ---- Memory ---------------------------------------------------------------------------- */
 
@@ -69,12 +69,13 @@ static int hook_mask(void)
 static void hook(lua_State *L, lua_Debug *ar)
 {
     if (ar->event == LUA_HOOKLINE) {
-        /* A debugger may stop the app here: its time doesn't count. */
+        /* A debugger may stop the app here. */
         lua_rt_line_hook_t fn = s_line_hook;
         if (fn && s_armed && !s_tripped && !s_pause_depth) {
-            lua_rt_watchdog_pause();
             fn(L, ar);
-            lua_rt_watchdog_resume();
+        }
+        if (!s_line_hook && !s_tripped) {
+            lua_sethook(L, hook, hook_mask(), HOOK_STEP); /* full speed again */
         }
         return;
     }
@@ -83,6 +84,9 @@ static void hook(lua_State *L, lua_Debug *ar)
     }
     s_insn += HOOK_STEP;
     if (!s_tripped && s_insn < s_insn_limit && hal_time_ms() - s_t0 < s_time_limit) {
+        if (s_line_hook && !(lua_gethookmask(L) & LUA_MASKLINE)) {
+            lua_sethook(L, hook, hook_mask(), HOOK_STEP); /* a debugger just asked */
+        }
         return;
     }
     if (!s_tripped) {
@@ -834,4 +838,10 @@ bool lua_rt_alive(void)
 size_t lua_rt_heap_peak(void)
 {
     return s_heap.peak;
+}
+
+size_t lua_rt_heap_used(size_t *size)
+{
+    *size = s_heap.size;
+    return s_heap.used;
 }

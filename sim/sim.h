@@ -59,6 +59,8 @@ void sim_panel_physical(float *w_mm, float *h_mm, const char **source);
 void sim_panel_refresh(void);
 
 /* Log lines go here too when set (simlib: the embedding app). */
+/* The OS has done its work and waits (simlib.c), or NULL. */
+extern void (*g_sim_work_hook)(void);
 extern void (*g_sim_log_hook)(int level, const char *tag, const char *msg);
 
 /* Boots the OS on `first` and runs it until it quits, restarting it for reboots and

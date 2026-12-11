@@ -42,13 +42,16 @@ void lua_rt_set_limits(uint32_t insn_limit, uint32_t time_ms);
 bool lua_rt_start_dir(const char *id, const char *title, const char *dir);
 bool lua_rt_alive(void);
 size_t lua_rt_heap_peak(void);
+size_t lua_rt_heap_used(size_t *size); /* now, and the arena's size (while alive) */
 
 /* ---- Debugging (the simulator and Almanac Studio; the device never sets it) ---- */
 struct lua_State;
 struct lua_Debug;
-/* Called before every line of the app runs (Lua's line hook), with the watchdog paused,
- * so it may stop there for as long as it likes (sim/debug.c). NULL turns it off; takes
- * effect from the next call into the app. */
+/* Called before every line of the app runs (Lua's line hook). To stop there for as long
+ * as it likes (sim/debug.c) it pauses the watchdog itself: doing that for it on every line
+ * (two readings of the clock) made apps with a breakpoint set 40 times slower. NULL turns it off, and the
+ * app runs at full speed again. Any thread; a running app notices within a few thousand
+ * instructions. */
 typedef void (*lua_rt_line_hook_t)(struct lua_State *L, struct lua_Debug *ar);
 void lua_rt_set_line_hook(lua_rt_line_hook_t fn);
 const char *lua_rt_app_id(void); /* the running package's id, or "" */

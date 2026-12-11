@@ -226,7 +226,12 @@ variables as text, and the device waits until `simlib_debug(SIMLIB_DEBUG_CONTINU
 STEP_IN / STEP_OVER / STEP_OUT)`. `SIMLIB_DEBUG_PAUSE` stops at the next line the app
 runs; `simlib_quit()` lets a paused app go on. It works through the Lua runtime's line
 hook (`lua_rt_set_line_hook`), which the device never sets; the watchdog doesn't count the
-time an app spends stopped.
+time an app spends stopped. The hook is on only while a breakpoint, a step or a pause
+needs it, so other runs go at full speed.
+
+**What the app costs:** a host that gives `simlib_host_t.work` is told, each time the
+device waits again, how long the work took in the device's milliseconds (processor,
+display, storage; `docs/speed.md`), what woke it, and the app's memory.
 
 Layout: `hal_sim.c` is the HAL; a *front end* (`sim_front_t` in `sim.h`) shows the panel
 and turns host input into events: `front_sdl.c` (the `pda-sim` window) or `simlib.c`.

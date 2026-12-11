@@ -18,6 +18,7 @@
 #include "os/evt.h"
 #include "os/os.h"
 #include "os/pkg.h"
+#include "os/pda_rt.h"
 #include "os/pkgzip.h"
 #include "sim.h"
 #include "speed.h"
@@ -168,6 +169,8 @@ static void lib_present(void)
     }
 }
 
+static void why(simlib_why_t w);
+
 static void handle(const in_item_t *it)
 {
     static const evt_key_t keys[] = {KEY_POWER, KEY_APP1, KEY_APP2, KEY_APP3,  KEY_APP4,
@@ -180,16 +183,19 @@ static void handle(const in_item_t *it)
         if (it->a >= 0 && it->a < 3) {
             int x = it->b < 0 ? 0 : it->b >= w ? w - 1 : it->b;
             int y = it->c < 0 ? 0 : it->c >= h ? h - 1 : it->c;
+            why(SIMLIB_WHY_PEN_DOWN + (simlib_why_t)it->a);
             sim_post_pen(pens[it->a], x, y);
         }
         break;
     case IN_KEY:
         if (it->a >= 0 && it->a < (int)(sizeof(keys) / sizeof(keys[0]))) {
+            why(SIMLIB_WHY_KEY);
             evt_post_key(it->b ? EVT_KEY_DOWN : EVT_KEY_UP, keys[it->a]);
         }
         break;
     case IN_COMMAND: {
         uint32_t wait_ms;
+        why(SIMLIB_WHY_COMMAND);
         script_command(it->text, &wait_ms);
         evt_post_simple(EVT_NIL); /* let the loop redraw */
         break;
@@ -244,6 +250,76 @@ static void lib_wake(void)
     pthread_mutex_unlock(&s_lock);
 }
 
+/* ---- What the work costs (simlib_host_t.work) ------------------------------------------- */
+
+static simlib_why_t s_why; /* what woke the device: the most telling input since it waited */
+static const os_app_t *s_work_app;
+static size_t s_heap_peak;
+
+static void why(simlib_why_t w)
+{
+    /* lifting the pen says more than touching or moving; a key or command as it comes */
+    if (s_why == SIMLIB_WHY_OTHER || w >= s_why) {
+        s_why = w;
+    }
+}
+
+static void work_hook(void)
+{
+    speed_work_t t;
+    speed_take_work(&t);
+    const os_app_t *app = os_current_app();
+    if (!s_host || !s_host->work || !app) {
+        return;
+    }
+    size_t in_use, peak, spare, size;
+    pda_rt_malloc_info(&in_use, &peak, &spare);
+    size_t used = os_app_heap_mark() - spare;
+    if (app != s_work_app) {
+        s_work_app = app;
+        s_heap_peak = 0;
+        s_why = SIMLIB_WHY_START;
+    }
+    if (used - in_use + peak > s_heap_peak) {
+        s_heap_peak = used - in_use + peak;
+    }
+    const pkg_t *p = pkg_of(app);
+    simlib_work_t w = {
+        .app = app->name,
+        .kind = !p ? SIMLIB_APP_BUILTIN : p->info.native[0] ? SIMLIB_APP_NATIVE : SIMLIB_APP_LUA,
+        .why = s_why,
+        .cpu_ms = t.cpu_ms,
+        .lcd_ms = t.lcd_ms,
+        .storage_ms = t.storage_ms,
+        .host_ms = t.host_ms,
+        .draws = t.flushes,
+        .heap = {(unsigned)used, (unsigned)s_heap_peak,
+                 (unsigned)(os_app_heap_mark() + os_app_heap_free())},
+    };
+    if (w.kind == SIMLIB_APP_LUA && lua_rt_alive()) {
+        w.lua.used = (unsigned)lua_rt_heap_used(&size);
+        w.lua.peak = (unsigned)lua_rt_heap_peak();
+        w.lua.size = (unsigned)size;
+    }
+    s_why = SIMLIB_WHY_OTHER;
+    s_host->work(s_host->ctx, &w);
+}
+
+static void work_begin(void)
+{
+    s_work_app = NULL;
+    s_why = SIMLIB_WHY_OTHER;
+    bool on = s_host && s_host->work;
+    speed_watch(on);
+    g_sim_work_hook = on ? work_hook : NULL;
+}
+
+static void work_end(void)
+{
+    g_sim_work_hook = NULL;
+    speed_watch(false);
+}
+
 static const sim_front_t s_front = {lib_present, lib_ticks, lib_wait, lib_wake};
 
 static void log_hook(int level, const char *tag, const char *msg)
@@ -288,6 +364,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     g_sim.psram_mb = opt->psram_mb == 8 ? 8 : opt->psram_mb == 16 ? 16 : speed_device()->psram_mb;
     speed_set(opt->device_speed);
     g_sim.off = false;
+    work_begin();
     clock_gettime(CLOCK_MONOTONIC, &s_start);
     /* Input queued before this call is kept (a quit sent while the thread starts must
      * not be lost); what a finished run left was dropped when it ended. */
@@ -306,6 +383,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     sim_debug_attach(host);
     sim_run_os(app, opt->color);
     sim_debug_detach();
+    work_end();
     g_front = NULL;
     pthread_mutex_lock(&s_quit_lock);
     sim_debug_reset(); /* with drop_queue: the old run's quit goes with its release */
@@ -365,9 +443,11 @@ int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script
         return -1;
     }
     g_front = NULL; /* headless */
+    work_begin();
     sim_script_reset();
     int before = script_failures(); /* (counted for the process) */
     sim_run_os(app, opt->color);
+    work_end();
     g_sim.headless = false;
     g_sim.script_path = NULL;
     g_sim_log_hook = NULL;
