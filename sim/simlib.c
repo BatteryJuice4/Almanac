@@ -345,6 +345,18 @@ bool simlib_panel_size(const char *panel, int *width, int *height, int *pitch_um
     return true;
 }
 
+/* The device's own parts: this run's, not the last one's. */
+static void set_parts(const simlib_options_t *opt)
+{
+    sim_part_set("none", true);
+    sim_part_set("none", false);
+    if ((opt->builtin && !sim_part_set(opt->builtin, true)) ||
+        (opt->without && !sim_part_set(opt->without, false))) {
+        LOG_W(TAG, "an unknown part in '%s' or '%s'", opt->builtin ? opt->builtin : "",
+              opt->without ? opt->without : "");
+    }
+}
+
 int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
 {
     if (!opt || !opt->data_dir || !sim_set_panel(opt->panel ? opt->panel : "ls044")) {
@@ -363,6 +375,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     }
     g_sim.psram_mb = opt->psram_mb == 8 ? 8 : opt->psram_mb == 16 ? 16 : speed_device()->psram_mb;
     speed_set(opt->device_speed);
+    set_parts(opt);
     g_sim.off = false;
     work_begin();
     clock_gettime(CLOCK_MONOTONIC, &s_start);
@@ -420,6 +433,7 @@ int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script
     }
     g_sim.psram_mb = opt->psram_mb == 8 ? 8 : opt->psram_mb == 16 ? 16 : speed_device()->psram_mb;
     speed_set(opt->device_speed);
+    set_parts(opt);
     g_sim.ref_dir = script->ref_dir ? script->ref_dir : dir;
     g_sim.out_dir = script->out_dir ? script->out_dir : g_sim.ref_dir;
     g_sim.update_refs = script->update_refs;

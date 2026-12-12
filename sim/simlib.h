@@ -33,6 +33,9 @@ typedef struct {
     const char *device;   /* the device to be like (simlib_devices(), or a profile file;
                              NULL: "rev1") */
     bool device_speed;    /* start at the device's speed (simlib_set_speed) */
+    const char *builtin;  /* parts built into the device, as --builtin: "gps,camera"
+                             (NULL: none; docs/porting.md) */
+    const char *without;  /* features it does not have, as --without: "nfc,light" */
 } simlib_options_t;
 
 typedef struct simlib_stop simlib_stop_t;
