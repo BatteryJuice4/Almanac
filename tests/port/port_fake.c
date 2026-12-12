@@ -647,6 +647,11 @@ size_t fake_uart_tx(int unit, char *out, size_t cap)
 
 unsigned g_fake_pwm_duty;
 unsigned g_fake_sout_bytes;
+uint8_t g_fake_sout[32768];
+size_t g_fake_sout_n;
+unsigned g_fake_sout_us;
+static const uint8_t *s_sout_data; /* on its way: read only when it is out */
+static size_t s_sout_left;
 static int s_adc[PINS];
 
 bool port_sout_open(int clk, int data, uint32_t hz)
@@ -659,11 +664,33 @@ bool port_sout_open(int clk, int data, uint32_t hz)
 
 void port_sout_send(const uint8_t *data, size_t n)
 {
-    (void)data;
-    g_fake_sout_bytes += (unsigned)n;
+    port_sout_wait();
+    if (!fake_pin_is(PIN_LCD_SCS)) {
+        fprintf(stderr, "port_fake: sending to a display that is not selected\n");
+        abort();
+    }
+    s_sout_data = data;
+    s_sout_left = n;
 }
 
-void port_sout_wait(void) {}
+void port_sout_wait(void)
+{
+    if (!s_sout_data) {
+        return;
+    }
+    usleep(g_fake_sout_us);
+    if (!fake_pin_is(PIN_LCD_SCS)) {
+        fprintf(stderr, "port_fake: the display was deselected in the middle of a frame\n");
+        abort();
+    }
+    size_t at = g_fake_sout_n;
+    if (at + s_sout_left <= sizeof(g_fake_sout)) {
+        memcpy(g_fake_sout + at, s_sout_data, s_sout_left);
+        g_fake_sout_n = at + s_sout_left;
+    }
+    g_fake_sout_bytes += (unsigned)s_sout_left;
+    s_sout_data = NULL;
+}
 
 void port_pwm(int pin, uint32_t hz, unsigned duty)
 {

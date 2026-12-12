@@ -138,6 +138,19 @@ void ui_fb_flush(void)
     }
     bool present = hal_lcd_present();
     int y = 0;
+    if (hal_lcd_info()->turned) {
+        int last = s_h - 1;
+        while (!row_dirty(y)) { /* s_any_dirty: there is one */
+            y++;
+        }
+        while (!row_dirty(last)) {
+            last--;
+        }
+        if (present) {
+            hal_lcd_flush(s_fb, y, last);
+        }
+        y = s_h;
+    }
     while (y < s_h) {
         if (!row_dirty(y)) {
             y++;

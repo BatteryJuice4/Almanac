@@ -104,8 +104,97 @@ static int pkt(int i)
     return 1 + i * (40 + 2);
 }
 
+/* ---- mip_lcd_frame against mip_lcd_update ---- */
+
+typedef struct {
+    uint8_t px[400][400]; /* 1 = white */
+    int w;
+} pic_t;
+static pic_t g_pic;
+
+static bool pic_px(void *ctx, int x, int y)
+{
+    return ((const pic_t *)ctx)->px[y][x];
+}
+
+static void pic_row(void *ctx, int y, uint8_t *row)
+{
+    const pic_t *p = (const pic_t *)ctx;
+    memset(row, 0xA5, (size_t)(p->w + 7) / 8); /* spare bits are anything */
+    for (int x = 0; x < p->w; x++) {
+        uint8_t bit = (uint8_t)(1u << (x & 7));
+        row[x >> 3] = (uint8_t)(p->px[y][x] ? row[x >> 3] | bit : row[x >> 3] & ~bit);
+    }
+}
+
+static unsigned rnd(unsigned n)
+{
+    static unsigned s = 12345;
+    s = s * 1103515245u + 12345u;
+    return (s >> 16) % n;
+}
+
+/* Random pictures, changes and rows on panels of several sizes, every way up and both
+ * polarities: the same bytes on the wire and the same shadow as the slow way. */
+static void test_frames(void)
+{
+    static const int sizes[][2] = {{320, 240}, {144, 168}, {400, 240}, {128, 125}, {8, 1}};
+    static uint8_t sa[400 * 255 / 8], sb[400 * 255 / 8], frame[MIP_FRAME_MAX(400, 255)];
+    bool same = true, guard = true;
+    int frames = 0;
+    for (int k = 0; k < 5 * 4 * 2; k++) {
+        mip_lcd_t a = {.bus = &g_bus, .panel_w = (int16_t)sizes[k / 8][0],
+                       .panel_h = (int16_t)sizes[k / 8][1], .rot = (uint8_t)(k & 3),
+                       .white_one = (k & 4) != 0, .shadow = sa};
+        mip_lcd_t b = a;
+        b.shadow = sb;
+        CHECK(mip_lcd_init(&a) && mip_lcd_init(&b));
+        const int w = mip_lcd_screen_w(&a), h = mip_lcd_screen_h(&a);
+        const size_t shadow_n = (size_t)a.panel_w * (size_t)a.panel_h / 8;
+        g_pic.w = w;
+        memset(g_pic.px, 1, sizeof(g_pic.px));
+        for (int round = 0; round < 40; round++) {
+            int rx = (int)rnd((unsigned)w), ry = (int)rnd((unsigned)h);
+            int rw = 1 + (int)rnd((unsigned)(w - rx)), rh = 1 + (int)rnd((unsigned)(h - ry));
+            unsigned kind = rnd(3);
+            for (int y = ry; y < ry + rh; y++) {
+                for (int x = rx; x < rx + rw; x++) {
+                    g_pic.px[y][x] = (uint8_t)(kind == 2 ? rnd(2) : kind);
+                }
+            }
+            /* sometimes fewer rows than changed, sometimes rows that are not there */
+            int y0 = rnd(4) ? ry : (int)rnd((unsigned)h) - 5;
+            int y1 = rnd(4) ? ry + rh - 1 : (int)rnd((unsigned)h) + 5;
+            bool all = rnd(10) == 0;
+            a.vcom = b.vcom = rnd(2) != 0;
+            reset_out();
+            int lines = mip_lcd_update(&a, pic_px, &g_pic, y0, y1, all);
+            memset(frame, 0xEE, sizeof(frame));
+            size_t n = mip_lcd_frame(&b, pic_row, &g_pic, y0, y1, all, frame);
+            same &= (int)n == g_n && (n == 0) == (lines == 0) && !memcmp(frame, g_out, n);
+            same &= !memcmp(sa, sb, shadow_n);
+            size_t max = MIP_FRAME_MAX(a.panel_w, a.panel_h);
+            guard &= n <= max && (n == sizeof(frame) || frame[n == 0 ? max : n] == 0xEE);
+            frames += n > 0;
+        }
+    }
+    CHECK(same);
+    CHECK(guard);
+    CHECK(frames > 1000);
+
+    /* sending one: a single SCS frame with exactly those bytes */
+    reset_out();
+    mip_lcd_t c = {.bus = &g_bus, .panel_w = 8, .panel_h = 1, .shadow = sa};
+    static const uint8_t f[5] = {1, 1, 0xF0, 0, 0};
+    mip_lcd_send(&c, f, 0);
+    CHECK_EQ(g_selects, 0);
+    mip_lcd_send(&c, f, 5);
+    CHECK(g_selects == 1 && g_deselects == 1 && g_n == 5 && !memcmp(g_out, f, 5));
+}
+
 int main(void)
 {
+    test_frames();
     mip_lcd_t m = {.bus = &g_bus, .panel_w = 320, .panel_h = 240, .rot = MIP_ROT_90,
                    .white_one = true, .shadow = g_shadow};
     CHECK(mip_lcd_init(&m));

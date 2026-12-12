@@ -72,12 +72,29 @@ static void test_display(void)
     CHECK(!fake_pin_is(PIN_LCD_SCS));
     CHECK((fake_rtc_reg(RV3032_REG_PMU) & 0x40) == 0); /* CLKOUT on: the COM inversion */
     static uint8_t fb[240 * 320 / 2];
+    CHECK(hal_lcd_info()->turned);
     memset(fb, 0x11, sizeof(fb));
-    unsigned was = g_fake_sout_bytes;
+    g_fake_sout_n = 0;
+    g_fake_sout_us = 20000; /* a piece of 2048 bytes: the whole picture takes 100 ms */
+    uint64_t t0 = port_time_us();
     hal_lcd_flush(fb, 0, 319);
-    hal_lcd_flush(fb, 0, 319);
-    CHECK(g_fake_sout_bytes > was);
+    CHECK(port_time_us() - t0 < 60000); /* it goes out while the OS goes on... */
+    memset(fb, 0x77, sizeof(fb));       /* ...and draws the next picture */
+    fb[10 * 120 + 2] = 0x07;            /* pixel (5, 10) black, (4, 10) white */
+    hal_lcd_flush(fb, 0, 319);          /* waits for the first */
+    CHECK(port_time_us() - t0 >= 99000);
+    /* turning off waits for the second, and clears: two frames of everything, one clear */
     hal_power_doze(true);
+    CHECK_EQ(g_fake_sout_n, 2 * (1 + 240 * 42 + 1) + 2);
+    const uint8_t *f = g_fake_sout;
+    CHECK(f[0] == 0x01 && f[1] == 1 && f[2] == 0x00 && f[41] == 0x00);
+    f += 1 + 240 * 42 + 1;
+    CHECK(f[0] == 0x01 && f[1] == 1 && f[2] == 0xFF);
+    CHECK_EQ(f[1 + 234 * 42], 235);            /* screen x = 5 is the panel's line 235 */
+    CHECK_EQ(f[1 + 234 * 42 + 1 + 1], 0xFB);   /* y = 10: the 11th pixel */
+    CHECK_EQ(f[1 + 235 * 42 + 1 + 1], 0xFF);
+    CHECK_EQ(g_fake_sout[g_fake_sout_n - 2], 0x04);
+    g_fake_sout_us = 0;
     CHECK(!fake_pin_is(PIN_LCD_BOOST_EN) && !fake_pin_is(PIN_LCD_DISP));
     CHECK(fake_rtc_reg(RV3032_REG_PMU) & 0x40); /* nothing feeds a panel that is off */
     hal_power_doze(false);

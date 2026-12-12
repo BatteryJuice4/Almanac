@@ -50,6 +50,7 @@ static double s_wall0, s_cpu0, s_excluded, s_io_s, s_lcd_s; /* s_io_s includes s
 static int s_flushes;
 static int s_exclude_depth;
 static double s_exclude_start;
+static double s_lcd_done; /* when the bus has sent the last picture (device_now) */
 /* totals while on */
 static double s_busy_host, s_busy_device;
 static speed_work_t s_work; /* since speed_take_work() */
@@ -255,6 +256,7 @@ void speed_set(bool on)
     }
     s_on = on;
     s_busy_host = s_busy_device = 0;
+    s_lcd_done = 0;
     speed_mark();
 }
 
@@ -319,6 +321,34 @@ void speed_exclude_end(void)
     }
 }
 
+static double s_carry_ms; /* headless: less than a millisecond, not yet passed */
+
+static double device_now(void)
+{
+    return g_sim.headless ? ((double)hal_time_ms() + s_carry_ms) / 1000.0 : wall_s();
+}
+
+/* Lets `s` seconds go by. */
+static void pass(double s)
+{
+    if (g_sim.headless) {
+        s_carry_ms += s * 1000.0;
+        uint32_t whole = (uint32_t)s_carry_ms;
+        s_carry_ms -= whole;
+        sim_advance_time(whole);
+    } else if (s > 0.0005) {
+        struct timespec ts = {(time_t)s, (long)((s - (double)(time_t)s) * 1e9)};
+        while (nanosleep(&ts, &ts) != 0 && errno == EINTR) {
+        }
+    }
+}
+
+uint32_t speed_lcd_left_ms(void)
+{
+    double left = s_on ? s_lcd_done - device_now() : 0;
+    return left > 0 && left < 10 ? (uint32_t)(left * 1000.0 + 0.999) : 0;
+}
+
 void speed_sync(void)
 {
     if (!counting()) {
@@ -328,7 +358,7 @@ void speed_sync(void)
     if (cpu < 0) {
         cpu = 0;
     }
-    double target = cpu * speed_ratio() + s_io_s;
+    double target = cpu * speed_ratio() + s_io_s - s_lcd_s;
     s_work.kinstr += (double)(instr() - s_instr0 - s_instr_excl) / 1000.0;
     s_work.host_ms += cpu * 1000;
     s_work.cpu_ms += cpu * speed_ratio() * 1000;
@@ -340,21 +370,16 @@ void speed_sync(void)
         return;
     }
     s_busy_host += cpu;
-    s_busy_device += target;
-    if (g_sim.headless) {
-        static double carry_ms;
-        carry_ms += target * 1000.0;
-        uint32_t whole = (uint32_t)carry_ms;
-        carry_ms -= whole;
-        sim_advance_time(whole);
-    } else {
-        double extra = target - (wall_s() - s_wall0);
-        if (extra > 0.0005) {
-            struct timespec ts = {(time_t)extra, (long)((extra - (double)(time_t)extra) * 1e9)};
-            while (nanosleep(&ts, &ts) != 0 && errno == EINTR) {
-            }
+    pass(g_sim.headless ? target : target - (wall_s() - s_wall0));
+    if (s_lcd_s > 0) { /* a picture: after the one before */
+        double left = s_lcd_done - device_now();
+        if (left > 0 && left < 10) {
+            pass(left);
+            target += left;
         }
+        s_lcd_done = device_now() + s_lcd_s;
     }
+    s_busy_device += target;
     speed_mark();
 }
 

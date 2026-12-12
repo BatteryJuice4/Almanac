@@ -6,8 +6,8 @@
  *
  * How: the processor time the OS thread uses between waits (the simulator's own drawing
  * and the PC's file calls left out) is multiplied by the device's slowness, measured as
- * os/bench.c's rounds a second here and on the device, and the display's and storage's
- * times are added. Interactive, the thread sleeps for the difference before the next
+ * os/bench.c's rounds a second here and on the device, and the storage's time is added; the
+ * display's bus runs beside it, and a picture waits for the one before. Interactive, the thread sleeps for the difference before the next
  * frame shows and before it waits; headless, the virtual clock moves on by the device's
  * time instead. A device is a profile: built in (speed_device_names()) or a file of
  * key=value lines (docs/speed.md), so later, faster devices are one more profile.
@@ -71,6 +71,9 @@ void speed_exclude_end(void);
 /* A flush that sent `lines` of the panel's own lines, each `line_px` long (the driver
  * sends only the lines that changed). */
 void speed_lcd(int lines, int line_px, bool color);
+/* How much longer the display's bus is busy with the last picture, in ms. The device sends it
+ * while the app goes on, so only the next picture waits for it (speed_sync). 0 while off. */
+uint32_t speed_lcd_left_ms(void);
 void speed_fs(bool sd, bool write, int bytes); /* a read or write (bytes < 0: an open) */
 
 #endif

@@ -59,17 +59,17 @@ typedef struct {
 static const sim_panel_t s_panels[] = {
     /* The device's panel (the default): 320 x 240 on 90.8 x 68.4 mm (Sharp's spec), about
      * 0.284 mm pixels. */
-    {{"ls044", 240, 320, 284, false}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
+    {{"ls044", 240, 320, 284, false, true}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
     /* 400 x 240 on 58.8 x 35.28 mm, 0.147 mm pixels (JDI's MIP lineup sheet). */
-    {{"jdi027", 240, 400, 147, true}, 35.28f, 58.8f, "JDI LPM027M128C, 2.7\" 8-color"},
+    {{"jdi027", 240, 400, 147, true, true}, 35.28f, 58.8f, "JDI LPM027M128C, 2.7\" 8-color"},
     /* A denser, bigger-format test panel for layouts beyond 240 x 240 (app area 336 x 336):
      * 536 x 336, about 0.127 mm pixels (check Sharp's datasheet before relying on it). */
-    {{"ls032", 336, 536, 127, false}, 42.67f, 68.07f, "Sharp LS032B7DD02, 3.16\" mono"},
+    {{"ls032", 336, 536, 127, false, true}, 42.67f, 68.07f, "Sharp LS032B7DD02, 3.16\" mono"},
 };
 
 /* A panel of any size, for trying out a device: "320x480", "320x480c" (color), and the
  * pixels' size in 1/1000 mm: "320x480@165". */
-static sim_panel_t s_any = {{"custom", 0, 0, 0, false}, 0, 0, "a panel of your own"};
+static sim_panel_t s_any = {{"custom", 0, 0, 0, false, true}, 0, 0, "a panel of your own"};
 
 static const sim_panel_t *cur_panel(void)
 {
@@ -105,7 +105,7 @@ static bool set_any(const char *text)
                 HAL_LCD_MAX_HEIGHT);
         return false;
     }
-    s_any.info = (hal_lcd_info_t){"custom", w, h, um, color};
+    s_any.info = (hal_lcd_info_t){"custom", w, h, um, color, true};
     s_any.w_mm = (float)(w * um) / 1000.0f;
     s_any.h_mm = (float)(h * um) / 1000.0f;
     g_sim.panel = &s_any.info;
@@ -219,10 +219,14 @@ void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
         }
     }
     speed_exclude_end();
-    /* at the device's speed: the work before it and the bus's time pass first */
+    /* at the device's speed: the work before it, and the picture before it, pass first */
     speed_lcd(lines, PANEL_H, s_panel_color);
     speed_sync();
     speed_exclude_begin();
+    if (s_panel_changed && g_front) { /* the picture before is out */
+        s_panel_changed = false;
+        g_front->present();
+    }
     for (int y = y0; y <= y1; y++) {
         const uint8_t *row = fb + (size_t)y * PANEL_W / 2;
         uint32_t *out = s_panel + (size_t)y * PANEL_W;
@@ -446,9 +450,11 @@ static void power_log(const char *what, const char *reason)
     LOG_D("pwr", "%s %s", what, reason ? reason : "");
 }
 
+/* At the device's speed the picture shows once the display's bus has sent it: the app goes
+ * on meanwhile, and wait_interactive() or the next flush comes back here. */
 static void window_present(void)
 {
-    if (!g_front || !s_panel_changed) {
+    if (!g_front || !s_panel_changed || speed_lcd_left_ms() > 0) {
         return;
     }
     s_panel_changed = false;
@@ -652,6 +658,11 @@ static void wait_interactive(int32_t timeout_ms)
         int32_t gps = fakes_due_ms();
         if (gps >= 0 && (wait < 0 || gps < wait)) {
             wait = gps;
+        }
+        window_present();
+        int32_t lcd = (int32_t)speed_lcd_left_ms();
+        if (s_panel_changed && lcd > 0 && (wait < 0 || lcd < wait)) {
+            wait = lcd;
         }
 
         g_front->wait(wait); /* host input becomes events; then re-check */

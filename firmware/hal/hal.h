@@ -78,6 +78,9 @@ typedef struct {
     int16_t height;
     uint16_t pitch_um; /* pixel pitch in micrometres (sizes for touch targets, fonts) */
     bool color;        /* false: black and white only (the Color setting is hidden) */
+    /* The panel is on its side (its own lines run down the screen), so every changed row
+     * touches them all: the OS sends one range with all changes instead of one for each. */
+    bool turned;
 } hal_lcd_info_t;
 
 /* The panel this device has. Never NULL; valid before hal_lcd_init(). */
@@ -97,6 +100,8 @@ void hal_lcd_set_mode(hal_lcd_mode_t mode);
  * Push rows [y0, y1] (inclusive) of a 4-bit-per-pixel palette framebuffer to the panel.
  * Pixel x of row y lives in byte (y * width + x) / 2 (width from hal_lcd_info()); even x in the low
  * nibble. Each nibble is a ui_color_t (see ui/color.h). The driver applies the mono mapping.
+ * `fb` is drawn on again as soon as this returns; the picture itself may still be on its way
+ * (a good driver copies what it sends, and waits only for the picture before).
  */
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1);
 

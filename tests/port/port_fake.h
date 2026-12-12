@@ -30,6 +30,11 @@ size_t fake_uart_tx(int unit, char *out, size_t cap); /* what was sent since */
 
 extern unsigned g_fake_pwm_duty;
 extern unsigned g_fake_sout_bytes;
+/* The last frame the display's bus sent while SCS was high. Sending takes g_fake_sout_us
+ * a piece, in the background as on a device. */
+extern uint8_t g_fake_sout[32768];
+extern size_t g_fake_sout_n;
+extern unsigned g_fake_sout_us;
 extern int g_fake_off_calls, g_fake_off_lines, g_fake_off_pins[8];
 
 void fake_type(const char *s); /* at the console */
