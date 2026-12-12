@@ -147,7 +147,7 @@ or a few, seen on sellers' pages; check them again before choosing.
 
 Nothing is chosen. In order:
 
-1. **ESP32-S31: the first choice.** About three times the RP2350 a core, less than half the
+1. **ESP32-S31: the best option so far** (agreed with the user, 2026-12-11; not final). About three times the RP2350 a core, less than half the
    set's price, 3.3 V pins, and it ends the radio licence question (Espressif's own Wi-Fi
    and Bluetooth come with the chip). It has what we use PIO for: an IR peripheral (RMT),
    IrDA in its UARTs, high-speed USB, an SD controller. Against it: in production only since
@@ -164,6 +164,14 @@ Nothing is chosen. In order:
    isn't said; few sellers. Its big brother, the SF32LB58, has two such cores and 3.7 MB.
 3. **Alif Ensemble E3: a possible option** (user, 2026-12-11), for its on-chip memory.
 
+Pine64's **Ox64** (the 128 Mb version; the user's question, 2026-12-11) uses Bouffalo's
+**BL808**: RISC-V cores at 480, 320 and 150 MHz, 64 MB of PSRAM inside, Wi-Fi 4, Bluetooth and
+802.15.4, 36 or 40 pins at 3.3 V, QFN88; the board was $8 in 2022. Not a good fit: the cores
+are of different kinds, so FreeRTOS can't share our tasks between them as it does now; Pine64
+measured 57 mA at 5 V with an RTOS idle (the board); power-down sleep is 71 to 122 uA, with no
+word on what memory is kept; no seller or price was found for the bare chip; and the board has
+no certification. It is a cheap board to experiment with, not a base for this device.
+
 Looked at and left out: ESP32-P4 (faster, 16 or 32 MB inside, but no radio, 75 uA asleep);
 STM32H7B0 (280 MHz, 1.4 MB, 32 uA asleep, no radio, $5.50 to 8); WCH CH32H417 ($3.30 to
 3.80, 400 MHz, 896 KB, no PSRAM inside, no radio, no sleep figure found); Bouffalo BL618
@@ -173,7 +181,7 @@ Next: an ESP32-S31 development board (one was seen at about $23) would tell us t
 speed with `bench` and the apps, and the sleep current, before any board is drawn.
 
 Figures: the data sheets ESP32-S31 v0.6, ESP32-S3 v2.2, ESP32-P4, SF32LB52x V2.5.5, SF32LB56x
-V1.9.3 and SF32LB58x V1.8.6; ST's product page. Makers measure with nothing else on the
+V1.9.3, SF32LB58x V1.8.6 and BL808 1.2; ST's product page. Makers measure with nothing else on the
 board: our own sleep figure will be higher.
 
 ### Alif Ensemble E3 against what we have (its datasheet ADTS0007 v2.12, May 2025)

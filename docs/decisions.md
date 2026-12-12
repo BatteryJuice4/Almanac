@@ -3061,7 +3061,8 @@ Asked of the user over two rounds (plan: `docs/store.md`):
   simulator (fixed the same day, `docs/speed.md`), but a faster chip for the final board is
   now open. **Which one is not decided.** Compared in `docs/speed.md`; The user marked
   the Alif Ensemble E3 as a possible option and asked for something near the RP2350B's price:
-  the **ESP32-S31** comes first, then SiFli's SF32LB56.
+  the **ESP32-S31** is the best option so far (agreed with the user the same day; not
+  final), then SiFli's SF32LB56. Pine64's Ox64 (BL808) was looked at and left out (`docs/speed.md`).
 - **Whatever is chosen, Rev 0 (the Pico Plus 2 W carrier) is kept for testing** (user):
   display, touch, buttons, radio, modules and the apps are checked on it, even though it is
   too slow for the final device. So the OS must keep building for the RP2350, and the chip's
