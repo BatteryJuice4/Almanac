@@ -104,7 +104,8 @@ const char *dbk_db_text(int i, int field);
 bool dbk_db_set_text(int i, const char *summary, const char *note);
 /* Adds an event (fields from `e`; repeat, alarm, times). Returns its index or -1. */
 int dbk_db_add(const dbk_event_t *e, const char *summary, const char *note);
-/* Removes an event; for a repeating one, also its moved dates (same UID). */
+/* Removes an event; for a repeating one, also its moved dates (same UID). A moved date
+ * is left out of its series, so that the original date does not come back. */
 void dbk_db_remove(int i);
 /* The event with this UID (the series, not a moved date, if both), or -1. */
 int dbk_db_find_uid(const char *uid);

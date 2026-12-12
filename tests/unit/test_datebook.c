@@ -389,6 +389,29 @@ static void test_zones(void)
     CHECK_EQ(local_start(sp, D(2027, 3, 16)), 10 * 60);
     CHECK_EQ(local_start(find("Local 2"), D(2026, 11, 30)), 2 * 60);
 
+    /* Deleting a moved date leaves its place in the series empty, also once reloaded. */
+    tz_set_device(tz_find("Europe/Berlin"));
+    static char before[4096];
+    int blen = fs_read_file(DBK_FILE, before, sizeof(before));
+    dbk_db_remove(find("NY call (moved)"));
+    for (int pass = 0; pass < 2; pass++) {
+        CHECK_EQ(find("NY call (moved)"), -1);
+        CHECK_EQ(dbk_db_day(D(2026, 11, 24), idx, st, 16), 0);
+        CHECK_EQ(dbk_db_day(D(2026, 12, 1), idx, st, 16), 0);
+        CHECK_EQ(dbk_db_day(D(2026, 12, 8), idx, st, 16), 1);
+        CHECK_EQ(dbk_db_day(D(2026, 11, 19), idx, st, 16), 1); /* its RDATE */
+        if (!pass) {
+            CHECK_EQ(save_checked(), 0);
+            CHECK(fs_read_file(DBK_FILE, out, sizeof(out)) > 0);
+            CHECK(strstr(out, "EXDATE;TZID=Eastern Standard Time:20261201T090000,20261124T090000\r\n"));
+            CHECK(!strstr(out, "RECURRENCE-ID"));
+            CHECK_EQ(dbk_db_load(), 3);
+        }
+    }
+    CHECK_EQ(fs_write_file(DBK_FILE, before, blen), 0);
+    CHECK_EQ(dbk_db_load(), 4);
+    tz_set_device(tz_find("America/New_York"));
+
     /* Deleting a series removes its moved dates. */
     dbk_db_remove(find("NY call"));
     CHECK_EQ(find("NY call (moved)"), -1);

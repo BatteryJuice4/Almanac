@@ -50,6 +50,7 @@ typedef struct {
     char *text[DBK_T_COUNT];
     range_t rg[EV_RG];
     int rg_n;
+    int32_t rid; /* the date it replaces in its series, or DBK_NO_DAY */
 } cached_t;
 
 static struct {
@@ -1468,6 +1469,7 @@ static cached_t *event_at(int i)
         return NULL;
     }
     c->rg_n = pp->rg_n;
+    c->rid = pp->rid;
     c->off = off;
     return c;
 }
@@ -1868,6 +1870,40 @@ static void remove_at(int i)
     s.day_ok = false;
 }
 
+/* Moved date i goes: its series leaves the date it stood for out from now on. Without
+ * that the date would come back where it was before it was moved. */
+static void exclude_moved(int i)
+{
+    const cached_t *c = s.ev[i].raw_len ? event_at(i) : NULL;
+    int32_t day = c ? c->rid : DBK_NO_DAY;
+    char uid[UID_MAX];
+    snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
+    if (day == DBK_NO_DAY || !uid[0]) {
+        return;
+    }
+    uint32_t h = s.ev[i].uid_hash;
+    for (int j = 0; j < s.n; j++) {
+        dbk_event_t *e = &s.ev[j];
+        /* (A locked series is kept as it is in the file.) */
+        if (!repeats(e) || (e->flags & (DBK_F_MOVED | DBK_F_LOCKED)) || !uid_is(j, uid, h)) {
+            continue;
+        }
+        /* It is in the hidden dates, which follow the excluded ones: change places with
+         * the first of them, and count that as excluded. */
+        int32_t *hid = &s.ex[e->ex_i + e->ex_n];
+        for (int k = 0; k < e->hid_n; k++) {
+            if (hid[k] == day) {
+                hid[k] = hid[0];
+                hid[0] = day;
+                e->hid_n--;
+                e->ex_n++;
+                e->flags |= DBK_F_DIRTY;
+                return;
+            }
+        }
+    }
+}
+
 void dbk_db_remove(int i)
 {
     dbk_event_t *e = dbk_db_get(i);
@@ -1875,6 +1911,9 @@ void dbk_db_remove(int i)
         return;
     }
     bool series = repeats(e) || (e->flags & DBK_F_CUSTOM);
+    if (e->flags & DBK_F_MOVED) {
+        exclude_moved(i);
+    }
     char uid[UID_MAX];
     snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
     uint32_t h = e->uid_hash;
