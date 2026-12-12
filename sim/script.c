@@ -176,6 +176,11 @@ bool script_active(void)
     return s_file != NULL;
 }
 
+int script_line(void)
+{
+    return s_line_no;
+}
+
 int script_failures(void)
 {
     return s_failures;

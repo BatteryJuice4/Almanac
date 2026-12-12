@@ -1,7 +1,7 @@
 /*
  * speed.c — running at a device's speed (speed.h).
  */
-#define _POSIX_C_SOURCE 200809L
+#define _GNU_SOURCE /* syscall */
 #include "speed.h"
 
 #include <errno.h>
@@ -9,6 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef __linux__
+#include <linux/perf_event.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 #include "os/bench.h"
 #include "sim.h"
@@ -66,6 +71,33 @@ static double now_s(clockid_t c)
 static double cpu_s(void)
 {
     return now_s(CLOCK_THREAD_CPUTIME_ID);
+}
+
+static int s_instr_fd = -1; /* the instruction counter, or -1 */
+static uint64_t s_instr0, s_instr_excl, s_instr_excl_start;
+
+bool speed_count_instructions(void)
+{
+#ifdef __linux__
+    struct perf_event_attr a = {.type = PERF_TYPE_HARDWARE,
+                                .size = sizeof(a),
+                                .config = PERF_COUNT_HW_INSTRUCTIONS,
+                                .exclude_kernel = 1,
+                                .exclude_hv = 1};
+    s_instr_fd = (int)syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+#endif
+    return s_instr_fd >= 0;
+}
+
+static uint64_t instr(void)
+{
+    uint64_t n = 0;
+#ifdef __linux__
+    if (s_instr_fd >= 0 && read(s_instr_fd, &n, sizeof(n)) != (ssize_t)sizeof(n)) {
+        n = 0;
+    }
+#endif
+    return n;
 }
 
 static double wall_s(void)
@@ -263,6 +295,8 @@ void speed_mark(void)
 {
     s_wall0 = wall_s();
     s_cpu0 = cpu_s();
+    s_instr0 = instr();
+    s_instr_excl = 0;
     s_excluded = 0;
     s_io_s = s_lcd_s = 0;
     s_flushes = 0;
@@ -273,6 +307,7 @@ void speed_exclude_begin(void)
 {
     if (counting() && s_exclude_depth++ == 0) {
         s_exclude_start = cpu_s();
+        s_instr_excl_start = instr();
     }
 }
 
@@ -280,6 +315,7 @@ void speed_exclude_end(void)
 {
     if (counting() && s_exclude_depth > 0 && --s_exclude_depth == 0) {
         s_excluded += cpu_s() - s_exclude_start;
+        s_instr_excl += instr() - s_instr_excl_start;
     }
 }
 
@@ -293,6 +329,7 @@ void speed_sync(void)
         cpu = 0;
     }
     double target = cpu * speed_ratio() + s_io_s;
+    s_work.kinstr += (double)(instr() - s_instr0 - s_instr_excl) / 1000.0;
     s_work.host_ms += cpu * 1000;
     s_work.cpu_ms += cpu * speed_ratio() * 1000;
     s_work.lcd_ms += s_lcd_s * 1000;

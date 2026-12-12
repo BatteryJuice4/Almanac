@@ -57,8 +57,22 @@ static void usage(const char *argv0)
         "  --speed device|full   run at the device's speed, or as fast as this PC (default;\n"
         "                        F9 in the window switches)\n"
         "  --power-log FILE      log every simulated sleep/wake to FILE\n"
+        "  --work-log FILE       log what each piece of work costs on the device to FILE\n"
+        "                        (docs/speed.md; tools/worklog.py sums it up)\n"
         "  -v, --verbose         debug logging\n",
         argv0, PDA_SIM_REF_DIR);
+}
+
+/* --work-log: one line for each time the OS worked and waits again. */
+static FILE *s_work_log;
+
+static void log_work(void)
+{
+    speed_work_t w;
+    speed_take_work(&w);
+    const os_app_t *app = os_current_app();
+    fprintf(s_work_log, "%d\t%s\t%.3f\t%.1f\t%.1f\t%.1f\t%d\n", script_line(), app ? app->name : "-",
+            w.cpu_ms, w.kinstr, w.lcd_ms, w.storage_ms, w.flushes);
 }
 
 int main(int argc, char **argv)
@@ -78,6 +92,7 @@ int main(int argc, char **argv)
         {"update-refs", no_argument, 0, 'U'},
         {"data-dir", required_argument, 0, 'd'},
         {"power-log", required_argument, 0, 'p'},
+        {"work-log", required_argument, 0, 'w'},
         {"clean-data", no_argument, 0, 'C'},
         {"no-sd", no_argument, 0, 'S'},
         {"sd-image", required_argument, 0, 'I'},
@@ -95,7 +110,7 @@ int main(int argc, char **argv)
     bool psram_given = false, device_given = false, device_speed = false;
     bool clean_data = false, no_sd = false;
     const char *app_name = "launcher";
-    const char *power_log_path = NULL;
+    const char *power_log_path = NULL, *work_log_path = NULL;
     g_sim.ref_dir = PDA_SIM_REF_DIR;
     g_sim.out_dir = ".";
     g_sim.data_dir = "sim-data";
@@ -157,6 +172,9 @@ int main(int argc, char **argv)
             break;
         case 'p':
             power_log_path = optarg;
+            break;
+        case 'w':
+            work_log_path = optarg;
             break;
         case 'C':
             clean_data = true;
@@ -220,6 +238,17 @@ int main(int argc, char **argv)
         }
     }
 
+    if (work_log_path) {
+        s_work_log = fopen(work_log_path, "w");
+        if (!s_work_log) {
+            LOG_E(TAG, "cannot open work log %s", work_log_path);
+            return 2;
+        }
+        speed_watch(true);
+        speed_count_instructions();
+        g_sim_work_hook = log_work;
+    }
+
     sim_prepare_storage(clean_data, no_sd);
 
     lua_rt_init(); /* installed apps can be started with --app too */
@@ -256,6 +285,9 @@ int main(int argc, char **argv)
     sim_window_close();
     if (g_sim.power_log) {
         fclose(g_sim.power_log);
+    }
+    if (s_work_log) {
+        fclose(s_work_log);
     }
     return rc;
 }

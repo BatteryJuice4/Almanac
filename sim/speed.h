@@ -53,9 +53,13 @@ void speed_describe(char *out, int cap);
 typedef struct {
     double host_ms, cpu_ms, lcd_ms, storage_ms;
     int flushes; /* how often the display was updated */
+    double kinstr; /* thousands of this PC's instructions (speed_count_instructions) */
 } speed_work_t;
 /* Counts the device's time while speed_on() is false too. */
 void speed_watch(bool on);
+/* Counts instructions too: the same each run, unlike times, so small changes show. False
+ * where the system has no counter (only Linux has). The calling thread's, so on the OS's. */
+bool speed_count_instructions(void);
 /* The work since the last call, up to the last speed_sync(). */
 void speed_take_work(speed_work_t *w);
 

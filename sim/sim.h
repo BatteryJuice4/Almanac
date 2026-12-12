@@ -172,6 +172,7 @@ script_result_t script_command(const char *line, uint32_t *wait_ms);
 bool script_active(void);
 script_result_t script_step(uint32_t *wait_ms);
 int script_failures(void);
+int script_line(void); /* the line last run, from 1 */
 
 /* Picks the simulated panel by name ("jdi027", "ls044"); false if there is none. Call
  * before the OS starts. sim_panel_names() lists them for --help. */

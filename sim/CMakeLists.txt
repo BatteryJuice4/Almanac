@@ -24,7 +24,8 @@ set(PDA_WARNINGS -Wall -Wextra -Wshadow -Wno-unused-parameter
 # Shared code as a library so unit tests can link it too.
 add_library(pda_shared STATIC ${PDA_SHARED_SOURCES})
 target_include_directories(pda_shared PUBLIC ${PDA_SHARED_INCLUDE_DIRS})
-target_compile_options(pda_shared PRIVATE ${PDA_WARNINGS} -Werror)
+# (An optimized build, for measuring, sees more: deliberately cut texts and the like.)
+target_compile_options(pda_shared PRIVATE ${PDA_WARNINGS} $<$<CONFIG:Debug>:-Werror>)
 # Host only: format disk images; the simulator's biggest panel (simlib.cmake).
 target_compile_definitions(pda_shared PUBLIC ${PDA_SIMLIB_DEFINITIONS})
 target_link_libraries(pda_shared PUBLIC m)
