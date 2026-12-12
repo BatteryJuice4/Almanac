@@ -1,3 +1,4 @@
+#include "os/part.h"
 #include "os/pkg.h"
 
 #include <ctype.h>
@@ -11,6 +12,7 @@
 #include "os/appset.h"
 #include "os/json.h"
 #include "pda.h"
+#include "ui/form.h"
 #include "ui/fb.h"
 #include "ui/theme.h"
 #include "ui/textcmp.h"
@@ -297,6 +299,55 @@ static void read_names(json_t *j, tags_t *t, char names[][32])
     }
 }
 
+/* "uses": {"location": "needed", "camera": "optional"} (pda_feature). */
+static void read_uses(json_t *j, pkg_info_t *out)
+{
+    if (json_peek(j) != JSON_OBJ) {
+        json_skip(j);
+        return;
+    }
+    json_obj_begin(j);
+    char k[16];
+    while (json_obj_key(j, k, sizeof(k))) {
+        int f = part_by_name(k);
+        char v[12] = "";
+        if (json_peek(j) != JSON_STR) {
+            json_skip(j);
+            continue;
+        }
+        json_get_str(j, v, sizeof(v));
+        if (f && !strcmp(v, "needed")) {
+            out->needs |= HAL_FEAT(f);
+        } else if (f) {
+            out->uses |= HAL_FEAT(f);
+        }
+    }
+}
+
+void pkg_tell_missing(const pkg_t *p)
+{
+    char msg[300];
+    int n = 0;
+    for (int f = 1; f < PDA_FEAT_COUNT && n < 3; f++) {
+        if (!(p->info.needs & HAL_FEAT(f)) || part_src(f) != PDA_HERE_NO) {
+            continue;
+        }
+        size_t l = n ? strlen(msg) : 0;
+        const char *hint = part_src(PDA_FEAT_MODULES) ? part_module_hint(f) : NULL;
+        if (hint) {
+            snprintf(msg + l, sizeof(msg) - l, "%sThis app needs: %s. Plug in %s.", n ? " " : "",
+                     part_title(f), hint);
+        } else {
+            snprintf(msg + l, sizeof(msg) - l, "%sThis app needs: %s. This device has none.",
+                     n ? " " : "", part_title(f));
+        }
+        n++;
+    }
+    if (n) {
+        ui_alert(UI_ALERT_INFO, p->info.name, msg, "OK");
+    }
+}
+
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
 {
     static tags_t langs, ntags; /* the UI task only: kept off its stack */
@@ -345,6 +396,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->records);
         } else if (!strcmp(key, "tracks")) {
             json_get_bool(&j, &out->tracks);
+        } else if (!strcmp(key, "uses")) {
+            read_uses(&j, out);
         } else if (!strcmp(key, "languages")) {
             read_languages(&j, &langs);
             out->lang_count = (uint8_t)(langs.n ? langs.n : 1);

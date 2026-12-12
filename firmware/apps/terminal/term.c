@@ -24,6 +24,7 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/vt.h"
 #include "pda.h"
 #include "ui/draw.h"
@@ -379,7 +380,7 @@ static void send(const char *s, int n)
             s = eol[s_eol % 3];
             n = (int)strlen(s);
         }
-        hal_exp_uart_write((const uint8_t *)s, n);
+        part_uart_write(PDA_FEAT_SERIAL, (const uint8_t *)s, n);
         if (s_echo)
             vt_write(s_vt, s, n);
     }
@@ -413,7 +414,7 @@ static void reply(void *ctx, const char *s, int n)
 {
     (void)ctx;
     if (s_conn == CONN_SERIAL && s_serial_open)
-        hal_exp_uart_write((const uint8_t *)s, n);
+        part_uart_write(PDA_FEAT_SERIAL, (const uint8_t *)s, n);
     else if (s_conn == CONN_REMOTE)
         tnet_reply(s, n);
 }
@@ -501,9 +502,7 @@ static bool term_pen(ui_widget_t *w, const evt_t *e)
 
 static bool maker_ready(void)
 {
-    const exp_module_t *m = exp_module();
-    return exp_state() == EXP_READY && m && m->vendor == EXP_VENDOR_PICO_PDA &&
-           m->product == EXP_PRODUCT_MAKER;
+    return part_src(PDA_FEAT_SERIAL) != PDA_HERE_NO;
 }
 
 static void open_serial(void)
@@ -513,7 +512,7 @@ static void open_serial(void)
         say("[No serial module: plug in the Maker module.]");
         return;
     }
-    if (!hal_exp_uart_open(s_baud)) {
+    if (!part_uart_open(PDA_FEAT_SERIAL, s_baud)) {
         say("[The serial port did not open.]");
         return;
     }
@@ -527,7 +526,7 @@ static void read_serial(void)
 {
     uint8_t b[256];
     int n;
-    while ((n = hal_exp_uart_read(b, sizeof(b))) > 0)
+    while ((n = part_uart_read(PDA_FEAT_SERIAL, b, sizeof(b))) > 0)
         vt_write(s_vt, b, n);
 }
 
@@ -825,7 +824,7 @@ static void term_stop(void)
     tnet_close();
     tsh_forget();
     if (s_serial_open && maker_ready())
-        hal_exp_uart_open(exp_module()->baud); /* back to the module's own speed */
+        part_uart_open(PDA_FEAT_SERIAL, 0); /* back to the module's own speed */
     s_serial_open = false;
     s_vt = NULL;
 }
@@ -838,15 +837,15 @@ static void term_handle(const evt_t *e)
         ui_form_draw(s_shown);
         return;
     }
-    if (e->type == EVT_EXP && s_vt) {
+    if (part_news(e) && s_vt) {
         if (e->ctl.id == HAL_EXP_EV_UART && s_conn == CONN_SERIAL && s_serial_open) {
             read_serial();
-        } else if (e->ctl.id == EXP_EV_READY && maker_ready()) {
+        } else if (part_event(e, PDA_FEAT_SERIAL) == EXP_EV_READY) {
             if (s_conn == CONN_SERIAL)
                 open_serial();
             else
                 set_conn(CONN_SERIAL, false);
-        } else if (e->ctl.id == EXP_EV_REMOVED && s_conn == CONN_SERIAL) {
+        } else if (part_event(e, PDA_FEAT_SERIAL) == EXP_EV_REMOVED && s_conn == CONN_SERIAL) {
             s_serial_open = false;
             say("[The module was unplugged.]");
         }

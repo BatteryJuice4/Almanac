@@ -4,7 +4,7 @@
 
 #include "bme280.h"
 #include "hal.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "scd4x.h"
 #include "sht4x.h"
 
@@ -13,7 +13,7 @@
 static int bus_xfer(void *ctx, uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx)
 {
     (void)ctx;
-    return exp_i2c(addr, tx, (int)ntx, rx, (int)nrx);
+    return part_i2c(PDA_FEAT_CLIMATE, addr, tx, (int)ntx, rx, (int)nrx);
 }
 
 static void bus_delay_us(void *ctx, unsigned us)
@@ -35,8 +35,7 @@ static bool s_scd_running;
 
 bool env_module_present(void)
 {
-    const exp_module_t *m = exp_module();
-    return m && m->vendor == EXP_VENDOR_PICO_PDA && m->product == EXP_PRODUCT_ENV;
+    return part_src(PDA_FEAT_CLIMATE) != PDA_HERE_NO;
 }
 
 static void scd_start(void)

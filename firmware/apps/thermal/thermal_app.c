@@ -22,6 +22,7 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "os/png_write.h"
@@ -77,6 +78,7 @@ typedef struct {
     ui_list_t rate_list;
     void *mem;
     bool open;    /* a session with the module */
+    int src; /* where it comes from (PDA_HERE_*) */
     bool started; /* START sent */
     bool hold;
     bool have; /* pic holds a frame */
@@ -386,7 +388,13 @@ static void listener(thermal_ev_t ev)
 
 static void module_changed(void)
 {
-    bool ready = exp_powered() && exp_module() && exp_module()->product == EXP_PRODUCT_THERMAL;
+    bool ready = part_powered(PDA_FEAT_THERMAL);
+    int src = part_src(PDA_FEAT_THERMAL);
+    if (s->open && src != s->src) { /* the built-in one or a module took over */
+        thermal_close();
+        s->open = false;
+    }
+    s->src = src;
     if (ready && !s->open) {
         thermal_open(s->mem, thermal_mem_size(), listener, (uint32_t)hal_time_ms());
         s->open = true;
@@ -639,7 +647,7 @@ static void th_handle(const evt_t *e)
         ui_form_draw(&s->form);
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == EXP_EV_READY || e->ctl.id == EXP_EV_REMOVED) {
             module_changed();
         } else if (e->ctl.id == HAL_EXP_EV_UART && s->open) {

@@ -9,7 +9,7 @@
 #include "hal.h"
 #include "os/adpcm.h"
 #include "os/cam_proto.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "os/wav.h"
 
 #define TAG          "audio"
@@ -55,6 +55,12 @@ typedef struct {
 
 static audio_t *s;
 
+/* Both directions go over one link: the microphone's, or without one the speaker's. */
+static int feat(void)
+{
+    return part_src(PDA_FEAT_MICROPHONE) != PDA_HERE_NO ? PDA_FEAT_MICROPHONE : PDA_FEAT_SPEAKER;
+}
+
 static void tell(audio_ev_t ev)
 {
     if (s && s->fn) {
@@ -67,7 +73,7 @@ static void send(uint8_t type, const uint8_t *p, int len)
     uint8_t f[CAM_FRAME_MAX];
     int n = cam_frame(type, s->seq++, p, len, f);
     if (n > 0) {
-        hal_exp_uart_write(f, n);
+        part_uart_write(feat(), f, n);
     }
 }
 
@@ -94,7 +100,7 @@ void audio_open(void *mem, size_t cap, audio_listener_t fn)
     s->fd = -1;
     s->volume = 70;
     cam_rx_init(&s->rx);
-    if (exp_state() == EXP_READY && exp_powered()) {
+    if (part_powered(feat())) {
         hello();
     }
 }
@@ -593,19 +599,21 @@ static void gone(void)
 
 void audio_handle(const evt_t *e)
 {
-    if (!s || e->type != EVT_EXP) {
+    if (!s || !part_news(e)) {
         return;
     }
-    if (e->ctl.id == EXP_EV_READY) {
+    int ev = part_event(e, PDA_FEAT_MICROPHONE);
+    ev = ev ? ev : part_event(e, PDA_FEAT_SPEAKER);
+    if (ev == EXP_EV_READY) {
         gone(); /* the module starts afresh */
         cam_rx_init(&s->rx);
         hello();
-    } else if (e->ctl.id == EXP_EV_REMOVED) {
+    } else if (ev == EXP_EV_REMOVED) {
         gone();
     } else if (e->ctl.id == HAL_EXP_EV_UART) {
         uint8_t buf[256];
         int n;
-        while (s && (n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+        while (s && (n = part_uart_read(feat(), buf, sizeof(buf))) > 0) {
             for (int i = 0; i < n && s; i++) {
                 if (cam_rx_byte(&s->rx, buf[i])) {
                     message(s->rx.type, s->rx.payload, s->rx.len);

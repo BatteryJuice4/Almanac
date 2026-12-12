@@ -4,7 +4,7 @@
 #include "os/kbd.h"
 
 #include "hal.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "os/hidkey.h"
 
 #define TAG "kbd"
@@ -18,8 +18,7 @@ static bool s_mine;     /* the module that is in (or was, until EXP_EV_REMOVED) 
 
 bool kbd_present(void)
 {
-    const exp_module_t *m = exp_module();
-    return m && m->vendor == EXP_VENDOR_PICO_PDA && m->product == EXP_PRODUCT_KEYBOARD;
+    return part_src(PDA_FEAT_KEYBOARD) != PDA_HERE_NO;
 }
 
 const kbd_info_t *kbd_info(void)
@@ -36,8 +35,8 @@ static void send(uint8_t type, const uint8_t *p, int len)
 {
     uint8_t f[KBD_FRAME_MAX];
     int n = kbd_frame(type, s_seq++, p, len, f);
-    if (n > 0 && kbd_present() && exp_powered()) {
-        hal_exp_uart_write(f, n);
+    if (n > 0 && kbd_present() && part_powered(PDA_FEAT_KEYBOARD)) {
+        part_uart_write(PDA_FEAT_KEYBOARD, f, n);
     }
 }
 
@@ -96,7 +95,7 @@ static void read_uart(void)
 {
     uint8_t buf[64];
     int n;
-    while ((n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+    while ((n = part_uart_read(PDA_FEAT_KEYBOARD, buf, sizeof(buf))) > 0) {
         for (int i = 0; i < n; i++) {
             if (kbd_rx_byte(&s_rx, buf[i])) {
                 frame();
@@ -108,10 +107,10 @@ static void read_uart(void)
 
 bool kbd_handle(const evt_t *e)
 {
-    if (e->type != EVT_EXP) {
+    if (!part_news(e)) {
         return false;
     }
-    if (e->ctl.id == EXP_EV_REMOVED) {
+    if (part_event(e, PDA_FEAT_KEYBOARD) == EXP_EV_REMOVED) {
         if (s_mine) {
             hidkey_reset(); /* nothing stays held */
             LOG_I(TAG, "sled taken out");
@@ -122,7 +121,7 @@ bool kbd_handle(const evt_t *e)
     if (!kbd_present()) {
         return false;
     }
-    switch (e->ctl.id) {
+    switch (part_event(e, PDA_FEAT_KEYBOARD)) {
     case EXP_EV_READY:
         kbd_rx_init(&s_rx);
         s_has_info = false;

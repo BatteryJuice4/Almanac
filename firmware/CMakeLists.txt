@@ -41,6 +41,7 @@ add_executable(pda
     board/main.c
     os/words_builtin.c  # the built-in English word list (assets/words/en.words)
     board/hal_pico.c
+    drivers/no_parts.c  # no built-in GPS, modem...: those come as modules
     board/native_pico.c
     board/board_probe.c
     board/pwr_pstate.c

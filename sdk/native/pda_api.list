@@ -151,3 +151,4 @@ pda_ctl_set_words
 pda_file_append
 pda_file_write_at
 pda_file_rename
+pda_feature

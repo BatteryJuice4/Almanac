@@ -15,6 +15,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/mesh.h"
@@ -374,12 +375,12 @@ static void nodes_dialog(void)
     ui_form_draw(&f);
     evt_t e;
     while (ui_modal_get(&e, -1)) {
-        if (e.type == EVT_REDRAW || (e.type == EVT_EXP && e.ctl.id == MESH_EV_NODES)) {
+        if (e.type == EVT_REDRAW || (part_news(&e) && e.ctl.id == MESH_EV_NODES)) {
             list.count = (int16_t)mesh_node_count();
             ui_form_draw(&f);
             continue;
         }
-        if (e.type == EVT_EXP && e.ctl.id == EXP_EV_REMOVED) {
+        if (part_event(&e, PDA_FEAT_MESH) == EXP_EV_REMOVED) {
             break;
         }
         if (ui_form_handle(&f, &e)) {
@@ -443,7 +444,7 @@ static void app_handle(const evt_t *e)
         refresh();
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == MESH_EV_TEXT || e->ctl.id == MESH_EV_SENT) {
             if (e->ctl.id == MESH_EV_SENT && e->ctl.value == 0) {
                 ui_alert(UI_ALERT_ERROR, "Mesh", "The radio could not send that.", "OK");

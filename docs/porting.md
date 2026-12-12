@@ -1,7 +1,7 @@
 # Running Almanac on other devices (plan, 2026-12-11)
 
-Asked for by the user on 2026-12-11. **Draft: nothing here is built**, and the points marked
-*open* wait for the user's answers.
+Asked for by the user on 2026-12-11; questions answered 2026-12-12. **Section 2 (features) is
+built in the OS and the simulator** (2026-12-12, untested on hardware); the rest is a plan.
 
 1. The OS will be open source, so moving it to another chip or device should be as easy as
    reasonably possible: for other people's devices and for our own later ones.
@@ -85,7 +85,28 @@ function feature(name, where) ... end     -- a module came or went
 - Studio and the simulator can run an app on a device with any set of features.
 - This changes the public API (a new `pda.h` revision, added only) and the manifest.
 
-*Open:* which one is used when both are there; what happens when a needed one is missing.
+The user's answers (2026-12-12):
+
+- Both there: the **module** is used, unless the user chose the built-in one in Settings ▸
+  Options ▸ Parts (kept as the setting `part.<feature>`).
+- A needed one missing: the app opens all the same, and the OS says what to plug in (or that
+  this device has none). The Store will show it before installing.
+- **As few requirements as possible.** Later devices may have a much bigger screen, fewer
+  buttons or a hundred more: touch, color, the light and the card are features like the
+  others, and nothing new may count on a certain screen size or number of buttons.
+
+How it is built:
+
+- `os/part.c` knows each feature's source. The services call `part_uart_*`, `part_i2c`,
+  `part_keep_on`... with their feature, and `part_event()` gives them their own news only.
+- A device says what it has in `hal.h`'s "What this device has": `hal_features()` for what has
+  its own HAL calls (Wi-Fi, NFC...), and `hal_part()` for parts with a serial or I2C link that an
+  OS service drives. A built-in part speaks what the module would speak (a GPS receiver
+  its NMEA, a modem its AT commands). Without any, link `drivers/no_parts.c`.
+- A built-in part marked `EXP_FLAG_APP_POWER` has power only while its app or a service uses it.
+- The simulator: `--builtin gps,camera`, `--without nfc,light`; scripts `part builtin ...`,
+  `part without ...` (from the next `reboot`). Tests: `tests/unit/test_part.c`,
+  `tests/ui/parts.txt`.
 
 ## 3. Speed on the RP2350B
 
@@ -103,12 +124,13 @@ function feature(name, where) ... end     -- a module came or went
 - Both wait for the Rev 0 board: measure the gain (`bench`), the current (power profiler) and
   the heat first. They stay off until then. Ending sooner may even save energy.
 
-*Open:* automatic, or a setting.
+Automatic, with a "Save battery" setting that turns it off (user, 2026-12-12).
 
 ## Order of work
 
-1. Features in the OS, the simulator and the built-in apps (needs no hardware).
-2. Features for apps: `pda.h`, the manifest, Lua, Rust, Studio, the Store.
+1. Features in the OS, the simulator and the built-in apps. **Done 2026-12-12.**
+2. Features for apps: `pda.h` revision 37, the manifest, Lua **done 2026-12-12**; left: Rust,
+   Studio, the Store.
 3. The three layers; Rev 0, Rev 1 and the simulator as the first devices; the template, the
    guide and the port check.
 4. On the Rev 0 board: the display from core 1, then the clock.

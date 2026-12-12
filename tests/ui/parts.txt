@@ -1,0 +1,65 @@
+# themes: both
+# Built-in parts and modules (os/part.c, docs/porting.md, pda.h revision 37): a device with
+# its own GPS receiver and no NFC; a track going on while a GPS module takes over and is
+# taken out again; the user choosing the built-in one in Settings > Parts; an app asking with
+# pda.feature(); what an app needs and the device has not (also where no module can help).
+settime 2026-12-06T10:15
+gps at 51.5008 -0.1274 12.4
+part builtin gps
+part without nfc
+reboot
+wait 100
+copydir tests/ui/parts/parttest.pda /sd/PDA/apps/parttest.pda
+usb connect
+usb eject
+wait 100
+app gps                         # no module: the built-in receiver
+wait 4000
+check parts_gps_$THEME
+tap 34 229                      # Record
+wait 5000
+exp insert gps                  # the module takes over, the track goes on
+wait 5000
+check parts_gps_module_$THEME
+exp remove                      # and the built-in one again
+wait 5000
+check parts_gps_back_$THEME     # still recording; nobody was sent home
+tap 34 229                      # Stop
+wait 100
+tap 30 220                      # OK
+app parttest
+wait 1500
+check parts_app_builtin_$THEME
+exp insert gps                  # the app stays: it uses the GPS itself
+wait 1500
+check parts_app_module_$THEME
+app parts
+wait 100
+check parts_list_$THEME
+tap 60 111                       # GPS: built in, and a module is in
+wait 100
+check parts_choose_$THEME
+tap 100 195                     # Always the built-in one
+tap 32 221                      # OK
+wait 100
+check parts_chosen_$THEME       # the module is still in
+exp remove
+part builtin none               # a device without its own GPS
+part without nfc
+reboot
+wait 100
+app parttest
+wait 1500
+check parts_needs_$THEME        # over the app, which runs
+tap 30 220                      # OK
+check parts_needs_ran_$THEME
+part without nfc,modules        # and one no module can be plugged into
+reboot
+wait 100
+app parttest
+wait 1500
+check parts_needs_none_$THEME
+tap 30 220                      # OK
+app parts
+wait 100
+check parts_list_none_$THEME

@@ -17,6 +17,7 @@
 #include "os/appset.h"
 #include "os/beam.h"
 #include "os/beam_app.h"
+#include "os/part.h"
 #include "os/pkg.h"
 #include "ui/form.h"
 
@@ -151,12 +152,37 @@ static bool delete_pkg(const pkg_info_t *p)
 
 /* ---- The menu of a held icon ------------------------------------------------------------ */
 
+/* " Needs: GPS. Uses: Camera." from the manifest's "uses"; "" without. */
+static void uses_text(const pkg_info_t *p, char *out, size_t cap)
+{
+    out[0] = '\0';
+    for (int pass = 0; pass < 2; pass++) {
+        uint32_t set = pass ? p->uses : p->needs;
+        bool first = true;
+        for (int f = 1; f < PDA_FEAT_COUNT; f++) {
+            if (set & HAL_FEAT(f)) {
+                size_t l = strlen(out);
+                snprintf(out + l, cap - l, "%s%s", first ? (pass ? " Uses: " : " Needs: ") : ", ",
+                         part_title(f));
+                first = false;
+            }
+        }
+        size_t l = strlen(out);
+        if (!first) {
+            snprintf(out + l, cap - l, ".");
+        }
+    }
+}
+
 static void show_info(const os_app_t *app)
 {
     const pkg_t *p = pkg_of(app);
     int cat = launcher_db_app_cat(app->name);
     const char *cname = cat == LDB_UNFILED ? "Unfiled" : launcher_db_cat_name(cat);
-    char msg[400];
+    char msg[480], uses[120] = "";
+    if (p) {
+        uses_text(&p->info, uses, sizeof(uses));
+    }
     if (p && (p->info.net || p->info.records || p->info.tracks)) {
         /* revisions 29, 31 and 32: the user's answers, and a way to change them */
         unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
@@ -187,10 +213,10 @@ static void show_info(const os_app_t *app)
         }
         snprintf(msg, sizeof(msg),
                  "Version %s%s%s. A %s app on the memory card, %u KB with its files. Category: "
-                 "%s.%s",
+                 "%s.%s%s",
                  p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb,
-                 cname ? cname : "Unfiled", perms);
+                 cname ? cname : "Unfiled", uses, perms);
         char buttons[64] = "OK";
         if (np <= 2) {
             for (int i = 0; i < np; i++) {
@@ -221,10 +247,10 @@ static void show_info(const os_app_t *app)
         unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
         snprintf(msg, sizeof(msg),
                  "Version %s%s%s. A %s app on the memory card, %u KB with its files. It uses "
-                 "version %u of the app interface. Category: %s.",
+                 "version %u of the app interface. Category: %s.%s",
                  p->info.version[0] ? p->info.version : "?", p->info.author[0] ? ", by " : "",
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb, (unsigned)p->info.api,
-                 cname ? cname : "Unfiled");
+                 cname ? cname : "Unfiled", uses);
     } else {
         snprintf(msg, sizeof(msg), "Built into the system: it can't be deleted. Category: %s.",
                  cname ? cname : "Unfiled");

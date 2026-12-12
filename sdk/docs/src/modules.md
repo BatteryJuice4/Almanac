@@ -12,6 +12,36 @@ eight I/O pins, a serial port) has no driver in the system at all: its app, **Me
 <figure><img class="shot" src="img/module-pins.png" alt="Meter's pins"><figcaption>and the eight pins</figcaption></figure>
 </div>
 
+## Do you need a module at all?
+
+Devices differ. One gets its GPS from a module, another may have a receiver built in. If the
+system already drives what you want, ask for the **feature** and don't mind where it is:
+
+```lua
+if pda.feature("location") then     -- "built-in", "module", or nil
+  local here = pda.location()
+end
+
+function app.feature(name, where)   -- it came, went or moved while you run
+end
+```
+
+Say in `manifest.json` what your app can't do without, and what it only makes use of:
+
+```json
+"uses": {"location": "needed", "camera": "optional"}
+```
+
+When a needed feature is missing the system tells the user what to plug in. Your app still
+runs, so show something sensible. The names are in the SDK's README under `pda.feature`.
+With a built-in part and a module both there, the module is used unless the user chose the
+built-in one in Settings ▸ Options ▸ Parts.
+
+To try it, start the simulator with `--builtin gps` (a device with its own receiver) or
+`--without nfc`, or plug in a module with `exp insert gps`.
+
+The rest of this chapter is for modules the system does not drive itself.
+
 ## Which module is it?
 
 `pda.module()` describes the module (or gives `nil`): its `vendor` and `product` numbers,

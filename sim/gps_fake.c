@@ -42,7 +42,7 @@ void sim_gps_plugged(bool on)
 
 static bool talking(void)
 {
-    return s_on && sim_exp_powered() && sim_exp_uart_feed(NULL, 0) >= 0;
+    return s_on && sim_link_powered(PDA_FEAT_LOCATION) && sim_link_feed(PDA_FEAT_LOCATION, NULL, 0) >= 0;
 }
 
 int32_t sim_gps_due_ms(void)
@@ -62,7 +62,7 @@ static void send(const char *body)
 {
     char line[128];
     int n = snprintf(line, sizeof(line), "$%s*%02X\r\n", body, nmea_checksum(body, (int)strlen(body)));
-    sim_exp_uart_feed((const uint8_t *)line, n);
+    sim_link_feed(PDA_FEAT_LOCATION, (const uint8_t *)line, n);
 }
 
 static void ddmm(double deg, bool lat, char *out, int cap, char *hemi)
@@ -128,7 +128,7 @@ void sim_gps_tick(void)
     ddmm(s_lon, false, lo, sizeof(lo), &ho);
     if (s_garbage) { /* noise, then a sentence with a wrong checksum */
         static const char noise[] = "\x01\xff$GN,,\r\n#%&*\r\n$GNRMC,000000.00,A,0000.0,N*00\r\n";
-        sim_exp_uart_feed((const uint8_t *)noise, (int)sizeof(noise) - 1);
+        sim_link_feed(PDA_FEAT_LOCATION, (const uint8_t *)noise, (int)sizeof(noise) - 1);
         s_garbage = false;
     }
     fsat_t s[16];

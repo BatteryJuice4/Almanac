@@ -19,6 +19,7 @@
 #include "os/battery.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/gps.h"
 #include "os/png_write.h"
@@ -2301,6 +2302,11 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         default:
             return false;
         }
+    case EVT_FEATURE:
+        out->type = PDA_EVT_FEATURE;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        return true;
     default:
         return false;
     }
@@ -3111,6 +3117,13 @@ int pda_location(pda_location_t *out)
     }
     out->time = f->utc;
     return 1;
+}
+
+/* ---- What this device can do (revision 37) ---- */
+
+int pda_feature(int feature)
+{
+    return part_src(feature);
 }
 
 /* ---- Expansion modules (revision 7) ---------------------------------------------------- */

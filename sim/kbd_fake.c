@@ -48,14 +48,14 @@ static void hw_send(void *ctx, const uint8_t *data, int len)
         s_drop--;
         return;
     }
-    sim_exp_uart_feed(data, len); /* lost if the UART is closed, as on the wire */
+    sim_link_feed(PDA_FEAT_KEYBOARD, data, len); /* lost if the UART is closed, as on the wire */
 }
 
 static void hw_wake(void *ctx)
 {
     (void)ctx;
     LOG_I("kbd", "sled pulls INT");
-    sim_exp_int();
+    sim_link_int(PDA_FEAT_KEYBOARD);
 }
 
 static void hw_leds(void *ctx, uint8_t bits)
@@ -241,12 +241,12 @@ bool sim_kbd_command(int argc, char **argv, const char **why)
     }
     if (argc == 1 && !strcmp(sub, "garbage")) {
         static const uint8_t noise[] = {0x00, 0xAA, 0xFF, 0x13, 0xAA, 0x40, 0x00, 0x55};
-        sim_exp_uart_feed(noise, sizeof(noise));
+        sim_link_feed(PDA_FEAT_KEYBOARD, noise, sizeof(noise));
         uint8_t f[KBD_FRAME_MAX];
         static const uint8_t q[KBD_REPORT_LEN] = {0, 0, 0x14}; /* "q", but its CRC is wrong */
         int n = kbd_frame(KBD_REPORT, 0, q, sizeof(q), f);
         f[n - 1] ^= 0x5A;
-        sim_exp_uart_feed(f, n);
+        sim_link_feed(PDA_FEAT_KEYBOARD, f, n);
         return true;
     }
     return false;

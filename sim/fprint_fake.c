@@ -224,7 +224,7 @@ void sim_fprint_tick(void)
     if (sim_fprint_due_ms() == 0) {
         int n = s_out_n;
         s_out_n = 0;
-        sim_exp_uart_feed(s_out, n);
+        sim_link_feed(PDA_FEAT_FINGERPRINT, s_out, n);
     }
 }
 

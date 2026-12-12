@@ -567,3 +567,69 @@ void speed_exclude_begin(void)
 void speed_exclude_end(void)
 {
 }
+
+/* A plain device: everything hal.h has functions for, no built-in serial or I2C parts
+ * (test_part.c puts some in). */
+static const hal_part_t *s_parts;
+static int s_parts_n;
+static unsigned s_parts_on;
+void fake_parts(const hal_part_t *parts, int n)
+{
+    s_parts = parts;
+    s_parts_n = n;
+    s_parts_on = 0;
+}
+bool fake_part_powered(int i)
+{
+    return (s_parts_on >> i) & 1u;
+}
+uint32_t hal_features(void)
+{
+    return HAL_FEAT(PDA_FEAT_WIFI) | HAL_FEAT(PDA_FEAT_BLUETOOTH) | HAL_FEAT(PDA_FEAT_NFC) |
+           HAL_FEAT(PDA_FEAT_COLOR) | HAL_FEAT(PDA_FEAT_TOUCH) | HAL_FEAT(PDA_FEAT_CARD) |
+           HAL_FEAT(PDA_FEAT_MODULES);
+}
+int hal_part_count(void)
+{
+    return s_parts_n;
+}
+const hal_part_t *hal_part(int i)
+{
+    return &s_parts[i];
+}
+void hal_part_power(int i, bool on)
+{
+    s_parts_on = on ? s_parts_on | 1u << i : s_parts_on & ~(1u << i);
+}
+bool hal_part_uart_open(int i, uint32_t baud)
+{
+    (void)baud;
+    return fake_part_powered(i);
+}
+void hal_part_uart_close(int i)
+{
+    (void)i;
+}
+int hal_part_uart_write(int i, const uint8_t *data, int len)
+{
+    (void)i;
+    (void)data;
+    return len;
+}
+int hal_part_uart_read(int i, uint8_t *buf, int cap)
+{
+    (void)i;
+    (void)buf;
+    (void)cap;
+    return 0;
+}
+int hal_part_i2c(int i, uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    (void)i;
+    (void)addr;
+    (void)tx;
+    (void)ntx;
+    (void)rx;
+    (void)nrx;
+    return -1;
+}

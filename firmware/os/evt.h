@@ -57,6 +57,10 @@ typedef enum {
     EVT_MACRO,        /* the macro player's turn (os/macro.c); never reaches an app */
     EVT_APPNET,       /* a card app's request or connection (os/appnet.c): ctl.id = its id,
                          ctl.col = PDA_NET_*, ctl.value = status or PDA_NET_E_* */
+    EVT_PART,         /* a built-in part's news, as EVT_EXP is a module's: ctl.id = the same
+                         ids, ctl.value = its index (os/part.h) */
+    EVT_FEATURE,      /* a feature came, went or moved: ctl.id = PDA_FEAT_*, ctl.value =
+                         PDA_HERE_* (os/part.h) */
     EVT_COUNT
 } evt_type_t;
 

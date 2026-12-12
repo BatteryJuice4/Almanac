@@ -11,7 +11,7 @@
 #include "os/alarm.h"
 #include "os/cfg.h"
 #include "os/dt.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/gpx.h"
 #include "os/os.h"
@@ -39,13 +39,12 @@ static double s_last_lat, s_last_lon;
 
 bool gps_present(void)
 {
-    const exp_module_t *m = exp_module();
-    return m && m->vendor == EXP_VENDOR_PICO_PDA && m->product == EXP_PRODUCT_GPS;
+    return part_src(PDA_FEAT_LOCATION) != PDA_HERE_NO;
 }
 
 bool gps_on(void)
 {
-    return gps_present() && exp_powered();
+    return gps_present() && part_powered(PDA_FEAT_LOCATION);
 }
 
 const nmea_fix_t *gps_fix(void)
@@ -66,7 +65,7 @@ const nmea_sat_t *gps_sats(int *n)
 
 static void keep(void)
 {
-    exp_keep_on(s_rec || s_want);
+    part_keep_on(PDA_FEAT_LOCATION, s_rec || s_want);
 }
 
 void gps_want(bool on)
@@ -353,9 +352,11 @@ void gps_init(void)
     char path[HAL_FS_PATH_MAX];
     path_of(path, sizeof(path));
     hal_fs_entry_t st;
-    if (!hal_exp_present() || hal_fs_stat(path, &st) < 0) {
+    /* built in, or a module that is in but not identified yet */
+    bool here = gps_present() || hal_exp_present();
+    if (!here || hal_fs_stat(path, &st) < 0) {
         LOG_W(TAG, "the recording of %s ends: %s", file,
-              hal_exp_present() ? "its file is gone" : "no module");
+              here ? "its file is gone" : "no module");
         cfg_set_str("gps.track", "");
         return;
     }
@@ -374,7 +375,7 @@ static void read_uart(void)
     uint8_t buf[256];
     unsigned got = 0;
     int n;
-    while ((n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+    while ((n = part_uart_read(PDA_FEAT_LOCATION, buf, sizeof(buf))) > 0) {
         got |= nmea_feed(&s_nmea, buf, n);
     }
     if (got & (NMEA_RMC | NMEA_GGA)) {
@@ -399,10 +400,10 @@ bool gps_handle(const evt_t *e)
         gps_flush(); /* the card is about to be shared with the PC */
         return false;
     }
-    if (e->type != EVT_EXP) {
+    if (!part_news(e)) {
         return false;
     }
-    if (e->ctl.id == EXP_EV_REMOVED) {
+    if (part_event(e, PDA_FEAT_LOCATION) == EXP_EV_REMOVED) {
         if (s_rec) {
             LOG_W(TAG, "the module was taken out: the recording stops");
             gps_record_stop();
@@ -414,7 +415,7 @@ bool gps_handle(const evt_t *e)
     if (!gps_present()) {
         return false;
     }
-    switch (e->ctl.id) {
+    switch (part_event(e, PDA_FEAT_LOCATION)) {
     case EXP_EV_READY:
         nmea_init(&s_nmea); /* powered afresh */
         s_fix_ms = 0;

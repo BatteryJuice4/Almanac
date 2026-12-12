@@ -9,6 +9,7 @@
 #include "os/camera.h"
 #include "os/crc32.h"
 #include "os/fs.h"
+#include "os/part.h"
 #include "test.h"
 #include "test_data.h"
 
@@ -256,6 +257,8 @@ static void test_session(void)
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
+    static const exp_module_t mod = {.vendor = EXP_VENDOR_PICO_PDA, .product = EXP_PRODUCT_CAMERA};
+    part_module_in(&mod); /* the services talk to the module that is in */
     test_frames();
     test_session();
     TEST_MAIN_END();

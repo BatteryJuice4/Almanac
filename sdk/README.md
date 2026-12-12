@@ -73,6 +73,11 @@ hello.pda/
   `"tracks": true` (revision 32) for apps that read the GPS app's tracks
   (`pda.documents("track")` ...): they show where the user has been, so the user is asked
   once too.
+  Add `"uses": {"location": "needed", "camera": "optional"}` (revision 37) to say which of
+  the device's features the app needs, or only makes use of (names: `pda.feature` below).
+  When one it needs is not there, the system says so as the app opens ("This app needs:
+  GPS. Plug in a GPS module."); the app runs all the same. The launcher's Info lists them.
+  Names a system doesn't know are ignored.
   Add `"languages": ["en", "de"]` (revision 33) to list the languages your app's text
   comes in, as BCP 47 tags (`"de"`, `"de-CH"`, `"pt-BR"`, `"es-419"`), **your default
   first**; without the key the app counts as English only. `"names": {"de": "Bibel"}`
@@ -115,6 +120,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `fetched(id, answer)` | Revision 29: the request `pda.fetch` returned `id` for has finished. `answer` is `{status, body, type, url, headers, error}`: the HTTP status (0 if it failed), the body as a string (unpacked if it came gzipped), the Content-Type, the address it came from after redirects, the headers (names in lower case, repeated ones joined with `", "`), and on failure `error`: `"offline"`, `"dns"`, `"connect"`, `"timeout"`, `"tls"`, `"cert"`, `"cert_name"`, `"cert_date"`, `"closed"`, `"protocol"`, `"too_big"`, `"redirects"` or `"nomem"`. |
 | `net(id, what, error)` | Revision 29: news of a connection from `pda.connect`: `what` is `"open"` (connected, or failed if `error` is set), `"data"` (bytes arrived: take them with `pda.receive`; the next `"data"` comes only after a receive found nothing more), `"sent"` (room to send again after a short `pda.send`) or `"closed"`. `error` as for `fetched`, plus `"cert_changed"`. |
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
+| `feature(name, where)` | Revision 37: one of the device's features changed: `name` as in `pda.feature()`, `where` `"built-in"`, `"module"` or nil (a module was plugged in or taken out, or the user chose the other part in Settings). |
 
 The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
 rows if you set a title. All drawing is clipped to the app area.
@@ -697,7 +703,8 @@ The package folder itself is read-only, and only through `require`.
 | `pda.language([i])` | Revision 33: the user's `i`-th language (from 1) as a BCP 47 tag (`"de-CH"`), or nil past the end of their list (up to 4, in order; Settings ▸ Language). With no argument, the whole list as a table. There is always a first. |
 | `pda.app_language()` | Revision 33: the language your app shows: one of the manifest's `"languages"`, the first the user has (also as a shorter form, `"de-CH"` → `"de"`, or one of yours that starts with theirs, `"pt"` → `"pt-BR"`), else your default. Chosen when the app starts. |
 | `pda.tr(key, ...)` | Revision 33: `key`'s text in the app's language from `lang/<tag>.txt` in your package, else from your default language's file, else `key` itself. Arguments fill `{1}`..`{9}` (numbers become text). If the first argument is a whole number, `key.one`, `key.few`... is looked up first as the language's plural rules say (CLDR: English has `one`/`other`, Polish `one`/`few`/`many`, French puts 0 under `one`), then `key.other`. String files are UTF-8, up to 32 KB: `key = text` lines, `#` comment lines, spaces around `=` and at the end dropped, escapes `\n` `\t` `\\` `\{`. Keys: letters, digits, `_` and `.`. |
-| `pda.location()` | Revision 6: where the device is, from the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a module. The first call turns the module on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
+| `pda.feature(name)` | Revision 37: where the device has something: `"built-in"`, `"module"`, or nil when it isn't there. Names: `wifi`, `bluetooth`, `nfc`, `remote` (infrared remote control), `irbeam` (infrared beaming), `location`, `camera`, `microphone`, `speaker`, `mesh`, `cellular`, `climate`, `thermal`, `fingerprint`, `keyboard`, `serial`, `color`, `touch`, `light`, `card`, `modules` (the expansion connector). A feature can be there and switched off (Wi-Fi), or have no card in it. Ask for the feature, never for a module's number: some devices have it built in. |
+| `pda.location()` | Revision 6: where the device is, from a built-in GPS or the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a GPS. The first call turns it on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
 ## The sandbox
 
@@ -863,6 +870,9 @@ text in colour; underline, box, dotted underline in mono). Escape `{` and `}` in
 text with `\`. Revision 36 adds `pda_file_append(name, data, len)`,
 `pda_file_write_at(name, offset, data, len)` and `pda_file_rename(from, to)` for files
 too big to write whole (Lua `pda.append`, `pda.write_at`, `pda.rename`).
+Revision 37 adds `pda_feature(PDA_FEAT_...)`, which answers `PDA_HERE_NO`,
+`PDA_HERE_BUILTIN` or `PDA_HERE_MODULE`, and `PDA_EVT_FEATURE` (`id`: the feature, `value`:
+where it is now) when that changes.
 Revision 17 adds `pda_body_font()` (Large text in Settings; multi-line fields and text
 lists without a font follow it by themselves).
 Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)` and

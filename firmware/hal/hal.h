@@ -21,6 +21,40 @@
 extern "C" {
 #endif
 
+/* ---- What this device has (docs/porting.md) ---------------------------------------------- */
+/*
+ * Two kinds of built-in parts, both by the features (PDA_FEAT_*) they bring:
+ *   hal_features()  parts with HAL functions of their own (the display's color, touch,
+ *                   Wi-Fi, NFC, the remote control...): the set of those this device has.
+ *   hal_part()      parts that talk over a serial port or I2C and are driven by an OS
+ *                   service, just as the expansion module of the same kind would be: a GPS
+ *                   receiver (NMEA), a modem (AT commands), a fingerprint reader, or a part
+ *                   the port itself drives while speaking the module's protocol (the camera
+ *                   and audio links: modules/camera/src, modules/audio/src can be reused).
+ * A device without any has hal_part_count() 0. os/part.c chooses between them and a module.
+ * Their news is EVT_PART with HAL_EXP_EV_UART or HAL_EXP_EV_INT as ctl.id and the part's
+ * index as ctl.value, under the rules of the expansion connector's (below).
+ */
+#define HAL_FEAT(f) (1u << (f))
+uint32_t hal_features(void);
+
+typedef struct {
+    const char *name;  /* shown to the user: "GPS" */
+    uint32_t features; /* HAL_FEAT(PDA_FEAT_*) bits */
+    uint8_t flags;     /* EXP_FLAG_* (os/exp.h): EXP_FLAG_APP_POWER as for a module */
+    uint32_t baud;     /* its UART's speed; 0: no UART */
+    const char *app;   /* with EXP_FLAG_APP_POWER: the app it is powered for, or NULL */
+} hal_part_t;
+
+int hal_part_count(void); /* 32 at most */
+const hal_part_t *hal_part(int i);
+void hal_part_power(int i, bool on); /* returns once it may be talked to */
+bool hal_part_uart_open(int i, uint32_t baud);
+void hal_part_uart_close(int i);
+int hal_part_uart_write(int i, const uint8_t *data, int len);
+int hal_part_uart_read(int i, uint8_t *buf, int cap);
+int hal_part_i2c(int i, uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx);
+
 /* ---- Display --------------------------------------------------------------------------- */
 
 /*

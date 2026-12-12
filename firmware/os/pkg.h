@@ -47,6 +47,9 @@ typedef struct {
     bool net;          /* "net": true (revision 29): it may ask to use the network */
     bool records;      /* "records": true (revision 31): it may ask for the apps' records */
     bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */
+    /* "uses": {"location": "needed", "camera": "optional"} (revision 37): sets of
+     * HAL_FEAT(PDA_FEAT_*) bits. Names this system does not know are left out. */
+    uint32_t needs, uses;
     /* "languages" (revision 33): the one it shows for the user's list (os/lang.h), and its
      * default (the first listed; "en" without the key). Worked out when the packages are
      * read, as is `name` from "names": the language changing rescans them. */
@@ -104,6 +107,10 @@ void pkg_read_qr(const char *id, char *out, int cap);
 /* True if `name` may be a launcher category (1-20 characters, no control characters or
  * spaces at either end, not "All" or "Unfiled"). */
 bool pkg_category_ok(const char *name);
+
+/* Tells the user what a package that just opened needs and this device does not have now
+ * ("Where needs GPS. Plug in a GPS module."). Nothing if all is there. */
+void pkg_tell_missing(const pkg_t *p);
 
 /* Deletes a folder and everything in it (or a file). 0, or a HAL_FS_E* error. */
 int pkg_remove_tree(const char *path);

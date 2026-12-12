@@ -74,6 +74,7 @@ void sim_run_os(const char *app_name, bool start_color)
         g_sim.restart = false;
         sim_wifi_reset(); /* a restarted device starts with the radio unpowered */
         words_builtin_install();
+        sim_parts_boot(); /* the built-in parts this start has */
         os_init();
         apps_setup();
         const char *resume = os_resume(); /* woke from being off: its app and alarms */

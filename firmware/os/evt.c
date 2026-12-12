@@ -140,6 +140,8 @@ static const char *const s_type_names[] = {
     "tblSort",
     "macro",
     "appnet",
+    "part",
+    "feature",
 };
 
 static const char *const s_key_names[] = {

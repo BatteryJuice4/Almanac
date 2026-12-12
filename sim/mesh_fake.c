@@ -42,7 +42,7 @@ static void out(uint8_t type, uint8_t seq, const uint8_t *p, int len)
     uint8_t f[MESH_FRAME_MAX];
     int n = mesh_frame(type, seq, p, len, f);
     if (n > 0) {
-        sim_exp_uart_feed(f, n);
+        sim_link_feed(PDA_FEAT_MESH, f, n);
     }
 }
 
@@ -192,5 +192,5 @@ void sim_mesh_garbage(void) /* line noise: bytes that are not a frame, and a bro
 {
     static const uint8_t junk[] = {0x00, 0x13, 0xAA, 0xFF, 0x7F, 0xAA, 0x05, 0x00,
                                    0x90, 0x01, 0x02, 0x03, 0x04, 0x99, 0x98};
-    sim_exp_uart_feed(junk, sizeof(junk));
+    sim_link_feed(PDA_FEAT_MESH, junk, sizeof(junk));
 }

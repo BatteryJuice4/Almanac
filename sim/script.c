@@ -1095,24 +1095,34 @@ static script_result_t exp_command(int argc, char **argv)
         } else if (!strcmp(what, "damaged")) {
             img[40] ^= 0x20;
         }
-        sim_mesh_plugged(!strcmp(what, "mesh"));
-        sim_env_plugged(env, !strcmp(what, "env"));
-        sim_serial_plugged(maker);
-        sim_maker_plugged(maker);
-        sim_thermal_plugged(thermal);
-        sim_fprint_plugged(fingerprint);
-        sim_cell_plugged(cellular);
-        sim_camera_plugged(camera);
-        sim_gps_plugged(gps);
-        sim_kbd_plugged(keyboard);
-        sim_audio_plugged(audio || camera, audio ? AUD_CAP_RECORD | AUD_CAP_PLAY : AUD_CAP_RECORD,
-                          audio ? "Audio Module" : "Camera Module mic");
+        sim_exp_unplug_fakes();
+        if (!strcmp(what, "mesh")) {
+            sim_mesh_plugged(true);
+        } else if (env) {
+            sim_env_plugged(true, !strcmp(what, "env"));
+        } else if (maker) {
+            sim_serial_plugged(true);
+            sim_maker_plugged(true);
+        } else if (thermal) {
+            sim_thermal_plugged(true);
+        } else if (fingerprint) {
+            sim_fprint_plugged(true);
+        } else if (cellular) {
+            sim_cell_plugged(true);
+        } else if (gps) {
+            sim_gps_plugged(true);
+        } else if (keyboard) {
+            sim_kbd_plugged(true);
+        } else if (audio) {
+            sim_audio_plugged(true, AUD_CAP_RECORD | AUD_CAP_PLAY, "Audio Module");
+        } else if (camera) {
+            sim_camera_plugged(true);
+            sim_audio_plugged(true, AUD_CAP_RECORD, "Camera Module mic");
+        }
         sim_exp_insert(img, strcmp(what, "silent") != 0);
         return SCRIPT_POSTED;
     }
     if (argc == 1 && !strcmp(sub, "remove")) {
-        sim_env_plugged(false, false);
-        sim_camera_plugged(false);
         sim_exp_remove();
         return SCRIPT_POSTED;
     }
@@ -1700,6 +1710,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
     }
     if (strcmp(cmd, "exp") == 0 && argc >= 2) {
         return exp_command(argc - 1, argv + 1);
+    }
+    if (strcmp(cmd, "part") == 0 && argc == 3 &&
+        (!strcmp(argv[1], "builtin") || !strcmp(argv[1], "without"))) {
+        /* part builtin gps,camera|none: what the device has built in from the next `reboot`;
+         * part without nfc|none: features taken away (parts_sim.c) */
+        if (!sim_part_set(argv[2], argv[1][0] == 'b')) {
+            fail("part: unknown name in '%s'", argv[2]);
+        }
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "camera") == 0 && argc >= 2) {
         /* camera picture NAME | code TEXT | fail | garbage | reboot: the simulated camera module

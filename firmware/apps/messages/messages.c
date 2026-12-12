@@ -24,6 +24,7 @@
 #include "apps/address/addr_db.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/part.h"
 #include "os/cell.h"
 #include "os/dt.h"
 #include "os/fs.h"
@@ -769,7 +770,7 @@ static void app_handle(const evt_t *e)
         refresh();
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == CELL_EV_SENT && e->ctl.value == 0) {
             ui_alert(UI_ALERT_ERROR, "Messages", "The text could not be sent.", "OK");
         } else if (e->ctl.id == CELL_EV_PIN && e->ctl.value == 0) {

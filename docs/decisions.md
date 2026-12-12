@@ -3099,3 +3099,16 @@ Asked for by the user; the plan and its open questions are in `docs/porting.md`:
   overclocked only while that is needed.
 - The RP2350's four cores can't run at once: each of its two sockets takes an Arm or a RISC-V
   core, and the other is held in reset (data sheet 3.9).
+
+## 2026-12-12: features from a built-in part or a module (pda.h revision 37)
+
+- The user's answers to `docs/porting.md`'s questions: the module is used when both are there,
+  unless the user chose the built-in part in Settings; an app whose needed feature is missing
+  still opens and the OS says what to plug in (the Store shows it before installing);
+  overclocking is automatic with a "Save battery" setting; as few device requirements as possible.
+- Added only: `pda_feature`, `PDA_FEAT_*`, `PDA_HERE_*`, `PDA_EVT_FEATURE`, the manifest's `"uses"`;
+  Lua `pda.feature` and the `feature(name, where)` callback. Settings ▸ Options ▸ Parts.
+- A module that brings what the app on the screen uses no longer opens its own app over it.
+- **The licence is still to be chosen** (the user wants copyleft, not MIT, except for the chip
+  drivers). Plain GPL conflicts with BTstack *and* cyw43-driver, so it needs an added
+  permission for those two.

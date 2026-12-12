@@ -19,6 +19,7 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/gps.h"
 #include "os/os.h"
 #include "ui/draw.h"
@@ -418,7 +419,7 @@ static void gpsapp_handle(const evt_t *e)
         draw_all();
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == GPS_EV_UPDATE) {
             ui_form_draw_widget(&s_form, ID_POS);
             if (e->ctl.value & NMEA_GSV) {

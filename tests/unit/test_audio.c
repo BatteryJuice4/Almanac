@@ -17,6 +17,7 @@
 #include "os/exp.h"
 #include "os/fs.h"
 #include "os/wav.h"
+#include "os/part.h"
 #include "test.h"
 #include "test_data.h"
 
@@ -497,7 +498,10 @@ static void test_service(void)
     run(1500);
     evt_t e = {.type = EVT_EXP};
     e.ctl.id = EXP_EV_REMOVED;
+    const exp_module_t mod = {.vendor = EXP_VENDOR_PICO_PDA, .product = EXP_PRODUCT_AUDIO};
+    part_module_out();
     audio_handle(&e);
+    part_module_in(&mod);
     CHECK(!audio_recording());
     CHECK(!audio_ready());
     CHECK(wav_info("/sd/PDA/v3.wav", &w));
@@ -521,6 +525,8 @@ static void test_service(void)
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
+    static const exp_module_t mod = {.vendor = EXP_VENDOR_PICO_PDA, .product = EXP_PRODUCT_AUDIO};
+    part_module_in(&mod); /* the services talk to the module that is in */
     test_adpcm();
     test_wav();
     test_wav_other();

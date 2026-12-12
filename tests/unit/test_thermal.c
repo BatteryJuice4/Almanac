@@ -12,6 +12,7 @@
 #include "os/png_write.h"
 #include "os/therm_proto.h"
 #include "os/thermal.h"
+#include "os/part.h"
 #include "test.h"
 #include "test_data.h"
 #include "thermod.h"
@@ -362,6 +363,8 @@ static void test_png(void)
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
+    static const exp_module_t mod = {.vendor = EXP_VENDOR_PICO_PDA, .product = EXP_PRODUCT_THERMAL};
+    part_module_in(&mod); /* the services talk to the module that is in */
     test_proto();
     test_session();
     test_png();

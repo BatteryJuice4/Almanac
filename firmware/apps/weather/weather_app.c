@@ -25,6 +25,7 @@
 #include "os/dt.h"
 #include "os/envsense.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/gps.h"
 #include "os/os.h"
 #include "os/tz.h"
@@ -1094,7 +1095,7 @@ static void wapp_event(const evt_t *e)
         }
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == GPS_EV_UPDATE && !s_picked && !s_place.gps && gps_ready()) {
             choose_place(); /* the first fix: the forecast for here */
             ui_form_draw_widget(&s_form, ID_PLACE);

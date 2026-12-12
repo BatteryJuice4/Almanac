@@ -135,7 +135,7 @@ static bool deliver(const char *from, const char *text)
         snprintf(b, sizeof(b), "+CMTI: \"SM\",%d", slot);
         line(b);
     }
-    sim_exp_int(); /* RI: wakes the PDA */
+    sim_link_int(PDA_FEAT_CELLULAR); /* RI: wakes the PDA */
     return true;
 }
 
@@ -383,7 +383,7 @@ int32_t sim_cell_due_ms(void)
         return -1;
     }
     uint64_t now = hal_time_ms(), due = UINT64_MAX;
-    if (s_out_n > 0 && sim_exp_uart_feed(NULL, 0) == 0) {
+    if (s_out_n > 0 && sim_link_feed(PDA_FEAT_CELLULAR, NULL, 0) == 0) {
         due = now + 1; /* the rest when the PDA has read some */
     }
     if (s_rdy_at && s_rdy_at < due) {
@@ -421,7 +421,7 @@ void sim_cell_tick(void)
         }
     }
     if (s_out_n > 0) {
-        int n = sim_exp_uart_feed((const uint8_t *)s_out, s_out_n);
+        int n = sim_link_feed(PDA_FEAT_CELLULAR, (const uint8_t *)s_out, s_out_n);
         if (n > 0) {
             memmove(s_out, s_out + n, (size_t)(s_out_n - n));
             s_out_n -= n;

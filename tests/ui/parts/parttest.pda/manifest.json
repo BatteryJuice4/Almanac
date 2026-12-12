@@ -1,0 +1,6 @@
+{
+  "name": "Part Test",
+  "version": "1.0",
+  "api": 1,
+  "uses": {"location": "needed", "camera": "optional", "telepathy": "optional"}
+}

@@ -10,6 +10,7 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fprint.h"
 #include "os/priv.h"
 #include "os/tz.h"
@@ -176,7 +177,7 @@ static void lock_handle(const evt_t *e)
         ui_form_draw(&s_form);
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == FPRINT_EV_MATCH) {
             unlocked();
         } else if (e->ctl.id == FPRINT_EV_NOMATCH) {

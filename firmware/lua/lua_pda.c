@@ -10,6 +10,7 @@
 #include "lauxlib.h"
 #include "lua.h"
 #include "lua/lua_rt_internal.h"
+#include "os/part.h"
 #include "os/appnet.h"
 #include "os/appset.h"
 #include "os/pda_rt.h"
@@ -3081,6 +3082,24 @@ static int l_qr_body(lua_State *L)
     return 1;
 }
 
+/* Where a feature is: "built-in", "module" or nil. */
+void lpda_push_here(lua_State *L, int here)
+{
+    if (here == PDA_HERE_NO) {
+        lua_pushnil(L);
+    } else {
+        lua_pushstring(L, here == PDA_HERE_MODULE ? "module" : "built-in");
+    }
+}
+
+/* pda.feature("location") (revision 37): "built-in", "module", or nil when it is not here
+ * (or this system has no such feature). */
+static int l_feature(lua_State *L)
+{
+    lpda_push_here(L, pda_feature(part_by_name(luaL_checkstring(L, 1))));
+    return 1;
+}
+
 /* pda.location(): a table {lat, lon, alt, speed, course, accuracy, sats, time, fix = "2d" |
  * "3d"} with a current fix (revision 6, docs/gps.md); false and the satellites heard while
  * searching; nil without a GPS module. Degrees, metres, m/s; alt and course may be nil. */
@@ -3416,6 +3435,7 @@ int luaopen_pda(lua_State *L)
         {"qr_body", l_qr_body},
         {"qr_field", l_qr_field},
         {"location", l_location},
+        {"feature", l_feature},
         {"module", l_module},
         {"module_data", l_module_data},
         {"uart_open", l_uart_open},

@@ -33,6 +33,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/nfcbeam.c
     ${PDA_FIRMWARE_DIR}/os/recid.c
     ${PDA_FIRMWARE_DIR}/os/exp.c
+    ${PDA_FIRMWARE_DIR}/os/part.c
     ${PDA_FIRMWARE_DIR}/os/mesh_proto.c
     ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/cam_proto.c
@@ -170,6 +171,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/digitizer/digitizer.c
     ${PDA_FIRMWARE_DIR}/apps/language/language.c
     ${PDA_FIRMWARE_DIR}/apps/words/words.c
+    ${PDA_FIRMWARE_DIR}/apps/parts/parts.c
     ${PDA_FIRMWARE_DIR}/apps/hwtest/hwtest.c
     ${PDA_FIRMWARE_DIR}/apps/bluetooth/bluetooth.c
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c

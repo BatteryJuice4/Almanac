@@ -47,6 +47,8 @@ static void usage(const char *argv0)
         "  --no-sd               start with no microSD card inserted\n"
         "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
         "  --lua-heap KB         Lua app arena (default: as --psram's board; max 3072)\n"
+        "  --builtin gps,camera  parts built into the device (names as `exp insert`)\n"
+        "  --without nfc,light   features the device does not have (docs/porting.md)\n"
         "  --psram 8|16          PSRAM areas of the 8 MB test board or the 16 MB Rev 1\n"
         "                        (default 16, or $PDA_SIM_PSRAM; hal/psram_sizes.h)\n"
         "  --device NAME|FILE    the device to be like: rev1 (default), rev0, picoplus2w, pc,\n"
@@ -82,6 +84,8 @@ int main(int argc, char **argv)
         {"psram", required_argument, 0, 'M'},
         {"device", required_argument, 0, 'D'},
         {"speed", required_argument, 0, 'E'},
+        {"builtin", required_argument, 0, 'B'},
+        {"without", required_argument, 0, 'W'},
         {"verbose", no_argument, 0, 'v'},
         {"help", no_argument, 0, 'h'},
         {0, 0, 0, 0},
@@ -182,6 +186,14 @@ int main(int argc, char **argv)
                 return 2;
             }
             device_speed = !strcmp(optarg, "device");
+            break;
+        case 'B':
+        case 'W':
+            if (!sim_part_set(optarg, c == 'B')) {
+                fprintf(stderr, "--builtin: gps, camera, audio, mesh, cellular, env, thermal, "
+                                "fingerprint, keyboard; --without: a feature (docs/porting.md)\n");
+                return 2;
+            }
             break;
         case 'v':
             g_sim.verbose = true;

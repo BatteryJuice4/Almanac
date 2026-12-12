@@ -23,8 +23,9 @@ int fake_exp_uart_feed(const uint8_t *data, int len);
 int fake_exp_uart_sent(uint8_t *buf, int cap);
 
 /* The fake reader's way to the PDA (sim.h) */
-int sim_exp_uart_feed(const uint8_t *data, int len)
+int sim_link_feed(int feat, const uint8_t *data, int len)
 {
+    (void)feat;
     return fake_exp_uart_feed(data, len);
 }
 

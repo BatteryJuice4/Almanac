@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/part.h"
 #include "os/crc32.h"
 #include "os/fs.h"
 
@@ -48,7 +49,7 @@ static void send(uint8_t type, const uint8_t *p, int len)
         return;
     int n = cam_frame(type, ++s->seq, p, len, f);
     if (n > 0)
-        hal_exp_uart_write(f, n);
+        part_uart_write(PDA_FEAT_CAMERA, f, n);
 }
 
 static void ack(uint8_t seq)
@@ -287,11 +288,11 @@ static void message(uint8_t type, const uint8_t *p, int len)
 
 void camera_handle(const evt_t *e)
 {
-    if (!s || e->type != EVT_EXP || e->ctl.id != HAL_EXP_EV_UART)
+    if (!s || !part_news(e) || e->ctl.id != HAL_EXP_EV_UART)
         return;
     uint8_t buf[256];
     int n;
-    while (s && (n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+    while (s && (n = part_uart_read(PDA_FEAT_CAMERA, buf, sizeof(buf))) > 0) {
         for (int i = 0; i < n && s; i++) {
             if (!cam_rx_byte(&s->rx, buf[i]))
                 continue;

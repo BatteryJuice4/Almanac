@@ -40,7 +40,7 @@ static uint32_t now32(void)
 static void hw_send(void *ctx, const uint8_t *data, int len)
 {
     (void)ctx;
-    sim_exp_uart_feed(data, len);
+    sim_link_feed(PDA_FEAT_THERMAL, data, len);
 }
 
 static bool hw_sensor(void *ctx, int rate)

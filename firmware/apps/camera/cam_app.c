@@ -22,6 +22,7 @@
 #include "os/crc32.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "os/qr.h"
@@ -73,6 +74,7 @@ typedef struct {
     void *cam_mem;
     size_t cam_cap;
     bool open;     /* a session with the module */
+    int src; /* where it comes from (PDA_HERE_*) */
     bool scanning;
     int vw, vh;    /* viewfinder size */
     int size;      /* s_sizes index */
@@ -173,8 +175,13 @@ static void listener(camera_ev_t ev);
 
 static void module_changed(void)
 {
-    bool ready = exp_powered() && exp_module() &&
-                 exp_module()->product == EXP_PRODUCT_CAMERA;
+    bool ready = part_powered(PDA_FEAT_CAMERA);
+    int src = part_src(PDA_FEAT_CAMERA);
+    if (s->open && src != s->src) { /* the built-in camera or a module took over */
+        camera_close();
+        s->open = false;
+    }
+    s->src = src;
     if (ready && !s->open) {
         camera_open(s->cam_mem, s->cam_cap, listener);
         s->open = true;
@@ -410,7 +417,7 @@ static void cam_handle(const evt_t *e)
         ui_form_draw(&s->form);
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == EXP_EV_READY || e->ctl.id == EXP_EV_REMOVED) {
             module_changed();
         } else if (e->ctl.id == HAL_EXP_EV_UART && s->open) {

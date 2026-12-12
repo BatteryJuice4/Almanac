@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/notify.h"
@@ -37,8 +37,7 @@ void mesh_set_app(const os_app_t *app)
 
 static bool is_mesh_module(void)
 {
-    const exp_module_t *m = exp_module();
-    return m && m->vendor == EXP_VENDOR_PICO_PDA && m->product == EXP_PRODUCT_MESH;
+    return part_src(PDA_FEAT_MESH) != PDA_HERE_NO;
 }
 
 bool mesh_module_in(void)
@@ -109,7 +108,7 @@ static bool send_frame(uint8_t type, const uint8_t *payload, int len, uint8_t *s
 {
     uint8_t seq = ++s_seq;
     int n = mesh_frame(type, seq, payload, len, s_frame);
-    if (n < 0 || hal_exp_uart_write(s_frame, n) != n) {
+    if (n < 0 || part_uart_write(PDA_FEAT_MESH, s_frame, n) != n) {
         LOG_W(TAG, "UART full; frame 0x%02x not sent", type);
         return false;
     }
@@ -355,7 +354,7 @@ static void read_uart(void)
 {
     uint8_t buf[128];
     int n;
-    while ((n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+    while ((n = part_uart_read(PDA_FEAT_MESH, buf, sizeof(buf))) > 0) {
         for (int i = 0; i < n; i++) {
             if (mesh_rx_byte(&s_rx, buf[i])) {
                 dispatch();
@@ -366,15 +365,15 @@ static void read_uart(void)
 
 bool mesh_handle(const evt_t *e)
 {
-    if (e->type != EVT_EXP || !is_mesh_module()) {
-        if (e->type == EVT_EXP && e->ctl.id == EXP_EV_REMOVED) {
+    if (!part_news(e) || !is_mesh_module()) {
+        if (part_event(e, PDA_FEAT_MESH) == EXP_EV_REMOVED) {
             s_have_info = false; /* the module that went was ours, or none */
             s_node_n = 0;
             s_pending = false;
         }
         return false;
     }
-    switch (e->ctl.id) {
+    switch (part_event(e, PDA_FEAT_MESH)) {
     case EXP_EV_READY:
         mesh_rx_init(&s_rx);
         s_have_info = false;

@@ -23,7 +23,7 @@
 
 #include "hal.h"
 #include "os/cfg.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/lock.h"
@@ -146,6 +146,8 @@ static void set_state(cell_state_t st)
     }
 }
 
+static int s_from; /* the modem in use: built in or a module (PDA_HERE_*) */
+
 void cell_set_app(const os_app_t *app)
 {
     s_app = app;
@@ -153,8 +155,7 @@ void cell_set_app(const os_app_t *app)
 
 bool cell_present(void)
 {
-    const exp_module_t *m = exp_module();
-    return m && m->vendor == EXP_VENDOR_PICO_PDA && m->product == EXP_PRODUCT_CELLULAR;
+    return part_src(PDA_FEAT_CELLULAR) != PDA_HERE_NO;
 }
 
 bool cell_on(void)
@@ -267,7 +268,7 @@ static void send_line(kind_t k, const char *cmd, uint32_t timeout)
     if (k != K_SETUP && k != K_CPIN) {
         s_retries = 0;
     }
-    hal_exp_uart_write((const uint8_t *)buf, n);
+    part_uart_write(PDA_FEAT_CELLULAR, (const uint8_t *)buf, n);
 }
 
 static void reset(void)
@@ -612,8 +613,8 @@ static void done_ok(void)
         break;
     case K_CPOF:
         s_off_pending = false;
-        exp_keep_on(false);
-        exp_keep_on_from_boot(false);
+        part_keep_on(PDA_FEAT_CELLULAR, false);
+        part_keep_on_from_boot(PDA_FEAT_CELLULAR, false);
         set_state(CELL_OFF);
         return;
     default:
@@ -814,7 +815,7 @@ static void line(const char *l)
 /* The next piece of work, if nothing is waiting. */
 static void next(void)
 {
-    if (s_kind != K_NONE || !exp_powered() || !cell_present()) {
+    if (s_kind != K_NONE || !part_powered(PDA_FEAT_CELLULAR) || !cell_present()) {
         return;
     }
     if (s_off_pending) {
@@ -900,8 +901,8 @@ static void next(void)
 /* The "> " prompt: the PDU and Ctrl-Z. */
 static void prompt(void)
 {
-    hal_exp_uart_write((const uint8_t *)A->out_pdu, (int)strlen(A->out_pdu));
-    hal_exp_uart_write((const uint8_t *)"\x1A", 1);
+    part_uart_write(PDA_FEAT_CELLULAR, (const uint8_t *)A->out_pdu, (int)strlen(A->out_pdu));
+    part_uart_write(PDA_FEAT_CELLULAR, (const uint8_t *)"\x1A", 1);
     s_kind = K_BODY;
     s_sent_at = hal_time_ms();
     s_timeout = SEND_MS;
@@ -911,7 +912,7 @@ static void read_uart(void)
 {
     uint8_t buf[64];
     int n;
-    while ((n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+    while ((n = part_uart_read(PDA_FEAT_CELLULAR, buf, sizeof(buf))) > 0) {
         for (int i = 0; i < n; i++) {
             char c = (char)buf[i];
             if (c == '>' && s_line_n == 0 && s_kind == K_CMGS) {
@@ -948,25 +949,25 @@ void cell_set_on(bool on)
     }
     if (on) {
         s_off_pending = false;
-        exp_keep_on_from_boot(true);
-        if (exp_powered()) {
+        part_keep_on_from_boot(PDA_FEAT_CELLULAR, true);
+        if (part_powered(PDA_FEAT_CELLULAR)) {
             start();
         } else {
             s_need_start = true;
-            exp_keep_on(true); /* EXP_EV_READY starts it */
+            part_keep_on(PDA_FEAT_CELLULAR, true); /* EXP_EV_READY starts it */
         }
     } else {
         if (s_out_parts > 0) {
             fail_send();
         }
-        if (exp_powered() && s_state != CELL_FAILED) {
+        if (part_powered(PDA_FEAT_CELLULAR) && s_state != CELL_FAILED) {
             s_off_pending = true; /* AT+CPOF first, so it leaves the network properly */
             if (s_kind == K_NONE) {
                 next();
             }
         } else {
-            exp_keep_on(false);
-            exp_keep_on_from_boot(false);
+            part_keep_on(PDA_FEAT_CELLULAR, false);
+            part_keep_on_from_boot(PDA_FEAT_CELLULAR, false);
             set_state(CELL_OFF);
         }
     }
@@ -1036,15 +1037,15 @@ void cell_init(void)
     s_unread = 0;
     reset();
     /* Cellular on: the modem was left on while the device was off (texts wake it). */
-    exp_keep_on_from_boot(cell_on());
+    part_keep_on_from_boot(PDA_FEAT_CELLULAR, cell_on());
 }
 
 bool cell_handle(const evt_t *e)
 {
-    if (e->type != EVT_EXP) {
+    if (!part_news(e)) {
         return false;
     }
-    if (e->ctl.id == EXP_EV_REMOVED) {
+    if (part_event(e, PDA_FEAT_CELLULAR) == EXP_EV_REMOVED) {
         if (s_state != CELL_NONE) {
             LOG_I(TAG, "module taken out");
             if (s_out_parts > 0) {
@@ -1060,19 +1061,28 @@ bool cell_handle(const evt_t *e)
     if (!cell_present() || !A) {
         return false;
     }
-    switch (e->ctl.id) {
+    switch (part_event(e, PDA_FEAT_CELLULAR)) {
     case EXP_EV_READY:
+        if (part_src(PDA_FEAT_CELLULAR) != s_from) { /* another modem: from the beginning */
+            s_from = part_src(PDA_FEAT_CELLULAR);
+            if (s_out_parts > 0) {
+                fail_send();
+            }
+            reset();
+            s_off_pending = false;
+            s_state = CELL_NONE;
+        }
         if (!cell_on()) {
             set_state(CELL_OFF);
-            exp_keep_on_from_boot(false);
+            part_keep_on_from_boot(PDA_FEAT_CELLULAR, false);
             return false;
         }
-        if (!exp_powered()) {
+        if (!part_powered(PDA_FEAT_CELLULAR)) {
             s_need_start = true;
-            exp_keep_on(true); /* EXP_EV_READY again once it is on */
+            part_keep_on(PDA_FEAT_CELLULAR, true); /* EXP_EV_READY again once it is on */
             return false;
         }
-        exp_keep_on(true);
+        part_keep_on(PDA_FEAT_CELLULAR, true);
         if (s_need_start || s_state == CELL_NONE || s_state == CELL_OFF || s_state == CELL_FAILED) {
             s_need_start = false;
             start();

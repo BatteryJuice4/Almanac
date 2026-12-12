@@ -21,6 +21,7 @@
 #include "os/cfg.h"
 #include "os/envsense.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/os.h"
 #include "os/tz.h"
 #include "ui/draw.h"
@@ -434,7 +435,7 @@ static void air_handle(const evt_t *e)
         ui_form_draw(&s_form);
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == EXP_EV_READY || e->ctl.id == EXP_EV_REMOVED) {
             module_changed();
         }

@@ -15,6 +15,8 @@ int luaopen_pda(lua_State *L);
  * text for fields. */
 void lpda_push_control_value(lua_State *L, int id, int raw);
 bool lpda_is_table(lua_State *L, int id);
+/* Pushes where a feature is (PDA_HERE_*): "built-in", "module" or nil. */
+void lpda_push_here(lua_State *L, int here);
 /* Pushes what else app.control() gets (a table's column, 1-based); returns how many. */
 int lpda_push_control_extra(lua_State *L, int id, int x);
 /* Revision 29: PDA_EVT_NET's arguments after the id: fetched(id, answer) or

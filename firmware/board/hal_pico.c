@@ -34,6 +34,25 @@ void hal_pico_set_ui_task(void *task)
     s_ui_task = (TaskHandle_t)task;
 }
 
+/* ---- What this device has -------------------------------------------------------------- */
+
+uint32_t hal_features(void)
+{
+    uint32_t f = HAL_FEAT(PDA_FEAT_WIFI) | HAL_FEAT(PDA_FEAT_BLUETOOTH) |
+                 HAL_FEAT(PDA_FEAT_REMOTE) | HAL_FEAT(PDA_FEAT_TOUCH) | HAL_FEAT(PDA_FEAT_LIGHT) |
+                 HAL_FEAT(PDA_FEAT_CARD) | HAL_FEAT(PDA_FEAT_MODULES);
+    if (hal_nfc_present()) {
+        f |= HAL_FEAT(PDA_FEAT_NFC);
+    }
+    if (hal_irda_present()) {
+        f |= HAL_FEAT(PDA_FEAT_IRBEAM);
+    }
+    if (hal_lcd_info()->color) {
+        f |= HAL_FEAT(PDA_FEAT_COLOR);
+    }
+    return f;
+}
+
 /* ---- Display: board/lcd_pico.c ---------------------------------------------------------- */
 
 /* ---- Time ------------------------------------------------------------------------------ */

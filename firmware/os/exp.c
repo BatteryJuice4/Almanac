@@ -7,6 +7,8 @@
 #include "hal.h"
 #include "os/crc32.h"
 #include "os/os.h"
+#include "os/part.h"
+#include "os/pkg.h"
 #include "ui/form.h"
 
 #define TAG   "exp"
@@ -228,12 +230,18 @@ static void plugged(void)
         return;
     }
     s_state = EXP_READY;
+    if (part_module_in(&s_mod)) { /* a service waits for what it brings */
+        s_keep = true;
+    }
     LOG_I(TAG, "\"%s\" (%04x:%04x rev %u) is in; app \"%s\"", s_mod.name, s_mod.vendor,
           s_mod.product, s_mod.revision, s_mod.app);
     const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
     const os_app_t *now = os_current_app();
     /* With EXP_FLAG_APP_POWER it stays on only if its app runs or is about to open. */
-    bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now;
+    const pkg_t *pkg = now ? pkg_of(now) : NULL;
+    /* Not over an installed app that uses what the module brings: it was waiting for it. */
+    bool wanted = pkg && ((pkg->info.needs | pkg->info.uses) & part_module_features(&s_mod));
+    bool opening = (s_mod.flags & EXP_FLAG_OPEN) && app && app != now && !wanted;
     if ((s_mod.flags & EXP_FLAG_APP_POWER) && !opening && !s_keep && !s_hold &&
         !(now && its_app(now->name))) {
         LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
@@ -242,7 +250,7 @@ static void plugged(void)
         power_on();
     }
     tell_app(EXP_EV_READY);
-    if (s_mod.flags & EXP_FLAG_OPEN) {
+    if ((s_mod.flags & EXP_FLAG_OPEN) && !wanted) {
         if (app && app != os_current_app()) {
             os_switch_app(app);
         } else if (!app) {
@@ -265,9 +273,17 @@ static void unplugged(void)
         return;
     }
     LOG_I(TAG, "\"%s\" was taken out", s_mod.name);
+    uint32_t had = part_module_features(&s_mod);
+    part_module_out();
     tell_app(EXP_EV_REMOVED);
     const os_app_t *app = s_mod.app[0] ? apps_find(s_mod.app) : NULL;
-    if (app && app == os_current_app() && !(app->flags & OS_APP_MODULE_OPTIONAL)) {
+    bool gone = had == 0; /* a module that brings no feature takes its app's work with it */
+    for (int f = 1; f < PDA_FEAT_COUNT; f++) {
+        if ((had & HAL_FEAT(f)) && part_src(f) == PDA_HERE_NO) {
+            gone = true; /* nothing built in to go on with */
+        }
+    }
+    if (gone && app && app == os_current_app() && !(app->flags & OS_APP_MODULE_OPTIONAL)) {
         char msg[80];
         snprintf(msg, sizeof(msg), "The %.32s was taken out.", s_mod.name);
         ui_alert(UI_ALERT_INFO, "Expansion", msg, "OK");

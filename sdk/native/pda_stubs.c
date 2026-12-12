@@ -765,3 +765,8 @@ int pda_file_rename(const char *from, const char *to)
 {
     return pda__api->file_rename(from, to);
 }
+
+int pda_feature(int feature)
+{
+    return pda__api->feature(feature);
+}

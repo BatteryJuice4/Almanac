@@ -16,6 +16,7 @@
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fprint.h"
 #include "os/lock.h"
 #include "os/priv.h"
@@ -371,7 +372,7 @@ static void enroll_step(int step)
 
 static void fp_handle(const evt_t *e)
 {
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (e->ctl.id == FPRINT_EV_ENROLL) {
             enroll_step(e->ctl.value);
         } else if (e->ctl.id == FPRINT_EV_CHANGED || e->ctl.id == EXP_EV_READY ||
@@ -510,7 +511,7 @@ static void security_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_REDRAW ||
-        (e->type == EVT_EXP && (e->ctl.id == FPRINT_EV_CHANGED || e->ctl.id == EXP_EV_REMOVED ||
+        (part_news(e) && (e->ctl.id == FPRINT_EV_CHANGED || e->ctl.id == EXP_EV_REMOVED ||
                                 e->ctl.id == EXP_EV_READY))) {
         sync();
         ui_form_draw(&s_form);

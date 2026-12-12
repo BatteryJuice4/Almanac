@@ -128,6 +128,16 @@ bool sim_exp_powered(void);
 void sim_exp_int(void);
 int sim_exp_uart_feed(const uint8_t *data, int len); /* module -> PDA; -1 if closed */
 int sim_exp_uart_sent(uint8_t *buf, int cap);        /* PDA -> module, taken */
+void sim_exp_unplug_fakes(void); /* every fake that is not built in (parts_sim.c) */
+void sim_exp_fakes_power(void);
+/* parts_sim.c: built-in parts. sim_part_set: names for the next start; false if unknown. */
+bool sim_part_set(const char *list, bool builtin);
+void sim_parts_boot(void);
+bool sim_part_owns(int feat); /* its fake is the built-in one now, not a module */
+/* The fakes talk through these, whichever they are. */
+int sim_link_feed(int feat, const uint8_t *data, int len);
+void sim_link_int(int feat);
+bool sim_link_powered(int feat);
 
 /* The simulated Meshtastic module (sim/mesh_fake.c) behind the expansion UART. */
 void sim_mesh_plugged(bool on);

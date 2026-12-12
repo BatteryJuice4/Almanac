@@ -19,6 +19,7 @@
 #include "apps/apps.h"
 #include "apps/language/language.h"
 #include "apps/words/words.h"
+#include "apps/parts/parts.h"
 #include "apps/wifi/wifi.h"
 #include "apps/notify/notify_app.h"
 #include "hal.h"
@@ -94,13 +95,13 @@ static ui_widget_t s_w[] = {
     {ID_LANG, UI_BUTTON, 0, {146, 222, 84, 16}, "Language...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_LANG, CMD_WORDS, CMD_ABOUT };
+enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_LANG, CMD_WORDS, CMD_PARTS, CMD_ABOUT };
 static const ui_menu_item_t s_opt_items[] = {
     {CMD_DIGITIZER, "Digitizer", 'D'},  {CMD_NOTIFY, "Notifications...", 0},
     {CMD_APPS, "App Settings...", 'A'}, {CMD_LANG, "Language...", 'L'},
-    {CMD_WORDS, "Words...", 'W'},       {0, NULL, 0},
-    {CMD_ABOUT, "About Almanac", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 7}};
+    {CMD_WORDS, "Words...", 'W'},       {CMD_PARTS, "Parts...", 'P'},
+    {0, NULL, 0},                       {CMD_ABOUT, "About Almanac", 0}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 8}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {
@@ -380,6 +381,8 @@ static void settings_handle(const evt_t *e)
         os_switch_app(&language_app);
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_WORDS) {
         os_switch_app(&words_app);
+    } else if (e->type == EVT_MENU && e->ctl.id == CMD_PARTS) {
+        os_switch_app(&parts_app); /* what is built in, what a module brings */
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_ABOUT) {
         ui_alert(UI_ALERT_INFO, "About Almanac", "Almanac - Phase 8 preview", "OK");
     }

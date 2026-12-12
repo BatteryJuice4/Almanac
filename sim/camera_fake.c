@@ -45,7 +45,7 @@ static uint32_t now32(void)
 static void hw_send(void *ctx, const uint8_t *frame, int len)
 {
     (void)ctx;
-    sim_exp_uart_feed(frame, len);
+    sim_link_feed(PDA_FEAT_CAMERA, frame, len);
 }
 
 static bool hw_grey(void *ctx, const uint8_t **pix, int *w, int *h)
@@ -211,5 +211,5 @@ void sim_camera_garbage(void)
     uint8_t f[CAM_FRAME_MAX], p[16] = {0};
     int n = cam_frame(CAM_FRAME, 0x55, p, 16, f);
     f[n - 1] ^= 0xFF;
-    sim_exp_uart_feed(f, n);
+    sim_link_feed(PDA_FEAT_CAMERA, f, n);
 }

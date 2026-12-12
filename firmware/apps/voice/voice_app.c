@@ -20,6 +20,7 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/os.h"
 #include "os/tz.h"
 #include "os/wav.h"
@@ -121,6 +122,17 @@ static bool s_kept; /* this app keeps the camera module powered (exp_keep_on) */
 static char s_for_memo[MEMO_NAME_MAX]; /* record for this memo, then link it and go back */
 static char s_play_name[NAME_MAX_];    /* play this recording */
 static bool s_auto;                    /* do one of those when the module answers */
+
+/* Both directions go over the microphone's link, or without one the speaker's. */
+static int link_feat(void)
+{
+    return part_src(PDA_FEAT_MICROPHONE) != PDA_HERE_NO ? PDA_FEAT_MICROPHONE : PDA_FEAT_SPEAKER;
+}
+
+static bool has_mic_module(void)
+{
+    return part_src(link_feat()) != PDA_HERE_NO;
+}
 
 /* ---- Text ------------------------------------------------------------------------------ */
 
@@ -324,16 +336,16 @@ static void status_draw(ui_widget_t *w)
         bar(x, r.y + 36, r.w - 16, 8, len ? (int)((uint64_t)at * 100 / len) : 0);
         return;
     }
-    const exp_module_t *m = exp_module();
-    if (!m || (m->product != EXP_PRODUCT_AUDIO && m->product != EXP_PRODUCT_CAMERA)) {
+    const char *m = part_provider(link_feat());
+    if (!has_mic_module()) {
         ui_text_draw(&ui_font_std, x, r.y + 4, "Plug in the audio module to record", fg);
         ui_text_draw(&ui_font_std, x, r.y + 18, "and play. The camera module records.", fg);
     } else if (!audio_ready()) {
-        snprintf(line, sizeof(line), "%s: starting...", m->name);
+        snprintf(line, sizeof(line), "%s: starting...", m);
         ui_text_draw(&ui_font_std, x, r.y + 4, line, fg);
     } else {
         const aud_info_t *in = audio_info();
-        ui_text_draw(&ui_font_bold, x, r.y + 3, m->name, fg);
+        ui_text_draw(&ui_font_bold, x, r.y + 3, m, fg);
         snprintf(line, sizeof(line), "%s%s", in->caps & AUD_CAP_RECORD ? "Ready to record." : "",
                  in->caps & AUD_CAP_PLAY ? "" : " No speaker.");
         ui_text_draw(&ui_font_std, x, r.y + 20, line, fg);
@@ -360,22 +372,15 @@ static void draw_status(void)
 
 static void listener(audio_ev_t ev);
 
-static bool has_mic_module(void)
-{
-    const exp_module_t *m = exp_module();
-    return m && (m->product == EXP_PRODUCT_AUDIO || m->product == EXP_PRODUCT_CAMERA);
-}
-
 static void module_changed(void)
 {
     bool want = has_mic_module();
     /* The camera module is powered only for its own app: keep it on while this one runs. */
-    bool keep = want && exp_module()->product == EXP_PRODUCT_CAMERA;
-    if (keep != s_kept) {
-        exp_keep_on(keep);
-        s_kept = keep;
+    if (want != s_kept) {
+        part_keep_on(PDA_FEAT_MICROPHONE, want);
+        s_kept = want;
     }
-    if (want && exp_powered() && !s_open) {
+    if (want && part_powered(link_feat()) && !s_open) {
         audio_open(s_amem, audio_mem_size(), listener);
         s_open = true;
     } else if (!want && s_open) {
@@ -755,7 +760,7 @@ static void voice_stop(void)
         s_open = false;
     }
     if (s_kept) {
-        exp_keep_on(false);
+        part_keep_on(PDA_FEAT_MICROPHONE, false);
         s_kept = false;
     }
     s_recs = NULL;
@@ -781,12 +786,13 @@ static void voice_handle(const evt_t *e)
         draw_all();
         return;
     }
-    if (e->type == EVT_EXP) {
+    if (part_news(e)) {
         if (s_open) {
             audio_handle(e);
         }
         if (e->ctl.id == EXP_EV_READY || e->ctl.id == EXP_EV_REMOVED) {
-            bool was_rec = s_cur[0] && !audio_recording() && e->ctl.id == EXP_EV_REMOVED;
+            bool was_rec = s_cur[0] && !audio_recording() &&
+                           part_event(e, PDA_FEAT_MICROPHONE) == EXP_EV_REMOVED;
             module_changed();
             if (was_rec) {
                 load();

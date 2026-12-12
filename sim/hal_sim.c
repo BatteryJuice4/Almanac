@@ -868,15 +868,35 @@ void hal_exp_power(bool on)
         LOG_I("exp", "3V3 %s", on ? "on" : "off");
     }
     s_exp_pwr = on && s_exp_in;
-    sim_kbd_power(s_exp_pwr); /* the keyboard sled's MCU starts or stops */
-    sim_maker_power(s_exp_pwr);
-    sim_fprint_power(s_exp_pwr);
-    sim_cell_power(s_exp_pwr);
     if (!on) {
         s_exp_uart = false;
-        sim_camera_power_off();
-        sim_audio_power_off();
-        sim_thermal_power_off();
+    }
+    sim_exp_fakes_power();
+}
+
+/* The fakes follow EXP_3V3, but for those built in and in use (parts_sim.c). */
+void sim_exp_fakes_power(void)
+{
+    if (!sim_part_owns(PDA_FEAT_KEYBOARD)) {
+        sim_kbd_power(s_exp_pwr); /* the keyboard sled's MCU starts or stops */
+    }
+    sim_maker_power(s_exp_pwr);
+    if (!sim_part_owns(PDA_FEAT_FINGERPRINT)) {
+        sim_fprint_power(s_exp_pwr);
+    }
+    if (!sim_part_owns(PDA_FEAT_CELLULAR)) {
+        sim_cell_power(s_exp_pwr);
+    }
+    if (!s_exp_pwr) {
+        if (!sim_part_owns(PDA_FEAT_CAMERA)) {
+            sim_camera_power_off();
+        }
+        if (!sim_part_owns(PDA_FEAT_MICROPHONE)) {
+            sim_audio_power_off();
+        }
+        if (!sim_part_owns(PDA_FEAT_THERMAL)) {
+            sim_thermal_power_off();
+        }
     }
 }
 
@@ -916,27 +936,27 @@ int hal_exp_uart_write(const uint8_t *data, int len)
         sim_serial_from_pda(data, len);
         return len;
     }
-    if (sim_camera_on()) { /* the camera module (camera_fake.c) */
+    if (sim_camera_on() && !sim_part_owns(PDA_FEAT_CAMERA)) { /* the camera module (camera_fake.c) */
         sim_camera_from_pda(data, len);
         return len;
     }
-    if (sim_audio_on()) { /* the audio module (audio_fake.c) */
+    if (sim_audio_on() && !sim_part_owns(PDA_FEAT_MICROPHONE)) { /* the audio module (audio_fake.c) */
         sim_audio_from_pda(data, len);
         return len;
     }
-    if (sim_cell_on()) { /* the cellular modem (cell_fake.c) */
+    if (sim_cell_on() && !sim_part_owns(PDA_FEAT_CELLULAR)) { /* the cellular modem (cell_fake.c) */
         sim_cell_from_pda(data, len);
         return len;
     }
-    if (sim_fprint_on()) { /* the fingerprint reader (fprint_fake.c) */
+    if (sim_fprint_on() && !sim_part_owns(PDA_FEAT_FINGERPRINT)) { /* the fingerprint reader (fprint_fake.c) */
         sim_fprint_from_pda(data, len);
         return len;
     }
-    if (sim_thermal_on()) { /* the thermal camera (thermal_fake.c) */
+    if (sim_thermal_on() && !sim_part_owns(PDA_FEAT_THERMAL)) { /* the thermal camera (thermal_fake.c) */
         sim_thermal_from_pda(data, len);
         return len;
     }
-    if (sim_kbd_on()) { /* the keyboard sled (kbd_fake.c) */
+    if (sim_kbd_on() && !sim_part_owns(PDA_FEAT_KEYBOARD)) { /* the keyboard sled (kbd_fake.c) */
         sim_kbd_from_pda(data, len);
         return len;
     }
@@ -980,17 +1000,42 @@ void sim_exp_insert(const uint8_t *id, bool readable)
     evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);
 }
 
-void sim_exp_remove(void)
+void sim_exp_unplug_fakes(void)
 {
-    sim_mesh_plugged(false);
-    sim_gps_plugged(false);
+    if (!sim_part_owns(PDA_FEAT_MESH)) {
+        sim_mesh_plugged(false);
+    }
+    if (!sim_part_owns(PDA_FEAT_LOCATION)) {
+        sim_gps_plugged(false);
+    }
     sim_serial_plugged(false);
     sim_maker_plugged(false);
-    sim_kbd_plugged(false);
-    sim_audio_plugged(false, 0, NULL);
-    sim_thermal_plugged(false);
-    sim_fprint_plugged(false);
-    sim_cell_plugged(false);
+    if (!sim_part_owns(PDA_FEAT_KEYBOARD)) {
+        sim_kbd_plugged(false);
+    }
+    if (!sim_part_owns(PDA_FEAT_MICROPHONE)) {
+        sim_audio_plugged(false, 0, NULL);
+    }
+    if (!sim_part_owns(PDA_FEAT_THERMAL)) {
+        sim_thermal_plugged(false);
+    }
+    if (!sim_part_owns(PDA_FEAT_FINGERPRINT)) {
+        sim_fprint_plugged(false);
+    }
+    if (!sim_part_owns(PDA_FEAT_CELLULAR)) {
+        sim_cell_plugged(false);
+    }
+    if (!sim_part_owns(PDA_FEAT_CLIMATE)) {
+        sim_env_plugged(false, false);
+    }
+    if (!sim_part_owns(PDA_FEAT_CAMERA)) {
+        sim_camera_plugged(false);
+    }
+}
+
+void sim_exp_remove(void)
+{
+    sim_exp_unplug_fakes();
     s_exp_in = false;
     s_exp_pwr = s_exp_uart = false;
     evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);

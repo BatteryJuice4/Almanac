@@ -8,7 +8,7 @@
 
 #include "hal.h"
 #include "os/cfg.h"
-#include "os/exp.h"
+#include "os/part.h"
 #include "os/fp_proto.h"
 
 #define TAG "fprint"
@@ -52,8 +52,7 @@ static void post(uint16_t id, int value)
 
 bool fprint_present(void)
 {
-    const exp_module_t *m = exp_module();
-    return m && m->vendor == EXP_VENDOR_PICO_PDA && m->product == EXP_PRODUCT_FINGERPRINT;
+    return part_src(PDA_FEAT_FINGERPRINT) != PDA_HERE_NO;
 }
 
 bool fprint_ready(void)
@@ -140,8 +139,8 @@ static void send_cmd(state_t st, const uint8_t *c, int len)
 {
     uint8_t f[FP_PACKET_MAX];
     int n = fp_build(FP_ADDR_DEFAULT, FP_PID_CMD, c, len, f);
-    if (n > 0 && exp_powered()) {
-        hal_exp_uart_write(f, n);
+    if (n > 0 && part_powered(PDA_FEAT_FINGERPRINT)) {
+        part_uart_write(PDA_FEAT_FINGERPRINT, f, n);
     }
     memcpy(s_last_cmd, c, (size_t)len);
     s_last_len = len;
@@ -199,10 +198,10 @@ static void want_power(bool on)
 {
     if (on && !s_powered_by_us) {
         s_powered_by_us = true;
-        exp_keep_on(true); /* EXP_EV_READY follows if this turns it on */
+        part_keep_on(PDA_FEAT_FINGERPRINT, true); /* EXP_EV_READY follows if this turns it on */
     } else if (!on && s_powered_by_us) {
         s_powered_by_us = false;
-        exp_keep_on(false);
+        part_keep_on(PDA_FEAT_FINGERPRINT, false);
     }
 }
 
@@ -432,7 +431,7 @@ static void read_uart(void)
 {
     uint8_t buf[64];
     int n;
-    while ((n = hal_exp_uart_read(buf, sizeof(buf))) > 0) {
+    while ((n = part_uart_read(PDA_FEAT_FINGERPRINT, buf, sizeof(buf))) > 0) {
         for (int i = 0; i < n; i++) {
             if (fp_rx_byte(&s_rx, buf[i])) {
                 answer(&s_rx.p);
@@ -443,10 +442,10 @@ static void read_uart(void)
 
 bool fprint_handle(const evt_t *e)
 {
-    if (e->type != EVT_EXP) {
+    if (!part_news(e)) {
         return false;
     }
-    if (e->ctl.id == EXP_EV_REMOVED) {
+    if (part_event(e, PDA_FEAT_FINGERPRINT) == EXP_EV_REMOVED) {
         if (s_st != ST_OFF) {
             LOG_I(TAG, "reader taken out");
             s_st = ST_OFF;
@@ -460,11 +459,11 @@ bool fprint_handle(const evt_t *e)
     if (!fprint_present()) {
         return false;
     }
-    switch (e->ctl.id) {
+    switch (part_event(e, PDA_FEAT_FINGERPRINT)) {
     case EXP_EV_READY:
         fp_rx_init(&s_rx, FP_ADDR_DEFAULT);
         s_resends = 0;
-        if (exp_powered()) {
+        if (part_powered(PDA_FEAT_FINGERPRINT)) {
             cmd0(ST_PROBE, FP_READ_SYS); /* again if it is still starting (fprint_tick) */
         }
         if (s_scan_wanted && s_job == JOB_NONE) {
@@ -481,7 +480,7 @@ bool fprint_handle(const evt_t *e)
 
 int32_t fprint_wait_ms(void)
 {
-    if (s_st == ST_OFF || s_st == ST_IDLE || !fprint_present() || !exp_powered()) {
+    if (s_st == ST_OFF || s_st == ST_IDLE || !fprint_present() || !part_powered(PDA_FEAT_FINGERPRINT)) {
         return -1;
     }
     uint64_t due = s_sent_at + FPRINT_ANSWER_MS, now = hal_time_ms();

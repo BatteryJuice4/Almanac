@@ -31,6 +31,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/audio_fake.c
     ${PDA_SIMLIB_DIR}/../modules/audio/src/audmod.c
     ${PDA_SIMLIB_DIR}/thermal_fake.c
+    ${PDA_SIMLIB_DIR}/parts_sim.c
     ${PDA_SIMLIB_DIR}/fprint_fake.c
     ${PDA_SIMLIB_DIR}/cell_fake.c
     ${PDA_SIMLIB_DIR}/../modules/thermal/src/thermod.c

@@ -6,6 +6,7 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/exp.h"
+#include "os/part.h"
 #include "os/fprint.h"
 #include "os/sha256.h"
 #include "ui/fb.h"
@@ -79,7 +80,7 @@ static int finger_hook(void *ctx, const evt_t *e, const char **hint)
 {
     static char msg[48];
     (void)ctx;
-    if (e->type != EVT_EXP) {
+    if (!part_news(e)) {
         return 0;
     }
     if (e->ctl.id == FPRINT_EV_MATCH) {
@@ -94,7 +95,7 @@ static int finger_hook(void *ctx, const evt_t *e, const char **hint)
             snprintf(msg, sizeof(msg), "Too many tries: enter the password.");
         }
         *hint = msg;
-    } else if (e->ctl.id == EXP_EV_REMOVED) {
+    } else if (part_event(e, PDA_FEAT_FINGERPRINT) == EXP_EV_REMOVED) {
         *hint = "Enter the password.";
     }
     return 0;

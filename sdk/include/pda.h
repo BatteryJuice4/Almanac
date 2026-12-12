@@ -58,7 +58,8 @@
  * spelling correction turned off for a field (pda_ctl_set_words); revision 35 (2026-12-10)
  * more text-view markup (indents ": ", line breaks, spans {r|...} {s|...} {1|...}; no new
  * functions); revision 36 (2026-12-10) big files written in parts (pda_file_append,
- * pda_file_write_at, pda_file_rename).
+ * pda_file_write_at, pda_file_rename); revision 37 (2026-12-12) what the device can do,
+ * built in or from a module (pda_feature, PDA_EVT_FEATURE, the manifest's "uses").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -98,7 +99,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 36
+#define PDA_API_REVISION 37
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -276,6 +277,8 @@ typedef enum {
     PDA_EVT_NET = 15,       /* revision 29: id: the request or connection, key: PDA_NET_*
                                (what happened), value: an HTTP status for PDA_NET_DONE, else
                                0, or a PDA_NET_E_* error. See "Network" below. */
+    PDA_EVT_FEATURE = 16,   /* revision 37: id: PDA_FEAT_*, value: PDA_HERE_* (a module was
+                               plugged in or taken out, or the user chose another part) */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1430,6 +1433,44 @@ int pda_file_write_at(const char *name, uint32_t offset, const void *data, int l
 /* Renames one of the app's files, replacing `to` if it is there: 0, or PDA_E_NOENT,
  * PDA_E_INVAL, PDA_E_IO. */
 int pda_file_rename(const char *from, const char *to);
+
+/* ---- What this device can do (revision 37) -------------------------------------------------
+ * Devices differ: one has a GPS receiver built in, another gets it from an expansion module,
+ * a third has none. An app asks for the feature, not for the module: the calls that use it
+ * (pda_location...) work the same either way. With both there, the module is used unless the
+ * user chose the built-in part in Settings.
+ *
+ * pda_feature: PDA_HERE_NO (0), PDA_HERE_BUILTIN or PDA_HERE_MODULE; 0 for a number this
+ * system does not know. PDA_EVT_FEATURE comes when the answer changes.
+ * An app that cannot work without one says so in its manifest, and may name those it only
+ * makes use of: "uses": {"location": "needed", "camera": "optional"}. The system tells the
+ * user what is missing when the app opens; the app runs all the same. */
+enum {
+    PDA_FEAT_WIFI = 1,         /* "wifi" */
+    PDA_FEAT_BLUETOOTH = 2,    /* "bluetooth" */
+    PDA_FEAT_NFC = 3,          /* "nfc" */
+    PDA_FEAT_REMOTE = 4,       /* "remote": infrared remote control, learning and sending */
+    PDA_FEAT_IRBEAM = 5,       /* "irbeam": beaming over infrared */
+    PDA_FEAT_LOCATION = 6,     /* "location": GPS */
+    PDA_FEAT_CAMERA = 7,       /* "camera" */
+    PDA_FEAT_MICROPHONE = 8,   /* "microphone" */
+    PDA_FEAT_SPEAKER = 9,      /* "speaker": plays recordings (not the beeper) */
+    PDA_FEAT_MESH = 10,        /* "mesh": a Meshtastic radio */
+    PDA_FEAT_CELLULAR = 11,    /* "cellular": text messages */
+    PDA_FEAT_CLIMATE = 12,     /* "climate": temperature, humidity... */
+    PDA_FEAT_THERMAL = 13,     /* "thermal": a thermal camera */
+    PDA_FEAT_FINGERPRINT = 14, /* "fingerprint" */
+    PDA_FEAT_KEYBOARD = 15,    /* "keyboard": keys to type on (not a Bluetooth keyboard) */
+    PDA_FEAT_SERIAL = 16,      /* "serial": a serial port for the user's own things */
+    PDA_FEAT_COLOR = 17,       /* "color": a screen that can show colors */
+    PDA_FEAT_TOUCH = 18,       /* "touch" */
+    PDA_FEAT_LIGHT = 19,       /* "light": a screen light */
+    PDA_FEAT_CARD = 20,        /* "card": a memory card slot (a card may be out) */
+    PDA_FEAT_MODULES = 21,     /* "modules": the expansion connector */
+    PDA_FEAT_COUNT             /* grows with the list */
+};
+enum { PDA_HERE_NO = 0, PDA_HERE_BUILTIN = 1, PDA_HERE_MODULE = 2 };
+int pda_feature(int feature);
 
 #ifdef __cplusplus
 }

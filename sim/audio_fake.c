@@ -45,7 +45,7 @@ static void hw_send(void *ctx, const uint8_t *data, int len)
         s_drop--;
         return;
     }
-    sim_exp_uart_feed(data, len);
+    sim_link_feed(PDA_FEAT_MICROPHONE, data, len);
 }
 
 /* A voice-like sound: a tone that rises and falls, louder and softer four times a

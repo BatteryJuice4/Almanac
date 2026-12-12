@@ -23,6 +23,8 @@
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/exp.h"
+#include "os/part.h"
+#include "os/pkg.h"
 #include "os/gps.h"
 #include "os/kbd.h"
 #include "os/link.h"
@@ -139,9 +141,11 @@ void os_init(void)
     net_init(); /* the radio back on if the user left Wi-Fi on */
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
+    part_init(); /* what is built in; before the services that use it */
     cell_init(); /* before exp_init: a modem left on while off stays on */
     exp_init(); /* a module may already be plugged in */
     gps_init(); /* a track that was recording goes on */
+    part_start(); /* the built-in parts in use */
 }
 
 void os_set_home(const os_app_t *home)
@@ -605,6 +609,7 @@ bool os_sys_handle(const evt_t *e)
         /* A beam arriving over infrared (asks the user once it is all here). */
         return irbeam_handle(e);
     case EVT_EXP:
+    case EVT_PART:
         /* Plugging and unplugging; the GPS, keyboard sled and Meshtastic module's traffic;
          * the rest goes to the app. */
         return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
@@ -706,6 +711,7 @@ static void run_app(const os_app_t *app)
         ui_silk_reset();
         ui_silk_draw();
     }
+    part_app_starting(app->name); /* a built-in part, the same */
     exp_app_starting(app->name); /* a module powered only while its app runs */
     ui_undo_clear(); /* the last app's fields are gone */
     ui_form_forget_all(); /* and its forms */
@@ -714,6 +720,10 @@ static void run_app(const os_app_t *app)
     }
     if (app->start) {
         app->start();
+    }
+    const pkg_t *pkg = pkg_of(app);
+    if (pkg && (pkg->info.needs) && !s_stop_posted) {
+        pkg_tell_missing(pkg); /* over the app's first screen; it runs all the same */
     }
     macro_app_started(app); /* recorded, or the macro playing goes on */
     ui_fb_flush();
@@ -773,6 +783,7 @@ static void run_app(const os_app_t *app)
     os_touch_raw(false);
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
     exp_app_stopped(app->name);
+    part_app_stopped(app->name);
     if (s_between) { /* os_switch_app_after(): with the old app saved, the new not started */
         void (*between)(void) = s_between;
         s_between = NULL;
