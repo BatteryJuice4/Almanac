@@ -102,3 +102,28 @@ picture's bits a word at a time in the display driver; 300 MHz while there is wo
 chip is rated for 150; published tests run it at about 310 at its normal 1.1 V; to be
 measured with the power profiler first); send the picture from the second core, so the
 app goes on meanwhile.
+
+## Other chips (looked up 2026-12-11; nothing decided)
+
+What matters: speed while working, and current asleep *with the memory kept*, since the
+device sleeps almost all day. CoreMark a second; makers' figures with their own compilers
+unless noted, so expect a third less with GCC.
+
+| Chip | Speed | Asleep | Memory, radio, package | Verdict |
+|---|---|---|---|---|
+| RP2350 at 150 MHz (now) | 380 a core, 760 both (measured with GCC) | ~140 uA, SRAM0 kept | 520 KB; RM2 radio | fits the plan |
+| RP2350 at ~300 MHz | ~800 a core (measured at 320 MHz, 1.3 V) | the same | the same board | the first thing to try; over its rating |
+| ST STM32U5G9, 160 MHz | 655 | 15.5 uA with 3 MB kept | 3 MB on chip; LQFP; about $11 to 22 | sleeps far better, hardly faster |
+| Ambiq Apollo510, 250 MHz | ~1,100 (4.5 a MHz, preliminary sheet) | not found | 3.75 MB; BGA/CSP; no radio | possible; figures from the maker |
+| NXP i.MX RT700, 325 MHz | not found | not found | 7.5 MB; no radio | possible |
+| Alif Ensemble E3, 400 + 160 MHz | ~1,750 (4.37 a MHz) | 1.7 uA, +4.5 uA for 512 KB | up to 13.5 MB; 0.5 mm BGA; no radio; price not found | the best fit on paper if the RP2350 disappoints |
+| ESP32-P4, 360 MHz | 2,490 both cores | 12 to 25 uA, but most memory is lost | no radio on the chip | waking means starting again |
+
+Changing chips means a new board design, drivers, boot, power and radio code (the radio
+licence covers the RM2 with Raspberry Pi's chips, CLAUDE.md §8); apps, UI and OS stay.
+Figures for the RP2350 and STM32: stm32world.com's comparison; the others from their
+makers' pages.
+
+Battery, estimated for a 1,000 mAh cell and the 0.3 mA sleep target: 7 mAh a day asleep,
+plus 12 mAh for half an hour of use at 25 mA, is about 50 days; at 300 MHz, if that took
+40 mA the whole half hour, about 37.
