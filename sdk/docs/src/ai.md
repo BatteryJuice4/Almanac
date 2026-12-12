@@ -5,6 +5,10 @@ project, look things up in this guide, change the code and the forms, run the ap
 at the device's screen and tap it, and run your tests. You see everything it does, and
 you decide about each change.
 
+This page is about an AI program you have already. Studio also has a chat of its own, the
+**AI** tab, for which a plugin brings the AI: see
+[AIs for Studio's AI panel](ai-providers.md).
+
 Studio has no AI of its own and favours none. It works with any AI program that speaks
 **MCP**, the Model Context Protocol, an open standard that many AI programs use to reach
 tools.
@@ -75,6 +79,7 @@ your project, or use version control, before you let an AI work without asking.
 ## What it can't do
 
 - Reach anything outside the open project, or its hidden files and build output.
+- Read or change the files you list in [`.aiignore`](ai-providers.md#what-is-sent-where).
 - Change the code Studio writes from a form. It changes the form instead.
 - Replace a test's saved pictures. It can make the first ones for a new test; after that
   only you can, in the **Tests** panel, because the pictures say what is right.

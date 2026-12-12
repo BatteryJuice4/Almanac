@@ -3147,3 +3147,19 @@ Asked for by the user; the plan and its open questions are in `docs/porting.md`:
   allowed 4 shared interrupt handlers where a full board needs 8 or more (it would have stopped
   with an assert).
 - `port check` (`os/portcheck.c`): the console's `check`, and Check in the Hardware Test app.
+
+## 2026-12-12: Studio's AI panel and provider plugins
+
+Built as agreed 2026-12-11 (Studio's `docs/ai.md`); these came up on the way:
+
+- **A provider is plain Lua**, not a helper program: `studio.http` gained `stream`, a longer
+  `timeout` and `stop`, so an AI plugin needs only `net`, not the right to run programs.
+- **`net.local`**, a new permission, for `http://localhost`. The plugin for models on the user's own
+  computer has it and not `net`, so it can't send anything out.
+- **The example for a cloud service names no company.** It speaks "chat completions", which
+  many services and most local model programs offer, at an address the user gives.
+- Keys: the system's password store through `secret-tool` on Linux. Windows and macOS have
+  none in Studio yet; a plugin is told so and keeps the key until Studio closes. A plugin
+  being made has its own keys, so a copied project can't read an installed plugin's.
+- **`.aiignore`** and hidden files hold for every AI, the panel's and MCP programs.
+- A conversation is about one project and isn't saved.

@@ -13,6 +13,7 @@ change:
 | Word Count | checking files as they are saved, entries in Problems, a panel, settings |
 | Game Template | an app template in New Project, a command that adds files |
 | Image Converter | asking for a file, a helper program in Python |
+| AI on This Computer, AI Service | an AI for the [AI panel](ai-providers.md), web answers that come in parts, a key in the password store |
 
 ## Your first plugin
 
@@ -82,6 +83,8 @@ again if a new version wants more.
 | `device` | using the simulated device |
 | `build` | acting before and after Run, a build or an install |
 | `net` | `https` requests |
+| `net.local` | requests to programs on the same computer (`http://localhost`) |
+| `ai` | being an AI in the [AI panel](ai-providers.md) |
 | `helpers` | starting programs that come with the plugin |
 
 **Project ▸ Check Package** lists calls that need a permission `plugin.json` doesn't have.
@@ -104,6 +107,7 @@ gets `nil` and the reason. Calls that answer at once return `nil` and the reason
 | `studio.notify(text)` | a message in the status bar and the Output tab |
 | `studio.log(...)`, `print(...)` | a line in the Output tab |
 | `studio.later(ms, fn)` | calls `fn` once, after that many milliseconds |
+| `studio.secret.set(name, value, fn)`, `studio.secret.get(name, fn)` | a key or password in the system's password store. `nil` forgets it. `fn(true)`, `fn(value)`; `nil` and the reason if it failed. No plugin gets another's |
 | `studio.setting(name, default)`, `studio.set_setting(name, value)` | a text, a number, or true or false, kept between runs |
 | `studio.plugin.id`, `.name`, `.version`, `studio.api` | about the plugin and Studio |
 
@@ -160,9 +164,9 @@ p:show{
 }
 ```
 
-A widget's `kind` is `label`, `button`, `field`, `text` (several lines, read only without
+A widget's `kind` is `label`, `button`, `field`, `password` (a field that hides what is typed), `text` (several lines, read only without
 `on`), `check`, `list` or `choice` (these two have `items` and `chosen`). `p:get(id)` and
-`p:set(id, value)` read and change one: a text, true or false, or the chosen row from 1.
+`p:set(id, value)` read and change one: a text, true or false, or the chosen row from 1. `p:open()` brings the panel to the front.
 
 ### Questions, files and the web
 
@@ -170,8 +174,14 @@ A widget's `kind` is `label`, `button`, `field`, `text` (several lines, read onl
 |---|---|---|
 | `studio.ask(text, {"Yes", "No"}, fn)` | | `fn(i, label)`; `i` is 0 if the question was closed |
 | `studio.choose_file(title, "Pictures (*.png)", fn)` | | the user picks a file: `fn(name, contents)` |
-| `studio.http(url, {method=, headers=, body=}, fn)` | `net` | `fn(status, body)`. Up to 16 MB, in 30 seconds |
+| `studio.http(url, {method=, headers=, body=, timeout=, stream=}, fn)` | `net`, `net.local` | `fn(status, body)`. Up to 16 MB. `timeout`: seconds without an answer, 30 unless you say more (up to 600). `stream(part)` gets a good answer as it comes, cut anywhere; `body` is empty then. Returns the request: `r:stop()` ends it |
 | `studio.json.decode(text)`, `studio.json.encode(value, pretty)` | | |
+
+### An AI
+
+| Call | Permission | |
+|---|---|---|
+| `studio.ai_provider{id=, title=, sends_to=, send=, stop=, settings=}` | `ai` | an AI for Studio's AI panel: [its own chapter](ai-providers.md#writing-one) |
 
 ## Templates and controls
 
@@ -252,6 +262,10 @@ fails when a check fails or when the plugin has an error.
 | `test.question()`, `test.answer(i)` | the question the plugin asks; answers it with button `i` (0 closes it) |
 | `test.choose_file(name, contents)` | picks a file; without a name, none |
 | `test.web(url, status, body)` | what that address answers |
+| `test.requests()` | what the plugin asked the web for: `{url=, method=, headers=, body=}` each |
+| `test.secret(name, value)` | puts a key in the pretend password store. Returns the one that is there |
+| `test.ai(id)`, `test.ai(id, request)` | the plugin's AI as the panel has it (`title`, `sends_to`, `models`, `status`); sends it a request |
+| `test.ai_said()` | what it answered: `{type = "text", text = ...}`, `tool_call`, `kept`, `usage`, `done`, `failed` (with `message`) |
 | `test.device(running)` | sets whether the device runs. Returns what it was told: `"tap 10 20"`, `"key home"` |
 | `test.output()` | the lines the plugin printed, logged and notified |
 | `test.wait(ms, until)` | lets timers, web answers and helpers come. With a function, until it returns true; then `wait` returns true, or false when the time is over |

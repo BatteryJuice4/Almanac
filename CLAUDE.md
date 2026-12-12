@@ -1197,6 +1197,12 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       examples). The guide's chapter is `sdk/docs/src/studio-plugins.md`: keep it in step
       with Studio's `docs/plugins.md`. Shared through the store (phase 4: `"kind":
       "plugin"`, `docs/store.md`; `../Almanac-Store`; Studio's Browse tab). Selling waits.
+- [x] AI help (user, 2026-12-11; Studio's `docs/ai.md`): the tool server for AI programs (MCP,
+      2026-12-11), then the **AI panel** (2026-12-12): a chat about the open project whose AI is a
+      plugin (`studio.ai_provider`; Studio names no AI), changes to accept, usage and a monthly
+      limit, `.aiignore`, Ask AI on problems, failed checks and forms. The guide's chapter is
+      `sdk/docs/src/ai-providers.md`: keep it in step with Studio's `src/pluginai.cpp`. Tested
+      with a pretend service only.
 - [x] C and Rust projects (2026-11-26, Phase 10): File ▸ New Project ▸ Language, Run builds
       with `tools/pdabuild.sh` first (errors open at their line), Install to Card builds
       `app.bin` and installs only what the device needs.
