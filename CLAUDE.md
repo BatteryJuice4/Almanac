@@ -808,7 +808,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    list of parts into its build; `port/template/` and the guide `docs/porting.md`; the port
    check `os/portcheck.c` (console `check`, Hardware Test's Check); `HAL_VERSION`; the parts
    and the whole firmware tested on a PC with simulated chips (`tests/port/`). A change to
-   `port.h` goes into `port/rp2350`, `port/template` and `tests/port/port_fake.c`.
+   `port.h` goes into `port/rp2350`, `port/esp32s3`, `port/template` and `tests/port/port_fake.c`.
+   **Porting made easier 2026-12-12** (user; `docs/decisions.md`): `tools/device.py`
+   (new/check/show/run/parts; ctest `tools.device`), each part's `pins.h:` list in its first
+   comment (keep it true to the code), `port/<chip>/pins.json`, `docs/first-port.md`, the
+   simulator's `--panel WxH`, and a trial port `port/esp32s3/` (compiles only; CI builds it
+   with ESP-IDF). Ideas that need the user's word: `docs/suggestions.md`.
    Left: core 1 and the clock on the Rev 0 board.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

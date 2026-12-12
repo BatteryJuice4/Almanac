@@ -1,0 +1,26 @@
+# The OS's variables go to the PSRAM too: the chip has some 340 KB of fast memory for
+# variables, code that must be fast and every stack, and the OS's task alone wants 72 KB.
+# What stays in fast memory: the port, the parts (DMA and interrupts) and the screen's picture.
+[scheme:pda_extram]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:pda]
+archive: libmain.a
+entries:
+    * (pda_extram)
+    port (default)
+    i2c (default)
+    drv (default)
+    fb (default)
+    evt (default)
+    lcd_sharp (default)
+    mip_lcd (default)
+    card_sd (default)
+    modules_conn (default)
+    parts_serial (default)
+    nfc_st25r3916 (default)
+    touch_tsc2007 (default)
+    keys_tca8418 (default)
+    keys_gpio (default)

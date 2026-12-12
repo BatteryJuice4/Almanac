@@ -138,8 +138,9 @@ void port_spi_xfer(const port_spi_t *s, const uint8_t *tx, uint8_t *rx, size_t n
 void port_spi_close(const port_spi_t *s); /* its pins are then PORT_FLOAT */
 
 /* A serial port, 8N1, with the caller's buffers (sizes: powers of two). `arrived` is
- * called from the interrupt when bytes come in, and again only after port_uart_read() has
- * emptied the buffer. The port keeps its places in the last four fields. */
+ * called from the interrupt (or a port's own task) when bytes come in, and again only after
+ * port_uart_read() has emptied the buffer; `waiting` is at least 1. The port keeps its places
+ * in the last four fields. */
 typedef struct {
     int unit; /* which of the chip's UARTs */
     int tx, rx;
@@ -211,7 +212,8 @@ typedef struct {
 /* How many wake lines port_off can watch; 0: this port cannot turn off yet. */
 int port_wake_lines(void);
 /* Returns only if it did not work (an error number, not 0). `timer_ms` 0: no timer.
- * The card, the display and the radio are stopped already. */
+ * The card, the display and the radio are stopped already. What port_pin() drives must stay
+ * driven while off: those pins hold the parts' power switches. */
 int port_off(const port_wake_line_t *line, int n, uint32_t timer_ms);
 /* What ended the last port_off(): the number of the line, or PORT_WOKE_*. */
 int port_woke_by(void);

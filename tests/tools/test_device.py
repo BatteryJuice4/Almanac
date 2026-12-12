@@ -67,6 +67,17 @@ with tempfile.TemporaryDirectory() as t:
     broken([("card_sd ", "card_ds ")], "no part called 'card_ds'", "device.cmake")
     broken([("keys_tca8418 .*\n", "\n")], "put keys_tca8418 before it", "device.cmake")
     broken([("keys_gpio ", "parts_serial ")], "needs a device.c", "device.cmake", small)
+    broken([(r"(LCD_PANEL_W +)\d+", r"\g<1>536")], "set(PDA_DEVICE_LCD_MAX 240 536)")
+    # another chip: its buses go to any pin, its display takes an SPI block, it has no Arm apps
+    other = Path(t) / "other"
+    run("new", other, "--chip", "esp32s3", "--parts", "lcd_sharp,card_sd,keys_gpio,clock_rv3032")
+    broken([(r"(PIN_SD_INST +)\d+", r"\g<1>1")], "the display's bus both use spi1", of=other)
+    broken([(r"(PIN_SD_CS +)\d+", r"\g<1>30")], "the flash and PSRAM", of=other)
+    broken([("card_sd ", "native_arm ")], "no part called 'native_arm'", "device.cmake", other)
+    change(other / "pins.h", (r"(PIN_RTC_INT +)\d+", r"\g<1>43"))
+    assert "can't wake the ESP32-S3" in run("check", other)
+    run("new", Path(t) / "toomuch", "--chip", "esp32s3", "--parts", "lcd_sharp,card_sd,nfc_st25r3916",
+        want=2)
     # a card with no switch in its socket
     change(big / "pins.h", (r"^#define PIN_SD_DET.*\n", "#define PDA_SD_NO_DETECT\n"))
     run("check", big)

@@ -1,0 +1,31 @@
+{
+  "_": "What each pin can do, for tools/device.py. From the ESP32-S3 datasheet and ESP-IDF 5.5's soc/esp32s3. Buses can go to any pin (the GPIO matrix), so only what is limited is listed. blocks: which of them parts may use. sout: the block that the display's one-way bus takes (port.c).",
+  "name": "ESP32-S3",
+  "pins": 49,
+  "wake_lines": 8,
+  "wake_pins": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+  "blocks": {"spi": [0, 1], "uart": [0, 1, 2], "i2c": [0, 1]},
+  "sout": "spi1",
+  "lacks": ["native_arm"],
+  "functions": {
+    "adc": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+  },
+  "reserved": {
+    "22": "not on this chip", "23": "not on this chip", "24": "not on this chip", "25": "not on this chip",
+    "26": "the flash and PSRAM", "27": "the flash and PSRAM", "28": "the flash and PSRAM",
+    "29": "the flash and PSRAM", "30": "the flash and PSRAM", "31": "the flash and PSRAM",
+    "32": "the flash and PSRAM"
+  },
+  "avoid": [0, 3, 43, 44, 45, 46],
+  "boards": {
+    "esp32s3_r8": {
+      "about": "ESP32-S3 module with 8 MB of octal PSRAM (WROOM-1 N16R8)",
+      "psram_mb": [8],
+      "reserved": {
+        "19": "USB, the console", "20": "USB, the console",
+        "33": "the octal PSRAM", "34": "the octal PSRAM", "35": "the octal PSRAM",
+        "36": "the octal PSRAM", "37": "the octal PSRAM"
+      }
+    }
+  }
+}

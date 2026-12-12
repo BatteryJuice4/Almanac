@@ -69,6 +69,7 @@ jobs:
       - name: Build every other device
         run: |
           for d in $(ls firmware/devices | grep -v '^rev0$'); do
+            grep -q 'PDA_CHIP esp32s3' firmware/devices/$d/device.cmake && continue # below
             echo "=== $d"
             cmake -S firmware -B build-$d -G Ninja -DPDA_DEVICE=$d
             cmake --build build-$d
@@ -79,3 +80,19 @@ jobs:
           path: |
             build/pda.uf2
             build/pda.elf
+
+  esp32s3: # the trial port to a second chip (docs/porting.md) still compiles
+    runs-on: ubuntu-24.04
+    container: espressif/idf:release-v5.5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the parts' drivers
+        run: |
+          git config --global --add safe.directory "*"
+          git submodule update --init --depth 1 $(git config -f .gitmodules --get-regexp path | cut -d' ' -f2 | grep -E 'driver$') third_party/littlefs
+      - name: Build
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py -C firmware/port/esp32s3/idf -B $PWD/build-s3 build
+          idf.py -C firmware/port/esp32s3/idf -B $PWD/build-s3 size

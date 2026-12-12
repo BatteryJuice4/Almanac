@@ -353,6 +353,32 @@ int hal_fs_truncate(const char *path, uint32_t size)
 #endif
 }
 
+#ifdef _WIN32
+/* Windows refuses to move or delete what another program has open, and a virus scanner or
+ * the search index opens every new file for a moment: so try again for a second. True: one
+ * more time. Anything else that went wrong is logged, as hal.h's codes say little. */
+static bool win_again(const char *what, const char *path, int *tries)
+{
+    DWORD e = GetLastError();
+    if ((e == ERROR_ACCESS_DENIED || e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION) &&
+        ++*tries <= 20) {
+        Sleep(50);
+        return true;
+    }
+    if (e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND) {
+        LOG_W("fs", "can't %s %s (Windows error %lu)", what, path, (unsigned long)e);
+    }
+    SetLastError(e);
+    return false;
+}
+
+static int win_code(void)
+{
+    DWORD e = GetLastError();
+    return e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? HAL_FS_ENOENT : HAL_FS_EIO;
+}
+#endif
+
 int hal_fs_remove(const char *path)
 {
     if (img_path(path)) {
@@ -369,11 +395,20 @@ int hal_fs_remove(const char *path)
 #ifdef _WIN32
     /* hal.h: files and empty directories; Windows' remove() takes files only. */
     struct stat st;
-    if (stat(p, &st) == 0 && S_ISDIR(st.st_mode)) {
-        return _rmdir(p) == 0 ? 0 : err_code();
+    bool dir = stat(p, &st) == 0 && S_ISDIR(st.st_mode);
+    int tries = 0;
+    while (!(dir ? RemoveDirectoryA(p) : DeleteFileA(p))) {
+        if (dir && GetLastError() == ERROR_DIR_NOT_EMPTY) {
+            return HAL_FS_EEXIST; /* as err_code() says it */
+        }
+        if (!win_again("delete", p, &tries)) {
+            return win_code();
+        }
     }
-#endif
+    return 0;
+#else
     return remove(p) == 0 ? 0 : err_code();
+#endif
 }
 
 int hal_fs_rename(const char *from, const char *to)
@@ -393,11 +428,13 @@ int hal_fs_rename(const char *from, const char *to)
     }
 #ifdef _WIN32
     /* hal.h: rename replaces the target; Windows' rename() refuses an existing one. */
-    if (MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        return 0;
+    int tries = 0;
+    while (!MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        if (!win_again("move", a, &tries)) {
+            return win_code();
+        }
     }
-    DWORD e = GetLastError();
-    return e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? HAL_FS_ENOENT : HAL_FS_EIO;
+    return 0;
 #else
     return rename(a, b) == 0 ? 0 : err_code();
 #endif

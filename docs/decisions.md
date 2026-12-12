@@ -3163,3 +3163,23 @@ Built as agreed 2026-12-11 (Studio's `docs/ai.md`); these came up on the way:
   being made has its own keys, so a copied project can't read an installed plugin's.
 - **`.aiignore`** and hidden files hold for every AI, the panel's and MCP programs.
 - A conversation is about one project and isn't saved.
+
+## 2026-12-12: Porting made easier, and a trial port
+
+User: "making porting easier, and better"; the list below was agreed the same day. What needs a
+decision is in `docs/suggestions.md`, not built.
+
+- **The parts describe themselves.** What a part needs in `pins.h` is a list in its file's first
+  comment, and what a chip's pins can do is `port/<chip>/pins.json`. `tools/device.py` (`new`,
+  `check`, `show`, `run`, `parts`) only reads these, so a new part or chip needs no change in it. A
+  test keeps the lists and the code the same.
+- **A part reserves its own I2C address** (`drv_i2c_there`, `hal_exp_i2c_own`); the fixed list in
+  `os/exp.c` is gone. On Rev 0 the refused addresses are the same as before.
+- **The simulator takes any panel** from 240 x 240 to 480 x 800: `--panel 320x480`.
+- **Trial port to the ESP32-S3** (`firmware/port/esp32s3/`), because its SDK is on this PC and the
+  ESP32-S31 isn't in that SDK yet. It compiles and links; what it taught is in `docs/porting.md`.
+  It chooses nothing for the final board.
+- **`docs/first-port.md`**: a first device step by step.
+- The shared file code tries again for a second when Windows says a file is in use (found by
+  Almanac Desktop's tests on Windows), and `.gitattributes` stops Windows from changing line endings,
+  which broke the signed test stores.

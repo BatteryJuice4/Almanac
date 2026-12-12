@@ -117,6 +117,8 @@ class Chip:
         f = self.dir / "pins.json"
         self.info = json.loads(f.read_text()) if f.exists() else None
         self.parts = {**read_parts(FW / "parts.cmake"), **read_parts(self.dir / "parts.cmake")}
+        for p in (self.info or {}).get("lacks", []):
+            self.parts.pop(p, None)
         own = {p.file.resolve() for p in self.parts.values()}
         self.needs = []  # what the port itself needs, whatever the parts
         for c in sorted(self.dir.glob("*.c")):
@@ -243,6 +245,13 @@ def use_pins(dev):
     return out
 
 
+def panel_size(dev):
+    """The display's width and height as it is held, or (None, None)."""
+    w, h = (number(dev.values.get(k, "")) for k in ("LCD_PANEL_W", "LCD_PANEL_H"))
+    turned = any(x in dev.values.get("LCD_ROT", "") for x in ("90", "270"))
+    return (h, w) if turned else (w, h)
+
+
 def check(dev):
     """(errors, warnings)"""
     bad, warn = [], []
@@ -326,6 +335,9 @@ def check(dev):
             buses.setdefault((n.kind, number(dev.values[n.name])), []).append(part)
     for name, f, _ in dev.serial:
         buses.setdefault(("uart", number(f.get("unit", "0"))), []).append(name)
+    sout = (info or {}).get("sout")  # on some chips the display's bus is one of these blocks
+    if sout and any(n.kind == "sout.clk" and n.name in dev.values for _, n in dev.needs):
+        buses.setdefault((sout[:-1], int(sout[-1])), []).append("the display's bus")
     for (kind, unit), who in buses.items():
         if len(who) > 1:
             bad.append(f"{' and '.join(who)} both use {kind}{unit}: each needs its own")
@@ -367,6 +379,14 @@ def check(dev):
     for p in sorted(waking):
         if pins is not None and p not in pins:
             warn.append(f"{on[p]} is on pin {p}, which can't wake the {info['name']}")
+    w, h = panel_size(dev)
+    if w and h:
+        top = [number(x) for x in dev.sets.get("PDA_DEVICE_LCD_MAX", ["240", "400"])]
+        if w > top[0] or h > top[1]:
+            bad.append(f"the display is {w} x {h} as it is held, but the build has room for {top[0]} x "
+                       f"{top[1]}: set(PDA_DEVICE_LCD_MAX {w} {h}) in device.cmake")
+        if w < 240 or h < 240:
+            warn.append(f"the display is {w} x {h}: the built-in apps are made for 240 x 240 and more")
     if "display" not in given:
         warn.append("there is no display: the OS runs, and you talk to it over its console")
     if "touch" not in given and not any(p.startswith("keys_") for p in dev.parts):
@@ -437,6 +457,7 @@ def cmd_show(args):
     print("\n  Pin  Used for")
     rows = {pin: f"{what} ({part or 'the port'})" for pin, what, _, part, _ in use_pins(dev) if pin is not None}
     rows.update({int(k): v for k, v in board.get("reserved", {}).items()})
+    rows.update({int(k): v for k, v in info.get("reserved", {}).items()})
     for pin in range(info.get("pins", max(rows, default=0) + 1)):
         print(f"  {pin:>3}  {rows.get(pin, '-')}")
     return 0
@@ -473,10 +494,8 @@ def cmd_run(args):
         raise Bad(f"build the simulator first ({sim}): cmake -S sim -B build-sim -G Ninja && "
                   "cmake --build build-sim")
     line = [str(sim), "--psram", str(dev.psram), "--data-dir", str(ROOT / "sim-data" / dev.name)]
-    w, h = (number(dev.values.get(k, "")) for k in ("LCD_PANEL_W", "LCD_PANEL_H"))
+    w, h = panel_size(dev)
     if w and h:
-        if "90" in dev.values.get("LCD_ROT", "") or "270" in dev.values.get("LCD_ROT", ""):
-            w, h = h, w
         line += ["--panel", f"{w}x{h}@{number(dev.values.get('LCD_PITCH_UM', '')) or 200}"]
     without = features_without(dev)
     if without:
@@ -555,9 +574,9 @@ class Pins:
         info = chip.info
         self.chip = chip
         taken = set(map(int, {**info.get("reserved", {}), **board.get("reserved", {})}))
-        avoid = set(info.get("avoid", []))
+        self.avoid = set(info.get("avoid", []))
         self.free = [p for p in range(info["pins"]) if p not in taken]
-        self.free.sort(key=lambda p: p in avoid)
+        self.free.sort(key=lambda p: p in self.avoid)
         self.special = set(info["functions"].get("adc", []))
 
     def take(self, fn, near=None):
@@ -568,9 +587,9 @@ class Pins:
         if not fits:
             raise Bad(f"no free pin left that can be {fn}")
         if near is not None:
-            fits.sort(key=lambda p: (p < near, abs(p - near)))
+            fits.sort(key=lambda p: (p in self.avoid, p < near, abs(p - near)))
         elif can is None:
-            fits.sort(key=lambda p: p in self.special)
+            fits.sort(key=lambda p: (p in self.avoid, p in self.special))
         self.free.remove(fits[0])
         return fits[0]
 
@@ -579,6 +598,8 @@ def write_pins(chip, board, parts, keys):
     pins = Pins(chip, board)
     out, done, spi_used, tca_spare = {}, set(), set(), []
     tca_free = [p for p in range(17, 3, -1) if p not in (8, 9, 10, 11)]
+    if chip.info.get("sout") and any(n.kind == "sout.clk" for p in parts for n in chip.parts[p].needs):
+        spi_used.add(chip.info["sout"])
     groups = [(None, chip.needs)] + [(p, chip.parts[p].needs) for p in parts]
     # the buses first: they can use the fewest pins
     groups_by_need = sorted(groups, key=lambda g: not any("." in n.kind or n.kind == "adc" for n in g[1]))
@@ -704,12 +725,18 @@ def cmd_new(args):
         print("  ERROR: " + t)
     for t in warn:
         print("  note: " + t)
+    which = args.name if "/" not in args.name else folder.resolve()
+    if (chip.dir / "idf").is_dir():
+        build = f"idf.py -C firmware/port/{chip.name}/idf -B build-{name} -DPDA_DEVICE={which} build"
+    else:
+        build = (f"cmake -S firmware -B build-{name} -G Ninja -DPDA_DEVICE={which} && "
+                 f"cmake --build build-{name}")
     print(f"""
 Next:
   1. Put your real pin numbers in {folder}/pins.h
   2. tools/device.py check {args.name}
   3. tools/device.py run {args.name}          (try it in the simulator)
-  4. cmake -S firmware -B build-{name} -G Ninja -DPDA_DEVICE={args.name if '/' not in args.name else folder.resolve()} && cmake --build build-{name}""")
+  4. {build}""")
     return 1 if bad else 0
 
 

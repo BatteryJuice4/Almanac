@@ -34,7 +34,22 @@ Code that is the same on every chip but not the OS itself is in `port/common/`: 
 the console, finding the parts, turning off, the big buffers. The simulator is not a device in
 this sense: it answers `hal.h` itself (`sim/hal_sim.c`).
 
+**New to this? Start with [`first-port.md`](first-port.md)**: your first device, step by step. This
+page is the reference.
+
 ### A new device (known chip, known parts): one folder
+
+`tools/device.py` does most of it, without a board:
+
+| | |
+|---|---|
+| `tools/device.py new mine` | asks which parts it has, writes the folder, with pins that can do each job |
+| `tools/device.py check mine` | finds a pin used twice, a pin that can't do its job, a missing name, two parts on one bus or address |
+| `tools/device.py show mine` | what is on each pin |
+| `tools/device.py run mine` | the simulator with this device's screen size and without what it lacks |
+| `tools/device.py parts [chip]` | every part, and what it needs |
+
+By hand, it is:
 
 1. Copy `firmware/devices/template/` and give it the device's name. (It can also live outside
    this repository: `-DPDA_DEVICE=/full/path/to/mydevice`.)
@@ -46,8 +61,9 @@ this sense: it answers `hal.h` itself (`sim/hal_sim.c`).
    set(PDA_DEVICE_PSRAM_MB 8)
    set(PDA_PARTS card_sd keys_gpio touch_tsc2007 radio_cyw43 usb_tinyusb native_arm)
    ```
-3. **`pins.h`**: how it is wired, the only place with pin numbers. The top of each part's file says
-   which names it needs; `devices/rev0/pins.h` has one of everything.
+3. **`pins.h`**: how it is wired, the only place with pin numbers. The list
+   "pins.h:" at the top of each part's file says which names it needs; `devices/rev0/pins.h` has
+   one of everything.
 4. Build it, load it, and open its console (USB or serial):
 
    ```bash
@@ -81,8 +97,8 @@ The parts there are now:
 | `radio_cyw43`, `usb_tinyusb`, `ir_pio`, `irda_pio` | Wi-Fi and Bluetooth, USB, infrared | only on the `rp2350` port |
 
 **Buttons, screen and size.** The OS reads the display's size from the part and lays itself out
-for it. A screen bigger than 240 x 400 also needs `HAL_LCD_MAX_WIDTH`/`_HEIGHT` raised for the
-build. No button is needed at all if there is touch.
+for it. A screen bigger than 240 x 400 also needs `set(PDA_DEVICE_LCD_MAX 320 480)` (width and
+height as it is held) in `device.cmake`; the picture takes half a byte a pixel of fast memory. No button is needed at all if there is touch.
 
 ### A new part (a chip nobody has written yet): one file
 
@@ -93,8 +109,26 @@ build. No button is needed at all if there is touch.
    can't be asked. A missing part must never stop the rest.
 3. If it can wake the device, `drv_wake_line()`. If it must do something before the device
    turns off, `drv_before_off()`.
-4. One `pda_part(...)` line in `firmware/parts.cmake`.
-5. A test in `tests/port/test_port.c`: the PC port there (`port_fake.c`) has pins, an I2C bus,
+4. One `pda_part(...)` line in `firmware/parts.cmake`, with `ABOUT` (a few words) and `WITH` (a part
+   it works through, if any).
+5. What it needs in `pins.h`, as the list "pins.h:" in the file's first comment. `tools/device.py`
+   reads it, so `new` and `check` know your part at once:
+
+   ```
+    * pins.h:
+    *   PIN_LCD_DISP      out                       DISP, high = the picture shows
+    *   I2C_ADDR_RV3032   i2c     =0x51             fixed in the chip
+    *   PIN_SD_DET        in      !PDA_SD_NO_DETECT the socket's switch
+   ```
+
+   A name, what kind it is, then its usual value (`=`) or the name that may be defined instead
+   (`!`). Pins: `out in wake pwm adc spi.sck spi.mosi spi.miso uart.tx uart.rx i2c.sda i2c.scl
+   sout.clk sout.data`; which of the chip's blocks: `spi uart i2cbus`; the rest: `value i2c`
+   (an address) `tca` (a TCA8418's pin) `keys`. A `?` after the kind: it may be left out.
+   ctest `tools.device` fails if the list and the code don't agree.
+6. A part on the I2C bus asks with `drv_i2c_there(address)`, which also keeps modules from
+   using that address.
+7. A test in `tests/port/test_port.c`: the PC port there (`port_fake.c`) has pins, an I2C bus,
    an SD card and serial ports, so the part's own code runs against a simulated chip.
 
 Chip drivers that are useful elsewhere too go in a repository of their own (MIT), and the
@@ -122,7 +156,9 @@ Then:
    the device's `device.cmake` from a component there, call `pda_device(<name> <folder>)`, and
    hand `PDA_SHARED_SOURCES`, `PDA_DEVICE_SOURCES`, the include folders and the definitions to it.
 4. `parts.cmake`: what only this chip can have (its own radio, USB).
-5. A device folder with that chip, few parts at first. Add one part at a time, and run `check`
+5. `pins.json`: what each pin can do, for `tools/device.py` (`port/rp2350/pins.json` for a chip
+   whose pins are fixed to buses, `port/esp32s3/pins.json` for one where a bus can go anywhere).
+6. A device folder with that chip, few parts at first. Add one part at a time, and run `check`
    after each.
 
 Things the RP2350 port taught us:
@@ -131,10 +167,40 @@ Things the RP2350 port taught us:
   handles the pins' interrupts. A task that turns an interrupt on from the other core may never
   hear from it.
 - `port_flash_write` must stop everything that runs from the same flash.
-- The addresses a module may not use on the shared I2C bus are in `os/exp.c`
-  (`exp_i2c_reserved`); a device with other chips on that bus adds them there.
+- A module may not use the addresses of the device's own parts on the shared I2C bus. Each part
+  says its own (`drv_i2c_there`), so there is nothing to list.
 - Bluetooth: BTstack's licence covers the RM2 with Raspberry Pi's chips only
   (`docs/licensing.md`), so another chip needs another Bluetooth part.
+
+### The ESP32-S3 port: a trial
+
+`firmware/port/esp32s3/` was written on 2026-12-12 to see how hard a second chip is, with a device
+to build, `devices/esp32s3_trial/`. **It compiles and links, on every push; it has never run**, and
+nothing has been chosen (`docs/speed.md` has the candidates for the final board).
+
+```bash
+. ~/esp/idf-env.sh      # or ESP-IDF's own export.sh, 5.5
+idf.py -C firmware/port/esp32s3/idf -B $PWD/build-s3 -DPDA_DEVICE=esp32s3_trial build
+```
+
+| | |
+|---|---|
+| Work | one file of 700 lines, the I2C bus, and six small files for the build. No change in the OS, the apps or any part |
+| Size | 1.9 MB of flash; 175 KB of fast memory used, 167 KB free for stacks and a radio; 5.8 MB of PSRAM |
+| Parts | all of `firmware/parts.cmake` compile for it, but native apps (Arm code) |
+| Not there yet | Wi-Fi, Bluetooth, the card as a USB drive, infrared: the chip's own parts, for whoever needs them |
+
+What it showed, now in the layer or the tool:
+
+- **Fast memory is the tight spot.** The OS's variables had to go to the PSRAM
+  (`idf/main/linker.lf`), or its own stack would not have fitted.
+- **The display's one-way bus may take one of the chip's SPI blocks.** This chip has two, so
+  display, card and NFC don't fit at once. `pins.json` says it (`"sout"`), and `check` finds it.
+- **Pins float while some chips are off**, so the port must hold the parts' power switches.
+  `port.h` didn't say so.
+- **Waking has rules of its own**: only pins 0 to 21, and all lines but one must wake at the same
+  level. `check` knows the pins; the port refuses the rest with a message.
+- A chip's random numbers may need help (here: noise from the analog converter at the start).
 
 ### HAL versions
 
@@ -234,4 +300,6 @@ Automatic, with a "Save battery" setting that turns it off (user, 2026-12-12).
 3. The three layers; Rev 0, a draft of Rev 1 and the template as the first devices; the guide and
    the port check. **Done 2026-12-12** (untested on hardware).
 4. On the Rev 0 board: the display from core 1, then the clock.
-5. The proof: the final board's chip (`docs/speed.md`), as the first real port.
+5. `tools/device.py`, the first port's guide and the trial port to a second chip. **Done
+   2026-12-12** (the trial port compiles only).
+6. The proof: the final board's chip (`docs/speed.md`), as the first real port.
