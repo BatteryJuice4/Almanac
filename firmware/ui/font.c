@@ -7,6 +7,10 @@
 
 static const ui_glyph_t *own(const ui_font_t *f, uint32_t cp)
 {
+    /* Nearly all text is ASCII, the first range. */
+    if (f->nranges && cp - f->ranges[0].first < f->ranges[0].count) {
+        return &f->glyphs[f->ranges[0].index + (cp - f->ranges[0].first)];
+    }
     int lo = 0, hi = f->nranges - 1;
     while (lo <= hi) {
         int mid = (lo + hi) / 2;

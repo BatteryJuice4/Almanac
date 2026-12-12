@@ -1,8 +1,67 @@
 /* test_fb.c — framebuffer primitives, clipping, dirty rows, mono mapping. */
+#include <string.h>
+
 #include "test.h"
 #include "ui/fb.h"
 
 extern int g_fake_flush_calls, g_fake_flush_y0, g_fake_flush_y1;
+
+/* Every primitive, at random places and clips, against the same thing done a pixel at a
+ * time. */
+static uint32_t s_rnd = 7;
+static int rnd(int n)
+{
+    s_rnd = s_rnd * 1103515245u + 12345u;
+    return (int)((s_rnd >> 8) % (uint32_t)n);
+}
+
+static void test_against_pixels(void)
+{
+    static uint8_t want[HAL_LCD_MAX_WIDTH * HAL_LCD_MAX_HEIGHT / 2];
+    size_t size = (size_t)ui_fb_width() * (size_t)ui_fb_height() / 2;
+    int bad = 0, undirty = 0;
+    for (int t = 0; t < 3000; t++) {
+        uint8_t bits[40 * 5];
+        for (size_t i = 0; i < sizeof(bits); i++) {
+            bits[i] = (uint8_t)(rnd(256) & rnd(256));
+        }
+        ui_rect_t clip = {(int16_t)rnd(200), (int16_t)rnd(200), (int16_t)(1 + rnd(120)), (int16_t)(1 + rnd(150))};
+        int x = rnd(260) - 20, y = rnd(260) - 20, w = 1 + rnd(40), h = 1 + rnd(40), kind = t % 4;
+        ui_color_t c = (ui_color_t)rnd(8);
+        memcpy(want, ui_fb_pixels(), size); /* put back after drawing a pixel at a time */
+        ui_fb_set_clip(&clip);
+        for (int yy = 0; yy < h; yy++) {
+            for (int xx = 0; xx < w; xx++) {
+                int px = x + xx, py = y + yy;
+                bool on = kind == 0   ? (bits[yy * 5 + xx / 8] >> (7 - xx % 8)) & 1
+                          : kind == 1 ? ((px + py) & 1) == 0
+                          : kind == 2 ? true
+                                      : yy == 0;
+                if (on) {
+                    ui_fb_set_pixel(px, py, c);
+                }
+            }
+        }
+        static uint8_t slow[sizeof(want)];
+        memcpy(slow, ui_fb_pixels(), size);
+        memcpy((void *)(uintptr_t)ui_fb_pixels(), want, size);
+        ui_fb_flush(); /* nothing dirty */
+        if (kind == 0) {
+            ui_fb_bitmap(x, y, bits, w, h, 5, c);
+        } else if (kind == 1) {
+            ui_fb_fill_dither(x, y, w, h, c);
+        } else if (kind == 2) {
+            ui_fb_fill_rect(x, y, w, h, c);
+        } else {
+            ui_fb_line(x + w - 1, y, x, y, c);
+        }
+        bad += memcmp(slow, ui_fb_pixels(), size) != 0;
+        undirty += memcmp(slow, want, size) != 0 && !ui_fb_is_dirty();
+        ui_fb_set_clip(NULL);
+    }
+    CHECK_EQ(bad, 0);
+    CHECK_EQ(undirty, 0);
+}
 
 int main(void)
 {
@@ -140,5 +199,6 @@ int main(void)
     CHECK_EQ(ui_fb_get_pixel(12, 12), UI_BLACK);
     CHECK_EQ(ui_fb_get_pixel(15, 15), UI_WHITE); /* outside */
 
+    test_against_pixels();
     TEST_MAIN_END();
 }

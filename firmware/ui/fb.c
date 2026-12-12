@@ -99,12 +99,21 @@ void ui_fb_mark_dirty(int y0, int y1)
 {
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
-    for (int y = y0; y <= y1; y++) {
-        s_dirty[y >> 5] |= 1u << (y & 31);
+    if (y0 > y1) {
+        return;
     }
-    if (y0 <= y1) {
-        s_any_dirty = true;
+    uint32_t first = ~0u << (y0 & 31), last = ~0u >> (31 - (y1 & 31));
+    int w0 = y0 >> 5, w1 = y1 >> 5;
+    if (w0 == w1) {
+        s_dirty[w0] |= first & last;
+    } else {
+        s_dirty[w0] |= first;
+        for (int w = w0 + 1; w < w1; w++) {
+            s_dirty[w] = ~0u;
+        }
+        s_dirty[w1] |= last;
     }
+    s_any_dirty = true;
 }
 
 void ui_fb_mark_all_dirty(void)
@@ -257,8 +266,13 @@ void ui_fb_fill_dither(int x, int y, int w, int h, ui_color_t c)
         return;
     }
     for (int yy = y0; yy < y1; yy++) {
-        for (int xx = x0 + ((x0 + yy) & 1); xx < x1; xx += 2) {
-            put(xx, yy, c);
+        /* One pixel of each byte: the same nibble all along the row (the width is even). */
+        int xx = x0 + ((x0 + yy) & 1);
+        uint8_t *p = &s_fb[(yy * s_w + xx) >> 1];
+        uint8_t keep = (xx & 1) ? 0x0F : 0xF0;
+        uint8_t ink = (uint8_t)((xx & 1) ? (c & 0x0F) << 4 : c & 0x0F);
+        for (int n = (x1 - xx + 1) / 2; n > 0; n--, p++) {
+            *p = (uint8_t)((*p & keep) | ink);
         }
     }
     ui_fb_mark_dirty(y0, y1 - 1);
@@ -270,13 +284,38 @@ void ui_fb_bitmap(int x, int y, const uint8_t *bits, int w, int h, int stride, u
     if (!clip_rect(x, y, w, h, &x0, &y0, &x1, &y1)) {
         return;
     }
+    /* Two bits make a byte of the framebuffer: k_pair[b1 b0], the left pixel (the first
+     * bit) in the low nibble. Most bits of a glyph are blank, so pairs are looked at whole. */
+    static const uint8_t k_pair[4] = {0x00, 0xF0, 0x0F, 0xFF};
+    uint8_t ink = (uint8_t)(((fg & 0x0F) << 4) | (fg & 0x0F));
     for (int yy = y0; yy < y1; yy++) {
         const uint8_t *row = bits + (yy - y) * stride;
-        for (int xx = x0; xx < x1; xx++) {
-            int bx = xx - x;
+        int bx = x0 - x, left = x1 - x0;
+        uint8_t *p = &s_fb[(yy * s_w + x0) >> 1];
+        if (x0 & 1) {
             if (row[bx >> 3] & (0x80u >> (bx & 7))) {
-                put(xx, yy, fg);
+                *p = (uint8_t)((*p & 0x0F) | (ink & 0xF0));
             }
+            p++;
+            bx++;
+            left--;
+        }
+        while (left > 0) {
+            /* the next (up to) 8 bits, first one highest */
+            int n = mini(left, 8), sh = bx & 7;
+            unsigned b = (unsigned)row[bx >> 3] << sh;
+            if (sh + n > 8) {
+                b |= row[(bx >> 3) + 1] >> (8 - sh);
+            }
+            b &= 0xFF00u >> n;
+            b &= 0xFFu;
+            for (uint8_t *q = p; b; b = (b << 2) & 0xFFu, q++) {
+                uint8_t m = k_pair[b >> 6];
+                *q = (uint8_t)((*q & ~m) | (ink & m));
+            }
+            p += 4;
+            bx += 8;
+            left -= 8;
         }
     }
     ui_fb_mark_dirty(y0, y1 - 1);
@@ -305,6 +344,11 @@ void ui_fb_rect(int x, int y, int w, int h, ui_color_t c)
 
 void ui_fb_line(int x0, int y0, int x1, int y1, ui_color_t c)
 {
+    if (y0 == y1 || x0 == x1) {
+        int x = mini(x0, x1), y = mini(y0, y1);
+        ui_fb_fill_rect(x, y, abs(x1 - x0) + 1, abs(y1 - y0) + 1, c);
+        return;
+    }
     /* Bresenham. */
     int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
     int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
