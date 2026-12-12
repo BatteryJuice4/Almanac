@@ -1361,7 +1361,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - [ ] View and edit calendar, contacts, memos and to-dos from a folder or a mounted card.
       (First version done on Linux 2026-11-24: Qt 6 Widgets, one tab per app on the
       device's own `*_db.c` code, saves straight to the card; the desktop repo's README.
-      Not yet: editing repeats, alarms. Windows/macOS builds on CI since 2026-12-01.)
+      Windows/macOS builds on CI since 2026-12-01. Repeats, alarms, undo, search in
+      everything, the sync's changes shown first, Studio's look: 2026-12-12.)
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
       (Done on Linux 2026-11-24: File ▸ Sync with Card, `src/sync.cpp` in the desktop
       repo, a merge on the first sync, `tests/test_sync.cpp`; checked when the device's USB drive
