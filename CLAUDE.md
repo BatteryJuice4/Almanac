@@ -1166,10 +1166,11 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       SDK's script format); example previews from the screenshot tests; Find/Replace,
       Find in Files and a command palette; Help ▸ Build Tools; Copy Again, designer
       zoom, device screenshots. Studio's CLAUDE.md "Round 2".
-- [x] Plugins for Studio, phases 1 to 3 (user, 2026-12-11): Lua in a sandbox plus helper
+- [x] Plugins for Studio, phases 1 to 4 (user, 2026-12-11): Lua in a sandbox plus helper
       programs; made in Studio itself (a Plugin project, Run loads it, tests, three
       examples). The guide's chapter is `sdk/docs/src/studio-plugins.md`: keep it in step
-      with Studio's `docs/plugins.md`. Sharing them through the store is next.
+      with Studio's `docs/plugins.md`. Shared through the store (phase 4: `"kind":
+      "plugin"`, `docs/store.md`; `../Almanac-Store`; Studio's Browse tab). Selling waits.
 - [x] C and Rust projects (2026-11-26, Phase 10): File ▸ New Project ▸ Language, Run builds
       with `tools/pdabuild.sh` first (errors open at their line), Install to Card builds
       `app.bin` and installs only what the device needs.

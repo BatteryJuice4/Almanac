@@ -80,8 +80,8 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
  ]}
 ```
 
-- `kind` is `"app"` for now. Later `"plugin"` with `"for": "os" | "studio" | "desktop"
-  | "app:<id>"`. A device skips kinds it doesn't know.
+- `kind` is `"app"`, or since 2026-12-11 `"plugin"` with `"for": "studio"` (below); later
+  also `"for": "os" | "desktop" | "app:<id>"`. A device skips kinds it doesn't know.
 - `price` is always 0 for now. When paid apps come: bought on the website, and a
   **licence**, a small file signed by the store that names the app and the buyer's
   account, goes on the card. The OS checks it before starting the app. Not built yet.
@@ -90,6 +90,28 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   a system update".
 - The app's page, its icon and the package are checked against the SHA-256 sums in the
   signed index, so none of them needs its own signature.
+
+### Plugins for Almanac Studio (2026-12-11)
+
+The same catalog carries them; the device and Desktop skip them. What differs from an app:
+
+```json
+{"id": "wordcount", "kind": "plugin", "for": "studio", "name": "Word Count",
+ "version": "1.0.0", "api": 1, "author": "...", "summary": "...",
+ "needs": ["problems", "project.read"], "size": 2310, "sha256": "...",
+ "page_sha256": "...", "icon_sha256": "...", "price": 0, "updated": "2026-12-11"}
+```
+
+- `api` is the plugin's `studio_api`; `needs` its permissions (`project.read`, `helpers`,
+  ...); the summary may have 240 characters.
+- The package is `pkg/<id>.<version>.zip`: an ordinary ZIP with the plugin's folder in it,
+  so a person who downloads it by hand gets the folder to drop on Studio. At most 12 MB
+  packed, 32 MB and 1,000 files unpacked. The icon is `icons/<id>.png`.
+- The page is `apps/<id>.json` as for an app; its description is the plugin's `README.md`.
+- Plugins and apps share the ids of a store. A plugin's id may have 40 characters.
+- Studio checks the list's signature, the page, the icon and the package as the device does.
+- A device reads at most 256 KB of `index.json`, and a plugin takes about 450 bytes of it.
+  A store with hundreds of plugins should get a list of its own for them.
 
 ## An app's page (`apps/<id>.json`)
 
@@ -280,4 +302,5 @@ simulator script that adds the store and opens Store (`pda-sim --script
 4. The server and website (its own repo), run on this PC first and online later. (Done
    on this PC, 2026-12-10.)
 5. Studio's Publish, and Desktop's store window. (Done 2026-12-10.)
-6. Later: paid apps (licences), plugins.
+6. Plugins for Almanac Studio: done 2026-12-11 (above; Studio's `docs/plugins.md`).
+7. Later: paid apps (licences), plugins for the OS, apps and Desktop.

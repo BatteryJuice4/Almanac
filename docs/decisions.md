@@ -3073,3 +3073,17 @@ Asked of the user over two rounds (plan: `docs/store.md`):
   other packages that can't be soldered by hand are no reason against a chip.
 - Before choosing: run `bench` and the apps on Rev 0, then on the candidate's development
   board.
+
+## 2026-12-11: plugins for Almanac Studio in the app store
+
+The store's catalog had room for them since 2026-12-10 (`"kind": "plugin"`). Settled while
+building it (`docs/store.md`, "Plugins for Almanac Studio"):
+
+- One catalog, one page format and one set of ids for apps and plugins. Devices already
+  skip the plugins.
+- The package is a plain ZIP with the plugin's folder, not a `.pda`. Studio's users only
+  ever see folders (user's choice).
+- A plugin's summary and description are its own `description` and `README.md`: no notes to
+  write twice.
+- Updates come only from the store the plugin came from, as for apps. Studio fetches the
+  stores' lists only when Manage Plugins is opened, never by itself at start.

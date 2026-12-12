@@ -46,7 +46,8 @@ The plugin keeps running when you open another project, so open an app to try it
 replaces an installed plugin with the same id, and it has its own settings.
 
 When it's ready, **Project ▸ Install Plugin** copies it into Studio's plugins folder. To
-give it to someone, send them the folder: they drop it on Studio's window.
+give it to someone, send them the folder: they drop it on Studio's window. Or share it with
+everyone: see [Sharing it](#sharing-it).
 
 ## plugin.json
 
@@ -256,3 +257,18 @@ fails when a check fails or when the plugin has an error.
 | `test.wait(ms, until)` | lets timers, web answers and helpers come. With a function, until it returns true; then `wait` returns true, or false when the time is over |
 
 Timers, web answers and helpers only go on inside `test.wait`. Helper programs really run.
+
+## Sharing it
+
+**Project ▸ Publish to Store...** puts the plugin in an Almanac store. You need an account on
+the store's website and a token from it. The store shows `description` from `plugin.json`, the
+plugin's `README.md`, its `icon.png` (24 x 24 looks right), its permissions and its licence, so
+fill those in first. Hidden files and the `tests` folder stay out.
+
+- The first account to publish an `id` owns it, and an app may not have the same one.
+- Each new version needs a higher `version`. Write what changed under **What's new**.
+- A plugin with helper programs is marked as one that Studio can't hold back.
+
+People find it under **Plugins ▸ Manage Plugins... ▸ Browse**, after adding the store's address
+with **Stores...**. Studio offers them your new versions there. When a new version asks for more
+permissions, it waits until they agree.
