@@ -37,7 +37,9 @@ typedef struct {
     uint16_t api;      /* pda.h's major version (the manifest's "api") */
     uint16_t revision; /* the lowest pda.h revision it needs (0: any) */
     bool too_new;      /* api > PDA_API_VERSION or revision > PDA_API_REVISION */
-    uint8_t needs;     /* STORE_NEEDS_* */
+    uint8_t needs;     /* STORE_NEEDS_*: the permissions it asks for */
+    /* "uses": the parts it needs and those it only makes use of (HAL_FEAT bits) */
+    uint32_t parts, parts_opt;
     uint32_t size;     /* the package file's bytes */
     uint32_t price;    /* 0: free (paid apps later) */
     uint8_t sha256[32], page_sha256[32], icon_sha256[32];

@@ -300,7 +300,7 @@ static void read_names(json_t *j, tags_t *t, char names[][32])
 }
 
 /* "uses": {"location": "needed", "camera": "optional"} (pda_feature). */
-static void read_uses(json_t *j, pkg_info_t *out)
+void pkg_read_uses(json_t *j, uint32_t *needs, uint32_t *uses)
 {
     if (json_peek(j) != JSON_OBJ) {
         json_skip(j);
@@ -317,9 +317,9 @@ static void read_uses(json_t *j, pkg_info_t *out)
         }
         json_get_str(j, v, sizeof(v));
         if (f && !strcmp(v, "needed")) {
-            out->needs |= HAL_FEAT(f);
+            *needs |= HAL_FEAT(f);
         } else if (f) {
-            out->uses |= HAL_FEAT(f);
+            *uses |= HAL_FEAT(f);
         }
     }
 }
@@ -397,7 +397,7 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
         } else if (!strcmp(key, "tracks")) {
             json_get_bool(&j, &out->tracks);
         } else if (!strcmp(key, "uses")) {
-            read_uses(&j, out);
+            pkg_read_uses(&j, &out->needs, &out->uses);
         } else if (!strcmp(key, "languages")) {
             read_languages(&j, &langs);
             out->lang_count = (uint8_t)(langs.n ? langs.n : 1);

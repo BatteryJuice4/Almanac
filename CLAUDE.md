@@ -795,7 +795,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda.feature`; the simulator's `--builtin` and `--without` (`sim/parts_sim.c`);
    `tests/unit/test_part.c`, `tests/ui/parts.txt`. Never find a function by a module's
    product number: ask `part_src()`. Nothing new may count on a screen size or a number of
-   buttons. Untested on hardware. Left: the Rust SDK, Studio and the Store ("Needs GPS"), then
+   buttons. Untested on hardware. The Store and Desktop show what an app needs and what
+   is missing (the catalog's `"uses"`, `tests/ui/storeparts.txt`); the Rust SDK
+   (`pda::feature`) and Studio (App Details, Check Package, Device ▸ Parts) have it too. Left:
    the three layers with a template and guide; core 1 and the clock on the Rev 0 board.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

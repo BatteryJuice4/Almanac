@@ -28,6 +28,7 @@
 #include "apps/apps.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/part.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/pkg.h"
@@ -960,6 +961,33 @@ static void permissions(char **o, char *end, uint8_t needs)
     append(o, end, " (it asks you first)\\\n");
 }
 
+/* What the app needs of the device, and what of that is missing now. */
+static void parts(char **o, char *end, const store_app_t *a)
+{
+    for (int pass = 0; pass < 2; pass++) {
+        uint32_t set = pass ? a->parts_opt : a->parts;
+        bool first = true;
+        for (int f = 1; f < PDA_FEAT_COUNT; f++) {
+            if (set & HAL_FEAT(f)) {
+                append(o, end, first ? (pass ? "Can use: " : "Needs: ") : ", ");
+                append(o, end, part_title(f));
+                first = false;
+            }
+        }
+        append(o, end, first ? "" : "\\\n");
+        for (int f = 1; !pass && f < PDA_FEAT_COUNT; f++) {
+            if ((set & HAL_FEAT(f)) && part_src(f) == PDA_HERE_NO) {
+                const char *hint = part_src(PDA_FEAT_MODULES) ? part_module_hint(f) : NULL;
+                append(o, end, "{r|Missing now: ");
+                append(o, end, part_title(f));
+                append(o, end, hint ? " (plug in " : " (this device has none");
+                append(o, end, hint ? hint : "");
+                append(o, end, ").}\\\n");
+            }
+        }
+    }
+}
+
 /* Draws the page for the chosen version and source (the page fetched or not). */
 static void draw_page(void)
 {
@@ -983,6 +1011,7 @@ static void draw_page(void)
         append_escaped(&o, end, line);
         append(&o, end, "\\\n");
     }
+    parts(&o, end, a);
     permissions(&o, end, a->needs);
     const char *have = installed(a->id);
     if (have) {
@@ -1611,7 +1640,7 @@ static void list_handle(const evt_t *e)
 
 static void app_page_handle(const evt_t *e)
 {
-    if (e->type == EVT_REDRAW) {
+    if (e->type == EVT_REDRAW || e->type == EVT_FEATURE) { /* what is missing may have changed */
         draw_page();
         return;
     }

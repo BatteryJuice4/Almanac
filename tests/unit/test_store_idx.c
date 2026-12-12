@@ -22,6 +22,7 @@ static const char INDEX[] =
     "  {\"id\": \"bible\", \"kind\": \"app\", \"name\": \"Bible\", \"names\": {\"de\": \"Bibel\", \"fr\": \"Bible FR\"},\n"
     "   \"version\": \"1.2\", \"api\": 1, \"revision\": 36, \"author\": \"BatteryJuice4\", \"summary\": \"Translations\",\n"
     "   \"categories\": [\"Reading\", \"Utilities\"], \"languages\": [\"en\", \"de\"], \"needs\": [\"net\", \"records\"],\n"
+    "   \"uses\": {\"location\": \"needed\", \"camera\": \"optional\", \"telepathy\": \"needed\", \"nfc\": 3},\n"
     "   \"size\": 412345, \"sha256\": " SUM ", \"icon_sha256\": " SUM ", \"price\": 0, \"updated\": \"2026-12-10\",\n"
     "   \"later\": {\"keys\": [1, 2]}},\n"
     "  {\"id\": \"plug\", \"kind\": \"plugin\", \"for\": \"studio\", \"name\": \"P\", \"version\": \"1\", \"sha256\": " SUM "},\n"
@@ -44,6 +45,8 @@ static void test_parse(void)
     CHECK(!strcmp(apps[0].version, "1.2") && apps[0].api == 1 && apps[0].revision == 36 && !apps[0].too_new);
     CHECK(!strcmp(apps[0].category, "Reading") && !strcmp(apps[0].languages, "en de"));
     CHECK_EQ(apps[0].needs, STORE_NEEDS_NET | STORE_NEEDS_RECORDS);
+    CHECK_EQ(apps[0].parts, HAL_FEAT(PDA_FEAT_LOCATION)); /* an unknown name is left out */
+    CHECK_EQ(apps[0].parts_opt, HAL_FEAT(PDA_FEAT_CAMERA));
     CHECK_EQ(apps[0].size, 412345u);
     CHECK(apps[0].sha256[0] == 0x01 && apps[0].sha256[31] == 0xef);
     CHECK(apps[0].has_icon && !apps[0].has_page);

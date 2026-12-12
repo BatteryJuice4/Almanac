@@ -23,6 +23,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "os/json.h"
 #include "os/lang.h"
 #include "os/os.h"
 #include "pda.h"
@@ -108,6 +109,8 @@ void pkg_read_qr(const char *id, char *out, int cap);
  * spaces at either end, not "All" or "Unfiled"). */
 bool pkg_category_ok(const char *name);
 
+/* Reads a manifest's (or a store list's) "uses" object, adding HAL_FEAT bits. */
+void pkg_read_uses(json_t *j, uint32_t *needs, uint32_t *uses);
 /* Tells the user what a package that just opened needs and this device does not have now
  * ("Where needs GPS. Plug in a GPS module."). Nothing if all is there. */
 void pkg_tell_missing(const pkg_t *p);

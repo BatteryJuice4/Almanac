@@ -1,0 +1,41 @@
+# themes: both
+# The Store shows which of the device's parts an app needs ("uses", docs/store.md), and
+# what is missing now; a module taken out while the page shows changes it.
+# tests/ui/store/parts is made by tools/mkstoretest.sh.
+settime 2026-12-12T09:00
+wifi join HomeNet secret123
+web serve-dir www.test /store tests/ui/store/parts
+exp insert gps                  # opens GPS
+wait 1000
+app store
+wait 100
+tap 92 230                      # Sources
+wait 100
+tap 24 230                      # Add...
+wait 100
+type www.test/store
+tap 30 220                      # OK
+wait 1500
+tap 30 220                      # Trust
+wait 100
+tap 30 220                      # OK: its name
+wait 100
+tap 126 230                     # Done
+tap 30 230                      # Refresh
+wait 2000
+tap 60 70                       # Where
+wait 1000
+check storeparts_module_$THEME
+exp remove
+wait 100
+tap 30 220                      # OK: taken out
+wait 100
+check storeparts_missing_$THEME
+part without nfc,modules        # a device no module can be plugged into
+reboot
+wait 100
+app store
+wait 1000
+tap 60 70
+wait 1000
+check storeparts_none_$THEME

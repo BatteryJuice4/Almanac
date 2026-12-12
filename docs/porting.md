@@ -129,8 +129,8 @@ Automatic, with a "Save battery" setting that turns it off (user, 2026-12-12).
 ## Order of work
 
 1. Features in the OS, the simulator and the built-in apps. **Done 2026-12-12.**
-2. Features for apps: `pda.h` revision 37, the manifest, Lua **done 2026-12-12**; left: Rust,
-   Studio, the Store.
+2. Features for apps: `pda.h` revision 37, the manifest, Lua, the Rust SDK, Studio,
+   the Store and Desktop. **Done 2026-12-12.**
 3. The three layers; Rev 0, Rev 1 and the simulator as the first devices; the template, the
    guide and the port check.
 4. On the Rev 0 board: the display from core 1, then the clock.

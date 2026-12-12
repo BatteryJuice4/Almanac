@@ -49,7 +49,14 @@ Slide the tiles into order (another build).
 The same puzzle, from a second source.
 MD
 echo "Built by someone else." >"$T/other/tiles.changes.md"
+# parts: a source with Where, which needs GPS (tests/ui/storeparts.txt)
+mkdir -p "$T/parts"
+cp -r sdk/examples/where.pda "$T/where.pda"
+sed -i 's/{"location": "needed"}/{"location": "needed", "camera": "optional"}/' "$T/where.pda/manifest.json"
+python3 tools/mkpda.py "$T/where.pda" "$T/parts/where.pda" >/dev/null
+echo "Where you are." >"$T/parts/where.md"
 rm -rf tests/ui/store
 "$STORE" build "$T/v1" tests/ui/store/v1 --key "$T/test.key" --name "Test Apps" --date 2026-12-10
 "$STORE" build "$T/v2" tests/ui/store/v2 --key "$T/test.key" --name "Test Apps" --date 2026-12-11
 "$STORE" build "$T/other" tests/ui/store/other --key "$T/other.key" --name "More Apps" --date 2026-12-12
+"$STORE" build "$T/parts" tests/ui/store/parts --key "$T/test.key" --name "Test Apps" --date 2026-12-12

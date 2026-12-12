@@ -74,7 +74,7 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
    "version": "1.2", "api": 1, "revision": 36, "author": "BatteryJuice4",
    "summary": "Translations on the card, search, plans",
    "categories": ["Reading"], "languages": ["en"],
-   "needs": ["net"], "size": 412345,
+   "needs": ["net"], "uses": {"location": "needed"}, "size": 412345,
    "sha256": "…", "page_sha256": "…", "icon_sha256": "…",
    "price": 0, "updated": "2026-12-10"}
  ]}
@@ -82,6 +82,11 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
 
 - `kind` is `"app"`, or since 2026-12-11 `"plugin"` with `"for": "studio"` (below); later
   also `"for": "os" | "desktop" | "app:<id>"`. A device skips kinds it doesn't know.
+- `needs` is the permissions it asks for. `uses` (2026-12-12, optional, also on the page) is the
+  manifest's own `"uses"`: the device's parts the app needs (`"needed"`) or can use
+  (`"optional"`), by the names of `pda.feature`. The Store shows them, and what is missing now
+  ("Needs: GPS. Missing now: GPS (plug in a GPS module)."); the app can be installed anyway.
+  Names a device doesn't know are skipped.
 - `price` is always 0 for now. When paid apps come: bought on the website, and a
   **licence**, a small file signed by the store that names the app and the buyer's
   account, goes on the card. The OS checks it before starting the app. Not built yet.
@@ -186,7 +191,7 @@ Like Ubuntu Software or the OpenStore (user, 2026-12-10): three tabs.
   **Version** (every version the page lists: "(newest)", "(installed)", "(needs update)";
   an earlier one is installed after a warning that its data might not be read) and
   **Source** (a choice when two or more sources have the app; changing it fetches that
-  source's page); then the summary, size, release date, permissions (network, records,
+  source's page); then the summary, size, release date, the parts it needs, permissions (network, records,
   tracks), where the installed copy came from, **Show what's new in X** (opened and closed
   by a tap), and the description; Remove and Back.
 - **Updates in the background:** An optional background check

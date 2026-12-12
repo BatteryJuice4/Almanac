@@ -163,6 +163,8 @@ static bool read_app(json_t *j, store_app_t *a)
                     strcat(a->languages, t);
                 }
             }
+        } else if (!strcmp(key, "uses")) {
+            pkg_read_uses(j, &a->parts, &a->parts_opt);
         } else if (!strcmp(key, "needs") && json_arr_begin(j)) {
             while (json_arr_next(j)) {
                 char t[12] = "";

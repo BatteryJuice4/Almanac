@@ -1,0 +1,31 @@
+{
+  "author": "Almanac examples",
+  "categories": [
+    "Utilities"
+  ],
+  "changes": "",
+  "description": "",
+  "files": 3,
+  "id": "where",
+  "languages": [],
+  "name": "Where",
+  "native": false,
+  "needs": [],
+  "summary": "Where you are.",
+  "unpacked": 3766,
+  "uses": {
+    "camera": "optional",
+    "location": "needed"
+  },
+  "version": "1.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-12",
+      "sha256": "2dacc7454d9d743bb08e6200471ad7ea2e45d05a24d9d3e4009ca2bca23746fb",
+      "size": 1767,
+      "version": "1.0"
+    }
+  ]
+}
