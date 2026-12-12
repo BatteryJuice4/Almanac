@@ -164,13 +164,20 @@ Nothing is chosen. In order:
    isn't said; few sellers. Its big brother, the SF32LB58, has two such cores and 3.7 MB.
 3. **Alif Ensemble E3: a possible option** (user, 2026-12-11), for its on-chip memory.
 
-Pine64's **Ox64** (the 128 Mb version; the user's question, 2026-12-11) uses Bouffalo's
-**BL808**: RISC-V cores at 480, 320 and 150 MHz, 64 MB of PSRAM inside, Wi-Fi 4, Bluetooth and
-802.15.4, 36 or 40 pins at 3.3 V, QFN88; the board was $8 in 2022. Not a good fit: the cores
-are of different kinds, so FreeRTOS can't share our tasks between them as it does now; Pine64
-measured 57 mA at 5 V with an RTOS idle (the board); power-down sleep is 71 to 122 uA, with no
-word on what memory is kept; no seller or price was found for the bare chip; and the board has
-no certification. It is a cheap board to experiment with, not a base for this device.
+**Ruled out: Pine64's Ox64, also called the Ox128 or "128 Mb Ox64", and its chip, the Bouffalo
+BL808** (user, 2026-12-11: don't consider it again). On paper it looks good: RISC-V cores at
+480, 320 and 150 MHz, 64 MB of PSRAM inside, Wi-Fi 4, Bluetooth, 802.15.4, $8 a board in
+2022. Why it won't work for us:
+
+- **Battery in use:** Pine64 measured 57 mA at 5 V for the board idling with an RTOS and no
+  display; our whole device should take 20 to 30 mA awake.
+- **Battery asleep:** 71 to 122 uA in power-down sleep, and the data sheet doesn't say what
+  memory is kept.
+- **Its three cores are all different,** so FreeRTOS can't share our tasks between two equal
+  cores as it does now: much of the system would have to be divided up again.
+- **The bare chip:** no seller and no price found.
+- **Support:** the Linux images are called a "very basic alpha", the Arduino work is
+  postponed, and the board has no radio certification.
 
 Looked at and left out: ESP32-P4 (faster, 16 or 32 MB inside, but no radio, 75 uA asleep);
 STM32H7B0 (280 MHz, 1.4 MB, 32 uA asleep, no radio, $5.50 to 8); WCH CH32H417 ($3.30 to

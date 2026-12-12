@@ -1363,7 +1363,8 @@ Record the outcome in `docs/decisions.md` when resolved.
    coil, and the NFC/Qi pins in `pins.h`.
 4. **The final board's chip** (reopened by the user 2026-12-11: the RP2350 may be too slow).
    Candidates in `docs/speed.md`: the Espressif ESP32-S31 is the best so far (user; cheaper than the RP2350B
-   with its radio and PSRAM), then SiFli SF32LB56; the Alif Ensemble E3 is a possible option. Fixed already (user): **Rev 0
+   with its radio and PSRAM), then SiFli SF32LB56; the Alif Ensemble E3 is a possible option. **Ruled out
+   (user): Pine64's Ox64 / "Ox128" (Bouffalo BL808)**, reasons there; don't propose it again. Fixed already (user): **Rev 0
    with the Pico Plus 2 W stays the test board** whatever is chosen, and the **final board is
    ordered with all or most parts soldered on**, so BGA parts are fine. Until it is chosen,
    Rev 1 below means the RP2350B plan. `docs/decisions.md` 2026-12-11.
