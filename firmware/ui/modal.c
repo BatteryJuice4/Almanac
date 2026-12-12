@@ -27,7 +27,7 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
     uint64_t start = hal_time_ms();
     os_touch_raw_pause(); /* dialogs work in pixels, even over the Digitizer */
     for (;;) {
-        ui_fb_flush();
+        ui_fb_flush_soon(evt_pending() > 0); /* catch up with the pen first */
         /* Wake for auto-off too: an open dialog does not keep the device on. */
         int32_t wait = timeout_ms;
         if (timeout_ms >= 0) {

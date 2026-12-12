@@ -92,6 +92,10 @@ bool ui_fb_is_dirty(void);
 
 /* Send dirty rows to the display, one hal_lcd_flush() per contiguous run. */
 void ui_fb_flush(void);
+/* The same, but left for later while more events wait (`more`: evt_pending()), so that a
+ * pen's points are not held up by a slow display; never for longer than FLUSH_LATEST_MS. */
+#define FLUSH_LATEST_MS 60
+void ui_fb_flush_soon(bool more);
 
 /*
  * Save-behind for modal UI (menus, alerts, popup lists): copies whole rows y0..y1 so they

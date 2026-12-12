@@ -1892,7 +1892,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         /* speed device [NAME|FILE] | full | show: run at a device's speed (speed.h) */
         if (!strcmp(argv[1], "device")) {
             if (argc >= 3 && !speed_set_device(argv[2])) {
-                fail("no device '%s' (built in: pc, picoplus2w, rev0, rev1; or a file)", argv[2]);
+                fail("no device '%s' (built in: pc, picoplus2w, rev0, rev1, rev1-300; or a file)", argv[2]);
                 return SCRIPT_CONTINUE;
             }
             speed_set(true);

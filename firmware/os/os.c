@@ -746,7 +746,7 @@ static void run_app(const os_app_t *app)
         }
         log_event(&e);
         if (os_sys_handle(&e)) {
-            ui_fb_flush();
+            ui_fb_flush_soon(evt_pending() > 0);
             continue;
         }
         if (e.type == EVT_KEY_DOWN && e.key.code == KEY_FIND && s_find && owns_silkscreen() &&
@@ -759,7 +759,7 @@ static void run_app(const os_app_t *app)
             app->handle(&e);
         }
         macro_tick(); /* a password question it waited for answered */
-        ui_fb_flush();
+        ui_fb_flush_soon(evt_pending() > 0);
         if (e.type == EVT_APP_STOP) {
             s_stop_posted = false;
             break;

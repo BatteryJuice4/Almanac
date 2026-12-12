@@ -146,6 +146,17 @@ void ui_fb_flush(void)
     s_any_dirty = false;
 }
 
+void ui_fb_flush_soon(bool more)
+{
+    static uint64_t shown_ms;
+    uint64_t now = hal_time_ms();
+    if (more && now - shown_ms < FLUSH_LATEST_MS) {
+        return; /* the next event is waiting: show both at once */
+    }
+    ui_fb_flush();
+    shown_ms = hal_time_ms();
+}
+
 /* ---- Clipping -------------------------------------------------------------------------- */
 
 void ui_fb_set_clip(const ui_rect_t *r)

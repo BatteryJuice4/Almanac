@@ -42,7 +42,7 @@
 #include "task.h"
 
 #define TAG             "lcd"
-#define LCD_SCLK_HZ     1000000 /* typical in LCP2111038A Table 6-3-1; at most 2 MHz */
+#define LCD_SCLK_HZ     2000000 /* the most LCP2111038A Table 6-3-1 allows (1 MHz typical) */
 #define LCD_POWER_UP_MS 5       /* boost output rise; set from the chosen boost's datasheet */
 #define LCD_REFRESH_MS  60000   /* rewrite every line this often (static, LCP2111038A p.4) */
 #define LCD_ROT         MIP_ROT_90
@@ -140,7 +140,7 @@ static void dma_wait(void)
 }
 
 /* Wait until the PIO has clocked out its last bit: at most 8 FIFO bytes plus the OSR,
- * about 70 us at 1 MHz, so this short spin is the end of a frame, not a poll loop. */
+ * about 35 us at 2 MHz, so this short spin is the end of a frame, not a poll loop. */
 static void pio_drain(void)
 {
     uint32_t stall = 1u << (PIO_FDEBUG_TXSTALL_LSB + s_sm);

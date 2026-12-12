@@ -29,7 +29,10 @@ static const speed_device_t k_devices[] = {
      8, 2000000, 1500, 500, 300, 20000, 100, 200},
     {"rev1", "Almanac Rev 1: RP2350B at 150 MHz, 16 MB PSRAM", 150, RP2350_RPS, false, 16,
      2000000, 1500, 500, 300, 20000, 100, 200},
+    {"rev1-300", "Rev 1 with its RP2350B at 300 MHz (to try; docs/speed.md)", 300, RP2350_RPS * 2,
+     false, 16, 2000000, 1500, 500, 300, 20000, 100, 200},
 };
+#define REV1 3 /* the default, and what a profile file's missing keys are */
 #define N_DEVICES (sizeof(k_devices) / sizeof(k_devices[0]))
 
 static speed_device_t s_dev = {"rev1", "", 0, 0, false, 16, 0, 0, 0, 0, 0, 0, 0};
@@ -72,13 +75,13 @@ static double wall_s(void)
 
 const char *speed_device_names(void)
 {
-    return "pc, picoplus2w, rev0, rev1";
+    return "pc, picoplus2w, rev0, rev1, rev1-300";
 }
 
 const speed_device_t *speed_device(void)
 {
     if (!s_dev_set) {
-        s_dev = k_devices[N_DEVICES - 1];
+        s_dev = k_devices[REV1];
         s_dev_set = true;
     }
     return &s_dev;
@@ -91,7 +94,7 @@ static bool load_file(const char *path, speed_device_t *d)
     if (!f) {
         return false;
     }
-    *d = k_devices[N_DEVICES - 1];
+    *d = k_devices[REV1];
     snprintf(d->name, sizeof(d->name), "%s", path);
     d->bench_measured = false;
     char line[256];
@@ -318,28 +321,22 @@ void speed_sync(void)
     speed_mark();
 }
 
-void speed_lcd(int width, int height, int y0, int y1, bool color, bool rotated)
+void speed_lcd(int lines, int line_px, bool color)
 {
     const speed_device_t *d = speed_device();
-    if (!counting()) {
+    if (!counting() || lines <= 0) {
         return;
     }
     s_flushes++;
     if (d->lcd_bus_hz == 0) {
         return;
     }
-    /* A memory LCD line: two address bytes, the pixels, a trailer byte. Turned on its
-     * side (the 4.4" panel is used portrait), every native line holds a bit of each row,
-     * so any change sends the whole frame. */
+    /* A memory LCD frame: the mode byte, for each line its address, the pixels and a
+     * trailer byte, and one more trailer (third_party/sharp-memory-lcd-driver). */
     int bpp = color ? 3 : 1;
-    double bytes;
-    if (rotated) {
-        bytes = (double)width * ((double)height * bpp / 8.0 + 3.0);
-    } else {
-        bytes = (double)(y1 - y0 + 1) * ((double)width * bpp / 8.0 + 3.0);
-    }
-    s_lcd_s += bytes * 8.0 / (double)d->lcd_bus_hz;
-    s_io_s += bytes * 8.0 / (double)d->lcd_bus_hz;
+    double s = ((double)lines * ((double)line_px * bpp / 8.0 + 2.0) + 2.0) * 8.0 / (double)d->lcd_bus_hz;
+    s_lcd_s += s;
+    s_io_s += s;
 }
 
 void speed_fs(bool sd, bool write, int bytes)

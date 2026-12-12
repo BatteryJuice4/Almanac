@@ -36,7 +36,7 @@ The spec sheet is kept outside the repo (copyright):
 - Frame (§6-5, §6-6), all bits LSB first: mode bits M0 (update) M1 (VCOM) M2 (all
   clear) + 5 dummy bits; per line an 8-bit address (line 1 = 1 ... line 240 = 240),
   320 pixel bits and 8 dummy bits; 8 more dummy bits after the last line. All Clear is
-  M2 + at least 13 more clocks. A full screen is 10.1 KB, about 81 ms at 1 MHz.
+  M2 + at least 13 more clocks. A full screen is 10.1 KB, about 40 ms at 2 MHz (what the firmware uses).
 - **Not stated in the sheet:** the pixel polarity (assumed 1 = white, as on Sharp's other
   memory LCDs) and which edge of the glass is line 1 (sets `LCD_ROT`). Both are one
   constant in `board/lcd_pico.c`, checked when the panel arrives.

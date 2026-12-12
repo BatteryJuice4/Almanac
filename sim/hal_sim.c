@@ -164,8 +164,27 @@ static void window_present(void);
 
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1)
 {
+    speed_exclude_begin();
+    /* The panels are landscape ones used upright, so one of their lines is a column here;
+     * the board's driver sends those that changed. */
+    static uint8_t changed[HAL_LCD_MAX_WIDTH];
+    int lines = 0;
+    memset(changed, 0, sizeof(changed));
+    for (int y = y0; y <= y1; y++) {
+        const uint8_t *row = fb + (size_t)y * PANEL_W / 2;
+        const uint32_t *shown = s_panel + (size_t)y * PANEL_W;
+        for (int x = 0; x < PANEL_W; x++) {
+            uint8_t b = row[x >> 1];
+            ui_color_t c = (x & 1) ? (b >> 4) : (b & 0x0F);
+            if (!changed[x] && shown[x] != ui_color_rgb(ui_color_resolve(c, s_panel_color))) {
+                changed[x] = 1;
+                lines++;
+            }
+        }
+    }
+    speed_exclude_end();
     /* at the device's speed: the work before it and the bus's time pass first */
-    speed_lcd(PANEL_W, PANEL_H, y0, y1, s_panel_color, true); /* all are used turned */
+    speed_lcd(lines, PANEL_H, s_panel_color);
     speed_sync();
     speed_exclude_begin();
     for (int y = y0; y <= y1; y++) {

@@ -64,7 +64,9 @@ void speed_sync(void);   /* make up the device's time for the work since the las
 void speed_mark(void);   /* start counting again (after a wait) */
 void speed_exclude_begin(void); /* the simulator's own work: not the device's */
 void speed_exclude_end(void);
-void speed_lcd(int width, int height, int y0, int y1, bool color, bool rotated); /* a flush */
+/* A flush that sent `lines` of the panel's own lines, each `line_px` long (the driver
+ * sends only the lines that changed). */
+void speed_lcd(int lines, int line_px, bool color);
 void speed_fs(bool sd, bool write, int bytes); /* a read or write (bytes < 0: an open) */
 
 #endif

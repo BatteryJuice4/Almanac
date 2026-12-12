@@ -72,7 +72,7 @@ of earlier input.
 | `key NAME [down\|up\|press]` | Button event; `press` (default) = down + up. Names: `power app1 app2 app3 app4 up down left right`, and the silkscreen soft buttons `home menu calc find` |
 | `write TEXT...` | Like `type`, but each character is drawn as its handwriting stroke in the writing area and read by the recognizer (capitals add the shift stroke). Greek and Cyrillic letters need the writing area switched to their alphabet |
 | `setting KEY VALUE` | Sets a system setting as Settings would (e.g. `setting lang ru,en`; a whole number is saved as a number: `setting words 7`) and draws the silkscreen again |
-| `speed device [NAME\|FILE]` / `speed full` / `speed show` | Run at a device's speed (`docs/speed.md`): built-in `rev1` `rev0` `picoplus2w` `pc`, or a profile file; `show` logs how much slower it is and the time the work took on the device |
+| `speed device [NAME\|FILE]` / `speed full` / `speed show` | Run at a device's speed (`docs/speed.md`): built-in `rev1` `rev0` `picoplus2w` `rev1-300` `pc`, or a profile file; `show` logs how much slower it is and the time the work took on the device |
 | `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space. At most 60 characters per command |
 | `wait MS` | Advance time (virtual in headless mode) |
 | `realwait MS` | Wait MS of **real** time, the simulated clock moving with it, for real servers' answers (e.g. the app store's server run on this PC) |
