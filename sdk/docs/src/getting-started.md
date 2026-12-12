@@ -1,5 +1,9 @@
 # Getting started
 
+**With [Almanac Studio](studio.md)** you need nothing from this page: the simulated device is
+in its window. Choose File ▸ New Project, press F5, and go to [your first app](tutorial.md).
+The rest of this page is for working with your own editor.
+
 ## Build the simulator
 
 The simulator lives in the Almanac source tree. You need CMake, Ninja, a C compiler,

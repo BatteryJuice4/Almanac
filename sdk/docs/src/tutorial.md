@@ -13,8 +13,12 @@ own copy as you go.
 
 ## 1. Make the package
 
-Make a folder called `tally.pda`. The name before `.pda` is the app's **id**: lower-case
-letters, digits, `-` and `_`. Put a `manifest.json` in it:
+**In Almanac Studio:** File ▸ New Project, with the name Tally. Studio makes the folder and
+its files, so read on from step 2, put the code below in place of what `main.lua` has, and
+press **F5** whenever you want to see it run.
+
+**By hand:** make a folder called `tally.pda`. The name before `.pda` is the app's **id**:
+lower-case letters, digits, `-` and `_`. Put a `manifest.json` in it:
 
 ```json
 {{#include ../../examples/tally.pda/manifest.json}}
@@ -40,8 +44,8 @@ end
 return app
 ```
 
-Copy the folder into `sim-data/sd/PDA/apps/` and run `./build-sim/pda-sim --app tally`.
-You get an empty screen with a title tab. Everything else in this tutorial goes between
+In Studio, press F5. By hand, copy the folder into `sim-data/sd/PDA/apps/` and run
+`./build-sim/pda-sim --app tally`. You get an empty screen with a title tab. Everything else in this tutorial goes between
 `local app = {}` and `return app`.
 
 ## 3. Controls

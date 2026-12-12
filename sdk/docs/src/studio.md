@@ -76,7 +76,7 @@ opens your file at that control's handler, adding it if it isn't there. A handle
 named after its control (`save_tapped` for a button named SAVE) unless you give it
 another name in Events. Handlers you don't write do nothing.
 
-In Lua:
+In Lua (the Inspector's **Use This Form in main.lua** adds the first lines for you):
 
 ```lua
 local form = require("forms.main")
