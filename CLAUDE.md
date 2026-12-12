@@ -784,6 +784,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `{1|}`-`{3|}` marks; `sdk/examples/verses.pda`, `tests/ui/richmarks.txt`) and big files
    in parts (`pda_file_append`, `pda_file_write_at`, `pda_file_rename`; Lua `pda.append`,
    `pda.write_at`, `pda.rename`).
+13. **Other devices (user, 2026-12-11; plan in `docs/porting.md`, a draft with open
+   questions):** easy porting (chip / part / device layers), features that apps get from a
+   built-in part or a module alike, and on the RP2350B more work on core 1 and a higher clock
+   only when needed. Until it is built: no new code that finds a function by a module's
+   product number where a feature would do.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

@@ -3087,3 +3087,15 @@ building it (`docs/store.md`, "Plugins for Almanac Studio"):
   write twice.
 - Updates come only from the store the plugin came from, as for apps. Studio fetches the
   stores' lists only when Manage Plugins is opened, never by itself at start.
+
+## 2026-12-11: other devices, features, and more speed from the RP2350B (direction)
+
+Asked for by the user; the plan and its open questions are in `docs/porting.md`:
+
+- The OS will be open source and easy to move to other chips and devices.
+- A device declares the parts it has, including those that only come as modules today. Apps ask
+  the OS for a feature and use it from a built-in part or a module, whichever is there.
+- The second core takes over more work if its present work doesn't suffer much, and the chip is
+  overclocked only while that is needed.
+- The RP2350's four cores can't run at once: each of its two sockets takes an Arm or a RISC-V
+  core, and the other is held in reset (data sheet 3.9).
