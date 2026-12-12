@@ -5,6 +5,7 @@
 - [Getting started](getting-started.md)
 - [Almanac Studio](studio.md)
    - [Using an AI with Almanac Studio](ai.md)
+   - [Plugins for Almanac Studio](studio-plugins.md)
 - [Your first app: Tally](tutorial.md)
 - [An app's life: events](app-life.md)
 - [Controls](controls.md)
