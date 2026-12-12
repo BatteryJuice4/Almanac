@@ -116,7 +116,7 @@ unless noted, so expect a third less with GCC.
 | ST STM32U5G9, 160 MHz | 655 | 15.5 uA with 3 MB kept | 3 MB on chip; LQFP; about $11 to 22 | sleeps far better, hardly faster |
 | Ambiq Apollo510, 250 MHz | ~1,100 (4.5 a MHz, preliminary sheet) | not found | 3.75 MB; BGA/CSP; no radio | possible; figures from the maker |
 | NXP i.MX RT700, 325 MHz | not found | not found | 7.5 MB; no radio | possible |
-| Alif Ensemble E3, 400 + 160 MHz | ~1,750 (4.37 a MHz) | 4.0 uA with 256 KB kept | up to 13.5 MB + 5.5 MB MRAM; 0.5 mm BGA; no radio; about $15 to 20 | the best fit on paper (below) |
+| Alif Ensemble E3, 400 + 160 MHz | ~1,750 (4.37 a MHz) | 4.0 uA with 256 KB kept | up to 13.5 MB + 5.5 MB MRAM; 0.5 mm BGA; no radio; about $15 to 20 | a possible option (below) |
 | ESP32-P4, 360 MHz | 2,490 both cores | 12 to 25 uA, but most memory is lost | no radio on the chip | waking means starting again |
 
 Changing chips means a new board design, drivers, boot, power and radio code (the radio
@@ -127,6 +127,54 @@ makers' pages.
 Battery, estimated for a 1,000 mAh cell and the 0.3 mA sleep target: 7 mAh a day asleep,
 plus 12 mAh for half an hour of use at 25 mA, is about 50 days; at 300 MHz, if that took
 40 mA the whole half hour, about 37.
+
+### Chips near the RP2350B's price (2026-12-11; the user's question)
+
+The fair comparison is the whole set: today the RP2350B (about $1.10) also needs the RM2
+radio ($4), 16 MB of PSRAM (about $8.50 at SparkFun) and 16 MB of flash. Prices are for one
+or a few, seen on sellers' pages; check them again before choosing.
+
+| | RP2350B set (now) | **Espressif ESP32-S31** (NRV16) | **SiFli SF32LB56W / 567** | SiFli SF32LB525 | ESP32-S3R8 |
+|---|---|---|---|---|---|
+| Price | ~$14 with radio and PSRAM | **$5.32, $4.01 each for 100**, radio and PSRAM inside | not found (Taobao, sales@) | from $2.48 (none in stock); module with 16 MB flash + 8 MB PSRAM $4.59, 1,200 in stock | ~$3.10 |
+| CoreMark | 760, two cores (GCC) | **2,195, two cores** | 984 + a 394 small core | 984 | 1,330, two cores |
+| Memory | 520 KB + PSRAM outside | 512 KB + 8, 16 or 32 MB inside | 960 KB + 16 MB inside | 576 KB + 8 MB inside | 512 KB + 8 MB inside |
+| Radio | RM2: Wi-Fi 4, BT | Wi-Fi 6, BT 5.4, 802.15.4 | BT 5.3, **no Wi-Fi** | BT 5.3, no Wi-Fi | Wi-Fi 4, BLE 5 |
+| Asleep | ~140 uA, 256 KB kept | **50 uA, memory kept** (PSRAM off) | **1.7 uA** standby | 18 uA | 240 uA, + 140 for its PSRAM |
+| Working | 9.4 mA (at 5 V) | 25 mA waiting, 91 mA flat out | **8.5 mA** flat out (3.8 V) | 7.4 mA (192 MHz) | 33 to 66 mA |
+| Pins | 48, 3.3 V | 60, 3.3 V | 44 (QFN) or 120 (BGA), 3.3 V | 45, 3.3 V | 45, 3.3 V |
+| Package | QFN80 | QFN80 | QFN68 or 0.4 mm BGA | QFN68 | QFN56 |
+
+Nothing is chosen. In order:
+
+1. **ESP32-S31: the first choice.** About three times the RP2350 a core, less than half the
+   set's price, 3.3 V pins, and it ends the radio licence question (Espressif's own Wi-Fi
+   and Bluetooth come with the chip). It has what we use PIO for: an IR peripheral (RMT),
+   IrDA in its UARTs, high-speed USB, an SD controller. Against it: in production only since
+   July 2026 (its data sheet is a preliminary v0.6, ESP-IDF 6.1's support a preview, DigiKey
+   had none in stock); it draws more while working; and it is RISC-V, so native apps need a
+   second build (Lua apps don't).
+   Battery, estimated as above with 35 mA while in use: about 45 days instead of 50.
+   Sleeping between taps would improve that; nobody's measurement was found.
+2. **SiFli SF32LB56: the longest battery life.** Made for smartwatches with the same kind of
+   display (the 52 is in the Core Time 2). The same processor family as the RP2350, so
+   native apps would run as they are built now (to check). Against it: 1.6 to 2 times the
+   RP2350 at best (984 is with the maker's compiler, 380 with GCC); no Wi-Fi, so Mail,
+   Weather, the Store and the Browser need a second chip; how much memory the 1.7 uA keeps
+   isn't said; few sellers. Its big brother, the SF32LB58, has two such cores and 3.7 MB.
+3. **Alif Ensemble E3: a possible option** (user, 2026-12-11), for its on-chip memory.
+
+Looked at and left out: ESP32-P4 (faster, 16 or 32 MB inside, but no radio, 75 uA asleep);
+STM32H7B0 (280 MHz, 1.4 MB, 32 uA asleep, no radio, $5.50 to 8); WCH CH32H417 ($3.30 to
+3.80, 400 MHz, 896 KB, no PSRAM inside, no radio, no sleep figure found); Bouffalo BL618
+(Wi-Fi 6 and BT, 35 pins at most, no price or sleep figure found).
+
+Next: an ESP32-S31 development board (one was seen at about $23) would tell us the real
+speed with `bench` and the apps, and the sleep current, before any board is drawn.
+
+Figures: the data sheets ESP32-S31 v0.6, ESP32-S3 v2.2, ESP32-P4, SF32LB52x V2.5.5, SF32LB56x
+V1.9.3 and SF32LB58x V1.8.6; ST's product page. Makers measure with nothing else on the
+board: our own sleep figure will be higher.
 
 ### Alif Ensemble E3 against what we have (its datasheet ADTS0007 v2.12, May 2025)
 
