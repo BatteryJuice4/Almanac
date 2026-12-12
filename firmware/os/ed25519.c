@@ -1,10 +1,14 @@
 /*
  * ed25519.c — checking Ed25519 signatures (see ed25519.h), written from RFC 8032.
  *
- * Field elements mod p = 2^255 - 19 are 16 signed 64-bit limbs of 16 bits each (radix
- * 2^16), so products never overflow: reduction folds the top half down times 38
- * (2^256 = 38 mod p). Points use extended coordinates (X:Y:Z:T), x = X/Z, y = Y/Z,
- * xy = T/Z, with the a = -1 twisted Edwards addition law, which also doubles.
+ * Made for 32-bit processors with a 32 x 32 -> 64 bit multiply: field elements mod
+ * p = 2^255 - 19 are 10 signed limbs of 26 and 25 bits in turn (limb i stands for
+ * 2^ceil(25.5 i)), so a product takes 100 multiplies and needs no carries in between.
+ * Products leave limbs "tight": |even| <= 2^25 + a little, |odd| <= 2^24 + a little. A
+ * product's factors may be sums and differences of up to three tight elements.
+ * Points use extended coordinates (X:Y:Z:T), x = X/Z, y = Y/Z, xy = T/Z, with the a = -1
+ * twisted Edwards addition law. [S]B - [k]A is worked out in one pass of doublings, adding
+ * odd multiples of both points (width-5 signed digits), since nothing here is secret.
  * The curve constants are computed once from their definitions, not typed in.
  */
 #include "os/ed25519.h"
@@ -13,13 +17,15 @@
 
 #include "os/sha512.h"
 
-typedef int64_t fe[16];
+typedef int32_t fe[10];
 
 typedef struct {
     fe x, y, z, t;
 } ge;
 
-static void fe_set(fe o, int64_t v)
+#define BITS(i) (26 - ((i) & 1)) /* of limb i */
+
+static void fe_set(fe o, int32_t v)
 {
     memset(o, 0, sizeof(fe));
     o[0] = v;
@@ -30,90 +36,153 @@ static void fe_copy(fe o, const fe a)
     memcpy(o, a, sizeof(fe));
 }
 
-/* Moves each limb's overflow into the next; the top limb's wraps to the bottom x 38. */
-static void fe_carry(fe o)
-{
-    for (int i = 0; i < 16; i++) {
-        int64_t c = o[i] >> 16; /* arithmetic shift: floor, also for negatives */
-        o[i] -= c * 65536;
-        if (i < 15) {
-            o[i + 1] += c;
-        } else {
-            o[0] += 38 * c;
-        }
-    }
-}
-
 static void fe_add(fe o, const fe a, const fe b)
 {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 10; i++) {
         o[i] = a[i] + b[i];
     }
 }
 
 static void fe_sub(fe o, const fe a, const fe b)
 {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 10; i++) {
         o[i] = a[i] - b[i];
     }
 }
 
-static void fe_mul(fe o, const fe a, const fe b)
+/* Tight limbs from 64-bit sums: each limb's overflow (rounded, so what stays is in the
+ * middle of its range) goes to the next, the top one's back to the bottom times 19. */
+static void fe_carry(fe o, int64_t t[10])
 {
-    int64_t t[31] = {0};
-    for (int i = 0; i < 16; i++) {
-        for (int j = 0; j < 16; j++) {
-            t[i + j] += a[i] * b[j];
+    for (int i = 0; i < 10; i++) {
+        int64_t c = (t[i] + ((int64_t)1 << (BITS(i) - 1))) >> BITS(i);
+        t[i] -= c * ((int64_t)1 << BITS(i));
+        if (i < 9) {
+            t[i + 1] += c;
+        } else {
+            t[0] += 19 * c;
         }
     }
-    for (int i = 0; i < 15; i++) {
-        t[i] += 38 * t[i + 16];
+    int64_t c = (t[0] + (1 << 25)) >> 26;
+    t[0] -= c * (1 << 26);
+    t[1] += c;
+    for (int i = 0; i < 10; i++) {
+        o[i] = (int32_t)t[i];
     }
-    for (int i = 0; i < 16; i++) {
-        o[i] = t[i];
+}
+
+/* Two odd limbs' product stands for twice the limb it lands on; past the top, 19 times. */
+static void fe_mul(fe o, const fe a, const fe b)
+{
+    int32_t b19[10], a2[10];
+    int64_t t[10];
+    for (int i = 0; i < 10; i++) {
+        b19[i] = 19 * b[i];
+        a2[i] = (i & 1) ? 2 * a[i] : a[i];
     }
-    fe_carry(o);
-    fe_carry(o);
+    for (int k = 0; k < 10; k++) {
+        const int32_t *ai = (k & 1) ? a : a2; /* k even: i and k - i are odd together */
+        int64_t s = 0;
+        for (int i = 0; i <= k; i++) {
+            s += (int64_t)ai[i] * b[k - i];
+        }
+        for (int i = k + 1; i < 10; i++) {
+            s += (int64_t)ai[i] * b19[10 + k - i];
+        }
+        t[k] = s;
+    }
+    fe_carry(o, t);
+}
+
+/* a^2, or 2 a^2: each pair of different limbs is multiplied once. */
+static void fe_sqn(fe o, const fe a, int twice)
+{
+    int32_t a19[10];
+    int64_t t[10];
+    for (int i = 0; i < 10; i++) {
+        a19[i] = 19 * a[i];
+    }
+    for (int k = 0; k < 10; k++) {
+        int64_t s = 0;
+        for (int i = 0; 2 * i < k; i++) {
+            s += (int64_t)a[i] * a[k - i];
+        }
+        for (int i = k + 1; 2 * i < 10 + k; i++) {
+            s += (int64_t)a[i] * a19[10 + k - i];
+        }
+        s *= 2;
+        if (!(k & 1)) {
+            /* the squares, and the odd-odd products' extra factor of 2 */
+            for (int i = 1; 2 * i < k; i += 2) {
+                s += 2 * ((int64_t)a[i] * a[k - i]);
+            }
+            for (int i = (k + 1) | 1; 2 * i < 10 + k; i += 2) {
+                s += 2 * ((int64_t)a[i] * a19[10 + k - i]);
+            }
+            int h = k / 2, g = 5 + h;
+            s += ((int64_t)a[h] * a[h]) << (h & 1);
+            s += ((int64_t)a[g] * a19[g]) * (1 + (g & 1));
+        }
+        t[k] = twice ? 2 * s : s;
+    }
+    fe_carry(o, t);
 }
 
 static void fe_sq(fe o, const fe a)
 {
-    fe_mul(o, a, a);
+    fe_sqn(o, a, 0);
 }
 
 /* The canonical 32 bytes (fully reduced). */
 static void fe_pack(uint8_t out[32], const fe a)
 {
-    fe t, m;
-    fe_copy(t, a);
-    fe_carry(t);
-    fe_carry(t);
-    fe_carry(t);
-    for (int pass = 0; pass < 2; pass++) { /* subtract p while the result stays >= 0 */
-        m[0] = t[0] - 0xffed;
-        for (int i = 1; i < 15; i++) {
-            m[i] = t[i] - 0xffff - ((m[i - 1] >> 16) & 1);
-            m[i - 1] &= 0xffff;
-        }
-        m[15] = t[15] - 0x7fff - ((m[14] >> 16) & 1);
-        m[14] &= 0xffff;
-        bool borrow = (m[15] >> 16) & 1;
-        if (!borrow) {
-            fe_copy(t, m);
+    int64_t t[10];
+    fe h;
+    for (int i = 0; i < 10; i++) {
+        t[i] = a[i];
+    }
+    fe_carry(h, t);
+    /* q = floor(h / p): h + 19 q, with the bits from 2^255 up dropped, is h mod p. */
+    int32_t q = (19 * h[9] + (1 << 24)) >> 25;
+    for (int i = 0; i < 10; i++) {
+        q = (h[i] + q) >> BITS(i);
+    }
+    h[0] += 19 * q;
+    for (int i = 0; i < 10; i++) {
+        int32_t c = h[i] >> BITS(i);
+        h[i] -= c * (1 << BITS(i));
+        if (i < 9) {
+            h[i + 1] += c;
         }
     }
-    for (int i = 0; i < 16; i++) {
-        out[2 * i] = (uint8_t)(t[i] & 0xff);
-        out[2 * i + 1] = (uint8_t)((t[i] >> 8) & 0xff);
+    uint64_t acc = 0;
+    int bits = 0, n = 0;
+    for (int i = 0; i < 10; i++) {
+        acc |= (uint64_t)(uint32_t)h[i] << bits;
+        bits += BITS(i);
+        while (bits >= 8 || (i == 9 && bits > 0)) {
+            out[n++] = (uint8_t)acc;
+            acc >>= 8;
+            bits -= 8;
+        }
     }
 }
 
 static void fe_unpack(fe o, const uint8_t in[32])
 {
-    for (int i = 0; i < 16; i++) {
-        o[i] = in[2 * i] | ((int64_t)in[2 * i + 1] << 8);
+    uint64_t acc = 0;
+    int bits = 0, n = 0;
+    int64_t t[10];
+    for (int i = 0; i < 10; i++) {
+        while (bits < BITS(i)) {
+            acc |= (uint64_t)in[n++] << bits;
+            bits += 8;
+        }
+        t[i] = (int64_t)(acc & ((1u << BITS(i)) - 1)); /* limb 9 leaves the top bit out */
+        acc >>= BITS(i);
+        bits -= BITS(i);
     }
-    o[15] &= 0x7fff;
+    fe_carry(o, t);
 }
 
 static bool fe_equal(const fe a, const fe b)
@@ -139,38 +208,63 @@ static int fe_parity(const fe a)
     return x[0] & 1;
 }
 
-/* a ^ e, e as 32 little-endian bytes (public exponents only). */
-static void fe_pow(fe o, const fe a, const uint8_t e[32])
+/* a^(2^n) */
+static void fe_sqs(fe o, const fe a, int n)
 {
-    fe r, base;
-    fe_set(r, 1);
-    fe_copy(base, a);
-    for (int bit = 255; bit >= 0; bit--) {
-        fe_sq(r, r);
-        if ((e[bit >> 3] >> (bit & 7)) & 1) {
-            fe_mul(r, r, base);
-        }
+    fe_copy(o, a);
+    while (n-- > 0) {
+        fe_sq(o, o);
     }
-    fe_copy(o, r);
 }
 
-/* Exponents: p - 2 (inverse), (p - 5) / 8 (square roots), (p - 1) / 4 (sqrt(-1)). */
-static void exponent(uint8_t e[32], uint8_t low, uint8_t high)
+/* o = a^(2^250 - 1), and a11 = a^11: what the powers below have in common. x_n stands for
+ * a^(2^n - 1), and x_(m+n) = x_m^(2^n) x_n. */
+static void fe_pow250(fe o, fe a11, const fe a)
 {
-    memset(e, 0xff, 32);
-    e[0] = low;
-    e[31] = high;
+    fe a2, a9, x5, x10, x20, x50, x100, t;
+    fe_sq(a2, a);
+    fe_sqs(t, a2, 2);
+    fe_mul(a9, t, a);
+    fe_mul(a11, a9, a2);
+    fe_sq(t, a11); /* a^22 */
+    fe_mul(x5, t, a9);
+    fe_sqs(t, x5, 5);
+    fe_mul(x10, t, x5);
+    fe_sqs(t, x10, 10);
+    fe_mul(x20, t, x10);
+    fe_sqs(t, x20, 20);
+    fe_mul(t, t, x20); /* x40 */
+    fe_sqs(t, t, 10);
+    fe_mul(x50, t, x10);
+    fe_sqs(t, x50, 50);
+    fe_mul(x100, t, x50);
+    fe_sqs(t, x100, 100);
+    fe_mul(t, t, x100); /* x200 */
+    fe_sqs(t, t, 50);
+    fe_mul(o, t, x50);
 }
 
+/* a^(p - 2) = a^(2^255 - 21) = 1/a */
 static void fe_inv(fe o, const fe a)
 {
-    uint8_t e[32];
-    exponent(e, 0xeb, 0x7f); /* 2^255 - 21 */
-    fe_pow(o, a, e);
+    fe t, a11;
+    fe_pow250(t, a11, a);
+    fe_sqs(t, t, 5);
+    fe_mul(o, t, a11);
+}
+
+/* a^((p - 5) / 8) = a^(2^252 - 3), for square roots */
+static void fe_pow_root(fe o, const fe a)
+{
+    fe t, a11;
+    fe_pow250(t, a11, a);
+    fe_sqs(t, t, 2);
+    fe_mul(o, t, a);
 }
 
 static fe D, D2, SQRTM1;
-static ge B;
+#define ODD_N 8 /* P, 3P, 5P .. 15P */
+static ge s_b[ODD_N]; /* the base point's */
 static bool s_ready;
 
 /* RFC 8032 5.1.3: a point from 32 bytes; false if they are not one (or not canonical). */
@@ -195,9 +289,7 @@ static bool ge_decode(ge *p, const uint8_t s[32])
     fe_sq(t, v3);
     fe_mul(t, t, v);
     fe_mul(t, t, u); /* u v^7 */
-    uint8_t e[32];
-    exponent(e, 0xfd, 0x0f); /* (p - 5) / 8 = 2^252 - 3 */
-    fe_pow(t, t, e);
+    fe_pow_root(t, t);
     fe_mul(x, t, v3);
     fe_mul(x, x, u); /* x = u v^3 (u v^7)^((p-5)/8) */
     fe_sq(t, x);
@@ -260,21 +352,83 @@ static void ge_add(ge *r, const ge *p, const ge *q)
     fe_mul(r->z, f, g);
 }
 
-/* r = [k]p, k 32 little-endian bytes (public). */
-static void ge_mul(ge *r, const ge *p, const uint8_t k[32])
+/* r = 2p (dbl-2008-hwcd); r may be p. T is left out when only doubling follows. */
+static void ge_double(ge *r, const ge *p, bool want_t)
 {
-    ge acc;
-    fe_set(acc.x, 0);
-    fe_set(acc.y, 1);
-    fe_set(acc.z, 1);
-    fe_set(acc.t, 0);
-    for (int bit = 255; bit >= 0; bit--) {
-        ge_add(&acc, &acc, &acc);
-        if ((k[bit >> 3] >> (bit & 7)) & 1) {
-            ge_add(&acc, &acc, p);
-        }
+    fe a, b, c, e, f, g, h;
+    fe_sq(a, p->x);
+    fe_sq(b, p->y);
+    fe_sqn(c, p->z, 1);
+    fe_add(e, p->x, p->y);
+    fe_sq(e, e);
+    fe_add(h, a, b); /* -H */
+    fe_sub(e, e, h); /* 2XY */
+    fe_sub(g, b, a);
+    /* F = G - C has four tight parts: one too many for a product (the top of this file). */
+    int64_t t[10];
+    for (int i = 0; i < 10; i++) {
+        t[i] = (int64_t)c[i] - g[i]; /* -F */
     }
-    *r = acc;
+    fe_carry(f, t);
+    /* With F and H negated, all of X, Y, Z and T come out negated: the same point. */
+    fe_mul(r->x, e, f);
+    fe_mul(r->y, g, h);
+    fe_mul(r->z, f, g);
+    if (want_t) {
+        fe_mul(r->t, e, h);
+    }
+}
+
+static void ge_neg(ge *p)
+{
+    fe zero;
+    fe_set(zero, 0);
+    fe_sub(p->x, zero, p->x);
+    fe_sub(p->t, zero, p->t);
+}
+
+static void odd_multiples(ge o[ODD_N], const ge *p)
+{
+    ge two;
+    ge_double(&two, p, true);
+    o[0] = *p;
+    for (int i = 1; i < ODD_N; i++) {
+        ge_add(&o[i], &o[i - 1], &two);
+    }
+}
+
+/* k (32 little-endian bytes, below 2^253) as digits, one a bit, 0 or odd and within
+ * -15 .. 15, with at least four zeros after each that is not 0. Returns how many. */
+static int signed_digits(int8_t d[256], const uint8_t k[32])
+{
+    int n = 0, carry = 0;
+    memset(d, 0, 256);
+    for (int i = 0; i < 256;) {
+        int bit = (k[i >> 3] >> (i & 7)) & 1;
+        if (bit == carry) { /* 0, or 1 + 1: the digit is 0 and the carry goes on */
+            i++;
+            continue;
+        }
+        int v = 0;
+        for (int j = 0; j < 5 && i + j < 256; j++) {
+            v |= ((k[(i + j) >> 3] >> ((i + j) & 7)) & 1) << j;
+        }
+        v += carry;
+        carry = v >> 4; /* 16 or more: as -16 .. -1 and one more above */
+        d[i] = (int8_t)(v - (carry << 5));
+        n = i + 1;
+        i += 5;
+    }
+    return n;
+}
+
+static void add_digit(ge *acc, const ge odd[ODD_N], int d)
+{
+    ge p = odd[(d < 0 ? -d : d) / 2];
+    if (d < 0) {
+        ge_neg(&p);
+    }
+    ge_add(acc, acc, &p);
 }
 
 static void setup(void)
@@ -282,19 +436,22 @@ static void setup(void)
     if (s_ready) {
         return;
     }
-    fe n, m, zero;
-    fe_set(zero, 0);
-    fe_set(n, 121665);
-    fe_sub(n, zero, n);
+    fe n, m, two;
+    fe_set(n, -121665);
     fe_set(m, 121666);
     fe_inv(m, m);
     fe_mul(D, n, m); /* d = -121665 / 121666 */
-    fe_add(D2, D, D);
-    fe two;
+    int64_t d2[10];
+    for (int i = 0; i < 10; i++) {
+        d2[i] = 2 * (int64_t)D[i];
+    }
+    fe_carry(D2, d2);
+    /* 2 is not a square mod p, so 2^((p - 1) / 4) is a square root of -1; (p - 1) / 4 =
+     * 2 (p - 5) / 8 + 1. */
     fe_set(two, 2);
-    uint8_t e[32];
-    exponent(e, 0xfb, 0x1f); /* (p - 1) / 4 = 2^253 - 5 */
-    fe_pow(SQRTM1, two, e); /* 2 is not a square mod p, so this is a square root of -1 */
+    fe_pow_root(SQRTM1, two);
+    fe_sq(SQRTM1, SQRTM1);
+    fe_mul(SQRTM1, SQRTM1, two);
     fe four, five, y;
     fe_set(four, 4);
     fe_set(five, 5);
@@ -302,7 +459,9 @@ static void setup(void)
     fe_mul(y, four, five); /* the base point: y = 4/5, x even */
     uint8_t enc[32];
     fe_pack(enc, y);
-    ge_decode(&B, enc);
+    ge b;
+    ge_decode(&b, enc);
+    odd_multiples(s_b, &b);
     s_ready = true;
 }
 
@@ -351,23 +510,33 @@ bool ed25519_verify_digest(const uint8_t sig[64], const uint8_t pub[32], const u
     if (!below(sig + 32, L)) {
         return false; /* S must be below L (RFC 8032 5.1.7, step 1) */
     }
-    ge a, r;
-    if (!ge_decode(&a, pub) || !ge_decode(&r, sig)) {
+    ge a, acc, odd[ODD_N];
+    if (!ge_decode(&a, pub)) {
         return false;
     }
     uint8_t k[32];
     reduce(k, digest);
-    /* [S]B - [k]A must equal R */
-    ge sb, ka;
-    ge_mul(&sb, &B, sig + 32);
-    fe zero;
-    fe_set(zero, 0);
-    fe_sub(a.x, zero, a.x);
-    fe_sub(a.t, zero, a.t);
-    ge_mul(&ka, &a, k);
-    ge_add(&sb, &sb, &ka);
+    /* [S]B - [k]A must equal R. Its one encoding is compared, so an R that is not a point,
+     * or not in its one right form, never matches. */
+    ge_neg(&a);
+    odd_multiples(odd, &a);
+    int8_t ds[256], dk[256];
+    int ns = signed_digits(ds, sig + 32), nk = signed_digits(dk, k);
+    fe_set(acc.x, 0);
+    fe_set(acc.y, 1);
+    fe_set(acc.z, 1);
+    fe_set(acc.t, 0);
+    for (int i = (ns > nk ? ns : nk) - 1; i >= 0; i--) {
+        ge_double(&acc, &acc, ds[i] || dk[i]);
+        if (ds[i]) {
+            add_digit(&acc, s_b, ds[i]);
+        }
+        if (dk[i]) {
+            add_digit(&acc, odd, dk[i]);
+        }
+    }
     uint8_t check[32];
-    ge_encode(check, &sb);
+    ge_encode(check, &acc);
     return memcmp(check, sig, 32) == 0;
 }
 

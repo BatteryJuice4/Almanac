@@ -17,41 +17,55 @@ static uint32_t ror(uint32_t x, int n)
     return (x >> n) | (x << (32 - n));
 }
 
-static void block(sha256_t *s, const uint8_t *p)
+static uint32_t be32(const uint8_t *p)
 {
-    uint32_t w[64];
-    for (int i = 0; i < 16; i++) {
-        w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 |
-               (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
+/* One round with the eight words in their places: the next round calls it with the names
+ * turned by one instead of moving the words, and only 16 words of the schedule are kept. */
+#define ROUND(a, b, c, d, e, f, g, h, i)                                                       \
+    do {                                                                                       \
+        uint32_t x = w[(i) & 15];                                                              \
+        if ((i) >= 16) {                                                                       \
+            uint32_t w15 = w[((i) + 1) & 15], w2 = w[((i) + 14) & 15];                         \
+            x += (ror(w15, 7) ^ ror(w15, 18) ^ (w15 >> 3)) + w[((i) + 9) & 15] +               \
+                 (ror(w2, 17) ^ ror(w2, 19) ^ (w2 >> 10));                                     \
+            w[(i) & 15] = x;                                                                   \
+        }                                                                                      \
+        x += h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + (g ^ (e & (f ^ g))) + K[i];           \
+        d += x;                                                                                \
+        h = x + (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) | (c & (a | b)));             \
+    } while (0)
+
+static void blocks(sha256_t *s, const uint8_t *p, size_t n)
+{
+    uint32_t w[16];
+    for (; n; n--, p += 64) {
+        for (int i = 0; i < 16; i++) {
+            w[i] = be32(p + 4 * i);
+        }
+        uint32_t a = s->h[0], b = s->h[1], c = s->h[2], d = s->h[3];
+        uint32_t e = s->h[4], f = s->h[5], g = s->h[6], h = s->h[7];
+        for (int i = 0; i < 64; i += 8) {
+            ROUND(a, b, c, d, e, f, g, h, i);
+            ROUND(h, a, b, c, d, e, f, g, i + 1);
+            ROUND(g, h, a, b, c, d, e, f, i + 2);
+            ROUND(f, g, h, a, b, c, d, e, i + 3);
+            ROUND(e, f, g, h, a, b, c, d, i + 4);
+            ROUND(d, e, f, g, h, a, b, c, i + 5);
+            ROUND(c, d, e, f, g, h, a, b, i + 6);
+            ROUND(b, c, d, e, f, g, h, a, i + 7);
+        }
+        s->h[0] += a;
+        s->h[1] += b;
+        s->h[2] += c;
+        s->h[3] += d;
+        s->h[4] += e;
+        s->h[5] += f;
+        s->h[6] += g;
+        s->h[7] += h;
     }
-    for (int i = 16; i < 64; i++) {
-        uint32_t s0 = ror(w[i - 15], 7) ^ ror(w[i - 15], 18) ^ (w[i - 15] >> 3);
-        uint32_t s1 = ror(w[i - 2], 17) ^ ror(w[i - 2], 19) ^ (w[i - 2] >> 10);
-        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-    }
-    uint32_t a = s->h[0], b = s->h[1], c = s->h[2], d = s->h[3];
-    uint32_t e = s->h[4], f = s->h[5], g = s->h[6], h = s->h[7];
-    for (int i = 0; i < 64; i++) {
-        uint32_t t1 =
-            h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
-        uint32_t t2 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
-        h = g;
-        g = f;
-        f = e;
-        e = d + t1;
-        d = c;
-        c = b;
-        b = a;
-        a = t1 + t2;
-    }
-    s->h[0] += a;
-    s->h[1] += b;
-    s->h[2] += c;
-    s->h[3] += d;
-    s->h[4] += e;
-    s->h[5] += f;
-    s->h[6] += g;
-    s->h[7] += h;
 }
 
 void sha256_init(sha256_t *s)
@@ -67,24 +81,41 @@ void sha256_update(sha256_t *s, const void *data, size_t len)
 {
     const uint8_t *p = data;
     s->len += len;
-    while (len--) {
-        s->buf[s->n++] = *p++;
-        if (s->n == 64) {
-            block(s, s->buf);
-            s->n = 0;
+    if (s->n) {
+        size_t take = 64 - (size_t)s->n;
+        if (take > len) {
+            take = len;
         }
+        memcpy(s->buf + s->n, p, take);
+        s->n += (int)take;
+        p += take;
+        len -= take;
+        if (s->n < 64) {
+            return;
+        }
+        blocks(s, s->buf, 1);
+        s->n = 0;
+    }
+    blocks(s, p, len / 64); /* whole blocks straight from the data */
+    p += len / 64 * 64;
+    len %= 64;
+    if (len) {
+        memcpy(s->buf, p, len);
+        s->n = (int)len;
     }
 }
 
 void sha256_final(sha256_t *s, uint8_t out[32])
 {
     uint64_t bits = s->len * 8;
-    uint8_t pad = 0x80;
-    sha256_update(s, &pad, 1);
-    pad = 0;
-    while (s->n != 56) {
-        sha256_update(s, &pad, 1);
+    s->buf[s->n++] = 0x80;
+    if (s->n > 56) {
+        memset(s->buf + s->n, 0, (size_t)(64 - s->n));
+        blocks(s, s->buf, 1);
+        s->n = 0;
     }
+    memset(s->buf + s->n, 0, (size_t)(56 - s->n));
+    s->n = 56;
     uint8_t lb[8];
     for (int i = 0; i < 8; i++) {
         lb[i] = (uint8_t)(bits >> (56 - 8 * i));
