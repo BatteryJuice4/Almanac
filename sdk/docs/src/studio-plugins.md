@@ -165,8 +165,23 @@ p:show{
 ```
 
 A widget's `kind` is `label`, `button`, `field`, `password` (a field that hides what is typed), `text` (several lines, read only without
-`on`), `check`, `list` or `choice` (these two have `items` and `chosen`). `p:get(id)` and
+`on`), `check`, `list`, `choice` (these two have `items` and `chosen`), `tree` or `picture`. `p:get(id)` and
 `p:set(id, value)` read and change one: a text, true or false, or the chosen row from 1. `p:open()` brings the panel to the front.
+
+A `tree` is a list whose items can hold more. Each is a text, or a table with `text`, `items` and
+`open` (whether what is in it shows). `chosen` and `on(i, text)` count every item in the order you
+wrote them, those inside included:
+
+```lua
+{kind = "tree", id = "parts", on = function(i, text) end, items = {
+   {text = "Screens", open = true, items = {"Main", "Options"}},
+   "Icon"}}
+```
+
+A `picture` shows a `file` of the plugin's own, a `project_file` (with the permission
+`project.read`), or `data`, a picture's bytes: PNG, JPEG, BMP or PBM, up to 8 MB and 4096 pixels a
+side. `scale` (1 to 16) makes each pixel bigger and keeps it sharp. `on(x, y)` gets the pixel that
+was clicked, counted from 0. `p:set(id, {file = "other.png"})` shows another.
 
 ### Questions, files and the web
 
@@ -258,7 +273,7 @@ fails when a check fails or when the plugin has an error.
 | `test.problems(source)` | what the plugin put in Problems |
 | `test.editor(file, selection)` | puts a file in front. Returns the file in front and the text inserted last |
 | `test.shown(panel, widget)` | what a widget shows |
-| `test.use(panel, widget, value)` | uses one: taps a button (by its id, or its text if it has none), types, ticks or chooses |
+| `test.use(panel, widget, value)` | uses one: taps a button (by its id, or its text if it has none), types, ticks or chooses; a picture is clicked at `{x, y}` |
 | `test.question()`, `test.answer(i)` | the question the plugin asks; answers it with button `i` (0 closes it) |
 | `test.choose_file(name, contents)` | picks a file; without a name, none |
 | `test.web(url, status, body)` | what that address answers |

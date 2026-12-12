@@ -41,7 +41,9 @@ comes as it is written, and each tool the AI uses is listed, with any picture it
 - **Ask AI...** is in the menu (right-click) of an entry in Problems, of a failed check in
   Tests and of a form in the designer. It writes the question for you to send or change.
 - **New Chat** starts over. Opening another project does too, so one project's files never
-  get into a conversation about another. Conversations aren't kept when Studio closes.
+  get into a conversation about another. A conversation is gone when Studio
+  closes, unless you tick **Chats ▸ Keep This Project's Chats**. Kept chats stay on this computer, in
+  Studio's own folder and not in the project; **Chats** opens or deletes them.
 - After 30 answers in a row that only used tools, it stops until you press **Go On**.
 
 A long chat sends everything said so far again with each question, so a new one for a new
