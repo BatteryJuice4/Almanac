@@ -3055,3 +3055,17 @@ Asked of the user over two rounds (plan: `docs/store.md`):
   [{kind, name, id, x, y, w, h, follow_x, follow_y, tabs, tab, pane, split, side,
   handler, props}], "preview"}`; a newer version number is refused.
 
+## 2026-12-11: A faster chip for the final device; Rev 0 stays the test board
+
+- The user found the RP2350 at the simulator's device speed too slow. Most of it was the
+  simulator (fixed the same day, `docs/speed.md`), but a faster chip for the final board is
+  now open. **Which one is not decided.** Compared in `docs/speed.md`; the best on paper is
+  the Alif Ensemble E3.
+- **Whatever is chosen, Rev 0 (the Pico Plus 2 W carrier) is kept for testing** (user):
+  display, touch, buttons, radio, modules and the apps are checked on it, even though it is
+  too slow for the final device. So the OS must keep building for the RP2350, and the chip's
+  own code stays in `firmware/board/`.
+- **The final board is ordered with all or most parts already soldered** (user), so BGA and
+  other packages that can't be soldered by hand are no reason against a chip.
+- Before choosing: run `bench` and the apps on Rev 0, then on the candidate's development
+  board.

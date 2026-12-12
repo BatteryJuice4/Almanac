@@ -1357,6 +1357,11 @@ Record the outcome in `docs/decisions.md` when resolved.
 3. **NFC antenna and Qi coil** (Phase 12): placement decided 2026-11-26 (below); still
    open: the Qi receiver part, the induced-voltage check and NFC protection near the
    coil, and the NFC/Qi pins in `pins.h`.
+4. **The final board's chip** (reopened by the user 2026-12-11: the RP2350 may be too slow).
+   Candidates in `docs/speed.md`, the Alif Ensemble E3 first. Fixed already (user): **Rev 0
+   with the Pico Plus 2 W stays the test board** whatever is chosen, and the **final board is
+   ordered with all or most parts soldered on**, so BGA parts are fine. Until it is chosen,
+   Rev 1 below means the RP2350B plan. `docs/decisions.md` 2026-12-11.
 
 Resolved:
 - IR (user, 2026-11-26): **add IrDA beaming** (TFDU4101, GP32/33/34, our own protocol
@@ -1383,7 +1388,7 @@ Resolved:
   2026-11-24: the 2.7" JDI LPM027M128C's text was too small; its size "looks practically
   perfect" in the simulator). Color stays in the software for future color panels.
   E-paper was ruled out. Details in `docs/decisions.md` and `docs/display.md`.
-- Rev 1 MCU is **RP2350B** (direct-GPIO buttons). Rev 0 keeps the TCA8418 because its
+- Rev 1 MCU was decided as **RP2350B** (direct-GPIO buttons); **reopened 2026-12-11** (item 4 of the open list above). Rev 0 keeps the TCA8418 because its
   module (Pico Plus 2 W since 2026-11-24) breaks out few free GPIOs; check its pinout
   before the schematic.
 - Every board has **PSRAM**; the plain Pico 2 W is no longer supported (2026-11-24).

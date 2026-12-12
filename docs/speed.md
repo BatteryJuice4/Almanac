@@ -116,7 +116,7 @@ unless noted, so expect a third less with GCC.
 | ST STM32U5G9, 160 MHz | 655 | 15.5 uA with 3 MB kept | 3 MB on chip; LQFP; about $11 to 22 | sleeps far better, hardly faster |
 | Ambiq Apollo510, 250 MHz | ~1,100 (4.5 a MHz, preliminary sheet) | not found | 3.75 MB; BGA/CSP; no radio | possible; figures from the maker |
 | NXP i.MX RT700, 325 MHz | not found | not found | 7.5 MB; no radio | possible |
-| Alif Ensemble E3, 400 + 160 MHz | ~1,750 (4.37 a MHz) | 1.7 uA, +4.5 uA for 512 KB | up to 13.5 MB; 0.5 mm BGA; no radio; price not found | the best fit on paper if the RP2350 disappoints |
+| Alif Ensemble E3, 400 + 160 MHz | ~1,750 (4.37 a MHz) | 4.0 uA with 256 KB kept | up to 13.5 MB + 5.5 MB MRAM; 0.5 mm BGA; no radio; about $15 to 20 | the best fit on paper (below) |
 | ESP32-P4, 360 MHz | 2,490 both cores | 12 to 25 uA, but most memory is lost | no radio on the chip | waking means starting again |
 
 Changing chips means a new board design, drivers, boot, power and radio code (the radio
@@ -127,3 +127,27 @@ makers' pages.
 Battery, estimated for a 1,000 mAh cell and the 0.3 mA sleep target: 7 mAh a day asleep,
 plus 12 mAh for half an hour of use at 25 mA, is about 50 days; at 300 MHz, if that took
 40 mA the whole half hour, about 37.
+
+### Alif Ensemble E3 against what we have (its datasheet ADTS0007 v2.12, May 2025)
+
+| | RP2350B, Rev 1 | Alif E3, AE302F80F55D5LE (BGA) or ...AE (CSP) |
+|---|---|---|
+| Memory on the chip | 520 KB | 13.5 MB, in banks: 4 + 2.5 MB together, 2 + 2 MB and smaller ones, 1.25 + 0.5 MB for the two cores |
+| PSRAM | 8 or 16 MB outside | none inside; HyperRAM/PSRAM on one of two octal buses (up to 200 MB/s) |
+| Flash | 16 MB outside | 5.5 MB MRAM inside (no erasing, written like memory); more on the other octal bus, code runs from it |
+| Working | 9.4 mA at 5 V, CoreMark on one core at 150 MHz (Pico 2 board) | 23 mA at 3.3 V, CoreMark on the fast core at 400 MHz: about 1.6 times the power for over 4 times the work |
+| Asleep, 256 KB kept | ~140 uA | 4.0 uA; wakes in 1.1 ms; 12 ms to fall asleep |
+
+- Our firmware is 2.9 MB, so it fits the 5.5 MB MRAM with room for the OS's files. The
+  8 MB memory profile (5.7 MB of areas) fits on the chip. The 16 MB profile (12.9 MB) comes
+  close to all of it, in banks that don't join up: for that, or to grow, add an outside RAM.
+- Asleep, only 256 or 512 KB are kept; the large memory is lost. That matches today's plan
+  (256 KB kept, PSRAM rebuilt on waking).
+- **120 of its pins are 1.8 V** and only 8 can be 3.3 V. The display, touch, keypad, radio,
+  card and module connector are 3.3 V, so they need level shifters or 1.8 V parts.
+- No radio. The RM2 could be wired to it, but our Bluetooth library's licence covers it only
+  with Raspberry Pi's chips (`docs/licensing.md`): another library or another licence.
+- The fast core sees its outside and bulk memory through a 32 KB cache each for code and data.
+- 0.5 mm BGA: fine for an assembly house, but it may need a finer (dearer) board than JLCPCB's
+  standard 4-layer one, and the chip isn't known to be in its parts stock.
+- Two of the six E3 parts have only 1.5 MB of MRAM: too small for our firmware.
