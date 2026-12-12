@@ -3109,6 +3109,13 @@ Asked for by the user; the plan and its open questions are in `docs/porting.md`:
 - Added only: `pda_feature`, `PDA_FEAT_*`, `PDA_HERE_*`, `PDA_EVT_FEATURE`, the manifest's `"uses"`;
   Lua `pda.feature` and the `feature(name, where)` callback. Settings ▸ Options ▸ Parts.
 - A module that brings what the app on the screen uses no longer opens its own app over it.
-- **The licence is still to be chosen** (the user wants copyleft, not MIT, except for the chip
-  drivers). Plain GPL conflicts with BTstack *and* cyw43-driver, so it needs an added
-  permission for those two.
+
+## 2026-12-12: licences
+
+- The user wants forks to stay open, so not MIT except for the chip drivers: **GPL-3.0-or-later**
+  for the OS, Desktop, Studio, the Rust SDK and the Apps, **AGPL-3.0-or-later** for the Store (a
+  changed store run as a service must offer its source too).
+- `EXCEPTIONS.md` adds two permissions under the GPL's section 7: linking with BTstack and
+  cyw43-driver (plain GPL conflicts with both), and any licence for apps and plugins made with
+  the SDK, which also covers the SDK's templates and examples they start from.
+- Rust SDK, Apps and Store copies published earlier stay MIT for who has them.

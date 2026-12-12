@@ -1,5 +1,7 @@
 # Third-party code
 
+Our own code is GPL-3.0-or-later with the permissions in `EXCEPTIONS.md`; this lists everybody else's.
+
 | Component | Version | License | Used by | How |
 |---|---|---|---|---|
 | Raspberry Pi Pico SDK | 2.3.1 | BSD-3-Clause | firmware | submodule `third_party/pico-sdk` |

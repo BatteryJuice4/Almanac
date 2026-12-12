@@ -136,3 +136,10 @@ app tally
 
 A package is just a folder: zip it and share it however you like. The desktop app,
 Almanac Desktop, can install packages onto a card too.
+
+## Which licence?
+
+Yours to choose. Almanac itself is under the GNU GPL, but an added permission
+(`EXCEPTIONS.md` in its repository) lets apps made with this SDK have any licence, also closed or
+paid, even when they started from a template or an example. A changed version of one of
+Almanac's own apps stays under the GPL.

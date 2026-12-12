@@ -1450,8 +1450,14 @@ Resolved:
 - Anything that could stop the device being **sold commercially** (licenses, GPL code,
   patents such as exFAT, radio/Bluetooth certification, USB IDs, trademarks) is tracked
   in `docs/licensing.md`. Check it, and update it, whenever a library, radio, file format,
-  logo, network service or product name is added. Never link GPL code into the firmware
-  (it conflicts with BTstack's terms).
+  logo, network service or product name is added. Never link **other people's**
+  GPL code into the firmware (it conflicts with BTstack's and cyw43-driver's terms, and only
+  their authors could permit it).
+- **Our licence (user, 2026-12-12):** GPL-3.0-or-later with the additional permissions in
+  `EXCEPTIONS.md` (the radio libraries; apps and plugins made with the SDK may have any licence)
+  for the OS, Desktop, Studio, the Rust SDK and the Apps; AGPL-3.0-or-later for the Store; MIT only
+  for the chip drivers. `EXCEPTIONS.md` is the same file in all five repositories: change it in
+  all, and only when the user agrees.
 
 ---
 
