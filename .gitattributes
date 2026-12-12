@@ -1,0 +1,3 @@
+# Files are the same on every system: Windows must not change line endings (signed test
+# sources, reference files and scripts would no longer match).
+* -text
