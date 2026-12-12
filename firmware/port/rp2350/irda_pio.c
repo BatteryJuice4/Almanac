@@ -3,6 +3,11 @@
  * PIN_IRDA_TX/RX/SD, encoded and decoded by two PIO state machines (irda.pio). The beam
  * buffer itself is in PSRAM (hal_irda_buffer, port/common/areas.c).
  *
+ * pins.h:
+ *   PIN_IRDA_TX       out                   TXD, high = LED on
+ *   PIN_IRDA_RX       in                    RXD
+ *   PIN_IRDA_SD       out                   SD, high = off (the board pulls it up)
+ *
  * From the TFDU4101 datasheet (Rev. 2.5, 2024-04):
  *   - SD high = shut down (< 1 µA). The board pulls SD up (100 kΩ) so the transceiver is off
  *     while the pin floats at boot; this file drives it high when off, low when on. The

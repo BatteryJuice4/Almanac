@@ -1,9 +1,15 @@
 /*
  * modules_conn.c — the expansion connector (hal.h, docs/expansion.md). Any chip.
  *
- * pins.h: PIN_EXP_DET, PIN_EXP_INT (both pulled up here, active low; INT wakes the device),
- * PIN_EXP_CS, PIN_EXP_UART_TX/RX/INST, I2C_ADDR_ID_EEPROM and EXP_POWER(on), what switches
- * EXP_3V3 (false: it could not).
+ * pins.h:
+ *   PIN_EXP_DET         in                  grounded by a module (pulled up here)
+ *   PIN_EXP_INT         wake                the module's interrupt, active low (pulled up here)
+ *   PIN_EXP_CS          out                 the module's SPI chip select, active low
+ *   PIN_EXP_UART_INST   uart  =0            which of the chip's UARTs
+ *   PIN_EXP_UART_TX     uart.tx
+ *   PIN_EXP_UART_RX     uart.rx
+ *   I2C_ADDR_ID_EEPROM  i2c   =0x50         the module's ID memory
+ *   EXP_POWER(on)       value               switches EXP_3V3; false: it could not
  *
  * The ID EEPROM and the module's I2C chips are on the device's own bus. With EXP_3V3 off
  * the UART and CS pins float with no pulls, so nothing feeds a module through them
@@ -118,6 +124,11 @@ int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
         return -1;
     }
     return port_i2c(addr, tx, (size_t)ntx, rx, (size_t)nrx) == 0 ? 0 : -1;
+}
+
+bool hal_exp_i2c_own(uint8_t addr)
+{
+    return drv_i2c_own(addr);
 }
 
 bool hal_exp_uart_open(uint32_t baud)

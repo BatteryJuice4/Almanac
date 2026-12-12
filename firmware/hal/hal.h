@@ -510,6 +510,8 @@ int hal_exp_uart_read(uint8_t *buf, int cap);
  * xfer of our chip drivers). Only while powered; os/exp.c refuses the PDA's own addresses.
  * Returns 0, or < 0 (no answer, NACK). */
 int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx);
+/* Is this the address of one of the PDA's own chips on that bus? A module can't have it. */
+bool hal_exp_i2c_own(uint8_t addr);
 
 /* ---- Bluetooth (Low Energy) ------------------------------------------------------------ */
 /*

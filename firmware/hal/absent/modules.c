@@ -43,3 +43,9 @@ int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
     (void)nrx;
     return -1;
 }
+
+bool hal_exp_i2c_own(uint8_t addr)
+{
+    (void)addr;
+    return false;
+}

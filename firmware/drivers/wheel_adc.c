@@ -2,7 +2,9 @@
  * wheel_adc.c — the brightness wheel: a thumbwheel potentiometer, powered only while it is
  * read (hal_wheel_level). Any chip.
  *
- * pins.h: PIN_WHEEL_ADC, PIN_SENSE_EN.
+ * pins.h:
+ *   PIN_WHEEL_ADC     adc                   the wheel's middle contact
+ *   PIN_SENSE_EN      out                   powers the wheel and the divider, high = on
  *
  * A task reads it WHEEL_EVERY_MS apart while awake (CLAUDE.md §2: "a few times a second
  * while awake, never while asleep"), filters it (drivers/wheel.h: dead bands at both ends,

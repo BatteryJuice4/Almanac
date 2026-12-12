@@ -1,8 +1,14 @@
 /*
- * i2c.c — the device's I2C bus (pins.h: PIN_I2C_*), shared by the clock, touch, buttons and
- * the module connector (port_i2c, hal/port.h). Each transfer holds a lock, so parts in
+ * i2c.c — the device's I2C bus, shared by the clock, touch, buttons and the module connector
+ * (port_i2c, hal/port.h). Each transfer holds a lock, so parts in
  * different tasks do not interleave. Set up on first use; it relies on the board's
  * pull-ups (the always-on domain: the clock is never powered off).
+ *
+ * pins.h:
+ *   PIN_I2C_INST      i2cbus  =0            which of the chip's I2C blocks
+ *   PIN_I2C_SDA       i2c.sda
+ *   PIN_I2C_SCL       i2c.scl
+ *   I2C_BAUD_HZ       value   =100000
  *
  * UNTESTED ON HARDWARE.
  */

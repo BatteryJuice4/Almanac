@@ -50,7 +50,7 @@ set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR} ${PDA_SIMLIB_DIR}/../modules/keybo
     ${PDA_SIMLIB_DIR}/../modules/audio/src ${PDA_SIMLIB_DIR}/../modules/thermal/src
     ${PDA_SIMLIB_DIR}/../modules/camera/src)
 # The simulator's biggest panel (ls032, 336 x 536); the firmware keeps 240 x 400.
-set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=336 HAL_LCD_MAX_HEIGHT=536)
+set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=480 HAL_LCD_MAX_HEIGHT=800)
 
 # The built-in word list (docs/words.md), pulled into os/words_builtin.c by .incbin.
 get_filename_component(PDA_WORDS_EN ${PDA_SIMLIB_DIR}/../assets/words/en.words ABSOLUTE)

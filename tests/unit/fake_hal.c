@@ -462,6 +462,11 @@ int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
     return s_exp_pwr && s_exp_i2c ? s_exp_i2c(addr, tx, ntx, rx, nrx) : -1;
 }
 
+bool hal_exp_i2c_own(uint8_t addr)
+{
+    return addr == 0x34 || addr == 0x48 || addr == 0x51; /* as on Rev 0 */
+}
+
 bool hal_power_can_off(void)
 {
     return false; /* unit tests never turn off */

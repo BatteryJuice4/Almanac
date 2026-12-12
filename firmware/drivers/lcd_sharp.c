@@ -2,9 +2,20 @@
  * lcd_sharp.c — the display HAL (hal.h) with a Sharp memory LCD (LS044Q7DH01 and its
  * relatives) through our driver (third_party/sharp-memory-lcd-driver, MIT). Any chip.
  *
- * pins.h: the panel (LCD_NAME, LCD_PANEL_W/H as its spec counts them, LCD_ROT, LCD_PITCH_UM,
- * LCD_SCLK_HZ, LCD_WHITE_ONE), its pins (PIN_LCD_SCLK, _SI, _SCS, _DISP, _BOOST_EN) and
- * LCD_EXTCOMIN(on), what starts and stops its COM inversion clock.
+ * pins.h:
+ *   LCD_NAME          value   ="ls044"      the panel's name, for the log
+ *   LCD_PANEL_W       value   =320          its width, as its spec counts it
+ *   LCD_PANEL_H       value   =240
+ *   LCD_PITCH_UM      value   =284          a pixel's size in 1/1000 mm
+ *   LCD_ROT           value   =MIP_ROT_90   how it sits in the device (MIP_ROT_0, _90...)
+ *   LCD_WHITE_ONE     value   =true         whether a 1 bit is white
+ *   LCD_SCLK_HZ       value   =2000000      the most its spec allows
+ *   LCD_EXTCOMIN(on)  value   =((void)(on))   starts and stops its COM inversion clock
+ *   PIN_LCD_DISP      out                   DISP, high = the picture shows
+ *   PIN_LCD_SCLK      sout.clk              SCLK
+ *   PIN_LCD_SI        sout.data             SI
+ *   PIN_LCD_SCS       out                   SCS, high while sending
+ *   PIN_LCD_BOOST_EN  out                   the switch of the panel's supply, high = on
  *
  * UNTESTED ON HARDWARE. The panel is write-only, so it cannot be asked whether it is there:
  * the build says so (CMake option PDA_LCD_FITTED, off by default). Without it the HAL

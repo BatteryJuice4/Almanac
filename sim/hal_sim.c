@@ -67,14 +67,49 @@ static const sim_panel_t s_panels[] = {
     {{"ls032", 336, 536, 127, false}, 42.67f, 68.07f, "Sharp LS032B7DD02, 3.16\" mono"},
 };
 
+/* A panel of any size, for trying out a device: "320x480", "320x480c" (color), and the
+ * pixels' size in 1/1000 mm: "320x480@165". */
+static sim_panel_t s_any = {{"custom", 0, 0, 0, false}, 0, 0, "a panel of your own"};
+
 static const sim_panel_t *cur_panel(void)
 {
+    if (g_sim.panel == &s_any.info) {
+        return &s_any;
+    }
     for (size_t i = 0; i < sizeof(s_panels) / sizeof(s_panels[0]); i++) {
         if (g_sim.panel == &s_panels[i].info) {
             return &s_panels[i];
         }
     }
     return &s_panels[0];
+}
+
+static bool set_any(const char *text)
+{
+    int w = 0, h = 0, um = 200, n = 0;
+    bool color = false;
+    if (sscanf(text, "%dx%d%n", &w, &h, &n) != 2) {
+        return false;
+    }
+    if (text[n] == 'c') {
+        color = true;
+        n++;
+    }
+    if (text[n] == '@') {
+        um = atoi(text + n + 1);
+    } else if (text[n]) {
+        return false;
+    }
+    if (w < 240 || h < 240 || w > HAL_LCD_MAX_WIDTH || h > HAL_LCD_MAX_HEIGHT || um < 20 || um > 1000) {
+        fprintf(stderr, "a panel has from 240x240 to %dx%d pixels\n", HAL_LCD_MAX_WIDTH,
+                HAL_LCD_MAX_HEIGHT);
+        return false;
+    }
+    s_any.info = (hal_lcd_info_t){"custom", w, h, um, color};
+    s_any.w_mm = (float)(w * um) / 1000.0f;
+    s_any.h_mm = (float)(h * um) / 1000.0f;
+    g_sim.panel = &s_any.info;
+    return true;
 }
 
 bool sim_set_panel(const char *name)
@@ -85,12 +120,13 @@ bool sim_set_panel(const char *name)
             return true;
         }
     }
-    return false;
+    return set_any(name);
 }
 
 const char *sim_panel_names(void)
 {
-    return "ls044 (4.4\" mono, the default), jdi027 (2.7\" color)";
+    return "ls044 (4.4\" mono, the default), jdi027 (2.7\" color), or a size: "
+           "320x480, 320x480c for color, 320x480@165 with the pixels' size in 1/1000 mm";
 }
 
 void sim_panel_physical(float *w_mm, float *h_mm, const char **source)
@@ -996,6 +1032,11 @@ int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
         return 0;
     }
     return sim_env_i2c(addr, tx, ntx, rx, nrx); /* env_fake.c */
+}
+
+bool hal_exp_i2c_own(uint8_t addr)
+{
+    return addr == 0x34 || addr == 0x48 || addr == 0x51; /* as on Rev 0 */
 }
 
 void sim_exp_insert(const uint8_t *id, bool readable)

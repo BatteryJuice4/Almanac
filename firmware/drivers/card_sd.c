@@ -2,7 +2,14 @@
  * card_sd.c — a microSD card on SPI: the bus for sd_spi.c, the card's power gate, the
  * card-detect switch, and when to mount and power down (drivers/card.h). Any chip.
  *
- * pins.h: PIN_SD_INST, PIN_SD_SCK/MOSI/MISO/CS, PIN_SD_DET (or PDA_SD_NO_DETECT), PIN_SD_PWR.
+ * pins.h:
+ *   PIN_SD_INST       spi     =0            which of the chip's SPI blocks
+ *   PIN_SD_SCK        spi.sck
+ *   PIN_SD_MOSI       spi.mosi
+ *   PIN_SD_MISO       spi.miso
+ *   PIN_SD_CS         out
+ *   PIN_SD_PWR        out                   its load switch, high = on
+ *   PIN_SD_DET        in      !PDA_SD_NO_DETECT   the socket's switch, low = a card is in
  *
  * UNTESTED ON HARDWARE (no board available yet). The protocol layers (drivers/sd_spi.c,
  * drivers/fat_vol.c) are tested on the host against a simulated card

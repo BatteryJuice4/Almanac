@@ -2,7 +2,9 @@
  * touch_tsc2007.c — the touch screen: TI TSC2007 (third_party/tsc2007-driver) on the shared
  * I2C bus. Implements hal_touch_*. Any chip.
  *
- * pins.h: I2C_ADDR_TSC2007, PIN_TOUCH_PENIRQ (active low; it wakes the device).
+ * pins.h:
+ *   I2C_ADDR_TSC2007  i2c     =0x48         0x48 to 0x4B, by its A0 and A1 pins
+ *   PIN_TOUCH_PENIRQ  wake                  PENIRQ, low while the pen is down
  *
  * A task sleeps on PENIRQ (low while the panel is pressed; the chip has its own pull-up).
  * While the pen is down it reads X, Y, Z1, Z2 every SAMPLE_MS, counts it a press when the
@@ -147,7 +149,7 @@ const drv_t drv_touch_tsc2007 = {"touch (TSC2007)", start};
 static drv_state_t start(void)
 {
     drv_note(&drv_touch_tsc2007, "I2C 0x%02x, PENIRQ pin %d", I2C_ADDR_TSC2007, PIN_TOUCH_PENIRQ);
-    if (!port_i2c_there(I2C_ADDR_TSC2007) || tsc2007_init(&s_dev, 0) != TSC2007_OK) {
+    if (!drv_i2c_there(I2C_ADDR_TSC2007) || tsc2007_init(&s_dev, 0) != TSC2007_OK) {
         return DRV_MISSING;
     }
     tsc2007_cal_default(&s_cal, hal_lcd_info()->width, hal_lcd_info()->height);

@@ -15,6 +15,7 @@ if(NOT EXISTS ${PDA_DEVICE_DIR}/device.cmake)
     file(GLOB known RELATIVE ${CMAKE_CURRENT_LIST_DIR}/devices ${CMAKE_CURRENT_LIST_DIR}/devices/*)
     message(FATAL_ERROR "no device ${PDA_DEVICE_DIR}; firmware/devices/ has: ${known}")
 endif()
+set(PDA_DEVICE_LCD_FITTED OFF)
 include(${PDA_DEVICE_DIR}/device.cmake)
 set(PDA_PORT_DIR ${CMAKE_CURRENT_LIST_DIR}/port/${PDA_CHIP})
 include(${PDA_PORT_DIR}/sdk.cmake)
@@ -56,8 +57,9 @@ target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter
     -Wno-missing-field-initializers)
 
 # The Sharp panel is write-only, so it can't be asked: say when one is connected
-# (drivers/lcd_sharp.c). Off: no display, serial-only test mode, the pins left alone.
-option(PDA_LCD_FITTED "The device's display is connected" OFF)
+# (drivers/lcd_sharp.c). Off: no display, serial-only test mode, the pins left alone. A
+# device that always has its display says so itself (device.cmake: PDA_DEVICE_LCD_FITTED ON).
+option(PDA_LCD_FITTED "The device's display is connected" ${PDA_DEVICE_LCD_FITTED})
 if(PDA_LCD_FITTED)
     target_compile_definitions(pda PRIVATE PDA_LCD_FITTED=1)
 endif()

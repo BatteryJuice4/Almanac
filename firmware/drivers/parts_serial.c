@@ -3,6 +3,8 @@
  * (drivers/parts_serial.h). Any chip. While a part is off its UART pins float, so nothing
  * feeds it through them (CLAUDE.md §3 rule 5).
  *
+ * pins.h: nothing. The pins are in the device's device.c (devices/template/device.c).
+ *
  * UNTESTED ON HARDWARE.
  */
 #include "drivers/parts_serial.h"

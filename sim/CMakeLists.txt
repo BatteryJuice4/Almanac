@@ -218,6 +218,8 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME assets.fonts_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/fontconv.py --check)
+    # Every device's folder, and what the parts say they need (tools/device.py).
+    add_test(NAME tools.device COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_device.py)
     # And the system icons, assets/icons/system.txt (tools/iconconv.py).
     add_test(NAME assets.icons_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/iconconv.py --check)

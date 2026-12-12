@@ -2,8 +2,16 @@
  * nfc_st25r3916.c — the NFC HAL (hal.h) with an ST25R3916B front end through the
  * st25r3916b-driver (third_party/), on its own SPI bus. Any chip.
  *
- * UNTESTED ON HARDWARE (no board with the chip yet). Pins: pins.h (PIN_NFC_*). The
- * chip's analog settings for our antenna are still the reset defaults: they are tuned
+ * pins.h:
+ *   PIN_NFC_INST      spi     =1            which of the chip's SPI blocks: its own, not the card's
+ *   PIN_NFC_SCK       spi.sck
+ *   PIN_NFC_MOSI      spi.mosi
+ *   PIN_NFC_MISO      spi.miso
+ *   PIN_NFC_CS        out                   BSS, active low
+ *   PIN_NFC_IRQ       in                    IRQ, active high (docs/power.md: how it wakes)
+ *   PIN_NFC_PWR       out                   its load switch, high = on
+ *
+ * UNTESTED ON HARDWARE (no board with the chip yet). The chip's analog settings for our antenna are still the reset defaults: they are tuned
  * on the real antenna and go in s_analog below.
  *
  * Power (CLAUDE.md §3): the chip is behind a load switch (PIN_NFC_PWR) and fully off

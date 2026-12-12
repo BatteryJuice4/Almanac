@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "hal.h"
+#include "port.h"
 #include "wake.h"
 
 #define TAG "parts"
@@ -88,6 +89,19 @@ int drv_start_all(void)
         }
     }
     return missing;
+}
+
+static uint8_t s_own[128 / 8];
+
+bool drv_i2c_there(uint8_t addr)
+{
+    s_own[(addr & 0x7F) / 8] |= (uint8_t)(1u << (addr % 8));
+    return port_i2c_there(addr);
+}
+
+bool drv_i2c_own(uint8_t addr)
+{
+    return s_own[(addr & 0x7F) / 8] >> (addr % 8) & 1;
 }
 
 /* ---- Turning off ------------------------------------------------------------------------ */

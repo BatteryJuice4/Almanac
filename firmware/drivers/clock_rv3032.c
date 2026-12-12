@@ -2,7 +2,9 @@
  * clock_rv3032.c — the wall clock and alarm of hal.h on the RV-3032-C7, through our driver
  * (third_party/rv3032-driver, MIT) on the shared I2C bus (port_i2c). Any chip.
  *
- * pins.h: I2C_ADDR_RV3032, PIN_RTC_INT (its alarm line, active low; it wakes the device).
+ * pins.h:
+ *   I2C_ADDR_RV3032   i2c     =0x51         fixed in the chip
+ *   PIN_RTC_INT       wake                  INT, the alarm, active low
  *
  * UNTESTED ON HARDWARE. Without the chip (the bare Pico Plus 2 W) the clock counts from
  * boot as before, and alarms are left to the OS's own timeouts.
@@ -151,7 +153,7 @@ const drv_t drv_clock_rv3032 = {"clock (RV-3032-C7)", start};
 
 static drv_state_t start(void)
 {
-    s_present = port_i2c_there(I2C_ADDR_RV3032) && rv3032_probe(&s_rtc) != RV3032_E_BUS;
+    s_present = drv_i2c_there(I2C_ADDR_RV3032) && rv3032_probe(&s_rtc) != RV3032_E_BUS;
     if (!s_present) {
         drv_note(&drv_clock_rv3032, "I2C 0x%02x; time counts from the start", I2C_ADDR_RV3032);
         return DRV_MISSING;

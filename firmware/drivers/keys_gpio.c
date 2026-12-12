@@ -1,10 +1,13 @@
 /*
  * keys_gpio.c — buttons straight on the chip's pins, each to ground. Any chip.
  *
- * pins.h: KEYS_GPIO(X), a list of X(pin, key code), eight at most. Each pin has its
- * pull-up here and wakes the device, as far as the chip has wake lines (port_wake_lines);
- * with more buttons than that, join them with diodes into one PIN_KEYS_WAKE (active low)
- * and that line is watched instead.
+ * pins.h:
+ *   KEYS_GPIO(X)      keys                  X(pin, key) for each button, eight at most
+ *   PIN_KEYS_WAKE     wake?                 a line that goes low with any button
+ *
+ * Each button's pin has its pull-up here and wakes the device, as far as the chip has wake
+ * lines (port_wake_lines). With more buttons than that, join them with diodes into one
+ * PIN_KEYS_WAKE, and that line is watched instead.
  *
  * A task sleeps until a pin changes, then looks at all of them every DEBOUNCE_MS until they
  * have been still for STILL looks; nothing runs while no button is touched.

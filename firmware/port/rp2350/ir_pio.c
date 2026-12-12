@@ -1,6 +1,11 @@
 /*
  * ir_pio.c — infrared send and learn (hal.h) on two PIO state machines.
  *
+ * pins.h:
+ *   PIN_IR_TX         out                   the LED's transistor, high = on
+ *   PIN_IR_RX         in                    the receiver's output, low = light seen
+ *   PIN_IR_RX_PWR     out                   powers the receiver
+ *
  * UNTESTED ON HARDWARE (no board or IR parts yet). Written against the pico-sdk 2.3.1
  * PIO API and the Vishay TSOP382xx datasheet (active-low output with an internal
  * pull-up, ~0.35 mA supply typical, 0.45 mA max; supply via an RC filter).

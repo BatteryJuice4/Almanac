@@ -2,7 +2,9 @@
  * light_pwm.c — the front light: a pulse-width output to the LED driver (hal_light_set).
  * Any chip.
  *
- * pins.h: PIN_FRONTLIGHT_PWM, LIGHT_PWM_HZ.
+ * pins.h:
+ *   PIN_FRONTLIGHT_PWM  pwm                 the LED driver's dimming input, high = on
+ *   LIGHT_PWM_HZ        value =25000
  *
  * Duty = level² (the eye sees brightness roughly as the square root of light), the pin
  * driven low while off (CLAUDE.md §3 rule 5).

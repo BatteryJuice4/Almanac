@@ -202,6 +202,9 @@ static void test_power(void)
 static void test_modules(void)
 {
     evt_t e;
+    /* a module can't use the addresses of the parts this device has (there or not) */
+    CHECK(hal_exp_i2c_own(0x34) && hal_exp_i2c_own(0x48) && hal_exp_i2c_own(0x51));
+    CHECK(!hal_exp_i2c_own(0x49) && !hal_exp_i2c_own(0x50));
     CHECK(!hal_exp_present());
     fake_pin_drive(PIN_EXP_DET, FAKE_LOW);
     CHECK(next(EVT_EXP, &e));

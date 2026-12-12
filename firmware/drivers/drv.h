@@ -44,6 +44,11 @@ const char *drv_state_name(drv_state_t s);
 void drv_note(const drv_t *d, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void drv_set_state(const drv_t *d, drv_state_t s);
 
+/* For a part on the device's I2C bus: is it there (port_i2c_there)? There or not, the address
+ * is now this device's, and no module may use it. */
+bool drv_i2c_there(uint8_t addr);
+bool drv_i2c_own(uint8_t addr);
+
 /* ---- Turning off (port/common/power_off.c) ------------------------------------------------ */
 
 /*

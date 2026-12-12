@@ -3,8 +3,13 @@
  * matrix, and its spare pins as outputs and status inputs for other parts
  * (drivers/keys_tca8418.h). Any chip.
  *
- * pins.h: I2C_ADDR_TCA8418, PIN_KEYPAD_INT (active low; it wakes the device), KEYPAD_ROWS,
- * KEYPAD_COLS, KEYPAD_MAP, TCA_SPARE_PINS.
+ * pins.h:
+ *   I2C_ADDR_TCA8418  i2c     =0x34         fixed in the chip
+ *   PIN_KEYPAD_INT    wake                  INT, active low
+ *   KEYPAD_ROWS       value   =0x0Fu        which of ROW0-7 the matrix uses, a bit each
+ *   KEYPAD_COLS       value   =0x00Fu       which of COL0-9
+ *   KEYPAD_MAP(X)     value   =X(0, 0, KEY_POWER) X(0, 1, KEY_UP) X(0, 2, KEY_DOWN)   X(row, column, key) for each button
+ *   TCA_SPARE_PINS    value                 {pin, what it does}, ... (drivers/keys_tca8418.h)
  *
  * Buttons: the chip scans and debounces the matrix itself and queues presses and
  * releases; a task sleeps on INT (low while anything is queued), empties the queue and
@@ -162,7 +167,7 @@ static drv_state_t start(void)
 {
     drv_note(&drv_keys_tca8418, "I2C 0x%02x, INT pin %d, %d x %d", I2C_ADDR_TCA8418,
              PIN_KEYPAD_INT, __builtin_popcount(KEYPAD_ROWS), __builtin_popcount(KEYPAD_COLS));
-    if (!port_i2c_there(I2C_ADDR_TCA8418)) {
+    if (!drv_i2c_there(I2C_ADDR_TCA8418)) {
         return DRV_MISSING;
     }
     int e = configure();

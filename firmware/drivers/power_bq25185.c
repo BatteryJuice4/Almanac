@@ -3,7 +3,13 @@
  * hal_battery_mv), with a TI BQ25185 charger whose status lines are on a TCA8418's spare
  * pins. Any chip.
  *
- * pins.h: TCA_CHG_STAT1, TCA_CHG_STAT2, TCA_QI_STAT, TCA_VBUS_DET, PIN_BATT_ADC, PIN_SENSE_EN.
+ * pins.h:
+ *   TCA_CHG_STAT1     tca                   the TCA8418's pin with STAT1
+ *   TCA_CHG_STAT2     tca                   STAT2
+ *   TCA_QI_STAT       tca                   the wireless charging receiver's status
+ *   TCA_VBUS_DET      tca                   USB power, through a divider
+ *   PIN_BATT_ADC      adc                   half the battery's voltage
+ *   PIN_SENSE_EN      out                   powers the divider and the wheel, high = on
  *
  * Charger: the BQ25185's STAT1/2, the Qi receiver's status and USB VBUS are TCA8418
  * inputs. drivers/keys_tca8418.c calls inputs_changed() when one changes; the power

@@ -1,0 +1,38 @@
+{
+  "_": "What each pin can do, for tools/device.py. The bus functions are from the Pico SDK's hardware/regs/io_bank0.h (the function numbers port.c uses: SPI F1, UART F2, I2C F3). A function that is not listed works on any pin.",
+  "name": "RP2350B",
+  "pins": 48,
+  "wake_lines": 4,
+  "functions": {
+    "i2c0.scl": [1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45],
+    "i2c0.sda": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44],
+    "i2c1.scl": [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47],
+    "i2c1.sda": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46],
+    "spi0.miso": [0, 4, 16, 20, 32, 36],
+    "spi0.mosi": [3, 7, 19, 23, 35, 39],
+    "spi0.sck": [2, 6, 18, 22, 34, 38],
+    "spi1.miso": [8, 12, 24, 28, 40, 44],
+    "spi1.mosi": [11, 15, 27, 31, 43, 47],
+    "spi1.sck": [10, 14, 26, 30, 42, 46],
+    "uart0.rx": [1, 13, 17, 29, 33, 45],
+    "uart0.tx": [0, 12, 16, 28, 32, 44],
+    "uart1.rx": [5, 9, 21, 25, 37, 41],
+    "uart1.tx": [4, 8, 20, 24, 36, 40],
+    "adc": [40, 41, 42, 43, 44, 45, 46, 47]
+  },
+  "boards": {
+    "pimoroni_pico_plus2_w_rp2350": {
+      "about": "Pimoroni Pico Plus 2 W",
+      "psram_mb": [8],
+      "reserved": {
+        "23": "the radio (WL_ON)",
+        "24": "the radio (data)",
+        "25": "the radio (CS)",
+        "29": "the radio (clock)",
+        "43": "the module's supply monitor",
+        "45": "the module's button",
+        "47": "the PSRAM's chip select"
+      }
+    }
+  }
+}
