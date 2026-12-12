@@ -1085,7 +1085,14 @@ void luaV_finishOp (lua_State *L) {
 ** Execute a jump instruction. The 'updatetrap' allows signals to stop
 ** tight loops. (Without it, the local copy of 'trap' could never change.)
 */
-#define dojump(ci,i,e)	{ pc += GETARG_sJ(i) + e; updatetrap(ci); }
+#define dojump(ci,i,e)	{ pc += GETARG_sJ(i) + e; luai_vmtick(L); updatetrap(ci); }
+
+/* ALMANAC CHANGE (the only one; firmware/lua/lua_user.h): called at each jump, turn of a
+** loop and Lua function call, so a runaway program can be stopped without a count hook,
+** which would visit 'luaG_traceexec' for every instruction. */
+#if !defined(luai_vmtick)
+#define luai_vmtick(L)	((void)0)
+#endif
 
 
 /* for test instructions, execute the jump instruction that follows it */
@@ -1158,6 +1165,7 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
 #include "ljumptab.h"
 #endif
  startfunc:
+  luai_vmtick(L);  /* ALMANAC */
   trap = L->hookmask;
  returning:  /* trap already set */
   cl = ci_func(ci);
@@ -1797,6 +1805,7 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
         }
         else if (floatforloop(ra))  /* float loop */
           pc -= GETARG_Bx(i);  /* jump back */
+        luai_vmtick(L);  /* ALMANAC */
         updatetrap(ci);  /* allows a signal to break the loop */
         vmbreak;
       }
@@ -1839,6 +1848,7 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
         if (!ttisnil(s2v(ra + 4))) {  /* continue loop? */
           setobjs2s(L, ra + 2, ra + 4);  /* save control variable */
           pc -= GETARG_Bx(i);  /* jump back */
+          luai_vmtick(L);  /* ALMANAC ('trap' is read after the next iterator call) */
         }
         vmbreak;
       }}

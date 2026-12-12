@@ -9,7 +9,7 @@
  *   - errors (including out of memory and C stack overflow) stop the app with an alert
  *     naming the problem and return to the launcher;
  *   - a watchdog stops a callback that runs too long (LUA_RT_TIME_MS of real time, or
- *     LUA_RT_INSN_LIMIT VM instructions where time does not pass, as in the headless
+ *     LUA_RT_STEP_LIMIT loop turns and calls where time does not pass, as in the headless
  *     simulator); the calls made for one event or redraw (each table cell, each gadget,
  *     then the app's handler) share that budget;
  *   - drawing is clipped to the app area.
@@ -24,7 +24,7 @@
 #include "os/evt.h"
 
 #define LUA_RT_TIME_MS    5000u
-#define LUA_RT_INSN_LIMIT 200000000u
+#define LUA_RT_STEP_LIMIT 60000000u
 
 /* Registers the runtime with the package manager (call once at boot). */
 void lua_rt_init(void);
@@ -37,7 +37,7 @@ void lua_rt_stop(void);
 /* ---- Tests and diagnostics ---- */
 /* Replaces the error alert (tests): the message the user would see. */
 void lua_rt_set_error_hook(void (*fn)(const char *title, const char *msg));
-void lua_rt_set_limits(uint32_t insn_limit, uint32_t time_ms);
+void lua_rt_set_limits(uint32_t step_limit, uint32_t time_ms);
 /* Runs the app whose package folder is `dir` with id `id` (tests): like lua_rt_start. */
 bool lua_rt_start_dir(const char *id, const char *title, const char *dir);
 bool lua_rt_alive(void);

@@ -25,6 +25,15 @@
 #undef LUAI_MAXSTACK
 #define LUAI_MAXSTACK 10000
 
+/* The watchdog's clock (lua_rt.c). Counting instructions with a hook makes the VM leave its
+ * main loop for every one; instead the VM counts its jumps, loop turns and function calls
+ * (a runaway program must keep doing one of them) and calls pda_lua_tick() when the count
+ * runs out. Our one change to Lua's sources: lvm.c calls this, marked ALMANAC. */
+struct lua_State;
+extern unsigned int pda_lua_ticks;
+void pda_lua_tick(struct lua_State *L);
+#define luai_vmtick(L) ((void)(--pda_lua_ticks == 0 ? (pda_lua_tick(L), 0) : 0))
+
 /* String hash seed: from the clock instead of addresses (lstate.c). */
 unsigned int pda_lua_seed(void);
 #define luai_makeseed(L) pda_lua_seed()

@@ -162,6 +162,22 @@ static int tests(void)
     CHECK(!run("return { start = function()\n"
                "  local co = coroutine.wrap(function() while true do end end) co() end }"));
     CHECK(err_has("not responding"));
+    /* Runaways that never jump back: recursion (as a tail call, which takes no stack), and
+     * an iterator written in C. A coroutine's caller is stopped too. */
+    CHECK(!run("local function f() return f() end\nreturn { start = f }"));
+    CHECK(err_has("not responding"));
+    CHECK(!run("local function f(n) if n > 0 then f(n - 1) f(n - 1) end end\n"
+               "return { start = function() f(60) end }"));
+    CHECK(err_has("not responding"));
+    CHECK(!run("return { start = function() for _ in string.len, 'abc' do end end }"));
+    CHECK(err_has("not responding"));
+    CHECK(!run("return { start = function()\n"
+               "  while true do\n"
+               "    pcall(coroutine.wrap(function() while true do end end))\n"
+               "  end end }"));
+    CHECK(err_has("not responding"));
+    CHECK(!run("return { start = function() while true do pcall(error) end end }"));
+    CHECK(err_has("not responding"));
     /* The cells drawn for one redraw share one budget: each slow cell is under the limit,
      * but two together are not (2026-11-30; before, each cell got a fresh one). */
 #define SLOW_TABLE(rows)                                                                           \

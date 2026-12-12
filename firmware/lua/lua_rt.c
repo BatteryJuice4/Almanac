@@ -19,7 +19,7 @@
 _Static_assert(LUAI_MAXSTACK == 10000, "lua_user.h is not in effect");
 
 #define TAG       "lua"
-#define HOOK_STEP 1000 /* VM instructions between watchdog checks */
+#define TICKS     500  /* loop turns and calls between watchdog checks */
 #define MSG_MAX   200  /* error text shown in the alert */
 
 static lua_heap_t s_heap;
@@ -31,7 +31,7 @@ static char s_id[PKG_ID_MAX + 1];
 static char s_title[32];
 static char s_dir[HAL_FS_PATH_MAX];
 
-static uint32_t s_insn, s_insn_limit = LUA_RT_INSN_LIMIT, s_time_limit = LUA_RT_TIME_MS;
+static uint32_t s_steps, s_step_limit = LUA_RT_STEP_LIMIT, s_time_limit = LUA_RT_TIME_MS;
 static uint64_t s_t0, s_paused_at;
 static bool s_armed, s_tripped;
 static int s_pause_depth;
@@ -62,10 +62,7 @@ unsigned int pda_lua_seed(void)
 
 /* ---- Watchdog -------------------------------------------------------------------------- */
 
-static int hook_mask(void)
-{
-    return LUA_MASKCOUNT | (s_line_hook ? LUA_MASKLINE : 0);
-}
+unsigned int pda_lua_ticks = TICKS; /* counted down by the VM (lua_user.h) */
 
 static void hook(lua_State *L, lua_Debug *ar)
 {
@@ -76,39 +73,48 @@ static void hook(lua_State *L, lua_Debug *ar)
             fn(L, ar);
         }
         if (!s_line_hook && !s_tripped) {
-            lua_sethook(L, hook, hook_mask(), HOOK_STEP); /* full speed again */
+            lua_sethook(L, NULL, 0, 0); /* full speed again */
         }
         return;
     }
+    if (s_tripped) {
+        /* Fail at every instruction, so an app that catches the error with pcall() is
+         * unwound one level at a time instead of carrying on. */
+        luaL_error(L, "not responding (stopped after %d s)", (int)(s_time_limit / 1000));
+    }
+}
+
+/* The VM has done TICKS loop turns or calls in L. No hook is set while all is well: the
+ * VM then runs at full speed. */
+void pda_lua_tick(lua_State *L)
+{
+    pda_lua_ticks = TICKS;
     if (!s_armed || s_pause_depth) {
         return;
     }
-    s_insn += HOOK_STEP;
-    if (!s_tripped && s_insn < s_insn_limit && hal_time_ms() - s_t0 < s_time_limit) {
-        if (s_line_hook && !(lua_gethookmask(L) & LUA_MASKLINE)) {
-            lua_sethook(L, hook, hook_mask(), HOOK_STEP); /* a debugger just asked */
-        }
-        return;
-    }
-    if (!s_tripped) {
+    s_steps += TICKS;
+    if (!s_tripped && (s_steps >= s_step_limit || hal_time_ms() - s_t0 >= s_time_limit)) {
         s_tripped = true;
-        LOG_W(TAG, "%s: watchdog after %u instructions", s_id,
-              (unsigned)s_insn); /* LOG_ is printf */
+        LOG_W(TAG, "%s: watchdog after %u steps", s_id, (unsigned)s_steps); /* LOG_ is printf */
     }
-    /* From now on fail at every instruction, so an app that catches the error with
-     * pcall() is unwound one level at a time instead of carrying on. */
-    lua_sethook(L, hook, LUA_MASKCOUNT, 1);
-    luaL_error(L, "not responding (stopped after %d s)", (int)(s_time_limit / 1000));
+    if (s_tripped) {
+        /* in every coroutine that goes on running, at once */
+        pda_lua_ticks = 1;
+        lua_sethook(L, hook, LUA_MASKCOUNT, 1);
+    } else if (s_line_hook && !(lua_gethookmask(L) & LUA_MASKLINE)) {
+        lua_sethook(L, hook, LUA_MASKLINE, 0); /* a debugger just asked */
+    }
 }
 
 static void watchdog_arm(lua_State *L)
 {
-    s_insn = 0;
+    s_steps = 0;
+    pda_lua_ticks = TICKS;
     s_t0 = hal_time_ms();
     s_tripped = false;
     s_pause_depth = 0;
     s_armed = true;
-    lua_sethook(L, hook, hook_mask(), HOOK_STEP);
+    lua_sethook(L, s_line_hook ? hook : NULL, s_line_hook ? LUA_MASKLINE : 0, 0);
 }
 
 void lua_rt_set_line_hook(lua_rt_line_hook_t fn)
@@ -154,7 +160,7 @@ void lua_rt_watchdog_pause(void)
 void lua_rt_watchdog_kick(void)
 {
     if (s_armed && !s_tripped) {
-        s_insn = 0;
+        s_steps = 0;
         s_t0 = hal_time_ms();
         if (s_pause_depth) {
             s_paused_at = s_t0;
@@ -833,9 +839,9 @@ void lua_rt_set_error_hook(void (*fn)(const char *title, const char *msg))
     s_error_hook = fn;
 }
 
-void lua_rt_set_limits(uint32_t insn_limit, uint32_t time_ms)
+void lua_rt_set_limits(uint32_t step_limit, uint32_t time_ms)
 {
-    s_insn_limit = insn_limit ? insn_limit : LUA_RT_INSN_LIMIT;
+    s_step_limit = step_limit ? step_limit : LUA_RT_STEP_LIMIT;
     s_time_limit = time_ms ? time_ms : LUA_RT_TIME_MS;
 }
 
