@@ -32,6 +32,8 @@ enum {
     FP_DELETE = 0x0C,       /* [slot u16, count u16] */
     FP_EMPTY = 0x0D,        /* the whole library */
     FP_READ_SYS = 0x0F,     /* -> 16 bytes: status, id, library size u16 (at 4), ... */
+    FP_WRITE_PAD = 0x18,    /* [page 0..15, 32 bytes]: the notepad, the user's own flash */
+    FP_READ_PAD = 0x19,     /* [page] -> 32 bytes */
     FP_TEMPLATE_NUM = 0x1D, /* -> [count u16] */
     FP_READ_INDEX = 0x1F,   /* [page 0..3] -> 32 bytes: a bit per slot, slot 0 = bit 0 */
     FP_AURA_LED = 0x35,     /* [mode, speed, colour, count]: the R503's ring light */
@@ -49,12 +51,15 @@ enum {
     FP_E_SLOT = 0x0B,      /* the slot is beyond the library */
     FP_E_DELETE = 0x10,
     FP_E_FLASH = 0x18,
+    FP_E_PAGE = 0x1C,    /* no such notepad page */
     FP_E_COMMAND = 0x26, /* not a command the module knows (some modules) */
 };
 
 /* The ring light's modes and colours (R503). */
 enum { FP_LED_BREATHE = 1, FP_LED_FLASH = 2, FP_LED_ON = 3, FP_LED_OFF = 4 };
 enum { FP_LED_RED = 1, FP_LED_BLUE = 2, FP_LED_PURPLE = 3 };
+
+#define FP_PAD_LEN 32 /* a notepad page */
 
 typedef struct {
     uint8_t pid;

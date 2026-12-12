@@ -159,6 +159,9 @@ static void idle_info(void)
         snprintf(s_info, sizeof(s_info), "Plug in the Fingerprint Reader to add fingers.");
     } else if (!fprint_ready()) {
         snprintf(s_info, sizeof(s_info), "Starting the reader...");
+    } else if (s_list.count && fprint_other()) {
+        snprintf(s_info, sizeof(s_info),
+                 "These fingers are in another reader. This one can't unlock anything.");
     } else if (s_list.count == 0) {
         snprintf(s_info, sizeof(s_info),
                  "Tap Add to save a finger. The password always works too.");
@@ -282,7 +285,20 @@ static void add_finger(void)
         fp_redraw();
         return;
     }
-    int slot = fprint_free_slot();
+    if (fprint_count() && !fprint_ready()) {
+        ui_alert(UI_ALERT_INFO, "Fingerprints", "The reader is still starting.", "OK");
+        fp_redraw();
+        return;
+    }
+    bool other = fprint_count() && fprint_other();
+    if (other && ui_alert(UI_ALERT_WARNING, "Another Reader",
+                          "Your saved fingers are in another reader. Adding one to this reader "
+                          "makes this device forget them.",
+                          "Go On|Cancel") != 0) {
+        fp_redraw();
+        return;
+    }
+    int slot = other ? 0 : fprint_free_slot();
     if (slot < 0) {
         ui_alert(UI_ALERT_INFO, "Fingerprints", "Ten fingers are saved: delete one first.", "OK");
         fp_redraw();
@@ -293,6 +309,9 @@ static void add_finger(void)
     if (!ui_prompt("Add Finger", "Name:", name, sizeof(name)) || !name[0]) {
         fp_redraw();
         return;
+    }
+    if (other) {
+        fprint_forget();
     }
     fprint_set_name(slot, name);
     fprint_enroll(slot);
@@ -325,9 +344,10 @@ static void delete_finger(void)
     if (slot < 0) {
         return;
     }
-    if (!fprint_present()) {
+    if (!fprint_present() || fprint_other()) {
         ui_alert(UI_ALERT_INFO, "Fingerprints",
-                 "Plug in the Fingerprint Reader: the finger is stored in it.", "OK");
+                 "Plug in the Fingerprint Reader it was added to: the finger is stored in it.",
+                 "OK");
     } else {
         char q[80];
         snprintf(q, sizeof(q), "Delete \"%s\" from the reader?", fprint_name(slot));

@@ -430,8 +430,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    MCU on the module; also a lock at power-on; product 0x0008; `docs/fingerprint.md`): the
    protocol `os/fp_proto.c`, the service `os/fprint.c`, the lock screen `os/lock.c`
    (Security ▸ Lock: At power-on; Fingerprints page), a finger answers any password
-   question (`priv_unlock`, `ui_prompt_secret_hook`); **the password always works**; fake
-   `sim/fprint_fake.c`; tests `tests/unit/test_fprint.c`, `tests/ui/fingerprint.txt`.
+   question (`priv_unlock`, `ui_prompt_secret_hook`); **the password always works**; only
+   the reader the fingers were added to is trusted (a secret in its notepad, `fp.pair`,
+   2026-12-12); fake `sim/fprint_fake.c`; tests `tests/unit/test_fprint.c`, `tests/ui/fingerprint.txt`.
    Untested on hardware. **Cellular module + Messages done in the simulator 2026-12-07**
    (SMS only, a SIMCom A7670 Cat-1 modem driven by AT commands, no module MCU; product
    0x000A; choices confirmed by the user 2026-12-07, `docs/decisions.md`; `docs/cellular.md`):

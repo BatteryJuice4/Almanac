@@ -6,7 +6,8 @@
 # or the password; wrong fingers count down and then only the password works; Lock at
 # power-on: the lock screen on turning on, Home does nothing, a finger opens the app it
 # was in, the password does too, and without the reader the screen asks for the password;
-# removing the password turns the lock off.
+# removing the password turns the lock off. Another reader unlocks nothing (its secret is
+# not ours); our own does again.
 settime 2026-12-06T09:00
 key app4
 tap 24 229                        # a private memo
@@ -147,6 +148,38 @@ tap 30 220
 tap 120 205
 type tulip7\n
 wait 300
+exp insert fingerprint            # somebody else's reader, their finger in slot 0
+fprint stored 0 9
+key power
+tap 120 120
+wait 600
+check fp_locked_noreader_$THEME   # it offers no finger
+fprint finger 9
+wait 600
+fprint finger none
+check fp_locked_noreader_$THEME   # still locked
+tap 120 205
+type tulip7\n
+wait 300
+app security
+tap 140 171                       # Fingerprints...
+type tulip7\n
+wait 400
+check fp_other_reader_$THEME
+tap 24 208                        # Add: the old ones would be forgotten
+check fp_other_add_$THEME
+tap 98 220                        # Cancel
+tap 212 208                       # Done
+exp remove
+tap 30 220                        # OK (taken out)
+exp insert fingerprint            # our own again
+fprint same
+key power
+tap 120 120
+wait 600
+fprint finger 3
+wait 600
+fprint finger none
 app security
 tap 140 39                        # Password: remove it (turns the lock off)
 type tulip7\n

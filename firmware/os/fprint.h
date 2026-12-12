@@ -8,6 +8,11 @@
  * private records never depend on the reader (os/priv.c, os/lock.c). After FPRINT_TRIES
  * wrong fingers, fingers are refused until the password is entered (fprint_password_ok).
  *
+ * Only the reader the user added the fingers to is trusted: adding the first finger writes
+ * a random secret into the reader's notepad (its hash is the setting "fp.pair"), checked
+ * when the reader starts and again before each match counts. Somebody else's reader, with
+ * their own finger in it, unlocks nothing. What this cannot stop: docs/fingerprint.md.
+ *
  * News comes as EVT_EXP events with these ids (ctl.value as noted), for the app or a
  * dialog's hook; they are never used up by the OS.
  */
@@ -22,6 +27,7 @@
 #define FPRINT_SLOTS     10 /* fingers the PDA uses (the module holds more) */
 #define FPRINT_TRIES     5  /* wrong fingers before only the password works */
 #define FPRINT_NAME_MAX  24
+#define FPRINT_PAD_PAGE  15 /* the notepad page with the secret (0..15) */
 #define FPRINT_ANSWER_MS 1500 /* a command not answered by then is sent again, then given up */
 
 enum {
@@ -49,6 +55,11 @@ int fprint_count(void);
 /* A finger may be offered: a reader is in, it holds prints, and the tries are not used up. */
 bool fprint_usable(void);
 bool fprint_locked_out(void);
+/* The reader that is in is not the one this device added its fingers to. */
+bool fprint_other(void);
+/* Forgets every finger (they stay in their reader, which is no longer trusted), so that
+ * fingers can be added to another reader. Ask the user first. */
+void fprint_forget(void);
 /* The password was entered: fingers are allowed again. */
 void fprint_password_ok(void);
 

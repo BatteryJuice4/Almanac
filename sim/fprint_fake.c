@@ -7,7 +7,8 @@
  *
  * Scripts: `exp insert fingerprint`, `fprint finger N|smudge|none`, `fprint stored SLOT N`,
  * `fprint slot SLOT is N|empty`, `fprint led is MODE` (off|on|breathe|flash and a colour:
- * `fprint led is breathe blue`), `fprint silent on|off` (it stops answering).
+ * `fprint led is breathe blue`), `fprint silent on|off` (it stops answering). `exp insert
+ * fingerprint` brings a new reader; `fprint same` after it, the one that was taken out.
  */
 #include "fprint_fake.h"
 
@@ -29,6 +30,9 @@ static int s_finger = -1; /* on the sensor: -1 none, 0 smudge, N a finger */
 static int s_image = -1;  /* the last picture taken */
 static int s_buf[3];      /* char buffers 1, 2 (index 0 unused): fingers, 0 = messy */
 static int s_lib[LIB];    /* 0 = empty */
+static uint8_t s_pad[16][FP_PAD_LEN]; /* the notepad */
+static int s_old_lib[LIB];             /* the reader taken out last: `fprint same` */
+static uint8_t s_old_pad[16][FP_PAD_LEN];
 static int s_led_mode = FP_LED_OFF, s_led_colour;
 static fp_rx_t s_rx;
 /* One answer waiting to go */
@@ -53,7 +57,13 @@ void sim_fprint_plugged(bool on)
     s_on = false;
     s_silent = false;
     s_finger = s_image = -1;
-    memset(s_lib, 0, sizeof(s_lib));
+    static const uint8_t none[FP_PAD_LEN];
+    if (memcmp(s_pad[15], none, FP_PAD_LEN)) { /* a used one: kept for `fprint same` */
+        memcpy(s_old_lib, s_lib, sizeof(s_lib));
+        memcpy(s_old_pad, s_pad, sizeof(s_pad));
+    }
+    memset(s_lib, 0, sizeof(s_lib)); /* a new reader */
+    memset(s_pad, 0, sizeof(s_pad));
     s_led_mode = FP_LED_OFF;
     s_out_n = 0;
 }
@@ -185,6 +195,23 @@ static void command(const fp_packet_t *p)
         reply(r, 3, CMD_MS);
         break;
     }
+    case FP_WRITE_PAD:
+        if (p->len < 2 + FP_PAD_LEN || c[1] > 15) {
+            reply_code(FP_E_PAGE, CMD_MS);
+        } else {
+            memcpy(s_pad[c[1]], c + 2, FP_PAD_LEN);
+            reply_code(FP_OK, CMD_MS);
+        }
+        break;
+    case FP_READ_PAD:
+        if (p->len < 2 || c[1] > 15) {
+            reply_code(FP_E_PAGE, CMD_MS);
+        } else {
+            uint8_t r[1 + FP_PAD_LEN] = {FP_OK};
+            memcpy(r + 1, s_pad[c[1]], FP_PAD_LEN);
+            reply(r, sizeof(r), CMD_MS);
+        }
+        break;
     case FP_AURA_LED:
         if (p->len >= 4) {
             s_led_mode = c[1];
@@ -235,7 +262,7 @@ bool sim_fprint_command(int argc, char **argv, const char **why)
 {
     static char msg[96];
     *why = "fprint: finger N|smudge|none | stored SLOT N | slot SLOT is N|empty | "
-           "led is MODE [COLOUR] | silent on|off";
+           "led is MODE [COLOUR] | silent on|off | same";
     if (argc == 2 && !strcmp(argv[0], "finger")) {
         s_finger = !strcmp(argv[1], "none") ? -1 : !strcmp(argv[1], "smudge") ? 0 : atoi(argv[1]);
         return true;
@@ -269,6 +296,11 @@ bool sim_fprint_command(int argc, char **argv, const char **why)
             *why = msg;
             return false;
         }
+        return true;
+    }
+    if (argc == 1 && !strcmp(argv[0], "same")) { /* the reader put in is the one taken out */
+        memcpy(s_lib, s_old_lib, sizeof(s_lib));
+        memcpy(s_pad, s_old_pad, sizeof(s_pad));
         return true;
     }
     if (argc == 2 && !strcmp(argv[0], "silent")) {

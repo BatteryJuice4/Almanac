@@ -3119,3 +3119,12 @@ Asked for by the user; the plan and its open questions are in `docs/porting.md`:
   cyw43-driver (plain GPL conflicts with both), and any licence for apps and plugins made with
   the SDK, which also covers the SDK's templates and examples they start from.
 - Rust SDK, Apps and Store copies published earlier stay MIT for who has them.
+
+## 2026-12-12: only the user's own fingerprint reader is trusted
+
+- Any plugged-in reader could unlock the device with a stranger's finger. Asked for by the user:
+  adding the first finger now writes a random secret into the reader's notepad, checked when the
+  reader starts and before every match counts; its hash is the setting `fp.pair`. Fingers the
+  device did not add are ignored. Limits in `docs/fingerprint.md` ("Whose reader is it?").
+- Not used: the reader's own password (SetPwd). It is sent in plain text to whatever is plugged
+  in, and losing it would make the reader useless for good.

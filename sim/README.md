@@ -165,6 +165,7 @@ of earlier input.
 | `fprint finger N\|smudge\|none` | Put finger N (any number) on the simulated fingerprint reader, a finger too messy to read, or lift it (`sim/fprint_fake.c`, `docs/fingerprint.md`) |
 | `fprint stored SLOT N` / `fprint slot SLOT is N\|empty` | Put finger N's print in the reader's library; fail unless a slot holds finger N (or nothing) |
 | `fprint led is MODE [COLOUR]` / `fprint silent on\|off` | Fail unless the reader's ring light is off/on/breathe/flash (in red/blue/purple); make the reader stop answering |
+| `fprint same` | After `exp insert fingerprint` (a new, empty reader): it is the one taken out before |
 | `web asked TEXT...` | Fail unless the last request to the fake web servers or Gemini capsule (below) holds TEXT (words joined by one space) |
 | `web requests N` | Fail unless N requests came since `web reset` |
 | `web reset` | Forget the requests seen |

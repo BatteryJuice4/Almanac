@@ -143,6 +143,94 @@ static void touch(const char *finger)
     run(400);
 }
 
+static void replug(const uint8_t *img)
+{
+    fake_exp_insert(NULL, NULL);
+    sim_fprint_plugged(false);
+    evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 0);
+    pump();
+    run(10);
+    sim_fprint_plugged(true);
+    fake_exp_insert(img, NULL);
+    evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, 1);
+    pump();
+}
+
+static int matches(void)
+{
+    return g_ev[FPRINT_EV_MATCH - FPRINT_EV_CHANGED];
+}
+
+/* Somebody else's reader with their own finger (8) where ours (3) would be; then ours
+ * again; then one swapped in behind the PDA's back, after the check at the start. */
+static void test_other_reader(const uint8_t *img)
+{
+    char *same[1] = {"same"};
+    const char *why;
+    int before = matches();
+    CHECK_EQ((int)strlen(cfg_get_str("fp.pair", "")), 32);
+
+    replug(img);
+    script("stored", "0", "8", NULL);
+    script("stored", "1", "8", NULL);
+    CHECK(fprint_usable()); /* not known yet */
+    fprint_scan(true);
+    run(300);
+    CHECK(fprint_other() && !fprint_usable());
+    touch("8");
+    touch("3");
+    CHECK_EQ(matches(), before);
+    CHECK_EQ(cfg_get_int("fp.tries", 0), 0);
+    CHECK_EQ(fprint_slots(), 1); /* ours are remembered, theirs not taken over */
+    CHECK(!fprint_delete(0));
+    fprint_scan(false);
+    run(100);
+    CHECK(fprint_enroll(1)); /* refused until the user lets the old ones go */
+    run(400);
+    CHECK_EQ(g_last_step, FPRINT_STEP_FAILED);
+    script("slot", "0", "is", "8");
+
+    replug(img);
+    CHECK(sim_fprint_command(1, same, &why));
+    script("stored", "5", "8", NULL); /* added on a PC: not one of ours */
+    fprint_scan(true);
+    run(300);
+    CHECK(!fprint_other() && fprint_usable());
+    CHECK_EQ(fprint_slots(), 1);
+    touch("8");
+    CHECK_EQ(matches(), before);
+    touch("3");
+    CHECK_EQ(matches(), before + 1);
+
+    sim_fprint_plugged(false); /* swapped with the power on, unnoticed */
+    sim_fprint_plugged(true);
+    sim_fprint_power(true);
+    script("stored", "0", "8", NULL);
+    run(FPRINT_ANSWER_MS + 500); /* the lost answer is asked for again */
+    CHECK(!fprint_other());      /* not noticed... */
+    touch("8");
+    CHECK_EQ(matches(), before + 1); /* ...until a match is checked */
+    CHECK(fprint_other());
+    fprint_scan(false);
+    run(100);
+
+    /* Moving to the new reader: what it held goes, the old one is no longer trusted. */
+    char old[40];
+    snprintf(old, sizeof(old), "%s", cfg_get_str("fp.pair", ""));
+    fprint_forget();
+    CHECK_EQ(fprint_slots(), 0);
+    CHECK(fprint_enroll(0));
+    run(500);
+    script("slot", "0", "is", "empty");
+    touch("3");
+    touch("3");
+    CHECK_EQ(g_last_step, FPRINT_STEP_DONE);
+    CHECK_EQ(fprint_slots(), 1);
+    CHECK(!fprint_other());
+    CHECK(strcmp(old, cfg_get_str("fp.pair", "")) && strlen(cfg_get_str("fp.pair", "")) == 32);
+    fprint_password_ok();
+}
+
 static void test_service(void)
 {
     cfg_clear();
@@ -225,6 +313,8 @@ static void test_service(void)
     fprint_scan(false);
     run(100);
     CHECK(!fake_exp_powered());
+
+    test_other_reader(img);
 
     /* Names */
     CHECK(!strcmp(fprint_name(0), "Finger 1"));

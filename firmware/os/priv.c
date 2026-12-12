@@ -95,7 +95,8 @@ static int finger_hook(void *ctx, const evt_t *e, const char **hint)
             snprintf(msg, sizeof(msg), "Too many tries: enter the password.");
         }
         *hint = msg;
-    } else if (part_event(e, PDA_FEAT_FINGERPRINT) == EXP_EV_REMOVED) {
+    } else if (part_event(e, PDA_FEAT_FINGERPRINT) == EXP_EV_REMOVED ||
+               (e->ctl.id == FPRINT_EV_CHANGED && fprint_other())) {
         *hint = "Enter the password.";
     }
     return 0;

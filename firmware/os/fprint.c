@@ -8,6 +8,8 @@
 
 #include "hal.h"
 #include "os/cfg.h"
+#include "os/crypto.h"
+#include "os/sha256.h"
 #include "os/part.h"
 #include "os/fp_proto.h"
 
@@ -16,6 +18,7 @@
 typedef enum {
     ST_OFF,    /* not powered, or not ours */
     ST_PROBE,  /* READ_SYS sent: is it there? */
+    ST_KEY,    /* READ_PAD sent: is it the reader this device added its fingers to? */
     ST_INDEX,  /* READ_INDEX sent: which slots hold prints */
     ST_IDLE,   /* answering, nothing to do */
     ST_IMG,    /* GEN_IMG sent: is there a finger? */
@@ -24,6 +27,10 @@ typedef enum {
     ST_MODEL,  /* REG_MODEL sent */
     ST_STORE,  /* STORE sent */
     ST_DELETE, /* DELETE sent */
+    ST_VERIFY, /* READ_PAD sent after a match: still that reader? */
+    ST_WIPE,   /* pairing: DELETE of slots 0..FPRINT_SLOTS-1 sent */
+    ST_PAIR,   /* pairing: WRITE_PAD sent, the new secret */
+    ST_PAIRED, /* pairing: READ_PAD sent, to see that it was kept */
     ST_LED,    /* AURA_LED sent (its answer is not waited for long) */
 } state_t;
 
@@ -41,6 +48,13 @@ static int s_last_len, s_resends;
 static uint64_t s_sent_at;
 static uint16_t s_lib = 0; /* the module's library size */
 static int s_led = -1;     /* a light to set before the next command (packed), or -1 */
+
+/* Whose reader it is. Another one may hold anybody's fingers, so it must not unlock. */
+typedef enum { KEY_UNKNOWN, KEY_OURS, KEY_OTHER } key_t_;
+static key_t_ s_key;
+static int s_src = PDA_HERE_NO;         /* where the reader s_key is about is */
+static uint8_t s_secret[FP_PAD_LEN];    /* the one being written (pairing only) */
+static int s_match_slot;                /* the match waiting for ST_VERIFY */
 
 static void post(uint16_t id, int value)
 {
@@ -95,7 +109,13 @@ bool fprint_locked_out(void)
 
 bool fprint_usable(void)
 {
-    return fprint_present() && fprint_slots() != 0 && !fprint_locked_out();
+    return fprint_present() && fprint_slots() != 0 && !fprint_locked_out() &&
+           s_key != KEY_OTHER;
+}
+
+bool fprint_other(void)
+{
+    return fprint_present() && s_key == KEY_OTHER;
 }
 
 void fprint_password_ok(void)
@@ -158,6 +178,61 @@ static void led(int mode, int colour, int count)
     s_led = mode | colour << 4 | count << 8;
 }
 
+static void set_slots(uint16_t v);
+static void job_changed(void);
+static void enroll_step(fprint_step_t st);
+static void enroll_end(void);
+
+/* ---- Pairing: a random secret in the reader's notepad; only its hash is kept here ---- */
+
+static void secret_hash(const uint8_t *secret, char out[33])
+{
+    sha256_t h;
+    uint8_t d[32];
+    sha256_init(&h);
+    sha256_update(&h, secret, FP_PAD_LEN);
+    sha256_final(&h, d);
+    for (int i = 0; i < 16; i++) {
+        snprintf(out + 2 * i, 3, "%02x", d[i]);
+    }
+}
+
+static bool secret_ok(const fp_packet_t *p)
+{
+    char hex[33];
+    if (p->content[0] != FP_OK || p->len < 1 + FP_PAD_LEN) {
+        return false;
+    }
+    secret_hash(p->content + 1, hex);
+    return !strcmp(hex, cfg_get_str("fp.pair", ""));
+}
+
+static void read_pad(state_t st)
+{
+    uint8_t c[2] = {FP_READ_PAD, FPRINT_PAD_PAGE};
+    send_cmd(st, c, 2);
+}
+
+static void enroll_failed(void)
+{
+    led(FP_LED_FLASH, FP_LED_RED, 2);
+    enroll_step(FPRINT_STEP_FAILED);
+    s_st = ST_IDLE;
+    enroll_end(); /* goes on with whatever is next */
+}
+
+static void not_ours(void)
+{
+    if (fprint_slots()) {
+        LOG_W(TAG, "not the reader this device added its fingers to");
+    }
+    s_key = KEY_OTHER;
+    if (s_job == JOB_SCAN) {
+        led(FP_LED_OFF, FP_LED_BLUE, 0);
+    }
+    post(FPRINT_EV_CHANGED, 0);
+}
+
 /* The next thing to do once the module is idle: a light, a job's next step, or nothing. */
 static void next(void)
 {
@@ -166,6 +241,27 @@ static void next(void)
                         (uint8_t)(s_led >> 8)};
         s_led = -1;
         send_cmd(ST_LED, c, 5);
+        return;
+    }
+    if (s_delete_slot >= 0 && s_key != KEY_OURS) { /* that finger is not in this reader */
+        s_delete_slot = -1;
+        s_st = ST_IDLE;
+        post(FPRINT_EV_CHANGED, 0);
+        job_changed();
+        return;
+    }
+    if (s_job == JOB_ENROLL && s_key != KEY_OURS) {
+        if (fprint_slots()) { /* the caller asks the user first (fprint_forget) */
+            enroll_failed();
+            return;
+        }
+        /* Its fingers go: whoever had it may have left theirs. */
+        uint8_t c[5] = {FP_DELETE, 0, 0, 0, FPRINT_SLOTS};
+        send_cmd(ST_WIPE, c, 5);
+        return;
+    }
+    if (s_job == JOB_SCAN && s_key != KEY_OURS) {
+        s_st = ST_IDLE;
         return;
     }
     if (s_delete_slot >= 0) {
@@ -264,9 +360,18 @@ bool fprint_enrolling(void)
     return s_job == JOB_ENROLL;
 }
 
+void fprint_forget(void)
+{
+    set_slots(0);
+    cfg_set_str("fp.pair", "");
+    if (s_key == KEY_OURS) {
+        s_key = KEY_OTHER;
+    }
+}
+
 bool fprint_delete(int slot)
 {
-    if (!fprint_present() || slot < 0 || slot >= FPRINT_SLOTS) {
+    if (!fprint_present() || s_key == KEY_OTHER || slot < 0 || slot >= FPRINT_SLOTS) {
         return false;
     }
     s_delete_slot = slot;
@@ -300,13 +405,69 @@ static void answer(const fp_packet_t *p)
         if (code == FP_OK && p->len >= 17) {
             s_lib = fp_get16(p->content + 1 + 4);
             LOG_I(TAG, "reader answers: library of %u", s_lib);
-            read_index();
+            read_pad(ST_KEY);
         }
         return;
+    case ST_KEY:
+        if (secret_ok(p)) {
+            s_key = KEY_OURS;
+            read_index();
+            return;
+        }
+        s_st = ST_IDLE;
+        not_ours();
+        next();
+        return;
+    case ST_VERIFY: /* a match counts only from our own reader */
+        if (!secret_ok(p)) {
+            not_ours();
+            next();
+            return;
+        }
+        if (s_job == JOB_SCAN && !fprint_locked_out()) {
+            set_tries(0);
+            led(FP_LED_ON, FP_LED_BLUE, 0);
+            post(FPRINT_EV_MATCH, s_match_slot);
+        }
+        next();
+        return;
+    case ST_WIPE: {
+        if (code != FP_OK) {
+            enroll_failed();
+            return;
+        }
+        uint8_t c[2 + FP_PAD_LEN] = {FP_WRITE_PAD, FPRINT_PAD_PAGE};
+        crypto_random(s_secret, sizeof(s_secret));
+        memcpy(c + 2, s_secret, sizeof(s_secret));
+        send_cmd(ST_PAIR, c, sizeof(c));
+        return;
+    }
+    case ST_PAIR:
+        if (code != FP_OK) { /* a reader without a notepad can't be told from another */
+            enroll_failed();
+            return;
+        }
+        read_pad(ST_PAIRED);
+        return;
+    case ST_PAIRED: {
+        char hex[33];
+        secret_hash(s_secret, hex);
+        memset(s_secret, 0, sizeof(s_secret));
+        memset(s_last_cmd, 0, sizeof(s_last_cmd));
+        if (!cfg_set_str("fp.pair", hex) || !secret_ok(p)) {
+            enroll_failed();
+            return;
+        }
+        cfg_save();
+        s_key = KEY_OURS;
+        LOG_I(TAG, "reader paired");
+        next();
+        return;
+    }
     case ST_INDEX:
         if (code == FP_OK && p->len >= 33) {
             uint16_t v = (uint16_t)(p->content[1] | p->content[2] << 8);
-            set_slots(v & ((1u << FPRINT_SLOTS) - 1));
+            set_slots(v & fprint_slots()); /* never one this device did not add */
         }
         s_st = ST_IDLE;
         post(FPRINT_EV_CHANGED, 0);
@@ -371,10 +532,8 @@ static void answer(const fp_packet_t *p)
         if (code == FP_OK && p->len >= 5 && s_job == JOB_SCAN && !fprint_locked_out()) {
             int slot = fp_get16(p->content + 1);
             if (slot < FPRINT_SLOTS && (fprint_slots() & (1u << slot))) {
-                set_tries(0);
-                led(FP_LED_ON, FP_LED_BLUE, 0);
-                post(FPRINT_EV_MATCH, slot);
-                next();
+                s_match_slot = slot;
+                read_pad(ST_VERIFY);
                 return;
             }
         }
@@ -446,6 +605,7 @@ bool fprint_handle(const evt_t *e)
         return false;
     }
     if (part_event(e, PDA_FEAT_FINGERPRINT) == EXP_EV_REMOVED) {
+        s_key = KEY_UNKNOWN; /* the next one may be any */
         if (s_st != ST_OFF) {
             LOG_I(TAG, "reader taken out");
             s_st = ST_OFF;
@@ -463,6 +623,10 @@ bool fprint_handle(const evt_t *e)
     case EXP_EV_READY:
         fp_rx_init(&s_rx, FP_ADDR_DEFAULT);
         s_resends = 0;
+        if (part_src(PDA_FEAT_FINGERPRINT) != s_src) { /* built in or module: another reader */
+            s_src = part_src(PDA_FEAT_FINGERPRINT);
+            s_key = KEY_UNKNOWN;
+        }
         if (part_powered(PDA_FEAT_FINGERPRINT)) {
             cmd0(ST_PROBE, FP_READ_SYS); /* again if it is still starting (fprint_tick) */
         }

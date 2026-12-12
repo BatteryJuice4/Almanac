@@ -54,6 +54,7 @@ module sends `55` once when it has started. The commands used:
 | 0x06 | Store (buffer 1, slot) | the print into the library |
 | 0x04 | Search (buffer 1, slots 0–9) | which finger this is |
 | 0x0C | DeletChar (slot, 1) | delete a finger |
+| 0x18, 0x19 | WriteNotepad, ReadNotepad (page 15, 32 bytes) | the secret that tells our reader from another |
 | 0x35 | AuraLedConfig | the ring light: blue breathing while waiting, purple while adding a finger, blue on a match, two red flashes on a miss |
 
 One command at a time; an answer not back within 1.5 s is asked again three times, then
@@ -74,6 +75,26 @@ holds beyond them are left alone.
   finger's name is `fp.name.N` (the reader holds no names).
 - No application can use the reader: the module API's UART calls answer "busy" for it
   (`pda.h` revision 7, like the GPS and the keyboard sled).
+
+## Whose reader is it? (2026-12-12)
+
+A reader answers "finger 0 matches" for whoever enrolled a finger in it. Without a check, anybody
+could plug in their own reader with their own finger and open the device. So:
+
+- **Pairing.** Adding the first finger deletes slots 0–9 of the reader and writes 32 random bytes
+  into page 15 of its notepad (16 pages of 32 bytes in its flash, R503 manual 4.1). The device
+  keeps only a hash (`fp.pair` in the settings).
+- **Checking.** The secret is read and compared when the reader starts, and again after every
+  match before it counts, so a reader swapped in between unlocks nothing either.
+- **Only fingers added here.** Slots the reader holds that this device did not fill are ignored.
+- **Another reader** offers no finger anywhere: only the password works. Security ▸ Fingerprints
+  says so. Adding a finger to it makes the device forget the old ones, after asking.
+- One reader at a time is trusted: a device with a built-in reader and a module uses one of them.
+
+**What this does not stop.** The reader has no cryptography, so someone who gets hold of *the
+user's own reader* can read the secret with a PC and copy it, replace a finger in a used slot,
+or put electronics on the wires between the two. Take the reader along or use only the
+password where that matters.
 
 ## Security
 
@@ -112,6 +133,8 @@ answering (`sim/README.md`).
 - The commands and answers against a real R503 (the fake was written from the manual),
   especially ReadIndexTable's bit order, the ring light's parameters and the start-up
   byte's timing.
+- That the notepad keeps its contents without power and through DeletChar, and that reading it
+  takes well under 100 ms.
 - Time from power-on to the first answer (the lock screen and password questions start
   the reader as they open).
 - False accepts/rejects at the module's default security level (3 of 1–5).
