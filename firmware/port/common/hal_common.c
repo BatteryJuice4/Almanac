@@ -1,0 +1,112 @@
+/*
+ * hal_common.c — the HAL functions (hal.h) that are the same on every chip: they need only
+ * the port's (hal/port.h). Also hal_features(), from the parts the device was built with
+ * (PDA_HAS_*, firmware/parts.cmake).
+ */
+#include <stdio.h>
+
+#include "boot.h"
+#include "hal.h"
+#include "port.h"
+
+static port_sem_t s_events;
+
+void hal_common_init(void)
+{
+    s_events = port_sem_new();
+}
+
+/* ---- What this device has -------------------------------------------------------------- */
+
+uint32_t hal_features(void)
+{
+    static const struct {
+        bool has;
+        uint8_t feature;
+    } built[] = {
+        {PDA_HAS_WIFI, PDA_FEAT_WIFI},       {PDA_HAS_BT, PDA_FEAT_BLUETOOTH},
+        {PDA_HAS_IR, PDA_FEAT_REMOTE},       {PDA_HAS_TOUCH, PDA_FEAT_TOUCH},
+        {PDA_HAS_LIGHT, PDA_FEAT_LIGHT},     {PDA_HAS_CARD, PDA_FEAT_CARD},
+        {PDA_HAS_MODULES, PDA_FEAT_MODULES},
+    };
+    uint32_t f = 0;
+    for (unsigned i = 0; i < sizeof(built) / sizeof(built[0]); i++) {
+        if (built[i].has) {
+            f |= HAL_FEAT(built[i].feature);
+        }
+    }
+    /* These say themselves whether their chip answered. */
+    f |= hal_nfc_present() ? HAL_FEAT(PDA_FEAT_NFC) : 0;
+    f |= hal_irda_present() ? HAL_FEAT(PDA_FEAT_IRBEAM) : 0;
+    f |= hal_lcd_info()->color ? HAL_FEAT(PDA_FEAT_COLOR) : 0;
+    return f;
+}
+
+/* ---- Time, chance ---------------------------------------------------------------------- */
+
+uint64_t hal_time_ms(void)
+{
+    return port_time_us() / 1000;
+}
+
+void hal_delay_us(unsigned us)
+{
+    if (us >= 2000) {
+        port_sleep_ms((us + 999) / 1000); /* let other tasks run */
+    } else {
+        port_spin_us(us);
+    }
+}
+
+uint32_t hal_random(void)
+{
+    return port_random();
+}
+
+/* ---- Events ---------------------------------------------------------------------------- */
+
+void hal_wait_for_event(int32_t timeout_ms)
+{
+    /* Nothing else to run: the kernel idles the core until a signal or the time. */
+    port_sem_take(s_events, timeout_ms < 0 ? PORT_FOREVER : (int)timeout_ms);
+}
+
+void hal_signal_event(void)
+{
+    if (s_events) {
+        port_sem_give(s_events);
+    }
+}
+
+uint32_t hal_critical_enter(void)
+{
+    return port_critical_enter();
+}
+
+void hal_critical_exit(uint32_t state)
+{
+    port_critical_exit(state);
+}
+
+/* ---- Logging --------------------------------------------------------------------------- */
+
+void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list ap)
+{
+    static const char lv[] = {'D', 'I', 'W', 'E'};
+#ifndef PDA_LOG_DEBUG
+    if (level == HAL_LOG_DEBUG) {
+        return;
+    }
+#endif
+    printf("[%8llu] %c %s: ", (unsigned long long)hal_time_ms(), lv[level], tag);
+    vprintf(fmt, ap);
+    printf("\n");
+}
+
+void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    hal_vlog(level, tag, fmt, ap);
+    va_end(ap);
+}

@@ -1,0 +1,52 @@
+; irda.pio — IrDA SIR (IrPHY 1.x, up to 115.2 kbit/s) on PIO, for irda_pio.c.
+; UART framing (start bit, 8 data bits LSB first, stop bit); each 0 bit is a light pulse
+; of 3/16 of a bit, a 1 bit is dark. UNTESTED ON HARDWARE.
+
+; Encoder: clock = 16 x baud (16 cycles a bit). TXD high = LED on. Each 0 bit's pulse
+; starts 2 cycles into the bit, the start bit's too.
+.program irda_tx
+.side_set 1
+.wrap_target
+    pull block          side 0      ; idle dark
+    set x, 7            side 0      ; start bit: cycle 0
+    nop                 side 0
+    nop                 side 1 [2]  ; its pulse: cycles 2-4
+    nop                 side 0 [10] ; to cycle 15
+bitloop:
+    out y, 1            side 0
+    jmp !y bit0         side 0
+    jmp x-- bitloop     side 0 [13] ; a 1: dark for the rest of the bit
+    jmp stop            side 0
+bit0:
+    nop                 side 1 [2]  ; a 0: the pulse
+    jmp x-- bitloop     side 0 [10]
+stop:
+    nop                 side 0 [15] ; stop bit
+.wrap
+
+; Decoder: clock = 32 x baud (32 cycles a bit). RXD (in pin 0 and the jmp pin) idles high;
+; the transceiver turns each pulse into a low pulse of 1.7-3 µs (6-11 cycles). After the
+; start bit's pulse, each data bit takes 7 samples 4 cycles apart, covering 8 cycles
+; before to 16 after where its pulse should start; any low sample makes the bit 0.
+; Autopush every 8 bits, shifting right: the byte is in bits 31-24.
+.program irda_rx
+.wrap_target
+    wait 0 pin 0                ; the start bit's pulse: t = 0
+    set x, 7            [15]    ; t = 1-16
+    nop                 [4]     ; t = 17-21: bit 0's samples from t = 24
+bit:
+    mov osr, ~null              ; no pulse yet
+    set y, 6
+check:
+    jmp pin hi                  ; the sample
+    mov osr, null               ; low: a pulse, this bit is 0
+    jmp sampled
+hi:
+    nop
+    nop
+sampled:
+    jmp y-- check               ; 4 cycles a sample either way
+    in osr, 1
+    jmp x-- bit                 ; 32 cycles a bit
+    wait 1 pin 0                ; idle again before looking for the next start
+.wrap

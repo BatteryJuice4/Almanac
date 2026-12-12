@@ -39,7 +39,7 @@ The spec sheet is kept outside the repo (copyright):
   M2 + at least 13 more clocks. A full screen is 10.1 KB, about 40 ms at 2 MHz (what the firmware uses).
 - **Not stated in the sheet:** the pixel polarity (assumed 1 = white, as on Sharp's other
   memory LCDs) and which edge of the glass is line 1 (sets `LCD_ROT`). Both are one
-  constant in `board/lcd_pico.c`, checked when the panel arrives.
+  constant in `drivers/lcd_sharp.c`, checked when the panel arrives.
 - Power (§6-4, typical, reference values: leave margin): 250 µW showing a still image,
   650 µW updating once a second (≈ 50 / 130 µA from 5 V, before the boost's losses).
 - FPC (§4, §8-1): 10 pins, 0.5 mm pitch: 1 SCLK, 2 SI, 3 SCS, 4 EXTCOMIN, 5 DISP,
@@ -72,8 +72,8 @@ vendored as the submodule `third_party/sharp-memory-lcd-driver`, builds the fram
 small bus interface (pixels come from a callback, so any framebuffer works), keeps a 1-bit copy of
 the panel (9.6 KB) and sends only the lines that changed: in portrait every screen row
 crosses every panel line, so changed rows alone would mean a full screen each time.
-Host-tested by `tests/unit/test_mip_lcd.c`. `board/lcd_pico.c` is the bus: a PIO program
-(`board/lcd.pio`) clocks bytes out, DMA feeds it, SCS is a GPIO. The panel cannot be
+Host-tested by `tests/unit/test_mip_lcd.c`. `drivers/lcd_sharp.c` is the bus: a PIO program
+(`port/rp2350/serial_out.pio`) clocks bytes out, DMA feeds it, SCS is a GPIO. The panel cannot be
 read back, so the firmware build says whether one is fitted
 (`cmake -DPDA_LCD_FITTED=ON`); without it the board runs in serial-only mode.
 **Untested on hardware.**

@@ -10,7 +10,7 @@
  * task's stack, so this is far below the default 200. The worst level measured on the
  * Cortex-M33 (-fstack-usage) is a string.gsub callback calling gsub again, ~0.8 KB; the
  * 55 levels allowed (the limit, plus 10% that Lua keeps for the error handler) fit the UI
- * task's stack (firmware/board/main.c) with room for the OS. Keep it a multiple of 10:
+ * task's stack (port/common/boot.c) with room for the OS. Keep it a multiple of 10:
  * ldo.c computes that 10% as LUAI_MAXCCALLS / 10 * 11. */
 #define LUAI_MAXCCALLS 50
 

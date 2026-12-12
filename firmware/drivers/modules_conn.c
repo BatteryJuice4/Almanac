@@ -1,0 +1,141 @@
+/*
+ * modules_conn.c — the expansion connector (hal.h, docs/expansion.md). Any chip.
+ *
+ * pins.h: PIN_EXP_DET, PIN_EXP_INT (both pulled up here, active low; INT wakes the device),
+ * PIN_EXP_CS, PIN_EXP_UART_TX/RX/INST, I2C_ADDR_ID_EEPROM and EXP_POWER(on), what switches
+ * EXP_3V3 (false: it could not).
+ *
+ * The ID EEPROM and the module's I2C chips are on the device's own bus. With EXP_3V3 off
+ * the UART and CS pins float with no pulls, so nothing feeds a module through them
+ * (CLAUDE.md §3).
+ *
+ * UNTESTED ON HARDWARE (no module or carrier board yet).
+ */
+#include "drivers/drv.h"
+#include "hal.h"
+#include "os/evt.h"
+#include "pins.h"
+#include "port.h"
+
+#define TAG       "exp"
+#define SETTLE_MS 10 /* EXP_3V3 rise and the EEPROM's power-up */
+
+static bool s_powered, s_hooked;
+static uint8_t s_rx[HAL_EXP_UART_RX], s_tx[1024];
+
+static void arrived(void *ctx, int waiting)
+{
+    (void)ctx;
+    evt_post_ctl(EVT_EXP, HAL_EXP_EV_UART, waiting);
+}
+
+static port_uart_t s_uart = {.unit = PIN_EXP_UART_INST,
+                             .tx = PIN_EXP_UART_TX,
+                             .rx = PIN_EXP_UART_RX,
+                             .txbuf = s_tx,
+                             .rxbuf = s_rx,
+                             .txsize = sizeof(s_tx),
+                             .rxsize = sizeof(s_rx),
+                             .arrived = arrived};
+
+static void pin_changed(int pin)
+{
+    if (pin == PIN_EXP_DET) {
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, !port_pin_get(PIN_EXP_DET));
+    } else if (s_powered) {
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_INT, 0);
+    }
+}
+
+static void hook_pins(void)
+{
+    if (s_hooked) {
+        return;
+    }
+    s_hooked = true;
+    port_pin(PIN_EXP_DET, PORT_PULLUP);
+    port_pin(PIN_EXP_INT, PORT_PULLUP);
+    port_pin(PIN_EXP_UART_TX, PORT_FLOAT);
+    port_pin(PIN_EXP_UART_RX, PORT_FLOAT);
+    port_pin(PIN_EXP_CS, PORT_FLOAT);
+    port_pin_watch(PIN_EXP_DET, PORT_FALLS | PORT_RISES, pin_changed);
+    port_pin_watch(PIN_EXP_INT, PORT_FALLS, pin_changed);
+    port_pin_watch_on(PIN_EXP_DET, true);
+    port_pin_watch_on(PIN_EXP_INT, true);
+}
+
+static drv_state_t start(void);
+const drv_t drv_modules_conn = {"module connector", start};
+
+static drv_state_t start(void)
+{
+    hook_pins();
+    port_spin_us(50); /* the pull-ups settle */
+    drv_wake_line(PIN_EXP_INT, false, false, hal_exp_present);
+    drv_note(&drv_modules_conn, "%s", hal_exp_present() ? "a module is in" : "empty");
+    return DRV_PRESENT;
+}
+
+bool hal_exp_present(void)
+{
+    hook_pins();
+    return !port_pin_get(PIN_EXP_DET);
+}
+
+void hal_exp_power(bool on)
+{
+    hook_pins();
+    if (!on) {
+        hal_exp_uart_close();
+        port_pin(PIN_EXP_CS, PORT_FLOAT);
+    }
+    if (on == s_powered) {
+        return;
+    }
+    if (!EXP_POWER(on) && on) {
+        LOG_W(TAG, "EXP_3V3 cannot be switched");
+    }
+    s_powered = on;
+    if (on) {
+        port_sleep_ms(SETTLE_MS);
+        port_pin(PIN_EXP_CS, PORT_HIGH); /* SPI deselected while the module is up */
+    }
+}
+
+int hal_exp_read_id(uint8_t *buf, int len)
+{
+    if (!s_powered) {
+        return -1;
+    }
+    uint8_t addr = 0;
+    int n = len < HAL_EXP_ID_SIZE ? len : HAL_EXP_ID_SIZE;
+    return port_i2c(I2C_ADDR_ID_EEPROM, &addr, 1, buf, (size_t)n) == 0 ? n : -1;
+}
+
+int hal_exp_i2c(uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, int nrx)
+{
+    if (!s_powered || ntx < 0 || nrx < 0) {
+        return -1;
+    }
+    return port_i2c(addr, tx, (size_t)ntx, rx, (size_t)nrx) == 0 ? 0 : -1;
+}
+
+bool hal_exp_uart_open(uint32_t baud)
+{
+    return s_powered && port_uart_open(&s_uart, baud);
+}
+
+void hal_exp_uart_close(void)
+{
+    port_uart_close(&s_uart);
+}
+
+int hal_exp_uart_write(const uint8_t *data, int len)
+{
+    return port_uart_write(&s_uart, data, len);
+}
+
+int hal_exp_uart_read(uint8_t *buf, int cap)
+{
+    return port_uart_read(&s_uart, buf, cap);
+}

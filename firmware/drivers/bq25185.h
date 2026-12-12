@@ -1,7 +1,7 @@
 /*
  * bq25185.h — what the TI BQ25185 charger's status pins mean (datasheet SLUSF65B,
  * 6.3.10 and Table 6-2), turned into HAL_PWR_* flags. Header only, no hardware access:
- * the board reads the pins (Rev 0: TCA8418 inputs, board/power_pico.c) and the host
+ * the board reads the pins (Rev 0: TCA8418 inputs, drivers/power_bq25185.c) and the host
  * unit test checks the table.
  *
  *   STAT1 STAT2

@@ -6,7 +6,7 @@
  * libssh2 runs non-blocking: its send/recv callbacks use the connection's buffers and
  * say EAGAIN when they are full or empty, and tssh_pump() takes the session one step
  * further on every EVT_NET until it waits again. Its memory, like mbedTLS's, comes from
- * the network pool (board/net_pico.c; sim/ssh_sim.c).
+ * the network pool (port/rp2350/radio_net.c; sim/ssh_sim.c).
  *
  * Steps: handshake; the server's key checked against /flash/ssh/known_hosts (asked the
  * first time, a warning when it changed); log in with the host's key (/flash/ssh/keys),

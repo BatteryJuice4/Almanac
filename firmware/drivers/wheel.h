@@ -1,6 +1,6 @@
 /*
  * wheel.h — turns readings of a thumbwheel potentiometer into a steady 0..100 level.
- * Header only, no hardware access: the board reads the wheel (board/light_pico.c), the
+ * Header only, no hardware access: the board reads the wheel (drivers/wheel_adc.c), the
  * host unit test checks the filter.
  *
  * The wiper is read as a fraction of the wheel's supply, in tenths of a percent. The

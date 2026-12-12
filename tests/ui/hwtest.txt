@@ -1,6 +1,6 @@
 # themes: both
 # Hardware Test (Phase 1): touch position, buttons, time, battery and the wheel on one
-# screen; the pen leaves dots; every button reaches it (power too); Done leaves.
+# screen; the pen leaves dots; Check runs the port check; every button reaches it (power too); Done leaves.
 settime 2026-11-26T09:41:05
 app hwtest
 wait 50
@@ -16,6 +16,9 @@ key up up
 key power
 wait 50
 power state on                  # power is just a button here
+tap 164 11                      # Check: the port check (os/portcheck.h)
+wait 4000
+check hwtest_check_$THEME
 tap 214 11                      # Done
 wait 50
 check hwtest_done_$THEME        # back in the launcher

@@ -211,10 +211,18 @@ uint64_t hal_time_ms(void)
     return g_front->ticks_ms();
 }
 
-/* The simulated chips answer at once: nothing to wait for. */
+/* The simulated chips answer at once, but time still passes as it would. */
 void hal_delay_us(unsigned us)
 {
-    (void)us;
+    static unsigned s_us; /* headless: not yet a whole millisecond */
+    if (g_sim.headless || !g_front) {
+        s_us += us;
+        s_virtual_ms += s_us / 1000;
+        s_us %= 1000;
+    } else if (us >= 1000) {
+        struct timespec t = {us / 1000000, (long)(us % 1000000) * 1000};
+        nanosleep(&t, NULL);
+    }
 }
 
 void sim_advance_time(uint32_t ms)

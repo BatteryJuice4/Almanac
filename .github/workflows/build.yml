@@ -13,7 +13,7 @@ jobs:
           third_party/st25r3916b-driver third_party/sharp-memory-lcd-driver
           third_party/rv3032-driver third_party/tsc2007-driver third_party/tca8418-driver
           third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
-          third_party/libssh2 third_party/quirc
+          third_party/libssh2 third_party/quirc third_party/littlefs
       - name: Fetch the SDK's mbedTLS (TLS and the Terminal's SSH, tested on the host)
         run: |
           git submodule update --init --depth 1 third_party/pico-sdk
@@ -54,8 +54,15 @@ jobs:
           libusb-1.0-0-dev pkg-config
       - name: Fetch pinned SDK + FreeRTOS
         run: tools/bootstrap.sh
-      - name: Build firmware (Pimoroni Pico Plus 2 W, the default board)
+      - name: Build the default device (rev0)
         run: cmake -S firmware -B build -G Ninja && cmake --build build
+      - name: Build every other device
+        run: |
+          for d in $(ls firmware/devices | grep -v '^rev0$'); do
+            echo "=== $d"
+            cmake -S firmware -B build-$d -G Ninja -DPDA_DEVICE=$d
+            cmake --build build-$d
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: pda-firmware

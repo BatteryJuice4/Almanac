@@ -186,7 +186,7 @@ same code on the device and in the simulator (`apps/terminal/term_ssh.c`; build
 - **Memory:** libssh2 allocates from mbedTLS's pool (its mbedTLS back end mixes the two
   allocators, so they must be one), with a small size table for realloc. The pool grew
   from 160 to 320 KB of PSRAM and is now locked with mutexes (`MBEDTLS_THREADING_ALT`,
-  `board/net/threading_alt.h`), because Mail's TLS runs on the network task and SSH on
+  `port/rp2350/net/threading_alt.h`), because Mail's TLS runs on the network task and SSH on
   the UI task. A mutex that was never set up counts as one-user (libssh2 skips
   `mbedtls_rsa_init()`).
 - **Questions in the terminal**, like OpenSSH's, not dialogs: "Trust it (yes/no)?" for

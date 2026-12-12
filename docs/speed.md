@@ -95,7 +95,7 @@ Found on the way and fixed:
   with up to 100 pen points a second, fell seconds behind. The device never would have.
 - The OS redrew after every event even when more were waiting. It now handles those first
   (`ui_fb_flush_soon`), at most 60 ms.
-- The firmware drove the display at 1 MHz; the panel allows 2 (`board/lcd_pico.c`).
+- The firmware drove the display at 1 MHz; the panel allows 2 (`drivers/lcd_sharp.c`).
 
 Left to do, in the order of what they would bring: run `bench` on the board; pack the
 picture's bits a word at a time in the display driver; 300 MHz while there is work (the

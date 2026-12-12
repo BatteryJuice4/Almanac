@@ -5,8 +5,8 @@
  * Full screen, so every button (power and the silkscreen too) and every tap reaches it;
  * it never turns off by itself. The pen leaves a trace (a dot at each sample) wherever it
  * goes, to check the touch calibration and linearity across the panel (the silkscreen
- * area included). Done (top right) goes
- * back to the launcher. All values come through the HAL, so it runs the same in the
+ * area included). Check runs the port check (os/portcheck.h) and lists it there; Done (top
+ * right) goes back to the launcher. All values come through the HAL, so it runs the same in the
  * simulator.
  */
 #include "apps/hwtest/hwtest.h"
@@ -17,6 +17,7 @@
 #include "os/battery.h"
 #include "os/dt.h"
 #include "os/light.h"
+#include "os/portcheck.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -28,6 +29,7 @@
 #define VAL_X  72
 #define TOP    24 /* first line, under the title */
 #define DONE_W 44
+#define CHECK_W 50
 
 enum { L_TOUCH, L_BUTTON, L_TIME, L_DATE, L_BATTERY, L_POWER, L_WHEEL, L_COUNT };
 
@@ -35,10 +37,17 @@ static int s_px = -1, s_py = -1;
 static bool s_pen;
 static int s_key = KEY_NONE;
 static bool s_key_down;
+static bool s_checking; /* draw "Checking...", then run it */
 
 static ui_rect_t done_rect(void)
 {
     return ui_rect(ui_fb_width() - DONE_W - 4, 2, DONE_W, 18);
+}
+
+static ui_rect_t check_rect(void)
+{
+    ui_rect_t d = done_rect();
+    return ui_rect(d.x - CHECK_W - 4, d.y, CHECK_W, d.h);
 }
 
 static int text_bottom(void)
@@ -129,6 +138,9 @@ static void draw(void)
     ui_rect_t d = done_rect();
     ui_fb_rect(d.x, d.y, d.w, d.h, t);
     ui_draw_text_centered(&ui_font_std, d, "Done", t);
+    d = check_rect();
+    ui_fb_rect(d.x, d.y, d.w, d.h, t);
+    ui_draw_text_centered(&ui_font_std, d, "Check", t);
     for (int i = 0; i < L_COUNT; i++) {
         draw_line(i);
     }
@@ -142,8 +154,48 @@ static void tick(void)
     os_set_timeout((int32_t)(1000 - hal_time_ms() % 1000)); /* on the next second */
 }
 
+/* ---- The port check --------------------------------------------------------------------- */
+
+static int s_check_y;
+
+static void check_text(int x, const char *s, const ui_font_t *f, ui_role_t role)
+{
+    ui_text_draw_trunc(f, x, s_check_y, s, ui_fb_width() - x - 2, ui_role(role));
+}
+
+static void check_line(void *ctx, const portcheck_line_t *l)
+{
+    (void)ctx;
+    if (s_check_y + LINE > ui_fb_height()) {
+        return; /* the console's `check` has them all */
+    }
+    check_text(TEXT_X, portcheck_verdict(l->verdict), &ui_font_bold, UI_ROLE_TEXT);
+    check_text(VAL_X - 12, l->what, &ui_font_std, UI_ROLE_TEXT);
+    if (l->verdict == PORTCHECK_FAILED || hal_lcd_info()->width > 300) {
+        check_text(VAL_X + 48, l->detail, &ui_font_std, UI_ROLE_TEXT);
+    } else if (l->verdict == PORTCHECK_ABSENT) {
+        check_text(VAL_X + 48, "not here", &ui_font_std, UI_ROLE_TEXT);
+    }
+    s_check_y += LINE - 2;
+}
+
+static void run_check(void)
+{
+    portcheck_sum_t sum;
+    int top = text_bottom() + 1;
+    ui_color_t bg = ui_role(UI_ROLE_FORM_BG);
+    ui_fb_fill_rect(0, top, ui_fb_width(), ui_fb_height() - top, bg);
+    s_check_y = top + 3 + LINE;
+    portcheck_run(check_line, NULL, &sum);
+    char v[48];
+    snprintf(v, sizeof(v), "%d ok, %d not here, %d failed", sum.ok, sum.absent, sum.failed);
+    s_check_y = top + 3;
+    check_text(TEXT_X, v, &ui_font_bold, UI_ROLE_TEXT);
+}
+
 static void ht_start(void)
 {
+    s_checking = false;
     s_px = s_py = -1;
     s_pen = false;
     s_key = KEY_NONE;
@@ -153,12 +205,19 @@ static void ht_start(void)
 
 static void ht_handle(const evt_t *e)
 {
-    ui_rect_t done = done_rect();
+    ui_rect_t done = done_rect(), check = check_rect();
     switch (e->type) {
     case EVT_PEN_DOWN:
         if (ui_rect_contains(&done, e->pen.x, e->pen.y)) {
             os_switch_app(os_home());
             return;
+        }
+        if (ui_rect_contains(&check, e->pen.x, e->pen.y)) {
+            s_check_y = text_bottom() + 4;
+            ui_fb_fill_rect(0, s_check_y, ui_fb_width(), LINE, ui_role(UI_ROLE_FORM_BG));
+            check_text(TEXT_X, "Checking...", &ui_font_bold, UI_ROLE_TEXT);
+            s_checking = true;
+            os_set_timeout(10); /* once that is on the screen */
         }
         /* fall through */
     case EVT_PEN_MOVE:
@@ -189,6 +248,10 @@ static void ht_handle(const evt_t *e)
         draw_line(L_WHEEL);
         break;
     case EVT_NIL:
+        if (s_checking) {
+            s_checking = false;
+            run_check();
+        }
         draw_line(L_TIME);
         draw_line(L_DATE);
         tick();

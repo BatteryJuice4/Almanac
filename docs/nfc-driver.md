@@ -1,7 +1,7 @@
 # ST25R3916B NFC driver — bring-up plan
 
 Our own driver for the ST ST25R3916B NFC reader/writer, to be written as
-`firmware/board/nfc_pico.c` (replacing today's "no chip" stub) behind the `hal_nfc_*`
+`firmware/drivers/nfc_st25r3916.c` (replacing today's "no chip" stub) behind the `hal_nfc_*`
 interface in `firmware/hal/hal.h`. ST's RFAL middleware is **not** used (its license is a
 proprietary SLA; `docs/licensing.md`). This is the implementation plan; the firmware is
 written when the Rev 0/Rev 1 schematic assigns the chip's pins (open decision 5,
@@ -22,7 +22,7 @@ real chip.
 The datasheet (DS13541 Rev 8) was obtained and the driver's **foundation is written and
 host-tested**, independent of the board. The driver lives in its own MIT-licensed repo
 (https://github.com/BatteryJuice4/st25r3916b-driver) and is vendored here as the submodule
-`third_party/st25r3916b-driver`; `board/nfc_pico.c` builds the `hal_nfc_*` layer on top of
+`third_party/st25r3916b-driver`; `drivers/nfc_st25r3916.c` builds the `hal_nfc_*` layer on top of
 it. Keep driver changes upstream and move the submodule forward, rather than editing the
 vendored copy (`tools/bootstrap.sh` initialises it).
 
@@ -53,7 +53,7 @@ vendored copy (`tools/bootstrap.sh` initialises it).
   the antenna past a threshold; fixed calibrated or auto-averaging reference). Interrupts are
   awaited through the driver's optional `st25r_bus_t.wait_irq` callback.
 - **Analog-config table** `st25r3916_set_analog_config`/`apply_analog_config`: the
-  receiver/modulation/regulator values depend on the antenna, so `board/nfc_pico.c` will
+  receiver/modulation/regulator values depend on the antenna, so `drivers/nfc_st25r3916.c` will
   supply them as a table of `{event, register, mask, value, space}` tweaks and the RF flows
   apply the right ones at each event (power-up, NFC-A poll, NFC-A listen, wake-up). Without a
   table the chip's reset defaults are used. The numbers are tuned per board against the real
@@ -76,7 +76,7 @@ the other reader protocols and bit rates: `field_on_tech`/`set_tech` (A/B 106–
 ISO 15693 (`nfcv_inventory` with a mask search, `nfcv_transceive`; the driver codes 15693
 itself in stream mode). Assumptions to check on the chip are listed in the driver's
 README: the split-byte anticollision details, FeliCa's LEN byte, and the stream format.
-`board/nfc_pico.c` (written 2026-11-25, untested on hardware) wires the driver's transport
+`drivers/nfc_st25r3916.c` (written 2026-11-25, untested on hardware) wires the driver's transport
 to spi1 and the chip's pins (`pins.h`, `docs/decisions.md` 2026-11-25), the `wait_irq`
 callback to the IRQ pin, and implements `hal_nfc_*`. Left for the hardware: the analog
 table for our antenna, and the wake-on-tap thresholds and their sleep current.
@@ -163,7 +163,7 @@ degrade gracefully, never hang (CLAUDE.md §5a).
   "no parity / transparent" mode that passes our parity bits through unchanged — this is
   the single most important thing to confirm for MIFARE Classic to work on hardware.
   The HAL's RAW buffers hold **one bit per byte** (as `os/mifare.c` builds them);
-  `board/nfc_pico.c` packs them for the FIFO (first bit = bit 0) and unpacks the answer,
+  `drivers/nfc_st25r3916.c` packs them for the FIFO (first bit = bit 0) and unpacks the answer,
   whose parity bits arrive in the stream with `no_rx_par` (2026-11-30, from a review).
 - **CRC on receive:** the chip checks a received CRC unless the Auxiliary definition
   register's `no_crc_rx` is set; the driver sets it for every frame sent without a CRC,

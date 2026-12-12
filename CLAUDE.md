@@ -80,7 +80,7 @@ Full parts list and cost estimate: `docs/Almanac_Parts_List.xlsx` (rebuilt 2026-
 
 ### GPIO map
 > TODO: fill in once the schematic is drafted. Every pin assignment lives in
-> `firmware/board/pins.h` and nowhere else. Provisional so far: I2C0 on GP4/GP5 for
+> `firmware/devices/<name>/pins.h` (Rev 0: `firmware/devices/rev0/pins.h`) and nowhere else. Provisional so far: I2C0 on GP4/GP5 for
 > boot-time probing; microSD on SPI0 (GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI, GP20 card
 > detect, GP21 power enable); IR on GP14 (LED, PIO carrier), GP15 (receiver output),
 > GP22 (receiver power); expansion connector (shared buses: main I2C, the SD card's spi0)
@@ -164,11 +164,15 @@ Targets: **sleep ≤ 0.3 mA**, awake (no backlight) ≈ 20–30 mA.
 
 ### Repository layout
 ```
-firmware/          RP2350 firmware
-  board/           pins.h, board init, power gating
-  drivers/         mip_lcd (Sharp memory LCD; JDI-compatible), tsc2007, tca8418 (Rev 0),
-                   buttons_gpio (Rev 1),
-                   rv3032, batt_adc, wheel_adc, backlight, sd, ir, buzzer
+firmware/          the firmware (three layers: docs/porting.md)
+  hal/             hal.h (what the OS asks for), port.h (what a chip can do),
+                   absent/ ("not there" versions of every optional part)
+  devices/         one folder per device: device.cmake (chip, parts), pins.h; rev0, rev1
+                   (a draft), template
+  drivers/         parts, on port.h only, for any chip: lcd_sharp, touch_tsc2007,
+                   keys_tca8418 (Rev 0), keys_gpio, clock_rv3032, power_bq25185, light_pwm,
+                   wheel_adc, nfc_st25r3916, card_sd, modules_conn, parts_serial
+  port/            rp2350/ (Pico SDK), common/ (the same on every chip), template/
   os/              event queue, power manager, app manager, settings, storage
   ui/              framebuffer, fonts, widgets, graffiti
   apps/            built-in apps (one folder each)
@@ -200,12 +204,12 @@ ctest --test-dir build-sim --output-on-failure
 
 # Firmware (prints arm-none-eabi-size after every build)
 # Default board: Pimoroni Pico Plus 2 W (pimoroni_pico_plus2_w_rp2350). PSRAM is required.
-cmake -S firmware -B build -G Ninja && cmake --build build   # -DPDA_PSRAM_MB=16 for Rev 1
+cmake -S firmware -B build -G Ninja && cmake --build build   # -DPDA_DEVICE=rev1|template
 tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial console on /dev/ttyACM0
 ```
 
 Simulator controls and the script language are documented in `sim/README.md`.
-The firmware's USB serial console accepts `help`, `status`, `sleep <ms>`, `tap`, `key`,
+The firmware's USB serial console accepts `help`, `status`, `check` (the port check), `sleep <ms>`, `tap`, `key`,
 `app <name>`, `reboot`, `bootsel`.
 
 After editing `assets/fonts/*.font`, run `tools/fontconv.py` (a ctest fails if
@@ -295,13 +299,14 @@ headers.
    when" checks stay unchecked until verified on real parts.
 3. **One milestone at a time** (§7). Do not start the next milestone until the current
    one's "done when" checks pass, except for the overlap allowed in rule 2.
-4. **Hardware-dependent code stays behind a HAL** (`firmware/board`, `firmware/drivers`).
+4. **Hardware-dependent code stays behind a HAL** (`firmware/port`, `firmware/drivers`).
+   Parts (`drivers/`) use `hal/port.h` only, never an SDK header (`docs/porting.md`).
    The simulator implements the same HAL with SDL. Shared code must not include Pico SDK
    headers directly.
 5. **Small commits** with clear messages. Each commit builds for both sim and firmware.
    **Chip drivers** that can be portable go in their own public MIT repo
    (`github.com/BatteryJuice4/<chip>-driver`), vendored as a submodule in `third_party/`
-   (user, 2026-11-25); board glue (pins, RTOS, HAL) stays in `firmware/board/`. Change a
+   (user, 2026-11-25); the glue (HAL) is a file in `firmware/drivers/`. Change a
    driver upstream, push, then move the submodule. `docs/decisions.md` 2026-11-25.
 6. **Ask before** changing: the pin map, the public API (`pda.h`), the file formats, the
    power architecture, or anything in `hardware/`.
@@ -342,9 +347,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Done in the simulator 2026-12-05** (steps 1–5): `os/mime.c`, `os/mail_store.c`,
    `hal_net_*` (sim: OpenSSL, or the fake server `sim/mail_fake.c`), `os/mail.c` +
    `os/mail_acct.c`, the app `apps/mail`; `tests/unit/test_{mime,mail_store,mail}.c`,
-   `tests/ui/mail.txt`. Step 6 written 2026-12-05 (untested on hardware): `board/net_pico.c`
+   `tests/ui/mail.txt`. Step 6 written 2026-12-05 (untested on hardware): `port/rp2350/radio_net.c`
    (lwIP raw TCP + mbedTLS 3.6, STARTTLS, a net task on core 1, PSRAM buffers),
-   `board/net_tls.c` + Mozilla's roots `assets/gen/ca_roots.c` (`tools/mkcaroots.py`),
+   `port/rp2350/net_tls.c` + Mozilla's roots `assets/gen/ca_roots.c` (`tools/mkcaroots.py`),
    checked on the PC by `tests/unit/test_tls.c`. Step 7 (checking while off) waits for
    Phase 2.
 5. **Terminal app (user, 2026-12-05), before the camera module:** Local command line,
@@ -797,8 +802,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    product number: ask `part_src()`. Nothing new may count on a screen size or a number of
    buttons. Untested on hardware. The Store and Desktop show what an app needs and what
    is missing (the catalog's `"uses"`, `tests/ui/storeparts.txt`); the Rust SDK
-   (`pda::feature`) and Studio (App Details, Check Package, Device ▸ Parts) have it too. Left:
-   the three layers with a template and guide; core 1 and the clock on the Rev 0 board.
+   (`pda::feature`) and Studio (App Details, Check Package, Device ▸ Parts) have it too. **The three layers done 2026-12-12** (untested on hardware): `firmware/board/` is
+   split into `port/rp2350/`, `drivers/` (on the new `hal/port.h`), `devices/{rev0,rev1,
+   template}/` (`-DPDA_DEVICE=`) and `port/common/`; `firmware/parts.cmake` turns a device's
+   list of parts into its build; `port/template/` and the guide `docs/porting.md`; the port
+   check `os/portcheck.c` (console `check`, Hardware Test's Check); `HAL_VERSION`; the parts
+   and the whole firmware tested on a PC with simulated chips (`tests/port/`). A change to
+   `port.h` goes into `port/rp2350`, `port/template` and `tests/port/port_fake.c`.
+   Left: core 1 and the clock on the Rev 0 board.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -862,14 +873,14 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       Keep the JDI 8-color mode possible for a later color panel.
       (Written 2026-11-25 from Sharp's spec LCP2111038A: our public driver repo
       `sharp-memory-lcd-driver`, submodule `third_party/sharp-memory-lcd-driver` (frames,
-      rotation, changed lines only; `tests/unit/test_mip_lcd.c`), and `board/lcd_pico.c`
+      rotation, changed lines only; `tests/unit/test_mip_lcd.c`), and `drivers/lcd_sharp.c`
       (PIO + DMA bus, power sequence, `-DPDA_LCD_FITTED=ON`); notes in `docs/display.md`.
       Pixel polarity and which edge is line 1 are not in the sheet: check on the panel.
       EXTCOMIN is the RTC's CLKOUT (below). Untested on hardware.)
 - [ ] TSC2007 touch driver + calibration routine.
       (Written 2026-11-25 from TI's SBAS405A: our public driver repo `tsc2007-driver`,
       submodule `third_party/tsc2007-driver` (measurements, touch pressure, 3-point
-      calibration; `tests/unit/test_tsc2007.c`), `board/touch_pico.c` (pen task woken by
+      calibration; `tests/unit/test_tsc2007.c`), `drivers/touch_tsc2007.c` (pen task woken by
       PENIRQ, 100 samples/s only while touched) and the **Digitizer** screen
       (`apps/digitizer`, Settings ▸ Options, and at first start; calibration in settings
       via `os/touchcal.c`; `tests/ui/digitizer.txt`). Press threshold and X-plate
@@ -878,7 +889,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       direct-GPIO buttons drop in without app changes.
       (Written 2026-11-26 from TI's SCPS215G: our public driver repo `tca8418-driver`,
       submodule `third_party/tca8418-driver` (`tests/unit/test_tca8418.c`), and
-      `board/keypad_pico.c`: a **4 x 4 matrix** (ROW0-3 x COL0-3, diode footprints at all
+      `drivers/keys_tca8418.c`: a **4 x 4 matrix** (ROW0-3 x COL0-3, diode footprints at all
       16 positions, fitted as needed; user, 2026-11-26) with the fitted buttons listed in
       `pins.h` `KEYPAD_MAP` (unlisted positions ignored), a task woken by INT (GP39), the
       EXP_3V3 switch (`board_tca_gpio_write`) and the status inputs
@@ -887,12 +898,12 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       (Written 2026-11-25 from the Application Manual Rev. 1.3: our public driver repo
       `rv3032-driver`, submodule `third_party/rv3032-driver` (time, alarm, flags,
       temperature, CLKOUT, EEPROM configuration; `tests/unit/test_rv3032.c`), and
-      `board/rtc_pico.c` (`hal_rtc_*`, CLKOUT as the display's EXTCOMIN, off at power-on)
-      on the new shared, locked I2C bus `board/i2c_pico.c`. Backup: Seiko CPH3225A
+      `drivers/clock_rv3032.c` (`hal_rtc_*`, CLKOUT as the display's EXTCOMIN, off at power-on)
+      on the new shared, locked I2C bus `port/rp2350/i2c.c`. Backup: Seiko CPH3225A
       supercap, charged from VDD through 7 kΩ (§8, 2026-11-25). Untested on hardware.)
 - [ ] Battery % from the gated ADC divider (voltage → % lookup table for Li-ion).
       (Written 2026-11-26: `os/battery.c` (table, charging allowance;
-      `tests/unit/test_battery.c`), `hal_battery_mv` from `board/power_pico.c` (divider
+      `tests/unit/test_battery.c`), `hal_battery_mv` from `drivers/power_bq25185.c` (divider
       read once a minute while awake, sense switch on only while reading), shown in
       Settings and returned by `pda_battery_percent()`. Table provisional until the real
       cell is measured. Untested on hardware.)
@@ -905,7 +916,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 - [ ] Brightness wheel: power pin on → ADC sample → power pin off, a few times a second
       while awake, never while asleep. Smooth/debounce the reading, map it to backlight
       PWM, and save the level in settings.
-      (Written 2026-11-26: `board/light_pico.c` reads the wheel every 250 ms while awake
+      (Written 2026-11-26: `drivers/wheel_adc.c` reads the wheel every 250 ms while awake
       through the shared sense ADC, filters it (`drivers/wheel.h`: dead bands, hysteresis;
       `tests/unit/test_light.c`) and posts `EVT_WHEEL`; `os/light.c` sets the front light
       (`hal_light_set`, PWM on GP31, duty = level²), saves `light.level`, turns it off with
@@ -935,7 +946,7 @@ the panel and its 5 V boost (GP30) off too, saving ≈ 90–100 µA. **Wake on N
 woke it is lost: keep the wake state in `__persistent_data` and read the chip's wake-up
 cause before the probe cuts its power. First tests on the bare board: wake from BOOTSEL and
 the always-on timer, retained-RAM check, wake time < 100 ms.
-**Written 2026-12-08 (untested on hardware; `docs/power.md`):** `board/power_off_pico.c`
+**Written 2026-12-08 (untested on hardware; `docs/power.md`):** `port/common/power_off.c`
 (`hal_power_off` into Pstate with the resume record in `__persistent_data`; powman slots
 0-2 touch, keypad, RTC, slot 3 NFC when armed else the module INT; the RTC alarm plus the
 AON timer; `hal_power_wake_cause`), and **background wakes** (`os/bgwake.c`: Mail's timed
@@ -984,7 +995,7 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
 - [ ] USB mass storage exposing the data folder. (Done in code: the microSD card is the
       drive (data moved off internal flash for speed, see `docs/decisions.md`), SD SPI at
       25 MHz with 16 KB multi-block transfers, TinyUSB composite CDC + MSC in
-      `board/usb_pico.c`, USB Sync screen (`tests/ui/usbsync.txt`). Untested on
+      `port/rp2350/usb.c`, USB Sync screen (`tests/ui/usbsync.txt`). Untested on
       hardware; target ≥ 500 KB/s PC writes, check with `sdbench` and a PC copy.)
 - [ ] UF2 update flow documented; BOOTSEL pinhole works. (Documented in
       `docs/firmware-update.md`; the pinhole needs the Rev 0 board.)
@@ -1016,7 +1027,7 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
 - **Done when:** a sample Lua app installs from SD, runs, and cannot crash the OS.
 
 ### Phase 7 — Radios and IR
-- [ ] RM2 Wi-Fi/BT bring-up (power-gated, on demand). (Wi-Fi done in code: `board/wifi_pico.c`
+- [ ] RM2 Wi-Fi/BT bring-up (power-gated, on demand). (Wi-Fi done in code: `port/rp2350/radio_wifi.c`
       on pico_cyw43_arch + lwIP/FreeRTOS, its own task on core 1; Settings ▸ Wi-Fi screen
       (`apps/wifi`, `tests/ui/wifi.txt`) with scan, join, up to 8 remembered networks (`/flash/wifi.json`, 2026-12-06), and Set
       Clock over SNTP; Wi-Fi On/Off is a saved user setting (`os/net.c`), turned off
@@ -1024,9 +1035,9 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
       by themselves; console `wifi ...`.
       Untested on hardware.) **Beaming over infrared** (2026-11-26): IrDA SIR through a
       TFDU4101, our own protocol (`docs/beam.md` "Infrared"; `os/irlink.c`, `os/irbeam.c`,
-      `board/irda_pico.c` + `irda.pio`, sim `sim/irda_fake.c`, `tests/ui/irbeam.txt`,
+      `port/rp2350/irda_pio.c` + `irda.pio`, sim `sim/irda_fake.c`, `tests/ui/irbeam.txt`,
       `tests/unit/test_irlink.c`); 2.6 KB of SRAM, its 8 KB buffer in PSRAM. Untested on
-      hardware. Bluetooth LE: BTstack (`board/bt_pico.c`, BLE only, shares
+      hardware. Bluetooth LE: BTstack (`port/rp2350/radio_bt.c`, BLE only, shares
       the chip and radio task with Wi-Fi), saved On/Off and name (`os/bt.c`), Settings ▸
       Bluetooth screen (`apps/bluetooth`), **beaming between Almanacs** (`os/beam.c`,
       protocol in `docs/beam.md`; memos, contacts, events and to-do items from each
@@ -1042,7 +1053,7 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
       companion app: later, on another computer.
 - [ ] IR Remote app: learn and replay 38 kHz codes via PIO. (Done in the simulator:
       `apps/ir`, remotes as JSON in the card's `PDA/remotes/`, NEC recognised,
-      `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `board/ir_pico.c` + `ir.pio`
+      `tests/ui/ir.txt`, `tests/unit/test_ir.c`. PIO driver `port/rp2350/ir_pio.c` + `ir.pio`
       written and builds; untested on hardware. Console `irsend <hex>`.)
 - **Done when:** IR learns/replays a TV remote; Wi-Fi connects and disconnects cleanly
   with sleep current unchanged afterward.
@@ -1051,7 +1062,7 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
 - [ ] Expansion bus driver, module detection via ID EEPROM, hot-plug handling. (Done in
       the simulator: `os/exp.c`, ID layout and connector in `docs/expansion.md`,
       `tools/mkmodid.py`, `tests/ui/expansion.txt`, `tests/unit/test_exp.c`. Board driver
-      `board/exp_pico.c` written and builds; untested on hardware, and EXP_3V3 needs the
+      `drivers/modules_conn.c` written and builds; untested on hardware, and EXP_3V3 needs the
       Phase 1 TCA8418 driver.)
 - [ ] Meshtastic module (XIAO nRF52840 + Wio-SX1262) + PDA Meshtastic client app over UART.
       (PDA side done in the simulator: our own bridge protocol `docs/meshtastic.md`
@@ -1100,7 +1111,7 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
       `pda_malloc` in pda.h revision 4; `docs/decisions.md`): `app.bin` (`pda_native.h`:
       the image linked at address 0 with `--emit-relocs`, fixups for address words and
       Thumb MOVT, 64 KB load alignment when MOVT is used) loaded into the app heap
-      (`os/native_bin.c`, `os/native_rt.c`, `board/native_pico.c`, untested on hardware);
+      (`os/native_bin.c`, `os/native_rt.c`, `port/common/native.c`, untested on hardware);
       the function table generated from pda.h in the append-only order of
       `sdk/native/pda_api.list` (`tools/pdaapi.py`); the simulator dlopens a private copy
       of `app.so` (the same source for the PC). Build: `sdk/native/pda_app.cmake`,
@@ -1120,7 +1131,7 @@ INT decided by the user 2026-12-08, so slot 3 is always the module INT.
       and builds C and Rust projects (Phase 14). WebAssembly (e.g. WAMR) stays a later
       option.
 - Native apps on the device: untested until the board arrives (XIP/PSRAM execution, the
-      cache after loading code, the FPU; `board/native_pico.c`).
+      cache after loading code, the FPU; `port/common/native.c`).
 
 ### Phase 13 — Developer documentation (user, 2026-11-26)
 - [ ] A doc site in `sdk/docs/` (Markdown built with mdBook, a build tool only): getting
@@ -1264,7 +1275,7 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       (Done 2026-11-25 in the simulator: Settings ▸ NFC "Wake on tap" (`nfc.wake`, armed by
       the OS when turning off) and the power line under Auto-off; `hal_power_source()` +
       `EVT_POWER`, the pad and USB wake it; script `power source`, `tests/ui/power.txt`.
-      Board: `board/power_pico.c` since 2026-11-26 (Phase 1), untested on hardware.)
+      Board: `drivers/power_bq25185.c` since 2026-11-26 (Phase 1), untested on hardware.)
 - [ ] MIFARE Classic: read sectors with known keys (Crypto-1 from the published paper,
       no key cracking). (Done 2026-11-25 in the simulator: `os/mifare.c`, default keys
       plus the user's `PDA/nfc/keys.txt`, read into the NFC app; the sim emulates a Classic
@@ -1294,14 +1305,14 @@ Internal, not modules. Decisions in `docs/decisions.md` (2026-11-24).
       "Wake on NFC tap"), with the unit test's fake card, fake reader and measurement commands.
       There is also an **analog-config table** (`set_analog_config`/`apply_analog_config`): the
       RF flows apply a board-supplied `{event,reg,mask,value,space}` table at each event, so our
-      antenna's receiver/modulation values go in `board/nfc_pico.c`, not the shared driver.
+      antenna's receiver/modulation values go in `drivers/nfc_st25r3916.c`, not the shared driver.
       **Multi-card collision resolution** (bit-by-bit anticollision, `collided` flag) and
       `st25r3916_nfca_halt` (HLTA, to find each card in turn) were added 2026-11-25.
       **Other protocols** (2026-11-25): `field_on_tech`/`set_tech` (A/B up to 848 kbit/s,
       FeliCa 212/424), ISO 14443-B (`nfcb_poll`/`attrib`/`halt`), FeliCa (`nfcf_poll`) and
       ISO 15693 (`nfcv_inventory`/`transceive`, coded by the driver in stream mode); the
       assumptions to check on a chip are in the driver's README.
-      **Board file** (2026-11-25): `board/nfc_pico.c` implements `hal_nfc_*` on the driver
+      **Board file** (2026-11-25): `drivers/nfc_st25r3916.c` implements `hal_nfc_*` on the driver
       (pins above, load-switched, IRQ semaphore, listen task, wake-on-tap hooks for Phase 2's
       power-off); without a chip it reports none, as before. Still to come: the board's own
       analog values for our antenna (tuned on hardware), and calling the wake hooks once
@@ -1515,7 +1526,7 @@ Resolved:
    ```
    then a kicad-happy schematic/PCB review. Fix all critical/high findings or record why
    they are accepted in `docs/decisions.md`.
-6. Keep `firmware/board/pins.h` and the schematic in sync. A pin change updates both in
+6. Keep `firmware/devices/<name>/pins.h` and the schematic in sync. A pin change updates both in
    the same commit.
 7. Never change board outline, connector positions, or mounting holes without asking;
    the enclosure depends on them. Export a fresh STEP after any mechanical change.

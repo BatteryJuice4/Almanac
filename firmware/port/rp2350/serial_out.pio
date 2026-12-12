@@ -1,0 +1,14 @@
+; serial_out.pio — a clock and a data line, LSB first: the Sharp memory LCD's input (SCLK + SI).
+; UNTESTED ON HARDWARE. Used by sout.c (port_sout_*); the chip select is the part's own pin.
+;
+; LCP2111038A §6-3: data is taken on SCLK's rising edge, SCLK at most 2 MHz with high and
+; low widths of at least 200 ns. Four cycles per bit: SI changes while SCLK is low, then
+; SCLK goes high for two cycles. With the SM at 4x the bit rate this is a 50 % clock.
+; Autopull of 8 bits and a right shift send each byte least significant bit first. While
+; the FIFO is empty the SM stalls on `out` with SCLK low (its side-set value).
+.program serial_out
+.side_set 1
+.wrap_target
+    out pins, 1         side 0 [1]
+    nop                 side 1 [1]
+.wrap

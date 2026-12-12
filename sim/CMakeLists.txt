@@ -123,16 +123,16 @@ target_compile_definitions(test_book PRIVATE PDA_TEST_ROOT="${PDA_ROOT}")
 target_compile_definitions(test_words PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # assets/words
 target_compile_definitions(test_jpeg PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # its test books
 target_compile_definitions(test_png PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # its test pictures
-# The device's TLS client settings (firmware/board/net_tls.c, board/net/mbedtls_config.h)
+# The device's TLS client settings (firmware/port/rp2350/net_tls.c, port/rp2350/net/mbedtls_config.h)
 # against an OpenSSL server in memory: needs the SDK's mbedtls submodule (tools/bootstrap.sh)
 # and OpenSSL; skipped without them.
 set(PDA_MBEDTLS ${PDA_ROOT}/third_party/pico-sdk/lib/mbedtls)
 if(EXISTS ${PDA_MBEDTLS}/library/ssl_tls.c)
     file(GLOB pda_mbedtls_src ${PDA_MBEDTLS}/library/*.c)
     add_library(pda_mbedtls_host STATIC ${pda_mbedtls_src})
-    target_include_directories(pda_mbedtls_host PUBLIC ${PDA_FIRMWARE_DIR}/board/net
+    target_include_directories(pda_mbedtls_host PUBLIC ${PDA_FIRMWARE_DIR}/port/rp2350/net
                                ${PDA_MBEDTLS}/include ${PDA_MBEDTLS}/library)
-    target_compile_definitions(pda_mbedtls_host PUBLIC MBEDTLS_CONFIG_FILE="${PDA_FIRMWARE_DIR}/board/net/mbedtls_config.h"
+    target_compile_definitions(pda_mbedtls_host PUBLIC MBEDTLS_CONFIG_FILE="${PDA_FIRMWARE_DIR}/port/rp2350/net/mbedtls_config.h"
                                PDA_TLS_HOST_TEST)
     target_compile_options(pda_mbedtls_host PRIVATE -w)
     # The Terminal's SSH (firmware/libssh2.cmake): libssh2 on the same mbedTLS.
@@ -149,10 +149,10 @@ if(EXISTS ${PDA_MBEDTLS}/library/ssl_tls.c)
     target_link_options(pda_shared INTERFACE -Wl,--undefined=mbedtls_hardware_poll)
 endif()
 if(OpenSSL_FOUND AND TARGET pda_mbedtls_host)
-    add_executable(test_tls ${PDA_ROOT}/tests/unit/test_tls.c ${PDA_FIRMWARE_DIR}/board/net_tls.c
+    add_executable(test_tls ${PDA_ROOT}/tests/unit/test_tls.c ${PDA_FIRMWARE_DIR}/port/rp2350/net_tls.c
                    ${PDA_ROOT}/assets/gen/ca_roots.c)
     target_compile_options(test_tls PRIVATE ${PDA_WARNINGS})
-    target_include_directories(test_tls PRIVATE ${PDA_FIRMWARE_DIR}/board ${PDA_ROOT}/assets/gen
+    target_include_directories(test_tls PRIVATE ${PDA_FIRMWARE_DIR}/port/rp2350 ${PDA_ROOT}/assets/gen
                                ${PDA_SHARED_INCLUDE_DIRS} ${PDA_ROOT}/tests/unit)
     target_link_libraries(test_tls PRIVATE pda_mbedtls_host OpenSSL::SSL OpenSSL::Crypto)
     add_test(NAME unit.test_tls COMMAND test_tls)
@@ -161,10 +161,10 @@ endif()
 # builds and tests on host.
 target_sources(test_st25r3916 PRIVATE ${PDA_ROOT}/third_party/st25r3916b-driver/src/st25r3916.c)
 target_include_directories(test_st25r3916 PRIVATE ${PDA_ROOT}/third_party/st25r3916b-driver/include)
-# The Sharp memory LCD driver, likewise (board/lcd_pico.c on the device).
+# The Sharp memory LCD driver, likewise (drivers/lcd_sharp.c on the device).
 target_sources(test_mip_lcd PRIVATE ${PDA_ROOT}/third_party/sharp-memory-lcd-driver/src/mip_lcd.c)
 target_include_directories(test_mip_lcd PRIVATE ${PDA_ROOT}/third_party/sharp-memory-lcd-driver/include)
-# The RV-3032-C7 RTC driver, likewise (board/rtc_pico.c on the device).
+# The RV-3032-C7 RTC driver, likewise (drivers/clock_rv3032.c on the device).
 target_sources(test_rv3032 PRIVATE ${PDA_ROOT}/third_party/rv3032-driver/src/rv3032.c)
 target_include_directories(test_rv3032 PRIVATE ${PDA_ROOT}/third_party/rv3032-driver/include)
 target_sources(test_tsc2007 PRIVATE ${PDA_ROOT}/third_party/tsc2007-driver/src/tsc2007.c)
@@ -181,6 +181,37 @@ if(PDA_ARM_GCC AND Python3_FOUND)
                      --check $<TARGET_FILE:test_native_bin> ${PDA_ROOT}/sdk/examples/tally-c.pda)
 endif()
 add_test(NAME unit.test_simlib COMMAND test_simlib ${CMAKE_CURRENT_BINARY_DIR}/unit-data/test_simlib)
+
+# The firmware's own layers on the PC (docs/porting.md): every part that works on any chip and
+# port/common/, as firmware/parts.cmake puts them together for a device, linked
+#   test_port        with a port that simulates the board (tests/port/port_fake.c)
+#   port_template    with the port to start from, which must keep up with hal/port.h
+include(${PDA_FIRMWARE_DIR}/parts.cmake)
+set(PDA_PARTS lcd_sharp clock_rv3032 touch_tsc2007 keys_tca8418 keys_gpio power_bq25185 light_pwm
+    wheel_adc nfc_st25r3916 modules_conn parts_serial card_sd)
+set(PDA_PART_NEEDS_power_bq25185 keys_tca8418)
+pda_device(test ${PDA_ROOT}/tests/port/device)
+foreach(t test_port port_template)
+    if(t STREQUAL test_port)
+        set(PORT_FILES ${PDA_ROOT}/tests/port/test_port.c ${PDA_ROOT}/tests/port/port_fake.c
+            ${PDA_ROOT}/tests/unit/sd_fake.c)
+        set(PORT_DIR ${PDA_ROOT}/tests/port)
+    else()
+        set(PORT_FILES ${PDA_FIRMWARE_DIR}/port/template/main.c
+            ${PDA_FIRMWARE_DIR}/port/template/port.c)
+        set(PORT_DIR ${PDA_FIRMWARE_DIR}/port/template)
+    endif()
+    add_executable(${t} ${PORT_FILES} ${PDA_DEVICE_SOURCES} ${PDA_FIRMWARE_DIR}/os/words_builtin.c
+                   ssh_sim.c)
+    target_include_directories(${t} PRIVATE ${PORT_DIR} ${PDA_DEVICE_INCLUDE_DIRS}
+                               ${PDA_ROOT}/tests ${PDA_ROOT}/tests/unit)
+    target_compile_definitions(${t} PRIVATE ${PDA_DEVICE_DEFINITIONS} PDA_LCD_FITTED=1
+                               PDA_PSRAM_MB=16)
+    target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
+    target_link_libraries(${t} PRIVATE pda_shared Threads::Threads)
+endforeach()
+add_test(NAME unit.test_port COMMAND test_port)
+add_test(NAME unit.test_port_boot COMMAND test_port boot)
 
 # Generated font data must match assets/fonts/ (run tools/fontconv.py after editing).
 find_package(Python3 COMPONENTS Interpreter)

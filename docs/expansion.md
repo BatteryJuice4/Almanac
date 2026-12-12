@@ -20,7 +20,7 @@ for more are in `docs/modules.md`.
 | EXP_DET | GP3 | pulled up on the PDA, tied to GND on the module: low = a module is in; wakes the PDA |
 | EXP_GPIO | a TCA8418 GPIO | spare, module-defined |
 
-All Rev 0 assignments are PROVISIONAL (`firmware/board/pins.h`). Rev 1 (RP2350B) has the
+All Rev 0 assignments are PROVISIONAL (`firmware/devices/rev0/pins.h`). Rev 1 (RP2350B) has the
 pins to give every signal its own GPIO.
 
 While no module is identified, EXP_3V3 is off and every signal pin the PDA drives is

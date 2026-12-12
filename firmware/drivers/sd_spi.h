@@ -9,7 +9,7 @@
  * handled; MMC cards are not.
  *
  * The driver is plain C over a small bus interface (sd_bus_t), so the host tests run it
- * against a simulated card (tests/unit/sd_fake.c). The RP2350 bus is board/sd_pico.c.
+ * against a simulated card (tests/unit/sd_fake.c). The RP2350 bus is drivers/card_sd.c.
  * No allocation. While the card is busy the driver polls the bus; after the first
  * millisecond it sleeps 1 ms between polls (bus->delay_ms) so other tasks run.
  *

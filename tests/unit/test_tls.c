@@ -1,5 +1,5 @@
-/* test_tls.c — the device's TLS client settings (board/net_tls.c with
- * board/net/mbedtls_config.h, mbedTLS built for the PC) against an OpenSSL server in the
+/* test_tls.c — the device's TLS client settings (port/rp2350/net_tls.c with
+ * port/rp2350/net/mbedtls_config.h, mbedTLS built for the PC) against an OpenSSL server in the
  * same process, joined through memory buffers (no network):
  *   - every root in Mozilla's list (assets/gen/ca_roots.c) parses with this configuration;
  *   - handshakes with ECDSA and RSA server certificates, found through the CA callback,
@@ -264,7 +264,7 @@ static void test_handshakes(void)
     CHECK(strstr(r.suite, "ECDHE-RSA") != NULL);
     printf("RSA: %s, peak %zu bytes\n", r.suite, r.peak);
     peak = r.peak > peak ? r.peak : peak;
-    /* The device's pool (net_pico.c POOL_BYTES) holds two connections at once. */
+    /* The device's pool (radio_net.c POOL_BYTES) holds two connections at once. */
     CHECK(2 * peak < 160u * 1024u);
 
     r = handshake(good, k_ec, "other.test");

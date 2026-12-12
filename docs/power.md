@@ -5,10 +5,10 @@ How Almanac turns off and wakes (CLAUDE.md §3, Phase 2). Measurements go in
 
 ## Off
 
-"Off" is Pstate with SRAM0 retained (`board/pwr_pstate.c`). The OS (`os/os.c`
+"Off" is Pstate with SRAM0 retained (`port/rp2350/pstate.c`). The OS (`os/os.c`
 `power_off_now`) saves a resume record (the app to reopen, the alarm slots, when each
 background job last ran) and calls `hal_power_off(wake, record)`. The board
-(`board/power_off_pico.c`) copies the record into `__persistent_data`, turns off the front
+(`port/common/power_off.c`) copies the record into `__persistent_data`, turns off the front
 light, the panel and its 5 V boost, and EXTCOMIN, stops Wi-Fi, the card and core 1, and
 enters Pstate. Waking reboots through `main()`; `os_resume()` reads the record back.
 

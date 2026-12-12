@@ -34,6 +34,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/recid.c
     ${PDA_FIRMWARE_DIR}/os/exp.c
     ${PDA_FIRMWARE_DIR}/os/part.c
+    ${PDA_FIRMWARE_DIR}/os/portcheck.c
     ${PDA_FIRMWARE_DIR}/os/mesh_proto.c
     ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/cam_proto.c

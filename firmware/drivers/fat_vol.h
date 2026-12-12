@@ -1,7 +1,7 @@
 /*
  * fat_vol.h — FAT12/16/32 and exFAT volumes (FatFs R0.16) on block devices.
  *
- * One volume today, FAT_VOL_SD: the microSD card (board/sd_pico.c; a disk image in the
+ * One volume today, FAT_VOL_SD: the microSD card (drivers/card_sd.c; a disk image in the
  * simulator with --sd-image; a RAM card in the host tests). It holds the user's data
  * and installed apps (os/fs.h). The volume number is kept in the API so another can be
  * added by raising FAT_VOL_COUNT and FF_VOLUMES.

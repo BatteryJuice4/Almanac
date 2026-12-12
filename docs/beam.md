@@ -6,7 +6,7 @@ way older PDAs beamed. Version 1 is
 described here. Change it only in ways older devices ignore (see "Compatibility").
 
 Code: `firmware/os/beam.c` (format, sending dialog, receiving),
-`firmware/board/bt_pico.c` (Bluetooth transport) and `firmware/os/nfcbeam.c` (NFC). Each app exports and imports its own
+`firmware/port/rp2350/radio_bt.c` (Bluetooth transport) and `firmware/os/nfcbeam.c` (NFC). Each app exports and imports its own
 records (`addr_db_export/import`, `dbk_db_export/import`, `todo_db_format/parse`). Tests:
 `tests/unit/test_beam.c`, the beaming parts of `test_address.c`, `test_datebook.c` and
 `test_todo.c`, and `tests/ui/bluetooth.txt` (memos) and `tests/ui/beam.txt` (the rest).
@@ -102,7 +102,7 @@ Pointing the top of one Almanac at another's, up to about a metre apart (added
 Vishay TFDU4101 transceiver). Only the physical layer is IrDA's: the protocol on top is
 our own, not IrLAP/IrLMP/IrOBEX, so it does not talk to old Palms or phones (that stack
 could be added later, an estimated 6–10 KB more). Code: `firmware/os/irlink.c` (frames and
-protocol), `firmware/os/irbeam.c` (the service), `firmware/board/irda_pico.c` +
+protocol), `firmware/os/irbeam.c` (the service), `firmware/port/rp2350/irda_pio.c` +
 `irda.pio` (PIO encoder and decoder). Tests: `tests/unit/test_irlink.c`,
 `tests/ui/irbeam.txt`.
 

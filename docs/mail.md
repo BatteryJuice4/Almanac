@@ -19,12 +19,12 @@ first):
 4. `os/mail.c` (the IMAP and SMTP clients and the service that checks, sends and alerts;
    one file, as both clients share its connection and buffers) and `os/mail_acct.c`.
 5. `apps/mail`: the app, with screenshot tests in mono and color.
-6. The device's `hal_net_*` (`board/net_pico.c`): lwIP raw TCP with mbedTLS 3.6 on top
+6. The device's `hal_net_*` (`port/rp2350/radio_net.c`): lwIP raw TCP with mbedTLS 3.6 on top
    (not `altcp_tls`, which can only start TLS when connecting, so no STARTTLS), a "net"
    task on core 1, buffers and a 160 KB mbedTLS pool in PSRAM; TLS 1.2, ECDHE with
    AES-GCM or ChaCha20-Poly1305; Mozilla's roots in flash (`assets/gen/ca_roots.c`,
    `tools/mkcaroots.py`), looked up by name through mbedTLS's CA callback
-   (`board/net_tls.c`). Untested until the board arrives.
+   (`port/rp2350/net_tls.c`). Untested until the board arrives.
 7. Checking while the device is off: needs Phase 2 (RTC alarm wake).
 
 ## What it can and cannot sign in to

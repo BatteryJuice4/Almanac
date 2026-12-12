@@ -2,7 +2,7 @@
  * libssh2_config.h — libssh2 1.11.1 (third_party/libssh2) for the Terminal's SSH, on the
  * device and in the simulator alike (docs/terminal.md "SSH").
  *
- * The crypto is mbedTLS 3.6, the firmware's own (board/net/mbedtls_config.h). There are no
+ * The crypto is mbedTLS 3.6, the firmware's own (port/rp2350/net/mbedtls_config.h). There are no
  * sockets: the Terminal gives libssh2 send/recv callbacks over hal_net_* and runs it
  * non-blocking, so poll()/select() are never needed. libssh2's default send()/recv()
  * callbacks are renamed to stubs (firmware/ssh/ssh_port.c) that fail if ever called.

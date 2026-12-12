@@ -3128,3 +3128,22 @@ Asked for by the user; the plan and its open questions are in `docs/porting.md`:
   device did not add are ignored. Limits in `docs/fingerprint.md` ("Whose reader is it?").
 - Not used: the reader's own password (SetPwd). It is sent in plain text to whatever is plugged
   in, and losing it would make the reader useless for good.
+
+## 2026-12-12: three layers: chips, parts, devices
+
+- `firmware/board/` is gone. The chip's code is in `port/rp2350/`, the parts in `drivers/`, the wiring
+  in `devices/<name>/` (no pin number changed), what every chip shares in `port/common/`. The guide
+  is `docs/porting.md`.
+- **`hal/port.h`** is new: all a port to another chip must write, with a version number
+  (`HAL_VERSION`). The parts use only it, so they need no SDK.
+- A device is a list of parts in CMake rather than a header of `#define`s as first sketched: the
+  build must know the list anyway to pick files, and what isn't listed isn't linked at all (a
+  device without a radio is 0.9 MB smaller).
+- Rev 1's folder is a draft with Rev 0's pins until its schematic exists, and its chip is open.
+- The parts and the whole firmware now run in tests on a PC with simulated chips
+  (`tests/port/`). Moving the code this way showed two faults that only a fully fitted board
+  would have met, both fixed: pin interrupts were switched on for whichever core a task happened
+  to run on, while only core 0 handles them (pen and buttons could have gone dead), and the SDK
+  allowed 4 shared interrupt handlers where a full board needs 8 or more (it would have stopped
+  with an assert).
+- `port check` (`os/portcheck.c`): the console's `check`, and Check in the Hardware Test app.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mkcaroots.py — the device's trusted TLS roots (board/net_pico.c) from a PEM bundle.
+"""mkcaroots.py — the device's trusted TLS roots (port/rp2350/radio_net.c) from a PEM bundle.
 
 Writes assets/gen/ca_roots.c: every certificate in DER, and for each the place of its
 subject name inside it, so the device can find a server's root by comparing names and

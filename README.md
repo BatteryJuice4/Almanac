@@ -17,6 +17,7 @@ ctest --test-dir build-sim
 # Firmware for a Pimoroni Pico Plus 2 W, the default board (needs arm-none-eabi-gcc + newlib)
 cmake -S firmware -B build -G Ninja && cmake --build build
 tools/flash.sh                           # picotool load + serial console
+# Another device: -DPDA_DEVICE=<a folder in firmware/devices/>, docs/porting.md
 ```
 
 The first firmware configure downloads and builds `picotool` (needs network and libusb).
@@ -26,8 +27,11 @@ Arch Linux packages: `cmake ninja sdl2-compat libpng arm-none-eabi-gcc arm-none-
 ## Layout
 
 ```
-firmware/hal/      hal.h: the only hardware interface shared code may use
-firmware/board/    RP2350 HAL, pins.h, FreeRTOS config, Pstate sleep, serial console
+firmware/hal/      hal.h: the only hardware interface shared code may use; port.h: what a chip
+                   must be able to do
+firmware/devices/  one folder per device: its chip, parts and pins
+firmware/drivers/  parts (display, touch, clock, card...), on any chip
+firmware/port/     one folder per chip (rp2350), and what they share (common)
 firmware/os/       event queue, UI loop
 firmware/ui/       framebuffer, fonts, themes, widgets, menus, alerts, silkscreen
 firmware/apps/     launcher, settings, stub apps, gallery (dev), testpattern (dev)
@@ -36,14 +40,15 @@ sim/               SDL2 simulator (same os/ui/apps code)
 tests/unit/        host unit tests (ctest)
 tests/ui/          headless UI scripts; reference images in tests/ui/ref/
 third_party/       pinned submodules: pico-sdk, FreeRTOS-Kernel
-docs/              decisions, power log, third-party licenses
+docs/              porting to other devices and chips, decisions, power log, third-party licenses
 tools/             bootstrap and flashing scripts
 ```
 
 ## Firmware serial console
 
 Connect to `/dev/ttyACM0` (115200, any baud works over USB CDC). Commands:
-`help`, `status`, `sleep <ms>` (Pstate with SRAM0 retained), `tap <x> <y>`, `key <name>`,
+`help`, `status`, `check` (does this device do what the OS needs), `sleep <ms>` (Pstate with
+SRAM0 retained), `tap <x> <y>`, `key <name>`,
 `app <name>`, `reboot`, `bootsel`.
 
 ## Licence

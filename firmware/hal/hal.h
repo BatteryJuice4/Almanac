@@ -1,11 +1,15 @@
 /*
  * hal.h — hardware abstraction layer used by all shared code (os/, ui/, apps/, lua/).
  *
- * Two implementations exist:
- *   firmware/board/hal_pico.c   real RP2350 hardware (Pico SDK + FreeRTOS)
- *   sim/hal_sim.c               desktop simulator (SDL2 window or embedded, sim/simlib.h)
+ * Who implements it: on a device, the files its parts bring (firmware/drivers/), those of
+ * its chip (firmware/port/<chip>/) and those every chip shares (firmware/port/common/), all on
+ * top of the chip's interface hal/port.h; what a device doesn't have comes from hal/absent/.
+ * docs/porting.md explains it. In the simulator: sim/hal_sim.c and its neighbours.
  *
  * Shared code includes only this header (never Pico SDK or SDL headers).
+ *
+ * When this file or hal/port.h changes so that a port has work to do, HAL_VERSION
+ * (hal/port.h) goes up and docs/porting.md "HAL versions" says what to do.
  */
 #ifndef PDA_HAL_H
 #define PDA_HAL_H
