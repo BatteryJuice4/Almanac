@@ -19,6 +19,7 @@
 #define ARENA_CAP 3072 /* one card's field values while it is read */
 #define PARAM_MAX 80
 #define CARD_RG   48 /* separate runs of kept lines in one card (more: view only) */
+#define COPY_CAP  (8 * 1024) /* unchanged cards are copied this much at once */
 #define CACHE_N   4  /* cards read from the file and kept */
 #define EDIT_MAX  (128 * 1024) /* changed cards' text until they are saved */
 #define IDX_NAME  "contacts"
@@ -71,6 +72,7 @@ typedef struct {
 } cached_t;
 
 static struct {
+    char *copy; /* COPY_CAP bytes, for saving */
     addr_rec_t *rec;
     int n, cap;
     int32_t *order; /* record indexes in name order */
@@ -627,6 +629,7 @@ bool addr_db_init(void)
 {
     addr_db_close();
     memset(&s, 0, sizeof(s));
+    s.copy = os_app_alloc(COPY_CAP);
     s.line = os_app_alloc(LINE_CAP);
     s.scan = os_app_alloc(sizeof(card_t));
     s.cache = os_app_alloc(CACHE_N * sizeof(cached_t));
@@ -674,7 +677,7 @@ static void index_save(void)
         {s.order, (uint32_t)s.n * sizeof(int32_t)},
         {s.pool.buf, s.pool.len},
     };
-    int rc = dbx_save(IDX_NAME, IDX_TAG, &st, parts, 4);
+    int rc = dbx_save_later(IDX_NAME, IDX_TAG, &st, parts, 4);
     if (rc < 0) {
         LOG_W(TAG, "index not saved (%d)", rc);
     }
@@ -1104,15 +1107,29 @@ int addr_db_save(void)
     /* Where each card lands in the new file (kept in rec until the write succeeds). */
     uint32_t *at = (uint32_t *)s.order; /* reused: sorted again below */
     fs_writer_t w;
+    c.buf = s.copy;
+    c.cap = s.copy ? COPY_CAP : 0;
+    uint32_t run = 0, run_len = 0; /* unchanged cards next to each other, not copied yet */
     if (fs_writer_open(&w, ADDR_FILE) == 0) {
         for (int i = 0; i < s.n; i++) {
             const addr_rec_t *rec = &s.rec[i];
-            at[i] = w.total;
-            if (rec->raw_len && !(rec->flags & ADDR_F_DIRTY)) {
+            bool same = rec->raw_len && !(rec->flags & (ADDR_F_DIRTY | ADDR_F_NEWUID));
+            if (run_len && !(same && rec->raw_off == run + run_len)) {
+                vt_copy(&c, &w, run, run_len);
+                run_len = 0;
+            }
+            at[i] = w.total + run_len;
+            if (same) {
+                run = run_len ? run : rec->raw_off;
+                run_len += rec->raw_len;
+            } else if (rec->raw_len && !(rec->flags & ADDR_F_DIRTY)) {
                 copy_card(&w, &c, i);
             } else {
                 write_card(&w, &c, i);
             }
+        }
+        if (run_len) {
+            vt_copy(&c, &w, run, run_len);
         }
     }
     vt_copy_close(&c);

@@ -42,6 +42,8 @@ int ui_char_fold(uint32_t cp, uint32_t out[2])
     return 1;
 }
 
+#define NEEDLE_MAX 48 /* folded letters of what is searched for, kept ready */
+
 /* Folded code points of a string, one at a time. */
 typedef struct {
     const char *s;
@@ -82,6 +84,29 @@ static uint32_t it_next(fold_it_t *it)
     return 0;
 }
 
+static uint32_t ascii_lower(unsigned char c)
+{
+    return c >= 'A' && c <= 'Z' ? c + 32u : c;
+}
+
+/* Whether the folded needle (wn code points) is at the start of it's text. */
+static bool match_here(fold_it_t *h, const uint32_t *w, int wn)
+{
+    for (int i = 0; i < wn; i++) {
+        /* (ASCII, nearly always: without decoding) */
+        unsigned char c = h->pend || h->i >= h->n ? 0x80 : (unsigned char)h->s[h->i];
+        if (c < 0x80) {
+            if (ascii_lower(c) != w[i]) {
+                return false;
+            }
+            h->i++;
+        } else if (it_next(h) != w[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool ui_str_find_n(const char *hay, int n, const char *needle, int *at, int *len)
 {
     int hn = n < 0 ? (int)strlen(hay) : n;
@@ -94,13 +119,28 @@ bool ui_str_find_n(const char *hay, int n, const char *needle, int *at, int *len
         }
         return true;
     }
-    for (int start = 0; start < hn; start = utf8_next(hay, start, hn)) {
-        fold_it_t h, w;
+    /* The needle folded once; its part beyond `want` (a very long one) as it is met. */
+    uint32_t want[NEEDLE_MAX];
+    int wn = 0;
+    fold_it_t w;
+    it_init(&w, needle, -1);
+    while (wn < NEEDLE_MAX && (want[wn] = it_next(&w)) != 0) {
+        wn++;
+    }
+    for (int start = 0; start < hn;) {
+        unsigned char c = (unsigned char)hay[start];
+        if (c < 0x80 && wn > 0 && ascii_lower(c) != want[0]) {
+            start++; /* most places: not its first letter */
+            continue;
+        }
+        fold_it_t h;
         it_init(&h, hay + start, hn - start);
-        it_init(&w, needle, -1);
-        for (;;) {
-            uint32_t want = it_next(&w);
-            if (!want) {
+        if (match_here(&h, want, wn)) {
+            fold_it_t rest = w;
+            uint32_t next = 0;
+            while (wn == NEEDLE_MAX && (next = it_next(&rest)) != 0 && it_next(&h) == next) {
+            }
+            if (!next) {
                 if (at) {
                     *at = start;
                 }
@@ -109,10 +149,8 @@ bool ui_str_find_n(const char *hay, int n, const char *needle, int *at, int *len
                 }
                 return true;
             }
-            if (it_next(&h) != want) {
-                break;
-            }
         }
+        start = c < 0x80 ? start + 1 : utf8_next(hay, start, hn);
     }
     return false;
 }
@@ -183,6 +221,24 @@ static int cmp_level(const char *a, const char *b, int level)
 
 int ui_str_collate(const char *a, const char *b)
 {
+    /* ASCII as far as it goes: all three levels in one pass. */
+    int by_case = 0;
+    for (int i = 0;; i++) {
+        unsigned char p = (unsigned char)a[i], q = (unsigned char)b[i];
+        if ((p | q) >= 0x80) {
+            break;
+        }
+        uint32_t x = ascii_lower(p), y = ascii_lower(q);
+        if (x != y) {
+            return x < y ? -1 : 1;
+        }
+        if (!by_case && p != q) {
+            by_case = p == x ? -1 : 1; /* the same letter: lower case first */
+        }
+        if (!p) {
+            return by_case;
+        }
+    }
     for (int level = 0; level < 3; level++) {
         int c = cmp_level(a, b, level);
         if (c) {

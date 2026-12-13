@@ -29,6 +29,7 @@
 #define TZID_MAX  64
 #define Z_FIRST   2 /* zone numbers of the calendar's TZIDs start here */
 #define EV_RG     256 /* separate runs of kept lines in one event (more: view only) */
+#define COPY_CAP  (8 * 1024) /* unchanged events are copied this much at once */
 #define CACHE_N   4   /* events whose texts were read from the file, kept */
 #define EDIT_MAX  (64 * 1024) /* changed events' texts until they are saved */
 #define CAND_MAX  1024 /* events dbk_db_day() looks at on one date (more: all of them) */
@@ -54,6 +55,7 @@ typedef struct {
 } cached_t;
 
 static struct {
+    char *copy; /* COPY_CAP bytes, for saving */
     dbk_event_t *ev;
     int n, cap;
     int32_t *ex;
@@ -794,7 +796,8 @@ typedef struct parse parse_t;
 struct parse {
     vt_reader_t r;
     bool scan;       /* no storage, text cut freely */
-    bool zones_pass; /* first pass: read VTIMEZONEs (and note moved dates) */
+    bool zones_pass; /* read VTIMEZONEs (a first pass also notes moved dates) */
+    bool events_seen, late_zone; /* a VTIMEZONE after an event: that one needs a first pass */
     char *text[DBK_T_COUNT];
     int text_cap[DBK_T_COUNT];
     int32_t *ex; /* event dates: array, used count, capacity */
@@ -947,6 +950,9 @@ static void parse_vtimezone(parse_t *p)
     int32_t today = dt_day_of(hal_rtc_get());
     char rrule[RRULE_MAX] = "";
     while (vt_next(r)) {
+        if (!p->scan && !p->keep(p, r->start, r->end - r->start, true)) {
+            p->full = true;
+        }
         if (r->truncated) {
             continue;
         }
@@ -1356,8 +1362,13 @@ static void parse_file(parse_t *p)
         if (vt_is_end(r, "VCALENDAR")) {
             in_cal = false;
         } else if (vt_is_begin(r, "VEVENT")) {
+            p->events_seen = true;
             parse_event(p);
         } else if (p->zones_pass && vt_is_begin(r, "VTIMEZONE")) {
+            p->late_zone = p->late_zone || p->events_seen;
+            if (!p->scan && !p->keep(p, r->start, r->end - r->start, true)) {
+                p->full = true;
+            }
             parse_vtimezone(p);
         } else {
             if (!r->truncated && !strcmp(r->name, "VERSION")) {
@@ -1516,6 +1527,7 @@ bool dbk_db_init(void)
 {
     dbk_db_close();
     memset(&s, 0, sizeof(s));
+    s.copy = os_app_alloc(COPY_CAP);
     s.line = os_app_alloc(LINE_CAP);
     s.rd_line = os_app_alloc(LINE_CAP);
     for (int i = 0; i < DBK_T_COUNT; i++) {
@@ -1646,7 +1658,7 @@ static void index_save(void)
         {&s_db_zones, sizeof(s_db_zones)},
         {s.pool.buf, s.pool.len},
     };
-    int rc = dbx_save(IDX_NAME, IDX_TAG, &st, parts, 7);
+    int rc = dbx_save_later(IDX_NAME, IDX_TAG, &st, parts, 7);
     for (int i = 0; i < s.n; i++) {
         if (s.ev[i].rule) {
             s.ev[i].rule = &s.rules[(uintptr_t)s.ev[i].rule - 1];
@@ -1694,6 +1706,38 @@ static bool index_load(void)
     return true;
 }
 
+/* Reads the file: only its zones (scan), or its events too. 0 or HAL_FS_E*. */
+static int load_pass(parse_t *p, bool scan, bool zones)
+{
+    int none = 0;
+    memset(p, 0, sizeof(*p));
+    s.has_version = false;
+    int rc = vt_open(&p->r, DBK_FILE, s.line, LINE_CAP);
+    if (rc < 0) {
+        return rc;
+    }
+    p->scan = scan;
+    p->zones_pass = zones;
+    p->ex_n = scan ? &none : &s.ex_n;
+    p->event = scan ? skip_event : load_event;
+    if (!scan) {
+        for (int i = 0; i < DBK_T_COUNT; i++) {
+            p->text[i] = s.tmp[i];
+            p->text_cap[i] = s_tmp_cap[i];
+        }
+        p->ex = s.ex;
+        p->ex_cap = s.ex_cap;
+        p->keep = load_keep;
+        s.ov = (override_t *)(void *)s.byday;
+        s.ov_cap = (int)((size_t)s.cap * sizeof(int32_t) / sizeof(override_t));
+        s.day_ok = false;
+    }
+    parse_file(p);
+    vt_close(&p->r);
+    p->ex_n = NULL;
+    return 0;
+}
+
 int dbk_db_load(void)
 {
     dbk_db_close();
@@ -1723,10 +1767,17 @@ int dbk_db_load(void)
     for (int i = 0; i < 4; i++) {
         s.seed[i] = hal_random();
     }
-    /* Pass 1: the calendar's time zones, wherever they are in the file. */
+    /* In one pass when the calendar's time zones come before its events, as programs write
+     * them; else (or if anything is wrong) the zones first. */
     parse_t p;
-    memset(&p, 0, sizeof(p));
-    rc = vt_open(&p.r, DBK_FILE, s.line, LINE_CAP);
+    rc = load_pass(&p, false, true);
+    if (rc == 0 && (p.late_zone || p.broken)) {
+        s.n = s.ex_n = s.cal_n = s.rule_n = s.ov_n = 0;
+        s.pool.len = 0;
+        memset(s_zt, 0, sizeof(*s_zt));
+        rc = load_pass(&p, true, true);
+        rc = rc < 0 ? rc : load_pass(&p, false, false);
+    }
     if (rc == HAL_FS_ENOENT) {
         s.had_file = false;
         return 0;
@@ -1736,35 +1787,6 @@ int dbk_db_load(void)
         s.writable = false;
         return 0;
     }
-    int none = 0;
-    p.scan = true;
-    p.zones_pass = true;
-    p.ex_n = &none;
-    p.event = skip_event;
-    parse_file(&p);
-    vt_close(&p.r);
-
-    /* Pass 2: the events. */
-    memset(&p, 0, sizeof(p));
-    s.has_version = false;
-    if (vt_open(&p.r, DBK_FILE, s.line, LINE_CAP) < 0) {
-        s.writable = false;
-        return 0;
-    }
-    for (int i = 0; i < DBK_T_COUNT; i++) {
-        p.text[i] = s.tmp[i];
-        p.text_cap[i] = s_tmp_cap[i];
-    }
-    p.ex = s.ex;
-    p.ex_n = &s.ex_n;
-    p.ex_cap = s.ex_cap;
-    p.keep = load_keep;
-    p.event = load_event;
-    s.ov = (override_t *)(void *)s.byday;
-    s.ov_cap = (int)((size_t)s.cap * sizeof(int32_t) / sizeof(override_t));
-    s.day_ok = false;
-    parse_file(&p);
-    vt_close(&p.r);
     apply_overrides();
     s.ov_n = 0;
     dbk_db_close();
@@ -2380,20 +2402,34 @@ int dbk_db_save(void)
             ver_len = w.total - ver_at;
         }
         int ci = 0;
+        c.buf = s.copy;
+        c.cap = s.copy ? COPY_CAP : 0;
+        uint32_t run = 0, run_len = 0; /* unchanged events next to each other, not copied yet */
         for (int i = 0; i < s.n; i++) {
             const dbk_event_t *e = &s.ev[i];
+            bool same = e->raw_len && !(e->flags & (DBK_F_DIRTY | DBK_F_NEWUID));
+            if (run_len && !(same && e->raw_off == run + run_len)) {
+                vt_copy(&c, &w, run, run_len); /* (so what is next to it has no calendar line before it) */
+                run_len = 0;
+            }
             while (e->raw_len && ci < s.cal_n && s.cal[ci].off < e->raw_off) {
                 cal_at[ci] = w.total;
                 cal_before[ci] = i;
                 vt_copy(&c, &w, s.cal[ci].off, s.cal[ci].len);
                 ci++;
             }
-            at[i] = w.total;
-            if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
+            at[i] = w.total + run_len;
+            if (same) {
+                run = run_len ? run : e->raw_off;
+                run_len += e->raw_len;
+            } else if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
                 copy_event(&w, &c, e);
             } else {
                 write_event(&w, &c, i);
             }
+        }
+        if (run_len) {
+            vt_copy(&c, &w, run, run_len);
         }
         events_end = w.total;
         for (; ci < s.cal_n; ci++) {
@@ -2526,17 +2562,10 @@ static bool scan_note_moved(parse_t *p, dbk_event_t *e)
     return true;
 }
 
-static bool scan_event(parse_t *p, dbk_event_t *e)
+/* The event's next alarm, if it is the earliest so far (and its label). */
+static void scan_alarm(parse_t *p, const dbk_event_t *e, const int32_t *ex, const char *summary)
 {
-    if (repeats(e) && !(e->flags & DBK_F_MOVED) && s_scan_ov_n) {
-        uint32_t h = hash_uid(p->text[DBK_T_UID]);
-        for (int i = 0; i < s_scan_ov_n; i++) {
-            if (s_scan_ov[i].uid == h) {
-                add_hidden(p->ex, p->ex_n, p->ex_cap, e, s_scan_ov[i].day);
-            }
-        }
-    }
-    int64_t t = dbk_next_alarm(e, p->ex, p->now);
+    int64_t t = dbk_next_alarm(e, ex, p->now);
     if (t >= 0 && t == p->best) {
         p->same++;
     } else if (t >= 0 && (p->best < 0 || t < p->best)) {
@@ -2552,10 +2581,77 @@ static bool scan_event(parse_t *p, dbk_event_t *e)
             dt_format_time(when.hour, when.min, tm, sizeof(tm));
         }
         snprintf(p->summary, sizeof(p->summary), "%s",
-                 p->text[DBK_T_SUMMARY][0] ? p->text[DBK_T_SUMMARY] : "Event");
+                 summary[0] ? summary : "Event");
         snprintf(p->when, sizeof(p->when), "%s", tm);
     }
+}
+
+static bool scan_event(parse_t *p, dbk_event_t *e)
+{
+    if (repeats(e) && !(e->flags & DBK_F_MOVED) && s_scan_ov_n) {
+        uint32_t h = hash_uid(p->text[DBK_T_UID]);
+        for (int i = 0; i < s_scan_ov_n; i++) {
+            if (s_scan_ov[i].uid == h) {
+                add_hidden(p->ex, p->ex_n, p->ex_cap, e, s_scan_ov[i].day);
+            }
+        }
+    }
+    scan_alarm(p, e, p->ex, p->text[DBK_T_SUMMARY]);
     *p->ex_n = 0; /* dates are per event here */
+    return true;
+}
+static int64_t scan_label(const parse_t *p, char *label, int cap)
+{
+    if (p->best >= 0) {
+        char more[8] = "";
+        if (p->same) {
+            snprintf(more, sizeof(more), " +%d", p->same);
+        }
+        snprintf(label, (size_t)cap, "%s%s\n%s", p->summary, more, p->when);
+    }
+    return p->best;
+}
+
+/* Over the index, where it is in memory, instead of the whole file. False: there is none. */
+static bool scan_index(parse_t *p)
+{
+    enum { META, EV, EX, CAL, RULES, ZONES, POOL, PARTS };
+    const void *part[PARTS];
+    uint32_t len[PARTS];
+    dbx_stamp_t st;
+    idx_meta_t m;
+    if (dbx_stamp(DBK_FILE, &st) < 0 || !dbx_map(IDX_NAME, IDX_TAG, &st, part, len, PARTS) ||
+        len[META] != sizeof(m)) {
+        return false;
+    }
+    memcpy(&m, part[META], sizeof(m));
+    const char *pool = part[POOL];
+    if (len[EV] != m.n * sizeof(dbk_event_t) || len[EX] != m.ex_n * sizeof(int32_t) ||
+        len[RULES] != m.rule_n * sizeof(dbk_rule_t) || len[ZONES] != sizeof(zones_t) ||
+        len[POOL] != m.pool_len || (m.pool_len && pool[m.pool_len - 1]) ||
+        (uintptr_t)part[EX] % sizeof(int32_t) != 0) {
+        return false;
+    }
+    memcpy(s_zt, part[ZONES], sizeof(zones_t));
+    for (uint32_t i = 0; i < m.n; i++) {
+        dbk_event_t e;
+        memcpy(&e, (const char *)part[EV] + i * sizeof(e), sizeof(e));
+        if (e.alarm == DBK_NO_ALARM) {
+            continue;
+        }
+        uintptr_t k = (uintptr_t)e.rule; /* its place in the rules, + 1 */
+        if (k > m.rule_n || e.list >= m.pool_len ||
+            (uint64_t)e.ex_i + e.ex_n + e.hid_n + e.rd_n > m.ex_n) {
+            return false;
+        }
+        e.rule = NULL;
+        if (k) {
+            memcpy(&p->rule, (const char *)part[RULES] + (k - 1) * sizeof(dbk_rule_t),
+                   sizeof(dbk_rule_t));
+            e.rule = &p->rule;
+        }
+        scan_alarm(p, &e, part[EX], pool + e.list);
+    }
     return true;
 }
 
@@ -2572,6 +2668,15 @@ int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
     memset(s_zt, 0, sizeof(*s_zt));
     s_scan_ov_n = 0;
     int64_t best = -1;
+    memset(&p, 0, sizeof(p));
+    p.now = now;
+    p.best = -1;
+    if (scan_index(&p)) {
+        best = scan_label(&p, label, cap);
+        s_zt = keep_zt;
+        return best;
+    }
+    memset(s_zt, 0, sizeof(*s_zt));
     /* Pass 1 finds the zones and moved dates; pass 2 the alarms. */
     for (int pass = 0; pass < 2; pass++) {
         memset(&p, 0, sizeof(p));
@@ -2595,13 +2700,8 @@ int64_t dbk_scan_next_alarm(int64_t now, char *label, int cap)
         p.best = -1;
         parse_file(&p);
         vt_close(&p.r);
-        if (pass == 1 && p.best >= 0) {
-            best = p.best;
-            char more[8] = "";
-            if (p.same) {
-                snprintf(more, sizeof(more), " +%d", p.same);
-            }
-            snprintf(label, (size_t)cap, "%s%s\n%s", p.summary, more, p.when);
+        if (pass == 1) {
+            best = scan_label(&p, label, cap);
         }
     }
     s_zt = keep_zt; /* the scan must not disturb a loaded database */

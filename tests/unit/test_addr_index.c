@@ -66,6 +66,7 @@ int main(int argc, char **argv)
     CHECK_EQ(addr_db_load(), BIG);
     double t1 = now_s();
     CHECK(addr_db_writable());
+    dbx_flush(); /* (written when the device is idle) */
     CHECK(has_index());
     dbx_forget(); /* the index file, not its copy in memory */
     double t1b = now_s();
@@ -142,6 +143,7 @@ int main(int argc, char **argv)
     CHECK_EQ(addr_db_load(), BIG);
     CHECK_EQ(find("Aardvark"), k);
     CHECK_EQ(find("Name00500"), -1);
+    dbx_flush(); /* (written when the device is idle) */
     CHECK(has_index());
 
     /* ---- A small file, changed behind the index's back ---- */
@@ -192,6 +194,7 @@ int main(int argc, char **argv)
 
         /* A damaged index: rebuilt from the file. */
     static char idx[256];
+    dbx_flush();
     int n = fs_read_file(IDX, idx, sizeof(idx));
     CHECK(n > 60);
     idx[n - 6] ^= 0x55; /* inside the strings: only the CRC notices */

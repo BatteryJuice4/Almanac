@@ -21,6 +21,11 @@
  * A copy of each index is also kept in memory (hal_index_cache(), PSRAM) when it is
  * saved or read, under the same rules, so reopening an app does not read the card again.
  * The oldest copy goes when the area is full; a copy is used only while its file exists.
+ *
+ * Writing a big index takes longer than anything the user waits for, and nothing is lost
+ * without it, so dbx_save_later() only keeps the copy: the OS writes the file from it, a
+ * piece at a time, once the device has been left alone for a moment (dbx_tick), and
+ * before it turns off or hands the card to a computer (dbx_flush).
  */
 #ifndef PDA_OS_DBINDEX_H
 #define PDA_OS_DBINDEX_H
@@ -66,11 +71,27 @@ int dbx_stamp(const char *src, dbx_stamp_t *out);
 /* Writes the index `name` (e.g. "contacts") for a source with stamp `st`. 0 or HAL_FS_E*. */
 int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts, int n);
 
+/* The same, but the file is written later (dbx_tick, dbx_flush), if there is room for the
+ * copy in memory. Only for a source with a real stamp: until then the old file is there. */
+int dbx_save_later(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts,
+                   int n);
+/* Files still to be written? dbx_tick() writes a piece (8 KB), dbx_flush() all of them. */
+bool dbx_pending(void);
+void dbx_tick(void);
+void dbx_flush(void);
+
+/* The parts of the index `name` where they are in memory (read from the card if need be),
+ * checked: parts[i] and lens[i]. Only until the next dbx_ call. False: no index for this
+ * source, records were appended to it, not n parts, or no room. */
+bool dbx_map(const char *name, uint32_t tag, const dbx_stamp_t *st, const void **parts,
+             uint32_t *lens, int n);
+
 /* Opens the index `name` if it has this tag and describes the source's stamp `st`. 0
  * (then read each part in order, r->lens[i] bytes, with dbx_read) or HAL_FS_E* (no
  * index, or an out-of-date one). */
 int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t *st);
-/* Reads the next part (len must be its length). 0 or HAL_FS_E*. */
+/* Reads the next part (len must be its length; buf NULL: only into the copy in memory). 0 or
+ * HAL_FS_E*. */
 int dbx_read(dbx_reader_t *r, void *buf, uint32_t len);
 /* Closes it. True if every part was read and the CRC matched. */
 bool dbx_close(dbx_reader_t *r);

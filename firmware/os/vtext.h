@@ -88,13 +88,14 @@ void vt_put_text(fs_writer_t *w, const char *name, const char *text);
 typedef struct {
     int fd;
     uint32_t pos;
-    char path[HAL_FS_PATH_MAX];
+    char *buf; /* (may be set after opening) room to copy more at once: a card reads and
+                  writes many sectors in one command */
+    int cap;
 } vt_copy_t;
 
 int vt_copy_open(vt_copy_t *c, const char *path);
 /* Copies [off, off + len) of the old file to w (whole lines; a missing final line break
- * is added). Ranges in increasing order are read straight through; an earlier one
- * reopens the file. Returns 0 or an error. */
+ * is added). Ranges in increasing order are read straight through. Returns 0 or an error. */
 int vt_copy(vt_copy_t *c, fs_writer_t *w, uint32_t off, uint32_t len);
 void vt_copy_close(vt_copy_t *c);
 

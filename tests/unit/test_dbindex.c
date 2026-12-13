@@ -114,6 +114,64 @@ int main(int argc, char **argv)
     CHECK_EQ(load("a", 8000, 'y', &grown), 0);
     CHECK_EQ(grown, 4u);
 
+    /* Saved for later: usable at once, the file written a piece at a time. */
+    hal_fs_entry_t fe;
+    dbx_stamp_t st;
+    CHECK_EQ(dbx_stamp(SRC, &st), 0);
+    memset(s_big, 'l', 100000);
+    dbx_part_t lp[] = {{"head", 4}, {s_big, 100000}};
+    CHECK(!dbx_pending());
+    CHECK_EQ(dbx_save_later("late", 7, &st, lp, 2), 0);
+    CHECK(dbx_pending());
+    CHECK_EQ(load("late", 100000, 'l', NULL), 1);
+    CHECK(hal_fs_stat(DBX_DIR "/late.idx", &fe) < 0);
+    dbx_tick();
+    CHECK(dbx_pending() && hal_fs_stat(DBX_DIR "/late.idx", &fe) < 0);
+    memset(s_big, 'm', 100000); /* saved again meanwhile: that one is written */
+    CHECK_EQ(dbx_save_later("late", 7, &st, lp, 2), 0);
+    int ticks = 0;
+    while (dbx_pending() && ticks < 100) {
+        dbx_tick();
+        ticks++;
+    }
+    CHECK_EQ(ticks, 13); /* 100,004 bytes, 8 KB each */
+    CHECK_EQ(load("late", 100000, 'm', NULL), 1);
+    dbx_forget();
+    CHECK_EQ(load("late", 100000, 'm', NULL), 0);
+    /* Records appended before its file was written: the file says so. */
+    CHECK_EQ(dbx_save_later("late", 7, &st, lp, 2), 0);
+    put_src("two\nthree\nfour\n");
+    dbx_appended("late", 7, &st, SRC);
+    CHECK(dbx_pending());
+    CHECK_EQ(load("late", 100000, 'm', &grown), 1);
+    CHECK_EQ(grown, 10u);
+    dbx_forget();
+    CHECK(!dbx_pending());
+    CHECK_EQ(load("late", 100000, 'm', &grown), 0);
+    CHECK_EQ(grown, 10u);
+    /* Where the parts are: from the card, then from memory; not once the source changed. */
+    CHECK_EQ(dbx_stamp(SRC, &st), 0);
+    CHECK_EQ(dbx_save_later("late", 7, &st, lp, 2), 0);
+    const void *part[2];
+    uint32_t len[2];
+    for (int round = 0; round < 2; round++) {
+        dbx_forget();
+        CHECK(dbx_map("late", 7, &st, part, len, 2));
+        CHECK(len[0] == 4 && !memcmp(part[0], "head", 4) && len[1] == 100000);
+        CHECK(!memcmp(part[1], s_big, 100000));
+        CHECK(dbx_map("late", 7, &st, part, len, 2) && !memcmp(part[1], s_big, 100000));
+    }
+    CHECK(!dbx_map("late", 7, &st, part, len, 1));
+    st.size++;
+    CHECK(!dbx_map("late", 7, &st, part, len, 2));
+    /* No room for a copy: the file at once. */
+    CHECK_EQ(dbx_stamp(SRC, &st), 0);
+    static char huge[2200u * 1024u];
+    dbx_part_t hp[] = {{"head", 4}, {huge, sizeof(huge)}};
+    CHECK_EQ(dbx_save_later("huge", 7, &st, hp, 2), 0);
+    CHECK(!dbx_pending() && hal_fs_stat(DBX_DIR "/huge.idx", &fe) == 0);
+    save("c", BIGPART, 'c');
+
     /* Dropped: gone from memory and the card. */
     dbx_drop("c");
     CHECK_EQ(load("c", BIGPART, 'c', NULL), -1);

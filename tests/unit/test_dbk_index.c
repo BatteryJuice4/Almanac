@@ -96,6 +96,8 @@ static bool has_index(void)
     return hal_fs_stat(IDX, &e) == 0 && e.size > 0;
 }
 
+#define AL(t) "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:" t "\r\nEND:VALARM\r\n"
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -109,6 +111,7 @@ int main(int argc, char **argv)
     CHECK_EQ(dbk_db_load(), total);
     double t1 = now_s();
     CHECK(dbk_db_writable());
+    dbx_flush(); /* (written when the device is idle) */
     CHECK(has_index());
     uint32_t read_days = days_digest();
     dbx_forget(); /* the index file, not its copy in memory */
@@ -181,6 +184,7 @@ int main(int argc, char **argv)
     CHECK_EQ(dbk_db_load(), total);
     CHECK_EQ(days_digest(), saved_days);
     CHECK(!strcmp(dbk_db_text(find("Renamed"), DBK_T_NOTE), "new note"));
+    dbx_flush(); /* (written when the device is idle) */
     CHECK(has_index());
     CHECK_EQ(dbk_db_load(), total); /* and from the new index (in memory) */
     CHECK_EQ(days_digest(), saved_days);
@@ -209,6 +213,7 @@ int main(int argc, char **argv)
     CHECK_EQ(find("Charlie"), 1);
     /* A damaged index: rebuilt. */
     static char buf[4096];
+    dbx_flush();
     int len = fs_read_file(IDX, buf, sizeof(buf));
     CHECK(len > 40);
     buf[len - 8] ^= 0x5a;
@@ -216,6 +221,56 @@ int main(int argc, char **argv)
     dbx_forget();
     CHECK_EQ(dbk_db_load(), 2);
     CHECK(!strcmp(dbk_db_text(1, DBK_T_SUMMARY), "Charlie"));
+    /* The next alarm, from the index and from the file: the same. Zones, a series with a
+     * moved and a left-out date, custom rules, two at once. And the same events with the
+     * zone after them, which need a pass more. */
+    static const char *const zone =
+        "BEGIN:VTIMEZONE\r\nTZID:My/Zone\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n"
+        "TZOFFSETFROM:+0530\r\nTZOFFSETTO:+0530\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+    static const char *const events =
+        "BEGIN:VEVENT\r\nUID:s\r\nDTSTART;TZID=My/Zone:20261201T093000\r\nRRULE:FREQ=DAILY\r\n"
+        "EXDATE;TZID=My/Zone:20261204T093000\r\nSUMMARY:Series\r\n" AL("-PT10M") "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:s\r\nRECURRENCE-ID;TZID=My/Zone:20261206T093000\r\n"
+        "DTSTART;TZID=My/Zone:20261206T150000\r\nSUMMARY:Moved\r\n" AL("-PT5M") "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:c\r\nDTSTART:20261130T200000\r\n"
+        "RRULE:FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=-1\r\nSUMMARY:Custom rule\r\n" AL("-P1D") "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:u\r\nDTSTART:20261208T040000Z\r\nSUMMARY:Same time\r\n" AL("-PT10M")
+        "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:d\r\nDTSTART;VALUE=DATE:20261210\r\nSUMMARY:All day\r\n" AL("-PT60M")
+        "END:VEVENT\r\n";
+    uint32_t digest = 0;
+    for (int after = 0; after < 2; after++) {
+        static char cal[4096];
+        int cn = snprintf(cal, sizeof(cal), "BEGIN:VCALENDAR\r\n%s%sEND:VCALENDAR\r\n",
+                          after ? events : zone, after ? zone : events);
+        CHECK_EQ(fs_write_file(DBK_FILE, cal, cn), 0);
+        dbx_drop("datebook");
+        static int64_t want[200];
+        static char says[200][64], label[64];
+        int64_t from = (int64_t)D(2026, 11, 28) * 86400;
+        for (int i = 0; i < 200; i++) {
+            want[i] = dbk_scan_next_alarm(from + i * 7000, says[i], sizeof(says[i]));
+        }
+        CHECK(want[0] > from);
+        CHECK_EQ(dbk_db_load(), 5); /* (makes the index) */
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < 200; i++) {
+                CHECK_EQ(dbk_scan_next_alarm(from + i * 7000, label, sizeof(label)), want[i]);
+                CHECK(!strcmp(label, says[i]));
+            }
+            dbx_forget(); /* then read from the card */
+        }
+        digest = after ? digest : days_digest();
+        CHECK_EQ(days_digest(), digest);
+        /* Saved with nothing changed: byte for byte the same. */
+        CHECK_EQ(dbk_db_save(), 0);
+        static char got[4096];
+        int gn = fs_read_file(DBK_FILE, got, sizeof(got));
+        CHECK(strstr(got, zone) != NULL);
+        CHECK(strstr(got, events) != NULL);
+        CHECK(gn > cn);
+        CHECK_EQ(days_digest(), digest);
+    }
     /* No file: nothing. */
     hal_fs_remove(DBK_FILE);
     CHECK_EQ(dbk_db_load(), 0);

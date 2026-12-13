@@ -31,7 +31,7 @@ static bool same_stamp(const dbx_stamp_t *a, const dbx_stamp_t *b)
  * and each copy's header carry a CRC (PSRAM loses its contents without power), and the
  * parts' CRC is checked as they are read, as for the file. */
 #define MEM_MAGIC 0x314d4449u /* "IDM1" */
-#define ENT_MAGIC 0x31544e45u /* "ENT1" */
+#define ENT_MAGIC 0x32544e45u /* "ENT2" */
 #define ENT_NAME  16
 
 typedef struct {
@@ -49,7 +49,20 @@ typedef struct mem_ent {
     uint32_t lens[DBX_PARTS_MAX];
     uint32_t crc;  /* of the parts */
     uint32_t hcrc; /* of everything above; 0 while it is being filled */
+    uint32_t late; /* not 0: its file is still to be written (dbx_save_later) */
+    uint32_t pad;
 } mem_ent_t;
+
+/* A copy's file being written a piece at a time (dbx_tick). */
+#define TICK_BYTES (8 * 1024)
+
+static struct {
+    bool on;
+    uint32_t late; /* the copy's number */
+    uint32_t off;  /* of its parts, written */
+    fs_writer_t w;
+} s_wr;
+static uint32_t s_late; /* numbers given out */
 
 static uint8_t *s_mem;
 static uint32_t s_mem_cap;
@@ -136,6 +149,8 @@ static void mem_drop(const char *name)
     }
 }
 
+static bool write_late(mem_ent_t *e, uint32_t most);
+
 /* Room for a copy of `name` with these parts (its old copy and, if need be, the oldest
  * ones are removed). The copy is not valid until mem_seal(). NULL if it cannot fit. */
 static mem_ent_t *mem_reserve(const char *name, uint32_t tag, int n, const uint32_t *lens)
@@ -153,7 +168,11 @@ static mem_ent_t *mem_reserve(const char *name, uint32_t tag, int n, const uint3
         return NULL;
     }
     while (mem_head()->used + total > s_mem_cap) {
-        mem_remove((mem_ent_t *)(void *)(s_mem + sizeof(mem_head_t)));
+        mem_ent_t *old = (mem_ent_t *)(void *)(s_mem + sizeof(mem_head_t));
+        if (ent_ok(old) && old->late) {
+            write_late(old, UINT32_MAX); /* its file, while it can still be made */
+        }
+        mem_remove(old);
     }
     mem_ent_t *e = (mem_ent_t *)(void *)(s_mem + mem_head()->used);
     memset(e, 0, sizeof(*e));
@@ -184,6 +203,7 @@ static void mem_seal(mem_ent_t *e, const dbx_stamp_t *st, uint32_t base, uint32_
 
 void dbx_forget(void)
 {
+    dbx_flush();
     if (mem_ready()) {
         mem_set_used(sizeof(mem_head_t));
     }
@@ -264,26 +284,167 @@ static void get_stamp(const unsigned char *b, dbx_stamp_t *st)
     st->tail = get_u32(b + 12);
 }
 
+/* Everything before the parts. */
+static void put_head(fs_writer_t *w, uint32_t tag, const dbx_stamp_t *st, const uint32_t *lens, int n)
+{
+    unsigned char h[HDR_LEN];
+    memcpy(h, MAGIC, 8);
+    put_le(h + 8, tag);
+    put_stamp(h + 12, st);
+    put_le(h + 28, (uint32_t)n);
+    fs_writer_put(w, (const char *)h, HDR_LEN);
+    for (int i = 0; i < n; i++) {
+        put_u32(w, lens[i]);
+    }
+}
+
+/* One append's record. */
+static void ext_rec(unsigned char x[EXT_LEN], const dbx_stamp_t *after)
+{
+    put_le(x, EXT_MAGIC);
+    put_stamp(x + 4, after);
+    put_le(x + 20, crc32_update(0, x, EXT_LEN - 4));
+}
+
+/* Writes up to `most` bytes of a copy's file (the whole of it: UINT32_MAX). True once it
+ * is written, or cannot be. */
+static bool write_late(mem_ent_t *e, uint32_t most)
+{
+    if (s_wr.on && s_wr.late != e->late) {
+        fs_writer_abort(&s_wr.w); /* the one it was writing is gone */
+        s_wr.on = false;
+    }
+    if (!s_wr.on) {
+        char path[HAL_FS_PATH_MAX];
+        index_path(path, sizeof(path), e->name);
+        fs_mkdirs(DBX_DIR);
+        if (fs_writer_open(&s_wr.w, path) != 0) {
+            e->late = 0; /* no card: the database reads its file again next time */
+            return true;
+        }
+        s_wr.on = true;
+        s_wr.late = e->late;
+        s_wr.off = 0;
+        /* With appends, the parts cover less than the source: the header says how much,
+         * and one append record what it is now. */
+        dbx_stamp_t st = e->st;
+        st.size = e->base;
+        put_head(&s_wr.w, e->tag, &st, e->lens, (int)e->n);
+    }
+    uint32_t len = 0;
+    for (uint32_t i = 0; i < e->n; i++) {
+        len += e->lens[i];
+    }
+    uint32_t k = len - s_wr.off < most ? len - s_wr.off : most;
+    fs_writer_put(&s_wr.w, (const char *)ent_data(e) + s_wr.off, (int)k);
+    s_wr.off += k;
+    if (s_wr.off < len && !s_wr.w.err) {
+        return false;
+    }
+    put_u32(&s_wr.w, e->crc);
+    if (e->ext_n > 0) {
+        unsigned char x[EXT_LEN];
+        ext_rec(x, &e->st);
+        fs_writer_put(&s_wr.w, (const char *)x, EXT_LEN);
+    }
+    fs_writer_commit(&s_wr.w);
+    s_wr.on = false;
+    e->late = 0;
+    return true;
+}
+
+static mem_ent_t *find_late(void)
+{
+    for (uint32_t off = sizeof(mem_head_t); s_mem && off < mem_head()->used;) {
+        mem_ent_t *e = (mem_ent_t *)(void *)(s_mem + off);
+        if (ent_ok(e) && e->late) {
+            return e;
+        }
+        off += e->len;
+    }
+    return NULL;
+}
+
+bool dbx_pending(void)
+{
+    return s_late && mem_ready() && find_late() != NULL;
+}
+
+void dbx_tick(void)
+{
+    mem_ent_t *e = s_late && mem_ready() ? find_late() : NULL;
+    if (e) {
+        write_late(e, TICK_BYTES);
+    } else if (s_wr.on) {
+        fs_writer_abort(&s_wr.w);
+        s_wr.on = false;
+    }
+}
+
+void dbx_flush(void)
+{
+    mem_ent_t *e;
+    while (s_late && mem_ready() && (e = find_late()) != NULL) {
+        write_late(e, UINT32_MAX);
+    }
+    if (s_wr.on) {
+        fs_writer_abort(&s_wr.w);
+        s_wr.on = false;
+    }
+}
+
+/* A copy in memory of an index just made. False if it does not fit. */
+static bool mem_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts,
+                     int n, uint32_t late)
+{
+    uint32_t lens[DBX_PARTS_MAX] = {0};
+    for (int i = 0; i < n; i++) {
+        lens[i] = parts[i].len;
+    }
+    mem_ent_t *e = mem_reserve(name, tag, n, lens);
+    if (!e) {
+        return false;
+    }
+    uint8_t *d = ent_data(e);
+    uint32_t crc = 0;
+    for (int i = 0; i < n; i++) {
+        memcpy(d, parts[i].data, parts[i].len);
+        crc = crc32_update(crc, d, (int)parts[i].len);
+        d += parts[i].len;
+    }
+    e->late = late;
+    mem_seal(e, st, st->size, 0, crc);
+    return true;
+}
+
+int dbx_save_later(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts,
+                   int n)
+{
+    if (n < 1 || n > DBX_PARTS_MAX) {
+        return HAL_FS_EINVAL;
+    }
+    if (++s_late == 0) {
+        s_late = 1;
+    }
+    return mem_save(name, tag, st, parts, n, s_late) ? 0 : dbx_save(name, tag, st, parts, n);
+}
+
 int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_part_t *parts, int n)
 {
     if (n < 1 || n > DBX_PARTS_MAX) {
         return HAL_FS_EINVAL;
+    }
+    uint32_t lens[DBX_PARTS_MAX];
+    for (int i = 0; i < n; i++) {
+        lens[i] = parts[i].len;
     }
     char path[HAL_FS_PATH_MAX];
     index_path(path, sizeof(path), name);
     fs_mkdirs(DBX_DIR);
     fs_writer_t w;
     if (fs_writer_open(&w, path) == 0) {
-        unsigned char h[HDR_LEN];
-        memcpy(h, MAGIC, 8);
-        put_le(h + 8, tag);
-        put_stamp(h + 12, st);
-        put_le(h + 28, (uint32_t)n);
-        fs_writer_put(&w, (const char *)h, HDR_LEN);
+        put_head(&w, tag, st, lens, n);
         uint32_t crc = 0;
-        for (int i = 0; i < n; i++) {
-            put_u32(&w, parts[i].len);
-        }
         for (int i = 0; i < n; i++) {
             fs_writer_put(&w, parts[i].data, (int)parts[i].len);
             crc = crc32_update(crc, parts[i].data, (int)parts[i].len);
@@ -291,21 +452,7 @@ int dbx_save(const char *name, uint32_t tag, const dbx_stamp_t *st, const dbx_pa
         put_u32(&w, crc);
     }
     int rc = fs_writer_commit(&w);
-    uint32_t lens[DBX_PARTS_MAX];
-    for (int i = 0; i < n; i++) {
-        lens[i] = parts[i].len;
-    }
-    mem_ent_t *e = rc == 0 ? mem_reserve(name, tag, n, lens) : NULL;
-    if (e) {
-        uint8_t *d = ent_data(e);
-        uint32_t crc = 0;
-        for (int i = 0; i < n; i++) {
-            memcpy(d, parts[i].data, parts[i].len);
-            crc = crc32_update(crc, d, (int)parts[i].len);
-            d += parts[i].len;
-        }
-        mem_seal(e, st, st->size, 0, crc);
-    } else {
+    if (rc != 0 || !mem_save(name, tag, st, parts, n, 0)) {
         mem_drop(name);
     }
     return rc;
@@ -381,11 +528,11 @@ int dbx_open(dbx_reader_t *r, const char *name, uint32_t tag, const dbx_stamp_t 
     char path[HAL_FS_PATH_MAX];
     hal_fs_entry_t fe;
     index_path(path, sizeof(path), name);
-    if (hal_fs_stat(path, &fe) < 0) {
+    mem_ent_t *e = mem_find(name);
+    if (!(e && e->late) && hal_fs_stat(path, &fe) < 0) {
         mem_drop(name);
         return HAL_FS_ENOENT;
     }
-    mem_ent_t *e = mem_find(name);
     if (e && e->tag == tag && same_stamp(&e->st, st) && !(e->ext_n > 0 && e->base == 0)) {
         r->mem = e;
         r->grown_from = e->ext_n > 0 ? e->base : 0;
@@ -426,7 +573,15 @@ int dbx_read(dbx_reader_t *r, void *buf, uint32_t len)
         return HAL_FS_EINVAL;
     }
     if (r->mem) {
-        memcpy(buf, ent_data(r->mem) + r->off, len);
+        if (buf) {
+            memcpy(buf, ent_data(r->mem) + r->off, len);
+        }
+        buf = buf ? buf : ent_data(r->mem) + r->off;
+    } else if (!buf) {
+        if (!r->fill || read_all(r->fd, ent_data(r->fill) + r->off, len) < 0) {
+            return HAL_FS_EIO;
+        }
+        buf = ent_data(r->fill) + r->off;
     } else {
         int rc = read_all(r->fd, buf, len);
         if (rc < 0) {
@@ -465,6 +620,31 @@ bool dbx_close(dbx_reader_t *r)
     return ok;
 }
 
+bool dbx_map(const char *name, uint32_t tag, const dbx_stamp_t *st, const void **parts,
+             uint32_t *lens, int n)
+{
+    dbx_reader_t r;
+    if (dbx_open(&r, name, tag, st) < 0) {
+        return false;
+    }
+    bool ok = r.n == n && r.grown_from == 0 && (r.mem || r.fill);
+    for (int i = 0; ok && i < n; i++) {
+        lens[i] = r.lens[i];
+        ok = dbx_read(&r, NULL, r.lens[i]) == 0; /* (checked where it is) */
+    }
+    ok = dbx_close(&r) && ok;
+    mem_ent_t *e = ok ? mem_find(name) : NULL;
+    if (!e) {
+        return false;
+    }
+    const uint8_t *d = ent_data(e);
+    for (int i = 0; i < n; i++) {
+        parts[i] = d;
+        d += lens[i];
+    }
+    return true;
+}
+
 void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, const char *src)
 {
     dbx_stamp_t cur, after;
@@ -476,6 +656,10 @@ void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, con
         e->st = after;
         e->ext_n++;
         e->hcrc = ent_hcrc(e);
+        if (e->late) {
+            e->late = ++s_late ? s_late : (s_late = 1); /* its file will say so */
+            return;
+        }
     } else if (e) {
         mem_remove(e);
     }
@@ -490,9 +674,7 @@ void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, con
         return;
     }
     unsigned char x[EXT_LEN];
-    put_le(x, EXT_MAGIC);
-    put_stamp(x + 4, &after);
-    put_le(x + 20, crc32_update(0, x, EXT_LEN - 4));
+    ext_rec(x, &after);
     char path[HAL_FS_PATH_MAX];
     index_path(path, sizeof(path), name);
     fd = hal_fs_open(path, HAL_FS_WRITE | HAL_FS_APPEND);

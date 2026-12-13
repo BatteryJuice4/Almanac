@@ -120,6 +120,26 @@ static void split(vt_reader_t *r)
     }
 }
 
+/* Adds k bytes to the line (n so far) without their CRs; the new length. */
+static int put_run(vt_reader_t *r, int n, const char *p, int k)
+{
+    while (k > 0) {
+        const char *cr = memchr(p, '\r', (size_t)k);
+        int m = cr ? (int)(cr - p) : k;
+        int take = m;
+        if (take > r->cap - 1 - n) {
+            take = r->cap - 1 - n;
+            r->truncated = true;
+        }
+        memcpy(r->line + n, p, (size_t)take);
+        n += take;
+        m += cr != NULL;
+        p += m;
+        k -= m;
+    }
+    return n;
+}
+
 bool vt_next(vt_reader_t *r)
 {
     for (;;) {
@@ -129,27 +149,21 @@ bool vt_next(vt_reader_t *r)
         r->start = tell(r);
         int n = 0;
         r->truncated = false;
-        for (;;) {
-            int c = peek(r);
-            if (c < 0) {
-                break;
-            }
-            r->io_pos++;
-            if (c == '\n') {
+        while (peek(r) >= 0) {
+            /* What is in the buffer up to the line break, at once. */
+            const char *p = r->io + r->io_pos;
+            int left = r->io_len - r->io_pos;
+            const char *nl = memchr(p, '\n', (size_t)left);
+            int k = nl ? (int)(nl - p) : left;
+            n = put_run(r, n, p, k);
+            r->io_pos += k;
+            if (nl) {
+                r->io_pos++;
                 int d = peek(r);
-                if (d == ' ' || d == '\t') {
-                    r->io_pos++; /* folded: the line goes on */
-                    continue;
+                if (d != ' ' && d != '\t') {
+                    break;
                 }
-                break;
-            }
-            if (c == '\r') {
-                continue;
-            }
-            if (n < r->cap - 1) {
-                r->line[n++] = (char)c;
-            } else {
-                r->truncated = true;
+                r->io_pos++; /* folded: the line goes on */
             }
         }
         r->line[n] = '\0';
@@ -401,37 +415,30 @@ void vt_put_text(fs_writer_t *w, const char *name, const char *text)
 
 int vt_copy_open(vt_copy_t *c, const char *path)
 {
-    snprintf(c->path, sizeof(c->path), "%s", path);
     c->pos = 0;
+    c->buf = NULL;
+    c->cap = 0;
     c->fd = hal_fs_open(path, HAL_FS_READ);
     return c->fd < 0 ? c->fd : 0;
 }
 
 int vt_copy(vt_copy_t *c, fs_writer_t *w, uint32_t off, uint32_t len)
 {
-    char buf[128];
+    char small[128], *buf = c->buf ? c->buf : small;
+    uint32_t cap = c->buf ? (uint32_t)c->cap : sizeof(small);
     char last = '\n';
     if (c->fd < 0) {
         return HAL_FS_EIO;
     }
-    if (off < c->pos) {
-        hal_fs_close(c->fd);
-        c->fd = hal_fs_open(c->path, HAL_FS_READ);
-        c->pos = 0;
-        if (c->fd < 0) {
-            return c->fd;
-        }
-    }
-    while (c->pos < off) {
-        uint32_t k = off - c->pos < sizeof(buf) ? off - c->pos : sizeof(buf);
-        int n = hal_fs_read(c->fd, buf, (int)k);
-        if (n <= 0) {
+    if (off != c->pos) {
+        int32_t at = hal_fs_seek(c->fd, off);
+        if (at != (int32_t)off) {
             return HAL_FS_EIO;
         }
-        c->pos += (uint32_t)n;
+        c->pos = off;
     }
     while (len > 0) {
-        uint32_t k = len < sizeof(buf) ? len : sizeof(buf);
+        uint32_t k = len < cap ? len : cap;
         int n = hal_fs_read(c->fd, buf, (int)k);
         if (n <= 0) {
             return HAL_FS_EIO;

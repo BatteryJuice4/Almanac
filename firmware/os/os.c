@@ -23,6 +23,7 @@
 #include "os/beam.h"
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
+#include "os/dbindex.h"
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/pkg.h"
@@ -55,6 +56,7 @@ static volatile bool s_quit;
 static volatile bool s_cut;         /* simulated power loss: leave without stopping the app */
 static uint64_t s_deadline;         /* hal_time_ms() for the next EVT_NIL, 0 = none */
 static volatile bool s_stop_posted; /* one EVT_APP_STOP per app, however many requests */
+#define INDEX_IDLE_MS 1500 /* without input before index files are written */
 static uint64_t s_last_input;       /* hal_time_ms() of the last pen or key event */
 static bool s_off;                  /* turning off once the app has stopped */
 
@@ -210,6 +212,13 @@ static int32_t next_timeout(void)
     int32_t fp = fprint_wait_ms(); /* the fingerprint reader's answers */
     if (fp >= 0 && (t < 0 || fp < t)) {
         t = fp;
+    }
+    if (dbx_pending()) { /* index files to write, once left alone */
+        uint64_t due = s_last_input + INDEX_IDLE_MS, now = hal_time_ms();
+        int32_t ix = now >= due ? 0 : (int32_t)(due - now);
+        if (t < 0 || ix < t) {
+            t = ix;
+        }
     }
     int32_t cl = cell_wait_ms(); /* the modem's answers */
     if (cl >= 0 && (t < 0 || cl < t)) {
@@ -751,6 +760,9 @@ static void run_app(const os_app_t *app)
         wxwatch_tick();
         appnet_tick();
         powerlog_tick();
+        if (e.type == EVT_NIL && hal_time_ms() >= s_last_input + INDEX_IDLE_MS) {
+            dbx_tick();
+        }
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }
@@ -819,6 +831,9 @@ void os_run(const os_app_t *first)
     while (app) {
         s_next = NULL;
         run_app(app);
+        if ((s_quit || s_off) && !s_cut) {
+            dbx_flush(); /* what dbx_tick() had no time for */
+        }
         if (s_quit || s_cut) {
             break;
         }
