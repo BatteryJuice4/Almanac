@@ -40,10 +40,12 @@ typedef struct {
     uint32_t flushed; /* bytes passed to write */
     uint16_t lcount[16], lsym[288];
     uint16_t dcount[16], dsym[32];
+    uint16_t lfast[512], dfast[256]; /* codes of up to 9 and 8 bits, by the next bits */
+    bool ended;                      /* the read callback has no more */
     uint8_t win[INFLATE_WINDOW];
 } inflate_t;
 
-/* Decompresses the whole stream (set read, write and their contexts first; about 34 KB:
+/* Decompresses the whole stream (set read, write and their contexts first; about 36 KB:
  * keep it off the stack). Returns INFLATE_OK or an error; z->out is the size produced. */
 int inflate_run(inflate_t *z);
 

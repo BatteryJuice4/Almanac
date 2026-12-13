@@ -27,6 +27,8 @@ typedef struct {
     uint8_t alpha[256]; /* a palette entry's opacity (tRNS) */
     bool key;           /* a grey or RGB value that is transparent (tRNS) */
     uint16_t key_v[3];
+    bool one;         /* one channel of up to 8 bits: light[] has every value's grey */
+    uint8_t light[256];
     /* the row being rebuilt */
     uint8_t *prev, *cur;
     int pos; /* bytes of cur filled, its filter byte first */
@@ -213,23 +215,37 @@ static int paeth(int a, int b, int c)
     return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
-/* A sample of channel ch of pixel x of the row, scaled to 0..255; *raw gets its own
+/* A sample of channel ch of pixel x of the row as 0..255, of 8 or 16 bits; *raw gets its own
  * value (for the transparency key). */
 static int sample(const png_t *p, const uint8_t *row, int x, int ch, int nch, uint16_t *raw)
 {
-    int d = p->depth;
-    if (d == 16) {
+    if (p->depth == 16) {
         const uint8_t *q = row + ((size_t)x * nch + ch) * 2;
         *raw = (uint16_t)(q[0] << 8 | q[1]);
         return q[0];
     }
-    if (d == 8) {
-        *raw = row[(size_t)x * nch + ch];
-        return *raw;
+    *raw = row[(size_t)x * nch + ch];
+    return *raw;
+}
+
+/* A colour as grey, over white paper. */
+static inline int grey(int r, int g, int b, int a)
+{
+    int v = (r * 77 + g * 150 + b * 29) >> 8;
+    return a == 255 ? v : (v * a + 255 * (255 - a)) / 255;
+}
+
+static void light_init(png_t *p)
+{
+    p->one = p->depth <= 8 && (p->ctype == 0 || p->ctype == 3);
+    for (int i = 0; p->one && i < 1 << p->depth; i++) {
+        if (p->ctype == 3) {
+            p->light[i] = (uint8_t)grey(p->pal[i][0], p->pal[i][1], p->pal[i][2], p->alpha[i]);
+        } else {
+            int v = i * 255 / ((1 << p->depth) - 1);
+            p->light[i] = (uint8_t)grey(v, v, v, p->key && i == p->key_v[0] ? 0 : 255);
+        }
     }
-    int v = (row[x * d / 8] >> (8 - d - x * d % 8)) & ((1 << d) - 1); /* one channel */
-    *raw = (uint16_t)v;
-    return p->ctype == 3 ? v : v * 255 / ((1 << d) - 1);
 }
 
 /* Row y (filters undone) into grey, added into its output row. */
@@ -245,44 +261,46 @@ static void row_done(png_t *p, const uint8_t *row)
     }
     static const uint8_t CH[7] = {1, 0, 3, 1, 2, 0, 4};
     int nch = CH[p->ctype];
+    const bool plain = p->depth == 8 && (p->ctype == 6 || (p->ctype == 2 && !p->key));
+    const int d = p->depth, mask = (1 << d) - 1;
+    int ox = 0, part = 0; /* x * fw / w: whole, and its remainder */
     for (int x = 0; x < p->w; x++) {
-        uint16_t raw[4];
-        int r, g, b, a = 255;
-        switch (p->ctype) {
-        case 3: {
-            int i = sample(p, row, x, 0, 1, raw);
-            r = p->pal[i][0];
-            g = p->pal[i][1];
-            b = p->pal[i][2];
-            a = p->alpha[i];
-            break;
-        }
-        case 0:
-            r = g = b = sample(p, row, x, 0, 1, raw);
-            if (p->key && raw[0] == p->key_v[0]) {
-                a = 0;
+        int v;
+        if (p->one) {
+            v = p->light[d == 8 ? row[x] : row[x * d >> 3] >> (8 - d - (x * d & 7)) & mask];
+        } else if (plain) {
+            const uint8_t *q = row + (size_t)x * (size_t)nch;
+            v = grey(q[0], q[1], q[2], nch == 4 ? q[3] : 255);
+        } else {
+            uint16_t raw[4];
+            int r, g, b, a = 255;
+            if (p->ctype == 4 || p->ctype == 0) {
+                r = g = b = sample(p, row, x, 0, nch, raw);
+                if (nch == 2) {
+                    a = sample(p, row, x, 1, nch, raw + 1);
+                } else if (p->key && raw[0] == p->key_v[0]) {
+                    a = 0;
+                }
+            } else { /* 2 and 6 */
+                r = sample(p, row, x, 0, nch, raw);
+                g = sample(p, row, x, 1, nch, raw + 1);
+                b = sample(p, row, x, 2, nch, raw + 2);
+                if (nch == 4) {
+                    a = sample(p, row, x, 3, nch, raw + 3);
+                } else if (p->key && raw[0] == p->key_v[0] && raw[1] == p->key_v[1] &&
+                           raw[2] == p->key_v[2]) {
+                    a = 0;
+                }
             }
-            break;
-        case 4:
-            r = g = b = sample(p, row, x, 0, 2, raw);
-            a = sample(p, row, x, 1, 2, raw + 1);
-            break;
-        default: /* 2 and 6 */
-            r = sample(p, row, x, 0, nch, raw);
-            g = sample(p, row, x, 1, nch, raw + 1);
-            b = sample(p, row, x, 2, nch, raw + 2);
-            if (nch == 4) {
-                a = sample(p, row, x, 3, nch, raw + 3);
-            } else if (p->key && raw[0] == p->key_v[0] && raw[1] == p->key_v[1] &&
-                       raw[2] == p->key_v[2]) {
-                a = 0;
-            }
+            v = grey(r, g, b, a);
         }
-        int v = (r * 77 + g * 150 + b * 29) >> 8;
-        v = (v * a + 255 * (255 - a)) / 255; /* over white paper */
-        int ox = (int)((long)x * p->fw / p->w);
         p->sum[ox] += (uint32_t)v;
         p->cnt[ox]++;
+        part += p->fw; /* fw <= w */
+        if (part >= p->w) {
+            part -= p->w;
+            ox++;
+        }
     }
     p->y++;
     if (p->y == p->h) { /* the last output row */
@@ -296,10 +314,15 @@ static void row_done(png_t *p, const uint8_t *row)
 static int take(void *ctx, const uint8_t *data, int n)
 {
     png_t *p = ctx;
-    for (int i = 0; i < n && p->y < p->h; i++) {
-        p->cur[p->pos++] = data[i];
+    while (n > 0 && p->y < p->h) {
+        int some = p->rowbytes + 1 - p->pos;
+        some = some < n ? some : n;
+        memcpy(p->cur + p->pos, data, (size_t)some);
+        p->pos += some;
+        data += some;
+        n -= some;
         if (p->pos < p->rowbytes + 1) {
-            continue;
+            break;
         }
         uint8_t *c = p->cur + 1, *u = p->prev + 1;
         int f = p->cur[0], bpp = p->bpp;
@@ -322,9 +345,11 @@ static int take(void *ctx, const uint8_t *data, int n)
             }
             break;
         case 4:
-            for (int k = 0; k < p->rowbytes; k++) {
-                c[k] = (uint8_t)(c[k] +
-                                 paeth(k >= bpp ? c[k - bpp] : 0, u[k], k >= bpp ? u[k - bpp] : 0));
+            for (int k = 0; k < bpp; k++) {
+                c[k] = (uint8_t)(c[k] + u[k]); /* nothing to the left: paeth() picks u */
+            }
+            for (int k = bpp; k < p->rowbytes; k++) {
+                c[k] = (uint8_t)(c[k] + paeth(c[k - bpp], u[k], u[k - bpp]));
             }
             break;
         default:
@@ -382,6 +407,7 @@ int png_decode_fit(const char *path, int box_w, int box_h, uint8_t *gray, int *o
         fw = fw < 1 ? 1 : fw;
         fh = fh < 1 ? 1 : fh;
     }
+    light_init(p);
     p->fw = fw;
     p->fh = fh;
     p->gray = gray;

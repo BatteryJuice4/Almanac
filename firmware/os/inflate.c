@@ -1,9 +1,9 @@
 /*
  * inflate.c — DEFLATE decompression (inflate.h), from RFC 1951.
  *
- * Huffman codes are decoded canonically a bit at a time (a count of codes per length and
- * the symbols in code order), which needs only small tables and is quick enough for books:
- * a few MB/s on the RP2350.
+ * Codes of up to 9 bits (nearly all of them) are looked up by the next bits of the input;
+ * longer ones are decoded canonically a bit at a time (a count of codes per length and the
+ * symbols in code order).
  */
 #include "os/inflate.h"
 
@@ -12,6 +12,8 @@
 
 #define MAXBITS 15
 #define MASK    (INFLATE_WINDOW - 1u)
+#define LBITS   9 /* lfast, dfast */
+#define DBITS   8
 
 /* Errors unwind through longjmp: the decoder's helpers stay simple. */
 typedef struct {
@@ -24,29 +26,47 @@ static void stop(ctx_t *c, int err)
     longjmp(c->fail, -err);
 }
 
-static int next_byte(ctx_t *c)
+/* The next piece of input; false at its end. */
+static bool more(inflate_t *z)
 {
-    inflate_t *z = c->z;
-    if (z->in_pos == z->in_n) {
-        int n = z->read(z->read_ctx, z->in, (int)sizeof(z->in));
-        if (n <= 0)
-            stop(c, INFLATE_EINPUT);
-        z->in_n = n > (int)sizeof(z->in) ? (int)sizeof(z->in) : n;
-        z->in_pos = 0;
-    }
-    return z->in[z->in_pos++];
+    if (z->ended)
+        return false;
+    int n = z->read(z->read_ctx, z->in, (int)sizeof(z->in));
+    z->in_n = n <= 0 ? 0 : n > (int)sizeof(z->in) ? (int)sizeof(z->in) : n;
+    z->in_pos = 0;
+    z->ended = n <= 0;
+    return !z->ended;
 }
 
-static uint32_t getbits(ctx_t *c, int n)
+/* Tops the bits up to 25 or more; fewer only at the end of the input (the bits above
+ * z->nbits are 0). So the decoder may look ahead, and take() finds out if it went too far. */
+static inline void refill(inflate_t *z)
 {
-    inflate_t *z = c->z;
-    while (z->nbits < n) {
-        z->bits |= (uint32_t)next_byte(c) << z->nbits;
+    while (z->nbits <= 24) {
+        if (z->in_pos == z->in_n && !more(z))
+            return;
+        z->bits |= (uint32_t)z->in[z->in_pos++] << z->nbits;
         z->nbits += 8;
     }
-    uint32_t v = z->bits & ((1u << n) - 1u);
+}
+
+static inline void take(ctx_t *c, int n)
+{
+    inflate_t *z = c->z;
+    if (n > z->nbits)
+        stop(c, INFLATE_EINPUT);
     z->bits >>= n;
     z->nbits -= n;
+}
+
+/* n: up to 16 */
+static inline uint32_t getbits(ctx_t *c, int n)
+{
+    inflate_t *z = c->z;
+    if (z->nbits < n)
+        refill(z);
+    uint32_t v = z->bits & ((1u << n) - 1u);
+    take(c, n);
     return v;
 }
 
@@ -64,18 +84,10 @@ static void flush(ctx_t *c)
     }
 }
 
-static void put(ctx_t *c, uint8_t b)
-{
-    inflate_t *z = c->z;
-    z->win[z->out & MASK] = b;
-    z->out++;
-    if (z->out - z->flushed == INFLATE_WINDOW)
-        flush(c);
-}
-
-/* Builds count/sym from code lengths. Returns false for an over-full code (an
+/* Builds count/sym and the 2^bits entries of fast (symbol << 4 | length; 0: a longer code or
+ * none) from code lengths. Returns false for an over-full code (an
  * incomplete one is allowed: its unused codes fail when met). */
-static bool build(uint16_t *count, uint16_t *sym, const uint8_t *len, int n)
+static bool build(uint16_t *count, uint16_t *sym, uint16_t *fast, int bits, const uint8_t *len, int n)
 {
     uint16_t offs[MAXBITS + 1];
     memset(count, 0, sizeof(uint16_t) * (MAXBITS + 1));
@@ -95,17 +107,34 @@ static bool build(uint16_t *count, uint16_t *sym, const uint8_t *len, int n)
     for (int s = 0; s < n; s++)
         if (len[s])
             sym[offs[len[s]]++] = (uint16_t)s;
+    memset(fast, 0, sizeof(uint16_t) << bits);
+    unsigned code = 0;
+    for (int l = 1, i = 0; l <= bits; l++, code <<= 1) {
+        for (int k = 0; k < count[l]; k++, i++, code++) {
+            unsigned r = 0; /* codes come first bit first: turned round */
+            for (int b = 0; b < l; b++)
+                r |= (code >> b & 1u) << (l - 1 - b);
+            for (; r < 1u << bits; r += 1u << l)
+                fast[r] = (uint16_t)(sym[i] << 4 | l);
+        }
+    }
     return true;
 }
 
-static int decode(ctx_t *c, const uint16_t *count, const uint16_t *sym)
+/* A code too long for the fast table, or none. */
+static int decode_long(ctx_t *c, const uint16_t *count, const uint16_t *sym)
 {
+    const inflate_t *z = c->z;
     int code = 0, first = 0, index = 0;
     for (int l = 1; l <= MAXBITS; l++) {
-        code |= (int)getbits(c, 1);
+        if (l > z->nbits)
+            stop(c, INFLATE_EINPUT);
+        code |= (int)(z->bits >> (l - 1) & 1u);
         int n = count[l];
-        if (code - n < first)
+        if (code - n < first) {
+            take(c, l);
             return sym[index + (code - first)];
+        }
         index += n;
         first += n;
         first <<= 1;
@@ -113,6 +142,20 @@ static int decode(ctx_t *c, const uint16_t *count, const uint16_t *sym)
     }
     stop(c, INFLATE_EDATA); /* a code no symbol has */
     return -1;
+}
+
+static inline int decode(ctx_t *c, const uint16_t *count, const uint16_t *sym, const uint16_t *fast,
+                         int bits)
+{
+    inflate_t *z = c->z;
+    if (z->nbits < MAXBITS)
+        refill(z);
+    unsigned e = fast[z->bits & ((1u << bits) - 1u)];
+    if (e) {
+        take(c, (int)(e & 15u));
+        return (int)(e >> 4);
+    }
+    return decode_long(c, count, sym);
 }
 
 static const uint16_t s_lbase[29] = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
@@ -125,13 +168,38 @@ static const uint16_t s_dbase[30] = {1,    2,    3,    4,    5,    7,     9,    
 static const uint8_t s_dext[30] = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                    6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
 
+/* len bytes from dist back. The window goes out each time it is full, so `flushed` is
+ * a multiple of its size and a piece never goes past its end. */
+static void copy(ctx_t *c, uint32_t len, uint32_t dist)
+{
+    inflate_t *z = c->z;
+    while (len) {
+        uint32_t to = z->out & MASK, from = (z->out - dist) & MASK;
+        uint32_t n = INFLATE_WINDOW - (to > from ? to : from);
+        n = n < len ? n : len;
+        uint8_t *d = z->win + to;
+        const uint8_t *s = z->win + from;
+        if (n >= 16 && (to > from ? to - from : from - to) >= n)
+            memcpy(d, s, n);
+        else /* the two may overlap: then the bytes just written repeat */
+            for (uint32_t i = 0; i < n; i++)
+                d[i] = s[i];
+        z->out += n;
+        len -= n;
+        if (!(z->out & MASK))
+            flush(c);
+    }
+}
+
 static void codes(ctx_t *c)
 {
     inflate_t *z = c->z;
     for (;;) {
-        int s = decode(c, z->lcount, z->lsym);
+        int s = decode(c, z->lcount, z->lsym, z->lfast, LBITS);
         if (s < 256) {
-            put(c, (uint8_t)s);
+            z->win[z->out++ & MASK] = (uint8_t)s;
+            if (!(z->out & MASK))
+                flush(c);
         } else if (s == 256) {
             return;
         } else {
@@ -139,14 +207,13 @@ static void codes(ctx_t *c)
             if (s >= 29)
                 stop(c, INFLATE_EDATA);
             uint32_t len = s_lbase[s] + getbits(c, s_lext[s]);
-            int d = decode(c, z->dcount, z->dsym);
+            int d = decode(c, z->dcount, z->dsym, z->dfast, DBITS);
             if (d >= 30)
                 stop(c, INFLATE_EDATA);
             uint32_t dist = s_dbase[d] + getbits(c, s_dext[d]);
             if (dist > z->out || dist > INFLATE_WINDOW)
                 stop(c, INFLATE_EDATA); /* before the start */
-            while (len--)
-                put(c, z->win[(z->out - dist) & MASK]);
+            copy(c, len, dist);
         }
     }
 }
@@ -154,16 +221,29 @@ static void codes(ctx_t *c)
 static void stored(ctx_t *c)
 {
     inflate_t *z = c->z;
-    z->bits = 0; /* to a byte boundary: fewer than 8 bits are ever held */
-    z->nbits = 0;
-    unsigned len = (unsigned)next_byte(c);
-    len |= (unsigned)next_byte(c) << 8;
-    unsigned nlen = (unsigned)next_byte(c);
-    nlen |= (unsigned)next_byte(c) << 8;
+    take(c, z->nbits & 7); /* to a byte boundary */
+    unsigned len = getbits(c, 16);
+    unsigned nlen = getbits(c, 16);
     if (len != (~nlen & 0xFFFFu))
         stop(c, INFLATE_EDATA);
-    while (len--)
-        put(c, (uint8_t)next_byte(c));
+    while (len) {
+        uint32_t to = z->out & MASK, n = 1;
+        if (z->nbits) { /* bytes already taken in */
+            z->win[to] = (uint8_t)getbits(c, 8);
+        } else {
+            if (z->in_pos == z->in_n && !more(z))
+                stop(c, INFLATE_EINPUT);
+            n = (uint32_t)(z->in_n - z->in_pos);
+            n = n < len ? n : len;
+            n = n < INFLATE_WINDOW - to ? n : INFLATE_WINDOW - to;
+            memcpy(z->win + to, z->in + z->in_pos, n);
+            z->in_pos += (int)n;
+        }
+        z->out += n;
+        len -= n;
+        if (!(z->out & MASK))
+            flush(c);
+    }
 }
 
 static void fixed(ctx_t *c)
@@ -179,10 +259,10 @@ static void fixed(ctx_t *c)
         len[s] = 7;
     for (; s < 288; s++)
         len[s] = 8;
-    build(z->lcount, z->lsym, len, 288);
+    build(z->lcount, z->lsym, z->lfast, LBITS, len, 288);
     for (s = 0; s < 30; s++)
         len[s] = 5;
-    build(z->dcount, z->dsym, len, 30);
+    build(z->dcount, z->dsym, z->dfast, DBITS, len, 30);
     codes(c);
 }
 
@@ -200,11 +280,11 @@ static void dynamic(ctx_t *c)
     for (int i = 0; i < ncode; i++)
         len[order[i]] = (uint8_t)getbits(c, 3);
     /* the code-length code, in the literal tables for now */
-    if (!build(z->lcount, z->lsym, len, 19))
+    if (!build(z->lcount, z->lsym, z->lfast, LBITS, len, 19))
         stop(c, INFLATE_EDATA);
     int i = 0;
     while (i < nlen + ndist) {
-        int s = decode(c, z->lcount, z->lsym);
+        int s = decode(c, z->lcount, z->lsym, z->lfast, LBITS);
         if (s < 16) {
             len[i++] = (uint8_t)s;
             continue;
@@ -228,7 +308,7 @@ static void dynamic(ctx_t *c)
     }
     if (len[256] == 0) /* no end-of-block code */
         stop(c, INFLATE_EDATA);
-    if (!build(z->lcount, z->lsym, len, nlen) || !build(z->dcount, z->dsym, len + nlen, ndist))
+    if (!build(z->lcount, z->lsym, z->lfast, LBITS, len, nlen) || !build(z->dcount, z->dsym, z->dfast, DBITS, len + nlen, ndist))
         stop(c, INFLATE_EDATA);
     codes(c);
 }
@@ -240,6 +320,7 @@ int inflate_run(inflate_t *z)
     z->in_pos = z->in_n = 0;
     z->bits = 0;
     z->nbits = 0;
+    z->ended = false;
     z->out = z->flushed = 0;
     int err = setjmp(c.fail);
     if (err)
