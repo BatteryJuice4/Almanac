@@ -9,7 +9,7 @@
  *
  * Fields come from: N (last; first; middle; prefix; suffix), FN, ORG (company; units),
  * TITLE, the first TEL of each kind (CELL -> Mobile, FAX/PAGER/untyped -> Other, WORK,
- * HOME), the first EMAIL, the first ADR, and NOTE.
+ * HOME), the first EMAIL, the first ADR, BDAY (apps/address/bday.h) and NOTE.
  *
  * IDs and change times (os/recid.h): UID is the card's stable ID. A card without one
  * (older files) is given one; on the next save a single UID line is added after its
@@ -54,6 +54,7 @@ enum {
     ADDR_STATE,
     ADDR_ZIP,
     ADDR_COUNTRY,
+    ADDR_BDAY, /* "1990-05-21", "--05-21": bday.h */
     ADDR_NOTE,
     ADDR_EDIT_FIELDS, /* fields the app edits */
     ADDR_MIDDLE = ADDR_EDIT_FIELDS,
@@ -76,7 +77,7 @@ enum {
 #define ADDR_F_LF      0x10 /* its BEGIN line ends in a bare LF (for that added line) */
 
 typedef struct {
-    uint32_t list; /* index strings: last, first, company, list phone, its kind, new UID */
+    uint32_t list; /* index strings: last, first, company, list phone, its kind, birthday */
     uint32_t text; /* changed or new card: ADDR_FIELDS strings, then the properties'
                       parameters; SP_NONE = unchanged, read from the file */
     uint32_t raw_off, raw_len; /* the card in the file (len 0 = new) */
@@ -111,6 +112,8 @@ void addr_db_name(int rec, char *out, int cap);
 /* The phone shown in the list (work, mobile, home, e-mail, other: the first one set) and
  * its letter (W, M, H, E, O; 0 and "" if none). Kept in the index: no file read. */
 const char *addr_db_list_phone(int rec, char *kind);
+/* ADDR_BDAY from the index: no file read. */
+const char *addr_db_bday(int rec);
 
 /* Replaces the ADDR_EDIT_FIELDS fields (NULL = ""). Returns false if memory is full. */
 bool addr_db_set(int rec, const char *const *fields);

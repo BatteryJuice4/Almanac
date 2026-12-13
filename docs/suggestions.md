@@ -26,12 +26,6 @@ gets the card.
 **Needs your yes for:** a second file that Desktop and the sync must know too, so a file format.
 **My advice:** wait for a real card's speed on the board. With a few hundred contacts nobody will notice.
 
-### 8. Birthdays in Date Book
-
-A birthday field in Address (the vCard's standard `BDAY`), shown as an all-day line in Date Book
-and Today with the age.
-**Needs your yes for:** the field; the file stays standard. **My advice:** yes, small.
-
 ### 9. Type to find in long lists: for card apps
 Built into Messages and Mail (`ui_choose_find`). Left: the same dialog in `pda.h`, with the next
 revision.

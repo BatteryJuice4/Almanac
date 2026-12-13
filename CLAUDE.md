@@ -845,7 +845,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    with the user's data belongs in its list, a secret setting in `keep_setting()`;
    `tests/unit/test_backup.c`, `tests/ui/backup.txt`);
    **repeating to-dos** (`"repeat"`, an RRULE, in `todo.json`; tick items off with
-   `todo_db_tick()`, never by setting `done` alone; `tests/ui/todorepeat.txt`).
+   `todo_db_tick()`, never by setting `done` alone; `tests/ui/todorepeat.txt`); **birthdays** (`apps/address/bday.c`,
+   `ADDR_BDAY`, shown by Date Book and `pda_agenda`; `tests/ui/birthday.txt`).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

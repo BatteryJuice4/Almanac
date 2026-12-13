@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/address/bday.h"
 #include "apps/datebook/dbk_db.h"
 #include "apps/todo/todo_db.h"
 #include "hal.h"
@@ -64,11 +65,25 @@ int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max)
     }
     size_t mark = os_app_heap_mark();
     int n = 0;
+    const bday_t *bdays;
+    int nb = bday_load(&bdays);
     if (dbk_db_init() && dbk_db_load() >= 0) {
         int32_t day0 = (int32_t)(from >= 0 ? from / DAY_S : (from - DAY_S + 1) / DAY_S);
         enum { PER_DAY = 64 };
         int16_t idx[PER_DAY], start[PER_DAY];
         for (int d = 0; d < days && n < max; d++) {
+            for (int b = bday_on(bdays, nb, day0 + d, 0); b >= 0 && n < max;
+                 b = bday_on(bdays, nb, day0 + d, b + 1)) { /* as Date Book shows them */
+                if (priv_findable(bdays[b].priv)) {
+                    char title[BDAY_NAME + 16];
+                    bday_title(&bdays[b], day0 + d, title, sizeof(title));
+                    pda_agenda_item_t *a = &out[n++];
+                    memset(a, 0, sizeof(*a));
+                    a->start = (int64_t)(day0 + d) * DAY_S;
+                    a->minutes = -1;
+                    copy_line(a->title, sizeof(a->title), title);
+                }
+            }
             int k = dbk_db_day(day0 + d, idx, start, PER_DAY);
             for (int j = 0; j < k && n < max; j++) {
                 const dbk_event_t *e = dbk_db_get(idx[j]);

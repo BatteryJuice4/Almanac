@@ -1,0 +1,45 @@
+# themes: both
+# Birthdays: the vCard's BDAY in Address (view with the age, edit, a wrong date), above the
+# day's events in Date Book and as a cake in the month; tapping one opens the contact.
+settime 2026-12-13T09:00
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Holm;Lars;;;\nFN:Lars\sHolm\nUID:b\nTEL;TYPE=CELL:555-0142\nBDAY:1988-12-13\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ada;;;\nFN:Ada\sOkafor\nUID:a\nEND:VCARD\n
+putfile /sd/PDA/datebook.ics BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:x\nBEGIN:VEVENT\nUID:e\nDTSTART;VALUE=DATE:20261213\nSUMMARY:Third\sSunday\nEND:VEVENT\nEND:VCALENDAR\n
+key app1                    # Date Book
+wait 50
+check birthday_day_$THEME
+tap 60 229                  # Month
+wait 50
+check birthday_month_$THEME
+tap 20 229                  # Day
+tap 120 28                  # Lars
+wait 50
+check birthday_view_$THEME
+tap 26 229                  # Done
+tap 60 43                   # Ada
+tap 74 229                  # Edit
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+type 31 May
+wait 50
+check birthday_edit_$THEME
+tap 26 229                  # Done: not a date it knows
+wait 50
+check birthday_wrong_$THEME
+tap 30 220                  # OK
+type \b\b\b\b\b\b5/31
+tap 26 229                  # Done
+wait 50
+check birthday_noyear_$THEME
+filehas /sd/PDA/contacts.vcf BDAY:--0531

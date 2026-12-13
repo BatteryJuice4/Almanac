@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "apps/address/bday.h"
 #include "hal.h"
 #include "os/dbindex.h"
 #include "os/fs.h"
@@ -23,7 +24,7 @@
 #define CACHE_N   4  /* cards read from the file and kept */
 #define EDIT_MAX  (128 * 1024) /* changed cards' text until they are saved */
 #define IDX_NAME  "contacts"
-#define IDX_TAG   DBX_TAG(1, sizeof(addr_rec_t))
+#define IDX_TAG   DBX_TAG(2, sizeof(addr_rec_t)) /* 2: with birthdays */
 
 /* Properties whose parameters are kept, stored after the fields. */
 enum {
@@ -39,12 +40,13 @@ enum {
     P_ADR,
     P_NOTE,
     P_UID,
+    P_BDAY, /* only of text that is no date */
     P_COUNT
 };
 #define RUN_LEN (ADDR_FIELDS + P_COUNT)
 
 /* Index strings of every card. */
-enum { L_LAST, L_FIRST, L_COMPANY, L_PHONE, L_KIND, L_COUNT };
+enum { L_LAST, L_FIRST, L_COMPANY, L_PHONE, L_KIND, L_BDAY, L_COUNT };
 
 typedef struct {
     uint32_t off, len;
@@ -144,6 +146,8 @@ static const char *run_get(int rec, int i)
         return list_str(rec, L_FIRST);
     case ADDR_COMPANY:
         return list_str(rec, L_COMPANY);
+    case ADDR_BDAY:
+        return list_str(rec, L_BDAY);
     default:
         break;
     }
@@ -248,6 +252,11 @@ const char *addr_db_list_phone(int rec, char *kind)
     }
     *kind = list_str(rec, L_KIND)[0];
     return list_str(rec, L_PHONE);
+}
+
+const char *addr_db_bday(int rec)
+{
+    return rec >= 0 && rec < s.n ? list_str(rec, L_BDAY) : "";
 }
 
 int addr_db_sorted(int pos)
@@ -435,6 +444,18 @@ static bool card_prop(card_t *c, vt_reader_t *r)
     } else if (!strcmp(n, "CLASS")) {
         c->priv = icmp(r->value, "PUBLIC") != 0; /* PRIVATE, CONFIDENTIAL */
         return true;                             /* written back from the flag */
+    } else if (!strcmp(n, "BDAY") && !c->val[ADDR_BDAY] && strlen(r->value) < 60) {
+        int y, m, d;
+        char v[16], omit[8];
+        if (bday_parse(r->value, &y, &m, &d)) {
+            if (vt_param(r->params, "X-APPLE-OMIT-YEAR", omit, sizeof(omit)) && atoi(omit) == y) {
+                y = 0; /* "1604" there means no year */
+            }
+            bday_format(y, m, d, v, sizeof(v));
+            ok = arena_text(c, ADDR_BDAY, v);
+        } else {
+            ok = arena_text(c, ADDR_BDAY, r->value) && set_param(c, P_BDAY, r->params);
+        }
     } else if (!strcmp(n, "NOTE") && !c->val[ADDR_NOTE]) {
         ok = arena_text(c, ADDR_NOTE, r->value) && set_param(c, P_NOTE, r->params);
     } else {
@@ -560,7 +581,8 @@ static uint32_t add_list(const char *const *v)
             break;
         }
     }
-    const char *run[L_COUNT] = {v[ADDR_LAST], v[ADDR_FIRST], v[ADDR_COMPANY], phone, kind};
+    const char *run[L_COUNT] = {v[ADDR_LAST], v[ADDR_FIRST], v[ADDR_COMPANY], phone, kind,
+                                v[ADDR_BDAY]};
     return sp_add(&s.pool, run, L_COUNT);
 }
 
@@ -1032,6 +1054,24 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
             vt_text(&o, field(i, af[k]));
         }
         vt_end(&o);
+    }
+    if (*field(i, ADDR_BDAY)) {
+        const char *b = field(i, ADDR_BDAY);
+        int y, m, d;
+        char v[16];
+        if (!bday_parse(b, &y, &m, &d)) {
+            prop_name(name, sizeof(name), "BDAY", param(i, P_BDAY), "");
+            vt_put_text(w, name, b);
+        } else {
+            if (!y) {
+                snprintf(v, sizeof(v), "--%02d%02d", m, d);
+            } else if (!strcmp(field(i, ADDR_VERSION), "4.0")) {
+                snprintf(v, sizeof(v), "%04d%02d%02d", y, m, d); /* its only form */
+            } else {
+                snprintf(v, sizeof(v), "%s", b);
+            }
+            vt_put_raw(w, "BDAY", v);
+        }
     }
     if (*field(i, ADDR_NOTE)) {
         prop_name(name, sizeof(name), "NOTE", param(i, P_NOTE), "");

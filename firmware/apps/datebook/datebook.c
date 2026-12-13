@@ -9,12 +9,17 @@
  * Every change is saved at once to data/datebook.ics (dbk_db.c), and the system alarm is
  * re-armed for the next reminder. Event Details > Record > Beam Event sends the event to
  * another Almanac; an event beamed here is added and its day shown.
+ *
+ * Contacts' birthdays (apps/address/bday.h) are shown above a day's events; they are no
+ * events, and tapping one opens the contact.
  */
 #include "apps/datebook/datebook.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/address/address.h"
+#include "apps/address/bday.h"
 #include "apps/datebook/dbk_db.h"
 #include "apps/icons.h"
 #include "apps/trash/trash.h"
@@ -48,9 +53,13 @@ static int32_t s_day; /* the day being viewed */
 static int s_month_y, s_month_m;
 
 typedef struct {
-    int16_t ev;  /* event index, or -1 for an empty slot */
+    int16_t ev;  /* event index, -1 for an empty slot, ROW_BDAY - i for birthday i */
     int16_t min; /* slot time, or the event's local start that day (DBK_UNTIMED) */
 } row_t;
+
+#define ROW_BDAY (-2)
+static const bday_t *s_bdays; /* on the app heap */
+static int s_nbdays;
 
 static row_t s_rows[MAX_ROWS];
 static int s_nrows;
@@ -154,6 +163,18 @@ static void draw_bell(int x, int y, ui_color_t c)
     ui_fb_hline(x + 3, y + 7, 1, c);
 }
 
+/* A cake with a candle, 9 x 9. */
+static void draw_cake(int x, int y, ui_color_t c)
+{
+    ui_fb_hline(x + 4, y, 1, c);
+    ui_fb_hline(x + 4, y + 2, 1, c);
+    ui_fb_hline(x + 4, y + 3, 1, c);
+    ui_fb_hline(x + 1, y + 4, 7, c);
+    ui_fb_hline(x, y + 5, 1, c);
+    ui_fb_hline(x + 8, y + 5, 1, c);
+    ui_fb_fill_rect(x, y + 6, 9, 3, c);
+}
+
 static void short_time(int min, char *out, int cap)
 {
     int h = (min / 60) % 24, m = min % 60;
@@ -173,6 +194,19 @@ static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     int ty = ui_text_center_y(f, r.y, r.h);
     const dbk_event_t *e = rw->ev >= 0 ? dbk_db_get(rw->ev) : NULL;
     char s[16];
+    if (rw->ev <= ROW_BDAY) {
+        const bday_t *b = &s_bdays[ROW_BDAY - rw->ev];
+        if (col == 0) {
+            draw_cake(r.x + 16, r.y + 3, fg);
+        } else if (priv_masked(b->priv)) {
+            priv_draw_mask(r);
+        } else {
+            char title[BDAY_NAME + 16];
+            bday_title(b, s_day, title, sizeof(title));
+            ui_text_draw_trunc(f, r.x + 2, ty, title, r.w - 6, fg);
+        }
+        return;
+    }
     if (col == 0) {
         if (e && rw->min == DBK_UNTIMED) {
             /* Diamond for an untimed event. */
@@ -218,8 +252,14 @@ static void build_rows(void)
     }
     n = k;
     s_nrows = 0;
+    for (int b = bday_on(s_bdays, s_nbdays, s_day, 0); b >= 0 && s_nrows < MAX_ROWS / 2;
+         b = bday_on(s_bdays, s_nbdays, s_day, b + 1)) {
+        if (priv_listed(s_bdays[b].priv)) {
+            s_rows[s_nrows++] = (row_t){(int16_t)(ROW_BDAY - b), DBK_UNTIMED};
+        }
+    }
     int i = 0;
-    while (i < n && st[i] == DBK_UNTIMED) {
+    while (i < n && st[i] == DBK_UNTIMED && s_nrows < MAX_ROWS) {
         s_rows[s_nrows++] = (row_t){idx[i], st[i]};
         i++;
     }
@@ -398,8 +438,15 @@ static void month_draw_grid(ui_widget_t *w)
         if (day == s_day) {
             ui_fb_rect(x0 + 1, y0 + 1, M_CW - 1, M_CH - 1, frame);
         }
-        int n = dbk_db_day(day, idx, NULL, 8);
-        for (int j = 0, k = 0; j < n && k < 4; j++) {
+        int n = dbk_db_day(day, idx, NULL, 8), k = 0;
+        int b = bday_on(s_bdays, s_nbdays, day, 0);
+        while (b >= 0 && !priv_listed(s_bdays[b].priv)) {
+            b = bday_on(s_bdays, s_nbdays, day, b + 1);
+        }
+        if (b >= 0) { /* one mark, however many birthdays */
+            draw_cake(x0 + M_CW - 11, y0 + 3, ui_role(UI_ROLE_ACCENT));
+        }
+        for (int j = 0; j < n && k < 4; j++) {
             const dbk_event_t *e = dbk_db_get(idx[j]);
             if (!priv_listed(e->flags & DBK_F_PRIVATE)) {
                 continue;
@@ -884,6 +931,7 @@ static void datebook_start(void)
 {
     s_desc = os_app_alloc(DBK_TEXT_MAX);
     s_note = os_app_alloc(DBK_NOTE_MAX + 1);
+    s_nbdays = bday_load(&s_bdays); /* before the events take the rest of the memory */
     if (!s_desc || !s_note || !dbk_db_init()) {
         ui_alert(UI_ALERT_ERROR, "Date Book", "Not enough memory.", "OK");
         os_switch_app(os_home());
@@ -1041,7 +1089,13 @@ static void datebook_handle(const evt_t *e)
     } else if (e->type == EVT_TBL_SELECT && s_form == &s_day_form) {
         if (e->ctl.value < s_nrows) {
             const row_t *r = &s_rows[e->ctl.value];
-            if (r->ev >= 0 && priv_masked(dbk_db_get(r->ev)->flags & DBK_F_PRIVATE) &&
+            const bday_t *b = r->ev <= ROW_BDAY ? &s_bdays[ROW_BDAY - r->ev] : NULL;
+            if (b && priv_masked(b->priv) && !priv_unlock()) {
+                s_table.sel = -1;
+                ui_form_draw(&s_day_form);
+            } else if (b) {
+                address_open(b->rec);
+            } else if (r->ev >= 0 && priv_masked(dbk_db_get(r->ev)->flags & DBK_F_PRIVATE) &&
                 !priv_unlock()) {
                 s_table.sel = -1;
                 ui_form_draw(&s_day_form);

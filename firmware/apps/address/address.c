@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "apps/address/addr_db.h"
+#include "apps/address/bday.h"
 #include "apps/icons.h"
 #include "apps/trash/trash.h"
 #include "os/beam.h"
@@ -19,6 +20,8 @@
 #include "os/find.h"
 #include "os/os.h"
 #include "os/priv.h"
+#include "os/tz.h"
+#include "os/dt.h"
 #include "ui/form.h"
 #include "pda.h"
 
@@ -271,7 +274,7 @@ typedef struct {
 
 static vline_t s_lines[VIEW_MAX];
 static int s_nlines, s_vtop;
-static char s_vname[160], s_vcity[160];
+static char s_vname[160], s_vcity[160], s_vbday[72];
 
 static void view_draw(ui_widget_t *w);
 static ui_gadget_t s_view = {view_draw, NULL};
@@ -358,6 +361,21 @@ static void build_view(int rec)
         add_line(NULL, addr_db_field(rec, ADDR_COUNTRY), -1, &ui_font_std);
     }
     add_gap();
+    const char *bday = addr_db_field(rec, ADDR_BDAY);
+    if (*bday) {
+        int y, m, d, ty, tm, td;
+        bday_show(bday, s_vbday, sizeof(s_vbday));
+        if (bday_parse(bday, &y, &m, &d) && y) { /* and the age */
+            dt_civil_from_days(dt_day_of(tz_now()), &ty, &tm, &td);
+            int age = ty - y - (tm < m || (tm == m && td < d));
+            if (age > 0) {
+                size_t n = strlen(s_vbday);
+                snprintf(s_vbday + n, sizeof(s_vbday) - n, " (%d)", age);
+            }
+        }
+        add_line("Born:", s_vbday, -1, &ui_font_std);
+        add_gap();
+    }
     if (*addr_db_field(rec, ADDR_NOTE)) {
         ui_text_wrap(&ui_font_std, addr_db_field(rec, ADDR_NOTE), 220, wrap_line, NULL);
     }
@@ -422,11 +440,12 @@ static void view_scroll(int top)
 
 enum { ID_ETABLE = 1, ID_ETABLE_SCROLL, ID_EFIELD, ID_EDONE, ID_ENOTE, ID_EDEL, ID_EPRIV };
 
-#define EDIT_ROWS ADDR_NOTE /* Last name .. Country; the note has its own page */
+#define EDIT_ROWS ADDR_NOTE /* Last name .. Birthday; the note has its own page */
 
 static const char *const s_labels[EDIT_ROWS] = {
     "Last name:", "First name:", "Company:", "Title:", "Work:",  "Home:",     "Mobile:",
-    "E-mail:",    "Other:",      "Address:", "City:",  "State:", "Zip Code:", "Country:"};
+    "E-mail:",    "Other:",      "Address:", "City:",  "State:", "Zip Code:", "Country:",
+    "Birthday:"};
 
 static void edit_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 static const uint8_t s_ecols[] = {76, 0};
@@ -511,6 +530,7 @@ static void show_edit(int rec, int row)
         snprintf(s_vals[i], i == ADDR_NOTE ? NOTE_MAX : VAL_MAX, "%s",
                  rec >= 0 ? addr_db_field(rec, i) : "");
     }
+    bday_show(rec >= 0 ? addr_db_field(rec, ADDR_BDAY) : "", s_vals[ADDR_BDAY], VAL_MAX);
     s_etable.top = 0;
     s_etable.sel = -1;
     s_edit_w[5].flags = rec >= 0 ? 0 : UI_F_HIDDEN;
@@ -518,6 +538,28 @@ static void show_edit(int rec, int row)
     s_form = &s_edit_form;
     edit_goto(row, false);
     ui_form_draw(&s_edit_form);
+}
+
+/* The birthday as typed, for the card. False (and the card's old one) if it is no date. */
+static bool edit_bday(char *out, int cap)
+{
+    const char *old = s_rec >= 0 ? addr_db_field(s_rec, ADDR_BDAY) : "", *typed = s_vals[ADDR_BDAY];
+    char shown[72];
+    bday_show(old, shown, sizeof(shown));
+    snprintf(out, (size_t)cap, "%s", old);
+    if (!strcmp(shown, typed)) {
+        return true; /* not touched */
+    }
+    int y, m, d, ty;
+    dt_civil_from_days(dt_day_of(tz_now()), &ty, &m, &d);
+    if (typed[strspn(typed, " ")] == '\0') {
+        out[0] = '\0';
+    } else if (bday_typed(typed, ty, &y, &m, &d)) {
+        bday_format(y, m, d, out, cap);
+    } else {
+        return false;
+    }
+    return true;
 }
 
 /* Saves the edit screen. Returns the card's index, or -1 if it is gone or was blank. */
@@ -531,6 +573,9 @@ static int edit_commit(void)
     for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
         v[i] = s_vals[i];
     }
+    char bday[72];
+    edit_bday(bday, sizeof(bday));
+    v[ADDR_BDAY] = bday;
     int rec = s_rec;
     if (blank) {
         /* An emptied card is removed; a blank new one is never added. */
@@ -747,6 +792,12 @@ static void address_find_open(int ref)
     s_find_open = ref;
 }
 
+void address_open(int rec)
+{
+    s_find_open = rec;
+    os_switch_app(&address_app);
+}
+
 void address_find_setup(void)
 {
     static const find_source_t src = {"Addresses", &address_app, address_search, address_find_open};
@@ -869,6 +920,13 @@ static void address_handle(const evt_t *e)
         } else if (e->type == EVT_CTL_SELECT) {
             switch (e->ctl.id) {
             case ID_EDONE: {
+                char bday[72];
+                if (!edit_bday(bday, sizeof(bday))) {
+                    ui_alert(UI_ALERT_INFO, "Birthday",
+                             "Write it as 5/21/1990, or 5/21 without the year.", "OK");
+                    edit_goto(ADDR_BDAY, true);
+                    break;
+                }
                 int rec = edit_commit();
                 if (rec >= 0) {
                     show_view(rec);

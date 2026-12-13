@@ -163,6 +163,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/datebook/dbk_rule.c
     ${PDA_FIRMWARE_DIR}/apps/address/address.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
+    ${PDA_FIRMWARE_DIR}/apps/address/bday.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_pick.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir.c

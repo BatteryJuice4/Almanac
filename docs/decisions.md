@@ -3376,3 +3376,18 @@ A to-do in `todo.json` may have `"repeat"`, an iCalendar rule such as `"FREQ=WEE
 - **The 31st** means the last day of a shorter month. The plain rule would skip that month.
 - **An item another program ticked** still has its rule: the To Do List moves it on when it opens.
 - Older firmware and older Desktop versions ignore the key and drop it when they save the list.
+
+## 2026-12-13: Birthdays
+
+Address has a Birthday line, kept as the vCard's standard `BDAY` (`apps/address/bday.h`). Date Book shows
+the day's birthdays above its events ("Lars Holm turns 38") and a small cake in the month; tapping one
+opens the contact. Card apps get them in `pda_agenda()`, so Today shows them too.
+
+- **They are no events.** Nothing is written to `datebook.ics`: a changed or deleted contact is right
+  everywhere at once, and a calendar server never sees them.
+- **The year is optional** (`--0531`; Apple's "1604 means no year" is read). Text that is no date is kept.
+- Typed as 5/31/1990, 5/31/90 or 5/31, the order the rest of the device uses.
+- February 29 is shown on the 28th in other years.
+- The address book's index has them (its version is 2 now, so it is built again once), so Date Book
+  doesn't read every contact.
+- No reminders yet: an event with an alarm does that for the people who need it.

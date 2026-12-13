@@ -957,8 +957,9 @@ typedef struct {
     uint8_t reserved[3];
     char title[PDA_SUMMARY_TEXT];
 } pda_agenda_item_t;
-/* Date Book: the events on `days` days (1..31) from the day of local time `from`, a day
- * after another; within a day, untimed events first, then by start time. A repeating
+/* Date Book: the events and contacts' birthdays (untimed, "Ada Okafor turns 36") on `days`
+ * days (1..31) from the day of local time `from`, a day after another; within a day,
+ * birthdays first, then untimed events, then by start time. A repeating
  * event comes once for each day it happens on. */
 int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max);
 
