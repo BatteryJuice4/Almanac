@@ -3183,3 +3183,17 @@ decision is in `docs/suggestions.md`, not built.
 - The shared file code tries again for a second when Windows says a file is in use (found by
   Almanac Desktop's tests on Windows), and `.gitattributes` stops Windows from changing line endings,
   which broke the signed test stores.
+
+## 2026-12-12: The OS made faster on any chip
+
+User: "making the OS more efficient to try and speed up it's running on whatever chip we may
+use". Figures and how to measure: `docs/speed.md`.
+
+- **Only shared code and parts changed**, nothing for one chip, as the chip isn't chosen.
+- **One change to Lua's own source** (`lvm.c`, marked ALMANAC): the interpreter counts loop turns
+  and calls for the watchdog. A count hook, Lua's own way, slows every instruction. A runaway app
+  is still stopped after 5 seconds; code that neither loops nor calls can't run away.
+- **The display's frame has its own 10 KB of SRAM** (not PSRAM: the bus must never wait for it)
+  and a small task, because the panel's select line has to drop as soon as a frame ends.
+- `hal_lcd_info_t.turned` is new. Ports have nothing to do for it, so `HAL_VERSION` stays 1.
+- Password checks stay slow on purpose.

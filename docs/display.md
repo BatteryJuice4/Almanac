@@ -69,11 +69,12 @@ The spec sheet is kept outside the repo (copyright):
 ### Driver
 Our own MIT driver, public at https://github.com/BatteryJuice4/sharp-memory-lcd-driver and
 vendored as the submodule `third_party/sharp-memory-lcd-driver`, builds the frames over a
-small bus interface (pixels come from a callback, so any framebuffer works), keeps a 1-bit copy of
+small bus interface (rows come from a callback, so any framebuffer works), keeps a 1-bit copy of
 the panel (9.6 KB) and sends only the lines that changed: in portrait every screen row
 crosses every panel line, so changed rows alone would mean a full screen each time.
 Host-tested by `tests/unit/test_mip_lcd.c`. `drivers/lcd_sharp.c` is the bus: a PIO program
-(`port/rp2350/serial_out.pio`) clocks bytes out, DMA feeds it, SCS is a GPIO. The panel cannot be
+(`port/rp2350/serial_out.pio`) clocks bytes out, DMA feeds it, SCS is a GPIO. A flush
+writes the changed lines into a 10 KB frame and returns; a small task sends it. The panel cannot be
 read back, so the firmware build says whether one is fitted
 (`cmake -DPDA_LCD_FITTED=ON`); without it the board runs in serial-only mode.
 **Untested on hardware.**

@@ -56,6 +56,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--builtin gps,camera` | parts built into the simulated device (the names of `exp insert`); a script's `part builtin ...` does it from the next `reboot` |
 | `--without nfc,light` | features the device does not have (`docs/porting.md`); a script's `part without ...` |
 | `--psram 8\|16` | the PSRAM areas of the 8 MB test board or the 16 MB Rev 1 (default 16, or `$PDA_SIM_PSRAM`; `firmware/hal/psram_sizes.h`) |
+| `--work-log FILE` | What each stretch of work would cost on the device: script line, what it was, app, processor ms, thousands of instructions here (the same each run), display ms, storage ms, pictures. `tools/worklog.py` runs the screen tests with it, lists the dearest and compares two runs (`docs/speed.md`). |
 | `--power-log FILE` | Log every simulated idle wait and turning off as `<ms> sleep\|wake\|off\|on <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 

@@ -97,11 +97,53 @@ Found on the way and fixed:
   (`ui_fb_flush_soon`), at most 60 ms.
 - The firmware drove the display at 1 MHz; the panel allows 2 (`drivers/lcd_sharp.c`).
 
-Left to do, in the order of what they would bring: run `bench` on the board; pack the
-picture's bits a word at a time in the display driver; 300 MHz while there is work (the
-chip is rated for 150; published tests run it at about 310 at its normal 1.1 V; to be
-measured with the power profiler first); send the picture from the second core, so the
-app goes on meanwhile.
+## Making it faster, on any chip (2026-12-12)
+
+User: "making the OS more efficient to try and speed up it's running on whatever chip we may
+use". All of it is shared code, so every chip gains. Measured over the 4,076 steps of the screen
+tests, **in the simulator**: instructions are counted on this PC, the times are the RP2350
+estimate above. **Nothing here has run on a board yet.**
+
+| | Before | After |
+|---|---|---|
+| Instructions, all steps | 2,866 million | 1,989 million (-31 %) |
+| Processor time, all steps | 30.4 s | 23.1 s |
+| Steps that take over 100 ms | 32 | 15 |
+| The slowest step (Store, installing) | 890 ms | 152 ms |
+| Display's bus, all steps | 121 s, the app waiting | 117 s, the app going on |
+
+What changed:
+
+- **Display** (`drivers/lcd_sharp.c`, `mip_lcd_frame` in the driver library): the picture is
+  packed 8 x 8 pixels at a time instead of one (not in the figures above, as the simulator
+  doesn't pack: 3.4 million instructions a whole picture before, 0.65 million now, so roughly
+  23 ms and 4 ms at 150 MHz) and goes out in the background. Only the next picture waits for it. A whole picture still takes 40 ms to
+  appear: that is the panel's own limit. On a panel on its side, all changes go out in one
+  frame (`hal_lcd_info_t.turned`).
+- **Lua:** the watchdog for runaway apps made the interpreter stop at every instruction. It now
+  counts loop turns and calls (four lines in `lvm.c`): 42 % fewer instructions in a mixed test
+  program.
+- **Signatures** (the Store's): 6.8 times as fast on this PC.
+- **Decompression** (books, web pages, packages, PNG): 6 times as fast on this PC.
+- **Drawing** text, dithers, pictures, photos and the thermal camera's image: bytes or rows
+  instead of single pixels, no division for each pixel.
+
+Each rewritten piece was compared with the old one, or with a plain version, on thousands of
+random inputs.
+
+**How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
+`build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
+something, run again, `diff before.tsv after.tsv`. Trust the instructions; milliseconds move with
+what else the PC does.
+
+What is still slow, and why: checking a password (9 million instructions: 2,000 rounds on
+purpose, against guessing), opening photos (decoding the JPEG), a whole new picture on the panel.
+
+Left to do, with a board in hand: run `bench`; see whether the code that runs most should sit
+in SRAM (the RP2350 reads its program from flash through a 16 KB cache, so this may bring more
+than all of the above, or nothing: no figure without a board); -O2 against -O3 for the same
+reason; 300 MHz while there is work (the chip is rated for 150; published tests run it at about
+310 at its normal 1.1 V; to be measured with the power profiler first).
 
 ## Other chips (looked up 2026-12-11; nothing decided)
 

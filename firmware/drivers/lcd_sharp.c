@@ -22,7 +22,7 @@
  * reports no display, touches no pins, and the firmware runs in serial-only test mode.
  *
  * Bus: port_sout_* (hal/port.h) clocks bytes out LSB first. A flush turns the picture into a
- * whole frame in s_frame (under 2 ms for all of it) and returns; a small task sends it
+ * whole frame in s_frame (a few ms for all of it) and returns; a small task sends it
  * (40 ms for all of it at 2 MHz) while the OS goes on, and only the next flush waits for
  * it. The task, not the next flush, ends the frame: SCS must not stay high, the COM inversion
  * stops meanwhile. SCS is a plain pin with the spec's setup (3 us) and hold (1 us) times.

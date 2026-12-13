@@ -244,10 +244,14 @@ Wokwi was evaluated and **not adopted** (its CLI/CI features are paid). Do not a
   - **Power:** "sleep" is simulated (screen freezes, events wake it) and every sleep/wake
     is logged, so power-manager logic can be tested even though current can't be.
   - **Speed:** `--speed device` (F9; script `speed`) runs apps as slowly as the device:
-    processor time stretched by `os/bench.c`'s score ratio, display bus and storage times
-    added; device profiles (`rev1`, `rev0`, `picoplus2w`, `pc`, or a file) for later
+    processor time stretched by `os/bench.c`'s score ratio, storage times added, the
+    display's bus running beside; device profiles (`rev1`, `rev0`, `picoplus2w`, `pc`, or a file) for later
     devices. The RP2350's score is an estimate until the console's `bench` runs on a
     board (`docs/speed.md`, 2026-12-10).
+  - **What work costs:** `--work-log`, and `tools/worklog.py` (run / top / diff) over the
+    screen tests; compare instructions, not ms. The OS was made about a third cheaper with it
+    2026-12-12 (`docs/speed.md`: display sent in the background, Lua without a count hook,
+    signatures, decompression, drawing). Untested on hardware.
 - **Headless mode** for automated checks:
   `pda-sim --headless --script tests/ui/<name>.txt --screenshot out.png`.
   Scripts send taps, strokes, keys, and time jumps, then take screenshots or assert text.
