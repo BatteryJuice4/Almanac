@@ -35,4 +35,10 @@ bool cfg_set_int(const char *key, int32_t v);
 bool cfg_set_bool(const char *key, bool v);
 bool cfg_set_str(const char *key, const char *v);
 
+/* Backups (os/backup.c): the settings whose key `keep` likes, written as the file is, and put
+ * back from such text (others stay as they are; cfg_save() afterwards). */
+struct fs_writer;
+void cfg_export(struct fs_writer *w, bool (*keep)(const char *key));
+void cfg_import(const char *text, int len, bool (*keep)(const char *key));
+
 #endif /* PDA_OS_CFG_H */

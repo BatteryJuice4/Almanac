@@ -5,6 +5,7 @@
 #include "os/bgwake.h"
 
 #include "hal.h"
+#include "os/backup.h"
 #include "os/mail.h"
 #include "os/net.h"
 #include "os/os.h"
@@ -21,6 +22,8 @@ int32_t bgwake_interval(bg_job_t j)
         return mail_auto_minutes() * 60;
     case BG_WEATHER:
         return wxwatch_enabled() && wxwatch_available() ? WXWATCH_EVERY_S : 0;
+    case BG_BACKUP:
+        return backup_enabled() ? 24 * 3600 : 0;
     default:
         return 0;
     }
@@ -32,16 +35,22 @@ int64_t bgwake_due(bg_job_t j)
     if (iv <= 0) {
         return -1;
     }
+    if (j == BG_BACKUP) { /* at an hour of the night, whenever the last one was */
+        if (!s_last[j]) {
+            s_last[j] = hal_rtc_get();
+        }
+        return backup_due_after(s_last[j]);
+    }
     return s_last[j] ? s_last[j] + iv : hal_rtc_get(); /* never run: due now */
 }
 
 int64_t bgwake_next(void)
 {
-    if (!net_enabled()) {
-        return -1; /* Wi-Fi off: nothing could run */
-    }
     int64_t best = -1;
     for (int j = 0; j < BG_JOBS; j++) {
+        if (j != BG_BACKUP && !net_enabled()) {
+            continue; /* Wi-Fi off: it could not run */
+        }
         int64_t d = bgwake_due((bg_job_t)j);
         if (d >= 0 && (best < 0 || d < best)) {
             best = d;
@@ -82,13 +91,33 @@ void bgwake_restore(const int64_t in[BG_JOBS])
     }
 }
 
+void bgwake_backup(void)
+{
+    int64_t d = bgwake_due(BG_BACKUP);
+    if (d >= 0 && d <= hal_rtc_get()) {
+        bgwake_ran(BG_BACKUP); /* a failed one (no card) waits for the next night too */
+        backup_make(NULL);
+    }
+}
+
+bool bgwake_net_due(void)
+{
+    for (int j = 0; j < BG_JOBS && net_enabled(); j++) {
+        int64_t d = j == BG_BACKUP ? -1 : bgwake_due((bg_job_t)j);
+        if (d >= 0 && d <= hal_rtc_get() + BGWAKE_BATCH_S) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool bgwake_run_due(void)
 {
     int64_t now = hal_rtc_get();
     bool any = false;
     for (int j = 0; j < BG_JOBS; j++) {
         int64_t d = bgwake_due((bg_job_t)j);
-        if (d < 0 || d > now + BGWAKE_BATCH_S) {
+        if (j == BG_BACKUP || d < 0 || d > now + BGWAKE_BATCH_S) {
             continue;
         }
         bool ok = j == BG_MAIL ? mail_check(-1, false) : wxwatch_check_now();

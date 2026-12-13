@@ -26,13 +26,6 @@ gets the card.
 **Needs your yes for:** a second file that Desktop and the sync must know too, so a file format.
 **My advice:** wait for a real card's speed on the board. With a few hundred contacts nobody will notice.
 
-### 6. Backup on the device itself
-
-Desktop makes backups, but only at a PC. A nightly copy of the small files (contacts, calendar,
-to-dos, settings), the last seven kept in `PDA/backup/`, with Restore in Settings. It guards
-against mistakes and bad syncs, not against a lost or broken card.
-**Needs your yes for:** the folder, and a background wake at night. **My advice:** yes.
-
 ### 7. Repeating to-dos
 
 "Water the plants every 3 days": ticking it off makes the next one. Date Book's repeat rules are

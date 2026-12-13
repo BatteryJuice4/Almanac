@@ -20,6 +20,7 @@
 #include "apps/language/language.h"
 #include "apps/words/words.h"
 #include "apps/parts/parts.h"
+#include "apps/backup/backup_app.h"
 #include "apps/sounds/sounds_app.h"
 #include "apps/wifi/wifi.h"
 #include "apps/notify/notify_app.h"
@@ -96,14 +97,14 @@ static ui_widget_t s_w[] = {
     {ID_LANG, UI_BUTTON, 0, {146, 222, 84, 16}, "Language...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_LANG, CMD_WORDS, CMD_PARTS, CMD_SOUNDS, CMD_ABOUT };
+enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_LANG, CMD_WORDS, CMD_PARTS, CMD_SOUNDS, CMD_BACKUP, CMD_ABOUT };
 static const ui_menu_item_t s_opt_items[] = {
     {CMD_DIGITIZER, "Digitizer", 'D'},  {CMD_NOTIFY, "Notifications...", 0},
     {CMD_APPS, "App Settings...", 'A'}, {CMD_LANG, "Language...", 'L'},
     {CMD_WORDS, "Words...", 'W'},       {CMD_PARTS, "Parts...", 'P'},
-    {CMD_SOUNDS, "Sounds...", 'S'},
+    {CMD_SOUNDS, "Sounds...", 'S'},     {CMD_BACKUP, "Backup...", 'B'},
     {0, NULL, 0},                       {CMD_ABOUT, "About Almanac", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 9}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 10}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static ui_form_t s_form = {
@@ -385,6 +386,8 @@ static void settings_handle(const evt_t *e)
         os_switch_app(&words_app);
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_SOUNDS) {
         os_switch_app(&sounds_app); /* alarms and messages: sound, vibration, quiet hours */
+    } else if (e->type == EVT_MENU && e->ctl.id == CMD_BACKUP) {
+        os_switch_app(&backup_app); /* nightly copies on the card */
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_PARTS) {
         os_switch_app(&parts_app); /* what is built in, what a module brings */
     } else if (e->type == EVT_MENU && e->ctl.id == CMD_ABOUT) {

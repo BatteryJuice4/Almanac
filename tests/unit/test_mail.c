@@ -9,6 +9,7 @@
 #include "os/evt.h"
 #include "os/fs.h"
 #include "os/bgwake.h"
+#include "os/cfg.h"
 #include "os/mail.h"
 #include "os/net.h"
 #include "os/mime.h"
@@ -295,7 +296,10 @@ int main(int argc, char **argv)
      * in between doesn't put it off. */
     int64_t due = bgwake_due(BG_MAIL);
     CHECK(due > hal_rtc_get() && due <= hal_rtc_get() + mail_prefs()->check_min * 60);
+    cfg_set_bool("backup.on", false); /* the nightly backup needs no Wi-Fi */
     CHECK_EQ(bgwake_next() >= 0, net_enabled());
+    cfg_set_bool("backup.on", true);
+    CHECK(bgwake_next() > 0);
     mail_prefs_t p = *mail_prefs();
     p.auto_sync = false;
     p.notify = true;

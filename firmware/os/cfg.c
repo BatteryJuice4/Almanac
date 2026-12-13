@@ -120,26 +120,19 @@ bool cfg_set_str(const char *key, const char *v)
     return true;
 }
 
-void cfg_load(void)
+/* Reads settings from JSON text into the store: those `keep` likes (NULL: all). False if the
+ * text is malformed (what came before the error is kept). */
+static bool read_all(const char *text, int len, bool (*keep)(const char *key))
 {
-    static char text[CFG_MAX_KEYS * (CFG_KEY_MAX + CFG_STR_MAX + 8) + 8];
-    cfg_clear();
-    int len = fs_read_file(FS_SETTINGS, text, (int)sizeof(text));
-    if (len == HAL_FS_ENOENT) {
-        LOG_I(TAG, "no settings file; using defaults");
-        return;
-    }
-    if (len < 0) {
-        LOG_W(TAG, "cannot read settings (%d); using defaults", len);
-        return;
-    }
     json_t j;
     json_init(&j, text, (size_t)len);
     char key[CFG_KEY_MAX];
     if (json_obj_begin(&j)) {
         while (json_obj_key(&j, key, sizeof(key))) {
             json_type_t t = json_peek(&j);
-            if (t == JSON_NUM) {
+            if (keep && !keep(key)) {
+                json_skip(&j);
+            } else if (t == JSON_NUM) {
                 int32_t v;
                 if (json_get_int(&j, &v)) {
                     cfg_set_int(key, v);
@@ -159,7 +152,53 @@ void cfg_load(void)
             }
         }
     }
-    if (j.err) {
+    return !j.err;
+}
+
+void cfg_import(const char *text, int len, bool (*keep)(const char *key))
+{
+    if (!read_all(text, len, keep)) {
+        LOG_W(TAG, "the settings to put back are malformed");
+    }
+}
+
+void cfg_export(fs_writer_t *w, bool (*keep)(const char *key))
+{
+    fs_writer_puts(w, "{\n");
+    bool first = true;
+    for (int i = 0; i < s_count; i++) {
+        if (keep && !keep(s_e[i].key)) {
+            continue;
+        }
+        fs_writer_puts(w, first ? "  " : ",\n  ");
+        first = false;
+        json_write_str(w, s_e[i].key);
+        fs_writer_puts(w, ": ");
+        if (s_e[i].type == T_STR) {
+            json_write_str(w, s_e[i].s);
+        } else if (s_e[i].type == T_BOOL) {
+            fs_writer_puts(w, s_e[i].i ? "true" : "false");
+        } else {
+            fs_writer_printf(w, "%ld", (long)s_e[i].i);
+        }
+    }
+    fs_writer_puts(w, first ? "}\n" : "\n}\n");
+}
+
+void cfg_load(void)
+{
+    static char text[CFG_MAX_KEYS * (CFG_KEY_MAX + CFG_STR_MAX + 8) + 8];
+    cfg_clear();
+    int len = fs_read_file(FS_SETTINGS, text, (int)sizeof(text));
+    if (len == HAL_FS_ENOENT) {
+        LOG_I(TAG, "no settings file; using defaults");
+        return;
+    }
+    if (len < 0) {
+        LOG_W(TAG, "cannot read settings (%d); using defaults", len);
+        return;
+    }
+    if (!read_all(text, len, NULL)) {
         LOG_W(TAG, "settings file is malformed; kept %d setting(s) read before the error",
               s_count);
     }
@@ -174,21 +213,7 @@ int cfg_save(void)
     }
     fs_writer_t w;
     if (fs_writer_open(&w, FS_SETTINGS) == 0) {
-        fs_writer_puts(&w, "{\n");
-        for (int i = 0; i < s_count; i++) {
-            fs_writer_puts(&w, "  ");
-            json_write_str(&w, s_e[i].key);
-            fs_writer_puts(&w, ": ");
-            if (s_e[i].type == T_STR) {
-                json_write_str(&w, s_e[i].s);
-            } else if (s_e[i].type == T_BOOL) {
-                fs_writer_puts(&w, s_e[i].i ? "true" : "false");
-            } else {
-                fs_writer_printf(&w, "%ld", (long)s_e[i].i);
-            }
-            fs_writer_puts(&w, i + 1 < s_count ? ",\n" : "\n");
-        }
-        fs_writer_puts(&w, "}\n");
+        cfg_export(&w, NULL);
     }
     int rc = fs_writer_commit(&w);
     if (rc == 0) {

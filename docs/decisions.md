@@ -3341,3 +3341,22 @@ card's `PDA/trash/`, one file each in the record's own format (`apps/trash/trash
 - If the record can't be kept (a full card), the device asks whether to delete it for good.
 - Old entries go when something is deleted or Trash is opened, at most once a day for the former. A
   clock that was never set deletes nothing.
+
+## 2026-12-13: Backups on the device
+
+Every night at 3 the device saves the small files in the card's `PDA/backup/2026-12-13.zip` and keeps
+the last seven (`os/backup.h`). Settings ▸ Options ▸ Backup turns it off, makes one now, and puts
+parts of one back. Choices made while building it:
+
+- **A plain ZIP file**, stored without compression: one file to copy or write, and any computer
+  opens it. Each file has a checksum, checked before anything is replaced.
+- **What is in it:** contacts, events, to-dos, memos, expenses, the launcher's categories and the
+  settings. Not photos, recordings, mail or books: they are big, and Trash guards the first two.
+- **No secrets:** the settings' passwords, the lock, fingerprints, Wi-Fi and Bluetooth pairings are
+  left out (the card can be read by anybody), and putting settings back leaves those alone. Records
+  marked private are in it as they are on the card, which is not encrypted either.
+- **No backup when nothing changed**, so the seven are seven different states, not seven copies of
+  one quiet week. A change of settings alone doesn't count.
+- **Putting back saves what is there now first**, so it can be undone. Memos made since then stay.
+- It wakes the device without its screen and without Wi-Fi, a second or two a night (to be measured).
+  If it could not wake (low battery), it is made the next time the device turns off.

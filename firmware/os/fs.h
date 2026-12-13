@@ -27,6 +27,7 @@
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote
  *   trash/          deleted records, kept 30 days (apps/trash/trash.h)
+ *   backup/         nightly copies of the small files, the last seven (os/backup.h)
  *   .index/         indexes of contacts.vcf and datebook.ics (os/dbindex.h): a cache,
  *                   rebuilt when missing or out of date; safe to delete
  *   .cache/weather.json  Weather's last forecast (os/weather.h): a cache, safe to delete

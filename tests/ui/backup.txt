@@ -1,0 +1,43 @@
+# themes: both
+# Nightly backups (os/backup.h) and Settings > Options > Backup...: turned off, the device
+# wakes at 3 without the screen or Wi-Fi, saves the small files in PDA/backup/ and turns off
+# again; nothing changed, no new one; a deleted address comes back from one.
+settime 2026-12-12T21:00
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ada;;;\nFN:Ada\sOkafor\nUID:ada\nEND:VCARD\n
+key app4
+tap 24 229
+type Grocery list
+tap 26 229
+app backup
+check backup_none_$THEME
+key app4
+wait 130000                 # auto-off
+power state off
+wait 21600000               # six hours: 3 at night goes by
+power state off
+wait 86400000               # another night, nothing changed
+power state off
+tap 120 120                 # wakes
+wait 100
+power state on
+putfile /sd/PDA/contacts.vcf \n
+app settings
+key menu
+check backup_menu_$THEME
+tap 60 140                  # Backup...
+wait 50
+check backup_one_$THEME
+tap 60 86                   # the night's
+wait 50
+check backup_parts_$THEME
+tap 20 49                   # Address
+tap 30 229                  # Put Back
+wait 200
+check backup_done_$THEME
+tap 30 220                  # OK
+wait 50
+check backup_two_$THEME     # what was there before is a backup too
+filehas /sd/PDA/contacts.vcf FN:Ada\sOkafor
+tap 90 229                  # Back Up Now
+wait 100
+check backup_now_$THEME

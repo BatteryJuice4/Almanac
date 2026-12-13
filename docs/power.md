@@ -55,12 +55,13 @@ RTC's slot is a timer wake, anything else a user wake.
 ## Background wakes
 
 `os/bgwake.c` schedules jobs that run while the device is off: Mail's timed checks
-(`check_min`, default 30 minutes) and the weather-alert check (`os/wxwatch.c`, every 30
-minutes, off by default). Each job's last run is an RTC time kept in the resume record,
+(`check_min`, default 30 minutes), the weather-alert check (`os/wxwatch.c`, every 30
+minutes, off by default) and the nightly backup (`os/backup.c`, at 3 in the morning, on by
+default; it needs no Wi-Fi, so such a wake lasts only as long as the card takes). Each job's last run is an RTC time kept in the resume record,
 so the next run is due an interval after the last whatever happens in between.
 
-Turning off, the wake time is the earlier of the next alarm and the next due job (none
-while Wi-Fi is off or no job is on). Woken by the timer with no alarm due, the OS starts
+Turning off, the wake time is the earlier of the next alarm and the next due job (Mail
+and weather not while Wi-Fi is off). Woken by the timer with no alarm due, the OS starts
 **without the screen** (`os_background()`; `ui_alert` returns at once, news goes to the
 notification list), dozes, waits up to 20 s for Wi-Fi, runs every job due within 10
 minutes (one wake, one Wi-Fi join), and turns off again, 90 s at most. No Wi-Fi: the jobs

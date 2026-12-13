@@ -345,7 +345,7 @@ bool os_auto_off_due(void)
     return os_power_off();
 }
 
-#define RESUME_MAGIC 0x4F464632u /* "OFF2" */
+#define RESUME_MAGIC 0x4F464633u /* "OFF3" */
 
 typedef struct {
     uint32_t magic;
@@ -398,6 +398,9 @@ const char *os_resume(void)
 static bool power_off_now(const os_app_t *app)
 {
     snd_finish(); /* a message's sound, if background work brought one */
+    if (!lowbatt_saving()) {
+        bgwake_backup(); /* due, and the device could not wake for it at night */
+    }
     resume_t r = {.magic = RESUME_MAGIC};
     snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
@@ -514,10 +517,11 @@ static bool background_run(const os_app_t *app)
     s_in_bg = true;
     hal_power_doze(true);
     uint64_t start = hal_time_ms();
-    bool started = false, user = false;
+    bool started = false, user = false, net = bgwake_net_due();
+    bgwake_backup();
     for (;;) {
         uint64_t gone = hal_time_ms() - start;
-        if (!started && hal_wifi_state() == HAL_WIFI_CONNECTED) {
+        if (net && !started && hal_wifi_state() == HAL_WIFI_CONNECTED) {
             started = true;
             if (!bgwake_run_due()) {
                 break;
@@ -543,11 +547,11 @@ static bool background_run(const os_app_t *app)
         }
         int32_t limit = (int32_t)((started ? BGWAKE_MAX_MS : BGWAKE_WIFI_MS) - gone);
         int32_t wait = bgwake_wait_ms();
-        wait = wait < 0 || wait > limit ? limit : wait;
+        wait = !net ? 0 : wait < 0 || wait > limit ? limit : wait;
         evt_t e;
         evt_get(&e, wait);
-        if (s_cut || s_quit) {
-            break;
+        if (s_cut || s_quit || (!net && e.type == EVT_NIL)) {
+            break; /* only the backup was due, and nobody is there */
         }
         mail_tick();
         wxwatch_tick();
