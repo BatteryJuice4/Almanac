@@ -3066,6 +3066,14 @@ static int l_beep(lua_State *L)
     return 0;
 }
 
+/* pda.sound("key" | "message" | "alarm" | "none") (revision 38): the system's sounds. */
+static int l_sound(lua_State *L)
+{
+    static const char *const names[] = {"none", "key", "message", "alarm", NULL};
+    pda_sound(luaL_checkoption(L, 1, NULL, names)); /* in the order of PDA_SOUND_* */
+    return 0;
+}
+
 /* pda.qr_body(), pda.qr_field(key): the scanned code the app was opened with
  * (revision 5, docs/qr.md), or nil. */
 static int l_qr_body(lua_State *L)
@@ -3431,6 +3439,7 @@ int luaopen_pda(lua_State *L)
         {"files", l_files},
         {"log", l_log},
         {"beep", l_beep},
+        {"sound", l_sound},
         {"battery", l_battery},
         {"qr_body", l_qr_body},
         {"qr_field", l_qr_field},

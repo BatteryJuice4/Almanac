@@ -14,6 +14,8 @@
 #include "os/mail.h"
 #include "os/wx_city.h"
 #include "os/notify.h"
+#include "os/sounds.h"
+#include "pda.h"
 
 enum {
     STEP_NONE,
@@ -596,6 +598,7 @@ static void notify_new_alerts(const weather_t *w)
         const wx_alert_t *a = &w->next.alerts[i];
         if (weather_alert_new(a)) {
             notify_post("weather", a->event, a->area[0] ? a->area : a->text);
+            snd_play(PDA_SOUND_MESSAGE);
         }
     }
 }

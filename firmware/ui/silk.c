@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "os/sounds.h"
 #include "os/lang.h"
 #include "os/words.h"
 #include "ui/accent.h"
@@ -678,6 +679,7 @@ static void button_pen(const evt_t *e)
         s_down = b;
         s_pressed = b;
         if (b >= 0) {
+            snd_key();
             draw_button(b, true);
         }
         break;

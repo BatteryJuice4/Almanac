@@ -3197,3 +3197,37 @@ use". Figures and how to measure: `docs/speed.md`.
   and a small task, because the panel's select line has to drop as soon as a frame ends.
 - `hal_lcd_info_t.turned` is new. Ports have nothing to do for it, so `HAL_VERSION` stays 1.
 - Password checks stay slow on purpose.
+
+## 2026-12-12: The suggestions gone over: what will be built
+
+User, about the list in the three `docs/suggestions.md` files: "all your suggestions sound perfect.
+Please do them". Taken as the advice given with each:
+
+- **Now, in this order:** sound and vibration (below); wake lines active low on new boards
+  (`docs/power.md`); the words about I2C addresses in `pda.h`; Studio's starter projects (a list with
+  records, a form; then a drawing or game); Studio asking GitHub for a newer version once a week,
+  after asking the user at first start; Desktop's View ▸ Hide Private Records, no password.
+- **Then:** parts for common color screens (two new public driver repositories); downloads to install
+  for Studio and Desktop, unsigned at first, said on the page; Desktop's week view with dated
+  to-dos; Desktop showing the card's books, sketches and photos.
+- **Later, each with what it waits for:** Run on Device over USB (the board), Desktop offering to
+  sync (USB sync tried on the board), native apps on other processors (the final chip), a page of
+  devices (a second device), Studio's project map, translations, Google/iCloud/CalDAV on the PC.
+
+## 2026-12-12: Sound and vibration (pda.h revision 38)
+
+- **Two parts**, `buzzer_pwm` and `vibrate_pin`, and one player for both (`port/common/tones.c`, a
+  small task, so a ringing alarm keeps its rhythm while the OS draws). Nothing for a port to write.
+- **The OS has three sounds** (`os/sounds.c`): a tick, a message, an alarm. The user chooses once for
+  all of them in Settings ▸ Options ▸ Sounds: Off, Vibrate, Sound, Both (both at first). Ticks for
+  taps are off at first. New settings: `sound.mode`, `sound.keys`, `sound.quiet`,
+  `sound.quiet_from`, `sound.quiet_to`.
+- **Quiet hours silence everything but alarms**, which the user set for that time on purpose.
+- **An alarm rings for at most 85 seconds**; the first tap or button silences it, and its window
+  stays. Missed alarms go to the notification list as before.
+- Alarms, timers, texts, mesh messages, weather alerts and new mail use them. Mail's own `alert`
+  says only whether its alert is heard.
+- **For apps: `pda_sound`**, not `pda_alert` as suggested: that name is the dialog's. `pda_beep` is
+  heard at last. `pda_notify` stays silent; an app that wants a sound asks for it.
+- The simulator plays them on the PC's speaker (the motor is a low hum) and logs them.
+- Untested on hardware: loudness, the pitch the piezo is loudest at, and what the motor draws.

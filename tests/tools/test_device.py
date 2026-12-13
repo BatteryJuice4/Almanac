@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as t:
     run("new", small, "--chip", "rp2350", "--parts", "card_sd,usb_tinyusb,keys_gpio", "--keys", "power,up")
     assert "X(" in (small / "pins.h").read_text()
     everything = ("lcd_sharp,touch_tsc2007,clock_rv3032,keys_tca8418,power_bq25185,light_pwm,wheel_adc,"
-                  "nfc_st25r3916,modules_conn,card_sd,ir_pio,irda_pio,usb_tinyusb,radio_cyw43,native_arm")
+                  "nfc_st25r3916,modules_conn,card_sd,ir_pio,irda_pio,buzzer_pwm,vibrate_pin,usb_tinyusb,radio_cyw43,native_arm")
     run("new", big, "--chip", "rp2350", "--parts", everything)
     run("new", big, "--chip", "rp2350", "--parts", "card_sd", want=2)  # never over another
     run("new", Path(t) / "none", "--chip", "rp2350", "--parts", "card_xyz", want=2)

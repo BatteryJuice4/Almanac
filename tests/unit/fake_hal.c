@@ -492,6 +492,17 @@ void hal_light_set(int pct)
     (void)pct;
 }
 
+hal_tone_t g_fake_tones[HAL_TONES_MAX];
+int g_fake_tones_n, g_fake_tones_times;
+void hal_tones(const hal_tone_t *t, int n, int times)
+{
+    for (int i = 0; i < n; i++) {
+        g_fake_tones[i] = t[i];
+    }
+    g_fake_tones_n = n;
+    g_fake_tones_times = times;
+}
+
 bool hal_touch_needs_cal(void)
 {
     return false;
@@ -592,7 +603,7 @@ uint32_t hal_features(void)
 {
     return HAL_FEAT(PDA_FEAT_WIFI) | HAL_FEAT(PDA_FEAT_BLUETOOTH) | HAL_FEAT(PDA_FEAT_NFC) |
            HAL_FEAT(PDA_FEAT_COLOR) | HAL_FEAT(PDA_FEAT_TOUCH) | HAL_FEAT(PDA_FEAT_CARD) |
-           HAL_FEAT(PDA_FEAT_MODULES);
+           HAL_FEAT(PDA_FEAT_MODULES) | HAL_FEAT(PDA_FEAT_SOUND) | HAL_FEAT(PDA_FEAT_VIBRATE);
 }
 int hal_part_count(void)
 {

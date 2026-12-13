@@ -7,6 +7,7 @@
 #include "ui/rich.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
+#include "os/sounds.h"
 #include "os/jpeg.h" /* gray_scale, jpeg_dither, for pictures */
 
 #include <ctype.h>
@@ -3991,6 +3992,10 @@ static bool pen_down(ui_form_t *f, int x, int y)
     f->track = (int16_t)i;
     f->track_inside = true;
     f->track_part = PART_NONE;
+    if (w->kind == UI_BUTTON || w->kind == UI_REPEAT || w->kind == UI_PUSH ||
+        w->kind == UI_CHECK || w->kind == UI_POPUP || w->kind == UI_SELECTOR) {
+        snd_key();
+    }
 
     switch (w->kind) {
     case UI_BUTTON:

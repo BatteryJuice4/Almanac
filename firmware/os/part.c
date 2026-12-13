@@ -35,6 +35,8 @@ static const feat_t s_feat[PDA_FEAT_COUNT] = {
     [PDA_FEAT_LIGHT] = {"light", "Screen light", NULL},
     [PDA_FEAT_CARD] = {"card", "Memory card", NULL},
     [PDA_FEAT_MODULES] = {"modules", "Module connector", NULL},
+    [PDA_FEAT_SOUND] = {"sound", "Buzzer", NULL},
+    [PDA_FEAT_VIBRATE] = {"vibrate", "Vibration", NULL},
 };
 
 static uint8_t s_src[PDA_FEAT_COUNT]; /* PDA_HERE_* */

@@ -49,7 +49,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Storage | microSD (SPI), power-gated | |
 | IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO. Remote control |
 | IrDA | **Vishay TFDU4101** SIR transceiver, 115.2 kbit/s (2026-11-26) | Beaming between Almanacs; PIO encode/decode; shut down (< 1 µA) while off; SD needs a pull-up |
-| Alerts | Piezo buzzer + coin vibration motor | |
+| Alerts | Piezo buzzer + coin vibration motor | `os/sounds.c`, Settings ▸ Options ▸ Sounds (2026-12-12) |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
 | Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
@@ -819,6 +819,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    simulator's `--panel WxH`, and a trial port `port/esp32s3/` (compiles only; CI builds it
    with ESP-IDF). Ideas that need the user's word: `docs/suggestions.md`.
    Left: core 1 and the clock on the Rev 0 board.
+14. **The suggestions agreed 2026-12-12** (user: "all ... sound perfect"; the list and order in
+   `docs/decisions.md`). **Sound and vibration done in the simulator 2026-12-12 (`pda.h` revision
+   38):** parts `buzzer_pwm` and `vibrate_pin`, the player `port/common/tones.c`, the service
+   `os/sounds.c` (tick, message, alarm; Off/Vibrate/Sound/Both; quiet hours, when only alarms
+   sound), Settings ▸ Options ▸ Sounds (`apps/sounds`), `pda_sound` (Lua `pda.sound`) and the
+   features `sound` and `vibrate`; `tests/unit/test_sounds.c`, `tests/ui/sounds.txt`. Untested on
+   hardware. Next: Studio's starters and version notice, Desktop's Hide Private Records, parts for
+   color screens, downloads, Desktop's week view and the rest of the card.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

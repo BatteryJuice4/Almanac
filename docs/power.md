@@ -18,6 +18,10 @@ board never turns off with no way back.
 ## Wake sources
 
 powman has **four** GPIO power-up slots (PWRUP0-3, level-triggered) plus a timer alarm.
+**Rule for new boards (user, 2026-12-12): every wake line is active low; invert what isn't.** Some
+chips (the ESP32-S3) can watch many lines only if all of them wake at the same level. Of ours only
+the NFC chip's is active high, and the 2N7002 below already turns it round.
+
 The board has five wake lines:
 
 | Slot | Line | Pin | Level |

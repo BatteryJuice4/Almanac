@@ -72,7 +72,7 @@ calls.
 | `pda_module_data(out, cap)` | `pda.module_data()` | the 186 module-specific ID bytes |
 | `pda_module_uart_open(baud)` | `pda.uart_open([baud])` | 0: the module's own speed; restored when the app stops |
 | `pda_module_uart_write(p, n)` / `_read(p, cap)` | `pda.uart_write(s)` / `pda.uart_read([max])` | |
-| `pda_module_i2c(addr, tx, ntx, rx, nrx)` | `pda.i2c(addr, tx, [nrx])` | refuses 0x34, 0x48, 0x50, 0x51 (`PDA_E_INVAL`, "invalid") |
+| `pda_module_i2c(addr, tx, ntx, rx, nrx)` | `pda.i2c(addr, tx, [nrx])` | refuses 0x50 and the device's own chips (Rev 0: 0x34, 0x48, 0x51) (`PDA_E_INVAL`, "invalid") |
 | event `PDA_EVT_MODULE`, id `PDA_MODULE_READY / REMOVED / INT / DATA` | `module(what)`: `"ready"`, `"removed"`, `"int"`, `"data"` | |
 
 - The UART calls return `PDA_E_BUSY` ("busy") for the modules whose UART an OS service

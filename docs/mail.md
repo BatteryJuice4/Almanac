@@ -71,8 +71,8 @@ never on the drive a PC sees (like the Wi-Fi password). Up to **4 accounts**:
   15, 30, 60 or 240 minutes. Shared by all accounts. A file from before `auto_sync`
   (2026-12-05) with `check_min` 0 loads as `auto_sync` off.
 - `notify`: an alert for new mail while another app is open (default off).
-- `alert`: sound / vibration for new mail (0 none, 1 sound, 2 vibrate, 3 both), kept for
-  when the OS has a buzzer and vibration API; not shown yet.
+- `alert`: whether that alert is heard or felt: 0 no, anything else yes (1-3: from when sound
+  and vibration were to be chosen here; Settings ▸ Options ▸ Sounds has that choice now).
 - `keep_days` (7, 30, 90) and `max_kb`: for all accounts.
 - `max_kb`: messages larger than this are downloaded only in part (below).
 
@@ -173,8 +173,8 @@ accounts are checked, an alert is shown if anything is new, and it goes back to 
 background check costs Wi-Fi time, so 30 minutes is the default and Off is offered.
 Checks never run while USB sync is on.
 
-**New mail:** the alert ("2 new messages from Ann, Bob") uses the alert sound setting
-(sound, vibrate, both or none) and opens Mail when tapped; the launcher's Mail icon has
+**New mail:** the alert ("2 new messages from Ann, Bob") is heard or felt unless turned off here
+(how: Settings ▸ Options ▸ Sounds) and opens Mail when tapped; the launcher's Mail icon has
 an unread mark.
 
 ## Connections: `hal_net_*`
@@ -230,8 +230,7 @@ Palm-like, original layout, 240 × 240 forms with anchors:
   only while it is on); **Tell me about new mail** (off by default: some people get
   hundreds of messages a day; on, an alert shows while another app is open); keep mail
   (7, 30, 90 days); download size limit (25, 50, 100, 250 KB). Both switches: user,
-  2026-12-05. Sound or vibration for new mail comes back as a choice when the OS has a
-  buzzer and vibration API (the file keeps `alert` for it).
+  2026-12-05. **With a sound or vibration** (on; 2026-12-12) shows with that alert on.
 - Find searches the senders and subjects of every account's folders.
 - Not in the first version (2026-12-05): the account **Test** button (Get Mail shows what
   went wrong instead), Copy to Memo, Add Sender to Address, editing the security setting

@@ -234,6 +234,7 @@ enum {
     ID_P_AUTO = 1,
     ID_P_CHECK,
     ID_P_NOTIFY,
+    ID_P_SOUND,
     ID_P_KEEP,
     ID_P_SIZE,
     ID_P_OK,
@@ -258,7 +259,8 @@ static ui_widget_t s_prefs_w[] = {
     {ID_P_AUTO, UI_CHECK, 0, {2, 22, 236, 16}, "Sync automatically over Wi-Fi", NULL, 0, NULL},
     PL(0, 20, 43, 50, "Every"),
     {ID_P_CHECK, UI_POPUP, 0, {74, 41, 120, 16}, NULL, NULL, 0, &s_check_list},
-    {ID_P_NOTIFY, UI_CHECK, 0, {2, 66, 236, 16}, "Tell me about new mail", NULL, 0, NULL},
+    {ID_P_NOTIFY, UI_CHECK, 0, {2, 60, 236, 16}, "Tell me about new mail", NULL, 0, NULL},
+    {ID_P_SOUND, UI_CHECK, 0, {18, 77, 220, 16}, "With a sound or vibration", NULL, 0, NULL},
     PL(1, 2, 98, 84, "Keep mail:"),
     {ID_P_KEEP, UI_POPUP, 0, {90, 96, 120, 16}, NULL, NULL, 0, &s_keep_list},
     PL(2, 2, 118, 84, "Size limit:"),
@@ -968,6 +970,13 @@ static void show_interval(bool on)
     ui_form_get(&s_prefs_form, ID_P_LABELS)->flags = (uint8_t)(UI_F_RIGHT | f);
 }
 
+/* The sound only counts with the alert. */
+static void show_sound(bool on)
+{
+    ui_widget_t *w = ui_form_get(&s_prefs_form, ID_P_SOUND);
+    w->flags = (uint8_t)((w->flags & ~UI_F_HIDDEN) | (on ? 0 : UI_F_HIDDEN));
+}
+
 static void prefs_fill(void)
 {
     const mail_prefs_t *p = mail_prefs();
@@ -975,6 +984,8 @@ static void prefs_fill(void)
     set_popup(ID_P_KEEP, &s_keep_list, index_of(s_keep_vals, 3, p->keep_days));
     ui_form_set_on(&s_prefs_form, ID_P_AUTO, p->auto_sync);
     ui_form_set_on(&s_prefs_form, ID_P_NOTIFY, p->notify);
+    ui_form_set_on(&s_prefs_form, ID_P_SOUND, p->alert != MAIL_ALERT_NONE);
+    show_sound(p->notify);
     show_interval(p->auto_sync);
     set_popup(ID_P_SIZE, &s_size_list, index_of(s_size_vals, 4, p->max_kb));
 }
@@ -985,6 +996,10 @@ static void prefs_save(void)
     p.check_min = s_check_vals[s_check_list.sel];
     p.auto_sync = ui_form_is_on(&s_prefs_form, ID_P_AUTO);
     p.notify = ui_form_is_on(&s_prefs_form, ID_P_NOTIFY);
+    bool sound = ui_form_is_on(&s_prefs_form, ID_P_SOUND);
+    if (sound != (p.alert != MAIL_ALERT_NONE)) { /* which one: Settings > Sounds */
+        p.alert = sound ? MAIL_ALERT_SOUND : MAIL_ALERT_NONE;
+    }
     p.keep_days = s_keep_vals[s_keep_list.sel];
     p.max_kb = s_size_vals[s_size_list.sel];
     if (mail_prefs_set(&p) != 0)
@@ -1038,6 +1053,11 @@ static void prefs_handle(const evt_t *e)
         return;
     if (e->ctl.id == ID_P_AUTO) { /* the interval only matters while it is on */
         show_interval(e->ctl.value != 0);
+        mui_show(&s_prefs_form);
+        return;
+    }
+    if (e->ctl.id == ID_P_NOTIFY) {
+        show_sound(e->ctl.value != 0);
         mui_show(&s_prefs_form);
         return;
     }

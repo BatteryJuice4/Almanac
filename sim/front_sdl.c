@@ -26,7 +26,74 @@ static void front_present(void);
 static uint64_t front_ticks(void);
 static void front_wait(int32_t wait_ms);
 static void front_wake(void);
-static const sim_front_t s_front = {front_present, front_ticks, front_wait, front_wake};
+static void front_tones(const hal_tone_t *t, int n, int times);
+static const sim_front_t s_front = {front_present, front_ticks, front_wait, front_wake, front_tones};
+
+/* ---- The buzzer and the motor, on the PC's speaker -------------------------------------- */
+
+#define AUDIO_HZ 44100
+#define SHAKE_HZ 70 /* the motor: a low hum */
+
+static SDL_AudioDeviceID s_audio;
+static struct {
+    hal_tone_t t[HAL_TONES_MAX];
+    int n, times;
+    int i;         /* the tone playing */
+    unsigned left; /* samples of it */
+    unsigned at;   /* samples since it began */
+} s_row;           /* guarded by the audio device's lock */
+
+static void audio_fill(void *ctx, Uint8 *out, int len)
+{
+    (void)ctx;
+    Sint16 *o = (Sint16 *)(void *)out;
+    for (int k = 0; k < len / 2; k++) {
+        while (s_row.left == 0 && s_row.times > 0) {
+            if (++s_row.i >= s_row.n) {
+                s_row.i = 0;
+                if (--s_row.times == 0) {
+                    break;
+                }
+            }
+            s_row.left = s_row.t[s_row.i].ms * (AUDIO_HZ / 100u) / 10u;
+            s_row.at = 0;
+        }
+        int v = 0;
+        if (s_row.left) {
+            const hal_tone_t *t = &s_row.t[s_row.i];
+            v += !t->hz ? 0 : (s_row.at * 2u * t->hz / AUDIO_HZ) & 1 ? 1500 : -1500;
+            v += !t->shake ? 0 : (s_row.at * 2u * SHAKE_HZ / AUDIO_HZ) & 1 ? 1200 : -1200;
+            s_row.left--;
+            s_row.at++;
+        }
+        o[k] = (Sint16)v;
+    }
+}
+
+static void front_tones(const hal_tone_t *t, int n, int times)
+{
+    if (!s_audio) {
+        if (n <= 0 || SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+            return; /* no speaker: the log has it */
+        }
+        SDL_AudioSpec want = {.freq = AUDIO_HZ, .format = AUDIO_S16SYS, .channels = 1,
+                              .samples = 512, .callback = audio_fill};
+        s_audio = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
+        if (!s_audio) {
+            return;
+        }
+        SDL_PauseAudioDevice(s_audio, 0);
+    }
+    SDL_LockAudioDevice(s_audio);
+    memset(&s_row, 0, sizeof(s_row));
+    if (n > 0) {
+        memcpy(s_row.t, t, (size_t)n * sizeof(*t));
+        s_row.n = n;
+        s_row.times = times;
+        s_row.left = t[0].ms * (AUDIO_HZ / 100u) / 10u;
+    }
+    SDL_UnlockAudioDevice(s_audio);
+}
 
 /* ---- Window ---------------------------------------------------------------------------- */
 
@@ -119,6 +186,10 @@ bool sim_window_open(void)
 
 void sim_window_close(void)
 {
+    if (s_audio) {
+        SDL_CloseAudioDevice(s_audio);
+        s_audio = 0;
+    }
     if (s_texture) {
         SDL_DestroyTexture(s_texture);
     }

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "hal.h"
+#include "os/sounds.h"
 #include "os/os.h"
 #include "ui/accent.h"
 #include "ui/draw.h"
@@ -501,6 +502,7 @@ void ui_kbd_pen(const evt_t *e)
         s_pressed = hit;
         s_hold_at = 0;
         if (hit) {
+            snd_key();
             redraw_key(row, col, true);
             if (s_mode != UI_KBD_ACC) {
                 s_hold_at = hal_time_ms() + UI_HOLD_MS;

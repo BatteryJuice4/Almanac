@@ -89,6 +89,8 @@ The parts there are now:
 | `keys_tca8418` | buttons | a matrix on a TI TCA8418, and its spare pins for other parts |
 | `power_bq25185` | battery, charger | TI BQ25185 and a battery divider |
 | `light_pwm`, `wheel_adc` | light, brightness wheel | |
+| `buzzer_pwm` | sound | a passive piezo on a PWM pin |
+| `vibrate_pin` | vibration | a motor switched by a pin |
 | `nfc_st25r3916` | NFC | ST ST25R3916B |
 | `card_sd` | the card | microSD over SPI |
 | `modules_conn` | the expansion connector | `docs/expansion.md` |
@@ -225,7 +227,7 @@ build with another, so nothing changes silently.
 
 A **feature** is something an app can use: `wifi`, `bluetooth`, `nfc`, `ir`, `irda`, `location`,
 `camera`, `microphone`, `speaker`, `mesh`, `cellular`, `climate`, `thermal`, `fingerprint`,
-`keyboard`, `vibration`, `light`, `color`. The OS keeps for each one:
+`keyboard`, `sound`, `vibrate`, `light`, `color`. The OS keeps for each one:
 
 | | Example |
 |---|---|

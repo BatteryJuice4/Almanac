@@ -8,6 +8,8 @@
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/notify.h"
+#include "os/sounds.h"
+#include "pda.h"
 #include "ui/form.h"
 
 #define TAG  "mesh"
@@ -285,6 +287,7 @@ static void got_text(const mesh_text_t *t)
     snprintf(title, sizeof(title), "%s%.40s", t->to == MESH_BROADCAST ? "Mesh: " : "", from);
     snprintf(msg, sizeof(msg), "%.150s", t->text);
     notify_post(s_app ? s_app->name : "", title, msg); /* until the Mesh app is opened */
+    snd_play(PDA_SOUND_MESSAGE);
     ui_alert(UI_ALERT_INFO, title, msg, "OK");
 }
 

@@ -27,7 +27,8 @@ uint32_t hal_features(void)
         {PDA_HAS_WIFI, PDA_FEAT_WIFI},       {PDA_HAS_BT, PDA_FEAT_BLUETOOTH},
         {PDA_HAS_IR, PDA_FEAT_REMOTE},       {PDA_HAS_TOUCH, PDA_FEAT_TOUCH},
         {PDA_HAS_LIGHT, PDA_FEAT_LIGHT},     {PDA_HAS_CARD, PDA_FEAT_CARD},
-        {PDA_HAS_MODULES, PDA_FEAT_MODULES},
+        {PDA_HAS_MODULES, PDA_FEAT_MODULES}, {PDA_HAS_BUZZER, PDA_FEAT_SOUND},
+        {PDA_HAS_VIBRATE, PDA_FEAT_VIBRATE},
     };
     uint32_t f = 0;
     for (unsigned i = 0; i < sizeof(built) / sizeof(built[0]); i++) {

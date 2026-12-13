@@ -838,6 +838,23 @@ int hal_wheel_level(void);
  * even steps. */
 void hal_light_set(int pct);
 
+/*
+ * The buzzer and the vibration motor (PDA_FEAT_SOUND, PDA_FEAT_VIBRATE). The OS plays a row
+ * of tones (os/sounds.c has the patterns); the platform keeps the time, so it goes on while
+ * the OS works or waits.
+ */
+typedef struct {
+    uint16_t hz; /* 0: silence */
+    uint16_t ms;
+    bool shake; /* the motor runs meanwhile */
+} hal_tone_t;
+#define HAL_TONES_MAX 8
+/* Plays the row (copied) `times` times over, in place of what is playing. n 0: silence. */
+void hal_tones(const hal_tone_t *t, int n, int times);
+/* Written by the parts, for port/common/tones.c: a tone from now on (0: none), the motor. */
+void hal_buzzer(int hz);
+void hal_vibrate(bool on);
+
 /* 32 random bits (the RP2350's TRNG; the host's random source in the simulator). */
 uint32_t hal_random(void);
 

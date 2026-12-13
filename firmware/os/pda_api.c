@@ -19,6 +19,7 @@
 #include "os/battery.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/sounds.h"
 #include "os/part.h"
 #include "os/fs.h"
 #include "os/gps.h"
@@ -229,6 +230,7 @@ void pda_rt_end(void)
     /* Its requests and connections closed, its cookies saved. */
     appnet_app_stopped();
     pda_records_app_stopped();
+    snd_stop(); /* its alarm */
     pda_docread_app_stopped();
     memset(s_str, 0, sizeof(s_str));
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
@@ -3058,7 +3060,20 @@ int pda_battery_percent(void)
 
 void pda_beep(int hz, int ms)
 {
-    LOG_D(TAG, "beep %d Hz %d ms (no buzzer driver yet)", hz, ms);
+    snd_beep(hz, ms);
+}
+
+int pda_sound(int sound)
+{
+    if (sound < PDA_SOUND_NONE || sound > PDA_SOUND_ALARM) {
+        return PDA_E_INVAL;
+    }
+    if (sound == PDA_SOUND_KEY) {
+        snd_key();
+    } else {
+        snd_play(sound);
+    }
+    return PDA_OK;
 }
 
 int pda_qr_body(char *out, int cap)

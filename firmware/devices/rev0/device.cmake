@@ -12,6 +12,8 @@ set(PDA_PARTS
     keys_tca8418     # 4 x 4 buttons; EXP_3V3's switch; the charger's status lines
     power_bq25185
     light_pwm
+    buzzer_pwm
+    vibrate_pin
     wheel_adc
     irda_pio         # Vishay TFDU4101
     nfc_st25r3916
@@ -26,5 +28,7 @@ set(PDA_PARTS
 # (on the bare module their pins float).
 set(PDA_PART_NEEDS_power_bq25185 keys_tca8418)
 set(PDA_PART_NEEDS_light_pwm keys_tca8418)
+set(PDA_PART_NEEDS_buzzer_pwm keys_tca8418)
+set(PDA_PART_NEEDS_vibrate_pin keys_tca8418)
 set(PDA_PART_NEEDS_wheel_adc keys_tca8418)
 set(PDA_PART_NEEDS_irda_pio keys_tca8418)

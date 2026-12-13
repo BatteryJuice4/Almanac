@@ -81,6 +81,7 @@ of earlier input.
 | `realwait MS` | Wait MS of **real** time, the simulated clock moving with it, for real servers' answers (e.g. the app store's server run on this PC) |
 | `mode mono\|color` | Switch the color mode |
 | `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
+| `sound was WHAT [HOW]` | Fail unless the last sound since the last `sound was` is WHAT (`none` `key` `message` `alarm` `beep`), and HOW (`sound` `vibrate` `both`). In the window the PC's speaker plays them, the motor as a low hum |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
 | `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |

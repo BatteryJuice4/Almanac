@@ -216,6 +216,47 @@ static void test_power(void)
     CHECK_EQ(g_fake_pwm_duty, 0);
 }
 
+static bool motor_on(void)
+{
+    return fake_pin_is(PIN_VIBRATE);
+}
+
+static bool motor_off(void)
+{
+    return !fake_pin_is(PIN_VIBRATE);
+}
+
+static bool sounding(void)
+{
+    return g_fake_pwm_duty == 32768;
+}
+
+static bool silent(void)
+{
+    return g_fake_pwm_duty == 0;
+}
+
+static void test_tones(void)
+{
+    CHECK(hal_features() & HAL_FEAT(PDA_FEAT_SOUND));
+    CHECK(hal_features() & HAL_FEAT(PDA_FEAT_VIBRATE));
+    CHECK(motor_off());
+    static const hal_tone_t ring[] = {{3000, 40, true}, {0, 40, false}};
+    hal_tones(ring, 2, 1000);
+    for (int i = 0; i < 3; i++) { /* on and off again, by itself */
+        CHECK(wait_for(sounding) && wait_for(motor_on));
+        CHECK(wait_for(silent) && wait_for(motor_off));
+    }
+    static const hal_tone_t lasting[] = {{500, 30000, true}};
+    hal_tones(lasting, 1, 1); /* in its place, at once */
+    CHECK(wait_for(sounding) && wait_for(motor_on));
+    hal_tones(NULL, 0, 0);
+    CHECK(wait_for(silent) && wait_for(motor_off));
+    static const hal_tone_t once[] = {{500, 20, true}};
+    hal_tones(once, 1, 1);
+    CHECK(wait_for(motor_on) && wait_for(motor_off) && wait_for(silent)); /* ends by itself */
+}
+
 static void test_modules(void)
 {
     evt_t e;
@@ -386,6 +427,7 @@ int main(int argc, char **argv)
     test_clock();
     test_buttons();
     test_power();
+    test_tones();
     test_modules();
     test_parts();
     test_files();

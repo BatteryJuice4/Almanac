@@ -1,0 +1,6 @@
+{
+  "name": "Sound Test",
+  "version": "1.0",
+  "api": 1,
+  "uses": {"sound": "optional", "vibrate": "optional"}
+}

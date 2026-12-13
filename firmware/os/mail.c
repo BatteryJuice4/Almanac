@@ -25,6 +25,8 @@
 #include "os/mime.h"
 #include "os/net.h"
 #include "os/notify.h"
+#include "os/sounds.h"
+#include "pda.h"
 #include "ui/form.h"
 
 #define TAG "mail"
@@ -1396,6 +1398,8 @@ static void finish_all(void)
             snprintf(msg, sizeof(msg), "%d new messages, from %s, %s and others.", fresh,
                      S.new_from[0], S.new_from[1]);
         notify_post(S.app->name, "New Mail", msg); /* until Mail is opened */
+        if (mail_prefs()->alert != MAIL_ALERT_NONE)
+            snd_play(PDA_SOUND_MESSAGE);
         ui_alert(UI_ALERT_INFO, "New Mail", msg, "OK");
     }
 }

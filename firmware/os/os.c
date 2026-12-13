@@ -16,6 +16,7 @@
 #include "os/bgwake.h"
 #include "os/notify.h"
 #include "os/powerlog.h"
+#include "os/sounds.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
 #include "os/light.h"
@@ -354,6 +355,7 @@ const char *os_resume(void)
  * slept and woke (the OS restarts); false if it could not. */
 static bool power_off_now(const os_app_t *app)
 {
+    snd_finish(); /* a message's sound, if background work brought one */
     resume_t r = {.magic = RESUME_MAGIC};
     snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
@@ -565,6 +567,7 @@ bool os_sys_handle(const evt_t *e)
     if (macro_observe(e) || macro_handle(e)) {
         return true; /* a macro's turn, or a tap that stopped one */
     }
+    snd_handle(e); /* the first tap silences an alarm */
     if (s_silk_pen && e->type == EVT_NIL) {
         ui_kbd_tick(); /* a key held on the on-screen keyboard */
     }

@@ -132,8 +132,9 @@ tap 10 30                   # Sync automatically over Wi-Fi: off
 wait 50
 check mail_prefs_nosync_$THEME
 tap 10 30                   # back on
-tap 10 74                   # Tell me about new mail
+tap 10 68                   # Tell me about new mail
 wait 50
+check mail_prefs_alert_$THEME   # and whether it is heard or felt: on
 tap 20 229                  # OK
 
 # Now an alert for new mail in another app.

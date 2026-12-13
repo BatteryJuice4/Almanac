@@ -33,6 +33,7 @@
 #include "dav_fake.h"
 #include "web_fake.h"
 #include "nfc_fake.h"
+#include "os/sounds.h"
 #include "os/ndef.h"
 #include "os/nfc_read.h"
 #include "os/nfcbeam.h"
@@ -1292,6 +1293,19 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             char msg[32];
             snprintf(msg, sizeof(msg), "%d%%, not %d%%", sim_light(), x);
             fail("light is: the light is at %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "sound") == 0 && argc >= 3 && !strcmp(argv[1], "was")) {
+        /* sound was none | key|message|alarm|beep sound|vibrate|both: since the last time */
+        static const char *const what[] = {"none", "key", "message", "alarm"};
+        static const char *const hows[] = {"", "sound", "vibrate", "both"};
+        int how, w = snd_last(&how);
+        const char *got = w < 0 ? "beep" : what[w];
+        if (strcmp(got, argv[2]) || (argc > 3 && strcmp(hows[how], argv[3]))) {
+            char msg[48];
+            snprintf(msg, sizeof(msg), "%s %s", got, hows[how]);
+            fail("sound was: it was %s", msg);
         }
         return SCRIPT_CONTINUE;
     }

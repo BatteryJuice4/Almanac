@@ -1,0 +1,109 @@
+# themes: both
+# Sounds (os/sounds.c, pda.h revision 38): Settings ▸ Options ▸ Sounds; a message and an alarm
+# heard, felt, both or neither; the first tap silences an alarm; ticks; quiet hours, when
+# only alarms sound; a card app's pda.sound and pda.beep; a device without the motor, and one
+# with neither.
+settime 2026-12-12T21:00
+copydir tests/ui/sounds/soundtest.pda /sd/PDA/apps/soundtest.pda
+usb connect
+usb eject
+wait 100
+app settings
+key menu
+check sounds_menu_$THEME
+key menu
+app sounds
+wait 50
+check sounds_page_$THEME        # both at first, no ticks, no quiet hours
+sound was none
+tap 140 49                      # Sound: the choice is played
+sound was message sound
+tap 80 49                       # Vibrate
+sound was message vibrate
+tap 190 49                      # Both
+sound was message both
+wait 1000
+tap 12 75                       # A tick for each tap
+wait 100
+tap 130 175                     # Try Message: its own sound, after the tick
+sound was message both
+wait 1000
+
+# An alarm that comes while Memo Pad is open, snoozed; then one nobody answers.
+app clock
+wait 100
+sound was none                  # no button was tapped
+app soundtest
+wait 1000
+check sounds_app_$THEME
+tap 50 42                       # key
+sound was key sound
+wait 100
+tap 50 66                       # message
+sound was message both
+wait 1000
+tap 50 138                      # beep
+sound was beep sound
+wait 1000
+tap 50 90                       # alarm
+sound was alarm both
+wait 2000
+tap 50 66                       # the tap silences it, and the button's message plays
+sound was message both
+wait 1000
+
+# Quiet hours: from 10 pm to 7 am.
+app sounds
+wait 50
+tap 12 97
+check sounds_quiet_$THEME
+settime 2026-12-12T23:30
+app soundtest
+wait 1000
+sound was key                   # the tick of the check box, before
+tap 50 66                       # message: silent, and no tick
+sound was none
+tap 50 138
+sound was none
+tap 50 90                       # an alarm all the same
+sound was alarm both
+wait 100
+tap 50 114                      # none
+cell sms +15550100 Are you up?
+sound was none
+app sounds
+wait 50
+tap 91 117                      # From
+wait 50
+check sounds_from_$THEME
+key home
+
+# Off.
+app sounds
+wait 50
+tap 24 49
+sound was none
+check sounds_off_$THEME
+app soundtest
+wait 1000
+tap 50 90
+sound was none
+
+# Without the motor, and with neither.
+app sounds
+wait 50
+tap 140 49
+part without vibrate
+reboot
+wait 100
+app sounds
+wait 50
+check sounds_nomotor_$THEME
+tap 70 49                       # Sound
+sound was message sound
+part without sound,vibrate
+reboot
+wait 100
+app sounds
+wait 50
+check sounds_neither_$THEME

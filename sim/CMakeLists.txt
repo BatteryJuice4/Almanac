@@ -87,7 +87,7 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore)
+foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
@@ -188,7 +188,7 @@ add_test(NAME unit.test_simlib COMMAND test_simlib ${CMAKE_CURRENT_BINARY_DIR}/u
 #   test_port        with a port that simulates the board (tests/port/port_fake.c)
 #   port_template    with the port to start from, which must keep up with hal/port.h
 include(${PDA_FIRMWARE_DIR}/parts.cmake)
-set(PDA_PARTS lcd_sharp clock_rv3032 touch_tsc2007 keys_tca8418 keys_gpio power_bq25185 light_pwm
+set(PDA_PARTS lcd_sharp clock_rv3032 touch_tsc2007 keys_tca8418 keys_gpio power_bq25185 light_pwm buzzer_pwm vibrate_pin
     wheel_adc nfc_st25r3916 modules_conn parts_serial card_sd)
 set(PDA_PART_NEEDS_power_bq25185 keys_tca8418)
 pda_device(test ${PDA_ROOT}/tests/port/device)

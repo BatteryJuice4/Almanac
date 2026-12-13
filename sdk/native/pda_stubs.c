@@ -770,3 +770,8 @@ int pda_feature(int feature)
 {
     return pda__api->feature(feature);
 }
+
+int pda_sound(int sound)
+{
+    return pda__api->sound(sound);
+}

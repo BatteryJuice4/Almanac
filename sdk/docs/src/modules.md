@@ -58,7 +58,8 @@ and its label there.
 
 `pda.i2c(addr, tx, nrx)` writes the bytes in the string `tx`, then reads `nrx` bytes and
 returns them as a string; `nil` and a reason if the chip did not answer. The addresses of
-the device's own chips (0x34, 0x48, 0x50, 0x51) are refused. Most chips are driven by
+the device's own chips are refused: 0x50 always (the module's ID), and on Rev 0 0x34, 0x48 and
+0x51; another device has its own. Most chips are driven by
 writing a register number, then reading or writing its value; Lua's `string.char` and
 `string.byte` pack and unpack them. Meter's analog-to-digital converter, an ADS1115:
 

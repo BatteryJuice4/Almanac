@@ -496,6 +496,13 @@ void hal_light_set(int pct)
     }
 }
 
+void hal_tones(const hal_tone_t *t, int n, int times)
+{
+    if (g_front && g_front->tones) {
+        g_front->tones(t, n, times);
+    }
+}
+
 int sim_light(void)
 {
     return s_light;

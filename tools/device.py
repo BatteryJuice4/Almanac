@@ -37,7 +37,7 @@ UNIT_KINDS = {"spi": "spi", "uart": "uart", "i2cbus": "i2c"}  # which block of t
 OTHER_KINDS = {"value", "i2c", "tca", "keys"}
 # What a part's group of functions is called as a feature (pda.h), for the simulator.
 GROUP_FEATURES = {"wifi": ["wifi"], "bt": ["bluetooth"], "nfc": ["nfc"], "ir": ["remote"],
-                  "irda": ["irbeam"], "touch": ["touch"], "light": ["light"], "card": ["card"],
+                  "irda": ["irbeam"], "touch": ["touch"], "light": ["light"], "buzzer": ["sound"], "vibrate": ["vibrate"], "card": ["card"],
                   "modules": ["modules"]}
 
 
@@ -529,6 +529,7 @@ def yes(question, default=True):
 
 QUESTIONS = [("display", "Screen"), ("touch", "Touch"), ("clock", "Clock chip"),
              ("power", "Charger and battery"), ("card", "Memory card"), ("light", "Screen light"),
+             ("buzzer", "Buzzer"), ("vibrate", "Vibration motor"),
              ("wheel", "Brightness wheel"), ("wifi", "Wi-Fi and Bluetooth"), ("usb", "USB"),
              ("nfc", "NFC"), ("ir", "Infrared remote control"), ("irda", "Infrared beaming"),
              ("modules", "Module connector"), ("native", "Native apps (C and Rust)")]

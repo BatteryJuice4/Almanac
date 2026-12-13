@@ -1,0 +1,47 @@
+/*
+ * sounds.h — what the device says with its buzzer and its vibration motor: a few patterns
+ * (pda.h PDA_SOUND_*), and the user's choice of sound, vibration, both or neither
+ * (Settings > Options > Sounds).
+ *
+ * Settings: "sound.mode" (SND_SOUND | SND_SHAKE, both at first), "sound.keys" (a tick for
+ * each tap on a button or key, off at first), "sound.quiet" with "sound.quiet_from" and
+ * "sound.quiet_to" (minutes of the day): quiet hours, when only alarms are heard, as those
+ * were set on purpose.
+ *
+ * An alarm repeats until snd_stop(), a tap or a button, or SND_ALARM_MS.
+ */
+#ifndef PDA_OS_SOUNDS_H
+#define PDA_OS_SOUNDS_H
+
+#include <stdbool.h>
+
+#include "os/evt.h"
+
+enum { SND_SOUND = 1, SND_SHAKE = 2 };
+#define SND_ALARM_MS 85000
+
+/* What the device has, and what of it the user wants: SND_* bits. */
+int snd_have(void);
+int snd_mode(void);
+void snd_set_mode(int mode);
+bool snd_keys(void);
+void snd_set_keys(bool on);
+/* Quiet hours; false: none. Minutes of the day, local time; from may be after to. */
+bool snd_quiet(int *from, int *to);
+void snd_set_quiet(bool on, int from, int to);
+bool snd_quiet_now(void);
+
+void snd_play(int what); /* PDA_SOUND_*; PDA_SOUND_NONE stops */
+void snd_try(int what);  /* the same even in quiet hours: the user is choosing */
+void snd_key(void);      /* a button or key was tapped */
+void snd_beep(int hz, int ms); /* pda_beep: one tone, with sound on only */
+void snd_stop(void);
+/* Waits for a short sound to end (before turning off). */
+void snd_finish(void);
+
+void snd_handle(const evt_t *e); /* every event: the first tap silences an alarm */
+
+/* For tests: the last sound that was heard or felt, and how (SND_* bits); then forgets. */
+int snd_last(int *how);
+
+#endif /* PDA_OS_SOUNDS_H */

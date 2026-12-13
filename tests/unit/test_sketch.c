@@ -8,6 +8,8 @@
 #include "os/fs.h"
 #include "test.h"
 #include "test_data.h"
+
+extern int64_t g_fake_rtc;
 #include "ui/color.h"
 
 /* A 240x200 4-bit palette PNG saved by Pillow (zlib-compressed): one black line. */
@@ -69,7 +71,7 @@ static void test_lazy(void)
     char before[32];
     snprintf(before, sizeof(before), "%s", sketch_db_label(0));
     CHECK(strchr(before, ',') != NULL);
-    hal_rtc_set(hal_rtc_get() + 3 * 3600); /* a new creation time would show */
+    g_fake_rtc += 3 * 3600; /* a new creation time would show */
     CHECK(sketch_db_load() == 2);
     s_a[5] = UI_WHITE << 4 | UI_BLACK;
     CHECK(sketch_db_save(0, s_a) == 0);

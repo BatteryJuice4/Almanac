@@ -1,0 +1,185 @@
+/*
+ * sounds — Settings > Options > Sounds: whether alarms and messages are heard, felt, both or
+ * neither (only what this device has is offered), a tick for each tap, and quiet hours
+ * (os/sounds.h). A choice is played at once, so the user knows what it is like.
+ */
+#include "apps/sounds/sounds_app.h"
+
+#include <stdio.h>
+
+#include "apps/settings/settings.h"
+#include "os/dt.h"
+#include "os/part.h"
+#include "os/sounds.h"
+#include "pda.h"
+#include "ui/form.h"
+#include "ui/pick.h"
+
+enum {
+    ID_FOR = 1,
+    ID_OFF,
+    ID_SHAKE,
+    ID_SOUND,
+    ID_BOTH,
+    ID_NONE,
+    ID_KEYS,
+    ID_QUIET,
+    ID_FROM_L,
+    ID_FROM,
+    ID_TO_L,
+    ID_TO,
+    ID_HINT,
+    ID_TRY_A,
+    ID_TRY_M,
+    ID_DONE
+};
+
+static char s_from[16], s_to[16];
+
+static ui_widget_t s_w[] = {
+    {ID_FOR, UI_LABEL, 0, {6, 22, 228, 14}, "Alarms and messages:", &ui_font_bold, 0, NULL},
+    {ID_OFF, UI_PUSH, 0, {6, 40, 44, 18}, "Off", NULL, 1, NULL},
+    {ID_SHAKE, UI_PUSH, 0, {49, 40, 64, 18}, "Vibrate", NULL, 1, NULL},
+    {ID_SOUND, UI_PUSH, 0, {112, 40, 58, 18}, "Sound", NULL, 1, NULL},
+    {ID_BOTH, UI_PUSH, 0, {169, 40, 50, 18}, "Both", NULL, 1, NULL},
+    {ID_NONE, UI_LABEL, 0, {6, 40, 228, 36},
+     "This device has no buzzer and no vibration motor.", NULL, 0, NULL, UI_A_WIDE,
+     UI_S_LABEL_WRAP},
+    {ID_KEYS, UI_CHECK, 0, {6, 68, 220, 15}, "A tick for each tap", NULL, 0, NULL},
+    {ID_QUIET, UI_CHECK, 0, {6, 90, 220, 15}, "Quiet hours", NULL, 0, NULL},
+    {ID_FROM_L, UI_LABEL, UI_F_RIGHT, {10, 110, 44, 16}, "From", NULL, 0, NULL},
+    {ID_FROM, UI_SELECTOR, 0, {60, 110, 62, 16}, s_from, NULL, 0, NULL},
+    {ID_TO_L, UI_LABEL, UI_F_RIGHT, {124, 110, 22, 16}, "to", NULL, 0, NULL},
+    {ID_TO, UI_SELECTOR, 0, {152, 110, 62, 16}, s_to, NULL, 0, NULL},
+    {ID_HINT, UI_LABEL, 0, {22, 130, 212, 24},
+     "Only alarms are heard then. A tap or a button silences an alarm.", &ui_font_small, 0,
+     NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {ID_TRY_A, UI_BUTTON, 0, {6, 166, 76, 18}, "Try Alarm", NULL, 0, NULL},
+    {ID_TRY_M, UI_BUTTON, 0, {90, 166, 92, 18}, "Try Message", NULL, 0, NULL},
+    {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+};
+
+static ui_form_t s_form = {
+    .title = "Sounds",
+    .widgets = s_w,
+    .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
+};
+
+static void set(int id, bool on, bool shown)
+{
+    ui_form_get(&s_form, (uint16_t)id)->flags =
+        (uint8_t)((on ? UI_F_ON : 0) | (shown ? 0 : UI_F_HIDDEN));
+}
+
+static void sync(void)
+{
+    int have = snd_have(), mode = snd_mode() & have, from, to;
+    bool quiet = snd_quiet(&from, &to);
+    set(ID_OFF, mode == 0, have != 0);
+    set(ID_SHAKE, mode == SND_SHAKE, have & SND_SHAKE);
+    set(ID_SOUND, mode == SND_SOUND, have & SND_SOUND);
+    set(ID_BOTH, mode == (SND_SOUND | SND_SHAKE), have == (SND_SOUND | SND_SHAKE));
+    /* One of the two: the buttons stay side by side. */
+    ui_form_get(&s_form, ID_SOUND)->r.x = have & SND_SHAKE ? 112 : 49;
+    set(ID_NONE, false, have == 0);
+    set(ID_KEYS, snd_keys(), have != 0);
+    set(ID_QUIET, quiet, have != 0);
+    bool hours = have && quiet;
+    ui_form_get(&s_form, ID_FROM_L)->flags = (uint8_t)(UI_F_RIGHT | (hours ? 0 : UI_F_HIDDEN));
+    ui_form_get(&s_form, ID_TO_L)->flags = (uint8_t)(UI_F_RIGHT | (hours ? 0 : UI_F_HIDDEN));
+    set(ID_FROM, false, hours);
+    set(ID_TO, false, hours);
+    set(ID_HINT, false, hours);
+    set(ID_TRY_A, false, mode != 0);
+    set(ID_TRY_M, false, mode != 0);
+    dt_format_time(from / 60, from % 60, s_from, sizeof(s_from));
+    dt_format_time(to / 60, to % 60, s_to, sizeof(s_to));
+}
+
+static void redraw(void)
+{
+    sync();
+    ui_form_draw(&s_form);
+}
+
+static void sounds_start(void)
+{
+    s_form.track = -1;
+    redraw();
+}
+
+static void choose_mode(int mode)
+{
+    snd_set_mode(mode); /* saved when the app stops */
+    redraw();
+    snd_try(PDA_SOUND_MESSAGE);
+}
+
+static void sounds_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW || e->type == EVT_FEATURE) {
+        redraw();
+        return;
+    }
+    if (ui_form_handle(&s_form, e) || e->type != EVT_CTL_SELECT) {
+        return;
+    }
+    int from, to;
+    bool quiet = snd_quiet(&from, &to);
+    switch (e->ctl.id) {
+    case ID_OFF:
+        choose_mode(0);
+        break;
+    case ID_SHAKE:
+        choose_mode(SND_SHAKE);
+        break;
+    case ID_SOUND:
+        choose_mode(SND_SOUND);
+        break;
+    case ID_BOTH:
+        choose_mode(SND_SOUND | SND_SHAKE);
+        break;
+    case ID_KEYS:
+        snd_set_keys(e->ctl.value != 0);
+        break;
+    case ID_QUIET:
+        snd_set_quiet(e->ctl.value != 0, from, to);
+        redraw();
+        break;
+    case ID_FROM:
+    case ID_TO: {
+        int *t = e->ctl.id == ID_FROM ? &from : &to;
+        if (ui_pick_time_one(e->ctl.id == ID_FROM ? "Quiet From" : "Quiet Until", t, false)) {
+            snd_set_quiet(quiet, from, to);
+        }
+        redraw();
+        break;
+    }
+    case ID_TRY_A:
+        snd_try(PDA_SOUND_ALARM); /* until the next tap */
+        break;
+    case ID_TRY_M:
+        snd_try(PDA_SOUND_MESSAGE);
+        break;
+    case ID_DONE:
+        os_switch_app(&settings_app);
+        break;
+    default:
+        break;
+    }
+}
+
+static void sounds_stop(void)
+{
+    snd_stop();
+}
+
+const os_app_t sounds_app = {
+    .name = "sounds",
+    .title = "Sounds",
+    .start = sounds_start,
+    .handle = sounds_handle,
+    .stop = sounds_stop,
+    .flags = OS_APP_HIDDEN,
+    .categories = PDA_CAT_SYSTEM,
+};

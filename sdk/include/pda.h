@@ -59,7 +59,8 @@
  * more text-view markup (indents ": ", line breaks, spans {r|...} {s|...} {1|...}; no new
  * functions); revision 36 (2026-12-10) big files written in parts (pda_file_append,
  * pda_file_write_at, pda_file_rename); revision 37 (2026-12-12) what the device can do,
- * built in or from a module (pda_feature, PDA_EVT_FEATURE, the manifest's "uses").
+ * built in or from a module (pda_feature, PDA_EVT_FEATURE, the manifest's "uses"); revision
+ * 38 (2026-12-12) the buzzer and the vibration motor (pda_sound; pda_beep is heard now).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -99,7 +100,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 37
+#define PDA_API_REVISION 38
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -836,7 +837,8 @@ void pda_free(void *p);
 void pda_log(const char *msg); /* to the debug log (USB serial / simulator console) */
 /* Battery charge 0..100, or -1 if unknown. */
 int pda_battery_percent(void);
-/* A tone on the piezo (no-op where there is none). */
+/* A tone on the piezo (no-op where there is none), at most 2 seconds; for games and tools.
+ * Silent if the user has sounds off, or in their quiet hours. */
 void pda_beep(int hz, int ms);
 
 /* ---- Scanned codes (revision 5) --------------------------------------------------------
@@ -896,7 +898,8 @@ int pda_location(pda_location_t *out);
  * pda_module_i2c: one transaction with a chip on the module, on the I2C bus it shares
  * with the device's own chips: writes tx[0..ntx) if ntx > 0, then reads rx[0..nrx) if
  * nrx > 0. Returns 0, PDA_E_IO when the chip does not answer, PDA_E_INVAL for an address
- * the device keeps for itself (0x34, 0x48, 0x50 the module's ID EEPROM, 0x51) or above
+ * the device keeps for itself (its own chips, on Rev 0 0x34, 0x48 and 0x51; and 0x50, the
+ * module's ID EEPROM: another device has others) or above
  * 0x7F.
  * All of them: PDA_E_NOENT without a module; the UART calls PDA_E_BUSY when the system
  * drives the module itself (the Meshtastic radio, the GPS module, the keyboard sled, the
@@ -1467,10 +1470,27 @@ enum {
     PDA_FEAT_LIGHT = 19,       /* "light": a screen light */
     PDA_FEAT_CARD = 20,        /* "card": a memory card slot (a card may be out) */
     PDA_FEAT_MODULES = 21,     /* "modules": the expansion connector */
+    PDA_FEAT_SOUND = 22,       /* "sound": a buzzer (revision 38) */
+    PDA_FEAT_VIBRATE = 23,     /* "vibrate": a vibration motor (revision 38) */
     PDA_FEAT_COUNT             /* grows with the list */
 };
 enum { PDA_HERE_NO = 0, PDA_HERE_BUILTIN = 1, PDA_HERE_MODULE = 2 };
 int pda_feature(int feature);
+
+/* ---- Sounds (revision 38) -----------------------------------------------------------------
+ * The system's own sounds, so that a message means the same in every app. Each one is
+ * heard, felt, both or neither, as the user chose in Settings > Sounds; the app need not ask.
+ * In the user's quiet hours only PDA_SOUND_ALARM plays: keep it for what the user asked to
+ * be told of at that time. It repeats for a minute and a half, or until the user taps or
+ * presses anything, the app plays PDA_SOUND_NONE, or the app stops.
+ * Returns PDA_OK (also when the user's choice keeps it silent) or PDA_E_INVAL. */
+enum {
+    PDA_SOUND_NONE = 0, /* silence */
+    PDA_SOUND_KEY = 1,  /* a tick, if the user wants ticks */
+    PDA_SOUND_MESSAGE = 2,
+    PDA_SOUND_ALARM = 3,
+};
+int pda_sound(int sound);
 
 #ifdef __cplusplus
 }

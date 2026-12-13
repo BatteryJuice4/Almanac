@@ -320,7 +320,7 @@ static void work_end(void)
     speed_watch(false);
 }
 
-static const sim_front_t s_front = {lib_present, lib_ticks, lib_wait, lib_wake};
+static const sim_front_t s_front = {lib_present, lib_ticks, lib_wait, lib_wake, NULL};
 
 static void log_hook(int level, const char *tag, const char *msg)
 {

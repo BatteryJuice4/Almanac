@@ -15,6 +15,8 @@
 #include "os/bench.h"
 #include "os/evt.h"
 #include "os/portcheck.h"
+#include "os/sounds.h"
+#include "pda.h"
 #include "port.h"
 
 static void cmd_help(void)
@@ -39,6 +41,7 @@ static void cmd_help(void)
            "  bt kbd pair <n>|cancel|forget   pair the n-th device of the last scan\n"
            "                  (1 = first; not saved), stop, unpair\n"
            "  bt phone pair on|off|forget|state   let a phone pair (docs/link.md)\n"
+           "  sound alarm|message|key|off   the buzzer and the vibration motor\n"
            "  reboot          restart\n"
            "  bootsel         restart into the bootloader, for new firmware\n");
     port_help();
@@ -288,6 +291,11 @@ static void run_command(char *line)
         static hal_ir_code_t code;
         ir_nec_encode((uint32_t)strtoul(argv[1], NULL, 16), &code);
         printf(hal_ir_send(&code) ? "sent\n" : "IR busy or unavailable\n");
+    } else if (!strcmp(argv[0], "sound") && argc == 2) {
+        snd_try(!strcmp(argv[1], "alarm")     ? PDA_SOUND_ALARM
+                : !strcmp(argv[1], "message") ? PDA_SOUND_MESSAGE
+                : !strcmp(argv[1], "key")     ? PDA_SOUND_KEY
+                                              : PDA_SOUND_NONE);
     } else if (!strcmp(argv[0], "wifi") && argc >= 2) {
         cmd_wifi(argc, argv);
     } else if (!strcmp(argv[0], "bt") && argc >= 2) {

@@ -34,6 +34,7 @@ filehas /flash/timers.json "name":"Tea","secs":60
 app memo
 wait 56000                  # Tea ends while Memo Pad is open
 check clocktimers_rang_$THEME
+sound was alarm both            # until the tap on OK
 tap 30 220                  # OK
 app clock
 check clocktimers_after_$THEME   # reopened on Timers: Tea reset, Eggs paused at 9:57
