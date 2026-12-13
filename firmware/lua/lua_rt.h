@@ -58,5 +58,11 @@ const char *lua_rt_app_id(void); /* the running package's id, or "" */
 /* "app.<name>" if the function at idx is one of the app table's entries (the runtime
  * calls those directly, so Lua knows no name for them). */
 bool lua_rt_app_function_name(struct lua_State *L, int idx, char *out, size_t cap);
+/* Called before the runtime calls app.<name>; its arguments are the top nargs values of L. */
+typedef void (*lua_rt_call_hook_t)(struct lua_State *L, const char *name, int nargs);
+void lua_rt_set_call_hook(lua_rt_call_hook_t fn);
+/* The running app's state with its app table pushed, or NULL (nothing pushed): to look at
+ * its variables while it waits. OS thread only. */
+struct lua_State *lua_rt_look(void);
 
 #endif /* PDA_LUA_RT_H */

@@ -41,6 +41,7 @@ static bool s_jmp_armed;
 
 static void (*s_error_hook)(const char *title, const char *msg);
 static _Atomic(lua_rt_line_hook_t) s_line_hook; /* a debugger (simulator only) */
+static lua_rt_call_hook_t s_call_hook;         /* and what it is told of calls */
 
 /* ---- Memory ---------------------------------------------------------------------------- */
 
@@ -120,6 +121,20 @@ static void watchdog_arm(lua_State *L)
 void lua_rt_set_line_hook(lua_rt_line_hook_t fn)
 {
     s_line_hook = fn;
+}
+
+void lua_rt_set_call_hook(lua_rt_call_hook_t fn)
+{
+    s_call_hook = fn;
+}
+
+lua_State *lua_rt_look(void)
+{
+    if (!lua_rt_alive() || s_app_ref == LUA_NOREF || !lua_checkstack(s_L, 8)) {
+        return NULL;
+    }
+    lua_rawgeti(s_L, LUA_REGISTRYINDEX, s_app_ref);
+    return s_L;
 }
 
 const char *lua_rt_app_id(void)
@@ -661,6 +676,9 @@ static int dispatch(lua_State *L)
         break;
     default:
         break;
+    }
+    if (s_call_hook) {
+        s_call_hook(L, c->name, n);
     }
     lua_call(L, n, 0);
     return 0;

@@ -30,6 +30,8 @@
 void sim_debug_attach(const simlib_host_t *host);
 void sim_debug_release(void); /* a quit: let a paused app go on */
 void sim_debug_detach(void);
+void sim_moment_watch(bool on);
+bool sim_moment_take(simlib_moment_t *m); /* false: no Lua app was called since the last */
 void sim_debug_reset(void); /* a run ended: the next one starts unreleased */
 
 /* ---- Input queue (any thread -> the OS thread) ------------------------------------------ */
@@ -269,7 +271,14 @@ static void work_hook(void)
     speed_work_t t;
     speed_take_work(&t);
     const os_app_t *app = os_current_app();
-    if (!s_host || !s_host->work || !app) {
+    if (!s_host || !app) {
+        return;
+    }
+    simlib_moment_t m;
+    if (s_host->moment && sim_moment_take(&m)) {
+        s_host->moment(s_host->ctx, &m);
+    }
+    if (!s_host->work) {
         return;
     }
     size_t in_use, peak, spare, size;
@@ -311,14 +320,16 @@ static void work_begin(void)
 {
     s_work_app = NULL;
     s_why = SIMLIB_WHY_OTHER;
-    bool on = s_host && s_host->work;
+    bool on = s_host && s_host->work, moments = s_host && s_host->moment;
     speed_watch(on);
-    g_sim_work_hook = on ? work_hook : NULL;
+    sim_moment_watch(moments);
+    g_sim_work_hook = on || moments ? work_hook : NULL;
 }
 
 static void work_end(void)
 {
     g_sim_work_hook = NULL;
+    sim_moment_watch(false);
     speed_watch(false);
 }
 

@@ -150,6 +150,34 @@ static void on_script_work(void *ctx, const simlib_work_t *w)
         s_line_ms[w->line] += w->cpu_ms + w->lcd_ms + w->storage_ms;
     }
 }
+/* The moments of an app: calls and variables. */
+static char s_moments[16][1024];
+static int s_nmoments;
+static void on_moment(void *ctx, const simlib_moment_t *m)
+{
+    (void)ctx;
+    if (s_nmoments < 16) {
+        char *o = s_moments[s_nmoments++];
+        size_t n = (size_t)snprintf(o, 1024, "%s: %s |", m->app, m->calls);
+        for (int i = 0; i < m->nvars && n < 900; i++) {
+            n += (size_t)snprintf(o + n, 1024 - n, " %s=%s", m->vars[i].name, m->vars[i].value);
+        }
+    }
+}
+static bool moment_has(const char *calls, const char *vars)
+{
+    for (int i = 0; i < s_nmoments; i++) {
+        if (strstr(s_moments[i], calls) && strstr(s_moments[i], vars)) {
+            return true;
+        }
+    }
+    printf("%s\n", s_log);
+    printf("no moment '%s' with '%s' in:\n", calls, vars);
+    for (int i = 0; i < s_nmoments; i++) {
+        printf("  %s\n", s_moments[i]);
+    }
+    return false;
+}
 static const simlib_host_t s_work_host = {NULL, on_frame, on_log, on_paused, NULL, on_work};
 static const simlib_host_t *s_run_host = &s_host;
 static int s_rc = -1;
@@ -457,6 +485,51 @@ int main(int argc, char **argv)
     CHECK_EQ(simlib_run_script(&so, &sc, &costs), 1); /* (a digit more on the screen) */
     CHECK(s_line_ms[0] > 0); /* the start */
     CHECK(s_line_ms[3] > 0 && s_line_ms[2] == 0);
+
+    /* Looking back: what was called and what the variables were after it. */
+    snprintf(path, sizeof(path), "%s/sd/PDA/apps/look.pda", dir);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", path);
+    CHECK_EQ(system(cmd), 0);
+    snprintf(path, sizeof(path), "%s/sd/PDA/apps/look.pda/manifest.json", dir);
+    sf = fopen(path, "w");
+    CHECK(sf != NULL);
+    fputs("{\"name\": \"Look\", \"api\": 1}", sf);
+    fclose(sf);
+    snprintf(path, sizeof(path), "%s/sd/PDA/apps/look.pda/util.lua", dir);
+    sf = fopen(path, "w");
+    CHECK(sf != NULL);
+    fputs("local u, calls = {}, 0\nfunction u.call() calls = calls + 1 end\nreturn u\n", sf);
+    fclose(sf);
+    snprintf(path, sizeof(path), "%s/sd/PDA/apps/look.pda/main.lua", dir);
+    sf = fopen(path, "w");
+    CHECK(sf != NULL);
+    fputs("local util = require('util')\n"
+          "local count, seen = 0, {}\n"
+          "total = 10\n"
+          "local app = {mode = 'a'}\n"
+          "local function add(n) count = count + n seen[#seen + 1] = count end\n"
+          "function app.start() pda.button{id = 1, x = 20, y = 60, w = 90, h = 40, text = 'Go'} end\n"
+          "function app.pen_move(x, y) end\n"
+          "function app.control(id, v) add(2) util.call() total = total - 1 app.mode = 'b' end\n"
+          "function app.draw() end\n"
+          "return app\n",
+          sf);
+    fclose(sf);
+    simlib_host_t look = {.log = on_log, .moment = on_moment};
+    sf = fopen(script, "w");
+    CHECK(sf != NULL);
+    fputs("wait 100\ntap 60 80\nwait 100\ntap 60 80\nwait 100\n", sf);
+    fclose(sf);
+    so = (simlib_options_t){.data_dir = dir, .app = "look"};
+    CHECK_EQ(simlib_run_script(&so, &sc, &look), 0);
+    CHECK(moment_has("look: app.start(), app.draw()", " app.mode=\"a\" calls=0 count=0 seen={} total=10"));
+    CHECK(moment_has("app.control(1, true)", " app.mode=\"b\" calls=1 count=2 seen={2} total=9"));
+    CHECK(moment_has("app.control(1, true)", " calls=2 count=4 seen={2, 4} total=8"));
+    sf = fopen(script, "w");
+    CHECK(sf != NULL);
+    fputs("wait 100\ncheck first\n", sf);
+    fclose(sf);
+    so = (simlib_options_t){.data_dir = dir, .clean = true, .app = "calc"};
     so.app = "memo";
     CHECK_EQ(simlib_run_script(&so, &sc, NULL), 1);
     snprintf(path, sizeof(path), "%s/first.actual.png", refs);

@@ -39,6 +39,7 @@ typedef struct {
 } simlib_options_t;
 
 typedef struct simlib_stop simlib_stop_t;
+typedef struct simlib_moment simlib_moment_t;
 
 /* ---- What the device's work costs (simlib_host_t.work) ---- */
 typedef enum {
@@ -89,6 +90,10 @@ typedef struct {
      * app's memory after it. Called on the OS thread; `work` is valid during the call
      * only. NULL: nothing is measured. */
     void (*work)(void *ctx, const simlib_work_t *work);
+    /* A Lua app was called and the device waits again: what was called and what the app's
+     * variables are now, for looking back later. Called on the OS thread, after the frame()
+     * of what it drew; valid during the call only. NULL: not looked at. */
+    void (*moment)(void *ctx, const simlib_moment_t *moment);
 } simlib_host_t;
 
 /* Runs the device until simlib_quit(). Returns 0, or 2 if the options are bad. */
@@ -192,6 +197,17 @@ typedef struct {
     int nvars;
     const simlib_var_t *vars;
 } simlib_frame_t;
+
+/* See simlib_host_t.moment. */
+struct simlib_moment {
+    const char *app;   /* its package id */
+    const char *calls; /* "app.control(1, true), app.draw()"; the same call again and again
+                          once, with its last arguments ("app.pen_move(60, 61) x5") */
+    /* The app's variables: what its functions share (the file's locals), what it put into
+     * its app table ("app.count") and its globals. Functions and modules are left out. */
+    int nvars;
+    const simlib_var_t *vars;
+};
 
 struct simlib_stop {
     const char *reason; /* "breakpoint", "step", "pause" */

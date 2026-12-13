@@ -10,6 +10,7 @@
  */
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
@@ -332,6 +333,188 @@ static int snapshot(lua_State *L)
         nf++;
     }
     return nf;
+}
+
+/* ---- Moments: what was called, and the variables after it (OS thread) ------------------- */
+
+#define MAX_MOMENT_VARS 200
+#define MAX_SEEN        512
+#define MAX_DEEP        8
+
+static char s_calls[1024];       /* since the last moment */
+static char s_last_call[32];     /* the latest one's name, */
+static size_t s_last_at;         /* where it starts in s_calls */
+static int s_last_times;         /* and how often in a row */
+static simlib_var_t s_mvars[MAX_MOMENT_VARS];
+static int s_nmvars;
+static const void *s_seen[MAX_SEEN]; /* functions, tables and variables already looked at */
+static int s_nseen;
+
+static void call_hook(lua_State *L, const char *name, int nargs)
+{
+    speed_exclude_begin();
+    size_t used = strlen(s_calls);
+    if (!strcmp(name, s_last_call)) {
+        used = s_last_at; /* the same again: in its place */
+        s_last_times++;
+    } else {
+        s_last_times = 1;
+        snprintf(s_last_call, sizeof(s_last_call), "%s", name);
+    }
+    out_t o = {s_calls + used, sizeof(s_calls) - used};
+    s_last_at = used;
+    if (used && s_last_times == 1) {
+        put(&o, ", ");
+        s_last_at += 2;
+    }
+    put(&o, "app.");
+    put(&o, name);
+    put(&o, "(");
+    int top = lua_gettop(L);
+    for (int i = top - nargs + 1; i <= top; i++) {
+        if (i > top - nargs + 1) {
+            put(&o, ", ");
+        }
+        describe(L, i, &o, 0);
+    }
+    put(&o, ")");
+    if (s_last_times > 1) {
+        char t[16];
+        snprintf(t, sizeof(t), " x%d", s_last_times);
+        put(&o, t);
+    }
+    speed_exclude_end();
+}
+
+static bool seen(const void *p)
+{
+    for (int i = 0; i < s_nseen; i++) {
+        if (s_seen[i] == p) {
+            return true;
+        }
+    }
+    if (s_nseen < MAX_SEEN) {
+        s_seen[s_nseen++] = p;
+        return false;
+    }
+    return true; /* too many: no further */
+}
+
+static void add_var(lua_State *L, const char *prefix, const char *name, bool upvalue)
+{
+    if (s_nmvars == MAX_MOMENT_VARS) {
+        return;
+    }
+    char full[96];
+    snprintf(full, sizeof(full), "%s%s", prefix, name);
+    s_mvars[s_nmvars++] = (simlib_var_t){keep(full), value_text(L, -1), upvalue};
+}
+
+/* Whether the table at the top has functions in it: a module (or the app table), whose
+ * functions are followed instead of showing it. */
+static bool has_functions(lua_State *L)
+{
+    bool found = false;
+    int n = 0;
+    lua_pushnil(L);
+    while (lua_next(L, -2)) {
+        bool f = lua_isfunction(L, -1);
+        lua_pop(L, 1);
+        if (f || ++n == 64) {
+            found = f;
+            lua_pop(L, 1);
+            break;
+        }
+    }
+    return found;
+}
+
+/* The value at the top: a function's shared variables, a module's functions. */
+static void follow(lua_State *L, int deep)
+{
+    if (deep > MAX_DEEP || !lua_checkstack(L, 6) || lua_iscfunction(L, -1) || seen(lua_topointer(L, -1))) {
+        return;
+    }
+    if (lua_istable(L, -1)) {
+        lua_pushnil(L);
+        while (lua_next(L, -2)) {
+            if (lua_isfunction(L, -1)) {
+                follow(L, deep + 1);
+            }
+            lua_pop(L, 1);
+        }
+        return;
+    }
+    const char *vn;
+    for (int i = 1; (vn = lua_getupvalue(L, -1, i)) != NULL; i++) {
+        if (strcmp(vn, "_ENV") && vn[0] && !seen(lua_upvalueid(L, -2, i))) {
+            if (lua_isfunction(L, -1) || (lua_istable(L, -1) && has_functions(L))) {
+                follow(L, deep + 1);
+            } else {
+                add_var(L, "", vn, true);
+            }
+        }
+        lua_pop(L, 1);
+    }
+}
+
+static int by_name(const void *a, const void *b)
+{
+    return strcmp(((const simlib_var_t *)a)->name, ((const simlib_var_t *)b)->name);
+}
+
+void sim_moment_watch(bool on);
+bool sim_moment_take(simlib_moment_t *m);
+
+void sim_moment_watch(bool on)
+{
+    s_calls[0] = s_last_call[0] = '\0';
+    lua_rt_set_call_hook(on ? call_hook : NULL);
+}
+
+bool sim_moment_take(simlib_moment_t *m)
+{
+    if (!s_calls[0]) {
+        return false;
+    }
+    static char calls[sizeof(s_calls)];
+    memcpy(calls, s_calls, sizeof(calls));
+    s_calls[0] = s_last_call[0] = '\0';
+    speed_exclude_begin();
+    s_used = 0;
+    s_nmvars = s_nseen = 0;
+    lua_State *L = lua_rt_look();
+    if (L) {
+        follow(L, 0); /* the app table's functions, then what else it holds */
+        lua_pushnil(L);
+        while (lua_next(L, -2)) {
+            if (lua_type(L, -2) == LUA_TSTRING && !lua_isfunction(L, -1)) {
+                add_var(L, "app.", lua_tostring(L, -2), false);
+            }
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
+        lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
+        lua_pushnil(L);
+        while (lua_next(L, -2)) {
+            if (lua_type(L, -2) == LUA_TSTRING && !lua_isfunction(L, -1)) {
+                const char *k = lua_tostring(L, -2);
+                lua_pushvalue(L, -2);
+                bool lib = lua_rawget(L, -5) != LUA_TNIL; /* string, math... */
+                lua_pop(L, 1);
+                if (!lib && k[0] != '_' && strcmp(k, "pda") && strcmp(k, "os")) {
+                    add_var(L, "", k, false);
+                }
+            }
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 2);
+    }
+    qsort(s_mvars, (size_t)s_nmvars, sizeof(s_mvars[0]), by_name);
+    *m = (simlib_moment_t){lua_rt_app_id(), calls, s_nmvars, s_mvars};
+    speed_exclude_end();
+    return true;
 }
 
 /* ---- The hook (OS thread) --------------------------------------------------------------- */
