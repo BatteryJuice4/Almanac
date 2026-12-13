@@ -149,13 +149,38 @@ saved in the middle of a stroke (about 60 ms, more on a slow card), only once th
 **Memo Pad** opened every memo for its title too: with 300 memos, 180 ms before and 30 ms now.
 With private records hidden it still has to look into each one, to know which to leave out.
 
+**A full card** (2026-12-13): 2,000 contacts, 3,000 events, 500 memos and 800 to-dos. The same
+estimates and caveats: processor + card, in the simulator.
+
+| | Before | After |
+|---|---|---|
+| Opening Address after a computer changed its file | 586 + 607 ms | 351 + 346 ms |
+| Saving a contact | 666 + 1,604 ms | 101 + 1,343 ms |
+| Opening Date Book after a computer changed its file | 610 + 1,241 ms | 243 + 361 ms |
+| Opening Date Book otherwise | 80 + 183 ms | 42 + 6 ms |
+| Saving an event | 867 + 2,633 ms | 92 + 1,409 ms |
+| Opening To Do | 94 + 53 ms | 32 + 53 ms |
+| Find | 2,418 + 1,701 ms | 274 + 787 ms |
+| Opening Messages | 579 + 545 ms | under 10 ms |
+
+- An index file is written once the device has been left alone for 1.5 s, not while the user
+  waits (`dbx_save_later`). That time, about 0.8 s here, is still spent, in pieces of 8 KB.
+- A calendar is read in one pass, the next alarm comes from its index, and records that did
+  not change are copied in runs of up to 8 KB.
+- Find looks at the records' own lines and reads only those that may match (`find_scan`).
+  Messages does the same with phone numbers and keeps the names it found.
+- A big area that is filled before it is read is no longer cleared first (`os_app_alloc_raw`).
+
+What is left of saving is the card: the whole `.vcf` or `.ics` is written again for one changed
+record (`docs/suggestions.md`).
+
 **How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
 `build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
 something, run again, `diff before.tsv after.tsv`. Trust the instructions; milliseconds move with
 what else the PC does.
 
 What is still slow, and why: checking a password (9 million instructions: 2,000 rounds on
-purpose, against guessing), opening photos (decoding the JPEG), a whole new picture on the panel.
+purpose, against guessing), opening photos (decoding the JPEG), saving in a big address book or calendar (above), a whole new picture on the panel.
 
 Left to do, with a board in hand: run `bench`; see whether the code that runs most should sit
 in SRAM (the RP2350 reads its program from flash through a 16 KB cache, so this may bring more

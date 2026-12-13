@@ -3259,3 +3259,18 @@ code in them, and under the GPL whoever gets them must be able to get all the so
 history was looked through first (no passwords, tokens, keys or private details). So anything
 committed here is public at once: nothing personal, no data sheets, no keys, not even for a
 moment. Building Desktop and Studio on GitHub needs no token any more.
+
+## 2026-12-13: Index files are written later; Find's bug
+
+Part of making the OS faster (`docs/speed.md`, "A full card"). No file format changed.
+
+- **Index files** (`PDA/.index/`) of Address, Date Book and Messages are written from their copy in
+  memory once the device has been idle for 1.5 s, and always before it turns off or hands the
+  card to a computer. A power cut before that loses only the index: the next start reads the
+  `.vcf` or `.ics` again, as after a change by a computer. The user's records are written at
+  once, as before. Mail's index, which has no stamp to check it by, is still written at once.
+- **`textnames.idx`** is new there: the names Messages found for its numbers, used until
+  `contacts.vcf` changes. Private contacts are never in it.
+- **Find found no contact** in an address book of more than 128 cards: the database had taken
+  all the memory before Find asked for its own. Memory for a search is now taken first
+  (`tests/ui/findmany.txt`). Anything that opens `addr_db` or `dbk_db` must do the same.
