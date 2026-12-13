@@ -20,10 +20,20 @@ typedef struct {
     char name[NAME_MAX];
     char created[32]; /* "YYYY-MM-DD HH:MM" or "" */
     char label[24];
+    bool known; /* created and label read from the file (when first shown) */
 } entry_t;
 
+/* A whole file: the picture's rows with their filter bytes, and the chunks around them
+ * (under 200 bytes). Read and written in one go, which a card does several times faster
+ * than in small pieces. */
+#define FILE_MAX (SKETCH_H * (ROW_B + 1) + 512)
+#define HEAD_MAX 256 /* enough for the creation time, in a file of ours */
+
 static entry_t *s_e;
+static uint8_t *s_file; /* FILE_MAX on the app heap */
 static int s_n;
+
+static void look(entry_t *e);
 
 static const uint8_t PNG_SIG[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
 
@@ -31,7 +41,8 @@ bool sketch_db_init(void)
 {
     s_n = 0;
     s_e = os_app_alloc(SKETCH_MAX * sizeof(entry_t));
-    return s_e != NULL;
+    s_file = os_app_alloc(FILE_MAX);
+    return s_e != NULL && s_file != NULL;
 }
 
 int sketch_db_count(void)
@@ -46,17 +57,17 @@ const char *sketch_db_name(int i)
 
 const char *sketch_db_label(int i)
 {
-    return i >= 0 && i < s_n ? s_e[i].label : "";
+    if (i < 0 || i >= s_n) {
+        return "";
+    }
+    look(&s_e[i]);
+    return s_e[i].label;
 }
 
 bool sketch_blank(const uint8_t *pix)
 {
-    for (int i = 0; i < SKETCH_BYTES; i++) {
-        if (pix[i] != (UI_WHITE << 4 | UI_WHITE)) {
-            return false;
-        }
-    }
-    return true;
+    /* White, and every byte like the one before it. */
+    return pix[0] == (UI_WHITE << 4 | UI_WHITE) && memcmp(pix, pix + 1, SKETCH_BYTES - 1) == 0;
 }
 
 static void path_of(const char *name, char *out, int cap)
@@ -82,24 +93,25 @@ static void make_label(entry_t *e)
 
 typedef struct {
     int fd;
-    uint8_t buf[256];
-    int n, pos;
+    int cap;    /* bytes of s_file to read at a time */
+    int n, pos; /* bytes in s_file, and the next one */
     uint32_t chunk_left; /* IDAT bytes left in the current chunk */
 } rd_t;
 
-static rd_t s_rd; /* one reader (its 256-byte buffer kept off the stack) */
+/* Bytes ready at s_file + pos, reading on when none are left; 0 at the end. */
+static int rd_ready(rd_t *r)
+{
+    if (r->pos == r->n) {
+        int n = hal_fs_read(r->fd, s_file, r->cap);
+        r->pos = 0;
+        r->n = n > 0 ? n : 0;
+    }
+    return r->n - r->pos;
+}
 
 static int rd_byte(rd_t *r)
 {
-    if (r->pos == r->n) {
-        r->n = hal_fs_read(r->fd, r->buf, sizeof(r->buf));
-        r->pos = 0;
-        if (r->n <= 0) {
-            r->n = 0;
-            return -1;
-        }
-    }
-    return r->buf[r->pos++];
+    return rd_ready(r) ? s_file[r->pos++] : -1;
 }
 
 static bool rd_bytes(rd_t *r, uint8_t *out, uint32_t n)
@@ -134,19 +146,41 @@ static bool rd_chunk(rd_t *r, uint32_t *len, char type[5])
     return *len < 0x1000000u;
 }
 
-/* One byte of the zlib stream across IDAT chunks; -1 at the end. */
-static int idat_byte(rd_t *r)
+/* Moves on to the next IDAT chunk if this one is used up; false at the end. */
+static bool idat_more(rd_t *r)
 {
     while (r->chunk_left == 0) {
         uint32_t len;
         char type[5];
         if (!rd_bytes(r, NULL, 4) || !rd_chunk(r, &len, type) || strcmp(type, "IDAT") != 0) {
-            return -1; /* (skipped the previous chunk's CRC) */
+            return false; /* (skipped the previous chunk's CRC) */
         }
         r->chunk_left = len;
     }
+    return true;
+}
+
+/* One byte of the zlib stream across IDAT chunks; -1 at the end. */
+static int idat_byte(rd_t *r)
+{
+    if (!idat_more(r)) {
+        return -1;
+    }
     r->chunk_left--;
     return rd_byte(r);
+}
+
+/* Up to `most` bytes of the zlib stream that lie together: *p points at them (until the
+ * next read). 0 at the end. */
+static int idat_run(rd_t *r, int most, const uint8_t **p)
+{
+    int n = idat_more(r) ? rd_ready(r) : 0;
+    n = n > most ? most : n;
+    n = (uint32_t)n > r->chunk_left ? (int)r->chunk_left : n;
+    *p = s_file + r->pos;
+    r->pos += n;
+    r->chunk_left -= (uint32_t)n;
+    return n;
 }
 
 /* Reads the header chunks; stops at the first IDAT (its length in r->chunk_left). */
@@ -205,18 +239,22 @@ static int read_head(rd_t *r, uint8_t map[16], char *created, int created_cap)
     }
 }
 
-static void read_created(entry_t *e)
+/* The creation time and the label, read from the file the first time they are wanted: a
+ * list of hundreds of sketches opens only the files it shows. */
+static void look(entry_t *e)
 {
+    if (e->known) {
+        return;
+    }
+    e->known = true;
     char path[HAL_FS_PATH_MAX];
     path_of(e->name, path, sizeof(path));
     e->created[0] = '\0';
-    rd_t *r = &s_rd;
-    memset(r, 0, sizeof(*r));
-    r->fd = hal_fs_open(path, HAL_FS_READ);
-    if (r->fd >= 0) {
+    rd_t r = {.fd = hal_fs_open(path, HAL_FS_READ), .cap = HEAD_MAX};
+    if (r.fd >= 0) {
         uint8_t map[16];
-        read_head(r, map, e->created, sizeof(e->created));
-        hal_fs_close(r->fd);
+        read_head(&r, map, e->created, sizeof(e->created));
+        hal_fs_close(r.fd);
     }
     make_label(e);
 }
@@ -228,9 +266,7 @@ int sketch_db_read(int i, uint8_t *pix)
     }
     char path[HAL_FS_PATH_MAX];
     path_of(s_e[i].name, path, sizeof(path));
-    rd_t *r = &s_rd;
-    memset(r, 0, sizeof(*r));
-    r->fd = hal_fs_open(path, HAL_FS_READ);
+    rd_t rd = {.fd = hal_fs_open(path, HAL_FS_READ), .cap = FILE_MAX}, *r = &rd;
     if (r->fd < 0) {
         return r->fd;
     }
@@ -251,16 +287,24 @@ int sketch_db_read(int i, uint8_t *pix)
             break;
         }
         final = hdr & 1;
-        for (int left = l0 | l1 << 8; left > 0 && !rc; left--) {
-            int b = idat_byte(r);
-            if (b < 0) {
+        int left = l0 | l1 << 8;
+        while (left > 0 && !rc && row < SKETCH_H) {
+            const uint8_t *p;
+            int most = col < 0 ? 1 : ROW_B - col;
+            int n = idat_run(r, most < left ? most : left, &p);
+            left -= n;
+            if (n == 0) {
                 rc = SKETCH_E_FORMAT;
             } else if (col < 0) {
-                rc = b == 0 ? 0 : SKETCH_E_FORMAT; /* filter "none" only */
+                rc = *p == 0 ? 0 : SKETCH_E_FORMAT; /* filter "none" only */
                 col = 0;
-            } else if (row < SKETCH_H) {
-                pix[row * ROW_B + col] = (uint8_t)(map[b >> 4] << 4 | map[b & 15]);
-                if (++col == ROW_B) {
+            } else {
+                uint8_t *out = pix + row * ROW_B + col;
+                for (int k = 0; k < n; k++) {
+                    out[k] = (uint8_t)(map[p[k] >> 4] << 4 | map[p[k] & 15]);
+                }
+                col += n;
+                if (col == ROW_B) {
                     col = -1;
                     row++;
                 }
@@ -304,14 +348,12 @@ int sketch_db_load(void)
     hal_fs_entry_t e;
     while (hal_fs_dir_read(dh, &e) == 1) {
         if (!e.is_dir && is_png(e.name) && s_n < SKETCH_MAX) {
+            s_e[s_n].known = false;
             snprintf(s_e[s_n++].name, NAME_MAX, "%.23s", e.name);
         }
     }
     hal_fs_dir_close(dh);
     qsort(s_e, (size_t)s_n, sizeof(s_e[0]), cmp_entry);
-    for (int i = 0; i < s_n; i++) {
-        read_created(&s_e[i]);
-    }
     return s_n;
 }
 
@@ -363,9 +405,7 @@ static void new_name(char *out, int cap)
 static int write_png(const char *path, const uint8_t *pix, const char *created)
 {
     fs_writer_t w;
-    if (fs_writer_open(&w, path) < 0) {
-        return HAL_FS_EIO;
-    }
+    fs_writer_open_mem(&w, (char *)s_file, FILE_MAX);
     fs_writer_put(&w, (const char *)PNG_SIG, 8);
     chunk_t c;
     uint8_t ihdr[13] = {0, 0, 0, 0, 0, 0, 0, 0, 4, 3, 0, 0, 0}; /* 4-bit palette */
@@ -401,20 +441,23 @@ static int write_png(const char *path, const uint8_t *pix, const char *created)
     for (int y = 0; y < SKETCH_H; y++) {
         static const uint8_t filter = 0;
         chunk_put(&c, &filter, 1);
-        b = (b + a) % 65521;
+        b += a;
         const uint8_t *row = pix + y * ROW_B;
         chunk_put(&c, row, ROW_B);
         for (int x = 0; x < ROW_B; x++) {
-            a = (a + row[x]) % 65521;
-            b = (b + a) % 65521;
+            a += row[x];
+            b += a;
         }
+        a %= 65521; /* a row adds far too little to overflow either */
+        b %= 65521;
     }
     uint8_t ad[4] = {(uint8_t)(b >> 8), (uint8_t)b, (uint8_t)(a >> 8), (uint8_t)a};
     chunk_put(&c, ad, 4);
     chunk_end(&c);
     chunk_begin(&c, &w, "IEND", 0);
     chunk_end(&c);
-    return fs_writer_commit(&w);
+    int n = fs_writer_mem_end(&w);
+    return n < 0 ? n : fs_write_file(path, (const char *)s_file, n);
 }
 
 static int index_of(const char *name)
@@ -440,12 +483,14 @@ int sketch_db_save(int i, const uint8_t *pix)
     }
     entry_t e;
     if (i >= 0 && i < s_n) {
+        look(&s_e[i]); /* its creation time is kept */
         e = s_e[i];
     } else {
         if (s_n == SKETCH_MAX) {
             return HAL_FS_ENOSPC;
         }
         memset(&e, 0, sizeof(e));
+        e.known = true;
         new_name(e.name, NAME_MAX);
     }
     if (!e.created[0]) {

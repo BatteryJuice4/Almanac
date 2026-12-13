@@ -21,6 +21,7 @@
 
 #define TAG         "sketch"
 #define AUTOSAVE_MS 3000
+#define STROKE_MS   30000 /* no save in the middle of a stroke, unless it is this long */
 #define CANVAS_Y    17
 /* Where the canvas widget is now (centred when the app area is bigger than the picture). */
 #define CANVAS_X    (s_edit_w[0].r.x)
@@ -121,73 +122,89 @@ static int s_lx = -1, s_ly; /* last pen point on the canvas, -1 = none */
 
 /* ---- Canvas ---------------------------------------------------------------------------- */
 
-static void pix_set(int x, int y, ui_color_t c)
+/* Pixels x0..x1 of one row, in the picture and on the screen. */
+static void span(int x0, int x1, int y, ui_color_t c)
 {
-    if (x < 0 || y < 0 || x >= SKETCH_W || y >= SKETCH_H) {
-        return;
+    uint8_t *row = &s_pix[y * (SKETCH_W / 2)];
+    int x = x0;
+    if (x & 1) {
+        row[x / 2] = (uint8_t)((row[x / 2] & 0xf0) | c);
+        x++;
     }
-    uint8_t *p = &s_pix[y * (SKETCH_W / 2) + x / 2];
-    *p = (x & 1) ? (uint8_t)((*p & 0xf0) | c) : (uint8_t)((*p & 0x0f) | c << 4);
-    ui_fb_set_pixel(CANVAS_X + x, CANVAS_TOP + y, c);
+    int pairs = (x1 + 1 - x) / 2;
+    if (pairs > 0) {
+        memset(&row[x / 2], c << 4 | c, (size_t)pairs);
+        x += 2 * pairs;
+    }
+    if (x <= x1) {
+        row[x / 2] = (uint8_t)((row[x / 2] & 0x0f) | c << 4);
+    }
+    ui_fb_fill_rect(CANVAS_X + x0, CANVAS_TOP + y, x1 - x0 + 1, 1, c);
 }
 
-static ui_color_t pix_get(int x, int y)
-{
-    uint8_t b = s_pix[y * (SKETCH_W / 2) + x / 2];
-    return (x & 1) ? (ui_color_t)(b & 0x0f) : (ui_color_t)(b >> 4);
-}
+/* A brush: for each of its rows, the pixels it covers left and right of the pen's point. */
+typedef struct {
+    int8_t top, rows; /* the first row, from the pen's point */
+    int8_t lo[10], hi[10];
+} brush_t;
 
-/* The brush at one point: Fine 2x2, Bold a disc of radius 2, the eraser 10x10. */
-static void dab(int x, int y)
-{
-    if (s_edit_w[4].flags & UI_F_ON) {
-        for (int dy = -5; dy < 5; dy++) {
-            for (int dx = -5; dx < 5; dx++) {
-                pix_set(x + dx, y + dy, UI_WHITE);
-            }
-        }
-        return;
-    }
-    ui_color_t c = ui_color_mode() ? s_inks[s_ink_list.sel < 0 ? 0 : s_ink_list.sel] : UI_BLACK;
-    if (s_edit_w[3].flags & UI_F_ON) {
-        for (int dy = -2; dy <= 2; dy++) {
-            for (int dx = -2; dx <= 2; dx++) {
-                if (dx * dx + dy * dy <= 5) {
-                    pix_set(x + dx, y + dy, c);
-                }
-            }
-        }
-        return;
-    }
-    pix_set(x, y, c);
-    pix_set(x + 1, y, c);
-    pix_set(x, y + 1, c);
-    pix_set(x + 1, y + 1, c);
-}
+static const brush_t s_fine = {0, 2, {0, 0}, {1, 1}};
+static const brush_t s_bold = {-2, 5, {-1, -2, -2, -2, -1}, {1, 2, 2, 2, 1}}; /* a disc */
+static const brush_t s_eraser = {
+    -5, 10, {-5, -5, -5, -5, -5, -5, -5, -5, -5, -5}, {4, 4, 4, 4, 4, 4, 4, 4, 4, 4}};
 
+/* Draws from the last point to this one. The brush overlaps itself at every step of the
+ * line, so the line's extent is worked out first and each row filled once. */
 static void stroke_to(int x, int y)
 {
-    if (s_lx < 0) {
-        dab(x, y);
+    const brush_t *br = &s_fine;
+    ui_color_t c = UI_WHITE;
+    if (s_edit_w[4].flags & UI_F_ON) {
+        br = &s_eraser;
     } else {
-        /* Bresenham from the last point. */
-        int dx = x > s_lx ? x - s_lx : s_lx - x, sx = s_lx < x ? 1 : -1;
-        int dy = y > s_ly ? s_ly - y : y - s_ly, sy = s_ly < y ? 1 : -1;
-        int err = dx + dy, cx = s_lx, cy = s_ly;
-        for (;;) {
-            dab(cx, cy);
-            if (cx == x && cy == y) {
-                break;
+        c = ui_color_mode() ? s_inks[s_ink_list.sel < 0 ? 0 : s_ink_list.sel] : UI_BLACK;
+        if (s_edit_w[3].flags & UI_F_ON) {
+            br = &s_bold;
+        }
+    }
+    int cx = s_lx < 0 ? x : s_lx, cy = s_lx < 0 ? y : s_ly;
+    int y0 = (cy < y ? cy : y) + br->top, y1 = (cy > y ? cy : y) + br->top + br->rows - 1;
+    y0 = y0 < 0 ? 0 : y0;
+    y1 = y1 >= SKETCH_H ? SKETCH_H - 1 : y1;
+    uint8_t lo[SKETCH_H], hi[SKETCH_H]; /* columns covered so far; SKETCH_W < 256 */
+    memset(&lo[y0], 0xff, (size_t)(y1 - y0 + 1));
+    memset(&hi[y0], 0, (size_t)(y1 - y0 + 1));
+    /* Bresenham from the last point. */
+    int dx = x > cx ? x - cx : cx - x, sx = cx < x ? 1 : -1;
+    int dy = y > cy ? cy - y : y - cy, sy = cy < y ? 1 : -1;
+    int err = dx + dy;
+    for (;;) {
+        for (int i = 0, ry = cy + br->top; i < br->rows; i++, ry++) {
+            if (ry < 0 || ry >= SKETCH_H) {
+                continue;
             }
-            int e2 = 2 * err;
-            if (e2 >= dy) {
-                err += dy;
-                cx += sx;
-            }
-            if (e2 <= dx) {
-                err += dx;
-                cy += sy;
-            }
+            int a = cx + br->lo[i], b = cx + br->hi[i];
+            a = a < 0 ? 0 : a;
+            b = b >= SKETCH_W ? SKETCH_W - 1 : b;
+            lo[ry] = a < lo[ry] ? (uint8_t)a : lo[ry];
+            hi[ry] = b > hi[ry] ? (uint8_t)b : hi[ry];
+        }
+        if (cx == x && cy == y) {
+            break;
+        }
+        int e2 = 2 * err;
+        if (e2 >= dy) {
+            err += dy;
+            cx += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            cy += sy;
+        }
+    }
+    for (int r = y0; r <= y1; r++) {
+        if (lo[r] <= hi[r]) {
+            span(lo[r], hi[r], r, c);
         }
     }
     s_lx = x;
@@ -197,10 +214,14 @@ static void stroke_to(int x, int y)
 static void canvas_draw(ui_widget_t *w)
 {
     (void)w;
+    uint8_t row[SKETCH_W];
+    const uint8_t *p = s_pix;
     for (int y = 0; y < SKETCH_H; y++) {
-        for (int x = 0; x < SKETCH_W; x++) {
-            ui_fb_set_pixel(CANVAS_X + x, CANVAS_TOP + y, pix_get(x, y));
+        for (int x = 0; x < SKETCH_W; x += 2, p++) {
+            row[x] = *p >> 4;
+            row[x + 1] = *p & 0x0f;
         }
+        ui_fb_pixels_row(CANVAS_X, CANVAS_TOP + y, SKETCH_W, row);
     }
 }
 
@@ -212,6 +233,9 @@ static bool canvas_handle(ui_widget_t *w, const evt_t *e)
     int x = e->pen.x - w->r.x, y = e->pen.y - w->r.y;
     if (e->type == EVT_PEN_DOWN) {
         s_lx = -1;
+        if (s_dirty) {
+            os_set_timeout(STROKE_MS); /* a save now would hold the line up */
+        }
     }
     if (x >= 0 && y >= 0 && x < SKETCH_W && y < SKETCH_H) {
         stroke_to(x, y);

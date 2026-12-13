@@ -1,8 +1,10 @@
 /* test_sketch.c — Sketch Pad storage (apps/sketch/sketch_db.h): PNG write and read back,
  * numbering, blank sketches, delete, and a compressed PNG from another program. */
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/sketch/sketch_db.h"
+#include "hal.h"
 #include "os/fs.h"
 #include "test.h"
 #include "test_data.h"
@@ -55,10 +57,58 @@ static void test_foreign(void)
     CHECK(!strcmp(sketch_db_label(1), "pc.png")); /* no creation time: the file name */
 }
 
+/* Names are read from the files when first shown: saving over a sketch whose name was never
+ * shown keeps its creation time, and more sketches than one page list in order. */
+static void test_lazy(void)
+{
+    hal_fs_remove(SKETCH_DIR "/pc.png");
+    hal_fs_remove(SKETCH_DIR "/junk.png");
+    CHECK(sketch_db_load() == 0);
+    memset(s_a, UI_BLACK << 4 | UI_WHITE, sizeof(s_a));
+    CHECK(sketch_db_save(-1, s_a) == 0 && sketch_db_save(-1, s_a) == 1);
+    char before[32];
+    snprintf(before, sizeof(before), "%s", sketch_db_label(0));
+    CHECK(strchr(before, ',') != NULL);
+    hal_rtc_set(hal_rtc_get() + 3 * 3600); /* a new creation time would show */
+    CHECK(sketch_db_load() == 2);
+    s_a[5] = UI_WHITE << 4 | UI_BLACK;
+    CHECK(sketch_db_save(0, s_a) == 0);
+    CHECK(!strcmp(sketch_db_label(0), before));
+    CHECK(sketch_db_load() == 2);
+    CHECK(!strcmp(sketch_db_label(0), before));
+    CHECK(sketch_db_read(0, s_b) == 0 && !memcmp(s_a, s_b, sizeof(s_a)));
+}
+
+/* The file writer passes long pieces straight on, in order with the short ones. */
+static void test_long_pieces(void)
+{
+    static const int len[] = {3, 5000, 256, 1, 255, 256, 700, 10, 2048};
+    const char *path = "/sd/pieces.bin";
+    fs_writer_t w;
+    int at = 0;
+    for (int i = 0; i < SKETCH_BYTES; i++) {
+        s_a[i] = (uint8_t)(i * 31 + i / 256);
+    }
+    CHECK(fs_writer_open(&w, path) == 0);
+    for (size_t i = 0; i < sizeof(len) / sizeof(len[0]); i++) {
+        fs_writer_put(&w, (const char *)s_a + at, len[i]);
+        at += len[i];
+        CHECK(w.total == (uint32_t)at);
+    }
+    CHECK(fs_writer_commit(&w) == 0);
+    int fd = hal_fs_open(path, HAL_FS_READ);
+    CHECK(fd >= 0);
+    CHECK(hal_fs_read(fd, s_b, sizeof(s_b)) == at);
+    hal_fs_close(fd);
+    CHECK(!memcmp(s_a, s_b, (size_t)at));
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_roundtrip();
     test_foreign();
+    test_lazy();
+    test_long_pieces();
     TEST_MAIN_END();
 }

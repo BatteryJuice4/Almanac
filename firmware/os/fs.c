@@ -180,6 +180,19 @@ static void writer_flush(fs_writer_t *w)
 void fs_writer_put(fs_writer_t *w, const char *data, int len)
 {
     while (len > 0 && !w->err) {
+        if (!w->n && !w->mem && len >= (int)sizeof(w->buf)) {
+            /* A long piece goes straight to the file: the card writes many sectors in one
+             * command instead of one each. */
+            int k = len - len % (int)sizeof(w->buf);
+            int rc = hal_fs_write(w->fd, data, k);
+            if (rc != k) {
+                w->err = rc < 0 ? rc : HAL_FS_ENOSPC;
+            }
+            w->total += (uint32_t)k;
+            data += k;
+            len -= k;
+            continue;
+        }
         int room = (int)sizeof(w->buf) - w->n;
         int k = len < room ? len : room;
         memcpy(w->buf + w->n, data, (size_t)k);

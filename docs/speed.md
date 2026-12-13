@@ -131,6 +131,21 @@ What changed:
 Each rewritten piece was compared with the old one, or with a plain version, on thousands of
 random inputs.
 
+**Sketch Pad** (the user found it slow, 2026-12-12), same estimates, same caveats:
+
+| | Before | After |
+|---|---|---|
+| Opening the app with 300 sketches on the card | 262 ms | 36 ms |
+| Opening a sketch | 39 ms | 21 ms |
+| New Sketch | 15 ms | 3 ms |
+| The eraser, 100 points of the pen | 11.3 million instructions | 1.4 million |
+
+The list opens only the files whose names it shows; strokes are worked out whole and filled a
+row at a time; a sketch is read and written in one piece, so a real card can take many sectors
+in one command (the simulator's card model does not show that gain); and a sketch is no longer
+saved in the middle of a stroke (about 60 ms, more on a slow card), only once the pen is up.
+40 random drawings on three panels gave the same 320 pictures and files as before.
+
 **How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
 `build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
 something, run again, `diff before.tsv after.tsv`. Trust the instructions; milliseconds move with
