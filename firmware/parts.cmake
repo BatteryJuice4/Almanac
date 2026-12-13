@@ -34,6 +34,12 @@ endfunction()
 pda_part(NAME lcd_sharp ABOUT "Sharp memory LCD (LS044Q7DH01 and its relatives)" DRV GIVES display
     SOURCES ${PDA_FW_DIR}/drivers/lcd_sharp.c ${PDA_TP}/sharp-memory-lcd-driver/src/mip_lcd.c
     INCLUDES ${PDA_TP}/sharp-memory-lcd-driver/include)
+pda_part(NAME lcd_mipi_spi ABOUT "a common color TFT on SPI: ILI9341, ST7789, ILI9488" DRV GIVES display
+    SOURCES ${PDA_FW_DIR}/drivers/lcd_mipi_spi.c ${PDA_TP}/mipi-dbi-lcd-driver/src/dbi_lcd.c
+    INCLUDES ${PDA_TP}/mipi-dbi-lcd-driver/include)
+pda_part(NAME touch_ft6x36 ABOUT "capacitive touch: FocalTech FT6206, FT6236, FT6336" DRV GIVES touch
+    SOURCES ${PDA_FW_DIR}/drivers/touch_ft6x36.c ${PDA_TP}/ft6x36-driver/src/ft6x36.c
+    INCLUDES ${PDA_TP}/ft6x36-driver/include)
 pda_part(NAME touch_tsc2007 ABOUT "resistive touch on a TI TSC2007" DRV GIVES touch
     SOURCES ${PDA_FW_DIR}/drivers/touch_tsc2007.c ${PDA_TP}/tsc2007-driver/src/tsc2007.c
     INCLUDES ${PDA_TP}/tsc2007-driver/include)

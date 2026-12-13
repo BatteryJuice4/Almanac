@@ -31,7 +31,7 @@ extern "C" {
  * one is added that a port must write; docs/porting.md lists what changed. A port says
  * which one it was written for in its port_cfg.h (PORT_HAL_VERSION).
  */
-#define HAL_VERSION 1
+#define HAL_VERSION 2
 #if PORT_HAL_VERSION != HAL_VERSION
 #error "this port was written for another HAL version: see docs/porting.md, HAL versions"
 #endif
@@ -126,9 +126,10 @@ int port_i2c(uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nr
 bool port_i2c_there(uint8_t addr);
 
 /* SPI, as the master. The chip select stays the caller's (port_pin_set). */
+#define PORT_NO_PIN (-1)
 typedef struct {
     int unit;            /* which of the chip's SPI blocks */
-    int sck, mosi, miso; /* pins */
+    int sck, mosi, miso; /* pins; miso may be PORT_NO_PIN: nothing is ever read */
     int mode;            /* 0-3: CPOL x 2 + CPHA */
 } port_spi_t;
 void port_spi_open(const port_spi_t *s, uint32_t hz);

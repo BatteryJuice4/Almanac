@@ -443,6 +443,9 @@ static void tca8418(const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx)
     tca_int();
 }
 
+int (*g_fake_i2c)(const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx);
+uint8_t g_fake_i2c_addr;
+
 int port_i2c(uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx)
 {
     int e = 0;
@@ -458,7 +461,7 @@ int port_i2c(uint8_t addr, const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nr
         tca8418(tx, ntx, rx, nrx);
         break;
     default:
-        e = -1;
+        e = g_fake_i2c && addr == g_fake_i2c_addr ? g_fake_i2c(tx, ntx, rx, nrx) : -1;
     }
     pthread_mutex_unlock(&s_i2c);
     return e;
@@ -527,6 +530,8 @@ bool fake_tca_output(int pin)
 static sd_fake_t s_card;
 static sd_bus_t s_card_bus;
 
+void (*g_fake_spi)(int unit, const uint8_t *tx, size_t n);
+
 void port_spi_open(const port_spi_t *s, uint32_t hz)
 {
     (void)s;
@@ -544,6 +549,9 @@ uint32_t port_spi_speed(const port_spi_t *s, uint32_t hz)
 void port_spi_xfer(const port_spi_t *s, const uint8_t *tx, uint8_t *rx, size_t n, uint8_t fill)
 {
     if (s->unit != PIN_SD_INST) {
+        if (tx && g_fake_spi) {
+            g_fake_spi(s->unit, tx, n);
+        }
         if (rx) {
             memset(rx, 0, n); /* no NFC chip */
         }

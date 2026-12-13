@@ -87,7 +87,7 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds)
+foreach(t test_dbi_lcd test_ft6x36 test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
@@ -172,6 +172,10 @@ target_sources(test_tsc2007 PRIVATE ${PDA_ROOT}/third_party/tsc2007-driver/src/t
 target_include_directories(test_tsc2007 PRIVATE ${PDA_ROOT}/third_party/tsc2007-driver/include)
 target_sources(test_tca8418 PRIVATE ${PDA_ROOT}/third_party/tca8418-driver/src/tca8418.c)
 target_include_directories(test_tca8418 PRIVATE ${PDA_ROOT}/third_party/tca8418-driver/include)
+target_sources(test_dbi_lcd PRIVATE ${PDA_ROOT}/third_party/mipi-dbi-lcd-driver/src/dbi_lcd.c)
+target_include_directories(test_dbi_lcd PRIVATE ${PDA_ROOT}/third_party/mipi-dbi-lcd-driver/include)
+target_sources(test_ft6x36 PRIVATE ${PDA_ROOT}/third_party/ft6x36-driver/src/ft6x36.c)
+target_include_directories(test_ft6x36 PRIVATE ${PDA_ROOT}/third_party/ft6x36-driver/include)
 target_link_libraries(test_lua PRIVATE Threads::Threads)
 # Native apps for the device: build Tally (C) with the Arm toolchain and check the
 # app.bin it makes with the loader's own checks (tools/pdabuild.sh, test_native_bin).
@@ -210,6 +214,22 @@ foreach(t test_port port_template)
                                PDA_PSRAM_MB=16)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_shared Threads::Threads)
+endforeach()
+# The same with a color TFT module for a screen, as two devices (tests/port/device_color).
+set(PDA_PARTS lcd_mipi_spi clock_rv3032 touch_ft6x36 keys_tca8418 card_sd)
+set(PDA_DEVICE_LCD_MAX)
+pda_device(test_color ${PDA_ROOT}/tests/port/device_color)
+foreach(panel 1 2)
+    add_executable(test_color${panel} ${PDA_ROOT}/tests/port/test_color.c
+        ${PDA_ROOT}/tests/port/port_fake.c ${PDA_ROOT}/tests/unit/sd_fake.c ${PDA_DEVICE_SOURCES}
+        ${PDA_FIRMWARE_DIR}/os/words_builtin.c ssh_sim.c)
+    target_include_directories(test_color${panel} PRIVATE ${PDA_ROOT}/tests/port
+        ${PDA_DEVICE_INCLUDE_DIRS} ${PDA_ROOT}/tests ${PDA_ROOT}/tests/unit)
+    target_compile_definitions(test_color${panel} PRIVATE ${PDA_DEVICE_DEFINITIONS}
+        PDA_LCD_FITTED=1 PDA_PSRAM_MB=8 TEST_PANEL=${panel})
+    target_compile_options(test_color${panel} PRIVATE ${PDA_WARNINGS})
+    target_link_libraries(test_color${panel} PRIVATE pda_shared Threads::Threads)
+    add_test(NAME unit.test_color${panel} COMMAND test_color${panel})
 endforeach()
 add_test(NAME unit.test_port COMMAND test_port)
 add_test(NAME unit.test_port_boot COMMAND test_port boot)

@@ -83,6 +83,8 @@ The parts there are now:
 | Part | Brings | |
 |---|---|---|
 | `lcd_sharp` | display | Sharp memory LCDs (LS044Q7DH01 and relatives) |
+| `lcd_mipi_spi` | display | common color TFT modules on SPI: ILI9341, ST7789, ILI9488 (for trying Almanac: their light is always on) |
+| `touch_ft6x36` | touch | capacitive touch, FocalTech FT6206, FT6236, FT6336 |
 | `touch_tsc2007` | touch | resistive touch, TI TSC2007 |
 | `clock_rv3032` | clock | Micro Crystal RV-3032-C7; without one the time counts from the start |
 | `keys_gpio` | buttons | each on a pin of its own |
@@ -213,6 +215,7 @@ build with another, so nothing changes silently.
 | Version | Date | What a port must do |
 |---|---|---|
 | 1 | 2026-12-12 | the first |
+| 2 | 2026-12-12 | `port_spi_open` and `_close`: `miso` may be `PORT_NO_PIN` (a display that is only written to); leave that pin alone |
 
 ### What checks it
 

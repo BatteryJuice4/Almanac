@@ -5,7 +5,7 @@
 #include "hardware/psram.h"
 #include "pico/platform.h"
 
-#define PORT_HAL_VERSION 1
+#define PORT_HAL_VERSION 2
 #define PORT_NAME        "RP2350"
 #define PORT_BIG(name)   __uninitialized_psram(name)
 #define PORT_KEEP(var)   __persistent_data(var) /* SRAM0, kept through Pstate (pstate.c) */

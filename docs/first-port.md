@@ -104,6 +104,8 @@ the battery.
 | The card isn't found | `PIN_SD_DET` (try `PDA_SD_NO_DETECT`), then its power switch |
 | The screen stays empty | `PDA_DEVICE_LCD_FITTED`, then its 5 V |
 | The picture lies on its side | `LCD_ROT` |
+| A color screen has wrong colors, a negative or mirrored picture | `LCD_BGR`, `LCD_INVERT`, `LCD_MIRROR` |
+| Touching one side answers on the other | `TOUCH_SWAP_XY`, `TOUCH_FLIP_X`, `TOUCH_FLIP_Y` |
 | It won't turn off | a wake line that is already at its waking level: the log says "pin 12 is active; staying on" |
 
 ## Your own device's home

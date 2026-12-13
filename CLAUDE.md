@@ -169,7 +169,7 @@ firmware/          the firmware (three layers: docs/porting.md)
                    absent/ ("not there" versions of every optional part)
   devices/         one folder per device: device.cmake (chip, parts), pins.h; rev0, rev1
                    (a draft), template
-  drivers/         parts, on port.h only, for any chip: lcd_sharp, touch_tsc2007,
+  drivers/         parts, on port.h only, for any chip: lcd_sharp, lcd_mipi_spi, touch_tsc2007, touch_ft6x36,
                    keys_tca8418 (Rev 0), keys_gpio, clock_rv3032, power_bq25185, light_pwm,
                    wheel_adc, nfc_st25r3916, card_sd, modules_conn, parts_serial
   port/            rp2350/ (Pico SDK), common/ (the same on every chip), template/
@@ -827,7 +827,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    features `sound` and `vibrate`; `tests/unit/test_sounds.c`, `tests/ui/sounds.txt`. Untested on
    hardware. The Rust SDK (`pda::sound`) has it too. **Done 2026-12-12 as well:** Studio's
    starters (a kept list, a form, a small game, in Lua, C and Rust) and its weekly look for a new
-   version, Desktop's View ▸ Hide Private Records. Next: parts for color screens, downloads,
+   version, Desktop's View ▸ Hide Private Records. **Parts for common color
+   screens done 2026-12-12** (`lcd_mipi_spi`, `touch_ft6x36`, two new public driver repos;
+   `tests/port/test_color.c`; `docs/display.md`; `HAL_VERSION` 2; untested on hardware). Next: downloads,
    Desktop's week view and the rest of the card.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

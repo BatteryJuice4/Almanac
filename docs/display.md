@@ -66,6 +66,24 @@ The spec sheet is kept outside the repo (copyright):
   front-light options, in `~/Documents/Almanac/display-sellers.txt` and
   `docs/decisions.md` (2026-11-26).
 
+### Common color screens (2026-12-12)
+
+For trying Almanac on a screen most people own, not for our device: the part `lcd_mipi_spi` drives
+modules with an **ILI9341** (240 × 320), **ST7789** (240 × 320 and smaller) or **ILI9488** (320 × 480)
+on SPI, and `touch_ft6x36` the capacitive touch chip on many of them (FT6206, FT6236, FT6336). In
+`device.cmake`: `lcd_mipi_spi touch_ft6x36 light_pwm`, and `set(PDA_DEVICE_LCD_MAX 320 480)` for
+the bigger one; `tools/device.py new` writes their `pins.h`. They show the OS's 8 colors.
+
+- **Power:** the light behind them is always on, tens of mA. Hours or days on a battery.
+- **Speed** at the datasheets' clocks, a whole picture: ILI9341 123 ms, ST7789 20 ms, ILI9488
+  31 ms (its 8-color mode, two pixels in a byte). Only what changed is sent, in the background.
+- **An SPI block of its own.** Some modules share the card's wires; ours can't be shared yet.
+- **A finger or a capacitive stylus**, not the plastic one: handwriting is coarser.
+- Modules with a *resistive* touch chip (XPT2046) have no part yet.
+- Drivers: https://github.com/BatteryJuice4/mipi-dbi-lcd-driver and
+  https://github.com/BatteryJuice4/ft6x36-driver, from the datasheets (ILI9341 v1.11, ST7789VW
+  v1.0, ILI9488 v1.00; FocalTech's FT6x06 application note v0.1). **Untested on hardware.**
+
 ### Driver
 Our own MIT driver, public at https://github.com/BatteryJuice4/sharp-memory-lcd-driver and
 vendored as the submodule `third_party/sharp-memory-lcd-driver`, builds the frames over a

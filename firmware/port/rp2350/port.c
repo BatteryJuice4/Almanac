@@ -304,7 +304,9 @@ void port_spi_open(const port_spi_t *s, uint32_t hz)
                    s->mode & 1 ? SPI_CPHA_1 : SPI_CPHA_0, SPI_MSB_FIRST);
     gpio_set_function((uint)s->sck, GPIO_FUNC_SPI);
     gpio_set_function((uint)s->mosi, GPIO_FUNC_SPI);
-    gpio_set_function((uint)s->miso, GPIO_FUNC_SPI);
+    if (s->miso != PORT_NO_PIN) {
+        gpio_set_function((uint)s->miso, GPIO_FUNC_SPI);
+    }
 }
 
 uint32_t port_spi_speed(const port_spi_t *s, uint32_t hz)
@@ -334,7 +336,9 @@ void port_spi_close(const port_spi_t *s)
     spi_deinit(spi_of(s));
     port_pin(s->sck, PORT_FLOAT);
     port_pin(s->mosi, PORT_FLOAT);
-    port_pin(s->miso, PORT_FLOAT);
+    if (s->miso != PORT_NO_PIN) {
+        port_pin(s->miso, PORT_FLOAT);
+    }
 }
 
 /* ---- UART ------------------------------------------------------------------------------ */

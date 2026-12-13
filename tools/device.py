@@ -662,6 +662,10 @@ def write_pins(chip, board, parts, keys):
     return "\n".join(text)
 
 
+def display_of(parts):
+    return next((p for p in parts if p.startswith("lcd_")), None)
+
+
 def cmd_new(args):
     if not re.fullmatch(r"[a-z][a-z0-9_]*", Path(args.name).name):
         raise Bad("a device's name has small letters, digits and _, and starts with a letter")
@@ -693,7 +697,7 @@ def cmd_new(args):
     includes = ""
     if "keys_tca8418" in parts:
         includes = '#include "drivers/keys_tca8418.h"\n' + includes
-    if "lcd_sharp" in parts:
+    if display_of(parts) or "touch_ft6x36" in parts:  # true and false
         includes = "#include <stdbool.h>\n\n" + includes if includes else "#include <stdbool.h>\n"
     if "clock_rv3032" in parts and "LCD_EXTCOMIN" in pins:
         includes = includes.rstrip("\n") + ('\n' if '"' in includes else '\n\n') + '#include "drivers/clock_rv3032.h"\n'
@@ -707,7 +711,7 @@ def cmd_new(args):
         + (f"set(PDA_CHIP_BOARD {board})\n" if board else "")
         + f"set(PDA_DEVICE_PSRAM_MB {psram})\n"
         + ("set(PDA_DEVICE_LCD_FITTED ON) # the display can't be asked whether it is there\n"
-           if "lcd_sharp" in parts else "")
+           if display_of(parts) else "")
         + "\n# The parts it has, in the order they are started.\nset(PDA_PARTS\n"
         + "".join(f"    {p:<16} # {chip.parts[p].about}\n" for p in parts) + ")\n")
     guard = f"PDA_DEVICE_PINS_H"

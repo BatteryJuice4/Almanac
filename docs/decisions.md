@@ -3237,3 +3237,17 @@ Please do them". Taken as the advice given with each:
   heard at last. `pda_notify` stays silent; an app that wants a sound asks for it.
 - The simulator plays them on the PC's speaker (the motor is a low hum) and logs them.
 - Untested on hardware: loudness, the pitch the piezo is loudest at, and what the motor draws.
+
+## 2026-12-12: Parts for common color screens
+
+- **Two parts**, `lcd_mipi_spi` (ILI9341, ST7789, ILI9488 on SPI) and `touch_ft6x36` (FocalTech), on
+  two new public MIT repositories of ours (`docs/display.md`). For people trying Almanac; our own
+  device doesn't use them.
+- **The display is only written to**, so like the Sharp part it says "can't be asked". Reading an
+  identity over SPI differs from module to module, and many don't wire the pin.
+- **`HAL_VERSION` 2:** an SPI bus may have no MISO pin (`PORT_NO_PIN`). All three ports have it.
+- **The ILI9488 runs in its 8-color mode**, exactly the OS's palette: a sixth of the bytes of its
+  usual format.
+- A copy of the picture is kept in the big memory to find what changed (38 or 77 KB).
+- Only the first finger is the pen; a second one counts once all have lifted.
+- Not done: modules whose display, touch and card share one SPI bus, and XPT2046 touch.

@@ -308,7 +308,7 @@ void port_spi_open(const port_spi_t *s, uint32_t hz)
     spi_bus_config_t b = {
         .sclk_io_num = s->sck,
         .mosi_io_num = s->mosi,
-        .miso_io_num = s->miso,
+        .miso_io_num = s->miso, /* PORT_NO_PIN is ESP-IDF's -1 too */
         .quadwp_io_num = -1,
         .quadhd_io_num = -1,
         .max_transfer_sz = SPI_CHUNK,
@@ -365,7 +365,9 @@ void port_spi_close(const port_spi_t *s)
     }
     port_pin(s->sck, PORT_FLOAT);
     port_pin(s->mosi, PORT_FLOAT);
-    port_pin(s->miso, PORT_FLOAT);
+    if (s->miso != PORT_NO_PIN) {
+        port_pin(s->miso, PORT_FLOAT);
+    }
 }
 
 /* ---- The display's one-way bus: SPI3, least significant bit first ----------------------- */

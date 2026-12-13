@@ -37,6 +37,15 @@ with tempfile.TemporaryDirectory() as t:
     everything = ("lcd_sharp,touch_tsc2007,clock_rv3032,keys_tca8418,power_bq25185,light_pwm,wheel_adc,"
                   "nfc_st25r3916,modules_conn,card_sd,ir_pio,irda_pio,buzzer_pwm,vibrate_pin,usb_tinyusb,radio_cyw43,native_arm")
     run("new", big, "--chip", "rp2350", "--parts", everything)
+    # a color TFT module: the display is taken to be there, and has an SPI block of its own
+    for chip in ("rp2350", "esp32s3"):
+        tft = Path(t) / f"tft_{chip}"
+        run("new", tft, "--chip", chip, "--parts", "lcd_mipi_spi,touch_ft6x36,light_pwm,card_sd")
+        assert "set(PDA_DEVICE_LCD_FITTED ON)" in (tft / "device.cmake").read_text()
+        assert "PIN_LCD_RST" not in (tft / "pins.h").read_text()  # it may be left out
+        line = run("run", "--dry-run", tft)
+        assert "--panel 240x320@180" in line, line
+    run("new", Path(t) / "two", "--chip", "rp2350", "--parts", "lcd_mipi_spi,lcd_sharp", want=1)
     run("new", big, "--chip", "rp2350", "--parts", "card_sd", want=2)  # never over another
     run("new", Path(t) / "none", "--chip", "rp2350", "--parts", "card_xyz", want=2)
     line = run("run", "--dry-run", big, "--app", "memo")

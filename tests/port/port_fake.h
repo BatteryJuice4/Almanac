@@ -28,6 +28,12 @@ void fake_adc(int pin, int mv);
 void fake_uart_rx(int unit, const char *s); /* bytes arrive */
 size_t fake_uart_tx(int unit, char *out, size_t cap); /* what was sent since */
 
+/* A test's own chips: what is written to an SPI block other than the card's, and one more
+ * address on the I2C bus. */
+extern void (*g_fake_spi)(int unit, const uint8_t *tx, size_t n);
+extern int (*g_fake_i2c)(const uint8_t *tx, size_t ntx, uint8_t *rx, size_t nrx);
+extern uint8_t g_fake_i2c_addr;
+
 extern unsigned g_fake_pwm_duty;
 extern unsigned g_fake_sout_bytes;
 /* The last frame the display's bus sent while SCS was high. Sending takes g_fake_sout_us
