@@ -10,3 +10,6 @@ addresses and runs it in a small RV32IMAC interpreter (`tests/unit/rv32.h`), ans
 
     tools/pdabuild.sh --for riscv32 --out /tmp/probe tests/native/probe.pda
     cp /tmp/probe/app.riscv32.bin tests/native/probe.riscv32.bin
+
+With another app's file as its argument the test only starts and stops that app, which is how the
+Rust SDK checks its RISC-V builds: `test_native_rv app.riscv32.bin`.

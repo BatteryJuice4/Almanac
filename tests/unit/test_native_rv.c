@@ -18,6 +18,8 @@
 static char s_title[80];
 static uint32_t s_rect[6], s_heap;
 static int s_freed;
+static bool s_any;    /* any app (main): functions the test doesn't play return 0 */
+static int s_calls;
 
 static const char *text(rv_t *c, uint32_t a)
 {
@@ -52,10 +54,20 @@ static uint32_t call(rv_t *c, uint32_t fn, uint32_t arg)
             s_heap += (a[0] + 15u) & ~15u;
         } else if (slot == SLOT(free)) {
             s_freed++;
+        } else if (s_any && slot == SLOT(screen)) {
+            pda_screen_t scr = {.width = 240, .height = 240};
+            memcpy(rv_at(c, a[0], sizeof(scr)), &scr, sizeof(scr));
+        } else if (s_any && slot == SLOT(api_version)) {
+            ret = PDA_API_VERSION;
+        } else if (s_any && slot == SLOT(api_revision)) {
+            ret = PDA_API_REVISION;
+        } else if (s_any) {
+            ret = slot == SLOT(file_read) ? (uint32_t)PDA_E_NOENT : 0;
         } else {
             printf("function %u\n", (unsigned)slot);
             c->bad = "called a function the test doesn't have";
         }
+        s_calls++;
         for (int i = 11; i < 18; i++) {
             c->x[i] = 0xBAD00000u; /* what a call may change, it changes */
         }
@@ -84,7 +96,7 @@ static void run(const char *file, uint32_t base, bool lui)
     CHECK(native_bin_check(&h, (uint32_t)(sizeof(h) + body), err, sizeof(err)));
     CHECK_EQ(h.machine, PDA_MACHINE_RISCV32);
     CHECK_EQ(h.format, PDA_BIN_FORMAT_MACHINE);
-    CHECK_EQ(h.flags & PDA_BIN_F_ALIGN_4K, lui ? PDA_BIN_F_ALIGN_4K : 0);
+    CHECK(s_any || (h.flags & PDA_BIN_F_ALIGN_4K) == (lui ? PDA_BIN_F_ALIGN_4K : 0));
     if (!native_bin_place(&h, mem, base, err, sizeof(err))) {
         fprintf(stderr, "%s at %08x: %s\n", file, (unsigned)base, err);
         CHECK(false);
@@ -107,6 +119,19 @@ static void run(const char *file, uint32_t base, bool lui)
 
     uint32_t app = call(&c, base + h.entry, table);
     CHECK_EQ(word(&c, app), PDA_API_VERSION);
+    if (s_any) {
+        s_calls = 0;
+        call(&c, word(&c, app + 4), 0);
+        call(&c, word(&c, app + 12), 0);
+        printf("%s: starts and stops: \"%s\", %d calls, %u instructions\n", file, s_title, s_calls,
+               (unsigned)c.steps);
+        CHECK(s_title[0]);
+        if (c.bad) {
+            fprintf(stderr, "%s: %s (pc %08x)\n", file, c.bad, (unsigned)(c.pc - base));
+            CHECK(false);
+        }
+        return;
+    }
     call(&c, word(&c, app + 4), 0);
     CHECK(!strcmp(s_title, "Probe five 3 518520 0deadbee"));
     CHECK_EQ(s_freed, 1);
@@ -133,8 +158,14 @@ static void run(const char *file, uint32_t base, bool lui)
 
 int main(int argc, char **argv)
 {
-    const char *plain = argc > 2 ? argv[1] : PDA_TEST_ROOT "/tests/native/probe.riscv32.bin";
-    const char *lui = argc > 2 ? argv[2] : PDA_TEST_ROOT "/tests/native/probe-lui.riscv32.bin";
+    if (argc == 2 && strstr(argv[1], ".riscv32.bin")) { /* does any app's code start and stop? */
+        s_any = true;
+        run(argv[1], 0x48000000u, true);
+        run(argv[1], 0x3C7FF000u, true);
+        TEST_MAIN_END();
+    }
+    const char *plain = PDA_TEST_ROOT "/tests/native/probe.riscv32.bin";
+    const char *lui = PDA_TEST_ROOT "/tests/native/probe-lui.riscv32.bin";
     run(plain, 0x48000000u, false);
     run(plain, 0x3C0A1238u, false); /* any multiple of 8 */
     run(lui, 0x48000000u, true);

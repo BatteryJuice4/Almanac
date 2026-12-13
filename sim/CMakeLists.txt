@@ -191,7 +191,7 @@ find_program(PDA_RISCV_GCC NAMES riscv-none-elf-gcc riscv32-unknown-elf-gcc risc
 if(PDA_RISCV_GCC AND Python3_FOUND)
     add_test(NAME native.tally_c_riscv32
              COMMAND ${PDA_ROOT}/tools/pdabuild.sh --for riscv32 --out ${CMAKE_CURRENT_BINARY_DIR}/native-riscv32
-                     --check $<TARGET_FILE:test_native_bin> ${PDA_ROOT}/sdk/examples/tally-c.pda)
+                     --check $<TARGET_FILE:test_native_rv> ${PDA_ROOT}/sdk/examples/tally-c.pda)
     set_tests_properties(native.tally_c_riscv32 PROPERTIES ENVIRONMENT PDA_RISCV_GCC=${PDA_RISCV_GCC})
 endif()
 add_test(NAME unit.test_simlib COMMAND test_simlib ${CMAKE_CURRENT_BINARY_DIR}/unit-data/test_simlib)
