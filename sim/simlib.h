@@ -66,6 +66,9 @@ typedef struct simlib_work {
     simlib_mem_t lua;  /* the Lua arena (size 0: not a Lua app) */
     simlib_mem_t heap; /* the app heap: pda_malloc, pictures, built-in apps' records. A
                           native app's own code is there too on the device, not here */
+    int line;       /* simlib_run_script(): the script's line (0: the app's start) */
+    double kinstr;  /* simlib_run_script(), on Linux: thousands of this computer's
+                       instructions, nearly the same each run, unlike times; else 0 */
 } simlib_work_t;
 typedef struct {
     void *ctx;

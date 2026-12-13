@@ -141,6 +141,15 @@ static bool worked(simlib_why_t why, int n, simlib_work_t *out)
 static simlib_options_t s_opt;
 static const simlib_host_t s_host = {NULL, on_frame, on_log, NULL, on_shell};
 static const simlib_host_t s_debug_host = {NULL, on_frame, on_log, on_paused, NULL};
+static double s_line_ms[8]; /* by the script's line */
+static void on_script_work(void *ctx, const simlib_work_t *w)
+{
+    (void)ctx;
+    CHECK(w->kinstr >= 0);
+    if (w->line >= 0 && w->line < 8) {
+        s_line_ms[w->line] += w->cpu_ms + w->lcd_ms + w->storage_ms;
+    }
+}
 static const simlib_host_t s_work_host = {NULL, on_frame, on_log, on_paused, NULL, on_work};
 static const simlib_host_t *s_run_host = &s_host;
 static int s_rc = -1;
@@ -439,6 +448,15 @@ int main(int argc, char **argv)
     CHECK(access(path, R_OK) == 0);
     sc.update_refs = false;
     CHECK_EQ(simlib_run_script(&so, &sc, &s_host), 0);
+    /* What each line of it cost. */
+    simlib_host_t costs = {NULL, NULL, on_log, NULL, NULL, on_script_work};
+    sf = fopen(script, "w");
+    CHECK(sf != NULL);
+    fputs("wait 100\n\ntap 100 100\ncheck first\n", sf);
+    fclose(sf);
+    CHECK_EQ(simlib_run_script(&so, &sc, &costs), 1); /* (a digit more on the screen) */
+    CHECK(s_line_ms[0] > 0); /* the start */
+    CHECK(s_line_ms[3] > 0 && s_line_ms[2] == 0);
     so.app = "memo";
     CHECK_EQ(simlib_run_script(&so, &sc, NULL), 1);
     snprintf(path, sizeof(path), "%s/first.actual.png", refs);

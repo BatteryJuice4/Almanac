@@ -295,6 +295,8 @@ static void work_hook(void)
         .draws = t.flushes,
         .heap = {(unsigned)used, (unsigned)s_heap_peak,
                  (unsigned)(os_app_heap_mark() + os_app_heap_free())},
+        .line = g_sim.script_path ? script_line() : 0,
+        .kinstr = t.kinstr,
     };
     if (w.kind == SIMLIB_APP_LUA && lua_rt_alive()) {
         w.lua.used = (unsigned)lua_rt_heap_used(&size);
@@ -457,6 +459,9 @@ int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script
         return -1;
     }
     g_front = NULL; /* headless */
+    if (s_host && s_host->work) {
+        speed_count_instructions();
+    }
     work_begin();
     sim_script_reset();
     int before = script_failures(); /* (counted for the process) */
