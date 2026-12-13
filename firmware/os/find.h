@@ -57,4 +57,9 @@ void find_scan_open(find_scan_t *f, const char *path, const char *text, char *bu
 bool find_scan(find_scan_t *f, uint32_t off, uint32_t len);
 void find_scan_close(find_scan_t *f);
 
+/* For a search of another kind: opens it without a text, and gives a record's own text,
+ * its folded lines joined (until the next call). NULL: not known, so read the record. */
+void find_scan_start(find_scan_t *f, const char *path, char *buf, int cap);
+const char *find_scan_text(find_scan_t *f, uint32_t off, uint32_t len, int *n);
+
 #endif

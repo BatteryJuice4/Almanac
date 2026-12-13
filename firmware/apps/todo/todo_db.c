@@ -179,13 +179,36 @@ static bool parse_item(json_t *j, todo_t *t)
     return !j->err;
 }
 
+/* The IDs read so far, while loading: a table of places in the list (+1), found by the
+ * ID's checksum, so each new ID is not compared with every item before it. */
+#define ID_SLOTS 4096 /* a power of two, well above TODO_MAX */
+_Static_assert(ID_SLOTS >= 2 * TODO_MAX, "the ID table must never fill up");
+
+/* Notes item `at`'s ID; false if an earlier item has it already. */
+static bool note_id(uint16_t *slots, const char *id, int at)
+{
+    uint32_t h = crc32_update(0, id, (int)strlen(id));
+    for (;; h++) {
+        uint16_t *s = &slots[h & (ID_SLOTS - 1)];
+        if (!*s) {
+            *s = (uint16_t)(at + 1);
+            return true;
+        }
+        if (!strcmp(s_items[*s - 1].id, id)) {
+            return false;
+        }
+    }
+}
+
 int todo_db_load(void)
 {
     s_count = 0;
     s_writable = s_items != NULL;
     size_t mark = os_app_heap_mark();
     char *text = s_items ? os_app_alloc_raw(FILE_MAX) : NULL; /* only while parsing */
-    if (!text) {
+    uint16_t *ids = text ? os_app_alloc(ID_SLOTS * sizeof(uint16_t)) : NULL;
+    if (!ids) {
+        os_app_heap_release(mark);
         s_writable = false;
         return 0;
     }
@@ -218,8 +241,9 @@ int todo_db_load(void)
             break;
         }
         t.sum = content_sum(&t);
-        if (!t.id[0] || find_id(t.id) >= 0) {
+        if (!t.id[0] || !note_id(ids, t.id, s_count)) {
             recid_new(t.id, sizeof(t.id)); /* older file, or a copied item: written on save */
+            note_id(ids, t.id, s_count);
         }
         s_items[s_count++] = t;
     }

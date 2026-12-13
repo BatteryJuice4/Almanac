@@ -10,7 +10,7 @@
 #include "os/os.h"
 #include "tjpgd.h"
 
-#define POOL_SIZE 10240 /* TJpgDec's working memory: its input buffer, tables, an MCU */
+#define POOL_SIZE 16384 /* TJpgDec's working memory: its input buffer, tables, an MCU */
 
 typedef struct {
     int fd;

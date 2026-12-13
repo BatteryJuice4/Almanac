@@ -127,6 +127,7 @@ static bool s_wake_noted; /* os_resume noted this start in the power history */
 
 void os_init(void)
 {
+    s_app_heap_used = 0; /* (a restart in the simulator is not a new process) */
     evt_init();
     ui_fb_init();
     if (!hal_lcd_init()) {

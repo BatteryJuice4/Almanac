@@ -13,7 +13,7 @@
  *
  * Names come from Address Book: a number that matches one of a contact's phones (written
  * either way, sms_number_same) shows the contact's name. Address Book is read once for the
- * numbers not seen yet, and the answers are kept while the app runs. New offers the
+ * numbers not seen yet, and the answers are kept until it changes. New offers the
  * contacts' phones, or a number typed in. Private contacts are never used, as in Mail.
  */
 #include "apps/messages/messages.h"
@@ -26,13 +26,16 @@
 #include "hal.h"
 #include "os/part.h"
 #include "os/cell.h"
+#include "os/dbindex.h"
 #include "os/dt.h"
+#include "os/find.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "ui/textcmp.h"
 #include "ui/theme.h"
 #include "pda.h"
 
@@ -201,31 +204,33 @@ static void preview(const char *text, char *out, int cap)
 static const int PHONES[] = {ADDR_MOBILE, ADDR_WORK, ADDR_HOME, ADDR_OTHER};
 static const char *const PHONE_KINDS[] = {"Mobile", "Work", "Home", "Other"};
 
-typedef void (*contact_fn)(void *ctx, const char *name, int kind, const char *phone);
+/* Calls fn for every phone of every contact that is not private, in name order, until it
+ * returns false. */
+typedef bool (*contact_fn)(void *ctx, const char *name, int kind, const char *phone);
 
-/* Every phone of every contact that is not private, in name order. */
 static void each_phone(contact_fn fn, void *ctx)
 {
     size_t mark = os_app_heap_mark(); /* Address Book's index goes when done */
     if (addr_db_init() && addr_db_load() >= 0) {
-        for (int pos = 0; pos < addr_db_count(); pos++) {
+        bool more = true;
+        for (int pos = 0; more && pos < addr_db_count(); pos++) {
             int rec = addr_db_sorted(pos);
             if (addr_db_private(rec)) {
                 continue;
             }
             char name[NAME_MAX];
             name[0] = '\0';
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; more && k < 4; k++) {
                 const char *ph = addr_db_field(rec, PHONES[k]);
                 if (!ph || !ph[0]) {
                     continue;
                 }
+                char copy[SMS_NUM_MAX];
+                snprintf(copy, sizeof(copy), "%s", ph); /* addr_db_field's may move */
                 if (!name[0]) {
                     addr_db_name(rec, name, sizeof(name));
                 }
-                char copy[SMS_NUM_MAX];
-                snprintf(copy, sizeof(copy), "%s", ph); /* addr_db_field's may move */
-                fn(ctx, name, k, copy);
+                more = fn(ctx, name, k, copy);
             }
         }
         addr_db_close();
@@ -243,14 +248,153 @@ static const name_t *known(const char *num)
     return NULL;
 }
 
-static void name_found(void *ctx, const char *name, int kind, const char *phone)
+/* ---- Whose numbers are these? ---- */
+
+/* What a card's own text must hold to have one of the numbers looked for: the digits that
+ * sms_number_same() compares (the last 9, or all of a short one), or a sender's name.
+ * Other characters between digits don't count. */
+#define TAIL 9
+typedef struct {
+    int first;             /* s_names[first..] are looked for */
+    uint32_t tail[NAMES];  /* their digits as a number */
+    uint8_t len[NAMES];    /* how many (0: a name) */
+    int32_t place[NAMES];  /* the place in name order of the contact found, or -1 */
+    uint16_t lens;         /* bit k: some are k digits long */
+    uint32_t maybe[8];     /* bit (tail % 256): one ends like this */
+} wanted_t;
+
+static const uint32_t TEN[TAIL + 1] = {1,      10,      100,      1000,      10000,
+                                       100000, 1000000, 10000000, 100000000, 1000000000};
+
+static void want(wanted_t *w, int first)
 {
-    (void)kind;
-    int first = *(int *)ctx; /* the entries being looked for */
+    w->first = first;
     for (int i = first; i < s_names_n; i++) {
-        if (!s_names[i].name[0] && sms_number_same(s_names[i].num, phone)) {
-            snprintf(s_names[i].name, sizeof(s_names[i].name), "%s", name);
+        char num[SMS_NUM_MAX];
+        sms_number_clean(s_names[i].num, num, sizeof(num));
+        uint32_t v = 0;
+        int n = 0, len = (int)strlen(num);
+        for (int k = len > TAIL ? len - TAIL : 0; k < len; k++) {
+            if (num[k] >= '0' && num[k] <= '9') {
+                v = v * 10 + (uint32_t)(num[k] - '0');
+                n++;
+            }
         }
+        w->tail[i] = v;
+        w->len[i] = (uint8_t)n;
+        w->place[i] = -1;
+        w->lens |= (uint16_t)(1u << n);
+        w->maybe[v % 256 / 32] |= 1u << (v % 32);
+    }
+}
+
+static bool may_have(const wanted_t *w, const char *p, int n)
+{
+    if (!p) {
+        return true;
+    }
+    if (w->lens & 1) {
+        for (int i = w->first; i < s_names_n; i++) {
+            if (!w->len[i] && (strpbrk(s_names[i].num, ",;\\") ||
+                               ui_str_find_n(p, n, s_names[i].num, NULL, NULL))) {
+                return true;
+            }
+        }
+    }
+    uint32_t v = 0; /* the last 9 digits */
+    for (int i = 0; i < n; i++) {
+        unsigned d = (unsigned)(p[i] - '0');
+        if (d > 9) {
+            continue;
+        }
+        v = v % TEN[TAIL - 1] * 10 + d;
+        for (int k = 1; k <= TAIL; k++) {
+            if (!(w->lens & (1u << k))) {
+                continue;
+            }
+            uint32_t t = k == TAIL ? v : v % TEN[k];
+            if (!(w->maybe[t % 256 / 32] & (1u << (t % 32)))) {
+                continue;
+            }
+            for (int j = w->first; j < s_names_n; j++) {
+                if (w->len[j] == k && w->tail[j] == t) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/* Names for s_names[first..]: one pass through Address Book's file, reading only the cards
+ * that may have one of the numbers. Of several contacts, the first in name order. */
+static void look_up(int first)
+{
+    size_t mark = os_app_heap_mark(); /* (before the database, which takes all there is) */
+    wanted_t *w = os_app_alloc(sizeof(*w));
+    char *buf = os_app_alloc_raw(FIND_SCAN_BUF);
+    if (w && addr_db_init() && addr_db_load() >= 0) {
+        want(w, first);
+        find_scan_t look;
+        find_scan_start(&look, ADDR_FILE, buf, FIND_SCAN_BUF);
+        for (int rec = 0; rec < addr_db_count(); rec++) {
+            const addr_rec_t *a = addr_db_get(rec);
+            int n = 0;
+            if (addr_db_private(rec)) {
+                continue;
+            }
+            const char *text = find_scan_text(&look, a->raw_off, a->raw_len, &n);
+            if (!may_have(w, text, n)) {
+                continue;
+            }
+            for (int k = 0; k < 4; k++) {
+                char ph[SMS_NUM_MAX];
+                const char *f = addr_db_field(rec, PHONES[k]);
+                snprintf(ph, sizeof(ph), "%s", f ? f : ""); /* addr_db_field's may move */
+                for (int i = first; ph[0] && i < s_names_n; i++) {
+                    if (!sms_number_same(s_names[i].num, ph)) {
+                        continue;
+                    }
+                    int at = addr_db_pos(rec);
+                    if (w->place[i] < 0 || at < w->place[i]) {
+                        w->place[i] = at;
+                        addr_db_name(rec, s_names[i].name, sizeof(s_names[i].name));
+                    }
+                }
+            }
+        }
+        find_scan_close(&look);
+        addr_db_close();
+    }
+    os_app_heap_release(mark);
+}
+
+/* The names found are kept until Address Book changes (os/dbindex.h). */
+#define NAMES_IDX "textnames"
+#define NAMES_TAG DBX_TAG(1, sizeof(name_t))
+
+static void names_load(void)
+{
+    dbx_stamp_t st;
+    dbx_reader_t r;
+    s_names_n = 0;
+    if (!s_names || dbx_stamp(ADDR_FILE, &st) < 0 ||
+        dbx_open(&r, NAMES_IDX, NAMES_TAG, &st) < 0) {
+        return;
+    }
+    uint32_t len = r.n == 1 ? r.lens[0] : 0;
+    bool ok = len && len % sizeof(name_t) == 0 && len <= NAMES * sizeof(name_t) &&
+              !r.grown_from && dbx_read(&r, s_names, len) == 0;
+    ok = dbx_close(&r) && ok;
+    s_names_n = ok ? (int)(len / sizeof(name_t)) : 0;
+}
+
+static void names_save(void)
+{
+    dbx_stamp_t st;
+    if (dbx_stamp(ADDR_FILE, &st) == 0) {
+        dbx_part_t part = {s_names, (uint32_t)s_names_n * sizeof(name_t)};
+        dbx_save_later(NAMES_IDX, NAMES_TAG, &st, &part, 1);
     }
 }
 
@@ -282,7 +426,8 @@ static void find_names(const char *extra)
         to_look_up(extra, &first);
     }
     if (s_names_n > first) {
-        each_phone(name_found, &first);
+        look_up(first);
+        names_save();
     }
     for (int i = 0; i < s_conv_n; i++) {
         const name_t *n = known(s_conv[i].num);
@@ -290,15 +435,16 @@ static void find_names(const char *extra)
     }
 }
 
-static void pick_add(void *ctx, const char *name, int kind, const char *phone)
+static bool pick_add(void *ctx, const char *name, int kind, const char *phone)
 {
     int *n = ctx;
     if (*n >= PICK_MAX) {
-        return;
+        return false;
     }
     snprintf(s_pick + *n * PICK_W, PICK_W, "%.30s (%s) %.20s", name, PHONE_KINDS[kind], phone);
     sms_number_clean(phone, s_pick_num[*n], SMS_NUM_MAX);
     (*n)++;
+    return true;
 }
 
 static int conv_cmp_newest(const void *a, const void *b);
@@ -749,7 +895,7 @@ static void app_start(void)
     s_names = os_app_alloc(NAMES * sizeof(name_t));
     s_pick = os_app_alloc(PICK_MAX * PICK_W);
     s_pick_num = os_app_alloc(PICK_MAX * SMS_NUM_MAX);
-    s_names_n = 0;
+    names_load();
     s_conv_n = s_msg_n = s_skip = 0;
     cell_watch(true);
     cell_clear_unread();

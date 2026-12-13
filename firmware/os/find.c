@@ -35,15 +35,20 @@ bool find_match(const char *h, const char *n)
 
 /* ---- Which records are worth reading ---- */
 
-void find_scan_open(find_scan_t *f, const char *path, const char *text, char *buf, int cap)
+void find_scan_start(find_scan_t *f, const char *path, char *buf, int cap)
 {
     memset(f, 0, sizeof(*f));
-    f->text = text;
     f->buf = buf;
     f->cap = cap;
+    f->fd = buf ? hal_fs_open(path, HAL_FS_READ) : -1;
+}
+
+void find_scan_open(find_scan_t *f, const char *path, const char *text, char *buf, int cap)
+{
     /* These are written with a \ before them: not worth looking for here. */
     bool plain = text[0] && !strpbrk(text, ",;\\\r\n\t");
-    f->fd = buf && plain ? hal_fs_open(path, HAL_FS_READ) : -1;
+    find_scan_start(f, path, plain ? buf : NULL, cap);
+    f->text = text;
 }
 
 void find_scan_close(find_scan_t *f)
@@ -54,21 +59,20 @@ void find_scan_close(find_scan_t *f)
     f->fd = -1;
 }
 
-bool find_scan(find_scan_t *f, uint32_t off, uint32_t len)
+const char *find_scan_text(find_scan_t *f, uint32_t off, uint32_t len, int *got)
 {
     if (f->fd < 0 || len > (uint32_t)f->cap) {
-        return true;
+        return NULL;
     }
     if (off < f->base || off + len > f->base + (uint32_t)f->len) {
         f->base = off;
         f->len = hal_fs_seek(f->fd, off) == (int32_t)off ? hal_fs_read(f->fd, f->buf, f->cap) : 0;
         if (f->len < (int)len) {
             find_scan_close(f); /* it cannot be read: the caller finds out */
-            return true;
+            return NULL;
         }
     }
-    /* Its text as the fields have it: folded lines joined, no CR. An escaped character
-     * other than the usual ones could hide a match. */
+    /* Its text as the fields have it: folded lines joined, no CR. */
     char *p = f->buf + (off - f->base);
     int n = 0;
     for (uint32_t i = 0; i < len;) {
@@ -91,9 +95,21 @@ bool find_scan(find_scan_t *f, uint32_t off, uint32_t len)
         }
     }
     if (memchr(p, '\r', (size_t)n)) {
-        return true; /* (the fields leave these out) */
+        return NULL; /* (the fields leave these out) */
     }
     memset(p + n, '\n', len - (uint32_t)n); /* asked again, the same answer */
+    *got = n;
+    return p;
+}
+
+bool find_scan(find_scan_t *f, uint32_t off, uint32_t len)
+{
+    int n = 0;
+    const char *p = find_scan_text(f, off, len, &n);
+    if (!p) {
+        return true;
+    }
+    /* An escaped character other than the usual ones could hide a match. */
     for (const char *q = p, *e = p + n; (q = memchr(q, '\\', (size_t)(e - q))) != NULL; q += 2) {
         if (q + 2 > e || !memchr("nN,;\\", q[1], 5)) {
             return true;
