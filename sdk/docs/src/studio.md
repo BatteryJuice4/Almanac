@@ -25,7 +25,8 @@ Its README has pictures of each part.
 A Studio project is an ordinary app package, a folder named `<id>.pda`
 ([Packaging and installing](packaging.md)); Studio adds nothing of its own to it.
 
-- **File ▸ New Project** makes one from a small template; **File ▸ Open Example** copies
+- **File ▸ New Project** makes one in Lua, C or Rust, starting from an empty app, a list that
+  is kept, a form or a small game; **File ▸ Open Example** copies
   one of the SDK's examples (Tally, Tiles, Units, Controls...) into your projects folder.
 - **Project ▸ App Details** edits `manifest.json`: name, version, categories, whether the
   app lays itself out for any screen. It warns about anything the device would cut off or

@@ -825,8 +825,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `os/sounds.c` (tick, message, alarm; Off/Vibrate/Sound/Both; quiet hours, when only alarms
    sound), Settings ▸ Options ▸ Sounds (`apps/sounds`), `pda_sound` (Lua `pda.sound`) and the
    features `sound` and `vibrate`; `tests/unit/test_sounds.c`, `tests/ui/sounds.txt`. Untested on
-   hardware. Next: Studio's starters and version notice, Desktop's Hide Private Records, parts for
-   color screens, downloads, Desktop's week view and the rest of the card.
+   hardware. The Rust SDK (`pda::sound`) has it too. **Done 2026-12-12 as well:** Studio's
+   starters (a kept list, a form, a small game, in Lua, C and Rust) and its weekly look for a new
+   version, Desktop's View ▸ Hide Private Records. Next: parts for color screens, downloads,
+   Desktop's week view and the rest of the card.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
