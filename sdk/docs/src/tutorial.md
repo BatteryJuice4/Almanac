@@ -8,6 +8,9 @@ menu to reset the count. It remembers the count when you leave it.
 <figure><img class="shot" src="img/tally-laps.png" alt="Tally counting laps"><figcaption>The finished app</figcaption></figure>
 </div>
 
+Never made an app before? Almanac Studio's **Your First App** (on its start page) makes a
+simpler Tally with you, step by step, and looks whether each step works.
+
 The finished app is `sdk/examples/tally.pda`. You can read it all at once, or build your
 own copy as you go.
 
