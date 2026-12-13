@@ -800,17 +800,19 @@ static void run_app(const os_app_t *app)
             s_current = NULL;
             return;
         }
-        alarm_check();
-        mail_tick();
-        fprint_tick();
-        cell_tick();
-        wxwatch_tick();
-        appnet_tick();
-        powerlog_tick();
-        if (e.type == EVT_NIL && hal_time_ms() >= s_last_input + INDEX_IDLE_MS) {
-            dbx_tick();
+        if (e.type != EVT_APP_STOP) { /* a dialog opened now would miss the stop and stay */
+            alarm_check();
+            mail_tick();
+            fprint_tick();
+            cell_tick();
+            wxwatch_tick();
+            appnet_tick();
+            powerlog_tick();
+            if (e.type == EVT_NIL && hal_time_ms() >= s_last_input + INDEX_IDLE_MS) {
+                dbx_tick();
+            }
+            lowbatt_check(); /* after a start, too: no event then */
         }
-        lowbatt_check(); /* after a start, too: no event then */
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }

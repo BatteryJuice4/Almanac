@@ -132,7 +132,7 @@ All of these need `device`.
 |---|---|
 | `studio.device.running()` | whether it runs |
 | `studio.device.tap(x, y)`, `studio.device.key(name)` | as the user would. Keys: `power`, `app1` to `app4`, `up`, `down`, `left`, `right`, `home`, `menu`, `calc`, `find` |
-| `studio.device.command(text)` | a simulator command such as `"power battery 3500"`, if it only touches the device |
+| `studio.device.command(text)` | a simulator command such as `"power battery 3700"`, if it only touches the device |
 | `studio.device.screen(path)` | saves the screen as a PNG file in the project (also needs `project.write`) |
 
 ### Events

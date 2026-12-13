@@ -249,6 +249,7 @@ int main(int argc, char **argv)
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
     CHECK(log_has("os: starting app 'calc'"));
     CHECK(frame_of_height(400));
+    simlib_command("power battery 3300"); /* empty: the next device starts with it */
     simlib_quit();
     CHECK_EQ(pthread_join(t, NULL), 0);
     CHECK_EQ(s_rc, 0);
@@ -262,6 +263,7 @@ int main(int argc, char **argv)
 
     /* An unknown first app falls back to the launcher. */
     clear_log();
+    simlib_command("power battery 3900");
     s_opt = (simlib_options_t){.data_dir = dir, .app = "nosuchapp"};
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
     CHECK(log_has("starting app 'launcher'"));

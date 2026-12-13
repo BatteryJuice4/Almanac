@@ -137,7 +137,7 @@ screen whose app area is 336 × 336, with its own pictures.
 | `rmfile PATH` | Deletes one. |
 | `settime 2026-12-25T09:00` | Sets the clock. |
 | `mode mono` / `mode color` | Switches the theme while running. |
-| `power battery 3500` | The battery's voltage, for an app that shows it. |
+| `power battery 3700` | The battery's voltage, for an app that shows it (2 % and less, about 3500, turns the device off after a minute). |
 | `log TEXT` | Prints a line, to find your place in the output. |
 | `screenshot FILE` | Saves the screen without comparing it. |
 

@@ -46,7 +46,7 @@ The mouse is the stylus; with the device focused, the arrow keys, `H` (Home), `T
 The console under the editor shows what your app prints. When the app stops with an
 error, the editor opens the file at the line and marks it; clicking an error in the
 console does the same. The command line under the console takes the simulator's script
-commands, such as `settime 2026-12-25T09:00` or `power battery 3500` (`sim/README.md`),
+commands, such as `settime 2026-12-25T09:00` or `power battery 3700` (`sim/README.md`),
 and the **Device** menu has the common ones.
 
 ## Forms
