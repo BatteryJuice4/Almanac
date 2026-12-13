@@ -26,13 +26,6 @@ gets the card.
 **Needs your yes for:** a second file that Desktop and the sync must know too, so a file format.
 **My advice:** wait for a real card's speed on the board. With a few hundred contacts nobody will notice.
 
-### 7. Repeating to-dos
-
-"Water the plants every 3 days": ticking it off makes the next one. Date Book's repeat rules are
-there already.
-**Needs your yes for:** a new `"repeat"` key in `todo.json`, which Desktop, the phone page and DAV
-Sync must keep. **My advice:** yes.
-
 ### 8. Birthdays in Date Book
 
 A birthday field in Address (the vCard's standard `BDAY`), shown as an all-day line in Date Book

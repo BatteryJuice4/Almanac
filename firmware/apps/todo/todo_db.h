@@ -10,6 +10,11 @@
  * item's stable ID (os/recid.h): items without one (older files) get one, written on the
  * next save; a received item whose ID is already in the list gets a new one. "changed"
  * is when it was last changed (UTC), set on save for items whose contents changed.
+ * "repeat" is an iCalendar rule (RRULE): "FREQ=WEEKLY;INTERVAL=2", "FREQ=DAILY;INTERVAL=3".
+ * Ticking such an item off leaves a done copy of it (a new item, without the rule) and
+ * moves the item itself, with its ID, to its next date (todo_db_tick). A rule this device
+ * cannot read is kept as it is. A done item that still has a rule, ticked by a program
+ * that does not know this, is treated the same when the list is opened (todo_db_roll).
  * Other keys are ignored and are not written back. The list is kept sorted by priority,
  * then due date (undated last), and otherwise keeps file order.
  *
@@ -28,6 +33,7 @@
 #define TODO_MAX      1000
 #define TODO_TEXT_MAX 96
 #define TODO_NO_DUE   INT32_MIN
+#define TODO_REP_MAX  72 /* a longer rule is not kept */
 
 typedef struct {
     char id[RECID_MAX]; /* stable ID; "" until todo_db_add() or loading gives one */
@@ -38,6 +44,7 @@ typedef struct {
     uint8_t priority; /* 1..5 */
     int32_t due;      /* dt_days_from_civil(), or TODO_NO_DUE */
     bool priv;        /* "private": true (os/priv.h) */
+    char repeat[TODO_REP_MAX]; /* the rule, "" = none */
 } todo_t;
 
 /* Takes the list's memory from the app heap; call once in the app's start(). */
@@ -55,6 +62,25 @@ void todo_db_remove(int i);
 int todo_db_resort(int i);
 /* Removes completed items; returns how many. */
 int todo_db_purge_done(void);
+
+/* Ticks item i off on day `today`. Without a rule, or past its last date, it is just done.
+ * With one: see "repeat" above. Returns the index of the item that repeats, or of the one
+ * done. Fixed dates ("every week") go on from its date, to the first one not before today;
+ * "every 3 days" counts from the day it was done. */
+int todo_db_tick(int i, int32_t today);
+/* Takes the last todo_db_tick() back if item i is the copy it left: the item has its old
+ * date again and the copy is gone. Its index, or -1 (then just clear `done`). */
+int todo_db_untick(int i);
+/* Ticks every done item that still has a rule. Returns how many (save then). */
+int todo_db_roll(int32_t today);
+
+/* The rules the device can make: every n days, weeks, months or years. */
+enum { TODO_REP_NONE, TODO_REP_DAY, TODO_REP_WEEK, TODO_REP_MONTH, TODO_REP_YEAR };
+void todo_rep_make(int unit, int n, int32_t due, char *out, int cap);
+/* False: another rule ("the first Monday"), which only another program can edit. */
+bool todo_rep_read(const char *rule, int *unit, int *n);
+/* "Every 3 days", "Every month", "Custom: monthly", "Never". */
+void todo_rep_text(const char *rule, char *out, int cap);
 
 /* Beaming: one item as a JSON object (as in the file). Returns the length, or -1. */
 int todo_db_format(const todo_t *t, char *out, int cap);

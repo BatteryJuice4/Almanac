@@ -28,11 +28,13 @@
 #include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/appnet.h"
+#include "os/dt.h"
 #include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/pkg.h"
 #include "os/priv.h"
 #include "os/recid.h"
+#include "os/tz.h"
 #include "pda.h"
 #include "ui/form.h"
 
@@ -494,6 +496,7 @@ static int put_todo(const char *text, int len, char *id_out, int cap)
     if (todo_db_add(&t) < 0) {
         return PDA_E_LIMIT;
     }
+    todo_db_roll(dt_day_of(tz_now())); /* a repeating one put back done moves on */
     copy_id(id_out, cap, t.id);
     return save(PDA_REC_TODO);
 }

@@ -3360,3 +3360,19 @@ parts of one back. Choices made while building it:
 - **Putting back saves what is there now first**, so it can be undone. Memos made since then stay.
 - It wakes the device without its screen and without Wi-Fi, a second or two a night (to be measured).
   If it could not wake (low battery), it is made the next time the device turns off.
+
+## 2026-12-13: Repeating to-dos
+
+A to-do in `todo.json` may have `"repeat"`, an iCalendar rule such as `"FREQ=WEEKLY;INTERVAL=2"`
+(`apps/todo/todo_db.h`). Choices made while building it:
+
+- **A calendar rule, not our own words**, so CalDAV servers understand it and a rule the device can't
+  edit ("the first Monday") still works and is kept.
+- **Ticking one off leaves a ticked copy** (a new item) and moves the item itself to its next date.
+  The item keeps its ID: two copies of the list that both tick it off agree after a sync instead of
+  each starting a series of its own. Clearing the copy's check box straight away takes it back.
+- **"Every 3 days" counts from the day it was done** (the plants don't care when they were due);
+  weeks, months, years and "every day" keep their own day, and go on from today if it was late.
+- **The 31st** means the last day of a shorter month. The plain rule would skip that month.
+- **An item another program ticked** still has its rule: the To Do List moves it on when it opens.
+- Older firmware and older Desktop versions ignore the key and drop it when they save the list.

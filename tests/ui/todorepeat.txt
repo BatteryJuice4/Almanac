@@ -1,0 +1,40 @@
+# themes: both
+# Repeating to-dos: Repeat in the item form, every 3 days through Other..., ticking one off
+# (a ticked copy stays, the item moves on), taking that back, a late weekly one keeping its
+# day, the 31st, and an item another program ticked.
+settime 2026-12-13T09:00
+key app3
+tap 24 229                  # New
+type Water the plants
+tap 150 158                 # Repeat
+wait 50
+check todorepeat_popup_$THEME
+tap 120 230                 # Other...
+wait 50
+check todorepeat_other_$THEME
+tap 22 229                  # OK: every 3 days, due today
+wait 50
+check todorepeat_item_$THEME
+tap 22 229                  # OK
+filehas /sd/PDA/todo.json "repeat":\s"FREQ=DAILY;INTERVAL=3"
+tap 8 28                    # ticked off
+wait 50
+check todorepeat_done_$THEME
+filehas /sd/PDA/todo.json "due":\s"2026-12-16",\s"repeat"
+tap 8 28                    # a mistake: taken back
+wait 50
+check todorepeat_back_$THEME
+filehas /sd/PDA/todo.json "due":\s"2026-12-13",\s"repeat"
+app launcher
+putfile /sd/PDA/todo.json [{"id":"a","text":"Take the bins out","done":false,"priority":1,"due":"2026-12-03","repeat":"FREQ=WEEKLY"},\n{"id":"b","text":"Pay the rent","done":true,"priority":2,"due":"2027-01-31","repeat":"FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1"},\n{"id":"c","text":"Book club","done":false,"priority":3,"due":"2027-01-04","repeat":"FREQ=MONTHLY;BYDAY=1MO"}]\n
+key app3                    # the rent was ticked elsewhere: February's is next
+wait 50
+check todorepeat_list_$THEME
+tap 8 28                    # ten days late: this Thursday
+wait 50
+check todorepeat_late_$THEME
+tap 100 92                  # Book club: another program's rule
+wait 50
+check todorepeat_custom_$THEME
+tap 22 229                  # OK keeps it
+filehas /sd/PDA/todo.json "repeat":\s"FREQ=MONTHLY;BYDAY=1MO"

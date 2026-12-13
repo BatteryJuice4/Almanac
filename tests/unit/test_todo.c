@@ -19,6 +19,102 @@ static todo_t item(const char *text, int prio, int32_t due)
     return t;
 }
 
+static int32_t day(int y, int m, int d)
+{
+    return dt_days_from_civil(y, m, d);
+}
+
+/* Ticks an item with this rule and date off on `today`; its next date (TODO_NO_DUE: done). */
+static int32_t next(const char *rule, int32_t due, int32_t today)
+{
+    while (todo_db_count()) {
+        todo_db_remove(0);
+    }
+    todo_t t = item("again", 1, due);
+    snprintf(t.repeat, sizeof(t.repeat), "%s", rule);
+    int i = todo_db_tick(todo_db_add(&t), today);
+    return todo_db_get(i)->done ? TODO_NO_DUE : todo_db_get(i)->due;
+}
+
+static void rules(int unit, int n, int32_t due, const char *rule, const char *text)
+{
+    char got[TODO_REP_MAX];
+    int u, k;
+    todo_rep_make(unit, n, due, got, sizeof(got));
+    CHECK(!strcmp(got, rule));
+    CHECK(todo_rep_read(got, &u, &k));
+    CHECK_EQ(u, unit);
+    CHECK_EQ(k, n);
+    todo_rep_text(got, got, sizeof(got));
+    CHECK(!strcmp(got, text));
+}
+
+static void repeating(void)
+{
+    rules(TODO_REP_NONE, 1, 0, "", "Never");
+    rules(TODO_REP_DAY, 3, day(2026, 12, 13), "FREQ=DAILY;INTERVAL=3", "Every 3 days");
+    rules(TODO_REP_WEEK, 1, day(2026, 12, 31), "FREQ=WEEKLY", "Every week");
+    rules(TODO_REP_MONTH, 1, day(2026, 12, 28), "FREQ=MONTHLY", "Every month");
+    rules(TODO_REP_MONTH, 2, day(2026, 12, 31),
+          "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=28,29,30,31;BYSETPOS=-1", "Every 2 months");
+    rules(TODO_REP_YEAR, 1, day(2028, 2, 29),
+          "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1", "Every year");
+    int u, n;
+    CHECK(!todo_rep_read("FREQ=MONTHLY;BYDAY=1MO", &u, &n));
+    CHECK(!todo_rep_read("nonsense", &u, &n));
+
+    /* On time, early, late. */
+    int32_t sun = day(2026, 12, 13);
+    CHECK_EQ(next("FREQ=DAILY", sun, sun), sun + 1);
+    CHECK_EQ(next("FREQ=DAILY", sun - 1, sun), sun); /* yesterday's: today's is still to do */
+    CHECK_EQ(next("FREQ=DAILY;INTERVAL=3", sun - 2, sun), sun + 3); /* from the day it was done */
+    CHECK_EQ(next("FREQ=WEEKLY", sun, sun - 2), sun + 7);
+    CHECK_EQ(next("FREQ=WEEKLY", sun - 10, sun), sun + 4); /* keeps its Thursday */
+    CHECK_EQ(next("FREQ=WEEKLY;INTERVAL=2", sun, sun), sun + 14);
+    /* The 31st: the last day of shorter months, and the 31st again after them. */
+    const char *last = "FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1";
+    CHECK_EQ(next(last, day(2027, 1, 31), day(2027, 1, 31)), day(2027, 2, 28));
+    CHECK_EQ(next(last, day(2027, 2, 28), day(2027, 2, 28)), day(2027, 3, 31));
+    CHECK_EQ(next("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1", day(2028, 2, 29), day(2028, 2, 29)),
+             day(2029, 2, 28));
+    CHECK_EQ(next("FREQ=MONTHLY;BYDAY=1MO", day(2026, 12, 7), sun), day(2027, 1, 4));
+    /* Rules with an end, and one nobody can read: then it is simply done. */
+    CHECK_EQ(next("FREQ=DAILY;UNTIL=20261214", sun, sun), sun + 1);
+    CHECK_EQ(next("FREQ=DAILY;UNTIL=20261213T235959Z", sun, sun), TODO_NO_DUE);
+    CHECK_EQ(next("FREQ=WEEKLY;COUNT=1", sun, sun), TODO_NO_DUE);
+    CHECK_EQ(next("SOMETIMES", sun, sun), TODO_NO_DUE);
+    CHECK_EQ(next("FREQ=WEEKLY;COUNT=5;INTERVAL=1", sun, sun), sun + 7);
+    CHECK(!strcmp(todo_db_get(0)->repeat, "") && !strcmp(todo_db_get(1)->repeat, "FREQ=WEEKLY;COUNT=4;INTERVAL=1"));
+
+    /* What is left: a done copy with its own ID and no rule; the item keeps its ID. */
+    CHECK_EQ(next("FREQ=WEEKLY", sun, sun), sun + 7);
+    CHECK_EQ(todo_db_count(), 2);
+    char id[RECID_MAX];
+    strcpy(id, todo_db_get(1)->id);
+    CHECK(todo_db_get(0)->done && todo_db_get(0)->due == sun && !todo_db_get(0)->repeat[0]);
+    CHECK(strcmp(id, todo_db_get(0)->id) != 0);
+    /* Taken back: as before. Only once, and only the last one. */
+    CHECK_EQ(todo_db_untick(1), -1);
+    CHECK_EQ(todo_db_untick(0), 0);
+    CHECK_EQ(todo_db_count(), 1);
+    CHECK(!todo_db_get(0)->done && todo_db_get(0)->due == sun && !strcmp(todo_db_get(0)->id, id));
+    CHECK(!strcmp(todo_db_get(0)->repeat, "FREQ=WEEKLY"));
+    CHECK_EQ(todo_db_untick(0), -1);
+
+    /* Saved and loaded; ticked by a program that does not know repeats. */
+    CHECK_EQ(todo_db_save(), 0);
+    CHECK_EQ(todo_db_load(), 1);
+    CHECK(!strcmp(todo_db_get(0)->repeat, "FREQ=WEEKLY"));
+    todo_db_get(0)->done = true;
+    todo_t b = item("plain", 1, sun);
+    b.done = true;
+    todo_db_add(&b);
+    CHECK_EQ(todo_db_roll(sun), 1);
+    CHECK_EQ(todo_db_count(), 3);
+    CHECK_EQ(todo_db_roll(sun), 0);
+    CHECK(!todo_db_get(2)->done && todo_db_get(2)->due == sun + 7);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -153,5 +249,6 @@ int main(int argc, char **argv)
     CHECK(!todo_db_parse("{\"text\": \"a\"} junk", 16, &back));
     CHECK(!todo_db_parse("{\"text\": \"\"}", 12, &back)); /* no text */
 
+    repeating();
     TEST_MAIN_END();
 }

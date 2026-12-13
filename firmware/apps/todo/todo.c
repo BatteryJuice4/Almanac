@@ -4,7 +4,9 @@
  *
  * Tap a check box to complete an item; tap anywhere else on a row to edit it. New opens
  * a blank item. Every change is saved at once (the file is small). Items past their due
- * date show "!" after the date. Due dates come from presets or the date picker.
+ * date show "!" after the date. Due dates come from presets or the date picker. Ticking a
+ * repeating item off leaves the ticked copy and moves the item to its next date; clearing
+ * that check box at once takes it back.
  */
 #include "apps/todo/todo.h"
 
@@ -105,6 +107,8 @@ enum {
     ID_CANCEL,
     ID_DEL,
     ID_PRIV,
+    ID_REP_LABEL,
+    ID_REP,
 };
 
 static char s_desc[TODO_TEXT_MAX];
@@ -114,6 +118,11 @@ static const char *const s_due_items[] = {"No Date", "Today", "Tomorrow", "One W
                                           "Choose Date..."};
 static ui_list_t s_due_list = {s_due_items, 5, 0, 0, NULL};
 static char s_due_text[20];
+
+static const char *const s_rep_items[] = {"Never",       "Every day",  "Every week",
+                                          "Every month", "Every year", "Other..."};
+static ui_list_t s_rep_list = {s_rep_items, 6, 0, 0, NULL};
+static char s_rep_text[40];
 
 static ui_widget_t s_item_w[] = {
     {ID_DESC_LABEL, UI_LABEL, 0, {4, 22, 100, 16}, "Description:", &ui_font_bold, 0, NULL},
@@ -130,6 +139,8 @@ static ui_widget_t s_item_w[] = {
     {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_REP_LABEL, UI_LABEL, UI_F_RIGHT, {4, 150, 70, 16}, "Repeat:", &ui_font_bold, 0, NULL},
+    {ID_REP, UI_POPUP, 0, {80, 150, 150, 16}, s_rep_text, NULL, 0, &s_rep_list, UI_A_WIDE},
 };
 
 static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'},
@@ -149,6 +160,8 @@ static ui_form_t s_item_form = {
 static ui_form_t *s_form;
 static int s_cur = -1;     /* item being edited; -1 = new */
 static int32_t s_edit_due; /* due date in the item form */
+static int s_rep_unit, s_rep_n;         /* its repeat: TODO_REP_*, every n */
+static char s_rep_custom[TODO_REP_MAX]; /* or a rule only another program can edit */
 
 static int32_t today(void)
 {
@@ -321,6 +334,73 @@ static void set_due_text(void)
     s_item_w[9].text = s_due_text;
 }
 
+/* The rule as the form has it, for its due date. */
+static void edit_repeat(char *out, int cap)
+{
+    if (s_rep_custom[0]) {
+        snprintf(out, (size_t)cap, "%s", s_rep_custom);
+    } else {
+        todo_rep_make(s_rep_unit, s_rep_n, s_edit_due, out, cap);
+    }
+}
+
+static void set_rep_text(void)
+{
+    char rule[TODO_REP_MAX];
+    edit_repeat(rule, sizeof(rule));
+    todo_rep_text(rule, s_rep_text, sizeof(s_rep_text));
+    s_item_w[15].text = s_rep_text; /* choosing from the popup puts the choice there */
+    s_rep_list.sel = (int16_t)(s_rep_custom[0] ? -1 : s_rep_unit && s_rep_n > 1 ? 5 : s_rep_unit);
+}
+
+/* "Every [3] days" ... False: cancelled. */
+static bool ask_repeat(void)
+{
+    enum { R_EVERY = 1, R_N, R_DAY, R_WEEK, R_MONTH, R_YEAR, R_NOTE, R_OK, R_CANCEL };
+    ui_range_t n = {.min = 1, .max = 99, .value = (int16_t)(s_rep_unit ? s_rep_n : 3), .step = 1};
+    int unit = s_rep_unit ? s_rep_unit : TODO_REP_DAY;
+    ui_widget_t w[] = {
+        {R_EVERY, UI_LABEL, 0, {14, 41, 40, 16}, "Every", &ui_font_bold, 0, NULL},
+        {R_N, UI_STEPPER, 0, {60, 40, 60, 18}, NULL, NULL, 0, &n},
+        {R_DAY, UI_PUSH, 0, {14, 70, 50, 18}, "Days", NULL, 1, NULL},
+        {R_WEEK, UI_PUSH, 0, {63, 70, 54, 18}, "Weeks", NULL, 1, NULL},
+        {R_MONTH, UI_PUSH, 0, {116, 70, 56, 18}, "Months", NULL, 1, NULL},
+        {R_YEAR, UI_PUSH, 0, {171, 70, 50, 18}, "Years", NULL, 1, NULL},
+        {R_NOTE, UI_LABEL, 0, {14, 100, 212, 50},
+         "Days count from the day you tick it off. Weeks, months and years keep their own day, "
+         "even if you are late.",
+         &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+        {R_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+        {R_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    };
+    w[1 + unit].flags = UI_F_ON;
+    ui_form_t f = {.title = "Repeat", .widgets = w, .count = (int)(sizeof(w) / sizeof(w[0])), .track = -1};
+    ui_form_draw(&f);
+    bool ok = false;
+    evt_t e;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&f);
+        } else if (ui_form_handle(&f, &e)) {
+            continue;
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id == R_OK) {
+            for (int u = TODO_REP_DAY; u <= TODO_REP_YEAR; u++) {
+                unit = w[1 + u].flags & UI_F_ON ? u : unit;
+            }
+            s_rep_unit = unit;
+            s_rep_n = n.value;
+            s_rep_custom[0] = '\0';
+            ok = true;
+            break;
+        } else if ((e.type == EVT_CTL_SELECT && e.ctl.id == R_CANCEL) ||
+                   (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+            break;
+        }
+    }
+    ui_form_closed(&f);
+    return ok;
+}
+
 static void show_item(int index)
 {
     const todo_t *t = index >= 0 ? todo_db_get(index) : NULL;
@@ -336,6 +416,11 @@ static void show_item(int index)
     }
     s_edit_due = t ? t->due : TODO_NO_DUE;
     set_due_text();
+    s_rep_custom[0] = '\0';
+    if (!todo_rep_read(t ? t->repeat : "", &s_rep_unit, &s_rep_n)) {
+        snprintf(s_rep_custom, sizeof(s_rep_custom), "%s", t->repeat);
+    }
+    set_rep_text();
     s_item_w[12].flags = t ? 0 : UI_F_HIDDEN; /* nothing to delete yet */
     s_item_w[13].flags = t && t->priv ? UI_F_ON : 0;
     s_item_form.focus = ID_DESC;
@@ -378,6 +463,7 @@ static void item_ok(void)
     }
     t.priority = (uint8_t)edit_priority();
     t.due = s_edit_due;
+    edit_repeat(t.repeat, sizeof(t.repeat));
     t.priv = (s_item_w[13].flags & UI_F_ON) != 0;
     if (s_cur >= 0) {
         *todo_db_get(s_cur) = t;
@@ -452,6 +538,7 @@ static void beam_item(void)
     }
     t.priority = (uint8_t)edit_priority();
     t.due = s_edit_due;
+    edit_repeat(t.repeat, sizeof(t.repeat));
     beam_send_fill(BEAM_TODO, t.text, fill_item, &t);
 }
 
@@ -567,6 +654,10 @@ static bool todo_qr_store(const char *body, int len)
             int p = atoi(v); /* iCalendar 1 (high) .. 9 (low), 0 = none */
             t.priority = p <= 0 ? 3 : (uint8_t)((p + 1) / 2 > 5 ? 5 : (p + 1) / 2);
         }
+        char rule[TODO_REP_MAX + 1];
+        if (ics_prop(body, len, "RRULE", rule, sizeof(rule)) && strlen(rule) < TODO_REP_MAX) {
+            memcpy(t.repeat, rule, strlen(rule) + 1);
+        }
         t.done = ics_prop(body, len, "STATUS", v, sizeof(v)) && !strcasecmp(v, "COMPLETED");
         first = todo_db_add(&t);
         ok = first >= 0;
@@ -645,6 +736,10 @@ static void todo_start(void)
         return;
     }
     todo_db_load();
+    if (todo_db_roll(today()) > 0) { /* ticked by a program that knows no repeats */
+        save();
+        s_open = -1;
+    }
     s_table.top = 0;
     int pick = s_find_open;
     s_find_open = -1;
@@ -708,9 +803,19 @@ static void todo_handle(const evt_t *e)
                     ui_form_draw(&s_list_form);
                 }
             } else if (t && e->ctl.col == COL_CHECK && todo_db_writable()) {
-                t->done = !t->done;
+                bool moves = !t->done && t->repeat[0];
+                int at = t->done ? todo_db_untick(item) : -1;
+                if (moves) {
+                    at = todo_db_tick(item, today());
+                } else if (at < 0) {
+                    t->done = !t->done;
+                }
                 save();
-                ui_form_draw_widget(&s_list_form, ID_TABLE);
+                if (at >= 0) {
+                    show_list(at); /* the rows have moved */
+                } else {
+                    ui_form_draw_widget(&s_list_form, ID_TABLE);
+                }
             } else if (t && todo_db_writable()) {
                 show_item(item);
             }
@@ -748,9 +853,29 @@ static void todo_handle(const evt_t *e)
                 s_edit_due = dt_days_from_civil(y, m, d);
             } else {
                 s_edit_due = e->ctl.value == 0 ? TODO_NO_DUE : today() + offset[e->ctl.value];
+                if (e->ctl.value == 0) {
+                    s_rep_unit = TODO_REP_NONE; /* nothing to count from */
+                    s_rep_custom[0] = '\0';
+                }
             }
             set_due_text();
+            set_rep_text();
             ui_form_draw_widget(&s_item_form, ID_DUE);
+            ui_form_draw_widget(&s_item_form, ID_REP);
+        } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_REP) {
+            if (e->ctl.value == 5) {
+                ask_repeat();
+            } else {
+                s_rep_unit = e->ctl.value;
+                s_rep_n = 1;
+                s_rep_custom[0] = '\0';
+            }
+            if (s_rep_unit && s_edit_due == TODO_NO_DUE) {
+                s_edit_due = today();
+                set_due_text();
+            }
+            set_rep_text();
+            ui_form_draw(&s_item_form);
         }
     }
 }
