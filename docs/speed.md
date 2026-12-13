@@ -21,7 +21,7 @@ or storage are more device profiles, not more code.
 - **Without slowing down:** a host that gives `simlib_host_t.work` is told after every
   stretch of work (from waking to waiting again) what it would take on the device
   (processor, display, storage), what caused it, and the app's memory. Almanac Studio's
-  **Memory and Speed** tab draws these.
+  **Performance** tab draws these.
 
 ## How it works (`sim/speed.c`)
 

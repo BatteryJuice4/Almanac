@@ -199,9 +199,17 @@ Under the pictures it lists what won't look right:
 The last two matter only to apps that use the whole of a bigger screen (`"screen": "any"`
 in the manifest); other apps keep to 240 × 240 everywhere.
 
+## Looking back
+
+"It was right a moment ago." While a Lua app runs in Studio, the latest 500 things it did are
+kept, each with the screen and the app's variables as they were then. The bar under the device
+has a mark for each one: taller where a variable changed, red where the app stopped with an
+error. Click a mark, and the **History** tab shows what was called, what it changed
+(`count: 2 → 3`), and everything else as it was. The app itself goes on; you only look.
+
 ## Memory and speed
 
-The **Memory and Speed** tab shows what your app would cost on the device while you use it
+The **Performance** tab shows what your app would cost on the device while you use it
 on the simulated one. You don't need to slow the simulator down for this.
 
 - **The graph** is your app's memory since it started: Lua memory for a Lua app, the app
