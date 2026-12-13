@@ -6,7 +6,7 @@ RP2350. See `CLAUDE.md` for goals, hardware, rules, and the roadmap.
 ## Quick start
 
 ```bash
-git clone <repo> && cd Pico-PDA
+git clone https://github.com/BatteryJuice4/Almanac.git && cd Almanac
 tools/bootstrap.sh                       # pinned pico-sdk 2.3.1 + FreeRTOS (firmware only)
 
 # Simulator (needs SDL2, libpng)

@@ -9,6 +9,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include "host_win.h"
+#endif
 
 #include "apps/apps.h"
 #include "fs_posix.h"

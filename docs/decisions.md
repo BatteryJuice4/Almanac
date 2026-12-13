@@ -3251,3 +3251,11 @@ Please do them". Taken as the advice given with each:
 - A copy of the picture is kept in the big memory to find what changed (38 or 77 KB).
 - Only the first finger is the pen; a second one counts once all have lifted.
 - Not done: modules whose display, touch and card share one SPI bus, and XPT2046 touch.
+
+## 2026-12-12: The OS repository is public
+
+The user's word, once Almanac Desktop's downloads were ready: Desktop and Studio have this
+code in them, and under the GPL whoever gets them must be able to get all the source. The whole
+history was looked through first (no passwords, tokens, keys or private details). So anything
+committed here is public at once: nothing personal, no data sheets, no keys, not even for a
+moment. Building Desktop and Studio on GitHub needs no token any more.

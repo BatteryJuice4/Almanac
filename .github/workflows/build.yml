@@ -51,7 +51,7 @@ jobs:
       - run: >
           git submodule update --init --depth 1
           third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcc-mingw-w64-x86-64
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcc-mingw-w64-x86-64 libpng-dev pkg-config
       - run: tools/checkwin.sh
 
   firmware:

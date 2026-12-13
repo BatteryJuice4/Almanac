@@ -8,7 +8,6 @@
  * everything, so runs are fully deterministic.
  */
 #include <pthread.h>
-#include <dlfcn.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +15,11 @@
 #include <unistd.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include "host_win.h"
+#else
+#include <dlfcn.h>
+#endif
 
 #include "os/evt.h"
 #include "os/hidkey.h"
@@ -1958,6 +1962,7 @@ bool sim_post_pen(int type, int x, int y)
  * than in a file of its own: pda_shared calls it, and this file is always linked.) */
 
 static void *s_native_lib;
+static char s_native_copy[700]; /* the loaded copy, if it can't be deleted while in use (Windows) */
 
 const pda_app_t *hal_native_open(const char *dir, const char *native,
                                  const struct pda_api_table *table, char *err, int cap)
@@ -1975,6 +1980,15 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
         snprintf(err, (size_t)cap, "%s is missing: build the app for the simulator", so);
         return NULL;
     }
+#ifdef _WIN32
+    char tmp[MAX_PATH + 1], copy[MAX_PATH + 48]; /* (the folder is the user's own) */
+    DWORD got = GetTempPathA(sizeof(tmp), tmp);
+    static unsigned s_copies;
+    snprintf(copy, sizeof(copy), "%spda-native-%lu-%u.so", got && got < sizeof(tmp) ? tmp : ".\\",
+             (unsigned long)GetCurrentProcessId(), s_copies++);
+    int fd = 0; /* (used below as "there is a file") */
+    FILE *o = fopen(copy, "wb");
+#else
     /* mkstemps: a new, unguessable name created only by us (O_EXCL, mode 0600), so nobody
      * else sharing /tmp can plant or swap the library that gets loaded. */
     const char *tmp = getenv("TMPDIR");
@@ -1985,6 +1999,7 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
     if (fd >= 0 && !o) {
         close(fd);
     }
+#endif
     bool ok = o != NULL;
     char buf[64 * 1024];
     size_t n;
@@ -2004,7 +2019,9 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
         return NULL;
     }
     s_native_lib = dlopen(copy, RTLD_NOW | RTLD_LOCAL);
-    remove(copy); /* the mapping stays; nothing is left behind */
+    if (remove(copy) != 0) { /* elsewhere the mapping stays; nothing is left behind */
+        snprintf(s_native_copy, sizeof(s_native_copy), "%s", copy);
+    }
     if (!s_native_lib) {
         snprintf(err, (size_t)cap, "%s", dlerror());
         return NULL;
@@ -2029,5 +2046,9 @@ void hal_native_close(void)
     if (s_native_lib) {
         dlclose(s_native_lib);
         s_native_lib = NULL;
+    }
+    if (s_native_copy[0]) {
+        remove(s_native_copy);
+        s_native_copy[0] = '\0';
     }
 }

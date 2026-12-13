@@ -11,9 +11,13 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#ifndef _WIN32
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#else
+#include "host_win.h"
+#endif
 
 #include "apps/apps.h"
 #include "apps/terminal/term.h"
@@ -525,7 +529,23 @@ static int ph_words(int argc, char **argv, char *out, int cap)
     return n;
 }
 
-/* TCP bridge: frames are a u32 little-endian length, then one whole message. */
+/* TCP bridge: frames are a u32 little-endian length, then one whole message. (Not on Windows,
+ * where only Almanac Studio builds this, and doesn't use it.) */
+#ifdef _WIN32
+static int s_ph_sock = -1;
+
+static script_result_t phone_socket_step(void)
+{
+    return SCRIPT_CONTINUE;
+}
+
+static script_result_t phone_socket_open(int port)
+{
+    (void)port;
+    fail("phone socket: %s", "not on Windows");
+    return SCRIPT_CONTINUE;
+}
+#else
 static int s_ph_listen = -1, s_ph_sock = -1;
 static bool s_ph_wait_reply;
 
@@ -615,6 +635,7 @@ static script_result_t phone_socket_open(int port)
     s_ph_wait_reply = false;
     return SCRIPT_CONTINUE;
 }
+#endif
 
 static script_result_t phone_command(int argc, char **argv)
 {

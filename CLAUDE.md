@@ -873,7 +873,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
 ### Phase 0 — Foundations
 - [x] Repo skeleton, CMake for `sim/` and `firmware/`, `.clang-format`, CI build of both.
       (CI: `.github/workflows/build.yml` runs on every push to GitHub
-      (github.com/BatteryJuice4/Almanac, since 2026-11-30): simulator + all tests (GCC 13,
+      (github.com/BatteryJuice4/Almanac, since 2026-11-30; **public** since 2026-12-12): simulator + all tests (GCC 13,
       Ubuntu 24.04; a failed unit test gets a gdb backtrace) and the firmware. Green since
       2026-11-30.)
 - [x] SDL simulator per §5a: 240×400 palette framebuffer window, mouse-as-stylus,
@@ -1365,8 +1365,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 - Qt is LGPLv3: link it dynamically, record it in `docs/third-party.md` and
   `docs/licensing.md` before shipping.
 - Windows and macOS are built and tested by the desktop repo's GitHub Actions (since
-  2026-12-01; its `os` submodule is fetched with the `OS_REPO_TOKEN` secret, a read-only
-  token for this private repo). `sim/fs_posix.c` builds with MinGW: keep it portable
+  2026-12-01, which also makes and starts what people
+  download, since 2026-12-12). `sim/fs_posix.c` builds with MinGW: keep it portable
   (no `fstatat`/`d_type`; rename replaces and remove takes empty folders on Windows too).
   Only Linux builds here. Qt dev packages need a few hundred MB:
   check free disk space first (the project drive had ~1.8 GB free on 2026-11-22).
