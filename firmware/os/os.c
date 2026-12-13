@@ -14,6 +14,7 @@
 #include "os/alarm.h"
 #include "os/appnet.h"
 #include "os/bgwake.h"
+#include "os/lowbatt.h"
 #include "os/notify.h"
 #include "os/powerlog.h"
 #include "os/sounds.h"
@@ -145,6 +146,7 @@ void os_init(void)
     tz_init();
     macro_init();
     notify_init(); /* the notification list kept while off */
+    lowbatt_init();
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     s_wake_noted = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
@@ -273,6 +275,11 @@ void os_power_cut(void)
 
 /* ---- Turning off ---- */
 
+static bool can_turn_off(void)
+{
+    return hal_power_can_off() || gps_recording(); /* dozing needs no wake source */
+}
+
 static bool stay_awake(void)
 {
     if (s_current && (s_current->flags & OS_APP_STAY_AWAKE)) {
@@ -281,16 +288,16 @@ static bool stay_awake(void)
     return hal_bt_state() == HAL_BT_SENDING || mail_busy(); /* a beam on its way, a mail check */
 }
 
-bool os_power_off(void)
+static bool turn_off(bool force)
 {
     if (s_off) {
         return true;
     }
-    if (!s_current || stay_awake()) {
+    if (!s_current || (!force && stay_awake())) {
         LOG_I(TAG, "not turning off: busy");
         return false;
     }
-    if (!hal_power_can_off() && !gps_recording()) { /* dozing needs no wake source */
+    if (!can_turn_off()) {
         LOG_W(TAG, "not turning off: this board has no wake source yet");
         return false;
     }
@@ -300,20 +307,34 @@ bool os_power_off(void)
     return true;
 }
 
+bool os_power_off(void)
+{
+    return turn_off(false);
+}
+
 int32_t os_auto_off_wait(void)
 {
     int32_t secs = cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
-    if (secs <= 0 || s_off || !s_current || (!hal_power_can_off() && !gps_recording())) {
+    if (s_off || !s_current || !can_turn_off()) {
         return -1;
     }
+    int32_t empty = lowbatt_off_wait(); /* also when the user never wants auto-off */
+    if (secs <= 0) {
+        return empty;
+    }
     uint64_t due = s_last_input + (uint64_t)secs * 1000u, now = hal_time_ms();
-    return now >= due ? 0 : (int32_t)(due - now);
+    int32_t idle = now >= due ? 0 : (int32_t)(due - now);
+    return empty >= 0 && empty < idle ? empty : idle;
 }
 
 bool os_auto_off_due(void)
 {
     if (os_auto_off_wait() != 0) {
         return false;
+    }
+    if (lowbatt_off_wait() == 0) {
+        LOG_W(TAG, "battery empty");
+        return turn_off(true); /* whatever is going on */
     }
     if (stay_awake()) {
         s_last_input = hal_time_ms(); /* busy: count again from now */
@@ -324,13 +345,14 @@ bool os_auto_off_due(void)
     return os_power_off();
 }
 
-#define RESUME_MAGIC 0x4F464631u /* "OFF1" */
+#define RESUME_MAGIC 0x4F464632u /* "OFF2" */
 
 typedef struct {
     uint32_t magic;
     char app[24];
     alarm_keep_t alarms;
     int64_t bg_last[BG_JOBS]; /* when each background job last ran (os/bgwake.c) */
+    int32_t lowbatt;          /* what the user was told about the battery (os/lowbatt.c) */
 } resume_t;
 
 static bool s_bg_wake;   /* this start is a background wake: no screen (os_run) */
@@ -356,6 +378,7 @@ const char *os_resume(void)
     }
     alarm_restore(&r.alarms);
     bgwake_restore(r.bg_last);
+    lowbatt_restore(r.lowbatt);
     r.app[sizeof(r.app) - 1] = '\0';
     /* Woken by the timer for background work, with no alarm to ring: start without the
      * screen (os_run). */
@@ -379,6 +402,7 @@ static bool power_off_now(const os_app_t *app)
     snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
     bgwake_keep(r.bg_last);
+    r.lowbatt = lowbatt_keep();
     cfg_save();
     ui_fb_set_clip(NULL);
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
@@ -390,7 +414,7 @@ static bool power_off_now(const os_app_t *app)
     hal_nfc_set_wake(cfg_get_bool("nfc.wake", false) && !(hal_power_source() & HAL_PWR_WIRELESS));
     kbd_sleep(); /* the keyboard sled's next key wakes the PDA through the module INT */
     int64_t wake = alarm_next(), bg = bgwake_next(); /* an alarm, or background work */
-    if (bg >= 0 && (wake < 0 || bg < wake)) {
+    if (bg >= 0 && !lowbatt_saving() && (wake < 0 || bg < wake)) {
         wake = bg;
     }
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
@@ -421,6 +445,7 @@ static bool doze(void)
     light_off();
     irbeam_stop();
     hal_power_doze(true);
+    s_in_bg = true; /* no dialogs: nobody sees them */
     powerlog_note(PWRLOG_OFF);
     LOG_I(TAG, "dozing: a track is recording");
     bool woke = false;
@@ -431,6 +456,13 @@ static bool doze(void)
             int64_t secs = alarm - hal_rtc_get();
             wait = secs <= 0 ? 0 : secs > 3600 ? 3600000 : (int32_t)(secs * 1000);
         }
+        int32_t empty = lowbatt_off_wait();
+        if (empty == 0) {
+            LOG_W(TAG, "battery empty: the track ends here");
+            gps_record_stop(); /* saved; then off for real */
+            break;
+        }
+        wait = empty > 0 && (wait < 0 || empty < wait) ? empty : wait;
         evt_t e;
         evt_get(&e, wait);
         switch (e.type) {
@@ -456,6 +488,7 @@ static bool doze(void)
             break;
         }
     }
+    s_in_bg = false;
     hal_power_doze(false);
     if (woke) {
         powerlog_note(PWRLOG_ON);
@@ -640,6 +673,7 @@ bool os_sys_handle(const evt_t *e)
         return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
                fprint_handle(e) || cell_handle(e);
     case EVT_POWER:
+        lowbatt_check();
         powerlog_power_changed(); /* plugged in or unplugged: the power history */
         nfcbeam_handle(e); /* no NFC inbox on a charging pad; the app still sees it */
         return false;
@@ -772,6 +806,7 @@ static void run_app(const os_app_t *app)
         if (e.type == EVT_NIL && hal_time_ms() >= s_last_input + INDEX_IDLE_MS) {
             dbx_tick();
         }
+        lowbatt_check(); /* after a start, too: no event then */
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */
         }

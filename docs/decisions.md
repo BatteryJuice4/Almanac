@@ -3274,3 +3274,31 @@ Part of making the OS faster (`docs/speed.md`, "A full card"). No file format ch
 - **Find found no contact** in an address book of more than 128 cards: the database had taken
   all the memory before Find asked for its own. Memory for a search is now taken first
   (`tests/ui/findmany.txt`). Anything that opens `addr_db` or `dbk_db` must do the same.
+
+## 2026-12-13: All 20 new ideas, and apps for several kinds of processor
+
+The user read the three `docs/suggestions.md` and said yes to all 20 ideas of 2026-12-13, and to
+packages with code for several kinds of processor (Arm, RISC-V and others), so that devices made
+later, by the user or by others, can run C and Rust apps. That settles what each idea said it needed
+a yes for (files, folders, keys, buttons, levels). The order:
+
+1. **OS:** the battery warning; type to find in long lists; packages for several processors; trash;
+   backups on the device; repeating to-dos; birthdays; pictures of the screen; saving one record
+   without the whole file.
+2. **Studio:** speed figures in an app's tests and Fill the Card, the first-app lesson, going back to
+   an earlier moment.
+3. **Desktop:** contact clean-up, printing (with the week view agreed before), what changed by day.
+4. **Card apps:** Trips, Crossword, Time Sheet, Metronome (and Tuner), Transit.
+
+The work agreed on 2026-12-12 (Studio's downloads, Desktop's week view, books and pictures) goes on
+beside it. Releases, and paying for signing, are still asked about first.
+
+## 2026-12-13: The battery running out
+
+`os/lowbatt.c`: a notification at 15 %, a dialog at 5 %, and at 2 % the device stops the app (which
+saves) and turns itself off, also when Auto-off is never or something would keep it awake; a GPS
+track is closed and saved first. Being empty must last 70 s, longer than the time between two
+readings, because the voltage dips under load. Woken while still empty it says so and goes off after
+20 s; alarms still ring. From 5 % down, Mail and weather alerts no longer wake it. Nothing of this
+on outside power or without a battery reading. The levels are provisional until the real cell is
+measured. Untested on hardware.

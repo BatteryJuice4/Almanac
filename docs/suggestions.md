@@ -1,10 +1,9 @@
 # Suggestions waiting for a decision
 
 Ideas that came up while working, which need the user's yes first: they touch the public API, a
-file format, the hardware, or are big. **Nothing here is built.** (The user
-went over the first list on 2026-12-12: what was agreed is in `docs/decisions.md`, and items 1 and 2
-are for later; 3 onwards are new, 2026-12-13.) When one is decided, move it to
-`docs/decisions.md`.
+file format, the hardware, or are big. **The user said yes to items 1 and 3 to 15 on 2026-12-13**
+(the order is in `docs/decisions.md`); each is taken out of here when it is built. Item 2 is for
+later.
 
 ## 1. Native apps on chips that aren't Arm (2026-12-12)
 
@@ -28,14 +27,6 @@ picture, parts and folder, made from its `device.cmake`.
 The order within each group is the order I would build them in.
 
 ## The OS
-
-### 3. A low-battery warning, and turning off before it's too late
-
-There is none today: the battery icon empties and the device stops. At 15 % a notice, at 5 % a
-second one, and below that the device saves and turns off by itself, keeping the clock and the
-alarms going. A half-written card is the worst thing that can happen to a device like this.
-**Needs your yes for:** the levels, and turning off by itself. **My advice:** yes, first of all.
-The levels are checked again when the real battery is measured.
 
 ### 4. Saving one record without writing the whole file
 

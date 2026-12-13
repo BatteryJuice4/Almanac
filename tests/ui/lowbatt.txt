@@ -1,0 +1,53 @@
+# themes: both
+# The battery running out (os/lowbatt.c): a notice at 15 %, a dialog at 5 %, and when it is
+# empty the device saves and turns itself off, also with auto-off set to never and a memo
+# being written. Woken while still empty it says why and goes off again; an alarm still
+# rings; plugged in it stays on.
+settime 2026-11-19T06:50
+app clock
+tap 12 108                      # Daily alarm on (7:00 am)
+app memo
+tap 24 229                      # New memo, not saved yet
+type Written on the last drop
+power battery 3700              # 13 %
+wait 100
+check lowbatt_notice_$THEME     # only the bell
+power battery 3690              # still low: told once
+wait 100
+check lowbatt_notice_$THEME
+power battery 3560              # 4 %
+wait 100
+check lowbatt_dialog_$THEME
+tap 32 221                      # OK
+wait 50
+check lowbatt_two_$THEME        # back in the memo
+power battery 3480              # 1 %: empty
+wait 100
+check lowbatt_empty_$THEME      # the dialog stays open...
+wait 50000
+power state on
+power battery 3600              # only a dip (Wi-Fi, say): back up, nothing happens
+wait 60000
+power state on
+power battery 3480
+wait 60000
+tap 120 100                     # in use, it goes off all the same
+wait 9000
+power state on
+wait 3000
+power state off
+tap 120 100                     # still empty: says so, and goes off again
+wait 100
+power state on
+check lowbatt_again_$THEME
+wait 21000
+power state off
+wait 400000                     # 7:00: the alarm wakes it and rings
+power state on
+check lowbatt_alarm_$THEME
+wait 21000
+power state off
+power source usb                # plugged in: on, and stays on
+wait 100000
+power state on
+check lowbatt_saved_$THEME      # the memo is there

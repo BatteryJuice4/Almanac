@@ -15,6 +15,9 @@ enters Pstate. Waking reboots through `main()`; `os_resume()` reads the record b
 `hal_power_can_off()` is true only when touch or the keypad answered at boot, so a bare
 board never turns off with no way back.
 
+The battery running out turns the device off too (`os/lowbatt.h`: the levels, the delays and what
+is told when). Test: `tests/ui/lowbatt.txt`.
+
 ## Wake sources
 
 powman has **four** GPIO power-up slots (PWRUP0-3, level-triggered) plus a timer alarm.

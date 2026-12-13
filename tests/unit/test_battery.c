@@ -4,6 +4,7 @@
  */
 #include "drivers/bq25185.h"
 #include "os/battery.h"
+#include "os/lowbatt.h"
 #include "test.h"
 
 static void test_curve(void)
@@ -59,8 +60,26 @@ static void test_bq25185(void)
     CHECK_EQ(bq25185_flags(false, false, false, false), U | HAL_PWR_FAULT);
 }
 
+/* Each step is told once, and again only after charging or a clearly higher reading. */
+static void test_lowbatt(void)
+{
+    CHECK_EQ(lowbatt_step(50, false, LOWBATT_OK), LOWBATT_OK);
+    CHECK_EQ(lowbatt_step(15, false, LOWBATT_OK), LOWBATT_TOLD_LOW);
+    CHECK_EQ(lowbatt_step(16, false, LOWBATT_TOLD_LOW), LOWBATT_TOLD_LOW); /* jitter */
+    CHECK_EQ(lowbatt_step(18, false, LOWBATT_TOLD_LOW), LOWBATT_OK);
+    CHECK_EQ(lowbatt_step(5, false, LOWBATT_TOLD_LOW), LOWBATT_TOLD_VERY);
+    CHECK_EQ(lowbatt_step(0, false, LOWBATT_OK), LOWBATT_TOLD_EMPTY); /* at once */
+    CHECK_EQ(lowbatt_step(4, false, LOWBATT_TOLD_EMPTY), LOWBATT_TOLD_EMPTY);
+    CHECK_EQ(lowbatt_step(5, false, LOWBATT_TOLD_EMPTY), LOWBATT_TOLD_VERY);
+    CHECK_EQ(lowbatt_step(60, false, LOWBATT_TOLD_EMPTY), LOWBATT_OK); /* another battery */
+    CHECK_EQ(lowbatt_step(0, true, LOWBATT_TOLD_EMPTY), LOWBATT_OK);   /* plugged in */
+    CHECK_EQ(lowbatt_step(-1, false, LOWBATT_OK), LOWBATT_OK);         /* no reading */
+    CHECK_EQ(lowbatt_step(-1, false, LOWBATT_TOLD_VERY), LOWBATT_TOLD_VERY);
+}
+
 int main(void)
 {
+    test_lowbatt();
     test_curve();
     test_charging();
     test_bq25185();
