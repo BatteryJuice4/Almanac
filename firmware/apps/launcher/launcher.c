@@ -21,6 +21,7 @@
 #include "os/cfg.h"
 #include "os/pkg.h"
 #include "os/recid.h"
+#include "os/sounds.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -40,7 +41,7 @@
 #define CELL_H      (s_w[0].r.h / ROWS)
 #define HEAD_H      16 /* a category heading row (sorted by category) */
 
-enum { ID_GRID = 1, ID_SCROLL, ID_CAT };
+enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_BELL };
 enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS };
 
 /* View: the apps shown, in order, laid out in rows (headings and rows of icons). */
@@ -71,6 +72,11 @@ static void grid_draw(ui_widget_t *w);
 static bool grid_handle(ui_widget_t *w, const evt_t *e);
 
 static ui_gadget_t s_grid = {grid_draw, grid_handle};
+static void bell_draw(ui_widget_t *w);
+static bool bell_handle(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_bell = {bell_draw, bell_handle};
+static bool s_said; /* the line about Do Not Disturb is showing */
+static void refresh_clock(bool draw);
 static ui_scroll_t s_scroll;
 
 static ui_widget_t s_w[] = {
@@ -79,6 +85,7 @@ static ui_widget_t s_w[] = {
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
     {ID_CAT, UI_POPUP, 0, {150, 0, 88, 16}, s_cat_text, NULL, 0, &s_cat_list, UI_A_RIGHT},
+    {ID_BELL, UI_GADGET, 0, {122, 0, 26, 15}, NULL, NULL, 0, &s_bell, UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_app_items[] = {
@@ -92,7 +99,7 @@ static const ui_menu_item_t s_opt_items[] = {
 static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 2}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
-static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 3, .menu = &s_menubar};
+static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 4, .menu = &s_menubar};
 
 void launcher_format_time(int64_t secs, char *out, int size)
 {
@@ -517,6 +524,41 @@ static void refresh_view(bool draw)
     }
 }
 
+/* ---- Do Not Disturb -------------------------------------------------------------------- */
+
+/* A bell in the title row: a tap turns every sound and vibration off, another one on again
+ * (os/sounds.h). Not on a device that has neither. */
+static void bell_draw(ui_widget_t *w)
+{
+    if (snd_have()) {
+        ui_rect_t r = w->r;
+        ui_draw_bell(r.x + 9, r.y + 3, snd_dnd(), ui_role(UI_ROLE_TEXT), ui_role(UI_ROLE_FORM_BG));
+    }
+}
+
+static bool bell_handle(ui_widget_t *w, const evt_t *e)
+{
+    ui_rect_t r = w->r;
+    if (e->type != EVT_PEN_UP || !snd_have() || !ui_rect_contains(&r, e->pen.x, e->pen.y)) {
+        return e->type == EVT_PEN_DOWN;
+    }
+    snd_set_dnd(!snd_dnd());
+    ui_form_draw(&s_form);
+    update_scroll();
+    s_said = snd_dnd();
+    if (s_said) { /* for a moment, along the bottom */
+        const ui_font_t *f = &ui_font_std;
+        int h = f->line_height + 4, y = ui_app_height() - h;
+        ui_fb_fill_rect(0, y, ui_fb_width(), h, ui_role(UI_ROLE_TITLE_BG));
+        ui_text_draw(f, 4, ui_text_center_y(f, y, h), "Do Not Disturb: alarms are silent too.",
+                     ui_role(UI_ROLE_TITLE_TEXT));
+        os_set_timeout(3000);
+    } else {
+        refresh_clock(false);
+    }
+    return true;
+}
+
 /* ---- Clock ----------------------------------------------------------------------------- */
 
 /* Redraws the time in the tab and schedules the next refresh at the minute boundary. */
@@ -527,6 +569,7 @@ static void refresh_clock(bool draw)
     if (draw) {
         ui_draw_title(s_title);
         ui_form_draw_widget(&s_form, ID_CAT);
+        ui_form_draw_widget(&s_form, ID_BELL);
     }
     int64_t into = now % 60;
     os_set_timeout((int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000));
@@ -551,6 +594,7 @@ static void load_categories(void)
 
 static void launcher_start(void)
 {
+    s_said = false;
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
     load_categories();
@@ -633,6 +677,15 @@ static void launcher_handle(const evt_t *e)
         load_categories();
         load_view_settings();
         refresh_view(true);
+    }
+    if (e->type == EVT_NOTIFY) { /* Do Not Disturb turned off from the silkscreen */
+        ui_form_draw_widget(&s_form, ID_BELL);
+        return;
+    }
+    if (e->type == EVT_NIL && s_said) {
+        s_said = false;
+        ui_form_draw(&s_form);
+        update_scroll();
     }
     if (e->type == EVT_NIL) {
         refresh_clock(true);

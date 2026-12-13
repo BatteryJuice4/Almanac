@@ -23,9 +23,9 @@ sound was message vibrate
 tap 190 49                      # Both
 sound was message both
 wait 1000
-tap 12 75                       # A tick for each tap
+tap 12 97                       # A tick for each tap
 wait 100
-tap 130 175                     # Try Message: its own sound, after the tick
+tap 130 197                     # Try Message: its own sound, after the tick
 sound was message both
 wait 1000
 
@@ -55,7 +55,7 @@ wait 1000
 # Quiet hours: from 10 pm to 7 am.
 app sounds
 wait 50
-tap 12 97
+tap 12 119
 check sounds_quiet_$THEME
 settime 2026-12-12T23:30
 app soundtest
@@ -73,7 +73,7 @@ cell sms +15550100 Are you up?
 sound was none
 app sounds
 wait 50
-tap 91 117                      # From
+tap 91 139                      # From
 wait 50
 check sounds_from_$THEME
 key home

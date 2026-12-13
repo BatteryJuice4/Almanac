@@ -3223,6 +3223,12 @@ Please do them". Taken as the advice given with each:
   taps are off at first. New settings: `sound.mode`, `sound.keys`, `sound.quiet`,
   `sound.quiet_from`, `sound.quiet_to`.
 - **Quiet hours silence everything but alarms**, which the user set for that time on purpose.
+- **Do Not Disturb** (user, same day: "a quick switch that turns off the sound and vibration until
+  the switch is flipped back"): a bell in the launcher's title row; on, nothing is heard or felt,
+  **alarms too**, until it is turned off. It survives a restart. A crossed-out bell on the silkscreen
+  shows it in every app, and a tap on that turns it off. Also a check box in Settings ▸ Options ▸
+  Sounds. Setting `sound.dnd`; the choice of sound or vibration and the quiet hours stay as they
+  were. Alarms still open their window, and missed ones go to the notification list.
 - **An alarm rings for at most 85 seconds**; the first tap or button silences it, and its window
   stays. Missed alarms go to the notification list as before.
 - Alarms, timers, texts, mesh messages, weather alerts and new mail use them. Mail's own `alert`

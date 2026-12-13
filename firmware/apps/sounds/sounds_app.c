@@ -1,7 +1,7 @@
 /*
  * sounds — Settings > Options > Sounds: whether alarms and messages are heard, felt, both or
- * neither (only what this device has is offered), a tick for each tap, and quiet hours
- * (os/sounds.h). A choice is played at once, so the user knows what it is like.
+ * neither (only what this device has is offered), Do Not Disturb (also the launcher's bell), a
+ * tick for each tap, and quiet hours (os/sounds.h). A choice is played at once, so the user knows what it is like.
  */
 #include "apps/sounds/sounds_app.h"
 
@@ -22,6 +22,7 @@ enum {
     ID_SOUND,
     ID_BOTH,
     ID_NONE,
+    ID_DND,
     ID_KEYS,
     ID_QUIET,
     ID_FROM_L,
@@ -45,17 +46,18 @@ static ui_widget_t s_w[] = {
     {ID_NONE, UI_LABEL, 0, {6, 40, 228, 36},
      "This device has no buzzer and no vibration motor.", NULL, 0, NULL, UI_A_WIDE,
      UI_S_LABEL_WRAP},
-    {ID_KEYS, UI_CHECK, 0, {6, 68, 220, 15}, "A tick for each tap", NULL, 0, NULL},
-    {ID_QUIET, UI_CHECK, 0, {6, 90, 220, 15}, "Quiet hours", NULL, 0, NULL},
-    {ID_FROM_L, UI_LABEL, UI_F_RIGHT, {10, 110, 44, 16}, "From", NULL, 0, NULL},
-    {ID_FROM, UI_SELECTOR, 0, {60, 110, 62, 16}, s_from, NULL, 0, NULL},
-    {ID_TO_L, UI_LABEL, UI_F_RIGHT, {124, 110, 22, 16}, "to", NULL, 0, NULL},
-    {ID_TO, UI_SELECTOR, 0, {152, 110, 62, 16}, s_to, NULL, 0, NULL},
-    {ID_HINT, UI_LABEL, 0, {22, 130, 212, 24},
+    {ID_DND, UI_CHECK, 0, {6, 68, 228, 15}, "Do Not Disturb (alarms too)", NULL, 0, NULL},
+    {ID_KEYS, UI_CHECK, 0, {6, 90, 220, 15}, "A tick for each tap", NULL, 0, NULL},
+    {ID_QUIET, UI_CHECK, 0, {6, 112, 220, 15}, "Quiet hours", NULL, 0, NULL},
+    {ID_FROM_L, UI_LABEL, UI_F_RIGHT, {10, 132, 44, 16}, "From", NULL, 0, NULL},
+    {ID_FROM, UI_SELECTOR, 0, {60, 132, 62, 16}, s_from, NULL, 0, NULL},
+    {ID_TO_L, UI_LABEL, UI_F_RIGHT, {124, 132, 22, 16}, "to", NULL, 0, NULL},
+    {ID_TO, UI_SELECTOR, 0, {152, 132, 62, 16}, s_to, NULL, 0, NULL},
+    {ID_HINT, UI_LABEL, 0, {22, 152, 212, 24},
      "Only alarms are heard then. A tap or a button silences an alarm.", &ui_font_small, 0,
      NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
-    {ID_TRY_A, UI_BUTTON, 0, {6, 166, 76, 18}, "Try Alarm", NULL, 0, NULL},
-    {ID_TRY_M, UI_BUTTON, 0, {90, 166, 92, 18}, "Try Message", NULL, 0, NULL},
+    {ID_TRY_A, UI_BUTTON, 0, {6, 188, 76, 18}, "Try Alarm", NULL, 0, NULL},
+    {ID_TRY_M, UI_BUTTON, 0, {90, 188, 92, 18}, "Try Message", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
@@ -82,6 +84,7 @@ static void sync(void)
     /* One of the two: the buttons stay side by side. */
     ui_form_get(&s_form, ID_SOUND)->r.x = have & SND_SHAKE ? 112 : 49;
     set(ID_NONE, false, have == 0);
+    set(ID_DND, snd_dnd(), have != 0);
     set(ID_KEYS, snd_keys(), have != 0);
     set(ID_QUIET, quiet, have != 0);
     bool hours = have && quiet;
@@ -90,8 +93,8 @@ static void sync(void)
     set(ID_FROM, false, hours);
     set(ID_TO, false, hours);
     set(ID_HINT, false, hours);
-    set(ID_TRY_A, false, mode != 0);
-    set(ID_TRY_M, false, mode != 0);
+    set(ID_TRY_A, false, mode != 0 && !snd_dnd());
+    set(ID_TRY_M, false, mode != 0 && !snd_dnd());
     dt_format_time(from / 60, from % 60, s_from, sizeof(s_from));
     dt_format_time(to / 60, to % 60, s_to, sizeof(s_to));
 }
@@ -117,7 +120,7 @@ static void choose_mode(int mode)
 
 static void sounds_handle(const evt_t *e)
 {
-    if (e->type == EVT_REDRAW || e->type == EVT_FEATURE) {
+    if (e->type == EVT_REDRAW || e->type == EVT_FEATURE || e->type == EVT_NOTIFY) {
         redraw();
         return;
     }
@@ -138,6 +141,9 @@ static void sounds_handle(const evt_t *e)
         break;
     case ID_BOTH:
         choose_mode(SND_SOUND | SND_SHAKE);
+        break;
+    case ID_DND:
+        snd_set_dnd(e->ctl.value != 0); /* EVT_NOTIFY draws the page again */
         break;
     case ID_KEYS:
         snd_set_keys(e->ctl.value != 0);

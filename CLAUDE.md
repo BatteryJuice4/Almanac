@@ -823,7 +823,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `docs/decisions.md`). **Sound and vibration done in the simulator 2026-12-12 (`pda.h` revision
    38):** parts `buzzer_pwm` and `vibrate_pin`, the player `port/common/tones.c`, the service
    `os/sounds.c` (tick, message, alarm; Off/Vibrate/Sound/Both; quiet hours, when only alarms
-   sound), Settings ▸ Options ▸ Sounds (`apps/sounds`), `pda_sound` (Lua `pda.sound`) and the
+   sound; Do Not Disturb, the launcher's bell, when nothing does, `tests/ui/dnd.txt`), Settings ▸ Options ▸ Sounds (`apps/sounds`), `pda_sound` (Lua `pda.sound`) and the
    features `sound` and `vibrate`; `tests/unit/test_sounds.c`, `tests/ui/sounds.txt`. Untested on
    hardware. The Rust SDK (`pda::sound`) has it too. **Done 2026-12-12 as well:** Studio's
    starters (a kept list, a form, a small game, in Lua, C and Rust) and its weekly look for a new

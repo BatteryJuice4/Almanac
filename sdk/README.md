@@ -678,7 +678,7 @@ The package folder itself is read-only, and only through `require`.
 |---|---|
 | `pda.exit()` | Back to the launcher. |
 | `pda.log(...)`, `print(...)` | To the debug log (USB serial; the simulator's console). |
-| `pda.beep([hz], [ms])` | A tone on the buzzer, at most 2000 ms (default 2000 Hz, 100 ms), for games and tools. Silent when the user has sounds off, and in their quiet hours. |
+| `pda.beep([hz], [ms])` | A tone on the buzzer, at most 2000 ms (default 2000 Hz, 100 ms), for games and tools. Silent when the user has sounds off or Do Not Disturb on, and in their quiet hours. |
 | `pda.sound(name)` | Revision 38: one of the system's sounds: `"message"`, `"alarm"` (repeats until the user taps or presses anything, or a minute and a half), `"key"` (a tick, if the user wants ticks), `"none"` (silence). Heard, felt, both or neither, as the user chose in Settings ▸ Sounds. In quiet hours only `"alarm"` plays. |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |

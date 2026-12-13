@@ -22,6 +22,8 @@ void ui_fill_round_rect(ui_rect_t r, int radius, ui_color_t c);
 /* Solid triangles `w` pixels wide (odd), (w + 1) / 2 rows tall, top-left at x,y. */
 void ui_draw_arrow_down(int x, int y, int w, ui_color_t c);
 void ui_draw_arrow_up(int x, int y, int w, ui_color_t c);
+/* A bell, 8 x 9; crossed out (the line reaches a pixel around it) for Do Not Disturb. */
+void ui_draw_bell(int x, int y, bool crossed, ui_color_t c, ui_color_t bg);
 /* Points right (left): (w + 1) / 2 columns wide, w rows tall. */
 void ui_draw_arrow_right(int x, int y, int w, ui_color_t c);
 void ui_draw_arrow_left(int x, int y, int w, ui_color_t c);

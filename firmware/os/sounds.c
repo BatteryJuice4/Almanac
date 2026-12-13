@@ -73,6 +73,25 @@ bool snd_quiet_now(void)
     return from < to ? now >= from && now < to : now >= from || now < to;
 }
 
+bool snd_dnd(void)
+{
+    return cfg_get_bool("sound.dnd", false);
+}
+
+void snd_set_dnd(bool on)
+{
+    if (on == snd_dnd()) {
+        return;
+    }
+    cfg_set_bool("sound.dnd", on);
+    cfg_save();
+    if (on) {
+        snd_stop();
+    }
+    LOG_I(TAG, "do not disturb: %s", on ? "on" : "off");
+    evt_post_simple(EVT_NOTIFY);
+}
+
 /* ---- Playing --------------------------------------------------------------------------- */
 
 static bool ringing(void)
@@ -82,7 +101,7 @@ static bool ringing(void)
 
 static void play(int what, const hal_tone_t *t, int n, int times)
 {
-    int how = snd_mode() & snd_have();
+    int how = snd_dnd() ? 0 : snd_mode() & snd_have();
     hal_tone_t out[HAL_TONES_MAX];
     int ms = 0, used = 0;
     for (int i = 0; i < n; i++) {

@@ -49,6 +49,7 @@ enum {
     PEN_CORNER_123,
     PEN_WRITE,
     PEN_NOTES,
+    PEN_DND,
     PEN_REC,
     PEN_ALPHA
 };
@@ -133,6 +134,8 @@ static int s_own_chars;   /* characters posted here not yet seen (ui_silk_saw_ch
 static void draw_notes(void);
 static int s_notes; /* notifications in the list (os/notify.h) */
 static bool s_notes_fresh;
+static bool s_dnd; /* Do Not Disturb is on (os/sounds.h) */
+static void draw_dnd(void);
 static void (*s_notes_open)(void);
 static void (*s_rec_stop)(void); /* a macro is being recorded: its mark's tap stops it */
 static void draw_rec(void);
@@ -292,6 +295,7 @@ void ui_silk_draw(void)
         }
     }
     draw_notes();
+    draw_dnd();
     draw_rec();
     ui_fb_set_clip(&old);
 }
@@ -348,11 +352,7 @@ static void draw_notes(void)
         ui_draw_round_rect(r, 3, ink);
     }
     int x = r.x + 5, y = r.y + 2;
-    ui_fb_fill_rect(x + 3, y, 2, 1, fg); /* the bell */
-    ui_fb_fill_rect(x + 2, y + 1, 4, 1, fg);
-    ui_fb_fill_rect(x + 1, y + 2, 6, 4, fg);
-    ui_fb_fill_rect(x, y + 6, 8, 2, fg);
-    ui_fb_fill_rect(x + 3, y + 8, 2, 1, fg);
+    ui_draw_bell(x, y, false, fg, fg);
     char n[12];
     snprintf(n, sizeof(n), "%d", s_notes > 99 ? 99 : s_notes);
     const ui_font_t *f = &ui_font_small;
@@ -367,6 +367,27 @@ bool ui_silk_set_notes(int count, bool fresh)
     s_notes = count;
     s_notes_fresh = fresh;
     return true;
+}
+
+static ui_rect_t dnd_rect(void)
+{
+    ui_rect_t r = notes_rect();
+    return ui_rect(r.x - 18, r.y, 17, r.h);
+}
+
+static void draw_dnd(void)
+{
+    if (s_dnd) {
+        ui_rect_t r = dnd_rect();
+        ui_draw_bell(r.x + 4, r.y + 2, true, ui_role(UI_ROLE_SILK_INK), ui_role(UI_ROLE_SILK_BG));
+    }
+}
+
+bool ui_silk_set_dnd(bool on)
+{
+    bool changed = on != s_dnd;
+    s_dnd = on;
+    return changed;
 }
 
 void ui_silk_set_notes_open(void (*open)(void))
@@ -576,6 +597,7 @@ void ui_silk_pen(const evt_t *e)
         ui_rect_t kb = ui_silk_kbd_rect();
         ui_rect_t nr = notes_rect();
         ui_rect_t rr = ui_silk_rec_rect();
+        ui_rect_t dr = dnd_rect();
         ui_rect_t ar = alpha_rect();
         if (ui_kbd_mode() == UI_KBD_OFF && ar.w && ui_rect_contains(&ar, x, y)) {
             s_pen = PEN_ALPHA;
@@ -588,6 +610,8 @@ void ui_silk_pen(const evt_t *e)
         } else if (s_notes > 0 && s_notes_open && ui_kbd_mode() == UI_KBD_OFF &&
                    ui_rect_contains(&nr, x, y)) {
             s_pen = PEN_NOTES;
+        } else if (s_dnd && ui_kbd_mode() == UI_KBD_OFF && ui_rect_contains(&dr, x, y)) {
+            s_pen = PEN_DND;
         } else if (ui_rect_contains(&abc, x, y)) {
             s_pen = PEN_CORNER_ABC;
         } else if (ui_rect_contains(&num, x, y)) {
@@ -623,6 +647,14 @@ void ui_silk_pen(const evt_t *e)
             s_pen = PEN_NONE;
             if (s_rec_stop && ui_rect_contains(&r, x, y)) {
                 s_rec_stop();
+            }
+        }
+        break;
+    case PEN_DND:
+        if (e->type == EVT_PEN_UP) {
+            ui_rect_t r = dnd_rect();
+            if (ui_rect_contains(&r, x, y)) {
+                snd_set_dnd(false);
             }
         }
         break;

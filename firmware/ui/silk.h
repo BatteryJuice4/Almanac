@@ -30,6 +30,9 @@ void ui_silk_draw(void);
  * caller redraws the silkscreen if it owns it). */
 bool ui_silk_set_notes(int count, bool fresh);
 void ui_silk_set_notes_open(void (*open)(void)); /* a tap on the mark */
+/* Do Not Disturb's mark, a bell crossed out left of that one: a tap turns it off
+ * (os/sounds.h). True if it changed, as above. */
+bool ui_silk_set_dnd(bool on);
 /* A macro is being recorded (os/macro.c): a "Stop" mark on the writing area calls `stop`
  * when tapped. NULL: no mark. Redraw the silkscreen after. */
 void ui_silk_set_rec(void (*stop)(void));

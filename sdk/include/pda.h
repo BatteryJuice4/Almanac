@@ -838,7 +838,7 @@ void pda_log(const char *msg); /* to the debug log (USB serial / simulator conso
 /* Battery charge 0..100, or -1 if unknown. */
 int pda_battery_percent(void);
 /* A tone on the piezo (no-op where there is none), at most 2 seconds; for games and tools.
- * Silent if the user has sounds off, or in their quiet hours. */
+ * Silent if the user has sounds off or Do Not Disturb on, or in their quiet hours. */
 void pda_beep(int hz, int ms);
 
 /* ---- Scanned codes (revision 5) --------------------------------------------------------
@@ -1480,7 +1480,7 @@ int pda_feature(int feature);
 /* ---- Sounds (revision 38) -----------------------------------------------------------------
  * The system's own sounds, so that a message means the same in every app. Each one is
  * heard, felt, both or neither, as the user chose in Settings > Sounds; the app need not ask.
- * In the user's quiet hours only PDA_SOUND_ALARM plays: keep it for what the user asked to
+ * With Do Not Disturb on nothing plays. In the user's quiet hours only PDA_SOUND_ALARM plays: keep it for what the user asked to
  * be told of at that time. It repeats for a minute and a half, or until the user taps or
  * presses anything, the app plays PDA_SOUND_NONE, or the app stops.
  * Returns PDA_OK (also when the user's choice keeps it silent) or PDA_E_INVAL. */

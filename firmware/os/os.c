@@ -137,6 +137,7 @@ void os_init(void)
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     s_wake_noted = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
+    ui_silk_set_dnd(snd_dnd() && snd_have());
     ui_theme_set_color(cfg_get_bool("display.color", false));
     ui_text_set_large(cfg_get_bool("display.large_text", false));
     net_init(); /* the radio back on if the user left Wi-Fi on */
@@ -595,9 +596,12 @@ bool os_sys_handle(const evt_t *e)
         }
         return false;
     case EVT_NOTIFY:
-        /* The silkscreen's mark follows the list; the app hears of it too. */
-        if (ui_silk_set_notes(notify_count(), notify_unseen() > 0) && owns_silkscreen()) {
-            ui_silk_draw();
+        /* The silkscreen's marks follow the list and Do Not Disturb; the app hears of it too. */
+        {
+            bool notes = ui_silk_set_notes(notify_count(), notify_unseen() > 0);
+            if ((ui_silk_set_dnd(snd_dnd() && snd_have()) || notes) && owns_silkscreen()) {
+                ui_silk_draw();
+            }
         }
         return false;
     case EVT_BT:

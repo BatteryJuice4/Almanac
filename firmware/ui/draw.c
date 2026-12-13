@@ -173,6 +173,21 @@ void ui_draw_text_centered(const ui_font_t *f, ui_rect_t r, const char *s, ui_co
     ui_text_draw(f, x, ui_text_center_y(f, r.y, r.h), s, c);
 }
 
+void ui_draw_bell(int x, int y, bool crossed, ui_color_t c, ui_color_t bg)
+{
+    ui_fb_fill_rect(x + 3, y, 2, 1, c);
+    ui_fb_fill_rect(x + 2, y + 1, 4, 1, c);
+    ui_fb_fill_rect(x + 1, y + 2, 6, 4, c);
+    ui_fb_fill_rect(x, y + 6, 8, 2, c);
+    ui_fb_fill_rect(x + 3, y + 8, 2, 1, c);
+    if (crossed) {
+        for (int i = -1; i <= 1; i++) { /* a gap on each side, so that it shows on the bell */
+            ui_fb_line(x - 1 + i, y + 9, x + 9 + i, y - 1, i ? bg : c);
+        }
+        ui_fb_line(x - 1, y + 9, x + 9, y - 1, c);
+    }
+}
+
 void ui_draw_title(const char *title)
 {
     const ui_font_t *f = &ui_font_bold;

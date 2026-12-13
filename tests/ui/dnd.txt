@@ -1,0 +1,68 @@
+# themes: both
+# Do Not Disturb (os/sounds.c): the launcher's bell turns every sound and vibration off,
+# alarms too, and stays so over a restart; a crossed-out bell on the silkscreen shows it in
+# every app, and a tap on that one turns it off again; the same switch in Settings > Sounds.
+settime 2026-12-12T21:00
+copydir tests/ui/sounds/soundtest.pda /sd/PDA/apps/soundtest.pda
+usb connect
+usb eject
+wait 100
+key home
+wait 50
+sound was none
+check dnd_off_$THEME
+tap 135 8                       # the bell
+wait 50
+check dnd_on_$THEME             # crossed out, with a line about it
+wait 3100
+check dnd_home_$THEME           # the line goes by itself
+app soundtest
+wait 1000
+check dnd_app_$THEME
+tap 50 90                       # alarm
+tap 50 66                       # message
+tap 50 138                      # beep
+sound was none
+reboot
+wait 100
+app soundtest
+wait 1000
+tap 50 90
+sound was none
+tap 197 287                     # the silkscreen's mark: off again
+wait 50
+tap 50 66
+sound was message both
+wait 1000
+
+# Turned on while an alarm rings: it stops. The switch in Settings.
+app sounds
+wait 50
+tap 12 75
+wait 50
+check dnd_settings_$THEME
+tap 140 49                      # a choice is kept, and not played
+sound was none
+tap 12 75
+wait 50
+tap 40 197                      # Try Alarm
+sound was alarm sound
+tap 12 75
+wait 50
+sound was none
+key home
+wait 50
+tap 135 8                       # the bell again: off
+wait 50
+app soundtest
+wait 1000
+tap 50 66
+sound was message sound
+
+# With neither a buzzer nor a motor there is no bell.
+part without sound,vibrate
+reboot
+wait 100
+key home
+wait 50
+check dnd_neither_$THEME

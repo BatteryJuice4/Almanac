@@ -113,6 +113,25 @@ int main(int argc, char **argv)
     snd_set_quiet(false, 0, 1439);
     CHECK(!snd_quiet_now());
 
+    /* Do Not Disturb: nothing, alarms too, and what rings stops; the choices stay. */
+    snd_play(PDA_SOUND_ALARM);
+    CHECK_EQ(last(SND_SOUND), PDA_SOUND_ALARM);
+    CHECK(!snd_dnd());
+    snd_set_dnd(true);
+    CHECK(snd_dnd());
+    CHECK_EQ(g_fake_tones_n, 0);
+    snd_play(PDA_SOUND_ALARM);
+    snd_play(PDA_SOUND_MESSAGE);
+    snd_try(PDA_SOUND_MESSAGE);
+    snd_key();
+    snd_beep(1000, 50);
+    CHECK_EQ(last(0), 0);
+    CHECK_EQ(snd_mode(), SND_SOUND);
+    snd_set_dnd(false);
+    snd_play(PDA_SOUND_MESSAGE);
+    CHECK_EQ(last(SND_SOUND), PDA_SOUND_MESSAGE);
+    snd_stop();
+
     snd_set_mode(0);
     snd_play(PDA_SOUND_ALARM);
     CHECK_EQ(last(0), 0);

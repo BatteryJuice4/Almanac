@@ -8,6 +8,10 @@
  * "sound.quiet_to" (minutes of the day): quiet hours, when only alarms are heard, as those
  * were set on purpose.
  *
+ * "sound.dnd": Do Not Disturb, the quick switch (the launcher's bell, the silkscreen's mark):
+ * nothing at all is heard or felt, alarms too, until the user turns it off again. The choices
+ * above stay as they are.
+ *
  * An alarm repeats until snd_stop(), a tap or a button, or SND_ALARM_MS.
  */
 #ifndef PDA_OS_SOUNDS_H
@@ -30,6 +34,10 @@ void snd_set_keys(bool on);
 bool snd_quiet(int *from, int *to);
 void snd_set_quiet(bool on, int from, int to);
 bool snd_quiet_now(void);
+/* Do Not Disturb: saved at once; turning it on stops what plays, and posts EVT_NOTIFY so
+ * that the marks on the screen follow. */
+bool snd_dnd(void);
+void snd_set_dnd(bool on);
 
 void snd_play(int what); /* PDA_SOUND_*; PDA_SOUND_NONE stops */
 void snd_try(int what);  /* the same even in quiet hours: the user is choosing */
