@@ -851,7 +851,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `screenpic_secret()`; `tests/ui/screenpic.txt`); **saving one record of a big file** (`os/late.h`: `.new`
    files beside contacts.vcf and datebook.ics; code that reads those two files uses `late_open()` or calls
    `late_settle()` first; `tests/unit/test_late.c`). The OS's share of the ideas is done, but for
-   `ui_choose_find` in `pda.h`.
+   `ui_choose_find` in `pda.h`. **Studio's four** (speed figures in tests, Fill the Card, the first-app
+   lesson, going back to an earlier moment) **and Desktop's four** (week view, printing, contact
+   clean-up, what changed between backups) done 2026-12-13, their repos. Next: the card apps (Trips,
+   Crossword, Time Sheet, Metronome and Tuner, Transit).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
