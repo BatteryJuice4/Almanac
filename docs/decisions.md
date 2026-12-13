@@ -3302,3 +3302,22 @@ readings, because the voltage dips under load. Woken while still empty it says s
 20 s; alarms still ring. From 5 % down, Mail and weather alerts no longer wake it. Nothing of this
 on outside power or without a battery reading. The levels are provisional until the real cell is
 measured. Untested on hardware.
+
+## 2026-12-13: Native apps for several processors in one package
+
+- **One file for each processor**, beside each other: `app.bin` stays Arm's (every package made so
+  far is right as it is), `app.riscv32.bin` is 32-bit RISC-V's. The manifest doesn't change. A
+  device reads only its own file, so the others cost room on the card and no memory. Not chosen:
+  one file with all of them (older systems could not read it, and tools would have to take it apart).
+- **RISC-V is RV32IMAC with the ilp32 calls**, which the RP2350's own RISC-V cores, the ESP32-C
+  and -P series and, by its data, the ESP32-S31 can run. Nothing in `pda.h` passes a floating-point
+  number by value, so a system built for a chip with floating-point registers can call such an app.
+- The header's reserved word is now the machine. Files for other machines than Arm have format 2, so
+  an older system refuses one that was renamed to `app.bin`.
+- **Not possible yet: the ESP32-S3** (Xtensa). It writes code at one address and runs it at another,
+  which the loader would have to know; nobody needs it now.
+- The store's lists say which processors a native app has code for (`"machines"`, `docs/store.md`).
+- **Checked without a RISC-V board:** a test app loaded by the OS's own loader at several addresses
+  and run in a small interpreter (`tests/native/README.md`). Never run on a real RISC-V chip.
+- Found on the way: a C app that used `snprintf` did not link for the device. The C library's
+  memory functions now take the app's memory (`sdk/native/pda_libc.c`), so `malloc` works too.

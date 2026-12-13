@@ -87,6 +87,10 @@ Kept small: the device reads it whole (in PSRAM), about 300 bytes an app.
   (`"optional"`), by the names of `pda.feature`. The Store shows them, and what is missing now
   ("Needs: GPS. Missing now: GPS (plug in a GPS module)."); the app can be installed anyway.
   Names a device doesn't know are skipped.
+- `machines` (2026-12-13, native apps only): the processors the package has code for, `"arm"`
+  (`app.bin`) and `"riscv32"` (`app.riscv32.bin`), worked out from its files. A device of
+  another kind lists the app as "can't run" and doesn't install it. Without the key (Lua
+  apps, older lists) it runs anywhere.
 - `price` is always 0 for now. When paid apps come: bought on the website, and a
   **licence**, a small file signed by the store that names the app and the buyer's
   account, goes on the card. The OS checks it before starting the app. Not built yet.
@@ -150,7 +154,7 @@ Read whole into 64 KB on the device (`store_page_parse`, `os/store_idx.c`).
 
 - A zip (stored or deflated; the OS already has `os/zip.c` and
   `os/inflate.c`) whose root holds the package folder's files: `manifest.json`,
-  `main.lua` or `app.bin`, `icon.pbm`, `lang/*.txt`, the app's own files. Nothing
+  `main.lua` or `app.bin` (and `app.riscv32.bin`: a file for each kind of processor), `icon.pbm`, `lang/*.txt`, the app's own files. Nothing
   outside the root (no `..`, no absolute names), at most 4 MB unpacked.
 - **Installing:** checked against the catalog's SHA-256, unpacked into
   `PDA/apps/.new-<id>/`, its manifest read with the device's own rules (`pkg.c`), then

@@ -33,7 +33,8 @@ hello.pda/
 - A **native app** (C or Rust; `include/pda_native.h`, the guide's "Native apps" chapter)
   has `"native": "app.bin"` in its manifest (a file name of 5–15 characters ending in
   `.bin`) instead of `main.lua`: `app.bin` runs on the device, `app.so` (the same name
-  with `.so`) in the simulator.
+  with `.so`) in the simulator. It may hold code for other processors beside it
+  (`app.riscv32.bin`); each device runs its own.
 - `manifest.json`:
   ```json
   {"name": "Hello", "version": "1.0", "api": 1, "author": "You"}

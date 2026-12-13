@@ -834,7 +834,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
 15. **All 20 ideas of 2026-12-13, and packages for several processors** (user: "do them all"; order
    in `docs/decisions.md`). Done in the simulator: the battery warning and turning off when empty
    (`os/lowbatt.c`, `tests/ui/lowbatt.txt`); choosing people in a big address book by typing
-   (`ui_choose_find`, `apps/address/addr_pick.c`, `tests/ui/pickfind.txt`; not yet in `pda.h`).
+   (`ui_choose_find`, `apps/address/addr_pick.c`, `tests/ui/pickfind.txt`; not yet in `pda.h`); native
+   apps for several processors in one package (`app.bin` Arm, `app.riscv32.bin` RV32IMAC;
+   `os/native_bin.c`, `tools/pdabuild.sh --for`, the store's `"machines"`, script `machine`;
+   `tests/unit/test_native_rv.c` runs RISC-V code in an interpreter, `tests/ui/storecpu.txt`;
+   never run on a RISC-V chip).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

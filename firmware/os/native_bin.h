@@ -14,6 +14,15 @@
 
 #define NATIVE_BIN_MAX (4u * 1024u * 1024u) /* image + zero-fill: room in the app heap */
 
+/* The kind of processor this is built for (PDA_MACHINE_*), or -1: one that native apps
+ * can't be made for (yet). */
+int native_bin_machine(void);
+/* "Arm", "RISC-V": for people. */
+const char *native_bin_machine_name(int machine);
+/* The file for a machine: "app.bin" for Arm, "app.riscv32.bin" for RISC-V. False if it does
+ * not fit in cap, or `native` does not end in ".bin". */
+bool native_bin_file(const char *native, int machine, char *out, int cap);
+
 /* Checks the header of a file `file_len` bytes long. Fills `err` (cap bytes) on failure. */
 bool native_bin_check(const pda_bin_header_t *h, uint32_t file_len, char *err, int cap);
 
@@ -21,7 +30,7 @@ bool native_bin_check(const pda_bin_header_t *h, uint32_t file_len, char *err, i
  * relocation list (which is read in after the image, used, then zeroed). */
 uint32_t native_bin_mem_size(const pda_bin_header_t *h);
 
-/* The load address must be a multiple of this (PDA_BIN_F_ALIGN_64K: 64 KB, else 8). */
+/* The load address must be a multiple of this (PDA_BIN_F_ALIGN_*: 64 KB or 4 KB, else 8). */
 uint32_t native_bin_align(const pda_bin_header_t *h);
 
 /*

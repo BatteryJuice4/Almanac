@@ -4,6 +4,7 @@ sim-data/
 *.uf2
 *.elf
 *.bin
+!tests/native/*.bin
 *.dis
 *.map
 !tests/**/*.map
@@ -17,5 +18,6 @@ sdk/docs/src/img/
 # Native example apps: build products (tools/pdabuild.sh, the simulator build)
 sdk/examples/*.pda/app.so
 sdk/examples/*.pda/app.bin
+sdk/examples/*.pda/app.*.bin
 sdk/examples/*.pda/build/
 *.actual.png

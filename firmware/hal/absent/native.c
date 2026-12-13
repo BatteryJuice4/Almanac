@@ -1,4 +1,4 @@
-/* native.c — hal_native_* on a chip that can't run app.bin (an Arm Cortex-M33's code)
+/* native.c — hal_native_* on a chip native apps can't be made for
  * (docs/porting.md): the device was built without it. */
 #include <stdio.h>
 
@@ -14,3 +14,7 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
     return NULL;
 }
 void hal_native_close(void) {}
+int hal_native_machine(void)
+{
+    return -1;
+}

@@ -17,9 +17,10 @@
 void native_rt_init(void);
 
 /*
- * For the board's hal_native_open(): reads <dir>/<native> (app.bin) into the app heap,
- * checks and relocates it for the address it got. Returns the entry address (Thumb bit
- * set), or 0 with `err` filled.
+ * For the board's hal_native_open(): reads the file for this device's processor
+ * (native_bin_file(): app.bin, app.riscv32.bin, ...) into the app heap,
+ * checks and relocates it for the address it got. Returns the entry address (Arm: Thumb
+ * bit set), or 0 with `err` filled.
  */
 uintptr_t native_rt_load_bin(const char *dir, const char *native, char *err, int cap);
 

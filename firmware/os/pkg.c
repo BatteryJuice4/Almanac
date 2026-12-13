@@ -11,6 +11,7 @@
 #include "os/fs.h"
 #include "os/appset.h"
 #include "os/json.h"
+#include "os/native_bin.h"
 #include "pda.h"
 #include "ui/form.h"
 #include "ui/fb.h"
@@ -420,8 +421,13 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
     if (out->native[0]) {
         char so[32];
         pkg_native_host_name(out->native, so, sizeof(so));
-        if (!(join(p, sizeof(p), dir, out->native) && fs_exists(p)) &&
-            !(join(p, sizeof(p), dir, so) && fs_exists(p))) {
+        bool any = join(p, sizeof(p), dir, so) && fs_exists(p);
+        for (int m = 0; m < PDA_MACHINES && !any; m++) { /* for any processor */
+            char bin[32];
+            any = native_bin_file(out->native, m, bin, sizeof(bin)) &&
+                  join(p, sizeof(p), dir, bin) && fs_exists(p);
+        }
+        if (!any) {
             return false;
         }
     } else if (!join(p, sizeof(p), dir, "main.lua") || !fs_exists(p)) {

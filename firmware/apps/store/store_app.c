@@ -514,7 +514,7 @@ static void cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
             ui_draw_text_centered(&ui_font_std, b, "Update", fg);
         } else {
             if (a && a->too_new && !v) {
-                snprintf(right, sizeof(right), "needs update");
+                snprintf(right, sizeof(right), "%s", a->other_cpu ? "can't run" : "too new");
             } else if (a && is_update(e)) {
                 snprintf(right, sizeof(right), "Update");
             } else if (S->tab == TAB_INSTALLED || !a) {
@@ -875,6 +875,7 @@ static void make_versions(void)
     }
     /* the newest the index names is the one it signed itself */
     for (int k = 0; k < S->nvers; k++) {
+        S->vers[k].too_new |= a->other_cpu; /* its older versions are taken to be alike */
         if (!strcmp(S->vers[k].version, a->version)) {
             S->vers[k].size = a->size;
             memcpy(S->vers[k].sha256, a->sha256, 32);
@@ -887,7 +888,7 @@ static void make_versions(void)
         char ver[sizeof(v->version)];
         memcpy(ver, v->version, sizeof(ver));
         snprintf(S->ver_items[k], sizeof(S->ver_items[k]), "%s%s", ver,
-                 v->too_new                            ? " (needs update)"
+                 v->too_new && !a->other_cpu           ? " (needs update)"
                  : have && !strcmp(have, v->version)   ? " (installed)"
                  : k == 0                              ? " (newest)"
                                                        : "");
@@ -1033,7 +1034,9 @@ static void draw_page(void)
         append(&o, end, "\\\n");
     }
     append(&o, end, "\n");
-    if (v->too_new) {
+    if (a->other_cpu) {
+        append(&o, end, "{r|This app was not made for this device's processor.}\n\n");
+    } else if (v->too_new) {
         append(&o, end, "{r|This version needs a newer system than this one.}\n\n");
     }
     const char *changes = have_page ? S->text + v->changes : "";

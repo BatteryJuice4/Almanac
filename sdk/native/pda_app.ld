@@ -8,18 +8,19 @@ SECTIONS
     .text : {
         *(.text.pda__entry)
         *(.text .text.*)
-        *(.rodata .rodata.*)
+        *(.rodata .rodata.* .srodata .srodata.*)
     }
     .data : ALIGN(8) {
         *(.data.rel.ro .data.rel.ro.*)
         *(.got.plt) *(.got)
-        *(.data .data.*)
+        *(.data .data.* .sdata .sdata.*)
         . = ALIGN(4);
     }
     .bss : ALIGN(8) {
-        *(.bss .bss.* COMMON)
+        *(.bss .bss.* .sbss .sbss.* COMMON)
         . = ALIGN(8);
     }
     .init_array : { *(.init_array*) } /* must stay empty: no constructors */
-    /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment) *(.note*) *(.interp) *(.fini_array*) }
+    /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment) *(.note*) *(.interp) *(.fini_array*) *(.eh_frame*)
+                *(.riscv.attributes) }
 }

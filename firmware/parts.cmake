@@ -64,6 +64,7 @@ pda_part(NAME modules_conn ABOUT "the expansion connector" DRV GIVES modules SOU
 pda_part(NAME parts_serial ABOUT "built-in GPS, modem, sensors... (device.c)" DRV GIVES parts SOURCES ${PDA_FW_DIR}/drivers/parts_serial.c)
 pda_part(NAME card_sd ABOUT "microSD card on SPI" GIVES card SOURCES ${PDA_FW_DIR}/drivers/card_sd.c)
 pda_part(NAME native_arm ABOUT "native apps, on an Arm Cortex-M33" GIVES native SOURCES ${PDA_FW_DIR}/port/common/native.c)
+pda_part(NAME native_riscv ABOUT "native apps, on a 32-bit RISC-V (RV32IMAC)" GIVES native SOURCES ${PDA_FW_DIR}/port/common/native.c)
 
 # ---- A device ------------------------------------------------------------------------------
 function(pda_device NAME DIR)

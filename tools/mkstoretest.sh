@@ -55,8 +55,15 @@ cp -r sdk/examples/where.pda "$T/where.pda"
 sed -i 's/{"location": "needed"}/{"location": "needed", "camera": "optional"}/' "$T/where.pda/manifest.json"
 python3 tools/mkpda.py "$T/where.pda" "$T/parts/where.pda" >/dev/null
 echo "Where you are." >"$T/parts/where.md"
+# cpu: Probe for RISC-V only, which an Arm device can't run (tests/ui/storecpu.txt)
+mkdir -p "$T/cpu" "$T/probe.pda"
+cp tests/native/probe.pda/manifest.json "$T/probe.pda/"
+cp tests/native/probe.riscv32.bin "$T/probe.pda/app.riscv32.bin"
+python3 tools/mkpda.py "$T/probe.pda" "$T/cpu/probe.pda" >/dev/null
+echo "Checks a native app's loader." >"$T/cpu/probe.md"
 rm -rf tests/ui/store
 "$STORE" build "$T/v1" tests/ui/store/v1 --key "$T/test.key" --name "Test Apps" --date 2026-12-10
 "$STORE" build "$T/v2" tests/ui/store/v2 --key "$T/test.key" --name "Test Apps" --date 2026-12-11
 "$STORE" build "$T/other" tests/ui/store/other --key "$T/other.key" --name "More Apps" --date 2026-12-12
 "$STORE" build "$T/parts" tests/ui/store/parts --key "$T/test.key" --name "Test Apps" --date 2026-12-12
+"$STORE" build "$T/cpu" tests/ui/store/cpu --key "$T/test.key" --name "Test Apps" --date 2026-12-13

@@ -116,27 +116,39 @@ void native_rt_init(void)
 
 uintptr_t native_rt_load_bin(const char *dir, const char *native, char *err, int cap)
 {
-    char path[HAL_FS_PATH_MAX];
-    if (snprintf(path, sizeof(path), "%s/%s", dir, native) >= (int)sizeof(path)) {
+    char path[HAL_FS_PATH_MAX], file[32];
+    int machine = native_bin_machine();
+    if (machine < 0) {
+        snprintf(err, (size_t)cap, "This device can't run this kind of app");
+        return 0;
+    }
+    if (!native_bin_file(native, machine, file, sizeof(file)) ||
+        snprintf(path, sizeof(path), "%s/%s", dir, file) >= (int)sizeof(path)) {
         snprintf(err, (size_t)cap, "path too long");
         return 0;
     }
     hal_fs_entry_t st;
     if (hal_fs_stat(path, &st) < 0) {
-        snprintf(err, (size_t)cap, "%s is missing (built for the simulator only?)", native);
+        snprintf(err, (size_t)cap,
+                 "It wasn't made for this device's processor (%s): there is no %s in it.",
+                 native_bin_machine_name(machine), file);
         return 0;
     }
     int fd = hal_fs_open(path, HAL_FS_READ);
     if (fd < 0) {
-        snprintf(err, (size_t)cap, "can't open %s", native);
+        snprintf(err, (size_t)cap, "can't open %s", file);
         return 0;
     }
     pda_bin_header_t h;
     uintptr_t entry = 0;
     if (hal_fs_read(fd, &h, sizeof(h)) != (int)sizeof(h)) {
-        snprintf(err, (size_t)cap, "%s is too short", native);
-    } else if (native_bin_check(&h, (uint32_t)st.size, err, cap) &&
-               hal_fs_seek(fd, h.header_size) >= 0) {
+        snprintf(err, (size_t)cap, "%s is too short", file);
+    } else if (!native_bin_check(&h, (uint32_t)st.size, err, cap)) {
+        /* err says why */
+    } else if ((int)h.machine != machine) {
+        snprintf(err, (size_t)cap, "%s holds code for %s, not %s", file,
+                 native_bin_machine_name((int)h.machine), native_bin_machine_name(machine));
+    } else if (hal_fs_seek(fd, h.header_size) >= 0) {
         uint32_t want = native_bin_mem_size(&h), align = native_bin_align(&h);
         uint8_t *mem = os_app_alloc(want + align - 1u);
         if (mem) {
@@ -146,7 +158,7 @@ uintptr_t native_rt_load_bin(const char *dir, const char *native, char *err, int
         if (!mem) {
             snprintf(err, (size_t)cap, "not enough memory (%u KB)", (unsigned)(want / 1024));
         } else if (hal_fs_read(fd, mem, body) != body) {
-            snprintf(err, (size_t)cap, "can't read %s", native);
+            snprintf(err, (size_t)cap, "can't read %s", file);
         } else if (native_bin_place(&h, mem, (uint32_t)(uintptr_t)mem, err, cap)) {
             entry = (uintptr_t)mem + h.entry; /* Thumb bit included */
         }

@@ -5,10 +5,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hal.h"
 #include "os/ed25519.h"
 #include "os/json.h"
 #include "os/lang.h"
-#include "pda.h"
+#include "pda_native.h"
 
 bool store_idx_signed(const void *text, size_t len, const uint8_t sig[STORE_SIG_BYTES],
                       const uint8_t key[STORE_KEY_BYTES])
@@ -163,6 +164,15 @@ static bool read_app(json_t *j, store_app_t *a)
                     strcat(a->languages, t);
                 }
             }
+        } else if (!strcmp(key, "machines") && json_arr_begin(j)) {
+            a->other_cpu = true; /* until ours is named */
+            while (json_arr_next(j)) {
+                char t[12] = "";
+                json_get_str(j, t, sizeof(t));
+                int m = !strcmp(t, "arm") ? PDA_MACHINE_ARMV8M
+                        : !strcmp(t, "riscv32") ? PDA_MACHINE_RISCV32 : -2;
+                a->other_cpu = a->other_cpu && m != hal_native_machine();
+            }
         } else if (!strcmp(key, "uses")) {
             pkg_read_uses(j, &a->parts, &a->parts_opt);
         } else if (!strcmp(key, "needs") && json_arr_begin(j)) {
@@ -182,7 +192,7 @@ static bool read_app(json_t *j, store_app_t *a)
     if (!a->name[0]) {
         snprintf(a->name, sizeof(a->name), "%s", a->id);
     }
-    a->too_new = a->api > PDA_API_VERSION || a->revision > PDA_API_REVISION;
+    a->too_new = a->api > PDA_API_VERSION || a->revision > PDA_API_REVISION || a->other_cpu;
     return !bad && have_sum && strcmp(kind, "app") == 0 && pkg_valid_id(a->id) && a->version[0];
 }
 

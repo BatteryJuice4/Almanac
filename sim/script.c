@@ -1760,6 +1760,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "machine") == 0 && argc == 2) {
+        /* machine arm|riscv32|none: the processor the device has, for what the Store offers */
+        if (!sim_machine_set(argv[1])) {
+            fail("machine: unknown processor '%s' (arm, riscv32, none)", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "camera") == 0 && argc >= 2) {
         /* camera picture NAME | code TEXT | fail | garbage | reboot: the simulated camera module
          * (camera_fake.c). TEXT: words joined by spaces, \\n a line break, \\s a space. */

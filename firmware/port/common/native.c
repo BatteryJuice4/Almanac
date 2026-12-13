@@ -3,8 +3,10 @@
  * app heap, checked and relocated (os/native_rt.c, os/native_bin.c), and its entry is
  * called with the system's table. The memory goes with the app heap when the app stops.
  *
- * app.bin holds Thumb code for an Arm Cortex-M33 (sdk/native/). A chip of another kind
- * links hal/absent/native.c instead, and then says it can't run them.
+ * The package holds a file for each kind of processor it was made for (pda_native.h: Arm, 32-bit
+ * RISC-V); native_bin_machine() says which is ours. A chip of another kind links
+ * hal/absent/native.c instead, and then says it can't run them. Code is written as data and
+ * then run at the same address: a chip where the two differ (the ESP32-S3) can't use this.
  *
  * UNTESTED ON HARDWARE. To check on the RP2350: code runs from PSRAM through the XIP cache
  * (the same cached alias it was written through, so no cache maintenance should be needed,
@@ -14,6 +16,7 @@
 #include <stdio.h>
 
 #include "hal.h"
+#include "os/native_bin.h"
 #include "os/native_rt.h"
 #include "pda_native.h"
 #include "port.h"
@@ -32,6 +35,11 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
         snprintf(err, (size_t)cap, "the app's entry returned nothing");
     }
     return app;
+}
+
+int hal_native_machine(void)
+{
+    return native_bin_machine();
 }
 
 void hal_native_close(void)

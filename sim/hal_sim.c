@@ -2041,6 +2041,26 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
     return app;
 }
 
+static int s_machine = PDA_MACHINE_ARMV8M; /* like Rev 0 */
+
+int hal_native_machine(void)
+{
+    return s_machine;
+}
+
+bool sim_machine_set(const char *name)
+{
+    int m = !strcmp(name, "arm")       ? PDA_MACHINE_ARMV8M
+            : !strcmp(name, "riscv32") ? PDA_MACHINE_RISCV32
+            : !strcmp(name, "none")    ? -1
+                                       : -2;
+    if (m < -1) {
+        return false;
+    }
+    s_machine = m;
+    return true;
+}
+
 void hal_native_close(void)
 {
     if (s_native_lib) {

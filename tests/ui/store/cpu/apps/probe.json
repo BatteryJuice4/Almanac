@@ -1,0 +1,28 @@
+{
+  "author": null,
+  "categories": [],
+  "changes": "",
+  "description": "",
+  "files": 2,
+  "id": "probe",
+  "languages": [],
+  "machines": [
+    "riscv32"
+  ],
+  "name": "Probe",
+  "native": true,
+  "needs": [],
+  "summary": "Checks a native app's loader.",
+  "unpacked": 5357,
+  "version": "1.0",
+  "versions": [
+    {
+      "api": 1,
+      "changes": "",
+      "date": "2026-12-13",
+      "sha256": "a1f3a261c2bedad2a60d5eded244f3e4ccc329b1fcbe51396558b10d34b5fff3",
+      "size": 4216,
+      "version": "1.0"
+    }
+  ]
+}

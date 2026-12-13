@@ -1,0 +1,35 @@
+# themes: both
+# The Store on devices with different processors ("machines", docs/store.md): an app with
+# RISC-V code only is listed but can't be installed on an Arm device; on a RISC-V one it can.
+# tests/ui/store/cpu is made by tools/mkstoretest.sh from tests/native/probe.riscv32.bin.
+settime 2026-12-13T09:00
+wifi join HomeNet secret123
+web serve-dir www.test /store tests/ui/store/cpu
+app store
+wait 100
+tap 92 230                      # Sources
+wait 100
+tap 24 230                      # Add...
+wait 100
+type www.test/store
+tap 30 220                      # OK
+wait 1500
+tap 30 220                      # Trust
+wait 100
+tap 30 220                      # OK: its name
+wait 100
+tap 126 230                     # Done
+tap 30 230                      # Refresh
+wait 2000
+check storecpu_list_$THEME      # "can't run"
+tap 60 70                       # Probe
+wait 1000
+check storecpu_arm_$THEME       # no Install
+machine riscv32
+reboot
+wait 100
+app store
+wait 1000
+tap 60 70
+wait 1000
+check storecpu_riscv_$THEME     # Install

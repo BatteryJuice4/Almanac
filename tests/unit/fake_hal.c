@@ -564,6 +564,11 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
     return NULL;
 }
 
+int hal_native_machine(void)
+{
+    return 0; /* Arm */
+}
+
 void hal_native_close(void)
 {
 }

@@ -97,7 +97,7 @@ The parts there are now:
 | `card_sd` | the card | microSD over SPI |
 | `modules_conn` | the expansion connector | `docs/expansion.md` |
 | `parts_serial` | a built-in GPS, modem, sensor... | section 2 |
-| `native_arm` | native apps | chips with an Arm Cortex-M33 |
+| `native_arm`, `native_riscv` | native apps | chips with an Arm Cortex-M33 (or later), or a 32-bit RISC-V with the IMAC extensions; a chip that writes and runs code at different addresses (the ESP32-S3) can't |
 | `radio_cyw43`, `usb_tinyusb`, `ir_pio`, `irda_pio` | Wi-Fi and Bluetooth, USB, infrared | only on the `rp2350` port |
 
 **Buttons, screen and size.** The OS reads the display's size from the part and lays itself out
@@ -191,7 +191,7 @@ idf.py -C firmware/port/esp32s3/idf -B $PWD/build-s3 -DPDA_DEVICE=esp32s3_trial 
 |---|---|
 | Work | one file of 700 lines, the I2C bus, and six small files for the build. No change in the OS, the apps or any part |
 | Size | 1.9 MB of flash; 175 KB of fast memory used, 167 KB free for stacks and a radio; 5.8 MB of PSRAM |
-| Parts | all of `firmware/parts.cmake` compile for it, but native apps (Arm code) |
+| Parts | all of `firmware/parts.cmake` compile for it, but native apps (made for Arm and 32-bit RISC-V) |
 | Not there yet | Wi-Fi, Bluetooth, the card as a USB drive, infrared: the chip's own parts, for whoever needs them |
 
 What it showed, now in the layer or the tool:

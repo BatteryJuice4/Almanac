@@ -98,6 +98,8 @@ void sim_usb_event(int what);
 bool sim_ir_receive(const hal_ir_code_t *code);
 /* Power source (script: power source): HAL_PWR_* flags; a change posts EVT_POWER. */
 void sim_power_source(unsigned flags);
+/* The processor the simulated device has (script: machine): arm, riscv32, none. */
+bool sim_machine_set(const char *name);
 /* Battery voltage in mV (script: power battery; -1 = unknown); a change posts EVT_POWER. */
 void sim_battery_mv(int mv);
 const hal_ir_code_t *sim_ir_last_sent(int *sends);

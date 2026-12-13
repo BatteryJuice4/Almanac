@@ -2,7 +2,7 @@
 
 Lua is the quickest way to write an Almanac app, and fast enough for most. For heavier
 work (an emulator, an image decoder, a busy game) an app can be **native**: compiled for
-the device's processor (an Arm Cortex-M33), in C or in Rust.
+the device's processor, in C or in Rust.
 
 Native apps use **the same API** as Lua apps: the C header `sdk/include/pda.h`, which the
 Lua functions in this book are built on. Everything else in this book carries over: the
@@ -25,9 +25,11 @@ A native app is a package like any other (`<id>.pda` with `manifest.json` and
 }
 ```
 
-Building it makes two files:
+Building it makes:
 
 - `app.bin` for the device: the code, loaded into the app's memory when the app starts.
+- If you ask for it, `app.riscv32.bin`: the same for devices with
+  [another processor](#more-than-one-processor).
 - `app.so` for the simulator and Studio: the same source built for your computer, so
   you can debug it in [Almanac Studio](studio.md#debugging) or with ordinary tools.
 
@@ -51,6 +53,29 @@ Card builds `app.bin` for the device.
 - Rust: install the Almanac Rust SDK (its own repository, with `rustup target add
   thumbv8m.main-none-eabihf`), then `cargo pda new "My App"` and
   `cargo pda build` in the new folder.
+
+## More than one processor
+
+Today's Almanac has an Arm processor, and `app.bin` is for that. Devices that you or others make
+may have a 32-bit RISC-V instead. One package can serve both: it holds a file for each, and
+every device runs its own.
+
+| Processor | File | Name in the tools |
+|---|---|---|
+| Arm (Cortex-M33 and later) | `app.bin` | `arm` |
+| 32-bit RISC-V (RV32IMAC) | `app.riscv32.bin` | `riscv32` |
+
+```text
+tools/pdabuild.sh --for arm,riscv32 myapp.pda      # or --for all; C and Rust
+cargo pda build --for arm,riscv32                  # Rust
+```
+
+The manifest stays the same (`"native": "app.bin"`), and so does your source. For C this needs a
+RISC-V compiler with the newlib C library, such as xPack's `riscv-none-elf-gcc`, on your `PATH` or
+named in `PDA_RISCV_GCC`; for Rust, `rustup target add riscv32imac-unknown-none-elf`.
+
+The Store shows an app as "can't run" on a device it has no code for, and a package copied there
+by hand says so when it is opened. Lua apps run on every device as they are.
 
 ## A C app
 
@@ -165,7 +190,7 @@ Lua too.
 For the curious, and for other languages: `sdk/include/pda_native.h` describes it all.
 The system calls the app's `pda__entry` with a table of pda.h's functions (in the
 append-only order of `sdk/native/pda_api.list`, so old apps keep working on newer
-systems) and gets back the app's three functions. `app.bin` is the app's code and data
+systems) and gets back the app's three functions. `app.bin` (like the files for other processors) is the app's code and data
 linked at address 0, plus a list of places the loader adjusts for the address it loads
 the app at. The SDK's tools build it: `sdk/native/pda_app.cmake` and
 `tools/mkpdabin.py` for C, `cargo pda` for Rust.
