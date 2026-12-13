@@ -64,13 +64,9 @@ A birthday field in Address (the vCard's standard `BDAY`), shown as an all-day l
 and Today with the age.
 **Needs your yes for:** the field; the file stays standard. **My advice:** yes, small.
 
-### 9. Type to find in long lists
-
-New in Messages offers the first 200 phone numbers, and Lookup in Mail the first 300 addresses.
-With a big address book the end of the alphabet can't be chosen at all. A search line above such
-lists would fix it, and help card apps too.
-**Needs your yes for:** a new style in `pda.h` if card apps get it; without that, nothing.
-**My advice:** yes, for the two built-in lists soon: it is a fault more than an idea.
+### 9. Type to find in long lists: for card apps
+Built into Messages and Mail (`ui_choose_find`). Left: the same dialog in `pda.h`, with the next
+revision.
 
 ### 10. Pictures of the screen
 

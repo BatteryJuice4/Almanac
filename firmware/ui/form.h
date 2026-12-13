@@ -551,6 +551,18 @@ bool ui_prompt_range(const char *title, const char *label, int32_t *value, int32
  * `sel` is chosen at first (-1: none). Returns the item chosen, or -1 (Cancel, nothing
  * chosen, the app stopping). */
 int ui_choose(const char *title, const char *const *items, int count, int sel);
+/* A long list with a search line above it: as the user types, `fill` puts the rows that match
+ * `text` ("" = all) into items (at most max) and sets *more when there are others; it returns
+ * how many it put. A tap on a row chooses it; Enter chooses the row marked, or the only one.
+ * `other`: a button beside Cancel for something not in the list (NULL: none). `typed` (cap
+ * bytes) is the search line's text, filled in on return. Returns the row, UI_FIND_OTHER, or
+ * -1 (Cancel, the app stopping). */
+#define UI_FIND_OTHER (-2)
+typedef int (*ui_find_fill_t)(void *ctx, const char *text, const char **items, int max, bool *more);
+int ui_choose_find(const char *title, const char *hint, const char **items, int max,
+                   ui_find_fill_t fill, void *ctx, const char *other, char *typed, int cap);
+/* All words of `text` are somewhere in s (case and accents ignored): for such a fill. */
+bool ui_find_words(const char *s, const char *text);
 /* An image view's zoom (percent of the picture's pixels, 0 = fitted), kept about the
  * view's middle; redraws. Returns the zoom set. */
 int ui_image_zoom(ui_form_t *f, uint16_t id, int zoom);

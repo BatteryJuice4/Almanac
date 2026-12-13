@@ -1,0 +1,80 @@
+# themes: both
+# Choosing a person in a big address book (apps/address/addr_pick.c, ui_choose_find): the
+# list offers the first 100 and says there are more; typing parts of the name, in any order
+# and without accents, reaches anyone; private contacts are never offered. Messages' New and
+# Mail's Lookup use it; a number typed in the search line goes on to New's number question.
+settime 2026-12-13T09:00
+copydir tests/ui/pickfind /sd/PDA
+usb connect
+usb eject
+wait 100
+exp insert cellular
+wait 100
+app messages
+wait 100
+tap 82 228                      # Turn On
+wait 1500
+tap 26 228                      # New
+wait 100
+check pickfind_all_$THEME       # the first hundred, and more
+type una th
+wait 300
+check pickfind_one_$THEME       # Una Thorne, marked
+type \b\b\b\b\b\bzol emi
+wait 300
+check pickfind_accent_$THEME    # Émile Zöllner
+type \b\b\b\b\b\b\bzucker
+wait 300
+check pickfind_private_$THEME   # nothing found
+type \b\b\b\b\b\bstone
+wait 300
+tap 100 78                      # the second Stone: Ben
+wait 100
+check pickfind_chat_$THEME
+tap 22 228                      # Done
+wait 100
+tap 26 228                      # New
+wait 100
+type 555-0142
+tap 100 226                     # Number...
+wait 100
+check pickfind_number_$THEME    # the number is there already
+tap 90 221                      # Cancel
+wait 100
+
+mail fake on
+app mail
+wait 50
+tap 74 229
+wait 50
+tap 72 229
+wait 50
+tap 140 103
+wait 50
+tap 30 216
+wait 50
+type Sam Lee
+tap 160 57
+type sam@example.org
+tap 120 92
+wait 50
+type secret\n
+wait 50
+tap 140 111
+type imap.example.org
+tap 140 129
+type smtp.example.org
+wait 50
+tap 20 229
+wait 50
+tap 20 229
+wait 50
+tap 30 229                      # New
+wait 100
+tap 180 229                     # Lookup
+wait 200
+type emile\n
+wait 300
+type \n                         # Enter chooses the only one
+wait 100
+check pickfind_mail_$THEME

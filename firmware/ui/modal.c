@@ -9,6 +9,7 @@
 
 #include "hal.h"
 #include "os/os.h"
+#include "ui/textcmp.h"
 #include "ui/utf8.h"
 #include "ui/form.h"
 
@@ -932,6 +933,133 @@ int ui_choose(const char *title, const char *const *items, int count, int sel)
             break;
         }
     }
+    ui_form_closed(&f);
+    close_saved(saved);
+    return result;
+}
+
+/* ---- A list with a search line ---------------------------------------------------------- */
+
+enum { LOOK_FIELD = 1, LOOK_LIST, LOOK_OTHER, LOOK_CANCEL };
+#define FIND_PAUSE_MS 250 /* after the last letter before looking (the list may be slow) */
+
+bool ui_find_words(const char *s, const char *text)
+{
+    char word[32];
+    while (*text) {
+        while (*text == ' ') {
+            text++;
+        }
+        int n = 0;
+        while (*text && *text != ' ') {
+            if (n < (int)sizeof(word) - 1) {
+                word[n++] = *text;
+            }
+            text++;
+        }
+        word[n] = '\0';
+        if (n && !ui_str_find(s, word, NULL, NULL)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+int ui_choose_find(const char *title, const char *hint, const char **items, int max,
+                   ui_find_fill_t fill, void *ctx, const char *other, char *typed, int cap)
+{
+    const ui_font_t *fn = &ui_font_std;
+    ui_rect_t r = ui_rect(ALERT_MARGIN, ALERT_MARGIN, ui_fb_width() - 2 * ALERT_MARGIN,
+                          ui_app_height() - 2 * ALERT_MARGIN);
+    int fy = r.y + ALERT_TITLE_H + 6, ly = fy + 18 + 4, by = r.y + r.h - 6 - ALERT_BTN_H;
+    int rows = (by - 16 - ly - 2) / fn->line_height;
+    ui_rect_t note = ui_rect(r.x + 8, by - 14, r.w - 16, 12);
+
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+    ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+    ui_fb_fill_rect(r.x + 2, r.y + ALERT_TITLE_H, r.w - 4, r.h - ALERT_TITLE_H - 2,
+                    ui_role(UI_ROLE_FORM_BG));
+    ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, ALERT_TITLE_H), title ? title : "",
+                          ui_role(UI_ROLE_TITLE_TEXT));
+
+    typed[0] = '\0';
+    ui_field_t field = {
+        .buf = typed, .cap = (uint16_t)cap, .editable = true, .hint = hint, .no_words = true};
+    ui_list_t list = {.items = items, .sel = -1};
+    int ow = other ? ui_text_width(&ui_font_bold, other) + 14 : 0;
+    ui_widget_t w[4] = {
+        {.id = LOOK_FIELD,
+         .kind = UI_FIELD,
+         .r = ui_rect(r.x + 8, fy, r.w - 16, 18),
+         .data = &field,
+         .style = UI_S_FIELD_SEARCH},
+        {.id = LOOK_LIST,
+         .kind = UI_LIST,
+         .r = ui_rect(r.x + 8, ly, r.w - 16, rows * fn->line_height + 2),
+         .font = fn,
+         .data = &list},
+        {.id = LOOK_CANCEL,
+         .kind = UI_BUTTON,
+         .r = ui_rect(r.x + 8, by, 56, ALERT_BTN_H),
+         .text = "Cancel"},
+        {.id = LOOK_OTHER,
+         .kind = UI_BUTTON,
+         .r = ui_rect(r.x + 70, by, ow, ALERT_BTN_H),
+         .text = other},
+    };
+    ui_form_t f = {.widgets = w, .count = other ? 4 : 3, .track = -1};
+    for (int i = 0; i < f.count; i++) {
+        ui_widget_draw(&f, &w[i], false);
+    }
+    ui_form_set_focus(&f, LOOK_FIELD);
+
+    int result = -1;
+    bool look = true; /* the list does not match the text yet */
+    evt_t e = {.type = EVT_NIL};
+    do {
+        if (look && e.type == EVT_NIL) {
+            look = false;
+            bool more = false;
+            int n = fill(ctx, typed, items, max, &more);
+            list.count = (int16_t)(n < 0 ? 0 : n > max ? max : n);
+            list.top = 0;
+            list.sel = list.count == 1 ? 0 : -1;
+            ui_widget_draw(&f, &w[1], false);
+            ui_fb_fill_rect(note.x, note.y, note.w, note.h, ui_role(UI_ROLE_FORM_BG));
+            ui_text_draw_trunc(&ui_font_small, note.x, note.y,
+                               more             ? "There are more: type part of the name."
+                               : !list.count ? "Nothing found."
+                                                : "",
+                               note.w, ui_role(UI_ROLE_TEXT));
+            continue;
+        }
+        if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_UP || e.key.code == KEY_DOWN) &&
+            list.count) {
+            int s = list.sel < 0 ? 0 : list.sel + (e.key.code == KEY_UP ? -1 : 1);
+            ui_list_set_sel(&f, LOOK_LIST, s < 0 ? 0 : s >= list.count ? list.count - 1 : s);
+            continue;
+        }
+        if (e.type == EVT_CHAR && e.key.code == '\n') {
+            if (!look && list.sel >= 0) {
+                result = list.sel;
+                break;
+            }
+            continue;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if (e.type == EVT_FLD_CHANGED) {
+            look = true;
+        } else if (e.type == EVT_LST_SELECT && e.ctl.id == LOOK_LIST) {
+            result = list.sel;
+            break;
+        } else if (e.type == EVT_CTL_SELECT && e.ctl.id >= LOOK_OTHER) {
+            result = e.ctl.id == LOOK_OTHER ? UI_FIND_OTHER : -1;
+            break;
+        }
+    } while (ui_modal_get(&e, look ? FIND_PAUSE_MS : -1));
     ui_form_closed(&f);
     close_saved(saved);
     return result;

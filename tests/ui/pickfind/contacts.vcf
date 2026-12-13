@@ -1,0 +1,3217 @@
+BEGIN:VCARD
+VERSION:3.0
+UID:p1
+N:Abel;Ada;;;
+FN:Ada Abel
+TEL;TYPE=CELL:+1 555 1001
+EMAIL:ada.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p2
+N:Abel;Ben;;;
+FN:Ben Abel
+TEL;TYPE=CELL:+1 555 1002
+EMAIL:ben.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p3
+N:Abel;Cora;;;
+FN:Cora Abel
+TEL;TYPE=CELL:+1 555 1003
+EMAIL:cora.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p4
+N:Abel;Dev;;;
+FN:Dev Abel
+TEL;TYPE=CELL:+1 555 1004
+EMAIL:dev.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p5
+N:Abel;Eli;;;
+FN:Eli Abel
+TEL;TYPE=CELL:+1 555 1005
+EMAIL:eli.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p6
+N:Abel;Fay;;;
+FN:Fay Abel
+TEL;TYPE=CELL:+1 555 1006
+EMAIL:fay.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p7
+N:Abel;Gus;;;
+FN:Gus Abel
+TEL;TYPE=CELL:+1 555 1007
+EMAIL:gus.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p8
+N:Abel;Hana;;;
+FN:Hana Abel
+TEL;TYPE=CELL:+1 555 1008
+EMAIL:hana.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p9
+N:Abel;Ivo;;;
+FN:Ivo Abel
+TEL;TYPE=CELL:+1 555 1009
+EMAIL:ivo.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p10
+N:Abel;June;;;
+FN:June Abel
+TEL;TYPE=CELL:+1 555 1010
+EMAIL:june.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p11
+N:Abel;Kit;;;
+FN:Kit Abel
+TEL;TYPE=CELL:+1 555 1011
+EMAIL:kit.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p12
+N:Abel;Lena;;;
+FN:Lena Abel
+TEL;TYPE=CELL:+1 555 1012
+EMAIL:lena.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p13
+N:Abel;Max;;;
+FN:Max Abel
+TEL;TYPE=CELL:+1 555 1013
+EMAIL:max.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p14
+N:Abel;Nia;;;
+FN:Nia Abel
+TEL;TYPE=CELL:+1 555 1014
+EMAIL:nia.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p15
+N:Abel;Otto;;;
+FN:Otto Abel
+TEL;TYPE=CELL:+1 555 1015
+EMAIL:otto.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p16
+N:Abel;Pia;;;
+FN:Pia Abel
+TEL;TYPE=CELL:+1 555 1016
+EMAIL:pia.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p17
+N:Abel;Ravi;;;
+FN:Ravi Abel
+TEL;TYPE=CELL:+1 555 1017
+EMAIL:ravi.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p18
+N:Abel;Sue;;;
+FN:Sue Abel
+TEL;TYPE=CELL:+1 555 1018
+EMAIL:sue.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p19
+N:Abel;Tom;;;
+FN:Tom Abel
+TEL;TYPE=CELL:+1 555 1019
+EMAIL:tom.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p20
+N:Abel;Una;;;
+FN:Una Abel
+TEL;TYPE=CELL:+1 555 1020
+EMAIL:una.abel@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p21
+N:Baker;Ada;;;
+FN:Ada Baker
+TEL;TYPE=CELL:+1 555 1021
+EMAIL:ada.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p22
+N:Baker;Ben;;;
+FN:Ben Baker
+TEL;TYPE=CELL:+1 555 1022
+EMAIL:ben.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p23
+N:Baker;Cora;;;
+FN:Cora Baker
+TEL;TYPE=CELL:+1 555 1023
+EMAIL:cora.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p24
+N:Baker;Dev;;;
+FN:Dev Baker
+TEL;TYPE=CELL:+1 555 1024
+EMAIL:dev.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p25
+N:Baker;Eli;;;
+FN:Eli Baker
+TEL;TYPE=CELL:+1 555 1025
+EMAIL:eli.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p26
+N:Baker;Fay;;;
+FN:Fay Baker
+TEL;TYPE=CELL:+1 555 1026
+EMAIL:fay.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p27
+N:Baker;Gus;;;
+FN:Gus Baker
+TEL;TYPE=CELL:+1 555 1027
+EMAIL:gus.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p28
+N:Baker;Hana;;;
+FN:Hana Baker
+TEL;TYPE=CELL:+1 555 1028
+EMAIL:hana.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p29
+N:Baker;Ivo;;;
+FN:Ivo Baker
+TEL;TYPE=CELL:+1 555 1029
+EMAIL:ivo.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p30
+N:Baker;June;;;
+FN:June Baker
+TEL;TYPE=CELL:+1 555 1030
+EMAIL:june.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p31
+N:Baker;Kit;;;
+FN:Kit Baker
+TEL;TYPE=CELL:+1 555 1031
+EMAIL:kit.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p32
+N:Baker;Lena;;;
+FN:Lena Baker
+TEL;TYPE=CELL:+1 555 1032
+EMAIL:lena.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p33
+N:Baker;Max;;;
+FN:Max Baker
+TEL;TYPE=CELL:+1 555 1033
+EMAIL:max.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p34
+N:Baker;Nia;;;
+FN:Nia Baker
+TEL;TYPE=CELL:+1 555 1034
+EMAIL:nia.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p35
+N:Baker;Otto;;;
+FN:Otto Baker
+TEL;TYPE=CELL:+1 555 1035
+EMAIL:otto.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p36
+N:Baker;Pia;;;
+FN:Pia Baker
+TEL;TYPE=CELL:+1 555 1036
+EMAIL:pia.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p37
+N:Baker;Ravi;;;
+FN:Ravi Baker
+TEL;TYPE=CELL:+1 555 1037
+EMAIL:ravi.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p38
+N:Baker;Sue;;;
+FN:Sue Baker
+TEL;TYPE=CELL:+1 555 1038
+EMAIL:sue.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p39
+N:Baker;Tom;;;
+FN:Tom Baker
+TEL;TYPE=CELL:+1 555 1039
+EMAIL:tom.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p40
+N:Baker;Una;;;
+FN:Una Baker
+TEL;TYPE=CELL:+1 555 1040
+EMAIL:una.baker@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p41
+N:Castle;Ada;;;
+FN:Ada Castle
+TEL;TYPE=CELL:+1 555 1041
+EMAIL:ada.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p42
+N:Castle;Ben;;;
+FN:Ben Castle
+TEL;TYPE=CELL:+1 555 1042
+EMAIL:ben.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p43
+N:Castle;Cora;;;
+FN:Cora Castle
+TEL;TYPE=CELL:+1 555 1043
+EMAIL:cora.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p44
+N:Castle;Dev;;;
+FN:Dev Castle
+TEL;TYPE=CELL:+1 555 1044
+EMAIL:dev.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p45
+N:Castle;Eli;;;
+FN:Eli Castle
+TEL;TYPE=CELL:+1 555 1045
+EMAIL:eli.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p46
+N:Castle;Fay;;;
+FN:Fay Castle
+TEL;TYPE=CELL:+1 555 1046
+EMAIL:fay.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p47
+N:Castle;Gus;;;
+FN:Gus Castle
+TEL;TYPE=CELL:+1 555 1047
+EMAIL:gus.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p48
+N:Castle;Hana;;;
+FN:Hana Castle
+TEL;TYPE=CELL:+1 555 1048
+EMAIL:hana.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p49
+N:Castle;Ivo;;;
+FN:Ivo Castle
+TEL;TYPE=CELL:+1 555 1049
+EMAIL:ivo.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p50
+N:Castle;June;;;
+FN:June Castle
+TEL;TYPE=CELL:+1 555 1050
+EMAIL:june.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p51
+N:Castle;Kit;;;
+FN:Kit Castle
+TEL;TYPE=CELL:+1 555 1051
+EMAIL:kit.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p52
+N:Castle;Lena;;;
+FN:Lena Castle
+TEL;TYPE=CELL:+1 555 1052
+EMAIL:lena.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p53
+N:Castle;Max;;;
+FN:Max Castle
+TEL;TYPE=CELL:+1 555 1053
+EMAIL:max.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p54
+N:Castle;Nia;;;
+FN:Nia Castle
+TEL;TYPE=CELL:+1 555 1054
+EMAIL:nia.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p55
+N:Castle;Otto;;;
+FN:Otto Castle
+TEL;TYPE=CELL:+1 555 1055
+EMAIL:otto.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p56
+N:Castle;Pia;;;
+FN:Pia Castle
+TEL;TYPE=CELL:+1 555 1056
+EMAIL:pia.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p57
+N:Castle;Ravi;;;
+FN:Ravi Castle
+TEL;TYPE=CELL:+1 555 1057
+EMAIL:ravi.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p58
+N:Castle;Sue;;;
+FN:Sue Castle
+TEL;TYPE=CELL:+1 555 1058
+EMAIL:sue.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p59
+N:Castle;Tom;;;
+FN:Tom Castle
+TEL;TYPE=CELL:+1 555 1059
+EMAIL:tom.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p60
+N:Castle;Una;;;
+FN:Una Castle
+TEL;TYPE=CELL:+1 555 1060
+EMAIL:una.castle@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p61
+N:Dunn;Ada;;;
+FN:Ada Dunn
+TEL;TYPE=CELL:+1 555 1061
+EMAIL:ada.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p62
+N:Dunn;Ben;;;
+FN:Ben Dunn
+TEL;TYPE=CELL:+1 555 1062
+EMAIL:ben.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p63
+N:Dunn;Cora;;;
+FN:Cora Dunn
+TEL;TYPE=CELL:+1 555 1063
+EMAIL:cora.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p64
+N:Dunn;Dev;;;
+FN:Dev Dunn
+TEL;TYPE=CELL:+1 555 1064
+EMAIL:dev.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p65
+N:Dunn;Eli;;;
+FN:Eli Dunn
+TEL;TYPE=CELL:+1 555 1065
+EMAIL:eli.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p66
+N:Dunn;Fay;;;
+FN:Fay Dunn
+TEL;TYPE=CELL:+1 555 1066
+EMAIL:fay.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p67
+N:Dunn;Gus;;;
+FN:Gus Dunn
+TEL;TYPE=CELL:+1 555 1067
+EMAIL:gus.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p68
+N:Dunn;Hana;;;
+FN:Hana Dunn
+TEL;TYPE=CELL:+1 555 1068
+EMAIL:hana.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p69
+N:Dunn;Ivo;;;
+FN:Ivo Dunn
+TEL;TYPE=CELL:+1 555 1069
+EMAIL:ivo.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p70
+N:Dunn;June;;;
+FN:June Dunn
+TEL;TYPE=CELL:+1 555 1070
+EMAIL:june.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p71
+N:Dunn;Kit;;;
+FN:Kit Dunn
+TEL;TYPE=CELL:+1 555 1071
+EMAIL:kit.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p72
+N:Dunn;Lena;;;
+FN:Lena Dunn
+TEL;TYPE=CELL:+1 555 1072
+EMAIL:lena.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p73
+N:Dunn;Max;;;
+FN:Max Dunn
+TEL;TYPE=CELL:+1 555 1073
+EMAIL:max.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p74
+N:Dunn;Nia;;;
+FN:Nia Dunn
+TEL;TYPE=CELL:+1 555 1074
+EMAIL:nia.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p75
+N:Dunn;Otto;;;
+FN:Otto Dunn
+TEL;TYPE=CELL:+1 555 1075
+EMAIL:otto.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p76
+N:Dunn;Pia;;;
+FN:Pia Dunn
+TEL;TYPE=CELL:+1 555 1076
+EMAIL:pia.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p77
+N:Dunn;Ravi;;;
+FN:Ravi Dunn
+TEL;TYPE=CELL:+1 555 1077
+EMAIL:ravi.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p78
+N:Dunn;Sue;;;
+FN:Sue Dunn
+TEL;TYPE=CELL:+1 555 1078
+EMAIL:sue.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p79
+N:Dunn;Tom;;;
+FN:Tom Dunn
+TEL;TYPE=CELL:+1 555 1079
+EMAIL:tom.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p80
+N:Dunn;Una;;;
+FN:Una Dunn
+TEL;TYPE=CELL:+1 555 1080
+EMAIL:una.dunn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p81
+N:Ellis;Ada;;;
+FN:Ada Ellis
+TEL;TYPE=CELL:+1 555 1081
+EMAIL:ada.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p82
+N:Ellis;Ben;;;
+FN:Ben Ellis
+TEL;TYPE=CELL:+1 555 1082
+EMAIL:ben.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p83
+N:Ellis;Cora;;;
+FN:Cora Ellis
+TEL;TYPE=CELL:+1 555 1083
+EMAIL:cora.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p84
+N:Ellis;Dev;;;
+FN:Dev Ellis
+TEL;TYPE=CELL:+1 555 1084
+EMAIL:dev.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p85
+N:Ellis;Eli;;;
+FN:Eli Ellis
+TEL;TYPE=CELL:+1 555 1085
+EMAIL:eli.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p86
+N:Ellis;Fay;;;
+FN:Fay Ellis
+TEL;TYPE=CELL:+1 555 1086
+EMAIL:fay.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p87
+N:Ellis;Gus;;;
+FN:Gus Ellis
+TEL;TYPE=CELL:+1 555 1087
+EMAIL:gus.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p88
+N:Ellis;Hana;;;
+FN:Hana Ellis
+TEL;TYPE=CELL:+1 555 1088
+EMAIL:hana.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p89
+N:Ellis;Ivo;;;
+FN:Ivo Ellis
+TEL;TYPE=CELL:+1 555 1089
+EMAIL:ivo.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p90
+N:Ellis;June;;;
+FN:June Ellis
+TEL;TYPE=CELL:+1 555 1090
+EMAIL:june.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p91
+N:Ellis;Kit;;;
+FN:Kit Ellis
+TEL;TYPE=CELL:+1 555 1091
+EMAIL:kit.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p92
+N:Ellis;Lena;;;
+FN:Lena Ellis
+TEL;TYPE=CELL:+1 555 1092
+EMAIL:lena.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p93
+N:Ellis;Max;;;
+FN:Max Ellis
+TEL;TYPE=CELL:+1 555 1093
+EMAIL:max.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p94
+N:Ellis;Nia;;;
+FN:Nia Ellis
+TEL;TYPE=CELL:+1 555 1094
+EMAIL:nia.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p95
+N:Ellis;Otto;;;
+FN:Otto Ellis
+TEL;TYPE=CELL:+1 555 1095
+EMAIL:otto.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p96
+N:Ellis;Pia;;;
+FN:Pia Ellis
+TEL;TYPE=CELL:+1 555 1096
+EMAIL:pia.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p97
+N:Ellis;Ravi;;;
+FN:Ravi Ellis
+TEL;TYPE=CELL:+1 555 1097
+EMAIL:ravi.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p98
+N:Ellis;Sue;;;
+FN:Sue Ellis
+TEL;TYPE=CELL:+1 555 1098
+EMAIL:sue.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p99
+N:Ellis;Tom;;;
+FN:Tom Ellis
+TEL;TYPE=CELL:+1 555 1099
+EMAIL:tom.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p100
+N:Ellis;Una;;;
+FN:Una Ellis
+TEL;TYPE=CELL:+1 555 1100
+EMAIL:una.ellis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p101
+N:Frost;Ada;;;
+FN:Ada Frost
+TEL;TYPE=CELL:+1 555 1101
+EMAIL:ada.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p102
+N:Frost;Ben;;;
+FN:Ben Frost
+TEL;TYPE=CELL:+1 555 1102
+EMAIL:ben.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p103
+N:Frost;Cora;;;
+FN:Cora Frost
+TEL;TYPE=CELL:+1 555 1103
+EMAIL:cora.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p104
+N:Frost;Dev;;;
+FN:Dev Frost
+TEL;TYPE=CELL:+1 555 1104
+EMAIL:dev.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p105
+N:Frost;Eli;;;
+FN:Eli Frost
+TEL;TYPE=CELL:+1 555 1105
+EMAIL:eli.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p106
+N:Frost;Fay;;;
+FN:Fay Frost
+TEL;TYPE=CELL:+1 555 1106
+EMAIL:fay.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p107
+N:Frost;Gus;;;
+FN:Gus Frost
+TEL;TYPE=CELL:+1 555 1107
+EMAIL:gus.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p108
+N:Frost;Hana;;;
+FN:Hana Frost
+TEL;TYPE=CELL:+1 555 1108
+EMAIL:hana.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p109
+N:Frost;Ivo;;;
+FN:Ivo Frost
+TEL;TYPE=CELL:+1 555 1109
+EMAIL:ivo.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p110
+N:Frost;June;;;
+FN:June Frost
+TEL;TYPE=CELL:+1 555 1110
+EMAIL:june.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p111
+N:Frost;Kit;;;
+FN:Kit Frost
+TEL;TYPE=CELL:+1 555 1111
+EMAIL:kit.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p112
+N:Frost;Lena;;;
+FN:Lena Frost
+TEL;TYPE=CELL:+1 555 1112
+EMAIL:lena.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p113
+N:Frost;Max;;;
+FN:Max Frost
+TEL;TYPE=CELL:+1 555 1113
+EMAIL:max.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p114
+N:Frost;Nia;;;
+FN:Nia Frost
+TEL;TYPE=CELL:+1 555 1114
+EMAIL:nia.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p115
+N:Frost;Otto;;;
+FN:Otto Frost
+TEL;TYPE=CELL:+1 555 1115
+EMAIL:otto.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p116
+N:Frost;Pia;;;
+FN:Pia Frost
+TEL;TYPE=CELL:+1 555 1116
+EMAIL:pia.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p117
+N:Frost;Ravi;;;
+FN:Ravi Frost
+TEL;TYPE=CELL:+1 555 1117
+EMAIL:ravi.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p118
+N:Frost;Sue;;;
+FN:Sue Frost
+TEL;TYPE=CELL:+1 555 1118
+EMAIL:sue.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p119
+N:Frost;Tom;;;
+FN:Tom Frost
+TEL;TYPE=CELL:+1 555 1119
+EMAIL:tom.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p120
+N:Frost;Una;;;
+FN:Una Frost
+TEL;TYPE=CELL:+1 555 1120
+EMAIL:una.frost@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p121
+N:Grant;Ada;;;
+FN:Ada Grant
+TEL;TYPE=CELL:+1 555 1121
+EMAIL:ada.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p122
+N:Grant;Ben;;;
+FN:Ben Grant
+TEL;TYPE=CELL:+1 555 1122
+EMAIL:ben.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p123
+N:Grant;Cora;;;
+FN:Cora Grant
+TEL;TYPE=CELL:+1 555 1123
+EMAIL:cora.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p124
+N:Grant;Dev;;;
+FN:Dev Grant
+TEL;TYPE=CELL:+1 555 1124
+EMAIL:dev.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p125
+N:Grant;Eli;;;
+FN:Eli Grant
+TEL;TYPE=CELL:+1 555 1125
+EMAIL:eli.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p126
+N:Grant;Fay;;;
+FN:Fay Grant
+TEL;TYPE=CELL:+1 555 1126
+EMAIL:fay.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p127
+N:Grant;Gus;;;
+FN:Gus Grant
+TEL;TYPE=CELL:+1 555 1127
+EMAIL:gus.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p128
+N:Grant;Hana;;;
+FN:Hana Grant
+TEL;TYPE=CELL:+1 555 1128
+EMAIL:hana.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p129
+N:Grant;Ivo;;;
+FN:Ivo Grant
+TEL;TYPE=CELL:+1 555 1129
+EMAIL:ivo.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p130
+N:Grant;June;;;
+FN:June Grant
+TEL;TYPE=CELL:+1 555 1130
+EMAIL:june.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p131
+N:Grant;Kit;;;
+FN:Kit Grant
+TEL;TYPE=CELL:+1 555 1131
+EMAIL:kit.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p132
+N:Grant;Lena;;;
+FN:Lena Grant
+TEL;TYPE=CELL:+1 555 1132
+EMAIL:lena.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p133
+N:Grant;Max;;;
+FN:Max Grant
+TEL;TYPE=CELL:+1 555 1133
+EMAIL:max.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p134
+N:Grant;Nia;;;
+FN:Nia Grant
+TEL;TYPE=CELL:+1 555 1134
+EMAIL:nia.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p135
+N:Grant;Otto;;;
+FN:Otto Grant
+TEL;TYPE=CELL:+1 555 1135
+EMAIL:otto.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p136
+N:Grant;Pia;;;
+FN:Pia Grant
+TEL;TYPE=CELL:+1 555 1136
+EMAIL:pia.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p137
+N:Grant;Ravi;;;
+FN:Ravi Grant
+TEL;TYPE=CELL:+1 555 1137
+EMAIL:ravi.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p138
+N:Grant;Sue;;;
+FN:Sue Grant
+TEL;TYPE=CELL:+1 555 1138
+EMAIL:sue.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p139
+N:Grant;Tom;;;
+FN:Tom Grant
+TEL;TYPE=CELL:+1 555 1139
+EMAIL:tom.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p140
+N:Grant;Una;;;
+FN:Una Grant
+TEL;TYPE=CELL:+1 555 1140
+EMAIL:una.grant@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p141
+N:Hollis;Ada;;;
+FN:Ada Hollis
+TEL;TYPE=CELL:+1 555 1141
+EMAIL:ada.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p142
+N:Hollis;Ben;;;
+FN:Ben Hollis
+TEL;TYPE=CELL:+1 555 1142
+EMAIL:ben.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p143
+N:Hollis;Cora;;;
+FN:Cora Hollis
+TEL;TYPE=CELL:+1 555 1143
+EMAIL:cora.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p144
+N:Hollis;Dev;;;
+FN:Dev Hollis
+TEL;TYPE=CELL:+1 555 1144
+EMAIL:dev.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p145
+N:Hollis;Eli;;;
+FN:Eli Hollis
+TEL;TYPE=CELL:+1 555 1145
+EMAIL:eli.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p146
+N:Hollis;Fay;;;
+FN:Fay Hollis
+TEL;TYPE=CELL:+1 555 1146
+EMAIL:fay.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p147
+N:Hollis;Gus;;;
+FN:Gus Hollis
+TEL;TYPE=CELL:+1 555 1147
+EMAIL:gus.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p148
+N:Hollis;Hana;;;
+FN:Hana Hollis
+TEL;TYPE=CELL:+1 555 1148
+EMAIL:hana.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p149
+N:Hollis;Ivo;;;
+FN:Ivo Hollis
+TEL;TYPE=CELL:+1 555 1149
+EMAIL:ivo.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p150
+N:Hollis;June;;;
+FN:June Hollis
+TEL;TYPE=CELL:+1 555 1150
+EMAIL:june.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p151
+N:Hollis;Kit;;;
+FN:Kit Hollis
+TEL;TYPE=CELL:+1 555 1151
+EMAIL:kit.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p152
+N:Hollis;Lena;;;
+FN:Lena Hollis
+TEL;TYPE=CELL:+1 555 1152
+EMAIL:lena.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p153
+N:Hollis;Max;;;
+FN:Max Hollis
+TEL;TYPE=CELL:+1 555 1153
+EMAIL:max.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p154
+N:Hollis;Nia;;;
+FN:Nia Hollis
+TEL;TYPE=CELL:+1 555 1154
+EMAIL:nia.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p155
+N:Hollis;Otto;;;
+FN:Otto Hollis
+TEL;TYPE=CELL:+1 555 1155
+EMAIL:otto.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p156
+N:Hollis;Pia;;;
+FN:Pia Hollis
+TEL;TYPE=CELL:+1 555 1156
+EMAIL:pia.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p157
+N:Hollis;Ravi;;;
+FN:Ravi Hollis
+TEL;TYPE=CELL:+1 555 1157
+EMAIL:ravi.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p158
+N:Hollis;Sue;;;
+FN:Sue Hollis
+TEL;TYPE=CELL:+1 555 1158
+EMAIL:sue.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p159
+N:Hollis;Tom;;;
+FN:Tom Hollis
+TEL;TYPE=CELL:+1 555 1159
+EMAIL:tom.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p160
+N:Hollis;Una;;;
+FN:Una Hollis
+TEL;TYPE=CELL:+1 555 1160
+EMAIL:una.hollis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p161
+N:Irving;Ada;;;
+FN:Ada Irving
+TEL;TYPE=CELL:+1 555 1161
+EMAIL:ada.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p162
+N:Irving;Ben;;;
+FN:Ben Irving
+TEL;TYPE=CELL:+1 555 1162
+EMAIL:ben.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p163
+N:Irving;Cora;;;
+FN:Cora Irving
+TEL;TYPE=CELL:+1 555 1163
+EMAIL:cora.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p164
+N:Irving;Dev;;;
+FN:Dev Irving
+TEL;TYPE=CELL:+1 555 1164
+EMAIL:dev.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p165
+N:Irving;Eli;;;
+FN:Eli Irving
+TEL;TYPE=CELL:+1 555 1165
+EMAIL:eli.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p166
+N:Irving;Fay;;;
+FN:Fay Irving
+TEL;TYPE=CELL:+1 555 1166
+EMAIL:fay.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p167
+N:Irving;Gus;;;
+FN:Gus Irving
+TEL;TYPE=CELL:+1 555 1167
+EMAIL:gus.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p168
+N:Irving;Hana;;;
+FN:Hana Irving
+TEL;TYPE=CELL:+1 555 1168
+EMAIL:hana.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p169
+N:Irving;Ivo;;;
+FN:Ivo Irving
+TEL;TYPE=CELL:+1 555 1169
+EMAIL:ivo.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p170
+N:Irving;June;;;
+FN:June Irving
+TEL;TYPE=CELL:+1 555 1170
+EMAIL:june.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p171
+N:Irving;Kit;;;
+FN:Kit Irving
+TEL;TYPE=CELL:+1 555 1171
+EMAIL:kit.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p172
+N:Irving;Lena;;;
+FN:Lena Irving
+TEL;TYPE=CELL:+1 555 1172
+EMAIL:lena.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p173
+N:Irving;Max;;;
+FN:Max Irving
+TEL;TYPE=CELL:+1 555 1173
+EMAIL:max.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p174
+N:Irving;Nia;;;
+FN:Nia Irving
+TEL;TYPE=CELL:+1 555 1174
+EMAIL:nia.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p175
+N:Irving;Otto;;;
+FN:Otto Irving
+TEL;TYPE=CELL:+1 555 1175
+EMAIL:otto.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p176
+N:Irving;Pia;;;
+FN:Pia Irving
+TEL;TYPE=CELL:+1 555 1176
+EMAIL:pia.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p177
+N:Irving;Ravi;;;
+FN:Ravi Irving
+TEL;TYPE=CELL:+1 555 1177
+EMAIL:ravi.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p178
+N:Irving;Sue;;;
+FN:Sue Irving
+TEL;TYPE=CELL:+1 555 1178
+EMAIL:sue.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p179
+N:Irving;Tom;;;
+FN:Tom Irving
+TEL;TYPE=CELL:+1 555 1179
+EMAIL:tom.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p180
+N:Irving;Una;;;
+FN:Una Irving
+TEL;TYPE=CELL:+1 555 1180
+EMAIL:una.irving@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p181
+N:Jarvis;Ada;;;
+FN:Ada Jarvis
+TEL;TYPE=CELL:+1 555 1181
+EMAIL:ada.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p182
+N:Jarvis;Ben;;;
+FN:Ben Jarvis
+TEL;TYPE=CELL:+1 555 1182
+EMAIL:ben.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p183
+N:Jarvis;Cora;;;
+FN:Cora Jarvis
+TEL;TYPE=CELL:+1 555 1183
+EMAIL:cora.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p184
+N:Jarvis;Dev;;;
+FN:Dev Jarvis
+TEL;TYPE=CELL:+1 555 1184
+EMAIL:dev.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p185
+N:Jarvis;Eli;;;
+FN:Eli Jarvis
+TEL;TYPE=CELL:+1 555 1185
+EMAIL:eli.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p186
+N:Jarvis;Fay;;;
+FN:Fay Jarvis
+TEL;TYPE=CELL:+1 555 1186
+EMAIL:fay.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p187
+N:Jarvis;Gus;;;
+FN:Gus Jarvis
+TEL;TYPE=CELL:+1 555 1187
+EMAIL:gus.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p188
+N:Jarvis;Hana;;;
+FN:Hana Jarvis
+TEL;TYPE=CELL:+1 555 1188
+EMAIL:hana.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p189
+N:Jarvis;Ivo;;;
+FN:Ivo Jarvis
+TEL;TYPE=CELL:+1 555 1189
+EMAIL:ivo.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p190
+N:Jarvis;June;;;
+FN:June Jarvis
+TEL;TYPE=CELL:+1 555 1190
+EMAIL:june.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p191
+N:Jarvis;Kit;;;
+FN:Kit Jarvis
+TEL;TYPE=CELL:+1 555 1191
+EMAIL:kit.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p192
+N:Jarvis;Lena;;;
+FN:Lena Jarvis
+TEL;TYPE=CELL:+1 555 1192
+EMAIL:lena.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p193
+N:Jarvis;Max;;;
+FN:Max Jarvis
+TEL;TYPE=CELL:+1 555 1193
+EMAIL:max.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p194
+N:Jarvis;Nia;;;
+FN:Nia Jarvis
+TEL;TYPE=CELL:+1 555 1194
+EMAIL:nia.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p195
+N:Jarvis;Otto;;;
+FN:Otto Jarvis
+TEL;TYPE=CELL:+1 555 1195
+EMAIL:otto.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p196
+N:Jarvis;Pia;;;
+FN:Pia Jarvis
+TEL;TYPE=CELL:+1 555 1196
+EMAIL:pia.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p197
+N:Jarvis;Ravi;;;
+FN:Ravi Jarvis
+TEL;TYPE=CELL:+1 555 1197
+EMAIL:ravi.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p198
+N:Jarvis;Sue;;;
+FN:Sue Jarvis
+TEL;TYPE=CELL:+1 555 1198
+EMAIL:sue.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p199
+N:Jarvis;Tom;;;
+FN:Tom Jarvis
+TEL;TYPE=CELL:+1 555 1199
+EMAIL:tom.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p200
+N:Jarvis;Una;;;
+FN:Una Jarvis
+TEL;TYPE=CELL:+1 555 1200
+EMAIL:una.jarvis@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p201
+N:Keene;Ada;;;
+FN:Ada Keene
+TEL;TYPE=CELL:+1 555 1201
+EMAIL:ada.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p202
+N:Keene;Ben;;;
+FN:Ben Keene
+TEL;TYPE=CELL:+1 555 1202
+EMAIL:ben.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p203
+N:Keene;Cora;;;
+FN:Cora Keene
+TEL;TYPE=CELL:+1 555 1203
+EMAIL:cora.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p204
+N:Keene;Dev;;;
+FN:Dev Keene
+TEL;TYPE=CELL:+1 555 1204
+EMAIL:dev.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p205
+N:Keene;Eli;;;
+FN:Eli Keene
+TEL;TYPE=CELL:+1 555 1205
+EMAIL:eli.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p206
+N:Keene;Fay;;;
+FN:Fay Keene
+TEL;TYPE=CELL:+1 555 1206
+EMAIL:fay.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p207
+N:Keene;Gus;;;
+FN:Gus Keene
+TEL;TYPE=CELL:+1 555 1207
+EMAIL:gus.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p208
+N:Keene;Hana;;;
+FN:Hana Keene
+TEL;TYPE=CELL:+1 555 1208
+EMAIL:hana.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p209
+N:Keene;Ivo;;;
+FN:Ivo Keene
+TEL;TYPE=CELL:+1 555 1209
+EMAIL:ivo.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p210
+N:Keene;June;;;
+FN:June Keene
+TEL;TYPE=CELL:+1 555 1210
+EMAIL:june.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p211
+N:Keene;Kit;;;
+FN:Kit Keene
+TEL;TYPE=CELL:+1 555 1211
+EMAIL:kit.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p212
+N:Keene;Lena;;;
+FN:Lena Keene
+TEL;TYPE=CELL:+1 555 1212
+EMAIL:lena.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p213
+N:Keene;Max;;;
+FN:Max Keene
+TEL;TYPE=CELL:+1 555 1213
+EMAIL:max.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p214
+N:Keene;Nia;;;
+FN:Nia Keene
+TEL;TYPE=CELL:+1 555 1214
+EMAIL:nia.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p215
+N:Keene;Otto;;;
+FN:Otto Keene
+TEL;TYPE=CELL:+1 555 1215
+EMAIL:otto.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p216
+N:Keene;Pia;;;
+FN:Pia Keene
+TEL;TYPE=CELL:+1 555 1216
+EMAIL:pia.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p217
+N:Keene;Ravi;;;
+FN:Ravi Keene
+TEL;TYPE=CELL:+1 555 1217
+EMAIL:ravi.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p218
+N:Keene;Sue;;;
+FN:Sue Keene
+TEL;TYPE=CELL:+1 555 1218
+EMAIL:sue.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p219
+N:Keene;Tom;;;
+FN:Tom Keene
+TEL;TYPE=CELL:+1 555 1219
+EMAIL:tom.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p220
+N:Keene;Una;;;
+FN:Una Keene
+TEL;TYPE=CELL:+1 555 1220
+EMAIL:una.keene@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p221
+N:Lowell;Ada;;;
+FN:Ada Lowell
+TEL;TYPE=CELL:+1 555 1221
+EMAIL:ada.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p222
+N:Lowell;Ben;;;
+FN:Ben Lowell
+TEL;TYPE=CELL:+1 555 1222
+EMAIL:ben.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p223
+N:Lowell;Cora;;;
+FN:Cora Lowell
+TEL;TYPE=CELL:+1 555 1223
+EMAIL:cora.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p224
+N:Lowell;Dev;;;
+FN:Dev Lowell
+TEL;TYPE=CELL:+1 555 1224
+EMAIL:dev.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p225
+N:Lowell;Eli;;;
+FN:Eli Lowell
+TEL;TYPE=CELL:+1 555 1225
+EMAIL:eli.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p226
+N:Lowell;Fay;;;
+FN:Fay Lowell
+TEL;TYPE=CELL:+1 555 1226
+EMAIL:fay.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p227
+N:Lowell;Gus;;;
+FN:Gus Lowell
+TEL;TYPE=CELL:+1 555 1227
+EMAIL:gus.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p228
+N:Lowell;Hana;;;
+FN:Hana Lowell
+TEL;TYPE=CELL:+1 555 1228
+EMAIL:hana.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p229
+N:Lowell;Ivo;;;
+FN:Ivo Lowell
+TEL;TYPE=CELL:+1 555 1229
+EMAIL:ivo.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p230
+N:Lowell;June;;;
+FN:June Lowell
+TEL;TYPE=CELL:+1 555 1230
+EMAIL:june.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p231
+N:Lowell;Kit;;;
+FN:Kit Lowell
+TEL;TYPE=CELL:+1 555 1231
+EMAIL:kit.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p232
+N:Lowell;Lena;;;
+FN:Lena Lowell
+TEL;TYPE=CELL:+1 555 1232
+EMAIL:lena.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p233
+N:Lowell;Max;;;
+FN:Max Lowell
+TEL;TYPE=CELL:+1 555 1233
+EMAIL:max.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p234
+N:Lowell;Nia;;;
+FN:Nia Lowell
+TEL;TYPE=CELL:+1 555 1234
+EMAIL:nia.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p235
+N:Lowell;Otto;;;
+FN:Otto Lowell
+TEL;TYPE=CELL:+1 555 1235
+EMAIL:otto.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p236
+N:Lowell;Pia;;;
+FN:Pia Lowell
+TEL;TYPE=CELL:+1 555 1236
+EMAIL:pia.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p237
+N:Lowell;Ravi;;;
+FN:Ravi Lowell
+TEL;TYPE=CELL:+1 555 1237
+EMAIL:ravi.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p238
+N:Lowell;Sue;;;
+FN:Sue Lowell
+TEL;TYPE=CELL:+1 555 1238
+EMAIL:sue.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p239
+N:Lowell;Tom;;;
+FN:Tom Lowell
+TEL;TYPE=CELL:+1 555 1239
+EMAIL:tom.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p240
+N:Lowell;Una;;;
+FN:Una Lowell
+TEL;TYPE=CELL:+1 555 1240
+EMAIL:una.lowell@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p241
+N:Mercer;Ada;;;
+FN:Ada Mercer
+TEL;TYPE=CELL:+1 555 1241
+EMAIL:ada.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p242
+N:Mercer;Ben;;;
+FN:Ben Mercer
+TEL;TYPE=CELL:+1 555 1242
+EMAIL:ben.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p243
+N:Mercer;Cora;;;
+FN:Cora Mercer
+TEL;TYPE=CELL:+1 555 1243
+EMAIL:cora.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p244
+N:Mercer;Dev;;;
+FN:Dev Mercer
+TEL;TYPE=CELL:+1 555 1244
+EMAIL:dev.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p245
+N:Mercer;Eli;;;
+FN:Eli Mercer
+TEL;TYPE=CELL:+1 555 1245
+EMAIL:eli.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p246
+N:Mercer;Fay;;;
+FN:Fay Mercer
+TEL;TYPE=CELL:+1 555 1246
+EMAIL:fay.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p247
+N:Mercer;Gus;;;
+FN:Gus Mercer
+TEL;TYPE=CELL:+1 555 1247
+EMAIL:gus.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p248
+N:Mercer;Hana;;;
+FN:Hana Mercer
+TEL;TYPE=CELL:+1 555 1248
+EMAIL:hana.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p249
+N:Mercer;Ivo;;;
+FN:Ivo Mercer
+TEL;TYPE=CELL:+1 555 1249
+EMAIL:ivo.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p250
+N:Mercer;June;;;
+FN:June Mercer
+TEL;TYPE=CELL:+1 555 1250
+EMAIL:june.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p251
+N:Mercer;Kit;;;
+FN:Kit Mercer
+TEL;TYPE=CELL:+1 555 1251
+EMAIL:kit.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p252
+N:Mercer;Lena;;;
+FN:Lena Mercer
+TEL;TYPE=CELL:+1 555 1252
+EMAIL:lena.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p253
+N:Mercer;Max;;;
+FN:Max Mercer
+TEL;TYPE=CELL:+1 555 1253
+EMAIL:max.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p254
+N:Mercer;Nia;;;
+FN:Nia Mercer
+TEL;TYPE=CELL:+1 555 1254
+EMAIL:nia.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p255
+N:Mercer;Otto;;;
+FN:Otto Mercer
+TEL;TYPE=CELL:+1 555 1255
+EMAIL:otto.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p256
+N:Mercer;Pia;;;
+FN:Pia Mercer
+TEL;TYPE=CELL:+1 555 1256
+EMAIL:pia.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p257
+N:Mercer;Ravi;;;
+FN:Ravi Mercer
+TEL;TYPE=CELL:+1 555 1257
+EMAIL:ravi.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p258
+N:Mercer;Sue;;;
+FN:Sue Mercer
+TEL;TYPE=CELL:+1 555 1258
+EMAIL:sue.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p259
+N:Mercer;Tom;;;
+FN:Tom Mercer
+TEL;TYPE=CELL:+1 555 1259
+EMAIL:tom.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p260
+N:Mercer;Una;;;
+FN:Una Mercer
+TEL;TYPE=CELL:+1 555 1260
+EMAIL:una.mercer@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p261
+N:Nolan;Ada;;;
+FN:Ada Nolan
+TEL;TYPE=CELL:+1 555 1261
+EMAIL:ada.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p262
+N:Nolan;Ben;;;
+FN:Ben Nolan
+TEL;TYPE=CELL:+1 555 1262
+EMAIL:ben.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p263
+N:Nolan;Cora;;;
+FN:Cora Nolan
+TEL;TYPE=CELL:+1 555 1263
+EMAIL:cora.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p264
+N:Nolan;Dev;;;
+FN:Dev Nolan
+TEL;TYPE=CELL:+1 555 1264
+EMAIL:dev.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p265
+N:Nolan;Eli;;;
+FN:Eli Nolan
+TEL;TYPE=CELL:+1 555 1265
+EMAIL:eli.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p266
+N:Nolan;Fay;;;
+FN:Fay Nolan
+TEL;TYPE=CELL:+1 555 1266
+EMAIL:fay.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p267
+N:Nolan;Gus;;;
+FN:Gus Nolan
+TEL;TYPE=CELL:+1 555 1267
+EMAIL:gus.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p268
+N:Nolan;Hana;;;
+FN:Hana Nolan
+TEL;TYPE=CELL:+1 555 1268
+EMAIL:hana.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p269
+N:Nolan;Ivo;;;
+FN:Ivo Nolan
+TEL;TYPE=CELL:+1 555 1269
+EMAIL:ivo.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p270
+N:Nolan;June;;;
+FN:June Nolan
+TEL;TYPE=CELL:+1 555 1270
+EMAIL:june.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p271
+N:Nolan;Kit;;;
+FN:Kit Nolan
+TEL;TYPE=CELL:+1 555 1271
+EMAIL:kit.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p272
+N:Nolan;Lena;;;
+FN:Lena Nolan
+TEL;TYPE=CELL:+1 555 1272
+EMAIL:lena.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p273
+N:Nolan;Max;;;
+FN:Max Nolan
+TEL;TYPE=CELL:+1 555 1273
+EMAIL:max.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p274
+N:Nolan;Nia;;;
+FN:Nia Nolan
+TEL;TYPE=CELL:+1 555 1274
+EMAIL:nia.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p275
+N:Nolan;Otto;;;
+FN:Otto Nolan
+TEL;TYPE=CELL:+1 555 1275
+EMAIL:otto.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p276
+N:Nolan;Pia;;;
+FN:Pia Nolan
+TEL;TYPE=CELL:+1 555 1276
+EMAIL:pia.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p277
+N:Nolan;Ravi;;;
+FN:Ravi Nolan
+TEL;TYPE=CELL:+1 555 1277
+EMAIL:ravi.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p278
+N:Nolan;Sue;;;
+FN:Sue Nolan
+TEL;TYPE=CELL:+1 555 1278
+EMAIL:sue.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p279
+N:Nolan;Tom;;;
+FN:Tom Nolan
+TEL;TYPE=CELL:+1 555 1279
+EMAIL:tom.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p280
+N:Nolan;Una;;;
+FN:Una Nolan
+TEL;TYPE=CELL:+1 555 1280
+EMAIL:una.nolan@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p281
+N:Osborn;Ada;;;
+FN:Ada Osborn
+TEL;TYPE=CELL:+1 555 1281
+EMAIL:ada.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p282
+N:Osborn;Ben;;;
+FN:Ben Osborn
+TEL;TYPE=CELL:+1 555 1282
+EMAIL:ben.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p283
+N:Osborn;Cora;;;
+FN:Cora Osborn
+TEL;TYPE=CELL:+1 555 1283
+EMAIL:cora.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p284
+N:Osborn;Dev;;;
+FN:Dev Osborn
+TEL;TYPE=CELL:+1 555 1284
+EMAIL:dev.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p285
+N:Osborn;Eli;;;
+FN:Eli Osborn
+TEL;TYPE=CELL:+1 555 1285
+EMAIL:eli.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p286
+N:Osborn;Fay;;;
+FN:Fay Osborn
+TEL;TYPE=CELL:+1 555 1286
+EMAIL:fay.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p287
+N:Osborn;Gus;;;
+FN:Gus Osborn
+TEL;TYPE=CELL:+1 555 1287
+EMAIL:gus.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p288
+N:Osborn;Hana;;;
+FN:Hana Osborn
+TEL;TYPE=CELL:+1 555 1288
+EMAIL:hana.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p289
+N:Osborn;Ivo;;;
+FN:Ivo Osborn
+TEL;TYPE=CELL:+1 555 1289
+EMAIL:ivo.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p290
+N:Osborn;June;;;
+FN:June Osborn
+TEL;TYPE=CELL:+1 555 1290
+EMAIL:june.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p291
+N:Osborn;Kit;;;
+FN:Kit Osborn
+TEL;TYPE=CELL:+1 555 1291
+EMAIL:kit.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p292
+N:Osborn;Lena;;;
+FN:Lena Osborn
+TEL;TYPE=CELL:+1 555 1292
+EMAIL:lena.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p293
+N:Osborn;Max;;;
+FN:Max Osborn
+TEL;TYPE=CELL:+1 555 1293
+EMAIL:max.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p294
+N:Osborn;Nia;;;
+FN:Nia Osborn
+TEL;TYPE=CELL:+1 555 1294
+EMAIL:nia.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p295
+N:Osborn;Otto;;;
+FN:Otto Osborn
+TEL;TYPE=CELL:+1 555 1295
+EMAIL:otto.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p296
+N:Osborn;Pia;;;
+FN:Pia Osborn
+TEL;TYPE=CELL:+1 555 1296
+EMAIL:pia.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p297
+N:Osborn;Ravi;;;
+FN:Ravi Osborn
+TEL;TYPE=CELL:+1 555 1297
+EMAIL:ravi.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p298
+N:Osborn;Sue;;;
+FN:Sue Osborn
+TEL;TYPE=CELL:+1 555 1298
+EMAIL:sue.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p299
+N:Osborn;Tom;;;
+FN:Tom Osborn
+TEL;TYPE=CELL:+1 555 1299
+EMAIL:tom.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p300
+N:Osborn;Una;;;
+FN:Una Osborn
+TEL;TYPE=CELL:+1 555 1300
+EMAIL:una.osborn@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p301
+N:Porter;Ada;;;
+FN:Ada Porter
+TEL;TYPE=CELL:+1 555 1301
+EMAIL:ada.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p302
+N:Porter;Ben;;;
+FN:Ben Porter
+TEL;TYPE=CELL:+1 555 1302
+EMAIL:ben.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p303
+N:Porter;Cora;;;
+FN:Cora Porter
+TEL;TYPE=CELL:+1 555 1303
+EMAIL:cora.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p304
+N:Porter;Dev;;;
+FN:Dev Porter
+TEL;TYPE=CELL:+1 555 1304
+EMAIL:dev.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p305
+N:Porter;Eli;;;
+FN:Eli Porter
+TEL;TYPE=CELL:+1 555 1305
+EMAIL:eli.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p306
+N:Porter;Fay;;;
+FN:Fay Porter
+TEL;TYPE=CELL:+1 555 1306
+EMAIL:fay.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p307
+N:Porter;Gus;;;
+FN:Gus Porter
+TEL;TYPE=CELL:+1 555 1307
+EMAIL:gus.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p308
+N:Porter;Hana;;;
+FN:Hana Porter
+TEL;TYPE=CELL:+1 555 1308
+EMAIL:hana.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p309
+N:Porter;Ivo;;;
+FN:Ivo Porter
+TEL;TYPE=CELL:+1 555 1309
+EMAIL:ivo.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p310
+N:Porter;June;;;
+FN:June Porter
+TEL;TYPE=CELL:+1 555 1310
+EMAIL:june.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p311
+N:Porter;Kit;;;
+FN:Kit Porter
+TEL;TYPE=CELL:+1 555 1311
+EMAIL:kit.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p312
+N:Porter;Lena;;;
+FN:Lena Porter
+TEL;TYPE=CELL:+1 555 1312
+EMAIL:lena.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p313
+N:Porter;Max;;;
+FN:Max Porter
+TEL;TYPE=CELL:+1 555 1313
+EMAIL:max.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p314
+N:Porter;Nia;;;
+FN:Nia Porter
+TEL;TYPE=CELL:+1 555 1314
+EMAIL:nia.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p315
+N:Porter;Otto;;;
+FN:Otto Porter
+TEL;TYPE=CELL:+1 555 1315
+EMAIL:otto.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p316
+N:Porter;Pia;;;
+FN:Pia Porter
+TEL;TYPE=CELL:+1 555 1316
+EMAIL:pia.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p317
+N:Porter;Ravi;;;
+FN:Ravi Porter
+TEL;TYPE=CELL:+1 555 1317
+EMAIL:ravi.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p318
+N:Porter;Sue;;;
+FN:Sue Porter
+TEL;TYPE=CELL:+1 555 1318
+EMAIL:sue.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p319
+N:Porter;Tom;;;
+FN:Tom Porter
+TEL;TYPE=CELL:+1 555 1319
+EMAIL:tom.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p320
+N:Porter;Una;;;
+FN:Una Porter
+TEL;TYPE=CELL:+1 555 1320
+EMAIL:una.porter@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p321
+N:Quill;Ada;;;
+FN:Ada Quill
+TEL;TYPE=CELL:+1 555 1321
+EMAIL:ada.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p322
+N:Quill;Ben;;;
+FN:Ben Quill
+TEL;TYPE=CELL:+1 555 1322
+EMAIL:ben.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p323
+N:Quill;Cora;;;
+FN:Cora Quill
+TEL;TYPE=CELL:+1 555 1323
+EMAIL:cora.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p324
+N:Quill;Dev;;;
+FN:Dev Quill
+TEL;TYPE=CELL:+1 555 1324
+EMAIL:dev.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p325
+N:Quill;Eli;;;
+FN:Eli Quill
+TEL;TYPE=CELL:+1 555 1325
+EMAIL:eli.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p326
+N:Quill;Fay;;;
+FN:Fay Quill
+TEL;TYPE=CELL:+1 555 1326
+EMAIL:fay.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p327
+N:Quill;Gus;;;
+FN:Gus Quill
+TEL;TYPE=CELL:+1 555 1327
+EMAIL:gus.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p328
+N:Quill;Hana;;;
+FN:Hana Quill
+TEL;TYPE=CELL:+1 555 1328
+EMAIL:hana.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p329
+N:Quill;Ivo;;;
+FN:Ivo Quill
+TEL;TYPE=CELL:+1 555 1329
+EMAIL:ivo.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p330
+N:Quill;June;;;
+FN:June Quill
+TEL;TYPE=CELL:+1 555 1330
+EMAIL:june.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p331
+N:Quill;Kit;;;
+FN:Kit Quill
+TEL;TYPE=CELL:+1 555 1331
+EMAIL:kit.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p332
+N:Quill;Lena;;;
+FN:Lena Quill
+TEL;TYPE=CELL:+1 555 1332
+EMAIL:lena.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p333
+N:Quill;Max;;;
+FN:Max Quill
+TEL;TYPE=CELL:+1 555 1333
+EMAIL:max.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p334
+N:Quill;Nia;;;
+FN:Nia Quill
+TEL;TYPE=CELL:+1 555 1334
+EMAIL:nia.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p335
+N:Quill;Otto;;;
+FN:Otto Quill
+TEL;TYPE=CELL:+1 555 1335
+EMAIL:otto.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p336
+N:Quill;Pia;;;
+FN:Pia Quill
+TEL;TYPE=CELL:+1 555 1336
+EMAIL:pia.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p337
+N:Quill;Ravi;;;
+FN:Ravi Quill
+TEL;TYPE=CELL:+1 555 1337
+EMAIL:ravi.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p338
+N:Quill;Sue;;;
+FN:Sue Quill
+TEL;TYPE=CELL:+1 555 1338
+EMAIL:sue.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p339
+N:Quill;Tom;;;
+FN:Tom Quill
+TEL;TYPE=CELL:+1 555 1339
+EMAIL:tom.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p340
+N:Quill;Una;;;
+FN:Una Quill
+TEL;TYPE=CELL:+1 555 1340
+EMAIL:una.quill@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p341
+N:Reeve;Ada;;;
+FN:Ada Reeve
+TEL;TYPE=CELL:+1 555 1341
+EMAIL:ada.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p342
+N:Reeve;Ben;;;
+FN:Ben Reeve
+TEL;TYPE=CELL:+1 555 1342
+EMAIL:ben.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p343
+N:Reeve;Cora;;;
+FN:Cora Reeve
+TEL;TYPE=CELL:+1 555 1343
+EMAIL:cora.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p344
+N:Reeve;Dev;;;
+FN:Dev Reeve
+TEL;TYPE=CELL:+1 555 1344
+EMAIL:dev.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p345
+N:Reeve;Eli;;;
+FN:Eli Reeve
+TEL;TYPE=CELL:+1 555 1345
+EMAIL:eli.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p346
+N:Reeve;Fay;;;
+FN:Fay Reeve
+TEL;TYPE=CELL:+1 555 1346
+EMAIL:fay.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p347
+N:Reeve;Gus;;;
+FN:Gus Reeve
+TEL;TYPE=CELL:+1 555 1347
+EMAIL:gus.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p348
+N:Reeve;Hana;;;
+FN:Hana Reeve
+TEL;TYPE=CELL:+1 555 1348
+EMAIL:hana.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p349
+N:Reeve;Ivo;;;
+FN:Ivo Reeve
+TEL;TYPE=CELL:+1 555 1349
+EMAIL:ivo.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p350
+N:Reeve;June;;;
+FN:June Reeve
+TEL;TYPE=CELL:+1 555 1350
+EMAIL:june.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p351
+N:Reeve;Kit;;;
+FN:Kit Reeve
+TEL;TYPE=CELL:+1 555 1351
+EMAIL:kit.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p352
+N:Reeve;Lena;;;
+FN:Lena Reeve
+TEL;TYPE=CELL:+1 555 1352
+EMAIL:lena.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p353
+N:Reeve;Max;;;
+FN:Max Reeve
+TEL;TYPE=CELL:+1 555 1353
+EMAIL:max.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p354
+N:Reeve;Nia;;;
+FN:Nia Reeve
+TEL;TYPE=CELL:+1 555 1354
+EMAIL:nia.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p355
+N:Reeve;Otto;;;
+FN:Otto Reeve
+TEL;TYPE=CELL:+1 555 1355
+EMAIL:otto.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p356
+N:Reeve;Pia;;;
+FN:Pia Reeve
+TEL;TYPE=CELL:+1 555 1356
+EMAIL:pia.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p357
+N:Reeve;Ravi;;;
+FN:Ravi Reeve
+TEL;TYPE=CELL:+1 555 1357
+EMAIL:ravi.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p358
+N:Reeve;Sue;;;
+FN:Sue Reeve
+TEL;TYPE=CELL:+1 555 1358
+EMAIL:sue.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p359
+N:Reeve;Tom;;;
+FN:Tom Reeve
+TEL;TYPE=CELL:+1 555 1359
+EMAIL:tom.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p360
+N:Reeve;Una;;;
+FN:Una Reeve
+TEL;TYPE=CELL:+1 555 1360
+EMAIL:una.reeve@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p361
+N:Stone;Ada;;;
+FN:Ada Stone
+TEL;TYPE=CELL:+1 555 1361
+EMAIL:ada.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p362
+N:Stone;Ben;;;
+FN:Ben Stone
+TEL;TYPE=CELL:+1 555 1362
+EMAIL:ben.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p363
+N:Stone;Cora;;;
+FN:Cora Stone
+TEL;TYPE=CELL:+1 555 1363
+EMAIL:cora.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p364
+N:Stone;Dev;;;
+FN:Dev Stone
+TEL;TYPE=CELL:+1 555 1364
+EMAIL:dev.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p365
+N:Stone;Eli;;;
+FN:Eli Stone
+TEL;TYPE=CELL:+1 555 1365
+EMAIL:eli.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p366
+N:Stone;Fay;;;
+FN:Fay Stone
+TEL;TYPE=CELL:+1 555 1366
+EMAIL:fay.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p367
+N:Stone;Gus;;;
+FN:Gus Stone
+TEL;TYPE=CELL:+1 555 1367
+EMAIL:gus.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p368
+N:Stone;Hana;;;
+FN:Hana Stone
+TEL;TYPE=CELL:+1 555 1368
+EMAIL:hana.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p369
+N:Stone;Ivo;;;
+FN:Ivo Stone
+TEL;TYPE=CELL:+1 555 1369
+EMAIL:ivo.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p370
+N:Stone;June;;;
+FN:June Stone
+TEL;TYPE=CELL:+1 555 1370
+EMAIL:june.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p371
+N:Stone;Kit;;;
+FN:Kit Stone
+TEL;TYPE=CELL:+1 555 1371
+EMAIL:kit.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p372
+N:Stone;Lena;;;
+FN:Lena Stone
+TEL;TYPE=CELL:+1 555 1372
+EMAIL:lena.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p373
+N:Stone;Max;;;
+FN:Max Stone
+TEL;TYPE=CELL:+1 555 1373
+EMAIL:max.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p374
+N:Stone;Nia;;;
+FN:Nia Stone
+TEL;TYPE=CELL:+1 555 1374
+EMAIL:nia.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p375
+N:Stone;Otto;;;
+FN:Otto Stone
+TEL;TYPE=CELL:+1 555 1375
+EMAIL:otto.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p376
+N:Stone;Pia;;;
+FN:Pia Stone
+TEL;TYPE=CELL:+1 555 1376
+EMAIL:pia.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p377
+N:Stone;Ravi;;;
+FN:Ravi Stone
+TEL;TYPE=CELL:+1 555 1377
+EMAIL:ravi.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p378
+N:Stone;Sue;;;
+FN:Sue Stone
+TEL;TYPE=CELL:+1 555 1378
+EMAIL:sue.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p379
+N:Stone;Tom;;;
+FN:Tom Stone
+TEL;TYPE=CELL:+1 555 1379
+EMAIL:tom.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p380
+N:Stone;Una;;;
+FN:Una Stone
+TEL;TYPE=CELL:+1 555 1380
+EMAIL:una.stone@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p381
+N:Thorne;Ada;;;
+FN:Ada Thorne
+TEL;TYPE=CELL:+1 555 1381
+EMAIL:ada.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p382
+N:Thorne;Ben;;;
+FN:Ben Thorne
+TEL;TYPE=CELL:+1 555 1382
+EMAIL:ben.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p383
+N:Thorne;Cora;;;
+FN:Cora Thorne
+TEL;TYPE=CELL:+1 555 1383
+EMAIL:cora.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p384
+N:Thorne;Dev;;;
+FN:Dev Thorne
+TEL;TYPE=CELL:+1 555 1384
+EMAIL:dev.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p385
+N:Thorne;Eli;;;
+FN:Eli Thorne
+TEL;TYPE=CELL:+1 555 1385
+EMAIL:eli.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p386
+N:Thorne;Fay;;;
+FN:Fay Thorne
+TEL;TYPE=CELL:+1 555 1386
+EMAIL:fay.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p387
+N:Thorne;Gus;;;
+FN:Gus Thorne
+TEL;TYPE=CELL:+1 555 1387
+EMAIL:gus.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p388
+N:Thorne;Hana;;;
+FN:Hana Thorne
+TEL;TYPE=CELL:+1 555 1388
+EMAIL:hana.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p389
+N:Thorne;Ivo;;;
+FN:Ivo Thorne
+TEL;TYPE=CELL:+1 555 1389
+EMAIL:ivo.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p390
+N:Thorne;June;;;
+FN:June Thorne
+TEL;TYPE=CELL:+1 555 1390
+EMAIL:june.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p391
+N:Thorne;Kit;;;
+FN:Kit Thorne
+TEL;TYPE=CELL:+1 555 1391
+EMAIL:kit.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p392
+N:Thorne;Lena;;;
+FN:Lena Thorne
+TEL;TYPE=CELL:+1 555 1392
+EMAIL:lena.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p393
+N:Thorne;Max;;;
+FN:Max Thorne
+TEL;TYPE=CELL:+1 555 1393
+EMAIL:max.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p394
+N:Thorne;Nia;;;
+FN:Nia Thorne
+TEL;TYPE=CELL:+1 555 1394
+EMAIL:nia.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p395
+N:Thorne;Otto;;;
+FN:Otto Thorne
+TEL;TYPE=CELL:+1 555 1395
+EMAIL:otto.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p396
+N:Thorne;Pia;;;
+FN:Pia Thorne
+TEL;TYPE=CELL:+1 555 1396
+EMAIL:pia.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p397
+N:Thorne;Ravi;;;
+FN:Ravi Thorne
+TEL;TYPE=CELL:+1 555 1397
+EMAIL:ravi.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p398
+N:Thorne;Sue;;;
+FN:Sue Thorne
+TEL;TYPE=CELL:+1 555 1398
+EMAIL:sue.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p399
+N:Thorne;Tom;;;
+FN:Tom Thorne
+TEL;TYPE=CELL:+1 555 1399
+EMAIL:tom.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:p400
+N:Thorne;Una;;;
+FN:Una Thorne
+TEL;TYPE=CELL:+1 555 1400
+EMAIL:una.thorne@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:z1
+N:Zöllner;Émile;;;
+FN:Émile Zöllner
+TEL;TYPE=CELL:+49 30 555 0199
+EMAIL:emile@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:z2
+N:Zucker;Priva;;;
+FN:Priva Zucker
+TEL;TYPE=CELL:+1 555 7777
+EMAIL:hidden@example.org
+CLASS:PRIVATE
+END:VCARD

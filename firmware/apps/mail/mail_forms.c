@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "apps/address/addr_db.h"
+#include "apps/address/addr_pick.h"
 #include "apps/mail/mail_ui.h"
 #include "hal.h"
 #include "os/dt.h"
@@ -30,7 +30,6 @@
 
 #define TEXT_MAX   8192
 #define QUOTE_MAX  (32 * 1024)
-#define LOOKUP_MAX 300
 
 /* ---- Write form ------------------------------------------------------------------------ */
 
@@ -301,8 +300,6 @@ static char s_inrep[200], s_refs[600];
 static bool s_dirty;
 static uint16_t s_last_field = ID_W_TO; /* where Lookup puts an address */
 static int s_edit_i;                    /* account being edited, -1 = new */
-static char *s_lookup;                  /* LOOKUP_MAX entries of 100 bytes */
-static const char **s_lookup_items;
 
 static bool showing(const ui_form_t *f)
 {
@@ -320,10 +317,8 @@ bool mwrite_init(void)
 {
     s_text = os_app_alloc(TEXT_MAX);
     s_quote = os_app_alloc(QUOTE_MAX);
-    s_lookup = os_app_alloc(LOOKUP_MAX * 100);
-    s_lookup_items = os_app_alloc(LOOKUP_MAX * sizeof(char *));
     s_text_f.buf = s_text;
-    return s_text && s_quote && s_lookup && s_lookup_items;
+    return s_text && s_quote;
 }
 
 static void field_load(ui_field_t *f, const char *text)
@@ -682,47 +677,24 @@ void mwrite_stop(void)
         save_to(MBOX_DRAFTS);
 }
 
-/* Contacts with an e-mail address, from Address Book, as "Name <addr>". */
+/* Adds a contact from Address Book as "Name <addr>". */
 static void lookup(void)
 {
-    int n = 0;
-    size_t mark = os_app_heap_mark();
-    if (addr_db_init() && addr_db_load() >= 0) {
-        for (int pos = 0; pos < addr_db_count() && n < LOOKUP_MAX; pos++) {
-            int rec = addr_db_sorted(pos);
-            const char *em = addr_db_field(rec, ADDR_EMAIL);
-            if (!em || !em[0] || addr_db_private(rec))
-                continue;
-            char name[64], one[100];
-            const char *first = addr_db_field(rec, ADDR_FIRST),
-                       *last = addr_db_field(rec, ADDR_LAST);
-            snprintf(name, sizeof(name), "%s%s%s", first ? first : "",
-                     first && first[0] && last && last[0] ? " " : "", last ? last : "");
-            if (name[0])
-                snprintf(one, sizeof(one), "%.50s <%.46s>", name, em);
-            else
-                snprintf(one, sizeof(one), "%.98s", em);
-            mui_fold(one, s_lookup + n * 100, 100);
-            s_lookup_items[n] = s_lookup + n * 100;
-            n++;
-        }
-        addr_db_close();
-    }
-    os_app_heap_release(mark);
-    if (n == 0) {
+    char name[52], mail[48], one[110], who[110];
+    int r = addr_pick("Lookup", ADDR_PICK_EMAIL, NULL, name, sizeof(name), mail, sizeof(mail));
+    if (r == ADDR_PICK_NONE) {
         ui_alert(UI_ALERT_INFO, "Lookup", "No one in Address Book has an e-mail address.", "OK");
-        return;
     }
-    ui_list_t list = {s_lookup_items, (int16_t)n, -1, 0, NULL};
-    int pick = ui_popup_list(&list, ui_anchor_rect(ui_rect(10, 24, 220, 0), UI_A_WIDE), 12);
-    if (pick < 0)
+    if (r != 0)
         return;
+    snprintf(one, sizeof(one), name[0] ? "%s <%s>" : "%s%s", name, mail);
+    mui_fold(one, who, sizeof(who));
     uint16_t id = s_last_field == ID_W_CC ? ID_W_CC : ID_W_TO;
     ui_field_t *f = id == ID_W_CC ? &s_cc_f : &s_to_f;
     char *buf = f->buf;
     if (buf[0])
         append(buf, f->cap, ", ");
-    append(buf, f->cap, s_lookup_items[pick]);
+    append(buf, f->cap, who);
     field_load(f, buf);
     s_dirty = true;
     s_write_form.focus = id;

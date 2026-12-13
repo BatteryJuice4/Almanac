@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "apps/address/addr_db.h"
+#include "apps/address/addr_pick.h"
 #include "apps/icons.h"
 #include "hal.h"
 #include "os/part.h"
@@ -49,8 +50,6 @@
 #define LOG_LINE (TEXT_MAX * 2 + 160)
 #define NAME_MAX 32
 #define NAMES    (CONV_MAX * 2) /* numbers whose name (or none) is known */
-#define PICK_MAX 200            /* phones offered by New */
-#define PICK_W   64
 
 typedef struct {
     char num[SMS_NUM_MAX];
@@ -94,8 +93,6 @@ static char *s_line;    /* LOG_LINE */
 static char *s_tmp;     /* TEXT_MAX: one text read from the log */
 static name_t *s_names; /* NAMES */
 static int s_names_n;
-static char *s_pick; /* PICK_MAX * PICK_W: New's choices */
-static char (*s_pick_num)[SMS_NUM_MAX];
 static char s_name[NAME_MAX]; /* the open conversation's contact */
 static int s_conv_n, s_msg_n, s_skip;
 static const char *s_items[CONV_MAX];
@@ -202,42 +199,6 @@ static void preview(const char *text, char *out, int cap)
 /* ---- Address Book -------------------------------------------------------------------- */
 
 static const int PHONES[] = {ADDR_MOBILE, ADDR_WORK, ADDR_HOME, ADDR_OTHER};
-static const char *const PHONE_KINDS[] = {"Mobile", "Work", "Home", "Other"};
-
-/* Calls fn for every phone of every contact that is not private, in name order, until it
- * returns false. */
-typedef bool (*contact_fn)(void *ctx, const char *name, int kind, const char *phone);
-
-static void each_phone(contact_fn fn, void *ctx)
-{
-    size_t mark = os_app_heap_mark(); /* Address Book's index goes when done */
-    if (addr_db_init() && addr_db_load() >= 0) {
-        bool more = true;
-        for (int pos = 0; more && pos < addr_db_count(); pos++) {
-            int rec = addr_db_sorted(pos);
-            if (addr_db_private(rec)) {
-                continue;
-            }
-            char name[NAME_MAX];
-            name[0] = '\0';
-            for (int k = 0; more && k < 4; k++) {
-                const char *ph = addr_db_field(rec, PHONES[k]);
-                if (!ph || !ph[0]) {
-                    continue;
-                }
-                char copy[SMS_NUM_MAX];
-                snprintf(copy, sizeof(copy), "%s", ph); /* addr_db_field's may move */
-                if (!name[0]) {
-                    addr_db_name(rec, name, sizeof(name));
-                }
-                more = fn(ctx, name, k, copy);
-            }
-        }
-        addr_db_close();
-    }
-    os_app_heap_release(mark);
-}
-
 static const name_t *known(const char *num)
 {
     for (int i = 0; i < s_names_n; i++) {
@@ -433,18 +394,6 @@ static void find_names(const char *extra)
         const name_t *n = known(s_conv[i].num);
         snprintf(s_conv[i].name, sizeof(s_conv[i].name), "%s", n ? n->name : "");
     }
-}
-
-static bool pick_add(void *ctx, const char *name, int kind, const char *phone)
-{
-    int *n = ctx;
-    if (*n >= PICK_MAX) {
-        return false;
-    }
-    snprintf(s_pick + *n * PICK_W, PICK_W, "%.30s (%s) %.20s", name, PHONE_KINDS[kind], phone);
-    sms_number_clean(phone, s_pick_num[*n], SMS_NUM_MAX);
-    (*n)++;
-    return true;
 }
 
 static int conv_cmp_newest(const void *a, const void *b);
@@ -808,28 +757,22 @@ static void ask_pin(void)
 static void new_text(void)
 {
     /* A contact's phone, or a number typed in. */
-    static const char *items[PICK_MAX + 1];
-    int n = 0;
-    if (s_pick && s_pick_num) {
-        each_phone(pick_add, &n);
+    char name[NAME_MAX], phone[64] = "";
+    int r = addr_pick("New Text", ADDR_PICK_PHONE, "Number...", name, sizeof(name), phone,
+                      sizeof(phone));
+    if (r == ADDR_PICK_CANCEL) {
+        return;
     }
-    items[0] = "Type a number...";
-    for (int i = 0; i < n; i++) {
-        items[i + 1] = s_pick + i * PICK_W;
-    }
-    int pick = 0;
-    if (n > 0) {
-        ui_list_t list = {items, (int16_t)(n + 1), -1, 0, NULL};
-        pick = ui_popup_list(&list, ui_anchor_rect(ui_rect(6, 24, 228, 0), UI_A_WIDE), 12);
-        if (pick < 0) {
-            return;
-        }
-    }
-    if (pick > 0) {
-        open_chat(s_pick_num[pick - 1]);
+    if (r == 0) {
+        char to[SMS_NUM_MAX];
+        sms_number_clean(phone, to, sizeof(to));
+        open_chat(to);
         return;
     }
     char num[SMS_NUM_MAX] = "";
+    if (r == ADDR_PICK_OTHER && phone[0] && strspn(phone, "+0123456789 ()-.") == strlen(phone)) {
+        snprintf(num, sizeof(num), "%.*s", (int)sizeof(num) - 1, phone); /* typed already */
+    }
     if (!ui_prompt("New Text", "To (number):", num, sizeof(num))) {
         return;
     }
@@ -893,8 +836,6 @@ static void app_start(void)
     s_line = os_app_alloc(LOG_LINE);
     s_tmp = os_app_alloc(TEXT_MAX);
     s_names = os_app_alloc(NAMES * sizeof(name_t));
-    s_pick = os_app_alloc(PICK_MAX * PICK_W);
-    s_pick_num = os_app_alloc(PICK_MAX * SMS_NUM_MAX);
     names_load();
     s_conv_n = s_msg_n = s_skip = 0;
     cell_watch(true);
