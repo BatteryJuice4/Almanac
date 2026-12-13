@@ -3391,3 +3391,18 @@ opens the contact. Card apps get them in `pda_agenda()`, so Today shows them too
 - The address book's index has them (its version is 2 now, so it is built again once), so Date Book
   doesn't read every contact.
 - No reminders yet: an event with an alarm does that for the people who need it.
+
+## 2026-12-13: Pictures of the screen
+
+Hold the silkscreen's **Home** with the pen and press any button but the power one: the whole screen is
+saved as `PDA/photos/YYYY-MM-DD_HHMMSS.png` (`os/screenpic.c`). The screen blinks, and Home does nothing
+when the pen lifts. The Photos app shows PNG pictures beside JPEG ones now.
+
+- **Never with secrets on it.** Refused while a password is asked for and, until the app is closed, once
+  it has shown a private record or a card app has decrypted something (`pda_aes_gcm_decrypt`: Passwords).
+  It errs on the side of refusing: the app remembers that it *has* shown one, not where. Masked and
+  hidden records don't count. The lock screen takes no buttons at all.
+- A new screen that shows a private record must call `screenpic_secret()`, unless it asks `priv_masked()`
+  or `priv_findable()` first, which do it.
+- The file isn't compressed (as Thermal's): about 80 to 100 KB.
+- Not while a dialog or menu is open: the silkscreen belongs to it then.

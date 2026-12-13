@@ -4,6 +4,7 @@
 #include "os/fprint.h"
 #include "os/lock.h"
 #include "os/os.h"
+#include "os/screenpic.h"
 #include "os/qr_act.h"
 
 #include <stddef.h>
@@ -703,6 +704,12 @@ bool os_sys_handle(const evt_t *e)
         if (s_current && (s_current->flags & OS_APP_LOCKED)) {
             return false;
         }
+        if (s_silk_pen && e->key.code < KEY_HW_COUNT && e->key.code != KEY_POWER &&
+            ui_silk_home_held()) {
+            ui_silk_let_go(); /* Home is not pressed, and not in the picture */
+            screenpic_take();
+            return true;
+        }
         if (e->key.code == KEY_POWER && owns_silkscreen()) {
             os_power_off();
             return true;
@@ -768,6 +775,7 @@ static void run_app(const os_app_t *app)
     s_deadline = 0;
     s_app_heap_used = 0; /* the previous app's memory is gone */
     s_silk_pen = false;
+    screenpic_app_started();
     s_last_input = hal_time_ms(); /* a new app counts as use */
     LOG_I(TAG, "starting app '%s'", app->name);
     if (owns_silkscreen()) {

@@ -1,0 +1,28 @@
+# themes: both
+# A picture of the screen (os/screenpic.h): Home held with the pen, and the Up button. Home
+# does nothing then. Not while a password is asked for, or once a private record has been
+# shown in this app; without a card it says so.
+settime 2026-12-13T09:30
+putfile /sd/PDA/memos/0001.md Shopping\sfor\sSunday\n
+putfile /sd/PDA/memos/0002.md <!--\sprivate\s-->\nThe\sbicycle\slock\sis\s4417\n
+app calc
+tap 100 100
+down 32 260                 # Home, held
+key up
+wait 50
+up 32 260
+wait 50
+check screenpic_after_$THEME    # still the calculator, Home not pressed
+app memo                    # a private memo is in the list
+down 32 260
+key down
+wait 50
+check screenpic_private_$THEME
+up 32 260
+tap 30 220                  # OK
+nofile /sd/PDA/photos/2026-12-13_093000-2.png
+app photos
+wait 50
+tap 60 26
+wait 50
+check screenpic_photo_$THEME

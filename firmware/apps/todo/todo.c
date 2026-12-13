@@ -25,6 +25,7 @@
 #include "os/qr_act.h"
 #include "os/find.h"
 #include "os/priv.h"
+#include "os/screenpic.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 #include "pda.h"
@@ -405,6 +406,9 @@ static void show_item(int index)
 {
     const todo_t *t = index >= 0 ? todo_db_get(index) : NULL;
     s_cur = t ? index : -1;
+    if (t && t->priv) {
+        screenpic_secret();
+    }
     s_form = &s_item_form;
     snprintf(s_desc, sizeof(s_desc), "%s", t ? t->text : "");
     s_desc_field.len = (uint16_t)strlen(s_desc);

@@ -30,12 +30,6 @@ gets the card.
 Built into Messages and Mail (`ui_choose_find`). Left: the same dialog in `pda.h`, with the next
 revision.
 
-### 10. Pictures of the screen
-
-Home held down with a button saves the screen as PNG in `PDA/photos/`, for guides, bug reports
-and the store's pages. Never while a private record or a password is on screen.
-**Needs your yes for:** the buttons. **My advice:** yes, small.
-
 ## Apps (card apps, in Rust)
 
 ### 11. Trips

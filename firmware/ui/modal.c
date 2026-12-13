@@ -9,6 +9,7 @@
 
 #include "hal.h"
 #include "os/os.h"
+#include "os/screenpic.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
 #include "ui/form.h"
@@ -591,7 +592,7 @@ enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
 /* secret: the field shows one '*' per character; buf gets what was typed. */
 static bool s_prompt_numeric; /* the next prompt's field takes numbers only */
 
-static bool prompt_run(const char *title, const char *label, char *buf, int cap, bool secret,
+static bool prompt_ask(const char *title, const char *label, char *buf, int cap, bool secret,
                        const char *hint, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
 {
     bool numeric = s_prompt_numeric;
@@ -724,6 +725,15 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
     }
     ui_form_closed(&f);
     close_saved(saved);
+    return ok;
+}
+
+static bool prompt_run(const char *title, const char *label, char *buf, int cap, bool secret,
+                       const char *hint, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
+{
+    screenpic_prompt(secret); /* no picture of the screen meanwhile */
+    bool ok = prompt_ask(title, label, buf, cap, secret, hint, hook, ctx, by_hook);
+    screenpic_prompt(-(int)secret);
     return ok;
 }
 

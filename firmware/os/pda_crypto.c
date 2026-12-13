@@ -1,5 +1,6 @@
 /* pda_crypto.c — pda.h revision 21: cryptography for apps, on os/crypto.c. */
 #include "os/crypto.h"
+#include "os/screenpic.h"
 #include "pda.h"
 
 /* A pointer is needed only when there are bytes to read or write. */
@@ -64,7 +65,11 @@ int pda_aes_gcm_open(const uint8_t *key, const uint8_t *iv, const void *aad,
     if (!key || !iv || !tag || !OK_PTR(aad, aadlen) || !OK_PTR(in, len) || !OK_PTR(out, len)) {
         return PDA_E_INVAL;
     }
-    return crypto_gcm_open(key, iv, aad, aadlen, in, len, out, tag) ? 0 : PDA_E_AUTH;
+    if (!crypto_gcm_open(key, iv, aad, aadlen, in, len, out, tag)) {
+        return PDA_E_AUTH;
+    }
+    screenpic_secret(); /* what was encrypted is likely to be shown */
+    return 0;
 }
 
 void pda_wipe(void *p, size_t len)

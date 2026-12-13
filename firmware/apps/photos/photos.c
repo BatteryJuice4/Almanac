@@ -1,7 +1,8 @@
 /*
- * photos — Photos: the JPEG photos in PDA/photos on the card (the Camera module's, or any
- * copied there), newest first; one at a time, fitted to the screen and dithered to black
- * and white (os/jpeg.h). Prev / Next, or the up and down buttons; Delete from the menu.
+ * photos — Photos: the photos in PDA/photos on the card (the Camera module's JPEGs, pictures
+ * of the screen (os/screenpic.h), or any JPEG or PNG copied there), newest first; one at a
+ * time, fitted to the screen and dithered to black and white (os/image.h). Prev / Next, or
+ * the up and down buttons; Delete from the menu.
  */
 #include "apps/photos/photos.h"
 
@@ -15,7 +16,7 @@
 #include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/fs.h"
-#include "os/jpeg.h"
+#include "os/image.h"
 #include "os/os.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -99,7 +100,8 @@ typedef struct {
     int box_w, box_h;
     int pw, ph;  /* its size on screen */
     int iw, ih;  /* its size in pixels */
-    int err;     /* jpeg_* error, 0 = shown */
+    int err;     /* JPEG_E* (os/image.h), 0 = shown */
+    bool jpeg;   /* it is one: a closer message */
 } state_t;
 
 static state_t *s;
@@ -107,7 +109,7 @@ static state_t *s;
 static bool is_photo(const char *name)
 {
     const char *dot = strrchr(name, '.');
-    return name[0] != '.' && dot && (!strcasecmp(dot, ".jpg") || !strcasecmp(dot, ".jpeg"));
+    return name[0] != '.' && dot && (!strcasecmp(dot, ".jpg") || !strcasecmp(dot, ".jpeg") || !strcasecmp(dot, ".png"));
 }
 
 static int cmp_photo(const void *a, const void *b)
@@ -199,7 +201,7 @@ static void list_draw(ui_form_t *f)
                           card ? "Take some with the Camera module, or copy" : "Insert the card to see photos.", fg);
     if (card) {
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                              "JPEG files to PDA/photos on the card.", fg);
+                              "pictures to PDA/photos on the card.", fg);
     }
 }
 
@@ -247,7 +249,7 @@ static void view_draw(ui_widget_t *w)
     }
     if (s->err) {
         wrap_t wr = {ui_rect(r.x + 8, 0, r.w - 16, 0), r.y + r.h / 2 - 14};
-        ui_text_wrap(&ui_font_std, jpeg_error_text(s->err), r.w - 16, wrap_line, &wr);
+        ui_text_wrap(&ui_font_std, s->jpeg ? jpeg_error_text(s->err) : image_error_text(s->err), r.w - 16, wrap_line, &wr);
         return;
     }
     int x = r.x + (r.w - s->pw) / 2, y = r.y + (r.h - s->ph) / 2;
@@ -259,10 +261,11 @@ static void load_photo(void)
 {
     char path[HAL_FS_PATH_MAX];
     snprintf(path, sizeof(path), PHOTO_DIR "/%s", s->photos[s->cur].name);
-    s->err = jpeg_decode_fit(path, s->box_w, s->box_h, s->gray, &s->pw, &s->ph);
+    s->jpeg = image_kind(path) == IMAGE_JPEG;
+    s->err = image_decode_fit(path, s->box_w, s->box_h, s->gray, &s->pw, &s->ph);
     if (s->err == JPEG_OK) {
         jpeg_dither(s->gray, s->pw, s->ph, s->bits);
-        if (jpeg_size(path, &s->iw, &s->ih) != JPEG_OK) {
+        if (image_size(path, &s->iw, &s->ih) != JPEG_OK) {
             s->iw = s->ih = 0;
         }
     }
@@ -403,7 +406,7 @@ static void photos_handle(const evt_t *e)
     if (e->type == EVT_MENU) {
         if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Photos",
-                     "Shows the JPEG photos in PDA/photos on the card, in black and white. "
+                     "Shows the photos in PDA/photos on the card (JPEG or PNG), in black and white. "
                      "The Camera module saves its photos there.",
                      "OK");
             ui_form_draw(s_form);

@@ -24,6 +24,7 @@
 #include "apps/trash/trash.h"
 #include "os/find.h"
 #include "os/priv.h"
+#include "os/screenpic.h"
 #include "ui/form.h"
 #include "pda.h"
 
@@ -246,6 +247,9 @@ static void show_edit(int index)
             show_list(index);
             return;
         }
+    }
+    if (memo_db_private(index)) {
+        screenpic_secret();
     }
     s_form = &s_edit_form;
     s_field.editable = !s_readonly;

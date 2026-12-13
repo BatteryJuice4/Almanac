@@ -20,6 +20,7 @@
 #include "os/find.h"
 #include "os/os.h"
 #include "os/priv.h"
+#include "os/screenpic.h"
 #include "os/tz.h"
 #include "os/dt.h"
 #include "ui/form.h"
@@ -413,6 +414,9 @@ static void view_sync(void)
 static void show_view(int rec)
 {
     s_rec = rec;
+    if (addr_db_private(rec)) {
+        screenpic_secret();
+    }
     s_form = &s_view_form;
     s_vtop = 0;
     build_view(rec);

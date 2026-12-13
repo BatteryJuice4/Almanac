@@ -703,6 +703,20 @@ void ui_silk_pen(const evt_t *e)
     }
 }
 
+bool ui_silk_home_held(void)
+{
+    return s_down >= 0 && s_pressed == s_down && s_buttons[s_down].key == KEY_HOME;
+}
+
+void ui_silk_let_go(void)
+{
+    if (s_down >= 0) {
+        s_pressed = -1;
+        draw_button(s_down, false);
+        s_down = -1;
+    }
+}
+
 static void button_pen(const evt_t *e)
 {
     int b = button_at(e->pen.x, e->pen.y);

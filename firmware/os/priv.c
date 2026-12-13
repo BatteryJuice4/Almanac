@@ -1,4 +1,5 @@
 #include "os/priv.h"
+#include "os/screenpic.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -155,11 +156,17 @@ bool priv_listed(bool p)
 
 bool priv_masked(bool p)
 {
+    if (p && priv_mode() != PRIV_MASK) {
+        screenpic_secret(); /* it is about to be shown */
+    }
     return p && priv_mode() == PRIV_MASK;
 }
 
 bool priv_findable(bool p)
 {
+    if (p && priv_mode() == PRIV_SHOW) {
+        screenpic_secret();
+    }
     return !p || priv_mode() == PRIV_SHOW;
 }
 

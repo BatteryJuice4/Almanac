@@ -43,6 +43,10 @@ void ui_silk_pen(const evt_t *e);
 
 /* Back to the writing area and no pen tracking (the OS calls this when an app starts). */
 void ui_silk_reset(void);
+/* Whether the pen is holding the Home button, and letting go of it without a press (the OS
+ * takes a picture of the screen with it: os/screenpic.h). */
+bool ui_silk_home_held(void);
+void ui_silk_let_go(void);
 /* Input that didn't come from the writing area (a tap elsewhere, a key): an accent stroke
  * no longer changes the letter written last. */
 void ui_silk_forget(void);

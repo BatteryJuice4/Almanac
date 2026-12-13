@@ -85,7 +85,7 @@ another, paced by the `ACK`s, so the viewfinder runs as fast as the PDA draws.
   ("2 of 3 read"), and the same code is not offered twice in a row. Memory is all on the
   app heap; data that arrived while a dialog was open is read when it closes. Taking the
   module out says so and stops the session.
-- `apps/photos`: the Photos viewer (also usable without the module: any JPEG copied to
+- `apps/photos`: the Photos viewer (also usable without the module: pictures of the screen, and any JPEG or PNG copied to
   `PDA/photos/`). A list, newest first, with sizes; tap one to view it fitted to the app
   area and dithered (`os/jpeg.c`: TJpgDec R0.03 decodes at 1/1 to 1/8 scale, then an
   average shrink and Floyd–Steinberg dithering, all on the app heap). `<` / `>` and the

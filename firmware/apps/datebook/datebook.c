@@ -29,6 +29,7 @@
 #include "os/qr_act.h"
 #include "os/find.h"
 #include "os/priv.h"
+#include "os/screenpic.h"
 #include "os/dt.h"
 #include "os/tz.h"
 #include "ui/form.h"
@@ -627,6 +628,9 @@ static void show_event(int index, int32_t occ, int start, int end)
     s_occ = occ;
     if (index >= 0) {
         s_work = *dbk_db_get(index);
+        if (s_work.flags & DBK_F_PRIVATE) {
+            screenpic_secret();
+        }
         dbk_to_local(&s_work); /* the form shows device time */
         set_field(&s_desc_field, s_desc, dbk_db_text(index, DBK_T_SUMMARY));
         set_field(&s_note_field, s_note, dbk_db_text(index, DBK_T_NOTE));

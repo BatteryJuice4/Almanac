@@ -201,6 +201,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/trash/trash.c
     ${PDA_FIRMWARE_DIR}/apps/backup/backup_app.c
     ${PDA_FIRMWARE_DIR}/os/backup.c
+    ${PDA_FIRMWARE_DIR}/os/screenpic.c
     ${PDA_FIRMWARE_DIR}/apps/trash/trash_app.c
     ${PDA_FIRMWARE_DIR}/apps/security/security.c
     ${PDA_FIRMWARE_DIR}/apps/sketch/sketch.c
