@@ -1,5 +1,7 @@
 #include "os/find.h"
 
+#include "os/late.h"
+
 #include <string.h>
 
 #include "hal.h"
@@ -40,7 +42,7 @@ void find_scan_start(find_scan_t *f, const char *path, char *buf, int cap)
     memset(f, 0, sizeof(*f));
     f->buf = buf;
     f->cap = cap;
-    f->fd = buf ? hal_fs_open(path, HAL_FS_READ) : -1;
+    f->fd = buf ? late_open(path) : -1;
 }
 
 void find_scan_open(find_scan_t *f, const char *path, const char *text, char *buf, int cap)
@@ -54,7 +56,7 @@ void find_scan_open(find_scan_t *f, const char *path, const char *text, char *bu
 void find_scan_close(find_scan_t *f)
 {
     if (f->fd >= 0) {
-        hal_fs_close(f->fd);
+        late_close(f->fd);
     }
     f->fd = -1;
 }
@@ -66,7 +68,7 @@ const char *find_scan_text(find_scan_t *f, uint32_t off, uint32_t len, int *got)
     }
     if (off < f->base || off + len > f->base + (uint32_t)f->len) {
         f->base = off;
-        f->len = hal_fs_seek(f->fd, off) == (int32_t)off ? hal_fs_read(f->fd, f->buf, f->cap) : 0;
+        f->len = late_seek(f->fd, off) == (int32_t)off ? late_read(f->fd, f->buf, f->cap) : 0;
         if (f->len < (int)len) {
             find_scan_close(f); /* it cannot be read: the caller finds out */
             return NULL;

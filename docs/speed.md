@@ -171,8 +171,16 @@ estimates and caveats: processor + card, in the simulator.
   Messages does the same with phone numbers and keeps the names it found.
 - A big area that is filled before it is read is no longer cleared first (`os_app_alloc_raw`).
 
-What is left of saving is the card: the whole `.vcf` or `.ics` is written again for one changed
-record (`docs/suggestions.md`).
+What was left of saving was the card: the whole `.vcf` or `.ics` written again for one changed record.
+**Since 2026-12-13** the change goes into a small file beside it (`os/late.h`), and the file itself is
+written when the device has been left alone for 1.5 s. On the same full card:
+
+| | Writing it whole | Beside it |
+|---|---|---|
+| Saving a contact | 101 + 1,343 ms | 97 + 19 ms |
+| Saving an event | 92 + 1,409 ms | 84 + 25 ms |
+
+The second's work is still done, later and in pieces of 8 KB, and once for several changes in a row.
 
 **How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
 `build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
@@ -180,7 +188,7 @@ something, run again, `diff before.tsv after.tsv`. Trust the instructions; milli
 what else the PC does.
 
 What is still slow, and why: checking a password (9 million instructions: 2,000 rounds on
-purpose, against guessing), opening photos (decoding the JPEG), saving in a big address book or calendar (above), a whole new picture on the panel.
+purpose, against guessing), opening photos (decoding the JPEG), a whole new picture on the panel.
 
 Left to do, with a board in hand: run `bench`; see whether the code that runs most should sit
 in SRAM (the RP2350 reads its program from flash through a 16 KB cache, so this may bring more

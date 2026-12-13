@@ -16,6 +16,7 @@
 #include "os/crc32.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/late.h"
 #include "os/os.h"
 #include "os/tz.h"
 #include "os/zip.h"
@@ -465,6 +466,7 @@ int backup_make(const char *spare)
     if (!hal_fs_mounted("/sd")) {
         return HAL_FS_ENOVOL;
     }
+    late_settle(NULL); /* whole files are copied (putting a backup back starts here, too) */
     fs_mkdirs(BACKUP_DIR);
     size_t mark = os_app_heap_mark();
     make_t *m = os_app_alloc(sizeof(*m) + CHUNK);

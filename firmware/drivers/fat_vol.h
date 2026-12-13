@@ -34,7 +34,7 @@ typedef struct {
 
 enum { FAT_VOL_SD = 0, FAT_VOL_COUNT = 1 };
 
-#define FAT_VOL_FILES 4
+#define FAT_VOL_FILES 6
 #define FAT_VOL_DIRS  3
 
 /* Mounts the FAT or exFAT file system on `blk` (which must stay valid while mounted).

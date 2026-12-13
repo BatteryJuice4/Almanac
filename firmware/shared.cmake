@@ -88,6 +88,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/mail.c
     ${PDA_FIRMWARE_DIR}/os/os.c
     ${PDA_FIRMWARE_DIR}/os/fs.c
+    ${PDA_FIRMWARE_DIR}/os/late.c
     ${PDA_FIRMWARE_DIR}/os/json.c
     ${PDA_FIRMWARE_DIR}/os/cfg.c
     ${PDA_FIRMWARE_DIR}/os/lang.c

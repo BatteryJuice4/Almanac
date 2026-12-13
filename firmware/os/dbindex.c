@@ -1,5 +1,7 @@
 #include "os/dbindex.h"
 
+#include "os/late.h"
+
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -9,7 +11,7 @@
 
 #define MAGIC     "ALMIDX1"
 #define EXT_MAGIC 0x31545845u /* "EXT1" */
-#define EDGE      4096        /* bytes at each end of the source covered by the stamp */
+#define EDGE      DBX_EDGE
 #define HDR_LEN   (8 + 4 * 6) /* magic, tag, stamp, part count */
 #define EXT_LEN   (4 * 6)     /* magic, stamp, CRC */
 #define EXT_MAX   16          /* appends recorded before the index must be rebuilt */
@@ -66,6 +68,7 @@ static uint32_t s_late; /* numbers given out */
 
 static uint8_t *s_mem;
 static uint32_t s_mem_cap;
+static uint8_t *s_scratch; /* the area's last DBX_SCRATCH bytes */
 static bool s_mem_checked;
 
 static mem_head_t *mem_head(void)
@@ -104,6 +107,10 @@ static bool mem_ready(void)
         return false;
     }
     s_mem_cap = (uint32_t)cap;
+    if (s_mem_cap >= 8 * DBX_SCRATCH) {
+        s_mem_cap = (s_mem_cap - DBX_SCRATCH) & ~7u;
+        s_scratch = s_mem + s_mem_cap;
+    }
     mem_head_t *h = mem_head();
     bool ok = h->magic == MEM_MAGIC && h->hcrc == crc32_update(0, h, 8) &&
               h->used >= sizeof(*h) && h->used <= s_mem_cap;
@@ -213,11 +220,11 @@ static uint32_t crc_range(int fd, uint32_t off, uint32_t len)
 {
     char buf[256];
     uint32_t crc = 0;
-    if (hal_fs_seek(fd, off) < 0) {
+    if (late_seek(fd, off) < 0) {
         return 0;
     }
     while (len > 0) {
-        int k = hal_fs_read(fd, buf, len < sizeof(buf) ? (int)len : (int)sizeof(buf));
+        int k = late_read(fd, buf, len < sizeof(buf) ? (int)len : (int)sizeof(buf));
         if (k <= 0) {
             break;
         }
@@ -231,21 +238,42 @@ int dbx_stamp(const char *src, dbx_stamp_t *out)
 {
     memset(out, 0, sizeof(*out));
     hal_fs_entry_t e;
-    int rc = hal_fs_stat(src, &e);
+    int rc = late_stat(src, &e);
     if (rc < 0) {
         return rc;
     }
     out->size = e.size;
     out->mtime = e.mtime;
-    int fd = hal_fs_open(src, HAL_FS_READ);
+    int fd = late_open(src);
     if (fd < 0) {
         return fd;
     }
     uint32_t edge = e.size < EDGE ? e.size : EDGE;
     out->head = crc_range(fd, 0, edge);
     out->tail = crc_range(fd, e.size - edge, edge);
-    hal_fs_close(fd);
+    late_close(fd);
     return 0;
+}
+
+void dbx_moved(const dbx_stamp_t *was, const dbx_stamp_t *now)
+{
+    for (uint32_t off = sizeof(mem_head_t); mem_ready() && off < mem_head()->used;) {
+        mem_ent_t *e = (mem_ent_t *)(void *)(s_mem + off);
+        if (ent_ok(e) && !memcmp(&e->st, was, sizeof(*was))) {
+            e->st = *now;
+            if (++s_late == 0) {
+                s_late = 1;
+            }
+            e->late = s_late; /* its file has the old stamp */
+            e->hcrc = ent_hcrc(e);
+        }
+        off += e->len;
+    }
+}
+
+uint8_t *dbx_scratch(void)
+{
+    return mem_ready() ? s_scratch : NULL;
 }
 
 static void put_le(unsigned char *b, uint32_t v)

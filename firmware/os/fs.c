@@ -1,5 +1,7 @@
 #include "os/fs.h"
 
+#include "os/late.h"
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -140,6 +142,8 @@ int fs_writer_open(fs_writer_t *w, const char *path)
     w->err = 0;
     w->fd = -1;
     w->mem = NULL;
+    w->late = false;
+    late_writer_opening(path);
     if (strlen(path) + 2 > sizeof(w->path)) {
         return w->err = HAL_FS_EINVAL;
     }
@@ -154,7 +158,7 @@ int fs_writer_open(fs_writer_t *w, const char *path)
     return w->err;
 }
 
-static void writer_flush(fs_writer_t *w)
+void fs_writer_flush(fs_writer_t *w)
 {
     if (w->mem) {
         if (w->n && !w->err) {
@@ -201,7 +205,7 @@ void fs_writer_put(fs_writer_t *w, const char *data, int len)
         data += k;
         len -= k;
         if (w->n == (int)sizeof(w->buf)) {
-            writer_flush(w);
+            fs_writer_flush(w);
         }
     }
 }
@@ -233,6 +237,7 @@ void fs_writer_open_mem(fs_writer_t *w, char *out, int cap)
     w->err = 0;
     w->fd = -1;
     w->path[0] = '\0';
+    w->late = false;
     w->mem = out;
     w->mem_cap = cap;
     w->mem_len = 0;
@@ -240,7 +245,7 @@ void fs_writer_open_mem(fs_writer_t *w, char *out, int cap)
 
 int fs_writer_mem_end(fs_writer_t *w)
 {
-    writer_flush(w);
+    fs_writer_flush(w);
     return w->err ? w->err : w->mem_len;
 }
 
@@ -262,7 +267,8 @@ int fs_writer_copy_file(fs_writer_t *w, const char *path)
 
 int fs_writer_commit(fs_writer_t *w)
 {
-    writer_flush(w);
+    fs_writer_flush(w);
+    late_writer_finish(w);
     char tmp[HAL_FS_PATH_MAX + 1];
     tmp_path(w, tmp, sizeof(tmp));
     if (w->fd >= 0) {
@@ -281,6 +287,8 @@ int fs_writer_commit(fs_writer_t *w)
     if (w->err) {
         LOG_E(TAG, "saving %s failed (%d); old file kept", w->path, w->err);
         hal_fs_remove(tmp);
+    } else {
+        late_writer_done(w);
     }
     return w->err;
 }

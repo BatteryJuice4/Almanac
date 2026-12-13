@@ -23,6 +23,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/crc32.h"
+#include "os/late.h"
 #include "os/link.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -110,16 +111,16 @@ static void redraw(void)
 static uint32_t file_crc(const char *path)
 {
     uint32_t crc = crc32_update(0, NULL, 0);
-    int fd = hal_fs_open(path, HAL_FS_READ);
+    int fd = late_open(path); /* with what is not in the file yet */
     if (fd < 0) {
         return crc;
     }
     uint8_t chunk[256];
     int n;
-    while ((n = hal_fs_read(fd, chunk, sizeof(chunk))) > 0) {
+    while ((n = late_read(fd, chunk, sizeof(chunk))) > 0) {
         crc = crc32_update(crc, chunk, n);
     }
-    hal_fs_close(fd);
+    late_close(fd);
     return crc;
 }
 

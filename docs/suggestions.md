@@ -17,15 +17,6 @@ The order within each group is the order I would build them in.
 
 ## The OS
 
-### 4. Saving one record without writing the whole file
-
-With 2,000 contacts, saving one still takes about 1.4 s (estimate), nearly all of it the card: the
-whole `contacts.vcf` is written again. The change could go to a small file beside it
-(`contacts.new`) in a few ms, and into the real file when the device is idle or before a computer
-gets the card.
-**Needs your yes for:** a second file that Desktop and the sync must know too, so a file format.
-**My advice:** wait for a real card's speed on the board. With a few hundred contacts nobody will notice.
-
 ### 9. Type to find in long lists: for card apps
 Built into Messages and Mail (`ui_choose_find`). Left: the same dialog in `pda.h`, with the next
 revision.

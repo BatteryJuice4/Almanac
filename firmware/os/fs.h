@@ -28,6 +28,7 @@
  *   remotes/        IR Remote
  *   trash/          deleted records, kept 30 days (apps/trash/trash.h)
  *   backup/         nightly copies of the small files, the last seven (os/backup.h)
+ *   contacts.vcf.new, datebook.ics.new  changes not in the file yet (os/late.h)
  *   .index/         indexes of contacts.vcf and datebook.ics (os/dbindex.h): a cache,
  *                   rebuilt when missing or out of date; safe to delete
  *   .cache/weather.json  Weather's last forecast (os/weather.h): a cache, safe to delete
@@ -81,12 +82,14 @@ typedef struct fs_writer {
     char buf[256];
     char *mem; /* memory writer (fs_writer_open_mem): the target, else NULL */
     int mem_cap, mem_len;
+    bool late; /* os/late.h: path is the .new file beside the real one */
 } fs_writer_t;
 
 int fs_writer_open(fs_writer_t *w, const char *path);
 void fs_writer_put(fs_writer_t *w, const char *data, int len);
 void fs_writer_puts(fs_writer_t *w, const char *s);
 void fs_writer_printf(fs_writer_t *w, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+void fs_writer_flush(fs_writer_t *w); /* what is buffered into the file */
 /* Flushes, closes, and replaces the target. Returns 0 or the first error (the old file
  * is then left untouched). */
 int fs_writer_commit(fs_writer_t *w);

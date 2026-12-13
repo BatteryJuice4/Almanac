@@ -3406,3 +3406,23 @@ when the pen lifts. The Photos app shows PNG pictures beside JPEG ones now.
   or `priv_findable()` first, which do it.
 - The file isn't compressed (as Thermal's): about 80 to 100 KB.
 - Not while a dialog or menu is open: the silkscreen belongs to it then.
+
+## 2026-12-13: Saving one record without writing the whole file
+
+A save of the address book or the date book writes `contacts.vcf.new` or `datebook.ics.new` beside the
+file: the new text, and a list of the parts that make up the file (`os/late.h`, which has the format).
+The file itself is written from the two a piece at a time once the device has been left alone, and at
+once before anything else sees it: USB Sync, turning off, a backup, the Files app, a beamed record.
+
+- **Both databases save as before.** The parts are ranges of bytes, not records, so `addr_db.c` and
+  `dbk_db.c` know nothing of it: their writer keeps what they copy as a part, and reading shows the file
+  as it will be. The tests compare the result byte for byte with writing it whole.
+- **As safe as before.** The `.new` file is complete or not there. A power cut at any point leaves
+  either it and the old file, or the finished file.
+- Files under 64 KB are written whole, as are saves with more than 64 parts or 64 KB of new text.
+- **The one risk:** a card taken out of a *running* device within seconds of a change, and its file then
+  changed by a program that doesn't know `.new` files. The changes can't be put in then. They are kept as
+  `contacts.vcf.unsaved`, and a notification says so. Almanac Desktop puts them in when it opens the card
+  (`late_settle`).
+- The To Do List is still written whole: 1,000 items are about 80 KB.
+- Six files can be open on the card at once now (four before). It all takes 1.8 KB of SRAM.

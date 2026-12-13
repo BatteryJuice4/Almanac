@@ -10,7 +10,7 @@
 #include "test_data.h"
 
 #define SRC FS_DATA_DIR "/src.txt"
-#define BIGPART (1023u * 1024u)
+#define BIGPART (1019u * 1024u) /* (the area keeps 8 KB of its 2 MB for copying: dbx_scratch) */
 
 static char s_big[BIGPART], s_got[BIGPART];
 
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
     CHECK_EQ(load("a", 8000, 'y', NULL), 0);
     CHECK_EQ(load("a", 8000, 'y', NULL), 1);
 
-    /* Full: the oldest copy goes. Two 1,023 KB indexes fit in 2 MB, with an 8 KB one they do not. */
+    /* Full: the oldest copy goes. Two 1,019 KB indexes fit in 2 MB, with an 8 KB one they do not. */
     save("b", BIGPART, 'b');
     save("c", BIGPART, 'c');
     CHECK_EQ(load("c", BIGPART, 'c', NULL), 1);

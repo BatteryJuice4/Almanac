@@ -25,6 +25,7 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/late.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -803,6 +804,7 @@ static void command(int id)
 
 static void files_start(void)
 {
+    late_settle(NULL); /* the files as they are */
     s = os_app_alloc(sizeof(*s));
     if (s) {
         memset(s, 0, sizeof(*s));

@@ -26,6 +26,7 @@
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
 #include "os/dbindex.h"
+#include "os/late.h"
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/pkg.h"
@@ -141,6 +142,7 @@ void os_init(void)
     if (!hal_fs_mounted("/flash")) {
         LOG_W(TAG, "internal storage unavailable; nothing will be saved");
     }
+    late_enable(true); /* small changes to big files saved beside them first */
     cfg_load();
     touchcal_load(); /* pen positions mapped before the first app runs */
     light_init();    /* the front light back at its level */
@@ -225,7 +227,7 @@ static int32_t next_timeout(void)
     if (fp >= 0 && (t < 0 || fp < t)) {
         t = fp;
     }
-    if (dbx_pending()) { /* index files to write, once left alone */
+    if (late_pending() || dbx_pending()) { /* files to finish writing, once left alone */
         uint64_t due = s_last_input + INDEX_IDLE_MS, now = hal_time_ms();
         int32_t ix = now >= due ? 0 : (int32_t)(due - now);
         if (t < 0 || ix < t) {
@@ -817,7 +819,19 @@ static void run_app(const os_app_t *app)
             appnet_tick();
             powerlog_tick();
             if (e.type == EVT_NIL && hal_time_ms() >= s_last_input + INDEX_IDLE_MS) {
-                dbx_tick();
+                if (late_pending()) {
+                    late_tick(); /* first: an index is written for the finished file */
+                    const char *lost = late_conflict();
+                    if (lost) {
+                        char msg[160];
+                        snprintf(msg, sizeof(msg),
+                                 "%s was changed elsewhere before the last changes made here were "
+                                 "in it. They are in %s.unsaved on the card.", lost, lost);
+                        notify_post("files", "Changes Not Saved", msg);
+                    }
+                } else {
+                    dbx_tick();
+                }
             }
             lowbatt_check(); /* after a start, too: no event then */
         }
@@ -890,7 +904,8 @@ void os_run(const os_app_t *first)
         s_next = NULL;
         run_app(app);
         if ((s_quit || s_off) && !s_cut) {
-            dbx_flush(); /* what dbx_tick() had no time for */
+            late_settle(NULL); /* what the ticks had no time for */
+            dbx_flush();
         }
         if (s_quit || s_cut) {
             break;

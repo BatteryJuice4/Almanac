@@ -37,6 +37,7 @@
 
 #define DBX_DIR       FS_DATA_DIR "/.index"
 #define DBX_PARTS_MAX 8
+#define DBX_EDGE      4096 /* bytes at each end of the source covered by the stamp */
 
 /* A layout tag from a version and the record's size (and the pointer size). */
 #define DBX_TAG(version, rec_size) \
@@ -100,6 +101,14 @@ bool dbx_close(dbx_reader_t *r);
  * matched `before`, it now matches the longer file, with grown_from set; otherwise it is
  * removed. */
 void dbx_appended(const char *name, uint32_t tag, const dbx_stamp_t *before, const char *src);
+
+/* A source was written again with the same contents (os/late.h): copies in memory for the
+ * stamp `was` are for `now`. */
+void dbx_moved(const dbx_stamp_t *was, const dbx_stamp_t *now);
+/* DBX_SCRATCH bytes nobody keeps anything in, from the same area, for copying files in big
+ * pieces; NULL if the area is small. */
+#define DBX_SCRATCH (8 * 1024)
+uint8_t *dbx_scratch(void);
 
 /* Removes the index `name` (file and copy in memory). */
 void dbx_drop(const char *name);

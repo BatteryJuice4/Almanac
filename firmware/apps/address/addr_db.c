@@ -8,6 +8,7 @@
 #include "hal.h"
 #include "os/dbindex.h"
 #include "os/fs.h"
+#include "os/late.h"
 #include "os/os.h"
 #include "os/recid.h"
 #include "os/strpool.h"
@@ -1150,7 +1151,7 @@ int addr_db_save(void)
     c.buf = s.copy;
     c.cap = s.copy ? COPY_CAP : 0;
     uint32_t run = 0, run_len = 0; /* unchanged cards next to each other, not copied yet */
-    if (fs_writer_open(&w, ADDR_FILE) == 0) {
+    if (late_writer_open(&w, ADDR_FILE) == 0) {
         for (int i = 0; i < s.n; i++) {
             const addr_rec_t *rec = &s.rec[i];
             bool same = rec->raw_len && !(rec->flags & (ADDR_F_DIRTY | ADDR_F_NEWUID));
@@ -1278,14 +1279,14 @@ static const char *uid_value(const char *line, int len)
 /* Does the contacts file have a card with this UID? (Reads it line by line.) */
 static bool file_has_uid(const char *uid, int uid_len)
 {
-    int fd = hal_fs_open(ADDR_FILE, HAL_FS_READ);
+    int fd = late_open(ADDR_FILE);
     if (fd < 0) {
         return false;
     }
     char chunk[256], l[RECID_MAX + 16];
     int ll = 0, n;
     bool found = false, skip = false;
-    while (!found && (n = hal_fs_read(fd, chunk, sizeof(chunk))) > 0) {
+    while (!found && (n = late_read(fd, chunk, sizeof(chunk))) > 0) {
         for (int i = 0; i < n && !found; i++) {
             char ch = chunk[i];
             if (ch == '\n') {
@@ -1304,7 +1305,7 @@ static bool file_has_uid(const char *uid, int uid_len)
             }
         }
     }
-    hal_fs_close(fd);
+    late_close(fd);
     return found;
 }
 
@@ -1352,6 +1353,7 @@ int addr_db_import(const char *text, int len)
         p = nl ? nl + 1 : end;
     }
     addr_db_close(); /* the file is about to be replaced */
+    late_settle(ADDR_FILE);
     dbx_stamp_t before;
     bool had = dbx_stamp(ADDR_FILE, &before) == 0;
     fs_mkdirs(FS_DATA_DIR);

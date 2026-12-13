@@ -9,6 +9,7 @@
 #include "os/dbindex.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/late.h"
 #include "os/os.h"
 #include "os/recid.h"
 #include "os/strpool.h"
@@ -2393,7 +2394,7 @@ int dbk_db_save(void)
     int cal_before[CAL_MAX];
     uint32_t events_end = 0, ver_at = 0, ver_len = 0;
     fs_writer_t w;
-    if (fs_writer_open(&w, DBK_FILE) == 0) {
+    if (late_writer_open(&w, DBK_FILE) == 0) {
         vt_put_raw(&w, "BEGIN", "VCALENDAR");
         if (!s.has_version) {
             ver_at = w.total;
@@ -2898,6 +2899,7 @@ int dbk_db_import(const char *text, int len, char *uid_out, int uid_cap)
 
     /* Survey the file: where its last END:VCALENDAR starts, its zones and UIDs. */
     uint32_t size = 0, end_off = UINT32_MAX, line_off = 0;
+    late_settle(DBK_FILE);
     int fd = hal_fs_open(DBK_FILE, HAL_FS_READ);
     bool have_file = fd >= 0;
     if (!have_file && fd != HAL_FS_ENOENT) {

@@ -1,5 +1,7 @@
 #include "os/vtext.h"
 
+#include "os/late.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -32,7 +34,7 @@ int vt_open(vt_reader_t *r, const char *path, char *line, int cap)
     memset(r, 0, sizeof(*r));
     r->line = line;
     r->cap = cap;
-    r->fd = hal_fs_open(path, HAL_FS_READ);
+    r->fd = late_open(path);
     if (r->fd < 0) {
         int err = r->fd;
         r->eof = true;
@@ -44,7 +46,7 @@ int vt_open(vt_reader_t *r, const char *path, char *line, int cap)
 void vt_close(vt_reader_t *r)
 {
     if (r->fd >= 0) {
-        hal_fs_close(r->fd);
+        late_close(r->fd);
         r->fd = -1;
     }
     r->eof = true;
@@ -55,7 +57,7 @@ int vt_seek(vt_reader_t *r, uint32_t off)
     if (r->fd < 0) {
         return HAL_FS_EINVAL;
     }
-    int32_t rc = hal_fs_seek(r->fd, off);
+    int32_t rc = late_seek(r->fd, off);
     if (rc < 0) {
         return (int)rc;
     }
@@ -74,7 +76,7 @@ static int peek(vt_reader_t *r)
         }
         r->io_base += (uint32_t)r->io_len;
         r->io_pos = 0;
-        r->io_len = hal_fs_read(r->fd, r->io, sizeof(r->io));
+        r->io_len = late_read(r->fd, r->io, sizeof(r->io));
         if (r->io_len <= 0) {
             r->io_len = 0;
             r->eof = true;
@@ -418,7 +420,7 @@ int vt_copy_open(vt_copy_t *c, const char *path)
     c->pos = 0;
     c->buf = NULL;
     c->cap = 0;
-    c->fd = hal_fs_open(path, HAL_FS_READ);
+    c->fd = late_open(path);
     return c->fd < 0 ? c->fd : 0;
 }
 
@@ -430,8 +432,12 @@ int vt_copy(vt_copy_t *c, fs_writer_t *w, uint32_t off, uint32_t len)
     if (c->fd < 0) {
         return HAL_FS_EIO;
     }
+    if (late_copy(w, c->fd, off, len)) {
+        c->pos = UINT32_MAX; /* not where the file is any more */
+        return w->err;
+    }
     if (off != c->pos) {
-        int32_t at = hal_fs_seek(c->fd, off);
+        int32_t at = late_seek(c->fd, off);
         if (at != (int32_t)off) {
             return HAL_FS_EIO;
         }
@@ -439,7 +445,7 @@ int vt_copy(vt_copy_t *c, fs_writer_t *w, uint32_t off, uint32_t len)
     }
     while (len > 0) {
         uint32_t k = len < cap ? len : cap;
-        int n = hal_fs_read(c->fd, buf, (int)k);
+        int n = late_read(c->fd, buf, (int)k);
         if (n <= 0) {
             return HAL_FS_EIO;
         }
@@ -457,7 +463,7 @@ int vt_copy(vt_copy_t *c, fs_writer_t *w, uint32_t off, uint32_t len)
 void vt_copy_close(vt_copy_t *c)
 {
     if (c->fd >= 0) {
-        hal_fs_close(c->fd);
+        late_close(c->fd);
         c->fd = -1;
     }
 }
