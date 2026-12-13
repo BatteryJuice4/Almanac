@@ -169,6 +169,15 @@ pictures in `tests/ref/`.
 failed check shows the test's picture, what the run saw, and the pixels that differ. If
 the app is right and the picture is old, **Use the New Picture** keeps the new one.
 
+A run also measures what each step would cost on the device, and compares it with the
+figures kept in `tests/ref/<name>.speed`. A step that takes clearly longer than before gets
+a warning, such as "tap 175 190 takes 3.1 times as long on the device". The test still
+passes: perhaps the app does more now. Right-click the warning and choose **Keep the New
+Speed** to compare with this run from then on.
+
+Try your app with a lot of records, too. **Device ▸ Fill the Card** puts thousands of made-up
+contacts, events, memos and to-dos on the simulated device.
+
 Studio keeps `tests/` inside the project folder, but never installs it or puts it in a
 package. Its scripts start the app themselves. To run one with pda-sim, put the
 `copydir` and `app` lines from "Installing the app" first: the script's opening comment
