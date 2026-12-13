@@ -229,6 +229,26 @@ void ui_fb_set_pixel(int x, int y, ui_color_t c)
     ui_fb_mark_dirty(y, y);
 }
 
+void ui_fb_pixels_row(int x, int y, int w, const uint8_t *colors)
+{
+    int x0 = x < s_cx0 ? s_cx0 : x, x1 = x + w > s_cx1 ? s_cx1 : x + w;
+    if (y < s_cy0 || y >= s_cy1 || x0 >= x1) {
+        return;
+    }
+    colors += x0 - x;
+    ui_fb_mark_dirty(y, y);
+    if (x0 & 1) {
+        put(x0++, y, *colors++);
+    }
+    uint8_t *p = &s_fb[(y * s_w + x0) >> 1];
+    for (; x0 + 2 <= x1; x0 += 2, colors += 2) {
+        *p++ = (uint8_t)((colors[0] & 0x0F) | colors[1] << 4);
+    }
+    if (x0 < x1) {
+        put(x0, y, *colors);
+    }
+}
+
 ui_color_t ui_fb_get_pixel(int x, int y)
 {
     if ((unsigned)x >= (unsigned)s_w || (unsigned)y >= (unsigned)s_h) {

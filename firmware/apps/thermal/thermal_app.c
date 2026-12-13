@@ -170,23 +170,30 @@ static void scale_ends(int *lo, int *hi)
     }
 }
 
-/* The temperature at (x, y) of a picture w x h, smoothed between the sensor's pixels;
- * 0..4095 between lo and hi. */
-static int level_at(int x, int y, int w, int h, int lo, int hi)
+/* Row y of a picture w x h, smoothed between the sensor's pixels: 0..4095 between lo and hi
+ * at each of its w places. */
+static void level_row(int y, int w, int h, int lo, int hi, int16_t *out)
 {
-    /* the centre of output pixel x in sensor pixels, less a half: fixed point 8.8 */
-    int fx = ((2 * x + 1) * THERM_W * 128) / w - 128;
+    /* the centre of an output pixel in sensor pixels, less a half: fixed point 8.8 */
     int fy = ((2 * y + 1) * THERM_H * 128) / h - 128;
-    fx = fx<0 ? 0 : fx>(THERM_W - 1) * 256 ? (THERM_W - 1) * 256 : fx;
     fy = fy<0 ? 0 : fy>(THERM_H - 1) * 256 ? (THERM_H - 1) * 256 : fy;
-    int x0 = fx >> 8, y0 = fy >> 8, ax = fx & 255, ay = fy & 255;
-    int x1 = x0 < THERM_W - 1 ? x0 + 1 : x0, y1 = y0 < THERM_H - 1 ? y0 + 1 : y0;
-    const int16_t *p = s->pic;
-    int top = p[y0 * THERM_W + x0] * (256 - ax) + p[y0 * THERM_W + x1] * ax;
-    int bot = p[y1 * THERM_W + x0] * (256 - ax) + p[y1 * THERM_W + x1] * ax;
-    int t = (int)(((int64_t)top * (256 - ay) + (int64_t)bot * ay) >> 16);
-    int v = (int)((int64_t)(t - lo) * 4095 / (hi - lo));
-    return v < 0 ? 0 : v > 4095 ? 4095 : v;
+    const int y0 = fy >> 8, ay = fy & 255;
+    const int16_t *p = s->pic + y0 * THERM_W;
+    const int16_t *q = y0 < THERM_H - 1 ? p + THERM_W : p;
+    int32_t col[THERM_W + 1]; /* this row between the two sensor rows, times 256 */
+    for (int i = 0; i < THERM_W; i++) {
+        col[i] = p[i] * (256 - ay) + q[i] * ay;
+    }
+    col[THERM_W] = col[THERM_W - 1];
+    const int span = hi - lo;
+    for (int x = 0; x < w; x++) {
+        int fx = ((2 * x + 1) * THERM_W * 128) / w - 128;
+        fx = fx<0 ? 0 : fx>(THERM_W - 1) * 256 ? (THERM_W - 1) * 256 : fx;
+        const int x0 = fx >> 8, ax = fx & 255;
+        const int t = (int)(((int64_t)col[x0] * (256 - ax) + (int64_t)col[x0 + 1] * ax) >> 16);
+        const int v = (t - lo) * 4095 / span; /* at most 65,535 x 4,095 */
+        out[x] = (int16_t)(v < 0 ? 0 : v > 4095 ? 4095 : v);
+    }
 }
 
 /* ---- Drawing --------------------------------------------------------------------------- */
@@ -197,10 +204,10 @@ static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}
 static const ui_color_t IRON[] = {UI_BLACK, UI_BLUE, UI_MAGENTA, UI_RED, UI_YELLOW, UI_WHITE};
 #define IRON_N (int)(sizeof(IRON) / sizeof(IRON[0]))
 
-static ui_color_t shade(int level, int x, int y)
+static ui_color_t shade(int level, int x, int y, bool in_color)
 {
     int th = BAYER[y & 3][x & 3]; /* 0..15 */
-    if (!ui_theme_is_color()) {   /* white hot */
+    if (!in_color) {              /* white hot */
         return level * 17 / 4096 > th ? UI_WHITE : UI_BLACK;
     }
     int pos = level * (IRON_N - 1); /* 0 .. (IRON_N-1) * 4095 */
@@ -259,10 +266,16 @@ static void view_draw(ui_widget_t *w)
     }
     int lo, hi;
     scale_ends(&lo, &hi);
+    int16_t levels[HAL_LCD_MAX_WIDTH];
+    uint8_t color[HAL_LCD_MAX_WIDTH];
+    const int iw = im.w < HAL_LCD_MAX_WIDTH ? im.w : HAL_LCD_MAX_WIDTH;
+    const bool in_color = ui_theme_is_color();
     for (int y = 0; y < im.h; y++) {
-        for (int x = 0; x < im.w; x++) {
-            ui_fb_set_pixel(im.x + x, im.y + y, shade(level_at(x, y, im.w, im.h, lo, hi), x, y));
+        level_row(y, im.w, im.h, lo, hi, levels);
+        for (int x = 0; x < iw; x++) {
+            color[x] = (uint8_t)shade(levels[x], x, y, in_color);
         }
+        ui_fb_pixels_row(im.x, im.y + y, iw, color);
     }
     int x, y;
     sensor_xy(s->lo_i, &x, &y);
@@ -276,7 +289,7 @@ static void view_draw(ui_widget_t *w)
     for (int yy = 0; yy < im.h; yy++) {
         int level = 4095 - yy * 4095 / (im.h - 1);
         for (int xx = 0; xx < BAR_W; xx++) {
-            ui_fb_set_pixel(bx + xx, im.y + yy, shade(level, xx, yy));
+            ui_fb_set_pixel(bx + xx, im.y + yy, shade(level, xx, yy, in_color));
         }
     }
     ui_fb_rect(bx - 1, im.y - 1, BAR_W + 2, im.h + 2, fg);
@@ -445,8 +458,10 @@ typedef struct {
 static void save_row(void *ctx, int y, uint8_t *row)
 {
     save_ctx_t *c = ctx;
+    int16_t level[SAVE_W];
+    level_row(y, SAVE_W, SAVE_H, c->lo, c->hi, level);
     for (int x = 0; x < SAVE_W; x++) {
-        row[x] = (uint8_t)(level_at(x, y, SAVE_W, SAVE_H, c->lo, c->hi) >> 4);
+        row[x] = (uint8_t)(level[x] >> 4);
     }
 }
 

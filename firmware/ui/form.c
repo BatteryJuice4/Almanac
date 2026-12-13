@@ -7,7 +7,7 @@
 #include "ui/rich.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
-#include "os/jpeg.h" /* jpeg_dither, for pictures */
+#include "os/jpeg.h" /* gray_scale, jpeg_dither, for pictures */
 
 #include <ctype.h>
 #include <stdio.h>
@@ -3518,25 +3518,8 @@ static void draw_image(ui_widget_t *w)
     if (dh > v.h) {
         oy = v.y;
     }
-    /* each screen pixel: the average of the decoded pixels under it (one when enlarged) */
     uint8_t *g = im->work;
-    for (int y = 0; y < sh; y++) {
-        int y0 = (int)((long)(im->py + y) * im->gh / dh), y1 = (int)((long)(im->py + y + 1) * im->gh / dh);
-        y1 = y1 > y0 ? y1 : y0 + 1;
-        for (int x = 0; x < sw; x++) {
-            int x0 = (int)((long)(im->px + x) * im->gw / dw);
-            int x1 = (int)((long)(im->px + x + 1) * im->gw / dw);
-            x1 = x1 > x0 ? x1 : x0 + 1;
-            unsigned sum = 0, n = 0;
-            for (int yy = y0; yy < y1 && yy < im->gh; yy++) {
-                for (int xx = x0; xx < x1 && xx < im->gw; xx++) {
-                    sum += im->gray[(size_t)yy * im->gw + xx];
-                    n++;
-                }
-            }
-            g[y * sw + x] = (uint8_t)(n ? sum / n : 255);
-        }
-    }
+    gray_scale(im->gray, im->gw, im->gh, dw, dh, im->px, im->py, sw, sh, g);
     uint8_t *bits = im->work + (size_t)im->work_w * im->work_h;
     jpeg_dither(g, sw, sh, bits);
     ui_fb_fill_rect(ox, oy, sw, sh, UI_WHITE);

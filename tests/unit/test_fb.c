@@ -26,7 +26,7 @@ static void test_against_pixels(void)
             bits[i] = (uint8_t)(rnd(256) & rnd(256));
         }
         ui_rect_t clip = {(int16_t)rnd(200), (int16_t)rnd(200), (int16_t)(1 + rnd(120)), (int16_t)(1 + rnd(150))};
-        int x = rnd(260) - 20, y = rnd(260) - 20, w = 1 + rnd(40), h = 1 + rnd(40), kind = t % 4;
+        int x = rnd(260) - 20, y = rnd(260) - 20, w = 1 + rnd(40), h = 1 + rnd(40), kind = t % 5;
         ui_color_t c = (ui_color_t)rnd(8);
         memcpy(want, ui_fb_pixels(), size); /* put back after drawing a pixel at a time */
         ui_fb_set_clip(&clip);
@@ -38,7 +38,7 @@ static void test_against_pixels(void)
                           : kind == 2 ? true
                                       : yy == 0;
                 if (on) {
-                    ui_fb_set_pixel(px, py, c);
+                    ui_fb_set_pixel(px, py, kind == 4 ? (ui_color_t)(bits[xx] & 7) : c);
                 }
             }
         }
@@ -52,6 +52,12 @@ static void test_against_pixels(void)
             ui_fb_fill_dither(x, y, w, h, c);
         } else if (kind == 2) {
             ui_fb_fill_rect(x, y, w, h, c);
+        } else if (kind == 4) {
+            uint8_t colors[40];
+            for (int i = 0; i < w; i++) {
+                colors[i] = bits[i] & 7;
+            }
+            ui_fb_pixels_row(x, y, w, colors);
         } else {
             ui_fb_line(x + w - 1, y, x, y, c);
         }

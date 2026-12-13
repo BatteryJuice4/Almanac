@@ -64,6 +64,8 @@ void ui_fb_init(void);
 const uint8_t *ui_fb_pixels(void);
 
 void ui_fb_set_pixel(int x, int y, ui_color_t c);
+/* w pixels from (x, y) on, one color each: for pictures worked out pixel by pixel. */
+void ui_fb_pixels_row(int x, int y, int w, const uint8_t *colors);
 ui_color_t ui_fb_get_pixel(int x, int y);
 void ui_fb_fill_rect(int x, int y, int w, int h, ui_color_t c);
 void ui_fb_hline(int x, int y, int w, ui_color_t c);

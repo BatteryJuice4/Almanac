@@ -24,9 +24,17 @@ int jpeg_size(const char *path, int *w, int *h);
  * (box_w * box_h bytes, rows of *out_w), and its size into out_w / out_h. */
 int jpeg_decode_fit(const char *path, int box_w, int box_h, uint8_t *gray, int *out_w, int *out_h);
 
+/*
+ * A grey picture src (sw x sh, rows of sw) at the size dw x dh; of that, the part w x h at
+ * (x, y) goes into out (rows of w). Smaller: each pixel is the average of those under it;
+ * bigger: the nearest one.
+ */
+void gray_scale(const uint8_t *src, int sw, int sh, int dw, int dh, int x, int y, int w, int h,
+                uint8_t *out);
+
 /* Grey to 1 bit per pixel (Floyd-Steinberg), MSB first, 1 = black, rows of (w + 7) / 8
- * bytes. gray is used as working memory (changed). */
-void jpeg_dither(uint8_t *gray, int w, int h, uint8_t *bits);
+ * bytes. */
+void jpeg_dither(const uint8_t *gray, int w, int h, uint8_t *bits);
 
 /* A message for an error code. */
 const char *jpeg_error_text(int rc);

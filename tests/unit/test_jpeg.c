@@ -117,9 +117,81 @@ static void test_expense_row(void)
         CHECK(!exp_db_parse_row(bad[i], (int)strlen(bad[i]), &r));
 }
 
+/* The plain way to do what gray_scale and jpeg_dither do, to compare with. */
+static void plain_scale(const uint8_t *src, int sw, int sh, int dw, int dh, int px, int py, int w,
+                        int h, uint8_t *out)
+{
+    for (int y = 0; y < h; y++) {
+        int y0 = (py + y) * sh / dh, y1 = (py + y + 1) * sh / dh;
+        y1 = y1 > y0 ? y1 : y0 + 1;
+        for (int x = 0; x < w; x++) {
+            int x0 = (px + x) * sw / dw, x1 = (px + x + 1) * sw / dw;
+            x1 = x1 > x0 ? x1 : x0 + 1;
+            unsigned sum = 0, n = 0;
+            for (int yy = y0; yy < y1; yy++) {
+                for (int xx = x0; xx < x1; xx++, n++) {
+                    sum += src[yy * sw + xx];
+                }
+            }
+            out[y * w + x] = (uint8_t)(sum / n);
+        }
+    }
+}
+
+static void plain_dither(const uint8_t *gray, int w, int h, uint8_t *bits)
+{
+    static int err[130][140];
+    memset(err, 0, sizeof(err));
+    memset(bits, 0, (size_t)((w + 7) / 8 * h));
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            int v = gray[y * w + x] + err[y][x + 1] / 16, e = v < 128 ? v : v - 255;
+            if (v < 128) {
+                bits[y * ((w + 7) / 8) + x / 8] |= (uint8_t)(0x80 >> (x & 7));
+            }
+            err[y][x + 2] += e * 7;
+            err[y + 1][x] += e * 3;
+            err[y + 1][x + 1] += e * 5;
+            err[y + 1][x + 2] += e;
+        }
+    }
+}
+
+static unsigned rnd(unsigned n)
+{
+    static unsigned s = 99;
+    s = s * 1103515245u + 12345u;
+    return (s >> 16) % n;
+}
+
+static void test_scale_dither(void)
+{
+    static uint8_t src[128 * 128], a[128 * 128], b[128 * 128], ba[128 * 16], bb[128 * 16];
+    int bad_scale = 0, bad_dither = 0;
+    for (int t = 0; t < 1500; t++) {
+        int sw = 1 + (int)rnd(128), sh = 1 + (int)rnd(128);
+        int dw = 1 + (int)rnd(t & 1 ? 128 : 500), dh = 1 + (int)rnd(t & 2 ? 128 : 500);
+        int w = 1 + (int)rnd(dw < 128 ? (unsigned)dw : 128), h = 1 + (int)rnd(dh < 128 ? (unsigned)dh : 128);
+        int x = (int)rnd((unsigned)(dw - w + 1)), y = (int)rnd((unsigned)(dh - h + 1));
+        unsigned base = rnd(256), range = 1 + rnd(256);
+        for (int i = 0; i < sw * sh; i++) {
+            src[i] = (uint8_t)((base + rnd(range)) & 255);
+        }
+        plain_scale(src, sw, sh, dw, dh, x, y, w, h, a);
+        gray_scale(src, sw, sh, dw, dh, x, y, w, h, b);
+        bad_scale += memcmp(a, b, (size_t)(w * h)) != 0;
+        plain_dither(a, w, h, ba);
+        jpeg_dither(a, w, h, bb);
+        bad_dither += memcmp(ba, bb, (size_t)((w + 7) / 8 * h)) != 0;
+    }
+    CHECK_EQ(bad_scale, 0);
+    CHECK_EQ(bad_dither, 0);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
+    test_scale_dither();
     test_decode();
     test_hostile();
     test_expense_row();
