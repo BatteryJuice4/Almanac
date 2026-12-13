@@ -124,6 +124,9 @@ void addr_db_remove(int rec);
 /* Beaming: one card as vCard text (stored bytes if unchanged). Returns the length, or
  * -1 if it does not fit in cap. */
 int addr_db_export(int rec, char *out, int cap);
+/* The same into an open writer, whatever its size. False if it could not be read. */
+struct fs_writer;
+bool addr_db_write(int rec, struct fs_writer *w);
 /* Appends one received vCard to the file (it must be exactly one card). No database
  * needed; addr_db_load() afterwards shows it as the last record. 0 or an error. */
 int addr_db_import(const char *text, int len);

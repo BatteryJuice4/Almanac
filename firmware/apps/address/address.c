@@ -13,6 +13,7 @@
 
 #include "apps/address/addr_db.h"
 #include "apps/icons.h"
+#include "apps/trash/trash.h"
 #include "os/beam.h"
 #include "os/qr_act.h"
 #include "os/find.h"
@@ -534,6 +535,7 @@ static int edit_commit(void)
     if (blank) {
         /* An emptied card is removed; a blank new one is never added. */
         if (rec >= 0) {
+            trash_contact(rec);
             addr_db_remove(rec);
             save();
         }
@@ -624,6 +626,9 @@ static void delete_card(void)
         return;
     }
     if (ui_alert(UI_ALERT_CONFIRM, "Delete Address", "Delete this address?", "OK|Cancel") != 0) {
+        return;
+    }
+    if (!trash_contact(s_rec) && !trash_gone_for_good()) {
         return;
     }
     addr_db_remove(s_rec);

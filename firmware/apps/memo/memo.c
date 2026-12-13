@@ -21,6 +21,7 @@
 #include "os/qr_act.h"
 #include "apps/voice/voice_app.h"
 #include "apps/voice/voice_link.h"
+#include "apps/trash/trash.h"
 #include "os/find.h"
 #include "os/priv.h"
 #include "ui/form.h"
@@ -269,6 +270,9 @@ static int save_current(void)
     if (s_form != &s_edit_form || s_readonly || !s_dirty) {
         return s_cur;
     }
+    if (s_cur >= 0 && !s_text[strspn(s_text, " \t\r\n")]) {
+        trash_memo(s_cur); /* emptied: saving deletes it */
+    }
     int rc = memo_db_save_ex(s_cur, s_text, (s_edit_w[5].flags & UI_F_ON) != 0);
     if (rc < -1) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be saved. Storage may be full.",
@@ -286,6 +290,9 @@ static void delete_current(void)
         return;
     }
     int at = s_cur;
+    if (s_cur >= 0 && !trash_memo(s_cur) && !trash_gone_for_good()) {
+        return;
+    }
     if (s_cur >= 0 && memo_db_delete(s_cur) < 0) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be deleted.", "OK");
         return;

@@ -22,6 +22,7 @@ void icon_mesh(int x, int y, bool selected);
 void icon_mail(int x, int y, bool selected);
 void icon_messages(int x, int y, bool selected);
 void icon_macros(int x, int y, bool selected);
+void icon_trash(int x, int y, bool selected);
 void icon_weather(int x, int y, bool selected);
 void icon_terminal(int x, int y, bool selected);
 void icon_phone(int x, int y, bool selected);

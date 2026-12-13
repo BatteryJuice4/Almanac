@@ -15,6 +15,7 @@
 #include "apps/memo/memo.h"
 #include "apps/memo/memo_db.h"
 #include "apps/voice/voice_link.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/audio.h"
 #include "os/cfg.h"
@@ -650,7 +651,7 @@ static void delete_selected(void)
         char p[HAL_FS_PATH_MAX];
         path_of(sel, p, sizeof(p));
         int at = s_table.sel;
-        if (hal_fs_remove(p) < 0) {
+        if (!trash_file(TRASH_VOICE, p, false) && trash_gone_for_good() && hal_fs_remove(p) < 0) {
             ui_alert(UI_ALERT_ERROR, "Delete", "The recording could not be deleted.", "OK");
         }
         load();

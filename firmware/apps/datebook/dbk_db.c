@@ -2723,24 +2723,22 @@ void dbk_arm_alarm(void)
 
 /* ---- Beaming --------------------------------------------------------------------------- */
 
-int dbk_db_export(int i, char *out, int cap)
+bool dbk_db_write(int i, struct fs_writer *w)
 {
     if (i < 0 || i >= s.n) {
-        return -1;
+        return false;
     }
     vt_copy_t c = {.fd = -1};
     if (s.had_file && vt_copy_open(&c, DBK_FILE) < 0) {
-        return -1;
+        return false;
     }
     s_zt = &s_db_zones;
-    fs_writer_t w;
-    fs_writer_open_mem(&w, out, cap);
-    vt_put_raw(&w, "BEGIN", "VCALENDAR");
-    vt_put_raw(&w, "VERSION", "2.0");
-    vt_put_raw(&w, "PRODID", "-//Almanac//Beam//EN");
+    vt_put_raw(w, "BEGIN", "VCALENDAR");
+    vt_put_raw(w, "VERSION", "2.0");
+    vt_put_raw(w, "PRODID", "-//Almanac//Beam//EN");
     const zone_t *z = zone_at(s.ev[i].zone);
     if (z && z->known) {
-        write_vtimezone(&w, z); /* the receiver may not know this zone */
+        write_vtimezone(w, z); /* the receiver may not know this zone */
     }
     /* The event, and the moved dates of its series (same UID). */
     char uid[UID_MAX];
@@ -2752,13 +2750,23 @@ int dbk_db_export(int i, char *out, int cap)
         }
         const dbk_event_t *e = &s.ev[j];
         if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
-            copy_event(&w, &c, e);
+            copy_event(w, &c, e);
         } else {
-            write_event(&w, &c, j);
+            write_event(w, &c, j);
         }
     }
-    vt_put_raw(&w, "END", "VCALENDAR");
+    vt_put_raw(w, "END", "VCALENDAR");
     vt_copy_close(&c);
+    return true;
+}
+
+int dbk_db_export(int i, char *out, int cap)
+{
+    fs_writer_t w;
+    fs_writer_open_mem(&w, out, cap);
+    if (!dbk_db_write(i, &w)) {
+        return -1;
+    }
     int n = fs_writer_mem_end(&w);
     return n < 0 ? -1 : n;
 }

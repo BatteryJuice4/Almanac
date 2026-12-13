@@ -214,6 +214,24 @@ void icon_macros(int x, int y, bool sel)
     }
 }
 
+void icon_trash(int x, int y, bool sel)
+{
+    /* A wicker basket with a crumpled page on its way in. */
+    ui_color_t k = ink(sel, UI_BLACK), page = ink(sel, UI_BLUE);
+    ui_fb_rect(x + 12, y + 2, 8, 7, page);
+    ui_fb_line(x + 13, y + 7, x + 18, y + 3, page);
+    ui_fb_fill_rect(x + 4, y + 11, 24, 2, k); /* the rim */
+    for (int i = 0; i < 16; i++) {            /* sides that lean in */
+        int in = i / 5;
+        ui_fb_fill_rect(x + 6 + in, y + 13 + i, 2, 1, k);
+        ui_fb_fill_rect(x + 24 - in, y + 13 + i, 2, 1, k);
+    }
+    ui_fb_fill_rect(x + 9, y + 28, 14, 2, k);
+    for (int i = 0; i < 3; i++) {
+        ui_fb_vline(x + 11 + i * 4 + (i == 2), y + 15, 11, k);
+    }
+}
+
 void icon_terminal(int x, int y, bool sel)
 {
     /* A small screen with a prompt and a cursor. */

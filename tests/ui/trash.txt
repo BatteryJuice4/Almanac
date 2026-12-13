@@ -1,0 +1,77 @@
+# themes: both
+# Trash (apps/trash): what is deleted in Memo Pad, To Do, Date Book and Address is kept 30
+# days, listed newest first and put back into its app; private records follow Security; old
+# ones go by themselves.
+settime 2026-12-01T09:00
+app trash
+check trash_none_$THEME
+key app4
+tap 24 229                  # a memo
+type Grocery list\nMilk
+tap 26 229
+down 60 27                  # hold its row: Delete Memo...
+wait 600
+up 60 27
+tap 70 54
+wait 50
+tap 28 220                  # OK
+key app3
+tap 24 229                  # two to-dos, both done: Delete Completed
+type Buy stamps
+tap 22 229
+tap 24 229
+type Call Ann
+tap 22 229
+tap 12 28
+tap 12 44
+key menu
+tap 60 44                   # Delete Completed...
+wait 50
+tap 28 220                  # OK
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ada;;;\nFN:Ada\sOkafor\nCLASS:PRIVATE\nUID:ada\nEND:VCARD\n
+settime 2026-12-03T09:00
+key app2
+down 60 28                  # hold the card's row: Delete Address...
+wait 600
+up 60 28
+tap 70 55
+wait 50
+tap 28 220                  # OK
+app trash
+check trash_list_$THEME
+app security                # a password, then Mask
+tap 140 39
+type 1234\n
+type 1234\n
+tap 160 89
+app trash
+check trash_mask_$THEME
+tap 60 30                   # the private card asks for the password
+type 1234\n
+wait 50
+check trash_ask_$THEME
+tap 30 220                  # Put Back
+wait 50
+filehas /sd/PDA/contacts.vcf CLASS:PRIVATE\nUID:ada
+check trash_left_$THEME
+key menu
+tap 60 28                   # Put Back All...
+wait 50
+tap 28 220                  # OK
+wait 200
+check trash_none_$THEME     # empty again
+key app3
+check trash_todo_$THEME     # both to-dos, still done
+down 60 28
+wait 600
+up 60 28
+tap 70 55
+wait 50
+tap 28 220
+app trash
+tap 40 229                  # Empty Trash
+wait 50
+check trash_empty_$THEME
+tap 30 220                  # Delete
+wait 50
+check trash_none_$THEME

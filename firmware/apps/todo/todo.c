@@ -15,6 +15,7 @@
 
 #include "apps/icons.h"
 #include "apps/todo/todo_db.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/dt.h"
 #include "os/tz.h"
@@ -402,6 +403,9 @@ static void item_delete(void)
     if (ui_alert(UI_ALERT_CONFIRM, "Delete Item", "Delete this to do item?", "OK|Cancel") != 0) {
         return;
     }
+    if (!trash_todo(s_cur) && !trash_gone_for_good()) {
+        return;
+    }
     int at = s_cur;
     todo_db_remove(s_cur);
     save();
@@ -681,7 +685,7 @@ static void todo_handle(const evt_t *e)
             if (todo_db_writable() &&
                 ui_alert(UI_ALERT_CONFIRM, "Delete Completed", "Delete all completed items?",
                          "OK|Cancel") == 0 &&
-                todo_db_purge_done() > 0) {
+                (trash_todos_done() || trash_gone_for_good()) && todo_db_purge_done() > 0) {
                 save();
                 show_list(-1);
             }

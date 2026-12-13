@@ -12,6 +12,7 @@
 
 #include "apps/apps.h"
 #include "apps/icons.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/fs.h"
 #include "os/jpeg.h"
@@ -287,16 +288,21 @@ static void show_photo(int i)
 
 static void delete_photo(void)
 {
-    char msg[96], name[48];
+    char msg[112], name[48];
     nice_name(s->photos[s->cur].name, name, sizeof(name));
-    snprintf(msg, sizeof(msg), "Delete the photo %s? This cannot be undone.", name);
+    snprintf(msg, sizeof(msg), "Delete the photo %s? It stays in Trash for 30 days.", name);
     if (ui_alert(UI_ALERT_WARNING, "Delete Photo", msg, "Delete|Cancel") != 0) {
         ui_form_draw(&s_view_form);
         return;
     }
     char path[HAL_FS_PATH_MAX];
     snprintf(path, sizeof(path), PHOTO_DIR "/%s", s->photos[s->cur].name);
-    if (hal_fs_remove(path) < 0) {
+    bool kept = trash_file(TRASH_PHOTO, path, false);
+    if (!kept && !trash_gone_for_good()) {
+        ui_form_draw(&s_view_form);
+        return;
+    }
+    if (!kept && hal_fs_remove(path) < 0) {
         ui_alert(UI_ALERT_ERROR, "Photos", "The photo could not be deleted.", "OK");
         ui_form_draw(&s_view_form);
         return;

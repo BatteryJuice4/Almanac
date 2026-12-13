@@ -838,7 +838,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    apps for several processors in one package (`app.bin` Arm, `app.riscv32.bin` RV32IMAC;
    `os/native_bin.c`, `tools/pdabuild.sh --for`, the store's `"machines"`, script `machine`;
    `tests/unit/test_native_rv.c` runs RISC-V code in an interpreter, `tests/ui/storecpu.txt`;
-   never run on a RISC-V chip).
+   never run on a RISC-V chip); **Trash** (`apps/trash`,
+   `PDA/trash/`, 30 days: call `trash_*()` before deleting a record in any app;
+   `tests/unit/test_trash.c`, `tests/ui/trash.txt`).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

@@ -26,19 +26,12 @@ gets the card.
 **Needs your yes for:** a second file that Desktop and the sync must know too, so a file format.
 **My advice:** wait for a real card's speed on the board. With a few hundred contacts nobody will notice.
 
-### 5. A trash can
-
-Delete asks once and the record is gone. Deleted memos, contacts, events, to-dos, sketches and
-recordings could stay 30 days in a **Trash** list, with Put Back.
-**Needs your yes for:** a new folder on the card (`PDA/trash/`), and that private records in it
-stay hidden. **My advice:** yes; it is cheap, and losing a record is what people remember.
-
 ### 6. Backup on the device itself
 
 Desktop makes backups, but only at a PC. A nightly copy of the small files (contacts, calendar,
 to-dos, settings), the last seven kept in `PDA/backup/`, with Restore in Settings. It guards
 against mistakes and bad syncs, not against a lost or broken card.
-**Needs your yes for:** the folder, and a background wake at night. **My advice:** yes, after 5.
+**Needs your yes for:** the folder, and a background wake at night. **My advice:** yes.
 
 ### 7. Repeating to-dos
 

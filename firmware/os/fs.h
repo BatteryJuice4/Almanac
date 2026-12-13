@@ -26,6 +26,7 @@
  *   appdata/<id>/   installed apps' own files
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote
+ *   trash/          deleted records, kept 30 days (apps/trash/trash.h)
  *   .index/         indexes of contacts.vcf and datebook.ics (os/dbindex.h): a cache,
  *                   rebuilt when missing or out of date; safe to delete
  *   .cache/weather.json  Weather's last forecast (os/weather.h): a cache, safe to delete
@@ -70,7 +71,7 @@ int fs_reader_line(fs_reader_t *r, char *out, int cap);
 void fs_reader_close(fs_reader_t *r);
 
 /* ---- Power-safe writer ---- */
-typedef struct {
+typedef struct fs_writer {
     int fd;
     int err; /* first error, 0 if none */
     int n;   /* bytes buffered */

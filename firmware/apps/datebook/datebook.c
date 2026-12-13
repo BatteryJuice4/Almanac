@@ -17,6 +17,7 @@
 
 #include "apps/datebook/dbk_db.h"
 #include "apps/icons.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/beam.h"
@@ -699,12 +700,18 @@ static void ev_delete(void)
         if (b == 0) {
             dbk_db_exclude(s_cur, s_occ);
         } else if (b == 1) {
+            if (!trash_event(s_cur) && !trash_gone_for_good()) {
+                return;
+            }
             dbk_db_remove(s_cur);
         } else {
             return;
         }
     } else {
         if (ui_alert(UI_ALERT_CONFIRM, "Delete Event", "Delete this event?", "OK|Cancel") != 0) {
+            return;
+        }
+        if (!trash_event(s_cur) && !trash_gone_for_good()) {
             return;
         }
         dbk_db_remove(s_cur);

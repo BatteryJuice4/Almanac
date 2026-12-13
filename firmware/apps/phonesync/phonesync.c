@@ -19,6 +19,7 @@
 #include "apps/datebook/dbk_db.h"
 #include "apps/memo/memo_db.h"
 #include "apps/todo/todo_db.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/dt.h"
 #include "os/crc32.h"
@@ -395,11 +396,14 @@ static bool do_delete(int k, int i)
 {
     switch (k) {
     case K_MEMO:
+        trash_memo(i); /* deleted on the phone: kept here all the same */
         return memo_db_delete(i) >= 0;
     case K_CONTACT:
+        trash_contact(i);
         addr_db_remove(i);
         return addr_db_save() >= 0;
     case K_EVENT:
+        trash_event(i);
         dbk_db_remove(i);
         if (dbk_db_save() < 0) {
             return false;
@@ -407,6 +411,7 @@ static bool do_delete(int k, int i)
         dbk_arm_alarm();
         return true;
     default:
+        trash_todo(i);
         todo_db_remove(i);
         return todo_db_save() >= 0;
     }

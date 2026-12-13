@@ -1180,24 +1180,32 @@ int addr_db_save(void)
 
 /* ---- Beaming --------------------------------------------------------------------------- */
 
-int addr_db_export(int rec, char *out, int cap)
+bool addr_db_write(int rec, struct fs_writer *w)
 {
     if (rec < 0 || rec >= s.n) {
-        return -1;
+        return false;
     }
     vt_copy_t c = {.fd = -1};
     if (s.had_file && vt_copy_open(&c, ADDR_FILE) < 0) {
-        return -1;
+        return false;
     }
-    fs_writer_t w;
-    fs_writer_open_mem(&w, out, cap);
     const addr_rec_t *r = &s.rec[rec];
     if (r->raw_len && !(r->flags & ADDR_F_DIRTY)) {
-        copy_card(&w, &c, rec); /* exactly as stored: photo and all */
+        copy_card(w, &c, rec); /* exactly as stored: photo and all */
     } else {
-        write_card(&w, &c, rec);
+        write_card(w, &c, rec);
     }
     vt_copy_close(&c);
+    return true;
+}
+
+int addr_db_export(int rec, char *out, int cap)
+{
+    fs_writer_t w;
+    fs_writer_open_mem(&w, out, cap);
+    if (!addr_db_write(rec, &w)) {
+        return -1;
+    }
     int n = fs_writer_mem_end(&w);
     return n < 0 ? -1 : n;
 }

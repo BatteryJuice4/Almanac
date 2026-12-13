@@ -25,6 +25,7 @@
 #include "apps/address/addr_db.h"
 #include "apps/datebook/dbk_db.h"
 #include "apps/todo/todo_db.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/appnet.h"
 #include "os/os.h"
@@ -455,6 +456,11 @@ static int delete_locked(int kind, const char *id, bool must_exist)
         } else if (rec_private(kind, i) && !priv_findable(true)) {
             rc = PDA_E_DENIED;
         } else {
+            if (must_exist) { /* deleted, not replaced: an app can be wrong (apps/trash) */
+                (void)(kind == PDA_REC_EVENT     ? trash_event(i)
+                       : kind == PDA_REC_CONTACT ? trash_contact(i)
+                                                 : trash_todo(i));
+            }
             remove_rec(kind, i);
             rc = save(kind);
         }

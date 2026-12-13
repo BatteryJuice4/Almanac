@@ -14,6 +14,7 @@
 
 #include "apps/icons.h"
 #include "apps/sketch/sketch_db.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -376,6 +377,9 @@ static void delete_sketch(void)
         return;
     }
     int at = s_cur;
+    if (s_cur >= 0 && !trash_sketch(s_cur) && !trash_gone_for_good()) {
+        return;
+    }
     if (s_cur >= 0 && sketch_db_delete(s_cur) < 0) {
         ui_alert(UI_ALERT_ERROR, "Sketch Pad", "The sketch could not be deleted.", "OK");
         return;

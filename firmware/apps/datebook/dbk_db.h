@@ -117,6 +117,9 @@ void dbk_db_close(void);
  * of its series), unchanged events byte for byte. Returns the length, or -1 if it does
  * not fit in cap. */
 int dbk_db_export(int i, char *out, int cap);
+/* The same into an open writer, whatever its size. False if it could not be read. */
+struct fs_writer;
+bool dbk_db_write(int i, struct fs_writer *w);
 /* Adds a received calendar's events (and the VTIMEZONEs the file lacks) to the file,
  * before its END:VCALENDAR. An event whose UID is already in the file gets a new UID.
  * No database needed. The event's UID goes to uid_out. 0 or an error. */

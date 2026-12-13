@@ -3321,3 +3321,23 @@ measured. Untested on hardware.
   and run in a small interpreter (`tests/native/README.md`). Never run on a real RISC-V chip.
 - Found on the way: a C app that used `snprintf` did not link for the device. The C library's
   memory functions now take the app's memory (`sdk/native/pda_libc.c`), so `malloc` works too.
+
+## 2026-12-13: Trash
+
+Deleted memos, contacts, events, to-dos, sketches, photos and recordings are kept 30 days in the
+card's `PDA/trash/`, one file each in the record's own format (`apps/trash/trash.h`), and the
+**Trash** app puts them back. Choices made while building it:
+
+- **The time, kind and private mark are in the file's name**, so the list opens no file to know
+  them, and a computer can read the folder too. A private record keeps its own mark inside as well;
+  Security's Mask and Hide apply to the list.
+- A memo, sketch, photo or recording is moved there, so deleting a big recording is instant. Its
+  room on the card is free only after Empty Trash or 30 days; the app shows how much that is.
+- **Records come back with their own ID**, so a sync takes them for the same record.
+- What a phone or a card app (DAV Sync) deletes goes there too: it guards against a bad sync.
+- Delete Completed makes one entry for all the items. Deleting one date of a repeating event is not
+  kept: it is a change to the event.
+- Not kept: files deleted in Files, mail (it has a Trash folder of its own), apps.
+- If the record can't be kept (a full card), the device asks whether to delete it for good.
+- Old entries go when something is deleted or Trash is opened, at most once a day for the former. A
+  clock that was never set deletes nothing.
