@@ -701,14 +701,21 @@ void address_beam_setup(void)
 
 static void address_search(const char *text, find_hit_fn hit, void *ctx)
 {
-    if (!addr_db_init() || addr_db_load() < 0) {
+    /* (before the database, which takes all the memory there is) */
+    uint8_t *found = os_app_alloc((ADDR_CARDS_MAX + 7) / 8);
+    char *buf = os_app_alloc_raw(FIND_SCAN_BUF);
+    if (!found || !addr_db_init() || addr_db_load() < 0) {
         return;
     }
     /* Cards are read in file order (one pass through the file), then the hits are
      * listed in name order. */
     int n = addr_db_count();
-    uint8_t *found = os_app_alloc((size_t)(n + 7) / 8);
-    for (int rec = 0; found && rec < n; rec++) {
+    find_scan_t look;
+    find_scan_open(&look, ADDR_FILE, text, buf, FIND_SCAN_BUF);
+    for (int rec = 0; rec < n && rec < ADDR_CARDS_MAX; rec++) {
+        if (!find_scan(&look, addr_db_get(rec)->raw_off, addr_db_get(rec)->raw_len)) {
+            continue;
+        }
         for (int f = 0; f < ADDR_EDIT_FIELDS && priv_findable(addr_db_private(rec)); f++) {
             if (find_match(addr_db_field(rec, f), text)) {
                 found[rec / 8] |= (uint8_t)(1u << (rec % 8));
@@ -716,10 +723,11 @@ static void address_search(const char *text, find_hit_fn hit, void *ctx)
             }
         }
     }
+    find_scan_close(&look);
     addr_db_close();
-    for (int pos = 0; found && pos < n; pos++) {
+    for (int pos = 0; pos < n; pos++) {
         int rec = addr_db_sorted(pos);
-        if (found[rec / 8] & (1u << (rec % 8))) {
+        if (rec < ADDR_CARDS_MAX && found[rec / 8] & (1u << (rec % 8))) {
             char name[48];
             addr_db_name(rec, name, sizeof(name));
             if (!hit(ctx, name, rec)) {

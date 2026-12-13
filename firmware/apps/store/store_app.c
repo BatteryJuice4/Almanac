@@ -1733,15 +1733,15 @@ static void app_start(void)
     S = os_app_alloc(sizeof(state_t));
     if (S) {
         memset(S, 0, sizeof(*S));
-        S->apps = os_app_alloc(sizeof(store_app_t) * APPS_CAP);
+        S->apps = os_app_alloc_raw(sizeof(store_app_t) * APPS_CAP);
         S->src_of = os_app_alloc(APPS_CAP);
         S->icons = os_app_alloc(ICON_BYTES * APPS_CAP);
         S->has_icon = os_app_alloc(APPS_CAP);
         S->rows = os_app_alloc(sizeof(int) * APPS_CAP);
-        S->buf = os_app_alloc(INDEX_CAP);
-        S->page = os_app_alloc(PAGE_CAP);
-        S->text = os_app_alloc(PAGE_CAP);
-        S->view = os_app_alloc(PAGE_CAP);
+        S->buf = os_app_alloc_raw(INDEX_CAP);
+        S->page = os_app_alloc_raw(PAGE_CAP);
+        S->text = os_app_alloc_raw(PAGE_CAP);
+        S->view = os_app_alloc_raw(PAGE_CAP);
         S->work = os_app_alloc(store_work_size());
     }
     if (!S || !S->apps || !S->src_of || !S->icons || !S->has_icon || !S->rows || !S->buf ||

@@ -758,9 +758,9 @@ static void about(void)
 
 static void mail_start(void)
 {
-    s_msgs = os_app_alloc(LIST_MAX * sizeof(*s_msgs));
+    s_msgs = os_app_alloc_raw(LIST_MAX * sizeof(*s_msgs));
     s_scratch = os_app_alloc(4096);
-    s_raw = os_app_alloc(RAW_MAX);
+    s_raw = os_app_alloc_raw(RAW_MAX);
     s_body = os_app_alloc(BODY_MAX);
     s_lines = os_app_alloc(LINES_MAX * sizeof(*s_lines));
     if (!s_msgs || !s_scratch || !s_raw || !s_body || !s_lines || !mwrite_init()) {

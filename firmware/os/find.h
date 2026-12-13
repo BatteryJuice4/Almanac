@@ -12,6 +12,8 @@
 
 #include "os/os.h"
 
+#define FIND_SCAN_BUF (16 * 1024) /* a good size for find_scan_open()'s buffer */
+
 #define FIND_SOURCES  8
 #define FIND_TEXT_MAX 32
 
@@ -35,5 +37,24 @@ const find_source_t *find_source(int i);
 
 /* Substring test, case and accents ignored (ui_str_find). */
 bool find_match(const char *haystack, const char *needle);
+
+/* Which records of a vCard or iCalendar file are worth reading for `text`: looks at the
+ * file's own lines, many records at a time, so a search parses only the few that may match.
+ * When unsure (and whenever something is wrong) the answer is yes: find_match() on the
+ * fields still decides. Ask in file order. */
+typedef struct {
+    int fd; /* -1: says yes to everything */
+    const char *text;
+    char *buf;
+    int cap;
+    uint32_t base; /* file offset of buf[0] */
+    int len;
+} find_scan_t;
+
+/* `buf` (cap bytes, longer than most records; NULL is allowed) is used until it is closed. */
+void find_scan_open(find_scan_t *f, const char *path, const char *text, char *buf, int cap);
+/* May the record at these bytes of the file contain the text? */
+bool find_scan(find_scan_t *f, uint32_t off, uint32_t len);
+void find_scan_close(find_scan_t *f);
 
 #endif

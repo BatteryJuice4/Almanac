@@ -45,8 +45,8 @@ enum { C_ID, C_DATE, C_CATEGORY, C_AMOUNT, C_PAYMENT, C_VENDOR, C_NOTE };
 bool exp_db_init(void)
 {
     s_n = 0;
-    s_row = os_app_alloc(EXP_MAX * sizeof(row_t));
-    s_pool.buf = os_app_alloc(POOL_CAP);
+    s_row = os_app_alloc_raw(EXP_MAX * sizeof(row_t));
+    s_pool.buf = os_app_alloc_raw(POOL_CAP);
     s_pool.cap = POOL_CAP;
     s_pool.len = 0;
     s_line = os_app_alloc(LINE_MAX);

@@ -25,7 +25,7 @@ static void look(memo_entry_t *m);
 bool memo_db_init(void)
 {
     s_count = 0;
-    s_memo = os_app_alloc(MEMO_MAX * sizeof(memo_entry_t));
+    s_memo = os_app_alloc_raw(MEMO_MAX * sizeof(memo_entry_t));
     return s_memo != NULL;
 }
 

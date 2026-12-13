@@ -629,8 +629,8 @@ bool addr_db_init(void)
 {
     addr_db_close();
     memset(&s, 0, sizeof(s));
-    s.copy = os_app_alloc(COPY_CAP);
-    s.line = os_app_alloc(LINE_CAP);
+    s.copy = os_app_alloc_raw(COPY_CAP);
+    s.line = os_app_alloc_raw(LINE_CAP);
     s.scan = os_app_alloc(sizeof(card_t));
     s.cache = os_app_alloc(CACHE_N * sizeof(cached_t));
     char *arenas = os_app_alloc((CACHE_N + 1) * ARENA_CAP);
@@ -645,16 +645,16 @@ bool addr_db_init(void)
     cache_flush();
     room -= 256;
     s.edit.cap = (uint32_t)(room / 8 < EDIT_MAX ? room / 8 : EDIT_MAX);
-    s.edit.buf = os_app_alloc(s.edit.cap);
+    s.edit.buf = os_app_alloc_raw(s.edit.cap);
     s.rg_cap = (int)(room / 64 / sizeof(range_t));
-    s.rg = os_app_alloc((size_t)s.rg_cap * sizeof(range_t));
+    s.rg = os_app_alloc_raw((size_t)s.rg_cap * sizeof(range_t));
     room = os_app_heap_free() - 64;
     /* A record and its place in the order, plus about 40 bytes of index strings. */
     s.cap = (int)(room / (sizeof(addr_rec_t) + sizeof(int32_t) + 40));
-    s.rec = os_app_alloc((size_t)s.cap * sizeof(addr_rec_t));
-    s.order = os_app_alloc((size_t)s.cap * sizeof(int32_t));
+    s.rec = os_app_alloc_raw((size_t)s.cap * sizeof(addr_rec_t));
+    s.order = os_app_alloc_raw((size_t)s.cap * sizeof(int32_t));
     s.pool.cap = (uint32_t)os_app_heap_free() - 16;
-    s.pool.buf = os_app_alloc(s.pool.cap);
+    s.pool.buf = os_app_alloc_raw(s.pool.cap);
     s.writable = s.pool.buf && s.edit.buf && s.rg;
     return s.writable;
 }

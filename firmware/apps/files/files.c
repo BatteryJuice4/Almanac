@@ -806,7 +806,7 @@ static void files_start(void)
     s = os_app_alloc(sizeof(*s));
     if (s) {
         memset(s, 0, sizeof(*s));
-        s->f = os_app_alloc(sizeof(fent_t) * MAX_FILES);
+        s->f = os_app_alloc_raw(sizeof(fent_t) * MAX_FILES);
         s->names = os_app_alloc(sizeof(char *) * MAX_FILES);
         s->view = os_app_alloc(VIEW_MAX + 1);
     }

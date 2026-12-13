@@ -36,6 +36,7 @@
 #include <stdint.h>
 
 #define ADDR_FILE "/sd/PDA/contacts.vcf"
+#define ADDR_CARDS_MAX 65536 /* more than memory holds: room for a bit each (Find) */
 
 /* Fields shown on the device, in edit-screen order, then hidden ones kept for saving. */
 enum {

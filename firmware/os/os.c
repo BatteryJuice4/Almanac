@@ -77,6 +77,15 @@ static size_t app_heap_size(void)
 
 void *os_app_alloc(size_t size)
 {
+    void *p = os_app_alloc_raw(size);
+    if (p) {
+        memset(p, 0, size);
+    }
+    return p;
+}
+
+void *os_app_alloc_raw(size_t size)
+{
     size = (size + 7u) & ~(size_t)7u;
     size_t total = app_heap_size();
     if (size > total - s_app_heap_used) {
@@ -86,7 +95,6 @@ void *os_app_alloc(size_t size)
     }
     void *p = s_app_heap + s_app_heap_used;
     s_app_heap_used += size;
-    memset(p, 0, size);
     return p;
 }
 

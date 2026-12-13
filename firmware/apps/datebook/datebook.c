@@ -795,12 +795,17 @@ static int32_t show_day_of(int i)
 
 static void datebook_search(const char *text, find_hit_fn hit, void *ctx)
 {
+    /* (before the database, which takes all the memory there is) */
+    char *buf = os_app_alloc_raw(FIND_SCAN_BUF);
     if (!dbk_db_init() || dbk_db_load() < 0) {
         return;
     }
     /* In file order: notes are read from the file in one pass. */
+    find_scan_t look;
+    find_scan_open(&look, DBK_FILE, text, buf, FIND_SCAN_BUF);
     for (int i = 0; i < dbk_db_count(); i++) {
-        if (!priv_findable(dbk_db_get(i)->flags & DBK_F_PRIVATE)) {
+        if (!priv_findable(dbk_db_get(i)->flags & DBK_F_PRIVATE) ||
+            !find_scan(&look, dbk_db_get(i)->raw_off, dbk_db_get(i)->raw_len)) {
             continue;
         }
         if (find_match(dbk_db_text(i, DBK_T_SUMMARY), text) ||
@@ -815,6 +820,7 @@ static void datebook_search(const char *text, find_hit_fn hit, void *ctx)
             }
         }
     }
+    find_scan_close(&look);
     dbk_db_close();
 }
 

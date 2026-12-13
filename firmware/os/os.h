@@ -120,6 +120,9 @@ bool os_background(void);
  * (hal_app_heap()); Date Book and Address fill what is left with records.
  */
 void *os_app_alloc(size_t size);
+/* The same without zeroing it: for large areas that are filled before they are read. (The
+ * heap is PSRAM: clearing all of it takes the RP2350 around 0.1 s.) */
+void *os_app_alloc_raw(size_t size);
 size_t os_app_heap_mark(void);
 void os_app_heap_release(size_t mark);
 size_t os_app_heap_free(void);

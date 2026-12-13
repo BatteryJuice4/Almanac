@@ -1527,9 +1527,9 @@ bool dbk_db_init(void)
 {
     dbk_db_close();
     memset(&s, 0, sizeof(s));
-    s.copy = os_app_alloc(COPY_CAP);
-    s.line = os_app_alloc(LINE_CAP);
-    s.rd_line = os_app_alloc(LINE_CAP);
+    s.copy = os_app_alloc_raw(COPY_CAP);
+    s.line = os_app_alloc_raw(LINE_CAP);
+    s.rd_line = os_app_alloc_raw(LINE_CAP);
     for (int i = 0; i < DBK_T_COUNT; i++) {
         s.tmp[i] = os_app_alloc((size_t)s_tmp_cap[i]);
     }
@@ -1552,7 +1552,7 @@ bool dbk_db_init(void)
     cache_flush();
     room -= 256; /* alignment */
     s.edit.cap = (uint32_t)(room / 8 < EDIT_MAX ? room / 8 : EDIT_MAX);
-    s.edit.buf = os_app_alloc(s.edit.cap);
+    s.edit.buf = os_app_alloc_raw(s.edit.cap);
     room = os_app_heap_free() - 128;
     /* Per event: the record, its place by date, about 24 bytes of summary, and some
      * dates and rules. */
@@ -1560,15 +1560,15 @@ bool dbk_db_init(void)
     if (s.cap > INT16_MAX) {
         s.cap = INT16_MAX; /* dbk_db_day() lists events as int16_t */
     }
-    s.ev = os_app_alloc((size_t)s.cap * sizeof(dbk_event_t));
-    s.byday = os_app_alloc((size_t)s.cap * sizeof(int32_t));
+    s.ev = os_app_alloc_raw((size_t)s.cap * sizeof(dbk_event_t));
+    s.byday = os_app_alloc_raw((size_t)s.cap * sizeof(int32_t));
     room = os_app_heap_free() - 128;
     s.ex_cap = (int)(room / 8 / sizeof(int32_t));
     s.rule_cap = (int)(room / 32 / sizeof(dbk_rule_t));
-    s.ex = os_app_alloc((size_t)s.ex_cap * sizeof(int32_t));
-    s.rules = os_app_alloc((size_t)s.rule_cap * sizeof(dbk_rule_t));
+    s.ex = os_app_alloc_raw((size_t)s.ex_cap * sizeof(int32_t));
+    s.rules = os_app_alloc_raw((size_t)s.rule_cap * sizeof(dbk_rule_t));
     s.pool.cap = (uint32_t)os_app_heap_free() - 16;
-    s.pool.buf = os_app_alloc(s.pool.cap);
+    s.pool.buf = os_app_alloc_raw(s.pool.cap);
     s.writable = s.pool.buf && s.edit.buf && s.byday;
     return s.writable;
 }

@@ -1,0 +1,15 @@
+# themes: both
+# Find in a big address book (more cards than the 128 that once were too many), whose lines
+# are folded and escaped, and in events with folded lines and accents.
+settime 2026-12-09T09:00
+copydir tests/ui/findmany /sd/PDA
+usb connect
+usb eject
+wait 100
+app launcher
+tap 205 258                 # Find
+type marsh\n
+check findmany_name_$THEME  # two events, three cards
+tap 205 258
+type \b\b\b\b\btide tables\n
+check findmany_note_$THEME  # an event's note, a card's folded one

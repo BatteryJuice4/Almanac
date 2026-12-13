@@ -1,4 +1,8 @@
 #include "os/find.h"
+
+#include <string.h>
+
+#include "hal.h"
 #include "ui/textcmp.h"
 
 static const find_source_t *s_src[FIND_SOURCES];
@@ -27,4 +31,73 @@ bool find_match(const char *h, const char *n)
         return false;
     }
     return ui_str_find(h, n, NULL, NULL); /* "cafe" finds "Café" */
+}
+
+/* ---- Which records are worth reading ---- */
+
+void find_scan_open(find_scan_t *f, const char *path, const char *text, char *buf, int cap)
+{
+    memset(f, 0, sizeof(*f));
+    f->text = text;
+    f->buf = buf;
+    f->cap = cap;
+    /* These are written with a \ before them: not worth looking for here. */
+    bool plain = text[0] && !strpbrk(text, ",;\\\r\n\t");
+    f->fd = buf && plain ? hal_fs_open(path, HAL_FS_READ) : -1;
+}
+
+void find_scan_close(find_scan_t *f)
+{
+    if (f->fd >= 0) {
+        hal_fs_close(f->fd);
+    }
+    f->fd = -1;
+}
+
+bool find_scan(find_scan_t *f, uint32_t off, uint32_t len)
+{
+    if (f->fd < 0 || len > (uint32_t)f->cap) {
+        return true;
+    }
+    if (off < f->base || off + len > f->base + (uint32_t)f->len) {
+        f->base = off;
+        f->len = hal_fs_seek(f->fd, off) == (int32_t)off ? hal_fs_read(f->fd, f->buf, f->cap) : 0;
+        if (f->len < (int)len) {
+            find_scan_close(f); /* it cannot be read: the caller finds out */
+            return true;
+        }
+    }
+    /* Its text as the fields have it: folded lines joined, no CR. An escaped character
+     * other than the usual ones could hide a match. */
+    char *p = f->buf + (off - f->base);
+    int n = 0;
+    for (uint32_t i = 0; i < len;) {
+        /* (up to the next line's end at once) */
+        const char *nl = memchr(p + i, '\n', len - i);
+        uint32_t end = nl ? (uint32_t)(nl - p) : len;
+        uint32_t k = end - i;
+        if (k && p[end - 1] == '\r') {
+            k--;
+        }
+        if (n != (int)i) {
+            memmove(p + n, p + i, k);
+        }
+        n += (int)k;
+        i = end + 1;
+        if (nl && i < len && (p[i] == ' ' || p[i] == '\t')) {
+            i++;
+        } else if (nl) {
+            p[n++] = '\n';
+        }
+    }
+    if (memchr(p, '\r', (size_t)n)) {
+        return true; /* (the fields leave these out) */
+    }
+    memset(p + n, '\n', len - (uint32_t)n); /* asked again, the same answer */
+    for (const char *q = p, *e = p + n; (q = memchr(q, '\\', (size_t)(e - q))) != NULL; q += 2) {
+        if (q + 2 > e || !memchr("nN,;\\", q[1], 5)) {
+            return true;
+        }
+    }
+    return ui_str_find_n(p, n, f->text, NULL, NULL);
 }

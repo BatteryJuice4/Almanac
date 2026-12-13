@@ -22,7 +22,7 @@ static bool s_writable = true;
 bool todo_db_init(void)
 {
     s_count = 0;
-    s_items = os_app_alloc(TODO_MAX * sizeof(todo_t));
+    s_items = os_app_alloc_raw(TODO_MAX * sizeof(todo_t));
     return s_items != NULL;
 }
 
@@ -184,7 +184,7 @@ int todo_db_load(void)
     s_count = 0;
     s_writable = s_items != NULL;
     size_t mark = os_app_heap_mark();
-    char *text = s_items ? os_app_alloc(FILE_MAX) : NULL; /* only while parsing */
+    char *text = s_items ? os_app_alloc_raw(FILE_MAX) : NULL; /* only while parsing */
     if (!text) {
         s_writable = false;
         return 0;
