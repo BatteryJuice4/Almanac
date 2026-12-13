@@ -23,7 +23,8 @@
 /* Takes the memo list's memory from the app heap; call once in the app's start(). */
 bool memo_db_init(void);
 
-/* Scans the folder. Returns the number of memos (also memo_db_count()). */
+/* Scans the folder. Returns the number of memos (also memo_db_count()).
+ * Titles and private marks are read from the files when first asked for. */
 int memo_db_load(void);
 int memo_db_count(void);
 const char *memo_db_title(int i);

@@ -54,6 +54,25 @@ int main(int argc, char **argv)
     CHECK_EQ(memo_db_save(-1, ""), -1); /* a blank new memo is never written */
     CHECK_EQ(memo_db_count(), 2);
 
+    /* Titles and marks are read when first wanted: saving a memo not looked at yet keeps its
+     * mark, adding one leaves the others' titles right, and a new scan starts afresh. */
+    CHECK_EQ(fs_write_file(MEMO_DIR "/0003.md", MEMO_PRIVATE_MARK "\nThree\n", 23), 0);
+    CHECK_EQ(memo_db_load(), 3);
+    i = memo_db_save(-1, "Newest");
+    CHECK_EQ(i, 2);
+    CHECK_EQ(memo_db_save(0, "Three again"), 0);
+    CHECK(memo_db_private(0) && !memo_db_private(1) && !memo_db_private(2));
+    CHECK(!strcmp(memo_db_title(0), "Three again"));
+    CHECK(!strcmp(memo_db_title(1), "Seven"));
+    CHECK(!strcmp(memo_db_title(2), "Newest"));
+    CHECK(!strcmp(memo_db_title(3), "Shop"));
+    CHECK_EQ(fs_write_file(MEMO_DIR "/0007.md", "Changed\n", 8), 0);
+    CHECK_EQ(memo_db_load(), 4);
+    CHECK(!strcmp(memo_db_title(1), "Changed") && memo_db_private(0));
+    CHECK_EQ(memo_db_delete(2), 0);
+    CHECK_EQ(memo_db_delete(0), 0);
+    CHECK_EQ(memo_db_load(), 2);
+
     /* A memo too big for the editor reports ENOSPC (the app shows it read-only). */
     static char big[MEMO_TEXT_MAX + 100];
     memset(big, 'x', sizeof(big) - 1);

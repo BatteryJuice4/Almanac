@@ -14,10 +14,13 @@ typedef struct {
     char name[MEMO_NAME_MAX];
     char title[MEMO_TITLE_MAX];
     bool priv;
+    bool known; /* title and priv read from the file (when first wanted) */
 } memo_entry_t;
 
 static memo_entry_t *s_memo; /* MEMO_MAX entries on the app heap */
 static int s_count;
+
+static void look(memo_entry_t *m);
 
 bool memo_db_init(void)
 {
@@ -33,12 +36,20 @@ int memo_db_count(void)
 
 const char *memo_db_title(int i)
 {
-    return (i >= 0 && i < s_count) ? s_memo[i].title : "";
+    if (i < 0 || i >= s_count) {
+        return "";
+    }
+    look(&s_memo[i]);
+    return s_memo[i].title;
 }
 
 bool memo_db_private(int i)
 {
-    return i >= 0 && i < s_count && s_memo[i].priv;
+    if (i < 0 || i >= s_count) {
+        return false;
+    }
+    look(&s_memo[i]);
+    return s_memo[i].priv;
 }
 
 /* Length of the private mark line at the start of text (with its line break), or 0. */
@@ -113,9 +124,14 @@ static int cmp_entry(const void *a, const void *b)
     return strcmp(((const memo_entry_t *)a)->name, ((const memo_entry_t *)b)->name);
 }
 
-/* Reads just enough of a memo file to find its title. */
-static void read_title(memo_entry_t *m)
+/* The title and the private mark, read from the start of the file the first time they are
+ * wanted: a list of hundreds of memos opens only the files it shows. */
+static void look(memo_entry_t *m)
 {
+    if (m->known) {
+        return;
+    }
+    m->known = true;
     char path[HAL_FS_PATH_MAX], head[160];
     path_of(m->name, path, sizeof(path));
     int fd = hal_fs_open(path, HAL_FS_READ);
@@ -157,6 +173,7 @@ int memo_db_load(void)
             skipped++;
             continue;
         }
+        s_memo[s_count].known = false;
         memcpy(s_memo[s_count++].name, e.name, strlen(e.name) + 1); /* length checked */
     }
     hal_fs_dir_close(dh);
@@ -164,9 +181,6 @@ int memo_db_load(void)
         LOG_W(TAG, "%d memo file(s) not listed (too many, or name too long)", skipped);
     }
     qsort(s_memo, (size_t)s_count, sizeof(s_memo[0]), cmp_entry);
-    for (int i = 0; i < s_count; i++) {
-        read_title(&s_memo[i]);
-    }
     return s_count;
 }
 
@@ -280,6 +294,7 @@ int memo_db_save_ex(int i, const char *text, bool priv)
     }
     memo_title_of(text, s_memo[i].title, MEMO_TITLE_MAX);
     s_memo[i].priv = priv;
+    s_memo[i].known = true;
     return i;
 }
 

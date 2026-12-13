@@ -146,6 +146,9 @@ in one command (the simulator's card model does not show that gain); and a sketc
 saved in the middle of a stroke (about 60 ms, more on a slow card), only once the pen is up.
 40 random drawings on three panels gave the same 320 pictures and files as before.
 
+**Memo Pad** opened every memo for its title too: with 300 memos, 180 ms before and 30 ms now.
+With private records hidden it still has to look into each one, to know which to leave out.
+
 **How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
 `build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
 something, run again, `diff before.tsv after.tsv`. Trust the instructions; milliseconds move with
