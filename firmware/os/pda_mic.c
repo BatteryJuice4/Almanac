@@ -118,20 +118,27 @@ int pda_mic_level(void)
     return s_mem ? audio_level() : 0;
 }
 
-int pda_mic_event(const evt_t *e, pda_event_t *out)
+void pda_mic_handle(const evt_t *e)
 {
-    if (!s_mem || !part_news(e)) {
-        return 0;
+    if (!s_mem) {
+        return;
     }
-    bool its = e->ctl.id == HAL_EXP_EV_UART || part_event(e, PDA_FEAT_MICROPHONE);
     audio_handle(e);
     if (part_src(PDA_FEAT_MICROPHONE) == PDA_HERE_NO) {
         s_news = PDA_E_NOENT;
         s_got = true;
-        its = false; /* PDA_EVT_FEATURE tells of the module too */
     }
-    if (!s_got) {
-        return its ? -1 : 0;
+}
+
+bool pda_mic_owns(const evt_t *e)
+{
+    return s_mem && e->ctl.id == HAL_EXP_EV_UART;
+}
+
+bool pda_mic_news(pda_event_t *out)
+{
+    if (!s_mem || !s_got) {
+        return false;
     }
     s_got = false;
     memset(out, 0, sizeof(*out));
@@ -140,13 +147,13 @@ int pda_mic_event(const evt_t *e, pda_event_t *out)
     if (s_news < 0) {
         pda_mic_close(); /* it is over: the app may open it again */
     }
-    return 1;
+    return true;
 }
 
-void pda_mic_after_dialog(void)
+void pda_mic_remind(void)
 {
-    if (s_mem) { /* dialogs drop these events, and one comes only for an empty buffer */
-        evt_post_ctl(EVT_EXP, HAL_EXP_EV_UART, 0);
+    if (s_mem && s_got) {
+        evt_post_ctl(EVT_EXP, 0, 0); /* no part's: it reaches the app's loop */
     }
 }
 

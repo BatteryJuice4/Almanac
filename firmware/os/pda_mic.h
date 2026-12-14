@@ -16,11 +16,16 @@
 int pda_mic_perm(const char *id);
 void pda_mic_set_perm(const char *id, int allowed);
 
-/* A part's or module's event while the app may be listening. 1: *out is a PDA_EVT_MIC;
- * -1: it was the microphone's and nothing is new; 0: not the microphone's. */
-int pda_mic_event(const evt_t *e, pda_event_t *out);
-/* A dialog is closed: what came meanwhile is taken. */
-void pda_mic_after_dialog(void);
+/* From os_sys_handle(): a part's or module's event, also while a dialog, popup or menu is
+ * open, so the sound goes on being taken. */
+void pda_mic_handle(const evt_t *e);
+/* The app is listening and this event is the microphone's sound: not the app's to see. */
+bool pda_mic_owns(const evt_t *e);
+/* News for the app (a PDA_EVT_MIC), if there is any. */
+bool pda_mic_news(pda_event_t *out);
+/* News waits, while something else is told or after a dialog: the app's loop gets an event to
+ * look at. */
+void pda_mic_remind(void);
 void pda_mic_app_stopped(void);
 
 #endif /* PDA_OS_PDA_MIC_H */

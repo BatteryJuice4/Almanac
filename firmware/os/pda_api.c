@@ -2024,7 +2024,7 @@ static bool pick_time(int *t, bool allow_none)
     return ok;
 }
 
-bool pda_rt_translate(const evt_t *e, pda_event_t *out)
+static bool translate(const evt_t *e, pda_event_t *out)
 {
     memset(out, 0, sizeof(*out));
     out->time_ms = e->time_ms;
@@ -2289,11 +2289,9 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_MENU;
         out->id = e->ctl.id;
         return true;
-    case EVT_PART:
-    case EVT_EXP: {
-        int mic = pda_mic_event(e, out);
-        if (mic || e->type == EVT_PART) {
-            return mic > 0;
+    case EVT_EXP:
+        if (pda_mic_owns(e)) {
+            return false;
         }
         out->type = PDA_EVT_MODULE;
         switch (e->ctl.id) {
@@ -2312,7 +2310,6 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         default:
             return false;
         }
-    }
     case EVT_FEATURE:
         out->type = PDA_EVT_FEATURE;
         out->id = e->ctl.id;
@@ -2321,6 +2318,15 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
     default:
         return false;
     }
+}
+
+bool pda_rt_translate(const evt_t *e, pda_event_t *out)
+{
+    if (translate(e, out)) {
+        pda_mic_remind(); /* one event at a time */
+        return true;
+    }
+    return pda_mic_news(out);
 }
 
 /* ---- Dialogs, time --------------------------------------------------------------------- */
@@ -2335,7 +2341,7 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
     int r = ui_alert(k, title ? title : "", message ? message : "",
                      buttons && buttons[0] ? buttons : "OK");
     ui_fb_set_clip(&clip);
-    pda_mic_after_dialog();
+    pda_mic_remind();
     return r;
 }
 
@@ -2346,7 +2352,7 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
         ui_fb_set_clip(NULL);                                                                      \
         stmt;                                                                                      \
         ui_fb_set_clip(&clip_);                                                                    \
-        pda_mic_after_dialog();                                                                    \
+        pda_mic_remind();                                                                          \
     } while (0)
 
 int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigned flags)

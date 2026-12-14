@@ -857,7 +857,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    untested on hardware. **Revision 39 done in the simulator 2026-12-13:** `pda_choose_find`,
    `pda_stay_awake` (Auto-off waits) and the microphone for apps (`pda_mic_*`, `os/pda_mic.c`, the
    manifest's `"mic"`; permissions share `os/app_perm.c`); `sdk/examples/noise.pda`,
-   `tests/ui/noise.txt`. Next: Metronome and Tuner, Transit.
+   `tests/ui/noise.txt`; the Rust SDK (`pda::mic`), Studio and the Store have it too. **Metronome**
+   and **Tuner** (`crates/tones`) done 2026-12-13 in `../Almanac-Apps`. Next: Transit.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
