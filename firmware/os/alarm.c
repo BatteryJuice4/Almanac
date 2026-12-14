@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/cfg.h"
 #include "os/dt.h"
 #include "os/tz.h"
 #include "os/notify.h"
@@ -24,6 +25,39 @@ static alarm_t s_alarm[ALARM_SLOTS] = {
 };
 
 static void (*s_rearm[ALARM_SLOTS])(void);
+
+static const int16_t k_snooze[] = {1, 3, 5, 10, 15, 20, 30, 60, 120, 240, 1440};
+#define SNOOZES ((int)(sizeof(k_snooze) / sizeof(k_snooze[0])))
+
+int alarm_snooze_min(void)
+{
+    int m = (int)cfg_get_int("alarm.snooze", 5);
+    return m < 1 || m > 1440 ? 5 : m;
+}
+
+void alarm_snooze_name(int min, char *out, int cap)
+{
+    if (min >= 1440) {
+        snprintf(out, (size_t)cap, "1 day");
+    } else {
+        int h = min >= 60, n = h ? min / 60 : min;
+        snprintf(out, (size_t)cap, "%d %s%s", n, h ? "hour" : "minute", n == 1 ? "" : "s");
+    }
+}
+
+int alarm_choose_snooze(const char *title, int sel)
+{
+    char names[SNOOZES][16];
+    const char *items[SNOOZES];
+    int at = -1;
+    for (int i = 0; i < SNOOZES; i++) {
+        alarm_snooze_name(k_snooze[i], names[i], sizeof(names[i]));
+        items[i] = names[i];
+        at = k_snooze[i] == sel ? i : at;
+    }
+    int k = ui_choose(title, items, SNOOZES, at);
+    return k < 0 ? 0 : k_snooze[k];
+}
 
 void alarm_set_rearm(alarm_slot_t slot, void (*rearm)(void))
 {
@@ -136,8 +170,13 @@ static void ring(alarm_slot_t slot)
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     bool timer = slot == ALARM_TIMER; /* a timer has nothing to snooze */
     snd_play(PDA_SOUND_ALARM); /* until a tap, or the alert closes */
-    int b = ui_alert(UI_ALERT_INFO, timer ? "Timer" : "Alarm", msg, timer ? "OK" : "OK|Snooze");
+    int b = ui_alert(UI_ALERT_INFO, timer ? "Timer" : "Alarm", msg, timer ? "OK" : "OK|Snooze|Later...");
     snd_stop();
+    int wait = alarm_snooze_min();
+    if (b == 2) { /* how long, this once; Cancel, or nobody there: the usual time */
+        int m = alarm_choose_snooze("Remind Again In", wait);
+        wait = m ? m : wait;
+    }
     if (b < 0) { /* nobody answered: it turned off, or another app took over */
         char text[ALARM_LABEL_MAX + 24], *nl;
         snprintf(text, sizeof(text), "%s at %s", label, tm);
@@ -147,8 +186,8 @@ static void ring(alarm_slot_t slot)
         notify_post(slot == ALARM_DATEBOOK ? "datebook" : "clock",
                     timer ? "Timer done" : "Missed alarm", text);
     }
-    if (b == 1) {
-        alarm_set(slot, hal_rtc_get() + ALARM_SNOOZE_S, label, fired);
+    if (b >= 1) {
+        alarm_set(slot, hal_rtc_get() + wait * 60, label, fired);
         return;
     }
     if (fired) {

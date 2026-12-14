@@ -114,6 +114,20 @@ static void v_sounds(char *out, int cap)
     }
 }
 
+static void v_snooze(char *out, int cap)
+{
+    alarm_snooze_name(alarm_snooze_min(), out, cap);
+}
+
+static void o_snooze(void)
+{
+    int m = alarm_choose_snooze("Snooze", alarm_snooze_min());
+    if (m) {
+        cfg_set_int("alarm.snooze", m);
+        cfg_save();
+    }
+}
+
 static void v_notify(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s", notify_clear_on_open() ? "Clear on opening" : "Kept");
@@ -254,6 +268,7 @@ static const row_t k_rows[] = {
     {0, "Screen and Sound", NULL, NULL, NULL, NULL, NULL},
     {SETI_SUN, "Display", v_display, &display_app, NULL, NULL, "screen look theme font"},
     {SETI_SPEAKER, "Sounds", v_sounds, &sounds_app, NULL, NULL, "volume buzzer noise"},
+    {SYS(PDA_ICON_CLOCK), "Snooze", v_snooze, NULL, o_snooze, NULL, "alarm later again minutes"},
     {SYS(PDA_ICON_ALARM), "Notifications", v_notify, NULL, notify_app_open_settings, NULL,
      "bell alerts news"},
     {0, "Time and Language", NULL, NULL, NULL, NULL, NULL},

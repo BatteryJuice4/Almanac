@@ -2,7 +2,8 @@
  * alarm.h — system alarms. Each owner (the Clock, its timers, the Date Book) has one slot
  * holding its next alarm time. The OS wakes for the earliest slot (its own timeout while
  * awake, the RTC alarm while asleep), then shows an alert whatever app is running,
- * sounds the buzzer, and offers Snooze (5 minutes). After the alert the owner's `fired`
+ * sounds the buzzer, and offers Snooze (as long as the user chose in Settings) and Later...
+ * (how long, this once). After the alert the owner's `fired`
  * callback runs so it can schedule the next occurrence.
  *
  * Slots are RAM only: owners re-arm them from their saved settings at boot
@@ -22,7 +23,13 @@ typedef enum {
 } alarm_slot_t;
 
 #define ALARM_LABEL_MAX 40
-#define ALARM_SNOOZE_S  (5 * 60)
+
+/* How long Snooze waits: the setting "alarm.snooze", in minutes. */
+int alarm_snooze_min(void);
+/* Asks for a time to wait, `sel` minutes marked: the minutes, or 0 for Cancel. */
+int alarm_choose_snooze(const char *title, int sel);
+/* "5 minutes", "1 hour" */
+void alarm_snooze_name(int min, char *out, int cap);
 
 /* Arms `slot` for `when` (hal_rtc_get() seconds); when < 0 disarms it. `fired` may be
  * NULL. The label is copied; the alert shows it with the alarm time below, or, if it

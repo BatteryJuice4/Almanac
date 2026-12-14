@@ -9,7 +9,8 @@ key app1
 check timezone_utc_$THEME     # 14:00, 14:00 and 12:00 in UTC
 key home
 app settings
-tap 60 227                  # Time Zone
+key down
+tap 60 65                   # Time Zone
 wait 50
 type angel
 wait 50

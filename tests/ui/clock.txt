@@ -13,6 +13,12 @@ tap 80 220                  # Snooze 5 minutes
 check memo_empty_$THEME     # the alert restored the screen
 wait 300000
 check clock_snoozed_$THEME  # rings again 5 minutes later (7:05)
+tap 140 220                 # Later...: how long, this once
+check clock_later_$THEME
+tap 60 163                  # 20 minutes
+tap 30 221                  # OK
+wait 1200000                # it turns off meanwhile, and the alarm wakes it
+check clock_waited_$THEME   # 7:25
 tap 30 220                  # OK
 settime 2026-11-20T06:59:30
 reboot                      # the alarm is re-armed from settings at boot

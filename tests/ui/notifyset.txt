@@ -9,7 +9,7 @@ mesh text ANA Anyone up for a hike tomorrow morning?
 wait 50
 tap 30 220                      # OK
 app settings
-tap 60 191                      # Notifications
+tap 60 209                      # Notifications
 wait 50
 check notifyset_on_$THEME
 tap 8 27                        # Clear when an app opens: off

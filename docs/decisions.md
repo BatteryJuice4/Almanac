@@ -3543,3 +3543,6 @@ settings found by the Find button.
   Up to 100, in `PDA/words/shortcuts.txt` (code, a tab, the text with `\n`), in backups too; `{date}`,
   `{time}` and `{day}` are today's in the user's style. Off in password, number and "no words" fields (Mail's
   addresses), and independent of the Words switches.
+- **Snooze:** Settings > Snooze is how long it waits (1 minute to 1 day, 5 minutes at first; `alarm.snooze`),
+  and an alarm's third button, Later..., asks for a time this once. Cancel there means the usual time, so an
+  alarm is never lost by accident.
