@@ -756,6 +756,14 @@ static void about(void)
              "OK");
 }
 
+static char s_open_to[100];
+
+void mail_open_to(const char *address)
+{
+    snprintf(s_open_to, sizeof(s_open_to), "%s", address);
+    os_switch_app(&mail_app);
+}
+
 static void mail_start(void)
 {
     s_msgs = os_app_alloc_raw(LIST_MAX * sizeof(*s_msgs));
@@ -781,6 +789,10 @@ static void mail_start(void)
         return;
     }
     mui_show_list(NULL);
+    if (s_open_to[0]) {
+        mwrite_open_to(s_open_to);
+        s_open_to[0] = '\0';
+    }
 }
 
 static void mail_stop(void)

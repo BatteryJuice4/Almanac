@@ -1,0 +1,89 @@
+# themes: both
+# People linked to events and to-dos: choosing them from Address, opening their contact,
+# texting them, taking them off, and what the files keep.
+settime 2026-11-19T09:20
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nUID:urn:uuid:ada-1\nN:Okafor;Ada;;;\nFN:Ada\sOkafor\nTEL;TYPE=CELL:555-0101\nEMAIL:ada@example.com\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nUID:tom-2\nN:Ash;Tom;;;\nFN:Tom\sAsh\nTEL;TYPE=WORK:555-0202\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nUID:sec-3\nCLASS:PRIVATE\nN:Secret;Sam;;;\nFN:Sam\sSecret\nEND:VCARD\n
+putfile /sd/PDA/datebook.ics BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:e1\nDTSTART:20261119T140000\nDTEND:20261119T150000\nSUMMARY:Budget\nCONTACT:Wren\sHill\nCONTACT;LANGUAGE=fr:Le\sbureau\nEND:VEVENT\nEND:VCALENDAR\n
+exp insert cellular
+wait 3000
+app datebook
+tap 100 59                  # the 10:00 slot
+type Lunch
+tap 140 168                 # With: nobody yet, so the list of people
+wait 50
+check people_pick_$THEME
+type ada
+wait 50
+tap 60 57                   # Okafor, Ada
+wait 50
+check people_event_$THEME
+tap 140 168                 # With: add another
+wait 50
+check people_with_$THEME
+tap 80 196                  # Add Person...
+tap 30 220                  # OK
+wait 50
+tap 60 57                   # Ash, Tom
+wait 50
+tap 22 229                  # OK: saved
+filehas /sd/PDA/datebook.ics CONTACT;X-ALMANAC-UID="urn:uuid:ada-1":Ada\sOkafor
+filehas /sd/PDA/datebook.ics CONTACT;X-ALMANAC-UID="tom-2":Tom\sAsh
+tap 100 59                  # the event again
+wait 50
+check people_two_$THEME
+tap 140 168
+wait 50
+tap 60 164                  # Ada Okafor (three rows now)
+tap 30 220
+wait 50
+check people_person_$THEME
+tap 60 180                  # Text 555-0101
+tap 30 220
+wait 50
+check people_text_$THEME
+app datebook
+tap 100 59
+wait 50
+tap 140 168
+wait 50
+tap 60 180                  # Tom Ash
+tap 30 220
+wait 50
+tap 60 196                  # Remove
+tap 30 220
+wait 50
+check people_removed_$THEME
+tap 22 229
+tap 100 123                 # Budget, 2:00: a name only, and a line of another program
+wait 50
+check people_named_$THEME
+tap 100 44
+type s
+tap 22 229
+filehas /sd/PDA/datebook.ics CONTACT:Wren\sHill
+filehas /sd/PDA/datebook.ics CONTACT;LANGUAGE=fr:Le\sbureau
+# A to-do has one person.
+app todo
+tap 22 229                  # New
+type Ring about tickets
+tap 150 182                 # With
+wait 50
+tap 60 73                   # Okafor, Ada
+wait 50
+check people_todo_$THEME
+tap 22 229
+filehas /sd/PDA/todo.json "contact":\s{"id":\s"urn:uuid:ada-1",\s"name":\s"Ada\sOkafor"}
+tap 100 25                  # the item again
+tap 150 182
+wait 50
+tap 60 164                  # Open in Address
+tap 30 220
+wait 100
+check people_contact_$THEME
+# A contact that is gone: the name stays.
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nUID:tom-2\nN:Ash;Tom;;;\nFN:Tom\sAsh\nEND:VCARD\n
+app todo
+tap 100 25
+tap 150 182
+wait 50
+check people_gone_$THEME

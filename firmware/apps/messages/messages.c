@@ -952,6 +952,14 @@ static void command(uint16_t id)
 
 /* ---- App ------------------------------------------------------------------------------- */
 
+static char s_open_to[SMS_NUM_MAX];
+
+void messages_open_to(const char *phone)
+{
+    sms_number_clean(phone, s_open_to, sizeof(s_open_to));
+    os_switch_app(&messages_app);
+}
+
 static void app_start(void)
 {
     s_conv = os_app_alloc(CONV_MAX * sizeof(conv_t));
@@ -965,6 +973,10 @@ static void app_start(void)
     cell_watch(true);
     cell_clear_unread();
     show_list();
+    if (s_open_to[0]) {
+        open_chat(s_open_to);
+        s_open_to[0] = '\0';
+    }
     if (cell_state() == CELL_PIN) {
         ask_pin();
     }

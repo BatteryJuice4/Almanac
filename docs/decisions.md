@@ -3551,3 +3551,12 @@ settings found by the Find button.
   search, so a slow or broken app can't hold Find up, and Lua and native apps are the same. Apps whose data
   isn't text (Passwords, the Bible's and Dictionary's own indexes) keep their own search. A match tapped opens
   the app, which asks `pda_find_target()` what to show.
+
+- **People linked to events and to-dos:** a "With:" row on both forms: up to four people of Address for an
+  event, one for a to-do. Tapping it opens their contact, starts a text to one of their numbers (with a
+  cellular modem) or a mail (with an account), or takes them off. Files: an event's
+  `CONTACT;X-ALMANAC-UID="<vCard UID>":Ada Okafor` (RFC 5545's own property; other programs' CONTACT lines with
+  parameters are kept as they are), a to-do's `"contact": {"id", "name"}`, its last key. A link is found by the
+  UID, else by the name if one contact has it; the name stays where the contact is not (`apps/address/people.h`).
+  Date Book gives its memory up while Address is read, and reads its index again after. DAV Sync carries a
+  to-do's person too (an older DAV Sync drops it when a to-do comes back from the server).

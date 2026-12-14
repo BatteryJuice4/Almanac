@@ -110,6 +110,8 @@ enum {
     ID_PRIV,
     ID_REP_LABEL,
     ID_REP,
+    ID_WITH_LABEL,
+    ID_WITH,
 };
 
 static char s_desc[TODO_TEXT_MAX];
@@ -124,6 +126,8 @@ static const char *const s_rep_items[] = {"Never",       "Every day",  "Every we
                                           "Every month", "Every year", "Other..."};
 static ui_list_t s_rep_list = {s_rep_items, 6, 0, 0, NULL};
 static char s_rep_text[40];
+static char s_who[PERSON_TEXT + 1]; /* the person it is with (people.h) */
+static char s_who_text[40];
 
 static ui_widget_t s_item_w[] = {
     {ID_DESC_LABEL, UI_LABEL, 0, {4, 22, 100, 16}, "Description:", &ui_font_bold, 0, NULL},
@@ -142,6 +146,8 @@ static ui_widget_t s_item_w[] = {
     {ID_PRIV, UI_CHECK, 0, {168, 220, 68, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
     {ID_REP_LABEL, UI_LABEL, UI_F_RIGHT, {4, 150, 70, 16}, "Repeat:", &ui_font_bold, 0, NULL},
     {ID_REP, UI_POPUP, 0, {80, 150, 150, 16}, s_rep_text, NULL, 0, &s_rep_list, UI_A_WIDE},
+    {ID_WITH_LABEL, UI_LABEL, UI_F_RIGHT, {4, 174, 70, 16}, "With:", &ui_font_bold, 0, NULL},
+    {ID_WITH, UI_BUTTON, 0, {80, 173, 150, 18}, s_who_text, NULL, 0, NULL, UI_A_WIDE},
 };
 
 static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'},
@@ -425,6 +431,8 @@ static void show_item(int index)
         snprintf(s_rep_custom, sizeof(s_rep_custom), "%s", t->repeat);
     }
     set_rep_text();
+    snprintf(s_who, sizeof(s_who), "%s", t ? t->who : "");
+    people_label(s_who, s_who_text, sizeof(s_who_text));
     s_item_w[12].flags = t ? 0 : UI_F_HIDDEN; /* nothing to delete yet */
     s_item_w[13].flags = t && t->priv ? UI_F_ON : 0;
     s_item_form.focus = ID_DESC;
@@ -468,6 +476,7 @@ static void item_ok(void)
     t.priority = (uint8_t)edit_priority();
     t.due = s_edit_due;
     edit_repeat(t.repeat, sizeof(t.repeat));
+    memcpy(t.who, s_who, sizeof(t.who));
     t.priv = (s_item_w[13].flags & UI_F_ON) != 0;
     if (s_cur >= 0) {
         *todo_db_get(s_cur) = t;
@@ -543,6 +552,7 @@ static void beam_item(void)
     t.priority = (uint8_t)edit_priority();
     t.due = s_edit_due;
     edit_repeat(t.repeat, sizeof(t.repeat));
+    memcpy(t.who, s_who, sizeof(t.who));
     beam_send_fill(BEAM_TODO, t.text, fill_item, &t);
 }
 
@@ -844,6 +854,12 @@ static void todo_handle(const evt_t *e)
                 break;
             case ID_DEL:
                 item_delete();
+                break;
+            case ID_WITH:
+                if (people_edit(s_who, sizeof(s_who), 1)) {
+                    people_label(s_who, s_who_text, sizeof(s_who_text));
+                }
+                ui_form_draw(&s_item_form);
                 break;
             }
         } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_DUE) {

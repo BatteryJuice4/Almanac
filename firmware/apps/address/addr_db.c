@@ -1388,3 +1388,16 @@ int addr_db_import(const char *text, int len)
     }
     return rc;
 }
+
+void addr_db_full_name(int rec, char *out, int cap)
+{
+    char first[48];
+    const char *f = addr_db_field(rec, ADDR_FIRST);
+    snprintf(first, sizeof(first), "%s", f ? f : ""); /* addr_db_field's may move */
+    const char *l = addr_db_field(rec, ADDR_LAST);
+    snprintf(out, (size_t)cap, "%s%s%s", first, first[0] && l && l[0] ? " " : "", l ? l : "");
+    if (!out[0]) {
+        const char *c = addr_db_field(rec, ADDR_COMPANY);
+        snprintf(out, (size_t)cap, "%s", c ? c : "");
+    }
+}

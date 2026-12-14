@@ -6,7 +6,11 @@
 #ifndef PDA_APP_ADDR_PICK_H
 #define PDA_APP_ADDR_PICK_H
 
-typedef enum { ADDR_PICK_PHONE, ADDR_PICK_EMAIL } addr_pick_t;
+typedef enum {
+    ADDR_PICK_PHONE,
+    ADDR_PICK_EMAIL,
+    ADDR_PICK_PERSON, /* anybody: value is the contact's stable ID (people.h) */
+} addr_pick_t;
 
 #define ADDR_PICK_CANCEL (-1) /* also when the app is being stopped */
 #define ADDR_PICK_NONE   (-2) /* nobody has one (or no address book): nothing was shown */

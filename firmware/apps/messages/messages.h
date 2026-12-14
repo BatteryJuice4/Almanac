@@ -5,5 +5,6 @@
 #include "os/os.h"
 
 extern const os_app_t messages_app;
+void messages_open_to(const char *phone); /* opens Messages to write to this number */
 
 #endif

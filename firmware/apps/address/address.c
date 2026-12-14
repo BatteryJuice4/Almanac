@@ -7,6 +7,7 @@
  * the card to another Almanac; a card beamed here is added and opened.
  */
 #include "apps/address/address.h"
+#include "apps/address/people.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -802,6 +803,15 @@ void address_open(int rec)
     os_switch_app(&address_app);
 }
 
+static char s_open_uid[RECID_MAX], s_open_name[PERSON_NAME];
+
+void address_open_person(const char *uid, const char *name)
+{
+    snprintf(s_open_uid, sizeof(s_open_uid), "%s", uid);
+    snprintf(s_open_name, sizeof(s_open_name), "%s", name);
+    os_switch_app(&address_app);
+}
+
 void address_find_setup(void)
 {
     static const find_source_t src = {"Addresses", &address_app, address_search, address_find_open};
@@ -822,6 +832,10 @@ static void address_start(void)
     s_table.top = 0;
     int pick = s_find_open;
     s_find_open = -1;
+    if (s_open_name[0]) {
+        pick = people_find(s_open_uid, s_open_name);
+        s_open_name[0] = '\0';
+    }
     if (pick >= 0 && pick < addr_db_count()) {
         show_view(pick);
     } else if (s_open_last && addr_db_count() > 0) {

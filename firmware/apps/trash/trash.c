@@ -203,7 +203,7 @@ static bool record_close(fs_writer_t *w, bool ok)
 
 static bool put_todo(fs_writer_t *w, const todo_t *t)
 {
-    char line[TODO_TEXT_MAX * 6 + 256]; /* every character escaped */
+    char line[TODO_LINE_MAX]; /* every character escaped */
     int n = todo_db_format(t, line, sizeof(line));
     if (n < 0) {
         return false;
@@ -476,7 +476,7 @@ static int todos_back(const char *from)
     if (rc < 0) {
         return rc;
     }
-    char line[TODO_TEXT_MAX * 6 + 256];
+    char line[TODO_LINE_MAX];
     int added = 0;
     while (rc == 0 && (len = fs_reader_line(&r, line, sizeof(line))) >= 0) {
         todo_t t;

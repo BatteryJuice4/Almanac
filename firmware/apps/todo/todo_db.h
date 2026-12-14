@@ -15,6 +15,8 @@
  * moves the item itself, with its ID, to its next date (todo_db_tick). A rule this device
  * cannot read is kept as it is. A done item that still has a rule, ticked by a program
  * that does not know this, is treated the same when the list is opened (todo_db_roll).
+ * "contact" is the person it is with, {"id": "<vCard UID>", "name": "Ada Okafor"}
+ * (apps/address/people.h).
  * Other keys are ignored and are not written back. The list is kept sorted by priority,
  * then due date (undated last), and otherwise keeps file order.
  *
@@ -27,6 +29,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "apps/address/people.h"
 #include "os/recid.h"
 
 #define TODO_FILE     "/sd/PDA/todo.json"
@@ -34,6 +37,7 @@
 #define TODO_TEXT_MAX 96
 #define TODO_NO_DUE   INT32_MIN
 #define TODO_REP_MAX  72 /* a longer rule is not kept */
+#define TODO_LINE_MAX ((TODO_TEXT_MAX + PERSON_TEXT) * 6 + 320) /* one item, all escaped */
 
 typedef struct {
     char id[RECID_MAX]; /* stable ID; "" until todo_db_add() or loading gives one */
@@ -45,6 +49,7 @@ typedef struct {
     int32_t due;      /* dt_days_from_civil(), or TODO_NO_DUE */
     bool priv;        /* "private": true (os/priv.h) */
     char repeat[TODO_REP_MAX]; /* the rule, "" = none */
+    char who[PERSON_TEXT + 1]; /* the person it is with (a people.h list of one), or "" */
 } todo_t;
 
 /* Takes the list's memory from the app heap; call once in the app's start(). */

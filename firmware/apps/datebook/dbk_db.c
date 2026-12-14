@@ -91,7 +91,8 @@ static struct {
     bool has_version; /* the calendar's own VERSION line is among the kept lines */
 } s;
 
-static const int s_tmp_cap[DBK_T_COUNT] = {UID_MAX, DBK_TEXT_MAX, DBK_NOTE_MAX + 1, RRULE_MAX};
+static const int s_tmp_cap[DBK_T_COUNT] = {UID_MAX, DBK_TEXT_MAX, DBK_NOTE_MAX + 1, RRULE_MAX,
+                                           PEOPLE_TEXT};
 
 /* ---- Dates ----------------------------------------------------------------------------- */
 
@@ -868,6 +869,17 @@ static bool text_prop(parse_t *p, int field, const char *value, bool *locked)
     return true;
 }
 
+/* A CONTACT line as a person. False: one to be kept as it is (more than the list holds, a
+ * long name, parameters of another program that would be lost). */
+static bool contact_prop(const vt_reader_t *r, char *people)
+{
+    char uid[RECID_MAX + 1] = "", name[PERSON_NAME + 1];
+    bool ours = vt_param(r->params, "X-ALMANAC-UID", uid, sizeof(uid));
+    return (ours || !r->params[0]) && strlen(uid) < RECID_MAX &&
+           people_count(people) < PEOPLE_MAX && vt_unescape(r->value, name, sizeof(name)) >= 0 &&
+           strlen(name) < PERSON_NAME && people_add(people, PEOPLE_TEXT, uid, name);
+}
+
 /* "+0530", "-0800", "+053000" -> minutes east. */
 static bool parse_utc_offset(const char *v, int *min)
 {
@@ -1220,6 +1232,8 @@ static void parse_event(parse_t *p)
         } else if (!strcmp(n, "UID")) {
             had_uid = true;
             used = text_prop(p, DBK_T_UID, r->value, &locked);
+        } else if (!strcmp(n, "CONTACT")) {
+            used = p->text[DBK_T_PEOPLE] && contact_prop(r, p->text[DBK_T_PEOPLE]);
         } else if (!strcmp(n, "RRULE")) {
             used = p->text[DBK_T_RRULE] && strlen(r->value) < RRULE_MAX;
             if (used) {
@@ -1829,9 +1843,9 @@ const char *dbk_db_text(int i, int field)
 }
 
 static bool set_texts(dbk_event_t *e, const char *uid, const char *summary, const char *note,
-                      const char *rule)
+                      const char *rule, const char *people)
 {
-    const char *t[DBK_T_COUNT] = {uid, summary, note, rule};
+    const char *t[DBK_T_COUNT] = {uid, summary, note, rule, people};
     uint32_t off = sp_add(&s.edit, t, DBK_T_COUNT);
     uint32_t list = off != SP_NONE ? sp_add(&s.pool, &summary, 1) : SP_NONE;
     if (list == SP_NONE) {
@@ -1852,10 +1866,29 @@ bool dbk_db_set_text(int i, const char *summary, const char *note)
         return false;
     }
     /* Copy first: the old strings may be in the read cache or the pools. */
-    char uid[UID_MAX], rule[RRULE_MAX];
+    char uid[UID_MAX], rule[RRULE_MAX], people[PEOPLE_TEXT];
+    snprintf(people, sizeof(people), "%s", ev_text(i, DBK_T_PEOPLE));
     snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
     snprintf(rule, sizeof(rule), "%s", ev_text(i, DBK_T_RRULE));
-    return set_texts(e, uid, summary, note, rule);
+    return set_texts(e, uid, summary, note, rule, people);
+}
+
+bool dbk_db_set_people(int i, const char *people)
+{
+    dbk_event_t *e = dbk_db_get(i);
+    if (!e) {
+        return false;
+    }
+    /* (All of one event: its texts stay where they are while the run is added.) */
+    const char *t[DBK_T_COUNT] = {ev_text(i, DBK_T_UID), ev_text(i, DBK_T_SUMMARY),
+                                  ev_text(i, DBK_T_NOTE), ev_text(i, DBK_T_RRULE), people};
+    uint32_t off = sp_add(&s.edit, t, DBK_T_COUNT);
+    if (off == SP_NONE) {
+        return false;
+    }
+    e->text = off;
+    e->flags |= DBK_F_DIRTY;
+    return true;
 }
 
 int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
@@ -1877,7 +1910,7 @@ int dbk_db_add(const dbk_event_t *proto, const char *summary, const char *note)
     }
     char uid[RECID_LEN + 1];
     recid_new(uid, sizeof(uid));
-    if (!set_texts(&e, uid, summary, note, "")) {
+    if (!set_texts(&e, uid, summary, note, "", "")) {
         return -1;
     }
     e.flags |= DBK_F_NEWRULE;
@@ -2204,6 +2237,12 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, int i)
     const char *note = ev_text(i, DBK_T_NOTE);
     if (*note) {
         vt_put_text(w, "DESCRIPTION", note);
+    }
+    char who[RECID_MAX], name[PERSON_NAME];
+    for (int k = 0; people_get(ev_text(i, DBK_T_PEOPLE), k, who, name); k++) {
+        char line[RECID_MAX + 32];
+        snprintf(line, sizeof(line), who[0] ? "CONTACT;X-ALMANAC-UID=\"%s\"" : "CONTACT", who);
+        vt_put_text(w, line, name);
     }
     const char *rule = ev_text(i, DBK_T_RRULE);
     if (!(e->flags & DBK_F_NEWRULE) && *rule) {

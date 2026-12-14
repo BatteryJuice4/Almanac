@@ -526,7 +526,8 @@ enum {
     ID_ALARM,
     ID_REPEAT_L,
     ID_REPEAT,
-    ID_NOTE_L,
+    ID_WITH_L,
+    ID_WITH,
     ID_NOTE,
     ID_OK,
     ID_CANCEL,
@@ -535,7 +536,8 @@ enum {
 };
 
 static ui_field_t s_desc_field = {NULL, DBK_TEXT_MAX, 0, 0, 0, true, true, 0};
-static ui_field_t s_note_field = {NULL, DBK_NOTE_MAX + 1, 0, 0, 0, true, true, 0};
+static ui_field_t s_note_field = {
+    .cap = DBK_NOTE_MAX + 1, .multiline = true, .editable = true, .hint = "Note"};
 
 static const char *const s_alarm_items[] = {
     "None",          "At start time", "5 minutes before", "15 minutes before", "30 minutes before",
@@ -546,6 +548,7 @@ static const char *const s_repeat_items[] = {"None", "Daily", "Weekly", "Monthly
 static ui_list_t s_repeat_list = {s_repeat_items, 5, 0, 0, NULL};
 
 static char s_date_text[20], s_time_text[32], s_alarm_text[32], s_repeat_text[24];
+static char s_who[PEOPLE_TEXT], s_who_text[40]; /* who it is with (people.h) */
 static int32_t s_edit_day;
 
 static ui_widget_t s_ev_w[] = {
@@ -559,8 +562,9 @@ static ui_widget_t s_ev_w[] = {
     {ID_ALARM, UI_POPUP, 0, {64, 119, 170, 16}, s_alarm_text, NULL, 0, &s_alarm_list, UI_A_WIDE},
     {ID_REPEAT_L, UI_LABEL, UI_F_RIGHT, {4, 139, 56, 16}, "Repeat:", &ui_font_bold, 0, NULL},
     {ID_REPEAT, UI_POPUP, 0, {64, 139, 170, 16}, s_repeat_text, NULL, 0, &s_repeat_list, UI_A_WIDE},
-    {ID_NOTE_L, UI_LABEL, 0, {4, 160, 60, 16}, "Note:", &ui_font_bold, 0, NULL},
-    {ID_NOTE, UI_FIELD, 0, {4, 176, 232, 32}, NULL, NULL, 0, &s_note_field, UI_A_WIDE},
+    {ID_WITH_L, UI_LABEL, UI_F_RIGHT, {4, 160, 56, 16}, "With:", &ui_font_bold, 0, NULL},
+    {ID_WITH, UI_BUTTON, 0, {64, 159, 150, 18}, s_who_text, NULL, 0, NULL},
+    {ID_NOTE, UI_FIELD, 0, {4, 182, 232, 32}, NULL, NULL, 0, &s_note_field, UI_A_WIDE},
     {ID_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_DEL, UI_BUTTON, 0, {108, 220, 56, 18}, "Delete", NULL, 0, NULL, UI_A_BOTTOM},
@@ -581,6 +585,7 @@ static ui_form_t s_ev_form = {
 
 static void ev_texts(void)
 {
+    people_label(s_who, s_who_text, sizeof(s_who_text));
     int y, m, d;
     dt_civil_from_days(s_edit_day, &y, &m, &d);
     dt_format_date_wday(y, m, d, s_date_text, sizeof(s_date_text));
@@ -636,6 +641,7 @@ static void show_event(int index, int32_t occ, int start, int end)
         dbk_to_local(&s_work); /* the form shows device time */
         set_field(&s_desc_field, s_desc, dbk_db_text(index, DBK_T_SUMMARY));
         set_field(&s_note_field, s_note, dbk_db_text(index, DBK_T_NOTE));
+        snprintf(s_who, sizeof(s_who), "%s", dbk_db_text(index, DBK_T_PEOPLE));
     } else {
         memset(&s_work, 0, sizeof(s_work));
         s_work.day = occ;
@@ -647,11 +653,12 @@ static void show_event(int index, int32_t occ, int start, int end)
         s_work.until = DBK_FOREVER;
         set_field(&s_desc_field, s_desc, "");
         set_field(&s_note_field, s_note, "");
+        s_who[0] = '\0';
     }
     s_edit_day = occ;
     ev_texts();
-    s_ev_w[14].flags = index >= 0 ? 0 : UI_F_HIDDEN;
-    s_ev_w[15].flags = (s_work.flags & DBK_F_PRIVATE) ? UI_F_ON : 0;
+    s_ev_w[15].flags = index >= 0 ? 0 : UI_F_HIDDEN;
+    s_ev_w[16].flags = (s_work.flags & DBK_F_PRIVATE) ? UI_F_ON : 0;
     s_form = &s_ev_form;
     s_ev_form.focus = ID_DESC;
     ui_form_draw(&s_ev_form);
@@ -700,7 +707,7 @@ static void ev_ok(void)
             *p = ' ';
         }
     }
-    if (s_ev_w[15].flags & UI_F_ON) {
+    if (s_ev_w[16].flags & UI_F_ON) {
         s_work.flags |= DBK_F_PRIVATE;
     } else {
         s_work.flags &= (uint8_t)~DBK_F_PRIVATE;
@@ -718,7 +725,8 @@ static void ev_ok(void)
         }
         if (!memcmp(e, &s_work, sizeof(s_work)) &&
             !strcmp(s_desc, dbk_db_text(s_cur, DBK_T_SUMMARY)) &&
-            !strcmp(s_note, dbk_db_text(s_cur, DBK_T_NOTE))) {
+            !strcmp(s_note, dbk_db_text(s_cur, DBK_T_NOTE)) &&
+            !strcmp(s_who, dbk_db_text(s_cur, DBK_T_PEOPLE))) {
             show_day(view); /* unchanged: the file keeps the event as it was */
             return;
         }
@@ -727,16 +735,41 @@ static void ev_ok(void)
         *e = s_work;
         e->text = text;
         e->flags = (uint8_t)(e->flags | keep | DBK_F_DIRTY);
-        if (!dbk_db_set_text(s_cur, s_desc, s_note)) {
+        if (!dbk_db_set_text(s_cur, s_desc, s_note) || !dbk_db_set_people(s_cur, s_who)) {
             ui_alert(UI_ALERT_ERROR, "Date Book", "Not enough memory to save this change.", "OK");
         }
     } else if (dbk_db_add(&s_work, s_desc, s_note) < 0) {
         ui_alert(UI_ALERT_ERROR, "Date Book", "The date book is full.", "OK");
         show_day(s_day);
         return;
+    } else if (s_who[0]) {
+        dbk_db_set_people(dbk_db_count() - 1, s_who);
     }
     save();
     show_day(view);
+}
+
+static size_t s_db_mark; /* the app heap before the events */
+
+/* Who it is with. The events fill the memory, and so does the address book: they give it
+ * up meanwhile, and are read again (every change is in the file already). */
+static void ev_people(void)
+{
+    dbk_db_close();
+    os_app_heap_release(s_db_mark);
+    people_edit(s_who, sizeof(s_who), PEOPLE_MAX);
+    if (!dbk_db_init() || (dbk_db_load(), s_cur >= dbk_db_count())) {
+        s_cur = -1; /* (cannot happen: it was open a moment ago) */
+    }
+    const dbk_event_t *e = s_cur >= 0 ? dbk_db_get(s_cur) : NULL;
+    if (e) { /* where its parts are in memory now */
+        s_work.list = e->list;
+        s_work.text = e->text;
+        s_work.ex_i = e->ex_i;
+        s_work.rule = s_work.rule ? e->rule : NULL;
+    }
+    ev_texts();
+    ui_form_draw(&s_ev_form);
 }
 
 static void ev_delete(void)
@@ -938,6 +971,7 @@ static void datebook_start(void)
     s_desc = os_app_alloc(DBK_TEXT_MAX);
     s_note = os_app_alloc(DBK_NOTE_MAX + 1);
     s_nbdays = bday_load(&s_bdays); /* before the events take the rest of the memory */
+    s_db_mark = os_app_heap_mark();
     if (!s_desc || !s_note || !dbk_db_init()) {
         ui_alert(UI_ALERT_ERROR, "Date Book", "Not enough memory.", "OK");
         os_switch_app(os_home());
@@ -1015,6 +1049,9 @@ static void datebook_handle(const evt_t *e)
                 break;
             case ID_DEL:
                 ev_delete();
+                break;
+            case ID_WITH:
+                ev_people();
                 break;
             case ID_DATE: {
                 int y, m, d;

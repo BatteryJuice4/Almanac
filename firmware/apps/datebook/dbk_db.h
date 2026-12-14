@@ -9,7 +9,7 @@
  *
  * Understood: DTSTART/DTEND as DATE or DATE-TIME (floating, UTC, or with a TZID from a
  * VTIMEZONE in the file or the built-in zone list), DURATION, SUMMARY, DESCRIPTION, UID,
- * EXDATE, RDATE, RECURRENCE-ID (a moved date hides that date of the series), the first
+ * CONTACT (plain ones, and ours with the contact's ID: apps/address/people.h), EXDATE, RDATE, RECURRENCE-ID (a moved date hides that date of the series), the first
  * VALARM with a TRIGGER relative to the start, and any RRULE (dbk_rule.c). Rules the
  * event form can make (every N days/weeks/months/years, weekly days, monthly "2TU") are
  * edited there; others are shown in full but kept as they are.
@@ -36,6 +36,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "apps/address/people.h"
 #include "apps/datebook/dbk_rule.h"
 
 #define DBK_FILE     "/sd/PDA/datebook.ics"
@@ -88,7 +89,14 @@ typedef struct {
     uint32_t raw_off, raw_len; /* the VEVENT in the file (len 0 = new) */
 } dbk_event_t;
 
-enum { DBK_T_UID, DBK_T_SUMMARY, DBK_T_NOTE, DBK_T_RRULE, DBK_T_COUNT };
+enum {
+    DBK_T_UID,
+    DBK_T_SUMMARY,
+    DBK_T_NOTE,
+    DBK_T_RRULE,
+    DBK_T_PEOPLE, /* who it is with: a people.h list, from its CONTACT lines */
+    DBK_T_COUNT
+};
 
 /* Takes memory from the app heap (all that is free); call once in start(). */
 bool dbk_db_init(void);
@@ -102,6 +110,8 @@ dbk_event_t *dbk_db_get(int i);
 const char *dbk_db_text(int i, int field);
 /* Replaces summary and note (marks the event changed). False if memory is full. */
 bool dbk_db_set_text(int i, const char *summary, const char *note);
+/* Replaces who it is with (the same). */
+bool dbk_db_set_people(int i, const char *people);
 /* Adds an event (fields from `e`; repeat, alarm, times). Returns its index or -1. */
 int dbk_db_add(const dbk_event_t *e, const char *summary, const char *note);
 /* Removes an event; for a repeating one, also its moved dates (same UID). A moved date

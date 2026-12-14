@@ -249,6 +249,19 @@ int main(int argc, char **argv)
     CHECK(!todo_db_parse("{\"text\": \"a\"} junk", 16, &back));
     CHECK(!todo_db_parse("{\"text\": \"\"}", 12, &back)); /* no text */
 
+    /* The person it is with. */
+    char with[400];
+    back = t;
+    CHECK(people_add(back.who, sizeof(back.who), "ada-1", "Ada \"O\""));
+    n = todo_db_format(&back, with, sizeof(with));
+    CHECK(n > 0 && strstr(with, "\"contact\": {\"id\": \"ada-1\", \"name\": \"Ada \\\"O\\\"\"}"));
+    todo_t third;
+    CHECK(todo_db_parse(with, n, &third) && !strcmp(third.who, back.who));
+    const char *odd = "{\"text\": \"a\", \"contact\": {\"x\": [1], \"name\": \"Bo\"}}";
+    CHECK(todo_db_parse(odd, (int)strlen(odd), &third) && !strcmp(third.who, "\tBo\n"));
+    odd = "{\"text\": \"a\", \"contact\": \"Bo\"}";
+    CHECK(todo_db_parse(odd, (int)strlen(odd), &third) && !third.who[0]);
+
     repeating();
     TEST_MAIN_END();
 }

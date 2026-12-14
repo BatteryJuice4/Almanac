@@ -14,8 +14,8 @@
 
 #define TAG "todo"
 
-/* Per item: the text (escaped), the ID, the rule, and ~125 bytes of keys and values. */
-#define FILE_MAX (TODO_MAX * (TODO_TEXT_MAX + RECID_MAX + TODO_REP_MAX + 136) + 64)
+/* Per item: the text (escaped), the ID, the rule, the person, and ~155 bytes of keys and values. */
+#define FILE_MAX (TODO_MAX * (TODO_TEXT_MAX + RECID_MAX + TODO_REP_MAX + PERSON_TEXT + 168) + 64)
 
 static todo_t *s_items; /* TODO_MAX items on the app heap */
 static int s_count;
@@ -104,6 +104,7 @@ static uint32_t content_sum(const todo_t *t)
     c = crc32_update(c, flags, sizeof(flags));
     c = crc32_update(c, &t->due, sizeof(t->due));
     c = crc32_update(c, t->repeat, (int)strlen(t->repeat));
+    c = crc32_update(c, t->who, (int)strlen(t->who));
     return c ? c : 1; /* 0 means "new" */
 }
 
@@ -316,6 +317,26 @@ int todo_db_roll(int32_t today)
     return n;
 }
 
+/* {"id": "...", "name": "..."} */
+static void parse_person(json_t *j, todo_t *t)
+{
+    char key[8], uid[RECID_MAX + 1] = "", name[PERSON_NAME] = "";
+    if (!json_obj_begin(j)) {
+        return;
+    }
+    while (json_obj_key(j, key, sizeof(key))) {
+        if (!strcmp(key, "id") && json_peek(j) == JSON_STR) {
+            json_get_str(j, uid, sizeof(uid));
+        } else if (!strcmp(key, "name") && json_peek(j) == JSON_STR) {
+            json_get_str(j, name, sizeof(name));
+        } else {
+            json_skip(j);
+        }
+    }
+    t->who[0] = '\0';
+    people_add(t->who, sizeof(t->who), strlen(uid) < RECID_MAX ? uid : "", name);
+}
+
 static bool parse_item(json_t *j, todo_t *t)
 {
     memset(t, 0, sizeof(*t));
@@ -352,6 +373,8 @@ static bool parse_item(json_t *j, todo_t *t)
             if (strlen(r) < TODO_REP_MAX) { /* a longer one would be cut: not kept */
                 memcpy(t->repeat, r, strlen(r) + 1);
             }
+        } else if (!strcmp(key, "contact") && json_peek(j) == JSON_OBJ) {
+            parse_person(j, t);
         } else if (!strcmp(key, "due") && json_peek(j) == JSON_STR) {
             char s[16];
             int y, m, d;
@@ -478,6 +501,15 @@ static void write_item(fs_writer_t *w, const todo_t *t)
     char when[24];
     if (recid_format_iso(t->changed, when, sizeof(when))) {
         fs_writer_printf(w, ", \"changed\": \"%s\"", when);
+    }
+    /* Last: a simple reader that knows no objects in objects has the rest by then. */
+    char uid[RECID_MAX], name[PERSON_NAME];
+    if (people_get(t->who, 0, uid, name)) {
+        fs_writer_puts(w, ", \"contact\": {\"id\": ");
+        json_write_str(w, uid);
+        fs_writer_puts(w, ", \"name\": ");
+        json_write_str(w, name);
+        fs_writer_puts(w, "}");
     }
     fs_writer_puts(w, "}");
 }

@@ -173,6 +173,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
     ${PDA_FIRMWARE_DIR}/apps/address/bday.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_pick.c
+    ${PDA_FIRMWARE_DIR}/apps/address/people.c
+    ${PDA_FIRMWARE_DIR}/apps/address/people_ui.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/settings/set_pages.c
     ${PDA_FIRMWARE_DIR}/apps/settings/set_power.c

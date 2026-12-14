@@ -21,20 +21,6 @@ typedef struct {
     uint8_t *field; /* ADDR_* */
 } pick_t;
 
-/* "First Last", or the company. */
-static void full_name(int rec, char *out, int cap)
-{
-    char first[48];
-    const char *f = addr_db_field(rec, ADDR_FIRST);
-    snprintf(first, sizeof(first), "%s", f ? f : ""); /* addr_db_field's may move */
-    const char *l = addr_db_field(rec, ADDR_LAST);
-    snprintf(out, (size_t)cap, "%s%s%s", first, first[0] && l && l[0] ? " " : "", l ? l : "");
-    if (!out[0]) {
-        const char *c = addr_db_field(rec, ADDR_COMPANY);
-        snprintf(out, (size_t)cap, "%s", c ? c : "");
-    }
-}
-
 static int fill(void *ctx, const char *text, const char **items, int max, bool *more)
 {
     pick_t *p = ctx;
@@ -44,6 +30,18 @@ static int fill(void *ctx, const char *text, const char **items, int max, bool *
         char name[80];
         addr_db_name(rec, name, sizeof(name)); /* from the index: no file read */
         if (addr_db_private(rec) || !ui_find_words(name, text)) {
+            continue;
+        }
+        if (p->what == ADDR_PICK_PERSON) {
+            if (n == max) {
+                *more = true;
+                break;
+            }
+            snprintf(p->text[n], ROW_W, "%s", name);
+            p->rec[n] = rec;
+            p->field[n] = ADDR_UID;
+            items[n] = p->text[n];
+            n++;
             continue;
         }
         bool mail = p->what == ADDR_PICK_EMAIL;
@@ -61,7 +59,7 @@ static int fill(void *ctx, const char *text, const char **items, int max, bool *
             snprintf(val, sizeof(val), "%s", v);
             if (mail) {
                 char who[52];
-                full_name(rec, who, sizeof(who));
+                addr_db_full_name(rec, who, sizeof(who));
                 snprintf(p->text[n], ROW_W, who[0] ? "%s <%.46s>" : "%s%.60s", who, val);
             } else {
                 snprintf(p->text[n], ROW_W, "%.30s (%s) %.20s", name, KINDS[k], val);
@@ -94,7 +92,7 @@ int addr_pick(const char *title, addr_pick_t what, const char *other, char *name
         int row = ui_choose_find(title, "Name", items, ROWS, fill, &p, other, typed, sizeof(typed));
         r = row == UI_FIND_OTHER ? ADDR_PICK_OTHER : ADDR_PICK_CANCEL;
         if (row >= 0) {
-            full_name(p.rec[row], name, ncap);
+            addr_db_full_name(p.rec[row], name, ncap);
             const char *v = addr_db_field(p.rec[row], p.field[row]);
             snprintf(value, (size_t)cap, "%s", v ? v : "");
             addr_db_close();

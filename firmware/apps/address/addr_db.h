@@ -109,6 +109,8 @@ int addr_db_pos(int rec);
 int addr_db_lookup(const char *prefix);
 /* "Last, First", or the company, or "-Unnamed-". */
 void addr_db_name(int rec, char *out, int cap);
+/* "First Last", or the company. */
+void addr_db_full_name(int rec, char *out, int cap);
 /* The phone shown in the list (work, mobile, home, e-mail, other: the first one set) and
  * its letter (W, M, H, E, O; 0 and "" if none). Kept in the index: no file read. */
 const char *addr_db_list_phone(int rec, char *kind);
