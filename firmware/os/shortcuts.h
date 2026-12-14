@@ -13,6 +13,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #define SHORTCUTS_FILE     "/sd/PDA/words/shortcuts.txt"
 #define SHORTCUTS_MAX      100
@@ -33,5 +34,8 @@ bool shortcuts_set(const char *code, const char *text);
 bool shortcuts_remove(const char *code);
 /* The text the code (n bytes) stands for now, its {date} and so on filled in. 0: no such code. */
 int shortcuts_expand(const char *code, int n, char *out, int cap);
+/* Any text with its {date}, {time} and {day} filled in (os/templates.h): those of
+ * `day` (dt_days_from_civil, for an event), or today's if it is INT32_MIN. Its length. */
+int shortcuts_fill(const char *text, int32_t day, char *out, int cap);
 
 #endif

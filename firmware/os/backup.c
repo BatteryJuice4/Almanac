@@ -19,6 +19,7 @@
 #include "os/late.h"
 #include "os/os.h"
 #include "os/shortcuts.h"
+#include "os/templates.h"
 #include "os/tz.h"
 #include "os/zip.h"
 
@@ -43,7 +44,16 @@ static const struct {
     {"shortcuts.txt", SHORTCUTS_FILE, BACKUP_SETTINGS},
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
-#define MEMOS    "memos/"
+static const struct {
+    const char *name, *dir, *ext; /* every such file of a folder */
+    unsigned part;
+} s_dirs[] = {
+    {"memos/", MEMO_DIR, ".md", BACKUP_MEMOS},
+    {"templates/memos/", TPL_MEMOS, ".md", BACKUP_SETTINGS},
+    {"templates/events/", TPL_EVENTS, ".json", BACKUP_SETTINGS},
+};
+#define DIRS     ((int)(sizeof(s_dirs) / sizeof(s_dirs[0])))
+#define NAME_CAP (HAL_FS_NAME_MAX + 20) /* with its folder */
 #define SETTINGS "settings.json" /* last, and not compared: the light's level changes daily */
 
 bool backup_enabled(void)
@@ -197,12 +207,15 @@ static const char *source(const char *name, char *path, int cap, unsigned *part)
         *part = BACKUP_SETTINGS;
         return TMP_CFG;
     }
-    size_t n = strlen(MEMOS), len = strlen(name);
-    if (!strncmp(name, MEMOS, n) && len > n + 3 && len - n < HAL_FS_NAME_MAX &&
-        !strpbrk(name + n, "/\\:") && name[n] != '.' && !strcmp(name + len - 3, ".md")) {
-        *part = BACKUP_MEMOS;
-        snprintf(path, (size_t)cap, MEMO_DIR "/%s", name + n);
-        return path;
+    for (int i = 0; i < DIRS; i++) {
+        size_t n = strlen(s_dirs[i].name), len = strlen(name), x = strlen(s_dirs[i].ext);
+        if (!strncmp(name, s_dirs[i].name, n) && len > n + x && len - n < HAL_FS_NAME_MAX &&
+            !strpbrk(name + n, "/\\:") && name[n] != '.' &&
+            !strcmp(name + len - x, s_dirs[i].ext)) {
+            *part = s_dirs[i].part;
+            snprintf(path, (size_t)cap, "%s/%s", s_dirs[i].dir, name + n);
+            return path;
+        }
     }
     return NULL;
 }
@@ -256,14 +269,14 @@ static void list_file(make_t *m, const char *name)
     m->count++;
 }
 
-static void list_memos(make_t *m)
+static void list_dir(make_t *m, int i)
 {
-    int dh = hal_fs_dir_open(MEMO_DIR);
+    int dh = hal_fs_dir_open(s_dirs[i].dir);
     hal_fs_entry_t e;
     while (dh >= 0 && hal_fs_dir_read(dh, &e) == 1) {
         if (!e.is_dir) {
-            char name[HAL_FS_NAME_MAX + 8];
-            snprintf(name, sizeof(name), MEMOS "%s", e.name);
+            char name[NAME_CAP];
+            snprintf(name, sizeof(name), "%s%s", s_dirs[i].name, e.name);
             list_file(m, name);
         }
     }
@@ -338,7 +351,7 @@ static int write_zip(make_t *m, const char *path, uint32_t dir_len)
     }
     for (int i = 0; i < m->count && rc == 0; i++) {
         uint8_t h[CENTRAL], l[LOCAL] = {'P', 'K', 3, 4, 20, 0};
-        char name[HAL_FS_NAME_MAX + 8], p[HAL_FS_PATH_MAX];
+        char name[NAME_CAP], p[HAL_FS_PATH_MAX];
         unsigned part;
         if (!read_all(list, h, sizeof(h)) || h[28] >= sizeof(name) || !read_all(list, name, h[28])) {
             rc = HAL_FS_EIO;
@@ -425,7 +438,9 @@ static int make(make_t *m, const char *spare)
     for (int i = 0; i < FILES; i++) {
         list_file(m, s_files[i].name);
     }
-    list_memos(m);
+    for (int i = 0; i < DIRS; i++) {
+        list_dir(m, i);
+    }
     uint32_t len = m->dir.total; /* what is compared */
     int files = m->count;
     list_file(m, SETTINGS);
@@ -508,7 +523,7 @@ static int open_backup(const char *name, zip_t *z)
 
 static const char *entry_target(const zip_entry_t *e, char *name, char *path, unsigned *part)
 {
-    if (e->name_n <= 0 || e->name_n >= HAL_FS_NAME_MAX + 8 || memchr(e->name, 0, (size_t)e->name_n)) {
+    if (e->name_n <= 0 || e->name_n >= NAME_CAP || memchr(e->name, 0, (size_t)e->name_n)) {
         return NULL;
     }
     memcpy(name, e->name, (size_t)e->name_n);
@@ -527,7 +542,7 @@ int backup_look(const char *name, unsigned *parts, int *memos)
         zip_entry_t e;
         uint32_t pos = 0;
         while (zip_next(&z, &pos, &e)) {
-            char n[HAL_FS_NAME_MAX + 8], path[HAL_FS_PATH_MAX];
+            char n[NAME_CAP], path[HAL_FS_PATH_MAX];
             unsigned part;
             if (entry_target(&e, n, path, &part)) {
                 *parts |= part;
@@ -575,9 +590,13 @@ int backup_restore(const char *name, unsigned parts)
     if (rc == 0) {
         zip_entry_t e;
         uint32_t pos = 0;
-        fs_mkdirs(MEMO_DIR);
+        for (int i = 0; i < DIRS; i++) {
+            if (parts & s_dirs[i].part) {
+                fs_mkdirs(s_dirs[i].dir);
+            }
+        }
         while (rc == 0 && zip_next(&z, &pos, &e)) {
-            char n[HAL_FS_NAME_MAX + 8], path[HAL_FS_PATH_MAX];
+            char n[NAME_CAP], path[HAL_FS_PATH_MAX];
             unsigned part;
             const char *to = entry_target(&e, n, path, &part);
             if (!to || !(part & parts)) {

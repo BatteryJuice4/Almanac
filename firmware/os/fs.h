@@ -26,6 +26,7 @@
  *   appdata/<id>/   installed apps' own files
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote
+ *   templates/      Memo Pad's and Date Book's templates (os/templates.h)
  *   trash/          deleted records, kept 30 days (apps/trash/trash.h)
  *   backup/         nightly copies of the small files, the last seven (os/backup.h)
  *   contacts.vcf.new, datebook.ics.new  changes not in the file yet (os/late.h)

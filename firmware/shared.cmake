@@ -97,6 +97,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/lang.c
     ${PDA_FIRMWARE_DIR}/os/words.c
     ${PDA_FIRMWARE_DIR}/os/shortcuts.c
+    ${PDA_FIRMWARE_DIR}/os/templates.c
     ${PDA_FIRMWARE_DIR}/os/sounds.c
     ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/os/alarm.c

@@ -158,13 +158,23 @@ bool shortcuts_remove(const char *code)
 int shortcuts_expand(const char *code, int n, char *out, int cap)
 {
     int i = find(code, n);
-    if (i < 0) {
-        return 0;
-    }
+    return i < 0 ? 0 : shortcuts_fill(s_sc[i].text, INT32_MIN, out, cap);
+}
+
+int shortcuts_fill(const char *text, int32_t day, char *out, int cap)
+{
     dt_t now;
     dt_from_secs(tz_now(), &now);
+    if (day != INT32_MIN) {
+        int y, m, d;
+        dt_civil_from_days(day, &y, &m, &d);
+        now.year = (int16_t)y;
+        now.month = (uint8_t)m;
+        now.day = (uint8_t)d;
+        now.wday = (uint8_t)dt_weekday(y, m, d);
+    }
     int o = 0;
-    for (const char *p = s_sc[i].text; *p && o < cap - 1;) {
+    for (const char *p = text; *p && o < cap - 1;) {
         char v[40] = "";
         if (!strncmp(p, "{date}", 6)) {
             dt_format_date_short(now.year, now.month, now.day, v, sizeof(v));

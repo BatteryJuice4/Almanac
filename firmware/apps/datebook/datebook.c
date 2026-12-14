@@ -31,6 +31,9 @@
 #include "os/priv.h"
 #include "os/screenpic.h"
 #include "os/dt.h"
+#include "os/json.h"
+#include "os/shortcuts.h"
+#include "os/templates.h"
 #include "os/tz.h"
 #include "ui/form.h"
 #include "ui/pick.h"
@@ -38,7 +41,7 @@
 
 #define TAG "datebook"
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_GOTO, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_GOTO, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE };
 
 #define ROW_H      16
 #define LIST_Y     19
@@ -102,10 +105,11 @@ enum {
     ID_TODAY,
 };
 
-static const ui_menu_item_t s_rec_items[] = {{CMD_NEW, "New Event", 'N'}};
+static const ui_menu_item_t s_rec_items[] = {{CMD_NEW, "New Event", 'N'},
+                                             {CMD_TPL_NEW, "New from Template...", 'T'}};
 static const ui_menu_item_t s_opt_items[] = {{CMD_GOTO, "Go to Date...", 'G'},
                                              {CMD_ABOUT, "About Date Book", 0}};
-static const ui_menu_t s_menus[] = {{"Record", s_rec_items, 1}, {"Options", s_opt_items, 2}};
+static const ui_menu_t s_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 2}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 /* ---- Day view -------------------------------------------------------------------------- */
@@ -572,8 +576,9 @@ static ui_widget_t s_ev_w[] = {
 };
 
 static const ui_menu_item_t s_ev_rec[] = {{CMD_DELETE, "Delete Event...", 'D'},
-                                          {CMD_BEAM, "Beam Event", 'B'}};
-static const ui_menu_t s_ev_menus[] = {{"Record", s_ev_rec, 2}, {"Options", s_opt_items + 1, 1}};
+                                          {CMD_BEAM, "Beam Event", 'B'},
+                                          {CMD_TPL_SAVE, "Save as Template...", 0}};
+static const ui_menu_t s_ev_menus[] = {{"Record", s_ev_rec, 3}, {"Options", s_opt_items + 1, 1}};
 static const ui_menubar_t s_ev_menubar = {s_ev_menus, 2};
 
 static ui_form_t s_ev_form = {
@@ -852,6 +857,138 @@ static void new_event(bool ask_time)
     show_event(-1, s_day, start, end);
 }
 
+/* ---- Templates (os/templates.h) ----
+ * {"text": "Stand-up", "start": 540, "minutes": 15, "alarm": 5, "note": "...",
+ *  "private": true, "with": [{"id": "<vCard UID>", "name": "Ada Okafor"}]}: an event without
+ * its date. No "start": no time; no "alarm": none. */
+
+static char s_tpl[TPL_BYTES];
+
+static void save_template(void)
+{
+    if (strspn(s_desc, " \n") == strlen(s_desc)) {
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Write the event first.", "OK");
+        return;
+    }
+    fs_writer_t w;
+    fs_writer_open_mem(&w, s_tpl, sizeof(s_tpl) - 1);
+    fs_writer_puts(&w, "{\"text\": ");
+    json_write_str(&w, s_desc);
+    if (s_work.start != DBK_UNTIMED) {
+        fs_writer_printf(&w, ", \"start\": %d, \"minutes\": %d", s_work.start,
+                         s_work.end - s_work.start);
+    }
+    if (s_work.alarm != DBK_NO_ALARM) {
+        fs_writer_printf(&w, ", \"alarm\": %d", s_work.alarm);
+    }
+    if (s_note[0]) {
+        fs_writer_puts(&w, ", \"note\": ");
+        json_write_str(&w, s_note);
+    }
+    bool priv = (s_ev_w[16].flags & UI_F_ON) != 0;
+    if (priv) {
+        fs_writer_puts(&w, ", \"private\": true");
+    }
+    char uid[RECID_MAX], name[PERSON_NAME];
+    for (int i = 0; people_get(s_who, i, uid, name); i++) {
+        fs_writer_puts(&w, i ? ", {\"id\": " : ", \"with\": [{\"id\": ");
+        json_write_str(&w, uid);
+        fs_writer_puts(&w, ", \"name\": ");
+        json_write_str(&w, name);
+        fs_writer_puts(&w, "}");
+    }
+    fs_writer_puts(&w, s_who[0] ? "]}\n" : "}\n");
+    int n = fs_writer_mem_end(&w);
+    if (n < 0) {
+        ui_alert(UI_ALERT_INFO, "Save as Template", "This is too long for a template.", "OK");
+        return;
+    }
+    s_tpl[n] = '\0';
+    tpl_save(TPL_EVENTS, ".json", s_desc, priv, s_tpl);
+}
+
+static void read_people(json_t *j)
+{
+    char key[8], uid[RECID_MAX], name[PERSON_NAME];
+    json_arr_begin(j);
+    while (!j->err && json_arr_next(j)) {
+        uid[0] = name[0] = '\0';
+        json_obj_begin(j);
+        while (json_obj_key(j, key, sizeof(key))) {
+            if (!strcmp(key, "id")) {
+                json_get_str(j, uid, sizeof(uid));
+            } else if (!strcmp(key, "name")) {
+                json_get_str(j, name, sizeof(name));
+            } else {
+                json_skip(j);
+            }
+        }
+        people_add(s_who, sizeof(s_who), uid, name);
+    }
+}
+
+/* New from Template...: the event form filled in, on the day shown. */
+static void new_from_template(void)
+{
+    if (!dbk_db_writable() ||
+        !tpl_choose(TPL_EVENTS, ".json",
+                    "There is no template yet. Open an event and choose Save as Template... in "
+                    "its Record menu.",
+                    s_tpl)) {
+        return;
+    }
+    if (s_form == &s_month_form) {
+        show_day(s_day);
+    }
+    show_event(-1, s_day, DBK_UNTIMED, DBK_UNTIMED);
+    json_t j;
+    char key[12];
+    int32_t start = -1, mins = 60, alarm = DBK_NO_ALARM;
+    bool priv = false;
+    /* (Read into the note's room first: {date} and the others may make a text longer.) */
+    json_init(&j, s_tpl, strlen(s_tpl));
+    json_obj_begin(&j);
+    while (!j.err && json_obj_key(&j, key, sizeof(key))) {
+        if (!strcmp(key, "text")) {
+            char t[DBK_TEXT_MAX];
+            json_get_str(&j, t, sizeof(t));
+            shortcuts_fill(t, s_day, s_desc, DBK_TEXT_MAX);
+        } else if (!strcmp(key, "note")) {
+            /* unescaped, a text is never longer than it is in the file: it goes there */
+            char *t = s_tpl + (j.p - s_tpl);
+            json_get_str(&j, s_note, DBK_NOTE_MAX + 1);
+            size_t n = strlen(s_note);
+            memcpy(t, s_note, n + 1);
+            shortcuts_fill(t, s_day, s_note, DBK_NOTE_MAX + 1);
+        } else if (!strcmp(key, "start")) {
+            json_get_int(&j, &start);
+        } else if (!strcmp(key, "minutes")) {
+            json_get_int(&j, &mins);
+        } else if (!strcmp(key, "alarm")) {
+            json_get_int(&j, &alarm);
+        } else if (!strcmp(key, "private")) {
+            json_get_bool(&j, &priv);
+        } else if (!strcmp(key, "with")) {
+            read_people(&j);
+        } else {
+            json_skip(&j);
+        }
+    }
+    if (j.err) {
+        ui_alert(UI_ALERT_WARNING, "Templates", "Part of that template could not be read.", "OK");
+    }
+    if (start >= 0 && start < 1440) {
+        s_work.start = (int16_t)start;
+        s_work.end = (int16_t)(start + (mins < 0 ? 0 : mins > 1440 ? 1440 : mins));
+    }
+    s_work.alarm = (int16_t)(alarm >= 0 && alarm <= 30000 ? alarm : DBK_NO_ALARM);
+    s_ev_w[16].flags = priv ? UI_F_ON : 0;
+    s_desc_field.len = s_desc_field.cursor = (uint16_t)strlen(s_desc);
+    s_note_field.len = s_note_field.cursor = (uint16_t)strlen(s_note);
+    ev_texts();
+    ui_form_draw(&s_ev_form);
+}
+
 /* ---- App ------------------------------------------------------------------------------- */
 
 static void goto_date(void)
@@ -1020,6 +1157,14 @@ static void datebook_handle(const evt_t *e)
                 }
                 new_event(true);
             }
+            break;
+        case CMD_TPL_NEW:
+            if (s_form != &s_ev_form) {
+                new_from_template();
+            }
+            break;
+        case CMD_TPL_SAVE:
+            save_template();
             break;
         case CMD_DELETE:
             ev_delete();

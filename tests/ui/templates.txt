@@ -1,0 +1,77 @@
+# themes: both
+# Templates: memos and events kept to start new ones from.
+settime 2026-11-19T09:20
+app memo
+key menu
+check templates_menu_$THEME
+tap 60 38                   # New from Template...: there is none yet
+wait 50
+check templates_none_$THEME
+tap 30 220
+putfile /sd/PDA/memos/0001.md Meeting,\s{date}\n\nWho:\nDecided:\n
+app launcher
+app memo
+tap 80 25                   # the memo
+key menu
+wait 50
+check templates_memo_menu_$THEME
+tap 60 137                  # Save as Template...
+wait 50
+check templates_name_$THEME
+type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\bMeeting\n
+wait 50
+filehas /sd/PDA/templates/memos/Meeting.md Meeting,\s{date}
+tap 26 229                  # Done
+key menu
+tap 60 38
+wait 50
+check templates_choose_$THEME
+tap 30 220                  # OK: the first one
+wait 50
+check templates_memo_$THEME
+tap 26 229
+filehas /sd/PDA/memos/0002.md Meeting,\s11/19/26
+# Deleting one.
+key menu
+tap 60 38
+wait 50
+tap 60 196                  # Delete a Template...
+tap 30 220
+wait 50
+check templates_delete_$THEME
+tap 60 196
+tap 30 220
+wait 50
+check templates_delete_ask_$THEME
+tap 30 220
+wait 50
+key menu
+tap 60 38
+wait 50
+check templates_gone_$THEME
+tap 30 220
+# An event: everything but its date.
+app datebook
+tap 100 59                  # 10:00
+type Stand-up
+tap 150 127                 # Alarm
+tap 150 160                 # 5 minutes before
+tap 100 195                 # Note
+type Room\s{day}
+key menu
+tap 60 54                   # Save as Template...
+wait 50
+type \n
+wait 50
+filehas /sd/PDA/templates/events/Stand-up.json {"text":\s"Stand-up",\s"start":\s600,\s"minutes":\s60,\s"alarm":\s5,\s"note":\s"Room\s{day}"}
+tap 70 229                  # Cancel
+key down                    # the next day
+key menu
+tap 60 38
+wait 50
+tap 30 220
+wait 50
+check templates_event_$THEME
+tap 22 229
+check templates_day_$THEME
+filehas /sd/PDA/datebook.ics DTSTART:20261120T100000

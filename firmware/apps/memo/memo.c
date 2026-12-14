@@ -25,13 +25,15 @@
 #include "os/find.h"
 #include "os/priv.h"
 #include "os/screenpic.h"
+#include "os/shortcuts.h"
+#include "os/templates.h"
 #include "ui/form.h"
 #include "pda.h"
 
 #define TAG         "memo"
 #define AUTOSAVE_MS 3000
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -60,9 +62,10 @@ static ui_widget_t s_list_w[] = {
     {ID_NEW, UI_BUTTON, 0, {4, 220, 40, 18}, "New", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
-static const ui_menu_item_t s_list_items[] = {{CMD_NEW, "New Memo", 'N'}};
+static const ui_menu_item_t s_list_items[] = {{CMD_NEW, "New Memo", 'N'},
+                                              {CMD_TPL_NEW, "New from Template...", 'T'}};
 static const ui_menu_item_t s_opt_items[] = {{CMD_ABOUT, "About Memo Pad", 0}};
-static const ui_menu_t s_list_menus[] = {{"Record", s_list_items, 1}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_list_menus[] = {{"Record", s_list_items, 2}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_list_menubar = {s_list_menus, 2};
 
 static void list_draw(ui_form_t *f);
@@ -107,8 +110,11 @@ static const ui_menu_item_t s_edit_items[] = {
     {0, NULL, 0},
     {CMD_VOICE, "Record Voice Note", 'V'},
     {CMD_PLAY, "Play Voice Note", 'L'},
+    {0, NULL, 0},
+    {CMD_TPL_NEW, "New from Template...", 'T'},
+    {CMD_TPL_SAVE, "Save as Template...", 0},
 };
-static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 6}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 9}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 
 static ui_form_t s_edit_form = {
@@ -310,6 +316,38 @@ static void new_memo(void)
 {
     save_current();
     show_edit(-1);
+}
+
+/* New from Template...: its text as a new memo, not saved until it is changed or closed. */
+static void new_from_template(void)
+{
+    save_current();
+    if (s_form == &s_edit_form) {
+        show_list(s_cur);
+    }
+    size_t mark = os_app_heap_mark();
+    char *t = os_app_alloc_raw(TPL_BYTES);
+    if (t && tpl_choose(TPL_MEMOS, ".md",
+                        "There is no template yet. Open a memo and choose Save as Template... in "
+                        "its Record menu.",
+                        t)) {
+        show_edit(-1);
+        shortcuts_fill(t, INT32_MIN, s_text, MEMO_TEXT_MAX);
+        ui_field_set_text(&s_edit_form, ID_FIELD, s_text);
+        s_dirty = true;
+    }
+    os_app_heap_release(mark);
+}
+
+static void save_template(void)
+{
+    char title[MEMO_TITLE_MAX];
+    if (!s_text[strspn(s_text, " \t\r\n")]) {
+        ui_alert(UI_ALERT_INFO, "Save as Template", "Write the memo first.", "OK");
+        return;
+    }
+    memo_title_of(s_text, title, sizeof(title));
+    tpl_save(TPL_MEMOS, ".md", title, (s_edit_w[5].flags & UI_F_ON) != 0, s_text);
 }
 
 /* ---- App ------------------------------------------------------------------------------- */
@@ -524,6 +562,12 @@ static void memo_handle(const evt_t *e)
         switch (e->ctl.id) {
         case CMD_NEW:
             new_memo();
+            break;
+        case CMD_TPL_NEW:
+            new_from_template();
+            break;
+        case CMD_TPL_SAVE:
+            save_template();
             break;
         case CMD_DELETE:
             delete_current();

@@ -11,6 +11,7 @@
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/tz.h"
+#include "os/templates.h"
 #include "test.h"
 #include "test_data.h"
 
@@ -78,6 +79,8 @@ int main(int argc, char **argv)
     put(TODO_FILE, "[]\n");
     put(MEMO_DIR "/0001.md", "One\n");
     put(MEMO_DIR "/0002.md", "Two\n");
+    fs_mkdirs(TPL_EVENTS);
+    put(TPL_EVENTS "/Stand-up.json", "{}\n");
     CHECK_EQ(backup_make(NULL), 0);
     CHECK_EQ(backup_list(s_it, 20), 1);
     CHECK(!strcmp(s_it[0].name, "2026-12-13.zip"));
@@ -121,7 +124,9 @@ int main(int argc, char **argv)
     /* Settings: put back, but never the secret ones. */
     cfg_set_bool("display.large_text", false);
     cfg_set_str("sec.hash", "ffff");
+    hal_fs_remove(TPL_EVENTS "/Stand-up.json");
     CHECK_EQ(backup_restore("2026-12-13.zip", BACKUP_SETTINGS), 0);
+    CHECK(holds(TPL_EVENTS "/Stand-up.json", "{}\n"));
     CHECK(cfg_get_bool("display.large_text", false));
     CHECK(!strcmp(cfg_get_str("sec.hash", ""), "ffff"));
     CHECK(!strcmp(cfg_get_str("wifi.pass", ""), "letmein"));

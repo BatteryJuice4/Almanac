@@ -3560,3 +3560,8 @@ settings found by the Find button.
   UID, else by the name if one contact has it; the name stays where the contact is not (`apps/address/people.h`).
   Date Book gives its memory up while Address is read, and reads its index again after. DAV Sync carries a
   to-do's person too (an older DAV Sync drops it when a to-do comes back from the server).
+- **Templates:** Record > Save as Template... and New from Template... in Memo Pad and Date Book
+  (`os/templates.h`): one small file each, `PDA/templates/memos/<name>.md` and
+  `PDA/templates/events/<name>.json` (an event's fields without its date or repeat), at most 4 KB, 40 listed.
+  `{date}`, `{time}` and `{day}` are filled in when one is used, as in text shortcuts. They are in the nightly
+  backups (with the settings). A private record's template is not private: the device asks first.
