@@ -177,8 +177,8 @@ static void read_categories(json_t *j, char *out, size_t cap)
 }
 
 /* "qr": up to PKG_QR_MAX kinds (letters, digits, '-', '_', '.'; or "*"), joined with '\n'.
- * Others are left out. */
-static void read_qr(json_t *j, char *out, size_t cap)
+ * Others are left out. "find" is the same with '*' anywhere (`stars`). */
+static void read_qr(json_t *j, char *out, size_t cap, bool stars)
 {
     out[0] = '\0';
     if (json_peek(j) != JSON_ARR) {
@@ -197,7 +197,7 @@ static void read_qr(json_t *j, char *out, size_t cap)
         bool ok = kind[0] && strlen(kind) <= PKG_QR_KIND_MAX;
         for (const char *c = kind; *c && ok; c++) {
             ok = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') ||
-                 *c == '-' || *c == '_' || *c == '.' || (*c == '*' && !strcmp(kind, "*"));
+                 *c == '-' || *c == '_' || *c == '.' || (*c == '*' && (stars || !strcmp(kind, "*")));
         }
         if (ok && n < PKG_QR_MAX) {
             size_t at = strlen(out);
@@ -210,7 +210,7 @@ static void read_qr(json_t *j, char *out, size_t cap)
 /* A manifest's text, for pkg_read_manifest and pkg_read_qr (UI task): os/appset.c's
  * buffer, APPSET_MANIFEST_MAX in PSRAM (1 KB without). */
 
-void pkg_read_qr(const char *id, char *out, int cap)
+static void read_words(const char *id, const char *want, bool stars, char *out, int cap)
 {
     int tcap;
     char *text = appset_manifest_buf(&tcap);
@@ -231,12 +231,22 @@ void pkg_read_qr(const char *id, char *out, int cap)
     }
     char key[16];
     while (json_obj_key(&j, key, sizeof(key))) {
-        if (!strcmp(key, "qr")) {
-            read_qr(&j, out, (size_t)cap);
+        if (!strcmp(key, want)) {
+            read_qr(&j, out, (size_t)cap, stars);
             return;
         }
         json_skip(&j);
     }
+}
+
+void pkg_read_qr(const char *id, char *out, int cap)
+{
+    read_words(id, "qr", false, out, cap);
+}
+
+void pkg_read_find(const char *id, char *out, int cap)
+{
+    read_words(id, "find", true, out, cap);
 }
 
 #define PKG_LANGS 24 /* languages and names looked at in a manifest */
@@ -399,6 +409,9 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->tracks);
         } else if (!strcmp(key, "mic")) {
             json_get_bool(&j, &out->mic);
+        } else if (!strcmp(key, "find")) {
+            out->find = json_peek(&j) == JSON_ARR;
+            json_skip(&j);
         } else if (!strcmp(key, "uses")) {
             pkg_read_uses(&j, &out->needs, &out->uses);
         } else if (!strcmp(key, "languages")) {

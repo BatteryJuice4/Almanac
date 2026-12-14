@@ -11,6 +11,7 @@
 #include <stdbool.h>
 
 #include "os/os.h"
+#include "os/pkg.h"
 
 #define FIND_SCAN_BUF (16 * 1024) /* a good size for find_scan_open()'s buffer */
 
@@ -61,5 +62,26 @@ void find_scan_close(find_scan_t *f);
  * its folded lines joined (until the next call). NULL: not known, so read the record. */
 void find_scan_start(find_scan_t *f, const char *path, char *buf, int cap);
 const char *find_scan_text(find_scan_t *f, uint32_t off, uint32_t len, int *n);
+
+/* ---- Card apps (find_apps.c; the manifest's "find", pda.h revision 41) ----
+ *
+ * "find": ["*.md", "log.csv"]: the app's own text files that Find looks in. Each line with
+ * the text is a match; a Markdown file is one page, found once, called by its date (a file
+ * named 2026-12-14.md), its "# heading" or its name. Tapped, the app starts and asks
+ * pda_find_target() what to show. */
+#define FIND_LABEL_MAX 64
+typedef struct {
+    char app[PKG_ID_MAX + 1];
+    char file[PDA_FILE_NAME_MAX + 1];
+    uint32_t offset; /* of the match in the file */
+} find_file_hit_t;
+typedef bool (*find_file_fn)(void *ctx, const char *label, const find_file_hit_t *h);
+/* Uses the app heap (the caller releases it). False when hit() wanted no more. */
+bool find_in_package(const pkg_t *p, const char *text, find_file_fn hit, void *ctx);
+/* What the app about to start is to show; forgotten when a card app stops (os.c). */
+void find_target_set(const find_file_hit_t *h, const char *text);
+void find_target_stopped(const os_app_t *app);
+/* Does name fit the pattern ('*': any characters)? */
+bool find_name_fits(const char *pat, const char *name);
 
 #endif

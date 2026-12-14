@@ -64,7 +64,8 @@
  * revision 39 (2026-12-13) a long list to choose from by typing (pda_choose_find), keeping
  * the device on (pda_stay_awake), and the microphone (pda_mic_*, PDA_EVT_MIC; the
  * manifest's "mic"); revision 40 (2026-12-13) times and dates the way the user likes
- * them (pda_format_time, pda_time_style).
+ * them (pda_format_time, pda_time_style); revision 41 (2026-12-14) the Find button in an app's
+ * own files (the manifest's "find", pda_find_target).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -104,7 +105,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 40
+#define PDA_API_REVISION 41
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1567,6 +1568,20 @@ enum {
     PDA_ORDER_ISO = 3, /* 2026-12-13 */
 };
 int pda_time_style(int which);
+
+/* ---- Revision 41 (2026-12-14) --------------------------------------------------------------- */
+
+/* The Find button looks in the files the manifest names, "find": ["*.md", "log.csv"] (up to
+ * four, '*' for any characters; text files in the app's own folder), without starting the app.
+ * A line with the text is a match; a Markdown file (.md) is found once. When the user taps one,
+ * the app starts and pda_find_target says which: call it in start(). Returns 1, or 0 when the app
+ * was opened any other way. The same answer until the app stops. */
+typedef struct {
+    char file[32];   /* the app's file */
+    char text[32];   /* what the user looked for */
+    uint32_t offset; /* where it was found in the file, in bytes */
+} pda_find_target_t;
+int pda_find_target(pda_find_target_t *out);
 
 #ifdef __cplusplus
 }

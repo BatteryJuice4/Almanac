@@ -3145,6 +3145,21 @@ static int l_time_style(lua_State *L)
     return 1;
 }
 
+/* pda.find_target() -> file, position, text when the app was opened from Find (revision 41),
+ * or nil. The position counts from 1, for string.sub. */
+static int l_find_target(lua_State *L)
+{
+    pda_find_target_t t;
+    if (pda_find_target(&t) != 1) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushstring(L, t.file);
+    lua_pushinteger(L, (lua_Integer)t.offset + 1);
+    lua_pushstring(L, t.text);
+    return 3;
+}
+
 static int l_stay_awake(lua_State *L)
 {
     luaL_checktype(L, 1, LUA_TBOOLEAN);
@@ -3570,6 +3585,7 @@ int luaopen_pda(lua_State *L)
         {"stay_awake", l_stay_awake},
         {"format", l_format},
         {"time_style", l_time_style},
+        {"find_target", l_find_target}, /* revision 41 */
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

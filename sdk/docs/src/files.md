@@ -191,3 +191,27 @@ password needs no separate check. The iteration count is the price of each guess
 someone who copies the file: as high as the user will wait for, measured on the device.
 Never reuse an IV with the same key in C (`pda.encrypt` makes a new one each time).
 
+## Found by the Find button
+
+The Find button on the silkscreen searches memos, contacts and events, and your app's files too, if
+the manifest says which (revision 41):
+
+```json
+"find": ["log.txt", "*.md"]
+```
+
+Up to four names of text files in your app's folder, `*` standing for any characters. The system reads
+them itself, so your app isn't started and needs no code to be searched. Every line with the text is a
+match. A Markdown file counts as one page: it is listed once, under its date if it is called something
+like `2026-12-14.md`, or under its `# heading`.
+
+![Matches in a card app, after the built-in apps'](img/find-apps.png)
+
+When one is tapped your app starts, and `pda.find_target()` says what to show: the file, where the match
+is in it, and the text that was looked for. Opened any other way, it returns nil.
+
+```lua
+{{#include ../../examples/logbook.pda/main.lua:find}}
+```
+
+Leave out files that should stay out of sight, such as anything encrypted or only meant for the app.

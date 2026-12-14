@@ -24,12 +24,16 @@ typedef struct {
     int8_t src;
     bool heading;
     int16_t ref;
-    char label[44];
+    char label[FIND_LABEL_MAX];
 } row_t;
+
+#define SRC_APP (-1) /* a card app's file: ref is its place in s_files */
 
 static char s_text[FIND_TEXT_MAX]; /* the last word looked for */
 static const os_app_t *s_prev;     /* the app Find was started from */
 static row_t *s_rows;              /* app heap */
+static find_file_hit_t *s_files;   /* ROWS, app heap */
+static int s_nfiles;
 static const char *s_items[ROWS];
 static int s_n, s_hits;
 static bool s_more; /* more matches than ROWS */
@@ -89,9 +93,22 @@ static bool hit(void *ctx, const char *label, int ref)
     return true;
 }
 
+static bool file_hit(void *ctx, const char *label, const find_file_hit_t *h)
+{
+    (void)ctx;
+    if (s_n == ROWS || !s_files) {
+        s_more = true;
+        return false;
+    }
+    s_files[s_nfiles] = *h;
+    add_row(SRC_APP, false, s_nfiles++, label);
+    s_hits++;
+    return true;
+}
+
 static void search(void)
 {
-    s_n = s_hits = 0;
+    s_n = s_hits = s_nfiles = 0;
     s_more = false;
     snprintf(s_status, sizeof(s_status), "Looking for \"%s\"...", s_text);
     s_list.count = 0;
@@ -111,6 +128,21 @@ static void search(void)
         if (s_hits == before) {
             s_n = head; /* no matches here: no heading either */
         }
+    }
+    for (int i = 0; i < pkg_count() && !s_more; i++) { /* card apps that let it look */
+        const pkg_t *p = pkg_get(i);
+        int head = s_n, before = s_hits;
+        if (!p->info.find) {
+            continue;
+        }
+        if (!add_row(SRC_APP, true, 0, p->info.name)) {
+            s_more = true;
+            break;
+        }
+        size_t mark = os_app_heap_mark();
+        find_in_package(p, s_text, file_hit, NULL);
+        os_app_heap_release(mark);
+        s_n = s_hits == before ? head : s_n;
     }
     if (s_hits == 0) {
         snprintf(s_status, sizeof(s_status), "No matches for \"%s\".", s_text);
@@ -149,6 +181,7 @@ void find_setup(void)
 static void app_start(void)
 {
     s_rows = os_app_alloc(ROWS * sizeof(row_t));
+    s_files = os_app_alloc(ROWS * sizeof(*s_files));
     s_form.track = -1;
     if (!s_rows || !s_text[0]) {
         os_switch_app(os_home());
@@ -171,6 +204,15 @@ static void app_handle(const evt_t *e)
         if (row->heading) {
             s_list.sel = -1;
             ui_form_draw_widget(&s_form, ID_LIST);
+            return;
+        }
+        if (row->src == SRC_APP) {
+            const find_file_hit_t *h = &s_files[row->ref];
+            const pkg_t *p = pkg_find(h->app);
+            if (p) {
+                find_target_set(h, s_text);
+                os_switch_app(&p->app);
+            }
             return;
         }
         const find_source_t *src = find_source(row->src);

@@ -49,6 +49,7 @@ typedef struct {
     bool records;      /* "records": true (revision 31): it may ask for the apps' records */
     bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */
     bool mic;          /* "mic": true (revision 39): it may ask to hear the microphone */
+    bool find;         /* "find": [...] (revision 41): Find looks in its files */
     /* "uses": {"location": "needed", "camera": "optional"} (revision 37): sets of
      * HAL_FEAT(PDA_FEAT_*) bits. Names this system does not know are left out. */
     uint32_t needs, uses;
@@ -106,6 +107,8 @@ bool pkg_valid_id(const char *id);
  * opens, '\n' between, "*" for any; read from the card when a code arrives (not kept in
  * the list). out: PKG_QR_MAX * (PKG_QR_KIND_MAX + 1) bytes. "" if none. */
 void pkg_read_qr(const char *id, char *out, int cap);
+/* The manifest's "find" (revision 41, os/find.h): patterns of file names, as above. */
+void pkg_read_find(const char *id, char *out, int cap);
 /* True if `name` may be a launcher category (1-20 characters, no control characters or
  * spaces at either end, not "All" or "Unfiled"). */
 bool pkg_category_ok(const char *name);

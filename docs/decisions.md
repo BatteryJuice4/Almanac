@@ -3546,3 +3546,8 @@ settings found by the Find button.
 - **Snooze:** Settings > Snooze is how long it waits (1 minute to 1 day, 5 minutes at first; `alarm.snooze`),
   and an alarm's third button, Later..., asks for a time this once. Cancel there means the usual time, so an
   alarm is never lost by accident.
+- **Find in card apps (`pda.h` revision 41):** the manifest's `"find"` names the app's own text files and the
+  OS searches them itself (`os/find_apps.c`). Chosen over starting each app to ask it: no app code runs for a
+  search, so a slow or broken app can't hold Find up, and Lua and native apps are the same. Apps whose data
+  isn't text (Passwords, the Bible's and Dictionary's own indexes) keep their own search. A match tapped opens
+  the app, which asks `pda_find_target()` what to show.

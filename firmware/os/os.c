@@ -34,6 +34,7 @@
 #include "os/part.h"
 #include "os/pda_mic.h"
 #include "os/pkg.h"
+#include "os/find.h"
 #include "os/gps.h"
 #include "os/kbd.h"
 #include "os/link.h"
@@ -919,6 +920,7 @@ static void run_app(const os_app_t *app)
     }
     /* Raw readings never outlive the app that asked. */
     os_touch_raw(false);
+    find_target_stopped(app);
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
     exp_app_stopped(app->name);
     part_app_stopped(app->name);

@@ -1,0 +1,36 @@
+# themes: both
+# Find in card apps (os/find_apps.c, pda.h revision 41): the files a manifest's "find" names
+# are searched without starting the app: a line each, a Markdown page once, under the app's
+# name after the built-in apps' matches. A tap opens the app, which asks pda.find_target()
+# what to show; opened from the launcher afterwards it is told nothing.
+settime 2026-12-14T09:00
+copydir sdk/examples/logbook.pda /sd/PDA/apps/logbook.pda
+copydir sdk/examples/tally.pda /sd/PDA/apps/tally.pda
+putfile /sd/PDA/memos/0001.md Buy\sseed\sfor\sthe\sheron\n
+putfile /sd/PDA/appdata/logbook/log.txt Dec\s12:\sA\sheron\sby\sthe\spond\nDec\s11:\sRain\nDec\s10:\sTwo\sHerons,\sone\syoung\n
+putfile /sd/PDA/appdata/logbook/2026-12-01.md The\sheron\scame\sback.\nHeron,\sheron.\n
+copydir tests/ui/findapps/birds.md /sd/PDA/appdata/logbook/birds.md
+putfile /sd/PDA/appdata/logbook/other.csv heron\n
+putfile /sd/PDA/appdata/tally/count.txt heron\n
+usb connect
+usb eject
+wait 100
+key app1
+tap 205 258                 # Find
+type heron\n
+wait 50
+check findapps_results_$THEME
+tap 80 139                  # Two Herons: its line
+wait 50
+check findapps_line_$THEME
+tap 30 220
+tap 205 258
+type \n
+wait 50
+tap 80 89                   # the page of December 1
+wait 50
+check findapps_page_$THEME
+tap 30 220
+app logbook                 # opened any other way: nothing to show
+wait 50
+check findapps_plain_$THEME

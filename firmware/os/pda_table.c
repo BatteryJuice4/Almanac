@@ -165,4 +165,5 @@ const pda_api_table_t pda_api_table = {
     pda_mic_level,
     pda_format_time,
     pda_time_style,
+    pda_find_target,
 };

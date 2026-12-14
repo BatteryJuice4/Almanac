@@ -815,3 +815,8 @@ int pda_time_style(int which)
 {
     return pda__api->time_style(which);
 }
+
+int pda_find_target(pda_find_target_t *out)
+{
+    return pda__api->find_target(out);
+}

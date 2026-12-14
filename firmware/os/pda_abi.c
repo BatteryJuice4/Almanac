@@ -337,3 +337,6 @@ ABI(PDA_API_REVISION >= 40 && PDA_FMT_TIME == 0 && PDA_FMT_MONTH_DAY == 6 && PDA
     PDA_TS_ORDER == 1 && PDA_TS_WEEK_START == 2);
 ABI(PDA_ORDER_MDY == (int)DT_MDY && PDA_ORDER_DMY == (int)DT_DMY && PDA_ORDER_DOTS == (int)DT_DOTS &&
     PDA_ORDER_ISO == (int)DT_ISO);
+/* Revision 41: Find in the app's files. */
+ABI(PDA_API_REVISION >= 41 && sizeof(pda_find_target_t) == 68 && offsetof(pda_find_target_t, text) == 32 &&
+    offsetof(pda_find_target_t, offset) == 64);

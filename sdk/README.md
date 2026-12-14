@@ -75,6 +75,11 @@ hello.pda/
   (`pda.documents("track")` ...): they show where the user has been, so the user is asked
   once too. And `"mic": true` (revision 39) for apps that listen (`pda.mic_open`), asked
   once as well.
+  Add `"find": ["log.txt", "*.md"]` (revision 41) and the Find button looks in those of the
+  app's own text files (up to four names, `*` for any characters) without starting it: each
+  line with the text is a match, a Markdown file (`.md`) is found once, under its date
+  (`2026-12-14.md`), its `# heading` or its name. Tapped, the app starts and
+  `pda.find_target()` says what to show. Example: `sdk/examples/logbook.pda`.
   Add `"uses": {"location": "needed", "camera": "optional"}` (revision 37) to say which of
   the device's features the app needs, or only makes use of (names: `pda.feature` below).
   When one it needs is not there, the system says so as the app opens ("This app needs:
@@ -691,6 +696,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.mic_read([max])` | The samples waiting, the oldest first, as a string of 16-bit numbers (`string.unpack("<i2", s, i)`), 16000 a second. Only the last half second is kept. |
 | `pda.mic_level()`, `pda.mic_close()` | The loudest of the last moment (0–100); turns it off (so does the app stopping). |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
+| `pda.find_target()` | Revision 41: `file, position, text` when the user opened the app by tapping a match in Find (call it in `start`): the file's name, where in it the match is (from 1, for `string.sub`), and what was looked for. Nil when opened any other way. The manifest's `"find"` names the files. |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
 | `pda.module()` | Revision 7: the module plugged into the expansion connector, `{vendor, product, revision, flags, max_ma, baud, app, name, powered}`, or nil. Check `vendor` and `product` before talking to it (`docs/expansion.md` lists the known ones). |
@@ -897,3 +903,5 @@ item), `pda_stay_awake`, and the microphone: `pda_mic_open`, `pda_mic_read`, `pd
 `pda_mic_close` and `PDA_EVT_MIC` (the manifest's `"mic": true`, asked once).
 Revision 40 adds `pda_format_time` (`PDA_FMT_*`) and `pda_time_style` (`PDA_TS_*`, `PDA_ORDER_*`):
 times and dates the way the user chose to write them.
+Revision 41 adds `pda_find_target` (`pda_find_target_t`) and the manifest's `"find"`: the Find
+button in an app's own files.
