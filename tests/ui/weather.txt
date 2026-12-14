@@ -95,9 +95,10 @@ check weather_gps_$THEME
 
 # The same Preferences from Settings
 app settings
+key down
+key down                        # the end of the list
 wait 50
-key menu
-tap 30 58                   # App Settings...
+tap 60 191                      # App Settings
 wait 50
 tap 60 46                   # Weather
 wait 50

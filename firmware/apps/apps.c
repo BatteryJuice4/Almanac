@@ -43,6 +43,7 @@
 #include "apps/photos/photos.h"
 #include "apps/files/files.h"
 #include "apps/settings/settings.h"
+#include "apps/settings/set_pages.h"
 #include "apps/sketch/sketch.h"
 #include "apps/security/security.h"
 #include "apps/ir/ir.h"
@@ -65,7 +66,7 @@ const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app,  &todo_app,      &memo_app,      &calc_app,
     &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &messages_app, &mail_app,      &terminal_app,      &settings_app,  &security_app,
     &phone_app,    &sketch_app,   &worldclock_app, &weather_app, &air_app, &camera_app, &gps_app, &photos_app, &files_app, &store_app, &macros_app, &trash_app, &voice_app, &thermal_app, &expense_app, &reader_app, &launcher_app, &gallery_app,   &find_app,      &notify_app,   &testpattern_app,
-    &sync_app,     &wifi_app,     &language_app, &words_app, &sounds_app, &parts_app, &backup_app, &bluetooth_app, &phonesync_app, &digitizer_app, &hwtest_app,
+    &sync_app,     &wifi_app,     &language_app, &words_app, &sounds_app, &parts_app, &backup_app, &bluetooth_app, &phonesync_app, &display_app, &datetime_app, &power_app, &buttons_app, &about_app, &reset_app, &digitizer_app, &hwtest_app,
 };
 
 const int apps_builtin_count = (int)(sizeof(apps_builtin) / sizeof(apps_builtin[0]));
@@ -94,6 +95,7 @@ void apps_setup(void)
     os_bind_key(KEY_APP3, &todo_app);
     os_bind_key(KEY_APP4, &memo_app);
     os_bind_key(KEY_CALC, &calc_app);
+    os_set_key_choice(set_key_choice); /* Settings > Buttons */
     lua_rt_init(); /* installed apps run on the Lua runtime */
     native_rt_init(); /* and native ones (pda_native.h) */
     pkg_set_scan_hook(pkgzip_install_dropped); /* .pda files copied to PDA/apps/ */
@@ -106,6 +108,7 @@ void apps_setup(void)
     todo_find_setup();
     memo_find_setup();
     mail_find_setup();
+    settings_find_setup();
     find_setup();
     notify_app_setup();
     memo_beam_setup();

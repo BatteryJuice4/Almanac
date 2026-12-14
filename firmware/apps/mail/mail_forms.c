@@ -985,7 +985,7 @@ void mprefs_open(void)
     mui_show(&s_prefs_form);
 }
 
-/* The same page from Settings > Apps, as a dialog (os_app_t.settings). */
+/* The same page from Settings > App Settings, as a dialog (os_app_t.settings). */
 bool mprefs_dialog(void)
 {
     ui_form_t *f = &s_prefs_form;

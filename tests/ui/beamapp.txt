@@ -9,8 +9,7 @@ putfile /sd/PDA/appdata/tiles/best.txt 42 moves
 usb connect
 usb eject
 wait 100
-app settings
-tap 122 132                 # Bluetooth...
+app bluetooth
 tap 99 28                   # On
 wait 50
 tap 26 224                  # Done

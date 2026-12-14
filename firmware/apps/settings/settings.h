@@ -5,7 +5,10 @@
 
 extern const os_app_t settings_app;
 
-/* Settings > Apps: the apps with a settings page; a tap opens one (also Options). */
+/* The Find button finds settings too (apps.c). */
+void settings_find_setup(void);
+
+/* App Settings: the apps with a settings page; a tap opens one. */
 void settings_apps_dialog(void);
 
 #endif

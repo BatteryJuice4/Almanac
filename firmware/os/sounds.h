@@ -1,7 +1,7 @@
 /*
  * sounds.h — what the device says with its buzzer and its vibration motor: a few patterns
  * (pda.h PDA_SOUND_*), and the user's choice of sound, vibration, both or neither
- * (Settings > Options > Sounds).
+ * (Settings > Sounds).
  *
  * Settings: "sound.mode" (SND_SOUND | SND_SHAKE, both at first), "sound.keys" (a tick for
  * each tap on a button or key, off at first), "sound.quiet" with "sound.quiet_from" and

@@ -3462,5 +3462,19 @@ Part of making the OS faster (`docs/speed.md`). File formats are the same, with 
   Expenses' saving is checked by 400 rounds of random changes against writing every row
   (`tests/unit/test_expense.c`).
 
-Open: how the Settings app should look. Three options were drawn for the user on this date: a grouped
-list with search (recommended), a page for each kind, and switches with icons.
+## 2026-12-13: The new Settings app (user's choice: option A)
+
+Three designs were drawn. The user chose **one list in groups**, with each row's value and a search, and
+asked to **keep option C** (switches and an icon grid) for a device where it fits better. Both are in
+`docs/settings.md`. The additions offered with it were all taken: the 24-hour clock, date order and first
+day of the week; an app of the user's choice on each app button; one Power page; a proper About; Reset;
+settings found by the Find button.
+
+- **At first nothing looks different:** 12 hours, month first, weeks from Sunday.
+- **The buttons keep an app's name,** so a card app that is deleted gives the button back its own app.
+- **Reset** leaves alone whatever can't be put back by choosing again: records, networks, paired devices,
+  the password, and the time zone and languages, which are about the person rather than taste.
+- **`hal_fs_space`** is new in the HAL (a disk's size and what is free). The storage parts here have it; one
+  kept elsewhere must add it, so `HAL_VERSION` is 3.
+- The settings store holds 80 keys (64 before).
+- Untested on hardware.

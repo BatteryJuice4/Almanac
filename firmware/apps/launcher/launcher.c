@@ -9,6 +9,8 @@
  */
 #include "apps/launcher/launcher.h"
 
+#include "os/dt.h"
+
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -108,8 +110,7 @@ void launcher_format_time(int64_t secs, char *out, int size)
         day += 86400;
     }
     int h = (int)(day / 3600), m = (int)(day / 60 % 60);
-    int h12 = h % 12 == 0 ? 12 : h % 12;
-    snprintf(out, (size_t)size, "%d:%02d %s", h12, m, h < 12 ? "am" : "pm");
+    dt_format_time(h, m, out, size);
 }
 
 /* ---- Apps ------------------------------------------------------------------------------ */

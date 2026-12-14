@@ -1,10 +1,122 @@
-# Settings switches the theme live; the silkscreen and launcher follow.
+# themes: both
+# Settings: one list in groups with what each thing is set to. The line at the top finds a
+# setting by its name or another word for it, also in the settings pages of apps. Display
+# (theme and large text, at once), Date and Time (24-hour clock, date order, the first day
+# of the week: calendars and lists follow), Power (the battery's history, what may wake it),
+# Buttons, About, Reset; and the Find button finds settings too.
+settime 2026-12-13T16:05
+copydir tests/ui/settings/powerlog.dat /flash/powerlog.bin
+copydir sdk/examples/greeter.pda /sd/PDA/apps/greeter.pda
+putfile /sd/PDA/datebook.ics BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:t3\nDTSTART:20261213T150000\nDTEND:20261213T160000\nSUMMARY:Tea\swith\sBen\nEND:VEVENT\nEND:VCALENDAR\n
+usb connect
+usb eject
+wait 100
 app settings
-check settings_mono
-tap 165 31                  # Color
-check settings_color
-tap 30 258                  # Home: launcher in color
-check launcher_after_color
-app settings
-tap 108 31                  # Mono
-check settings_mono
+check settings_$THEME
+key down
+key down
+check settings_end_$THEME
+type shout                  # a card app's own setting
+wait 50
+check settings_find_card_$THEME
+type \b\b\b\b\balert
+wait 50
+check settings_find_$THEME
+tap 60 65                   # Weather Alerts: Weather's settings
+wait 50
+check settings_weather_$THEME
+tap 26 229                  # Cancel
+wait 50
+type xyz
+wait 50
+check settings_none_$THEME
+
+# Display, live.
+app setdisplay
+check settings_display_$THEME
+tap 14 58                   # Large text
+wait 50
+check settings_large_$THEME
+tap 14 58
+
+# Dates and times.
+app setdates
+check settings_dates_$THEME
+tap 190 33                  # 13:00
+tap 130 58                  # Dates
+wait 50
+check settings_orders_$THEME
+tap 120 75                  # 13/12/26
+tap 130 82                  # Week starts
+tap 120 98                  # Monday
+wait 50
+check settings_dates_set_$THEME
+tap 40 193                  # Set Clock...
+wait 50
+check settings_clock_$THEME
+tap 74 229                  # Cancel: back
+wait 50
+app datebook
+wait 50
+check settings_day_$THEME   # 15:00; the week from Monday
+tap 60 229                  # Month
+wait 50
+check settings_month_$THEME
+app clock
+wait 50
+check settings_clockface_$THEME
+reboot                      # kept
+wait 200
+app datebook
+wait 50
+check settings_day_$THEME
+
+# Power: two weeks of history, how long it lasts, what may wake it.
+app setpower
+check settings_power_$THEME
+tap 18 149                  # mail, without an account
+wait 50
+check settings_nomail_$THEME
+tap 30 220                  # OK
+
+# Buttons.
+app setbuttons
+check settings_buttons_$THEME
+tap 150 63                  # Button 1
+wait 50
+type calc
+wait 50
+tap 60 57
+wait 50
+check settings_buttons_set_$THEME
+key app1
+wait 50
+check settings_key_$THEME    # the calculator
+
+app about
+check settings_about_$THEME
+
+# Reset: the buttons, then all.
+app reset
+check settings_reset_$THEME
+tap 60 143                  # Buttons
+wait 50
+check settings_ask_$THEME
+tap 34 220                  # Reset
+wait 50
+key app1
+wait 50
+check settings_day_$THEME   # the dates were not touched
+app reset
+tap 60 159                  # All of these
+wait 50
+tap 34 220
+wait 50
+app datebook
+wait 50
+check settings_day_reset_$THEME
+key find
+type clock
+type \n
+wait 100
+check settings_button_find_$THEME

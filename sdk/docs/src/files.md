@@ -59,7 +59,7 @@ open elsewhere.
 ## Settings
 
 If your app has choices the user sets once and rarely changes, describe them in the
-manifest instead of building a form: Settings ▸ Apps then lists your app and draws its
+manifest instead of building a form: Settings ▸ App Settings then lists your app and draws its
 page, without starting it, and you read the values with `pda.setting()`. This is Greeter
 (`sdk/examples/greeter.pda`):
 
@@ -80,7 +80,7 @@ changed:
 ```
 
 <div class="shots">
-<figure><img class="shot" src="img/settings-apps.png" alt="Settings, App Settings"><figcaption>Settings ▸ Apps</figcaption></figure>
+<figure><img class="shot" src="img/settings-apps.png" alt="Settings, App Settings"><figcaption>Settings ▸ App Settings</figcaption></figure>
 <figure><img class="shot" src="img/settings-page.png" alt="Greeter's page"><figcaption>Greeter's page, from its manifest</figcaption></figure>
 <figure><img class="shot" src="img/settings-greeter.png" alt="Greeter using the values"><figcaption>The app reads the values</figcaption></figure>
 </div>

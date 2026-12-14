@@ -3,8 +3,7 @@
 # bluetooth.txt): each is received into its app and opened, then beamed back from the
 # app's Record menu.
 settime 2026-11-19T09:00
-app settings
-tap 122 132                 # Bluetooth...
+app bluetooth
 tap 99 28                   # On
 wait 50
 tap 26 224                  # Done

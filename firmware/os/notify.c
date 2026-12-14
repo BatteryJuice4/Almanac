@@ -279,6 +279,15 @@ void notify_set_clear_on_open(bool on)
     }
 }
 
+void notify_set_reset(void)
+{
+    if (s_clear_all || s_napps) {
+        s_clear_all = false;
+        s_napps = 0;
+        set_save();
+    }
+}
+
 static int app_index(const char *app)
 {
     for (int i = 0; s_apps && i < s_napps; i++) {

@@ -44,7 +44,7 @@ typedef struct {
     char native[16]; /* "native": "app.bin" (revision 4): a native app; "" = Lua */
     /* "categories": the launcher categories it belongs in, best first, '\n' between */
     char categories[PDA_CATS_MAX * (PDA_CAT_NAME_MAX + 1)];
-    bool has_settings; /* "settings": a page in Settings > Apps (os/appset.h) */
+    bool has_settings; /* "settings": a page in Settings > App Settings (os/appset.h) */
     bool net;          /* "net": true (revision 29): it may ask to use the network */
     bool records;      /* "records": true (revision 31): it may ask for the apps' records */
     bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */

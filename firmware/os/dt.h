@@ -34,8 +34,31 @@ extern const char *const dt_month_names[12];  /* "January" */
 extern const char *const dt_month_short[12];  /* "Jan" */
 extern const char *const dt_wday_short[7];    /* "Sun" */
 
-/* "4:05 pm" */
+/* How the user likes times and dates (Settings > Date and Time; os_apply_style() sets it).
+ * Until it is set: 4:05 pm, 11/20/26, weeks from Sunday. */
+typedef enum {
+    DT_MDY,  /* 11/20/26, Nov 20, 2026 */
+    DT_DMY,  /* 20/11/26, 20 Nov 2026 */
+    DT_DOTS, /* 20.11.26, 20 Nov 2026 */
+    DT_ISO,  /* 2026-11-20, 20 Nov 2026 */
+    DT_ORDERS
+} dt_order_t;
+void dt_set_style(bool h24, int order, int week_start); /* week_start: 0 Sunday .. 6 */
+bool dt_h24(void);
+int dt_order(void);
+int dt_week_start(void);
+/* A weekday's column in a calendar (0..6), and the weekday of a column. */
+int dt_week_col(int wday);
+int dt_col_wday(int col);
+
+/* "4:05 pm", "16:05" */
 void dt_format_time(int hour, int min, char *out, int cap);
+/* For narrow columns: "4:05", "16:05" */
+void dt_format_time_tight(int hour, int min, char *out, int cap);
+/* "4 pm", "16:00" */
+void dt_format_hour(int hour, char *out, int cap);
+/* "Nov 20", "20 Nov" */
+void dt_format_month_day(int m, int d, char *out, int cap);
 /* "11/20/26" */
 void dt_format_date_short(int y, int m, int d, char *out, int cap);
 /* "Fri 11/20/26" */

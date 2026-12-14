@@ -1,5 +1,5 @@
 # themes: both
-# Nightly backups (os/backup.h) and Settings > Options > Backup...: turned off, the device
+# Nightly backups (os/backup.h) and Settings > Backup: turned off, the device
 # wakes at 3 without the screen or Wi-Fi, saves the small files in PDA/backup/ and turns off
 # again; nothing changed, no new one; a deleted address comes back from one.
 settime 2026-12-12T21:00
@@ -22,9 +22,9 @@ wait 100
 power state on
 putfile /sd/PDA/contacts.vcf \n
 app settings
-key menu
-check backup_menu_$THEME
-tap 60 140                  # Backup...
+key down
+key down
+tap 60 155                  # Backup
 wait 50
 check backup_one_$THEME
 tap 60 86                   # the night's

@@ -80,6 +80,14 @@ int main(int argc, char **argv)
     CHECK(cfg_set_str("owner", "Pat \"Q\" Doe"));
     CHECK(!cfg_set_str("long", "0123456789012345678901234567890123456789x"));
     CHECK(cfg_dirty());
+    /* Forgetting every setting whose name starts so (Settings > Reset). */
+    CHECK(cfg_set_int("gone.a", 1) && cfg_set_int("gone.b", 2) && cfg_set_int("gonzo", 3));
+    cfg_forget("gone.");
+    CHECK_EQ(cfg_get_int("gone.a", -1), -1);
+    CHECK_EQ(cfg_get_int("gone.b", -1), -1);
+    CHECK_EQ(cfg_get_int("gonzo", -1), 3);
+    cfg_forget("gonzo");
+    CHECK_EQ(cfg_get_int("clock.alarm", 0), 450);
     CHECK_EQ(cfg_save(), 0);
     CHECK(!cfg_dirty());
     CHECK(cfg_set_int("clock.alarm", 450)); /* unchanged: stays clean */

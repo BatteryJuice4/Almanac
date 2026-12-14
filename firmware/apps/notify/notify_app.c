@@ -3,7 +3,7 @@
  * title and when, then the text). Tap one to open its app (it goes from the list); hold
  * it to open or delete it; Clear All empties the list; Done goes back. Opening the list
  * marks everything seen, which turns the silkscreen's mark from black to white.
- * Options > Settings... (also Settings > Options > Notifications...) chooses whether
+ * Options > Settings... (also Settings > Notifications) chooses whether
  * opening an app clears its notifications: every app, or only the apps checked.
  */
 #include "apps/notify/notify_app.h"

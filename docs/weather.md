@@ -16,8 +16,8 @@ simulator 2026-12-08, untested on hardware.
 
 ## Services
 
-The user chooses one in **Preferences** (Weather ▸ Options, or Settings ▸ Options ▸
-Weather...). The first time Weather opens it asks: MET Norway, US NWS, or More...
+The user chooses one in **Preferences** (Weather ▸ Options, or Settings ▸ App
+Settings ▸ Weather). The first time Weather opens it asks: MET Norway, US NWS, or More...
 (Preferences).
 
 | Service | Key | Covers | Requests | Data licence |
@@ -128,7 +128,7 @@ shown from it.
 ## Alerts in the background
 
 Weather ▸ Preferences ▸ **Alerts: Check in the background** (`wx.watch`, **off** by
-default; Settings ▸ Options ▸ Weather... is the same dialog). When on, `os/wxwatch.c` asks
+default; Settings ▸ App Settings ▸ Weather is the same dialog). When on, `os/wxwatch.c` asks
 for the alerts of the default place (the chosen city, or the home city; not the GPS) every
 30 minutes while the device is on and Wi-Fi is connected: the NWS's alerts for the point,
 MetAlerts (places in Norway), or Pirate Weather's forecast (it carries the alerts; asked without the minutes, about 45 KB);

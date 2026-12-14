@@ -36,7 +36,7 @@ typedef struct {
     /* The launcher categories the app belongs in, best first, separated by '\n' (pda.h's
      * PDA_CAT_* names where one fits; NULL or "": none). */
     const char *categories;
-    /* Its page in Settings > Apps, as a modal dialog; true if something changed. NULL:
+    /* Its page in Settings > App Settings, as a modal dialog; true if something changed. NULL:
      * none. Card apps describe theirs in the manifest instead (os/appset.h). */
     bool (*settings)(void);
     /* Files (apps/files): true if the app shows this file (a full /sd path) when it
@@ -72,6 +72,13 @@ void os_set_find(void (*fn)(void));
 
 /* Binds a button (app buttons, the Calc soft button) to an app it launches. */
 void os_bind_key(evt_key_t key, const os_app_t *app);
+/* Asked at each press of a bound button: the user's own choice, or NULL for the bound app. */
+void os_set_key_choice(const os_app_t *(*fn)(evt_key_t key));
+const os_app_t *os_key_app_default(evt_key_t key); /* the one bound, or NULL */
+
+/* Applies the look the settings ask for: theme, large text, time and date style. At start,
+ * and after settings were put back (a backup, Reset). */
+void os_apply_style(void);
 
 /* Asks the current app to stop and starts `app`. Safe to call from inside handle(). */
 void os_switch_app(const os_app_t *app);

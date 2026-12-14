@@ -1,5 +1,5 @@
 -- Greeter: an app with a settings page (pda.h revision 19). The page is described in
--- manifest.json ("settings"), so Settings > Apps > Greeter shows it without starting the
+-- manifest.json ("settings"), so Settings > App Settings > Greeter shows it without starting the
 -- app; Options > Settings... opens the same page from here.
 
 local app = {}
@@ -26,7 +26,7 @@ function app.start()
   pda.title("Greeter")
   pda.label{id = ID_SAID, x = 8, y = 30, w = 224, h = 120, text = greeting(),
             style = "wrap"}
-  pda.label{id = 2, x = 8, y = 200, w = 224, text = "Change me in Settings > Apps.",
+  pda.label{id = 2, x = 8, y = 200, w = 224, text = "Change me in Settings > App Settings.",
             font = "small"}
   pda.menu{{"Options", {MENU_SETTINGS, "Settings...", "S"}}}
 end

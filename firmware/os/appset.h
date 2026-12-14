@@ -8,7 +8,7 @@
  *   "choice"  "items": [up to 8 names], "default": index (0-based)
  *   "number"  "min", "max", "default" (whole numbers)
  *   "text"    "max" (characters, up to APPSET_TEXT_MAX), "default": string
- * Settings ▸ Apps draws the page without starting the app; the app reads the values
+ * Settings ▸ App Settings draws the page without starting the app; the app reads the values
  * (pda_setting_int/text), may set them, and may open the same page itself
  * (pda_settings_open). Values live in PDA/appdata/<id>/settings.json:
  *   {"key": true, "other": 2, "name": "text"}

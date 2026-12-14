@@ -6,7 +6,7 @@
 app settings
 wait 100
 check bt_settings_$THEME
-tap 122 132                 # Bluetooth...
+tap 60 83                   # Bluetooth
 wait 100
 bt radio off
 check bt_off_$THEME

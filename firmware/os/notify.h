@@ -44,6 +44,7 @@ void notify_seen(void);                 /* the list was looked at */
 /* ---- Clearing when an app opens ---- */
 bool notify_clear_on_open(void); /* system-wide: every app clears its notifications */
 void notify_set_clear_on_open(bool on);
+void notify_set_reset(void); /* these choices as they came: no app clears */
 bool notify_app_clears(const char *app); /* the app's own choice (counts when the above is off) */
 void notify_set_app_clears(const char *app, bool on);
 bool notify_clears(const char *app); /* what happens: system-wide on, or the app's choice */

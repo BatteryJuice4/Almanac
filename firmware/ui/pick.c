@@ -119,7 +119,7 @@ static ui_form_t s_date_form = {
 
 static int first_col(void)
 {
-    return dt_weekday(s_y, s_m, 1);
+    return dt_week_col(dt_weekday(s_y, s_m, 1));
 }
 
 static ui_rect_t day_rect(int day)
@@ -149,7 +149,7 @@ static void grid_draw(ui_widget_t *w)
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     static const char *const head = "SMTWTFS";
     for (int c = 0; c < 7; c++) {
-        char s[2] = {head[c], 0};
+        char s[2] = {head[dt_col_wday(c)], 0};
         ui_draw_text_centered(&ui_font_bold,
                               ui_rect(GRID_X + c * CELL_W, GRID_Y, CELL_W, HEAD_H - 2), s,
                               ui_role(UI_ROLE_TEXT));
@@ -300,11 +300,8 @@ enum {
     ID_T_NONE,
 };
 
-static const char *const s_hour_items[24] = {
-    "12 am", "1 am", "2 am",  "3 am",  "4 am",  "5 am", "6 am",  "7 am",
-    "8 am",  "9 am", "10 am", "11 am", "12 pm", "1 pm", "2 pm",  "3 pm",
-    "4 pm",  "5 pm", "6 pm",  "7 pm",  "8 pm",  "9 pm", "10 pm", "11 pm",
-};
+static char s_hour_text[24][6]; /* "4 pm" or "16", as the user likes */
+static const char *s_hour_items[24];
 static const char *const s_min_items[12] = {"00", "05", "10", "15", "20", "25",
                                             "30", "35", "40", "45", "50", "55"};
 static ui_list_t s_hours = {s_hour_items, 24, -1, 0, NULL};
@@ -440,6 +437,14 @@ static bool pick_time(const char *title, int *start, int *end, bool one, bool al
     s_time_w[2].r.x = one ? 70 : 12;
     s_time_w[8].flags = allow_none ? 0 : UI_F_HIDDEN;
     s_time_form.title = title;
+    for (int h = 0; h < 24; h++) {
+        if (dt_h24()) {
+            snprintf(s_hour_text[h], sizeof(s_hour_text[h]), "%02d", h);
+        } else {
+            dt_format_hour(h, s_hour_text[h], sizeof(s_hour_text[h]));
+        }
+        s_hour_items[h] = s_hour_text[h];
+    }
     time_texts();
     time_lists(false);
     run_modal(&s_time_form, time_handle, saved);

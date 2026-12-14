@@ -323,6 +323,21 @@ static bool is_volume_root(const char *path)
            strcmp(path, "/sd") == 0 || strcmp(path, "/sd/") == 0;
 }
 
+int hal_fs_space(const char *volume, uint32_t *total_kb, uint32_t *free_kb)
+{
+    if (!hal_fs_mounted(volume)) {
+        return HAL_FS_ENOVOL;
+    }
+    if (img_path(volume)) {
+        return fat_vol_space(FAT_VOL_SD, total_kb, free_kb);
+    }
+    /* Not the PC's disk: a made-up card, the same on every run. */
+    bool sd = strcmp(volume, "/sd") == 0;
+    *total_kb = sd ? 31154688u : 8192u;
+    *free_kb = sd ? 30408704u : 8000u;
+    return 0;
+}
+
 int hal_fs_truncate(const char *path, uint32_t size)
 {
     if (img_path(path)) {

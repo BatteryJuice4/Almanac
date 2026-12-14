@@ -239,7 +239,7 @@ int pda_notify(const char *title, const char *text);
 
 /* Revision 19: the app's settings page. The app describes it in manifest.json as
  * "settings" (up to 10 items: "heading", "switch", "choice", "number", "text"; see the
- * SDK guide), and Settings > Apps shows it without starting the app. Values are kept in
+ * SDK guide), and Settings > App Settings shows it without starting the app. Values are kept in
  * the app's folder; one never set, or out of range, reads as its default.
  * pda_setting_int: a switch (0/1), a choice (its index from 0) or a number; 0 for a key
  * the page doesn't have. pda_setting_text: a text's value or a choice's name; its length,

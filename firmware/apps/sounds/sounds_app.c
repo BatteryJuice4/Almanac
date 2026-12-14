@@ -1,5 +1,5 @@
 /*
- * sounds — Settings > Options > Sounds: whether alarms and messages are heard, felt, both or
+ * sounds — Settings > Sounds: whether alarms and messages are heard, felt, both or
  * neither (only what this device has is offered), Do Not Disturb (also the launcher's bell), a
  * tick for each tap, and quiet hours (os/sounds.h). A choice is played at once, so the user knows what it is like.
  */

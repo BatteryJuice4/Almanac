@@ -1,0 +1,18 @@
+# Settings > Display switches the theme live; the silkscreen and launcher follow.
+app setdisplay
+check display_mono
+tap 153 33                  # Color
+wait 50
+check display_color
+tap 30 258                  # Home: launcher in color
+check launcher_after_color
+app setdisplay
+tap 98 33                   # Mono
+wait 50
+check display_mono
+app settings
+tap 60 137                  # Display
+wait 50
+tap 26 226                  # Done
+wait 50
+check settings_theme_back

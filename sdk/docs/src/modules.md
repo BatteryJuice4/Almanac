@@ -35,7 +35,7 @@ Say in `manifest.json` what your app can't do without, and what it only makes us
 When a needed feature is missing the system tells the user what to plug in. Your app still
 runs, so show something sensible. The names are in the SDK's README under `pda.feature`.
 With a built-in part and a module both there, the module is used unless the user chose the
-built-in one in Settings ▸ Options ▸ Parts.
+built-in one in Settings ▸ Parts.
 
 To try it, start the simulator with `--builtin gps` (a device with its own receiver) or
 `--without nfc`, or plug in a module with `exp insert gps`.

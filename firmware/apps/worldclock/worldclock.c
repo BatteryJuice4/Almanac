@@ -92,8 +92,9 @@ static void home_draw(ui_widget_t *w)
     dt_format_time(t.hour, t.min, tm, sizeof(tm));
     ui_draw_text_centered(&ui_font_large, ui_rect(r.x, r.y + 2, r.w, 24), tm, fg);
     const char *where = tz_device_chosen() ? tz_zones[tz_device_index()].name : "UTC";
-    snprintf(line, sizeof(line), "%s, %s %s %d", where, dt_wday_short[t.wday],
-             dt_month_short[t.month - 1], t.day);
+    char md[16];
+    dt_format_month_day(t.month, t.day, md, sizeof(md));
+    snprintf(line, sizeof(line), "%s, %s %s", where, dt_wday_short[t.wday], md);
     ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 30, r.w, 16), line, fg);
     ui_fb_hline(r.x + 4, r.y + r.h - 4, r.w - 8, ui_role(UI_ROLE_FRAME));
 }

@@ -152,7 +152,7 @@ static month_geo_t month_geo(const ui_widget_t *w)
     month_geo_t g;
     g.head_h = ui_font_bold.line_height + 3;
     g.days_h = ui_font_small.line_height + 2;
-    g.first = dt_weekday(m->year, m->month, 1);
+    g.first = dt_week_col(dt_weekday(m->year, m->month, 1));
     g.dim = dt_days_in_month(m->year, m->month);
     g.rows = (g.first + g.dim + 6) / 7;
     g.cell_w = w->r.w / 7;
@@ -232,7 +232,7 @@ static void draw_month(const ui_widget_t *w, int part)
     static const char *const names = "SMTWTFS";
     int dy = w->r.y + g.head_h;
     for (int c = 0; c < 7; c++) {
-        char s[2] = {names[c], 0};
+        char s[2] = {names[dt_col_wday(c)], 0};
         ui_draw_text_centered(&ui_font_small,
                               ui_rect(g.x0 + c * g.cell_w, dy, g.cell_w, g.days_h - 2), s,
                               role(UI_ROLE_TEXT));
@@ -295,7 +295,8 @@ static void month_tap(ui_widget_t *w, int part)
 
 /* ---- Week strip (UI_S_MONTH_WEEK, revision 26) ----------------------------------------- */
 
-/* The week of the chosen day: its Sunday as a day number (dt_days_from_civil). */
+/* Always from Sunday: apps mark its days by their place (pda.h).
+ * The week of the chosen day: its Sunday as a day number (dt_days_from_civil). */
 static int32_t week_sunday(const ui_month_t *m)
 {
     int32_t d = dt_days_from_civil(m->year, m->month, m->day);

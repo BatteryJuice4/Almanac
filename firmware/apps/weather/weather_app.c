@@ -338,8 +338,9 @@ static void status_draw(ui_widget_t *w)
         if (dt_day_of(tz_local(s_wx->fetched)) == dt_day_of(tz_now())) {
             snprintf(line, sizeof(line), "Updated %s", tm);
         } else {
-            snprintf(line, sizeof(line), "Updated %s %d, %s", dt_month_short[t.month - 1], t.day,
-                     tm);
+            char md[16];
+            dt_format_month_day(t.month, t.day, md, sizeof(md));
+            snprintf(line, sizeof(line), "Updated %s, %s", md, tm);
         }
     }
     int lx = indoor_draw(r.x + r.w - 4, r.y + 1, c);
@@ -390,7 +391,7 @@ static void hour_text(int64_t utc, char *out, int cap)
 {
     int64_t l = tz_rule_local(&s_hours_tz, utc);
     int h = (int)(((l % 86400) + 86400) % 86400 / 3600);
-    snprintf(out, (size_t)cap, "%d %s", h % 12 == 0 ? 12 : h % 12, h < 12 ? "am" : "pm");
+    dt_format_hour(h, out, cap);
 }
 
 /* The steps of the day shown: first index and count. */
@@ -476,8 +477,9 @@ static void hours_title(void)
     }
     int y, m, d;
     dt_civil_from_days(s_hours_day, &y, &m, &d);
-    snprintf(s_hours_title, sizeof(s_hours_title), "%s, %s %d", dt_wday_short[dt_weekday(y, m, d)],
-             dt_month_short[m - 1], d);
+    char md[16];
+    dt_format_month_day(m, d, md, sizeof(md));
+    snprintf(s_hours_title, sizeof(s_hours_title), "%s, %s", dt_wday_short[dt_weekday(y, m, d)], md);
 }
 
 enum { H_TITLE = 1, H_PREV, H_NEXT, H_LIST, H_DONE, H_NOTE };

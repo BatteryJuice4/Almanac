@@ -1,5 +1,5 @@
 # themes: both
-# Whether opening an app clears its notifications (Settings > Options > Notifications...,
+# Whether opening an app clears its notifications (Settings > Notifications,
 # also the list's Options > Settings...): on for every app by default; turned off, only the
 # apps checked clear theirs; turned on again, every app does, whatever is checked.
 exp insert mesh
@@ -9,8 +9,7 @@ mesh text ANA Anyone up for a hike tomorrow morning?
 wait 50
 tap 30 220                      # OK
 app settings
-key menu
-tap 40 43                       # Options > Notifications...
+tap 60 173                      # Notifications
 wait 50
 check notifyset_on_$THEME
 tap 8 27                        # Clear when an app opens: off

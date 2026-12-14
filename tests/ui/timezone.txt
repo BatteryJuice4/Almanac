@@ -9,8 +9,12 @@ key app1
 check timezone_utc_$THEME     # 14:00, 14:00 and 12:00 in UTC
 key home
 app settings
-tap 150 66                  # Time zone popup
-tap 120 131                 # Los Angeles
+tap 60 209                  # Time Zone
+wait 50
+type angel
+wait 50
+tap 60 57                   # Los Angeles
+wait 50
 check timezone_settings_$THEME
 key app1
 check timezone_la_$THEME

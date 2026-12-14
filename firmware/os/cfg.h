@@ -16,7 +16,7 @@
 
 #define CFG_KEY_MAX  24 /* including the NUL */
 #define CFG_STR_MAX  40
-#define CFG_MAX_KEYS 64
+#define CFG_MAX_KEYS 80
 
 /* Loads the file (a missing or corrupt file leaves the defaults). */
 void cfg_load(void);
@@ -34,6 +34,9 @@ const char *cfg_get_str(const char *key, const char *def);
 bool cfg_set_int(const char *key, int32_t v);
 bool cfg_set_bool(const char *key, bool v);
 bool cfg_set_str(const char *key, const char *v);
+
+/* Forgets every setting whose key starts with `prefix`, so it reads as its default again. */
+void cfg_forget(const char *prefix);
 
 /* Backups (os/backup.c): the settings whose key `keep` likes, written as the file is, and put
  * back from such text (others stay as they are; cfg_save() afterwards). */

@@ -178,9 +178,7 @@ static void draw_cake(int x, int y, ui_color_t c)
 
 static void short_time(int min, char *out, int cap)
 {
-    int h = (min / 60) % 24, m = min % 60;
-    int h12 = h % 12 == 0 ? 12 : h % 12;
-    snprintf(out, (size_t)cap, "%d:%02d", h12, m);
+    dt_format_time_tight((min / 60) % 24, min % 60, out, cap);
 }
 
 static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
@@ -300,7 +298,7 @@ static void week_draw(ui_widget_t *w)
     static const char *const letters = "SMTWTFS";
     int y, m, d;
     dt_civil_from_days(s_day, &y, &m, &d);
-    int cur = dt_weekday(y, m, d);
+    int cur = dt_week_col(dt_weekday(y, m, d));
     int32_t t = today();
     for (int i = 0; i < 7; i++) {
         ui_rect_t c = ui_rect(r.x + WK_ARROW + i * WK_CELL, r.y, WK_CELL, r.h);
@@ -308,7 +306,7 @@ static void week_draw(ui_widget_t *w)
         if (sel) {
             ui_fb_fill_rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, ui_role(UI_ROLE_SELECT_BG));
         }
-        char s[2] = {letters[i], 0};
+        char s[2] = {letters[dt_col_wday(i)], 0};
         ui_draw_text_centered(&ui_font_bold, c, s,
                               ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
         if (s_day - cur + i == t) {
@@ -327,7 +325,7 @@ static bool week_handle(ui_widget_t *w, const evt_t *e)
     int x = e->pen.x - w->r.x;
     int y, m, d;
     dt_civil_from_days(s_day, &y, &m, &d);
-    int cur = dt_weekday(y, m, d);
+    int cur = dt_week_col(dt_weekday(y, m, d));
     if (x < WK_ARROW) {
         show_day(s_day - 7);
     } else if (x >= WK_ARROW + 7 * WK_CELL) {
@@ -352,7 +350,10 @@ static void show_day(int32_t day)
     s_form = &s_day_form;
     int y, m, d;
     dt_civil_from_days(day, &y, &m, &d);
-    snprintf(s_day_title, sizeof(s_day_title), "%s %d, %02d", dt_month_short[m - 1], d, y % 100);
+    char md[16];
+    dt_format_month_day(m, d, md, sizeof(md));
+    snprintf(s_day_title, sizeof(s_day_title), dt_order() == DT_MDY ? "%s, %02d" : "%s %02d", md,
+             y % 100);
     build_rows();
     s_table.rows = (int16_t)s_nrows;
     s_table.sel = -1;
@@ -398,7 +399,8 @@ static ui_form_t s_month_form = {
 
 static int32_t month_cell_day(int i)
 {
-    return dt_days_from_civil(s_month_y, s_month_m, 1) - dt_weekday(s_month_y, s_month_m, 1) + i;
+    return dt_days_from_civil(s_month_y, s_month_m, 1) -
+           dt_week_col(dt_weekday(s_month_y, s_month_m, 1)) + i;
 }
 
 static void month_draw_grid(ui_widget_t *w)
@@ -407,7 +409,7 @@ static void month_draw_grid(ui_widget_t *w)
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     static const char *const head = "SMTWTFS";
     for (int c = 0; c < 7; c++) {
-        char s[2] = {head[c], 0};
+        char s[2] = {head[dt_col_wday(c)], 0};
         ui_draw_text_centered(&ui_font_bold, ui_rect(M_X + c * M_CW, M_Y, M_CW, M_HEAD), s, ink);
     }
     int gy = M_Y + M_HEAD;

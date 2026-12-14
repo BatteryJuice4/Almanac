@@ -10,9 +10,10 @@ app fruit
 wait 50
 check language_fruit_en_$THEME
 app settings
+key down
 wait 50
 check language_settings_$THEME
-tap 188 230                     # Language...
+tap 60 65                       # Language
 wait 50
 check language_screen_$THEME
 tap 208 54                      # Add...

@@ -204,6 +204,9 @@ int hal_fs_remove(const char *path); /* files and empty directories */
  * like a GPX track's closing tags. Not crash-safe: a cut may leave either length. */
 int hal_fs_truncate(const char *path, uint32_t size);
 int hal_fs_rename(const char *from, const char *to);
+/* A volume's size and free space in KB ("/sd"). 0 or an error. The first call after a card
+ * goes in may have to count, which takes a second or two on a big one. */
+int hal_fs_space(const char *volume, uint32_t *total_kb, uint32_t *free_kb);
 int hal_fs_mkdir(const char *path); /* HAL_FS_EEXIST if it is already there */
 int hal_fs_stat(const char *path, hal_fs_entry_t *out);
 

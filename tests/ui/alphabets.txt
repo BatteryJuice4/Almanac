@@ -13,9 +13,7 @@ check alphabets_memo_$THEME
 key app2                        # Address: Brown, Αλεξίου, Ωραίος, Ёлкин... (Greek, then Cyrillic)
 wait 50
 check alphabets_address_$THEME
-app settings
-wait 50
-tap 188 230                     # Language...
+app language
 wait 50
 tap 208 54                      # Add...
 wait 50

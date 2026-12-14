@@ -1,5 +1,5 @@
 # themes: both
-# Sounds (os/sounds.c, pda.h revision 38): Settings ▸ Options ▸ Sounds; a message and an alarm
+# Sounds (os/sounds.c, pda.h revision 38): Settings ▸ Sounds; a message and an alarm
 # heard, felt, both or neither; the first tap silences an alarm; ticks; quiet hours, when
 # only alarms sound; a card app's pda.sound and pda.beep; a device without the motor, and one
 # with neither.
@@ -9,10 +9,7 @@ usb connect
 usb eject
 wait 100
 app settings
-key menu
-check sounds_menu_$THEME
-key menu
-app sounds
+tap 60 155                      # Sounds
 wait 50
 check sounds_page_$THEME        # both at first, no ticks, no quiet hours
 sound was none

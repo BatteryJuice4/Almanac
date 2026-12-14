@@ -241,6 +241,12 @@ static const char *try_files(const char *dir, const char *a, const char *b)
     if (!listed(dir, strrchr(b, '/') + 1, 4000)) {
         return "listing a folder";
     }
+    uint32_t total = 0, left = 0;
+    char vol[8];
+    snprintf(vol, sizeof(vol), "%.*s", (int)(strchr(dir + 1, '/') - dir), dir);
+    if (hal_fs_space(vol, &total, &left) < 0 || total == 0 || left > total) {
+        return "the free space";
+    }
     if (hal_fs_remove(b) < 0 || hal_fs_remove(dir) < 0 || hal_fs_stat(dir, &e) != HAL_FS_ENOENT) {
         return "removing";
     }

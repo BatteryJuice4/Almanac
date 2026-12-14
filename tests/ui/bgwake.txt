@@ -12,8 +12,10 @@ wait 50
 tap 128 220                     # US NWS
 wait 300
 app settings
-key menu
-tap 30 58                       # Options > App Settings...
+key down
+key down                        # the end of the list
+wait 50
+tap 60 191                      # App Settings
 wait 50
 tap 60 46                       # Weather
 wait 50
@@ -34,8 +36,10 @@ wait 100
 power state on
 check bgwake_woke_$THEME        # Memo Pad, the bell
 app settings
-key menu
-tap 30 58
+key down
+key down                        # the end of the list
+wait 50
+tap 60 191                      # App Settings
 wait 50
 tap 60 46
 wait 50

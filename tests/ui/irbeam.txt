@@ -56,8 +56,7 @@ irda power on
 
 # A beam over Bluetooth is being offered: Sam's infrared beam is told "busy", and nothing
 # is stuck once the open one is answered.
-app settings
-tap 122 132                 # Bluetooth...
+app bluetooth
 tap 99 28                   # On
 wait 50
 tap 26 224                  # Done

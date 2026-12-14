@@ -134,3 +134,31 @@ int powerlog_read(powerlog_rec_t *out, int max)
     hal_fs_close(fd);
     return n;
 }
+
+int powerlog_hours_left(const powerlog_rec_t *r, int n, int percent)
+{
+    bool on_power = false;
+    const powerlog_rec_t *last = NULL; /* the reading before, on battery since */
+    int64_t secs = 0;
+    int used = 0;
+    for (int i = 0; i < n; i++) {
+        if (r[i].kind == PWRLOG_PLUG || r[i].kind == PWRLOG_START) {
+            on_power = r[i].kind == PWRLOG_PLUG; /* a battery swap starts afresh too */
+            last = NULL;
+        } else if (r[i].kind == PWRLOG_UNPLUG) {
+            on_power = false;
+        }
+        if (on_power || r[i].percent < 0) {
+            continue;
+        }
+        if (last && r[i].time > last->time && r[i].percent <= last->percent + 2) {
+            secs += r[i].time - last->time;
+            used += last->percent - r[i].percent;
+        }
+        last = &r[i];
+    }
+    if (percent < 0 || secs < 12 * 3600 || used < 3) {
+        return -1;
+    }
+    return (int)(secs * percent / used / 3600);
+}

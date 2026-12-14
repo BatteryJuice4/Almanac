@@ -72,6 +72,35 @@ int main(void)
     CHECK_EQ(alarm_next(), day + 50);
     CHECK_EQ(alarm_get(ALARM_CLOCK), -1);
 
+    /* Styles (Settings > Date and Time): the clock, the date's order, the week's first day. */
+    char f[32];
+    dt_format_time(0, 5, f, sizeof(f));
+    CHECK(!strcmp(f, "12:05 am"));
+    dt_set_style(true, DT_DMY, 1);
+    dt_format_time(0, 5, f, sizeof(f));
+    CHECK(!strcmp(f, "00:05"));
+    dt_format_date_short(2026, 3, 9, f, sizeof(f));
+    CHECK(!strcmp(f, "9/3/26"));
+    dt_format_month_day(3, 9, f, sizeof(f));
+    CHECK(!strcmp(f, "9 Mar"));
+    CHECK_EQ(dt_week_col(0), 6); /* Sunday is the last column */
+    CHECK_EQ(dt_week_col(1), 0);
+    for (int i = 0; i < 7; i++) {
+        CHECK_EQ(dt_week_col(dt_col_wday(i)), i);
+    }
+    dt_set_style(true, DT_ISO, 6);
+    dt_format_date_short(2026, 3, 9, f, sizeof(f));
+    CHECK(!strcmp(f, "2026-03-09"));
+    CHECK_EQ(dt_col_wday(0), 6);
+    dt_set_style(true, DT_DOTS, 0);
+    dt_format_date_short(2026, 3, 9, f, sizeof(f));
+    CHECK(!strcmp(f, "9.3.26"));
+    dt_set_style(false, 99, 99); /* a damaged setting: as it came */
+    CHECK_EQ(dt_order(), DT_MDY);
+    CHECK_EQ(dt_week_start(), 0);
+    dt_format_date_short(2026, 3, 9, f, sizeof(f));
+    CHECK(!strcmp(f, "3/9/26"));
+
     /* Record change times (os/recid.h): both forms, UTC only, real dates only. */
     char rt[32];
     CHECK(recid_format_basic(1795534200, rt, sizeof(rt)) && !strcmp(rt, "20261124T153000Z"));

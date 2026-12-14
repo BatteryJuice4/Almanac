@@ -78,10 +78,39 @@ static void test_trim(void)
     CHECK_EQ((int)st.size, POWERLOG_MAX * 8);
 }
 
+static powerlog_rec_t rec(int hour, int kind, int percent)
+{
+    powerlog_rec_t r = {0};
+    r.time = 1796742000 + hour * 3600;
+    r.kind = (uint8_t)kind;
+    r.percent = (int8_t)percent;
+    return r;
+}
+
+static void test_left(void)
+{
+    /* 10 % in 20 hours: 50 % lasts 100 */
+    powerlog_rec_t a[] = {rec(0, PWRLOG_START, 90), rec(10, PWRLOG_SAMPLE, 85),
+                          rec(20, PWRLOG_SAMPLE, 80)};
+    CHECK_EQ(powerlog_hours_left(a, 3, 50), 100);
+    CHECK_EQ(powerlog_hours_left(a, 2, 50), -1); /* under 12 hours */
+    CHECK_EQ(powerlog_hours_left(a, 3, -1), -1);
+    CHECK_EQ(powerlog_hours_left(a, 0, 50), -1);
+    /* charging is left out */
+    powerlog_rec_t b[] = {rec(0, PWRLOG_SAMPLE, 90), rec(20, PWRLOG_SAMPLE, 80),
+                          rec(21, PWRLOG_PLUG, 80), rec(22, PWRLOG_SAMPLE, 99),
+                          rec(23, PWRLOG_UNPLUG, 100), rec(43, PWRLOG_SAMPLE, 90)};
+    CHECK_EQ(powerlog_hours_left(b, 6, 50), 100);
+    /* hardly used: nothing to say yet */
+    powerlog_rec_t c[] = {rec(0, PWRLOG_SAMPLE, 90), rec(40, PWRLOG_SAMPLE, 89)};
+    CHECK_EQ(powerlog_hours_left(c, 2, 89), -1);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_basic();
     test_trim();
+    test_left();
     TEST_MAIN_END();
 }

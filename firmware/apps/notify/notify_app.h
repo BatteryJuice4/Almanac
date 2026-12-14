@@ -7,6 +7,6 @@
 
 extern const os_app_t notify_app;
 void notify_app_setup(void);         /* the silkscreen's mark opens it */
-void notify_app_open_settings(void); /* its settings page (Settings > Options) */
+void notify_app_open_settings(void); /* its settings page (Settings > Notifications) */
 
 #endif

@@ -523,6 +523,27 @@ int hal_fs_truncate(const char *path, uint32_t size)
     return rc;
 }
 
+int hal_fs_space(const char *volume, uint32_t *total_kb, uint32_t *free_kb)
+{
+    lock();
+    int rc;
+    if (strcmp(volume, "/sd") == 0) {
+        ON_SD(rc, fat_vol_space(FAT_VOL_SD, total_kb, free_kb));
+    } else if (!hal_fs_mounted("/flash")) {
+        rc = HAL_FS_ENOVOL;
+    } else {
+        lfs_ssize_t used = lfs_fs_size(&s_lfs);
+        rc = used < 0 ? map_err((int)used) : 0;
+        if (rc == 0) {
+            uint32_t total = s_cfg.block_count, u = (uint32_t)used > total ? total : (uint32_t)used;
+            *total_kb = (uint32_t)((uint64_t)total * s_cfg.block_size / 1024);
+            *free_kb = (uint32_t)((uint64_t)(total - u) * s_cfg.block_size / 1024);
+        }
+    }
+    unlock();
+    return rc;
+}
+
 int hal_fs_rename(const char *from, const char *to)
 {
     lock();

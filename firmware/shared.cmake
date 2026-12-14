@@ -169,6 +169,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/address/bday.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_pick.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
+    ${PDA_FIRMWARE_DIR}/apps/settings/set_pages.c
+    ${PDA_FIRMWARE_DIR}/apps/settings/set_power.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_code.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_db.c

@@ -1,5 +1,5 @@
 /*
- * backup_app.c — Settings > Options > Backup...: the nightly copies on the card
+ * backup_app.c — Settings > Backup: the nightly copies on the card
  * (os/backup.h). Back Up Now makes one; tapping one shows what is in it, and the parts
  * checked there are put back.
  */
@@ -147,7 +147,7 @@ static void open_row(int row)
     int rc = backup_restore(s_it[row].name, got);
     ui_progress_close();
     if (got & BACKUP_SETTINGS) { /* those that are read only once */
-        ui_theme_set_color(cfg_get_bool("display.color", false));
+        os_apply_style();
         tz_init();
         alarm_rearm_all();
     }

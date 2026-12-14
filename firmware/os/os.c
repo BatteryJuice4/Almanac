@@ -21,6 +21,7 @@
 #include "os/sounds.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
+#include "os/dt.h"
 #include "os/light.h"
 #include "os/beam.h"
 #include "os/irbeam.h"
@@ -53,6 +54,7 @@ static const os_app_t *s_next;
 static const os_app_t *s_home;
 static const os_app_t *s_sync; /* USB sync screen */
 static const os_app_t *s_key_app[KEY_COUNT];
+static const os_app_t *(*s_key_choice)(evt_key_t key); /* the user's choice, or NULL */
 static bool s_silk_pen; /* the pen went down on the silkscreen */
 /* The current app wants raw pen readings (os_touch_raw). */
 static bool s_touch_raw;
@@ -155,8 +157,7 @@ void os_init(void)
     s_wake_noted = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
     ui_silk_set_dnd(snd_dnd() && snd_have());
-    ui_theme_set_color(cfg_get_bool("display.color", false));
-    ui_text_set_large(cfg_get_bool("display.large_text", false));
+    os_apply_style();
     net_init(); /* the radio back on if the user left Wi-Fi on */
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
@@ -595,6 +596,33 @@ void os_set_find(void (*fn)(void))
     s_find = fn;
 }
 
+void os_apply_style(void)
+{
+    ui_theme_set_color(cfg_get_bool("display.color", false));
+    ui_text_set_large(cfg_get_bool("display.large_text", false));
+    dt_set_style(cfg_get_bool("clock.h24", false), (int)cfg_get_int("clock.date", DT_MDY),
+                 (int)cfg_get_int("clock.week", 0));
+}
+
+void os_set_key_choice(const os_app_t *(*fn)(evt_key_t key))
+{
+    s_key_choice = fn;
+}
+
+const os_app_t *os_key_app_default(evt_key_t key)
+{
+    return key < KEY_COUNT ? s_key_app[key] : NULL;
+}
+
+static const os_app_t *key_app(evt_key_t key)
+{
+    if (key >= KEY_COUNT || !s_key_app[key]) {
+        return NULL;
+    }
+    const os_app_t *a = s_key_choice ? s_key_choice(key) : NULL;
+    return a ? a : s_key_app[key];
+}
+
 void os_bind_key(evt_key_t key, const os_app_t *app)
 {
     if ((unsigned)key < KEY_COUNT) {
@@ -731,9 +759,9 @@ bool os_sys_handle(const evt_t *e)
             }
             return true;
         }
-        if (e->key.code < KEY_COUNT && s_key_app[e->key.code] && owns_silkscreen()) {
-            if (s_current != s_key_app[e->key.code]) {
-                os_switch_app(s_key_app[e->key.code]);
+        if (key_app(e->key.code) && owns_silkscreen()) {
+            if (s_current != key_app(e->key.code)) {
+                os_switch_app(key_app(e->key.code));
             }
             return true;
         }

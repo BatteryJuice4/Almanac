@@ -241,7 +241,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     case COL_DATE: {
         int y, m, d;
         dt_civil_from_days(exp_db_date(i), &y, &m, &d);
-        snprintf(s, sizeof(s), "%s %d", dt_month_short[m - 1], d);
+        dt_format_month_day(m, d, s, sizeof(s));
         ui_text_draw(f, r.x + 2, ty, s, fg);
         break;
     }

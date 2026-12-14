@@ -47,5 +47,8 @@ void powerlog_power_changed(void);
 void powerlog_tick(void);
 /* The newest records, at most max, oldest first. Returns how many, or HAL_FS_E*. */
 int powerlog_read(powerlog_rec_t *out, int max);
+/* About how many hours `percent` lasts at the rate these records show while on battery
+ * (charging left out); -1 while they say too little (under 12 hours or 3 %). */
+int powerlog_hours_left(const powerlog_rec_t *r, int n, int percent);
 
 #endif

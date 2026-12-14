@@ -491,6 +491,23 @@ int fat_vol_truncate(int vol, const char *path, uint32_t size)
     return map_err(r != FR_OK ? r : rc);
 }
 
+int fat_vol_space(int vol, uint32_t *total_kb, uint32_t *free_kb)
+{
+    if (!fat_vol_mounted(vol)) {
+        return vol_ok(vol) ? HAL_FS_ENOVOL : HAL_FS_EINVAL;
+    }
+    const char *p = fpath(vol, "/", 0);
+    FATFS *fs;
+    DWORD clusters;
+    FRESULT r = p ? f_getfree(p, &clusters, &fs) : FR_INVALID_NAME;
+    if (r != FR_OK) {
+        return map_err(r);
+    }
+    *total_kb = (uint32_t)((uint64_t)(fs->n_fatent - 2) * fs->csize / 2); /* 512-byte sectors */
+    *free_kb = (uint32_t)((uint64_t)clusters * fs->csize / 2);
+    return 0;
+}
+
 int fat_vol_remove(int vol, const char *path)
 {
     if (!fat_vol_mounted(vol)) {

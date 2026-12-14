@@ -216,6 +216,7 @@ build with another, so nothing changes silently.
 |---|---|---|
 | 1 | 2026-12-12 | the first |
 | 2 | 2026-12-12 | `port_spi_open` and `_close`: `miso` may be `PORT_NO_PIN` (a display that is only written to); leave that pin alone |
+| 3 | 2026-12-13 | a port: nothing, only the number. A storage part of your own: `hal_fs_space` (a disk's size and what is free) |
 
 ### What checks it
 
@@ -258,7 +259,7 @@ function feature(name, where) ... end     -- a module came or went
 The user's answers (2026-12-12):
 
 - Both there: the **module** is used, unless the user chose the built-in one in Settings ▸
-  Options ▸ Parts (kept as the setting `part.<feature>`).
+  Parts (kept as the setting `part.<feature>`).
 - A needed one missing: the app opens all the same, and the OS says what to plug in (or that
   this device has none). The Store will show it before installing.
 - **As few requirements as possible.** Later devices may have a much bigger screen, fewer

@@ -72,7 +72,7 @@ never on the drive a PC sees (like the Wi-Fi password). Up to **4 accounts**:
   (2026-12-05) with `check_min` 0 loads as `auto_sync` off.
 - `notify`: an alert for new mail while another app is open (default off).
 - `alert`: whether that alert is heard or felt: 0 no, anything else yes (1-3: from when sound
-  and vibration were to be chosen here; Settings ▸ Options ▸ Sounds has that choice now).
+  and vibration were to be chosen here; Settings ▸ Sounds has that choice now).
 - `keep_days` (7, 30, 90) and `max_kb`: for all accounts.
 - `max_kb`: messages larger than this are downloaded only in part (below).
 
@@ -174,7 +174,7 @@ background check costs Wi-Fi time, so 30 minutes is the default and Off is offer
 Checks never run while USB sync is on.
 
 **New mail:** the alert ("2 new messages from Ann, Bob") is heard or felt unless turned off here
-(how: Settings ▸ Options ▸ Sounds) and opens Mail when tapped; the launcher's Mail icon has
+(how: Settings ▸ Sounds) and opens Mail when tapped; the launcher's Mail icon has
 an unread mark.
 
 ## Connections: `hal_net_*`

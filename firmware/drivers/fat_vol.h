@@ -67,6 +67,7 @@ int fat_vol_close(int fd);
 int32_t fat_vol_seek(int fd, uint32_t offset); /* clamped to the file's end */
 int fat_vol_truncate(int vol, const char *path, uint32_t size); /* never grows it */
 int fat_vol_remove(int vol, const char *path);
+int fat_vol_space(int vol, uint32_t *total_kb, uint32_t *free_kb);
 int fat_vol_rename(int vol, const char *from, const char *to);
 int fat_vol_mkdir(int vol, const char *path);
 int fat_vol_stat(int vol, const char *path, hal_fs_entry_t *out);

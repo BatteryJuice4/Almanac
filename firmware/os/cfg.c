@@ -33,6 +33,22 @@ bool cfg_dirty(void)
     return s_dirty;
 }
 
+void cfg_forget(const char *prefix)
+{
+    int n = 0;
+    for (int i = 0; i < s_count; i++) {
+        if (strncmp(s_e[i].key, prefix, strlen(prefix)) == 0) {
+            s_dirty = true;
+        } else {
+            if (n != i) {
+                s_e[n] = s_e[i];
+            }
+            n++;
+        }
+    }
+    s_count = n;
+}
+
 static cfg_entry_t *find(const char *key)
 {
     for (int i = 0; i < s_count; i++) {

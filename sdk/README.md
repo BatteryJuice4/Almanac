@@ -55,7 +55,7 @@ hello.pda/
   offers "Open in <your app>?" for an `ALMANAC:` code with `OPEN=<your id>` and one of
   these `KIND`s (up to 4, each up to 31 characters; `"*"` takes any kind). The format is
   in `docs/qr.md`; read the code with `pda.qr_body()` / `pda.qr_field()` below.
-  Add `"settings": [...]` (revision 19) for a page in Settings ▸ Apps, drawn by the
+  Add `"settings": [...]` (revision 19) for a page in Settings ▸ App Settings, drawn by the
   system without starting the app (example `examples/greeter.pda`). Up to 10 items,
   each an object with `"type"`:
   `"heading"` (`label`), `"switch"` (`key`, `label`, `default` true/false), `"choice"`
@@ -160,7 +160,7 @@ white in mono mode.
 | `pda.text_width(s, [font])`, `pda.font_height([font])` | |
 | `pda.setting(key)` | Revision 19: a value from your settings page (the manifest's `"settings"`): a boolean for a switch, a number, a string for text, and for a choice its number from 1 **and** its name (two results). `nil` for a key the page doesn't have. Values never set read as the defaults. |
 | `pda.set_setting(key, value)` → ok | Revision 19: sets and saves one; a choice takes its number from 1 or its name. `false` if the page doesn't allow the value. |
-| `pda.settings_page()` → changed | Revision 19: opens your settings page from inside the app (the same page as Settings ▸ Apps), so you can keep a copy in a menu. `true` if the user changed something: show the new values. |
+| `pda.settings_page()` → changed | Revision 19: opens your settings page from inside the app (the same page as Settings ▸ App Settings), so you can keep a copy in a menu. `true` if the user changed something: show the new values. |
 | `pda.agenda([days], [from])` | Revision 20: Date Book's events on `days` days (1 to 31, default 1) from the day of `from` (default `pda.now()`), each `{start = t, minutes = n, all_day = b, alarm = b, title = s}` (`minutes` is nil for an all-day event); untimed first each day, then by time. A repeating event comes once a day it happens. Read-only, private events left out unless Security shows them; empty without a card. |
 | `pda.todos([by], [undated])` | Revision 20: unfinished to-dos due by the day of `by` (default `pda.now()`; late ones too) and, unless `undated` is false, those with no date: `{text = s, priority = n, due = t}` (`due` nil for none), by due date then priority. The text is the first line. |
 | `pda.unread()` | Revision 20: `{mail = n, texts = n, mesh = n, notifications = n}`: unread mail in the inboxes, unread texts, mesh messages since Mesh was opened, entries in the notification list. |

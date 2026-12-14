@@ -17,6 +17,7 @@
 #include "apps/clock/clock_timer.h"
 #include "apps/clock/clock_views.h"
 #include "apps/icons.h"
+#include "apps/settings/set_pages.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cfg.h"
@@ -139,8 +140,9 @@ static void draw_time_date(ui_rect_t r, const dt_t *t)
 {
     char tm[16], date[40];
     dt_format_time(t->hour, t->min, tm, sizeof(tm));
-    snprintf(date, sizeof(date), "%s, %s %d, %d", dt_wday_short[t->wday],
-             dt_month_short[t->month - 1], t->day, t->year);
+    char day[24];
+    dt_format_date_long(t->year, t->month, t->day, day, sizeof(day));
+    snprintf(date, sizeof(date), "%s, %s", dt_wday_short[t->wday], day);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     ui_draw_text_centered(&ui_font_large, ui_rect(r.x, r.y + 6, r.w, 26), tm,
                           ui_role(UI_ROLE_TEXT));
@@ -260,8 +262,31 @@ void clock_show_view(int v)
     }
 }
 
+static bool s_open_set, s_set_back; /* from Settings: Set Clock, then back there */
+
+void clock_open_set(void)
+{
+    s_open_set = true;
+    os_switch_app(&clock_app);
+}
+
+static void set_done(void)
+{
+    if (s_set_back) {
+        os_switch_app(&datetime_app);
+    } else {
+        show_main();
+    }
+}
+
 static void clock_start(void)
 {
+    s_set_back = s_open_set;
+    s_open_set = false;
+    if (s_set_back) {
+        show_set();
+        return;
+    }
     clock_show_view(s_view);
 }
 
@@ -322,9 +347,9 @@ static void clock_handle(const evt_t *e)
         if (e->ctl.id == ID_S_OK) {
             hal_rtc_set(tz_utc(dt_to_secs(&s_edit)));
             alarm_rearm_all(); /* every next occurrence depends on the new time */
-            show_main();
+            set_done();
         } else if (e->ctl.id == ID_S_CANCEL) {
-            show_main();
+            set_done();
         } else {
             adjust_edit(e->ctl.id);
         }

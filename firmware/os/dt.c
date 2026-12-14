@@ -85,26 +85,107 @@ int64_t dt_to_secs(const dt_t *t)
            t->min * 60 + t->sec;
 }
 
+static bool s_h24;
+static uint8_t s_order, s_week;
+
+void dt_set_style(bool h24, int order, int week_start)
+{
+    s_h24 = h24;
+    s_order = (uint8_t)(order >= 0 && order < DT_ORDERS ? order : DT_MDY);
+    s_week = (uint8_t)(week_start >= 0 && week_start < 7 ? week_start : 0);
+}
+
+bool dt_h24(void)
+{
+    return s_h24;
+}
+
+int dt_order(void)
+{
+    return s_order;
+}
+
+int dt_week_start(void)
+{
+    return s_week;
+}
+
+int dt_week_col(int wday)
+{
+    return (wday - s_week + 7) % 7;
+}
+
+int dt_col_wday(int col)
+{
+    return (col + s_week) % 7;
+}
+
+void dt_format_time_tight(int hour, int min, char *out, int cap)
+{
+    if (s_h24) {
+        snprintf(out, (size_t)cap, "%02d:%02d", hour, min);
+    } else {
+        snprintf(out, (size_t)cap, "%d:%02d", hour % 12 == 0 ? 12 : hour % 12, min);
+    }
+}
+
 void dt_format_time(int hour, int min, char *out, int cap)
 {
-    int h12 = hour % 12 == 0 ? 12 : hour % 12;
-    snprintf(out, (size_t)cap, "%d:%02d %s", h12, min, hour < 12 ? "am" : "pm");
+    char t[16];
+    dt_format_time_tight(hour, min, t, sizeof(t));
+    snprintf(out, (size_t)cap, "%s%s", t, s_h24 ? "" : hour < 12 ? " am" : " pm");
+}
+
+void dt_format_hour(int hour, char *out, int cap)
+{
+    if (s_h24) {
+        snprintf(out, (size_t)cap, "%02d:00", hour);
+    } else {
+        snprintf(out, (size_t)cap, "%d %s", hour % 12 == 0 ? 12 : hour % 12,
+                 hour < 12 ? "am" : "pm");
+    }
+}
+
+void dt_format_month_day(int m, int d, char *out, int cap)
+{
+    const char *mon = dt_month_short[(m + 11) % 12];
+    if (s_order == DT_MDY) {
+        snprintf(out, (size_t)cap, "%s %d", mon, d);
+    } else {
+        snprintf(out, (size_t)cap, "%d %s", d, mon);
+    }
 }
 
 void dt_format_date_short(int y, int m, int d, char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%d/%d/%02d", m, d, y % 100);
+    switch (s_order) {
+    case DT_DMY:
+        snprintf(out, (size_t)cap, "%d/%d/%02d", d, m, y % 100);
+        break;
+    case DT_DOTS:
+        snprintf(out, (size_t)cap, "%d.%d.%02d", d, m, y % 100);
+        break;
+    case DT_ISO:
+        dt_format_iso_date(y, m, d, out, cap);
+        break;
+    default:
+        snprintf(out, (size_t)cap, "%d/%d/%02d", m, d, y % 100);
+        break;
+    }
 }
 
 void dt_format_date_wday(int y, int m, int d, char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s %d/%d/%02d", dt_wday_short[dt_weekday(y, m, d)], m, d,
-             y % 100);
+    char date[32];
+    dt_format_date_short(y, m, d, date, sizeof(date));
+    snprintf(out, (size_t)cap, "%s %s", dt_wday_short[dt_weekday(y, m, d)], date);
 }
 
 void dt_format_date_long(int y, int m, int d, char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s %d, %d", dt_month_short[(m - 1) % 12], d, y);
+    char md[24];
+    dt_format_month_day(m, d, md, sizeof(md));
+    snprintf(out, (size_t)cap, s_order == DT_MDY ? "%s, %d" : "%s %d", md, y);
 }
 
 bool dt_parse_iso_date(const char *s, int *y, int *m, int *d)

@@ -229,7 +229,7 @@ static void format_when(int64_t utc, char *out, int cap)
     if (t.year == now.year && t.month == now.month && t.day == now.day) {
         dt_format_time(t.hour, t.min, out, cap);
     } else if (t.year == now.year) {
-        snprintf(out, (size_t)cap, "%s %d", dt_month_short[(t.month - 1) % 12], t.day);
+        dt_format_month_day(t.month, t.day, out, cap);
     } else {
         dt_format_date_short(t.year, t.month, t.day, out, cap);
     }

@@ -19,8 +19,10 @@ wait 1900000                    # off by default: nothing asked in the backgroun
 weather requests api.weather.gov 4
 usb unplug
 app settings
-key menu
-tap 30 58                       # Options > App Settings...
+key down
+key down                        # the end of the list
+wait 50
+tap 60 191                      # App Settings
 wait 50
 tap 60 46                       # Weather
 wait 50
@@ -42,8 +44,10 @@ weather requests api.weather.gov 6
 usb unplug
 check wxwatch_once_$THEME
 app settings
-key menu
-tap 30 58
+key down
+key down                        # the end of the list
+wait 50
+tap 60 191                      # App Settings
 wait 50
 tap 60 46
 wait 50

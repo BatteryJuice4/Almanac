@@ -153,8 +153,8 @@ levels (`--scowl DIR`, below). Lists for other languages are copied to the card'
 
 ## Settings ▸ Words
 
-A page (`apps/words`), opened from Settings ▸ Options ▸ Words... and from Settings ▸
-Language's Words... button (Settings has no room for another row): **Suggest words**,
+A page (`apps/words`), opened from Settings ▸ Words and from Settings ▸
+Language's Words... button: **Suggest words**,
 **Correct spelling**, **Learn new words**; the lists in use ("English (built in)",
 "Deutsch (de.words)", or "Русский: no list"); **My Words...** (choose one to forget it).
 One settings key, `words`, with bits 1 suggest, 2 correct, 4 learn (default 5): the

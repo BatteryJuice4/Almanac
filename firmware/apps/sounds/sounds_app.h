@@ -1,4 +1,4 @@
-/* sounds_app.h — Settings > Options > Sounds. */
+/* sounds_app.h — Settings > Sounds. */
 #ifndef PDA_APP_SOUNDS_H
 #define PDA_APP_SOUNDS_H
 

@@ -1,11 +1,12 @@
 /*
- * settings — system preferences: the display theme (mono or color), which switches live
- * and is saved as "display.color", the time zone ("clock.tz", see os/tz.h), and the way
- * to the Wi-Fi and Bluetooth screens, Wake on NFC tap ("nfc.wake", off by default; the OS
- * arms it when turning off), auto-off ("power.auto_off", seconds; os.h) and where power
- * comes from (battery, USB, a wireless pad). Apps... lists the apps with a settings page
- * (built-in apps' os_app_t.settings, card apps' manifest "settings": os/appset.h);
- * Language... opens the user's languages (apps/language, docs/unicode.md).
+ * settings — one list of everything that can be set, in groups, each row with what it is set
+ * to now. A tap opens its page (apps of their own, hidden from the launcher: Wi-Fi, Sounds,
+ * ... and set_pages.c's) or, for a single choice, asks at once. The line at the top finds a
+ * setting by name, also in the settings pages of apps (os_app_t.settings, a card app's
+ * manifest "settings": os/appset.h); the Find button finds them too (settings_find_setup).
+ *
+ * A new setting: give its page a row in k_rows[], and a line in k_subs[] with the words people
+ * would look for. docs/decisions.md 2026-12-13.
  */
 #include "apps/settings/settings.h"
 
@@ -13,205 +14,521 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "apps/icons.h"
+#include "../assets/gen/seticons.h"
+#include "apps/apps.h"
+#include "apps/backup/backup_app.h"
 #include "apps/bluetooth/bluetooth.h"
 #include "apps/digitizer/digitizer.h"
-#include "apps/apps.h"
+#include "apps/icons.h"
 #include "apps/language/language.h"
-#include "apps/words/words.h"
-#include "apps/parts/parts.h"
-#include "apps/backup/backup_app.h"
-#include "apps/sounds/sounds_app.h"
-#include "apps/wifi/wifi.h"
+#include "apps/mail/mailapp.h"
 #include "apps/notify/notify_app.h"
+#include "apps/parts/parts.h"
+#include "apps/security/security.h"
+#include "apps/settings/set_pages.h"
+#include "apps/sounds/sounds_app.h"
+#include "apps/weather/weather_app.h"
+#include "apps/wifi/wifi.h"
+#include "apps/words/words.h"
 #include "hal.h"
 #include "os/alarm.h"
-#include "os/battery.h"
-#include "os/cfg.h"
 #include "os/appset.h"
+#include "os/backup.h"
+#include "os/battery.h"
 #include "os/bt.h"
+#include "os/cfg.h"
+#include "os/dt.h"
+#include "os/find.h"
+#include "os/lang.h"
+#include "os/lock.h"
+#include "os/notify.h"
 #include "os/pkg.h"
+#include "os/priv.h"
+#include "os/sounds.h"
 #include "os/tz.h"
-#include "ui/form.h"
+#include "os/words.h"
 #include "pda.h"
+#include "ui/fb.h"
+#include "ui/form.h"
+#include "ui/form_more.h"
+#include "ui/theme.h"
+#include "ui/utf8.h"
 
-enum {
-    ID_DISPLAY = 1,
-    ID_MONO,
-    ID_COLOR,
-    ID_LARGE,
-    ID_TZ_L,
-    ID_TZ,
-    ID_TZ_HINT,
-    ID_WIFI_L,
-    ID_WIFI,
-    ID_WIFI_HINT,
-    ID_BT_L,
-    ID_BT,
-    ID_BT_HINT,
-    ID_NFC_L,
-    ID_NFC,
-    ID_NFC_HINT,
-    ID_OFF_L,
-    ID_OFF,
-    ID_POWER_HINT,
-    ID_APPS_L,
-    ID_APPS,
-    ID_LANG
-};
+/* ---- What each row says --------------------------------------------------------------- */
 
-static const char *s_tz_items[80];
-static ui_list_t s_tz_list = {s_tz_items, 0, 0, 0, NULL};
-static char s_tz_hint[48];
-static char s_wifi_hint[48];
-static char s_bt_hint[48];
-static char s_nfc_hint[48];
-static char s_power_hint[48];
-static const int s_off_secs[] = {60, 120, 180};
-static const char *s_off_items[] = {"1 minute", "2 minutes", "3 minutes"};
-static ui_list_t s_off_list = {s_off_items, 3, 1, 0, NULL};
+#define VALUE_MAX 40
 
-static ui_widget_t s_w[] = {
-    {ID_DISPLAY, UI_LABEL, UI_F_RIGHT, {4, 22, 70, 18}, "Display:", &ui_font_bold, 0, NULL},
-    {ID_MONO, UI_PUSH, 0, {80, 22, 56, 18}, "Mono", NULL, 1, NULL},
-    {ID_COLOR, UI_PUSH, 0, {135, 22, 56, 18}, "Color", NULL, 1, NULL},
-    {ID_LARGE, UI_CHECK, 0, {80, 41, 110, 15}, "Large text", NULL, 0, NULL},
-    {ID_TZ_L, UI_LABEL, UI_F_RIGHT, {4, 58, 70, 16}, "Time zone:", &ui_font_bold, 0, NULL},
-    {ID_TZ, UI_POPUP, 0, {80, 58, 150, 16}, "", NULL, 0, &s_tz_list, UI_A_WIDE},
-    {ID_TZ_HINT, UI_LABEL, 0, {80, 75, 156, 11}, s_tz_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_WIFI_L, UI_LABEL, UI_F_RIGHT, {4, 91, 70, 16}, "Wi-Fi:", &ui_font_bold, 0, NULL},
-    {ID_WIFI, UI_BUTTON, 0, {80, 91, 70, 16}, "Wi-Fi...", NULL, 0, NULL},
-    {ID_WIFI_HINT, UI_LABEL, 0, {80, 108, 156, 11}, s_wifi_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_BT_L, UI_LABEL, UI_F_RIGHT, {4, 124, 70, 16}, "Bluetooth:", &ui_font_bold, 0, NULL},
-    {ID_BT, UI_BUTTON, 0, {80, 124, 84, 16}, "Bluetooth...", NULL, 0, NULL},
-    {ID_BT_HINT, UI_LABEL, 0, {80, 141, 156, 11}, s_bt_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_NFC_L, UI_LABEL, UI_F_RIGHT, {4, 157, 70, 16}, "NFC:", &ui_font_bold, 0, NULL},
-    {ID_NFC, UI_CHECK, 0, {80, 157, 110, 16}, "Wake on tap", NULL, 0, NULL},
-    {ID_NFC_HINT, UI_LABEL, 0, {80, 174, 156, 11}, s_nfc_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 190, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
-    {ID_OFF, UI_POPUP, 0, {80, 190, 110, 16}, "", NULL, 0, &s_off_list},
-    {ID_POWER_HINT, UI_LABEL, 0, {80, 207, 156, 11}, s_power_hint, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_APPS_L, UI_LABEL, UI_F_RIGHT, {4, 222, 70, 16}, "More:", &ui_font_bold, 0, NULL,
-     UI_A_BOTTOM},
-    {ID_APPS, UI_BUTTON, 0, {80, 222, 60, 16}, "Apps...", NULL, 0, NULL, UI_A_BOTTOM},
-    {ID_LANG, UI_BUTTON, 0, {146, 222, 84, 16}, "Language...", NULL, 0, NULL, UI_A_BOTTOM},
-};
-
-enum { CMD_DIGITIZER = 1, CMD_NOTIFY, CMD_APPS, CMD_LANG, CMD_WORDS, CMD_PARTS, CMD_SOUNDS, CMD_BACKUP, CMD_ABOUT };
-static const ui_menu_item_t s_opt_items[] = {
-    {CMD_DIGITIZER, "Digitizer", 'D'},  {CMD_NOTIFY, "Notifications...", 0},
-    {CMD_APPS, "App Settings...", 'A'}, {CMD_LANG, "Language...", 'L'},
-    {CMD_WORDS, "Words...", 'W'},       {CMD_PARTS, "Parts...", 'P'},
-    {CMD_SOUNDS, "Sounds...", 'S'},     {CMD_BACKUP, "Backup...", 'B'},
-    {0, NULL, 0},                       {CMD_ABOUT, "About Almanac", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 10}};
-static const ui_menubar_t s_menubar = {s_menus, 1};
-
-static ui_form_t s_form = {
-    .title = "Settings",
-    .widgets = s_w,
-    .count = (int)(sizeof(s_w) / sizeof(s_w[0])),
-    .menu = &s_menubar,
-};
-
-static void sync_buttons(void)
-{
-    bool color = ui_theme_is_color();
-    bool can = hal_lcd_info()->color; /* a black-and-white panel: no choice to offer */
-    s_w[1].flags = (uint8_t)((color ? 0 : UI_F_ON) | (can ? 0 : UI_F_HIDDEN));
-    s_w[2].flags = (uint8_t)((color ? UI_F_ON : 0) | (can ? 0 : UI_F_HIDDEN));
-    /* Large text under Mono and Color, or in their place on a black-and-white panel. */
-    s_w[3].r.y = (int16_t)(can ? 41 : 23);
-    s_w[3].flags = ui_text_large() ? UI_F_ON : 0;
-}
-
-static void sync_tz(void)
-{
-    int i = tz_device_index();
-    const tz_rule_t *r = tz_device();
-    int now = tz_offset(r, hal_rtc_get());
-    char off[16];
-    tz_format_offset(now, off, sizeof(off));
-    if (!tz_device_chosen()) {
-        snprintf(s_tz_hint, sizeof(s_tz_hint), "Not set: times are kept as UTC.");
-    } else if (r->has_dst) {
-        snprintf(s_tz_hint, sizeof(s_tz_hint), "%s now (%s time).", off,
-                 now == r->dst ? "daylight" : "standard");
-    } else {
-        snprintf(s_tz_hint, sizeof(s_tz_hint), "%s, no daylight saving.", off);
-    }
-    s_tz_list.sel = (int16_t)i;
-    s_w[5].text = tz_zones[i].name; /* a popup choice points the trigger at its item */
-}
-
-static void sync_wifi(void)
+static void v_wifi(char *out, int cap)
 {
     char ssid[HAL_WIFI_SSID_MAX + 1];
     int st = hal_wifi_state();
-    if (st == HAL_WIFI_OFF) {
-        snprintf(s_wifi_hint, sizeof(s_wifi_hint), "Off.");
-    } else if (st == HAL_WIFI_CONNECTED && hal_wifi_ssid(ssid, sizeof(ssid))) {
-        snprintf(s_wifi_hint, sizeof(s_wifi_hint), "On, connected to %.24s.", ssid);
+    if (st == HAL_WIFI_CONNECTED && hal_wifi_ssid(ssid, sizeof(ssid))) {
+        snprintf(out, (size_t)cap, "%s", ssid);
     } else {
-        snprintf(s_wifi_hint, sizeof(s_wifi_hint), "On, not connected.");
+        snprintf(out, (size_t)cap, "%s", st == HAL_WIFI_OFF ? "Off" : "Not connected");
     }
 }
 
-static void sync_bt(void)
+static void v_bt(char *out, int cap)
 {
-    if (hal_bt_state() == HAL_BT_OFF) {
-        snprintf(s_bt_hint, sizeof(s_bt_hint), "Off.");
+    snprintf(out, (size_t)cap, "%s", hal_bt_state() == HAL_BT_OFF ? "Off" : "On");
+}
+
+static void v_nfc(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s",
+             cfg_get_bool("nfc.wake", false) ? "A tap wakes it" : "Does not wake it");
+}
+
+static void v_display(char *out, int cap)
+{
+    bool large = ui_text_large();
+    if (!hal_lcd_info()->color) {
+        snprintf(out, (size_t)cap, "%s", large ? "Large text" : "Normal text");
     } else {
-        snprintf(s_bt_hint, sizeof(s_bt_hint), "On, as \"%.24s\".", bt_name());
+        snprintf(out, (size_t)cap, "%s%s", ui_theme_is_color() ? "Color" : "Mono",
+                 large ? ", large text" : "");
     }
 }
 
-static void sync_nfc(void)
+static void v_sounds(char *out, int cap)
 {
-    ui_widget_t *w = ui_form_get(&s_form, ID_NFC);
-    bool on = cfg_get_bool("nfc.wake", false);
-    if (!hal_nfc_present()) {
-        w->flags = UI_F_HIDDEN;
-        snprintf(s_nfc_hint, sizeof(s_nfc_hint), "This device has no NFC.");
+    static const char *const mode[] = {"Off", "Vibrate", "Sound", "Both"};
+    int have = snd_have(), m = snd_mode() & have, from, to;
+    if (!have) {
+        snprintf(out, (size_t)cap, "None here");
+    } else if (snd_dnd()) {
+        snprintf(out, (size_t)cap, "Do Not Disturb");
+    } else {
+        const char *s = m == (SND_SOUND | SND_SHAKE) ? mode[3]
+                        : m == SND_SOUND             ? mode[2]
+                        : m == SND_SHAKE             ? mode[1]
+                                                     : mode[0];
+        snprintf(out, (size_t)cap, "%s%s", s, m && snd_quiet(&from, &to) ? ", quiet hours" : "");
+    }
+}
+
+static void v_notify(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s", notify_clear_on_open() ? "Clear on opening" : "Kept");
+}
+
+static void v_tz(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s", tz_device_chosen() ? tz_zones[tz_device_index()].name : "Not set");
+}
+
+static void v_dates(char *out, int cap)
+{
+    dt_t t;
+    char d[16], tm[16];
+    dt_from_secs(tz_now(), &t);
+    dt_format_date_short(t.year, t.month, t.day, d, sizeof(d));
+    dt_format_time(t.hour, t.min, tm, sizeof(tm));
+    snprintf(out, (size_t)cap, dt_order() == DT_ISO ? "%s" : "%s, %s", d, tm); /* what fits */
+}
+
+static void v_lang(char *out, int cap)
+{
+    char tags[LANG_MAX][LANG_TAG_MAX + 1];
+    int n = lang_user(tags);
+    const lang_info_t *l = n > 0 ? lang_info(tags[0]) : NULL;
+    snprintf(out, (size_t)cap, "%s", l ? l->name : "English");
+}
+
+static void v_words(char *out, int cap)
+{
+    unsigned w = words_settings();
+    snprintf(out, (size_t)cap, "%s",
+             (w & WORDS_SUGGEST) && (w & WORDS_CORRECT) ? "Suggest, correct"
+             : w & WORDS_SUGGEST                        ? "Suggest"
+             : w & WORDS_CORRECT                        ? "Correct"
+                                                        : "Off");
+}
+
+static void v_power(char *out, int cap)
+{
+    int pct = battery_percent();
+    int min = (int)cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT) / 60;
+    char lvl[16] = "";
+    if (pct >= 0) {
+        snprintf(lvl, sizeof(lvl), "%d%%, ", pct);
+    }
+    snprintf(out, (size_t)cap, "%soff after %d min", lvl, min);
+}
+
+static void v_buttons(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s", set_keys_changed() ? "Your choice" : "As it came");
+}
+
+static void v_lock(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s",
+             !priv_has_password() ? "No password"
+             : lock_enabled()     ? "Locks when off"
+                                  : "Password set");
+}
+
+static void v_backup(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s", backup_enabled() ? "Every night" : "Off");
+}
+
+/* ---- Single choices, asked at once ---------------------------------------------------- */
+
+static void o_nfc(void)
+{
+    static const char *const items[] = {"A tag does not turn it on", "A tag at the back turns it on"};
+    int k = ui_choose("NFC", items, 2, cfg_get_bool("nfc.wake", false) ? 1 : 0);
+    if (k >= 0) {
+        cfg_set_bool("nfc.wake", k == 1); /* saved when Settings stops */
+    }
+}
+
+static uint8_t s_tz_row[96];
+
+static int tz_fill(void *ctx, const char *text, const char **items, int max, bool *more)
+{
+    (void)ctx;
+    int n = 0;
+    for (int i = 0; i < tz_zone_count; i++) {
+        char both[80]; /* "London Europe/London": the region is found too */
+        snprintf(both, sizeof(both), "%s %s", tz_zones[i].name, tz_zones[i].id);
+        if (!ui_find_words(both, text)) {
+            continue;
+        }
+        if (n == max) {
+            *more = true;
+            break;
+        }
+        s_tz_row[n] = (uint8_t)i;
+        items[n++] = tz_zones[i].name;
+    }
+    return n;
+}
+
+static void o_tz(void)
+{
+    static const char *items[96];
+    char typed[24] = "";
+    int k = ui_choose_find("Time Zone", "A city near you", items, 96, tz_fill, NULL, NULL, typed,
+                           sizeof(typed));
+    if (k >= 0) {
+        tz_set_device(s_tz_row[k]);
+        alarm_rearm_all(); /* every alarm's UTC time moves */
+    }
+}
+
+/* ---- The list ------------------------------------------------------------------------- */
+
+typedef struct {
+    int8_t icon;   /* SETI_*, or -1 - PDA_ICON_* */
+    const char *name;
+    void (*value)(char *out, int cap);
+    const os_app_t *app; /* its page, or */
+    void (*open)(void);  /* what a tap does */
+    bool (*shown)(void);
+    const char *words; /* what else people may look for */
+} row_t;
+
+#define SYS(i) ((int8_t)(-1 - (i)))
+
+static const row_t k_rows[] = {
+    {0, "Connections", NULL, NULL, NULL, NULL, NULL},
+    {SYS(PDA_ICON_WIFI), "Wi-Fi", v_wifi, &wifi_app, NULL, NULL, "network internet wireless"},
+    {SETI_LINK, "Bluetooth", v_bt, &bluetooth_app, NULL, NULL, "wireless phone"},
+    {SETI_TAP, "NFC", v_nfc, NULL, o_nfc, hal_nfc_present, "tag tap wake"},
+    {0, "Screen and Sound", NULL, NULL, NULL, NULL, NULL},
+    {SETI_SUN, "Display", v_display, &display_app, NULL, NULL, "screen look theme font"},
+    {SETI_SPEAKER, "Sounds", v_sounds, &sounds_app, NULL, NULL, "volume buzzer noise"},
+    {SYS(PDA_ICON_ALARM), "Notifications", v_notify, NULL, notify_app_open_settings, NULL,
+     "bell alerts news"},
+    {0, "Time and Language", NULL, NULL, NULL, NULL, NULL},
+    {SETI_GLOBE, "Time Zone", v_tz, NULL, o_tz, NULL, "city region daylight summer time"},
+    {SYS(PDA_ICON_CLOCK), "Date and Time", v_dates, &datetime_app, NULL, NULL, "clock format"},
+    {SETI_SPEECH, "Language", v_lang, &language_app, NULL, NULL, "translate"},
+    {SETI_PENCIL, "Words", v_words, &words_app, NULL, NULL, "typing writing dictionary"},
+    {0, "Device", NULL, NULL, NULL, NULL, NULL},
+    {SYS(PDA_ICON_BATTERY), "Power", v_power, &power_app, NULL, NULL, "battery energy charge"},
+    {SETI_BUTTONS, "Buttons", v_buttons, &buttons_app, NULL, NULL, "keys"},
+    {SYS(PDA_ICON_LOCK), "Security", v_lock, &security_app, NULL, NULL, "password private lock"},
+    {SETI_TARGET, "Touch Screen", NULL, &digitizer_app, NULL, NULL, "digitizer calibrate pen stylus"},
+    {SETI_CHIP, "Parts", NULL, &parts_app, NULL, NULL, "module built in hardware"},
+    {SETI_BACKUP, "Backup", v_backup, &backup_app, NULL, NULL, "copy restore save"},
+    {0, "Apps and System", NULL, NULL, NULL, NULL, NULL},
+    {SETI_APPS, "App Settings", NULL, NULL, settings_apps_dialog, NULL, "preferences"},
+    {SETI_UNDO, "Reset", NULL, &reset_app, NULL, NULL, "defaults factory"},
+    {SYS(PDA_ICON_INFO), "About", NULL, &about_app, NULL, NULL, "version almanac license"},
+};
+#define ROWS ((int)(sizeof(k_rows) / sizeof(k_rows[0])))
+
+/* Settings inside a page, for the search. */
+typedef struct {
+    const char *name;
+    const void *page; /* the row's app, or a built-in app's settings page */
+    const char *words;
+} sub_t;
+
+static const sub_t k_subs[] = {
+    {"Remembered Networks", &wifi_app, "forget"},
+    {"Wireless Keyboard", &bluetooth_app, "typing pair"},
+    {"Phone Link", &bluetooth_app, "sync pair"},
+    {"Large Text", &display_app, "font size bigger reading"},
+    {"Do Not Disturb", &sounds_app, "quiet silent mute"},
+    {"Quiet Hours", &sounds_app, "night silent mute"},
+    {"Vibration", &sounds_app, "shake"},
+    {"Tick for Each Tap", &sounds_app, "click"},
+    {"24-Hour Clock", &datetime_app, "am pm"},
+    {"Date Style", &datetime_app, "format order day month"},
+    {"First Day of the Week", &datetime_app, "calendar sunday monday"},
+    {"Set Clock", &datetime_app, "time"},
+    {"Word Suggestions", &words_app, "complete"},
+    {"Spelling Correction", &words_app, "autocorrect"},
+    {"Battery History", &power_app, "chart"},
+    {"Auto-off", &power_app, "sleep timeout minutes"},
+    {"While It Is Off", &power_app, "background wake"},
+    {"Password", &security_app, ""},
+    {"Private Records", &security_app, "hide mask"},
+    {"Lock at Power-on", &security_app, ""},
+    {"Fingerprints", &security_app, "finger"},
+    {"Card Space", &about_app, "free storage memory"},
+    {"Check for Mail", &mail_app, "email sync timer"},
+    {"Mail Accounts", &mail_app, "email signature"},
+    {"Weather Service", &weather_app, "forecast"},
+    {"Weather Alerts", &weather_app, "warning storm"},
+    {"Temperature Units", &weather_app, "celsius fahrenheit"},
+};
+#define SUBS ((int)(sizeof(k_subs) / sizeof(k_subs[0])))
+
+/* What a tap or a match stands for: one number, so the Find button can keep it. */
+#define REF_SUB 256
+#define REF_PKG 1024 /* + the package's place in os/pkg.h's list */
+
+typedef struct {
+    int16_t ref;
+    int8_t icon;
+    char name[APPSET_LABEL_MAX + 1];
+    char page[24];
+} hit_t;
+
+#define HITS  60
+#define CARDS 256 /* settings of card apps the search knows */
+
+typedef struct {
+    int16_t pkg;
+    char label[APPSET_LABEL_MAX + 1];
+} card_t;
+
+static hit_t *s_hits; /* app heap, all three */
+static card_t *s_cards;
+static int s_ncards;
+static bool s_cards_read;
+
+static char s_find[32];
+static int s_shown[ROWS]; /* the rows of k_rows[] there are here */
+static const char *s_items[HITS > ROWS ? HITS : ROWS];
+static int s_n;
+static int s_top; /* where the list was, for coming back from a page */
+static int s_go = -1; /* from the Find button: what to open */
+
+static const row_t *row_of(const void *page)
+{
+    for (int i = 0; i < ROWS; i++) {
+        if (k_rows[i].app == page && page) {
+            return &k_rows[i];
+        }
+    }
+    return NULL;
+}
+
+/* The card apps' settings by name: read once, when something is looked for. */
+static void read_cards(void)
+{
+    if (s_cards_read) {
         return;
     }
-    w->flags = on ? UI_F_ON : 0;
-    snprintf(s_nfc_hint, sizeof(s_nfc_hint), "%s",
-             on ? "A tag at the back turns it on." : "Off: tags do not turn it on.");
+    s_cards_read = true;
+    s_ncards = 0;
+    s_cards = os_app_alloc_raw(CARDS * sizeof(card_t));
+    if (!s_cards) {
+        return;
+    }
+    pkg_refresh();
+    for (int p = 0; p < pkg_count(); p++) {
+        const pkg_t *k = pkg_get(p);
+        int n = 0;
+        const appset_item_t *it = k->info.has_settings ? appset_items(k->info.id, &n) : NULL;
+        for (int i = 0; it && i < n && s_ncards < CARDS; i++) {
+            if (it[i].kind != APPSET_HEADING) {
+                s_cards[s_ncards].pkg = (int16_t)p;
+                snprintf(s_cards[s_ncards++].label, sizeof(s_cards[0].label), "%s", it[i].label);
+            }
+        }
+    }
 }
 
-static void sync_power(void)
+static int add_hit(hit_t *out, int n, int max, int ref, int icon, const char *name, const char *page)
 {
-    unsigned p = hal_power_source();
-    const char *from = p & HAL_PWR_WIRELESS ? "on the wireless pad" : "from USB";
-    int pct = battery_percent();
-    char level[16] = "";
-    if (pct >= 0) {
-        snprintf(level, sizeof(level), ", %d%%", pct);
+    if (n < max) {
+        out[n].ref = (int16_t)ref;
+        out[n].icon = (int8_t)icon;
+        snprintf(out[n].name, sizeof(out[n].name), "%s", name);
+        snprintf(out[n].page, sizeof(out[n].page), "%.23s", page);
+        n++;
     }
-    if (!(p & (HAL_PWR_USB | HAL_PWR_WIRELESS))) {
-        snprintf(s_power_hint, sizeof(s_power_hint), "On battery%s.", level);
-    } else if (p & HAL_PWR_FULL) {
-        snprintf(s_power_hint, sizeof(s_power_hint), "Charged, %s.", from);
-    } else if (p & HAL_PWR_FAULT) { /* too hot or cold, input too high... */
-        snprintf(s_power_hint, sizeof(s_power_hint), "Not charging: charger fault.");
-    } else if (p & HAL_PWR_CHARGING) { /* short, to leave room for the level */
-        snprintf(s_power_hint, sizeof(s_power_hint), "Charging %s%s.",
-                 p & HAL_PWR_WIRELESS ? "on the pad" : "from USB", level);
+    return n;
+}
+
+/* A setting matches by its name, or by another word for it ("email"). */
+static bool matches(const char *text, const char *name, const char *words)
+{
+    char all[96];
+    snprintf(all, sizeof(all), "%s %s", name, words ? words : "");
+    return ui_find_words(all, text);
+}
+
+static int search(const char *text, hit_t *out, int max)
+{
+    int n = 0;
+    for (int i = 0; i < ROWS; i++) {
+        const row_t *r = &k_rows[i];
+        if ((r->app || r->open) && (!r->shown || r->shown()) && matches(text, r->name, r->words)) {
+            n = add_hit(out, n, max, i, r->icon, r->name, "");
+        }
+    }
+    for (int i = 0; i < SUBS; i++) {
+        if (matches(text, k_subs[i].name, k_subs[i].words)) {
+            const row_t *r = row_of(k_subs[i].page);
+            const os_app_t *a = k_subs[i].page;
+            n = add_hit(out, n, max, REF_SUB + i, r ? r->icon : SETI_APPS, k_subs[i].name,
+                        r ? r->name : a->title);
+        }
+    }
+    read_cards();
+    int last = -1;
+    for (int i = 0; i < s_ncards; i++) {
+        const pkg_t *p = pkg_get(s_cards[i].pkg);
+        if (p && s_cards[i].pkg != last && ui_find_words(p->app.title, text)) {
+            last = s_cards[i].pkg; /* the app itself, once */
+            n = add_hit(out, n, max, REF_PKG + last, SETI_APPS, p->app.title, "App Settings");
+        }
+        if (p && ui_find_words(s_cards[i].label, text)) {
+            n = add_hit(out, n, max, REF_PKG + s_cards[i].pkg, SETI_APPS, s_cards[i].label,
+                        p->app.title);
+        }
+    }
+    return n;
+}
+
+static void draw_row(int i, ui_rect_t r, bool sel);
+static ui_list_t s_list = {s_items, 0, -1, 0, draw_row, NULL};
+static ui_field_t s_field = {.buf = s_find, .cap = sizeof(s_find), .editable = true,
+                             .hint = "Find a setting", .no_words = true};
+
+enum { ID_FIND = 1, ID_LIST, ID_NONE };
+#define LIST_Y 37
+
+static ui_widget_t s_w[] = {
+    {ID_FIND, UI_FIELD, 0, {6, 18, 228, 17}, NULL, NULL, 0, &s_field, UI_A_WIDE, UI_S_FIELD_SEARCH},
+    /* Its frame is off the screen but for the line above it. */
+    {ID_LIST, UI_LIST, 0, {-1, LIST_Y, 242, 203}, NULL, NULL, 0, &s_list, UI_A_FILL,
+     UI_S_LIST_ICONS},
+    {ID_NONE, UI_LABEL, UI_F_CENTER | UI_F_HIDDEN, {4, 100, 232, 15}, "No such setting.", NULL, 0,
+     NULL, UI_A_WIDE},
+};
+static ui_form_t s_form = {.title = "Settings", .widgets = s_w, .count = 3};
+
+static void draw_icon(int icon, int x, int y, ui_color_t c)
+{
+    if (icon < 0) {
+        ui_draw_sysicon(-1 - icon, x, y, 1, c);
     } else {
-        snprintf(s_power_hint, sizeof(s_power_hint), "Powered %s.", from);
+        ui_fb_bitmap(x, y, k_seticons[icon], 16, 16, 2, c);
     }
 }
 
-static void sync_off(void)
+static void draw_row(int i, ui_rect_t r, bool sel)
 {
-    int secs = (int)cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
-    int i = secs <= 60 ? 0 : secs <= 120 ? 1 : 2;
-    s_off_list.sel = (int16_t)i;
-    ui_form_get(&s_form, ID_OFF)->text = s_off_items[i];
+    bool found = s_find[0] != '\0';
+    if (i < 0 || i >= s_n) {
+        return;
+    }
+    const row_t *row = found ? NULL : &k_rows[s_shown[i]];
+    ui_color_t c = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    if (row && !row->app && !row->open) { /* a group's heading */
+        ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+        c = ui_role(UI_ROLE_TEXT);
+        ui_text_draw(&ui_font_bold, r.x + 6, r.y + r.h - ui_font_bold.line_height - 1, row->name, c);
+        ui_fb_hline(r.x + 4, r.y + r.h - 1, r.w - 8, c);
+        return;
+    }
+    char value[VALUE_MAX] = "";
+    if (row && row->value) {
+        row->value(value, sizeof(value));
+    }
+    const char *name = row ? row->name : s_hits[i].name;
+    const char *right = row ? value : s_hits[i].page;
+    const ui_font_t *fs = &ui_font_small;
+    draw_icon(row ? row->icon : s_hits[i].icon, r.x + 6, r.y + (r.h - 16) / 2, c);
+    int x = r.x + 28, end = r.x + r.w - 24;
+    int nw = ui_text_width(&ui_font_std, name), vw = ui_text_width(fs, right);
+    int room = end - x - 8;
+    vw = vw > room - nw ? (room - nw > room / 3 ? room - nw : room / 3) : vw;
+    ui_text_draw_trunc(&ui_font_std, x, ui_text_center_y(&ui_font_std, r.y, r.h), name, room - vw, c);
+    ui_text_draw_trunc(fs, end - vw, ui_text_center_y(fs, r.y, r.h), right, vw, c);
+    ui_draw_arrow_right(r.x + r.w - 20, r.y + r.h / 2 - 3, 7, c);
 }
 
-/* ---- Settings > Apps ------------------------------------------------------------------ */
+static void fill(void)
+{
+    bool found = s_find[0] != '\0';
+    s_n = 0;
+    if (found) {
+        s_n = s_hits ? search(s_find, s_hits, HITS) : 0;
+        for (int i = 0; i < s_n; i++) {
+            s_items[i] = s_hits[i].name;
+        }
+    } else {
+        for (int i = 0; i < ROWS; i++) {
+            if (!k_rows[i].shown || k_rows[i].shown()) {
+                s_items[s_n] = k_rows[i].name;
+                s_shown[s_n++] = i;
+            }
+        }
+    }
+    s_list.count = (int16_t)s_n;
+    s_list.sel = -1;
+    s_w[2].flags = (uint8_t)(UI_F_CENTER | (found && !s_n ? 0 : UI_F_HIDDEN));
+}
+
+static void open_pkg(int p)
+{
+    const pkg_t *k = pkg_get(p);
+    if (k) {
+        appset_dialog(k->info.id, k->app.title);
+    }
+}
+
+static void open_ref(int ref)
+{
+    if (ref >= REF_PKG) {
+        open_pkg(ref - REF_PKG);
+    } else if (ref >= REF_SUB) {
+        const os_app_t *a = k_subs[ref - REF_SUB].page;
+        if (a->settings) {
+            a->settings();
+        } else {
+            os_switch_app(a);
+        }
+    } else if (k_rows[ref].app) {
+        os_switch_app(k_rows[ref].app);
+    } else if (k_rows[ref].open) {
+        k_rows[ref].open();
+    }
+}
+
+/* ---- App Settings --------------------------------------------------------------------- */
 
 #define APPS_MAX 64
 
@@ -302,96 +619,105 @@ void settings_apps_dialog(void)
     evt_post_simple(EVT_REDRAW);
 }
 
-static void settings_start(void)
+/* ---- The Find button ------------------------------------------------------------------ */
+
+static void find_search(const char *text, find_hit_fn hit, void *ctx)
 {
-    if (s_tz_list.count == 0) {
-        for (int i = 0; i < tz_zone_count && i < (int)(sizeof(s_tz_items) / sizeof(s_tz_items[0]));
-             i++) {
-            s_tz_items[i] = tz_zones[i].name;
-            s_tz_list.count++;
+    if (utf8_count(text, (int)strlen(text)) < 3) {
+        return; /* "a" is in nearly every setting: the user's records matter more */
+    }
+    hit_t *h = os_app_alloc_raw(HITS * sizeof(hit_t));
+    s_cards_read = false;
+    int n = h ? search(text, h, HITS) : 0;
+    for (int i = 0; i < n; i++) {
+        char label[64];
+        snprintf(label, sizeof(label), h[i].page[0] ? "%s (%s)" : "%s", h[i].name, h[i].page);
+        if (!hit(ctx, label, h[i].ref)) {
+            break;
         }
     }
-    sync_buttons();
-    sync_tz();
-    sync_wifi();
-    sync_bt();
-    sync_nfc();
-    sync_off();
-    sync_power();
+    s_cards = NULL; /* Find lets the memory go */
+    s_cards_read = false;
+}
+
+static void find_open(int ref)
+{
+    s_go = ref;
+}
+
+void settings_find_setup(void)
+{
+    static const find_source_t src = {"Settings", &settings_app, find_search, find_open};
+    find_register(&src);
+}
+
+/* ---- The app -------------------------------------------------------------------------- */
+
+static void redraw(void)
+{
     ui_form_draw(&s_form);
+}
+
+static void settings_start(void)
+{
+    s_hits = os_app_alloc_raw(HITS * sizeof(hit_t));
+    s_cards = NULL;
+    s_cards_read = false;
+    s_find[0] = '\0';
+    s_field.len = s_field.cursor = s_field.sel_start = s_field.sel_end = 0;
+    s_form.track = -1;
+    s_form.focus = ID_FIND; /* writing looks for a setting */
+    fill();
+    s_list.top = (int16_t)s_top;
+    redraw();
+    if (s_go >= 0) {
+        os_set_timeout(0); /* from the Find button: open it once this has started */
+    }
+}
+
+static void settings_stop(void)
+{
+    if (!s_find[0]) {
+        s_top = s_list.top;
+    }
+    s_hits = NULL;
+    s_cards = NULL;
 }
 
 static void settings_handle(const evt_t *e)
 {
+    if (e->type == EVT_NIL && s_go >= 0) {
+        int ref = s_go;
+        s_go = -1;
+        open_ref(ref);
+        return;
+    }
     if (e->type == EVT_REDRAW) {
-        sync_buttons();
-    }
-    if (e->type == EVT_BT) {
-        sync_bt();
-        ui_form_draw_widget(&s_form, ID_BT_HINT);
+        redraw();
         return;
     }
-    if (e->type == EVT_POWER) { /* plugged in, put on the pad, charged... */
-        sync_power();
-        ui_form_draw_widget(&s_form, ID_POWER_HINT);
-        return;
-    }
-    if (e->type == EVT_WIFI) { /* joined, lost, switched off... */
-        sync_wifi();
-        ui_form_draw_widget(&s_form, ID_WIFI_HINT);
+    if (e->type == EVT_BT || e->type == EVT_WIFI || e->type == EVT_POWER ||
+        e->type == EVT_FEATURE || e->type == EVT_NOTIFY) { /* the rows say what is so now */
+        ui_form_draw_widget(&s_form, ID_LIST);
         return;
     }
     if (ui_form_handle(&s_form, e)) {
         return;
     }
-    if (e->type == EVT_CTL_SELECT && (e->ctl.id == ID_MONO || e->ctl.id == ID_COLOR)) {
-        bool color = e->ctl.id == ID_COLOR;
-        ui_theme_set_color(color); /* posts EVT_REDRAW */
-        cfg_set_bool("display.color", color);
-        cfg_save();
-    } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_TZ) {
-        tz_set_device(e->ctl.value);
-        alarm_rearm_all(); /* every alarm's UTC time moves */
-        sync_tz();
-        ui_form_draw_widget(&s_form, ID_TZ);
-        ui_form_draw_widget(&s_form, ID_TZ_HINT);
-    } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_OFF && e->ctl.value >= 0 &&
-               e->ctl.value < 3) {
-        cfg_set_int("power.auto_off", s_off_secs[e->ctl.value]); /* saved when Settings stops */
-        sync_off();
-        ui_form_draw_widget(&s_form, ID_OFF);
-    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_LARGE) {
-        ui_text_set_large(e->ctl.value != 0); /* posts EVT_REDRAW */
-        cfg_set_bool("display.large_text", e->ctl.value != 0);
-        cfg_save();
-    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NFC) {
-        cfg_set_bool("nfc.wake", e->ctl.value != 0); /* saved when Settings stops */
-        sync_nfc();
-        ui_form_draw_widget(&s_form, ID_NFC_HINT);
-    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_WIFI) {
-        os_switch_app(&wifi_app);
-    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_BT) {
-        os_switch_app(&bluetooth_app);
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_DIGITIZER) {
-        os_switch_app(&digitizer_app); /* recalibrate the touch screen */
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_NOTIFY) {
-        notify_app_open_settings(); /* whether opening an app clears its notifications */
-    } else if ((e->type == EVT_MENU && e->ctl.id == CMD_APPS) ||
-               (e->type == EVT_CTL_SELECT && e->ctl.id == ID_APPS)) {
-        settings_apps_dialog();
-    } else if ((e->type == EVT_MENU && e->ctl.id == CMD_LANG) ||
-               (e->type == EVT_CTL_SELECT && e->ctl.id == ID_LANG)) {
-        os_switch_app(&language_app);
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_WORDS) {
-        os_switch_app(&words_app);
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_SOUNDS) {
-        os_switch_app(&sounds_app); /* alarms and messages: sound, vibration, quiet hours */
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_BACKUP) {
-        os_switch_app(&backup_app); /* nightly copies on the card */
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_PARTS) {
-        os_switch_app(&parts_app); /* what is built in, what a module brings */
-    } else if (e->type == EVT_MENU && e->ctl.id == CMD_ABOUT) {
-        ui_alert(UI_ALERT_INFO, "About Almanac", "Almanac - Phase 8 preview", "OK");
+    if (e->type == EVT_FLD_CHANGED && e->ctl.id == ID_FIND) {
+        if (s_list.top) {
+            s_list.top = 0;
+        }
+        fill();
+        ui_form_draw_widget(&s_form, ID_LIST);
+        ui_form_draw_widget(&s_form, ID_NONE);
+    } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+        ui_list_scroll(&s_w[1], e->key.code == KEY_UP ? -1 : 1);
+    } else if (e->type == EVT_LST_SELECT && e->ctl.value >= 0 && e->ctl.value < s_n) {
+        int ref = s_find[0] ? s_hits[e->ctl.value].ref : s_shown[e->ctl.value];
+        s_list.sel = -1;
+        open_ref(ref);
+        ui_form_draw_widget(&s_form, ID_LIST); /* what it is set to may have changed */
     }
 }
 
@@ -400,6 +726,7 @@ const os_app_t settings_app = {
     .title = "Settings",
     .start = settings_start,
     .handle = settings_handle,
+    .stop = settings_stop,
     .draw_icon = icon_settings,
     .categories = PDA_CAT_SYSTEM,
 };

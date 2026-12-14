@@ -49,7 +49,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | Storage | microSD (SPI), power-gated | |
 | IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO. Remote control |
 | IrDA | **Vishay TFDU4101** SIR transceiver, 115.2 kbit/s (2026-11-26) | Beaming between Almanacs; PIO encode/decode; shut down (< 1 µA) while off; SD needs a pull-up |
-| Alerts | Piezo buzzer + coin vibration motor | `os/sounds.c`, Settings ▸ Options ▸ Sounds (2026-12-12) |
+| Alerts | Piezo buzzer + coin vibration motor | `os/sounds.c`, Settings ▸ Sounds (2026-12-12) |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
 | Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
@@ -459,7 +459,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    the laptop's main disk (`~/esp`, ESP32-S3 tools only). Untested on hardware.
 7. **Weather app** (user, 2026-12-01; choices 2026-12-07, `docs/decisions.md`;
    `docs/weather.md`). **Done in the simulator 2026-12-08:** MET Norway or the US NWS (no
-   key; asked on first run, a setting in Weather ▸ Preferences and Settings ▸ Options),
+   key; asked on first run, a setting in Weather ▸ Preferences and Settings ▸ App Settings),
    OpenWeatherMap / Pirate Weather with the user's own key; the home city, another default
    city, or the GPS module's position. `os/http.c` (HTTPS GET), `os/wx.c` (parsers),
    `os/wx_city.c`, `os/weather.c` (service, MET Norway's caching rules, the last forecast in
@@ -512,7 +512,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    more card games later; it replaces the "patience game") and an original number puzzle. New `pda.h` revisions: a
    read-only summary API for card apps and an OS crypto API (PBKDF2, AES-256-GCM).
    **Added by the user 2026-12-08, after the notification list and before Files:** apps'
-   settings pages in Settings ▸ Apps (card apps describe theirs in the manifest; a copy in
+   settings pages in Settings ▸ App Settings (card apps describe theirs in the manifest; a copy in
    the app if it wants; plan in `docs/decisions.md`).
    **Editing done in the simulator 2026-12-08 (revision 14):** selection, clipboard and
    one-step undo in every field, the OS's Edit menu, the command stroke and Ctrl+letter
@@ -536,7 +536,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    alerts in the background while on, off by default (`os/wxwatch.c`,
    `tests/ui/wxwatch.txt`); the settings store holds 64 keys now. Then waking from off
    for background work (Phase 2 below, 2026-12-08). **Apps' settings pages done in the
-   simulator 2026-12-08 (revision 19):** Settings ▸ Apps lists built-in pages
+   simulator 2026-12-08 (revision 19):** Settings ▸ App Settings lists built-in pages
    (`os_app_t.settings`: Mail, Weather) and card apps' pages from the manifest's
    `"settings"` (`os/appset.c`; `pda_setting_*`, `pda_settings_open`, Lua `pda.setting`,
    `pda.set_setting`, `pda.settings_page`); `sdk/examples/greeter.pda`,
@@ -799,7 +799,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    only when needed. **Features done in the simulator 2026-12-12 (revision 37):**
    `os/part.c` finds a feature (`PDA_FEAT_*`) in a built-in part (`hal_features()`,
    `hal_part()`) or the module (preferred, unless the user chose otherwise in Settings ▸
-   Options ▸ Parts, `apps/parts`); the services and apps use `part_*`; `pda_feature`,
+   Parts, `apps/parts`); the services and apps use `part_*`; `pda_feature`,
    `PDA_EVT_FEATURE`, the manifest's `"uses"` (a message when a needed one is missing), Lua
    `pda.feature`; the simulator's `--builtin` and `--without` (`sim/parts_sim.c`);
    `tests/unit/test_part.c`, `tests/ui/parts.txt`. Never find a function by a module's
@@ -823,7 +823,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `docs/decisions.md`). **Sound and vibration done in the simulator 2026-12-12 (`pda.h` revision
    38):** parts `buzzer_pwm` and `vibrate_pin`, the player `port/common/tones.c`, the service
    `os/sounds.c` (tick, message, alarm; Off/Vibrate/Sound/Both; quiet hours, when only alarms
-   sound; Do Not Disturb, the launcher's bell, when nothing does, `tests/ui/dnd.txt`), Settings ▸ Options ▸ Sounds (`apps/sounds`), `pda_sound` (Lua `pda.sound`) and the
+   sound; Do Not Disturb, the launcher's bell, when nothing does, `tests/ui/dnd.txt`), Settings ▸ Sounds (`apps/sounds`), `pda_sound` (Lua `pda.sound`) and the
    features `sound` and `vibrate`; `tests/unit/test_sounds.c`, `tests/ui/sounds.txt`. Untested on
    hardware. The Rust SDK (`pda::sound`) has it too. **Done 2026-12-12 as well:** Studio's
    starters (a kept list, a form, a small game, in Lua, C and Rust) and its weekly look for a new
@@ -841,7 +841,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    never run on a RISC-V chip); **Trash** (`apps/trash`,
    `PDA/trash/`, 30 days: call `trash_*()` before deleting a record in any app;
    `tests/unit/test_trash.c`, `tests/ui/trash.txt`); **backups on the device** (`os/backup.c`,
-   Settings ▸ Options ▸ Backup, `PDA/backup/<date>.zip` at 3 at night, the last seven; a new small file
+   Settings ▸ Backup, `PDA/backup/<date>.zip` at 3 at night, the last seven; a new small file
    with the user's data belongs in its list, a secret setting in `keep_setting()`;
    `tests/unit/test_backup.c`, `tests/ui/backup.txt`);
    **repeating to-dos** (`"repeat"`, an RRULE, in `todo.json`; tick items off with
@@ -860,7 +860,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `tests/ui/noise.txt`; the Rust SDK (`pda::mic`), Studio and the Store have it too. **Metronome**
    and **Tuner** (`crates/tones`) done 2026-12-13 in `../Almanac-Apps`. **Messages, Mesh, Expenses and
    Reader faster on a full card** 2026-12-13 (`docs/speed.md`; `expenses.csv` goes through `os/late.h` too).
-   Waiting for the user's choice: the new Settings app (`docs/decisions.md`). Next: Transit.
+   **The new Settings app done in the simulator 2026-12-13** (user: option A, one list in groups;
+   `docs/settings.md`): each row shows its value, a line at the top and the Find button search
+   settings by name, card apps' too. **A new setting gets a row in `k_rows[]` or a line in `k_subs[]`
+   (`apps/settings/settings.c`)**, and a page of its own when it needs one (`set_pages.c`). New with it:
+   24-hour clock, date order and the week's first day (`dt_set_style`; show a time or date only through
+   `os/dt.h`'s format functions, and lay out weeks with `dt_week_col`), an app of the user's choice on
+   each app button (`key.app1`..`4`), a Power page (history, days left, what wakes it while off), About
+   and Reset; `hal_fs_space`. Option C (switches and an icon grid) is kept there for a later, bigger
+   device. Card apps don't see the date style yet: it needs a `pda.h` revision (ask first). Next: Transit.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
@@ -933,7 +941,7 @@ Hardware testing (Phases 0–2 checks, 9) happens whenever the parts arrive.
       submodule `third_party/tsc2007-driver` (measurements, touch pressure, 3-point
       calibration; `tests/unit/test_tsc2007.c`), `drivers/touch_tsc2007.c` (pen task woken by
       PENIRQ, 100 samples/s only while touched) and the **Digitizer** screen
-      (`apps/digitizer`, Settings ▸ Options, and at first start; calibration in settings
+      (`apps/digitizer`, Settings ▸ Touch Screen, and at first start; calibration in settings
       via `os/touchcal.c`; `tests/ui/digitizer.txt`). Press threshold and X-plate
       resistance are placeholders until the panel is chosen. Untested on hardware.)
 - [ ] TCA8418 keypad driver (9 buttons). Keep the button layer behind a HAL so Rev 1's
@@ -1269,7 +1277,7 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       (`docs/link.md`). Simulated sleep logged with `--power-log`.
       (Done 2026-11-22 in the simulator: `os_power_off()` / auto-off in `os/os.c`,
       `hal_power_off()` + `hal_power_resume()` (the app to reopen and the alarm slots,
-      incl. a snooze, kept in retained RAM), Settings ▸ Auto-off, `OS_APP_STAY_AWAKE`,
+      incl. a snooze, kept in retained RAM), Settings ▸ Power ▸ Auto-off, `OS_APP_STAY_AWAKE`,
       `tests/ui/autooff.txt`, script `power state on|off`. **Board:** `hal_power_can_off()`
       returns false until the wake pins (PENIRQ, keypad INT, RTC INT) are in `pins.h` and
       set up as powman wake sources, so a bare board stays on.)

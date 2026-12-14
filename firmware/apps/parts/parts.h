@@ -3,6 +3,6 @@
 
 #include "os/os.h"
 
-extern const os_app_t parts_app; /* hidden; opened from Settings > Options > Parts... */
+extern const os_app_t parts_app; /* hidden; opened from Settings > Parts */
 
 #endif

@@ -1,5 +1,5 @@
 # themes: both
-# Apps' settings pages in Settings > Apps (pda.h revision 19; os/appset.c): the list
+# Apps' settings pages in Settings > App Settings (pda.h revision 19; os/appset.c): the list
 # has the built-in pages (Mail, Weather) and a card app's, drawn from its manifest
 # (sdk/examples/greeter.pda) without starting it; values chosen there are what the app
 # reads, and the app opens the same page from its own menu.
@@ -8,9 +8,11 @@ usb connect
 usb eject
 wait 100
 app settings
+key down
+key down                        # the end of the list
 wait 50
 check appsettings_settings_$THEME
-tap 110 230                     # Apps...
+tap 60 191                      # App Settings
 wait 50
 check appsettings_list_$THEME
 tap 60 27                       # Greeter
@@ -41,8 +43,10 @@ tap 20 230                      # OK
 wait 50
 check appsettings_quiet_$THEME
 app settings
-key menu
-tap 30 58                       # Options > App Settings...
+key down
+key down                        # the end of the list
+wait 50
+tap 60 191                      # App Settings
 wait 50
 tap 60 46                       # Mail
 wait 50

@@ -199,7 +199,7 @@ Like Ubuntu Software or the OpenStore (user, 2026-12-10): three tabs.
   tracks), where the installed copy came from, **Show what's new in X** (opened and closed
   by a tap), and the description; Remove and Back.
 - **Updates in the background:** An optional background check
-  (Settings ▸ Apps) runs once a day while Wi-Fi is on, through `os/bgwake.c`, and posts a
+  (Settings ▸ App Settings) runs once a day while Wi-Fi is on, through `os/bgwake.c`, and posts a
   notification.
 - **Sources:** list, add (address, or a QR code), remove, show the key's fingerprint.
 - **Cache:** the indexes and icons go in `PDA/.cache/store/` and are refreshed when the

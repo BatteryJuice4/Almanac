@@ -1,4 +1,4 @@
-/* backup_app.h — Settings > Options > Backup... (os/backup.h). */
+/* backup_app.h — Settings > Backup (os/backup.h). */
 #ifndef PDA_APPS_BACKUP_APP_H
 #define PDA_APPS_BACKUP_APP_H
 

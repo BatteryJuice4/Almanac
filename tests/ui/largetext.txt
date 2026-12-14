@@ -8,8 +8,8 @@ copydir sdk/examples/rows.pda /sd/PDA/apps/rows.pda
 usb connect
 usb eject
 wait 100
-app settings
-tap 84 48                       # Large text
+app setdisplay
+tap 14 58                       # Large text
 wait 50
 check largetext_settings_$THEME
 key app4                        # Memo Pad

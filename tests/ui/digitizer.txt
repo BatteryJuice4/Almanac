@@ -1,10 +1,10 @@
 # Digitizer: calibrate the touch screen with three targets (raw readings, Y flipped in the
 # simulator); taps that cannot be three separate targets start it again. Opened from
-# Settings ▸ Options.
+# Settings ▸ Touch Screen.
 app settings
-key menu
-check digitizer_menu_mono
-tap 40 26                   # Options ▸ Digitizer
+key down
+key down
+tap 60 119                  # Touch Screen
 mode mono
 check digitizer_1_mono
 tap 24 40
