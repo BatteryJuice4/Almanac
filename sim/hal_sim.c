@@ -293,6 +293,13 @@ void *hal_words_area(size_t *size)
     return area;
 }
 
+void *hal_kanji_area(size_t *size)
+{
+    static uint64_t area[HAL_KANJI_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_nfc_area(size_t *size)
 {
     static uint64_t area[HAL_NFC_AREA_BYTES / 8u];

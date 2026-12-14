@@ -326,6 +326,5 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   key and the writing area's alphabet box switch あ, ア and abc (Ctrl+Space on a keyboard). `nn` or `n'` is ん, a
   doubled consonant っ, `-` ー, `,` 、, `.` 。 (not after a digit). Password, number and "no words" fields (mail
   addresses) always get Latin letters.
-- **Not yet: turning kana into kanji while typing.** It needs a dictionary (1-2 MB) and choosing between words.
-  Kanji show, sync, search and can be pasted.
+- **Kanji while typing**: Space turns the kana into kanji, with a dictionary on the card (`docs/kanji.md`).
 - **Dates** are written 2026年11月19日 (木) whenever the months' names are Japanese (`os/dt.c`).

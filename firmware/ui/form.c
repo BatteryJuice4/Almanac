@@ -23,6 +23,7 @@
 #include "os/os.h"
 #include "os/dt.h"
 #include "os/shortcuts.h"
+#include "os/kanji.h"
 #include "os/words.h"
 
 #define BUTTON_RADIUS   3
@@ -148,6 +149,7 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed);
 static void sync_field_scroll(ui_form_t *f, ui_widget_t *w);
 
 static bool kana_on(const ui_field_t *fd);
+static bool field_marked(const ui_field_t *fd, bool focused, int *a, int *b);
 
 /* Whether the field gets them at all. */
 static bool words_field(const ui_widget_t *w)
@@ -973,7 +975,7 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
             /* In the spacing column after the previous glyph. */
             cx = a.x + (k > 0 ? 1 + ui_text_width_n(fn, ls, k) : 0);
             int sa, sb;
-            if (ui_field_selection(fd, &sa, &sb)) { /* the chosen part of this line, dark */
+            if (field_marked(fd, focused, &sa, &sb)) { /* the chosen part of this line, dark */
                 int l0 = sa - s_ls[line], l1 = sb - s_ls[line];
                 l0 = l0 < 0 ? 0 : l0;
                 bool past_end = l1 > ll; /* it goes on to the next line */
@@ -2769,7 +2771,8 @@ void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text)
  * The letters of an unfinished syllable are in the text already, just before the cursor. */
 static struct {
     const ui_field_t *fd;
-    uint16_t end; /* where they end: the cursor */
+    uint16_t end;  /* where they end: the cursor */
+    uint16_t from; /* where the kana typed since the last choice of kanji begin */
     uint8_t n;
 } s_kana;
 
@@ -2777,7 +2780,7 @@ static bool kana_on(const ui_field_t *fd)
 {
     ui_alphabet_t a = ui_stroke_alphabet();
     return (a == UI_ALPHA_HIRAGANA || a == UI_ALPHA_KATAKANA) && fd->editable && !fd->secret &&
-           !fd->numeric && !fd->no_words && fd->sel_start == fd->sel_end;
+           !fd->numeric && !fd->no_words;
 }
 
 static int kana_waiting(const ui_field_t *fd)
@@ -2795,6 +2798,9 @@ static bool kana_type(ui_field_t *fd, unsigned ch)
                          ui_stroke_alphabet() == UI_ALPHA_KATAKANA, out, &rest);
     if (!field_replace(fd, start, fd->cursor, out, n)) {
         return false;
+    }
+    if (s_kana.fd != fd || s_kana.end != start + np) {
+        s_kana.from = (uint16_t)start;
     }
     s_kana.fd = fd;
     s_kana.end = fd->cursor;
@@ -2823,6 +2829,210 @@ static void kana_finish(ui_form_t *f)
     s_kana.fd = NULL;
 }
 
+/* ---- Kanji (os/kanji.h, docs/kanji.md) ----
+ * Space turns the kana typed last into phrases, in the text itself; the chosen one shows dark.
+ * Space again or down: its next way to be written; a tap: all of them; left and right: the
+ * other phrases; Backspace: the kana again; anything else keeps it. */
+static struct {
+    const ui_field_t *fd;
+    uint16_t start, end, len; /* the phrases' place in the text, and the text's length */
+    int8_t n, cur;
+} s_conv;
+
+static bool conv_on(const ui_field_t *fd)
+{
+    return fd && s_conv.fd == fd && fd->cursor == s_conv.end && fd->sel_start == fd->sel_end &&
+           strlen(fd->buf) == s_conv.len;
+}
+
+/* Phrase i's bytes in the text. */
+static void conv_place(int i, int *a, int *b)
+{
+    const kanji_work_t *k = kanji_work();
+    *a = s_conv.start;
+    for (int j = 0; j < i; j++) {
+        *a += (int)strlen(k->seg[j].text);
+    }
+    *b = *a + (int)strlen(k->seg[i].text);
+}
+
+/* What shows dark: the selection, or the phrase being chosen. */
+static bool field_marked(const ui_field_t *fd, bool focused, int *a, int *b)
+{
+    if (focused && conv_on(fd)) {
+        conv_place(s_conv.cur, a, b);
+        return true;
+    }
+    return ui_field_selection(fd, a, b);
+}
+
+static void conv_changed(ui_form_t *f, ui_widget_t *w)
+{
+    draw_widget(f, w, false);
+    sync_field_scroll(f, w);
+    evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+}
+
+/* Keeps the phrases as they are, and remembers the ones the user chose. */
+static void conv_keep(ui_form_t *f)
+{
+    const ui_field_t *fd = s_conv.fd;
+    if (!fd) {
+        return;
+    }
+    bool on = conv_on(fd);
+    s_conv.fd = NULL;
+    if (!on) {
+        return;
+    }
+    if (s_kana.fd == fd) {
+        s_kana.from = s_kana.end = s_conv.end;
+        s_kana.n = 0;
+    }
+    kanji_work_t *k = kanji_work();
+    for (int i = 0; i < s_conv.n; i++) {
+        if (k->changed[i]) {
+            kanji_learn(k->kana + k->seg[i].start, k->seg[i].len, k->seg[i].text);
+        }
+    }
+    ui_widget_t *w = f->focus ? ui_form_get(f, f->focus) : NULL;
+    if (w && w->kind == UI_FIELD && w->data == fd) {
+        draw_widget(f, w, false);
+    }
+}
+
+/* Space: false if there are no kana before the cursor, or no dictionary. */
+static bool conv_start(ui_form_t *f, ui_widget_t *w)
+{
+    ui_field_t *fd = w->data;
+    kanji_work_t *k = kanji_work();
+    if (!k || ui_stroke_alphabet() != UI_ALPHA_HIRAGANA || s_kana.fd != fd ||
+        s_kana.end != fd->cursor) {
+        return false;
+    }
+    int a = fd->cursor;
+    for (int n = 0; a > s_kana.from && n < KANJI_READ; n++) {
+        int q = utf8_prev(fd->buf, a);
+        uint32_t cp = utf8_decode(fd->buf + q, a - q, NULL);
+        if (!((cp >= 0x3041 && cp <= 0x3096) || (cp >= 0x30A1 && cp <= 0x30F6) || cp == 0x30FC)) {
+            break;
+        }
+        a = q;
+    }
+    int len = fd->cursor - a;
+    if (len <= 0) {
+        return false;
+    }
+    int n = kanji_convert(fd->buf + a, len, k->seg, KANJI_SEGS);
+    if (n <= 0) {
+        return false;
+    }
+    memcpy(k->kana, fd->buf + a, (size_t)len);
+    k->kana[len] = '\0';
+    memset(k->changed, 0, sizeof(k->changed));
+    ui_undo_note(fd, false);
+    int at = a;
+    bool ok = true;
+    for (int i = 0, from = a; i < n && ok; i++) { /* a phrase at a time: the kana become it */
+        int kl = k->seg[i].len, tl = (int)strlen(k->seg[i].text);
+        ok = field_replace(fd, from, from + kl, k->seg[i].text, tl);
+        from += tl;
+        at = from;
+    }
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (ok) {
+        s_conv.fd = fd;
+        s_conv.start = (uint16_t)a;
+        s_conv.end = fd->cursor = (uint16_t)at;
+        s_conv.len = fd->len;
+        s_conv.n = (int8_t)n;
+        s_conv.cur = 0;
+    }
+    conv_changed(f, w);
+    return true;
+}
+
+static void conv_set(ui_form_t *f, ui_widget_t *w, const char *text)
+{
+    ui_field_t *fd = w->data;
+    kanji_work_t *k = kanji_work();
+    int a, b;
+    conv_place(s_conv.cur, &a, &b);
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, a, b, text, (int)strlen(text));
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (!ok) {
+        return;
+    }
+    snprintf(k->seg[s_conv.cur].text, KANJI_TEXT, "%s", text);
+    k->changed[s_conv.cur] = true;
+    s_conv.end = fd->cursor;
+    s_conv.len = fd->len;
+    conv_changed(f, w);
+}
+
+/* The current phrase's ways to be written; *at: the one it has. */
+static int conv_options(int *at)
+{
+    kanji_work_t *k = kanji_work();
+    const kanji_seg_t *g = &k->seg[s_conv.cur];
+    int n = kanji_options(k->kana + g->start, g->len, k->option, KANJI_OPTIONS);
+    *at = -1;
+    for (int i = 0; i < n; i++) {
+        *at = strcmp(k->option[i], g->text) ? *at : i;
+    }
+    return n;
+}
+
+static void conv_next(ui_form_t *f, ui_widget_t *w, int by)
+{
+    int at, n = conv_options(&at);
+    if (n > 0) {
+        at = at < 0 ? 0 : (at + by + n) % n;
+        conv_set(f, w, kanji_work()->option[at]);
+    }
+}
+
+/* Backspace: the kana again. */
+static void conv_undo(ui_form_t *f, ui_widget_t *w)
+{
+    ui_field_t *fd = w->data;
+    const char *kana = kanji_work()->kana;
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, s_conv.start, s_conv.end, kana, (int)strlen(kana));
+    ui_undo_done(fd);
+    ui_undo_break();
+    s_conv.fd = NULL;
+    if (ok) {
+        s_kana.fd = fd;
+        s_kana.from = s_conv.start;
+        s_kana.end = fd->cursor;
+        s_kana.n = 0;
+    }
+    conv_changed(f, w);
+}
+
+/* The arrow keys while phrases are chosen. */
+static bool conv_key(ui_form_t *f, unsigned key)
+{
+    ui_widget_t *w = f->focus ? ui_form_get(f, f->focus) : NULL;
+    if (!w || w->kind != UI_FIELD || !conv_on(w->data)) {
+        return false;
+    }
+    if (key == KEY_DOWN || key == KEY_UP) {
+        conv_next(f, w, key == KEY_DOWN ? 1 : -1);
+    } else if (key == KEY_LEFT || key == KEY_RIGHT) {
+        int c = s_conv.cur + (key == KEY_RIGHT ? 1 : -1);
+        s_conv.cur = (int8_t)clampi(c, 0, s_conv.n - 1);
+        draw_widget(f, w, false);
+    } else {
+        return false;
+    }
+    return true;
+}
+
 bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
 {
     ui_widget_t *w = ui_form_get(f, id);
@@ -2837,6 +3047,20 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
     if (fd->cursor > fd->len) {
         fd->cursor = fd->len;
     }
+    if (conv_on(fd)) {
+        if (ch == ' ' && kana_on(fd)) {
+            conv_next(f, w, 1);
+            return true;
+        }
+        if (ch == '\b') {
+            conv_undo(f, w);
+            return true;
+        }
+        conv_keep(f);
+        if (ch == '\n') {
+            return true;
+        }
+    }
     int sa, sb;
     bool sel = ui_field_selection(fd, &sa, &sb);
     if (ch == '\b' && sel) { /* backspace takes the selection */
@@ -2849,9 +3073,10 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         }
         ui_undo_note(fd, true);
         int prev = utf8_prev(fd->buf, fd->cursor), k = fd->cursor - prev; /* a whole character */
-        if (kana_waiting(fd)) {
-            s_kana.n--;
-            s_kana.end--;
+        if (s_kana.fd == fd && s_kana.end == fd->cursor) {
+            s_kana.n = kana_waiting(fd) ? s_kana.n - 1 : 0;
+            s_kana.end = (uint16_t)prev;
+            s_kana.from = s_kana.from > prev ? (uint16_t)prev : s_kana.from;
         }
         memmove(fd->buf + prev, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
         fd->cursor = (uint16_t)prev;
@@ -2883,7 +3108,20 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
             }
         }
         if (ch != '\n' && ch < 0x80 && kana_on(fd)) {
+            if (ch == ' ' && !sel) {
+                if (kana_waiting(fd) == 1 && fd->buf[fd->cursor - 1] == 'n') {
+                    ui_undo_note(fd, true);
+                    kana_type(fd, 0);
+                    ui_undo_done(fd);
+                }
+                if (conv_start(f, w)) {
+                    return true;
+                }
+            }
             ui_undo_note(fd, true);
+            if (sel) {
+                ui_field_delete_selection(fd);
+            }
             bool ok = kana_type(fd, ch);
             ui_undo_done(fd);
             draw_widget(f, w, false);
@@ -3026,10 +3264,65 @@ static void field_drag(ui_form_t *f, ui_widget_t *w, int px, int py)
     draw_widget(f, w, false);
 }
 
+/* A tap on one of the phrases being chosen: all its ways to be written. -1 if on none. */
+static int conv_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
+{
+    ui_field_t *fd = w->data;
+    const ui_font_t *fn = wfont(w);
+    int n = field_layout(w);
+    ui_rect_t r = field_area(w);
+    int line = fd->top + (py < r.y ? -1 : (py - r.y) / fn->line_height);
+    if (line < 0 || line >= n) {
+        return -1;
+    }
+    for (int i = 0; i < s_conv.n; i++) {
+        int a, b;
+        conv_place(i, &a, &b);
+        a = a < s_ls[line] ? s_ls[line] : a;
+        b = b > s_ls[line] + line_len(fd, line) ? s_ls[line] + line_len(fd, line) : b;
+        if (a >= b) {
+            continue;
+        }
+        const char *s = fd->buf + s_ls[line];
+        int x0 = r.x + 1 + ui_text_width_n(fn, s, a - s_ls[line]);
+        int x1 = r.x + 1 + ui_text_width_n(fn, s, b - s_ls[line]);
+        if (px < x0 || px > x1) {
+            continue;
+        }
+        s_conv.cur = (int8_t)i;
+        draw_widget(f, w, false);
+        const char *items[KANJI_OPTIONS];
+        int at, k = conv_options(&at), wide = 40;
+        for (int j = 0; j < k; j++) {
+            items[j] = kanji_work()->option[j];
+            int tw = ui_text_width(&ui_font_std, items[j]) + 12;
+            wide = tw > wide ? tw : wide;
+        }
+        if (k > 0) {
+            wide = wide > ui_app_width() - 4 ? ui_app_width() - 4 : wide;
+            x0 = x0 + wide > ui_app_width() - 3 ? ui_app_width() - 3 - wide : x0;
+            ui_list_t l = {.items = items, .count = (int16_t)k, .sel = (int16_t)at};
+            int y = r.y + (line - fd->top + 1) * fn->line_height + 1;
+            int c = ui_popup_list(&l, ui_rect(x0 < 1 ? 1 : x0, y, wide, 0), 10);
+            if (c >= 0) {
+                conv_set(f, w, items[c]);
+            }
+        }
+        return i;
+    }
+    return -1;
+}
+
 static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 {
     ui_field_t *fd = w->data;
     const ui_font_t *fn = wfont(w);
+    if (f->focus == w->id && conv_on(fd)) {
+        if (conv_tap(f, w, px, py) >= 0) {
+            return;
+        }
+        conv_keep(f);
+    }
     if (w->style == UI_S_FIELD_COMBO && px >= w->r.x + w->r.w - UI_MORE_COMBO_W) {
         /* its arrow: the app side (pda_api.c) opens the choices */
         evt_post_ctl(EVT_POPUP_SELECT, w->id, -1);
@@ -4637,10 +4930,15 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
     ui_form_layout(f);
     switch (e->type) {
     case EVT_PEN_DOWN: {
-        kana_finish(f);
         f->track = -1;
         if (e->pen.y >= ui_app_height()) {
             return false;
+        }
+        kana_finish(f);
+        ui_widget_t *fw = s_conv.fd && f->focus ? ui_form_get(f, f->focus) : NULL;
+        if (fw && (e->pen.x < fw->r.x || e->pen.x >= fw->r.x + fw->r.w || e->pen.y < fw->r.y ||
+                   e->pen.y >= fw->r.y + fw->r.h)) {
+            conv_keep(f);
         }
         if (f->kring) {
             erase_ring(f); /* the pen again: no ring until the next key */
@@ -4709,6 +5007,9 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         }
         return false;
     case EVT_KEY_DOWN:
+        if (conv_key(f, e->key.code)) {
+            return true;
+        }
         if (f->kring && f->kfocus && e->key.code >= KEY_UP && e->key.code <= KEY_RIGHT) {
             ui_widget_t *k = ui_form_get(f, f->kfocus);
             if (k && visible(k) && focus_arrow(f, k, e->key.code)) {

@@ -744,6 +744,11 @@ void *hal_ctl_area(size_t *size);
  */
 void *hal_words_area(size_t *size);
 
+/* Turning kana into kanji (os/kanji.c, docs/kanji.md): the card dictionary's index and the
+ * part being looked at. PSRAM, 8-byte aligned; *size 0 if it failed (typing stays kana). */
+#define HAL_KANJI_AREA_BYTES (656u * 1024u)
+void *hal_kanji_area(size_t *size);
+
 /* A macro being recorded or played (os/macro.c, 2026-12-09): its text. HAL_MACRO_AREA_BYTES
  * of PSRAM; *size 0 if the PSRAM failed (no macros then). */
 #define HAL_MACRO_AREA_BYTES (32u * 1024u)

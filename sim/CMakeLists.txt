@@ -87,7 +87,7 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_dbi_lcd test_ft6x36 test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_native_rv test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds test_trash test_backup test_bday test_late test_people test_kana)
+foreach(t test_dbi_lcd test_ft6x36 test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_native_rv test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds test_trash test_backup test_bday test_late test_people test_kana test_kanji)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
@@ -123,6 +123,7 @@ set_source_files_properties(${pda_quirc_src} PROPERTIES COMPILE_OPTIONS "-w")
 target_compile_definitions(test_native_rv PRIVATE PDA_TEST_ROOT="${PDA_ROOT}")
 target_compile_definitions(test_book PRIVATE PDA_TEST_ROOT="${PDA_ROOT}")
 target_compile_definitions(test_words PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # assets/words
+target_compile_definitions(test_kanji PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # tests/unit/ja.kanji
 target_compile_definitions(test_jpeg PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # its test books
 target_compile_definitions(test_png PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # its test pictures
 # The device's TLS client settings (firmware/port/rp2350/net_tls.c, port/rp2350/net/mbedtls_config.h)
@@ -254,6 +255,8 @@ if(Python3_FOUND)
     # The system's texts in other languages, assets/lang/strings.tsv (tools/trconv.py).
     add_test(NAME assets.languages_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/trconv.py --check)
+    # The tests' kanji dictionary is made from its source (tools/mkkanji.py).
+    add_test(NAME tools.mkkanji COMMAND sh -c "${Python3_EXECUTABLE} ${PDA_ROOT}/tools/mkkanji.py ${PDA_ROOT}/tests/unit/kanji-src mkkanji.tmp && cmp mkkanji.tmp ${PDA_ROOT}/tests/unit/ja.kanji")
     # Every device's folder, and what the parts say they need (tools/device.py).
     add_test(NAME tools.device COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_device.py)
     # And the system icons, assets/icons/system.txt (tools/iconconv.py).

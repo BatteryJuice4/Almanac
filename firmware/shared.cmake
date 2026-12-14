@@ -98,6 +98,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/tr.c
     ${PDA_ROOT_DIR}/assets/gen/tr_table.c
     ${PDA_FIRMWARE_DIR}/os/words.c
+    ${PDA_FIRMWARE_DIR}/os/kanji.c
     ${PDA_FIRMWARE_DIR}/os/shortcuts.c
     ${PDA_FIRMWARE_DIR}/os/templates.c
     ${PDA_FIRMWARE_DIR}/os/sounds.c

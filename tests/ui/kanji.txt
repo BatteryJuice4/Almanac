@@ -1,0 +1,50 @@
+# themes: both
+# Choosing kanji (docs/kanji.md) with a small dictionary (tests/unit/kanji-src): Space turns the
+# kana into phrases, Space or a tap changes one, the arrows go to the others, Backspace goes back.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"ja,en"}
+copydir tests/unit/ja.kanji /sd/PDA/words/ja.kanji
+putfile /sd/PDA/memos/0001.md 買い物\n
+reboot
+wait 50
+app memo
+wait 50
+tap 22 229                  # 新規
+wait 50
+type kyouhatenkigaiidesu
+type \s
+wait 50
+check kanji_first_$THEME
+type .
+type hashide\s
+wait 50
+tap 142 28                  # the phrase: its choices
+wait 50
+check kanji_choices_$THEME
+tap 150 62                  # the second
+wait 50
+check kanji_chosen_$THEME
+type tomodachiniaimasu\s
+key right
+key down
+wait 50
+check kanji_next_$THEME
+type \b                     # the kana again
+wait 50
+check kanji_back_$THEME
+type \s\n                   # converted and kept: Return adds no line
+type \s!
+tap 60 28                   # a double tap selects the text: typing takes its place
+tap 60 28
+type ka
+wait 50
+check kanji_over_$THEME
+type hashi\s                # the choice made before comes first now
+type \n
+wait 50
+tap 22 229                  # 完了
+wait 50
+filehas /sd/PDA/words/kanji.txt はし
+app words
+wait 50
+check kanji_words_$THEME

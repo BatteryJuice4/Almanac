@@ -101,7 +101,7 @@ static void check_memory(const run_t *r)
         void *(*get)(size_t *);
     } areas[] = {
         {"apps", hal_app_heap},       {"Lua", hal_lua_arena},       {"packages", hal_pkg_area},
-        {"index", hal_index_cache},   {"words", hal_words_area},    {"controls", hal_ctl_area},
+        {"index", hal_index_cache},   {"words", hal_words_area}, {"kanji", hal_kanji_area},    {"controls", hal_ctl_area},
         {"clipboard", hal_clip_area}, {"screen", hal_ui_save_area},
     };
     size_t total = 0;

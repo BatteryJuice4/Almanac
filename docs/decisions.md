@@ -3587,3 +3587,8 @@ settings found by the Find button.
   and real keyboards then all work alike. Found on the way and fixed: text cut off inside a character showed
   boxes (Memo Pad's list; every font function now leaves such a character out), and the keyboard's Backspace was
   translated like the button "Back".
+- **Kanji while typing** (user, 2026-12-14: on the card, or an option when building the OS; docs/kanji.md): **on the
+  card**, so one firmware serves everybody and the dictionary can be big (20 MB, 740,000 readings). Made from
+  Mozc's open-source dictionary by our own tool and read by our own code; its licences go inside the file. The
+  neighbours' table is cut from 2,672 kinds of word to 500 classes to fit in memory. New file formats:
+  `PDA/words/ja.kanji` and `PDA/words/kanji.txt` (the user's choices).

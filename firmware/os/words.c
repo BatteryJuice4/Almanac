@@ -11,6 +11,7 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/fs.h"
+#include "os/kanji.h"
 #include "os/lang.h"
 #include "os/shortcuts.h"
 #include "ui/textcmp.h"
@@ -480,6 +481,10 @@ int words_describe(char lines[][48], int max)
             char t[LANG_TAG_MAX + 8];
             snprintf(t, sizeof(t), "(%s", lang);
             have = have || strstr(s_lists[j].name, t) != NULL;
+        }
+        if (!have && strcmp(lang, "ja") == 0 && kanji_ready()) {
+            snprintf(lines[k++], 48, "日本語 (ja.kanji)");
+            continue;
         }
         if (!have) {
             const lang_info_t *li = lang_info(tags[i]);
