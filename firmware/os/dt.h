@@ -68,6 +68,10 @@ void dt_format_date_short(int y, int m, int d, char *out, int cap);
 void dt_format_date_wday(int y, int m, int d, char *out, int cap);
 /* "Nov 20, 2026" */
 void dt_format_date_long(int y, int m, int d, char *out, int cap);
+/* The same after its weekday: "Fri, Nov 20, 2026". */
+void dt_format_date_full(int y, int m, int d, char *out, int cap);
+/* "November 2026" */
+void dt_format_month_year(int y, int m, char *out, int cap);
 
 /* ISO dates "YYYY-MM-DD": parse (false if invalid) and format. */
 bool dt_parse_iso_date(const char *s, int *y, int *m, int *d);

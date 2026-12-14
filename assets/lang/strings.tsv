@@ -1,980 +1,980 @@
 # The system's own texts in other languages: docs/unicode.md, "The system". Tabs between the columns;
 # a new language is a new column. Run tools/trconv.py after a change. First versions: not yet read by
 # native speakers. Spanish says "tú", French "vous", German "Sie" or nothing.
-en	es	fr	de
- (first ones shown)	 (solo los primeros)	 (les premiers)	 (nur die ersten)
- (summer)	 (verano)	 (été)	 (Sommer)
- now	 ahora	 maintenant	 – jetzt
- soon	 pronto	 bientôt	 – bald
-%c%d hour	%c%d hora	%c%d heure	%c%d Stunde
-%c%d hours	%c%d horas	%c%d heures	%c%d Stunden
-%c%d:%02d hours	%c%d:%02d horas	%c%d:%02d heures	%c%d:%02d Stunden
-%d day ago	hace %d día	il y a %d jour	vor %d Tag
-%d day left	queda %d día	reste %d jour	noch %d Tag
-%d days ago	hace %d días	il y a %d jours	vor %d Tagen
-%d days before	%d días antes	%d jours avant	%d Tage vorher
-%d days left	quedan %d días	reste %d jours	noch %d Tage
-%d expense saved in PDA/export/expenses-%s.csv on the card.	%d gasto guardado en PDA/export/expenses-%s.csv en la tarjeta.	%d dépense enregistrée dans PDA/export/expenses-%s.csv sur la carte.	%d Ausgabe gesichert in PDA/export/expenses-%s.csv auf der Karte.
-%d expenses saved in PDA/export/expenses-%s.csv on the card.	%d gastos guardados en PDA/export/expenses-%s.csv en la tarjeta.	%d dépenses enregistrées dans PDA/export/expenses-%s.csv sur la carte.	%d Ausgaben gesichert in PDA/export/expenses-%s.csv auf der Karte.
-%d finger	%d dedo	%d doigt	%d Finger
-%d fingers	%d dedos	%d doigts	%d Finger
-%d hour	%d hora	%d heure	%d Stunde
-%d hours	%d horas	%d heures	%d Stunden
-%d hours before	%d horas antes	%d heures avant	%d Stunden vorher
-%d item	%d elemento	%d élément	%d Eintrag
-%d item, %s	%d elemento, %s	%d élément, %s	%d Eintrag, %s
-%d items	%d elementos	%d éléments	%d Einträge
-%d items, %s	%d elementos, %s	%d éléments, %s	%d Einträge, %s
-%d items: %s	%d tareas: %s	%d tâches : %s	%d Aufgaben: %s
-%d match for "%s"%s	%d resultado para "%s"%s	%d résultat pour "%s"%s	%d Treffer für "%s"%s
-%d matches for "%s"%s	%d resultados para "%s"%s	%d résultats pour "%s"%s	%d Treffer für "%s"%s
-%d memo	%d nota	%d note	%d Notiz
-%d memos	%d notas	%d notes	%d Notizen
-%d min break	pausa de %d min	pause de %d min	%d Min. Pause
-%d min of work	%d min de trabajo	%d min de travail	%d Min. Arbeit
-%d min of work, then a %d min break	%d min de trabajo y %d min de pausa	%d min de travail, puis %d min de pause	%d Min. Arbeit, dann %d Min. Pause
-%d minute	%d minuto	%d minute	%d Minute
-%d minutes	%d minutos	%d minutes	%d Minuten
-%d minutes before	%d minutos antes	%d minutes avant	%d Minuten vorher
-%d of %d could not be put back. They are still in Trash.	%d de %d no se pudieron restaurar. Siguen en la papelera.	%d sur %d n'ont pas pu être rétablis. Ils sont encore dans la corbeille.	%d von %d ließen sich nicht zurückholen. Sie sind noch im Papierkorb.
-%d words	%d palabras	%d mots	%d Wörter
-%d%% is left. Please charge Almanac%s.	Queda un %d%%. Carga Almanac%s.	Il reste %d%%. Rechargez Almanac%s.	Noch %d%%. Bitte laden%s.
-%lu of %lu MB free	%lu de %lu MB libres	%lu sur %lu Mo libres	%lu von %lu MB frei
-%lu.%lu of %lu.%lu GB free	%lu.%lu de %lu.%lu GB libres	%lu,%lu sur %lu,%lu Go libres	%lu,%lu von %lu,%lu GB frei
-%s (custom)	%s (a medida)	%s (personnalisé)	%s (eigene)
-%s and %d more\nare done	%s y %d más\nhan terminado	%s et %d autres\nterminés	%s und %d weitere\nsind fertig
-%s is done\n%s timer	%s: terminado\nCuenta de %s	%s : terminé\nMinuteur de %s	%s ist fertig\nTimer: %s
-%s now?	¿%s ahora?	%s maintenant ?	Jetzt: %s?
-%s turns %d	%s cumple %d	%s a %d ans	%s wird %d
-%s's birthday	Cumpleaños de %s	Anniversaire de %s	Geburtstag: %s
-%s, deleted %s	%s, el %s	%s, le %s	%s, gelöscht %s
-%s, no. %d	%s, n.º %d	%s, n° %d	%s, Nr. %d
-%s\n%s, deleted %s.	%s\n%s, borrado el %s.	%s\n%s, supprimé le %s.	%s\n%s, gelöscht %s.
-%soff after %d min	%sse apaga a los %d min	%sarrêt après %d min	%saus nach %d Min.
-(no name)	(sin nombre)	(sans nom)	(ohne Namen)
-, large text	, texto grande	, grand texte	, große Schrift
-, quiet hours	, silencio	, heures calmes	, Ruhezeit
--Assigned-	-Asignada-	-Attribuée-	-Vergeben-
--No reader-	-Sin lector-	-Pas de lecteur-	-Kein Leser-
--None-	-Ninguno-	-Aucun-	-Keine-
--Unassigned-	-Sin asignar-	-Non attribuée-	-Nicht vergeben-
-1 day	1 día	1 jour	1 Tag
-1 day before	1 día antes	1 jour avant	1 Tag vorher
-1 hour before	1 hora antes	1 heure avant	1 Stunde vorher
-1 min	1 min	1 min	1 Min.
-1 minute	1 minuto	1 minute	1 Minute
-1 word	1 palabra	1 mot	1 Wort
-10 min	10 min	10 min	10 Min.
-15 min	15 min	15 min	15 Min.
-15 minutes before	15 minutos antes	15 minutes avant	15 Minuten vorher
-1:00 pm	1:00 pm	1:00 pm	1:00 pm
-2 minutes	2 minutos	2 minutes	2 Minuten
-24 hours ago	hace 24 horas	il y a 24 heures	vor 24 Stunden
-24-Hour Clock	Reloj de 24 horas	Horloge 24 heures	24-Stunden-Uhr
-3 minutes	3 minutos	3 minutes	3 Minuten
-30 days	30 días	30 jours	30 Tage
-30 min	30 min	30 min	30 Min.
-30 minutes	30 minutos	30 minutes	30 Minuten
-30 minutes before	30 minutos antes	30 minutes avant	30 Minuten vorher
-45 min	45 min	45 min	45 Min.
-5 min	5 min	5 min	5 Min.
-5 minutes before	5 minutos antes	5 minutes avant	5 Minuten vorher
-7 days ago	hace 7 días	il y a 7 jours	vor 7 Tagen
-A city near you	Una ciudad cercana	Une ville proche	Eine Stadt in der Nähe
-A day	Un día	Un jour	Ein Tag
-A few questions, and the device is ready. Everything can be changed later in Settings.	Unas preguntas y el dispositivo está listo. Todo se puede cambiar luego en Ajustes.	Quelques questions et l'appareil est prêt. Tout peut être changé plus tard dans Réglages.	Ein paar Fragen, dann ist das Gerät bereit. Alles lässt sich später in den Einstellungen ändern.
-A Password	Una contraseña	Un mot de passe	Ein Passwort
-A shortcut is letters and digits, without spaces.	Un atajo son letras y cifras, sin espacios.	Un raccourci : lettres et chiffres, sans espaces.	Ein Kürzel besteht aus Buchstaben und Ziffern, ohne Leerzeichen.
-A tag at the back turns it on	Una etiqueta detrás lo enciende	Un tag au dos l'allume	Ein Tag hinten schaltet es ein
-A tag does not turn it on	Una etiqueta no lo enciende	Un tag ne l'allume pas	Ein Tag schaltet es nicht ein
-A tap wakes it	Un toque lo enciende	Un contact l'allume	Ein Tag weckt es
-A tick for each tap	Un clic en cada toque	Un clic à chaque appui	Ein Klick bei jedem Tippen
-About	Acerca de	À propos	Info
-about %d days left	unos %d días más	environ %d jours	noch etwa %d Tage
-about %d hours left	unas %d horas más	environ %d heures	noch etwa %d Std.
-About Address	Acerca de Contactos	À propos de Contacts	Über Adressen
-About Date Book	Acerca de Agenda	À propos d'Agenda	Über Kalender
-About Expenses	Acerca de Gastos	À propos de Dépenses	Über Ausgaben
-About GPS	Acerca de GPS	À propos de GPS	Über GPS
-About Mail	Acerca de Correo	À propos de Courrier	Über Mail
-About Memo Pad	Acerca de Notas	À propos de Notes	Über Notizen
-About Photos	Acerca de Fotos	À propos de Photos	Über Fotos
-About Reader	Acerca de Lector	À propos de Lecteur	Über Leser
-About Sketch Pad	Acerca de Dibujo	À propos de Dessin	Über Skizzen
-About Terminal	Acerca de Terminal	À propos de Terminal	Über Terminal
-About To Do List	Acerca de Tareas	À propos de Tâches	Über Aufgaben
-About Voice Memo	Acerca de Voz	À propos de Dictaphone	Über Sprachmemos
-About Weather	Acerca de Tiempo	À propos de Météo	Über Wetter
-Accounts...	Cuentas...	Comptes...	Konten...
-Accuracy	Precisión	Précision	Genauigkeit
-Add	Añadir	Ajouter	Neu
-Add a Language	Añadir un idioma	Ajouter une langue	Sprache hinzufügen
-Add a Source	Añadir una fuente	Ajouter une source	Quelle hinzufügen
-Add an account in Mail first.	Añade antes una cuenta en Correo.	Ajoutez d'abord un compte dans Courrier.	Zuerst in Mail ein Konto anlegen.
-Add Bookmark	Añadir marcador	Ajouter un signet	Neues Lesezeichen
-Add Bookmark...	Añadir marcador...	Ajouter un signet...	Lesezeichen setzen...
-Add Finger	Añadir dedo	Ajouter un doigt	Finger hinzufügen
-Add Person...	Añadir persona...	Ajouter quelqu'un...	Person hinzufügen...
-Add Photo	Añadir foto	Ajouter photo	Foto hinzufügen
-Add to Favorites	Añadir a favoritos	Ajouter aux favoris	Zu Favoriten
-Add...	Añadir...	Ajouter...	Neu...
-Address	Contactos	Contacts	Adressen
-Address Edit	Editar contacto	Modifier contact	Adresse bearbeiten
-Address View	Ver contacto	Voir contact	Adresse
-Address:	Dirección:	Adresse :	Adresse:
-Addresses, events, to-dos, memos, expenses and settings, kept on the card. The last seven stay. Tap one to put it back.	Contactos, citas, tareas, notas, gastos y ajustes, guardados en la tarjeta. Quedan los siete últimos. Toca uno para restaurarlo.	Contacts, rendez-vous, tâches, notes, dépenses et réglages, gardés sur la carte. Les sept derniers restent. Touchez-en un pour le rétablir.	Adressen, Termine, Aufgaben, Notizen, Ausgaben und Einstellungen auf der Karte. Die letzten sieben bleiben. Zum Zurückholen antippen.
-Again:	Otra vez:	Encore :	Nochmals:
-Air	Aire	Air	Luft
-Airplane Mode	Modo avión	Mode avion	Flugmodus
-Airplane mode is off.	Modo avión desactivado.	Mode avion désactivé.	Flugmodus ist aus.
-Airplane mode is on. Turn it off first: with the launcher's plane or in Settings.	El modo avión está activado. Desactívalo antes: con el avión del inicio o en Ajustes.	Le mode avion est activé. Coupez-le d'abord : avec l'avion du lanceur ou dans Réglages.	Der Flugmodus ist an. Zuerst ausschalten: mit dem Flugzeug oben oder in den Einstellungen.
-Airplane mode: the radios are off.	Modo avión: las radios están apagadas.	Mode avion : les radios sont éteintes.	Flugmodus: Der Funk ist aus.
-Alarm	Alarma	Alarme	Alarm
-Alarm:	Alarma:	Alarme :	Alarm:
-Alarms and messages:	Alarmas y mensajes:	Alarmes et messages :	Alarme, Nachrichten:
-Alert:	Aviso:	Alerte :	Hinweis:
-Alerts	Avisos	Alertes	Hinweise
-Alerts:	Avisos:	Alertes :	Warnungen:
-All	Todo	Tout	Alle
-All of these	Todo esto	Tout ceci	Alle
-Allow	Permitir	Autoriser	Erlauben
-Altitude	Altitud	Altitude	Höhe
-Amount:	Importe:	Montant :	Betrag:
-An app	Una app	Une app	Eine App
-Answer a tag at its back	Responder a una etiqueta	Répondre à un tag au dos	Einen Tag hinten beantworten
-Any button leaves it as it was.	Cualquier botón lo deja como estaba.	Un bouton laisse tout comme avant.	Jede Taste lässt es, wie es war.
-anyone with the memory card can read them.	quien tenga la tarjeta puede leerlo.	qui a la carte peut les lire.	wer die Karte hat, kann es lesen.
-App	App	App	App
-App Error	Error de app	Erreur d'app	App-Fehler
-App Settings	Ajustes de apps	Réglages des apps	App-Einstellungen
-App's own	La propia	La sienne	Eigene der App
-Apps and System	Apps y sistema	Apps et système	Apps und System
-Apps show their text in the first language on this list that they have.	El sistema y las apps usan el primer idioma de esta lista que tengan.	Le système et les apps utilisent la première langue de cette liste qu'ils ont.	System und Apps nutzen die erste Sprache dieser Liste, die sie kennen.
-Apps: %s	Apps: %s	Apps : %s	Apps: %s
-Apps: %s   (Return opens the first)	Apps: %s   (Intro abre la primera)	Apps : %s   (Retour ouvre la première)	Apps: %s   (Eingabe öffnet die erste)
-Apr	abr	avr.	Apr.
-April	abril	avril	April
-As it came	De fábrica	D'origine	Wie geliefert
-As They Came	De fábrica	D'origine	Auslieferung
-Ask for it when turned on	Pedirla al encender	Le demander à l'allumage	Beim Einschalten danach fragen
-Asks every time it turns on.	La pide cada vez al encender.	Demandé à chaque allumage.	Fragt bei jedem Einschalten.
-At power-on	Al encender	À l'allumage	Beim Einschalten
-At start time	A la hora	À l'heure	Zur Startzeit
-Attach	Adjuntar	Joindre	Anhängen
-Attach to New Memo	Adjuntar a nota nueva	Joindre à une note	An neue Notiz hängen
-Aug	ago	août	Aug.
-August	agosto	août	August
-Auto-off:	Autoapagado:	Arrêt auto :	Auto-Aus:
-Back	Atrás	Retour	Zurück
-back	borrar	effacer	zurück
-Back it up	Copiar	Sauvegarder	Sichern
-Back to work	A trabajar	Au travail	Zurück an die Arbeit
-Back up every night	Copia cada noche	Sauvegarder chaque nuit	Jede Nacht sichern
-Back Up Now	Copiar ahora	Sauvegarder	Jetzt sichern
-Background:	Fondo:	Fond :	Hintergrund:
-Backing up...	Copiando...	Sauvegarde...	Sichern...
-Backup	Copia	Sauvegarde	Sicherung
-Basic	Básica	Simple	Einfach
-Battery	Batería	Batterie	Akku
-Battery Empty	Batería agotada	Batterie vide	Akku leer
-Battery Low	Batería baja	Batterie faible	Akku schwach
-Battery low	Batería baja	Batterie faible	Akku schwach
-Battery:	Batería:	Batterie :	Akku:
-Battery\t%d%%	Batería\t%d%%	Batterie\t%d%%	Akku\t%d%%
-Battery\tnot known	Batería\tno se sabe	Batterie\tinconnue	Akku\tunbekannt
-Beam	Enviar	Transmettre	Beamen
-Beam Address	Enviar contacto	Transmettre contact	Adresse beamen
-Beam Event	Enviar cita	Transmettre rendez-vous	Termin beamen
-Beam Item	Enviar tarea	Transmettre tâche	Aufgabe beamen
-Beam Memo	Enviar nota	Transmettre note	Notiz beamen
-Beam...	Enviar...	Transmettre...	Beamen...
-Becomes:	Se vuelve:	Devient :	Wird zu:
-Bills	Facturas	Factures	Rechnungen
-Birthday	Cumpleaños	Anniversaire	Geburtstag
-Birthday:	Cumpleaños:	Né(e) le :	Geburtstag:
-Black	Negro	Noir	Schwarz
-Blue	Azul	Bleu	Blau
-Bluetooth is off.	Bluetooth está apagado.	Bluetooth est éteint.	Bluetooth ist aus.
-Bold	Gruesa	Épais	Dick
-Bookmarks	Marcadores	Signets	Lesezeichen
-Born:	Nació:	Né(e) le :	Geboren:
-Both	Ambos	Les deux	Beides
-Bread, milk and eggs. Ring Ana about the tent.	Pan, leche y huevos. Llamar a Ana por la tienda.	Pain, lait et œufs. Appeler Ana pour la tente.	Brot, Milch und Eier. Ana wegen des Zelts anrufen.
-Break	Pausa	Pause	Pause
-Break:	Pausa:	Pause :	Pause:
-Built into the system: it can't be deleted. Category: %s.	Es parte del sistema: no se puede borrar. Categoría: %s.	Fait partie du système : ne peut pas être supprimée. Catégorie : %s.	Teil des Systems: nicht löschbar. Kategorie: %s.
-Business	Trabajo	Travail	Geschäft
-Button	Botón	Bouton	Taste
-Button %d	Botón %d	Bouton %d	Taste %d
-Button 1:	Botón 1:	Bouton 1 :	Taste 1:
-Button 2:	Botón 2:	Bouton 2 :	Taste 2:
-Button 3:	Botón 3:	Bouton 3 :	Taste 3:
-Button 4:	Botón 4:	Bouton 4 :	Taste 4:
-Buttons	Botones	Boutons	Tasten
-By category	Por categoría	Par catégorie	Nach Kategorie
-Calc	Calc	Calc	Rechner
-Calc button	Calc	Calc	Calc
-Calculator	Calculadora	Calculatrice	Rechner
-Camera	Cámara	Caméra	Kamera
-Cancel	Cancelar	Annuler	Abbrechen
-Card	Tarjeta	Carte	Karte
-Card Error	Error de tarjeta	Erreur de carte	Kartenfehler
-Card payment	Tarjeta	Carte	Karte
-Card\t%s	Tarjeta\t%s	Carte\t%s	Karte\t%s
-Cash	Efectivo	Espèces	Bar
-Categories	Categorías	Catégories	Kategorien
-Categories are saved on the memory card. Insert a card to use them.	Las categorías se guardan en la tarjeta. Inserta una para usarlas.	Les catégories sont gardées sur la carte. Insérez-en une.	Kategorien liegen auf der Karte. Bitte eine einlegen.
-Category	Categoría	Catégorie	Kategorie
-Category...	Categoría...	Catégorie...	Kategorie...
-Category:	Categoría:	Catégorie :	Kategorie:
-Change	Cambiar	Changer	Ändern
-Change Password...	Cambiar contraseña...	Changer...	Passwort ändern...
-Change the password, or remove it? Without one, private records are shown and the device does not lock.	¿Cambiar la contraseña o quitarla? Sin ella, lo privado se muestra y el dispositivo no se bloquea.	Changer le mot de passe ou l'enlever ? Sans lui, le privé est visible et l'appareil ne se verrouille pas.	Passwort ändern oder entfernen? Ohne Passwort ist Privates sichtbar und das Gerät sperrt nicht.
-Change...	Cambiar...	Changer...	Ändern...
-Changes could not be saved. The card may be full.	No se pudieron guardar los cambios. Puede que la tarjeta esté llena.	Les changements n'ont pas pu être enregistrés. La carte est peut-être pleine.	Änderungen ließen sich nicht sichern. Vielleicht ist die Karte voll.
-Chapters	Capítulos	Chapitres	Kapitel
-Charged, %s	Cargada, %s	Chargée, %s	Geladen, %s
-Charging %s%s	Cargando %s%s	En charge %s%s	Lädt %s%s
-Check	Cheque	Chèque	Scheck
-Check for mail	Buscar correo	Relever le courrier	Mail prüfen
-Check in the background	Buscar en segundo plano	Vérifier en arrière-plan	Im Hintergrund prüfen
-Checking...	Comprobando...	Vérification...	Prüfen...
-Choose a city near you, so that the clock follows its summer time.	Elige una ciudad cercana, para que el reloj siga su horario de verano.	Choisissez une ville proche pour que l'horloge suive son heure d'été.	Eine Stadt in der Nähe wählen, damit die Uhr ihrer Sommerzeit folgt.
-Choose a Date	Elige una fecha	Choisir une date	Datum wählen
-Choose a Length	Elige una duración	Choisir une durée	Dauer wählen
-Choose a Time	Elige una hora	Choisir une heure	Uhrzeit wählen
-Choose an app to delete:	Elige la app que quieres borrar:	Choisissez l'app à supprimer :	App zum Löschen wählen:
-Choose Buttons...	Elegir botones...	Choisir...	Tasten wählen...
-Choose Date	Elegir fecha	Choisir la date	Datum wählen
-Choose Date...	Elegir fecha...	Choisir une date...	Datum wählen...
-Choose...	Elegir...	Choisir...	Wählen...
-City:	Ciudad:	Ville :	Stadt:
-Clear	Vaciar	Effacer	Leeren
-Clear All	Vaciar todo	Tout effacer	Alle entfernen
-Clear on opening	Al abrir	À l'ouverture	Beim Öffnen weg
-Clear Screen	Limpiar pantalla	Effacer l'écran	Bildschirm leeren
-Clear Sketch	Vaciar dibujo	Effacer le dessin	Skizze leeren
-Clear Sketch...	Vaciar dibujo...	Effacer le dessin...	Skizze leeren...
-Clear when an app opens	Quitar al abrir la app	Effacer à l'ouverture	Beim Öffnen entfernen
-Clock	Reloj	Heure	Uhr
-Clock:	Reloj:	Horloge :	Uhr:
-Color	Color	Couleur	Farbe
-Colors	Colores	Couleurs	Farben
-Colors...	Colores...	Couleurs...	Farben...
-Colors:	Colores:	Couleurs :	Farben:
-command	orden	commande	Befehl
-Communication	Comunicación	Communication	Kommunikation
-Company:	Empresa:	Société :	Firma:
-Confirm	Confirmar	Confirmer	Bestätigen
-Connect	Conectar	Connecter	Verbinden
-Connected to a computer	Conectado a un ordenador	Relié à un ordinateur	Mit Computer verbunden
-Connection	Conexión	Connexion	Verbindung
-Connections	Conexiones	Connexions	Verbindungen
-Contact	Contacto	Contact	Kontakt
-contacts.vcf could not be read in full. The address book is read-only until the file is fixed.	No se pudo leer contacts.vcf entero. Los contactos son de solo lectura hasta arreglarlo.	contacts.vcf n'a pas pu être lu en entier. Les contacts sont en lecture seule jusqu'à sa réparation.	contacts.vcf ließ sich nicht ganz lesen. Bis zur Reparatur sind die Adressen nur lesbar.
-Copy	Copiar	Copier	Kopieren
-Copy books (.epub, .txt, .md, .html)	Copia libros (.epub, .txt, .md, .html)	Copiez des livres (.epub, .txt, .md, .html)	Bücher (.epub, .txt, .md, .html)
-Copying...	Copiando...	Copie...	Kopieren...
-Correct	Corregir	Corriger	Korrigieren
-Correct spelling	Corregir ortografía	Corriger l'orthographe	Rechtschreibung korrigieren
-Could not delete %s (error %d).	No se pudo borrar %s (error %d).	Impossible de supprimer %s (erreur %d).	%s ließ sich nicht löschen (Fehler %d).
-Country:	País:	Pays :	Land:
-Creative	Creatividad	Création	Kreativ
-Custom	A medida	Personnalisé	Eigene
-Cut	Cortar	Couper	Ausschneiden
-Cyan	Cian	Cyan	Cyan
-Daily	A diario	Quotidien	Täglich
-Daily alarm	Alarma diaria	Chaque jour	Täglicher Alarm
-Date	Fecha	Date	Datum
-Date and Time	Fecha y hora	Date et heure	Datum und Zeit
-Date Book	Agenda	Agenda	Kalender
-Date:	Fecha:	Date :	Datum:
-datebook.ics could not be read in full. The date book is read-only until the file is fixed.	No se pudo leer datebook.ics entero. La agenda es de solo lectura hasta arreglarlo.	datebook.ics n'a pas pu être lu en entier. L'agenda est en lecture seule jusqu'à sa réparation.	datebook.ics ließ sich nicht ganz lesen. Bis zur Reparatur ist der Kalender nur lesbar.
-Dates:	Fechas:	Dates :	Datum:
-Day	Día	Jour	Tag
-Days	Días	Jours	Tage
-Days count from the day you tick it off. Weeks, months and years keep their own day, even if you are late.	Los días cuentan desde que la marcas. Semanas, meses y años conservan su día aunque te retrases.	Les jours comptent à partir du moment où vous cochez. Semaines, mois et années gardent leur jour, même en retard.	Tage zählen ab dem Abhaken. Wochen, Monate und Jahre behalten ihren Tag, auch bei Verspätung.
-Dec	dic	déc.	Dez.
-December	diciembre	décembre	Dezember
-Delete	Borrar	Supprimer	Löschen
-Delete %s and all of its data?	¿Borrar %s y todos sus datos?	Supprimer %s et toutes ses données ?	%s mit allen Daten löschen?
-Delete a Template...	Borrar una plantilla...	Supprimer un modèle...	Vorlage löschen...
-Delete Address	Borrar contacto	Supprimer contact	Adresse löschen
-Delete Address...	Borrar contacto...	Supprimer contact...	Adresse löschen...
-Delete all completed items?	¿Borrar todas las tareas hechas?	Supprimer toutes les tâches terminées ?	Alle erledigten Aufgaben löschen?
-Delete App	Borrar app	Supprimer l'app	App löschen
-Delete App...	Borrar app...	Supprimer l'app...	App löschen...
-Delete Bookmarks...	Borrar marcadores...	Supprimer signets...	Lesezeichen löschen...
-Delete Button	Borrar botón	Supprimer bouton	Taste löschen
-Delete Button...	Borrar botón...	Supprimer bouton...	Taste löschen...
-Delete Category	Borrar categoría	Supprimer catégorie	Kategorie löschen
-Delete Completed	Borrar hechas	Supprimer terminées	Erledigte löschen
-Delete Completed...	Borrar hechas...	Supprimer terminées...	Erledigte löschen...
-Delete Event	Borrar cita	Supprimer	Termin löschen
-Delete Event...	Borrar cita...	Supprimer rendez-vous...	Termin löschen...
-Delete everything in this list for good? This can't be undone.	¿Borrar todo lo de esta lista para siempre? No se puede deshacer.	Supprimer définitivement toute cette liste ? C'est irréversible.	Alles in dieser Liste endgültig löschen? Das lässt sich nicht rückgängig machen.
-Delete Expense	Borrar gasto	Supprimer dépense	Ausgabe löschen
-Delete Expense...	Borrar gasto...	Supprimer dépense...	Ausgabe löschen...
-Delete Item	Borrar tarea	Supprimer tâche	Aufgabe löschen
-Delete Item...	Borrar tarea...	Supprimer tâche...	Aufgabe löschen...
-Delete Memo	Borrar nota	Supprimer note	Notiz löschen
-Delete Memo...	Borrar nota...	Supprimer note...	Notiz löschen...
-Delete Message	Borrar mensaje	Supprimer message	Nachricht löschen
-Delete Message...	Borrar mensaje...	Supprimer message...	Nachricht löschen...
-Delete Photo	Borrar foto	Supprimer photo	Foto löschen
-Delete Photo...	Borrar foto...	Supprimer photo...	Foto löschen...
-Delete Remote	Borrar mando	Supprimer	Löschen
-Delete Remote...	Borrar mando...	Supprimer...	Löschen...
-Delete Sketch	Borrar dibujo	Supprimer dessin	Skizze löschen
-Delete Sketch...	Borrar dibujo...	Supprimer dessin...	Skizze löschen...
-Delete Template	Borrar plantilla	Supprimer modèle	Vorlage löschen
-Delete the category %s? Its apps go to their next own category, or Unfiled.	¿Borrar la categoría %s? Sus apps pasan a su siguiente categoría, o a Sin archivar.	Supprimer la catégorie %s ? Ses apps vont à leur catégorie suivante, ou à Non classé.	Die Kategorie %s löschen? Ihre Apps kommen in ihre nächste eigene oder zu „Nicht abgelegt“.
-Delete the current memo?	¿Borrar esta nota?	Supprimer cette note ?	Diese Notiz löschen?
-Delete the selected memo? This cannot be undone.	¿Borrar la nota elegida? No se puede deshacer.	Supprimer la note choisie ? C'est irréversible.	Die gewählte Notiz löschen? Das ist endgültig.
-Delete the template "%s"?	¿Borrar la plantilla "%s"?	Supprimer le modèle "%s" ?	Die Vorlage "%s" löschen?
-Delete this address?	¿Borrar este contacto?	Supprimer ce contact ?	Diese Adresse löschen?
-Delete this expense?	¿Borrar este gasto?	Supprimer cette dépense ?	Diese Ausgabe löschen?
-Delete this message?	¿Borrar este mensaje?	Supprimer ce message ?	Diese Nachricht löschen?
-Delete this sketch?	¿Borrar este dibujo?	Supprimer ce dessin ?	Diese Skizze löschen?
-Delete this timer?	¿Borrar este temporizador?	Supprimer ce minuteur ?	Diesen Timer löschen?
-Delete this to do item?	¿Borrar esta tarea?	Supprimer cette tâche ?	Diese Aufgabe löschen?
-Delete Timer	Borrar temporizador	Supprimer minuteur	Timer löschen
-Delete...	Borrar...	Supprimer...	Löschen...
-Deleted	Borrados	Supprimés	Gelöscht
-Deleted records stay here for 30 days.	Lo borrado queda aquí 30 días.	Le supprimé reste ici 30 jours.	Gelöschtes bleibt hier 30 Tage.
-Description:	Descripción:	Description :	Beschreibung:
-Details	Detalles	Détails	Details
-Details...	Detalles...	Détails...	Details...
-Device	Dispositivo	Appareil	Gerät
-Disabled	Desactivado	Désactivé	Deaktiviert
-Discard	Descartar	Abandonner	Verwerfen
-Disconnect	Desconectar	Déconnecter	Trennen
-Display	Pantalla	Écran	Anzeige
-Do Not Disturb	No molestar	Ne pas déranger	Nicht stören
-Do Not Disturb (alarms too)	No molestar (ni alarmas)	Ne pas déranger (alarmes aussi)	Nicht stören (auch Alarme)
-Do Not Disturb: alarms are silent too.	No molestar: tampoco suenan alarmas.	Ne pas déranger : alarmes muettes aussi.	Nicht stören: auch Alarme sind stumm.
-Does not wake it	No lo enciende	Ne l'allume pas	Weckt nicht
-Don't Allow	No permitir	Refuser	Nicht erlauben
-Done	Listo	Terminé	Fertig
-Dot = start. Tap to close.	Punto = inicio. Toca: cerrar.	Point = départ. Toucher : fermer.	Punkt = Anfang. Tippen: zu.
-Down	Abajo	Bas	Ab
-Downloading...	Descargando...	Téléchargement...	Laden...
-Drafts	Borradores	Brouillons	Entwürfe
-Due Date	Fecha límite	Échéance	Fällig am
-Due Date:	Vence:	Échéance :	Fällig:
-E-mail:	Correo:	E-mail :	E-Mail:
-Edit	Editar	Modifier	Ändern
-Edit Categories	Editar categorías	Modifier catégories	Kategorien bearbeiten
-Edit Categories...	Editar categorías...	Modifier catégories...	Kategorien bearbeiten...
-Edit Timer	Editar temporizador	Modifier minuteur	Timer bearbeiten
-Eject the drive on the computer first. If it is still writing, changes may be lost.	Expulsa antes la unidad en el ordenador. Si aún escribe, se pueden perder cambios.	Éjectez d'abord le disque sur l'ordinateur. S'il écrit encore, des changements peuvent être perdus.	Das Laufwerk zuerst am Computer auswerfen. Schreibt er noch, gehen Änderungen verloren.
-Empty Trash	Vaciar papelera	Vider la corbeille	Papierkorb leeren
-Empty Trash...	Vaciar papelera...	Vider la corbeille...	Papierkorb leeren...
-End Time	Hora de fin	Heure de fin	Ende
-Enter	Aceptar	Entrer	Eingabe
-Erase	Borrar	Gomme	Radierer
-Erase the whole sketch?	¿Borrar todo el dibujo?	Effacer tout le dessin ?	Die ganze Skizze löschen?
-Error	Error	Erreur	Fehler
-Event Details	Detalles de la cita	Détails du rendez-vous	Termindetails
-Every	Cada	Tous	Alle
-Every %d days	Cada %d días	Tous les %d jours	Alle %d Tage
-Every %d months	Cada %d meses	Tous les %d mois	Alle %d Monate
-Every %d weeks	Cada %d semanas	Toutes les %d semaines	Alle %d Wochen
-Every %d years	Cada %d años	Tous les %d ans	Alle %d Jahre
-Every app is up to date.	Todas las apps están al día.	Toutes les apps sont à jour.	Alle Apps sind aktuell.
-Every day	Cada día	Chaque jour	Jeden Tag
-Every month	Cada mes	Chaque mois	Jeden Monat
-Every night	Cada noche	Chaque nuit	Jede Nacht
-Every week	Cada semana	Chaque semaine	Jede Woche
-Every year	Cada año	Chaque année	Jedes Jahr
-Expansion	Expansión	Extension	Erweiterung
-Expense	Gasto	Dépense	Ausgabe
-Expense Date	Fecha del gasto	Date de la dépense	Datum der Ausgabe
-Expenses	Gastos	Dépenses	Ausgaben
-Export	Exportar	Exporter	Exportieren
-Export to CSV...	Exportar a CSV...	Exporter en CSV...	Als CSV exportieren...
-Favorites	Favoritos	Favoris	Favoriten
-features	funciones	fonctions	Funktionen
-Feb	feb	févr.	Feb.
-February	febrero	février	Februar
-File damaged: read-only	Archivo dañado: solo lectura	Fichier abîmé : lecture seule	Datei beschädigt: nur lesen
-Files	Archivos	Fichiers	Dateien
-Find	Buscar	Chercher	Suchen
-Find a setting	Buscar un ajuste	Chercher un réglage	Einstellung suchen
-Find Again...	Buscar otra vez...	Chercher encore...	Weitersuchen...
-Find button	Buscar	Loupe	Suche
-Find:	Buscar:	Chercher :	Suchen:
-Fine	Fina	Fin	Fein
-Fingerprints	Huellas	Empreintes	Fingerabdrücke
-Fingers:	Dedos:	Doigts :	Finger:
-First name:	Nombre:	Prénom :	Vorname:
-Fix data/contacts.vcf on a computer.	Arregla data/contacts.vcf en un ordenador.	Réparez data/contacts.vcf sur un ordinateur.	data/contacts.vcf am Computer reparieren.
-Fix data/todo.json on a computer.	Arregla data/todo.json en un ordenador.	Réparez data/todo.json sur un ordinateur.	data/todo.json am Computer reparieren.
-Focus	Foco	Focus	Fokus
-For apps\trevision %d	Para apps\trevisión %d	Pour apps\trévision %d	Für Apps\tRevision %d
-For what you read and write: memos, lists, mail, books.	Para lo que lees y escribes: notas, listas, correo, libros.	Pour ce que vous lisez et écrivez : notes, listes, courrier, livres.	Für Gelesenes und Geschriebenes: Notizen, Listen, Mail, Bücher.
-Forecast	Pronóstico	Prévisions	Vorhersage
-Forecasts	Pronósticos	Prévisions	Vorhersagen
-Forget	Olvidar	Oublier	Vergessen
-Forget "%s"? It may be suggested or corrected again.	¿Olvidar "%s"? Se podrá sugerir o corregir otra vez.	Oublier "%s" ? Il pourra être proposé ou corrigé à nouveau.	"%s" vergessen? Es wird dann wieder vorgeschlagen oder korrigiert.
-Forget Network	Olvidar red	Oublier le réseau	Netz vergessen
-Forget...	Olvidar...	Oublier...	Vergessen...
-Forward	Reenviar	Transférer	Weiterleiten
-Free software: the GNU General Public License, version 3 or later, with added permissions. Parts by others keep their own licenses. The source is at github.com/BatteryJuice4/Almanac.	Software libre: GNU General Public License, versión 3 o posterior, con permisos añadidos. Las partes de otros conservan sus licencias. El código está en github.com/BatteryJuice4/Almanac.	Logiciel libre : GNU General Public License, version 3 ou ultérieure, avec des permissions ajoutées. Les parties d'autres auteurs gardent leurs licences. Le code source est sur github.com/BatteryJuice4/Almanac.	Freie Software: GNU General Public License, Version 3 oder später, mit zusätzlichen Erlaubnissen. Teile anderer behalten ihre Lizenzen. Der Quelltext: github.com/BatteryJuice4/Almanac.
-Fri	vie	ven.	Fr
-Friday	viernes	vendredi	Freitag
-From	De	De	Von
-from USB	por USB	par USB	über USB
-From:	De:	De :	Von:
-Fuel	Gasolina	Carburant	Benzin
-Fun	Ocio	Loisirs	Freizeit
-Fwd	Reenv.	Transf.	Weiter
-Games	Juegos	Jeux	Spiele
-Get Mail	Recibir	Relever	Abrufen
-Getting Around	Cómo moverse	Se repérer	Zurechtfinden
-Gifts	Regalos	Cadeaux	Geschenke
-Go	Ir	Aller	Los
-Go On	Seguir	Continuer	Weiter
-Go To	Ir a	Aller à	Gehe zu
-Go to Date...	Ir a fecha...	Aller à la date...	Gehe zu Datum...
-Go to Start	Ir al principio	Aller au début	Zum Anfang
-Go to...	Ir a...	Aller...	Gehe zu...
-Green	Verde	Vert	Grün
-Groceries	Compra	Courses	Einkauf
-Health	Salud	Santé	Gesundheit
-Help	Ayuda	Aide	Hilfe
-Help: %s	Ayuda: %s	Aide : %s	Hilfe: %s
-Hide	Ocultar	Cacher	Aus
-High	Alta	Haute	Hoch
-Hold	Parar	Figer	Halten
-Hold an app's icon to add it.	Mantén pulsado el icono de una app.	Maintenez l'icône d'une app.	Ein App-Symbol gedrückt halten.
-Home	Casa	Domicile	Zuhause
-Home button	Inicio	Accueil	Start
-Home:	Casa:	Domicile :	Privat:
-Hour	Hora	Heure	Stunde
-Hour:	Hora:	Heure :	Stunde:
-Hourly Forecast	Por horas	Heure par heure	Stündlich
-Hours	Horas	Heures	Stunden
-House: your apps. Type a name there to find one.\nMenu: what the app can do, and its Help.\nMagnifier: looks in everything you wrote.\n\nHold an app's icon, or a row of a list, for more.	Casa: tus apps. Escribe allí un nombre para hallar una.\nMenú: lo que hace la app y su Ayuda.\nLupa: busca en todo lo escrito.\n\nMantén pulsado un icono o una fila para ver más.	Maison : vos apps. Écrivez-y un nom pour en trouver une.\nMenu : ce que fait l'app, et son Aide.\nLoupe : cherche dans tous vos écrits.\n\nMaintenez une icône ou une ligne pour en voir plus.	Haus: Ihre Apps. Dort einen Namen tippen, um eine zu finden.\nMenü: was die App kann, und Hilfe.\nLupe: sucht in allem Geschriebenen.\n\nEin Symbol oder eine Zeile halten: mehr.
-Humidity	Humedad	Humidité	Feuchte
-Imperial	Imperial	Impérial	Imperial
-Import	Importar	Importer	Importieren
-in a minute	en un minuto	dans une minute	in einer Minute
-Inbox	Entrada	Reçus	Eingang
-Info	Info	Infos	Info
-Insert the memory card first.	Inserta antes la tarjeta.	Insérez d'abord la carte.	Zuerst die Karte einlegen.
-Insert the memory card to keep it.	Inserta la tarjeta para guardarlo.	Insérez la carte pour le garder.	Zum Behalten die Karte einlegen.
-Inside\t%s	Interno\t%s	Interne\t%s	Intern\t%s
-Install	Instalar	Installer	Installieren
-Installing...	Instalando...	Installation...	Installieren...
-IR Remote	Mando IR	Infrarouge	Infrarot
-It could not be deleted.	No se pudo borrar.	Impossible de le supprimer.	Das ließ sich nicht löschen.
-It is back as it was in this backup.	Está como en esta copia.	C'est comme dans cette sauvegarde.	Es ist wieder wie in dieser Sicherung.
-It looks like this	Se ve así	Cela donne ceci	So sieht es aus
-It may wake by itself while off to:	Apagado, puede despertar para:	Éteint, il peut se réveiller pour :	Wacht ausgeschaltet auf für:
-Its history shows here after a day.	El historial aparece aquí tras un día.	L'historique apparaît ici après un jour.	Der Verlauf erscheint hier nach einem Tag.
-Jan	ene	janv.	Jan.
-January	enero	janvier	Januar
-Join	Unirse	Rejoindre	Verbinden
-Joined by itself when in range:	Se une sola cuando está cerca:	Rejoint tout seul à portée :	Verbindet sich in Reichweite:
-Jul	jul	juil.	Juli
-July	julio	juillet	Juli
-Jun	jun	juin	Juni
-June	junio	juin	Juni
-Keep	Conservar	Garder	Behalten
-Kept	Se quedan	Gardées	Bleiben
-Keyboard	Teclado	Clavier	Tastatur
-Keyboard:	Teclado:	Clavier :	Tastatur:
-Language	Idioma	Langue	Sprache
-Language:	Idioma:	Langue :	Sprache:
-Lap	Vuelta	Tour	Runde
-Lap %d	Vuelta %d	Tour %d	Runde %d
-Large text	Texto grande	Grand texte	Große Schrift
-Largest first	Mayor primero	Plus grandes d'abord	Größte zuerst
-Last Month	Mes pasado	Mois dernier	Letzter Monat
-Last name:	Apellidos:	Nom :	Nachname:
-Later	Luego	Plus tard	Später
-Later...	Luego...	Plus tard...	Später...
-Learn	Aprender	Apprendre	Lernen
-Learn Button	Aprender botón	Apprendre un bouton	Taste lernen
-Learn Button...	Aprender botón...	Apprendre un bouton...	Taste lernen...
-Learn new words	Aprender palabras nuevas	Apprendre de nouveaux mots	Neue Wörter lernen
-Left out of lists and Find.	Fuera de las listas y de Buscar.	Absents des listes et de la recherche.	Nicht in Listen und Suche.
-Length:	Duración:	Durée :	Dauer:
-Lock:	Bloqueo:	Verrou :	Sperre:
-Locked	Bloqueado	Verrouillé	Gesperrt
-Locks when off	Se bloquea	Se verrouille	Sperrt sich
-Lodging	Alojamiento	Hébergement	Unterkunft
-Look	Mirar	Regarder	Suchen
-Look Again	Mirar otra vez	Encore	Nochmal suchen
-Look for weather alerts	Buscar avisos del tiempo	Chercher les alertes météo	Wetterwarnungen suchen
-Look Up:	Buscar:	Chercher :	Suchen:
-Looking for "%s"...	Buscando "%s"...	Recherche de "%s"...	Suche "%s"...
-Lookup	Buscar	Chercher	Nachschlagen
-Low	Baja	Basse	Niedrig
-Low Battery	Batería baja	Batterie faible	Akku schwach
-Macros	Macros	Macros	Makros
-Magenta	Magenta	Magenta	Magenta
-Mail	Correo	Courrier	Mail
-Mail %.60s	Correo a %.60s	Courrier à %.60s	Mail an %.60s
-Mail Accounts	Cuentas de correo	Comptes de courrier	Mailkonten
-Mail Preferences	Opciones de Correo	Options de Courrier	Mail-Optionen
-Main	Principal	Principal	Haupt
-Make a backup at 3 at night	Hacer copia a las 3 de la noche	Sauvegarder à 3 h du matin	Um 3 Uhr nachts sichern
-Mar	mar	mars	März
-March	marzo	mars	März
-Mark a record private in its edit screen.	Marca algo como privado al editarlo.	On rend privé dans l'écran de modification.	Privat wird beim Bearbeiten angekreuzt.
-Mark Unread	Marcar no leído	Marquer non lu	Als ungelesen
-Marks	Marcas	Repères	Zeichen
-Mask	Tapar	Masquer	Grau
-May	mayo	mai	Mai
-Meals	Comidas	Repas	Essen
-Memo	Nota	Note	Notiz
-Memo %d of %d	Nota %d de %d	Note %d sur %d	Notiz %d von %d
-Memo Pad	Notas	Notes	Notizen
-Memory:	Memoria:	Mémoire :	Speicher:
-Menu	Menú	Menu	Menü
-Menu button	Menú	Menu	Menü
-Mesh	Malla	Mesh	Mesh
-Message	Mensaje	Message	Nachricht
-Messages	Mensajes	Messages	Nachrichten
-Metric	Métrico	Métrique	Metrisch
-Microphone	Micrófono	Micro	Mikrofon
-Minute	Minuto	Minute	Minute
-Minutes	Minutos	Minutes	Minuten
-minutes	minutos	minutes	Minuten
-Mobile:	Móvil:	Mobile :	Mobil:
-Mon	lun	lun.	Mo
-Monday	lunes	lundi	Montag
-Mono	Mono	Mono	Mono
-Month	Mes	Mois	Monat
-Monthly	Mensual	Mensuel	Monatlich
-Months	Meses	Mois	Monate
-more	más	plus	mehr
-More...	Más...	Plus...	Mehr...
-Move	Mover	Déplacer	Bewegen
-My Words	Mis palabras	Mes mots	Meine Wörter
-My Words...	Mis palabras...	Mes mots...	Meine Wörter...
-Name	Nombre	Nom	Name
-Name, A to Z	Nombre, A a Z	Nom, A à Z	Name, A bis Z
-Name, Z to A	Nombre, Z a A	Nom, Z à A	Name, Z bis A
-Name:	Nombre:	Nom :	Name:
-Nearby:	Cerca:	À proximité :	In der Nähe:
-Network	Red	Réseau	Netz
-Network:	Red:	Réseau :	Netz:
-Networks:	Redes:	Réseaux :	Netze:
-Never	Nunca	Jamais	Nie
-New	Nuevo	Créer	Neu
-New Address	Contacto nuevo	Nouveau contact	Neue Adresse
-New Category	Categoría nueva	Nouvelle catégorie	Neue Kategorie
-New Event	Cita nueva	Nouveau rendez-vous	Neuer Termin
-New Expense	Gasto nuevo	Nouvelle dépense	Neue Ausgabe
-New Folder	Carpeta +	Dossier +	Ordner +
-New Folder...	Carpeta nueva...	Nouveau dossier...	Neuer Ordner...
-New from Template	Desde plantilla	Depuis un modèle	Aus Vorlage
-New from Template...	Desde plantilla...	Depuis un modèle...	Aus Vorlage...
-New Item	Tarea nueva	Nouvelle tâche	Neue Aufgabe
-New Mail	Correo nuevo	Nouveau courrier	Neue Mail
-New Memo	Nota nueva	Nouvelle note	Neue Notiz
-New Message	Mensaje nuevo	Nouveau message	Neue Nachricht
-New Password	Contraseña nueva	Nouveau mot de passe	Neues Passwort
-New Remote	Mando nuevo	Nouvelle télécommande	Neue Fernbedienung
-New Remote...	Mando nuevo...	Nouvelle...	Neu...
-New Sketch	Dibujo nuevo	Nouveau dessin	Neue Skizze
-New Text	Texto nuevo	Nouveau SMS	Neue SMS
-New Timer	Temporizador nuevo	Nouveau minuteur	Neuer Timer
-New To Do	Tarea nueva	Nouvelle tâche	Neue Aufgabe
-New...	Nuevo...	Créer...	Neu...
-Newest first	Reciente primero	Plus récentes d'abord	Neueste zuerst
-Next	Siguiente	Suivant	Weiter
-No	No	Non	Nein
-No accounts yet. Tap New to add one.	Aún no hay cuentas. Toca Nuevo.	Pas encore de compte. Touchez Créer.	Noch kein Konto. Auf Neu tippen.
-No addresses yet.	Aún no hay contactos.	Pas encore de contacts.	Noch keine Adressen.
-No app begins with that.	Ninguna app empieza así.	Aucune app ne commence ainsi.	Keine App beginnt so.
-No apps yet.	Aún no hay apps.	Pas encore d'apps.	Noch keine Apps.
-No backups yet.	Aún no hay copias.	Pas encore de sauvegarde.	Noch keine Sicherung.
-No books yet.	Aún no hay libros.	Pas encore de livres.	Noch keine Bücher.
-No cards could be read.	No se pudo leer ningún contacto.	Aucun contact n'a pu être lu.	Keine Adresse lesbar.
-No categories yet: tap New.	Aún no hay categorías: toca Nuevo.	Pas encore de catégorie : touchez Créer.	Noch keine Kategorie: auf Neu tippen.
-No Date	Sin fecha	Sans date	Kein Datum
-No expenses could be read.	No se pudo leer ningún gasto.	Aucune dépense n'a pu être lue.	Keine Ausgabe lesbar.
-No expenses in this period.	No hay gastos en este periodo.	Pas de dépenses sur cette période.	Keine Ausgaben in dieser Zeit.
-No expenses yet.	Aún no hay gastos.	Pas encore de dépenses.	Noch keine Ausgaben.
-No favorites yet.	Aún no hay favoritos.	Pas encore de favoris.	Noch keine Favoriten.
-No items could be read.	No se pudo leer ninguna tarea.	Aucune tâche n'a pu être lue.	Keine Aufgabe lesbar.
-No mail account yet.	Aún no hay cuenta de correo.	Pas encore de compte.	Noch kein Mailkonto.
-No matches for "%s".	Nada para "%s".	Rien pour "%s".	Nichts zu "%s".
-No Memory Card	Sin tarjeta	Pas de carte	Keine Karte
-No memos yet.	Aún no hay notas.	Pas encore de notes.	Noch keine Notizen.
-No messages yet.	Aún no hay mensajes.	Pas encore de messages.	Noch keine Nachrichten.
-No messages.	No hay mensajes.	Pas de messages.	Keine Nachrichten.
-No networks found.	No se encontró ninguna red.	Aucun réseau trouvé.	Kein Netz gefunden.
-No notifications.	No hay avisos.	Pas de notifications.	Keine Mitteilungen.
-No password	Sin contraseña	Sans mot de passe	Kein Passwort
-No photos yet.	Aún no hay fotos.	Pas encore de photos.	Noch keine Fotos.
-No recordings yet.	Aún no hay grabaciones.	Pas encore d'enregistrements.	Noch keine Aufnahmen.
-No sketches yet.	Aún no hay dibujos.	Pas encore de dessins.	Noch keine Skizzen.
-No such setting.	No hay tal ajuste.	Pas de tel réglage.	Keine solche Einstellung.
-No texts yet.	Aún no hay textos.	Pas encore de SMS.	Noch keine SMS.
-No Time	Sin hora	Sans heure	Keine Zeit
-No timers yet: tap New.	Aún no hay temporizadores: toca Nuevo.	Pas encore de minuteur : touchez Créer.	Noch kein Timer: auf Neu tippen.
-Nobody	Nadie	Personne	Niemand
-Nodes...	Nodos...	Nœuds...	Knoten...
-None	Ninguno	Aucun	Keine
-None here	No hay	Aucun ici	Keine hier
-Normal	Normal	Normal	Normal
-Normal text	Texto normal	Texte normal	Normale Schrift
-Normal text size	Tamaño normal	Taille normale	Normale Größe
-Not charging: charger fault	No carga: fallo del cargador	Pas de charge : défaut du chargeur	Lädt nicht: Ladefehler
-Not connected	Sin conexión	Non connecté	Nicht verbunden
-Not enough memory.	No hay memoria suficiente.	Pas assez de mémoire.	Nicht genug Speicher.
-Not recording	Sin grabar	Pas d'enregistrement	Keine Aufnahme
-Not set	Sin elegir	Non réglé	Nicht gewählt
-Not while a password is asked for.	No mientras se pide una contraseña.	Pas pendant la demande d'un mot de passe.	Nicht während der Passwortfrage.
-Not while private records may be showing. Close this app first, or hide them in Security.	No mientras se pueda ver algo privado. Cierra antes esta app u ocúltalo en Seguridad.	Pas tant que du privé peut être visible. Fermez d'abord l'app, ou cachez-le dans Sécurité.	Nicht, solange Privates sichtbar sein kann. Zuerst die App schließen oder es in Sicherheit verbergen.
-Note	Nota	Note	Notiz
-Note:	Nota:	Note :	Notiz:
-Nothing found.	No se encontró nada.	Rien trouvé.	Nichts gefunden.
-Nothing to do.	Nada que hacer.	Rien à faire.	Nichts zu tun.
-Notification Settings	Ajustes de avisos	Réglages notifications	Mitteilungen einstellen
-Notifications	Avisos	Notifications	Mitteilungen
-Nov	nov	nov.	Nov.
-November	noviembre	novembre	November
-now	ahora	maintenant	jetzt
-Number...	Número...	Numéro...	Nummer...
-Oct	oct	oct.	Okt.
-October	octubre	octobre	Oktober
-Off	No	Non	Aus
-Off: mail comes only when you tap Get Mail.	No: el correo llega solo al tocar Recibir.	Non : le courrier n'arrive qu'avec Relever.	Aus: Mail kommt nur mit Abrufen.
-OK	OK	OK	OK
-Oldest first	Antiguo primero	Plus anciennes d'abord	Älteste zuerst
-On	Sí	Oui	An
-On battery%s	Con batería%s	Sur batterie%s	Akkubetrieb%s
-on the pad	en la base	sur la base	auf der Ladefläche
-One Week Later	Una semana después	Une semaine après	Eine Woche später
-Only alarms are heard then. A tap or a button silences an alarm.	Entonces solo suenan alarmas. Un toque o un botón las calla.	Seules les alarmes sonnent alors. Un appui les arrête.	Dann klingen nur Alarme. Tippen oder eine Taste stoppt sie.
-Only the apps checked here clear their notifications when they open.	Solo las apps marcadas aquí quitan sus avisos al abrirse.	Seules les apps cochées ici effacent leurs notifications à l'ouverture.	Nur die hier gewählten Apps entfernen ihre Mitteilungen beim Öffnen.
-Open	Abrir	Ouvrir	Öffnen
-Open in Address	Abrir en Contactos	Ouvrir dans Contacts	In Adressen öffnen
-Opening an app clears its notifications. Turn this off to choose the apps that do.	Abrir una app quita sus avisos. Desactívalo para elegir cuáles lo hacen.	Ouvrir une app efface ses notifications. Désactivez pour choisir lesquelles.	Beim Öffnen entfernt eine App ihre Mitteilungen. Ausschalten, um Apps zu wählen.
-Opens without asking.	Se abre sin preguntar.	S'ouvre sans demander.	Öffnet ohne zu fragen.
-Options	Opciones	Options	Optionen
-Organizer	Organizador	Organiseur	Organizer
-Other	Otro	Autre	Andere
-Other...	Otro...	Autre...	Andere...
-Other:	Otro:	Autre :	Andere:
-Outbox	Salida	À envoyer	Ausgang
-Paid by:	Pago:	Payé par :	Bezahlt:
-Pair	Vincular	Associer	Koppeln
-Pair Keyboard	Vincular teclado	Associer clavier	Tastatur koppeln
-Pair Phone	Vincular teléfono	Associer téléphone	Telefon koppeln
-Parts	Partes	Composants	Bauteile
-Password	Contraseña	Mot de passe	Passwort
-Password set	Con contraseña	Mot de passe mis	Mit Passwort
-Password:	Contraseña:	Mot de passe :	Passwort:
-Paste	Pegar	Coller	Einfügen
-Paste Here	Pegar aquí	Coller ici	Hier einfügen
-Pause	Pausa	Pause	Pause
-period	punto	point	Punkt
-Personal	Personal	Personnel	Privat
-Phone	Teléfono	Téléphone	Telefon
-Phone Sync	Sinc. teléfono	Synchro téléphone	Telefon-Abgleich
-Phone:	Teléfono:	Téléphone :	Telefon:
-Photo	Foto	Photo	Foto
-Photos	Fotos	Photos	Fotos
-Place and Time	Lugar y hora	Lieu et heure	Ort und Zeit
-Play	Reproducir	Écouter	Abspielen
-Play Voice Note	Oír nota de voz	Écouter la note vocale	Sprachnotiz abspielen
-Plug in the Fingerprint Reader to add fingers.	Conecta el lector de huellas para añadir dedos.	Branchez le lecteur d'empreintes pour ajouter des doigts.	Zum Hinzufügen den Fingerabdruckleser anstecken.
-Power	Energía	Énergie	Energie
-Power:	Energía:	Énergie :	Energie:
-Powered %s%s	Alimentado %s%s	Alimenté %s%s	Strom %s%s
-Preferences...	Opciones...	Options...	Optionen...
-Pressure	Presión	Pression	Druck
-Priority:	Prioridad:	Priorité :	Priorität:
-Private	Privado	Privé	Privat
-Private records are listed.	Lo privado aparece en las listas.	Le privé figure dans les listes.	Privates steht in den Listen.
-Private:	Privado:	Privé :	Privat:
-Protects private records.	Protege lo privado.	Protège ce qui est privé.	Schützt Privates.
-Put %s back as it came?	¿Dejar %s como de fábrica?	Remettre %s comme à l'origine ?	%s auf Anfang zurücksetzen?
-Put all of these pages back as they came?	¿Dejar todas estas páginas como de fábrica?	Remettre toutes ces pages comme à l'origine ?	Alle diese Seiten auf Anfang zurücksetzen?
-Put Back	Restaurar	Rétablir	Zurückholen
-Put Back All	Restaurar todo	Tout rétablir	Alles zurückholen
-Put Back All...	Restaurar todo...	Tout rétablir...	Alles zurückholen...
-Put back as it came:	Dejar como de fábrica:	Remettre comme à l'origine :	Auf Anfang zurücksetzen:
-Put back from this backup:	Restaurar de esta copia:	Rétablir de cette sauvegarde :	Aus dieser Sicherung holen:
-Put everything in this list back where it was?	¿Devolver todo lo de esta lista a su sitio?	Remettre toute cette liste à sa place ?	Alles in dieser Liste an seinen Platz zurück?
-Put in today's:	Poner lo de hoy:	Insérer du jour :	Heutiges einsetzen:
-Putting back...	Restaurando...	Rétablissement...	Zurückholen...
-Putting it back...	Restaurando...	Rétablissement...	Zurückholen...
-Quick Buttons	Botones rápidos	Boutons rapides	Schnelltasten
-Quick Buttons...	Botones rápidos...	Boutons rapides...	Schnelltasten...
-Quiet From	Silencio desde	Silence de	Ruhe ab
-Quiet hours	Horas de silencio	Heures calmes	Ruhezeit
-Quiet Until	Silencio hasta	Silence jusqu'à	Ruhe bis
-Read	Leer	Lire	Lesen
-Read Tag	Leer etiqueta	Lire un tag	Tag lesen
-Read-only	Solo lectura	Lecture seule	Nur lesen
-Reader	Lector	Lecteur	Leser
-Reading	Lectura	Lecture	Lesen
-Ready to focus	Listo para el foco	Prêt	Bereit zum Fokus
-Recent	Recientes	Récents	Zuletzt
-Record	Ficha	Fiche	Eintrag
-Record Voice Note	Grabar nota de voz	Enregistrer note vocale	Sprachnotiz aufnehmen
-Recording	Grabando	Enregistrement	Aufnahme
-Records	Datos	Fiches	Einträge
-Records are hidden on this device only:	Se ocultan solo en este dispositivo:	Cachées sur cet appareil seulement :	Nur auf diesem Gerät verborgen:
-Records marked Private can be hidden until you give the password. The device can also ask for it whenever it is turned on. You can leave this out.	Lo marcado como Privado se puede ocultar hasta dar la contraseña. El dispositivo también puede pedirla al encenderse. Puedes saltar este paso.	Ce qui est marqué Privé peut être caché jusqu'au mot de passe. L'appareil peut aussi le demander à l'allumage. Vous pouvez passer cette étape.	Als Privat Markiertes lässt sich verbergen, bis das Passwort kommt. Das Gerät kann es auch beim Einschalten verlangen. Das können Sie auslassen.
-Red	Rojo	Rouge	Rot
-Redo	Rehacer	Rétablir	Wiederholen
-Refresh	Actualizar	Actualiser	Neu laden
-Remembered Networks	Redes guardadas	Réseaux mémorisés	Gemerkte Netze
-Remembered Networks...	Redes guardadas...	Réseaux mémorisés...	Gemerkte Netze...
-Remind Again In	Recordar dentro de	Rappeler dans	Erneut erinnern in
-Remove	Quitar	Enlever	Entfernen
-Remove (not in Address)	Quitar (no está en Contactos)	Enlever (pas dans Contacts)	Entfernen (nicht in Adressen)
-Rename	Renombrar	Renommer	Umbenennen
-Rename Category	Renombrar categoría	Renommer catégorie	Kategorie umbenennen
-Rename...	Renombrar...	Renommer...	Umbenennen...
-Repeat	Repetir	Répéter	Wiederholen
-Repeat:	Repetir:	Répéter :	Wdh.:
-Replace	Sustituir	Remplacer	Ersetzen
-Reply	Responder	Répondre	Antworten
-Reply to All	Responder a todos	Répondre à tous	Allen antworten
-Reset	Reiniciar	Réinitialiser	Zurücksetzen
-Retry	Reintentar	Réessayer	Nochmal
-return	intro	retour	Eingabe
-Rounds done: %d	Rondas hechas: %d	Séances faites : %d	Runden: %d
-Run	Ejecutar	Lancer	Ausführen
-same time	misma hora	même heure	gleiche Zeit
-Sat	sáb	sam.	Sa
-Saturday	sábado	samedi	Samstag
-Save	Guardar	Enregistrer	Sichern
-Save Anyway	Guardar igual	Enregistrer quand même	Trotzdem
-Save as Template	Guardar como plantilla	Enregistrer modèle	Als Vorlage sichern
-Save as Template...	Guardar como plantilla...	Enregistrer modèle...	Als Vorlage sichern...
-Save As...	Guardar como...	Enregistrer sous...	Sichern als...
-Scan	Escanear	Scanner	Scannen
-Screen and Sound	Pantalla y sonido	Écran et son	Anzeige und Ton
-Screen Picture	Foto de pantalla	Copie d'écran	Bildschirmfoto
-Seconds	Segundos	Secondes	Sekunden
-Security	Seguridad	Sécurité	Sicherheit
-Select All	Seleccionar todo	Tout sélectionner	Alles auswählen
-Send	Enviar	Envoi	Senden
-Sent	Enviados	Envoyés	Gesendet
-Sep	sep	sept.	Sep.
-September	septiembre	septembre	September
-Service:	Servicio:	Service :	Dienst:
-Set a password first. It always unlocks, even when a finger is not recognised or the reader is not plugged in.	Pon antes una contraseña. Siempre abre, aunque no se reconozca un dedo o falte el lector.	Mettez d'abord un mot de passe. Il ouvre toujours, même si un doigt n'est pas reconnu ou sans lecteur.	Zuerst ein Passwort setzen. Es öffnet immer, auch wenn ein Finger nicht erkannt wird oder der Leser fehlt.
-Set a Password...	Poner contraseña...	Mot de passe...	Passwort setzen...
-Set Clock	Ajustar	Régler	Uhr stellen
-Set Clock...	Poner en hora...	Régler l'heure...	Uhr stellen...
-Set Time	Poner la hora	Régler l'heure	Zeit einstellen
-Settings	Ajustes	Réglages	Einstellungen
-Settings and launcher	Ajustes y apps	Réglages et lanceur	Einstellungen und Start
-Settings...	Ajustes...	Réglages...	Einstellungen...
-Shift	Mayús	Maj	Umsch.
-shift	mayús	maj	groß
-Shortcut	Atajo	Raccourci	Kürzel
-Shortcut:	Atajo:	Raccourci :	Kürzel:
-Shortcuts	Atajos	Raccourcis	Kürzel
-Shortcuts...	Atajos...	Raccourcis...	Kürzel...
-Show	Mostrar	Montrer	Zeigen
-Show completed	Ver hechas	Voir terminées	Erledigte zeigen
-Show Hidden Files	Ver archivos ocultos	Voir fichiers cachés	Versteckte Dateien
-Show the apps:	Mostrar las apps:	Montrer les apps :	Apps zeigen:
-Show the Letters	Ver las letras	Voir les lettres	Buchstaben zeigen
-Shown as grey bars.	En barras grises.	En barres grises.	Als graue Balken.
-Size limit:	Límite:	Limite :	Grenze:
-Sketch	Dibujo	Dessin	Skizze
-Sketch Pad	Dibujo	Dessin	Skizzen
-Skip	Saltar	Passer	Beenden
-Smallest first	Menor primero	Plus petites d'abord	Kleinste zuerst
-Snooze	Posponer	Répéter	Schlummern
-Sort Apps	Ordenar apps	Trier les apps	Apps sortieren
-Sort Apps...	Ordenar apps...	Trier les apps...	Apps sortieren...
-Sort by Date	Por fecha	Par date	Nach Datum
-Sort by Name	Por nombre	Par nom	Nach Name
-Sort by Size	Por tamaño	Par taille	Nach Größe
-Sound	Sonido	Son	Ton
-Sounds	Sonidos	Sons	Töne
-Source:	Fuente:	Source :	Quelle:
-Sources	Fuentes	Sources	Quellen
-Sources...	Fuentes...	Sources...	Quellen...
-space	espacio	espace	Leer
-Speaker	Altavoz	Haut-parleur	Lautsprecher
-Speed	Velocidad	Vitesse	Tempo
-Start	Empezar	Démarrer	Start
-Start Time	Hora de inicio	Heure de début	Beginn
-State:	Provincia:	Région :	Bundesland:
-Status:	Estado:	État :	Status:
-Steps	Pasos	Étapes	Schritte
-Stop	Parar	Arrêter	Stopp
-Store	Tienda	Boutique	Store
-Stroke Help	Trazos	Tracés	Schriftzeichen
-Subj:	Asunto:	Objet :	Betreff:
-Suggest	Sugerir	Proposer	Vorschlagen
-Suggest words	Sugerir palabras	Proposer des mots	Wörter vorschlagen
-Suggest, correct	Sugerir, corregir	Proposer, corriger	Vorschlagen, korrigieren
-Sun	dom	dim.	So
-Sunday	domingo	dimanche	Sonntag
-Supplies	Material	Fournitures	Material
-Symbols	Símbolos	Symboles	Symbole
-Symbols...	Símbolos...	Symboles...	Symbole...
-System	Sistema	Système	System
-Take	Tomar	Prendre	Aufnehmen
-Tap a city to change it.	Toca una ciudad para cambiarla.	Touchez une ville pour la changer.	Eine Stadt antippen, um sie zu ändern.
-Tap New to add an item.	Toca Nuevo para añadir una.	Touchez Créer pour en ajouter une.	Auf Neu tippen, um eine anzulegen.
-Tap New to add one.	Toca Nuevo para añadir uno.	Touchez Créer pour en ajouter.	Auf Neu tippen, um anzufangen.
-Tap New to draw one.	Toca Nuevo para dibujar.	Touchez Créer pour dessiner.	Auf Neu tippen, um zu zeichnen.
-Tap New to write one.	Toca Nuevo para escribir.	Touchez Créer pour écrire.	Auf Neu tippen, um zu schreiben.
-Tap to change or remove it.	Toca para cambiarla.	Touchez pour changer.	Antippen zum Ändern.
-Tap Unlock and enter the password.	Toca Abrir y escribe la contraseña.	Touchez Ouvrir, puis le mot de passe.	Auf Entsperren tippen, dann das Passwort.
-Tell me about new mail	Avisar del correo nuevo	Signaler le nouveau courrier	Neue Mail melden
-Temperature	Temperatura	Température	Temperatur
-Templates	Plantillas	Modèles	Vorlagen
-Text %.60s	Texto a %.60s	SMS à %.60s	SMS an %.60s
-Text Size	Tamaño del texto	Taille du texte	Schriftgröße
-Text:	Texto:	Texte :	Text:
-That did not work. Try again:	No ha funcionado. Prueba otra vez:	Cela n'a pas marché. Réessayez :	Das ging nicht. Noch einmal:
-That is not the password.	Esa no es la contraseña.	Ce n'est pas le mot de passe.	Das ist nicht das Passwort.
-That template could not be read.	No se pudo leer esa plantilla.	Ce modèle n'a pas pu être lu.	Diese Vorlage ist nicht lesbar.
-The backup could not be made.	No se pudo hacer la copia.	La sauvegarde n'a pas pu être faite.	Die Sicherung ist fehlgeschlagen.
-The battery is empty. Almanac turns off %s, with everything saved. Please charge it.	La batería está agotada. Almanac se apaga %s, con todo guardado. Cárgalo.	La batterie est vide. Almanac s'éteint %s, tout est enregistré. Rechargez-le.	Der Akku ist leer. Almanac schaltet sich %s aus, alles ist gesichert. Bitte laden.
-The battery is low. Plug in the charger soon.	Queda poca batería. Conecta pronto el cargador.	La batterie est faible. Branchez bientôt le chargeur.	Der Akku ist schwach. Bald ans Ladegerät.
-The buttons beside the time. Hold one to see all it can do.	Los botones junto a la hora. Mantén uno pulsado para ver todo lo que hace.	Les boutons près de l'heure. Maintenez-en un pour voir ce qu'il fait.	Die Tasten neben der Uhrzeit. Eine halten, um alles zu sehen.
-The card is full.	La tarjeta está llena.	La carte est pleine.	Die Karte ist voll.
-The card keeps its data locked.	La tarjeta protege sus datos.	La carte verrouille ses données.	Die Karte hält ihre Daten gesperrt.
-The categories could not be saved to the card.	No se pudieron guardar las categorías.	Les catégories n'ont pas pu être enregistrées.	Die Kategorien ließen sich nicht sichern.
-The file could not be written. The card may be full.	No se pudo escribir el archivo. Puede que la tarjeta esté llena.	Le fichier n'a pas pu être écrit. La carte est peut-être pleine.	Die Datei ließ sich nicht schreiben. Vielleicht ist die Karte voll.
-The lists follow your languages. For another language, copy its .words file to PDA/words on the card.	Las listas siguen tus idiomas. Para otro idioma, copia su archivo .words a PDA/words en la tarjeta.	Les listes suivent vos langues. Pour une autre langue, copiez son fichier .words dans PDA/words sur la carte.	Die Listen folgen Ihren Sprachen. Für eine weitere die .words-Datei nach PDA/words auf der Karte kopieren.
-The memory card could not be read.	No se pudo leer la tarjeta.	La carte n'a pas pu être lue.	Die Karte ist nicht lesbar.
-The memory card is open on the computer as a drive: your memos, calendar, contacts, to-dos and apps are in its PDA folder. Eject it there when you are done.	La tarjeta está abierta en el ordenador como una unidad: tus notas, agenda, contactos, tareas y apps están en su carpeta PDA. Expúlsala allí al terminar.	La carte est ouverte sur l'ordinateur comme un disque : notes, agenda, contacts, tâches et apps sont dans son dossier PDA. Éjectez-la là-bas quand vous avez fini.	Die Karte ist am Computer als Laufwerk offen: Notizen, Kalender, Adressen, Aufgaben und Apps sind im Ordner PDA. Dort auswerfen, wenn Sie fertig sind.
-The picture could not be saved.	No se pudo guardar la imagen.	L'image n'a pas pu être enregistrée.	Das Bild ließ sich nicht sichern.
-The system and the apps show the first language on this list that they have.	El sistema y las apps usan el primer idioma de esta lista que tengan.	Le système et les apps utilisent la première langue de cette liste qu'ils ont.	System und Apps nutzen die erste Sprache dieser Liste, die sie kennen.
-The system speaks English, Spanish, French and German so far. What is not translated shows in English.	El sistema habla por ahora inglés, español, francés y alemán. Lo que falta aparece en inglés.	Le système parle pour l'instant anglais, espagnol, français et allemand. Le reste est en anglais.	Das System kann bisher Englisch, Spanisch, Französisch und Deutsch. Der Rest ist englisch.
-The template could not be saved.	No se pudo guardar la plantilla.	Le modèle n'a pas pu être enregistré.	Die Vorlage ließ sich nicht sichern.
-There are as many templates as fit.	No caben más plantillas.	Il n'y a plus de place pour un modèle.	Mehr Vorlagen passen nicht.
-There are no categories yet. Make some with Edit Categories first.	Aún no hay categorías. Créalas antes con Editar categorías.	Pas encore de catégorie. Créez-en avec Modifier catégories.	Noch keine Kategorien. Zuerst welche anlegen: Kategorien bearbeiten.
-There is a template "%s" already. Replace it?	Ya hay una plantilla "%s". ¿Sustituirla?	Il y a déjà un modèle "%s". Le remplacer ?	Die Vorlage "%s" gibt es schon. Ersetzen?
-There is no template yet. Open a memo and choose Save as Template... in its Record menu.	Aún no hay plantillas. Abre una nota y elige Guardar como plantilla... en el menú Ficha.	Pas encore de modèle. Ouvrez une note et choisissez Enregistrer modèle... dans le menu Fiche.	Noch keine Vorlage. Eine Notiz öffnen und im Menü Eintrag „Als Vorlage sichern...“ wählen.
-Thermal	Térmica	Thermique	Wärmebild
-They replace what is there now. That is backed up first, so you can go back. Memos made since then stay.	Sustituyen lo que hay ahora. Antes se hace una copia, para poder volver. Las notas hechas desde entonces quedan.	Elles remplacent ce qui s'y trouve. C'est d'abord sauvegardé, pour pouvoir revenir. Les notes faites depuis restent.	Sie ersetzen, was jetzt da ist. Das wird vorher gesichert. Seither geschriebene Notizen bleiben.
-This card has a field the device cannot edit (too long, or in an older encoding). It is kept as it is.	Este contacto tiene un campo que el dispositivo no puede editar (muy largo o de codificación antigua). Se conserva como está.	Ce contact a un champ que l'appareil ne peut pas modifier (trop long ou d'un ancien codage). Il est gardé tel quel.	Diese Adresse hat ein Feld, das sich hier nicht bearbeiten lässt (zu lang oder alt kodiert). Es bleibt, wie es ist.
-This Date	Esta fecha	Cette date	Dieses Datum
-This device has no buzzer and no vibration motor.	Este dispositivo no tiene zumbador ni vibración.	Cet appareil n'a ni sonnerie ni vibreur.	Dieses Gerät hat weder Summer noch Vibration.
-This event repeats. Delete only this date, or every date?	Esta cita se repite. ¿Borrar solo esta fecha o todas?	Ce rendez-vous se répète. Supprimer cette date seulement, ou toutes ?	Dieser Termin wiederholt sich. Nur dieses Datum löschen oder alle?
-This is too long for a template.	Es demasiado largo para una plantilla.	C'est trop long pour un modèle.	Das ist zu lang für eine Vorlage.
-This Month	Este mes	Ce mois	Dieser Monat
-This record is private. Its template would not be: anyone can see it.	Esto es privado. Su plantilla no lo sería: cualquiera la puede ver.	Ceci est privé. Son modèle ne le serait pas : chacun peut le voir.	Das ist privat. Die Vorlage wäre es nicht: Jeder kann sie sehen.
-This Year	Este año	Cette année	Dieses Jahr
-Thu	jue	jeu.	Do
-Thursday	jueves	jeudi	Donnerstag
-Time	Hora	Heure	Zeit
-time	hora	heure	Zeit
-Time and Language	Hora e idioma	Heure et langue	Zeit und Sprache
-Time for a break	Hora de una pausa	C'est la pause	Zeit für eine Pause
-Time Zone	Zona horaria	Fuseau horaire	Zeitzone
-Time:	Hora:	Heure :	Zeit:
-Timer	Crono	Minuteur	Timer
-Timer %d	Cuenta %d	Minuteur %d	Timer %d
-Timer Length	Duración	Durée	Dauer
-Timers	Timers	Minuteurs	Timer
-Title:	Cargo:	Titre :	Titel:
-To	A	À	An
-to	a	à	bis
-To Do	Tareas	Tâches	Aufgaben
-To do	Tarea	Tâche	Aufgabe
-To Do Item	Tarea	Tâche	Aufgabe
-To Do List	Tareas	Tâches	Aufgaben
-to PDA/books on the card.	en PDA/books de la tarjeta.	dans PDA/books sur la carte.	nach PDA/books auf die Karte kopieren.
-To:	A:	À :	An:
-Today	Hoy	Aujourd'hui	Heute
-todo.json could not be read. The list is read-only until the file is fixed.	No se pudo leer todo.json. La lista es de solo lectura hasta arreglarlo.	todo.json n'a pas pu être lu. La liste est en lecture seule jusqu'à sa réparation.	todo.json ist nicht lesbar. Bis zur Reparatur ist die Liste nur lesbar.
-Tomorrow	Mañana	Demain	Morgen
-Total:	Total:	Total :	Summe:
-Touch Screen	Pantalla táctil	Écran tactile	Touchscreen
-Transfer	Transferencia	Virement	Überweisung
-Transport	Transporte	Transport	Verkehr
-Trash	Papelera	Corbeille	Papierkorb
-Trash is empty.	La papelera está vacía.	La corbeille est vide.	Der Papierkorb ist leer.
-Trust	Confiar	Accepter	Vertrauen
-Try Alarm	Probar alarma	Essai alarme	Alarm testen
-Try it here	Prueba aquí	Essayez ici	Hier probieren
-Try Message	Probar mensaje	Essai message	Nachricht testen
-Tue	mar	mar.	Di
-Tuesday	martes	mardi	Dienstag
-Turn %s Off	Apagar %s	Éteindre %s	%s ausschalten
-Turn %s On	Encender %s	Allumer %s	%s einschalten
-Turn it off	Apagar	Éteindre	Ausschalten
-Turn Off	Apagar	Éteindre	Ausschalten
-Turn On	Encender	Allumer	Einschalten
-Type:	Tipo:	Type :	Typ:
-Undo	Deshacer	Annuler	Rückgängig
-Unfiled	Sin archivar	Non classé	Nicht abgelegt
-Units	Unidades	Unités	Einheiten
-Units...	Unidades...	Unités...	Einheiten...
-Units:	Unidades:	Unités :	Einheiten:
-Unlock	Abrir	Ouvrir	Entsperren
-Up	Subir	Haut	Auf
-Update All	Actualizar todo	Tout mettre à jour	Alle aktualisieren
-USB Sync	Sinc. USB	Synchro USB	USB-Abgleich
-Use the GPS module	Usar el módulo GPS	Utiliser le module GPS	GPS-Modul nutzen
-User:	Usuario:	Utilisateur :	Benutzer:
-Utilities	Utilidades	Utilitaires	Werkzeuge
-Vendor:	Comercio:	Magasin :	Händler:
-Version:	Versión:	Version :	Version:
-Version\t%s	Versión\t%s	Version\t%s	Version\t%s
-Vibrate	Vibrar	Vibrer	Vibrieren
-View	Ver	Affichage	Ansicht
-Voice	Voz	Voix	Sprache
-Voice Memo	Voz	Dictaphone	Sprachmemos
-Wakes it	Lo enciende	L'allume	Weckt
-Warning	Atención	Attention	Achtung
-Watch	Crono	Chrono	Stoppuhr
-Weather	Tiempo	Météo	Wetter
-Weather Alert	Aviso del tiempo	Alerte météo	Wetterwarnung
-Weather Alerts	Avisos del tiempo	Alertes météo	Wetterwarnungen
-Weather Preferences	Opciones de Tiempo	Options de Météo	Wetter-Optionen
-Wed	mié	mer.	Mi
-Wednesday	miércoles	mercredi	Mittwoch
-Week	Semana	Semaine	Woche
-Week starts:	Semana desde:	Début semaine :	Woche ab:
-Weekly	Semanal	Hebdo	Wöchentlich
-Weeks	Semanas	Semaines	Wochen
-Welcome	Bienvenida	Bienvenue	Willkommen
-Welcome to Almanac	Bienvenida	Bienvenue	Willkommen
-What each app button opens, from left to right.	Lo que abre cada botón, de izquierda a derecha.	Ce qu'ouvre chaque bouton, de gauche à droite.	Was jede Taste öffnet, von links nach rechts.
-What was already sent is saved.	Lo ya enviado está guardado.	Ce qui est déjà envoyé est gardé.	Schon Gesendetes ist gesichert.
-White	Blanco	Blanc	Weiß
-Wi-Fi is not connected. Turn it on in Settings > Wi-Fi.	No hay conexión Wi-Fi. Enciéndelo en Ajustes > Wi-Fi.	Le Wi-Fi n'est pas connecté. Allumez-le dans Réglages > Wi-Fi.	Wi-Fi ist nicht verbunden. In Einstellungen > Wi-Fi einschalten.
-Wi-Fi is off.	El Wi-Fi está apagado.	Le Wi-Fi est éteint.	Wi-Fi ist aus.
-Wi-Fi Password	Contraseña Wi-Fi	Mot de passe Wi-Fi	WLAN-Passwort
-Wide	Ancha	Large	Breit
-With	Con	Avec	Mit
-With a sound or vibration	Con sonido o vibración	Avec un son ou une vibration	Mit Ton oder Vibration
-With:	Con:	Avec :	Mit:
-Word lists:	Listas:	Listes :	Wortlisten:
-Words	Palabras	Mots	Wörter
-Words...	Palabras...	Mots...	Wörter...
-Work	Trabajo	Travail	Arbeit
-Work:	Trabajo:	Travail :	Arbeit:
-World	Mundo	Monde	Welt
-World Clock	Hora mundial	Heure mondiale	Weltuhr
-Write	Escribir	Écrire	Schreiben
-Write a short code and a space, and its text takes its place. Backspace puts it back.	Escribe un código corto y un espacio, y su texto ocupa su lugar. Retroceso lo devuelve.	Écrivez un code court et une espace : son texte le remplace. Retour arrière le remet.	Ein Kürzel und ein Leerzeichen schreiben, und sein Text steht da. Die Rücktaste holt es zurück.
-Write it as 5/21/1990, or 5/21 without the year.	Escríbela como 5/21/1990 (mes/día/año), o 5/21 sin el año.	Écrivez 5/21/1990 (mois/jour/année), ou 5/21 sans l'année.	Als 5/21/1990 (Monat/Tag/Jahr) schreiben, oder 5/21 ohne Jahr.
-Write one letter after another in the box below the screen: small letters on its left side, numbers on its right. Or tap abc there for a keyboard.	Escribe una letra tras otra en el recuadro de abajo: minúsculas a la izquierda, números a la derecha. O toca abc para un teclado.	Écrivez une lettre après l'autre dans le cadre du bas : minuscules à gauche, chiffres à droite. Ou touchez abc pour un clavier.	Einen Buchstaben nach dem anderen ins Feld unten schreiben: links klein, rechts Zahlen. Oder abc antippen: Tastatur.
-Write the amount as a number, like 12.50.	Escribe el importe como número: 12.50.	Écrivez le montant en chiffres : 12.50.	Den Betrag als Zahl schreiben: 12.50.
-Writing	Escritura	Écriture	Schreiben
-Writing Help	Ayuda de escritura	Aide à l'écriture	Schreibhilfe
-Year	Año	Année	Jahr
-Yearly	Anual	Annuel	Jährlich
-Years	Años	Années	Jahre
-Yellow	Amarillo	Jaune	Gelb
-Yes	Sí	Oui	Ja
-Yesterday	Ayer	Hier	Gestern
-Your categories:	Tus categorías:	Vos catégories :	Ihre Kategorien:
-Your choice	A tu gusto	Votre choix	Eigene Wahl
-Your records stay, and so do the time zone, languages, networks, paired devices and the password.	Quedan tus datos, la zona horaria, los idiomas, las redes, los dispositivos vinculados y la contraseña.	Vos données restent, ainsi que le fuseau, les langues, les réseaux, les appareils associés et le mot de passe.	Ihre Einträge bleiben, auch Zeitzone, Sprachen, Netze, gekoppelte Geräte und das Passwort.
-Zip Code:	C. postal:	C. postal :	PLZ:
+en	es	fr	de	ja
+ (first ones shown)	 (solo los primeros)	 (les premiers)	 (nur die ersten)	（先頭のみ表示）
+ (summer)	 (verano)	 (été)	 (Sommer)	（夏時間）
+ now	 ahora	 maintenant	 – jetzt	今すぐ
+ soon	 pronto	 bientôt	 – bald	早めに
+%c%d hour	%c%d hora	%c%d heure	%c%d Stunde	%c%d時間
+%c%d hours	%c%d horas	%c%d heures	%c%d Stunden	%c%d時間
+%c%d:%02d hours	%c%d:%02d horas	%c%d:%02d heures	%c%d:%02d Stunden	%c%d:%02d時間
+%d day ago	hace %d día	il y a %d jour	vor %d Tag	%d日前
+%d day left	queda %d día	reste %d jour	noch %d Tag	あと%d日
+%d days ago	hace %d días	il y a %d jours	vor %d Tagen	%d日前
+%d days before	%d días antes	%d jours avant	%d Tage vorher	%d日前
+%d days left	quedan %d días	reste %d jours	noch %d Tage	あと%d日
+%d expense saved in PDA/export/expenses-%s.csv on the card.	%d gasto guardado en PDA/export/expenses-%s.csv en la tarjeta.	%d dépense enregistrée dans PDA/export/expenses-%s.csv sur la carte.	%d Ausgabe gesichert in PDA/export/expenses-%s.csv auf der Karte.	支出%d件をカードのPDA/export/expenses-%s.csvに保存しました。
+%d expenses saved in PDA/export/expenses-%s.csv on the card.	%d gastos guardados en PDA/export/expenses-%s.csv en la tarjeta.	%d dépenses enregistrées dans PDA/export/expenses-%s.csv sur la carte.	%d Ausgaben gesichert in PDA/export/expenses-%s.csv auf der Karte.	支出%d件をカードのPDA/export/expenses-%s.csvに保存しました。
+%d finger	%d dedo	%d doigt	%d Finger	指%d本
+%d fingers	%d dedos	%d doigts	%d Finger	指%d本
+%d hour	%d hora	%d heure	%d Stunde	%d時間
+%d hours	%d horas	%d heures	%d Stunden	%d時間
+%d hours before	%d horas antes	%d heures avant	%d Stunden vorher	%d時間前
+%d item	%d elemento	%d élément	%d Eintrag	%d件
+%d item, %s	%d elemento, %s	%d élément, %s	%d Eintrag, %s	%d件、%s
+%d items	%d elementos	%d éléments	%d Einträge	%d件
+%d items, %s	%d elementos, %s	%d éléments, %s	%d Einträge, %s	%d件、%s
+%d items: %s	%d tareas: %s	%d tâches : %s	%d Aufgaben: %s	%d件: %s
+%d match for "%s"%s	%d resultado para "%s"%s	%d résultat pour "%s"%s	%d Treffer für "%s"%s	%d件: "%s"%s
+%d matches for "%s"%s	%d resultados para "%s"%s	%d résultats pour "%s"%s	%d Treffer für "%s"%s	%d件: "%s"%s
+%d memo	%d nota	%d note	%d Notiz	メモ%d件
+%d memos	%d notas	%d notes	%d Notizen	メモ%d件
+%d min break	pausa de %d min	pause de %d min	%d Min. Pause	%d分休憩
+%d min of work	%d min de trabajo	%d min de travail	%d Min. Arbeit	%d分作業
+%d min of work, then a %d min break	%d min de trabajo y %d min de pausa	%d min de travail, puis %d min de pause	%d Min. Arbeit, dann %d Min. Pause	%d分作業、%d分休憩
+%d minute	%d minuto	%d minute	%d Minute	%d分
+%d minutes	%d minutos	%d minutes	%d Minuten	%d分
+%d minutes before	%d minutos antes	%d minutes avant	%d Minuten vorher	%d分前
+%d of %d could not be put back. They are still in Trash.	%d de %d no se pudieron restaurar. Siguen en la papelera.	%d sur %d n'ont pas pu être rétablis. Ils sont encore dans la corbeille.	%d von %d ließen sich nicht zurückholen. Sie sind noch im Papierkorb.	%d件（全%d件中）は元に戻せず、ごみ箱に残っています。
+%d words	%d palabras	%d mots	%d Wörter	%d語
+%d%% is left. Please charge Almanac%s.	Queda un %d%%. Carga Almanac%s.	Il reste %d%%. Rechargez Almanac%s.	Noch %d%%. Bitte laden%s.	残り%d%%です。Almanacを%s充電してください。
+%lu of %lu MB free	%lu de %lu MB libres	%lu sur %lu Mo libres	%lu von %lu MB frei	空き%lu / %lu MB
+%lu.%lu of %lu.%lu GB free	%lu.%lu de %lu.%lu GB libres	%lu,%lu sur %lu,%lu Go libres	%lu,%lu von %lu,%lu GB frei	空き%lu.%lu / %lu.%lu GB
+%s (custom)	%s (a medida)	%s (personnalisé)	%s (eigene)	%s（独自）
+%s and %d more\nare done	%s y %d más\nhan terminado	%s et %d autres\nterminés	%s und %d weitere\nsind fertig	%sと他%d件\n終了しました
+%s is done\n%s timer	%s: terminado\nCuenta de %s	%s : terminé\nMinuteur de %s	%s ist fertig\nTimer: %s	%s終了\n%sタイマー
+%s now?	¿%s ahora?	%s maintenant ?	Jetzt: %s?	今すぐ%s？
+%s turns %d	%s cumple %d	%s a %d ans	%s wird %d	%s %d歳
+%s's birthday	Cumpleaños de %s	Anniversaire de %s	Geburtstag: %s	%sさんの誕生日
+%s, deleted %s	%s, el %s	%s, le %s	%s, gelöscht %s	%s、%s削除
+%s, no. %d	%s, n.º %d	%s, n° %d	%s, Nr. %d	%s、その%d
+%s\n%s, deleted %s.	%s\n%s, borrado el %s.	%s\n%s, supprimé le %s.	%s\n%s, gelöscht %s.	%s\n%s、%s削除。
+%soff after %d min	%sse apaga a los %d min	%sarrêt après %d min	%saus nach %d Min.	%s%d分後にオフ
+(no name)	(sin nombre)	(sans nom)	(ohne Namen)	（名前なし）
+, large text	, texto grande	, grand texte	, große Schrift	、大きい文字
+, quiet hours	, silencio	, heures calmes	, Ruhezeit	、静かな時間帯
+-Assigned-	-Asignada-	-Attribuée-	-Vergeben-	設定済み
+-No reader-	-Sin lector-	-Pas de lecteur-	-Kein Leser-	読取器なし
+-None-	-Ninguno-	-Aucun-	-Keine-	なし
+-Unassigned-	-Sin asignar-	-Non attribuée-	-Nicht vergeben-	未設定
+1 day	1 día	1 jour	1 Tag	1日
+1 day before	1 día antes	1 jour avant	1 Tag vorher	1日前
+1 hour before	1 hora antes	1 heure avant	1 Stunde vorher	1時間前
+1 min	1 min	1 min	1 Min.	1分
+1 minute	1 minuto	1 minute	1 Minute	1分
+1 word	1 palabra	1 mot	1 Wort	1語
+10 min	10 min	10 min	10 Min.	10分
+15 min	15 min	15 min	15 Min.	15分
+15 minutes before	15 minutos antes	15 minutes avant	15 Minuten vorher	15分前
+1:00 pm	1:00 pm	1:00 pm	1:00 pm	1:00 pm
+2 minutes	2 minutos	2 minutes	2 Minuten	2分
+24 hours ago	hace 24 horas	il y a 24 heures	vor 24 Stunden	24時間前
+24-Hour Clock	Reloj de 24 horas	Horloge 24 heures	24-Stunden-Uhr	24時間表示
+3 minutes	3 minutos	3 minutes	3 Minuten	3分
+30 days	30 días	30 jours	30 Tage	30日
+30 min	30 min	30 min	30 Min.	30分
+30 minutes	30 minutos	30 minutes	30 Minuten	30分
+30 minutes before	30 minutos antes	30 minutes avant	30 Minuten vorher	30分前
+45 min	45 min	45 min	45 Min.	45分
+5 min	5 min	5 min	5 Min.	5分
+5 minutes before	5 minutos antes	5 minutes avant	5 Minuten vorher	5分前
+7 days ago	hace 7 días	il y a 7 jours	vor 7 Tagen	7日前
+A city near you	Una ciudad cercana	Une ville proche	Eine Stadt in der Nähe	近くの都市
+A day	Un día	Un jour	Ein Tag	1日
+A few questions, and the device is ready. Everything can be changed later in Settings.	Unas preguntas y el dispositivo está listo. Todo se puede cambiar luego en Ajustes.	Quelques questions et l'appareil est prêt. Tout peut être changé plus tard dans Réglages.	Ein paar Fragen, dann ist das Gerät bereit. Alles lässt sich später in den Einstellungen ändern.	いくつかの質問に答えると使えます。すべて後で「設定」から変更できます。
+A Password	Una contraseña	Un mot de passe	Ein Passwort	パスワード
+A shortcut is letters and digits, without spaces.	Un atajo son letras y cifras, sin espacios.	Un raccourci : lettres et chiffres, sans espaces.	Ein Kürzel besteht aus Buchstaben und Ziffern, ohne Leerzeichen.	短縮語は英数字だけで、空白は使えません。
+A tag at the back turns it on	Una etiqueta detrás lo enciende	Un tag au dos l'allume	Ein Tag hinten schaltet es ein	背面のタグで電源が入ります
+A tag does not turn it on	Una etiqueta no lo enciende	Un tag ne l'allume pas	Ein Tag schaltet es nicht ein	タグでは電源が入りません
+A tap wakes it	Un toque lo enciende	Un contact l'allume	Ein Tag weckt es	タッチで起動
+A tick for each tap	Un clic en cada toque	Un clic à chaque appui	Ein Klick bei jedem Tippen	タップごとにクリック音
+About	Acerca de	À propos	Info	情報
+about %d days left	unos %d días más	environ %d jours	noch etwa %d Tage	あと約%d日
+about %d hours left	unas %d horas más	environ %d heures	noch etwa %d Std.	あと約%d時間
+About Address	Acerca de Contactos	À propos de Contacts	Über Adressen	住所録について
+About Date Book	Acerca de Agenda	À propos d'Agenda	Über Kalender	予定表について
+About Expenses	Acerca de Gastos	À propos de Dépenses	Über Ausgaben	支出について
+About GPS	Acerca de GPS	À propos de GPS	Über GPS	GPSについて
+About Mail	Acerca de Correo	À propos de Courrier	Über Mail	メールについて
+About Memo Pad	Acerca de Notas	À propos de Notes	Über Notizen	メモ帳について
+About Photos	Acerca de Fotos	À propos de Photos	Über Fotos	写真について
+About Reader	Acerca de Lector	À propos de Lecteur	Über Leser	リーダーについて
+About Sketch Pad	Acerca de Dibujo	À propos de Dessin	Über Skizzen	スケッチについて
+About Terminal	Acerca de Terminal	À propos de Terminal	Über Terminal	ターミナルについて
+About To Do List	Acerca de Tareas	À propos de Tâches	Über Aufgaben	やることについて
+About Voice Memo	Acerca de Voz	À propos de Dictaphone	Über Sprachmemos	ボイスメモについて
+About Weather	Acerca de Tiempo	À propos de Météo	Über Wetter	天気について
+Accounts...	Cuentas...	Comptes...	Konten...	アカウント...
+Accuracy	Precisión	Précision	Genauigkeit	精度
+Add	Añadir	Ajouter	Neu	追加
+Add a Language	Añadir un idioma	Ajouter une langue	Sprache hinzufügen	言語を追加
+Add a Source	Añadir una fuente	Ajouter une source	Quelle hinzufügen	配布元を追加
+Add an account in Mail first.	Añade antes una cuenta en Correo.	Ajoutez d'abord un compte dans Courrier.	Zuerst in Mail ein Konto anlegen.	先にメールでアカウントを追加してください。
+Add Bookmark	Añadir marcador	Ajouter un signet	Neues Lesezeichen	しおりを追加
+Add Bookmark...	Añadir marcador...	Ajouter un signet...	Lesezeichen setzen...	しおりを追加...
+Add Finger	Añadir dedo	Ajouter un doigt	Finger hinzufügen	指を追加
+Add Person...	Añadir persona...	Ajouter quelqu'un...	Person hinzufügen...	人を追加...
+Add Photo	Añadir foto	Ajouter photo	Foto hinzufügen	写真を追加
+Add to Favorites	Añadir a favoritos	Ajouter aux favoris	Zu Favoriten	お気に入りに追加
+Add...	Añadir...	Ajouter...	Neu...	追加...
+Address	Contactos	Contacts	Adressen	住所録
+Address Edit	Editar contacto	Modifier contact	Adresse bearbeiten	連絡先の編集
+Address View	Ver contacto	Voir contact	Adresse	連絡先
+Address:	Dirección:	Adresse :	Adresse:	住所:
+Addresses, events, to-dos, memos, expenses and settings, kept on the card. The last seven stay. Tap one to put it back.	Contactos, citas, tareas, notas, gastos y ajustes, guardados en la tarjeta. Quedan los siete últimos. Toca uno para restaurarlo.	Contacts, rendez-vous, tâches, notes, dépenses et réglages, gardés sur la carte. Les sept derniers restent. Touchez-en un pour le rétablir.	Adressen, Termine, Aufgaben, Notizen, Ausgaben und Einstellungen auf der Karte. Die letzten sieben bleiben. Zum Zurückholen antippen.	連絡先、予定、やること、メモ、支出、設定をカードに保存します。最新の7件を残します。タップすると復元できます。
+Again:	Otra vez:	Encore :	Nochmals:	再入力:
+Air	Aire	Air	Luft	空気
+Airplane Mode	Modo avión	Mode avion	Flugmodus	機内モード
+Airplane mode is off.	Modo avión desactivado.	Mode avion désactivé.	Flugmodus ist aus.	機内モードはオフです。
+Airplane mode is on. Turn it off first: with the launcher's plane or in Settings.	El modo avión está activado. Desactívalo antes: con el avión del inicio o en Ajustes.	Le mode avion est activé. Coupez-le d'abord : avec l'avion du lanceur ou dans Réglages.	Der Flugmodus ist an. Zuerst ausschalten: mit dem Flugzeug oben oder in den Einstellungen.	機内モードがオンです。ランチャーの飛行機か「設定」でオフにしてください。
+Airplane mode: the radios are off.	Modo avión: las radios están apagadas.	Mode avion : les radios sont éteintes.	Flugmodus: Der Funk ist aus.	機内モード: 無線はオフです。
+Alarm	Alarma	Alarme	Alarm	アラーム
+Alarm:	Alarma:	Alarme :	Alarm:	アラーム:
+Alarms and messages:	Alarmas y mensajes:	Alarmes et messages :	Alarme, Nachrichten:	アラームとメッセージ:
+Alert:	Aviso:	Alerte :	Hinweis:	警告:
+Alerts	Avisos	Alertes	Hinweise	警報
+Alerts:	Avisos:	Alertes :	Warnungen:	警報:
+All	Todo	Tout	Alle	すべて
+All of these	Todo esto	Tout ceci	Alle	以上すべて
+Allow	Permitir	Autoriser	Erlauben	許可
+Altitude	Altitud	Altitude	Höhe	高度
+Amount:	Importe:	Montant :	Betrag:	金額:
+An app	Una app	Une app	Eine App	アプリ
+Answer a tag at its back	Responder a una etiqueta	Répondre à un tag au dos	Einen Tag hinten beantworten	背面のタグに応答
+Any button leaves it as it was.	Cualquier botón lo deja como estaba.	Un bouton laisse tout comme avant.	Jede Taste lässt es, wie es war.	どれかボタンを押すと元のままになります。
+anyone with the memory card can read them.	quien tenga la tarjeta puede leerlo.	qui a la carte peut les lire.	wer die Karte hat, kann es lesen.	メモリーカードを持つ人は読めます。
+App	App	App	App	アプリ
+App Error	Error de app	Erreur d'app	App-Fehler	アプリのエラー
+App Settings	Ajustes de apps	Réglages des apps	App-Einstellungen	アプリの設定
+App's own	La propia	La sienne	Eigene der App	アプリ既定
+Apps and System	Apps y sistema	Apps et système	Apps und System	アプリとシステム
+Apps show their text in the first language on this list that they have.	El sistema y las apps usan el primer idioma de esta lista que tengan.	Le système et les apps utilisent la première langue de cette liste qu'ils ont.	System und Apps nutzen die erste Sprache dieser Liste, die sie kennen.	アプリは、このリストで最初に対応している言語で表示します。
+Apps: %s	Apps: %s	Apps : %s	Apps: %s	アプリ: %s
+Apps: %s   (Return opens the first)	Apps: %s   (Intro abre la primera)	Apps : %s   (Retour ouvre la première)	Apps: %s   (Eingabe öffnet die erste)	アプリ: %s  （改行で先頭を開く）
+Apr	abr	avr.	Apr.	4月
+April	abril	avril	April	4月
+As it came	De fábrica	D'origine	Wie geliefert	初期状態
+As They Came	De fábrica	D'origine	Auslieferung	初期状態
+Ask for it when turned on	Pedirla al encender	Le demander à l'allumage	Beim Einschalten danach fragen	電源を入れた時に確認
+Asks every time it turns on.	La pide cada vez al encender.	Demandé à chaque allumage.	Fragt bei jedem Einschalten.	電源を入れるたびに確認します。
+At power-on	Al encender	À l'allumage	Beim Einschalten	電源を入れた時
+At start time	A la hora	À l'heure	Zur Startzeit	開始時刻
+Attach	Adjuntar	Joindre	Anhängen	添付
+Attach to New Memo	Adjuntar a nota nueva	Joindre à une note	An neue Notiz hängen	新しいメモに添付
+Aug	ago	août	Aug.	8月
+August	agosto	août	August	8月
+Auto-off:	Autoapagado:	Arrêt auto :	Auto-Aus:	自動オフ:
+Back	Atrás	Retour	Zurück	戻る
+back	borrar	effacer	zurück	後退
+Back it up	Copiar	Sauvegarder	Sichern	保存する
+Back to work	A trabajar	Au travail	Zurück an die Arbeit	作業に戻る
+Back up every night	Copia cada noche	Sauvegarder chaque nuit	Jede Nacht sichern	毎晩バックアップ
+Back Up Now	Copiar ahora	Sauvegarder	Jetzt sichern	今すぐ保存
+Background:	Fondo:	Fond :	Hintergrund:	バックグラウンド:
+Backing up...	Copiando...	Sauvegarde...	Sichern...	バックアップ中...
+Backup	Copia	Sauvegarde	Sicherung	バックアップ
+Basic	Básica	Simple	Einfach	基本
+Battery	Batería	Batterie	Akku	電池
+Battery Empty	Batería agotada	Batterie vide	Akku leer	電池が空です
+Battery Low	Batería baja	Batterie faible	Akku schwach	電池残量低下
+Battery low	Batería baja	Batterie faible	Akku schwach	電池残量低下
+Battery:	Batería:	Batterie :	Akku:	電池:
+Battery\t%d%%	Batería\t%d%%	Batterie\t%d%%	Akku\t%d%%	電池\t%d%%
+Battery\tnot known	Batería\tno se sabe	Batterie\tinconnue	Akku\tunbekannt	電池\t不明
+Beam	Enviar	Transmettre	Beamen	ビーム
+Beam Address	Enviar contacto	Transmettre contact	Adresse beamen	連絡先をビーム
+Beam Event	Enviar cita	Transmettre rendez-vous	Termin beamen	予定をビーム
+Beam Item	Enviar tarea	Transmettre tâche	Aufgabe beamen	項目をビーム
+Beam Memo	Enviar nota	Transmettre note	Notiz beamen	メモをビーム
+Beam...	Enviar...	Transmettre...	Beamen...	ビーム...
+Becomes:	Se vuelve:	Devient :	Wird zu:	変換後:
+Bills	Facturas	Factures	Rechnungen	公共料金
+Birthday	Cumpleaños	Anniversaire	Geburtstag	誕生日
+Birthday:	Cumpleaños:	Né(e) le :	Geburtstag:	誕生日:
+Black	Negro	Noir	Schwarz	黒
+Blue	Azul	Bleu	Blau	青
+Bluetooth is off.	Bluetooth está apagado.	Bluetooth est éteint.	Bluetooth ist aus.	Bluetoothはオフです。
+Bold	Gruesa	Épais	Dick	太い
+Bookmarks	Marcadores	Signets	Lesezeichen	しおり
+Born:	Nació:	Né(e) le :	Geboren:	生年月日:
+Both	Ambos	Les deux	Beides	両方
+Bread, milk and eggs. Ring Ana about the tent.	Pan, leche y huevos. Llamar a Ana por la tienda.	Pain, lait et œufs. Appeler Ana pour la tente.	Brot, Milch und Eier. Ana wegen des Zelts anrufen.	パン、牛乳、卵。テントの件でアナに電話。
+Break	Pausa	Pause	Pause	休憩
+Break:	Pausa:	Pause :	Pause:	休憩:
+Built into the system: it can't be deleted. Category: %s.	Es parte del sistema: no se puede borrar. Categoría: %s.	Fait partie du système : ne peut pas être supprimée. Catégorie : %s.	Teil des Systems: nicht löschbar. Kategorie: %s.	システムの一部なので削除できません。分類: %s。
+Business	Trabajo	Travail	Geschäft	仕事
+Button	Botón	Bouton	Taste	ボタン
+Button %d	Botón %d	Bouton %d	Taste %d	ボタン%d
+Button 1:	Botón 1:	Bouton 1 :	Taste 1:	ボタン1:
+Button 2:	Botón 2:	Bouton 2 :	Taste 2:	ボタン2:
+Button 3:	Botón 3:	Bouton 3 :	Taste 3:	ボタン3:
+Button 4:	Botón 4:	Bouton 4 :	Taste 4:	ボタン4:
+Buttons	Botones	Boutons	Tasten	ボタン
+By category	Por categoría	Par catégorie	Nach Kategorie	分類順
+Calc	Calc	Calc	Rechner	電卓
+Calc button	Calc	Calc	Calc	電卓
+Calculator	Calculadora	Calculatrice	Rechner	電卓
+Camera	Cámara	Caméra	Kamera	カメラ
+Cancel	Cancelar	Annuler	Abbrechen	取消
+Card	Tarjeta	Carte	Karte	カード
+Card Error	Error de tarjeta	Erreur de carte	Kartenfehler	カードのエラー
+Card payment	Tarjeta	Carte	Karte	カード払い
+Card\t%s	Tarjeta\t%s	Carte\t%s	Karte\t%s	カード\t%s
+Cash	Efectivo	Espèces	Bar	現金
+Categories	Categorías	Catégories	Kategorien	分類
+Categories are saved on the memory card. Insert a card to use them.	Las categorías se guardan en la tarjeta. Inserta una para usarlas.	Les catégories sont gardées sur la carte. Insérez-en une.	Kategorien liegen auf der Karte. Bitte eine einlegen.	分類はメモリーカードに保存されます。カードを入れてください。
+Category	Categoría	Catégorie	Kategorie	分類
+Category...	Categoría...	Catégorie...	Kategorie...	分類...
+Category:	Categoría:	Catégorie :	Kategorie:	分類:
+Change	Cambiar	Changer	Ändern	変更
+Change Password...	Cambiar contraseña...	Changer...	Passwort ändern...	パスワードの変更...
+Change the password, or remove it? Without one, private records are shown and the device does not lock.	¿Cambiar la contraseña o quitarla? Sin ella, lo privado se muestra y el dispositivo no se bloquea.	Changer le mot de passe ou l'enlever ? Sans lui, le privé est visible et l'appareil ne se verrouille pas.	Passwort ändern oder entfernen? Ohne Passwort ist Privates sichtbar und das Gerät sperrt nicht.	パスワードを変更しますか、削除しますか？削除すると非公開の項目が表示され、ロックもされません。
+Change...	Cambiar...	Changer...	Ändern...	変更...
+Changes could not be saved. The card may be full.	No se pudieron guardar los cambios. Puede que la tarjeta esté llena.	Les changements n'ont pas pu être enregistrés. La carte est peut-être pleine.	Änderungen ließen sich nicht sichern. Vielleicht ist die Karte voll.	変更を保存できませんでした。カードがいっぱいかもしれません。
+Chapters	Capítulos	Chapitres	Kapitel	章
+Charged, %s	Cargada, %s	Chargée, %s	Geladen, %s	充電完了、%s
+Charging %s%s	Cargando %s%s	En charge %s%s	Lädt %s%s	充電中 %s%s
+Check	Cheque	Chèque	Scheck	小切手
+Check for mail	Buscar correo	Relever le courrier	Mail prüfen	新着メールの確認
+Check in the background	Buscar en segundo plano	Vérifier en arrière-plan	Im Hintergrund prüfen	バックグラウンドで確認
+Checking...	Comprobando...	Vérification...	Prüfen...	確認中...
+Choose a city near you, so that the clock follows its summer time.	Elige una ciudad cercana, para que el reloj siga su horario de verano.	Choisissez une ville proche pour que l'horloge suive son heure d'été.	Eine Stadt in der Nähe wählen, damit die Uhr ihrer Sommerzeit folgt.	近くの都市を選ぶと、時計が夏時間に合わせます。
+Choose a Date	Elige una fecha	Choisir une date	Datum wählen	日付を選ぶ
+Choose a Length	Elige una duración	Choisir une durée	Dauer wählen	長さを選ぶ
+Choose a Time	Elige una hora	Choisir une heure	Uhrzeit wählen	時刻を選ぶ
+Choose an app to delete:	Elige la app que quieres borrar:	Choisissez l'app à supprimer :	App zum Löschen wählen:	削除するアプリ:
+Choose Buttons...	Elegir botones...	Choisir...	Tasten wählen...	ボタンを選ぶ...
+Choose Date	Elegir fecha	Choisir la date	Datum wählen	日付を選ぶ
+Choose Date...	Elegir fecha...	Choisir une date...	Datum wählen...	日付を選ぶ...
+Choose...	Elegir...	Choisir...	Wählen...	選ぶ...
+City:	Ciudad:	Ville :	Stadt:	市区町村:
+Clear	Vaciar	Effacer	Leeren	消去
+Clear All	Vaciar todo	Tout effacer	Alle entfernen	すべて消去
+Clear on opening	Al abrir	À l'ouverture	Beim Öffnen weg	開いた時に消す
+Clear Screen	Limpiar pantalla	Effacer l'écran	Bildschirm leeren	画面を消去
+Clear Sketch	Vaciar dibujo	Effacer le dessin	Skizze leeren	スケッチを消去
+Clear Sketch...	Vaciar dibujo...	Effacer le dessin...	Skizze leeren...	スケッチを消去...
+Clear when an app opens	Quitar al abrir la app	Effacer à l'ouverture	Beim Öffnen entfernen	アプリを開いた時に消す
+Clock	Reloj	Heure	Uhr	時計
+Clock:	Reloj:	Horloge :	Uhr:	時計:
+Color	Color	Couleur	Farbe	カラー
+Colors	Colores	Couleurs	Farben	色
+Colors...	Colores...	Couleurs...	Farben...	色...
+Colors:	Colores:	Couleurs :	Farben:	色:
+command	orden	commande	Befehl	コマンド
+Communication	Comunicación	Communication	Kommunikation	通信
+Company:	Empresa:	Société :	Firma:	会社:
+Confirm	Confirmar	Confirmer	Bestätigen	確認
+Connect	Conectar	Connecter	Verbinden	接続
+Connected to a computer	Conectado a un ordenador	Relié à un ordinateur	Mit Computer verbunden	コンピューターに接続中
+Connection	Conexión	Connexion	Verbindung	接続
+Connections	Conexiones	Connexions	Verbindungen	接続
+Contact	Contacto	Contact	Kontakt	連絡先
+contacts.vcf could not be read in full. The address book is read-only until the file is fixed.	No se pudo leer contacts.vcf entero. Los contactos son de solo lectura hasta arreglarlo.	contacts.vcf n'a pas pu être lu en entier. Les contacts sont en lecture seule jusqu'à sa réparation.	contacts.vcf ließ sich nicht ganz lesen. Bis zur Reparatur sind die Adressen nur lesbar.	contacts.vcfを最後まで読めませんでした。ファイルを直すまで住所録は読み取り専用です。
+Copy	Copiar	Copier	Kopieren	コピー
+Copy books (.epub, .txt, .md, .html)	Copia libros (.epub, .txt, .md, .html)	Copiez des livres (.epub, .txt, .md, .html)	Bücher (.epub, .txt, .md, .html)	本（.epub、.txt、.md、.html）を
+Copying...	Copiando...	Copie...	Kopieren...	コピー中...
+Correct	Corregir	Corriger	Korrigieren	訂正
+Correct spelling	Corregir ortografía	Corriger l'orthographe	Rechtschreibung korrigieren	つづりを訂正
+Could not delete %s (error %d).	No se pudo borrar %s (error %d).	Impossible de supprimer %s (erreur %d).	%s ließ sich nicht löschen (Fehler %d).	%sを削除できませんでした（エラー%d）。
+Country:	País:	Pays :	Land:	国:
+Creative	Creatividad	Création	Kreativ	創作
+Custom	A medida	Personnalisé	Eigene	独自
+Cut	Cortar	Couper	Ausschneiden	切り取り
+Cyan	Cian	Cyan	Cyan	水色
+Daily	A diario	Quotidien	Täglich	毎日
+Daily alarm	Alarma diaria	Chaque jour	Täglicher Alarm	毎日のアラーム
+Date	Fecha	Date	Datum	日付
+Date and Time	Fecha y hora	Date et heure	Datum und Zeit	日付と時刻
+Date Book	Agenda	Agenda	Kalender	予定表
+Date:	Fecha:	Date :	Datum:	日付:
+datebook.ics could not be read in full. The date book is read-only until the file is fixed.	No se pudo leer datebook.ics entero. La agenda es de solo lectura hasta arreglarlo.	datebook.ics n'a pas pu être lu en entier. L'agenda est en lecture seule jusqu'à sa réparation.	datebook.ics ließ sich nicht ganz lesen. Bis zur Reparatur ist der Kalender nur lesbar.	datebook.icsを最後まで読めませんでした。ファイルを直すまで予定表は読み取り専用です。
+Dates:	Fechas:	Dates :	Datum:	日付:
+Day	Día	Jour	Tag	日
+Days	Días	Jours	Tage	日
+Days count from the day you tick it off. Weeks, months and years keep their own day, even if you are late.	Los días cuentan desde que la marcas. Semanas, meses y años conservan su día aunque te retrases.	Les jours comptent à partir du moment où vous cochez. Semaines, mois et années gardent leur jour, même en retard.	Tage zählen ab dem Abhaken. Wochen, Monate und Jahre behalten ihren Tag, auch bei Verspätung.	日数は、済みにした日から数えます。週、月、年は、遅れても元の日のままです。
+Dec	dic	déc.	Dez.	12月
+December	diciembre	décembre	Dezember	12月
+Delete	Borrar	Supprimer	Löschen	削除
+Delete %s and all of its data?	¿Borrar %s y todos sus datos?	Supprimer %s et toutes ses données ?	%s mit allen Daten löschen?	%sとそのデータをすべて削除しますか？
+Delete a Template...	Borrar una plantilla...	Supprimer un modèle...	Vorlage löschen...	ひな形を削除...
+Delete Address	Borrar contacto	Supprimer contact	Adresse löschen	連絡先を削除
+Delete Address...	Borrar contacto...	Supprimer contact...	Adresse löschen...	連絡先を削除...
+Delete all completed items?	¿Borrar todas las tareas hechas?	Supprimer toutes les tâches terminées ?	Alle erledigten Aufgaben löschen?	済んだ項目をすべて削除しますか？
+Delete App	Borrar app	Supprimer l'app	App löschen	アプリを削除
+Delete App...	Borrar app...	Supprimer l'app...	App löschen...	アプリを削除...
+Delete Bookmarks...	Borrar marcadores...	Supprimer signets...	Lesezeichen löschen...	しおりを削除...
+Delete Button	Borrar botón	Supprimer bouton	Taste löschen	ボタンを削除
+Delete Button...	Borrar botón...	Supprimer bouton...	Taste löschen...	ボタンを削除...
+Delete Category	Borrar categoría	Supprimer catégorie	Kategorie löschen	分類を削除
+Delete Completed	Borrar hechas	Supprimer terminées	Erledigte löschen	済んだ項目を削除
+Delete Completed...	Borrar hechas...	Supprimer terminées...	Erledigte löschen...	済んだ項目を削除...
+Delete Event	Borrar cita	Supprimer	Termin löschen	予定を削除
+Delete Event...	Borrar cita...	Supprimer rendez-vous...	Termin löschen...	予定を削除...
+Delete everything in this list for good? This can't be undone.	¿Borrar todo lo de esta lista para siempre? No se puede deshacer.	Supprimer définitivement toute cette liste ? C'est irréversible.	Alles in dieser Liste endgültig löschen? Das lässt sich nicht rückgängig machen.	このリストの項目をすべて完全に削除しますか？元に戻せません。
+Delete Expense	Borrar gasto	Supprimer dépense	Ausgabe löschen	支出を削除
+Delete Expense...	Borrar gasto...	Supprimer dépense...	Ausgabe löschen...	支出を削除...
+Delete Item	Borrar tarea	Supprimer tâche	Aufgabe löschen	項目を削除
+Delete Item...	Borrar tarea...	Supprimer tâche...	Aufgabe löschen...	項目を削除...
+Delete Memo	Borrar nota	Supprimer note	Notiz löschen	メモを削除
+Delete Memo...	Borrar nota...	Supprimer note...	Notiz löschen...	メモを削除...
+Delete Message	Borrar mensaje	Supprimer message	Nachricht löschen	メッセージを削除
+Delete Message...	Borrar mensaje...	Supprimer message...	Nachricht löschen...	メッセージを削除...
+Delete Photo	Borrar foto	Supprimer photo	Foto löschen	写真を削除
+Delete Photo...	Borrar foto...	Supprimer photo...	Foto löschen...	写真を削除...
+Delete Remote	Borrar mando	Supprimer	Löschen	リモコンを削除
+Delete Remote...	Borrar mando...	Supprimer...	Löschen...	リモコンを削除...
+Delete Sketch	Borrar dibujo	Supprimer dessin	Skizze löschen	スケッチを削除
+Delete Sketch...	Borrar dibujo...	Supprimer dessin...	Skizze löschen...	スケッチを削除...
+Delete Template	Borrar plantilla	Supprimer modèle	Vorlage löschen	ひな形を削除
+Delete the category %s? Its apps go to their next own category, or Unfiled.	¿Borrar la categoría %s? Sus apps pasan a su siguiente categoría, o a Sin archivar.	Supprimer la catégorie %s ? Ses apps vont à leur catégorie suivante, ou à Non classé.	Die Kategorie %s löschen? Ihre Apps kommen in ihre nächste eigene oder zu „Nicht abgelegt“.	分類「%s」を削除しますか？アプリは次の分類か「未分類」に移ります。
+Delete the current memo?	¿Borrar esta nota?	Supprimer cette note ?	Diese Notiz löschen?	このメモを削除しますか？
+Delete the selected memo? This cannot be undone.	¿Borrar la nota elegida? No se puede deshacer.	Supprimer la note choisie ? C'est irréversible.	Die gewählte Notiz löschen? Das ist endgültig.	選んだメモを削除しますか？元に戻せません。
+Delete the template "%s"?	¿Borrar la plantilla "%s"?	Supprimer le modèle "%s" ?	Die Vorlage "%s" löschen?	ひな形「%s」を削除しますか？
+Delete this address?	¿Borrar este contacto?	Supprimer ce contact ?	Diese Adresse löschen?	この連絡先を削除しますか？
+Delete this expense?	¿Borrar este gasto?	Supprimer cette dépense ?	Diese Ausgabe löschen?	この支出を削除しますか？
+Delete this message?	¿Borrar este mensaje?	Supprimer ce message ?	Diese Nachricht löschen?	このメッセージを削除しますか？
+Delete this sketch?	¿Borrar este dibujo?	Supprimer ce dessin ?	Diese Skizze löschen?	このスケッチを削除しますか？
+Delete this timer?	¿Borrar este temporizador?	Supprimer ce minuteur ?	Diesen Timer löschen?	このタイマーを削除しますか？
+Delete this to do item?	¿Borrar esta tarea?	Supprimer cette tâche ?	Diese Aufgabe löschen?	この項目を削除しますか？
+Delete Timer	Borrar temporizador	Supprimer minuteur	Timer löschen	タイマーを削除
+Delete...	Borrar...	Supprimer...	Löschen...	削除...
+Deleted	Borrados	Supprimés	Gelöscht	削除済み
+Deleted records stay here for 30 days.	Lo borrado queda aquí 30 días.	Le supprimé reste ici 30 jours.	Gelöschtes bleibt hier 30 Tage.	削除した項目はここに30日間残ります。
+Description:	Descripción:	Description :	Beschreibung:	内容:
+Details	Detalles	Détails	Details	詳細
+Details...	Detalles...	Détails...	Details...	詳細...
+Device	Dispositivo	Appareil	Gerät	本体
+Disabled	Desactivado	Désactivé	Deaktiviert	無効
+Discard	Descartar	Abandonner	Verwerfen	破棄
+Disconnect	Desconectar	Déconnecter	Trennen	切断
+Display	Pantalla	Écran	Anzeige	表示
+Do Not Disturb	No molestar	Ne pas déranger	Nicht stören	おやすみモード
+Do Not Disturb (alarms too)	No molestar (ni alarmas)	Ne pas déranger (alarmes aussi)	Nicht stören (auch Alarme)	おやすみモード（アラームも）
+Do Not Disturb: alarms are silent too.	No molestar: tampoco suenan alarmas.	Ne pas déranger : alarmes muettes aussi.	Nicht stören: auch Alarme sind stumm.	おやすみモード: アラームも鳴りません。
+Does not wake it	No lo enciende	Ne l'allume pas	Weckt nicht	起動しない
+Don't Allow	No permitir	Refuser	Nicht erlauben	許可しない
+Done	Listo	Terminé	Fertig	完了
+Dot = start. Tap to close.	Punto = inicio. Toca: cerrar.	Point = départ. Toucher : fermer.	Punkt = Anfang. Tippen: zu.	点から始める。タップで閉じる。
+Down	Abajo	Bas	Ab	下へ
+Downloading...	Descargando...	Téléchargement...	Laden...	ダウンロード中...
+Drafts	Borradores	Brouillons	Entwürfe	下書き
+Due Date	Fecha límite	Échéance	Fällig am	期限
+Due Date:	Vence:	Échéance :	Fällig:	期限:
+E-mail:	Correo:	E-mail :	E-Mail:	メール:
+Edit	Editar	Modifier	Ändern	編集
+Edit Categories	Editar categorías	Modifier catégories	Kategorien bearbeiten	分類の編集
+Edit Categories...	Editar categorías...	Modifier catégories...	Kategorien bearbeiten...	分類の編集...
+Edit Timer	Editar temporizador	Modifier minuteur	Timer bearbeiten	タイマーの編集
+Eject the drive on the computer first. If it is still writing, changes may be lost.	Expulsa antes la unidad en el ordenador. Si aún escribe, se pueden perder cambios.	Éjectez d'abord le disque sur l'ordinateur. S'il écrit encore, des changements peuvent être perdus.	Das Laufwerk zuerst am Computer auswerfen. Schreibt er noch, gehen Änderungen verloren.	先にコンピューターでドライブを取り出してください。書き込み中だと変更が失われることがあります。
+Empty Trash	Vaciar papelera	Vider la corbeille	Papierkorb leeren	空にする
+Empty Trash...	Vaciar papelera...	Vider la corbeille...	Papierkorb leeren...	空にする...
+End Time	Hora de fin	Heure de fin	Ende	終了時刻
+Enter	Aceptar	Entrer	Eingabe	改行
+Erase	Borrar	Gomme	Radierer	消しゴム
+Erase the whole sketch?	¿Borrar todo el dibujo?	Effacer tout le dessin ?	Die ganze Skizze löschen?	スケッチをすべて消しますか？
+Error	Error	Erreur	Fehler	エラー
+Event Details	Detalles de la cita	Détails du rendez-vous	Termindetails	予定の詳細
+Every	Cada	Tous	Alle	間隔
+Every %d days	Cada %d días	Tous les %d jours	Alle %d Tage	%d日ごと
+Every %d months	Cada %d meses	Tous les %d mois	Alle %d Monate	%dか月ごと
+Every %d weeks	Cada %d semanas	Toutes les %d semaines	Alle %d Wochen	%d週間ごと
+Every %d years	Cada %d años	Tous les %d ans	Alle %d Jahre	%d年ごと
+Every app is up to date.	Todas las apps están al día.	Toutes les apps sont à jour.	Alle Apps sind aktuell.	アプリはすべて最新です。
+Every day	Cada día	Chaque jour	Jeden Tag	毎日
+Every month	Cada mes	Chaque mois	Jeden Monat	毎月
+Every night	Cada noche	Chaque nuit	Jede Nacht	毎晩
+Every week	Cada semana	Chaque semaine	Jede Woche	毎週
+Every year	Cada año	Chaque année	Jedes Jahr	毎年
+Expansion	Expansión	Extension	Erweiterung	拡張モジュール
+Expense	Gasto	Dépense	Ausgabe	支出
+Expense Date	Fecha del gasto	Date de la dépense	Datum der Ausgabe	支出の日付
+Expenses	Gastos	Dépenses	Ausgaben	支出
+Export	Exportar	Exporter	Exportieren	書き出し
+Export to CSV...	Exportar a CSV...	Exporter en CSV...	Als CSV exportieren...	CSVに書き出し...
+Favorites	Favoritos	Favoris	Favoriten	お気に入り
+features	funciones	fonctions	Funktionen	機能
+Feb	feb	févr.	Feb.	2月
+February	febrero	février	Februar	2月
+File damaged: read-only	Archivo dañado: solo lectura	Fichier abîmé : lecture seule	Datei beschädigt: nur lesen	ファイル破損: 読み取り専用
+Files	Archivos	Fichiers	Dateien	ファイル
+Find	Buscar	Chercher	Suchen	検索
+Find a setting	Buscar un ajuste	Chercher un réglage	Einstellung suchen	設定を検索
+Find Again...	Buscar otra vez...	Chercher encore...	Weitersuchen...	再検索...
+Find button	Buscar	Loupe	Suche	検索
+Find:	Buscar:	Chercher :	Suchen:	検索:
+Fine	Fina	Fin	Fein	細い
+Fingerprints	Huellas	Empreintes	Fingerabdrücke	指紋
+Fingers:	Dedos:	Doigts :	Finger:	指:
+First name:	Nombre:	Prénom :	Vorname:	名:
+Fix data/contacts.vcf on a computer.	Arregla data/contacts.vcf en un ordenador.	Réparez data/contacts.vcf sur un ordinateur.	data/contacts.vcf am Computer reparieren.	contacts.vcfをPCで直してください。
+Fix data/todo.json on a computer.	Arregla data/todo.json en un ordenador.	Réparez data/todo.json sur un ordinateur.	data/todo.json am Computer reparieren.	todo.jsonをPCで直してください。
+Focus	Foco	Focus	Fokus	集中
+For apps\trevision %d	Para apps\trevisión %d	Pour apps\trévision %d	Für Apps\tRevision %d	アプリ用\tリビジョン%d
+For what you read and write: memos, lists, mail, books.	Para lo que lees y escribes: notas, listas, correo, libros.	Pour ce que vous lisez et écrivez : notes, listes, courrier, livres.	Für Gelesenes und Geschriebenes: Notizen, Listen, Mail, Bücher.	メモ、リスト、メール、本の文字に使います。
+Forecast	Pronóstico	Prévisions	Vorhersage	予報
+Forecasts	Pronósticos	Prévisions	Vorhersagen	予報
+Forget	Olvidar	Oublier	Vergessen	削除
+Forget "%s"? It may be suggested or corrected again.	¿Olvidar "%s"? Se podrá sugerir o corregir otra vez.	Oublier "%s" ? Il pourra être proposé ou corrigé à nouveau.	"%s" vergessen? Es wird dann wieder vorgeschlagen oder korrigiert.	「%s」を忘れますか？再び候補や訂正に出ることがあります。
+Forget Network	Olvidar red	Oublier le réseau	Netz vergessen	ネットワークを削除
+Forget...	Olvidar...	Oublier...	Vergessen...	削除...
+Forward	Reenviar	Transférer	Weiterleiten	転送
+Free software: the GNU General Public License, version 3 or later, with added permissions. Parts by others keep their own licenses. The source is at github.com/BatteryJuice4/Almanac.	Software libre: GNU General Public License, versión 3 o posterior, con permisos añadidos. Las partes de otros conservan sus licencias. El código está en github.com/BatteryJuice4/Almanac.	Logiciel libre : GNU General Public License, version 3 ou ultérieure, avec des permissions ajoutées. Les parties d'autres auteurs gardent leurs licences. Le code source est sur github.com/BatteryJuice4/Almanac.	Freie Software: GNU General Public License, Version 3 oder später, mit zusätzlichen Erlaubnissen. Teile anderer behalten ihre Lizenzen. Der Quelltext: github.com/BatteryJuice4/Almanac.	自由ソフトウェア: GNU GPL バージョン3以降（追加の許可つき）。他の人が作った部分は各ライセンスに従います。ソース: github.com/BatteryJuice4/Almanac
+Fri	vie	ven.	Fr	金
+Friday	viernes	vendredi	Freitag	金曜日
+From	De	De	Von	開始
+from USB	por USB	par USB	über USB	USB
+From:	De:	De :	Von:	差出人:
+Fuel	Gasolina	Carburant	Benzin	燃料
+Fun	Ocio	Loisirs	Freizeit	娯楽
+Fwd	Reenv.	Transf.	Weiter	転送
+Games	Juegos	Jeux	Spiele	ゲーム
+Get Mail	Recibir	Relever	Abrufen	メール受信
+Getting Around	Cómo moverse	Se repérer	Zurechtfinden	使い方
+Gifts	Regalos	Cadeaux	Geschenke	贈り物
+Go	Ir	Aller	Los	移動
+Go On	Seguir	Continuer	Weiter	続ける
+Go To	Ir a	Aller à	Gehe zu	移動
+Go to Date...	Ir a fecha...	Aller à la date...	Gehe zu Datum...	日付へ移動...
+Go to Start	Ir al principio	Aller au début	Zum Anfang	先頭へ移動
+Go to...	Ir a...	Aller...	Gehe zu...	移動...
+Green	Verde	Vert	Grün	緑
+Groceries	Compra	Courses	Einkauf	食料品
+Health	Salud	Santé	Gesundheit	健康
+Help	Ayuda	Aide	Hilfe	ヘルプ
+Help: %s	Ayuda: %s	Aide : %s	Hilfe: %s	ヘルプ: %s
+Hide	Ocultar	Cacher	Aus	隠す
+High	Alta	Haute	Hoch	最高
+Hold	Parar	Figer	Halten	保留
+Hold an app's icon to add it.	Mantén pulsado el icono de una app.	Maintenez l'icône d'une app.	Ein App-Symbol gedrückt halten.	アプリのアイコンを長押しすると追加できます。
+Home	Casa	Domicile	Zuhause	自宅
+Home button	Inicio	Accueil	Start	ホーム
+Home:	Casa:	Domicile :	Privat:	自宅:
+Hour	Hora	Heure	Stunde	時
+Hour:	Hora:	Heure :	Stunde:	時:
+Hourly Forecast	Por horas	Heure par heure	Stündlich	1時間ごとの予報
+Hours	Horas	Heures	Stunden	時間
+House: your apps. Type a name there to find one.\nMenu: what the app can do, and its Help.\nMagnifier: looks in everything you wrote.\n\nHold an app's icon, or a row of a list, for more.	Casa: tus apps. Escribe allí un nombre para hallar una.\nMenú: lo que hace la app y su Ayuda.\nLupa: busca en todo lo escrito.\n\nMantén pulsado un icono o una fila para ver más.	Maison : vos apps. Écrivez-y un nom pour en trouver une.\nMenu : ce que fait l'app, et son Aide.\nLoupe : cherche dans tous vos écrits.\n\nMaintenez une icône ou une ligne pour en voir plus.	Haus: Ihre Apps. Dort einen Namen tippen, um eine zu finden.\nMenü: was die App kann, und Hilfe.\nLupe: sucht in allem Geschriebenen.\n\nEin Symbol oder eine Zeile halten: mehr.	家: アプリの一覧。名前を入力すると探せます。\nメニュー: アプリでできることとヘルプ。\n虫めがね: 書いたものすべてから検索。\n\nアイコンやリストの行を長押しすると、さらに操作できます。
+Humidity	Humedad	Humidité	Feuchte	湿度
+Imperial	Imperial	Impérial	Imperial	ヤード・ポンド法
+Import	Importar	Importer	Importieren	読み込み
+in a minute	en un minuto	dans une minute	in einer Minute	1分後に
+Inbox	Entrada	Reçus	Eingang	受信箱
+Info	Info	Infos	Info	情報
+Insert the memory card first.	Inserta antes la tarjeta.	Insérez d'abord la carte.	Zuerst die Karte einlegen.	先にメモリーカードを入れてください。
+Insert the memory card to keep it.	Inserta la tarjeta para guardarlo.	Insérez la carte pour le garder.	Zum Behalten die Karte einlegen.	保存するにはメモリーカードを入れてください。
+Inside\t%s	Interno\t%s	Interne\t%s	Intern\t%s	内蔵\t%s
+Install	Instalar	Installer	Installieren	インストール
+Installing...	Instalando...	Installation...	Installieren...	インストール中...
+IR Remote	Mando IR	Infrarouge	Infrarot	赤外線リモコン
+It could not be deleted.	No se pudo borrar.	Impossible de le supprimer.	Das ließ sich nicht löschen.	削除できませんでした。
+It is back as it was in this backup.	Está como en esta copia.	C'est comme dans cette sauvegarde.	Es ist wieder wie in dieser Sicherung.	このバックアップの状態に戻しました。
+It looks like this	Se ve así	Cela donne ceci	So sieht es aus	表示例
+It may wake by itself while off to:	Apagado, puede despertar para:	Éteint, il peut se réveiller pour :	Wacht ausgeschaltet auf für:	オフの間に自動で起動して行うこと:
+Its history shows here after a day.	El historial aparece aquí tras un día.	L'historique apparaît ici après un jour.	Der Verlauf erscheint hier nach einem Tag.	1日たつと履歴が表示されます。
+Jan	ene	janv.	Jan.	1月
+January	enero	janvier	Januar	1月
+Join	Unirse	Rejoindre	Verbinden	接続
+Joined by itself when in range:	Se une sola cuando está cerca:	Rejoint tout seul à portée :	Verbindet sich in Reichweite:	圏内に入ると自動で接続:
+Jul	jul	juil.	Juli	7月
+July	julio	juillet	Juli	7月
+Jun	jun	juin	Juni	6月
+June	junio	juin	Juni	6月
+Keep	Conservar	Garder	Behalten	残す
+Kept	Se quedan	Gardées	Bleiben	保持中
+Keyboard	Teclado	Clavier	Tastatur	キーボード
+Keyboard:	Teclado:	Clavier :	Tastatur:	キーボード:
+Language	Idioma	Langue	Sprache	言語
+Language:	Idioma:	Langue :	Sprache:	言語:
+Lap	Vuelta	Tour	Runde	ラップ
+Lap %d	Vuelta %d	Tour %d	Runde %d	ラップ%d
+Large text	Texto grande	Grand texte	Große Schrift	大きい文字
+Largest first	Mayor primero	Plus grandes d'abord	Größte zuerst	大きい順
+Last Month	Mes pasado	Mois dernier	Letzter Monat	先月
+Last name:	Apellidos:	Nom :	Nachname:	姓:
+Later	Luego	Plus tard	Später	後で
+Later...	Luego...	Plus tard...	Später...	後で...
+Learn	Aprender	Apprendre	Lernen	学習
+Learn Button	Aprender botón	Apprendre un bouton	Taste lernen	ボタンを学習
+Learn Button...	Aprender botón...	Apprendre un bouton...	Taste lernen...	ボタンを学習...
+Learn new words	Aprender palabras nuevas	Apprendre de nouveaux mots	Neue Wörter lernen	新しい語を覚える
+Left out of lists and Find.	Fuera de las listas y de Buscar.	Absents des listes et de la recherche.	Nicht in Listen und Suche.	リストと検索に出ません。
+Length:	Duración:	Durée :	Dauer:	長さ:
+Lock:	Bloqueo:	Verrou :	Sperre:	ロック:
+Locked	Bloqueado	Verrouillé	Gesperrt	ロック中
+Locks when off	Se bloquea	Se verrouille	Sperrt sich	オフでロック
+Lodging	Alojamiento	Hébergement	Unterkunft	宿泊
+Look	Mirar	Regarder	Suchen	見る
+Look Again	Mirar otra vez	Encore	Nochmal suchen	再検索
+Look for weather alerts	Buscar avisos del tiempo	Chercher les alertes météo	Wetterwarnungen suchen	気象警報を確認
+Look Up:	Buscar:	Chercher :	Suchen:	検索:
+Looking for "%s"...	Buscando "%s"...	Recherche de "%s"...	Suche "%s"...	「%s」を検索中...
+Lookup	Buscar	Chercher	Nachschlagen	検索
+Low	Baja	Basse	Niedrig	最低
+Low Battery	Batería baja	Batterie faible	Akku schwach	電池残量低下
+Macros	Macros	Macros	Makros	マクロ
+Magenta	Magenta	Magenta	Magenta	赤紫
+Mail	Correo	Courrier	Mail	メール
+Mail %.60s	Correo a %.60s	Courrier à %.60s	Mail an %.60s	メール: %.60s
+Mail Accounts	Cuentas de correo	Comptes de courrier	Mailkonten	メールアカウント
+Mail Preferences	Opciones de Correo	Options de Courrier	Mail-Optionen	メールの設定
+Main	Principal	Principal	Haupt	携帯
+Make a backup at 3 at night	Hacer copia a las 3 de la noche	Sauvegarder à 3 h du matin	Um 3 Uhr nachts sichern	午前3時にバックアップ
+Mar	mar	mars	März	3月
+March	marzo	mars	März	3月
+Mark a record private in its edit screen.	Marca algo como privado al editarlo.	On rend privé dans l'écran de modification.	Privat wird beim Bearbeiten angekreuzt.	編集画面で項目を非公開にできます。
+Mark Unread	Marcar no leído	Marquer non lu	Als ungelesen	未読にする
+Marks	Marcas	Repères	Zeichen	目印
+Mask	Tapar	Masquer	Grau	隠蔽
+May	mayo	mai	Mai	5月
+Meals	Comidas	Repas	Essen	食事
+Memo	Nota	Note	Notiz	メモ
+Memo %d of %d	Nota %d de %d	Note %d sur %d	Notiz %d von %d	メモ %d / %d
+Memo Pad	Notas	Notes	Notizen	メモ帳
+Memory:	Memoria:	Mémoire :	Speicher:	メモリー:
+Menu	Menú	Menu	Menü	メニュー
+Menu button	Menú	Menu	Menü	メニュー
+Mesh	Malla	Mesh	Mesh	メッシュ
+Message	Mensaje	Message	Nachricht	メッセージ
+Messages	Mensajes	Messages	Nachrichten	メッセージ
+Metric	Métrico	Métrique	Metrisch	メートル法
+Microphone	Micrófono	Micro	Mikrofon	マイク
+Minute	Minuto	Minute	Minute	分
+Minutes	Minutos	Minutes	Minuten	分
+minutes	minutos	minutes	Minuten	分
+Mobile:	Móvil:	Mobile :	Mobil:	携帯:
+Mon	lun	lun.	Mo	月
+Monday	lunes	lundi	Montag	月曜日
+Mono	Mono	Mono	Mono	白黒
+Month	Mes	Mois	Monat	月
+Monthly	Mensual	Mensuel	Monatlich	毎月
+Months	Meses	Mois	Monate	か月
+more	más	plus	mehr	他
+More...	Más...	Plus...	Mehr...	他...
+Move	Mover	Déplacer	Bewegen	移動
+My Words	Mis palabras	Mes mots	Meine Wörter	登録した語
+My Words...	Mis palabras...	Mes mots...	Meine Wörter...	登録した語...
+Name	Nombre	Nom	Name	名前
+Name, A to Z	Nombre, A a Z	Nom, A à Z	Name, A bis Z	名前（昇順）
+Name, Z to A	Nombre, Z a A	Nom, Z à A	Name, Z bis A	名前（降順）
+Name:	Nombre:	Nom :	Name:	名前:
+Nearby:	Cerca:	À proximité :	In der Nähe:	近くの機器:
+Network	Red	Réseau	Netz	ネットワーク
+Network:	Red:	Réseau :	Netz:	ネットワーク:
+Networks:	Redes:	Réseaux :	Netze:	ネットワーク:
+Never	Nunca	Jamais	Nie	しない
+New	Nuevo	Créer	Neu	新規
+New Address	Contacto nuevo	Nouveau contact	Neue Adresse	新しい連絡先
+New Category	Categoría nueva	Nouvelle catégorie	Neue Kategorie	新しい分類
+New Event	Cita nueva	Nouveau rendez-vous	Neuer Termin	新しい予定
+New Expense	Gasto nuevo	Nouvelle dépense	Neue Ausgabe	新しい支出
+New Folder	Carpeta +	Dossier +	Ordner +	新規フォルダー
+New Folder...	Carpeta nueva...	Nouveau dossier...	Neuer Ordner...	新規フォルダー...
+New from Template	Desde plantilla	Depuis un modèle	Aus Vorlage	ひな形から作成
+New from Template...	Desde plantilla...	Depuis un modèle...	Aus Vorlage...	ひな形から作成...
+New Item	Tarea nueva	Nouvelle tâche	Neue Aufgabe	新しい項目
+New Mail	Correo nuevo	Nouveau courrier	Neue Mail	新しいメール
+New Memo	Nota nueva	Nouvelle note	Neue Notiz	新しいメモ
+New Message	Mensaje nuevo	Nouveau message	Neue Nachricht	新しいメッセージ
+New Password	Contraseña nueva	Nouveau mot de passe	Neues Passwort	新しいパスワード
+New Remote	Mando nuevo	Nouvelle télécommande	Neue Fernbedienung	新しいリモコン
+New Remote...	Mando nuevo...	Nouvelle...	Neu...	新しいリモコン...
+New Sketch	Dibujo nuevo	Nouveau dessin	Neue Skizze	新しいスケッチ
+New Text	Texto nuevo	Nouveau SMS	Neue SMS	新しいSMS
+New Timer	Temporizador nuevo	Nouveau minuteur	Neuer Timer	新しいタイマー
+New To Do	Tarea nueva	Nouvelle tâche	Neue Aufgabe	新しい項目
+New...	Nuevo...	Créer...	Neu...	新規...
+Newest first	Reciente primero	Plus récentes d'abord	Neueste zuerst	新しい順
+Next	Siguiente	Suivant	Weiter	次へ
+No	No	Non	Nein	いいえ
+No accounts yet. Tap New to add one.	Aún no hay cuentas. Toca Nuevo.	Pas encore de compte. Touchez Créer.	Noch kein Konto. Auf Neu tippen.	アカウントがありません。「新規」で追加します。
+No addresses yet.	Aún no hay contactos.	Pas encore de contacts.	Noch keine Adressen.	連絡先はまだありません。
+No app begins with that.	Ninguna app empieza así.	Aucune app ne commence ainsi.	Keine App beginnt so.	その名前で始まるアプリはありません。
+No apps yet.	Aún no hay apps.	Pas encore d'apps.	Noch keine Apps.	アプリはまだありません。
+No backups yet.	Aún no hay copias.	Pas encore de sauvegarde.	Noch keine Sicherung.	バックアップはまだありません。
+No books yet.	Aún no hay libros.	Pas encore de livres.	Noch keine Bücher.	本はまだありません。
+No cards could be read.	No se pudo leer ningún contacto.	Aucun contact n'a pu être lu.	Keine Adresse lesbar.	連絡先を読めませんでした。
+No categories yet: tap New.	Aún no hay categorías: toca Nuevo.	Pas encore de catégorie : touchez Créer.	Noch keine Kategorie: auf Neu tippen.	分類がありません。「新規」をタップ。
+No Date	Sin fecha	Sans date	Kein Datum	日付なし
+No expenses could be read.	No se pudo leer ningún gasto.	Aucune dépense n'a pu être lue.	Keine Ausgabe lesbar.	支出を読めませんでした。
+No expenses in this period.	No hay gastos en este periodo.	Pas de dépenses sur cette période.	Keine Ausgaben in dieser Zeit.	この期間の支出はありません。
+No expenses yet.	Aún no hay gastos.	Pas encore de dépenses.	Noch keine Ausgaben.	支出はまだありません。
+No favorites yet.	Aún no hay favoritos.	Pas encore de favoris.	Noch keine Favoriten.	お気に入りはまだありません。
+No items could be read.	No se pudo leer ninguna tarea.	Aucune tâche n'a pu être lue.	Keine Aufgabe lesbar.	項目を読めませんでした。
+No mail account yet.	Aún no hay cuenta de correo.	Pas encore de compte.	Noch kein Mailkonto.	メールアカウントがありません。
+No matches for "%s".	Nada para "%s".	Rien pour "%s".	Nichts zu "%s".	「%s」は見つかりません。
+No Memory Card	Sin tarjeta	Pas de carte	Keine Karte	カードがありません
+No memos yet.	Aún no hay notas.	Pas encore de notes.	Noch keine Notizen.	メモはまだありません。
+No messages yet.	Aún no hay mensajes.	Pas encore de messages.	Noch keine Nachrichten.	メッセージはまだありません。
+No messages.	No hay mensajes.	Pas de messages.	Keine Nachrichten.	メッセージはありません。
+No networks found.	No se encontró ninguna red.	Aucun réseau trouvé.	Kein Netz gefunden.	ネットワークが見つかりません。
+No notifications.	No hay avisos.	Pas de notifications.	Keine Mitteilungen.	通知はありません。
+No password	Sin contraseña	Sans mot de passe	Kein Passwort	パスワードなし
+No photos yet.	Aún no hay fotos.	Pas encore de photos.	Noch keine Fotos.	写真はまだありません。
+No recordings yet.	Aún no hay grabaciones.	Pas encore d'enregistrements.	Noch keine Aufnahmen.	録音はまだありません。
+No sketches yet.	Aún no hay dibujos.	Pas encore de dessins.	Noch keine Skizzen.	スケッチはまだありません。
+No such setting.	No hay tal ajuste.	Pas de tel réglage.	Keine solche Einstellung.	その設定はありません。
+No texts yet.	Aún no hay textos.	Pas encore de SMS.	Noch keine SMS.	SMSはまだありません。
+No Time	Sin hora	Sans heure	Keine Zeit	時刻なし
+No timers yet: tap New.	Aún no hay temporizadores: toca Nuevo.	Pas encore de minuteur : touchez Créer.	Noch kein Timer: auf Neu tippen.	タイマーがありません。「新規」をタップ。
+Nobody	Nadie	Personne	Niemand	なし
+Nodes...	Nodos...	Nœuds...	Knoten...	ノード...
+None	Ninguno	Aucun	Keine	なし
+None here	No hay	Aucun ici	Keine hier	ありません
+Normal	Normal	Normal	Normal	標準
+Normal text	Texto normal	Texte normal	Normale Schrift	標準の文字
+Normal text size	Tamaño normal	Taille normale	Normale Größe	標準の文字サイズ
+Not charging: charger fault	No carga: fallo del cargador	Pas de charge : défaut du chargeur	Lädt nicht: Ladefehler	充電できません: 充電器の異常
+Not connected	Sin conexión	Non connecté	Nicht verbunden	未接続
+Not enough memory.	No hay memoria suficiente.	Pas assez de mémoire.	Nicht genug Speicher.	メモリーが足りません。
+Not recording	Sin grabar	Pas d'enregistrement	Keine Aufnahme	録音していません
+Not set	Sin elegir	Non réglé	Nicht gewählt	未設定
+Not while a password is asked for.	No mientras se pide una contraseña.	Pas pendant la demande d'un mot de passe.	Nicht während der Passwortfrage.	パスワードの入力中は使えません。
+Not while private records may be showing. Close this app first, or hide them in Security.	No mientras se pueda ver algo privado. Cierra antes esta app u ocúltalo en Seguridad.	Pas tant que du privé peut être visible. Fermez d'abord l'app, ou cachez-le dans Sécurité.	Nicht, solange Privates sichtbar sein kann. Zuerst die App schließen oder es in Sicherheit verbergen.	非公開の項目が見えている間は使えません。アプリを閉じるか「保護」で隠してください。
+Note	Nota	Note	Notiz	メモ
+Note:	Nota:	Note :	Notiz:	メモ:
+Nothing found.	No se encontró nada.	Rien trouvé.	Nichts gefunden.	見つかりません。
+Nothing to do.	Nada que hacer.	Rien à faire.	Nichts zu tun.	やることはありません。
+Notification Settings	Ajustes de avisos	Réglages notifications	Mitteilungen einstellen	通知の設定
+Notifications	Avisos	Notifications	Mitteilungen	通知
+Nov	nov	nov.	Nov.	11月
+November	noviembre	novembre	November	11月
+now	ahora	maintenant	jetzt	今
+Number...	Número...	Numéro...	Nummer...	番号...
+Oct	oct	oct.	Okt.	10月
+October	octubre	octobre	Oktober	10月
+Off	No	Non	Aus	オフ
+Off: mail comes only when you tap Get Mail.	No: el correo llega solo al tocar Recibir.	Non : le courrier n'arrive qu'avec Relever.	Aus: Mail kommt nur mit Abrufen.	オフ: 「メール受信」をタップした時だけ受信します。
+OK	OK	OK	OK	OK
+Oldest first	Antiguo primero	Plus anciennes d'abord	Älteste zuerst	古い順
+On	Sí	Oui	An	オン
+On battery%s	Con batería%s	Sur batterie%s	Akkubetrieb%s	電池で動作中%s
+on the pad	en la base	sur la base	auf der Ladefläche	充電台
+One Week Later	Una semana después	Une semaine après	Eine Woche später	1週間後
+Only alarms are heard then. A tap or a button silences an alarm.	Entonces solo suenan alarmas. Un toque o un botón las calla.	Seules les alarmes sonnent alors. Un appui les arrête.	Dann klingen nur Alarme. Tippen oder eine Taste stoppt sie.	この間はアラームだけが鳴ります。タップかボタンで止まります。
+Only the apps checked here clear their notifications when they open.	Solo las apps marcadas aquí quitan sus avisos al abrirse.	Seules les apps cochées ici effacent leurs notifications à l'ouverture.	Nur die hier gewählten Apps entfernen ihre Mitteilungen beim Öffnen.	ここで選んだアプリだけ、開いた時に通知を消します。
+Open	Abrir	Ouvrir	Öffnen	開く
+Open in Address	Abrir en Contactos	Ouvrir dans Contacts	In Adressen öffnen	住所録で開く
+Opening an app clears its notifications. Turn this off to choose the apps that do.	Abrir una app quita sus avisos. Desactívalo para elegir cuáles lo hacen.	Ouvrir une app efface ses notifications. Désactivez pour choisir lesquelles.	Beim Öffnen entfernt eine App ihre Mitteilungen. Ausschalten, um Apps zu wählen.	アプリを開くと通知が消えます。オフにすると、消すアプリを選べます。
+Opens without asking.	Se abre sin preguntar.	S'ouvre sans demander.	Öffnet ohne zu fragen.	確認なしで開きます。
+Options	Opciones	Options	Optionen	オプション
+Organizer	Organizador	Organiseur	Organizer	個人情報
+Other	Otro	Autre	Andere	その他
+Other...	Otro...	Autre...	Andere...	その他...
+Other:	Otro:	Autre :	Andere:	その他:
+Outbox	Salida	À envoyer	Ausgang	送信箱
+Paid by:	Pago:	Payé par :	Bezahlt:	支払い:
+Pair	Vincular	Associer	Koppeln	ペア設定
+Pair Keyboard	Vincular teclado	Associer clavier	Tastatur koppeln	キーボードをペア設定
+Pair Phone	Vincular teléfono	Associer téléphone	Telefon koppeln	電話をペア設定
+Parts	Partes	Composants	Bauteile	部品
+Password	Contraseña	Mot de passe	Passwort	パスワード
+Password set	Con contraseña	Mot de passe mis	Mit Passwort	パスワードあり
+Password:	Contraseña:	Mot de passe :	Passwort:	パスワード:
+Paste	Pegar	Coller	Einfügen	貼り付け
+Paste Here	Pegar aquí	Coller ici	Hier einfügen	ここに貼り付け
+Pause	Pausa	Pause	Pause	一時停止
+period	punto	point	Punkt	ピリオド
+Personal	Personal	Personnel	Privat	個人
+Phone	Teléfono	Téléphone	Telefon	電話
+Phone Sync	Sinc. teléfono	Synchro téléphone	Telefon-Abgleich	電話と同期
+Phone:	Teléfono:	Téléphone :	Telefon:	電話:
+Photo	Foto	Photo	Foto	写真
+Photos	Fotos	Photos	Fotos	写真
+Place and Time	Lugar y hora	Lieu et heure	Ort und Zeit	場所と時刻
+Play	Reproducir	Écouter	Abspielen	再生
+Play Voice Note	Oír nota de voz	Écouter la note vocale	Sprachnotiz abspielen	音声メモを再生
+Plug in the Fingerprint Reader to add fingers.	Conecta el lector de huellas para añadir dedos.	Branchez le lecteur d'empreintes pour ajouter des doigts.	Zum Hinzufügen den Fingerabdruckleser anstecken.	指を追加するには、指紋読取器を接続してください。
+Power	Energía	Énergie	Energie	電源
+Power:	Energía:	Énergie :	Energie:	電源:
+Powered %s%s	Alimentado %s%s	Alimenté %s%s	Strom %s%s	給電中 %s%s
+Preferences...	Opciones...	Options...	Optionen...	設定...
+Pressure	Presión	Pression	Druck	気圧
+Priority:	Prioridad:	Priorité :	Priorität:	優先度:
+Private	Privado	Privé	Privat	非公開
+Private records are listed.	Lo privado aparece en las listas.	Le privé figure dans les listes.	Privates steht in den Listen.	非公開の項目も表示します。
+Private:	Privado:	Privé :	Privat:	非公開:
+Protects private records.	Protege lo privado.	Protège ce qui est privé.	Schützt Privates.	非公開の項目を守ります。
+Put %s back as it came?	¿Dejar %s como de fábrica?	Remettre %s comme à l'origine ?	%s auf Anfang zurücksetzen?	%sを初期状態に戻しますか？
+Put all of these pages back as they came?	¿Dejar todas estas páginas como de fábrica?	Remettre toutes ces pages comme à l'origine ?	Alle diese Seiten auf Anfang zurücksetzen?	これらの画面をすべて初期状態に戻しますか？
+Put Back	Restaurar	Rétablir	Zurückholen	元に戻す
+Put Back All	Restaurar todo	Tout rétablir	Alles zurückholen	すべて元に戻す
+Put Back All...	Restaurar todo...	Tout rétablir...	Alles zurückholen...	すべて元に戻す...
+Put back as it came:	Dejar como de fábrica:	Remettre comme à l'origine :	Auf Anfang zurücksetzen:	初期状態に戻す:
+Put back from this backup:	Restaurar de esta copia:	Rétablir de cette sauvegarde :	Aus dieser Sicherung holen:	このバックアップから復元:
+Put everything in this list back where it was?	¿Devolver todo lo de esta lista a su sitio?	Remettre toute cette liste à sa place ?	Alles in dieser Liste an seinen Platz zurück?	このリストの項目をすべて元の場所に戻しますか？
+Put in today's:	Poner lo de hoy:	Insérer du jour :	Heutiges einsetzen:	今日の値を挿入:
+Putting back...	Restaurando...	Rétablissement...	Zurückholen...	復元中...
+Putting it back...	Restaurando...	Rétablissement...	Zurückholen...	元に戻しています...
+Quick Buttons	Botones rápidos	Boutons rapides	Schnelltasten	クイックボタン
+Quick Buttons...	Botones rápidos...	Boutons rapides...	Schnelltasten...	クイックボタン...
+Quiet From	Silencio desde	Silence de	Ruhe ab	静かな時間の開始
+Quiet hours	Horas de silencio	Heures calmes	Ruhezeit	静かな時間帯
+Quiet Until	Silencio hasta	Silence jusqu'à	Ruhe bis	静かな時間の終了
+Read	Leer	Lire	Lesen	読む
+Read Tag	Leer etiqueta	Lire un tag	Tag lesen	タグを読む
+Read-only	Solo lectura	Lecture seule	Nur lesen	読み取り専用
+Reader	Lector	Lecteur	Leser	リーダー
+Reading	Lectura	Lecture	Lesen	読書
+Ready to focus	Listo para el foco	Prêt	Bereit zum Fokus	準備完了
+Recent	Recientes	Récents	Zuletzt	最近
+Record	Ficha	Fiche	Eintrag	項目
+Record Voice Note	Grabar nota de voz	Enregistrer note vocale	Sprachnotiz aufnehmen	音声メモを録音
+Recording	Grabando	Enregistrement	Aufnahme	録音中
+Records	Datos	Fiches	Einträge	項目
+Records are hidden on this device only:	Se ocultan solo en este dispositivo:	Cachées sur cet appareil seulement :	Nur auf diesem Gerät verborgen:	この機器の上でだけ隠されます:
+Records marked Private can be hidden until you give the password. The device can also ask for it whenever it is turned on. You can leave this out.	Lo marcado como Privado se puede ocultar hasta dar la contraseña. El dispositivo también puede pedirla al encenderse. Puedes saltar este paso.	Ce qui est marqué Privé peut être caché jusqu'au mot de passe. L'appareil peut aussi le demander à l'allumage. Vous pouvez passer cette étape.	Als Privat Markiertes lässt sich verbergen, bis das Passwort kommt. Das Gerät kann es auch beim Einschalten verlangen. Das können Sie auslassen.	「非公開」にした項目は、パスワードを入力するまで隠せます。電源を入れるたびにパスワードを求めることもできます。設定しなくてもかまいません。
+Red	Rojo	Rouge	Rot	赤
+Redo	Rehacer	Rétablir	Wiederholen	やり直し
+Refresh	Actualizar	Actualiser	Neu laden	更新
+Remembered Networks	Redes guardadas	Réseaux mémorisés	Gemerkte Netze	保存したネットワーク
+Remembered Networks...	Redes guardadas...	Réseaux mémorisés...	Gemerkte Netze...	保存したネットワーク...
+Remind Again In	Recordar dentro de	Rappeler dans	Erneut erinnern in	再通知までの時間
+Remove	Quitar	Enlever	Entfernen	削除
+Remove (not in Address)	Quitar (no está en Contactos)	Enlever (pas dans Contacts)	Entfernen (nicht in Adressen)	外す（住所録になし）
+Rename	Renombrar	Renommer	Umbenennen	名前を変更
+Rename Category	Renombrar categoría	Renommer catégorie	Kategorie umbenennen	分類名の変更
+Rename...	Renombrar...	Renommer...	Umbenennen...	名前を変更...
+Repeat	Repetir	Répéter	Wiederholen	繰り返し
+Repeat:	Repetir:	Répéter :	Wdh.:	繰り返し:
+Replace	Sustituir	Remplacer	Ersetzen	置き換え
+Reply	Responder	Répondre	Antworten	返信
+Reply to All	Responder a todos	Répondre à tous	Allen antworten	全員に返信
+Reset	Reiniciar	Réinitialiser	Zurücksetzen	初期化
+Retry	Reintentar	Réessayer	Nochmal	再試行
+return	intro	retour	Eingabe	改行
+Rounds done: %d	Rondas hechas: %d	Séances faites : %d	Runden: %d	終えた回数: %d
+Run	Ejecutar	Lancer	Ausführen	実行
+same time	misma hora	même heure	gleiche Zeit	同じ時刻
+Sat	sáb	sam.	Sa	土
+Saturday	sábado	samedi	Samstag	土曜日
+Save	Guardar	Enregistrer	Sichern	保存
+Save Anyway	Guardar igual	Enregistrer quand même	Trotzdem	保存する
+Save as Template	Guardar como plantilla	Enregistrer modèle	Als Vorlage sichern	ひな形として保存
+Save as Template...	Guardar como plantilla...	Enregistrer modèle...	Als Vorlage sichern...	ひな形として保存...
+Save As...	Guardar como...	Enregistrer sous...	Sichern als...	別名で保存...
+Scan	Escanear	Scanner	Scannen	検索
+Screen and Sound	Pantalla y sonido	Écran et son	Anzeige und Ton	画面と音
+Screen Picture	Foto de pantalla	Copie d'écran	Bildschirmfoto	画面の写真
+Seconds	Segundos	Secondes	Sekunden	秒
+Security	Seguridad	Sécurité	Sicherheit	保護
+Select All	Seleccionar todo	Tout sélectionner	Alles auswählen	すべて選択
+Send	Enviar	Envoi	Senden	送信
+Sent	Enviados	Envoyés	Gesendet	送信済み
+Sep	sep	sept.	Sep.	9月
+September	septiembre	septembre	September	9月
+Service:	Servicio:	Service :	Dienst:	サービス:
+Set a password first. It always unlocks, even when a finger is not recognised or the reader is not plugged in.	Pon antes una contraseña. Siempre abre, aunque no se reconozca un dedo o falte el lector.	Mettez d'abord un mot de passe. Il ouvre toujours, même si un doigt n'est pas reconnu ou sans lecteur.	Zuerst ein Passwort setzen. Es öffnet immer, auch wenn ein Finger nicht erkannt wird oder der Leser fehlt.	先にパスワードを設定してください。指が認識されない時や読取器がない時でも、パスワードで必ず開けます。
+Set a Password...	Poner contraseña...	Mot de passe...	Passwort setzen...	パスワードを設定...
+Set Clock	Ajustar	Régler	Uhr stellen	時刻設定
+Set Clock...	Poner en hora...	Régler l'heure...	Uhr stellen...	時刻設定...
+Set Time	Poner la hora	Régler l'heure	Zeit einstellen	時刻を合わせる
+Settings	Ajustes	Réglages	Einstellungen	設定
+Settings and launcher	Ajustes y apps	Réglages et lanceur	Einstellungen und Start	設定とランチャー
+Settings...	Ajustes...	Réglages...	Einstellungen...	設定...
+Shift	Mayús	Maj	Umsch.	Shift
+shift	mayús	maj	groß	shift
+Shortcut	Atajo	Raccourci	Kürzel	短縮語
+Shortcut:	Atajo:	Raccourci :	Kürzel:	短縮語:
+Shortcuts	Atajos	Raccourcis	Kürzel	短縮語
+Shortcuts...	Atajos...	Raccourcis...	Kürzel...	短縮語...
+Show	Mostrar	Montrer	Zeigen	表示
+Show completed	Ver hechas	Voir terminées	Erledigte zeigen	済んだ項目を表示
+Show Hidden Files	Ver archivos ocultos	Voir fichiers cachés	Versteckte Dateien	隠しファイルを表示
+Show the apps:	Mostrar las apps:	Montrer les apps :	Apps zeigen:	アプリの並び順:
+Show the Letters	Ver las letras	Voir les lettres	Buchstaben zeigen	文字の書き方
+Shown as grey bars.	En barras grises.	En barres grises.	Als graue Balken.	灰色の帯で表示します。
+Size limit:	Límite:	Limite :	Grenze:	サイズの上限:
+Sketch	Dibujo	Dessin	Skizze	スケッチ
+Sketch Pad	Dibujo	Dessin	Skizzen	スケッチ
+Skip	Saltar	Passer	Beenden	省略
+Smallest first	Menor primero	Plus petites d'abord	Kleinste zuerst	小さい順
+Snooze	Posponer	Répéter	Schlummern	スヌーズ
+Sort Apps	Ordenar apps	Trier les apps	Apps sortieren	アプリの並べ替え
+Sort Apps...	Ordenar apps...	Trier les apps...	Apps sortieren...	アプリの並べ替え...
+Sort by Date	Por fecha	Par date	Nach Datum	日付順
+Sort by Name	Por nombre	Par nom	Nach Name	名前順
+Sort by Size	Por tamaño	Par taille	Nach Größe	サイズ順
+Sound	Sonido	Son	Ton	音
+Sounds	Sonidos	Sons	Töne	音
+Source:	Fuente:	Source :	Quelle:	配布元:
+Sources	Fuentes	Sources	Quellen	配布元
+Sources...	Fuentes...	Sources...	Quellen...	配布元...
+space	espacio	espace	Leer	空白
+Speaker	Altavoz	Haut-parleur	Lautsprecher	スピーカー
+Speed	Velocidad	Vitesse	Tempo	速度
+Start	Empezar	Démarrer	Start	開始
+Start Time	Hora de inicio	Heure de début	Beginn	開始時刻
+State:	Provincia:	Région :	Bundesland:	都道府県:
+Status:	Estado:	État :	Status:	状態:
+Steps	Pasos	Étapes	Schritte	手順
+Stop	Parar	Arrêter	Stopp	停止
+Store	Tienda	Boutique	Store	ストア
+Stroke Help	Trazos	Tracés	Schriftzeichen	手書き
+Subj:	Asunto:	Objet :	Betreff:	件名:
+Suggest	Sugerir	Proposer	Vorschlagen	候補
+Suggest words	Sugerir palabras	Proposer des mots	Wörter vorschlagen	語の候補を出す
+Suggest, correct	Sugerir, corregir	Proposer, corriger	Vorschlagen, korrigieren	候補、訂正
+Sun	dom	dim.	So	日
+Sunday	domingo	dimanche	Sonntag	日曜日
+Supplies	Material	Fournitures	Material	用品
+Symbols	Símbolos	Symboles	Symbole	記号
+Symbols...	Símbolos...	Symboles...	Symbole...	記号...
+System	Sistema	Système	System	システム
+Take	Tomar	Prendre	Aufnehmen	撮影
+Tap a city to change it.	Toca una ciudad para cambiarla.	Touchez une ville pour la changer.	Eine Stadt antippen, um sie zu ändern.	都市をタップすると変更できます。
+Tap New to add an item.	Toca Nuevo para añadir una.	Touchez Créer pour en ajouter une.	Auf Neu tippen, um eine anzulegen.	「新規」をタップして追加します。
+Tap New to add one.	Toca Nuevo para añadir uno.	Touchez Créer pour en ajouter.	Auf Neu tippen, um anzufangen.	「新規」をタップして追加します。
+Tap New to draw one.	Toca Nuevo para dibujar.	Touchez Créer pour dessiner.	Auf Neu tippen, um zu zeichnen.	「新規」をタップして描きます。
+Tap New to write one.	Toca Nuevo para escribir.	Touchez Créer pour écrire.	Auf Neu tippen, um zu schreiben.	「新規」をタップして書きます。
+Tap to change or remove it.	Toca para cambiarla.	Touchez pour changer.	Antippen zum Ändern.	タップで変更か削除。
+Tap Unlock and enter the password.	Toca Abrir y escribe la contraseña.	Touchez Ouvrir, puis le mot de passe.	Auf Entsperren tippen, dann das Passwort.	「ロック解除」をタップし、パスワードを入力してください。
+Tell me about new mail	Avisar del correo nuevo	Signaler le nouveau courrier	Neue Mail melden	新着メールを通知
+Temperature	Temperatura	Température	Temperatur	気温
+Templates	Plantillas	Modèles	Vorlagen	ひな形
+Text %.60s	Texto a %.60s	SMS à %.60s	SMS an %.60s	SMS: %.60s
+Text Size	Tamaño del texto	Taille du texte	Schriftgröße	文字サイズ
+Text:	Texto:	Texte :	Text:	文章:
+That did not work. Try again:	No ha funcionado. Prueba otra vez:	Cela n'a pas marché. Réessayez :	Das ging nicht. Noch einmal:	うまくいきませんでした。もう一度:
+That is not the password.	Esa no es la contraseña.	Ce n'est pas le mot de passe.	Das ist nicht das Passwort.	パスワードが違います。
+That template could not be read.	No se pudo leer esa plantilla.	Ce modèle n'a pas pu être lu.	Diese Vorlage ist nicht lesbar.	ひな形を読めませんでした。
+The backup could not be made.	No se pudo hacer la copia.	La sauvegarde n'a pas pu être faite.	Die Sicherung ist fehlgeschlagen.	バックアップできませんでした。
+The battery is empty. Almanac turns off %s, with everything saved. Please charge it.	La batería está agotada. Almanac se apaga %s, con todo guardado. Cárgalo.	La batterie est vide. Almanac s'éteint %s, tout est enregistré. Rechargez-le.	Der Akku ist leer. Almanac schaltet sich %s aus, alles ist gesichert. Bitte laden.	電池が空です。%sAlmanacの電源が切れます。内容は保存済みです。充電してください。
+The battery is low. Plug in the charger soon.	Queda poca batería. Conecta pronto el cargador.	La batterie est faible. Branchez bientôt le chargeur.	Der Akku ist schwach. Bald ans Ladegerät.	電池が残り少なくなりました。早めに充電してください。
+The buttons beside the time. Hold one to see all it can do.	Los botones junto a la hora. Mantén uno pulsado para ver todo lo que hace.	Les boutons près de l'heure. Maintenez-en un pour voir ce qu'il fait.	Die Tasten neben der Uhrzeit. Eine halten, um alles zu sehen.	時刻の横のボタンです。長押しすると、できることがすべて出ます。
+The card is full.	La tarjeta está llena.	La carte est pleine.	Die Karte ist voll.	カードがいっぱいです。
+The card keeps its data locked.	La tarjeta protege sus datos.	La carte verrouille ses données.	Die Karte hält ihre Daten gesperrt.	このカードのデータは保護されています。
+The categories could not be saved to the card.	No se pudieron guardar las categorías.	Les catégories n'ont pas pu être enregistrées.	Die Kategorien ließen sich nicht sichern.	分類をカードに保存できませんでした。
+The file could not be written. The card may be full.	No se pudo escribir el archivo. Puede que la tarjeta esté llena.	Le fichier n'a pas pu être écrit. La carte est peut-être pleine.	Die Datei ließ sich nicht schreiben. Vielleicht ist die Karte voll.	ファイルに書き込めませんでした。カードがいっぱいかもしれません。
+The lists follow your languages. For another language, copy its .words file to PDA/words on the card.	Las listas siguen tus idiomas. Para otro idioma, copia su archivo .words a PDA/words en la tarjeta.	Les listes suivent vos langues. Pour une autre langue, copiez son fichier .words dans PDA/words sur la carte.	Die Listen folgen Ihren Sprachen. Für eine weitere die .words-Datei nach PDA/words auf der Karte kopieren.	リストは使用言語に従います。他の言語は、.wordsファイルをカードのPDA/wordsにコピーしてください。
+The memory card could not be read.	No se pudo leer la tarjeta.	La carte n'a pas pu être lue.	Die Karte ist nicht lesbar.	メモリーカードを読めませんでした。
+The memory card is open on the computer as a drive: your memos, calendar, contacts, to-dos and apps are in its PDA folder. Eject it there when you are done.	La tarjeta está abierta en el ordenador como una unidad: tus notas, agenda, contactos, tareas y apps están en su carpeta PDA. Expúlsala allí al terminar.	La carte est ouverte sur l'ordinateur comme un disque : notes, agenda, contacts, tâches et apps sont dans son dossier PDA. Éjectez-la là-bas quand vous avez fini.	Die Karte ist am Computer als Laufwerk offen: Notizen, Kalender, Adressen, Aufgaben und Apps sind im Ordner PDA. Dort auswerfen, wenn Sie fertig sind.	メモリーカードがコンピューターのドライブになっています。メモ、予定、連絡先、やること、アプリはPDAフォルダーにあります。終わったらコンピューターで取り出してください。
+The picture could not be saved.	No se pudo guardar la imagen.	L'image n'a pas pu être enregistrée.	Das Bild ließ sich nicht sichern.	画像を保存できませんでした。
+The system and the apps show the first language on this list that they have.	El sistema y las apps usan el primer idioma de esta lista que tengan.	Le système et les apps utilisent la première langue de cette liste qu'ils ont.	System und Apps nutzen die erste Sprache dieser Liste, die sie kennen.	システムとアプリは、このリストで最初に対応している言語で表示します。
+The system speaks English, Spanish, French, German and Japanese so far. What is not translated shows in English.	El sistema habla por ahora inglés, español, francés, alemán y japonés. Lo que falta aparece en inglés.	Le système parle pour l'instant anglais, espagnol, français, allemand et japonais. Le reste est en anglais.	Das System kann bisher Englisch, Spanisch, Französisch, Deutsch und Japanisch. Der Rest ist englisch.	システムは英語、スペイン語、フランス語、ドイツ語、日本語に対応しています。未訳の部分は英語で表示します。
+The template could not be saved.	No se pudo guardar la plantilla.	Le modèle n'a pas pu être enregistré.	Die Vorlage ließ sich nicht sichern.	ひな形を保存できませんでした。
+There are as many templates as fit.	No caben más plantillas.	Il n'y a plus de place pour un modèle.	Mehr Vorlagen passen nicht.	ひな形はこれ以上保存できません。
+There are no categories yet. Make some with Edit Categories first.	Aún no hay categorías. Créalas antes con Editar categorías.	Pas encore de catégorie. Créez-en avec Modifier catégories.	Noch keine Kategorien. Zuerst welche anlegen: Kategorien bearbeiten.	分類がありません。先に「分類の編集」で作ってください。
+There is a template "%s" already. Replace it?	Ya hay una plantilla "%s". ¿Sustituirla?	Il y a déjà un modèle "%s". Le remplacer ?	Die Vorlage "%s" gibt es schon. Ersetzen?	ひな形「%s」はすでにあります。置き換えますか？
+There is no template yet. Open a memo and choose Save as Template... in its Record menu.	Aún no hay plantillas. Abre una nota y elige Guardar como plantilla... en el menú Ficha.	Pas encore de modèle. Ouvrez une note et choisissez Enregistrer modèle... dans le menu Fiche.	Noch keine Vorlage. Eine Notiz öffnen und im Menü Eintrag „Als Vorlage sichern...“ wählen.	ひな形はまだありません。メモを開き、「項目」メニューの「ひな形として保存...」を選んでください。
+Thermal	Térmica	Thermique	Wärmebild	温度
+They replace what is there now. That is backed up first, so you can go back. Memos made since then stay.	Sustituyen lo que hay ahora. Antes se hace una copia, para poder volver. Las notas hechas desde entonces quedan.	Elles remplacent ce qui s'y trouve. C'est d'abord sauvegardé, pour pouvoir revenir. Les notes faites depuis restent.	Sie ersetzen, was jetzt da ist. Das wird vorher gesichert. Seither geschriebene Notizen bleiben.	今の内容と置き換えます。先に今の内容を保存するので、戻すこともできます。その後に作ったメモは残ります。
+This card has a field the device cannot edit (too long, or in an older encoding). It is kept as it is.	Este contacto tiene un campo que el dispositivo no puede editar (muy largo o de codificación antigua). Se conserva como está.	Ce contact a un champ que l'appareil ne peut pas modifier (trop long ou d'un ancien codage). Il est gardé tel quel.	Diese Adresse hat ein Feld, das sich hier nicht bearbeiten lässt (zu lang oder alt kodiert). Es bleibt, wie es ist.	この連絡先には、ここで編集できない欄があります（長すぎるか、古い文字コード）。そのまま残します。
+This Date	Esta fecha	Cette date	Dieses Datum	この日だけ
+This device has no buzzer and no vibration motor.	Este dispositivo no tiene zumbador ni vibración.	Cet appareil n'a ni sonnerie ni vibreur.	Dieses Gerät hat weder Summer noch Vibration.	この機器にはブザーも振動モーターもありません。
+This event repeats. Delete only this date, or every date?	Esta cita se repite. ¿Borrar solo esta fecha o todas?	Ce rendez-vous se répète. Supprimer cette date seulement, ou toutes ?	Dieser Termin wiederholt sich. Nur dieses Datum löschen oder alle?	繰り返しの予定です。この日だけ削除しますか、すべて削除しますか？
+This is too long for a template.	Es demasiado largo para una plantilla.	C'est trop long pour un modèle.	Das ist zu lang für eine Vorlage.	ひな形にするには長すぎます。
+This Month	Este mes	Ce mois	Dieser Monat	今月
+This record is private. Its template would not be: anyone can see it.	Esto es privado. Su plantilla no lo sería: cualquiera la puede ver.	Ceci est privé. Son modèle ne le serait pas : chacun peut le voir.	Das ist privat. Die Vorlage wäre es nicht: Jeder kann sie sehen.	この項目は非公開です。ひな形は非公開にならず、誰でも見られます。
+This Year	Este año	Cette année	Dieses Jahr	今年
+Thu	jue	jeu.	Do	木
+Thursday	jueves	jeudi	Donnerstag	木曜日
+Time	Hora	Heure	Zeit	時刻
+time	hora	heure	Zeit	時刻
+Time and Language	Hora e idioma	Heure et langue	Zeit und Sprache	時刻と言語
+Time for a break	Hora de una pausa	C'est la pause	Zeit für eine Pause	休憩の時間です
+Time Zone	Zona horaria	Fuseau horaire	Zeitzone	タイムゾーン
+Time:	Hora:	Heure :	Zeit:	時刻:
+Timer	Crono	Minuteur	Timer	タイマー
+Timer %d	Cuenta %d	Minuteur %d	Timer %d	タイマー%d
+Timer Length	Duración	Durée	Dauer	タイマーの長さ
+Timers	Timers	Minuteurs	Timer	タイマー
+Title:	Cargo:	Titre :	Titel:	役職:
+To	A	À	An	終了
+to	a	à	bis	〜
+To Do	Tareas	Tâches	Aufgaben	やること
+To do	Tarea	Tâche	Aufgabe	やること
+To Do Item	Tarea	Tâche	Aufgabe	やること
+To Do List	Tareas	Tâches	Aufgaben	やること
+to PDA/books on the card.	en PDA/books de la tarjeta.	dans PDA/books sur la carte.	nach PDA/books auf die Karte kopieren.	カードのPDA/booksにコピーします。
+To:	A:	À :	An:	宛先:
+Today	Hoy	Aujourd'hui	Heute	今日
+todo.json could not be read. The list is read-only until the file is fixed.	No se pudo leer todo.json. La lista es de solo lectura hasta arreglarlo.	todo.json n'a pas pu être lu. La liste est en lecture seule jusqu'à sa réparation.	todo.json ist nicht lesbar. Bis zur Reparatur ist die Liste nur lesbar.	todo.jsonを読めませんでした。ファイルを直すまでリストは読み取り専用です。
+Tomorrow	Mañana	Demain	Morgen	明日
+Total:	Total:	Total :	Summe:	合計:
+Touch Screen	Pantalla táctil	Écran tactile	Touchscreen	タッチ画面
+Transfer	Transferencia	Virement	Überweisung	振込
+Transport	Transporte	Transport	Verkehr	交通
+Trash	Papelera	Corbeille	Papierkorb	ごみ箱
+Trash is empty.	La papelera está vacía.	La corbeille est vide.	Der Papierkorb ist leer.	ごみ箱は空です。
+Trust	Confiar	Accepter	Vertrauen	信頼する
+Try Alarm	Probar alarma	Essai alarme	Alarm testen	アラームを試す
+Try it here	Prueba aquí	Essayez ici	Hier probieren	ここで試せます
+Try Message	Probar mensaje	Essai message	Nachricht testen	メッセージを試す
+Tue	mar	mar.	Di	火
+Tuesday	martes	mardi	Dienstag	火曜日
+Turn %s Off	Apagar %s	Éteindre %s	%s ausschalten	%sをオフ
+Turn %s On	Encender %s	Allumer %s	%s einschalten	%sをオン
+Turn it off	Apagar	Éteindre	Ausschalten	オフにする
+Turn Off	Apagar	Éteindre	Ausschalten	オフにする
+Turn On	Encender	Allumer	Einschalten	オンにする
+Type:	Tipo:	Type :	Typ:	種類:
+Undo	Deshacer	Annuler	Rückgängig	元に戻す
+Unfiled	Sin archivar	Non classé	Nicht abgelegt	未分類
+Units	Unidades	Unités	Einheiten	単位
+Units...	Unidades...	Unités...	Einheiten...	単位...
+Units:	Unidades:	Unités :	Einheiten:	単位:
+Unlock	Abrir	Ouvrir	Entsperren	ロック解除
+Up	Subir	Haut	Auf	上へ
+Update All	Actualizar todo	Tout mettre à jour	Alle aktualisieren	すべて更新
+USB Sync	Sinc. USB	Synchro USB	USB-Abgleich	USB同期
+Use the GPS module	Usar el módulo GPS	Utiliser le module GPS	GPS-Modul nutzen	GPSモジュールを使う
+User:	Usuario:	Utilisateur :	Benutzer:	ユーザー:
+Utilities	Utilidades	Utilitaires	Werkzeuge	ツール
+Vendor:	Comercio:	Magasin :	Händler:	店名:
+Version:	Versión:	Version :	Version:	バージョン:
+Version\t%s	Versión\t%s	Version\t%s	Version\t%s	バージョン\t%s
+Vibrate	Vibrar	Vibrer	Vibrieren	振動
+View	Ver	Affichage	Ansicht	表示
+Voice	Voz	Voix	Sprache	録音
+Voice Memo	Voz	Dictaphone	Sprachmemos	ボイスメモ
+Wakes it	Lo enciende	L'allume	Weckt	起動する
+Warning	Atención	Attention	Achtung	注意
+Watch	Crono	Chrono	Stoppuhr	計測
+Weather	Tiempo	Météo	Wetter	天気
+Weather Alert	Aviso del tiempo	Alerte météo	Wetterwarnung	気象警報
+Weather Alerts	Avisos del tiempo	Alertes météo	Wetterwarnungen	気象警報
+Weather Preferences	Opciones de Tiempo	Options de Météo	Wetter-Optionen	天気の設定
+Wed	mié	mer.	Mi	水
+Wednesday	miércoles	mercredi	Mittwoch	水曜日
+Week	Semana	Semaine	Woche	週
+Week starts:	Semana desde:	Début semaine :	Woche ab:	週の始まり:
+Weekly	Semanal	Hebdo	Wöchentlich	毎週
+Weeks	Semanas	Semaines	Wochen	週間
+Welcome	Bienvenida	Bienvenue	Willkommen	ようこそ
+Welcome to Almanac	Bienvenida	Bienvenue	Willkommen	Almanacへようこそ
+What each app button opens, from left to right.	Lo que abre cada botón, de izquierda a derecha.	Ce qu'ouvre chaque bouton, de gauche à droite.	Was jede Taste öffnet, von links nach rechts.	各ボタンで開くアプリ（左から右）。
+What was already sent is saved.	Lo ya enviado está guardado.	Ce qui est déjà envoyé est gardé.	Schon Gesendetes ist gesichert.	送信済みの分は保存されています。
+White	Blanco	Blanc	Weiß	白
+Wi-Fi is not connected. Turn it on in Settings > Wi-Fi.	No hay conexión Wi-Fi. Enciéndelo en Ajustes > Wi-Fi.	Le Wi-Fi n'est pas connecté. Allumez-le dans Réglages > Wi-Fi.	Wi-Fi ist nicht verbunden. In Einstellungen > Wi-Fi einschalten.	Wi-Fiに接続していません。「設定」の「Wi-Fi」でオンにしてください。
+Wi-Fi is off.	El Wi-Fi está apagado.	Le Wi-Fi est éteint.	Wi-Fi ist aus.	Wi-Fiはオフです。
+Wi-Fi Password	Contraseña Wi-Fi	Mot de passe Wi-Fi	WLAN-Passwort	Wi-Fiのパスワード
+Wide	Ancha	Large	Breit	極太
+With	Con	Avec	Mit	相手
+With a sound or vibration	Con sonido o vibración	Avec un son ou une vibration	Mit Ton oder Vibration	音か振動つき
+With:	Con:	Avec :	Mit:	相手:
+Word lists:	Listas:	Listes :	Wortlisten:	単語リスト:
+Words	Palabras	Mots	Wörter	単語
+Words...	Palabras...	Mots...	Wörter...	単語...
+Work	Trabajo	Travail	Arbeit	仕事
+Work:	Trabajo:	Travail :	Arbeit:	仕事:
+World	Mundo	Monde	Welt	世界
+World Clock	Hora mundial	Heure mondiale	Weltuhr	世界時計
+Write	Escribir	Écrire	Schreiben	書く
+Write a short code and a space, and its text takes its place. Backspace puts it back.	Escribe un código corto y un espacio, y su texto ocupa su lugar. Retroceso lo devuelve.	Écrivez un code court et une espace : son texte le remplace. Retour arrière le remet.	Ein Kürzel und ein Leerzeichen schreiben, und sein Text steht da. Die Rücktaste holt es zurück.	短縮語と空白を入力すると、文章に置き換わります。後退で元に戻ります。
+Write it as 5/21/1990, or 5/21 without the year.	Escríbela como 5/21/1990 (mes/día/año), o 5/21 sin el año.	Écrivez 5/21/1990 (mois/jour/année), ou 5/21 sans l'année.	Als 5/21/1990 (Monat/Tag/Jahr) schreiben, oder 5/21 ohne Jahr.	5/21/1990のように書くか、年を省いて5/21と書いてください。
+Write one letter after another in the box below the screen: small letters on its left side, numbers on its right. Or tap abc there for a keyboard.	Escribe una letra tras otra en el recuadro de abajo: minúsculas a la izquierda, números a la derecha. O toca abc para un teclado.	Écrivez une lettre après l'autre dans le cadre du bas : minuscules à gauche, chiffres à droite. Ou touchez abc pour un clavier.	Einen Buchstaben nach dem anderen ins Feld unten schreiben: links klein, rechts Zahlen. Oder abc antippen: Tastatur.	画面の下の枠に1文字ずつ書きます。左側は小文字、右側は数字です。枠のabcをタップするとキーボードが出ます。
+Write the amount as a number, like 12.50.	Escribe el importe como número: 12.50.	Écrivez le montant en chiffres : 12.50.	Den Betrag als Zahl schreiben: 12.50.	金額は12.50のように数字で書いてください。
+Writing	Escritura	Écriture	Schreiben	書き方
+Writing Help	Ayuda de escritura	Aide à l'écriture	Schreibhilfe	手書きの説明
+Year	Año	Année	Jahr	年
+Yearly	Anual	Annuel	Jährlich	毎年
+Years	Años	Années	Jahre	年
+Yellow	Amarillo	Jaune	Gelb	黄
+Yes	Sí	Oui	Ja	はい
+Yesterday	Ayer	Hier	Gestern	昨日
+Your categories:	Tus categorías:	Vos catégories :	Ihre Kategorien:	分類の一覧:
+Your choice	A tu gusto	Votre choix	Eigene Wahl	自分で選ぶ
+Your records stay, and so do the time zone, languages, networks, paired devices and the password.	Quedan tus datos, la zona horaria, los idiomas, las redes, los dispositivos vinculados y la contraseña.	Vos données restent, ainsi que le fuseau, les langues, les réseaux, les appareils associés et le mot de passe.	Ihre Einträge bleiben, auch Zeitzone, Sprachen, Netze, gekoppelte Geräte und das Passwort.	データ、タイムゾーン、言語、ネットワーク、ペア設定した機器、パスワードはそのまま残ります。
+Zip Code:	C. postal:	C. postal :	PLZ:	郵便番号:

@@ -1,6 +1,7 @@
 #include "os/dt.h"
 
 #include <stdio.h>
+#include <string.h>
 
 const char *const dt_month_names[12] = {"January", "February", "March",     "April",
                                         "May",     "June",     "July",      "August",
@@ -158,9 +159,31 @@ void dt_format_hour(int hour, char *out, int cap)
     }
 }
 
+/* Whether a month's name is written the Japanese way, "11月": then dates are too, whatever the
+ * order chosen for the short ones: 2026年11月19日. */
+static bool ja_month(const char *mon)
+{
+    size_t n = strlen(mon);
+    return n > 3 && !strcmp(mon + n - 3, "\xe6\x9c\x88");
+}
+
+void dt_format_month_year(int y, int m, char *out, int cap)
+{
+    const char *mon = s_tr(dt_month_names[(m + 11) % 12]);
+    if (ja_month(mon)) {
+        snprintf(out, (size_t)cap, "%d\xe5\xb9\xb4%s", y, mon);
+    } else {
+        snprintf(out, (size_t)cap, "%s %d", mon, y);
+    }
+}
+
 void dt_format_month_day(int m, int d, char *out, int cap)
 {
     const char *mon = s_tr(dt_month_short[(m + 11) % 12]);
+    if (ja_month(mon)) {
+        snprintf(out, (size_t)cap, "%s%d\xe6\x97\xa5", mon, d);
+        return;
+    }
     if (s_order == DT_MDY) {
         snprintf(out, (size_t)cap, "%s %d", mon, d);
     } else {
@@ -197,7 +220,20 @@ void dt_format_date_long(int y, int m, int d, char *out, int cap)
 {
     char md[24];
     dt_format_month_day(m, d, md, sizeof(md));
+    if (ja_month(s_tr(dt_month_short[(m + 11) % 12]))) {
+        snprintf(out, (size_t)cap, "%d\xe5\xb9\xb4%s", y, md);
+        return;
+    }
     snprintf(out, (size_t)cap, s_order == DT_MDY ? "%s, %d" : "%s %d", md, y);
+}
+
+void dt_format_date_full(int y, int m, int d, char *out, int cap)
+{
+    char date[40];
+    dt_format_date_long(y, m, d, date, sizeof(date));
+    const char *day = s_tr(dt_wday_short[dt_weekday(y, m, d)]);
+    bool ja = ja_month(s_tr(dt_month_short[(m + 11) % 12]));
+    snprintf(out, (size_t)cap, ja ? "%s (%s)" : "%s, %s", ja ? date : day, ja ? day : date);
 }
 
 bool dt_parse_iso_date(const char *s, int *y, int *m, int *d)

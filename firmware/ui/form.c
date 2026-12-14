@@ -6,6 +6,9 @@
 #include "ui/form_more.h"
 #include "ui/rich.h"
 #include "ui/textcmp.h"
+#include "ui/kana.h"
+#include "ui/silk.h"
+#include "ui/stroke.h"
 #include "ui/utf8.h"
 #include "os/tr.h"
 #include "os/sounds.h"
@@ -144,6 +147,8 @@ static void field_set_suggestion(ui_widget_t *w, const char *c)
 static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed);
 static void sync_field_scroll(ui_form_t *f, ui_widget_t *w);
 
+static bool kana_on(const ui_field_t *fd);
+
 /* Whether the field gets them at all. */
 static bool words_field(const ui_widget_t *w)
 {
@@ -224,7 +229,7 @@ static struct {
 static const char *word_suggestion(const ui_widget_t *w, int *start, int *covered)
 {
     const ui_field_t *fd = w->data;
-    if (!words_field(w) || !(words_settings() & WORDS_SUGGEST) || fd->sel_start != fd->sel_end ||
+    if (!words_field(w) || kana_on(fd) || !(words_settings() & WORDS_SUGGEST) || fd->sel_start != fd->sel_end ||
         fd->cursor > fd->len || (fd->cursor < fd->len && fd->buf[fd->cursor] != '\n')) {
         return NULL;
     }
@@ -2760,6 +2765,64 @@ void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text)
     sync_field_scroll(f, w);
 }
 
+/* ---- Kana (ui/kana.h) ----
+ * The letters of an unfinished syllable are in the text already, just before the cursor. */
+static struct {
+    const ui_field_t *fd;
+    uint16_t end; /* where they end: the cursor */
+    uint8_t n;
+} s_kana;
+
+static bool kana_on(const ui_field_t *fd)
+{
+    ui_alphabet_t a = ui_stroke_alphabet();
+    return (a == UI_ALPHA_HIRAGANA || a == UI_ALPHA_KATAKANA) && fd->editable && !fd->secret &&
+           !fd->numeric && !fd->no_words && fd->sel_start == fd->sel_end;
+}
+
+static int kana_waiting(const ui_field_t *fd)
+{
+    return s_kana.fd == fd && s_kana.end == fd->cursor && s_kana.n <= fd->cursor ? s_kana.n : 0;
+}
+
+/* Types ch (0: only ends the syllable) into fd; false if there is no room. */
+static bool kana_type(ui_field_t *fd, unsigned ch)
+{
+    int np = kana_waiting(fd), start = fd->cursor - np, rest;
+    uint32_t before = start > 0 ? utf8_decode(fd->buf + utf8_prev(fd->buf, start), -1, NULL) : 0;
+    char out[KANA_OUT];
+    int n = ui_kana_type(fd->buf + start, np, before, ch,
+                         ui_stroke_alphabet() == UI_ALPHA_KATAKANA, out, &rest);
+    if (!field_replace(fd, start, fd->cursor, out, n)) {
+        return false;
+    }
+    s_kana.fd = fd;
+    s_kana.end = fd->cursor;
+    s_kana.n = (uint8_t)rest;
+    return true;
+}
+
+/* The field is left, or used as it is: a last "n" is ん. */
+static void kana_finish(ui_form_t *f)
+{
+    ui_widget_t *w = f->focus ? ui_form_get(f, f->focus) : NULL;
+    if (!w || w->kind != UI_FIELD || w->data != s_kana.fd) {
+        s_kana.fd = NULL;
+        return;
+    }
+    ui_field_t *fd = w->data;
+    if (kana_waiting(fd) == 1 && fd->buf[fd->cursor - 1] == 'n' && kana_on(fd)) {
+        ui_undo_note(fd, true);
+        bool ok = kana_type(fd, 0);
+        ui_undo_done(fd);
+        if (ok) {
+            draw_widget(f, w, false);
+            evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+        }
+    }
+    s_kana.fd = NULL;
+}
+
 bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
 {
     ui_widget_t *w = ui_form_get(f, id);
@@ -2786,6 +2849,10 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         }
         ui_undo_note(fd, true);
         int prev = utf8_prev(fd->buf, fd->cursor), k = fd->cursor - prev; /* a whole character */
+        if (kana_waiting(fd)) {
+            s_kana.n--;
+            s_kana.end--;
+        }
         memmove(fd->buf + prev, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
         fd->cursor = (uint16_t)prev;
         fd->len = (uint16_t)(fd->len - k);
@@ -2799,6 +2866,9 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
             evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
             return true;
         }
+        if (ch == '\n') {
+            kana_finish(f);
+        }
         if ((ch == '\n' && !fd->multiline) || ch == 0x7F || (ch >= 0x80 && ch < 0xA0) ||
             (ch >= 0xD800 && ch <= 0xDFFF) || ch > 0x10FFFF || (ch < ' ' && ch != '\n')) {
             return false;
@@ -2811,6 +2881,17 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
             if (!ok) {
                 return false;
             }
+        }
+        if (ch != '\n' && ch < 0x80 && kana_on(fd)) {
+            ui_undo_note(fd, true);
+            bool ok = kana_type(fd, ch);
+            ui_undo_done(fd);
+            draw_widget(f, w, false);
+            sync_field_scroll(f, w);
+            if (ok) {
+                evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+            }
+            return ok;
         }
         bool fixed = !sel && word_ended(w, ch);
         ui_undo_note(fd, true); /* typing replaces the selection: one step with the run */
@@ -4556,6 +4637,7 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
     ui_form_layout(f);
     switch (e->type) {
     case EVT_PEN_DOWN: {
+        kana_finish(f);
         f->track = -1;
         if (e->pen.y >= ui_app_height()) {
             return false;

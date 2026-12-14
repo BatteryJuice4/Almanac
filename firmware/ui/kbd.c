@@ -2,10 +2,12 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "hal.h"
 #include "os/sounds.h"
 #include "os/os.h"
+#include "os/tr.h"
 #include "ui/accent.h"
 #include "ui/draw.h"
 #include "ui/font.h"
@@ -218,6 +220,13 @@ static void draw_label(const ui_font_t *f, ui_rect_t in, const char *label, ui_c
     ui_text_draw(f, in.x + (in.w - w) / 2, ty, label, c);
 }
 
+/* With Japanese among the user's languages, the letters page's "àé" key says what the letters
+ * become and changes it: かな, カナ, abc. (The numbers page still leads to the accents.) */
+static bool kana_key(const kbd_key_t *k)
+{
+    return k->code == K_ACC && s_mode == UI_KBD_LATIN && ui_silk_kana();
+}
+
 static void draw_key(int row, int col, bool pressed)
 {
     const kbd_key_t *k = &layout()[row][col];
@@ -227,7 +236,10 @@ static void draw_key(int row, int col, bool pressed)
     ui_color_t ink = ui_role(UI_ROLE_SILK_INK), bg = ui_role(UI_ROLE_SILK_BG);
     ui_fill_round_rect(in, 2, on ? ink : bg);
     ui_draw_round_rect(in, 2, ink);
-    const char *label = k->label;
+    const char *label = kana_key(k) ? ui_silk_alphabet_label() : k->label;
+    if (k->code == '\b' && strcmp(tr("back"), "back")) {
+        label = tr("back"); /* (the button "Back" goes back) */
+    }
     if (k->code == K_ALPHA) { /* back to the letters page used last */
         label = s_letters == UI_KBD_GREEK ? "\xce\xb1\xce\xb2\xce\xb3"
                 : s_letters == UI_KBD_CYR ? "\xd0\xb0\xd0\xb1\xd0\xb2"
@@ -313,6 +325,10 @@ static void redraw_key(int row, int col, bool pressed)
 
 static void activate(const kbd_key_t *k)
 {
+    if (kana_key(k)) {
+        ui_silk_next_alphabet(true);
+        return;
+    }
     switch (k->code) {
     case K_SHIFT:
         s_shift = !s_shift;

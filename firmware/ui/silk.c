@@ -60,25 +60,32 @@ static int s_pen = PEN_NONE;
 /* The alphabets the writing area offers: the user's languages' (Settings > Language), the
  * first language's first, and Latin always. With more than one, a box at the top of the
  * letters half shows the one in use; a tap changes it. */
-static ui_alphabet_t s_alphas[3];
+static ui_alphabet_t s_alphas[5];
 static int s_nalpha;
 static const char *const k_alpha_label[] = {"abc", "\xce\xb1\xce\xb2\xce\xb3",
-                                            "\xd0\xb0\xd0\xb1\xd0\xb2"};
+                                            "\xd0\xb0\xd0\xb1\xd0\xb2", "\xe3\x81\x82", "\xe3\x82\xa2" /* あ ア */};
 
 /* Reads the user's languages; a changed list starts on the first one's alphabet. */
 static void update_alphabets(void)
 {
     char tags[LANG_MAX][LANG_TAG_MAX + 1];
     int n = lang_user(tags);
-    ui_alphabet_t a[3];
+    ui_alphabet_t a[5];
     int na = 0;
+    bool ja = false;
     for (int i = 0; i <= n; i++) {
         ui_alphabet_t x = i < n ? (ui_alphabet_t)lang_script(tags[i]) : UI_ALPHA_LATIN;
         bool have = false;
         for (int j = 0; j < na; j++) {
             have = have || a[j] == x;
         }
-        if (!have) {
+        if (i < n && !strncmp(tags[i], "ja", 2) && (!tags[i][2] || tags[i][2] == '-')) {
+            if (!ja) {
+                a[na++] = UI_ALPHA_HIRAGANA;
+                a[na++] = UI_ALPHA_KATAKANA;
+            }
+            ja = true;
+        } else if (!have) {
             a[na++] = x;
         }
     }
@@ -93,6 +100,21 @@ static void update_alphabets(void)
         s_nalpha = na;
         ui_stroke_set_alphabet(a[0]);
     }
+}
+
+bool ui_silk_kana(void)
+{
+    for (int i = 0; i < s_nalpha; i++) {
+        if (s_alphas[i] == UI_ALPHA_HIRAGANA) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const char *ui_silk_alphabet_label(void)
+{
+    return k_alpha_label[ui_stroke_alphabet()];
 }
 
 static ui_rect_t alpha_rect(void)
@@ -682,13 +704,7 @@ void ui_silk_pen(const evt_t *e)
         if (e->type == EVT_PEN_UP) {
             ui_rect_t r = alpha_rect();
             if (s_nalpha > 1 && ui_rect_contains(&r, x, y)) {
-                int i = 0;
-                while (i < s_nalpha && s_alphas[i] != ui_stroke_alphabet()) {
-                    i++;
-                }
-                ui_stroke_set_alphabet(s_alphas[(i + 1) % s_nalpha]);
-                s_letter = 0; /* an accent stroke next would change a letter of the old one */
-                ui_silk_draw();
+                ui_silk_next_alphabet(false);
             }
         }
         break;
@@ -713,6 +729,21 @@ void ui_silk_pen(const evt_t *e)
     if (e->type == EVT_PEN_UP) {
         s_pen = PEN_NONE;
     }
+}
+
+void ui_silk_next_alphabet(bool kana_only)
+{
+    int i = 0;
+    while (i < s_nalpha && s_alphas[i] != ui_stroke_alphabet()) {
+        i++;
+    }
+    ui_alphabet_t a;
+    do {
+        a = s_alphas[++i % (s_nalpha ? s_nalpha : 1)];
+    } while (kana_only && (a == UI_ALPHA_GREEK || a == UI_ALPHA_CYRILLIC));
+    ui_stroke_set_alphabet(a);
+    s_letter = 0; /* an accent stroke next would change a letter of the old one */
+    ui_silk_draw();
 }
 
 bool ui_silk_home_held(void)

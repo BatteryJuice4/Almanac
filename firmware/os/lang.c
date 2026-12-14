@@ -70,6 +70,8 @@ const lang_info_t lang_known[] = {
     {"ru", "Русский", "Russian"},
     {"sr", "Српски", "Serbian"},
     {"uk", "Українська", "Ukrainian"},
+    /* Drawn by ui/font_ja.c */
+    {"ja", "日本語", "Japanese"},
 };
 const int lang_known_count = (int)(sizeof(lang_known) / sizeof(lang_known[0]));
 

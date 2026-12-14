@@ -4,8 +4,10 @@
 
 #include "ui/fb.h"
 #include "os/tr.h"
+#include "ui/font_ja.h"
 #include "ui/utf8.h"
 
+/* (A Japanese character is drawn by ui/font_ja.c, after the fonts' own.) */
 static const ui_glyph_t *own(const ui_font_t *f, uint32_t cp)
 {
     /* Nearly all text is ASCII, the first range. */
@@ -49,7 +51,7 @@ uint32_t ui_char_base(uint32_t cp)
 
 int ui_font_has(const ui_font_t *f, uint32_t cp)
 {
-    return own(f, cp) != NULL;
+    return own(f, cp) != NULL || ui_ja_glyph(f, cp) != NULL;
 }
 
 const ui_glyph_t *ui_font_glyph(const ui_font_t *f, uint32_t cp)
@@ -65,15 +67,39 @@ const ui_glyph_t *ui_font_glyph(const ui_font_t *f, uint32_t cp)
     if (cp >= 0x300 && cp <= 0x36F) {
         return NULL;
     }
+    g = ui_ja_glyph(f, cp);
+    if (g) {
+        return g;
+    }
     g = own(f, UTF8_BAD);
     return g ? g : own(f, '?');
 }
 
 void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c)
 {
-    if (g && g->width) {
+    if (g && (g->offset & UI_JA_GLYPH)) {
+        ui_ja_draw(f, g, x, y, c);
+    } else if (g && g->width) {
         ui_fb_bitmap(x, y, f->bits + g->offset, g->width, f->height, (g->width + 7) / 8, c);
     }
+}
+
+/* The glyph of the character at s (n bytes left; < 0: to its NUL). A character cut off by the
+ * end of the text, as a full buffer leaves it, is not drawn. */
+static const ui_glyph_t *glyph_at(const ui_font_t *f, const char *s, int n, int *len)
+{
+    uint8_t c = (uint8_t)s[0];
+    if (c >= 0xC2 && c < 0xF5) {
+        int k = 1, need = c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        while (k < need && (n < 0 || k < n) && ((uint8_t)s[k] & 0xC0) == 0x80) {
+            k++;
+        }
+        if (k < need && ((n >= 0 && k >= n) || !s[k])) {
+            *len = k;
+            return NULL;
+        }
+    }
+    return ui_font_glyph(f, utf8_decode(s, n, len));
 }
 
 int ui_text_width_n(const ui_font_t *f, const char *s, int n)
@@ -81,7 +107,7 @@ int ui_text_width_n(const ui_font_t *f, const char *s, int n)
     s = n < 0 ? tr_fixed(s) : s;
     int w = 0, last_spacing = 0, len;
     for (int i = 0; (n < 0 || i < n) && s[i]; i += len) {
-        const ui_glyph_t *g = ui_font_glyph(f, utf8_decode(s + i, n < 0 ? -1 : n - i, &len));
+        const ui_glyph_t *g = glyph_at(f, s + i, n < 0 ? -1 : n - i, &len);
         if (g) {
             w += g->advance;
             last_spacing = g->advance - g->width;
@@ -95,7 +121,7 @@ int ui_text_draw_n(const ui_font_t *f, int x, int y, const char *s, int n, ui_co
     s = n < 0 ? tr_fixed(s) : s;
     int end = x, len;
     for (int i = 0; (n < 0 || i < n) && s[i]; i += len) {
-        const ui_glyph_t *g = ui_font_glyph(f, utf8_decode(s + i, n < 0 ? -1 : n - i, &len));
+        const ui_glyph_t *g = glyph_at(f, s + i, n < 0 ? -1 : n - i, &len);
         if (g) {
             ui_glyph_draw(f, g, x, y, c);
             end = x + g->width;
@@ -109,7 +135,7 @@ int ui_text_fit(const ui_font_t *f, const char *s, int max_w)
 {
     int w = 0, i = 0, len;
     for (; s[i]; i += len) {
-        const ui_glyph_t *g = ui_font_glyph(f, utf8_decode(s + i, -1, &len));
+        const ui_glyph_t *g = glyph_at(f, s + i, -1, &len);
         if (g) {
             if (w + g->width > max_w) {
                 break;
@@ -156,6 +182,22 @@ int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_
     return ui_text_draw(f, dx, y, "...", c);
 }
 
+int ui_text_break(const char *s, int fit)
+{
+    for (int i = fit; i > 0;) {
+        if (s[i] == ' ') {
+            return i;
+        }
+        int p = utf8_prev(s, i);
+        if (((uint8_t)s[p] >= 0xE2 || (uint8_t)s[i] >= 0xE2) &&
+            ui_break_between(utf8_decode(s + p, -1, NULL), utf8_decode(s + i, -1, NULL))) {
+            return i;
+        }
+        i = p;
+    }
+    return fit > 0 ? fit : utf8_next(s, 0, -1); /* one long word: break it */
+}
+
 int ui_text_wrap(const ui_font_t *f, const char *s, int max_w,
                  void (*line)(void *ctx, const char *start, int len), void *ctx)
 {
@@ -169,13 +211,7 @@ int ui_text_wrap(const ui_font_t *f, const char *s, int max_w,
         if (fit >= nl) {
             len = nl;
         } else {
-            len = fit;
-            while (len > 0 && s[len] != ' ') {
-                len--;
-            }
-            if (len == 0) {
-                len = fit > 0 ? fit : utf8_next(s, 0, -1); /* one long word: break it */
-            }
+            len = ui_text_break(s, fit);
         }
         int skip = len;
         int vis = len;

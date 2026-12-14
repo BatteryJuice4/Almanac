@@ -10,6 +10,7 @@
 
 #include "hal.h"
 #include "os/evt.h"
+#include "ui/silk.h"
 #include "ui/utf8.h"
 #include "ui/form.h"
 #include "ui/kbd.h"
@@ -640,6 +641,12 @@ void ui_form_menu_do(ui_form_t *f, uint16_t cmd)
 
 bool ui_form_command(ui_form_t *f, unsigned letter)
 {
+    if (letter == ' ') { /* Ctrl+Space: kana or Latin letters */
+        if (ui_silk_kana()) {
+            ui_silk_next_alphabet(true);
+        }
+        return true;
+    }
     const ui_menubar_t *mb = ui_form_menus(f);
     if (letter >= 'a' && letter <= 'z') {
         letter -= 'a' - 'A';

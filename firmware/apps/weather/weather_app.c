@@ -29,6 +29,7 @@
 #include "os/gps.h"
 #include "os/os.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "os/weather.h"
 #include "os/wxwatch.h"
 #include "os/wx_city.h"
@@ -222,7 +223,7 @@ static void day_name(const wx_forecast_t *f, int i, char *out, int cap)
     if (f->days[i].day == today) {
         snprintf(out, (size_t)cap, "Today");
     } else {
-        snprintf(out, (size_t)cap, "%s %d", dt_wday_short[dt_weekday(y, m, d)], d);
+        snprintf(out, (size_t)cap, "%s %d", tr(dt_wday_short[dt_weekday(y, m, d)]), d);
     }
 }
 
@@ -479,7 +480,7 @@ static void hours_title(void)
     dt_civil_from_days(s_hours_day, &y, &m, &d);
     char md[16];
     dt_format_month_day(m, d, md, sizeof(md));
-    snprintf(s_hours_title, sizeof(s_hours_title), "%s, %s", dt_wday_short[dt_weekday(y, m, d)], md);
+    snprintf(s_hours_title, sizeof(s_hours_title), "%s, %s", tr(dt_wday_short[dt_weekday(y, m, d)]), md);
 }
 
 enum { H_TITLE = 1, H_PREV, H_NEXT, H_LIST, H_DONE, H_NOTE };
@@ -574,7 +575,7 @@ static void alert_head_draw(ui_widget_t *w)
         char tm[16];
         dt_format_time(t.hour, t.min, tm, sizeof(tm));
         snprintf(line, sizeof(line), "Until %s %d, %s",
-                 dt_wday_short[dt_weekday(t.year, t.month, t.day)], t.day, tm);
+                 tr(dt_wday_short[dt_weekday(t.year, t.month, t.day)]), t.day, tm);
     }
     if (a->severity != WX_SEV_UNKNOWN) {
         size_t l = strlen(line);

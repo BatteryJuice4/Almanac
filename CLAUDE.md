@@ -181,7 +181,7 @@ sim/               SDL2 desktop simulator (Linux) — same ui/os/apps code
 sdk/include/pda.h  public app API
 modules/           expansion module firmware & docs
 hardware/          KiCad projects (main board, modules), enclosure STEP files
-assets/            original fonts and icons (source + generated C arrays)
+assets/            original fonts and icons (source + generated C arrays); fonts/ja: not ours, free
 docs/              parts list, power log, decisions, pin map
 tools/             asset converters, flashing scripts
 ```
@@ -890,10 +890,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    and to-dos** (`apps/address/people.h`); the **snooze time**; **templates** for memos and events
    (`os/templates.h`, `PDA/templates/`); a **first-start welcome** (`apps/welcome`, the simulator's
    `--welcome`); **Help** in every built-in app (**a new built-in app gets a page in `assets/help/en.md`**); and
-   **the system in Spanish, French and German** (`os/tr.h`, `docs/unicode.md`): the English text in the code is the
+   **the system in Spanish, French, German and Japanese** (`os/tr.h`, `docs/unicode.md`): the English text in the code is the
    key, **new texts get a row in `assets/lang/strings.tsv` (then `tools/trconv.py`), texts built in code use
    `tr()`, and a translated text never goes into a file, a setting or a comparison**. The translations are first
-   versions nobody has checked; module apps, Terminal, Store and the Help pages are partly or all in English.
+   versions nobody has checked; module apps, Terminal, Store and the Help pages are partly or all in English. **Japanese** has its own font
+   (`ui/font_ja.c`, `tools/jafont.py`) and romaji typing (`ui/kana.c`; `tests/ui/japanese.txt`); choosing kanji while
+   typing is not there yet.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

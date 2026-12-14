@@ -6,30 +6,38 @@ const char tr_text[] =
     " (solo los primeros)\0"
     " (les premiers)\0"
     " (nur die ersten)\0"
+    "\xef\xbc\x88\xe5\x85\x88\xe9\xa0\xad\xe3\x81\xae\xe3\x81\xbf\xe8\xa1\xa8\xe7\xa4\xba\xef\xbc\x89\0"
     " (verano)\0"
     " (\xc3\xa9t\xc3\xa9)\0"
     " (Sommer)\0"
+    "\xef\xbc\x88\xe5\xa4\x8f\xe6\x99\x82\xe9\x96\x93\xef\xbc\x89\0"
     " ahora\0"
     " maintenant\0"
     " \xe2\x80\x93 jetzt\0"
+    "\xe4\xbb\x8a\xe3\x81\x99\xe3\x81\x90\0"
     " pronto\0"
     " bient\xc3\xb4t\0"
     " \xe2\x80\x93 bald\0"
+    "\xe6\x97\xa9\xe3\x82\x81\xe3\x81\xab\0"
     "%c%d hora\0"
     "%c%d heure\0"
     "%c%d Stunde\0"
+    "%c%d\xe6\x99\x82\xe9\x96\x93\0"
     "%c%d horas\0"
     "%c%d heures\0"
     "%c%d Stunden\0"
     "%c%d:%02d horas\0"
     "%c%d:%02d heures\0"
     "%c%d:%02d Stunden\0"
+    "%c%d:%02d\xe6\x99\x82\xe9\x96\x93\0"
     "hace %d d\xc3\xad\x61\0"
     "il y a %d jour\0"
     "vor %d Tag\0"
+    "%d\xe6\x97\xa5\xe5\x89\x8d\0"
     "queda %d d\xc3\xad\x61\0"
     "reste %d jour\0"
     "noch %d Tag\0"
+    "\xe3\x81\x82\xe3\x81\xa8%d\xe6\x97\xa5\0"
     "hace %d d\xc3\xad\x61s\0"
     "il y a %d jours\0"
     "vor %d Tagen\0"
@@ -42,29 +50,35 @@ const char tr_text[] =
     "%d gasto guardado en PDA/export/expenses-%s.csv en la tarjeta.\0"
     "%d d\xc3\xa9pense enregistr\xc3\xa9\x65 dans PDA/export/expenses-%s.csv sur la carte.\0"
     "%d Ausgabe gesichert in PDA/export/expenses-%s.csv auf der Karte.\0"
+    "\xe6\x94\xaf\xe5\x87\xba%d\xe4\xbb\xb6\xe3\x82\x92\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaePDA/export/expenses-%s.csv\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "%d gastos guardados en PDA/export/expenses-%s.csv en la tarjeta.\0"
     "%d d\xc3\xa9penses enregistr\xc3\xa9\x65s dans PDA/export/expenses-%s.csv sur la carte.\0"
     "%d Ausgaben gesichert in PDA/export/expenses-%s.csv auf der Karte.\0"
     "%d dedo\0"
     "%d doigt\0"
     "%d Finger\0"
+    "\xe6\x8c\x87%d\xe6\x9c\xac\0"
     "%d dedos\0"
     "%d doigts\0"
     "%d hora\0"
     "%d heure\0"
     "%d Stunde\0"
+    "%d\xe6\x99\x82\xe9\x96\x93\0"
     "%d horas\0"
     "%d heures\0"
     "%d Stunden\0"
     "%d horas antes\0"
     "%d heures avant\0"
     "%d Stunden vorher\0"
+    "%d\xe6\x99\x82\xe9\x96\x93\xe5\x89\x8d\0"
     "%d elemento\0"
     "%d \xc3\xa9l\xc3\xa9ment\0"
     "%d Eintrag\0"
+    "%d\xe4\xbb\xb6\0"
     "%d elemento, %s\0"
     "%d \xc3\xa9l\xc3\xa9ment, %s\0"
     "%d Eintrag, %s\0"
+    "%d\xe4\xbb\xb6\xe3\x80\x81%s\0"
     "%d elementos\0"
     "%d \xc3\xa9l\xc3\xa9ments\0"
     "%d Eintr\xc3\xa4ge\0"
@@ -74,684 +88,905 @@ const char tr_text[] =
     "%d tareas: %s\0"
     "%d t\xc3\xa2\x63hes : %s\0"
     "%d Aufgaben: %s\0"
+    "%d\xe4\xbb\xb6: %s\0"
     "%d resultado para \"%s\"%s\0"
     "%d r\xc3\xa9sultat pour \"%s\"%s\0"
     "%d Treffer f\xc3\xbcr \"%s\"%s\0"
+    "%d\xe4\xbb\xb6: \"%s\"%s\0"
     "%d resultados para \"%s\"%s\0"
     "%d r\xc3\xa9sultats pour \"%s\"%s\0"
     "%d nota\0"
     "%d note\0"
     "%d Notiz\0"
+    "\xe3\x83\xa1\xe3\x83\xa2%d\xe4\xbb\xb6\0"
     "%d notas\0"
     "%d notes\0"
     "%d Notizen\0"
     "pausa de %d min\0"
     "pause de %d min\0"
     "%d Min. Pause\0"
+    "%d\xe5\x88\x86\xe4\xbc\x91\xe6\x86\xa9\0"
     "%d min de trabajo\0"
     "%d min de travail\0"
     "%d Min. Arbeit\0"
+    "%d\xe5\x88\x86\xe4\xbd\x9c\xe6\xa5\xad\0"
     "%d min de trabajo y %d min de pausa\0"
     "%d min de travail, puis %d min de pause\0"
     "%d Min. Arbeit, dann %d Min. Pause\0"
+    "%d\xe5\x88\x86\xe4\xbd\x9c\xe6\xa5\xad\xe3\x80\x81%d\xe5\x88\x86\xe4\xbc\x91\xe6\x86\xa9\0"
     "%d minuto\0"
     "%d minute\0"
     "%d Minute\0"
+    "%d\xe5\x88\x86\0"
     "%d minutos\0"
     "%d minutes\0"
     "%d Minuten\0"
     "%d minutos antes\0"
     "%d minutes avant\0"
     "%d Minuten vorher\0"
+    "%d\xe5\x88\x86\xe5\x89\x8d\0"
     "%d de %d no se pudieron restaurar. Siguen en la papelera.\0"
     "%d sur %d n'ont pas pu \xc3\xaatre r\xc3\xa9tablis. Ils sont encore dans la corbeille.\0"
     "%d von %d lie\xc3\x9f\x65n sich nicht zur\xc3\xbc\x63kholen. Sie sind noch im Papierkorb.\0"
+    "%d\xe4\xbb\xb6\xef\xbc\x88\xe5\x85\xa8%d\xe4\xbb\xb6\xe4\xb8\xad\xef\xbc\x89\xe3\x81\xaf\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x9b\xe3\x81\x9a\xe3\x80\x81\xe3\x81\x94\xe3\x81\xbf\xe7\xae\xb1\xe3\x81\xab\xe6\xae\x8b\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "%d palabras\0"
     "%d mots\0"
     "%d W\xc3\xb6rter\0"
+    "%d\xe8\xaa\x9e\0"
     "Queda un %d%%. Carga Almanac%s.\0"
     "Il reste %d%%. Rechargez Almanac%s.\0"
     "Noch %d%%. Bitte laden%s.\0"
+    "\xe6\xae\x8b\xe3\x82\x8a%d%%\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\x41lmanac\xe3\x82\x92%s\xe5\x85\x85\xe9\x9b\xbb\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "%lu de %lu MB libres\0"
     "%lu sur %lu Mo libres\0"
     "%lu von %lu MB frei\0"
+    "\xe7\xa9\xba\xe3\x81\x8d%lu / %lu MB\0"
     "%lu.%lu de %lu.%lu GB libres\0"
     "%lu,%lu sur %lu,%lu Go libres\0"
     "%lu,%lu von %lu,%lu GB frei\0"
+    "\xe7\xa9\xba\xe3\x81\x8d%lu.%lu / %lu.%lu GB\0"
     "%s\n%s, borrado el %s.\0"
     "%s\n%s, supprim\xc3\xa9 le %s.\0"
     "%s\n%s, gel\xc3\xb6scht %s.\0"
+    "%s\n%s\xe3\x80\x81%s\xe5\x89\x8a\xe9\x99\xa4\xe3\x80\x82\0"
     "%s (a medida)\0"
     "%s (personnalis\xc3\xa9)\0"
     "%s (eigene)\0"
+    "%s\xef\xbc\x88\xe7\x8b\xac\xe8\x87\xaa\xef\xbc\x89\0"
     "%s y %d m\xc3\xa1s\nhan terminado\0"
     "%s et %d autres\ntermin\xc3\xa9s\0"
     "%s und %d weitere\nsind fertig\0"
+    "%s\xe3\x81\xa8\xe4\xbb\x96%d\xe4\xbb\xb6\n\xe7\xb5\x82\xe4\xba\x86\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\0"
     "%s: terminado\nCuenta de %s\0"
     "%s : termin\xc3\xa9\nMinuteur de %s\0"
     "%s ist fertig\nTimer: %s\0"
+    "%s\xe7\xb5\x82\xe4\xba\x86\n%s\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\0"
     "\xc2\xbf%s ahora?\0"
     "%s maintenant ?\0"
     "Jetzt: %s?\0"
+    "\xe4\xbb\x8a\xe3\x81\x99\xe3\x81\x90%s\xef\xbc\x9f\0"
     "%s cumple %d\0"
     "%s a %d ans\0"
     "%s wird %d\0"
+    "%s %d\xe6\xad\xb3\0"
     "Cumplea\xc3\xb1os de %s\0"
     "Anniversaire de %s\0"
     "Geburtstag: %s\0"
+    "%s\xe3\x81\x95\xe3\x82\x93\xe3\x81\xae\xe8\xaa\x95\xe7\x94\x9f\xe6\x97\xa5\0"
     "%s, el %s\0"
     "%s, le %s\0"
     "%s, gel\xc3\xb6scht %s\0"
+    "%s\xe3\x80\x81%s\xe5\x89\x8a\xe9\x99\xa4\0"
     "%s, n.\xc2\xba %d\0"
     "%s, n\xc2\xb0 %d\0"
     "%s, Nr. %d\0"
+    "%s\xe3\x80\x81\xe3\x81\x9d\xe3\x81\xae%d\0"
     "%sse apaga a los %d min\0"
     "%sarr\xc3\xaat apr\xc3\xa8s %d min\0"
     "%saus nach %d Min.\0"
+    "%s%d\xe5\x88\x86\xe5\xbe\x8c\xe3\x81\xab\xe3\x82\xaa\xe3\x83\x95\0"
     "(sin nombre)\0"
     "(sans nom)\0"
     "(ohne Namen)\0"
+    "\xef\xbc\x88\xe5\x90\x8d\xe5\x89\x8d\xe3\x81\xaa\xe3\x81\x97\xef\xbc\x89\0"
     ", texto grande\0"
     ", grand texte\0"
     ", gro\xc3\x9f\x65 Schrift\0"
+    "\xe3\x80\x81\xe5\xa4\xa7\xe3\x81\x8d\xe3\x81\x84\xe6\x96\x87\xe5\xad\x97\0"
     ", silencio\0"
     ", heures calmes\0"
     ", Ruhezeit\0"
+    "\xe3\x80\x81\xe9\x9d\x99\xe3\x81\x8b\xe3\x81\xaa\xe6\x99\x82\xe9\x96\x93\xe5\xb8\xaf\0"
     "-Asignada-\0"
     "-Attribu\xc3\xa9\x65-\0"
     "-Vergeben-\0"
+    "\xe8\xa8\xad\xe5\xae\x9a\xe6\xb8\x88\xe3\x81\xbf\0"
     "-Sin lector-\0"
     "-Pas de lecteur-\0"
     "-Kein Leser-\0"
+    "\xe8\xaa\xad\xe5\x8f\x96\xe5\x99\xa8\xe3\x81\xaa\xe3\x81\x97\0"
     "-Ninguno-\0"
     "-Aucun-\0"
     "-Keine-\0"
+    "\xe3\x81\xaa\xe3\x81\x97\0"
     "-Sin asignar-\0"
     "-Non attribu\xc3\xa9\x65-\0"
     "-Nicht vergeben-\0"
+    "\xe6\x9c\xaa\xe8\xa8\xad\xe5\xae\x9a\0"
     "1 d\xc3\xad\x61\0"
     "1 jour\0"
     "1 Tag\0"
+    "1\xe6\x97\xa5\0"
     "1 d\xc3\xad\x61 antes\0"
     "1 jour avant\0"
     "1 Tag vorher\0"
+    "1\xe6\x97\xa5\xe5\x89\x8d\0"
     "1 hora antes\0"
     "1 heure avant\0"
     "1 Stunde vorher\0"
+    "1\xe6\x99\x82\xe9\x96\x93\xe5\x89\x8d\0"
     "1 min\0"
     "1 Min.\0"
+    "1\xe5\x88\x86\0"
     "1 minuto\0"
     "1 minute\0"
     "1 Minute\0"
     "1 palabra\0"
     "1 mot\0"
     "1 Wort\0"
+    "1\xe8\xaa\x9e\0"
     "10 min\0"
     "10 Min.\0"
+    "10\xe5\x88\x86\0"
     "15 min\0"
     "15 Min.\0"
+    "15\xe5\x88\x86\0"
     "15 minutos antes\0"
     "15 minutes avant\0"
     "15 Minuten vorher\0"
+    "15\xe5\x88\x86\xe5\x89\x8d\0"
     "1:00 pm\0"
     "2 minutos\0"
     "2 minutes\0"
     "2 Minuten\0"
+    "2\xe5\x88\x86\0"
     "hace 24 horas\0"
     "il y a 24 heures\0"
     "vor 24 Stunden\0"
+    "24\xe6\x99\x82\xe9\x96\x93\xe5\x89\x8d\0"
     "Reloj de 24 horas\0"
     "Horloge 24 heures\0"
     "24-Stunden-Uhr\0"
+    "24\xe6\x99\x82\xe9\x96\x93\xe8\xa1\xa8\xe7\xa4\xba\0"
     "3 minutos\0"
     "3 minutes\0"
     "3 Minuten\0"
+    "3\xe5\x88\x86\0"
     "30 d\xc3\xad\x61s\0"
     "30 jours\0"
     "30 Tage\0"
+    "30\xe6\x97\xa5\0"
     "30 min\0"
     "30 Min.\0"
+    "30\xe5\x88\x86\0"
     "30 minutos\0"
     "30 minutes\0"
     "30 Minuten\0"
     "30 minutos antes\0"
     "30 minutes avant\0"
     "30 Minuten vorher\0"
+    "30\xe5\x88\x86\xe5\x89\x8d\0"
     "45 min\0"
     "45 Min.\0"
+    "45\xe5\x88\x86\0"
     "5 min\0"
     "5 Min.\0"
+    "5\xe5\x88\x86\0"
     "5 minutos antes\0"
     "5 minutes avant\0"
     "5 Minuten vorher\0"
+    "5\xe5\x88\x86\xe5\x89\x8d\0"
     "hace 7 d\xc3\xad\x61s\0"
     "il y a 7 jours\0"
     "vor 7 Tagen\0"
+    "7\xe6\x97\xa5\xe5\x89\x8d\0"
     "Una contrase\xc3\xb1\x61\0"
     "Un mot de passe\0"
     "Ein Passwort\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\0"
     "Una ciudad cercana\0"
     "Une ville proche\0"
     "Eine Stadt in der N\xc3\xa4he\0"
+    "\xe8\xbf\x91\xe3\x81\x8f\xe3\x81\xae\xe9\x83\xbd\xe5\xb8\x82\0"
     "Un d\xc3\xad\x61\0"
     "Un jour\0"
     "Ein Tag\0"
     "Unas preguntas y el dispositivo est\xc3\xa1 listo. Todo se puede cambiar luego en Ajustes.\0"
     "Quelques questions et l'appareil est pr\xc3\xaat. Tout peut \xc3\xaatre chang\xc3\xa9 plus tard dans R\xc3\xa9glages.\0"
     "Ein paar Fragen, dann ist das Ger\xc3\xa4t bereit. Alles l\xc3\xa4sst sich sp\xc3\xa4ter in den Einstellungen \xc3\xa4ndern.\0"
+    "\xe3\x81\x84\xe3\x81\x8f\xe3\x81\xa4\xe3\x81\x8b\xe3\x81\xae\xe8\xb3\xaa\xe5\x95\x8f\xe3\x81\xab\xe7\xad\x94\xe3\x81\x88\xe3\x82\x8b\xe3\x81\xa8\xe4\xbd\xbf\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\xbe\x8c\xe3\x81\xa7\xe3\x80\x8c\xe8\xa8\xad\xe5\xae\x9a\xe3\x80\x8d\xe3\x81\x8b\xe3\x82\x89\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Un atajo son letras y cifras, sin espacios.\0"
     "Un raccourci : lettres et chiffres, sans espaces.\0"
     "Ein K\xc3\xbcrzel besteht aus Buchstaben und Ziffern, ohne Leerzeichen.\0"
+    "\xe7\x9f\xad\xe7\xb8\xae\xe8\xaa\x9e\xe3\x81\xaf\xe8\x8b\xb1\xe6\x95\xb0\xe5\xad\x97\xe3\x81\xa0\xe3\x81\x91\xe3\x81\xa7\xe3\x80\x81\xe7\xa9\xba\xe7\x99\xbd\xe3\x81\xaf\xe4\xbd\xbf\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Una etiqueta detr\xc3\xa1s lo enciende\0"
     "Un tag au dos l'allume\0"
     "Ein Tag hinten schaltet es ein\0"
+    "\xe8\x83\x8c\xe9\x9d\xa2\xe3\x81\xae\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\xa7\xe9\x9b\xbb\xe6\xba\x90\xe3\x81\x8c\xe5\x85\xa5\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\0"
     "Una etiqueta no lo enciende\0"
     "Un tag ne l'allume pas\0"
     "Ein Tag schaltet es nicht ein\0"
+    "\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\xa7\xe3\x81\xaf\xe9\x9b\xbb\xe6\xba\x90\xe3\x81\x8c\xe5\x85\xa5\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
     "Un toque lo enciende\0"
     "Un contact l'allume\0"
     "Ein Tag weckt es\0"
+    "\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x81\xe3\x81\xa7\xe8\xb5\xb7\xe5\x8b\x95\0"
     "Un clic en cada toque\0"
     "Un clic \xc3\xa0 chaque appui\0"
     "Ein Klick bei jedem Tippen\0"
+    "\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x94\xe3\x81\xa8\xe3\x81\xab\xe3\x82\xaf\xe3\x83\xaa\xe3\x83\x83\xe3\x82\xaf\xe9\x9f\xb3\0"
     "Acerca de\0"
     "\xc3\x80 propos\0"
     "Info\0"
+    "\xe6\x83\x85\xe5\xa0\xb1\0"
     "Acerca de Contactos\0"
     "\xc3\x80 propos de Contacts\0"
     "\xc3\x9c\x62\x65r Adressen\0"
+    "\xe4\xbd\x8f\xe6\x89\x80\xe9\x8c\xb2\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Agenda\0"
     "\xc3\x80 propos d'Agenda\0"
     "\xc3\x9c\x62\x65r Kalender\0"
+    "\xe4\xba\x88\xe5\xae\x9a\xe8\xa1\xa8\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Gastos\0"
     "\xc3\x80 propos de D\xc3\xa9penses\0"
     "\xc3\x9c\x62\x65r Ausgaben\0"
+    "\xe6\x94\xaf\xe5\x87\xba\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de GPS\0"
     "\xc3\x80 propos de GPS\0"
     "\xc3\x9c\x62\x65r GPS\0"
+    "GPS\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Correo\0"
     "\xc3\x80 propos de Courrier\0"
     "\xc3\x9c\x62\x65r Mail\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Notas\0"
     "\xc3\x80 propos de Notes\0"
     "\xc3\x9c\x62\x65r Notizen\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe5\xb8\xb3\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Fotos\0"
     "\xc3\x80 propos de Photos\0"
     "\xc3\x9c\x62\x65r Fotos\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Lector\0"
     "\xc3\x80 propos de Lecteur\0"
     "\xc3\x9c\x62\x65r Leser\0"
+    "\xe3\x83\xaa\xe3\x83\xbc\xe3\x83\x80\xe3\x83\xbc\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Dibujo\0"
     "\xc3\x80 propos de Dessin\0"
     "\xc3\x9c\x62\x65r Skizzen\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Terminal\0"
     "\xc3\x80 propos de Terminal\0"
     "\xc3\x9c\x62\x65r Terminal\0"
+    "\xe3\x82\xbf\xe3\x83\xbc\xe3\x83\x9f\xe3\x83\x8a\xe3\x83\xab\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Tareas\0"
     "\xc3\x80 propos de T\xc3\xa2\x63hes\0"
     "\xc3\x9c\x62\x65r Aufgaben\0"
+    "\xe3\x82\x84\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Voz\0"
     "\xc3\x80 propos de Dictaphone\0"
     "\xc3\x9c\x62\x65r Sprachmemos\0"
+    "\xe3\x83\x9c\xe3\x82\xa4\xe3\x82\xb9\xe3\x83\xa1\xe3\x83\xa2\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Acerca de Tiempo\0"
     "\xc3\x80 propos de M\xc3\xa9t\xc3\xa9o\0"
     "\xc3\x9c\x62\x65r Wetter\0"
+    "\xe5\xa4\xa9\xe6\xb0\x97\xe3\x81\xab\xe3\x81\xa4\xe3\x81\x84\xe3\x81\xa6\0"
     "Cuentas...\0"
     "Comptes...\0"
     "Konten...\0"
+    "\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88...\0"
     "Precisi\xc3\xb3n\0"
     "Pr\xc3\xa9\x63ision\0"
     "Genauigkeit\0"
+    "\xe7\xb2\xbe\xe5\xba\xa6\0"
     "A\xc3\xb1\x61\x64ir\0"
     "Ajouter\0"
     "Neu\0"
+    "\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64ir marcador\0"
     "Ajouter un signet\0"
     "Neues Lesezeichen\0"
+    "\xe3\x81\x97\xe3\x81\x8a\xe3\x82\x8a\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64ir marcador...\0"
     "Ajouter un signet...\0"
     "Lesezeichen setzen...\0"
+    "\xe3\x81\x97\xe3\x81\x8a\xe3\x82\x8a\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0...\0"
     "A\xc3\xb1\x61\x64ir dedo\0"
     "Ajouter un doigt\0"
     "Finger hinzuf\xc3\xbcgen\0"
+    "\xe6\x8c\x87\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64ir persona...\0"
     "Ajouter quelqu'un...\0"
     "Person hinzuf\xc3\xbcgen...\0"
+    "\xe4\xba\xba\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0...\0"
     "A\xc3\xb1\x61\x64ir foto\0"
     "Ajouter photo\0"
     "Foto hinzuf\xc3\xbcgen\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64ir un idioma\0"
     "Ajouter une langue\0"
     "Sprache hinzuf\xc3\xbcgen\0"
+    "\xe8\xa8\x80\xe8\xaa\x9e\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64ir una fuente\0"
     "Ajouter une source\0"
     "Quelle hinzuf\xc3\xbcgen\0"
+    "\xe9\x85\x8d\xe5\xb8\x83\xe5\x85\x83\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64\x65 antes una cuenta en Correo.\0"
     "Ajoutez d'abord un compte dans Courrier.\0"
     "Zuerst in Mail ein Konto anlegen.\0"
+    "\xe5\x85\x88\xe3\x81\xab\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x81\xa7\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "A\xc3\xb1\x61\x64ir a favoritos\0"
     "Ajouter aux favoris\0"
     "Zu Favoriten\0"
+    "\xe3\x81\x8a\xe6\xb0\x97\xe3\x81\xab\xe5\x85\xa5\xe3\x82\x8a\xe3\x81\xab\xe8\xbf\xbd\xe5\x8a\xa0\0"
     "A\xc3\xb1\x61\x64ir...\0"
     "Ajouter...\0"
     "Neu...\0"
+    "\xe8\xbf\xbd\xe5\x8a\xa0...\0"
     "Contactos\0"
     "Contacts\0"
     "Adressen\0"
+    "\xe4\xbd\x8f\xe6\x89\x80\xe9\x8c\xb2\0"
     "Editar contacto\0"
     "Modifier contact\0"
     "Adresse bearbeiten\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x81\xae\xe7\xb7\xa8\xe9\x9b\x86\0"
     "Ver contacto\0"
     "Voir contact\0"
     "Adresse\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\0"
     "Direcci\xc3\xb3n:\0"
     "Adresse :\0"
     "Adresse:\0"
+    "\xe4\xbd\x8f\xe6\x89\x80:\0"
     "Contactos, citas, tareas, notas, gastos y ajustes, guardados en la tarjeta. Quedan los siete \xc3\xbaltimos. Toca uno para restaurarlo.\0"
     "Contacts, rendez-vous, t\xc3\xa2\x63hes, notes, d\xc3\xa9penses et r\xc3\xa9glages, gard\xc3\xa9s sur la carte. Les sept derniers restent. Touchez-en un pour le r\xc3\xa9tablir.\0"
     "Adressen, Termine, Aufgaben, Notizen, Ausgaben und Einstellungen auf der Karte. Die letzten sieben bleiben. Zum Zur\xc3\xbc\x63kholen antippen.\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x80\x81\xe4\xba\x88\xe5\xae\x9a\xe3\x80\x81\xe3\x82\x84\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x80\x81\xe3\x83\xa1\xe3\x83\xa2\xe3\x80\x81\xe6\x94\xaf\xe5\x87\xba\xe3\x80\x81\xe8\xa8\xad\xe5\xae\x9a\xe3\x82\x92\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe6\x9c\x80\xe6\x96\xb0\xe3\x81\xae\x37\xe4\xbb\xb6\xe3\x82\x92\xe6\xae\x8b\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe5\xbe\xa9\xe5\x85\x83\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Otra vez:\0"
     "Encore :\0"
     "Nochmals:\0"
+    "\xe5\x86\x8d\xe5\x85\xa5\xe5\x8a\x9b:\0"
     "Aire\0"
     "Air\0"
     "Luft\0"
+    "\xe7\xa9\xba\xe6\xb0\x97\0"
     "Modo avi\xc3\xb3n\0"
     "Mode avion\0"
     "Flugmodus\0"
+    "\xe6\xa9\x9f\xe5\x86\x85\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89\0"
     "Modo avi\xc3\xb3n desactivado.\0"
     "Mode avion d\xc3\xa9sactiv\xc3\xa9.\0"
     "Flugmodus ist aus.\0"
+    "\xe6\xa9\x9f\xe5\x86\x85\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "El modo avi\xc3\xb3n est\xc3\xa1 activado. Desact\xc3\xadvalo antes: con el avi\xc3\xb3n del inicio o en Ajustes.\0"
     "Le mode avion est activ\xc3\xa9. Coupez-le d'abord : avec l'avion du lanceur ou dans R\xc3\xa9glages.\0"
     "Der Flugmodus ist an. Zuerst ausschalten: mit dem Flugzeug oben oder in den Einstellungen.\0"
+    "\xe6\xa9\x9f\xe5\x86\x85\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe3\x82\xaa\xe3\x83\xb3\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe3\x83\xa9\xe3\x83\xb3\xe3\x83\x81\xe3\x83\xa3\xe3\x83\xbc\xe3\x81\xae\xe9\xa3\x9b\xe8\xa1\x8c\xe6\xa9\x9f\xe3\x81\x8b\xe3\x80\x8c\xe8\xa8\xad\xe5\xae\x9a\xe3\x80\x8d\xe3\x81\xa7\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xab\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Modo avi\xc3\xb3n: las radios est\xc3\xa1n apagadas.\0"
     "Mode avion : les radios sont \xc3\xa9teintes.\0"
     "Flugmodus: Der Funk ist aus.\0"
+    "\xe6\xa9\x9f\xe5\x86\x85\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89: \xe7\x84\xa1\xe7\xb7\x9a\xe3\x81\xaf\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "Alarma\0"
     "Alarme\0"
     "Alarm\0"
+    "\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\0"
     "Alarma:\0"
     "Alarme :\0"
     "Alarm:\0"
+    "\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0:\0"
     "Alarmas y mensajes:\0"
     "Alarmes et messages :\0"
     "Alarme, Nachrichten:\0"
+    "\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\xe3\x81\xa8\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8:\0"
     "Aviso:\0"
     "Alerte :\0"
     "Hinweis:\0"
+    "\xe8\xad\xa6\xe5\x91\x8a:\0"
     "Avisos\0"
     "Alertes\0"
     "Hinweise\0"
+    "\xe8\xad\xa6\xe5\xa0\xb1\0"
     "Avisos:\0"
     "Alertes :\0"
     "Warnungen:\0"
+    "\xe8\xad\xa6\xe5\xa0\xb1:\0"
     "Todo\0"
     "Tout\0"
     "Alle\0"
+    "\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\0"
     "Todo esto\0"
     "Tout ceci\0"
+    "\xe4\xbb\xa5\xe4\xb8\x8a\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\0"
     "Permitir\0"
     "Autoriser\0"
     "Erlauben\0"
+    "\xe8\xa8\xb1\xe5\x8f\xaf\0"
     "Altitud\0"
     "Altitude\0"
     "H\xc3\xb6he\0"
+    "\xe9\xab\x98\xe5\xba\xa6\0"
     "Importe:\0"
     "Montant :\0"
     "Betrag:\0"
+    "\xe9\x87\x91\xe9\xa1\x8d:\0"
     "Una app\0"
     "Une app\0"
     "Eine App\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\0"
     "Responder a una etiqueta\0"
     "R\xc3\xa9pondre \xc3\xa0 un tag au dos\0"
     "Einen Tag hinten beantworten\0"
+    "\xe8\x83\x8c\xe9\x9d\xa2\xe3\x81\xae\xe3\x82\xbf\xe3\x82\xb0\xe3\x81\xab\xe5\xbf\x9c\xe7\xad\x94\0"
     "Cualquier bot\xc3\xb3n lo deja como estaba.\0"
     "Un bouton laisse tout comme avant.\0"
     "Jede Taste l\xc3\xa4sst es, wie es war.\0"
+    "\xe3\x81\xa9\xe3\x82\x8c\xe3\x81\x8b\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x82\x92\xe6\x8a\xbc\xe3\x81\x99\xe3\x81\xa8\xe5\x85\x83\xe3\x81\xae\xe3\x81\xbe\xe3\x81\xbe\xe3\x81\xab\xe3\x81\xaa\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "App\0"
     "Error de app\0"
     "Erreur d'app\0"
     "App-Fehler\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe3\x82\xa8\xe3\x83\xa9\xe3\x83\xbc\0"
     "Ajustes de apps\0"
     "R\xc3\xa9glages des apps\0"
     "App-Einstellungen\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe8\xa8\xad\xe5\xae\x9a\0"
     "La propia\0"
     "La sienne\0"
     "Eigene der App\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe6\x97\xa2\xe5\xae\x9a\0"
     "Apps y sistema\0"
     "Apps et syst\xc3\xa8me\0"
     "Apps und System\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xa8\xe3\x82\xb7\xe3\x82\xb9\xe3\x83\x86\xe3\x83\xa0\0"
     "El sistema y las apps usan el primer idioma de esta lista que tengan.\0"
     "Le syst\xc3\xa8me et les apps utilisent la premi\xc3\xa8re langue de cette liste qu'ils ont.\0"
     "System und Apps nutzen die erste Sprache dieser Liste, die sie kennen.\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe3\x80\x81\xe3\x81\x93\xe3\x81\xae\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xa7\xe6\x9c\x80\xe5\x88\x9d\xe3\x81\xab\xe5\xaf\xbe\xe5\xbf\x9c\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x82\x8b\xe8\xa8\x80\xe8\xaa\x9e\xe3\x81\xa7\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Apps: %s\0"
     "Apps : %s\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa: %s\0"
     "Apps: %s   (Intro abre la primera)\0"
     "Apps : %s   (Retour ouvre la premi\xc3\xa8re)\0"
     "Apps: %s   (Eingabe \xc3\xb6\x66\x66net die erste)\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa: %s  \xef\xbc\x88\xe6\x94\xb9\xe8\xa1\x8c\xe3\x81\xa7\xe5\x85\x88\xe9\xa0\xad\xe3\x82\x92\xe9\x96\x8b\xe3\x81\x8f\xef\xbc\x89\0"
     "abr\0"
     "avr.\0"
     "Apr.\0"
+    "4\xe6\x9c\x88\0"
     "abril\0"
     "avril\0"
     "April\0"
     "De f\xc3\xa1\x62rica\0"
     "D'origine\0"
     "Auslieferung\0"
+    "\xe5\x88\x9d\xe6\x9c\x9f\xe7\x8a\xb6\xe6\x85\x8b\0"
     "Wie geliefert\0"
     "Pedirla al encender\0"
     "Le demander \xc3\xa0 l'allumage\0"
     "Beim Einschalten danach fragen\0"
+    "\xe9\x9b\xbb\xe6\xba\x90\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x81\x9f\xe6\x99\x82\xe3\x81\xab\xe7\xa2\xba\xe8\xaa\x8d\0"
     "La pide cada vez al encender.\0"
     "Demand\xc3\xa9 \xc3\xa0 chaque allumage.\0"
     "Fragt bei jedem Einschalten.\0"
+    "\xe9\x9b\xbb\xe6\xba\x90\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x82\x8b\xe3\x81\x9f\xe3\x81\xb3\xe3\x81\xab\xe7\xa2\xba\xe8\xaa\x8d\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Al encender\0"
     "\xc3\x80 l'allumage\0"
     "Beim Einschalten\0"
+    "\xe9\x9b\xbb\xe6\xba\x90\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x81\x9f\xe6\x99\x82\0"
     "A la hora\0"
     "\xc3\x80 l'heure\0"
     "Zur Startzeit\0"
+    "\xe9\x96\x8b\xe5\xa7\x8b\xe6\x99\x82\xe5\x88\xbb\0"
     "Adjuntar\0"
     "Joindre\0"
     "Anh\xc3\xa4ngen\0"
+    "\xe6\xb7\xbb\xe4\xbb\x98\0"
     "Adjuntar a nota nueva\0"
     "Joindre \xc3\xa0 une note\0"
     "An neue Notiz h\xc3\xa4ngen\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\xa1\xe3\x83\xa2\xe3\x81\xab\xe6\xb7\xbb\xe4\xbb\x98\0"
     "ago\0"
     "ao\xc3\xbbt\0"
     "Aug.\0"
+    "8\xe6\x9c\x88\0"
     "agosto\0"
     "August\0"
     "Autoapagado:\0"
     "Arr\xc3\xaat auto :\0"
     "Auto-Aus:\0"
+    "\xe8\x87\xaa\xe5\x8b\x95\xe3\x82\xaa\xe3\x83\x95:\0"
     "Atr\xc3\xa1s\0"
     "Retour\0"
     "Zur\xc3\xbc\x63k\0"
+    "\xe6\x88\xbb\xe3\x82\x8b\0"
     "Copiar ahora\0"
     "Sauvegarder\0"
     "Jetzt sichern\0"
+    "\xe4\xbb\x8a\xe3\x81\x99\xe3\x81\x90\xe4\xbf\x9d\xe5\xad\x98\0"
     "Copiar\0"
     "Sichern\0"
+    "\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x99\xe3\x82\x8b\0"
     "A trabajar\0"
     "Au travail\0"
     "Zur\xc3\xbc\x63k an die Arbeit\0"
+    "\xe4\xbd\x9c\xe6\xa5\xad\xe3\x81\xab\xe6\x88\xbb\xe3\x82\x8b\0"
     "Copia cada noche\0"
     "Sauvegarder chaque nuit\0"
     "Jede Nacht sichern\0"
+    "\xe6\xaf\x8e\xe6\x99\xa9\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\0"
     "Fondo:\0"
     "Fond :\0"
     "Hintergrund:\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xb0\xe3\x83\xa9\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x89:\0"
     "Copiando...\0"
     "Sauvegarde...\0"
     "Sichern...\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\xe4\xb8\xad...\0"
     "Copia\0"
     "Sauvegarde\0"
     "Sicherung\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\0"
     "B\xc3\xa1sica\0"
     "Simple\0"
     "Einfach\0"
+    "\xe5\x9f\xba\xe6\x9c\xac\0"
     "Bater\xc3\xad\x61\0"
     "Batterie\0"
     "Akku\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\0"
     "Bater\xc3\xad\x61\t%d%%\0"
     "Batterie\t%d%%\0"
     "Akku\t%d%%\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\t%d%%\0"
     "Bater\xc3\xad\x61\tno se sabe\0"
     "Batterie\tinconnue\0"
     "Akku\tunbekannt\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\t\xe4\xb8\x8d\xe6\x98\x8e\0"
     "Bater\xc3\xad\x61 agotada\0"
     "Batterie vide\0"
     "Akku leer\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\xe3\x81\x8c\xe7\xa9\xba\xe3\x81\xa7\xe3\x81\x99\0"
     "Bater\xc3\xad\x61 baja\0"
     "Batterie faible\0"
     "Akku schwach\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\xe6\xae\x8b\xe9\x87\x8f\xe4\xbd\x8e\xe4\xb8\x8b\0"
     "Bater\xc3\xad\x61:\0"
     "Batterie :\0"
     "Akku:\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0:\0"
     "Enviar\0"
     "Transmettre\0"
     "Beamen\0"
+    "\xe3\x83\x93\xe3\x83\xbc\xe3\x83\xa0\0"
     "Enviar contacto\0"
     "Transmettre contact\0"
     "Adresse beamen\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x82\x92\xe3\x83\x93\xe3\x83\xbc\xe3\x83\xa0\0"
     "Enviar cita\0"
     "Transmettre rendez-vous\0"
     "Termin beamen\0"
+    "\xe4\xba\x88\xe5\xae\x9a\xe3\x82\x92\xe3\x83\x93\xe3\x83\xbc\xe3\x83\xa0\0"
     "Enviar tarea\0"
     "Transmettre t\xc3\xa2\x63he\0"
     "Aufgabe beamen\0"
+    "\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe3\x83\x93\xe3\x83\xbc\xe3\x83\xa0\0"
     "Enviar nota\0"
     "Transmettre note\0"
     "Notiz beamen\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe3\x83\x93\xe3\x83\xbc\xe3\x83\xa0\0"
     "Enviar...\0"
     "Transmettre...\0"
     "Beamen...\0"
+    "\xe3\x83\x93\xe3\x83\xbc\xe3\x83\xa0...\0"
     "Se vuelve:\0"
     "Devient :\0"
     "Wird zu:\0"
+    "\xe5\xa4\x89\xe6\x8f\x9b\xe5\xbe\x8c:\0"
     "Facturas\0"
     "Factures\0"
     "Rechnungen\0"
+    "\xe5\x85\xac\xe5\x85\xb1\xe6\x96\x99\xe9\x87\x91\0"
     "Cumplea\xc3\xb1os\0"
     "Anniversaire\0"
     "Geburtstag\0"
+    "\xe8\xaa\x95\xe7\x94\x9f\xe6\x97\xa5\0"
     "Cumplea\xc3\xb1os:\0"
     "N\xc3\xa9(e) le :\0"
     "Geburtstag:\0"
+    "\xe8\xaa\x95\xe7\x94\x9f\xe6\x97\xa5:\0"
     "Negro\0"
     "Noir\0"
     "Schwarz\0"
+    "\xe9\xbb\x92\0"
     "Azul\0"
     "Bleu\0"
     "Blau\0"
+    "\xe9\x9d\x92\0"
     "Bluetooth est\xc3\xa1 apagado.\0"
     "Bluetooth est \xc3\xa9teint.\0"
     "Bluetooth ist aus.\0"
+    "Bluetooth\xe3\x81\xaf\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "Gruesa\0"
     "\xc3\x89pais\0"
     "Dick\0"
+    "\xe5\xa4\xaa\xe3\x81\x84\0"
     "Marcadores\0"
     "Signets\0"
     "Lesezeichen\0"
+    "\xe3\x81\x97\xe3\x81\x8a\xe3\x82\x8a\0"
     "Naci\xc3\xb3:\0"
     "Geboren:\0"
+    "\xe7\x94\x9f\xe5\xb9\xb4\xe6\x9c\x88\xe6\x97\xa5:\0"
     "Ambos\0"
     "Les deux\0"
     "Beides\0"
+    "\xe4\xb8\xa1\xe6\x96\xb9\0"
     "Pan, leche y huevos. Llamar a Ana por la tienda.\0"
     "Pain, lait et \xc5\x93ufs. Appeler Ana pour la tente.\0"
     "Brot, Milch und Eier. Ana wegen des Zelts anrufen.\0"
+    "\xe3\x83\x91\xe3\x83\xb3\xe3\x80\x81\xe7\x89\x9b\xe4\xb9\xb3\xe3\x80\x81\xe5\x8d\xb5\xe3\x80\x82\xe3\x83\x86\xe3\x83\xb3\xe3\x83\x88\xe3\x81\xae\xe4\xbb\xb6\xe3\x81\xa7\xe3\x82\xa2\xe3\x83\x8a\xe3\x81\xab\xe9\x9b\xbb\xe8\xa9\xb1\xe3\x80\x82\0"
     "Pausa\0"
     "Pause\0"
+    "\xe4\xbc\x91\xe6\x86\xa9\0"
     "Pausa:\0"
     "Pause :\0"
     "Pause:\0"
+    "\xe4\xbc\x91\xe6\x86\xa9:\0"
     "Es parte del sistema: no se puede borrar. Categor\xc3\xad\x61: %s.\0"
     "Fait partie du syst\xc3\xa8me : ne peut pas \xc3\xaatre supprim\xc3\xa9\x65. Cat\xc3\xa9gorie : %s.\0"
     "Teil des Systems: nicht l\xc3\xb6schbar. Kategorie: %s.\0"
+    "\xe3\x82\xb7\xe3\x82\xb9\xe3\x83\x86\xe3\x83\xa0\xe3\x81\xae\xe4\xb8\x80\xe9\x83\xa8\xe3\x81\xaa\xe3\x81\xae\xe3\x81\xa7\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe5\x88\x86\xe9\xa1\x9e: %s\xe3\x80\x82\0"
     "Trabajo\0"
     "Travail\0"
     "Gesch\xc3\xa4\x66t\0"
+    "\xe4\xbb\x95\xe4\xba\x8b\0"
     "Bot\xc3\xb3n\0"
     "Bouton\0"
     "Taste\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\0"
     "Bot\xc3\xb3n %d\0"
     "Bouton %d\0"
     "Taste %d\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3%d\0"
     "Bot\xc3\xb3n 1:\0"
     "Bouton 1 :\0"
     "Taste 1:\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\x31:\0"
     "Bot\xc3\xb3n 2:\0"
     "Bouton 2 :\0"
     "Taste 2:\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\x32:\0"
     "Bot\xc3\xb3n 3:\0"
     "Bouton 3 :\0"
     "Taste 3:\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\x33:\0"
     "Bot\xc3\xb3n 4:\0"
     "Bouton 4 :\0"
     "Taste 4:\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\x34:\0"
     "Botones\0"
     "Boutons\0"
     "Tasten\0"
     "Por categor\xc3\xad\x61\0"
     "Par cat\xc3\xa9gorie\0"
     "Nach Kategorie\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe9\xa0\x86\0"
     "Calc\0"
     "Rechner\0"
+    "\xe9\x9b\xbb\xe5\x8d\x93\0"
     "Calculadora\0"
     "Calculatrice\0"
     "C\xc3\xa1mara\0"
     "Cam\xc3\xa9ra\0"
     "Kamera\0"
+    "\xe3\x82\xab\xe3\x83\xa1\xe3\x83\xa9\0"
     "Cancelar\0"
     "Annuler\0"
     "Abbrechen\0"
+    "\xe5\x8f\x96\xe6\xb6\x88\0"
     "Tarjeta\0"
     "Carte\0"
     "Karte\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\0"
     "Tarjeta\t%s\0"
     "Carte\t%s\0"
     "Karte\t%s\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\t%s\0"
     "Error de tarjeta\0"
     "Erreur de carte\0"
     "Kartenfehler\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xae\xe3\x82\xa8\xe3\x83\xa9\xe3\x83\xbc\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe6\x89\x95\xe3\x81\x84\0"
     "Efectivo\0"
     "Esp\xc3\xa8\x63\x65s\0"
     "Bar\0"
+    "\xe7\x8f\xbe\xe9\x87\x91\0"
     "Categor\xc3\xad\x61s\0"
     "Cat\xc3\xa9gories\0"
     "Kategorien\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\0"
     "Las categor\xc3\xad\x61s se guardan en la tarjeta. Inserta una para usarlas.\0"
     "Les cat\xc3\xa9gories sont gard\xc3\xa9\x65s sur la carte. Ins\xc3\xa9rez-en une.\0"
     "Kategorien liegen auf der Karte. Bitte eine einlegen.\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\xaf\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Categor\xc3\xad\x61\0"
     "Cat\xc3\xa9gorie\0"
     "Kategorie\0"
     "Categor\xc3\xad\x61...\0"
     "Cat\xc3\xa9gorie...\0"
     "Kategorie...\0"
+    "\xe5\x88\x86\xe9\xa1\x9e...\0"
     "Categor\xc3\xad\x61:\0"
     "Cat\xc3\xa9gorie :\0"
     "Kategorie:\0"
+    "\xe5\x88\x86\xe9\xa1\x9e:\0"
     "Cambiar\0"
     "Changer\0"
     "\xc3\x84ndern\0"
+    "\xe5\xa4\x89\xe6\x9b\xb4\0"
     "Cambiar contrase\xc3\xb1\x61...\0"
     "Changer...\0"
     "Passwort \xc3\xa4ndern...\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xae\xe5\xa4\x89\xe6\x9b\xb4...\0"
     "\xc2\xbf\x43\x61mbiar la contrase\xc3\xb1\x61 o quitarla? Sin ella, lo privado se muestra y el dispositivo no se bloquea.\0"
     "Changer le mot de passe ou l'enlever ? Sans lui, le priv\xc3\xa9 est visible et l'appareil ne se verrouille pas.\0"
     "Passwort \xc3\xa4ndern oder entfernen? Ohne Passwort ist Privates sichtbar und das Ger\xc3\xa4t sperrt nicht.\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xe3\x80\x81\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x81\x8c\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x95\xe3\x82\x8c\xe3\x80\x81\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf\xe3\x82\x82\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Cambiar...\0"
     "\xc3\x84ndern...\0"
+    "\xe5\xa4\x89\xe6\x9b\xb4...\0"
     "No se pudieron guardar los cambios. Puede que la tarjeta est\xc3\xa9 llena.\0"
     "Les changements n'ont pas pu \xc3\xaatre enregistr\xc3\xa9s. La carte est peut-\xc3\xaatre pleine.\0"
     "\xc3\x84nderungen lie\xc3\x9f\x65n sich nicht sichern. Vielleicht ist die Karte voll.\0"
+    "\xe5\xa4\x89\xe6\x9b\xb4\xe3\x82\x92\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe3\x81\x84\xe3\x81\xa3\xe3\x81\xb1\xe3\x81\x84\xe3\x81\x8b\xe3\x82\x82\xe3\x81\x97\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Cap\xc3\xadtulos\0"
     "Chapitres\0"
     "Kapitel\0"
+    "\xe7\xab\xa0\0"
     "Cargada, %s\0"
     "Charg\xc3\xa9\x65, %s\0"
     "Geladen, %s\0"
+    "\xe5\x85\x85\xe9\x9b\xbb\xe5\xae\x8c\xe4\xba\x86\xe3\x80\x81%s\0"
     "Cargando %s%s\0"
     "En charge %s%s\0"
     "L\xc3\xa4\x64t %s%s\0"
+    "\xe5\x85\x85\xe9\x9b\xbb\xe4\xb8\xad %s%s\0"
     "Cheque\0"
     "Ch\xc3\xa8que\0"
     "Scheck\0"
+    "\xe5\xb0\x8f\xe5\x88\x87\xe6\x89\x8b\0"
     "Buscar correo\0"
     "Relever le courrier\0"
     "Mail pr\xc3\xbc\x66\x65n\0"
+    "\xe6\x96\xb0\xe7\x9d\x80\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x81\xae\xe7\xa2\xba\xe8\xaa\x8d\0"
     "Buscar en segundo plano\0"
     "V\xc3\xa9rifier en arri\xc3\xa8re-plan\0"
     "Im Hintergrund pr\xc3\xbc\x66\x65n\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xb0\xe3\x83\xa9\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x89\xe3\x81\xa7\xe7\xa2\xba\xe8\xaa\x8d\0"
     "Comprobando...\0"
     "V\xc3\xa9rification...\0"
     "Pr\xc3\xbc\x66\x65n...\0"
+    "\xe7\xa2\xba\xe8\xaa\x8d\xe4\xb8\xad...\0"
     "Elegir botones...\0"
     "Choisir...\0"
     "Tasten w\xc3\xa4hlen...\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6...\0"
     "Elegir fecha\0"
     "Choisir la date\0"
     "Datum w\xc3\xa4hlen\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6\0"
     "Elegir fecha...\0"
     "Choisir une date...\0"
     "Datum w\xc3\xa4hlen...\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6...\0"
     "Elige una fecha\0"
     "Choisir une date\0"
     "Elige una duraci\xc3\xb3n\0"
     "Choisir une dur\xc3\xa9\x65\0"
     "Dauer w\xc3\xa4hlen\0"
+    "\xe9\x95\xb7\xe3\x81\x95\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6\0"
     "Elige una hora\0"
     "Choisir une heure\0"
     "Uhrzeit w\xc3\xa4hlen\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6\0"
     "Elige una ciudad cercana, para que el reloj siga su horario de verano.\0"
     "Choisissez une ville proche pour que l'horloge suive son heure d'\xc3\xa9t\xc3\xa9.\0"
     "Eine Stadt in der N\xc3\xa4he w\xc3\xa4hlen, damit die Uhr ihrer Sommerzeit folgt.\0"
+    "\xe8\xbf\x91\xe3\x81\x8f\xe3\x81\xae\xe9\x83\xbd\xe5\xb8\x82\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb6\xe3\x81\xa8\xe3\x80\x81\xe6\x99\x82\xe8\xa8\x88\xe3\x81\x8c\xe5\xa4\x8f\xe6\x99\x82\xe9\x96\x93\xe3\x81\xab\xe5\x90\x88\xe3\x82\x8f\xe3\x81\x9b\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Elige la app que quieres borrar:\0"
     "Choisissez l'app \xc3\xa0 supprimer :\0"
     "App zum L\xc3\xb6schen w\xc3\xa4hlen:\0"
+    "\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x99\xe3\x82\x8b\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa:\0"
     "Elegir...\0"
     "W\xc3\xa4hlen...\0"
+    "\xe9\x81\xb8\xe3\x81\xb6...\0"
     "Ciudad:\0"
     "Ville :\0"
     "Stadt:\0"
+    "\xe5\xb8\x82\xe5\x8c\xba\xe7\x94\xba\xe6\x9d\x91:\0"
     "Vaciar\0"
     "Effacer\0"
     "Leeren\0"
+    "\xe6\xb6\x88\xe5\x8e\xbb\0"
     "Vaciar todo\0"
     "Tout effacer\0"
     "Alle entfernen\0"
+    "\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe6\xb6\x88\xe5\x8e\xbb\0"
     "Limpiar pantalla\0"
     "Effacer l'\xc3\xa9\x63ran\0"
     "Bildschirm leeren\0"
+    "\xe7\x94\xbb\xe9\x9d\xa2\xe3\x82\x92\xe6\xb6\x88\xe5\x8e\xbb\0"
     "Vaciar dibujo\0"
     "Effacer le dessin\0"
     "Skizze leeren\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x82\x92\xe6\xb6\x88\xe5\x8e\xbb\0"
     "Vaciar dibujo...\0"
     "Effacer le dessin...\0"
     "Skizze leeren...\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x82\x92\xe6\xb6\x88\xe5\x8e\xbb...\0"
     "Al abrir\0"
     "\xc3\x80 l'ouverture\0"
     "Beim \xc3\x96\x66\x66nen weg\0"
+    "\xe9\x96\x8b\xe3\x81\x84\xe3\x81\x9f\xe6\x99\x82\xe3\x81\xab\xe6\xb6\x88\xe3\x81\x99\0"
     "Quitar al abrir la app\0"
     "Effacer \xc3\xa0 l'ouverture\0"
     "Beim \xc3\x96\x66\x66nen entfernen\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe9\x96\x8b\xe3\x81\x84\xe3\x81\x9f\xe6\x99\x82\xe3\x81\xab\xe6\xb6\x88\xe3\x81\x99\0"
     "Reloj\0"
     "Heure\0"
     "Uhr\0"
+    "\xe6\x99\x82\xe8\xa8\x88\0"
     "Reloj:\0"
     "Horloge :\0"
     "Uhr:\0"
+    "\xe6\x99\x82\xe8\xa8\x88:\0"
     "Color\0"
     "Couleur\0"
     "Farbe\0"
+    "\xe3\x82\xab\xe3\x83\xa9\xe3\x83\xbc\0"
     "Colores\0"
     "Couleurs\0"
     "Farben\0"
+    "\xe8\x89\xb2\0"
     "Colores...\0"
     "Couleurs...\0"
     "Farben...\0"
+    "\xe8\x89\xb2...\0"
     "Colores:\0"
     "Couleurs :\0"
     "Farben:\0"
+    "\xe8\x89\xb2:\0"
     "Comunicaci\xc3\xb3n\0"
     "Communication\0"
     "Kommunikation\0"
+    "\xe9\x80\x9a\xe4\xbf\xa1\0"
     "Empresa:\0"
     "Soci\xc3\xa9t\xc3\xa9 :\0"
     "Firma:\0"
+    "\xe4\xbc\x9a\xe7\xa4\xbe:\0"
     "Confirmar\0"
     "Confirmer\0"
     "Best\xc3\xa4tigen\0"
+    "\xe7\xa2\xba\xe8\xaa\x8d\0"
     "Conectar\0"
     "Connecter\0"
     "Verbinden\0"
+    "\xe6\x8e\xa5\xe7\xb6\x9a\0"
     "Conectado a un ordenador\0"
     "Reli\xc3\xa9 \xc3\xa0 un ordinateur\0"
     "Mit Computer verbunden\0"
+    "\xe3\x82\xb3\xe3\x83\xb3\xe3\x83\x94\xe3\x83\xa5\xe3\x83\xbc\xe3\x82\xbf\xe3\x83\xbc\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe4\xb8\xad\0"
     "Conexi\xc3\xb3n\0"
     "Connexion\0"
     "Verbindung\0"
@@ -763,409 +998,542 @@ const char tr_text[] =
     "Kontakt\0"
     "Copier\0"
     "Kopieren\0"
+    "\xe3\x82\xb3\xe3\x83\x94\xe3\x83\xbc\0"
     "Copia libros (.epub, .txt, .md, .html)\0"
     "Copiez des livres (.epub, .txt, .md, .html)\0"
     "B\xc3\xbc\x63her (.epub, .txt, .md, .html)\0"
+    "\xe6\x9c\xac\xef\xbc\x88.epub\xe3\x80\x81.txt\xe3\x80\x81.md\xe3\x80\x81.html\xef\xbc\x89\xe3\x82\x92\0"
     "Copie...\0"
     "Kopieren...\0"
+    "\xe3\x82\xb3\xe3\x83\x94\xe3\x83\xbc\xe4\xb8\xad...\0"
     "Corregir\0"
     "Corriger\0"
     "Korrigieren\0"
+    "\xe8\xa8\x82\xe6\xad\xa3\0"
     "Corregir ortograf\xc3\xad\x61\0"
     "Corriger l'orthographe\0"
     "Rechtschreibung korrigieren\0"
+    "\xe3\x81\xa4\xe3\x81\xa5\xe3\x82\x8a\xe3\x82\x92\xe8\xa8\x82\xe6\xad\xa3\0"
     "No se pudo borrar %s (error %d).\0"
     "Impossible de supprimer %s (erreur %d).\0"
     "%s lie\xc3\x9f sich nicht l\xc3\xb6schen (Fehler %d).\0"
+    "%s\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xef\xbc\x88\xe3\x82\xa8\xe3\x83\xa9\xe3\x83\xbc%d\xef\xbc\x89\xe3\x80\x82\0"
     "Pa\xc3\xads:\0"
     "Pays :\0"
     "Land:\0"
+    "\xe5\x9b\xbd:\0"
     "Creatividad\0"
     "Cr\xc3\xa9\x61tion\0"
     "Kreativ\0"
+    "\xe5\x89\xb5\xe4\xbd\x9c\0"
     "A medida\0"
     "Personnalis\xc3\xa9\0"
     "Eigene\0"
+    "\xe7\x8b\xac\xe8\x87\xaa\0"
     "Cortar\0"
     "Couper\0"
     "Ausschneiden\0"
+    "\xe5\x88\x87\xe3\x82\x8a\xe5\x8f\x96\xe3\x82\x8a\0"
     "Cian\0"
     "Cyan\0"
+    "\xe6\xb0\xb4\xe8\x89\xb2\0"
     "A diario\0"
     "Quotidien\0"
     "T\xc3\xa4glich\0"
+    "\xe6\xaf\x8e\xe6\x97\xa5\0"
     "Alarma diaria\0"
     "Chaque jour\0"
     "T\xc3\xa4glicher Alarm\0"
+    "\xe6\xaf\x8e\xe6\x97\xa5\xe3\x81\xae\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\0"
     "Fecha\0"
     "Date\0"
     "Datum\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\0"
     "Agenda\0"
     "Kalender\0"
+    "\xe4\xba\x88\xe5\xae\x9a\xe8\xa1\xa8\0"
     "Fecha y hora\0"
     "Date et heure\0"
     "Datum und Zeit\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\xe3\x81\xa8\xe6\x99\x82\xe5\x88\xbb\0"
     "Fecha:\0"
     "Date :\0"
     "Datum:\0"
+    "\xe6\x97\xa5\xe4\xbb\x98:\0"
     "Fechas:\0"
     "Dates :\0"
     "D\xc3\xad\x61\0"
     "Jour\0"
     "Tag\0"
+    "\xe6\x97\xa5\0"
     "D\xc3\xad\x61s\0"
     "Jours\0"
     "Tage\0"
     "Los d\xc3\xad\x61s cuentan desde que la marcas. Semanas, meses y a\xc3\xb1os conservan su d\xc3\xad\x61 aunque te retrases.\0"
     "Les jours comptent \xc3\xa0 partir du moment o\xc3\xb9 vous cochez. Semaines, mois et ann\xc3\xa9\x65s gardent leur jour, m\xc3\xaame en retard.\0"
     "Tage z\xc3\xa4hlen ab dem Abhaken. Wochen, Monate und Jahre behalten ihren Tag, auch bei Versp\xc3\xa4tung.\0"
+    "\xe6\x97\xa5\xe6\x95\xb0\xe3\x81\xaf\xe3\x80\x81\xe6\xb8\x88\xe3\x81\xbf\xe3\x81\xab\xe3\x81\x97\xe3\x81\x9f\xe6\x97\xa5\xe3\x81\x8b\xe3\x82\x89\xe6\x95\xb0\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe9\x80\xb1\xe3\x80\x81\xe6\x9c\x88\xe3\x80\x81\xe5\xb9\xb4\xe3\x81\xaf\xe3\x80\x81\xe9\x81\x85\xe3\x82\x8c\xe3\x81\xa6\xe3\x82\x82\xe5\x85\x83\xe3\x81\xae\xe6\x97\xa5\xe3\x81\xae\xe3\x81\xbe\xe3\x81\xbe\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "dic\0"
     "d\xc3\xa9\x63.\0"
     "Dez.\0"
+    "12\xe6\x9c\x88\0"
     "diciembre\0"
     "d\xc3\xa9\x63\x65mbre\0"
     "Dezember\0"
     "Borrar\0"
     "Supprimer\0"
     "L\xc3\xb6schen\0"
+    "\xe5\x89\x8a\xe9\x99\xa4\0"
     "\xc2\xbf\x42orrar %s y todos sus datos?\0"
     "Supprimer %s et toutes ses donn\xc3\xa9\x65s ?\0"
     "%s mit allen Daten l\xc3\xb6schen?\0"
+    "%s\xe3\x81\xa8\xe3\x81\x9d\xe3\x81\xae\xe3\x83\x87\xe3\x83\xbc\xe3\x82\xbf\xe3\x82\x92\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Borrar contacto\0"
     "Supprimer contact\0"
     "Adresse l\xc3\xb6schen\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar contacto...\0"
     "Supprimer contact...\0"
     "Adresse l\xc3\xb6schen...\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar app\0"
     "Supprimer l'app\0"
     "App l\xc3\xb6schen\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar app...\0"
     "Supprimer l'app...\0"
     "App l\xc3\xb6schen...\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar marcadores...\0"
     "Supprimer signets...\0"
     "Lesezeichen l\xc3\xb6schen...\0"
+    "\xe3\x81\x97\xe3\x81\x8a\xe3\x82\x8a\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar bot\xc3\xb3n\0"
     "Supprimer bouton\0"
     "Taste l\xc3\xb6schen\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar bot\xc3\xb3n...\0"
     "Supprimer bouton...\0"
     "Taste l\xc3\xb6schen...\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar categor\xc3\xad\x61\0"
     "Supprimer cat\xc3\xa9gorie\0"
     "Kategorie l\xc3\xb6schen\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar hechas\0"
     "Supprimer termin\xc3\xa9\x65s\0"
     "Erledigte l\xc3\xb6schen\0"
+    "\xe6\xb8\x88\xe3\x82\x93\xe3\x81\xa0\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar hechas...\0"
     "Supprimer termin\xc3\xa9\x65s...\0"
     "Erledigte l\xc3\xb6schen...\0"
+    "\xe6\xb8\x88\xe3\x82\x93\xe3\x81\xa0\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar cita\0"
     "Termin l\xc3\xb6schen\0"
+    "\xe4\xba\x88\xe5\xae\x9a\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar cita...\0"
     "Supprimer rendez-vous...\0"
     "Termin l\xc3\xb6schen...\0"
+    "\xe4\xba\x88\xe5\xae\x9a\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar gasto\0"
     "Supprimer d\xc3\xa9pense\0"
     "Ausgabe l\xc3\xb6schen\0"
+    "\xe6\x94\xaf\xe5\x87\xba\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar gasto...\0"
     "Supprimer d\xc3\xa9pense...\0"
     "Ausgabe l\xc3\xb6schen...\0"
+    "\xe6\x94\xaf\xe5\x87\xba\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar tarea\0"
     "Supprimer t\xc3\xa2\x63he\0"
     "Aufgabe l\xc3\xb6schen\0"
+    "\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar tarea...\0"
     "Supprimer t\xc3\xa2\x63he...\0"
     "Aufgabe l\xc3\xb6schen...\0"
+    "\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar nota\0"
     "Supprimer note\0"
     "Notiz l\xc3\xb6schen\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar nota...\0"
     "Supprimer note...\0"
     "Notiz l\xc3\xb6schen...\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar mensaje\0"
     "Supprimer message\0"
     "Nachricht l\xc3\xb6schen\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar mensaje...\0"
     "Supprimer message...\0"
     "Nachricht l\xc3\xb6schen...\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar foto\0"
     "Supprimer photo\0"
     "Foto l\xc3\xb6schen\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar foto...\0"
     "Supprimer photo...\0"
     "Foto l\xc3\xb6schen...\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar mando\0"
+    "\xe3\x83\xaa\xe3\x83\xa2\xe3\x82\xb3\xe3\x83\xb3\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar mando...\0"
     "Supprimer...\0"
     "L\xc3\xb6schen...\0"
+    "\xe3\x83\xaa\xe3\x83\xa2\xe3\x82\xb3\xe3\x83\xb3\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar dibujo\0"
     "Supprimer dessin\0"
     "Skizze l\xc3\xb6schen\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar dibujo...\0"
     "Supprimer dessin...\0"
     "Skizze l\xc3\xb6schen...\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrar plantilla\0"
     "Supprimer mod\xc3\xa8le\0"
     "Vorlage l\xc3\xb6schen\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar temporizador\0"
     "Supprimer minuteur\0"
     "Timer l\xc3\xb6schen\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Borrar una plantilla...\0"
     "Supprimer un mod\xc3\xa8le...\0"
     "Vorlage l\xc3\xb6schen...\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4...\0"
     "\xc2\xbf\x42orrar todas las tareas hechas?\0"
     "Supprimer toutes les t\xc3\xa2\x63hes termin\xc3\xa9\x65s ?\0"
     "Alle erledigten Aufgaben l\xc3\xb6schen?\0"
+    "\xe6\xb8\x88\xe3\x82\x93\xe3\x81\xa0\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar todo lo de esta lista para siempre? No se puede deshacer.\0"
     "Supprimer d\xc3\xa9\x66initivement toute cette liste ? C'est irr\xc3\xa9versible.\0"
     "Alles in dieser Liste endg\xc3\xbcltig l\xc3\xb6schen? Das l\xc3\xa4sst sich nicht r\xc3\xbc\x63kg\xc3\xa4ngig machen.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\xae\x8c\xe5\x85\xa8\xe3\x81\xab\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x9b\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "\xc2\xbf\x42orrar la categor\xc3\xad\x61 %s? Sus apps pasan a su siguiente categor\xc3\xad\x61, o a Sin archivar.\0"
     "Supprimer la cat\xc3\xa9gorie %s ? Ses apps vont \xc3\xa0 leur cat\xc3\xa9gorie suivante, ou \xc3\xa0 Non class\xc3\xa9.\0"
     "Die Kategorie %s l\xc3\xb6schen? Ihre Apps kommen in ihre n\xc3\xa4\x63hste eigene oder zu \xe2\x80\x9eNicht abgelegt\xe2\x80\x9c.\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x80\x8c%s\xe3\x80\x8d\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe6\xac\xa1\xe3\x81\xae\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\x8b\xe3\x80\x8c\xe6\x9c\xaa\xe5\x88\x86\xe9\xa1\x9e\xe3\x80\x8d\xe3\x81\xab\xe7\xa7\xbb\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "\xc2\xbf\x42orrar esta nota?\0"
     "Supprimer cette note ?\0"
     "Diese Notiz l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar la nota elegida? No se puede deshacer.\0"
     "Supprimer la note choisie ? C'est irr\xc3\xa9versible.\0"
     "Die gew\xc3\xa4hlte Notiz l\xc3\xb6schen? Das ist endg\xc3\xbcltig.\0"
+    "\xe9\x81\xb8\xe3\x82\x93\xe3\x81\xa0\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x9b\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "\xc2\xbf\x42orrar la plantilla \"%s\"?\0"
     "Supprimer le mod\xc3\xa8le \"%s\" ?\0"
     "Die Vorlage \"%s\" l\xc3\xb6schen?\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x80\x8c%s\xe3\x80\x8d\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar este contacto?\0"
     "Supprimer ce contact ?\0"
     "Diese Adresse l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar este gasto?\0"
     "Supprimer cette d\xc3\xa9pense ?\0"
     "Diese Ausgabe l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe6\x94\xaf\xe5\x87\xba\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar este mensaje?\0"
     "Supprimer ce message ?\0"
     "Diese Nachricht l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar este dibujo?\0"
     "Supprimer ce dessin ?\0"
     "Diese Skizze l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar este temporizador?\0"
     "Supprimer ce minuteur ?\0"
     "Diesen Timer l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "\xc2\xbf\x42orrar esta tarea?\0"
     "Supprimer cette t\xc3\xa2\x63he ?\0"
     "Diese Aufgabe l\xc3\xb6schen?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Borrar...\0"
+    "\xe5\x89\x8a\xe9\x99\xa4...\0"
     "Borrados\0"
     "Supprim\xc3\xa9s\0"
     "Gel\xc3\xb6scht\0"
+    "\xe5\x89\x8a\xe9\x99\xa4\xe6\xb8\x88\xe3\x81\xbf\0"
     "Lo borrado queda aqu\xc3\xad 30 d\xc3\xad\x61s.\0"
     "Le supprim\xc3\xa9 reste ici 30 jours.\0"
     "Gel\xc3\xb6schtes bleibt hier 30 Tage.\0"
+    "\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\x9f\xe9\xa0\x85\xe7\x9b\xae\xe3\x81\xaf\xe3\x81\x93\xe3\x81\x93\xe3\x81\xab\x33\x30\xe6\x97\xa5\xe9\x96\x93\xe6\xae\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Descripci\xc3\xb3n:\0"
     "Description :\0"
     "Beschreibung:\0"
+    "\xe5\x86\x85\xe5\xae\xb9:\0"
     "Detalles\0"
     "D\xc3\xa9tails\0"
     "Details\0"
+    "\xe8\xa9\xb3\xe7\xb4\xb0\0"
     "Detalles...\0"
     "D\xc3\xa9tails...\0"
     "Details...\0"
+    "\xe8\xa9\xb3\xe7\xb4\xb0...\0"
     "Dispositivo\0"
     "Appareil\0"
     "Ger\xc3\xa4t\0"
+    "\xe6\x9c\xac\xe4\xbd\x93\0"
     "Desactivado\0"
     "D\xc3\xa9sactiv\xc3\xa9\0"
     "Deaktiviert\0"
+    "\xe7\x84\xa1\xe5\x8a\xb9\0"
     "Descartar\0"
     "Abandonner\0"
     "Verwerfen\0"
+    "\xe7\xa0\xb4\xe6\xa3\x84\0"
     "Desconectar\0"
     "D\xc3\xa9\x63onnecter\0"
     "Trennen\0"
+    "\xe5\x88\x87\xe6\x96\xad\0"
     "Pantalla\0"
     "\xc3\x89\x63ran\0"
     "Anzeige\0"
+    "\xe8\xa1\xa8\xe7\xa4\xba\0"
     "No molestar\0"
     "Ne pas d\xc3\xa9ranger\0"
     "Nicht st\xc3\xb6ren\0"
+    "\xe3\x81\x8a\xe3\x82\x84\xe3\x81\x99\xe3\x81\xbf\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89\0"
     "No molestar (ni alarmas)\0"
     "Ne pas d\xc3\xa9ranger (alarmes aussi)\0"
     "Nicht st\xc3\xb6ren (auch Alarme)\0"
+    "\xe3\x81\x8a\xe3\x82\x84\xe3\x81\x99\xe3\x81\xbf\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89\xef\xbc\x88\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\xe3\x82\x82\xef\xbc\x89\0"
     "No molestar: tampoco suenan alarmas.\0"
     "Ne pas d\xc3\xa9ranger : alarmes muettes aussi.\0"
     "Nicht st\xc3\xb6ren: auch Alarme sind stumm.\0"
+    "\xe3\x81\x8a\xe3\x82\x84\xe3\x81\x99\xe3\x81\xbf\xe3\x83\xa2\xe3\x83\xbc\xe3\x83\x89: \xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\xe3\x82\x82\xe9\xb3\xb4\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No lo enciende\0"
     "Ne l'allume pas\0"
     "Weckt nicht\0"
+    "\xe8\xb5\xb7\xe5\x8b\x95\xe3\x81\x97\xe3\x81\xaa\xe3\x81\x84\0"
     "No permitir\0"
     "Refuser\0"
     "Nicht erlauben\0"
+    "\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\x97\xe3\x81\xaa\xe3\x81\x84\0"
     "Listo\0"
     "Termin\xc3\xa9\0"
     "Fertig\0"
+    "\xe5\xae\x8c\xe4\xba\x86\0"
     "Punto = inicio. Toca: cerrar.\0"
     "Point = d\xc3\xa9part. Toucher : fermer.\0"
     "Punkt = Anfang. Tippen: zu.\0"
+    "\xe7\x82\xb9\xe3\x81\x8b\xe3\x82\x89\xe5\xa7\x8b\xe3\x82\x81\xe3\x82\x8b\xe3\x80\x82\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\xa7\xe9\x96\x89\xe3\x81\x98\xe3\x82\x8b\xe3\x80\x82\0"
     "Abajo\0"
     "Bas\0"
     "Ab\0"
+    "\xe4\xb8\x8b\xe3\x81\xb8\0"
     "Descargando...\0"
     "T\xc3\xa9l\xc3\xa9\x63hargement...\0"
     "Laden...\0"
+    "\xe3\x83\x80\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\xad\xe3\x83\xbc\xe3\x83\x89\xe4\xb8\xad...\0"
     "Borradores\0"
     "Brouillons\0"
     "Entw\xc3\xbcrfe\0"
+    "\xe4\xb8\x8b\xe6\x9b\xb8\xe3\x81\x8d\0"
     "Fecha l\xc3\xadmite\0"
     "\xc3\x89\x63h\xc3\xa9\x61nce\0"
     "F\xc3\xa4llig am\0"
+    "\xe6\x9c\x9f\xe9\x99\x90\0"
     "Vence:\0"
     "\xc3\x89\x63h\xc3\xa9\x61nce :\0"
     "F\xc3\xa4llig:\0"
+    "\xe6\x9c\x9f\xe9\x99\x90:\0"
     "Correo:\0"
     "E-mail :\0"
     "E-Mail:\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab:\0"
     "Editar\0"
     "Modifier\0"
+    "\xe7\xb7\xa8\xe9\x9b\x86\0"
     "Editar categor\xc3\xad\x61s\0"
     "Modifier cat\xc3\xa9gories\0"
     "Kategorien bearbeiten\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\xae\xe7\xb7\xa8\xe9\x9b\x86\0"
     "Editar categor\xc3\xad\x61s...\0"
     "Modifier cat\xc3\xa9gories...\0"
     "Kategorien bearbeiten...\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\xae\xe7\xb7\xa8\xe9\x9b\x86...\0"
     "Editar temporizador\0"
     "Modifier minuteur\0"
     "Timer bearbeiten\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\xe3\x81\xae\xe7\xb7\xa8\xe9\x9b\x86\0"
     "Expulsa antes la unidad en el ordenador. Si a\xc3\xban escribe, se pueden perder cambios.\0"
     "\xc3\x89jectez d'abord le disque sur l'ordinateur. S'il \xc3\xa9\x63rit encore, des changements peuvent \xc3\xaatre perdus.\0"
     "Das Laufwerk zuerst am Computer auswerfen. Schreibt er noch, gehen \xc3\x84nderungen verloren.\0"
+    "\xe5\x85\x88\xe3\x81\xab\xe3\x82\xb3\xe3\x83\xb3\xe3\x83\x94\xe3\x83\xa5\xe3\x83\xbc\xe3\x82\xbf\xe3\x83\xbc\xe3\x81\xa7\xe3\x83\x89\xe3\x83\xa9\xe3\x82\xa4\xe3\x83\x96\xe3\x82\x92\xe5\x8f\x96\xe3\x82\x8a\xe5\x87\xba\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\xe6\x9b\xb8\xe3\x81\x8d\xe8\xbe\xbc\xe3\x81\xbf\xe4\xb8\xad\xe3\x81\xa0\xe3\x81\xa8\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\x8c\xe5\xa4\xb1\xe3\x82\x8f\xe3\x82\x8c\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Vaciar papelera\0"
     "Vider la corbeille\0"
     "Papierkorb leeren\0"
+    "\xe7\xa9\xba\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b\0"
     "Vaciar papelera...\0"
     "Vider la corbeille...\0"
     "Papierkorb leeren...\0"
+    "\xe7\xa9\xba\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b...\0"
     "Hora de fin\0"
     "Heure de fin\0"
     "Ende\0"
+    "\xe7\xb5\x82\xe4\xba\x86\xe6\x99\x82\xe5\x88\xbb\0"
     "Aceptar\0"
     "Entrer\0"
     "Eingabe\0"
+    "\xe6\x94\xb9\xe8\xa1\x8c\0"
     "Gomme\0"
     "Radierer\0"
+    "\xe6\xb6\x88\xe3\x81\x97\xe3\x82\xb4\xe3\x83\xa0\0"
     "\xc2\xbf\x42orrar todo el dibujo?\0"
     "Effacer tout le dessin ?\0"
     "Die ganze Skizze l\xc3\xb6schen?\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x82\x92\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe6\xb6\x88\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Error\0"
     "Erreur\0"
     "Fehler\0"
+    "\xe3\x82\xa8\xe3\x83\xa9\xe3\x83\xbc\0"
     "Detalles de la cita\0"
     "D\xc3\xa9tails du rendez-vous\0"
     "Termindetails\0"
+    "\xe4\xba\x88\xe5\xae\x9a\xe3\x81\xae\xe8\xa9\xb3\xe7\xb4\xb0\0"
     "Cada\0"
     "Tous\0"
+    "\xe9\x96\x93\xe9\x9a\x94\0"
     "Cada %d d\xc3\xad\x61s\0"
     "Tous les %d jours\0"
     "Alle %d Tage\0"
+    "%d\xe6\x97\xa5\xe3\x81\x94\xe3\x81\xa8\0"
     "Cada %d meses\0"
     "Tous les %d mois\0"
     "Alle %d Monate\0"
+    "%d\xe3\x81\x8b\xe6\x9c\x88\xe3\x81\x94\xe3\x81\xa8\0"
     "Cada %d semanas\0"
     "Toutes les %d semaines\0"
     "Alle %d Wochen\0"
+    "%d\xe9\x80\xb1\xe9\x96\x93\xe3\x81\x94\xe3\x81\xa8\0"
     "Cada %d a\xc3\xb1os\0"
     "Tous les %d ans\0"
     "Alle %d Jahre\0"
+    "%d\xe5\xb9\xb4\xe3\x81\x94\xe3\x81\xa8\0"
     "Todas las apps est\xc3\xa1n al d\xc3\xad\x61.\0"
     "Toutes les apps sont \xc3\xa0 jour.\0"
     "Alle Apps sind aktuell.\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe6\x9c\x80\xe6\x96\xb0\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "Cada d\xc3\xad\x61\0"
     "Jeden Tag\0"
     "Cada mes\0"
     "Chaque mois\0"
     "Jeden Monat\0"
+    "\xe6\xaf\x8e\xe6\x9c\x88\0"
     "Cada noche\0"
     "Chaque nuit\0"
     "Jede Nacht\0"
+    "\xe6\xaf\x8e\xe6\x99\xa9\0"
     "Cada semana\0"
     "Chaque semaine\0"
     "Jede Woche\0"
+    "\xe6\xaf\x8e\xe9\x80\xb1\0"
     "Cada a\xc3\xb1o\0"
     "Chaque ann\xc3\xa9\x65\0"
     "Jedes Jahr\0"
+    "\xe6\xaf\x8e\xe5\xb9\xb4\0"
     "Expansi\xc3\xb3n\0"
     "Extension\0"
     "Erweiterung\0"
+    "\xe6\x8b\xa1\xe5\xbc\xb5\xe3\x83\xa2\xe3\x82\xb8\xe3\x83\xa5\xe3\x83\xbc\xe3\x83\xab\0"
     "Gasto\0"
     "D\xc3\xa9pense\0"
     "Ausgabe\0"
+    "\xe6\x94\xaf\xe5\x87\xba\0"
     "Fecha del gasto\0"
     "Date de la d\xc3\xa9pense\0"
     "Datum der Ausgabe\0"
+    "\xe6\x94\xaf\xe5\x87\xba\xe3\x81\xae\xe6\x97\xa5\xe4\xbb\x98\0"
     "Gastos\0"
     "D\xc3\xa9penses\0"
     "Ausgaben\0"
     "Exportar\0"
     "Exporter\0"
     "Exportieren\0"
+    "\xe6\x9b\xb8\xe3\x81\x8d\xe5\x87\xba\xe3\x81\x97\0"
     "Exportar a CSV...\0"
     "Exporter en CSV...\0"
     "Als CSV exportieren...\0"
+    "CSV\xe3\x81\xab\xe6\x9b\xb8\xe3\x81\x8d\xe5\x87\xba\xe3\x81\x97...\0"
     "Favoritos\0"
     "Favoris\0"
     "Favoriten\0"
+    "\xe3\x81\x8a\xe6\xb0\x97\xe3\x81\xab\xe5\x85\xa5\xe3\x82\x8a\0"
     "feb\0"
     "f\xc3\xa9vr.\0"
     "Feb.\0"
+    "2\xe6\x9c\x88\0"
     "febrero\0"
     "f\xc3\xa9vrier\0"
     "Februar\0"
     "Archivo da\xc3\xb1\x61\x64o: solo lectura\0"
     "Fichier ab\xc3\xaem\xc3\xa9 : lecture seule\0"
     "Datei besch\xc3\xa4\x64igt: nur lesen\0"
+    "\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe7\xa0\xb4\xe6\x90\x8d: \xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe5\xb0\x82\xe7\x94\xa8\0"
     "Archivos\0"
     "Fichiers\0"
     "Dateien\0"
+    "\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\0"
     "Buscar\0"
     "Chercher\0"
     "Suchen\0"
+    "\xe6\xa4\x9c\xe7\xb4\xa2\0"
     "Buscar otra vez...\0"
     "Chercher encore...\0"
     "Weitersuchen...\0"
+    "\xe5\x86\x8d\xe6\xa4\x9c\xe7\xb4\xa2...\0"
     "Buscar un ajuste\0"
     "Chercher un r\xc3\xa9glage\0"
     "Einstellung suchen\0"
+    "\xe8\xa8\xad\xe5\xae\x9a\xe3\x82\x92\xe6\xa4\x9c\xe7\xb4\xa2\0"
     "Loupe\0"
     "Suche\0"
     "Buscar:\0"
     "Chercher :\0"
     "Suchen:\0"
+    "\xe6\xa4\x9c\xe7\xb4\xa2:\0"
     "Fina\0"
     "Fin\0"
     "Fein\0"
+    "\xe7\xb4\xb0\xe3\x81\x84\0"
     "Huellas\0"
     "Empreintes\0"
     "Fingerabdr\xc3\xbc\x63ke\0"
+    "\xe6\x8c\x87\xe7\xb4\x8b\0"
     "Dedos:\0"
     "Doigts :\0"
     "Finger:\0"
+    "\xe6\x8c\x87:\0"
     "Nombre:\0"
     "Pr\xc3\xa9nom :\0"
     "Vorname:\0"
+    "\xe5\x90\x8d:\0"
     "Arregla data/contacts.vcf en un ordenador.\0"
     "R\xc3\xa9parez data/contacts.vcf sur un ordinateur.\0"
     "data/contacts.vcf am Computer reparieren.\0"
+    "contacts.vcf\xe3\x82\x92PC\xe3\x81\xa7\xe7\x9b\xb4\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Arregla data/todo.json en un ordenador.\0"
     "R\xc3\xa9parez data/todo.json sur un ordinateur.\0"
     "data/todo.json am Computer reparieren.\0"
+    "todo.json\xe3\x82\x92PC\xe3\x81\xa7\xe7\x9b\xb4\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Foco\0"
     "Focus\0"
     "Fokus\0"
+    "\xe9\x9b\x86\xe4\xb8\xad\0"
     "Para apps\trevisi\xc3\xb3n %d\0"
     "Pour apps\tr\xc3\xa9vision %d\0"
     "F\xc3\xbcr Apps\tRevision %d\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe7\x94\xa8\t\xe3\x83\xaa\xe3\x83\x93\xe3\x82\xb8\xe3\x83\xa7\xe3\x83\xb3%d\0"
     "Para lo que lees y escribes: notas, listas, correo, libros.\0"
     "Pour ce que vous lisez et \xc3\xa9\x63rivez : notes, listes, courrier, livres.\0"
     "F\xc3\xbcr Gelesenes und Geschriebenes: Notizen, Listen, Mail, B\xc3\xbc\x63her.\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x80\x81\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x80\x81\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x80\x81\xe6\x9c\xac\xe3\x81\xae\xe6\x96\x87\xe5\xad\x97\xe3\x81\xab\xe4\xbd\xbf\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Pron\xc3\xb3stico\0"
     "Pr\xc3\xa9visions\0"
     "Vorhersage\0"
+    "\xe4\xba\x88\xe5\xa0\xb1\0"
     "Pron\xc3\xb3sticos\0"
     "Vorhersagen\0"
     "Olvidar\0"
@@ -1174,165 +1542,217 @@ const char tr_text[] =
     "\xc2\xbfOlvidar \"%s\"? Se podr\xc3\xa1 sugerir o corregir otra vez.\0"
     "Oublier \"%s\" ? Il pourra \xc3\xaatre propos\xc3\xa9 ou corrig\xc3\xa9 \xc3\xa0 nouveau.\0"
     "\"%s\" vergessen? Es wird dann wieder vorgeschlagen oder korrigiert.\0"
+    "\xe3\x80\x8c%s\xe3\x80\x8d\xe3\x82\x92\xe5\xbf\x98\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\xe5\x86\x8d\xe3\x81\xb3\xe5\x80\x99\xe8\xa3\x9c\xe3\x82\x84\xe8\xa8\x82\xe6\xad\xa3\xe3\x81\xab\xe5\x87\xba\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Olvidar red\0"
     "Oublier le r\xc3\xa9seau\0"
     "Netz vergessen\0"
+    "\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf\xe3\x82\x92\xe5\x89\x8a\xe9\x99\xa4\0"
     "Olvidar...\0"
     "Oublier...\0"
     "Vergessen...\0"
     "Reenviar\0"
     "Transf\xc3\xa9rer\0"
     "Weiterleiten\0"
+    "\xe8\xbb\xa2\xe9\x80\x81\0"
     "Software libre: GNU General Public License, versi\xc3\xb3n 3 o posterior, con permisos a\xc3\xb1\x61\x64idos. Las partes de otros conservan sus licencias. El c\xc3\xb3\x64igo est\xc3\xa1 en github.com/BatteryJuice4/Almanac.\0"
     "Logiciel libre : GNU General Public License, version 3 ou ult\xc3\xa9rieure, avec des permissions ajout\xc3\xa9\x65s. Les parties d'autres auteurs gardent leurs licences. Le code source est sur github.com/BatteryJuice4/Almanac.\0"
     "Freie Software: GNU General Public License, Version 3 oder sp\xc3\xa4ter, mit zus\xc3\xa4tzlichen Erlaubnissen. Teile anderer behalten ihre Lizenzen. Der Quelltext: github.com/BatteryJuice4/Almanac.\0"
+    "\xe8\x87\xaa\xe7\x94\xb1\xe3\x82\xbd\xe3\x83\x95\xe3\x83\x88\xe3\x82\xa6\xe3\x82\xa7\xe3\x82\xa2: GNU GPL \xe3\x83\x90\xe3\x83\xbc\xe3\x82\xb8\xe3\x83\xa7\xe3\x83\xb3\x33\xe4\xbb\xa5\xe9\x99\x8d\xef\xbc\x88\xe8\xbf\xbd\xe5\x8a\xa0\xe3\x81\xae\xe8\xa8\xb1\xe5\x8f\xaf\xe3\x81\xa4\xe3\x81\x8d\xef\xbc\x89\xe3\x80\x82\xe4\xbb\x96\xe3\x81\xae\xe4\xba\xba\xe3\x81\x8c\xe4\xbd\x9c\xe3\x81\xa3\xe3\x81\x9f\xe9\x83\xa8\xe5\x88\x86\xe3\x81\xaf\xe5\x90\x84\xe3\x83\xa9\xe3\x82\xa4\xe3\x82\xbb\xe3\x83\xb3\xe3\x82\xb9\xe3\x81\xab\xe5\xbe\x93\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x82\xbd\xe3\x83\xbc\xe3\x82\xb9: github.com/BatteryJuice4/Almanac\0"
     "vie\0"
     "ven.\0"
     "Fr\0"
+    "\xe9\x87\x91\0"
     "viernes\0"
     "vendredi\0"
     "Freitag\0"
+    "\xe9\x87\x91\xe6\x9b\x9c\xe6\x97\xa5\0"
     "De\0"
     "Von\0"
+    "\xe9\x96\x8b\xe5\xa7\x8b\0"
     "De:\0"
     "De :\0"
     "Von:\0"
+    "\xe5\xb7\xae\xe5\x87\xba\xe4\xba\xba:\0"
     "Gasolina\0"
     "Carburant\0"
     "Benzin\0"
+    "\xe7\x87\x83\xe6\x96\x99\0"
     "Ocio\0"
     "Loisirs\0"
     "Freizeit\0"
+    "\xe5\xa8\xaf\xe6\xa5\xbd\0"
     "Reenv.\0"
     "Transf.\0"
     "Weiter\0"
     "Juegos\0"
     "Jeux\0"
     "Spiele\0"
+    "\xe3\x82\xb2\xe3\x83\xbc\xe3\x83\xa0\0"
     "Recibir\0"
     "Relever\0"
     "Abrufen\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe5\x8f\x97\xe4\xbf\xa1\0"
     "C\xc3\xb3mo moverse\0"
     "Se rep\xc3\xa9rer\0"
     "Zurechtfinden\0"
+    "\xe4\xbd\xbf\xe3\x81\x84\xe6\x96\xb9\0"
     "Regalos\0"
     "Cadeaux\0"
     "Geschenke\0"
+    "\xe8\xb4\x88\xe3\x82\x8a\xe7\x89\xa9\0"
     "Ir\0"
     "Aller\0"
     "Los\0"
+    "\xe7\xa7\xbb\xe5\x8b\x95\0"
     "Seguir\0"
     "Continuer\0"
+    "\xe7\xb6\x9a\xe3\x81\x91\xe3\x82\x8b\0"
     "Ir a\0"
     "Aller \xc3\xa0\0"
     "Gehe zu\0"
     "Ir a fecha...\0"
     "Aller \xc3\xa0 la date...\0"
     "Gehe zu Datum...\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\xe3\x81\xb8\xe7\xa7\xbb\xe5\x8b\x95...\0"
     "Ir al principio\0"
     "Aller au d\xc3\xa9\x62ut\0"
     "Zum Anfang\0"
+    "\xe5\x85\x88\xe9\xa0\xad\xe3\x81\xb8\xe7\xa7\xbb\xe5\x8b\x95\0"
     "Ir a...\0"
     "Aller...\0"
     "Gehe zu...\0"
+    "\xe7\xa7\xbb\xe5\x8b\x95...\0"
     "Verde\0"
     "Vert\0"
     "Gr\xc3\xbcn\0"
+    "\xe7\xb7\x91\0"
     "Compra\0"
     "Courses\0"
     "Einkauf\0"
+    "\xe9\xa3\x9f\xe6\x96\x99\xe5\x93\x81\0"
     "Salud\0"
     "Sant\xc3\xa9\0"
     "Gesundheit\0"
+    "\xe5\x81\xa5\xe5\xba\xb7\0"
     "Ayuda\0"
     "Aide\0"
     "Hilfe\0"
+    "\xe3\x83\x98\xe3\x83\xab\xe3\x83\x97\0"
     "Ayuda: %s\0"
     "Aide : %s\0"
     "Hilfe: %s\0"
+    "\xe3\x83\x98\xe3\x83\xab\xe3\x83\x97: %s\0"
     "Ocultar\0"
     "Cacher\0"
     "Aus\0"
+    "\xe9\x9a\xa0\xe3\x81\x99\0"
     "Alta\0"
     "Haute\0"
     "Hoch\0"
+    "\xe6\x9c\x80\xe9\xab\x98\0"
     "Parar\0"
     "Figer\0"
     "Halten\0"
+    "\xe4\xbf\x9d\xe7\x95\x99\0"
     "Mant\xc3\xa9n pulsado el icono de una app.\0"
     "Maintenez l'ic\xc3\xb4ne d'une app.\0"
     "Ein App-Symbol gedr\xc3\xbc\x63kt halten.\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe3\x82\xa2\xe3\x82\xa4\xe3\x82\xb3\xe3\x83\xb3\xe3\x82\x92\xe9\x95\xb7\xe6\x8a\xbc\xe3\x81\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe8\xbf\xbd\xe5\x8a\xa0\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Casa\0"
     "Domicile\0"
     "Zuhause\0"
+    "\xe8\x87\xaa\xe5\xae\x85\0"
     "Inicio\0"
     "Accueil\0"
     "Start\0"
+    "\xe3\x83\x9b\xe3\x83\xbc\xe3\x83\xa0\0"
     "Casa:\0"
     "Domicile :\0"
     "Privat:\0"
+    "\xe8\x87\xaa\xe5\xae\x85:\0"
     "Hora\0"
     "Stunde\0"
+    "\xe6\x99\x82\0"
     "Hora:\0"
     "Heure :\0"
     "Stunde:\0"
+    "\xe6\x99\x82:\0"
     "Por horas\0"
     "Heure par heure\0"
     "St\xc3\xbcndlich\0"
+    "1\xe6\x99\x82\xe9\x96\x93\xe3\x81\x94\xe3\x81\xa8\xe3\x81\xae\xe4\xba\x88\xe5\xa0\xb1\0"
     "Horas\0"
     "Heures\0"
     "Stunden\0"
+    "\xe6\x99\x82\xe9\x96\x93\0"
     "Casa: tus apps. Escribe all\xc3\xad un nombre para hallar una.\nMen\xc3\xba: lo que hace la app y su Ayuda.\nLupa: busca en todo lo escrito.\n\nMant\xc3\xa9n pulsado un icono o una fila para ver m\xc3\xa1s.\0"
     "Maison : vos apps. \xc3\x89\x63rivez-y un nom pour en trouver une.\nMenu : ce que fait l'app, et son Aide.\nLoupe : cherche dans tous vos \xc3\xa9\x63rits.\n\nMaintenez une ic\xc3\xb4ne ou une ligne pour en voir plus.\0"
     "Haus: Ihre Apps. Dort einen Namen tippen, um eine zu finden.\nMen\xc3\xbc: was die App kann, und Hilfe.\nLupe: sucht in allem Geschriebenen.\n\nEin Symbol oder eine Zeile halten: mehr.\0"
+    "\xe5\xae\xb6: \xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe4\xb8\x80\xe8\xa6\xa7\xe3\x80\x82\xe5\x90\x8d\xe5\x89\x8d\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe6\x8e\xa2\xe3\x81\x9b\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\n\xe3\x83\xa1\xe3\x83\x8b\xe3\x83\xa5\xe3\x83\xbc: \xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xa7\xe3\x81\xa7\xe3\x81\x8d\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\xa8\xe3\x83\x98\xe3\x83\xab\xe3\x83\x97\xe3\x80\x82\n\xe8\x99\xab\xe3\x82\x81\xe3\x81\x8c\xe3\x81\xad: \xe6\x9b\xb8\xe3\x81\x84\xe3\x81\x9f\xe3\x82\x82\xe3\x81\xae\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe3\x81\x8b\xe3\x82\x89\xe6\xa4\x9c\xe7\xb4\xa2\xe3\x80\x82\n\n\xe3\x82\xa2\xe3\x82\xa4\xe3\x82\xb3\xe3\x83\xb3\xe3\x82\x84\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xae\xe8\xa1\x8c\xe3\x82\x92\xe9\x95\xb7\xe6\x8a\xbc\xe3\x81\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe3\x80\x81\xe3\x81\x95\xe3\x82\x89\xe3\x81\xab\xe6\x93\x8d\xe4\xbd\x9c\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Humedad\0"
     "Humidit\xc3\xa9\0"
     "Feuchte\0"
+    "\xe6\xb9\xbf\xe5\xba\xa6\0"
     "Mando IR\0"
     "Infrarouge\0"
     "Infrarot\0"
+    "\xe8\xb5\xa4\xe5\xa4\x96\xe7\xb7\x9a\xe3\x83\xaa\xe3\x83\xa2\xe3\x82\xb3\xe3\x83\xb3\0"
     "Imperial\0"
     "Imp\xc3\xa9rial\0"
+    "\xe3\x83\xa4\xe3\x83\xbc\xe3\x83\x89\xe3\x83\xbb\xe3\x83\x9d\xe3\x83\xb3\xe3\x83\x89\xe6\xb3\x95\0"
     "Importar\0"
     "Importer\0"
     "Importieren\0"
+    "\xe8\xaa\xad\xe3\x81\xbf\xe8\xbe\xbc\xe3\x81\xbf\0"
     "Entrada\0"
     "Re\xc3\xa7us\0"
     "Eingang\0"
+    "\xe5\x8f\x97\xe4\xbf\xa1\xe7\xae\xb1\0"
     "Infos\0"
     "Inserta antes la tarjeta.\0"
     "Ins\xc3\xa9rez d'abord la carte.\0"
     "Zuerst die Karte einlegen.\0"
+    "\xe5\x85\x88\xe3\x81\xab\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Inserta la tarjeta para guardarlo.\0"
     "Ins\xc3\xa9rez la carte pour le garder.\0"
     "Zum Behalten die Karte einlegen.\0"
+    "\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xab\xe3\x81\xaf\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Interno\t%s\0"
     "Interne\t%s\0"
     "Intern\t%s\0"
+    "\xe5\x86\x85\xe8\x94\xb5\t%s\0"
     "Instalar\0"
     "Installer\0"
     "Installieren\0"
+    "\xe3\x82\xa4\xe3\x83\xb3\xe3\x82\xb9\xe3\x83\x88\xe3\x83\xbc\xe3\x83\xab\0"
     "Instalando...\0"
     "Installation...\0"
     "Installieren...\0"
+    "\xe3\x82\xa4\xe3\x83\xb3\xe3\x82\xb9\xe3\x83\x88\xe3\x83\xbc\xe3\x83\xab\xe4\xb8\xad...\0"
     "No se pudo borrar.\0"
     "Impossible de le supprimer.\0"
     "Das lie\xc3\x9f sich nicht l\xc3\xb6schen.\0"
+    "\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "Est\xc3\xa1 como en esta copia.\0"
     "C'est comme dans cette sauvegarde.\0"
     "Es ist wieder wie in dieser Sicherung.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\xe3\x81\xae\xe7\x8a\xb6\xe6\x85\x8b\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "Se ve as\xc3\xad\0"
     "Cela donne ceci\0"
     "So sieht es aus\0"
+    "\xe8\xa1\xa8\xe7\xa4\xba\xe4\xbe\x8b\0"
     "Apagado, puede despertar para:\0"
     "\xc3\x89teint, il peut se r\xc3\xa9veiller pour :\0"
     "Wacht ausgeschaltet auf f\xc3\xbcr:\0"
+    "\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xae\xe9\x96\x93\xe3\x81\xab\xe8\x87\xaa\xe5\x8b\x95\xe3\x81\xa7\xe8\xb5\xb7\xe5\x8b\x95\xe3\x81\x97\xe3\x81\xa6\xe8\xa1\x8c\xe3\x81\x86\xe3\x81\x93\xe3\x81\xa8:\0"
     "El historial aparece aqu\xc3\xad tras un d\xc3\xad\x61.\0"
     "L'historique appara\xc3\xaet ici apr\xc3\xa8s un jour.\0"
     "Der Verlauf erscheint hier nach einem Tag.\0"
+    "1\xe6\x97\xa5\xe3\x81\x9f\xe3\x81\xa4\xe3\x81\xa8\xe5\xb1\xa5\xe6\xad\xb4\xe3\x81\x8c\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "ene\0"
     "janv.\0"
     "Jan.\0"
+    "1\xe6\x9c\x88\0"
     "enero\0"
     "janvier\0"
     "Januar\0"
@@ -1341,188 +1761,249 @@ const char tr_text[] =
     "Se une sola cuando est\xc3\xa1 cerca:\0"
     "Rejoint tout seul \xc3\xa0 port\xc3\xa9\x65 :\0"
     "Verbindet sich in Reichweite:\0"
+    "\xe5\x9c\x8f\xe5\x86\x85\xe3\x81\xab\xe5\x85\xa5\xe3\x82\x8b\xe3\x81\xa8\xe8\x87\xaa\xe5\x8b\x95\xe3\x81\xa7\xe6\x8e\xa5\xe7\xb6\x9a:\0"
     "jul\0"
     "juil.\0"
     "Juli\0"
+    "7\xe6\x9c\x88\0"
     "julio\0"
     "juillet\0"
     "jun\0"
     "juin\0"
     "Juni\0"
+    "6\xe6\x9c\x88\0"
     "junio\0"
     "Conservar\0"
     "Garder\0"
     "Behalten\0"
+    "\xe6\xae\x8b\xe3\x81\x99\0"
     "Se quedan\0"
     "Gard\xc3\xa9\x65s\0"
     "Bleiben\0"
+    "\xe4\xbf\x9d\xe6\x8c\x81\xe4\xb8\xad\0"
     "Teclado\0"
     "Clavier\0"
     "Tastatur\0"
+    "\xe3\x82\xad\xe3\x83\xbc\xe3\x83\x9c\xe3\x83\xbc\xe3\x83\x89\0"
     "Teclado:\0"
     "Clavier :\0"
     "Tastatur:\0"
+    "\xe3\x82\xad\xe3\x83\xbc\xe3\x83\x9c\xe3\x83\xbc\xe3\x83\x89:\0"
     "Idioma\0"
     "Langue\0"
     "Sprache\0"
+    "\xe8\xa8\x80\xe8\xaa\x9e\0"
     "Idioma:\0"
     "Langue :\0"
     "Sprache:\0"
+    "\xe8\xa8\x80\xe8\xaa\x9e:\0"
     "Vuelta\0"
     "Tour\0"
     "Runde\0"
+    "\xe3\x83\xa9\xe3\x83\x83\xe3\x83\x97\0"
     "Vuelta %d\0"
     "Tour %d\0"
     "Runde %d\0"
+    "\xe3\x83\xa9\xe3\x83\x83\xe3\x83\x97%d\0"
     "Texto grande\0"
     "Grand texte\0"
     "Gro\xc3\x9f\x65 Schrift\0"
+    "\xe5\xa4\xa7\xe3\x81\x8d\xe3\x81\x84\xe6\x96\x87\xe5\xad\x97\0"
     "Mayor primero\0"
     "Plus grandes d'abord\0"
     "Gr\xc3\xb6\xc3\x9fte zuerst\0"
+    "\xe5\xa4\xa7\xe3\x81\x8d\xe3\x81\x84\xe9\xa0\x86\0"
     "Mes pasado\0"
     "Mois dernier\0"
     "Letzter Monat\0"
+    "\xe5\x85\x88\xe6\x9c\x88\0"
     "Apellidos:\0"
     "Nom :\0"
     "Nachname:\0"
+    "\xe5\xa7\x93:\0"
     "Luego\0"
     "Plus tard\0"
     "Sp\xc3\xa4ter\0"
+    "\xe5\xbe\x8c\xe3\x81\xa7\0"
     "Luego...\0"
     "Plus tard...\0"
     "Sp\xc3\xa4ter...\0"
+    "\xe5\xbe\x8c\xe3\x81\xa7...\0"
     "Aprender\0"
     "Apprendre\0"
     "Lernen\0"
+    "\xe5\xad\xa6\xe7\xbf\x92\0"
     "Aprender bot\xc3\xb3n\0"
     "Apprendre un bouton\0"
     "Taste lernen\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x82\x92\xe5\xad\xa6\xe7\xbf\x92\0"
     "Aprender bot\xc3\xb3n...\0"
     "Apprendre un bouton...\0"
     "Taste lernen...\0"
+    "\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x82\x92\xe5\xad\xa6\xe7\xbf\x92...\0"
     "Aprender palabras nuevas\0"
     "Apprendre de nouveaux mots\0"
     "Neue W\xc3\xb6rter lernen\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe8\xaa\x9e\xe3\x82\x92\xe8\xa6\x9a\xe3\x81\x88\xe3\x82\x8b\0"
     "Fuera de las listas y de Buscar.\0"
     "Absents des listes et de la recherche.\0"
     "Nicht in Listen und Suche.\0"
+    "\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xa8\xe6\xa4\x9c\xe7\xb4\xa2\xe3\x81\xab\xe5\x87\xba\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Duraci\xc3\xb3n:\0"
     "Dur\xc3\xa9\x65 :\0"
     "Dauer:\0"
+    "\xe9\x95\xb7\xe3\x81\x95:\0"
     "Bloqueo:\0"
     "Verrou :\0"
     "Sperre:\0"
+    "\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf:\0"
     "Bloqueado\0"
     "Verrouill\xc3\xa9\0"
     "Gesperrt\0"
+    "\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf\xe4\xb8\xad\0"
     "Se bloquea\0"
     "Se verrouille\0"
     "Sperrt sich\0"
+    "\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xa7\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf\0"
     "Alojamiento\0"
     "H\xc3\xa9\x62\x65rgement\0"
     "Unterkunft\0"
+    "\xe5\xae\xbf\xe6\xb3\x8a\0"
     "Mirar\0"
     "Regarder\0"
+    "\xe8\xa6\x8b\xe3\x82\x8b\0"
     "Mirar otra vez\0"
     "Encore\0"
     "Nochmal suchen\0"
+    "\xe5\x86\x8d\xe6\xa4\x9c\xe7\xb4\xa2\0"
     "Buscar avisos del tiempo\0"
     "Chercher les alertes m\xc3\xa9t\xc3\xa9o\0"
     "Wetterwarnungen suchen\0"
+    "\xe6\xb0\x97\xe8\xb1\xa1\xe8\xad\xa6\xe5\xa0\xb1\xe3\x82\x92\xe7\xa2\xba\xe8\xaa\x8d\0"
     "Buscando \"%s\"...\0"
     "Recherche de \"%s\"...\0"
     "Suche \"%s\"...\0"
+    "\xe3\x80\x8c%s\xe3\x80\x8d\xe3\x82\x92\xe6\xa4\x9c\xe7\xb4\xa2\xe4\xb8\xad...\0"
     "Nachschlagen\0"
     "Baja\0"
     "Basse\0"
     "Niedrig\0"
+    "\xe6\x9c\x80\xe4\xbd\x8e\0"
     "Macros\0"
     "Makros\0"
+    "\xe3\x83\x9e\xe3\x82\xaf\xe3\x83\xad\0"
     "Magenta\0"
+    "\xe8\xb5\xa4\xe7\xb4\xab\0"
     "Correo\0"
     "Courrier\0"
     "Mail\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\0"
     "Correo a %.60s\0"
     "Courrier \xc3\xa0 %.60s\0"
     "Mail an %.60s\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab: %.60s\0"
     "Cuentas de correo\0"
     "Comptes de courrier\0"
     "Mailkonten\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88\0"
     "Opciones de Correo\0"
     "Options de Courrier\0"
     "Mail-Optionen\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x81\xae\xe8\xa8\xad\xe5\xae\x9a\0"
     "Principal\0"
     "Haupt\0"
+    "\xe6\x90\xba\xe5\xb8\xaf\0"
     "Hacer copia a las 3 de la noche\0"
     "Sauvegarder \xc3\xa0 3 h du matin\0"
     "Um 3 Uhr nachts sichern\0"
+    "\xe5\x8d\x88\xe5\x89\x8d\x33\xe6\x99\x82\xe3\x81\xab\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\0"
     "mar\0"
     "mars\0"
     "M\xc3\xa4rz\0"
+    "3\xe6\x9c\x88\0"
     "marzo\0"
     "Marcar no le\xc3\xad\x64o\0"
     "Marquer non lu\0"
     "Als ungelesen\0"
+    "\xe6\x9c\xaa\xe8\xaa\xad\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b\0"
     "Marca algo como privado al editarlo.\0"
     "On rend priv\xc3\xa9 dans l'\xc3\xa9\x63ran de modification.\0"
     "Privat wird beim Bearbeiten angekreuzt.\0"
+    "\xe7\xb7\xa8\xe9\x9b\x86\xe7\x94\xbb\xe9\x9d\xa2\xe3\x81\xa7\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xab\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Marcas\0"
     "Rep\xc3\xa8res\0"
     "Zeichen\0"
+    "\xe7\x9b\xae\xe5\x8d\xb0\0"
     "Tapar\0"
     "Masquer\0"
     "Grau\0"
+    "\xe9\x9a\xa0\xe8\x94\xbd\0"
     "mayo\0"
     "mai\0"
     "Mai\0"
+    "5\xe6\x9c\x88\0"
     "Comidas\0"
     "Repas\0"
     "Essen\0"
+    "\xe9\xa3\x9f\xe4\xba\x8b\0"
     "Nota\0"
     "Note\0"
     "Notiz\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\0"
     "Nota %d de %d\0"
     "Note %d sur %d\0"
     "Notiz %d von %d\0"
+    "\xe3\x83\xa1\xe3\x83\xa2 %d / %d\0"
     "Notas\0"
     "Notes\0"
     "Notizen\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe5\xb8\xb3\0"
     "Memoria:\0"
     "M\xc3\xa9moire :\0"
     "Speicher:\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc:\0"
     "Men\xc3\xba\0"
     "Menu\0"
     "Men\xc3\xbc\0"
+    "\xe3\x83\xa1\xe3\x83\x8b\xe3\x83\xa5\xe3\x83\xbc\0"
     "Malla\0"
     "Mesh\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xb7\xe3\x83\xa5\0"
     "Mensaje\0"
     "Message\0"
     "Nachricht\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\0"
     "Mensajes\0"
     "Messages\0"
     "Nachrichten\0"
     "M\xc3\xa9trico\0"
     "M\xc3\xa9trique\0"
     "Metrisch\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\x88\xe3\x83\xab\xe6\xb3\x95\0"
     "Micr\xc3\xb3\x66ono\0"
     "Micro\0"
     "Mikrofon\0"
+    "\xe3\x83\x9e\xe3\x82\xa4\xe3\x82\xaf\0"
     "Minuto\0"
     "Minute\0"
+    "\xe5\x88\x86\0"
     "Minutos\0"
     "Minutes\0"
     "Minuten\0"
     "M\xc3\xb3vil:\0"
     "Mobile :\0"
     "Mobil:\0"
+    "\xe6\x90\xba\xe5\xb8\xaf:\0"
     "lun\0"
     "lun.\0"
     "Mo\0"
+    "\xe6\x9c\x88\0"
     "lunes\0"
     "lundi\0"
     "Montag\0"
+    "\xe6\x9c\x88\xe6\x9b\x9c\xe6\x97\xa5\0"
     "Mono\0"
+    "\xe7\x99\xbd\xe9\xbb\x92\0"
     "Mes\0"
     "Mois\0"
     "Monat\0"
@@ -1531,705 +2012,930 @@ const char tr_text[] =
     "Monatlich\0"
     "Meses\0"
     "Monate\0"
+    "\xe3\x81\x8b\xe6\x9c\x88\0"
     "M\xc3\xa1s...\0"
     "Plus...\0"
     "Mehr...\0"
+    "\xe4\xbb\x96...\0"
     "Mover\0"
     "D\xc3\xa9placer\0"
     "Bewegen\0"
     "Mis palabras\0"
     "Mes mots\0"
     "Meine W\xc3\xb6rter\0"
+    "\xe7\x99\xbb\xe9\x8c\xb2\xe3\x81\x97\xe3\x81\x9f\xe8\xaa\x9e\0"
     "Mis palabras...\0"
     "Mes mots...\0"
     "Meine W\xc3\xb6rter...\0"
+    "\xe7\x99\xbb\xe9\x8c\xb2\xe3\x81\x97\xe3\x81\x9f\xe8\xaa\x9e...\0"
     "Nombre\0"
     "Nom\0"
     "Name\0"
+    "\xe5\x90\x8d\xe5\x89\x8d\0"
     "Nombre, A a Z\0"
     "Nom, A \xc3\xa0 Z\0"
     "Name, A bis Z\0"
+    "\xe5\x90\x8d\xe5\x89\x8d\xef\xbc\x88\xe6\x98\x87\xe9\xa0\x86\xef\xbc\x89\0"
     "Nombre, Z a A\0"
     "Nom, Z \xc3\xa0 A\0"
     "Name, Z bis A\0"
+    "\xe5\x90\x8d\xe5\x89\x8d\xef\xbc\x88\xe9\x99\x8d\xe9\xa0\x86\xef\xbc\x89\0"
     "Name:\0"
+    "\xe5\x90\x8d\xe5\x89\x8d:\0"
     "Cerca:\0"
     "\xc3\x80 proximit\xc3\xa9 :\0"
     "In der N\xc3\xa4he:\0"
+    "\xe8\xbf\x91\xe3\x81\x8f\xe3\x81\xae\xe6\xa9\x9f\xe5\x99\xa8:\0"
     "Red\0"
     "R\xc3\xa9seau\0"
     "Netz\0"
+    "\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf\0"
     "Red:\0"
     "R\xc3\xa9seau :\0"
     "Netz:\0"
+    "\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf:\0"
     "Redes:\0"
     "R\xc3\xa9seaux :\0"
     "Netze:\0"
     "Nunca\0"
     "Jamais\0"
     "Nie\0"
+    "\xe3\x81\x97\xe3\x81\xaa\xe3\x81\x84\0"
     "Nuevo\0"
     "Cr\xc3\xa9\x65r\0"
+    "\xe6\x96\xb0\xe8\xa6\x8f\0"
     "Contacto nuevo\0"
     "Nouveau contact\0"
     "Neue Adresse\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\0"
     "Categor\xc3\xad\x61 nueva\0"
     "Nouvelle cat\xc3\xa9gorie\0"
     "Neue Kategorie\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe5\x88\x86\xe9\xa1\x9e\0"
     "Cita nueva\0"
     "Nouveau rendez-vous\0"
     "Neuer Termin\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe4\xba\x88\xe5\xae\x9a\0"
     "Gasto nuevo\0"
     "Nouvelle d\xc3\xa9pense\0"
     "Neue Ausgabe\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe6\x94\xaf\xe5\x87\xba\0"
     "Carpeta +\0"
     "Dossier +\0"
     "Ordner +\0"
+    "\xe6\x96\xb0\xe8\xa6\x8f\xe3\x83\x95\xe3\x82\xa9\xe3\x83\xab\xe3\x83\x80\xe3\x83\xbc\0"
     "Carpeta nueva...\0"
     "Nouveau dossier...\0"
     "Neuer Ordner...\0"
+    "\xe6\x96\xb0\xe8\xa6\x8f\xe3\x83\x95\xe3\x82\xa9\xe3\x83\xab\xe3\x83\x80\xe3\x83\xbc...\0"
     "Tarea nueva\0"
     "Nouvelle t\xc3\xa2\x63he\0"
     "Neue Aufgabe\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe9\xa0\x85\xe7\x9b\xae\0"
     "Correo nuevo\0"
     "Nouveau courrier\0"
     "Neue Mail\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\0"
     "Nota nueva\0"
     "Nouvelle note\0"
     "Neue Notiz\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\xa1\xe3\x83\xa2\0"
     "Mensaje nuevo\0"
     "Nouveau message\0"
     "Neue Nachricht\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\0"
     "Contrase\xc3\xb1\x61 nueva\0"
     "Nouveau mot de passe\0"
     "Neues Passwort\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\0"
     "Mando nuevo\0"
     "Nouvelle t\xc3\xa9l\xc3\xa9\x63ommande\0"
     "Neue Fernbedienung\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\xaa\xe3\x83\xa2\xe3\x82\xb3\xe3\x83\xb3\0"
     "Mando nuevo...\0"
     "Nouvelle...\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x83\xaa\xe3\x83\xa2\xe3\x82\xb3\xe3\x83\xb3...\0"
     "Dibujo nuevo\0"
     "Nouveau dessin\0"
     "Neue Skizze\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\0"
     "Texto nuevo\0"
     "Nouveau SMS\0"
     "Neue SMS\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84SMS\0"
     "Temporizador nuevo\0"
     "Nouveau minuteur\0"
     "Neuer Timer\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\0"
     "Desde plantilla\0"
     "Depuis un mod\xc3\xa8le\0"
     "Aus Vorlage\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\x8b\xe3\x82\x89\xe4\xbd\x9c\xe6\x88\x90\0"
     "Desde plantilla...\0"
     "Depuis un mod\xc3\xa8le...\0"
     "Aus Vorlage...\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\x8b\xe3\x82\x89\xe4\xbd\x9c\xe6\x88\x90...\0"
     "Nuevo...\0"
     "Cr\xc3\xa9\x65r...\0"
+    "\xe6\x96\xb0\xe8\xa6\x8f...\0"
     "Reciente primero\0"
     "Plus r\xc3\xa9\x63\x65ntes d'abord\0"
     "Neueste zuerst\0"
+    "\xe6\x96\xb0\xe3\x81\x97\xe3\x81\x84\xe9\xa0\x86\0"
     "Siguiente\0"
     "Suivant\0"
+    "\xe6\xac\xa1\xe3\x81\xb8\0"
     "No\0"
     "Non\0"
     "Nein\0"
+    "\xe3\x81\x84\xe3\x81\x84\xe3\x81\x88\0"
     "Sin fecha\0"
     "Sans date\0"
     "Kein Datum\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\xe3\x81\xaa\xe3\x81\x97\0"
     "Sin tarjeta\0"
     "Pas de carte\0"
     "Keine Karte\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
     "Sin hora\0"
     "Sans heure\0"
     "Keine Zeit\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe3\x81\xaa\xe3\x81\x97\0"
     "A\xc3\xban no hay cuentas. Toca Nuevo.\0"
     "Pas encore de compte. Touchez Cr\xc3\xa9\x65r.\0"
     "Noch kein Konto. Auf Neu tippen.\0"
+    "\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe3\x80\x8c\xe6\x96\xb0\xe8\xa6\x8f\xe3\x80\x8d\xe3\x81\xa7\xe8\xbf\xbd\xe5\x8a\xa0\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "A\xc3\xban no hay contactos.\0"
     "Pas encore de contacts.\0"
     "Noch keine Adressen.\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Ninguna app empieza as\xc3\xad.\0"
     "Aucune app ne commence ainsi.\0"
     "Keine App beginnt so.\0"
+    "\xe3\x81\x9d\xe3\x81\xae\xe5\x90\x8d\xe5\x89\x8d\xe3\x81\xa7\xe5\xa7\x8b\xe3\x81\xbe\xe3\x82\x8b\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay apps.\0"
     "Pas encore d'apps.\0"
     "Noch keine Apps.\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay copias.\0"
     "Pas encore de sauvegarde.\0"
     "Noch keine Sicherung.\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay libros.\0"
     "Pas encore de livres.\0"
     "Noch keine B\xc3\xbc\x63her.\0"
+    "\xe6\x9c\xac\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No se pudo leer ning\xc3\xban contacto.\0"
     "Aucun contact n'a pu \xc3\xaatre lu.\0"
     "Keine Adresse lesbar.\0"
+    "\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "A\xc3\xban no hay categor\xc3\xad\x61s: toca Nuevo.\0"
     "Pas encore de cat\xc3\xa9gorie : touchez Cr\xc3\xa9\x65r.\0"
     "Noch keine Kategorie: auf Neu tippen.\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe3\x80\x8c\xe6\x96\xb0\xe8\xa6\x8f\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x80\x82\0"
     "No se pudo leer ning\xc3\xban gasto.\0"
     "Aucune d\xc3\xa9pense n'a pu \xc3\xaatre lue.\0"
     "Keine Ausgabe lesbar.\0"
+    "\xe6\x94\xaf\xe5\x87\xba\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "No hay gastos en este periodo.\0"
     "Pas de d\xc3\xa9penses sur cette p\xc3\xa9riode.\0"
     "Keine Ausgaben in dieser Zeit.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe6\x9c\x9f\xe9\x96\x93\xe3\x81\xae\xe6\x94\xaf\xe5\x87\xba\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay gastos.\0"
     "Pas encore de d\xc3\xa9penses.\0"
     "Noch keine Ausgaben.\0"
+    "\xe6\x94\xaf\xe5\x87\xba\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay favoritos.\0"
     "Pas encore de favoris.\0"
     "Noch keine Favoriten.\0"
+    "\xe3\x81\x8a\xe6\xb0\x97\xe3\x81\xab\xe5\x85\xa5\xe3\x82\x8a\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No se pudo leer ninguna tarea.\0"
     "Aucune t\xc3\xa2\x63he n'a pu \xc3\xaatre lue.\0"
     "Keine Aufgabe lesbar.\0"
+    "\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "A\xc3\xban no hay cuenta de correo.\0"
     "Pas encore de compte.\0"
     "Noch kein Mailkonto.\0"
+    "\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\xa2\xe3\x82\xab\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x88\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Nada para \"%s\".\0"
     "Rien pour \"%s\".\0"
     "Nichts zu \"%s\".\0"
+    "\xe3\x80\x8c%s\xe3\x80\x8d\xe3\x81\xaf\xe8\xa6\x8b\xe3\x81\xa4\xe3\x81\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay notas.\0"
     "Pas encore de notes.\0"
     "Noch keine Notizen.\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay mensajes.\0"
     "Pas encore de messages.\0"
     "Noch keine Nachrichten.\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No hay mensajes.\0"
     "Pas de messages.\0"
     "Keine Nachrichten.\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No se encontr\xc3\xb3 ninguna red.\0"
     "Aucun r\xc3\xa9seau trouv\xc3\xa9.\0"
     "Kein Netz gefunden.\0"
+    "\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf\xe3\x81\x8c\xe8\xa6\x8b\xe3\x81\xa4\xe3\x81\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No hay avisos.\0"
     "Pas de notifications.\0"
     "Keine Mitteilungen.\0"
+    "\xe9\x80\x9a\xe7\x9f\xa5\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Sin contrase\xc3\xb1\x61\0"
     "Sans mot de passe\0"
     "Kein Passwort\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaa\xe3\x81\x97\0"
     "A\xc3\xban no hay fotos.\0"
     "Pas encore de photos.\0"
     "Noch keine Fotos.\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay grabaciones.\0"
     "Pas encore d'enregistrements.\0"
     "Noch keine Aufnahmen.\0"
+    "\xe9\x8c\xb2\xe9\x9f\xb3\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay dibujos.\0"
     "Pas encore de dessins.\0"
     "Noch keine Skizzen.\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No hay tal ajuste.\0"
     "Pas de tel r\xc3\xa9glage.\0"
     "Keine solche Einstellung.\0"
+    "\xe3\x81\x9d\xe3\x81\xae\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay textos.\0"
     "Pas encore de SMS.\0"
     "Noch keine SMS.\0"
+    "SMS\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay temporizadores: toca Nuevo.\0"
     "Pas encore de minuteur : touchez Cr\xc3\xa9\x65r.\0"
     "Noch kein Timer: auf Neu tippen.\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe3\x80\x8c\xe6\x96\xb0\xe8\xa6\x8f\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x80\x82\0"
     "Nadie\0"
     "Personne\0"
     "Niemand\0"
     "Nodos...\0"
     "N\xc5\x93uds...\0"
     "Knoten...\0"
+    "\xe3\x83\x8e\xe3\x83\xbc\xe3\x83\x89...\0"
     "Ninguno\0"
     "Aucun\0"
     "Keine\0"
     "No hay\0"
     "Aucun ici\0"
     "Keine hier\0"
+    "\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
     "Normal\0"
+    "\xe6\xa8\x99\xe6\xba\x96\0"
     "Texto normal\0"
     "Texte normal\0"
     "Normale Schrift\0"
+    "\xe6\xa8\x99\xe6\xba\x96\xe3\x81\xae\xe6\x96\x87\xe5\xad\x97\0"
     "Tama\xc3\xb1o normal\0"
     "Taille normale\0"
     "Normale Gr\xc3\xb6\xc3\x9f\x65\0"
+    "\xe6\xa8\x99\xe6\xba\x96\xe3\x81\xae\xe6\x96\x87\xe5\xad\x97\xe3\x82\xb5\xe3\x82\xa4\xe3\x82\xba\0"
     "No carga: fallo del cargador\0"
     "Pas de charge : d\xc3\xa9\x66\x61ut du chargeur\0"
     "L\xc3\xa4\x64t nicht: Ladefehler\0"
+    "\xe5\x85\x85\xe9\x9b\xbb\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93: \xe5\x85\x85\xe9\x9b\xbb\xe5\x99\xa8\xe3\x81\xae\xe7\x95\xb0\xe5\xb8\xb8\0"
     "Sin conexi\xc3\xb3n\0"
     "Non connect\xc3\xa9\0"
     "Nicht verbunden\0"
+    "\xe6\x9c\xaa\xe6\x8e\xa5\xe7\xb6\x9a\0"
     "No hay memoria suficiente.\0"
     "Pas assez de m\xc3\xa9moire.\0"
     "Nicht genug Speicher.\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x81\x8c\xe8\xb6\xb3\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Sin grabar\0"
     "Pas d'enregistrement\0"
     "Keine Aufnahme\0"
+    "\xe9\x8c\xb2\xe9\x9f\xb3\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\0"
     "Sin elegir\0"
     "Non r\xc3\xa9gl\xc3\xa9\0"
     "Nicht gew\xc3\xa4hlt\0"
     "No mientras se pide una contrase\xc3\xb1\x61.\0"
     "Pas pendant la demande d'un mot de passe.\0"
     "Nicht w\xc3\xa4hrend der Passwortfrage.\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xae\xe5\x85\xa5\xe5\x8a\x9b\xe4\xb8\xad\xe3\x81\xaf\xe4\xbd\xbf\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "No mientras se pueda ver algo privado. Cierra antes esta app u oc\xc3\xbaltalo en Seguridad.\0"
     "Pas tant que du priv\xc3\xa9 peut \xc3\xaatre visible. Fermez d'abord l'app, ou cachez-le dans S\xc3\xa9\x63urit\xc3\xa9.\0"
     "Nicht, solange Privates sichtbar sein kann. Zuerst die App schlie\xc3\x9f\x65n oder es in Sicherheit verbergen.\0"
+    "\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x81\x8c\xe8\xa6\x8b\xe3\x81\x88\xe3\x81\xa6\xe3\x81\x84\xe3\x82\x8b\xe9\x96\x93\xe3\x81\xaf\xe4\xbd\xbf\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe9\x96\x89\xe3\x81\x98\xe3\x82\x8b\xe3\x81\x8b\xe3\x80\x8c\xe4\xbf\x9d\xe8\xad\xb7\xe3\x80\x8d\xe3\x81\xa7\xe9\x9a\xa0\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Nota:\0"
     "Note :\0"
     "Notiz:\0"
+    "\xe3\x83\xa1\xe3\x83\xa2:\0"
     "No se encontr\xc3\xb3 nada.\0"
     "Rien trouv\xc3\xa9.\0"
     "Nichts gefunden.\0"
+    "\xe8\xa6\x8b\xe3\x81\xa4\xe3\x81\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Nada que hacer.\0"
     "Rien \xc3\xa0 faire.\0"
     "Nichts zu tun.\0"
+    "\xe3\x82\x84\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\xaf\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Ajustes de avisos\0"
     "R\xc3\xa9glages notifications\0"
     "Mitteilungen einstellen\0"
+    "\xe9\x80\x9a\xe7\x9f\xa5\xe3\x81\xae\xe8\xa8\xad\xe5\xae\x9a\0"
     "Notifications\0"
     "Mitteilungen\0"
+    "\xe9\x80\x9a\xe7\x9f\xa5\0"
     "nov\0"
     "nov.\0"
     "Nov.\0"
+    "11\xe6\x9c\x88\0"
     "noviembre\0"
     "novembre\0"
     "November\0"
     "N\xc3\xbamero...\0"
     "Num\xc3\xa9ro...\0"
     "Nummer...\0"
+    "\xe7\x95\xaa\xe5\x8f\xb7...\0"
     "OK\0"
     "oct\0"
     "oct.\0"
     "Okt.\0"
+    "10\xe6\x9c\x88\0"
     "octubre\0"
     "octobre\0"
     "Oktober\0"
+    "\xe3\x82\xaa\xe3\x83\x95\0"
     "No: el correo llega solo al tocar Recibir.\0"
     "Non : le courrier n'arrive qu'avec Relever.\0"
     "Aus: Mail kommt nur mit Abrufen.\0"
+    "\xe3\x82\xaa\xe3\x83\x95: \xe3\x80\x8c\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe5\x8f\x97\xe4\xbf\xa1\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x97\xe3\x81\x9f\xe6\x99\x82\xe3\x81\xa0\xe3\x81\x91\xe5\x8f\x97\xe4\xbf\xa1\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Antiguo primero\0"
     "Plus anciennes d'abord\0"
     "\xc3\x84lteste zuerst\0"
+    "\xe5\x8f\xa4\xe3\x81\x84\xe9\xa0\x86\0"
     "S\xc3\xad\0"
     "Oui\0"
     "An\0"
+    "\xe3\x82\xaa\xe3\x83\xb3\0"
     "Con bater\xc3\xad\x61%s\0"
     "Sur batterie%s\0"
     "Akkubetrieb%s\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\xe3\x81\xa7\xe5\x8b\x95\xe4\xbd\x9c\xe4\xb8\xad%s\0"
     "Una semana despu\xc3\xa9s\0"
     "Une semaine apr\xc3\xa8s\0"
     "Eine Woche sp\xc3\xa4ter\0"
+    "1\xe9\x80\xb1\xe9\x96\x93\xe5\xbe\x8c\0"
     "Entonces solo suenan alarmas. Un toque o un bot\xc3\xb3n las calla.\0"
     "Seules les alarmes sonnent alors. Un appui les arr\xc3\xaate.\0"
     "Dann klingen nur Alarme. Tippen oder eine Taste stoppt sie.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe9\x96\x93\xe3\x81\xaf\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\xe3\x81\xa0\xe3\x81\x91\xe3\x81\x8c\xe9\xb3\xb4\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x8b\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x81\xa7\xe6\xad\xa2\xe3\x81\xbe\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Solo las apps marcadas aqu\xc3\xad quitan sus avisos al abrirse.\0"
     "Seules les apps coch\xc3\xa9\x65s ici effacent leurs notifications \xc3\xa0 l'ouverture.\0"
     "Nur die hier gew\xc3\xa4hlten Apps entfernen ihre Mitteilungen beim \xc3\x96\x66\x66nen.\0"
+    "\xe3\x81\x93\xe3\x81\x93\xe3\x81\xa7\xe9\x81\xb8\xe3\x82\x93\xe3\x81\xa0\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xa0\xe3\x81\x91\xe3\x80\x81\xe9\x96\x8b\xe3\x81\x84\xe3\x81\x9f\xe6\x99\x82\xe3\x81\xab\xe9\x80\x9a\xe7\x9f\xa5\xe3\x82\x92\xe6\xb6\x88\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Abrir\0"
     "Ouvrir\0"
     "\xc3\x96\x66\x66nen\0"
+    "\xe9\x96\x8b\xe3\x81\x8f\0"
     "Abrir en Contactos\0"
     "Ouvrir dans Contacts\0"
     "In Adressen \xc3\xb6\x66\x66nen\0"
+    "\xe4\xbd\x8f\xe6\x89\x80\xe9\x8c\xb2\xe3\x81\xa7\xe9\x96\x8b\xe3\x81\x8f\0"
     "Abrir una app quita sus avisos. Desact\xc3\xadvalo para elegir cu\xc3\xa1les lo hacen.\0"
     "Ouvrir une app efface ses notifications. D\xc3\xa9sactivez pour choisir lesquelles.\0"
     "Beim \xc3\x96\x66\x66nen entfernt eine App ihre Mitteilungen. Ausschalten, um Apps zu w\xc3\xa4hlen.\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe9\x96\x8b\xe3\x81\x8f\xe3\x81\xa8\xe9\x80\x9a\xe7\x9f\xa5\xe3\x81\x8c\xe6\xb6\x88\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe3\x80\x81\xe6\xb6\x88\xe3\x81\x99\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x82\x92\xe9\x81\xb8\xe3\x81\xb9\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Se abre sin preguntar.\0"
     "S'ouvre sans demander.\0"
     "\xc3\x96\x66\x66net ohne zu fragen.\0"
+    "\xe7\xa2\xba\xe8\xaa\x8d\xe3\x81\xaa\xe3\x81\x97\xe3\x81\xa7\xe9\x96\x8b\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Opciones\0"
     "Options\0"
     "Optionen\0"
+    "\xe3\x82\xaa\xe3\x83\x97\xe3\x82\xb7\xe3\x83\xa7\xe3\x83\xb3\0"
     "Organizador\0"
     "Organiseur\0"
     "Organizer\0"
+    "\xe5\x80\x8b\xe4\xba\xba\xe6\x83\x85\xe5\xa0\xb1\0"
     "Otro\0"
     "Autre\0"
     "Andere\0"
+    "\xe3\x81\x9d\xe3\x81\xae\xe4\xbb\x96\0"
     "Otro...\0"
     "Autre...\0"
     "Andere...\0"
+    "\xe3\x81\x9d\xe3\x81\xae\xe4\xbb\x96...\0"
     "Otro:\0"
     "Autre :\0"
     "Andere:\0"
+    "\xe3\x81\x9d\xe3\x81\xae\xe4\xbb\x96:\0"
     "Salida\0"
     "\xc3\x80 envoyer\0"
     "Ausgang\0"
+    "\xe9\x80\x81\xe4\xbf\xa1\xe7\xae\xb1\0"
     "Pago:\0"
     "Pay\xc3\xa9 par :\0"
     "Bezahlt:\0"
+    "\xe6\x94\xaf\xe6\x89\x95\xe3\x81\x84:\0"
     "Vincular\0"
     "Associer\0"
     "Koppeln\0"
+    "\xe3\x83\x9a\xe3\x82\xa2\xe8\xa8\xad\xe5\xae\x9a\0"
     "Vincular teclado\0"
     "Associer clavier\0"
     "Tastatur koppeln\0"
+    "\xe3\x82\xad\xe3\x83\xbc\xe3\x83\x9c\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe3\x83\x9a\xe3\x82\xa2\xe8\xa8\xad\xe5\xae\x9a\0"
     "Vincular tel\xc3\xa9\x66ono\0"
     "Associer t\xc3\xa9l\xc3\xa9phone\0"
     "Telefon koppeln\0"
+    "\xe9\x9b\xbb\xe8\xa9\xb1\xe3\x82\x92\xe3\x83\x9a\xe3\x82\xa2\xe8\xa8\xad\xe5\xae\x9a\0"
     "Partes\0"
     "Composants\0"
     "Bauteile\0"
+    "\xe9\x83\xa8\xe5\x93\x81\0"
     "Contrase\xc3\xb1\x61\0"
     "Mot de passe\0"
     "Passwort\0"
     "Con contrase\xc3\xb1\x61\0"
     "Mot de passe mis\0"
     "Mit Passwort\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x82\xe3\x82\x8a\0"
     "Contrase\xc3\xb1\x61:\0"
     "Mot de passe :\0"
     "Passwort:\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89:\0"
     "Pegar\0"
     "Coller\0"
     "Einf\xc3\xbcgen\0"
+    "\xe8\xb2\xbc\xe3\x82\x8a\xe4\xbb\x98\xe3\x81\x91\0"
     "Pegar aqu\xc3\xad\0"
     "Coller ici\0"
     "Hier einf\xc3\xbcgen\0"
+    "\xe3\x81\x93\xe3\x81\x93\xe3\x81\xab\xe8\xb2\xbc\xe3\x82\x8a\xe4\xbb\x98\xe3\x81\x91\0"
+    "\xe4\xb8\x80\xe6\x99\x82\xe5\x81\x9c\xe6\xad\xa2\0"
     "Personal\0"
     "Personnel\0"
     "Privat\0"
+    "\xe5\x80\x8b\xe4\xba\xba\0"
     "Tel\xc3\xa9\x66ono\0"
     "T\xc3\xa9l\xc3\xa9phone\0"
     "Telefon\0"
+    "\xe9\x9b\xbb\xe8\xa9\xb1\0"
     "Sinc. tel\xc3\xa9\x66ono\0"
     "Synchro t\xc3\xa9l\xc3\xa9phone\0"
     "Telefon-Abgleich\0"
+    "\xe9\x9b\xbb\xe8\xa9\xb1\xe3\x81\xa8\xe5\x90\x8c\xe6\x9c\x9f\0"
     "Tel\xc3\xa9\x66ono:\0"
     "T\xc3\xa9l\xc3\xa9phone :\0"
     "Telefon:\0"
+    "\xe9\x9b\xbb\xe8\xa9\xb1:\0"
     "Foto\0"
     "Photo\0"
+    "\xe5\x86\x99\xe7\x9c\x9f\0"
     "Fotos\0"
     "Photos\0"
     "Lugar y hora\0"
     "Lieu et heure\0"
     "Ort und Zeit\0"
+    "\xe5\xa0\xb4\xe6\x89\x80\xe3\x81\xa8\xe6\x99\x82\xe5\x88\xbb\0"
     "Reproducir\0"
     "\xc3\x89\x63outer\0"
     "Abspielen\0"
+    "\xe5\x86\x8d\xe7\x94\x9f\0"
     "O\xc3\xadr nota de voz\0"
     "\xc3\x89\x63outer la note vocale\0"
     "Sprachnotiz abspielen\0"
+    "\xe9\x9f\xb3\xe5\xa3\xb0\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe5\x86\x8d\xe7\x94\x9f\0"
     "Conecta el lector de huellas para a\xc3\xb1\x61\x64ir dedos.\0"
     "Branchez le lecteur d'empreintes pour ajouter des doigts.\0"
     "Zum Hinzuf\xc3\xbcgen den Fingerabdruckleser anstecken.\0"
+    "\xe6\x8c\x87\xe3\x82\x92\xe8\xbf\xbd\xe5\x8a\xa0\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xab\xe3\x81\xaf\xe3\x80\x81\xe6\x8c\x87\xe7\xb4\x8b\xe8\xaa\xad\xe5\x8f\x96\xe5\x99\xa8\xe3\x82\x92\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Energ\xc3\xad\x61\0"
     "\xc3\x89nergie\0"
     "Energie\0"
+    "\xe9\x9b\xbb\xe6\xba\x90\0"
     "Energ\xc3\xad\x61:\0"
     "\xc3\x89nergie :\0"
     "Energie:\0"
+    "\xe9\x9b\xbb\xe6\xba\x90:\0"
     "Alimentado %s%s\0"
     "Aliment\xc3\xa9 %s%s\0"
     "Strom %s%s\0"
+    "\xe7\xb5\xa6\xe9\x9b\xbb\xe4\xb8\xad %s%s\0"
     "Opciones...\0"
     "Options...\0"
     "Optionen...\0"
+    "\xe8\xa8\xad\xe5\xae\x9a...\0"
     "Presi\xc3\xb3n\0"
     "Pression\0"
     "Druck\0"
+    "\xe6\xb0\x97\xe5\x9c\xa7\0"
     "Prioridad:\0"
     "Priorit\xc3\xa9 :\0"
     "Priorit\xc3\xa4t:\0"
+    "\xe5\x84\xaa\xe5\x85\x88\xe5\xba\xa6:\0"
     "Privado\0"
     "Priv\xc3\xa9\0"
+    "\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\0"
     "Lo privado aparece en las listas.\0"
     "Le priv\xc3\xa9 figure dans les listes.\0"
     "Privates steht in den Listen.\0"
+    "\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x82\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Privado:\0"
     "Priv\xc3\xa9 :\0"
+    "\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b:\0"
     "Protege lo privado.\0"
     "Prot\xc3\xa8ge ce qui est priv\xc3\xa9.\0"
     "Sch\xc3\xbctzt Privates.\0"
+    "\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe5\xae\x88\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "\xc2\xbf\x44\x65jar %s como de f\xc3\xa1\x62rica?\0"
     "Remettre %s comme \xc3\xa0 l'origine ?\0"
     "%s auf Anfang zur\xc3\xbc\x63ksetzen?\0"
+    "%s\xe3\x82\x92\xe5\x88\x9d\xe6\x9c\x9f\xe7\x8a\xb6\xe6\x85\x8b\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Restaurar\0"
     "R\xc3\xa9tablir\0"
     "Zur\xc3\xbc\x63kholen\0"
+    "\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x99\0"
     "Restaurar todo\0"
     "Tout r\xc3\xa9tablir\0"
     "Alles zur\xc3\xbc\x63kholen\0"
+    "\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x99\0"
     "Restaurar todo...\0"
     "Tout r\xc3\xa9tablir...\0"
     "Alles zur\xc3\xbc\x63kholen...\0"
+    "\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x99...\0"
     "\xc2\xbf\x44\x65jar todas estas p\xc3\xa1ginas como de f\xc3\xa1\x62rica?\0"
     "Remettre toutes ces pages comme \xc3\xa0 l'origine ?\0"
     "Alle diese Seiten auf Anfang zur\xc3\xbc\x63ksetzen?\0"
+    "\xe3\x81\x93\xe3\x82\x8c\xe3\x82\x89\xe3\x81\xae\xe7\x94\xbb\xe9\x9d\xa2\xe3\x82\x92\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x88\x9d\xe6\x9c\x9f\xe7\x8a\xb6\xe6\x85\x8b\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Dejar como de f\xc3\xa1\x62rica:\0"
     "Remettre comme \xc3\xa0 l'origine :\0"
     "Auf Anfang zur\xc3\xbc\x63ksetzen:\0"
+    "\xe5\x88\x9d\xe6\x9c\x9f\xe7\x8a\xb6\xe6\x85\x8b\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x99:\0"
     "Restaurar de esta copia:\0"
     "R\xc3\xa9tablir de cette sauvegarde :\0"
     "Aus dieser Sicherung holen:\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\xe3\x81\x8b\xe3\x82\x89\xe5\xbe\xa9\xe5\x85\x83:\0"
     "\xc2\xbf\x44\x65volver todo lo de esta lista a su sitio?\0"
     "Remettre toute cette liste \xc3\xa0 sa place ?\0"
     "Alles in dieser Liste an seinen Platz zur\xc3\xbc\x63k?\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x85\x83\xe3\x81\xae\xe5\xa0\xb4\xe6\x89\x80\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Poner lo de hoy:\0"
     "Ins\xc3\xa9rer du jour :\0"
     "Heutiges einsetzen:\0"
+    "\xe4\xbb\x8a\xe6\x97\xa5\xe3\x81\xae\xe5\x80\xa4\xe3\x82\x92\xe6\x8c\xbf\xe5\x85\xa5:\0"
     "Restaurando...\0"
     "R\xc3\xa9tablissement...\0"
     "Zur\xc3\xbc\x63kholen...\0"
+    "\xe5\xbe\xa9\xe5\x85\x83\xe4\xb8\xad...\0"
+    "\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99...\0"
     "Botones r\xc3\xa1pidos\0"
     "Boutons rapides\0"
     "Schnelltasten\0"
+    "\xe3\x82\xaf\xe3\x82\xa4\xe3\x83\x83\xe3\x82\xaf\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\0"
     "Botones r\xc3\xa1pidos...\0"
     "Boutons rapides...\0"
     "Schnelltasten...\0"
+    "\xe3\x82\xaf\xe3\x82\xa4\xe3\x83\x83\xe3\x82\xaf\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3...\0"
     "Silencio desde\0"
     "Silence de\0"
     "Ruhe ab\0"
+    "\xe9\x9d\x99\xe3\x81\x8b\xe3\x81\xaa\xe6\x99\x82\xe9\x96\x93\xe3\x81\xae\xe9\x96\x8b\xe5\xa7\x8b\0"
     "Silencio hasta\0"
     "Silence jusqu'\xc3\xa0\0"
     "Ruhe bis\0"
+    "\xe9\x9d\x99\xe3\x81\x8b\xe3\x81\xaa\xe6\x99\x82\xe9\x96\x93\xe3\x81\xae\xe7\xb5\x82\xe4\xba\x86\0"
     "Horas de silencio\0"
     "Heures calmes\0"
     "Ruhezeit\0"
+    "\xe9\x9d\x99\xe3\x81\x8b\xe3\x81\xaa\xe6\x99\x82\xe9\x96\x93\xe5\xb8\xaf\0"
     "Leer\0"
     "Lire\0"
     "Lesen\0"
+    "\xe8\xaa\xad\xe3\x82\x80\0"
     "Leer etiqueta\0"
     "Lire un tag\0"
     "Tag lesen\0"
+    "\xe3\x82\xbf\xe3\x82\xb0\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x80\0"
     "Solo lectura\0"
     "Lecture seule\0"
     "Nur lesen\0"
+    "\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe5\xb0\x82\xe7\x94\xa8\0"
     "Lector\0"
     "Lecteur\0"
     "Leser\0"
+    "\xe3\x83\xaa\xe3\x83\xbc\xe3\x83\x80\xe3\x83\xbc\0"
     "Lectura\0"
     "Lecture\0"
+    "\xe8\xaa\xad\xe6\x9b\xb8\0"
     "Listo para el foco\0"
     "Pr\xc3\xaat\0"
     "Bereit zum Fokus\0"
+    "\xe6\xba\x96\xe5\x82\x99\xe5\xae\x8c\xe4\xba\x86\0"
     "Recientes\0"
     "R\xc3\xa9\x63\x65nts\0"
     "Zuletzt\0"
+    "\xe6\x9c\x80\xe8\xbf\x91\0"
     "Ficha\0"
     "Fiche\0"
     "Eintrag\0"
+    "\xe9\xa0\x85\xe7\x9b\xae\0"
     "Grabar nota de voz\0"
     "Enregistrer note vocale\0"
     "Sprachnotiz aufnehmen\0"
+    "\xe9\x9f\xb3\xe5\xa3\xb0\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe9\x8c\xb2\xe9\x9f\xb3\0"
     "Grabando\0"
     "Enregistrement\0"
     "Aufnahme\0"
+    "\xe9\x8c\xb2\xe9\x9f\xb3\xe4\xb8\xad\0"
     "Datos\0"
     "Fiches\0"
     "Eintr\xc3\xa4ge\0"
     "Se ocultan solo en este dispositivo:\0"
     "Cach\xc3\xa9\x65s sur cet appareil seulement :\0"
     "Nur auf diesem Ger\xc3\xa4t verborgen:\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe6\xa9\x9f\xe5\x99\xa8\xe3\x81\xae\xe4\xb8\x8a\xe3\x81\xa7\xe3\x81\xa0\xe3\x81\x91\xe9\x9a\xa0\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99:\0"
     "Lo marcado como Privado se puede ocultar hasta dar la contrase\xc3\xb1\x61. El dispositivo tambi\xc3\xa9n puede pedirla al encenderse. Puedes saltar este paso.\0"
     "Ce qui est marqu\xc3\xa9 Priv\xc3\xa9 peut \xc3\xaatre cach\xc3\xa9 jusqu'au mot de passe. L'appareil peut aussi le demander \xc3\xa0 l'allumage. Vous pouvez passer cette \xc3\xa9tape.\0"
     "Als Privat Markiertes l\xc3\xa4sst sich verbergen, bis das Passwort kommt. Das Ger\xc3\xa4t kann es auch beim Einschalten verlangen. Das k\xc3\xb6nnen Sie auslassen.\0"
+    "\xe3\x80\x8c\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x80\x8d\xe3\x81\xab\xe3\x81\x97\xe3\x81\x9f\xe9\xa0\x85\xe7\x9b\xae\xe3\x81\xaf\xe3\x80\x81\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xbe\xe3\x81\xa7\xe9\x9a\xa0\xe3\x81\x9b\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe9\x9b\xbb\xe6\xba\x90\xe3\x82\x92\xe5\x85\xa5\xe3\x82\x8c\xe3\x82\x8b\xe3\x81\x9f\xe3\x81\xb3\xe3\x81\xab\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe6\xb1\x82\xe3\x82\x81\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x82\x82\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\x97\xe3\x81\xaa\xe3\x81\x8f\xe3\x81\xa6\xe3\x82\x82\xe3\x81\x8b\xe3\x81\xbe\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Rojo\0"
     "Rouge\0"
     "Rot\0"
+    "\xe8\xb5\xa4\0"
     "Rehacer\0"
     "Wiederholen\0"
+    "\xe3\x82\x84\xe3\x82\x8a\xe7\x9b\xb4\xe3\x81\x97\0"
     "Actualizar\0"
     "Actualiser\0"
     "Neu laden\0"
+    "\xe6\x9b\xb4\xe6\x96\xb0\0"
     "Redes guardadas\0"
     "R\xc3\xa9seaux m\xc3\xa9moris\xc3\xa9s\0"
     "Gemerkte Netze\0"
+    "\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x97\xe3\x81\x9f\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf\0"
     "Redes guardadas...\0"
     "R\xc3\xa9seaux m\xc3\xa9moris\xc3\xa9s...\0"
     "Gemerkte Netze...\0"
+    "\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x97\xe3\x81\x9f\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf...\0"
     "Recordar dentro de\0"
     "Rappeler dans\0"
     "Erneut erinnern in\0"
+    "\xe5\x86\x8d\xe9\x80\x9a\xe7\x9f\xa5\xe3\x81\xbe\xe3\x81\xa7\xe3\x81\xae\xe6\x99\x82\xe9\x96\x93\0"
     "Quitar\0"
     "Enlever\0"
     "Entfernen\0"
     "Quitar (no est\xc3\xa1 en Contactos)\0"
     "Enlever (pas dans Contacts)\0"
     "Entfernen (nicht in Adressen)\0"
+    "\xe5\xa4\x96\xe3\x81\x99\xef\xbc\x88\xe4\xbd\x8f\xe6\x89\x80\xe9\x8c\xb2\xe3\x81\xab\xe3\x81\xaa\xe3\x81\x97\xef\xbc\x89\0"
     "Renombrar\0"
     "Renommer\0"
     "Umbenennen\0"
+    "\xe5\x90\x8d\xe5\x89\x8d\xe3\x82\x92\xe5\xa4\x89\xe6\x9b\xb4\0"
     "Renombrar categor\xc3\xad\x61\0"
     "Renommer cat\xc3\xa9gorie\0"
     "Kategorie umbenennen\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe5\x90\x8d\xe3\x81\xae\xe5\xa4\x89\xe6\x9b\xb4\0"
     "Renombrar...\0"
     "Renommer...\0"
     "Umbenennen...\0"
+    "\xe5\x90\x8d\xe5\x89\x8d\xe3\x82\x92\xe5\xa4\x89\xe6\x9b\xb4...\0"
     "Repetir\0"
     "R\xc3\xa9p\xc3\xa9ter\0"
+    "\xe7\xb9\xb0\xe3\x82\x8a\xe8\xbf\x94\xe3\x81\x97\0"
     "Repetir:\0"
     "R\xc3\xa9p\xc3\xa9ter :\0"
     "Wdh.:\0"
+    "\xe7\xb9\xb0\xe3\x82\x8a\xe8\xbf\x94\xe3\x81\x97:\0"
     "Sustituir\0"
     "Remplacer\0"
     "Ersetzen\0"
+    "\xe7\xbd\xae\xe3\x81\x8d\xe6\x8f\x9b\xe3\x81\x88\0"
     "Responder\0"
     "R\xc3\xa9pondre\0"
     "Antworten\0"
+    "\xe8\xbf\x94\xe4\xbf\xa1\0"
     "Responder a todos\0"
     "R\xc3\xa9pondre \xc3\xa0 tous\0"
     "Allen antworten\0"
+    "\xe5\x85\xa8\xe5\x93\xa1\xe3\x81\xab\xe8\xbf\x94\xe4\xbf\xa1\0"
     "Reiniciar\0"
     "R\xc3\xa9initialiser\0"
     "Zur\xc3\xbc\x63ksetzen\0"
+    "\xe5\x88\x9d\xe6\x9c\x9f\xe5\x8c\x96\0"
     "Reintentar\0"
     "R\xc3\xa9\x65ssayer\0"
     "Nochmal\0"
+    "\xe5\x86\x8d\xe8\xa9\xa6\xe8\xa1\x8c\0"
     "Rondas hechas: %d\0"
     "S\xc3\xa9\x61nces faites : %d\0"
     "Runden: %d\0"
+    "\xe7\xb5\x82\xe3\x81\x88\xe3\x81\x9f\xe5\x9b\x9e\xe6\x95\xb0: %d\0"
     "Ejecutar\0"
     "Lancer\0"
     "Ausf\xc3\xbchren\0"
+    "\xe5\xae\x9f\xe8\xa1\x8c\0"
     "s\xc3\xa1\x62\0"
     "sam.\0"
     "Sa\0"
+    "\xe5\x9c\x9f\0"
     "s\xc3\xa1\x62\x61\x64o\0"
     "samedi\0"
     "Samstag\0"
+    "\xe5\x9c\x9f\xe6\x9b\x9c\xe6\x97\xa5\0"
     "Guardar\0"
     "Enregistrer\0"
+    "\xe4\xbf\x9d\xe5\xad\x98\0"
     "Guardar igual\0"
     "Enregistrer quand m\xc3\xaame\0"
     "Trotzdem\0"
     "Guardar como...\0"
     "Enregistrer sous...\0"
     "Sichern als...\0"
+    "\xe5\x88\xa5\xe5\x90\x8d\xe3\x81\xa7\xe4\xbf\x9d\xe5\xad\x98...\0"
     "Guardar como plantilla\0"
     "Enregistrer mod\xc3\xa8le\0"
     "Als Vorlage sichern\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xa8\xe3\x81\x97\xe3\x81\xa6\xe4\xbf\x9d\xe5\xad\x98\0"
     "Guardar como plantilla...\0"
     "Enregistrer mod\xc3\xa8le...\0"
     "Als Vorlage sichern...\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xa8\xe3\x81\x97\xe3\x81\xa6\xe4\xbf\x9d\xe5\xad\x98...\0"
     "Escanear\0"
     "Scanner\0"
     "Scannen\0"
     "Foto de pantalla\0"
     "Copie d'\xc3\xa9\x63ran\0"
     "Bildschirmfoto\0"
+    "\xe7\x94\xbb\xe9\x9d\xa2\xe3\x81\xae\xe5\x86\x99\xe7\x9c\x9f\0"
     "Pantalla y sonido\0"
     "\xc3\x89\x63ran et son\0"
     "Anzeige und Ton\0"
+    "\xe7\x94\xbb\xe9\x9d\xa2\xe3\x81\xa8\xe9\x9f\xb3\0"
     "Segundos\0"
     "Secondes\0"
     "Sekunden\0"
+    "\xe7\xa7\x92\0"
     "Seguridad\0"
     "S\xc3\xa9\x63urit\xc3\xa9\0"
     "Sicherheit\0"
+    "\xe4\xbf\x9d\xe8\xad\xb7\0"
     "Seleccionar todo\0"
     "Tout s\xc3\xa9lectionner\0"
     "Alles ausw\xc3\xa4hlen\0"
+    "\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe9\x81\xb8\xe6\x8a\x9e\0"
     "Envoi\0"
     "Senden\0"
+    "\xe9\x80\x81\xe4\xbf\xa1\0"
     "Enviados\0"
     "Envoy\xc3\xa9s\0"
     "Gesendet\0"
+    "\xe9\x80\x81\xe4\xbf\xa1\xe6\xb8\x88\xe3\x81\xbf\0"
     "sep\0"
     "sept.\0"
     "Sep.\0"
+    "9\xe6\x9c\x88\0"
     "septiembre\0"
     "septembre\0"
     "September\0"
     "Servicio:\0"
     "Service :\0"
     "Dienst:\0"
+    "\xe3\x82\xb5\xe3\x83\xbc\xe3\x83\x93\xe3\x82\xb9:\0"
     "Ajustar\0"
     "R\xc3\xa9gler\0"
     "Uhr stellen\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe8\xa8\xad\xe5\xae\x9a\0"
     "Poner en hora...\0"
     "R\xc3\xa9gler l'heure...\0"
     "Uhr stellen...\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe8\xa8\xad\xe5\xae\x9a...\0"
     "Poner la hora\0"
     "R\xc3\xa9gler l'heure\0"
     "Zeit einstellen\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe3\x82\x92\xe5\x90\x88\xe3\x82\x8f\xe3\x81\x9b\xe3\x82\x8b\0"
     "Poner contrase\xc3\xb1\x61...\0"
     "Mot de passe...\0"
     "Passwort setzen...\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe8\xa8\xad\xe5\xae\x9a...\0"
     "Pon antes una contrase\xc3\xb1\x61. Siempre abre, aunque no se reconozca un dedo o falte el lector.\0"
     "Mettez d'abord un mot de passe. Il ouvre toujours, m\xc3\xaame si un doigt n'est pas reconnu ou sans lecteur.\0"
     "Zuerst ein Passwort setzen. Es \xc3\xb6\x66\x66net immer, auch wenn ein Finger nicht erkannt wird oder der Leser fehlt.\0"
+    "\xe5\x85\x88\xe3\x81\xab\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\xe6\x8c\x87\xe3\x81\x8c\xe8\xaa\x8d\xe8\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xaa\xe3\x81\x84\xe6\x99\x82\xe3\x82\x84\xe8\xaa\xad\xe5\x8f\x96\xe5\x99\xa8\xe3\x81\x8c\xe3\x81\xaa\xe3\x81\x84\xe6\x99\x82\xe3\x81\xa7\xe3\x82\x82\xe3\x80\x81\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xa7\xe5\xbf\x85\xe3\x81\x9a\xe9\x96\x8b\xe3\x81\x91\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Ajustes\0"
     "R\xc3\xa9glages\0"
     "Einstellungen\0"
+    "\xe8\xa8\xad\xe5\xae\x9a\0"
     "Ajustes y apps\0"
     "R\xc3\xa9glages et lanceur\0"
     "Einstellungen und Start\0"
+    "\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\xa8\xe3\x83\xa9\xe3\x83\xb3\xe3\x83\x81\xe3\x83\xa3\xe3\x83\xbc\0"
     "Ajustes...\0"
     "R\xc3\xa9glages...\0"
     "Einstellungen...\0"
     "May\xc3\xbas\0"
     "Maj\0"
     "Umsch.\0"
+    "Shift\0"
     "Atajo\0"
     "Raccourci\0"
     "K\xc3\xbcrzel\0"
+    "\xe7\x9f\xad\xe7\xb8\xae\xe8\xaa\x9e\0"
     "Atajo:\0"
     "Raccourci :\0"
     "K\xc3\xbcrzel:\0"
+    "\xe7\x9f\xad\xe7\xb8\xae\xe8\xaa\x9e:\0"
     "Atajos\0"
     "Raccourcis\0"
     "Atajos...\0"
     "Raccourcis...\0"
     "K\xc3\xbcrzel...\0"
+    "\xe7\x9f\xad\xe7\xb8\xae\xe8\xaa\x9e...\0"
     "Mostrar\0"
     "Montrer\0"
     "Zeigen\0"
     "Ver archivos ocultos\0"
     "Voir fichiers cach\xc3\xa9s\0"
     "Versteckte Dateien\0"
+    "\xe9\x9a\xa0\xe3\x81\x97\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x82\x92\xe8\xa1\xa8\xe7\xa4\xba\0"
     "Ver hechas\0"
     "Voir termin\xc3\xa9\x65s\0"
     "Erledigte zeigen\0"
+    "\xe6\xb8\x88\xe3\x82\x93\xe3\x81\xa0\xe9\xa0\x85\xe7\x9b\xae\xe3\x82\x92\xe8\xa1\xa8\xe7\xa4\xba\0"
     "Ver las letras\0"
     "Voir les lettres\0"
     "Buchstaben zeigen\0"
+    "\xe6\x96\x87\xe5\xad\x97\xe3\x81\xae\xe6\x9b\xb8\xe3\x81\x8d\xe6\x96\xb9\0"
     "Mostrar las apps:\0"
     "Montrer les apps :\0"
     "Apps zeigen:\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe4\xb8\xa6\xe3\x81\xb3\xe9\xa0\x86:\0"
     "En barras grises.\0"
     "En barres grises.\0"
     "Als graue Balken.\0"
+    "\xe7\x81\xb0\xe8\x89\xb2\xe3\x81\xae\xe5\xb8\xaf\xe3\x81\xa7\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "L\xc3\xadmite:\0"
     "Limite :\0"
     "Grenze:\0"
+    "\xe3\x82\xb5\xe3\x82\xa4\xe3\x82\xba\xe3\x81\xae\xe4\xb8\x8a\xe9\x99\x90:\0"
     "Dibujo\0"
     "Dessin\0"
     "Skizze\0"
+    "\xe3\x82\xb9\xe3\x82\xb1\xe3\x83\x83\xe3\x83\x81\0"
     "Skizzen\0"
     "Saltar\0"
     "Passer\0"
     "Beenden\0"
+    "\xe7\x9c\x81\xe7\x95\xa5\0"
     "Menor primero\0"
     "Plus petites d'abord\0"
     "Kleinste zuerst\0"
+    "\xe5\xb0\x8f\xe3\x81\x95\xe3\x81\x84\xe9\xa0\x86\0"
     "Posponer\0"
     "Schlummern\0"
+    "\xe3\x82\xb9\xe3\x83\x8c\xe3\x83\xbc\xe3\x82\xba\0"
     "Ordenar apps\0"
     "Trier les apps\0"
     "Apps sortieren\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe4\xb8\xa6\xe3\x81\xb9\xe6\x9b\xbf\xe3\x81\x88\0"
     "Ordenar apps...\0"
     "Trier les apps...\0"
     "Apps sortieren...\0"
+    "\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xae\xe4\xb8\xa6\xe3\x81\xb9\xe6\x9b\xbf\xe3\x81\x88...\0"
     "Por fecha\0"
     "Par date\0"
     "Nach Datum\0"
+    "\xe6\x97\xa5\xe4\xbb\x98\xe9\xa0\x86\0"
     "Por nombre\0"
     "Par nom\0"
     "Nach Name\0"
+    "\xe5\x90\x8d\xe5\x89\x8d\xe9\xa0\x86\0"
     "Por tama\xc3\xb1o\0"
     "Par taille\0"
     "Nach Gr\xc3\xb6\xc3\x9f\x65\0"
+    "\xe3\x82\xb5\xe3\x82\xa4\xe3\x82\xba\xe9\xa0\x86\0"
     "Sonido\0"
     "Son\0"
     "Ton\0"
+    "\xe9\x9f\xb3\0"
     "Sonidos\0"
     "Sons\0"
     "T\xc3\xb6ne\0"
     "Fuente:\0"
     "Source :\0"
     "Quelle:\0"
+    "\xe9\x85\x8d\xe5\xb8\x83\xe5\x85\x83:\0"
     "Fuentes\0"
     "Sources\0"
     "Quellen\0"
+    "\xe9\x85\x8d\xe5\xb8\x83\xe5\x85\x83\0"
     "Fuentes...\0"
     "Sources...\0"
     "Quellen...\0"
+    "\xe9\x85\x8d\xe5\xb8\x83\xe5\x85\x83...\0"
     "Altavoz\0"
     "Haut-parleur\0"
     "Lautsprecher\0"
+    "\xe3\x82\xb9\xe3\x83\x94\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\0"
     "Velocidad\0"
     "Vitesse\0"
     "Tempo\0"
+    "\xe9\x80\x9f\xe5\xba\xa6\0"
     "Empezar\0"
     "D\xc3\xa9marrer\0"
     "Hora de inicio\0"
@@ -2238,446 +2944,593 @@ const char tr_text[] =
     "Provincia:\0"
     "R\xc3\xa9gion :\0"
     "Bundesland:\0"
+    "\xe9\x83\xbd\xe9\x81\x93\xe5\xba\x9c\xe7\x9c\x8c:\0"
     "Estado:\0"
     "\xc3\x89tat :\0"
     "Status:\0"
+    "\xe7\x8a\xb6\xe6\x85\x8b:\0"
     "Pasos\0"
     "\xc3\x89tapes\0"
     "Schritte\0"
+    "\xe6\x89\x8b\xe9\xa0\x86\0"
     "Arr\xc3\xaater\0"
     "Stopp\0"
+    "\xe5\x81\x9c\xe6\xad\xa2\0"
     "Tienda\0"
     "Boutique\0"
     "Store\0"
+    "\xe3\x82\xb9\xe3\x83\x88\xe3\x82\xa2\0"
     "Trazos\0"
     "Trac\xc3\xa9s\0"
     "Schriftzeichen\0"
+    "\xe6\x89\x8b\xe6\x9b\xb8\xe3\x81\x8d\0"
     "Asunto:\0"
     "Objet :\0"
     "Betreff:\0"
+    "\xe4\xbb\xb6\xe5\x90\x8d:\0"
     "Sugerir\0"
     "Proposer\0"
     "Vorschlagen\0"
+    "\xe5\x80\x99\xe8\xa3\x9c\0"
     "Sugerir palabras\0"
     "Proposer des mots\0"
     "W\xc3\xb6rter vorschlagen\0"
+    "\xe8\xaa\x9e\xe3\x81\xae\xe5\x80\x99\xe8\xa3\x9c\xe3\x82\x92\xe5\x87\xba\xe3\x81\x99\0"
     "Sugerir, corregir\0"
     "Proposer, corriger\0"
     "Vorschlagen, korrigieren\0"
+    "\xe5\x80\x99\xe8\xa3\x9c\xe3\x80\x81\xe8\xa8\x82\xe6\xad\xa3\0"
     "dom\0"
     "dim.\0"
     "So\0"
     "domingo\0"
     "dimanche\0"
     "Sonntag\0"
+    "\xe6\x97\xa5\xe6\x9b\x9c\xe6\x97\xa5\0"
     "Material\0"
     "Fournitures\0"
+    "\xe7\x94\xa8\xe5\x93\x81\0"
     "S\xc3\xadmbolos\0"
     "Symboles\0"
     "Symbole\0"
+    "\xe8\xa8\x98\xe5\x8f\xb7\0"
     "S\xc3\xadmbolos...\0"
     "Symboles...\0"
     "Symbole...\0"
+    "\xe8\xa8\x98\xe5\x8f\xb7...\0"
     "Sistema\0"
     "Syst\xc3\xa8me\0"
     "System\0"
+    "\xe3\x82\xb7\xe3\x82\xb9\xe3\x83\x86\xe3\x83\xa0\0"
     "Tomar\0"
     "Prendre\0"
     "Aufnehmen\0"
+    "\xe6\x92\xae\xe5\xbd\xb1\0"
     "Toca Nuevo para a\xc3\xb1\x61\x64ir una.\0"
     "Touchez Cr\xc3\xa9\x65r pour en ajouter une.\0"
     "Auf Neu tippen, um eine anzulegen.\0"
+    "\xe3\x80\x8c\xe6\x96\xb0\xe8\xa6\x8f\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x97\xe3\x81\xa6\xe8\xbf\xbd\xe5\x8a\xa0\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Toca Nuevo para a\xc3\xb1\x61\x64ir uno.\0"
     "Touchez Cr\xc3\xa9\x65r pour en ajouter.\0"
     "Auf Neu tippen, um anzufangen.\0"
     "Toca Nuevo para dibujar.\0"
     "Touchez Cr\xc3\xa9\x65r pour dessiner.\0"
     "Auf Neu tippen, um zu zeichnen.\0"
+    "\xe3\x80\x8c\xe6\x96\xb0\xe8\xa6\x8f\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x97\xe3\x81\xa6\xe6\x8f\x8f\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Toca Nuevo para escribir.\0"
     "Touchez Cr\xc3\xa9\x65r pour \xc3\xa9\x63rire.\0"
     "Auf Neu tippen, um zu schreiben.\0"
+    "\xe3\x80\x8c\xe6\x96\xb0\xe8\xa6\x8f\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x97\xe3\x81\xa6\xe6\x9b\xb8\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Toca Abrir y escribe la contrase\xc3\xb1\x61.\0"
     "Touchez Ouvrir, puis le mot de passe.\0"
     "Auf Entsperren tippen, dann das Passwort.\0"
+    "\xe3\x80\x8c\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf\xe8\xa7\xa3\xe9\x99\xa4\xe3\x80\x8d\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x97\xe3\x80\x81\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Toca una ciudad para cambiarla.\0"
     "Touchez une ville pour la changer.\0"
     "Eine Stadt antippen, um sie zu \xc3\xa4ndern.\0"
+    "\xe9\x83\xbd\xe5\xb8\x82\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Toca para cambiarla.\0"
     "Touchez pour changer.\0"
     "Antippen zum \xc3\x84ndern.\0"
+    "\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\xa7\xe5\xa4\x89\xe6\x9b\xb4\xe3\x81\x8b\xe5\x89\x8a\xe9\x99\xa4\xe3\x80\x82\0"
     "Avisar del correo nuevo\0"
     "Signaler le nouveau courrier\0"
     "Neue Mail melden\0"
+    "\xe6\x96\xb0\xe7\x9d\x80\xe3\x83\xa1\xe3\x83\xbc\xe3\x83\xab\xe3\x82\x92\xe9\x80\x9a\xe7\x9f\xa5\0"
     "Temperatura\0"
     "Temp\xc3\xa9rature\0"
     "Temperatur\0"
+    "\xe6\xb0\x97\xe6\xb8\xa9\0"
     "Plantillas\0"
     "Mod\xc3\xa8les\0"
     "Vorlagen\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\0"
     "Texto a %.60s\0"
     "SMS \xc3\xa0 %.60s\0"
     "SMS an %.60s\0"
+    "SMS: %.60s\0"
     "Tama\xc3\xb1o del texto\0"
     "Taille du texte\0"
     "Schriftgr\xc3\xb6\xc3\x9f\x65\0"
+    "\xe6\x96\x87\xe5\xad\x97\xe3\x82\xb5\xe3\x82\xa4\xe3\x82\xba\0"
     "Texto:\0"
     "Texte :\0"
     "Text:\0"
+    "\xe6\x96\x87\xe7\xab\xa0:\0"
     "No ha funcionado. Prueba otra vez:\0"
     "Cela n'a pas march\xc3\xa9. R\xc3\xa9\x65ssayez :\0"
     "Das ging nicht. Noch einmal:\0"
+    "\xe3\x81\x86\xe3\x81\xbe\xe3\x81\x8f\xe3\x81\x84\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe3\x82\x82\xe3\x81\x86\xe4\xb8\x80\xe5\xba\xa6:\0"
     "Esa no es la contrase\xc3\xb1\x61.\0"
     "Ce n'est pas le mot de passe.\0"
     "Das ist nicht das Passwort.\0"
+    "\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe9\x81\x95\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "No se pudo leer esa plantilla.\0"
     "Ce mod\xc3\xa8le n'a pas pu \xc3\xaatre lu.\0"
     "Diese Vorlage ist nicht lesbar.\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "No se pudo hacer la copia.\0"
     "La sauvegarde n'a pas pu \xc3\xaatre faite.\0"
     "Die Sicherung ist fehlgeschlagen.\0"
+    "\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xa2\xe3\x83\x83\xe3\x83\x97\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "La bater\xc3\xad\x61 est\xc3\xa1 agotada. Almanac se apaga %s, con todo guardado. C\xc3\xa1rgalo.\0"
     "La batterie est vide. Almanac s'\xc3\xa9teint %s, tout est enregistr\xc3\xa9. Rechargez-le.\0"
     "Der Akku ist leer. Almanac schaltet sich %s aus, alles ist gesichert. Bitte laden.\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\xe3\x81\x8c\xe7\xa9\xba\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82%sAlmanac\xe3\x81\xae\xe9\x9b\xbb\xe6\xba\x90\xe3\x81\x8c\xe5\x88\x87\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\x86\x85\xe5\xae\xb9\xe3\x81\xaf\xe4\xbf\x9d\xe5\xad\x98\xe6\xb8\x88\xe3\x81\xbf\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe5\x85\x85\xe9\x9b\xbb\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Queda poca bater\xc3\xad\x61. Conecta pronto el cargador.\0"
     "La batterie est faible. Branchez bient\xc3\xb4t le chargeur.\0"
     "Der Akku ist schwach. Bald ans Ladeger\xc3\xa4t.\0"
+    "\xe9\x9b\xbb\xe6\xb1\xa0\xe3\x81\x8c\xe6\xae\x8b\xe3\x82\x8a\xe5\xb0\x91\xe3\x81\xaa\xe3\x81\x8f\xe3\x81\xaa\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe6\x97\xa9\xe3\x82\x81\xe3\x81\xab\xe5\x85\x85\xe9\x9b\xbb\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Los botones junto a la hora. Mant\xc3\xa9n uno pulsado para ver todo lo que hace.\0"
     "Les boutons pr\xc3\xa8s de l'heure. Maintenez-en un pour voir ce qu'il fait.\0"
     "Die Tasten neben der Uhrzeit. Eine halten, um alles zu sehen.\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe3\x81\xae\xe6\xa8\xaa\xe3\x81\xae\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe9\x95\xb7\xe6\x8a\xbc\xe3\x81\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe3\x80\x81\xe3\x81\xa7\xe3\x81\x8d\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\x8c\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x87\xba\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "La tarjeta est\xc3\xa1 llena.\0"
     "La carte est pleine.\0"
     "Die Karte ist voll.\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe3\x81\x84\xe3\x81\xa3\xe3\x81\xb1\xe3\x81\x84\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "La tarjeta protege sus datos.\0"
     "La carte verrouille ses donn\xc3\xa9\x65s.\0"
     "Die Karte h\xc3\xa4lt ihre Daten gesperrt.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xae\xe3\x83\x87\xe3\x83\xbc\xe3\x82\xbf\xe3\x81\xaf\xe4\xbf\x9d\xe8\xad\xb7\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "No se pudieron guardar las categor\xc3\xad\x61s.\0"
     "Les cat\xc3\xa9gories n'ont pas pu \xc3\xaatre enregistr\xc3\xa9\x65s.\0"
     "Die Kategorien lie\xc3\x9f\x65n sich nicht sichern.\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x82\x92\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xab\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "No se pudo escribir el archivo. Puede que la tarjeta est\xc3\xa9 llena.\0"
     "Le fichier n'a pas pu \xc3\xaatre \xc3\xa9\x63rit. La carte est peut-\xc3\xaatre pleine.\0"
     "Die Datei lie\xc3\x9f sich nicht schreiben. Vielleicht ist die Karte voll.\0"
+    "\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x81\xab\xe6\x9b\xb8\xe3\x81\x8d\xe8\xbe\xbc\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe3\x81\x84\xe3\x81\xa3\xe3\x81\xb1\xe3\x81\x84\xe3\x81\x8b\xe3\x82\x82\xe3\x81\x97\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Las listas siguen tus idiomas. Para otro idioma, copia su archivo .words a PDA/words en la tarjeta.\0"
     "Les listes suivent vos langues. Pour une autre langue, copiez son fichier .words dans PDA/words sur la carte.\0"
     "Die Listen folgen Ihren Sprachen. F\xc3\xbcr eine weitere die .words-Datei nach PDA/words auf der Karte kopieren.\0"
+    "\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xaf\xe4\xbd\xbf\xe7\x94\xa8\xe8\xa8\x80\xe8\xaa\x9e\xe3\x81\xab\xe5\xbe\x93\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe4\xbb\x96\xe3\x81\xae\xe8\xa8\x80\xe8\xaa\x9e\xe3\x81\xaf\xe3\x80\x81.words\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x82\x92\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaePDA/words\xe3\x81\xab\xe3\x82\xb3\xe3\x83\x94\xe3\x83\xbc\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "No se pudo leer la tarjeta.\0"
     "La carte n'a pas pu \xc3\xaatre lue.\0"
     "Die Karte ist nicht lesbar.\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "La tarjeta est\xc3\xa1 abierta en el ordenador como una unidad: tus notas, agenda, contactos, tareas y apps est\xc3\xa1n en su carpeta PDA. Exp\xc3\xbalsala all\xc3\xad al terminar.\0"
     "La carte est ouverte sur l'ordinateur comme un disque : notes, agenda, contacts, t\xc3\xa2\x63hes et apps sont dans son dossier PDA. \xc3\x89jectez-la l\xc3\xa0-bas quand vous avez fini.\0"
     "Die Karte ist am Computer als Laufwerk offen: Notizen, Kalender, Adressen, Aufgaben und Apps sind im Ordner PDA. Dort auswerfen, wenn Sie fertig sind.\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe3\x82\xb3\xe3\x83\xb3\xe3\x83\x94\xe3\x83\xa5\xe3\x83\xbc\xe3\x82\xbf\xe3\x83\xbc\xe3\x81\xae\xe3\x83\x89\xe3\x83\xa9\xe3\x82\xa4\xe3\x83\x96\xe3\x81\xab\xe3\x81\xaa\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x83\xa1\xe3\x83\xa2\xe3\x80\x81\xe4\xba\x88\xe5\xae\x9a\xe3\x80\x81\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x80\x81\xe3\x82\x84\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x80\x81\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xafPDA\xe3\x83\x95\xe3\x82\xa9\xe3\x83\xab\xe3\x83\x80\xe3\x83\xbc\xe3\x81\xab\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe7\xb5\x82\xe3\x82\x8f\xe3\x81\xa3\xe3\x81\x9f\xe3\x82\x89\xe3\x82\xb3\xe3\x83\xb3\xe3\x83\x94\xe3\x83\xa5\xe3\x83\xbc\xe3\x82\xbf\xe3\x83\xbc\xe3\x81\xa7\xe5\x8f\x96\xe3\x82\x8a\xe5\x87\xba\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "No se pudo guardar la imagen.\0"
     "L'image n'a pas pu \xc3\xaatre enregistr\xc3\xa9\x65.\0"
     "Das Bild lie\xc3\x9f sich nicht sichern.\0"
-    "El sistema habla por ahora ingl\xc3\xa9s, espa\xc3\xb1ol, franc\xc3\xa9s y alem\xc3\xa1n. Lo que falta aparece en ingl\xc3\xa9s.\0"
-    "Le syst\xc3\xa8me parle pour l'instant anglais, espagnol, fran\xc3\xa7\x61is et allemand. Le reste est en anglais.\0"
-    "Das System kann bisher Englisch, Spanisch, Franz\xc3\xb6sisch und Deutsch. Der Rest ist englisch.\0"
+    "\xe7\x94\xbb\xe5\x83\x8f\xe3\x82\x92\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
+    "\xe3\x82\xb7\xe3\x82\xb9\xe3\x83\x86\xe3\x83\xa0\xe3\x81\xa8\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xe3\x81\xaf\xe3\x80\x81\xe3\x81\x93\xe3\x81\xae\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xa7\xe6\x9c\x80\xe5\x88\x9d\xe3\x81\xab\xe5\xaf\xbe\xe5\xbf\x9c\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x82\x8b\xe8\xa8\x80\xe8\xaa\x9e\xe3\x81\xa7\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
+    "El sistema habla por ahora ingl\xc3\xa9s, espa\xc3\xb1ol, franc\xc3\xa9s, alem\xc3\xa1n y japon\xc3\xa9s. Lo que falta aparece en ingl\xc3\xa9s.\0"
+    "Le syst\xc3\xa8me parle pour l'instant anglais, espagnol, fran\xc3\xa7\x61is, allemand et japonais. Le reste est en anglais.\0"
+    "Das System kann bisher Englisch, Spanisch, Franz\xc3\xb6sisch, Deutsch und Japanisch. Der Rest ist englisch.\0"
+    "\xe3\x82\xb7\xe3\x82\xb9\xe3\x83\x86\xe3\x83\xa0\xe3\x81\xaf\xe8\x8b\xb1\xe8\xaa\x9e\xe3\x80\x81\xe3\x82\xb9\xe3\x83\x9a\xe3\x82\xa4\xe3\x83\xb3\xe8\xaa\x9e\xe3\x80\x81\xe3\x83\x95\xe3\x83\xa9\xe3\x83\xb3\xe3\x82\xb9\xe8\xaa\x9e\xe3\x80\x81\xe3\x83\x89\xe3\x82\xa4\xe3\x83\x84\xe8\xaa\x9e\xe3\x80\x81\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e\xe3\x81\xab\xe5\xaf\xbe\xe5\xbf\x9c\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe6\x9c\xaa\xe8\xa8\xb3\xe3\x81\xae\xe9\x83\xa8\xe5\x88\x86\xe3\x81\xaf\xe8\x8b\xb1\xe8\xaa\x9e\xe3\x81\xa7\xe8\xa1\xa8\xe7\xa4\xba\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "No se pudo guardar la plantilla.\0"
     "Le mod\xc3\xa8le n'a pas pu \xc3\xaatre enregistr\xc3\xa9.\0"
     "Die Vorlage lie\xc3\x9f sich nicht sichern.\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x82\x92\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\0"
     "No caben m\xc3\xa1s plantillas.\0"
     "Il n'y a plus de place pour un mod\xc3\xa8le.\0"
     "Mehr Vorlagen passen nicht.\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xaf\xe3\x81\x93\xe3\x82\x8c\xe4\xbb\xa5\xe4\xb8\x8a\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "A\xc3\xban no hay categor\xc3\xad\x61s. Cr\xc3\xa9\x61las antes con Editar categor\xc3\xad\x61s.\0"
     "Pas encore de cat\xc3\xa9gorie. Cr\xc3\xa9\x65z-en avec Modifier cat\xc3\xa9gories.\0"
     "Noch keine Kategorien. Zuerst welche anlegen: Kategorien bearbeiten.\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe5\x85\x88\xe3\x81\xab\xe3\x80\x8c\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\xae\xe7\xb7\xa8\xe9\x9b\x86\xe3\x80\x8d\xe3\x81\xa7\xe4\xbd\x9c\xe3\x81\xa3\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Ya hay una plantilla \"%s\". \xc2\xbfSustituirla?\0"
     "Il y a d\xc3\xa9j\xc3\xa0 un mod\xc3\xa8le \"%s\". Le remplacer ?\0"
     "Die Vorlage \"%s\" gibt es schon. Ersetzen?\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x80\x8c%s\xe3\x80\x8d\xe3\x81\xaf\xe3\x81\x99\xe3\x81\xa7\xe3\x81\xab\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe7\xbd\xae\xe3\x81\x8d\xe6\x8f\x9b\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "A\xc3\xban no hay plantillas. Abre una nota y elige Guardar como plantilla... en el men\xc3\xba Ficha.\0"
     "Pas encore de mod\xc3\xa8le. Ouvrez une note et choisissez Enregistrer mod\xc3\xa8le... dans le menu Fiche.\0"
     "Noch keine Vorlage. Eine Notiz \xc3\xb6\x66\x66nen und im Men\xc3\xbc Eintrag \xe2\x80\x9e\x41ls Vorlage sichern...\xe2\x80\x9c w\xc3\xa4hlen.\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xaf\xe3\x81\xbe\xe3\x81\xa0\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe3\x83\xa1\xe3\x83\xa2\xe3\x82\x92\xe9\x96\x8b\xe3\x81\x8d\xe3\x80\x81\xe3\x80\x8c\xe9\xa0\x85\xe7\x9b\xae\xe3\x80\x8d\xe3\x83\xa1\xe3\x83\x8b\xe3\x83\xa5\xe3\x83\xbc\xe3\x81\xae\xe3\x80\x8c\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xa8\xe3\x81\x97\xe3\x81\xa6\xe4\xbf\x9d\xe5\xad\x98...\xe3\x80\x8d\xe3\x82\x92\xe9\x81\xb8\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "T\xc3\xa9rmica\0"
     "Thermique\0"
     "W\xc3\xa4rmebild\0"
+    "\xe6\xb8\xa9\xe5\xba\xa6\0"
     "Sustituyen lo que hay ahora. Antes se hace una copia, para poder volver. Las notas hechas desde entonces quedan.\0"
     "Elles remplacent ce qui s'y trouve. C'est d'abord sauvegard\xc3\xa9, pour pouvoir revenir. Les notes faites depuis restent.\0"
     "Sie ersetzen, was jetzt da ist. Das wird vorher gesichert. Seither geschriebene Notizen bleiben.\0"
+    "\xe4\xbb\x8a\xe3\x81\xae\xe5\x86\x85\xe5\xae\xb9\xe3\x81\xa8\xe7\xbd\xae\xe3\x81\x8d\xe6\x8f\x9b\xe3\x81\x88\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\x85\x88\xe3\x81\xab\xe4\xbb\x8a\xe3\x81\xae\xe5\x86\x85\xe5\xae\xb9\xe3\x82\x92\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xae\xe3\x81\xa7\xe3\x80\x81\xe6\x88\xbb\xe3\x81\x99\xe3\x81\x93\xe3\x81\xa8\xe3\x82\x82\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe3\x81\x9d\xe3\x81\xae\xe5\xbe\x8c\xe3\x81\xab\xe4\xbd\x9c\xe3\x81\xa3\xe3\x81\x9f\xe3\x83\xa1\xe3\x83\xa2\xe3\x81\xaf\xe6\xae\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Esta fecha\0"
     "Cette date\0"
     "Dieses Datum\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe6\x97\xa5\xe3\x81\xa0\xe3\x81\x91\0"
     "Este mes\0"
     "Ce mois\0"
     "Dieser Monat\0"
+    "\xe4\xbb\x8a\xe6\x9c\x88\0"
     "Este a\xc3\xb1o\0"
     "Cette ann\xc3\xa9\x65\0"
     "Dieses Jahr\0"
+    "\xe4\xbb\x8a\xe5\xb9\xb4\0"
     "Este contacto tiene un campo que el dispositivo no puede editar (muy largo o de codificaci\xc3\xb3n antigua). Se conserva como est\xc3\xa1.\0"
     "Ce contact a un champ que l'appareil ne peut pas modifier (trop long ou d'un ancien codage). Il est gard\xc3\xa9 tel quel.\0"
     "Diese Adresse hat ein Feld, das sich hier nicht bearbeiten l\xc3\xa4sst (zu lang oder alt kodiert). Es bleibt, wie es ist.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe9\x80\xa3\xe7\xb5\xa1\xe5\x85\x88\xe3\x81\xab\xe3\x81\xaf\xe3\x80\x81\xe3\x81\x93\xe3\x81\x93\xe3\x81\xa7\xe7\xb7\xa8\xe9\x9b\x86\xe3\x81\xa7\xe3\x81\x8d\xe3\x81\xaa\xe3\x81\x84\xe6\xac\x84\xe3\x81\x8c\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xef\xbc\x88\xe9\x95\xb7\xe3\x81\x99\xe3\x81\x8e\xe3\x82\x8b\xe3\x81\x8b\xe3\x80\x81\xe5\x8f\xa4\xe3\x81\x84\xe6\x96\x87\xe5\xad\x97\xe3\x82\xb3\xe3\x83\xbc\xe3\x83\x89\xef\xbc\x89\xe3\x80\x82\xe3\x81\x9d\xe3\x81\xae\xe3\x81\xbe\xe3\x81\xbe\xe6\xae\x8b\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Este dispositivo no tiene zumbador ni vibraci\xc3\xb3n.\0"
     "Cet appareil n'a ni sonnerie ni vibreur.\0"
     "Dieses Ger\xc3\xa4t hat weder Summer noch Vibration.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe6\xa9\x9f\xe5\x99\xa8\xe3\x81\xab\xe3\x81\xaf\xe3\x83\x96\xe3\x82\xb6\xe3\x83\xbc\xe3\x82\x82\xe6\x8c\xaf\xe5\x8b\x95\xe3\x83\xa2\xe3\x83\xbc\xe3\x82\xbf\xe3\x83\xbc\xe3\x82\x82\xe3\x81\x82\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\0"
     "Esta cita se repite. \xc2\xbf\x42orrar solo esta fecha o todas?\0"
     "Ce rendez-vous se r\xc3\xa9p\xc3\xa8te. Supprimer cette date seulement, ou toutes ?\0"
     "Dieser Termin wiederholt sich. Nur dieses Datum l\xc3\xb6schen oder alle?\0"
+    "\xe7\xb9\xb0\xe3\x82\x8a\xe8\xbf\x94\xe3\x81\x97\xe3\x81\xae\xe4\xba\x88\xe5\xae\x9a\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe3\x81\x93\xe3\x81\xae\xe6\x97\xa5\xe3\x81\xa0\xe3\x81\x91\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xe3\x80\x81\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe5\x89\x8a\xe9\x99\xa4\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x81\x8b\xef\xbc\x9f\0"
     "Es demasiado largo para una plantilla.\0"
     "C'est trop long pour un mod\xc3\xa8le.\0"
     "Das ist zu lang f\xc3\xbcr eine Vorlage.\0"
+    "\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xab\xe3\x81\xaf\xe9\x95\xb7\xe3\x81\x99\xe3\x81\x8e\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Esto es privado. Su plantilla no lo ser\xc3\xad\x61: cualquiera la puede ver.\0"
     "Ceci est priv\xc3\xa9. Son mod\xc3\xa8le ne le serait pas : chacun peut le voir.\0"
     "Das ist privat. Die Vorlage w\xc3\xa4re es nicht: Jeder kann sie sehen.\0"
+    "\xe3\x81\x93\xe3\x81\xae\xe9\xa0\x85\xe7\x9b\xae\xe3\x81\xaf\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe3\x81\xb2\xe3\x81\xaa\xe5\xbd\xa2\xe3\x81\xaf\xe9\x9d\x9e\xe5\x85\xac\xe9\x96\x8b\xe3\x81\xab\xe3\x81\xaa\xe3\x82\x89\xe3\x81\x9a\xe3\x80\x81\xe8\xaa\xb0\xe3\x81\xa7\xe3\x82\x82\xe8\xa6\x8b\xe3\x82\x89\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "jue\0"
     "jeu.\0"
     "Do\0"
+    "\xe6\x9c\xa8\0"
     "jueves\0"
     "jeudi\0"
     "Donnerstag\0"
+    "\xe6\x9c\xa8\xe6\x9b\x9c\xe6\x97\xa5\0"
     "Zeit\0"
+    "\xe6\x99\x82\xe5\x88\xbb\0"
     "Zona horaria\0"
     "Fuseau horaire\0"
     "Zeitzone\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\xa0\xe3\x82\xbe\xe3\x83\xbc\xe3\x83\xb3\0"
     "Hora e idioma\0"
     "Heure et langue\0"
     "Zeit und Sprache\0"
+    "\xe6\x99\x82\xe5\x88\xbb\xe3\x81\xa8\xe8\xa8\x80\xe8\xaa\x9e\0"
     "Hora de una pausa\0"
     "C'est la pause\0"
     "Zeit f\xc3\xbcr eine Pause\0"
+    "\xe4\xbc\x91\xe6\x86\xa9\xe3\x81\xae\xe6\x99\x82\xe9\x96\x93\xe3\x81\xa7\xe3\x81\x99\0"
     "Zeit:\0"
+    "\xe6\x99\x82\xe5\x88\xbb:\0"
     "Crono\0"
     "Minuteur\0"
     "Timer\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\0"
     "Cuenta %d\0"
     "Minuteur %d\0"
     "Timer %d\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc%d\0"
     "Duraci\xc3\xb3n\0"
     "Dur\xc3\xa9\x65\0"
     "Dauer\0"
+    "\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\x9e\xe3\x83\xbc\xe3\x81\xae\xe9\x95\xb7\xe3\x81\x95\0"
     "Timers\0"
     "Minuteurs\0"
     "Cargo:\0"
     "Titre :\0"
     "Titel:\0"
+    "\xe5\xbd\xb9\xe8\x81\xb7:\0"
     "A\0"
     "\xc3\x80\0"
+    "\xe7\xb5\x82\xe4\xba\x86\0"
     "Tareas\0"
     "T\xc3\xa2\x63hes\0"
     "Aufgaben\0"
+    "\xe3\x82\x84\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\0"
     "Tarea\0"
     "T\xc3\xa2\x63he\0"
     "Aufgabe\0"
     "A:\0"
     "\xc3\x80 :\0"
     "An:\0"
+    "\xe5\xae\x9b\xe5\x85\x88:\0"
     "Hoy\0"
     "Aujourd'hui\0"
     "Heute\0"
+    "\xe4\xbb\x8a\xe6\x97\xa5\0"
     "Ma\xc3\xb1\x61na\0"
     "Demain\0"
     "Morgen\0"
+    "\xe6\x98\x8e\xe6\x97\xa5\0"
     "Total:\0"
     "Total :\0"
     "Summe:\0"
+    "\xe5\x90\x88\xe8\xa8\x88:\0"
     "Pantalla t\xc3\xa1\x63til\0"
     "\xc3\x89\x63ran tactile\0"
     "Touchscreen\0"
+    "\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x81\xe7\x94\xbb\xe9\x9d\xa2\0"
     "Transferencia\0"
     "Virement\0"
     "\xc3\x9c\x62\x65rweisung\0"
+    "\xe6\x8c\xaf\xe8\xbe\xbc\0"
     "Transporte\0"
     "Transport\0"
     "Verkehr\0"
+    "\xe4\xba\xa4\xe9\x80\x9a\0"
     "Papelera\0"
     "Corbeille\0"
     "Papierkorb\0"
+    "\xe3\x81\x94\xe3\x81\xbf\xe7\xae\xb1\0"
     "La papelera est\xc3\xa1 vac\xc3\xad\x61.\0"
     "La corbeille est vide.\0"
     "Der Papierkorb ist leer.\0"
+    "\xe3\x81\x94\xe3\x81\xbf\xe7\xae\xb1\xe3\x81\xaf\xe7\xa9\xba\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "Confiar\0"
     "Accepter\0"
     "Vertrauen\0"
+    "\xe4\xbf\xa1\xe9\xa0\xbc\xe3\x81\x99\xe3\x82\x8b\0"
     "Probar alarma\0"
     "Essai alarme\0"
     "Alarm testen\0"
+    "\xe3\x82\xa2\xe3\x83\xa9\xe3\x83\xbc\xe3\x83\xa0\xe3\x82\x92\xe8\xa9\xa6\xe3\x81\x99\0"
     "Probar mensaje\0"
     "Essai message\0"
     "Nachricht testen\0"
+    "\xe3\x83\xa1\xe3\x83\x83\xe3\x82\xbb\xe3\x83\xbc\xe3\x82\xb8\xe3\x82\x92\xe8\xa9\xa6\xe3\x81\x99\0"
     "Prueba aqu\xc3\xad\0"
     "Essayez ici\0"
     "Hier probieren\0"
+    "\xe3\x81\x93\xe3\x81\x93\xe3\x81\xa7\xe8\xa9\xa6\xe3\x81\x9b\xe3\x81\xbe\xe3\x81\x99\0"
     "mar.\0"
     "Di\0"
+    "\xe7\x81\xab\0"
     "martes\0"
     "mardi\0"
     "Dienstag\0"
+    "\xe7\x81\xab\xe6\x9b\x9c\xe6\x97\xa5\0"
     "Apagar %s\0"
     "\xc3\x89teindre %s\0"
     "%s ausschalten\0"
+    "%s\xe3\x82\x92\xe3\x82\xaa\xe3\x83\x95\0"
     "Encender %s\0"
     "Allumer %s\0"
     "%s einschalten\0"
+    "%s\xe3\x82\x92\xe3\x82\xaa\xe3\x83\xb3\0"
     "Apagar\0"
     "\xc3\x89teindre\0"
     "Ausschalten\0"
+    "\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b\0"
     "Encender\0"
     "Allumer\0"
     "Einschalten\0"
+    "\xe3\x82\xaa\xe3\x83\xb3\xe3\x81\xab\xe3\x81\x99\xe3\x82\x8b\0"
     "Tipo:\0"
     "Type :\0"
     "Typ:\0"
+    "\xe7\xa8\xae\xe9\xa1\x9e:\0"
     "Sinc. USB\0"
     "Synchro USB\0"
     "USB-Abgleich\0"
+    "USB\xe5\x90\x8c\xe6\x9c\x9f\0"
     "Deshacer\0"
     "R\xc3\xbc\x63kg\xc3\xa4ngig\0"
     "Sin archivar\0"
     "Non class\xc3\xa9\0"
     "Nicht abgelegt\0"
+    "\xe6\x9c\xaa\xe5\x88\x86\xe9\xa1\x9e\0"
     "Unidades\0"
     "Unit\xc3\xa9s\0"
     "Einheiten\0"
+    "\xe5\x8d\x98\xe4\xbd\x8d\0"
     "Unidades...\0"
     "Unit\xc3\xa9s...\0"
     "Einheiten...\0"
+    "\xe5\x8d\x98\xe4\xbd\x8d...\0"
     "Unidades:\0"
     "Unit\xc3\xa9s :\0"
     "Einheiten:\0"
+    "\xe5\x8d\x98\xe4\xbd\x8d:\0"
     "Entsperren\0"
+    "\xe3\x83\xad\xe3\x83\x83\xe3\x82\xaf\xe8\xa7\xa3\xe9\x99\xa4\0"
     "Subir\0"
     "Haut\0"
     "Auf\0"
+    "\xe4\xb8\x8a\xe3\x81\xb8\0"
     "Actualizar todo\0"
     "Tout mettre \xc3\xa0 jour\0"
     "Alle aktualisieren\0"
+    "\xe3\x81\x99\xe3\x81\xb9\xe3\x81\xa6\xe6\x9b\xb4\xe6\x96\xb0\0"
     "Usar el m\xc3\xb3\x64ulo GPS\0"
     "Utiliser le module GPS\0"
     "GPS-Modul nutzen\0"
+    "GPS\xe3\x83\xa2\xe3\x82\xb8\xe3\x83\xa5\xe3\x83\xbc\xe3\x83\xab\xe3\x82\x92\xe4\xbd\xbf\xe3\x81\x86\0"
     "Usuario:\0"
     "Utilisateur :\0"
     "Benutzer:\0"
+    "\xe3\x83\xa6\xe3\x83\xbc\xe3\x82\xb6\xe3\x83\xbc:\0"
     "Utilidades\0"
     "Utilitaires\0"
     "Werkzeuge\0"
+    "\xe3\x83\x84\xe3\x83\xbc\xe3\x83\xab\0"
     "Comercio:\0"
     "Magasin :\0"
     "H\xc3\xa4ndler:\0"
+    "\xe5\xba\x97\xe5\x90\x8d:\0"
     "Versi\xc3\xb3n\t%s\0"
     "Version\t%s\0"
+    "\xe3\x83\x90\xe3\x83\xbc\xe3\x82\xb8\xe3\x83\xa7\xe3\x83\xb3\t%s\0"
     "Versi\xc3\xb3n:\0"
     "Version :\0"
     "Version:\0"
+    "\xe3\x83\x90\xe3\x83\xbc\xe3\x82\xb8\xe3\x83\xa7\xe3\x83\xb3:\0"
     "Vibrar\0"
     "Vibrer\0"
     "Vibrieren\0"
+    "\xe6\x8c\xaf\xe5\x8b\x95\0"
     "Ver\0"
     "Affichage\0"
     "Ansicht\0"
     "Voz\0"
     "Voix\0"
+    "\xe9\x8c\xb2\xe9\x9f\xb3\0"
     "Dictaphone\0"
     "Sprachmemos\0"
+    "\xe3\x83\x9c\xe3\x82\xa4\xe3\x82\xb9\xe3\x83\xa1\xe3\x83\xa2\0"
     "Lo enciende\0"
     "L'allume\0"
     "Weckt\0"
+    "\xe8\xb5\xb7\xe5\x8b\x95\xe3\x81\x99\xe3\x82\x8b\0"
     "Atenci\xc3\xb3n\0"
     "Attention\0"
     "Achtung\0"
+    "\xe6\xb3\xa8\xe6\x84\x8f\0"
     "Chrono\0"
     "Stoppuhr\0"
+    "\xe8\xa8\x88\xe6\xb8\xac\0"
     "Tiempo\0"
     "M\xc3\xa9t\xc3\xa9o\0"
     "Wetter\0"
+    "\xe5\xa4\xa9\xe6\xb0\x97\0"
     "Aviso del tiempo\0"
     "Alerte m\xc3\xa9t\xc3\xa9o\0"
     "Wetterwarnung\0"
+    "\xe6\xb0\x97\xe8\xb1\xa1\xe8\xad\xa6\xe5\xa0\xb1\0"
     "Avisos del tiempo\0"
     "Alertes m\xc3\xa9t\xc3\xa9o\0"
     "Wetterwarnungen\0"
     "Opciones de Tiempo\0"
     "Options de M\xc3\xa9t\xc3\xa9o\0"
     "Wetter-Optionen\0"
+    "\xe5\xa4\xa9\xe6\xb0\x97\xe3\x81\xae\xe8\xa8\xad\xe5\xae\x9a\0"
     "mi\xc3\xa9\0"
     "mer.\0"
     "Mi\0"
+    "\xe6\xb0\xb4\0"
     "mi\xc3\xa9rcoles\0"
     "mercredi\0"
     "Mittwoch\0"
+    "\xe6\xb0\xb4\xe6\x9b\x9c\xe6\x97\xa5\0"
     "Semana\0"
     "Semaine\0"
     "Woche\0"
+    "\xe9\x80\xb1\0"
     "Semana desde:\0"
     "D\xc3\xa9\x62ut semaine :\0"
     "Woche ab:\0"
+    "\xe9\x80\xb1\xe3\x81\xae\xe5\xa7\x8b\xe3\x81\xbe\xe3\x82\x8a:\0"
     "Semanal\0"
     "Hebdo\0"
     "W\xc3\xb6\x63hentlich\0"
     "Semanas\0"
     "Semaines\0"
     "Wochen\0"
+    "\xe9\x80\xb1\xe9\x96\x93\0"
     "Bienvenida\0"
     "Bienvenue\0"
     "Willkommen\0"
+    "\xe3\x82\x88\xe3\x81\x86\xe3\x81\x93\xe3\x81\x9d\0"
+    "Almanac\xe3\x81\xb8\xe3\x82\x88\xe3\x81\x86\xe3\x81\x93\xe3\x81\x9d\0"
     "Lo que abre cada bot\xc3\xb3n, de izquierda a derecha.\0"
     "Ce qu'ouvre chaque bouton, de gauche \xc3\xa0 droite.\0"
     "Was jede Taste \xc3\xb6\x66\x66net, von links nach rechts.\0"
+    "\xe5\x90\x84\xe3\x83\x9c\xe3\x82\xbf\xe3\x83\xb3\xe3\x81\xa7\xe9\x96\x8b\xe3\x81\x8f\xe3\x82\xa2\xe3\x83\x97\xe3\x83\xaa\xef\xbc\x88\xe5\xb7\xa6\xe3\x81\x8b\xe3\x82\x89\xe5\x8f\xb3\xef\xbc\x89\xe3\x80\x82\0"
     "Lo ya enviado est\xc3\xa1 guardado.\0"
     "Ce qui est d\xc3\xa9j\xc3\xa0 envoy\xc3\xa9 est gard\xc3\xa9.\0"
     "Schon Gesendetes ist gesichert.\0"
+    "\xe9\x80\x81\xe4\xbf\xa1\xe6\xb8\x88\xe3\x81\xbf\xe3\x81\xae\xe5\x88\x86\xe3\x81\xaf\xe4\xbf\x9d\xe5\xad\x98\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Blanco\0"
     "Blanc\0"
     "Wei\xc3\x9f\0"
+    "\xe7\x99\xbd\0"
     "Contrase\xc3\xb1\x61 Wi-Fi\0"
     "Mot de passe Wi-Fi\0"
     "WLAN-Passwort\0"
+    "Wi-Fi\xe3\x81\xae\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\0"
     "No hay conexi\xc3\xb3n Wi-Fi. Enci\xc3\xa9ndelo en Ajustes > Wi-Fi.\0"
     "Le Wi-Fi n'est pas connect\xc3\xa9. Allumez-le dans R\xc3\xa9glages > Wi-Fi.\0"
     "Wi-Fi ist nicht verbunden. In Einstellungen > Wi-Fi einschalten.\0"
+    "Wi-Fi\xe3\x81\xab\xe6\x8e\xa5\xe7\xb6\x9a\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x84\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x80\x82\xe3\x80\x8c\xe8\xa8\xad\xe5\xae\x9a\xe3\x80\x8d\xe3\x81\xae\xe3\x80\x8cWi-Fi\xe3\x80\x8d\xe3\x81\xa7\xe3\x82\xaa\xe3\x83\xb3\xe3\x81\xab\xe3\x81\x97\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "El Wi-Fi est\xc3\xa1 apagado.\0"
     "Le Wi-Fi est \xc3\xa9teint.\0"
     "Wi-Fi ist aus.\0"
+    "Wi-Fi\xe3\x81\xaf\xe3\x82\xaa\xe3\x83\x95\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "Ancha\0"
     "Large\0"
     "Breit\0"
+    "\xe6\xa5\xb5\xe5\xa4\xaa\0"
     "Con\0"
     "Avec\0"
     "Mit\0"
+    "\xe7\x9b\xb8\xe6\x89\x8b\0"
     "Con sonido o vibraci\xc3\xb3n\0"
     "Avec un son ou une vibration\0"
     "Mit Ton oder Vibration\0"
+    "\xe9\x9f\xb3\xe3\x81\x8b\xe6\x8c\xaf\xe5\x8b\x95\xe3\x81\xa4\xe3\x81\x8d\0"
     "Con:\0"
     "Avec :\0"
     "Mit:\0"
+    "\xe7\x9b\xb8\xe6\x89\x8b:\0"
     "Listas:\0"
     "Listes :\0"
     "Wortlisten:\0"
+    "\xe5\x8d\x98\xe8\xaa\x9e\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88:\0"
     "Palabras\0"
     "Mots\0"
     "W\xc3\xb6rter\0"
+    "\xe5\x8d\x98\xe8\xaa\x9e\0"
     "Palabras...\0"
     "Mots...\0"
     "W\xc3\xb6rter...\0"
+    "\xe5\x8d\x98\xe8\xaa\x9e...\0"
     "Arbeit\0"
     "Trabajo:\0"
     "Travail :\0"
     "Arbeit:\0"
+    "\xe4\xbb\x95\xe4\xba\x8b:\0"
     "Mundo\0"
     "Monde\0"
     "Welt\0"
+    "\xe4\xb8\x96\xe7\x95\x8c\0"
     "Hora mundial\0"
     "Heure mondiale\0"
     "Weltuhr\0"
+    "\xe4\xb8\x96\xe7\x95\x8c\xe6\x99\x82\xe8\xa8\x88\0"
     "Escribir\0"
     "\xc3\x89\x63rire\0"
     "Schreiben\0"
+    "\xe6\x9b\xb8\xe3\x81\x8f\0"
     "Escribe un c\xc3\xb3\x64igo corto y un espacio, y su texto ocupa su lugar. Retroceso lo devuelve.\0"
     "\xc3\x89\x63rivez un code court et une espace : son texte le remplace. Retour arri\xc3\xa8re le remet.\0"
     "Ein K\xc3\xbcrzel und ein Leerzeichen schreiben, und sein Text steht da. Die R\xc3\xbc\x63ktaste holt es zur\xc3\xbc\x63k.\0"
+    "\xe7\x9f\xad\xe7\xb8\xae\xe8\xaa\x9e\xe3\x81\xa8\xe7\xa9\xba\xe7\x99\xbd\xe3\x82\x92\xe5\x85\xa5\xe5\x8a\x9b\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe3\x80\x81\xe6\x96\x87\xe7\xab\xa0\xe3\x81\xab\xe7\xbd\xae\xe3\x81\x8d\xe6\x8f\x9b\xe3\x82\x8f\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\xbe\x8c\xe9\x80\x80\xe3\x81\xa7\xe5\x85\x83\xe3\x81\xab\xe6\x88\xbb\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Escr\xc3\xad\x62\x65la como 5/21/1990 (mes/d\xc3\xad\x61/a\xc3\xb1o), o 5/21 sin el a\xc3\xb1o.\0"
     "\xc3\x89\x63rivez 5/21/1990 (mois/jour/ann\xc3\xa9\x65), ou 5/21 sans l'ann\xc3\xa9\x65.\0"
     "Als 5/21/1990 (Monat/Tag/Jahr) schreiben, oder 5/21 ohne Jahr.\0"
+    "5/21/1990\xe3\x81\xae\xe3\x82\x88\xe3\x81\x86\xe3\x81\xab\xe6\x9b\xb8\xe3\x81\x8f\xe3\x81\x8b\xe3\x80\x81\xe5\xb9\xb4\xe3\x82\x92\xe7\x9c\x81\xe3\x81\x84\xe3\x81\xa6\x35/21\xe3\x81\xa8\xe6\x9b\xb8\xe3\x81\x84\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Escribe una letra tras otra en el recuadro de abajo: min\xc3\xbasculas a la izquierda, n\xc3\xbameros a la derecha. O toca abc para un teclado.\0"
     "\xc3\x89\x63rivez une lettre apr\xc3\xa8s l'autre dans le cadre du bas : minuscules \xc3\xa0 gauche, chiffres \xc3\xa0 droite. Ou touchez abc pour un clavier.\0"
     "Einen Buchstaben nach dem anderen ins Feld unten schreiben: links klein, rechts Zahlen. Oder abc antippen: Tastatur.\0"
+    "\xe7\x94\xbb\xe9\x9d\xa2\xe3\x81\xae\xe4\xb8\x8b\xe3\x81\xae\xe6\x9e\xa0\xe3\x81\xab\x31\xe6\x96\x87\xe5\xad\x97\xe3\x81\x9a\xe3\x81\xa4\xe6\x9b\xb8\xe3\x81\x8d\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\xe5\xb7\xa6\xe5\x81\xb4\xe3\x81\xaf\xe5\xb0\x8f\xe6\x96\x87\xe5\xad\x97\xe3\x80\x81\xe5\x8f\xb3\xe5\x81\xb4\xe3\x81\xaf\xe6\x95\xb0\xe5\xad\x97\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\xe6\x9e\xa0\xe3\x81\xae\x61\x62\x63\xe3\x82\x92\xe3\x82\xbf\xe3\x83\x83\xe3\x83\x97\xe3\x81\x99\xe3\x82\x8b\xe3\x81\xa8\xe3\x82\xad\xe3\x83\xbc\xe3\x83\x9c\xe3\x83\xbc\xe3\x83\x89\xe3\x81\x8c\xe5\x87\xba\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "Escribe el importe como n\xc3\xbamero: 12.50.\0"
     "\xc3\x89\x63rivez le montant en chiffres : 12.50.\0"
     "Den Betrag als Zahl schreiben: 12.50.\0"
+    "\xe9\x87\x91\xe9\xa1\x8d\xe3\x81\xaf\x31\x32.50\xe3\x81\xae\xe3\x82\x88\xe3\x81\x86\xe3\x81\xab\xe6\x95\xb0\xe5\xad\x97\xe3\x81\xa7\xe6\x9b\xb8\xe3\x81\x84\xe3\x81\xa6\xe3\x81\x8f\xe3\x81\xa0\xe3\x81\x95\xe3\x81\x84\xe3\x80\x82\0"
     "Escritura\0"
     "\xc3\x89\x63riture\0"
+    "\xe6\x9b\xb8\xe3\x81\x8d\xe6\x96\xb9\0"
     "Ayuda de escritura\0"
     "Aide \xc3\xa0 l'\xc3\xa9\x63riture\0"
     "Schreibhilfe\0"
+    "\xe6\x89\x8b\xe6\x9b\xb8\xe3\x81\x8d\xe3\x81\xae\xe8\xaa\xac\xe6\x98\x8e\0"
     "A\xc3\xb1o\0"
     "Ann\xc3\xa9\x65\0"
     "Jahr\0"
+    "\xe5\xb9\xb4\0"
     "Anual\0"
     "Annuel\0"
     "J\xc3\xa4hrlich\0"
@@ -2687,91 +3540,118 @@ const char tr_text[] =
     "Amarillo\0"
     "Jaune\0"
     "Gelb\0"
+    "\xe9\xbb\x84\0"
     "Ja\0"
+    "\xe3\x81\xaf\xe3\x81\x84\0"
     "Ayer\0"
     "Hier\0"
     "Gestern\0"
+    "\xe6\x98\xa8\xe6\x97\xa5\0"
     "Tus categor\xc3\xad\x61s:\0"
     "Vos cat\xc3\xa9gories :\0"
     "Ihre Kategorien:\0"
+    "\xe5\x88\x86\xe9\xa1\x9e\xe3\x81\xae\xe4\xb8\x80\xe8\xa6\xa7:\0"
     "A tu gusto\0"
     "Votre choix\0"
     "Eigene Wahl\0"
+    "\xe8\x87\xaa\xe5\x88\x86\xe3\x81\xa7\xe9\x81\xb8\xe3\x81\xb6\0"
     "Quedan tus datos, la zona horaria, los idiomas, las redes, los dispositivos vinculados y la contrase\xc3\xb1\x61.\0"
     "Vos donn\xc3\xa9\x65s restent, ainsi que le fuseau, les langues, les r\xc3\xa9seaux, les appareils associ\xc3\xa9s et le mot de passe.\0"
     "Ihre Eintr\xc3\xa4ge bleiben, auch Zeitzone, Sprachen, Netze, gekoppelte Ger\xc3\xa4te und das Passwort.\0"
+    "\xe3\x83\x87\xe3\x83\xbc\xe3\x82\xbf\xe3\x80\x81\xe3\x82\xbf\xe3\x82\xa4\xe3\x83\xa0\xe3\x82\xbe\xe3\x83\xbc\xe3\x83\xb3\xe3\x80\x81\xe8\xa8\x80\xe8\xaa\x9e\xe3\x80\x81\xe3\x83\x8d\xe3\x83\x83\xe3\x83\x88\xe3\x83\xaf\xe3\x83\xbc\xe3\x82\xaf\xe3\x80\x81\xe3\x83\x9a\xe3\x82\xa2\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\x97\xe3\x81\x9f\xe6\xa9\x9f\xe5\x99\xa8\xe3\x80\x81\xe3\x83\x91\xe3\x82\xb9\xe3\x83\xaf\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaf\xe3\x81\x9d\xe3\x81\xae\xe3\x81\xbe\xe3\x81\xbe\xe6\xae\x8b\xe3\x82\x8a\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "C. postal:\0"
     "C. postal :\0"
     "PLZ:\0"
+    "\xe9\x83\xb5\xe4\xbe\xbf\xe7\x95\xaa\xe5\x8f\xb7:\0"
     "unos %d d\xc3\xad\x61s m\xc3\xa1s\0"
     "environ %d jours\0"
     "noch etwa %d Tage\0"
+    "\xe3\x81\x82\xe3\x81\xa8\xe7\xb4\x84%d\xe6\x97\xa5\0"
     "unas %d horas m\xc3\xa1s\0"
     "environ %d heures\0"
     "noch etwa %d Std.\0"
+    "\xe3\x81\x82\xe3\x81\xa8\xe7\xb4\x84%d\xe6\x99\x82\xe9\x96\x93\0"
     "quien tenga la tarjeta puede leerlo.\0"
     "qui a la carte peut les lire.\0"
     "wer die Karte hat, kann es lesen.\0"
+    "\xe3\x83\xa1\xe3\x83\xa2\xe3\x83\xaa\xe3\x83\xbc\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x82\x92\xe6\x8c\x81\xe3\x81\xa4\xe4\xba\xba\xe3\x81\xaf\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "borrar\0"
     "effacer\0"
     "zur\xc3\xbc\x63k\0"
+    "\xe5\xbe\x8c\xe9\x80\x80\0"
     "orden\0"
     "commande\0"
     "Befehl\0"
+    "\xe3\x82\xb3\xe3\x83\x9e\xe3\x83\xb3\xe3\x83\x89\0"
     "No se pudo leer contacts.vcf entero. Los contactos son de solo lectura hasta arreglarlo.\0"
     "contacts.vcf n'a pas pu \xc3\xaatre lu en entier. Les contacts sont en lecture seule jusqu'\xc3\xa0 sa r\xc3\xa9paration.\0"
     "contacts.vcf lie\xc3\x9f sich nicht ganz lesen. Bis zur Reparatur sind die Adressen nur lesbar.\0"
+    "contacts.vcf\xe3\x82\x92\xe6\x9c\x80\xe5\xbe\x8c\xe3\x81\xbe\xe3\x81\xa7\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x82\x92\xe7\x9b\xb4\xe3\x81\x99\xe3\x81\xbe\xe3\x81\xa7\xe4\xbd\x8f\xe6\x89\x80\xe9\x8c\xb2\xe3\x81\xaf\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe5\xb0\x82\xe7\x94\xa8\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "No se pudo leer datebook.ics entero. La agenda es de solo lectura hasta arreglarlo.\0"
     "datebook.ics n'a pas pu \xc3\xaatre lu en entier. L'agenda est en lecture seule jusqu'\xc3\xa0 sa r\xc3\xa9paration.\0"
     "datebook.ics lie\xc3\x9f sich nicht ganz lesen. Bis zur Reparatur ist der Kalender nur lesbar.\0"
+    "datebook.ics\xe3\x82\x92\xe6\x9c\x80\xe5\xbe\x8c\xe3\x81\xbe\xe3\x81\xa7\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x82\x92\xe7\x9b\xb4\xe3\x81\x99\xe3\x81\xbe\xe3\x81\xa7\xe4\xba\x88\xe5\xae\x9a\xe8\xa1\xa8\xe3\x81\xaf\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe5\xb0\x82\xe7\x94\xa8\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     "funciones\0"
     "fonctions\0"
     "Funktionen\0"
+    "\xe6\xa9\x9f\xe8\x83\xbd\0"
     "por USB\0"
     "par USB\0"
     "\xc3\xbc\x62\x65r USB\0"
+    "USB\0"
     "en un minuto\0"
     "dans une minute\0"
     "in einer Minute\0"
+    "1\xe5\x88\x86\xe5\xbe\x8c\xe3\x81\xab\0"
     "minutos\0"
     "minutes\0"
     "m\xc3\xa1s\0"
     "plus\0"
     "mehr\0"
+    "\xe4\xbb\x96\0"
     "ahora\0"
     "maintenant\0"
     "jetzt\0"
+    "\xe4\xbb\x8a\0"
     "en la base\0"
     "sur la base\0"
     "auf der Ladefl\xc3\xa4\x63he\0"
+    "\xe5\x85\x85\xe9\x9b\xbb\xe5\x8f\xb0\0"
     "punto\0"
     "point\0"
     "Punkt\0"
+    "\xe3\x83\x94\xe3\x83\xaa\xe3\x82\xaa\xe3\x83\x89\0"
     "intro\0"
     "retour\0"
     "misma hora\0"
     "m\xc3\xaame heure\0"
     "gleiche Zeit\0"
+    "\xe5\x90\x8c\xe3\x81\x98\xe6\x99\x82\xe5\x88\xbb\0"
     "may\xc3\xbas\0"
     "maj\0"
     "gro\xc3\x9f\0"
+    "shift\0"
     "espacio\0"
     "espace\0"
+    "\xe7\xa9\xba\xe7\x99\xbd\0"
     "hora\0"
     "heure\0"
     "a\0"
     "\xc3\xa0\0"
     "bis\0"
+    "\xe3\x80\x9c\0"
     "en PDA/books de la tarjeta.\0"
     "dans PDA/books sur la carte.\0"
     "nach PDA/books auf die Karte kopieren.\0"
+    "\xe3\x82\xab\xe3\x83\xbc\xe3\x83\x89\xe3\x81\xaePDA/books\xe3\x81\xab\xe3\x82\xb3\xe3\x83\x94\xe3\x83\xbc\xe3\x81\x97\xe3\x81\xbe\xe3\x81\x99\xe3\x80\x82\0"
     "No se pudo leer todo.json. La lista es de solo lectura hasta arreglarlo.\0"
     "todo.json n'a pas pu \xc3\xaatre lu. La liste est en lecture seule jusqu'\xc3\xa0 sa r\xc3\xa9paration.\0"
     "todo.json ist nicht lesbar. Bis zur Reparatur ist die Liste nur lesbar.\0"
+    "todo.json\xe3\x82\x92\xe8\xaa\xad\xe3\x82\x81\xe3\x81\xbe\xe3\x81\x9b\xe3\x82\x93\xe3\x81\xa7\xe3\x81\x97\xe3\x81\x9f\xe3\x80\x82\xe3\x83\x95\xe3\x82\xa1\xe3\x82\xa4\xe3\x83\xab\xe3\x82\x92\xe7\x9b\xb4\xe3\x81\x99\xe3\x81\xbe\xe3\x81\xa7\xe3\x83\xaa\xe3\x82\xb9\xe3\x83\x88\xe3\x81\xaf\xe8\xaa\xad\xe3\x81\xbf\xe5\x8f\x96\xe3\x82\x8a\xe5\xb0\x82\xe7\x94\xa8\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82\0"
     ;
 const uint32_t tr_text_len = sizeof(tr_text);
-const int tr_lang_count = 3;
-const char *const tr_langs[] = {"es", "fr", "de"};
+const int tr_lang_count = 4;
+const char *const tr_langs[] = {"es", "fr", "de", "ja"};
 const int tr_count = 976;
 const char *const tr_keys[] = {
     " (first ones shown)",
@@ -3605,7 +4485,7 @@ const char *const tr_keys[] = {
     "The memory card is open on the computer as a drive: your memos, calendar, contacts, to-dos and apps are in its PDA folder. Eject it there when you are done.",
     "The picture could not be saved.",
     "The system and the apps show the first language on this list that they have.",
-    "The system speaks English, Spanish, French and German so far. What is not translated shows in English.",
+    "The system speaks English, Spanish, French, German and Japanese so far. What is not translated shows in English.",
     "The template could not be saved.",
     "There are as many templates as fit.",
     "There are no categories yet. Make some with Edit Categories first.",
@@ -3752,980 +4632,980 @@ const char *const tr_keys[] = {
     "todo.json could not be read. The list is read-only until the file is fixed.",
 };
 const uint32_t tr_at[] = {
-    1, 22, 38,
-    56, 66, 75,
-    85, 92, 104,
-    115, 123, 133,
-    143, 153, 164,
-    176, 187, 199,
-    212, 228, 245,
-    263, 276, 291,
-    302, 316, 330,
-    342, 356, 372,
-    385, 400, 415,
-    430, 446, 461,
-    474, 537, 608,
-    674, 739, 812,
-    879, 887, 896,
-    906, 915, 896,
-    925, 933, 942,
-    952, 961, 971,
-    982, 997, 1013,
-    1031, 1043, 1056,
-    1067, 1083, 1100,
-    1115, 1128, 1142,
-    1155, 1172, 1190,
-    1207, 1221, 1237,
-    1253, 1278, 1303,
-    1326, 1352, 1303,
-    1378, 1386, 1394,
-    1403, 1412, 1421,
-    1432, 1448, 1464,
-    1478, 1496, 1514,
-    1529, 1565, 1605,
-    1640, 1650, 1660,
-    1670, 1681, 1692,
-    1703, 1720, 1737,
-    1755, 1813, 1888,
-    1960, 1972, 1980,
-    1991, 2023, 2059,
-    2085, 2106, 2128,
-    2148, 2177, 2207,
-    2235, 2257, 2281,
-    2302, 2316, 2335,
-    2347, 2374, 2400,
-    2430, 2457, 2486,
-    2510, 2522, 2538,
-    2549, 2562, 2574,
-    2585, 2603, 2622,
-    2637, 2647, 2657,
-    2674, 2686, 2697,
-    2708, 2732, 2755,
-    2774, 2787, 2798,
-    2811, 2826, 2840,
-    2857, 2868, 2884,
-    2895, 2906, 2919,
-    2930, 2943, 2960,
-    2973, 2983, 2991,
-    2999, 3013, 3030,
-    3047, 3054, 3061,
-    3067, 3080, 3093,
-    3106, 3119, 3133,
-    3149, 3149, 3155,
-    3162, 3171, 3180,
-    3189, 3199, 3205,
-    3212, 3212, 3219,
-    3227, 3227, 3234,
-    3242, 3259, 3276,
-    3294, 3294, 3294,
-    3302, 3312, 3322,
-    3332, 3346, 3363,
-    3378, 3396, 3414,
-    3429, 3439, 3449,
-    3459, 3468, 3477,
-    3485, 3485, 3492,
-    3500, 3511, 3522,
-    3533, 3550, 3567,
-    3585, 3585, 3592,
-    3600, 3600, 3606,
-    3613, 3629, 3645,
-    3662, 3675, 3690,
-    3702, 3718, 3734,
-    3747, 3766, 3783,
-    3807, 3815, 3823,
-    3831, 3916, 4010,
-    4111, 4155, 4205,
-    4271, 4304, 4327,
-    4358, 4386, 4409,
-    4439, 4460, 4480,
-    4497, 4519, 4543,
-    4570, 4580, 4590,
-    4595, 4615, 4637,
-    4652, 4669, 4688,
-    4703, 4720, 4743,
-    4758, 4772, 4789,
-    4799, 4816, 4838,
-    4849, 4865, 4884,
-    4898, 4914, 4934,
-    4946, 4963, 4984,
-    4996, 5013, 5033,
-    5047, 5066, 5088,
-    5103, 5120, 5141,
-    5156, 5170, 5194,
-    5212, 5229, 5250,
-    5263, 5274, 5285,
-    5295, 5306, 5317,
-    5329, 5337, 5345,
-    5349, 5366, 5384,
-    5402, 5422, 5443,
-    5465, 5478, 5495,
-    5514, 5533, 5554,
-    5576, 5589, 5603,
-    5620, 5638, 5657,
-    5677, 5696, 5715,
-    5734, 5769, 5810,
-    5844, 5864, 5884,
-    5897, 5908, 5919,
-    5926, 5936, 5945,
-    5954, 5970, 5987,
-    6006, 6019, 6032,
-    6040, 6052, 6062,
-    6071, 6201, 6346,
-    6481, 6491, 6500,
-    6510, 6515, 6519,
-    6524, 6536, 6547,
-    6557, 6582, 6606,
-    6625, 6715, 6805,
-    6896, 6937, 6977,
-    7006, 7013, 7020,
-    7026, 7034, 7043,
-    7050, 7070, 7092,
-    7113, 7120, 7129,
-    7138, 7145, 7153,
-    7162, 7170, 7180,
-    7191, 7196, 7201,
-    7206, 7216, 7201,
-    7226, 7235, 7245,
-    7254, 7262, 7271,
-    7277, 7286, 7296,
-    7304, 7312, 7320,
-    7329, 7354, 7381,
-    7410, 7448, 7483,
-    7517, 7517, 7517,
-    7521, 7534, 7547,
-    7558, 7574, 7593,
-    7611, 7621, 7631,
-    7646, 7661, 7678,
-    7694, 7764, 7845,
-    7916, 7925, 7916,
-    7935, 7970, 8010,
-    8049, 8053, 8058,
-    8063, 8069, 8075,
-    8081, 8093, 8103,
-    8081, 8093, 8116,
-    8130, 8150, 8176,
-    8207, 8237, 8266,
-    8295, 8307, 8321,
-    8338, 8348, 8359,
-    8373, 8382, 8390,
-    8400, 8422, 8442,
-    8464, 8468, 8474,
-    8479, 8468, 8486,
-    8493, 8506, 8520,
-    8530, 8537, 8544,
-    8552, 8565, 8577,
-    8591, 8565, 8598,
-    8606, 8617, 8628,
-    8650, 8667, 8691,
-    8710, 8717, 8724,
-    8737, 8749, 8763,
-    8774, 8780, 8791,
-    8801, 8809, 8816,
-    8824, 8833, 8842,
-    8847, 8861, 8875,
-    8885, 8905, 8923,
-    8938, 8955, 8969,
-    8979, 8993, 9009,
-    8979, 8993, 9009,
-    9022, 9032, 9043,
-    9049, 9056, 9068,
-    9075, 9091, 9111,
-    9126, 9138, 9162,
-    9176, 9189, 9208,
-    9223, 9235, 9252,
-    9265, 9275, 9290,
-    9300, 9311, 9321,
-    9330, 9339, 9348,
-    9359, 9371, 9384,
-    9395, 9408, 9420,
-    9432, 9438, 9443,
-    9451, 9456, 9461,
-    9466, 9491, 9514,
-    9533, 9540, 9547,
-    9552, 9563, 9571,
-    9583, 9408, 9591,
-    9600, 9606, 9615,
-    9622, 9671, 9719,
-    9770, 9776, 9776,
-    9782, 9789, 9797,
-    9804, 9862, 9935,
-    9985, 9993, 10001,
-    10011, 10018, 10025,
-    10031, 10041, 10051,
-    10060, 10070, 10081,
-    10090, 10100, 10111,
-    10120, 10130, 10141,
-    10150, 10160, 10171,
-    10180, 10188, 10196,
-    10203, 10218, 10233,
-    10248, 10248, 10253,
-    10248, 10248, 10248,
-    10261, 10273, 10253,
-    10286, 10294, 10302,
-    10309, 10318, 10326,
-    10336, 10344, 10350,
-    10356, 10367, 10376,
-    10385, 10402, 10418,
-    10336, 10344, 10350,
-    10431, 10440, 10449,
-    10453, 10465, 10477,
-    10488, 10556, 10617,
-    10671, 10682, 10693,
-    10703, 10717, 10731,
-    10744, 10756, 10769,
-    10780, 10788, 10796,
-    10804, 10827, 10838,
-    10858, 10959, 11066,
-    11164, 10827, 11175,
-    11186, 11256, 11337,
-    11408, 11419, 11429,
-    11437, 11449, 11462,
-    11474, 11488, 11503,
-    11514, 11521, 11529,
-    11536, 11550, 11570,
-    11583, 11607, 11634,
-    11657, 11672, 11689,
-    11700, 11718, 11729,
-    11747, 11760, 11776,
-    11790, 11806, 11826,
-    11843, 11859, 11776,
-    11876, 11896, 11915,
-    11929, 11944, 11962,
-    11978, 12049, 12121,
-    12192, 12225, 12257,
-    12283, 11718, 12293,
-    12304, 12312, 12320,
-    12327, 12334, 12342,
-    12349, 12361, 12374,
-    12389, 12406, 12423,
-    12441, 12455, 12473,
-    12487, 12504, 12525,
-    12542, 12551, 12566,
-    12583, 12606, 12629,
-    12652, 12658, 12664,
-    12668, 12675, 12685,
-    12690, 12696, 12704,
-    12710, 12718, 12727,
-    12734, 12745, 12757,
-    12767, 12776, 12787,
-    12795, 12809, 12823,
-    12837, 12846, 12858,
-    12865, 12875, 12885,
-    12897, 12906, 12916,
-    12926, 12951, 12975,
-    12998, 13008, 13018,
-    13029, 13040, 13051,
-    13064, 13073, 13081,
-    8591, 13089, 13096,
-    13105, 13144, 13188,
-    8737, 13222, 13231,
-    13243, 13252, 13261,
-    13273, 13294, 13317,
-    13345, 13378, 13418,
-    13460, 13467, 13474,
-    13480, 13492, 13502,
-    13510, 13519, 13533,
-    13540, 13547, 13554,
-    13567, 13572, 13572,
-    13577, 13586, 13596,
-    13605, 13619, 13631,
-    13648, 13654, 13659,
-    13665, 13665, 13672,
-    13681, 13694, 13708,
-    13723, 13730, 13737,
-    13744, 13752, 13737,
-    13760, 13765, 13770,
-    13774, 13780, 13786,
-    13791, 13891, 14009,
-    14105, 14109, 14115,
-    14120, 14130, 14140,
-    14149, 14156, 14166,
-    14175, 14206, 14244,
-    14273, 14289, 14307,
-    14324, 14343, 14364,
-    14384, 14395, 14411,
-    14424, 14438, 14457,
-    14473, 14494, 14515,
-    14539, 14553, 14570,
-    14585, 14602, 14622,
-    14640, 14658, 14679,
-    14698, 14712, 14733,
-    14752, 14769, 14793,
-    14815, 14156, 14827,
-    14843, 14858, 14883,
-    14902, 14915, 14934,
-    14951, 14967, 14989,
-    15009, 15022, 15039,
-    15056, 15072, 15092,
-    15112, 15124, 15139,
-    15154, 15169, 15187,
-    15205, 15220, 15238,
-    15257, 15275, 15296,
-    15318, 15330, 15346,
-    15360, 15375, 15394,
-    15411, 14156, 14166,
-    15424, 15440, 15453,
-    15465, 15479, 15496,
-    15512, 15529, 15549,
-    15568, 15585, 15603,
-    15620, 15640, 15659,
-    15674, 15698, 15722,
-    15742, 15776, 15818,
-    15853, 15920, 15987,
-    16073, 16160, 16251,
-    16349, 16369, 16392,
-    16414, 16462, 16511,
-    16561, 16589, 16617,
-    16644, 16668, 16691,
-    16715, 16736, 16763,
-    16787, 16810, 16833,
-    16859, 16881, 16903,
-    16926, 16954, 16978,
-    17001, 17022, 17047,
-    17071, 15440, 15453,
-    17081, 17090, 17101,
-    17111, 17144, 17177,
-    17210, 17224, 17238,
-    17252, 17261, 17270,
-    17278, 17290, 17302,
-    17313, 17325, 17334,
-    17341, 17353, 17365,
-    17377, 17387, 17398,
-    17408, 17420, 17433,
-    17441, 17450, 17457,
-    17465, 17477, 17494,
-    17508, 17533, 17566,
-    17594, 17631, 17673,
-    17712, 17727, 17743,
-    17755, 17767, 17775,
-    17790, 17796, 17805,
-    17812, 17842, 17877,
-    17905, 17911, 17915,
-    17918, 17933, 17953,
-    17962, 17973, 17984,
-    17994, 18008, 18019,
-    18030, 18037, 18050,
-    18059, 18067, 18076,
-    18084, 18091, 10796,
-    18100, 18119, 18140,
-    18162, 18184, 18208,
-    18233, 18253, 18271,
-    18288, 18372, 18475,
-    18564, 18580, 18599,
-    18617, 18636, 18658,
-    18679, 18691, 18704,
-    18709, 18717, 18724,
-    14149, 18732, 18738,
-    18747, 18772, 18797,
-    18824, 18830, 18837,
-    18844, 18864, 18888,
-    18902, 18907, 7201,
-    18912, 18926, 18944,
-    18957, 18971, 18988,
-    19003, 19019, 19042,
-    19057, 19071, 19087,
-    19101, 19132, 19162,
-    19186, 13619, 19196,
-    19206, 19215, 19227,
-    19239, 19250, 19262,
-    19273, 19285, 19300,
-    19311, 19321, 19335,
-    19346, 19357, 19367,
-    19379, 19385, 19394,
-    19402, 19418, 19438,
-    19456, 19463, 19473,
-    19482, 19491, 19500,
-    19512, 19530, 19549,
-    19572, 19582, 19590,
-    19600, 19604, 19611,
-    19616, 19624, 19633,
-    19641, 19671, 19703,
-    19732, 19741, 19750,
-    19758, 19765, 19774,
-    19781, 19800, 19819,
-    19835, 19852, 19873,
-    19758, 19892, 19898,
-    19904, 19912, 19923,
-    19931, 19936, 19940,
-    19945, 19953, 19964,
-    19980, 19987, 19996,
-    20004, 20012, 20022,
-    20031, 20074, 20120,
-    20162, 20202, 20245,
-    20284, 20289, 20295,
-    20301, 20324, 20347,
-    20369, 20429, 20499,
-    20565, 20577, 20589,
-    20600, 20577, 20613,
-    20625, 20633, 20641,
-    20651, 20706, 20770,
-    20837, 20849, 20868,
-    20883, 20894, 20905,
-    20918, 20927, 20939,
-    20952, 21143, 21356,
-    21543, 21547, 21552,
-    21555, 21563, 21572,
-    21580, 21580, 21583,
-    21587, 21591, 21596,
-    21601, 21610, 21620,
-    21627, 21632, 21640,
-    21649, 21656, 21664,
-    21671, 21678, 21683,
-    21690, 21698, 21706,
-    21714, 21728, 21740,
-    21754, 21762, 21770,
-    21780, 21783, 21789,
-    21793, 21800, 21664,
-    21810, 21815, 21824,
-    21832, 21846, 21866,
-    21883, 21899, 21915,
-    21926, 21934, 21943,
-    21954, 21960, 21965,
-    21971, 21978, 21986,
-    21994, 22000, 22007,
-    22018, 22024, 22029,
-    22035, 22045, 22055,
-    22065, 22073, 22080,
-    22084, 22089, 22095,
-    22100, 22106, 22112,
-    22119, 22156, 22186,
-    22219, 22224, 22233,
-    22241, 22248, 22256,
-    22262, 22268, 22279,
-    22287, 12658, 22292,
-    22299, 22305, 22313,
-    22321, 22331, 22347,
-    22358, 22364, 22371,
-    22379, 22558, 22748,
-    22923, 22931, 22941,
-    22949, 22958, 22969,
-    22978, 22987, 22978,
-    22997, 23006, 23015,
-    23027, 23035, 23042,
-    4590, 23050, 4590,
-    23056, 23082, 23109,
-    23136, 23171, 23205,
-    23238, 23249, 23260,
-    23270, 23279, 23289,
-    23302, 23316, 23332,
-    23348, 23367, 23395,
-    23426, 23452, 23487,
-    23526, 23537, 23553,
-    23569, 23600, 23638,
-    23668, 23709, 23752,
-    23795, 23799, 23805,
-    23810, 23816, 23824,
-    23831, 23838, 12916,
-    23848, 23880, 23911,
-    23941, 23945, 23951,
-    23956, 23962, 23951,
-    23970, 23974, 23979,
-    23984, 23974, 23979,
-    23990, 24000, 24007,
-    24016, 24026, 24035,
-    24043, 24051, 24059,
-    24068, 24077, 24087,
-    24097, 24104, 24111,
-    24119, 24127, 24136,
-    24145, 24152, 24157,
-    24163, 24173, 24181,
-    24190, 24203, 24215,
-    24230, 24244, 24265,
-    24281, 24292, 24305,
-    24319, 24330, 24336,
-    24346, 24352, 24362,
-    24370, 24379, 24392,
-    24403, 24412, 24422,
-    24429, 24445, 24465,
-    24478, 24497, 24520,
-    24536, 24561, 24588,
-    24608, 24641, 24680,
-    24707, 24718, 24727,
-    24734, 24743, 24752,
-    24760, 24770, 24782,
-    24791, 24802, 24816,
-    24828, 24840, 24853,
-    24864, 24870, 19774,
-    24879, 24894, 24901,
-    19904, 19912, 19923,
-    24916, 24941, 24970,
-    24993, 25010, 25031,
-    19758, 19765, 25045,
-    25058, 25063, 25069,
-    8979, 8993, 9009,
-    25077, 25077, 25084,
-    25091, 25091, 25091,
-    25099, 25106, 25115,
-    25120, 25135, 25153,
-    25167, 25185, 25205,
-    25216, 25235, 25255,
-    25269, 25269, 25279,
-    25285, 25317, 25345,
-    25369, 25373, 25378,
-    25384, 25373, 25378,
-    25390, 25407, 25422,
-    25436, 25473, 25519,
-    25559, 25566, 25575,
-    25583, 25589, 25597,
-    25602, 25607, 25611,
-    25615, 25623, 25629,
-    25635, 25640, 25645,
-    25651, 25665, 25680,
-    25696, 25702, 25708,
-    25716, 25725, 25736,
-    25746, 25752, 25757,
-    25746, 25752, 25757,
-    25763, 25769, 25769,
-    25774, 25782, 25790,
-    25800, 25809, 25818,
-    25830, 25839, 25849,
-    25858, 25869, 25875,
-    25884, 25891, 25891,
-    25898, 25906, 25914,
-    25922, 25930, 25939,
-    25946, 25950, 25955,
-    25958, 25964, 25970,
-    25977, 25977, 25977,
-    25982, 25986, 25991,
-    25997, 26005, 26013,
-    26023, 25986, 26029,
-    26036, 26044, 26052,
-    26060, 26066, 26076,
-    26084, 26097, 26106,
-    26120, 26136, 26148,
-    26165, 26172, 26176,
-    26181, 26195, 26207,
-    26221, 26235, 26247,
-    20004, 24330, 26261,
-    26267, 26274, 26290,
-    26304, 26308, 26316,
-    26321, 26326, 26336,
-    26342, 26349, 26360,
-    26367, 26373, 26380,
-    26384, 26390, 5345,
-    26397, 26412, 26428,
-    26441, 26458, 26478,
-    26493, 26504, 26524,
-    26537, 26549, 26567,
-    26580, 26590, 26600,
-    26609, 26626, 26645,
-    26661, 26673, 26689,
-    26702, 26715, 26732,
-    26742, 26753, 26767,
-    26778, 26792, 26808,
-    26823, 26841, 26862,
-    26877, 26889, 26913,
-    26932, 26947, 5919,
-    26959, 26972, 26987,
-    26999, 27011, 27023,
-    27032, 27051, 27068,
-    26661, 26673, 26689,
-    27080, 27096, 27114,
-    27126, 27145, 27166,
-    27181, 27190, 5919,
-    27200, 27217, 27240,
-    27255, 27265, 21664,
-    27273, 27276, 27280,
-    27285, 27295, 27305,
-    27316, 27328, 27341,
-    27353, 27362, 27373,
-    27384, 27417, 27455,
-    27488, 27511, 27535,
-    27556, 27582, 27612,
-    27634, 27652, 27671,
-    27688, 27708, 27734,
-    27756, 27776, 27798,
-    27818, 27852, 27883,
-    27905, 27942, 27985,
-    28023, 28054, 28088,
-    28110, 28141, 28178,
-    28209, 28229, 28254,
-    28275, 28298, 28321,
-    28343, 28374, 28406,
-    28428, 28458, 28480,
-    28501, 28517, 28533,
-    28549, 28568, 28589,
-    28609, 28631, 28655,
-    28679, 28696, 28713,
-    28732, 28761, 28784,
-    28804, 28819, 28841,
-    28861, 28877, 28895,
-    28909, 28928, 28950,
-    28968, 28993, 29023,
-    29045, 29066, 29089,
-    29109, 29128, 29149,
-    29175, 29195, 29214,
-    29230, 29270, 29311,
-    29344, 29350, 29359,
-    29367, 29376, 29386,
-    29396, 29404, 29410,
-    29416, 29423, 29433,
-    29444, 29444, 29444,
-    29451, 29464, 29477,
-    29493, 29508, 29523,
-    29539, 29568, 29604,
-    29628, 29642, 29656,
-    29672, 29699, 29722,
-    29744, 29755, 29776,
-    29791, 29802, 29814,
-    29829, 29866, 29908,
-    29942, 30029, 30124,
-    25635, 25640, 25645,
-    30227, 30233, 30240,
-    30247, 30269, 30283,
-    30300, 30316, 30331,
-    30346, 30364, 30388,
-    7138, 30412, 30426,
-    30439, 30443, 30448,
-    30453, 30463, 30472,
-    30481, 30492, 30503,
-    30513, 30513, 30513,
-    30516, 30520, 30525,
-    30530, 30538, 30546,
-    27273, 27276, 22080,
-    30554, 30597, 30641,
-    30674, 30690, 30713,
-    30729, 30733, 30737,
-    30740, 30755, 30770,
-    30784, 30804, 30823,
-    30842, 30904, 30960,
-    31020, 31079, 31153,
-    31224, 31230, 31237,
-    31245, 31264, 31285,
-    31305, 31380, 31458,
-    31541, 31564, 31587,
-    31611, 31620, 31628,
-    31637, 31649, 31660,
-    31670, 31675, 31681,
-    31688, 31696, 31705,
-    31715, 31721, 31729,
-    31737, 31744, 31755,
-    31763, 31769, 31781,
-    31790, 31799, 31808,
-    31816, 31833, 31850,
-    31867, 31886, 31907,
-    31923, 31930, 31941,
-    31950, 31962, 31975,
-    31984, 32000, 32017,
-    32030, 32043, 32058,
-    32068, 32074, 32081,
-    32091, 32103, 32114,
-    9770, 9776, 9776,
-    32129, 32138, 32148,
-    32155, 32165, 32177,
-    32185, 32201, 32221,
-    32238, 32249, 32263,
-    32272, 32277, 32272,
-    32283, 32289, 32283,
-    32296, 32309, 32323,
-    32336, 32347, 32356,
-    32366, 32383, 32407,
-    32429, 32478, 32536,
-    32586, 32595, 32604,
-    32612, 32622, 32633,
-    32642, 32658, 32673,
-    32684, 32696, 32707,
-    32719, 32728, 32737,
-    32743, 32754, 32766,
-    32778, 32786, 32148,
-    32793, 32827, 32861,
-    32891, 32900, 22279,
-    32909, 32929, 32957,
-    32976, 33005, 33038,
-    33067, 33077, 33087,
-    33100, 33115, 33130,
-    33149, 33167, 33185,
-    33207, 33254, 33301,
-    33345, 33369, 33399,
-    33425, 33450, 33482,
-    33510, 33555, 33596,
-    33643, 33660, 33679,
-    33699, 33714, 33733,
-    33699, 33714, 33733,
-    33749, 33766, 33782,
-    33796, 33816, 33835,
-    33852, 33867, 33878,
-    33886, 33901, 33918,
-    33927, 33945, 33959,
-    33968, 33973, 33978,
-    33984, 33998, 34010,
-    34020, 34033, 34047,
-    34057, 34064, 34072,
-    34078, 34086, 33978,
-    34094, 34113, 34119,
-    34136, 34146, 34155,
-    34163, 34169, 34175,
-    34183, 34202, 34226,
-    34248, 34257, 34272,
-    34281, 34287, 34294,
-    34304, 34341, 34379,
-    34412, 34557, 34706,
-    34854, 34859, 34865,
-    34869, 33077, 34877,
-    34889, 34900, 34911,
-    34921, 34937, 34958,
-    34973, 34992, 35016,
-    35034, 35053, 35067,
-    35086, 35093, 35101,
-    35111, 35142, 35170,
-    35200, 35210, 35219,
-    35230, 35251, 35271,
-    35292, 35305, 35317,
-    35331, 35339, 34877,
-    35349, 35358, 35370,
-    35376, 35386, 35396,
-    35405, 35415, 35425,
-    35435, 35453, 35471,
-    35487, 35497, 35512,
-    35526, 35537, 35548,
-    35556, 35574, 35595,
-    35606, 35615, 35622,
-    35633, 35638, 35643,
-    35646, 35654, 35661,
-    35669, 35677, 8598,
-    35689, 35703, 35727,
-    35736, 35752, 35772,
-    35787, 35810, 35830,
-    35850, 35876, 35899,
-    35922, 35931, 35939,
-    35947, 35964, 35979,
-    35994, 36012, 36026,
-    36042, 36051, 36060,
-    36069, 36079, 36090,
-    36101, 36118, 36137,
-    9049, 36154, 36160,
-    36167, 36176, 36185,
-    36194, 36198, 36204,
-    36209, 36220, 36230,
-    36240, 36250, 36260,
-    36268, 36276, 36284,
-    36296, 36313, 36332,
-    36347, 36361, 36377,
-    36393, 36414, 36430,
-    36449, 36540, 36644,
-    36752, 36760, 36770,
-    36784, 36799, 36820,
-    36844, 36855, 36868,
-    36885, 36892, 36896,
-    36903, 36909, 36919,
-    36927, 36934, 36946,
-    36955, 36962, 36919,
-    36973, 36983, 36997,
-    37008, 37016, 37024,
-    37031, 37052, 37074,
-    37093, 37104, 37120,
-    37137, 37152, 37169,
-    37187, 37205, 37224,
-    37237, 37255, 37273,
-    37291, 37300, 37309,
-    37317, 37324, 37331,
-    37317, 37324, 37338,
-    37346, 37353, 37360,
-    37368, 37382, 37403,
-    37419, 35339, 37428,
-    37439, 37452, 37467,
-    37482, 37498, 37516,
-    37534, 37544, 37553,
-    37564, 37575, 37583,
-    37593, 37605, 37616,
-    37629, 37636, 37640,
-    37644, 37652, 37657,
-    37663, 37671, 37680,
-    37688, 37696, 37704,
-    37712, 37723, 37734,
-    37745, 37753, 37766,
-    37779, 37789, 37797,
-    37803, 37811, 22256,
-    37821, 37836, 37852,
-    37859, 37870, 37880,
-    37892, 37900, 37908,
-    37916, 37922, 37930,
-    22100, 37939, 37948,
-    37954, 37961, 37970,
-    37976, 37983, 37991,
-    38006, 38014, 38022,
-    38031, 38039, 38048,
-    38060, 38077, 38095,
-    38115, 38133, 38152,
-    38177, 38181, 38186,
-    38189, 38197, 38206,
-    38214, 38223, 38214,
-    38235, 38245, 38254,
-    38262, 38275, 38287,
-    38298, 38306, 38315,
-    38322, 38328, 38336,
-    38346, 38375, 38411,
-    38446, 38475, 38507,
-    38538, 38563, 38593,
-    38625, 38651, 38680,
-    38713, 38750, 38788,
-    38830, 38862, 38897,
-    38937, 38958, 38980,
-    39002, 39026, 39055,
-    39072, 39084, 39097,
-    39108, 39119, 39128,
-    39137, 39151, 39164,
-    39177, 39195, 39211,
-    39226, 39233, 39241,
-    39247, 39282, 39317,
-    39346, 39372, 39402,
-    39430, 39461, 39493,
-    39525, 39552, 39590,
-    39624, 39701, 39781,
-    39864, 39913, 39968,
-    40011, 40087, 40158,
-    40220, 40244, 40265,
-    40285, 40315, 40349,
-    40386, 40426, 40476,
-    40519, 40585, 40653,
-    40722, 40822, 40932,
-    41040, 41068, 41099,
-    41127, 41285, 41451,
-    41602, 41632, 41671,
-    7694, 7764, 7845,
-    41706, 41805, 41905,
-    41997, 42030, 42071,
-    42109, 42135, 42175,
-    42203, 42267, 42330,
-    42399, 42441, 42487,
-    42529, 42620, 42716,
-    42814, 42823, 42833,
-    42844, 42957, 43075,
-    43172, 43183, 43194,
-    43207, 43216, 43224,
-    43237, 43247, 43260,
-    43272, 43400, 43517,
-    43634, 43684, 43725,
-    43772, 43827, 43899,
-    43967, 44006, 44039,
-    44074, 44143, 44212,
-    44278, 44282, 44287,
-    44290, 44297, 44303,
-    22287, 12658, 44314,
-    44319, 44332, 44347,
-    44356, 44370, 44386,
-    44403, 44421, 44436,
-    22299, 22305, 44457,
-    44463, 44469, 44478,
-    44484, 44494, 44506,
-    44515, 44525, 44532,
-    44538, 44545, 44478,
-    44555, 44562, 44570,
-    44577, 44579, 30737,
-    44582, 44589, 44597,
-    44606, 44612, 44619,
-    44582, 44589, 44597,
-    44606, 44612, 44619,
-    44627, 44630, 44635,
-    44639, 44643, 44655,
-    44661, 44669, 44676,
-    44683, 44690, 44698,
-    44705, 44722, 44737,
-    44749, 44763, 44772,
-    44785, 44796, 44806,
-    44814, 44823, 44833,
-    44844, 44870, 44893,
-    44918, 44926, 44935,
-    44945, 44959, 44972,
-    44985, 45000, 45014,
-    45031, 45044, 45056,
-    25369, 45071, 45076,
-    45079, 45086, 45092,
-    45101, 45111, 45124,
-    45139, 45151, 45162,
-    45177, 45184, 45194,
-    45206, 45215, 45223,
-    45177, 45184, 45194,
-    45235, 45241, 45248,
-    45253, 45263, 45275,
-    45288, 10318, 45297,
-    45310, 45323, 45335,
-    45350, 45359, 45367,
-    45377, 45389, 45400,
-    45413, 45423, 45433,
-    31224, 31230, 45444,
-    45455, 45461, 45466,
-    45470, 45486, 45506,
-    45525, 45545, 45568,
-    45585, 45594, 45608,
-    45618, 45629, 45641,
-    45651, 45661, 45671,
-    45681, 45693, 45693,
-    45704, 45714, 45724,
-    45733, 45740, 45747,
-    45757, 45761, 45771,
-    45779, 45783, 24111,
-    45779, 45788, 45799,
-    45811, 45823, 45832,
-    45838, 45848, 45858,
-    44463, 45866, 45873,
-    45882, 45889, 45897,
-    45904, 45921, 45936,
-    45950, 45968, 45984,
-    46000, 46019, 46038,
-    46054, 46059, 46064,
-    46067, 46078, 46087,
-    46096, 46103, 46111,
-    46117, 46131, 46148,
-    46158, 46166, 46172,
-    46185, 46193, 46202,
-    46209, 46220, 46230,
-    46209, 46220, 46230,
-    46241, 46290, 46338,
-    46385, 46415, 46453,
-    46485, 46492, 46498,
-    46504, 46522, 46541,
-    46555, 46611, 46676,
-    46741, 46765, 46787,
-    46802, 46808, 46814,
-    46820, 46824, 46829,
-    46833, 46857, 46886,
-    46909, 46914, 46921,
-    46926, 46934, 46943,
-    46955, 46964, 46969,
-    46977, 46989, 46997,
-    9985, 9993, 47008,
-    47015, 47024, 47034,
-    47042, 47048, 47054,
-    47059, 47072, 47087,
-    47095, 47104, 47112,
-    47122, 47211, 47299,
-    47398, 47461, 47523,
-    47586, 47718, 47850,
-    47967, 48007, 48048,
-    48086, 48096, 47112,
-    48106, 48125, 48145,
-    48158, 48163, 48170,
-    48175, 48181, 48188,
-    48198, 48204, 48212,
-    48218, 48227, 48233,
-    30729, 30733, 48238,
-    48241, 48246, 48251,
-    48259, 48276, 48294,
-    48311, 48322, 48334,
-    48346, 48451, 48565,
-    48658, 48669, 48681,
-    48686, 48705, 48722,
-    48740, 48759, 48777,
-    48795, 48832, 48862,
-    48896, 48903, 48911,
-    48919, 48925, 48934,
-    48941, 49030, 49134,
-    49224, 49308, 49407,
-    49496, 49506, 49516,
-    49527, 49535, 49543,
-    49553, 49566, 49582,
-    49598, 49606, 25914,
-    49614, 49619, 49624,
-    49629, 49635, 49646,
-    49652, 49663, 49675,
-    49695, 49701, 49707,
-    49713, 49719, 18724,
-    49726, 49737, 49749,
-    49762, 49769, 49773,
-    49779, 49787, 33968,
-    49794, 49799, 44314,
-    49805, 49807, 49810,
-    49814, 49842, 49871,
-    49910, 49983, 50069,
+    1, 22, 38, 56,
+    81, 91, 100, 110,
+    126, 133, 145, 156,
+    166, 174, 184, 194,
+    204, 214, 225, 237,
+    248, 259, 271, 237,
+    284, 300, 317, 335,
+    351, 364, 379, 390,
+    399, 413, 427, 439,
+    451, 465, 481, 390,
+    494, 509, 524, 390,
+    539, 555, 570, 439,
+    583, 646, 717, 783,
+    860, 925, 998, 783,
+    1065, 1073, 1082, 1092,
+    1101, 1110, 1082, 1092,
+    1120, 1128, 1137, 1147,
+    1156, 1165, 1175, 1147,
+    1186, 1201, 1217, 1235,
+    1247, 1259, 1272, 1283,
+    1289, 1305, 1322, 1337,
+    1348, 1361, 1375, 1283,
+    1388, 1405, 1423, 1337,
+    1440, 1454, 1470, 1486,
+    1496, 1521, 1546, 1569,
+    1583, 1609, 1546, 1569,
+    1635, 1643, 1651, 1660,
+    1672, 1681, 1690, 1660,
+    1701, 1717, 1733, 1747,
+    1759, 1777, 1795, 1810,
+    1822, 1858, 1898, 1933,
+    1959, 1969, 1979, 1989,
+    1995, 2006, 2017, 1989,
+    2028, 2045, 2062, 2080,
+    2089, 2147, 2222, 2294,
+    2371, 2383, 2391, 2402,
+    2408, 2440, 2476, 2502,
+    2561, 2582, 2604, 2624,
+    2643, 2672, 2702, 2730,
+    2757, 2779, 2803, 2824,
+    2844, 2858, 2877, 2889,
+    2904, 2931, 2957, 2987,
+    3020, 3047, 3076, 3100,
+    3124, 3136, 3152, 3163,
+    3178, 3191, 3203, 3214,
+    3223, 3241, 3260, 3275,
+    3296, 3306, 3316, 3333,
+    3347, 3359, 3370, 3381,
+    3395, 3419, 3442, 3461,
+    3481, 3494, 3505, 3518,
+    3537, 3552, 3566, 3583,
+    3602, 3613, 3629, 3640,
+    3662, 3673, 3686, 3697,
+    3710, 3723, 3740, 3753,
+    3769, 3779, 3787, 3795,
+    3802, 3816, 3833, 3850,
+    3860, 3867, 3874, 3880,
+    3885, 3898, 3911, 3924,
+    3932, 3945, 3959, 3975,
+    3986, 3986, 3992, 3999,
+    4004, 4013, 4022, 3999,
+    4031, 4041, 4047, 4054,
+    4059, 4059, 4066, 4074,
+    4080, 4080, 4087, 4095,
+    4101, 4118, 4135, 4153,
+    4162, 4162, 4162, 4162,
+    4170, 4180, 4190, 4200,
+    4205, 4219, 4236, 4251,
+    4263, 4281, 4299, 4314,
+    4329, 4339, 4349, 4359,
+    4364, 4373, 4382, 4390,
+    4396, 4396, 4403, 4411,
+    4417, 4428, 4439, 4411,
+    4450, 4467, 4484, 4502,
+    4511, 4511, 4518, 4526,
+    4532, 4532, 4538, 4545,
+    4550, 4566, 4582, 4599,
+    4607, 4620, 4635, 4647,
+    4655, 4671, 4687, 4700,
+    4716, 4735, 4752, 4776,
+    4792, 4800, 4808, 3880,
+    4816, 4901, 4995, 5096,
+    5202, 5246, 5296, 5362,
+    5423, 5456, 5479, 5510,
+    5550, 5578, 5601, 5631,
+    5668, 5689, 5709, 5726,
+    5745, 5767, 5791, 5818,
+    5852, 5862, 5872, 5877,
+    5884, 5904, 5926, 5941,
+    5963, 5980, 5999, 6014,
+    6036, 6053, 6076, 6091,
+    6110, 6124, 6141, 6151,
+    6167, 6184, 6206, 6217,
+    6239, 6255, 6274, 6288,
+    6310, 6326, 6346, 6358,
+    6377, 6394, 6415, 6427,
+    6452, 6469, 6489, 6503,
+    6528, 6547, 6569, 6584,
+    6612, 6629, 6650, 6665,
+    6690, 6704, 6728, 6746,
+    6774, 6791, 6812, 6825,
+    6844, 6855, 6866, 6876,
+    6895, 6906, 6917, 6929,
+    6936, 6944, 6952, 6956,
+    6963, 6980, 6998, 7016,
+    7035, 7055, 7076, 7098,
+    7120, 7133, 7150, 7169,
+    7182, 7201, 7222, 7244,
+    7260, 7273, 7287, 7304,
+    7320, 7338, 7357, 7377,
+    7393, 7412, 7431, 7450,
+    7469, 7504, 7545, 7579,
+    7643, 7663, 7683, 7696,
+    7721, 7732, 7743, 7750,
+    7760, 7770, 7779, 7788,
+    7798, 7814, 7831, 7850,
+    7869, 7882, 7895, 7903,
+    7913, 7925, 7935, 7944,
+    7952, 8082, 8227, 8362,
+    8526, 8536, 8545, 8555,
+    8566, 8571, 8575, 8580,
+    8587, 8599, 8610, 8620,
+    8636, 8661, 8685, 8704,
+    8738, 8828, 8918, 9009,
+    9118, 9159, 9199, 9228,
+    9270, 9277, 9284, 9290,
+    9303, 9311, 9320, 9327,
+    9341, 9361, 9383, 9404,
+    9436, 9443, 9452, 9461,
+    9469, 9476, 9484, 9493,
+    9500, 9508, 9518, 9529,
+    9537, 9542, 9547, 9552,
+    9562, 9572, 9547, 9582,
+    9598, 9607, 9617, 9626,
+    9633, 9641, 9650, 9656,
+    9663, 9672, 9682, 9690,
+    9698, 9706, 9714, 9723,
+    9733, 9758, 9785, 9814,
+    9839, 9877, 9912, 9946,
+    10007, 10007, 10007, 9723,
+    10011, 10024, 10037, 10048,
+    10070, 10086, 10105, 10123,
+    10142, 10152, 10162, 10177,
+    10193, 10208, 10225, 10241,
+    10266, 10336, 10417, 10488,
+    10576, 10585, 10576, 10595,
+    10609, 10644, 10684, 10723,
+    10769, 10773, 10778, 10783,
+    10788, 10794, 10800, 10783,
+    10806, 10818, 10828, 10841,
+    10806, 10818, 10854, 10841,
+    10868, 10888, 10914, 10945,
+    10976, 11006, 11035, 11064,
+    11110, 11122, 11136, 11153,
+    11175, 11185, 11196, 11210,
+    11223, 11232, 11240, 11250,
+    11257, 11279, 11299, 11321,
+    11346, 11350, 11356, 11361,
+    11366, 11350, 11373, 11361,
+    11380, 11393, 11407, 11417,
+    11431, 11438, 11445, 11453,
+    11460, 11473, 11485, 11499,
+    11515, 11473, 11522, 11530,
+    11543, 11554, 11565, 11587,
+    11603, 11620, 11644, 11663,
+    11688, 11695, 11702, 11715,
+    11741, 11753, 11767, 11778,
+    11803, 11809, 11820, 11830,
+    11849, 11857, 11864, 11872,
+    11879, 11888, 11897, 11902,
+    11909, 11923, 11937, 11947,
+    11959, 11979, 11997, 12012,
+    12026, 12043, 12057, 12067,
+    12086, 12100, 12116, 12129,
+    12086, 12100, 12116, 12129,
+    12148, 12158, 12169, 12175,
+    12183, 12190, 12202, 12209,
+    12219, 12235, 12255, 12270,
+    12292, 12304, 12328, 12342,
+    12361, 12374, 12393, 12408,
+    12427, 12439, 12456, 12469,
+    12488, 12498, 12513, 12523,
+    12536, 12547, 12557, 12566,
+    12577, 12586, 12595, 12606,
+    12619, 12631, 12644, 12655,
+    12665, 12678, 12690, 12702,
+    12713, 12719, 12724, 12732,
+    12736, 12741, 12746, 12751,
+    12755, 12780, 12803, 12822,
+    12850, 12857, 12864, 12869,
+    12876, 12887, 12895, 12907,
+    12917, 12678, 12925, 12934,
+    12948, 12954, 12963, 12970,
+    12977, 13026, 13074, 13125,
+    13186, 13192, 13192, 13198,
+    13205, 13212, 13220, 13227,
+    13235, 13293, 13366, 13416,
+    13484, 13492, 13500, 13510,
+    13517, 13524, 13531, 13537,
+    13547, 13557, 13567, 13576,
+    13588, 13598, 13609, 13618,
+    13630, 13640, 13651, 13660,
+    13672, 13682, 13693, 13702,
+    13714, 13724, 13735, 13744,
+    13756, 13764, 13772, 13537,
+    13779, 13794, 13809, 13824,
+    13834, 13834, 13839, 13847,
+    13834, 13834, 13834, 13847,
+    13854, 13866, 13839, 13847,
+    13879, 13887, 13895, 13902,
+    13912, 13921, 13929, 13939,
+    13946, 13954, 13960, 13966,
+    13976, 13987, 13996, 14005,
+    14018, 14035, 14051, 14064,
+    13946, 13954, 13960, 14086,
+    14102, 14111, 14120, 14124,
+    14131, 14143, 14155, 14166,
+    14173, 14241, 14302, 14356,
+    14447, 14458, 14469, 14166,
+    14479, 14493, 14507, 14520,
+    14530, 14542, 14555, 14566,
+    14574, 14582, 14590, 14598,
+    14605, 14628, 14639, 14659,
+    14687, 14788, 14895, 14993,
+    15135, 14628, 15146, 15157,
+    15167, 15237, 15318, 15389,
+    15480, 15491, 15501, 15509,
+    15513, 15525, 15538, 15550,
+    15568, 15582, 15597, 15608,
+    15623, 15630, 15638, 15645,
+    15655, 15669, 15689, 15702,
+    15727, 15751, 15778, 15801,
+    15835, 15850, 15867, 15878,
+    15891, 15909, 15920, 15938,
+    15960, 15973, 15989, 16003,
+    16019, 16035, 16055, 16072,
+    16091, 16107, 15989, 16003,
+    16124, 16144, 16163, 16177,
+    16193, 16208, 16226, 16242,
+    16258, 16329, 16401, 16472,
+    16542, 16575, 16607, 16633,
+    16656, 15909, 16666, 16677,
+    16687, 16695, 16703, 16710,
+    16724, 16731, 16739, 16746,
+    16753, 16765, 16778, 16793,
+    16809, 16826, 16843, 16861,
+    16877, 16891, 16909, 16923,
+    16945, 16962, 16983, 17000,
+    17025, 17034, 17049, 17066,
+    17088, 17111, 17134, 17157,
+    17191, 17197, 17203, 17207,
+    17214, 17221, 17231, 17236,
+    17244, 17250, 17258, 17264,
+    17274, 17282, 17291, 17298,
+    17302, 17313, 17325, 17335,
+    17342, 17351, 17362, 17370,
+    17375, 17389, 17403, 17417,
+    17424, 17433, 17445, 17452,
+    17460, 17470, 17480, 17492,
+    17499, 17508, 17518, 17528,
+    17535, 17560, 17584, 17607,
+    17641, 17651, 17661, 17528,
+    17672, 17683, 17694, 17528,
+    17707, 17716, 17724, 7903,
+    11515, 17732, 17739, 17748,
+    17758, 17797, 17841, 17875,
+    11741, 17914, 17923, 17935,
+    17951, 17960, 17969, 17981,
+    17988, 18009, 18032, 18060,
+    18079, 18112, 18152, 18194,
+    18250, 18257, 18264, 18270,
+    18275, 18287, 18297, 18305,
+    18312, 18321, 18335, 18342,
+    18349, 18356, 18363, 18376,
+    18389, 18394, 18394, 18399,
+    18406, 18415, 18425, 18434,
+    18441, 18455, 18467, 18484,
+    18506, 18512, 18517, 18523,
+    18530, 18530, 18537, 18546,
+    18556, 18569, 18583, 18598,
+    18614, 18621, 18628, 18635,
+    18643, 18651, 18628, 18635,
+    18659, 18664, 18669, 18673,
+    18677, 18683, 18689, 18673,
+    18694, 18794, 18912, 19008,
+    19120, 19124, 19130, 19135,
+    19141, 19151, 19161, 19135,
+    19170, 19177, 19187, 19196,
+    19203, 19234, 19272, 19301,
+    19355, 19371, 19389, 19406,
+    19425, 19444, 19465, 19485,
+    19507, 19518, 19534, 19547,
+    19566, 19580, 19599, 19615,
+    19637, 19658, 19679, 19703,
+    19725, 19739, 19756, 19771,
+    19790, 19807, 19827, 19845,
+    19867, 19885, 19906, 19925,
+    19941, 19955, 19976, 19995,
+    20020, 20037, 20061, 20083,
+    20111, 19177, 20123, 20139,
+    20155, 20170, 20195, 20214,
+    20233, 20246, 20265, 20282,
+    20298, 20314, 20336, 20356,
+    20375, 20388, 20405, 20422,
+    20438, 20454, 20474, 20494,
+    20513, 20525, 20540, 20555,
+    20571, 20586, 20604, 20622,
+    20641, 20656, 20674, 20693,
+    20718, 20736, 20757, 20779,
+    20807, 20819, 20835, 20849,
+    20865, 20880, 20899, 20916,
+    20935, 19177, 19187, 20948,
+    20970, 20986, 20999, 21011,
+    21036, 21050, 21067, 21083,
+    21105, 21122, 21142, 21161,
+    21186, 21203, 21221, 21238,
+    21257, 21277, 21296, 21311,
+    21333, 21357, 21381, 21401,
+    21423, 21457, 21499, 21534,
+    21583, 21650, 21717, 21803,
+    21894, 21981, 22072, 22170,
+    22269, 22289, 22312, 22334,
+    22371, 22419, 22468, 22518,
+    22582, 22610, 22638, 22665,
+    22707, 22731, 22754, 22778,
+    22818, 22839, 22866, 22890,
+    22927, 22950, 22973, 22999,
+    23045, 23067, 23089, 23112,
+    23155, 23183, 23207, 23230,
+    23273, 23294, 23319, 23343,
+    23380, 20986, 20999, 23390,
+    23400, 23409, 23420, 23430,
+    23443, 23476, 23509, 23542,
+    23596, 23610, 23624, 23638,
+    23646, 23655, 23664, 23672,
+    23679, 23691, 23703, 23714,
+    23724, 23736, 23745, 23752,
+    23759, 23771, 23783, 23795,
+    23802, 23812, 23823, 23833,
+    23840, 23852, 23865, 23873,
+    23880, 23889, 23896, 23904,
+    23911, 23923, 23940, 23954,
+    23976, 24001, 24034, 24062,
+    24105, 24142, 24184, 24223,
+    24280, 24295, 24311, 24323,
+    24339, 24351, 24359, 24374,
+    24390, 24396, 24405, 24412,
+    24419, 24449, 24484, 24512,
+    24558, 24564, 24568, 24571,
+    24578, 24593, 24613, 24622,
+    24647, 24658, 24669, 24679,
+    24689, 24703, 24714, 24725,
+    24732, 24739, 24752, 24761,
+    24769, 24777, 24786, 24794,
+    24805, 24812, 14590, 24821,
+    24828, 24847, 24868, 24890,
+    24906, 24928, 24952, 24977,
+    24996, 25016, 25034, 25051,
+    25073, 25157, 25260, 25349,
+    25491, 25507, 25526, 25544,
+    25557, 25576, 25598, 25619,
+    25635, 25647, 25660, 25665,
+    25678, 25686, 25693, 25701,
+    19170, 25708, 25714, 25723,
+    25736, 25761, 25786, 25813,
+    25856, 25862, 25869, 25876,
+    25886, 25906, 25930, 25944,
+    25960, 25965, 9547, 25970,
+    25977, 25991, 26009, 26022,
+    26034, 26048, 26065, 26080,
+    26095, 26111, 26134, 26149,
+    26164, 26178, 26194, 26208,
+    26220, 26251, 26281, 26305,
+    26342, 18455, 26352, 18434,
+    26362, 26371, 26383, 26395,
+    26402, 26413, 26425, 26436,
+    26443, 26455, 26470, 26481,
+    26488, 26498, 26512, 26523,
+    26530, 26541, 26551, 26563,
+    26585, 26591, 26600, 26608,
+    26615, 26631, 26651, 26669,
+    26685, 26692, 26702, 26608,
+    26711, 26720, 26729, 26741,
+    26754, 26772, 26791, 26814,
+    26836, 26846, 26854, 26864,
+    26880, 26884, 26891, 26896,
+    26901, 26909, 26918, 26896,
+    26926, 26956, 26988, 27017,
+    27056, 27065, 27074, 27082,
+    27095, 27102, 27111, 27118,
+    27125, 27144, 27163, 27179,
+    27192, 27209, 27230, 27249,
+    27095, 27265, 27271, 27118,
+    27277, 27285, 27296, 27304,
+    27312, 27317, 27321, 27326,
+    27333, 27341, 27352, 27368,
+    27375, 27382, 27391, 27399,
+    27404, 27412, 27422, 27431,
+    27436, 27479, 27525, 27567,
+    27612, 27652, 27695, 27734,
+    27776, 27781, 27787, 27793,
+    27800, 27823, 27846, 27868,
+    27899, 27959, 28029, 28095,
+    28159, 28171, 28183, 28194,
+    28201, 28171, 28214, 28194,
+    28226, 28234, 28242, 19196,
+    28252, 28307, 28371, 28438,
+    28522, 28534, 28553, 28568,
+    28596, 28607, 28618, 23390,
+    28631, 28640, 28652, 28665,
+    28672, 28863, 29076, 29263,
+    29459, 29463, 29468, 29471,
+    29475, 29483, 29492, 29500,
+    29510, 29510, 29513, 29517,
+    29524, 29528, 29533, 29538,
+    29549, 29558, 29568, 29575,
+    29582, 29587, 29595, 29604,
+    29611, 29618, 29626, 28665,
+    29633, 29640, 29645, 29652,
+    29662, 29670, 29678, 29686,
+    29702, 29716, 29728, 29742,
+    29752, 29760, 29768, 29778,
+    29788, 29791, 29797, 29801,
+    29808, 29815, 29626, 29825,
+    29835, 29840, 29849, 29801,
+    29857, 29871, 29891, 29908,
+    29927, 29943, 29959, 29970,
+    29986, 29994, 30003, 30014,
+    30024, 30030, 30035, 30041,
+    30045, 30052, 30060, 30068,
+    30078, 30084, 30091, 30102,
+    30109, 30115, 30120, 30126,
+    30136, 30146, 30156, 30166,
+    30180, 30188, 30195, 30199,
+    30206, 30211, 30217, 30222,
+    30229, 30235, 30241, 30248,
+    30255, 30292, 30322, 30355,
+    30422, 30427, 30436, 30444,
+    30451, 30458, 30466, 30472,
+    30482, 30488, 30499, 30507,
+    30515, 17197, 30520, 30527,
+    30531, 30537, 30545, 30553,
+    30558, 30568, 30584, 30595,
+    30618, 30624, 30631, 30639,
+    30646, 30825, 31015, 31190,
+    31453, 31461, 31471, 31479,
+    31486, 31495, 31506, 31515,
+    31537, 31546, 31537, 31556,
+    31581, 31590, 31599, 31611,
+    31624, 31632, 31639, 31647,
+    5872, 31657, 5872, 5877,
+    31663, 31689, 31716, 31743,
+    31798, 31833, 31867, 31900,
+    31967, 31978, 31989, 31999,
+    32009, 32018, 32028, 32041,
+    32060, 32074, 32090, 32106,
+    32131, 32150, 32178, 32209,
+    32243, 32269, 32304, 32343,
+    32398, 32409, 32425, 32441,
+    32451, 32482, 32520, 32550,
+    32600, 32641, 32684, 32727,
+    32771, 32775, 32781, 32786,
+    32791, 32797, 32805, 32786,
+    32812, 32819, 17518, 17528,
+    32829, 32861, 32892, 32922,
+    32957, 32961, 32967, 32972,
+    32977, 32983, 32967, 32972,
+    32991, 32995, 33000, 33005,
+    33010, 32995, 33000, 33005,
+    33016, 33026, 33033, 33042,
+    33049, 33059, 33068, 33076,
+    33086, 33094, 33102, 33111,
+    33127, 33136, 33146, 33156,
+    33173, 33180, 33187, 33195,
+    33202, 33210, 33219, 33228,
+    33236, 33243, 33248, 33254,
+    33264, 33274, 33282, 33291,
+    33303, 33316, 33328, 33343,
+    33359, 33373, 33394, 33410,
+    33423, 33434, 33447, 33461,
+    33468, 33479, 33485, 33495,
+    33500, 33506, 33516, 33524,
+    33531, 33540, 33553, 33564,
+    33574, 33583, 33593, 33600,
+    33607, 33623, 33643, 33656,
+    33675, 33694, 33717, 33733,
+    33755, 33780, 33807, 33827,
+    33852, 33885, 33924, 33951,
+    33988, 33999, 34008, 34015,
+    34023, 34032, 34041, 34049,
+    34060, 34070, 34082, 34091,
+    34104, 34115, 34129, 34141,
+    34160, 34172, 34185, 34196,
+    34203, 34209, 27111, 34218,
+    34225, 34240, 34247, 34262,
+    27277, 27285, 27296, 27304,
+    34272, 34297, 34326, 34349,
+    34371, 34388, 34409, 34423,
+    27095, 27102, 34447, 27118,
+    34460, 34465, 34471, 34479,
+    12086, 12100, 12116, 12129,
+    34486, 34486, 34493, 34500,
+    34510, 34510, 34510, 34518,
+    34525, 34532, 34541, 34546,
+    34556, 34571, 34589, 34603,
+    34620, 34638, 34658, 34669,
+    34694, 34713, 34733, 34747,
+    34766, 34766, 34776, 34782,
+    34789, 34821, 34849, 34873,
+    34905, 34909, 34914, 34920,
+    34925, 34909, 34914, 34920,
+    34931, 34948, 34963, 34977,
+    34993, 35030, 35076, 35116,
+    35168, 35175, 35184, 35192,
+    35199, 35205, 35213, 35218,
+    35225, 35230, 35234, 35238,
+    35243, 35251, 35257, 35263,
+    35270, 35275, 35280, 35286,
+    35293, 35307, 35322, 35338,
+    35353, 35359, 35365, 35373,
+    35383, 35392, 35403, 35413,
+    35427, 35433, 35438, 35444,
+    35427, 35433, 35438, 35444,
+    35457, 35463, 35463, 35468,
+    35481, 35489, 35497, 35507,
+    35523, 35532, 35541, 35507,
+    35553, 35562, 35572, 35581,
+    35597, 35608, 35614, 35623,
+    35633, 35640, 35640, 35647,
+    35651, 35659, 35667, 35647,
+    35675, 35683, 35692, 35699,
+    35707, 35711, 35716, 35719,
+    35723, 35729, 35735, 35742,
+    35752, 35752, 35752, 35757,
+    35764, 35768, 35773, 35719,
+    35779, 35787, 35795, 26395,
+    35805, 35768, 35811, 35818,
+    35825, 35833, 35841, 35849,
+    35856, 35862, 35872, 29801,
+    35880, 35893, 35902, 35916,
+    35932, 35948, 35960, 35977,
+    35996, 36003, 36007, 36012,
+    36019, 36033, 36045, 36059,
+    36078, 36092, 36104, 36118,
+    27404, 33479, 36137, 36143,
+    36151, 36158, 36174, 36188,
+    36205, 36209, 36217, 36222,
+    36241, 36246, 36256, 36262,
+    36282, 36289, 36300, 36262,
+    36307, 36313, 36320, 36324,
+    36334, 36340, 6952, 36347,
+    36354, 36369, 36385, 36398,
+    36417, 36434, 36454, 36469,
+    36485, 36496, 36516, 36529,
+    36545, 36557, 36575, 36588,
+    36604, 36614, 36624, 36633,
+    36655, 36672, 36691, 36707,
+    36732, 36744, 36760, 36773,
+    36789, 36802, 36819, 36829,
+    36848, 36859, 36873, 36884,
+    36900, 36914, 36930, 36945,
+    36970, 36988, 37009, 37024,
+    37049, 37061, 37085, 37104,
+    37126, 37141, 7743, 37153,
+    37178, 37191, 37206, 37218,
+    37240, 37252, 37264, 37273,
+    37286, 37305, 37322, 37334,
+    36732, 36744, 36760, 36773,
+    37356, 37372, 37390, 37402,
+    37424, 37443, 37464, 37479,
+    37504, 37513, 7743, 37523,
+    37533, 37550, 37573, 37588,
+    37601, 37611, 29626, 37619,
+    37626, 37629, 37633, 37638,
+    37648, 37658, 37668, 37679,
+    37692, 37704, 37717, 37729,
+    37757, 37766, 37777, 37788,
+    37801, 37834, 37872, 37905,
+    37975, 37998, 38022, 38043,
+    38080, 38106, 38136, 38158,
+    38213, 38231, 38250, 38267,
+    38304, 38324, 38350, 38372,
+    38418, 38438, 38460, 38480,
+    38511, 38545, 38576, 38598,
+    38638, 38675, 38718, 38756,
+    38811, 38842, 38876, 38898,
+    38935, 38966, 39003, 39034,
+    39077, 39097, 39122, 39143,
+    39177, 39200, 39223, 39245,
+    39288, 39319, 39351, 39373,
+    39410, 39440, 39462, 39483,
+    39529, 39545, 39561, 39577,
+    39613, 39632, 39653, 39673,
+    39707, 39729, 39753, 39777,
+    39820, 39837, 39854, 39873,
+    39910, 39939, 39962, 39982,
+    40028, 40043, 40065, 40085,
+    40113, 40129, 40147, 40161,
+    40183, 40202, 40224, 40242,
+    40276, 40301, 40331, 40353,
+    40387, 40408, 40431, 40451,
+    40491, 40510, 40531, 40557,
+    40591, 40611, 40630, 40646,
+    40677, 40717, 40758, 40791,
+    40852, 40858, 40867, 3795,
+    40875, 40884, 40894, 40904,
+    40917, 40925, 40931, 3795,
+    40937, 40944, 40954, 40965,
+    40981, 40981, 40981, 40988,
+    40995, 41008, 41021, 41037,
+    41053, 41068, 41083, 41099,
+    41124, 41153, 41189, 41213,
+    41255, 41269, 41283, 41299,
+    41309, 41336, 41359, 41381,
+    41415, 41426, 41447, 41462,
+    41487, 41498, 41510, 3850,
+    41525, 41562, 41604, 41638,
+    41687, 41774, 41869, 41972,
+    35270, 35275, 35280, 35286,
+    42096, 42102, 42109, 42116,
+    42124, 42146, 42160, 42177,
+    42202, 42218, 42233, 42248,
+    42282, 42300, 42324, 42348,
+    9469, 42364, 42378, 42391,
+    42398, 42402, 42407, 42412,
+    42418, 42428, 42437, 42412,
+    42446, 42457, 42468, 42478,
+    42488, 42488, 42488, 42488,
+    42491, 42495, 42500, 42505,
+    42511, 42519, 42527, 42505,
+    37626, 37629, 30195, 42535,
+    42542, 42585, 42629, 42662,
+    42737, 42753, 42776, 42792,
+    42802, 42806, 42810, 42813,
+    42820, 42835, 42850, 42864,
+    42885, 42905, 42924, 42943,
+    42954, 43016, 43072, 43132,
+    43223, 43282, 43356, 43427,
+    43503, 43509, 43516, 43524,
+    43531, 43550, 43571, 43591,
+    43610, 43685, 43763, 43846,
+    43946, 43969, 43992, 44016,
+    44047, 44056, 44064, 44073,
+    44089, 44101, 44112, 44122,
+    44135, 44140, 44146, 44153,
+    44163, 44171, 44180, 44190,
+    44203, 44209, 44217, 44225,
+    44236, 44243, 44254, 44262,
+    44272, 44278, 44290, 44299,
+    44310, 44319, 44328, 44336,
+    44349, 44366, 44383, 44400,
+    44431, 44450, 44471, 44487,
+    44509, 44516, 44527, 44536,
+    44543, 44555, 44568, 4700,
+    44577, 44593, 44610, 44623,
+    44645, 44658, 44673, 44683,
+    44700, 44706, 44713, 44723,
+    44736, 44748, 44759, 44774,
+    13186, 13192, 13192, 44796,
+    44809, 44818, 44828, 44835,
+    44842, 44852, 44864, 44872,
+    44879, 44895, 44915, 44932,
+    44948, 44959, 44973, 44982,
+    44990, 44995, 44990, 45001,
+    45008, 45014, 45008, 45001,
+    45021, 45034, 45048, 45061,
+    45077, 45088, 45097, 45107,
+    45114, 45131, 45155, 45177,
+    45199, 45248, 45306, 45356,
+    45429, 45438, 45447, 45455,
+    45462, 45472, 45483, 45492,
+    45500, 45516, 45531, 45542,
+    45557, 45569, 45580, 45592,
+    45602, 45611, 45620, 45626,
+    45633, 45644, 45656, 45668,
+    45679, 45687, 44828, 45694,
+    45704, 45738, 45772, 45802,
+    45842, 45851, 30499, 45860,
+    45871, 45891, 45919, 45938,
+    45975, 46004, 46037, 46066,
+    46105, 46115, 46125, 46138,
+    46151, 46166, 46181, 46200,
+    46222, 46240, 46258, 46280,
+    46305, 46352, 46399, 46443,
+    46507, 46531, 46561, 46587,
+    46610, 46635, 46667, 46695,
+    46733, 46778, 46819, 46866,
+    46936, 46953, 46972, 46992,
+    47015, 47030, 47049, 47065,
+    47015, 47030, 47049, 47078,
+    47106, 47123, 47139, 47153,
+    47175, 47195, 47214, 47231,
+    47256, 47271, 47282, 47290,
+    47315, 47330, 47347, 47356,
+    47381, 47399, 47413, 47422,
+    47441, 47446, 47451, 47457,
+    47464, 47478, 47490, 47500,
+    47516, 47529, 47543, 47553,
+    47572, 47579, 47587, 47593,
+    47606, 47614, 47451, 47622,
+    47629, 47648, 47654, 47671,
+    47684, 47694, 47703, 47711,
+    47718, 47724, 47730, 47738,
+    47745, 47764, 47788, 47810,
+    47832, 47841, 47856, 47865,
+    47875, 47881, 47888, 47738,
+    47898, 47935, 47973, 48006,
+    48050, 48195, 48344, 48492,
+    48700, 48705, 48711, 48715,
+    48719, 46115, 48727, 48739,
+    48752, 48763, 48774, 48784,
+    48791, 48807, 48828, 48843,
+    48874, 48893, 48917, 48935,
+    48969, 48988, 49002, 49021,
+    49046, 49053, 49061, 19196,
+    49071, 49102, 49130, 49160,
+    49191, 49201, 49210, 49221,
+    49237, 49258, 49278, 49299,
+    49318, 49331, 49343, 49357,
+    49376, 49384, 48727, 49394,
+    49407, 49416, 49428, 49434,
+    49448, 49458, 49468, 49477,
+    49490, 49500, 49510, 49520,
+    49527, 49545, 49563, 49579,
+    49595, 49605, 49620, 49634,
+    49644, 49655, 49666, 49674,
+    49684, 49702, 49723, 49734,
+    49754, 49763, 49770, 49781,
+    49788, 49793, 49798, 49801,
+    49805, 49813, 49820, 49828,
+    49838, 49846, 11522, 49858,
+    49865, 49879, 49903, 11530,
+    49912, 49928, 49948, 49963,
+    49982, 50005, 50025, 50045,
+    50070, 50096, 50119, 50142,
+    50170, 50179, 50187, 27118,
+    50195, 50212, 50227, 50242,
+    50258, 50276, 50290, 50306,
+    50319, 50328, 50337, 50346,
+    50350, 50360, 50371, 50382,
+    50389, 50406, 50425, 50442,
+    12183, 50458, 50464, 50471,
+    50478, 50487, 50496, 50505,
+    50518, 50522, 50528, 50533,
+    50538, 50549, 50559, 50533,
+    50569, 50579, 50589, 50597,
+    50611, 50619, 50627, 50639,
+    50652, 50669, 50688, 50703,
+    50719, 50733, 50749, 50765,
+    50787, 50808, 50824, 50843,
+    50871, 50962, 51066, 51174,
+    51325, 51333, 51343, 51357,
+    51364, 51379, 51400, 51424,
+    51449, 51460, 51473, 45592,
+    51490, 51497, 51501, 51508,
+    51514, 51520, 51530, 51538,
+    51548, 51555, 51567, 51576,
+    51587, 51594, 51530, 51538,
+    51605, 51615, 51629, 51640,
+    51653, 51661, 51669, 23904,
+    51676, 51697, 51719, 51738,
+    51766, 51777, 51793, 51810,
+    51835, 51850, 51867, 51885,
+    51904, 51922, 51941, 51954,
+    51977, 51995, 52013, 52031,
+    52065, 52074, 52083, 52091,
+    52111, 52118, 52125, 52132,
+    52111, 52118, 52145, 52132,
+    52153, 52160, 52167, 52175,
+    52182, 52196, 52217, 52233,
+    52246, 49384, 52255, 52266,
+    52279, 52292, 52307, 52322,
+    52347, 52363, 52381, 52399,
+    52427, 52437, 52446, 52457,
+    52467, 52478, 52486, 52496,
+    52506, 52518, 52529, 52542,
+    52555, 52562, 52566, 52570,
+    52574, 52582, 52587, 52570,
+    52593, 52601, 52610, 52618,
+    52629, 52637, 52645, 52653,
+    52663, 52674, 52685, 52696,
+    52709, 52717, 52730, 52743,
+    52759, 52769, 52777, 52783,
+    52790, 52798, 30466, 29517,
+    52808, 52823, 52839, 11210,
+    52846, 52857, 52867, 52879,
+    52893, 52901, 52909, 52917,
+    52925, 52931, 52939, 52948,
+    30229, 52955, 52964, 52970,
+    52977, 52984, 52993, 52999,
+    53009, 53016, 53024, 53039,
+    53049, 53057, 53065, 53074,
+    53082, 53090, 53099, 53111,
+    53118, 53135, 53153, 53173,
+    53195, 53213, 53232, 53257,
+    53273, 53277, 53282, 18673,
+    53285, 53293, 53302, 53310,
+    53320, 53329, 53320, 53341,
+    53348, 53358, 53367, 53375,
+    53382, 53395, 53407, 53418,
+    53428, 53436, 53445, 53452,
+    53465, 53471, 53479, 53489,
+    53496, 53525, 53561, 53596,
+    53645, 53674, 53706, 53596,
+    53737, 53762, 53792, 53824,
+    53870, 53896, 53925, 53958,
+    54004, 54041, 54079, 54121,
+    54206, 54238, 54273, 54313,
+    54362, 54383, 54405, 54427,
+    54458, 54482, 54511, 54528,
+    54553, 54565, 54578, 54589,
+    54596, 54607, 54616, 54625,
+    54635, 54649, 54662, 54675,
+    54686, 54704, 54720, 54735,
+    54751, 54758, 54766, 54772,
+    54780, 54815, 54850, 54879,
+    54929, 54955, 54985, 55013,
+    55047, 55078, 55110, 55142,
+    55182, 55209, 55247, 55281,
+    55327, 55404, 55484, 55567,
+    55682, 55731, 55786, 55829,
+    55908, 55984, 56055, 56117,
+    56211, 56235, 56256, 56276,
+    56310, 56340, 56374, 56411,
+    56469, 56509, 56559, 56602,
+    56657, 56723, 56791, 56860,
+    56957, 57057, 57167, 57275,
+    57411, 57439, 57470, 57498,
+    57550, 57708, 57874, 58025,
+    58272, 58302, 58341, 58376,
+    10266, 10336, 10417, 58419,
+    58522, 58631, 58741, 58844,
+    59001, 59034, 59075, 59113,
+    59159, 59185, 59225, 59253,
+    59302, 59366, 59429, 59498,
+    59580, 59622, 59668, 59710,
+    59779, 59870, 59966, 60064,
+    60206, 60215, 60225, 60236,
+    60243, 60356, 60474, 60571,
+    60725, 60736, 60747, 60760,
+    60776, 60785, 60793, 60806,
+    60813, 60823, 60836, 60848,
+    60855, 60983, 61100, 61217,
+    61362, 61412, 61453, 61500,
+    61570, 61625, 61697, 61765,
+    61862, 61901, 61934, 61969,
+    62012, 62081, 62150, 62216,
+    62313, 62317, 62322, 62325,
+    62329, 62336, 62342, 62353,
+    30515, 17197, 62363, 62368,
+    62375, 62388, 62403, 62412,
+    62431, 62445, 62461, 62478,
+    62494, 62512, 62527, 62548,
+    30531, 30537, 62570, 62576,
+    62584, 62590, 62599, 62605,
+    62618, 62628, 62640, 62649,
+    62664, 62674, 62681, 62687,
+    62709, 62716, 62599, 62605,
+    62726, 62733, 62741, 62748,
+    62756, 62758, 42810, 62761,
+    62768, 62775, 62783, 62792,
+    62805, 62811, 62818, 62792,
+    62768, 62775, 62783, 62792,
+    62805, 62811, 62818, 62792,
+    62826, 62829, 62834, 62838,
+    62846, 62850, 62862, 62868,
+    62875, 62883, 62890, 62897,
+    62904, 62911, 62919, 62926,
+    62934, 62951, 62966, 62978,
+    62994, 63008, 63017, 63030,
+    63037, 63048, 63058, 63066,
+    63073, 63082, 63092, 63103,
+    63113, 63139, 63162, 63187,
+    63212, 63220, 63229, 63239,
+    63252, 63266, 63279, 63292,
+    63314, 63329, 63343, 63360,
+    63385, 63398, 63410, 63425,
+    34905, 63447, 63452, 63455,
+    63459, 63466, 63472, 63481,
+    63491, 63501, 63514, 63529,
+    63541, 63553, 63564, 63579,
+    63591, 63598, 63608, 63620,
+    63636, 63645, 63653, 63665,
+    63591, 63598, 63608, 63620,
+    63681, 63687, 63694, 63699,
+    63707, 63717, 63729, 63742,
+    63752, 13921, 63761, 46138,
+    63774, 63787, 63799, 63814,
+    63824, 63833, 63841, 63851,
+    63858, 63870, 63881, 63894,
+    63904, 63914, 63924, 63935,
+    43503, 43509, 63943, 63954,
+    63970, 63976, 63981, 63985,
+    63992, 64008, 64028, 64047,
+    64063, 64083, 64106, 64123,
+    64151, 64160, 64174, 64184,
+    64198, 64209, 64221, 64231,
+    64241, 64251, 64261, 64271,
+    64279, 64291, 64291, 64302,
+    64321, 64331, 64341, 64350,
+    64367, 64374, 64381, 64391,
+    64398, 64402, 64412, 23904,
+    64420, 64424, 33187, 64429,
+    64420, 64436, 64447, 64459,
+    64475, 64487, 64496, 64502,
+    64515, 64525, 64535, 64543,
+    62584, 64550, 64557, 64566,
+    64573, 64580, 64588, 64595,
+    64602, 64619, 64634, 64648,
+    64661, 64679, 64695, 64648,
+    64711, 64730, 64749, 64765,
+    64781, 64786, 64791, 64794,
+    64798, 64809, 64818, 64827,
+    64837, 64844, 64852, 64858,
+    64862, 64876, 64893, 64903,
+    64920, 64928, 64934, 26481,
+    64947, 64955, 64964, 64971,
+    64978, 64989, 64999, 65010,
+    64978, 64989, 64999, 65023,
+    65046, 65095, 65143, 65190,
+    65242, 65272, 65310, 65342,
+    65391, 65398, 65404, 65410,
+    65414, 65432, 65451, 65465,
+    65489, 65545, 65610, 65675,
+    65770, 65794, 65816, 65831,
+    65855, 65861, 65867, 65873,
+    65880, 65884, 65889, 65893,
+    65900, 65924, 65953, 65976,
+    65995, 66000, 66007, 66012,
+    66020, 66028, 66037, 66049,
+    66066, 66075, 66080, 66088,
+    66095, 66107, 66115, 66126,
+    13484, 13492, 66136, 13510,
+    66143, 66152, 66162, 66170,
+    66178, 66184, 66190, 66195,
+    66202, 66215, 66230, 66238,
+    66251, 66260, 66268, 66278,
+    66285, 66374, 66462, 66561,
+    66664, 66727, 66789, 66852,
+    66932, 67064, 67196, 67313,
+    67468, 67508, 67549, 67587,
+    67647, 67657, 66268, 67667,
+    67677, 67696, 67716, 67729,
+    67748, 67753, 67760, 67765,
+    67769, 67775, 67782, 26523,
+    67792, 67798, 67806, 67765,
+    67812, 67821, 67827, 67832,
+    42802, 42806, 67836, 67839,
+    67846, 67851, 67856, 67864,
+    67871, 67888, 67906, 67923,
+    67940, 67951, 67963, 67975,
+    67991, 68096, 68210, 68303,
+    68439, 68450, 68462, 68467,
+    68481, 68500, 68517, 68535,
+    68550, 68569, 68587, 68605,
+    68623, 68660, 68690, 68724,
+    68776, 68783, 68791, 68799,
+    68806, 68812, 68821, 68828,
+    68841, 68930, 69034, 69124,
+    69245, 69329, 69428, 69517,
+    69638, 69648, 69658, 69669,
+    69676, 69684, 69692, 69702,
+    69706, 69719, 69735, 69751,
+    69762, 69770, 35667, 35647,
+    69778, 69783, 69788, 69793,
+    69797, 69803, 69814, 69820,
+    69824, 69835, 69847, 69867,
+    69877, 69883, 69889, 69895,
+    69908, 69914, 25693, 25701,
+    69921, 69932, 69944, 69957,
+    69970, 69977, 69981, 69987,
+    69993, 70001, 47441, 70008,
+    70015, 70020, 62363, 62368,
+    70026, 70028, 70031, 70035,
+    70039, 70067, 70096, 70135,
+    70181, 70254, 70340, 70412,
 };

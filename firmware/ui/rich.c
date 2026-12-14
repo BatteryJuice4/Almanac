@@ -11,6 +11,7 @@
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/font.h"
+#include "ui/font_ja.h"
 #include "ui/theme.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
@@ -389,7 +390,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
                 }
                 continue;
             }
-            if (k.wn == WORD_MAX) {
+            if (k.wn == WORD_MAX || (k.wn && ui_break_between(k.wc[k.wn - 1], c))) {
                 flush_word(&k);
             }
             k.wc[k.wn] = c;

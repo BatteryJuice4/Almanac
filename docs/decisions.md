@@ -3580,3 +3580,10 @@ settings found by the Find button.
   constants as it draws them, instead of a number for every text and a call in every screen: the code stays
   readable, nothing can be forgotten silently (it shows in English), and the user's own words can't be
   translated by accident. Costs about 70 KB of flash. The translations are ours and unreviewed.
+- **Japanese** (the user, the same evening; docs/unicode.md "Japanese"): the system in it, 6,760 characters built into
+  the flash, and typing in romaji. The kanji are the first characters on the device not drawn by us: 6,000 can't
+  be. Both fonts may be sold with a product (M+: "unlimited permission ... commercially"; Shinonome: public
+  domain). One romaji engine in the field, rather than a page of kana keys, because the on-screen keys, writing
+  and real keyboards then all work alike. Found on the way and fixed: text cut off inside a character showed
+  boxes (Memo Pad's list; every font function now leaves such a character out), and the keyboard's Backspace was
+  translated like the button "Back".

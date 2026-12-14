@@ -136,6 +136,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_ROOT_DIR}/third_party/fatfs/ffunicode.c
     ${PDA_FIRMWARE_DIR}/ui/fb.c
     ${PDA_FIRMWARE_DIR}/ui/font.c
+    ${PDA_FIRMWARE_DIR}/ui/font_ja.c
+    ${PDA_FIRMWARE_DIR}/ui/kana.c
     ${PDA_FIRMWARE_DIR}/ui/utf8.c
     ${PDA_FIRMWARE_DIR}/ui/accent.c
     ${PDA_FIRMWARE_DIR}/ui/textcmp.c

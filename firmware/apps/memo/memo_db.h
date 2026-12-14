@@ -14,9 +14,9 @@
 #include <stdbool.h>
 
 #define MEMO_DIR       "/sd/PDA/memos"
-#define MEMO_MAX       2000  /* memos listed (list on the app heap, ~146 KB) */
+#define MEMO_MAX       2000  /* memos listed (list on the app heap, ~210 KB) */
 #define MEMO_TEXT_MAX  16384 /* editable size, including the NUL (app heap) */
-#define MEMO_TITLE_MAX 32
+#define MEMO_TITLE_MAX 64 /* 21 Japanese characters */
 #define MEMO_NAME_MAX  40
 #define MEMO_PRIVATE_MARK "<!-- private -->"
 

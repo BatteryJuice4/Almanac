@@ -60,7 +60,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      0,
      {6, 140, 228, 36},
-     "The system speaks English, Spanish, French and German so far. What is not translated shows in English.",
+     "The system speaks English, Spanish, French, German and Japanese so far. What is not translated shows in English.",
      &ui_font_small,
      0,
      NULL,

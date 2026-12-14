@@ -7,7 +7,7 @@ manifest, beside their name and version, so a later app store can show them.
 User's choices (2026-12-10):
 
 - **Latin first.** Western and Central European letters in stage 1; Greek and Cyrillic in
-  stage 2; right-to-left scripts (Hebrew, Arabic) and Chinese/Japanese/Korean later.
+  stage 2; right-to-left scripts (Hebrew, Arabic) and Chinese/Korean later (Japanese: 2026-12-14, below).
 - **Apps first, the OS ready.** (The OS's own screens followed 2026-12-14: "The system's own
   screens" below.)
 - **Language plus string files.** Apps can read the user's languages and do what they
@@ -289,12 +289,12 @@ for each built-in app), which is the "OS ready" half of the plan.
 
 ## The system's own screens (2026-12-14)
 
-Almanac's own texts are in English, Spanish, French and German. The user's first language that the
+Almanac's own texts are in English, Spanish, French, German and Japanese. The user's first language that the
 system has is shown (`os/tr.h`); a text without a translation shows in English.
 
 - **The English text in the code is the key.** `assets/lang/strings.tsv` has a row per text and a column per
-  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` (about 50 KB of flash
-  for the three) and checks it: the same `%d`s in the same order, no text twice. A new language is a new column.
+  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` (about 70 KB of flash
+  for the four) and checks it: the same `%d`s in the same order, no text twice. A new language is a new column.
 - **The toolkit translates by itself** (`ui/font.c`): a text that is a constant of the firmware
   (`hal_is_const()`: an address in the flash, on a PC in the program's read-only data) is looked up when it is
   measured and drawn. What the user or a card app wrote is in RAM and never touched: a contact named "Home"
@@ -310,3 +310,22 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   Terminal, Store, Mail's details and the Help pages (`assets/help/<language>.md`) are partly or all in English.
 - **First versions:** nobody who speaks these languages natively has read them yet.
 - Numbers and dates follow Settings > Date and Time, not the language (the welcome sets them by the language).
+
+## Japanese (2026-12-14)
+
+- **Characters** (`ui/font_ja.c`, `assets/fonts/ja/ja.font`, 713 KB of flash, read in place): the kana, kanji and
+  signs of JIS X 0208, 6,760 characters in every UI font's size: M+ bitmap fonts (10 and 12 dots; bold made from
+  them) and Shinonome (16 dots). Made by `tools/jafont.py`; licences in `assets/fonts/ja/`. They are asked for
+  after a font's own characters, so Latin text looks as before, and signs such as ★ → ○ show for everybody.
+  Half-width katakana show as full-width ones. Not there: kanji outside JIS X 0208 (①, 髙), the Terminal (its
+  cells are too small), and Chinese-only characters.
+- **Lines** break between characters (`ui_break_between`, `ui_text_break`), but none starts with 、 。 」 ー or a small
+  kana, or ends with 「. All three wrappers use it: `ui_text_wrap`, text views and Reader.
+- **Typing is romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the on-screen
+  letters, the writing area and real keyboards. With Japanese among the user's languages the letters page's "àé"
+  key and the writing area's alphabet box switch あ, ア and abc (Ctrl+Space on a keyboard). `nn` or `n'` is ん, a
+  doubled consonant っ, `-` ー, `,` 、, `.` 。 (not after a digit). Password, number and "no words" fields (mail
+  addresses) always get Latin letters.
+- **Not yet: turning kana into kanji while typing.** It needs a dictionary (1-2 MB) and choosing between words.
+  Kanji show, sync, search and can be pasted.
+- **Dates** are written 2026年11月19日 (木) whenever the months' names are Japanese (`os/dt.c`).

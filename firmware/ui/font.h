@@ -100,6 +100,10 @@ const ui_font_t *ui_font_fit(const ui_font_t *f, const char *s, int max_w);
 int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_w,
                        ui_color_t c);
 
+/* Where to end a line of s of which `fit` bytes fit: at the last space, or between two
+ * characters of a language written without spaces; else at `fit` (at least one character). */
+int ui_text_break(const char *s, int fit);
+
 /*
  * Word-wraps s into max_w. Calls line(ctx, start, len) for each line (len excludes the
  * break). Explicit '\n' starts a new line. Returns the number of lines.

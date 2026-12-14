@@ -32,5 +32,5 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE ${PDA_SHARED_DEFINITIONS}
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-unused-parameter
     -Wno-missing-field-initializers -Wno-format-truncation)
 set_source_files_properties(${FW}/os/words_builtin.c PROPERTIES
-    COMPILE_DEFINITIONS PDA_WORDS_EN="${ROOT}/assets/words/en.words"
-    OBJECT_DEPENDS ${ROOT}/assets/words/en.words)
+    COMPILE_DEFINITIONS "PDA_WORDS_EN=\"${ROOT}/assets/words/en.words\";PDA_FONT_JA=\"${ROOT}/assets/fonts/ja/ja.font\""
+    OBJECT_DEPENDS "${ROOT}/assets/words/en.words;${ROOT}/assets/fonts/ja/ja.font")

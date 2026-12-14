@@ -498,7 +498,7 @@ static void show_month(int y, int m)
     s_month_y = y;
     s_month_m = m;
     s_form = &s_month_form;
-    snprintf(s_month_title, sizeof(s_month_title), "%s %d", tr(dt_month_names[m - 1]), y);
+    dt_format_month_year(y, m, s_month_title, sizeof(s_month_title));
     ui_form_set_on(&s_month_form, ID_MONV, true);
     ui_form_draw(&s_month_form);
 }

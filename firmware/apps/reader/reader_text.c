@@ -101,13 +101,7 @@ bool rt_line(const ui_font_t *font, const ui_font_t *bold_font, const char *buf,
             next = end; /* MAX_BYTES of raw text fit: carry on from there */
         }
     } else {
-        int brk = fit;
-        while (brk > 0 && text[brk] != ' ') {
-            brk--;
-        }
-        if (brk == 0) {
-            brk = fit > 0 ? fit : utf8_next(text, 0, k); /* one long word: break it */
-        }
+        int brk = ui_text_break(text, fit);
         vis = brk;
         int skip = brk;
         while (skip < k && text[skip] == ' ') {

@@ -141,9 +141,7 @@ static void draw_time_date(ui_rect_t r, const dt_t *t)
 {
     char tm[16], date[40];
     dt_format_time(t->hour, t->min, tm, sizeof(tm));
-    char day[24];
-    dt_format_date_long(t->year, t->month, t->day, day, sizeof(day));
-    snprintf(date, sizeof(date), "%s, %s", tr(dt_wday_short[t->wday]), day);
+    dt_format_date_full(t->year, t->month, t->day, date, sizeof(date));
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     ui_draw_text_centered(&ui_font_large, ui_rect(r.x, r.y + 6, r.w, 26), tm,
                           ui_role(UI_ROLE_TEXT));

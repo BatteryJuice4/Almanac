@@ -54,6 +54,9 @@ set(PDA_SIMLIB_INCLUDE_DIRS ${PDA_SIMLIB_DIR} ${PDA_SIMLIB_DIR}/../modules/keybo
 set(PDA_SIMLIB_DEFINITIONS PDA_FAT_MKFS HAL_LCD_MAX_WIDTH=480 HAL_LCD_MAX_HEIGHT=800)
 
 # The built-in word list (docs/words.md), pulled into os/words_builtin.c by .incbin.
+# And the Japanese font (ui/font_ja.h).
+get_filename_component(PDA_FONT_JA ${PDA_SIMLIB_DIR}/../assets/fonts/ja/ja.font ABSOLUTE)
 get_filename_component(PDA_WORDS_EN ${PDA_SIMLIB_DIR}/../assets/words/en.words ABSOLUTE)
 set_source_files_properties(${PDA_SIMLIB_DIR}/../firmware/os/words_builtin.c PROPERTIES
-    COMPILE_DEFINITIONS PDA_WORDS_EN="${PDA_WORDS_EN}" OBJECT_DEPENDS ${PDA_WORDS_EN})
+    COMPILE_DEFINITIONS "PDA_WORDS_EN=\"${PDA_WORDS_EN}\";PDA_FONT_JA=\"${PDA_FONT_JA}\""
+    OBJECT_DEPENDS "${PDA_WORDS_EN};${PDA_FONT_JA}")

@@ -129,7 +129,7 @@ static void show(void)
     const lang_info_t *li = lang_user(tags) > 0 ? lang_info(tags[0]) : NULL;
     snprintf(s_lang, sizeof(s_lang), "%s", li ? li->name : "English");
     snprintf(s_city, sizeof(s_city), "%s",
-             tz_device_chosen() ? tz_zones[tz_device_index()].name : "Choose...");
+             tz_device_chosen() ? tz_zones[tz_device_index()].name : tr("Choose..."));
     dt_t t;
     dt_from_secs(tz_now(), &t);
     dt_format_date_wday(t.year, t.month, t.day, s_date, sizeof(s_date));
@@ -187,8 +187,9 @@ static void choose_language(void)
                 !strncmp(tag, "ru", 2) || !strncmp(tag, "fi", 2) || !strncmp(tag, "da", 2) ||
                 !strncmp(tag, "nb", 2) || !strncmp(tag, "uk", 2);
     cfg_set_bool("clock.h24", !us && strncmp(tag, "en", 2) != 0);
-    cfg_set_int("clock.date", us ? DT_MDY : dots ? DT_DOTS : DT_DMY);
-    cfg_set_int("clock.week", us ? 0 : 1);
+    cfg_set_int("clock.date", us ? DT_MDY : dots ? DT_DOTS : !strncmp(tag, "ja", 2) ? DT_ISO : DT_DMY);
+    bool ja = !strncmp(tag, "ja", 2);
+    cfg_set_int("clock.week", us || ja ? 0 : 1);
     dt_set_style(cfg_get_bool("clock.h24", false), (int)cfg_get_int("clock.date", DT_MDY),
                  (int)cfg_get_int("clock.week", 0));
     cfg_save();

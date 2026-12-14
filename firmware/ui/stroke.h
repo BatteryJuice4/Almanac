@@ -44,7 +44,15 @@ typedef struct {
 #define UI_STROKE_CIRCUMFLEX 0x104 /* up and down, a caret: ê */
 #define UI_STROKE_ACCENT     0x105 /* a line up and to the left: the letter's next form */
 
-typedef enum { UI_ALPHA_LATIN, UI_ALPHA_GREEK, UI_ALPHA_CYRILLIC } ui_alphabet_t;
+/* With HIRAGANA and KATAKANA Latin letters are written, and fields turn them into kana
+ * (ui/kana.h). */
+typedef enum {
+    UI_ALPHA_LATIN,
+    UI_ALPHA_GREEK,
+    UI_ALPHA_CYRILLIC,
+    UI_ALPHA_HIRAGANA,
+    UI_ALPHA_KATAKANA
+} ui_alphabet_t;
 
 /* The alphabet letters are read in (Latin at start). */
 void ui_stroke_set_alphabet(ui_alphabet_t a);

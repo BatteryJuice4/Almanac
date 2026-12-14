@@ -1,0 +1,40 @@
+# themes: both
+# Japanese (docs/unicode.md): the system in it, text wrapped without spaces, and kana typed as
+# romaji on the letters page (the key that says かな, カナ or abc) and in the writing area.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"ja,en"}
+putfile /sd/PDA/memos/0001.md 買い物リスト\n牛乳、卵、パンを買う。駅前の「みどり文具店」で、来週の会議に使うノートと青いペンも忘れずに買っておくこと。Lars\sBergさんに電話\s(555-2000)。\nﾊﾝｶｸｶﾅ\sABC\n
+reboot
+wait 50
+check ja_launcher_$THEME
+app settings
+wait 50
+check ja_settings_$THEME
+app clock
+wait 50
+check ja_clock_$THEME
+app memo
+wait 50
+tap 60 24
+wait 50
+check ja_memo_$THEME
+tap 22 229                  # 完了
+wait 50
+tap 22 229                  # 新規
+wait 50
+type kyou,\skissaten\sde\sko-hi-wo\snonnda.
+wait 50
+check ja_typed_$THEME
+tap 20 388                  # the letters keyboard
+tap 74 380                  # かな: now カナ
+type ko-hi-
+tap 74 380                  # now abc
+type \sLars\s
+tap 74 380                  # かな again
+type hon
+wait 50
+check ja_keys_$THEME
+tap 22 229                  # 完了: the last n becomes ん
+wait 50
+check ja_list_$THEME
+filehas /sd/PDA/memos/0002.md きょう、\sきっさてん\sで\sこーひーを\sのんだ。コーヒー\sLars\sほん

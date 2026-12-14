@@ -47,8 +47,8 @@ endif()
 add_executable(pda ${PDA_SHARED_SOURCES} ${PDA_DEVICE_SOURCES}
     os/words_builtin.c) # the built-in English word list (assets/words/en.words)
 set_source_files_properties(os/words_builtin.c PROPERTIES
-    COMPILE_DEFINITIONS PDA_WORDS_EN="${PDA_ROOT}/assets/words/en.words"
-    OBJECT_DEPENDS ${PDA_ROOT}/assets/words/en.words)
+    COMPILE_DEFINITIONS "PDA_WORDS_EN=\"${PDA_ROOT}/assets/words/en.words\";PDA_FONT_JA=\"${PDA_ROOT}/assets/fonts/ja/ja.font\""
+    OBJECT_DEPENDS "${PDA_ROOT}/assets/words/en.words;${PDA_ROOT}/assets/fonts/ja/ja.font")
 target_include_directories(pda PRIVATE ${PDA_PORT_DIR} # port_cfg.h
     ${PDA_SHARED_INCLUDE_DIRS} ${PDA_DEVICE_INCLUDE_DIRS})
 target_compile_definitions(pda PRIVATE ${PDA_SHARED_DEFINITIONS} ${PDA_DEVICE_DEFINITIONS}

@@ -53,4 +53,10 @@ void ui_silk_forget(void);
 /* Called for each EVT_CHAR: one of the writing area's own, or typed elsewhere. */
 void ui_silk_saw_char(void);
 
+/* Japanese: whether kana are offered (it is one of the user's languages), the alphabet in use
+ * ("かな", "カナ", "abc") and the next one (kana_only: of those three). */
+bool ui_silk_kana(void);
+const char *ui_silk_alphabet_label(void);
+void ui_silk_next_alphabet(bool kana_only);
+
 #endif /* PDA_UI_SILK_H */

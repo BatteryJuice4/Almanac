@@ -224,7 +224,7 @@ static void draw_month(const ui_widget_t *w, int part)
     }
     month_geo_t g = month_geo(w);
     char head[24];
-    snprintf(head, sizeof(head), "%s %d", tr(dt_month_names[m->month - 1]), m->year);
+    dt_format_month_year(m->year, m->month, head, sizeof(head));
     ui_draw_text_centered(&ui_font_bold,
                           ui_rect(w->r.x, w->r.y, w->r.w, ui_font_bold.line_height + 1), head,
                           role(UI_ROLE_TEXT));

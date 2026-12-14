@@ -71,7 +71,7 @@ firmware, and the cyw43-driver `LICENSE.RP` notice.
 | "Meshtastic" | ⚠️ **verify** | A trademark of the Meshtastic project. Saying "works with Meshtastic" or "Meshtastic-compatible" on a product needs their guidelines checked. |
 | "IrDA" | ⚠️ **verify** | The Infrared Data Association's name and logo (2026-11-26). Beaming uses IrDA SIR's physical layer with our own protocol on top; the UI never says "IrDA". Do not claim IrDA compliance or show the logo without checking the association's rules (it is largely inactive; check who holds the marks now). |
 | "QR Code" | ⚠️ **verify** | A registered trademark of DENSO WAVE (2026-12-05: the Camera app's Scan, `docs/qr.md`). DENSO WAVE does not exercise its QR code patents (the symbology is ISO/IEC 18004), but asks that the word mark be acknowledged. The Camera's About text says "QR codes"; elsewhere the UI says "code". 2026-12-09: the PDA also makes QR codes (`os/qrenc.c`, our own encoder from ISO/IEC 18004; `pda.h` revision 23), and the SDK example `sdk/examples/qrcode.pda` is titled "QR Code". | Add "QR Code is a registered trademark of DENSO WAVE INCORPORATED" to the notices document and the manual; **verify** their current guidance. |
-| Fonts, icons, sounds | ✅ | All original (`assets/`), drawn natively. Never import Palm or other proprietary assets. |
+| Fonts, icons, sounds | ✅ | All original (`assets/`), drawn natively, except the Japanese characters (2026-12-14): M+ bitmap fonts (free for any use, also commercial) and Shinonome (public domain), texts in `assets/fonts/ja/`. Never import Palm or other proprietary assets. |
 
 ## 4. Network services
 

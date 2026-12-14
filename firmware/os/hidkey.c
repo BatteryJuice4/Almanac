@@ -84,7 +84,8 @@ static action_t action_for(uint8_t usage, uint8_t mods, bool caps)
     }
     if (ch) {
         if (cmd && ch != '\n' && ch != '\b') { /* a shortcut, not typing */
-            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+                ch == ' ') { /* Ctrl+Space: ui_form_command */
                 a.type = EVT_COMMAND;
                 a.code = (uint16_t)(ch >= 'a' && ch <= 'z' ? ch - 'a' + 'A' : ch);
                 if (usage == 0x1D) { /* as on PCs: Ctrl+Z undoes (U), Ctrl+Shift+Z redoes (Z) */

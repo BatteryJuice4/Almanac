@@ -155,10 +155,9 @@ static void style_sync(void)
         s_week_list.sel = k_week[i] == dt_week_start() ? (int16_t)i : s_week_list.sel;
     }
     s_time_w[6].text = s_week_items[s_week_list.sel];
-    dt_format_date_long(t.year, t.month, t.day, s_look[0], sizeof(s_look[0]));
+    dt_format_date_full(t.year, t.month, t.day, s_look[0], sizeof(s_look[0]));
     dt_format_time(t.hour, t.min, s_look[1], sizeof(s_look[1]));
-    snprintf(s_look_all, sizeof(s_look_all), "%s, %s\n%s", tr(dt_wday_short[t.wday]), s_look[0],
-             s_look[1]);
+    snprintf(s_look_all, sizeof(s_look_all), "%s\n%s", s_look[0], s_look[1]);
 }
 
 static void datetime_show(void)

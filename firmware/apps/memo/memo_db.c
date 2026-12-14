@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "ui/utf8.h"
 
 #define TAG "memo"
 
@@ -107,6 +108,10 @@ void memo_title_of(const char *text, char *out, int cap)
     while (p[n] && p[n] != '\n' && p[n] != '\r' && n < cap - 1) {
         out[n] = p[n];
         n++;
+    }
+    if (n == cap - 1) {
+        out[n] = '\0';
+        n = utf8_clip(out, n); /* never half a character */
     }
     while (n > 0 && is_blank(out[n - 1])) {
         n--;
