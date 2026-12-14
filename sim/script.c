@@ -64,10 +64,6 @@
 #include "ui/silk.h"
 #include "ui/stroke.h"
 
-/* Where copydir's relative folders are found (the repository); the build sets it. */
-#ifndef PDA_SIM_ROOT_DIR
-#define PDA_SIM_ROOT_DIR "."
-#endif
 #include "ui/theme.h"
 #include "ui/utf8.h"
 
@@ -1528,7 +1524,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         if (argv[1][0] == '/') {
             snprintf(from, sizeof(from), "%s", argv[1]);
         } else if (!script_dir_path(argv[1], from, sizeof(from))) {
-            snprintf(from, sizeof(from), "%s/%s", PDA_SIM_ROOT_DIR, argv[1]);
+            snprintf(from, sizeof(from), "%s/%s", sim_root_dir(), argv[1]);
         }
         bool shared = fs_posix_card_shared();
         fs_posix_share_card(false);
@@ -1661,7 +1657,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1,
                      slash ? s_path : ".", argv[4]);
             if (access(file, R_OK) != 0) {
-                snprintf(file, sizeof(file), "%s/%s", PDA_SIM_ROOT_DIR, argv[4]);
+                snprintf(file, sizeof(file), "%s/%s", sim_root_dir(), argv[4]);
             }
             argv[4] = file;
         }
@@ -1678,7 +1674,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1,
                      slash ? s_path : ".", argv[3]);
             if (access(file, R_OK) != 0) {
-                snprintf(file, sizeof(file), "%s/%s", PDA_SIM_ROOT_DIR, argv[3]);
+                snprintf(file, sizeof(file), "%s/%s", sim_root_dir(), argv[3]);
             }
             argv[3] = file;
         }

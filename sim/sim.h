@@ -85,6 +85,10 @@ bool sim_post_pen(int type, int x, int y);
 void sim_set_wheel(int pct);
 int sim_light(void);
 
+/* Where the repository's files are (copydir's relative folders, the camera's pictures):
+ * $PDA_SIM_ROOT, else where the build says. */
+const char *sim_root_dir(void);
+
 /* ---- PNG ---- */
 bool sim_png_write(const char *path, const uint32_t *rgb, int w, int h);
 /* Returns a malloc'd 0xRRGGBB buffer, or NULL. */

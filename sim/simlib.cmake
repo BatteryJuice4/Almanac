@@ -7,7 +7,7 @@
 #   PDA_SIMLIB_DEFINITIONS   (with PDA_SHARED_DEFINITIONS): the largest panel, FAT mkfs
 #
 # Optional, private to the program: PDA_SIM_ROOT_DIR="<this repository>" (where the
-# copydir script command finds relative folders; default: the working directory) and
+# copydir script command finds relative folders; default: the working directory; $PDA_SIM_ROOT wins) and
 # PDA_SIM_REF_DIR (the check command's reference images).
 set(PDA_SIMLIB_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(PDA_SIMCORE_SOURCES

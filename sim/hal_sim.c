@@ -2072,3 +2072,12 @@ void hal_native_close(void)
         s_native_copy[0] = '\0';
     }
 }
+
+#ifndef PDA_SIM_ROOT_DIR
+#define PDA_SIM_ROOT_DIR "."
+#endif
+const char *sim_root_dir(void)
+{
+    const char *d = getenv("PDA_SIM_ROOT"); /* Almanac Studio, installed somewhere else */
+    return d && d[0] ? d : PDA_SIM_ROOT_DIR;
+}

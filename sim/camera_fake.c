@@ -26,10 +26,6 @@
 #include "hal.h"
 #include "sim.h"
 
-#ifndef PDA_SIM_ROOT_DIR
-#define PDA_SIM_ROOT_DIR "."
-#endif
-
 static cammod_t s_mod;
 static bool s_on, s_fail_next;
 static uint8_t *s_grey; /* the picture, grey */
@@ -165,7 +161,7 @@ bool sim_camera_picture(const char *name)
 {
     init_once();
     char path[512];
-    snprintf(path, sizeof(path), "%s/tests/ui/camera/%s.png", PDA_SIM_ROOT_DIR, name);
+    snprintf(path, sizeof(path), "%s/tests/ui/camera/%s.png", sim_root_dir(), name);
     int w, h;
     uint32_t *pic = sim_png_read(path, &w, &h);
     if (!pic) {
@@ -185,7 +181,7 @@ bool sim_camera_picture(const char *name)
     s_grey = grey;
     s_pic_w = w;
     s_pic_h = h;
-    snprintf(path, sizeof(path), "%s/tests/ui/camera/%s.jpg", PDA_SIM_ROOT_DIR, name);
+    snprintf(path, sizeof(path), "%s/tests/ui/camera/%s.jpg", sim_root_dir(), name);
     free(s_jpg);
     s_jpg = read_file(path, &s_jpg_n);
     if (s_on) {
