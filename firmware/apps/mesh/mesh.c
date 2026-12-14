@@ -13,6 +13,7 @@
 
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/air.h"
 #include "os/dt.h"
 #include "os/exp.h"
 #include "os/part.h"
@@ -315,7 +316,8 @@ static void sync(void)
     if (!mesh_module_in()) {
         snprintf(s_status, sizeof(s_status), "No radio. Plug in the Meshtastic module.");
     } else if (!info) {
-        snprintf(s_status, sizeof(s_status), "Starting the radio...");
+        snprintf(s_status, sizeof(s_status), "%s",
+                 air_on() ? "Airplane mode is on: no radio." : "Starting the radio...");
     } else {
         snprintf(s_status, sizeof(s_status), "%s on %.12s, %d node%s heard", info->short_name,
                  info->channel[0] ? info->channel : "LongFast", mesh_node_count(),

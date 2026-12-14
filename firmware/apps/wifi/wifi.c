@@ -488,7 +488,7 @@ static void wifi_handle(const evt_t *e)
             refresh();
             break;
         case ID_DONE:
-            os_switch_app(&settings_app);
+            settings_page_done();
             break;
         case ID_SCAN:
             hal_wifi_scan();

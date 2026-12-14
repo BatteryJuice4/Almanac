@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/air.h"
 #include "os/alarm.h"
 #include "os/appnet.h"
 #include "os/bgwake.h"
@@ -426,7 +427,7 @@ static bool power_off_now(const os_app_t *app)
     light_off();
     irbeam_stop();
     /* Settings: Wake on NFC tap; never on a charging pad (its field would trip it). */
-    hal_nfc_set_wake(cfg_get_bool("nfc.wake", false) && !(hal_power_source() & HAL_PWR_WIRELESS));
+    hal_nfc_set_wake(cfg_get_bool("nfc.wake", false) && !air_on() && !(hal_power_source() & HAL_PWR_WIRELESS));
     kbd_sleep(); /* the keyboard sled's next key wakes the PDA through the module INT */
     int64_t wake = alarm_next(), bg = bgwake_next(); /* an alarm, or background work */
     if (bg >= 0 && !lowbatt_saving() && (wake < 0 || bg < wake)) {

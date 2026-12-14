@@ -2,6 +2,7 @@
 #define PDA_APP_LAUNCHER_H
 
 #include "os/os.h"
+#include "ui/draw.h"
 
 /* The home screen: an icon grid of every app that is not OS_APP_HIDDEN. */
 extern const os_app_t launcher_app;
@@ -37,6 +38,18 @@ int launcher_choose_sort(int current);
 void launcher_edit_categories(int *shown);
 /* The Category dialog: puts apps (`n`, by name) in categories. Saves the changes. */
 void launcher_assign_categories(const os_app_t **apps, int n);
+
+/* The quick buttons in the title row (launcher_panel.c). Those that fit in w pixels, of what the
+ * device has and the user chose: returns the width they take (0: none); call it before
+ * drawing. Then drawing them in r with one pressed (-1: none), and the one at a point. */
+int launcher_panel_fit(int w);
+void launcher_panel_draw(ui_rect_t r, int pressed);
+int launcher_panel_at(ui_rect_t r, int x, int y);
+/* A button tapped, or held (its menu). Returns a line to show for a moment, or NULL. */
+const char *launcher_panel_tap(int i);
+const char *launcher_panel_hold(int i);
+/* Options > Quick Buttons...: which buttons there are. */
+void launcher_panel_choose(void);
 
 /* An app's name in the launcher (its title). */
 const char *launcher_app_title(const os_app_t *app);

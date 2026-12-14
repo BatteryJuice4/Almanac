@@ -3,8 +3,8 @@
  * (sketch_db.h).
  *
  * The list shows sketches by the time they were started; tap one to open it, New to start
- * one. The edit screen is a 240x200 canvas: Fine or Bold pen, the eraser, and (in color
- * mode) the ink color. Sketches save themselves a few seconds after the pen lifts, on
+ * one. The edit screen is a 240x200 canvas: a Fine, Bold or Wide pen, the eraser, and the
+ * inks (sketch_ink.h): shades from black to white, and colors on a color screen. Sketches save themselves a few seconds after the pen lifts, on
  * Done, and when the app stops; a blank sketch is not kept.
  */
 #include "apps/sketch/sketch.h"
@@ -14,6 +14,7 @@
 
 #include "apps/icons.h"
 #include "apps/sketch/sketch_db.h"
+#include "apps/sketch/sketch_ink.h"
 #include "apps/trash/trash.h"
 #include "hal.h"
 #include "ui/fb.h"
@@ -74,25 +75,27 @@ static ui_form_t s_list_form = {
 
 /* ---- Edit ------------------------------------------------------------------------------ */
 
-enum { ID_CANVAS = 1, ID_DONE, ID_FINE, ID_BOLD, ID_ERASE, ID_INK };
+enum { ID_CANVAS = 1, ID_DONE, ID_FINE, ID_BOLD, ID_WIDE, ID_ERASE, ID_INK };
+enum { W_FINE = 2, W_BOLD, W_WIDE, W_ERASE, W_INK }; /* their places in s_edit_w */
 
 static void canvas_draw(ui_widget_t *w);
 static bool canvas_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_canvas = {canvas_draw, canvas_handle};
 
-static const char *const s_ink_items[] = {"Black", "Red", "Blue", "Green"};
-static const ui_color_t s_inks[] = {UI_BLACK, UI_RED, UI_BLUE, UI_GREEN};
-static ui_list_t s_ink_list = {s_ink_items, 4, 0, 0, NULL};
+static void ink_draw(ui_widget_t *w);
+static bool ink_handle(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_ink_btn = {ink_draw, ink_handle};
 static char s_title[24];
 
 static ui_widget_t s_edit_w[] = {
     {ID_CANVAS, UI_GADGET, 0, {0, CANVAS_Y, SKETCH_W, SKETCH_H}, NULL, NULL, 0, &s_canvas,
      UI_A_HCENTER | UI_A_VCENTER}, /* the picture's size is fixed (its file format) */
-    {ID_DONE, UI_BUTTON, 0, {4, 221, 44, 17}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
-    {ID_FINE, UI_PUSH, UI_F_ON, {54, 221, 36, 17}, "Fine", NULL, 1, NULL, UI_A_BOTTOM},
-    {ID_BOLD, UI_PUSH, 0, {89, 221, 36, 17}, "Bold", NULL, 1, NULL, UI_A_BOTTOM},
-    {ID_ERASE, UI_PUSH, 0, {124, 221, 42, 17}, "Erase", NULL, 1, NULL, UI_A_BOTTOM},
-    {ID_INK, UI_POPUP, 0, {172, 222, 64, 16}, "Black", NULL, 0, &s_ink_list, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_DONE, UI_BUTTON, 0, {4, 221, 40, 17}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_FINE, UI_PUSH, UI_F_ON, {48, 221, 34, 17}, "Fine", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_BOLD, UI_PUSH, 0, {81, 221, 34, 17}, "Bold", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_WIDE, UI_PUSH, 0, {114, 221, 36, 17}, "Wide", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_ERASE, UI_PUSH, 0, {149, 221, 42, 17}, "Erase", NULL, 1, NULL, UI_A_BOTTOM},
+    {ID_INK, UI_GADGET, 0, {196, 221, 42, 17}, NULL, NULL, 0, &s_ink_btn, UI_A_BOTTOM | UI_A_RIGHT},
 };
 
 static const ui_menu_item_t s_edit_items[] = {
@@ -121,36 +124,55 @@ static int s_cur = -1; /* sketch on the canvas, -1 = new, not saved yet */
 static bool s_dirty;
 static int s_lx = -1, s_ly; /* last pen point on the canvas, -1 = none */
 
+static int sketch_ink(void);
+
 /* ---- Canvas ---------------------------------------------------------------------------- */
 
-/* Pixels x0..x1 of one row, in the picture and on the screen. */
-static void span(int x0, int x1, int y, ui_color_t c)
+/* Pixels x0..x1 of one row in an ink, in the picture and on the screen. */
+static void span(int x0, int x1, int y, int ink)
 {
     uint8_t *row = &s_pix[y * (SKETCH_W / 2)];
-    int x = x0;
-    if (x & 1) {
-        row[x / 2] = (uint8_t)((row[x / 2] & 0xf0) | c);
-        x++;
+    ui_color_t p[4]; /* an ink repeats every four pixels */
+    for (int k = 0; k < 4; k++) {
+        p[k] = sketch_ink_at(ink, k, y);
     }
-    int pairs = (x1 + 1 - x) / 2;
-    if (pairs > 0) {
-        memset(&row[x / 2], c << 4 | c, (size_t)pairs);
-        x += 2 * pairs;
+    if (p[0] == p[1] && p[0] == p[2] && p[0] == p[3]) {
+        int x = x0;
+        ui_color_t c = p[0];
+        if (x & 1) {
+            row[x / 2] = (uint8_t)((row[x / 2] & 0xf0) | c);
+            x++;
+        }
+        int pairs = (x1 + 1 - x) / 2;
+        if (pairs > 0) {
+            memset(&row[x / 2], c << 4 | c, (size_t)pairs);
+            x += 2 * pairs;
+        }
+        if (x <= x1) {
+            row[x / 2] = (uint8_t)((row[x / 2] & 0x0f) | c << 4);
+        }
+        ui_fb_fill_rect(CANVAS_X + x0, CANVAS_TOP + y, x1 - x0 + 1, 1, c);
+        return;
     }
-    if (x <= x1) {
-        row[x / 2] = (uint8_t)((row[x / 2] & 0x0f) | c << 4);
+    uint8_t out[SKETCH_W];
+    for (int x = x0; x <= x1; x++) {
+        ui_color_t c = p[x & 3];
+        out[x - x0] = c;
+        row[x / 2] = (uint8_t)(x & 1 ? (row[x / 2] & 0xf0) | c : (row[x / 2] & 0x0f) | c << 4);
     }
-    ui_fb_fill_rect(CANVAS_X + x0, CANVAS_TOP + y, x1 - x0 + 1, 1, c);
+    ui_fb_pixels_row(CANVAS_X + x0, CANVAS_TOP + y, x1 - x0 + 1, out);
 }
 
 /* A brush: for each of its rows, the pixels it covers left and right of the pen's point. */
 typedef struct {
     int8_t top, rows; /* the first row, from the pen's point */
-    int8_t lo[10], hi[10];
+    int8_t lo[13], hi[13];
 } brush_t;
 
 static const brush_t s_fine = {0, 2, {0, 0}, {1, 1}};
 static const brush_t s_bold = {-2, 5, {-1, -2, -2, -2, -1}, {1, 2, 2, 2, 1}}; /* a disc */
+static const brush_t s_wide = {-6, 13, {-2, -4, -5, -5, -6, -6, -6, -6, -6, -5, -5, -4, -2},
+                               {2, 4, 5, 5, 6, 6, 6, 6, 6, 5, 5, 4, 2}}; /* for shading */
 static const brush_t s_eraser = {
     -5, 10, {-5, -5, -5, -5, -5, -5, -5, -5, -5, -5}, {4, 4, 4, 4, 4, 4, 4, 4, 4, 4}};
 
@@ -159,14 +181,12 @@ static const brush_t s_eraser = {
 static void stroke_to(int x, int y)
 {
     const brush_t *br = &s_fine;
-    ui_color_t c = UI_WHITE;
-    if (s_edit_w[4].flags & UI_F_ON) {
+    int ink = SKETCH_INK_WHITE;
+    if (s_edit_w[W_ERASE].flags & UI_F_ON) {
         br = &s_eraser;
     } else {
-        c = ui_color_mode() ? s_inks[s_ink_list.sel < 0 ? 0 : s_ink_list.sel] : UI_BLACK;
-        if (s_edit_w[3].flags & UI_F_ON) {
-            br = &s_bold;
-        }
+        ink = sketch_ink();
+        br = s_edit_w[W_BOLD].flags & UI_F_ON ? &s_bold : s_edit_w[W_WIDE].flags & UI_F_ON ? &s_wide : br;
     }
     int cx = s_lx < 0 ? x : s_lx, cy = s_lx < 0 ? y : s_ly;
     int y0 = (cy < y ? cy : y) + br->top, y1 = (cy > y ? cy : y) + br->top + br->rows - 1;
@@ -205,11 +225,108 @@ static void stroke_to(int x, int y)
     }
     for (int r = y0; r <= y1; r++) {
         if (lo[r] <= hi[r]) {
-            span(lo[r], hi[r], r, c);
+            span(lo[r], hi[r], r, ink);
         }
     }
     s_lx = x;
     s_ly = y;
+}
+
+/* ---- Inks ------------------------------------------------------------------------------ */
+
+static int s_ink; /* sketch_ink.h; kept from sketch to sketch */
+static bool s_ink_down;
+
+/* The ink in use: a screen in black and white has the grays only. */
+static int sketch_ink(void)
+{
+    return s_ink < sketch_ink_count(ui_color_mode()) ? s_ink : 0;
+}
+
+static void fill_ink(ui_rect_t r, int ink)
+{
+    uint8_t row[40];
+    for (int y = r.y; y < r.y + r.h; y++) {
+        for (int x = 0; x < r.w; x++) {
+            row[x] = sketch_ink_at(ink, r.x + x, y);
+        }
+        ui_fb_pixels_row(r.x, y, r.w, row);
+    }
+}
+
+static void ink_draw(ui_widget_t *w)
+{
+    ui_rect_t r = w->r;
+    ui_color_t c = ui_role(UI_ROLE_FRAME);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_draw_arrow_down(r.x + 2, r.y + 7, 7, ui_role(UI_ROLE_ACCENT));
+    ui_fb_rect(r.x + 12, r.y, r.w - 12, r.h, c);
+    fill_ink(ui_rect(r.x + 14, r.y + 2, r.w - 16, r.h - 4), sketch_ink());
+}
+
+/* The inks, above the button: nine across, from the darkest. A tap takes one. */
+static void choose_ink(void)
+{
+    const int n = sketch_ink_count(ui_color_mode()), cw = 25, rows = n / SKETCH_INK_ACROSS;
+    const int w = SKETCH_INK_ACROSS * cw + 5, h = rows * cw + 5;
+    const ui_rect_t box = ui_rect((ui_app_width() - w) / 2, s_edit_w[W_INK].r.y - h - 3, w, h);
+    int now = sketch_ink();
+    for (bool draw = true;;) {
+        if (draw) {
+            ui_fb_fill_rect(box.x, box.y, w, h, ui_role(UI_ROLE_FORM_BG));
+            ui_fb_rect(box.x, box.y, w, h, ui_role(UI_ROLE_FRAME));
+            ui_draw_shadow(box, ui_role(UI_ROLE_FRAME));
+            for (int i = 0; i < n; i++) {
+                ui_rect_t c = ui_rect(box.x + 3 + i % SKETCH_INK_ACROSS * cw,
+                                      box.y + 3 + i / SKETCH_INK_ACROSS * cw, cw - 1, cw - 1);
+                if (i == now) { /* a thick frame around the one in use */
+                    ui_fb_fill_rect(c.x, c.y, c.w, c.h, ui_role(UI_ROLE_FRAME));
+                    ui_fb_fill_rect(c.x + 2, c.y + 2, c.w - 4, c.h - 4, ui_role(UI_ROLE_FORM_BG));
+                }
+                ui_fb_rect(c.x + 3, c.y + 3, c.w - 6, c.h - 6, ui_role(UI_ROLE_FRAME));
+                fill_ink(ui_rect(c.x + 4, c.y + 4, c.w - 8, c.h - 8), i);
+            }
+            draw = false;
+        }
+        evt_t e;
+        if (!ui_modal_get(&e, -1)) {
+            break;
+        }
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&s_edit_form);
+            draw = true;
+        } else if (e.type == EVT_PEN_UP) {
+            int x = e.pen.x - box.x - 3, y = e.pen.y - box.y - 3;
+            if (x >= 0 && y >= 0 && x < SKETCH_INK_ACROSS * cw && y < rows * cw) {
+                s_ink = y / cw * SKETCH_INK_ACROSS + x / cw;
+                if (s_edit_w[W_ERASE].flags & UI_F_ON) { /* a new ink is to draw with */
+                    s_edit_w[W_ERASE].flags = 0;
+                    s_edit_w[W_FINE].flags = UI_F_ON;
+                }
+            }
+            break;
+        } else if (e.type == EVT_KEY_DOWN) {
+            break;
+        }
+    }
+    ui_form_draw(&s_edit_form);
+    if (s_dirty) {
+        os_set_timeout(AUTOSAVE_MS);
+    }
+}
+
+static bool ink_handle(ui_widget_t *w, const evt_t *e)
+{
+    if (e->type == EVT_PEN_DOWN) {
+        s_ink_down = true;
+    } else if (e->type == EVT_PEN_UP && s_ink_down) {
+        s_ink_down = false;
+        ui_rect_t r = w->r;
+        if (ui_rect_contains(&r, e->pen.x, e->pen.y)) {
+            choose_ink();
+        }
+    }
+    return true;
 }
 
 static void canvas_draw(ui_widget_t *w)
@@ -331,9 +448,8 @@ static void show_edit(int index)
     s_dirty = false;
     s_lx = -1;
     s_form = &s_edit_form;
-    s_edit_w[2].flags = UI_F_ON; /* each sketch starts with the fine pen */
-    s_edit_w[3].flags = s_edit_w[4].flags = 0;
-    s_edit_w[5].flags = ui_color_mode() ? 0 : UI_F_HIDDEN; /* one ink in mono mode */
+    s_edit_w[W_FINE].flags = UI_F_ON; /* each sketch starts with the fine pen */
+    s_edit_w[W_BOLD].flags = s_edit_w[W_WIDE].flags = s_edit_w[W_ERASE].flags = 0;
     set_title();
     ui_form_draw(&s_edit_form);
 }

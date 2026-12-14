@@ -11,7 +11,7 @@ tap 98 33                   # Mono
 wait 50
 check display_mono
 app settings
-tap 60 137                  # Display
+tap 60 155                  # Display
 wait 50
 tap 26 226                  # Done
 wait 50

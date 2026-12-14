@@ -11,6 +11,7 @@
 #include "hal.h"
 #include "os/backup.h"
 #include "os/battery.h"
+#include "os/air.h"
 #include "os/cell.h"
 #include "os/cfg.h"
 #include "os/mail_acct.h"
@@ -196,10 +197,14 @@ static void handle(const evt_t *e)
         cfg_set_bool("nfc.wake", on);
         break;
     case ID_CELL:
+        if (on && air_refuses()) {
+            show();
+            break;
+        }
         cell_set_on(on);
         break;
     case ID_DONE:
-        os_switch_app(&settings_app);
+        settings_page_done();
         break;
     default:
         break;

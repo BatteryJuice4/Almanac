@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "os/air.h"
 #include "os/cfg.h"
 #include "os/os.h"
 
@@ -160,6 +161,9 @@ static void power(void)
             }
         }
         bool on = (s_on & (1u << i)) != 0;
+        if (air_stops(p->features)) { /* airplane mode; a modem goes by cell_set_on() */
+            want = want && on && (p->features & HAL_FEAT(PDA_FEAT_CELLULAR));
+        }
         if (want && !on) {
             LOG_I(TAG, "built-in \"%s\" on", p->name);
             hal_part_power(i, true);
@@ -175,6 +179,11 @@ static void power(void)
             s_on &= ~(1u << i);
         }
     }
+}
+
+void part_air_changed(void)
+{
+    power();
 }
 
 /* Works out the sources again and tells the OS and the app what changed. */

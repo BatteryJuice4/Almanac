@@ -469,7 +469,7 @@ static void bt_handle(const evt_t *e)
             refresh();
             break;
         case ID_DONE:
-            os_switch_app(&settings_app);
+            settings_page_done();
             break;
         case ID_LOOK:
             save_name();

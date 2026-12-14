@@ -874,6 +874,15 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `../Almanac-Apps` (Rust, `crates/timetable`): timetables made from an agency's GTFS feed on a PC by its
    `tools/mktransit.py`, stops by name or GPS, what leaves next, journeys with changes. Item 15 is done.
    Untested on hardware.
+16. **Asked for 2026-12-14, done in the simulator the same day** (`docs/decisions.md`): the
+   **launcher's quick buttons** (`apps/launcher/launcher_panel.c`, `tests/ui/panel.txt`), in the title row
+   beside the Do Not Disturb bell, which keeps its place (user: no row of their own): Wi-Fi, Bluetooth,
+   airplane mode, Sounds, Cellular with a modem: tap, or hold for more; chosen in Options ▸ Quick
+   Buttons... (`launch.panel`; Colors and Battery can be added). **Airplane mode** (`os/air.c`, also in
+   Settings): the radios off and back as they were; **anything new that sends by itself asks `air_on()` or
+   `air_stops()`**. Settings ▸ Sounds has the speaker's volume and the microphone's level when there is one.
+   **Sketch Pad's inks** (`apps/sketch/sketch_ink.h`): seven grays and white on every screen, 27 mixes of the
+   panel's colors on a color one, and a Wide pen; the files are unchanged. Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

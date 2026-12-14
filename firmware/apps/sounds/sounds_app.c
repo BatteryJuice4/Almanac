@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "apps/settings/settings.h"
+#include "os/cfg.h"
 #include "os/dt.h"
 #include "os/part.h"
 #include "os/sounds.h"
@@ -30,12 +31,20 @@ enum {
     ID_TO_L,
     ID_TO,
     ID_HINT,
+    ID_VOL_L,
+    ID_VOL,
+    ID_MIC_L,
+    ID_MIC,
     ID_TRY_A,
     ID_TRY_M,
     ID_DONE
 };
 
 static char s_from[16], s_to[16];
+static ui_range_t s_vol = {70, 0, 100, 10};
+static const char *const s_mic_items[] = {"Low", "Normal", "High"};
+static const int k_gain[] = {25, 50, 80}; /* as Voice Memo's Recording Level */
+static ui_list_t s_mic_list = {s_mic_items, 3, 1, 0, NULL};
 
 static ui_widget_t s_w[] = {
     {ID_FOR, UI_LABEL, 0, {6, 22, 228, 14}, "Alarms and messages:", &ui_font_bold, 0, NULL},
@@ -56,6 +65,11 @@ static ui_widget_t s_w[] = {
     {ID_HINT, UI_LABEL, 0, {22, 152, 212, 24},
      "Only alarms are heard then. A tap or a button silences an alarm.", &ui_font_small, 0,
      NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    /* What Voice Memo and card apps play and record with, built in or a module's. */
+    {ID_VOL_L, UI_LABEL, 0, {6, 178, 76, 14}, "Speaker", NULL, 0, NULL},
+    {ID_VOL, UI_SLIDER, 0, {86, 179, 140, 12}, NULL, NULL, 0, &s_vol},
+    {ID_MIC_L, UI_LABEL, 0, {6, 195, 76, 14}, "Microphone", NULL, 0, NULL},
+    {ID_MIC, UI_POPUP, 0, {84, 195, 80, 15}, NULL, NULL, 0, &s_mic_list},
     {ID_TRY_A, UI_BUTTON, 0, {6, 188, 76, 18}, "Try Alarm", NULL, 0, NULL},
     {ID_TRY_M, UI_BUTTON, 0, {90, 188, 92, 18}, "Try Message", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
@@ -95,6 +109,21 @@ static void sync(void)
     set(ID_HINT, false, hours);
     set(ID_TRY_A, false, mode != 0 && !snd_dnd());
     set(ID_TRY_M, false, mode != 0 && !snd_dnd());
+    bool spk = part_src(PDA_FEAT_SPEAKER) != 0, mic = part_src(PDA_FEAT_MICROPHONE) != 0;
+    int gain = (int)cfg_get_int("voice.gain", 50), k = gain < 38 ? 0 : gain < 65 ? 1 : 2;
+    s_vol.value = (int16_t)cfg_get_int("voice.volume", 70);
+    s_mic_list.sel = (int16_t)k;
+    ui_form_get(&s_form, ID_MIC)->text = s_mic_items[k];
+    set(ID_VOL_L, false, spk);
+    set(ID_VOL, false, spk);
+    set(ID_MIC_L, false, mic);
+    set(ID_MIC, false, mic);
+    /* With those two lines the Try buttons go beside Done. */
+    ui_widget_t *ta = ui_form_get(&s_form, ID_TRY_A), *tm = ui_form_get(&s_form, ID_TRY_M);
+    bool low = spk || mic;
+    ta->r.x = low ? 52 : 6;
+    tm->r.x = low ? 134 : 90;
+    ta->r.y = tm->r.y = low ? ui_form_get(&s_form, ID_DONE)->r.y - 1 : 188;
     dt_format_time(from / 60, from % 60, s_from, sizeof(s_from));
     dt_format_time(to / 60, to % 60, s_to, sizeof(s_to));
 }
@@ -124,7 +153,18 @@ static void sounds_handle(const evt_t *e)
         redraw();
         return;
     }
-    if (ui_form_handle(&s_form, e) || e->type != EVT_CTL_SELECT) {
+    if (ui_form_handle(&s_form, e)) {
+        return;
+    }
+    if (e->type == EVT_SCL_CHANGED && e->ctl.id == ID_VOL) {
+        cfg_set_int("voice.volume", s_vol.value); /* saved when the app stops */
+        return;
+    }
+    if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_MIC) {
+        cfg_set_int("voice.gain", k_gain[e->ctl.value < 0 || e->ctl.value > 2 ? 1 : e->ctl.value]);
+        return;
+    }
+    if (e->type != EVT_CTL_SELECT) {
         return;
     }
     int from, to;
@@ -168,7 +208,7 @@ static void sounds_handle(const evt_t *e)
         snd_try(PDA_SOUND_MESSAGE);
         break;
     case ID_DONE:
-        os_switch_app(&settings_app);
+        settings_page_done();
         break;
     default:
         break;

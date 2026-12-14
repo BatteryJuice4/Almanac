@@ -31,6 +31,7 @@
 #include "apps/wifi/wifi.h"
 #include "apps/words/words.h"
 #include "hal.h"
+#include "os/air.h"
 #include "os/alarm.h"
 #include "os/appset.h"
 #include "os/backup.h"
@@ -78,6 +79,11 @@ static void v_nfc(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s",
              cfg_get_bool("nfc.wake", false) ? "A tap wakes it" : "Does not wake it");
+}
+
+static void v_air(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s", air_on() ? "On" : "Off");
 }
 
 static void v_display(char *out, int cap)
@@ -186,6 +192,11 @@ static void o_nfc(void)
     }
 }
 
+static void o_air(void)
+{
+    air_set(!air_on()); /* EVT_NOTIFY draws the row again */
+}
+
 static uint8_t s_tz_row[96];
 
 static int tz_fill(void *ctx, const char *text, const char **items, int max, bool *more)
@@ -239,6 +250,7 @@ static const row_t k_rows[] = {
     {SYS(PDA_ICON_WIFI), "Wi-Fi", v_wifi, &wifi_app, NULL, NULL, "network internet wireless"},
     {SETI_LINK, "Bluetooth", v_bt, &bluetooth_app, NULL, NULL, "wireless phone"},
     {SETI_TAP, "NFC", v_nfc, NULL, o_nfc, hal_nfc_present, "tag tap wake"},
+    {SETI_PLANE, "Airplane Mode", v_air, NULL, o_air, NULL, "flight plane radios offline"},
     {0, "Screen and Sound", NULL, NULL, NULL, NULL, NULL},
     {SETI_SUN, "Display", v_display, &display_app, NULL, NULL, "screen look theme font"},
     {SETI_SPEAKER, "Sounds", v_sounds, &sounds_app, NULL, NULL, "volume buzzer noise"},
@@ -274,6 +286,8 @@ static const sub_t k_subs[] = {
     {"Remembered Networks", &wifi_app, "forget"},
     {"Wireless Keyboard", &bluetooth_app, "typing pair"},
     {"Phone Link", &bluetooth_app, "sync pair"},
+    {"Speaker Volume", &sounds_app, "loud voice"},
+    {"Microphone", &sounds_app, "recording level voice"},
     {"Large Text", &display_app, "font size bigger reading"},
     {"Do Not Disturb", &sounds_app, "quiet silent mute"},
     {"Quiet Hours", &sounds_app, "night silent mute"},
@@ -658,8 +672,24 @@ static void redraw(void)
     ui_form_draw(&s_form);
 }
 
+static const os_app_t *s_direct; /* the page opened from the launcher's quick buttons */
+
+void settings_open_direct(const os_app_t *page)
+{
+    s_direct = page;
+    os_switch_app(page);
+}
+
+void settings_page_done(void)
+{
+    const os_app_t *back = s_direct && s_direct == os_current_app() ? os_home() : &settings_app;
+    s_direct = NULL;
+    os_switch_app(back);
+}
+
 static void settings_start(void)
 {
+    s_direct = NULL;
     s_hits = os_app_alloc_raw(HITS * sizeof(hit_t));
     s_cards = NULL;
     s_cards_read = false;

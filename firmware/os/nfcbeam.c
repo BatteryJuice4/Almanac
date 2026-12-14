@@ -1,3 +1,4 @@
+#include "os/air.h"
 #include "os/nfcbeam.h"
 
 #include <stdio.h>
@@ -138,7 +139,7 @@ const uint8_t *nfcbeam_received(const nfc_tag_t *t, int *len)
 
 static void listen(void)
 {
-    if (!area() || s_paused || s_holding || s_on_pad || !hal_nfc_present()) {
+    if (!area() || s_paused || s_holding || s_on_pad || air_on() || !hal_nfc_present()) {
         return;
     }
     nfcbeam_inbox_t in = {.max = NFCBEAM_DIRECT_MAX};
@@ -164,6 +165,15 @@ void nfcbeam_start(void)
     s_holding = false;
     s_on_pad = (hal_power_source() & HAL_PWR_WIRELESS) != 0;
     listen();
+}
+
+void nfcbeam_air_changed(void)
+{
+    if (air_on()) {
+        stop();
+    } else if (!s_listening) {
+        listen();
+    }
 }
 
 void nfcbeam_pause(void)

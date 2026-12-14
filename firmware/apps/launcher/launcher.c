@@ -3,7 +3,7 @@
  * The title tab shows the time; the popup at the top right picks a category (All, the
  * user's categories, Unfiled, Edit Categories...). Options > Sort Apps orders the grid by
  * name, date first listed, size, or groups it under category headings. Up/down buttons or
- * the scroll bar page through it. Holding the pen on an icon opens its options
+ * the scroll bar page through it. The quick buttons in the title row: launcher_panel.c. Holding the pen on an icon opens its options
  * (launcher_app_options). Categories are kept on the card (launcher_db.h); the
  * category shown and the order are system settings.
  */
@@ -23,7 +23,6 @@
 #include "os/cfg.h"
 #include "os/pkg.h"
 #include "os/recid.h"
-#include "os/sounds.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -37,14 +36,15 @@
 #define MIN_CELL_H  66
 #define GRID_X      1
 #define GRID_Y      22
+#define PANEL_X     75 /* the quick buttons (launcher_panel.c), after the time's tab */
 #define COLS        (s_w[0].r.w / MIN_CELL_W)
 #define ROWS        (s_w[0].r.h / MIN_CELL_H)
 #define CELL_W      (s_w[0].r.w / COLS)
 #define CELL_H      (s_w[0].r.h / ROWS)
 #define HEAD_H      16 /* a category heading row (sorted by category) */
 
-enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_BELL };
-enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS };
+enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_PANEL };
+enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS, CMD_PANEL };
 
 /* View: the apps shown, in order, laid out in rows (headings and rows of icons). */
 typedef struct {
@@ -74,10 +74,10 @@ static void grid_draw(ui_widget_t *w);
 static bool grid_handle(ui_widget_t *w, const evt_t *e);
 
 static ui_gadget_t s_grid = {grid_draw, grid_handle};
-static void bell_draw(ui_widget_t *w);
-static bool bell_handle(ui_widget_t *w, const evt_t *e);
-static ui_gadget_t s_bell = {bell_draw, bell_handle};
-static bool s_said; /* the line about Do Not Disturb is showing */
+static void panel_draw(ui_widget_t *w);
+static bool panel_handle(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_panel = {panel_draw, panel_handle};
+static bool s_said; /* a line about a switch is showing */
 static void refresh_clock(bool draw);
 static ui_scroll_t s_scroll;
 
@@ -87,7 +87,7 @@ static ui_widget_t s_w[] = {
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
     {ID_CAT, UI_POPUP, 0, {150, 0, 88, 16}, s_cat_text, NULL, 0, &s_cat_list, UI_A_RIGHT},
-    {ID_BELL, UI_GADGET, 0, {122, 0, 26, 15}, NULL, NULL, 0, &s_bell, UI_A_RIGHT},
+    {ID_PANEL, UI_GADGET, UI_F_HOLD, {PANEL_X, 0, 120, 15}, NULL, NULL, 0, &s_panel},
 };
 
 static const ui_menu_item_t s_app_items[] = {
@@ -97,8 +97,9 @@ static const ui_menu_item_t s_app_items[] = {
 static const ui_menu_item_t s_opt_items[] = {
     {CMD_SORT, "Sort Apps...", 'S'},
     {CMD_EDIT_CATS, "Edit Categories...", 'E'},
+    {CMD_PANEL, "Quick Buttons...", 'Q'},
 };
-static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 2}};
+static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 3}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 4, .menu = &s_menubar};
@@ -467,6 +468,14 @@ static void set_top_row(int row)
 /* ---- Category popup -------------------------------------------------------------------- */
 
 /* Popup rows: All, the categories, Unfiled, Edit Categories... */
+/* The quick buttons take what they need of the room between the time and the category. */
+static void place_panel(void)
+{
+    int w = launcher_panel_fit(s_w[2].r.x - 3 - PANEL_X);
+    s_w[3].r.w = (int16_t)w;
+    s_w[3].flags = w ? UI_F_HOLD : UI_F_HIDDEN;
+}
+
 static void update_cat_popup(void)
 {
     int n = s_ncats + 3;
@@ -491,6 +500,7 @@ static void update_cat_popup(void)
     int right = s_w[1].r.x + s_w[1].r.w - 2;
     w->r.w = (int16_t)(ui_text_width(&ui_font_std, s_cat_text) + 14);
     w->r.x = (int16_t)(right - w->r.w);
+    place_panel();
 }
 
 static void save_view_settings(void)
@@ -525,38 +535,58 @@ static void refresh_view(bool draw)
     }
 }
 
-/* ---- Do Not Disturb -------------------------------------------------------------------- */
+/* ---- The quick buttons -------------------------------------------------------------------- */
 
-/* A bell in the title row: a tap turns every sound and vibration off, another one on again
- * (os/sounds.h). Not on a device that has neither. */
-static void bell_draw(ui_widget_t *w)
+static int s_panel_down = -1, s_panel_in = -1; /* the button under the pen, and if it still is */
+
+static void panel_draw(ui_widget_t *w)
 {
-    if (snd_have()) {
-        ui_rect_t r = w->r;
-        ui_draw_bell(r.x + 9, r.y + 3, snd_dnd(), ui_role(UI_ROLE_TEXT), ui_role(UI_ROLE_FORM_BG));
-    }
+    launcher_panel_draw(w->r, s_panel_in);
 }
 
-static bool bell_handle(ui_widget_t *w, const evt_t *e)
+/* What was switched, for a moment along the bottom. */
+static void say(const char *line)
 {
-    ui_rect_t r = w->r;
-    if (e->type != EVT_PEN_UP || !snd_have() || !ui_rect_contains(&r, e->pen.x, e->pen.y)) {
-        return e->type == EVT_PEN_DOWN;
-    }
-    snd_set_dnd(!snd_dnd());
     ui_form_draw(&s_form);
     update_scroll();
-    s_said = snd_dnd();
-    if (s_said) { /* for a moment, along the bottom */
+    s_said = line != NULL;
+    if (s_said) {
         const ui_font_t *f = &ui_font_std;
         int h = f->line_height + 4, y = ui_app_height() - h;
         ui_fb_fill_rect(0, y, ui_fb_width(), h, ui_role(UI_ROLE_TITLE_BG));
-        ui_text_draw(f, 4, ui_text_center_y(f, y, h), "Do Not Disturb: alarms are silent too.",
-                     ui_role(UI_ROLE_TITLE_TEXT));
+        ui_text_draw(f, 4, ui_text_center_y(f, y, h), line, ui_role(UI_ROLE_TITLE_TEXT));
         os_set_timeout(3000);
     } else {
         refresh_clock(false);
     }
+}
+
+static bool panel_handle(ui_widget_t *w, const evt_t *e)
+{
+    int i = launcher_panel_at(w->r, e->pen.x, e->pen.y);
+    switch (e->type) {
+    case EVT_PEN_DOWN:
+        s_panel_down = s_panel_in = i;
+        break;
+    case EVT_PEN_MOVE:
+        if ((i == s_panel_down) == (s_panel_in == s_panel_down)) {
+            return true;
+        }
+        s_panel_in = i == s_panel_down ? i : -1;
+        break;
+    case EVT_PEN_UP: {
+        bool tapped = i >= 0 && i == s_panel_down;
+        s_panel_down = s_panel_in = -1;
+        ui_form_draw_widget(&s_form, ID_PANEL);
+        if (tapped) {
+            say(launcher_panel_tap(i));
+        }
+        return true;
+    }
+    default:
+        return false;
+    }
+    ui_form_draw_widget(&s_form, ID_PANEL);
     return true;
 }
 
@@ -570,7 +600,7 @@ static void refresh_clock(bool draw)
     if (draw) {
         ui_draw_title(s_title);
         ui_form_draw_widget(&s_form, ID_CAT);
-        ui_form_draw_widget(&s_form, ID_BELL);
+        ui_form_draw_widget(&s_form, ID_PANEL); /* the battery */
     }
     int64_t into = now % 60;
     os_set_timeout((int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000));
@@ -597,6 +627,7 @@ static void launcher_start(void)
 {
     s_said = false;
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
+    s_panel_down = s_panel_in = -1;
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
     load_categories();
     load_view_settings();
@@ -666,6 +697,9 @@ static void do_command(int cmd)
         save_view_settings();
         refresh_view(true);
         break;
+    case CMD_PANEL:
+        launcher_panel_choose(); /* EVT_REDRAW follows */
+        break;
     default:
         break;
     }
@@ -679,8 +713,12 @@ static void launcher_handle(const evt_t *e)
         load_view_settings();
         refresh_view(true);
     }
-    if (e->type == EVT_NOTIFY) { /* Do Not Disturb turned off from the silkscreen */
-        ui_form_draw_widget(&s_form, ID_BELL);
+    if (e->type == EVT_NOTIFY || e->type == EVT_WIFI || e->type == EVT_BT || e->type == EVT_POWER) {
+        ui_form_draw_widget(&s_form, ID_PANEL); /* a switch turned elsewhere, the radios' news */
+        return;
+    }
+    if (e->type == EVT_FEATURE) { /* a module brought or took a button */
+        refresh_view(true);
         return;
     }
     if (e->type == EVT_NIL && s_said) {
@@ -694,6 +732,7 @@ static void launcher_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_REDRAW) {
+        place_panel();
         ui_form_draw(&s_form);
         update_scroll();
         return;
@@ -701,7 +740,15 @@ static void launcher_handle(const evt_t *e)
     if (ui_form_handle(&s_form, e)) {
         return;
     }
-    if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_GRID) {
+    if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_PANEL) {
+        int i = s_panel_down;
+        if (i >= 0 && i == s_panel_in) { /* stays dark while its menu is open */
+            const char *line = launcher_panel_hold(i);
+            s_panel_down = s_panel_in = -1;
+            say(line);
+        }
+        s_panel_down = s_panel_in = -1;
+    } else if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_GRID) {
         int hx, hy;
         ui_form_hold_point(&hx, &hy);
         int i = app_at(hx, hy);

@@ -58,6 +58,8 @@ bool part_powered(int feat);
  * it stays so when the source changes. The second one is for before exp_init(). */
 void part_keep_on(int feat, bool on);
 void part_keep_on_from_boot(int feat, bool on);
+/* Airplane mode turned on or off (os/air.h). */
+void part_air_changed(void);
 /* Its UART. Opening is only needed for another speed than the part's own (0: its own). */
 bool part_uart_open(int feat, uint32_t baud);
 int part_uart_write(int feat, const uint8_t *data, int len);

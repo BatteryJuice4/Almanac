@@ -25,6 +25,7 @@
 #include "apps/address/addr_pick.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/air.h"
 #include "os/part.h"
 #include "os/cell.h"
 #include "os/dbindex.h"
@@ -933,7 +934,9 @@ static void command(uint16_t id)
             ui_alert(UI_ALERT_INFO, "Messages", "Plug in the cellular module first.", "OK");
             break;
         }
-        cell_set_on(!cell_on());
+        if (cell_on() || !air_refuses()) {
+            cell_set_on(!cell_on());
+        }
         break;
     case CMD_PIN:
         ask_pin();

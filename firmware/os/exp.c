@@ -1,3 +1,4 @@
+#include "os/air.h"
 #include "os/exp.h"
 
 #include <stdio.h>
@@ -133,9 +134,17 @@ static bool its_app(const char *app)
     return app && s_mod.app[0] && !strcmp(app, s_mod.app);
 }
 
+static void power_off(void);
+
 /* EXP_3V3 and the UART on (the board waits for the rail to settle). */
 static void power_on(void)
 {
+    if (air_stops(part_module_features(&s_mod))) {
+        if (s_powered) { /* on to read its ID */
+            power_off();
+        }
+        return; /* airplane mode: it would send */
+    }
     if (!s_powered) {
         hal_exp_power(true);
         s_powered = true;
@@ -166,6 +175,27 @@ void exp_keep_on(bool on)
     } else if (!on && s_powered && !s_hold && !(now && its_app(now->name))) {
         LOG_I(TAG, "\"%s\" off until its app runs", s_mod.name);
         power_off();
+    }
+}
+
+void exp_air_changed(void)
+{
+    if (s_state != EXP_READY) {
+        return;
+    }
+    bool stop = air_stops(part_module_features(&s_mod));
+    const os_app_t *now = os_current_app();
+    /* (The modem goes by cell_set_on(): it leaves its network first.) */
+    bool modem = (part_module_features(&s_mod) & HAL_FEAT(PDA_FEAT_CELLULAR)) != 0;
+    if (stop && s_powered && !modem) {
+        LOG_I(TAG, "\"%s\" off: airplane mode", s_mod.name);
+        power_off();
+        tell_app(EXP_EV_READY); /* its service starts afresh, and finds it off */
+    } else if (!stop && !s_powered &&
+               (!(s_mod.flags & EXP_FLAG_APP_POWER) || s_keep || s_hold ||
+                (now && its_app(now->name)))) {
+        power_on();
+        tell_app(EXP_EV_READY);
     }
 }
 

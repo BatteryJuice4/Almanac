@@ -8,9 +8,9 @@ wait 100
 check sketch_empty_$THEME
 tap 24 229                  # New
 stroke 30 60 60 40 90 80 120 50 150 90
-tap 106 229                 # Bold
+tap 98 229                  # Bold
 stroke 40 150 80 150 120 190 160 150 200 150
-tap 145 229                 # Erase
+tap 170 229                 # Erase
 stroke 100 60 112 72
 check sketch_drawn_$THEME
 wait 3500                   # saved: the title becomes "Sketch 1 of 1"
@@ -23,15 +23,49 @@ wait 100
 tap 60 28                   # open it: the fine pen again
 check sketch_open_$THEME
 
-# The ink popup shows in color mode only.
+# The inks: shades from black to white, for any screen; a wide pen to shade with.
+tap 132 229                 # Wide
+tap 216 229                 # the inks
+wait 20
+check sketch_inks_$THEME
+tap 120 205                 # the middle one: half gray (color: light cyan)
+wait 20
+stroke 20 110 220 110
+tap 216 229
+wait 20
+tap 220 205                 # the last: white (color: light brown)
+stroke 120 100 120 120
+wait 20
+check sketch_shades_$THEME
+wait 3500
+tap 26 229                  # Done
+tap 60 28                   # opened again: the same dots
+check sketch_kept_$THEME
+
+# On a color screen: nine hues too, dark, full and light.
 tap 26 229
 mode color
 tap 60 28
-tap 200 229                 # ink popup
-check sketch_inks
-tap 190 197                 # Red
+key menu
+tap 40 42                   # Clear Sketch..., so both themes go on alike
+tap 30 221
+tap 132 229                 # Wide
+tap 216 229
+wait 20
+tap 20 180                  # full red
+wait 20
+tap 216 229
+wait 20
+check sketch_hues
+tap 120 60                  # outside: still red
+wait 20
 stroke 150 40 200 40 200 90
-check sketch_red
+tap 216 229
+wait 20
+tap 45 180                  # orange
+stroke 30 190 210 190
+wait 20
+check sketch_colors
 key menu
 check sketch_menu
 tap 40 42                   # Clear Sketch...

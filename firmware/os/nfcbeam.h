@@ -46,6 +46,8 @@ const uint8_t *nfcbeam_received(const nfc_tag_t *t, int *len);
 void nfcbeam_start(void);
 /* Something else uses NFC (the NFC app, Beam's dialog): stop listening until the
  * matching resume. Nested calls count. */
+/* Airplane mode turned on or off (os/air.h): no waiting for others while it is on. */
+void nfcbeam_air_changed(void);
 void nfcbeam_pause(void);
 void nfcbeam_resume(void);
 /* The OS passes EVT_NFC (true if used), EVT_BT and EVT_POWER (never used: the inbox

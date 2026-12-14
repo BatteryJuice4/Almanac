@@ -60,6 +60,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/priv.c
     ${PDA_FIRMWARE_DIR}/os/sha256.c
     ${PDA_FIRMWARE_DIR}/os/net.c
+    ${PDA_FIRMWARE_DIR}/os/air.c
     ${PDA_FIRMWARE_DIR}/os/notify.c
     ${PDA_FIRMWARE_DIR}/os/powerlog.c
     ${PDA_FIRMWARE_DIR}/os/crypto.c
@@ -157,6 +158,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_pkg.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_db.c
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_cat.c
+    ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_panel.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo_db.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo.c

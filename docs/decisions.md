@@ -3512,3 +3512,21 @@ settings found by the Find button.
   card. It reads how far a book was read from Reader's own place file. Deleting is left to the device,
   whose Trash keeps things 30 days.
 - Voice memos, expenses, texts and tracks in Desktop wait for the user (its `docs/suggestions.md`).
+
+## 2026-12-14: The launcher's quick buttons, airplane mode, Sketch Pad's inks
+
+- **The buttons are in the title row, around the Do Not Disturb bell**, which stays where it was. A row of
+  their own was tried first; the user didn't want one. A dark button is on. Things with a page of their own
+  open it (Wi-Fi, Bluetooth, Sounds); plain switches switch (airplane mode, Do Not Disturb). Holding a
+  button does the other, as holding an icon does. Done on a page opened from here comes back here.
+- **Only what the device has is shown** (`part_src()`), and of that what the user chose. Beside a long
+  category name they move together, and the last ones go when there is no room. Colors and the battery can
+  be added, off at first to keep the row short.
+- **Airplane mode turns off what sends by itself:** Wi-Fi, Bluetooth, the cellular modem (it leaves its
+  network first), the Meshtastic module's power, NFC listening and waking by a tag. It is kept over a
+  restart, and turning it off brings back what was on. Wi-Fi and Bluetooth can be turned on again meanwhile,
+  as on a phone in a plane; the mesh and the modem can't. Infrared, GPS (it only receives) and reading a tag
+  on purpose stay.
+- **Sketch Pad's inks are patterns of the panel's own colors** (a 4 x 4 order for the grays, 2 x 2 mixes for
+  the colors), kept in the picture as ordinary pixels: no change to the file, and Desktop and older firmware
+  show them. A color picture on a black-and-white screen still shows every color as black.

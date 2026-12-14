@@ -86,6 +86,8 @@ void exp_keep_on(bool on);
  * cellular modem, waiting for texts) asks for it here, so the OS starting again after a
  * wake does not cut the module's power first (exp_init); as exp_keep_on(on) after that. */
 void exp_keep_on_from_boot(bool on);
+/* Airplane mode turned on or off (os/air.h): a module that sends loses or gets its power. */
+void exp_air_changed(void);
 /* The running app talks to the module itself (pda_module_*): keeps a module with
  * EXP_FLAG_APP_POWER on until exp_app_hold(false) (pda_rt_end). EXP_EV_READY is posted
  * when this powers it on. */
