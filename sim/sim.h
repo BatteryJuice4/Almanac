@@ -26,6 +26,7 @@ typedef struct {
     bool update_refs;
     unsigned lua_heap_kb; /* --lua-heap: Lua arena size (0: as psram_mb's board) */
     int psram_mb;         /* --psram 8|16: which board's PSRAM areas (hal/psram_sizes.h) */
+    bool welcome;         /* a fresh device starts with the welcome (--welcome, or a window) */
     bool restart;         /* script asked for a reboot or power cut: run the OS again */
     FILE *power_log;
     bool off; /* turned off (auto-off or the power button) until a wake source */

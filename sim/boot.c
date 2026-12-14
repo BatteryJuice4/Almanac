@@ -14,6 +14,7 @@
 #endif
 
 #include "apps/apps.h"
+#include "apps/welcome/welcome.h"
 #include "fs_posix.h"
 #include "os/words.h"
 #include "os/os.h"
@@ -83,6 +84,8 @@ void sim_run_os(const char *app_name, bool start_color)
         const char *resume = os_resume(); /* woke from being off: its app and alarms */
         if (resume && apps_find(resume)) {
             first = apps_find(resume);
+        } else if (g_sim.welcome && welcome_needed()) {
+            first = &welcome_app;
         }
         if (start_color) {
             ui_theme_set_color(true); /* not saved: a command-line override */

@@ -1,0 +1,30 @@
+# themes: both
+# Help in the built-in apps' menus: the last item of the last menu.
+settime 2026-11-19T09:20
+app memo
+wait 50
+key menu
+check help_menu_$THEME
+tap 95 9
+wait 20
+check help_options_$THEME
+tap 110 43                  # Help, under About
+wait 50
+check help_memo_$THEME
+key down
+wait 50
+check help_memo_end_$THEME
+tap 26 229                  # Done
+wait 50
+check help_back_$THEME
+app calc                    # an app without menus of its own
+wait 50
+key menu
+wait 20
+check help_calc_menu_$THEME
+tap 40 27
+wait 50
+check help_calc_$THEME
+key home                    # leaves it, and the app
+wait 50
+check help_home_$THEME

@@ -446,8 +446,7 @@ static void fp_handle(const evt_t *e)
 
 /* ---- The main page ---- */
 
-/* Asks for a new password twice. True if one was set. */
-static bool new_password(void)
+bool security_new_password(void)
 {
     char a[PRIV_PASSWORD_MAX] = "", b[PRIV_PASSWORD_MAX] = "";
     if (!ui_prompt_secret("New Password", "Password:", a, sizeof(a)) || !a[0]) {
@@ -468,14 +467,14 @@ static bool new_password(void)
 static void password_tapped(void)
 {
     if (!priv_has_password()) {
-        new_password();
+        security_new_password();
     } else if (priv_unlock()) {
         int c = ui_alert(UI_ALERT_CONFIRM, "Password",
                          "Change the password, or remove it? Without one, private records "
                          "are shown and the device does not lock.",
                          "Change|Remove|Cancel");
         if (c == 0) {
-            new_password();
+            security_new_password();
         } else if (c == 1) {
             priv_set_password("");
         }

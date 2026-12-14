@@ -49,6 +49,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--out-dir DIR` | Where `<name>.actual.png` goes when a `check` fails. |
 | `--update-refs` | `check` writes the reference instead of comparing. Look at every new image before committing it. |
 | `--data-dir DIR` | Simulated storage root (default `sim-data`). `flash/` is the internal flash (OS settings), `sd/` the microSD card (the user's data and installed apps in `sd/PDA/`; the drive USB sync shows a PC); files there are what the device would store, so you can read or edit them. |
+| `--welcome` | Start a fresh device with the welcome in headless mode too (a window always does). |
 | `--clean-data` | Empty the storage root first (a fresh device). ctest uses this, with one folder per test. |
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |

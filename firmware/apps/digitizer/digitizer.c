@@ -11,6 +11,7 @@
 #include "apps/digitizer/digitizer.h"
 
 #include "apps/settings/settings.h"
+#include "apps/welcome/welcome.h"
 #include "hal.h"
 #include "os/touchcal.h"
 #include "ui/draw.h"
@@ -77,7 +78,7 @@ static void dg_start(void)
 
 static void leave(void)
 {
-    os_switch_app(s_first ? os_home() : &settings_app);
+    os_switch_app(!s_first ? &settings_app : welcome_needed() ? &welcome_app : os_home());
 }
 
 static void dg_handle(const evt_t *e)
@@ -104,8 +105,10 @@ static void dg_handle(const evt_t *e)
             break;
         }
         os_touch_raw(false);
+        if (s_first && welcome_needed()) {
+            welcome_postpone(); /* the calibration is the first setting saved */
+        }
         if (touchcal_save(s_raw)) {
-            s_first = false;
             leave();
             break;
         }

@@ -853,6 +853,7 @@ static void run_app(const os_app_t *app)
         evt_t e;
         hal_touch_raw(s_touch_raw); /* back on if a dialog paused it */
         evt_get(&e, next_timeout());
+        ui_modal_over(); /* dialogs are closed: the app has this one */
         if (s_cut) {
             LOG_W(TAG, "power cut: app '%s' gets no chance to save", app->name);
             s_current = NULL;

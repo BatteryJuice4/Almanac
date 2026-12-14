@@ -461,11 +461,20 @@ enum {
     UI_CMD_HELP,
     UI_CMD_SYMBOLS, /* 2026-12-09: the symbol picker, typing into the field */
     UI_CMD_REDO,    /* 2026-12-09: multi-step undo's other half */
+    UI_CMD_APP_HELP, /* 2026-12-14: the app's Help page (ui_set_help_hooks) */
 };
 extern const ui_menu_t ui_edit_menu;
 
 /* The menus to show for form f (its own, plus the Edit menu as above). */
 const ui_menubar_t *ui_form_menus(ui_form_t *f);
+/* The OS's Help (apps/help): while have() says the app on screen has a page, its screens'
+ * last menu ends with a Help item (a screen without menus gets a menu for it), which calls
+ * show(). Dialogs get none. */
+typedef struct {
+    bool (*have)(void);
+    void (*show)(void);
+} ui_help_hooks_t;
+void ui_set_help_hooks(const ui_help_hooks_t *h);
 /* Opens f's menus (the Menu button, a tap on the title). Posts EVT_MENU for an app
  * command; performs an Edit command at once. */
 void ui_form_menu(ui_form_t *f);
@@ -599,6 +608,9 @@ void ui_form_key_focus(ui_form_t *f, uint16_t id);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);
+/* Whether a dialog took the last event. The app loop calls ui_modal_over() with each of its own. */
+bool ui_modal_open(void);
+void ui_modal_over(void);
 
 /* ---- Two sides (UI_SPLIT, revision 27) ---- */
 

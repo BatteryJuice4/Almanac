@@ -3565,3 +3565,13 @@ settings found by the Find button.
   `PDA/templates/events/<name>.json` (an event's fields without its date or repeat), at most 4 KB, 40 listed.
   `{date}`, `{time}` and `{day}` are filled in when one is used, as in text shortcuts. They are in the nightly
   backups (with the settings). A private record's template is not private: the device asks first.
+- **A first-start welcome** (`apps/welcome`): language, place and time, writing, a password, getting around.
+  Each answer is saved as it is given by the same code as its Settings page; choosing a language also sets how
+  most of its speakers write times and dates. Shown when there is no settings file yet (`cfg_fresh()`), after
+  the touch screen's calibration, until it is finished, skipped or left (`welcome.due`); so also after a Reset
+  of the settings. Later: search Settings for "welcome". In the simulator a window shows it on a fresh device;
+  headless runs only with `--welcome`. Found on the way: the first calibration ended in Settings instead of the
+  launcher (fixed).
+- **Help in each built-in app:** the last item of the last menu, added by the OS (`ui_set_help_hooks`), so apps
+  need no code; an app without menus gets one for it, dialogs get none. The pages are `assets/help/<language>.md`,
+  built in by `tools/helpconv.py` (14 KB). A new built-in app gets a page in `en.md`.

@@ -6,4 +6,7 @@
 
 extern const os_app_t security_app;
 
+/* Asks for a new password twice. True if one was set. */
+bool security_new_password(void);
+
 #endif

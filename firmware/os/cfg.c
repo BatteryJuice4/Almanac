@@ -201,11 +201,19 @@ void cfg_export(fs_writer_t *w, bool (*keep)(const char *key))
     fs_writer_puts(w, first ? "}\n" : "\n}\n");
 }
 
+static bool s_fresh;
+
+bool cfg_fresh(void)
+{
+    return s_fresh;
+}
+
 void cfg_load(void)
 {
     static char text[CFG_MAX_KEYS * (CFG_KEY_MAX + CFG_STR_MAX + 8) + 8];
     cfg_clear();
     int len = fs_read_file(FS_SETTINGS, text, (int)sizeof(text));
+    s_fresh = len == HAL_FS_ENOENT;
     if (len == HAL_FS_ENOENT) {
         LOG_I(TAG, "no settings file; using defaults");
         return;
@@ -224,6 +232,7 @@ void cfg_load(void)
 
 int cfg_save(void)
 {
+    s_fresh = s_fresh && !s_dirty;
     if (!s_dirty) {
         return 0;
     }

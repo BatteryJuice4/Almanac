@@ -24,6 +24,18 @@ static void close_saved(bool saved)
     }
 }
 
+static bool s_open;
+
+bool ui_modal_open(void)
+{
+    return s_open;
+}
+
+void ui_modal_over(void)
+{
+    s_open = false;
+}
+
 bool ui_modal_get(evt_t *e, int32_t timeout_ms)
 {
     uint64_t start = hal_time_ms();
@@ -50,6 +62,7 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         if (os_sys_handle(e)) {
             continue;
         }
+        s_open = true;
         return true;
     }
 }

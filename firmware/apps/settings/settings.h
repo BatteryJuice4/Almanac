@@ -13,6 +13,9 @@ void settings_find_setup(void);
 void settings_open_direct(const os_app_t *page);
 void settings_page_done(void);
 
+/* The time zone, chosen by a city near it. */
+void settings_pick_zone(void);
+
 /* App Settings: the apps with a settings page; a tap opens one. */
 void settings_apps_dialog(void);
 

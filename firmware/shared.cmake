@@ -185,6 +185,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/nfc/nfc.c
     ${PDA_FIRMWARE_DIR}/apps/sync/sync.c
     ${PDA_FIRMWARE_DIR}/apps/testpattern/testpattern.c
+    ${PDA_FIRMWARE_DIR}/apps/welcome/welcome.c
+    ${PDA_FIRMWARE_DIR}/apps/help/help.c
+    ${PDA_ROOT_DIR}/assets/gen/help.c
     ${PDA_FIRMWARE_DIR}/apps/wifi/wifi.c
     ${PDA_FIRMWARE_DIR}/apps/digitizer/digitizer.c
     ${PDA_FIRMWARE_DIR}/apps/language/language.c

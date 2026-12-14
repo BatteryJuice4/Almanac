@@ -20,6 +20,8 @@
 
 /* Loads the file (a missing or corrupt file leaves the defaults). */
 void cfg_load(void);
+/* There was no settings file, and none has been saved since: a new (or reset) device. */
+bool cfg_fresh(void);
 /* Writes the file if anything changed. Returns 0 or a HAL_FS_E* code. */
 int cfg_save(void);
 bool cfg_dirty(void);

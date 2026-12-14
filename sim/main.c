@@ -45,6 +45,7 @@ static void usage(const char *argv0)
         "  --update-refs         'check' overwrites references instead of comparing\n"
         "  --data-dir DIR        simulated storage root (default sim-data)\n"
         "  --clean-data          empty the storage root first (fresh device)\n"
+        "  --welcome             a fresh device starts with the welcome in headless mode too\n"
         "  --no-sd               start with no microSD card inserted\n"
         "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
         "  --lua-heap KB         Lua app arena (default: as --psram's board; max 3072)\n"
@@ -94,6 +95,7 @@ int main(int argc, char **argv)
         {"power-log", required_argument, 0, 'p'},
         {"work-log", required_argument, 0, 'w'},
         {"clean-data", no_argument, 0, 'C'},
+        {"welcome", no_argument, 0, 'f'},
         {"no-sd", no_argument, 0, 'S'},
         {"sd-image", required_argument, 0, 'I'},
         {"lua-heap", required_argument, 0, 'L'},
@@ -175,6 +177,9 @@ int main(int argc, char **argv)
             break;
         case 'w':
             work_log_path = optarg;
+            break;
+        case 'f':
+            g_sim.welcome = true;
             break;
         case 'C':
             clean_data = true;
@@ -269,6 +274,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    g_sim.welcome = g_sim.welcome || (!g_sim.headless && strcmp(app_name, "launcher") == 0);
     sim_run_os(app_name, start_color);
 
     int rc = 0;

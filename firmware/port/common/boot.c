@@ -9,6 +9,7 @@
 
 #include "apps/apps.h"
 #include "apps/digitizer/digitizer.h"
+#include "apps/welcome/welcome.h"
 #include "apps/launcher/launcher.h"
 #include "drivers/drv.h"
 #include "hal.h"
@@ -56,6 +57,8 @@ static void ui_task(void *arg)
         const os_app_t *first = resume ? apps_find(resume) : NULL;
         if (touchcal_needed()) {
             first = &digitizer_app; /* a new panel: calibrate before anything else */
+        } else if (!first && welcome_needed() && hal_lcd_present()) {
+            first = &welcome_app;
         }
         os_run(first ? first : &launcher_app);
     }

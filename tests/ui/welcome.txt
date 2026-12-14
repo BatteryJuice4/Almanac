@@ -1,0 +1,59 @@
+# themes: both
+# The first start's questions: language, place and time, writing, a password.
+settime 2026-11-19T09:20
+app welcome
+wait 50
+check welcome_hello_$THEME
+tap 150 131                 # Language
+wait 50
+check welcome_languages_$THEME
+key down
+key down
+tap 30 220
+wait 50
+check welcome_language_$THEME
+tap 206 225                 # Next
+wait 50
+check welcome_time_$THEME
+tap 150 103                 # City
+wait 50
+type berlin
+wait 50
+tap 60 57
+wait 50
+tap 165 186                 # 13:00
+check welcome_berlin_$THEME
+tap 150 159                 # Time
+wait 50
+check welcome_clock_$THEME
+tap 22 229
+wait 50
+tap 206 225
+wait 50
+type Hello there
+check welcome_writing_$THEME
+tap 60 197                  # Show the Letters
+wait 50
+check welcome_letters_$THEME
+tap 100 100
+tap 206 225
+wait 50
+check welcome_password_$THEME
+tap 60 145
+wait 50
+type open
+tap 30 220
+wait 50
+type open
+tap 30 220
+wait 50
+tap 14 171
+check welcome_locked_$THEME
+tap 206 225
+wait 50
+check welcome_around_$THEME
+tap 206 225                 # Start
+wait 50
+check welcome_done_$THEME
+filehas /flash/settings.json "clock.week":\s1
+filehas /flash/settings.json "welcome.due":\sfalse

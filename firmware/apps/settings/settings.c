@@ -28,6 +28,7 @@
 #include "apps/settings/set_pages.h"
 #include "apps/sounds/sounds_app.h"
 #include "apps/weather/weather_app.h"
+#include "apps/welcome/welcome.h"
 #include "apps/wifi/wifi.h"
 #include "apps/words/words.h"
 #include "hal.h"
@@ -233,7 +234,7 @@ static int tz_fill(void *ctx, const char *text, const char **items, int max, boo
     return n;
 }
 
-static void o_tz(void)
+void settings_pick_zone(void)
 {
     static const char *items[96];
     char typed[24] = "";
@@ -272,7 +273,7 @@ static const row_t k_rows[] = {
     {SYS(PDA_ICON_ALARM), "Notifications", v_notify, NULL, notify_app_open_settings, NULL,
      "bell alerts news"},
     {0, "Time and Language", NULL, NULL, NULL, NULL, NULL},
-    {SETI_GLOBE, "Time Zone", v_tz, NULL, o_tz, NULL, "city region daylight summer time"},
+    {SETI_GLOBE, "Time Zone", v_tz, NULL, settings_pick_zone, NULL, "city region daylight summer time"},
     {SYS(PDA_ICON_CLOCK), "Date and Time", v_dates, &datetime_app, NULL, NULL, "clock format"},
     {SETI_SPEECH, "Language", v_lang, &language_app, NULL, NULL, "translate"},
     {SETI_PENCIL, "Words", v_words, &words_app, NULL, NULL, "typing writing dictionary"},
@@ -325,6 +326,7 @@ static const sub_t k_subs[] = {
     {"Card Space", &about_app, "free storage memory"},
     {"Check for Mail", &mail_app, "email sync timer"},
     {"Mail Accounts", &mail_app, "email signature"},
+    {"Welcome", &welcome_app, "first start tour introduction"},
     {"Weather Service", &weather_app, "forecast"},
     {"Weather Alerts", &weather_app, "warning storm"},
     {"Temperature Units", &weather_app, "celsius fahrenheit"},

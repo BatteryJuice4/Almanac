@@ -1,0 +1,238 @@
+=== datebook
+Your days: what happens when, and a reminder before it.
+
+## A new event
+- Tap an hour and write, or tap **New** to choose the time.
+- Writing on an empty day makes an event without a time.
+- Tap an event to change it: its alarm, how it repeats, and who it is **With** (tap a name there to open or text that person).
+
+## Moving around
+- The letters at the top are the days of this week; the arrows there are the weeks before and after.
+- **Month** shows a month; tap a day to see it.
+- A cake is the birthday of somebody in Address.
+
+## Events you make often
+Open one and choose **Save as Template...** in the Record menu. **New from Template...** makes another on the day shown.
+=== address
+People: their phones, mail, addresses, birthdays and notes.
+
+- **New** adds somebody. Tap a name to read it, then **Edit** to change it.
+- Write the first letters of a name in **Look Up** to jump to it.
+- Hold a name for **Beam Address** and **Delete Address...**.
+- A birthday written there shows in Date Book each year.
+- **Private** in the edit screen hides the record when Security hides private ones.
+
+Deleted addresses wait in Trash for 30 days.
+=== todo
+Things to do, the most important first.
+
+- **New** adds an item, or just start writing on the list.
+- Tap the box to tick it off, the text to change it.
+- 1 is the highest priority, 5 the lowest.
+- An item can have a date, repeat after a while, and be **With** somebody: tap the name to open or text that person.
+- Ticking a repeating item moves it to its next date and leaves a ticked copy.
+- Hold an item for Beam and Delete. **Delete Completed...** in the Record menu clears what is done.
+=== memo
+Notes of any length.
+
+- **New** starts one, or just start writing on the list. The first line is its name in the list.
+- It is saved by itself as you write.
+- Hold a memo in the list to beam or delete it.
+- **Record Voice Note** adds a recording, when the device has a microphone.
+
+## Notes you make often
+**Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.
+=== calc
+A calculator with four faces, chosen at the top right.
+
+- **Basic**: sums, with a memory.
+- **Sci**: write a whole expression, like 2*(3+4), with functions. Angles are in degrees unless you change it.
+- **RPN**: numbers first, then what to do with them.
+- **Prog**: whole numbers in four bases, with bit operations.
+=== clock
+The time, an alarm, and things to time. The list at the top right switches between them.
+
+- **Daily alarm** rings at the time you set each day, also when the device is off. (Date Book rings before events.)
+- **Timers**: several countdowns, each with a name.
+- **Watch**: a stopwatch with laps.
+- **Focus**: work and breaks in turn.
+
+When an alarm rings, **Snooze** waits a little and **Later...** lets you say how long. Settings > Snooze has the usual time.
+=== ir
+A remote control for televisions and other things with infrared.
+
+- **New Remote...** in the menu makes an empty one.
+- **Learn Button...**: give the button a name, point the old remote at the top of this device and press its button.
+- Tap a button to send it.
+=== nfc
+Reads and writes tags that are touched to the back of the device.
+
+- Hold a tag to the back: what is on it shows here.
+- **Save As...** keeps it on the card. **Act as Tag** shows a saved one to a phone or a reader as if this device were the tag.
+- **Copy** writes a saved tag onto another. **Write Link...** and **Write Text...** in the menu put something new on a tag that allows it.
+
+Bank cards and most door cards are locked: only their type shows.
+=== mesh
+Messages over a Meshtastic radio module, without any network.
+
+- Choose a channel or a person, write, and tap **Send**.
+- The list of nodes shows who the radio has heard, and when.
+- Messages are kept on the card, and new ones show in the notification list.
+=== messages
+Text messages, with a cellular module and a SIM card.
+
+- **New** writes to somebody from Address, or to a number.
+- Tap a conversation to read it and answer.
+- Texts arrive while the device is off too, as long as Cellular is on.
+- The menu turns the modem on and off, and asks for the SIM's PIN.
+=== mail
+E-mail over Wi-Fi, as plain text.
+
+- **Accounts...** in the Options menu adds an account: choose your provider, or write the servers yourself. Many providers need an app password.
+- **Get Mail** looks for new messages. **Preferences...** can do it every so often.
+- Open a message to answer, forward, or delete it.
+
+Messages are kept on the card: you can read them anywhere.
+=== terminal
+A command line.
+
+- **Local** works with the files on the card. Type help for its commands.
+- **Serial** talks to what is wired to a Maker module.
+- **Remote...** keeps computers to reach by SSH or Telnet. **SSH Keys...** makes a key for them.
+
+As you type, a suggestion shows faintly after the cursor: the right arrow takes it, Tab shows the choices. The Options menu has smaller text and colors.
+=== security
+A password, and what is private.
+
+- **Password**: needed to see private records. There is no way around a forgotten one, so choose one you will remember.
+- **Private**: such records can be shown, masked with a gray bar, or hidden. Each record has a Private box in its edit screen.
+- **Lock** asks for the password when the device is turned on.
+- With a fingerprint reader, a finger can be used in place of the password.
+=== phone
+Your phone's notifications, on this device.
+
+Pair the phone in Settings > Bluetooth. Its notifications then show here while it is near. When the phone starts a sync, memos, addresses, events and to-dos become the same on both.
+=== sketch
+Drawings, and notes by hand.
+
+- Draw with the pen. The buttons choose the ink, how wide the pen is, and the eraser.
+- On a black and white screen the inks are grays.
+- It is saved by itself, as a picture in the card's PDA/sketches folder.
+- **Clear Sketch...** empties the page, **Delete Sketch...** removes it.
+=== worldclock
+The time here and in four other cities.
+
+Tap a city to choose another. Each shows the day there and how far it is ahead or behind. Home is the city in Settings > Time Zone.
+=== weather
+The forecast, over Wi-Fi.
+
+- The first time, choose who to ask and a city.
+- Tap a day for its hours.
+- A warning in force shows on the line at the bottom: tap it to read.
+- The last forecast stays on the card, so it can be read without a network.
+
+**Preferences...** has the units, the city, and the service. Alerts can be looked for while the device is off: see Settings > App Settings.
+=== air
+The air around you, with an Environment Sensor module: temperature, humidity, pressure and carbon dioxide.
+
+- The arrow by the pressure says where it is going: falling often means rain.
+- The graph shows a day or a week.
+- While the app is open it writes a line to the card every 15 minutes. **Clear Log...** starts again.
+- Above about 1,000 ppm of carbon dioxide, open a window.
+=== camera
+Pictures, and codes, with a camera module.
+
+- **Photo** and then **Take** takes a picture. **Photos** shows them.
+- **Scan** reads QR codes: a Wi-Fi network, a person, an event or a link, and you are asked what to do with it.
+- **Photo Size...** in the Options menu: bigger ones take longer to store.
+=== gps
+Where you are, with a GPS module.
+
+- Outdoors, the first position can take a minute; under a roof it may not come.
+- **Record** keeps your way as a track on the card, also while the device is off.
+- Other apps, such as Maps and Weather, use the same position.
+- **Coordinates...** and **Units...** are in the Options menu.
+=== photos
+The photos in the card's PDA/photos folder.
+
+Tap one to see it, and the arrows for the next. **Details...** says when it was taken and how big it is. JPEG pictures copied there from a computer show here too.
+=== files
+Everything on the card.
+
+- Tap a folder to open it, a file to open it in the app that keeps it.
+- Hold a row, or use the File menu, to rename, copy, cut or delete. **Paste Here** puts it in the folder shown.
+- **Info** says how big a file is and when it changed.
+
+Files with a name that starts with a dot are the system's: **Show Hidden Files** lists them. What you delete here is gone, it does not go to Trash.
+=== store
+Apps for this device.
+
+- **Apps** lists what there is. Tap one to read about it and install it.
+- **Updates** lists newer versions of what you have; **Update All** gets them.
+- **Sources...** has the places apps come from. Add only ones you trust: compare the key shown with the one on their website.
+
+Apps can also be copied to the card's PDA/apps folder from a computer.
+=== macros
+Taps and typing, recorded once and played back.
+
+- **Record** goes to your apps. Do what you want to keep, then tap **Stop** in the writing area.
+- **Run** does it again.
+- **Steps** shows what was recorded.
+
+Macros remember buttons and menus by name, not by place, so they still work when a list has grown. Passwords are never recorded.
+=== trash
+Records deleted in the last 30 days.
+
+- Tap one, then **Put Back** to have it in its app again.
+- **Put Back All...** and **Empty Trash...** are in the menu.
+- After 30 days they are gone for good.
+=== voice
+Recordings, when the device or a module has a microphone.
+
+- **Record** starts and **Stop** ends one. Tap a recording to hear it.
+- **Attach to New Memo** starts a memo that has the recording with it.
+- **Recording Level...** in the Options menu, if voices are too soft or crackle.
+
+They are WAV files in the card's PDA/voice folder.
+=== thermal
+Heat, as a picture, with a thermal camera module.
+
+- The spot shows the temperature at one point: tap to move it.
+- **Hold** stops the picture so you can look at it. **Save** keeps the picture and all its temperatures on the card.
+- Shiny metal shows the heat of what it mirrors. **Emissivity...** corrects for a surface; most others are right as they are.
+=== expense
+What you spent.
+
+- **New** adds one: the amount, what it was for, how you paid.
+- The period is chosen at the bottom, and the total is for what is shown.
+- **Export to CSV...** writes the period shown to the card, for a spreadsheet.
+=== reader
+Books from the card's PDA/books folder: text, Markdown, EPUB and HTML.
+
+- Tap the lower part of the page for the next one, the upper part for the one before. The up and down buttons do the same.
+- Each book opens where you left it.
+- **Add Bookmark...** marks a place. Chapters are listed for books that have them.
+- Settings > Display > Large text makes the print bigger.
+=== notify
+What happened while you were not looking: alarms, messages, mail, and news from other apps.
+
+- Tap one to open its app.
+- **Settings...** says which apps may show here, and whether opening one clears it.
+- The bell in the writing area shows when something is waiting.
+=== launcher
+Your apps.
+
+- Tap an icon to open it, or type the first letters of its name.
+- Hold an icon for its details, its category, and more.
+- The list at the top right shows one category, your favorites, or the apps used last.
+- The small icons at the top turn things on and off; hold one for its settings. **Quick Buttons...** in the Options menu chooses them.
+- Apps copied to the card's PDA/apps folder are installed by themselves.
+=== settings
+How the device works and looks.
+
+- Each row shows what is chosen now. Tap it to change it, or to open its page.
+- Write in the line at the top to find a setting by name, the settings of your apps too.
+- **App Settings** has the pages of apps that have some.
+- **Backup** keeps a copy of everything on the card each night.
+
+To see the first questions again, search for "welcome".

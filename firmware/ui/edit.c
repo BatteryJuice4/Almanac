@@ -464,7 +464,45 @@ static bool has_editable_field(const ui_form_t *f)
     return false;
 }
 
+static const ui_help_hooks_t *s_help;
+
+void ui_set_help_hooks(const ui_help_hooks_t *h)
+{
+    s_help = h;
+}
+
+static const ui_menubar_t *with_edit(ui_form_t *f);
+
+/* The form's menus as they are shown: the app's, Edit (with_edit), and Help at the end. */
 const ui_menubar_t *ui_form_menus(ui_form_t *f)
+{
+    static ui_menu_t menus[9];
+    static ui_menu_item_t items[24];
+    static ui_menubar_t bar;
+    const ui_menubar_t *mb = with_edit(f);
+    if (!s_help || ui_modal_open() || !s_help->have()) {
+        return mb;
+    }
+    int n = mb ? mb->count : 0, k = 0;
+    if (n > 0) {
+        memcpy(menus, mb->menus, (size_t)n * sizeof(menus[0]));
+    }
+    if (n > 0 && menus[n - 1].count < 23 && strcmp(menus[n - 1].title, "Edit") != 0) {
+        k = menus[n - 1].count;
+        memcpy(items, menus[n - 1].items, (size_t)k * sizeof(items[0]));
+        n--;
+    } else {
+        menus[n].title = "Options";
+    }
+    items[k++] = (ui_menu_item_t){UI_CMD_APP_HELP, "Help", 0};
+    menus[n].items = items;
+    menus[n].count = (uint8_t)k;
+    bar.menus = menus;
+    bar.count = (uint8_t)(n + 1);
+    return &bar;
+}
+
+static const ui_menubar_t *with_edit(ui_form_t *f)
 {
     static ui_menu_t menus[8];
     static ui_menubar_t bar;
@@ -543,6 +581,10 @@ static void run(ui_form_t *f, uint16_t cmd)
     const char *m, *it;
     if (cmd && s_rec && s_rec->menu && menu_labels(f, cmd, &m, &it)) {
         s_rec->menu(f, m, it);
+    }
+    if (cmd == UI_CMD_APP_HELP && s_help) {
+        s_help->show();
+        return;
     }
     if (!cmd || ui_edit_command(f, cmd)) {
         return;
