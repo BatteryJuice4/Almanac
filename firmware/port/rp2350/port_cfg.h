@@ -7,9 +7,9 @@
 
 #define PORT_HAL_VERSION 3
 #define PORT_NAME        "RP2350"
-extern char __flash_binary_start, __flash_binary_end; /* pico-sdk's linker script */
+extern char __flash_binary_start[], __flash_binary_end[]; /* pico-sdk's linker script */
 #define PORT_IS_CONST(p) \
-    ((const char *)(p) >= &__flash_binary_start && (const char *)(p) < &__flash_binary_end)
+    ((const char *)(p) >= __flash_binary_start && (const char *)(p) < __flash_binary_end)
 #define PORT_BIG(name)   __uninitialized_psram(name)
 #define PORT_KEEP(var)   __persistent_data(var) /* SRAM0, kept through Pstate (pstate.c) */
 

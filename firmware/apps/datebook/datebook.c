@@ -861,16 +861,18 @@ static void new_event(bool ask_time)
  *  "private": true, "with": [{"id": "<vCard UID>", "name": "Ada Okafor"}]}: an event without
  * its date. No "start": no time; no "alarm": none. */
 
-static char s_tpl[TPL_BYTES];
-
 static void save_template(void)
 {
     if (strspn(s_desc, " \n") == strlen(s_desc)) {
         ui_alert(UI_ALERT_INFO, "Save as Template", "Write the event first.", "OK");
         return;
     }
+    char *text = tpl_text();
+    if (!text) {
+        return;
+    }
     fs_writer_t w;
-    fs_writer_open_mem(&w, s_tpl, sizeof(s_tpl) - 1);
+    fs_writer_open_mem(&w, text, TPL_BYTES - 1);
     fs_writer_puts(&w, "{\"text\": ");
     json_write_str(&w, s_desc);
     if (s_work.start != DBK_UNTIMED) {
@@ -902,8 +904,8 @@ static void save_template(void)
         ui_alert(UI_ALERT_INFO, "Save as Template", "This is too long for a template.", "OK");
         return;
     }
-    s_tpl[n] = '\0';
-    tpl_save(TPL_EVENTS, ".json", s_desc, priv, s_tpl);
+    text[n] = '\0';
+    tpl_save(TPL_EVENTS, ".json", s_desc, priv, text);
 }
 
 static void read_people(json_t *j)
@@ -929,11 +931,12 @@ static void read_people(json_t *j)
 /* New from Template...: the event form filled in, on the day shown. */
 static void new_from_template(void)
 {
+    char *text = tpl_text();
     if (!dbk_db_writable() ||
         !tpl_choose(TPL_EVENTS, ".json",
                     "There is no template yet. Open an event and choose Save as Template... in "
                     "its Record menu.",
-                    s_tpl)) {
+                    text)) {
         return;
     }
     if (s_form == &s_month_form) {
@@ -945,7 +948,7 @@ static void new_from_template(void)
     int32_t start = -1, mins = 60, alarm = DBK_NO_ALARM;
     bool priv = false;
     /* (Read into the note's room first: {date} and the others may make a text longer.) */
-    json_init(&j, s_tpl, strlen(s_tpl));
+    json_init(&j, text, strlen(text));
     json_obj_begin(&j);
     while (!j.err && json_obj_key(&j, key, sizeof(key))) {
         if (!strcmp(key, "text")) {
@@ -954,7 +957,7 @@ static void new_from_template(void)
             shortcuts_fill(t, s_day, s_desc, DBK_TEXT_MAX);
         } else if (!strcmp(key, "note")) {
             /* unescaped, a text is never longer than it is in the file: it goes there */
-            char *t = s_tpl + (j.p - s_tpl);
+            char *t = text + (j.p - text);
             json_get_str(&j, s_note, DBK_NOTE_MAX + 1);
             size_t n = strlen(s_note);
             memcpy(t, s_note, n + 1);

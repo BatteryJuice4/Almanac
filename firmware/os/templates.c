@@ -13,17 +13,33 @@
 
 #define DELETE_ROW "Delete a Template..."
 
-static struct {
+typedef struct {
     char name[TPL_MAX][TPL_NAME];
     const char *item[TPL_MAX + 1];
-} s_mem; /* PSRAM would do, but Date Book has none to spare: 1.4 KB */
+    char text[TPL_BYTES];
+} tpl_mem_t;
+_Static_assert(sizeof(tpl_mem_t) <= HAL_TPL_AREA_BYTES, "the templates fit their area");
+
+/* In PSRAM; NULL without it. */
+static tpl_mem_t *mem(void)
+{
+    size_t size = 0;
+    void *p = hal_tpl_area(&size);
+    return size >= sizeof(tpl_mem_t) ? p : NULL;
+}
+
+char *tpl_text(void)
+{
+    tpl_mem_t *m = mem();
+    return m ? m->text : NULL;
+}
 
 static int by_name(const void *a, const void *b)
 {
     return ui_str_collate(a, b);
 }
 
-static int list(const char *dir, const char *ext)
+static int list(tpl_mem_t *m, const char *dir, const char *ext)
 {
     int n = 0, dh = hal_fs_dir_open(dir);
     hal_fs_entry_t e;
@@ -31,15 +47,15 @@ static int list(const char *dir, const char *ext)
         size_t l = strlen(e.name), x = strlen(ext);
         if (!e.is_dir && e.name[0] != '.' && l > x && l - x < TPL_NAME &&
             !strcmp(e.name + l - x, ext)) {
-            snprintf(s_mem.name[n++], TPL_NAME, "%.*s", (int)(l - x), e.name);
+            snprintf(m->name[n++], TPL_NAME, "%.*s", (int)(l - x), e.name);
         }
     }
     if (dh >= 0) {
         hal_fs_dir_close(dh);
     }
-    qsort(s_mem.name, (size_t)n, TPL_NAME, by_name);
+    qsort(m->name, (size_t)n, TPL_NAME, by_name);
     for (int i = 0; i < n; i++) {
-        s_mem.item[i] = s_mem.name[i];
+        m->item[i] = m->name[i];
     }
     return n;
 }
@@ -53,8 +69,12 @@ bool tpl_choose(const char *dir, const char *ext, const char *help, char *buf)
 {
     char path[HAL_FS_PATH_MAX];
     bool deleting = false;
+    tpl_mem_t *m = mem();
+    if (!m || !buf) {
+        return false;
+    }
     for (;;) {
-        int n = list(dir, ext);
+        int n = list(m, dir, ext);
         if (n == 0) {
             if (!deleting) {
                 ui_alert(UI_ALERT_INFO, "Templates", help, "OK");
@@ -62,9 +82,9 @@ bool tpl_choose(const char *dir, const char *ext, const char *help, char *buf)
             return false;
         }
         if (!deleting) {
-            s_mem.item[n] = DELETE_ROW;
+            m->item[n] = DELETE_ROW;
         }
-        int row = ui_choose(deleting ? "Delete Template" : "New from Template", s_mem.item,
+        int row = ui_choose(deleting ? "Delete Template" : "New from Template", m->item,
                             n + !deleting, deleting ? -1 : 0);
         if (row < 0) {
             return false;
@@ -73,10 +93,10 @@ bool tpl_choose(const char *dir, const char *ext, const char *help, char *buf)
             deleting = true;
             continue;
         }
-        path_of(dir, s_mem.name[row], ext, path);
+        path_of(dir, m->name[row], ext, path);
         if (deleting) {
             char ask[TPL_NAME + 40];
-            snprintf(ask, sizeof(ask), tr("Delete the template \"%s\"?"), s_mem.name[row]);
+            snprintf(ask, sizeof(ask), tr("Delete the template \"%s\"?"), m->name[row]);
             if (ui_alert(UI_ALERT_CONFIRM, "Delete Template", ask, "OK|Cancel") == 0 &&
                 hal_fs_remove(path) < 0) {
                 ui_alert(UI_ALERT_ERROR, "Templates", "It could not be deleted.", "OK");
@@ -142,7 +162,7 @@ bool tpl_save(const char *dir, const char *ext, const char *suggest, bool priv, 
         if (ui_alert(UI_ALERT_CONFIRM, "Save as Template", ask, "Replace|Cancel") != 0) {
             return false;
         }
-    } else if (list(dir, ext) >= TPL_MAX) {
+    } else if (mem() && list(mem(), dir, ext) >= TPL_MAX) {
         ui_alert(UI_ALERT_INFO, "Save as Template", "There are as many templates as fit.", "OK");
         return false;
     }

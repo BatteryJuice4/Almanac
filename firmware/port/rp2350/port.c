@@ -513,7 +513,7 @@ int port_adc_mv(int pin)
 _Static_assert(PORT_FLASH_PAGE == FLASH_PAGE_SIZE && PORT_FLASH_SECTOR == FLASH_SECTOR_SIZE,
                "hal/port.h has this chip's flash sizes");
 
-extern char __flash_binary_end; /* linker symbol: end of the firmware image */
+extern char __flash_binary_end[]; /* linker symbol: end of the firmware image */
 
 typedef struct {
     uint32_t offset;
@@ -537,7 +537,7 @@ static void do_erase(void *p)
 
 uint32_t port_flash_size(void)
 {
-    return (uintptr_t)&__flash_binary_end - XIP_BASE > FS_OFFSET ? 0 : PDA_FS_SIZE;
+    return (uintptr_t)__flash_binary_end - XIP_BASE > FS_OFFSET ? 0 : PDA_FS_SIZE;
 }
 
 void port_flash_read(uint32_t off, void *buf, size_t n)

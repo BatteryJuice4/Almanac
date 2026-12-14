@@ -19,7 +19,7 @@
 static double now_s(void)
 {
     struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
+    clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t); /* not the clock: a busy PC must not fail it */
     return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 

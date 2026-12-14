@@ -22,6 +22,9 @@
 #define TPL_NAME    32 /* a name, with its NUL */
 #define TPL_BYTES   4096 /* the longest template, with its NUL */
 
+/* Room for one template's text (TPL_BYTES, PSRAM); NULL if there is none. */
+char *tpl_text(void);
+
 /* The dialogs: choose one of the folder's templates (or delete some): its text goes to `buf`
  * (TPL_BYTES). False: none chosen, or it could not be read (the user was told). `help` is
  * what to say when there is none. */

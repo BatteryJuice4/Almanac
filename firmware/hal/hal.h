@@ -716,6 +716,10 @@ void *hal_mail_area(size_t *size);
 #define HAL_CELL_AREA_BYTES (8u * 1024u)
 void *hal_cell_area(size_t *size);
 
+/* Memory for the template being used and the list of them (os/templates.c), as above. */
+#define HAL_TPL_AREA_BYTES (6u * 1024u)
+void *hal_tpl_area(size_t *size);
+
 /*
  * A buffer kept from one app to the next (os/qr_act.c: a scanned code handed to the app
  * that takes it, and read by that app while it runs). HAL_HANDOFF_BYTES of PSRAM,
