@@ -52,6 +52,19 @@ int main(void)
     CHECK(!strcmp(type("ko-hi-", true), "コーヒー"));
     CHECK(!strcmp(type("paathi-", true), "パアティー"));
 
+    CHECK(ui_kana_mark(0x306F) == 0x3070 && ui_kana_mark(0x3070) == 0x3071); /* は ば ぱ */
+    CHECK(ui_kana_mark(0x3071) == 0x306F);
+    CHECK(ui_kana_mark(0x3064) == 0x3063 && ui_kana_mark(0x3063) == 0x3065); /* つ っ づ */
+    CHECK(ui_kana_mark(0x30AB) == 0x30AC && ui_kana_mark(0x30A6) == 0x30A5); /* カ ガ, ウ ゥ */
+    CHECK(ui_kana_mark(0x306A) == 0x306A && ui_kana_mark('a') == 'a' && ui_kana_mark(0x65E5) == 0x65E5);
+    for (uint32_t c = 0x3041; c <= 0x30FC; c++) { /* every circle closes */
+        uint32_t m = ui_kana_mark(c);
+        for (int i = 0; i < 4 && m != c; i++) {
+            m = ui_kana_mark(m);
+        }
+        CHECK(m == c);
+    }
+
     CHECK(ui_break_between(0x65E5, 0x672C));  /* 日|本 */
     CHECK(!ui_break_between(0x672C, 0x3002)); /* 本。 */
     CHECK(!ui_break_between(0x300C, 0x672C)); /* 「本 */

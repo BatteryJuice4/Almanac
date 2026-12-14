@@ -1,0 +1,59 @@
+# themes: both
+# The kana keyboard (docs/unicode.md "Japanese"): a table of all the kana from the "abc" corner,
+# ゛゜小 for the last one's other forms, holding a key for the same, ア for katakana, Space for
+# kanji (the tests' small dictionary). On the 2.7" panel: rows of 23 px from y 279, keys 19 px.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"ja,en"}
+copydir tests/unit/ja.kanji /sd/PDA/words/ja.kanji
+putfile /sd/PDA/memos/0001.md 買い物\n
+reboot
+wait 50
+app memo
+wait 50
+tap 22 229                  # 新規
+wait 50
+tap 20 388                  # the corner
+wait 50
+check kanakbd_hira_$THEME
+tap 33 313                  # き
+tap 147 336                 # よ
+tap 214 313                 # ゛゜小: ょ
+tap 14 336                  # う
+tap 109 290                 # は: きょうは
+tap 14 313                  # い
+tap 90 313                  # に
+tap 109 359                 # へ
+tap 214 313                 # べ
+tap 214 313                 # ぺ
+tap 214 290                 # back
+tap 214 290                 # back
+tap 214 290                 # back: きょうは again
+tap 214 359                 # space: kanji
+wait 50
+check kanakbd_kanji_$THEME
+down 33 290                 # hold か: が over the row below
+wait 600
+check kanakbd_hold_$THEME
+move 33 313
+wait 20
+up 33 313
+tap 204 336                 # ア: katakana
+down 109 290                # hold ハ: バ and パ
+wait 600
+move 119 313
+wait 20
+up 119 313
+tap 52 336                  # ス
+wait 50
+check kanakbd_kata_$THEME
+tap 223 336                 # abc
+type -OK
+tap 97 380                  # かな: back to the kana
+wait 50
+tap 147 382                 # 。
+tap 223 382                 # ▼ hides it
+wait 50
+check kanakbd_done_$THEME
+tap 22 229                  # 完了
+wait 50
+filehas /sd/PDA/memos/0002.md 今日はがパス-OK。

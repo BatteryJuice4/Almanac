@@ -321,10 +321,15 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   cells are too small), and Chinese-only characters.
 - **Lines** break between characters (`ui_break_between`, `ui_text_break`), but none starts with 、 。 」 ー or a small
   kana, or ends with 「. All three wrappers use it: `ui_text_wrap`, text views and Reader.
-- **Typing is romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the on-screen
-  letters, the writing area and real keyboards. With Japanese among the user's languages the letters page's "àé"
-  key and the writing area's alphabet box switch あ, ア and abc (Ctrl+Space on a keyboard). `nn` or `n'` is ん, a
-  doubled consonant っ, `-` ー, `,` 、, `.` 。 (not after a digit). Password, number and "no words" fields (mail
-  addresses) always get Latin letters.
+- **The kana keyboard** (`UI_KBD_KANA` in `ui/kbd.c`; the user, 2026-12-14) opens from the "abc" corner when Japanese
+  is the first language or あ is chosen: all 46 kana in their usual table. ゛゜小 changes the kana typed last (は ば
+  ぱ; つ っ づ; や ゃ), holding a key offers the same forms (、 and 。 offer 「 」 ・ ？ ！ …), ア / あ switches
+  katakana and hiragana, abc goes to the Latin page, whose かな key comes back. Space makes kanji (below).
+  `tests/ui/kanakbd.txt`.
+- **Romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the Latin page, the writing
+  area and real keyboards. The Latin page's "àé" key and the writing area's alphabet box switch あ, ア and abc
+  (Ctrl+Space on a keyboard); choosing あ there makes the corner open the Latin page from then on. `nn` or `n'` is
+  ん, a doubled consonant っ, `-` ー, `,` 、, `.` 。 (not after a digit). Password, number and "no words" fields
+  (mail addresses) always get Latin letters from romaji; the kana keyboard types kana everywhere.
 - **Kanji while typing**: Space turns the kana into kanji, with a dictionary on the card (`docs/kanji.md`).
 - **Dates** are written 2026年11月19日 (木) whenever the months' names are Japanese (`os/dt.c`).

@@ -3061,6 +3061,20 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
             return true;
         }
     }
+    if (ch == UI_KANA_MARK) { /* the kana page's key: another form of the kana typed last */
+        int q = utf8_prev(fd->buf, fd->cursor);
+        uint32_t cp = fd->cursor > 0 ? utf8_decode(fd->buf + q, fd->cursor - q, NULL) : 0;
+        uint32_t to = ui_kana_mark(cp);
+        char t[5];
+        if (cp == to || fd->sel_start != fd->sel_end) {
+            return false;
+        }
+        ui_undo_note(fd, true);
+        field_replace(fd, q, fd->cursor, t, utf8_encode(to, t)); /* as long as the old one */
+        ui_undo_done(fd);
+        conv_changed(f, w);
+        return true;
+    }
     int sa, sb;
     bool sel = ui_field_selection(fd, &sa, &sb);
     if (ch == '\b' && sel) { /* backspace takes the selection */
@@ -3144,6 +3158,14 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         }
         memmove(fd->buf + fd->cursor + k, fd->buf + fd->cursor, fd->len - fd->cursor + 1u);
         memcpy(fd->buf + fd->cursor, u, (size_t)k);
+        if (ch >= 0x3041 && ch <= 0x30FC) { /* a kana from the kana page: Space makes it kanji */
+            if (s_kana.fd != fd || s_kana.end != fd->cursor) {
+                s_kana.fd = fd;
+                s_kana.from = fd->cursor;
+            }
+            s_kana.end = (uint16_t)(fd->cursor + k);
+            s_kana.n = 0;
+        }
         fd->cursor = (uint16_t)(fd->cursor + k);
         fd->len = (uint16_t)(fd->len + k);
         if (fixed) {

@@ -159,3 +159,26 @@ int ui_kana_type(const char *pend, int np, uint32_t before, uint32_t ch, bool ka
     out[o.n] = '\0';
     return o.n;
 }
+
+uint32_t ui_kana_mark(uint32_t cp)
+{
+    static const char k[] = "かがきぎくぐけげこごさざしじすずせぜそぞただちぢてでとど";
+    static const char *const more[] = {"はばぱ", "ひびぴ", "ふぶぷ", "へべぺ", "ほぼぽ", "つっづ",
+                                       "うぅゔ", "あぁ",   "いぃ",   "えぇ",   "おぉ",   "やゃ",
+                                       "ゆゅ",   "よょ",   "わゎ"};
+    uint32_t add = cp >= 0x30A1 && cp <= 0x30F6 ? 0x60 : 0, c = cp - add;
+    for (int i = 0; k[i]; i += 6) { /* pairs of three-byte characters */
+        uint32_t a = utf8_decode(k + i, -1, NULL), b = utf8_decode(k + i + 3, -1, NULL);
+        if (c == a || c == b) {
+            return (c == a ? b : a) + add;
+        }
+    }
+    for (unsigned i = 0; i < sizeof(more) / sizeof(more[0]); i++) {
+        for (const char *p = more[i]; *p; p += 3) {
+            if (utf8_decode(p, -1, NULL) == c) {
+                return utf8_decode(p[3] ? p + 3 : more[i], -1, NULL) + add;
+            }
+        }
+    }
+    return cp;
+}

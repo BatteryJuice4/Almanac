@@ -25,8 +25,10 @@ wait 50
 type kyou,\skissaten\sde\sko-hi-wo\snonnda.
 wait 50
 check ja_typed_$THEME
-tap 20 388                  # the letters keyboard
-tap 74 380                  # かな: now カナ
+tap 20 388                  # the kana keyboard
+tap 226 325                 # abc: the Latin one
+tap 74 380                  # abc: now かな
+tap 74 380                  # now カナ
 type ko-hi-
 tap 74 380                  # now abc
 type \sLars\s

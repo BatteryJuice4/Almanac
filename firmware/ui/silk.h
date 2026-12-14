@@ -17,6 +17,7 @@
 
 #include "os/evt.h"
 #include "ui/fb.h"
+#include "ui/stroke.h"
 
 /* Geometry of the current layout. */
 bool ui_silk_compact(void);
@@ -58,5 +59,6 @@ void ui_silk_saw_char(void);
 bool ui_silk_kana(void);
 const char *ui_silk_alphabet_label(void);
 void ui_silk_next_alphabet(bool kana_only);
+void ui_silk_set_alphabet(ui_alphabet_t a);
 
 #endif /* PDA_UI_SILK_H */

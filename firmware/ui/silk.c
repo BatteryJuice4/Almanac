@@ -718,6 +718,7 @@ void ui_silk_pen(const evt_t *e)
                 ui_kbd_mode_t m = s_nalpha < 2             ? UI_KBD_ALPHA
                                   : a == UI_ALPHA_GREEK    ? UI_KBD_GREEK
                                   : a == UI_ALPHA_CYRILLIC ? UI_KBD_CYR
+                                  : a != UI_ALPHA_LATIN    ? UI_KBD_ALPHA /* kana or romaji */
                                                            : UI_KBD_LATIN;
                 ui_kbd_set_mode(s_pen == PEN_CORNER_123 ? UI_KBD_NUM : m);
             }
@@ -741,6 +742,11 @@ void ui_silk_next_alphabet(bool kana_only)
     do {
         a = s_alphas[++i % (s_nalpha ? s_nalpha : 1)];
     } while (kana_only && (a == UI_ALPHA_GREEK || a == UI_ALPHA_CYRILLIC));
+    ui_silk_set_alphabet(a);
+}
+
+void ui_silk_set_alphabet(ui_alphabet_t a)
+{
     ui_stroke_set_alphabet(a);
     s_letter = 0; /* an accent stroke next would change a letter of the old one */
     ui_silk_draw();

@@ -19,4 +19,9 @@
 int ui_kana_type(const char *pend, int np, uint32_t before, uint32_t ch, bool katakana,
                  char out[KANA_OUT], int *rest);
 
+/* The next form of a kana: は ば ぱ and は again, つ っ づ, や ゃ, ウ ゥ ヴ; the same character if
+ * it has no other. */
+uint32_t ui_kana_mark(uint32_t cp);
+#define UI_KANA_MARK 0x309B /* ゛ typed: does that to the kana before the cursor */
+
 #endif

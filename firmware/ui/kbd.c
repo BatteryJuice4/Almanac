@@ -12,11 +12,13 @@
 #include "ui/draw.h"
 #include "ui/font.h"
 #include "ui/form.h"
+#include "ui/kana.h"
 #include "ui/silk.h"
+#include "ui/stroke.h"
 #include "ui/utf8.h"
 
 /* Special keys (not characters): in the private use area, above every character. */
-enum { K_SHIFT = 0xF800, K_ALPHA, K_NUM, K_ACC, K_HIDE, K_LATIN, K_GREEK, K_CYR };
+enum { K_SHIFT = 0xF800, K_ALPHA, K_NUM, K_ACC, K_HIDE, K_LATIN, K_GREEK, K_CYR, K_KANA, K_KATA };
 
 typedef struct {
     const char *label;
@@ -25,6 +27,7 @@ typedef struct {
 } kbd_key_t;
 
 #define ROWS      4
+#define KANA_ROWS 5
 #define ROW_UNITS 20 /* ten keys a row; the Cyrillic page has twelve (CYR_UNITS) */
 #define CYR_UNITS 24
 
@@ -35,11 +38,12 @@ typedef struct {
 } kbd_geom_t;
 
 static int row_units(void);
+static int rows(void);
 
 static kbd_geom_t geom(void)
 {
     ui_rect_t r = ui_silk_kbd_rect();
-    return (kbd_geom_t){r.x + 1, r.y + 1, (r.w - 2) / (row_units() / 2), (r.h - 2) / ROWS};
+    return (kbd_geom_t){r.x + 1, r.y + 1, (r.w - 2) / (row_units() / 2), (r.h - 2) / rows()};
 }
 
 #define K(l, c) {l, c, 2}
@@ -54,6 +58,11 @@ static const kbd_key_t s_alpha[ROWS][12] = {
     {{"123", K_NUM, 3}, K(",", ','), {"\xc3\xa0\xc3\xa9", K_ACC, 2}, {"", ' ', 5}, K(".", '.'),
      {"", '\n', 3}, {"Hide", K_HIDE, 3}},
 };
+
+/* Its last row with Japanese among the user's languages: the kana's own page too. */
+static const kbd_key_t s_alpha_ja[12] = {
+    {"123", K_NUM, 3}, K(",", ','), {"", K_ACC, 2}, {"かな", K_KANA, 2}, {"", ' ', 3}, K(".", '.'),
+    {"", '\n', 3}, {"Hide", K_HIDE, 3}};
 
 static const kbd_key_t s_num[ROWS][12] = {
     {K("1", '1'), K("2", '2'), K("3", '3'), K("4", '4'), K("5", '5'), K("6", '6'), K("7", '7'),
@@ -115,6 +124,20 @@ static const kbd_key_t s_cyr[ROWS][12] = {
      {"", '\n', 4}, {"Hide", K_HIDE, 4}},
 };
 
+/* The kana in their usual table, columns from the left; holding one shows its other forms. */
+static const kbd_key_t s_kana[KANA_ROWS][12] = {
+    {K("あ", 0x3042), K("か", 0x304B), K("さ", 0x3055), K("た", 0x305F), K("な", 0x306A), K("は", 0x306F), K("ま", 0x307E), K("や", 0x3084), K("ら", 0x3089), K("わ", 0x308F),
+     {"Back", '\b', 4}},
+    {K("い", 0x3044), K("き", 0x304D), K("し", 0x3057), K("ち", 0x3061), K("に", 0x306B), K("ひ", 0x3072), K("み", 0x307F), K("ゆ", 0x3086), K("り", 0x308A), K("を", 0x3092),
+     {"゛゜小", UI_KANA_MARK, 4}},
+    {K("う", 0x3046), K("く", 0x304F), K("す", 0x3059), K("つ", 0x3064), K("ぬ", 0x306C), K("ふ", 0x3075), K("む", 0x3080), K("よ", 0x3088), K("る", 0x308B), K("ん", 0x3093),
+     {"ア", K_KATA, 2}, {"abc", K_LATIN, 2}},
+    {K("え", 0x3048), K("け", 0x3051), K("せ", 0x305B), K("て", 0x3066), K("ね", 0x306D), K("へ", 0x3078), K("め", 0x3081), K("、", 0x3001), K("れ", 0x308C), K("ー", 0x30FC),
+     {"空白", ' ', 4}},
+    {K("お", 0x304A), K("こ", 0x3053), K("そ", 0x305D), K("と", 0x3068), K("の", 0x306E), K("ほ", 0x307B), K("も", 0x3082), K("。", 0x3002), K("ろ", 0x308D),
+     {"123", K_NUM, 2}, {"", '\n', 2}, {"▼", K_HIDE, 2}},
+};
+
 /* What holding a key that is not a letter offers. */
 static const struct {
     uint16_t key;
@@ -138,6 +161,8 @@ static const struct {
     {'+', {0xB1}},
     {'&', {0xA7, 0xB6}},
     {'@', {0xA9, 0xAE, 0x2122}},
+    {0x3001, {0x300C, 0x300D, 0x30FB}},
+    {0x3002, {0xFF1F, 0xFF01, 0x2026}},
 };
 
 
@@ -151,6 +176,7 @@ static int s_nalt;                   /* 0: no choices showing */
 static int s_alt_sel = -1;           /* the choice under the pen */
 static int s_alt_row;                /* the row of keys they cover */
 static bool s_shift;
+static bool s_romaji; /* kana are typed as romaji on the Latin page, the user's choice there */
 static int s_down_row = -1, s_down_col = -1; /* key the pen went down on */
 static bool s_pressed;                      /* pen still on that key */
 
@@ -165,6 +191,8 @@ static const kbd_key_t (*layout(void))[12]
         return s_greek;
     case UI_KBD_CYR:
         return s_cyr;
+    case UI_KBD_KANA:
+        return s_kana;
     default:
         return s_alpha;
     }
@@ -172,7 +200,28 @@ static const kbd_key_t (*layout(void))[12]
 
 static int row_units(void)
 {
-    return s_mode == UI_KBD_CYR ? CYR_UNITS : ROW_UNITS;
+    return s_mode == UI_KBD_CYR || s_mode == UI_KBD_KANA ? CYR_UNITS : ROW_UNITS;
+}
+
+static int rows(void)
+{
+    return s_mode == UI_KBD_KANA ? KANA_ROWS : ROWS;
+}
+
+static const kbd_key_t *row_keys(int row)
+{
+    return s_mode == UI_KBD_LATIN && row == ROWS - 1 && ui_silk_kana() ? s_alpha_ja : layout()[row];
+}
+
+static bool katakana(void)
+{
+    return ui_stroke_alphabet() == UI_ALPHA_KATAKANA;
+}
+
+/* The character a key types: the kana page has both kinds. */
+static unsigned key_code(const kbd_key_t *k)
+{
+    return k->code >= 0x3041 && k->code <= 0x3096 && katakana() ? k->code + 0x60u : k->code;
 }
 
 ui_kbd_mode_t ui_kbd_mode(void)
@@ -182,7 +231,7 @@ ui_kbd_mode_t ui_kbd_mode(void)
 
 static ui_rect_t key_rect(int row, int col)
 {
-    const kbd_key_t *k = layout()[row];
+    const kbd_key_t *k = row_keys(row);
     int units = 0;
     for (int i = 0; i < col; i++) {
         units += k[i].width;
@@ -195,7 +244,7 @@ static ui_rect_t key_rect(int row, int col)
 
 static int row_len(int row)
 {
-    const kbd_key_t *k = layout()[row];
+    const kbd_key_t *k = row_keys(row);
     int n = 0, units = 0;
     while (n < 12 && units < row_units() && k[n].width) {
         units += k[n++].width;
@@ -209,6 +258,7 @@ static void draw_label(const ui_font_t *f, ui_rect_t in, const char *label, ui_c
 {
     int ty = ui_text_center_y(f, in.y, in.h);
     int lowest = in.y + in.h - 2; /* the last row inside the border */
+    lowest += (uint8_t)label[0] == 0xE3 ? 2 : 0; /* kana have no tails */
     if (ty + f->height - 1 > lowest) {
         ty = lowest - f->height + 1;
     }
@@ -227,15 +277,31 @@ static bool kana_key(const kbd_key_t *k)
     return k->code == K_ACC && s_mode == UI_KBD_LATIN && ui_silk_kana();
 }
 
+/* The letters page to show: the one used last, or the kana table while kana are written,
+ * unless the user writes them as romaji on the Latin page. */
+static ui_kbd_mode_t letters_page(void)
+{
+    bool kana = ui_stroke_alphabet() == UI_ALPHA_HIRAGANA || katakana();
+    if (ui_silk_kana() && kana && !s_romaji) {
+        return UI_KBD_KANA;
+    }
+    return kana && s_romaji ? UI_KBD_LATIN : s_letters;
+}
+
 static void draw_key(int row, int col, bool pressed)
 {
-    const kbd_key_t *k = &layout()[row][col];
+    const kbd_key_t *k = &row_keys(row)[col];
     ui_rect_t r = key_rect(row, col);
     ui_rect_t in = ui_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
     bool on = pressed || (k->code == K_SHIFT && s_shift);
     ui_color_t ink = ui_role(UI_ROLE_SILK_INK), bg = ui_role(UI_ROLE_SILK_BG);
-    ui_fill_round_rect(in, 2, on ? ink : bg);
-    ui_draw_round_rect(in, 2, ink);
+    if (s_mode == UI_KBD_KANA) { /* five rows: a table, its lines shared, has more room */
+        ui_fb_fill_rect(r.x, r.y, r.w + 1, r.h + 1, on ? ink : bg);
+        ui_fb_rect(r.x, r.y, r.w + 1, r.h + 1, ink);
+    } else {
+        ui_fill_round_rect(in, 2, on ? ink : bg);
+        ui_draw_round_rect(in, 2, ink);
+    }
     const char *label = kana_key(k) ? ui_silk_alphabet_label() : k->label;
     if (k->code == '\b' && strcmp(tr("back"), "back")) {
         label = tr("back"); /* (the button "Back" goes back) */
@@ -243,9 +309,16 @@ static void draw_key(int row, int col, bool pressed)
     if (k->code == K_ALPHA) { /* back to the letters page used last */
         label = s_letters == UI_KBD_GREEK ? "\xce\xb1\xce\xb2\xce\xb3"
                 : s_letters == UI_KBD_CYR ? "\xd0\xb0\xd0\xb1\xd0\xb2"
+                : letters_page() == UI_KBD_KANA ? "かな"
                                           : "abc";
     }
     char up[5];
+    if (s_mode == UI_KBD_KANA && key_code(k) != k->code) {
+        up[utf8_encode(key_code(k), up)] = '\0';
+        label = up;
+    } else if (k->code == K_KATA) { /* the other kind */
+        label = katakana() ? "あ" : "ア";
+    }
     if (s_shift && k->code < K_SHIFT && utf8_is_letter(k->code)) {
         int n = utf8_encode(utf8_upper(k->code), up); /* ß has no capital: stays */
         up[n] = '\0';
@@ -276,7 +349,7 @@ void ui_kbd_draw(void)
     ui_fb_set_clip(NULL);
     ui_rect_t kb = ui_silk_kbd_rect();
     ui_fb_fill_rect(kb.x, kb.y, kb.w, kb.h, ui_role(UI_ROLE_SILK_BG));
-    for (int r = 0; r < ROWS; r++) {
+    for (int r = 0; r < rows(); r++) {
         for (int c = 0; c < row_len(r); c++) {
             draw_key(r, c, false);
         }
@@ -287,7 +360,13 @@ void ui_kbd_draw(void)
 void ui_kbd_set_mode(ui_kbd_mode_t mode)
 {
     if (mode == UI_KBD_ALPHA) {
-        mode = s_letters;
+        mode = letters_page();
+    }
+    if (mode == UI_KBD_KANA) {
+        s_romaji = false;
+        if (ui_stroke_alphabet() != UI_ALPHA_HIRAGANA && !katakana()) {
+            ui_stroke_set_alphabet(UI_ALPHA_HIRAGANA);
+        }
     }
     if (mode == UI_KBD_LATIN || mode == UI_KBD_GREEK || mode == UI_KBD_CYR) {
         s_letters = mode;
@@ -302,7 +381,7 @@ void ui_kbd_set_mode(ui_kbd_mode_t mode)
 
 static bool key_at(int x, int y, int *row, int *col)
 {
-    for (int r = 0; r < ROWS; r++) {
+    for (int r = 0; r < rows(); r++) {
         for (int c = 0; c < row_len(r); c++) {
             ui_rect_t kr = key_rect(r, c);
             if (ui_rect_contains(&kr, x, y)) {
@@ -327,6 +406,7 @@ static void activate(const kbd_key_t *k)
 {
     if (kana_key(k)) {
         ui_silk_next_alphabet(true);
+        s_romaji = ui_stroke_alphabet() != UI_ALPHA_LATIN;
         return;
     }
     switch (k->code) {
@@ -346,7 +426,16 @@ static void activate(const kbd_key_t *k)
     case K_HIDE:
         ui_kbd_set_mode(UI_KBD_OFF);
         return;
+    case K_KANA:
+        ui_kbd_set_mode(UI_KBD_KANA);
+        return;
+    case K_KATA:
+        ui_silk_set_alphabet(katakana() ? UI_ALPHA_HIRAGANA : UI_ALPHA_KATAKANA);
+        return;
     case K_LATIN:
+        if (s_mode == UI_KBD_KANA) {
+            ui_stroke_set_alphabet(UI_ALPHA_LATIN);
+        }
         ui_kbd_set_mode(UI_KBD_LATIN);
         return;
     case K_GREEK:
@@ -358,7 +447,7 @@ static void activate(const kbd_key_t *k)
     default:
         break;
     }
-    unsigned ch = k->code;
+    unsigned ch = key_code(k);
     if (s_shift) {
         ch = utf8_upper(ch);
     }
@@ -385,6 +474,12 @@ static int hold_choices(unsigned k, uint16_t out[HOLD_MAX])
             }
             return n;
         }
+    }
+    if (k >= 0x3041 && k <= 0x30F6) { /* が; ば ぱ; っ づ */
+        for (uint32_t c = ui_kana_mark(k); c != k; c = ui_kana_mark(c)) {
+            out[n++] = (uint16_t)c;
+        }
+        return n;
     }
     return ui_accent_forms(k, out, HOLD_MAX); /* the letter's: è é ê ë ... */
 }
@@ -444,7 +539,7 @@ void ui_kbd_tick(void)
     }
     s_hold_at = 0;
     uint16_t c[HOLD_MAX];
-    int n = hold_choices(layout()[s_down_row][s_down_col].code, c);
+    int n = hold_choices(key_code(&row_keys(s_down_row)[s_down_col]), c);
     if (n == 0) {
         return;
     }
@@ -544,7 +639,7 @@ void ui_kbd_pen(const evt_t *e)
             s_pressed = false;
             redraw_key(r, c, false);
             if (hit && row == r && col == c) {
-                activate(&layout()[r][c]);
+                activate(&row_keys(r)[c]);
             }
         }
         break;
