@@ -20,9 +20,3 @@ The order within each group is the order I would build them in.
 ### 9. Type to find in long lists: for card apps
 Built into Messages and Mail (`ui_choose_find`). Left: the same dialog in `pda.h`, with the next
 revision.
-
-## Apps (card apps, in Rust)
-
-### 15. Transit
-Timetables from a city's open GTFS data, made smaller on a PC as Maps does. Works without a
-connection. **My advice:** later; timetables change often, so each needs somebody to keep it up.

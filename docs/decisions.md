@@ -3488,3 +3488,16 @@ settings found by the Find button.
 - An app already open doesn't hear of a change: it would have to be in Settings for that, so it starts anew.
 - The week strip control keeps Sunday first. Its days are marked by place, and that can't change under
   apps that exist.
+
+## 2026-12-13: Transit's timetable file (the app's own format)
+
+- **Made on a PC from GTFS** by `../Almanac-Apps/tools/mktransit.py`, as Maps' and Dictionary's files are:
+  a feed is hundreds of megabytes of text, and the device would need hours for it. A made-up city (2,700
+  stops, 58,000 runs) comes to 700 KB.
+- **Stops of one name within 300 m are one stop:** people look for "Market Place", not for its north side.
+  The platform is shown where the feed has it.
+- **Journeys are planned on the device** (the RAPTOR method, from its paper): up to five rides, walks of up to 400 m
+  between them. For that city a search took 0.04 to 0.17 s on the laptop and read up to 1.5 MB of the card.
+  The time on the device is not known: it needs the board.
+- **Nothing is fetched:** no delays, and a timetable ends with its feed. The app says so, and finds saved
+  stops again by name in the newer file.

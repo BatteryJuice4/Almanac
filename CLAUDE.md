@@ -870,7 +870,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    and Reset; `hal_fs_space`. Option C (switches and an icon grid) is kept there for a later, bigger
    device. **Revision 40 done in the simulator 2026-12-13:** card apps write
    times and dates in the user's style (`pda_format_time`, `pda_time_style`; Lua `pda.format`;
-   `sdk/examples/when.pda`, `tests/ui/when.txt`). Next: Transit.
+   `sdk/examples/when.pda`, `tests/ui/when.txt`). **Transit done in the simulator 2026-12-13** in
+   `../Almanac-Apps` (Rust, `crates/timetable`): timetables made from an agency's GTFS feed on a PC by its
+   `tools/mktransit.py`, stops by name or GPS, what leaves next, journeys with changes. Item 15 is done.
+   Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
