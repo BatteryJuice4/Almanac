@@ -7,7 +7,7 @@ settime 2026-12-14T09:00
 copydir sdk/examples/logbook.pda /sd/PDA/apps/logbook.pda
 copydir sdk/examples/tally.pda /sd/PDA/apps/tally.pda
 putfile /sd/PDA/memos/0001.md Buy\sseed\sfor\sthe\sheron\n
-putfile /sd/PDA/appdata/logbook/log.txt Dec\s12:\sA\sheron\sby\sthe\spond\nDec\s11:\sRain\nDec\s10:\sTwo\sHerons,\sone\syoung\n
+putfile /sd/PDA/appdata/logbook/log.txt Dec\s12:\sA\sheron\sby\sthe\spond\nDec\s11:\sRain\sall\sday,\sand\sin\sthe\sevening\sone\sheron\nDec\s10:\sTwo\sHerons,\sone\syoung\n
 putfile /sd/PDA/appdata/logbook/2026-12-01.md The\sheron\scame\sback.\nHeron,\sheron.\n
 copydir tests/ui/findapps/birds.md /sd/PDA/appdata/logbook/birds.md
 putfile /sd/PDA/appdata/logbook/other.csv heron\n

@@ -141,8 +141,19 @@ static bool search_file(const char *dir, find_file_hit_t *h, const char *text, c
             }
             const char *nl = memchr(buf + a, '\n', (size_t)(n - a));
             int e = nl ? (int)(nl - buf) : n;
-            char line[FIND_LABEL_MAX], label[FIND_LABEL_MAX + sizeof(title) + 2];
-            tidy(buf + s, e - s, line, sizeof(line));
+            char line[FIND_LABEL_MAX] = "", label[FIND_LABEL_MAX + sizeof(title) + 2];
+            if (a - s > (page ? 14 : 24)) { /* far into its line: from a word just before it */
+                int b = a - 10;
+                while (b < a && buf[b - 1] != ' ' && buf[b - 1] != ',' && buf[b - 1] != '\t') {
+                    b++;
+                }
+                tidy(buf + s, page ? 0 : utf8_clip(buf + s, 10), line, sizeof(line));
+                size_t k = strlen(line);
+                memcpy(line + k, "...", 4);
+                tidy(buf + b, e - b, line + k + 3, (int)(sizeof(line) - k) - 3);
+            } else {
+                tidy(buf + s, e - s, line, sizeof(line));
+            }
             if (page && strcmp(title, line) != 0) {
                 snprintf(label, sizeof(label), "%s: %s", title, line);
             } else {
