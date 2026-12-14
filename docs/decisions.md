@@ -3501,3 +3501,14 @@ settings found by the Find button.
   The time on the device is not known: it needs the board.
 - **Nothing is fetched:** no delays, and a timetable ends with its feed. The app says so, and finds saved
   stops again by name in the newer file.
+
+## 2026-12-14: Studio's downloads; Desktop's Pictures and Books
+
+- **An installed Studio carries its own copy of what it reads from this repository** (the SDK with its
+  guide and examples, the screen tests' pictures, the build scripts), so nobody needs a checkout to make
+  Lua apps. An AppImage is mounted at another place each time it starts, and a C project's build
+  remembers paths, so it keeps the copy in the user's data folder and renews it with each version.
+- **Desktop only looks at pictures and books**, apart from adding books: no new files or formats on the
+  card. It reads how far a book was read from Reader's own place file. Deleting is left to the device,
+  whose Trash keeps things 30 days.
+- Voice memos, expenses, texts and tracks in Desktop wait for the user (its `docs/suggestions.md`).

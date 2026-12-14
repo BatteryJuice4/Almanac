@@ -829,8 +829,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    starters (a kept list, a form, a small game, in Lua, C and Rust) and its weekly look for a new
    version, Desktop's View ▸ Hide Private Records. **Parts for common color
    screens done 2026-12-12** (`lcd_mipi_spi`, `touch_ft6x36`, two new public driver repos;
-   `tests/port/test_color.c`; `docs/display.md`; `HAL_VERSION` 2; untested on hardware). Next: downloads,
-   Desktop's week view and the rest of the card.
+   `tests/port/test_color.c`; `docs/display.md`; `HAL_VERSION` 2; untested on hardware). **Studio's
+   downloads and Desktop's Pictures and Books tabs done 2026-12-14:** item 14 is done.
 15. **All 20 ideas of 2026-12-13, and packages for several processors** (user: "do them all"; order
    in `docs/decisions.md`). Done in the simulator: the battery warning and turning off when empty
    (`os/lowbatt.c`, `tests/ui/lowbatt.txt`); choosing people in a big address book by typing
@@ -1267,6 +1267,11 @@ repository** (`../Almanac-Studio`), like Almanac Desktop; never in this repo.
       limit, `.aiignore`, Ask AI on problems, failed checks and forms. The guide's chapter is
       `sdk/docs/src/ai-providers.md`: keep it in step with Studio's `src/pluginai.cpp`. Tested
       with a pretend service only.
+- [ ] Downloads (2026-12-14): an AppImage, a Windows installer and zip and a macOS disk image, made and
+      started by every CI run (Studio's `packaging/`). An installed Studio has a copy of `sdk/`,
+      `tests/ui/` and three of `tools/` beside it and sets `PDA_SIM_ROOT` (`sim_root_dir()`): a new file
+      that Studio or the simulator reads while running must be in its `packaging/files.sh`. Unsigned;
+      no release yet (the user decides).
 - [x] C and Rust projects (2026-11-26, Phase 10): File ▸ New Project ▸ Language, Run builds
       with `tools/pdabuild.sh` first (errors open at their line), Install to Card builds
       `app.bin` and installs only what the device needs.
@@ -1422,6 +1427,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
       device's own `*_db.c` code, saves straight to the card; the desktop repo's README.
       Windows/macOS builds on CI since 2026-12-01. Repeats, alarms, undo, search in
       everything, the sync's changes shown first, Studio's look: 2026-12-12.)
+- [x] The card's sketches, photos and books (2026-12-14): looking, copying out, adding books.
 - [ ] Two-way sync over USB (card as a drive), keeping both copies on a conflict.
       (Done on Linux 2026-11-24: File ▸ Sync with Card, `src/sync.cpp` in the desktop
       repo, a merge on the first sync, `tests/test_sync.cpp`; checked when the device's USB drive
