@@ -18,6 +18,7 @@
 #include "os/beam.h"
 #include "os/qr_act.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 #include "pda.h"
@@ -226,6 +227,16 @@ static void build_rows(void)
     exp_format_amount((int32_t)total, true, s_total, sizeof(s_total));
 }
 
+static int index_in(const char *const *list, int n, const char *s)
+{
+    for (int i = 0; i < n; i++) {
+        if (strcmp(list[i], s) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
 {
     (void)ctx;
@@ -247,6 +258,8 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     }
     case COL_CAT: {
         const char *c = exp_db_category(i);
+        int std = index_in(exp_categories, exp_category_count, c);
+        c = std >= 0 ? exp_categories[std] : c;
         ui_text_draw_trunc(f, r.x + 2, ty, *c ? c : "-", r.w - 4, fg);
         break;
     }
@@ -343,8 +356,9 @@ static void export_period(void)
                  "OK");
         return;
     }
-    snprintf(msg, sizeof(msg), "%d expense%s saved in PDA/export/expenses-%s.csv on the card.", n,
-             n == 1 ? "" : "s", name);
+    snprintf(msg, sizeof(msg), n == 1 ? tr("%d expense saved in PDA/export/expenses-%s.csv on the card.")
+                    : tr("%d expenses saved in PDA/export/expenses-%s.csv on the card."),
+             n, name);
     ui_alert(UI_ALERT_INFO, "Export", msg, "OK");
 }
 
@@ -365,14 +379,14 @@ static void set_field(ui_field_t *f, const char *text)
     f->top = 0;
 }
 
-static int index_in(const char *const *list, int n, const char *s)
+/* The built-in choices are constants, so they show in the user's language (os/tr.h); what
+ * another program wrote in the file shows as it is. */
+static void show_choices(void)
 {
-    for (int i = 0; i < n; i++) {
-        if (strcmp(list[i], s) == 0) {
-            return i;
-        }
-    }
-    return -1;
+    int c = index_in(exp_categories, exp_category_count, s_cat);
+    int p = index_in(exp_payments, exp_payment_count, s_pay);
+    s_edit_w[5].text = c >= 0 ? exp_categories[c] : s_cat;
+    s_edit_w[7].text = p >= 0 ? exp_payments[p] : s_pay;
 }
 
 static void show_edit(int index)
@@ -399,6 +413,7 @@ static void show_edit(int index)
     snprintf(s_pay, sizeof(s_pay), "%s", r.payment);
     s_cat_list.sel = (int16_t)index_in(exp_categories, exp_category_count, s_cat);
     s_pay_list.sel = (int16_t)index_in(exp_payments, exp_payment_count, s_pay);
+    show_choices();
     set_field(&s_vend_field, r.vendor);
     set_field(&s_note_field, r.note);
     s_edit_w[14].flags = have ? 0 : UI_F_HIDDEN;
@@ -628,11 +643,11 @@ static void expense_handle(const evt_t *e)
         }
     } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_CAT) {
         snprintf(s_cat, sizeof(s_cat), "%s", exp_categories[e->ctl.value]);
-        s_edit_w[5].text = s_cat;
+        show_choices();
         ui_form_draw_widget(&s_edit_form, ID_CAT);
     } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_PAY) {
         snprintf(s_pay, sizeof(s_pay), "%s", exp_payments[e->ctl.value]);
-        s_edit_w[7].text = s_pay;
+        show_choices();
         ui_form_draw_widget(&s_edit_form, ID_PAY);
     }
 }

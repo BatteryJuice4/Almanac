@@ -9,6 +9,7 @@
 #include "apps/launcher/launcher_db.h"
 #include "hal.h"
 #include "os/os.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 #define ROW_MAX 48
@@ -114,7 +115,7 @@ static void fill_cats(int sel)
 {
     int n = launcher_db_cat_count();
     for (int i = 0; i < n; i++) {
-        s_cat_items[i] = launcher_db_cat_name(i);
+        s_cat_items[i] = launcher_cat_shown(i);
     }
     sel = sel >= n ? n - 1 : sel;
     s_cat_list = (ui_list_t){.items = s_cat_items, .count = (int16_t)n, .sel = (int16_t)sel};
@@ -158,7 +159,7 @@ static void edit_handle(const evt_t *e)
     } else if (e->ctl.id == ID_E_DELETE && sel >= 0) {
         char msg[128];
         snprintf(msg, sizeof(msg),
-                 "Delete the category %s? Its apps go to their next own category, or Unfiled.",
+                 tr("Delete the category %s? Its apps go to their next own category, or Unfiled."),
                  launcher_db_cat_name(sel));
         if (ui_alert(UI_ALERT_WARNING, "Delete Category", msg, "Delete|Cancel") == 0) {
             launcher_db_cat_remove(sel);
@@ -216,8 +217,22 @@ static void row_text(int i)
         snprintf(s_rows[i], ROW_MAX, "%.40s", launcher_app_title(s_apps[i]));
     } else {
         snprintf(s_rows[i], ROW_MAX, "%.24s (%.20s)", launcher_app_title(s_apps[i]),
-                 launcher_db_cat_name(c));
+                 launcher_cat_shown(c));
     }
+}
+
+const char *launcher_cat_shown(int cat)
+{
+    static const char *const std[] = {PDA_CAT_ORGANIZER, PDA_CAT_UTILITIES, PDA_CAT_COMMUNICATION,
+                                      PDA_CAT_READING, PDA_CAT_CREATIVE, PDA_CAT_GAMES,
+                                      PDA_CAT_SYSTEM};
+    const char *name = launcher_db_cat_name(cat);
+    for (size_t i = 0; i < sizeof(std) / sizeof(std[0]); i++) {
+        if (!strcmp(name, std[i])) {
+            return tr(std[i]);
+        }
+    }
+    return name;
 }
 
 /* The popup shows the selected app's category: "App's own" (where its own list puts
@@ -232,7 +247,7 @@ static void show_pick(void)
     int c = i >= 0 ? launcher_db_app_cat(s_apps[i]->name) : LDB_UNFILED;
     int sel = own ? PICK_OWN : PICK_CAT(c);
     s_pick_list.sel = (int16_t)sel;
-    snprintf(s_pick_text, sizeof(s_pick_text), "%s", s_pick_items[sel]);
+    snprintf(s_pick_text, sizeof(s_pick_text), "%s", tr_fixed(s_pick_items[sel]));
 }
 
 static void assign_handle(const evt_t *e)
@@ -252,7 +267,7 @@ static void assign_handle(const evt_t *e)
                 if (items) {
                     memcpy(items, s_pick_items, (size_t)s_pick_list.count * sizeof(*items));
                     for (int c = s_pick_list.count - 2; c < n; c++) {
-                        items[PICK_CAT(c)] = launcher_db_cat_name(c);
+                        items[PICK_CAT(c)] = launcher_cat_shown(c);
                     }
                     s_pick_items = items;
                     s_pick_list.items = items;
@@ -294,7 +309,7 @@ void launcher_assign_categories(const os_app_t **apps, int n)
         s_pick_items[PICK_OWN] = "App's own";
         s_pick_items[PICK_CAT(LDB_UNFILED)] = "Unfiled";
         for (int c = 0; c < ncats; c++) {
-            s_pick_items[PICK_CAT(c)] = launcher_db_cat_name(c);
+            s_pick_items[PICK_CAT(c)] = launcher_cat_shown(c);
         }
         s_app_list = (ui_list_t){.items = s_row_items, .count = (int16_t)n, .sel = n ? 0 : -1};
         s_pick_list = (ui_list_t){.items = s_pick_items, .count = (int16_t)(ncats + 2)};

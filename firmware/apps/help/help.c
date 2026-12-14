@@ -6,6 +6,7 @@
 
 #include "os/lang.h"
 #include "os/os.h"
+#include "os/tr.h"
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
@@ -53,7 +54,7 @@ static void show(void)
         return;
     }
     char title[40];
-    snprintf(title, sizeof(title), "Help: %s", os_current_app()->title);
+    snprintf(title, sizeof(title), tr("Help: %s"), tr(os_current_app()->title));
     ui_rich_t rt = {.text = text, .len = (uint16_t)strlen(text), .height = -1, .bar = -1};
     ui_widget_t w[] = {
         {H_TEXT, UI_RICH, 0, {4, 18, 234, 196}, NULL, NULL, 0, &rt, UI_A_FILL},

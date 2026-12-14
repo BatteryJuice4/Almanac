@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ui/fb.h"
+#include "os/tr.h"
 #include "ui/utf8.h"
 
 static const ui_glyph_t *own(const ui_font_t *f, uint32_t cp)
@@ -77,6 +78,7 @@ void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_col
 
 int ui_text_width_n(const ui_font_t *f, const char *s, int n)
 {
+    s = n < 0 ? tr_fixed(s) : s;
     int w = 0, last_spacing = 0, len;
     for (int i = 0; (n < 0 || i < n) && s[i]; i += len) {
         const ui_glyph_t *g = ui_font_glyph(f, utf8_decode(s + i, n < 0 ? -1 : n - i, &len));
@@ -90,6 +92,7 @@ int ui_text_width_n(const ui_font_t *f, const char *s, int n)
 
 int ui_text_draw_n(const ui_font_t *f, int x, int y, const char *s, int n, ui_color_t c)
 {
+    s = n < 0 ? tr_fixed(s) : s;
     int end = x, len;
     for (int i = 0; (n < 0 || i < n) && s[i]; i += len) {
         const ui_glyph_t *g = ui_font_glyph(f, utf8_decode(s + i, n < 0 ? -1 : n - i, &len));
@@ -127,9 +130,19 @@ static int trailing_space(const ui_font_t *f, const char *s, int n)
     return g ? g->advance - g->width : 0;
 }
 
+const ui_font_t *ui_font_fit(const ui_font_t *f, const char *s, int max_w)
+{
+    bool ours = s >= tr_text && s < tr_text + tr_text_len;
+    return ours && f != &ui_font_small && ui_text_width(f, s) > max_w ? &ui_font_small : f;
+}
+
 int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_w,
                        ui_color_t c)
 {
+    s = tr_fixed(s);
+    const ui_font_t *small = ui_font_fit(f, s, max_w);
+    y += f->ascent - small->ascent; /* on the same line */
+    f = small;
     if (ui_text_width(f, s) <= max_w) {
         return ui_text_draw(f, x, y, s, c);
     }
@@ -147,6 +160,7 @@ int ui_text_wrap(const ui_font_t *f, const char *s, int max_w,
                  void (*line)(void *ctx, const char *start, int len), void *ctx)
 {
     int lines = 0;
+    s = tr_fixed(s);
     while (*s) {
         /* Longest prefix up to a newline that fits. */
         int nl = (int)strcspn(s, "\n");

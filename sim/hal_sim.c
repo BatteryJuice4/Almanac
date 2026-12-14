@@ -2081,3 +2081,8 @@ const char *sim_root_dir(void)
     const char *d = getenv("PDA_SIM_ROOT"); /* Almanac Studio, installed somewhere else */
     return d && d[0] ? d : PDA_SIM_ROOT_DIR;
 }
+
+bool hal_is_const(const void *p)
+{
+    return sim_is_const(p);
+}

@@ -26,6 +26,7 @@
 #include "os/part.h"
 #include "os/sounds.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -255,7 +256,7 @@ const char *launcher_panel_hold(int i)
     const char *items[3];
     char turn[40], open[40];
     if (b != LP_SOUND && b != LP_BATTERY) {
-        snprintf(turn, sizeof(turn), "Turn %s %s", k_name[b], is_on(b) ? "Off" : "On");
+        snprintf(turn, sizeof(turn), is_on(b) ? tr("Turn %s Off") : tr("Turn %s On"), tr(k_name[b]));
         items[n] = turn;
         what[n++] = M_FLIP;
     }

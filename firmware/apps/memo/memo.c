@@ -27,6 +27,7 @@
 #include "os/screenpic.h"
 #include "os/shortcuts.h"
 #include "os/templates.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "pda.h"
 
@@ -230,9 +231,9 @@ static void set_edit_title(void)
 {
     int n = memo_db_count();
     if (s_cur < 0) {
-        snprintf(s_edit_title, sizeof(s_edit_title), "New Memo");
+        snprintf(s_edit_title, sizeof(s_edit_title), "%s", tr("New Memo"));
     } else {
-        snprintf(s_edit_title, sizeof(s_edit_title), "Memo %d of %d", s_cur + 1, n);
+        snprintf(s_edit_title, sizeof(s_edit_title), tr("Memo %d of %d"), s_cur + 1, n);
     }
 }
 

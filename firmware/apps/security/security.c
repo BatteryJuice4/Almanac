@@ -20,6 +20,7 @@
 #include "os/fprint.h"
 #include "os/lock.h"
 #include "os/priv.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/form.h"
 #include "pda.h"
@@ -115,11 +116,11 @@ static void sync(void)
     static char fp[24];
     int n = fprint_count();
     if (!fprint_present() && n == 0) {
-        snprintf(fp, sizeof(fp), "-No reader-");
+        snprintf(fp, sizeof(fp), "%s", tr("-No reader-"));
     } else if (n == 0) {
-        snprintf(fp, sizeof(fp), "-None-");
+        snprintf(fp, sizeof(fp), "%s", tr("-None-"));
     } else {
-        snprintf(fp, sizeof(fp), "%d finger%s", n, n == 1 ? "" : "s");
+        snprintf(fp, sizeof(fp), n == 1 ? tr("%d finger") : tr("%d fingers"), n);
     }
     s_w[12].text = fp;
 }
@@ -156,7 +157,7 @@ static void fill_list(void)
 static void idle_info(void)
 {
     if (!fprint_present()) {
-        snprintf(s_info, sizeof(s_info), "Plug in the Fingerprint Reader to add fingers.");
+        snprintf(s_info, sizeof(s_info), "%s", tr("Plug in the Fingerprint Reader to add fingers."));
     } else if (!fprint_ready()) {
         snprintf(s_info, sizeof(s_info), "Starting the reader...");
     } else if (s_list.count && fprint_other()) {

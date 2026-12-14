@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/tr.h"
 #include "os/os.h"
 #include "os/screenpic.h"
 #include "ui/textcmp.h"
@@ -503,7 +504,7 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     }
     os_activity(); /* an alarm or a beam popping up gets the full auto-off time */
     /* Split "OK|Cancel" into labels. */
-    char labels[ALERT_MAX_BTN][24];
+    char labels[ALERT_MAX_BTN][32];
     int nb = 0;
     const char *p = buttons ? buttons : "OK";
     while (*p && nb < ALERT_MAX_BTN) {
@@ -511,6 +512,13 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
         size_t m = n < sizeof(labels[0]) - 1 ? n : sizeof(labels[0]) - 1;
         memcpy(labels[nb], p, m);
         labels[nb][m] = '\0';
+        if (tr_log) {
+            tr_log(labels[nb], true);
+        }
+        const char *in_lang = tr(labels[nb]);
+        if (in_lang != labels[nb]) {
+            snprintf(labels[nb], sizeof(labels[nb]), "%s", in_lang);
+        }
         nb++;
         p += n;
         if (*p == '|') {
@@ -542,11 +550,18 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
     ui_text_wrap(&ui_font_std, message ? message : "", text_w, alert_line, &wc);
 
     ui_widget_t btn[ALERT_MAX_BTN];
-    int bx = r.x + 8;
+    int bx = r.x + 8, pad = 20, sum = 0;
+    for (int i = 0; i < nb; i++) {
+        sum += ui_text_width(&ui_font_std, labels[i]) + 6;
+    }
+    if (sum + nb * pad > r.w - 10) { /* longer words in another language */
+        pad = (r.w - 10 - sum) / nb;
+        pad = pad < 6 ? 6 : pad;
+    }
     int bty = r.y + r.h - 8 - ALERT_BTN_H;
     for (int i = 0; i < nb; i++) {
-        int bw = ui_text_width(&ui_font_std, labels[i]) + 20;
-        if (bw < 46) {
+        int bw = ui_text_width(&ui_font_std, labels[i]) + pad;
+        if (bw < 46 && pad == 20) {
             bw = 46;
         }
         btn[i] = (ui_widget_t){.id = (uint16_t)(i + 1),

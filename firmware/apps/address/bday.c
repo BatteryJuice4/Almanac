@@ -8,6 +8,7 @@
 #include "apps/address/addr_db.h"
 #include "hal.h"
 #include "os/dt.h"
+#include "os/tr.h"
 #include "os/os.h"
 
 static int digits(const char *s, int n)
@@ -164,8 +165,8 @@ void bday_title(const bday_t *b, int32_t day, char *out, int cap)
     int y, m, d;
     dt_civil_from_days(day, &y, &m, &d);
     if (b->y && y > b->y) {
-        snprintf(out, (size_t)cap, "%s turns %d", b->name, y - b->y);
+        snprintf(out, (size_t)cap, tr("%s turns %d"), b->name, y - b->y);
     } else {
-        snprintf(out, (size_t)cap, "%s's birthday", b->name);
+        snprintf(out, (size_t)cap, tr("%s's birthday"), b->name);
     }
 }

@@ -2,6 +2,7 @@
  * form_more.c — the controls of pda.h revision 9: charts, system icons, month calendars,
  * keypads; and the label shapes (badge, rule, group box, seven-segment digits).
  */
+#include "os/tr.h"
 #include "ui/form_more.h"
 
 #include <math.h>
@@ -223,16 +224,15 @@ static void draw_month(const ui_widget_t *w, int part)
     }
     month_geo_t g = month_geo(w);
     char head[24];
-    snprintf(head, sizeof(head), "%s %d", dt_month_names[m->month - 1], m->year);
+    snprintf(head, sizeof(head), "%s %d", tr(dt_month_names[m->month - 1]), m->year);
     ui_draw_text_centered(&ui_font_bold,
                           ui_rect(w->r.x, w->r.y, w->r.w, ui_font_bold.line_height + 1), head,
                           role(UI_ROLE_TEXT));
     draw_month_arrow(w, false, part == UI_MORE_PREV);
     draw_month_arrow(w, true, part == UI_MORE_NEXT);
-    static const char *const names = "SMTWTFS";
     int dy = w->r.y + g.head_h;
     for (int c = 0; c < 7; c++) {
-        char s[2] = {names[dt_col_wday(c)], 0};
+        const char *s = ui_wday_letter(dt_col_wday(c));
         ui_draw_text_centered(&ui_font_small,
                               ui_rect(g.x0 + c * g.cell_w, dy, g.cell_w, g.days_h - 2), s,
                               role(UI_ROLE_TEXT));
@@ -324,8 +324,8 @@ static void draw_week_day(const ui_widget_t *w, int i, bool pressed)
         ui_fb_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2,
                    role(inv ? UI_ROLE_SELECT_TEXT : UI_ROLE_FRAME));
     }
-    static const char *const names = "SMTWTFS";
-    char s[4] = {names[i], 0};
+    char s[8];
+    snprintf(s, sizeof(s), "%s", ui_wday_letter(i));
     int sh = ui_font_small.line_height;
     ui_draw_text_centered(&ui_font_small, ui_rect(r.x, r.y + 2, r.w, sh), s, fg);
     snprintf(s, sizeof(s), "%d", d & 63);
@@ -667,7 +667,7 @@ static void draw_digits(const ui_widget_t *w, const char *t)
 
 void ui_more_label(const ui_widget_t *w, const ui_font_t *fn)
 {
-    const char *t = w->text ? w->text : "";
+    const char *t = tr_fixed(w->text ? w->text : "");
     ui_rect_t r = w->r;
     ui_color_t bg = role(UI_ROLE_FORM_BG), fg = role(UI_ROLE_TEXT);
     int shape = w->style & UI_S_LABEL_SHAPE;
@@ -1381,7 +1381,7 @@ void ui_more_hold(const ui_widget_t *w, int ticks)
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, role(UI_ROLE_FORM_BG));
     ui_draw_round_rect(r, 4, fc);
     const ui_font_t *fn = w->font ? w->font : &ui_font_std;
-    const char *t = w->text ? w->text : "";
+    const char *t = tr_fixed(w->text ? w->text : "");
     ui_rect_t in = ui_rect(r.x + 2, r.y, r.w - 4, r.h);
     ui_draw_text_centered(fn, in, t, role(UI_ROLE_TEXT));
     /* The part held so far, from the left, in the selection colours. */

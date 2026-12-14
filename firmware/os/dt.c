@@ -9,6 +9,18 @@ const char *const dt_month_short[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun"
                                         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 const char *const dt_wday_short[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
+static const char *same(const char *s)
+{
+    return s;
+}
+
+static const char *(*s_tr)(const char *english) = same;
+
+void dt_set_tr(const char *(*tr)(const char *english))
+{
+    s_tr = tr;
+}
+
 /* Howard Hinnant's days_from_civil / civil_from_days (public domain algorithms). */
 int32_t dt_days_from_civil(int y, int m, int d)
 {
@@ -148,7 +160,7 @@ void dt_format_hour(int hour, char *out, int cap)
 
 void dt_format_month_day(int m, int d, char *out, int cap)
 {
-    const char *mon = dt_month_short[(m + 11) % 12];
+    const char *mon = s_tr(dt_month_short[(m + 11) % 12]);
     if (s_order == DT_MDY) {
         snprintf(out, (size_t)cap, "%s %d", mon, d);
     } else {
@@ -178,7 +190,7 @@ void dt_format_date_wday(int y, int m, int d, char *out, int cap)
 {
     char date[32];
     dt_format_date_short(y, m, d, date, sizeof(date));
-    snprintf(out, (size_t)cap, "%s %s", dt_wday_short[dt_weekday(y, m, d)], date);
+    snprintf(out, (size_t)cap, "%s %s", s_tr(dt_wday_short[dt_weekday(y, m, d)]), date);
 }
 
 void dt_format_date_long(int y, int m, int d, char *out, int cap)

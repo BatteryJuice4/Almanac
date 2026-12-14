@@ -16,6 +16,7 @@
 #include "os/dt.h"
 #include "os/tz.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
@@ -49,7 +50,7 @@ static void name_of(const backup_item_t *it, char *out, int cap)
     char date[24];
     dt_format_date_wday(it->year, it->month, it->day, date, sizeof(date));
     if (it->nth > 1) {
-        snprintf(out, (size_t)cap, "%s, no. %d", date, it->nth);
+        snprintf(out, (size_t)cap, tr("%s, no. %d"), date, it->nth);
     } else {
         snprintf(out, (size_t)cap, "%s", date);
     }
@@ -82,7 +83,7 @@ static unsigned ask_parts(const char *title, unsigned parts, int memos)
     static char memo_text[32];
     static const char *const names[] = {"Address", "Date Book", "To Do List", memo_text, "Expenses",
                                         "Settings and launcher"};
-    snprintf(memo_text, sizeof(memo_text), memos == 1 ? "%d memo" : "%d memos", memos);
+    snprintf(memo_text, sizeof(memo_text), memos == 1 ? tr("%d memo") : tr("%d memos"), memos);
     ui_widget_t w[10];
     memset(w, 0, sizeof(w));
     w[0] = (ui_widget_t){P_TEXT, UI_LABEL, 0, {6, 22, 228, 15}, "Put back from this backup:", &ui_font_bold};
@@ -170,7 +171,7 @@ static void make_now(void)
         ui_alert(UI_ALERT_INFO, "Backup", "Nothing has changed since the newest backup.", "OK");
     } else if (rc < 0) {
         ui_alert(UI_ALERT_ERROR, "Backup",
-                 rc == HAL_FS_ENOSPC ? "The card is full." : "The backup could not be made.", "OK");
+                 rc == HAL_FS_ENOSPC ? tr("The card is full.") : tr("The backup could not be made."), "OK");
     }
 }
 

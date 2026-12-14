@@ -39,6 +39,7 @@ extern "C" {
 /*
  * port_cfg.h defines:
  *   PORT_HAL_VERSION     the HAL_VERSION the port was written for
+ *   PORT_IS_CONST(p)     optional: true if p is in the flash with the code and its constants
  *   PORT_NAME            the chip, for the boot log: "RP2350"
  *   PORT_BIG(name)       put a static array in the big, slow memory (PSRAM), not
  *                        initialised: static uint8_t PORT_BIG("app") heap[...];

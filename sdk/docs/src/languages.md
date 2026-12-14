@@ -77,4 +77,4 @@ language needs; `key.other` is the fallback.
 list, for an app that does more than look up text, such as formatting dates its own way
 or choosing which dictionary to open.
 
-The system's own screens are in English for now.
+The system's own screens are in English, Spanish, French and German so far.

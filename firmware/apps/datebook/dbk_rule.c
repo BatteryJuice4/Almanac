@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "os/tr.h"
 #include "os/dt.h"
 
 #define NO_DAY INT32_MIN
@@ -519,6 +520,6 @@ void dbk_rule_describe(const dbk_rule_t *r, char *out, int cap)
     if (r->interval > 1) {
         snprintf(out, (size_t)cap, "Every %d %ss (custom)", r->interval, unit[r->freq]);
     } else {
-        snprintf(out, (size_t)cap, "%s (custom)", once[r->freq]);
+        snprintf(out, (size_t)cap, tr("%s (custom)"), tr(once[r->freq]));
     }
 }

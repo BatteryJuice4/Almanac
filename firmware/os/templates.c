@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
@@ -75,7 +76,7 @@ bool tpl_choose(const char *dir, const char *ext, const char *help, char *buf)
         path_of(dir, s_mem.name[row], ext, path);
         if (deleting) {
             char ask[TPL_NAME + 40];
-            snprintf(ask, sizeof(ask), "Delete the template \"%s\"?", s_mem.name[row]);
+            snprintf(ask, sizeof(ask), tr("Delete the template \"%s\"?"), s_mem.name[row]);
             if (ui_alert(UI_ALERT_CONFIRM, "Delete Template", ask, "OK|Cancel") == 0 &&
                 hal_fs_remove(path) < 0) {
                 ui_alert(UI_ALERT_ERROR, "Templates", "It could not be deleted.", "OK");
@@ -137,7 +138,7 @@ bool tpl_save(const char *dir, const char *ext, const char *suggest, bool priv, 
     path_of(dir, name, ext, path);
     if (fs_exists(path)) {
         char ask[TPL_NAME + 60];
-        snprintf(ask, sizeof(ask), "There is a template \"%s\" already. Replace it?", name);
+        snprintf(ask, sizeof(ask), tr("There is a template \"%s\" already. Replace it?"), name);
         if (ui_alert(UI_ALERT_CONFIRM, "Save as Template", ask, "Replace|Cancel") != 0) {
             return false;
         }

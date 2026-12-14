@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "os/find.h"
+#include "os/tr.h"
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
@@ -110,7 +111,7 @@ static void search(void)
 {
     s_n = s_hits = s_nfiles = 0;
     s_more = false;
-    snprintf(s_status, sizeof(s_status), "Looking for \"%s\"...", s_text);
+    snprintf(s_status, sizeof(s_status), tr("Looking for \"%s\"..."), s_text);
     s_list.count = 0;
     ui_form_draw(&s_form);
     ui_fb_flush();
@@ -145,10 +146,10 @@ static void search(void)
         s_n = s_hits == before ? head : s_n;
     }
     if (s_hits == 0) {
-        snprintf(s_status, sizeof(s_status), "No matches for \"%s\".", s_text);
+        snprintf(s_status, sizeof(s_status), tr("No matches for \"%s\"."), s_text);
     } else {
-        snprintf(s_status, sizeof(s_status), "%d match%s for \"%s\"%s", s_hits,
-                 s_hits == 1 ? "" : "es", s_text, s_more ? " (first ones shown)" : ":");
+        snprintf(s_status, sizeof(s_status), s_hits == 1 ? tr("%d match for \"%s\"%s") : tr("%d matches for \"%s\"%s"),
+                 s_hits, s_text, s_more ? tr(" (first ones shown)") : ":");
     }
     s_list.count = (int16_t)s_n;
     s_list.sel = -1;

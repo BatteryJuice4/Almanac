@@ -27,6 +27,7 @@
 #include "os/fs.h"
 #include "os/late.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -200,7 +201,7 @@ static void set_crumbs(void)
     /* "Card", then each folder below it: the popup goes back to any of them. */
     const char *p = s_cwd + strlen(ROOT);
     s->ncrumbs = 0;
-    snprintf(s->crumb_txt[s->ncrumbs++], HAL_FS_NAME_MAX, "Card");
+    snprintf(s->crumb_txt[s->ncrumbs++], HAL_FS_NAME_MAX, "%s", tr("Card"));
     while (*p == '/' && s->ncrumbs < CRUMBS) {
         p++;
         const char *e = strchr(p, '/');
@@ -221,10 +222,10 @@ static void set_status(void)
 {
     if (s_clip[0]) {
         const char *b = strrchr(s_clip, '/');
-        snprintf(s->status, sizeof(s->status), "%s %.18s", s_clip_cut ? "Move" : "Copy",
+        snprintf(s->status, sizeof(s->status), "%s %.18s", s_clip_cut ? tr("Move") : tr("Copy"),
                  b ? b + 1 : s_clip);
     } else {
-        snprintf(s->status, sizeof(s->status), "%d item%s", s->n, s->n == 1 ? "" : "s");
+        snprintf(s->status, sizeof(s->status), s->n == 1 ? tr("%d item") : tr("%d items"), s->n);
     }
     ui_form_get(&s_form, ID_STATUS)->text = s->status;
     ui_form_get(&s_form, ID_PASTE)->flags = s_clip[0] ? 0 : UI_F_HIDDEN;
@@ -720,7 +721,7 @@ static void paste(void)
     if (s_clip_cut) {
         rc = hal_fs_rename(from, to);
     } else {
-        snprintf(s->status, sizeof(s->status), "Copying...");
+        snprintf(s->status, sizeof(s->status), "%s", tr("Copying..."));
         ui_form_draw_widget(&s_form, ID_STATUS);
         ui_fb_flush();
         rc = copy_tree(from, to, 0);

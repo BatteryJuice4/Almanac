@@ -43,6 +43,9 @@ typedef enum {
     DT_ISO,  /* 2026-11-20, 20 Nov 2026 */
     DT_ORDERS
 } dt_order_t;
+/* Names of months and days in the dates below in the user's language (os/tr.h); English
+ * until it is set, and always in dt_month_names and the others: files use those. */
+void dt_set_tr(const char *(*tr)(const char *english));
 void dt_set_style(bool h24, int order, int week_start); /* week_start: 0 Sunday .. 6 */
 bool dt_h24(void);
 int dt_order(void);

@@ -14,6 +14,7 @@
 #include "os/recid.h"
 #include "os/strpool.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "os/vtext.h"
 
 #define TAG "datebook"
@@ -607,20 +608,21 @@ int64_t dbk_next_alarm(const dbk_event_t *e, const int32_t *ex, int64_t now)
 
 void dbk_rule_text(const dbk_event_t *e, char *out, int cap)
 {
-    static const char *const unit[] = {"", "day", "week", "month", "year"};
+    static const char *const every[] = {"", "Every %d days", "Every %d weeks", "Every %d months",
+                                        "Every %d years"};
     static const char *const once[] = {"None", "Daily", "Weekly", "Monthly", "Yearly"};
     if (e->flags & DBK_F_CUSTOM) {
         if (e->rule) {
             dbk_rule_describe(e->rule, out, cap);
         } else {
-            snprintf(out, (size_t)cap, "Custom");
+            snprintf(out, (size_t)cap, "%s", tr("Custom"));
         }
     } else if (e->freq > DBK_YEARLY) {
-        snprintf(out, (size_t)cap, "None");
+        snprintf(out, (size_t)cap, "%s", tr("None"));
     } else if (e->interval > 1) {
-        snprintf(out, (size_t)cap, "Every %d %ss", e->interval, unit[e->freq]);
+        snprintf(out, (size_t)cap, tr(every[e->freq]), e->interval);
     } else {
-        snprintf(out, (size_t)cap, "%s", once[e->freq]);
+        snprintf(out, (size_t)cap, "%s", tr(once[e->freq]));
     }
 }
 

@@ -9,6 +9,7 @@
 
 #include "apps/apps.h"
 #include "lua/lua_rt.h"
+#include "os/tr.h"
 #include "os/native_rt.h"
 #include "os/pkg.h"
 #include "os/pkgzip.h"
@@ -76,6 +77,37 @@ static void log_work(void)
             w.cpu_ms, w.kinstr, w.lcd_ms, w.storage_ms, w.flushes);
 }
 
+/* PDA_TR_LOG=FILE: adds each text shown to FILE once a run, "F" a constant, "R" from RAM (for
+ * tools/trconv.py --missing). */
+static FILE *s_tr_file;
+
+static void tr_seen(const char *t, bool fixed)
+{
+    static uint32_t seen[8192];
+    uint32_t h = 2166136261u;
+    for (const char *p = t; *p; p++) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    }
+    unsigned i = h % 8192;
+    for (unsigned k = 0; seen[i] && k < 8192; k++, i = (i + 1) % 8192) {
+        if (seen[i] == h) {
+            return;
+        }
+    }
+    seen[i] = h;
+    fprintf(s_tr_file, "%c\t", fixed ? 'F' : 'R');
+    for (; *t; t++) {
+        *t == '\n' ? fputs("\\n", s_tr_file) : fputc(*t, s_tr_file);
+    }
+    fputc('\n', s_tr_file);
+}
+
+static void tr_log_open(const char *path)
+{
+    s_tr_file = path ? fopen(path, "a") : NULL;
+    tr_log = s_tr_file ? tr_seen : NULL;
+}
+
 int main(int argc, char **argv)
 {
     static const struct option opts[] = {
@@ -118,6 +150,7 @@ int main(int argc, char **argv)
     g_sim.data_dir = "sim-data";
 
     int c;
+    tr_log_open(getenv("PDA_TR_LOG"));
     const char *ps = getenv("PDA_SIM_PSRAM");
     g_sim.psram_mb = ps && atoi(ps) == 8 ? 8 : 16;
     while ((c = getopt_long(argc, argv, "vh", opts, NULL)) != -1) {

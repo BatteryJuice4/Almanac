@@ -24,6 +24,7 @@
 #include "os/wxwatch.h"
 #include "os/cfg.h"
 #include "os/dt.h"
+#include "os/tr.h"
 #include "os/light.h"
 #include "os/beam.h"
 #include "os/irbeam.h"
@@ -603,6 +604,8 @@ void os_set_find(void (*fn)(void))
 
 void os_apply_style(void)
 {
+    tr_refresh();
+    dt_set_tr(tr);
     ui_theme_set_color(cfg_get_bool("display.color", false));
     ui_text_set_large(cfg_get_bool("display.large_text", false));
     dt_set_style(cfg_get_bool("clock.h24", false), (int)cfg_get_int("clock.date", DT_MDY),

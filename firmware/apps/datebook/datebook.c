@@ -35,6 +35,7 @@
 #include "os/shortcuts.h"
 #include "os/templates.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 #include "pda.h"
@@ -299,7 +300,6 @@ static void week_draw(ui_widget_t *w)
     for (int i = 0; i < 5; i++) {
         ui_fb_vline(r.x + 3 + i, r.y + 7 - i, 2 * i + 1, ink);
     }
-    static const char *const letters = "SMTWTFS";
     int y, m, d;
     dt_civil_from_days(s_day, &y, &m, &d);
     int cur = dt_week_col(dt_weekday(y, m, d));
@@ -310,7 +310,7 @@ static void week_draw(ui_widget_t *w)
         if (sel) {
             ui_fb_fill_rect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, ui_role(UI_ROLE_SELECT_BG));
         }
-        char s[2] = {letters[dt_col_wday(i)], 0};
+        const char *s = ui_wday_letter(dt_col_wday(i));
         ui_draw_text_centered(&ui_font_bold, c, s,
                               ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
         if (s_day - cur + i == t) {
@@ -411,9 +411,8 @@ static void month_draw_grid(ui_widget_t *w)
 {
     ui_color_t ink = ui_role(UI_ROLE_TEXT), frame = ui_role(UI_ROLE_FRAME);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    static const char *const head = "SMTWTFS";
     for (int c = 0; c < 7; c++) {
-        char s[2] = {head[dt_col_wday(c)], 0};
+        const char *s = ui_wday_letter(dt_col_wday(c));
         ui_draw_text_centered(&ui_font_bold, ui_rect(M_X + c * M_CW, M_Y, M_CW, M_HEAD), s, ink);
     }
     int gy = M_Y + M_HEAD;
@@ -499,7 +498,7 @@ static void show_month(int y, int m)
     s_month_y = y;
     s_month_m = m;
     s_form = &s_month_form;
-    snprintf(s_month_title, sizeof(s_month_title), "%s %d", dt_month_names[m - 1], y);
+    snprintf(s_month_title, sizeof(s_month_title), "%s %d", tr(dt_month_names[m - 1]), y);
     ui_form_set_on(&s_month_form, ID_MONV, true);
     ui_form_draw(&s_month_form);
 }
@@ -595,7 +594,7 @@ static void ev_texts(void)
     dt_civil_from_days(s_edit_day, &y, &m, &d);
     dt_format_date_wday(y, m, d, s_date_text, sizeof(s_date_text));
     if (s_work.start == DBK_UNTIMED) {
-        snprintf(s_time_text, sizeof(s_time_text), "No Time");
+        snprintf(s_time_text, sizeof(s_time_text), "%s", tr("No Time"));
     } else {
         char a[12], b[12];
         dt_format_time(s_work.start / 60, s_work.start % 60, a, sizeof(a));
@@ -610,13 +609,13 @@ static void ev_texts(void)
         }
     }
     if (s_alarm_list.sel >= 0) {
-        snprintf(s_alarm_text, sizeof(s_alarm_text), "%s", s_alarm_items[s_alarm_list.sel]);
+        snprintf(s_alarm_text, sizeof(s_alarm_text), "%s", tr(s_alarm_items[s_alarm_list.sel]));
     } else if (s_work.alarm % 1440 == 0) {
-        snprintf(s_alarm_text, sizeof(s_alarm_text), "%d days before", s_work.alarm / 1440);
+        snprintf(s_alarm_text, sizeof(s_alarm_text), tr("%d days before"), s_work.alarm / 1440);
     } else if (s_work.alarm % 60 == 0) {
-        snprintf(s_alarm_text, sizeof(s_alarm_text), "%d hours before", s_work.alarm / 60);
+        snprintf(s_alarm_text, sizeof(s_alarm_text), tr("%d hours before"), s_work.alarm / 60);
     } else {
-        snprintf(s_alarm_text, sizeof(s_alarm_text), "%d minutes before", s_work.alarm);
+        snprintf(s_alarm_text, sizeof(s_alarm_text), tr("%d minutes before"), s_work.alarm);
     }
     dbk_rule_text(&s_work, s_repeat_text, sizeof(s_repeat_text));
     s_ev_w[7].text = s_alarm_text; /* a popup choice points the trigger at its item */

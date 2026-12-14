@@ -147,9 +147,8 @@ static void draw_day(int day, bool pressed)
 static void grid_draw(ui_widget_t *w)
 {
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    static const char *const head = "SMTWTFS";
     for (int c = 0; c < 7; c++) {
-        char s[2] = {head[dt_col_wday(c)], 0};
+        const char *s = ui_wday_letter(dt_col_wday(c));
         ui_draw_text_centered(&ui_font_bold,
                               ui_rect(GRID_X + c * CELL_W, GRID_Y, CELL_W, HEAD_H - 2), s,
                               ui_role(UI_ROLE_TEXT));

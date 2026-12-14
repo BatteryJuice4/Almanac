@@ -13,6 +13,7 @@
 #include "os/part.h"
 #include "os/priv.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 int people_find(const char *uid, const char *name)
@@ -86,19 +87,19 @@ static bool person(char *list, int cap, int i)
             for (int k = 0; part_src(PDA_FEAT_CELLULAR) && k < 4; k++) {
                 const char *v = addr_db_field(rec, phones[k]);
                 if (v[0]) {
-                    snprintf(t, sizeof(t), "Text %.60s", v);
+                    snprintf(t, sizeof(t), tr("Text %.60s"), v);
                     add(m, DO_TEXT, t, v);
                 }
             }
             const char *v = addr_db_field(rec, ADDR_EMAIL);
             if (v[0] && mail_acct_count() > 0) {
-                snprintf(t, sizeof(t), "Mail %.60s", v);
+                snprintf(t, sizeof(t), tr("Mail %.60s"), v);
                 add(m, DO_MAIL, t, v);
             }
         }
         addr_db_close();
         os_app_heap_release(db);
-        add(m, DO_REMOVE, rec >= 0 ? "Remove" : "Remove (not in Address)", "");
+        add(m, DO_REMOVE, rec >= 0 ? tr("Remove") : tr("Remove (not in Address)"), "");
         int row = ui_choose(name, m->item, m->n, 0);
         if (row >= 0) {
             switch (m->what[row]) {

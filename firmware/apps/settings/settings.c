@@ -50,6 +50,7 @@
 #include "os/tz.h"
 #include "os/words.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/form_more.h"
@@ -67,34 +68,34 @@ static void v_wifi(char *out, int cap)
     if (st == HAL_WIFI_CONNECTED && hal_wifi_ssid(ssid, sizeof(ssid))) {
         snprintf(out, (size_t)cap, "%s", ssid);
     } else {
-        snprintf(out, (size_t)cap, "%s", st == HAL_WIFI_OFF ? "Off" : "Not connected");
+        snprintf(out, (size_t)cap, "%s", st == HAL_WIFI_OFF ? tr("Off") : tr("Not connected"));
     }
 }
 
 static void v_bt(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", hal_bt_state() == HAL_BT_OFF ? "Off" : "On");
+    snprintf(out, (size_t)cap, "%s", hal_bt_state() == HAL_BT_OFF ? tr("Off") : tr("On"));
 }
 
 static void v_nfc(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s",
-             cfg_get_bool("nfc.wake", false) ? "A tap wakes it" : "Does not wake it");
+             cfg_get_bool("nfc.wake", false) ? tr("A tap wakes it") : tr("Does not wake it"));
 }
 
 static void v_air(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", air_on() ? "On" : "Off");
+    snprintf(out, (size_t)cap, "%s", air_on() ? tr("On") : tr("Off"));
 }
 
 static void v_display(char *out, int cap)
 {
     bool large = ui_text_large();
     if (!hal_lcd_info()->color) {
-        snprintf(out, (size_t)cap, "%s", large ? "Large text" : "Normal text");
+        snprintf(out, (size_t)cap, "%s", large ? tr("Large text") : tr("Normal text"));
     } else {
-        snprintf(out, (size_t)cap, "%s%s", ui_theme_is_color() ? "Color" : "Mono",
-                 large ? ", large text" : "");
+        snprintf(out, (size_t)cap, "%s%s", ui_theme_is_color() ? tr("Color") : tr("Mono"),
+                 large ? tr(", large text") : "");
     }
 }
 
@@ -103,15 +104,15 @@ static void v_sounds(char *out, int cap)
     static const char *const mode[] = {"Off", "Vibrate", "Sound", "Both"};
     int have = snd_have(), m = snd_mode() & have, from, to;
     if (!have) {
-        snprintf(out, (size_t)cap, "None here");
+        snprintf(out, (size_t)cap, "%s", tr("None here"));
     } else if (snd_dnd()) {
-        snprintf(out, (size_t)cap, "Do Not Disturb");
+        snprintf(out, (size_t)cap, "%s", tr("Do Not Disturb"));
     } else {
         const char *s = m == (SND_SOUND | SND_SHAKE) ? mode[3]
                         : m == SND_SOUND             ? mode[2]
                         : m == SND_SHAKE             ? mode[1]
                                                      : mode[0];
-        snprintf(out, (size_t)cap, "%s%s", s, m && snd_quiet(&from, &to) ? ", quiet hours" : "");
+        snprintf(out, (size_t)cap, "%s%s", tr(s), m && snd_quiet(&from, &to) ? tr(", quiet hours") : "");
     }
 }
 
@@ -131,12 +132,12 @@ static void o_snooze(void)
 
 static void v_notify(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", notify_clear_on_open() ? "Clear on opening" : "Kept");
+    snprintf(out, (size_t)cap, "%s", notify_clear_on_open() ? tr("Clear on opening") : tr("Kept"));
 }
 
 static void v_tz(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", tz_device_chosen() ? tz_zones[tz_device_index()].name : "Not set");
+    snprintf(out, (size_t)cap, "%s", tz_device_chosen() ? tz_zones[tz_device_index()].name : tr("Not set"));
 }
 
 static void v_dates(char *out, int cap)
@@ -161,10 +162,10 @@ static void v_words(char *out, int cap)
 {
     unsigned w = words_settings();
     snprintf(out, (size_t)cap, "%s",
-             (w & WORDS_SUGGEST) && (w & WORDS_CORRECT) ? "Suggest, correct"
-             : w & WORDS_SUGGEST                        ? "Suggest"
-             : w & WORDS_CORRECT                        ? "Correct"
-                                                        : "Off");
+             (w & WORDS_SUGGEST) && (w & WORDS_CORRECT) ? tr("Suggest, correct")
+             : w & WORDS_SUGGEST                        ? tr("Suggest")
+             : w & WORDS_CORRECT                        ? tr("Correct")
+                                                        : tr("Off"));
 }
 
 static void v_power(char *out, int cap)
@@ -175,25 +176,25 @@ static void v_power(char *out, int cap)
     if (pct >= 0) {
         snprintf(lvl, sizeof(lvl), "%d%%, ", pct);
     }
-    snprintf(out, (size_t)cap, "%soff after %d min", lvl, min);
+    snprintf(out, (size_t)cap, tr("%soff after %d min"), lvl, min);
 }
 
 static void v_buttons(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", set_keys_changed() ? "Your choice" : "As it came");
+    snprintf(out, (size_t)cap, "%s", set_keys_changed() ? tr("Your choice") : tr("As it came"));
 }
 
 static void v_lock(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s",
-             !priv_has_password() ? "No password"
-             : lock_enabled()     ? "Locks when off"
-                                  : "Password set");
+             !priv_has_password() ? tr("No password")
+             : lock_enabled()     ? tr("Locks when off")
+                                  : tr("Password set"));
 }
 
 static void v_backup(char *out, int cap)
 {
-    snprintf(out, (size_t)cap, "%s", backup_enabled() ? "Every night" : "Off");
+    snprintf(out, (size_t)cap, "%s", backup_enabled() ? tr("Every night") : tr("Off"));
 }
 
 /* ---- Single choices, asked at once ---------------------------------------------------- */
@@ -405,8 +406,8 @@ static int add_hit(hit_t *out, int n, int max, int ref, int icon, const char *na
     if (n < max) {
         out[n].ref = (int16_t)ref;
         out[n].icon = (int8_t)icon;
-        snprintf(out[n].name, sizeof(out[n].name), "%s", name);
-        snprintf(out[n].page, sizeof(out[n].page), "%.23s", page);
+        snprintf(out[n].name, sizeof(out[n].name), "%s", tr_fixed(name));
+        snprintf(out[n].page, sizeof(out[n].page), "%.23s", tr_fixed(page));
         n++;
     }
     return n;
@@ -415,8 +416,8 @@ static int add_hit(hit_t *out, int n, int max, int ref, int icon, const char *na
 /* A setting matches by its name, or by another word for it ("email"). */
 static bool matches(const char *text, const char *name, const char *words)
 {
-    char all[96];
-    snprintf(all, sizeof(all), "%s %s", name, words ? words : "");
+    char all[160]; /* by its English name too */
+    snprintf(all, sizeof(all), "%s %s %s", tr(name), name, words ? words : "");
     return ui_find_words(all, text);
 }
 

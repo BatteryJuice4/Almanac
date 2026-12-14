@@ -12,6 +12,7 @@
 #include "apps/clock/clock_timer.h"
 #include "hal.h"
 #include "os/os.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/font.h"
@@ -55,7 +56,7 @@ enum {
 };
 
 static const char *s_names[CTIMER_MAX];
-static char s_go_text[8] = "Start";
+static char s_go_text[16] = "Start";
 static void timer_row(int index, ui_rect_t r, bool selected);
 static ui_list_t s_tlist = {.items = s_names, .sel = -1, .draw_item = timer_row};
 
@@ -109,7 +110,7 @@ static void timers_sync(bool draw)
     }
     int sel = s_tlist.sel;
     bool running = sel >= 0 && s->t[sel].end;
-    snprintf(s_go_text, sizeof(s_go_text), "%s", running ? "Pause" : "Start");
+    snprintf(s_go_text, sizeof(s_go_text), "%s", running ? tr("Pause") : tr("Start"));
     for (int k = 0; k < s_tform.count; k++) {
         ui_widget_t *w = &s_tw[k];
         if (w->id == ID_T_EDIT || w->id == ID_T_GO || w->id == ID_T_RESET) {
@@ -176,7 +177,7 @@ static void editor_show(int i)
         s_esecs = s->t[i].secs;
         s_eform.title = "Edit Timer";
     } else {
-        snprintf(s_ename, sizeof(s_ename), "Timer %d", s->n + 1);
+        snprintf(s_ename, sizeof(s_ename), tr("Timer %d"), s->n + 1);
         s_esecs = 5 * 60;
         s_eform.title = "New Timer";
     }
@@ -288,7 +289,7 @@ static ui_gadget_t s_wface = {watch_face, NULL};
 static void lap_row(int index, ui_rect_t r, bool selected);
 static const char *s_lap_items[CTIMER_LAPS];
 static ui_list_t s_laps = {.items = s_lap_items, .sel = -1, .draw_item = lap_row};
-static char s_wgo[8] = "Start", s_wlap[8] = "Lap";
+static char s_wgo[16] = "Start", s_wlap[16] = "Lap";
 
 static ui_widget_t s_ww[] = {
     {ID_W_FACE, UI_GADGET, 0, {0, 20, 240, 50}, NULL, NULL, 0, &s_wface, UI_A_WIDE},
@@ -318,7 +319,7 @@ static void lap_row(int index, ui_rect_t r, bool selected)
     int k = s->sw_nlaps - 1 - index;
     int32_t total = s->sw_laps[k], lap = total - (k ? s->sw_laps[k - 1] : 0);
     char a[20], b[16], c[16];
-    snprintf(a, sizeof(a), "Lap %d", k + 1);
+    snprintf(a, sizeof(a), tr("Lap %d"), k + 1);
     ctimer_format_ms(lap, b, sizeof(b));
     ctimer_format_ms(total, c, sizeof(c));
     ui_color_t fg = ui_role(UI_ROLE_TEXT);
@@ -336,8 +337,8 @@ static void watch_sync(bool draw)
     }
     s_laps.count = (int16_t)s->sw_nlaps;
     s_laps.top = 0;
-    snprintf(s_wgo, sizeof(s_wgo), "%s", s->sw_on ? "Stop" : "Start");
-    snprintf(s_wlap, sizeof(s_wlap), "%s", s->sw_on ? "Lap" : "Reset");
+    snprintf(s_wgo, sizeof(s_wgo), "%s", s->sw_on ? tr("Stop") : tr("Start"));
+    snprintf(s_wlap, sizeof(s_wlap), "%s", s->sw_on ? tr("Lap") : tr("Reset"));
     s_ww[3].flags = (!s->sw_on && ctimer_sw_ms() == 0) ? UI_F_DISABLED : 0;
     s_ww[1].flags = (uint8_t)(UI_F_DISABLED | (s->sw_nlaps ? 0 : UI_F_HIDDEN));
     if (draw) {
@@ -378,7 +379,7 @@ enum { ID_F_FACE = 1, ID_F_WORK_L, ID_F_WORK, ID_F_WORK_U, ID_F_BREAK_L, ID_F_BR
 static void focus_face(ui_widget_t *w);
 static ui_gadget_t s_fface = {focus_face, NULL};
 static ui_range_t s_fwork = {25, 5, 120, 5}, s_fbreak = {5, 1, 30, 1};
-static char s_fgo[8] = "Start";
+static char s_fgo[16] = "Start";
 
 static ui_widget_t s_fw[] = {
     {ID_F_FACE, UI_GADGET, 0, {0, 20, 240, 92}, NULL, NULL, 0, &s_fface, UI_A_WIDE},
@@ -408,9 +409,9 @@ static void focus_face(ui_widget_t *w)
     ui_draw_text_centered(&ui_font_large, ui_rect(w->r.x, w->r.y + 24, w->r.w, 26), t, fg);
     char r[56];
     if (s->phase == FOCUS_OFF) {
-        snprintf(r, sizeof(r), "%d min of work, then a %d min break", s->work_min, s->break_min);
+        snprintf(r, sizeof(r), tr("%d min of work, then a %d min break"), s->work_min, s->break_min);
     } else {
-        snprintf(r, sizeof(r), "Rounds done: %d", s->rounds);
+        snprintf(r, sizeof(r), tr("Rounds done: %d"), s->rounds);
     }
     ui_draw_text_centered(&ui_font_std, ui_rect(w->r.x, w->r.y + 58, w->r.w, 16), r, fg);
     ui_fb_hline(w->r.x + 8, w->r.y + w->r.h - 2, w->r.w - 16, ui_role(UI_ROLE_FRAME));
@@ -421,7 +422,7 @@ static void focus_sync(bool draw)
     ctimer_state_t *s = ctimer();
     s_fwork.value = s->work_min;
     s_fbreak.value = s->break_min;
-    snprintf(s_fgo, sizeof(s_fgo), "%s", s->phase != FOCUS_OFF ? "Stop" : "Start");
+    snprintf(s_fgo, sizeof(s_fgo), "%s", s->phase != FOCUS_OFF ? tr("Stop") : tr("Start"));
     if (draw) {
         ui_form_draw(&s_fform);
     }

@@ -1,0 +1,54 @@
+# themes: both
+# The system's own screens in other languages (os/tr.h): Settings > Language, then what each
+# shows. The user's own words are never translated: a contact and a category called as ours.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"de,en"}
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Home;;;;\nFN:Home\nUID:h1\nEND:VCARD\n
+reboot
+wait 50
+check lang_de_launcher_$THEME
+app settings
+wait 50
+check lang_de_settings_$THEME
+app address
+wait 50
+check lang_de_home_$THEME
+app datebook
+wait 50
+tap 103 229
+wait 50
+check lang_de_datebook_$THEME
+putfile /flash/settings.json {"lang":\s"fr-CA"}
+reboot
+app todo
+wait 50
+tap 22 229
+wait 50
+check lang_fr_todo_$THEME
+app security
+wait 50
+check lang_fr_security_$THEME
+app expense
+wait 50
+tap 22 229
+wait 50
+check lang_fr_expense_$THEME
+putfile /flash/settings.json {"lang":\s"es"}
+reboot
+app memo
+wait 50
+tap 22 229
+wait 50
+type Home
+tap 70 229                  # Delete: an alert, its buttons too
+wait 50
+check lang_es_alert_$THEME
+tap 120 221
+app language
+wait 50
+check lang_es_language_$THEME
+putfile /flash/settings.json {"lang":\s"en-GB,de"}
+reboot                      # English first: English, although German is in the list
+app memo
+wait 50
+check lang_en_$THEME

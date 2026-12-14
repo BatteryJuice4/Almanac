@@ -9,6 +9,7 @@
 #include "os/os.h"
 #include "os/sounds.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 #define TAG "lowbatt"
@@ -74,15 +75,14 @@ void lowbatt_check(void)
     LOG_W(TAG, "battery at %d%%", pct);
     char text[NOTIFY_TEXT];
     if (now == LOWBATT_TOLD_EMPTY) {
-        snprintf(text, sizeof(text), "The battery is empty. Almanac turns off %s, with "
-                                     "everything saved. Please charge it.",
-                 again ? "now" : "in a minute");
+        snprintf(text, sizeof(text), tr("The battery is empty. Almanac turns off %s, with everything saved. Please charge it."),
+                 again ? tr("now") : tr("in a minute"));
     } else {
-        snprintf(text, sizeof(text), "%d%% is left. Please charge Almanac%s.", pct,
-                 now == LOWBATT_TOLD_VERY ? " now" : " soon");
+        snprintf(text, sizeof(text), tr("%d%% is left. Please charge Almanac%s."), pct,
+                 now == LOWBATT_TOLD_VERY ? tr(" now") : tr(" soon"));
     }
     if (now != LOWBATT_TOLD_EMPTY) {
-        notify_post("settings", "Battery low", text);
+        notify_post("settings", tr("Battery low"), text);
     }
     snd_play(PDA_SOUND_MESSAGE);
     if (now >= LOWBATT_TOLD_VERY) {

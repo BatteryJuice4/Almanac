@@ -654,3 +654,9 @@ int hal_part_i2c(int i, uint8_t addr, const uint8_t *tx, int ntx, uint8_t *rx, i
     (void)nrx;
     return -1;
 }
+
+bool hal_is_const(const void *p)
+{
+    (void)p;
+    return true;
+}

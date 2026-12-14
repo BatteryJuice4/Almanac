@@ -26,6 +26,7 @@
 #include "os/find.h"
 #include "os/priv.h"
 #include "os/screenpic.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 #include "pda.h"
@@ -332,7 +333,7 @@ static void list_page(int dir)
 static void set_due_text(void)
 {
     if (s_edit_due == TODO_NO_DUE) {
-        snprintf(s_due_text, sizeof(s_due_text), "No Date");
+        snprintf(s_due_text, sizeof(s_due_text), "%s", tr("No Date"));
     } else {
         int y, m, d;
         dt_civil_from_days(s_edit_due, &y, &m, &d);

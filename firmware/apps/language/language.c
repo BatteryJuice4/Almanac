@@ -14,8 +14,10 @@
 #include "apps/words/words.h"
 #include "os/cfg.h"
 #include "os/lang.h"
+#include "os/tr.h"
 #include "os/pkg.h"
 #include "ui/form.h"
+#include "ui/silk.h"
 
 enum {
     ID_INTRO = 1,
@@ -42,7 +44,7 @@ static ui_widget_t s_w[] = {
      UI_LABEL,
      0,
      {6, 18, 228, 24},
-     "Apps show their text in the first language on this list that they have.",
+     "The system and the apps show the first language on this list that they have.",
      &ui_font_small,
      0,
      NULL,
@@ -57,8 +59,8 @@ static ui_widget_t s_w[] = {
     {ID_NOTE,
      UI_LABEL,
      0,
-     {6, 140, 228, 24},
-     "Almanac's own screens are in English for now.",
+     {6, 140, 228, 36},
+     "The system speaks English, Spanish, French and German so far. What is not translated shows in English.",
      &ui_font_small,
      0,
      NULL,
@@ -125,6 +127,8 @@ static void save(void)
         t[i] = s_tags[i];
     }
     lang_user_set(t, s_n);
+    tr_refresh(); /* the system's own screens, this one too */
+    ui_silk_draw();
     cfg_save();
     pkg_invalidate();
     sync();

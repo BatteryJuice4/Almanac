@@ -6,7 +6,10 @@
 #include "esp_attr.h"
 #endif
 
+#include "esp_memory_utils.h"
+
 #define PORT_HAL_VERSION 3
+#define PORT_IS_CONST(p) esp_ptr_in_drom(p)
 #define PORT_NAME        "ESP32-S3"
 #define PORT_BIG(name)   EXT_RAM_NOINIT_ATTR
 #define PORT_KEEP(var)   RTC_NOINIT_ATTR var /* RTC slow memory, kept in deep sleep */

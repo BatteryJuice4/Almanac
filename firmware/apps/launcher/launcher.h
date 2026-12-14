@@ -55,6 +55,9 @@ void launcher_panel_choose(void);
 
 /* An app's name in the launcher (its title). */
 const char *launcher_app_title(const os_app_t *app);
+/* A category's name as shown: the standard ones (pda.h) in the user's language, the user's own
+ * as they are. Files and settings keep launcher_db_cat_name(). */
+const char *launcher_cat_shown(int cat);
 /* Order for lists: letters, then accents, then case (ui_str_collate). */
 int launcher_strcmp_ci(const char *a, const char *b);
 

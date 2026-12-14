@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "os/tr.h"
 #include "ui/utf8.h"
 
 int people_count(const char *list)
@@ -82,7 +83,7 @@ void people_label(const char *list, char *out, int cap)
     char uid[RECID_MAX], name[PERSON_NAME];
     int n = people_count(list);
     if (!people_get(list, 0, uid, name)) {
-        snprintf(out, (size_t)cap, "Nobody");
+        snprintf(out, (size_t)cap, "%s", tr("Nobody"));
         return;
     }
     int fits = strlen(name) > 24 ? utf8_clip(name, 22) : (int)strlen(name);

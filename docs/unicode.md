@@ -8,8 +8,8 @@ User's choices (2026-12-10):
 
 - **Latin first.** Western and Central European letters in stage 1; Greek and Cyrillic in
   stage 2; right-to-left scripts (Hebrew, Arabic) and Chinese/Japanese/Korean later.
-- **Apps first, the OS ready.** The OS's own screens stay English for now, but their text
-  moves into string tables later, so a language can be added without code changes.
+- **Apps first, the OS ready.** (The OS's own screens followed 2026-12-14: "The system's own
+  screens" below.)
 - **Language plus string files.** Apps can read the user's languages and do what they
   like; the OS also looks up an app's text in per-language files in its package.
 - **A ranked list** of languages in Settings (e.g. Swiss German, German, English); an app
@@ -286,3 +286,27 @@ for each built-in app), which is the "OS ready" half of the plan.
 7. **Later:** the OS's own text in string tables and its first translations (each checked
    by a native speaker); dates and numbers by region; right-to-left layout; a font for
    Chinese, Japanese and Korean read from the card.
+
+## The system's own screens (2026-12-14)
+
+Almanac's own texts are in English, Spanish, French and German. The user's first language that the
+system has is shown (`os/tr.h`); a text without a translation shows in English.
+
+- **The English text in the code is the key.** `assets/lang/strings.tsv` has a row per text and a column per
+  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` (about 50 KB of flash
+  for the three) and checks it: the same `%d`s in the same order, no text twice. A new language is a new column.
+- **The toolkit translates by itself** (`ui/font.c`): a text that is a constant of the firmware
+  (`hal_is_const()`: an address in the flash, on a PC in the program's read-only data) is looked up when it is
+  measured and drawn. What the user or a card app wrote is in RAM and never touched: a contact named "Home"
+  stays "Home". So a new screen needs no code for it, only rows in the table.
+- **Texts built in code** use `tr()`: `snprintf(b, sizeof(b), tr("%d of %d"), i, n)`. One and several are two
+  texts (`n == 1 ? tr("%d day") : tr("%d days")`), never an added "s". Never write a translated text in a file or
+  a setting, and never compare with one.
+- **One English word, two meanings:** the second gets a key of its own ("Home button" beside "Home", `ui/silk.c`).
+- **Too wide:** the forms are drawn for the English words. A translation that does not fit its button or label
+  is written in the small font, then cut with "...". Keep button words short.
+- **What is missing:** run a screen test with `PDA_TR_LOG=FILE` and then
+  `tools/trconv.py --missing FILE de`. The everyday apps are covered; the texts of the expansion modules' apps,
+  Terminal, Store, Mail's details and the Help pages (`assets/help/<language>.md`) are partly or all in English.
+- **First versions:** nobody who speaks these languages natively has read them yet.
+- Numbers and dates follow Settings > Date and Time, not the language (the welcome sets them by the language).

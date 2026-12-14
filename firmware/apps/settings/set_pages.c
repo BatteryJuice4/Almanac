@@ -22,6 +22,7 @@
 #include "os/words.h"
 #include "os/wxwatch.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
 #include "ui/theme.h"
@@ -156,7 +157,7 @@ static void style_sync(void)
     s_time_w[6].text = s_week_items[s_week_list.sel];
     dt_format_date_long(t.year, t.month, t.day, s_look[0], sizeof(s_look[0]));
     dt_format_time(t.hour, t.min, s_look[1], sizeof(s_look[1]));
-    snprintf(s_look_all, sizeof(s_look_all), "%s, %s\n%s", dt_wday_short[t.wday], s_look[0],
+    snprintf(s_look_all, sizeof(s_look_all), "%s, %s\n%s", tr(dt_wday_short[t.wday]), s_look[0],
              s_look[1]);
 }
 
@@ -317,7 +318,7 @@ static void choose_key(int i)
         add_pick(&pkg_get(k)->app);
     }
     char title[24];
-    snprintf(title, sizeof(title), "Button %d", i + 1);
+    snprintf(title, sizeof(title), tr("Button %d"), i + 1);
     int row = ui_choose_find(title, "An app", items, PICK_MAX, pick_fill, NULL, NULL, typed,
                              sizeof(typed));
     const os_app_t *a = row < 0 ? NULL : s_pick[s_pick_row[row]];
@@ -399,10 +400,10 @@ static void space_text(const char *volume, char *out, int cap)
     if (total >= 1024 * 1024) {
         uint32_t t = (uint32_t)((uint64_t)total * 10 / (1024 * 1024));
         uint32_t l = (uint32_t)((uint64_t)left * 10 / (1024 * 1024));
-        snprintf(out, (size_t)cap, "%lu.%lu of %lu.%lu GB free", (unsigned long)(l / 10),
+        snprintf(out, (size_t)cap, tr("%lu.%lu of %lu.%lu GB free"), (unsigned long)(l / 10),
                  (unsigned long)(l % 10), (unsigned long)(t / 10), (unsigned long)(t % 10));
     } else {
-        snprintf(out, (size_t)cap, "%lu of %lu MB free", (unsigned long)(left / 1024),
+        snprintf(out, (size_t)cap, tr("%lu of %lu MB free"), (unsigned long)(left / 1024),
                  (unsigned long)(total / 1024));
     }
 }
@@ -411,16 +412,16 @@ static void about_show(void)
 {
     char t[40];
     int pct = battery_percent();
-    snprintf(s_about[0], sizeof(s_about[0]), "Version\t%s", PDA_VERSION);
-    snprintf(s_about[1], sizeof(s_about[1]), "For apps\trevision %d", PDA_API_REVISION);
+    snprintf(s_about[0], sizeof(s_about[0]), tr("Version\t%s"), PDA_VERSION);
+    snprintf(s_about[1], sizeof(s_about[1]), tr("For apps\trevision %d"), PDA_API_REVISION);
     space_text("/sd", t, sizeof(t));
-    snprintf(s_about[2], sizeof(s_about[2]), "Card\t%s", t);
+    snprintf(s_about[2], sizeof(s_about[2]), tr("Card\t%s"), t);
     space_text("/flash", t, sizeof(t));
-    snprintf(s_about[3], sizeof(s_about[3]), "Inside\t%s", t);
+    snprintf(s_about[3], sizeof(s_about[3]), tr("Inside\t%s"), t);
     if (pct >= 0) {
-        snprintf(s_about[4], sizeof(s_about[4]), "Battery\t%d%%", pct);
+        snprintf(s_about[4], sizeof(s_about[4]), tr("Battery\t%d%%"), pct);
     } else {
-        snprintf(s_about[4], sizeof(s_about[4]), "Battery\tnot known");
+        snprintf(s_about[4], sizeof(s_about[4]), "%s", tr("Battery\tnot known"));
     }
     show(&s_about_f);
 }
@@ -505,9 +506,9 @@ static void do_reset(int i)
     char msg[80];
     bool all = !k_resets[i].fn;
     if (all) {
-        snprintf(msg, sizeof(msg), "Put all of these pages back as they came?");
+        snprintf(msg, sizeof(msg), "%s", tr("Put all of these pages back as they came?"));
     } else {
-        snprintf(msg, sizeof(msg), "Put %s back as it came?", k_resets[i].name);
+        snprintf(msg, sizeof(msg), tr("Put %s back as it came?"), tr(k_resets[i].name));
     }
     if (ui_alert(UI_ALERT_CONFIRM, "Reset", msg, "Reset|Cancel") != 0) {
         return;

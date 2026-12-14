@@ -25,6 +25,7 @@
 #include "os/recent.h"
 #include "os/recid.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
@@ -70,7 +71,7 @@ static int s_top_row;
 static int s_pressed = -1; /* view index under the pen */
 static int s_down = -1;    /* view index the pen went down on */
 static char s_title[16];
-static char s_cat_text[LDB_CAT_NAME_MAX];
+static char s_cat_text[LDB_CAT_NAME_MAX + 8];
 static const char **s_cat_items; /* the popup's rows */
 static ui_list_t s_cat_list;
 
@@ -136,7 +137,7 @@ static const os_app_t *app_of(int k)
 
 const char *launcher_app_title(const os_app_t *app)
 {
-    return app->title ? app->title : app->name;
+    return tr_fixed(app->title ? app->title : app->name);
 }
 
 int launcher_strcmp_ci(const char *a, const char *b)
@@ -403,7 +404,7 @@ static void draw_heading(int r, int y)
 {
     ui_color_t ink = ui_role(UI_ROLE_TEXT);
     int w = s_w[0].r.w - 4;
-    ui_text_draw_trunc(&ui_font_bold, GRID_X + 3, y + 1, launcher_db_cat_name(s_rows[r].cat), w,
+    ui_text_draw_trunc(&ui_font_bold, GRID_X + 3, y + 1, launcher_cat_shown(s_rows[r].cat), w,
                        ink);
     ui_fb_hline(GRID_X + 2, y + HEAD_H - 3, w, ink);
 }
@@ -532,7 +533,7 @@ static void update_cat_popup(void)
     s_cat_items[1] = "Favorites";
     s_cat_items[2] = "Recent";
     for (int i = 0; i < s_ncats; i++) {
-        s_cat_items[CAT_ROW + i] = launcher_db_cat_name(i);
+        s_cat_items[CAT_ROW + i] = launcher_cat_shown(i);
     }
     s_cat_items[CAT_ROW + s_ncats] = "Unfiled";
     s_cat_items[CAT_ROW + s_ncats + 1] = "Edit Categories...";
@@ -543,7 +544,7 @@ static void update_cat_popup(void)
               : f == LDB_UNFILED        ? CAT_ROW + s_ncats
                                         : CAT_ROW + f;
     s_cat_list = (ui_list_t){.items = s_cat_items, .count = (int16_t)n, .sel = (int16_t)sel};
-    snprintf(s_cat_text, sizeof(s_cat_text), "%s", s_cat_items[sel]);
+    snprintf(s_cat_text, sizeof(s_cat_text), "%s", tr_fixed(s_cat_items[sel]));
     /* Right-aligned at the top right, as wide as its text. (Choosing a row points the
      * trigger at that row's text: point it back.) */
     ui_widget_t *w = &s_w[2];
@@ -594,7 +595,7 @@ static void draw_all(void)
     update_scroll();
     if (s_typed[0]) {
         char line[64];
-        snprintf(line, sizeof(line), s_nview ? "Apps: %s   (Return opens the first)" : "Apps: %s", s_typed);
+        snprintf(line, sizeof(line), s_nview ? tr("Apps: %s   (Return opens the first)") : tr("Apps: %s"), s_typed);
         bottom_line(line);
     }
 }

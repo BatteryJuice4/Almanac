@@ -43,6 +43,10 @@ void ui_draw_circle(int cx, int cy, int r, ui_color_t c);
 /* 1-pixel drop shadow along the right and bottom of r (menus, popups). */
 void ui_draw_shadow(ui_rect_t r, ui_color_t c);
 
+/* The letter of a weekday (0 Sunday) at the head of a calendar's column, in the user's
+ * language; good until the next call. */
+const char *ui_wday_letter(int wday);
+
 /* Text centered in r (horizontally and by cap height). */
 void ui_draw_text_centered(const ui_font_t *f, ui_rect_t r, const char *s, ui_color_t c);
 

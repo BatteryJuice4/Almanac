@@ -15,6 +15,7 @@
 #include "os/fs.h"
 #include "os/recid.h"
 #include "os/vtext.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "ui/utf8.h"
 
@@ -428,7 +429,7 @@ void trash_title(const trash_item_t *it, char *out, int cap)
             fs_reader_close(&r);
             if (n > 1) {
                 char both[TODO_TEXT_MAX + 32];
-                snprintf(both, sizeof(both), "%d items: %s", n, out);
+                snprintf(both, sizeof(both), tr("%d items: %s"), n, out);
                 put_title(out, cap, both);
             }
         }

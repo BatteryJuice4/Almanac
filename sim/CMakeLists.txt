@@ -251,6 +251,9 @@ if(Python3_FOUND)
     # The built-in apps' help pages, assets/help/ (tools/helpconv.py).
     add_test(NAME assets.help_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/helpconv.py --check)
+    # The system's texts in other languages, assets/lang/strings.tsv (tools/trconv.py).
+    add_test(NAME assets.languages_up_to_date
+             COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/trconv.py --check)
     # Every device's folder, and what the parts say they need (tools/device.py).
     add_test(NAME tools.device COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_device.py)
     # And the system icons, assets/icons/system.txt (tools/iconconv.py).

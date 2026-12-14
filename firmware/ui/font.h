@@ -92,6 +92,10 @@ static inline int ui_text_center_y(const ui_font_t *f, int y, int h)
 /* Number of leading bytes of s that fit in max_w pixels. */
 int ui_text_fit(const ui_font_t *f, const char *s, int max_w);
 
+/* The font to write s in max_w pixels with: f, or the small one if s is a translation and does
+ * not fit (the forms are designed for the English words). */
+const ui_font_t *ui_font_fit(const ui_font_t *f, const char *s, int max_w);
+
 /* Draws s, cut with "..." if it is wider than max_w. Returns the x after the text. */
 int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_w,
                        ui_color_t c);

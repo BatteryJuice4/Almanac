@@ -10,6 +10,7 @@
 
 #include "apps/settings/settings.h"
 #include "os/words.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 enum {
@@ -71,14 +72,14 @@ static void sync(void)
     s_w[2].flags = set & WORDS_LEARN ? UI_F_ON : 0;
     int n = words_describe(s_lines, WORDS_LISTS_MAX);
     if (n == 0) {
-        snprintf(s_lines[0], sizeof(s_lines[0]), "None");
+        snprintf(s_lines[0], sizeof(s_lines[0]), "%s", tr("None"));
         n = 1;
     }
     for (int i = 0; i < WORDS_LISTS_MAX; i++) {
         s_w[4 + i].flags = i < n ? 0 : UI_F_HIDDEN;
     }
     int m = words_mine_count();
-    snprintf(s_count, sizeof(s_count), m == 1 ? "1 word" : "%d words", m);
+    snprintf(s_count, sizeof(s_count), m == 1 ? tr("1 word") : tr("%d words"), m);
 }
 
 /* My Words...: the user's words; one chosen is forgotten after asking. */
@@ -111,7 +112,7 @@ static void my_words(void)
             break;
         }
         char msg[WORDS_MAX + 64];
-        snprintf(msg, sizeof(msg), "Forget \"%s\"? It may be suggested or corrected again.", w);
+        snprintf(msg, sizeof(msg), tr("Forget \"%s\"? It may be suggested or corrected again."), w);
         if (ui_alert(UI_ALERT_CONFIRM, "Forget Word", msg, "Forget|Cancel") == 0) {
             words_forget(w);
         }

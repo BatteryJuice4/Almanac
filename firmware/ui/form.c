@@ -7,6 +7,7 @@
 #include "ui/rich.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
+#include "os/tr.h"
 #include "os/sounds.h"
 #include "os/jpeg.h" /* gray_scale, jpeg_dither, for pictures */
 
@@ -617,10 +618,14 @@ static void draw_label(ui_widget_t *w)
                     ui_role(reversed ? UI_ROLE_TITLE_TEXT : UI_ROLE_FRAME));
         r.h--;
     }
-    const char *t = w->text ? w->text : "";
+    const char *t = tr_fixed(w->text ? w->text : "");
     if (w->style & UI_S_LABEL_WRAP) {
         label_wrap_t a = {w, fn, r, r.y + 1, fg, t + strlen(t)};
         int lines = ui_text_wrap(fn, t, r.w, NULL, NULL);
+        if (lines * fn->line_height > r.h + 2 && ui_font_fit(fn, t, 0) != fn) {
+            fn = a.fn = &ui_font_small;
+            lines = ui_text_wrap(fn, t, r.w, NULL, NULL);
+        }
         int text_h = lines * fn->line_height;
         if (text_h < r.h) { /* a short text sits in the middle, as one line does */
             a.y = r.y + (r.h - text_h) / 2;
@@ -628,6 +633,7 @@ static void draw_label(ui_widget_t *w)
         ui_text_wrap(fn, t, r.w, label_line, &a);
         return;
     }
+    fn = ui_font_fit(fn, t, r.w);
     int tw = ui_text_width(fn, t);
     int ty = ui_text_center_y(fn, r.y, r.h);
     if ((w->style & UI_S_LABEL_MIDDLE) && tw > r.w) { /* "The start...the end" */
@@ -686,7 +692,7 @@ static void draw_icon_content(ui_widget_t *w, ui_rect_t in, ui_color_t fg)
 {
     const ui_bitmap_t *b = w->data;
     const ui_font_t *fn = wfont(w);
-    const char *t = w->text ? w->text : "";
+    const char *t = tr_fixed(w->text ? w->text : "");
     int bw = b && b->bits ? (b->w < in.w ? b->w : in.w) : 0;
     int bh = b && b->bits ? (b->h < in.h ? b->h : in.h) : 0;
     if (!*t) {
@@ -3443,7 +3449,7 @@ ui_rect_t ui_split_side(const ui_widget_t *w, int side)
 /* The Back bar's button. */
 static ui_rect_t split_back_rect(const ui_widget_t *w)
 {
-    const char *t = w->text && *w->text ? w->text : "Back";
+    const char *t = tr_fixed(w->text && *w->text ? w->text : "Back");
     return ui_rect(w->r.x, w->r.y, ui_text_width(&ui_font_bold, t) + 18, split_bar_h() - 2);
 }
 
@@ -3459,7 +3465,7 @@ static void draw_split(const ui_widget_t *w, bool pressed)
         return;
     }
     int bh = split_bar_h();
-    const char *t = w->text && *w->text ? w->text : "Back";
+    const char *t = tr_fixed(w->text && *w->text ? w->text : "Back");
     ui_rect_t b = split_back_rect(w);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, bh, ui_role(UI_ROLE_FORM_BG));
     ui_color_t fg = ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);

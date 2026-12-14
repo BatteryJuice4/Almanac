@@ -10,6 +10,7 @@
 #include "os/notify.h"
 #include "os/sounds.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 #define TAG "alarm"
@@ -38,16 +39,16 @@ int alarm_snooze_min(void)
 void alarm_snooze_name(int min, char *out, int cap)
 {
     if (min >= 1440) {
-        snprintf(out, (size_t)cap, "1 day");
+        snprintf(out, (size_t)cap, "%s", tr("1 day"));
     } else {
         int h = min >= 60, n = h ? min / 60 : min;
-        snprintf(out, (size_t)cap, "%d %s%s", n, h ? "hour" : "minute", n == 1 ? "" : "s");
+        snprintf(out, (size_t)cap, h ? (n == 1 ? tr("%d hour") : tr("%d hours")) : n == 1 ? tr("%d minute") : tr("%d minutes"), n);
     }
 }
 
 int alarm_choose_snooze(const char *title, int sel)
 {
-    char names[SNOOZES][16];
+    char names[SNOOZES][24];
     const char *items[SNOOZES];
     int at = -1;
     for (int i = 0; i < SNOOZES; i++) {

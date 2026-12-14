@@ -3575,3 +3575,8 @@ settings found by the Find button.
 - **Help in each built-in app:** the last item of the last menu, added by the OS (`ui_set_help_hooks`), so apps
   need no code; an app without menus gets one for it, dialogs get none. The pages are `assets/help/<language>.md`,
   built in by `tools/helpconv.py` (14 KB). A new built-in app gets a page in `en.md`.
+- **The system in Spanish, French and German** (`os/tr.h`, `assets/lang/strings.tsv`; docs/unicode.md "The
+  system's own screens"). Chosen: the English text as the key, and the toolkit translating the firmware's
+  constants as it draws them, instead of a number for every text and a call in every screen: the code stays
+  readable, nothing can be forgotten silently (it shows in English), and the user's own words can't be
+  translated by accident. Costs about 70 KB of flash. The translations are ours and unreviewed.

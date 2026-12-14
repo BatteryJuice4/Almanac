@@ -23,6 +23,7 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "pda.h"
 
@@ -41,7 +42,7 @@ static void arm(void)
 {
     if (cfg_get_bool("clock.alarm_on", false)) {
         int minute = (int)cfg_get_int("clock.alarm", DEFAULT_ALARM);
-        alarm_set(ALARM_CLOCK, alarm_next_daily(hal_rtc_get(), minute), "Daily alarm", fired);
+        alarm_set(ALARM_CLOCK, alarm_next_daily(hal_rtc_get(), minute), tr("Daily alarm"), fired);
     } else {
         alarm_set(ALARM_CLOCK, -1, NULL, NULL);
     }
@@ -142,7 +143,7 @@ static void draw_time_date(ui_rect_t r, const dt_t *t)
     dt_format_time(t->hour, t->min, tm, sizeof(tm));
     char day[24];
     dt_format_date_long(t->year, t->month, t->day, day, sizeof(day));
-    snprintf(date, sizeof(date), "%s, %s", dt_wday_short[t->wday], day);
+    snprintf(date, sizeof(date), "%s, %s", tr(dt_wday_short[t->wday]), day);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     ui_draw_text_centered(&ui_font_large, ui_rect(r.x, r.y + 6, r.w, 26), tm,
                           ui_role(UI_ROLE_TEXT));

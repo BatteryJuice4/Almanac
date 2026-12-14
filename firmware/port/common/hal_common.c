@@ -111,3 +111,13 @@ void hal_log(hal_log_level_t level, const char *tag, const char *fmt, ...)
     hal_vlog(level, tag, fmt, ap);
     va_end(ap);
 }
+
+bool hal_is_const(const void *p)
+{
+#ifdef PORT_IS_CONST
+    return PORT_IS_CONST(p);
+#else
+    (void)p;
+    return true;
+#endif
+}

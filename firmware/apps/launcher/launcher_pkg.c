@@ -20,6 +20,7 @@
 #include "os/beam_app.h"
 #include "os/part.h"
 #include "os/pkg.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 enum { ID_LIST = 1, ID_OK, ID_CANCEL, ID_NOTE };
@@ -124,7 +125,7 @@ static bool delete_pkg(const pkg_info_t *p)
 {
     pkg_info_t chosen = *p;
     char msg[160];
-    snprintf(msg, sizeof(msg), "Delete %s and all of its data?", chosen.name);
+    snprintf(msg, sizeof(msg), tr("Delete %s and all of its data?"), chosen.name);
     if (ui_alert(UI_ALERT_WARNING, "Delete App", msg, "Delete|Cancel") != 0) {
         return false;
     }
@@ -148,7 +149,7 @@ static bool delete_pkg(const pkg_info_t *p)
         }
     }
     if (rc < 0) {
-        snprintf(msg, sizeof(msg), "Could not delete %s (error %d).", chosen.name, rc);
+        snprintf(msg, sizeof(msg), tr("Could not delete %s (error %d)."), chosen.name, rc);
         ui_alert(UI_ALERT_ERROR, "Delete App", msg, "OK");
     }
     return true;
@@ -182,7 +183,7 @@ static void show_info(const os_app_t *app)
 {
     const pkg_t *p = pkg_of(app);
     int cat = launcher_db_app_cat(app->name);
-    const char *cname = cat == LDB_UNFILED ? "Unfiled" : launcher_db_cat_name(cat);
+    const char *cname = cat == LDB_UNFILED ? tr("Unfiled") : launcher_cat_shown(cat);
     char msg[520], uses[120] = "";
     if (p) {
         uses_text(&p->info, uses, sizeof(uses));
@@ -259,7 +260,7 @@ static void show_info(const os_app_t *app)
                  p->info.author, p->info.native[0] ? "native" : "Lua", kb, (unsigned)p->info.api,
                  cname ? cname : "Unfiled", uses);
     } else {
-        snprintf(msg, sizeof(msg), "Built into the system: it can't be deleted. Category: %s.",
+        snprintf(msg, sizeof(msg), tr("Built into the system: it can't be deleted. Category: %s."),
                  cname ? cname : "Unfiled");
     }
     ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, "OK");
@@ -341,7 +342,7 @@ bool launcher_app_options(const os_app_t *app)
         return delete_pkg(&p->info);
     case O_STOP: {
         char msg[96];
-        snprintf(msg, sizeof(msg), "%s now?", stop);
+        snprintf(msg, sizeof(msg), tr("%s now?"), tr(stop));
         if (ui_alert(UI_ALERT_CONFIRM, launcher_app_title(app), msg, "Yes|No") == 0) {
             app->bg_stop();
         }

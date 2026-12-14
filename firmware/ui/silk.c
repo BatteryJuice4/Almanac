@@ -1,3 +1,4 @@
+#include "os/tr.h"
 #include "ui/silk.h"
 
 #include <stddef.h>
@@ -28,13 +29,14 @@
 typedef struct {
     evt_key_t key;
     const char *label;
+    const char *key_tr; /* its row in assets/lang/strings.tsv: the word for this button */
 } silk_button_t;
 
 static const silk_button_t s_buttons[4] = {
-    {KEY_HOME, "Home"},
-    {KEY_MENU, "Menu"},
-    {KEY_CALC, "Calc"},
-    {KEY_FIND, "Find"},
+    {KEY_HOME, "Home", "Home button"},
+    {KEY_MENU, "Menu", "Menu button"},
+    {KEY_CALC, "Calc", "Calc button"},
+    {KEY_FIND, "Find", "Find button"},
 };
 
 static int s_pressed = -1; /* button index held by the pen */
@@ -225,11 +227,19 @@ static void draw_button(int i, bool pressed)
     ui_fill_round_rect(r, 3, bg);
     ui_draw_round_rect(r, 3, ui_role(UI_ROLE_SILK_INK));
     const ui_font_t *f = &ui_font_small;
+    const char *l = tr(s_buttons[i].key_tr);
+    l = l == s_buttons[i].key_tr ? s_buttons[i].label : l;
     bool tall_btn = ui_silk_compact(); /* icon above the label */
     int ix = r.x + 7, iy = r.y + (r.h - ICON) / 2;
     if (tall_btn) {
         ix = r.x + (r.w - ICON) / 2;
         iy = r.y + (r.h - ICON - 2 - f->line_height) / 2;
+    }
+    int lw = ui_text_width(f, l);
+    if (lw > (tall_btn ? r.w - 2 : r.w - 7 - ICON - 5 - 2)) { /* no room: the picture alone */
+        ix = r.x + (r.w - ICON) / 2;
+        iy = r.y + (r.h - ICON) / 2;
+        l = NULL;
     }
     switch (s_buttons[i].key) {
     case KEY_HOME:
@@ -245,11 +255,13 @@ static void draw_button(int i, bool pressed)
         icon_find(ix, iy, fg, bg);
         break;
     }
+    if (!l) {
+        return;
+    }
     if (tall_btn) {
-        const char *l = s_buttons[i].label;
-        ui_text_draw(f, r.x + (r.w - ui_text_width(f, l)) / 2, iy + ICON + 2, l, fg);
+        ui_text_draw(f, r.x + (r.w - lw) / 2, iy + ICON + 2, l, fg);
     } else {
-        ui_text_draw(f, ix + ICON + 5, ui_text_center_y(f, r.y, r.h), s_buttons[i].label, fg);
+        ui_text_draw(f, ix + ICON + 5, ui_text_center_y(f, r.y, r.h), l, fg);
     }
 }
 

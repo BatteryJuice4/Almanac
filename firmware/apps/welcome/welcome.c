@@ -18,9 +18,11 @@
 #include "os/lock.h"
 #include "os/pkg.h"
 #include "os/priv.h"
+#include "os/tr.h"
 #include "os/tz.h"
 #include "pda.h"
 #include "ui/form.h"
+#include "ui/silk.h"
 #include "ui/pick.h"
 #include "ui/stroke.h"
 
@@ -177,6 +179,8 @@ static void choose_language(void)
     const char *tag = lang_known[k].tag;
     const char *list[2] = {tag, "en"}; /* what an app does not have in it, in English */
     lang_user_set(list, strncmp(tag, "en", 2) ? 2 : 1);
+    tr_refresh();
+    ui_silk_draw();
     /* How most people who speak it write the time and dates; the next page shows them. */
     bool us = !strcmp(tag, "en") || !strcmp(tag, "en-US");
     bool dots = !strncmp(tag, "de", 2) || !strncmp(tag, "cs", 2) || !strncmp(tag, "pl", 2) ||

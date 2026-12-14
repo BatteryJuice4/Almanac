@@ -1,5 +1,9 @@
+#include "os/tr.h"
+#include "os/dt.h"
+#include "ui/utf8.h"
 #include "ui/draw.h"
 
+#include <string.h>
 #include <stddef.h>
 
 /* Fill inset of the first rows of a rounded corner, per radius. */
@@ -162,8 +166,25 @@ void ui_draw_shadow(ui_rect_t r, ui_color_t c)
     ui_fb_hline(r.x + 2, r.y + r.h, r.w - 1, c);
 }
 
+const char *ui_wday_letter(int wday)
+{
+    static char s[8];
+    const char *name = tr(dt_wday_short[wday]);
+    int n;
+    utf8_decode(name, -1, &n);
+    n = n < (int)sizeof(s) ? n : 0;
+    memcpy(s, name, (size_t)n);
+    s[n] = '\0';
+    if (s[0] >= 'a' && s[0] <= 'z') {
+        s[0] = (char)(s[0] - 'a' + 'A');
+    }
+    return s;
+}
+
 void ui_draw_text_centered(const ui_font_t *f, ui_rect_t r, const char *s, ui_color_t c)
 {
+    s = tr_fixed(s);
+    f = ui_font_fit(f, s, r.w);
     int w = ui_text_width(f, s);
     int x = r.x + (r.w - w) / 2;
     if (w > r.w) {

@@ -14,6 +14,7 @@
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/form.h"
 #include "pda.h"
 
@@ -94,7 +95,7 @@ static void home_draw(ui_widget_t *w)
     const char *where = tz_device_chosen() ? tz_zones[tz_device_index()].name : "UTC";
     char md[16];
     dt_format_month_day(t.month, t.day, md, sizeof(md));
-    snprintf(line, sizeof(line), "%s, %s %s", where, dt_wday_short[t.wday], md);
+    snprintf(line, sizeof(line), "%s, %s %s", where, tr(dt_wday_short[t.wday]), md);
     ui_draw_text_centered(&ui_font_std, ui_rect(r.x, r.y + 30, r.w, 16), line, fg);
     ui_fb_hline(r.x + 4, r.y + r.h - 4, r.w - 8, ui_role(UI_ROLE_FRAME));
 }
@@ -103,15 +104,15 @@ static void home_draw(ui_widget_t *w)
 static void format_diff(int minutes, char *out, int cap)
 {
     if (minutes == 0) {
-        snprintf(out, (size_t)cap, "same time");
+        snprintf(out, (size_t)cap, "%s", tr("same time"));
         return;
     }
     int a = minutes < 0 ? -minutes : minutes;
     char sign = minutes < 0 ? '-' : '+';
     if (a % 60) {
-        snprintf(out, (size_t)cap, "%c%d:%02d hours", sign, a / 60, a % 60);
+        snprintf(out, (size_t)cap, tr("%c%d:%02d hours"), sign, a / 60, a % 60);
     } else {
-        snprintf(out, (size_t)cap, "%c%d hour%s", sign, a / 60, a == 60 ? "" : "s");
+        snprintf(out, (size_t)cap, a == 60 ? tr("%c%d hour") : tr("%c%d hours"), sign, a / 60);
     }
 }
 
@@ -133,12 +134,12 @@ static void draw_row(int i, bool pressed)
     dt_from_secs(utc + off * 60, &t);
     dt_from_secs(utc + home * 60, &h);
     int32_t dd = dt_days_from_civil(t.year, t.month, t.day) - dt_days_from_civil(h.year, h.month, h.day);
-    const char *day = dd == 0 ? "Today" : dd > 0 ? "Tomorrow" : "Yesterday";
+    const char *day = dd == 0 ? tr("Today") : dd > 0 ? tr("Tomorrow") : tr("Yesterday");
 
-    char diff[20], sub[48], tm[16];
+    char diff[28], sub[72], tm[16];
     format_diff(off - home, diff, sizeof(diff));
     snprintf(sub, sizeof(sub), "%s, %s%s", day, diff,
-             rule.has_dst && off == rule.dst ? " (summer)" : "");
+             rule.has_dst && off == rule.dst ? tr(" (summer)") : "");
     ui_text_draw(&ui_font_bold, r.x + 8, r.y + 3, tz_zones[s_city[i]].name, fg);
     ui_text_draw(&ui_font_small, r.x + 8, r.y + 20, sub, fg);
     dt_format_time(t.hour, t.min, tm, sizeof(tm));

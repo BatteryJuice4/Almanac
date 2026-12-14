@@ -188,4 +188,6 @@ int script_line(void); /* the line last run, from 1 */
 bool sim_set_panel(const char *name);
 const char *sim_panel_names(void);
 
+bool sim_is_const(const void *p); /* is_const.c */
+
 #endif /* PDA_SIM_H */

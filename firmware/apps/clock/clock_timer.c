@@ -17,6 +17,7 @@
 #include "os/evt.h"
 #include "os/fs.h"
 #include "os/json.h"
+#include "os/tr.h"
 #include "os/os.h"
 
 #define TAG      "clock"
@@ -98,19 +99,19 @@ int ctimer_due(ctimer_state_t *s, int64_t when, char *msg, int cap)
         }
     }
     const char *focus = NULL;
-    char focus_more[24] = "";
+    char focus_more[40] = "";
     if (s->phase != FOCUS_OFF && s->phase_end <= when) {
         if (s->phase == FOCUS_WORK) {
             s->rounds++;
             s->phase = FOCUS_BREAK;
             s->phase_end += (int64_t)s->break_min * 60;
-            focus = "Time for a break";
-            snprintf(focus_more, sizeof(focus_more), "%d min break", s->break_min);
+            focus = tr("Time for a break");
+            snprintf(focus_more, sizeof(focus_more), tr("%d min break"), s->break_min);
         } else {
             s->phase = FOCUS_WORK;
             s->phase_end += (int64_t)s->work_min * 60;
-            focus = "Back to work";
-            snprintf(focus_more, sizeof(focus_more), "%d min of work", s->work_min);
+            focus = tr("Back to work");
+            snprintf(focus_more, sizeof(focus_more), tr("%d min of work"), s->work_min);
         }
         if (s->phase_end <= when) { /* long overdue (off for hours): start again from now */
             s->phase_end = when + (int64_t)(s->phase == FOCUS_WORK ? s->work_min : s->break_min) * 60;
@@ -121,9 +122,9 @@ int ctimer_due(ctimer_state_t *s, int64_t when, char *msg, int cap)
         if (ended == 1) {
             char len[16];
             ctimer_format(first_len, len, sizeof(len));
-            snprintf(msg, (size_t)cap, "%s is done\n%s timer", first[0] ? first : "Timer", len);
+            snprintf(msg, (size_t)cap, tr("%s is done\n%s timer"), first[0] ? first : tr("Timer"), len);
         } else if (ended > 1) {
-            snprintf(msg, (size_t)cap, "%s and %d more\nare done", first, ended - 1);
+            snprintf(msg, (size_t)cap, tr("%s and %d more\nare done"), first, ended - 1);
         } else if (focus) {
             snprintf(msg, (size_t)cap, "%s\n%s", focus, focus_more);
         }

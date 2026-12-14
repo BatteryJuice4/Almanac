@@ -10,6 +10,7 @@
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/json.h"
+#include "os/tr.h"
 #include "os/os.h"
 
 #define TAG "todo"
@@ -204,22 +205,24 @@ bool todo_rep_read(const char *rule, int *unit, int *n)
 
 void todo_rep_text(const char *rule, char *out, int cap)
 {
-    static const char *const unit[] = {"", "day", "week", "month", "year"};
+    static const char *const every[] = {"", "Every %d days", "Every %d weeks", "Every %d months",
+                                        "Every %d years"};
+    static const char *const one[] = {"", "Every day", "Every week", "Every month", "Every year"};
     int u, n;
     dbk_rule_t r;
     char until[24];
     if (todo_rep_read(rule, &u, &n)) {
         if (u == TODO_REP_NONE) {
-            snprintf(out, (size_t)cap, "Never");
+            snprintf(out, (size_t)cap, "%s", tr("Never"));
         } else if (n > 1) {
-            snprintf(out, (size_t)cap, "Every %d %ss", n, unit[u]);
+            snprintf(out, (size_t)cap, tr(every[u]), n);
         } else {
-            snprintf(out, (size_t)cap, "Every %s", unit[u]);
+            snprintf(out, (size_t)cap, "%s", tr(one[u]));
         }
     } else if (dbk_rule_parse(rule, &r, until, sizeof(until))) {
         dbk_rule_describe(&r, out, cap);
     } else {
-        snprintf(out, (size_t)cap, "Custom");
+        snprintf(out, (size_t)cap, "%s", tr("Custom"));
     }
 }
 

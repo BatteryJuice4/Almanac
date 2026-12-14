@@ -19,6 +19,7 @@
 #include "os/powerlog.h"
 #include "os/wxwatch.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 #define POINTS   57
@@ -90,13 +91,13 @@ static void history(int pct, bool plugged)
         }
         s_chart.n = POINTS;
         int days = (int)((span + 43200) / 86400);
-        snprintf(s_from, sizeof(s_from), "%d day%s ago", days, days == 1 ? "" : "s");
+        snprintf(s_from, sizeof(s_from), days == 1 ? tr("%d day ago") : tr("%d days ago"), days);
     }
     int hours = n > 0 && !plugged ? powerlog_hours_left(r, n, pct) : -1;
     if (hours >= 48) {
-        snprintf(s_left, sizeof(s_left), "about %d days left", (hours + 12) / 24);
+        snprintf(s_left, sizeof(s_left), tr("about %d days left"), (hours + 12) / 24);
     } else if (hours >= 0) {
-        snprintf(s_left, sizeof(s_left), "about %d hours left", hours);
+        snprintf(s_left, sizeof(s_left), tr("about %d hours left"), hours);
     }
     os_app_heap_release(mark);
 }
@@ -105,22 +106,22 @@ static void show(void)
 {
     unsigned p = hal_power_source();
     bool plugged = p & (HAL_PWR_USB | HAL_PWR_WIRELESS);
-    const char *from = p & HAL_PWR_WIRELESS ? "on the pad" : "from USB";
+    const char *from = p & HAL_PWR_WIRELESS ? tr("on the pad") : tr("from USB");
     int pct = battery_percent();
     char level[16] = "";
     if (pct >= 0) {
         snprintf(level, sizeof(level), ", %d%%", pct);
     }
     if (!plugged) {
-        snprintf(s_bat, sizeof(s_bat), "On battery%s", level);
+        snprintf(s_bat, sizeof(s_bat), tr("On battery%s"), level);
     } else if (p & HAL_PWR_FULL) {
-        snprintf(s_bat, sizeof(s_bat), "Charged, %s", from);
+        snprintf(s_bat, sizeof(s_bat), tr("Charged, %s"), from);
     } else if (p & HAL_PWR_FAULT) { /* too hot or cold, input too high... */
-        snprintf(s_bat, sizeof(s_bat), "Not charging: charger fault");
+        snprintf(s_bat, sizeof(s_bat), "%s", tr("Not charging: charger fault"));
     } else if (p & HAL_PWR_CHARGING) {
-        snprintf(s_bat, sizeof(s_bat), "Charging %s%s", from, level);
+        snprintf(s_bat, sizeof(s_bat), tr("Charging %s%s"), from, level);
     } else {
-        snprintf(s_bat, sizeof(s_bat), "Powered %s%s", from, level);
+        snprintf(s_bat, sizeof(s_bat), tr("Powered %s%s"), from, level);
     }
     history(pct, plugged);
     ui_form_get(&s_form, ID_LEFT)->flags = (uint8_t)(UI_F_RIGHT | (s_left[0] ? 0 : UI_F_HIDDEN));

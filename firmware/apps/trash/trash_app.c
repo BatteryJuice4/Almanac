@@ -14,6 +14,7 @@
 #include "os/priv.h"
 #include "os/tz.h"
 #include "pda.h"
+#include "os/tr.h"
 #include "ui/fb.h"
 #include "ui/form.h"
 #include "ui/theme.h"
@@ -106,10 +107,10 @@ static void cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     }
     char date[16], line[64];
     date_text(it->when, date, sizeof(date));
-    snprintf(line, sizeof(line), "%s, deleted %s", trash_kind_name(it->kind), date);
+    snprintf(line, sizeof(line), tr("%s, deleted %s"), tr(trash_kind_name(it->kind)), date);
     ui_text_draw(&ui_font_small, r.x + 3, r.y + 15, line, fg);
     int d = days_left(it);
-    snprintf(line, sizeof(line), d == 1 ? "%d day left" : "%d days left", d);
+    snprintf(line, sizeof(line), d == 1 ? tr("%d day left") : tr("%d days left"), d);
     ui_text_draw(&ui_font_small, r.x + r.w - 3 - ui_text_width(&ui_font_small, line), r.y + 15, line,
                  fg);
     if (!sel) {
@@ -154,7 +155,7 @@ static void load(void)
     }
     s_total[0] = '\0';
     if (n) {
-        snprintf(s_total, sizeof(s_total), n == 1 ? "%d item, %s" : "%d items, %s", n, size);
+        snprintf(s_total, sizeof(s_total), n == 1 ? tr("%d item, %s") : tr("%d items, %s"), n, size);
     }
     ui_form_get(&s_form, ID_EMPTY)->flags = n ? 0 : UI_F_HIDDEN;
 }
@@ -208,7 +209,7 @@ static void open_row(int row)
     if (may_open(row)) {
         char msg[160], date[16];
         date_text(s_items[row].when, date, sizeof(date));
-        snprintf(msg, sizeof(msg), "%s\n%s, deleted %s.", title_of(row),
+        snprintf(msg, sizeof(msg), tr("%s\n%s, deleted %s."), title_of(row),
                  trash_kind_name(s_items[row].kind), date);
         int b = ui_alert(UI_ALERT_INFO, "Trash", msg, "Put Back|Delete|Cancel");
         if (b == 0) {
@@ -240,7 +241,7 @@ static void all_back(void)
     ui_progress_close();
     if (bad) {
         char msg[96];
-        snprintf(msg, sizeof(msg), "%d of %d could not be put back. They are still in Trash.", bad, i);
+        snprintf(msg, sizeof(msg), tr("%d of %d could not be put back. They are still in Trash."), bad, i);
         ui_alert(UI_ALERT_ERROR, "Trash", msg, "OK");
     }
     load();

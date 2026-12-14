@@ -885,4 +885,8 @@ void hal_vlog(hal_log_level_t level, const char *tag, const char *fmt, va_list a
 }
 #endif
 
+/* Whether p points to a constant of the firmware (a text in the code) and not to RAM; true also
+ * if the port can't tell. The toolkit translates only the system's own texts by it (os/tr.h). */
+bool hal_is_const(const void *p);
+
 #endif /* PDA_HAL_H */
