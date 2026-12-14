@@ -5,7 +5,7 @@
  *     "categories": ["Organizer", "Games", "Work"],
  *     "deleted": ["System"],
  *     "apps": {
- *       "tiles": {"category": "Games", "seen": "2026-11-24T15:30:00Z"},
+ *       "tiles": {"category": "Games", "seen": "2026-11-24T15:30:00Z", "favorite": true},
  *       "memo": {"category": "Work"},
  *       "calc": {"category": ""}
  *     }
@@ -14,7 +14,8 @@
  * "categories" is the user's categories in their order. "apps" is keyed by app name (a
  * built-in app's os_app_t name, or an installed app's id): "category" is the user's
  * choice for it ("" = Unfiled; missing or an unknown name = no choice), "seen" is when
- * the device first listed an installed app (UTC; the launcher's newest/oldest order).
+ * the device first listed an installed app (UTC; the launcher's newest/oldest order),
+ * "favorite" true for those in the Favorites view.
  * Other keys are ignored and are not written back. "All" and "Unfiled" are not
  * categories (the launcher's own views).
  *
@@ -82,6 +83,9 @@ bool launcher_db_cat_deleted(const char *name);
 int64_t launcher_db_app_seen(const char *app);
 /* Records `now` as the app's first-listed time if it has none (and now != 0). */
 bool launcher_db_touch(const char *app, int64_t now);
+/* In the Favorites view (the user's choice, in an app's hold menu). */
+bool launcher_db_favorite(const char *app);
+void launcher_db_set_favorite(const char *app, bool on);
 /* Forgets an app (deleted). */
 void launcher_db_forget(const char *app);
 

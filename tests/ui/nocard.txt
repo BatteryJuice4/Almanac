@@ -7,13 +7,13 @@ usb connect                 # as if the PC had just copied them
 usb eject
 wait 100
 card remove
-key home                    # the launcher rescans: Hello is gone
+app launcher                    # the launcher rescans: Hello is gone
 check nocard_launcher_$THEME
 key app4                    # Memo Pad
 check nocard_alert_$THEME
 tap 30 221                  # OK: back to the launcher
 card insert
-key home                    # Hello is back
+app launcher                    # Hello is back
 check nocard_back_$THEME
 key app4                    # and Memo Pad opens with the card's memo
 check nocard_memos_$THEME

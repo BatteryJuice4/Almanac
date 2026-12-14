@@ -9,7 +9,7 @@ check expense_month_$THEME
 type 23.4                   # writing a number starts a new expense
 tap 130 74                  # Category popup
 check expense_new_$THEME
-tap 130 93                  # Groceries
+tap 130 69                  # Groceries
 tap 150 127                 # Vendor
 type Market
 tap 20 229                  # OK

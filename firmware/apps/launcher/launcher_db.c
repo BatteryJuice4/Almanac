@@ -22,6 +22,7 @@ typedef struct {
     char name[LDB_APP_NAME_MAX];
     int16_t cat; /* where it is: the user's choice, or placed from its own list */
     bool chosen; /* the user chose `cat` (possibly Unfiled) */
+    bool favorite;
     int64_t seen;
 } ldb_app_t;
 
@@ -188,6 +189,21 @@ bool launcher_db_touch(const char *app, int64_t now)
     a->seen = now;
     s_dirty = true;
     return true;
+}
+
+bool launcher_db_favorite(const char *app)
+{
+    int i = app_find(app);
+    return i >= 0 && s_apps[i].favorite;
+}
+
+void launcher_db_set_favorite(const char *app, bool on)
+{
+    ldb_app_t *a = app_get(app, on);
+    if (a && a->favorite != on) {
+        a->favorite = on;
+        s_dirty = true;
+    }
 }
 
 void launcher_db_forget(const char *app)
@@ -385,7 +401,7 @@ static bool parse(const char *text, int len, int pass, int *count)
                     continue;
                 }
                 char cat[LDB_CAT_NAME_MAX + 8] = "", seen[32] = "";
-                bool has_cat = false;
+                bool has_cat = false, fav = false;
                 json_obj_begin(&j);
                 char k2[16];
                 while (json_obj_key(&j, k2, sizeof(k2))) {
@@ -394,6 +410,8 @@ static bool parse(const char *text, int len, int pass, int *count)
                         has_cat = true;
                     } else if (!strcmp(k2, "seen") && json_peek(&j) == JSON_STR) {
                         json_get_str(&j, seen, sizeof(seen));
+                    } else if (!strcmp(k2, "favorite") && json_peek(&j) == JSON_BOOL) {
+                        json_get_bool(&j, &fav);
                     } else {
                         json_skip(&j);
                     }
@@ -403,11 +421,12 @@ static bool parse(const char *text, int len, int pass, int *count)
                 int c = cat[0] ? launcher_db_cat_find(cat) : -1;
                 bool chosen = has_cat && (!cat[0] || c >= 0);
                 int64_t t = seen[0] ? recid_parse_time(seen) : 0;
-                ldb_app_t *a = (chosen || t) ? app_get(name, true) : NULL;
+                ldb_app_t *a = (chosen || t || fav) ? app_get(name, true) : NULL;
                 if (a) {
                     a->cat = (int16_t)c;
                     a->chosen = chosen;
                     a->seen = t;
+                    a->favorite = fav;
                 }
             }
         } else {
@@ -522,7 +541,7 @@ int launcher_db_save(void)
             const ldb_app_t *a = &s_apps[i];
             char seen[32];
             bool has_seen = recid_format_iso(a->seen, seen, sizeof(seen));
-            if (!a->chosen && !has_seen) {
+            if (!a->chosen && !has_seen && !a->favorite) {
                 continue;
             }
             fs_writer_puts(&w, first ? "\n    " : ",\n    ");
@@ -536,6 +555,9 @@ int launcher_db_save(void)
             if (has_seen) {
                 fs_writer_puts(&w, a->chosen ? ", \"seen\": " : "\"seen\": ");
                 json_write_str(&w, seen);
+            }
+            if (a->favorite) {
+                fs_writer_puts(&w, a->chosen || has_seen ? ", \"favorite\": true" : "\"favorite\": true");
             }
             fs_writer_puts(&w, "}");
         }

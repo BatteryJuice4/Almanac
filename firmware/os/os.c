@@ -19,6 +19,7 @@
 #include "os/lowbatt.h"
 #include "os/notify.h"
 #include "os/powerlog.h"
+#include "os/recent.h"
 #include "os/sounds.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
@@ -154,6 +155,7 @@ void os_init(void)
     macro_init();
     notify_init(); /* the notification list kept while off */
     lowbatt_init();
+    recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     s_wake_noted = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
@@ -414,6 +416,7 @@ static bool power_off_now(const os_app_t *app)
     if (!lowbatt_saving()) {
         bgwake_backup(); /* due, and the device could not wake for it at night */
     }
+    recent_save();
     resume_t r = {.magic = RESUME_MAGIC};
     snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
@@ -755,7 +758,10 @@ bool os_sys_handle(const evt_t *e)
             return true;
         }
         if (e->key.code == KEY_HOME) {
-            if (s_home && s_current != s_home) {
+            if (s_home && s_current == s_home) {
+                return false; /* the launcher's own: its Recent view */
+            }
+            if (s_home) {
                 os_switch_app(s_home);
             }
             return true;
@@ -818,6 +824,9 @@ static void run_app(const os_app_t *app)
     screenpic_app_started();
     s_last_input = hal_time_ms(); /* a new app counts as use */
     LOG_I(TAG, "starting app '%s'", app->name);
+    if (!(app->flags & (OS_APP_HIDDEN | OS_APP_LOCKED))) {
+        recent_note(app->name);
+    }
     if (owns_silkscreen()) {
         ui_silk_reset();
         ui_silk_draw();

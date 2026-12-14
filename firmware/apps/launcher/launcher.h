@@ -22,10 +22,12 @@ enum {
     LAUNCHER_SORT_COUNT
 };
 #define LAUNCHER_ALL (-2) /* the category popup's "All" (LDB_UNFILED is Unfiled) */
+#define LAUNCHER_FAVORITES (-3)
+#define LAUNCHER_RECENT    (-4) /* os/recent.h */
 
 /* App menu dialogs (launcher_pkg.c). True if the installed apps changed. */
 bool launcher_delete_app(void);
-/* The menu of an icon held in the grid: Info, Category..., Settings... (if it has a page),
+/* The menu of an icon held in the grid: Info, Add to Favorites, Category..., Settings... (if it has a page),
  * Delete... (card apps), and the app's Stop item while its background work runs
  * (os_app_t.bg_label). True if the grid must be made again (deleted, recategorised). */
 bool launcher_app_options(const os_app_t *app);

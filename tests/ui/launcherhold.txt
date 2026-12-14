@@ -6,14 +6,14 @@ copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
 usb connect
 usb eject
 wait 100
-key home
+app launcher
 wait 50
 check lhold_grid_$THEME
 down 143 180                # hold Macros...
 wait 600
 check lhold_macros_$THEME   # ...its menu: Info, Category...
 up 143 180
-tap 200 205                 # Info
+tap 200 195                 # Info
 wait 50
 check lhold_info_$THEME
 tap 30 220                  # OK
@@ -32,7 +32,7 @@ down 86 180                 # hold Tiles, a card app
 wait 600
 check lhold_tiles_$THEME    # Info, Category..., Beam..., Delete...
 up 86 180
-tap 96 182                  # Info
+tap 96 166                  # Info
 wait 50
 check lhold_tiles_info_$THEME
 tap 30 220                  # OK
@@ -73,6 +73,6 @@ tap 120 100
 down 143 180                    # Macros again: Category...
 wait 600
 up 143 180
-tap 200 220
+tap 200 229
 wait 50
 check lhold_category_$THEME     # the Category dialog, for this app alone

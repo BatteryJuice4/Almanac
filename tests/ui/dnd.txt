@@ -7,7 +7,7 @@ copydir tests/ui/sounds/soundtest.pda /sd/PDA/apps/soundtest.pda
 usb connect
 usb eject
 wait 100
-key home
+app launcher
 wait 50
 sound was none
 check dnd_off_$THEME
@@ -50,7 +50,7 @@ sound was alarm sound
 tap 12 75
 wait 50
 sound was none
-key home
+app launcher
 wait 50
 tap 135 8                       # the bell again: off
 wait 50
@@ -63,6 +63,6 @@ sound was message sound
 part without sound,vibrate
 reboot
 wait 100
-key home
+app launcher
 wait 50
 check dnd_neither_$THEME

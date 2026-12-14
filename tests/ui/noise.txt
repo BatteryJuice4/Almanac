@@ -33,7 +33,7 @@ wait 600
 up 28 178
 wait 50
 check noise_hold_$THEME
-tap 60 187                      # Info
+tap 60 171                      # Info
 wait 50
 check noise_info_$THEME
 tap 80 220                      # Allow Microphone

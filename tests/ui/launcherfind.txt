@@ -1,0 +1,67 @@
+# themes: both
+# Getting to an app fast (apps/launcher): typing the beginning of a word of its name, the
+# Favorites view (from an icon's hold menu, kept in launcher.json) and the Recent view
+# (os/recent.h; also Home tapped in the launcher).
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+usb connect
+usb eject
+wait 100
+type t
+wait 50
+check lfind_t_$THEME            # Terminal, Thermal, Tiles, To Do, Trash
+type i
+wait 50
+check lfind_ti_$THEME           # Tiles
+type zz
+wait 50
+check lfind_none_$THEME
+type \b\b\n                     # Return opens it
+wait 100
+key home
+wait 50
+key app4                        # Memo Pad, then Calculator
+wait 50
+key app3
+wait 50
+key home
+wait 50
+key home                        # Home again: the apps used last
+wait 50
+check lfind_recent_$THEME
+key home                        # and back
+wait 50
+check lfind_all_$THEME
+
+# Favorites
+tap 220 7
+wait 50
+check lfind_popup_$THEME
+tap 200 23                      # Favorites: none yet
+wait 50
+check lfind_nofav_$THEME
+type clock\n
+wait 50
+key home
+wait 50
+type clock
+wait 50
+down 30 50                      # hold Clock
+wait 600
+check lfind_hold_$THEME
+up 30 50
+tap 80 86                       # Add to Favorites
+wait 50
+key home                        # what was typed goes: the Favorites view
+wait 50
+check lfind_fav_$THEME
+filehas /sd/PDA/launcher.json "clock": {"favorite": true}
+key power                       # off and on
+wait 100
+key power
+wait 100
+app launcher
+wait 50
+check lfind_fav_$THEME          # still there, and so are the recent apps
+key home
+wait 50
+check lfind_recent2_$THEME

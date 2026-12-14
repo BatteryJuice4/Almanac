@@ -63,6 +63,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/air.c
     ${PDA_FIRMWARE_DIR}/os/notify.c
     ${PDA_FIRMWARE_DIR}/os/powerlog.c
+    ${PDA_FIRMWARE_DIR}/os/recent.c
     ${PDA_FIRMWARE_DIR}/os/crypto.c
     ${PDA_FIRMWARE_DIR}/os/sha512.c
     ${PDA_FIRMWARE_DIR}/os/ed25519.c

@@ -22,7 +22,7 @@ wifi radio off
 check panel_air_$THEME          # dark, with a line about it
 reboot
 wait 100
-key home
+app launcher
 wait 50
 wifi radio off
 tap 159 8                      # off again: Wi-Fi comes back, Bluetooth was off
@@ -77,7 +77,7 @@ wait 1000
 check panel_mesh_back_$THEME
 exp remove
 wait 50
-key home
+app launcher
 wait 50
 
 # Choosing the buttons; with none the row is the time and the category.

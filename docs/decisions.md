@@ -3530,3 +3530,11 @@ settings found by the Find button.
 - **Sketch Pad's inks are patterns of the panel's own colors** (a 4 x 4 order for the grays, 2 x 2 mixes for
   the colors), kept in the picture as ordinary pixels: no change to the file, and Desktop and older firmware
   show them. A color picture on a black-and-white screen still shows every color as black.
+
+## 2026-12-14: Nine improvements the user agreed to ("build all of your suggestions")
+
+- **Getting to apps in the launcher.** Typing letters shows the apps with a word beginning with them (of all
+  apps, whatever the category); Return opens the first. The category popup has **Favorites** (an icon's hold
+  menu; `"favorite": true` in `launcher.json`) and **Recent** (the last twelve, `os/recent.c`, written to the
+  flash only when turning off). **Home tapped in the launcher shows Recent, and again goes back**, so two taps
+  on Home switch apps. Pop-up lists show up to twelve rows (ten before).

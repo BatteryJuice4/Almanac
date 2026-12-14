@@ -60,7 +60,7 @@ tap 220 7                   # category popup
 check lcat_popup_$THEME
 
 # Edit Categories: add Work, delete System (Settings and Security: Unfiled).
-tap 200 154                 # Edit Categories...
+tap 200 186                 # Edit Categories...
 tap 74 225                  # New
 type Work
 tap 30 220                  # OK
@@ -98,13 +98,13 @@ wait 50
 
 # Only Games: Hello (moved there) and Tiles (its own).
 tap 220 7
-tap 200 103                 # Games
+tap 200 135                 # Games
 wait 50
 check lcat_games_$THEME
 
 # Showing Games, rename it to Play (still shown, Tiles stays) and delete Work.
 tap 200 7
-tap 200 154                 # Edit Categories...
+tap 200 186                 # Edit Categories...
 tap 60 127                  # Games
 tap 134 225                 # Rename
 type \b\b\b\b\bPlay

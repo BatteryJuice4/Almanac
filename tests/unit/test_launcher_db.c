@@ -195,5 +195,16 @@ int main(int argc, char **argv)
     CHECK(!launcher_db_app_chosen("tiles"));
     CHECK_EQ(launcher_db_place("tiles", "Games"), 0);
 
+    /* Favorites: the user's, also without a chosen category; off leaves nothing behind. */
+    launcher_db_set_favorite("calc", true);
+    CHECK(launcher_db_favorite("calc") && !launcher_db_favorite("tiles"));
+    CHECK_EQ(launcher_db_save(), 0);
+    CHECK(strstr(file_text(), "\"calc\": {\"favorite\": true}"));
+    reload(10);
+    CHECK(launcher_db_favorite("calc") && !launcher_db_app_chosen("calc"));
+    launcher_db_set_favorite("calc", false);
+    CHECK_EQ(launcher_db_save(), 0);
+    CHECK(!strstr(file_text(), "calc"));
+
     TEST_MAIN_END();
 }

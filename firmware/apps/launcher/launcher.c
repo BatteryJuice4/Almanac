@@ -22,11 +22,13 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/pkg.h"
+#include "os/recent.h"
 #include "os/recid.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/form.h"
 #include "ui/textcmp.h"
+#include "ui/utf8.h"
 
 /* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more
  * cells (at least that size each) and shares out the spare pixels. */
@@ -62,6 +64,8 @@ static int s_nrows;
 static size_t s_view_mark; /* app heap mark before the view */
 static int s_sort;         /* LAUNCHER_SORT_* */
 static int s_filter = LAUNCHER_ALL; /* LAUNCHER_ALL, LDB_UNFILED or a category */
+static bool s_recent;      /* Recent for now (Home tapped here): not a saved choice */
+static char s_typed[24];   /* letters typed: only the apps they begin a word of */
 static int s_top_row;
 static int s_pressed = -1; /* view index under the pen */
 static int s_down = -1;    /* view index the pen went down on */
@@ -149,7 +153,7 @@ typedef struct {
     int16_t k, cat;
 } sort_key_t;
 
-static int s_cmp_sort;
+static int s_cmp_sort; /* s_sort, or the view's own order */
 static int s_ncats; /* for the category order */
 
 static int by_name(const sort_key_t *a, const sort_key_t *b)
@@ -190,6 +194,29 @@ static int cmp_keys(const void *pa, const void *pb)
 
 static int total_rows(void);
 
+/* Whether a word of the title begins with what was typed. */
+static bool typed_fits(const char *title)
+{
+    for (const char *p = title; *p; p++) {
+        if ((p == title || p[-1] == ' ') && ui_str_starts(p, s_typed, NULL)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool in_view(const os_app_t *app, int cat)
+{
+    if (s_typed[0]) {
+        return typed_fits(launcher_app_title(app)); /* of all apps */
+    }
+    if (s_recent || s_filter == LAUNCHER_RECENT) {
+        return recent_rank(app->name) >= 0;
+    }
+    return s_filter == LAUNCHER_ALL ||
+           (s_filter == LAUNCHER_FAVORITES ? launcher_db_favorite(app->name) : cat == s_filter);
+}
+
 /* Rebuilds the list of apps shown and its rows (after any change to apps, categories,
  * the filter or the order). */
 static void build_view(void)
@@ -212,6 +239,7 @@ static void build_view(void)
     if (s_filter >= s_ncats) {
         s_filter = LAUNCHER_ALL;
     }
+    bool recents = !s_typed[0] && (s_recent || s_filter == LAUNCHER_RECENT);
     s_nview = s_nrows = 0;
     size_t mark = os_app_heap_mark();
     sort_key_t *keys = os_app_alloc((size_t)(s_all ? s_all : 1) * sizeof(sort_key_t));
@@ -221,7 +249,7 @@ static void build_view(void)
     for (int k = 0; k < s_all; k++) {
         const os_app_t *app = app_of(k);
         int cat = launcher_db_app_cat(app->name);
-        if (s_filter != LAUNCHER_ALL && cat != s_filter) {
+        if (!in_view(app, cat)) {
             continue;
         }
         const pkg_t *p = pkg_of(app);
@@ -230,8 +258,11 @@ static void build_view(void)
                                   .bytes = p ? p->bytes : 0,
                                   .k = (int16_t)k,
                                   .cat = (int16_t)cat};
+        if (recents) {
+            keys[s_nview - 1].seen = -recent_rank(app->name);
+        }
     }
-    s_cmp_sort = s_sort;
+    s_cmp_sort = s_typed[0] ? LAUNCHER_SORT_AZ : recents ? LAUNCHER_SORT_NEWEST : s_sort;
     qsort(keys, (size_t)s_nview, sizeof(sort_key_t), cmp_keys);
 
     /* The view goes where the keys were (it is smaller): copy it out, then lay out rows. */
@@ -248,7 +279,7 @@ static void build_view(void)
         cats[i] = c;
     }
     int cols = COLS;
-    int max_rows = s_nview / cols + 1 + (s_sort == LAUNCHER_SORT_CATEGORY ? 2 * (s_ncats + 1) : 0);
+    int max_rows = s_nview / cols + 1 + (s_cmp_sort == LAUNCHER_SORT_CATEGORY ? 2 * (s_ncats + 1) : 0);
     row_t *rows = os_app_alloc((size_t)max_rows * sizeof(row_t));
     if (!rows) {
         os_app_heap_release(mark);
@@ -256,12 +287,12 @@ static void build_view(void)
         return;
     }
     for (int i = 0; i < s_nview;) {
-        if (s_sort == LAUNCHER_SORT_CATEGORY && (i == 0 || cats[i] != cats[i - 1])) {
+        if (s_cmp_sort == LAUNCHER_SORT_CATEGORY && (i == 0 || cats[i] != cats[i - 1])) {
             rows[s_nrows++] = (row_t){(int16_t)i, 0, cats[i]};
         }
         int n = 0;
         while (n < cols && i + n < s_nview &&
-               (s_sort != LAUNCHER_SORT_CATEGORY || cats[i + n] == cats[i])) {
+               (s_cmp_sort != LAUNCHER_SORT_CATEGORY || cats[i + n] == cats[i])) {
             n++;
         }
         rows[s_nrows++] = (row_t){(int16_t)i, (int16_t)n, cats[i]};
@@ -381,9 +412,20 @@ static void grid_draw(ui_widget_t *w)
 {
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     if (s_nview == 0) {
-        const char *msg = s_filter == LAUNCHER_ALL ? "No apps." : "No apps in this category.";
-        ui_text_draw(&ui_font_std, w->r.x + (w->r.w - ui_text_width(&ui_font_std, msg)) / 2,
-                     w->r.y + w->r.h / 2 - 6, msg, ui_role(UI_ROLE_TEXT));
+        const char *msg = s_typed[0]                              ? "No app begins with that."
+                          : s_recent || s_filter == LAUNCHER_RECENT ? "No apps used yet."
+                          : s_filter == LAUNCHER_FAVORITES
+                              ? "No favorites yet."
+                          : s_filter == LAUNCHER_ALL ? "No apps."
+                                                     : "No apps in this category.";
+        const char *more = s_filter == LAUNCHER_FAVORITES && !s_typed[0] && !s_recent
+                               ? "Hold an app's icon to add it." : "";
+        int y = w->r.y + w->r.h / 2 - 12;
+        for (int k = 0; k < 2; k++, y += 16) {
+            const char *t = k ? more : msg;
+            ui_text_draw(&ui_font_std, w->r.x + (w->r.w - ui_text_width(&ui_font_std, t)) / 2, y, t,
+                         ui_role(UI_ROLE_TEXT));
+        }
         return;
     }
     int y = GRID_Y, vis = visible_rows();
@@ -467,7 +509,6 @@ static void set_top_row(int row)
 
 /* ---- Category popup -------------------------------------------------------------------- */
 
-/* Popup rows: All, the categories, Unfiled, Edit Categories... */
 /* The quick buttons take what they need of the room between the time and the category. */
 static void place_panel(void)
 {
@@ -476,21 +517,31 @@ static void place_panel(void)
     s_w[3].flags = w ? UI_F_HOLD : UI_F_HIDDEN;
 }
 
+/* Popup rows: All, Favorites, Recent, the categories, Unfiled, Edit Categories... */
+#define CAT_ROW 3 /* the first category's */
+
 static void update_cat_popup(void)
 {
-    int n = s_ncats + 3;
+    int n = CAT_ROW + s_ncats + 2;
     s_cat_items = os_app_alloc((size_t)n * sizeof(*s_cat_items));
     if (!s_cat_items) {
         s_cat_list = (ui_list_t){0};
         return;
     }
     s_cat_items[0] = "All";
+    s_cat_items[1] = "Favorites";
+    s_cat_items[2] = "Recent";
     for (int i = 0; i < s_ncats; i++) {
-        s_cat_items[i + 1] = launcher_db_cat_name(i);
+        s_cat_items[CAT_ROW + i] = launcher_db_cat_name(i);
     }
-    s_cat_items[s_ncats + 1] = "Unfiled";
-    s_cat_items[s_ncats + 2] = "Edit Categories...";
-    int sel = s_filter == LAUNCHER_ALL ? 0 : s_filter == LDB_UNFILED ? s_ncats + 1 : s_filter + 1;
+    s_cat_items[CAT_ROW + s_ncats] = "Unfiled";
+    s_cat_items[CAT_ROW + s_ncats + 1] = "Edit Categories...";
+    int f = s_typed[0] ? LAUNCHER_ALL : s_recent ? LAUNCHER_RECENT : s_filter;
+    int sel = f == LAUNCHER_ALL         ? 0
+              : f == LAUNCHER_FAVORITES ? 1
+              : f == LAUNCHER_RECENT    ? 2
+              : f == LDB_UNFILED        ? CAT_ROW + s_ncats
+                                        : CAT_ROW + f;
     s_cat_list = (ui_list_t){.items = s_cat_items, .count = (int16_t)n, .sel = (int16_t)sel};
     snprintf(s_cat_text, sizeof(s_cat_text), "%s", s_cat_items[sel]);
     /* Right-aligned at the top right, as wide as its text. (Choosing a row points the
@@ -506,7 +557,9 @@ static void update_cat_popup(void)
 static void save_view_settings(void)
 {
     cfg_set_int("launch.sort", s_sort);
-    cfg_set_str("launch.cat", s_filter == LAUNCHER_ALL     ? ""
+    cfg_set_str("launch.cat", s_filter == LAUNCHER_ALL         ? ""
+                              : s_filter == LAUNCHER_FAVORITES ? "*favorites"
+                              : s_filter == LAUNCHER_RECENT    ? "*recent"
                               : s_filter == LDB_UNFILED ? "Unfiled"
                                                         : launcher_db_cat_name(s_filter));
 }
@@ -519,9 +572,31 @@ static void load_view_settings(void)
     }
     const char *c = cfg_get_str("launch.cat", "");
     s_filter = !c[0]                        ? LAUNCHER_ALL
+               : !strcmp(c, "*favorites")   ? LAUNCHER_FAVORITES
+               : !strcmp(c, "*recent")      ? LAUNCHER_RECENT
                : !strcmp(c, "Unfiled")      ? LDB_UNFILED
                : launcher_db_cat_find(c) >= 0 ? launcher_db_cat_find(c)
                                             : LAUNCHER_ALL;
+}
+
+/* A line along the bottom, under the grid. */
+static void bottom_line(const char *line)
+{
+    const ui_font_t *f = &ui_font_std;
+    int h = f->line_height + 4, y = ui_app_height() - h;
+    ui_fb_fill_rect(0, y, ui_fb_width(), h, ui_role(UI_ROLE_TITLE_BG));
+    ui_text_draw(f, 4, ui_text_center_y(f, y, h), line, ui_role(UI_ROLE_TITLE_TEXT));
+}
+
+static void draw_all(void)
+{
+    ui_form_draw(&s_form);
+    update_scroll();
+    if (s_typed[0]) {
+        char line[64];
+        snprintf(line, sizeof(line), s_nview ? "Apps: %s   (Return opens the first)" : "Apps: %s", s_typed);
+        bottom_line(line);
+    }
 }
 
 /* Everything again: after a change to the apps, categories, filter or order. */
@@ -530,8 +605,7 @@ static void refresh_view(bool draw)
     build_view();
     update_cat_popup();
     if (draw) {
-        ui_form_draw(&s_form);
-        update_scroll();
+        draw_all();
     }
 }
 
@@ -547,14 +621,10 @@ static void panel_draw(ui_widget_t *w)
 /* What was switched, for a moment along the bottom. */
 static void say(const char *line)
 {
-    ui_form_draw(&s_form);
-    update_scroll();
+    draw_all();
     s_said = line != NULL;
     if (s_said) {
-        const ui_font_t *f = &ui_font_std;
-        int h = f->line_height + 4, y = ui_app_height() - h;
-        ui_fb_fill_rect(0, y, ui_fb_width(), h, ui_role(UI_ROLE_TITLE_BG));
-        ui_text_draw(f, 4, ui_text_center_y(f, y, h), line, ui_role(UI_ROLE_TITLE_TEXT));
+        bottom_line(line);
         os_set_timeout(3000);
     } else {
         refresh_clock(false);
@@ -625,7 +695,8 @@ static void load_categories(void)
 
 static void launcher_start(void)
 {
-    s_said = false;
+    s_said = s_recent = false;
+    s_typed[0] = '\0';
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
     s_panel_down = s_panel_in = -1;
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
@@ -635,8 +706,7 @@ static void launcher_start(void)
     refresh_view(false);
     s_scroll.value = (int16_t)s_top_row;
     refresh_clock(false);
-    ui_form_draw(&s_form);
-    update_scroll();
+    draw_all();
 }
 
 /* The apps for the Category dialog: all of them, by name. */
@@ -705,6 +775,35 @@ static void do_command(int cmd)
     }
 }
 
+/* A letter typed or written: the apps it begins a word of. False if it isn't for this. */
+static bool typed(uint16_t ch)
+{
+    size_t n = strlen(s_typed);
+    if (ch == '\n' && n) {
+        if (s_nview) {
+            os_switch_app(app_of(s_view[0]));
+        }
+        return true;
+    }
+    if (ch == '\b' && n) {
+        do {
+            s_typed[--n] = '\0';
+        } while (n && (s_typed[n] & 0xc0) == 0x80); /* a whole character */
+    } else if (ch > ' ' && ch != 0x7f && ch != EVT_CH_TAB && ch != EVT_CH_BACKTAB && n + 4 < sizeof(s_typed)) {
+        char u[4];
+        int len = utf8_encode(ch, u);
+        memcpy(&s_typed[n], u, (size_t)len);
+        s_typed[n + (size_t)len] = '\0';
+    } else if (ch == ' ' && n && n + 4 < sizeof(s_typed)) {
+        strcat(s_typed, " ");
+    } else {
+        return n && ch == ' ';
+    }
+    s_top_row = 0;
+    refresh_view(true);
+    return true;
+}
+
 static void launcher_handle(const evt_t *e)
 {
     /* The card can come or go while the launcher is open: its apps come and go with it. */
@@ -723,8 +822,7 @@ static void launcher_handle(const evt_t *e)
     }
     if (e->type == EVT_NIL && s_said) {
         s_said = false;
-        ui_form_draw(&s_form);
-        update_scroll();
+        draw_all();
     }
     if (e->type == EVT_NIL) {
         refresh_clock(true);
@@ -733,8 +831,18 @@ static void launcher_handle(const evt_t *e)
     }
     if (e->type == EVT_REDRAW) {
         place_panel();
-        ui_form_draw(&s_form);
-        update_scroll();
+        draw_all();
+        return;
+    }
+    if (e->type == EVT_CHAR && typed(e->key.code)) {
+        return;
+    }
+    if (e->type == EVT_KEY_DOWN && e->key.code == KEY_HOME) {
+        /* Home here: everything typed away, else the apps used last, and back. */
+        s_recent = !s_typed[0] && !s_recent && s_filter != LAUNCHER_RECENT;
+        s_typed[0] = '\0';
+        s_top_row = 0;
+        refresh_view(true);
         return;
     }
     if (ui_form_handle(&s_form, e)) {
@@ -771,11 +879,17 @@ static void launcher_handle(const evt_t *e)
         do_command(e->ctl.id);
     } else if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_CAT) {
         int v = e->ctl.value;
-        if (v == s_ncats + 2) {
+        s_recent = false;
+        s_typed[0] = '\0';
+        if (v == CAT_ROW + s_ncats + 1) {
             do_command(CMD_EDIT_CATS);
             return;
         }
-        s_filter = v == 0 ? LAUNCHER_ALL : v == s_ncats + 1 ? LDB_UNFILED : v - 1;
+        s_filter = v == 0                   ? LAUNCHER_ALL
+                   : v == 1                 ? LAUNCHER_FAVORITES
+                   : v == 2                 ? LAUNCHER_RECENT
+                   : v == CAT_ROW + s_ncats ? LDB_UNFILED
+                                            : v - CAT_ROW;
         s_top_row = 0;
         save_view_settings();
         refresh_view(true);

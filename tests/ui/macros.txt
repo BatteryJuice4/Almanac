@@ -3,7 +3,7 @@
 # with a Stop mark on the writing area; Stop asks for a name. Steps are kept by meaning
 # (app, control, row, menu, typing; taps on alerts as raw strokes), a control's label as a
 # note after it, and the app and screen checked when played.
-key home
+app launcher
 key down
 wait 50
 tap 143 50                  # Macros
@@ -34,7 +34,7 @@ filehas /sd/PDA/macros/Shopping.txt \nin memo "New Memo"\ntype "Shopping\\nmilk"
 tap 20 229                  # Run: a second memo
 wait 300
 check mac_played_$THEME
-key home
+app launcher
 wait 50
 tap 143 50                  # Macros
 wait 50
@@ -78,7 +78,7 @@ tap 150 150                 # outside: closed
 wait 50
 # A macro that meets another screen stops and says where.
 putfile /sd/PDA/macros/Bad.txt almanac-macro 1\nname Bad\napp memo\nin memo "Nowhere"\ncontrol 3\n
-key home
+app launcher
 wait 50
 tap 143 50
 wait 50
@@ -91,7 +91,7 @@ tap 30 220                  # OK
 wait 50
 # A real tap stops a macro playing at its recorded speed.
 putfile /sd/PDA/macros/Slow.txt almanac-macro 1\nname Slow\napp memo\nwait 5000\napp todo\n
-key home
+app launcher
 wait 50
 tap 143 50
 wait 50

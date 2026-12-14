@@ -3960,7 +3960,7 @@ static void popup_open(ui_form_t *f, ui_widget_t *w)
     }
     ui_rect_t clip = ui_fb_get_clip(); /* the list may cover a pane's edge */
     ui_fb_set_clip(NULL);
-    int choice = ui_popup_list(l, ui_rect(x < 0 ? 0 : x, w->r.y, width, 0), 10);
+    int choice = ui_popup_list(l, ui_rect(x < 0 ? 0 : x, w->r.y, width, 0), 12);
     ui_fb_set_clip(&clip);
     if (choice >= 0) {
         l->sel = (int16_t)choice;

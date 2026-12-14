@@ -282,12 +282,17 @@ static void beam_pkg(const pkg_info_t *info)
 
 bool launcher_app_options(const os_app_t *app)
 {
-    enum { O_INFO, O_CATEGORY, O_SETTINGS, O_BEAM, O_DELETE, O_STOP };
+    enum { O_INFO, O_FAVORITE, O_CATEGORY, O_SETTINGS, O_BEAM, O_DELETE, O_STOP };
     const pkg_t *p = pkg_of(app);
-    const char *items[6];
-    int what[6], n = 0;
+    const char *items[7];
+    int what[7], n = 0;
     items[n] = "Info";
     what[n++] = O_INFO;
+    bool fav = launcher_db_favorite(app->name);
+    if (launcher_db_writable()) {
+        items[n] = fav ? "Remove from Favorites" : "Add to Favorites";
+        what[n++] = O_FAVORITE;
+    }
     items[n] = "Category...";
     what[n++] = O_CATEGORY;
     if (p ? p->info.has_settings : app->settings != NULL) {
@@ -313,6 +318,10 @@ bool launcher_app_options(const os_app_t *app)
     case O_INFO:
         show_info(app);
         return false;
+    case O_FAVORITE:
+        launcher_db_set_favorite(app->name, !fav);
+        launcher_db_save();
+        return true;
     case O_CATEGORY: {
         const os_app_t *one[1] = {app};
         launcher_assign_categories(one, 1);
