@@ -24,9 +24,11 @@ revision.
 ## Apps (card apps, in Rust)
 
 ### 14. Metronome and Tuner
-The metronome needs only the buzzer; the tuner needs the audio module's microphone in `pda.h`,
-which card apps can't use yet. **My advice:** the metronome any time, the tuner when there is a
-second use for the microphone.
+The tuner needs the audio module's microphone, which card apps can't use yet. The metronome
+needs only the buzzer, but (found 2026-12-13) an app can't keep the device on, so Auto-off would
+stop it after 1 to 3 minutes. **Needs your yes for:** two additions to `pda.h` (revision 39, with
+the type-to-find chooser): a call by which an app says it is busy, so Auto-off waits (never past
+5 % of battery), and the microphone. **My advice:** both, in one revision.
 
 ### 15. Transit
 Timetables from a city's open GTFS data, made smaller on a PC as Maps does. Works without a
