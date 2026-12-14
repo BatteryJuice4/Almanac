@@ -348,15 +348,29 @@ static void draw_week(const ui_widget_t *w, int part)
     int y0, m0, d0, y1, m1, d1;
     dt_civil_from_days(week_sunday(m), &y0, &m0, &d0);
     dt_civil_from_days(week_sunday(m) + 6, &y1, &m1, &d1);
-    char head[40]; /* "6 - 12 Dec 2026", "29 Nov - 5 Dec 2026", "28 Dec 2026 - 3 Jan 2027" */
-    if (m0 == m1) {
-        snprintf(head, sizeof(head), "%d - %d %s %d", d0, d1, dt_month_short[m1 - 1], y1);
-    } else if (y0 == y1) {
-        snprintf(head, sizeof(head), "%d %s - %d %s %d", d0, dt_month_short[m0 - 1], d1,
-                 dt_month_short[m1 - 1], y1);
+    /* "Dec 6 - 12, 2026", "Nov 29 - Dec 5, 2026", "Dec 28, 2026 - Jan 3, 2027"; the day first:
+     * "6 - 12 Dec 2026", "29 Nov - 5 Dec 2026", "28 Dec 2026 - 3 Jan 2027" */
+    char head[60], from[20], to[20];
+    if (y0 != y1) {
+        dt_format_date_long(y0, m0, d0, from, sizeof(from));
+        dt_format_date_long(y1, m1, d1, to, sizeof(to));
+        snprintf(head, sizeof(head), "%s - %s", from, to);
+    } else if (dt_order() != DT_MDY) {
+        if (m0 == m1) {
+            snprintf(from, sizeof(from), "%d", d0);
+        } else {
+            dt_format_month_day(m0, d0, from, sizeof(from));
+        }
+        dt_format_date_long(y1, m1, d1, to, sizeof(to));
+        snprintf(head, sizeof(head), "%s - %s", from, to);
     } else {
-        snprintf(head, sizeof(head), "%d %s %d - %d %s %d", d0, dt_month_short[m0 - 1], y0, d1,
-                 dt_month_short[m1 - 1], y1);
+        dt_format_month_day(m0, d0, from, sizeof(from));
+        if (m0 == m1) {
+            snprintf(to, sizeof(to), "%d", d1);
+        } else {
+            dt_format_month_day(m1, d1, to, sizeof(to));
+        }
+        snprintf(head, sizeof(head), "%s - %s, %d", from, to, y1);
     }
     ui_draw_text_centered(&ui_font_bold,
                           ui_rect(w->r.x + 22, w->r.y, w->r.w - 44, ui_font_bold.line_height + 1),
