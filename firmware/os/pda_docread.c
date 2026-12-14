@@ -13,77 +13,35 @@
 #include <string.h>
 
 #include "hal.h"
-#include "os/appnet.h"
+#include "os/app_perm.h"
 #include "os/gps.h"
-#include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/pkg.h"
 #include "pda.h"
-#include "ui/form.h"
 
 #define TAG "docs"
 
 /* ---- Permission ------------------------------------------------------------------------ */
 
-static char s_checked_id[PKG_ID_MAX + 1];
-static bool s_manifest_ok;
+static bool asks(const pkg_info_t *info)
+{
+    return info->tracks;
+}
+
+static const app_perm_t s_perm = {
+    "tracks", PDA_TRACKS_PERM_FILE, "GPS Tracks",
+    "Let %s read your GPS tracks? They show where you have been. You can change this in the "
+    "app's Info.",
+    asks};
 
 int pda_tracks_perm(const char *id)
 {
-    char v[4];
-    return appnet_kv_get(PDA_TRACKS_PERM_FILE, id, v, sizeof(v)) ? v[0] == '1' : -1;
+    return app_perm_get(&s_perm, id);
 }
 
 void pda_tracks_set_perm(const char *id, int allowed)
 {
-    appnet_kv_put(PDA_TRACKS_PERM_FILE, id, allowed < 0 ? NULL : allowed ? "1" : "0", 1000);
-}
-
-void pda_docread_app_stopped(void)
-{
-    s_checked_id[0] = '\0';
-}
-
-/* May the running app read the tracks? Asks the user the first time. */
-static bool tracks_allowed(void)
-{
-    const char *id = pda_rt_id();
-    if (!id[0]) {
-        return false;
-    }
-    if (strcmp(s_checked_id, id) != 0) {
-        char dir[HAL_FS_PATH_MAX];
-        pkg_info_t info;
-        if (pda_rt_package_dir()[0]) {
-            snprintf(dir, sizeof(dir), "%s", pda_rt_package_dir());
-        } else {
-            pkg_dir(id, dir, sizeof(dir));
-        }
-        s_manifest_ok = pkg_read_manifest(dir, id, &info) && info.tracks;
-        snprintf(s_checked_id, sizeof(s_checked_id), "%s", id);
-        if (!s_manifest_ok) {
-            LOG_W(TAG, "%s: no \"tracks\": true in its manifest", id);
-        }
-    }
-    if (!s_manifest_ok) {
-        return false;
-    }
-    int v = pda_tracks_perm(id);
-    if (v < 0) {
-        if (os_background()) {
-            return false;
-        }
-        const pkg_t *p = pkg_find(id);
-        char msg[200];
-        snprintf(msg, sizeof(msg),
-                 "Let %s read your GPS tracks? They show where you have been. You can change "
-                 "this in the app's Info.",
-                 p && p->info.name[0] ? p->info.name : id);
-        v = ui_alert(UI_ALERT_CONFIRM, "GPS Tracks", msg, "Allow|Don't Allow") == 0;
-        pda_tracks_set_perm(id, v);
-        LOG_I(TAG, "%s: tracks %s by the user", id, v ? "allowed" : "refused");
-    }
-    return v > 0;
+    app_perm_set(&s_perm, id, allowed);
 }
 
 /* ---- Reading --------------------------------------------------------------------------- */
@@ -112,7 +70,7 @@ static const char *kind_dir(int kind, int *err)
     case PDA_DOC_MAP:
         return "/sd/PDA/maps";
     case PDA_DOC_TRACK:
-        if (!tracks_allowed()) {
+        if (!app_perm_allowed(&s_perm)) {
             *err = PDA_E_DENIED;
             return NULL;
         }

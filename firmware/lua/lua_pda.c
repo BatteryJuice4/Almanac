@@ -2339,6 +2339,48 @@ static int l_choose(lua_State *L)
     return 1;
 }
 
+/* pda.choose_find(title, items, {hint =, other =}) (revision 39) -> number, what was typed;
+ * "other", what was typed; or nil. */
+static int l_choose_find(lua_State *L)
+{
+    const char *title = luaL_checkstring(L, 1);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    lua_Integer n = luaL_len(L, 2);
+    luaL_argcheck(L, n >= 0 && n <= 5000, 2, "at most 5000 items");
+    const char *hint = NULL, *other = NULL;
+    if (!lua_isnoneornil(L, 3)) {
+        luaL_checktype(L, 3, LUA_TTABLE);
+        lua_getfield(L, 3, "hint"); /* both stay on the stack during the dialog */
+        hint = luaL_optstring(L, -1, NULL);
+        lua_getfield(L, 3, "other");
+        other = luaL_optstring(L, -1, NULL);
+    }
+    const char **arr = lua_newuserdatauv(L, sizeof(char *) * (size_t)(n ? n : 1), 0);
+    lua_createtable(L, (int)n, 0); /* the items as strings, kept during the dialog */
+    for (lua_Integer i = 1; i <= n; i++) {
+        lua_geti(L, 2, i);
+        luaL_tolstring(L, -1, NULL);
+        arr[i - 1] = lua_tostring(L, -1);
+        lua_rawseti(L, -3, i);
+        lua_pop(L, 1);
+    }
+    char typed[128];
+    lua_rt_watchdog_pause();
+    int r = pda_choose_find(title, hint, arr, (int)n, other, typed, sizeof(typed));
+    lua_rt_watchdog_resume();
+    if (r == PDA_CHOSE_NONE) {
+        lua_pushnil(L);
+        return 1;
+    }
+    if (r == PDA_CHOSE_OTHER) {
+        lua_pushstring(L, "other");
+    } else {
+        lua_pushinteger(L, r + 1);
+    }
+    lua_pushstring(L, typed);
+    return 2;
+}
+
 static int l_progress_open(lua_State *L)
 {
     const char *title = luaL_checkstring(L, 1);
@@ -3074,6 +3116,62 @@ static int l_sound(lua_State *L)
     return 0;
 }
 
+/* Revision 39. pda.stay_awake(on): Auto-off waits. */
+static int l_stay_awake(lua_State *L)
+{
+    luaL_checktype(L, 1, LUA_TBOOLEAN);
+    pda_stay_awake(lua_toboolean(L, 1));
+    return 0;
+}
+
+void lpda_push_mic_error(lua_State *L, int err)
+{
+    lua_pushstring(L, err == PDA_E_DENIED  ? "not allowed"
+                      : err == PDA_E_NOENT ? "no microphone"
+                      : err == PDA_E_NOMEM ? "out of memory"
+                                           : "microphone error");
+}
+
+/* pda.mic_open() -> true, or nil and why; the sound comes to the app's mic(n). */
+static int l_mic_open(lua_State *L)
+{
+    lua_rt_watchdog_pause(); /* the user may be asked */
+    int r = pda_mic_open();
+    lua_rt_watchdog_resume();
+    if (r < 0) {
+        lua_pushnil(L);
+        lpda_push_mic_error(L, r);
+        return 2;
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+static int l_mic_close(lua_State *L)
+{
+    (void)L;
+    pda_mic_close();
+    return 0;
+}
+
+/* pda.mic_read([max]) -> a string, two bytes a sample (string.unpack "<i2"). */
+static int l_mic_read(lua_State *L)
+{
+    lua_Integer max = luaL_optinteger(L, 1, 8192);
+    luaL_argcheck(L, max >= 0 && max <= 8192, 1, "0 to 8192 samples");
+    luaL_Buffer b;
+    int16_t *p = (int16_t *)luaL_buffinitsize(L, &b, ((size_t)max + 1) * 2); /* aligned: a box */
+    int n = pda_mic_read(p, (int)max);
+    luaL_pushresultsize(&b, n > 0 ? (size_t)n * 2 : 0);
+    return 1;
+}
+
+static int l_mic_level(lua_State *L)
+{
+    lua_pushinteger(L, pda_mic_level());
+    return 1;
+}
+
 /* pda.qr_body(), pda.qr_field(key): the scanned code the app was opened with
  * (revision 5, docs/qr.md), or nil. */
 static int l_qr_body(lua_State *L)
@@ -3440,6 +3538,12 @@ int luaopen_pda(lua_State *L)
         {"log", l_log},
         {"beep", l_beep},
         {"sound", l_sound},
+        {"choose_find", l_choose_find}, /* revision 39 */
+        {"stay_awake", l_stay_awake},
+        {"mic_open", l_mic_open},
+        {"mic_close", l_mic_close},
+        {"mic_read", l_mic_read},
+        {"mic_level", l_mic_level},
         {"battery", l_battery},
         {"qr_body", l_qr_body},
         {"qr_field", l_qr_field},

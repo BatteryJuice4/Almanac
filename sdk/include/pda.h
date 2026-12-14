@@ -60,7 +60,10 @@
  * functions); revision 36 (2026-12-10) big files written in parts (pda_file_append,
  * pda_file_write_at, pda_file_rename); revision 37 (2026-12-12) what the device can do,
  * built in or from a module (pda_feature, PDA_EVT_FEATURE, the manifest's "uses"); revision
- * 38 (2026-12-12) the buzzer and the vibration motor (pda_sound; pda_beep is heard now).
+ * 38 (2026-12-12) the buzzer and the vibration motor (pda_sound; pda_beep is heard now);
+ * revision 39 (2026-12-13) a long list to choose from by typing (pda_choose_find), keeping
+ * the device on (pda_stay_awake), and the microphone (pda_mic_*, PDA_EVT_MIC; the
+ * manifest's "mic").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -100,7 +103,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 38
+#define PDA_API_REVISION 39
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -280,6 +283,8 @@ typedef enum {
                                0, or a PDA_NET_E_* error. See "Network" below. */
     PDA_EVT_FEATURE = 16,   /* revision 37: id: PDA_FEAT_*, value: PDA_HERE_* (a module was
                                plugged in or taken out, or the user chose another part) */
+    PDA_EVT_MIC = 17,       /* revision 39: value: samples waiting (pda_mic_read), or a
+                               PDA_E_*: the microphone stopped */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -761,6 +766,16 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
 /* A list to choose from, with OK and Cancel (8 rows show; more scroll). `sel` is chosen at
  * first (-1: none). Returns the item (0-based), or -1. */
 int pda_choose(const char *title, const char *const *items, int count, int sel);
+/* Revision 39. A long list with a search line above it: typing leaves the items that have
+ * every word typed somewhere in them (case and accents ignored). A tap chooses; so does
+ * Return when one is left or marked. Up to 100 rows show at a time (the user types more to
+ * see others). hint: shown in the empty line ("Find" for NULL). other: a button for
+ * something that isn't in the list, or NULL. typed (cap bytes, or NULL): what was typed, for
+ * `other`. Returns the item (0-based), PDA_CHOSE_NONE or PDA_CHOSE_OTHER. */
+#define PDA_CHOSE_NONE  (-1)
+#define PDA_CHOSE_OTHER (-2)
+int pda_choose_find(const char *title, const char *hint, const char *const *items, int count,
+                    const char *other, char *typed, int cap);
 /* Revision 13. A whole number from min to max, typed or tapped on a keypad (its '-'
  * changes the sign when min < 0). *value is shown first and set on OK; a number out of
  * range is not taken (the range is shown). Returns 1 for OK, 0 for Cancel. */
@@ -1493,6 +1508,31 @@ enum {
     PDA_SOUND_ALARM = 3,
 };
 int pda_sound(int sound);
+
+/* ---- Revision 39 (2026-12-13) --------------------------------------------------------------- */
+
+/* While `on`, Auto-off leaves the device on: for an app the user watches or hears without
+ * touching it, such as a metronome. It uses the battery up in a day or two instead of weeks,
+ * so turn it off again as soon as the work is done. The power button still turns the device
+ * off, and at 5 % of battery Auto-off no longer waits. It ends when the app stops. */
+void pda_stay_awake(int on);
+
+/* The microphone, built in or a module's (pda_feature(PDA_FEAT_MICROPHONE)). The app's
+ * manifest needs "mic": true, and the user is asked the first time.
+ *
+ * pda_mic_open turns it on: PDA_OK, PDA_E_DENIED, PDA_E_NOENT (no microphone) or
+ * PDA_E_NOMEM (it takes about 40 KB of the app's memory while open). PDA_EVT_MIC then comes
+ * about 16 times a second with the number of samples waiting. pda_mic_read takes up to max
+ * of them: signed, 16 bits, one channel, PDA_MIC_RATE a second; it returns how many, or
+ * PDA_E_NOENT when it is not open. Only the last half second is kept, and a moment lost on
+ * the way from a module is left out. PDA_EVT_MIC with a negative value: it stopped (the
+ * module was taken out); it is closed then. It also closes when the app stops.
+ * pda_mic_level: the loudest of the last moment, 0..100. */
+#define PDA_MIC_RATE 16000
+int pda_mic_open(void);
+void pda_mic_close(void);
+int pda_mic_read(int16_t *out, int max);
+int pda_mic_level(void);
 
 #ifdef __cplusplus
 }

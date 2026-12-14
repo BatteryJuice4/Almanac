@@ -328,3 +328,6 @@ ABI(PDA_API_REVISION >= 37 && PDA_EVT_FEATURE == 16 && PDA_FEAT_WIFI == 1 &&
 /* Revision 38: sounds. */
 ABI(PDA_API_REVISION >= 38 && PDA_FEAT_SOUND == 22 && PDA_FEAT_VIBRATE == 23 &&
     PDA_SOUND_NONE == 0 && PDA_SOUND_KEY == 1 && PDA_SOUND_MESSAGE == 2 && PDA_SOUND_ALARM == 3);
+/* Revision 39: choosing by typing, staying awake, the microphone. */
+ABI(PDA_API_REVISION >= 39 && PDA_EVT_MIC == 17 && PDA_CHOSE_NONE == -1 && PDA_CHOSE_OTHER == -2 &&
+    PDA_MIC_RATE == 16000);

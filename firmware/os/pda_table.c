@@ -157,4 +157,10 @@ const pda_api_table_t pda_api_table = {
     pda_file_rename,
     pda_feature,
     pda_sound,
+    pda_choose_find,
+    pda_stay_awake,
+    pda_mic_open,
+    pda_mic_close,
+    pda_mic_read,
+    pda_mic_level,
 };

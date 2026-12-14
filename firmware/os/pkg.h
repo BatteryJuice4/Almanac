@@ -48,6 +48,7 @@ typedef struct {
     bool net;          /* "net": true (revision 29): it may ask to use the network */
     bool records;      /* "records": true (revision 31): it may ask for the apps' records */
     bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */
+    bool mic;          /* "mic": true (revision 39): it may ask to hear the microphone */
     /* "uses": {"location": "needed", "camera": "optional"} (revision 37): sets of
      * HAL_FEAT(PDA_FEAT_*) bits. Names this system does not know are left out. */
     uint32_t needs, uses;

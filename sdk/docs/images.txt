@@ -146,3 +146,7 @@ order-list.png          order_list_mono
 net-ask.png             net_ask_mono
 net-hello.png           net_hello_mono
 net-gemini.png          net_gemini_mono
+
+# The microphone and the long list (sdk/examples/noise.pda, tests/ui/noise.txt)
+mic-noise.png           noise_listen_mono
+find-list.png           noise_typed_mono

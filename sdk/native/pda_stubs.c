@@ -775,3 +775,33 @@ int pda_sound(int sound)
 {
     return pda__api->sound(sound);
 }
+
+int pda_choose_find(const char *title, const char *hint, const char *const *items, int count, const char *other, char *typed, int cap)
+{
+    return pda__api->choose_find(title, hint, items, count, other, typed, cap);
+}
+
+void pda_stay_awake(int on)
+{
+    pda__api->stay_awake(on);
+}
+
+int pda_mic_open(void)
+{
+    return pda__api->mic_open();
+}
+
+void pda_mic_close(void)
+{
+    pda__api->mic_close();
+}
+
+int pda_mic_read(int16_t *out, int max)
+{
+    return pda__api->mic_read(out, max);
+}
+
+int pda_mic_level(void)
+{
+    return pda__api->mic_level();
+}

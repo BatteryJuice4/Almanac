@@ -291,6 +291,13 @@ static bool stay_awake(void)
     return hal_bt_state() == HAL_BT_SENDING || mail_busy(); /* a beam on its way, a mail check */
 }
 
+static bool s_app_busy; /* os_app_busy(): the card app in front */
+
+void os_app_busy(bool on)
+{
+    s_app_busy = on;
+}
+
 static bool turn_off(bool force)
 {
     if (s_off) {
@@ -339,7 +346,7 @@ bool os_auto_off_due(void)
         LOG_W(TAG, "battery empty");
         return turn_off(true); /* whatever is going on */
     }
-    if (stay_awake()) {
+    if (stay_awake() || (s_app_busy && !lowbatt_saving())) {
         s_last_input = hal_time_ms(); /* busy: count again from now */
         return false;
     }

@@ -5,6 +5,7 @@
  *
  * Scripts plug it in with `exp insert audio` (or `exp insert camera`: microphone only)
  * and then:
+ *   audio tone HZ [TENTHS]  a steady tone instead (0: the voice again)
  *   audio level PCT        how loud the sound in front of the microphone is (0 = quiet)
  *   audio drop N           loses the module's next N frames on the wire
  *   audio played MIN MAX   checks the speaker has played MIN..MAX ms since the last check
@@ -28,6 +29,7 @@ static uint8_t s_caps;
 static char s_name[AUD_NAME_MAX + 1];
 static audmod_t s_mod;
 static int s_level = 40;
+static double s_tone; /* Hz, 0 = the voice */
 static int s_drop;
 static uint32_t s_phase;  /* samples made so far */
 static uint64_t s_played; /* samples the speaker played since the last check */
@@ -58,6 +60,10 @@ static int hw_mic(void *ctx, int16_t *pcm, int n)
         double env = 0.55 + 0.45 * sin(2 * PI * 4 * t);
         double f = 220 + 80 * sin(2 * PI * 0.5 * t);
         double v = s_level / 100.0 * 8000.0 * env * sin(2 * PI * f * t);
+        if (s_tone > 0) { /* like a string: the octave and the twelfth above sound too */
+            double a = 2 * PI * s_tone * t;
+            v = s_level / 100.0 * 8000.0 * (0.6 * sin(a) + 0.3 * sin(2 * a) + 0.1 * sin(3 * a));
+        }
         pcm[i] = (int16_t)lrint(v);
     }
     return n;
@@ -129,6 +135,10 @@ bool sim_audio_command(int argc, char **argv, const char **why)
 {
     static char msg[96];
     *why = msg;
+    if ((argc == 2 || argc == 3) && !strcmp(argv[0], "tone")) {
+        s_tone = atoi(argv[1]) + (argc == 3 ? atoi(argv[2]) / 10.0 : 0);
+        return true;
+    }
     if (argc == 2 && !strcmp(argv[0], "level")) {
         s_level = atoi(argv[1]);
         return true;

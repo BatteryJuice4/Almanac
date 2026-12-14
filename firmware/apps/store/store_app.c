@@ -950,9 +950,10 @@ static void permissions(char **o, char *end, uint8_t needs)
         append(o, end, "none\\\n");
         return;
     }
-    const char *names[] = {"the network", "your records", "your GPS tracks"};
+    const char *names[] = {"the network", "your records", "your GPS tracks",
+                           "the microphone"};
     bool first = true;
-    for (int b = 0; b < 3; b++) {
+    for (int b = 0; b < 4; b++) {
         if (needs & (1 << b)) {
             append(o, end, first ? "" : ", ");
             append(o, end, names[b]);

@@ -23,6 +23,7 @@ enum {
     STORE_NEEDS_NET = 1 << 0,
     STORE_NEEDS_RECORDS = 1 << 1,
     STORE_NEEDS_TRACKS = 1 << 2,
+    STORE_NEEDS_MIC = 1 << 3,
 };
 
 typedef struct {

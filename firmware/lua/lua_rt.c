@@ -669,6 +669,16 @@ static int dispatch(lua_State *L)
         n = 1;
         break;
     }
+    case PDA_EVT_MIC: /* mic(samples waiting), or mic(nil, why) when it stopped */
+        if (e->value >= 0) {
+            lua_pushinteger(L, e->value);
+            n = 1;
+        } else {
+            lua_pushnil(L);
+            lpda_push_mic_error(L, e->value);
+            n = 2;
+        }
+        break;
     case PDA_EVT_FEATURE:
         lua_pushstring(L, part_name(e->id));
         lpda_push_here(L, e->value);
@@ -816,6 +826,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_FEATURE:
         call("feature", &pe);
+        break;
+    case PDA_EVT_MIC:
+        call("mic", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

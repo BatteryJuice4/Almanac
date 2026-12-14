@@ -397,6 +397,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->records);
         } else if (!strcmp(key, "tracks")) {
             json_get_bool(&j, &out->tracks);
+        } else if (!strcmp(key, "mic")) {
+            json_get_bool(&j, &out->mic);
         } else if (!strcmp(key, "uses")) {
             pkg_read_uses(&j, &out->needs, &out->uses);
         } else if (!strcmp(key, "languages")) {

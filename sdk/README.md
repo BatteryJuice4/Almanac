@@ -73,7 +73,8 @@ hello.pda/
   asked once, and every record call answers `"not allowed"` without it. And
   `"tracks": true` (revision 32) for apps that read the GPS app's tracks
   (`pda.documents("track")` ...): they show where the user has been, so the user is asked
-  once too.
+  once too. And `"mic": true` (revision 39) for apps that listen (`pda.mic_open`), asked
+  once as well.
   Add `"uses": {"location": "needed", "camera": "optional"}` (revision 37) to say which of
   the device's features the app needs, or only makes use of (names: `pda.feature` below).
   When one it needs is not there, the system says so as the app opens ("This app needs:
@@ -122,6 +123,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `net(id, what, error)` | Revision 29: news of a connection from `pda.connect`: `what` is `"open"` (connected, or failed if `error` is set), `"data"` (bytes arrived: take them with `pda.receive`; the next `"data"` comes only after a receive found nothing more), `"sent"` (room to send again after a short `pda.send`) or `"closed"`. `error` as for `fetched`, plus `"cert_changed"`. |
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 | `feature(name, where)` | Revision 37: one of the device's features changed: `name` as in `pda.feature()`, `where` `"built-in"`, `"module"` or nil (a module was plugged in or taken out, or the user chose the other part in Settings). |
+| `mic(waiting, why)` | Revision 39: sound from the microphone (`pda.mic_open`), about 16 times a second: how many samples wait. nil and why when it stopped (the module was taken out). |
 
 The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
 rows if you set a title. All drawing is clipped to the app area.
@@ -638,6 +640,7 @@ Revision 8 dialogs:
 |---|---|
 | `pda.prompt(title, [label], [text], [kind], [max])` | A one-line question with OK and Cancel; returns the text, or nil for Cancel. `kind` is `"text"` (default), `"password"` (shown as `*`s; `max` up to 63) or `"number"`; `max` characters (default 100, at most 255). |
 | `pda.choose(title, items, [sel])` | Choose one of a list (8 rows show, more scroll; Up/Down move, Return is OK); returns its number, or nil. |
+| `pda.choose_find(title, items, [{hint =, other =}])` | Revision 39: a long list (up to 5000) with a search line: typing leaves the items with every word typed somewhere in them, case and accents ignored. Returns the item's number and what was typed; `"other"` and what was typed for the button `other` (for something not in the list); or nil. |
 | `pda.progress_open(title, [message])` | A progress box with a bar and Cancel, for long work. While it is open the pen is its own: the app gets no pen events. |
 | `pda.progress_set(percent, [message])` | Moves the bar (0–100) and changes the line; returns false once Cancel was tapped (stop then). Each call keeps the watchdog from stopping a long job, so the work can run in one go (call it every second or so) or a step at a time from `pda.timer`. |
 | `pda.progress_close()` | Takes the box away. |
@@ -681,6 +684,10 @@ The package folder itself is read-only, and only through `require`.
 | `pda.log(...)`, `print(...)` | To the debug log (USB serial; the simulator's console). |
 | `pda.beep([hz], [ms])` | A tone on the buzzer, at most 2000 ms (default 2000 Hz, 100 ms), for games and tools. Silent when the user has sounds off or Do Not Disturb on, and in their quiet hours. |
 | `pda.sound(name)` | Revision 38: one of the system's sounds: `"message"`, `"alarm"` (repeats until the user taps or presses anything, or a minute and a half), `"key"` (a tick, if the user wants ticks), `"none"` (silence). Heard, felt, both or neither, as the user chose in Settings ▸ Sounds. In quiet hours only `"alarm"` plays. |
+| `pda.stay_awake(on)` | Revision 39: while `true`, Auto-off leaves the device on, for an app that is watched or heard without being touched. The battery lasts a day or two like that, not weeks: turn it off as soon as the work is done. The power button still works, below 5 % of battery Auto-off no longer waits, and it ends with the app. |
+| `pda.mic_open()` | Revision 39: turns the microphone on (built in or a module's): `true`, or nil and why (`"not allowed"`, `"no microphone"`, `"out of memory"`). The manifest needs `"mic": true`, and the user is asked once. The sound comes to the app's `mic`. Example: `sdk/examples/noise.pda`. |
+| `pda.mic_read([max])` | The samples waiting, the oldest first, as a string of 16-bit numbers (`string.unpack("<i2", s, i)`), 16000 a second. Only the last half second is kept. |
+| `pda.mic_level()`, `pda.mic_close()` | The loudest of the last moment (0–100); turns it off (so does the app stopping). |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
@@ -883,3 +890,6 @@ Native apps (`include/pda_native.h`) register with `PDA_APP(start, event, stop)`
 reach these functions through a table the system passes in; `sdk/native/` has the build
 files and `sdk/templates/c` a new app. `PDA_API_VERSION` changes only when something
 incompatible changes; additions bump `PDA_API_REVISION`.
+Revision 39 adds `pda_choose_find` (it returns `PDA_CHOSE_NONE` or `PDA_CHOSE_OTHER` besides an
+item), `pda_stay_awake`, and the microphone: `pda_mic_open`, `pda_mic_read`, `pda_mic_level`,
+`pda_mic_close` and `PDA_EVT_MIC` (the manifest's `"mic": true`, asked once).

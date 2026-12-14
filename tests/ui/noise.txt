@@ -1,0 +1,76 @@
+# themes: both
+# pda.h revision 39 (sdk/examples/noise.pda): the microphone with the simulated audio module
+# (asked for once, refused and allowed in Info), a place chosen by typing, Auto-off waiting
+# while it listens, and the module taken out.
+copydir sdk/examples/noise.pda /sd/PDA/apps/noise.pda
+usb connect
+usb eject
+wait 100
+app noise
+wait 100
+check noise_missing_$THEME
+tap 22 220                      # OK: no microphone
+wait 50
+exp insert audio                # opens Voice Memo
+wait 200
+app noise
+wait 100
+audio level 60
+audio tone 440
+tap 40 224                      # Listen
+wait 100
+check noise_ask_$THEME
+tap 120 220                     # Don't Allow
+wait 100
+check noise_refused_$THEME
+tap 22 220                      # OK
+key home
+wait 50
+key down                        # the next page
+wait 50
+down 28 178                     # hold Noise
+wait 600
+up 28 178
+wait 50
+check noise_hold_$THEME
+tap 60 187                      # Info
+wait 50
+check noise_info_$THEME
+tap 80 220                      # Allow Microphone
+wait 50
+filehas /flash/micperm.txt noise 1
+app settings                    # Auto-off after a minute
+tap 120 198
+tap 110 197
+app noise
+wait 50
+tap 40 224                      # Listen
+wait 1000
+check noise_listen_$THEME
+wait 90000
+power state on                  # it listens: Auto-off waits
+tap 110 34                      # the place, by typing
+wait 400
+check noise_places_$THEME
+type cafe
+wait 400
+check noise_typed_$THEME
+type \n
+wait 500
+check noise_chosen_$THEME
+tap 110 34
+wait 400
+type Shed
+wait 400
+check noise_none_$THEME
+tap 100 222                     # New
+wait 500
+check noise_new_$THEME
+exp remove
+wait 200
+check noise_gone_$THEME
+tap 22 220
+wait 100
+power state on
+wait 62000
+power state off                 # it stopped listening: Auto-off as ever

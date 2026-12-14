@@ -11,7 +11,5 @@
 int pda_records_perm(const char *id);
 /* Keeps an answer (1 or 0), or forgets it (-1: asked again next time). */
 void pda_records_set_perm(const char *id, int allowed);
-/* The running app stopped (its manifest is read again for the next one). */
-void pda_records_app_stopped(void);
 
 #endif

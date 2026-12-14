@@ -13,6 +13,7 @@
 #include "os/os.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
+#include "os/pda_mic.h"
 #include "os/pda_records.h"
 #include "os/appset.h"
 #include "os/beam.h"
@@ -138,6 +139,9 @@ static bool delete_pkg(const pkg_info_t *p)
         if (pda_tracks_perm(chosen.id) >= 0) {
             pda_tracks_set_perm(chosen.id, -1);
         }
+        if (pda_mic_perm(chosen.id) >= 0) {
+            pda_mic_set_perm(chosen.id, -1);
+        }
         launcher_db_forget(chosen.id); /* its category and date */
         if (launcher_db_dirty() && launcher_db_writable()) {
             launcher_db_save();
@@ -179,12 +183,12 @@ static void show_info(const os_app_t *app)
     const pkg_t *p = pkg_of(app);
     int cat = launcher_db_app_cat(app->name);
     const char *cname = cat == LDB_UNFILED ? "Unfiled" : launcher_db_cat_name(cat);
-    char msg[480], uses[120] = "";
+    char msg[520], uses[120] = "";
     if (p) {
         uses_text(&p->info, uses, sizeof(uses));
     }
-    if (p && (p->info.net || p->info.records || p->info.tracks)) {
-        /* revisions 29, 31 and 32: the user's answers, and a way to change them */
+    if (p && (p->info.net || p->info.records || p->info.tracks || p->info.mic)) {
+        /* revisions 29, 31, 32 and 39: the user's answers, and a way to change them */
         unsigned kb = (unsigned)((p->bytes + 1023u) / 1024u);
         static const char *const words[] = {"it will ask first", "not allowed", "allowed"};
         typedef struct {
@@ -192,7 +196,7 @@ static void show_info(const os_app_t *app)
             int (*get)(const char *);
             void (*set)(const char *, int);
         } perm_t;
-        perm_t perm[3];
+        perm_t perm[4];
         int np = 0;
         if (p->info.net) {
             perm[np++] = (perm_t){"Network", "Network", appnet_perm, appnet_set_perm};
@@ -204,8 +208,11 @@ static void show_info(const os_app_t *app)
         if (p->info.tracks) {
             perm[np++] = (perm_t){"GPS tracks", "Tracks", pda_tracks_perm, pda_tracks_set_perm};
         }
-        int v[3];
-        char perms[160] = "";
+        if (p->info.mic) {
+            perm[np++] = (perm_t){"Microphone", "Microphone", pda_mic_perm, pda_mic_set_perm};
+        }
+        int v[4];
+        char perms[200] = "";
         for (int i = 0; i < np; i++) {
             v[i] = perm[i].get(p->info.id);
             size_t l = strlen(perms);
@@ -229,8 +236,8 @@ static void show_info(const os_app_t *app)
         }
         int b = ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, buttons);
         if (b >= 1 && np > 2) {
-            char items[3][48];
-            const char *list[3];
+            char items[4][48];
+            const char *list[4];
             for (int i = 0; i < np; i++) {
                 snprintf(items[i], sizeof(items[i]), "%s %s", v[i] > 0 ? "Block" : "Allow",
                          perm[i].what);

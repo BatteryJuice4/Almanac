@@ -159,6 +159,7 @@ of earlier input.
 | `kbd press KEY[+KEY...]` / `kbd release` | Hold keys down by their cap names (`q`, `fn+q`, `shift`, `Left`, `Home`, `Menu`, `Del`, `Enter`, `Space`), pressed in that order / let every key go. Held keys repeat their report every 250 ms; asleep (after the PDA's SLEEP), a key pulls EXP_INT instead |
 | `kbd led caps\|off` / `kbd drop N` / `kbd garbage` | Fail unless the sled's Caps Lock light is on or off / lose the sled's next N frames on the wire / noise and a frame with a wrong CRC |
 | `audio level PCT` | How loud the sound in front of the simulated microphone is (audio module or camera module; it runs the module's own code, `modules/audio/src/`): a voice-like tone, 0 = quiet, default 40 |
+| `audio tone HZ [TENTHS]` | A steady tone with its first overtones instead of the voice (`audio tone 440 5` = 440.5 Hz; 0 = the voice again) |
 | `audio played MIN MAX` / `audio volume PCT` | Fail unless the audio module's speaker played MIN..MAX ms of sound since the last `audio played` / plays at that volume |
 | `audio drop N` | Lose the module's next N frames on the wire (recorded blocks: the PDA fills the gap with silence) |
 | `thermal background T` / `thermal spot N X Y R T` / `thermal spot N off` | The simulated thermal camera's scene (`sim/thermal_fake.c`, running the module's own code `modules/thermal/src/`): the background in °C, and up to six round things (N 0–5) at X, Y with radius R in sensor pixels (32 × 24) and temperature T |

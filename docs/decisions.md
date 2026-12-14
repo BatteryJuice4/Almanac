@@ -3426,3 +3426,19 @@ once before anything else sees it: USB Sync, turning off, a backup, the Files ap
   (`late_settle`).
 - The To Do List is still written whole: 1,000 items are about 80 KB.
 - Six files can be open on the card at once now (four before). It all takes 1.8 KB of SRAM.
+
+## 2026-12-13: `pda.h` revision 39 (user approved): a long list, staying awake, the microphone
+
+- **`pda_choose_find`** is the address picker's dialog for any app. The app gives all its items; the OS
+  does the matching, so every app finds "Café" by "cafe". 100 rows show at most.
+- **`pda_stay_awake`** holds back Auto-off only. The power button still works, and from the "very low"
+  warning (5 %) on Auto-off no longer waits. It ends with the app. An app that forgets to let go costs
+  the user a day or two of battery; the guide says so, and nothing on the screen does yet.
+- **The microphone** goes through `os/audio.c`, so a built-in one and a module's are the same to an app.
+  The samples wait in the app's own memory (half a second, about 40 KB with the link's), and the
+  microphone is on only between open and close.
+- **A permission of its own:** the manifest's `"mic": true`, then the user's answer, asked once, kept in
+  `/flash/micperm.txt` and changed in the launcher's Info, as for records and GPS tracks. The three share
+  `os/app_perm.c` now. The Store names it too ("the microphone").
+- Writing a recording to a file is left to apps; Voice Memo does it for people.
+- Untested on hardware.

@@ -20,6 +20,8 @@
 #include "os/dt.h"
 #include "os/exp.h"
 #include "os/sounds.h"
+#include "os/app_perm.h"
+#include "os/pda_mic.h"
 #include "os/part.h"
 #include "os/fs.h"
 #include "os/gps.h"
@@ -229,9 +231,10 @@ void pda_rt_end(void)
     }
     /* Its requests and connections closed, its cookies saved. */
     appnet_app_stopped();
-    pda_records_app_stopped();
+    pda_mic_app_stopped();
+    app_perm_app_stopped();
+    os_app_busy(false);
     snd_stop(); /* its alarm */
-    pda_docread_app_stopped();
     memset(s_str, 0, sizeof(s_str));
     amalloc_reset(&s_mem, mem_grow, 64 * 1024); /* the app heap is released next */
     os_set_timeout(-1);
@@ -2286,7 +2289,12 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_MENU;
         out->id = e->ctl.id;
         return true;
-    case EVT_EXP:
+    case EVT_PART:
+    case EVT_EXP: {
+        int mic = pda_mic_event(e, out);
+        if (mic || e->type == EVT_PART) {
+            return mic > 0;
+        }
         out->type = PDA_EVT_MODULE;
         switch (e->ctl.id) {
         case EXP_EV_READY:
@@ -2304,6 +2312,7 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         default:
             return false;
         }
+    }
     case EVT_FEATURE:
         out->type = PDA_EVT_FEATURE;
         out->id = e->ctl.id;
@@ -2326,6 +2335,7 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
     int r = ui_alert(k, title ? title : "", message ? message : "",
                      buttons && buttons[0] ? buttons : "OK");
     ui_fb_set_clip(&clip);
+    pda_mic_after_dialog();
     return r;
 }
 
@@ -2336,6 +2346,7 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
         ui_fb_set_clip(NULL);                                                                      \
         stmt;                                                                                      \
         ui_fb_set_clip(&clip_);                                                                    \
+        pda_mic_after_dialog();                                                                    \
     } while (0)
 
 int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigned flags)
@@ -2601,6 +2612,49 @@ int pda_choose(const char *title, const char *const *items, int count, int sel)
     int r;
     WHOLE(r = ui_choose(title ? title : "", items, count, sel));
     return r;
+}
+
+/* pda_choose_find's items, and which of them the rows on screen are. */
+#define LOOK_ROWS 100
+typedef struct {
+    const char *const *items;
+    int count;
+    int row[LOOK_ROWS];
+} look_t;
+
+static int look_fill(void *ctx, const char *text, const char **rows, int max, bool *more)
+{
+    look_t *l = ctx;
+    int n = 0;
+    for (int i = 0; i < l->count; i++) {
+        const char *s = l->items[i] ? l->items[i] : "";
+        if (!ui_find_words(s, text)) {
+            continue;
+        }
+        if (n == max) {
+            *more = true;
+            break;
+        }
+        l->row[n] = i;
+        rows[n++] = s;
+    }
+    return n;
+}
+
+int pda_choose_find(const char *title, const char *hint, const char *const *items, int count,
+                    const char *other, char *typed, int cap)
+{
+    if ((!items && count) || count < 0 || (typed && cap < 2)) {
+        return PDA_CHOSE_NONE;
+    }
+    char own[64];
+    const char *rows[LOOK_ROWS];
+    look_t l = {.items = items, .count = count};
+    int r;
+    WHOLE(r = ui_choose_find(title ? title : "", hint ? hint : "Find", rows, LOOK_ROWS, look_fill,
+                             &l, other && other[0] ? other : NULL, typed ? typed : own,
+                             typed ? (cap > 256 ? 256 : cap) : (int)sizeof(own)));
+    return r >= 0 ? l.row[r] : r == UI_FIND_OTHER ? PDA_CHOSE_OTHER : PDA_CHOSE_NONE;
 }
 
 int pda_prompt_number(const char *title, const char *label, int32_t *value, int32_t min,
@@ -3061,6 +3115,11 @@ int pda_battery_percent(void)
 void pda_beep(int hz, int ms)
 {
     snd_beep(hz, ms);
+}
+
+void pda_stay_awake(int on)
+{
+    os_app_busy(on != 0);
 }
 
 int pda_sound(int sound)

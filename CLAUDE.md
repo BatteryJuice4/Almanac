@@ -834,7 +834,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
 15. **All 20 ideas of 2026-12-13, and packages for several processors** (user: "do them all"; order
    in `docs/decisions.md`). Done in the simulator: the battery warning and turning off when empty
    (`os/lowbatt.c`, `tests/ui/lowbatt.txt`); choosing people in a big address book by typing
-   (`ui_choose_find`, `apps/address/addr_pick.c`, `tests/ui/pickfind.txt`; not yet in `pda.h`); native
+   (`ui_choose_find`, `apps/address/addr_pick.c`, `tests/ui/pickfind.txt`); native
    apps for several processors in one package (`app.bin` Arm, `app.riscv32.bin` RV32IMAC;
    `os/native_bin.c`, `tools/pdabuild.sh --for`, the store's `"machines"`, script `machine`;
    `tests/unit/test_native_rv.c` runs RISC-V code in an interpreter, `tests/ui/storecpu.txt`;
@@ -850,13 +850,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (Home held with the pen plus a button, `os/screenpic.c`; a screen showing a private record calls
    `screenpic_secret()`; `tests/ui/screenpic.txt`); **saving one record of a big file** (`os/late.h`: `.new`
    files beside contacts.vcf and datebook.ics; code that reads those two files uses `late_open()` or calls
-   `late_settle()` first; `tests/unit/test_late.c`). The OS's share of the ideas is done, but for
-   `ui_choose_find` in `pda.h`. **Studio's four** (speed figures in tests, Fill the Card, the first-app
+   `late_settle()` first; `tests/unit/test_late.c`). The OS's share of the ideas is done. **Studio's four** (speed figures in tests, Fill the Card, the first-app
    lesson, going back to an earlier moment) **and Desktop's four** (week view, printing, contact
    clean-up, what changed between backups) done 2026-12-13, their repos. **Card apps** (`../Almanac-Apps`, Rust): **Trips** (`crates/tripbook`),
    **Crossword** (`crates/crossgrid`, `.ipuz`) and **Time Sheet** (`crates/timelog`) done 2026-12-13,
-   untested on hardware. Next: `pda.h` revision 39 (type to find, the microphone, and, if the user
-   agrees, an app keeping the device awake: `docs/suggestions.md`), then Metronome and Tuner, Transit.
+   untested on hardware. **Revision 39 done in the simulator 2026-12-13:** `pda_choose_find`,
+   `pda_stay_awake` (Auto-off waits) and the microphone for apps (`pda_mic_*`, `os/pda_mic.c`, the
+   manifest's `"mic"`; permissions share `os/app_perm.c`); `sdk/examples/noise.pda`,
+   `tests/ui/noise.txt`. Next: Metronome and Tuner, Transit.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

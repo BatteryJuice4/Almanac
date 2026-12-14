@@ -39,6 +39,11 @@ bool audio_can(unsigned caps);      /* ready and has AUD_CAP_* */
 
 /* Records into a new file at path (replaced if there). gain 0..100 (50 = as it is). */
 bool audio_record(const char *path, int gain);
+/* Hears instead of recording: decoded samples go into ring (cap of them, the oldest lost
+ * when it is full), and AUDIO_EV_LEVEL comes about 16 times a second. Until audio_close(). */
+bool audio_listen(int16_t *ring, int cap, int gain);
+/* Takes up to max samples out of the ring; returns how many, or with out NULL how many wait. */
+int audio_heard(int16_t *out, int max);
 /* Stops and saves. Returns the recording's length in ms. */
 uint32_t audio_record_stop(void);
 bool audio_recording(void);

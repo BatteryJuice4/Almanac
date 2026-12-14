@@ -18,6 +18,7 @@
 #define ALIGN_MAX    2048 /* IMA ADPCM blocks this code can play */
 #define STASH_MAX    ((ALIGN_MAX - 4) * 2 + 1)
 #define LEVEL_EVERY  4 /* blocks between AUDIO_EV_LEVEL */
+#define HEAR_EVERY   2 /* ... while listening */
 
 typedef struct {
     audio_listener_t fn;
@@ -35,6 +36,9 @@ typedef struct {
     int lost;
     uint8_t buf[REC_FLUSH][ADPCM_BLOCK];
     int buf_n;
+    /* Listening (rec is true as well, with no file) */
+    int16_t *ring;
+    int ring_cap, ring_at, ring_n;
     /* Playing */
     bool play, eof, end_sent;
     wav_info_t w;
@@ -167,6 +171,20 @@ static void stop_module_rec(void)
     s->rec = false;
 }
 
+static void hear_block(const uint8_t *block)
+{
+    int n = adpcm_decode(block, ADPCM_BLOCK, s->pcm);
+    for (int i = 0; i < n; i++) {
+        s->ring[(s->ring_at + s->ring_n) % s->ring_cap] = s->pcm[i];
+        if (s->ring_n < s->ring_cap) {
+            s->ring_n++;
+        } else {
+            s->ring_at = (s->ring_at + 1) % s->ring_cap;
+        }
+    }
+    s->rec_blocks++;
+}
+
 static void keep_block(const uint8_t *block)
 {
     memcpy(s->buf[s->buf_n++], block, ADPCM_BLOCK);
@@ -186,6 +204,15 @@ static void got_block(const uint8_t *p, int len)
         return;
     }
     uint16_t gap = (uint16_t)(n - s->rec_next);
+    if (s->ring) {
+        s->rec_next = (uint16_t)(n + 1);
+        s->level = peak;
+        hear_block(block);
+        if (s->rec_blocks % HEAR_EVERY == 0) {
+            tell(AUDIO_EV_LEVEL);
+        }
+        return;
+    }
     if (gap && gap <= GAP_FILL_MAX) {
         static const uint8_t silence[ADPCM_BLOCK]; /* all zero: silence in IMA ADPCM */
         s->lost += gap;
@@ -231,6 +258,41 @@ bool audio_record(const char *path, int gain)
     send(AUD_RECORD, p, 2);
     LOG_I(TAG, "recording into %s", path);
     return true;
+}
+
+bool audio_listen(int16_t *ring, int cap, int gain)
+{
+    if (!audio_can(AUD_CAP_RECORD) || s->play || (s->rec && !s->ring) || !ring || cap < 1) {
+        return false;
+    }
+    s->ring = ring;
+    s->ring_cap = cap;
+    s->ring_at = s->ring_n = 0;
+    s->rec = true;
+    s->rec_next = 0;
+    s->rec_blocks = 0;
+    s->level = 0;
+    uint8_t p[2] = {1, (uint8_t)(gain < 0 ? 0 : gain > 100 ? 100 : gain)};
+    send(AUD_RECORD, p, 2);
+    LOG_I(TAG, "listening");
+    return true;
+}
+
+int audio_heard(int16_t *out, int max)
+{
+    if (!s || !s->ring) {
+        return 0;
+    }
+    if (!out) {
+        return s->ring_n;
+    }
+    int n = max < s->ring_n ? max : s->ring_n;
+    for (int i = 0; i < n; i++) {
+        out[i] = s->ring[(s->ring_at + i) % s->ring_cap];
+    }
+    s->ring_at = (s->ring_at + n) % s->ring_cap;
+    s->ring_n -= n;
+    return n;
 }
 
 uint32_t audio_record_stop(void)

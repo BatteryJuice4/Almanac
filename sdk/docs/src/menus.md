@@ -99,6 +99,9 @@ pda.status("Saved.")                                      -- for 2 seconds
 - `pda.prompt` asks for one line of text. `"password"` shows `*`s, `"number"` takes
   only a number; the last argument is the most characters it takes.
 - `pda.choose` offers a list; eight rows show and the rest scroll.
+- `pda.choose_find` (revision 39) is for a list too long to scroll, such as stations or
+  people: the user types part of the name. It also gives you what was typed, for a button of
+  your own beside Cancel, such as "New".
 - `pda.status` puts a line along the bottom of the screen for a moment, then your
   `draw()` runs to paint over it. Use it for news that needs no answer ("Saved.",
   "Sent."), where an alert would be in the way.
@@ -111,4 +114,12 @@ pda.status("Saved.")                                      -- for 2 seconds
 
 ```lua
 {{#include ../../examples/styles.pda/main.lua:progress}}
+```
+
+Choosing from a long list, with a button for something new (the Noise example):
+
+![Typing part of a name in pda.choose_find](img/find-list.png)
+
+```lua
+{{#include ../../examples/noise.pda/main.lua:find}}
 ```

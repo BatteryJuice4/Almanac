@@ -97,3 +97,33 @@ your app stops, and `module("ready")` follows once it is on.
 In the simulator, `exp insert maker` plugs in a Maker module, and `maker volts`,
 `maker pin` set its inputs ([Testing your app](testing.md); the commands are in
 `sim/README.md`).
+
+## The microphone
+
+Some devices have a microphone built in; others get one with the audio or the camera module.
+Your app need not know which (revision 39): it opens *the* microphone and is given the sound as
+numbers, 16000 a second. Add `"mic": true` to the manifest. The user is asked the first time, and
+can change the answer in the launcher (hold the icon ▸ Info).
+
+![The Noise example listening to a tone](img/mic-noise.png)
+
+```lua
+{{#include ../../examples/noise.pda/main.lua:listen}}
+```
+
+Your app's `mic(waiting, why)` then hears about it some 16 times a second. Take the samples with
+`pda.mic_read`, a string with two bytes for each:
+
+```lua
+{{#include ../../examples/noise.pda/main.lua:mic}}
+```
+
+If your app is slower than the sound, the oldest is dropped: only the last half second is kept.
+`pda.mic_level()` (0 to 100) is enough when all you want is how loud it is.
+
+Nobody taps the screen while an app listens, so Auto-off would turn the device off.
+`pda.stay_awake(true)` holds it back. That uses the battery up in a day or two, so call
+`pda.stay_awake(false)` the moment you are done.
+
+In the simulator, `exp insert audio` plugs the module in, `audio level 60` sets how loud it is, and
+`audio tone 440` plays it a steady tone.

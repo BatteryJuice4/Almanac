@@ -180,7 +180,9 @@ static bool read_app(json_t *j, store_app_t *a)
                 char t[12] = "";
                 json_get_str(j, t, sizeof(t));
                 a->needs |= !strcmp(t, "net") ? STORE_NEEDS_NET : !strcmp(t, "records") ? STORE_NEEDS_RECORDS
-                            : !strcmp(t, "tracks") ? STORE_NEEDS_TRACKS : 0;
+                            : !strcmp(t, "tracks") ? STORE_NEEDS_TRACKS
+                            : !strcmp(t, "mic")    ? STORE_NEEDS_MIC
+                                                   : 0;
             }
         } else {
             json_skip(j); /* "for", and keys added later */
