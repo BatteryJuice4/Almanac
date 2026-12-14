@@ -160,6 +160,12 @@ Language's Words... button: **Suggest words**,
 One settings key, `words`, with bits 1 suggest, 2 correct, 4 learn (default 5): the
 settings store holds 64 keys, so one key instead of the three first planned.
 
+## Shortcuts (2026-12-14)
+
+Settings ▸ Words ▸ Shortcuts...: a short code becomes a longer text when a space, a return or punctuation ends
+it ("omw"), Backspace puts it back, and `{date}`, `{time}`, `{day}` are filled in. `os/shortcuts.c`,
+`PDA/words/shortcuts.txt`, `tests/ui/shortcuts.txt`; it works whatever the switches above say.
+
 ## Build order
 
 1. `tools/mkwords.py`, `os/words.c` (lists, lookups, corrections, the user's words),

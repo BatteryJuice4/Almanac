@@ -883,6 +883,18 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `air_stops()`**. Settings ▸ Sounds has the speaker's volume and the microphone's level when there is one.
    **Sketch Pad's inks** (`apps/sketch/sketch_ink.h`): seven grays and white on every screen, 27 mixes of the
    panel's colors on a color one, and a Wide pen; the files are unchanged. Untested on hardware.
+17. **Nine improvements (user, 2026-12-14: "build all of your suggestions"), done in the simulator the same
+   day** (`docs/decisions.md`): **Find in card apps** (`pda.h` revision 41: the manifest's `"find"`,
+   `pda_find_target`; `os/find_apps.c`); the launcher finds apps by typing, **Favorites** and **Recent**
+   (`os/recent.c`); **text shortcuts** (`os/shortcuts.c`, `PDA/words/shortcuts.txt`); **people linked to events
+   and to-dos** (`apps/address/people.h`); the **snooze time**; **templates** for memos and events
+   (`os/templates.h`, `PDA/templates/`); a **first-start welcome** (`apps/welcome`, the simulator's
+   `--welcome`); **Help** in every built-in app (**a new built-in app gets a page in `assets/help/en.md`**); and
+   **the system in Spanish, French and German** (`os/tr.h`, `docs/unicode.md`): the English text in the code is the
+   key, **new texts get a row in `assets/lang/strings.tsv` (then `tools/trconv.py`), texts built in code use
+   `tr()`, and a translated text never goes into a file, a setting or a comparison**. The translations are first
+   versions nobody has checked; module apps, Terminal, Store and the Help pages are partly or all in English.
+   Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
