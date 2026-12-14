@@ -50,6 +50,35 @@ while titles, buttons, menus and one-line fields keep their size.
 <figure><img class="shot" src="img/large-rows.png" alt="A card app's list in large text"><figcaption>A card app's list</figcaption></figure>
 </div>
 
+## Times and dates
+
+Some people read 4:05 pm, others 16:05; December 13 is 12/13/26 to one and 13.12.26 to another. They
+have said which, in Settings ▸ Date and Time, so let the system write it (revision 40):
+
+```lua
+pda.text(8, 20, pda.format("time"))          -- now: "4:05 pm" or "16:05"
+pda.text(8, 38, pda.format("weekday", t))    -- "Sun 12/13/26" or "Sun 13.12.26"
+```
+
+The forms are `"time"`, `"tight"`, `"hour"`, `"date"`, `"weekday"`, `"long"` and `"day"`:
+
+![The When example in the American style](img/when-us.png)
+![The same moment, the day first](img/when-dots.png)
+
+For text of your own, `pda.time_style()` tells which comes first:
+
+```lua
+{{#include ../../examples/when.pda/main.lua:month}}
+```
+
+and which day a week starts with:
+
+```lua
+{{#include ../../examples/when.pda/main.lua:week}}
+```
+
+Keep files as they are: in a file, write `2026-12-13` and 24 hours whatever the user likes to read.
+
 ## Quick and quiet
 
 - Open fast: read only what the first screen needs in `start()`.

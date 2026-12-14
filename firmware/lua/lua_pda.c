@@ -3117,6 +3117,34 @@ static int l_sound(lua_State *L)
 }
 
 /* Revision 39. pda.stay_awake(on): Auto-off waits. */
+/* pda.format(what, [t]): t (default now) as the user writes it (revision 40). */
+static int l_format(lua_State *L)
+{
+    static const char *const what[] = {"time", "tight", "hour", "date", "weekday", "long", "day",
+                                       NULL}; /* PDA_FMT_* */
+    char buf[PDA_FMT_MAX];
+    int w = luaL_checkoption(L, 1, NULL, what);
+    lua_Integer t = luaL_optinteger(L, 2, (lua_Integer)pda_time());
+    luaL_argcheck(L, pda_format_time(buf, sizeof(buf), w, t) >= 0, 2, "not a date");
+    lua_pushstring(L, buf);
+    return 1;
+}
+
+/* pda.time_style() -> {h24 = true/false, order = "mdy"/"dmy"/"dots"/"iso", week = 1..7}: the
+ * week's first day, 1 = Sunday as in pda.date. */
+static int l_time_style(lua_State *L)
+{
+    static const char *const order[] = {"mdy", "dmy", "dots", "iso"};
+    lua_createtable(L, 0, 3);
+    lua_pushboolean(L, pda_time_style(PDA_TS_24H));
+    lua_setfield(L, -2, "h24");
+    lua_pushstring(L, order[pda_time_style(PDA_TS_ORDER) & 3]);
+    lua_setfield(L, -2, "order");
+    lua_pushinteger(L, pda_time_style(PDA_TS_WEEK_START) + 1);
+    lua_setfield(L, -2, "week");
+    return 1;
+}
+
 static int l_stay_awake(lua_State *L)
 {
     luaL_checktype(L, 1, LUA_TBOOLEAN);
@@ -3540,6 +3568,8 @@ int luaopen_pda(lua_State *L)
         {"sound", l_sound},
         {"choose_find", l_choose_find}, /* revision 39 */
         {"stay_awake", l_stay_awake},
+        {"format", l_format},
+        {"time_style", l_time_style},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

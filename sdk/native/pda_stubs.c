@@ -805,3 +805,13 @@ int pda_mic_level(void)
 {
     return pda__api->mic_level();
 }
+
+int pda_format_time(char *buf, int len, int what, int64_t t)
+{
+    return pda__api->format_time(buf, len, what, t);
+}
+
+int pda_time_style(int which)
+{
+    return pda__api->time_style(which);
+}

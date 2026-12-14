@@ -7,6 +7,7 @@
  */
 #include <stddef.h>
 
+#include "os/dt.h"
 #include "os/exp.h"
 #include "os/powerlog.h"
 #include "os/wx.h"
@@ -331,3 +332,8 @@ ABI(PDA_API_REVISION >= 38 && PDA_FEAT_SOUND == 22 && PDA_FEAT_VIBRATE == 23 &&
 /* Revision 39: choosing by typing, staying awake, the microphone. */
 ABI(PDA_API_REVISION >= 39 && PDA_EVT_MIC == 17 && PDA_CHOSE_NONE == -1 && PDA_CHOSE_OTHER == -2 &&
     PDA_MIC_RATE == 16000);
+/* Revision 40: the user's way of writing times and dates (the orders are dt_order_t's). */
+ABI(PDA_API_REVISION >= 40 && PDA_FMT_TIME == 0 && PDA_FMT_MONTH_DAY == 6 && PDA_TS_24H == 0 &&
+    PDA_TS_ORDER == 1 && PDA_TS_WEEK_START == 2);
+ABI(PDA_ORDER_MDY == (int)DT_MDY && PDA_ORDER_DMY == (int)DT_DMY && PDA_ORDER_DOTS == (int)DT_DOTS &&
+    PDA_ORDER_ISO == (int)DT_ISO);

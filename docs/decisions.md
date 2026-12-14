@@ -3478,3 +3478,13 @@ settings found by the Find button.
   kept elsewhere must add it, so `HAL_VERSION` is 3.
 - The settings store holds 80 keys (64 before).
 - Untested on hardware.
+
+## 2026-12-13: `pda.h` revision 40 (user approved): times and dates as the user writes them
+
+- **`pda_format_time`** writes a time in one of seven forms, the ones the built-in apps use. An app that
+  does nothing but call it follows Settings ▸ Date and Time.
+- **`pda_time_style`** gives the three choices (24 hours, the order, the week's first day), for full month
+  names and calendars. One function with a `which`, so a later choice needs no new one.
+- An app already open doesn't hear of a change: it would have to be in Settings for that, so it starts anew.
+- The week strip control keeps Sunday first. Its days are marked by place, and that can't change under
+  apps that exist.

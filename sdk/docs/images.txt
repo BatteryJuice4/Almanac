@@ -150,3 +150,7 @@ net-gemini.png          net_gemini_mono
 # The microphone and the long list (sdk/examples/noise.pda, tests/ui/noise.txt)
 mic-noise.png           noise_listen_mono
 find-list.png           noise_typed_mono
+
+# Times and dates (sdk/examples/when.pda, tests/ui/when.txt)
+when-us.png             when_us_mono
+when-dots.png           when_de_mono

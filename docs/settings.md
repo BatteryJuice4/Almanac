@@ -40,7 +40,7 @@ it came, a line in `k_resets[]`.
   hours on battery, charging left out. It says nothing until there are 12 hours and 3 % to go by.
 - **Dates** go through `os/dt.h` everywhere, so the style reaches every built-in app. Months start on the
   chosen day. The **week strip** control keeps Sunday first: card apps mark its days by place.
-- **Card apps can't read the style yet.** They write their own dates. That needs a `pda.h` revision.
+- **Card apps** follow it through `pda_format_time` and `pda_time_style` (revision 40; Lua `pda.format`).
 
 ## Kept for another device: switches and an icon grid
 

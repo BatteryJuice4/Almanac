@@ -1,0 +1,28 @@
+# themes: both
+# pda.h revision 40 (sdk/examples/when.pda): pda.format and pda.time_style follow Settings >
+# Date and Time: as it comes, then 24 hours, the day first and weeks from Monday.
+settime 2026-12-13T16:05
+copydir sdk/examples/when.pda /sd/PDA/apps/when.pda
+usb connect
+usb eject
+wait 100
+app when
+wait 50
+check when_us_$THEME
+app setdates
+tap 190 33                  # 13:00
+tap 130 58                  # Dates
+wait 50
+tap 120 91                  # 13.12.26
+tap 130 82                  # Week starts
+tap 120 98                  # Monday
+app when
+wait 50
+check when_de_$THEME
+app setdates
+tap 130 58
+wait 50
+tap 120 107                 # 2026-12-13
+app when
+wait 50
+check when_iso_$THEME

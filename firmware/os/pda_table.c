@@ -163,4 +163,6 @@ const pda_api_table_t pda_api_table = {
     pda_mic_close,
     pda_mic_read,
     pda_mic_level,
+    pda_format_time,
+    pda_time_style,
 };

@@ -63,7 +63,8 @@
  * 38 (2026-12-12) the buzzer and the vibration motor (pda_sound; pda_beep is heard now);
  * revision 39 (2026-12-13) a long list to choose from by typing (pda_choose_find), keeping
  * the device on (pda_stay_awake), and the microphone (pda_mic_*, PDA_EVT_MIC; the
- * manifest's "mic").
+ * manifest's "mic"); revision 40 (2026-12-13) times and dates the way the user likes
+ * them (pda_format_time, pda_time_style).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -103,7 +104,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 39
+#define PDA_API_REVISION 40
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1533,6 +1534,39 @@ int pda_mic_open(void);
 void pda_mic_close(void);
 int pda_mic_read(int16_t *out, int max);
 int pda_mic_level(void);
+
+/* ---- Revision 40 (2026-12-13) --------------------------------------------------------------- */
+
+/* Times and dates as the user likes them (Settings > Date and Time). pda_format_time writes
+ * the local time t (as pda_time()) and returns the text's length, or PDA_E_INVAL for an
+ * unknown `what` or a year outside 1 to 9999; PDA_FMT_MAX bytes hold any of them. For a time of day alone, t is its seconds
+ * after midnight. A new `what` may be added, and so may a new order of dates. */
+#define PDA_FMT_MAX 32
+enum {
+    PDA_FMT_TIME = 0,      /* "4:05 pm", "16:05" */
+    PDA_FMT_TIME_TIGHT = 1, /* narrow columns: "4:05", "16:05" */
+    PDA_FMT_HOUR = 2,      /* "4 pm", "16:00" */
+    PDA_FMT_DATE = 3,      /* "12/13/26", "13/12/26", "13.12.26", "2026-12-13" */
+    PDA_FMT_DATE_WDAY = 4, /* "Sun 12/13/26" */
+    PDA_FMT_DATE_LONG = 5, /* "Dec 13, 2026", "13 Dec 2026" */
+    PDA_FMT_MONTH_DAY = 6, /* "Dec 13", "13 Dec" */
+};
+int pda_format_time(char *buf, int len, int what, int64_t t);
+
+/* The choices themselves, for an app that writes its own (full month names, a calendar).
+ * PDA_E_INVAL for an unknown `which`. */
+enum {
+    PDA_TS_24H = 0,        /* 1: a 24-hour clock */
+    PDA_TS_ORDER = 1,      /* PDA_ORDER_* */
+    PDA_TS_WEEK_START = 2, /* the week's first day, 0 = Sunday */
+};
+enum {
+    PDA_ORDER_MDY = 0, /* 12/13/26: the month first, also in words */
+    PDA_ORDER_DMY = 1, /* 13/12/26; the day first in words, as in the two below */
+    PDA_ORDER_DOTS = 2, /* 13.12.26 */
+    PDA_ORDER_ISO = 3, /* 2026-12-13 */
+};
+int pda_time_style(int which);
 
 #ifdef __cplusplus
 }

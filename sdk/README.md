@@ -654,6 +654,8 @@ Revision 8 dialogs:
 |---|---|
 | `pda.now()` | Local time, seconds since 1970 (in the device's time zone). |
 | `pda.date([t])` | `{year, month, day, hour, min, sec, wday}` for `t` (default now); `wday` 1 = Sunday. |
+| `pda.format(what, [t])` | Revision 40: `t` (default now) as text, the way the user chose in Settings ▸ Date and Time: `"time"` (4:05 pm or 16:05), `"tight"` (4:05 or 16:05, for narrow columns), `"hour"` (4 pm or 16:00), `"date"` (12/13/26, 13/12/26, 13.12.26 or 2026-12-13), `"weekday"` (Sun 12/13/26), `"long"` (Dec 13, 2026 or 13 Dec 2026), `"day"` (Dec 13 or 13 Dec). For a time of day alone, `t` is its seconds after midnight. |
+| `pda.time_style()` | Revision 40: the choices themselves, for text of your own: `{h24 =, order =, week =}`. `order` is `"mdy"`, `"dmy"`, `"dots"` or `"iso"` (only `"mdy"` puts the month first in words); `week` is the week's first day, 1 = Sunday as `wday`. Example: `sdk/examples/when.pda`. |
 | `pda.millis()` | Milliseconds since boot. |
 | `pda.timer(ms)` | Call `app.timer()` once after `ms`; `pda.timer()` cancels. Set it again from `timer()` to repeat. The device sleeps in between. |
 | `os.time()`, `os.clock()` | Standard: UTC seconds; seconds since boot. |
@@ -893,3 +895,5 @@ incompatible changes; additions bump `PDA_API_REVISION`.
 Revision 39 adds `pda_choose_find` (it returns `PDA_CHOSE_NONE` or `PDA_CHOSE_OTHER` besides an
 item), `pda_stay_awake`, and the microphone: `pda_mic_open`, `pda_mic_read`, `pda_mic_level`,
 `pda_mic_close` and `PDA_EVT_MIC` (the manifest's `"mic": true`, asked once).
+Revision 40 adds `pda_format_time` (`PDA_FMT_*`) and `pda_time_style` (`PDA_TS_*`, `PDA_ORDER_*`):
+times and dates the way the user chose to write them.

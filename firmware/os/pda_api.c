@@ -3128,6 +3128,40 @@ void pda_stay_awake(int on)
     os_app_busy(on != 0);
 }
 
+int pda_format_time(char *buf, int len, int what, int64_t t)
+{
+    if (!buf || len <= 0) {
+        return PDA_E_INVAL;
+    }
+    buf[0] = '\0';
+    if (t < -62135596800LL || t > 253402300799LL) { /* the years 1 to 9999 */
+        return PDA_E_INVAL;
+    }
+    dt_t d;
+    dt_from_secs(t, &d);
+    switch (what) {
+    case PDA_FMT_TIME: dt_format_time(d.hour, d.min, buf, len); break;
+    case PDA_FMT_TIME_TIGHT: dt_format_time_tight(d.hour, d.min, buf, len); break;
+    case PDA_FMT_HOUR: dt_format_hour(d.hour, buf, len); break;
+    case PDA_FMT_DATE: dt_format_date_short(d.year, d.month, d.day, buf, len); break;
+    case PDA_FMT_DATE_WDAY: dt_format_date_wday(d.year, d.month, d.day, buf, len); break;
+    case PDA_FMT_DATE_LONG: dt_format_date_long(d.year, d.month, d.day, buf, len); break;
+    case PDA_FMT_MONTH_DAY: dt_format_month_day(d.month, d.day, buf, len); break;
+    default: return PDA_E_INVAL;
+    }
+    return (int)strlen(buf);
+}
+
+int pda_time_style(int which)
+{
+    switch (which) {
+    case PDA_TS_24H: return dt_h24() ? 1 : 0;
+    case PDA_TS_ORDER: return dt_order();
+    case PDA_TS_WEEK_START: return dt_week_start();
+    default: return PDA_E_INVAL;
+    }
+}
+
 int pda_sound(int sound)
 {
     if (sound < PDA_SOUND_NONE || sound > PDA_SOUND_ALARM) {
