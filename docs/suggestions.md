@@ -23,18 +23,6 @@ revision.
 
 ## Apps (card apps, in Rust)
 
-### 11. Trips
-One page a journey: days, bookings, addresses, what to pack (from a list kept for next time),
-expenses. Uses Date Book, Maps and To Do through the APIs that exist. **My advice:** the first
-one I would make; it suits a pocket device without a phone's battery worries.
-
-### 12. Crossword
-Reads the open `.ipuz` format, and the stylus and the handwriting are made for it. Only puzzles
-whose authors allow it are included. **My advice:** yes, after Trips.
-
-### 13. Time Sheet
-Start and stop on a project, hours by week, CSV out. **My advice:** yes; small.
-
 ### 14. Metronome and Tuner
 The metronome needs only the buzzer; the tuner needs the audio module's microphone in `pda.h`,
 which card apps can't use yet. **My advice:** the metronome any time, the tuner when there is a
