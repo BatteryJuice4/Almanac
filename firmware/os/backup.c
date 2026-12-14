@@ -18,6 +18,7 @@
 #include "os/fs.h"
 #include "os/late.h"
 #include "os/os.h"
+#include "os/shortcuts.h"
 #include "os/tz.h"
 #include "os/zip.h"
 
@@ -39,6 +40,7 @@ static const struct {
     {"todo.json", TODO_FILE, BACKUP_TODOS},
     {"expenses.csv", EXP_FILE, BACKUP_EXPENSES},
     {"launcher.json", LAUNCHER_DB_FILE, BACKUP_SETTINGS},
+    {"shortcuts.txt", SHORTCUTS_FILE, BACKUP_SETTINGS},
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
 #define MEMOS    "memos/"

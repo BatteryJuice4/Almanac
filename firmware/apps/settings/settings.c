@@ -299,6 +299,7 @@ static const sub_t k_subs[] = {
     {"Set Clock", &datetime_app, "time"},
     {"Word Suggestions", &words_app, "complete"},
     {"Spelling Correction", &words_app, "autocorrect"},
+    {"Text Shortcuts", &shortcuts_app, "abbreviations phrases expand"},
     {"Battery History", &power_app, "chart"},
     {"Auto-off", &power_app, "sleep timeout minutes"},
     {"While It Is Off", &power_app, "background wake"},

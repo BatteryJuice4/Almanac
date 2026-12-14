@@ -1,7 +1,7 @@
 /*
  * words — Settings > Words: Suggest words, Correct spelling and Learn new words (the
  * setting "words", os/words.h), the word lists in use (they follow Settings > Language),
- * and My Words..., the user's own words, each one forgotten on request.
+ * Shortcuts... (shortcuts_page.c), and My Words..., the user's own words, each one forgotten on request.
  */
 #include "apps/words/words.h"
 
@@ -24,7 +24,8 @@ enum {
     ID_MORE,
     ID_MINE,
     ID_MINE_N,
-    ID_DONE
+    ID_DONE,
+    ID_SHORT
 };
 
 static char s_lines[WORDS_LISTS_MAX][48];
@@ -53,6 +54,7 @@ static ui_widget_t s_w[] = {
     {ID_MINE, UI_BUTTON, 0, {6, 190, 76, 16}, "My Words...", NULL, 0, NULL},
     {ID_MINE_N, UI_LABEL, 0, {88, 192, 146, 12}, s_count, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_SHORT, UI_BUTTON, 0, {54, 216, 76, 16}, "Shortcuts...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 
 static ui_form_t s_form = {
@@ -151,6 +153,9 @@ static void words_handle(const evt_t *e)
         break;
     case ID_MINE:
         my_words();
+        return;
+    case ID_SHORT:
+        os_switch_app(&shortcuts_app);
         return;
     case ID_DONE:
         os_switch_app(&settings_app);

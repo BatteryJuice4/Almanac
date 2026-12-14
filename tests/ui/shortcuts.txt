@@ -1,0 +1,41 @@
+# themes: both
+# Text shortcuts (os/shortcuts.h): a code written in any field becomes its text when a space,
+# a return or punctuation ends it; Backspace right after puts the code back, and ending it
+# again leaves it. {date}, {time} and {day} are today's. Settings > Words > Shortcuts...
+app words
+tap 90 224                  # Shortcuts...
+wait 50
+check shortcuts_list_$THEME # the three there are at first
+tap 74 224                  # New
+type omw
+tap 100 100
+type On my way\nto you
+check shortcuts_edit_$THEME
+tap 26 224                  # OK
+tap 74 224                  # New: refused without a text, or with a space in it
+type a b
+tap 26 224
+wait 50
+check shortcuts_bad_$THEME
+tap 28 221                  # OK
+tap 78 224                  # Cancel
+tap 74 224
+type addr
+tap 100 100
+type Now: 
+tap 158 180                 # Time
+tap 26 224
+filehas /sd/PDA/words/shortcuts.txt On my way\\nto you
+key app4                    # Memo Pad
+tap 24 229                  # New
+type omw, \sddd and OMW\s
+type \b\somw1\sx.omw\saddr!
+check shortcuts_memo_$THEME
+app todo                    # a one-line field: no new line in it
+tap 20 229
+type omw\s
+check shortcuts_todo_$THEME
+app shortcuts
+tap 60 56                   # the first: delete it
+tap 138 224
+check shortcuts_deleted_$THEME

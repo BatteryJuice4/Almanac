@@ -95,6 +95,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/cfg.c
     ${PDA_FIRMWARE_DIR}/os/lang.c
     ${PDA_FIRMWARE_DIR}/os/words.c
+    ${PDA_FIRMWARE_DIR}/os/shortcuts.c
     ${PDA_FIRMWARE_DIR}/os/sounds.c
     ${PDA_FIRMWARE_DIR}/os/dt.c
     ${PDA_FIRMWARE_DIR}/os/alarm.c
@@ -184,6 +185,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/digitizer/digitizer.c
     ${PDA_FIRMWARE_DIR}/apps/language/language.c
     ${PDA_FIRMWARE_DIR}/apps/words/words.c
+    ${PDA_FIRMWARE_DIR}/apps/words/shortcuts_page.c
     ${PDA_FIRMWARE_DIR}/apps/sounds/sounds_app.c
     ${PDA_FIRMWARE_DIR}/apps/parts/parts.c
     ${PDA_FIRMWARE_DIR}/apps/hwtest/hwtest.c

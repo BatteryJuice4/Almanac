@@ -12,6 +12,7 @@
 #include "os/cfg.h"
 #include "os/fs.h"
 #include "os/lang.h"
+#include "os/shortcuts.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
 
@@ -408,6 +409,7 @@ static void load(void)
     s_area = hal_words_area(&s_area_size);
     snprintf(s_lang, sizeof(s_lang), "%s", cfg_get_str("lang", "en"));
     mine_load();
+    shortcuts_load(area_take(SHORTCUTS_BYTES));
     char tags[LANG_MAX][LANG_TAG_MAX + 1];
     int n = lang_user(tags);
     bool builtin_used = false;
@@ -451,6 +453,11 @@ static void ensure(void)
 void words_reload(void)
 {
     s_loaded = false;
+    ensure();
+}
+
+void words_ready(void)
+{
     ensure();
 }
 

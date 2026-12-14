@@ -18,6 +18,7 @@
 #include "hal.h"
 #include "os/os.h"
 #include "os/dt.h"
+#include "os/shortcuts.h"
 #include "os/words.h"
 
 #define BUTTON_RADIUS   3
@@ -291,7 +292,9 @@ static bool take_word_suggestion(ui_form_t *f, ui_widget_t *w)
 static struct {
     const ui_field_t *fd;
     uint16_t start, end; /* the corrected word and the character that ended it */
-    char typed[WORDS_MAX], fixed[WORDS_MAX];
+    char typed[WORDS_MAX], fixed[SHORTCUT_TEXT_MAX];
+    bool shortcut;       /* it was a text shortcut (os/shortcuts.h) */
+    uint16_t kept;       /* one put back: not expanded where it stands (its end; 0: none) */
 } s_fix;
 
 static bool word_ender(unsigned ch)
@@ -300,12 +303,65 @@ static bool word_ender(unsigned ch)
            ch == '?' || ch == ')' || ch == '"' || ch == 0x201D || ch == 0xA0;
 }
 
+/* The same for a text shortcut: the code before the cursor becomes its text. */
+static bool shortcut_ended(ui_widget_t *w, unsigned ch)
+{
+    ui_field_t *fd = w->data;
+    int p = fd->cursor, s = p;
+    if (!word_ender(ch) || !fd->editable || fd->secret || fd->numeric || fd->no_words ||
+        fd->sel_start != fd->sel_end || (s_fix.kept && s_fix.fd == fd && s_fix.kept == p)) {
+        return false;
+    }
+    while (s > 0) { /* letters and digits, from the start, a space or a bracket */
+        int q = utf8_prev(fd->buf, s), l;
+        uint32_t cp = utf8_decode(fd->buf + q, s - q, &l);
+        if (!utf8_is_letter(cp) && !(cp >= '0' && cp <= '9')) {
+            if (cp != ' ' && cp != '\n' && cp != '(' && cp != '"') {
+                return false;
+            }
+            break;
+        }
+        s = q;
+    }
+    char text[SHORTCUT_TEXT_MAX];
+    int n = p - s;
+    if (n < 2 || n >= SHORTCUT_CODE_MAX) {
+        return false;
+    }
+    words_ready();
+    int m = shortcuts_expand(fd->buf + s, n, text, sizeof(text));
+    if (m <= 0) {
+        return false;
+    }
+    for (int i = 0; i < m && !fd->multiline; i++) {
+        text[i] = text[i] == '\n' ? ' ' : text[i];
+    }
+    memcpy(s_fix.typed, fd->buf + s, (size_t)n);
+    s_fix.typed[n] = '\0';
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, s, p, text, m);
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (!ok) {
+        return false;
+    }
+    s_fix.fd = fd;
+    s_fix.start = (uint16_t)s;
+    memcpy(s_fix.fixed, text, (size_t)m + 1);
+    s_fix.shortcut = true;
+    s_fix.kept = 0;
+    return true;
+}
+
 /* ch is about to be typed into w at the cursor: if it ends a word, the word is corrected
  * or learnt. Returns true if the word was changed. */
 static bool word_ended(ui_widget_t *w, unsigned ch)
 {
     ui_field_t *fd = w->data;
     unsigned set = words_settings();
+    if (shortcut_ended(w, ch)) {
+        return true;
+    }
     if (!word_ender(ch) || !words_field(w) || fd->sel_start != fd->sel_end ||
         !(set & (WORDS_SUGGEST | WORDS_CORRECT))) {
         return false;
@@ -336,6 +392,8 @@ static bool word_ended(ui_widget_t *w, unsigned ch)
     s_fix.start = (uint16_t)s;
     memcpy(s_fix.typed, typed, (size_t)n + 1);
     memcpy(s_fix.fixed, fixed, (size_t)m + 1);
+    s_fix.shortcut = false;
+    s_fix.kept = 0;
     return true;
 }
 
@@ -353,7 +411,12 @@ static bool unfix_word(ui_field_t *fd)
     bool ok = field_replace(fd, s_fix.start, s_fix.end, s_fix.typed, (int)strlen(s_fix.typed));
     ui_undo_done(fd);
     ui_undo_break();
-    if (ok) {
+    if (ok && s_fix.shortcut) {
+        s_fix.fd = fd; /* ending it again leaves it as it is */
+        s_fix.kept = fd->cursor;
+        s_fix.fixed[0] = '\0';
+        s_fix.end = 0;
+    } else if (ok) {
         words_learn(s_fix.typed, -1, true);
     }
     return ok;

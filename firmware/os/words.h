@@ -36,6 +36,8 @@ void words_builtin_install(void); /* os/words_builtin.c: words_set_builtin(Engli
 /* Reads the lists again (the user's languages or the card changed). The lists are also
  * read on first use and whenever the language setting changes. */
 void words_reload(void);
+/* Reads the lists and the text shortcuts (os/shortcuts.h) if they have not been read yet. */
+void words_ready(void);
 
 /* The lists in use, for Settings: "English (built in)", "Deutsch (de.words)", and the
  * user's languages with no list ("Русский: no list"). Returns how many lines. */

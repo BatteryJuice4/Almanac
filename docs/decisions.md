@@ -3538,3 +3538,8 @@ settings found by the Find button.
   menu; `"favorite": true` in `launcher.json`) and **Recent** (the last twelve, `os/recent.c`, written to the
   flash only when turning off). **Home tapped in the launcher shows Recent, and again goes back**, so two taps
   on Home switch apps. Pop-up lists show up to twelve rows (ten before).
+- **Text shortcuts** (`os/shortcuts.c`, Settings > Words > Shortcuts...): a code written as a word becomes its
+  text in any field when a space, a return or punctuation ends it; Backspace right after puts the code back.
+  Up to 100, in `PDA/words/shortcuts.txt` (code, a tab, the text with `\n`), in backups too; `{date}`,
+  `{time}` and `{day}` are today's in the user's style. Off in password, number and "no words" fields (Mail's
+  addresses), and independent of the Words switches.
