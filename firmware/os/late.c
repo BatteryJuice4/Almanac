@@ -41,6 +41,7 @@ typedef struct {
 static file_t s_file[] = {
     {.path = FS_DATA_DIR "/contacts.vcf", .what = "contacts.vcf", .fd_old = -1, .fd_new = -1},
     {.path = FS_DATA_DIR "/datebook.ics", .what = "datebook.ics", .fd_old = -1, .fd_new = -1},
+    {.path = FS_DATA_DIR "/expenses.csv", .what = "expenses.csv", .fd_old = -1, .fd_new = -1},
 };
 #define FILES ((int)(sizeof(s_file) / sizeof(s_file[0])))
 

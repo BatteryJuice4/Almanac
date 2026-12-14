@@ -3442,3 +3442,25 @@ once before anything else sees it: USB Sync, turning off, a backup, the Files ap
   `os/app_perm.c` now. The Store names it too ("the microphone").
 - Writing a recording to a file is left to apps; Voice Memo does it for people.
 - Untested on hardware.
+
+## 2026-12-13: The rest of the apps on a full card
+
+Part of making the OS faster (`docs/speed.md`). File formats are the same, with one thing to know:
+
+- **Texts marked read:** `"unread":true,` in `PDA/sms/messages.jsonl` is replaced by as many spaces, in its
+  place. It is still JSON. Before, the whole log was written again for it. This write is not the
+  copy-then-replace kind: losing power in the middle of it could harm the few hundred bytes around it,
+  as with a WAV file's header.
+- **Expenses' limit was wrong:** 5,000 rows were promised, but their texts had room for about 3,000 with a
+  vendor and a note. Beyond that the app said "No expenses could be read" until the file was made
+  shorter on a computer. There is room for 5,000 of the longest now (940 KB of the app's memory, taken
+  only while it is open).
+- **`expenses.csv` is saved beside** (`expenses.csv.new`, `os/late.h`) from 64 KB on. A file another program
+  wrote is written whole the first time.
+- Every line reader goes through `late_open()` now, so none can see a file without its latest changes.
+- Old and new were compared on the same full card: the screens of Messages, Mesh and Reader are identical.
+  Expenses' saving is checked by 400 rounds of random changes against writing every row
+  (`tests/unit/test_expense.c`).
+
+Open: how the Settings app should look. Three options were drawn for the user on this date: a grouped
+list with search (recommended), a page for each kind, and switches with icons.

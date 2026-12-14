@@ -48,13 +48,16 @@
 #define MSG_TOP  34
 #define MSG_H    162
 #define LOG_LINE (TEXT_MAX * 2 + 160)
+#define BLOCK    (8 * 1024)
 #define NAME_MAX 32
 #define NAMES    (CONV_MAX * 2) /* numbers whose name (or none) is known */
 
 typedef struct {
     char num[SMS_NUM_MAX];
     int64_t time;
-    int seq; /* its last line in the log: newer wins a tie in time */
+    uint32_t last;  /* where its last line starts in the log: newer wins a tie in time */
+    uint32_t count; /* its texts */
+    uint32_t first_unread; /* where the first of them not read starts */
     bool unread;
     char name[NAME_MAX]; /* from Address Book, "" if none */
     char prev[PREV_MAX]; /* the last text, cut */
@@ -88,7 +91,9 @@ enum { W_ONOFF = 3 };
 enum { WC_SEND = 4 };
 
 static conv_t *s_conv;  /* CONV_MAX, in the app heap */
-static msg_t *s_msgs;   /* SHOWN */
+static msg_t *s_msgs;   /* SHOWN: a ring, s_msg_0 the oldest */
+static int s_msg_0;
+static char *s_block;   /* BLOCK: the log is read in these */
 static char *s_line;    /* LOG_LINE */
 static char *s_tmp;     /* TEXT_MAX: one text read from the log */
 static name_t *s_names; /* NAMES */
@@ -398,44 +403,110 @@ static void find_names(const char *extra)
 
 static int conv_cmp_newest(const void *a, const void *b);
 
+/* The log, opened at `from`. */
+static bool log_open(fs_reader_t *r, uint32_t from)
+{
+    if (!s_line || !s_tmp || fs_reader_open(r, CELL_LOG) < 0) {
+        return false;
+    }
+    fs_reader_use(r, s_block, BLOCK);
+    if (from && !fs_reader_seek(r, from)) {
+        fs_reader_close(r);
+        return false;
+    }
+    return true;
+}
+
+static conv_t *conv_of(const char *num)
+{
+    for (int i = 0; i < s_conv_n; i++) { /* mostly written the same way: quicker */
+        if (!strcmp(s_conv[i].num, num)) {
+            return &s_conv[i];
+        }
+    }
+    for (int i = 0; i < s_conv_n; i++) {
+        if (sms_number_same(s_conv[i].num, num)) {
+            return &s_conv[i];
+        }
+    }
+    return NULL;
+}
+
+/* A text of the log, whose line starts at `at`. */
+static void conv_add(const line_t *l, uint32_t at)
+{
+    conv_t *c = conv_of(l->num);
+    if (!c) {
+        if (s_conv_n == CONV_MAX) { /* the oldest goes */
+            int old = 0;
+            for (int i = 1; i < s_conv_n; i++) {
+                old = s_conv[i].time < s_conv[old].time ? i : old;
+            }
+            s_conv[old] = s_conv[--s_conv_n];
+        }
+        c = &s_conv[s_conv_n++];
+        memset(c, 0, sizeof(*c));
+        snprintf(c->num, sizeof(c->num), "%s", l->num);
+    }
+    c->time = l->time; /* the log is in order: the last one is the newest */
+    c->last = at;
+    c->count++;
+    if (l->unread && !c->unread) {
+        c->unread = true;
+        c->first_unread = at;
+    }
+    preview(l->text, c->prev, sizeof(c->prev));
+}
+
+/* The index: the conversations as they were after the log's first `size` bytes. The names are
+ * Address Book's and are filled in again. */
+static void convs_save(const dbx_stamp_t *st)
+{
+    uint32_t size = sizeof(conv_t);
+    dbx_part_t parts[] = {{&size, sizeof(size)}, {s_conv, (uint32_t)s_conv_n * sizeof(conv_t)}};
+    dbx_save_later(CELL_LOG_IDX, CELL_LOG_TAG, st, parts, 2);
+}
+
+/* How far the index goes; 0: there is none. */
+static uint32_t convs_from_index(const dbx_stamp_t *st)
+{
+    dbx_reader_t x;
+    uint32_t size = 0;
+    if (dbx_open(&x, CELL_LOG_IDX, CELL_LOG_TAG, st) < 0) {
+        return 0;
+    }
+    bool ok = x.n == 2 && x.lens[0] == sizeof(size) && dbx_read(&x, &size, sizeof(size)) == 0 &&
+              size == sizeof(conv_t) && x.lens[1] % size == 0 && x.lens[1] <= CONV_MAX * size &&
+              dbx_read(&x, s_conv, x.lens[1]) == 0;
+    uint32_t covers = x.grown_from ? x.grown_from : st->size;
+    s_conv_n = ok ? (int)(x.lens[1] / sizeof(conv_t)) : 0;
+    if (!dbx_close(&x) || !ok) {
+        s_conv_n = 0;
+        return 0;
+    }
+    return covers;
+}
+
 static void load_convs(void)
 {
     s_conv_n = 0;
     fs_reader_t r;
-    if (s_conv && s_line && s_tmp && fs_reader_open(&r, CELL_LOG) >= 0) {
-        char *text = s_tmp;
-        line_t l = {.text = text, .cap = TEXT_MAX};
-        int n, seq = 0;
-        while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
-            seq++;
-            if (!parse(s_line, n, &l)) {
-                continue;
-            }
-            conv_t *c = NULL;
-            for (int i = 0; i < s_conv_n; i++) {
-                if (sms_number_same(s_conv[i].num, l.num)) {
-                    c = &s_conv[i];
-                    break;
+    dbx_stamp_t st;
+    if (s_conv && dbx_stamp(CELL_LOG, &st) == 0) {
+        uint32_t from = convs_from_index(&st);
+        if (from < st.size && log_open(&r, from)) {
+            line_t l = {.text = s_tmp, .cap = TEXT_MAX};
+            int n;
+            uint32_t at = from;
+            while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
+                if (parse(s_line, n, &l)) {
+                    conv_add(&l, at);
                 }
+                at = fs_reader_tell(&r);
             }
-            if (!c) {
-                if (s_conv_n == CONV_MAX) { /* the oldest goes */
-                    int old = 0;
-                    for (int i = 1; i < s_conv_n; i++) {
-                        old = s_conv[i].time < s_conv[old].time ? i : old;
-                    }
-                    s_conv[old] = s_conv[--s_conv_n];
-                }
-                c = &s_conv[s_conv_n++];
-                memset(c, 0, sizeof(*c));
-                snprintf(c->num, sizeof(c->num), "%s", l.num);
-            }
-            c->time = l.time; /* the log is in order: the last one is the newest */
-            c->seq = seq;
-            c->unread |= l.unread;
-            preview(text, c->prev, sizeof(c->prev));
+            fs_reader_close(&r);
+            convs_save(&st);
         }
-        fs_reader_close(&r);
     }
     /* newest first (insertion sort: a few dozen) */
     for (int i = 1; i < s_conv_n; i++) {
@@ -460,68 +531,117 @@ static int conv_cmp_newest(const void *a, const void *b)
     if (x->time != y->time) {
         return x->time > y->time ? -1 : 1;
     }
-    return x->seq > y->seq ? -1 : x->seq < y->seq ? 1 : 0;
+    return x->last > y->last ? -1 : x->last < y->last ? 1 : 0;
 }
 
+/* Text i of the conversation, 0 the oldest kept. */
+static msg_t *msg_at(int i)
+{
+    return &s_msgs[(s_msg_0 + i) % SHOWN];
+}
+
+/* The conversation's last texts: the log is read back from its last one until there are
+ * enough. Call load_convs() first. */
 static void load_msgs(void)
 {
-    s_msg_n = 0;
+    s_msg_n = s_msg_0 = 0;
+    const conv_t *c = conv_of(s_num);
+    if (!c && s_conv_n < CONV_MAX) {
+        return; /* a new conversation */
+    }
+    uint32_t last = c ? c->last : UINT32_MAX; /* (one so old that it is off the list) */
+    uint32_t want = c && c->count < SHOWN ? c->count : SHOWN;
     fs_reader_t r;
-    if (!s_msgs || !s_line || !s_tmp || fs_reader_open(&r, CELL_LOG) < 0) {
+    if (!s_msgs || !log_open(&r, 0)) {
         return;
     }
-    char *text = s_tmp;
-    line_t l = {.text = text, .cap = TEXT_MAX};
-    int n;
-    while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
-        if (!parse(s_line, n, &l) || !sms_number_same(l.num, s_num)) {
-            continue;
+    for (uint32_t back = BLOCK;; back *= 4) {
+        uint32_t from = c && last > back ? last - back : 0;
+        fs_reader_seek(&r, from);
+        if (from) {
+            fs_reader_line(&r, s_line, LOG_LINE); /* the rest of a line */
         }
-        if (s_msg_n == SHOWN) {
-            memmove(&s_msgs[0], &s_msgs[1], (SHOWN - 1) * sizeof(msg_t));
-            s_msg_n--;
+        s_msg_n = s_msg_0 = 0;
+        int n;
+        for (uint32_t at = fs_reader_tell(&r);
+             at <= last && (n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0;
+             at = fs_reader_tell(&r)) {
+            line_t l = {0}; /* whose is it? */
+            if (!parse(s_line, n, &l) || !sms_number_same(l.num, s_num)) {
+                continue;
+            }
+            if (s_msg_n == SHOWN) {
+                s_msg_0 = (s_msg_0 + 1) % SHOWN;
+                s_msg_n--;
+            }
+            msg_t *m = msg_at(s_msg_n++);
+            l.text = m->text;
+            l.cap = sizeof(m->text);
+            parse(s_line, n, &l);
+            m->time = l.time;
+            m->out = l.out;
+            m->failed = l.failed;
         }
-        msg_t *m = &s_msgs[s_msg_n++];
-        m->time = l.time;
-        m->out = l.out;
-        m->failed = l.failed;
-        snprintf(m->text, sizeof(m->text), "%s", text);
+        if (s_msg_n >= (int)want || !from) {
+            break;
+        }
     }
     fs_reader_close(&r);
 }
 
-/* The log again without "unread" on this conversation's texts. */
+/* Spaces over `len` (at most 32) bytes of the log, at each of these places. */
+static bool blank_out(const uint32_t *at, int n, int len)
+{
+    char blank[32];
+    memset(blank, ' ', sizeof(blank));
+    int fd = hal_fs_open(CELL_LOG, HAL_FS_WRITE | HAL_FS_UPDATE);
+    bool ok = fd >= 0;
+    for (int i = 0; ok && i < n; i++) {
+        ok = hal_fs_seek(fd, at[i]) == (int32_t)at[i] && hal_fs_write(fd, blank, len) == len;
+    }
+    return (fd < 0 || hal_fs_close(fd) == 0) && ok;
+}
+
+/* Takes "unread" off this conversation's texts, by spaces in its place: the rest of the log
+ * stays as it is, however long. Call load_convs() first. */
 static void mark_read(const char *num)
 {
-    fs_reader_t r;
-    if (!s_line || fs_reader_open(&r, CELL_LOG) < 0) {
-        return;
-    }
-    fs_writer_t w;
-    if (fs_writer_open(&w, CELL_LOG) < 0) {
-        fs_reader_close(&r);
-        return;
-    }
     static const char UNREAD[] = "\"unread\":true,";
-    line_t l = {0};
-    bool changed = false;
-    int n;
-    while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
-        char *u = strstr(s_line, UNREAD);
-        if (u && parse(s_line, n, &l) && l.unread && sms_number_same(l.num, num)) {
-            fs_writer_put(&w, s_line, (int)(u - s_line));
-            fs_writer_puts(&w, u + sizeof(UNREAD) - 1);
-            changed = true;
-        } else {
-            fs_writer_put(&w, s_line, n);
-        }
-        fs_writer_put(&w, "\n", 1);
+    conv_t *c = conv_of(num);
+    if ((c && !c->unread) || (!c && s_conv_n < CONV_MAX)) {
+        return;
     }
-    fs_reader_close(&r);
-    if (changed) {
-        fs_writer_commit(&w);
-    } else {
-        fs_writer_abort(&w);
+    /* Where they are, then the writing: a card's file is not open twice. */
+    uint32_t at = c ? c->first_unread : 0, to[32];
+    bool ok = true, more = true;
+    while (ok && more) {
+        fs_reader_t r;
+        if (!log_open(&r, at)) {
+            return;
+        }
+        int n, found = 0;
+        more = false;
+        while ((n = fs_reader_line(&r, s_line, LOG_LINE)) >= 0) {
+            line_t l = {0};
+            const char *u = strstr(s_line, UNREAD);
+            if (u && parse(s_line, n, &l) && l.unread && sms_number_same(l.num, num)) {
+                to[found++] = at + (uint32_t)(u - s_line);
+            }
+            at = fs_reader_tell(&r);
+            if (found == (int)(sizeof(to) / sizeof(to[0]))) {
+                more = true;
+                break;
+            }
+        }
+        fs_reader_close(&r);
+        ok = !found || blank_out(to, found, sizeof(UNREAD) - 1);
+    }
+    dbx_stamp_t st;
+    if (ok && c) {
+        c->unread = false;
+        if (dbx_stamp(CELL_LOG, &st) == 0) {
+            convs_save(&st);
+        }
     }
 }
 
@@ -614,11 +734,11 @@ static int max_skip(void)
 {
     int sum = 0;
     for (int i = 0; i < s_msg_n; i++) {
-        sum += msg_height(&s_msgs[i]);
+        sum += msg_height(msg_at(i));
     }
     int skip = 0;
     while (skip < s_msg_n - 1 && sum > s_cw[1].r.h - 2) {
-        sum -= msg_height(&s_msgs[s_msg_n - 1 - skip]);
+        sum -= msg_height(msg_at(s_msg_n - 1 - skip));
         skip++;
     }
     return skip;
@@ -638,14 +758,14 @@ static void msgs_draw(ui_widget_t *w)
     if (s_skip > 0 && s_skip == max_skip()) { /* all the way back: the oldest at the top */
         int y = w->r.y + 1;
         for (int i = 0; i < s_msg_n && y < w->r.y + w->r.h; i++) {
-            draw_msg(&s_msgs[i], y, ink, accent);
-            y += msg_height(&s_msgs[i]);
+            draw_msg(msg_at(i), y, ink, accent);
+            y += msg_height(msg_at(i));
         }
     } else {
         int bottom = w->r.y + w->r.h - 2;
         for (int i = s_msg_n - 1 - s_skip; i >= 0 && bottom > w->r.y; i--) {
-            bottom -= msg_height(&s_msgs[i]);
-            draw_msg(&s_msgs[i], bottom, ink, accent);
+            bottom -= msg_height(msg_at(i));
+            draw_msg(msg_at(i), bottom, ink, accent);
         }
     }
     ui_fb_set_clip(NULL);
@@ -835,6 +955,7 @@ static void app_start(void)
     s_msgs = os_app_alloc(SHOWN * sizeof(msg_t));
     s_line = os_app_alloc(LOG_LINE);
     s_tmp = os_app_alloc(TEXT_MAX);
+    s_block = os_app_alloc_raw(BLOCK);
     s_names = os_app_alloc(NAMES * sizeof(name_t));
     names_load();
     s_conv_n = s_msg_n = s_skip = 0;
@@ -866,6 +987,7 @@ static void app_handle(const evt_t *e)
         }
         if (e->ctl.id == CELL_EV_TEXT || e->ctl.id == CELL_EV_SENT) {
             if (s_chat) {
+                load_convs();
                 mark_read(s_num); /* read as it arrives */
                 load_msgs();
                 s_skip = 0;

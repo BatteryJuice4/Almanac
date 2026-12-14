@@ -198,58 +198,68 @@ static bool read_str(json_t *j, char *out, size_t cap)
     j->p++;
     size_t n = 0;
     while (j->p < j->end && *j->p != '"') {
-        char c = *j->p++;
-        if ((unsigned char)c < 0x20) {
+        const char *run = j->p; /* plain text up to the next escape, at once */
+        const char *p = run, *end = j->end;
+        while (p < end && *p != '"' && *p != '\\' && (unsigned char)*p >= 0x20) {
+            p++;
+        }
+        j->p = p;
+        if (p > run) {
+            size_t len = (size_t)(p - run);
+            if (out && n + 1 < cap) {
+                len = len < cap - 1 - n ? len : cap - 1 - n;
+                memcpy(out + n, run, len);
+                n += len;
+            }
+            continue;
+        }
+        if (*j->p++ != '\\') { /* a control character */
             j->err = true;
             return false;
         }
-        if (c == '\\') {
-            if (j->p >= j->end) {
-                break;
-            }
-            char e = *j->p++;
-            uint32_t cp;
-            switch (e) {
-            case 'n':
-                cp = '\n';
-                break;
-            case 't':
-                cp = '\t';
-                break;
-            case 'r':
-                cp = '\r';
-                break;
-            case 'b':
-                cp = '\b';
-                break;
-            case 'f':
-                cp = '\f';
-                break;
-            case '"':
-            case '\\':
-            case '/':
-                cp = (uint32_t)e;
-                break;
-            case 'u': {
-                cp = 0;
-                for (int i = 0; i < 4; i++) {
-                    int h = j->p < j->end ? hexval(*j->p++) : -1;
-                    if (h < 0) {
-                        j->err = true;
-                        return false;
-                    }
-                    cp = cp << 4 | (uint32_t)h;
-                }
-                break;
-            }
-            default:
-                j->err = true;
-                return false;
-            }
-            put_utf8(out, cap, &n, cp);
-        } else if (out && n + 1 < cap) {
-            out[n++] = c;
+        if (j->p >= j->end) {
+            break;
         }
+        char e = *j->p++;
+        uint32_t cp;
+        switch (e) {
+        case 'n':
+            cp = '\n';
+            break;
+        case 't':
+            cp = '\t';
+            break;
+        case 'r':
+            cp = '\r';
+            break;
+        case 'b':
+            cp = '\b';
+            break;
+        case 'f':
+            cp = '\f';
+            break;
+        case '"':
+        case '\\':
+        case '/':
+            cp = (uint32_t)e;
+            break;
+        case 'u': {
+            cp = 0;
+            for (int i = 0; i < 4; i++) {
+                int h = j->p < j->end ? hexval(*j->p++) : -1;
+                if (h < 0) {
+                    j->err = true;
+                    return false;
+                }
+                cp = cp << 4 | (uint32_t)h;
+            }
+            break;
+        }
+        default:
+            j->err = true;
+            return false;
+        }
+        put_utf8(out, cap, &n, cp);
     }
     if (j->p >= j->end) {
         j->err = true;

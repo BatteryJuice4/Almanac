@@ -37,6 +37,7 @@
 #define TOC_DIR    CACHE_DIR "/toc"
 #define MAX_BOOKS  256
 #define MAX_MARKS  20
+#define PCT_ASK    -2
 #define MARK_NAME  28
 #define WIN        3072 /* bytes read for a page */
 #define BACK_WIN   2048 /* bytes looked at before a page to find the previous one */
@@ -116,7 +117,7 @@ typedef struct {
     char name[HAL_FS_NAME_MAX];
     char title[RB_TITLE]; /* an EPUB's own title, once converted; else "" */
     uint32_t size;
-    int8_t pct; /* where it was left, -1 = never opened */
+    int8_t pct; /* where it was left, -1 = never opened, PCT_ASK = not looked up yet */
 } book_t;
 
 typedef struct {
@@ -523,6 +524,7 @@ static void scan_books(void)
             snprintf(b->name, sizeof(b->name), "%s", e.name);
             b->size = e.size;
             b->title[0] = '\0';
+            b->pct = PCT_ASK;
             if (rb_needs_text(e.name)) { /* its title and its text's size, if converted */
                 char text[HAL_FS_PATH_MAX], toc[HAL_FS_PATH_MAX];
                 hal_fs_entry_t st;
@@ -539,12 +541,21 @@ static void scan_books(void)
     }
     hal_fs_dir_close(dh);
     qsort(s->books, (size_t)s->nbooks, sizeof(book_t), cmp_book);
-    for (int i = 0; i < s->nbooks; i++) {
-        uint32_t at = load_state(s->books[i].name, NULL, NULL);
-        s->books[i].pct = at == UINT32_MAX || (!s->books[i].size && rb_needs_text(s->books[i].name)) ? -1
-                          : s->books[i].size ? (int8_t)((uint64_t)(at < s->books[i].size ? at : s->books[i].size) * 100 / s->books[i].size)
-                                             : 100;
+}
+
+/* How far a book was read: each has a file for it, so only those shown are looked up. */
+static int book_pct(book_t *b)
+{
+    if (b->pct == PCT_ASK) {
+        uint32_t at = load_state(b->name, NULL, NULL);
+        if (at == UINT32_MAX || (!b->size && rb_needs_text(b->name))) {
+            b->pct = -1;
+        } else {
+            at = at < b->size ? at : b->size;
+            b->pct = b->size ? (int8_t)((uint64_t)at * 100 / b->size) : 100;
+        }
     }
+    return b->pct;
 }
 
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
@@ -554,7 +565,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     if (row < 0 || row >= s->nbooks) {
         return;
     }
-    const book_t *b = &s->books[row];
+    book_t *b = &s->books[row];
     ui_color_t fg = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
     const ui_font_t *f = &ui_font_std;
     int ty = ui_text_center_y(f, r.y, r.h);
@@ -564,7 +575,7 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     if (dot) {
         *dot = '\0';
     }
-    if (b->pct >= 0) {
+    if (book_pct(b) >= 0) {
         snprintf(pct, sizeof(pct), "%d%%", b->pct);
     }
     int pw = ui_text_width(&ui_font_small, pct);

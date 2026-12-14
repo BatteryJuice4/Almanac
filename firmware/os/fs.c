@@ -77,37 +77,65 @@ int fs_read_file(const char *path, char *buf, int cap)
 int fs_reader_open(fs_reader_t *r, const char *path)
 {
     r->pos = r->len = 0;
-    r->fd = hal_fs_open(path, HAL_FS_READ);
+    r->at = 0;
+    r->big = NULL;
+    r->fd = late_open(path); /* with changes not in the file yet */
     return r->fd < 0 ? r->fd : 0;
 }
 
-static int reader_getc(fs_reader_t *r)
+void fs_reader_use(fs_reader_t *r, char *buf, int cap)
 {
-    if (r->pos == r->len) {
-        if (r->fd < 0) {
-            return -1;
-        }
-        int n = hal_fs_read(r->fd, r->buf, (int)sizeof(r->buf));
-        if (n <= 0) {
-            return -1;
-        }
-        r->pos = 0;
-        r->len = n;
+    if (buf && cap > (int)sizeof(r->buf)) {
+        r->big = buf;
+        r->big_cap = cap;
     }
-    return (unsigned char)r->buf[r->pos++];
+}
+
+uint32_t fs_reader_tell(const fs_reader_t *r)
+{
+    return r->at - (uint32_t)(r->len - r->pos);
+}
+
+bool fs_reader_seek(fs_reader_t *r, uint32_t offset)
+{
+    int32_t at = r->fd < 0 ? -1 : late_seek(r->fd, offset);
+    if (at < 0) {
+        return false;
+    }
+    r->pos = r->len = 0;
+    r->at = (uint32_t)at;
+    return (uint32_t)at == offset;
 }
 
 int fs_reader_line(fs_reader_t *r, char *out, int cap)
 {
-    int n = 0, c;
+    char *buf = r->big ? r->big : r->buf;
+    int n = 0;
     bool any = false;
-    while ((c = reader_getc(r)) >= 0) {
-        any = true;
-        if (c == '\n') {
-            break;
+    for (;;) {
+        if (r->pos == r->len) {
+            int got = r->fd < 0 ? -1
+                                : late_read(r->fd, buf, r->big ? r->big_cap : (int)sizeof(r->buf));
+            if (got <= 0) {
+                break;
+            }
+            r->pos = 0;
+            r->len = got;
+            r->at += (uint32_t)got;
         }
-        if (n < cap - 1) {
-            out[n++] = (char)c;
+        any = true;
+        const char *from = buf + r->pos;
+        int have = r->len - r->pos;
+        const char *nl = memchr(from, '\n', (size_t)have);
+        int run = nl ? (int)(nl - from) : have;
+        int take = run < cap - 1 - n ? run : cap - 1 - n; /* a long line is cut */
+        if (take > 0) {
+            memcpy(out + n, from, (size_t)take);
+            n += take;
+        }
+        r->pos += run + (nl != NULL);
+        if (nl) {
+            break;
         }
     }
     if (!any) {
@@ -123,7 +151,7 @@ int fs_reader_line(fs_reader_t *r, char *out, int cap)
 void fs_reader_close(fs_reader_t *r)
 {
     if (r->fd >= 0) {
-        hal_fs_close(r->fd);
+        late_close(r->fd);
         r->fd = -1;
     }
 }

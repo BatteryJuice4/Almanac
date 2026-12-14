@@ -8,13 +8,17 @@
 #include "hal.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/late.h"
 #include "os/os.h"
 #include "os/strpool.h"
+#include "os/vtext.h"
 
 #define TAG      "expense"
-#define POOL_CAP (160 * 1024) /* vendor and note text: ~32 bytes each for EXP_MAX rows */
+#define POOL_CAP (EXP_MAX * 4 * EXP_TEXT_MAX) /* the longest text in every row: always enough */
 #define LINE_MAX 400
+#define BLOCK    (8 * 1024)
 #define COLS     7
+#define HEAD     "id,date,category,amount,payment,vendor,note"
 
 const char *const exp_categories[] = {"Meals",    "Groceries", "Transport", "Fuel",
                                       "Lodging",  "Supplies",  "Phone",     "Fun",
@@ -30,13 +34,17 @@ typedef struct {
     uint64_t id;
     int32_t date, cents;
     uint32_t str;
+    uint32_t off, len; /* its line in the file; len 0: not as it is there (changed, new) */
+    uint32_t to;       /* where it goes, while saving */
 } row_t;
 
 static row_t *s_row;
 static char *s_line; /* LINE_MAX, app heap */
+static char *s_block; /* BLOCK, the same: the file is read in these */
 static sp_t s_pool;
 static int s_n;
 static bool s_writable = true;
+static uint32_t s_head; /* the file's first line, if it is what is written here; else 0 */
 
 static const char *const s_col_names[COLS] = {"id",      "date",   "category", "amount",
                                               "payment", "vendor", "note"};
@@ -50,6 +58,7 @@ bool exp_db_init(void)
     s_pool.cap = POOL_CAP;
     s_pool.len = 0;
     s_line = os_app_alloc(LINE_MAX);
+    s_block = os_app_alloc_raw(BLOCK);
     return s_row && s_pool.buf && s_line;
 }
 
@@ -239,11 +248,25 @@ static void put_field(fs_writer_t *w, const char *s, bool last)
     fs_writer_put(w, last ? "\r\n" : ",", last ? 2 : 1);
 }
 
+/* The usual "2026-11-19"; anything else that can be read as a date goes the long way. */
+static bool parse_iso(const char *s, int *y, int *m, int *d)
+{
+    for (int i = 0; i < 10; i++) {
+        if (i == 4 || i == 7 ? s[i] != '-' : (s[i] < '0' || s[i] > '9')) {
+            return false;
+        }
+    }
+    *y = (s[0] - '0') * 1000 + (s[1] - '0') * 100 + (s[2] - '0') * 10 + (s[3] - '0');
+    *m = (s[5] - '0') * 10 + (s[6] - '0');
+    *d = (s[8] - '0') * 10 + (s[9] - '0');
+    return s[10] == '\0';
+}
+
 static bool parse_date(const char *s, int32_t *out)
 {
     int y, m, d;
     char extra;
-    if (sscanf(s, "%d-%d-%d%c", &y, &m, &d, &extra) != 3 || y < 1900 || y > 2200 || m < 1 ||
+    if ((!parse_iso(s, &y, &m, &d) && sscanf(s, "%d-%d-%d%c", &y, &m, &d, &extra) != 3) || y < 1900 || y > 2200 || m < 1 ||
         m > 12 || d < 1 || d > dt_days_in_month(y, m)) {
         return false;
     }
@@ -312,6 +335,15 @@ static int insert_pos(int32_t date)
     return lo;
 }
 
+/* A field as it is kept: cut to what exp_rec_t holds. */
+static const char *cut(char *s)
+{
+    if (strnlen(s, EXP_TEXT_MAX) == EXP_TEXT_MAX) {
+        s[EXP_TEXT_MAX - 1] = '\0';
+    }
+    return s;
+}
+
 static uint32_t add_strings(const exp_rec_t *r)
 {
     const char *strs[S_COUNT] = {r->category, r->payment, r->vendor, r->note};
@@ -348,20 +380,32 @@ int exp_db_load(void)
         return rc;
     }
     char *line = s_line;
+    fs_reader_use(&rd, s_block, BLOCK);
     int col[COLS];
     for (int c = 0; c < COLS; c++) {
         col[c] = -1;
     }
     bool header = false, bad = false;
-    int lineno = 0, skipped = 0;
-    while (!bad && fs_reader_line(&rd, line, LINE_MAX) >= 0) {
+    int lineno = 0, skipped = 0, len;
+    s_head = 0;
+    uint32_t next = 0; /* where the next line starts */
+    while (!bad && (len = fs_reader_line(&rd, line, LINE_MAX)) >= 0) {
         lineno++;
+        uint32_t at = next;
+        next = fs_reader_tell(&rd);
+        /* Lines written here can be taken over as they are when the file is saved. */
+        bool ours = next - at == (uint32_t)len + 2;
         if (strspn(line, " ,") == strlen(line)) {
             continue; /* blank line */
         }
         char *f[16];
         int n = exp_csv_split(line, f, 16);
         if (!header) {
+            bool same = ours && n == COLS && len == (int)sizeof(HEAD) - 1;
+            for (int i = 0; i < n; i++) {
+                same = same && !strcmp(f[i], s_col_names[i]);
+            }
+            s_head = same ? next : 0;
             for (int i = 0; i < n; i++) {
                 char *name = f[i];
                 if (i == 0 && (unsigned char)name[0] == 0xef) {
@@ -383,10 +427,9 @@ int exp_db_load(void)
             }
             continue;
         }
-        exp_rec_t r;
-        memset(&r, 0, sizeof(r));
-#define COL(c) (col[c] >= 0 && col[c] < n ? f[col[c]] : "")
-        row_t row = {0, 0, 0, SP_NONE};
+        char none[1] = "";
+#define COL(c) (col[c] >= 0 && col[c] < n ? f[col[c]] : none)
+        row_t row = {0, 0, 0, SP_NONE, 0, 0, 0};
         if (!parse_date(COL(C_DATE), &row.date) || !exp_parse_amount(COL(C_AMOUNT), &row.cents)) {
             LOG_W(TAG, "%s line %d: bad date or amount", EXP_FILE, lineno);
             bad = true;
@@ -397,12 +440,14 @@ int exp_db_load(void)
         if (end == COL(C_ID) || *end) {
             row.id = 0; /* given one when saved */
         }
-        snprintf(r.category, sizeof(r.category), "%s", COL(C_CATEGORY));
-        snprintf(r.payment, sizeof(r.payment), "%s", COL(C_PAYMENT));
-        snprintf(r.vendor, sizeof(r.vendor), "%s", COL(C_VENDOR));
-        snprintf(r.note, sizeof(r.note), "%s", COL(C_NOTE));
+        if (ours && row.id && n == COLS) {
+            row.off = at;
+            row.len = next - at;
+        }
+        const char *strs[S_COUNT] = {cut(COL(C_CATEGORY)), cut(COL(C_PAYMENT)),
+                                     cut(COL(C_VENDOR)), cut(COL(C_NOTE))};
 #undef COL
-        row.str = add_strings(&r);
+        row.str = sp_add(&s_pool, strs, S_COUNT);
         if (row.str == SP_NONE || insert(&row) < 0) {
             skipped++;
         }
@@ -419,60 +464,107 @@ int exp_db_load(void)
     return s_n;
 }
 
-static int write_rows(const char *path, int32_t from, int32_t to, bool give_ids)
+static void put_head(fs_writer_t *w)
 {
-    fs_writer_t w;
-    if (fs_writer_open(&w, path) < 0) {
-        return HAL_FS_EIO;
-    }
-    for (int c = 0; c < COLS; c++) {
-        put_field(&w, s_col_names[c], c == COLS - 1);
-    }
-    int count = 0;
-    for (int i = 0; i < s_n; i++) {
-        if (s_row[i].date < from || s_row[i].date > to) {
-            continue;
-        }
-        if (give_ids && s_row[i].id == 0) {
-            s_row[i].id = new_id();
-        }
-        char id[20], date[12], amount[20];
-        snprintf(id, sizeof(id), "%016llx", (unsigned long long)s_row[i].id);
-        int y, m, d;
-        dt_civil_from_days(s_row[i].date, &y, &m, &d);
-        snprintf(date, sizeof(date), "%04d-%02d-%02d", y, m, d);
-        exp_format_amount(s_row[i].cents, false, amount, sizeof(amount));
-        put_field(&w, s_row[i].id ? id : "", false);
-        put_field(&w, date, false);
-        put_field(&w, sp_get(&s_pool, s_row[i].str, S_CATEGORY), false);
-        put_field(&w, amount, false);
-        put_field(&w, sp_get(&s_pool, s_row[i].str, S_PAYMENT), false);
-        put_field(&w, sp_get(&s_pool, s_row[i].str, S_VENDOR), false);
-        put_field(&w, sp_get(&s_pool, s_row[i].str, S_NOTE), true);
-        count++;
-    }
-    int rc = fs_writer_commit(&w);
-    return rc < 0 ? rc : count;
+    fs_writer_puts(w, HEAD "\r\n");
 }
 
+static void put_row(fs_writer_t *w, const row_t *r)
+{
+    char id[20], date[12], amount[20];
+    snprintf(id, sizeof(id), "%016llx", (unsigned long long)r->id);
+    int y, m, d;
+    dt_civil_from_days(r->date, &y, &m, &d);
+    snprintf(date, sizeof(date), "%04d-%02d-%02d", y, m, d);
+    exp_format_amount(r->cents, false, amount, sizeof(amount));
+    put_field(w, r->id ? id : "", false);
+    put_field(w, date, false);
+    put_field(w, sp_get(&s_pool, r->str, S_CATEGORY), false);
+    put_field(w, amount, false);
+    put_field(w, sp_get(&s_pool, r->str, S_PAYMENT), false);
+    put_field(w, sp_get(&s_pool, r->str, S_VENDOR), false);
+    put_field(w, sp_get(&s_pool, r->str, S_NOTE), true);
+}
+
+/* Rows that did not change are taken over from the file: those of a big file are not even
+ * copied (os/late.h). */
 int exp_db_save(void)
 {
     if (!s_writable) {
         return HAL_FS_EINVAL;
     }
-    int rc = write_rows(EXP_FILE, INT32_MIN, INT32_MAX, true);
-    return rc < 0 ? rc : 0;
+    vt_copy_t c = {.fd = -1};
+    bool keep = s_head && vt_copy_open(&c, EXP_FILE) == 0;
+    c.buf = s_block;
+    c.cap = s_block ? BLOCK : 0;
+    fs_writer_t w;
+    /* (another program's file is written whole, once) */
+    if ((keep ? late_writer_open(&w, EXP_FILE) : fs_writer_open(&w, EXP_FILE)) < 0) {
+        if (keep) {
+            vt_copy_close(&c);
+        }
+        return HAL_FS_EIO;
+    }
+    uint32_t run = 0, run_len = keep ? s_head : 0; /* not copied yet */
+    if (!keep) {
+        put_head(&w);
+    }
+    for (int i = 0; i < s_n; i++) {
+        row_t *r = &s_row[i];
+        bool same = keep && r->len;
+        if (run_len && !(same && r->off == run + run_len)) {
+            vt_copy(&c, &w, run, run_len);
+            run_len = 0;
+        }
+        r->to = w.total + run_len;
+        if (same) {
+            run = run_len ? run : r->off;
+            run_len += r->len;
+        } else {
+            r->id = r->id ? r->id : new_id();
+            put_row(&w, r);
+        }
+    }
+    if (run_len) {
+        vt_copy(&c, &w, run, run_len);
+    }
+    if (keep) {
+        vt_copy_close(&c);
+    }
+    int rc = fs_writer_commit(&w);
+    if (rc < 0) {
+        return rc; /* the old file is still there, and where its rows are */
+    }
+    for (int i = 0; i < s_n; i++) {
+        s_row[i].off = s_row[i].to;
+        s_row[i].len = (i + 1 < s_n ? s_row[i + 1].to : w.total) - s_row[i].to;
+    }
+    s_head = sizeof(HEAD) + 1; /* with its line break */
+    return 0;
 }
 
 int exp_db_export(const char *path, int32_t from, int32_t to)
 {
     fs_mkdirs(EXP_EXPORT_DIR);
-    return write_rows(path, from, to, false);
+    fs_writer_t w;
+    if (fs_writer_open(&w, path) < 0) {
+        return HAL_FS_EIO;
+    }
+    put_head(&w);
+    int count = 0;
+    for (int i = 0; i < s_n; i++) {
+        if (s_row[i].date >= from && s_row[i].date <= to) {
+            put_row(&w, &s_row[i]);
+            count++;
+        }
+    }
+    int rc = fs_writer_commit(&w);
+    return rc < 0 ? rc : count;
 }
 
 int exp_db_put(int i, const exp_rec_t *r)
 {
-    row_t row = {r->id, r->date, r->cents, add_strings(r)};
+    row_t row = {r->id, r->date, r->cents, add_strings(r), 0, 0, 0};
     if (row.str == SP_NONE) {
         /* The pool is full of replaced strings: save, reload (packs it), try again. */
         if (exp_db_save() < 0 || exp_db_load() < 0) {

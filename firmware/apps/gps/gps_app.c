@@ -400,13 +400,19 @@ static void set_clock(void)
     draw_all();
 }
 
+/* Once a second while there is a module: its fix goes stale if it falls silent. */
+static void watch(void)
+{
+    os_set_timeout(gps_present() ? 1000 : -1);
+}
+
 static void gpsapp_start(void)
 {
     s_coord = cfg_get_int("gps.coord", 0);
     s_coord = s_coord >= 0 && s_coord <= 2 ? s_coord : 0;
     s_imperial = cfg_get_int("gps.imperial", 0) != 0;
     draw_all();
-    os_set_timeout(1000); /* the fix goes stale if the module falls silent */
+    watch();
 }
 
 static void gpsapp_stop(void)
@@ -430,6 +436,7 @@ static void gpsapp_handle(const evt_t *e)
             }
         } else if (e->ctl.id == EXP_EV_READY || e->ctl.id == EXP_EV_REMOVED) {
             draw_all(); /* a recording stops when the module goes */
+            watch();
         }
         return;
     }
@@ -441,7 +448,7 @@ static void gpsapp_handle(const evt_t *e)
         if (gps_present() && !gps_fix_current()) {
             ui_form_draw_widget(&s_form, ID_POS); /* gone quiet */
         }
-        os_set_timeout(1000);
+        watch();
         break;
     case EVT_MENU:
         if (e->ctl.id == CMD_ABOUT) {

@@ -1,8 +1,8 @@
 /*
  * late.h — saving a small change to a big file without writing the file again.
  *
- * The address book and the date book are one standard file each (contacts.vcf,
- * datebook.ics). Writing a big one takes a second or more, nearly all of it copying what
+ * The address book, the date book and the expenses are one standard file each (contacts.vcf,
+ * datebook.ics, expenses.csv). Writing a big one takes a second or more, nearly all of it copying what
  * did not change. Instead the save writes "<file>.new" beside it: the new text, and a list
  * of which parts of the old file and of the new text make up the file. That takes a few
  * ms, and it is as power-safe as writing the file itself. Reading goes through late_open(),

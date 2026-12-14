@@ -24,6 +24,7 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/part.h"
+#include "os/dbindex.h"
 #include "os/fs.h"
 #include "os/json.h"
 #include "os/lock.h"
@@ -350,6 +351,8 @@ static void write_json_str(int fd, const char *s)
 static void log_text(const char *num, int64_t time, const char *text, bool out, bool failed)
 {
     fs_mkdirs(CELL_DIR);
+    dbx_stamp_t before;
+    bool had = dbx_stamp(CELL_LOG, &before) == 0;
     int fd = hal_fs_open(CELL_LOG, HAL_FS_WRITE | HAL_FS_APPEND);
     if (fd < 0) {
         LOG_W(TAG, "log: %d", fd);
@@ -366,6 +369,9 @@ static void log_text(const char *num, int64_t time, const char *text, bool out, 
     write_json_str(fd, text);
     hal_fs_write(fd, "}\n", 2);
     hal_fs_close(fd);
+    if (had) {
+        dbx_appended(CELL_LOG_IDX, CELL_LOG_TAG, &before, CELL_LOG);
+    }
 }
 
 /* An alert waiting until the bytes in hand are dealt with (an alert's own event loop

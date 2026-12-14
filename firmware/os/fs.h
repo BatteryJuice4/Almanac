@@ -63,10 +63,19 @@ bool fs_exists(const char *path);
 typedef struct {
     int fd;
     int pos, len;
+    uint32_t at; /* where in the file the bytes in hand end */
+    char *big;   /* fs_reader_use(): read into this instead of buf */
+    int big_cap;
     char buf[256];
 } fs_reader_t;
 
 int fs_reader_open(fs_reader_t *r, const char *path);
+/* Reads into `buf` (which must stay until the file is closed): a real card gives a long run
+ * of sectors much faster than the same ones singly. For big files; right after opening. */
+void fs_reader_use(fs_reader_t *r, char *buf, int cap);
+/* Where the next line starts, and going on from there. */
+uint32_t fs_reader_tell(const fs_reader_t *r);
+bool fs_reader_seek(fs_reader_t *r, uint32_t offset);
 /* Next line without its "\n" / "\r\n". Long lines are cut to cap - 1 (rest dropped).
  * Returns the length, or -1 at end of file. */
 int fs_reader_line(fs_reader_t *r, char *out, int cap);

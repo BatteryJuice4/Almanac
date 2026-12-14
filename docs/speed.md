@@ -182,6 +182,29 @@ written when the device has been left alone for 1.5 s. On the same full card:
 
 The second's work is still done, later and in pieces of 8 KB, and once for several changes in a row.
 
+**The other apps on a full card** (2026-12-13): 4,000 expenses, 3,000 texts, 2,000 mesh messages and
+250 books. Processor + card, the same estimates and caveats:
+
+| | Before | After |
+|---|---|---|
+| Opening Messages | 357 + 243 ms | 11 + 6 ms |
+| The same, first time after a computer changed its file | 357 + 243 ms | 99 + 251 ms |
+| Reading a conversation with many unread texts | 298 + 1,224 ms | 100 + 594 ms |
+| Opening Mesh | 143 + 197 ms | 12 + 11 ms |
+| Opening Expenses | 261 + 229 ms (3,070 rows) | 80 + 229 ms (all 4,000) |
+| Saving an expense | 191 + 694 ms | 14 + 13 ms |
+| Opening Reader | 56 + 75 ms | 24 + 4 ms |
+
+- Messages keeps its list of conversations as an index and reads only the texts added since. A text is
+  marked read in its place instead of writing the log again.
+- Mesh and a conversation read their log from near its end, as only the last ones are shown.
+- Expenses saves as Address and Date Book do (`os/late.h`).
+- Reader looks up how far a book was read only for the books on the screen.
+- Lines and JSON strings are read in runs instead of letter by letter (`fs_reader_line`, `os/json.c`).
+
+Doing nothing costs nothing: in 50 seconds untouched, no built-in app wakes the device (GPS did once a
+second without a module; fixed). The exception is the hidden Hardware Test.
+
 **How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
 `build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
 something, run again, `diff before.tsv after.tsv`. Trust the instructions; milliseconds move with

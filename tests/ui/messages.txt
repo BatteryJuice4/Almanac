@@ -40,7 +40,7 @@ tap 22 228                        # Done
 wait 100
 tap 100 54                        # +447700900123
 wait 200
-filehas /sd/PDA/sms/messages.jsonl "num":"+447700900123","time":1796634005,"text":"Are
+filehas /sd/PDA/sms/messages.jsonl "num":"+447700900123","time":1796634005,\s\s\s\s\s\s\s\s\s\s\s\s\s\s"text":"Are
 type Yes, see you at the usual place.
 tap 214 208                       # Send
 wait 1000
@@ -59,7 +59,7 @@ wait 50
 check msgs_not_sent_$THEME        # marked "not sent"
 tap 22 228                        # Done
 wait 100
-check msgs_read_$THEME            # Bank still unread
+check msgs_read_$THEME            # none unread
 
 # New: a contact's phone.
 tap 26 228                        # New

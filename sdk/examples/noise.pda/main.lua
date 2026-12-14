@@ -11,21 +11,26 @@ local loudest = 0
 
 -- The pitch of 2048 samples: how often the wave comes up through zero, counted only after
 -- it was well below (so the overtones' small wiggles don't count).
+local BLOCK = "<" .. ("i2"):rep(64) -- 64 samples at a time: far quicker than one by one
+
 local function pitch(s)
   local low, first, last, n = false, nil, nil, 0
   local before = 0
-  for i = 0, #s // 2 - 1 do
-    local v = string.unpack("<i2", s, i * 2 + 1)
-    if v < -800 then
-      low = true
-    elseif low and v >= 0 then
-      low = false
-      local at = i - v / (v - before) -- between the two samples
-      first = first or at
-      if last then n = n + 1 end
-      last = at
+  for start = 0, #s // 2 - 64, 64 do
+    local t = {string.unpack(BLOCK, s, start * 2 + 1)}
+    for k = 1, 64 do
+      local v = t[k]
+      if v < -800 then
+        low = true
+      elseif low and v >= 0 then
+        low = false
+        local at = start + k - v / (v - before) -- between the two samples
+        first = first or at
+        if last then n = n + 1 end
+        last = at
+      end
+      before = v
     end
-    before = v
   end
   return n > 3 and 16000 * n / (last - first) or nil
 end

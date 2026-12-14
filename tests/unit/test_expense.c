@@ -1,10 +1,13 @@
 /* test_expense.c — Expenses storage (apps/expense/expense_db.h): amounts, CSV fields,
  * loading a spreadsheet's file, saving with IDs, a damaged file, export by period. */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/expense/expense_db.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/late.h"
 #include "test.h"
 #include "test_data.h"
 
@@ -144,6 +147,84 @@ static void test_damaged(void)
     CHECK(exp_db_load() == 0 && exp_db_writable());
 }
 
+/* Saving takes over the lines that did not change, beside a big file or in it: after any
+ * changes the file must be what writing every row gives. */
+static char s_big[2][700000];
+
+static int whole(const char *path, char *out)
+{
+    int fd = late_open(path), n = 0, k;
+    while (fd >= 0 && (k = late_read(fd, out + n, 4096)) > 0) {
+        n += k;
+    }
+    late_close(fd);
+    return n;
+}
+
+static void test_saving(void)
+{
+    static const char *const texts[] = {"", "Corner Cafe", "a, b", "say \"hi\"", " blank ", "Caf\xc3\xa9",
+                                        "a note that is as long as a note in this list can"};
+    late_enable(true);
+    srand(7);
+    hal_fs_remove(EXP_FILE);
+    CHECK_EQ(exp_db_load(), 0);
+    int beside = 0, n = 0;
+    for (int round = 0; round < 400; round++) {
+        /* many at first, then a few at a time */
+        for (int k = round < 20 ? 80 : 1 + rand() % 3; k > 0; k--) {
+            exp_rec_t r = {0};
+            r.date = dt_days_from_civil(2020, 1, 1) + rand() % 2000;
+            r.cents = rand() % 200000 - 1000;
+            snprintf(r.category, sizeof(r.category), "%s", exp_categories[rand() % exp_category_count]);
+            snprintf(r.payment, sizeof(r.payment), "Card");
+            snprintf(r.vendor, sizeof(r.vendor), "%s", texts[rand() % 7]);
+            snprintf(r.note, sizeof(r.note), "%s", texts[rand() % 7]);
+            int what = round < 20 ? 0 : rand() % 3;
+            if (what == 2 && n) {
+                exp_db_remove(rand() % n--);
+            } else {
+                CHECK(exp_db_put(what && n ? rand() % n : -1, &r) >= 0);
+                n += !(what && n);
+            }
+        }
+        CHECK_EQ(exp_db_save(), 0);
+        beside += fs_exists(EXP_FILE ".new");
+        CHECK_EQ(exp_db_export(EXP_EXPORT_DIR "/all.csv", INT32_MIN, INT32_MAX), n);
+        int a = whole(EXP_FILE, s_big[0]), b = whole(EXP_EXPORT_DIR "/all.csv", s_big[1]);
+        CHECK(a == b && !memcmp(s_big[0], s_big[1], (size_t)a));
+        if (rand() % 4 == 0) {
+            CHECK_EQ(late_settle(NULL), 0);
+        }
+        if (rand() % 5 == 0) {
+            CHECK_EQ(exp_db_load(), n);
+        }
+    }
+    CHECK(beside > 100);
+    printf("%d saved beside the file\n", beside);
+
+    /* The longest texts in every row fit, so the file never becomes read-only. */
+    hal_fs_remove(EXP_FILE);
+    late_enable(false);
+    CHECK_EQ(exp_db_load(), 0);
+    exp_rec_t r = {0};
+    memset(r.category, 'c', EXP_TEXT_MAX - 1);
+    memset(r.payment, 'p', EXP_TEXT_MAX - 1);
+    memset(r.vendor, 'v', EXP_TEXT_MAX - 1);
+    memset(r.note, 'n', EXP_TEXT_MAX - 1);
+    for (int i = 0; i < EXP_MAX; i++) {
+        if (exp_db_put(-1, &r) < 0) {
+            CHECK(false);
+            break;
+        }
+    }
+    CHECK_EQ(exp_db_save(), 0);
+    CHECK_EQ(exp_db_load(), EXP_MAX);
+    CHECK(exp_db_writable());
+    hal_fs_remove(EXP_FILE);
+    CHECK_EQ(exp_db_load(), 0);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -152,5 +233,6 @@ int main(int argc, char **argv)
     test_split();
     test_load_save();
     test_damaged();
+    test_saving();
     TEST_MAIN_END();
 }

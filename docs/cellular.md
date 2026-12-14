@@ -80,6 +80,10 @@ One JSON line per text, in the order they arrived or were sent:
 {"num":"+447700900222","time":1796634100,"out":true,"failed":true,"text":"Hello"}
 ```
 
+Reading a text puts spaces in the place of its `"unread":true,`, so the rest of the file is not
+written again. The app's list of conversations is kept in `PDA/.index/texts.idx`
+(`os/dbindex.h`, only a cache).
+
 `num` is the other side (a number, or a sender's name for texts from companies), `time`
 UTC seconds (the service centre's time for texts received; the PDA's clock if that is
 clearly wrong), `unread` only on received texts not yet seen, `out` on texts sent from

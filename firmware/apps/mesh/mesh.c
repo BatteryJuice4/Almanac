@@ -43,7 +43,8 @@ typedef struct {
     char text[MESH_TEXT_MAX + 1];
 } msg_t;
 
-static msg_t *s_msgs;       /* SHOWN, in the app heap; ring order oldest..newest */
+static msg_t *s_msgs;       /* SHOWN, in the app heap: a ring, s_msg_0 the oldest */
+static int s_msg_0;
 static int s_msg_n, s_skip; /* messages hidden below the view (scrolled back) */
 static char s_status[64], s_to_text[48], s_text[MESH_TEXT_MAX + 1];
 static const char *s_to_items[MESH_NODES + 1];
@@ -70,13 +71,19 @@ static ui_form_t s_form = {.title = "Mesh", .widgets = s_w, .count = 8};
 
 /* ---- Messages from the log ------------------------------------------------------------- */
 
+/* Message i, 0 the oldest kept. */
+static msg_t *msg_at(int i)
+{
+    return &s_msgs[(s_msg_0 + i) % SHOWN];
+}
+
 static msg_t *msg_add(void)
 {
     if (s_msg_n == SHOWN) {
-        memmove(&s_msgs[0], &s_msgs[1], (SHOWN - 1) * sizeof(msg_t));
+        s_msg_0 = (s_msg_0 + 1) % SHOWN;
         s_msg_n--;
     }
-    msg_t *m = &s_msgs[s_msg_n++];
+    msg_t *m = msg_at(s_msg_n++);
     memset(m, 0, sizeof(*m));
     m->status = -1;
     return m;
@@ -128,8 +135,8 @@ static void parse_line(const char *line, int len)
     }
     if (is_ack) {
         for (int i = s_msg_n - 1; i >= 0; i--) {
-            if (s_msgs[i].out && s_msgs[i].id == ack) {
-                s_msgs[i].status = (int8_t)status;
+            if (msg_at(i)->out && msg_at(i)->id == ack) {
+                msg_at(i)->status = (int8_t)status;
                 break;
             }
         }
@@ -138,17 +145,33 @@ static void parse_line(const char *line, int len)
     }
 }
 
+/* Only the end of the log is shown, so it is read from near the end: further back until
+ * there are enough messages. A delivery comes after its message, so none is missed. */
 static void load(void)
 {
-    s_msg_n = 0;
+    s_msg_n = s_msg_0 = 0;
+    hal_fs_entry_t st;
     fs_reader_t r;
-    if (fs_reader_open(&r, MESH_LOG) < 0) {
+    if (hal_fs_stat(MESH_LOG, &st) < 0 || fs_reader_open(&r, MESH_LOG) < 0) {
         return;
     }
     static char line[MESH_TEXT_MAX * 6 + 128];
-    int n;
-    while ((n = fs_reader_line(&r, line, sizeof(line))) >= 0) {
-        parse_line(line, n);
+    for (uint32_t back = 16 * 1024;; back *= 4) {
+        uint32_t from = st.size > back ? st.size - back : 0;
+        int n = 0;
+        if (from && (!fs_reader_seek(&r, from) || fs_reader_line(&r, line, sizeof(line)) < 0)) {
+            from = 0; /* (that was the rest of a line) */
+        }
+        if (!from) {
+            fs_reader_seek(&r, 0);
+        }
+        s_msg_n = s_msg_0 = 0;
+        while ((n = fs_reader_line(&r, line, sizeof(line))) >= 0) {
+            parse_line(line, n);
+        }
+        if (s_msg_n == SHOWN || !from) {
+            break;
+        }
     }
     fs_reader_close(&r);
 }
@@ -230,14 +253,14 @@ static void msgs_draw(ui_widget_t *w)
         /* Scrolled all the way back: the oldest message at the top, whole. */
         int y = w->r.y + 1;
         for (int i = 0; i < s_msg_n && y < w->r.y + w->r.h; i++) {
-            draw_msg(&s_msgs[i], y, ink, accent);
-            y += msg_height(&s_msgs[i]);
+            draw_msg(msg_at(i), y, ink, accent);
+            y += msg_height(msg_at(i));
         }
     } else { /* the newest shown message at the bottom */
         int bottom = w->r.y + w->r.h - 2;
         for (int i = s_msg_n - 1 - s_skip; i >= 0 && bottom > w->r.y; i--) {
-            bottom -= msg_height(&s_msgs[i]);
-            draw_msg(&s_msgs[i], bottom, ink, accent);
+            bottom -= msg_height(msg_at(i));
+            draw_msg(msg_at(i), bottom, ink, accent);
         }
     }
     ui_fb_set_clip(NULL);
@@ -251,11 +274,11 @@ static int max_skip(void)
 {
     int sum = 0;
     for (int i = 0; i < s_msg_n; i++) {
-        sum += msg_height(&s_msgs[i]);
+        sum += msg_height(msg_at(i));
     }
     int skip = 0;
     while (skip < s_msg_n - 1 && sum > MSG_H - 2) {
-        sum -= msg_height(&s_msgs[s_msg_n - 1 - skip]);
+        sum -= msg_height(msg_at(s_msg_n - 1 - skip));
         skip++;
     }
     return skip;

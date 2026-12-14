@@ -25,6 +25,10 @@
 
 #define CELL_DIR      "/sd/PDA/sms"
 #define CELL_LOG      CELL_DIR "/messages.jsonl"
+/* Messages' list of conversations, an index of CELL_LOG (os/dbindex.h): a text added here
+ * keeps it good. A new layout needs a new version. */
+#define CELL_LOG_IDX "texts"
+#define CELL_LOG_TAG DBX_TAG(1, 0)
 #define CELL_TEXT_MAX 1024 /* bytes of UTF-8 a text sent from here may have */
 #define CELL_OPER_MAX 24
 

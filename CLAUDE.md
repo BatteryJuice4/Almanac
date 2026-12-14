@@ -849,7 +849,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `ADDR_BDAY`, shown by Date Book and `pda_agenda`; `tests/ui/birthday.txt`); **pictures of the screen**
    (Home held with the pen plus a button, `os/screenpic.c`; a screen showing a private record calls
    `screenpic_secret()`; `tests/ui/screenpic.txt`); **saving one record of a big file** (`os/late.h`: `.new`
-   files beside contacts.vcf and datebook.ics; code that reads those two files uses `late_open()` or calls
+   files beside contacts.vcf, datebook.ics and expenses.csv; code that reads those files uses `late_open()` or calls
    `late_settle()` first; `tests/unit/test_late.c`). The OS's share of the ideas is done. **Studio's four** (speed figures in tests, Fill the Card, the first-app
    lesson, going back to an earlier moment) **and Desktop's four** (week view, printing, contact
    clean-up, what changed between backups) done 2026-12-13, their repos. **Card apps** (`../Almanac-Apps`, Rust): **Trips** (`crates/tripbook`),
@@ -858,7 +858,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda_stay_awake` (Auto-off waits) and the microphone for apps (`pda_mic_*`, `os/pda_mic.c`, the
    manifest's `"mic"`; permissions share `os/app_perm.c`); `sdk/examples/noise.pda`,
    `tests/ui/noise.txt`; the Rust SDK (`pda::mic`), Studio and the Store have it too. **Metronome**
-   and **Tuner** (`crates/tones`) done 2026-12-13 in `../Almanac-Apps`. Next: Transit.
+   and **Tuner** (`crates/tones`) done 2026-12-13 in `../Almanac-Apps`. **Messages, Mesh, Expenses and
+   Reader faster on a full card** 2026-12-13 (`docs/speed.md`; `expenses.csv` goes through `os/late.h` too).
+   Waiting for the user's choice: the new Settings app (`docs/decisions.md`). Next: Transit.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
