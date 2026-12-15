@@ -1,6 +1,7 @@
 # themes: both
 # The flick keyboard (docs/unicode.md "The kana keyboards"): chosen from the language key's list;
-# touch a key for its first kana, or slide left, up, right or down for the others, with a cross
+# touch a key for its first kana, or slide left, up, right or down for the others (or tap it
+# again at once), with a cross
 # showing them while the pen is down. Keys are 46 x 29 px on the 2.7" panel: columns from x 5, rows from y 279.
 settime 2026-11-19T09:20
 putfile /flash/settings.json {"lang":\s"ja,en"}
@@ -41,6 +42,10 @@ tap 120 380                 # わ
 down 120 380                # わ, up: ん
 up 120 360
 tap 74 351                  # ま
+tap 74 351                  # ま again at once: み
+tap 74 351                  # む
+wait 1100                   # a pause: a new ま
+tap 74 351
 tap 212 322                 # 空白: kanji (none here: a space)
 tap 212 293                 # Back
 tap 74 380                  # ゛゜小 on ま: unchanged
@@ -51,7 +56,7 @@ wait 50
 check flick_kata_$THEME
 tap 22 229                  # 完了
 wait 50
-filehas /sd/PDA/memos/0002.md くしておら。わんまフ
+filehas /sd/PDA/memos/0002.md くしておら。わんむまフ
 # The choice is kept: after a restart the corner opens the flick keyboard again.
 reboot
 filehas /flash/settings.json "kbd.ja":\s"flick"

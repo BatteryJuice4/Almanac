@@ -330,8 +330,8 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   list: the twelve keys of phones, about 46 x 19 pixels on the 4.4" panel. Touch a key for its first kana, or slide
   left, up, right or down for the rest of its row (か き く け こ); a cross shows them while the pen is down. や
   gives 「 and 」 to the sides, わ gives を ん ー, the punctuation key 、 。 ？ ！ …. ゛゜小, ア, 123, the language
-  key, Space, Return and ▼ as on the kana table. No tapping the same key again for the next kana (phones' other
-  way): a pen slides more easily than it taps fast. `tests/ui/flick.txt`.
+  key, Space, Return and ▼ as on the kana table. Tapping the same key again within a second gives its next kana in place of the last
+  (か き く け こ, then か again), as phones do; a flick never starts such a round. `tests/ui/flick.txt`.
   The Japanese keyboard last chosen (table, flick or romaji) is kept in the setting `kbd.ja` (`"kana"`,
   `"flick"`, `"romaji"`), so it survives a restart and goes into backups.
 - **Romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the Latin page, the writing

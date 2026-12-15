@@ -149,6 +149,8 @@ static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed);
 static void sync_field_scroll(ui_form_t *f, ui_widget_t *w);
 
 static bool kana_on(const ui_field_t *fd);
+static const char *kana_suggestion(const ui_field_t *fd, int *start);
+static void kana_suggestion_taken(const ui_field_t *fd);
 static bool field_marked(const ui_field_t *fd, bool focused, int *a, int *b);
 
 /* Whether the field gets them at all. */
@@ -231,9 +233,13 @@ static struct {
 static const char *word_suggestion(const ui_widget_t *w, int *start, int *covered)
 {
     const ui_field_t *fd = w->data;
-    if (!words_field(w) || kana_on(fd) || !(words_settings() & WORDS_SUGGEST) || fd->sel_start != fd->sel_end ||
+    if (!words_field(w) || !(words_settings() & WORDS_SUGGEST) || fd->sel_start != fd->sel_end ||
         fd->cursor > fd->len || (fd->cursor < fd->len && fd->buf[fd->cursor] != '\n')) {
         return NULL;
+    }
+    if (kana_on(fd)) { /* Japanese: a word of the kanji dictionary, all of it shown */
+        *covered = 0;
+        return kana_suggestion(fd, start);
     }
     int s, letters, n = word_before(fd, fd->cursor, &s, &letters);
     if (n <= 0 || letters < 2 || n >= WORDS_MAX) {
@@ -288,6 +294,9 @@ static bool take_word_suggestion(ui_form_t *f, ui_widget_t *w)
     bool ok = field_replace(fd, s, fd->cursor, sug, (int)strlen(sug));
     ui_undo_done(fd);
     ui_undo_break();
+    if (ok && kana_on(fd)) {
+        kana_suggestion_taken(fd);
+    }
     if (ok) {
         draw_widget(f, w, false);
         sync_field_scroll(f, w);
@@ -2776,6 +2785,15 @@ static struct {
     uint8_t n;
 } s_kana;
 
+/* The suggestion while typing kana (kana_suggestion below). */
+static struct {
+    const ui_field_t *fd;
+    char typed[KANJI_BYTES + 1]; /* the kana it was looked up for */
+    int from;                    /* bytes of them it replaces, from their end */
+    char text[KANJI_TEXT], reading[KANJI_BYTES + 1];
+    bool pen; /* kana typing ended by the pen going down: it stays for that tap */
+} s_ksug;
+
 static bool kana_on(const ui_field_t *fd)
 {
     ui_alphabet_t a = ui_stroke_alphabet();
@@ -2791,6 +2809,7 @@ static int kana_waiting(const ui_field_t *fd)
 /* Types ch (0: only ends the syllable) into fd; false if there is no room. */
 static bool kana_type(ui_field_t *fd, unsigned ch)
 {
+    s_ksug.pen = false;
     int np = kana_waiting(fd), start = fd->cursor - np, rest;
     uint32_t before = start > 0 ? utf8_decode(fd->buf + utf8_prev(fd->buf, start), -1, NULL) : 0;
     char out[KANA_OUT];
@@ -2817,6 +2836,7 @@ static void kana_finish(ui_form_t *f)
         return;
     }
     ui_field_t *fd = w->data;
+    s_ksug.pen = s_ksug.fd == fd && s_ksug.text[0] && s_kana.end == fd->cursor;
     if (kana_waiting(fd) == 1 && fd->buf[fd->cursor - 1] == 'n' && kana_on(fd)) {
         ui_undo_note(fd, true);
         bool ok = kana_type(fd, 0);
@@ -2992,6 +3012,134 @@ static void conv_next(ui_form_t *f, ui_widget_t *w, int by)
     if (n > 0) {
         at = at < 0 ? 0 : (at + by + n) % n;
         conv_set(f, w, kanji_work()->option[at]);
+    }
+}
+
+/* The current phrase a kana shorter (by -1) or longer (+1): it keeps its likeliest writing for its
+ * new reading, and the kana after it are converted again. False if it can't change so. */
+static bool conv_resize(ui_form_t *f, ui_widget_t *w, int by)
+{
+    ui_field_t *fd = w->data;
+    kanji_work_t *k = kanji_work();
+    int cur = s_conv.cur, total = (int)strlen(k->kana);
+    kanji_seg_t *g = &k->seg[cur];
+    int end = g->start + g->len;
+    end = by < 0 ? utf8_prev(k->kana, end) : end < total ? utf8_next(k->kana, end, total) : end;
+    if (end <= g->start || end == g->start + g->len) {
+        return false;
+    }
+    if (kanji_options(k->kana + g->start, end - g->start, k->option, KANJI_OPTIONS) <= 0) {
+        return false;
+    }
+    int a, b;
+    conv_place(cur, &a, &b);
+    g->len = (uint8_t)(end - g->start);
+    snprintf(g->text, KANJI_TEXT, "%s", k->option[0]);
+    int n = cur + 1;
+    if (end < total) { /* the rest, converted again */
+        int m = kanji_convert(k->kana + end, total - end, &k->seg[n], KANJI_SEGS - n);
+        if (m <= 0) { /* as kana, then */
+            m = 1;
+            k->seg[n].start = 0;
+            k->seg[n].len = (uint8_t)(total - end);
+            snprintf(k->seg[n].text, KANJI_TEXT, "%.*s", total - end, k->kana + end);
+        }
+        for (int i = n; i < n + m; i++) {
+            k->seg[i].start = (uint8_t)(k->seg[i].start + end);
+        }
+        n += m;
+    }
+    for (int i = cur; i < n; i++) {
+        k->changed[i] = i == cur; /* the user chose this one's reading: learn it */
+    }
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, a, s_conv.end, "", 0);
+    for (int i = cur, at = a; i < n && ok; i++) {
+        int tl = (int)strlen(k->seg[i].text);
+        ok = field_replace(fd, at, at, k->seg[i].text, tl);
+        at += tl;
+    }
+    ui_undo_done(fd);
+    ui_undo_break();
+    s_conv.n = (int8_t)n;
+    s_conv.end = fd->cursor;
+    s_conv.len = fd->len;
+    if (!ok) {
+        s_conv.fd = NULL;
+    }
+    conv_changed(f, w);
+    return true;
+}
+
+/* ---- Suggestions while typing kana: the likeliest word the last kana begin (os/kanji.h) ---- */
+
+
+/* The suggestion for the kana before the cursor, its start into *start; NULL if none. The
+ * longest run of the last kana that begins a word wins: all of them (two at least), else three or
+ * more of the last. */
+static const char *kana_suggestion(const ui_field_t *fd, int *start)
+{
+    if (s_ksug.pen && s_kana.fd != fd && s_ksug.fd == fd && s_ksug.text[0]) {
+        int t = (int)strlen(s_ksug.typed);
+        if (t <= fd->cursor && !memcmp(fd->buf + fd->cursor - t, s_ksug.typed, (size_t)t)) {
+            *start = fd->cursor - s_ksug.from; /* the tap that may take it */
+            return s_ksug.text;
+        }
+    }
+    s_ksug.pen = false;
+    if (s_kana.fd != fd || s_kana.end != fd->cursor || kana_waiting(fd) || conv_on(fd) ||
+        !kanji_work()) {
+        return NULL;
+    }
+    int a = fd->cursor, nk = 0;
+    while (a > s_kana.from && nk < 8) { /* the last kana, eight at most */
+        int q = utf8_prev(fd->buf, a);
+        uint32_t cp = utf8_decode(fd->buf + q, a - q, NULL);
+        if (!((cp >= 0x3041 && cp <= 0x3096) || (cp >= 0x30A1 && cp <= 0x30F6) || cp == 0x30FC)) {
+            break;
+        }
+        a = q;
+        nk++;
+    }
+    int len = fd->cursor - a;
+    if (nk < 2) {
+        return NULL;
+    }
+    if (s_ksug.fd != fd || (int)strlen(s_ksug.typed) != len || memcmp(s_ksug.typed, fd->buf + a, (size_t)len)) {
+        s_ksug.fd = fd;
+        memcpy(s_ksug.typed, fd->buf + a, (size_t)len);
+        s_ksug.typed[len] = '\0';
+        s_ksug.text[0] = '\0';
+        for (int b = a, tries = 0; nk >= (tries ? 3 : 2) && tries < 4; nk--, tries++) {
+            /* all of them, then their last ones (three at least) */
+            bool word;
+            if (kanji_predict(fd->buf + b, fd->cursor - b, s_ksug.text, KANJI_TEXT, s_ksug.reading,
+                              sizeof(s_ksug.reading), &word) > 0) {
+                s_ksug.from = fd->cursor - b;
+                break;
+            }
+            if (word) {
+                break; /* a word already: its end alone is not looked at */
+            }
+            b = utf8_next(fd->buf, b, fd->cursor);
+        }
+    }
+    if (!s_ksug.text[0]) {
+        return NULL;
+    }
+    *start = fd->cursor - s_ksug.from;
+    return s_ksug.text;
+}
+
+/* It was taken: the kana before it are kept as they are, and the word is learnt. */
+static void kana_suggestion_taken(const ui_field_t *fd)
+{
+    kanji_learn(s_ksug.reading, (int)strlen(s_ksug.reading), s_ksug.text);
+    s_ksug.fd = NULL;
+    s_ksug.pen = false;
+    if (s_kana.fd == fd) {
+        s_kana.from = s_kana.end = fd->cursor;
+        s_kana.n = 0;
     }
 }
 
@@ -3313,10 +3461,19 @@ static int conv_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
         }
         s_conv.cur = (int8_t)i;
         draw_widget(f, w, false);
-        const char *items[KANJI_OPTIONS];
+        const char *items[KANJI_OPTIONS + 2];
         int at, k = conv_options(&at), wide = 40;
+        int shorter = -1, longer = -1;
+        const kanji_seg_t *g = &kanji_work()->seg[i];
+        if (k > 0 && utf8_next(kanji_work()->kana + g->start, 0, g->len) < g->len) {
+            shorter = k++;
+        }
+        if (k > 0 && g->start + g->len < (int)strlen(kanji_work()->kana)) {
+            longer = k++;
+        }
         for (int j = 0; j < k; j++) {
-            items[j] = kanji_work()->option[j];
+            items[j] = j == shorter ? tr("← Shorter") : j == longer ? tr("Longer →")
+                                                                        : kanji_work()->option[j];
             int tw = ui_text_width(&ui_font_std, items[j]) + 12;
             wide = tw > wide ? tw : wide;
         }
@@ -3326,7 +3483,9 @@ static int conv_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
             ui_list_t l = {.items = items, .count = (int16_t)k, .sel = (int16_t)at};
             int y = r.y + (line - fd->top + 1) * fn->line_height + 1;
             int c = ui_popup_list(&l, ui_rect(x0 < 1 ? 1 : x0, y, wide, 0), 10);
-            if (c >= 0) {
+            if (c >= 0 && (c == shorter || c == longer)) {
+                conv_resize(f, w, c == shorter ? -1 : 1);
+            } else if (c >= 0) {
                 conv_set(f, w, items[c]);
             }
         }

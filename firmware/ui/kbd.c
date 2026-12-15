@@ -907,6 +907,9 @@ static void alts_pen(const evt_t *e)
 static int s_flick_key = -1; /* k_flick's key under the pen */
 static int s_flick_way;      /* 0 touched, 1-4 left, up, right, down */
 static int s_flick_x, s_flick_y;
+static int s_tap_key = -1, s_tap_way; /* the key tapped last and the kana it gave, for tapping again */
+static uint64_t s_tap_ms;
+#define FLICK_AGAIN_MS 1000 /* tapping a key again this soon: its next kana in place of the last */
 
 static int flick_of(unsigned code)
 {
@@ -959,6 +962,10 @@ static bool flick_pen(const evt_t *e)
     int row, col;
     if (e->type == EVT_PEN_DOWN) {
         s_flick_key = -1;
+        if (s_mode == UI_KBD_FLICK && key_at(e->pen.x, e->pen.y, &row, &col) &&
+            flick_of(row_keys(row)[col].code) != s_tap_key) {
+            s_tap_key = -1; /* another key: tapping again starts over */
+        }
         if (s_mode != UI_KBD_FLICK || !key_at(e->pen.x, e->pen.y, &row, &col) ||
             flick_of(row_keys(row)[col].code) < 0) {
             return false;
@@ -989,10 +996,25 @@ static bool flick_pen(const evt_t *e)
         return true;
     }
     if (e->type == EVT_PEN_UP) {
+        uint64_t now = hal_time_ms();
+        bool tapped = way == 0;
+        bool again = tapped && s_tap_key == s_flick_key && now - s_tap_ms < FLICK_AGAIN_MS;
+        if (again) { /* the kana after the one given last, in its place: か き く け こ か ... */
+            way = s_tap_way;
+            do {
+                way = (way + 1) % 5;
+            } while (!k_flick[s_flick_key].way[way]);
+        }
         unsigned ch = flick_char(s_flick_key, way);
+        s_tap_key = tapped ? s_flick_key : -1; /* only taps go round */
+        s_tap_way = way;
+        s_tap_ms = now;
         s_flick_key = -1;
         s_down_row = s_down_col = -1;
         ui_silk_draw(); /* the cross goes */
+        if (again) {
+            evt_post_char('\b');
+        }
         evt_post_char(ch);
     }
     return true;

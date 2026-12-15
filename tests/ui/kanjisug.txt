@@ -1,0 +1,33 @@
+# themes: both
+# Suggestions while typing kana (docs/kanji.md): after two kana the likeliest word they begin shows
+# after the cursor; a tap on it (or →) puts it in place of them.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"ja,en"}
+copydir tests/unit/ja.kanji /sd/PDA/words/ja.kanji
+reboot
+wait 50
+app memo
+wait 50
+tap 22 229                  # 新規
+wait 50
+type ki
+wait 50
+check ksug_one_$THEME       # one kana: nothing yet
+type ssa
+wait 50
+check ksug_shown_$THEME     # きっさ: 喫茶店
+tap 60 28                   # taken
+wait 50
+check ksug_taken_$THEME
+type dehatomoda             # the last kana only: ともだ → 友達
+wait 50
+check ksug_last_$THEME
+key right                   # → takes it too
+type niaimasu\s             # Space still converts what follows
+wait 50
+check ksug_after_$THEME
+type \n
+tap 22 229                  # 完了
+wait 50
+filehas /sd/PDA/memos/0001.md 喫茶店では友達
+filehas /sd/PDA/words/kanji.txt 喫茶店

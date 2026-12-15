@@ -3597,3 +3597,7 @@ settings found by the Find button.
   keyboard, held: the list), shown only with several alphabets so that one-language users keep the long space bar.
 - **A flick keyboard** too (user, 2026-12-14), as a third Japanese keyboard in the language key's list: bigger keys for a
   finger, the way Japanese phones type. Only flicking, not tapping a key again for the next kana.
+- **The Japanese follow-ups** (user, 2026-12-14: "make it so", after the list of what was next): a phrase's border moves
+  from its list (← 短く, 長く →); a flick key tapped again within a second gives its next kana; suggestions while
+  typing kana come from the kanji dictionary (common words only, up to four kana longer; `docs/kanji.md`). The
+  Japanese keyboard last chosen is kept in the setting `kbd.ja`.

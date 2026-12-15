@@ -53,6 +53,21 @@ static void put(const char *path, const char *from, long cut)
 #define DICT "/sd/PDA/words/ja.kanji"
 #define FROM PDA_TEST_ROOT "/tests/unit/ja.kanji"
 
+/* The suggestion for the kana while typing, "" for none; *word as kanji_predict gives it. */
+static const char *predict(const char *kana, bool *word)
+{
+    static char out[KANJI_TEXT];
+    char reading[KANJI_BYTES + 1];
+    bool w;
+    out[0] = '\0';
+    int n = kanji_predict(kana, (int)strlen(kana), out, sizeof(out), reading, sizeof(reading), &w);
+    CHECK(n == (int)strlen(out));
+    if (word) {
+        *word = w;
+    }
+    return n > 0 ? out : "";
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -85,6 +100,20 @@ int main(int argc, char **argv)
     CHECK(option("はし", "はし") > 1);
     CHECK(option("はし", "ハシ") > 1);
     CHECK(option("はしで", "箸で") == 1);
+
+    bool word;
+    CHECK(!strcmp(predict("きっさ", &word), "喫茶店")); /* a longer word */
+    CHECK(!word);
+    CHECK(!strcmp(predict("きっさてん", &word), "喫茶店")); /* as long, in kanji */
+    CHECK(word);
+    CHECK(!strcmp(predict("ともだ", NULL), "友達"));
+    CHECK(!strcmp(predict("にほ", NULL), "日本")); /* likelier than the longer 日本語 */
+    CHECK(!strcmp(predict("と", NULL), ""));         /* one kana: nothing */
+    CHECK(!strcmp(predict("ありが", NULL), ""));     /* not in the dictionary */
+    CHECK(!strcmp(predict("いい", NULL), "良い"));
+    CHECK(!strcmp(predict("です", &word), ""));      /* only written as typed */
+    CHECK(word);
+    CHECK(!strcmp(predict("abc", NULL), ""));
 
     kanji_learn("はしで", 9, "箸で"); /* the word is learned, not the phrase */
     IS("はし", "箸|");
@@ -121,6 +150,7 @@ int main(int argc, char **argv)
         fs_write_file(DICT, buf, n);
         conv("きょうはてんきがいいです");
         option("はしで", "x");
+        predict("はし", NULL);
         buf[at] = was;
     }
     hal_fs_remove(DICT);

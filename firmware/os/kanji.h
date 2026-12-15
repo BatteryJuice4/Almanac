@@ -39,6 +39,11 @@ int kanji_convert(const char *kana, int n, kanji_seg_t *segs, int max);
 /* Ways to write one phrase, likeliest first, its hiragana and katakana among them. */
 int kanji_options(const char *kana, int n, char out[][KANJI_TEXT], int max);
 
+/* A suggestion while typing: the likeliest word whose reading begins with the kana (n bytes, two
+ * kana at least), as long or up to four kana longer, not written as typed. Its text into out and its reading (hiragana) into reading; the
+ * text's bytes, 0 if there is none; *word: the kana are a word themselves. Reads a few blocks of the card at most. */
+int kanji_predict(const char *kana, int n, char *out, int cap, char *reading, int rcap, bool *word);
+
 /* The user chose `text` for these kana: its word comes first from now on. */
 void kanji_learn(const char *kana, int n, const char *text);
 

@@ -637,3 +637,91 @@ void kanji_learn(const char *kana, int n, const char *text)
         mine_save();
     }
 }
+
+/* ---- Suggestions while typing ---- */
+
+#define PREDICT_BLOCKS 3 /* read at most, for one suggestion */
+#define PREDICT_MORE   4 /* kana a suggestion adds, at most */
+#define PREDICT_KANA   500 /* how much less likely each of them makes it */
+#define PREDICT_COST   6500 /* rarer words are not suggested (half of Mozc's cost more than 7,370) */
+
+int kanji_predict(const char *kana, int n, char *out, int cap, char *reading, int rcap, bool *word)
+{
+    *word = false;
+    if (!read_kana(kana, n) || s_n < 2 || !dict_open()) {
+        dict_close();
+        return 0;
+    }
+    const uint8_t *k = s_key;
+    int best_cost = 0x7FFFFFFF, best_n = 0, found = 0;
+    uint8_t key[256];
+    for (uint32_t b = block_of(k, s_n), last = b + PREDICT_BLOCKS; b < d.blocks && b < last; b++) {
+        const uint8_t *p = block(b), *end = p ? p + BLOCK : NULL;
+        if (!p) {
+            break;
+        }
+        while (p + 2 < end && p[0] != 0xFF) {
+            int sh = p[0], rest = p[1];
+            if (sh + rest > READING || p + 3 + rest > end) {
+                break;
+            }
+            memcpy(key + sh, p + 2, (size_t)rest);
+            int nk = sh + rest;
+            p += 2 + rest;
+            int c = memcmp(key, k, (size_t)(nk < s_n ? nk : s_n));
+            if (c > 0) {
+                goto done; /* past every reading beginning with the kana */
+            }
+            bool fits = c == 0 && nk >= s_n && nk <= s_n + PREDICT_MORE;
+            *word = *word || (c == 0 && nk == s_n);
+            int count = *p++;
+            for (int i = 0; i < count && p + 5 <= end; i++) {
+                uint32_t v = le32(p);
+                uint8_t len = p[4];
+                p += 5;
+                if (len > 1 && (len > 60 || p + len > end)) {
+                    goto done;
+                }
+                if (fits && (int32_t)(v >> 18) <= PREDICT_COST) {
+                    char kn[READING * 3 + 1], t[64];
+                    int kl = 0;
+                    for (int j = 0; j < nk; j++) {
+                        kl += utf8_encode(key[j] == 0x57 ? 0x30FC : key[j] + 0x3040u, kn + kl);
+                    }
+                    kn[kl] = '\0';
+                    int tl = len > 1 ? len : kl;
+                    memcpy(t, len > 1 ? (const char *)p : kn, (size_t)tl);
+                    t[tl] = '\0';
+                    if (len == 1) { /* in katakana */
+                        tl = 0;
+                        for (int j = 0; j < nk; j++) {
+                            tl += utf8_encode(key[j] == 0x57 ? 0x30FC : key[j] + 0x30A0u, t + tl);
+                        }
+                        t[tl] = '\0';
+                    }
+                    if (nk == s_n && (len <= 1 || !strcmp(t, kn))) {
+                        p += len > 1 ? len : 0;
+                        continue; /* the kana as typed, or in katakana: nothing to offer */
+                    }
+                    int32_t cost = (int32_t)(v >> 18) + (nk - s_n) * PREDICT_KANA; /* shorter, likelier */
+                    for (int m = 0; m < z->nmine; m++) {
+                        if (!strcmp(z->mine[m].kana, kn) && !strcmp(z->mine[m].text, t)) {
+                            cost -= LEARNED;
+                        }
+                    }
+                    if (cost < best_cost && tl < cap && kl < rcap) {
+                        best_cost = cost;
+                        best_n = tl;
+                        memcpy(out, t, (size_t)tl + 1);
+                        memcpy(reading, kn, (size_t)kl + 1);
+                        found = 1;
+                    }
+                }
+                p += len > 1 ? len : 0;
+            }
+        }
+    }
+done:
+    dict_close();
+    return found ? best_n : 0;
+}

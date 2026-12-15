@@ -6,15 +6,24 @@ Kana become kanji with a dictionary **on the card**, `PDA/words/ja.kanji` (user,
 
 ## Using it
 
-Type romaji with あ chosen. **Space** turns the kana typed since the last choice into phrases, in the text itself,
+Type romaji with あ chosen, or use the kana or flick keyboards (`docs/unicode.md`). **Space** turns the kana typed since the last choice into phrases, in the text itself,
 and the first phrase shows dark:
 
 | To | With the pen | On a keyboard |
 |---|---|---|
 | Change a phrase | Tap it: the ways to write it, its kana included | Space or ↓ / ↑ |
 | Go to another phrase | Tap it | ← / → |
+| Move the border after it | Tap it: ← 短く or 長く → at the end of its list (a kana fewer or more; the kana after it are converted again) | No key yet: the pen |
 | Have the kana back | Backspace | Backspace |
 | Keep it | Write on, or Return (adds no line) | The same |
+
+**Suggestions** (2026-12-14, with Settings ▸ Words' suggestion switch): after two kana or more, the likeliest word
+they begin shows dark after the cursor, in kanji if it has them (きっさ → 喫茶店, べんきょう → 勉強); a tap on it or →
+puts it in place of them, and Space still converts as before. The kana typed since the last choice are looked up
+whole, or else their last three or more (but not when they are a word themselves); a word is suggested only up to four
+kana longer and if it is common (Mozc's cost 6,500 or less: half of its entries cost more than 7,370), and never as
+typed or only in katakana. A taken word is learnt like a chosen one. `kanji_predict()` reads at most three blocks
+for a look-up; `tests/ui/kanjisug.txt`, `tests/unit/test_kanji.c`.
 
 A chosen word comes first the next time (`PDA/words/kanji.txt`, "kana, tab, text" a line, the newest last, 400 at
 most; it can be edited on a PC). Password, number and "no words" fields have no conversion.
@@ -63,4 +72,5 @@ ctest `tools.mkkanji` checks that `ja.kanji` there is made from it).
 
 ## Not yet
 
-Moving the border between two phrases (type and convert them one at a time instead), and suggestions while typing.
+Moving a border with Shift + arrows on a keyboard (only the pen's list items so far), and several suggestions to
+choose from at once.

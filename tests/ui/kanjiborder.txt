@@ -1,0 +1,30 @@
+# themes: both
+# Moving a phrase's border (docs/kanji.md): a tap on a phrase lists its writings with ← Shorter and
+# Longer →; the phrase keeps its new length and the kana after it are converted again.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"ja,en"}
+copydir tests/unit/ja.kanji /sd/PDA/words/ja.kanji
+reboot
+wait 50
+app memo
+wait 50
+tap 22 229                  # 新規
+wait 50
+type nihongo\s              # one phrase: 日本語
+wait 50
+tap 15 28                   # its choices, with Shorter
+wait 50
+check kborder_list_$THEME
+tap 30 95                   # ← 短く: 日本 and ご
+wait 50
+check kborder_short_$THEME
+tap 10 28                   # 日本 again: Shorter and Longer
+wait 50
+check kborder_both_$THEME
+tap 30 110                  # 長く →: 日本語 again
+wait 50
+check kborder_long_$THEME
+type \n                     # kept
+tap 22 229                  # 完了
+wait 50
+filehas /sd/PDA/memos/0001.md 日本語
