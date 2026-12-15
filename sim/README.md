@@ -173,7 +173,7 @@ of earlier input.
 | `web asked TEXT...` | Fail unless the last request to the fake web servers or Gemini capsule (below) holds TEXT (words joined by one space) |
 | `web requests N` | Fail unless N requests came since `web reset` |
 | `web reset` | Forget the requests seen |
-| `web serve HOST PATH FILE [TYPE]` | The fake `www.test`, `plain.test` or `gemini.test` answers PATH (with a query only if PATH has one) with FILE, found like `copydir`'s folders (the script's folder, then the repository, or absolute). TYPE (one word, e.g. `text/html;charset=iso-8859-1`) or from the extension: `.html`, `.gmi`, `.txt`, `.png`. Lasts until the simulator stops: apps' own test pages |
+| `web serve HOST PATH FILE [TYPE]` | The fake `www.test`, `plain.test`, `gemini.test` or `gopher.test` (as it is, no header) answers PATH (with a query only if PATH has one) with FILE, found like `copydir`'s folders (the script's folder, then the repository, or absolute). TYPE (one word, e.g. `text/html;charset=iso-8859-1`) or from the extension: `.html`, `.gmi`, `.txt`, `.png`. Lasts until the simulator stops: apps' own test pages |
 | `web serve-dir HOST PREFIX DIR` | Every file under DIR (found like `web serve`'s FILE) served at PREFIX/its path: an app store source (`docs/store.md`). 64 files at most in all |
 | `dav put PATH FILE` | The fake CalDAV / CardDAV server `dav.test` (`sim/dav_fake.c`: user `sam`, password `secret`; collections `/dav/cal/sam/home/` (events), `/dav/cal/sam/tasks/` (to-dos), `/dav/card/sam/contacts/`) holds FILE at PATH, found like `web serve`'s files |
 | `dav delete PATH` | The server's resource at PATH deleted (as another program would) |
@@ -270,4 +270,5 @@ with or without real networking. Wi-Fi must be joined first.
 | `plain.test` | http only: `/page` |
 | `self.test` | https with a self-signed certificate: refused unless trusted on first use |
 | `gemini.test` | a Gemini capsule (1965, self-signed): `/` (a page with a link), `/next`, `/search` (`10 Search for`; with a query, a page repeating it); others `51` |
+| `gopher.test` | a Gopher hole (70, no TLS): `""` or `/` (a menu with info lines, a text file, a submenu, a search, an `h` link to `https://www.test/hello` and a binary item), `/about.txt`, `/more`, `/search` (with a TAB and words: a menu of results); others an error item |
 | other `.test` names | not found (`dns`) |

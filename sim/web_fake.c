@@ -10,13 +10,15 @@
  *   gemini.test  Gemini (1965, self-signed): /, /next, /search (10: asks for input; with a
  *                query, a page saying it), others 51
  *   dav.test     https (a trusted certificate): a CalDAV / CardDAV server (dav_fake.c)
+ *   gopher.test  Gopher (70, no TLS): "" or "/" the menu, "/about.txt" a text file, "/search" a
+ *                search (with a TAB and words: a menu of results), others an error item
  *   other names under .test: not found (HAL_NET_E_DNS)
  *
  * Each connection collects its request, answers and closes. Scripts: `web cert HOST`
  * (the host gets a new certificate), `web asked TEXT...` (the last request holds TEXT),
  * `web requests N` (requests since `web reset`), `web reset`, `web serve HOST PATH FILE
- * [TYPE]` (a file from the PC answers PATH on www.test, plain.test or gemini.test: apps'
- * own test pages).
+ * [TYPE]` (a file from the PC answers PATH on www.test, plain.test, gemini.test or gopher.test,
+ * as it is: apps' own test pages).
  */
 #include "web_fake.h"
 
@@ -44,7 +46,7 @@ static const unsigned char GZ_SQUEEZED[68] = {
 #define CONNS   4
 
 typedef struct {
-    bool used, gemini;
+    bool used, gemini, gopher;
     int h;
     char host[32];
     int n;
@@ -62,13 +64,13 @@ static served_t s_served[SERVED_MAX];
 static fconn_t s_c[CONNS];
 static char s_last[REQ_MAX + 1];
 static int s_requests;
-static int s_cert_gen[5]; /* www, self, gemini, plain, dav */
+static int s_cert_gen[6]; /* www, self, gemini, plain, dav, gopher */
 
 static int host_index(const char *host)
 {
-    static const char *const names[] = {"www.test", "self.test", "gemini.test", "plain.test",
-                                        "dav.test"};
-    for (int i = 0; i < 5; i++) {
+    static const char *const names[] = {"www.test",  "self.test", "gemini.test",
+                                        "plain.test", "dav.test",  "gopher.test"};
+    for (int i = 0; i < 6; i++) {
         if (!strcasecmp(host, names[i])) {
             return i;
         }
@@ -92,7 +94,8 @@ int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uin
     bool tls = (flags & HAL_NET_TLS) != 0;
     bool ok = (i == 0 && ((port == 80 && !tls) || (port == 443 && tls))) ||
               (i == 1 && port == 443 && tls) || (i == 2 && port == 1965 && tls) ||
-              (i == 3 && port == 80 && !tls) || (i == 4 && port == 443 && tls);
+              (i == 3 && port == 80 && !tls) || (i == 4 && port == 443 && tls) ||
+              (i == 5 && port == 70 && !tls);
     if (!ok) {
         return HAL_NET_E_CONNECT;
     }
@@ -114,6 +117,7 @@ int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uin
             s_c[k].used = true;
             s_c[k].h = h;
             s_c[k].gemini = i == 2;
+            s_c[k].gopher = i == 5;
             snprintf(s_c[k].host, sizeof(s_c[k].host), "%s", host);
             return HAL_NET_OK;
         }
@@ -300,6 +304,43 @@ static void serve_gemini(fconn_t *c, const char *line)
     }
 }
 
+/* A Gopher request: a selector, then a TAB and the words for a search, then CR LF. */
+static void serve_gopher(fconn_t *c, char *line)
+{
+    line[strcspn(line, "\r\n")] = '\0';
+    char *tab = strchr(line, '\t');
+    if (tab) {
+        *tab++ = '\0';
+    }
+    const served_t *sv = line[0] == '/' ? served(c->host, line) : NULL;
+    if (sv) {
+        net_sim_deliver(c->h, sv->body, sv->len);
+        return;
+    }
+    if (!line[0] || !strcmp(line, "/")) {
+        send_text(c->h, "iWelcome to the fake gopher hole.\t\terror.host\t1\r\n"
+                        "i\t\terror.host\t1\r\n"
+                        "0About this place\t/about.txt\tgopher.test\t70\r\n"
+                        "1More things\t/more\tgopher.test\t70\r\n"
+                        "7Search the hole\t/search\tgopher.test\t70\r\n"
+                        "hThe fake web\tURL:https://www.test/hello\tgopher.test\t70\r\n"
+                        "9A program\t/prog.bin\tgopher.test\t70\r\n"
+                        ".\r\n");
+    } else if (!strcmp(line, "/about.txt")) {
+        send_text(c->h, "About this place\r\n\r\nA gopher hole for the simulator's tests.\r\n.\r\n");
+    } else if (!strcmp(line, "/more")) {
+        send_text(c->h, "iNothing more here.\t\terror.host\t1\r\n"
+                        "1Back to the top\t/\tgopher.test\t70\r\n.\r\n");
+    } else if (!strcmp(line, "/search") && tab) {
+        char out[300];
+        snprintf(out, sizeof(out), "iResults for %.60s\t\terror.host\t1\r\n"
+                                   "0A match\t/about.txt\tgopher.test\t70\r\n.\r\n", tab);
+        send_text(c->h, out);
+    } else {
+        send_text(c->h, "3Not found\t\terror.host\t1\r\n.\r\n");
+    }
+}
+
 void web_fake_recv(int h, const void *data, int len)
 {
     fconn_t *c = find(h);
@@ -312,7 +353,7 @@ void web_fake_recv(int h, const void *data, int len)
     memcpy(c->req + c->n, data, (size_t)len);
     c->n += len;
     c->req[c->n] = '\0';
-    if (c->gemini) {
+    if (c->gemini || c->gopher) {
         if (!strstr(c->req, "\r\n")) {
             return;
         }
@@ -334,6 +375,8 @@ void web_fake_recv(int h, const void *data, int len)
     memcpy(s_last, c->req, (size_t)c->n + 1);
     if (c->gemini) {
         serve_gemini(c, c->req);
+    } else if (c->gopher) {
+        serve_gopher(c, c->req);
     } else {
         char *end = strstr(c->req, "\r\n\r\n");
         end[2] = '\0'; /* the headers end with their last CR LF */
