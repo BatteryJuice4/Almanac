@@ -3034,7 +3034,9 @@ static bool conv_resize(ui_form_t *f, ui_widget_t *w, int by)
     int a, b;
     conv_place(cur, &a, &b);
     g->len = (uint8_t)(end - g->start);
-    snprintf(g->text, KANJI_TEXT, "%s", k->option[0]);
+    size_t tl0 = strnlen(k->option[0], KANJI_TEXT - 1); /* not snprintf: the same struct */
+    memcpy(g->text, k->option[0], tl0);
+    g->text[tl0] = '\0';
     int n = cur + 1;
     if (end < total) { /* the rest, converted again */
         int m = kanji_convert(k->kana + end, total - end, &k->seg[n], KANJI_SEGS - n);
@@ -3042,7 +3044,9 @@ static bool conv_resize(ui_form_t *f, ui_widget_t *w, int by)
             m = 1;
             k->seg[n].start = 0;
             k->seg[n].len = (uint8_t)(total - end);
-            snprintf(k->seg[n].text, KANJI_TEXT, "%.*s", total - end, k->kana + end);
+            int rl = total - end < KANJI_TEXT - 1 ? total - end : KANJI_TEXT - 1;
+            memcpy(k->seg[n].text, k->kana + end, (size_t)rl);
+            k->seg[n].text[rl] = '\0';
         }
         for (int i = n; i < n + m; i++) {
             k->seg[i].start = (uint8_t)(k->seg[i].start + end);
