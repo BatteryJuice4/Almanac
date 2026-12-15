@@ -3595,3 +3595,5 @@ settings found by the Find button.
 - **A kana keyboard and a language key** (user, 2026-12-14; docs/unicode.md): the whole kana table, because a pen can
   hit 19 x 15 pixel keys and nothing has to be learned; a globe on the letters pages (a tap: the next language's
   keyboard, held: the list), shown only with several alphabets so that one-language users keep the long space bar.
+- **A flick keyboard** too (user, 2026-12-14), as a third Japanese keyboard in the language key's list: bigger keys for a
+  finger, the way Japanese phones type. Only flicking, not tapping a key again for the next kana.

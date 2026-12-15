@@ -31,7 +31,7 @@ wait 600
 up 223 336                  # it stays open
 wait 20
 check ja_boards_$THEME
-tap 180 327                 # 日本語 ローマ字: romaji on the Latin page
+tap 180 347                 # 日本語 ローマ字: romaji on the Latin page
 tap 74 380                  # あ: now ア
 type ko-hi-
 tap 97 380                  # the language key: English

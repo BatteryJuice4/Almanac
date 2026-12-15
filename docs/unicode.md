@@ -326,6 +326,12 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   ぱ; つ っ づ; や ゃ), holding a key offers the same forms (、 and 。 offer 「 」 ・ ？ ！ …), ア / あ switches
   katakana and hiragana, the language key goes to the other keyboards. Space makes kanji (below).
   `tests/ui/kanakbd.txt`.
+- **The flick keyboard** (`UI_KBD_FLICK`; the user, 2026-12-14), chosen as 日本語 フリック from the language key's
+  list: the twelve keys of phones, about 46 x 19 pixels on the 4.4" panel. Touch a key for its first kana, or slide
+  left, up, right or down for the rest of its row (か き く け こ); a cross shows them while the pen is down. や
+  gives 「 and 」 to the sides, わ gives を ん ー, the punctuation key 、 。 ？ ！ …. ゛゜小, ア, 123, the language
+  key, Space, Return and ▼ as on the kana table. No tapping the same key again for the next kana (phones' other
+  way): a pen slides more easily than it taps fast. `tests/ui/flick.txt`.
 - **Romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the Latin page, the writing
   area and real keyboards. Choose 日本語 ローマ字 from the language key's list; the Latin page's "àé" key then says
   あ or ア and switches them, and Japanese means romaji until かな is chosen. The writing area's alphabet box switches
@@ -343,8 +349,8 @@ globe beside the space bar:
 - **A tap** shows the next language's keyboard, in the order of the user's languages. The alphabet written in the
   writing area follows.
 - **Holding it** opens a list with the one in use ticked: slide onto one and lift, or lift and tap one; a tap
-  elsewhere closes it. Languages that share a keyboard share a line ("English, Deutsch"); Japanese has two, かな and
-  ローマ字, and a tap on the key goes to the one used last.
+  elsewhere closes it. Languages that share a keyboard share a line ("English, Deutsch"); Japanese has three, かな,
+  フリック and ローマ字, and a tap on the key goes to the one used last.
 - **The writing area's alphabet box** works the same: a tap for the next alphabet, held for the list.
 
 The list is drawn over the keys (`ui_kbd_list()` in `ui/kbd.c`), not as a dialog, so it works over any app or dialog.

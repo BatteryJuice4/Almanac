@@ -18,7 +18,8 @@
 #include "os/evt.h"
 #include "ui/fb.h"
 
-/* KANA is the Japanese kana in their usual order, hiragana or katakana (a setting the
+/* FLICK is the twelve kana keys of phones, slid on for the rest of each row.
+ * KANA is the Japanese kana in their usual order, hiragana or katakana (a setting the
  * writing area shares: ui_stroke_alphabet()); there only with Japanese among the languages.
  * ALPHA shows the letters page used last: Latin, Greek or Cyrillic (the accents page
  * switches between them), or the kana while they are written. LATIN, GREEK and CYR show one of them. */
@@ -30,7 +31,8 @@ typedef enum {
     UI_KBD_LATIN,
     UI_KBD_GREEK,
     UI_KBD_CYR,
-    UI_KBD_KANA
+    UI_KBD_KANA,
+    UI_KBD_FLICK
 } ui_kbd_mode_t;
 
 ui_kbd_mode_t ui_kbd_mode(void);

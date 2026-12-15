@@ -894,7 +894,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    key, **new texts get a row in `assets/lang/strings.tsv` (then `tools/trconv.py`), texts built in code use
    `tr()`, and a translated text never goes into a file, a setting or a comparison**. The translations are first
    versions nobody has checked; module apps, Terminal, Store and the Help pages are partly or all in English. **Japanese** has its own font
-   (`ui/font_ja.c`, `tools/jafont.py`) romaji typing (`ui/kana.c`; `tests/ui/japanese.txt`), a kana keyboard (`tests/ui/kanakbd.txt`), the keyboards' language key (`tests/ui/langkey.txt`); **kanji while
+   (`ui/font_ja.c`, `tools/jafont.py`) romaji typing (`ui/kana.c`; `tests/ui/japanese.txt`), kana and flick keyboards (`tests/ui/{kanakbd,flick}.txt`), the keyboards' language key (`tests/ui/langkey.txt`); **kanji while
    typing** with a dictionary on the card (`os/kanji.c`, `tools/getkanji.sh`, `docs/kanji.md`; nothing in the flash).
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.

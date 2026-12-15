@@ -1,0 +1,54 @@
+# themes: both
+# The flick keyboard (docs/unicode.md "The kana keyboards"): chosen from the language key's list;
+# touch a key for its first kana, or slide left, up, right or down for the others, with a cross
+# showing them while the pen is down. Keys are 46 x 29 px on the 2.7" panel: columns from x 5, rows from y 279.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"ja,en"}
+copydir tests/unit/ja.kanji /sd/PDA/words/ja.kanji
+putfile /sd/PDA/memos/0001.md 買い物\n
+reboot
+wait 50
+app memo
+wait 50
+tap 22 229                  # 新規
+wait 50
+tap 20 388                  # the corner: the kana table
+down 223 336                # hold the language key
+wait 600
+up 223 336
+wait 20
+tap 150 327                 # 日本語 フリック
+wait 50
+check flick_keys_$THEME
+down 120 293                # か ...
+move 120 270                # ... slid up: く
+wait 20
+check flick_cross_$THEME
+up 120 270
+down 166 293                # さ, slid left: し
+up 150 293
+down 74 322                 # た, right: て
+up 92 322
+down 74 293                 # あ, down: お
+up 74 312
+down 166 351                # ら, slid only a little: ら
+up 169 352
+down 166 380                # 、 left: 。
+up 146 380
+wait 50
+check flick_typed_$THEME
+tap 120 380                 # わ
+down 120 380                # わ, up: ん
+up 120 360
+tap 74 351                  # ま
+tap 212 322                 # 空白: kanji (none here: a space)
+tap 212 293                 # Back
+tap 74 380                  # ゛゜小 on ま: unchanged
+tap 28 293                  # ア: katakana
+down 166 322                # ハ ...
+up 166 305                  # ... up: フ
+wait 50
+check flick_kata_$THEME
+tap 22 229                  # 完了
+wait 50
+filehas /sd/PDA/memos/0002.md くしておら。わんまフ
