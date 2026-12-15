@@ -41,7 +41,7 @@ wait 50
 check trow_side_$THEME
 tap 24 229                  # OK
 wait 100
-check trow_two_$THEME       # a folder at each side
+check trow_two_$THEME        # one each side: as itself, without its text (a folder of one)
 app setpower                # Settings > Power: the battery's look
 wait 100
 check trow_power_$THEME

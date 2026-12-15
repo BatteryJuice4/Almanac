@@ -37,6 +37,21 @@ void ui_modal_over(void)
     s_open = false;
 }
 
+/* News an app hears (the radios, power, the notification list, a module's features) that came
+ * while a dialog had the events: the app loop posts them again once it is back. */
+static const uint16_t k_news[] = {EVT_NOTIFY, EVT_WIFI, EVT_BT, EVT_POWER, EVT_FEATURE};
+static unsigned s_missed;
+
+void ui_modal_post_missed(void)
+{
+    for (unsigned i = 0; i < sizeof(k_news) / sizeof(k_news[0]); i++) {
+        if (s_missed & (1u << i)) {
+            evt_post_simple((evt_type_t)k_news[i]);
+        }
+    }
+    s_missed = 0;
+}
+
 bool ui_modal_get(evt_t *e, int32_t timeout_ms)
 {
     uint64_t start = hal_time_ms();
@@ -62,6 +77,9 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         }
         if (os_sys_handle(e)) {
             continue;
+        }
+        for (unsigned i = 0; i < sizeof(k_news) / sizeof(k_news[0]); i++) {
+            s_missed |= e->type == k_news[i] ? 1u << i : 0;
         }
         s_open = true;
         return true;

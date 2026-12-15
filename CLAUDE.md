@@ -902,7 +902,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    revision 42 (`os/statusbar.c`, `PDA/apps/.status.txt`, asked once), left or right as the user chooses in Quick
    Buttons, a folder at each side when the row is full; `sdk/examples/water.pda`, `tests/ui/titlerow.txt`.
    The Rust SDK has revision 42 too (`pda::title_icon`, its `tests/water.pda`: the same pictures); Studio needs
-   nothing new. Untested on hardware.
+   nothing new. Built-in apps' icons there too (unread mail, texts, mesh; GPS recording; next alarm; timer):
+   `apps/launcher/launcher_sysicons.c`, `tests/ui/sysicons.txt`; **a new one is a line there**. Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

@@ -12,6 +12,7 @@
 #include "os/fs.h"
 #include "os/pda_rt.h"
 #include "os/pkg.h"
+#include "os/tr.h"
 
 #define TAG "status"
 
@@ -62,7 +63,8 @@ static void load(void)
             }
             *p++ = '\0';
         }
-        if (n < 7 || strlen(f[0]) >= sizeof(s_item[0].app) || !pkg_valid_id(f[0]) || strlen(f[5]) != 64) {
+        bool name_ok = f[0][0] == '@' ? f[0][1] != '\0' && pkg_valid_id(f[0] + 1) : pkg_valid_id(f[0]);
+        if (n < 7 || strlen(f[0]) >= sizeof(s_item[0].app) || !name_ok || strlen(f[5]) != 64) {
             continue; /* not ours, or damaged */
         }
         sb_item_t *it = &s_item[s_n];
@@ -82,6 +84,7 @@ static void load(void)
         it->shown = f[2][0] == '1';
         it->side = f[3][0] == 'L' ? SB_LEFT : SB_RIGHT;
         it->icon.on = f[4][0] == '1';
+        it->quiet = f[0][0] == '@'; /* until its app says */
         snprintf(it->icon.label, sizeof(it->icon.label), "%s", f[6]);
         snprintf(it->icon.text, sizeof(it->icon.text), "%s", n > 7 ? f[7] : "");
         s_n++;
@@ -189,6 +192,12 @@ void sb_choose(int i, bool shown, int side)
 void sb_tap(int i)
 {
     const sb_item_t *it = sb_get(i);
+    if (it && sb_is_system(it)) {
+        if (it->sys) {
+            os_switch_app(it->sys);
+        }
+        return;
+    }
     const pkg_t *p = it ? pkg_find(it->app) : NULL;
     if (!p) {
         return;
@@ -204,6 +213,7 @@ void sb_save(void)
         return;
     }
     fs_writer_t w;
+    fs_mkdirs("/sd/PDA/apps");
     if (fs_writer_open(&w, SB_FILE) < 0) {
         return; /* no card: kept until there is one */
     }
@@ -228,6 +238,55 @@ void sb_app_stopped(const os_app_t *a)
         s_tapped.id = -1;
     }
     sb_save();
+}
+
+/* ---- Built-in apps ---- */
+
+bool sb_is_system(const sb_item_t *it)
+{
+    return it && it->app[0] == '@';
+}
+
+void sb_system(const os_app_t *app, int id, const pda_title_icon_t *icon)
+{
+    char name[32];
+    snprintf(name, sizeof(name), "@%s", app->name);
+    int i = find(name, id);
+    if (i < 0 && (!icon || !sb_set(name, id, icon))) {
+        return;
+    }
+    i = find(name, id);
+    if (icon) {
+        sb_set(name, id, icon);
+    }
+    s_item[i].sys = app;
+    s_item[i].quiet = icon == NULL;
+}
+
+bool sb_live(int i)
+{
+    const sb_item_t *it = sb_get(i);
+    if (!it || !it->shown) {
+        return false;
+    }
+    if (sb_is_system(it)) {
+        return it->sys && !it->quiet;
+    }
+    return pkg_find(it->app) && sb_perm(it->app) == 1;
+}
+
+const char *sb_label(const sb_item_t *it)
+{
+    return sb_is_system(it) ? tr(it->icon.label) : it->icon.label;
+}
+
+const char *sb_app_name(const sb_item_t *it)
+{
+    if (sb_is_system(it)) {
+        return it->sys ? tr(it->sys->title) : NULL;
+    }
+    const pkg_t *p = pkg_find(it->app);
+    return !p ? NULL : p->info.name[0] ? p->info.name : p->info.id;
 }
 
 /* ---- pda.h ---- */

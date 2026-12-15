@@ -1,0 +1,31 @@
+# themes: both
+# Built-in apps' icons in the launcher's title row (apps/launcher/launcher_sysicons.c through
+# os/statusbar.h): the Clock's next alarm and a mesh text waiting, each only while it has something
+# to say, in the right-hand folder when the row is full; a tap on one opens its app, and an icon
+# with nothing more to say goes. No question asked: they are the system's own.
+settime 2026-12-14T09:00
+power battery 3900
+app launcher
+wait 100
+check sysi_none_$THEME      # nothing to say yet
+app clock
+tap 12 108                  # the daily alarm on: 7:00 am
+wait 50
+exp insert mesh             # Mesh opens by itself
+wait 500
+app launcher
+wait 100
+mesh text ANA Hello from the hill
+wait 500
+tap 30 220                  # its alert: OK
+wait 100
+check sysi_two_$THEME
+tap 199 8                   # the folder
+wait 50
+check sysi_open_$THEME
+tap 140 41                  # Mesh messages: Mesh opens and reads them
+wait 100
+check sysi_mesh_$THEME
+key home
+wait 100
+check sysi_one_$THEME       # only the alarm now: room for it beside the battery

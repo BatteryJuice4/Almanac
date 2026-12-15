@@ -56,6 +56,9 @@ void launcher_panel_choose(void);
 /* The battery in the title row, as chosen in Settings > Power ("launch.batt"). */
 enum { BATT_BOTH = 0, BATT_ICON = 1, BATT_PERCENT = 2, BATT_HIDDEN = 3 };
 int launcher_battery_style(void);
+/* The built-in apps' title-row icons brought up to date (launcher_sysicons.c); full also reads
+ * Mail's unread count from the card. True if the row's look changed. */
+bool launcher_sys_icons(bool full);
 void launcher_set_battery_style(int style);
 
 /* An app's name in the launcher (its title). */

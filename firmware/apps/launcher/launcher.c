@@ -600,6 +600,17 @@ static void draw_all(void)
     }
 }
 
+/* The title row only, laid out again (an app's icon came or went): not the grid, where an icon
+ * may be held. */
+static void redraw_top(void)
+{
+    int old = s_w[3].r.w;
+    place_panel();
+    int w = s_w[3].r.w > old ? s_w[3].r.w : old;
+    ui_fb_fill_rect(PANEL_X, 0, w, s_w[3].r.h, ui_role(UI_ROLE_FORM_BG));
+    ui_form_draw_widget(&s_form, ID_PANEL);
+}
+
 /* Everything again: after a change to the apps, categories, filter or order. */
 static void refresh_view(bool draw)
 {
@@ -701,6 +712,7 @@ static void launcher_start(void)
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
     s_panel_down = s_panel_in = -1;
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
+    launcher_sys_icons(true);
     load_categories();
     load_view_settings();
     s_pressed = s_down = -1;
@@ -814,7 +826,12 @@ static void launcher_handle(const evt_t *e)
         refresh_view(true);
     }
     if (e->type == EVT_NOTIFY || e->type == EVT_WIFI || e->type == EVT_BT || e->type == EVT_POWER) {
-        ui_form_draw_widget(&s_form, ID_PANEL); /* a switch turned elsewhere, the radios' news */
+        /* a switch turned elsewhere, the radios' news; new mail or texts */
+        if (launcher_sys_icons(e->type == EVT_NOTIFY)) {
+            redraw_top();
+        } else {
+            ui_form_draw_widget(&s_form, ID_PANEL);
+        }
         return;
     }
     if (e->type == EVT_FEATURE) { /* a module brought or took a button */
@@ -826,6 +843,9 @@ static void launcher_handle(const evt_t *e)
         draw_all();
     }
     if (e->type == EVT_NIL) {
+        if (launcher_sys_icons(false)) { /* a timer's minutes, a recording ended */
+            redraw_top();
+        }
         refresh_clock(true);
         ui_form_handle(&s_form, e); /* an icon held: its options when the time is up */
         return;

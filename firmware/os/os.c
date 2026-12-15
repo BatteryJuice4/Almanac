@@ -858,6 +858,7 @@ static void run_app(const os_app_t *app)
     for (;;) {
         evt_t e;
         hal_touch_raw(s_touch_raw); /* back on if a dialog paused it */
+        ui_modal_post_missed();     /* news a dialog had while it was open */
         evt_get(&e, next_timeout());
         ui_modal_over(); /* dialogs are closed: the app has this one */
         if (s_cut) {

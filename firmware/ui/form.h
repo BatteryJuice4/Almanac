@@ -611,6 +611,9 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms);
 /* Whether a dialog took the last event. The app loop calls ui_modal_over() with each of its own. */
 bool ui_modal_open(void);
 void ui_modal_over(void);
+/* Posts again the news (EVT_NOTIFY, EVT_WIFI, EVT_BT, EVT_POWER, EVT_FEATURE) that a dialog's loop
+ * took while it was open; the OS's app loop calls it. */
+void ui_modal_post_missed(void);
 
 /* ---- Two sides (UI_SPLIT, revision 27) ---- */
 

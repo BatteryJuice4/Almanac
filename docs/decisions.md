@@ -3609,4 +3609,14 @@ settings found by the Find button.
   left or right of them as the user chooses in Quick Buttons; when the row is full each side's become one folder
   (a tap lists them). Before giving up a system button the battery shrinks to its icon. The icons are kept on
   the card in `PDA/apps/.status.txt` (a new file, tab-separated, written at app switches). Named "title icon"
-  because `pda_status` was taken (revision 8's status line). Built-in apps can't offer icons yet.
+  because `pda_status` was taken (revision 8's status line).
+- **Built-in apps' icons in the title row** (user, 2026-12-14): unread mail, texts and mesh messages
+  (a count), a GPS track recording, the Clock's next alarm and running timer; each only while it has
+  something to say, with no question asked. Kept by `os/statusbar.c` as `@<app>` entries (English
+  labels in the file, translated where shown) and filled in by the launcher
+  (`apps/launcher/launcher_sysicons.c`), so the OS layer needs no app headers. Mail's count reads the
+  card, so it is worked out when the launcher opens and when the notification list changes; the
+  rest each minute. A side's folder holding one icon shows that icon without its text. Dialogs now
+  keep the news events they swallow (notifications, Wi-Fi, Bluetooth, power, features) and the app
+  loop posts them again when it is back (`ui_modal_post_missed`): the launcher missed a new mesh
+  text that came with its alert.

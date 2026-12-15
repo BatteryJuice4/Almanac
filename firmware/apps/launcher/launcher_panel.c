@@ -104,18 +104,18 @@ static bool s_small_batt; /* the battery as an icon only: no room for its percen
 #define CELL_MAX 24 /* the bell, third of them, is in the middle of the row */
 #define CELL_MIN 13 /* an icon's width: with a long category name beside them */
 #define FOLDER_W 16
+#define ICON_W   18 /* an app's icon without its text */
 
 /* An app's icon shows: the user wants it, its app is there and may. */
 static bool app_shows(int i)
 {
-    const sb_item_t *it = sb_get(i);
-    return it && it->shown && pkg_find(it->app) && sb_perm(it->app) == 1;
+    return sb_live(i);
 }
 
 static int app_w(int i)
 {
     const sb_item_t *it = sb_get(i);
-    return 18 + (it->icon.text[0] ? ui_text_width(&ui_font_small, it->icon.text) + 2 : 0);
+    return ICON_W + (it->icon.text[0] ? ui_text_width(&ui_font_small, it->icon.text) + 2 : 0);
 }
 
 static int batt_w(bool small)
@@ -151,7 +151,8 @@ int launcher_panel_fit(int w)
     s_small_batt = false;
     int bw = batt ? batt_w(false) : 0;
     bool folders = ns * CELL_MIN + bw + side_w[0] + side_w[1] > w;
-    int fw = (side_n[0] ? FOLDER_W : 0) + (side_n[1] ? FOLDER_W : 0);
+    /* A folder of one is that icon without its text. */
+    int fw = (side_n[0] ? side_n[0] == 1 ? ICON_W : FOLDER_W : 0) + (side_n[1] ? side_n[1] == 1 ? ICON_W : FOLDER_W : 0);
     int apps = folders ? fw : side_w[0] + side_w[1];
     if (batt && ns * CELL_MIN + bw + apps > w) {
         s_small_batt = true;
@@ -182,15 +183,16 @@ int launcher_panel_fit(int w)
         if (!side_n[sd]) {
             continue;
         }
-        if (folders) {
+        if (folders && side_n[sd] > 1) {
             s_e[s_n++] = (entry_t){E_FOLDER, (int8_t)sd, (int16_t)x, FOLDER_W};
             x += FOLDER_W;
             continue;
         }
         for (int i = 0; i < sb_count(); i++) {
             if (app_shows(i) && sb_get(i)->side == sd) {
-                s_e[s_n++] = (entry_t){E_APP, (int8_t)i, (int16_t)x, (int16_t)app_w(i)};
-                x += app_w(i);
+                int aw = folders ? ICON_W : app_w(i);
+                s_e[s_n++] = (entry_t){E_APP, (int8_t)i, (int16_t)x, (int16_t)aw};
+                x += aw;
             }
         }
     }
@@ -261,7 +263,7 @@ static void draw_app_icon(int i, ui_rect_t c, ui_color_t ink)
     const sb_item_t *it = sb_get(i);
     int y = c.y + (c.h - 16) / 2;
     ui_fb_bitmap(c.x + 1, y, it->icon.bits, 16, 16, 2, ink);
-    if (it->icon.text[0]) {
+    if (it->icon.text[0] && c.w > ICON_W) { /* no room for it: only the icon */
         ui_text_draw(&ui_font_small, c.x + 18, ui_text_center_y(&ui_font_small, c.y, c.h), it->icon.text, ink);
     }
 }
@@ -363,7 +365,7 @@ static void fold_row(int index, ui_rect_t r, bool selected)
     ui_fb_bitmap(r.x + 2, r.y + (r.h - 16) / 2, it->icon.bits, 16, 16, 2, ink);
     int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
     int tw = it->icon.text[0] ? ui_text_width(&ui_font_small, it->icon.text) : 0;
-    ui_text_draw(&ui_font_std, r.x + 21, ty, it->icon.label, ink);
+    ui_text_draw(&ui_font_std, r.x + 21, ty, sb_label(it), ink);
     if (tw) {
         ui_text_draw(&ui_font_small, r.x + r.w - tw - 3, ui_text_center_y(&ui_font_small, r.y, r.h),
                      it->icon.text, ink);
@@ -379,9 +381,9 @@ static void open_folder(int i)
     for (int k = 0; k < sb_count(); k++) {
         if (app_shows(k) && sb_get(k)->side == side) {
             const sb_item_t *it = sb_get(k);
-            items[s_nfold] = it->icon.label;
+            items[s_nfold] = sb_label(it);
             s_fold[s_nfold++] = k;
-            int tw = 21 + ui_text_width(&ui_font_std, it->icon.label) + 8 +
+            int tw = 21 + ui_text_width(&ui_font_std, sb_label(it)) + 8 +
                      (it->icon.text[0] ? ui_text_width(&ui_font_small, it->icon.text) + 3 : 0);
             wide = tw > wide ? tw : wide;
         }
@@ -479,9 +481,9 @@ static void app_hold(int i)
     int what[3], n = 0;
     char open[48];
     const sb_item_t *it = s_e[i].kind == E_APP ? sb_get(s_e[i].what) : NULL;
-    const pkg_t *p = it ? pkg_find(it->app) : NULL;
-    if (p) {
-        snprintf(open, sizeof(open), tr("Open %s"), p->info.name[0] ? p->info.name : p->info.id);
+    const char *name = it ? sb_app_name(it) : NULL;
+    if (name) {
+        snprintf(open, sizeof(open), tr("Open %s"), name);
         items[n] = open;
         what[n++] = M_OPEN;
         items[n] = tr("Hide This Icon");
@@ -583,12 +585,11 @@ void launcher_panel_choose(void)
     int napps = 0;
     for (int i = 0; i < sb_count() && napps < SB_MAX; i++) {
         const sb_item_t *it = sb_get(i);
-        const pkg_t *p = pkg_find(it->app);
-        if (!p || sb_perm(it->app) != 1) {
+        const char *name = sb_app_name(it);
+        if (!name || (!sb_is_system(it) && sb_perm(it->app) != 1)) {
             continue;
         }
-        snprintf(s_ilabel[napps], sizeof(s_ilabel[0]), "%s (%s)", it->icon.label,
-                 p->info.name[0] ? p->info.name : p->info.id);
+        snprintf(s_ilabel[napps], sizeof(s_ilabel[0]), "%s (%s)", sb_label(it), name);
         s_ilist[napps] = s_ilabel[napps];
         s_iref[napps] = i;
         s_ishown[napps] = it->shown;

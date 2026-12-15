@@ -230,6 +230,7 @@ const help_page_t help_pages[] = {
      "- Hold an icon for its details, its category, and more.\n"
      "- The list at the top right shows one category, your favorites, or the apps used last.\n"
      "- The small icons at the top turn things on and off; hold one for its settings. **Quick Buttons...** in the Options menu chooses them.\n"
+     "- Beside them are the battery (its look is in Settings ▸ Power) and apps' icons: unread mail, texts and mesh messages, a GPS track being recorded, the next alarm, a running timer, and icons offered by apps you installed. Tap one to open its app. When the row is full they wait in a folder on their side; Quick Buttons chooses which show and on which side.\n"
      "- Apps copied to the card's PDA/apps folder are installed by themselves.\n"},
     {"en", "settings",
      "How the device works and looks.\n"
