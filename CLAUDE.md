@@ -904,6 +904,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    The Rust SDK has revision 42 too (`pda::title_icon`, its `tests/water.pda`: the same pictures); Studio needs
    nothing new. Built-in apps' icons there too (unread mail, texts, mesh; GPS recording; next alarm; timer):
    `apps/launcher/launcher_sysicons.c`, `tests/ui/sysicons.txt`; **a new one is a line there**. Untested on hardware.
+19. **The Browser gains Gopher, page styles and scripts (user, 2026-12-15), done in the simulator the same day**
+   in `../Almanac-Apps` (Browser 1.1 and 1.2; `docs/decisions.md`): Gopher (the simulator's `gopher.test`), CSS's
+   text-relevant rules (`crates/webtext`'s `dom.rs`, `css.rs`), JavaScript with Duktape (MIT; `crates/js`), CSS on and
+   scripts off by default, a per-site choice. Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

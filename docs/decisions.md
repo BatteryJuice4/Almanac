@@ -3620,3 +3620,15 @@ settings found by the Find button.
   keep the news events they swallow (notifications, Wi-Fi, Bluetooth, power, features) and the app
   loop posts them again when it is back (`ui_modal_post_missed`): the launcher missed a new mesh
   text that came with its alert.
+- **The Browser gains Gopher, page styles and scripts** (user, 2026-12-15; the Apps repo's Browser 1.1 and
+  1.2). Gopher: menus, text files and searches; files that are not text are not opened; the simulator's
+  `gopher.test` (`sim/web_fake.c`). CSS (user's choice: "text-relevant rules"): hidden elements, display,
+  bold, text-transform, white-space:pre, list markers, `::before`/`::after`, red-like colours as the text
+  view's `{r|}` and highlights as `{1|}`; layout stays text in order; `@media` judged for a 360-pixel
+  screen. Italic and centred text are understood but not shown: the text view has no italic font or centred
+  lines (a later `pda.h` revision if wanted). JavaScript (user's choice: **Duktape**, MIT, ES5.1 with some
+  ES2015; our own page model): **CSS on and JavaScript off by default**, both in Browser ▸ Preferences and
+  Settings ▸ App Settings, and **a per-site choice** (Page ▸ JavaScript on This Site..., the app's
+  `js_sites.txt`). Scripts get 1 MB of memory and 3 s at a time; pages over 256 KB, or over 12,000 elements,
+  are read without styles or scripts. Duktape is in the Apps repo only (`crates/js`), not in the firmware.
+  Untested on hardware: its speed and memory on the RP2350 are unknown.
