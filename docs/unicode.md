@@ -324,12 +324,28 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
 - **The kana keyboard** (`UI_KBD_KANA` in `ui/kbd.c`; the user, 2026-12-14) opens from the "abc" corner when Japanese
   is the first language or あ is chosen: all 46 kana in their usual table. ゛゜小 changes the kana typed last (は ば
   ぱ; つ っ づ; や ゃ), holding a key offers the same forms (、 and 。 offer 「 」 ・ ？ ！ …), ア / あ switches
-  katakana and hiragana, abc goes to the Latin page, whose かな key comes back. Space makes kanji (below).
+  katakana and hiragana, the language key goes to the other keyboards. Space makes kanji (below).
   `tests/ui/kanakbd.txt`.
 - **Romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the Latin page, the writing
-  area and real keyboards. The Latin page's "àé" key and the writing area's alphabet box switch あ, ア and abc
-  (Ctrl+Space on a keyboard); choosing あ there makes the corner open the Latin page from then on. `nn` or `n'` is
+  area and real keyboards. Choose 日本語 ローマ字 from the language key's list; the Latin page's "àé" key then says
+  あ or ア and switches them, and Japanese means romaji until かな is chosen. The writing area's alphabet box switches
+  あ, ア and abc (Ctrl+Space on a keyboard). `nn` or `n'` is
   ん, a doubled consonant っ, `-` ー, `,` 、, `.` 。 (not after a digit). Password, number and "no words" fields
   (mail addresses) always get Latin letters from romaji; the kana keyboard types kana everywhere.
 - **Kanji while typing**: Space turns the kana into kanji, with a dictionary on the card (`docs/kanji.md`).
 - **Dates** are written 2026年11月19日 (木) whenever the months' names are Japanese (`os/dt.c`).
+
+## The language key (user, 2026-12-14)
+
+With languages of more than one alphabet in Settings ▸ Language, the letters pages of the on-screen keyboard have a
+globe beside the space bar:
+
+- **A tap** shows the next language's keyboard, in the order of the user's languages. The alphabet written in the
+  writing area follows.
+- **Holding it** opens a list with the one in use ticked: slide onto one and lift, or lift and tap one; a tap
+  elsewhere closes it. Languages that share a keyboard share a line ("English, Deutsch"); Japanese has two, かな and
+  ローマ字, and a tap on the key goes to the one used last.
+- **The writing area's alphabet box** works the same: a tap for the next alphabet, held for the list.
+
+The list is drawn over the keys (`ui_kbd_list()` in `ui/kbd.c`), not as a dialog, so it works over any app or dialog.
+`tests/ui/langkey.txt`.

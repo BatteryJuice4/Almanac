@@ -1,10 +1,12 @@
 #include "ui/kbd.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
+#include "os/lang.h"
 #include "os/sounds.h"
 #include "os/os.h"
 #include "os/tr.h"
@@ -18,7 +20,7 @@
 #include "ui/utf8.h"
 
 /* Special keys (not characters): in the private use area, above every character. */
-enum { K_SHIFT = 0xF800, K_ALPHA, K_NUM, K_ACC, K_HIDE, K_LATIN, K_GREEK, K_CYR, K_KANA, K_KATA };
+enum { K_SHIFT = 0xF800, K_ALPHA, K_NUM, K_ACC, K_HIDE, K_LATIN, K_GREEK, K_CYR, K_LANG, K_KATA };
 
 typedef struct {
     const char *label;
@@ -39,6 +41,12 @@ typedef struct {
 
 static int row_units(void);
 static int rows(void);
+static bool several(void);
+
+static bool katakana(void)
+{
+    return ui_stroke_alphabet() == UI_ALPHA_KATAKANA;
+}
 
 static kbd_geom_t geom(void)
 {
@@ -58,11 +66,6 @@ static const kbd_key_t s_alpha[ROWS][12] = {
     {{"123", K_NUM, 3}, K(",", ','), {"\xc3\xa0\xc3\xa9", K_ACC, 2}, {"", ' ', 5}, K(".", '.'),
      {"", '\n', 3}, {"Hide", K_HIDE, 3}},
 };
-
-/* Its last row with Japanese among the user's languages: the kana's own page too. */
-static const kbd_key_t s_alpha_ja[12] = {
-    {"123", K_NUM, 3}, K(",", ','), {"", K_ACC, 2}, {"かな", K_KANA, 2}, {"", ' ', 3}, K(".", '.'),
-    {"", '\n', 3}, {"Hide", K_HIDE, 3}};
 
 static const kbd_key_t s_num[ROWS][12] = {
     {K("1", '1'), K("2", '2'), K("3", '3'), K("4", '4'), K("5", '5'), K("6", '6'), K("7", '7'),
@@ -131,12 +134,19 @@ static const kbd_key_t s_kana[KANA_ROWS][12] = {
     {K("い", 0x3044), K("き", 0x304D), K("し", 0x3057), K("ち", 0x3061), K("に", 0x306B), K("ひ", 0x3072), K("み", 0x307F), K("ゆ", 0x3086), K("り", 0x308A), K("を", 0x3092),
      {"゛゜小", UI_KANA_MARK, 4}},
     {K("う", 0x3046), K("く", 0x304F), K("す", 0x3059), K("つ", 0x3064), K("ぬ", 0x306C), K("ふ", 0x3075), K("む", 0x3080), K("よ", 0x3088), K("る", 0x308B), K("ん", 0x3093),
-     {"ア", K_KATA, 2}, {"abc", K_LATIN, 2}},
+     {"ア", K_KATA, 2}, {"", K_LANG, 2}},
     {K("え", 0x3048), K("け", 0x3051), K("せ", 0x305B), K("て", 0x3066), K("ね", 0x306D), K("へ", 0x3078), K("め", 0x3081), K("、", 0x3001), K("れ", 0x308C), K("ー", 0x30FC),
      {"空白", ' ', 4}},
     {K("お", 0x304A), K("こ", 0x3053), K("そ", 0x305D), K("と", 0x3068), K("の", 0x306E), K("ほ", 0x307B), K("も", 0x3082), K("。", 0x3002), K("ろ", 0x308D),
      {"123", K_NUM, 2}, {"", '\n', 2}, {"▼", K_HIDE, 2}},
 };
+
+/* Whether there is more than one keyboard to choose from. */
+static bool several(void)
+{
+    const ui_alphabet_t *a;
+    return ui_silk_alphabets(&a) > 1;
+}
 
 /* What holding a key that is not a letter offers. */
 static const struct {
@@ -176,6 +186,7 @@ static int s_nalt;                   /* 0: no choices showing */
 static int s_alt_sel = -1;           /* the choice under the pen */
 static int s_alt_row;                /* the row of keys they cover */
 static bool s_shift;
+static int s_nboard; /* the keyboards in the list showing; 0: none */
 static bool s_romaji; /* kana are typed as romaji on the Latin page, the user's choice there */
 static int s_down_row = -1, s_down_col = -1; /* key the pen went down on */
 static bool s_pressed;                      /* pen still on that key */
@@ -208,14 +219,34 @@ static int rows(void)
     return s_mode == UI_KBD_KANA ? KANA_ROWS : ROWS;
 }
 
+/* A row's keys. With several keyboards (the user's languages) the letters pages have the
+ * language key beside a shorter space bar; the kana page always does. */
 static const kbd_key_t *row_keys(int row)
 {
-    return s_mode == UI_KBD_LATIN && row == ROWS - 1 && ui_silk_kana() ? s_alpha_ja : layout()[row];
+    static kbd_key_t last[12];
+    const kbd_key_t *k = layout()[row];
+    bool letters = s_mode == UI_KBD_LATIN || s_mode == UI_KBD_GREEK || s_mode == UI_KBD_CYR;
+    if (!letters || row != ROWS - 1 || !several()) {
+        return k;
+    }
+    int n = 0;
+    for (int i = 0; i < 11 && k[i].width; i++) {
+        kbd_key_t key = k[i];
+        if (key.code == ' ') {
+            last[n++] = (kbd_key_t){"", K_LANG, 2};
+            key.width = (uint8_t)(key.width - 2);
+        }
+        last[n++] = key;
+    }
+    if (n < 12) {
+        last[n].width = 0;
+    }
+    return last;
 }
 
-static bool katakana(void)
+static bool kana_alphabet(void)
 {
-    return ui_stroke_alphabet() == UI_ALPHA_KATAKANA;
+    return ui_stroke_alphabet() == UI_ALPHA_HIRAGANA || katakana();
 }
 
 /* The character a key types: the kana page has both kinds. */
@@ -270,22 +301,34 @@ static void draw_label(const ui_font_t *f, ui_rect_t in, const char *label, ui_c
     ui_text_draw(f, in.x + (in.w - w) / 2, ty, label, c);
 }
 
-/* With Japanese among the user's languages, the letters page's "àé" key says what the letters
- * become and changes it: かな, カナ, abc. (The numbers page still leads to the accents.) */
+/* While letters become kana, the Latin page's "àé" key says which and changes it: あ, ア.
+ * (The numbers page still leads to the accents.) */
 static bool kana_key(const kbd_key_t *k)
 {
-    return k->code == K_ACC && s_mode == UI_KBD_LATIN && ui_silk_kana();
+    return k->code == K_ACC && s_mode == UI_KBD_LATIN && kana_alphabet();
 }
 
 /* The letters page to show: the one used last, or the kana table while kana are written,
  * unless the user writes them as romaji on the Latin page. */
 static ui_kbd_mode_t letters_page(void)
 {
-    bool kana = ui_stroke_alphabet() == UI_ALPHA_HIRAGANA || katakana();
-    if (ui_silk_kana() && kana && !s_romaji) {
-        return UI_KBD_KANA;
+    if (kana_alphabet() && ui_silk_kana()) {
+        return s_romaji ? UI_KBD_LATIN : UI_KBD_KANA;
     }
-    return kana && s_romaji ? UI_KBD_LATIN : s_letters;
+    return s_letters;
+}
+
+static void draw_globe(int x, int y, ui_color_t c)
+{
+    static const uint16_t rows11[11] = {0x0F8, 0x356, 0x28A, 0x489, 0x489, 0x7FF,
+                                        0x489, 0x489, 0x28A, 0x356, 0x0F8};
+    for (int r = 0; r < 11; r++) {
+        for (int i = 0; i < 11; i++) {
+            if (rows11[r] >> (10 - i) & 1) {
+                ui_fb_fill_rect(x + i, y + r, 1, 1, c);
+            }
+        }
+    }
 }
 
 static void draw_key(int row, int col, bool pressed)
@@ -325,6 +368,10 @@ static void draw_key(int row, int col, bool pressed)
         label = up;
     }
     ui_color_t fg = on ? bg : ink;
+    if (k->code == K_LANG) {
+        draw_globe(in.x + (in.w - 11) / 2, in.y + (in.h - 11) / 2, fg);
+        return;
+    }
     if (k->code == '\n') {
         /* Return: a hooked arrow pointing left. */
         int cx = in.x + in.w / 2, cy = in.y + in.h / 2;
@@ -372,6 +419,7 @@ void ui_kbd_set_mode(ui_kbd_mode_t mode)
         s_letters = mode;
     }
     s_mode = mode;
+    s_nboard = 0;
     s_shift = false;
     s_down_row = s_down_col = -1;
     s_hold_at = 0;
@@ -402,11 +450,224 @@ static void redraw_key(int row, int col, bool pressed)
     ui_fb_set_clip(&old);
 }
 
+/* ---- The keyboards to choose from: the language key ----------------------------------- */
+
+typedef struct {
+    ui_kbd_mode_t mode;
+    ui_alphabet_t alpha;
+    char label[48];
+} board_t;
+
+#define BOARDS_MAX 6
+
+static board_t s_board[BOARDS_MAX]; /* the list showing */
+static int s_board_sel = -1;
+static bool s_board_new;            /* the pen that opened it is still where it was */
+static bool s_board_write;          /* for the writing area: alphabets, not keyboards */
+static ui_rect_t s_board_r, s_board_key; /* the list; the key that opened it */
+
+/* The user's languages written in alphabet a: "English, Deutsch"; "ABC" for none. */
+static void board_name(ui_alphabet_t a, char *out, size_t cap)
+{
+    char tags[LANG_MAX][LANG_TAG_MAX + 1];
+    int n = lang_user(tags);
+    out[0] = '\0';
+    for (int i = 0; i < n; i++) {
+        const lang_info_t *li = lang_info(tags[i]);
+        size_t len = strlen(out);
+        const char *name = li ? li->name : tags[i];
+        if (strncmp(tags[i], "ja", 2) != 0 && (ui_alphabet_t)lang_script(tags[i]) == a &&
+            len + strlen(name) + 3 <= cap) {
+            snprintf(out + len, cap - len, "%s%s", len ? ", " : "", name);
+        }
+    }
+    if (!out[0]) {
+        snprintf(out, cap, "ABC");
+    }
+}
+
+/* Fills b with the keyboards (or, for the writing area, the alphabets) of the user's languages. */
+static int boards(board_t *b, bool writing)
+{
+    const ui_alphabet_t *a;
+    int na = ui_silk_alphabets(&a), n = 0;
+    for (int i = 0; i < na && n + 1 < BOARDS_MAX; i++) {
+        if (a[i] == UI_ALPHA_HIRAGANA || a[i] == UI_ALPHA_KATAKANA) {
+            bool hira = a[i] == UI_ALPHA_HIRAGANA;
+            if (writing) {
+                b[n] = (board_t){UI_KBD_OFF, a[i], ""};
+                snprintf(b[n++].label, sizeof(b->label), "日本語 %s", hira ? "ひらがな" : "カタカナ");
+            } else if (hira) {
+                b[n++] = (board_t){UI_KBD_KANA, a[i], "日本語 かな"};
+                b[n++] = (board_t){UI_KBD_LATIN, a[i], "日本語 ローマ字"};
+            }
+            continue;
+        }
+        b[n].mode = a[i] == UI_ALPHA_GREEK      ? UI_KBD_GREEK
+                    : a[i] == UI_ALPHA_CYRILLIC ? UI_KBD_CYR
+                                                : UI_KBD_LATIN;
+        b[n].alpha = a[i];
+        board_name(a[i], b[n].label, sizeof(b->label));
+        n++;
+    }
+    return n;
+}
+
+static bool board_on(const board_t *b)
+{
+    if (s_board_write) {
+        return b->alpha == ui_stroke_alphabet();
+    }
+    if (b->mode != s_mode) {
+        return false;
+    }
+    return s_mode != UI_KBD_LATIN || kana_alphabet() == (b->alpha == UI_ALPHA_HIRAGANA);
+}
+
+static void board_use(const board_t *b, bool writing)
+{
+    if (!writing && b->alpha == UI_ALPHA_HIRAGANA) {
+        s_romaji = b->mode == UI_KBD_LATIN; /* how kana are typed from now on */
+    }
+    ui_stroke_set_alphabet(b->alpha);
+    if (writing) {
+        ui_silk_set_alphabet(b->alpha);
+    } else {
+        ui_kbd_set_mode(b->mode);
+    }
+}
+
+/* A tap: the next language's keyboard. Japanese counts once, as kana or romaji. */
+static void next_board(void)
+{
+    board_t b[BOARDS_MAX];
+    s_board_write = false;
+    int n = boards(b, false), at = 0;
+    for (int i = 0; i < n; i++) {
+        at = board_on(&b[i]) ? i : at;
+    }
+    for (int i = 1; i <= n; i++) {
+        const board_t *q = &b[(at + i) % n];
+        if (q->alpha != UI_ALPHA_HIRAGANA ||
+            (b[at].alpha != UI_ALPHA_HIRAGANA && (q->mode == UI_KBD_LATIN) == s_romaji)) {
+            board_use(q, false);
+            return;
+        }
+    }
+}
+
+static ui_rect_t board_rect(int i)
+{
+    int h = s_board_r.h / s_nboard;
+    return ui_rect(s_board_r.x, s_board_r.y + i * h, s_board_r.w, h);
+}
+
+static int board_at(int x, int y)
+{
+    for (int i = 0; i < s_nboard; i++) {
+        ui_rect_t r = board_rect(i);
+        if (ui_rect_contains(&r, x, y)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void ui_kbd_list_draw(void)
+{
+    if (!s_nboard) {
+        return;
+    }
+    ui_rect_t old = ui_fb_get_clip();
+    ui_fb_set_clip(NULL);
+    ui_color_t ink = ui_role(UI_ROLE_SILK_INK), bg = ui_role(UI_ROLE_SILK_BG);
+    const ui_font_t *f = &ui_font_std;
+    ui_rect_t a = ui_rect(s_board_r.x - 1, s_board_r.y - 1, s_board_r.w + 2, s_board_r.h + 2);
+    ui_fb_fill_rect(a.x, a.y, a.w, a.h, bg);
+    ui_fb_rect(a.x, a.y, a.w, a.h, ink);
+    for (int i = 0; i < s_nboard; i++) {
+        ui_rect_t r = board_rect(i);
+        bool on = i == s_board_sel;
+        if (on) {
+            ui_fb_fill_rect(r.x, r.y, r.w, r.h, ink);
+        }
+        int y = ui_text_center_y(f, r.y, r.h);
+        if (board_on(&s_board[i])) {
+            ui_text_draw(f, r.x + 3, y, "\xe2\x9c\x93", on ? bg : ink); /* the one in use: a tick */
+        }
+        ui_text_draw_trunc(f, r.x + 16, y, s_board[i].label, r.w - 18, on ? bg : ink);
+    }
+    ui_fb_set_clip(&old);
+}
+
+void ui_kbd_list(bool writing, ui_rect_t key)
+{
+    s_board_key = key;
+    int x = key.x + key.w / 2;
+    s_board_write = writing;
+    s_nboard = boards(s_board, writing);
+    s_board_sel = -1;
+    s_board_new = true;
+    int w = 60;
+    for (int i = 0; i < s_nboard; i++) {
+        int tw = ui_text_width(&ui_font_std, s_board[i].label) + 22;
+        w = tw > w ? tw : w;
+    }
+    ui_rect_t kb = writing ? ui_silk_write_rect() : ui_silk_kbd_rect();
+    int h = (kb.h - 2) / (s_nboard ? s_nboard : 1);
+    h = h > 20 ? 20 : h;
+    w = w > kb.w - 4 ? kb.w - 4 : w;
+    x -= w / 2;
+    x = x + w > kb.x + kb.w - 2 ? kb.x + kb.w - 2 - w : x;
+    x = x < kb.x + 2 ? kb.x + 2 : x;
+    s_board_r = ui_rect(x, kb.y + (kb.h - h * s_nboard) / 2, w, h * s_nboard);
+    ui_silk_draw();
+}
+
+bool ui_kbd_list_open(void)
+{
+    return s_nboard > 0;
+}
+
+void ui_kbd_list_close(void)
+{
+    if (s_nboard) {
+        s_nboard = 0;
+        ui_silk_draw();
+    }
+}
+
+/* The pen slides from the key onto a keyboard and lifts, or lifts first and then taps one; a
+ * tap beside the list closes it. */
+void ui_kbd_list_pen(const evt_t *e)
+{
+    int x = e->pen.x, y = e->pen.y;
+    if (s_board_new && e->type != EVT_PEN_DOWN && ui_rect_contains(&s_board_key, x, y)) {
+        s_board_new = e->type != EVT_PEN_UP; /* still on the key: lifted there, it stays open */
+        return;
+    }
+    s_board_new = false;
+    int i = board_at(x, y);
+    if (e->type != EVT_PEN_UP) {
+        if (i != s_board_sel) {
+            s_board_sel = i;
+            ui_kbd_list_draw();
+        }
+        return;
+    }
+    board_t b = s_board[i < 0 ? 0 : i];
+    s_nboard = 0;
+    if (i >= 0) {
+        board_use(&b, s_board_write);
+    } else {
+        ui_silk_draw();
+    }
+}
+
 static void activate(const kbd_key_t *k)
 {
     if (kana_key(k)) {
-        ui_silk_next_alphabet(true);
-        s_romaji = ui_stroke_alphabet() != UI_ALPHA_LATIN;
+        ui_silk_set_alphabet(katakana() ? UI_ALPHA_HIRAGANA : UI_ALPHA_KATAKANA);
         return;
     }
     switch (k->code) {
@@ -426,16 +687,13 @@ static void activate(const kbd_key_t *k)
     case K_HIDE:
         ui_kbd_set_mode(UI_KBD_OFF);
         return;
-    case K_KANA:
-        ui_kbd_set_mode(UI_KBD_KANA);
+    case K_LANG:
+        next_board();
         return;
     case K_KATA:
         ui_silk_set_alphabet(katakana() ? UI_ALPHA_HIRAGANA : UI_ALPHA_KATAKANA);
         return;
     case K_LATIN:
-        if (s_mode == UI_KBD_KANA) {
-            ui_stroke_set_alphabet(UI_ALPHA_LATIN);
-        }
         ui_kbd_set_mode(UI_KBD_LATIN);
         return;
     case K_GREEK:
@@ -538,6 +796,13 @@ void ui_kbd_tick(void)
         return;
     }
     s_hold_at = 0;
+    if (row_keys(s_down_row)[s_down_col].code == K_LANG) {
+        ui_rect_t k = key_rect(s_down_row, s_down_col);
+        s_down_row = s_down_col = -1;
+        s_pressed = false;
+        ui_kbd_list(false, k);
+        return;
+    }
     uint16_t c[HOLD_MAX];
     int n = hold_choices(key_code(&row_keys(s_down_row)[s_down_col]), c);
     if (n == 0) {

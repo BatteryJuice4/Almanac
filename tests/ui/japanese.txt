@@ -26,13 +26,17 @@ type kyou,\skissaten\sde\sko-hi-wo\snonnda.
 wait 50
 check ja_typed_$THEME
 tap 20 388                  # the kana keyboard
-tap 226 325                 # abc: the Latin one
-tap 74 380                  # abc: now かな
-tap 74 380                  # now カナ
+down 223 336                # hold the language key: the list of keyboards
+wait 600
+up 223 336                  # it stays open
+wait 20
+check ja_boards_$THEME
+tap 180 327                 # 日本語 ローマ字: romaji on the Latin page
+tap 74 380                  # あ: now ア
 type ko-hi-
-tap 74 380                  # now abc
+tap 97 380                  # the language key: English
 type \sLars\s
-tap 74 380                  # かな again
+tap 97 380                  # Japanese again, as romaji: the choice made above
 type hon
 wait 50
 check ja_keys_$THEME

@@ -3592,3 +3592,6 @@ settings found by the Find button.
   Mozc's open-source dictionary by our own tool and read by our own code; its licences go inside the file. The
   neighbours' table is cut from 2,672 kinds of word to 500 classes to fit in memory. New file formats:
   `PDA/words/ja.kanji` and `PDA/words/kanji.txt` (the user's choices).
+- **A kana keyboard and a language key** (user, 2026-12-14; docs/unicode.md): the whole kana table, because a pen can
+  hit 19 x 15 pixel keys and nothing has to be learned; a globe on the letters pages (a tap: the next language's
+  keyboard, held: the list), shown only with several alphabets so that one-language users keep the long space bar.

@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hal.h"
+#include "os/os.h"
 #include "os/sounds.h"
 #include "os/lang.h"
 #include "os/words.h"
@@ -62,6 +64,7 @@ static int s_pen = PEN_NONE;
  * letters half shows the one in use; a tap changes it. */
 static ui_alphabet_t s_alphas[5];
 static int s_nalpha;
+static uint64_t s_alpha_at; /* when the box held shows the list; 0: not held */
 static const char *const k_alpha_label[] = {"abc", "\xce\xb1\xce\xb2\xce\xb3",
                                             "\xd0\xb0\xd0\xb1\xd0\xb2", "\xe3\x81\x82", "\xe3\x82\xa2" /* あ ア */};
 
@@ -110,6 +113,12 @@ bool ui_silk_kana(void)
         }
     }
     return false;
+}
+
+int ui_silk_alphabets(const ui_alphabet_t **list)
+{
+    *list = s_alphas;
+    return s_nalpha;
 }
 
 const char *ui_silk_alphabet_label(void)
@@ -300,13 +309,14 @@ void ui_silk_draw(void)
 
     /* Writing area with the letters/numbers divider and its tick marks, or the keyboard. */
     ui_rect_t wa = ui_silk_write_rect();
+    update_alphabets();
     if (ui_kbd_mode() != UI_KBD_OFF) {
         ui_kbd_draw();
+        ui_kbd_list_draw();
         ui_fb_set_clip(&old);
         return;
     }
     ui_draw_round_rect(wa, 4, ink);
-    update_alphabets();
     draw_alpha();
     int dx = ui_silk_divider_x();
     ui_draw_dotted_vline(dx, wa.y + 8, wa.h - 16, ink);
@@ -331,6 +341,7 @@ void ui_silk_draw(void)
     draw_notes();
     draw_dnd();
     draw_rec();
+    ui_kbd_list_draw();
     ui_fb_set_clip(&old);
 }
 
@@ -456,6 +467,7 @@ static bool in_write_area(int x, int y)
 void ui_silk_forget(void)
 {
     s_letter = 0;
+    ui_kbd_list_close(); /* the pen or a key is used elsewhere */
 }
 
 void ui_silk_saw_char(void)
@@ -626,7 +638,12 @@ static void write_end(int x, int y)
 void ui_silk_pen(const evt_t *e)
 {
     int x = e->pen.x, y = e->pen.y;
+    if (ui_kbd_list_open()) {
+        ui_kbd_list_pen(e);
+        return;
+    }
     if (e->type == EVT_PEN_DOWN) {
+        s_alpha_at = 0;
         ui_rect_t abc = corner_rect(false), num = corner_rect(true);
         ui_rect_t kb = ui_silk_kbd_rect();
         ui_rect_t nr = notes_rect();
@@ -635,6 +652,8 @@ void ui_silk_pen(const evt_t *e)
         ui_rect_t ar = alpha_rect();
         if (ui_kbd_mode() == UI_KBD_OFF && ar.w && ui_rect_contains(&ar, x, y)) {
             s_pen = PEN_ALPHA;
+            s_alpha_at = hal_time_ms() + UI_HOLD_MS; /* held: the list */
+            os_set_timeout(UI_HOLD_MS);
         } else if (s_rec_stop && ui_kbd_mode() == UI_KBD_OFF && ui_rect_contains(&rr, x, y)) {
             s_pen = PEN_REC;
         } else if (ui_kbd_mode() != UI_KBD_OFF && ui_rect_contains(&kb, x, y)) {
@@ -702,6 +721,7 @@ void ui_silk_pen(const evt_t *e)
         break;
     case PEN_ALPHA:
         if (e->type == EVT_PEN_UP) {
+            s_alpha_at = 0;
             ui_rect_t r = alpha_rect();
             if (s_nalpha > 1 && ui_rect_contains(&r, x, y)) {
                 ui_silk_next_alphabet(false);
@@ -730,6 +750,21 @@ void ui_silk_pen(const evt_t *e)
     if (e->type == EVT_PEN_UP) {
         s_pen = PEN_NONE;
     }
+}
+
+void ui_silk_tick(void)
+{
+    uint64_t now = hal_time_ms();
+    if (!s_alpha_at) {
+        return;
+    }
+    if (now < s_alpha_at) {
+        os_set_timeout((int32_t)(s_alpha_at - now));
+        return;
+    }
+    s_alpha_at = 0;
+    ui_rect_t r = alpha_rect();
+    ui_kbd_list(true, r);
 }
 
 void ui_silk_next_alphabet(bool kana_only)

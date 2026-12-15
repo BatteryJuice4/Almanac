@@ -10,6 +10,9 @@
 #ifndef PDA_UI_KBD_H
 #define PDA_UI_KBD_H
 
+/* With several languages (Settings > Language) the letters pages have a language key, a globe:
+ * a tap shows the next language's keyboard, holding it a list of them. */
+
 #include <stdbool.h>
 
 #include "os/evt.h"
@@ -41,6 +44,14 @@ void ui_kbd_pen(const evt_t *e);
 /* Call on idle events while the pen is on the keyboard: a key held UI_HOLD_MS shows its
  * accented forms (or symbols) to slide onto; lifting the pen there types one. */
 void ui_kbd_tick(void);
+/* The list of keyboards (writing: of the writing area's alphabets), one for each of the user's
+ * languages' ways to write: from holding the language key or the alphabet box (`key`). It takes
+ * the silkscreen's pen events while it is open. */
+void ui_kbd_list(bool writing, ui_rect_t key);
+bool ui_kbd_list_open(void);
+void ui_kbd_list_close(void);
+void ui_kbd_list_draw(void);
+void ui_kbd_list_pen(const evt_t *e);
 /* Whether a key is being held (its choices may be showing). */
 bool ui_kbd_holding(void);
 

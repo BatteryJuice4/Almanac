@@ -41,6 +41,8 @@ ui_rect_t ui_silk_rec_rect(void);
 
 /* Pen events that started on the silkscreen. */
 void ui_silk_pen(const evt_t *e);
+/* On idle events while the pen is on the silkscreen: holding the alphabet box. */
+void ui_silk_tick(void);
 
 /* Back to the writing area and no pen tracking (the OS calls this when an app starts). */
 void ui_silk_reset(void);
@@ -58,6 +60,7 @@ void ui_silk_saw_char(void);
  * ("かな", "カナ", "abc") and the next one (kana_only: of those three). */
 bool ui_silk_kana(void);
 const char *ui_silk_alphabet_label(void);
+int ui_silk_alphabets(const ui_alphabet_t **list); /* those offered, the first language's first */
 void ui_silk_next_alphabet(bool kana_only);
 void ui_silk_set_alphabet(ui_alphabet_t a);
 

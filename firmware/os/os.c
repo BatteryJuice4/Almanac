@@ -673,6 +673,7 @@ bool os_sys_handle(const evt_t *e)
     snd_handle(e); /* the first tap silences an alarm */
     if (s_silk_pen && e->type == EVT_NIL) {
         ui_kbd_tick(); /* a key held on the on-screen keyboard */
+        ui_silk_tick();
     }
     if (e->type == EVT_CHAR) {
         ui_silk_saw_char(); /* typed elsewhere: accent strokes leave the letter alone */

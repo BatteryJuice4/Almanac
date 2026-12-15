@@ -46,9 +46,9 @@ up 119 313
 tap 52 336                  # ス
 wait 50
 check kanakbd_kata_$THEME
-tap 223 336                 # abc
+tap 223 336                 # the language key: English
 type -OK
-tap 97 380                  # かな: back to the kana
+tap 97 380                  # and back to the kana
 wait 50
 tap 147 382                 # 。
 tap 223 382                 # ▼ hides it

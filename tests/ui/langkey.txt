@@ -1,0 +1,46 @@
+# themes: both
+# The language key (docs/unicode.md "The language key"): with several languages the letters pages
+# have a globe. A tap: the next language's keyboard; held: a list, chosen by sliding or a tap.
+# The writing area's alphabet box does the same for the alphabets.
+putfile /flash/settings.json {"lang":\s"en,de,el,uk,ja"}
+reboot
+wait 50
+app memo
+wait 50
+tap 24 229                  # New
+tap 20 388                  # "abc" corner
+wait 50
+check langkey_latin_$THEME
+tap 97 380                  # the key: Greek
+wait 50
+check langkey_greek_$THEME
+tap 97 380                  # Cyrillic
+wait 50
+check langkey_cyr_$THEME
+tap 90 380                  # English again (four languages at most: no Japanese)
+down 97 380
+wait 600
+check langkey_list_$THEME
+move 97 360                 # slide onto Cyrillic and lift
+wait 20
+check langkey_slide_$THEME
+up 97 360
+wait 50
+tap 28 293                  # ц
+down 90 380
+wait 600
+up 90 380                  # lifted on the key: the list stays
+wait 20
+tap 20 290                  # beside it: closed, nothing changed
+wait 20
+tap 28 293                  # ц
+tap 215 380                 # Hide
+wait 50
+down 122 286                # hold the alphabet box
+wait 600
+up 122 286
+wait 20
+check langkey_box_$THEME
+tap 60 100                  # a tap in the app closes it
+wait 50
+check langkey_closed_$THEME
