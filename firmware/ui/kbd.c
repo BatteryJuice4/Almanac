@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/cfg.h"
 #include "os/lang.h"
 #include "os/sounds.h"
 #include "os/os.h"
@@ -210,7 +211,22 @@ static int s_alt_sel = -1;           /* the choice under the pen */
 static int s_alt_row;                /* the row of keys they cover */
 static bool s_shift;
 static int s_nboard; /* the keyboards in the list showing; 0: none */
-static ui_kbd_mode_t s_ja = UI_KBD_KANA; /* the user's Japanese keyboard: KANA, FLICK or LATIN (romaji) */
+
+/* The user's Japanese keyboard (KANA, FLICK or LATIN for romaji), kept in the setting "kbd.ja":
+ * "kana", "flick" or "romaji". Read each time, so a reset or a restored backup is followed. */
+static ui_kbd_mode_t ja_board(void)
+{
+    const char *v = cfg_get_str("kbd.ja", "kana");
+    return !strcmp(v, "flick") ? UI_KBD_FLICK : !strcmp(v, "romaji") ? UI_KBD_LATIN : UI_KBD_KANA;
+}
+
+static void ja_choose(ui_kbd_mode_t mode)
+{
+    if (mode != ja_board()) {
+        cfg_set_str("kbd.ja", mode == UI_KBD_FLICK ? "flick" : mode == UI_KBD_LATIN ? "romaji" : "kana");
+    }
+}
+
 static int s_down_row = -1, s_down_col = -1; /* key the pen went down on */
 static bool s_pressed;                      /* pen still on that key */
 
@@ -338,7 +354,7 @@ static bool kana_key(const kbd_key_t *k)
 static ui_kbd_mode_t letters_page(void)
 {
     if (kana_alphabet() && ui_silk_kana()) {
-        return s_ja;
+        return ja_board();
     }
     return s_letters;
 }
@@ -435,7 +451,7 @@ void ui_kbd_set_mode(ui_kbd_mode_t mode)
         mode = letters_page();
     }
     if (mode == UI_KBD_KANA || mode == UI_KBD_FLICK) {
-        s_ja = mode;
+        ja_choose(mode);
         if (ui_stroke_alphabet() != UI_ALPHA_HIRAGANA && !katakana()) {
             ui_stroke_set_alphabet(UI_ALPHA_HIRAGANA);
         }
@@ -553,7 +569,7 @@ static bool board_on(const board_t *b)
 static void board_use(const board_t *b, bool writing)
 {
     if (!writing && b->alpha == UI_ALPHA_HIRAGANA) {
-        s_ja = b->mode; /* how kana are typed from now on */
+        ja_choose(b->mode); /* how kana are typed from now on */
     }
     ui_stroke_set_alphabet(b->alpha);
     if (writing) {
@@ -575,7 +591,7 @@ static void next_board(void)
     for (int i = 1; i <= n; i++) {
         const board_t *q = &b[(at + i) % n];
         if (q->alpha != UI_ALPHA_HIRAGANA ||
-            (b[at].alpha != UI_ALPHA_HIRAGANA && q->mode == s_ja)) {
+            (b[at].alpha != UI_ALPHA_HIRAGANA && q->mode == ja_board())) {
             board_use(q, false);
             return;
         }

@@ -332,6 +332,8 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   gives 「 and 」 to the sides, わ gives を ん ー, the punctuation key 、 。 ？ ！ …. ゛゜小, ア, 123, the language
   key, Space, Return and ▼ as on the kana table. No tapping the same key again for the next kana (phones' other
   way): a pen slides more easily than it taps fast. `tests/ui/flick.txt`.
+  The Japanese keyboard last chosen (table, flick or romaji) is kept in the setting `kbd.ja` (`"kana"`,
+  `"flick"`, `"romaji"`), so it survives a restart and goes into backups.
 - **Romaji** (`ui/kana.c`): "ka" becomes か in the field as it is written, the same from the Latin page, the writing
   area and real keyboards. Choose 日本語 ローマ字 from the language key's list; the Latin page's "àé" key then says
   あ or ア and switches them, and Japanese means romaji until かな is chosen. The writing area's alphabet box switches

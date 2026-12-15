@@ -52,3 +52,14 @@ check flick_kata_$THEME
 tap 22 229                  # 完了
 wait 50
 filehas /sd/PDA/memos/0002.md くしておら。わんまフ
+# The choice is kept: after a restart the corner opens the flick keyboard again.
+reboot
+filehas /flash/settings.json "kbd.ja":\s"flick"
+wait 50
+app memo
+wait 50
+tap 22 229                  # 新規
+wait 50
+tap 20 388                  # the corner
+wait 50
+check flick_kept_$THEME
