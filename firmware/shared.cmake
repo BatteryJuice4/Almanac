@@ -58,6 +58,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_ROOT_DIR}/third_party/tjpgd/tjpgd.c
     ${PDA_FIRMWARE_DIR}/os/find.c
     ${PDA_FIRMWARE_DIR}/os/find_apps.c
+    ${PDA_FIRMWARE_DIR}/os/statusbar.c
     ${PDA_FIRMWARE_DIR}/os/priv.c
     ${PDA_FIRMWARE_DIR}/os/sha256.c
     ${PDA_FIRMWARE_DIR}/os/net.c

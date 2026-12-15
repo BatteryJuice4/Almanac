@@ -40,8 +40,8 @@ tap 80 220                      # Allow Microphone
 wait 50
 filehas /flash/micperm.txt noise 1
 app setpower                    # Auto-off after a minute
-tap 120 114
-tap 120 115
+tap 120 99
+tap 120 100
 app noise
 wait 50
 tap 40 224                      # Listen

@@ -323,6 +323,7 @@ static const sub_t k_subs[] = {
     {"Password", &security_app, ""},
     {"Private Records", &security_app, "hide mask"},
     {"Lock at Power-on", &security_app, ""},
+    {"Battery in the Title Row", &power_app, "percent percentage level"},
     {"Fingerprints", &security_app, "finger"},
     {"Card Space", &about_app, "free storage memory"},
     {"Check for Mail", &mail_app, "email sync timer"},

@@ -20,6 +20,7 @@
 #include "os/beam_app.h"
 #include "os/part.h"
 #include "os/pkg.h"
+#include "os/statusbar.h"
 #include "os/tr.h"
 #include "ui/form.h"
 
@@ -143,6 +144,10 @@ static bool delete_pkg(const pkg_info_t *p)
         if (pda_mic_perm(chosen.id) >= 0) {
             pda_mic_set_perm(chosen.id, -1);
         }
+        if (sb_perm(chosen.id) >= 0) {
+            sb_set_perm(chosen.id, -1);
+        }
+        sb_forget_app(chosen.id); /* its icons in the title row */
         launcher_db_forget(chosen.id); /* its category and date */
         if (launcher_db_dirty() && launcher_db_writable()) {
             launcher_db_save();
@@ -197,7 +202,7 @@ static void show_info(const os_app_t *app)
             int (*get)(const char *);
             void (*set)(const char *, int);
         } perm_t;
-        perm_t perm[4];
+        perm_t perm[5];
         int np = 0;
         if (p->info.net) {
             perm[np++] = (perm_t){"Network", "Network", appnet_perm, appnet_set_perm};
@@ -212,7 +217,10 @@ static void show_info(const os_app_t *app)
         if (p->info.mic) {
             perm[np++] = (perm_t){"Microphone", "Microphone", pda_mic_perm, pda_mic_set_perm};
         }
-        int v[4];
+        if (sb_perm(p->info.id) >= 0) { /* it asked to show icons in the title row */
+            perm[np++] = (perm_t){"Icons in the title row", "Title Row", sb_perm, sb_set_perm};
+        }
+        int v[5];
         char perms[200] = "";
         for (int i = 0; i < np; i++) {
             v[i] = perm[i].get(p->info.id);
@@ -237,8 +245,8 @@ static void show_info(const os_app_t *app)
         }
         int b = ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, buttons);
         if (b >= 1 && np > 2) {
-            char items[4][48];
-            const char *list[4];
+            char items[5][48];
+            const char *list[5];
             for (int i = 0; i < np; i++) {
                 snprintf(items[i], sizeof(items[i]), "%s %s", v[i] > 0 ? "Block" : "Allow",
                          perm[i].what);

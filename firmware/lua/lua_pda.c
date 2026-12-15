@@ -3160,6 +3160,62 @@ static int l_find_target(lua_State *L)
     return 3;
 }
 
+/* pda.title_icon(id, {bits = 32 bytes or 64 hex digits, label = "", text = "", on = false})
+ * -> true if it may show (revision 42); pda.title_icon(id, nil) takes it away;
+ * pda.title_icon_tapped() -> the id whose tap started the app, or nil. */
+static int l_title_icon(lua_State *L)
+{
+    int id = (int)luaL_checkinteger(L, 1);
+    if (lua_isnoneornil(L, 2)) {
+        lua_pushboolean(L, pda_title_icon_clear(id) == 1);
+        return 1;
+    }
+    luaL_checktype(L, 2, LUA_TTABLE);
+    pda_title_icon_t ic;
+    memset(&ic, 0, sizeof(ic));
+    size_t n = 0;
+    lua_getfield(L, 2, "bits");
+    const char *b = luaL_checklstring(L, -1, &n);
+    if (n == 64) {
+        for (int i = 0; i < 32; i++) {
+            int hi = hexval(b[2 * i]), lo = hexval(b[2 * i + 1]);
+            if (hi < 0 || lo < 0) {
+                return luaL_error(L, "bits: 32 bytes or 64 hex digits");
+            }
+            ic.bits[i] = (uint8_t)(hi << 4 | lo);
+        }
+    } else if (n == 32) {
+        memcpy(ic.bits, b, 32);
+    } else {
+        return luaL_error(L, "bits: 32 bytes or 64 hex digits");
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 2, "label");
+    snprintf(ic.label, sizeof(ic.label), "%s", luaL_optstring(L, -1, ""));
+    lua_getfield(L, 2, "text");
+    snprintf(ic.text, sizeof(ic.text), "%s", luaL_optstring(L, -1, ""));
+    lua_getfield(L, 2, "on");
+    ic.on = lua_toboolean(L, -1) ? 1 : 0;
+    lua_pop(L, 3);
+    int rc = pda_title_icon_set(id, &ic);
+    if (rc < 0) {
+        return luaL_error(L, "title_icon: id 0-3");
+    }
+    lua_pushboolean(L, rc == 1);
+    return 1;
+}
+
+static int l_title_icon_tapped(lua_State *L)
+{
+    int id = pda_title_icon_tapped();
+    if (id < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, id);
+    }
+    return 1;
+}
+
 static int l_stay_awake(lua_State *L)
 {
     luaL_checktype(L, 1, LUA_TBOOLEAN);
@@ -3586,6 +3642,8 @@ int luaopen_pda(lua_State *L)
         {"format", l_format},
         {"time_style", l_time_style},
         {"find_target", l_find_target}, /* revision 41 */
+        {"title_icon", l_title_icon},       /* revision 42 */
+        {"title_icon_tapped", l_title_icon_tapped},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

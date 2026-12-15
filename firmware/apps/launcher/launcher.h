@@ -50,8 +50,13 @@ int launcher_panel_at(ui_rect_t r, int x, int y);
 /* A button tapped, or held (its menu). Returns a line to show for a moment, or NULL. */
 const char *launcher_panel_tap(int i);
 const char *launcher_panel_hold(int i);
-/* Options > Quick Buttons...: which buttons there are. */
+/* Options > Quick Buttons...: which buttons there are, and apps' icons and their sides. */
 void launcher_panel_choose(void);
+
+/* The battery in the title row, as chosen in Settings > Power ("launch.batt"). */
+enum { BATT_BOTH = 0, BATT_ICON = 1, BATT_PERCENT = 2, BATT_HIDDEN = 3 };
+int launcher_battery_style(void);
+void launcher_set_battery_style(int style);
 
 /* An app's name in the launcher (its title). */
 const char *launcher_app_title(const os_app_t *app);

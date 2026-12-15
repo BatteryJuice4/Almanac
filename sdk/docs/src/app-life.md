@@ -68,6 +68,34 @@ searching, and `nil` when no module is plugged in. The first call turns the modu
 and it stays on until your app stops, so ask only while you need it: the receiver uses
 more battery than the rest of the device.
 
+## An icon in the title row
+
+The launcher's title row shows the battery, Wi-Fi, Do Not Disturb and the other quick buttons.
+Your app can offer up to four small icons of its own there (revision 42), such as a count or
+something that is on. From the example app Water (`sdk/examples/water.pda`), which shows the
+glasses drunk today and a tick once there are eight:
+
+```lua
+{{#include ../../examples/water.pda/main.lua:icons}}
+```
+
+```lua
+{{#include ../../examples/water.pda/main.lua:show}}
+```
+
+The first time, the user is asked whether your app may show icons there; `pda.title_icon`
+returns `false` if they said no. An icon stays when your app stops and after a restart, as you
+last set it, so update it whenever what it shows changes, and take it away with
+`pda.title_icon(id, nil)` when it means nothing any more. The user chooses which icons show and
+on which side of the system's (Options ▸ Quick Buttons... in the launcher). The row is short:
+when your icons don't fit, each side's go into one folder, which opens with a tap.
+
+A tap on your icon opens your app. `pda.title_icon_tapped()` in `start` says which:
+
+```lua
+{{#include ../../examples/water.pda/main.lua:tapped}}
+```
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

@@ -697,6 +697,8 @@ The package folder itself is read-only, and only through `require`.
 | `pda.mic_level()`, `pda.mic_close()` | The loudest of the last moment (0–100); turns it off (so does the app stopping). |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.find_target()` | Revision 41: `file, position, text` when the user opened the app by tapping a match in Find (call it in `start`): the file's name, where in it the match is (from 1, for `string.sub`), and what was looked for. Nil when opened any other way. The manifest's `"find"` names the files. |
+| `pda.title_icon(id, spec)` | Revision 42: offers icon `id` (0–3) for the launcher's title row, beside the battery and Wi-Fi: `spec = {bits = 64 hex digits or 32 bytes (16 x 16, two bytes a row, top bit leftmost), label = "its name", text = "a few characters beside it", on = true/false (drawn dark)}`. The user is asked once; `true` if it may show, `false` if not. Call it again to change it; it stays when the app stops and after a restart. `pda.title_icon(id, nil)` takes it away. The user chooses which show and on which side (launcher's Options ▸ Quick Buttons...); when the row is full, each side's icons go into one folder. Example: `sdk/examples/water.pda`. |
+| `pda.title_icon_tapped()` | Revision 42: in `start`, the id of the title-row icon whose tap opened the app, or nil. |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
 | `pda.module()` | Revision 7: the module plugged into the expansion connector, `{vendor, product, revision, flags, max_ma, baud, app, name, powered}`, or nil. Check `vendor` and `product` before talking to it (`docs/expansion.md` lists the known ones). |
@@ -905,3 +907,5 @@ Revision 40 adds `pda_format_time` (`PDA_FMT_*`) and `pda_time_style` (`PDA_TS_*
 times and dates the way the user chose to write them.
 Revision 41 adds `pda_find_target` (`pda_find_target_t`) and the manifest's `"find"`: the Find
 button in an app's own files.
+Revision 42 adds icons in the launcher's title row: `pda_title_icon_set`, `pda_title_icon_clear`
+and `pda_title_icon_tapped` (`pda_title_icon_t`); the user is asked once.

@@ -3601,3 +3601,12 @@ settings found by the Find button.
   from its list (← 短く, 長く →); a flick key tapped again within a second gives its next kana; suggestions while
   typing kana come from the kanji dictionary (common words only, up to four kana longer; `docs/kanji.md`). The
   Japanese keyboard last chosen is kept in the setting `kbd.ja`.
+- **The battery and apps' icons in the launcher's title row** (user, 2026-12-14): the battery is always shown there
+  now, as the user chooses in Settings ▸ Power (Icon and %, Icon, Percentage, Hidden; setting `launch.batt`), and
+  is no longer a Quick Buttons choice. Card apps offer up to four icons each through `pda.h` revision 42
+  (`pda_title_icon_set/clear/tapped`, Lua `pda.title_icon`; `os/statusbar.c`), asked once like the microphone
+  (`/flash/statusperm.txt`, shown in the app's Info). The system's buttons stay in the middle; apps' icons go
+  left or right of them as the user chooses in Quick Buttons; when the row is full each side's become one folder
+  (a tap lists them). Before giving up a system button the battery shrinks to its icon. The icons are kept on
+  the card in `PDA/apps/.status.txt` (a new file, tab-separated, written at app switches). Named "title icon"
+  because `pda_status` was taken (revision 8's status line). Built-in apps can't offer icons yet.

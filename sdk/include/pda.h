@@ -65,7 +65,8 @@
  * the device on (pda_stay_awake), and the microphone (pda_mic_*, PDA_EVT_MIC; the
  * manifest's "mic"); revision 40 (2026-12-13) times and dates the way the user likes
  * them (pda_format_time, pda_time_style); revision 41 (2026-12-14) the Find button in an app's
- * own files (the manifest's "find", pda_find_target).
+ * own files (the manifest's "find", pda_find_target); revision 42 (2026-12-14) icons in the
+ * launcher's title row (pda_title_icon_set, pda_title_icon_tapped).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -105,7 +106,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 41
+#define PDA_API_REVISION 42
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1582,6 +1583,29 @@ typedef struct {
     uint32_t offset; /* where it was found in the file, in bytes */
 } pda_find_target_t;
 int pda_find_target(pda_find_target_t *out);
+
+/* ---- Revision 42 (2026-12-14) --------------------------------------------------------------- */
+
+/* Icons in the launcher's title row, beside the system's (battery, Wi-Fi, Do Not Disturb ...). An
+ * app offers up to four (id 0-3); the first time, the user is asked whether it may, and the
+ * launcher's Options > Quick Buttons... chooses which show and on which side. Each side's icons
+ * go into one folder when the row has no room for them. They stay when the app stops, and after
+ * a restart, as last set: a tap starts the app, and pda_title_icon_tapped says which in start(). */
+typedef struct {
+    uint8_t bits[32]; /* 16 x 16, two bytes a row, the top bit leftmost; 1 is ink */
+    char label[24];   /* its name, UTF-8: in the folder and in Quick Buttons */
+    char text[8];     /* a few characters drawn beside it ("3", "12:05"), or "" */
+    uint8_t on;       /* drawn dark, like a quick button that is on */
+    uint8_t pad[3];
+} pda_title_icon_t;
+
+/* Sets icon `id`, or replaces it. 1 if it may show (the user said yes, perhaps just now), 0 if
+ * not (refused; or asked while running in the background, when nobody is asked), PDA_E_INVAL. */
+int pda_title_icon_set(int id, const pda_title_icon_t *icon);
+/* Takes icon `id` away (1; 0 if there was none). */
+int pda_title_icon_clear(int id);
+/* In start(): the id of the icon whose tap started the app, or -1. The same until it stops. */
+int pda_title_icon_tapped(void);
 
 #ifdef __cplusplus
 }

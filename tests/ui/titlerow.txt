@@ -1,0 +1,61 @@
+# themes: both
+# The launcher's title row (apps/launcher/launcher_panel.c): the battery always there, as chosen in
+# Settings > Power, and apps' icons (pda.h revision 42, os/statusbar.h) on either side, in a folder
+# each when there is no room. The example app Water (sdk/examples/water.pda) offers two.
+settime 2026-12-14T09:00
+power battery 3900
+copydir sdk/examples/water.pda /sd/PDA/apps/water.pda
+reboot
+wait 100
+app launcher
+wait 100
+check trow_battery_$THEME
+app water
+wait 100
+check trow_ask_$THEME
+tap 32 220                  # Allow
+wait 50
+tap 175 190                 # + twice
+tap 175 190
+wait 50
+check trow_water_$THEME
+key home
+wait 100
+check trow_folder_$THEME    # no room for both: a folder on the right
+tap 194 8                   # the folder: its icons
+wait 50
+check trow_open_$THEME
+tap 140 24                  # Glasses today: Water opens, told which
+wait 100
+check trow_tapped_$THEME
+key home
+wait 100
+key menu                    # Options > Quick Buttons...
+tap 70 8
+wait 50
+tap 80 56                   # Quick Buttons...
+wait 50
+check trow_choose_$THEME
+tap 215 133                 # Day's goal: its side, the left
+wait 50
+check trow_side_$THEME
+tap 24 229                  # OK
+wait 100
+check trow_two_$THEME       # a folder at each side
+app setpower                # Settings > Power: the battery's look
+wait 100
+check trow_power_$THEME
+tap 150 117
+wait 50
+check trow_looks_$THEME
+tap 120 150                 # Percentage
+wait 50
+app launcher
+wait 100
+check trow_percent_$THEME
+filehas /sd/PDA/apps/.status.txt Day's\sgoal
+reboot                      # kept: both icons and their sides
+wait 100
+app launcher
+wait 100
+check trow_kept_$THEME

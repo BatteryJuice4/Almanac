@@ -820,3 +820,18 @@ int pda_find_target(pda_find_target_t *out)
 {
     return pda__api->find_target(out);
 }
+
+int pda_title_icon_set(int id, const pda_title_icon_t *icon)
+{
+    return pda__api->title_icon_set(id, icon);
+}
+
+int pda_title_icon_clear(int id)
+{
+    return pda__api->title_icon_clear(id);
+}
+
+int pda_title_icon_tapped(void)
+{
+    return pda__api->title_icon_tapped();
+}

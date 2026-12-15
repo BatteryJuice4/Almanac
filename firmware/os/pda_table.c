@@ -166,4 +166,7 @@ const pda_api_table_t pda_api_table = {
     pda_format_time,
     pda_time_style,
     pda_find_target,
+    pda_title_icon_set,
+    pda_title_icon_clear,
+    pda_title_icon_tapped,
 };

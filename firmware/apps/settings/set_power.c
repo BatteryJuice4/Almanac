@@ -1,11 +1,12 @@
 /*
  * set_power — Settings > Power: the battery now and over the last two weeks (the power
- * history, os/powerlog.h), about how long it will last, Auto-off, and what may wake the device
- * while it is off.
+ * history, os/powerlog.h), about how long it will last, Auto-off, the battery's look in the
+ * launcher's title row, and what may wake the device while it is off.
  */
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/launcher/launcher.h"
 #include "apps/settings/set_pages.h"
 #include "apps/settings/settings.h"
 #include "hal.h"
@@ -26,7 +27,7 @@
 #define SPAN_MAX (14 * 86400)
 
 enum {
-    ID_BAT = 1, ID_CHART, ID_FROM, ID_TO, ID_LEFT, ID_NONE, ID_OFF_L, ID_OFF, ID_BG_L, ID_MAIL,
+    ID_BAT = 1, ID_CHART, ID_FROM, ID_TO, ID_LEFT, ID_NONE, ID_OFF_L, ID_OFF, ID_BATT_L, ID_BATT, ID_BG_L, ID_MAIL,
     ID_WX, ID_BACKUP, ID_NFC, ID_CELL, ID_DONE
 };
 
@@ -36,25 +37,29 @@ static ui_chart_t s_chart = {s_v, 0, 0, 100};
 static const int s_secs[] = {60, 120, 180};
 static const char *const s_off_items[] = {"1 minute", "2 minutes", "3 minutes"};
 static ui_list_t s_off_list = {s_off_items, 3, 1, 0, NULL};
+static const char *const s_batt_items[] = {"Icon and %", "Icon", "Percentage", "Hidden"};
+static ui_list_t s_batt_list = {s_batt_items, 4, 0, 0, NULL};
 
 static ui_widget_t s_w[] = {
     {ID_BAT, UI_LABEL, 0, {6, 20, 228, 14}, s_bat, &ui_font_bold, 0, NULL, UI_A_WIDE},
-    {ID_CHART, UI_CHART, 0, {6, 36, 228, 52}, NULL, NULL, 0, &s_chart, UI_A_WIDE,
+    {ID_CHART, UI_CHART, 0, {6, 36, 228, 40}, NULL, NULL, 0, &s_chart, UI_A_WIDE,
      UI_S_CHART_LINE},
-    {ID_FROM, UI_LABEL, 0, {6, 89, 80, 11}, s_from, &ui_font_small, 0, NULL},
-    {ID_TO, UI_LABEL, UI_F_RIGHT, {184, 89, 50, 11}, "now", &ui_font_small, 0, NULL, UI_A_RIGHT},
+    {ID_FROM, UI_LABEL, 0, {6, 77, 80, 11}, s_from, &ui_font_small, 0, NULL},
+    {ID_TO, UI_LABEL, UI_F_RIGHT, {184, 77, 50, 11}, "now", &ui_font_small, 0, NULL, UI_A_RIGHT},
     {ID_LEFT, UI_LABEL, UI_F_RIGHT, {124, 20, 110, 14}, s_left, NULL, 0, NULL, UI_A_RIGHT},
-    {ID_NONE, UI_LABEL, UI_F_CENTER, {6, 54, 228, 14}, "Its history shows here after a day.",
+    {ID_NONE, UI_LABEL, UI_F_CENTER, {6, 50, 228, 14}, "Its history shows here after a day.",
      NULL, 0, NULL, UI_A_WIDE},
-    {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 106, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
-    {ID_OFF, UI_POPUP, 0, {80, 106, 110, 16}, "", NULL, 0, &s_off_list},
-    {ID_BG_L, UI_LABEL, 0, {6, 126, 228, 14}, "It may wake by itself while off to:",
+    {ID_OFF_L, UI_LABEL, UI_F_RIGHT, {4, 91, 70, 16}, "Auto-off:", &ui_font_bold, 0, NULL},
+    {ID_OFF, UI_POPUP, 0, {80, 91, 110, 16}, "", NULL, 0, &s_off_list},
+    {ID_BATT_L, UI_LABEL, UI_F_RIGHT, {4, 109, 70, 16}, "Battery:", &ui_font_bold, 0, NULL},
+    {ID_BATT, UI_POPUP, 0, {80, 109, 150, 16}, "", NULL, 0, &s_batt_list},
+    {ID_BG_L, UI_LABEL, 0, {6, 128, 228, 14}, "It may wake by itself while off to:",
      &ui_font_bold, 0, NULL},
-    {ID_MAIL, UI_CHECK, 0, {12, 142, 220, 14}, "Check for mail", NULL, 0, NULL},
-    {ID_WX, UI_CHECK, 0, {12, 157, 220, 14}, "Look for weather alerts", NULL, 0, NULL},
-    {ID_BACKUP, UI_CHECK, 0, {12, 172, 220, 14}, "Make a backup at 3 at night", NULL, 0, NULL},
-    {ID_NFC, UI_CHECK, 0, {12, 187, 220, 14}, "Answer a tag at its back", NULL, 0, NULL},
-    {ID_CELL, UI_CHECK, 0, {12, 202, 220, 14}, "Receive text messages", NULL, 0, NULL},
+    {ID_MAIL, UI_CHECK, 0, {12, 143, 220, 14}, "Check for mail", NULL, 0, NULL},
+    {ID_WX, UI_CHECK, 0, {12, 158, 220, 14}, "Look for weather alerts", NULL, 0, NULL},
+    {ID_BACKUP, UI_CHECK, 0, {12, 173, 220, 14}, "Make a backup at 3 at night", NULL, 0, NULL},
+    {ID_NFC, UI_CHECK, 0, {12, 188, 220, 14}, "Answer a tag at its back", NULL, 0, NULL},
+    {ID_CELL, UI_CHECK, 0, {12, 203, 220, 14}, "Receive text messages", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 218, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_form = {.title = "Power", .widgets = s_w,
@@ -134,13 +139,15 @@ static void show(void)
     int secs = (int)cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
     s_off_list.sel = (int16_t)(secs <= 60 ? 0 : secs <= 120 ? 1 : 2);
     ui_form_get(&s_form, ID_OFF)->text = s_off_items[s_off_list.sel];
+    s_batt_list.sel = (int16_t)launcher_battery_style();
+    ui_form_get(&s_form, ID_BATT)->text = s_batt_items[s_batt_list.sel];
 
     set_on(ID_MAIL, mail_acct_count() && mail_prefs()->auto_sync, true);
     set_on(ID_WX, wxwatch_enabled(), true);
     set_on(ID_BACKUP, backup_enabled(), true);
     set_on(ID_NFC, cfg_get_bool("nfc.wake", false), hal_nfc_present());
     set_on(ID_CELL, cell_on(), part_src(PDA_FEAT_CELLULAR) != 0);
-    ui_form_get(&s_form, ID_CELL)->r.y = hal_nfc_present() ? 202 : 187;
+    ui_form_get(&s_form, ID_CELL)->r.y = hal_nfc_present() ? 203 : 188;
     s_form.track = -1;
     ui_form_draw(&s_form);
 }
@@ -170,6 +177,12 @@ static void handle(const evt_t *e)
         cfg_set_int("power.auto_off", s_secs[e->ctl.value]); /* saved when the page closes */
         ui_form_get(&s_form, ID_OFF)->text = s_off_items[e->ctl.value];
         ui_form_draw_widget(&s_form, ID_OFF);
+    }
+    if (e->type == EVT_POPUP_SELECT && e->ctl.id == ID_BATT && e->ctl.value >= 0 &&
+        e->ctl.value < 4) { /* how the launcher's title row shows it */
+        launcher_set_battery_style(e->ctl.value);
+        ui_form_get(&s_form, ID_BATT)->text = s_batt_items[e->ctl.value];
+        ui_form_draw_widget(&s_form, ID_BATT);
     }
     if (e->type != EVT_CTL_SELECT) {
         return;

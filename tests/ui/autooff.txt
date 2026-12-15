@@ -6,9 +6,9 @@
 # being off (the Clock test covers waking for an alarm).
 settime 2026-11-19T09:00
 app setpower
-tap 120 114                 # Auto-off popup
+tap 120 99                  # Auto-off popup
 check autooff_popup_$THEME
-tap 120 115                 # 1 minute
+tap 120 100                 # 1 minute
 check autooff_setting_$THEME
 app memo
 tap 24 229                  # New memo, not saved yet

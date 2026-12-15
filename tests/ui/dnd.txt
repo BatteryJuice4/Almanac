@@ -11,7 +11,7 @@ app launcher
 wait 50
 sound was none
 check dnd_off_$THEME
-tap 135 8                       # the bell
+tap 117 8                       # the bell
 wait 50
 check dnd_on_$THEME             # crossed out, with a line about it
 wait 3100
@@ -52,7 +52,7 @@ wait 50
 sound was none
 app launcher
 wait 50
-tap 135 8                       # the bell again: off
+tap 117 8                       # the bell again: off
 wait 50
 app soundtest
 wait 1000

@@ -36,6 +36,7 @@
 #include "os/pda_mic.h"
 #include "os/pkg.h"
 #include "os/find.h"
+#include "os/statusbar.h"
 #include "os/gps.h"
 #include "os/kbd.h"
 #include "os/link.h"
@@ -419,6 +420,7 @@ static bool power_off_now(const os_app_t *app)
         bgwake_backup(); /* due, and the device could not wake for it at night */
     }
     recent_save();
+    sb_save();
     resume_t r = {.magic = RESUME_MAGIC};
     snprintf(r.app, sizeof(r.app), "%s", lock_resume_name(app)); /* the app behind the lock */
     alarm_keep(&r.alarms);
@@ -926,6 +928,7 @@ static void run_app(const os_app_t *app)
     /* Raw readings never outlive the app that asked. */
     os_touch_raw(false);
     find_target_stopped(app);
+    sb_app_stopped(app); /* and its icons saved, if changed */
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
     exp_app_stopped(app->name);
     part_app_stopped(app->name);

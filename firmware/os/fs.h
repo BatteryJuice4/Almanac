@@ -23,6 +23,7 @@
  * todo.json, a first line "<!-- private -->" in a memo.
  *   apps/<id>.pda/  installed apps (os/pkg.h)
  *   apps/.origins.json  the app store source each app came from (os/store.h)
+ *   apps/.status.txt    apps' icons for the launcher's title row (os/statusbar.h)
  *   appdata/<id>/   installed apps' own files
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote

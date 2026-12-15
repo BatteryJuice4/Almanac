@@ -37,7 +37,7 @@ power state on
 
 # Turned on: now a tag wakes it.
 app setpower
-tap 18 194                      # Answer a tag at its back
+tap 18 195                      # Answer a tag at its back
 wait 50
 check power_wake_on_$THEME
 key power

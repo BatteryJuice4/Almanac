@@ -8,15 +8,15 @@ power battery 3900
 app launcher
 wait 100
 check panel_off_$THEME
-down 87 8                      # hold Wi-Fi: its menu
+down 83 8                      # hold Wi-Fi: its menu
 wait 600
 check panel_hold_$THEME
-up 87 8
+up 83 8
 tap 110 26                      # Turn Wi-Fi On
 wait 200
 wifi radio on
 check panel_wifi_$THEME
-tap 159 8                      # airplane mode
+tap 134 8                      # airplane mode
 wait 50
 wifi radio off
 check panel_air_$THEME          # dark, with a line about it
@@ -25,17 +25,17 @@ wait 100
 app launcher
 wait 50
 wifi radio off
-tap 159 8                      # off again: Wi-Fi comes back, Bluetooth was off
+tap 134 8                      # off again: Wi-Fi comes back, Bluetooth was off
 wait 200
 wifi radio on
 wait 3100
 check panel_back_$THEME
-tap 111 8                       # Bluetooth's page, and back
+tap 100 8                       # Bluetooth's page, and back
 wait 50
 check panel_bt_$THEME
 tap 26 226                      # Done
 wait 50
-tap 183 8                       # Sounds
+tap 151 8                       # Sounds
 wait 50
 check panel_sounds_$THEME
 tap 26 224                      # Done: the launcher, not the Settings list
@@ -47,16 +47,16 @@ wait 100
 app launcher
 wait 50
 check panel_cell_$THEME         # a button for it
-down 190 8
+down 152 8
 wait 600
-up 190 8
-tap 190 26                      # Turn Cellular On
+up 152 8
+tap 152 26                      # Turn Cellular On
 wait 2000
 cell is on
-tap 148 8                       # airplane mode
+tap 124 8                       # airplane mode
 wait 3000
 cell is off
-tap 148 8
+tap 124 8
 wait 3000
 cell is on
 exp remove
@@ -65,13 +65,13 @@ exp insert mesh
 wait 100
 app launcher
 wait 50
-tap 159 8                      # airplane mode
+tap 134 8                      # airplane mode
 app mesh
 wait 100
 check panel_mesh_$THEME         # says so
 app launcher
 wait 50
-tap 159 8
+tap 134 8
 app mesh
 wait 1000
 check panel_mesh_back_$THEME
