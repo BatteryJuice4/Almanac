@@ -108,7 +108,7 @@ def clockmaker():
         ("OEBPS/ch1.xhtml", XHTML.format(title="One", body="""
 <h1>One: The Shop on Mill Lane</h1>
 <p>Ada&#8217;s father mended clocks &amp; watches in a narrow shop at the end of
-Mill Lane. &ldquo;Every clock,&rdquo; he said, &ldquo;is a promise about the future.&rdquo;</p>
+Mill Lane. &ldquo;Every clock,&rdquo; he said, &ldquo;is a <em>promise</em> about the <b>future</b>.&rdquo;</p>
 <p>The shop sold three things:</p>
 <ul><li>clocks that ran fast,</li><li>clocks that ran slow,</li><li>and one that
 stood still&#x2014;on purpose.</li></ul>

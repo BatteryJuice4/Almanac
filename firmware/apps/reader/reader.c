@@ -148,6 +148,7 @@ typedef struct {
     rt_line_t lines[MAX_LINES];
     int nlines;
     bool bold_end; /* the last line drawn was a heading */
+    bool emphasis; /* *italic* and **bold** marks read: Markdown and converted books */
 } rd_t;
 
 static rd_t *s;
@@ -319,12 +320,14 @@ static void layout(uint32_t at)
     bool more = at + (uint32_t)s->buf_n < s->size;
     int pos = 0, want = lines_per_page();
     bool para = s->at_para, bold = false;
+    int em = s->emphasis ? 0 : RT_PLAIN; /* a page starting inside a paragraph starts plain */
     rt_line_t l;
-    while (s->nlines < want &&
-           rt_line(text_font(), head_font(), s->buf, s->buf_n, pos, para, bold, more, TEXT_W, &l)) {
+    while (s->nlines < want && rt_line_marks(text_font(), head_font(), s->buf, s->buf_n, pos,
+                                             para, bold, em, more, TEXT_W, &l)) {
         s->lines[s->nlines++] = l;
         para = l.next > 0 && s->buf[l.next - 1] == '\n';
         bold = l.bold;
+        em = l.emph_next;
         pos = l.next;
     }
     s->end = at + (uint32_t)pos;
@@ -355,12 +358,14 @@ static uint32_t prev_start(uint32_t at)
     uint32_t ring[MAX_LINES];
     int count = 0;
     bool para = from == 0 || pos > 0, bold = false;
+    int em = s->emphasis ? 0 : RT_PLAIN;
     rt_line_t l;
-    while (pos < n && rt_line(text_font(), head_font(), s->buf, n, pos, para, bold, false, TEXT_W,
-                              &l)) {
+    while (pos < n && rt_line_marks(text_font(), head_font(), s->buf, n, pos, para, bold, em,
+                                    false, TEXT_W, &l)) {
         ring[count++ % want] = from + (uint32_t)pos;
         para = s->buf[l.next - 1] == '\n';
         bold = l.bold;
+        em = l.emph_next;
         pos = l.next;
     }
     if (count == 0) {
@@ -381,7 +386,7 @@ static void page_draw(ui_widget_t *w)
     const ui_font_t *f = text_font();
     int y = TEXT_Y + 2;
     for (int i = 0; i < s->nlines; i++) {
-        rt_draw(s->lines[i].bold ? head_font() : f, TEXT_X, y, s->buf, &s->lines[i],
+        rt_draw(s->lines[i].bold ? head_font() : f, head_font(), TEXT_X, y, s->buf, &s->lines[i],
                 ui_role(UI_ROLE_TEXT));
         y += f->line_height;
     }
@@ -694,6 +699,9 @@ static void open_book(int i)
     s->cur = i;
     hal_fs_entry_t st;
     memset(&s->toc, 0, sizeof(s->toc));
+    size_t nl = strlen(s->books[i].name);
+    s->emphasis = rb_needs_text(s->books[i].name) ||
+                  (nl > 3 && !strcasecmp(s->books[i].name + nl - 3, ".md"));
     if (rb_needs_text(s->books[i].name)) {
         if (!prepare_text(i)) {
             s->cur = -1;

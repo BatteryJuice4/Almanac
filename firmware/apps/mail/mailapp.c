@@ -573,7 +573,7 @@ static void body_draw(ui_widget_t *w)
         int pos = s_lines[s_top + i];
         if (rt_line(&ui_font_std, &ui_font_std, s_body, s_body_n, pos, false, false, false, r.w - 2,
                     &l))
-            rt_draw(&ui_font_std, r.x, r.y + i * lh, s_body, &l, c);
+            rt_draw(&ui_font_std, &ui_font_bold, r.x, r.y + i * lh, s_body, &l, c);
     }
 }
 

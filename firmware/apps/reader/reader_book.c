@@ -388,11 +388,27 @@ typedef struct {
     bool heading_mark; /* note where the heading's text starts */
     uint32_t heading_at;
     rb_toc_t *toc;
+    /* emphasis (RB_VERSION 2): open <em>/<i> and <b>/<strong>, and whether their marks are written */
+    int ital, bold;
+    bool ital_shown, bold_shown;
 } conv_t;
 
 static void out(conv_t *c, const char *s, int n)
 {
     fs_writer_put(c->w, s, n);
+}
+
+/* Writes the closing marks of emphasis shown so far (before a break or at its end tag). */
+static void close_marks(conv_t *c)
+{
+    if (c->ital_shown) {
+        out(c, "_", 1);
+        c->ital_shown = false;
+    }
+    if (c->bold_shown) {
+        out(c, "**", 2);
+        c->bold_shown = false;
+    }
 }
 
 static void want_target(conv_t *c, int i)
@@ -456,6 +472,16 @@ static void text_byte(conv_t *c, char ch)
     if (c->pre && ch == '\r')
         return;
     before_text(c);
+    if (c->bold > 0 && !c->bold_shown && !c->heading) {
+        out(c, "**", 2);
+        c->bold_shown = true;
+    }
+    if (c->ital > 0 && !c->ital_shown) {
+        out(c, "_", 1);
+        c->ital_shown = true;
+    }
+    if (ch == '*' || ch == '_' || ch == '\\')
+        out(c, "\\", 1); /* shown as is, not as a mark */
     out(c, &ch, 1);
     c->wrote = c->line_text = true;
     if (c->capture && c->head_n < (int)sizeof(c->head_name) - 1)
@@ -470,6 +496,8 @@ static void text_str(conv_t *c, const char *s, int n)
 
 static void block(conv_t *c, int p)
 {
+    if (p >= P_LINE)
+        close_marks(c); /* Reader starts each line plain: opened again before the next text */
     if (c->pending < p)
         c->pending = p;
 }
@@ -558,6 +586,29 @@ static void tag_done(conv_t *c)
         }
         return;
     }
+    bool it = (nn == 2 && !strncasecmp(name, "em", 2)) || (nn == 1 && (name[0] == 'i' || name[0] == 'I')) ||
+              (nn == 4 && !strncasecmp(name, "cite", 4));
+    bool bo = (nn == 6 && !strncasecmp(name, "strong", 6)) || (nn == 1 && (name[0] == 'b' || name[0] == 'B'));
+    if ((it || bo) && !self) {
+        int *d = it ? &c->ital : &c->bold;
+        if (!close) {
+            (*d)++;
+        } else if (*d > 0 && --*d == 0) {
+            /* the inner mark closes first: "**_x_**" */
+            if (it && c->ital_shown) {
+                out(c, "_", 1);
+                c->ital_shown = false;
+            } else if (bo && c->bold_shown) {
+                if (c->ital_shown) {
+                    out(c, "_", 1);
+                    c->ital_shown = false;
+                }
+                out(c, "**", 2);
+                c->bold_shown = false;
+            }
+        }
+        return;
+    }
     if (nn == 2 && !strncasecmp(name, "br", 2)) {
         if (c->heading)
             text_byte(c, ' ');
@@ -574,7 +625,9 @@ static void tag_done(conv_t *c)
     }
     if (nn == 2 && !strncasecmp(name, "hr", 2)) {
         block(c, P_PARA);
-        text_str(c, "* * *", 5);
+        before_text(c);
+        out(c, "* * *", 5); /* not escaped: no mark there */
+        c->wrote = c->line_text = true;
         block(c, P_PARA);
         return;
     }
@@ -878,7 +931,8 @@ static int convert_epub(const char *src, work_t *w, rb_toc_t *toc)
         c->st = S_TEXT;
         c->skip = c->pre = 0;
         c->heading = c->capture = c->li_prefix = false;
-        block(c, P_PARA);
+        block(c, P_PARA); /* (closes any marks left open) */
+        c->ital = c->bold = 0;
         for (int k = 0; k < ntargets; k++)
             if (w->targets[k].file == c->file && !w->targets[k].frag[0])
                 want_target(c, k);

@@ -57,6 +57,45 @@ static void test_wrap(void)
     CHECK(l.len == (int)strlen(u) - 1 && l.next == (int)strlen(u));
 }
 
+/* Emphasis marks (Markdown and converted books): hidden, carried across a wrap, reset at a
+ * paragraph; "* * *", snake_case and escaped marks stay text. */
+static void test_marks(void)
+{
+    rt_line_t l;
+    const char *t = "a _b c_ d **e**\n";
+    int n = (int)strlen(t);
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, t, n, 0, true, false, 0, false, 200, &l));
+    CHECK(l.emph == 0 && l.emph_next == 0 && l.len == n - 1);
+    /* the plain width of "a b c d e" fits: the marks take no room */
+    int w = ui_text_width(&ui_font_std, "a b c d ") + ui_text_width(&ui_font_bold, "e") + 2;
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, t, n, 0, true, false, 0, false, w, &l));
+    CHECK(l.next == n);
+    /* italic open across a wrap */
+    const char *u = "_one two three_ four\nnext";
+    int un = (int)strlen(u);
+    int uw = ui_text_width(&ui_font_std, "one two");
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, u, un, 0, true, false, 0, false, uw, &l));
+    CHECK(l.emph == 0 && l.emph_next == RT_EM_ITAL && !strncmp(u + l.next, "three", 5));
+    int p = l.next;
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, u, un, p, false, false, l.emph_next, false, 200, &l));
+    CHECK(l.emph == RT_EM_ITAL && l.emph_next == 0);
+    /* a wrap just before an opening mark: the next line starts inside it */
+    const char *x = "is a _promise_ ok\n";
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, x, (int)strlen(x), 0, true, false, 0, false,
+                        ui_text_width(&ui_font_std, "is a pro"), &l));
+    CHECK(!strncmp(x + l.next, "promise", 7) && l.emph_next == RT_EM_ITAL);
+    /* a new paragraph starts plain */
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, u, un, l.next, true, false, RT_EM_ITAL, false, 200, &l));
+    CHECK(l.emph == 0);
+    /* left as text: a rule, snake_case, an escaped mark, a lone star */
+    const char *v = "* * * snake_case \\*x\\* 2 * 3\n";
+    CHECK(rt_line_marks(&ui_font_std, &ui_font_bold, v, (int)strlen(v), 0, true, false, 0, false, 400, &l));
+    CHECK(l.emph_next == 0);
+    /* .txt: nothing read */
+    CHECK(rt_line(&ui_font_std, &ui_font_bold, u, un, 0, true, false, false, 400, &l));
+    CHECK(l.emph == RT_PLAIN && l.emph_next == RT_PLAIN);
+}
+
 static void test_heading(void)
 {
     const char *t = "## Chapter One\nText";
@@ -86,6 +125,7 @@ int main(void)
     test_chars();
     test_wrap();
     test_heading();
+    test_marks();
     test_partial();
     TEST_MAIN_END();
 }

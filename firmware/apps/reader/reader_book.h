@@ -10,7 +10,8 @@
  * the text, kept in PDA/books/bookmarks/ like a .txt book's.
  *
  * Text: paragraphs separated by a blank line, headings as "# ..." (drawn bold), list
- * items as "- ...", "* * *" for a rule; entities decoded to UTF-8 (the Reader shows them
+ * items as "- ...", "* * *" for a rule, _italic_ and **bold** (literal * _ \ escaped
+ * with \); entities decoded to UTF-8 (the Reader shows them
  * as ASCII). Chapters come from the table of contents (EPUB 2's NCX or EPUB 3's nav),
  * else from each file's first heading. Pictures, styles and links are left out.
  */
@@ -21,7 +22,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define RB_VERSION  1
+#define RB_VERSION  2 /* 2: emphasis marks (_italic_, **bold**) */
 #define RB_NAME     40  /* a chapter's name, with its NUL */
 #define RB_TITLE    64
 #define RB_MAX_CH   200
