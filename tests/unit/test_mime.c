@@ -233,6 +233,23 @@ static void test_multipart(void)
                "\n\n- one\n- two\n\nLast line");
     CHECK(b.html && b.cut);
 
+    /* HTML newsletters: a hidden preheader, a tracking pixel, links numbered and listed, an
+     * address shown as itself, alt text, numbered lists, emphasis only with marks */
+    const char *nl = "Content-Type: text/html; charset=utf-8\r\n\r\n"
+                     "<div style=\"display: none; max-height:0\">Preheader <b>junk</b></div>"
+                     "<h2>News</h2><p>Read <a href=\"https://x.test/a?utm_source=m&amp;b=1&amp;utm_x=2&amp;c=2#top\">our <em>new</em> post</a>"
+                     " or <a href='https://x.test/'>x.test</a>.<img src=t.gif width=1 height=1>"
+                     "<img alt=\"Caf\xc3\xa9 photo\" src=p.jpg></p><ol><li>one</li><li>two</li></ol>"
+                     "<p>2*3 and snake_case <strong>bold <i>both</i></strong></p>"
+                     "<span hidden>gone</span><a href=\"mailto:me@x.test\">mail</a>\r\n";
+    char big[512];
+    mime_body(nl, (int)strlen(nl), big, sizeof(big), &b);
+    STREQ(big, "News\n\nRead our new post [1] or x.test.[Caf\xc3\xa9 photo]\n\n1. one\n2. two\n\n"
+               "2*3 and snake_case bold both\n\nmail\n\n---\n[1] https://x.test/a?b=1&c=2#top");
+    mime_body_marks(nl, (int)strlen(nl), big, sizeof(big), &b);
+    STREQ(big, "**News**\n\nRead our _new_ post [1] or x.test.[Caf\xc3\xa9 photo]\n\n1. one\n2. two\n\n"
+               "2\\*3 and snake\\_case **bold _both_**\n\nmail\n\n---\n[1] https://x.test/a?b=1&c=2#top");
+
     /* RFC 2231 continuations */
     const char *c = "Content-Type: multipart/mixed; boundary=z\r\n\r\n--z\r\n\r\ntext\r\n--z\r\n"
                     "Content-Type: application/octet-stream;\r\n name*0=\"long\";\r\n"

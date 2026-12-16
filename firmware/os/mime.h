@@ -79,8 +79,16 @@ typedef struct {
 
 /* The text of a message: the first text/plain part, or with none the first text/html part
  * turned into plain text; other parts are listed as attachments. Writes UTF-8 into out
- * (NUL-terminated) and returns its length. */
+ * (NUL-terminated) and returns its length. From HTML: headings, paragraphs and lists
+ * ("- ", "1. ") as lines, images' alt text in [brackets], hidden elements (style
+ * display:none and the like: newsletters' preheaders) and tracking pixels left out, and
+ * links that are not their own address numbered after their text ("[1]") and listed under
+ * a "---" line at the end, without their utm_ tracking parameters. */
 int mime_body(const char *m, int n, char *out, int cap, mime_body_t *b);
+/* The same, with emphasis in the text from HTML: _italic_ (<em>, <i>, <cite>) and **bold**
+ * (<b>, <strong>, headings), literal * _ \ escaped with \; each line starts plain (the
+ * reader's marks, apps/reader/reader_text.h). For showing, not for quoting in a reply. */
+int mime_body_marks(const char *m, int n, char *out, int cap, mime_body_t *b);
 
 /* ---- Writing ---- */
 

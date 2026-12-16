@@ -1641,7 +1641,11 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "mail") == 0 && argc >= 2) {
-        char err[256];
+        char err[256], file[512];
+        if (!strcmp(argv[1], "addfile") && argc == 3 && argv[2][0] != '/') {
+            snprintf(file, sizeof(file), "%s/%s", sim_root_dir(), argv[2]); /* the repo's */
+            argv[2] = file;
+        }
         if (mail_fake_command(argc - 1, argv + 1, err, (int)sizeof(err)) < 0) {
             fail("%s", err);
         }

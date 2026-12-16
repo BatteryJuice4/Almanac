@@ -121,7 +121,11 @@ Version 1 copies **only INBOX** from the server. Sent, Drafts and Trash are loca
 - `multipart/*` walked depth-first (up to 4 levels): the first `text/plain` part is the
   text; with none, the first `text/html` part turned into text (tags dropped, `<br>`,
   `<p>`, `<li>` and `<div>` as line breaks, common entities decoded, `<style>` /
-  `<script>` skipped). Other parts are attachments: name and size listed, never opened.
+  `<script>` skipped; since 2026-12-16 also numbered lists, images' alt text in
+  brackets, hidden elements such as newsletters' preheaders and tracking pixels left out,
+  and links numbered after their text with the list under a `---` line, their `utm_`
+  parameters dropped). The message screen shows HTML's italic, bold and headings
+  (`mime_body_marks`, the Reader's marks); replies quote plain text (`mime_body`). Other parts are attachments: name and size listed, never opened.
   A `multipart` cut short (a partial message) is read as far as it goes.
 - The screen's fonts are ASCII (`ui/font.h`), so display text is **folded to ASCII**:
   accented letters lose the accent (é → e), quotes and dashes become `'` `"` `-`, others

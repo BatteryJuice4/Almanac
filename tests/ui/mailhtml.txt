@@ -1,0 +1,20 @@
+# themes: both
+# Mail showing an HTML newsletter (os/mime.c mime_body_marks): the hidden preheader and the
+# tracking pixel left out, the heading in bold, italic and bold words, links numbered after
+# their text and listed under a line at the end, an image's alt text, a numbered list.
+settime 2026-12-16T09:00
+mail fake on
+mail account Sam Lee
+wifi join HomeNet secret123
+mail addfile tests/ui/mail/newsletter.eml
+app mail
+wait 50
+tap 74 229                  # Get Mail
+wait 300
+mail count INBOX 1
+tap 100 30                  # the newsletter
+wait 50
+check mailhtml_top_$THEME
+key down                    # a page down: the list and the links
+wait 50
+check mailhtml_links_$THEME

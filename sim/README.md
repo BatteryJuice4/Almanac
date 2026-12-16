@@ -144,6 +144,7 @@ of earlier input.
 | `mail account NAME...` | Add a Mail account on the fake server (Sam Lee <sam@example.org>, IMAP 993, SMTP 465, password `secret`) |
 | `mail check` | Start a check of every account now, as Mail's timer would (fails if none starts: no account or no Wi-Fi) |
 | `mail add FROM SUBJECT... \| BODY...` | A new message in the fake INBOX, dated the simulated clock's now. In FROM, `_` stands for a space (`Ann_Lee_<ann@x.org>`); in BODY, `\n` for a line break |
+| `mail addfile FILE` | A whole message (an `.eml` file, relative to the repository) in the fake INBOX |
 | `mail password P` / `mail down on\|off` / `mail reject ADDR\|none` | The fake server's password; refuse connections; answer 550 to RCPT TO that address |
 | `mail seen UID` / `mail remove UID` | A message read / deleted on "another device" |
 | `mail count FOLDER N` / `mail state UID seen\|unseen\|deleted\|gone` / `mail sent N [ADDRS...]` | Fail unless the fake folder (INBOX, Sent, Trash) has N messages / the message is in that state / N messages were sent over SMTP (the last to exactly ADDRS) |

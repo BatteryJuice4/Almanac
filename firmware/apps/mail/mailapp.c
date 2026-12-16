@@ -188,8 +188,12 @@ static char *s_raw;     /* RAW_MAX: the message open */
 static int s_raw_n;
 static char *s_body; /* BODY_MAX: its text, then the notes */
 static int s_body_n;
-static int32_t *s_lines; /* LINES_MAX line starts in s_body */
+static int32_t *s_lines; /* LINES_MAX line starts in s_body, each with its emphasis state */
 static int s_nlines;
+static bool s_marks; /* the body came from HTML: _italic_ and **bold** marks in it */
+
+#define LINE_POS(v) ((v) & 0xFFFFFF)
+#define LINE_EM(v)  ((int)((uint32_t)(v) >> 24) - 1) /* RT_PLAIN or RT_EM_* */
 static int s_top;   /* first body line shown */
 static int s_cur;   /* message open (index in s_msgs) */
 static bool s_full; /* full header */
@@ -422,12 +426,12 @@ static int visible_lines(void)
 
 static void add_note(const char *s)
 {
-    int l = (int)strlen(s);
-    if (s_body_n + l < BODY_MAX - 1) {
-        memcpy(s_body + s_body_n, s, (size_t)l);
-        s_body_n += l;
-        s_body[s_body_n] = 0;
+    for (; *s && s_body_n < BODY_MAX - 2; s++) {
+        if (s_marks && (*s == '*' || *s == '_' || *s == '\\'))
+            s_body[s_body_n++] = '\\'; /* a file name's marks shown as they are */
+        s_body[s_body_n++] = *s;
     }
+    s_body[s_body_n] = 0;
 }
 
 static void size_text(uint32_t bytes, char *out, int cap)
@@ -444,13 +448,16 @@ static void size_text(uint32_t bytes, char *out, int cap)
 static void layout_body(void)
 {
     s_nlines = 0;
-    int pos = 0;
+    int pos = 0, em = s_marks ? 0 : RT_PLAIN;
     rt_line_t l;
     ui_widget_t *w = ui_form_get(&s_msg_form, ID_BODY);
-    while (s_nlines < LINES_MAX && rt_line(&ui_font_std, &ui_font_std, s_body, s_body_n, pos, false,
-                                           false, false, w->r.w - 2, &l)) {
-        s_lines[s_nlines++] = pos;
+    while (s_nlines < LINES_MAX &&
+           rt_line_marks(&ui_font_std, &ui_font_bold, s_body, s_body_n, pos, false, false, em,
+                         false, w->r.w - 2, &l)) {
+        s_lines[s_nlines++] = (int32_t)((uint32_t)pos | (uint32_t)(l.emph + 1) << 24);
         pos = l.next;
+        /* each line starts plain ("#" is never a heading here: not a paragraph start) */
+        em = s_body[pos - 1] == '\n' ? (s_marks ? 0 : RT_PLAIN) : l.emph_next;
     }
 }
 
@@ -570,9 +577,9 @@ static void body_draw(ui_widget_t *w)
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     for (int i = 0; i < n && s_top + i < s_nlines; i++) {
         rt_line_t l;
-        int pos = s_lines[s_top + i];
-        if (rt_line(&ui_font_std, &ui_font_std, s_body, s_body_n, pos, false, false, false, r.w - 2,
-                    &l))
+        int pos = LINE_POS(s_lines[s_top + i]);
+        if (rt_line_marks(&ui_font_std, &ui_font_bold, s_body, s_body_n, pos, false, false,
+                          LINE_EM(s_lines[s_top + i]), false, r.w - 2, &l))
             rt_draw(&ui_font_std, &ui_font_bold, r.x, r.y + i * lh, s_body, &l, c);
     }
 }
@@ -630,7 +637,8 @@ static void show_msg(int i)
     }
 
     mime_body_t b;
-    s_body_n = mime_body(s_raw, s_raw_n, s_body, BODY_MAX - 1024, &b);
+    s_body_n = mime_body_marks(s_raw, s_raw_n, s_body, BODY_MAX - 1024, &b);
+    s_marks = b.html;
     while (s_body_n > 0 && (s_body[s_body_n - 1] == '\n' || s_body[s_body_n - 1] == ' '))
         s_body_n--;
     s_body[s_body_n] = 0;

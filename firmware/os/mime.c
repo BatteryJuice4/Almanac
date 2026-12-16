@@ -4,9 +4,11 @@
 #include "os/mime.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "os/dt.h"
+#include "ui/utf8.h"
 
 /* ---- Small helpers ---------------------------------------------------------------------- */
 
@@ -851,6 +853,21 @@ typedef struct {
     int qdrop; /* flowed text: dropping the quote marks after a soft break (1, 2: after '>') */
     bool ws_pending;
     int comment_dash;
+    char attrs[200]; /* the tag's text after its name */
+    int attrlen;
+    char hide_tag[12]; /* an element hidden by its style (newsletters' preheaders) */
+    int hide_depth;
+    uint8_t ol[4]; /* open lists: 0 bullets, else the next number */
+    int lists;
+    bool marks; /* _italic_ and **bold** written (mime_body_marks) */
+    int ital, bold;
+    bool ital_shown, bold_shown;
+    bool links_only; /* the second pass: only the list of links */
+    bool in_link;
+    int nlinks;
+    char href[200];
+    char ltext[200]; /* the link's text so far */
+    int ltextlen;
 } dec_t;
 
 static int out_last(dec_t *d)
@@ -878,15 +895,236 @@ enum { H_TEXT, H_TAG, H_ENT, H_COMMENT };
 
 static void html_text_cp(dec_t *d, uint32_t cp)
 {
-    if (d->skip)
+    if (d->skip || d->hide_depth)
         return;
+    if (d->in_link && d->ltextlen < (int)sizeof(d->ltext) - 5) {
+        if (d->ws_pending && d->ltextlen)
+            d->ltext[d->ltextlen++] = ' ';
+        if (cp < 0x80) {
+            d->ltext[d->ltextlen++] = (char)cp;
+        } else {
+            d->ltext[d->ltextlen++] = '?'; /* (only compared with the address) */
+        }
+    }
+    if (d->links_only) {
+        d->ws_pending = false;
+        return;
+    }
     if (d->ws_pending) {
         int l = out_last(d);
         if (l != '\n' && l != ' ')
             buf_put(&d->out, ' ');
         d->ws_pending = false;
     }
+    if (d->marks) {
+        if (d->bold > 0 && !d->bold_shown) {
+            buf_put(&d->out, '*');
+            buf_put(&d->out, '*');
+            d->bold_shown = true;
+        }
+        if (d->ital > 0 && !d->ital_shown) {
+            buf_put(&d->out, '_');
+            d->ital_shown = true;
+        }
+        if (cp == '*' || cp == '_' || cp == '\\')
+            buf_put(&d->out, '\\'); /* shown as is, not as a mark */
+    }
     buf_cp(&d->out, cp);
+}
+
+/* Closes the emphasis marks written so far: inner first ("**_x_**"). */
+static void close_marks(dec_t *d, bool ital, bool bold)
+{
+    if ((ital || bold) && d->ital_shown) {
+        buf_put(&d->out, '_');
+        d->ital_shown = false;
+    }
+    if (bold && d->bold_shown) {
+        buf_put(&d->out, '*');
+        buf_put(&d->out, '*');
+        d->bold_shown = false;
+    }
+}
+
+/* Ends the line (want 1) or the paragraph (2), closing the marks first: the viewer starts
+ * each line plain, and they open again before the next text. */
+static void html_break(dec_t *d, int want)
+{
+    close_marks(d, true, true);
+    d->ws_pending = false;
+    if (want == 0)
+        buf_put(&d->out, '\n');
+    else
+        out_newlines(d, want);
+}
+
+static int lower_c(int c)
+{
+    return c >= 'A' && c <= 'Z' ? c + 32 : c;
+}
+
+/* Attribute `name`'s value from the tag's text into out (a few entities decoded); its
+ * length, or -1 if absent (0: present without a value). */
+static int tag_attr(const dec_t *d, const char *name, char *out, int cap)
+{
+    const char *a = d->attrs;
+    int n = d->attrlen, nl = (int)strlen(name);
+    for (int i = 0; i + nl <= n; i++) {
+        if (i > 0 && a[i - 1] != ' ' && a[i - 1] != '\t' && a[i - 1] != '\n' && a[i - 1] != '\r' &&
+            a[i - 1] != '"' && a[i - 1] != '\'')
+            continue;
+        int k = 0;
+        while (k < nl && lower_c((unsigned char)a[i + k]) == name[k])
+            k++;
+        if (k < nl)
+            continue;
+        int j = i + nl;
+        while (j < n && a[j] == ' ')
+            j++;
+        if (j >= n || a[j] != '=') {
+            if (j < n && a[j] != ' ' && a[j] != '/' && a[j] != '>' && i + nl == j)
+                continue; /* a longer name */
+            if (cap)
+                out[0] = 0;
+            return 0;
+        }
+        j++;
+        while (j < n && a[j] == ' ')
+            j++;
+        char q = j < n && (a[j] == '"' || a[j] == '\'') ? a[j++] : 0;
+        int o = 0;
+        while (j < n && (q ? a[j] != q : (a[j] != ' ' && a[j] != '>'))) {
+            if (a[j] == '&' && !strncmp(a + j, "&amp;", 5)) {
+                if (o < cap - 1)
+                    out[o++] = '&';
+                j += 5;
+                continue;
+            }
+            if (o < cap - 1)
+                out[o++] = a[j];
+            j++;
+        }
+        out[o] = 0;
+        return o;
+    }
+    return -1;
+}
+
+/* Whether the tag's style or attributes hide its element. */
+static bool tag_hidden(const dec_t *d)
+{
+    char st[200];
+    if (tag_attr(d, "hidden", st, sizeof(st)) >= 0)
+        return true;
+    if (tag_attr(d, "style", st, sizeof(st)) <= 0)
+        return false;
+    int k = 0;
+    for (int i = 0; st[i]; i++)
+        if (st[i] != ' ')
+            st[k++] = (char)lower_c((unsigned char)st[i]);
+    st[k] = 0;
+    return strstr(st, "display:none") || strstr(st, "mso-hide:all") ||
+           strstr(st, "visibility:hidden") || strstr(st, "max-height:0") ||
+           strstr(st, "font-size:0") || strstr(st, "opacity:0;") ||
+           (k >= 9 && !strcmp(st + k - 9, "opacity:0"));
+}
+
+static bool void_tag(const char *nm)
+{
+    return !strcmp(nm, "br") || !strcmp(nm, "img") || !strcmp(nm, "hr") || !strcmp(nm, "meta") ||
+           !strcmp(nm, "input") || !strcmp(nm, "link") || !strcmp(nm, "wbr") ||
+           !strcmp(nm, "area") || !strcmp(nm, "col") || !strcmp(nm, "source");
+}
+
+/* Whether the link's text is its address (no number needed). */
+static bool link_is_text(const dec_t *d)
+{
+    const char *h = d->href, *t = d->ltext;
+    int tn = d->ltextlen;
+    while (tn > 0 && (t[tn - 1] == ' ' || t[tn - 1] == '/'))
+        tn--;
+    for (int pass = 0; pass < 3; pass++) {
+        const char *x = h;
+        if (pass == 1 && !strncmp(x, "https://", 8))
+            x += 8;
+        else if (pass == 1 && !strncmp(x, "http://", 7))
+            x += 7;
+        else if (pass == 2 && !strncmp(x, "mailto:", 7))
+            x += 7;
+        else if (pass)
+            continue;
+        int xn = (int)strlen(x);
+        while (xn > 0 && x[xn - 1] == '/')
+            xn--;
+        if (xn == tn && !strncmp(x, t, (size_t)tn))
+            return true;
+    }
+    return false;
+}
+
+/* Takes the utm_ tracking parameters out of an address's query, in place. */
+static void drop_tracking(char *u)
+{
+    char *q = strchr(u, '?');
+    if (!q)
+        return;
+    char *w = q + 1, *r = q + 1;
+    while (*r && *r != '#') {
+        char *e = r;
+        while (*e && *e != '&' && *e != '#')
+            e++;
+        bool drop = !strncmp(r, "utm_", 4);
+        if (!drop) {
+            if (w > q + 1)
+                *w++ = '&';
+            memmove(w, r, (size_t)(e - r));
+            w += e - r;
+        }
+        r = *e == '&' ? e + 1 : e;
+    }
+    if (w == q + 1)
+        w = q; /* nothing left: no "?" */
+    memmove(w, r, strlen(r) + 1);
+}
+
+static void put_str(dec_t *d, const char *s)
+{
+    for (; *s; s++)
+        buf_put(&d->out, *s);
+}
+
+/* An <a>: its start (an address worth listing) or its end (its number after the text, or
+ * on the second pass its line in the list). */
+static void html_link(dec_t *d, bool close)
+{
+    if (!close) {
+        d->in_link = false;
+        if (tag_attr(d, "href", d->href, sizeof(d->href)) > 0 &&
+            (!strncmp(d->href, "http://", 7) || !strncmp(d->href, "https://", 8))) {
+            d->in_link = true;
+            d->ltextlen = 0;
+        }
+        return;
+    }
+    if (!d->in_link)
+        return;
+    d->in_link = false;
+    d->ltext[d->ltextlen] = 0;
+    if (!d->ltextlen || link_is_text(d))
+        return;
+    char num[16];
+    snprintf(num, sizeof(num), "[%d]", ++d->nlinks);
+    if (d->links_only) {
+        drop_tracking(d->href);
+        put_str(d, num);
+        buf_put(&d->out, ' ');
+        put_str(d, d->href);
+        buf_put(&d->out, '\n');
+    } else {
+        close_marks(d, true, true); /* the number plain, after the text */
+        buf_put(&d->out, ' ');
+        put_str(d, num);
+    }
 }
 
 static void html_tag_done(dec_t *d)
@@ -909,23 +1147,81 @@ static void html_tag_done(dec_t *d)
     }
     if (d->skip)
         return;
+    if (d->hide_depth) { /* inside a hidden element: only its own kind counts */
+        if (!strcmp(nm, d->hide_tag))
+            d->hide_depth += close ? -1 : 1;
+        return;
+    }
+    if (!close && tag_hidden(d)) {
+        if (!void_tag(nm) && strlen(nm) < sizeof(d->hide_tag)) {
+            strcpy(d->hide_tag, nm);
+            d->hide_depth = 1;
+        }
+        return;
+    }
+    if (!strcmp(nm, "a")) {
+        html_link(d, close);
+        return;
+    }
+    if (d->links_only)
+        return;
+    bool head = nm[0] == 'h' && nm[1] >= '1' && nm[1] <= '4' && !nm[2];
+    bool it = !strcmp(nm, "em") || !strcmp(nm, "i") || !strcmp(nm, "cite");
+    bool bo = !strcmp(nm, "b") || !strcmp(nm, "strong");
+    if ((it || bo) && d->marks) {
+        int *depth = it ? &d->ital : &d->bold;
+        if (!close)
+            (*depth)++;
+        else if (*depth > 0 && --*depth == 0)
+            close_marks(d, it, bo);
+        return;
+    }
+    if (!strcmp(nm, "img")) {
+        char alt[80], wd[8];
+        if (tag_attr(d, "width", wd, sizeof(wd)) > 0 && atoi(wd) <= 2)
+            return; /* a tracking pixel */
+        int an = tag_attr(d, "alt", alt, sizeof(alt));
+        while (an > 0 && alt[an - 1] == ' ')
+            alt[--an] = 0;
+        if (an > 0) {
+            html_text_cp(d, '[');
+            for (int i = 0; i < an;) {
+                int used;
+                uint32_t cp = utf8_decode(alt + i, an - i, &used);
+                html_text_cp(d, cp);
+                i += used > 0 ? used : 1;
+            }
+            html_text_cp(d, ']');
+        }
+        return;
+    }
     if (!strcmp(nm, "br")) {
-        d->ws_pending = false;
-        buf_put(&d->out, '\n');
-    } else if (!strcmp(nm, "p") || !strcmp(nm, "h1") || !strcmp(nm, "h2") || !strcmp(nm, "h3") ||
-               !strcmp(nm, "h4") || !strcmp(nm, "blockquote") || !strcmp(nm, "table") ||
+        html_break(d, 0);
+    } else if (head || !strcmp(nm, "p") || !strcmp(nm, "blockquote") || !strcmp(nm, "table") ||
                !strcmp(nm, "ul") || !strcmp(nm, "ol") || !strcmp(nm, "hr")) {
-        d->ws_pending = false;
-        out_newlines(d, 2);
+        html_break(d, 2);
+        if (head && d->marks) /* a heading in bold */
+            d->bold += close ? (d->bold > 0 ? -1 : 0) : 1;
+        if (!strcmp(nm, "ul") || !strcmp(nm, "ol")) {
+            if (!close && d->lists < 4)
+                d->ol[d->lists++] = nm[0] == 'o' ? 1 : 0;
+            else if (close && d->lists > 0)
+                d->lists--;
+        }
     } else if (!strcmp(nm, "div") || !strcmp(nm, "tr") || !strcmp(nm, "h5") || !strcmp(nm, "h6") ||
                !strcmp(nm, "pre")) {
-        d->ws_pending = false;
-        out_newlines(d, 1);
+        html_break(d, 1);
     } else if (!strcmp(nm, "li") && !close) {
-        d->ws_pending = false;
-        out_newlines(d, 1);
-        buf_put(&d->out, '-');
-        buf_put(&d->out, ' ');
+        html_break(d, 1);
+        uint8_t *num = d->lists > 0 ? &d->ol[d->lists - 1] : NULL;
+        if (num && *num) {
+            char lab[8];
+            snprintf(lab, sizeof(lab), "%u. ", (unsigned)(*num)++);
+            put_str(d, lab);
+        } else {
+            buf_put(&d->out, '-');
+            buf_put(&d->out, ' ');
+        }
     } else if (!strcmp(nm, "td") || !strcmp(nm, "th")) {
         if (!close)
             d->ws_pending = true;
@@ -969,6 +1265,14 @@ static uint32_t entity(const char *e)
     return 0;
 }
 
+/* A character of the tag's text after its name, kept as UTF-8. */
+static void attr_cp(dec_t *d, uint32_t c)
+{
+    buf_t b = {d->attrs, (int)sizeof(d->attrs), d->attrlen, false};
+    buf_cp(&b, c);
+    d->attrlen = b.len;
+}
+
 static void html_cp(dec_t *d, uint32_t c)
 {
     switch (d->hstate) {
@@ -976,6 +1280,7 @@ static void html_cp(dec_t *d, uint32_t c)
         if (c == '<') {
             d->hstate = H_TAG;
             d->taglen = 0;
+            d->attrlen = 0;
             d->tag_name_done = false;
             d->tq = 0;
         } else if (c == '&') {
@@ -989,6 +1294,7 @@ static void html_cp(dec_t *d, uint32_t c)
         break;
     case H_TAG:
         if (d->tq) {
+            attr_cp(d, c);
             if (c == (uint32_t)d->tq)
                 d->tq = 0;
             break;
@@ -1010,8 +1316,10 @@ static void html_cp(dec_t *d, uint32_t c)
                 d->tag[d->taglen++] = (char)lower((int)c);
             else
                 d->tag_name_done = true;
-        } else if (c == '"' || c == '\'') {
-            d->tq = (char)c;
+        } else {
+            attr_cp(d, c == '\t' || c == '\n' || c == '\r' ? ' ' : c);
+            if (c == '"' || c == '\'')
+                d->tq = (char)c;
         }
         if (d->taglen && d->tag[d->taglen - 1] == '/' && d->taglen > 1)
             d->tag_name_done = true; /* "<br/>" */
@@ -1343,7 +1651,13 @@ static void walk(walk_t *w, const char *m, int n, int depth)
         add_attach(w, ct, fname, body, bn, te);
 }
 
-int mime_body(const char *m, int n, char *out, int cap, mime_body_t *b)
+static void trim_end(buf_t *o)
+{
+    while (o->len && (o->p[o->len - 1] == '\n' || o->p[o->len - 1] == ' '))
+        o->p[--o->len] = 0;
+}
+
+static int body(const char *m, int n, char *out, int cap, mime_body_t *b, bool marks)
 {
     walk_t w;
     memset(&w, 0, sizeof(w));
@@ -1360,10 +1674,11 @@ int mime_body(const char *m, int n, char *out, int cap, mime_body_t *b)
         d.html = t == &w.html;
         d.flowed = t->flowed && !d.html;
         d.delsp = t->delsp;
+        d.marks = marks && d.html;
         b->html = d.html;
         dec_body(&d, t->p, t->n, t->te);
-        while (d.out.len && (d.out.p[d.out.len - 1] == '\n' || d.out.p[d.out.len - 1] == ' '))
-            d.out.p[--d.out.len] = 0;
+        close_marks(&d, true, true);
+        trim_end(&d.out);
         /* leading blank lines */
         int lead = 0;
         while (lead < d.out.len && (d.out.p[lead] == '\n' || d.out.p[lead] == ' '))
@@ -1372,10 +1687,36 @@ int mime_body(const char *m, int n, char *out, int cap, mime_body_t *b)
             memmove(d.out.p, d.out.p + lead, (size_t)(d.out.len - lead + 1));
             d.out.len -= lead;
         }
+        if (d.html && d.nlinks > 0 && !d.out.full) {
+            /* the links numbered in the text, listed under a rule: a second pass */
+            static const char rule[] = "\n\n---\n";
+            for (const char *r = rule; *r; r++)
+                buf_put(&d.out, *r);
+            dec_t *l = &d; /* the same decoder again, its output kept */
+            buf_t keep = d.out;
+            memset(l, 0, sizeof(*l));
+            l->out = keep;
+            l->line_start = true;
+            l->cs = t->cs;
+            l->html = true;
+            l->links_only = true;
+            dec_body(l, t->p, t->n, t->te);
+            trim_end(&l->out);
+        }
     }
     b->len = d.out.len;
     b->truncated = d.out.full;
     return d.out.len;
+}
+
+int mime_body(const char *m, int n, char *out, int cap, mime_body_t *b)
+{
+    return body(m, n, out, cap, b, false);
+}
+
+int mime_body_marks(const char *m, int n, char *out, int cap, mime_body_t *b)
+{
+    return body(m, n, out, cap, b, true);
 }
 
 /* ---- Writing ---------------------------------------------------------------------------- */

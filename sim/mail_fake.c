@@ -959,6 +959,18 @@ int mail_fake_command(int argc, char **argv, char *err, int err_cap)
             return -1;
         }
         return 0;
+    } else if (!strcmp(sub, "addfile") && argc == 2) {
+        /* mail addfile FILE: a whole message (.eml; script.c makes FILE the repo's) */
+        FILE *f = fopen(argv[1], "rb");
+        static char text[32768];
+        int n = f ? (int)fread(text, 1, sizeof(text), f) : -1;
+        if (f)
+            fclose(f);
+        if (n <= 0 || !mail_fake_add_raw(text, n, hal_rtc_get())) {
+            snprintf(err, (size_t)err_cap, "mail addfile: cannot add %s", argv[1]);
+            return -1;
+        }
+        return 0;
     } else if (!strcmp(sub, "password") && argc == 2) {
         mail_fake_set_password(argv[1]);
         return 0;
