@@ -48,6 +48,7 @@
 #include "os/beam.h"
 #include "os/beam_app.h"
 #include "os/fs.h"
+#include "os/pda_rt.h"
 #include "os/hidkey.h"
 #include "os/mail.h"
 #include "os/net.h"
@@ -1953,6 +1954,29 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
                       : argv[1][0] == 'e' ? HAL_USB_EJECTED
                                           : HAL_USB_GONE);
         return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "memory") == 0 && (argc == 1 || (argc == 3 && !strcmp(argv[1], "below")))) {
+        /* memory [below KB]: the running app's pda_malloc memory (C, Rust) logged; with
+           below, fails if its most since the app started is KB or more */
+        size_t in_use, peak, spare;
+        pda_rt_malloc_info(&in_use, &peak, &spare);
+        size_t own = 0, own_peak = 0;
+        if (sim_native_heap(&own, &own_peak)) { /* a Rust app's own, counted apart here */
+            LOG_I("memory", "app memory %zu KB in use, at most %zu KB (its code %zu / %zu KB, "
+                  "the system's for it %zu / %zu KB); app heap %zu KB free",
+                  (in_use + own) / 1024, (peak + own_peak) / 1024, own / 1024, own_peak / 1024,
+                  in_use / 1024, peak / 1024, os_app_heap_free() / 1024);
+            peak += own_peak; /* both peaks: an upper bound */
+        } else {
+            LOG_I("memory", "app memory %zu KB in use, at most %zu KB; app heap %zu KB free",
+                  in_use / 1024, peak / 1024, os_app_heap_free() / 1024);
+        }
+        if (argc == 3 && peak / 1024 >= (size_t)atoi(argv[2])) {
+            char t[64];
+            snprintf(t, sizeof(t), "%zu KB, not below %s KB", peak / 1024, argv[2]);
+            fail("memory: the app used %s", t);
+        }
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "speed") == 0 && argc >= 2) {
         /* speed device [NAME|FILE] | full | show: run at a device's speed (speed.h) */

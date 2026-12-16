@@ -49,6 +49,12 @@ typedef struct {
     bool ended; /* closed by the far end or an error */
     int end_err;
     bool rx_posted, tx_was_full;
+    /* fake servers: what did not fit in rx yet (a big page), moved in as the device reads;
+       their close waits until it has all been read */
+    uint8_t *pend;
+    int pend_len, pend_cap;
+    bool close_waits;
+    int close_err;
     uint8_t rx[BUF_SIZE];
     int rx_len;
 #ifdef PDA_SIM_REAL_NET
@@ -105,9 +111,23 @@ void net_sim_deliver(int h, const void *data, int len)
     pthread_mutex_lock(&s_mu);
     conn_t *c = conn(h);
     if (c && !c->ended) {
-        int took = rx_add(h, c, data, len);
-        if (took < len)
-            fprintf(stderr, "net_sim: connection %d's receive buffer is full\n", h);
+        int took = c->pend_len ? 0 : rx_add(h, c, data, len);
+        if (took < len) { /* the rest waits for the device to read */
+            int need = c->pend_len + (len - took);
+            if (need > c->pend_cap) {
+                int cap = need * 2;
+                uint8_t *p = realloc(c->pend, (size_t)cap);
+                if (!p) {
+                    fprintf(stderr, "net_sim: connection %d: no memory for its data\n", h);
+                    pthread_mutex_unlock(&s_mu);
+                    return;
+                }
+                c->pend = p;
+                c->pend_cap = cap;
+            }
+            memcpy(c->pend + c->pend_len, (const uint8_t *)data + took, (size_t)(len - took));
+            c->pend_len = need;
+        }
     }
     pthread_mutex_unlock(&s_mu);
 }
@@ -116,7 +136,10 @@ void net_sim_closed(int h, int err)
 {
     pthread_mutex_lock(&s_mu);
     conn_t *c = conn(h);
-    if (c && !c->ended) {
+    if (c && !c->ended && c->pend_len > 0) {
+        c->close_waits = true; /* after the data still waiting */
+        c->close_err = err;
+    } else if (c && !c->ended) {
         c->ended = true;
         c->end_err = err;
         post(h, HAL_NET_EV_CLOSED, err);
@@ -411,6 +434,7 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
         return HAL_NET_E_BUSY;
     }
     conn_t *c = &s_conn[slot];
+    free(c->pend);
     memset(c, 0, offsetof(conn_t, rx));
     s_gen = (s_gen + 1) % (HAL_NET_HANDLES / HAL_NET_MAX);
     int h = slot + HAL_NET_MAX * s_gen;
@@ -547,6 +571,17 @@ int hal_net_read(int h, void *buf, int cap)
     c->rx_len -= n;
     if (c->rx_len == 0)
         c->rx_posted = false;
+    if (c->pend_len > 0) { /* a fake server's waiting data, as much as now fits */
+        int took = rx_add(h, c, c->pend, c->pend_len);
+        memmove(c->pend, c->pend + took, (size_t)(c->pend_len - took));
+        c->pend_len -= took;
+        if (c->pend_len == 0 && c->close_waits) {
+            c->close_waits = false;
+            c->ended = true;
+            c->end_err = c->close_err;
+            post(h, HAL_NET_EV_CLOSED, c->close_err);
+        }
+    }
     bool ended = c->ended;
     bool room_again = !c->fake && n > 0;
     pthread_mutex_unlock(&s_mu);
@@ -583,6 +618,10 @@ void hal_net_close(int h)
 #endif
     /* Events still queued for this handle are ignored: the next connection gets another. */
     pthread_mutex_lock(&s_mu);
+    free(c->pend);
+    c->pend = NULL;
+    c->pend_len = c->pend_cap = 0;
+    c->close_waits = false;
     c->used = false;
     pthread_mutex_unlock(&s_mu);
 }

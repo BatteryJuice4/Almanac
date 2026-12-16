@@ -1976,6 +1976,8 @@ bool sim_post_pen(int type, int x, int y)
  * than in a file of its own: pda_shared calls it, and this file is always linked.) */
 
 static void *s_native_lib;
+typedef void (*heap_fn)(size_t *, size_t *);
+static heap_fn s_native_heap; /* pda__heap, if the app has one */
 static char s_native_copy[700]; /* the loaded copy, if it can't be deleted while in use (Windows) */
 
 const pda_app_t *hal_native_open(const char *dir, const char *native,
@@ -2047,12 +2049,22 @@ const pda_app_t *hal_native_open(const char *dir, const char *native,
         hal_native_close();
         return NULL;
     }
+    s_native_heap = (heap_fn)dlsym(s_native_lib, "pda__heap"); /* optional */
     const pda_app_t *app = entry(table);
     if (!app) {
         snprintf(err, (size_t)cap, "the app's entry returned nothing");
         hal_native_close();
     }
     return app;
+}
+
+bool sim_native_heap(size_t *in_use, size_t *peak)
+{
+    if (!s_native_lib || !s_native_heap) {
+        return false;
+    }
+    s_native_heap(in_use, peak);
+    return true;
 }
 
 static int s_machine = PDA_MACHINE_ARMV8M; /* like Rev 0 */
@@ -2080,6 +2092,7 @@ void hal_native_close(void)
     if (s_native_lib) {
         dlclose(s_native_lib);
         s_native_lib = NULL;
+        s_native_heap = NULL;
     }
     if (s_native_copy[0]) {
         remove(s_native_copy);
