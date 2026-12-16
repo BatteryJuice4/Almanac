@@ -210,32 +210,40 @@ static void read_qr(json_t *j, char *out, size_t cap, bool stars)
 /* A manifest's text, for pkg_read_manifest and pkg_read_qr (UI task): os/appset.c's
  * buffer, APPSET_MANIFEST_MAX in PSRAM (1 KB without). */
 
-static void read_words(const char *id, const char *want, bool stars, char *out, int cap)
+/* Finds `want` in the app's manifest: true with `j` at its value. */
+static bool manifest_key(const char *id, const char *want, json_t *j)
 {
     int tcap;
     char *text = appset_manifest_buf(&tcap);
     char dir[HAL_FS_PATH_MAX], p[HAL_FS_PATH_MAX];
-    out[0] = '\0';
     pkg_dir(id, dir, sizeof(dir));
     if (!join(p, sizeof(p), dir, "manifest.json")) {
-        return;
+        return false;
     }
     int n = fs_read_file(p, text, tcap);
     if (n < 0) {
-        return;
+        return false;
     }
-    json_t j;
-    json_init(&j, text, (size_t)n);
-    if (!json_obj_begin(&j)) {
-        return;
+    json_init(j, text, (size_t)n);
+    if (!json_obj_begin(j)) {
+        return false;
     }
     char key[16];
-    while (json_obj_key(&j, key, sizeof(key))) {
+    while (json_obj_key(j, key, sizeof(key))) {
         if (!strcmp(key, want)) {
-            read_qr(&j, out, (size_t)cap, stars);
-            return;
+            return true;
         }
-        json_skip(&j);
+        json_skip(j);
+    }
+    return false;
+}
+
+static void read_words(const char *id, const char *want, bool stars, char *out, int cap)
+{
+    json_t j;
+    out[0] = '\0';
+    if (manifest_key(id, want, &j)) {
+        read_qr(&j, out, (size_t)cap, stars);
     }
 }
 
@@ -247,6 +255,17 @@ void pkg_read_qr(const char *id, char *out, int cap)
 void pkg_read_find(const char *id, char *out, int cap)
 {
     read_words(id, "find", true, out, cap);
+}
+
+static void read_opens(json_t *j, char *out, size_t cap);
+
+void pkg_read_opens(const char *id, char *out, int cap)
+{
+    json_t j;
+    out[0] = '\0';
+    if (manifest_key(id, "opens", &j)) {
+        read_opens(&j, out, (size_t)cap);
+    }
 }
 
 #define PKG_LANGS 24 /* languages and names looked at in a manifest */
@@ -359,6 +378,57 @@ void pkg_tell_missing(const pkg_t *p)
     }
 }
 
+/* "opens": ["https:", ".ipuz"]: schemes (letters, then ':') and extensions ('.', then
+ * letters), up to 8, a line each; others are left out. */
+static void read_opens(json_t *j, char *out, size_t cap)
+{
+    out[0] = '\0';
+    if (json_peek(j) != JSON_ARR) {
+        json_skip(j);
+        return;
+    }
+    int n = 0;
+    json_arr_begin(j);
+    while (json_arr_next(j)) {
+        char v[16] = "";
+        if (json_peek(j) != JSON_STR) {
+            json_skip(j);
+            continue;
+        }
+        json_get_str(j, v, sizeof(v));
+        size_t len = strlen(v);
+        bool ok = len >= 2 && len < sizeof(v) && n < 8 &&
+                  ((v[0] == '.' && strspn(v + 1, "abcdefghijklmnopqrstuvwxyz0123456789") == len - 1) ||
+                   (v[len - 1] == ':' && strspn(v, "abcdefghijklmnopqrstuvwxyz0123456789+-.") == len - 1));
+        size_t at = strlen(out);
+        if (ok && at + len + 2 <= cap) {
+            snprintf(out + at, cap - at, "%s%s", at ? "\n" : "", v);
+            n++;
+        }
+    }
+}
+
+/* "receives": ["text"]: true if it lists "text" (the one kind so far). */
+static bool read_receives(json_t *j)
+{
+    bool text = false;
+    if (json_peek(j) != JSON_ARR) {
+        json_skip(j);
+        return false;
+    }
+    json_arr_begin(j);
+    while (json_arr_next(j)) {
+        char v[16] = "";
+        if (json_peek(j) != JSON_STR) {
+            json_skip(j);
+            continue;
+        }
+        json_get_str(j, v, sizeof(v));
+        text = text || !strcmp(v, "text");
+    }
+    return text;
+}
+
 bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
 {
     static tags_t langs, ntags; /* the UI task only: kept off its stack */
@@ -411,6 +481,12 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->mic);
         } else if (!strcmp(key, "background")) {
             json_get_bool(&j, &out->background);
+        } else if (!strcmp(key, "opens")) {
+            char list[PKG_OPENS_MAX];
+            read_opens(&j, list, sizeof(list));
+            out->opens = list[0] != '\0';
+        } else if (!strcmp(key, "receives")) {
+            out->receives_text = read_receives(&j);
         } else if (!strcmp(key, "find")) {
             out->find = json_peek(&j) == JSON_ARR;
             json_skip(&j);

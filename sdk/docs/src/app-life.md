@@ -124,6 +124,29 @@ return as if cancelled. Do the work, tell the user with `pda.notify` if it matte
 Runs happen only while the device is off, a few at a time in one wake, so the battery barely
 notices; requests work when Wi-Fi is on. Keep each run short.
 
+## Opening things in other apps
+
+Your app can hand a link or a file to the app that deals with it. `pda.open("mailto:...")`
+opens a new message in Mail with the address, subject and body filled in; `sms:` goes to
+Messages, a memo's file to Memo Pad, a book to Reader. `pda.share(text)` lets the user choose
+an app to send text to (Send To): a new memo, a to-do item, an e-mail, or another card app.
+
+```lua
+{{#include ../../examples/postcard.pda/main.lua:handing}}
+```
+
+The other way round: list the links and files your app opens in the manifest, as `"opens":
+["postcard:", ".card"]`, and add `"receives": ["text"]` to be offered in Send To. When
+several apps can open something, the user chooses. Your app then starts with
+`pda.launch_reason()` returning `"open"` or `"share"`, and `pda.launch_text()` saying what:
+
+```lua
+{{#include ../../examples/postcard.pda/main.lua:launched}}
+```
+
+A file you were opened with may be read by its full path, as Postcard does, but not changed:
+save a copy in your own folder for that.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

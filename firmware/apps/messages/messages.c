@@ -25,6 +25,7 @@
 #include "apps/address/addr_pick.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/open.h"
 #include "os/air.h"
 #include "os/part.h"
 #include "os/cell.h"
@@ -973,6 +974,13 @@ static void app_start(void)
     cell_watch(true);
     cell_clear_unread();
     show_list();
+    open_kind_t kind;
+    const char *link = open_take(&messages_app, &kind); /* an sms: link */
+    if (link && kind == OPEN_URL) {
+        char num[40];
+        open_url_target(link, num, sizeof(num));
+        sms_number_clean(num, s_open_to, sizeof(s_open_to));
+    }
     if (s_open_to[0]) {
         open_chat(s_open_to);
         s_open_to[0] = '\0';
@@ -1087,6 +1095,7 @@ const os_app_t messages_app = {
     .draw_icon = icon_messages,
     .flags = OS_APP_NEEDS_CARD,
     .categories = PDA_CAT_COMMUNICATION,
+    .opens = "sms:",
     .bg_label = msg_bg_label,
     .bg_stop = msg_bg_stop,
 };

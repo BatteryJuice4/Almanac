@@ -21,6 +21,7 @@
 #include "apps/mail/mail_ui.h"
 #include "apps/reader/reader_text.h"
 #include "hal.h"
+#include "os/open.h"
 #include "os/dt.h"
 #include "os/find.h"
 #include "os/mail.h"
@@ -797,7 +798,22 @@ static void mail_start(void)
         return;
     }
     mui_show_list(NULL);
-    if (s_open_to[0]) {
+    open_kind_t kind;
+    const char *given = open_take(&mail_app, &kind); /* a mailto: link, or text sent here */
+    if (given) {
+        char to[100] = "", subj[120] = "";
+        char *body = os_app_alloc(PDA_SHARE_MAX); /* (kept till Mail stops: the form's after it) */
+        if (body) {
+            if (kind == OPEN_URL) {
+                open_url_target(given, to, sizeof(to));
+                open_url_param(given, "subject", subj, sizeof(subj));
+                open_url_param(given, "body", body, PDA_SHARE_MAX);
+            } else {
+                snprintf(body, PDA_SHARE_MAX, "%s", given);
+            }
+            mwrite_open_with(to, subj, body);
+        }
+    } else if (s_open_to[0]) {
         mwrite_open_to(s_open_to);
         s_open_to[0] = '\0';
     }
@@ -954,9 +970,10 @@ const os_app_t mail_app = {
     .handle = mail_app_handle,
     .stop = mail_stop,
     .draw_icon = icon_mail,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES,
     .categories = PDA_CAT_COMMUNICATION,
     .settings = mprefs_dialog,
+    .opens = "mailto:",
     .bg_label = mail_bg_label,
     .bg_stop = mail_cancel,
 };

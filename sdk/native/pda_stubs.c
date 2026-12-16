@@ -855,3 +855,18 @@ int pda_launch_reason(void)
 {
     return pda__api->launch_reason();
 }
+
+int pda_open(const char *what)
+{
+    return pda__api->open(what);
+}
+
+int pda_share(const char *text)
+{
+    return pda__api->share(text);
+}
+
+int pda_launch_text(char *out, int cap)
+{
+    return pda__api->launch_text(out, cap);
+}

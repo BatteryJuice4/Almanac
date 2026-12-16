@@ -19,6 +19,7 @@
 #include "apps/todo/todo_db.h"
 #include "apps/trash/trash.h"
 #include "hal.h"
+#include "os/open.h"
 #include "os/dt.h"
 #include "os/tz.h"
 #include "os/beam.h"
@@ -763,6 +764,15 @@ static void todo_start(void)
     if (pick >= 0 && pick < todo_db_count()) {
         show_item(pick);
     }
+    open_kind_t kind;
+    const char *sent = open_take(&todo_app, &kind); /* text sent here: a new item */
+    if (sent && kind == OPEN_TEXT && todo_db_writable()) {
+        show_item(-1);
+        snprintf(s_desc, sizeof(s_desc), "%s", sent);
+        s_desc_field.len = (uint16_t)strlen(s_desc);
+        s_desc_field.cursor = s_desc_field.len;
+        ui_form_draw(s_form);
+    }
     if (!todo_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "To Do List",
                  "todo.json could not be read. The list is read-only until the file is fixed.",
@@ -917,6 +927,6 @@ const os_app_t todo_app = {
     .handle = todo_handle,
     .stop = todo_stop,
     .draw_icon = icon_todo,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES,
     .categories = PDA_CAT_ORGANIZER,
 };

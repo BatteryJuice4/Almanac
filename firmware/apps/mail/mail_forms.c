@@ -532,6 +532,16 @@ void mwrite_open(int mode, const char *msg, int len, int box, const char *file)
     show_write();
 }
 
+void mwrite_open_with(const char *to, const char *subject, const char *text)
+{
+    mwrite_open(MW_NEW, NULL, 0, 0, NULL);
+    field_load(&s_to_f, to);
+    field_load(&s_subj_f, subject);
+    field_load(&s_text_f, text);
+    s_write_form.focus = !to[0] ? ID_W_TO : !subject[0] ? ID_W_SUBJ : ID_W_TEXT;
+    mui_show(&s_write_form);
+}
+
 void mwrite_open_to(const char *to)
 {
     mwrite_open(MW_NEW, NULL, 0, 0, NULL);

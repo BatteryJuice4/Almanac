@@ -348,3 +348,5 @@ ABI(PDA_API_REVISION >= 43);
 /* Revision 44: reminders and background runs. */
 ABI(PDA_API_REVISION >= 44 && PDA_EVT_REMINDER == 18 && PDA_REMINDERS == 4 && PDA_REMINDER_TEXT_MAX == 40 &&
     PDA_LAUNCH_NORMAL == 0 && PDA_LAUNCH_BACKGROUND == 1 && PDA_BACKGROUND_MIN == 15);
+/* Revision 45: opening things in other apps. */
+ABI(PDA_API_REVISION >= 45 && PDA_LAUNCH_OPEN == 2 && PDA_LAUNCH_SHARE == 3 && PDA_SHARE_MAX == 2048);

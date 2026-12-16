@@ -69,7 +69,9 @@
  * launcher's title row (pda_title_icon_set, pda_title_icon_tapped); revision 43 (2026-12-16)
  * more text-view markup ({i|...} italic, a block starting {c| centred; no new functions);
  * revision 44 (2026-12-16) reminders and background runs (pda_reminder_set/get,
- * pda_background_every, pda_launch_reason, PDA_EVT_REMINDER; the manifest's "background").
+ * pda_background_every, pda_launch_reason, PDA_EVT_REMINDER; the manifest's "background");
+ * revision 45 (2026-12-16) opening things in other apps (pda_open, pda_share,
+ * pda_launch_text, PDA_LAUNCH_OPEN/SHARE; the manifest's "opens" and "receives").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -109,7 +111,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 44
+#define PDA_API_REVISION 45
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1645,9 +1647,35 @@ int pda_background_every(int32_t minutes);
 typedef enum {
     PDA_LAUNCH_NORMAL = 0,     /* the user opened it (or a tap on its notification or icon) */
     PDA_LAUNCH_BACKGROUND = 1, /* a background run: no screen */
+    PDA_LAUNCH_OPEN = 2,       /* revision 45: to open a link or file (pda_launch_text) */
+    PDA_LAUNCH_SHARE = 3,      /* revision 45: with text sent to it (pda_launch_text) */
 } pda_launch_t;
 /* Why the app was started; the same until it stops. */
 int pda_launch_reason(void);
+
+/* ---- Revision 45 (2026-12-16) --------------------------------------------------------------- */
+
+/* Opening things in other apps. pda_open hands a link ("https://...", "mailto:ann@x.org",
+ * "gemini://...") or a file (a full "/sd/..." path, or a name in the app's own folder) to the app
+ * that opens such things: Mail for mailto:, Messages for sms:, Memo Pad, Reader and Photos for
+ * their files, and card apps whose manifest lists the scheme or extension ("opens": ["https:",
+ * ".ipuz"], up to 8). When several could, the user chooses (Open With). The app chosen starts
+ * when this one stops (pda_exit is not needed). Returns 1 (an app was chosen), 0 (the user
+ * cancelled), PDA_E_NOENT (no app opens it), PDA_E_INVAL (empty or longer than PDA_SHARE_MAX)
+ * or PDA_E_DENIED (in a background run).
+ *
+ * pda_share offers text to the apps that take it (Send To): Memo Pad (a new memo), To Do (a new
+ * item), Mail (a new message) and card apps whose manifest says "receives": ["text"]. Returns as
+ * pda_open does.
+ *
+ * The app chosen: in start(), pda_launch_reason() is PDA_LAUNCH_OPEN or PDA_LAUNCH_SHARE, and
+ * pda_launch_text writes the link, the file's path or the text (UTF-8, NUL-terminated): its
+ * length, PDA_E_LIMIT if `cap` is too small, PDA_E_NOENT if the app was not started so. The same
+ * until the app stops. */
+#define PDA_SHARE_MAX 2048 /* bytes of a link, path or text, with the terminating 0 */
+int pda_open(const char *what);
+int pda_share(const char *text);
+int pda_launch_text(char *out, int cap);
 
 #ifdef __cplusplus
 }

@@ -4,6 +4,7 @@
  * One app runs at a time, so its controls, menus and title live in static storage here,
  * reset by pda_rt_begin(). Nothing is allocated.
  */
+#include "os/open.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
 #include "os/pda_records.h"
@@ -2777,6 +2778,15 @@ static bool file_path(const char *name, char *out, size_t cap)
     return valid_name(name) && s_dir[0] && (size_t)snprintf(out, cap, "%s/%s", s_dir, name) < cap;
 }
 
+/* For reading: also the file the app was opened with, by its full path (revision 45). */
+static bool read_path(const char *name, char *out, size_t cap)
+{
+    if (open_launch_file(name)) {
+        return (size_t)snprintf(out, cap, "%s", name) < cap;
+    }
+    return file_path(name, out, cap);
+}
+
 /* ---- Revision 10 ---- */
 
 int pda_ctl_get_bitmap(uint16_t id, uint8_t *out, int cap)
@@ -2827,7 +2837,7 @@ int pda_bitmap_save_png(const char *name, int w, int h, const uint8_t *bits)
 int pda_file_read(const char *name, void *buf, int cap)
 {
     char p[HAL_FS_PATH_MAX];
-    if (!file_path(name, p, sizeof(p)) || !buf || cap < 0) {
+    if (!read_path(name, p, sizeof(p)) || !buf || cap < 0) {
         return PDA_E_INVAL;
     }
     int fd = hal_fs_open(p, HAL_FS_READ);
@@ -2842,7 +2852,7 @@ int pda_file_read(const char *name, void *buf, int cap)
 int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap)
 {
     char p[HAL_FS_PATH_MAX];
-    if (!file_path(name, p, sizeof(p)) || !buf || cap < 0) {
+    if (!read_path(name, p, sizeof(p)) || !buf || cap < 0) {
         return PDA_E_INVAL;
     }
     int fd = hal_fs_open(p, HAL_FS_READ);
@@ -2858,7 +2868,7 @@ int pda_file_read_at(const char *name, uint32_t offset, void *buf, int cap)
 int pda_file_size(const char *name)
 {
     char p[HAL_FS_PATH_MAX];
-    if (!file_path(name, p, sizeof(p))) {
+    if (!read_path(name, p, sizeof(p))) {
         return PDA_E_INVAL;
     }
     hal_fs_entry_t e;

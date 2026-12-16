@@ -1,0 +1,47 @@
+# themes: both
+# pda.h revision 45 (sdk/examples/postcard.pda): a card app hands a mailto: link to Mail (to,
+# subject and body filled in) and offers its text with Send To (To Do takes it as a new item);
+# Memo Pad's Record > Send To... offers a memo to the apps that take text, the card app among
+# them; Files opens a .card file in the card app that says it opens them, which reads it.
+settime 2026-12-16T10:00
+copydir sdk/examples/postcard.pda /sd/PDA/apps/postcard.pda
+putfile /sd/Cards/harbour.card Greetings from the harbour.\nThe boats are out.
+usb connect
+usb eject
+wait 100
+app postcard
+wait 50
+check openwith_start_$THEME
+tap 30 124                  # Mail It: pda.open("mailto:...")
+wait 50
+check openwith_mail_$THEME
+app postcard
+wait 50
+tap 110 124                 # Send To...: pda.share(text)
+wait 50
+check openwith_sendto_$THEME
+tap 30 220                  # OK: To Do List
+wait 50
+check openwith_todo_$THEME
+app memo
+wait 50
+tap 24 229                  # New
+type Meet at the harbour, 6pm
+key menu
+wait 20
+check openwith_memomenu_$THEME
+tap 40 74                   # Record > Send To...
+wait 50
+check openwith_memochoose_$THEME
+tap 40 195                  # Postcard
+tap 30 220                  # OK
+wait 50
+check openwith_shared_$THEME
+filehas /sd/PDA/memos/0001.md harbour,\s6pm   # saved before it was sent
+app files
+wait 100
+tap 40 44                   # Cards
+wait 50
+tap 40 44                   # harbour.card: Postcard opens it
+wait 100
+check openwith_file_$THEME

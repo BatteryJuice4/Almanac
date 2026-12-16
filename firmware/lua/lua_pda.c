@@ -3258,7 +3258,46 @@ static int l_background(lua_State *L)
 
 static int l_launch_reason(lua_State *L)
 {
-    lua_pushstring(L, pda_launch_reason() == PDA_LAUNCH_BACKGROUND ? "background" : "normal");
+    int r = pda_launch_reason();
+    lua_pushstring(L, r == PDA_LAUNCH_BACKGROUND ? "background"
+                      : r == PDA_LAUNCH_OPEN     ? "open"
+                      : r == PDA_LAUNCH_SHARE    ? "share"
+                                                 : "normal");
+    return 1;
+}
+
+/* Revision 45. pda.open(link or file) and pda.share(text): true (an app was chosen), false
+ * (cancelled), or nil and why. pda.launch_text(): what the app was opened with, or nil. */
+static int open_result(lua_State *L, int rc)
+{
+    if (rc >= 0) {
+        lua_pushboolean(L, rc == 1);
+        return 1;
+    }
+    lua_pushnil(L);
+    lua_pushstring(L, rc == PDA_E_NOENT ? "no app opens it" : rc == PDA_E_DENIED ? "not now" : "bad argument");
+    return 2;
+}
+
+static int l_open(lua_State *L)
+{
+    return open_result(L, pda_open(luaL_checkstring(L, 1)));
+}
+
+static int l_share(lua_State *L)
+{
+    return open_result(L, pda_share(luaL_checkstring(L, 1)));
+}
+
+static int l_launch_text(lua_State *L)
+{
+    char *buf = lua_newuserdatauv(L, PDA_SHARE_MAX, 0);
+    int n = pda_launch_text(buf, PDA_SHARE_MAX);
+    if (n < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushlstring(L, buf, (size_t)n);
+    }
     return 1;
 }
 
@@ -3694,6 +3733,9 @@ int luaopen_pda(lua_State *L)
         {"reminder", l_reminder},
         {"background", l_background},
         {"launch_reason", l_launch_reason},
+        {"open", l_open}, /* revision 45 */
+        {"share", l_share},
+        {"launch_text", l_launch_text},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

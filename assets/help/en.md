@@ -39,6 +39,7 @@ Notes of any length.
 - It is saved by itself as you write.
 - Hold a memo in the list to beam or delete it.
 - **Record Voice Note** adds a recording, when the device has a microphone.
+- **Send To...** in the Record menu hands the memo to Mail, To Do or an app that takes text.
 
 ## Notes you make often
 **Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.

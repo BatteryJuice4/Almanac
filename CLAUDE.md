@@ -921,6 +921,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    device is off (`os.c`'s `background_apps`, screen dark, no dialogs, 30 s), `pda_reminder_set/get`,
    `pda_background_every`, `pda_launch_reason`, the manifest's `"background"`; `sdk/examples/nudge.pda`,
    `tests/ui/reminders.txt`. **Anything that draws or asks while `os_background()` must not show.**
+   **Opening things in other apps done in the simulator 2026-12-16 (revision 45):** `os/open.c`,
+   `pda_open` (links by scheme, files by extension), `pda_share` (Send To), `pda_launch_text`, the
+   manifest's `"opens"` and `"receives"`; built-in apps through `os_app_t.opens`, `open_file` and
+   `OS_APP_RECEIVES`, finding what they were handed with `open_take()`; Files and Memo Pad's Send To
+   use it; `sdk/examples/postcard.pda`, `tests/ui/openwith.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

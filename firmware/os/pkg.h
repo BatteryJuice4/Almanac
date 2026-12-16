@@ -33,6 +33,7 @@
 #define PKG_ICON   32
 #define PKG_QR_MAX      4  /* kinds in "qr" */
 #define PKG_QR_KIND_MAX 31
+#define PKG_OPENS_MAX   96 /* "opens": up to 8 schemes and extensions, '\n' between */
 
 typedef struct {
     char id[PKG_ID_MAX + 1];
@@ -50,6 +51,8 @@ typedef struct {
     bool tracks;       /* "tracks": true (revision 32): it may ask to read the GPS tracks */
     bool mic;          /* "mic": true (revision 39): it may ask to hear the microphone */
     bool background;   /* "background": true (revision 44): it may ask to run while off */
+    bool opens;         /* "opens": ["https:", ".ipuz"] (revision 45): pkg_read_opens */
+    bool receives_text; /* "receives": ["text"] (revision 45): Send To offers it */
     bool find;         /* "find": [...] (revision 41): Find looks in its files */
     /* "uses": {"location": "needed", "camera": "optional"} (revision 37): sets of
      * HAL_FEAT(PDA_FEAT_*) bits. Names this system does not know are left out. */
@@ -110,6 +113,9 @@ bool pkg_valid_id(const char *id);
 void pkg_read_qr(const char *id, char *out, int cap);
 /* The manifest's "find" (revision 41, os/find.h): patterns of file names, as above. */
 void pkg_read_find(const char *id, char *out, int cap);
+/* The manifest's "opens" (revision 45, os/open.h): schemes and extensions, a line each;
+ * out: PKG_OPENS_MAX bytes. "" if none. */
+void pkg_read_opens(const char *id, char *out, int cap);
 /* True if `name` may be a launcher category (1-20 characters, no control characters or
  * spaces at either end, not "All" or "Unfiled"). */
 bool pkg_category_ok(const char *name);

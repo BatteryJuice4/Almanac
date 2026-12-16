@@ -173,4 +173,7 @@ const pda_api_table_t pda_api_table = {
     pda_reminder_get,
     pda_background_every,
     pda_launch_reason,
+    pda_open,
+    pda_share,
+    pda_launch_text,
 };

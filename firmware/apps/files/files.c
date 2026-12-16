@@ -23,6 +23,7 @@
 #include "apps/apps.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/open.h"
 #include "os/dt.h"
 #include "os/fs.h"
 #include "os/late.h"
@@ -402,12 +403,11 @@ static void open_chosen(void)
         go(p);
         return;
     }
-    for (int i = 0; i < apps_builtin_count; i++) {
-        const os_app_t *a = apps_builtin[i];
-        if (a->open_file && a->open_file(p)) {
-            os_switch_app(a);
-            return;
-        }
+    /* A built-in app's own file, or one a card app opens (its manifest's "opens"; the user
+     * chooses among several): os/open.h. */
+    int rc = open_thing(p);
+    if (rc >= 0) {
+        return; /* opening, or the user cancelled */
     }
     int fd = hal_fs_open(p, HAL_FS_READ);
     int n = fd >= 0 ? hal_fs_read(fd, s->view, VIEW_MAX) : -1;

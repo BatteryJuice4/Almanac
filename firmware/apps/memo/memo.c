@@ -16,6 +16,7 @@
 #include "apps/icons.h"
 #include "apps/memo/memo_db.h"
 #include "hal.h"
+#include "os/open.h"
 #include "os/fs.h"
 #include "os/beam.h"
 #include "os/qr_act.h"
@@ -34,7 +35,7 @@
 #define TAG         "memo"
 #define AUTOSAVE_MS 3000
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE, CMD_SEND };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -108,6 +109,7 @@ static const ui_menu_item_t s_edit_items[] = {
     {CMD_NEW, "New Memo", 'N'},
     {CMD_DELETE, "Delete Memo...", 'D'},
     {CMD_BEAM, "Beam Memo", 'B'},
+    {CMD_SEND, "Send To...", 0},
     {0, NULL, 0},
     {CMD_VOICE, "Record Voice Note", 'V'},
     {CMD_PLAY, "Play Voice Note", 'L'},
@@ -115,7 +117,7 @@ static const ui_menu_item_t s_edit_items[] = {
     {CMD_TPL_NEW, "New from Template...", 'T'},
     {CMD_TPL_SAVE, "Save as Template...", 0},
 };
-static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 9}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 10}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 
 static ui_form_t s_edit_form = {
@@ -458,6 +460,15 @@ static void memo_start(void)
         }
         s_open_name[0] = '\0';
     }
+    open_kind_t kind;
+    const char *sent = open_take(&memo_app, &kind); /* text sent here (Send To) */
+    if (sent && kind == OPEN_TEXT) {
+        show_edit(-1);
+        snprintf(s_text, MEMO_TEXT_MAX, "%s", sent);
+        ui_field_set_text(&s_edit_form, ID_FIELD, s_text);
+        s_dirty = true; /* saved when left, as a template's text */
+        return;
+    }
     show_list(-1);
 }
 
@@ -576,6 +587,16 @@ static void memo_handle(const evt_t *e)
         case CMD_BEAM:
             beam_current();
             break;
+        case CMD_SEND: /* to Mail, To Do or a card app that takes text (os/open.h) */
+            if (s_text[strspn(s_text, " \t\r\n")]) {
+                save_current();
+                if (open_share(s_text) == PDA_E_INVAL) {
+                    ui_alert(UI_ALERT_INFO, "Send To", "This memo is too long to send.", "OK");
+                }
+            } else {
+                ui_alert(UI_ALERT_INFO, "Send To", "This memo is empty.", "OK");
+            }
+            break;
         case CMD_VOICE:
             record_voice();
             break;
@@ -637,7 +658,7 @@ const os_app_t memo_app = {
     .handle = memo_handle,
     .stop = memo_stop,
     .draw_icon = icon_memo,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES,
     .categories = PDA_CAT_ORGANIZER,
     .open_file = memo_open_file,
 };

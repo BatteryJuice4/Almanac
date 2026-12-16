@@ -43,6 +43,7 @@ const help_page_t help_pages[] = {
      "- It is saved by itself as you write.\n"
      "- Hold a memo in the list to beam or delete it.\n"
      "- **Record Voice Note** adds a recording, when the device has a microphone.\n"
+     "- **Send To...** in the Record menu hands the memo to Mail, To Do or an app that takes text.\n"
      "\n"
      "## Notes you make often\n"
      "**Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.\n"},

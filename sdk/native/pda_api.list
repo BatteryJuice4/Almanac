@@ -169,3 +169,6 @@ pda_reminder_set
 pda_reminder_get
 pda_background_every
 pda_launch_reason
+pda_open
+pda_share
+pda_launch_text

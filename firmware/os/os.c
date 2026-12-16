@@ -16,6 +16,7 @@
 #include "os/alarm.h"
 #include "os/appnet.h"
 #include "os/bgwake.h"
+#include "os/open.h"
 #include "os/remind.h"
 #include "os/lowbatt.h"
 #include "os/notify.h"
@@ -991,6 +992,7 @@ static void run_app(const os_app_t *app)
     /* Raw readings never outlive the app that asked. */
     os_touch_raw(false);
     find_target_stopped(app);
+    open_app_stopped(app); /* a link or text handed to it */
     sb_app_stopped(app); /* and its icons saved, if changed */
     qr_act_app_stopped(app); /* a scanned code an installed app was opened with */
     exp_app_stopped(app->name);

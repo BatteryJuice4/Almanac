@@ -22,6 +22,7 @@
 #define OS_APP_STAY_AWAKE 0x10u /* never turned off while it runs (USB sync, phone sync) */
 #define OS_APP_MODULE_OPTIONAL 0x20u /* stays open when its expansion module is taken out
                                         (it has other uses: Terminal) */
+#define OS_APP_RECEIVES 0x40u /* takes text sent to it (Send To: os/open.h, open_take) */
 
 typedef struct {
     const char *name;  /* short id, used by scripts and the console */
@@ -42,6 +43,9 @@ typedef struct {
     /* Files (apps/files): true if the app shows this file (a full /sd path) when it
      * starts next, which it remembers; false if it isn't one of its own. NULL: none. */
     bool (*open_file)(const char *path);
+    /* Links it opens (os/open.h): their schemes with the colon, a line each ("mailto:");
+     * it finds the link with open_take() in its start. NULL: none. */
+    const char *opens;
     /* The launcher's hold menu (2026-12-09): while the app has background work running
      * (an OS service of its own: a GPS track being recorded, a Mail check, the modem kept
      * on), the menu item that stops it ("Stop Recording"); NULL when nothing runs. NULL

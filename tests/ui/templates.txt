@@ -15,7 +15,7 @@ tap 80 25                   # the memo
 key menu
 wait 50
 check templates_memo_menu_$THEME
-tap 60 137                  # Save as Template...
+tap 60 153                  # Save as Template...
 wait 50
 check templates_name_$THEME
 type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\bMeeting\n

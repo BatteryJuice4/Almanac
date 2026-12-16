@@ -3663,3 +3663,18 @@ the background wakes of `os/bgwake.c` after the system's jobs: `run_app()` with 
 alarm comes due (the device then wakes properly). `pda_launch_reason()` tells the app. Schedules in
 `/flash/appsched.txt` (`os/remind.c`); the resume record grew to 248 of 256 bytes with the fourth
 slot. Example `sdk/examples/nudge.pda`, `tests/ui/reminders.txt`. Untested on hardware.
+
+**(2) Opening things in other apps: `pda.h` revision 45.** `pda_open` hands a link (by its scheme) or
+a file (by its extension) to the app that opens it; `pda_share` offers text to the apps that take it
+(Send To). Built-in apps say what they open in `os_app_t.opens` (Mail `mailto:`, with the link's
+subject and body; Messages `sms:`), files through their existing `open_file` (Memo Pad, Reader,
+Photos), and `OS_APP_RECEIVES` for text (Memo Pad: a new memo, To Do: a new item, Mail: a new
+message). Card apps list them in the manifest, `"opens"` (up to 8 schemes and extensions) and
+`"receives": ["text"]`; no permission is asked, since the user chooses each time. Several apps: the
+user chooses (Open With / Send To; Send To always asks, so the user sees where text goes); the
+asking app is never offered itself. The chosen app starts when the current one stops and finds the
+thing with `open_take()` (built-in) or `pda_launch_reason()` + `pda_launch_text()` (card apps); a
+file it was opened with may be read by its full path, never written (`read_path` in `pda_api.c`).
+Files now opens through `open_thing`, so it offers card apps for their files too; Memo Pad gained
+Record > Send To.... Nothing is kept across a restart. `os/open.c`, example
+`sdk/examples/postcard.pda`, `tests/ui/openwith.txt`. Untested on hardware.

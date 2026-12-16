@@ -41,6 +41,8 @@ bool mwrite_init(void);
 void mwrite_open(int mode, const char *msg, int len, int box, const char *file);
 /* A new message to `to` (Address Book, Find...). */
 void mwrite_open_to(const char *to);
+/* A new message with these filled in (any may be ""): a mailto: link, or text sent to Mail. */
+void mwrite_open_with(const char *to, const char *subject, const char *text);
 /* Handles an event for the write, details, accounts and preferences screens. True if the
  * form shown is one of them (the event was theirs). */
 bool mforms_handle(const evt_t *e);

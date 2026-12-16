@@ -14,6 +14,7 @@
 #include "os/fs.h"
 #include "os/net.h"
 #include "os/notify.h"
+#include "os/open.h"
 #include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/pkg.h"
@@ -390,5 +391,9 @@ int pda_background_every(int32_t minutes)
 
 int pda_launch_reason(void)
 {
-    return os_background() ? PDA_LAUNCH_BACKGROUND : PDA_LAUNCH_NORMAL;
+    if (os_background()) {
+        return PDA_LAUNCH_BACKGROUND;
+    }
+    int k = open_launch_kind(); /* revision 45: opened with a link, a file or text */
+    return k >= 0 ? k : PDA_LAUNCH_NORMAL;
 }
