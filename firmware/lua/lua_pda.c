@@ -3216,6 +3216,52 @@ static int l_title_icon_tapped(lua_State *L)
     return 1;
 }
 
+/* Revision 44. pda.remind(slot, time, text): true, or nil and why; pda.remind(slot) clears it.
+ * pda.reminder(slot): the time set, or nil. pda.background(minutes): true, or nil and why.
+ * pda.launch_reason(): "normal" or "background". */
+static int l_remind(lua_State *L)
+{
+    int slot = (int)luaL_checkinteger(L, 1);
+    int64_t when = (int64_t)luaL_optinteger(L, 2, 0);
+    int rc = pda_reminder_set(slot, when, luaL_optstring(L, 3, ""));
+    if (rc == PDA_OK) {
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    lua_pushnil(L);
+    lua_pushstring(L, rc == PDA_E_LIMIT ? "too many reminders" : rc == PDA_E_INVAL ? "out of range or past" : "not allowed");
+    return 2;
+}
+
+static int l_reminder(lua_State *L)
+{
+    int64_t t = pda_reminder_get((int)luaL_checkinteger(L, 1));
+    if (t < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, (lua_Integer)t);
+    }
+    return 1;
+}
+
+static int l_background(lua_State *L)
+{
+    int rc = pda_background_every((int32_t)luaL_checkinteger(L, 1));
+    if (rc == PDA_OK) {
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    lua_pushnil(L);
+    lua_pushstring(L, rc == PDA_E_LIMIT ? "too many apps" : "not allowed");
+    return 2;
+}
+
+static int l_launch_reason(lua_State *L)
+{
+    lua_pushstring(L, pda_launch_reason() == PDA_LAUNCH_BACKGROUND ? "background" : "normal");
+    return 1;
+}
+
 static int l_stay_awake(lua_State *L)
 {
     luaL_checktype(L, 1, LUA_TBOOLEAN);
@@ -3644,6 +3690,10 @@ int luaopen_pda(lua_State *L)
         {"find_target", l_find_target}, /* revision 41 */
         {"title_icon", l_title_icon},       /* revision 42 */
         {"title_icon_tapped", l_title_icon_tapped},
+        {"remind", l_remind}, /* revision 44 */
+        {"reminder", l_reminder},
+        {"background", l_background},
+        {"launch_reason", l_launch_reason},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

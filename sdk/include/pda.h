@@ -67,7 +67,9 @@
  * them (pda_format_time, pda_time_style); revision 41 (2026-12-14) the Find button in an app's
  * own files (the manifest's "find", pda_find_target); revision 42 (2026-12-14) icons in the
  * launcher's title row (pda_title_icon_set, pda_title_icon_tapped); revision 43 (2026-12-16)
- * more text-view markup ({i|...} italic, a block starting {c| centred; no new functions).
+ * more text-view markup ({i|...} italic, a block starting {c| centred; no new functions);
+ * revision 44 (2026-12-16) reminders and background runs (pda_reminder_set/get,
+ * pda_background_every, pda_launch_reason, PDA_EVT_REMINDER; the manifest's "background").
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -107,7 +109,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 43
+#define PDA_API_REVISION 44
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -289,6 +291,8 @@ typedef enum {
                                plugged in or taken out, or the user chose another part) */
     PDA_EVT_MIC = 17,       /* revision 39: value: samples waiting (pda_mic_read), or a
                                PDA_E_*: the microphone stopped */
+    PDA_EVT_REMINDER = 18,  /* revision 44: value: the reminder's slot (pda_reminder_set). It
+                               rang while the app was open, or before it started */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1607,6 +1611,43 @@ int pda_title_icon_set(int id, const pda_title_icon_t *icon);
 int pda_title_icon_clear(int id);
 /* In start(): the id of the icon whose tap started the app, or -1. The same until it stops. */
 int pda_title_icon_tapped(void);
+
+/* ---- Revision 44 (2026-12-16) --------------------------------------------------------------- */
+
+/* Reminders: up to PDA_REMINDERS per app, each a time (local, as pda_time()) and a short text.
+ * One rings like the Clock's alarms, with the app's name on top, Snooze and Later..., also
+ * while the app is closed or the device is off. Afterwards the app gets PDA_EVT_REMINDER
+ * (value: the slot): at once if it is open, else just after its next start(). One nobody
+ * answered also goes into the notification list. A reminder rings once: set it again for
+ * the next time.
+ * pda_reminder_set: PDA_OK, PDA_E_INVAL (a slot out of range, or a time already past),
+ * PDA_E_LIMIT (all the device's reminders in use), PDA_E_DENIED (not a card app). when <= 0
+ * clears the slot.
+ * pda_reminder_get: the time set, or -1 (none, or it has rung). */
+#define PDA_REMINDERS         4
+#define PDA_REMINDER_TEXT_MAX 40 /* bytes with the terminating 0; longer is cut */
+int pda_reminder_set(int slot, int64_t when, const char *text);
+int64_t pda_reminder_get(int slot);
+
+/* Background runs: the app runs by itself every `minutes` (at least PDA_BACKGROUND_MIN) while
+ * the device is off, to fetch news or tidy up. The manifest needs "background": true, and the
+ * user is asked the first time (PDA_E_DENIED if they refuse; PDA_E_LIMIT: too many apps run
+ * in the background already). Then start() runs with the screen
+ * dark and pda_launch_reason() == PDA_LAUNCH_BACKGROUND: do the work (requests included, when
+ * Wi-Fi is on), call pda_exit() when done; after PDA_BACKGROUND_MS the app is stopped anyway. Nothing
+ * shows and no dialog opens (pda_prompt and the like return as cancelled); pda_notify and
+ * reminders are the way to tell the user. A tap ends it, and the device wakes as usual.
+ * minutes <= 0 stops the runs. */
+#define PDA_BACKGROUND_MIN 15
+#define PDA_BACKGROUND_MS  30000
+int pda_background_every(int32_t minutes);
+
+typedef enum {
+    PDA_LAUNCH_NORMAL = 0,     /* the user opened it (or a tap on its notification or icon) */
+    PDA_LAUNCH_BACKGROUND = 1, /* a background run: no screen */
+} pda_launch_t;
+/* Why the app was started; the same until it stops. */
+int pda_launch_reason(void);
 
 #ifdef __cplusplus
 }

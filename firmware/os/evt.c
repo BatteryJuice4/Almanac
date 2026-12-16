@@ -142,6 +142,7 @@ static const char *const s_type_names[] = {
     "appnet",
     "part",
     "feature",
+    "reminder",
 };
 
 static const char *const s_key_names[] = {

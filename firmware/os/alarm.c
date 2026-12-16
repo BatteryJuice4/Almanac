@@ -149,6 +149,13 @@ int64_t alarm_next_daily(int64_t now, int minute)
     return now + 86400;
 }
 
+static const char *(*s_namer[ALARM_SLOTS])(char *owner, int cap);
+
+void alarm_set_namer(alarm_slot_t slot, const char *(*name)(char *owner, int cap))
+{
+    s_namer[slot] = name;
+}
+
 static void ring(alarm_slot_t slot)
 {
     alarm_t *a = &s_alarm[slot];
@@ -171,7 +178,12 @@ static void ring(alarm_slot_t slot)
     LOG_I(TAG, "ringing: %s at %s", label, tm);
     bool timer = slot == ALARM_TIMER; /* a timer has nothing to snooze */
     snd_play(PDA_SOUND_ALARM); /* until a tap, or the alert closes */
-    int b = ui_alert(UI_ALERT_INFO, timer ? "Timer" : "Alarm", msg, timer ? "OK" : "OK|Snooze|Later...");
+    const char *title = timer ? "Timer" : "Alarm";
+    char owner[32] = "";
+    if (s_namer[slot]) { /* a card app's reminder: its name on top */
+        title = s_namer[slot](owner, sizeof(owner));
+    }
+    int b = ui_alert(UI_ALERT_INFO, title, msg, timer ? "OK" : "OK|Snooze|Later...");
     snd_stop();
     int wait = alarm_snooze_min();
     if (b == 2) { /* how long, this once; Cancel, or nobody there: the usual time */
@@ -184,8 +196,8 @@ static void ring(alarm_slot_t slot)
         if ((nl = strchr(text, '\n')) != NULL) { /* "Tea is done\n3:00 timer": the first line */
             snprintf(nl, sizeof(text) - (size_t)(nl - text), " at %s", tm);
         }
-        notify_post(slot == ALARM_DATEBOOK ? "datebook" : "clock",
-                    timer ? "Timer done" : "Missed alarm", text);
+        notify_post(slot == ALARM_DATEBOOK ? "datebook" : slot == ALARM_APP ? owner : "clock",
+                    timer ? "Timer done" : slot == ALARM_APP ? "Reminder" : "Missed alarm", text);
     }
     if (b >= 1) {
         alarm_set(slot, hal_rtc_get() + wait * 60, label, fired);

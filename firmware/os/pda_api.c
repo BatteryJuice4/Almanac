@@ -8,6 +8,7 @@
 #include "os/pda_docread.h"
 #include "os/pda_records.h"
 #include "os/pda_rt.h"
+#include "os/remind.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -191,6 +192,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     snprintf(s_id, sizeof(s_id), "%s", id);
     s_pkg_dir[0] = '\0';
     memset(s_str, 0, sizeof(s_str));
+    remind_app_started(id); /* reminders that rang while it was closed: after its start() */
 }
 
 const char *pda_rt_id(void)
@@ -2314,6 +2316,10 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_FEATURE;
         out->id = e->ctl.id;
         out->value = e->ctl.value;
+        return true;
+    case EVT_REMINDER:
+        out->type = PDA_EVT_REMINDER;
+        out->value = (int16_t)e->ctl.id;
         return true;
     default:
         return false;

@@ -169,4 +169,8 @@ const pda_api_table_t pda_api_table = {
     pda_title_icon_set,
     pda_title_icon_clear,
     pda_title_icon_tapped,
+    pda_reminder_set,
+    pda_reminder_get,
+    pda_background_every,
+    pda_launch_reason,
 };

@@ -1,0 +1,41 @@
+# themes: both
+# pda.h revision 44 (sdk/examples/nudge.pda): a card app's reminder rings over another app
+# after the device turned itself off, titled with the app's name; the app hears of it when it
+# opens. Then it asks to run in the background (the user is asked once) and runs every 15
+# minutes while the device is off, with the screen dark, until its fourth run tells the
+# notification list.
+settime 2026-12-16T10:00
+copydir sdk/examples/nudge.pda /sd/PDA/apps/nudge.pda
+usb connect
+usb eject
+wait 100
+app nudge
+wait 50
+tap 50 82                       # Remind Me (in 10 minutes)
+wait 50
+check reminders_set_$THEME
+app memo
+wait 600200                     # off after 2 minutes; the reminder wakes it
+check reminders_ring_$THEME
+tap 30 220                      # OK
+wait 50
+app nudge
+wait 50
+check reminders_rang_$THEME
+tap 10 150                      # Run every 15 minutes while off
+wait 50
+check reminders_ask_$THEME
+tap 30 220                      # Allow
+wait 50
+filehas /flash/appsched.txt b\snudge\s15
+app memo
+wait 130000                     # auto-off
+power state off
+wait 3600000                    # an hour: four background runs, then the notification
+power state off
+filehas /sd/PDA/appdata/nudge/runs.txt 4
+filehas /flash/notify.json Ran\s4\stimes
+tap 120 120                     # wakes: Memo Pad, with the bell
+wait 100
+power state on
+check reminders_bell_$THEME

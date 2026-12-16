@@ -74,7 +74,8 @@ hello.pda/
   `"tracks": true` (revision 32) for apps that read the GPS app's tracks
   (`pda.documents("track")` ...): they show where the user has been, so the user is asked
   once too. And `"mic": true` (revision 39) for apps that listen (`pda.mic_open`), asked
-  once as well.
+  once as well, and `"background": true` (revision 44) for apps that run while the device is
+  off (`pda.background`).
   Add `"find": ["log.txt", "*.md"]` (revision 41) and the Find button looks in those of the
   app's own text files (up to four names, `*` for any characters) without starting it: each
   line with the text is a match, a Markdown file (`.md`) is found once, under its date
@@ -128,6 +129,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `net(id, what, error)` | Revision 29: news of a connection from `pda.connect`: `what` is `"open"` (connected, or failed if `error` is set), `"data"` (bytes arrived: take them with `pda.receive`; the next `"data"` comes only after a receive found nothing more), `"sent"` (room to send again after a short `pda.send`) or `"closed"`. `error` as for `fetched`, plus `"cert_changed"`. |
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 | `feature(name, where)` | Revision 37: one of the device's features changed: `name` as in `pda.feature()`, `where` `"built-in"`, `"module"` or nil (a module was plugged in or taken out, or the user chose the other part in Settings). |
+| `reminder(slot)` | Revision 44: reminder `slot` (`pda.remind`) rang, while the app was open or before this start. |
 | `mic(waiting, why)` | Revision 39: sound from the microphone (`pda.mic_open`), about 16 times a second: how many samples wait. nil and why when it stopped (the module was taken out). |
 
 The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
@@ -699,6 +701,10 @@ The package folder itself is read-only, and only through `require`.
 | `pda.find_target()` | Revision 41: `file, position, text` when the user opened the app by tapping a match in Find (call it in `start`): the file's name, where in it the match is (from 1, for `string.sub`), and what was looked for. Nil when opened any other way. The manifest's `"find"` names the files. |
 | `pda.title_icon(id, spec)` | Revision 42: offers icon `id` (0–3) for the launcher's title row, beside the battery and Wi-Fi: `spec = {bits = 64 hex digits or 32 bytes (16 x 16, two bytes a row, top bit leftmost), label = "its name", text = "a few characters beside it", on = true/false (drawn dark)}`. The user is asked once; `true` if it may show, `false` if not. Call it again to change it; it stays when the app stops and after a restart. `pda.title_icon(id, nil)` takes it away. The user chooses which show and on which side (launcher's Options ▸ Quick Buttons...); when the row is full, each side's icons go into one folder. Example: `sdk/examples/water.pda`. |
 | `pda.title_icon_tapped()` | Revision 42: in `start`, the id of the title-row icon whose tap opened the app, or nil. |
+| `pda.remind(slot, time, text)` | Revision 44: reminder `slot` (0–3) rings at `time` (local, as `pda.now()`) with `text` (up to 39 bytes), also while the app is closed or the device is off: the system's alarm alert, titled with the app's name, with Snooze. Then the `reminder(slot)` callback runs, at once or after the app's next `start`. `true`, or nil and why (`"out of range or past"`, `"too many reminders"`). `pda.remind(slot)` clears it. A reminder rings once. Example: `sdk/examples/nudge.pda`. |
+| `pda.reminder(slot)` | Revision 44: the time reminder `slot` is set for, or nil (none, or it rang). |
+| `pda.background(minutes)` | Revision 44: run every `minutes` (at least 15) while the device is off; 0 stops. The manifest needs `"background": true`; the user is asked once. `true`, or nil and why. A run calls `start` with `pda.launch_reason() == "background"`: nothing shows, dialogs return as cancelled; do the work and call `pda.exit()` (stopped after 30 s anyway). |
+| `pda.launch_reason()` | Revision 44: `"normal"`, or `"background"` in a background run. |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
 | `pda.module()` | Revision 7: the module plugged into the expansion connector, `{vendor, product, revision, flags, max_ma, baud, app, name, powered}`, or nil. Check `vendor` and `product` before talking to it (`docs/expansion.md` lists the known ones). |
@@ -912,3 +918,6 @@ and `pda_title_icon_tapped` (`pda_title_icon_t`); the user is asked once.
 Revision 43 adds text-view markup (no new functions): `{i|...}` italic (slanted), and a block
 whose text starts with `{c|` (after its mark, as in `# {c|Title}`) centred line by line. Older
 systems show both as plain text.
+Revision 44 adds reminders and background runs: `pda_reminder_set`, `pda_reminder_get`
+(`PDA_REMINDERS`, `PDA_EVT_REMINDER`), `pda_background_every` (the manifest's `"background":
+true`, asked once) and `pda_launch_reason` (`PDA_LAUNCH_*`).

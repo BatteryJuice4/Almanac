@@ -684,6 +684,10 @@ static int dispatch(lua_State *L)
         lpda_push_here(L, e->value);
         n = 2;
         break;
+    case PDA_EVT_REMINDER: /* reminder(slot) */
+        lua_pushinteger(L, e->value);
+        n = 1;
+        break;
     default:
         break;
     }
@@ -829,6 +833,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_MIC:
         call("mic", &pe);
+        break;
+    case PDA_EVT_REMINDER:
+        call("reminder", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

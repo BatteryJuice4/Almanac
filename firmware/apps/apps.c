@@ -52,6 +52,7 @@
 #include "apps/nfc/nfc.h"
 #include "apps/testpattern/testpattern.h"
 #include "lua/lua_rt.h"
+#include "os/remind.h"
 #include "os/beam_app.h"
 #include "os/native_rt.h"
 #include "os/link.h"
@@ -104,6 +105,7 @@ void apps_setup(void)
     pkg_scan();
     beam_register(BEAM_APP, &launcher_app, beam_app_store); /* card apps beamed in */
     clock_init(); /* re-arm the saved alarms */
+    remind_init(); /* and card apps' reminders (after pkg_scan: their names) */
     datebook_init();
     datebook_find_setup(); /* Find lists matches in this order */
     address_find_setup();

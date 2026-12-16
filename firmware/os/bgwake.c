@@ -9,6 +9,7 @@
 #include "os/mail.h"
 #include "os/net.h"
 #include "os/os.h"
+#include "os/remind.h"
 #include "os/wxwatch.h"
 
 #define TAG "bgwake"
@@ -56,7 +57,8 @@ int64_t bgwake_next(void)
             best = d;
         }
     }
-    return best;
+    int64_t apps = remind_bg_next(); /* card apps' background runs */
+    return apps >= 0 && (best < 0 || apps < best) ? apps : best;
 }
 
 void bgwake_ran(bg_job_t j)
@@ -102,6 +104,9 @@ void bgwake_backup(void)
 
 bool bgwake_net_due(void)
 {
+    if (remind_bg_net_due()) {
+        return true; /* a card app that uses the network */
+    }
     for (int j = 0; j < BG_JOBS && net_enabled(); j++) {
         int64_t d = j == BG_BACKUP ? -1 : bgwake_due((bg_job_t)j);
         if (d >= 0 && d <= hal_rtc_get() + BGWAKE_BATCH_S) {

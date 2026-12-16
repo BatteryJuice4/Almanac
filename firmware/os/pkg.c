@@ -409,6 +409,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->tracks);
         } else if (!strcmp(key, "mic")) {
             json_get_bool(&j, &out->mic);
+        } else if (!strcmp(key, "background")) {
+            json_get_bool(&j, &out->background);
         } else if (!strcmp(key, "find")) {
             out->find = json_peek(&j) == JSON_ARR;
             json_skip(&j);

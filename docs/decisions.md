@@ -3640,3 +3640,26 @@ settings found by the Find button.
   characters, 2.5 KB of static SRAM, until its width is known). Japanese glyphs stay upright. Example
   `sdk/examples/invite.pda`, `tests/ui/italic.txt`. The Browser's CSS `font-style: italic`, `<em>`/`<i>`
   and `text-align: center` use them.
+
+## 2026-12-16: Ten things for app makers (user: "do them all in your recommended order")
+
+The user agreed to ten improvements for card apps and their makers, in this order: (1) reminders and
+background runs, (2) opening things in another app, (4) the free memory, (3) decoding pictures for
+the app's own drawing, (6) a log and crash reports, (7) Desktop syncing card apps' own files, then
+(5) playing sound, (8) a compatibility check, (9) Bluetooth LE for apps and (10) glance cards for
+Today and the launcher, **with a Settings switch to turn them off** (user: some people find such
+cards more overstimulating than useful), off by default.
+
+**(1) Reminders and background runs: `pda.h` revision 44.** Reminders (`pda_reminder_set/get`, four
+per app, a time and up to 39 bytes of text) ring through a fourth alarm slot, `ALARM_APP`, so they
+behave like the Clock's alarms (the device wakes from off; Snooze, Later...), titled with the app's
+name (`alarm_set_namer`, so `alarm.c` stays free of the package code Desktop doesn't build). The app
+gets `PDA_EVT_REMINDER` at once if open, else after its next start; one nobody answered goes into the
+notification list. Background runs (`pda_background_every`, at least 15 minutes; the manifest's
+`"background": true`, asked once, `/flash/bgperm.txt`) happen **only while the device is off**, in
+the background wakes of `os/bgwake.c` after the system's jobs: `run_app()` with the screen dark
+(`ui_fb_flush` does nothing while `os_background()`), dialogs returning as cancelled
+(`ui_modal_get`), no alarms rung over it, stopped after 30 s, on `pda_exit()`, on a tap or when an
+alarm comes due (the device then wakes properly). `pda_launch_reason()` tells the app. Schedules in
+`/flash/appsched.txt` (`os/remind.c`); the resume record grew to 248 of 256 bytes with the fourth
+slot. Example `sdk/examples/nudge.pda`, `tests/ui/reminders.txt`. Untested on hardware.

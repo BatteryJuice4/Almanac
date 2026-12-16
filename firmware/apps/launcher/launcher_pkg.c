@@ -10,6 +10,7 @@
 #include "apps/launcher/launcher.h"
 #include "apps/launcher/launcher_db.h"
 #include "hal.h"
+#include "os/remind.h"
 #include "os/os.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
@@ -144,6 +145,10 @@ static bool delete_pkg(const pkg_info_t *p)
         if (pda_mic_perm(chosen.id) >= 0) {
             pda_mic_set_perm(chosen.id, -1);
         }
+        if (remind_perm(chosen.id) >= 0) {
+            remind_set_perm(chosen.id, -1);
+        }
+        remind_forget_app(chosen.id); /* its reminders and background runs */
         if (sb_perm(chosen.id) >= 0) {
             sb_set_perm(chosen.id, -1);
         }
@@ -202,7 +207,7 @@ static void show_info(const os_app_t *app)
             int (*get)(const char *);
             void (*set)(const char *, int);
         } perm_t;
-        perm_t perm[5];
+        perm_t perm[6];
         int np = 0;
         if (p->info.net) {
             perm[np++] = (perm_t){"Network", "Network", appnet_perm, appnet_set_perm};
@@ -217,10 +222,13 @@ static void show_info(const os_app_t *app)
         if (p->info.mic) {
             perm[np++] = (perm_t){"Microphone", "Microphone", pda_mic_perm, pda_mic_set_perm};
         }
+        if (p->info.background) {
+            perm[np++] = (perm_t){"Running while off", "Background", remind_perm, remind_set_perm};
+        }
         if (sb_perm(p->info.id) >= 0) { /* it asked to show icons in the title row */
             perm[np++] = (perm_t){"Icons in the title row", "Title Row", sb_perm, sb_set_perm};
         }
-        int v[5];
+        int v[6];
         char perms[200] = "";
         for (int i = 0; i < np; i++) {
             v[i] = perm[i].get(p->info.id);
@@ -245,8 +253,8 @@ static void show_info(const os_app_t *app)
         }
         int b = ui_alert(UI_ALERT_INFO, launcher_app_title(app), msg, buttons);
         if (b >= 1 && np > 2) {
-            char items[5][48];
-            const char *list[5];
+            char items[6][48];
+            const char *list[6];
             for (int i = 0; i < np; i++) {
                 snprintf(items[i], sizeof(items[i]), "%s %s", v[i] > 0 ? "Block" : "Allow",
                          perm[i].what);

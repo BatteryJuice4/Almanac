@@ -16,6 +16,7 @@
 #include "os/alarm.h"
 #include "os/appnet.h"
 #include "os/bgwake.h"
+#include "os/remind.h"
 #include "os/lowbatt.h"
 #include "os/notify.h"
 #include "os/powerlog.h"
@@ -53,6 +54,11 @@
 
 #define TAG "os"
 
+static bool s_bg_wake;   /* this start is a background wake: no screen (os_run) */
+static bool s_in_bg;     /* running background jobs now */
+static bool s_bg_app;    /* a card app's background run (os/remind.h) is the app now */
+static bool s_bg_user;   /* ...and the user (or an alarm) wants the device: stop it */
+static uint64_t s_bg_until; /* when its time is up */
 static const os_app_t *s_current;
 static void (*s_between)(void);
 static const os_app_t *s_next;
@@ -227,6 +233,13 @@ static int32_t next_timeout(void)
     if (mw >= 0 && (t < 0 || mw < t)) {
         t = mw;
     }
+    if (s_bg_app) { /* a background run's time */
+        uint64_t now = hal_time_ms();
+        int64_t b = now >= s_bg_until ? 0 : (int64_t)(s_bg_until - now);
+        if (t < 0 || b < t) {
+            t = b;
+        }
+    }
     int32_t wx = wxwatch_wait_ms();
     if (wx >= 0 && (t < 0 || wx < t)) {
         t = wx;
@@ -333,8 +346,8 @@ bool os_power_off(void)
 int32_t os_auto_off_wait(void)
 {
     int32_t secs = cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
-    if (s_off || !s_current || !can_turn_off()) {
-        return -1;
+    if (s_off || !s_current || !can_turn_off() || s_in_bg) {
+        return -1; /* (a background run turns off when it ends) */
     }
     int32_t empty = lowbatt_off_wait(); /* also when the user never wants auto-off */
     if (secs <= 0) {
@@ -373,8 +386,6 @@ typedef struct {
     int32_t lowbatt;          /* what the user was told about the battery (os/lowbatt.c) */
 } resume_t;
 
-static bool s_bg_wake;   /* this start is a background wake: no screen (os_run) */
-static bool s_in_bg;     /* running background jobs now */
 
 _Static_assert(sizeof(resume_t) <= HAL_POWER_KEEP_MAX, "resume record too big");
 
@@ -527,6 +538,33 @@ bool os_background(void)
     return s_in_bg;
 }
 
+static void run_app(const os_app_t *app);
+
+/* Card apps' background runs (os/remind.h), one after another, each in run_app() with the
+ * screen dark: true if the user (or an alarm) wants the device meanwhile. */
+static bool background_apps(void)
+{
+    int64_t by = hal_rtc_get() + BGWAKE_BATCH_S;
+    const char *id;
+    for (int n = 0; n < BGAPP_MAX && !s_cut && (id = remind_bg_take(by)) != NULL; n++) {
+        const pkg_t *p = pkg_find(id);
+        if (!p) {
+            continue;
+        }
+        LOG_I(TAG, "background run: '%s'", id);
+        s_bg_app = true;
+        s_bg_user = false;
+        s_bg_until = hal_time_ms() + PDA_BACKGROUND_MS;
+        run_app(&p->app);
+        s_bg_app = false;
+        s_next = NULL; /* pda_exit() asked for the launcher: nothing opens */
+        if (s_bg_user || s_quit) {
+            return s_bg_user;
+        }
+    }
+    return false;
+}
+
 /* A background wake (bgwake.h): the screen stays off; Wi-Fi joins (net_init turned it on),
  * the jobs due run, then the device turns off again. True if it turned off (the caller
  * restarts the OS), false if the user woke it meanwhile (a tap, a button, USB) or an alarm
@@ -584,6 +622,9 @@ static bool background_run(const os_app_t *app)
             e.type != EVT_PEN_MOVE && e.type != EVT_PEN_UP && e.type != EVT_KEY_UP) {
             os_sys_handle(&e); /* the connections, Wi-Fi, modules */
         }
+    }
+    if (!user && !s_cut && !s_quit) {
+        user = background_apps(); /* card apps due to run (os/remind.h) */
     }
     s_in_bg = false;
     hal_power_doze(false);
@@ -831,7 +872,7 @@ static void run_app(const os_app_t *app)
     screenpic_app_started();
     s_last_input = hal_time_ms(); /* a new app counts as use */
     LOG_I(TAG, "starting app '%s'", app->name);
-    if (!(app->flags & (OS_APP_HIDDEN | OS_APP_LOCKED))) {
+    if (!(app->flags & (OS_APP_HIDDEN | OS_APP_LOCKED)) && !s_bg_app) {
         recent_note(app->name);
     }
     if (owns_silkscreen()) {
@@ -842,7 +883,7 @@ static void run_app(const os_app_t *app)
     exp_app_starting(app->name); /* a module powered only while its app runs */
     ui_undo_clear(); /* the last app's fields are gone */
     ui_form_forget_all(); /* and its forms */
-    if (notify_clears(app->name)) {
+    if (notify_clears(app->name) && !s_bg_app) {
         notify_clear_app(app->name); /* its news is no longer news */
     }
     if (app->start) {
@@ -866,7 +907,24 @@ static void run_app(const os_app_t *app)
             s_current = NULL;
             return;
         }
-        if (e.type != EVT_APP_STOP) { /* a dialog opened now would miss the stop and stay */
+        if (s_bg_app) { /* a background run (os/remind.h) */
+            int64_t alarm = alarm_next();
+            bool user = e.type == EVT_PEN_DOWN || (e.type == EVT_KEY_DOWN && e.key.code < KEY_HW_COUNT) ||
+                        (e.type == EVT_USB && e.ctl.value == HAL_USB_HOST) ||
+                        (alarm >= 0 && alarm <= hal_rtc_get());
+            if (user || hal_time_ms() >= s_bg_until) {
+                s_bg_user = s_bg_user || user;
+                if (!s_stop_posted) {
+                    LOG_I(TAG, "background run of '%s': %s", app->name, user ? "the user is here" : "time is up");
+                }
+                request_stop();
+            }
+            if (e.type == EVT_PEN_DOWN || e.type == EVT_PEN_MOVE || e.type == EVT_PEN_UP ||
+                e.type == EVT_KEY_DOWN || e.type == EVT_KEY_UP || e.type == EVT_CHAR) {
+                continue; /* not the app's: it is not showing */
+            }
+        }
+        if (e.type != EVT_APP_STOP && !s_bg_app) { /* a dialog opened now would miss the stop and stay */
             alarm_check();
             mail_tick();
             fprint_tick();
@@ -890,6 +948,10 @@ static void run_app(const os_app_t *app)
                 }
             }
             lowbatt_check(); /* after a start, too: no event then */
+        }
+        if (e.type != EVT_APP_STOP && s_bg_app) {
+            mail_tick();
+            appnet_tick(); /* its requests */
         }
         if (e.type == EVT_NIL && os_auto_off_due()) {
             continue; /* the app gets EVT_APP_STOP next */

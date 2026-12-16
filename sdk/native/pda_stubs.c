@@ -835,3 +835,23 @@ int pda_title_icon_tapped(void)
 {
     return pda__api->title_icon_tapped();
 }
+
+int pda_reminder_set(int slot, int64_t when, const char *text)
+{
+    return pda__api->reminder_set(slot, when, text);
+}
+
+int64_t pda_reminder_get(int slot)
+{
+    return pda__api->reminder_get(slot);
+}
+
+int pda_background_every(int32_t minutes)
+{
+    return pda__api->background_every(minutes);
+}
+
+int pda_launch_reason(void)
+{
+    return pda__api->launch_reason();
+}

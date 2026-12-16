@@ -1,6 +1,7 @@
 #include "ui/fb.h"
 
 #include "hal.h"
+#include "os/os.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -133,8 +134,8 @@ static inline bool row_dirty(int y)
 
 void ui_fb_flush(void)
 {
-    if (!s_any_dirty) {
-        return;
+    if (!s_any_dirty || os_background()) {
+        return; /* a background run draws, but nobody sees it: the screen stays dark */
     }
     bool present = hal_lcd_present();
     int y = 0;

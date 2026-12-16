@@ -1,5 +1,6 @@
 /*
- * alarm.h — system alarms. Each owner (the Clock, its timers, the Date Book) has one slot
+ * alarm.h — system alarms. Each owner (the Clock, its timers, the Date Book, card apps'
+ * reminders) has one slot
  * holding its next alarm time. The OS wakes for the earliest slot (its own timeout while
  * awake, the RTC alarm while asleep), then shows an alert whatever app is running,
  * sounds the buzzer, and offers Snooze (as long as the user chose in Settings) and Later...
@@ -19,6 +20,7 @@ typedef enum {
     ALARM_CLOCK,
     ALARM_DATEBOOK,
     ALARM_TIMER, /* the Clock's timers and focus timer: titled "Timer", no Snooze */
+    ALARM_APP,   /* card apps' reminders (os/remind.h): titled with the app's name */
     ALARM_SLOTS
 } alarm_slot_t;
 
@@ -46,6 +48,10 @@ typedef struct {
 } alarm_keep_t;
 void alarm_keep(alarm_keep_t *out);
 void alarm_restore(const alarm_keep_t *k);
+
+/* For a slot rung for others (ALARM_APP): `name` gives the alert's title and writes into
+ * `owner` the app whose notification list gets a reminder nobody answered. */
+void alarm_set_namer(alarm_slot_t slot, const char *(*name)(char *owner, int cap));
 
 /* Earliest armed alarm, or -1. */
 int64_t alarm_next(void);

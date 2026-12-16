@@ -96,6 +96,34 @@ A tap on your icon opens your app. `pda.title_icon_tapped()` in `start` says whi
 {{#include ../../examples/water.pda/main.lua:tapped}}
 ```
 
+## Reminders and work while off
+
+A reminder rings at a time you choose even when your app is closed, or the device is off: the
+system's alarm alert, with your app's name on top, and Snooze. Each app has four, numbered 0 to
+3. Set one with the time (as `pda.now()` gives it) and a short text:
+
+```lua
+{{#include ../../examples/nudge.pda/main.lua:remind}}
+```
+
+When it has rung, `reminder(slot)` runs: at once if your app is open, otherwise just after its
+next `start`. A reminder rings once; set it again for the next day. One nobody answered also
+goes into the notification list, and a tap there opens your app.
+
+An app that fetches news, or tidies its files, can also **run by itself while the device is
+off**, every 15 minutes or more. Put `"background": true` in the manifest and call
+`pda.background(minutes)`; the user is asked the first time. Then `start` runs with the screen
+dark and `pda.launch_reason()` returning `"background"`: nothing you draw shows, and dialogs
+return as if cancelled. Do the work, tell the user with `pda.notify` if it matters, and call
+`pda.exit()`. After 30 seconds the system stops the app anyway, and a tap ends the run at once.
+
+```lua
+{{#include ../../examples/nudge.pda/main.lua:background}}
+```
+
+Runs happen only while the device is off, a few at a time in one wake, so the battery barely
+notices; requests work when Wi-Fi is on. Keep each run short.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

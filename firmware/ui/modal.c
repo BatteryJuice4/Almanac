@@ -54,6 +54,9 @@ void ui_modal_post_missed(void)
 
 bool ui_modal_get(evt_t *e, int32_t timeout_ms)
 {
+    if (os_background()) {
+        return false; /* nobody is looking: the dialog closes as if cancelled */
+    }
     uint64_t start = hal_time_ms();
     os_touch_raw_pause(); /* dialogs work in pixels, even over the Digitizer */
     for (;;) {

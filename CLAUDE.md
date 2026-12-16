@@ -912,6 +912,16 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    revision 43, markup only: `{i|...}` slanted (`ui_glyph_draw_slant`) and blocks starting `{c|` centred line
    by line (`ui/rich.c`); `sdk/examples/invite.pda`, `tests/ui/italic.txt`; the Browser shows CSS italic and
    centring with them. Untested on hardware.
+21. **Ten things for app makers (user, 2026-12-16; order and plan in `docs/decisions.md`),** in this order:
+   reminders and background runs, opening things in another app, the free memory, decoding pictures
+   for an app's own drawing, a log and crash reports, Desktop syncing card apps' own files, playing
+   sound, a compatibility check, Bluetooth LE for apps, and glance cards for Today and the launcher
+   (**with a Settings switch, off by default**: user). **Reminders and background runs done in the
+   simulator 2026-12-16 (revision 44):** `os/remind.c`, the alarm slot `ALARM_APP`, runs only while the
+   device is off (`os.c`'s `background_apps`, screen dark, no dialogs, 30 s), `pda_reminder_set/get`,
+   `pda_background_every`, `pda_launch_reason`, the manifest's `"background"`; `sdk/examples/nudge.pda`,
+   `tests/ui/reminders.txt`. **Anything that draws or asks while `os_background()` must not show.**
+   Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
