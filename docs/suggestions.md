@@ -11,12 +11,15 @@ When others make devices, people will look for "what runs Almanac". A page with 
 picture, parts and folder, made from its `device.cmake`.
 **Needs your yes for:** a page on the store's site. **My advice:** later, when there is a second device.
 
-# New on 2026-12-13
+# Agreed 2026-12-16 (user: "let's do them, but leave the store's for later")
 
-The order within each group is the order I would build them in.
+Being built in this order; each is taken out of here when done. Item 9 of 2026-12-13 was built
+as `pda_choose_find` (revision 39).
 
-## The OS
-
-### 9. Type to find in long lists: for card apps
-Built into Messages and Mail (`ui_choose_find`). Left: the same dialog in `pda.h`, with the next
-revision.
+- Browser: forms; pictures on request; a reader mode; its speed and memory checked at the
+  device's speed (`--speed device`).
+- A graphical page layout tried in the simulator only (a separate crate), to measure what a real
+  page costs before the final chip is chosen.
+- Desktop: Mail and Messages in its sync.
+- Bible: the KJV's supplied words in italic (USFM `\add`); Feeds checked with italic and centring.
+- Later, with a site to host it: the store's address, hosting and key.
