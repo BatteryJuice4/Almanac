@@ -30,5 +30,7 @@ int afree(amalloc_t *a, void *p);
 
 /* Bytes got from `grow` that are free now. */
 size_t amalloc_spare(const amalloc_t *a);
+/* The biggest free block got from `grow`, as a request can have it (0: none). */
+size_t amalloc_largest(const amalloc_t *a);
 
 #endif /* PDA_OS_AMALLOC_H */

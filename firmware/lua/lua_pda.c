@@ -3289,6 +3289,23 @@ static int l_share(lua_State *L)
     return open_result(L, pda_share(luaL_checkstring(L, 1)));
 }
 
+/* Revision 46: pda.memory() -> {total, used, peak, largest} in bytes (the Lua heap). */
+static int l_memory(lua_State *L)
+{
+    pda_memory_t m;
+    pda_memory(&m);
+    lua_createtable(L, 0, 4);
+    lua_pushinteger(L, m.total);
+    lua_setfield(L, -2, "total");
+    lua_pushinteger(L, m.used);
+    lua_setfield(L, -2, "used");
+    lua_pushinteger(L, m.peak);
+    lua_setfield(L, -2, "peak");
+    lua_pushinteger(L, m.largest);
+    lua_setfield(L, -2, "largest");
+    return 1;
+}
+
 static int l_launch_text(lua_State *L)
 {
     char *buf = lua_newuserdatauv(L, PDA_SHARE_MAX, 0);
@@ -3736,6 +3753,7 @@ int luaopen_pda(lua_State *L)
         {"open", l_open}, /* revision 45 */
         {"share", l_share},
         {"launch_text", l_launch_text},
+        {"memory", l_memory}, /* revision 46 */
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

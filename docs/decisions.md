@@ -3678,3 +3678,11 @@ file it was opened with may be read by its full path, never written (`read_path`
 Files now opens through `open_thing`, so it offers card apps for their files too; Memo Pad gained
 Record > Send To.... Nothing is kept across a restart. `os/open.c`, example
 `sdk/examples/postcard.pda`, `tests/ui/openwith.txt`. Untested on hardware.
+
+**(3) The app's memory: `pda.h` revision 46.** `pda_memory(pda_memory_t *)`: total, used, peak and
+the largest single block, in bytes. For a Lua app its Lua heap (`lua_rt.c` registers
+`pda_rt_set_memory_hook` while the state lives, so `pda_api.c`, which Desktop builds too, needs no
+Lua), for a C or Rust app `pda_malloc`'s blocks plus what is left of the app heap
+(`amalloc_largest`). Apps use it to size what they load at once, as devices' memory differs.
+Screen tests can fix the Lua arena with a `# lua-heap: KB` line, so pictures that show it stay the
+same under `--psram 8`. Example `sdk/examples/room.pda`, `tests/ui/room.txt`.

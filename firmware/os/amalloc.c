@@ -181,6 +181,17 @@ void *arealloc(amalloc_t *a, void *p, size_t size)
     return q;
 }
 
+size_t amalloc_largest(const amalloc_t *a)
+{
+    size_t best = 0;
+    for (const amalloc_free_t *f = a->free; f; f = f->next) {
+        if (f->h.size > best) {
+            best = f->h.size;
+        }
+    }
+    return best > sizeof(hdr_t) ? best - sizeof(hdr_t) : 0;
+}
+
 size_t amalloc_spare(const amalloc_t *a)
 {
     size_t n = 0;

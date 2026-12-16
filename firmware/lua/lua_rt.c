@@ -210,6 +210,18 @@ static void warn_fn(void *ud, const char *msg, int tocont)
     }
 }
 
+/* pda_memory while a Lua app runs (revision 46): its Lua heap. */
+static void memory_hook(pda_memory_t *out)
+{
+    size_t total = s_heap.limit ? s_heap.limit : s_heap.size;
+    size_t room = total > s_heap.used ? total - s_heap.used : 0;
+    size_t largest = lh_largest_free(&s_heap);
+    out->total = (uint32_t)total;
+    out->used = (uint32_t)s_heap.used;
+    out->peak = (uint32_t)s_heap.peak;
+    out->largest = (uint32_t)(largest < room ? largest : room);
+}
+
 static void close_state(void)
 {
     if (!s_L) {
@@ -229,6 +241,7 @@ static void close_state(void)
     s_armed = false;
     LOG_I(TAG, "%s: heap peak %u KB of %u KB", s_id, (unsigned)(s_heap.peak / 1024),
           (unsigned)(s_heap.size / 1024));
+    pda_rt_set_memory_hook(NULL);
 }
 
 /* Stops the app: tells the user, frees everything, goes back to the launcher. */
@@ -745,6 +758,7 @@ bool lua_rt_start_dir(const char *id, const char *title, const char *dir)
         return false;
     }
     lh_init(&s_heap, arena, size);
+    pda_rt_set_memory_hook(memory_hook);
     s_L = lua_newstate(l_alloc, NULL);
     if (!s_L) {
         die("out of memory while starting");

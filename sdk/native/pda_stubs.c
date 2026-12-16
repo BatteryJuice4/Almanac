@@ -870,3 +870,8 @@ int pda_launch_text(char *out, int cap)
 {
     return pda__api->launch_text(out, cap);
 }
+
+int pda_memory(pda_memory_t *out)
+{
+    return pda__api->memory(out);
+}

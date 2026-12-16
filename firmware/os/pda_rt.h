@@ -36,6 +36,8 @@ const char *pda_rt_data_dir(void);
 /* pda_malloc's memory, which is part of the app heap: bytes handed out now and at most,
  * and bytes taken from the app heap for it but free again (for the simulator's host). */
 void pda_rt_malloc_info(size_t *in_use, size_t *peak, size_t *spare);
+/* A runtime with its own heap (Lua) answers pda_memory while it runs; NULL: pda_malloc's. */
+void pda_rt_set_memory_hook(void (*hook)(pda_memory_t *out));
 
 /* Restricts drawing to the app area for the duration of an app callback. */
 /* Revision 30: a file name from a document's title (pda_save_document's rules), with

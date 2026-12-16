@@ -167,6 +167,33 @@ void pda_rt_malloc_info(size_t *in_use, size_t *peak, size_t *spare)
     *spare = amalloc_spare(&s_mem);
 }
 
+static void (*s_memory_hook)(pda_memory_t *out);
+
+void pda_rt_set_memory_hook(void (*hook)(pda_memory_t *out))
+{
+    s_memory_hook = hook;
+}
+
+/* Revision 46. */
+int pda_memory(pda_memory_t *out)
+{
+    if (!out) {
+        return PDA_E_INVAL;
+    }
+    if (s_memory_hook) {
+        s_memory_hook(out);
+        return 0;
+    }
+    /* pda_malloc's blocks, and what is left of the app heap for it to grow into (less what
+     * the app's code and the system took). */
+    size_t left = os_app_heap_free(), largest = amalloc_largest(&s_mem);
+    out->used = (uint32_t)s_mem.in_use;
+    out->peak = (uint32_t)s_mem.peak;
+    out->total = (uint32_t)(s_mem.in_use + amalloc_spare(&s_mem) + left);
+    out->largest = (uint32_t)(largest > left ? largest : left > 16 ? left - 16 : 0);
+    return 0;
+}
+
 static char s_id[PKG_ID_MAX + 1]; /* the running app's id (settings pages) */
 static char s_pkg_dir[HAL_FS_PATH_MAX]; /* its package (pda_rt_set_package_dir) */
 static bool s_gps;         /* this app asked for the location */

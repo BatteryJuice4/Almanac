@@ -710,6 +710,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.launch_reason()` | Revision 44: `"normal"`, or `"background"` in a background run. Revision 45: also `"open"` (started to open a link or file) and `"share"` (started with text sent to it): `pda.launch_text()` has it. |
 | `pda.open(what)` | Revision 45: hands a link (`"mailto:ann@x.org?subject=Hi&body=..."`, `"sms:+1555..."`, `"https://..."`) or a file (a full `/sd/...` path, or a name in the app's own folder) to the app that opens it: Mail, Messages, Memo Pad, Reader, Photos, or a card app whose manifest lists it in `"opens"`; the user chooses when several can. That app starts when this one returns. `true`, `false` (the user cancelled), or nil and why (`"no app opens it"`, `"not now"` in a background run). Example: `sdk/examples/postcard.pda`. |
 | `pda.share(text)` | Revision 45: offers text to the apps that take it (Send To): Memo Pad, To Do and Mail, and card apps whose manifest says `"receives": ["text"]`. Returns as `pda.open`. |
+| `pda.memory()` | Revision 46: the app's Lua heap in bytes: `{total = ..., used = ..., peak = ..., largest = ...}`; `largest` is the biggest piece one allocation can get now. Garbage counts as used until collected (`collectgarbage()`). Example: `sdk/examples/room.pda`. |
 | `pda.launch_text()` | Revision 45: the link, the file's full path or the text the app was started with, or nil. The same until the app stops. A file it was opened with may be read with `pda.read(path)` (and parts of it), never written. |
 | `pda.qr_body()` | Revision 5: the body of the scanned code the app was opened with (a string, may be empty), or nil if it was opened normally. Readable until the app stops. |
 | `pda.qr_field(key)` | Revision 5: a header field of that code, unescaped: `"KIND"`, `"TITLE"`, or your own `"X-..."` key; nil if absent. |
@@ -930,3 +931,5 @@ true`, asked once) and `pda_launch_reason` (`PDA_LAUNCH_*`).
 Revision 45 adds opening things in other apps: `pda_open` (a link or a file, to the app that
 opens it), `pda_share` (text, to the apps that take it), `pda_launch_text` and
 `PDA_LAUNCH_OPEN` / `PDA_LAUNCH_SHARE`; the manifest's `"opens"` and `"receives"`.
+Revision 46 adds `pda_memory` (`pda_memory_t`: total, used, peak and largest, in bytes): for a C
+or Rust app, `pda_malloc`'s memory and the app heap it grows into.

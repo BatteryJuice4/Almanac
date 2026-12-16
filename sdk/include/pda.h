@@ -71,7 +71,8 @@
  * revision 44 (2026-12-16) reminders and background runs (pda_reminder_set/get,
  * pda_background_every, pda_launch_reason, PDA_EVT_REMINDER; the manifest's "background");
  * revision 45 (2026-12-16) opening things in other apps (pda_open, pda_share,
- * pda_launch_text, PDA_LAUNCH_OPEN/SHARE; the manifest's "opens" and "receives").
+ * pda_launch_text, PDA_LAUNCH_OPEN/SHARE; the manifest's "opens" and "receives"); revision 46
+ * (2026-12-16) the app's memory (pda_memory).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -111,7 +112,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 45
+#define PDA_API_REVISION 46
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1676,6 +1677,21 @@ int pda_launch_reason(void);
 int pda_open(const char *what);
 int pda_share(const char *text);
 int pda_launch_text(char *out, int cap);
+
+/* ---- Revision 46 (2026-12-16) --------------------------------------------------------------- */
+
+/* The app's own memory, in bytes: for a Lua app its Lua heap, for a C or Rust app what
+ * pda_malloc hands out (with the app heap it grows into). `used` counts what is allocated now
+ * (in Lua, garbage too until it is collected), `peak` the most since the app started, `largest`
+ * the biggest single block a request can get now. A big file or picture can be read in parts
+ * when `largest` is small. Returns 0, or PDA_E_INVAL for NULL. */
+typedef struct {
+    uint32_t total;
+    uint32_t used;
+    uint32_t peak;
+    uint32_t largest;
+} pda_memory_t;
+int pda_memory(pda_memory_t *out);
 
 #ifdef __cplusplus
 }

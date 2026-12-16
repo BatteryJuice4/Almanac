@@ -147,6 +147,21 @@ several apps can open something, the user chooses. Your app then starts with
 A file you were opened with may be read by its full path, as Postcard does, but not changed:
 save a copy in your own folder for that.
 
+## How much memory there is
+
+Devices differ: a Lua app has 1 MB on the test board and 3 MB on a Rev 1 Almanac, and later
+devices may have more or less. `pda.memory()` tells your app what it has, in bytes: `total`,
+`used` now, the `peak` since it started, and the `largest` piece a single allocation can get
+(smaller than what is free once memory is broken up). Lua counts garbage as used until it is
+collected, so call `collectgarbage()` first for a true figure.
+
+```lua
+{{#include ../../examples/room.pda/main.lua:memory}}
+```
+
+Use it to choose how much to load at once: a map or a book is read a part at a time when
+`largest` is small. C and Rust apps get the same figures for `pda_malloc`'s memory.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the
@@ -155,7 +170,7 @@ reason, and goes back to the launcher, if the app:
 - raises an error it doesn't catch;
 - runs for more than **5 seconds** without returning (an endless loop, or far too much
   work in one go);
-- uses more memory than its 2 MB heap;
+- uses more memory than its heap (see below);
 - recurses too deeply.
 
 <div class="shots">

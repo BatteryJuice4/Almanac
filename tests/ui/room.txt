@@ -1,0 +1,18 @@
+# themes: both
+# lua-heap: 1024
+# pda.h revision 46 (sdk/examples/room.pda): pda.memory gives the app's Lua heap, what is in
+# use, the most so far and the biggest piece free; taking 256 KB twice and letting go.
+copydir sdk/examples/room.pda /sd/PDA/apps/room.pda
+usb connect
+usb eject
+wait 100
+app room
+wait 50
+check room_start_$THEME
+tap 40 112                  # Take 256 KB
+tap 40 112                  # and again
+wait 20
+check room_taken_$THEME
+tap 120 112                 # Let Go: in use drops, the peak stays
+wait 20
+check room_freed_$THEME
