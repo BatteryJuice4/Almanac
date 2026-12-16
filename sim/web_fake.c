@@ -3,7 +3,7 @@
  *
  *   www.test     http (80) and https (443, a trusted certificate): /hello, /json, /long
  *                (5000 bytes), /chunked, /gzip (gzip when asked for), /echo (any method:
- *                what came), /redirect (to /hello), /away (to http://plain.test/page),
+ *                what came, and the query if there is one), /redirect (to /hello), /away (to http://plain.test/page),
  *                /loop (to itself), /cookie/set, /cookie/show, anything else 404
  *   plain.test   http only: /page
  *   self.test    https with a self-signed certificate (refused unless trusted on first use)
@@ -241,13 +241,15 @@ static void serve_http(fconn_t *c, const char *req, const char *body, int body_l
         } else {
             answer(h, 200, "text/plain", NULL, "Not squeezed.\n", 14);
         }
-    } else if (!strcmp(path, "/echo")) {
+    } else if (!strncmp(path, "/echo", 5) && (path[5] == 0 || path[5] == '?')) {
         char type[96], xkey[64];
         header(req, "Content-Type", type, sizeof(type));
         header(req, "X-Key", xkey, sizeof(xkey));
         int n = snprintf(out, sizeof(out), "method %s\nlength %d\ntype %s\nx-key %s\nbody %.*s\n",
                          method, body_len, type[0] ? type : "-", xkey[0] ? xkey : "-",
                          body_len < 2000 ? body_len : 2000, body ? body : "");
+        if (path[5] == '?' && n < (int)sizeof(out)) /* a form sent with GET */
+            n += snprintf(out + n, sizeof(out) - (size_t)n, "query %s\n", path + 6);
         answer(h, 200, "text/plain", NULL, out, n);
     } else if (!strcmp(path, "/redirect")) {
         answer(h, 302, "text/plain", "Location: /hello\r\n", NULL, 0);
@@ -518,6 +520,8 @@ bool web_fake_command(int argc, char **argv, const char **why)
                            : ext && !strcmp(ext, ".gmi")  ? "text/gemini"
                            : ext && !strcmp(ext, ".txt")  ? "text/plain; charset=utf-8"
                            : ext && !strcmp(ext, ".png")  ? "image/png"
+                           : ext && !strcmp(ext, ".jpg")  ? "image/jpeg"
+                           : ext && !strcmp(ext, ".gif")  ? "image/gif"
                                                           : "application/octet-stream";
         snprintf(s->type, sizeof(s->type), "%s", type);
         return true;
