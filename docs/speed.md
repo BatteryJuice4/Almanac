@@ -222,7 +222,9 @@ reason; 300 MHz while there is work (the chip is rated for 150; published tests 
 ## Other chips (looked up 2026-12-11; nothing decided)
 
 What matters: speed while working, and current asleep *with the memory kept*, since the
-device sleeps almost all day. CoreMark a second; makers' figures with their own compilers
+device sleeps almost all day. For a graphical browser (2026-12-16, measured in the
+simulator, `../Almanac-Apps/docs/browser-speed.md`): laying out a 172 KB page takes about
+185 ms at Rev 1's 150 MHz and 2.2 MB, so memory (16 MB PSRAM), not speed, decides it. CoreMark a second; makers' figures with their own compilers
 unless noted, so expect a third less with GCC.
 
 | Chip | Speed | Asleep | Memory, radio, package | Verdict |
