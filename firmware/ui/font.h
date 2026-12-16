@@ -68,6 +68,9 @@ uint32_t ui_char_base(uint32_t cp);
 
 /* Draws glyph g of f with its top-left at x, y. */
 void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c);
+/* The same, slanted (italic): rows above the baseline move right, a pixel every few rows,
+ * rows below it left. Japanese glyphs are drawn upright. */
+void ui_glyph_draw_slant(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c);
 
 /* Width in pixels of the first n bytes of s (n < 0: whole string). No trailing spacing. */
 int ui_text_width_n(const ui_font_t *f, const char *s, int n);

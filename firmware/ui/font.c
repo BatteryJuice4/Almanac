@@ -84,6 +84,22 @@ void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_col
     }
 }
 
+void ui_glyph_draw_slant(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c)
+{
+    if (!g || !g->width || (g->offset & UI_JA_GLYPH)) {
+        ui_glyph_draw(f, g, x, y, c);
+        return;
+    }
+    int stride = (g->width + 7) / 8;
+    int step = f->height >= 14 ? 4 : 3; /* rows a pixel: about 1 in 4, as print italics */
+    for (int row = 0; row < f->height; row++) {
+        int d = f->ascent - 1 - row;
+        int shift = d >= 0 ? d / step : -((-d + step - 1) / step);
+        ui_fb_bitmap(x + shift, y + row, f->bits + g->offset + row * stride, g->width, 1, stride,
+                     c);
+    }
+}
+
 /* The glyph of the character at s (n bytes left; < 0: to its NUL). A character cut off by the
  * end of the text, as a full buffer leaves it, is not drawn. */
 static const ui_glyph_t *glyph_at(const ui_font_t *f, const char *s, int n, int *len)

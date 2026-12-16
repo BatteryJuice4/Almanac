@@ -3632,3 +3632,11 @@ settings found by the Find button.
   `js_sites.txt`). Scripts get 1 MB of memory and 3 s at a time; pages over 256 KB, or over 12,000 elements,
   are read without styles or scripts. Duktape is in the Apps repo only (`crates/js`), not in the firmware.
   Untested on hardware: its speed and memory on the RP2350 are unknown.
+- **Italic and centred text in text views** (user, 2026-12-16: "add the italic revision"; `pda.h` revision
+  43, markup only). Two spans, chosen because older systems already ignore span letters they do not know, so
+  the same text reads plainly there: `{i|...}` slants the glyphs (rows above the baseline moved right a pixel
+  every 3-4 rows, `ui_glyph_draw_slant`; no italic font, no flash cost), and a block whose text starts `{c|`
+  (after its mark, `# {c|Title}`) has each line centred (`ui/rich.c` holds a line back, up to 128
+  characters, 2.5 KB of static SRAM, until its width is known). Japanese glyphs stay upright. Example
+  `sdk/examples/invite.pda`, `tests/ui/italic.txt`. The Browser's CSS `font-style: italic`, `<em>`/`<i>`
+  and `text-align: center` use them.

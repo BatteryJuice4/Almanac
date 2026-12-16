@@ -19,6 +19,8 @@
  * numbers), {1|text} {2|text} {3|text} marks (yellow, green and cyan behind the text on
  * colour screens; an underline, a box and a dotted underline in mono). Up to four nest;
  * a letter not listed makes a span that changes nothing.
+ * Revision 43: {i|text} slanted (italic); a block whose text starts with {c| (after its
+ * mark: "# {c|Title}") has each of its lines centred. On older devices both show plain.
  *
  * Everything here walks the text one displayed character at a time (rich_walk), so
  * drawing, hitting a link and finding text all agree on where each character is.

@@ -1,0 +1,12 @@
+# themes: both
+# Text-view markup of pda.h revision 43 through the Invitation SDK example
+# (sdk/examples/invite.pda): a centred heading, a centred block with line breaks, italic
+# words in a paragraph (bold italic too), and a centred red italic line.
+settime 2026-12-16T09:00
+copydir sdk/examples/invite.pda /sd/PDA/apps/invite.pda
+usb connect
+usb eject
+wait 100
+app invite
+wait 100
+check italic_page_$THEME

@@ -23,6 +23,7 @@
 #define INDENT_W 12 /* each level of ": " indent, and the hang of its wrapped lines */
 #define WORD_MAX 48 /* longer words are broken where they meet the edge */
 #define NO_WRAP  30000
+#define LINE_MAX 128 /* characters of a centred line held back until its width is known */
 
 typedef enum { RW_CHAR, RW_BULLET, RW_BAR, RW_RULE, RW_LINE_END } rw_kind_t;
 
@@ -42,6 +43,7 @@ typedef struct {
 #define RS_RED     0x01u
 #define RS_SMALL   0x02u
 #define RS_MARK(s) (((s) >> 2) & 3u)
+#define RS_ITALIC  0x10u /* {i|...} slanted (revision 43) */
 #define RS_SPANS   4 /* nested at most */
 
 typedef bool (*rw_fn)(void *ctx, const rw_item_t *it); /* false: stop walking */
@@ -92,9 +94,11 @@ static bool inl_next(inl_t *s, uint32_t *c, uint16_t *raw, int *len)
                 s->sty |= RS_RED;
             } else if (x == 's') {
                 s->sty |= RS_SMALL;
+            } else if (x == 'i') {
+                s->sty |= RS_ITALIC;
             } else if (x >= '1' && x <= '3') {
                 s->sty = (uint8_t)((s->sty & ~(3u << 2)) | (unsigned)(x - '0') << 2);
-            } /* other letters: a span that changes nothing (later revisions) */
+            } /* {c|: centres its block (rich_walk); other letters: nothing (later revisions) */
             s->pos += 3;
             continue;
         }
@@ -150,6 +154,16 @@ typedef struct {
     uint8_t wlen[WORD_MAX], wsty[WORD_MAX];
     const ui_font_t *wfont[WORD_MAX];
     int wn, ww;
+    /* a centred block's line, emitted when it ends (revision 43) */
+    bool center;
+    struct {
+        int16_t x, w;
+        const ui_font_t *font;
+        uint32_t c;
+        uint16_t raw, link;
+        uint8_t len, sty;
+    } lb[LINE_MAX];
+    int ln;
 } walk_t;
 
 static void emit(walk_t *k, const rw_item_t *it)
@@ -159,8 +173,32 @@ static void emit(walk_t *k, const rw_item_t *it)
     }
 }
 
+/* Emits the centred line held back, moved right by half the room left on it. */
+static void center_flush(walk_t *k)
+{
+    if (!k->ln) {
+        return;
+    }
+    int n = k->ln, right = k->line_x;
+    while (n > 0 && k->lb[n - 1].c == ' ') { /* a space at the end takes no room */
+        n--;
+    }
+    if (n > 0) {
+        right = k->lb[n - 1].x + k->lb[n - 1].w;
+    }
+    int off = (k->width - right) / 2 > 0 ? (k->width - right) / 2 : 0;
+    for (int i = 0; i < k->ln; i++) {
+        rw_item_t it = {RW_CHAR,       k->lb[i].x + off, k->y,           k->lb[i].w,
+                        k->lh,         k->lb[i].font,    k->lb[i].c,     k->lb[i].raw,
+                        k->lb[i].link, k->lb[i].len,     k->lb[i].sty};
+        emit(k, &it);
+    }
+    k->ln = 0;
+}
+
 static void new_line(walk_t *k)
 {
+    center_flush(k);
     k->y += k->lh;
     k->x = k->indent;
     k->line_x = k->x;
@@ -170,8 +208,23 @@ static void put_char(walk_t *k, const ui_font_t *f, uint32_t c, uint16_t raw, ui
                      int len, uint8_t sty)
 {
     int a = adv(f, c);
-    rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link, (uint8_t)len, sty};
-    emit(k, &it);
+    if (k->center) {
+        if (k->ln == LINE_MAX) {
+            center_flush(k); /* a very long line: what is held is centred on its own */
+        }
+        k->lb[k->ln].x = (int16_t)k->x;
+        k->lb[k->ln].w = (int16_t)a;
+        k->lb[k->ln].font = f;
+        k->lb[k->ln].c = c;
+        k->lb[k->ln].raw = raw;
+        k->lb[k->ln].link = link;
+        k->lb[k->ln].len = (uint8_t)len;
+        k->lb[k->ln].sty = sty;
+        k->ln++;
+    } else {
+        rw_item_t it = {RW_CHAR, k->x, k->y, a, k->lh, f, c, raw, link, (uint8_t)len, sty};
+        emit(k, &it);
+    }
     k->x += a;
 }
 
@@ -332,6 +385,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             }
             skip = kind == LK_QUOTE ? 2 : lead;
             if (brk) { /* "\\" at the end of the last line: a new line, as the block's first */
+                center_flush(&k);
                 k.y += k.lh;
                 k.x = k.line_x = k.first_x;
             } else if (k.x > k.line_x && k.x + adv(bf, ' ') <= k.width) {
@@ -339,12 +393,14 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
                          0); /* the line break, as a space */
             }
         } else if (kind == LK_BLANK) {
+            k.center = false;
             k.y += GAP;
             emit(&k, &end_it);
             pos = e + 1;
             first = false;
             continue;
         } else if (kind == LK_RULE) {
+            k.center = false;
             rw_item_t it = {RW_RULE, 0, k.y + 4, k.width, 1};
             emit(&k, &it);
             k.y += 9;
@@ -365,6 +421,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
                 k.indent = k.x + INDENT_W;
             }
             k.first_x = k.line_x = k.x;
+            k.center = starts(ln + skip, n - skip, "{c|"); /* a centred block (revision 43) */
             top = k.y;
             if (kind == LK_NUMBER) { /* the number, then the rest hangs under its text */
                 for (int i = 0; i < skip; i++) {
@@ -416,6 +473,7 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
             }
         }
         cont = false;
+        center_flush(&k);
         k.y += k.lh;
         if (bk == LK_BULLET) {
             rw_item_t it = {RW_BULLET, 4, top + k.lh / 2 - 1, 3, 3};
@@ -537,7 +595,9 @@ static bool paint_item(void *ctx, const rw_item_t *it)
         if (it->sty & RS_SMALL) {
             ty = y; /* raised */
         }
-        if (it->c != ' ') {
+        if (it->c != ' ' && (it->sty & RS_ITALIC)) {
+            ui_glyph_draw_slant(it->font, ui_font_glyph(it->font, it->c), x, ty, fg);
+        } else if (it->c != ' ') {
             ui_glyph_draw(it->font, ui_font_glyph(it->font, it->c), x, ty, fg);
         }
         if (it->link) {

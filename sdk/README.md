@@ -909,3 +909,6 @@ Revision 41 adds `pda_find_target` (`pda_find_target_t`) and the manifest's `"fi
 button in an app's own files.
 Revision 42 adds icons in the launcher's title row: `pda_title_icon_set`, `pda_title_icon_clear`
 and `pda_title_icon_tapped` (`pda_title_icon_t`); the user is asked once.
+Revision 43 adds text-view markup (no new functions): `{i|...}` italic (slanted), and a block
+whose text starts with `{c|` (after its mark, as in `# {c|Title}`) centred line by line. Older
+systems show both as plain text.

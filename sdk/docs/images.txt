@@ -82,6 +82,9 @@ tv-color.png            textview_home_color
 # Text-view markup, revision 35 (sdk/examples/verses.pda, tests/ui/richmarks.txt)
 tv-marks.png            richmarks_marked_mono
 tv-marks-color.png      richmarks_marked_color
+# Italic and centred text, revision 43 (sdk/examples/invite.pda, tests/ui/italic.txt)
+tv-italic.png           italic_page_mono
+tv-italic-color.png     italic_page_color
 
 # More styles, revision 13 (sdk/examples/extras.pda, tests/ui/extras.txt)
 ex-choose.png           extras_suggest_mono

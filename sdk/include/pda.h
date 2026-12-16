@@ -66,7 +66,8 @@
  * manifest's "mic"); revision 40 (2026-12-13) times and dates the way the user likes
  * them (pda_format_time, pda_time_style); revision 41 (2026-12-14) the Find button in an app's
  * own files (the manifest's "find", pda_find_target); revision 42 (2026-12-14) icons in the
- * launcher's title row (pda_title_icon_set, pda_title_icon_tapped).
+ * launcher's title row (pda_title_icon_set, pda_title_icon_tapped); revision 43 (2026-12-16)
+ * more text-view markup ({i|...} italic, a block starting {c| centred; no new functions).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -106,7 +107,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 42
+#define PDA_API_REVISION 43
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);

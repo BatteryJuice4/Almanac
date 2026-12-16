@@ -343,3 +343,5 @@ ABI(PDA_API_REVISION >= 41 && sizeof(pda_find_target_t) == 68 && offsetof(pda_fi
 /* Revision 42: icons in the launcher's title row. */
 ABI(PDA_API_REVISION >= 42 && sizeof(pda_title_icon_t) == 68 && offsetof(pda_title_icon_t, label) == 32 &&
     offsetof(pda_title_icon_t, text) == 56 && offsetof(pda_title_icon_t, on) == 64);
+/* Revision 43: text-view markup only ({i|...}, {c|...}; ui/rich.c). */
+ABI(PDA_API_REVISION >= 43);

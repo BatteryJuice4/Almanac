@@ -619,6 +619,25 @@ Revision 35 adds markup for texts such as poetry and scripture; the **Verses** e
   in mono. In plain text write `\{` and `\}`.
 - Check `pda.API_REVISION >= 35`: older systems show the marks as they are typed.
 
+### Italic and centred text (revision 43)
+
+<div class="shots">
+<figure><img class="shot" src="img/tv-italic.png" alt="A centred heading and verse over a paragraph with italic words"><figcaption>Centred blocks and italic in mono</figcaption></figure>
+<figure><img class="shot" src="img/tv-italic-color.png" alt="The same page in colour, an italic red line"><figcaption>In colour</figcaption></figure>
+</div>
+
+Revision 43 adds two spans; the **Invitation** example (`sdk/examples/invite.pda`) uses both:
+
+```lua
+{{#include ../../examples/invite.pda/main.lua:page}}
+```
+
+- `{i|words}` slants the words: italic in any font, bold included. It nests with the other
+  spans (`{r|{i|...}}`).
+- A block whose text starts with `{c|` is centred: each of its wrapped lines, headings
+  included (`# {c|Title}`). Like every span it ends with its line, but the whole block stays centred.
+- Older systems show both as plain text, so the page still reads there.
+
 ## More styles and a number dialog (revision 13)
 
 <div class="shots">

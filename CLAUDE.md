@@ -908,6 +908,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    in `../Almanac-Apps` (Browser 1.1 and 1.2; `docs/decisions.md`): Gopher (the simulator's `gopher.test`), CSS's
    text-relevant rules (`crates/webtext`'s `dom.rs`, `css.rs`), JavaScript with Duktape (MIT; `crates/js`), CSS on and
    scripts off by default, a per-site choice. Untested on hardware.
+20. **Italic and centred text in text views (user, 2026-12-16), done in the simulator the same day:** `pda.h`
+   revision 43, markup only: `{i|...}` slanted (`ui_glyph_draw_slant`) and blocks starting `{c|` centred line
+   by line (`ui/rich.c`); `sdk/examples/invite.pda`, `tests/ui/italic.txt`; the Browser shows CSS italic and
+   centring with them. Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
