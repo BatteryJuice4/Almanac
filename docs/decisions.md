@@ -3783,3 +3783,12 @@ How (`docs/audio-out.md`): the router `os/aout.c` picks the output and Voice Mem
 `pda_feature(PDA_FEAT_SPEAKER)` now counts any output). `HAL_VERSION` 5: `hal_aout_*` (the codec
 part `audio_tlv320dac3100`, our MIT driver repository `tlv320dac3100-driver`), `hal_bt_audio_*`,
 and `port_i2s_*` in `port.h`. Up to four headphones remembered (`bt.audio1`..`4`).
+
+## 2026-12-16: No USB-C audio adapters
+
+The user asked whether a USB-C audio adapter could be an output too, then decided it is **not worth
+it**: the USB port stays device-only (charging and sync). Active adapters would need the Almanac to be
+a USB host with 5 V on the port (a role chip and a switch, about $1-2, Rev 1 only; no charging or sync
+meanwhile), our own USB audio host code (TinyUSB has none) and isochronous transfers in the RP2350's
+host driver (missing in TinyUSB); passive analog adapters would need an analog switch from the codec to
+the USB-C pins. The Rev 1 jack and Bluetooth headphones cover sound output (docs/audio-out.md).

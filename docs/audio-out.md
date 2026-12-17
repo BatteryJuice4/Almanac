@@ -103,6 +103,8 @@ The pretend Bluetooth headphones "Sam's Earbuds" and speaker "Desk Speaker" (`si
 (`module`, `speaker`, `headphones`, `bluetooth`, `none`) and, with MS, at least that much has played
 there. Outputs take samples at the real rate of simulated time.
 
+USB-C audio adapters are not supported (user, 2026-12-16; `docs/decisions.md`).
+
 The screen test `tests/ui/audioout.txt` plays through the speaker, the jack, a chosen output and
 the earbuds, with their buttons and their going away.
 
