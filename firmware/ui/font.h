@@ -99,6 +99,12 @@ int ui_text_fit(const ui_font_t *f, const char *s, int max_w);
  * not fit (the forms are designed for the English words). */
 const ui_font_t *ui_font_fit(const ui_font_t *f, const char *s, int max_w);
 
+/* Text drawn cut short with "..." (a translation too long for its place): the simulator's
+ * language check (script `cuts`, Almanac Studio) listens; NULL stops it. Nothing on the device. */
+typedef void (*ui_cut_hook_t)(const char *text, int x, int y, int w);
+void ui_set_cut_hook(ui_cut_hook_t hook);
+void ui_note_cut(const char *text, int len, int x, int y, int w);
+
 /* Draws s, cut with "..." if it is wider than max_w. Returns the x after the text. */
 int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_w,
                        ui_color_t c);

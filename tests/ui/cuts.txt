@@ -1,0 +1,21 @@
+# themes: both
+# The language check (Almanac Studio's Check Languages, sim/README.md `cuts`): text drawn cut
+# short with "...", or too long for its control, is heard; English fits, German does not.
+copydir tests/data/cuts.pda /sd/PDA/apps/cuts.pda
+usb connect
+usb eject
+wait 100
+cuts clear
+app cuts
+wait 100
+cuts none
+check cuts_en_$THEME
+setting lang de,en
+usb connect
+usb eject
+wait 100
+cuts clear
+app cuts
+wait 100
+cuts show
+check cuts_de_$THEME

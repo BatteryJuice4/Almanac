@@ -178,6 +178,24 @@ const ui_font_t *ui_font_fit(const ui_font_t *f, const char *s, int max_w)
     return ours && f != &ui_font_small && ui_text_width(f, s) > max_w ? &ui_font_small : f;
 }
 
+static ui_cut_hook_t s_cut_hook;
+
+void ui_set_cut_hook(ui_cut_hook_t hook)
+{
+    s_cut_hook = hook;
+}
+
+void ui_note_cut(const char *text, int len, int x, int y, int w)
+{
+    if (s_cut_hook) {
+        char t[160];
+        int n = len < 0 || len >= (int)sizeof(t) ? (int)strnlen(text, sizeof(t) - 1) : len;
+        memcpy(t, text, (size_t)n);
+        t[n] = '\0';
+        s_cut_hook(t, x, y, w);
+    }
+}
+
 int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_w,
                        ui_color_t c)
 {
@@ -188,6 +206,7 @@ int ui_text_draw_trunc(const ui_font_t *f, int x, int y, const char *s, int max_
     if (ui_text_width(f, s) <= max_w) {
         return ui_text_draw(f, x, y, s, c);
     }
+    ui_note_cut(s, -1, x, y, max_w);
     int dots = ui_text_width(f, "...") + trailing_space(f, ".", 1);
     int n = ui_text_fit(f, s, max_w - dots);
     while (n > 0 && s[n - 1] == ' ') {

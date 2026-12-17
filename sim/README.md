@@ -94,6 +94,7 @@ of earlier input.
 | `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space, `\t` tab. `#` cannot appear (it starts a comment) |
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
 | `cliphas WORDS...` | The clipboard holds that text (words joined as in `filehas`); `cliphas` alone: it is empty |
+| `cuts clear\|show\|none` | The language check: `clear` starts listening for text drawn cut short with "..." (or too long for its control: width -1); `show` logs each one with the tag `cut` (x,y width "text"); `none` fails if there is any. Almanac Studio's Check Languages uses it |
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
 | `filelacks PATH WORDS...` | Fail if the file holds the words (a missing file passes): text that must not be readable there |
 | `rmfile PATH` | Delete a file on the simulated storage |

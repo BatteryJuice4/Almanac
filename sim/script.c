@@ -64,6 +64,7 @@
 #include "ui/color.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
+#include "ui/font.h"
 #include "os/cfg.h"
 #include "ui/silk.h"
 #include "ui/stroke.h"
@@ -151,6 +152,36 @@ static FILE *s_file;
 static const char *s_path;
 static int s_line_no;
 static int s_failures;
+
+/* Text cut short (script `cuts`): each once, by its text and place. */
+#define CUTS_MAX 64
+static struct {
+    char text[96];
+    int16_t x, y, w;
+} s_cuts[CUTS_MAX];
+static int s_cut_n;
+
+static void cut_heard(const char *text, int x, int y, int w)
+{
+    for (int i = 0; i < s_cut_n; i++) {
+        if (s_cuts[i].x == x && s_cuts[i].y == y && !strncmp(s_cuts[i].text, text, sizeof(s_cuts[i].text) - 1)) {
+            return; /* drawn again */
+        }
+    }
+    if (s_cut_n < CUTS_MAX) {
+        snprintf(s_cuts[s_cut_n].text, sizeof(s_cuts[s_cut_n].text), "%s", text);
+        s_cuts[s_cut_n].x = (int16_t)x;
+        s_cuts[s_cut_n].y = (int16_t)y;
+        s_cuts[s_cut_n].w = (int16_t)w;
+        s_cut_n++;
+    }
+}
+
+static void cuts_start(void)
+{
+    s_cut_n = 0;
+    ui_set_cut_hook(cut_heard);
+}
 
 /* "<the script's folder>/<rel>" in out if that folder or file exists (copydir). */
 static bool script_dir_path(const char *rel, char *out, size_t cap)
@@ -1493,6 +1524,26 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         if (argc == 1 ? clip[0] != '\0' : !strstr(clip, text)) {
             fail("cliphas: the clipboard holds \"%s\"", clip);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "cuts") == 0 && argc == 2) {
+        /* cuts clear | show | none: text drawn cut short with "...", or too long for its
+         * control, since the last clear (the language check: Almanac Studio, ui_note_cut).
+         * show logs each with the tag "cut"; none fails if there is any. */
+        if (!strcmp(argv[1], "clear")) {
+            cuts_start();
+        } else if (!strcmp(argv[1], "show")) {
+            for (int i = 0; i < s_cut_n; i++) {
+                LOG_I("cut", "%d,%d %d \"%s\"", s_cuts[i].x, s_cuts[i].y, s_cuts[i].w, s_cuts[i].text);
+            }
+            LOG_I("cut", "%d cut", s_cut_n);
+        } else if (!strcmp(argv[1], "none")) {
+            if (s_cut_n) {
+                fail("cuts: \"%s\" is cut short (`cuts show` lists all)", s_cuts[0].text);
+            }
+        } else {
+            fail("cuts: %s? (clear, show or none)", argv[1]);
         }
         return SCRIPT_CONTINUE;
     }

@@ -1,0 +1,5 @@
+title = Schnittprüfung
+save = Änderungen speichern
+ok = Fertigstellen
+note = Eine Notiz, zu lang für die zwei Zeilen ihres Platzes.
+long = Dieser Text ist länger als dreiundsechzig Bytes, die ein Steuerelement höchstens hält.

@@ -572,6 +572,7 @@ typedef struct {
     int y;
     ui_color_t c;
     const char *end; /* the text's end: a last line that leaves some out ends in "..." */
+    const char *text; /* its start (ui_note_cut) */
 } label_wrap_t;
 
 /* x of a line `tw` pixels wide in r, by the label's alignment. */
@@ -597,6 +598,7 @@ static void label_line(void *ctx, const char *start, int len)
             rest++;
         }
         if (last && rest < a->end) { /* more than fits: cut this line with "..." */
+            ui_note_cut(a->text, (int)(a->end - a->text), a->r.x, a->r.y, a->r.w);
             int dots = ui_text_width(a->fn, "...");
             int n = len;
             while (n > 0 &&
@@ -636,7 +638,7 @@ static void draw_label(ui_widget_t *w)
     }
     const char *t = tr_fixed(w->text ? w->text : "");
     if (w->style & UI_S_LABEL_WRAP) {
-        label_wrap_t a = {w, fn, r, r.y + 1, fg, t + strlen(t)};
+        label_wrap_t a = {w, fn, r, r.y + 1, fg, t + strlen(t), t};
         int lines = ui_text_wrap(fn, t, r.w, NULL, NULL);
         if (lines * fn->line_height > r.h + 2 && ui_font_fit(fn, t, 0) != fn) {
             fn = a.fn = &ui_font_small;

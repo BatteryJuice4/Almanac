@@ -520,6 +520,23 @@ static ui_rect_t clamp_rect(int x, int y, int w, int h)
     return ui_rect(x, y, w, h);
 }
 
+/* A control's text kept: at most PDA_TEXT_MAX bytes, cut on a character's edge; a longer one
+ * is news for the language check (ui_note_cut, width -1). */
+static void put_text(char out[PDA_TEXT_MAX + 1], const char *text, int x, int y)
+{
+    text = text ? text : "";
+    size_t n = strlen(text);
+    if (n > PDA_TEXT_MAX) {
+        ui_note_cut(text, -1, x, y, -1);
+        n = PDA_TEXT_MAX;
+        while (n > 0 && ((unsigned char)text[n] & 0xC0u) == 0x80u) {
+            n--; /* not in the middle of a character */
+        }
+    }
+    memcpy(out, text, n);
+    out[n] = '\0';
+}
+
 int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, const char *text,
                 unsigned flags)
 {
@@ -540,7 +557,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
     }
     slot_t *s = &s_slot[i];
     memset(s, 0, sizeof(*s));
-    snprintf(s->text, sizeof(s->text), "%s", text ? text : "");
+    put_text(s->text, text, x, y);
     ui_widget_t *wd = &s_w[i];
     *wd =
         (ui_widget_t){.id = id, .kind = kinds[kind], .r = clamp_rect(x, y, w, h), .text = s->text};
@@ -1628,7 +1645,7 @@ int pda_ctl_set_text(uint16_t id, const char *text)
         ui_field_set_text(&s_form, id, text ? text : "");
         return PDA_OK;
     }
-    snprintf(s_slot[i].text, sizeof(s_slot[i].text), "%s", text ? text : "");
+    put_text(s_slot[i].text, text, s_w[i].r.x, s_w[i].r.y);
     s_w[i].text = s_slot[i].text;
     return PDA_OK;
 }

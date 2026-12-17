@@ -1,0 +1,5 @@
+title = Cut Check
+save = Save changes
+ok = Done
+note = A short note.
+long = Fits.
