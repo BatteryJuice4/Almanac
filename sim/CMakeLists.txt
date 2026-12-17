@@ -10,6 +10,11 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 get_filename_component(PDA_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+# The simulator trusts the test key for firmware updates (tests/ui/update.txt); never a device.
+if(NOT DEFINED CACHE{PDA_UPDATE_KEY})
+    file(STRINGS ${PDA_ROOT}/tests/data/update/test.pub PDA_TEST_UPDATE_KEY LIMIT_COUNT 1)
+    set(PDA_UPDATE_KEY "${PDA_TEST_UPDATE_KEY}" CACHE STRING "Public key for firmware updates (64 hex digits)")
+endif()
 include(${PDA_ROOT}/firmware/shared.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/simlib.cmake)
 
@@ -87,13 +92,14 @@ add_library(pda_test_hal OBJECT ${PDA_ROOT}/tests/unit/fake_hal.c ${CMAKE_CURREN
 target_include_directories(pda_test_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pda_test_hal PUBLIC pda_shared)
 
-foreach(t test_dbi_lcd test_ft6x36 test_dac3100 test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_native_rv test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds test_trash test_backup test_bday test_late test_people test_kana test_kanji test_seal test_media)
+foreach(t test_dbi_lcd test_ft6x36 test_dac3100 test_evt test_fb test_font test_form test_json test_store test_memo test_dt test_todo test_calc test_vtext test_datebook test_address test_tz test_stroke test_sd test_ir test_beam test_hidkey test_link test_exp test_mesh test_lua_heap test_lua test_priv test_sketch test_expense test_reader test_launcher_db test_addr_index test_dbk_index test_dbindex test_nfc test_st25r3916 test_mip_lcd test_rv3032 test_tsc2007 test_tca8418 test_battery test_light test_irlink test_amalloc test_native_bin test_native_rv test_air test_sht4x test_bme280 test_scd4x test_mime test_mail_store test_mail test_vt test_telnet test_book test_qr test_cam_proto test_jpeg test_net test_nmea test_gpx test_kbd test_audio test_module test_part test_thermal test_fprint test_sms test_cell test_http test_wx test_cammod test_notify test_powerlog test_crypto test_qrenc test_png test_macro test_cookie test_doc test_clock_timer test_tshell test_utf8 test_textcmp test_lang test_words test_bench test_pkgzip test_ed25519 test_store_idx test_appstore test_sounds test_trash test_backup test_bday test_late test_people test_kana test_kanji test_seal test_media test_fwimg)
     add_executable(${t} ${PDA_ROOT}/tests/unit/${t}.c)
     target_compile_options(${t} PRIVATE ${PDA_WARNINGS})
     target_link_libraries(${t} PRIVATE pda_test_hal)
     add_test(NAME unit.${t} COMMAND ${t} ${CMAKE_CURRENT_BINARY_DIR}/unit-data/${t})
 endforeach()
 target_sources(test_sd PRIVATE ${PDA_ROOT}/tests/unit/sd_fake.c) # simulated SD card
+target_compile_definitions(test_fwimg PRIVATE PDA_TEST_ROOT="${PDA_ROOT}") # tests/data/update
 # The keyboard sled's own code (modules/keyboard/src), as its firmware runs it.
 target_sources(test_kbd PRIVATE ${PDA_ROOT}/modules/keyboard/src/sled.c
                ${PDA_ROOT}/modules/keyboard/src/keymap.c)

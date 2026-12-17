@@ -4,7 +4,7 @@
 app settings
 key down
 key down
-tap 60 101                  # Touch Screen
+tap 60 83                   # Touch Screen
 mode mono
 check digitizer_1_mono
 tap 24 40

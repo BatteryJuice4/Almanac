@@ -632,6 +632,47 @@ bool port_flash_erase(uint32_t off, size_t n)
     return fs_area() && esp_partition_erase_range(fs_area(), off, n) == ESP_OK;
 }
 
+
+/* ---- Firmware updates (HAL_VERSION 6): none yet (ESP-IDF has its own OTA slots: esp_ota_*) ---- */
+
+uint32_t port_fw_slot(void)
+{
+    return 0; /* TODO: an "ota_1" partition and esp_ota_begin/write/set_boot_partition */
+}
+
+bool port_fw_trial(void)
+{
+    return false;
+}
+
+bool port_fw_erase(uint32_t off, size_t n)
+{
+    (void)off;
+    (void)n;
+    return false;
+}
+
+bool port_fw_write(uint32_t off, const void *buf, size_t n)
+{
+    (void)off;
+    (void)buf;
+    (void)n;
+    return false;
+}
+
+void port_fw_read(uint32_t off, void *buf, size_t n)
+{
+    (void)off;
+    memset(buf, 0xFF, n);
+}
+
+void port_fw_start(void) {}
+
+bool port_fw_keep(void)
+{
+    return true;
+}
+
 /* ---- Memory, chance, native code -------------------------------------------------------- */
 
 bool port_big_ok(const void *p, size_t n)

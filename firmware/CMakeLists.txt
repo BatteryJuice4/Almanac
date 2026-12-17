@@ -36,6 +36,16 @@ execute_process(COMMAND git -C ${PDA_ROOT} describe --always --dirty
 if(NOT PDA_GIT_VERSION)
     set(PDA_GIT_VERSION "unknown")
 endif()
+# The build number: goes up with every commit, so a newer firmware has a higher one (updates
+# over Wi-Fi compare it: os/fwupd.c). A release build may set it.
+execute_process(COMMAND git -C ${PDA_ROOT} rev-list --count HEAD
+                OUTPUT_VARIABLE PDA_GIT_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT PDA_GIT_COUNT)
+    set(PDA_GIT_COUNT 1)
+endif()
+if(NOT PDA_BUILD) # -DPDA_BUILD=N for a release
+    set(PDA_BUILD ${PDA_GIT_COUNT})
+endif()
 
 # How much PSRAM the build lays out (hal/psram_sizes.h; user, 2026-12-08).
 set(PDA_PSRAM_MB ${PDA_DEVICE_PSRAM_MB} CACHE STRING "PSRAM the build lays out: 8 or 16 (MB)")
@@ -52,7 +62,9 @@ set_source_files_properties(os/words_builtin.c PROPERTIES
 target_include_directories(pda PRIVATE ${PDA_PORT_DIR} # port_cfg.h
     ${PDA_SHARED_INCLUDE_DIRS} ${PDA_DEVICE_INCLUDE_DIRS})
 target_compile_definitions(pda PRIVATE ${PDA_SHARED_DEFINITIONS} ${PDA_DEVICE_DEFINITIONS}
-    PDA_VERSION="${PDA_GIT_VERSION}" PDA_PSRAM_MB=${PDA_PSRAM_MB})
+    PDA_VERSION="${PDA_GIT_VERSION}" PDA_PSRAM_MB=${PDA_PSRAM_MB} PDA_BUILD=${PDA_BUILD}
+    # which update images fit this firmware (os/fwupd.c): the device and its PSRAM layout
+    PDA_FW_DEVICE="${PDA_DEVICE_NAME}-${PDA_PSRAM_MB}")
 target_compile_options(pda PRIVATE -Wall -Wextra -Wno-unused-parameter
     -Wno-missing-field-initializers)
 

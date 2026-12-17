@@ -2,7 +2,7 @@
 #ifndef PDA_PORT_CFG_H
 #define PDA_PORT_CFG_H
 
-#define PORT_HAL_VERSION    5
+#define PORT_HAL_VERSION    6
 #define PORT_NAME           "PC"
 #define PORT_BIG(name)      __attribute__((aligned(8)))
 #define PORT_KEEP(var)      var

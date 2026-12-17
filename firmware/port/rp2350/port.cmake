@@ -3,18 +3,31 @@ pico_sdk_init()
 set(RP ${CMAKE_CURRENT_LIST_DIR})
 
 target_sources(pda PRIVATE ${RP}/main.c ${RP}/port.c ${RP}/i2c.c ${RP}/sout.c ${RP}/i2s.c ${RP}/pstate.c
-    ${RP}/console_rp2350.c)
+    ${RP}/console_rp2350.c ${RP}/fwslot.c)
 target_compile_definitions(pda PRIVATE
     # Every driver with an interrupt of its own takes one (both cores together): pins, the
     # display's DMA, infrared (up to 4 PIO lines), the radio. The SDK's 4 is too few, and it
     # stops with an assert on the one too many.
     PICO_MAX_SHARED_IRQ_HANDLERS=12u
-    # Flash layout from the top: LittleFS (1 MB), BTstack's pairing keys (8 KB), firmware.
-    # The SDK would put the keys inside the LittleFS area (radio_bt.c).
+    # Flash layout from the top: LittleFS (1 MB), BTstack's pairing keys (8 KB), then the two
+    # firmware slots of partitions.json, 7672 KB each, and its partition table (8 KB) at the
+    # bottom (docs/firmware-update.md). The SDK would put the keys inside the LittleFS area
+    # (radio_bt.c).
     PDA_FS_SIZE=0x100000u
     "PICO_FLASH_BANK_STORAGE_OFFSET=(PICO_FLASH_SIZE_BYTES-PDA_FS_SIZE-PICO_FLASH_BANK_TOTAL_SIZE)"
 )
+# Updates over Wi-Fi (fwslot.c): every image is "try before you buy", so a new one that doesn't
+# start well is left for the old one, and its version (1.BUILD) makes the newer one the boot
+# ROM's choice once kept.
+target_compile_definitions(pda PRIVATE PICO_CRT0_IMAGE_TYPE_TBYB=1
+    PICO_CRT0_VERSION_MAJOR=1 PICO_CRT0_VERSION_MINOR=${PDA_BUILD})
+if(PDA_BUILD GREATER 65535)
+    message(FATAL_ERROR "PDA_BUILD ${PDA_BUILD} no longer fits the image's 16-bit minor version")
+endif()
 target_link_libraries(pda PRIVATE
+    boot_uf2_headers
+    boot_picobin_headers
+    boot_picoboot_headers
     pico_stdlib
     pico_multicore
     pico_low_power

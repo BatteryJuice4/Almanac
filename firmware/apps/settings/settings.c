@@ -17,6 +17,7 @@
 #include "../assets/gen/seticons.h"
 #include "apps/apps.h"
 #include "apps/backup/backup_app.h"
+#include "apps/update/update.h"
 #include "apps/bluetooth/bluetooth.h"
 #include "apps/digitizer/digitizer.h"
 #include "apps/icons.h"
@@ -40,6 +41,7 @@
 #include "os/battery.h"
 #include "os/bt.h"
 #include "os/cfg.h"
+#include "os/fwupd.h"
 #include "os/dt.h"
 #include "os/find.h"
 #include "os/lang.h"
@@ -198,6 +200,17 @@ static void v_backup(char *out, int cap)
     snprintf(out, (size_t)cap, "%s", backup_enabled() ? tr("Every night") : tr("Off"));
 }
 
+static void v_update(char *out, int cap)
+{
+    fwupd_state_t st = fwupd_state();
+    snprintf(out, (size_t)cap, "%s",
+             st == FWUPD_AVAILABLE                                ? tr("New version")
+             : st == FWUPD_DOWNLOADING || st == FWUPD_WRITING     ? tr("Installing")
+             : st == FWUPD_READY                                  ? tr("Restart to finish")
+             : !fwupd_supported()                                 ? tr("Over USB")
+                                                                  : "");
+}
+
 /* ---- Single choices, asked at once ---------------------------------------------------- */
 
 static void o_nfc(void)
@@ -306,6 +319,8 @@ static const row_t k_rows[] = {
     {SETI_APPS, "Glance Cards", v_glance, NULL, o_glance, NULL, "summary today launcher widgets cards"},
     {SETI_UNDO, "Reset", NULL, &reset_app, NULL, NULL, "defaults factory restart safe mode"},
     {SYS(PDA_ICON_INFO), "About", NULL, &about_app, NULL, NULL, "version almanac license"},
+    {SETI_UPDATE, "Software Update", v_update, &update_app, NULL, NULL,
+     "firmware upgrade new version install"},
 };
 #define ROWS ((int)(sizeof(k_rows) / sizeof(k_rows[0])))
 
@@ -318,6 +333,8 @@ typedef struct {
 
 static const sub_t k_subs[] = {
     {"Remembered Networks", &wifi_app, "forget"},
+    {"Look for updates every week", &update_app, "automatic check firmware"},
+    {"Install from Card", &update_app, "firmware file fwu"},
     {"Wireless Keyboard", &bluetooth_app, "typing pair"},
     {"Phone Link", &bluetooth_app, "sync pair"},
     {"Speaker Volume", &sounds_app, "loud voice"},

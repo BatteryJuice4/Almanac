@@ -1056,3 +1056,60 @@ Music playing	Música sonando	Musique en lecture	Musik läuft	音楽を再生中
 Music paused	Música en pausa	Musique en pause	Musik pausiert	音楽を一時停止中
 Volume:	Volumen:	Volume :	Lautstärke:	音量:
 Sound Settings...	Ajustes de sonido...	Réglages du son...	Toneinstellungen...	音の設定...
+Software Update	Actualización del sistema	Mise à jour du logiciel	Softwareaktualisierung	ソフトウェア更新
+Software update	Actualización del sistema	Mise à jour du logiciel	Softwareaktualisierung	ソフトウェア更新
+Check Now	Buscar ahora	Rechercher	Jetzt suchen	今すぐ確認
+Download and Install	Descargar e instalar	Télécharger et installer	Laden und installieren	ダウンロードして更新
+Restart Now	Reiniciar ahora	Redémarrer	Jetzt neu starten	今すぐ再起動
+Look for updates every week	Buscar actualizaciones cada semana	Rechercher chaque semaine	Jede Woche nach Updates suchen	毎週更新を確認
+Install from Card...	Instalar desde la tarjeta...	Installer depuis la carte...	Von der Karte installieren...	カードから更新...
+Install from Card	Instalar desde la tarjeta	Installer depuis la carte	Von der Karte installieren	カードから更新
+Update Address...	Dirección de actualización...	Adresse des mises à jour...	Update-Adresse...	更新元のアドレス...
+Update Address	Dirección de actualización	Adresse des mises à jour	Update-Adresse	更新元のアドレス
+Update	Actualizar	Mise à jour	Update	更新
+About Updates	Acerca de las actualizaciones	À propos des mises à jour	Über Updates	更新について
+Restart into the new version? Open apps are closed first.	¿Reiniciar con la nueva versión? Antes se cierran las apps abiertas.	Redémarrer sur la nouvelle version ? Les apps ouvertes sont d'abord fermées.	Mit der neuen Version neu starten? Offene Apps werden vorher geschlossen.	新しいバージョンで再起動しますか？開いているアプリは先に閉じます。
+Where to look (empty: the usual place):	Dónde buscar (vacío: el lugar habitual):	Où chercher (vide : l'endroit habituel) :	Wo suchen (leer: der übliche Ort):	確認する場所（空欄：通常の場所）：
+It must start with https://.	Debe empezar por https://.	Elle doit commencer par https://.	Sie muss mit https:// beginnen.	https:// で始まる必要があります。
+There is no update file (.fwu) at the top of the card or in its PDA folder.	No hay ningún archivo de actualización (.fwu) en la raíz de la tarjeta ni en su carpeta PDA.	Aucun fichier de mise à jour (.fwu) à la racine de la carte ni dans son dossier PDA.	Kein Update (.fwu) oben auf der Karte oder in ihrem Ordner PDA.	カードの最上位にも PDA フォルダにも更新ファイル（.fwu）がありません。
+A new version is checked for its maker's signature, then written beside the one running. If it doesn't start well, the Almanac goes back to the old one. Your data on the card is never touched.	Se comprueba la firma del fabricante de la nueva versión y luego se escribe junto a la actual. Si no arranca bien, el Almanac vuelve a la anterior. Tus datos de la tarjeta no se tocan nunca.	La signature du fabricant de la nouvelle version est vérifiée, puis elle est écrite à côté de celle en cours. Si elle démarre mal, l'Almanac revient à l'ancienne. Vos données sur la carte ne sont jamais touchées.	Die Signatur des Herstellers wird geprüft, dann wird die neue Version neben die laufende geschrieben. Startet sie nicht richtig, kehrt der Almanac zur alten zurück. Ihre Daten auf der Karte bleiben unberührt.	新しいバージョンはメーカーの署名を確認してから、動作中のものの隣に書き込まれます。正しく起動しなければ、Almanac は元のバージョンに戻ります。カードのデータには一切触れません。
+This version: %s	Esta versión: %s	Cette version : %s	Diese Version: %s	このバージョン：%s
+Looking for a new version...	Buscando una versión nueva...	Recherche d'une nouvelle version...	Suche nach einer neuen Version...	新しいバージョンを確認中...
+The Almanac is up to date.	El Almanac está al día.	L'Almanac est à jour.	Der Almanac ist aktuell.	Almanac は最新です。
+Version %s can be installed. Your data stays as it is.	Se puede instalar la versión %s. Tus datos se quedan como están.	La version %s peut être installée. Vos données restent telles quelles.	Version %s kann installiert werden. Ihre Daten bleiben, wie sie sind.	バージョン %s をインストールできます。データはそのまま残ります。
+Downloading %s...	Descargando %s...	Téléchargement de %s...	%s wird geladen...	%s をダウンロード中...
+Installing %s. Keep the Almanac on.	Instalando %s. Mantén el Almanac encendido.	Installation de %s. Laissez l'Almanac allumé.	%s wird installiert. Lassen Sie den Almanac an.	%s をインストール中。Almanac の電源を入れたままにしてください。
+%s is installed. It starts after a restart; if it doesn't start well, the Almanac goes back to this version.	%s está instalada. Arranca tras reiniciar; si no arranca bien, el Almanac vuelve a esta versión.	%s est installée. Elle démarre après un redémarrage ; si elle démarre mal, l'Almanac revient à cette version.	%s ist installiert. Sie startet nach einem Neustart; startet sie nicht richtig, kehrt der Almanac zu dieser Version zurück.	%s をインストールしました。再起動すると始まります。正しく起動しなければ、このバージョンに戻ります。
+Tap Check Now to look for a new version.	Toca Buscar ahora para ver si hay una versión nueva.	Touchez Rechercher pour voir s'il y a une nouvelle version.	Tippen Sie auf Jetzt suchen, um nach einer neuen Version zu suchen.	新しいバージョンを確認するには「今すぐ確認」をタップします。
+This Almanac can only be updated over USB.	Este Almanac solo se puede actualizar por USB.	Cet Almanac ne peut être mis à jour que par USB.	Dieser Almanac kann nur über USB aktualisiert werden.	この Almanac は USB でのみ更新できます。
+What's new in %s:	Novedades de %s:	Nouveautés de %s :	Neu in %s:	%s の新機能：
+Wi-Fi is not connected.	El Wi-Fi no está conectado.	Le Wi-Fi n'est pas connecté.	WLAN ist nicht verbunden.	Wi-Fi に接続していません。
+There is no memory for it.	No hay memoria para ello.	Il n'y a pas assez de mémoire.	Dafür ist kein Speicher frei.	そのためのメモリがありません。
+No update address is set.	No hay ninguna dirección de actualización.	Aucune adresse de mise à jour n'est définie.	Es ist keine Update-Adresse eingestellt.	更新元のアドレスが設定されていません。
+The update address can't be used.	No se puede usar la dirección de actualización.	L'adresse des mises à jour est inutilisable.	Die Update-Adresse ist nicht verwendbar.	更新元のアドレスを使えません。
+It isn't signed by the Almanac's maker.	No está firmada por el fabricante del Almanac.	Elle n'est pas signée par le fabricant de l'Almanac.	Sie ist nicht vom Hersteller des Almanac signiert.	Almanac のメーカーの署名がありません。
+It isn't an update the Almanac understands.	No es una actualización que el Almanac entienda.	Ce n'est pas une mise à jour que l'Almanac comprend.	Das ist kein Update, das der Almanac versteht.	Almanac が理解できる更新ではありません。
+It is for another kind of Almanac.	Es para otro tipo de Almanac.	Elle est pour un autre modèle d'Almanac.	Sie ist für ein anderes Almanac-Modell.	別の種類の Almanac 用です。
+It is too big for this Almanac.	Es demasiado grande para este Almanac.	Elle est trop grande pour cet Almanac.	Sie ist zu groß für diesen Almanac.	この Almanac には大きすぎます。
+That version or a newer one is already installed.	Esa versión u otra más nueva ya está instalada.	Cette version ou une plus récente est déjà installée.	Diese oder eine neuere Version ist schon installiert.	そのバージョンかそれより新しいものがすでにインストールされています。
+The update server didn't answer.	El servidor de actualizaciones no respondió.	Le serveur de mises à jour n'a pas répondu.	Der Update-Server hat nicht geantwortet.	更新サーバーが応答しませんでした。
+The update server couldn't be reached.	No se pudo llegar al servidor de actualizaciones.	Le serveur de mises à jour est injoignable.	Der Update-Server ist nicht erreichbar.	更新サーバーに接続できませんでした。
+There are no updates for this Almanac.	No hay actualizaciones para este Almanac.	Il n'y a pas de mises à jour pour cet Almanac.	Für diesen Almanac gibt es keine Updates.	この Almanac 用の更新はありません。
+The card can't be written.	No se puede escribir en la tarjeta.	Impossible d'écrire sur la carte.	Die Karte kann nicht beschrieben werden.	カードに書き込めません。
+The card is full or can't be written.	La tarjeta está llena o no se puede escribir.	La carte est pleine ou protégée.	Die Karte ist voll oder kann nicht beschrieben werden.	カードがいっぱいか、書き込めません。
+The download didn't finish.	La descarga no terminó.	Le téléchargement n'a pas abouti.	Der Download wurde nicht fertig.	ダウンロードが完了しませんでした。
+The download isn't the version that was found.	La descarga no es la versión encontrada.	Le téléchargement n'est pas la version trouvée.	Der Download ist nicht die gefundene Version.	ダウンロードしたものは見つかったバージョンではありません。
+The file can't be read.	No se puede leer el archivo.	Le fichier est illisible.	Die Datei kann nicht gelesen werden.	ファイルを読めません。
+The file is cut short or too long.	El archivo está incompleto o es demasiado largo.	Le fichier est tronqué ou trop long.	Die Datei ist abgeschnitten oder zu lang.	ファイルが途中で切れているか、長すぎます。
+The update couldn't be written. Nothing has changed.	No se pudo escribir la actualización. No ha cambiado nada.	La mise à jour n'a pas pu être écrite. Rien n'a changé.	Das Update konnte nicht geschrieben werden. Nichts wurde geändert.	更新を書き込めませんでした。何も変わっていません。
+The update is damaged. Nothing has changed.	La actualización está dañada. No ha cambiado nada.	La mise à jour est endommagée. Rien n'a changé.	Das Update ist beschädigt. Nichts wurde geändert.	更新が壊れています。何も変わっていません。
+The new version couldn't be started.	No se pudo iniciar la nueva versión.	La nouvelle version n'a pas pu démarrer.	Die neue Version konnte nicht gestartet werden.	新しいバージョンを起動できませんでした。
+%s didn't start: back to %s.	%s no arrancó: de vuelta a %s.	%s n'a pas démarré : retour à %s.	%s startete nicht: zurück zu %s.	%s は起動しませんでした：%s に戻りました。
+Update undone	Actualización deshecha	Mise à jour annulée	Update zurückgenommen	更新を元に戻しました
+The Almanac now runs %s.	El Almanac ya usa %s.	L'Almanac utilise maintenant %s.	Der Almanac läuft jetzt mit %s.	Almanac は %s になりました。
+Updated	Actualizado	Mis à jour	Aktualisiert	更新しました
+Version %s can be installed.	Se puede instalar la versión %s.	La version %s peut être installée.	Version %s kann installiert werden.	バージョン %s をインストールできます。
+New version	Versión nueva	Nouvelle version	Neue Version	新しいバージョン
+Installing	Instalando	Installation	Wird installiert	インストール中
+Restart to finish	Reinicia para terminar	Redémarrez pour finir	Zum Abschluss neu starten	再起動して完了
+Over USB	Por USB	Par USB	Über USB	USB で

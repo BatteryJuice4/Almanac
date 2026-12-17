@@ -49,6 +49,48 @@ void hal_restart(void)
 {
 }
 
+void hal_fw_id(hal_fw_id_t *id)
+{
+    id->version = "test";
+    id->build = 1;
+    id->device = "test";
+}
+
+uint32_t hal_fw_slot(void)
+{
+    return 0;
+}
+
+bool hal_fw_trial(void)
+{
+    return false;
+}
+
+bool hal_fw_erase(uint32_t off, uint32_t n)
+{
+    return false;
+}
+
+bool hal_fw_write(uint32_t off, const void *buf, uint32_t n)
+{
+    return false;
+}
+
+void hal_fw_read(uint32_t off, void *buf, uint32_t n)
+{
+    memset(buf, 0xFF, n);
+}
+
+bool hal_fw_start(void)
+{
+    return false;
+}
+
+bool hal_fw_keep(void)
+{
+    return true;
+}
+
 int hal_keys_settle_ms(void)
 {
     return 0;
@@ -77,6 +119,13 @@ void *hal_nfc_area(size_t *size)
 void *hal_wxwatch_area(size_t *size)
 {
     static uint64_t area[HAL_WXWATCH_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
+void *hal_fwupd_area(size_t *size)
+{
+    static uint64_t area[HAL_FWUPD_AREA_BYTES / 8u];
     *size = sizeof(area);
     return area;
 }

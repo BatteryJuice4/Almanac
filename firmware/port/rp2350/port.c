@@ -506,7 +506,7 @@ int port_adc_mv(int pin)
     return (int)((sum * ADC_VREF_MV + (ADC_SAMPLES * 4096u) / 2) / (ADC_SAMPLES * 4096u));
 }
 
-/* ---- Flash: the last PDA_FS_SIZE bytes ------------------------------------------------- */
+/* ---- Flash: the last PDA_FS_SIZE bytes (partitions.json: above both firmware slots) ------------------------------------------------- */
 
 #define FS_OFFSET (PICO_FLASH_SIZE_BYTES - PDA_FS_SIZE)
 
@@ -542,7 +542,9 @@ uint32_t port_flash_size(void)
 
 void port_flash_read(uint32_t off, void *buf, size_t n)
 {
-    memcpy(buf, (const uint8_t *)(XIP_BASE + FS_OFFSET + off), n);
+    /* Not through XIP_BASE: running from the second firmware slot, the boot ROM maps that slot
+     * there (fwslot.c). This alias reads the flash as it is, and uncached, so never stale. */
+    memcpy(buf, (const uint8_t *)(XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE + FS_OFFSET + off), n);
 }
 
 bool port_flash_write(uint32_t off, const void *buf, size_t n)

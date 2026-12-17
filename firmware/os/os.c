@@ -28,6 +28,7 @@
 #include "os/powerlog.h"
 #include "os/recent.h"
 #include "os/sounds.h"
+#include "os/fwupd.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
 #include "os/dt.h"
@@ -172,6 +173,7 @@ void os_init(void)
     tz_init();
     macro_init();
     notify_init(); /* the notification list kept while off */
+    fwupd_init();  /* a new firmware on trial is kept, or one that went back is told of */
     lowbatt_init();
     recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
@@ -252,6 +254,10 @@ static int32_t next_timeout(void)
         if (t < 0 || b < t) {
             t = b;
         }
+    }
+    int32_t fu = fwupd_wait_ms(); /* updates over Wi-Fi: writing, keeping a new version */
+    if (fu >= 0 && (t < 0 || fu < t)) {
+        t = fu;
     }
     int32_t wx = wxwatch_wait_ms();
     if (wx >= 0 && (t < 0 || wx < t)) {
@@ -735,6 +741,7 @@ bool os_sys_handle(const evt_t *e)
     fprint_tick();
     cell_tick();
     wxwatch_tick(); /* weather alerts in the background, if turned on */
+    fwupd_tick();   /* updates over Wi-Fi */
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
@@ -821,7 +828,7 @@ bool os_sys_handle(const evt_t *e)
     case EVT_MAIL:
         /* Mail's connections and the background weather check's; Mail's news only for
          * the Mail app */
-        return mail_handle(e) || wxwatch_handle(e) || appnet_handle(e);
+        return mail_handle(e) || wxwatch_handle(e) || fwupd_handle(e) || appnet_handle(e);
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
         return false;
@@ -985,6 +992,7 @@ static void run_app(const os_app_t *app)
             fprint_tick();
             cell_tick();
             wxwatch_tick();
+            fwupd_tick();
             appnet_tick();
             powerlog_tick();
             if (e.type == EVT_NIL && hal_time_ms() >= s_last_input + INDEX_IDLE_MS) {

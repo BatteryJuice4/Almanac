@@ -2179,6 +2179,25 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         os_quit();
         return SCRIPT_POSTED;
     }
+    if (strcmp(cmd, "fw") == 0 && argc >= 2) {
+        /* fw build N [VERSION]: the firmware running (updates over Wi-Fi, sim/fw_sim.c);
+         * fw fail: the next new version crashes at its first start; fw is N: fail unless
+         * build N runs */
+        hal_fw_id_t id;
+        hal_fw_id(&id);
+        if (!strcmp(argv[1], "build") && argc >= 3) {
+            sim_fw_set((uint32_t)strtoul(argv[2], NULL, 10), argc >= 4 ? argv[3] : id.version);
+        } else if (!strcmp(argv[1], "fail") && argc == 2) {
+            sim_fw_fail_next();
+        } else if (!strcmp(argv[1], "is") && argc == 3) {
+            if (id.build != (uint32_t)strtoul(argv[2], NULL, 10)) {
+                fail("fw is: build %s runs", id.version);
+            }
+        } else {
+            fail("fw %s? (build N [VERSION], fail, is N)", argv[1]);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if ((strcmp(cmd, "reboot") == 0 || strcmp(cmd, "powercut") == 0) && argc == 1) {
         g_sim.restart = true;
         if (cmd[0] == 'r') {

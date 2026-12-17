@@ -60,6 +60,61 @@ void hal_restart(void)
     port_restart();
 }
 
+/* ---- Firmware updates (port_fw_*, hal/port.h) ---- */
+
+#ifndef PDA_VERSION
+#define PDA_VERSION "unknown"
+#endif
+#ifndef PDA_BUILD
+#define PDA_BUILD 0
+#endif
+#ifndef PDA_FW_DEVICE
+#define PDA_FW_DEVICE "unknown"
+#endif
+
+void hal_fw_id(hal_fw_id_t *id)
+{
+    id->version = PDA_VERSION;
+    id->build = PDA_BUILD;
+    id->device = PDA_FW_DEVICE;
+}
+
+uint32_t hal_fw_slot(void)
+{
+    return port_fw_slot();
+}
+
+bool hal_fw_trial(void)
+{
+    return port_fw_trial();
+}
+
+bool hal_fw_erase(uint32_t off, uint32_t n)
+{
+    return port_fw_erase(off, n);
+}
+
+bool hal_fw_write(uint32_t off, const void *buf, uint32_t n)
+{
+    return port_fw_write(off, buf, n);
+}
+
+void hal_fw_read(uint32_t off, void *buf, uint32_t n)
+{
+    port_fw_read(off, buf, n);
+}
+
+bool hal_fw_start(void)
+{
+    port_fw_start(); /* returns only if it can't */
+    return false;
+}
+
+bool hal_fw_keep(void)
+{
+    return port_fw_keep();
+}
+
 void hal_delay_us(unsigned us)
 {
     if (us >= 2000) {

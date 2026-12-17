@@ -31,7 +31,7 @@ extern "C" {
  * one is added that a port must write; docs/porting.md lists what changed. A port says
  * which one it was written for in its port_cfg.h (PORT_HAL_VERSION).
  */
-#define HAL_VERSION 5
+#define HAL_VERSION 6
 #if PORT_HAL_VERSION != HAL_VERSION
 #error "this port was written for another HAL version: see docs/porting.md, HAL versions"
 #endif
@@ -197,6 +197,20 @@ uint32_t port_flash_size(void); /* bytes; 0: none, or the firmware has grown int
 void port_flash_read(uint32_t off, void *buf, size_t n);
 bool port_flash_write(uint32_t off, const void *buf, size_t n); /* whole pages, erased before */
 bool port_flash_erase(uint32_t off, size_t n);                  /* whole sectors */
+
+/* ---- Firmware updates: a second slot for the next version (HAL_VERSION 6) ----------------
+ * Updates over Wi-Fi (os/fwupd.c, docs/firmware-update.md): the new version is written into
+ * the slot the firmware is not running from, then started once on trial. If it doesn't call
+ * port_fw_keep() soon after starting (it crashed, or hung), the chip goes back to the old
+ * one by itself. A chip without slots says so from port_fw_slot() and has nothing else to do.
+ * Offsets are from the slot's start; whole PORT_FLASH_PAGEs and PORT_FLASH_SECTORs, as above. */
+uint32_t port_fw_slot(void); /* the other slot's bytes; 0: none (no second slot) */
+bool port_fw_trial(void);    /* this start is a new version's trial, not kept yet */
+bool port_fw_erase(uint32_t off, size_t n);
+bool port_fw_write(uint32_t off, const void *buf, size_t n); /* the buffer may be anywhere */
+void port_fw_read(uint32_t off, void *buf, size_t n);
+void port_fw_start(void); /* restarts into the other slot, on trial; returns only if it can't */
+bool port_fw_keep(void);  /* the trial went well: this version stays */
 
 /* ---- Memory, chance, native code -------------------------------------------------------- */
 

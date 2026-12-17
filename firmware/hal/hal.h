@@ -131,6 +131,27 @@ void hal_delay_us(unsigned us);
 /* Restarts the device now, as a reset does (Settings: Restart, safe mode). The OS has saved
  * what it must first. In port/common for every chip (port_restart). */
 void hal_restart(void);
+/* ---- Firmware updates over Wi-Fi (os/fwupd.c, docs/firmware-update.md) ------------------
+ * The new version goes into the slot the firmware isn't running from and is started once on
+ * trial: if hal_fw_keep() isn't called soon, the device goes back to the old one by itself.
+ * In port/common (port_fw_*, hal/port.h); the simulator's in sim/fw_sim.c. */
+typedef struct {
+    const char *version; /* this firmware, for people ("git describe") */
+    uint32_t build;      /* higher in every newer firmware */
+    const char *device;  /* the update images that fit it: "rev0-8" (device, PSRAM layout) */
+} hal_fw_id_t;
+void hal_fw_id(hal_fw_id_t *id);
+uint32_t hal_fw_slot(void); /* the other slot's bytes; 0: no second slot, updates over USB only */
+bool hal_fw_trial(void);    /* this start is a new version's trial */
+bool hal_fw_erase(uint32_t off, uint32_t n);                 /* whole 4 KB sectors */
+bool hal_fw_write(uint32_t off, const void *buf, uint32_t n); /* whole 256-byte pages */
+void hal_fw_read(uint32_t off, void *buf, uint32_t n);
+bool hal_fw_start(void); /* restarts into the new version (the OS has saved what it must);
+                          * false if it can't (true in the simulator, which restarts later) */
+bool hal_fw_keep(void);  /* the trial went well: the new version stays */
+#define HAL_FW_SECTOR 4096u
+#define HAL_FW_PAGE   256u
+
 /* How long after the start the button parts may take to report a button held while the
  * device started (their first look): safe mode waits that long for the Up button. 0 where
  * buttons are known at once (the simulator). */
@@ -877,6 +898,9 @@ void *hal_clip_area(size_t *size);
  */
 #define HAL_WXWATCH_AREA_BYTES (128u * 1024u)
 void *hal_wxwatch_area(size_t *size);
+/* Updates over Wi-Fi (os/fwupd.c): HAL_FWUPD_AREA_BYTES of PSRAM; *size 0 if it failed. */
+#define HAL_FWUPD_AREA_BYTES (32u * 1024u)
+void *hal_fwupd_area(size_t *size);
 
 /* ---- Native apps (sdk/include/pda_native.h, os/native_rt.c) ------------------------------
  * Loads the native app in package folder `dir` (`native` is the manifest's "native" file,

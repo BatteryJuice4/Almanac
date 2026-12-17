@@ -12,6 +12,8 @@ void rp2350_port_init(void);
 void i2c_lock_init(void);
 
 /* pstate.c */
+/* fwslot.c: the other firmware slot's address for a flash-update start; 0: none */
+uint32_t fwslot_start_address(void);
 void pstate_init(void);
 /* Logs whether this start was a wake from Pstate and if retained SRAM survived. */
 void pstate_report(void);

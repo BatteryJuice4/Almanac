@@ -1,0 +1,95 @@
+# themes: both
+# Updates over Wi-Fi (os/fwupd.c, apps/update, docs/firmware-update.md) against the fake web
+# server, with update files made by tools/mkfwu.py (tests/data/update: the simulator trusts
+# test.pub). The page before an address is set; Update Address...; Check Now finds 1.1 with
+# its notes; Download and Install writes it into the other slot and checks it; Restart Now
+# starts it on trial, which keeps itself after 5 s and says so; 1.2 crashes at its first
+# start, so the Almanac goes back to 1.1 and says so; files from the card: one signed by
+# another key and one for another device are refused.
+settime 2026-12-17T09:00
+fw build 100 1.0
+reboot
+wait 100
+wifi join HomeNet secret123
+web serve www.test /updates/sim.fwh tests/data/update/v101/sim.fwh application/octet-stream
+web serve www.test /updates/sim-101.fwu tests/data/update/v101/sim-101.fwu application/octet-stream
+wait 100
+app update
+wait 100
+check update_start_$THEME
+
+# Update > Update Address...
+key menu
+wait 100
+tap 60 42                       # Update > Update Address...
+wait 100
+type https://www.test/updates/
+tap 30 220
+wait 100
+filehas /flash/updurl.txt https://www.test/updates/
+
+# Check Now
+tap 100 229
+wait 1500
+check update_found_$THEME
+web asked GET /updates/sim.fwh
+
+# Download and Install
+tap 100 229
+wait 3000
+check update_ready_$THEME
+web asked GET /updates/sim-101.fwu
+
+# Restart Now, and confirm
+tap 100 229
+wait 100
+tap 30 220
+wait 500
+fw is 101
+wait 6000
+fw is 101
+app notify
+wait 100
+check update_kept_$THEME
+
+# 1.2 crashes when it first starts: back to 1.1
+web serve www.test /updates/sim.fwh tests/data/update/v102/sim.fwh application/octet-stream
+web serve www.test /updates/sim-102.fwu tests/data/update/v102/sim-102.fwu application/octet-stream
+app update
+wait 100
+tap 100 229
+wait 1500
+tap 100 229
+wait 3000
+fw fail
+tap 100 229
+wait 100
+tap 30 220
+wait 500
+fw is 101
+app notify
+wait 100
+check update_undone_$THEME
+
+# From the card: another key's file, then another device's
+copydir tests/data/update/other/sim-666.fwu /sd/sim-666.fwu
+copydir tests/data/update/otherdev/rev0-8-103.fwu /sd/PDA/rev0-8-103.fwu
+app update
+wait 100
+key menu
+wait 100
+tap 60 26                       # Update > Install from Card...
+wait 100
+check update_card_$THEME
+tap 60 181                      # sim-666.fwu
+tap 30 221                      # OK
+wait 300
+check update_otherkey_$THEME
+key menu
+wait 100
+tap 60 26
+wait 100
+tap 60 196                      # PDA/rev0-8-103.fwu
+tap 30 221
+wait 300
+check update_otherdev_$THEME

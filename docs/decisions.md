@@ -3886,3 +3886,38 @@ Item 4 of the 2026-12-17 list (`docs/music.md`). Choices made while building it:
   `0x7FFFFFFF` (a place at the very end). Revision 53 had been published a few hours before and
   no app outside these repositories used it, so the revision number stays.
 
+
+## 2026-12-17: Updates over Wi-Fi, as built (item 6, first part)
+
+The user's choice: two flash slots, Ed25519 signatures, going back by itself. Built on the RP2350
+boot ROM's own A/B partitions and "try before you buy" rather than a bootloader of our own: the
+boot ROM already maps either slot to the same address, arms a watchdog for a new image's first
+start, and starts the old one when it isn't kept, so no code of ours runs before the firmware and
+nothing new can brick the board. What was decided along the way:
+
+- **Flash layout** (a format change approved with the plan): a partition table at the bottom, two
+  slots of 7672 KB, then the Bluetooth keys and `/flash` where they were (`partitions.json`).
+  `/flash` is now read through the XIP alias that is not translated, because the boot ROM maps
+  the running slot to `XIP_BASE`. Written once by `tools/flash.sh --first`; a board without it
+  works as before, updating over USB only.
+- **Every image is a trial image** (`PICO_CRT0_IMAGE_TYPE_TBYB`), so a UF2 dropped on the boot
+  drive gets the same safety as an update over Wi-Fi. Its version is 1.`PDA_BUILD` (the commit
+  count) so the newer image is the boot ROM's choice once kept. It keeps itself 5 s after the OS
+  starts; a crash later than that is safe mode's business (`os/safe.c`), not the update's.
+- **What is signed**: a small JSON manifest holding the image's SHA-512 (`os/fwimg.h`), not the
+  image, so a device can see what is new from a few hundred bytes (`DEVICE.fwh`) and the same
+  header starts the `.fwu` file. Its key is built in (`PDA_UPDATE_KEY`); a build without one
+  installs nothing this way. The signature is ours (the store's `os/ed25519.c`), not the boot ROM's
+  secure boot, which would burn a key into the chip's OTP for good.
+- **The download goes to the card first** (`PDA/.cache/update.fwu`), then into the slot, then the
+  slot is read back and its sum compared: a broken download never touches the flash, and the
+  same path installs a `.fwu` copied to the card or opened from Files.
+- **Only newer builds**: an older image would lose the boot ROM's choice at the next normal start
+  anyway.
+- **Checking by itself** once a week while Wi-Fi is connected, on by default (a security update
+  should not wait for someone to look), with a switch on the page; it asks nothing while in
+  airplane mode or running in the background, and posts a notification once per version.
+- HAL_VERSION 6: `port_fw_*`. The ESP32-S3 trial port has none yet (ESP-IDF's own OTA slots
+  would fit the same calls).
+- The real update address and key wait, like the store's, for the user (`PDA_UPDATE_URL`,
+  `PDA_UPDATE_KEY`). The simulator trusts the test key in `tests/data/update/`.

@@ -222,6 +222,7 @@ of earlier input.
 | `expect_pixel X Y COLOR` | Assert one panel pixel (`black blue green cyan red magenta yellow white`) |
 | `log TEXT...` | Print a message |
 | `reboot` | Switch off and on: the app stops (and saves), then the OS starts again at the launcher with the same storage |
+| `fw build N [VERSION]` / `fw fail` / `fw is N` | The firmware running (updates over Wi-Fi, `sim/fw_sim.c`: the other slot is `fwslot.bin` in the data folder, and a simulated image starts with the line `ALMANAC-SIM build=N version=TEXT`, `tools/mkfwu.py --sim`); `fail`: the next new version crashes at its first start, so the old one starts again; `is`: fail unless build N runs |
 | `powercut` | Pull the battery: the OS restarts at once and the app gets no chance to save |
 | `quit` | End the script now |
 

@@ -74,6 +74,11 @@ void sim_run_os(const char *first, bool start_color);
  * card) and points the file system at them. */
 void sim_prepare_storage(bool clean, bool no_sd);
 
+/* ---- Firmware slots (fw_sim.c) ---- */
+void sim_fw_boot(void); /* before each start of the OS: the new version, or back to the old */
+void sim_fw_set(uint32_t build, const char *version); /* script `fw build` */
+void sim_fw_fail_next(void);                          /* script `fw fail` */
+
 /* ---- Virtual clock (headless) ---- */
 void sim_advance_time(uint32_t ms);
 /* Moves the wall clock (hal_rtc_get) forward, not the running time, and wakes the loop, so

@@ -259,11 +259,24 @@ const help_page_t help_pages[] = {
      "  in or connected is used; tap its name to choose another.\n"
      "- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked\n"
      "  \"Sound\". Up to four are remembered; **Sound:** chooses which one to use.\n"
+     "- **Software Update** installs a new version of the Almanac over Wi-Fi.\n"
      "- **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or\n"
      "  in **safe mode**: card apps, their background runs and reminders stay off until the next\n"
      "  restart, so one that causes trouble can be deleted. Holding the Up button while the Almanac\n"
      "  starts does the same, and it starts that way by itself after stopping twice while starting.\n"
      "\n"
      "To see the first questions again, search for \"welcome\".\n"},
+    {"en", "update",
+     "New versions of the Almanac, over Wi-Fi or from the card.\n"
+     "\n"
+     "- **Check Now** looks for a new version. With **Look for updates every week** on, it looks by\n"
+     "  itself while Wi-Fi is connected and tells you in the notification list.\n"
+     "- **Download and Install** writes the new version beside the one running; your data on the\n"
+     "  card is never touched. **Restart Now** starts it.\n"
+     "- If the new version doesn't start well, the Almanac goes back to the one before by itself and\n"
+     "  says so.\n"
+     "- **Install from Card...** in the Update menu installs an update file (.fwu) copied to the top\n"
+     "  of the card or to its PDA folder. Files opens one too.\n"
+     "- Only versions signed by the Almanac's maker are installed.\n"},
 };
 const int help_page_count = (int)(sizeof(help_pages) / sizeof(help_pages[0]));

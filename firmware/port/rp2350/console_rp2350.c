@@ -8,6 +8,7 @@
 
 #include "FreeRTOS.h"
 #include "hardware/watchdog.h"
+#include "boot/picoboot_constants.h" /* REBOOT2_FLAG_*: an update's restart */
 #include "pico/bootrom.h"
 #include "pico/stdlib.h"
 #include "port.h"
@@ -60,6 +61,20 @@ void port_restart(void)
 {
     settle();
     watchdog_reboot(0, 0, 10);
+}
+
+void port_fw_start(void)
+{
+    uint32_t at = fwslot_start_address();
+    if (!at) {
+        return;
+    }
+    settle();
+    /* Its first start: the boot ROM's watchdog runs until it calls port_fw_keep() (fwslot.c) */
+    rom_reboot(REBOOT2_FLAG_REBOOT_TYPE_FLASH_UPDATE, 100, at, 0);
+    for (;;) {
+        port_sleep_ms(1000);
+    }
 }
 
 void port_bootloader(void)

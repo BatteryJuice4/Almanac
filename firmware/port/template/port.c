@@ -202,6 +202,47 @@ bool port_flash_erase(uint32_t off, size_t n)
     return false;
 }
 
+
+/* ---- Firmware updates (HAL_VERSION 6): a second slot for the next version, if the chip can hold one ---- */
+
+uint32_t port_fw_slot(void)
+{
+    return 0; /* TODO, optional: the other slot's bytes; 0 and the rest stays as it is (no updates over Wi-Fi) */
+}
+
+bool port_fw_trial(void)
+{
+    return false;
+}
+
+bool port_fw_erase(uint32_t off, size_t n)
+{
+    (void)off;
+    (void)n;
+    return false;
+}
+
+bool port_fw_write(uint32_t off, const void *buf, size_t n)
+{
+    (void)off;
+    (void)buf;
+    (void)n;
+    return false;
+}
+
+void port_fw_read(uint32_t off, void *buf, size_t n)
+{
+    (void)off;
+    memset(buf, 0xFF, n);
+}
+
+void port_fw_start(void) {}
+
+bool port_fw_keep(void)
+{
+    return true;
+}
+
 /* ---- 5. Pins and I2C: buttons, touch, the clock -------------------------------------------- */
 
 void port_pin(int pin, port_pin_mode_t mode)

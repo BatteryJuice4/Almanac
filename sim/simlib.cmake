@@ -12,6 +12,7 @@
 set(PDA_SIMLIB_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/hal_sim.c
+    ${PDA_SIMLIB_DIR}/fw_sim.c
     ${PDA_SIMLIB_DIR}/is_const.c
     ${PDA_SIMLIB_DIR}/speed.c
     ${PDA_SIMLIB_DIR}/boot.c

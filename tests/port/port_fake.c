@@ -756,6 +756,58 @@ bool port_flash_erase(uint32_t off, size_t n)
     return true;
 }
 
+/* ---- Firmware updates: a small fake slot ---- */
+
+static uint8_t s_fw[64 * 1024];
+static bool s_fw_trial;
+
+uint32_t port_fw_slot(void)
+{
+    return sizeof(s_fw);
+}
+
+bool port_fw_trial(void)
+{
+    return s_fw_trial;
+}
+
+bool port_fw_erase(uint32_t off, size_t n)
+{
+    if (off % PORT_FLASH_SECTOR || n % PORT_FLASH_SECTOR || off + n > sizeof(s_fw)) {
+        return false;
+    }
+    memset(s_fw + off, 0xFF, n);
+    return true;
+}
+
+bool port_fw_write(uint32_t off, const void *buf, size_t n)
+{
+    if (off % PORT_FLASH_PAGE || n % PORT_FLASH_PAGE || off + n > sizeof(s_fw)) {
+        return false;
+    }
+    const uint8_t *b = buf;
+    for (size_t i = 0; i < n; i++) {
+        s_fw[off + i] &= b[i];
+    }
+    return true;
+}
+
+void port_fw_read(uint32_t off, void *buf, size_t n)
+{
+    memcpy(buf, s_fw + off, n);
+}
+
+void port_fw_start(void)
+{
+    exit(3);
+}
+
+bool port_fw_keep(void)
+{
+    s_fw_trial = false;
+    return true;
+}
+
 bool port_big_ok(const void *p, size_t n)
 {
     (void)p;

@@ -140,6 +140,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/pkg.c
     ${PDA_FIRMWARE_DIR}/os/pkgzip.c
     ${PDA_FIRMWARE_DIR}/os/store_idx.c
+    ${PDA_FIRMWARE_DIR}/os/fwimg.c
+    ${PDA_FIRMWARE_DIR}/os/fwupd.c
     ${PDA_FIRMWARE_DIR}/os/store.c
     ${PDA_FIRMWARE_DIR}/lua/lua_heap.c
     ${PDA_FIRMWARE_DIR}/lua/lua_rt.c
@@ -237,6 +239,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/macros/macros.c
     ${PDA_FIRMWARE_DIR}/apps/trash/trash.c
     ${PDA_FIRMWARE_DIR}/apps/backup/backup_app.c
+    ${PDA_FIRMWARE_DIR}/apps/update/update.c
     ${PDA_FIRMWARE_DIR}/os/backup.c
     ${PDA_FIRMWARE_DIR}/os/screenpic.c
     ${PDA_FIRMWARE_DIR}/apps/trash/trash_app.c
@@ -288,6 +291,18 @@ set(PDA_SHARED_DEFINITIONS LUA_USER_H="lua/lua_user.h")
 set(PDA_HTTP_CONTACT "" CACHE STRING "Contact in HTTP User-Agent (site or email)")
 if(PDA_HTTP_CONTACT)
     list(APPEND PDA_SHARED_DEFINITIONS PDA_HTTP_CONTACT="${PDA_HTTP_CONTACT}")
+endif()
+# Updates over Wi-Fi (os/fwupd.c, docs/firmware-update.md): the key whose signatures the
+# firmware trusts (64 hex digits, from `tools/mkfwu.py keygen`) and where it looks for new
+# versions. Without a key nothing is installed over Wi-Fi or from the card. The simulator uses
+# the test key in tests/data/update/ (sim/CMakeLists.txt); a release build sets its own.
+set(PDA_UPDATE_KEY "" CACHE STRING "Public key for firmware updates (64 hex digits)")
+set(PDA_UPDATE_URL "" CACHE STRING "Where firmware updates are looked for (https://.../)")
+if(PDA_UPDATE_KEY)
+    list(APPEND PDA_SHARED_DEFINITIONS PDA_UPDATE_KEY="${PDA_UPDATE_KEY}")
+endif()
+if(PDA_UPDATE_URL)
+    list(APPEND PDA_SHARED_DEFINITIONS PDA_UPDATE_URL="${PDA_UPDATE_URL}")
 endif()
 
 set(PDA_SHARED_INCLUDE_DIRS
