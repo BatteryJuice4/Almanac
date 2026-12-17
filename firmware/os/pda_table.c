@@ -194,4 +194,5 @@ const pda_api_table_t pda_api_table = {
     pda_ble_value,
     pda_glance_set,
     pda_glances,
+    pda_time_utc,
 };

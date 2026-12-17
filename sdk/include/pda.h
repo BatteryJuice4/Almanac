@@ -117,7 +117,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 51
+#define PDA_API_REVISION 52
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1820,6 +1820,11 @@ typedef struct {
 } pda_glance_t;
 int pda_glance_set(const char *text);
 int pda_glances(pda_glance_t *out, int cap);
+
+/* UTC time (revision 52): seconds since 1970-01-01 00:00 UTC, from the device's clock, for
+ * what must not follow the time zone (login codes, a server's timestamps). pda_time() is the
+ * same moment in the user's time zone. Lua has it as os.time(). */
+int64_t pda_time_utc(void);
 
 #ifdef __cplusplus
 }

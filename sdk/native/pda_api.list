@@ -190,3 +190,4 @@ pda_ble_subscribe
 pda_ble_value
 pda_glance_set
 pda_glances
+pda_time_utc

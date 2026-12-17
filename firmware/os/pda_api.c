@@ -2827,6 +2827,11 @@ int64_t pda_time(void)
     return tz_now();
 }
 
+int64_t pda_time_utc(void)
+{
+    return hal_rtc_get();
+}
+
 uint32_t pda_millis(void)
 {
     return (uint32_t)hal_time_ms();

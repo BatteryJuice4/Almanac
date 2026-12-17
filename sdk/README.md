@@ -962,3 +962,5 @@ Revision 50 talks to Bluetooth LE devices: `pda_ble_scan`, `pda_ble_devices`, `p
 answering in `PDA_EVT_BLE` (the manifest's `"bluetooth": true`, asked once).
 Revision 51 adds glance cards: `pda_glance_set` (the app's card, two short lines) and
 `pda_glances` (all of them, `PDA_E_DENIED` when the user has turned glance cards off).
+Revision 52 adds `pda_time_utc` (UTC seconds, for login codes and servers' times; Lua's
+`os.time()` has always given them).

@@ -960,3 +960,8 @@ int pda_glances(pda_glance_t *out, int cap)
 {
     return pda__api->glances(out, cap);
 }
+
+int64_t pda_time_utc(void)
+{
+    return pda__api->time_utc();
+}

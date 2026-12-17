@@ -364,3 +364,5 @@ ABI(PDA_API_REVISION >= 50 && PDA_EVT_BLE == 20 && PDA_BLE_GONE == 5 && PDA_BLE_
 /* Revision 51: glance cards. */
 ABI(PDA_API_REVISION >= 51 && PDA_GLANCE_MAX == 80 && sizeof(pda_glance_t) == 160 &&
     offsetof(pda_glance_t, text) == 64 && offsetof(pda_glance_t, changed) == 152);
+/* Revision 52: UTC time (a function only). */
+ABI(PDA_API_REVISION >= 52);
