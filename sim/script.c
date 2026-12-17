@@ -1507,6 +1507,17 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         fs_posix_share_card(shared);
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "running") == 0 && argc == 2) {
+        /* running NAME: fail unless app NAME is the one open (it started, and was not
+         * stopped by an error or a message) */
+        const os_app_t *cur = os_current_app();
+        if (!cur || strcmp(cur->name, argv[1]) != 0) {
+            char what[96];
+            snprintf(what, sizeof(what), "%s is open, not %s", cur ? cur->name : "nothing", argv[1]);
+            fail("running: %s", what);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "nofile") == 0 && argc == 2) {
         /* nofile PATH: fail if the file or folder is there */
         hal_fs_entry_t st;

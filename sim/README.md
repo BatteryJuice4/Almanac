@@ -92,6 +92,7 @@ of earlier input.
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `nofile PATH` | Fail if the file or folder is there |
+| `running NAME` | Fail unless app NAME is the one open (it started and no error or message stopped it) |
 | `copydir DIR PATH` | Copy a folder (or one file: a `.pda` package): a relative DIR is looked for next to the script first (an app maker's own tests, `sdk/docs/src/testing.md`), then in the repository (e.g. `sdk/examples/hello.pda`); an absolute DIR is used as it is. It is copied to the simulated storage, as a PC would over sync (also while shared); the launcher lists new apps after `usb connect` + `usb eject` or a card change |
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |
 | `ir nec HEX` / `ir raw US...` | A remote sends a NEC code (e.g. `0x20DF10EF`) or raw mark/space microseconds to the IR receiver; it arrives only while the receiver is on (IR Remote's Learn screen) |

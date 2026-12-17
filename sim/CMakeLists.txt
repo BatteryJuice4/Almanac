@@ -287,6 +287,19 @@ add_test(NAME sdk.example_test
                  --data-dir ${CMAKE_CURRENT_BINARY_DIR}/sim-data/sdk.example_test --clean-data
          WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+# The compatibility check (docs/compatibility.md): every SDK example still installs, starts and
+# stays open, on both PSRAM sizes, and the native function table only grew since the last
+# release (sdk/native/pda_api.released).
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    foreach(mb 8 16)
+        add_test(NAME sdk.compat.${mb}
+                 COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/compat.py --sim $<TARGET_FILE:pda-sim>
+                         --psram ${mb} --out ${CMAKE_CURRENT_BINARY_DIR}/sim-data/compat-${mb}
+                 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    endforeach()
+endif()
+
 # Headless screenshot tests: every tests/ui/*.txt script runs and must pass its checks.
 file(GLOB PDA_UI_SCRIPTS CONFIGURE_DEPENDS ${PDA_ROOT}/tests/ui/*.txt)
 # A script whose first line is "# themes: both" runs twice (mono, then --color) and names

@@ -3719,6 +3719,16 @@ Disturb and quiet hours don't apply, because playing is the app's own content wi
 there; alerts stay with `pda_sound`. No streaming of samples from the app yet (`os/pda_play.c`,
 `sdk/examples/chimes.pda`, `tests/ui/chimes.txt`).
 
+**(8) The compatibility check and the retirement policy** (`docs/compatibility.md`). Within
+version 1 only additions; deprecated things keep working for all of version 1; anything is
+retired only by a `PDA_API_VERSION 2`, announced 12 months ahead, with version 1 apps run for at
+least 2 years after (a layer over the new API); an immediate restriction only for the user's
+safety, through answers apps already handle (`PDA_E_DENIED`). Checked by `tools/compat.py`: every
+SDK example installs, starts and stays open with no crash report (ctests `sdk.compat.8` and
+`.16`, all simulated modules built in; new script command `running NAME`), and the function table
+only grows against `sdk/native/pda_api.released` (updated by `--release` after a revision is
+published). The Apps repository runs it over its apps.
+
 **(6) Desktop syncs card apps' own files: the manifest's `"sync"`.** No `pda.h` change: the device
 only stores the files. `"sync": ["*.md", "notes/*.txt"]` names files in the app's folder
 (`PDA/appdata/<id>/`, paths with `*` and `?`, `*` within a folder; hidden files and `..` never).

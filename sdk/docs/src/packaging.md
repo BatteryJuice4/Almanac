@@ -141,6 +141,19 @@ app tally
 A package is just a folder: zip it and share it however you like. The desktop app,
 Almanac Desktop, can install packages onto a card too.
 
+## Will it keep working?
+
+Yes: within version 1 of the API things are only ever added, so an app made today runs on every
+later Almanac without changes. Something replaced by a better way is marked deprecated but goes
+on working. Only a version 2 could take anything away, announced a year ahead and with version 1
+apps still running for at least two years after; none is planned. Every system is checked by
+starting all the SDK's examples and the Apps collection before it is published. The full
+promise is in the system's `docs/compatibility.md`.
+
+What can differ between devices is the hardware: a speaker, a camera or a bigger screen may be
+missing or there. Check with `pda.feature()` and `pda.screen()`, and handle the "not here"
+answers.
+
 ## Which licence?
 
 Yours to choose. Almanac itself is under the GNU GPL, but an added permission

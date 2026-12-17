@@ -937,7 +937,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    change; Desktop's "App files" kind, Studio's App Details). **Playing sounds done in the
    simulator 2026-12-16 (revision 49):** `pda_play` (WAV files on the speaker), `PDA_EVT_PLAYED`,
    `pda_play_stop`, `pda_play_position` (`os/pda_play.c`; Lua `pda.play`, `played`),
-   `sdk/examples/chimes.pda`, `tests/ui/chimes.txt`.
+   `sdk/examples/chimes.pda`, `tests/ui/chimes.txt`. **The compatibility check and the retirement
+   policy done 2026-12-16** (`docs/compatibility.md`): `tools/compat.py` starts every SDK example
+   (ctests `sdk.compat.8`/`.16`) and checks the function table against `sdk/native/pda_api.released`
+   (**run `tools/compat.py --release` after publishing a revision**); the Apps repo runs it too.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
