@@ -3869,4 +3869,8 @@ Item 4 of the 2026-12-17 list (`docs/music.md`). Choices made while building it:
 - Opus is built in fixed point from its decoder sources only (`firmware/media.cmake` reads the
   lists from Opus's own `.mk` files); both decoders compile out when their submodules are
   missing, so Desktop's CI is unaffected.
+- **Corrected the same day:** `PDA_MEDIA_FINISHED` was -2, the value of `PDA_E_NOENT`, so an
+  episode never played read as finished (found by the Music card app's test). It is now
+  `0x7FFFFFFF` (a place at the very end). Revision 53 had been published a few hours before and
+  no app outside these repositories used it, so the revision number stays.
 

@@ -246,5 +246,5 @@ int pda_media_saved_position(int kind, const char *name)
         return PDA_E_INVAL;
     }
     int32_t ms = media_saved_ms(path);
-    return ms == -1 ? PDA_E_NOENT : (int)ms;
+    return ms == MEDIA_FINISHED ? PDA_MEDIA_FINISHED : ms < 0 ? PDA_E_NOENT : (int)ms;
 }

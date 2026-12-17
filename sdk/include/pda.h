@@ -1855,7 +1855,7 @@ int64_t pda_time_utc(void);
  * (pda_media_saved_position: ms, PDA_MEDIA_FINISHED, or PDA_E_NOENT if never played). */
 #define PDA_MEDIA_QUEUE_MAX 1000
 #define PDA_MEDIA_TEXT_MAX  96 /* bytes of a title, artist or album with its 0, UTF-8 */
-#define PDA_MEDIA_FINISHED  (-2)
+#define PDA_MEDIA_FINISHED  0x7FFFFFFF /* heard to the end (not an error code) */
 enum { /* pda_media_status_t.state */
        PDA_MEDIA_STOPPED = 0,
        PDA_MEDIA_PLAYING = 1,

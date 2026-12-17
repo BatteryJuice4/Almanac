@@ -368,7 +368,7 @@ ABI(PDA_API_REVISION >= 51 && PDA_GLANCE_MAX == 80 && sizeof(pda_glance_t) == 16
 ABI(PDA_API_REVISION >= 52);
 /* Revision 53: music and podcasts. */
 ABI(PDA_API_REVISION >= 53 && PDA_EVT_MEDIA == 21 && PDA_NET_PROGRESS == 6 && PDA_DOC_MUSIC == 4 &&
-    PDA_DOC_PODCAST == 5 && PDA_MEDIA_TEXT_MAX == 96 && PDA_MEDIA_FINISHED == -2 &&
+    PDA_DOC_PODCAST == 5 && PDA_MEDIA_TEXT_MAX == 96 && PDA_MEDIA_FINISHED == 0x7FFFFFFF &&
     PDA_MEDIA_EV_ERROR == 4 && PDA_MEDIA_FMT_WAV == 3 && PDA_DOWNLOAD_F_RESUME == 1 &&
     sizeof(pda_media_tags_t) == 300 && offsetof(pda_media_tags_t, track) == 288 &&
     sizeof(pda_media_status_t) == 24 + 160 + 32 + 300 &&
