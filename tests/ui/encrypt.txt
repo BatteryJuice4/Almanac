@@ -1,0 +1,100 @@
+# themes: both
+# random: repeat
+# Encrypted private records (os/seal.h, docs/private.md): Security > Encrypt turns it on
+# with the password and shows the recovery code once; private records are then sealed on
+# the card. After turning off and on, they show as masks until the password opens them.
+# A forgotten password is replaced with the recovery code. Turning it off writes them open.
+settime 2026-12-17T09:00
+key app4
+tap 24 229                  # a private memo and a public one
+type Diary entry
+tap 200 229
+tap 26 229
+tap 24 229
+type Groceries
+tap 26 229
+key app3
+tap 24 229                  # a private to-do item
+type Call the bank
+tap 200 229
+tap 22 229
+key app1
+tap 100 59                  # a private event at 10:00
+type Doctor
+tap 200 229
+tap 22 229
+key app2
+tap 214 229                 # a private card and a public one
+type Okafor
+type \n
+type Ada
+tap 200 229
+tap 26 229
+tap 26 229
+tap 214 229
+type Berg
+tap 26 229
+tap 26 229
+app security
+tap 140 39                  # the password, typed twice
+type 1234\n
+type 1234\n
+check encrypt_security_$THEME
+tap 100 195                 # Encrypt: private records
+check encrypt_ask_$THEME
+tap 40 221                  # Encrypt
+type 1234\n                 # the password
+check encrypt_code_$THEME   # the recovery code, shown once
+tap 30 220                  # OK
+check encrypt_on_$THEME
+filelacks /sd/PDA/memos/0001.md Diary
+filelacks /sd/PDA/contacts.vcf Okafor
+filelacks /sd/PDA/datebook.ics Doctor
+filelacks /sd/PDA/todo.json bank
+filehas /sd/PDA/contacts.vcf Berg
+key power                   # off: the key is forgotten
+power state off
+key app4                    # on again (back in Security)
+power state on
+key app4                    # the private memo is a mask, even in Show
+check encrypt_memo_locked_$THEME
+tap 60 28                   # the password opens it
+type 1234\n
+check encrypt_memo_open_$THEME
+tap 26 229
+key app2                    # opened everywhere now
+check encrypt_address_$THEME
+key app1
+check encrypt_datebook_$THEME
+app security                # a forgotten password: the recovery code sets a new one
+tap 140 39
+type 9999\n                 # wrong
+tap 30 220                  # OK
+check encrypt_forgot_$THEME
+tap 40 220                  # Use Code
+type tcps fwps mbyz gtrs qzyy xnuv\n
+check encrypt_code_ok_$THEME
+tap 30 220                  # OK: a new password, typed twice
+type 5678\n
+type 5678\n
+key power                   # off and on: the new password opens them
+power state off
+key app4
+power state on
+key app4
+tap 60 28
+type 5678\n
+check encrypt_new_password_$THEME
+tap 26 229
+filehas /sd/PDA/memos/0001.md SEALED
+app security                # off: written open again
+tap 100 195
+check encrypt_off_ask_$THEME
+tap 40 220                  # Turn Off
+type 5678\n
+check encrypt_off_$THEME
+filehas /sd/PDA/memos/0001.md Diary entry
+filehas /sd/PDA/contacts.vcf Okafor
+filehas /sd/PDA/datebook.ics Doctor
+filehas /sd/PDA/todo.json Call the bank
+nofile /sd/PDA/private-key.txt

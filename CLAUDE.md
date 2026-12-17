@@ -969,7 +969,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    button held at the start (`evt_keys_held()`, `hal_keys_settle_ms()`), Settings ▸ Reset ▸ Restart... (new
    `hal_restart()`), or two starts in a row ending within a minute (`/flash/starting.txt`); no card apps,
    background runs or app reminders until a restart; `tests/ui/safemode.txt`. **Anything new that runs a card
-   app by itself checks `safe_on()`.** Untested on hardware.
+   app by itself checks `safe_on()`.** **Encrypted private records done in the simulator 2026-12-17**
+   (`os/seal.c`, `docs/private.md`): Security ▸ Encrypt, values sealed one at a time with AES-256-GCM,
+   the key wrapped by the password, a 24-letter recovery code and a paired finger, forgotten at power-off;
+   `tests/unit/test_seal.c`, `tests/ui/encrypt.txt`. **A new kind of record with a Private mark seals its
+   values when `seal_enabled()` and never rewrites a shut one.** Desktop reads them as empty for now.
+   Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

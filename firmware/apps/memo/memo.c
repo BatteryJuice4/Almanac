@@ -252,7 +252,10 @@ static void show_edit(int index)
             LOG_W(TAG, "memo %s is larger than %d bytes; read-only", memo_db_name(index),
                   MEMO_TEXT_MAX - 1);
         } else if (rc < 0) {
-            ui_alert(UI_ALERT_ERROR, "Memo Pad", "This memo could not be read.", "OK");
+            ui_alert(UI_ALERT_ERROR, "Memo Pad",
+                     rc == MEMO_E_SHUT ? "This private memo is encrypted, and the key to open it is not here."
+                                       : "This memo could not be read.",
+                     "OK");
             show_list(index);
             return;
         }
@@ -552,7 +555,10 @@ static void row_menu(int row)
     int rc = memo_db_read(i, s_text, MEMO_TEXT_MAX);
     s_readonly = rc == HAL_FS_ENOSPC;
     if (rc < 0 && !s_readonly) {
-        ui_alert(UI_ALERT_ERROR, "Memo Pad", "This memo could not be read.", "OK");
+        ui_alert(UI_ALERT_ERROR, "Memo Pad",
+                 rc == MEMO_E_SHUT ? "This private memo is encrypted, and the key to open it is not here."
+                                   : "This memo could not be read.",
+                 "OK");
     } else {
         beam_current();
     }

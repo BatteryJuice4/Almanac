@@ -6,6 +6,7 @@
 
 #include "apps/datebook/dbk_rule.h"
 #include "hal.h"
+#include "os/seal.h"
 #include "os/crc32.h"
 #include "os/dt.h"
 #include "os/fs.h"
@@ -17,9 +18,16 @@
 
 /* Per item: the text (escaped), the ID, the rule, the person, and ~155 bytes of keys and values. */
 #define FILE_MAX (TODO_MAX * (TODO_TEXT_MAX + RECID_MAX + TODO_REP_MAX + PERSON_TEXT + 168) + 64)
+/* Private items sealed (os/seal.h) and shut are kept as read, up to this much in all. */
+#define SHUT_POOL (32 * 1024)
+#define SEALED_MAX SEAL_GROW(TODO_TEXT_MAX * 6) /* a sealed text, read from the file */
 
 static todo_t *s_items; /* TODO_MAX items on the app heap */
 static int s_count;
+static char *s_shut;     /* SHUT_POOL bytes: shut items' objects as read */
+static uint32_t s_shut_len;
+static unsigned s_seal_gen; /* the key (seal_generation) the items were read with */
+static void seal_sync(void);
 static bool s_writable = true;
 static struct { /* the last tick of a repeating item, to take back */
     char copy[RECID_MAX], item[RECID_MAX], repeat[TODO_REP_MAX];
@@ -31,11 +39,14 @@ bool todo_db_init(void)
     s_tick.copy[0] = '\0';
     s_count = 0;
     s_items = os_app_alloc_raw(TODO_MAX * sizeof(todo_t));
-    return s_items != NULL;
+    s_shut = os_app_alloc_raw(SHUT_POOL);
+    s_shut_len = 0;
+    return s_items != NULL && s_shut != NULL;
 }
 
 int todo_db_count(void)
 {
+    seal_sync();
     return s_count;
 }
 
@@ -46,6 +57,7 @@ bool todo_db_writable(void)
 
 todo_t *todo_db_get(int i)
 {
+    seal_sync();
     return (i >= 0 && i < s_count) ? &s_items[i] : NULL;
 }
 
@@ -320,6 +332,20 @@ int todo_db_roll(int32_t today)
     return n;
 }
 
+/* src into dst (cap bytes), cut where it does not fit, never inside a UTF-8 character. */
+static void cut_copy(char *dst, size_t cap, const char *src)
+{
+    size_t n = strlen(src);
+    if (n >= cap) {
+        n = cap - 1;
+        while (n > 0 && ((unsigned char)src[n] & 0xC0) == 0x80) {
+            n--;
+        }
+    }
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
 /* {"id": "...", "name": "..."} */
 static void parse_person(json_t *j, todo_t *t)
 {
@@ -331,7 +357,13 @@ static void parse_person(json_t *j, todo_t *t)
         if (!strcmp(key, "id") && json_peek(j) == JSON_STR) {
             json_get_str(j, uid, sizeof(uid));
         } else if (!strcmp(key, "name") && json_peek(j) == JSON_STR) {
-            json_get_str(j, name, sizeof(name));
+            char sealed[SEAL_GROW(PERSON_NAME * 6)];
+            json_get_str(j, sealed, sizeof(sealed));
+            if (!seal_is_sealed(sealed)) {
+                cut_copy(name, sizeof(name), sealed);
+            } else if (seal_open("name", sealed, name, sizeof(name)) < 0) {
+                t->shut = true;
+            }
         } else {
             json_skip(j);
         }
@@ -351,7 +383,13 @@ static bool parse_item(json_t *j, todo_t *t)
     char key[16];
     while (json_obj_key(j, key, sizeof(key))) {
         if (!strcmp(key, "text")) {
-            json_get_str(j, t->text, sizeof(t->text));
+            static char sealed[SEALED_MAX];
+            json_get_str(j, sealed, sizeof(sealed));
+            if (!seal_is_sealed(sealed)) {
+                cut_copy(t->text, sizeof(t->text), sealed);
+            } else if (seal_open("text", sealed, t->text, sizeof(t->text)) < 0) {
+                t->shut = true; /* the key is not unlocked */
+            }
         } else if (!strcmp(key, "id") && json_peek(j) == JSON_STR) {
             char id[RECID_MAX + 1];
             json_get_str(j, id, sizeof(id));
@@ -443,10 +481,28 @@ int todo_db_load(void)
         return 0; /* empty file */
     }
     json_arr_begin(&j);
+    s_shut_len = 0;
+    s_seal_gen = seal_generation();
     while (!j.err && json_arr_next(&j)) {
         todo_t t;
+        while (j.p < j.end && (*j.p == ' ' || *j.p == '\t' || *j.p == '\r' || *j.p == '\n')) {
+            j.p++;
+        }
+        const char *obj = j.p;
         if (!parse_item(&j, &t)) {
             break;
+        }
+        if (t.shut) { /* written back as it is: kept as read */
+            size_t olen = (size_t)(j.p - obj);
+            if (olen > UINT16_MAX || s_shut_len + olen > SHUT_POOL) {
+                LOG_E(TAG, "too many sealed items to keep; list is read-only");
+                s_writable = false;
+            } else {
+                memcpy(s_shut + s_shut_len, obj, olen);
+                t.raw_at = s_shut_len + 1;
+                t.raw_len = (uint16_t)olen;
+                s_shut_len += (uint32_t)olen;
+            }
         }
         if (s_count == TODO_MAX) {
             LOG_E(TAG, "more than %d items; list is read-only", TODO_MAX);
@@ -475,8 +531,26 @@ int todo_db_load(void)
 /* {"id": ..., "text": ..., "done": ..., "priority": ..., "due": ..., "repeat": ...,
  * "private": true, "changed": ...} (the file and beams; all but the text, done and the
  * priority only when set) */
+/* A text value, sealed for a private item when encryption is on (os/seal.h). */
+static void write_text(fs_writer_t *w, const char *name, const char *text, bool priv)
+{
+    static char sealed[SEAL_GROW(TODO_TEXT_MAX + PERSON_NAME)];
+    if (priv && *text && seal_enabled()) {
+        if (seal_text(name, text, strlen(text), sealed, sizeof(sealed))) {
+            json_write_str(w, sealed);
+            return;
+        }
+        LOG_W(TAG, "a private item written open: the key is not unlocked");
+    }
+    json_write_str(w, text);
+}
+
 static void write_item(fs_writer_t *w, const todo_t *t)
 {
+    if (t->shut && t->raw_at) { /* sealed, the key not unlocked: as it was read */
+        fs_writer_put(w, s_shut + t->raw_at - 1, t->raw_len);
+        return;
+    }
     fs_writer_puts(w, "{");
     if (t->id[0]) {
         fs_writer_puts(w, "\"id\": ");
@@ -484,7 +558,7 @@ static void write_item(fs_writer_t *w, const todo_t *t)
         fs_writer_puts(w, ", ");
     }
     fs_writer_puts(w, "\"text\": ");
-    json_write_str(w, t->text);
+    write_text(w, "text", t->text, t->priv);
     fs_writer_printf(w, ", \"done\": %s, \"priority\": %d", t->done ? "true" : "false",
                      t->priority);
     if (t->due != TODO_NO_DUE) {
@@ -511,7 +585,7 @@ static void write_item(fs_writer_t *w, const todo_t *t)
         fs_writer_puts(w, ", \"contact\": {\"id\": ");
         json_write_str(w, uid);
         fs_writer_puts(w, ", \"name\": ");
-        json_write_str(w, name);
+        write_text(w, "name", name, t->priv);
         fs_writer_puts(w, "}");
     }
     fs_writer_puts(w, "}");
@@ -532,6 +606,45 @@ bool todo_db_parse(const char *text, int len, todo_t *out)
     json_t j;
     json_init(&j, text, (size_t)len);
     return parse_item(&j, out) && json_at_end(&j) && out->text[0];
+}
+
+/* After an unlock: shut items read again from what was kept of them. */
+static void seal_sync(void)
+{
+    unsigned gen = seal_generation();
+    if (s_seal_gen == gen || !s_items) {
+        return;
+    }
+    s_seal_gen = gen;
+    if (!seal_ready()) {
+        return; /* items opened stay as they are until the app is left */
+    }
+    for (int i = 0; i < s_count; i++) {
+        todo_t *t = &s_items[i];
+        if (!t->shut || !t->raw_at) {
+            continue;
+        }
+        json_t j;
+        todo_t n;
+        json_init(&j, s_shut + t->raw_at - 1, t->raw_len);
+        if (parse_item(&j, &n) && !n.shut) {
+            n.sum = content_sum(&n); /* unchanged: its change time stays */
+            n.changed = t->changed;
+            memcpy(n.id, t->id, sizeof(n.id));
+            *t = n;
+        }
+    }
+}
+
+int todo_db_reseal(void)
+{
+    seal_sync();
+    for (int i = 0; i < s_count; i++) {
+        if (s_items[i].priv && s_items[i].shut) {
+            return -1;
+        }
+    }
+    return 0;
 }
 
 int todo_db_save(void)

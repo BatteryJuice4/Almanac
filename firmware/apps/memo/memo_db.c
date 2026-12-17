@@ -5,6 +5,8 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/crypto.h"
+#include "os/seal.h"
 #include "os/fs.h"
 #include "os/os.h"
 #include "ui/utf8.h"
@@ -15,11 +17,28 @@ typedef struct {
     char name[MEMO_NAME_MAX];
     char title[MEMO_TITLE_MAX];
     bool priv;
+    bool shut;  /* sealed, the key not unlocked (os/seal.h) */
     bool known; /* title and priv read from the file (when first wanted) */
 } memo_entry_t;
 
 static memo_entry_t *s_memo; /* MEMO_MAX entries on the app heap */
 static int s_count;
+static unsigned s_seal_gen; /* the key (seal_generation) private memos' titles are from */
+
+/* After an unlock (or the key gone): private memos' titles are read again. */
+static void seal_sync(void)
+{
+    unsigned gen = seal_generation();
+    if (s_seal_gen == gen) {
+        return;
+    }
+    s_seal_gen = gen;
+    for (int i = 0; i < s_count; i++) {
+        if (s_memo[i].priv) {
+            s_memo[i].known = false;
+        }
+    }
+}
 
 static void look(memo_entry_t *m);
 
@@ -51,6 +70,15 @@ bool memo_db_private(int i)
     }
     look(&s_memo[i]);
     return s_memo[i].priv;
+}
+
+bool memo_db_shut(int i)
+{
+    if (i < 0 || i >= s_count) {
+        return false;
+    }
+    look(&s_memo[i]);
+    return s_memo[i].shut;
 }
 
 /* Length of the private mark line at the start of text (with its line break), or 0. */
@@ -131,8 +159,11 @@ static int cmp_entry(const void *a, const void *b)
 
 /* The title and the private mark, read from the start of the file the first time they are
  * wanted: a list of hundreds of memos opens only the files it shows. */
+static int read_raw(const char *path, char *buf, int cap, bool *shut, bool *priv);
+
 static void look(memo_entry_t *m)
 {
+    seal_sync();
     if (m->known) {
         return;
     }
@@ -147,6 +178,19 @@ static void look(memo_entry_t *m)
     head[n > 0 ? n : 0] = '\0';
     int k = mark_len(head);
     m->priv = k > 0;
+    m->shut = false;
+    if (k && seal_is_sealed(head + k)) { /* the title is inside: open the whole memo */
+        m->title[0] = '\0';
+        size_t mark = os_app_heap_mark();
+        char *text = os_app_alloc_raw(MEMO_TEXT_MAX);
+        bool priv;
+        if (text && read_raw(path, text, MEMO_TEXT_MAX, &m->shut, &priv) >= 0) {
+            memo_title_of(text, m->title, sizeof(m->title));
+            crypto_wipe(text, MEMO_TEXT_MAX);
+        }
+        os_app_heap_release(mark);
+        return;
+    }
     memo_title_of(head + k, m->title, sizeof(m->title));
 }
 
@@ -189,20 +233,42 @@ int memo_db_load(void)
     return s_count;
 }
 
-int memo_db_read(int i, char *buf, int cap)
+/* A memo file's text (mark line out, a sealed text opened) into buf: as memo_db_read,
+ * with MEMO_E_SHUT and *shut set for a sealed one the key is not there for. */
+static int read_raw(const char *path, char *buf, int cap, bool *shut, bool *priv)
 {
-    if (i < 0 || i >= s_count) {
-        return HAL_FS_EINVAL;
-    }
-    char path[HAL_FS_PATH_MAX];
-    path_of(s_memo[i].name, path, sizeof(path));
+    *shut = false;
     int len = fs_read_file(path, buf, cap);
     int n = len == HAL_FS_ENOSPC ? (int)strlen(buf) : len;
     if (n < 0) {
         return len;
     }
     int k = mark_len(buf);
-    s_memo[i].priv = k > 0;
+    *priv = k > 0;
+    if (k && seal_is_sealed(buf + k)) {
+        /* Sealed: the whole file, opened into buf (its text is shorter than the file). */
+        size_t mark = os_app_heap_mark();
+        int big = SEAL_GROW(cap);
+        char *raw = len == HAL_FS_ENOSPC ? os_app_alloc_raw((size_t)big) : NULL;
+        int rn = raw ? fs_read_file(path, raw, big) : 0;
+        const char *src = raw ? raw : buf;
+        int got = -1;
+        if (!raw || rn >= 0) {
+            char *line = (char *)src + k;
+            line[strcspn(line, "\r\n")] = '\0';
+            got = seal_open("memo", line, buf, (size_t)cap);
+        }
+        if (raw) {
+            crypto_wipe(raw, (size_t)big);
+        }
+        os_app_heap_release(mark);
+        if (got < 0) {
+            buf[0] = '\0';
+            *shut = true;
+            return MEMO_E_SHUT;
+        }
+        return got; /* as written: LF lines, no final newline added */
+    }
     if (k) {
         memmove(buf, buf + k, strlen(buf + k) + 1);
         n -= k;
@@ -219,6 +285,21 @@ int memo_db_read(int i, char *buf, int cap)
     }
     buf[w] = '\0';
     return len == HAL_FS_ENOSPC ? HAL_FS_ENOSPC : w;
+}
+
+int memo_db_read(int i, char *buf, int cap)
+{
+    if (i < 0 || i >= s_count) {
+        return HAL_FS_EINVAL;
+    }
+    char path[HAL_FS_PATH_MAX];
+    path_of(s_memo[i].name, path, sizeof(path));
+    bool priv = false;
+    int rc = read_raw(path, buf, cap, &s_memo[i].shut, &priv);
+    if (rc >= 0 || rc == HAL_FS_ENOSPC || rc == MEMO_E_SHUT) {
+        s_memo[i].priv = priv;
+    }
+    return rc;
 }
 
 /* Next NNNN.md: one more than the largest numeric name. */
@@ -277,16 +358,30 @@ int memo_db_save_ex(int i, const char *text, bool priv)
     char path[HAL_FS_PATH_MAX];
     path_of(name, path, sizeof(path));
     fs_writer_t w;
+    size_t mark = os_app_heap_mark();
     if (fs_writer_open(&w, path) == 0) {
         if (priv) {
             fs_writer_put(&w, MEMO_PRIVATE_MARK "\n", (int)strlen(MEMO_PRIVATE_MARK) + 1);
         }
         size_t n = strlen(text);
-        fs_writer_put(&w, text, (int)n);
-        if (n == 0 || text[n - 1] != '\n') {
+        /* Encryption on (os/seal.h): the text as one sealed line. */
+        size_t big = SEAL_GROW(n);
+        char *sealed = priv && seal_enabled() ? os_app_alloc_raw(big) : NULL;
+        if (sealed && seal_text("memo", text, n, sealed, big)) {
+            fs_writer_puts(&w, sealed);
             fs_writer_put(&w, "\n", 1);
+            crypto_wipe(sealed, big);
+        } else {
+            if (priv && seal_enabled()) {
+                LOG_W(TAG, "a private memo written open: the key is not unlocked");
+            }
+            fs_writer_put(&w, text, (int)n);
+            if (n == 0 || text[n - 1] != '\n') {
+                fs_writer_put(&w, "\n", 1);
+            }
         }
     }
+    os_app_heap_release(mark);
     int rc = fs_writer_commit(&w);
     if (rc < 0) {
         return rc;
@@ -299,8 +394,34 @@ int memo_db_save_ex(int i, const char *text, bool priv)
     }
     memo_title_of(text, s_memo[i].title, MEMO_TITLE_MAX);
     s_memo[i].priv = priv;
+    s_memo[i].shut = false;
     s_memo[i].known = true;
     return i;
+}
+
+int memo_db_reseal(void)
+{
+    size_t mark = os_app_heap_mark();
+    char *text = os_app_alloc_raw(MEMO_TEXT_MAX);
+    int n = 0;
+    for (int i = 0; text && i < s_count; i++) {
+        if (!memo_db_private(i)) {
+            continue;
+        }
+        int rc = memo_db_read(i, text, MEMO_TEXT_MAX);
+        if (rc == MEMO_E_SHUT || rc == HAL_FS_ENOSPC) {
+            n = -1;
+            break;
+        }
+        if (rc >= 0 && memo_db_save_ex(i, text, true) >= 0) {
+            n++;
+        }
+    }
+    if (text) {
+        crypto_wipe(text, MEMO_TEXT_MAX);
+    }
+    os_app_heap_release(mark);
+    return text ? n : -1;
 }
 
 int memo_db_delete(int i)

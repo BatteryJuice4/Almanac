@@ -11,6 +11,7 @@
 #include "os/crypto.h"
 #include "os/sha256.h"
 #include "os/part.h"
+#include "os/seal.h"
 #include "os/fp_proto.h"
 
 #define TAG "fprint"
@@ -184,6 +185,29 @@ static void enroll_step(fprint_step_t st);
 static void enroll_end(void);
 
 /* ---- Pairing: a random secret in the reader's notepad; only its hash is kept here ---- */
+
+static uint8_t s_fkey[32]; /* from the secret, after a match (fprint_take_key) */
+static bool s_fkey_ok;
+
+static void key_of(const uint8_t *secret, uint8_t out[32])
+{
+    crypto_hmac_sha256(secret, FP_PAD_LEN, "almanac seal key", 16, out);
+}
+
+bool fprint_take_key(uint8_t out[32])
+{
+    if (s_fkey_ok) {
+        memcpy(out, s_fkey, 32);
+    }
+    return s_fkey_ok;
+}
+
+void fprint_wrap_key(void)
+{
+    if (s_fkey_ok && seal_ready()) {
+        seal_finger_paired(s_fkey);
+    }
+}
 
 static void secret_hash(const uint8_t *secret, char out[33])
 {
@@ -362,6 +386,9 @@ bool fprint_enrolling(void)
 
 void fprint_forget(void)
 {
+    seal_finger_forget();
+    crypto_wipe(s_fkey, sizeof(s_fkey));
+    s_fkey_ok = false;
     set_slots(0);
     cfg_set_str("fp.pair", "");
     if (s_key == KEY_OURS) {
@@ -424,6 +451,11 @@ static void answer(const fp_packet_t *p)
             next();
             return;
         }
+        key_of(p->content + 1, s_fkey); /* encrypted records: this reader's copy of the key */
+        s_fkey_ok = true;
+        if (seal_ready() && !seal_has_finger()) {
+            seal_finger_paired(s_fkey);
+        }
         if (s_job == JOB_SCAN && !fprint_locked_out()) {
             set_tries(0);
             led(FP_LED_ON, FP_LED_BLUE, 0);
@@ -452,6 +484,9 @@ static void answer(const fp_packet_t *p)
     case ST_PAIRED: {
         char hex[33];
         secret_hash(s_secret, hex);
+        key_of(s_secret, s_fkey);
+        s_fkey_ok = true;
+        seal_finger_paired(s_fkey); /* a new reader: the old one's copy goes */
         memset(s_secret, 0, sizeof(s_secret));
         memset(s_last_cmd, 0, sizeof(s_last_cmd));
         if (!cfg_set_str("fp.pair", hex) || !secret_ok(p)) {

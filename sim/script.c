@@ -1496,21 +1496,25 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
-    if (strcmp(cmd, "filehas") == 0 && argc >= 3) {
+    if ((strcmp(cmd, "filehas") == 0 || strcmp(cmd, "filelacks") == 0) && argc >= 3) {
         /* filehas PATH WORDS...: the file holds that text (words joined by spaces, \n =
-         * newline, \s = space), e.g. a log an app wrote */
+         * newline, \s = space), e.g. a log an app wrote; filelacks: it does not (a file
+         * that is not there lacks everything) */
+        bool lacks = cmd[4] == 'l';
         static char text[1024], data[65536];
         join_words(argv + 2, argc - 2, text, sizeof(text));
         bool shared = fs_posix_card_shared();
         fs_posix_share_card(false);
         int n = fs_read_file(argv[1], data, sizeof(data) - 1);
         fs_posix_share_card(shared);
-        if (n < 0) {
+        if (n < 0 && !lacks) {
             fail("filehas: cannot read %s", argv[1]);
-        } else {
+        } else if (n >= 0) {
             data[n] = '\0';
-            if (!strstr(data, text)) {
+            if (!lacks && !strstr(data, text)) {
                 fail("filehas: %s does not hold that text", argv[1]);
+            } else if (lacks && strstr(data, text)) {
+                fail("filelacks: %s holds that text", argv[1]);
             }
         }
         return SCRIPT_CONTINUE;

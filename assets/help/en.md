@@ -105,10 +105,14 @@ As you type, a suggestion shows faintly after the cursor: the right arrow takes 
 === security
 A password, and what is private.
 
-- **Password**: needed to see private records. There is no way around a forgotten one, so choose one you will remember.
+- **Password**: needed to see private records. Without encryption there is no way around a forgotten one, so choose one you will remember.
 - **Private**: such records can be shown, masked with a gray bar, or hidden. Each record has a Private box in its edit screen.
 - **Lock** asks for the password when the device is turned on.
 - With a fingerprint reader, a finger can be used in place of the password.
+- **Encrypt** keeps private records encrypted on the memory card, so the card alone does not
+  show them. Turning it on shows a recovery code once: write it down. It opens the records,
+  and sets a new password, if you forget yours. After the device turns off, the first private
+  record you open asks for the password.
 === phone
 Your phone's notifications, on this device.
 

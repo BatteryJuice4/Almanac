@@ -291,6 +291,12 @@ static int do_get(int k, int i, uint8_t *buf, int cap)
 {
     char *out = (char *)buf + BODY_AT;
     int room = cap - BODY_AT, n;
+    /* Encrypted and not unlocked (os/seal.h): not sent, rather than sent empty. */
+    bool shut = (k == K_MEMO && memo_db_shut(i)) || (k == K_CONTACT && (addr_db_get(i)->flags & ADDR_F_SHUT)) ||
+                (k == K_EVENT && dbk_db_get(i)->shut) || (k == K_TODO && todo_db_get(i)->shut);
+    if (shut) {
+        return link_reply_error(buf, cap, "locked", NULL);
+    }
     switch (k) {
     case K_MEMO: {
         /* As in the file: a private memo starts with its mark line (memo_db.h). */

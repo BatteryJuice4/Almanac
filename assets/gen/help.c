@@ -109,10 +109,14 @@ const help_page_t help_pages[] = {
     {"en", "security",
      "A password, and what is private.\n"
      "\n"
-     "- **Password**: needed to see private records. There is no way around a forgotten one, so choose one you will remember.\n"
+     "- **Password**: needed to see private records. Without encryption there is no way around a forgotten one, so choose one you will remember.\n"
      "- **Private**: such records can be shown, masked with a gray bar, or hidden. Each record has a Private box in its edit screen.\n"
      "- **Lock** asks for the password when the device is turned on.\n"
-     "- With a fingerprint reader, a finger can be used in place of the password.\n"},
+     "- With a fingerprint reader, a finger can be used in place of the password.\n"
+     "- **Encrypt** keeps private records encrypted on the memory card, so the card alone does not\n"
+     "  show them. Turning it on shows a recovery code once: write it down. It opens the records,\n"
+     "  and sets a new password, if you forget yours. After the device turns off, the first private\n"
+     "  record you open asks for the password.\n"},
     {"en", "phone",
      "Your phone's notifications, on this device.\n"
      "\n"

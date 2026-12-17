@@ -905,6 +905,13 @@ size_t hal_power_resume(void *out, size_t cap)
 
 uint32_t hal_random(void)
 {
+    if (g_sim.repeat_random) { /* a test's pictures of keys and codes stay the same */
+        static uint32_t x = 2463534242u;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        return x;
+    }
     uint32_t v = 0;
     FILE *f = fopen("/dev/urandom", "rb");
     if (!f || fread(&v, sizeof(v), 1, f) != 1) {

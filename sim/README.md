@@ -54,6 +54,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
 | `--lua-heap KB` | Lua app heap size (default: the `--psram` board's, 1024 or 3072) |
+| `--repeat-random` | The same "random" numbers each run, so pictures of keys and codes match (a screen test's `# random: repeat` line) |
 | `--builtin gps,camera` | parts built into the simulated device (the names of `exp insert`, and `speaker`: a codec with a speaker and a headphone jack, `docs/audio-out.md`); a script's `part builtin ...` does it from the next `reboot` |
 | `--without nfc,light` | features the device does not have (`docs/porting.md`); a script's `part without ...` |
 | `--psram 8\|16` | the PSRAM areas of the 8 MB test board or the 16 MB Rev 1 (default 16, or `$PDA_SIM_PSRAM`; `firmware/hal/psram_sizes.h`) |
@@ -94,6 +95,7 @@ of earlier input.
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
 | `cliphas WORDS...` | The clipboard holds that text (words joined as in `filehas`); `cliphas` alone: it is empty |
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
+| `filelacks PATH WORDS...` | Fail if the file holds the words (a missing file passes): text that must not be readable there |
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `nofile PATH` | Fail if the file or folder is there |
 | `ble heart BPM`, `ble battery PCT`, `ble away`, `ble near`, `ble slow yes\|no`, `ble subscribed yes\|no`, `ble written HEX` | The "Fitness Band" apps connect to (`ble_fake.c`): its heart rate and battery, going and coming back, answering after 300 ms, and checks of what the app did |

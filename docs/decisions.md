@@ -3834,3 +3834,21 @@ The order (Claude's recommendation, accepted):
     traditional games (Go, checkers, backgammon, reversi, number puzzles), mood/sleep log.
 
 Commits are pushed as each part is done and tested (user: "push all commits").
+
+## 2026-12-17: Encrypted private records, as built
+
+Item 3 of the 2026-12-17 list (`docs/private.md`). Choices made while building it:
+- **Values, not whole records:** each value of a private record is sealed on its own
+  (`@@SEALED1:`), so Address's and Date Book's byte-offset indexes and the files' shape stay as
+  they are. Dates, repeats, UIDs and change times stay open: Date Book must find a day's events
+  without the key, and sync needs the UIDs. Indexes leave private names blank.
+- **One key, wrapped three ways** (password, recovery code, a paired finger), in
+  `PDA/private-key.txt` plus a copy in internal flash; forgotten at power-off.
+- **Shut records are never rewritten from fields:** edits refuse them, saves copy them byte for
+  byte, beaming and Phone Sync refuse them. Turning encryption off stops (and stays on) if any
+  record cannot be opened.
+- **The password cannot be removed while encryption is on;** a forgotten one is replaced
+  through the recovery code.
+- The key file is in the device's nightly backup with the data.
+- Not done: Almanac Desktop asking for the password (it reads shut records as empty), and a PC
+  tool to open sealed records.

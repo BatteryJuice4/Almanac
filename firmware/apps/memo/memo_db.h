@@ -19,6 +19,9 @@
 #define MEMO_TITLE_MAX 64 /* 21 Japanese characters */
 #define MEMO_NAME_MAX  40
 #define MEMO_PRIVATE_MARK "<!-- private -->"
+/* memo_db_read: a private memo sealed (os/seal.h) with a key not unlocked. With encryption
+ * on, a private memo is the mark line and one line SEAL_MARK... holding the text. */
+#define MEMO_E_SHUT (-50)
 
 /* Takes the memo list's memory from the app heap; call once in the app's start(). */
 bool memo_db_init(void);
@@ -45,6 +48,11 @@ int memo_db_save(int i, const char *text);
 /* The same, and marks the memo private or not. */
 int memo_db_save_ex(int i, const char *text, bool priv);
 bool memo_db_private(int i);
+/* Private, sealed, the key not unlocked: its title is "" and it can't be read. */
+bool memo_db_shut(int i);
+/* Encryption turned on or off: every private memo written again, sealed or open. Returns
+ * how many, or -1 if one is shut (those before it are done). */
+int memo_db_reseal(void);
 
 int memo_db_delete(int i);
 

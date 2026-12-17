@@ -115,6 +115,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/irlink.c
     ${PDA_FIRMWARE_DIR}/os/irbeam.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
+    ${PDA_FIRMWARE_DIR}/os/seal.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/os/amalloc.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c

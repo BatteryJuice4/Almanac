@@ -659,6 +659,10 @@ static void edit_card(int rec)
     if (!addr_db_writable()) {
         return;
     }
+    if (addr_db_get(rec)->flags & ADDR_F_SHUT) { /* os/seal.h */
+        ui_alert(UI_ALERT_INFO, "Address", "This private card is encrypted, and the key to open it is not here.", "OK");
+        return;
+    }
     if (addr_db_get(rec)->flags & ADDR_F_LOCKED) {
         ui_alert(UI_ALERT_INFO, "Address",
                  "This card has a field the device cannot edit (too long, or in an older "

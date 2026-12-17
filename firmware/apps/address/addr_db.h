@@ -75,6 +75,8 @@ enum {
 #define ADDR_F_PRIVATE 0x04 /* CLASS:PRIVATE (or CONFIDENTIAL): os/priv.h */
 #define ADDR_F_NEWUID  0x08 /* had no UID: one is added when the card is copied */
 #define ADDR_F_LF      0x10 /* its BEGIN line ends in a bare LF (for that added line) */
+#define ADDR_F_SHUT    0x20 /* private and sealed (os/seal.h), the key not unlocked: its
+                               fields read "", it can't be edited, beamed or re-marked */
 
 typedef struct {
     uint32_t list; /* index strings: last, first, company, list phone, its kind, birthday */
@@ -121,6 +123,9 @@ const char *addr_db_bday(int rec);
 bool addr_db_set(int rec, const char *const *fields);
 /* Marks a card private or not (written as CLASS:PRIVATE on saving). */
 void addr_db_set_private(int rec, bool priv);
+/* Encryption turned on or off (os/seal.h): every private card is to be written again,
+ * sealed or open (then addr_db_save). Returns how many, or -1 if one is shut. */
+int addr_db_reseal(void);
 bool addr_db_private(int rec);
 /* Adds a card. Returns its index or -1. */
 int addr_db_add(const char *const *fields);

@@ -25,6 +25,7 @@ typedef struct {
     const char *data_dir;        /* sim-data/ (flash/ and sd/ live inside) */
     bool update_refs;
     unsigned lua_heap_kb; /* --lua-heap: Lua arena size (0: as psram_mb's board) */
+    bool repeat_random;   /* --repeat-random: hal_random a fixed sequence (screen tests of keys, codes) */
     int psram_mb;         /* --psram 8|16: which board's PSRAM areas (hal/psram_sizes.h) */
     bool welcome;         /* a fresh device starts with the welcome (--welcome, or a window) */
     bool restart;         /* script asked for a reboot or power cut: run the OS again */

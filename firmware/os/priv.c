@@ -9,6 +9,7 @@
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/fprint.h"
+#include "os/seal.h"
 #include "os/sha256.h"
 #include "ui/fb.h"
 #include "ui/theme.h"
@@ -58,6 +59,13 @@ bool priv_password_ok(const char *pw)
 
 void priv_set_password(const char *pw)
 {
+    if ((!pw || !*pw) && seal_enabled()) {
+        LOG_W(TAG, "the password stays: private records are encrypted with it");
+        return; /* Security turns encryption off first */
+    }
+    if (pw && *pw && seal_enabled() && !seal_rewrap_password(pw)) {
+        LOG_W(TAG, "the key could not be wrapped with the new password");
+    }
     if (!pw || !*pw) {
         cfg_set_str("sec.hash", "");
         cfg_set_str("sec.salt", "");
@@ -124,9 +132,26 @@ bool priv_unlock(void)
     }
     if (by_finger) {
         memset(pw, 0, sizeof(pw));
-        return true;
+        uint8_t fkey[32];
+        bool have = fprint_take_key(fkey);
+        bool opened = !seal_enabled() || seal_ready() || (have && seal_unlock_finger(fkey));
+        memset(fkey, 0, sizeof(fkey));
+        if (opened) {
+            return true;
+        }
+        /* The finger is known, but its copy of the key is missing: the password opens it. */
+        if (!ui_prompt_secret("Password", "Password, to open encrypted records:", pw, sizeof(pw))) {
+            memset(pw, 0, sizeof(pw));
+            return false;
+        }
     }
     bool ok = priv_password_ok(pw);
+    if (ok && seal_enabled() && !seal_ready() && !seal_unlock_password(pw)) {
+        LOG_W(TAG, "the password is right but did not open the key");
+    }
+    if (ok && seal_ready() && fprint_usable() && !seal_has_finger()) {
+        fprint_wrap_key(); /* fingers open encrypted records from now on */
+    }
     memset(pw, 0, sizeof(pw));
     if (ok) {
         fprint_password_ok(); /* fingers allowed again after too many wrong ones */
@@ -154,20 +179,28 @@ bool priv_listed(bool p)
     return !p || priv_mode() != PRIV_HIDE;
 }
 
+/* Encrypted (os/seal.h) and the key not unlocked: private records can't be shown. */
+static bool sealed_shut(void)
+{
+    return seal_enabled() && !seal_ready();
+}
+
 bool priv_masked(bool p)
 {
-    if (p && priv_mode() != PRIV_MASK) {
+    bool mask = p && (priv_mode() == PRIV_MASK || (priv_mode() == PRIV_SHOW && sealed_shut()));
+    if (p && !mask) {
         screenpic_secret(); /* it is about to be shown */
     }
-    return p && priv_mode() == PRIV_MASK;
+    return mask;
 }
 
 bool priv_findable(bool p)
 {
-    if (p && priv_mode() == PRIV_SHOW) {
+    bool find = !p || (priv_mode() == PRIV_SHOW && !sealed_shut());
+    if (p && find) {
         screenpic_secret();
     }
-    return !p || priv_mode() == PRIV_SHOW;
+    return find;
 }
 
 void priv_draw_mask(ui_rect_t r)

@@ -50,6 +50,10 @@ typedef struct {
     bool priv;        /* "private": true (os/priv.h) */
     char repeat[TODO_REP_MAX]; /* the rule, "" = none */
     char who[PERSON_TEXT + 1]; /* the person it is with (a people.h list of one), or "" */
+    bool shut;          /* private and sealed (os/seal.h), the key not unlocked: its text
+                           reads "", it is view only and written back as it was read */
+    uint32_t raw_at;    /* shut: its object as read, in the db's pool (+1; 0 = none) */
+    uint16_t raw_len;
 } todo_t;
 
 /* Takes the list's memory from the app heap; call once in the app's start(). */
@@ -65,6 +69,9 @@ int todo_db_add(const todo_t *t);
 void todo_db_remove(int i);
 /* Re-sorts after an edit; returns the item's new index. */
 int todo_db_resort(int i);
+/* Encryption turned on or off (os/seal.h): -1 if a private item is shut, else 0 (then
+ * todo_db_save writes them all sealed or open). */
+int todo_db_reseal(void);
 /* Removes completed items; returns how many. */
 int todo_db_purge_done(void);
 

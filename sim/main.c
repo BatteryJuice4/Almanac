@@ -50,6 +50,7 @@ static void usage(const char *argv0)
         "  --no-sd               start with no microSD card inserted\n"
         "  --sd-image FILE       /sd is a FAT disk image (made and formatted if missing)\n"
         "  --lua-heap KB         Lua app arena (default: as --psram's board; max 3072)\n"
+        "  --repeat-random       the same \"random\" numbers each run (tests of keys and codes)\n"
         "  --builtin gps,camera  parts built into the device (names as `exp insert`)\n"
         "  --without nfc,light   features the device does not have (docs/porting.md)\n"
         "  --psram 8|16          PSRAM areas of the 8 MB test board or the 16 MB Rev 1\n"
@@ -131,6 +132,7 @@ int main(int argc, char **argv)
         {"no-sd", no_argument, 0, 'S'},
         {"sd-image", required_argument, 0, 'I'},
         {"lua-heap", required_argument, 0, 'L'},
+        {"repeat-random", no_argument, 0, 'Q'},
         {"psram", required_argument, 0, 'M'},
         {"device", required_argument, 0, 'D'},
         {"speed", required_argument, 0, 'E'},
@@ -225,6 +227,9 @@ int main(int argc, char **argv)
             break;
         case 'L':
             g_sim.lua_heap_kb = (unsigned)atoi(optarg);
+            break;
+        case 'Q':
+            g_sim.repeat_random = true;
             break;
         case 'M':
             g_sim.psram_mb = atoi(optarg) == 8 ? 8 : 16;

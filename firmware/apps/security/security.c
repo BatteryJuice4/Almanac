@@ -13,13 +13,20 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/address/addr_db.h"
+#include "apps/datebook/dbk_db.h"
 #include "apps/icons.h"
+#include "apps/memo/memo_db.h"
+#include "apps/todo/todo_db.h"
 #include "hal.h"
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/fprint.h"
 #include "os/lock.h"
+#include "os/os.h"
 #include "os/priv.h"
+#include "os/screenpic.h"
+#include "os/seal.h"
 #include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -39,6 +46,8 @@ enum {
     ID_LOCK_HINT,
     ID_FP_L,
     ID_FP,
+    ID_ENC_L,
+    ID_ENC,
     /* the Fingerprints page */
     ID_F_LIST = 40,
     ID_F_INFO,
@@ -63,6 +72,8 @@ static ui_widget_t s_w[] = {
     {ID_LOCK_HINT, UI_LABEL, 0, {90, 140, 146, 11}, "", &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_FP_L, UI_LABEL, UI_F_RIGHT, {4, 162, 80, 18}, "Fingers:", &ui_font_bold, 0, NULL},
     {ID_FP, UI_BUTTON, 0, {90, 162, 100, 18}, "", NULL, 0, NULL},
+    {ID_ENC_L, UI_LABEL, UI_F_RIGHT, {4, 186, 80, 18}, "Encrypt:", &ui_font_bold, 0, NULL},
+    {ID_ENC, UI_CHECK, 0, {90, 186, 140, 18}, "Private records", NULL, 0, NULL},
 };
 
 static ui_form_t s_form = {
@@ -123,18 +134,23 @@ static void sync(void)
         snprintf(fp, sizeof(fp), n == 1 ? tr("%d finger") : tr("%d fingers"), n);
     }
     s_w[12].text = fp;
+    s_w[14].flags = seal_enabled() ? UI_F_ON : 0;
 }
 
 static void draw_note(ui_form_t *f)
 {
     (void)f;
-    static const char *const lines[] = {
-        "Mark a record private in its edit screen.",
+    static const char *const open_lines[] = {
         "Records are hidden on this device only:",
         "anyone with the memory card can read them.",
     };
-    for (int i = 0; i < 3; i++) {
-        ui_text_draw(&ui_font_small, 8, 192 + i * 13, lines[i], ui_role(UI_ROLE_TEXT));
+    static const char *const sealed_lines[] = {
+        "Private records are encrypted on the card:",
+        "the password or recovery code opens them.",
+    };
+    const char *const *lines = seal_enabled() ? sealed_lines : open_lines;
+    for (int i = 0; i < 2; i++) {
+        ui_text_draw(&ui_font_small, 8, 212 + i * 13, tr(lines[i]), ui_role(UI_ROLE_TEXT));
     }
 }
 
@@ -465,6 +481,24 @@ bool security_new_password(void)
     return ok;
 }
 
+/* A forgotten password, with encryption on: the recovery code opens the key, then a new
+ * password is set (the records stay as they are). */
+static void use_recovery_code(void)
+{
+    char code[40] = "";
+    if (!ui_prompt("Recovery Code", "Recovery code:", code, sizeof(code))) {
+        return;
+    }
+    bool ok = seal_unlock_code(code);
+    memset(code, 0, sizeof(code));
+    if (!ok) {
+        ui_alert(UI_ALERT_ERROR, "Recovery Code", "That is not the recovery code.", "OK");
+    } else if (ui_alert(UI_ALERT_INFO, "Recovery Code",
+                        "Your private records are open. Choose a new password now.", "OK") >= 0) {
+        security_new_password();
+    }
+}
+
 static void password_tapped(void)
 {
     if (!priv_has_password()) {
@@ -476,9 +510,18 @@ static void password_tapped(void)
                          "Change|Remove|Cancel");
         if (c == 0) {
             security_new_password();
+        } else if (c == 1 && seal_enabled()) {
+            ui_alert(UI_ALERT_INFO, "Password",
+                     "Private records are encrypted with the password. Turn encryption off first.", "OK");
         } else if (c == 1) {
             priv_set_password("");
         }
+    } else if (seal_enabled() &&
+               ui_alert(UI_ALERT_CONFIRM, "Password",
+                        "Forgot the password? Your recovery code opens your private records and lets "
+                        "you choose a new one.",
+                        "Use Code|Cancel") == 0) {
+        use_recovery_code();
     }
     sync();
     ui_form_draw(&s_form);
@@ -507,6 +550,154 @@ static void lock_tapped(void)
         }
     } else if (priv_unlock()) {
         lock_set_enabled(false);
+    }
+    sync();
+    ui_form_draw(&s_form);
+}
+
+/* Every private record written again, sealed or open as seal_enabled() says now. The
+ * number written, or -1 if some could not be opened (those are left as they were). */
+static int reseal_all(void)
+{
+    int total = 0;
+    bool shut = false;
+    for (int k = 0; k < 4; k++) {
+        size_t mark = os_app_heap_mark();
+        int n = -1;
+        switch (k) {
+        case 0:
+            if (addr_db_init() && addr_db_load() >= 0 && (n = addr_db_reseal()) > 0 && addr_db_save() < 0) {
+                n = -1;
+            }
+            addr_db_close();
+            break;
+        case 1:
+            if (dbk_db_init() && dbk_db_load() >= 0 && (n = dbk_db_reseal()) > 0 && dbk_db_save() < 0) {
+                n = -1;
+            }
+            dbk_db_close();
+            break;
+        case 2:
+            if (todo_db_init() && todo_db_load() >= 0 && (n = todo_db_reseal()) == 0 && todo_db_save() < 0) {
+                n = -1;
+            }
+            break;
+        default:
+            n = memo_db_init() && memo_db_load() >= 0 ? memo_db_reseal() : -1;
+            break;
+        }
+        os_app_heap_release(mark);
+        if (n < 0) {
+            shut = true;
+        } else {
+            total += n;
+        }
+    }
+    return shut ? -1 : total;
+}
+
+/* Asks for the password; true (and it in pw) if it is right. */
+static bool ask_password(char *pw, int cap)
+{
+    if (!ui_prompt_secret("Password", "Password:", pw, cap)) {
+        return false;
+    }
+    if (!priv_password_ok(pw)) {
+        ui_alert(UI_ALERT_ERROR, "Password", "That is not the password.", "OK");
+        memset(pw, 0, (size_t)cap);
+        return false;
+    }
+    return true;
+}
+
+static void show_code(const char *code)
+{
+    char shown[40], msg[240];
+    seal_format_code(code, shown, sizeof(shown));
+    shown[14] = '\n'; /* three groups a line */
+    snprintf(msg, sizeof(msg), "%s\n\n%s",
+             tr("Write down this recovery code and keep it somewhere safe. It opens your private "
+                "records if you forget the password. It is not shown again."),
+             shown);
+    screenpic_secret();
+    ui_alert(UI_ALERT_INFO, "Recovery Code", msg, "OK");
+    memset(msg, 0, sizeof(msg));
+    memset(shown, 0, sizeof(shown));
+}
+
+static void encrypt_on(void)
+{
+    char pw[PRIV_PASSWORD_MAX] = "", code[SEAL_CODE_LEN + 1];
+    if (!priv_has_password()) {
+        ui_alert(UI_ALERT_INFO, "Security", "Encryption uses the password. Set a password first.", "OK");
+        return;
+    }
+    if (ui_alert(UI_ALERT_CONFIRM, "Encrypt",
+                 "Encrypt private records on the memory card? They open with the password, a finger, "
+                 "or a recovery code shown next.",
+                 "Encrypt|Cancel") != 0 ||
+        !ask_password(pw, sizeof(pw))) {
+        return;
+    }
+    bool ok = seal_enable(pw, code);
+    memset(pw, 0, sizeof(pw));
+    if (!ok) {
+        ui_alert(UI_ALERT_ERROR, "Encrypt", "The key could not be saved on the card.", "OK");
+        return;
+    }
+    fprint_wrap_key();
+    int n = reseal_all();
+    LOG_I("security", "encryption on: %d private record(s) sealed", n);
+    if (n < 0) {
+        ui_alert(UI_ALERT_INFO, "Encrypt",
+                 "Some private records were encrypted with another key and are left as they are.", "OK");
+    }
+    show_code(code);
+    memset(code, 0, sizeof(code));
+}
+
+static void encrypt_off(void)
+{
+    int c = ui_alert(UI_ALERT_CONFIRM, "Encrypt",
+                     "Turn encryption off, writing private records open again? Or make a new "
+                     "recovery code (the old one stops working)?",
+                     "Turn Off|New Code|Cancel");
+    char pw[PRIV_PASSWORD_MAX] = "";
+    if (c == 2 || c < 0 || !ask_password(pw, sizeof(pw))) {
+        return;
+    }
+    bool open = seal_ready() || seal_unlock_password(pw);
+    memset(pw, 0, sizeof(pw));
+    if (!open) {
+        ui_alert(UI_ALERT_ERROR, "Encrypt", "The key on this card does not open with the password.", "OK");
+        return;
+    }
+    if (c == 1) {
+        char code[SEAL_CODE_LEN + 1];
+        if (seal_new_code(code)) {
+            show_code(code);
+        }
+        memset(code, 0, sizeof(code));
+        return;
+    }
+    seal_begin_off();
+    int n = reseal_all();
+    if (n < 0) {
+        seal_cancel_off();
+        ui_alert(UI_ALERT_INFO, "Encrypt",
+                 "Some private records could not be opened, so encryption stays on.", "OK");
+        return;
+    }
+    seal_disable();
+    LOG_I("security", "encryption off: %d private record(s) written open", n);
+}
+
+static void encrypt_tapped(void)
+{
+    if (seal_enabled()) {
+        encrypt_off();
+    } else {
+        encrypt_on();
     }
     sync();
     ui_form_draw(&s_form);
@@ -553,6 +744,8 @@ static void security_handle(const evt_t *e)
         lock_tapped();
     } else if (e->ctl.id == ID_FP) {
         open_fp_page();
+    } else if (e->ctl.id == ID_ENC) {
+        encrypt_tapped();
     }
 }
 

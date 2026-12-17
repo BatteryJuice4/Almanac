@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/seal.h"
 #include "os/alarm.h"
 #include "os/dbindex.h"
 #include "os/dt.h"
@@ -19,11 +20,11 @@
 
 #define TAG "datebook"
 
-#define LINE_CAP  (DBK_NOTE_MAX + 300) /* DESCRIPTION: + escapes */
+#define LINE_CAP  SEAL_GROW(DBK_NOTE_MAX + 300) /* DESCRIPTION: + escapes, sealed (os/seal.h) */
 #define UID_MAX   200
 #define RRULE_MAX 256
 #define CAL_MAX   64
-#define SCAN_LINE 512
+#define SCAN_LINE 768 /* a sealed SUMMARY fits */
 #define SCAN_EX   32
 #define SCAN_OV   32
 #define WHEN_MAX  128 /* DTEND, EXDATE, RDATE and RECURRENCE-ID values in one event */
@@ -36,7 +37,7 @@
 #define EDIT_MAX  (64 * 1024) /* changed events' texts until they are saved */
 #define CAND_MAX  1024 /* events dbk_db_day() looks at on one date (more: all of them) */
 #define IDX_NAME  "datebook"
-#define IDX_TAG   DBX_TAG(1, sizeof(dbk_event_t))
+#define IDX_TAG   DBX_TAG(2, sizeof(dbk_event_t)) /* 2: shut */
 
 typedef struct {
     uint32_t off, len;
@@ -54,6 +55,7 @@ typedef struct {
     range_t rg[EV_RG];
     int rg_n;
     int32_t rid; /* the date it replaces in its series, or DBK_NO_DAY */
+    bool shut;   /* sealed, the key not unlocked (os/seal.h) */
 } cached_t;
 
 static struct {
@@ -89,6 +91,8 @@ static struct {
     int32_t *rd_ex;
     bool writable;
     bool had_file;
+    unsigned seal_gen; /* the key (seal_generation) private events' summaries are from */
+    bool seal_write;   /* writing the file: private events sealed */
     bool has_version; /* the calendar's own VERSION line is among the kept lines */
 } s;
 
@@ -812,6 +816,7 @@ struct parse {
     int rg_n;
     uint32_t rg_end; /* end of the last run (runs that touch are one) */
     bool rg_over;    /* more than EV_RG runs */
+    bool shut;       /* a value was sealed and could not be opened (os/seal.h) */
     bool full; /* storage ran out */
     bool broken;
     int32_t rid;     /* RECURRENCE-ID of the event just read, or DBK_NO_DAY */
@@ -1168,7 +1173,7 @@ static void parse_event(parse_t *p)
     int32_t dur = 0;
     int nw = 0, zone = DBK_ZONE_FLOAT;
     bool has_dur = false, locked = false, ended = false, bad_zone = false, priv = false;
-    bool had_uid = false;
+    bool had_uid = false, shut = false;
     int depth = 0; /* inside a nested component */
     uint32_t sub_start = 0;
     bool in_alarm = false, alarm_ok = false;
@@ -1212,6 +1217,9 @@ static void parse_event(parse_t *p)
         }
         const char *n = r->name;
         bool used = false;
+        if (r->sealed) {
+            shut = true; /* read "": the key is not unlocked */
+        }
         if (r->truncated) {
             if (!strcmp(n, "SUMMARY") || !strcmp(n, "DESCRIPTION") || !strcmp(n, "UID")) {
                 locked = true;
@@ -1351,6 +1359,8 @@ static void parse_event(parse_t *p)
     if (priv) {
         e.flags |= DBK_F_PRIVATE;
     }
+    e.shut = shut;
+    p->shut = shut;
     if (!had_uid && !p->scan && p->text[DBK_T_UID]) {
         /* An older event: give it an ID (written when the event is next copied). It is
          * made from the index's seed and the event's place, so it is the same each time
@@ -1498,6 +1508,7 @@ static cached_t *event_at(int i)
     }
     c->rg_n = pp->rg_n;
     c->rid = pp->rid;
+    c->shut = pp->shut;
     c->off = off;
     return c;
 }
@@ -1590,8 +1601,34 @@ bool dbk_db_init(void)
     return s.writable;
 }
 
+/* After an unlock, or the key forgotten: private events' summaries and shut marks read
+ * again from the file (unchanged events only). */
+static void seal_sync(void)
+{
+    unsigned gen = seal_generation();
+    if (s.seal_gen == gen || !s.cache) {
+        return;
+    }
+    s.seal_gen = gen;
+    cache_flush();
+    for (int i = 0; i < s.n; i++) {
+        dbk_event_t *e = &s.ev[i];
+        if (!(e->flags & DBK_F_PRIVATE) || e->text != SP_NONE || !e->raw_len) {
+            continue;
+        }
+        const cached_t *c = event_at(i);
+        const char *summary = c ? c->text[DBK_T_SUMMARY] : NULL;
+        uint32_t list = summary ? sp_add(&s.pool, &summary, 1) : SP_NONE;
+        if (list != SP_NONE) {
+            e->list = list;
+            e->shut = c->shut;
+        }
+    }
+}
+
 static const char *ev_text(int i, int field)
 {
+    seal_sync();
     const dbk_event_t *e = &s.ev[i];
     if (e->text != SP_NONE) {
         return sp_get(&s.edit, e->text, field);
@@ -1656,6 +1693,25 @@ static void index_save(void)
     dbx_stamp_t st;
     if (dbx_stamp(DBK_FILE, &st) < 0) {
         return;
+    }
+    /* With encryption on, private events' summaries never go into the index: saved blank
+     * and shut, read again from the file after an unlock (seal_sync). */
+    if (seal_enabled()) {
+        static const char *const blank = "";
+        uint32_t none = SP_NONE;
+        for (int i = 0; i < s.n; i++) {
+            dbk_event_t *e = &s.ev[i];
+            if ((e->flags & DBK_F_PRIVATE) && e->text == SP_NONE) {
+                if (none == SP_NONE && (none = sp_add(&s.pool, &blank, 1)) == SP_NONE) {
+                    return;
+                }
+                e->list = none;
+                e->shut = 1;
+            }
+        }
+        if (none != SP_NONE) {
+            s.seal_gen = 0;
+        }
     }
     /* Rules are pointers in memory: saved as their place in the rule array (+1). */
     for (int i = 0; i < s.n; i++) {
@@ -1776,7 +1832,14 @@ int dbk_db_load(void)
         return 0;
     }
     s.had_file = true;
+    s.seal_gen = seal_generation(); /* events read now are read with the key as it is */
     if (rc == 0 && index_load()) {
+        for (int i = 0; i < s.n; i++) {
+            if (s.ev[i].shut) {
+                s.seal_gen = 0; /* the index has private events blank: read them when asked */
+                break;
+            }
+        }
         LOG_I(TAG, "%d events (index), %u of %u bytes", s.n, (unsigned)s.pool.len,
               (unsigned)s.pool.cap);
         return s.n;
@@ -1831,11 +1894,13 @@ bool dbk_db_writable(void)
 
 int dbk_db_count(void)
 {
+    seal_sync();
     return s.n;
 }
 
 dbk_event_t *dbk_db_get(int i)
 {
+    seal_sync();
     return (i >= 0 && i < s.n) ? &s.ev[i] : NULL;
 }
 
@@ -1864,7 +1929,7 @@ static bool set_texts(dbk_event_t *e, const char *uid, const char *summary, cons
 bool dbk_db_set_text(int i, const char *summary, const char *note)
 {
     dbk_event_t *e = dbk_db_get(i);
-    if (!e) {
+    if (!e || e->shut) { /* shut: its texts read "" (os/seal.h) */
         return false;
     }
     /* Copy first: the old strings may be in the read cache or the pools. */
@@ -1878,7 +1943,7 @@ bool dbk_db_set_text(int i, const char *summary, const char *note)
 bool dbk_db_set_people(int i, const char *people)
 {
     dbk_event_t *e = dbk_db_get(i);
-    if (!e) {
+    if (!e || e->shut) {
         return false;
     }
     /* (All of one event: its texts stay where they are while the run is added.) */
@@ -1983,6 +2048,35 @@ void dbk_db_remove(int i)
     }
 }
 
+int dbk_db_reseal(void)
+{
+    seal_sync();
+    int n = 0;
+    for (int i = 0; i < s.n; i++) {
+        dbk_event_t *e = &s.ev[i];
+        if (!(e->flags & DBK_F_PRIVATE)) {
+            continue;
+        }
+        if (e->shut) {
+            return -1;
+        }
+        if (e->text == SP_NONE) {
+            char uid[UID_MAX], summary[DBK_TEXT_MAX], rule[RRULE_MAX], people[PEOPLE_TEXT];
+            static char note[DBK_NOTE_MAX + 1];
+            snprintf(uid, sizeof(uid), "%s", ev_text(i, DBK_T_UID));
+            snprintf(summary, sizeof(summary), "%s", ev_text(i, DBK_T_SUMMARY));
+            snprintf(note, sizeof(note), "%s", ev_text(i, DBK_T_NOTE));
+            snprintf(rule, sizeof(rule), "%s", ev_text(i, DBK_T_RRULE));
+            snprintf(people, sizeof(people), "%s", ev_text(i, DBK_T_PEOPLE));
+            if (!set_texts(e, uid, summary, note, rule, people)) {
+                return -1;
+            }
+        }
+        n++;
+    }
+    return n;
+}
+
 int dbk_db_find_uid(const char *uid)
 {
     uint32_t h = hash_uid(uid);
@@ -2002,7 +2096,7 @@ bool dbk_db_exclude(int i, int32_t day)
 {
     dbk_event_t *e = dbk_db_get(i);
     int32_t occ = day;
-    if (!e) {
+    if (!e || e->shut) {
         return false;
     }
     dbk_occurs(e, s.ex, day, NULL, &occ);
@@ -2210,6 +2304,7 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, int i)
     const cached_t *from = e->raw_len ? event_at(i) : NULL;
     const char *uid = ev_text(i, DBK_T_UID);
     vt_put_raw(w, "BEGIN", "VEVENT");
+    vt_seal_record(s.seal_write && (e->flags & DBK_F_PRIVATE) && seal_enabled());
     vt_put_text(w, "UID", uid);
     /* With no METHOD, DTSTAMP is when the event last changed (RFC 5545 3.8.7.2); calendar
      * programs read LAST-MODIFIED for that, so both are written. */
@@ -2276,7 +2371,11 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, int i)
         vt_end(&o);
     }
     for (int k = 0; from && k < from->rg_n; k++) {
-        vt_copy(c, w, from->rg[k].off, from->rg[k].len);
+        if (seal_enabled()) { /* sealed or opened with the event */
+            vt_copy_lines(c, w, DBK_FILE, from->rg[k].off, from->rg[k].len, s.line, LINE_CAP);
+        } else {
+            vt_copy(c, w, from->rg[k].off, from->rg[k].len);
+        }
     }
     if (e->alarm != DBK_NO_ALARM) {
         vt_put_raw(w, "BEGIN", "VALARM");
@@ -2292,6 +2391,7 @@ static void write_event(fs_writer_t *w, vt_copy_t *c, int i)
         vt_put_raw(w, "TRIGGER", a);
         vt_put_raw(w, "END", "VALARM");
     }
+    vt_seal_record(false);
     vt_put_raw(w, "END", "VEVENT");
 }
 
@@ -2447,6 +2547,8 @@ int dbk_db_save(void)
         c.buf = s.copy;
         c.cap = s.copy ? COPY_CAP : 0;
         uint32_t run = 0, run_len = 0; /* unchanged events next to each other, not copied yet */
+        seal_sync();
+        s.seal_write = true;
         for (int i = 0; i < s.n; i++) {
             const dbk_event_t *e = &s.ev[i];
             bool same = e->raw_len && !(e->flags & (DBK_F_DIRTY | DBK_F_NEWUID));
@@ -2464,12 +2566,16 @@ int dbk_db_save(void)
             if (same) {
                 run = run_len ? run : e->raw_off;
                 run_len += e->raw_len;
-            } else if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
+            } else if (e->raw_len && (!(e->flags & DBK_F_DIRTY) || e->shut)) {
+                if (e->flags & DBK_F_DIRTY) { /* its texts read "": never written from them */
+                    LOG_W(TAG, "a sealed event changed while locked: kept as it was");
+                }
                 copy_event(&w, &c, e);
             } else {
                 write_event(&w, &c, i);
             }
         }
+        s.seal_write = false;
         if (run_len) {
             vt_copy(&c, &w, run, run_len);
         }
@@ -2767,8 +2873,9 @@ void dbk_arm_alarm(void)
 
 bool dbk_db_write(int i, struct fs_writer *w)
 {
-    if (i < 0 || i >= s.n) {
-        return false;
+    seal_sync();
+    if (i < 0 || i >= s.n || s.ev[i].shut) {
+        return false; /* shut: sealed, the key not unlocked (os/seal.h) */
     }
     vt_copy_t c = {.fd = -1};
     if (s.had_file && vt_copy_open(&c, DBK_FILE) < 0) {
@@ -2791,7 +2898,11 @@ bool dbk_db_write(int i, struct fs_writer *w)
             continue;
         }
         const dbk_event_t *e = &s.ev[j];
-        if (e->raw_len && !(e->flags & DBK_F_DIRTY)) {
+        if (e->shut) {
+            continue;
+        }
+        /* A private event sealed in the file is written open (the receiver has no key). */
+        if (e->raw_len && !(e->flags & DBK_F_DIRTY) && !((e->flags & DBK_F_PRIVATE) && seal_enabled())) {
             copy_event(w, &c, e);
         } else {
             write_event(w, &c, j);

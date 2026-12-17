@@ -1,4 +1,5 @@
 /* backup.c — see backup.h. */
+#include "os/seal.h"
 #include "os/backup.h"
 
 #include <ctype.h>
@@ -42,6 +43,7 @@ static const struct {
     {"expenses.csv", EXP_FILE, BACKUP_EXPENSES},
     {"launcher.json", LAUNCHER_DB_FILE, BACKUP_SETTINGS},
     {"shortcuts.txt", SHORTCUTS_FILE, BACKUP_SETTINGS},
+    {"private-key.txt", SEAL_KEY_FILE, BACKUP_SETTINGS}, /* encrypted records need it (os/seal.h) */
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
 static const struct {

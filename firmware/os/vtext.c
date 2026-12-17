@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/seal.h"
 
 #define FOLD_AT 75
 
@@ -174,6 +175,7 @@ bool vt_next(vt_reader_t *r)
             continue; /* blank line */
         }
         split(r);
+        r->sealed = !r->truncated && !r->bad && seal_open_in_place(r->name, r->value) < 0;
         return true;
     }
 }
@@ -352,18 +354,74 @@ static void out_byte(vt_out_t *o, char c)
     o->col++;
 }
 
+/* ---- Sealed values (os/seal.h) ---- */
+
+#define SEAL_TEXT 4096 /* longest value sealed (a 2,000-letter note, every letter escaped) */
+
+static bool s_seal_rec;
+static char s_seal_buf[SEAL_GROW(SEAL_TEXT)]; /* one value at a time (core 0 only) */
+
+void vt_seal_record(bool on)
+{
+    s_seal_rec = on;
+    if (on && !seal_ready()) {
+        LOG_W("vtext", "a private record written open: the key is not unlocked");
+    }
+}
+
+bool vt_seal_keeps_open(const char *name)
+{
+    static const char *const k_open[] = {
+        "BEGIN", "END", "VERSION", "PRODID", "UID", "REV", "CLASS", "KIND",
+        "DTSTART", "DTEND", "DUE", "DURATION", "RRULE", "RDATE", "EXDATE", "EXRULE",
+        "RECURRENCE-ID", "DTSTAMP", "LAST-MODIFIED", "CREATED", "SEQUENCE", "STATUS",
+        "TRANSP", "TRIGGER", "ACTION", "REPEAT", "TZID", "COMPLETED", "PERCENT-COMPLETE",
+        "PRIORITY",
+    };
+    for (size_t i = 0; i < sizeof(k_open) / sizeof(k_open[0]); i++) {
+        if (!strcmp(name, k_open[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void put(vt_out_t *o, char c)
+{
+    if (!o->seal) {
+        out_byte(o, c);
+    } else if (o->len < SEAL_TEXT) {
+        s_seal_buf[o->len++] = c;
+    } else {
+        o->len = SEAL_TEXT + 1; /* too long: vt_end writes what fitted, open */
+    }
+}
+
 void vt_begin(vt_out_t *o, fs_writer_t *w, const char *name)
 {
     o->w = w;
     o->col = 0;
+    o->seal = false;
+    o->len = 0;
     vt_raw(o, name);
     out_byte(o, ':');
+    if (s_seal_rec && seal_ready()) {
+        size_t n = strcspn(name, ";");
+        if (n < sizeof(o->name)) {
+            for (size_t i = 0; i < n; i++) {
+                char c = name[i];
+                o->name[i] = (char)(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c);
+            }
+            o->name[n] = '\0';
+            o->seal = !vt_seal_keeps_open(o->name);
+        }
+    }
 }
 
 void vt_raw(vt_out_t *o, const char *s)
 {
     while (*s) {
-        out_byte(o, *s++);
+        put(o, *s++);
     }
 }
 
@@ -375,24 +433,38 @@ void vt_text(vt_out_t *o, const char *s)
             continue;
         }
         if (c == '\n') {
-            out_byte(o, '\\');
-            out_byte(o, 'n');
+            put(o, '\\');
+            put(o, 'n');
             continue;
         }
         if (c == '\\' || c == ';' || c == ',') {
             /* Keep the pair on one line so the escape is never split by a fold. */
-            if (o->col >= FOLD_AT - 1) {
+            if (!o->seal && o->col >= FOLD_AT - 1) {
                 fs_writer_put(o->w, "\r\n ", 3);
                 o->col = 1;
             }
-            out_byte(o, '\\');
+            put(o, '\\');
         }
-        out_byte(o, c);
+        put(o, c);
     }
 }
 
 void vt_end(vt_out_t *o)
 {
+    if (o->seal) {
+        o->seal = false;
+        int n = o->len > SEAL_TEXT ? SEAL_TEXT : o->len;
+        if (o->len > SEAL_TEXT) {
+            LOG_W("vtext", "%s longer than %d bytes: written open", o->name, SEAL_TEXT);
+        }
+        if (n > 0 && o->len <= SEAL_TEXT &&
+            seal_text(o->name, s_seal_buf, (size_t)n, s_seal_buf, sizeof(s_seal_buf))) {
+            n = (int)strlen(s_seal_buf);
+        }
+        for (int i = 0; i < n; i++) {
+            out_byte(o, s_seal_buf[i]);
+        }
+    }
     fs_writer_put(o->w, "\r\n", 2);
     o->col = 0;
 }
@@ -478,4 +550,29 @@ bool vt_line_crlf(const vt_reader_t *r)
         return true; /* no longer buffered: CRLF, as the formats require */
     }
     return r->io[k - r->io_base] == '\r';
+}
+
+int vt_copy_lines(vt_copy_t *c, fs_writer_t *w, const char *path, uint32_t off, uint32_t len,
+                  char *line, int cap)
+{
+    vt_reader_t r;
+    if (vt_open(&r, path, line, cap) < 0 || vt_seek(&r, off) < 0) {
+        vt_close(&r);
+        return vt_copy(c, w, off, len);
+    }
+    uint32_t end = off + len;
+    while (vt_next(&r) && r.start < end) {
+        char name[160];
+        int n = snprintf(name, sizeof(name), "%s%s%s", r.name, *r.params ? ";" : "", r.params);
+        if (r.truncated || r.bad || r.sealed || n >= (int)sizeof(name)) {
+            vt_copy(c, w, r.start, r.end - r.start);
+            continue;
+        }
+        vt_out_t o;
+        vt_begin(&o, w, name);
+        vt_raw(&o, r.value);
+        vt_end(&o);
+    }
+    vt_close(&r);
+    return w->err;
 }

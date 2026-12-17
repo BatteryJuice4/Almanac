@@ -11,13 +11,14 @@
 #include "os/late.h"
 #include "os/os.h"
 #include "os/recid.h"
+#include "os/seal.h"
 #include "os/strpool.h"
 #include "os/vtext.h"
 #include "ui/textcmp.h"
 
 #define TAG "address"
 
-#define LINE_CAP  2048
+#define LINE_CAP  3072 /* sealed values are a third longer (os/seal.h) */
 #define ARENA_CAP 3072 /* one card's field values while it is read */
 #define PARAM_MAX 80
 #define CARD_RG   48 /* separate runs of kept lines in one card (more: view only) */
@@ -93,6 +94,8 @@ static struct {
     uint32_t rd_next; /* where the reader is: just after the last card it read */
     uint32_t seed[4]; /* IDs of cards that have none yet (recid_from_seed, by file offset) */
     bool writable, had_file;
+    unsigned seal_gen; /* the key (seal_generation) private cards' index strings are from */
+    bool seal_write;   /* writing the file: private cards sealed (not for a beam) */
 } s;
 
 static void cache_flush(void)
@@ -128,14 +131,18 @@ static int icmp(const char *a, const char *b)
     return (unsigned char)lower(*a) - (unsigned char)lower(*b);
 }
 
+static void seal_sync(void);
+
 static const char *list_str(int rec, int l)
 {
+    seal_sync();
     return sp_get(&s.pool, s.rec[rec].list, l);
 }
 
 /* String i of a card's full run (ADDR_FIELDS fields, then P_COUNT parameters). */
 static const char *run_get(int rec, int i)
 {
+    seal_sync();
     const addr_rec_t *r = &s.rec[rec];
     if (r->text != SP_NONE) {
         return sp_get(&s.edit, r->text, i);
@@ -526,6 +533,9 @@ static int read_card(vt_reader_t *r, card_t *c)
         if (!strcmp(r->name, "UID")) {
             c->had_uid = true;
         }
+        if (r->sealed) {
+            c->flags |= ADDR_F_SHUT; /* the key is not unlocked: its value reads "" */
+        }
         if (r->truncated || !card_prop(c, r)) {
             /* A single-valued property we could not use (too long, quoted-printable...)
              * would be written twice if the card were edited: make it view-only. */
@@ -646,6 +656,35 @@ static card_t *card_at(int rec)
     return &e->c;
 }
 
+/* After an unlock, or the key forgotten: private cards' index strings and flags read again
+ * from the file, opened now (or shut). Unchanged cards only; the order follows. */
+static void seal_sync(void)
+{
+    unsigned gen = seal_generation();
+    if (s.seal_gen == gen || !s.cache) {
+        return;
+    }
+    s.seal_gen = gen; /* first: what follows reads list strings too */
+    cache_flush();
+    bool any = false;
+    for (int i = 0; i < s.n; i++) {
+        addr_rec_t *r = &s.rec[i];
+        if (!(r->flags & ADDR_F_PRIVATE) || r->text != SP_NONE || !r->raw_len) {
+            continue;
+        }
+        const card_t *c = card_at(i);
+        uint32_t list = c ? add_list(c->val) : SP_NONE;
+        if (list != SP_NONE) {
+            r->list = list;
+            r->flags = (uint8_t)((r->flags & ~ADDR_F_SHUT) | (c->flags & ADDR_F_SHUT));
+            any = true;
+        }
+    }
+    if (any) {
+        sort_order();
+    }
+}
+
 /* ---- Database -------------------------------------------------------------------------- */
 
 bool addr_db_init(void)
@@ -692,6 +731,25 @@ static void index_save(void)
     dbx_stamp_t st;
     if (dbx_stamp(ADDR_FILE, &st) < 0) {
         return;
+    }
+    /* With encryption on, private cards' names never go into the index: saved blank and
+     * shut, read again from the card after an unlock (seal_sync). */
+    if (seal_enabled()) {
+        static const char *const blank[L_COUNT] = {"", "", "", "", "", ""};
+        uint32_t none = SP_NONE;
+        for (int i = 0; i < s.n; i++) {
+            addr_rec_t *r = &s.rec[i];
+            if ((r->flags & ADDR_F_PRIVATE) && r->text == SP_NONE) {
+                if (none == SP_NONE && (none = sp_add(&s.pool, blank, L_COUNT)) == SP_NONE) {
+                    return; /* no room for even that: no index this time */
+                }
+                r->list = none;
+                r->flags |= ADDR_F_SHUT;
+            }
+        }
+        if (none != SP_NONE) {
+            s.seal_gen = 0; /* names and flags read again when next asked for */
+        }
     }
     idx_meta_t m = {(uint32_t)s.n, s.pool.len, {s.seed[0], s.seed[1], s.seed[2], s.seed[3]}};
     dbx_part_t parts[] = {
@@ -752,7 +810,14 @@ int addr_db_load(void)
         return 0;
     }
     s.had_file = true;
+    s.seal_gen = seal_generation(); /* cards scanned now are read with the key as it is */
     int64_t from = index_load();
+    for (int i = 0; from >= 0 && i < s.n; i++) {
+        if (s.rec[i].flags & ADDR_F_SHUT) {
+            s.seal_gen = 0; /* the index has private cards blank: read them when asked for */
+            break;
+        }
+    }
     if (from == 0) {
         vt_close(&r);
         LOG_I(TAG, "%d cards (index), %u of %u bytes", s.n, (unsigned)s.pool.len,
@@ -801,6 +866,7 @@ bool addr_db_writable(void)
 
 int addr_db_count(void)
 {
+    seal_sync();
     return s.n;
 }
 
@@ -901,8 +967,9 @@ static bool store(addr_rec_t *rec, const char *const *fields, int old)
 
 bool addr_db_set(int rec, const char *const *fields)
 {
-    if (rec < 0 || rec >= s.n) {
-        return false;
+    seal_sync();
+    if (rec < 0 || rec >= s.n || (s.rec[rec].flags & ADDR_F_SHUT)) {
+        return false; /* shut: its fields read "" */
     }
     bool same = true;
     for (int i = 0; i < ADDR_EDIT_FIELDS && same; i++) {
@@ -920,7 +987,8 @@ bool addr_db_set(int rec, const char *const *fields)
 
 void addr_db_set_private(int rec, bool priv)
 {
-    if (rec >= 0 && rec < s.n && priv != addr_db_private(rec)) {
+    seal_sync();
+    if (rec >= 0 && rec < s.n && priv != addr_db_private(rec) && !(s.rec[rec].flags & ADDR_F_SHUT)) {
         /* Same fields, new change time. */
         const char *cur[ADDR_EDIT_FIELDS];
         for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
@@ -932,6 +1000,32 @@ void addr_db_set_private(int rec, bool priv)
             LOG_W(TAG, "no memory to mark a card private");
         }
     }
+}
+
+int addr_db_reseal(void)
+{
+    seal_sync();
+    int n = 0;
+    for (int i = 0; i < s.n; i++) {
+        addr_rec_t *r = &s.rec[i];
+        if (!(r->flags & ADDR_F_PRIVATE)) {
+            continue;
+        }
+        if (r->flags & ADDR_F_SHUT) {
+            return -1; /* can't be opened: nothing is rewritten */
+        }
+        if (r->text == SP_NONE) {
+            const char *cur[ADDR_EDIT_FIELDS];
+            for (int f = 0; f < ADDR_EDIT_FIELDS; f++) {
+                cur[f] = field(i, f);
+            }
+            if (!store(r, cur, i)) {
+                return -1;
+            }
+        }
+        n++;
+    }
+    return n;
 }
 
 bool addr_db_private(int rec)
@@ -981,6 +1075,7 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
     /* VERSION first, then our fields (so the first TEL of each kind is ours again when
      * the file is read back), then the kept lines. */
     vt_put_raw(w, "BEGIN", "VCARD");
+    vt_seal_record(s.seal_write && (rec->flags & ADDR_F_PRIVATE) && seal_enabled());
     vt_put_raw(w, "VERSION", *field(i, ADDR_VERSION) ? field(i, ADDR_VERSION) : "3.0");
     if (*field(i, ADDR_UID)) {
         prop_name(name, sizeof(name), "UID", param(i, P_UID), "");
@@ -1085,8 +1180,14 @@ static void write_card(fs_writer_t *w, vt_copy_t *c, int i)
         vt_put_raw(w, "REV", field(i, ADDR_REV));
     }
     for (int k = 0; k < rec->x_n; k++) {
-        vt_copy(c, w, s.rg[rec->x_i + k].off, s.rg[rec->x_i + k].len);
+        const range_t *g = &s.rg[rec->x_i + k];
+        if (seal_enabled()) { /* sealed or opened with the card */
+            vt_copy_lines(c, w, ADDR_FILE, g->off, g->len, s.line, LINE_CAP);
+        } else {
+            vt_copy(c, w, g->off, g->len);
+        }
     }
+    vt_seal_record(false);
     vt_put_raw(w, "END", "VCARD");
 }
 
@@ -1151,6 +1252,8 @@ int addr_db_save(void)
     c.buf = s.copy;
     c.cap = s.copy ? COPY_CAP : 0;
     uint32_t run = 0, run_len = 0; /* unchanged cards next to each other, not copied yet */
+    seal_sync();
+    s.seal_write = true;
     if (late_writer_open(&w, ADDR_FILE) == 0) {
         for (int i = 0; i < s.n; i++) {
             const addr_rec_t *rec = &s.rec[i];
@@ -1163,8 +1266,8 @@ int addr_db_save(void)
             if (same) {
                 run = run_len ? run : rec->raw_off;
                 run_len += rec->raw_len;
-            } else if (rec->raw_len && !(rec->flags & ADDR_F_DIRTY)) {
-                copy_card(&w, &c, i);
+            } else if (rec->raw_len && (!(rec->flags & ADDR_F_DIRTY) || (rec->flags & ADDR_F_SHUT))) {
+                copy_card(&w, &c, i); /* (a shut card's fields read "": never written from them) */
             } else {
                 write_card(&w, &c, i);
             }
@@ -1173,6 +1276,7 @@ int addr_db_save(void)
             vt_copy(&c, &w, run, run_len);
         }
     }
+    s.seal_write = false;
     vt_copy_close(&c);
     addr_db_close(); /* before the new file replaces it */
     int rc = fs_writer_commit(&w);
@@ -1230,8 +1334,13 @@ bool addr_db_write(int rec, struct fs_writer *w)
     if (s.had_file && vt_copy_open(&c, ADDR_FILE) < 0) {
         return false;
     }
+    seal_sync();
     const addr_rec_t *r = &s.rec[rec];
-    if (r->raw_len && !(r->flags & ADDR_F_DIRTY)) {
+    if (r->flags & ADDR_F_SHUT) {
+        vt_copy_close(&c);
+        return false; /* sealed, and the key is not unlocked */
+    }
+    if (r->raw_len && !(r->flags & ADDR_F_DIRTY) && !((r->flags & ADDR_F_PRIVATE) && seal_enabled())) {
         copy_card(w, &c, rec); /* exactly as stored: photo and all */
     } else {
         write_card(w, &c, rec);

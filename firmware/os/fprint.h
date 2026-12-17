@@ -63,6 +63,12 @@ void fprint_forget(void);
 /* The password was entered: fingers are allowed again. */
 void fprint_password_ok(void);
 
+/* Encrypted private records (os/seal.h): a key made from the paired reader's secret, known
+ * from the last finger that matched since the device started. take: copies it (false if
+ * none); wrap: gives the key in memory a copy for it (seal_finger_paired). */
+bool fprint_take_key(uint8_t out[32]);
+void fprint_wrap_key(void);
+
 /* Each finger's name ("fp.name.N" in the settings). */
 const char *fprint_name(int slot);
 void fprint_set_name(int slot, const char *name);

@@ -36,6 +36,7 @@ typedef struct {
     char *name;          /* upper case */
     char *params;        /* text between the first ';' and the ':' ("" if none) */
     char *value;
+    bool sealed; /* the value was sealed (os/seal.h) and could not be opened: value is "" */
 } vt_reader_t;
 
 /* Opens `path` for reading. `line`/`cap` hold each unfolded line. 0 or HAL_FS_E*. */
@@ -70,8 +71,19 @@ int vt_component(const char *value, int index, char *out, int cap);
 
 typedef struct {
     fs_writer_t *w;
-    int col; /* bytes on the current physical line */
+    int col;   /* bytes on the current physical line */
+    bool seal; /* this value is gathered and sealed at vt_end (vt_seal_record) */
+    char name[24];
+    int len;
 } vt_out_t;
+
+/* Writing a private record with encryption on (os/seal.h): until vt_seal_record(false),
+ * the values of properties other than the record's structure (UID, REV, CLASS, dates,
+ * repeats, alarm triggers...) are written sealed. Reading opens them by itself
+ * (vt_reader_t.sealed when it can't). */
+void vt_seal_record(bool on);
+/* Does property `name` (no parameters, upper case) stay open in a sealed record? */
+bool vt_seal_keeps_open(const char *name);
 
 /* Starts a line with `name` (which may include ";PARAMS"); then add the value. */
 void vt_begin(vt_out_t *o, fs_writer_t *w, const char *name);
@@ -98,5 +110,10 @@ int vt_copy_open(vt_copy_t *c, const char *path);
  * is added). Ranges in increasing order are read straight through. Returns 0 or an error. */
 int vt_copy(vt_copy_t *c, fs_writer_t *w, uint32_t off, uint32_t len);
 void vt_copy_close(vt_copy_t *c);
+/* The same, line by line through the writer, for kept lines of a record being sealed or
+ * opened (os/seal.h): values are opened as read and sealed again as vt_seal_record says.
+ * Lines too long for line/cap, or sealed with a key not unlocked, are copied as they are. */
+int vt_copy_lines(vt_copy_t *c, fs_writer_t *w, const char *path, uint32_t off, uint32_t len,
+                  char *line, int cap);
 
 #endif /* PDA_OS_VTEXT_H */

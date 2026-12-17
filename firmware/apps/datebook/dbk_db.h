@@ -78,6 +78,8 @@ typedef struct {
     uint8_t flags;
     uint8_t zone;              /* DBK_ZONE_* */
     uint8_t hid_n, rd_n;       /* after the exclusions: dates moved by RECURRENCE-ID, RDATEs */
+    uint8_t shut;              /* private and sealed (os/seal.h), the key not unlocked: its
+                                  texts read "", it is view only and copied as it is */
     uint16_t begin_len;        /* length of its BEGIN:VEVENT line */
     uint16_t ex_n;
     uint32_t ex_i;             /* excluded dates (EXDATE), followed by the two lists above */
@@ -105,6 +107,9 @@ bool dbk_db_writable(void);
 /* Writes the file and reloads it (events keep their indexes). 0 or HAL_FS_E*. */
 int dbk_db_save(void);
 
+/* Encryption turned on or off (os/seal.h): every private event is to be written again,
+ * sealed or open (then dbk_db_save). Returns how many, or -1 if one is shut. */
+int dbk_db_reseal(void);
 int dbk_db_count(void);
 dbk_event_t *dbk_db_get(int i);
 const char *dbk_db_text(int i, int field);

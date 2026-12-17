@@ -410,9 +410,23 @@ static bool ask_repeat(void)
     return ok;
 }
 
+/* A private item sealed with a key not here (os/seal.h): says so. */
+static bool shut_says(const todo_t *t)
+{
+    if (!t || !t->shut) {
+        return false;
+    }
+    ui_alert(UI_ALERT_INFO, "To Do", "This private item is encrypted, and the key to open it is not here.", "OK");
+    return true;
+}
+
 static void show_item(int index)
 {
     const todo_t *t = index >= 0 ? todo_db_get(index) : NULL;
+    if (shut_says(t)) {
+        ui_form_draw(&s_list_form);
+        return;
+    }
     s_cur = t ? index : -1;
     if (t && t->priv) {
         screenpic_secret();
@@ -564,7 +578,7 @@ static void row_menu(int row)
     static const char *const items[] = {"Beam Item", "Delete Item..."};
     int item = row_item(row);
     todo_t *t = todo_db_get(item);
-    if (!t || (priv_masked(t->priv) && !priv_unlock())) {
+    if (!t || (priv_masked(t->priv) && !priv_unlock()) || shut_says(t)) {
         ui_form_draw(&s_list_form);
         return;
     }
@@ -827,6 +841,8 @@ static void todo_handle(const evt_t *e)
                     s_table.sel = -1;
                     ui_form_draw(&s_list_form);
                 }
+            } else if (t && e->ctl.col == COL_CHECK && todo_db_writable() && shut_says(t)) {
+                ui_form_draw(&s_list_form);
             } else if (t && e->ctl.col == COL_CHECK && todo_db_writable()) {
                 bool moves = !t->done && t->repeat[0];
                 int at = t->done ? todo_db_untick(item) : -1;

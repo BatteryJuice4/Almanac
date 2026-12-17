@@ -820,6 +820,10 @@ static void open_event(int index)
         ui_alert(UI_ALERT_INFO, "Date Book", "The date book is read-only.", "OK");
         return;
     }
+    if (e->shut) { /* os/seal.h: sealed with a key this device can't open */
+        ui_alert(UI_ALERT_INFO, "Date Book", "This private event is encrypted, and the key to open it is not here.", "OK");
+        return;
+    }
     if (e->flags & DBK_F_LOCKED) {
         int b = ui_alert(UI_ALERT_INFO, "Date Book",
                          "This event's text is too long to edit here. It is kept as it is.",
