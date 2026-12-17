@@ -49,6 +49,18 @@ console does the same. The command line under the console takes the simulator's 
 commands, such as `settime 2026-12-25T09:00` or `power battery 3700` (`sim/README.md`),
 and the **Device** menu has the common ones.
 
+The **App Log** tab shows what your app writes with `pda.log` as it runs, under its log
+from earlier runs. When the app crashes, also in a background run, its crash report shows
+there too: the same report the device keeps in `PDA/logs/` and your app can read with
+`pda.last_crash` ([The app's life](app-life.md)).
+
+Some things happen while nobody is using the device. **Device ▸ Press the Power Button**
+turns it off, and **Device ▸ Skip Ahead** moves its clock on by 15 minutes, an hour, six
+hours or a day, a few minutes at a time, so reminders and background runs happen as they
+fall due. Each background run is marked in the App Log. **Device ▸ Hand to the Device**
+gives the device a link, a file or some text as another app's `pda.open` or `pda.share`
+would, to try your manifest's `"opens"` and `"receives"`.
+
 ## Forms
 
 The form designer lays out a screen of controls, for Lua, C and Rust apps alike.
