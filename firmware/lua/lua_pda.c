@@ -3400,6 +3400,174 @@ static int l_play_position(lua_State *L)
     return 1;
 }
 
+/* ---- Revision 50: Bluetooth LE ----------------------------------------------------------- */
+
+static enum { BLE_NONE, BLE_READ, BLE_WRITE, BLE_SUBSCRIBE } s_ble_op; /* what DONE answers */
+
+static void push_ble_error(lua_State *L, int err)
+{
+    lua_pushstring(L, err == PDA_E_NOENT    ? "not found"
+                      : err == PDA_E_DENIED ? "not allowed"
+                      : err == PDA_E_BUSY   ? "busy"
+                      : err == PDA_E_INVAL  ? "bad uuid"
+                      : err == PDA_E_LIMIT  ? "too long"
+                                            : "failed");
+}
+
+static int ble_result(lua_State *L, int rc)
+{
+    if (rc < 0) {
+        lua_pushnil(L);
+        push_ble_error(L, rc);
+        return 2;
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+/* pda.ble_scan([service]) -> true, or nil and why; ble("scanned", n) comes. */
+static int l_ble_scan(lua_State *L)
+{
+    const char *svc = luaL_optstring(L, 1, NULL);
+    lua_rt_watchdog_pause(); /* the user may be asked */
+    int rc = pda_ble_scan(svc);
+    lua_rt_watchdog_resume();
+    return ble_result(L, rc);
+}
+
+/* pda.ble_devices() -> {{addr =, name =, rssi =}, ...}, strongest first. */
+static int l_ble_devices(lua_State *L)
+{
+    pda_ble_device_t d[16];
+    int n = pda_ble_devices(d, 16);
+    lua_createtable(L, n > 0 ? n : 0, 0);
+    for (int i = 0; i < n && i < 16; i++) {
+        lua_createtable(L, 0, 3);
+        lua_pushstring(L, d[i].addr);
+        lua_setfield(L, -2, "addr");
+        lua_pushstring(L, d[i].name);
+        lua_setfield(L, -2, "name");
+        lua_pushinteger(L, d[i].rssi);
+        lua_setfield(L, -2, "rssi");
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+static int l_ble_connect(lua_State *L)
+{
+    lua_rt_watchdog_pause();
+    int rc = pda_ble_connect(luaL_checkstring(L, 1));
+    lua_rt_watchdog_resume();
+    return ble_result(L, rc);
+}
+
+static int l_ble_disconnect(lua_State *L)
+{
+    (void)L;
+    pda_ble_disconnect();
+    s_ble_op = BLE_NONE;
+    return 0;
+}
+
+static int l_ble_read(lua_State *L)
+{
+    int rc = pda_ble_read(luaL_checkstring(L, 1), luaL_checkstring(L, 2));
+    if (rc >= 0) {
+        s_ble_op = BLE_READ;
+    }
+    return ble_result(L, rc);
+}
+
+/* pda.ble_write(service, characteristic, bytes [, "no response"]) */
+static int l_ble_write(lua_State *L)
+{
+    size_t len;
+    const char *data = luaL_checklstring(L, 3, &len);
+    const char *how = luaL_optstring(L, 4, "");
+    luaL_argcheck(L, len <= PDA_BLE_MAX, 3, "longer than 244 bytes");
+    int rc = pda_ble_write(luaL_checkstring(L, 1), luaL_checkstring(L, 2), data, (int)len,
+                           !strcmp(how, "no response") ? PDA_BLE_NO_RESPONSE : 0);
+    if (rc >= 0) {
+        s_ble_op = BLE_WRITE;
+    }
+    return ble_result(L, rc);
+}
+
+static int l_ble_subscribe(lua_State *L)
+{
+    int on = lua_isnoneornil(L, 3) ? 1 : lua_toboolean(L, 3);
+    int rc = pda_ble_subscribe(luaL_checkstring(L, 1), luaL_checkstring(L, 2), on);
+    if (rc >= 0) {
+        s_ble_op = BLE_SUBSCRIBE;
+    }
+    return ble_result(L, rc);
+}
+
+/* The ble(what, ...) callback's arguments for a PDA_EVT_BLE: how many were pushed. */
+int lpda_push_ble(lua_State *L, int key, int value)
+{
+    char chr[PDA_BLE_UUID_MAX];
+    uint8_t buf[PDA_BLE_MAX];
+    switch (key) {
+    case PDA_BLE_SCANNED: /* ble("scanned", n) or ("scanned", nil, why) */
+        lua_pushstring(L, "scanned");
+        if (value >= 0) {
+            lua_pushinteger(L, value);
+            return 2;
+        }
+        lua_pushnil(L);
+        push_ble_error(L, value);
+        return 3;
+    case PDA_BLE_CONNECTED: /* ble("connected") or ("connected", why) */
+        lua_pushstring(L, "connected");
+        if (value >= 0) {
+            return 1;
+        }
+        push_ble_error(L, value);
+        return 2;
+    case PDA_BLE_DONE: {
+        int op = s_ble_op;
+        s_ble_op = BLE_NONE;
+        if (op == BLE_READ && value >= 0) { /* ble("read", bytes, characteristic) */
+            int n = pda_ble_value(buf, sizeof(buf), chr);
+            lua_pushstring(L, "read");
+            lua_pushlstring(L, (const char *)buf, n > 0 ? (size_t)n : 0);
+            lua_pushstring(L, n >= 0 ? chr : "");
+            return 3;
+        }
+        /* ("read", nil, why), ("written" [, why]), ("subscribed" [, why]) */
+        lua_pushstring(L, op == BLE_READ ? "read" : op == BLE_WRITE ? "written" : "subscribed");
+        if (value >= 0) {
+            return 1;
+        }
+        if (op == BLE_READ) {
+            lua_pushnil(L);
+            push_ble_error(L, value);
+            return 3;
+        }
+        push_ble_error(L, value);
+        return 2;
+    }
+    case PDA_BLE_VALUE: { /* ble("value", bytes, characteristic) */
+        int n = pda_ble_value(buf, sizeof(buf), chr);
+        if (n < 0) {
+            return -1; /* taken already */
+        }
+        lua_pushstring(L, "value");
+        lua_pushlstring(L, (const char *)buf, (size_t)n);
+        lua_pushstring(L, chr);
+        return 3;
+    }
+    case PDA_BLE_GONE:
+        s_ble_op = BLE_NONE;
+        lua_pushstring(L, "gone");
+        return 1;
+    default:
+        return -1;
+    }
+}
+
 static int l_launch_text(lua_State *L)
 {
     char *buf = lua_newuserdatauv(L, PDA_SHARE_MAX, 0);
@@ -3854,6 +4022,13 @@ int luaopen_pda(lua_State *L)
         {"play", l_play},             /* revision 49 */
         {"play_stop", l_play_stop},
         {"play_position", l_play_position},
+        {"ble_scan", l_ble_scan}, /* revision 50 */
+        {"ble_devices", l_ble_devices},
+        {"ble_connect", l_ble_connect},
+        {"ble_disconnect", l_ble_disconnect},
+        {"ble_read", l_ble_read},
+        {"ble_write", l_ble_write},
+        {"ble_subscribe", l_ble_subscribe},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

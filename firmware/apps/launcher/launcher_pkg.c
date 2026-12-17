@@ -14,6 +14,7 @@
 #include "os/os.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
+#include "os/pda_ble.h"
 #include "os/pda_mic.h"
 #include "os/pda_records.h"
 #include "os/appset.h"
@@ -145,6 +146,9 @@ static bool delete_pkg(const pkg_info_t *p)
         if (pda_mic_perm(chosen.id) >= 0) {
             pda_mic_set_perm(chosen.id, -1);
         }
+        if (pda_ble_perm(chosen.id) >= 0) {
+            pda_ble_set_perm(chosen.id, -1);
+        }
         if (remind_perm(chosen.id) >= 0) {
             remind_set_perm(chosen.id, -1);
         }
@@ -221,6 +225,9 @@ static void show_info(const os_app_t *app)
         }
         if (p->info.mic) {
             perm[np++] = (perm_t){"Microphone", "Microphone", pda_mic_perm, pda_mic_set_perm};
+        }
+        if (p->info.ble) {
+            perm[np++] = (perm_t){"Bluetooth devices", "Bluetooth", pda_ble_perm, pda_ble_set_perm};
         }
         if (p->info.background) {
             perm[np++] = (perm_t){"Running while off", "Background", remind_perm, remind_set_perm};

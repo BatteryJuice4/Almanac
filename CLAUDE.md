@@ -941,6 +941,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    policy done 2026-12-16** (`docs/compatibility.md`): `tools/compat.py` starts every SDK example
    (ctests `sdk.compat.8`/`.16`) and checks the function table against `sdk/native/pda_api.released`
    (**run `tools/compat.py --release` after publishing a revision**); the Apps repo runs it too.
+   **Bluetooth LE for apps done in the simulator 2026-12-16 (revision 50, `HAL_VERSION` 4):**
+   `pda_ble_*` and `PDA_EVT_BLE` (`os/pda_ble.c`; Lua `pda.ble_*`, `ble`), the HAL's GATT client
+   `hal_bt_gatt_*` (BTstack in `port/rp2350/radio_bt.c`), the manifest's `"bluetooth"`, the fake
+   heart-rate band `sim/ble_fake.c`, `sdk/examples/pulse.pda`, `tests/ui/pulse.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

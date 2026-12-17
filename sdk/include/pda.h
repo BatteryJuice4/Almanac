@@ -114,7 +114,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 49
+#define PDA_API_REVISION 50
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -300,6 +300,8 @@ typedef enum {
                                rang while the app was open, or before it started */
     PDA_EVT_PLAYED = 19,    /* revision 49: value: PDA_OK, the sound from pda_play ended, or a
                                PDA_E_*: it stopped (the speaker was taken out) */
+    PDA_EVT_BLE = 20,       /* revision 50: key: PDA_BLE_* (what happened), value: as it says.
+                               See "Bluetooth LE" below */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1743,6 +1745,58 @@ int pda_last_crash(char *out, int cap);
 int pda_play(const char *name, int volume);
 void pda_play_stop(void);
 int pda_play_position(void);
+
+/* ---- Revision 50 (2026-12-16): Bluetooth LE ------------------------------------------------- */
+
+/* Devices near the Almanac that speak Bluetooth LE: heart-rate belts, thermometers, lamps,
+ * scales, an app maker's own board (pda_feature(PDA_FEAT_BLUETOOTH)). The app's manifest needs
+ * "bluetooth": true, and the user is asked the first time; with Bluetooth off the user is asked
+ * to turn it on. Not while the device is off (PDA_E_DENIED). One device at a time, unpaired (a
+ * device that insists on pairing answers PDA_E_DENIED); it all ends when the app stops.
+ *
+ * Everything answers later, in a PDA_EVT_BLE whose key says what:
+ *   PDA_BLE_SCANNED    the scan ended: value = devices found (pda_ble_devices), or a PDA_E_*
+ *   PDA_BLE_CONNECTED  value = PDA_OK, or PDA_E_NOENT (gone), PDA_E_IO
+ *   PDA_BLE_DONE       the read, write or subscribe ended: value = bytes read (pda_ble_value),
+ *                      PDA_OK, or PDA_E_NOENT (no such service or characteristic, or one that
+ *                      can't be read, written or subscribed to), PDA_E_DENIED, PDA_E_IO
+ *   PDA_BLE_VALUE      a subscribed characteristic sent a value: value = its bytes
+ *   PDA_BLE_GONE       the device left (or Bluetooth went off)
+ *
+ * UUIDs are text: "180d" for one of Bluetooth's own (the 16-bit numbers on bluetooth.com),
+ * or all of it, "6e400001-b5a3-f393-e0a9-e50e24dcca9e". Values are bytes, up to PDA_BLE_MAX.
+ *
+ * pda_ble_scan looks around for a few seconds for devices advertising `service` (NULL or "":
+ * any). pda_ble_devices fills up to cap of what the last scan found, strongest first, and
+ * returns how many it found. pda_ble_connect connects to one of them by its address.
+ * pda_ble_read, pda_ble_write and pda_ble_subscribe start one operation at a time (PDA_E_BUSY
+ * while one runs; PDA_E_NOENT when not connected). pda_ble_value takes the value read, else the
+ * oldest notification waiting (up to 8 are kept): its length, PDA_E_NOENT if none, PDA_E_LIMIT
+ * if cap is too small (cut); `characteristic` (PDA_BLE_UUID_MAX bytes, or NULL) gets whose. */
+enum {
+    PDA_BLE_SCANNED = 1,
+    PDA_BLE_CONNECTED = 2,
+    PDA_BLE_DONE = 3,
+    PDA_BLE_VALUE = 4,
+    PDA_BLE_GONE = 5,
+};
+#define PDA_BLE_MAX         244
+#define PDA_BLE_UUID_MAX    37
+#define PDA_BLE_NO_RESPONSE 1 /* pda_ble_write: write without response (faster, unconfirmed) */
+typedef struct {
+    char addr[18];     /* "C4:11:22:33:44:55" */
+    char name[25];     /* "" when it gave none */
+    uint8_t reserved;  /* 0 */
+    int16_t rssi;      /* signal, dBm: -50 is near, -90 far */
+} pda_ble_device_t;
+int pda_ble_scan(const char *service);
+int pda_ble_devices(pda_ble_device_t *out, int cap);
+int pda_ble_connect(const char *addr);
+void pda_ble_disconnect(void);
+int pda_ble_read(const char *service, const char *characteristic);
+int pda_ble_write(const char *service, const char *characteristic, const void *data, int len, int flags);
+int pda_ble_subscribe(const char *service, const char *characteristic, int on);
+int pda_ble_value(void *out, int cap, char *characteristic);
 
 #ifdef __cplusplus
 }

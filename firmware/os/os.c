@@ -37,6 +37,7 @@
 #include "os/part.h"
 #include "os/pda_mic.h"
 #include "os/pda_play.h"
+#include "os/pda_ble.h"
 #include "os/pkg.h"
 #include "os/find.h"
 #include "os/statusbar.h"
@@ -756,6 +757,7 @@ bool os_sys_handle(const evt_t *e)
         /* A beam arrived (asks the user) or a phone request (answered); other news goes to
          * the app. */
         nfcbeam_handle(e); /* the NFC inbox follows Bluetooth on/off; never uses it */
+        pda_ble_handle(e); /* a card app's devices */
         return beam_handle(e) || link_handle(e);
     case EVT_NFC:
         /* A beam written into the NFC inbox (asks the user); else the app's (NFC app). */

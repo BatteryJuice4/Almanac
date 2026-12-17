@@ -560,6 +560,18 @@ bool hal_exp_i2c_own(uint8_t addr);
  * the beam buffer (which it holds; incoming beams are answered "busy" meanwhile), and
  * the response is written into the same buffer and sent with hal_bt_link_reply(), which
  * frees it (len <= 0: no response, just free it).
+ *
+ * Apps' devices (GATT client, os/pda_ble.c; HAL_VERSION 4). One connection at a time to a
+ * device found by a scan (hal_bt_dev_t.uuids: the services it advertises), unencrypted
+ * (sensors and lamps seldom pair). hal_bt_gatt_connect() posts HAL_BT_EV_GATT_CONN with
+ * HAL_BT_OK or an HAL_BT_E_*; then one operation at a time: a read posts
+ * HAL_BT_EV_GATT_DONE with the bytes read (hal_bt_gatt_value() gives them) or an error; a
+ * write or a subscribe posts HAL_BT_EV_GATT_DONE with HAL_BT_OK or an error. While
+ * subscribed, each notification or indication posts HAL_BT_EV_GATT_VALUE with its length;
+ * up to HAL_BT_GATT_QUEUE wait for hal_bt_gatt_value(), then the oldest are dropped.
+ * HAL_BT_EV_GATT_GONE: the device left or Bluetooth went off. UUIDs are 16 bytes in the
+ * order they are written ("0000180d-0000-1000-8000-00805f9b34fb"); a 16-bit one is that
+ * base with its number in bytes 2 and 3.
  */
 enum {
     HAL_BT_OFF,
@@ -579,6 +591,10 @@ enum {
     HAL_BT_EV_PHONE,        /* value = new HAL_BT_PHONE_* state */
     HAL_BT_EV_PHONE_PAIRED, /* value = HAL_BT_OK or HAL_BT_E_* */
     HAL_BT_EV_LINK,         /* a link request arrived; value = bytes */
+    HAL_BT_EV_GATT_CONN,    /* an app's device: connected (HAL_BT_OK) or not (HAL_BT_E_*) */
+    HAL_BT_EV_GATT_DONE,    /* its operation ended: bytes read, HAL_BT_OK, or HAL_BT_E_* */
+    HAL_BT_EV_GATT_VALUE,   /* a notification waits; value = its bytes */
+    HAL_BT_EV_GATT_GONE,    /* the app's device disconnected */
 };
 enum {
     HAL_BT_PHONE_NONE,      /* not connected */
@@ -606,6 +622,9 @@ enum {
 #define HAL_BT_BEAM_MAX (256 * 1024)
 /* A phone link message's largest size (docs/link.md), in the same buffer. */
 #define HAL_BT_LINK_MAX 8192
+#define HAL_BT_UUIDS 4        /* services kept from a device's advertisement */
+#define HAL_BT_GATT_MAX 244   /* the longest value read, written or notified */
+#define HAL_BT_GATT_QUEUE 8   /* notifications kept for hal_bt_gatt_value() */
 
 typedef struct {
     uint8_t addr[6];
@@ -614,6 +633,8 @@ typedef struct {
     bool keyboard; /* advertises the HID service and is not a mouse or game pad */
     int16_t rssi;
     char name[HAL_BT_NAME_MAX + 1]; /* "" when it gave none */
+    uint8_t n_uuids;                       /* services it advertises (HAL_VERSION 4) */
+    uint8_t uuids[HAL_BT_UUIDS][16];       /* each in written order (see above) */
 } hal_bt_dev_t;
 
 /* Name shown to others, cut to HAL_BT_NAME_MAX; calling it again while on renames. */
@@ -653,6 +674,18 @@ bool hal_bt_phone_device(hal_bt_dev_t *out); /* the phone in use; false if none 
 /* The request received (in the beam buffer, writable, HAL_BT_BEAM_MAX bytes), or NULL. */
 uint8_t *hal_bt_link_request(int *len);
 void hal_bt_link_reply(int len);
+
+/* Apps' devices (see above). False if it cannot start (Bluetooth not ready, one connected
+ * already, or an operation runs). */
+bool hal_bt_gatt_connect(const hal_bt_dev_t *dev);
+void hal_bt_gatt_disconnect(void); /* HAL_BT_EV_GATT_GONE follows if it was connected */
+bool hal_bt_gatt_read(const uint8_t svc[16], const uint8_t chr[16]);
+bool hal_bt_gatt_write(const uint8_t svc[16], const uint8_t chr[16], const uint8_t *data, int len,
+                       bool response);
+bool hal_bt_gatt_subscribe(const uint8_t svc[16], const uint8_t chr[16], bool on);
+/* The value read last, else the oldest notification waiting (taken): its length, -1 if
+ * none; `chr` (if not NULL) gets whose it is. */
+int hal_bt_gatt_value(uint8_t *out, int cap, uint8_t chr[16]);
 
 /* ---- App memory ------------------------------------------------------------------------ */
 

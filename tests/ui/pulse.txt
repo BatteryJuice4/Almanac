@@ -1,0 +1,35 @@
+# themes: both
+# pda.h revision 50 (sdk/examples/pulse.pda): a Bluetooth LE heart-rate band (sim/ble_fake.c):
+# asked once, Bluetooth turned on for it, a scan for the Heart Rate service, connecting, a read,
+# notifications, a write, and the band going away.
+copydir sdk/examples/pulse.pda /sd/PDA/apps/pulse.pda
+usb connect
+usb eject
+wait 100
+app pulse
+wait 100
+check pulse_start_$THEME
+tap 50 32                       # Look for Bands
+wait 100
+check pulse_ask_$THEME
+tap 30 220                      # Allow
+wait 100
+check pulse_off_$THEME
+tap 30 220                      # Turn On
+wait 300
+check pulse_found_$THEME
+tap 60 58                       # the band
+wait 300
+ble subscribed yes
+wait 1100
+check pulse_rate_$THEME
+ble heart 95
+wait 1000
+check pulse_faster_$THEME
+tap 40 222                      # Reset Energy
+wait 100
+ble written 01
+check pulse_reset_$THEME
+ble away
+wait 100
+check pulse_gone_$THEME

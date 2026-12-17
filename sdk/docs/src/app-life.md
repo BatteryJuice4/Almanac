@@ -179,6 +179,26 @@ one link, so while the microphone is open `pda.play` answers `"microphone on"`. 
 and quiet by default, and to tell the user of something, a timer that ended or a message, use
 `pda.sound` instead: it follows their choices of sound, vibration and quiet hours.
 
+## Bluetooth devices
+
+From revision 50 an app can talk to Bluetooth LE devices near it: heart-rate belts, thermometers,
+scales, lamps, or a board of your own. Say `"bluetooth": true` in the manifest; the first time,
+the user is asked whether your app may, and if Bluetooth is off they are asked to turn it on.
+
+A device offers **services**, each with **characteristics** that can be read, written or
+subscribed to. Bluetooth's own ones have short numbers (Heart Rate is `"180d"`, its measurement
+`"2a37"`); others have a whole UUID. Look for devices with `pda.ble_scan`, connect to one from
+`pda.ble_devices()`, then read, write or subscribe, one thing at a time. Every answer comes to
+your app's `ble` function:
+
+```lua
+{{#include ../../examples/pulse.pda/main.lua:ble}}
+```
+
+One device at a time, without pairing (most sensors don't pair; one that insists answers
+`"not allowed"`). Everything ends when your app stops, and nothing runs while the Almanac is off.
+A device that keeps sending uses the battery: unsubscribe or disconnect when the user is done.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

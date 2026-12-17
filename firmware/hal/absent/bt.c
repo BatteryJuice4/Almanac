@@ -92,3 +92,39 @@ void hal_bt_link_reply(int len)
 {
     (void)len;
 }
+bool hal_bt_gatt_connect(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+    return false;
+}
+void hal_bt_gatt_disconnect(void) {}
+bool hal_bt_gatt_read(const uint8_t svc[16], const uint8_t chr[16])
+{
+    (void)svc;
+    (void)chr;
+    return false;
+}
+bool hal_bt_gatt_write(const uint8_t svc[16], const uint8_t chr[16], const uint8_t *data, int len,
+                       bool response)
+{
+    (void)svc;
+    (void)chr;
+    (void)data;
+    (void)len;
+    (void)response;
+    return false;
+}
+bool hal_bt_gatt_subscribe(const uint8_t svc[16], const uint8_t chr[16], bool on)
+{
+    (void)svc;
+    (void)chr;
+    (void)on;
+    return false;
+}
+int hal_bt_gatt_value(uint8_t *out, int cap, uint8_t chr[16])
+{
+    (void)out;
+    (void)cap;
+    (void)chr;
+    return -1;
+}

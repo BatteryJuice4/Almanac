@@ -910,3 +910,43 @@ int pda_play_position(void)
 {
     return pda__api->play_position();
 }
+
+int pda_ble_scan(const char *service)
+{
+    return pda__api->ble_scan(service);
+}
+
+int pda_ble_devices(pda_ble_device_t *out, int cap)
+{
+    return pda__api->ble_devices(out, cap);
+}
+
+int pda_ble_connect(const char *addr)
+{
+    return pda__api->ble_connect(addr);
+}
+
+void pda_ble_disconnect(void)
+{
+    pda__api->ble_disconnect();
+}
+
+int pda_ble_read(const char *service, const char *characteristic)
+{
+    return pda__api->ble_read(service, characteristic);
+}
+
+int pda_ble_write(const char *service, const char *characteristic, const void *data, int len, int flags)
+{
+    return pda__api->ble_write(service, characteristic, data, len, flags);
+}
+
+int pda_ble_subscribe(const char *service, const char *characteristic, int on)
+{
+    return pda__api->ble_subscribe(service, characteristic, on);
+}
+
+int pda_ble_value(void *out, int cap, char *characteristic)
+{
+    return pda__api->ble_value(out, cap, characteristic);
+}

@@ -3729,6 +3729,20 @@ SDK example installs, starts and stays open with no crash report (ctests `sdk.co
 only grows against `sdk/native/pda_api.released` (updated by `--release` after a revision is
 published). The Apps repository runs it over its apps.
 
+**(9) Bluetooth LE for apps: `pda.h` revision 50, `HAL_VERSION` 4.** A GATT client: `pda_ble_scan`
+(optionally by advertised service), `pda_ble_devices`, `pda_ble_connect` by address from the last
+scan, `pda_ble_read` / `_write` (with or without response) / `_subscribe`, `pda_ble_value`; every
+answer in `PDA_EVT_BLE` (key `PDA_BLE_*`), Lua `ble(what, ...)` with the bytes handed over. Choices:
+the manifest's `"bluetooth": true` plus asking once (`/flash/bleperm.txt`, the launcher's Info);
+Bluetooth off: the user is asked to turn it on (allowed in airplane mode, as Bluetooth itself is);
+one device at a time, unpaired (pairing for apps later if a device needs it); one operation at a time;
+up to 8 notifications kept; never in the background; Almanacs and keyboards are left out of apps'
+scans. HAL: `hal_bt_gatt_*` and the advertised `uuids` in `hal_bt_dev_t`; on the RP2350 BTstack's
+GATT client with the required security level lowered to LEVEL_0 while an app's device is connected
+(it is global in BTstack 1.8; a beam sent meanwhile may fail; to check on hardware). The simulator's
+"Fitness Band" is a heart-rate sensor (`sim/ble_fake.c`, script `ble ...`);
+`sdk/examples/pulse.pda`, `tests/ui/pulse.txt`.
+
 **(6) Desktop syncs card apps' own files: the manifest's `"sync"`.** No `pda.h` change: the device
 only stores the files. `"sync": ["*.md", "notes/*.txt"]` names files in the app's folder
 (`PDA/appdata/<id>/`, paths with `*` and `?`, `*` within a folder; hidden files and `..` never).

@@ -29,6 +29,7 @@
 #include "nfc_fake.h"
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
+#include "ble_fake.h"
 #include "audio_fake.h"
 #include "thermal_fake.h"
 #include "fprint_fake.h"
@@ -566,11 +567,11 @@ void sim_script_reset(void)
  * (audio_fake.c), the camera's unanswered message (camera_fake.c). */
 static int32_t fakes_due_ms(void)
 {
-    int32_t due[7] = {sim_gps_due_ms(),     sim_kbd_due_ms(),    sim_audio_due_ms(),
+    int32_t due[8] = {sim_gps_due_ms(),     sim_kbd_due_ms(),    sim_audio_due_ms(),
                       sim_thermal_due_ms(), sim_fprint_due_ms(), sim_cell_due_ms(),
-                      sim_camera_due_ms()},
+                      sim_camera_due_ms(),  sim_ble_due_ms()},
             best = -1;
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 8; i++) {
         if (due[i] >= 0 && (best < 0 || due[i] < best)) {
             best = due[i];
         }
@@ -587,6 +588,7 @@ static void fakes_tick(void)
     sim_fprint_tick();
     sim_cell_tick();
     sim_camera_tick();
+    sim_ble_tick();
 }
 
 static void wait_headless(int32_t timeout_ms)
@@ -1498,6 +1500,7 @@ void hal_bt_off(void)
         return;
     }
     LOG_I("bt", "off");
+    sim_ble_bt_off();
     s_bt_found_n = 0;
     if (s_kb_state == HAL_BT_KBD_PAIRING) {
         s_kb_state = HAL_BT_KBD_NONE;
@@ -1527,7 +1530,11 @@ void hal_bt_scan(bool pda_only)
         if ((pda_only && !s_bt_fake[i].pda) || (s_bt_fake[i].pda && !s_bt_peer_near)) {
             continue;
         }
-        s_bt_found[s_bt_found_n++] = s_bt_fake[i];
+        s_bt_found[s_bt_found_n] = s_bt_fake[i];
+        if (!strcmp(s_bt_fake[i].name, "Fitness Band")) {
+            sim_ble_advert(&s_bt_found[s_bt_found_n]); /* a heart-rate sensor (ble_fake.c) */
+        }
+        s_bt_found_n++;
     }
     bt_set(HAL_BT_READY);
     bt_post(HAL_BT_EV_SCAN, s_bt_found_n);

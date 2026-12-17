@@ -8,7 +8,7 @@
 
 #include "esp_memory_utils.h"
 
-#define PORT_HAL_VERSION 3
+#define PORT_HAL_VERSION 4
 #define PORT_IS_CONST(p) esp_ptr_in_drom(p)
 #define PORT_NAME        "ESP32-S3"
 #define PORT_BIG(name)   EXT_RAM_NOINIT_ATTR

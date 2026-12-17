@@ -180,3 +180,11 @@ pda_last_crash
 pda_play
 pda_play_stop
 pda_play_position
+pda_ble_scan
+pda_ble_devices
+pda_ble_connect
+pda_ble_disconnect
+pda_ble_read
+pda_ble_write
+pda_ble_subscribe
+pda_ble_value

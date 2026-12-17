@@ -479,6 +479,8 @@ bool pkg_read_manifest(const char *dir, const char *id, pkg_info_t *out)
             json_get_bool(&j, &out->tracks);
         } else if (!strcmp(key, "mic")) {
             json_get_bool(&j, &out->mic);
+        } else if (!strcmp(key, "bluetooth")) {
+            json_get_bool(&j, &out->ble);
         } else if (!strcmp(key, "background")) {
             json_get_bool(&j, &out->background);
         } else if (!strcmp(key, "opens")) {

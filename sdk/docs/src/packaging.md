@@ -34,6 +34,7 @@ three levels deep.
 | `background` | Revision 44: `true` if the app asks to run while the device is off ([The app's life](app-life.md#reminders-and-work-while-off)). |
 | `opens` | Revision 45: links and files the app opens, e.g. `["postcard:", ".card"]` (up to 8; [The app's life](app-life.md#opening-things-in-other-apps)). |
 | `receives` | Revision 45: `["text"]` to be offered in Send To. |
+| `bluetooth` | Revision 50: `true` if the app talks to Bluetooth LE devices ([The app's life](app-life.md#bluetooth-devices)). |
 | `sync` | Files in the app's folder that Almanac Desktop keeps in step with the PC, e.g. `["*.md", "notes/*.txt"]` (`*` and `?`; `*` stays within a folder). Both copies are kept when both sides changed a file. The device itself ignores this key. |
 
 To use something from a later revision, check `pda.API_REVISION` when the app starts and

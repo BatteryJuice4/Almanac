@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 180
+#define PDA_TABLE_COUNT 188
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -193,6 +193,14 @@ typedef struct pda_api_table {
     int (*play)(const char *name, int volume);
     void (*play_stop)(void);
     int (*play_position)(void);
+    int (*ble_scan)(const char *service);
+    int (*ble_devices)(pda_ble_device_t *out, int cap);
+    int (*ble_connect)(const char *addr);
+    void (*ble_disconnect)(void);
+    int (*ble_read)(const char *service, const char *characteristic);
+    int (*ble_write)(const char *service, const char *characteristic, const void *data, int len, int flags);
+    int (*ble_subscribe)(const char *service, const char *characteristic, int on);
+    int (*ble_value)(void *out, int cap, char *characteristic);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

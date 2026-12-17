@@ -709,6 +709,12 @@ static int dispatch(lua_State *L)
             n = 1;
         }
         break;
+    case PDA_EVT_BLE: /* ble(what, ...) */
+        n = lpda_push_ble(L, e->key, e->value);
+        if (n < 0) {
+            return 0; /* nothing to say: no call */
+        }
+        break;
     default:
         break;
     }
@@ -861,6 +867,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_PLAYED:
         call("played", &pe);
+        break;
+    case PDA_EVT_BLE:
+        call("ble", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

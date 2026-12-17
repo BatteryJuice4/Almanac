@@ -26,6 +26,9 @@ typedef enum {
     RADIO_BT_PHONE_PAIR, /* arg = 1 on, 0 off */
     RADIO_BT_PHONE_FORGET,
     RADIO_BT_LINK_REPLY, /* arg = length of the response in the buffer */
+    RADIO_BT_GATT_CONNECT, /* an app's device: dev */
+    RADIO_BT_GATT_DISCONNECT,
+    RADIO_BT_GATT_OP, /* the operation in radio_bt.c's request (set under radio_lock) */
 } radio_bt_cmd_t;
 
 /* Any task: queues a Bluetooth command for the radio task. */

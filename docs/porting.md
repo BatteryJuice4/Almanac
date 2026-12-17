@@ -217,6 +217,7 @@ build with another, so nothing changes silently.
 | 1 | 2026-12-12 | the first |
 | 2 | 2026-12-12 | `port_spi_open` and `_close`: `miso` may be `PORT_NO_PIN` (a display that is only written to); leave that pin alone |
 | 3 | 2026-12-13 | a port: nothing, only the number. A storage part of your own: `hal_fs_space` (a disk's size and what is free) |
+| 4 | 2026-12-16 | a port: nothing, only the number. A Bluetooth radio part of your own: `hal_bt_dev_t`'s `uuids` from the advertisement, and `hal_bt_gatt_*` (apps' devices, a GATT client: `hal/hal.h`); without one, `hal/absent/bt.c` has them |
 
 ### What checks it
 

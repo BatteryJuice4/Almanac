@@ -24,6 +24,7 @@
 #include "apps/ir/ir_code.h"
 #include "camera_fake.h"
 #include "gps_fake.h"
+#include "ble_fake.h"
 #include "audio_fake.h"
 #include "thermal_fake.h"
 #include "fprint_fake.h"
@@ -1832,6 +1833,15 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
          * (thermal_fake.c) */
         const char *why;
         if (!sim_thermal_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "ble") == 0 && argc >= 2) {
+        /* ble heart|battery|away|near|slow|subscribed|written ...: the simulated heart-rate
+         * sensor apps connect to (ble_fake.c) */
+        const char *why;
+        if (!sim_ble_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;

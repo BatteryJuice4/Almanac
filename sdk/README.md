@@ -76,6 +76,8 @@ hello.pda/
   once too. And `"mic": true` (revision 39) for apps that listen (`pda.mic_open`), asked
   once as well, and `"background": true` (revision 44) for apps that run while the device is
   off (`pda.background`).
+  Add `"bluetooth": true` (revision 50) if the app talks to Bluetooth LE devices; the user is
+  asked the first time.
   Add `"sync": ["*.md", "notes/*.txt"]` to have Almanac Desktop sync those of the app's own files
   with the PC (both copies kept on a conflict; the device ignores the key).
   Add `"opens": ["postcard:", ".card"]` (revision 45, up to 8) for the links (a scheme and its
@@ -135,6 +137,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 | `feature(name, where)` | Revision 37: one of the device's features changed: `name` as in `pda.feature()`, `where` `"built-in"`, `"module"` or nil (a module was plugged in or taken out, or the user chose the other part in Settings). |
 | `reminder(slot)` | Revision 44: reminder `slot` (`pda.remind`) rang, while the app was open or before this start. |
+| `ble(what, ...)` | Revision 50: news from Bluetooth LE devices: `("scanned", n)` (or `nil, why`), `("connected")` (or `why`), `("read", bytes, characteristic)` (or `nil, why`), `("written")` / `("subscribed")` (or `why`), `("value", bytes, characteristic)` for each notification, `("gone")`. |
 | `played(why)` | Revision 49: the sound from `pda.play` ended (`why` nil), or stopped (`"no speaker"`: the module was taken out; `"speaker error"`). |
 | `mic(waiting, why)` | Revision 39: sound from the microphone (`pda.mic_open`), about 16 times a second: how many samples wait. nil and why when it stopped (the module was taken out). |
 
@@ -707,6 +710,10 @@ The package folder itself is read-only, and only through `require`.
 | `pda.mic_read([max])` | The samples waiting, the oldest first, as a string of 16-bit numbers (`string.unpack("<i2", s, i)`), 16000 a second. Only the last half second is kept. |
 | `pda.mic_level()`, `pda.mic_close()` | The loudest of the last moment (0–100); turns it off (so does the app stopping). |
 | `pda.play(name [, volume])` | Revision 49: plays a WAV file (IMA ADPCM or 16-bit PCM, one channel) on the speaker, built in or a module's: `name` as for pictures (a file in the app's folder, `"pkg:"` and a path in its package, or the file it was opened with); `volume` 0–100, or left out for the user's speaker volume. `true`, or nil and why (`"no speaker"`, `"not found"`, `"not a sound"`, `"microphone on"` (they share the link), `"out of memory"`, `"not now"` (the device is off)). Returns at once; `played` comes at the end. One at a time: another stops the first. For alerts use `pda.sound`, which follows the user's choices. Example: `sdk/examples/chimes.pda`. |
+| `pda.ble_scan([service])` | Revision 50: looks for Bluetooth LE devices for a few seconds, only those advertising `service` if given (`"180d"`, Bluetooth's own 16-bit numbers, or a whole UUID): `true`, or nil and why (`"not allowed"`, `"not found"`: no Bluetooth). The manifest needs `"bluetooth": true` and the user is asked once; with Bluetooth off the user is asked to turn it on. `ble("scanned", n)` follows. Example: `sdk/examples/pulse.pda`. |
+| `pda.ble_devices()` | What the last scan found, strongest first: `{{addr = "C4:11:22:33:44:55", name = "Fitness Band", rssi = -68}, ...}`. |
+| `pda.ble_connect(addr)`, `pda.ble_disconnect()` | Connects to a device the last scan found (`ble("connected")` follows); disconnects (no `"gone"` for that). One device at a time, unpaired. |
+| `pda.ble_read(service, characteristic)`, `pda.ble_write(service, characteristic, bytes [, "no response"])`, `pda.ble_subscribe(service, characteristic [, on])` | One operation at a time (`"busy"` while one runs); the answer comes to `ble`. Values are strings of bytes, up to 244. Everything ends when the app stops. |
 | `pda.play_stop()`, `pda.play_position()` | Stops it (no `played`); how far it has played in ms, or nil when nothing plays. It also stops when the app stops. |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.find_target()` | Revision 41: `file, position, text` when the user opened the app by tapping a match in Find (call it in `start`): the file's name, where in it the match is (from 1, for `string.sub`), and what was looked for. Nil when opened any other way. The manifest's `"find"` names the files. |
@@ -948,3 +955,6 @@ Revision 48 keeps logs and crash reports on the card (`PDA/logs/`): `pda_log` li
 Rust panic handler) write one, and `pda_last_crash` gives the app its last report once.
 Revision 49 plays sounds: `pda_play` (a WAV file on the speaker, `PDA_EVT_PLAYED` at its end),
 `pda_play_stop` and `pda_play_position`.
+Revision 50 talks to Bluetooth LE devices: `pda_ble_scan`, `pda_ble_devices`, `pda_ble_connect`,
+`pda_ble_disconnect`, `pda_ble_read`, `pda_ble_write`, `pda_ble_subscribe` and `pda_ble_value`,
+answering in `PDA_EVT_BLE` (the manifest's `"bluetooth": true`, asked once).

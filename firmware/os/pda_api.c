@@ -26,6 +26,7 @@
 #include "os/app_perm.h"
 #include "os/pda_mic.h"
 #include "os/pda_play.h"
+#include "os/pda_ble.h"
 #include "os/part.h"
 #include "os/fs.h"
 #include "os/gps.h"
@@ -270,6 +271,7 @@ void pda_rt_end(void)
     appnet_app_stopped();
     pda_mic_app_stopped();
     pda_play_app_stopped();
+    pda_ble_app_stopped();
     app_perm_app_stopped();
     os_app_busy(false);
     snd_stop(); /* its alarm */
@@ -2067,6 +2069,7 @@ static void media_remind(void)
 {
     pda_mic_remind();
     pda_play_remind();
+    pda_ble_remind();
 }
 
 static bool translate(const evt_t *e, pda_event_t *out)
@@ -2375,7 +2378,7 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         media_remind(); /* one event at a time */
         return true;
     }
-    return pda_mic_news(out) || pda_play_news(out);
+    return pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out);
 }
 
 /* ---- Dialogs, time --------------------------------------------------------------------- */

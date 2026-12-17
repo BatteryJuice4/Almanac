@@ -92,6 +92,7 @@ of earlier input.
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `nofile PATH` | Fail if the file or folder is there |
+| `ble heart BPM`, `ble battery PCT`, `ble away`, `ble near`, `ble slow yes\|no`, `ble subscribed yes\|no`, `ble written HEX` | The "Fitness Band" apps connect to (`ble_fake.c`): its heart rate and battery, going and coming back, answering after 300 ms, and checks of what the app did |
 | `running NAME` | Fail unless app NAME is the one open (it started and no error or message stopped it) |
 | `copydir DIR PATH` | Copy a folder (or one file: a `.pda` package): a relative DIR is looked for next to the script first (an app maker's own tests, `sdk/docs/src/testing.md`), then in the repository (e.g. `sdk/examples/hello.pda`); an absolute DIR is used as it is. It is copied to the simulated storage, as a PC would over sync (also while shared); the launcher lists new apps after `usb connect` + `usb eject` or a card change |
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |

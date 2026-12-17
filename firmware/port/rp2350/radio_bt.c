@@ -191,6 +191,7 @@ static btstack_packet_callback_registration_t s_hci_reg, s_sm_reg;
 static bool s_flash_ok = true;
 
 static void kb_auto_update(void);
+static bool app_connecting(void);
 
 /* ---- Helpers --------------------------------------------------------------------------- */
 
@@ -705,6 +706,20 @@ static void gatt_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16
 
 /* ---- Scanning -------------------------------------------------------------------------- */
 
+/* A service the device advertises, for apps' scans (HAL_VERSION 4): written order, as
+ * reverse_128() and uuid_add_bluetooth_prefix() give it. */
+static void keep_uuid(hal_bt_dev_t *d, const uint8_t u[16])
+{
+    for (int i = 0; i < d->n_uuids; i++) {
+        if (!memcmp(d->uuids[i], u, 16)) {
+            return;
+        }
+    }
+    if (d->n_uuids < HAL_BT_UUIDS) {
+        memcpy(d->uuids[d->n_uuids++], u, 16);
+    }
+}
+
 static void scan_report(const uint8_t *packet)
 {
     bd_addr_t addr;
@@ -750,6 +765,7 @@ static void scan_report(const uint8_t *packet)
                 if (!memcmp(u, s_svc_uuid, 16)) {
                     d->pda = true;
                 }
+                keep_uuid(d, u);
             }
         } else if (t == BLUETOOTH_DATA_TYPE_COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS ||
                    t == BLUETOOTH_DATA_TYPE_INCOMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS) {
@@ -757,6 +773,9 @@ static void scan_report(const uint8_t *packet)
                 if (little_endian_read_16(v, k) == ORG_BLUETOOTH_SERVICE_HUMAN_INTERFACE_DEVICE) {
                     hid = true;
                 }
+                uint8_t u[16];
+                uuid_add_bluetooth_prefix(u, little_endian_read_16(v, k));
+                keep_uuid(d, u);
             }
         } else if (t == BLUETOOTH_DATA_TYPE_APPEARANCE && n >= 2) {
             appearance = little_endian_read_16(v, 0);
@@ -835,7 +854,8 @@ static void kb_settle(void)
 static void kb_auto_update(void)
 {
     bool want = bt_working() && s_kb.have && !s_kb.lost && !s_kb.pairing &&
-                s_kb.con == HCI_CON_HANDLE_INVALID && !s_tx.active && s_state == HAL_BT_READY;
+                s_kb.con == HCI_CON_HANDLE_INVALID && !s_tx.active && !app_connecting() &&
+                s_state == HAL_BT_READY;
     if (want == s_kb.auto_on) {
         return;
     }
@@ -1172,6 +1192,396 @@ static void kb_reset(void)
 
 /* ---- HCI events ------------------------------------------------------------------------ */
 
+/* ---- Apps' devices (GATT client, hal.h HAL_VERSION 4) -----------------------------------
+ * One connection at a time, unencrypted: sensors and lamps seldom pair. BTstack 1.8's
+ * required security level is one setting for all its GATT queries, so it is LEVEL_0 while an
+ * app's device is connected and back to LEVEL_2 after; a beam sent meanwhile may be refused by
+ * the other Almanac (it wants encryption) and is reported as failed. TO CHECK on hardware.
+ * Each operation finds its service and characteristic (16-bit ones by their short number, as
+ * servers compare them; kept in a small cache), then reads, writes, or writes the Client
+ * Characteristic Configuration for notifications (indications if that is all it has).
+ * Notifications wait in a queue for hal_bt_gatt_value(). About 3 KB of SRAM. */
+#define APP_CACHE 6
+#define APP_SUBS 4
+#define APP_MS 10000 /* connecting or an operation gives up after this */
+
+enum { AOP_READ = 1, AOP_WRITE, AOP_WRITE_NR, AOP_SUB, AOP_UNSUB };
+
+static struct {
+    bool connecting, busy;
+    hal_bt_dev_t dev;
+    hci_con_handle_t con;
+    btstack_timer_source_t timer;
+    int op; /* AOP_*, with svc, chr, data and len: set by hal_bt_gatt_*() under the lock */
+    uint8_t svc[16], chr[16];
+    uint8_t data[HAL_BT_GATT_MAX];
+    int len;
+    int stage; /* 0 finding the service, 1 the characteristic, 2 doing it */
+    bool found;
+    gatt_client_service_t s;
+    gatt_client_characteristic_t c;
+    struct {
+        uint8_t svc[16], chr[16];
+        gatt_client_characteristic_t c;
+    } cache[APP_CACHE];
+    int cache_n, cache_next;
+    struct {
+        bool on;
+        uint8_t chr[16];
+        uint16_t value_handle;
+        gatt_client_notification_t n;
+    } subs[APP_SUBS];
+    uint8_t read[HAL_BT_GATT_MAX], read_chr[16];
+    int read_len;
+    struct {
+        uint8_t data[HAL_BT_GATT_MAX];
+        uint8_t len;
+        uint8_t chr[16];
+    } q[HAL_BT_GATT_QUEUE];
+    int q_n;
+} s_app = {.con = HCI_CON_HANDLE_INVALID, .read_len = -1};
+
+static bool app_connecting(void)
+{
+    return s_app.connecting;
+}
+
+/* A 16-bit UUID on the Bluetooth base: its number; else 0. */
+static uint16_t app_short(const uint8_t u[16])
+{
+    uint8_t b[16];
+    uuid_add_bluetooth_prefix(b, (uint16_t)(u[2] << 8 | u[3]));
+    return !memcmp(b, u, 16) ? (uint16_t)(u[2] << 8 | u[3]) : 0;
+}
+
+static void app_timer(int ms);
+
+static void app_finish(int v)
+{
+    btstack_run_loop_remove_timer(&s_app.timer);
+    s_app.busy = false;
+    post(HAL_BT_EV_GATT_DONE, v);
+}
+
+static void app_gone(void)
+{
+    btstack_run_loop_remove_timer(&s_app.timer);
+    for (int i = 0; i < APP_SUBS; i++) {
+        if (s_app.subs[i].on) {
+            gatt_client_stop_listening_for_characteristic_value_updates(&s_app.subs[i].n);
+            s_app.subs[i].on = false;
+        }
+    }
+    bool was = s_app.con != HCI_CON_HANDLE_INVALID;
+    if (s_app.connecting) {
+        post(HAL_BT_EV_GATT_CONN, HAL_BT_E_NOT_FOUND);
+    }
+    s_app.con = HCI_CON_HANDLE_INVALID;
+    s_app.connecting = s_app.busy = false;
+    s_app.cache_n = s_app.cache_next = s_app.q_n = 0;
+    s_app.read_len = -1;
+    gatt_client_set_required_security_level(LEVEL_2);
+    if (was) {
+        post(HAL_BT_EV_GATT_GONE, 0);
+    }
+    kb_auto_update();
+}
+
+static void app_timeout(btstack_timer_source_t *t)
+{
+    (void)t;
+    if (s_app.connecting) {
+        LOG_W(TAG, "app device: no answer");
+        gap_connect_cancel();
+        s_app.connecting = false;
+        gatt_client_set_required_security_level(LEVEL_2);
+        post(HAL_BT_EV_GATT_CONN, HAL_BT_E_NOT_FOUND);
+        kb_auto_update();
+    } else if (s_app.busy) {
+        LOG_W(TAG, "app device: operation %d timed out", s_app.op);
+        app_finish(HAL_BT_E_FAILED);
+    }
+}
+
+static void app_timer(int ms)
+{
+    btstack_run_loop_remove_timer(&s_app.timer);
+    btstack_run_loop_set_timer_handler(&s_app.timer, app_timeout);
+    btstack_run_loop_set_timer(&s_app.timer, (uint32_t)ms);
+    btstack_run_loop_add_timer(&s_app.timer);
+}
+
+static void app_connected(uint8_t status, hci_con_handle_t con)
+{
+    btstack_run_loop_remove_timer(&s_app.timer);
+    s_app.connecting = false;
+    if (status != ERROR_CODE_SUCCESS) {
+        gatt_client_set_required_security_level(LEVEL_2);
+        post(HAL_BT_EV_GATT_CONN, HAL_BT_E_NOT_FOUND);
+        kb_auto_update();
+        return;
+    }
+    s_app.con = con;
+    LOG_I(TAG, "app device connected");
+    post(HAL_BT_EV_GATT_CONN, HAL_BT_OK);
+}
+
+static void app_value(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size)
+{
+    (void)channel;
+    (void)size;
+    if (type != HCI_EVENT_PACKET) {
+        return;
+    }
+    uint8_t t = hci_event_packet_get_type(packet);
+    uint16_t handle, len;
+    const uint8_t *v;
+    if (t == GATT_EVENT_NOTIFICATION) {
+        handle = gatt_event_notification_get_value_handle(packet);
+        len = gatt_event_notification_get_value_length(packet);
+        v = gatt_event_notification_get_value(packet);
+    } else if (t == GATT_EVENT_INDICATION) {
+        handle = gatt_event_indication_get_value_handle(packet);
+        len = gatt_event_indication_get_value_length(packet);
+        v = gatt_event_indication_get_value(packet);
+    } else {
+        return;
+    }
+    int i = 0;
+    while (i < APP_SUBS && !(s_app.subs[i].on && s_app.subs[i].value_handle == handle)) {
+        i++;
+    }
+    if (i == APP_SUBS) {
+        return;
+    }
+    if (s_app.q_n == HAL_BT_GATT_QUEUE) { /* the app is not taking them: the oldest goes */
+        memmove(&s_app.q[0], &s_app.q[1], sizeof(s_app.q[0]) * (HAL_BT_GATT_QUEUE - 1));
+        s_app.q_n--;
+    }
+    int n = len < HAL_BT_GATT_MAX ? len : HAL_BT_GATT_MAX;
+    memcpy(s_app.q[s_app.q_n].data, v, (size_t)n);
+    s_app.q[s_app.q_n].len = (uint8_t)n;
+    memcpy(s_app.q[s_app.q_n].chr, s_app.subs[i].chr, 16);
+    s_app.q_n++;
+    post(HAL_BT_EV_GATT_VALUE, n);
+}
+
+static void app_gatt(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size);
+
+/* The characteristic is known: do the operation. */
+static void app_do(void)
+{
+    s_app.stage = 2;
+    uint8_t st = ERROR_CODE_SUCCESS;
+    uint16_t props = s_app.c.properties;
+    switch (s_app.op) {
+    case AOP_READ:
+        if (!(props & ATT_PROPERTY_READ)) {
+            app_finish(HAL_BT_E_NOT_FOUND);
+            return;
+        }
+        s_app.read_len = -1;
+        st = gatt_client_read_value_of_characteristic(app_gatt, s_app.con, &s_app.c);
+        break;
+    case AOP_WRITE:
+        st = gatt_client_write_value_of_characteristic(app_gatt, s_app.con, s_app.c.value_handle,
+                                                       (uint16_t)s_app.len, s_app.data);
+        break;
+    case AOP_WRITE_NR:
+        st = gatt_client_write_value_of_characteristic_without_response(
+            s_app.con, s_app.c.value_handle, (uint16_t)s_app.len, s_app.data);
+        app_finish(st == ERROR_CODE_SUCCESS ? HAL_BT_OK : HAL_BT_E_FAILED); /* no answer comes */
+        return;
+    case AOP_SUB: {
+        uint16_t ccc = (props & ATT_PROPERTY_NOTIFY) ? GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION
+                       : (props & ATT_PROPERTY_INDICATE)
+                           ? GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_INDICATION
+                           : 0;
+        int i = 0;
+        while (i < APP_SUBS && s_app.subs[i].on && s_app.subs[i].value_handle != s_app.c.value_handle) {
+            i++;
+        }
+        if (!ccc || i == APP_SUBS) {
+            app_finish(ccc ? HAL_BT_E_BUSY : HAL_BT_E_NOT_FOUND);
+            return;
+        }
+        if (!s_app.subs[i].on) {
+            s_app.subs[i].on = true;
+            s_app.subs[i].value_handle = s_app.c.value_handle;
+            memcpy(s_app.subs[i].chr, s_app.chr, 16);
+            gatt_client_listen_for_characteristic_value_updates(&s_app.subs[i].n, app_value, s_app.con,
+                                                                &s_app.c);
+        }
+        st = gatt_client_write_client_characteristic_configuration(app_gatt, s_app.con, &s_app.c, ccc);
+        break;
+    }
+    case AOP_UNSUB:
+        st = gatt_client_write_client_characteristic_configuration(
+            app_gatt, s_app.con, &s_app.c, GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NONE);
+        break;
+    default:
+        app_finish(HAL_BT_E_FAILED);
+        return;
+    }
+    if (st != ERROR_CODE_SUCCESS) {
+        app_finish(HAL_BT_E_FAILED);
+    }
+}
+
+static void app_stop_listening(uint16_t value_handle)
+{
+    for (int i = 0; i < APP_SUBS; i++) {
+        if (s_app.subs[i].on && s_app.subs[i].value_handle == value_handle) {
+            gatt_client_stop_listening_for_characteristic_value_updates(&s_app.subs[i].n);
+            s_app.subs[i].on = false;
+        }
+    }
+}
+
+static int app_att_error(uint8_t st)
+{
+    switch (st) {
+    case ATT_ERROR_INSUFFICIENT_AUTHENTICATION:
+    case ATT_ERROR_INSUFFICIENT_ENCRYPTION:
+    case ATT_ERROR_INSUFFICIENT_AUTHORIZATION:
+        return HAL_BT_E_AUTH;
+    case ATT_ERROR_READ_NOT_PERMITTED:
+    case ATT_ERROR_WRITE_NOT_PERMITTED:
+    case ATT_ERROR_ATTRIBUTE_NOT_FOUND:
+        return HAL_BT_E_NOT_FOUND;
+    case ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH:
+        return HAL_BT_E_TOO_BIG;
+    default:
+        return HAL_BT_E_FAILED;
+    }
+}
+
+static void app_gatt(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size)
+{
+    (void)channel;
+    (void)size;
+    if (type != HCI_EVENT_PACKET || !s_app.busy) {
+        return;
+    }
+    switch (hci_event_packet_get_type(packet)) {
+    case GATT_EVENT_SERVICE_QUERY_RESULT:
+        gatt_event_service_query_result_get_service(packet, &s_app.s);
+        s_app.found = true;
+        break;
+    case GATT_EVENT_CHARACTERISTIC_QUERY_RESULT:
+        gatt_event_characteristic_query_result_get_characteristic(packet, &s_app.c);
+        s_app.found = true;
+        break;
+    case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT: {
+        uint16_t n = gatt_event_characteristic_value_query_result_get_value_length(packet);
+        n = n < HAL_BT_GATT_MAX ? n : HAL_BT_GATT_MAX;
+        memcpy(s_app.read, gatt_event_characteristic_value_query_result_get_value(packet), n);
+        memcpy(s_app.read_chr, s_app.chr, 16);
+        s_app.read_len = n;
+        break;
+    }
+    case GATT_EVENT_QUERY_COMPLETE: {
+        uint8_t st = gatt_event_query_complete_get_att_status(packet);
+        if (st != ATT_ERROR_SUCCESS) {
+            if (s_app.op == AOP_SUB) {
+                app_stop_listening(s_app.c.value_handle);
+            }
+            s_app.read_len = -1;
+            app_finish(app_att_error(st));
+            return;
+        }
+        if (s_app.stage == 0) {
+            if (!s_app.found) {
+                app_finish(HAL_BT_E_NOT_FOUND);
+                return;
+            }
+            s_app.stage = 1;
+            s_app.found = false;
+            uint16_t c16 = app_short(s_app.chr);
+            st = c16 ? gatt_client_discover_characteristics_for_service_by_uuid16(app_gatt, s_app.con,
+                                                                                  &s_app.s, c16)
+                     : gatt_client_discover_characteristics_for_service_by_uuid128(
+                           app_gatt, s_app.con, &s_app.s, s_app.chr);
+            if (st != ERROR_CODE_SUCCESS) {
+                app_finish(HAL_BT_E_FAILED);
+            }
+        } else if (s_app.stage == 1) {
+            if (!s_app.found) {
+                app_finish(HAL_BT_E_NOT_FOUND);
+                return;
+            }
+            int k = s_app.cache_n < APP_CACHE ? s_app.cache_n++ : s_app.cache_next++ % APP_CACHE;
+            memcpy(s_app.cache[k].svc, s_app.svc, 16);
+            memcpy(s_app.cache[k].chr, s_app.chr, 16);
+            s_app.cache[k].c = s_app.c;
+            app_do();
+        } else {
+            if (s_app.op == AOP_UNSUB) {
+                app_stop_listening(s_app.c.value_handle);
+            }
+            app_finish(s_app.op == AOP_READ ? (s_app.read_len >= 0 ? s_app.read_len : 0) : HAL_BT_OK);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+/* Radio task, under the lock. */
+static void app_command(radio_bt_cmd_t cmd, const hal_bt_dev_t *dev)
+{
+    if (cmd == RADIO_BT_GATT_CONNECT) {
+        if (!bt_working() || s_state != HAL_BT_READY || s_app.con != HCI_CON_HANDLE_INVALID ||
+            s_app.connecting || !dev || s_kb.pairing || s_tx.active) {
+            post(HAL_BT_EV_GATT_CONN, HAL_BT_E_FAILED);
+            return;
+        }
+        s_app.dev = *dev;
+        s_app.connecting = true;
+        kb_auto_update(); /* stops waiting for the keyboard: one connection request at a time */
+        gatt_client_set_required_security_level(LEVEL_0);
+        conn_params(true, false);
+        app_timer(APP_MS);
+        if (gap_connect(dev->addr, (bd_addr_type_t)dev->addr_type) != ERROR_CODE_SUCCESS) {
+            app_connected(ERROR_CODE_UNSPECIFIED_ERROR, HCI_CON_HANDLE_INVALID);
+        }
+    } else if (cmd == RADIO_BT_GATT_DISCONNECT) {
+        if (s_app.connecting) {
+            gap_connect_cancel();
+            btstack_run_loop_remove_timer(&s_app.timer);
+            s_app.connecting = false;
+            gatt_client_set_required_security_level(LEVEL_2);
+            kb_auto_update();
+        } else if (s_app.con != HCI_CON_HANDLE_INVALID) {
+            gap_disconnect(s_app.con); /* app_gone() on HCI_EVENT_DISCONNECTION_COMPLETE */
+        }
+    } else if (cmd == RADIO_BT_GATT_OP) {
+        if (s_app.con == HCI_CON_HANDLE_INVALID || !s_app.busy) {
+            if (s_app.busy) {
+                app_finish(HAL_BT_E_NOT_FOUND);
+            }
+            return;
+        }
+        app_timer(APP_MS);
+        for (int i = 0; i < s_app.cache_n; i++) {
+            if (!memcmp(s_app.cache[i].svc, s_app.svc, 16) && !memcmp(s_app.cache[i].chr, s_app.chr, 16)) {
+                s_app.c = s_app.cache[i].c;
+                app_do();
+                return;
+            }
+        }
+        s_app.stage = 0;
+        s_app.found = false;
+        uint16_t s16 = app_short(s_app.svc);
+        uint8_t st = s16 ? gatt_client_discover_primary_services_by_uuid16(app_gatt, s_app.con, s16)
+                         : gatt_client_discover_primary_services_by_uuid128(app_gatt, s_app.con, s_app.svc);
+        if (st != ERROR_CODE_SUCCESS) {
+            app_finish(HAL_BT_E_FAILED);
+        }
+    }
+}
+
 static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t size)
 {
     (void)channel;
@@ -1231,7 +1641,9 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
         hci_con_handle_t con = gap_subevent_le_connection_complete_get_connection_handle(packet);
         bd_addr_t peer;
         gap_subevent_le_connection_complete_get_peer_address(packet, peer);
-        if (s_tx.active && s_tx.stage == 0 && !memcmp(peer, s_tx.to.addr, 6)) {
+        if (s_app.connecting && !memcmp(peer, s_app.dev.addr, 6)) {
+            app_connected(status, con);
+        } else if (s_tx.active && s_tx.stage == 0 && !memcmp(peer, s_tx.to.addr, 6)) {
             if (status != ERROR_CODE_SUCCESS) {
                 s_tx.con = HCI_CON_HANDLE_INVALID;
                 tx_finish(HAL_BT_E_NOT_FOUND);
@@ -1262,6 +1674,9 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
         hci_con_handle_t h = hci_event_disconnection_complete_get_connection_handle(packet);
         if (h == s_kb.con) {
             kb_disconnected();
+        }
+        if (h == s_app.con) {
+            app_gone();
         }
         for (int i = 0; i < PEERS; i++) {
             if (s_ph.peers[i].con == h) {
@@ -1450,6 +1865,9 @@ static void bt_off(void)
     if (s_kb.auto_on) {
         gap_auto_connection_stop_all();
     }
+    if (s_app.con != HCI_CON_HANDLE_INVALID || s_app.connecting) {
+        app_gone();
+    }
     s_want_on = false;
     gap_advertisements_enable(0);
     hci_power_control(HCI_POWER_OFF);
@@ -1564,6 +1982,14 @@ void bt_pico_run(radio_bt_cmd_t cmd, const char *name, const hal_bt_dev_t *dev, 
         }
         break;
     }
+    case RADIO_BT_GATT_CONNECT:
+    case RADIO_BT_GATT_DISCONNECT:
+    case RADIO_BT_GATT_OP:
+        if (radio_lock()) {
+            app_command(cmd, dev);
+            radio_unlock();
+        }
+        break;
     }
 }
 
@@ -1773,4 +2199,87 @@ void hal_bt_link_reply(int len)
             radio_unlock();
         }
     }
+}
+
+/* Apps' devices (above, "Apps' devices"). */
+bool hal_bt_gatt_connect(const hal_bt_dev_t *dev)
+{
+    if (!dev || s_state != HAL_BT_READY || s_app.con != HCI_CON_HANDLE_INVALID || s_app.connecting) {
+        return false;
+    }
+    return radio_bt_command(RADIO_BT_GATT_CONNECT, NULL, dev, 0);
+}
+
+void hal_bt_gatt_disconnect(void)
+{
+    radio_bt_command(RADIO_BT_GATT_DISCONNECT, NULL, NULL, 0);
+}
+
+static bool app_op(int op, const uint8_t svc[16], const uint8_t chr[16], const uint8_t *data, int len)
+{
+    if (len < 0 || len > HAL_BT_GATT_MAX || !radio_lock()) {
+        return false;
+    }
+    bool ok = s_app.con != HCI_CON_HANDLE_INVALID && !s_app.busy;
+    if (ok) {
+        s_app.busy = true;
+        s_app.op = op;
+        memcpy(s_app.svc, svc, 16);
+        memcpy(s_app.chr, chr, 16);
+        if (len) {
+            memcpy(s_app.data, data, (size_t)len);
+        }
+        s_app.len = len;
+    }
+    radio_unlock();
+    if (ok && !radio_bt_command(RADIO_BT_GATT_OP, NULL, NULL, 0)) {
+        if (radio_lock()) {
+            s_app.busy = false;
+            radio_unlock();
+        }
+        ok = false;
+    }
+    return ok;
+}
+
+bool hal_bt_gatt_read(const uint8_t svc[16], const uint8_t chr[16])
+{
+    return app_op(AOP_READ, svc, chr, NULL, 0);
+}
+
+bool hal_bt_gatt_write(const uint8_t svc[16], const uint8_t chr[16], const uint8_t *data, int len,
+                       bool response)
+{
+    return app_op(response ? AOP_WRITE : AOP_WRITE_NR, svc, chr, data, len);
+}
+
+bool hal_bt_gatt_subscribe(const uint8_t svc[16], const uint8_t chr[16], bool on)
+{
+    return app_op(on ? AOP_SUB : AOP_UNSUB, svc, chr, NULL, 0);
+}
+
+int hal_bt_gatt_value(uint8_t *out, int cap, uint8_t chr[16])
+{
+    if (!radio_lock()) {
+        return -1;
+    }
+    int n = -1;
+    if (s_app.read_len >= 0) {
+        n = s_app.read_len < cap ? s_app.read_len : cap;
+        memcpy(out, s_app.read, (size_t)n);
+        if (chr) {
+            memcpy(chr, s_app.read_chr, 16);
+        }
+        s_app.read_len = -1;
+    } else if (s_app.q_n) {
+        n = s_app.q[0].len < cap ? s_app.q[0].len : cap;
+        memcpy(out, s_app.q[0].data, (size_t)n);
+        if (chr) {
+            memcpy(chr, s_app.q[0].chr, 16);
+        }
+        memmove(&s_app.q[0], &s_app.q[1], sizeof(s_app.q[0]) * (size_t)(s_app.q_n - 1));
+        s_app.q_n--;
+    }
+    radio_unlock();
+    return n;
 }
