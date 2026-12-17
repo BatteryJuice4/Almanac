@@ -24,7 +24,7 @@ putfile /sd/PDA/contacts.vcf \n
 app settings
 key down
 key down
-tap 60 155                  # Backup
+tap 60 137                  # Backup
 wait 50
 check backup_one_$THEME
 tap 60 86                   # the night's

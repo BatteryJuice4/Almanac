@@ -15,7 +15,7 @@ app settings
 key down
 key down                        # the end of the list
 wait 50
-tap 60 191                      # App Settings
+tap 60 173                      # App Settings
 wait 50
 tap 60 46                       # Weather
 wait 50
@@ -39,7 +39,7 @@ app settings
 key down
 key down                        # the end of the list
 wait 50
-tap 60 191                      # App Settings
+tap 60 173                      # App Settings
 wait 50
 tap 60 46
 wait 50

@@ -12,7 +12,7 @@ key down
 key down                        # the end of the list
 wait 50
 check appsettings_settings_$THEME
-tap 60 191                      # App Settings
+tap 60 173                      # App Settings
 wait 50
 check appsettings_list_$THEME
 tap 60 27                       # Greeter
@@ -46,7 +46,7 @@ app settings
 key down
 key down                        # the end of the list
 wait 50
-tap 60 191                      # App Settings
+tap 60 173                      # App Settings
 wait 50
 tap 60 46                       # Mail
 wait 50
