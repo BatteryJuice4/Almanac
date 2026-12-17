@@ -103,6 +103,9 @@ enum {
 /* Takes memory from the app heap (all that is free); call once in start(). */
 bool dbk_db_init(void);
 int dbk_db_load(void);
+/* Loads another calendar file instead (a subscription's copy, apps/datebook/dbk_sub.h): read
+ * only, never indexed; the next dbk_db_load() goes back to datebook.ics. */
+int dbk_db_load_file(const char *path);
 bool dbk_db_writable(void);
 /* Writes the file and reloads it (events keep their indexes). 0 or HAL_FS_E*. */
 int dbk_db_save(void);

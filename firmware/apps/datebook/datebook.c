@@ -21,6 +21,8 @@
 #include "apps/address/address.h"
 #include "apps/address/bday.h"
 #include "apps/datebook/dbk_db.h"
+#include "apps/datebook/dbk_sub.h"
+#include "apps/datebook/dbk_subs.h"
 #include "apps/icons.h"
 #include "apps/trash/trash.h"
 #include "hal.h"
@@ -42,7 +44,7 @@
 
 #define TAG "datebook"
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_GOTO, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_GOTO, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE, CMD_SUBS };
 
 #define ROW_H      16
 #define LIST_Y     19
@@ -63,10 +65,15 @@ typedef struct {
 } row_t;
 
 #define ROW_BDAY (-2)
+#define ROW_SUB  (-10000) /* ROW_SUB - j: s_subrefs[j], a subscribed calendar's date */
+#define IS_SUB(ev)  ((ev) <= ROW_SUB)
+#define IS_BDAY(ev) ((ev) <= ROW_BDAY && (ev) > ROW_SUB)
 static const bday_t *s_bdays; /* on the app heap */
 static int s_nbdays;
 
 static row_t s_rows[MAX_ROWS];
+static uint32_t s_subrefs[MAX_ROWS]; /* the day's subscribed dates (dbk_sub_day) */
+static size_t s_sub_mark;            /* the app heap before the subscriptions */
 static int s_nrows;
 
 /* Event form. */
@@ -109,8 +116,9 @@ enum {
 static const ui_menu_item_t s_rec_items[] = {{CMD_NEW, "New Event", 'N'},
                                              {CMD_TPL_NEW, "New from Template...", 'T'}};
 static const ui_menu_item_t s_opt_items[] = {{CMD_GOTO, "Go to Date...", 'G'},
+                                             {CMD_SUBS, "Subscriptions...", 0},
                                              {CMD_ABOUT, "About Date Book", 0}};
-static const ui_menu_t s_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 2}};
+static const ui_menu_t s_menus[] = {{"Record", s_rec_items, 2}, {"Options", s_opt_items, 3}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
 /* ---- Day view -------------------------------------------------------------------------- */
@@ -198,6 +206,32 @@ static void day_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     int ty = ui_text_center_y(f, r.y, r.h);
     const dbk_event_t *e = rw->ev >= 0 ? dbk_db_get(rw->ev) : NULL;
     char s[16];
+    if (IS_SUB(rw->ev)) { /* a subscribed calendar's: its name small at the right */
+        uint32_t ref = s_subrefs[ROW_SUB - rw->ev];
+        if (col == 0) {
+            if (rw->min == DBK_UNTIMED) {
+                int cx = r.x + 20, cy = r.y + r.h / 2; /* an open diamond */
+                for (int i = 0; i < 4; i++) {
+                    ui_fb_set_pixel(cx - i, cy - 3 + i, fg);
+                    ui_fb_set_pixel(cx + i, cy - 3 + i, fg);
+                    ui_fb_set_pixel(cx - i, cy + 3 - i, fg);
+                    ui_fb_set_pixel(cx + i, cy + 3 - i, fg);
+                }
+            } else {
+                short_time(rw->min, s, sizeof(s));
+                ui_text_draw(f, r.x + r.w - 4 - ui_text_width(f, s), ty, s, fg);
+            }
+            return;
+        }
+        const char *cal = dbk_sub_cal_name(ref);
+        int cw = ui_text_width(&ui_font_small, cal);
+        cw = cw > r.w / 3 ? r.w / 3 : cw;
+        ui_text_draw_trunc(&ui_font_small, r.x + r.w - 3 - cw, ui_text_center_y(&ui_font_small, r.y, r.h), cal,
+                           cw, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_ACCENT));
+        const char *t = dbk_sub_summary(ref);
+        ui_text_draw_trunc(f, r.x + 2, ty, *t ? t : "(no description)", r.w - cw - 10, fg);
+        return;
+    }
     if (rw->ev <= ROW_BDAY) {
         const bday_t *b = &s_bdays[ROW_BDAY - rw->ev];
         if (col == 0) {
@@ -255,6 +289,20 @@ static void build_rows(void)
         }
     }
     n = k;
+    uint32_t refs[MAX_ROWS];
+    int ns = dbk_sub_day(s_day, refs, MAX_ROWS - n);
+    for (int j = 0; j < ns; j++) { /* subscribed dates among the events, by time */
+        s_subrefs[j] = refs[j];
+        int16_t at = dbk_sub_get(refs[j])->start;
+        int p = n++;
+        while (p > 0 && st[p - 1] > at) {
+            idx[p] = idx[p - 1];
+            st[p] = st[p - 1];
+            p--;
+        }
+        idx[p] = (int16_t)(ROW_SUB - j);
+        st[p] = at;
+    }
     s_nrows = 0;
     for (int b = bday_on(s_bdays, s_nbdays, s_day, 0); b >= 0 && s_nrows < MAX_ROWS / 2;
          b = bday_on(s_bdays, s_nbdays, s_day, b + 1)) {
@@ -451,6 +499,16 @@ static void month_draw_grid(ui_widget_t *w)
         }
         if (b >= 0) { /* one mark, however many birthdays */
             draw_cake(x0 + M_CW - 11, y0 + 3, ui_role(UI_ROLE_ACCENT));
+        }
+        uint32_t refs[4];
+        int ns = dbk_sub_day(day, refs, 4);
+        for (int j = 0; j < ns && k < 4; j++) { /* subscribed dates: the same marks, after */
+            int mx = x0 + 4 + k++ * 7, my = y0 + M_CH - 7;
+            if (dbk_sub_get(refs[j])->start == DBK_UNTIMED) {
+                ui_fb_rect(mx, my, 5, 4, ui_role(UI_ROLE_TEXT));
+            } else {
+                ui_fb_fill_rect(mx, my, 5, 4, ui_role(UI_ROLE_TEXT));
+            }
         }
         for (int j = 0; j < n && k < 4; j++) {
             const dbk_event_t *e = dbk_db_get(idx[j]);
@@ -1114,6 +1172,11 @@ static void datebook_start(void)
     s_desc = os_app_alloc(DBK_TEXT_MAX);
     s_note = os_app_alloc(DBK_NOTE_MAX + 1);
     s_nbdays = bday_load(&s_bdays); /* before the events take the rest of the memory */
+    if (s_desc && s_note) {
+        dbk_subs_refresh_due(); /* subscriptions due for a download, or to read again */
+    }
+    s_sub_mark = os_app_heap_mark();
+    dbk_sub_load(); /* their dates, before the events too */
     s_db_mark = os_app_heap_mark();
     if (!s_desc || !s_note || !dbk_db_init()) {
         ui_alert(UI_ALERT_ERROR, "Date Book", "Not enough memory.", "OK");
@@ -1142,6 +1205,27 @@ static void datebook_start(void)
                  "datebook.ics could not be read in full. The date book is read-only until "
                  "the file is fixed.",
                  "OK");
+    }
+}
+
+/* Options > Subscriptions...: the page needs the memory the events hold (it reads calendars
+ * with the same store); everything is loaded again after. */
+static void subscriptions(void)
+{
+    dbk_db_close();
+    os_app_heap_release(s_sub_mark);
+    dbk_subs_page();
+    dbk_sub_load();
+    s_db_mark = os_app_heap_mark();
+    if (!dbk_db_init()) {
+        os_switch_app(os_home());
+        return;
+    }
+    dbk_db_load();
+    if (s_form == &s_month_form) {
+        ui_form_draw(&s_month_form);
+    } else {
+        show_day(s_day);
     }
 }
 
@@ -1185,6 +1269,11 @@ static void datebook_handle(const evt_t *e)
             break;
         case CMD_ABOUT:
             ui_alert(UI_ALERT_INFO, "Date Book", "Events are kept in data/datebook.ics.", "OK");
+            break;
+        case CMD_SUBS:
+            if (s_form != &s_ev_form) {
+                subscriptions();
+            }
             break;
         }
         return;
@@ -1283,8 +1372,12 @@ static void datebook_handle(const evt_t *e)
     } else if (e->type == EVT_TBL_SELECT && s_form == &s_day_form) {
         if (e->ctl.value < s_nrows) {
             const row_t *r = &s_rows[e->ctl.value];
-            const bday_t *b = r->ev <= ROW_BDAY ? &s_bdays[ROW_BDAY - r->ev] : NULL;
-            if (b && priv_masked(b->priv) && !priv_unlock()) {
+            const bday_t *b = IS_BDAY(r->ev) ? &s_bdays[ROW_BDAY - r->ev] : NULL;
+            if (IS_SUB(r->ev)) {
+                dbk_subs_show(s_subrefs[ROW_SUB - r->ev]);
+                s_table.sel = -1;
+                ui_form_draw(&s_day_form);
+            } else if (b && priv_masked(b->priv) && !priv_unlock()) {
                 s_table.sel = -1;
                 ui_form_draw(&s_day_form);
             } else if (b) {

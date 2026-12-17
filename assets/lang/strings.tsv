@@ -1148,3 +1148,29 @@ Copy Code %s	Copiar código %s	Copier le code %s	Code %s kopieren	コード %s �
 Select Text...	Seleccionar texto...	Sélectionner du texte...	Text auswählen...	テキストを選択...
 Select Text	Seleccionar texto	Sélectionner du texte	Text auswählen	テキストを選択
 Hold the text to copy.	Mantén el texto para copiar.	Maintenez le texte pour copier.	Text halten zum Kopieren.	長押しでコピー。
+Subscriptions...	Suscripciones...	Abonnements...	Abonnements...	購読...
+Subscriptions	Suscripciones	Abonnements	Abonnements	購読
+That address can't be used.	Esa dirección no se puede usar.	Cette adresse ne peut pas être utilisée.	Diese Adresse kann nicht verwendet werden.	そのアドレスは使えません。
+%s: %d KB	%s: %d KB	%s : %d Ko	%s: %d KB	%s: %d KB
+The server answered %d.	El servidor respondió %d.	Le serveur a répondu %d.	Der Server antwortete %d.	サーバーの応答: %d。
+The calendar couldn't be downloaded.	No se pudo descargar el calendario.	Le calendrier n'a pas pu être téléchargé.	Der Kalender konnte nicht geladen werden.	カレンダーをダウンロードできませんでした。
+That address isn't a calendar.	Esa dirección no es un calendario.	Cette adresse n'est pas un calendrier.	Diese Adresse ist kein Kalender.	そのアドレスはカレンダーではありません。
+Airplane mode is on.	El modo avión está activado.	Le mode avion est activé.	Der Flugmodus ist an.	機内モードがオンです。
+Reading...	Leyendo...	Lecture...	Wird gelesen...	読み込み中...
+not yet	aún no	pas encore	noch nicht	まだ
+Tick the calendars to show. Hold one for more.	Marca los calendarios que quieres ver. Mantén uno para más.	Cochez les calendriers à afficher. Maintenez-en un pour plus.	Zu zeigende Kalender ankreuzen. Einen halten für mehr.	表示するカレンダーにチェック。長押しでその他。
+Calendars from the web, shown beside yours. Tap Add... and give the address.	Calendarios de la web, junto a los tuyos. Toca Añadir... y escribe la dirección.	Des calendriers du web, à côté des vôtres. Touchez Ajouter... et donnez l'adresse.	Kalender aus dem Web neben deinen. Tippe auf Neu... und gib die Adresse ein.	ウェブのカレンダーを自分の予定と並べて表示。追加...をタップしてアドレスを入力。
+There are eight already: delete one first.	Ya hay ocho: borra uno primero.	Il y en a déjà huit : supprimez-en un d'abord.	Es sind schon acht: lösche zuerst einen.	すでに8件あります。先に1件削除してください。
+Add Subscription	Añadir suscripción	Ajouter un abonnement	Abonnement hinzufügen	購読を追加
+The calendar's address (https:// or webcal://):	La dirección del calendario (https:// o webcal://):	L'adresse du calendrier (https:// ou webcal://) :	Die Adresse des Kalenders (https:// oder webcal://):	カレンダーのアドレス (https:// または webcal://):
+That isn't a calendar's address. It starts with https:// or webcal://.	Esa no es la dirección de un calendario. Empieza por https:// o webcal://.	Ce n'est pas l'adresse d'un calendrier. Elle commence par https:// ou webcal://.	Das ist keine Kalenderadresse. Sie beginnt mit https:// oder webcal://.	カレンダーのアドレスではありません。https:// か webcal:// で始まります。
+Added. It is downloaded when Wi-Fi is connected: Refresh then.	Añadido. Se descarga cuando haya Wi-Fi: toca Actualizar entonces.	Ajouté. Il est téléchargé quand le Wi-Fi est connecté : touchez Actualiser alors.	Hinzugefügt. Er wird geladen, wenn WLAN verbunden ist: dann Neu laden.	追加しました。Wi-Fi接続時にダウンロードします。そのとき更新をタップ。
+Only When I Ask	Solo cuando lo pida	Seulement à ma demande	Nur auf Wunsch	手動のみ
+Every 6 Hours	Cada 6 horas	Toutes les 6 heures	Alle 6 Stunden	6時間ごと
+Every Day	Cada día	Chaque jour	Täglich	毎日
+Every Week	Cada semana	Chaque semaine	Wöchentlich	毎週
+Update How Often...	Frecuencia de actualización...	Fréquence de mise à jour...	Wie oft aktualisieren...	更新頻度...
+Update How Often	Frecuencia de actualización	Fréquence de mise à jour	Wie oft aktualisieren	更新頻度
+Delete the subscription "%s"? Its events leave Date Book.	¿Borrar la suscripción "%s"? Sus eventos saldrán de la Agenda.	Supprimer l'abonnement « %s » ? Ses événements quittent l'Agenda.	Abonnement „%s“ löschen? Seine Termine verschwinden aus dem Kalender.	購読「%s」を削除しますか? その予定は予定表から消えます。
+Delete Subscription	Borrar suscripción	Supprimer l'abonnement	Abonnement löschen	購読を削除
+(no description)	(sin descripción)	(sans description)	(ohne Beschreibung)	(説明なし)

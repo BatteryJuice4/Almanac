@@ -16,7 +16,10 @@ const help_page_t help_pages[] = {
      "- A cake is the birthday of somebody in Address.\n"
      "\n"
      "## Events you make often\n"
-     "Open one and choose **Save as Template...** in the Record menu. **New from Template...** makes another on the day shown.\n"},
+     "Open one and choose **Save as Template...** in the Record menu. **New from Template...** makes another on the day shown.\n"
+     "\n"
+     "## Calendars from the web\n"
+     "**Options ▸ Subscriptions...** adds a calendar from the web, such as holidays or a school's: tap **Add...** and give its address (https:// or webcal://). Its events show beside yours with the calendar's name at the right; tap one to read it. They can't be changed here. Untick a calendar to hide it, or hold it to refresh, rename, choose how often it updates, or delete it. Updates happen when Date Book opens with Wi-Fi connected.\n"},
     {"en", "address",
      "People: their phones, mail, addresses, birthdays and notes.\n"
      "\n"

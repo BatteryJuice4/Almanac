@@ -1,0 +1,55 @@
+# themes: both
+# Calendar subscriptions (apps/datebook/dbk_sub.c, dbk_subs.c): Options > Subscriptions...,
+# Add... with a webcal:// address served by the fake www.test, the calendar's own name taken
+# from it, its dates in the day view (read only, the calendar's name at the right) and in the
+# month, a date's details, in pda.agenda (the summary test's app), and hiding it.
+settime 2026-12-17T09:00
+web serve www.test /town.ics tests/ui/web/town.ics text/calendar
+wifi join HomeNet secret123
+wait 100
+app datebook
+wait 100
+key menu
+tap 75 8                    # Options
+wait 50
+check calsub_menu_$THEME
+tap 100 42                  # Subscriptions...
+wait 50
+check calsub_empty_$THEME
+tap 72 229                  # Add...
+type webcal://www.test/town.ics\n
+wait 1500
+check calsub_added_$THEME
+tap 22 229                  # Done
+wait 50
+check calsub_day_$THEME
+copydir tests/ui/summary/sumtest.pda /sd/PDA/apps/sumtest.pda
+usb connect
+usb eject
+app sumtest                 # pda.agenda: the subscribed dates among the day's
+wait 100
+check calsub_agenda_$THEME
+app datebook
+wait 100
+tap 120 187                 # the concert: its details
+wait 50
+check calsub_details_$THEME
+tap 30 220                  # OK
+tap 60 229                  # Month
+wait 50
+check calsub_month_$THEME
+key menu
+tap 75 8
+tap 100 42                  # Subscriptions...
+wait 50
+down 80 30                  # held: Refresh, Rename..., Update How Often..., Delete...
+wait 700
+up 80 30
+wait 50
+check calsub_hold_$THEME
+tap 150 196                 # away: nothing chosen
+tap 12 30                   # its box: hidden
+tap 22 229                  # Done
+wait 50
+check calsub_hidden_$THEME
+filehas /sd/PDA/calendars/subscriptions.json "shown": false

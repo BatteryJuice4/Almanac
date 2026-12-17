@@ -13,6 +13,9 @@ Your days: what happens when, and a reminder before it.
 
 ## Events you make often
 Open one and choose **Save as Template...** in the Record menu. **New from Template...** makes another on the day shown.
+
+## Calendars from the web
+**Options ▸ Subscriptions...** adds a calendar from the web, such as holidays or a school's: tap **Add...** and give its address (https:// or webcal://). Its events show beside yours with the calendar's name at the right; tap one to read it. They can't be changed here. Untick a calendar to hide it, or hold it to refresh, rename, choose how often it updates, or delete it. Updates happen when Date Book opens with Wi-Fi connected.
 === address
 People: their phones, mail, addresses, birthdays and notes.
 

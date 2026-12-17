@@ -1000,6 +1000,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    menu (`ui_field_hold_menu`: Select Word/All, Cut, Copy, Paste) in every field, and Copy Text / Copy Code /
    Select Text... on texts, mail and text views (`ui_text_hold_menu`, `ui_find_code`, `ui_text_select`);
    **text an app draws itself offers `ui_text_hold_menu` on a hold**; `tests/ui/{fieldhold,msghold,viewhold}.txt`.
+   **Calendar subscriptions done in the simulator 2026-12-17:** Date Book ▸ Options ▸ Subscriptions... (up to 8
+   web calendars in `PDA/calendars/`, read by Date Book's parser into dates files, shown read only in the
+   day and month views and `pda_agenda`; `apps/datebook/dbk_sub.c`, `dbk_subs.c`; `tests/ui/calsub.txt`).
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

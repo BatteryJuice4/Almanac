@@ -3997,3 +3997,25 @@ message into the Browser or Address Book.
   apps get it with no change.
 - Dragging still selects in fields and scrolls views; only a still pen opens the menu.
 - No `pda.h` change.
+
+## 2026-12-17: Calendar subscriptions, as built (item 6)
+
+Date Book's **Options ▸ Subscriptions...** (`apps/datebook/dbk_subs.c`, files in `dbk_sub.h`): up to
+eight calendars from the web (https://, http://, webcal://), shown beside the user's events, read only.
+
+- **Kept apart from datebook.ics.** Each calendar is downloaded as it is to `PDA/calendars/<id>.ics`
+  (an ordinary file a PC can open); the list is `PDA/calendars/subscriptions.json` (id, name, url, every,
+  shown, updated). Nothing subscribed is ever written into the user's own calendar, so Desktop's and DAV
+  Sync's syncs never see them.
+- **Read by Date Book's own parser** (`dbk_db_load_file`: read only, no index), so repeats, time zones,
+  exceptions and moved dates work as in the user's calendar. It writes a small dates file
+  (`PDA/.cache/calendars/<id>.bin`, a cache: from a month back to 400 days ahead, at most 6,000 dates,
+  descriptions cut at 600 bytes) that the day view, the month marks and `pda_agenda` read. It is made
+  again after a download, a month later, or in another time zone.
+- **Rows** look like events with the calendar's name small at the right; an untimed one has an open
+  diamond. A tap shows its details (no editing; no alarms for subscribed events).
+- **Updates:** when Date Book opens with Wi-Fi connected and a calendar is due (every 6 hours, day
+  (the default) or week, or only when asked), or with Refresh. Not in the background yet: a later step
+  can join Mail's and the weather's timed wakes (`os/bgwake.c`). Airplane mode stops them.
+- The calendar's own name (X-WR-CALNAME) names it, else its host; Rename changes it.
+- No `pda.h` change: card apps see subscribed dates through `pda_agenda`.

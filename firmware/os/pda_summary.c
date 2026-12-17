@@ -10,6 +10,7 @@
 
 #include "apps/address/bday.h"
 #include "apps/datebook/dbk_db.h"
+#include "apps/datebook/dbk_sub.h"
 #include "apps/todo/todo_db.h"
 #include "hal.h"
 #include "os/cell.h"
@@ -65,8 +66,10 @@ int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max)
     }
     size_t mark = os_app_heap_mark();
     int n = 0;
+    dbk_sub_compile_stale();
     const bday_t *bdays;
     int nb = bday_load(&bdays);
+    dbk_sub_load(); /* subscribed calendars' dates, as Date Book shows them */
     if (dbk_db_init() && dbk_db_load() >= 0) {
         int32_t day0 = (int32_t)(from >= 0 ? from / DAY_S : (from - DAY_S + 1) / DAY_S);
         enum { PER_DAY = 64 };
@@ -84,6 +87,18 @@ int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max)
                     copy_line(a->title, sizeof(a->title), title);
                 }
             }
+            int day_first = n; /* this day's items, sorted by time below */
+            uint32_t refs[PER_DAY];
+            int ns = dbk_sub_day(day0 + d, refs, PER_DAY);
+            for (int j = 0; j < ns && n < max; j++) {
+                const dbk_sub_occ_t *o = dbk_sub_get(refs[j]);
+                pda_agenda_item_t *a = &out[n++];
+                memset(a, 0, sizeof(*a));
+                bool untimed = o->start == DBK_UNTIMED;
+                a->start = (int64_t)(day0 + d) * DAY_S + (untimed ? 0 : (int64_t)o->start * 60);
+                a->minutes = untimed ? -1 : o->end - o->start;
+                copy_line(a->title, sizeof(a->title), dbk_sub_summary(refs[j]));
+            }
             int k = dbk_db_day(day0 + d, idx, start, PER_DAY);
             for (int j = 0; j < k && n < max; j++) {
                 const dbk_event_t *e = dbk_db_get(idx[j]);
@@ -97,6 +112,16 @@ int pda_agenda(int64_t from, int days, pda_agenda_item_t *out, int max)
                 a->minutes = untimed ? -1 : (e->end > e->start ? e->end - e->start : 0);
                 a->alarm = e->alarm != DBK_NO_ALARM;
                 copy_line(a->title, sizeof(a->title), dbk_db_text(idx[j], DBK_T_SUMMARY));
+            }
+            for (int i = day_first + 1; i < n; i++) { /* untimed (-1 minutes) at midnight first */
+                pda_agenda_item_t t = out[i];
+                int p = i;
+                while (p > day_first && (out[p - 1].start > t.start ||
+                                         (out[p - 1].start == t.start && out[p - 1].minutes >= 0 && t.minutes < 0))) {
+                    out[p] = out[p - 1];
+                    p--;
+                }
+                out[p] = t;
             }
         }
         dbk_db_close();

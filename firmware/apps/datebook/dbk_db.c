@@ -37,6 +37,10 @@
 #define EDIT_MAX  (64 * 1024) /* changed events' texts until they are saved */
 #define CAND_MAX  1024 /* events dbk_db_day() looks at on one date (more: all of them) */
 #define IDX_NAME  "datebook"
+
+/* The file read: datebook.ics, or a subscribed calendar (dbk_db_load_file: read-only, no index). */
+static const char *s_path = DBK_FILE;
+static bool s_foreign;
 #define IDX_TAG   DBX_TAG(2, sizeof(dbk_event_t)) /* 2: shut */
 
 typedef struct {
@@ -1469,7 +1473,7 @@ static cached_t *event_at(int i)
     s.cache_next = (s.cache_next + 1) % CACHE_N;
     c->off = UINT32_MAX;
     if (!s.rd_open) {
-        if (vt_open(&s.rd, DBK_FILE, s.rd_line, LINE_CAP) < 0) {
+        if (vt_open(&s.rd, s_path, s.rd_line, LINE_CAP) < 0) {
             return NULL;
         }
         s.rd_open = true;
@@ -1785,7 +1789,7 @@ static int load_pass(parse_t *p, bool scan, bool zones)
     int none = 0;
     memset(p, 0, sizeof(*p));
     s.has_version = false;
-    int rc = vt_open(&p->r, DBK_FILE, s.line, LINE_CAP);
+    int rc = vt_open(&p->r, s_path, s.line, LINE_CAP);
     if (rc < 0) {
         return rc;
     }
@@ -1813,6 +1817,17 @@ static int load_pass(parse_t *p, bool scan, bool zones)
 
 int dbk_db_load(void)
 {
+    s_path = DBK_FILE;
+    s_foreign = false;
+    return dbk_db_load_file(NULL);
+}
+
+int dbk_db_load_file(const char *path)
+{
+    if (path) {
+        s_path = path;
+        s_foreign = true;
+    }
     dbk_db_close();
     cache_flush();
     s.n = s.ex_n = s.cal_n = s.rule_n = s.ov_n = 0;
@@ -1827,13 +1842,13 @@ int dbk_db_load(void)
         return 0;
     }
     hal_fs_entry_t st;
-    int rc = hal_fs_stat(DBK_FILE, &st);
+    int rc = hal_fs_stat(s_path, &st);
     if (rc == HAL_FS_ENOENT) {
         return 0;
     }
     s.had_file = true;
     s.seal_gen = seal_generation(); /* events read now are read with the key as it is */
-    if (rc == 0 && index_load()) {
+    if (rc == 0 && !s_foreign && index_load()) {
         for (int i = 0; i < s.n; i++) {
             if (s.ev[i].shut) {
                 s.seal_gen = 0; /* the index has private events blank: read them when asked */
@@ -1863,7 +1878,7 @@ int dbk_db_load(void)
         return 0;
     }
     if (rc < 0) {
-        LOG_E(TAG, "cannot read %s (%d); read-only", DBK_FILE, rc);
+        LOG_E(TAG, "cannot read %s (%d); read-only", s_path, rc);
         s.writable = false;
         return 0;
     }
@@ -1871,13 +1886,15 @@ int dbk_db_load(void)
     s.ov_n = 0;
     dbk_db_close();
     if (p.full) {
-        LOG_E(TAG, "%s does not fit in memory; %d event(s) shown read-only", DBK_FILE, s.n);
+        LOG_E(TAG, "%s does not fit in memory; %d event(s) shown read-only", s_path, s.n);
         s.writable = false;
     } else if (p.broken) {
-        LOG_E(TAG, "%s is not a valid calendar; %d event(s) shown read-only", DBK_FILE, s.n);
+        LOG_E(TAG, "%s is not a valid calendar; %d event(s) shown read-only", s_path, s.n);
         s.writable = false;
     }
-    if (s.writable) {
+    if (s_foreign) {
+        s.writable = false; /* a subscribed calendar: read only, never indexed */
+    } else if (s.writable) {
         index_save();
     } else {
         dbx_drop(IDX_NAME);

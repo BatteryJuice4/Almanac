@@ -5,10 +5,12 @@
 #include <string.h>
 
 #include "apps/datebook/dbk_db.h"
+#include "apps/datebook/dbk_sub.h"
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/fs.h"
+#include "os/os.h"
 #include "os/recid.h"
 #include "os/tz.h"
 #include "test.h"
@@ -495,11 +497,85 @@ static void test_beam(void)
     CHECK_EQ(dbk_db_import("hello", 5, NULL, 0), HAL_FS_EINVAL);
 }
 
+/* Calendar subscriptions (dbk_sub.c): addresses, the list file, the dates file read with
+ * Date Book's parser, and what the views read. */
+static size_t s_heap0; /* the app heap before dbk_db_init took it */
+
+static void test_subs(void)
+{
+    dbk_db_close();
+    os_app_heap_release(s_heap0); /* as Date Book does: the store gives its memory up */
+    extern int64_t g_fake_rtc;
+    g_fake_rtc = (int64_t)D(2026, 12, 17) * 86400 + 9 * 3600; /* the fake clock */
+    char u[DBK_SUB_URL_MAX];
+    CHECK(dbk_sub_url("webcal://ex.test/cal.ics", u, sizeof(u)) && !strcmp(u, "https://ex.test/cal.ics"));
+    CHECK(dbk_sub_url(" WEBCALS://ex.test/a ", u, sizeof(u)) && !strcmp(u, "https://ex.test/a"));
+    CHECK(dbk_sub_url("http://ex.test/a", u, sizeof(u)) && !strcmp(u, "http://ex.test/a"));
+    CHECK(!dbk_sub_url("ftp://ex.test/a", u, sizeof(u)));
+    CHECK(!dbk_sub_url("https://", u, sizeof(u)));
+
+    dbk_sub_t subs[2] = {{.id = 3, .shown = true, .every = 24, .name = "Town \"Events\"",
+                          .url = "https://ex.test/t.ics"},
+                         {.id = 5, .shown = false, .every = 0, .name = "Off", .url = "https://ex.test/o.ics"}};
+    CHECK_EQ(dbk_sub_save(subs, 2), 0);
+    dbk_sub_t back[DBK_SUB_MAX];
+    CHECK_EQ(dbk_sub_list(back, DBK_SUB_MAX), 2);
+    CHECK(!strcmp(back[0].name, "Town \"Events\"") && back[0].id == 3 && back[0].shown);
+    CHECK(!back[1].shown && back[1].every == 0);
+    CHECK(dbk_sub_due(&back[0], 1000) && !dbk_sub_due(&back[1], 1000));
+
+    const char *cal = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:Town\r\n"
+                      "BEGIN:VEVENT\r\nUID:w@t\r\nDTSTART:20261120T080000\r\nDTEND:20261120T090000\r\n"
+                      "RRULE:FREQ=WEEKLY\r\nSUMMARY:Market\r\nDESCRIPTION:Stalls\r\nEND:VEVENT\r\n"
+                      "BEGIN:VEVENT\r\nUID:h@t\r\nDTSTART;VALUE=DATE:20261225\r\nSUMMARY:Holiday\r\n"
+                      "END:VEVENT\r\nEND:VCALENDAR\r\n";
+    char path[HAL_FS_PATH_MAX];
+    fs_mkdirs(DBK_SUB_DIR);
+    dbk_sub_ics_path(3, path, sizeof(path));
+    CHECK_EQ(fs_write_file(path, cal, (int)strlen(cal)), 0);
+    char name[32];
+    CHECK(dbk_sub_file_name(3, name, sizeof(name)) && !strcmp(name, "Town"));
+    CHECK(dbk_sub_stale(3));
+    int n = dbk_sub_compile(3);
+    CHECK(n > 50); /* a market a week for about 61 weeks, and the holiday */
+    CHECK(!dbk_sub_stale(3));
+    CHECK(dbk_sub_load() == n); /* the hidden one has no file and is skipped anyway */
+    uint32_t refs[8];
+    int32_t today = dt_day_of(tz_now());
+    int32_t xmas = D(2026, 12, 25);
+    if (xmas >= today - DBK_SUB_BACK && xmas <= today + DBK_SUB_AHEAD) {
+        CHECK_EQ(dbk_sub_day(xmas, refs, 8), 2); /* a Friday: the market too, after (timed) */
+        CHECK(!strcmp(dbk_sub_summary(refs[0]), "Holiday"));
+        CHECK(!strcmp(dbk_sub_summary(refs[1]), "Market"));
+        CHECK_EQ(dbk_sub_get(refs[0])->start, DBK_UNTIMED);
+        CHECK(!strcmp(dbk_sub_cal_name(refs[0]), "Town \"Events\""));
+    }
+    int found = 0;
+    for (int32_t d = today; d < today + 7; d++) {
+        int k = dbk_sub_day(d, refs, 8);
+        for (int j = 0; j < k; j++) {
+            if (!strcmp(dbk_sub_summary(refs[j]), "Market")) {
+                found++;
+                CHECK_EQ(dbk_sub_get(refs[j])->start, 8 * 60);
+                CHECK_EQ(dbk_sub_get(refs[j])->end, 9 * 60);
+                CHECK(!strcmp(dbk_sub_note(refs[j]), "Stalls"));
+            }
+        }
+    }
+    CHECK_EQ(found, 1); /* once a week */
+    dbk_sub_forget(3);
+    CHECK(dbk_sub_stale(3));
+    os_app_heap_release(s_heap0);
+    CHECK(dbk_db_init());
+    CHECK_EQ(dbk_db_load(), dbk_db_count()); /* back to datebook.ics */
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     cfg_set_str("clock.tz", "Europe/Berlin"); /* UTC+1 in November */
     tz_init();
+    s_heap0 = os_app_heap_mark();
     CHECK(dbk_db_init());
     fs_mkdirs(FS_DATA_DIR);
 
@@ -681,5 +757,6 @@ int main(int argc, char **argv)
 
     test_ids();
     test_beam();
+    test_subs();
     TEST_MAIN_END();
 }

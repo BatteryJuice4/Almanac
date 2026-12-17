@@ -30,6 +30,8 @@
  *   launcher.json   the launcher's categories (apps/launcher/launcher_db.h)
  *   remotes/        IR Remote
  *   templates/      Memo Pad's and Date Book's templates (os/templates.h)
+ *   calendars/      Date Book's subscriptions: subscriptions.json and each calendar as
+ *                   downloaded, <id>.ics (apps/datebook/dbk_sub.h); .cache/calendars/ their dates
  *   trash/          deleted records, kept 30 days (apps/trash/trash.h)
  *   backup/         nightly copies of the small files, the last seven (os/backup.h)
  *   contacts.vcf.new, datebook.ics.new  changes not in the file yet (os/late.h)
