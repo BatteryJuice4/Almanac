@@ -15,6 +15,7 @@ jobs:
           third_party/mipi-dbi-lcd-driver third_party/ft6x36-driver third_party/tlv320dac3100-driver
           third_party/sht4x-driver third_party/bme280-driver third_party/scd4x-driver
           third_party/libssh2 third_party/quirc third_party/littlefs
+          third_party/minimp3 third_party/opus
       - name: Fetch the SDK's mbedTLS (TLS and the Terminal's SSH, tested on the host)
         run: |
           git submodule update --init --depth 1 third_party/pico-sdk
