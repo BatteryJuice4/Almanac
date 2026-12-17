@@ -179,4 +179,6 @@ const pda_api_table_t pda_api_table = {
     pda_memory,
     pda_picture_decode,
     pda_gray,
+    pda_crash_report,
+    pda_last_crash,
 };

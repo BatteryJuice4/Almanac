@@ -1,0 +1,35 @@
+# themes: both
+# pda.h revision 48 (sdk/examples/oops.pda): what an app logs goes to PDA/logs/<id>.log when it
+# stops; an error stops it with a crash report in PDA/logs/<id>.crash.txt (its version, the
+# reason with the traceback, the last log lines), which the app reads once at its next start
+# and can mail to its maker.
+settime 2026-12-16T10:00
+copydir sdk/examples/oops.pda /sd/PDA/apps/oops.pda
+usb connect
+usb eject
+wait 100
+app oops
+wait 50
+check crashreport_start_$THEME
+tap 40 36                   # Take a Step
+tap 40 36                   # and another
+tap 130 36                  # Crash
+wait 50
+check crashreport_alert_$THEME
+tap 30 220                  # OK
+wait 50
+filehas /sd/PDA/logs/oops.crash.txt App:\sOops\s(oops)\s1.2
+filehas /sd/PDA/logs/oops.crash.txt attempt\sto\sindex
+filehas /sd/PDA/logs/oops.crash.txt traceback
+filehas /sd/PDA/logs/oops.crash.txt 10:00:00\sstep\s2
+filehas /sd/PDA/logs/oops.log about\sto\scrash
+app oops
+wait 50
+check crashreport_next_$THEME
+tap 60 154                  # Mail It to the Maker
+wait 50
+check crashreport_mail_$THEME
+filehas /sd/PDA/logs/oops.crash.old.txt Reason
+app oops                    # read once: not shown again
+wait 50
+check crashreport_start_$THEME

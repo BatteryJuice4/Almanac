@@ -695,7 +695,8 @@ The package folder itself is read-only, and only through `require`.
 | Call | |
 |---|---|
 | `pda.exit()` | Back to the launcher. |
-| `pda.log(...)`, `print(...)` | To the debug log (USB serial; the simulator's console). |
+| `pda.log(...)`, `print(...)` | To the debug log (USB serial; the simulator's console). Revision 48: also kept on the card, `PDA/logs/<id>.log`, added when the app stops (32 KB, then `<id>.old.log`). |
+| `pda.last_crash()` | Revision 48: the report the system wrote when an error last stopped the app (`PDA/logs/<id>.crash.txt`: version, time, system revision, the error and its traceback, the last log lines), once; nil when there is none or it was read. Example: `sdk/examples/oops.pda`. |
 | `pda.beep([hz], [ms])` | A tone on the buzzer, at most 2000 ms (default 2000 Hz, 100 ms), for games and tools. Silent when the user has sounds off or Do Not Disturb on, and in their quiet hours. |
 | `pda.sound(name)` | Revision 38: one of the system's sounds: `"message"`, `"alarm"` (repeats until the user taps or presses anything, or a minute and a half), `"key"` (a tick, if the user wants ticks), `"none"` (silence). Heard, felt, both or neither, as the user chose in Settings ▸ Sounds. In quiet hours only `"alarm"` plays. |
 | `pda.stay_awake(on)` | Revision 39: while `true`, Auto-off leaves the device on, for an app that is watched or heard without being touched. The battery lasts a day or two like that, not weeks: turn it off as soon as the work is done. The power button still works, below 5 % of battery Auto-off no longer waits, and it ends with the app. |
@@ -937,3 +938,6 @@ Revision 46 adds `pda_memory` (`pda_memory_t`: total, used, peak and largest, in
 or Rust app, `pda_malloc`'s memory and the app heap it grows into.
 Revision 47 adds pictures for the app's own drawing: `pda_picture_decode` (a PNG or JPEG as
 shades of grey fitted to a box) and `pda_gray` (draws them dithered).
+Revision 48 keeps logs and crash reports on the card (`PDA/logs/`): `pda_log` lines go to
+`<id>.log`, a crash to `<id>.crash.txt`; `pda_crash_report` lets a runtime of the app's own (a
+Rust panic handler) write one, and `pda_last_crash` gives the app its last report once.

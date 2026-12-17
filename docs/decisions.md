@@ -3694,3 +3694,14 @@ with); `pda_gray` draws grey pixels dithered black on white (`jpeg_dither`, a ro
 from the app heap), as the picture control does, in both themes. Grey only for now: colour panels
 are a later device's matter, and the readers make grey. Example `sdk/examples/darkroom.pda`
 (changes the picture in Lua), `tests/ui/darkroom.txt`.
+
+**(5) Logs and crash reports: `pda.h` revision 48.** `os/applog.c`: a card app's `pda_log` lines go
+to a 2 KB ring (static, so it outlives the app heap) and are added to `PDA/logs/<id>.log` when it
+stops (one card write per run, not per line; over 32 KB it becomes `<id>.old.log`). A Lua error
+(`lua_rt.c` `die`, with the whole traceback, tabs as two spaces), a native app that cannot start,
+or `pda_crash_report` (the Rust SDK's panic handler, before the device restarts) write
+`PDA/logs/<id>.crash.txt` at once: app, id, version, time, system version and revision, reason,
+the last 1 KB of the log. `pda_last_crash` gives it to the app once (then it is
+`<id>.crash.old.txt`, kept for Desktop). Plain text so anyone can read and send it; nothing leaves
+the device by itself. Example `sdk/examples/oops.pda` (mails the report with revision 45's
+`pda_open`), `tests/ui/crashreport.txt`.

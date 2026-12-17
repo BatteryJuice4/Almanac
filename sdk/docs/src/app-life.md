@@ -170,12 +170,22 @@ reason, and goes back to the launcher, if the app:
 - raises an error it doesn't catch;
 - runs for more than **5 seconds** without returning (an endless loop, or far too much
   work in one go);
-- uses more memory than its heap (see below);
+- uses more memory than its heap (see above);
 - recurses too deeply.
 
 <div class="shots">
 <figure><img class="shot" src="img/life-crash.png" alt="The App Error alert"><figcaption>sdk/examples/crash.pda, stopped</figcaption></figure>
 </div>
+
+It also writes a **crash report** on the card, `PDA/logs/<your app>.crash.txt`: your app's
+version, the time, the system's revision, the error with its traceback, and the last lines
+your app logged with `pda.log` (which also go to `PDA/logs/<your app>.log` whenever it
+stops). Almanac Desktop and Studio show them. At its next start your app can read the
+report once with `pda.last_crash()`, say to offer sending it to you:
+
+```lua
+{{#include ../../examples/oops.pda/main.lua:last_crash}}
+```
 
 Long jobs, such as reading a big file, should be split up: do a piece, set a short
 timer, do the next piece in `timer()`.

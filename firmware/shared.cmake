@@ -122,6 +122,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/pda_mic.c
     ${PDA_FIRMWARE_DIR}/os/remind.c
     ${PDA_FIRMWARE_DIR}/os/open.c
+    ${PDA_FIRMWARE_DIR}/os/applog.c
     ${PDA_FIRMWARE_DIR}/os/app_perm.c
     ${PDA_FIRMWARE_DIR}/os/pda_table.c
     ${PDA_FIRMWARE_DIR}/os/native_bin.c

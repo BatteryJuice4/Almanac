@@ -354,3 +354,5 @@ ABI(PDA_API_REVISION >= 45 && PDA_LAUNCH_OPEN == 2 && PDA_LAUNCH_SHARE == 3 && P
 ABI(PDA_API_REVISION >= 46 && sizeof(pda_memory_t) == 16 && offsetof(pda_memory_t, largest) == 12);
 /* Revision 47: pictures for the app's own drawing (no new types). */
 ABI(PDA_API_REVISION >= 47);
+/* Revision 48: logs and crash reports. */
+ABI(PDA_API_REVISION >= 48 && PDA_CRASH_MAX == 4096);

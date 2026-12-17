@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/applog.h"
 #include "os/native_bin.h"
 #include "os/os.h"
 #include "os/pda_rt.h"
@@ -22,6 +23,7 @@ static char s_title[32];
 static void fail(const char *why)
 {
     LOG_E(TAG, "%s: %s", s_title, why);
+    applog_crash(why);
     char body[200];
     snprintf(body, sizeof(body), "%s can't start:\n\n%s", s_title, why);
     ui_alert(UI_ALERT_ERROR, "App Error", body, "OK");

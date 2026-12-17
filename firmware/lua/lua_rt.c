@@ -10,6 +10,7 @@
 #include "lua/lua_heap.h"
 #include "lua/lua_rt_internal.h"
 #include "lualib.h"
+#include "os/applog.h"
 #include "os/part.h"
 #include "os/os.h"
 #include "os/pda_rt.h"
@@ -252,6 +253,7 @@ static void die(const char *msg)
     }
     s_dead = true;
     LOG_E(TAG, "%s stopped: %s", s_id, msg);
+    applog_crash(msg); /* revision 48: the whole traceback, on the card */
     if (s_stopping) {
         close_state();
         return; /* the app is leaving anyway */

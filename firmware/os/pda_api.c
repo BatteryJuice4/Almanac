@@ -4,6 +4,7 @@
  * One app runs at a time, so its controls, menus and title live in static storage here,
  * reset by pda_rt_begin(). Nothing is allocated.
  */
+#include "os/applog.h"
 #include "os/open.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
@@ -220,6 +221,8 @@ void pda_rt_begin(const char *id, bool any_screen)
     s_timer = false;
     snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
     snprintf(s_id, sizeof(s_id), "%s", id);
+    const pkg_t *pk = pkg_find(id);
+    applog_begin(id, pk ? pk->info.version : "");
     s_pkg_dir[0] = '\0';
     memset(s_str, 0, sizeof(s_str));
     remind_app_started(id); /* reminders that rang while it was closed: after its start() */
@@ -242,6 +245,7 @@ const char *pda_rt_package_dir(void)
 
 void pda_rt_end(void)
 {
+    applog_end();
     if (s_gps) {
         s_gps = false;
         gps_want(false); /* the GPS module off again, unless a track records */
@@ -3183,6 +3187,7 @@ void pda_log(const char *msg)
 {
     const os_app_t *a = os_current_app();
     LOG_I(TAG, "%s: %s", a ? a->name : "?", msg ? msg : "");
+    applog_line(msg); /* revision 48: kept on the card */
 }
 
 /* ---- Memory (revision 4) ----------------------------------------------------------------- */

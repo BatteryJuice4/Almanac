@@ -1,7 +1,8 @@
 # themes: both
 # lua-heap: 1024
 # pda.h revision 46 (sdk/examples/room.pda): pda.memory gives the app's Lua heap, what is in
-# use, the most so far and the biggest piece free; taking 256 KB twice and letting go.
+# use, the most so far and the biggest piece free; taking 256 KB twice and letting go. The figures
+# move by a kilobyte or so when Lua's pda table grows (new calls): look, then update the pictures.
 copydir sdk/examples/room.pda /sd/PDA/apps/room.pda
 usb connect
 usb eject

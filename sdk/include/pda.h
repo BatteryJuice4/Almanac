@@ -73,7 +73,8 @@
  * revision 45 (2026-12-16) opening things in other apps (pda_open, pda_share,
  * pda_launch_text, PDA_LAUNCH_OPEN/SHARE; the manifest's "opens" and "receives"); revision 46
  * (2026-12-16) the app's memory (pda_memory); revision 47 (2026-12-16) pictures decoded for the
- * app's own drawing (pda_picture_decode, pda_gray).
+ * app's own drawing (pda_picture_decode, pda_gray); revision 48 (2026-12-16) logs and crash
+ * reports on the card (pda_crash_report, pda_last_crash).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -113,7 +114,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 47
+#define PDA_API_REVISION 48
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1708,6 +1709,22 @@ int pda_memory(pda_memory_t *out);
  * black on white as the picture control shows them (in mono and colour themes alike). */
 int pda_picture_decode(const char *name, int box_w, int box_h, uint8_t *gray, int cap, int *w, int *h);
 void pda_gray(int x, int y, int w, int h, const uint8_t *gray);
+
+/* ---- Revision 48 (2026-12-16) --------------------------------------------------------------- */
+
+/* Logs and crash reports. From revision 48 what a card app logs with pda_log is also kept on the
+ * card, PDA/logs/<id>.log (written when the app stops). When the system stops an app because of
+ * an error (a Lua error, with its traceback), it writes a crash report, PDA/logs/<id>.crash.txt:
+ * the app and its version, the time, the system's revision, the reason and the last lines of the
+ * log. Almanac Desktop and Studio read them. A runtime of the app's own (a Rust panic handler)
+ * calls pda_crash_report with the reason before it gives up.
+ *
+ * pda_last_crash: the app's last crash report, once, at its next start (to offer sending it to
+ * its maker): its length, PDA_E_NOENT if there is none (or it was read), PDA_E_LIMIT if `cap`
+ * is too small (PDA_CRASH_MAX is always enough). UTF-8 text, NUL-terminated. */
+#define PDA_CRASH_MAX 4096
+void pda_crash_report(const char *reason);
+int pda_last_crash(char *out, int cap);
 
 #ifdef __cplusplus
 }

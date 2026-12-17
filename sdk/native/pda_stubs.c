@@ -885,3 +885,13 @@ void pda_gray(int x, int y, int w, int h, const uint8_t *gray)
 {
     pda__api->gray(x, y, w, h, gray);
 }
+
+void pda_crash_report(const char *reason)
+{
+    pda__api->crash_report(reason);
+}
+
+int pda_last_crash(char *out, int cap)
+{
+    return pda__api->last_crash(out, cap);
+}

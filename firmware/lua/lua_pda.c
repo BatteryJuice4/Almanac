@@ -3338,6 +3338,19 @@ static int l_gray(lua_State *L)
     return 0;
 }
 
+/* Revision 48: pda.last_crash() -> the app's last crash report (once), or nil. */
+static int l_last_crash(lua_State *L)
+{
+    char *buf = lua_newuserdatauv(L, PDA_CRASH_MAX, 0);
+    int n = pda_last_crash(buf, PDA_CRASH_MAX);
+    if (n < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushlstring(L, buf, (size_t)n);
+    }
+    return 1;
+}
+
 static int l_launch_text(lua_State *L)
 {
     char *buf = lua_newuserdatauv(L, PDA_SHARE_MAX, 0);
@@ -3788,6 +3801,7 @@ int luaopen_pda(lua_State *L)
         {"memory", l_memory}, /* revision 46 */
         {"decode_picture", l_decode_picture}, /* revision 47 */
         {"gray", l_gray},
+        {"last_crash", l_last_crash}, /* revision 48 */
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

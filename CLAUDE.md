@@ -930,7 +930,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `tests/ui/room.txt` (a screen test's `# lua-heap: KB` line fixes the Lua arena). **Pictures
    for the app's own drawing done in the simulator 2026-12-16 (revision 47):** `pda_picture_decode`,
    `pda_gray` (Lua `pda.decode_picture`, `pda.gray`), `sdk/examples/darkroom.pda`,
-   `tests/ui/darkroom.txt`.
+   `tests/ui/darkroom.txt`. **Logs and crash reports done in the simulator 2026-12-16 (revision
+   48):** `os/applog.c` (`PDA/logs/<id>.log`, `<id>.crash.txt`), `pda_crash_report`,
+   `pda_last_crash` (Lua `pda.last_crash`), `sdk/examples/oops.pda`, `tests/ui/crashreport.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
