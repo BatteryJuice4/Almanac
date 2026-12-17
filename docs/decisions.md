@@ -3792,3 +3792,45 @@ a USB host with 5 V on the port (a role chip and a switch, about $1-2, Rev 1 onl
 meanwhile), our own USB audio host code (TinyUSB has none) and isochronous transfers in the RP2350's
 host driver (missing in TinyUSB); passive analog adapters would need an analog switch from the codec to
 the USB-C pins. The Rev 1 jack and Bluetooth headphones cover sound output (docs/audio-out.md).
+
+## 2026-12-17: The suggestions of 2026-12-16, all of them, in this order
+
+The user asked for every suggestion of 2026-12-16 ("I love all of these suggestions... build all of
+your suggestions and in your recommended order"), and approved the `pda.h` revisions, file formats
+and the boot change they need. Their answers to four questions:
+
+- **Encrypted private records: a recovery code.** The key comes from the Security password
+  (PBKDF2); turning encryption on shows a 24-letter recovery code once. The password or the code
+  opens the records, a paired fingerprint reader too; without them they are gone.
+- **Updates over Wi-Fi: two flash slots.** The RP2350's own A/B partitions: the new version goes into
+  the unused slot, is checked with an Ed25519 signature, and the device goes back to the old one if
+  the new one does not start. Changes the flash layout and the UF2 flow (docs/firmware-update.md).
+- **Desktop sync over Wi-Fi: PDA Link over TCP**, found by mDNS, paired once with a 6-digit code on
+  the device, encrypted with a key from the pairing.
+- **Decoders: minimp3** (CC0; MP3), **libopus + Ogg** (BSD; Opus podcasts), **zstd's decoder**
+  (BSD) and **xz-embedded** (public domain) for Kiwix ZIM files. Each checked on the bench for speed.
+
+The order (Claude's recommendation, accepted):
+1. **Authenticator** card app (TOTP/HOTP; HMAC-SHA1 in its own crate).
+2. **Safe mode** (a button held at start: no card apps, background runs or macros).
+3. **Encrypted private records** (above).
+4. **Music and podcast player** (MP3/Opus/WAV through `aout_*`; a card app with Feeds' code).
+5. **Studio: the language check** (the app in each of its languages, cut-off text flagged).
+6. The rest of the OS: updates over Wi-Fi, what used the battery, quick note, clipboard history,
+   calendar subscriptions, memo checklists and `[[links]]`, to-do sub-items, comfort settings
+   (left-handed, larger buttons, bold text), Italian, Portuguese, Polish, Ukrainian and Greek.
+7. UI elements (`pda.h` revisions): short messages with Undo, editable grids, day timelines, token
+   fields, step-by-step pages, folding sections, field checks, rich-text editing, date ranges.
+8. Desktop: sync over Wi-Fi, a device page, encrypted backups, voice memos (local transcription only),
+   a command-line tool, CalDAV/CardDAV accounts.
+9. Studio: language check (5), battery cost estimate, pretend web responses, screen-test
+   comparison, Store page preview, reload keeping state, a card panel, command errors in Output;
+   then `docs/suggestions.md`'s: a project map, Studio translated, signed downloads and a release
+   (the user decides on publishing), Run on Device over USB (with the board).
+10. Existing apps: more solitaire games in Cards, a star chart in Sky, routes in Maps, forms in
+    Browser, audio in Bible (where recordings are free to use).
+11. New card apps: offline wiki (Kiwix ZIM), tides, medication reminders, budget, workouts, inventory,
+    chat (IRC, later Mastodon), graphing calculator, outliner, pixel art, piano and sequencer,
+    traditional games (Go, checkers, backgammon, reversi, number puzzles), mood/sleep log.
+
+Commits are pushed as each part is done and tested (user: "push all commits").

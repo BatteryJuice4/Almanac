@@ -959,6 +959,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    another; Voice Memo and `pda_play` play there, system beeps stay on the buzzer; no `pda.h` change.
    Settings ▸ Bluetooth pairs up to four (`bt.audio1`..`4`). `tests/ui/audioout.txt`,
    `tests/port/test_aout.c`. **Anything new that plays sound goes through `aout_*`.** Untested on hardware.
+23. **All the suggestions of 2026-12-16 (user, 2026-12-17), in the order of `docs/decisions.md`
+   2026-12-17:** Authenticator, safe mode, encrypted private records (recovery code), a music and
+   podcast player (minimp3, libopus), Studio's language check; then the rest of the OS (updates over
+   Wi-Fi in A/B flash slots, ...), UI elements, Desktop (Wi-Fi sync over PDA Link), Studio, the
+   existing apps and eleven new card apps. Commits pushed as each part is done.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
