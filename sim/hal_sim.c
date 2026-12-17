@@ -273,6 +273,17 @@ void hal_delay_us(unsigned us)
     }
 }
 
+int hal_keys_settle_ms(void)
+{
+    return 0; /* a key held is posted before the OS starts */
+}
+
+void hal_restart(void)
+{
+    g_sim.restart = true; /* the simulator starts the OS again (sim/boot.c) */
+    os_quit();
+}
+
 void sim_advance_time(uint32_t ms)
 {
     s_virtual_ms += ms;
@@ -570,6 +581,7 @@ void sim_script_reset(void)
     s_script_finished_posted = false;
     s_wait_left = 0;
     s_virtual_ms = 0; /* the same clock each run: pictures with the time on them match */
+    evt_keys_forget(); /* a new device: no button held from the last run */
 }
 
 /* Simulated modules that act on their own time: the GPS's second (gps_fake.c), the

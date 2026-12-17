@@ -9,6 +9,7 @@
  */
 #include "apps/launcher/launcher.h"
 
+#include "os/safe.h"
 #include "os/dt.h"
 
 #include <ctype.h>
@@ -75,7 +76,7 @@ static char s_typed[24];   /* letters typed: only the apps they begin a word of 
 static int s_top_row;
 static int s_pressed = -1; /* view index under the pen */
 static int s_down = -1;    /* view index the pen went down on */
-static char s_title[16];
+static char s_title[32];
 static char s_cat_text[LDB_CAT_NAME_MAX + 8];
 static const char **s_cat_items; /* the popup's rows */
 static ui_list_t s_cat_list;
@@ -835,6 +836,9 @@ static void refresh_clock(bool draw)
 {
     int64_t now = tz_now();
     launcher_format_time(now, s_title, sizeof(s_title));
+    if (safe_on()) { /* os/safe.h: card apps are off until a restart; in place of the time */
+        snprintf(s_title, sizeof(s_title), "%s", tr("Safe Mode"));
+    }
     if (draw) {
         ui_draw_title(s_title);
         ui_form_draw_widget(&s_form, ID_CAT);

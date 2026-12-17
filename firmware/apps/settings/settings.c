@@ -304,7 +304,7 @@ static const row_t k_rows[] = {
     {0, "Apps and System", NULL, NULL, NULL, NULL, NULL},
     {SETI_APPS, "App Settings", NULL, NULL, settings_apps_dialog, NULL, "preferences"},
     {SETI_APPS, "Glance Cards", v_glance, NULL, o_glance, NULL, "summary today launcher widgets cards"},
-    {SETI_UNDO, "Reset", NULL, &reset_app, NULL, NULL, "defaults factory"},
+    {SETI_UNDO, "Reset", NULL, &reset_app, NULL, NULL, "defaults factory restart safe mode"},
     {SYS(PDA_ICON_INFO), "About", NULL, &about_app, NULL, NULL, "version almanac license"},
 };
 #define ROWS ((int)(sizeof(k_rows) / sizeof(k_rows[0])))

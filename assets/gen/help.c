@@ -248,6 +248,10 @@ const help_page_t help_pages[] = {
      "  in or connected is used; tap its name to choose another.\n"
      "- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked\n"
      "  \"Sound\". Up to four are remembered; **Sound:** chooses which one to use.\n"
+     "- **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or\n"
+     "  in **safe mode**: card apps, their background runs and reminders stay off until the next\n"
+     "  restart, so one that causes trouble can be deleted. Holding the Up button while the Almanac\n"
+     "  starts does the same, and it starts that way by itself after stopping twice while starting.\n"
      "\n"
      "To see the first questions again, search for \"welcome\".\n"},
 };

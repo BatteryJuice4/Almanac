@@ -126,6 +126,11 @@ bool evt_post(const evt_t *e);
 bool evt_post_pen(evt_type_t type, int x, int y);
 bool evt_post_key(evt_type_t type, evt_key_t code);
 bool evt_post_simple(evt_type_t type);
+/* The hardware buttons down now (bit 1 << key), from the KEY_DOWN / KEY_UP posted so far.
+ * Kept by evt_post_key, also before evt_init (a button held while the device starts). */
+unsigned evt_keys_held(void);
+/* A new device (the simulator's next run): no button is held. */
+void evt_keys_forget(void);
 bool evt_post_ctl(evt_type_t type, unsigned id, int value);
 bool evt_post_char(unsigned ch);
 

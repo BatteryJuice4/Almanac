@@ -11,6 +11,7 @@
 #include "apps/clock/clock.h"
 #include "apps/settings/settings.h"
 #include "hal.h"
+#include "os/safe.h"
 #include "os/backup.h"
 #include "os/battery.h"
 #include "os/cfg.h"
@@ -477,7 +478,7 @@ static const struct {
     {"Buttons", r_buttons},       {"All of these", NULL},
 };
 
-enum { R_WHAT = 1, R_LIST, R_KEEP, R_DONE };
+enum { R_WHAT = 1, R_LIST, R_KEEP, R_DONE, R_RESTART };
 static const char *s_reset_items[COUNT(k_resets)];
 static ui_list_t s_reset_list = {s_reset_items, COUNT(k_resets), -1, 0, NULL};
 static ui_widget_t s_reset_w[] = {
@@ -488,6 +489,7 @@ static ui_widget_t s_reset_w[] = {
      "the password.",
      &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
     DONE_WIDGET(R_DONE),
+    {R_RESTART, UI_BUTTON, 0, {56, 218, 64, 16}, "Restart...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_reset = {.title = "Reset", .widgets = s_reset_w, .count = COUNT(s_reset_w)};
 
@@ -535,6 +537,17 @@ static void reset_handle(const evt_t *e)
         reset_show();
     } else if (e->type == EVT_CTL_SELECT && e->ctl.id == R_DONE) {
         os_switch_app(&settings_app);
+    } else if (e->type == EVT_CTL_SELECT && e->ctl.id == R_RESTART) {
+        /* os/safe.h: safe mode starts without card apps, to find one that causes trouble */
+        int k = safe_on() ? ui_alert(UI_ALERT_CONFIRM, "Restart",
+                                     "Restart the Almanac? It leaves safe mode.", "Restart|Cancel")
+                          : ui_alert(UI_ALERT_CONFIRM, "Restart",
+                                     "Restart the Almanac? In safe mode, card apps, their background "
+                                     "runs and reminders stay off until the next restart.",
+                                     "Restart|Safe Mode|Cancel");
+        if (k == 0 || (k == 1 && !safe_on())) {
+            safe_restart(k == 1);
+        }
     }
 }
 

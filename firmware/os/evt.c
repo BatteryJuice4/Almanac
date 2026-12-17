@@ -48,8 +48,27 @@ bool evt_post_pen(evt_type_t type, int x, int y)
     return evt_post(&e);
 }
 
+static volatile unsigned s_held; /* hardware buttons down, as their parts last said */
+
+unsigned evt_keys_held(void)
+{
+    return s_held;
+}
+
+void evt_keys_forget(void)
+{
+    s_held = 0;
+}
+
 bool evt_post_key(evt_type_t type, evt_key_t code)
 {
+    if (code < KEY_HW_COUNT && code < 32) {
+        if (type == EVT_KEY_DOWN) {
+            s_held |= 1u << code;
+        } else if (type == EVT_KEY_UP) {
+            s_held &= ~(1u << code);
+        }
+    }
     evt_t e = {.type = (uint16_t)type, .time_ms = (uint32_t)hal_time_ms()};
     e.key.code = (uint16_t)code;
     return evt_post(&e);

@@ -50,6 +50,16 @@ uint64_t hal_time_ms(void)
     return port_time_us() / 1000;
 }
 
+int hal_keys_settle_ms(void)
+{
+    return 200; /* keys_gpio's first look takes ~15 ms; the TCA8418's first event a little more */
+}
+
+void hal_restart(void)
+{
+    port_restart();
+}
+
 void hal_delay_us(unsigned us)
 {
     if (us >= 2000) {

@@ -5,6 +5,7 @@
 #include "os/fprint.h"
 #include "os/lock.h"
 #include "os/os.h"
+#include "os/safe.h"
 #include "os/screenpic.h"
 #include "os/qr_act.h"
 
@@ -145,6 +146,7 @@ static void request_stop(void)
 }
 
 static bool s_wake_noted; /* os_resume noted this start in the power history */
+static bool s_safe_told;  /* the safe mode message was shown this start */
 
 void os_init(void)
 {
@@ -171,6 +173,7 @@ void os_init(void)
     recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
     s_wake_noted = false;
+    s_safe_told = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
     ui_silk_set_dnd(snd_dnd() && snd_have());
     os_apply_style();
@@ -292,6 +295,7 @@ void os_switch_app_after(const os_app_t *app, void (*between)(void))
 
 void os_quit(void)
 {
+    safe_clean_stop(); /* the OS stops on purpose: not a crash at start (os/safe.h) */
     s_quit = true;
     request_stop();
 }
@@ -381,7 +385,7 @@ bool os_auto_off_due(void)
     return os_power_off();
 }
 
-#define RESUME_MAGIC 0x4F464633u /* "OFF3" */
+#define RESUME_MAGIC 0x4F464634u /* "OFF4" */
 
 typedef struct {
     uint32_t magic;
@@ -389,6 +393,7 @@ typedef struct {
     alarm_keep_t alarms;
     int64_t bg_last[BG_JOBS]; /* when each background job last ran (os/bgwake.c) */
     int32_t lowbatt;          /* what the user was told about the battery (os/lowbatt.c) */
+    uint8_t safe;             /* started in safe mode (os/safe.h): it lasts */
 } resume_t;
 
 
@@ -407,9 +412,11 @@ const char *os_resume(void)
     if (hal_power_resume(&r, sizeof(r)) != sizeof(r) || r.magic != RESUME_MAGIC) {
         if (first) {
             powerlog_note(PWRLOG_START);
+            safe_cold_start(); /* the Up button held, Settings asked, or crashes at start */
         }
         return NULL;
     }
+    safe_restore(r.safe != 0);
     alarm_restore(&r.alarms);
     bgwake_restore(r.bg_last);
     lowbatt_restore(r.lowbatt);
@@ -442,6 +449,8 @@ static bool power_off_now(const os_app_t *app)
     alarm_keep(&r.alarms);
     bgwake_keep(r.bg_last);
     r.lowbatt = lowbatt_keep();
+    r.safe = safe_on();
+    safe_clean_stop(); /* turning off is not a crash at start */
     cfg_save();
     ui_fb_set_clip(NULL);
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));
@@ -549,6 +558,9 @@ static void run_app(const os_app_t *app);
  * screen dark: true if the user (or an alarm) wants the device meanwhile. */
 static bool background_apps(void)
 {
+    if (safe_on()) {
+        return false; /* no card app runs in safe mode */
+    }
     int64_t by = hal_rtc_get() + BGWAKE_BATCH_S;
     const char *id;
     for (int n = 0; n < BGAPP_MAX && !s_cut && (id = remind_bg_take(by)) != NULL; n++) {
@@ -714,6 +726,7 @@ bool os_sys_handle(const evt_t *e)
         e->type == EVT_KEY_DOWN || e->type == EVT_KEY_UP || e->type == EVT_CHAR) {
         s_last_input = hal_time_ms();
     }
+    safe_tick(); /* a start that runs a minute was a good one */
     macro_tick();
     if (macro_observe(e) || macro_handle(e)) {
         return true; /* a macro's turn, or a tap that stopped one */
@@ -881,6 +894,15 @@ static void run_app(const os_app_t *app)
     if (!card_check(app)) {
         return; /* os_run() goes back to the launcher */
     }
+    if (safe_on() && pkg_of(app)) {
+        LOG_W(TAG, "safe mode: card app '%s' not started", app->name);
+        char msg[160];
+        snprintf(msg, sizeof(msg), tr("%s is a card app, and they don't run in safe mode. Restart the Almanac to use it."),
+                 app->title ? app->title : app->name);
+        ui_alert(UI_ALERT_INFO, "Safe Mode", msg, "OK");
+        ui_fb_flush();
+        return;
+    }
     s_current = app;
     s_deadline = 0;
     s_app_heap_used = 0; /* the previous app's memory is gone */
@@ -908,6 +930,10 @@ static void run_app(const os_app_t *app)
     const pkg_t *pkg = pkg_of(app);
     if (pkg && (pkg->info.needs) && !s_stop_posted) {
         pkg_tell_missing(pkg); /* over the app's first screen; it runs all the same */
+    }
+    if (safe_on() && !s_safe_told && !s_bg_app && !s_stop_posted) {
+        s_safe_told = true; /* once a start, over its first app */
+        ui_alert(UI_ALERT_INFO, "Safe Mode", safe_message(), "OK");
     }
     macro_app_started(app); /* recorded, or the macro playing goes on */
     ui_fb_flush();

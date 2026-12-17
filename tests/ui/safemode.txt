@@ -1,0 +1,50 @@
+# themes: both
+# Safe mode (os/safe.h): asked for in Settings > Reset > Restart..., the Up button held at the
+# start, and two starts in a row cut short; the launcher says so, a card app is refused, and
+# a restart from Settings leaves it.
+settime 2026-12-17T10:00
+copydir sdk/examples/postcard.pda /sd/PDA/apps/postcard.pda
+usb connect
+usb eject
+wait 100
+app reset
+wait 50
+check safemode_reset_$THEME
+tap 86 226                      # Restart...
+wait 50
+check safemode_ask_$THEME
+tap 96 220                      # Safe Mode
+wait 300
+check safemode_told_$THEME
+tap 30 220                      # OK
+wait 50
+check safemode_launcher_$THEME
+app postcard
+wait 100
+check safemode_refused_$THEME
+tap 30 220                      # OK
+wait 50
+app reset
+wait 50
+tap 86 226                      # Restart...
+wait 50
+tap 30 220                      # Restart: normal again
+wait 300
+check safemode_normal_$THEME
+key up down                     # the Up button held while it starts
+reboot
+wait 400
+key up up
+check safemode_button_$THEME
+tap 30 220                      # OK
+wait 50
+reboot                          # leaves it
+wait 300
+powercut                        # two starts cut short within the minute...
+wait 300
+powercut
+wait 300
+check safemode_crashes_$THEME   # ...the third starts in safe mode
+tap 30 220
+wait 70000                      # a minute running: the starts count again from zero
+nofile /flash/starting.txt

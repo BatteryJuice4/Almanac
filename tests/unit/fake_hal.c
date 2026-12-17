@@ -45,6 +45,15 @@ uint64_t hal_time_ms(void)
 {
     return g_fake_time_ms;
 }
+void hal_restart(void)
+{
+}
+
+int hal_keys_settle_ms(void)
+{
+    return 0;
+}
+
 void hal_delay_us(unsigned us)
 {
     (void)us;

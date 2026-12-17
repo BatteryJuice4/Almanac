@@ -128,6 +128,13 @@ uint64_t hal_time_ms(void);
 /* Waits at least `us` microseconds, for the short gaps a chip needs between a command and
  * its answer (at most a few ms; anything longer uses a timer). */
 void hal_delay_us(unsigned us);
+/* Restarts the device now, as a reset does (Settings: Restart, safe mode). The OS has saved
+ * what it must first. In port/common for every chip (port_restart). */
+void hal_restart(void);
+/* How long after the start the button parts may take to report a button held while the
+ * device started (their first look): safe mode waits that long for the Up button. 0 where
+ * buttons are known at once (the simulator). */
+int hal_keys_settle_ms(void);
 
 /* Wall-clock time, seconds since 1970-01-01 00:00:00 UTC (os/tz.c gives local time). */
 int64_t hal_rtc_get(void);

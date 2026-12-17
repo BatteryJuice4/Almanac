@@ -244,5 +244,9 @@ How the device works and looks.
   in or connected is used; tap its name to choose another.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
+- **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or
+  in **safe mode**: card apps, their background runs and reminders stay off until the next
+  restart, so one that causes trouble can be deleted. Holding the Up button while the Almanac
+  starts does the same, and it starts that way by itself after stopping twice while starting.
 
 To see the first questions again, search for "welcome".
