@@ -3705,3 +3705,12 @@ the last 1 KB of the log. `pda_last_crash` gives it to the app once (then it is
 `<id>.crash.old.txt`, kept for Desktop). Plain text so anyone can read and send it; nothing leaves
 the device by itself. Example `sdk/examples/oops.pda` (mails the report with revision 45's
 `pda_open`), `tests/ui/crashreport.txt`.
+
+**(6) Desktop syncs card apps' own files: the manifest's `"sync"`.** No `pda.h` change: the device
+only stores the files. `"sync": ["*.md", "notes/*.txt"]` names files in the app's folder
+(`PDA/appdata/<id>/`, paths with `*` and `?`, `*` within a folder; hidden files and `..` never).
+Almanac Desktop's USB sync reads the card's manifests and syncs those files as a seventh kind,
+"App files" (`records.h` `KApp`, by path, like Mail's files), two-way: a file changed on both sides
+is kept twice, the PC's copy as `<name>-pc.<ext>`; a deletion follows as for records. The
+Bluetooth sync leaves them out (the PDA Link carries records only). Studio's App Details has the
+key.

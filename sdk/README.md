@@ -76,6 +76,8 @@ hello.pda/
   once too. And `"mic": true` (revision 39) for apps that listen (`pda.mic_open`), asked
   once as well, and `"background": true` (revision 44) for apps that run while the device is
   off (`pda.background`).
+  Add `"sync": ["*.md", "notes/*.txt"]` to have Almanac Desktop sync those of the app's own files
+  with the PC (both copies kept on a conflict; the device ignores the key).
   Add `"opens": ["postcard:", ".card"]` (revision 45, up to 8) for the links (a scheme and its
   colon) and files (an extension and its dot) the app opens: `pda.open` and Files offer it for
   them. And `"receives": ["text"]` puts it in Send To (`pda.share`, Memo Pad's Record menu).

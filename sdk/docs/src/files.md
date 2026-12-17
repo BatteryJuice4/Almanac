@@ -54,7 +54,10 @@ Strings are bytes, so any format works. Some suggestions:
 
 The user can see these files: the device shows the memory card as a drive when it's
 plugged into a computer. Plain text formats make your data easy to back up and to
-open elsewhere.
+open elsewhere. To have Almanac Desktop keep some of them in step with a copy on the
+PC, so people can edit them there too, name them in the manifest: `"sync": ["*.md"]`
+([Packaging](packaging.md#manifestjson)). If a file was changed on both sides, Desktop
+keeps both; the PC's copy gets `-pc` in its name.
 
 ## Settings
 

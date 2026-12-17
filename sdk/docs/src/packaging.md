@@ -31,6 +31,10 @@ three levels deep.
 | `categories` | Where the launcher files it: up to 4 names, best first. Use the standard names where one fits: `Organizer`, `Utilities`, `Communication`, `Reading`, `Creative`, `Games`, `System`. The user can still move it. |
 | `screen` | `"any"` if the app lays itself out from `pda.screen()` and can use a bigger screen ([Drawing](drawing.md#other-screen-sizes)). |
 | `qr` | Revision 5: the kinds of scanned code the app opens, e.g. `["recipe"]` (up to 4; `"*"` for any). See [Opened by a scanned code](#opened-by-a-scanned-code-revision-5). |
+| `background` | Revision 44: `true` if the app asks to run while the device is off ([The app's life](app-life.md#reminders-and-work-while-off)). |
+| `opens` | Revision 45: links and files the app opens, e.g. `["postcard:", ".card"]` (up to 8; [The app's life](app-life.md#opening-things-in-other-apps)). |
+| `receives` | Revision 45: `["text"]` to be offered in Send To. |
+| `sync` | Files in the app's folder that Almanac Desktop keeps in step with the PC, e.g. `["*.md", "notes/*.txt"]` (`*` and `?`; `*` stays within a folder). Both copies are kept when both sides changed a file. The device itself ignores this key. |
 
 To use something from a later revision, check `pda.API_REVISION` when the app starts and
 explain politely if the device is too old:
