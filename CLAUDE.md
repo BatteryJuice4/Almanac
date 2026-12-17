@@ -50,6 +50,7 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 | IR | 38 kHz receiver (gated) + 940 nm LED via MOSFET | Driven by PIO. Remote control |
 | IrDA | **Vishay TFDU4101** SIR transceiver, 115.2 kbit/s (2026-11-26) | Beaming between Almanacs; PIO encode/decode; shut down (< 1 µA) while off; SD needs a pull-up |
 | Alerts | Piezo buzzer + coin vibration motor | `os/sounds.c`, Settings ▸ Sounds (2026-12-12) |
+| Sound (Rev 1) | **TI TLV320DAC3100** codec + small 8 Ω speaker + 3.5 mm headphone jack (user, 2026-12-16; ~$3.50–4.50 together) | I2S from PIO, jack detection; Rev 1 pins chosen with its schematic. Bluetooth headphones (A2DP) on every board with the RM2. `docs/audio-out.md` |
 | USB | USB-C, device mode only | Charging, mass-storage sync, firmware |
 | Expansion | Dedicated connector: I2C, SPI, UART, GPIO, INT, switched 3V3, VBAT, GND | Each module has a 24AA02 ID EEPROM |
 | NFC | **ST ST25R3916B** (SPI) + antenna, internal (2026-11-24) | Reader/writer, tag emulation (NFC-A/F), beaming. Wake-up mode (low-power card detection) can wake the MCU: "Wake on NFC tap" in Settings, off by default. Our own driver from the datasheet |
@@ -170,7 +171,7 @@ firmware/          the firmware (three layers: docs/porting.md)
   devices/         one folder per device: device.cmake (chip, parts), pins.h; rev0, rev1
                    (a draft), template
   drivers/         parts, on port.h only, for any chip: lcd_sharp, lcd_mipi_spi, touch_tsc2007, touch_ft6x36,
-                   keys_tca8418 (Rev 0), keys_gpio, clock_rv3032, power_bq25185, light_pwm,
+                   keys_tca8418 (Rev 0), keys_gpio, clock_rv3032, power_bq25185, light_pwm, audio_tlv320dac3100,
                    wheel_adc, nfc_st25r3916, card_sd, modules_conn, parts_serial
   port/            rp2350/ (Pico SDK), common/ (the same on every chip), template/
   os/              event queue, power manager, app manager, settings, storage
@@ -950,6 +951,14 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    above its icons, **Settings ▸ Glance Cards, off by default** (`glance.on`); `sdk/examples/fern.pda`,
    `tests/ui/glance.txt`. Item 21 is done.
    Untested on hardware.
+22. **Sound output (user, 2026-12-16; `docs/audio-out.md`, `docs/decisions.md`), done in the simulator
+   the same day:** a speaker and headphone jack on Rev 1 (TLV320DAC3100; part `audio_tlv320dac3100`,
+   our driver repo `tlv320dac3100-driver`, I2S `port_i2s_*`, `HAL_VERSION` 5) and Bluetooth headphones,
+   earbuds and speakers (A2DP + AVRCP, `port/rp2350/radio_a2dp.c`, `hal_bt_audio_*`). The router
+   `os/aout.c`: the newest output wins, Settings ▸ Sounds and the launcher's Sounds button choose
+   another; Voice Memo and `pda_play` play there, system beeps stay on the buzzer; no `pda.h` change.
+   Settings ▸ Bluetooth pairs up to four (`bt.audio1`..`4`). `tests/ui/audioout.txt`,
+   `tests/port/test_aout.c`. **Anything new that plays sound goes through `aout_*`.** Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

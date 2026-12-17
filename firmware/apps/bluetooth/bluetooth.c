@@ -5,7 +5,10 @@
  * name is what other Almanacs show when beaming. While on, Look lists the Bluetooth
  * devices nearby; Almanacs (which can receive beams) and keyboards are marked. Tapping a
  * keyboard pairs it (one keyboard at a time). Pair Phone lets a phone (the companion app
- * or the Web Bluetooth sync page, docs/link.md) pair; Forget unpairs either.
+ * or the Web Bluetooth sync page, docs/link.md) pair; Forget unpairs any of them.
+ * Headphones, earbuds and speakers (Classic Bluetooth, docs/audio-out.md) are found by Look
+ * too, after the LE devices; tapping one pairs it and sound plays on it. The Sound line names
+ * the one in use; tapping it chooses among those remembered (os/aout.h).
  */
 #include "apps/bluetooth/bluetooth.h"
 
@@ -14,7 +17,9 @@
 
 #include "apps/settings/settings.h"
 #include "hal.h"
+#include "os/aout.h"
 #include "os/bt.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -34,6 +39,9 @@ enum {
     ID_PH_L,
     ID_PH,
     ID_PH_ST,
+    ID_AUD_L,
+    ID_AUD,
+    ID_AUD_ST,
     ID_NEAR_L,
     ID_LIST,
     ID_DONE,
@@ -42,16 +50,18 @@ enum {
     ID_FORGET,
 };
 /* Indexes into s_w[] */
-enum { W_ON = 1, W_OFF = 2, W_LOOK = 15, W_PAIR_PHONE = 16, W_FORGET = 17 };
+enum { W_ON = 1, W_OFF = 2, W_AUD = 13, W_LOOK = 18, W_PAIR_PHONE = 19, W_FORGET = 20 };
 
 static hal_bt_dev_t s_devs[HAL_BT_SCAN_MAX];
 static const char *s_items[HAL_BT_SCAN_MAX];
 static int s_count;
 static bool s_looked; /* a scan finished since this screen opened */
+static bool s_look_audio; /* the LE scan is done; headphones are being looked for */
 static char s_status[64];
 static char s_name[HAL_BT_NAME_MAX + 1];
 static char s_kbd[HAL_BT_NAME_MAX + 1];
 static char s_kbd_st[16], s_ph[HAL_BT_NAME_MAX + 1], s_ph_st[16];
+static char s_aud[HAL_BT_NAME_MAX + 1], s_aud_st[16];
 
 static void draw_dev(int index, ui_rect_t r, bool selected);
 static void list_note(ui_form_t *f);
@@ -71,8 +81,11 @@ static ui_widget_t s_w[] = {
     {ID_PH_L, UI_LABEL, 0, {6, 96, 72, 14}, "Phone:", &ui_font_bold, 0, NULL},
     {ID_PH, UI_LABEL, 0, {80, 96, 100, 14}, s_ph, NULL, 0, NULL},
     {ID_PH_ST, UI_LABEL, 0, {180, 98, 54, 11}, s_ph_st, &ui_font_small, UI_F_RIGHT, NULL, UI_A_RIGHT},
-    {ID_NEAR_L, UI_LABEL, 0, {6, 112, 100, 14}, "Nearby:", &ui_font_bold, 0, NULL},
-    {ID_LIST, UI_LIST, 0, {6, 128, 228, 80}, NULL, NULL, 0, &s_list, UI_A_WIDE},
+    {ID_AUD_L, UI_LABEL, 0, {6, 112, 72, 14}, "Sound:", &ui_font_bold, 0, NULL},
+    {ID_AUD, UI_LABEL, 0, {80, 112, 100, 14}, s_aud, NULL, 0, NULL},
+    {ID_AUD_ST, UI_LABEL, 0, {180, 114, 54, 11}, s_aud_st, &ui_font_small, UI_F_RIGHT, NULL, UI_A_RIGHT},
+    {ID_NEAR_L, UI_LABEL, 0, {6, 128, 100, 14}, "Nearby:", &ui_font_bold, 0, NULL},
+    {ID_LIST, UI_LIST, 0, {6, 143, 228, 68}, NULL, NULL, 0, &s_list, UI_A_WIDE},
     {ID_DONE, UI_BUTTON, 0, {6, 216, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_LOOK, UI_BUTTON, 0, {52, 216, 40, 16}, "Look", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_PAIR_PHONE, UI_BUTTON, 0, {96, 216, 72, 16}, "Pair Phone", NULL, 0, NULL, UI_A_BOTTOM},
@@ -89,17 +102,17 @@ static void draw_dev(int index, ui_rect_t r, bool selected)
 {
     const hal_bt_dev_t *d = &s_devs[index];
     ui_color_t fg = ui_role(selected ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
-    const char *tag = d->pda ? "Almanac" : d->keyboard ? "Keyboard" : NULL;
+    const char *tag = d->pda ? "Almanac" : d->keyboard ? "Keyboard" : d->audio ? tr("Sound") : NULL;
     int ty = ui_text_center_y(&ui_font_std, r.y, r.h);
+    int right = r.x + r.w - 8; /* the list's scroll arrows have the last 8 pixels */
     ui_text_draw_trunc(&ui_font_std, r.x + 2, ty, d->name[0] ? d->name : "(no name)",
-                       r.w - (tag ? 70 : 22), fg);
+                       r.w - (tag ? 78 : 30), fg);
     if (tag) {
         int sy = ui_text_center_y(&ui_font_small, r.y, r.h);
-        ui_text_draw(&ui_font_small, r.x + r.w - 20 - ui_text_width(&ui_font_small, tag), sy, tag,
-                     fg);
+        ui_text_draw(&ui_font_small, right - 20 - ui_text_width(&ui_font_small, tag), sy, tag, fg);
     }
     int bars = d->rssi >= -60 ? 4 : d->rssi >= -70 ? 3 : d->rssi >= -80 ? 2 : 1;
-    int bx = r.x + r.w - 16, base = r.y + r.h - 2;
+    int bx = right - 16, base = r.y + r.h - 2;
     for (int i = 0; i < 4; i++) {
         int h = 2 + i * 2;
         if (i < bars) {
@@ -121,7 +134,7 @@ static void list_note(ui_form_t *f)
                        : st == HAL_BT_SCANNING ? ""
                        : s_looked              ? "Nothing found."
                                                : "Tap Look to see what is nearby.";
-    ui_text_draw(&ui_font_std, 12, 134, note, ui_role(UI_ROLE_TEXT));
+    ui_text_draw(&ui_font_std, 12, 149, note, ui_role(UI_ROLE_TEXT));
 }
 
 static void sync(void)
@@ -168,6 +181,19 @@ static void sync(void)
              !have_ph || !on                                  ? ""
              : hal_bt_phone_state() == HAL_BT_PHONE_CONNECTED ? "connected"
                                                               : "away");
+    hal_bt_dev_t aud[AOUT_BT_MAX];
+    int n_aud = aout_bt_list(aud, AOUT_BT_MAX), ast = hal_bt_audio_state();
+    if (n_aud) {
+        s_w[W_FORGET].flags = 0;
+    }
+    s_w[W_AUD].kind = n_aud > 1 ? UI_SELECTOR : UI_LABEL; /* a tap chooses another */
+    snprintf(s_aud, sizeof(s_aud), "%s", n_aud ? aud[0].name : "None");
+    snprintf(s_aud_st, sizeof(s_aud_st), "%s",
+             !n_aud || !on                    ? ""
+             : ast == HAL_BT_AUDIO_PLAYING    ? "playing"
+             : ast == HAL_BT_AUDIO_CONNECTED  ? "connected"
+             : ast == HAL_BT_AUDIO_CONNECTING ? "connecting"
+                                              : "away");
 }
 
 static void refresh(void)
@@ -308,6 +334,63 @@ static void pair(const hal_bt_dev_t *kb)
     }
 }
 
+/* ---- Pairing headphones ---------------------------------------------------------------- */
+
+static void pair_audio(const hal_bt_dev_t *d)
+{
+    char msg[160], line[48];
+    s_pform.title = "Pair Headphones";
+    s_pform.track = -1;
+    s_p_key[0] = '\0';
+    snprintf(line, sizeof(line), "Connecting to %.24s...", d->name);
+    pair_say(line, "If it does not answer, put it in", "pairing mode and try again.");
+    hal_bt_audio_pair(d);
+    int result = HAL_BT_E_FAILED;
+    bool done = false, cancelled = false;
+    evt_t e;
+    while (!done && ui_modal_get(&e, -1)) {
+        if (e.type == EVT_REDRAW) {
+            ui_form_draw(&s_pform);
+        } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_AUDIO_PAIRED) {
+            result = e.ctl.value;
+            done = true;
+        } else if (e.type == EVT_BT && e.ctl.id == HAL_BT_EV_STATE && e.ctl.value == HAL_BT_OFF) {
+            done = true;
+        } else if (!ui_form_handle(&s_pform, &e) && e.type == EVT_CTL_SELECT &&
+                   e.ctl.id == ID_P_CANCEL) {
+            done = cancelled = true; /* its answer, if it comes, is not waited for */
+        }
+    }
+    evt_post_simple(EVT_REDRAW);
+    if (!done || cancelled) {
+        return;
+    }
+    if (result == HAL_BT_OK) {
+        aout_bt_paired(d);
+        snprintf(msg, sizeof(msg), "%.24s is paired. Sound plays on it while it is connected.",
+                 d->name);
+        ui_alert(UI_ALERT_INFO, "Pair Headphones", msg, "OK");
+    } else {
+        snprintf(msg, sizeof(msg), "%.24s %s", d->name, pair_error(result));
+        ui_alert(UI_ALERT_ERROR, "Pair Headphones", msg, "OK");
+    }
+}
+
+/* The remembered headphones: which to use. */
+static void choose_audio(void)
+{
+    hal_bt_dev_t aud[AOUT_BT_MAX];
+    const char *items[AOUT_BT_MAX];
+    int n = aout_bt_list(aud, AOUT_BT_MAX);
+    for (int i = 0; i < n; i++) {
+        items[i] = aud[i].name;
+    }
+    int k = n > 1 ? ui_choose("Headphones", items, n, 0) : -1;
+    if (k > 0) {
+        aout_bt_use(&aud[k]);
+    }
+}
+
 /* ---- Pairing a phone ------------------------------------------------------------------- */
 
 static void pair_phone(void)
@@ -376,32 +459,47 @@ static void pair_phone(void)
 
 static void forget(void)
 {
-    hal_bt_dev_t kb, ph;
-    bool have_kb = bt_keyboard(&kb), have_ph = bt_phone(&ph);
-    char msg[96];
-    int which; /* 0 keyboard, 1 phone */
-    if (have_kb && have_ph) {
-        int b = ui_alert(UI_ALERT_CONFIRM, "Forget",
-                         "Which device should this PDA forget? To use it again, pair it again.",
-                         "Keyboard|Phone|Cancel");
-        if (b < 0 || b == 2) {
-            return;
-        }
-        which = b;
-    } else if (have_kb || have_ph) {
-        which = have_kb ? 0 : 1;
-        snprintf(msg, sizeof(msg), "Unpair %.24s? To use it again, pair it again.",
-                 which == 0 ? kb.name : ph.name);
-        if (ui_alert(UI_ALERT_CONFIRM, "Forget", msg, "Forget|Cancel") != 0) {
-            return;
-        }
-    } else {
+    hal_bt_dev_t devs[2 + AOUT_BT_MAX];
+    const char *items[2 + AOUT_BT_MAX];
+    char names[2 + AOUT_BT_MAX][HAL_BT_NAME_MAX + 12];
+    int kind[2 + AOUT_BT_MAX], n = 0; /* 0 keyboard, 1 phone, 2 headphones */
+    if (bt_keyboard(&devs[n])) {
+        kind[n++] = 0;
+    }
+    if (bt_phone(&devs[n])) {
+        kind[n++] = 1;
+    }
+    hal_bt_dev_t aud[AOUT_BT_MAX];
+    for (int i = 0, m = aout_bt_list(aud, AOUT_BT_MAX); i < m; i++) {
+        devs[n] = aud[i];
+        kind[n++] = 2;
+    }
+    if (n == 0) {
         return;
     }
-    if (which == 0) {
+    static const char *const what[] = {"keyboard", "phone", "sound"};
+    for (int i = 0; i < n; i++) {
+        snprintf(names[i], sizeof(names[i]), "%s (%s)", devs[i].name, tr(what[kind[i]]));
+        items[i] = names[i];
+    }
+    int k = 0;
+    char msg[96];
+    if (n > 1) {
+        k = ui_choose("Forget Which?", items, n, -1);
+        if (k < 0) {
+            return;
+        }
+    }
+    snprintf(msg, sizeof(msg), "Unpair %.24s? To use it again, pair it again.", devs[k].name);
+    if (ui_alert(UI_ALERT_CONFIRM, "Forget", msg, "Forget|Cancel") != 0) {
+        return;
+    }
+    if (kind[k] == 0) {
         bt_keyboard_forget();
-    } else {
+    } else if (kind[k] == 1) {
         bt_phone_forget();
+    } else {
+        aout_bt_forget(&devs[k]);
     }
 }
 
@@ -413,6 +511,7 @@ static void bt_start(void)
     s_list.count = 0;
     s_list.sel = -1;
     s_looked = false;
+    s_look_audio = false;
     s_form.track = -1;
     s_form.focus = 0;
     ui_field_set_text(&s_form, ID_NAME, bt_name());
@@ -431,7 +530,11 @@ static void bt_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_BT) {
-        if (e->ctl.id == HAL_BT_EV_SCAN) {
+        if (e->ctl.id == HAL_BT_EV_SCAN && !s_look_audio && hal_bt_state() == HAL_BT_READY) {
+            s_look_audio = true; /* the LE devices; now headphones (a Classic inquiry) */
+            hal_bt_audio_scan();
+        } else if (e->ctl.id == HAL_BT_EV_SCAN) {
+            s_look_audio = false;
             scan_done();
         }
         refresh();
@@ -453,6 +556,9 @@ static void bt_handle(const evt_t *e)
         if (d.keyboard && hal_bt_state() == HAL_BT_READY) {
             save_name();
             pair(&d);
+        } else if (d.audio && hal_bt_state() == HAL_BT_READY) {
+            save_name();
+            pair_audio(&d);
         }
         refresh();
         return;
@@ -471,10 +577,15 @@ static void bt_handle(const evt_t *e)
         case ID_DONE:
             settings_page_done();
             break;
+        case ID_AUD:
+            choose_audio();
+            refresh();
+            break;
         case ID_LOOK:
             save_name();
             s_count = 0;
             s_list.count = 0;
+            s_look_audio = false;
             hal_bt_scan(false);
             refresh();
             break;

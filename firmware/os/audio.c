@@ -8,6 +8,7 @@
 
 #include "hal.h"
 #include "os/adpcm.h"
+#include "os/aout.h"
 #include "os/cam_proto.h"
 #include "os/part.h"
 #include "os/wav.h"
@@ -19,6 +20,9 @@
 #define STASH_MAX    ((ALIGN_MAX - 4) * 2 + 1)
 #define LEVEL_EVERY  4 /* blocks between AUDIO_EV_LEVEL */
 #define HEAR_EVERY   2 /* ... while listening */
+#define OUT_N        256  /* frames made at a time for another output */
+#define SRC_N        256  /* samples read from the file at a time for it */
+#define OUT_LEVEL    6000 /* frames between AUDIO_EV_LEVEL (8 a second) */
 
 typedef struct {
     audio_listener_t fn;
@@ -50,6 +54,15 @@ typedef struct {
     uint8_t free;
     int volume;
     uint8_t peaks[32];
+    /* Playing on another output (os/aout.h): out != AOUT_MODULE */
+    int out;
+    char path[HAL_FS_PATH_MAX];
+    bool paused; /* by the headphones' button: their play button goes on */
+    uint32_t step, pos; /* source samples per output frame, and between r0 and r1 (16.16) */
+    int16_t r0, r1;
+    uint32_t frames_left, frames_sent, level_at;
+    int16_t src[SRC_N];
+    int src_n, src_at;
     adpcm_enc_t enc;
     int16_t stash[STASH_MAX];
     int stash_n, stash_at;
@@ -122,6 +135,16 @@ const aud_info_t *audio_info(void)
 bool audio_can(unsigned caps)
 {
     return audio_ready() && (s->info.caps & caps) == caps;
+}
+
+static bool local_out(int out)
+{
+    return out != AOUT_NONE && out != AOUT_MODULE;
+}
+
+bool audio_can_play(void)
+{
+    return s && (local_out(aout_current()) || audio_can(AUD_CAP_PLAY));
 }
 
 const char *audio_error(void)
@@ -436,8 +459,105 @@ static void close_file(void)
 
 static uint32_t played_ms(void)
 {
-    uint32_t at = s->start_sample + (uint32_t)s->played * ADPCM_SAMPLES;
+    uint32_t at = s->start_sample;
+    if (local_out(s->out)) {
+        uint32_t f = aout_played();
+        f = f < s->frames_sent ? f : s->frames_sent;
+        at += (uint32_t)((uint64_t)f * s->w.rate / HAL_AOUT_RATE);
+    } else {
+        at += (uint32_t)s->played * ADPCM_SAMPLES;
+    }
     return samples_ms(at < s->w.samples ? at : s->w.samples);
+}
+
+/* ---- Playing on another output: the PDA decodes and converts to 48 kHz stereo --------- */
+
+static int16_t next_src(void)
+{
+    if (s->src_at >= s->src_n) {
+        s->src_n = read_pcm(s->src, SRC_N);
+        s->src_at = 0;
+        if (s->src_n <= 0) {
+            s->src_n = 0;
+            return 0; /* past the end: silence until the frames counted run out */
+        }
+    }
+    return s->src[s->src_at++];
+}
+
+static void local_finish(void)
+{
+    s->play = false;
+    s->level = 0;
+    s->pos_ms = 0;
+    aout_stop();
+    close_file();
+    tell(AUDIO_EV_PLAYED);
+}
+
+static void pump_local(void)
+{
+    int16_t lr[2 * OUT_N];
+    while (s->play && s->frames_left > 0) {
+        int want = s->frames_left < OUT_N ? (int)s->frames_left : OUT_N;
+        if (aout_room() < want) {
+            break;
+        }
+        int peak = 0;
+        for (int i = 0; i < want; i++) {
+            while (s->pos >= 0x10000u) {
+                s->pos -= 0x10000u;
+                s->r0 = s->r1;
+                s->r1 = next_src();
+            }
+            int v = s->r0 + (int)(((int64_t)(s->r1 - s->r0) * s->pos) >> 16);
+            lr[2 * i] = lr[2 * i + 1] = (int16_t)v;
+            v = v < 0 ? -v : v;
+            peak = v > peak ? v : peak;
+            s->pos += s->step;
+        }
+        int put = aout_write(lr, want);
+        if (put <= 0) {
+            break;
+        }
+        s->frames_left -= (uint32_t)put;
+        s->frames_sent += (uint32_t)put;
+        s->level = peak * 100 / 32768;
+        if (s->frames_sent - s->level_at >= OUT_LEVEL) {
+            s->level_at = s->frames_sent;
+            tell(AUDIO_EV_LEVEL);
+        }
+    }
+    if (s->play && s->frames_left == 0 && aout_played() >= s->frames_sent) {
+        local_finish();
+    }
+}
+
+static bool play_local(uint32_t from)
+{
+    s->out = aout_current();
+    if (!aout_start()) {
+        snprintf(s->err, sizeof(s->err), "%s", "The speaker did not start.");
+        return false;
+    }
+    s->start_sample = s->src_sample = from;
+    s->stash_n = s->stash_at = 0;
+    s->src_n = s->src_at = 0;
+    s->step = (uint32_t)(((uint64_t)s->w.rate << 16) / HAL_AOUT_RATE);
+    s->pos = 0;
+    s->frames_left =
+        (uint32_t)(((uint64_t)(s->w.samples - from) * HAL_AOUT_RATE + s->w.rate - 1) / s->w.rate);
+    s->frames_sent = s->level_at = 0;
+    s->play = true;
+    s->eof = s->end_sent = false;
+    s->level = 0;
+    s->err[0] = '\0';
+    s->paused = false;
+    s->r0 = next_src();
+    s->r1 = next_src();
+    aout_volume(s->volume);
+    pump_local();
+    return true;
 }
 
 /* Sends what the module has room for. */
@@ -470,7 +590,8 @@ bool audio_play(const char *path, uint32_t from_ms, int volume)
     if (!s) {
         return false;
     }
-    if (!audio_can(AUD_CAP_PLAY)) {
+    int out = aout_current();
+    if (!local_out(out) && !audio_can(AUD_CAP_PLAY)) {
         snprintf(s->err, sizeof(s->err), "%s",
                  audio_ready() ? "This module has no speaker." : "No audio module.");
         return false;
@@ -496,6 +617,18 @@ bool audio_play(const char *path, uint32_t from_ms, int volume)
     if (from >= s->w.samples) {
         from = 0;
     }
+    snprintf(s->path, sizeof(s->path), "%s", path);
+    s->volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
+    if (local_out(out)) {
+        if (!play_local(from)) {
+            close_file();
+            return false;
+        }
+        LOG_I(TAG, "playing %s from %lu ms on %s", path, (unsigned long)samples_ms(from),
+              aout_name(out));
+        return true;
+    }
+    s->out = AOUT_MODULE;
     if (s->fast) { /* the nearest block: a position from audio_play_stop() is one exactly */
         from = (from + ADPCM_SAMPLES / 2) / ADPCM_SAMPLES * ADPCM_SAMPLES;
         if (from >= s->w.samples) {
@@ -524,11 +657,19 @@ bool audio_play(const char *path, uint32_t from_ms, int volume)
 uint32_t audio_play_stop(void)
 {
     if (!s || !s->play) {
+        if (s) {
+            s->paused = false;
+        }
         return s ? s->pos_ms : 0;
     }
-    send(AUD_STOP, NULL, 0);
-    s->play = false;
     s->pos_ms = played_ms();
+    if (local_out(s->out)) {
+        aout_stop();
+    } else {
+        send(AUD_STOP, NULL, 0);
+    }
+    s->play = false;
+    s->paused = false;
     s->level = 0;
     close_file();
     return s->pos_ms;
@@ -555,7 +696,9 @@ void audio_volume(int volume)
         return;
     }
     s->volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
-    if (s->play) {
+    if (s->play && local_out(s->out)) {
+        aout_volume(s->volume);
+    } else if (s->play) {
         uint8_t v = (uint8_t)s->volume;
         send(AUD_VOLUME, &v, 1);
     }
@@ -563,10 +706,46 @@ void audio_volume(int volume)
 
 /* ---- The link -------------------------------------------------------------------------- */
 
+void audio_output_room(void)
+{
+    if (s && s->play && local_out(s->out)) {
+        pump_local();
+    }
+}
+
+void audio_output_moved(void)
+{
+    if (!s || !s->play) {
+        return;
+    }
+    audio_play_stop();
+    LOG_I(TAG, "the sound moved: stopped at %lu ms", (unsigned long)s->pos_ms);
+    tell(AUDIO_EV_PAUSED);
+}
+
+void audio_output_key(int key)
+{
+    if (!s) {
+        return;
+    }
+    if (s->play && (key == HAL_AOUT_KEY_PAUSE || key == HAL_AOUT_KEY_PLAY)) {
+        audio_play_stop();
+        s->paused = true;
+        tell(AUDIO_EV_PAUSED);
+    } else if (!s->play && s->paused && key == HAL_AOUT_KEY_PLAY && s->path[0]) {
+        s->paused = false;
+        char path[HAL_FS_PATH_MAX];
+        snprintf(path, sizeof(path), "%s", s->path);
+        if (audio_play(path, s->pos_ms, s->volume)) {
+            tell(AUDIO_EV_LEVEL);
+        }
+    }
+}
+
 static void got_credit(const uint8_t *p, int len)
 {
     aud_credit_t c;
-    if (!s->play || !aud_unpack_credit(p, len, &c)) {
+    if (!s->play || local_out(s->out) || !aud_unpack_credit(p, len, &c)) {
         return;
     }
     bool moved = c.played != s->played;
@@ -584,7 +763,7 @@ static void got_credit(const uint8_t *p, int len)
 
 static void got_done(const uint8_t *p, int len)
 {
-    if (!s->play) {
+    if (!s->play || local_out(s->out)) {
         return; /* the answer to our own STOP */
     }
     if (len >= 2) {
@@ -627,7 +806,7 @@ static void message(uint8_t type, const uint8_t *p, int len)
         memcpy(s->err, p + 1, (size_t)n);
         s->err[n] = '\0';
         LOG_W(TAG, "module: %s", s->err);
-        if (s->play) {
+        if (s->play && !local_out(s->out)) {
             s->play = false;
             close_file();
         }
@@ -650,7 +829,7 @@ static void gone(void)
         flush();
         snprintf(s->err, sizeof(s->err), "The module was taken out.");
     }
-    if (s->play) {
+    if (s->play && !local_out(s->out)) {
         s->play = false;
         s->pos_ms = played_ms();
         close_file();

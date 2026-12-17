@@ -1,0 +1,110 @@
+# Sound output: the built-in speaker, a headphone jack and Bluetooth headphones
+
+Decided by the user on 2026-12-16 (`docs/decisions.md`): a codec with a headphone output **and**
+a small built-in speaker, on **Rev 1 only** (Rev 0 has no free pins and keeps the audio module);
+**Classic Bluetooth audio** (A2DP) for headphones, earbuds and speakers now, on the RP2350 + RM2;
+when several outputs are there, **the newest wins** and the user can pick another.
+
+Untested on hardware: no board has the codec yet, and BTstack's Classic Bluetooth has not run on
+the RM2 here.
+
+## Outputs
+
+| Output | What | Where in the code |
+|---|---|---|
+| Module | the audio module's speaker (its own jack included), over its link | `os/audio.c` (as before) |
+| Speaker | the built-in speaker, through the codec | `hal_aout_*`, part `audio_tlv320dac3100` |
+| Headphones | the built-in jack, through the codec; plugging in is seen by the codec | the same |
+| Bluetooth | paired headphones, earbuds or a speaker (A2DP sink) | `hal_bt_audio_*`, `port/rp2350/radio_bt.c` |
+
+`os/aout.c` keeps the outputs there now in the order they came, newest first. The one in use is
+the newest, unless the user picked one (Settings ▸ Sounds ▸ Sound Output, or holding the
+launcher's Sounds button): a pick lasts until the outputs change again (something connected
+or plugged in, or the picked one going away). Unplugging or disconnecting moves the sound back to
+the next one, as on a phone. The choice is not kept over a restart.
+
+Everything that plays a file goes through `os/audio.c` (Voice Memo, Memo Pad's voice notes,
+`pda_play` for card apps). With the module in use, files go over the module's link as before; with
+any other output the PDA decodes them itself (IMA ADPCM or 16-bit PCM, `os/wav.c`, `os/adpcm.c`),
+converts them to **48 kHz 16-bit stereo** (`os/resample.c`: linear interpolation; recordings are
+16 kHz) and writes them to the output a block at a time when it has room (`EVT_AOUT`). Moving the
+output while playing stops the sound (the app hears that it ended); it does not jump across.
+
+**System sounds** (taps, messages, alarms: `os/sounds.c`) stay on the buzzer and the vibration
+motor, so an alarm still rings with headphones in.
+
+`PDA_FEAT_SPEAKER` (`pda_feature`) is there when any output is: the built-in codec is a built-in
+part with the feature; Bluetooth headphones count while connected. No `pda.h` change: apps play
+with `pda_play` as before, and the sound goes where the user wants it.
+
+## The codec (Rev 1)
+
+**TI TLV320DAC3100** (SLAS671C): stereo DAC, a headphone driver with headset detection, a 1.3 W
+mono class-D speaker amplifier; I2C control (address 0x18), I2S audio in. About **$2.50-3.50**
+(to check on JLCPCB), plus a small 8 Ω speaker (about $1) and a 3.5 mm jack with its switch: over
+the $1 line of CLAUDE.md §2, chosen by the user knowing that.
+
+- Supplies (§4.3): AVDD and HPVDD 2.7-3.6 V (3V3), IOVDD 1.1-3.6 V (3V3), SPKVDD 2.7-5.5 V (the
+  battery; never below AVDD), **DVDD 1.65-1.95 V: a 1.8 V regulator of its own**. Power-up order
+  (§6.3.1): SPKVDD, IOVDD, DVDD, then AVDD and HPVDD; RESET held low while DVDD comes up
+  (§6.3.2). The whole codec is on a switched rail, off unless playing or a jack must be watched.
+- Clocks: no MCLK. The PLL runs from BCLK (P0/R4 D3-D2 = 01, Table 6-35); the HAL always plays
+  48 kHz, 16-bit stereo I2S, so BCLK = 1.536 MHz; P = 1, R = 2, J = 32, D = 0 gives 98.304 MHz
+  (80-110 MHz, R × J = 64, §6.3.11.1); NDAC 8, MDAC 2, DOSR 128 (DOSR × fS = 6.144 MHz < 6.2 MHz;
+  MDAC × DOSR / 32 = 8 = PRB_P1's resource class). PLL_CLK is ready about 10 ms after power-up.
+- Output: DAC to the mixers (P1/R35), headphones HPL/HPR (P1/R31, R36/R37, R40/R41) or the
+  class-D speaker (P1/R32, R38, R42); volume by the DAC's digital volume (P0/R65-66,
+  0.5 dB steps).
+- Jack: headset detection (P0/R67 D7, debounce D4-D2), insertion on INT1 (P0/R48 D7) routed to
+  GPIO1 (P0/R51 = 0b0101 << 2) into an MCU pin; the state in P0/R46 D4, the sticky flag in P0/R44
+  D4 (cleared when read). Detection needs AVDD up (< 20 µA): the codec stays powered while the
+  device is on, so the jack is watched, and its switch is cut when the device turns off (§3 power
+  rules; to measure). Its debounce timer is set to the internal oscillator (P3/R16 D7 = 0): it
+  resets to MCLK, which never runs here.
+- Pins (to choose with the Rev 1 schematic, asked first): I2S BCLK, WCLK, DIN (PIO), the codec's
+  RESET, its GPIO1 interrupt, the rail's enable; I2C on the shared bus.
+- The register sequences live in our MIT driver repository `tlv320dac3100-driver`
+  (`third_party/`, its host test `tests/unit/test_dac3100.c`); the dividers are worked out by
+  `dac3100_clocks()` within the limits above. The glue is the part `audio_tlv320dac3100`
+  (`drivers/audio_tlv320dac3100.c`, tested on the PC by `tests/port/test_aout.c`) on `hal/port.h`,
+  with I2S output added to `port.h` (`port_i2s_*`, `HAL_VERSION` 5): on the RP2350 a PIO program
+  (`port/rp2350/i2s_out.pio`) fed by two chained DMA channels, each half of a 512-frame ring
+  refilled in its interrupt from a 2048-frame queue in PSRAM. The class-D gain (12 dB) and the
+  volume curve are to tune with the speaker; BCLK comes from a fractional divider (some jitter
+  for the codec's PLL: to check). No device has the part yet: Rev 1's pins come with its
+  schematic.
+
+## Bluetooth audio
+
+Headphones, earbuds and speakers use Classic Bluetooth's A2DP with the SBC codec (LE Audio is
+newer and, as far as we know, the CYW43439 cannot do it: to check in Infineon's datasheet). The
+RM2's CYW43439 does Classic Bluetooth and BTstack has A2DP, AVRCP and an SBC encoder; the Pico
+SDK's BTstack licence covers it through the RM2 (`docs/licensing.md`).
+
+- Settings ▸ Bluetooth: **Look** finds Almanacs and keyboards (LE) and then headphones (a
+  Classic inquiry of about 5 s); devices marked "Sound" pair with a tap (Secure Simple Pairing,
+  no code to type). Up to four are remembered, in the settings `bt.audio1`..`bt.audio4` (address,
+  type, name), one in use at a time, chosen on the **Sound:** row; **Forget...** lists every paired
+  device. While the chosen one is not connected the Almanac is connectable (so headphones that
+  reconnect to their last phone find it) and tries them itself every 30 s (to measure).
+- Sound: 48 kHz only (every A2DP sink must take it), stereo, SBC with 16 blocks and 8 subbands at
+  bitpool 35 at most (about 230 kbit/s), encoded on core 1 every 10 ms from an 85 ms queue in PSRAM
+  (`port/rp2350/radio_a2dp.c`). Encoding time on core 1: to measure.
+- The headphones' buttons (AVRCP): play/pause, next, previous; volume changes sent as the
+  output's volume. Play/pause comes to the app as `EVT_AOUT` (Voice Memo pauses).
+- Airplane mode turns Bluetooth off as before, and with it the headphones.
+
+## Simulator
+
+`--builtin speaker` gives the simulated device the codec (speaker and jack); script `jack in|out`.
+The pretend Bluetooth headphones "Sam's Earbuds" and speaker "Desk Speaker" (`sim/aout_fake.c`):
+`btaudio near|away`,
+`btaudio key play|pause|next|prev`. `aout is NAME [MS]` fails unless the sound goes to NAME
+(`module`, `speaker`, `headphones`, `bluetooth`, `none`) and, with MS, at least that much has played
+there. Outputs take samples at the real rate of simulated time.
+
+The screen test `tests/ui/audioout.txt` plays through the speaker, the jack, a chosen output and
+the earbuds, with their buttons and their going away.
+
+**Untested on hardware**: the codec part, the I2S program and the A2DP code compile and run only
+against simulated chips.

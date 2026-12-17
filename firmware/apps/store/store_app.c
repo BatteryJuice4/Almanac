@@ -28,6 +28,7 @@
 #include "apps/apps.h"
 #include "apps/icons.h"
 #include "hal.h"
+#include "os/aout.h"
 #include "os/part.h"
 #include "os/fs.h"
 #include "os/json.h"
@@ -978,7 +979,7 @@ static void parts(char **o, char *end, const store_app_t *a)
         }
         append(o, end, first ? "" : "\\\n");
         for (int f = 1; !pass && f < PDA_FEAT_COUNT; f++) {
-            if ((set & HAL_FEAT(f)) && part_src(f) == PDA_HERE_NO) {
+            if ((set & HAL_FEAT(f)) && aout_feature_src(f) == PDA_HERE_NO) {
                 const char *hint = part_src(PDA_FEAT_MODULES) ? part_module_hint(f) : NULL;
                 append(o, end, "{r|Missing now: ");
                 append(o, end, part_title(f));

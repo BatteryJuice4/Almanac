@@ -271,6 +271,23 @@ void port_sout_send(const uint8_t *data, size_t n)
 
 void port_sout_wait(void) {}
 
+/* I2S out (HAL_VERSION 5), for an audio DAC part: TODO: an I2S block, or a timer and DMA, playing the ring
+ * round and round with an interrupt at each half. */
+bool port_i2s_open(int bclk, int lrclk, int data, uint32_t rate, int16_t *ring, unsigned frames,
+                   void (*half)(int which))
+{
+    (void)bclk;
+    (void)lrclk;
+    (void)data;
+    (void)rate;
+    (void)ring;
+    (void)frames;
+    (void)half;
+    return false;
+}
+
+void port_i2s_close(void) {}
+
 /* ---- 7. SPI: the card, NFC ----------------------------------------------------------------- */
 
 void port_spi_open(const port_spi_t *s, uint32_t hz)

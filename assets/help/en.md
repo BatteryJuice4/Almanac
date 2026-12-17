@@ -193,6 +193,8 @@ Recordings, when the device or a module has a microphone.
 - **Record** starts and **Stop** ends one. Tap a recording to hear it.
 - **Attach to New Memo** starts a memo that has the recording with it.
 - **Recording Level...** in the Options menu, if voices are too soft or crackle.
+- Recordings play on the speaker, headphones or Bluetooth headphones: the line at the top
+  says which.
 
 They are WAV files in the card's PDA/voice folder.
 === thermal
@@ -237,5 +239,10 @@ How the device works and looks.
 - Write in the line at the top to find a setting by name, the settings of your apps too.
 - **App Settings** has the pages of apps that have some.
 - **Backup** keeps a copy of everything on the card each night.
+- **Sounds** shows where sound plays when there is more than one place: the speaker,
+  headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged
+  in or connected is used; tap its name to choose another.
+- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked
+  "Sound". Up to four are remembered; **Sound:** chooses which one to use.
 
 To see the first questions again, search for "welcome".

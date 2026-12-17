@@ -5,10 +5,12 @@
  * a serial port of its own. A fake is one device: while the built-in part is powered it is
  * that one, otherwise the module's (sim_part_owns).
  * `--without nfc` / `part without nfc` takes a feature away that the device otherwise has.
+ * `--builtin speaker` is the codec with a speaker and a headphone jack (aout_fake.c).
  */
 #include <stdio.h>
 #include <string.h>
 
+#include "aout_fake.h"
 #include "audio_fake.h"
 #include "camera_fake.h"
 #include "cell_fake.h"
@@ -76,6 +78,11 @@ bool sim_part_set(const char *list, bool builtin)
         if (builtin) {
             if (!strcmp(t, "none")) {
                 s_want = 0;
+                sim_aout_fit(false);
+                continue;
+            }
+            if (!strcmp(t, "speaker")) { /* a codec with a speaker and a jack (aout_fake.c) */
+                sim_aout_fit(true);
                 continue;
             }
             int k = kind_of(t);
@@ -134,6 +141,7 @@ static void plug(int kind, bool on)
 
 void sim_parts_boot(void)
 {
+    sim_aout_boot();
     for (int i = 0; i < s_n; i++) {
         if (s_slot[i].on) {
             plug(s_slot[i].kind, false);

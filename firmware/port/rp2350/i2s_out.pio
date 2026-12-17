@@ -1,0 +1,24 @@
+; i2s_out.pio — 16-bit stereo I2S out, the RP2350 the clock master (i2s.c, port_i2s_*).
+; UNTESTED ON HARDWARE.
+;
+; I2S (Philips): data changes while BCLK is low and is taken as it rises; LRCLK low = left,
+; and it changes one bit before a channel's most significant bit, so a channel's last bit
+; goes out with LRCLK already showing the next channel. Side-set bit 0 is BCLK, bit 1 LRCLK
+; (so LRCLK's pin is BCLK's + 1). Two instructions a bit: run the SM at 64 x the rate.
+;
+; One 32-bit word a frame, shifted out MSB first: the top half first. DMA reads the ring's
+; int16 L, R pairs as little-endian words, so the top half is R... which is why the first
+; half goes out with LRCLK high. Autopull 32. Start at `entry`.
+.program i2s_out
+.side_set 2
+r_bits:
+    out pins, 1         side 0b10   ; R's bits 15..1, LRCLK high
+    jmp x-- r_bits      side 0b11
+    out pins, 1         side 0b00   ; R's bit 0; LRCLK low: L comes next
+    set x, 14           side 0b01
+l_bits:
+    out pins, 1         side 0b00   ; L's bits 15..1
+    jmp x-- l_bits       side 0b01
+    out pins, 1         side 0b10   ; L's bit 0; LRCLK high: R comes next
+public entry:
+    set x, 14           side 0b11

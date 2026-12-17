@@ -416,6 +416,86 @@ int hal_bt_gatt_value(uint8_t *out, int cap, uint8_t chr[16])
     (void)chr;
     return -1;
 }
+
+/* Headphones (HAL_VERSION 5): none without a radio. */
+void hal_bt_audio_scan(void) {}
+void hal_bt_audio_pair(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+}
+void hal_bt_audio_use(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+}
+void hal_bt_audio_forget(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+}
+int hal_bt_audio_state(void)
+{
+    return HAL_BT_AUDIO_NONE;
+}
+bool hal_bt_audio_start(void)
+{
+    return false;
+}
+int hal_bt_audio_room(void)
+{
+    return 0;
+}
+int hal_bt_audio_write(const int16_t *lr, int frames)
+{
+    (void)lr;
+    (void)frames;
+    return 0;
+}
+uint32_t hal_bt_audio_played(void)
+{
+    return 0;
+}
+void hal_bt_audio_stop(void)
+{
+}
+void hal_bt_audio_volume(int volume)
+{
+    (void)volume;
+}
+
+/* No built-in sound output. */
+int hal_aout_caps(void)
+{
+    return 0;
+}
+bool hal_aout_jack_in(void)
+{
+    return false;
+}
+bool hal_aout_start(int where)
+{
+    (void)where;
+    return false;
+}
+int hal_aout_room(void)
+{
+    return 0;
+}
+int hal_aout_write(const int16_t *lr, int frames)
+{
+    (void)lr;
+    (void)frames;
+    return 0;
+}
+uint32_t hal_aout_played(void)
+{
+    return 0;
+}
+void hal_aout_volume(int volume)
+{
+    (void)volume;
+}
+void hal_aout_stop(void)
+{
+}
 /* A module for tests (test_module.c): none unless fake_exp_insert() put one in. */
 static bool s_exp_in, s_exp_pwr;
 static uint8_t s_exp_id[HAL_EXP_ID_SIZE];

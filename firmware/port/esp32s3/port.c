@@ -405,6 +405,22 @@ void port_sout_wait(void)
     }
 }
 
+/* I2S out (HAL_VERSION 5), for an audio DAC part: not yet in this trial port (the chip's I2S block would do it). */
+bool port_i2s_open(int bclk, int lrclk, int data, uint32_t rate, int16_t *ring, unsigned frames,
+                   void (*half)(int which))
+{
+    (void)bclk;
+    (void)lrclk;
+    (void)data;
+    (void)rate;
+    (void)ring;
+    (void)frames;
+    (void)half;
+    return false;
+}
+
+void port_i2s_close(void) {}
+
 void port_sout_send(const uint8_t *data, size_t n)
 {
     port_sout_wait();

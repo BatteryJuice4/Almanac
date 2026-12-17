@@ -13,7 +13,7 @@ tap 99 28                   # On
 wait 50
 tap 72 224                  # Look
 wait 50
-tap 60 152                  # Travel Keyboard
+tap 60 168                  # Travel Keyboard
 wait 50
 bt kbd passkey
 wait 50

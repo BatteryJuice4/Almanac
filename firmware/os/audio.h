@@ -2,7 +2,8 @@
  * audio.h — recording and playing through an expansion module (docs/audio.md): the audio
  * module (microphone and speaker) or the camera module (its microphone only). Recordings
  * are WAV files, IMA ADPCM at 16 kHz (os/wav.h); any mono IMA ADPCM or 16-bit PCM WAV
- * plays.
+ * plays. Playing goes where os/aout.h says: the module, or the built-in speaker, headphones
+ * or Bluetooth headphones, for which the PDA decodes the file itself (docs/audio-out.md).
  *
  * The Voice Memo app opens a session with memory from its heap (no static SRAM is used)
  * and passes EVT_EXP events to audio_handle(); news comes back through the listener.
@@ -23,6 +24,8 @@ typedef enum {
     AUDIO_EV_STOPPED,  /* recording stopped by itself: audio_error() says why */
     AUDIO_EV_PLAYED,   /* playing reached the end */
     AUDIO_EV_ERROR,    /* the module reported a problem: audio_error() */
+    AUDIO_EV_PAUSED,   /* playing stopped before the end: the sound moved to another output,
+                          or the headphones' pause button; audio_play_ms() says where */
 } audio_ev_t;
 
 typedef void (*audio_listener_t)(audio_ev_t ev);
@@ -36,6 +39,8 @@ void audio_close(void);
 bool audio_ready(void);             /* the module answered */
 const aud_info_t *audio_info(void); /* NULL until then */
 bool audio_can(unsigned caps);      /* ready and has AUD_CAP_* */
+/* Something to play on: the module's speaker, or another output (os/aout.h). */
+bool audio_can_play(void);
 
 /* Records into a new file at path (replaced if there). gain 0..100 (50 = as it is). */
 bool audio_record(const char *path, int gain);
@@ -63,5 +68,10 @@ int audio_level(void); /* 0..100: the loudest sound in the last block heard */
 const char *audio_error(void);
 
 void audio_handle(const evt_t *e); /* EVT_EXP from the app */
+
+/* From os/aout.c, for the session open now (whoever opened it). */
+void audio_output_room(void);    /* the output has room for more */
+void audio_output_moved(void);   /* another output is in use: playing stops */
+void audio_output_key(int key);  /* a button on headphones (HAL_AOUT_KEY_*) */
 
 #endif

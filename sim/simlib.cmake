@@ -31,6 +31,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/../modules/keyboard/src/keymap.c
     ${PDA_SIMLIB_DIR}/audio_fake.c
     ${PDA_SIMLIB_DIR}/ble_fake.c
+    ${PDA_SIMLIB_DIR}/aout_fake.c
     ${PDA_SIMLIB_DIR}/../modules/audio/src/audmod.c
     ${PDA_SIMLIB_DIR}/thermal_fake.c
     ${PDA_SIMLIB_DIR}/parts_sim.c

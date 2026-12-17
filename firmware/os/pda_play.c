@@ -1,6 +1,8 @@
 /*
  * pda_play.c — pda.h revision 49: a card app plays a WAV file (IMA ADPCM or 16-bit PCM, one
- * channel) on the speaker, built in or a module's, through the audio service (os/audio.h).
+ * channel) on the speaker, built in or a module's, headphones or Bluetooth headphones (wherever
+ * os/aout.h sends sound), through the audio service (os/audio.h). A sound stopped because the
+ * output changed counts as ended (PDA_EVT_PLAYED, PDA_OK).
  * Its session takes the app's memory while a sound plays and is closed when it ends, so the
  * speaker's link is off again. One sound at a time; the microphone and playing share the
  * link, so each refuses while the other is on (PDA_E_BUSY). Never while the device is off.
@@ -11,6 +13,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/aout.h"
 #include "os/audio.h"
 #include "os/cfg.h"
 #include "os/os.h"
@@ -38,12 +41,15 @@ static void listener(audio_ev_t ev)
             if (audio_play(s_path, 0, s_volume)) {
                 s_started = true;
             } else {
-                finish(audio_ready() && audio_can(AUD_CAP_PLAY) ? PDA_E_FORMAT : PDA_E_NOENT);
+                finish(audio_can_play() ? PDA_E_FORMAT : PDA_E_NOENT);
             }
         }
         break;
     case AUDIO_EV_PLAYED:
         finish(PDA_OK);
+        break;
+    case AUDIO_EV_PAUSED: /* the output changed, or the headphones' pause button */
+        finish(aout_src() == PDA_HERE_NO ? PDA_E_NOENT : PDA_OK); /* no speaker left at all */
         break;
     case AUDIO_EV_ERROR:
         finish(PDA_E_IO);
@@ -79,7 +85,7 @@ int pda_play_path(const char *path, int volume)
     if (pda_mic_on()) {
         return PDA_E_BUSY;
     }
-    if (part_src(PDA_FEAT_SPEAKER) == PDA_HERE_NO) {
+    if (aout_src() == PDA_HERE_NO) {
         return PDA_E_NOENT;
     }
     if (strlen(path) >= sizeof(s_path)) {
@@ -104,9 +110,12 @@ int pda_play_path(const char *path, int volume)
     snprintf(s_path, sizeof(s_path), "%s", path);
     s_volume = volume;
     s_started = false;
-    part_keep_on(PDA_FEAT_SPEAKER, true);
+    bool module = aout_current() == AOUT_MODULE;
+    if (module) {
+        part_keep_on(PDA_FEAT_SPEAKER, true);
+    }
     audio_open(s_mem, audio_mem_size(), listener);
-    if (audio_ready()) {
+    if (audio_ready() || !module) { /* another output needs no answer */
         listener(AUDIO_EV_INFO);
     }
     if (s_got && s_news < 0) { /* refused at once: say so now, not by an event */
@@ -138,7 +147,7 @@ void pda_play_handle(const evt_t *e)
         return;
     }
     audio_handle(e);
-    if (!s_got && part_src(PDA_FEAT_SPEAKER) == PDA_HERE_NO) {
+    if (!s_got && aout_src() == PDA_HERE_NO) {
         finish(PDA_E_NOENT); /* the module was taken out */
     }
 }

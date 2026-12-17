@@ -3763,3 +3763,23 @@ Almanac Desktop's USB sync reads the card's manifests and syncs those files as a
 is kept twice, the PC's copy as `<name>-pc.<ext>`; a deletion follows as for records. The
 Bluetooth sync leaves them out (the PDA Link carries records only). Studio's App Details has the
 key.
+
+## 2026-12-16: Sound output: a speaker and headphone jack on Rev 1, and Bluetooth headphones
+
+The user asked for a headphone jack and for Bluetooth headphones, earbuds and speakers as
+sound outputs. Their answers to four questions:
+
+- **A codec with a speaker too**: a TI TLV320DAC3100 (about $2.50-3.50) drives headphones and a
+  small built-in speaker (about $1): over the $1 line of CLAUDE.md §2, chosen knowingly.
+- **Rev 1 only**: Rev 0 and its pins are unchanged. Rev 1's codec pins are chosen with its
+  schematic (CLAUDE.md §6: asked first); no device lists the part yet.
+- **A2DP now**: Classic Bluetooth in BTstack (A2DP source, SBC, AVRCP), pairing in Settings ▸
+  Bluetooth; untested on hardware.
+- **The newest output wins, and the user can choose another**: in Settings ▸ Sounds and from the
+  launcher's Sounds button.
+
+How (`docs/audio-out.md`): the router `os/aout.c` picks the output and Voice Memo and apps'
+`pda_play` play to it; the system's own beeps stay on the buzzer. No `pda.h` change (apps'
+`pda_feature(PDA_FEAT_SPEAKER)` now counts any output). `HAL_VERSION` 5: `hal_aout_*` (the codec
+part `audio_tlv320dac3100`, our MIT driver repository `tlv320dac3100-driver`), `hal_bt_audio_*`,
+and `port_i2s_*` in `port.h`. Up to four headphones remembered (`bt.audio1`..`4`).

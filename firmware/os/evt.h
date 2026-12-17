@@ -62,6 +62,8 @@ typedef enum {
     EVT_FEATURE,      /* a feature came, went or moved: ctl.id = PDA_FEAT_*, ctl.value =
                          PDA_HERE_* (os/part.h) */
     EVT_REMINDER,     /* a card app's reminder rang (os/remind.h): ctl.id = its slot */
+    EVT_AOUT,         /* sound output news (hal.h): ctl.id = HAL_AOUT_EV_*, ctl.value per hal.h;
+                         os/aout.c also posts its own (AOUT_EV_*, os/aout.h) */
     EVT_COUNT
 } evt_type_t;
 

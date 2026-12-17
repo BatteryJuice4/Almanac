@@ -1,3 +1,4 @@
+#include "os/aout.h"
 #include "os/part.h"
 #include "os/pkg.h"
 
@@ -359,7 +360,7 @@ void pkg_tell_missing(const pkg_t *p)
     char msg[300];
     int n = 0;
     for (int f = 1; f < PDA_FEAT_COUNT && n < 3; f++) {
-        if (!(p->info.needs & HAL_FEAT(f)) || part_src(f) != PDA_HERE_NO) {
+        if (!(p->info.needs & HAL_FEAT(f)) || aout_feature_src(f) != PDA_HERE_NO) {
             continue;
         }
         size_t l = n ? strlen(msg) : 0;

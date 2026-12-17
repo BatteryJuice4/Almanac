@@ -4,6 +4,7 @@
  * One app runs at a time, so its controls, menus and title live in static storage here,
  * reset by pda_rt_begin(). Nothing is allocated.
  */
+#include "os/aout.h"
 #include "os/applog.h"
 #include "os/open.h"
 #include "os/appnet.h"
@@ -3354,7 +3355,7 @@ int pda_location(pda_location_t *out)
 
 int pda_feature(int feature)
 {
-    return part_src(feature);
+    return aout_feature_src(feature); /* the speaker: any sound output (os/aout.h) */
 }
 
 /* ---- Expansion modules (revision 7) ---------------------------------------------------- */

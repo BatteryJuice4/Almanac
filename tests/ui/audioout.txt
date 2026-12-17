@@ -1,0 +1,107 @@
+# themes: both
+# Where sound plays (os/aout.c, docs/audio-out.md): a device with the built-in codec (speaker
+# and headphone jack, sim/aout_fake.c). Chimes and Voice Memo play on the speaker; plugging
+# headphones in moves the sound there (the newest wins) and Settings ▸ Sounds names it and
+# chooses another; unplugging goes back. Bluetooth earbuds pair from Settings ▸ Bluetooth and
+# take the sound while connected; their pause button stops it; walking away moves it back.
+# The launcher's Sounds button offers the choice when held.
+part builtin speaker
+reboot
+wait 100
+settime 2026-12-16T09:00
+copydir sdk/examples/chimes.pda /sd/PDA/apps/chimes.pda
+copydir sdk/examples/chimes.pda/sounds /sd/PDA/voice
+usb connect
+usb eject
+wait 100
+app chimes
+wait 100
+tap 22 34                       # Bell: on the built-in speaker
+wait 100
+aout is speaker
+check audioout_bell_$THEME
+wait 900
+aout is speaker 500
+check audioout_rang_$THEME
+
+# Voice Memo plays on it too, without a module.
+app voice
+wait 100
+check audioout_voice_$THEME
+tap 80 86                       # bell
+tap 88 229                      # Play
+wait 200
+check audioout_voiceplay_$THEME
+jack in                         # headphones: the sound stops, Play goes on there
+wait 50
+aout is headphones
+check audioout_moved_$THEME
+tap 88 229                      # Play again: in the headphones
+wait 300
+aout is headphones 200
+
+# Settings ▸ Sounds names the output and chooses another.
+app sounds
+wait 50
+check audioout_sounds_$THEME
+tap 50 185                      # Headphones
+wait 50
+check audioout_choose_$THEME
+tap 60 195                      # Speaker
+tap 30 220                      # OK
+wait 50
+aout is speaker
+check audioout_picked_$THEME
+jack out
+jack in                         # plugged in again: the newest wins again
+wait 50
+aout is headphones
+jack out
+wait 50
+aout is speaker
+
+# Bluetooth earbuds.
+app bluetooth
+wait 50
+tap 99 28                       # On
+wait 50
+tap 72 224                      # Look: Almanacs, keyboards... then headphones
+wait 50
+tap 229 206                     # the list's down arrow
+wait 50
+check audioout_found_$THEME
+tap 60 185                      # Sam's Earbuds
+wait 50
+check audioout_paired_$THEME
+tap 30 220                      # OK
+wait 50
+aout is bluetooth
+check audioout_btpage_$THEME
+app chimes
+wait 100
+tap 74 34                       # Hum, in the earbuds
+wait 300
+aout is bluetooth 200
+btaudio key pause               # their button stops it
+wait 50
+check audioout_btpaused_$THEME
+tap 74 34                       # Hum again
+wait 200
+btaudio away                    # gone: back to the speaker, the sound stops
+wait 50
+aout is speaker
+check audioout_btaway_$THEME
+btaudio near                    # back: connects by itself and takes the sound
+wait 50
+aout is bluetooth
+
+# The launcher's Sounds button, held.
+key home
+wait 100
+down 151 8
+wait 600
+check audioout_hold_$THEME
+up 151 8
+tap 150 27                      # Sound to Sam's Earbuds...
+wait 50
+check audioout_holdchoose_$THEME

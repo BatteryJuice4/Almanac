@@ -6,6 +6,6 @@ pda_part(NAME usb_tinyusb ABOUT "the USB console and the card as a drive" GIVES 
 # Wi-Fi, TLS and Bluetooth LE on a CYW43439 (the RM2 module). The SDK's BTstack licence
 # covers it with Raspberry Pi's chips only (docs/licensing.md).
 pda_part(NAME radio_cyw43 ABOUT "Wi-Fi and Bluetooth, CYW43439 (RM2)" GIVES wifi bt
-    SOURCES ${PDA_RP}/radio_wifi.c ${PDA_RP}/radio_bt.c ${PDA_RP}/radio_net.c ${PDA_RP}/net_tls.c
+    SOURCES ${PDA_RP}/radio_wifi.c ${PDA_RP}/radio_bt.c ${PDA_RP}/radio_a2dp.c ${PDA_RP}/radio_net.c ${PDA_RP}/net_tls.c
             ${PDA_RP}/../../../assets/gen/ca_roots.c  # trusted TLS roots (tools/mkcaroots.py)
     INCLUDES ${PDA_RP}/net ${PDA_RP}/bt ${PDA_RP}/../../../assets/gen)

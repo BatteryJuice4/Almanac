@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/aout.h"
 #include "os/cfg.h"
 
 #define TAG "bt"
@@ -18,6 +19,7 @@ void bt_init(void)
     if (bt_phone(&ph)) {
         hal_bt_phone_use(&ph);
     }
+    aout_bt_init(); /* the headphones used last */
     if (bt_enabled()) {
         LOG_I(TAG, "Bluetooth is on: starting it");
         hal_bt_on(bt_name());

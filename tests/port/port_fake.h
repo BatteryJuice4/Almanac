@@ -48,4 +48,10 @@ void fake_type(const char *s); /* at the console */
 void fake_card_format(void); /* a card bought formatted (before the start) */
 void fake_board_start(void);
 
+/* I2S out: plays `halves` halves of the ring (calling the part's callback for each); how many
+ * it played (0 while closed). */
+int fake_i2s_run(int halves);
+extern uint32_t g_fake_i2s_rate;
+extern uint64_t g_fake_i2s_sum;
+
 #endif

@@ -1,3 +1,4 @@
+#include "os/aout.h"
 #include "os/macro.h"
 #include "os/mail.h"
 #include "os/cell.h"
@@ -181,6 +182,7 @@ void os_init(void)
     exp_init(); /* a module may already be plugged in */
     gps_init(); /* a track that was recording goes on */
     part_start(); /* the built-in parts in use */
+    aout_init();  /* where sound goes: what is plugged in and connected now */
 }
 
 void os_set_home(const os_app_t *home)
@@ -758,7 +760,16 @@ bool os_sys_handle(const evt_t *e)
          * the app. */
         nfcbeam_handle(e); /* the NFC inbox follows Bluetooth on/off; never uses it */
         pda_ble_handle(e); /* a card app's devices */
+        if (aout_handle(e)) { /* headphones: their sound wants more, or a button */
+            return true;
+        }
         return beam_handle(e) || link_handle(e);
+    case EVT_AOUT:
+        /* The jack, room for more sound, headphones' buttons; screens may redraw too. */
+        return aout_handle(e);
+    case EVT_FEATURE:
+        aout_handle(e); /* the module's speaker came or went */
+        return false;
     case EVT_NFC:
         /* A beam written into the NFC inbox (asks the user); else the app's (NFC app). */
         return nfcbeam_handle(e);

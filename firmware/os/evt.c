@@ -143,6 +143,7 @@ static const char *const s_type_names[] = {
     "part",
     "feature",
     "reminder",
+    "aout",
 };
 
 static const char *const s_key_names[] = {

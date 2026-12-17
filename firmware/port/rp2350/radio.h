@@ -49,4 +49,9 @@ bool bt_pico_is_on(void);
 void bt_pico_chip_off(void);          /* the chip lost power: Bluetooth is off */
 bool bt_pico_toggle_report_log(void); /* console: print keyboard reports; returns the new setting */
 
+/* radio_a2dp.c (headphones), called from radio_bt.c under radio_lock(). */
+void a2dp_pico_init(void);  /* in bt_pico_stack_init() */
+void a2dp_pico_ready(void); /* Bluetooth is on */
+void a2dp_pico_off(void);   /* and off */
+
 #endif /* PDA_BOARD_RADIO_H */

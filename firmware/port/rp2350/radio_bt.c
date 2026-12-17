@@ -1605,6 +1605,7 @@ static void hci_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_
                 s_ph.del_pending = false;
             }
             kb_auto_update();
+            a2dp_pico_ready();
         }
         break;
     case GAP_EVENT_ADVERTISING_REPORT:
@@ -1796,6 +1797,30 @@ static void sm_handler(uint8_t type, uint16_t channel, uint8_t *packet, uint16_t
     }
 }
 
+/* ---- Headphones found by radio_a2dp.c's inquiry (async context, under the lock) ---------- */
+
+void bt_pico_found_audio(const hal_bt_dev_t *d)
+{
+    for (int i = 0; i < s_found_n; i++) {
+        if (memcmp(s_found[i].addr, d->addr, 6) == 0) {
+            s_found[i].audio = true;
+            if (!s_found[i].name[0]) {
+                memcpy(s_found[i].name, d->name, sizeof(d->name));
+            }
+            return;
+        }
+    }
+    if (s_found_n < HAL_BT_SCAN_MAX) {
+        s_found[s_found_n++] = *d;
+    }
+}
+
+void bt_pico_scan_done(void)
+{
+    LOG_I(TAG, "headphones scan: %d device(s) in all", s_found_n);
+    post(HAL_BT_EV_SCAN, s_found_n);
+}
+
 /* ---- radio.h --------------------------------------------------------------------------- */
 
 void bt_pico_stack_init(void)
@@ -1822,6 +1847,7 @@ void bt_pico_stack_init(void)
     hci_add_event_handler(&s_hci_reg);
     s_sm_reg.callback = sm_handler;
     sm_add_event_handler(&s_sm_reg);
+    a2dp_pico_init(); /* headphones: Classic Bluetooth (radio_a2dp.c) */
     radio_unlock();
 }
 
@@ -1840,6 +1866,7 @@ void bt_pico_chip_off(void)
 {
     s_want_on = false;
     s_state = HAL_BT_OFF; /* already announced by bt_off() */
+    a2dp_pico_off();
     kb_reset();
     ph_reset();
 }
@@ -1869,6 +1896,7 @@ static void bt_off(void)
         app_gone();
     }
     s_want_on = false;
+    a2dp_pico_off();
     gap_advertisements_enable(0);
     hci_power_control(HCI_POWER_OFF);
     kb_reset();

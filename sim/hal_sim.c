@@ -30,6 +30,7 @@
 #include "pda_native.h"
 #include "apps/ir/ir_code.h"
 #include "ble_fake.h"
+#include "aout_fake.h"
 #include "audio_fake.h"
 #include "thermal_fake.h"
 #include "fprint_fake.h"
@@ -567,11 +568,11 @@ void sim_script_reset(void)
  * (audio_fake.c), the camera's unanswered message (camera_fake.c). */
 static int32_t fakes_due_ms(void)
 {
-    int32_t due[8] = {sim_gps_due_ms(),     sim_kbd_due_ms(),    sim_audio_due_ms(),
+    int32_t due[9] = {sim_gps_due_ms(),     sim_kbd_due_ms(),    sim_audio_due_ms(),
                       sim_thermal_due_ms(), sim_fprint_due_ms(), sim_cell_due_ms(),
-                      sim_camera_due_ms(),  sim_ble_due_ms()},
+                      sim_camera_due_ms(),  sim_ble_due_ms(),    sim_aout_due_ms()},
             best = -1;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 9; i++) {
         if (due[i] >= 0 && (best < 0 || due[i] < best)) {
             best = due[i];
         }
@@ -589,6 +590,7 @@ static void fakes_tick(void)
     sim_cell_tick();
     sim_camera_tick();
     sim_ble_tick();
+    sim_aout_tick();
 }
 
 static void wait_headless(int32_t timeout_ms)
@@ -1492,6 +1494,7 @@ void hal_bt_on(const char *name)
     bt_set(HAL_BT_READY);
     kb_update();
     ph_update();
+    sim_btaudio_update();
 }
 
 void hal_bt_off(void)
@@ -1512,6 +1515,7 @@ void hal_bt_off(void)
     bt_set(HAL_BT_OFF);
     kb_update();
     ph_update();
+    sim_btaudio_update();
 }
 
 int hal_bt_state(void)
@@ -1537,6 +1541,23 @@ void hal_bt_scan(bool pda_only)
         s_bt_found_n++;
     }
     bt_set(HAL_BT_READY);
+    bt_post(HAL_BT_EV_SCAN, s_bt_found_n);
+}
+
+/* Headphones and speakers: a Classic inquiry finds them (aout_fake.c), added to the list. */
+void sim_bt_scan_audio(void)
+{
+    if (s_bt_state != HAL_BT_READY) {
+        bt_post(HAL_BT_EV_SCAN, 0);
+        return;
+    }
+    int keep = 0; /* the LE devices found before stay, the headphones after them */
+    for (int i = 0; i < s_bt_found_n; i++) {
+        if (!s_bt_found[i].audio) {
+            s_bt_found[keep++] = s_bt_found[i];
+        }
+    }
+    s_bt_found_n = keep + sim_btaudio_scan(s_bt_found + keep, HAL_BT_SCAN_MAX - keep);
     bt_post(HAL_BT_EV_SCAN, s_bt_found_n);
 }
 

@@ -21,6 +21,7 @@
 #include "apps/sounds/sounds_app.h"
 #include "apps/wifi/wifi.h"
 #include "hal.h"
+#include "os/aout.h"
 #include "os/air.h"
 #include "os/battery.h"
 #include "os/bt.h"
@@ -74,7 +75,7 @@ static bool here(int b)
     case LP_DND:
         return snd_have() != 0;
     case LP_SOUND:
-        return snd_have() || part_src(PDA_FEAT_SPEAKER) || part_src(PDA_FEAT_MICROPHONE);
+        return snd_have() || aout_src() || part_src(PDA_FEAT_MICROPHONE);
     case LP_COLOR:
         return hal_lcd_info()->color;
     default:
@@ -507,14 +508,20 @@ static void app_hold(int i)
 
 const char *launcher_panel_hold(int i)
 {
-    enum { M_FLIP, M_OPEN, M_CHOOSE };
+    enum { M_FLIP, M_OPEN, M_CHOOSE, M_OUTPUT };
     if (s_e[i].kind != E_SYS) {
         app_hold(i);
         return NULL;
     }
-    int b = s_e[i].what, n = 0, what[3];
-    const char *items[3];
-    char turn[40], open[40];
+    int b = s_e[i].what, n = 0, what[4];
+    const char *items[4];
+    char turn[40], open[40], out[48];
+    int outs[AOUT_KINDS];
+    if (b == LP_SOUND && aout_list(outs, AOUT_KINDS) > 1) { /* where sound plays (os/aout.h) */
+        snprintf(out, sizeof(out), tr("Sound to %s..."), aout_name(aout_current()));
+        items[n] = out;
+        what[n++] = M_OUTPUT;
+    }
     if (b != LP_SOUND && b != LP_BATTERY) {
         snprintf(turn, sizeof(turn), is_on(b) ? tr("Turn %s Off") : tr("Turn %s On"), tr(k_name[b]));
         items[n] = turn;
@@ -539,6 +546,8 @@ const char *launcher_panel_hold(int i)
     }
     if (what[k] == M_OPEN) {
         open_page(b);
+    } else if (what[k] == M_OUTPUT) {
+        sounds_choose_output();
     } else {
         launcher_panel_choose();
     }

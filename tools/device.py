@@ -32,7 +32,8 @@ DEVICES = FW / "devices"
 
 # The kinds in a part's "pins.h:" list. A `?` after one: it may be left out.
 PIN_KINDS = {"out", "in", "wake", "pwm", "adc", "spi.sck", "spi.mosi", "spi.miso", "uart.tx",
-             "uart.rx", "i2c.sda", "i2c.scl", "sout.clk", "sout.data"}
+             "uart.rx", "i2c.sda", "i2c.scl", "sout.clk", "sout.data", "i2s.bclk", "i2s.lrclk",
+             "i2s.data"}
 UNIT_KINDS = {"spi": "spi", "uart": "uart", "i2cbus": "i2c"}  # which block of the chip
 OTHER_KINDS = {"value", "i2c", "tca", "keys"}
 # What a part's group of functions is called as a feature (pda.h), for the simulator.

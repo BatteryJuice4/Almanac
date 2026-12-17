@@ -10,7 +10,7 @@ wait 50
 check btkbd_none_$THEME
 tap 72 224                  # Look
 wait 50
-tap 60 152                  # Travel Keyboard
+tap 60 168                  # Travel Keyboard
 wait 50
 bt kbd state pairing
 check btkbd_passkey_$THEME
@@ -70,7 +70,7 @@ app bluetooth
 wait 50
 tap 72 224                  # Look
 wait 50
-tap 60 152                  # Travel Keyboard again
+tap 60 168                  # Travel Keyboard again
 wait 50
 check btkbd_replace_$THEME
 tap 30 220                  # Pair
@@ -81,7 +81,7 @@ check btkbd_wrong_$THEME
 tap 30 220                  # OK
 wait 50
 bt kbd state connected
-tap 60 152
+tap 60 168
 wait 50
 tap 30 220                  # Pair
 wait 50
@@ -90,7 +90,7 @@ wait 50
 bt kbd state connected
 
 # Pair it again, then forget it.
-tap 60 152
+tap 60 168
 wait 50
 tap 30 220                  # Pair
 wait 50

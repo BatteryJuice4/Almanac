@@ -128,3 +128,47 @@ int hal_bt_gatt_value(uint8_t *out, int cap, uint8_t chr[16])
     (void)chr;
     return -1;
 }
+
+/* Headphones (HAL_VERSION 5): none without a radio. */
+void hal_bt_audio_scan(void) {}
+void hal_bt_audio_pair(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+}
+void hal_bt_audio_use(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+}
+void hal_bt_audio_forget(const hal_bt_dev_t *dev)
+{
+    (void)dev;
+}
+int hal_bt_audio_state(void)
+{
+    return HAL_BT_AUDIO_NONE;
+}
+bool hal_bt_audio_start(void)
+{
+    return false;
+}
+int hal_bt_audio_room(void)
+{
+    return 0;
+}
+int hal_bt_audio_write(const int16_t *lr, int frames)
+{
+    (void)lr;
+    (void)frames;
+    return 0;
+}
+uint32_t hal_bt_audio_played(void)
+{
+    return 0;
+}
+void hal_bt_audio_stop(void)
+{
+}
+void hal_bt_audio_volume(int volume)
+{
+    (void)volume;
+}

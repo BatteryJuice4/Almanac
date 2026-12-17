@@ -2,16 +2,20 @@
  * sounds — Settings > Sounds: whether alarms and messages are heard, felt, both or
  * neither (only what this device has is offered), Do Not Disturb (also the launcher's bell), a
  * tick for each tap, and quiet hours (os/sounds.h). A choice is played at once, so the user knows what it is like.
+ * With more than one sound output (os/aout.h), the speaker's volume line names the one in use
+ * and a tap chooses another.
  */
 #include "apps/sounds/sounds_app.h"
 
 #include <stdio.h>
 
 #include "apps/settings/settings.h"
+#include "os/aout.h"
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/part.h"
 #include "os/sounds.h"
+#include "os/tr.h"
 #include "pda.h"
 #include "ui/form.h"
 #include "ui/pick.h"
@@ -41,6 +45,7 @@ enum {
 };
 
 static char s_from[16], s_to[16];
+static char s_out[HAL_BT_NAME_MAX + 4];
 static ui_range_t s_vol = {70, 0, 100, 10};
 static const char *const s_mic_items[] = {"Low", "Normal", "High"};
 static const int k_gain[] = {25, 50, 80}; /* as Voice Memo's Recording Level */
@@ -109,13 +114,25 @@ static void sync(void)
     set(ID_HINT, false, hours);
     set(ID_TRY_A, false, mode != 0 && !snd_dnd());
     set(ID_TRY_M, false, mode != 0 && !snd_dnd());
-    bool spk = part_src(PDA_FEAT_SPEAKER) != 0, mic = part_src(PDA_FEAT_MICROPHONE) != 0;
+    bool spk = aout_src() != 0, mic = part_src(PDA_FEAT_MICROPHONE) != 0;
     int gain = (int)cfg_get_int("voice.gain", 50), k = gain < 38 ? 0 : gain < 65 ? 1 : 2;
     s_vol.value = (int16_t)cfg_get_int("voice.volume", 70);
     s_mic_list.sel = (int16_t)k;
     ui_form_get(&s_form, ID_MIC)->text = s_mic_items[k];
     set(ID_VOL_L, false, spk);
     set(ID_VOL, false, spk);
+    /* Several outputs: the line names the one in use, and a tap chooses. */
+    int outs[AOUT_KINDS];
+    ui_widget_t *vl = ui_form_get(&s_form, ID_VOL_L), *vs = ui_form_get(&s_form, ID_VOL);
+    bool choose = aout_list(outs, AOUT_KINDS) > 1;
+    vl->kind = choose ? UI_SELECTOR : UI_LABEL;
+    vl->r.w = choose ? 100 : 76;
+    vl->r.y = choose ? 177 : 178;
+    vl->r.h = choose ? 16 : 14;
+    vs->r.x = choose ? 112 : 86;
+    vs->r.w = choose ? 114 : 140;
+    snprintf(s_out, sizeof(s_out), "%s", aout_name(aout_current()));
+    vl->text = choose ? s_out : tr("Speaker");
     set(ID_MIC_L, false, mic);
     set(ID_MIC, false, mic);
     /* With those two lines the Try buttons go beside Done. */
@@ -140,6 +157,26 @@ static void sounds_start(void)
     redraw();
 }
 
+bool sounds_choose_output(void)
+{
+    int outs[AOUT_KINDS], n = aout_list(outs, AOUT_KINDS), sel = 0;
+    const char *items[AOUT_KINDS];
+    for (int i = 0; i < n; i++) {
+        items[i] = aout_name(outs[i]);
+        sel = outs[i] == aout_current() ? i : sel;
+    }
+    if (n == 0) {
+        ui_alert(UI_ALERT_INFO, tr("Sound Output"), tr("Nothing to play sound on."), tr("OK"));
+        return false;
+    }
+    int k = ui_choose(tr("Sound Output"), items, n, sel);
+    if (k < 0) {
+        return false;
+    }
+    aout_pick(k == 0 ? AOUT_NONE : outs[k]); /* the newest: as if nothing was picked */
+    return true;
+}
+
 static void choose_mode(int mode)
 {
     snd_set_mode(mode); /* saved when the app stops */
@@ -149,7 +186,8 @@ static void choose_mode(int mode)
 
 static void sounds_handle(const evt_t *e)
 {
-    if (e->type == EVT_REDRAW || e->type == EVT_FEATURE || e->type == EVT_NOTIFY) {
+    if (e->type == EVT_REDRAW || e->type == EVT_FEATURE || e->type == EVT_NOTIFY ||
+        (e->type == EVT_AOUT && e->ctl.id == AOUT_EV_CHANGED)) {
         redraw();
         return;
     }
@@ -206,6 +244,10 @@ static void sounds_handle(const evt_t *e)
         break;
     case ID_TRY_M:
         snd_try(PDA_SOUND_MESSAGE);
+        break;
+    case ID_VOL_L:
+        sounds_choose_output();
+        redraw();
         break;
     case ID_DONE:
         settings_page_done();

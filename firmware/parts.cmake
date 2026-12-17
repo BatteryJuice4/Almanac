@@ -14,7 +14,7 @@ set(PDA_TP ${PDA_FW_DIR}/../third_party)
 
 # The groups of HAL functions that a part can bring (hal/absent/<group>.c is the other
 # choice). Everything else in hal.h is port/common/'s.
-set(PDA_HAL_GROUPS display touch clock light buzzer vibrate wheel power ir irda nfc wifi bt modules parts card
+set(PDA_HAL_GROUPS display touch clock light buzzer aout vibrate wheel power ir irda nfc wifi bt modules parts card
     usb native)
 
 # pda_part(NAME <name> [ABOUT <in a few words>] [GIVES <groups>] [DRV] SOURCES <files> [INCLUDES <dirs>] [WITH <parts>])
@@ -53,6 +53,9 @@ pda_part(NAME keys_gpio ABOUT "buttons on the chip's own pins" DRV SOURCES ${PDA
 pda_part(NAME power_bq25185 ABOUT "TI BQ25185 charger and the battery meter" DRV GIVES power WITH keys_tca8418
     SOURCES ${PDA_FW_DIR}/drivers/power_bq25185.c ${PDA_FW_DIR}/drivers/sense.c)
 pda_part(NAME light_pwm ABOUT "a screen light dimmed by one pin" DRV GIVES light SOURCES ${PDA_FW_DIR}/drivers/light_pwm.c)
+pda_part(NAME audio_tlv320dac3100 ABOUT "speaker and headphone jack: TI TLV320DAC3100 on I2S" DRV GIVES aout
+    SOURCES ${PDA_FW_DIR}/drivers/audio_tlv320dac3100.c ${PDA_TP}/tlv320dac3100-driver/src/tlv320dac3100.c
+    INCLUDES ${PDA_TP}/tlv320dac3100-driver/include)
 pda_part(NAME buzzer_pwm ABOUT "a piezo buzzer on one pin" DRV GIVES buzzer SOURCES ${PDA_FW_DIR}/drivers/buzzer_pwm.c)
 pda_part(NAME vibrate_pin ABOUT "a vibration motor switched by one pin" DRV GIVES vibrate SOURCES ${PDA_FW_DIR}/drivers/vibrate_pin.c)
 pda_part(NAME wheel_adc ABOUT "brightness wheel" DRV GIVES wheel

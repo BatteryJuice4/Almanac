@@ -2,7 +2,7 @@
 pico_sdk_init()
 set(RP ${CMAKE_CURRENT_LIST_DIR})
 
-target_sources(pda PRIVATE ${RP}/main.c ${RP}/port.c ${RP}/i2c.c ${RP}/sout.c ${RP}/pstate.c
+target_sources(pda PRIVATE ${RP}/main.c ${RP}/port.c ${RP}/i2c.c ${RP}/sout.c ${RP}/i2s.c ${RP}/pstate.c
     ${RP}/console_rp2350.c)
 target_compile_definitions(pda PRIVATE
     # Every driver with an interrupt of its own takes one (both cores together): pins, the
@@ -36,6 +36,7 @@ target_link_libraries(pda PRIVATE
 pico_generate_pio_header(pda ${RP}/serial_out.pio)
 pico_generate_pio_header(pda ${RP}/ir.pio)
 pico_generate_pio_header(pda ${RP}/irda.pio)
+pico_generate_pio_header(pda ${RP}/i2s_out.pio)
 
 if("usb" IN_LIST PDA_DEVICE_GIVEN)
     target_include_directories(pda PRIVATE ${RP}/usb) # tusb_config.h
@@ -66,6 +67,8 @@ if("wifi" IN_LIST PDA_DEVICE_GIVEN)
         pico_lwip_sntp
         pico_mbedtls                       # TLS for hal_net_* (radio_net.c)
         pico_btstack_ble                   # Bluetooth LE (radio_bt.c)
+        pico_btstack_classic               # headphones: A2DP, AVRCP (radio_a2dp.c)
+        pico_btstack_sbc_encoder
         pico_btstack_cyw43)
     pico_btstack_make_gatt_header(pda PRIVATE ${RP}/bt/pda_beam.gatt)
     # The Terminal's SSH: libssh2 on the SDK's mbedTLS (firmware/libssh2.cmake).

@@ -887,3 +887,47 @@ void fake_board_start(void)
     s_card_bus = sd_fake_bus(&s_card);
     fake_pin_drive(PIN_SD_DET, FAKE_LOW); /* a card is in */
 }
+
+/* ---- I2S out: the test plays halves with fake_i2s_run() ---------------------------------- */
+
+static int16_t *s_i2s_ring;
+static unsigned s_i2s_frames, s_i2s_half;
+static void (*s_i2s_cb)(int which);
+uint32_t g_fake_i2s_rate;
+uint64_t g_fake_i2s_sum; /* of |sample| over every frame "played" */
+
+bool port_i2s_open(int bclk, int lrclk, int data, uint32_t rate, int16_t *ring, unsigned frames,
+                   void (*half)(int which))
+{
+    (void)data;
+    if (lrclk != bclk + 1 || !ring || frames < 2 || !half) {
+        return false;
+    }
+    s_i2s_ring = ring;
+    s_i2s_frames = frames;
+    s_i2s_cb = half;
+    s_i2s_half = 0;
+    g_fake_i2s_rate = rate;
+    return true;
+}
+
+void port_i2s_close(void)
+{
+    s_i2s_ring = NULL;
+    g_fake_i2s_rate = 0;
+}
+
+int fake_i2s_run(int halves)
+{
+    int n = 0;
+    for (; n < halves && s_i2s_ring; n++) {
+        unsigned h = s_i2s_frames / 2;
+        const int16_t *p = s_i2s_ring + (size_t)s_i2s_half * h * 2;
+        for (unsigned i = 0; i < h * 2; i++) {
+            g_fake_i2s_sum += (uint64_t)(p[i] < 0 ? -p[i] : p[i]);
+        }
+        s_i2s_cb((int)s_i2s_half);
+        s_i2s_half ^= 1;
+    }
+    return n;
+}

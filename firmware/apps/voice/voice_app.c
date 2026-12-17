@@ -17,6 +17,8 @@
 #include "apps/voice/voice_link.h"
 #include "apps/trash/trash.h"
 #include "hal.h"
+#include "os/aout.h"
+#include "os/tr.h"
 #include "os/audio.h"
 #include "os/cfg.h"
 #include "os/dt.h"
@@ -133,6 +135,13 @@ static int link_feat(void)
 static bool has_mic_module(void)
 {
     return part_src(link_feat()) != PDA_HERE_NO;
+}
+
+/* Sound plays on the PDA's own outputs: the speaker, headphones, Bluetooth (os/aout.h). */
+static bool local_play(void)
+{
+    int o = aout_current();
+    return o == AOUT_SPEAKER || o == AOUT_HEADPHONES || o == AOUT_BLUETOOTH;
 }
 
 /* ---- Text ------------------------------------------------------------------------------ */
@@ -286,6 +295,11 @@ static bool can(unsigned caps)
     return s_open && audio_can(caps);
 }
 
+static bool can_play(void)
+{
+    return s_open && audio_can_play();
+}
+
 static int isqrt(int v)
 {
     int r = 0;
@@ -338,7 +352,11 @@ static void status_draw(ui_widget_t *w)
         return;
     }
     const char *m = part_provider(link_feat());
-    if (!has_mic_module()) {
+    if (!has_mic_module() && local_play()) {
+        snprintf(line, sizeof(line), tr("Sound plays on: %s"), aout_name(aout_current()));
+        ui_text_draw_trunc(&ui_font_bold, x, r.y + 3, line, r.w - 16, fg);
+        ui_text_draw(&ui_font_std, x, r.y + 20, tr("Plug in the audio module to record."), fg);
+    } else if (!has_mic_module()) {
         ui_text_draw(&ui_font_std, x, r.y + 4, "Plug in the audio module to record", fg);
         ui_text_draw(&ui_font_std, x, r.y + 18, "and play. The camera module records.", fg);
     } else if (!audio_ready()) {
@@ -381,10 +399,10 @@ static void module_changed(void)
         part_keep_on(PDA_FEAT_MICROPHONE, want);
         s_kept = want;
     }
-    if (want && part_powered(link_feat()) && !s_open) {
+    if (((want && part_powered(link_feat())) || local_play()) && !s_open) {
         audio_open(s_amem, audio_mem_size(), listener);
         s_open = true;
-    } else if (!want && s_open) {
+    } else if (!want && !local_play() && s_open) {
         audio_close();
         s_open = false;
     }
@@ -492,7 +510,7 @@ static void play_selected(void)
         draw_all();
         return;
     }
-    if (!can(AUD_CAP_PLAY)) {
+    if (!can_play()) {
         ui_alert(UI_ALERT_INFO, "Play",
                  can(AUD_CAP_RECORD)
                      ? "This module has no speaker. Plug in the audio module to play."
@@ -531,7 +549,7 @@ static void listener(audio_ev_t ev)
                 select_row(find_rec(s_play_name));
                 s_play_name[0] = '\0';
                 s_pos_ms = 0;
-                if (can(AUD_CAP_PLAY)) {
+                if (can_play()) {
                     play_selected();
                     return;
                 }
@@ -545,6 +563,10 @@ static void listener(audio_ev_t ev)
         break;
     case AUDIO_EV_PLAYED:
         s_pos_ms = 0;
+        draw_all();
+        break;
+    case AUDIO_EV_PAUSED: /* the sound moved, or the headphones' pause button */
+        s_pos_ms = audio_play_ms();
         draw_all();
         break;
     case AUDIO_EV_STOPPED:
@@ -740,7 +762,7 @@ static void voice_start(void)
     if (s_play_name[0]) {
         select_row(find_rec(s_play_name)); /* shown while the module starts */
     }
-    if (s_auto && !has_mic_module()) {
+    if (s_auto && !has_mic_module() && !(local_play() && s_play_name[0])) {
         s_auto = false;
         bool rec = s_for_memo[0] != '\0';
         s_for_memo[0] = s_play_name[0] = '\0';
@@ -751,6 +773,14 @@ static void voice_start(void)
                  "OK");
     }
     module_changed();
+    if (s_auto && s_play_name[0] && local_play() && s_open) { /* no module to wait for */
+        s_auto = false;
+        select_row(find_rec(s_play_name));
+        s_play_name[0] = '\0';
+        s_pos_ms = 0;
+        play_selected();
+        return;
+    }
     draw_all();
 }
 
@@ -784,6 +814,11 @@ static void voice_handle(const evt_t *e)
         return;
     }
     if (e->type == EVT_REDRAW) {
+        draw_all();
+        return;
+    }
+    if (e->type == EVT_AOUT && e->ctl.id == AOUT_EV_CHANGED) { /* sound goes elsewhere now */
+        module_changed();
         draw_all();
         return;
     }

@@ -86,6 +86,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/wav.c
     ${PDA_FIRMWARE_DIR}/os/aud_proto.c
     ${PDA_FIRMWARE_DIR}/os/audio.c
+    ${PDA_FIRMWARE_DIR}/os/aout.c
     ${PDA_FIRMWARE_DIR}/os/mime.c
     ${PDA_FIRMWARE_DIR}/os/mail_store.c
     ${PDA_FIRMWARE_DIR}/os/mail_acct.c

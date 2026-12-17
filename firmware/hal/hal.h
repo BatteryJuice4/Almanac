@@ -595,6 +595,10 @@ enum {
     HAL_BT_EV_GATT_DONE,    /* its operation ended: bytes read, HAL_BT_OK, or HAL_BT_E_* */
     HAL_BT_EV_GATT_VALUE,   /* a notification waits; value = its bytes */
     HAL_BT_EV_GATT_GONE,    /* the app's device disconnected */
+    HAL_BT_EV_AUDIO,        /* headphones (HAL_VERSION 5): value = new HAL_BT_AUDIO_* state */
+    HAL_BT_EV_AUDIO_PAIRED, /* value = HAL_BT_OK or HAL_BT_E_* */
+    HAL_BT_EV_AUDIO_ROOM,   /* the headphones' sound has room for more (hal_bt_audio_room) */
+    HAL_BT_EV_AUDIO_KEY,    /* a button on them: value = HAL_AOUT_KEY_* */
 };
 enum {
     HAL_BT_PHONE_NONE,      /* not connected */
@@ -631,6 +635,7 @@ typedef struct {
     uint8_t addr_type;
     bool pda;      /* advertises the beam service: an Almanac that can receive */
     bool keyboard; /* advertises the HID service and is not a mouse or game pad */
+    bool audio;    /* Classic: headphones, earbuds or a speaker (HAL_VERSION 5) */
     int16_t rssi;
     char name[HAL_BT_NAME_MAX + 1]; /* "" when it gave none */
     uint8_t n_uuids;                       /* services it advertises (HAL_VERSION 4) */
@@ -686,6 +691,61 @@ bool hal_bt_gatt_subscribe(const uint8_t svc[16], const uint8_t chr[16], bool on
 /* The value read last, else the oldest notification waiting (taken): its length, -1 if
  * none; `chr` (if not NULL) gets whose it is. */
 int hal_bt_gatt_value(uint8_t *out, int cap, uint8_t chr[16]);
+
+/*
+ * Headphones, earbuds and speakers over Classic Bluetooth (A2DP, HAL_VERSION 5;
+ * docs/audio-out.md). hal_bt_audio_scan() looks for them (an inquiry of a few seconds) and
+ * posts HAL_BT_EV_SCAN; hal_bt_devices() then gives them (`audio` set) after the devices of the
+ * last hal_bt_scan(), which it keeps. hal_bt_audio_pair()
+ * pairs with one (no code for headphones) and posts HAL_BT_EV_AUDIO_PAIRED; the OS remembers
+ * the devices and says which to use with hal_bt_audio_use(), which connects to it (and, while
+ * none is connected, lets the remembered ones connect by themselves). HAL_BT_EV_AUDIO reports
+ * the state. While connected, sound is written like the built-in output's (hal_aout_*): 48 kHz,
+ * 16-bit stereo frames, taken as there is room; the HAL encodes them. hal_bt_audio_forget()
+ * deletes a device's pairing keys.
+ */
+enum {
+    HAL_BT_AUDIO_NONE,       /* none in use */
+    HAL_BT_AUDIO_WAITING,    /* one is chosen but not connected */
+    HAL_BT_AUDIO_CONNECTING,
+    HAL_BT_AUDIO_CONNECTED,  /* sound can be started */
+    HAL_BT_AUDIO_PLAYING,    /* hal_bt_audio_start() ran */
+};
+void hal_bt_audio_scan(void);                     /* Bluetooth must be ready */
+void hal_bt_audio_pair(const hal_bt_dev_t *dev);
+void hal_bt_audio_use(const hal_bt_dev_t *dev);   /* NULL: none (disconnects) */
+void hal_bt_audio_forget(const hal_bt_dev_t *dev);
+int hal_bt_audio_state(void);
+bool hal_bt_audio_start(void);                    /* false unless connected */
+int hal_bt_audio_room(void);                      /* frames that fit now */
+int hal_bt_audio_write(const int16_t *lr, int frames); /* takes up to room; returns how many */
+uint32_t hal_bt_audio_played(void);               /* frames sent since start */
+void hal_bt_audio_stop(void);
+void hal_bt_audio_volume(int volume);             /* 0..100 (the headphones' own, if they take it) */
+
+/* ---- Built-in sound output (HAL_VERSION 5) --------------------------------------------- */
+
+/*
+ * A codec with a speaker and a headphone jack (docs/audio-out.md); none on a device without
+ * (hal_aout_caps() == 0). Always 48 kHz, 16-bit stereo, left then right; the OS converts.
+ * hal_aout_start() powers it up for the speaker or the headphones; frames are written as there
+ * is room (EVT_AOUT HAL_AOUT_EV_ROOM says when), and hal_aout_stop() powers it down. Plugging
+ * headphones in or out posts EVT_AOUT HAL_AOUT_EV_JACK with value 1 or 0.
+ */
+#define HAL_AOUT_RATE 48000
+enum { HAL_AOUT_SPEAKER = 1, HAL_AOUT_JACK = 2 };
+enum { HAL_AOUT_EV_JACK = 1, HAL_AOUT_EV_ROOM = 2, HAL_AOUT_EV_KEY = 3 };
+enum { /* buttons on headphones (HAL_BT_EV_AUDIO_KEY, EVT_AOUT HAL_AOUT_EV_KEY) */
+    HAL_AOUT_KEY_PLAY = 1, HAL_AOUT_KEY_PAUSE, HAL_AOUT_KEY_NEXT, HAL_AOUT_KEY_PREV,
+};
+int hal_aout_caps(void);      /* HAL_AOUT_SPEAKER | HAL_AOUT_JACK, or 0 */
+bool hal_aout_jack_in(void);  /* headphones in the jack */
+bool hal_aout_start(int where); /* HAL_AOUT_SPEAKER or HAL_AOUT_JACK */
+int hal_aout_room(void);
+int hal_aout_write(const int16_t *lr, int frames);
+uint32_t hal_aout_played(void); /* frames played since start */
+void hal_aout_volume(int volume); /* 0..100 */
+void hal_aout_stop(void);
 
 /* ---- App memory ------------------------------------------------------------------------ */
 

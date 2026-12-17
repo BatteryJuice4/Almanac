@@ -31,7 +31,7 @@ extern "C" {
  * one is added that a port must write; docs/porting.md lists what changed. A port says
  * which one it was written for in its port_cfg.h (PORT_HAL_VERSION).
  */
-#define HAL_VERSION 4
+#define HAL_VERSION 5
 #if PORT_HAL_VERSION != HAL_VERSION
 #error "this port was written for another HAL version: see docs/porting.md, HAL versions"
 #endif
@@ -167,6 +167,19 @@ void port_uart_close(port_uart_t *u); /* its pins are then PORT_FLOAT */
 bool port_sout_open(int clk, int data, uint32_t hz);
 void port_sout_send(const uint8_t *data, size_t n);
 void port_sout_wait(void);
+
+/*
+ * I2S out (HAL_VERSION 5): 16-bit stereo, the chip the clock master (BCLK = 32 x rate, LRCLK
+ * = rate), for an audio DAC. `ring` holds `frames` stereo frames (L, R interleaved) and
+ * must stay where it is until _close; it plays round and round. Each time half of it has
+ * gone out, `half(which)` runs in an interrupt with the half (0 or 1) that is free to fill
+ * again. _open starts with the ring as it is (fill it first). False: no I2S here, or the
+ * pins can't do it. BCLK and LRCLK are next to each other on some chips (lrclk = bclk + 1
+ * on the RP2350's PIO).
+ */
+bool port_i2s_open(int bclk, int lrclk, int data, uint32_t rate, int16_t *ring, unsigned frames,
+                   void (*half)(int which));
+void port_i2s_close(void); /* its pins are then PORT_FLOAT */
 
 /* ---- Analog ---------------------------------------------------------------------------- */
 

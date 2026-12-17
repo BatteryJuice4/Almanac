@@ -54,7 +54,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--no-sd` | Start with no microSD card (removes `sd/`). |
 | `--sd-image FILE` | `/sd` is a FAT/exFAT disk image run through the firmware's own FAT code (`drivers/fat_vol.c`), e.g. a `dd` copy of a real card. A missing file is created as a 64 MB image and formatted. |
 | `--lua-heap KB` | Lua app heap size (default: the `--psram` board's, 1024 or 3072) |
-| `--builtin gps,camera` | parts built into the simulated device (the names of `exp insert`); a script's `part builtin ...` does it from the next `reboot` |
+| `--builtin gps,camera` | parts built into the simulated device (the names of `exp insert`, and `speaker`: a codec with a speaker and a headphone jack, `docs/audio-out.md`); a script's `part builtin ...` does it from the next `reboot` |
 | `--without nfc,light` | features the device does not have (`docs/porting.md`); a script's `part without ...` |
 | `--psram 8\|16` | the PSRAM areas of the 8 MB test board or the 16 MB Rev 1 (default 16, or `$PDA_SIM_PSRAM`; `firmware/hal/psram_sizes.h`) |
 | `--work-log FILE` | What each stretch of work would cost on the device: script line, what it was, app, processor ms, thousands of instructions here (the same each run), display ms, storage ms, pictures. `tools/worklog.py` runs the screen tests with it, lists the dearest and compares two runs (`docs/speed.md`). |
@@ -93,6 +93,10 @@ of earlier input.
 | `rmfile PATH` | Delete a file on the simulated storage |
 | `nofile PATH` | Fail if the file or folder is there |
 | `ble heart BPM`, `ble battery PCT`, `ble away`, `ble near`, `ble slow yes\|no`, `ble subscribed yes\|no`, `ble written HEX` | The "Fitness Band" apps connect to (`ble_fake.c`): its heart rate and battery, going and coming back, answering after 300 ms, and checks of what the app did |
+| `jack in\|out` | Headphones into or out of the built-in jack (needs `speaker` built in; `sim/aout_fake.c`) |
+| `btaudio near\|away` | The fake Bluetooth headphones "Sam's Earbuds" and speaker "Desk Speaker" come into range or leave (paired ones connect when chosen) |
+| `btaudio key play\|pause\|next\|prev` | A button on the connected headphones |
+| `aout is NAME [MS]` | Fail unless sound goes to NAME (`speaker`, `headphones`, `bluetooth`, `module`, `none`); with MS, unless at least MS ms have played there |
 | `running NAME` | Fail unless app NAME is the one open (it started and no error or message stopped it) |
 | `copydir DIR PATH` | Copy a folder (or one file: a `.pda` package): a relative DIR is looked for next to the script first (an app maker's own tests, `sdk/docs/src/testing.md`), then in the repository (e.g. `sdk/examples/hello.pda`); an absolute DIR is used as it is. It is copied to the simulated storage, as a PC would over sync (also while shared); the launcher lists new apps after `usb connect` + `usb eject` or a card change |
 | `usb connect` / `usb eject` / `usb unplug` | USB sync: a computer configures the device (the USB Sync screen opens and the card is unmounted), ejects the drive, or the cable is pulled (both return to the launcher with the card back) |

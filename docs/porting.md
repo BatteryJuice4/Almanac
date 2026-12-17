@@ -218,6 +218,7 @@ build with another, so nothing changes silently.
 | 2 | 2026-12-12 | `port_spi_open` and `_close`: `miso` may be `PORT_NO_PIN` (a display that is only written to); leave that pin alone |
 | 3 | 2026-12-13 | a port: nothing, only the number. A storage part of your own: `hal_fs_space` (a disk's size and what is free) |
 | 4 | 2026-12-16 | a port: nothing, only the number. A Bluetooth radio part of your own: `hal_bt_dev_t`'s `uuids` from the advertisement, and `hal_bt_gatt_*` (apps' devices, a GATT client: `hal/hal.h`); without one, `hal/absent/bt.c` has them |
+| 5 | 2026-12-16 | a port: `port_i2s_open` / `port_i2s_close` (16-bit stereo I2S out from a ring, for an audio DAC: `hal/port.h`); a port with no I2S returns false. A Bluetooth radio part of your own: `hal_bt_audio_*` (headphones: `hal/hal.h`; `hal/absent/bt.c` has none). A sound part of your own: `hal_aout_*` (the built-in speaker and jack; `hal/absent/aout.c` when there is none) |
 
 ### What checks it
 

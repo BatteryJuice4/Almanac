@@ -47,3 +47,6 @@
 [submodule "third_party/ft6x36-driver"]
 	path = third_party/ft6x36-driver
 	url = https://github.com/BatteryJuice4/ft6x36-driver.git
+[submodule "third_party/tlv320dac3100-driver"]
+	path = third_party/tlv320dac3100-driver
+	url = https://github.com/BatteryJuice4/tlv320dac3100-driver.git

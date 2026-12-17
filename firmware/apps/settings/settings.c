@@ -322,6 +322,8 @@ static const sub_t k_subs[] = {
     {"Phone Link", &bluetooth_app, "sync pair"},
     {"Speaker Volume", &sounds_app, "loud voice"},
     {"Microphone", &sounds_app, "recording level voice"},
+    {"Sound Output", &sounds_app, "headphones speaker earbuds jack audio"},
+    {"Bluetooth Headphones", &bluetooth_app, "earbuds speaker audio pair a2dp"},
     {"Large Text", &display_app, "font size bigger reading"},
     {"Do Not Disturb", &sounds_app, "quiet silent mute"},
     {"Quiet Hours", &sounds_app, "night silent mute"},

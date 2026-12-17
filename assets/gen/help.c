@@ -197,6 +197,8 @@ const help_page_t help_pages[] = {
      "- **Record** starts and **Stop** ends one. Tap a recording to hear it.\n"
      "- **Attach to New Memo** starts a memo that has the recording with it.\n"
      "- **Recording Level...** in the Options menu, if voices are too soft or crackle.\n"
+     "- Recordings play on the speaker, headphones or Bluetooth headphones: the line at the top\n"
+     "  says which.\n"
      "\n"
      "They are WAV files in the card's PDA/voice folder.\n"},
     {"en", "thermal",
@@ -241,6 +243,11 @@ const help_page_t help_pages[] = {
      "- Write in the line at the top to find a setting by name, the settings of your apps too.\n"
      "- **App Settings** has the pages of apps that have some.\n"
      "- **Backup** keeps a copy of everything on the card each night.\n"
+     "- **Sounds** shows where sound plays when there is more than one place: the speaker,\n"
+     "  headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged\n"
+     "  in or connected is used; tap its name to choose another.\n"
+     "- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked\n"
+     "  \"Sound\". Up to four are remembered; **Sound:** chooses which one to use.\n"
      "\n"
      "To see the first questions again, search for \"welcome\".\n"},
 };
