@@ -18,6 +18,7 @@ packages need their simulator build (app.so) in the folder.
 """
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -111,6 +112,7 @@ def main():
         print("\n".join(fails[-10:]) or (r.stdout + r.stderr)[-2000:])
         print(f"compat: FAILED (log: {out / 'compat.log'})")
         return 1
+    shutil.rmtree(out / "data", ignore_errors=True)  # the apps' copies: a card's worth of disk
     print(f"compat: {len(pkgs)} apps load")
     return 0
 
