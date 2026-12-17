@@ -471,6 +471,7 @@ static bool power_off_now(const os_app_t *app)
     r.safe = safe_on();
     safe_clean_stop(); /* turning off is not a crash at start */
     seal_forget(); /* encrypted private records need an unlock again (os/seal.h) */
+    ui_clip_copies_clear(); /* the clipboard history lasts until the device turns off */
     cfg_save();
     ui_fb_set_clip(NULL);
     ui_fb_fill_rect(0, 0, ui_fb_width(), ui_fb_height(), ui_role(UI_ROLE_FORM_BG));

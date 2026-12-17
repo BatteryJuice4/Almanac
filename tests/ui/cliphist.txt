@@ -1,0 +1,52 @@
+# themes: both
+# The clipboard history (ui/edit.c): Edit > Clipboard History... lists the last copies, newest
+# first, and pastes the one chosen; copying a text again moves it to the top; turning the
+# device off forgets them all.
+key app4                    # Memo Pad
+tap 24 229                  # New
+type apple\nbanana\ncherry
+tap 15 27                   # a double tap on "apple"
+tap 15 27
+stroke 40 380 70 350 100 320
+write c                     # Copy
+tap 20 43                   # "banana"
+tap 20 43
+stroke 40 380 70 350 100 320
+write c
+tap 20 59                   # "cherry"
+tap 20 59
+stroke 40 380 70 350 100 320
+write c
+tap 200 59                  # the end
+type \n
+key menu
+tap 70 8                    # Edit
+tap 85 106                  # Clipboard History...
+wait 50
+check cliphist_list_$THEME
+tap 60 179                  # banana
+tap 30 221                  # OK: pasted
+wait 50
+check cliphist_pasted_$THEME
+tap 15 27                   # "apple" copied again: to the top
+tap 15 27
+stroke 40 380 70 350 100 320
+write c
+tap 200 75
+key menu
+tap 70 8
+tap 85 106
+wait 50
+check cliphist_again_$THEME
+tap 86 221                  # Cancel
+key power                   # off: the history is forgotten
+power state off
+tap 120 100
+power state on
+tap 40 27                   # the memo again
+wait 50
+key menu
+tap 70 8
+tap 85 106
+wait 50
+check cliphist_empty_$THEME

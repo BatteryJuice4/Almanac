@@ -1,4 +1,5 @@
 /* test_form.c — widget state logic: fields, push groups, check boxes, scroll bars, lists. */
+#include <stdio.h>
 #include <string.h>
 
 #include "os/evt.h"
@@ -47,10 +48,43 @@ static void tap(int x, int y)
     ui_form_handle(&s_form, &e);
 }
 
+/* The clipboard history (ui/edit.c): newest first, at most UI_CLIP_COPIES, a repeat moves up,
+ * what an app sets itself stays out, cleared at power-off. */
+static void test_copies(void)
+{
+    ui_clip_copies_clear();
+    ui_clip_set("secret", 6); /* an app's own (a password): the clipboard only */
+    CHECK_EQ(ui_clip_copies(), 0);
+    CHECK(!strcmp(ui_clip_text(), "secret"));
+    ui_clip_copy("one", 3);
+    ui_clip_copy("two", 3);
+    CHECK_EQ(ui_clip_copies(), 2);
+    CHECK(!strcmp(ui_clip_copy_at(0), "two"));
+    CHECK(!strcmp(ui_clip_text(), "two"));
+    ui_clip_copy("one", 3); /* again: to the top, not twice */
+    CHECK_EQ(ui_clip_copies(), 2);
+    CHECK(!strcmp(ui_clip_copy_at(0), "one"));
+    CHECK(!strcmp(ui_clip_copy_at(1), "two"));
+    CHECK(ui_clip_copy_at(2) == NULL);
+    char t[8];
+    for (int i = 0; i < 12; i++) {
+        snprintf(t, sizeof(t), "n%d", i);
+        ui_clip_copy(t, (int)strlen(t));
+    }
+    CHECK_EQ(ui_clip_copies(), UI_CLIP_COPIES);
+    CHECK(!strcmp(ui_clip_copy_at(0), "n11"));
+    CHECK(!strcmp(ui_clip_copy_at(UI_CLIP_COPIES - 1), "n2")); /* the oldest went */
+    ui_clip_copy("", 0); /* nothing: not kept */
+    CHECK_EQ(ui_clip_copies(), UI_CLIP_COPIES);
+    ui_clip_copies_clear();
+    CHECK_EQ(ui_clip_copies(), 0);
+}
+
 int main(void)
 {
     evt_init();
     ui_fb_init();
+    test_copies();
     ui_form_draw(&s_form);
     evt_t last;
 

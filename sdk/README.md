@@ -664,7 +664,7 @@ Revision 8 dialogs:
 | `pda.progress_set(percent, [message])` | Moves the bar (0–100) and changes the line; returns false once Cancel was tapped (stop then). Each call keeps the watchdog from stopping a long job, so the work can run in one go (call it every second or so) or a step at a time from `pda.timer`. |
 | `pda.progress_close()` | Takes the box away. |
 | `pda.prompt_number(title, [label], [value], [min], [max])` | Revision 13. A whole number from `min` to `max` (default: any 32-bit number), typed or tapped on a keypad; its `-` changes the sign when `min` is below 0. A number out of range is not taken: the range shows dark under the field. Returns the number, or nil for Cancel. |
-| `pda.clipboard([text])` | Revision 14. With `text`, puts it on the clipboard every app's Cut, Copy and Paste share (at most 16,383 bytes); without, returns what is there (`""` if nothing). Fields need none of this: their Edit menu and shortcut letters work by themselves. |
+| `pda.clipboard([text])` | Revision 14. With `text`, puts it on the clipboard every app's Cut, Copy and Paste share (at most 16,383 bytes); without, returns what is there (`""` if nothing). Fields need none of this: their Edit menu and shortcut letters work by themselves. Text an app puts there itself is not kept in Edit ▸ Clipboard History..., which lists only what the user copied or cut in fields. |
 | `pda.status(message, [ms])` | A one-line message on a dark bar along the bottom of the app area for `ms` (default 2000, at most 10000); then the app's `draw()` runs to paint that part again. `pda.status(nil)` takes it away now. |
 
 ### Time

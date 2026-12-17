@@ -230,6 +230,8 @@ What happened while you were not looking: alarms, messages, mail, and news from 
 - The bell in the writing area shows when something is waiting.
 - Hold the pen still in the writing area for a second, in any app, for a quick note that goes
   to Memo Pad.
+- **Edit ▸ Clipboard History...**, in any app where you write, pastes one of the last ten
+  things you copied. They are forgotten when the Almanac turns off.
 === nowplaying
 The music or podcast that is playing, whichever app started it.
 

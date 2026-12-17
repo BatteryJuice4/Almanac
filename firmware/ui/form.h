@@ -462,6 +462,7 @@ enum {
     UI_CMD_SYMBOLS, /* 2026-12-09: the symbol picker, typing into the field */
     UI_CMD_REDO,    /* 2026-12-09: multi-step undo's other half */
     UI_CMD_APP_HELP, /* 2026-12-14: the app's Help page (ui_set_help_hooks) */
+    UI_CMD_CLIP_HISTORY, /* 2026-12-17: one of the last copies, pasted */
 };
 extern const ui_menu_t ui_edit_menu;
 
@@ -497,6 +498,14 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd);
 
 /* The clipboard: text, shared by every app (at most UI_CLIP_MAX bytes). */
 #define UI_CLIP_MAX (16 * 1024 - 1)
+/* The clipboard history (Edit > Clipboard History...): the last UI_CLIP_COPIES texts copied
+ * or cut in fields, newest first, in PSRAM only and cleared when the device turns off. What an
+ * app puts on the clipboard itself (ui_clip_set, pda_clipboard_set: a password, say) stays out. */
+#define UI_CLIP_COPIES 10
+void ui_clip_copy(const char *t, int len); /* the clipboard and the history */
+int ui_clip_copies(void);
+const char *ui_clip_copy_at(int i); /* 0 = newest; NULL past the end */
+void ui_clip_copies_clear(void);
 void ui_clip_set(const char *s, int len);
 const char *ui_clip_text(void); /* "" when empty */
 

@@ -3960,3 +3960,20 @@ underneath is left as it was (the note saves and puts back the rows it covers).
   needs none of Memo Pad's list memory); Memo Pad's list, when open underneath, shows it at once.
 - Its text (4 KB) is borrowed from the app heap of the app underneath for as long as the note is
   open, which is safe because that app is waiting meanwhile.
+
+## 2026-12-17: Clipboard history, as built (item 6)
+
+Edit ▸ **Clipboard History...** in every field (`ui/edit.c`): the last ten texts copied or cut,
+newest first, one line each; the one chosen is pasted and becomes the clipboard.
+
+- **Only the user's copies.** Copy and Cut in fields go in (`ui_clip_copy`); text an app puts on
+  the clipboard itself (`ui_clip_set`, `pda_clipboard_set`) does not, because that is how
+  Passwords hands over a password, and a password list shouldn't fill up with them. Password
+  fields were never copied.
+- **In memory only, forgotten at power-off** (`ui_clip_copies_clear()` in `power_off_now`, the
+  bytes wiped): nothing copied from a private record waits on the card or in the next session.
+- 32 KB of PSRAM after the undo history (`HAL_CLIP_COPIES_AT`; the clipboard area grows from 96
+  to 128 KB). A copy too long to fit with the others pushes the oldest out.
+- Copying the same text again moves it to the top rather than listing it twice.
+- No `pda.h` change. The menu item's letter is V, dropped (like the other Edit letters) in apps
+  whose own menus use it, as Memo Pad's do.

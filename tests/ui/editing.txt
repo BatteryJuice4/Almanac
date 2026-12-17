@@ -34,7 +34,7 @@ tap 85 90                   # Paste (still "world")
 check editing_menu_paste_$THEME
 key menu
 tap 70 8
-tap 85 138                  # Symbols...: the picker (pda.h revision 23)
+tap 85 154                  # Symbols...: the picker (pda.h revision 23)
 check editing_symbols_$THEME
 tap 160 170                 # @, typed at the cursor
 check editing_symbol_typed_$THEME

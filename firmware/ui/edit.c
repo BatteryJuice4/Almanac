@@ -22,6 +22,7 @@ static const ui_menu_item_t k_edit_items[] = {
     {UI_CMD_CUT, "Cut", 'X'},
     {UI_CMD_COPY, "Copy", 'C'},
     {UI_CMD_PASTE, "Paste", 'P'},
+    {UI_CMD_CLIP_HISTORY, "Clipboard History...", 'V'},
     {UI_CMD_SELECT_ALL, "Select All", 'S'},
     {0, NULL, 0},
     {UI_CMD_KEYBOARD, "Keyboard", 'K'},
@@ -53,6 +54,9 @@ static struct {
     uint16_t base_cursor;      /* the cursor when the base copy was taken */
     bool open_written;         /* the open step is already the history's last */
     bool typing;               /* the open step is a run of typing still going on */
+    char *copies;              /* the last copies, newest first, each ending in a NUL */
+    int copies_n;
+    size_t copies_len;
 } s;
 
 static bool areas(void)
@@ -66,8 +70,11 @@ static bool areas(void)
             s.base = a + UI_CLIP_MAX + 1;
             s.clip[0] = s.base[0] = '\0';
             s.hist = (uint8_t *)a + HAL_CLIP_UNDO_AT;
-            s.hist_cap = HAL_CLIP_AREA_BYTES - HAL_CLIP_UNDO_AT;
+            s.hist_cap = HAL_CLIP_COPIES_AT - HAL_CLIP_UNDO_AT;
             s.hist_len = 0;
+            s.copies = a + HAL_CLIP_COPIES_AT;
+            s.copies_n = 0;
+            s.copies_len = 0;
         }
     }
     return s.clip != NULL;
@@ -89,6 +96,111 @@ void ui_clip_set(const char *t, int len)
 const char *ui_clip_text(void)
 {
     return areas() ? s.clip : "";
+}
+
+/* ---- The clipboard history: the last UI_CLIP_COPIES copies -------------------------- */
+
+#define COPIES_CAP (HAL_CLIP_AREA_BYTES - HAL_CLIP_COPIES_AT)
+
+const char *ui_clip_copy_at(int i)
+{
+    if (!areas() || i < 0 || i >= s.copies_n) {
+        return NULL;
+    }
+    const char *p = s.copies;
+    while (i-- > 0) {
+        p += strlen(p) + 1;
+    }
+    return p;
+}
+
+int ui_clip_copies(void)
+{
+    return areas() ? s.copies_n : 0;
+}
+
+/* Takes copy i out of the history. */
+static void copy_remove(int i)
+{
+    char *p = (char *)ui_clip_copy_at(i);
+    size_t n = strlen(p) + 1;
+    memmove(p, p + n, s.copies_len - (size_t)(p - s.copies) - n);
+    s.copies_len -= n;
+    s.copies_n--;
+}
+
+void ui_clip_copy(const char *t, int len)
+{
+    ui_clip_set(t, len);
+    if (!areas()) {
+        return;
+    }
+    len = (int)strlen(s.clip); /* as kept: cut at UI_CLIP_MAX */
+    if (len == 0 || (size_t)len + 1 > COPIES_CAP) {
+        return;
+    }
+    for (int i = 0; i < s.copies_n; i++) { /* the same text again: it moves to the top */
+        if (!strcmp(ui_clip_copy_at(i), s.clip)) {
+            copy_remove(i);
+            break;
+        }
+    }
+    while (s.copies_n > 0 && (s.copies_n >= UI_CLIP_COPIES || s.copies_len + (size_t)len + 1 > COPIES_CAP)) {
+        copy_remove(s.copies_n - 1); /* the oldest goes */
+    }
+    memmove(s.copies + len + 1, s.copies, s.copies_len);
+    memcpy(s.copies, s.clip, (size_t)len + 1);
+    s.copies_len += (size_t)len + 1;
+    s.copies_n++;
+}
+
+void ui_clip_copies_clear(void)
+{
+    if (areas()) {
+        memset(s.copies, 0, s.copies_len); /* nothing left in the memory either */
+        s.copies_n = 0;
+        s.copies_len = 0;
+    }
+}
+
+/* Edit > Clipboard History...: one copy chosen, which becomes the clipboard. False if none. */
+static bool choose_copy(void)
+{
+    int n = ui_clip_copies();
+    if (!n) {
+        ui_alert(UI_ALERT_INFO, "Clipboard History", "Nothing has been copied since the Almanac was turned on.", "OK");
+        return false;
+    }
+    static char shown[UI_CLIP_COPIES][48];
+    const char *items[UI_CLIP_COPIES];
+    for (int i = 0; i < n; i++) {
+        const char *p = ui_clip_copy_at(i);
+        int k = 0, o = 0;
+        while (p[k] && o < (int)sizeof(shown[i]) - 4) { /* one line: line breaks as spaces */
+            int m = utf8_next(p, k, -1) - k;
+            if (o + m > (int)sizeof(shown[i]) - 4) {
+                break;
+            }
+            for (int j = 0; j < m; j++) {
+                char c = p[k + j];
+                shown[i][o++] = c == '\n' || c == '\t' || c == '\r' ? ' ' : c;
+            }
+            k += m;
+        }
+        if (p[k]) {
+            memcpy(shown[i] + o, "...", 3);
+            o += 3;
+        }
+        shown[i][o] = '\0';
+        items[i] = shown[i];
+    }
+    int k = ui_choose("Clipboard History", items, n, 0);
+    if (k < 0 || k >= n) {
+        return false;
+    }
+    const char *p = ui_clip_copy_at(k);
+    ui_clip_copy(p, (int)strlen(p)); /* the clipboard, and the top of the list */
+    return true;
 }
 
 /* ---- The undo history ---------------------------------------------------------------- */
@@ -354,7 +466,7 @@ static void changed(ui_form_t *f, ui_widget_t *w)
 
 bool ui_edit_command(ui_form_t *f, uint16_t cmd)
 {
-    if (cmd < UI_CMD_UNDO || cmd > UI_CMD_REDO) {
+    if ((cmd < UI_CMD_UNDO || cmd > UI_CMD_REDO) && cmd != UI_CMD_CLIP_HISTORY) {
         return false;
     }
     if (cmd == UI_CMD_KEYBOARD) {
@@ -390,13 +502,17 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd)
     case UI_CMD_COPY:
     case UI_CMD_CUT:
         if (sel && !fd->secret) { /* a password is never copied */
-            ui_clip_set(fd->buf + a, b - a);
+            ui_clip_copy(fd->buf + a, b - a); /* and into the history */
             if (cmd == UI_CMD_CUT && fd->editable && ui_field_delete_selection(fd)) {
                 changed(f, w);
             }
         }
         break;
+    case UI_CMD_CLIP_HISTORY:
     case UI_CMD_PASTE: {
+        if (cmd == UI_CMD_CLIP_HISTORY && (!fd->editable || !choose_copy())) {
+            break;
+        }
         const char *t = ui_clip_text();
         if (!fd->editable || !*t) {
             break;

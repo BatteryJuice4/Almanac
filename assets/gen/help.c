@@ -233,7 +233,9 @@ const help_page_t help_pages[] = {
      "- **Settings...** says which apps may show here, and whether opening one clears it.\n"
      "- The bell in the writing area shows when something is waiting.\n"
      "- Hold the pen still in the writing area for a second, in any app, for a quick note that goes\n"
-     "  to Memo Pad.\n"},
+     "  to Memo Pad.\n"
+     "- **Edit ▸ Clipboard History...**, in any app where you write, pastes one of the last ten\n"
+     "  things you copied. They are forgotten when the Almanac turns off.\n"},
     {"en", "nowplaying",
      "The music or podcast that is playing, whichever app started it.\n"
      "\n"
