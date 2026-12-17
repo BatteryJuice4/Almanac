@@ -3686,3 +3686,11 @@ Lua), for a C or Rust app `pda_malloc`'s blocks plus what is left of the app hea
 (`amalloc_largest`). Apps use it to size what they load at once, as devices' memory differs.
 Screen tests can fix the Lua arena with a `# lua-heap: KB` line, so pictures that show it stay the
 same under `--psram 8`. Example `sdk/examples/room.pda`, `tests/ui/room.txt`.
+
+**(4) Pictures for the app's own drawing: `pda.h` revision 47.** `pda_picture_decode` gives a PNG or
+JPEG as shades of grey fitted to a box, through the picture control's own readers (`os/image.c`:
+our PNG reader and TJpgDec), named as for picture controls (now also the file the app was opened
+with); `pda_gray` draws grey pixels dithered black on white (`jpeg_dither`, a row of error terms
+from the app heap), as the picture control does, in both themes. Grey only for now: colour panels
+are a later device's matter, and the readers make grey. Example `sdk/examples/darkroom.pda`
+(changes the picture in Lua), `tests/ui/darkroom.txt`.

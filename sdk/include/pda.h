@@ -72,7 +72,8 @@
  * pda_background_every, pda_launch_reason, PDA_EVT_REMINDER; the manifest's "background");
  * revision 45 (2026-12-16) opening things in other apps (pda_open, pda_share,
  * pda_launch_text, PDA_LAUNCH_OPEN/SHARE; the manifest's "opens" and "receives"); revision 46
- * (2026-12-16) the app's memory (pda_memory).
+ * (2026-12-16) the app's memory (pda_memory); revision 47 (2026-12-16) pictures decoded for the
+ * app's own drawing (pda_picture_decode, pda_gray).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -112,7 +113,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 46
+#define PDA_API_REVISION 47
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1692,6 +1693,21 @@ typedef struct {
     uint32_t largest;
 } pda_memory_t;
 int pda_memory(pda_memory_t *out);
+
+/* ---- Revision 47 (2026-12-16) --------------------------------------------------------------- */
+
+/* Pictures for the app's own drawing. pda_picture_decode reads a PNG or JPEG (named as for
+ * pda_ctl_set_picture: a file in the app's folder, "pkg:" and a path in its package, or the file
+ * it was opened with) as shades of grey, 0 black to 255 white, shrunk to fit box_w x box_h with
+ * its shape kept (never enlarged): rows of *w bytes, *w x *h in all. `gray` must hold box_w *
+ * box_h bytes (`cap`). Returns 0, PDA_E_NOENT, PDA_E_FORMAT (not a picture, or a kind not read:
+ * interlaced PNG, progressive JPEG), PDA_E_NOMEM, PDA_E_LIMIT (cap too small) or PDA_E_INVAL.
+ * Its size first: pda_picture_size. Colour pictures are read by their brightness.
+ *
+ * pda_gray draws w x h shades of grey (rows of w bytes) with their top left at x, y, dithered
+ * black on white as the picture control shows them (in mono and colour themes alike). */
+int pda_picture_decode(const char *name, int box_w, int box_h, uint8_t *gray, int cap, int *w, int *h);
+void pda_gray(int x, int y, int w, int h, const uint8_t *gray);
 
 #ifdef __cplusplus
 }

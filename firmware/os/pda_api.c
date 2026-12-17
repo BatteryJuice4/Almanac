@@ -40,6 +40,8 @@
 #include "os/pkg.h"
 #include "os/qrenc.h"
 #include "os/image.h"
+#include "os/jpeg.h"
+#include "os/png.h"
 #include "os/notify.h"
 #include "ui/rich.h"
 #include "ui/theme.h"
@@ -2410,6 +2412,7 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
 
 static bool valid_name(const char *name);
 static bool file_path(const char *name, char *out, size_t cap);
+static bool read_path(const char *name, char *out, size_t cap);
 
 /* The most pixels a picture is kept at (bigger ones are shrunk when loaded; zooming in
  * past that enlarges its pixels): 384 KB of the app heap. */
@@ -2420,7 +2423,7 @@ static bool file_path(const char *name, char *out, size_t cap);
 static bool image_path(const char *name, char *out, size_t cap)
 {
     if (!name || strncmp(name, "pkg:", 4) != 0) {
-        return file_path(name, out, cap);
+        return read_path(name, out, cap); /* also the file it was opened with (revision 45) */
     }
     const char *rel = name + 4, *part = rel;
     for (const char *c = rel;; c++) {
@@ -2471,6 +2474,51 @@ int pda_picture_size(const char *name, int *w, int *h)
         *h = ih;
     }
     return rc;
+}
+
+/* ---- Revision 47 ---- */
+
+int pda_picture_decode(const char *name, int box_w, int box_h, uint8_t *gray, int cap, int *w, int *h)
+{
+    char p[HAL_FS_PATH_MAX];
+    int gw = 0, gh = 0;
+    if (w) {
+        *w = 0;
+    }
+    if (h) {
+        *h = 0;
+    }
+    if (!gray || box_w < 1 || box_h < 1 || box_w > PNG_MAX_SIDE || box_h > PNG_MAX_SIDE ||
+        !image_path(name, p, sizeof(p))) {
+        return PDA_E_INVAL;
+    }
+    if (cap < 0 || (long)cap < (long)box_w * box_h) {
+        return PDA_E_LIMIT;
+    }
+    int rc = image_rc(image_decode_fit(p, box_w, box_h, gray, &gw, &gh));
+    if (rc == PDA_OK) {
+        if (w) {
+            *w = gw;
+        }
+        if (h) {
+            *h = gh;
+        }
+    }
+    return rc;
+}
+
+void pda_gray(int x, int y, int w, int h, const uint8_t *gray)
+{
+    if (!gray || w < 1 || h < 1 || w > 1000 || h > 1000) {
+        return;
+    }
+    size_t mark = os_app_heap_mark();
+    uint8_t *bits = os_app_alloc_raw((size_t)((w + 7) / 8) * (size_t)h);
+    if (bits) {
+        jpeg_dither(gray, w, h, bits);
+        DRAW(ui_fb_fill_rect(lim(x), lim(y), w, h, UI_WHITE); ui_fb_bitmap(lim(x), lim(y), bits, w, h, (w + 7) / 8, UI_BLACK));
+    }
+    os_app_heap_release(mark);
 }
 
 int pda_ctl_set_picture(uint16_t id, const char *name)

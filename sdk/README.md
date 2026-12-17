@@ -166,6 +166,8 @@ white in mono mode.
 | `pda.round_rect(x, y, w, h, [radius], [color])` / `pda.fill_round_rect(...)` | Radius 0–8, default 4. |
 | `pda.circle(cx, cy, r, [color])` | Filled circle. |
 | `pda.bitmap(x, y, w, h, bits, [color])` | `bits` is a string of rows, `(w + 7) // 8` bytes each, most significant bit first; 1 = draw. |
+| `pda.gray(x, y, w, h, bytes)` | Revision 47: draws `w` x `h` shades of grey (a string of rows of `w` bytes, 0 black to 255 white), dithered black on white as picture controls show them. |
+| `pda.decode_picture(name, box_w, box_h)` | Revision 47: a PNG or JPEG (named as for picture controls: in the app's folder, `"pkg:path"`, or the file it was opened with) as shades of grey shrunk to fit `box_w` x `box_h` (1–1000 each, never enlarged): `w, h, bytes`, or nil and why. Example: `sdk/examples/darkroom.pda`. |
 | `pda.text(x, y, s, [font], [color])` → end x | `y` is the top of the line. |
 | `pda.text_width(s, [font])`, `pda.font_height([font])` | |
 | `pda.setting(key)` | Revision 19: a value from your settings page (the manifest's `"settings"`): a boolean for a switch, a number, a string for text, and for a choice its number from 1 **and** its name (two results). `nil` for a key the page doesn't have. Values never set read as the defaults. |
@@ -933,3 +935,5 @@ opens it), `pda_share` (text, to the apps that take it), `pda_launch_text` and
 `PDA_LAUNCH_OPEN` / `PDA_LAUNCH_SHARE`; the manifest's `"opens"` and `"receives"`.
 Revision 46 adds `pda_memory` (`pda_memory_t`: total, used, peak and largest, in bytes): for a C
 or Rust app, `pda_malloc`'s memory and the app heap it grows into.
+Revision 47 adds pictures for the app's own drawing: `pda_picture_decode` (a PNG or JPEG as
+shades of grey fitted to a box) and `pda_gray` (draws them dithered).

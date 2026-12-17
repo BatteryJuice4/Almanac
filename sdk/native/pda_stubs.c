@@ -875,3 +875,13 @@ int pda_memory(pda_memory_t *out)
 {
     return pda__api->memory(out);
 }
+
+int pda_picture_decode(const char *name, int box_w, int box_h, uint8_t *gray, int cap, int *w, int *h)
+{
+    return pda__api->picture_decode(name, box_w, box_h, gray, cap, w, h);
+}
+
+void pda_gray(int x, int y, int w, int h, const uint8_t *gray)
+{
+    pda__api->gray(x, y, w, h, gray);
+}

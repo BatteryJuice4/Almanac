@@ -1,0 +1,17 @@
+# themes: both
+# pda.h revision 47 (sdk/examples/darkroom.pda): a PNG in the app's package decoded to shades of
+# grey fitted to a box (pda.decode_picture, pda.picture_size), changed by the app in Lua and drawn
+# dithered by pda.gray: as printed, as a negative, posterized.
+copydir sdk/examples/darkroom.pda /sd/PDA/apps/darkroom.pda
+usb connect
+usb eject
+wait 100
+app darkroom
+wait 50
+check darkroom_print_$THEME
+tap 110 194                 # Negative
+wait 50
+check darkroom_negative_$THEME
+tap 180 194                 # Poster
+wait 50
+check darkroom_poster_$THEME

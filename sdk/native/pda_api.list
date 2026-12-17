@@ -173,3 +173,5 @@ pda_open
 pda_share
 pda_launch_text
 pda_memory
+pda_picture_decode
+pda_gray

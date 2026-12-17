@@ -3306,6 +3306,38 @@ static int l_memory(lua_State *L)
     return 1;
 }
 
+/* Revision 47. pda.decode_picture(name, box_w, box_h) -> w, h, grey bytes (a string of
+ * w * h, 0 black .. 255 white), or nil and why. pda.gray(x, y, w, h, bytes) draws them. */
+static int l_decode_picture(lua_State *L)
+{
+    const char *name = luaL_checkstring(L, 1);
+    lua_Integer bw = luaL_checkinteger(L, 2), bh = luaL_checkinteger(L, 3);
+    luaL_argcheck(L, bw >= 1 && bw <= 1000, 2, "width 1..1000");
+    luaL_argcheck(L, bh >= 1 && bh <= 1000, 3, "height 1..1000");
+    uint8_t *buf = lua_newuserdatauv(L, (size_t)(bw * bh), 0);
+    int w = 0, h = 0;
+    int rc = pda_picture_decode(name, (int)bw, (int)bh, buf, (int)(bw * bh), &w, &h);
+    if (rc < 0) {
+        return fail_code(L, rc);
+    }
+    lua_pushinteger(L, w);
+    lua_pushinteger(L, h);
+    lua_pushlstring(L, (const char *)buf, (size_t)w * (size_t)h);
+    return 3;
+}
+
+static int l_gray(lua_State *L)
+{
+    lua_Integer x = luaL_checkinteger(L, 1), y = luaL_checkinteger(L, 2);
+    lua_Integer w = luaL_checkinteger(L, 3), h = luaL_checkinteger(L, 4);
+    size_t len;
+    const char *g = luaL_checklstring(L, 5, &len);
+    luaL_argcheck(L, w >= 1 && h >= 1 && w <= 1000 && h <= 1000, 3, "size 1..1000");
+    luaL_argcheck(L, len >= (size_t)(w * h), 5, "fewer than w * h bytes");
+    pda_gray((int)x, (int)y, (int)w, (int)h, (const uint8_t *)g);
+    return 0;
+}
+
 static int l_launch_text(lua_State *L)
 {
     char *buf = lua_newuserdatauv(L, PDA_SHARE_MAX, 0);
@@ -3754,6 +3786,8 @@ int luaopen_pda(lua_State *L)
         {"share", l_share},
         {"launch_text", l_launch_text},
         {"memory", l_memory}, /* revision 46 */
+        {"decode_picture", l_decode_picture}, /* revision 47 */
+        {"gray", l_gray},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

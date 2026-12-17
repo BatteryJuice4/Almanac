@@ -60,6 +60,25 @@ The eight panel colors (`pda.BLACK`, `BLUE`, `GREEN`, `CYAN`, `RED`, `MAGENTA`, 
 `WHITE`) exist for things that really are colored, like a map. In black-and-white mode
 each turns into black or white, so check that your screen still makes sense.
 
+## Pictures you draw yourself
+
+A [picture control](controls.md) shows a PNG or JPEG with zoom buttons. To draw one
+yourself, say as a game's background or with your own changes, decode it to shades of grey:
+`pda.decode_picture(name, box_w, box_h)` returns its width, height and a string of bytes, 0
+black to 255 white, a row after another, shrunk to fit the box. Change the bytes if you like,
+then draw them with `pda.gray(x, y, w, h, bytes)`, dithered black on white as the picture
+control shows pictures.
+
+```lua
+{{#include ../../examples/darkroom.pda/main.lua:decode}}
+```
+
+```lua
+{{#include ../../examples/darkroom.pda/main.lua:draw}}
+```
+
+Decode once, in `start`, not in `draw`: reading a picture takes far longer than drawing it.
+
 ## Drawing with the pen
 
 Pen events outside controls come to `pen_down`, `pen_move` and `pen_up` with app-area

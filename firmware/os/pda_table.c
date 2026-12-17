@@ -177,4 +177,6 @@ const pda_api_table_t pda_api_table = {
     pda_share,
     pda_launch_text,
     pda_memory,
+    pda_picture_decode,
+    pda_gray,
 };
