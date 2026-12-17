@@ -2,7 +2,7 @@
 # The music player (os/media.c, docs/music.md) and pda.h revision 53 (sdk/examples/jukebox.pda):
 # a device with a speaker, songs in PDA/music; Jukebox lists them by their tags and plays a
 # queue on the speaker; the music goes on with the app closed, the launcher's title row shows a
-# note, and Now Playing pauses, skips and stops it. Headphone keys work it too.
+# note, and Now Playing pauses, skips and stops it.
 part builtin speaker
 reboot
 wait 100
