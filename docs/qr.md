@@ -105,6 +105,14 @@ Add / Memo / Cancel (a memo: Save / Cancel). A record that fails to parse when t
 opens is reported by that app in its own words ("... could not be read"); nothing is
 added. Choosing **Memo** at the confirmation keeps the raw text instead.
 
+### Links for an app (2026-12-17)
+
+Plain text that starts with a link's scheme (`otpauth://...`, `postcard:...`: a letter, then
+letters, digits, `+`, `-` or `.`, and a colon) goes to the app whose manifest `"opens"` that
+scheme, as `pda_open` would (revision 45; several apps: Open With asks). Text with no such
+app is offered as a memo as before, except an `otpauth:` code: it holds a secret for login
+codes, so the Camera says to install an authenticator app instead.
+
 ### Installed apps (`pda.h` revision 5)
 
 An app says in its `manifest.json` which `KIND`s it takes:

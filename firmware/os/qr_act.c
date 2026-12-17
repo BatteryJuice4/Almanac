@@ -11,9 +11,11 @@
 #include "apps/apps.h"
 #include "hal.h"
 #include "os/net.h"
+#include "os/open.h"
 #include "os/os.h"
 #include "os/pkg.h"
 #include "ui/form.h"
+#include "pda.h"
 
 #define TAG     "qr"
 #define TITLE   "Scan"
@@ -402,6 +404,26 @@ bool qr_act_offer(const char *s, int n)
     return done;
 }
 
+/* "otpauth://..." -> 7: the length of a link's scheme (a letter, then letters, digits, '+',
+ * '-' or '.', up to 31, then ':'), or 0 when the text doesn't start with one. */
+static int scheme_len(const char *s, int n)
+{
+    if (n < 2 || !((s[0] | 0x20) >= 'a' && (s[0] | 0x20) <= 'z')) {
+        return 0;
+    }
+    for (int i = 1; i < n && i < 32; i++) {
+        char c = s[i];
+        if (c == ':') {
+            return i;
+        }
+        if (!((c | 0x20) >= 'a' && (c | 0x20) <= 'z') && !(c >= '0' && c <= '9') && c != '+' && c != '-' &&
+            c != '.') {
+            return 0;
+        }
+    }
+    return 0;
+}
+
 static bool offer(const char *s, int n)
 {
     if (n <= 0) {
@@ -456,10 +478,31 @@ static bool offer(const char *s, int n)
         snprintf(msg, sizeof(msg), "Save this link as a memo? %s", show);
         return ui_alert(UI_ALERT_CONFIRM, TITLE, msg, "Save|Cancel") == 0 && save_memo(s, n);
     case QR_TEXT:
-    default:
+    default: {
+        /* A link of a scheme an app opens ("otpauth:", "postcard:"): to that app, as pda_open. */
+        int k = scheme_len(s, n);
+        if (k > 0 && n < PDA_SHARE_MAX) {
+            char *link = os_app_alloc((size_t)n + 1);
+            if (link) {
+                memcpy(link, s, (size_t)n);
+                link[n] = '\0';
+                int r = open_thing(link);
+                if (r == 1 || r == 0) {
+                    return r == 1; /* handed over, or the user cancelled the choice */
+                }
+            }
+        }
+        if (k == 7 && strncasecmp(s, "otpauth", 7) == 0) { /* a secret: never a plain memo */
+            ui_alert(UI_ALERT_INFO, TITLE,
+                     "This code holds the secret for two-step login codes. Install an "
+                     "authenticator app to use it.",
+                     "OK");
+            return false;
+        }
         shown(s, n, show, sizeof(show));
         snprintf(msg, sizeof(msg), "Save this text as a memo? \"%s\"", show);
         return ui_alert(UI_ALERT_CONFIRM, TITLE, msg, "Save|Cancel") == 0 && save_memo(s, n);
+    }
     }
 }
 

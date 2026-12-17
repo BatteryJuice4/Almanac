@@ -44,6 +44,7 @@
 #include "os/nfc_read.h"
 #include "os/nfcbeam.h"
 #include "os/evt.h"
+#include "pda.h"
 #include "os/exp.h"
 #include "os/aud_proto.h"
 #include "os/mesh_proto.h"
@@ -1480,6 +1481,20 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             fail("type: more than %s characters in one command", "60");
         }
         return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "cliphas") == 0) {
+        /* cliphas WORDS...: the clipboard holds that text (as filehas); cliphas alone: it is
+         * empty */
+        static char text[1024], clip[4096];
+        join_words(argv + 1, argc - 1, text, sizeof(text));
+        int n = pda_clipboard_get(clip, sizeof(clip));
+        if (n < 0) {
+            clip[0] = '\0';
+        }
+        if (argc == 1 ? clip[0] != '\0' : !strstr(clip, text)) {
+            fail("cliphas: the clipboard holds \"%s\"", clip);
+        }
+        return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "filehas") == 0 && argc >= 3) {
         /* filehas PATH WORDS...: the file holds that text (words joined by spaces, \n =

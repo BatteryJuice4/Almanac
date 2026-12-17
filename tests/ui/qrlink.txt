@@ -1,0 +1,30 @@
+# themes: both
+# A scanned code that is a link of some scheme (os/qr_act.c): it goes to the app whose
+# manifest "opens" that scheme, as pda_open would (sdk/examples/postcard.pda); a plain text
+# with a colon is still offered as a memo; an otpauth: secret with no app to open it is never
+# offered as a memo.
+settime 2026-12-17T10:00
+copydir sdk/examples/postcard.pda /sd/PDA/apps/postcard.pda
+usb connect
+usb eject
+wait 100
+camera picture poster
+exp insert camera                 # opens Camera
+wait 100
+exp power on
+tap 66 208                        # Scan
+wait 100
+camera code postcard:from the harbour
+wait 200
+check qrlink_postcard_$THEME
+app camera
+wait 100
+tap 66 208                        # Scan
+wait 100
+camera code Note: the boats are out
+wait 100
+check qrlink_memo_$THEME
+tap 88 220                        # Cancel
+camera code otpauth://totp/Example:sam?secret=JBSWY3DPEHPK3PXP
+wait 100
+check qrlink_secret_$THEME
