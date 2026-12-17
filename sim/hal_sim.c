@@ -22,6 +22,8 @@
 #endif
 
 #include "os/evt.h"
+#include "os/open.h"
+#include "pda.h"
 #include "os/hidkey.h"
 #include "os/os.h"
 #include "os/pkg.h"
@@ -403,6 +405,13 @@ int64_t hal_rtc_get(void)
     return base + s_rtc_offset;
 }
 
+void sim_rtc_skip(int64_t seconds)
+{
+    s_rtc_offset += seconds;
+    LOG_I(TAG, "clock skipped ahead %lld s", (long long)seconds);
+    evt_post_simple(EVT_NIL); /* an off device works out its alarm again */
+}
+
 void hal_rtc_set(int64_t seconds)
 {
     s_rtc_offset = 0;
@@ -698,8 +707,33 @@ static void wait_interactive(int32_t timeout_ms)
     }
 }
 
+static char s_open_what[600];
+static bool s_open_share, s_open_pending;
+
+void sim_defer_open(bool share, const char *what)
+{
+    snprintf(s_open_what, sizeof(s_open_what), "%s", what);
+    s_open_share = share;
+    s_open_pending = true;
+    evt_post_simple(EVT_NIL);
+}
+
+/* A script's or Studio's `open` / `share`, as an app would ask (os/open.c). */
+static void run_deferred_open(void)
+{
+    if (!s_open_pending) {
+        return;
+    }
+    s_open_pending = false;
+    int r = s_open_share ? open_share(s_open_what) : open_thing(s_open_what);
+    LOG_I(TAG, "%s \"%s\": %s", s_open_share ? "share" : "open", s_open_what,
+          r == 1 ? "handed over" : r == 0 ? "cancelled" : r == PDA_E_NOENT ? "no app takes it"
+                                                                        : "refused");
+}
+
 void hal_wait_for_event(int32_t timeout_ms)
 {
+    run_deferred_open();
     if (evt_pending()) {
         return;
     }

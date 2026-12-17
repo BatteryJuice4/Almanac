@@ -75,6 +75,12 @@ void sim_prepare_storage(bool clean, bool no_sd);
 
 /* ---- Virtual clock (headless) ---- */
 void sim_advance_time(uint32_t ms);
+/* Moves the wall clock (hal_rtc_get) forward, not the running time, and wakes the loop, so
+ * alarms, reminders and background runs that fall due happen (script `skip`). */
+void sim_rtc_skip(int64_t seconds);
+/* Script `open` / `share`: done as an app's pda_open / pda_share would, the next time the
+ * device waits for an event (not inside the command: a chooser may open). */
+void sim_defer_open(bool share, const char *what);
 
 /* Posts a pen event at screen pixel x,y: as raw readings while the Digitizer screen asks
  * for them (hal_touch_raw). The simulated panel's raw Y runs bottom to top. */

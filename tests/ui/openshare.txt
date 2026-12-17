@@ -1,0 +1,28 @@
+# themes: both
+# open / share: links, files and text handed to the device as an app would (pda_open, pda_share),
+# for trying an app's "opens" and "receives" (Studio's Device > Open a Link..., Send Text...).
+settime 2026-12-16T10:00
+copydir sdk/examples/postcard.pda /sd/PDA/apps/postcard.pda
+putfile /sd/Cards/harbour.card Greetings from the harbour.\nThe boats are out.
+usb connect
+usb eject
+wait 100
+app memo
+wait 50
+open /sd/Cards/harbour.card
+wait 100
+check openshare_file_$THEME
+app memo
+wait 50
+open postcard:hello
+wait 100
+check openshare_link_$THEME
+app memo
+wait 50
+share Meet at the harbour, 6pm
+wait 100
+check openshare_share_$THEME
+tap 60 195                      # Postcard
+tap 30 220                      # OK
+wait 100
+check openshare_received_$THEME

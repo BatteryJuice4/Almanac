@@ -1338,6 +1338,33 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if ((strcmp(cmd, "open") == 0 || strcmp(cmd, "share") == 0) && argc >= 2) {
+        /* open LINK-OR-PATH / share TEXT: as an app's pda_open / pda_share (os/open.c) */
+        char what[600] = {0};
+        for (int i = 1; i < argc; i++) {
+            if (i > 1) {
+                strncat(what, " ", sizeof(what) - strlen(what) - 1);
+            }
+            strncat(what, argv[i], sizeof(what) - strlen(what) - 1);
+        }
+        sim_defer_open(cmd[0] == 's', what);
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "skip") == 0 && argc == 2) {
+        /* skip 15m | 2h | 1d | 90s: as if that much time had gone by on the clock (alarms,
+         * reminders, background runs fall due), the running time unchanged. */
+        char *end;
+        long n = strtol(argv[1], &end, 10);
+        long unit = !*end || !strcmp(end, "s") ? 1 : !strcmp(end, "m") ? 60 : !strcmp(end, "h") ? 3600
+                  : !strcmp(end, "d")             ? 86400
+                                                  : 0;
+        if (n <= 0 || !unit || n > 366L * 86400 / unit) {
+            fail("skip %s: give a time such as 15m, 2h or 1d", argv[1]);
+            return SCRIPT_CONTINUE;
+        }
+        sim_rtc_skip((int64_t)n * unit);
+        return SCRIPT_POSTED;
+    }
     if (strcmp(cmd, "settime") == 0 && (argc == 2 || argc == 3)) {
         char date[32] = {0};
         const char *tod = argc == 3 ? argv[2] : NULL;

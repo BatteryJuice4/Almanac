@@ -1,0 +1,29 @@
+# skip: the clock jumps while the device is off, and the background runs that fall due happen
+# (Studio's Device > Skip Ahead uses it a minute at a time).
+settime 2026-12-16T10:00
+copydir sdk/examples/nudge.pda /sd/PDA/apps/nudge.pda
+usb connect
+usb eject
+wait 100
+app nudge
+wait 50
+tap 10 150                      # Run every 15 minutes while off
+wait 50
+tap 30 220                      # Allow
+wait 50
+filehas /flash/appsched.txt b\snudge\s15
+app memo
+wait 50
+key power                       # off
+wait 100
+power state off
+skip 15m
+wait 2000
+skip 15m
+wait 2000
+skip 15m
+wait 2000
+skip 15m
+wait 2000
+power state off
+filehas /sd/PDA/appdata/nudge/runs.txt 4

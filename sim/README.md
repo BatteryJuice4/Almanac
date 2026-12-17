@@ -87,6 +87,9 @@ of earlier input.
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
 | `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
+| `skip 15m\|2h\|1d\|90s` | Move the clock forward by that much, as if the time had gone by, without the running time: alarms, reminders and background runs that fall due happen (each one once, so step through a long time in short skips; Studio's Device ▸ Skip Ahead does) |
+| `open LINK\|PATH` | Hand a link (`postcard:hello`, `https://...`) or a card file (`/sd/...`) to the device as an app's `pda_open` would: the app that opens it starts, or Open With asks (`os/open.c`); done the next time the device waits, so a chooser can show |
+| `share TEXT` | The same for `pda_share`: Send To lists the apps that take text |
 | `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space, `\t` tab. `#` cannot appear (it starts a comment) |
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
