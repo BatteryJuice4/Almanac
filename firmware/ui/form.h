@@ -506,6 +506,18 @@ void ui_clip_copy(const char *t, int len); /* the clipboard and the history */
 int ui_clip_copies(void);
 const char *ui_clip_copy_at(int i); /* 0 = newest; NULL past the end */
 void ui_clip_copies_clear(void);
+/* The pen held still in a field (2026-12-17): Select Word, Select All, Cut, Copy, Paste and
+ * Clipboard History... as they apply, in any field, read-only ones too (never a password's). */
+void ui_field_hold_menu(ui_form_t *f, uint16_t id);
+/* A code in a text (a sign-in code from a message): the first run of 4-8 digits, perhaps in two
+ * groups ("482 913"), that isn't part of a word, a time, a date or an amount; the digits only. */
+bool ui_find_code(const char *s, char *out, int cap);
+/* Text shown in a window to select from: holding the pen in it copies (ui_field_hold_menu). For
+ * text an app draws itself (a message, a mail). Done or Home closes it. */
+void ui_text_select(const char *title, const char *text);
+/* Text an app draws itself, held: Copy Text, Copy Code (if ui_find_code finds one) and Select
+ * Text... (ui_text_select). Under the pen (ui_form_hold_point). */
+void ui_text_hold_menu(const char *text);
 void ui_clip_set(const char *s, int len);
 const char *ui_clip_text(void); /* "" when empty */
 

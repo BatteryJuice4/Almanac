@@ -1142,3 +1142,9 @@ Not saved: the card can't be written	No guardada: no se puede escribir en la tar
 Clipboard History...	Historial del portapapeles...	Historique du presse-papiers...	Zwischenablage-Verlauf...	クリップボード履歴...
 Clipboard History	Historial del portapapeles	Historique du presse-papiers	Zwischenablage-Verlauf	クリップボード履歴
 Nothing has been copied since the Almanac was turned on.	No se ha copiado nada desde que se encendió el Almanac.	Rien n'a été copié depuis que l'Almanac est allumé.	Seit dem Einschalten des Almanac wurde nichts kopiert.	Almanacの電源を入れてから何もコピーされていません。
+Select Word	Seleccionar palabra	Sélectionner le mot	Wort auswählen	単語を選択
+Copy Text	Copiar texto	Copier le texte	Text kopieren	テキストをコピー
+Copy Code %s	Copiar código %s	Copier le code %s	Code %s kopieren	コード %s をコピー
+Select Text...	Seleccionar texto...	Sélectionner du texte...	Text auswählen...	テキストを選択...
+Select Text	Seleccionar texto	Sélectionner du texte	Text auswählen	テキストを選択
+Hold the text to copy.	Mantén el texto para copiar.	Maintenez le texte pour copier.	Text halten zum Kopieren.	長押しでコピー。

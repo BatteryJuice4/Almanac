@@ -1,0 +1,33 @@
+# themes: both
+# Holding the pen still on a styled text view (pda.h revision 22's views, any card app; the
+# Browser's pages): Copy Text, Select Text... with the view's text without its markup
+# (ui_rich_plain), and the copy pasted into a memo.
+settime 2026-12-17T09:00
+copydir sdk/examples/help.pda /sd/PDA/apps/help.pda
+usb connect
+usb eject
+wait 100
+app help
+wait 100
+down 120 60                     # held on the text, not on a link
+wait 700
+up 120 60
+wait 50
+check viewhold_menu_$THEME
+tap 140 102                     # Select Text...
+wait 50
+check viewhold_select_$THEME
+tap 30 222                      # Done
+down 120 60
+wait 700
+up 120 60
+tap 130 85                      # Copy Text
+app memo
+wait 100
+tap 24 229                      # New
+down 100 27                     # held in the empty memo: Paste
+wait 700
+up 100 27
+tap 120 45
+wait 50
+check viewhold_pasted_$THEME

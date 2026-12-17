@@ -890,3 +890,55 @@ int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count)
     }
     return idx;
 }
+
+/* ---- The text without its markup (2026-12-17: holding a view to copy) ---------------- */
+
+typedef struct {
+    char *out;
+    int cap, n;
+    int ls; /* where the line started */
+    bool line_has;
+} plain_t;
+
+static void plain_put(plain_t *p, const char *s, int n)
+{
+    if (p->n + n < p->cap) {
+        memcpy(p->out + p->n, s, (size_t)n);
+        p->n += n;
+    }
+}
+
+static bool plain_item(void *ctx, const rw_item_t *it)
+{
+    plain_t *p = ctx;
+    if (it->kind == RW_CHAR) {
+        char u[4];
+        plain_put(p, u, utf8_encode(it->c, u));
+        p->line_has = true;
+    } else if (it->kind == RW_BULLET && p->n + 2 < p->cap) { /* it comes after the line's letters */
+        memmove(p->out + p->ls + 2, p->out + p->ls, (size_t)(p->n - p->ls));
+        memcpy(p->out + p->ls, "- ", 2);
+        p->n += 2;
+    } else if (it->kind == RW_LINE_END) {
+        plain_put(p, "\n", 1);
+        p->ls = p->n;
+        p->line_has = false;
+    }
+    return true;
+}
+
+int ui_rich_plain(const ui_rich_t *rt, char *out, int cap)
+{
+    if (!out || cap <= 0) {
+        return 0;
+    }
+    plain_t p = {out, cap, 0, 0, false};
+    if (rt) {
+        rich_walk(rt, 30000, plain_item, &p); /* wide: lines break only where the text does */
+    }
+    while (p.n > 0 && p.out[p.n - 1] == '\n') {
+        p.n--;
+    }
+    out[p.n] = '\0';
+    return p.n;
+}

@@ -867,6 +867,9 @@ Revision 22 adds styled text views: `PDA_CTL_TEXTVIEW` (`PDA_STYLE_TEXTVIEW_FRAM
 with `value` = the tapped link's number (1..) and `pda_ctl_get_link(id, n, buf, cap)` for
 its target; `pda_ctl_find(id, text, dir, &count)` for text views and fields, and
 `pda_find_bar(id)`. `pda_ctl_get_value` / `set_value` are the scroll in pixels.
+Holding the pen still on a field or a text view needs no code either (2026-12-17): a field
+offers Select Word, Select All, Cut, Copy and Paste as they apply (never a password field's),
+a text view Copy Text, Copy Code (a sign-in code found in it) and Select Text....
 Revision 23 adds QR codes: `PDA_CTL_QR` (styles `PDA_STYLE_QR_LOW` / `_QUARTILE` /
 `_HIGH`, default medium), its text through `pda_ctl_set_long_text()` (up to
 `PDA_QR_MAX` bytes; the code is made at once, about 4 KB of the app heap), its size in

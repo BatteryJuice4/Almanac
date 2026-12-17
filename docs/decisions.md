@@ -3977,3 +3977,23 @@ newest first, one line each; the one chosen is pasted and becomes the clipboard.
 - Copying the same text again moves it to the top rather than listing it twice.
 - No `pda.h` change. The menu item's letter is V, dropped (like the other Edit letters) in apps
   whose own menus use it, as Memo Pad's do.
+
+## 2026-12-17: Holding the pen on text to copy and paste (user)
+
+The user asked for a menu when the pen is held inside a text field (select, select all, copy,
+paste) usable in nearly any app: a sign-in code from a text into a field, a name or address from a
+message into the Browser or Address Book.
+
+- **Fields** (`ui_field_hold_menu`, `ui/edit.c`; started in `ui/form.c` when the pen stays within
+  5 pixels for `UI_HOLD_MS`): Select Word (without the punctuation around it, so "482913." gives the
+  digits), Select All, Cut, Copy, Paste and Clipboard History..., each only when it applies; after
+  a Select the menu comes again to copy. Read-only fields offer no Cut or Paste; password fields
+  nothing. Every field has it: built-in apps, Lua, C and Rust card apps, dialogs.
+- **Text an app draws** (`ui_text_hold_menu`): Copy Text, **Copy Code NNNNNN** when
+  `ui_find_code` finds one (4-8 digits, perhaps "482 913", not inside a word, a phone number, a
+  time, a date or an amount) and Select Text..., a window with the text in a read-only field to
+  hold and copy from (`ui_text_select`). Used by Messages' texts, Mail's body and every styled text
+  view (`ui_rich_plain` gives a view's text without markup), so the Browser, Feeds, Reader-like card
+  apps get it with no change.
+- Dragging still selects in fields and scrolls views; only a still pen opens the menu.
+- No `pda.h` change.

@@ -85,6 +85,16 @@ int main(void)
     evt_init();
     ui_fb_init();
     test_copies();
+    {
+        char c[12];
+        CHECK(ui_find_code("Your code is 482913.", c, sizeof(c)) && !strcmp(c, "482913"));
+        CHECK(ui_find_code("Code: 482 913, valid 10 min", c, sizeof(c)) && !strcmp(c, "482913"));
+        CHECK(ui_find_code("G-123456 is your code", c, sizeof(c)) && !strcmp(c, "123456"));
+        CHECK(ui_find_code("Meet at 12:30 on 17/12/2026, code 7741", c, sizeof(c)) && !strcmp(c, "7741"));
+        CHECK(!ui_find_code("Call +44 7700 900123 about the 12.50 GBP", c, sizeof(c)));
+        CHECK(!ui_find_code("Card ending A4421", c, sizeof(c)));
+        CHECK(!ui_find_code("Seen 12 times", c, sizeof(c)));
+    }
     ui_form_draw(&s_form);
     evt_t last;
 

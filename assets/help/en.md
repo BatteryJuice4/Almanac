@@ -230,6 +230,9 @@ What happened while you were not looking: alarms, messages, mail, and news from 
 - The bell in the writing area shows when something is waiting.
 - Hold the pen still in the writing area for a second, in any app, for a quick note that goes
   to Memo Pad.
+- **Hold the pen still on text** to copy it: in a field for Select Word, Select All, Cut, Copy
+  and Paste; on a text message, a mail or a page for Copy Text, Select Text... and, when the
+  text has a sign-in code, Copy Code.
 - **Edit ▸ Clipboard History...**, in any app where you write, pastes one of the last ten
   things you copied. They are forgotten when the Almanac turns off.
 === nowplaying

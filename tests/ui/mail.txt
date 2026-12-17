@@ -52,6 +52,13 @@ check mail_list_$THEME
 tap 100 30                  # Ann's message
 wait 50
 check mail_msg_$THEME
+down 100 90                 # the body held: Copy Text, Select Text... (ui_text_hold_menu)
+wait 700
+up 100 90
+wait 50
+check mail_bodyhold_$THEME
+tap 200 190                 # away: nothing chosen
+wait 50
 tap 100 22                  # the header: every address and the date
 wait 50
 check mail_fullhead_$THEME

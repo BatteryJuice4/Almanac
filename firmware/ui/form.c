@@ -4359,6 +4359,10 @@ static void rich_pen_down(ui_form_t *f, ui_widget_t *w, int x, int y)
         return;
     }
     f->track_part = PANE_DRAG; /* the pen drags the text */
+    s_hold_at = hal_time_ms() + UI_HOLD_MS; /* or, held still, offers it to copy */
+    s_hold_x = (int16_t)x;
+    s_hold_y = (int16_t)y;
+    os_set_timeout(UI_HOLD_MS);
     s_pane_y = (int16_t)y;
 }
 
@@ -4372,6 +4376,7 @@ static void rich_pen_move(ui_form_t *f, ui_widget_t *w, int x, int y)
             draw_widget(f, w, false);
         }
     } else if (f->track_part == PANE_DRAG) {
+        hold_moved(x, y);
         rich_to(f, w, rt->top + s_pane_y - y);
         s_pane_y = (int16_t)y;
     } else if (f->track_part >= PART_THUMB * 1000) {
@@ -4683,6 +4688,12 @@ static bool pen_down(ui_form_t *f, int x, int y)
             break;
         }
         field_tap(f, w, x, y);
+        if (f->track == i && f->track_part == PART_NONE && !((ui_field_t *)w->data)->secret) {
+            s_hold_at = hal_time_ms() + UI_HOLD_MS; /* held still: the field's menu */
+            s_hold_x = (int16_t)x;
+            s_hold_y = (int16_t)y;
+            os_set_timeout(UI_HOLD_MS);
+        }
         break;
     case UI_MONTH:
     case UI_KEYPAD:
@@ -4824,7 +4835,10 @@ static void pen_move(ui_form_t *f, int x, int y)
         if (w->style == UI_S_FIELD_VIEW && f->track_part >= PART_THUMB * 1000) {
             view_drag(f, w, y);
         } else if (f->track_part == PART_NONE) {
-            field_drag(f, w, x, y);
+            hold_moved(x, y);
+            if (!s_hold_at) { /* within a few pixels it is still a hold, not a selection */
+                field_drag(f, w, x, y);
+            }
         }
         break;
     case UI_MONTH:
@@ -5106,6 +5120,32 @@ static void repeat_tick(ui_form_t *f)
         os_set_timeout(REPEAT_NEXT);
     } else if (w->kind == UI_LIST || w->kind == UI_TABLE || w->kind == UI_GADGET) {
         hold_tick(f, w);
+    } else if (w->kind == UI_RICH && f->track_part == PANE_DRAG && s_hold_at) {
+        uint64_t now = hal_time_ms();
+        if (now < s_hold_at) {
+            os_set_timeout((uint32_t)(s_hold_at - now));
+        } else {
+            s_hold_at = 0;
+            f->track = -1;
+            ui_rich_t *rt = w->data;
+            size_t mark = os_app_heap_mark();
+            int cap = rt->len + 1 + rt->len / 4 + 16; /* bullets and bytes of code points */
+            char *t = os_app_alloc_raw((size_t)cap);
+            if (t) {
+                ui_rich_plain(rt, t, cap);
+                ui_text_hold_menu(t);
+            }
+            os_app_heap_release(mark);
+        }
+    } else if (w->kind == UI_FIELD && f->track_part == PART_NONE && s_hold_at) {
+        uint64_t now = hal_time_ms();
+        if (now < s_hold_at) {
+            os_set_timeout((uint32_t)(s_hold_at - now));
+        } else if (f->track_inside) {
+            s_hold_at = 0;
+            f->track = -1; /* the pen's lifting belongs to the menu */
+            ui_field_hold_menu(f, w->id);
+        }
     }
 }
 

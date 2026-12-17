@@ -6,9 +6,14 @@
  * The clipboard and the undo copy live in PSRAM (hal_clip_area) and survive app
  * switches, so text can be copied from one app and pasted in another.
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "hal.h"
+#include "os/os.h"
+#include "os/tr.h"
+#include "ui/draw.h"
+#include "ui/theme.h"
 #include "os/evt.h"
 #include "ui/silk.h"
 #include "ui/utf8.h"
@@ -565,6 +570,206 @@ bool ui_edit_command(ui_form_t *f, uint16_t cmd)
         break;
     }
     return true;
+}
+
+/* ---- The menu of a field held still -------------------------------------------------- */
+
+/* The word at the cursor, without the punctuation around it (a code, an address). */
+static void select_word(ui_field_t *fd)
+{
+    int b = fd->cursor, e = fd->cursor;
+    while (b > 0 && fd->buf[b - 1] != ' ' && fd->buf[b - 1] != '\n') {
+        b--;
+    }
+    while (e < fd->len && fd->buf[e] != ' ' && fd->buf[e] != '\n') {
+        e++;
+    }
+    while (e > b && strchr(".,;:!?)]}\"'", fd->buf[e - 1])) {
+        e--;
+    }
+    while (b < e && strchr("([{\"'", fd->buf[b])) {
+        b++;
+    }
+    fd->sel_start = (uint16_t)b;
+    fd->sel_end = fd->cursor = (uint16_t)e;
+}
+
+enum { HOLD_WORD = 1 };
+
+void ui_field_hold_menu(ui_form_t *f, uint16_t id)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    ui_field_t *fd = w && w->kind == UI_FIELD ? w->data : NULL;
+    if (!fd || fd->secret) {
+        return; /* a password: nothing to select or copy */
+    }
+    if (f->focus != id) {
+        ui_form_set_focus(f, id);
+    }
+    for (int round = 0; round < 3; round++) { /* selecting shows the menu again, to copy */
+        fd->len = (uint16_t)strlen(fd->buf);
+        int a, b;
+        bool sel = ui_field_selection(fd, &a, &b);
+        const char *items[6];
+        uint16_t cmds[6];
+        int n = 0;
+        if (fd->len && !sel) {
+            items[n] = tr("Select Word");
+            cmds[n++] = HOLD_WORD;
+        }
+        if (fd->len && !(sel && a == 0 && b == fd->len)) {
+            items[n] = tr("Select All");
+            cmds[n++] = UI_CMD_SELECT_ALL;
+        }
+        if (sel && fd->editable) {
+            items[n] = tr("Cut");
+            cmds[n++] = UI_CMD_CUT;
+        }
+        if (sel) {
+            items[n] = tr("Copy");
+            cmds[n++] = UI_CMD_COPY;
+        }
+        if (fd->editable && *ui_clip_text()) {
+            items[n] = tr("Paste");
+            cmds[n++] = UI_CMD_PASTE;
+        }
+        if (fd->editable && ui_clip_copies()) {
+            items[n] = tr("Clipboard History...");
+            cmds[n++] = UI_CMD_CLIP_HISTORY;
+        }
+        if (!n) {
+            return;
+        }
+        int k = ui_row_menu(items, n);
+        if (k < 0 || k >= n) {
+            return;
+        }
+        if (cmds[k] == HOLD_WORD) {
+            ui_undo_break();
+            select_word(fd);
+            ui_form_draw_widget(f, id);
+            continue;
+        }
+        ui_edit_command(f, cmds[k]);
+        if (cmds[k] != UI_CMD_SELECT_ALL) {
+            return;
+        }
+    }
+}
+
+/* ---- Codes and the Select Text window ------------------------------------------------ */
+
+bool ui_find_code(const char *t, char *out, int cap)
+{
+    for (int i = 0; t && t[i]; i++) {
+        char p = i > 0 ? t[i - 1] : ' ';
+        bool after_digit = i > 1 && t[i - 2] >= '0' && t[i - 2] <= '9';
+        if (t[i] < '0' || t[i] > '9' || (p >= '0' && p <= '9') || p == '+' || p == '/' || p == ':' ||
+            ((p | 0x20) >= 'a' && (p | 0x20) <= 'z') || ((p == '.' || p == ',') && after_digit)) {
+            continue; /* a run of digits starts here, not inside a word or a number */
+        }
+        char d[12];
+        int n = 0, j = i;
+        while (n < 9) { /* digits, perhaps in two groups: "482 913", "482-913" */
+            if (t[j] >= '0' && t[j] <= '9') {
+                d[n++] = t[j++];
+            } else if ((t[j] == ' ' || t[j] == '-') && n >= 3 && t[j + 1] >= '0' && t[j + 1] <= '9' && j > i &&
+                       t[j - 1] != ' ' && t[j - 1] != '-') {
+                j++;
+            } else {
+                break;
+            }
+        }
+        bool more = (t[j] >= '0' && t[j] <= '9') || t[j] == ':' || t[j] == '/' ||
+                    ((t[j] | 0x20) >= 'a' && (t[j] | 0x20) <= 'z') ||
+                    ((t[j] == '.' || t[j] == ',') && t[j + 1] >= '0' && t[j + 1] <= '9');
+        if (n >= 4 && n <= 8 && !more && n + 1 <= cap) { /* not a time, a date, an amount */
+            memcpy(out, d, (size_t)n);
+            out[n] = '\0';
+            return true;
+        }
+        i = j > i ? j - 1 : i;
+    }
+    return false;
+}
+
+void ui_text_select(const char *title, const char *text)
+{
+    size_t n = strlen(text);
+    size_t mark = os_app_heap_mark();
+    char *buf = os_app_alloc_raw(n + 1);
+    if (!buf) {
+        return;
+    }
+    memcpy(buf, text, n + 1);
+    int h = ui_app_height() - 20;
+    ui_rect_t r = {2, 18, (int16_t)(ui_app_width() - 4), (int16_t)h};
+    bool saved = ui_fb_save_rows(r.y - 1, r.y + r.h);
+    ui_field_t fd = {.buf = buf, .cap = (uint16_t)(n + 1 > 0xFFFF ? 0xFFFF : n + 1), .multiline = true};
+    fd.len = (uint16_t)strlen(buf);
+    int by = r.y + r.h - 6 - 18;
+    enum { TS_FIELD = 1, TS_DONE };
+    ui_widget_t w[] = {
+        {TS_FIELD, UI_FIELD, 0, {(int16_t)(r.x + 6), (int16_t)(r.y + 21), (int16_t)(r.w - 12), (int16_t)(by - r.y - 25)},
+         NULL, NULL, 0, &fd},
+        {TS_DONE, UI_BUTTON, 0, {(int16_t)(r.x + 6), (int16_t)by, 46, 18}, "Done", NULL, 0, NULL},
+    };
+    ui_form_t f = {.widgets = w, .count = 2, .track = -1};
+    evt_t e = {.type = EVT_REDRAW};
+    do {
+        if (e.type == EVT_REDRAW) { /* at the start, and after a menu that couldn't save the screen */
+            ui_fb_fill_rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, ui_role(UI_ROLE_FORM_BG));
+            ui_fill_round_rect(r, 3, ui_role(UI_ROLE_ALERT_FRAME));
+            ui_fb_fill_rect(r.x + 2, r.y + 17, r.w - 4, r.h - 19, ui_role(UI_ROLE_FORM_BG));
+            ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, r.y, r.w, 17), tr(title ? title : "Select Text"),
+                                  ui_role(UI_ROLE_TITLE_TEXT));
+            ui_widget_draw(&f, &w[0], false);
+            ui_widget_draw(&f, &w[1], false);
+            ui_text_draw_trunc(&ui_font_small, r.x + 58, by + 5, tr("Hold the text to copy."), r.w - 64,
+                               ui_role(UI_ROLE_TEXT));
+            continue;
+        }
+        if (ui_form_handle(&f, &e)) {
+            continue;
+        }
+        if ((e.type == EVT_CTL_SELECT && e.ctl.id == TS_DONE) || (e.type == EVT_KEY_DOWN && e.key.code == KEY_HOME)) {
+            break;
+        }
+    } while (ui_modal_get(&e, 100)); /* ticks for the hold */
+    ui_form_closed(&f);
+    if (saved) {
+        ui_fb_restore_rows();
+    } else {
+        evt_post_simple(EVT_REDRAW);
+    }
+    os_app_heap_release(mark);
+}
+
+void ui_text_hold_menu(const char *text)
+{
+    if (!text || !*text) {
+        return;
+    }
+    char code[12], code_item[40];
+    bool has_code = ui_find_code(text, code, sizeof(code));
+    const char *items[3];
+    int n = 0, k_code = -1;
+    items[n++] = tr("Copy Text");
+    if (has_code) {
+        snprintf(code_item, sizeof(code_item), tr("Copy Code %s"), code);
+        k_code = n;
+        items[n++] = code_item;
+    }
+    int k_sel = n;
+    items[n++] = tr("Select Text...");
+    int k = ui_row_menu(items, n);
+    if (k == 0) {
+        ui_clip_copy(text, (int)strlen(text));
+    } else if (k == k_code) {
+        ui_clip_copy(code, (int)strlen(code));
+    } else if (k == k_sel) {
+        ui_text_select("Select Text", text);
+    }
 }
 
 /* ---- Menus and command letters ------------------------------------------------------ */

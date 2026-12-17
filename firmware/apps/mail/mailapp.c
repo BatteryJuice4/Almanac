@@ -147,7 +147,7 @@ static ui_gadget_t s_body_gadget = {body_draw, body_handle};
 
 static ui_widget_t s_msg_w[] = {
     {ID_HEAD, UI_GADGET, 0, {0, 18, 240, 30}, NULL, NULL, 0, &s_head_gadget, UI_A_WIDE},
-    {ID_BODY, UI_GADGET, 0, {BODY_X, 50, BODY_W, 166}, NULL, NULL, 0, &s_body_gadget, UI_A_FILL},
+    {ID_BODY, UI_GADGET, UI_F_HOLD, {BODY_X, 50, BODY_W, 166}, NULL, NULL, 0, &s_body_gadget, UI_A_FILL},
     {ID_BODY_SCROLL,
      UI_SCROLL,
      0,
@@ -585,6 +585,28 @@ static void body_draw(ui_widget_t *w)
     }
 }
 
+/* The body held: copy it or some of it, as written (without the HTML's marks). */
+static void body_hold(void)
+{
+    size_t mark = os_app_heap_mark();
+    char *t = os_app_alloc_raw((size_t)s_body_n + 1);
+    if (t) {
+        int n = 0;
+        for (int i = 0; i < s_body_n; i++) {
+            char c = s_body[i];
+            if (s_marks && c == '\\' && i + 1 < s_body_n) {
+                c = s_body[++i]; /* an escaped mark: the character itself */
+            } else if (s_marks && (c == '*' || c == '_')) {
+                continue;
+            }
+            t[n++] = c;
+        }
+        t[n] = '\0';
+        ui_text_hold_menu(t);
+    }
+    os_app_heap_release(mark);
+}
+
 static bool body_handle(ui_widget_t *w, const evt_t *e)
 {
     (void)w;
@@ -927,7 +949,9 @@ static void mail_app_handle(const evt_t *e)
             list_page(e->key.code == KEY_UP ? -1 : 1);
         }
     } else {
-        if (e->type == EVT_CTL_SELECT) {
+        if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_BODY) {
+            body_hold();
+        } else if (e->type == EVT_CTL_SELECT) {
             switch (e->ctl.id) {
             case ID_DONE:
                 mui_show_list(s_msgs[s_cur].file);

@@ -996,7 +996,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    the writing area (`EVT_QUICKNOTE`, opened only from the app loop) gives a note over any app, saved
    as a new memo (`apps/memo/memo_quick.c`, `memo_db_add`); `tests/ui/quicknote.txt`. **Clipboard history done in the simulator 2026-12-17:** Edit ▸ Clipboard
    History... (the last 10 copies in PSRAM, forgotten at power-off; `ui_clip_copy` for the user's copies,
-   `ui_clip_set` for what apps put there, which stays out); `tests/ui/cliphist.txt`. Untested on hardware.
+   `ui_clip_set` for what apps put there, which stays out); `tests/ui/cliphist.txt`. **Holding the pen on text done in the simulator 2026-12-17** (user): a field's
+   menu (`ui_field_hold_menu`: Select Word/All, Cut, Copy, Paste) in every field, and Copy Text / Copy Code /
+   Select Text... on texts, mail and text views (`ui_text_hold_menu`, `ui_find_code`, `ui_text_select`);
+   **text an app draws itself offers `ui_text_hold_menu` on a hold**; `tests/ui/{fieldhold,msghold,viewhold}.txt`.
+   Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

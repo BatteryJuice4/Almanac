@@ -57,4 +57,7 @@ int ui_rich_find(ui_widget_t *w, const char *needle, int dir, int *count);
 /* The text changed: forget the cached layout. */
 void ui_rich_changed(ui_rich_t *rt);
 
+/* The view's text as plain text, without its markup (a line per paragraph); its length. */
+int ui_rich_plain(const ui_rich_t *rt, char *out, int cap);
+
 #endif

@@ -1,0 +1,46 @@
+# themes: both
+# Holding a text in Messages (apps/messages, msg_hold): Copy Text, Copy Code (a sign-in code
+# found by ui_find_code) and Select Text... (ui_text_select, holding the pen in it copies);
+# the code pasted into a field with the field's own hold menu (ui_field_hold_menu).
+settime 2026-12-17T09:00
+exp insert cellular
+wait 100
+app messages
+wait 100
+tap 82 228                        # Turn On
+wait 1500
+cell sms Acme Your Acme sign-in code is 482 913. It expires at 9:15. Never share it.
+wait 800
+tap 100 41                        # Acme
+wait 200
+down 60 150                       # held on the text
+wait 700
+up 60 150
+wait 50
+check msghold_menu_$THEME
+tap 80 185                        # Copy Code 482913
+down 60 207                       # held in the reply field
+wait 700
+up 60 207
+wait 50
+check msghold_field_menu_$THEME
+tap 70 213                        # Paste
+wait 50
+check msghold_pasted_$THEME
+down 60 150                       # the text held again: Select Text...
+wait 700
+up 60 150
+tap 80 201
+wait 50
+down 150 41                       # held on "is" in the window: Select Word
+wait 700
+up 150 41
+wait 50
+check msghold_select_$THEME
+tap 165 59                        # Select Word: "is"
+wait 50
+check msghold_word_$THEME         # read-only: Copy, no Cut or Paste
+tap 160 75                        # Copy
+tap 30 222                        # Done
+wait 50
+check msghold_done_$THEME         # back to the conversation, "is" on the clipboard

@@ -1,0 +1,24 @@
+# themes: both
+# Holding the pen still in a field (ui/edit.c, ui_field_hold_menu): Select Word, Select All,
+# Cut, Copy, Paste and Clipboard History... as they apply; selecting shows the menu again,
+# to copy. In Memo Pad's editor (read-only fields: tests/ui/msghold.txt).
+key app4                    # Memo Pad
+tap 24 229                  # New
+type Your code is 482913.\nCall Ana
+down 100 27                 # held on "482913."
+wait 700
+up 100 27
+wait 50
+check fieldhold_menu_$THEME
+tap 120 45                  # Select Word: the code, without the period
+wait 50
+check fieldhold_word_$THEME
+tap 110 77                  # Copy
+down 200 43                 # held at the end of "Call Ana"
+wait 700
+up 200 43
+wait 50
+check fieldhold_paste_menu_$THEME
+tap 150 93                  # Paste: the code after "Call Ana"
+wait 50
+check fieldhold_pasted_$THEME

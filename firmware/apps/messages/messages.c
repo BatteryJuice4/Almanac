@@ -38,6 +38,7 @@
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "os/tr.h"
 #include "ui/textcmp.h"
 #include "ui/theme.h"
 #include "pda.h"
@@ -132,7 +133,7 @@ static ui_field_t s_field = {.buf = s_text, .cap = sizeof(s_text), .editable = t
 static ui_scroll_t s_scroll = {0, 0, 0, 1};
 static ui_widget_t s_cw[] = {
     {ID_TO, UI_LABEL, 0, {6, 18, 228, 14}, s_to_text, &ui_font_bold, 0, NULL, UI_A_WIDE},
-    {ID_MSGS, UI_GADGET, 0, {0, MSG_TOP, 228, MSG_H}, NULL, NULL, 0, &s_msgs_g, UI_A_FILL},
+    {ID_MSGS, UI_GADGET, UI_F_HOLD, {0, MSG_TOP, 228, MSG_H}, NULL, NULL, 0, &s_msgs_g, UI_A_FILL},
     {ID_SCROLL,
      UI_SCROLL,
      0,
@@ -773,6 +774,43 @@ static void msgs_draw(ui_widget_t *w)
     ui_fb_set_clip(NULL);
 }
 
+/* The text drawn at screen row y, or NULL. */
+static msg_t *msg_at_y(const ui_widget_t *w, int y)
+{
+    if (s_skip > 0 && s_skip == max_skip()) {
+        int top = w->r.y + 1;
+        for (int i = 0; i < s_msg_n; i++) {
+            int h = msg_height(msg_at(i));
+            if (y >= top && y < top + h) {
+                return msg_at(i);
+            }
+            top += h;
+        }
+        return NULL;
+    }
+    int bottom = w->r.y + w->r.h - 2;
+    for (int i = s_msg_n - 1 - s_skip; i >= 0 && bottom > w->r.y; i--) {
+        int h = msg_height(msg_at(i));
+        if (y >= bottom - h && y < bottom) {
+            return msg_at(i);
+        }
+        bottom -= h;
+    }
+    return NULL;
+}
+
+/* A text held: copy it, its code, or choose some of it. */
+static void msg_hold(void)
+{
+    int x, y;
+    ui_form_hold_point(&x, &y);
+    msg_t *m = msg_at_y(ui_form_get(&s_chat_form, ID_MSGS), y);
+    if (!m) {
+        return;
+    }
+    ui_text_hold_menu(m->text);
+}
+
 /* ---- State ----------------------------------------------------------------------------- */
 
 /* A sender's name ("Bank") is not a number: no reply goes to it. */
@@ -1050,6 +1088,11 @@ static void app_handle(const evt_t *e)
             send();
         } else if (e->ctl.id == ID_DONE) {
             show_list();
+        }
+        break;
+    case EVT_ROW_HOLD:
+        if (e->ctl.id == ID_MSGS) {
+            msg_hold();
         }
         break;
     case EVT_SCL_CHANGED:
