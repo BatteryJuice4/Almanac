@@ -3835,6 +3835,18 @@ The order (Claude's recommendation, accepted):
 
 Commits are pushed as each part is done and tested (user: "push all commits").
 
+## 2026-12-17: The language check, as built (item 5)
+
+Studio's **Device ▸ In Every Language...** draws the app's first screen once per language of its
+manifest, each in a Studio process of its own (`--draw-screen --lang TAG`: `setting lang TAG,en`, the
+packages read again, the app started), on the device's own panel only (its words are the ones that must
+fit; On Every Screen covers the other panels). The device itself tells what it cut: `ui_note_cut()` from
+`ui_text_draw_trunc`, a wrapped label's last line and a control's text over 63 bytes (now cut on a
+character's edge), heard through `ui_set_cut_hook` (nothing listens on the device) by the simulator's
+`cuts` command. Checking what the device does, not guessing from text widths in Studio, keeps fonts,
+the small-font fallback for translations and wrapping exactly as they are. Only the first screen:
+screens behind taps need a test script (`cuts none` in a screen test).
+
 ## 2026-12-17: Encrypted private records, as built
 
 Item 3 of the 2026-12-17 list (`docs/private.md`). Choices made while building it:

@@ -211,6 +211,16 @@ Under the pictures it lists what won't look right:
 The last two matter only to apps that use the whole of a bigger screen (`"screen": "any"`
 in the manifest); other apps keep to 240 × 240 everywhere.
 
+## In every language
+
+A translation is often longer than the English it was made from. **Device ▸ In Every
+Language...** shows the app's first screen once for each language its manifest lists, each
+with that language first in the device's list, and names every text the device had to cut
+short there: with "..." where it is wider than its place, or because it is longer than the 63
+bytes a label or button holds. Give such a text more room (a wider control, `style = "wrap"`
+with the height for two lines), or ask for a shorter translation. Save the app (and build a C
+or Rust app) first: it is drawn as saved. [Languages](languages.md) has the string files.
+
 ## Looking back
 
 "It was right a moment ago." While a Lua app runs in Studio, the latest 500 things it did are

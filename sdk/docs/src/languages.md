@@ -78,3 +78,12 @@ list, for an app that does more than look up text, such as formatting dates its 
 or choosing which dictionary to open.
 
 The system's own screens are in English, Spanish, French, German and Japanese so far.
+
+## Does it fit?
+
+German and French words are often longer than English ones. Almanac Studio's **Device ▸ In
+Every Language...** shows your first screen in each of your languages and names each text
+that was cut short ([Almanac Studio](studio.md#in-every-language)). A screen test can check
+too: `setting lang de,en`, then `usb connect` and `usb eject` (the packages are read again),
+`cuts clear`, open your app and `cuts none`, which fails if anything was cut
+([Testing your app](testing.md)).

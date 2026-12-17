@@ -977,8 +977,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`docs/music.md`): the OS's player `os/media.c` (MP3 by minimp3, Opus by libopus in fixed point, WAV;
    `os/media_dec.c`, `tests/unit/test_media.c`), playing on through doze, Now Playing (`apps/nowplaying`, the
    title row's note), `pda.h` revision 53 (`pda_media_*`, `PDA_EVT_MEDIA`, `pda_http_download`, music and
-   podcasts in `pda_doc_list`, `pda_doc_remove`); `sdk/examples/jukebox.pda`, `tests/ui/music.txt`.
-   Untested on hardware.
+   podcasts in `pda_doc_list`, `pda_doc_remove`); `sdk/examples/jukebox.pda`, `tests/ui/music.txt`; the
+   **Music** card app in `../Almanac-Apps` (Rust, `crates/musiclib`). **Studio's language check done
+   2026-12-17:** Device ▸ In Every Language... (Studio's `languagesdialog.cpp`) from the device's
+   `ui_note_cut()` (script `cuts clear|show|none`, `tests/ui/cuts.txt`); **text drawn cut short goes through
+   `ui_text_draw_trunc` or calls `ui_note_cut()`**. Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.
