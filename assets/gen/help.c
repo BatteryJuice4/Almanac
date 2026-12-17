@@ -238,7 +238,7 @@ const help_page_t help_pages[] = {
      "- Hold the pen still in the writing area for a second, in any app, for a quick note that goes\n"
      "  to Memo Pad.\n"
      "- **Hold the pen still on text** to copy it: in a field for Select Word, Select All, Cut, Copy\n"
-     "  and Paste; on a text message, a mail or a page for Copy Text, Select Text... and, when the\n"
+     "  and Paste (held on text you dragged over, it keeps it chosen: a tap still lets it go); on a text message, a mail or a page for Copy Text, Select Text... and, when the\n"
      "  text has a sign-in code, Copy Code.\n"
      "- **Edit ▸ Clipboard History...**, in any app where you write, pastes one of the last ten\n"
      "  things you copied. They are forgotten when the Almanac turns off.\n"},

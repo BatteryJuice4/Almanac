@@ -3364,6 +3364,12 @@ static int field_pos_at(const ui_widget_t *w, int px, int py)
 
 static int16_t s_sel_anchor; /* where the pen went down in a field: one end of the selection */
 
+/* A field's selection when the pen came down on it: a tap clears it as always, but held still
+ * the pen brings it back and its menu copies it (2026-12-17, user). */
+static const ui_field_t *s_kept_fd;
+static uint16_t s_kept_a, s_kept_b, s_kept_cur;
+static int16_t s_kept_anchor;
+
 /* Holding the pen on a row (UI_F_HOLD lists and tables). */
 static uint64_t s_hold_at; /* when the hold is due; 0 = none */
 static int16_t s_hold_x, s_hold_y;
@@ -4687,6 +4693,17 @@ static bool pen_down(ui_form_t *f, int x, int y)
         if (w->style == UI_S_FIELD_VIEW && view_pen_down(f, w, x, y)) {
             break;
         }
+    {
+        ui_field_t *fd = w->data;
+        s_kept_fd = NULL;
+        if (f->focus == w->id && !fd->secret && fd->sel_end > fd->sel_start) {
+            s_kept_fd = fd; /* the selection before the tap clears it */
+            s_kept_a = fd->sel_start;
+            s_kept_b = fd->sel_end;
+            s_kept_cur = fd->cursor;
+            s_kept_anchor = s_sel_anchor;
+        }
+    }
         field_tap(f, w, x, y);
         if (f->track == i && f->track_part == PART_NONE && !((ui_field_t *)w->data)->secret) {
             s_hold_at = hal_time_ms() + UI_HOLD_MS; /* held still: the field's menu */
@@ -5144,6 +5161,17 @@ static void repeat_tick(ui_form_t *f)
         } else if (f->track_inside) {
             s_hold_at = 0;
             f->track = -1; /* the pen's lifting belongs to the menu */
+            ui_field_t *fd = w->data;
+            int at = s_kept_fd == fd ? field_pos_at(w, s_hold_x, s_hold_y) : -1;
+            if (s_kept_fd == fd && s_kept_b <= fd->len && fd->sel_end == fd->sel_start &&
+                at >= s_kept_a && at <= s_kept_b) {
+                fd->sel_start = s_kept_a; /* held on the selection: it stays, to be copied */
+                fd->sel_end = s_kept_b;
+                fd->cursor = s_kept_cur;
+                s_sel_anchor = s_kept_anchor;
+                draw_widget(f, w, false);
+            }
+            s_kept_fd = NULL;
             ui_field_hold_menu(f, w->id);
         }
     }

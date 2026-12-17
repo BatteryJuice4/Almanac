@@ -4019,3 +4019,11 @@ eight calendars from the web (https://, http://, webcal://), shown beside the us
   can join Mail's and the weather's timed wakes (`os/bgwake.c`). Airplane mode stops them.
 - The calendar's own name (X-WR-CALNAME) names it, else its host; Rename changes it.
 - No `pda.h` change: card apps see subscribed dates through `pda_agenda`.
+
+## 2026-12-17: Holding on a selection keeps it (user)
+
+Text chosen the usual way (dragging over it) used to be let go by the pen coming down, so a hold
+could not copy it. Now a hold **on the chosen text** brings it back and the field's menu offers Cut
+and Copy for it (`ui/form.c`: the selection is noted at pen down and restored when the hold fires
+within it). A tap still lets it go at once, as before; a hold elsewhere in the field is a hold
+there (Paste at that place, Select Word), not on the old selection.
