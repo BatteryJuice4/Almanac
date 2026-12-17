@@ -117,6 +117,7 @@ void apps_setup(void)
     settings_find_setup();
     help_setup(); /* Help in every built-in app's menu */
     find_setup();
+    os_set_quick_note(memo_quick_note); /* the pen held still in the writing area */
     notify_app_setup();
     memo_beam_setup();
     address_beam_setup();

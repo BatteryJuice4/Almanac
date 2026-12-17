@@ -439,3 +439,50 @@ int memo_db_delete(int i)
     s_count--;
     return 0;
 }
+
+int memo_db_add(const char *text)
+{
+    const char *t = text;
+    while (*t && is_blank(*t)) {
+        t++;
+    }
+    if (!*t) {
+        return HAL_FS_EINVAL;
+    }
+    fs_mkdirs(MEMO_DIR);
+    long max = 0; /* the next free number, from the folder itself */
+    int dh = hal_fs_dir_open(MEMO_DIR);
+    hal_fs_entry_t e;
+    while (dh >= 0 && hal_fs_dir_read(dh, &e) == 1) {
+        char *end;
+        long v = strtol(e.name, &end, 10);
+        if (end != e.name && !strcmp(end, ".md") && v > max) {
+            max = v;
+        }
+    }
+    if (dh >= 0) {
+        hal_fs_dir_close(dh);
+    }
+    char name[MEMO_NAME_MAX], path[HAL_FS_PATH_MAX];
+    snprintf(name, sizeof(name), "%04ld.md", max + 1);
+    path_of(name, path, sizeof(path));
+    fs_writer_t w;
+    if (fs_writer_open(&w, path) == 0) {
+        size_t n = strlen(text);
+        fs_writer_put(&w, text, (int)n);
+        if (text[n - 1] != '\n') {
+            fs_writer_put(&w, "\n", 1);
+        }
+    }
+    int rc = fs_writer_commit(&w);
+    if (rc >= 0 && s_memo && s_count < MEMO_MAX) { /* Memo Pad is open: its list too */
+        snprintf(s_memo[s_count].name, MEMO_NAME_MAX, "%s", name);
+        memo_title_of(text, s_memo[s_count].title, MEMO_TITLE_MAX);
+        s_memo[s_count].priv = false;
+        s_memo[s_count].shut = false;
+        s_memo[s_count].known = true;
+        s_count++;
+        qsort(s_memo, (size_t)s_count, sizeof(s_memo[0]), cmp_entry);
+    }
+    return rc < 0 ? rc : 0;
+}

@@ -690,6 +690,12 @@ static bool background_run(const os_app_t *app)
 }
 
 static void (*s_find)(void);
+static void (*s_quick)(void);
+
+void os_set_quick_note(void (*fn)(void))
+{
+    s_quick = fn;
+}
 
 void os_set_find(void (*fn)(void))
 {
@@ -1003,6 +1009,12 @@ static void run_app(const os_app_t *app)
             }
         }
         battuse_tick();
+        if (e.type == EVT_QUICKNOTE) { /* only from here: never over a dialog */
+            if (s_quick && !s_bg_app) {
+                s_quick();
+            }
+            continue;
+        }
         if (e.type != EVT_APP_STOP && !s_bg_app) { /* a dialog opened now would miss the stop and stay */
             alarm_check();
             mail_tick();

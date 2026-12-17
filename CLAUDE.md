@@ -992,7 +992,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Settings ▸ Power ▸ Battery Use... (`os/battuse.c`, `apps/settings/set_battuse.c`; estimates from
    time × typical currents, kept by day in `/flash/battuse.bin`); `tests/unit/test_battuse.c`,
    `tests/ui/battuse.txt`. **Anything new that keeps the device awake by itself names itself with
-   `battuse_hold()`.** Untested on hardware.
+   `battuse_hold()`.** **Quick note done in the simulator 2026-12-17:** the pen held still a second in
+   the writing area (`EVT_QUICKNOTE`, opened only from the app loop) gives a note over any app, saved
+   as a new memo (`apps/memo/memo_quick.c`, `memo_db_add`); `tests/ui/quicknote.txt`. Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

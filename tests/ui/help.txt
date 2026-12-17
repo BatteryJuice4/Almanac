@@ -12,6 +12,7 @@ tap 110 43                  # Help, under About
 wait 50
 check help_memo_$THEME
 key down
+key down                    # the page is longer than two screens now
 wait 50
 check help_memo_end_$THEME
 tap 26 229                  # Done

@@ -1,0 +1,50 @@
+# themes: both
+# A quick note (apps/memo/memo_quick.c): the pen held still in the writing area for a second
+# opens a small note over any app; Save keeps it as a new memo and the app underneath is as it
+# was; Cancel keeps nothing. Writing a letter there doesn't open it.
+settime 2026-12-17T09:00
+app todo
+wait 100
+down 70 350                     # held still in the writing area
+wait 1200
+up 70 350
+wait 100
+check quicknote_open_$THEME
+type Call the plumber about the sink
+check quicknote_typed_$THEME
+tap 28 142                      # Save
+wait 100
+check quicknote_saved_$THEME
+wait 800
+check quicknote_back_$THEME
+filehas /sd/PDA/memos/0001.md Call the plumber
+
+# A short stroke is a letter, not a quick note
+down 70 350
+move 70 340
+move 70 330
+up 70 320
+wait 1200
+nofile /sd/PDA/memos/0002.md
+
+# Over Memo Pad's list: the new memo is in it
+app memo
+wait 100
+down 70 350
+wait 1200
+up 70 350
+type Buy stamps
+tap 28 142
+wait 1000
+check quicknote_memo_$THEME
+filehas /sd/PDA/memos/0002.md Buy stamps
+
+# Cancel keeps nothing
+down 70 350
+wait 1200
+up 70 350
+type Never mind
+tap 86 142                      # Cancel
+wait 100
+nofile /sd/PDA/memos/0003.md
+check quicknote_memo_$THEME

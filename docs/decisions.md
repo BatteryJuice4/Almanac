@@ -3943,3 +3943,20 @@ how often it ran in the background.
   weeks), today's held in RAM (776 bytes) and written every 10 minutes and when turning off. A
   crash loses at most those minutes.
 - No `pda.h` change: Power Log (a card app) could have it later through a summary call.
+
+## 2026-12-17: Quick note, as built (item 6)
+
+A note from anywhere (`apps/memo/memo_quick.c`): **the pen held still in the writing area for a
+second** opens a small note over whatever is showing; Save keeps it as a new memo and the app
+underneath is left as it was (the note saves and puts back the rows it covers).
+
+- **Why a hold:** every stroke shape already means a letter or an edit, and a command letter is
+  the app's. A still pen in the writing area meant nothing (a tap is a period, but a tap is
+  short), so it takes nothing away. Writing cancels it: the pen moving more than 4 pixels.
+- **Never over a dialog:** the writing area posts `EVT_QUICKNOTE`, and only the app loop opens
+  the note (`os_set_quick_note`); a dialog ignores it. Not over the lock screen, nor while the
+  device runs in the background.
+- **Saved without Memo Pad open** (`memo_db_add`: the next number from the folder itself, so it
+  needs none of Memo Pad's list memory); Memo Pad's list, when open underneath, shows it at once.
+- Its text (4 KB) is borrowed from the app heap of the app underneath for as long as the note is
+  open, which is safe because that app is waiting meanwhile.

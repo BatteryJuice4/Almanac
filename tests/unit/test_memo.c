@@ -28,6 +28,17 @@ int main(int argc, char **argv)
     CHECK_EQ(fs_write_file(MEMO_DIR "/notes.txt", "not a memo", 10), 0);
     CHECK_EQ(memo_db_load(), 2);
     CHECK(!strcmp(memo_db_name(0), "0007.md")); /* sorted by name */
+
+    /* A quick note: the next number after the folder's highest, in the loaded list too */
+    CHECK_EQ(memo_db_add("Quick one"), 0);
+    CHECK_EQ(memo_db_count(), 3);
+    CHECK(!strcmp(memo_db_name(1), "0008.md"));
+    CHECK(!strcmp(memo_db_title(1), "Quick one"));
+    char qb[32];
+    CHECK_EQ(fs_read_file(MEMO_DIR "/0008.md", qb, sizeof(qb)), 10); /* a final newline */
+    CHECK(memo_db_add(" \n\t") < 0); /* blank: nothing */
+    CHECK_EQ(memo_db_delete(1), 0);
+    CHECK_EQ(memo_db_load(), 2);
     CHECK(!strcmp(memo_db_title(1), "Shop"));
 
     char buf[MEMO_TEXT_MAX];

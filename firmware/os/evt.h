@@ -64,6 +64,7 @@ typedef enum {
     EVT_REMINDER,     /* a card app's reminder rang (os/remind.h): ctl.id = its slot */
     EVT_AOUT,         /* sound output news (hal.h): ctl.id = HAL_AOUT_EV_*, ctl.value per hal.h;
                          os/aout.c also posts its own (AOUT_EV_*, os/aout.h) */
+    EVT_QUICKNOTE,    /* the pen held still in the writing area: a quick note (os/quicknote.h) */
     EVT_COUNT
 } evt_type_t;
 

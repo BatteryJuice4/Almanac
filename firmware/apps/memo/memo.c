@@ -566,6 +566,13 @@ static void row_menu(int row)
     s_readonly = false;
 }
 
+void memo_quick_saved(void)
+{
+    if (os_current_app() == &memo_app && s_form == &s_list_form) {
+        show_list(0); /* the list has the new memo (memo_db_add) */
+    }
+}
+
 static void memo_handle(const evt_t *e)
 {
     if (e->type == EVT_REDRAW) {

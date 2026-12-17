@@ -40,6 +40,8 @@ Notes of any length.
 - Hold a memo in the list to beam or delete it.
 - **Record Voice Note** adds a recording, when the device has a microphone.
 - **Send To...** in the Record menu hands the memo to Mail, To Do or an app that takes text.
+- **Quick note:** in any app, hold the pen still in the writing area for a second. Write, then
+  **Save**: it becomes a new memo here and the app you were in stays as it was.
 
 ## Notes you make often
 **Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.
@@ -226,6 +228,8 @@ What happened while you were not looking: alarms, messages, mail, and news from 
 - Tap one to open its app.
 - **Settings...** says which apps may show here, and whether opening one clears it.
 - The bell in the writing area shows when something is waiting.
+- Hold the pen still in the writing area for a second, in any app, for a quick note that goes
+  to Memo Pad.
 === nowplaying
 The music or podcast that is playing, whichever app started it.
 

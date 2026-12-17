@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal.h"
@@ -65,6 +66,10 @@ static int s_pen = PEN_NONE;
 static ui_alphabet_t s_alphas[5];
 static int s_nalpha;
 static uint64_t s_alpha_at; /* when the box held shows the list; 0: not held */
+static uint64_t s_quick_at; /* when the pen held still in the writing area opens a quick note */
+static int16_t s_quick_x, s_quick_y;
+#define QUICK_HOLD_MS 1000
+#define QUICK_STILL   4 /* pixels the pen may wander and still be held */
 static const char *const k_alpha_label[] = {"abc", "\xce\xb1\xce\xb2\xce\xb3",
                                             "\xd0\xb0\xd0\xb1\xd0\xb2", "\xe3\x81\x82", "\xe3\x82\xa2" /* あ ア */};
 
@@ -673,6 +678,10 @@ void ui_silk_pen(const evt_t *e)
             s_pen = PEN_WRITE;
             s_ink_n = 0;
             s_ink_numbers = x >= ui_silk_divider_x();
+            s_quick_at = hal_time_ms() + QUICK_HOLD_MS; /* held still: a quick note */
+            s_quick_x = (int16_t)x;
+            s_quick_y = (int16_t)y;
+            os_set_timeout(QUICK_HOLD_MS);
         } else {
             s_pen = PEN_NONE;
         }
@@ -685,6 +694,10 @@ void ui_silk_pen(const evt_t *e)
         ui_kbd_pen(e);
         break;
     case PEN_WRITE:
+        if (e->type == EVT_PEN_UP ||
+            abs(x - s_quick_x) > QUICK_STILL || abs(y - s_quick_y) > QUICK_STILL) {
+            s_quick_at = 0; /* writing, not holding */
+        }
         if (e->type != EVT_PEN_UP || s_ink_n == 0 || s_ink[s_ink_n - 1].x != x ||
             s_ink[s_ink_n - 1].y != y) {
             ink_add(x, y);
@@ -755,6 +768,17 @@ void ui_silk_pen(const evt_t *e)
 void ui_silk_tick(void)
 {
     uint64_t now = hal_time_ms();
+    if (s_quick_at && s_pen == PEN_WRITE) {
+        if (now < s_quick_at) {
+            os_set_timeout((int32_t)(s_quick_at - now));
+        } else {
+            s_quick_at = 0;
+            s_pen = PEN_NONE; /* the rest of the touch is not a stroke */
+            s_ink_n = 0;
+            ui_silk_draw();
+            evt_post_simple(EVT_QUICKNOTE);
+        }
+    }
     if (!s_alpha_at) {
         return;
     }

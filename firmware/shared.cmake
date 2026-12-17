@@ -187,6 +187,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/launcher/launcher_sysicons.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo.c
     ${PDA_FIRMWARE_DIR}/apps/memo/memo_db.c
+    ${PDA_FIRMWARE_DIR}/apps/memo/memo_quick.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo.c
     ${PDA_FIRMWARE_DIR}/apps/todo/todo_db.c
     ${PDA_FIRMWARE_DIR}/apps/datebook/datebook.c

@@ -44,6 +44,8 @@ const help_page_t help_pages[] = {
      "- Hold a memo in the list to beam or delete it.\n"
      "- **Record Voice Note** adds a recording, when the device has a microphone.\n"
      "- **Send To...** in the Record menu hands the memo to Mail, To Do or an app that takes text.\n"
+     "- **Quick note:** in any app, hold the pen still in the writing area for a second. Write, then\n"
+     "  **Save**: it becomes a new memo here and the app you were in stays as it was.\n"
      "\n"
      "## Notes you make often\n"
      "**Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.\n"},
@@ -229,7 +231,9 @@ const help_page_t help_pages[] = {
      "\n"
      "- Tap one to open its app.\n"
      "- **Settings...** says which apps may show here, and whether opening one clears it.\n"
-     "- The bell in the writing area shows when something is waiting.\n"},
+     "- The bell in the writing area shows when something is waiting.\n"
+     "- Hold the pen still in the writing area for a second, in any app, for a quick note that goes\n"
+     "  to Memo Pad.\n"},
     {"en", "nowplaying",
      "The music or podcast that is playing, whichever app started it.\n"
      "\n"

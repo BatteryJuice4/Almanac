@@ -73,6 +73,9 @@ void os_set_sync_app(const os_app_t *app);
 
 /* What the Find soft button runs (apps/find), outside modal dialogs only. */
 void os_set_find(void (*fn)(void));
+/* What the pen held still in the writing area opens (EVT_QUICKNOTE): Memo Pad's quick note.
+ * Run from the app loop only, so never over a dialog. */
+void os_set_quick_note(void (*fn)(void));
 
 /* Binds a button (app buttons, the Calc soft button) to an app it launches. */
 void os_bind_key(evt_key_t key, const os_app_t *app);

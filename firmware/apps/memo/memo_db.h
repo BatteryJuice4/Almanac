@@ -56,6 +56,10 @@ int memo_db_reseal(void);
 
 int memo_db_delete(int i);
 
+/* Saves text as a new memo without memo_db_init() (a quick note over another app): the next
+ * free number from the folder. Memo Pad's list, if loaded, gets it too. 0 or HAL_FS_E*. */
+int memo_db_add(const char *text);
+
 /* Title of a memo text (first non-blank line, heading mark removed). */
 void memo_title_of(const char *text, char *out, int cap);
 
