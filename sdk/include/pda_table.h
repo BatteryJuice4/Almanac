@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 191
+#define PDA_TABLE_COUNT 203
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -204,6 +204,18 @@ typedef struct pda_api_table {
     int (*glance_set)(const char *text);
     int (*glances)(pda_glance_t *out, int cap);
     int64_t (*time_utc)(void);
+    int (*media_play)(int kind, const char *const *names, int count, int index, int32_t from_ms);
+    void (*media_pause)(void);
+    int (*media_resume)(void);
+    void (*media_stop)(void);
+    int (*media_skip)(int delta);
+    int (*media_seek)(int32_t ms);
+    int (*media_status)(pda_media_status_t *out);
+    int (*media_tags)(int kind, const char *name, pda_media_tags_t *out);
+    int (*media_saved_position)(int kind, const char *name);
+    int (*http_download)(const pda_http_request_t *req, int kind, const char *name, uint32_t flags);
+    int (*http_progress)(int id, int32_t *done, int32_t *total);
+    int (*doc_remove)(int kind, const char *name);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

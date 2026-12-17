@@ -10,6 +10,7 @@
 #include "os/adpcm.h"
 #include "os/aout.h"
 #include "os/cam_proto.h"
+#include "os/media.h"
 #include "os/part.h"
 #include "os/wav.h"
 
@@ -255,6 +256,7 @@ static void got_block(const uint8_t *p, int len)
 
 bool audio_record(const char *path, int gain)
 {
+    media_other_sound();
     if (!s) {
         return false;
     }
@@ -590,6 +592,7 @@ bool audio_play(const char *path, uint32_t from_ms, int volume)
     if (!s) {
         return false;
     }
+    media_other_sound(); /* one sound at a time: the music waits */
     int out = aout_current();
     if (!local_out(out) && !audio_can(AUD_CAP_PLAY)) {
         snprintf(s->err, sizeof(s->err), "%s",

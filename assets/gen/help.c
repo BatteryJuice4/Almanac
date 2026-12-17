@@ -230,6 +230,13 @@ const help_page_t help_pages[] = {
      "- Tap one to open its app.\n"
      "- **Settings...** says which apps may show here, and whether opening one clears it.\n"
      "- The bell in the writing area shows when something is waiting.\n"},
+    {"en", "nowplaying",
+     "The music or podcast that is playing, whichever app started it.\n"
+     "\n"
+     "- **Back**, **Pause** or **Play**, **Next** and **Stop** work the list; drag the line to go to another place.\n"
+     "- The volume is the same as in Settings ▸ Sounds.\n"
+     "- The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.\n"
+     "- Buttons on headphones pause and skip too.\n"},
     {"en", "launcher",
      "Your apps.\n"
      "\n"

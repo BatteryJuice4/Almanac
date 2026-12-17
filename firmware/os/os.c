@@ -4,6 +4,8 @@
 #include "os/cell.h"
 #include "os/fprint.h"
 #include "os/lock.h"
+#include "os/media.h"
+#include "os/pda_media.h"
 #include "os/os.h"
 #include "os/safe.h"
 #include "os/seal.h"
@@ -187,6 +189,8 @@ void os_init(void)
     gps_init(); /* a track that was recording goes on */
     part_start(); /* the built-in parts in use */
     aout_init();  /* where sound goes: what is plugged in and connected now */
+    media_init(); /* the music player (os/media.h) */
+    pda_media_init();
 }
 
 void os_set_home(const os_app_t *home)
@@ -309,9 +313,15 @@ void os_power_cut(void)
 
 /* ---- Turning off ---- */
 
+/* Work that goes on while the device is "off": it dozes instead (a GPS track, music). */
+static bool keeps_going(void)
+{
+    return gps_recording() || media_playing();
+}
+
 static bool can_turn_off(void)
 {
-    return hal_power_can_off() || gps_recording(); /* dozing needs no wake source */
+    return hal_power_can_off() || keeps_going(); /* dozing needs no wake source */
 }
 
 static bool stay_awake(void)
@@ -497,9 +507,9 @@ static bool doze(void)
     hal_power_doze(true);
     s_in_bg = true; /* no dialogs: nobody sees them */
     powerlog_note(PWRLOG_OFF);
-    LOG_I(TAG, "dozing: a track is recording");
+    LOG_I(TAG, "dozing: %s", gps_recording() ? "a track is recording" : "music is playing");
     bool woke = false;
-    while (!woke && gps_recording() && !s_cut && !s_quit) {
+    while (!woke && keeps_going() && !s_cut && !s_quit) {
         int64_t alarm = alarm_next();
         int32_t wait = -1;
         if (alarm >= 0) {
@@ -510,6 +520,7 @@ static bool doze(void)
         if (empty == 0) {
             LOG_W(TAG, "battery empty: the track ends here");
             gps_record_stop(); /* saved; then off for real */
+            media_stop();
             break;
         }
         wait = empty > 0 && (wait < 0 || empty < wait) ? empty : wait;
@@ -1077,7 +1088,7 @@ void os_run(const os_app_t *first)
         }
         if (s_off) {
             s_off = false;
-            if (gps_recording() && doze()) {
+            if (keeps_going() && doze()) {
                 app = lock_wrap(app); /* woken: the same app again, behind the lock */
                 continue;
             }

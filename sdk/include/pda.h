@@ -77,7 +77,11 @@
  * reports on the card (pda_crash_report, pda_last_crash); revision 49 (2026-12-16) playing
  * sounds (pda_play, pda_play_stop, pda_play_position, PDA_EVT_PLAYED); revision 50 (2026-12-16)
  * Bluetooth LE devices (pda_ble_*, PDA_EVT_BLE; the manifest's "bluetooth"); revision 51
- * (2026-12-16) glance cards for Today and the launcher (pda_glance_set, pda_glances).
+ * (2026-12-16) glance cards for Today and the launcher (pda_glance_set, pda_glances);
+ * revision 52 (2026-12-17) UTC time (pda_time_utc); revision 53 (2026-12-17) music and
+ * podcasts: a player that goes on after the app stops (pda_media_*, PDA_EVT_MEDIA), the card's
+ * music and podcast folders (PDA_DOC_MUSIC, PDA_DOC_PODCAST, pda_doc_remove) and downloads
+ * into a file (pda_http_download, PDA_NET_PROGRESS).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -117,7 +121,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 52
+#define PDA_API_REVISION 53
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -305,6 +309,8 @@ typedef enum {
                                PDA_E_*: it stopped (the speaker was taken out) */
     PDA_EVT_BLE = 20,       /* revision 50: key: PDA_BLE_* (what happened), value: as it says.
                                See "Bluetooth LE" below */
+    PDA_EVT_MEDIA = 21,     /* revision 53: key: PDA_MEDIA_EV_* (what happened), value: as it
+                               says. Only for the app that started the music. See "Music" */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1270,6 +1276,8 @@ enum { /* PDA_EVT_NET's key */
        PDA_NET_DATA = 3,   /* bytes arrived on it */
        PDA_NET_SENT = 4,   /* there is room to write again */
        PDA_NET_CLOSED = 5, /* the far end closed it, or it broke */
+       PDA_NET_PROGRESS = 6, /* revision 53: a download moved on; value: its percent (0-100),
+                                or -1 when the server gave no size (pda_http_progress) */
 };
 enum { /* PDA_EVT_NET's value when something failed */
        PDA_NET_E_OFFLINE = -100,   /* Wi-Fi is off or not connected */
@@ -1352,6 +1360,10 @@ typedef enum {
     PDA_DOC_BOOK = 1,  /* the card's PDA/books/, where Reader finds it (ext ".md" or ".txt") */
     PDA_DOC_MAP = 2,   /* PDA/maps/: map files made on a computer (revision 32; read only) */
     PDA_DOC_TRACK = 3, /* PDA/tracks/: the GPS app's GPX tracks (revision 32; read only) */
+    PDA_DOC_MUSIC = 4, /* PDA/music/: the user's music (revision 53): ".mp3", ".opus", ".ogg",
+                          ".wav"; names may have up to three folders ("Artist/Album/01.mp3") */
+    PDA_DOC_PODCAST = 5, /* PDA/podcasts/ (revision 53): episodes, by show ("Show/ep1.mp3");
+                            written by pda_http_download, removed by pda_doc_remove */
 } pda_doc_kind_t;
 #define PDA_DOC_MAX       (1024 * 1024) /* bytes of one document */
 #define PDA_DOC_TITLE_MAX 63            /* bytes of the file name made from the title */
@@ -1825,6 +1837,87 @@ int pda_glances(pda_glance_t *out, int cap);
  * what must not follow the time zone (login codes, a server's timestamps). pda_time() is the
  * same moment in the user's time zone. Lua has it as os.time(). */
 int64_t pda_time_utc(void);
+
+/* ---- Revision 53 (2026-12-17): music and podcasts -------------------------------------------
+ * The music player plays a queue of files (MP3, Opus in Ogg, WAV) on the built-in speaker,
+ * headphones or Bluetooth headphones (pda_feature(PDA_FEAT_SPEAKER); not an audio module's
+ * speaker). It goes on after the app stops and while the device is "off"; the headphones'
+ * buttons, and the Now Playing screen (the note in the launcher's title row), work it. One
+ * queue for the whole device: a new one replaces it; a voice memo or pda_play pauses it.
+ * Files are the card's music (PDA_DOC_MUSIC), podcasts (PDA_DOC_PODCAST), or with kind 0 the
+ * app's own files. No permission is needed; while the device is off: PDA_E_DENIED.
+ *
+ * pda_media_play starts names[index] at from_ms (the rest follow): PDA_OK, PDA_E_INVAL,
+ * PDA_E_NOENT (no speaker, or none of the files is there), PDA_E_FORMAT (none can be
+ * played), PDA_E_DENIED. Up to PDA_MEDIA_QUEUE_MAX names. The app that started it gets
+ * PDA_EVT_MEDIA while it is open; anyone may read pda_media_status and work the player.
+ * Podcasts remember where each was left and whether it was heard to the end
+ * (pda_media_saved_position: ms, PDA_MEDIA_FINISHED, or PDA_E_NOENT if never played). */
+#define PDA_MEDIA_QUEUE_MAX 1000
+#define PDA_MEDIA_TEXT_MAX  96 /* bytes of a title, artist or album with its 0, UTF-8 */
+#define PDA_MEDIA_FINISHED  (-2)
+enum { /* pda_media_status_t.state */
+       PDA_MEDIA_STOPPED = 0,
+       PDA_MEDIA_PLAYING = 1,
+       PDA_MEDIA_PAUSED = 2,
+};
+enum { /* PDA_EVT_MEDIA's key */
+       PDA_MEDIA_EV_STATE = 1, /* value: the new PDA_MEDIA_* state */
+       PDA_MEDIA_EV_TRACK = 2, /* value: the queue's index now playing */
+       PDA_MEDIA_EV_ENDED = 3, /* the queue played to its end */
+       PDA_MEDIA_EV_ERROR = 4, /* value: the index of a file that could not be played */
+};
+enum { /* pda_media_tags_t.format */
+       PDA_MEDIA_FMT_NONE = 0,
+       PDA_MEDIA_FMT_MP3 = 1,
+       PDA_MEDIA_FMT_OPUS = 2,
+       PDA_MEDIA_FMT_WAV = 3,
+};
+typedef struct {
+    char title[PDA_MEDIA_TEXT_MAX];  /* the file's name (without its ending) if it has none */
+    char artist[PDA_MEDIA_TEXT_MAX]; /* "" if not known */
+    char album[PDA_MEDIA_TEXT_MAX];
+    int32_t track;     /* its number on the album, 0 if not known */
+    int32_t length_ms; /* 0 if not known */
+    int32_t format;    /* PDA_MEDIA_FMT_* */
+} pda_media_tags_t;
+typedef struct {
+    int32_t state; /* PDA_MEDIA_* */
+    int32_t index; /* in the queue */
+    int32_t count; /* the queue's length, 0 when stopped */
+    int32_t position_ms;
+    int32_t length_ms;
+    int32_t kind;      /* as given to pda_media_play */
+    char name[160];    /* the file playing, as given */
+    char owner[32];    /* the id of the app that started it ("" for the system) */
+    pda_media_tags_t tags;
+} pda_media_status_t;
+int pda_media_play(int kind, const char *const *names, int count, int index, int32_t from_ms);
+void pda_media_pause(void);
+int pda_media_resume(void); /* PDA_OK, or PDA_E_NOENT (nothing paused, or no speaker) */
+void pda_media_stop(void);
+int pda_media_skip(int delta);        /* +1 the next, -1 the one before (or this one's start) */
+int pda_media_seek(int32_t ms);       /* in the file playing */
+int pda_media_status(pda_media_status_t *out); /* PDA_OK */
+/* A file's tags and length without playing it: PDA_OK, PDA_E_NOENT, PDA_E_FORMAT. */
+int pda_media_tags(int kind, const char *name, pda_media_tags_t *out);
+int pda_media_saved_position(int kind, const char *name);
+
+/* Downloads into a file, for what is too big for pda_http_request (podcast episodes): the
+ * body goes to `name` in kind's folder (kind 0: the app's own files; PDA_DOC_PODCAST,
+ * PDA_DOC_MUSIC; folders in the name are made), while PDA_EVT_NET PDA_NET_PROGRESS events
+ * say how far it is, then PDA_NET_DONE with the HTTP status. It is written as name + ".part"
+ * and renamed when complete; with PDA_DOWNLOAD_F_RESUME a ".part" left by an earlier try is
+ * continued where the server allows it (a Range request). req->max_bytes is ignored, gzip is
+ * not asked for, and the answer has no body to read: pda_http_answer, pda_http_header and
+ * pda_http_url work as for a request, then pda_http_close (which, before the end, stops it
+ * and keeps the ".part"). Returns the id as pda_http_request does (also "net": true). */
+enum { PDA_DOWNLOAD_F_RESUME = 0x1 };
+int pda_http_download(const pda_http_request_t *req, int kind, const char *name, uint32_t flags);
+/* Bytes written so far and in all (-1 if not known): PDA_OK or PDA_E_INVAL. */
+int pda_http_progress(int id, int32_t *done, int32_t *total);
+/* Removes a podcast episode (PDA_DOC_PODCAST only): PDA_OK, PDA_E_NOENT, PDA_E_INVAL. */
+int pda_doc_remove(int kind, const char *name);
 
 #ifdef __cplusplus
 }

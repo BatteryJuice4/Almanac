@@ -9,6 +9,7 @@
 #include "os/open.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
+#include "os/pda_media.h"
 #include "os/pda_records.h"
 #include "os/pda_rt.h"
 #include "os/remind.h"
@@ -272,6 +273,8 @@ void pda_rt_end(void)
     appnet_app_stopped();
     pda_mic_app_stopped();
     pda_play_app_stopped();
+    pda_docread_app_stopped();
+    pda_media_app_stopped();
     pda_ble_app_stopped();
     app_perm_app_stopped();
     os_app_busy(false);
@@ -2071,6 +2074,7 @@ static void media_remind(void)
     pda_mic_remind();
     pda_play_remind();
     pda_ble_remind();
+    pda_media_remind();
 }
 
 static bool translate(const evt_t *e, pda_event_t *out)
@@ -2379,7 +2383,7 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         media_remind(); /* one event at a time */
         return true;
     }
-    return pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out);
+    return pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out) || pda_media_news(out);
 }
 
 /* ---- Dialogs, time --------------------------------------------------------------------- */

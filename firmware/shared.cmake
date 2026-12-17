@@ -116,6 +116,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/irbeam.c
     ${PDA_FIRMWARE_DIR}/os/vtext.c
     ${PDA_FIRMWARE_DIR}/os/seal.c
+    ${PDA_FIRMWARE_DIR}/os/media_dec.c
+    ${PDA_FIRMWARE_DIR}/os/media.c
+    ${PDA_FIRMWARE_DIR}/os/pda_media.c
     ${PDA_FIRMWARE_DIR}/os/strpool.c
     ${PDA_FIRMWARE_DIR}/os/amalloc.c
     ${PDA_FIRMWARE_DIR}/os/pda_api.c
@@ -230,6 +233,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/terminal/term_keys.c
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
     ${PDA_FIRMWARE_DIR}/apps/notify/notify_app.c
+    ${PDA_FIRMWARE_DIR}/apps/nowplaying/nowplaying.c
     ${PDA_FIRMWARE_DIR}/apps/macros/macros.c
     ${PDA_FIRMWARE_DIR}/apps/trash/trash.c
     ${PDA_FIRMWARE_DIR}/apps/backup/backup_app.c
@@ -298,6 +302,8 @@ set(PDA_SHARED_INCLUDE_DIRS
     ${PDA_ROOT_DIR}/third_party/bme280-driver/include
     ${PDA_ROOT_DIR}/third_party/scd4x-driver/include
 )
+
+include(${CMAKE_CURRENT_LIST_DIR}/media.cmake) # MP3 and Opus decoders
 
 # Third-party FatFs and TJpgDec: built as shipped, without our warning flags.
 set_source_files_properties(

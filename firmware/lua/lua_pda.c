@@ -1072,9 +1072,15 @@ static int l_fetch(lua_State *L)
 int lpda_push_net(lua_State *L, const pda_event_t *e)
 {
     if (e->key != PDA_NET_DONE) {
-        static const char *const what[] = {"?", "done", "open", "data", "sent", "closed"};
-        lua_pushstring(L, e->key < 6 ? what[e->key] : "?");
-        if (e->value < 0) {
+        static const char *const what[] = {"?", "done", "open", "data", "sent", "closed", "progress"};
+        lua_pushstring(L, e->key < 7 ? what[e->key] : "?");
+        if (e->key == PDA_NET_PROGRESS) { /* net(id, "progress", percent or nil) */
+            if (e->value >= 0) {
+                lua_pushinteger(L, e->value);
+            } else {
+                lua_pushnil(L);
+            }
+        } else if (e->value < 0) {
             lua_pushstring(L, net_error_name(e->value));
         } else {
             lua_pushnil(L);
@@ -1241,7 +1247,7 @@ static int l_save_document(lua_State *L)
 
 static int doc_kind(lua_State *L, int arg)
 {
-    static const char *const kinds[] = {"book", "map", "track", NULL};
+    static const char *const kinds[] = {"book", "map", "track", "music", "podcast", NULL};
     return luaL_checkoption(L, arg, NULL, kinds) + PDA_DOC_BOOK;
 }
 
@@ -3365,6 +3371,228 @@ void lpda_push_play_error(lua_State *L, int err)
                                             : "speaker error");
 }
 
+/* ---- Music and podcasts (revision 53) ---- */
+
+/* "music", "podcast" or "app" (the app's own files) */
+static int media_kind(lua_State *L, int arg)
+{
+    static const char *const kinds[] = {"app", "music", "podcast", NULL};
+    static const int vals[] = {0, PDA_DOC_MUSIC, PDA_DOC_PODCAST};
+    return vals[luaL_checkoption(L, arg, NULL, kinds)];
+}
+
+static const char *media_state_name(int s)
+{
+    return s == PDA_MEDIA_PLAYING ? "playing" : s == PDA_MEDIA_PAUSED ? "paused" : "stopped";
+}
+
+static void push_tags(lua_State *L, const pda_media_tags_t *t)
+{
+    static const char *const fmts[] = {"", "mp3", "opus", "wav"};
+    set_str(L, "title", t->title);
+    set_str(L, "artist", t->artist);
+    set_str(L, "album", t->album);
+    set_int(L, "track", t->track);
+    set_int(L, "length", t->length_ms);
+    set_str(L, "format", (unsigned)t->format < 4 ? fmts[t->format] : "");
+}
+
+static int media_fail(lua_State *L, int rc)
+{
+    luaL_pushfail(L);
+    lua_pushstring(L, rc == PDA_E_NOENT    ? "not found"
+                      : rc == PDA_E_FORMAT ? "can't be played"
+                      : rc == PDA_E_DENIED ? "not now"
+                                           : "bad name");
+    return 2;
+}
+
+/* pda.media_play(kind, {name...} [, index from 1 [, from_ms]]) -> true, or nil + why */
+static int l_media_play(lua_State *L)
+{
+    int kind = media_kind(L, 1);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    lua_Integer n = (lua_Integer)lua_rawlen(L, 2);
+    luaL_argcheck(L, n >= 1 && n <= PDA_MEDIA_QUEUE_MAX, 2, "1 to 1000 names");
+    lua_Integer index = luaL_optinteger(L, 3, 1);
+    luaL_argcheck(L, index >= 1 && index <= n, 3, "index out of range");
+    lua_Integer from = luaL_optinteger(L, 4, 0);
+    luaL_argcheck(L, from >= 0 && from <= 0x7FFFFFFF, 4, "from out of range");
+    const char **names = lua_newuserdatauv(L, sizeof(char *) * (size_t)n, 0);
+    for (lua_Integer i = 0; i < n; i++) {
+        lua_rawgeti(L, 2, i + 1);
+        names[i] = luaL_checkstring(L, -1); /* kept by the table while we run */
+        lua_pop(L, 1);
+    }
+    int rc = pda_media_play(kind, names, (int)n, (int)index - 1, (int32_t)from);
+    if (rc < 0) {
+        return media_fail(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+static int l_media_pause(lua_State *L)
+{
+    (void)L;
+    pda_media_pause();
+    return 0;
+}
+
+static int l_media_resume(lua_State *L)
+{
+    lua_pushboolean(L, pda_media_resume() == PDA_OK);
+    return 1;
+}
+
+static int l_media_stop(lua_State *L)
+{
+    (void)L;
+    pda_media_stop();
+    return 0;
+}
+
+static int l_media_skip(lua_State *L)
+{
+    lua_pushboolean(L, pda_media_skip((int)luaL_optinteger(L, 1, 1)) == PDA_OK);
+    return 1;
+}
+
+static int l_media_seek(lua_State *L)
+{
+    lua_Integer ms = luaL_checkinteger(L, 1);
+    luaL_argcheck(L, ms >= 0 && ms <= 0x7FFFFFFF, 1, "out of range");
+    lua_pushboolean(L, pda_media_seek((int32_t)ms) == PDA_OK);
+    return 1;
+}
+
+/* pda.media_status() -> {state=, index=, count=, position=, length=, kind=, name=, owner=,
+ * title=, artist=, album=, track=, format=} */
+static int l_media_status(lua_State *L)
+{
+    pda_media_status_t st;
+    pda_media_status(&st);
+    static const char *const kinds[] = {"app", "", "", "", "music", "podcast"};
+    lua_createtable(L, 0, 14);
+    set_str(L, "state", media_state_name(st.state));
+    if (st.state != PDA_MEDIA_STOPPED) {
+        set_int(L, "index", st.index + 1);
+        set_int(L, "count", st.count);
+        set_int(L, "position", st.position_ms);
+        set_int(L, "length", st.length_ms);
+        set_str(L, "kind", (unsigned)st.kind < 6 ? kinds[st.kind] : "");
+        set_str(L, "name", st.name);
+        set_str(L, "owner", st.owner);
+        push_tags(L, &st.tags);
+    }
+    return 1;
+}
+
+/* pda.media_tags(kind, name) -> {title=, artist=, album=, track=, length=, format=}, or nil + why */
+static int l_media_tags(lua_State *L)
+{
+    pda_media_tags_t t;
+    int rc = pda_media_tags(media_kind(L, 1), luaL_checkstring(L, 2), &t);
+    if (rc < 0) {
+        return media_fail(L, rc);
+    }
+    lua_createtable(L, 0, 6);
+    push_tags(L, &t);
+    return 1;
+}
+
+/* pda.media_saved(kind, name) -> ms, "finished", or nil (never played) */
+static int l_media_saved(lua_State *L)
+{
+    int rc = pda_media_saved_position(media_kind(L, 1), luaL_checkstring(L, 2));
+    if (rc == PDA_MEDIA_FINISHED) {
+        lua_pushstring(L, "finished");
+    } else if (rc < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, rc);
+    }
+    return 1;
+}
+
+/* pda.download{url=, kind=, name=, resume=, headers=} -> id; net(id, "progress", pct) then
+ * fetched(id, answer) without a body. */
+static int l_download(lua_State *L)
+{
+    luaL_checktype(L, 1, LUA_TTABLE);
+    pda_http_request_t r;
+    memset(&r, 0, sizeof(r));
+    lua_getfield(L, 1, "url");
+    r.url = luaL_checkstring(L, -1);
+    lua_getfield(L, 1, "kind");
+    int kind = lua_isnil(L, -1) ? 0 : media_kind(L, lua_gettop(L));
+    lua_getfield(L, 1, "name");
+    const char *name = luaL_checkstring(L, -1);
+    lua_getfield(L, 1, "headers");
+    r.headers = luaL_optstring(L, -1, NULL);
+    uint32_t flags = opt_bool(L, 1, "resume", false) ? PDA_DOWNLOAD_F_RESUME : 0;
+    lua_rt_watchdog_pause(); /* the first time, the user is asked */
+    int id = pda_http_download(&r, kind, name, flags);
+    lua_rt_watchdog_resume();
+    if (id < 0) {
+        return net_fail(L, id);
+    }
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+/* pda.download_progress(id) -> bytes so far, bytes in all (nil if not known) */
+static int l_download_progress(lua_State *L)
+{
+    int32_t done = 0, total = -1;
+    if (pda_http_progress((int)luaL_checkinteger(L, 1), &done, &total) < 0) {
+        luaL_pushfail(L);
+        return 1;
+    }
+    lua_pushinteger(L, done);
+    if (total >= 0) {
+        lua_pushinteger(L, total);
+    } else {
+        lua_pushnil(L);
+    }
+    return 2;
+}
+
+/* pda.remove_document("podcast", name) -> true, or nil + why */
+static int l_remove_document(lua_State *L)
+{
+    int rc = pda_doc_remove(doc_kind(L, 1), luaL_checkstring(L, 2));
+    if (rc < 0) {
+        return doc_fail(L, rc);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+/* The media(what, value) callback's arguments. */
+int lpda_push_media(lua_State *L, int key, int value)
+{
+    switch (key) {
+    case PDA_MEDIA_EV_STATE:
+        lua_pushstring(L, "state");
+        lua_pushstring(L, media_state_name(value));
+        return 2;
+    case PDA_MEDIA_EV_TRACK:
+        lua_pushstring(L, "track");
+        lua_pushinteger(L, value + 1);
+        return 2;
+    case PDA_MEDIA_EV_ENDED:
+        lua_pushstring(L, "ended");
+        return 1;
+    case PDA_MEDIA_EV_ERROR:
+        lua_pushstring(L, "error");
+        lua_pushinteger(L, value + 1);
+        return 2;
+    default:
+        return -1;
+    }
+}
+
 /* pda.play(name [, volume]) -> true, or nil and why; played(nil | why) when it ends. */
 static int l_play(lua_State *L)
 {
@@ -4060,6 +4288,18 @@ int luaopen_pda(lua_State *L)
         {"gray", l_gray},
         {"last_crash", l_last_crash}, /* revision 48 */
         {"play", l_play},             /* revision 49 */
+        {"media_play", l_media_play}, /* revision 53 */
+        {"media_pause", l_media_pause},
+        {"media_resume", l_media_resume},
+        {"media_stop", l_media_stop},
+        {"media_skip", l_media_skip},
+        {"media_seek", l_media_seek},
+        {"media_status", l_media_status},
+        {"media_tags", l_media_tags},
+        {"media_saved", l_media_saved},
+        {"download", l_download},
+        {"download_progress", l_download_progress},
+        {"remove_document", l_remove_document},
         {"play_stop", l_play_stop},
         {"play_position", l_play_position},
         {"ble_scan", l_ble_scan}, /* revision 50 */

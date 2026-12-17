@@ -1,7 +1,7 @@
 /*
  * launcher_sysicons.c — the built-in apps' icons in the launcher's title row (os/statusbar.h): an
  * unread count for Mail, Messages and Mesh, a mark while GPS records a track, the Clock's next
- * alarm and its running timer. Each shows only while it has something to say; the user shows,
+ * alarm and its running timer, and a note while music plays or waits paused (Now Playing). Each shows only while it has something to say; the user shows,
  * hides and places them in Quick Buttons like card apps' icons. They ask nobody: they are the
  * system's own.
  */
@@ -14,11 +14,13 @@
 #include "apps/mail/mailapp.h"
 #include "apps/mesh/mesh.h"
 #include "apps/messages/messages.h"
+#include "apps/nowplaying/nowplaying.h"
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/cell.h"
 #include "os/dt.h"
 #include "os/gps.h"
+#include "os/media.h"
 #include "os/mesh.h"
 #include "os/statusbar.h"
 #include "os/tz.h"
@@ -43,6 +45,8 @@ static const uint8_t k_alarm[32] = {0x00, 0x00, 0x60, 0x0c, 0xc7, 0xc6, 0x98, 0x
 static const uint8_t k_timer[32] = {0x00, 0x00, 0x3f, 0xf8, 0x10, 0x10, 0x10, 0x10, 0x0b, 0xa0, 0x05, 0x40, 0x02,
                                     0x80, 0x01, 0x00, 0x02, 0x80, 0x04, 0x40, 0x09, 0x20, 0x13, 0x90, 0x17, 0xd0,
                                     0x3f, 0xf8, 0x00, 0x00, 0x00, 0x00};
+
+static const uint8_t k_music[32] = {0x00, 0x00, 0x03, 0xfc, 0x03, 0xfc, 0x02, 0x04, 0x02, 0x04, 0x02, 0x04, 0x02, 0x04, 0x02, 0x04, 0x02, 0x04, 0x1e, 0x3c, 0x3e, 0x7c, 0x3e, 0x7c, 0x1c, 0x38, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 static int s_mail = -1; /* Mail's unread count, worked out on a full refresh only (it reads the card) */
 
@@ -96,6 +100,8 @@ bool launcher_sys_icons(bool full)
     count_icon(&messages_app, k_text, "Unread texts", cell_unread());
     count_icon(&mesh_app, k_mesh, "Mesh messages", mesh_unread());
     put(&gps_app, 0, k_gps, "Recording a track", NULL, true, gps_recording());
+    put(&nowplaying_app, 0, k_music, media_playing() ? "Music playing" : "Music paused", NULL,
+        media_playing(), media_has_queue());
 
     char t[16];
     int64_t when = alarm_get(ALARM_CLOCK);

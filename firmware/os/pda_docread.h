@@ -12,5 +12,7 @@
 int pda_tracks_perm(const char *id);
 /* Keeps an answer (1 or 0), or forgets it (-1: asked again next time). */
 void pda_tracks_set_perm(const char *id, int allowed);
+/* The app stopped: its music list (in its memory) is gone. */
+void pda_docread_app_stopped(void);
 
 #endif

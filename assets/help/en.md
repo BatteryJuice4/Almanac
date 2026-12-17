@@ -226,6 +226,13 @@ What happened while you were not looking: alarms, messages, mail, and news from 
 - Tap one to open its app.
 - **Settings...** says which apps may show here, and whether opening one clears it.
 - The bell in the writing area shows when something is waiting.
+=== nowplaying
+The music or podcast that is playing, whichever app started it.
+
+- **Back**, **Pause** or **Play**, **Next** and **Stop** work the list; drag the line to go to another place.
+- The volume is the same as in Settings ▸ Sounds.
+- The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.
+- Buttons on headphones pause and skip too.
 === launcher
 Your apps.
 

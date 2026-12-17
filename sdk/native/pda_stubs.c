@@ -965,3 +965,63 @@ int64_t pda_time_utc(void)
 {
     return pda__api->time_utc();
 }
+
+int pda_media_play(int kind, const char *const *names, int count, int index, int32_t from_ms)
+{
+    return pda__api->media_play(kind, names, count, index, from_ms);
+}
+
+void pda_media_pause(void)
+{
+    pda__api->media_pause();
+}
+
+int pda_media_resume(void)
+{
+    return pda__api->media_resume();
+}
+
+void pda_media_stop(void)
+{
+    pda__api->media_stop();
+}
+
+int pda_media_skip(int delta)
+{
+    return pda__api->media_skip(delta);
+}
+
+int pda_media_seek(int32_t ms)
+{
+    return pda__api->media_seek(ms);
+}
+
+int pda_media_status(pda_media_status_t *out)
+{
+    return pda__api->media_status(out);
+}
+
+int pda_media_tags(int kind, const char *name, pda_media_tags_t *out)
+{
+    return pda__api->media_tags(kind, name, out);
+}
+
+int pda_media_saved_position(int kind, const char *name)
+{
+    return pda__api->media_saved_position(kind, name);
+}
+
+int pda_http_download(const pda_http_request_t *req, int kind, const char *name, uint32_t flags)
+{
+    return pda__api->http_download(req, kind, name, flags);
+}
+
+int pda_http_progress(int id, int32_t *done, int32_t *total)
+{
+    return pda__api->http_progress(id, done, total);
+}
+
+int pda_doc_remove(int kind, const char *name)
+{
+    return pda__api->doc_remove(kind, name);
+}

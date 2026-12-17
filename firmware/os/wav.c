@@ -127,7 +127,7 @@ int wav_repair(const char *path)
     return patch(path, st.size);
 }
 
-bool wav_info(const char *path, wav_info_t *out)
+static bool info(const char *path, wav_info_t *out, bool stereo)
 {
     memset(out, 0, sizeof(*out));
     hal_fs_entry_t st;
@@ -177,20 +177,31 @@ bool wav_info(const char *path, wav_info_t *out)
     }
     hal_fs_close(fd);
     ok =
-        ok && fmt && out->data_off && out->channels == 1 && out->rate >= 4000 && out->rate <= 48000;
+        ok && fmt && out->data_off && (out->channels == 1 || (stereo && out->channels == 2)) &&
+        out->rate >= 4000 && out->rate <= 48000;
     if (ok && out->format == WAV_FMT_IMA) {
-        ok = out->bits == 4 && out->align > 4 && out->align <= 4096;
+        ok = out->channels == 1 && out->bits == 4 && out->align > 4 && out->align <= 4096;
         if (ok) {
             uint32_t n = ima_samples(out->data_len, out->align);
             out->samples = fact && fact <= n ? fact : n;
         }
     } else if (ok && out->format == WAV_FMT_PCM) {
-        ok = out->bits == 16 && out->align == 2;
-        out->samples = out->data_len / 2;
+        ok = out->bits == 16 && out->align == 2 * out->channels;
+        out->samples = out->data_len / out->align;
     } else {
         ok = false;
     }
     return ok;
+}
+
+bool wav_info(const char *path, wav_info_t *out)
+{
+    return info(path, out, false);
+}
+
+bool wav_info_music(const char *path, wav_info_t *out)
+{
+    return info(path, out, true);
 }
 
 uint32_t wav_ms(const wav_info_t *w)

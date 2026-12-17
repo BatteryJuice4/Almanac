@@ -42,6 +42,8 @@ int wav_repair(const char *path);
 /* Reads a WAV file's format. False if it is not a WAV this code can play (mono IMA ADPCM
  * or 16-bit PCM). */
 bool wav_info(const char *path, wav_info_t *out);
+/* The same, also taking 16-bit PCM in stereo (the music player, os/media_dec.h). */
+bool wav_info_music(const char *path, wav_info_t *out);
 /* Its length in milliseconds. */
 uint32_t wav_ms(const wav_info_t *w);
 

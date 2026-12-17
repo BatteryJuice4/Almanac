@@ -3852,3 +3852,21 @@ Item 3 of the 2026-12-17 list (`docs/private.md`). Choices made while building i
 - The key file is in the device's nightly backup with the data.
 - Not done: Almanac Desktop asking for the password (it reads shut records as empty), and a PC
   tool to open sealed records.
+
+## 2026-12-17: Music and podcasts, as built
+
+Item 4 of the 2026-12-17 list (`docs/music.md`). Choices made while building it:
+
+- **The player is in the OS**, not the card app, so music goes on when the app closes and while
+  the device dozes; any app works it through `pda.h` revision 53, and Now Playing (hidden, opened
+  by a note in the launcher's title row) works it without the app.
+- **Never on an audio module:** its link carries voice-memo ADPCM, not 48 kHz stereo.
+- **One volume** for voice memos, `pda_play` and music (`voice.volume`, Settings ▸ Sounds).
+- **Downloads go straight to the card** (`pda_http_download`) through a `.part` file, resumed with
+  `Range:`; the 1 MB body limit of `pda_http_request` stays for everything else.
+- **Podcast places are a small text file** in the podcasts folder (a new file format, approved
+  with the plan): milliseconds, a tab, the name; -2 = finished. Desktop can read it later.
+- Opus is built in fixed point from its decoder sources only (`firmware/media.cmake` reads the
+  lists from Opus's own `.mk` files); both decoders compile out when their submodules are
+  missing, so Desktop's CI is unaffected.
+

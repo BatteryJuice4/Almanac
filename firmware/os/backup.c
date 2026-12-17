@@ -22,6 +22,7 @@
 #include "os/shortcuts.h"
 #include "os/templates.h"
 #include "os/tz.h"
+#include "os/media.h"
 #include "os/zip.h"
 
 #define TAG      "backup"
@@ -44,6 +45,7 @@ static const struct {
     {"launcher.json", LAUNCHER_DB_FILE, BACKUP_SETTINGS},
     {"shortcuts.txt", SHORTCUTS_FILE, BACKUP_SETTINGS},
     {"private-key.txt", SEAL_KEY_FILE, BACKUP_SETTINGS}, /* encrypted records need it (os/seal.h) */
+    {"podcast-places.txt", MEDIA_POS_FILE, BACKUP_SETTINGS}, /* os/media.h */
 };
 #define FILES    ((int)(sizeof(s_files) / sizeof(s_files[0])))
 static const struct {
@@ -605,6 +607,13 @@ int backup_restore(const char *name, unsigned parts)
                 continue;
             }
             static fs_writer_t w;
+            char dir[HAL_FS_PATH_MAX];
+            snprintf(dir, sizeof(dir), "%s", to);
+            char *slash = strrchr(dir, '/');
+            if (slash && slash != dir) { /* its folder, e.g. PDA/podcasts */
+                *slash = '\0';
+                fs_mkdirs(dir);
+            }
             if ((rc = fs_writer_open(&w, to)) < 0) {
                 break;
             }

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "os/audio.h"
+#include "os/media.h"
 #include "os/cfg.h"
 #include "os/part.h"
 #include "os/tr.h"
@@ -122,6 +123,7 @@ static void changed(int src_before)
         LOG_I(TAG, "sound now goes to %s", aout_name(now));
         s_cur = now;
         audio_output_moved();
+        media_output_moved();
     }
     evt_post_ctl(EVT_AOUT, AOUT_EV_CHANGED, now);
     if (aout_src() != src_before && part_src(PDA_FEAT_SPEAKER) == PDA_HERE_NO) {
@@ -200,7 +202,8 @@ bool aout_handle(const evt_t *e)
             }
         } else if (e->ctl.id == HAL_AOUT_EV_ROOM) {
             audio_output_room();
-        } else if (e->ctl.id == HAL_AOUT_EV_KEY) {
+            media_output_room();
+        } else if (e->ctl.id == HAL_AOUT_EV_KEY && !media_output_key(e->ctl.value)) {
             audio_output_key(e->ctl.value);
         }
         return false; /* the app may want it too (Sounds' page redraws) */
@@ -221,9 +224,12 @@ bool aout_handle(const evt_t *e)
             return false;
         case HAL_BT_EV_AUDIO_ROOM:
             audio_output_room();
+            media_output_room();
             return true;
         case HAL_BT_EV_AUDIO_KEY:
-            audio_output_key(e->ctl.value);
+            if (!media_output_key(e->ctl.value)) {
+                audio_output_key(e->ctl.value);
+            }
             return true;
         default:
             return false;

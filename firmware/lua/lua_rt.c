@@ -715,6 +715,12 @@ static int dispatch(lua_State *L)
             return 0; /* nothing to say: no call */
         }
         break;
+    case PDA_EVT_MEDIA: /* media(what, value) */
+        n = lpda_push_media(L, e->key, e->value);
+        if (n < 0) {
+            return 0;
+        }
+        break;
     default:
         break;
     }
@@ -870,6 +876,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_BLE:
         call("ble", &pe);
+        break;
+    case PDA_EVT_MEDIA:
+        call("media", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

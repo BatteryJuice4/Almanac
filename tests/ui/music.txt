@@ -1,0 +1,39 @@
+# themes: both
+# The music player (os/media.c, docs/music.md) and pda.h revision 53 (sdk/examples/jukebox.pda):
+# a device with a speaker, songs in PDA/music; Jukebox lists them by their tags and plays a
+# queue on the speaker; the music goes on with the app closed, the launcher's title row shows a
+# note, and Now Playing pauses, skips and stops it. Headphone keys work it too.
+part builtin speaker
+reboot
+wait 100
+settime 2026-12-17T09:00
+copydir tests/data/media/cbr.mp3 /sd/PDA/music/Tones/cbr.mp3
+copydir tests/data/media/tones.opus /sd/PDA/music/tones.opus
+copydir tests/data/media/tones.wav /sd/PDA/music/beep.wav
+copydir sdk/examples/jukebox.pda /sd/PDA/apps/jukebox.pda
+usb connect
+usb eject
+wait 100
+app jukebox
+wait 100
+check music_list_$THEME
+tap 60 38                       # the second row
+tap 20 182                      # Play
+wait 300
+aout is speaker 200
+check music_playing_$THEME
+key home                        # the launcher: the music goes on
+wait 100
+check music_launcher_$THEME
+app nowplaying
+wait 100
+check music_now_$THEME
+tap 88 160                      # Pause
+wait 100
+check music_paused_$THEME
+tap 150 160                     # Next
+wait 300
+check music_next_$THEME
+tap 206 160                     # Stop
+wait 100
+check music_stopped_$THEME

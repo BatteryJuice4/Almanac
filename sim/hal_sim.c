@@ -350,6 +350,13 @@ void *hal_ctl_area(size_t *size)
     return area;
 }
 
+void *hal_media_area(size_t *size)
+{
+    static uint64_t area[HAL_MEDIA_AREA_BYTES / 8u];
+    *size = sizeof(area);
+    return area;
+}
+
 void *hal_handoff_area(size_t *size)
 {
     static uint64_t area[HAL_HANDOFF_BYTES / 8u];

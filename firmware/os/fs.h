@@ -16,6 +16,8 @@
  *   air.csv         Air's log (apps/air/air_log.h)
  *   tracks/         GPS tracks, one GPX file per recording (os/gpx.h, docs/gps.md)
  *   voice/          voice memos, one WAV file per recording (os/wav.h, docs/audio.md)
+ *   music/          the user's music, MP3 / Opus / WAV, in any folders (os/media.h, docs/music.md)
+ *   podcasts/       podcast episodes; .positions.txt keeps where each was left (docs/music.md)
  *   sms/messages.jsonl  text messages, one JSON line each (os/cell.h, docs/cellular.md)
  *   books/          Reader's books (.txt .md .epub .html); books/bookmarks/<book>.json their
  *                   places; books/.cache/ EPUB / HTML books as text (a cache, docs/reader.md)

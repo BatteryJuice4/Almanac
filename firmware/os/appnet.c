@@ -14,6 +14,7 @@
 #include "os/fs.h"
 #include "os/gzip.h"
 #include "os/http.h"
+#include "os/pda_media.h"
 #include "os/os.h"
 #include "os/pda_rt.h"
 #include "os/pkg.h"
@@ -43,6 +44,11 @@ typedef struct {
     char *body; /* the answer's body (unpacked) */
     int32_t len;
     int16_t status, err;
+    /* downloads (revision 53): the body into dl_path + ".part" */
+    char *dl_path;
+    int fd;
+    int32_t dl_from, dl_done, dl_total;
+    int8_t dl_pct;
     /* connections */
     int h;
     bool tofu, ended;
@@ -459,9 +465,42 @@ static void drop_request_parts(slot_t *s)
     s->o.body = NULL;
 }
 
+static void part_path(const slot_t *s, char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s.part", s->dl_path);
+}
+
+/* A download's end: the ".part" becomes the file, or stays for another try. */
+static void download_done(slot_t *s)
+{
+    http_t *r = s->http;
+    if (s->fd >= 0) {
+        if (hal_fs_close(s->fd) < 0 && !r->err) {
+            r->err = HTTP_E_MEM;
+        }
+        s->fd = -1;
+    }
+    char part[HAL_FS_PATH_MAX];
+    part_path(s, part, sizeof(part));
+    if (!r->err && (r->status == 200 || r->status == 206)) {
+        hal_fs_remove(s->dl_path);
+        if (hal_fs_rename(part, s->dl_path) < 0) {
+            r->err = HTTP_E_MEM;
+        }
+    } else if (!r->err && r->status >= 400) {
+        hal_fs_remove(part); /* nothing to go on with */
+    }
+    pda_free(r->body);
+    r->body = NULL;
+    r->len = s->dl_done;
+}
+
 static void finished(slot_t *s)
 {
     http_t *r = s->http;
+    if (s->dl_path) {
+        download_done(s);
+    }
     s->done = true;
     s->body = r->body;
     s->len = r->len;
@@ -484,6 +523,39 @@ static void finished(slot_t *s)
     http_url(r, url, sizeof(url));
     LOG_I(TAG, "%s: %d (%ld bytes)", url, s->err ? s->err : s->status, (long)s->len);
     post(s, PDA_NET_DONE, s->err ? s->err : s->status);
+}
+
+static int dl_sink(void *ctx, const char *data, int n)
+{
+    slot_t *s = ctx;
+    http_t *r = s->http;
+    if (r->status != 200 && r->status != 206) {
+        return 0; /* a redirect's or an error's body */
+    }
+    if (s->fd < 0) {
+        char part[HAL_FS_PATH_MAX];
+        part_path(s, part, sizeof(part));
+        bool more = r->status == 206 && s->dl_from > 0;
+        if (!more) {
+            s->dl_from = 0; /* the server sent it all again */
+        }
+        s->fd = hal_fs_open(part, HAL_FS_WRITE | (more ? HAL_FS_APPEND : 0u));
+        if (s->fd < 0) {
+            return -1;
+        }
+        s->dl_total = r->content_length >= 0 ? s->dl_from + r->content_length : -1;
+        s->dl_done = s->dl_from;
+    }
+    if (hal_fs_write(s->fd, data, n) != n) {
+        return -1;
+    }
+    s->dl_done += n;
+    int pct = s->dl_total > 0 ? (int)((int64_t)s->dl_done * 100 / s->dl_total) : -1;
+    if (pct != s->dl_pct || (pct < 0 && (s->dl_done & ~0x3FFFF) != ((s->dl_done - n) & ~0x3FFFF))) {
+        s->dl_pct = (int8_t)pct;
+        post(s, PDA_NET_PROGRESS, pct);
+    }
+    return 0;
 }
 
 static void begin(slot_t *s)
@@ -552,7 +624,48 @@ static bool method_ok(const char *m)
     return n > 0 && n < 16 && m[n] == '\0' && strcmp(m, "CONNECT") != 0;
 }
 
+static int request(const pda_http_request_t *req, const char *dl_path, uint32_t dl_flags);
+
 int pda_http_request(const pda_http_request_t *req)
+{
+    return request(req, NULL, 0);
+}
+
+int pda_http_download(const pda_http_request_t *req, int kind, const char *name, uint32_t flags)
+{
+    char path[HAL_FS_PATH_MAX];
+    if (!req || (flags & ~(uint32_t)PDA_DOWNLOAD_F_RESUME) ||
+        pda_media_path(kind, name, path, (int)sizeof(path) - 8) < 0) {
+        return PDA_E_INVAL;
+    }
+    if (kind != 0 && !hal_fs_mounted("/sd")) {
+        return PDA_E_NOENT;
+    }
+    char *slash = strrchr(path, '/');
+    if (slash) { /* its folders */
+        *slash = '\0';
+        fs_mkdirs(path);
+        *slash = '/';
+    }
+    return request(req, path, flags);
+}
+
+int pda_http_progress(int id, int32_t *done, int32_t *total)
+{
+    slot_t *s = find(id, K_REQ);
+    if (!s || !s->dl_path) {
+        return PDA_E_INVAL;
+    }
+    if (done) {
+        *done = s->dl_done;
+    }
+    if (total) {
+        *total = s->dl_total;
+    }
+    return PDA_OK;
+}
+
+static int request(const pda_http_request_t *req, const char *dl_path, uint32_t dl_flags)
 {
     if (!req || !req->url) {
         return PDA_E_INVAL;
@@ -565,19 +678,34 @@ int pda_http_request(const pda_http_request_t *req)
         !http_parse_url(req->url, &tls, host, sizeof(host), &port, path, sizeof(path)) ||
         (req->method && !method_ok(req->method)) || req->body_len < 0 ||
         req->body_len > PDA_HTTP_SEND_MAX || (req->body_len > 0 && !req->body) ||
-        req->max_bytes < 0 || req->max_bytes > PDA_HTTP_BODY_MAX ||
+        (!dl_path && (req->max_bytes < 0 || req->max_bytes > PDA_HTTP_BODY_MAX)) ||
         (req->headers && strlen(req->headers) > PDA_HTTP_HEADERS_MAX)) {
         return PDA_E_INVAL;
     }
     char *hdrs = NULL;
-    if (req->headers && req->headers[0]) {
+    int32_t from = 0;
+    if (dl_path && (dl_flags & PDA_DOWNLOAD_F_RESUME)) {
+        char part[HAL_FS_PATH_MAX];
+        hal_fs_entry_t e;
+        snprintf(part, sizeof(part), "%s.part", dl_path);
+        if (hal_fs_stat(part, &e) == 0 && !e.is_dir && e.size > 0 && e.size < 0x7FFFFFFFu) {
+            from = (int32_t)e.size;
+        }
+    }
+    if ((req->headers && req->headers[0]) || from > 0) {
         hdrs = pda_malloc(PDA_HTTP_HEADERS_MAX + 256);
         if (!hdrs) {
             return PDA_E_NOMEM;
         }
-        if (appnet_headers(req->headers, hdrs, PDA_HTTP_HEADERS_MAX + 256) < 0) {
+        int hn = 0;
+        hdrs[0] = '\0';
+        if (req->headers && req->headers[0] &&
+            (hn = appnet_headers(req->headers, hdrs, PDA_HTTP_HEADERS_MAX + 256)) < 0) {
             pda_free(hdrs);
             return PDA_E_INVAL;
+        }
+        if (from > 0) {
+            snprintf(hdrs + strlen(hdrs), 64, "Range: bytes=%ld-\r\n", (long)from);
         }
     }
     int ok = allowed();
@@ -591,6 +719,19 @@ int pda_http_request(const pda_http_request_t *req)
         return PDA_E_LIMIT;
     }
     s->flags = req->flags;
+    s->fd = -1;
+    s->dl_from = from;
+    s->dl_total = -1;
+    s->dl_pct = -2;
+    if (dl_path) {
+        s->dl_path = pda_malloc(strlen(dl_path) + 1);
+        if (!s->dl_path) {
+            pda_free(hdrs);
+            s->kind = K_FREE;
+            return PDA_E_NOMEM;
+        }
+        strcpy(s->dl_path, dl_path);
+    }
     s->http = pda_malloc(sizeof(http_t));
     s->url = pda_malloc(strlen(req->url) + 1);
     int req_cap = (hdrs ? (int)strlen(hdrs) : 0) + HTTP_PATH_MAX + 2048;
@@ -604,6 +745,8 @@ int pda_http_request(const pda_http_request_t *req)
         pda_free(s->o.buf);
         pda_free(s->url);
         pda_free(s->http);
+        pda_free(s->dl_path);
+        s->dl_path = NULL;
         s->kind = K_FREE;
         return PDA_E_NOMEM;
     }
@@ -629,6 +772,12 @@ int pda_http_request(const pda_http_request_t *req)
     s->o.on_header = on_header;
     s->o.cookies = send_cookies;
     s->o.grow = grow;
+    if (dl_path) {
+        s->o.sink = dl_sink;
+        s->o.gzip = false;
+        s->o.limit = 0; /* the card's room */
+        LOG_I(TAG, "downloading %s to %s from %ld", req->url, dl_path, (long)from);
+    }
     LOG_I(TAG, "%s %s", req->method ? req->method : "GET", req->url);
     begin(s);
     return s->id;
@@ -715,7 +864,11 @@ int pda_http_url(int id, char *out, int cap)
 
 static void free_slot(slot_t *s)
 {
+    if (s->kind == K_REQ && s->fd >= 0 && s->dl_path) {
+        hal_fs_close(s->fd); /* stopped: the ".part" stays for PDA_DOWNLOAD_F_RESUME */
+    }
     if (s->kind == K_REQ) {
+        pda_free(s->dl_path);
         if (s->http) {
             http_cancel(s->http);
             if (!s->done) {

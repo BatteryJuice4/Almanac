@@ -849,6 +849,11 @@ void *hal_words_area(size_t *size);
 #define HAL_KANJI_AREA_BYTES (656u * 1024u)
 void *hal_kanji_area(size_t *size);
 
+/* The music player (os/media.c, docs/music.md): its decoder and its queue's names. PSRAM,
+ * 8-byte aligned; *size 0 if it failed (no music). */
+#define HAL_MEDIA_AREA_BYTES (192u * 1024u)
+void *hal_media_area(size_t *size);
+
 /* A macro being recorded or played (os/macro.c, 2026-12-09): its text. HAL_MACRO_AREA_BYTES
  * of PSRAM; *size 0 if the PSRAM failed (no macros then). */
 #define HAL_MACRO_AREA_BYTES (32u * 1024u)
