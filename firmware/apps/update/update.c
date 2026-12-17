@@ -126,7 +126,7 @@ static void show(void)
     ui_form_draw(&s_form);
 }
 
-/* Files ending in .fwu at the card's top and in its PDA folder */
+/* Files ending in .fwu at the card's top and in its PDA folder, sorted */
 static void install(const char *path);
 
 static void from_card(void)
@@ -149,6 +149,17 @@ static void from_card(void)
         if (dh >= 0) {
             hal_fs_dir_close(dh);
         }
+    }
+    for (int i = 1; i < n; i++) { /* by name, the card's top first (folders list in any order) */
+        char t[sizeof(names[0])];
+        memcpy(t, names[i], sizeof(t));
+        int j = i - 1;
+        bool top = !strchr(t, '/');
+        while (j >= 0 && ((!strchr(names[j], '/')) == top ? strcmp(names[j], t) > 0 : top)) {
+            memcpy(names[j + 1], names[j], sizeof(t));
+            j--;
+        }
+        memcpy(names[j + 1], t, sizeof(t));
     }
     if (!n) {
         ui_alert(UI_ALERT_INFO, "Install from Card",
