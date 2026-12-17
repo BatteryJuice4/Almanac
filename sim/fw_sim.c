@@ -9,7 +9,10 @@
  *   - hal_fw_start() restarts into it on trial;
  *   - a trial start not kept by the next restart goes back to the old version;
  *   - script `fw fail` makes the next trial crash at once (back to the old one);
- *   - an image without that line doesn't start (the old one does).
+ *   - an image without that line doesn't start (the old one does);
+ *   - keeping a version leaves the old one in the other slot, bought (the line ends " bought"),
+ *     and at a normal start a bought image with a higher build is chosen, as the boot ROM
+ *     chooses the higher version: so a kept downgrade must erase the newer one (os/fwupd.c).
  */
 #include <errno.h>
 #include <stdio.h>
@@ -104,20 +107,40 @@ static void go_back(const char *why)
     s_fw.trial = false;
 }
 
+/* The other slot's image: false if there is none. */
+static bool other_image(unsigned *build, char *version, bool *bought)
+{
+    char head[128] = "";
+    hal_fw_read(0, head, sizeof(head) - 1);
+    head[sizeof(head) - 1] = '\0';
+    if (sscanf(head, "ALMANAC-SIM build=%u version=%47[^\n]", build, version) != 2) {
+        return false;
+    }
+    size_t n = strlen(version);
+    *bought = n > 7 && !strcmp(version + n - 7, " bought");
+    if (*bought) {
+        version[n - 7] = '\0';
+    }
+    return true;
+}
+
 void sim_fw_boot(void)
 {
     load(); /* the data folder may have been emptied (a fresh device) */
     if (s_fw.trial) {
         go_back("the new version was not kept");
     }
+    unsigned build = 0;
+    char version[48] = "";
+    bool bought = false;
+    if (!s_fw.pending && other_image(&build, version, &bought) && bought && build > s_fw.build) {
+        LOG_W(TAG, "the other slot holds a higher version (%s): starting it", version);
+        s_fw.build = build;
+        snprintf(s_fw.version, sizeof(s_fw.version), "%s", version);
+    }
     if (s_fw.pending) {
         s_fw.pending = false;
-        char head[128] = "";
-        hal_fw_read(0, head, sizeof(head) - 1);
-        head[sizeof(head) - 1] = '\0';
-        unsigned build = 0;
-        char version[48] = "";
-        if (sscanf(head, "ALMANAC-SIM build=%u version=%47[^\n]", &build, version) == 2) {
+        if (other_image(&build, version, &bought)) {
             s_fw.old_build = s_fw.build;
             snprintf(s_fw.old_version, sizeof(s_fw.old_version), "%s", s_fw.version);
             s_fw.build = build;
@@ -234,6 +257,15 @@ bool hal_fw_keep(void)
         s_fw.trial = false;
         save();
         LOG_I(TAG, "keeping %s", s_fw.version);
+        /* The slots swap roles: the other one now holds the old version, bought */
+        char line[128];
+        int n = snprintf(line, sizeof(line), "ALMANAC-SIM build=%u version=%s bought\n",
+                         (unsigned)s_fw.old_build, s_fw.old_version);
+        uint8_t page[HAL_FW_PAGE];
+        memset(page, 0xFF, sizeof(page));
+        memcpy(page, line, (size_t)n);
+        hal_fw_erase(0, HAL_FW_SECTOR);
+        hal_fw_write(0, page, sizeof(page));
     }
     return true;
 }

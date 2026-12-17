@@ -127,6 +127,8 @@ static void show(void)
 }
 
 /* Files ending in .fwu at the card's top and in its PDA folder */
+static void install(const char *path);
+
 static void from_card(void)
 {
     static char names[FILES_MAX][HAL_FS_NAME_MAX + 8];
@@ -157,7 +159,28 @@ static void from_card(void)
     if (k >= 0) {
         char path[HAL_FS_NAME_MAX + 16];
         snprintf(path, sizeof(path), "/sd/%s", names[k]);
-        fwupd_install_file(path);
+        install(path);
+    }
+}
+
+/* A file from the card; an older version than this one only after a warning (user,
+ * 2026-12-17: going back is allowed, but card apps may count on the newer system). */
+static void install(const char *path)
+{
+    int rc = fwupd_install_file(path, false);
+    os_set_timeout(250); /* the page follows the writing (EVT_NIL) */
+    if (rc != FWUPD_OLDER) {
+        return;
+    }
+    hal_fw_id_t id;
+    hal_fw_id(&id);
+    char msg[320];
+    snprintf(msg, sizeof(msg),
+             tr("Version %s is older than this one (%s). Some installed apps may need the newer "
+                "version and stop working. Your data stays as it is. Install it anyway?"),
+             fwupd_manifest()->version, id.version);
+    if (ui_alert(UI_ALERT_WARNING, "Older Version", msg, "Install|Cancel") == 0) {
+        fwupd_install_file(path, true);
     }
 }
 
@@ -177,9 +200,8 @@ static void app_start(void)
 {
     s_form.track = -1;
     if (s_open[0]) {
-        fwupd_install_file(s_open); /* a file opened from Files; the page says how it went */
+        install(s_open); /* a file opened from Files; the page says how it went */
         s_open[0] = '\0';
-        os_set_timeout(250);
     }
     show();
 }

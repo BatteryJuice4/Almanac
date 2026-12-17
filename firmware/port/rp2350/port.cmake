@@ -25,7 +25,6 @@ if(PDA_BUILD GREATER 65535)
     message(FATAL_ERROR "PDA_BUILD ${PDA_BUILD} no longer fits the image's 16-bit minor version")
 endif()
 target_link_libraries(pda PRIVATE
-    boot_uf2_headers
     boot_picobin_headers
     boot_picoboot_headers
     pico_stdlib

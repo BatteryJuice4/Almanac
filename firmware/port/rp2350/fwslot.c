@@ -4,8 +4,7 @@
  * UNTESTED ON HARDWARE. The flash holds a partition table (partitions.json, written once by
  * tools/flash.sh) with two slots, A and B, linked as an A/B pair. The boot ROM maps the slot
  * it started from to XIP_BASE, so the firmware runs from either without change. An update:
- *   - the slot to write is the one the boot ROM would put a UF2 into: the one not running
- *     (rom_get_uf2_target_partition());
+ *   - the slot to write is the other one of the A/B pair, the one not running;
  *   - it is written with flash_range_*() at its physical offsets, and read back through the
  *     XIP alias that is not translated (XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE);
  *   - rom_reboot(FLASH_UPDATE) starts it. Every image is built "try before you buy"
@@ -13,7 +12,8 @@
  *     the boot ROM's watchdog running, until it calls rom_explicit_buy(). Without that the
  *     watchdog restarts the chip in the old slot (RP2350 datasheet, "Try before you buy").
  * The images' version (MAJOR 1, MINOR = the build number) makes the newer one the boot ROM's
- * choice at a normal start once bought.
+ * choice at a normal start once bought; so after a downgrade is kept, the OS erases the newer
+ * image's first sector in the other slot (os/fwupd.c), or the next start would go back to it.
  *
  * Without a partition table (a board flashed before 2026-12-17, or `picotool erase`) there is
  * no second slot: port_fw_slot() says 0 and updates come over USB only.
@@ -22,7 +22,6 @@
 
 #include "pico.h" /* first: the boot ROM's headers count on it */
 #include "boot/picobin.h"
-#include "boot/uf2.h"
 #include "hal.h"
 #include "hardware/flash.h"
 #include "hardware/regs/addressmap.h"
@@ -45,26 +44,34 @@ static void look(void)
         return;
     }
     s_looked = true;
-    resident_partition_t p;
-    rom_flash_flush_cache();
-    int rc = rom_get_uf2_target_partition(s_work, sizeof(s_work), RP2350_ARM_S_FAMILY_ID, &p);
+    /* The other slot of partitions.json's A/B pair (A is 0, B is 1), whichever version it
+     * holds: after a downgrade the newer image there is the one to erase (fwupd.c). */
     boot_info_t bi;
-    if (rc < 0 || !rom_get_boot_info(&bi) || bi.partition < 0) {
+    uint32_t info[3];
+    rom_flash_flush_cache();
+    if (!rom_get_boot_info(&bi) || bi.partition < 0 || bi.partition > 1 ||
+        rom_load_partition_table(s_work, sizeof(s_work), false) != BOOTROM_OK) {
         LOG_I(TAG, "no second slot (no partition table): updates over USB only");
         return;
     }
-    uint32_t first = (p.permissions_and_location & PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_BITS) >>
+    int other = bi.partition ^ 1;
+    const uint32_t want = PT_INFO_PARTITION_LOCATION_AND_FLAGS | PT_INFO_SINGLE_PARTITION;
+    int rc = rom_get_partition_table_info(info, 3, want | ((uint32_t)other << 24));
+    if (rc != 3 || info[0] != want) {
+        LOG_W(TAG, "slot %d isn't in the partition table (%d): no updates", other, rc);
+        return;
+    }
+    uint32_t first = (info[1] & PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_BITS) >>
                      PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_LSB;
-    uint32_t last = (p.permissions_and_location & PICOBIN_PARTITION_LOCATION_LAST_SECTOR_BITS) >>
+    uint32_t last = (info[1] & PICOBIN_PARTITION_LOCATION_LAST_SECTOR_BITS) >>
                     PICOBIN_PARTITION_LOCATION_LAST_SECTOR_LSB;
-    if (rc == bi.partition || last < first) {
-        LOG_W(TAG, "the slot to write is the one running: no updates");
+    if (last < first) {
         return;
     }
     s_start = first * FLASH_SECTOR_SIZE;
     s_size = (last + 1 - first) * FLASH_SECTOR_SIZE;
     LOG_I(TAG, "running from slot %d; the other at 0x%06lx, %lu KB", bi.partition,
-             (unsigned long)s_start, (unsigned long)(s_size / 1024));
+          (unsigned long)s_start, (unsigned long)(s_size / 1024));
 }
 
 uint32_t port_fw_slot(void)

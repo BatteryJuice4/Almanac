@@ -7,13 +7,15 @@
  *             by itself once a week while Wi-Fi is connected (Settings ▸ Software Update's
  *             switch, on by default), with a notification once for each new version;
  *   download  fetches the .fwu file into PDA/.cache/update.fwu, then installs it;
- *   install   any .fwu file on the card (also opened from Files): checks the header, writes
+ *   install   any .fwu file on the card (also opened from Files; an older one after a warning,
+ *             2026-12-17, user): checks the header, writes
  *             the image into the slot not running (hal_fw_*: its first sector last, so a cut
  *             never leaves a startable half), reads it back and compares its SHA-512;
  *   restart   starts the new version on trial. It keeps itself FWUPD_KEEP_MS after starting
  *             (hal_fw_keep); if it never gets there the device goes back to the old one,
  *             which then says so. Either way a notification tells what happened.
- * Nothing is installed without the key built in (fwimg_key()), or an older or equal build.
+ * Nothing is installed without the key built in (fwimg_key()); an older build only from the
+ * card, after the page warns that apps may need the newer system.
  */
 #ifndef PDA_OS_FWUPD_H
 #define PDA_OS_FWUPD_H
@@ -26,7 +28,7 @@
 
 #define FWUPD_CACHE    "/sd/PDA/.cache/update.fwu"
 #define FWUPD_URL_FILE "/flash/updurl.txt" /* one line: another update address */
-#define FWUPD_NOTE     "/flash/update.txt" /* the version being started, for after the restart */
+#define FWUPD_NOTE     "/flash/update.txt" /* the version being started ("older": a downgrade) */
 #define FWUPD_KEEP_MS  5000                /* the boot ROM gives a trial about 16 s */
 #define FWUPD_EVERY_S  (7 * 24 * 3600)
 
@@ -45,8 +47,12 @@ void fwupd_init(void); /* at start: keeps a new version, or notes one that went 
 
 /* By the user (Check Now) or by itself; false with the reason in fwupd_error(). */
 bool fwupd_check(void);
-bool fwupd_download(void);                /* the version fwupd_check() found */
-bool fwupd_install_file(const char *path); /* a .fwu file on the card */
+bool fwupd_download(void); /* the version fwupd_check() found; only ever a newer one */
+/* A .fwu file on the card. An older version than this one is installed only with older_ok:
+ * without it FWUPD_OLDER comes back, so the page can warn first (fwupd_manifest() has its
+ * version). Keeping an older version erases the newer one, which the boot ROM would choose. */
+enum { FWUPD_REFUSED = 0, FWUPD_STARTED = 1, FWUPD_OLDER = 2 };
+int fwupd_install_file(const char *path, bool older_ok);
 void fwupd_cancel(void);                   /* a check or download; never a write */
 void fwupd_restart(void);                  /* FWUPD_READY: into the new version */
 

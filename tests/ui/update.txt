@@ -93,3 +93,45 @@ tap 60 196                      # PDA/rev0-8-103.fwu
 tap 30 221
 wait 300
 check update_otherdev_$THEME
+
+# 1.2 again, this time starting well
+app update
+wait 100
+tap 100 229                     # Check Now
+wait 1500
+tap 100 229                     # Download and Install
+wait 3000
+tap 100 229                     # Restart Now
+wait 100
+tap 30 220
+wait 500
+fw is 102
+wait 6000
+
+# Going back to 1.1 from the card: a warning first
+copydir tests/data/update/v101/sim-101.fwu /sd/sim-101.fwu
+app update
+wait 100
+key menu
+wait 100
+tap 60 26                       # Update > Install from Card...
+wait 100
+check update_card2_$THEME
+tap 60 166                      # sim-101.fwu
+tap 30 221                      # OK
+wait 300
+check update_older_$THEME
+tap 35 220                      # Install
+wait 3000
+check update_older_ready_$THEME
+tap 100 229                     # Restart Now
+wait 100
+tap 30 220
+wait 500
+fw is 101
+wait 6000
+fw is 101
+reboot                          # kept: the newer 1.2 was erased, so 1.1 still starts
+wait 500
+fw is 101
+

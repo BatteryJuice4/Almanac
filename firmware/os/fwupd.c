@@ -50,6 +50,7 @@ static uint32_t s_head_len, s_off;
 static step_t s_step;
 static sha512_t s_sum;
 static bool s_trial;
+static bool s_older; /* the file being installed is older than this version */
 static uint64_t s_started;
 
 static bool area(void)
@@ -74,6 +75,12 @@ static bool failed(const char *why)
         s_fd = -1;
     }
     return false;
+}
+
+static int failed_n(const char *why)
+{
+    failed(why);
+    return FWUPD_REFUSED;
 }
 
 /* ---- Settings ---- */
@@ -159,6 +166,7 @@ void fwupd_init(void)
     s_state = FWUPD_IDLE;
     s_fd = -1;
     s_step = STEP_NONE;
+    s_older = false;
     s_trial = hal_fw_trial();
     s_started = hal_time_ms();
     char note[160];
@@ -189,6 +197,16 @@ static void keep(void)
     }
     hal_fw_id_t id;
     hal_fw_id(&id);
+    char note[160];
+    int n = fs_read_file(FWUPD_NOTE, note, sizeof(note) - 1);
+    note[n > 0 ? n : 0] = '\0';
+    if (strstr(note, "\nolder")) {
+        /* A downgrade: the newer image in the other slot would be the boot ROM's choice at the
+         * next start (the higher version wins), so it can no longer start. */
+        if (!hal_fw_erase(0, HAL_FW_SECTOR)) {
+            LOG_W(TAG, "the newer version in the other slot couldn't be erased");
+        }
+    }
     hal_fs_remove(FWUPD_NOTE);
     char text[NOTIFY_TEXT];
     snprintf(text, sizeof(text), tr("The Almanac now runs %s."), id.version);
@@ -373,7 +391,8 @@ static void downloaded(void)
         return;
     }
     uint32_t want = s_m.build;
-    if (fwupd_install_file(FWUPD_CACHE) && s_m.build != want) {
+    int got = fwupd_install_file(FWUPD_CACHE, false);
+    if (got == FWUPD_OLDER || (got == FWUPD_STARTED && s_m.build != want)) {
         fwupd_cancel();
         failed("The download isn't the version that was found.");
     }
@@ -398,39 +417,54 @@ void fwupd_cancel(void)
 
 /* ---- Writing ---- */
 
-bool fwupd_install_file(const char *path)
+int fwupd_install_file(const char *path, bool older_ok)
 {
     if (busy() && s_state != FWUPD_DOWNLOADING) {
-        return false;
+        return FWUPD_REFUSED;
     }
     if (!area()) {
-        return failed("There is no memory for it.");
+        return failed_n("There is no memory for it.");
     }
     if (!hal_fw_slot()) {
-        return failed("This Almanac can only be updated over USB.");
+        return failed_n("This Almanac can only be updated over USB.");
     }
     s_fd = hal_fs_open(path, HAL_FS_READ);
     if (s_fd < 0) {
-        return failed("The file can't be read.");
+        return failed_n("The file can't be read.");
     }
     int len = hal_fs_read(s_fd, s_a->head, 8);
     int head = len == 8 ? fwimg_head_len(s_a->head) : -1;
     if (head < 0 || hal_fs_read(s_fd, s_a->head + 8, head - 8) != head - 8) {
-        return failed("It isn't an update the Almanac understands.");
+        return failed_n("It isn't an update the Almanac understands.");
     }
-    if (!usable(s_a->head, head, true)) {
-        return false;
+    if (!usable(s_a->head, head, false)) {
+        return FWUPD_REFUSED;
     }
+    hal_fw_id_t id;
+    hal_fw_id(&id);
+    if (s_m.build == id.build) {
+        return failed_n("That version is already installed.");
+    }
+    if (s_m.build < id.build && !older_ok) {
+        hal_fs_close(s_fd); /* the page asks first (fwupd_manifest() has the version) */
+        s_fd = -1;
+        if (s_state == FWUPD_DOWNLOADING) {
+            s_state = FWUPD_IDLE;
+        }
+        return FWUPD_OLDER;
+    }
+    s_older = s_m.build < id.build;
     hal_fs_entry_t st;
     if (hal_fs_stat(path, &st) < 0 || st.size != (uint32_t)head + s_m.size) {
-        return failed("The file is cut short or too long.");
+        return failed_n("The file is cut short or too long.");
     }
     s_head_len = (uint32_t)head;
     s_off = 0;
     s_step = STEP_ERASE0;
     s_state = FWUPD_WRITING;
-    LOG_I(TAG, "writing %s (%lu bytes) into the other slot", s_m.version, (unsigned long)s_m.size);
-    return true;
+    LOG_I(TAG, "writing %s (%lu bytes) into the other slot%s", s_m.version, (unsigned long)s_m.size,
+          s_older ? ", older than this one" : "");
+    return FWUPD_STARTED;
 }
 
 /* Bytes [off, off+n) of the image from the file into buf, the rest of the last page 0xFF. */
@@ -517,7 +551,8 @@ void fwupd_restart(void)
         return;
     }
     char note[96];
-    int n = snprintf(note, sizeof(note), "build %u version %s\n", (unsigned)s_m.build, s_m.version);
+    int n = snprintf(note, sizeof(note), "build %u version %s\n%s", (unsigned)s_m.build, s_m.version,
+                     s_older ? "older\n" : "");
     fs_write_file(FWUPD_NOTE, note, n);
     hal_fs_remove(FWUPD_CACHE);
     cfg_save();
