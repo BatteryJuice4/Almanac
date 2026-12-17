@@ -987,7 +987,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `port_fw_*` / `hal_fw_*` (`HAL_VERSION` 6), signed update files (`os/fwimg.c`, `tools/mkfwu.py`), the service
    `os/fwupd.c` and Settings ▸ Software Update (`apps/update`); the simulator's slots `sim/fw_sim.c` (script `fw`);
    `tests/unit/test_fwimg.c`, `tests/ui/update.txt`. **Flash read outside the running image goes through
-   `XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE`, never `XIP_BASE`.** Untested on hardware.
+   `XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE`, never `XIP_BASE`.** An older `.fwu` from the card installs
+   after a warning (user, 2026-12-17). **What used the battery done in the simulator 2026-12-17:**
+   Settings ▸ Power ▸ Battery Use... (`os/battuse.c`, `apps/settings/set_battuse.c`; estimates from
+   time × typical currents, kept by day in `/flash/battuse.bin`); `tests/unit/test_battuse.c`,
+   `tests/ui/battuse.txt`. **Anything new that keeps the device awake by itself names itself with
+   `battuse_hold()`.** Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

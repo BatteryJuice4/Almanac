@@ -65,6 +65,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/air.c
     ${PDA_FIRMWARE_DIR}/os/notify.c
     ${PDA_FIRMWARE_DIR}/os/powerlog.c
+    ${PDA_FIRMWARE_DIR}/os/battuse.c
     ${PDA_FIRMWARE_DIR}/os/recent.c
     ${PDA_FIRMWARE_DIR}/os/crypto.c
     ${PDA_FIRMWARE_DIR}/os/sha512.c
@@ -200,6 +201,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
     ${PDA_FIRMWARE_DIR}/apps/settings/set_pages.c
     ${PDA_FIRMWARE_DIR}/apps/settings/set_power.c
+    ${PDA_FIRMWARE_DIR}/apps/settings/set_battuse.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_code.c
     ${PDA_FIRMWARE_DIR}/apps/ir/ir_db.c

@@ -3912,8 +3912,10 @@ nothing new can brick the board. What was decided along the way:
 - **The download goes to the card first** (`PDA/.cache/update.fwu`), then into the slot, then the
   slot is read back and its sum compared: a broken download never touches the flash, and the
   same path installs a `.fwu` copied to the card or opened from Files.
-- **Only newer builds**: an older image would lose the boot ROM's choice at the next normal start
-  anyway.
+- **Only newer builds over Wi-Fi.** From the card an older one too (user, 2026-12-17), after a
+  warning that apps may count on the newer system: the newer image left in the other slot would
+  win the boot ROM's choice at the next start, so keeping a downgrade erases its first sector
+  (the simulator's slots behave the same, and the test checks a restart after it).
 - **Checking by itself** once a week while Wi-Fi is connected, on by default (a security update
   should not wait for someone to look), with a switch on the page; it asks nothing while in
   airplane mode or running in the background, and posts a notification once per version.
@@ -3921,3 +3923,23 @@ nothing new can brick the board. What was decided along the way:
   would fit the same calls).
 - The real update address and key wait, like the store's, for the user (`PDA_UPDATE_URL`,
   `PDA_UPDATE_KEY`). The simulator trusts the test key in `tests/data/update/`.
+
+## 2026-12-17: What used the battery, as built (item 6)
+
+Settings ▸ Power ▸ **Battery Use...** (`apps/settings/set_battuse.c`, `os/battuse.c`): what used
+the battery today or over seven days, largest share first, a tap telling how long each was on and
+how often it ran in the background.
+
+- **Estimates, said so on the page.** There is no fuel gauge (the battery divider only gives a
+  voltage), so a share is the time each thing was on times a typical current (`BATTUSE_MA_*`:
+  25 mA awake, 20 mA in the background, 20 mA for the light at full and Wi-Fi, 3 mA Bluetooth,
+  0.3 mA off). They are placeholders until the board is measured with the Power Profiler, then
+  set per device.
+- **Who is counted:** the app on screen (by its title), each background job (Mail, Weather
+  alerts, Backup; jobs running together share the time), card apps' background runs, dozing for
+  GPS or music, the radios, the front light by its level², a powered module by its name, and the
+  time off as Standby, counted when it wakes.
+- **Kept by day** in `/flash/battuse.bin`: fourteen fixed blocks (one per day, reused after two
+  weeks), today's held in RAM (776 bytes) and written every 10 minutes and when turning off. A
+  crash loses at most those minutes.
+- No `pda.h` change: Power Log (a card app) could have it later through a summary call.

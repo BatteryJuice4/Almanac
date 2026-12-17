@@ -76,18 +76,25 @@ Settings ▸ **Software Update** (`apps/update`, the service `os/fwupd.c`):
    after starting (`FWUPD_KEEP_MS`; the boot ROM allows about 16 s). If the new version
    crashes or hangs first, the chip starts the old one, which finds the note
    `/flash/update.txt` and says so in the notification list ("Update undone").
-4. Older or equal builds, another device's images, images bigger than a slot and anything not
-   signed by the key are refused. Without a built-in key nothing is installed this way.
+4. Equal builds, another device's images, images bigger than a slot and anything not signed by
+   the key are refused. Without a built-in key nothing is installed this way. Over Wi-Fi only a
+   newer build is ever offered.
 
 **Install from Card...** (the page's Update menu, or opening a `.fwu` file in Files) does steps
-2-4 with a file copied to the card. **Update Address...** sets another address; the built-in
+2-4 with a file copied to the card. An **older** build from the card is installed after a
+warning that installed apps may need the newer system (user, 2026-12-17). The note says
+"older", and once the older version keeps itself it erases the first sector of the other slot:
+the newer image there has the higher version and would otherwise be the boot ROM's choice at
+the next start. **Update Address...** sets another address; the built-in
 one is `PDA_UPDATE_URL`.
 
 The boot ROM's choice at a normal start is the slot with the higher image version: the build
 sets it to 1.`PDA_BUILD` (`PICO_CRT0_VERSION_MAJOR/MINOR`), so a kept update stays chosen. **To
 check on the board:** that the boot ROM's A/B choice, the trial and its watchdog, and
 `picotool load -x` with a partition table behave as the RP2350 datasheet describes ("Try before
-you buy", "A/B versions"); that reading `/flash` through `XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE`
+you buy", "A/B versions"); that a flash-update reboot starts the slot asked for even when its
+version is lower (a downgrade), and that erasing the other slot's first sector stops the boot
+ROM choosing it; that reading `/flash` through `XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE`
 works from slot B.
 
 ### The update file

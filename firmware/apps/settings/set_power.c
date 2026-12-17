@@ -1,7 +1,8 @@
 /*
  * set_power — Settings > Power: the battery now and over the last two weeks (the power
  * history, os/powerlog.h), about how long it will last, Auto-off, the battery's look in the
- * launcher's title row, and what may wake the device while it is off.
+ * launcher's title row, what may wake the device while it is off, and Battery Use... (what
+ * used it: set_battuse.c).
  */
 #include <stdio.h>
 #include <string.h>
@@ -28,7 +29,7 @@
 
 enum {
     ID_BAT = 1, ID_CHART, ID_FROM, ID_TO, ID_LEFT, ID_NONE, ID_OFF_L, ID_OFF, ID_BATT_L, ID_BATT, ID_BG_L, ID_MAIL,
-    ID_WX, ID_BACKUP, ID_NFC, ID_CELL, ID_DONE
+    ID_WX, ID_BACKUP, ID_NFC, ID_CELL, ID_DONE, ID_USE
 };
 
 static char s_bat[48], s_left[48], s_from[24];
@@ -61,6 +62,7 @@ static ui_widget_t s_w[] = {
     {ID_NFC, UI_CHECK, 0, {12, 188, 220, 14}, "Answer a tag at its back", NULL, 0, NULL},
     {ID_CELL, UI_CHECK, 0, {12, 203, 220, 14}, "Receive text messages", NULL, 0, NULL},
     {ID_DONE, UI_BUTTON, 0, {6, 218, 44, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_USE, UI_BUTTON, 0, {56, 218, 90, 16}, "Battery Use...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_form = {.title = "Power", .widgets = s_w,
                            .count = (int)(sizeof(s_w) / sizeof(s_w[0]))};
@@ -219,6 +221,9 @@ static void handle(const evt_t *e)
         break;
     case ID_DONE:
         settings_page_done();
+        break;
+    case ID_USE:
+        os_switch_app(&battuse_app);
         break;
     default:
         break;

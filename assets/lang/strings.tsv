@@ -1113,3 +1113,25 @@ New version	Versión nueva	Nouvelle version	Neue Version	新しいバージョ�
 Installing	Instalando	Installation	Wird installiert	インストール中
 Restart to finish	Reinicia para terminar	Redémarrez pour finir	Zum Abschluss neu starten	再起動して完了
 Over USB	Por USB	Par USB	Über USB	USB で
+Battery Use	Uso de la batería	Utilisation de la batterie	Akkunutzung	バッテリーの使用状況
+Battery Use...	Uso de la batería...	Utilisation de la batterie...	Akkunutzung...	バッテリーの使用状況...
+7 Days	7 días	7 jours	7 Tage	7日間
+Nothing yet: it shows here after a while.	Aún nada: aparecerá aquí dentro de un rato.	Rien pour l'instant : cela s'affichera ici d'ici peu.	Noch nichts: Es erscheint hier nach einer Weile.	まだありません。しばらくするとここに表示されます。
+Estimates from how long each part was on. Tap one for more.	Estimaciones según cuánto tiempo estuvo encendida cada parte. Toca una para ver más.	Estimations selon la durée de fonctionnement de chaque élément. Touchez-en un pour en savoir plus.	Schätzungen danach, wie lange jedes Teil an war. Für mehr eines antippen.	各部分がオンだった時間からの推定です。タップすると詳細を表示します。
+under a minute	menos de un minuto	moins d'une minute	unter einer Minute	1分未満
+%u min	%u min	%u min	%u Min.	%u分
+%u h %02u min	%u h %02u min	%u h %02u min	%u Std. %02u Min.	%u時間%02u分
+On screen: %s	En pantalla: %s	À l'écran : %s	Auf dem Bildschirm: %s	画面表示: %s
+In the background: %s, once	En segundo plano: %s, una vez	En arrière-plan : %s, une fois	Im Hintergrund: %s, einmal	バックグラウンド: %s、1回
+In the background: %s, %u times	En segundo plano: %s, %u veces	En arrière-plan : %s, %u fois	Im Hintergrund: %s, %u-mal	バックグラウンド: %s、%u回
+Off: %s	Apagado: %s	Éteint : %s	Aus: %s	オフ: %s
+On: %s	Encendido: %s	Allumé : %s	An: %s	オン: %s
+Standby	En reposo	Veille	Ruhezustand	スタンバイ
+Front light	Luz frontal	Éclairage	Beleuchtung	フロントライト
+Music	Música	Musique	Musik	音楽
+Module	Módulo	Module	Modul	モジュール
+Weather alerts	Avisos meteorológicos	Alertes météo	Wetterwarnungen	気象警報
+Wi-Fi	Wi-Fi	Wi-Fi	WLAN	Wi-Fi
+Older Version	Versión anterior	Version antérieure	Ältere Version	古いバージョン
+That version is already installed.	Esa versión ya está instalada.	Cette version est déjà installée.	Diese Version ist bereits installiert.	そのバージョンはすでにインストールされています。
+Version %s is older than this one (%s). Some installed apps may need the newer version and stop working. Your data stays as it is. Install it anyway?	La versión %s es anterior a esta (%s). Algunas apps instaladas pueden necesitar la versión más nueva y dejar de funcionar. Tus datos no cambian. ¿Instalarla de todos modos?	La version %s est antérieure à celle-ci (%s). Certaines apps installées peuvent avoir besoin de la version plus récente et cesser de fonctionner. Vos données restent intactes. L'installer quand même ?	Version %s ist älter als diese (%s). Manche installierten Apps brauchen vielleicht die neuere Version und funktionieren nicht mehr. Ihre Daten bleiben, wie sie sind. Trotzdem installieren?	バージョン%sはこのバージョン(%s)より古いです。インストール済みのアプリの中には新しいバージョンが必要で、動かなくなるものがあるかもしれません。データはそのままです。それでもインストールしますか?

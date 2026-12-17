@@ -254,6 +254,9 @@ const help_page_t help_pages[] = {
      "- Write in the line at the top to find a setting by name, the settings of your apps too.\n"
      "- **App Settings** has the pages of apps that have some.\n"
      "- **Backup** keeps a copy of everything on the card each night.\n"
+     "- **Power** shows the battery over the last two weeks. **Battery Use...** there lists what used\n"
+     "  it today or over seven days: apps on screen, background checks, Wi-Fi, the light, time off.\n"
+     "  These are estimates from how long each was on; tap one to see how long.\n"
      "- **Sounds** shows where sound plays when there is more than one place: the speaker,\n"
      "  headphones in the jack, Bluetooth headphones or the audio module. The newest one plugged\n"
      "  in or connected is used; tap its name to choose another.\n"
@@ -277,6 +280,8 @@ const help_page_t help_pages[] = {
      "  says so.\n"
      "- **Install from Card...** in the Update menu installs an update file (.fwu) copied to the top\n"
      "  of the card or to its PDA folder. Files opens one too.\n"
+     "- An older version from the card can be installed too, after a warning: apps you installed may\n"
+     "  need the newer one. Once it has started well, the newer version is erased.\n"
      "- Only versions signed by the Almanac's maker are installed.\n"},
 };
 const int help_page_count = (int)(sizeof(help_pages) / sizeof(help_pages[0]));

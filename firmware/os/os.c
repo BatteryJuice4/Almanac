@@ -28,6 +28,7 @@
 #include "os/powerlog.h"
 #include "os/recent.h"
 #include "os/sounds.h"
+#include "os/battuse.h"
 #include "os/fwupd.h"
 #include "os/wxwatch.h"
 #include "os/cfg.h"
@@ -177,6 +178,7 @@ void os_init(void)
     lowbatt_init();
     recent_load(); /* the launcher's Recent view */
     powerlog_init(); /* the power history (Power Log), trimmed if long */
+    battuse_init();  /* what used the battery: the time off since the last turn-off */
     s_wake_noted = false;
     s_safe_told = false;
     ui_silk_set_notes(notify_count(), notify_unseen() > 0);
@@ -485,6 +487,7 @@ static bool power_off_now(const os_app_t *app)
     }
     LOG_I(TAG, "off; '%s' reopens on waking", app->name);
     powerlog_note(PWRLOG_OFF);
+    battuse_save(true); /* from now on: Standby */
     if (hal_power_off(wake, &r, sizeof(r))) {
         return true;
     }
@@ -513,6 +516,7 @@ static bool doze(void)
     hal_power_doze(true);
     s_in_bg = true; /* no dialogs: nobody sees them */
     powerlog_note(PWRLOG_OFF);
+    battuse_hold_one(BU_BG, gps_recording() ? "GPS" : "Music");
     LOG_I(TAG, "dozing: %s", gps_recording() ? "a track is recording" : "music is playing");
     bool woke = false;
     while (!woke && keeps_going() && !s_cut && !s_quit) {
@@ -531,7 +535,8 @@ static bool doze(void)
         }
         wait = empty > 0 && (wait < 0 || empty < wait) ? empty : wait;
         evt_t e;
-        evt_get(&e, wait);
+        evt_get(&e, wait < 0 || wait > 60000 ? 60000 : wait); /* a minute at most: battuse */
+        battuse_tick();
         switch (e.type) {
         case EVT_NIL:
             woke = alarm >= 0 && alarm <= hal_rtc_get(); /* an alarm rings when awake */
@@ -612,6 +617,15 @@ static bool background_run(const os_app_t *app)
     hal_power_doze(true);
     uint64_t start = hal_time_ms();
     bool started = false, user = false, net = bgwake_net_due();
+    static const char *const job_names[BG_JOBS] = {"Mail", "Weather alerts", "Backup"};
+    const char *due[BG_JOBS];
+    int ndue = 0;
+    for (int j = 0; j < BG_JOBS; j++) {
+        if (bgwake_due((bg_job_t)j) >= 0 && bgwake_due((bg_job_t)j) <= hal_rtc_get() + BGWAKE_BATCH_S) {
+            due[ndue++] = job_names[j];
+        }
+    }
+    battuse_hold(BU_BG, due, ndue);
     bgwake_backup();
     for (;;) {
         uint64_t gone = hal_time_ms() - start;
@@ -644,6 +658,7 @@ static bool background_run(const os_app_t *app)
         wait = !net ? 0 : wait < 0 || wait > limit ? limit : wait;
         evt_t e;
         evt_get(&e, wait);
+        battuse_tick();
         if (s_cut || s_quit || (!net && e.type == EVT_NIL)) {
             break; /* only the backup was due, and nobody is there */
         }
@@ -930,6 +945,7 @@ static void run_app(const os_app_t *app)
     screenpic_app_started();
     s_last_input = hal_time_ms(); /* a new app counts as use */
     LOG_I(TAG, "starting app '%s'", app->name);
+    battuse_hold_one(s_bg_app ? BU_BG : BU_APP, app->title ? app->title : app->name);
     if (!(app->flags & (OS_APP_HIDDEN | OS_APP_LOCKED)) && !s_bg_app) {
         recent_note(app->name);
     }
@@ -986,6 +1002,7 @@ static void run_app(const os_app_t *app)
                 continue; /* not the app's: it is not showing */
             }
         }
+        battuse_tick();
         if (e.type != EVT_APP_STOP && !s_bg_app) { /* a dialog opened now would miss the stop and stay */
             alarm_check();
             mail_tick();

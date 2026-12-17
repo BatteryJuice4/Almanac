@@ -8,6 +8,7 @@
 extern const os_app_t display_app;  /* "setdisplay" */
 extern const os_app_t datetime_app; /* "setdates" */
 extern const os_app_t power_app;    /* "setpower" */
+extern const os_app_t battuse_app;  /* "battuse": Power ▸ Battery Use... */
 extern const os_app_t buttons_app;  /* "setbuttons" */
 extern const os_app_t about_app;    /* "about" */
 extern const os_app_t reset_app;    /* "reset" */

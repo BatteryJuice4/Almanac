@@ -1,0 +1,41 @@
+# themes: both
+# What used the battery (os/battuse.h): Settings > Power > Battery Use... lists each app,
+# radio and part with its estimated share, largest first: here Memo Pad and the Calculator
+# on screen with Wi-Fi on and the front light at half, then eight hours off (Standby). A
+# tap on a row tells how long it was on; 7 Days sums the week.
+settime 2026-12-17T08:00
+wifi join HomeNet secret123
+wheel 50
+app memo
+tap 24 229                      # New
+type Shopping list
+wait 100000
+tap 120 100
+wait 100000
+tap 120 100
+wait 100000
+app calc
+wait 60000
+tap 120 100
+wait 60000
+key power                       # off: from now on it is Standby
+power state off
+settime 2026-12-17T16:00
+tap 120 100                     # on again, eight hours later
+power state on
+app setpower
+wait 100
+check battuse_power_$THEME
+tap 100 226                     # Battery Use...
+wait 100
+check battuse_today_$THEME
+tap 60 47                       # the first row
+wait 100
+check battuse_details_$THEME
+tap 30 220                      # OK
+tap 96 28                       # 7 Days
+wait 100
+check battuse_week_$THEME
+tap 28 228                      # Done: back to Power
+wait 100
+check battuse_back_$THEME
