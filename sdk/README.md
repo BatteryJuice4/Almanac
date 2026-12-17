@@ -135,6 +135,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `module(what)` | Revision 7: news from the expansion module: `"ready"` (identified and powered), `"removed"`, `"int"` (it pulled its interrupt line), `"data"` (bytes arrived on its UART: read them all with `pda.uart_read()`, the next `"data"` comes only after). |
 | `feature(name, where)` | Revision 37: one of the device's features changed: `name` as in `pda.feature()`, `where` `"built-in"`, `"module"` or nil (a module was plugged in or taken out, or the user chose the other part in Settings). |
 | `reminder(slot)` | Revision 44: reminder `slot` (`pda.remind`) rang, while the app was open or before this start. |
+| `played(why)` | Revision 49: the sound from `pda.play` ended (`why` nil), or stopped (`"no speaker"`: the module was taken out; `"speaker error"`). |
 | `mic(waiting, why)` | Revision 39: sound from the microphone (`pda.mic_open`), about 16 times a second: how many samples wait. nil and why when it stopped (the module was taken out). |
 
 The app area is **240×240** pixels, (0, 0) top left; the title tab takes the top 17
@@ -705,6 +706,8 @@ The package folder itself is read-only, and only through `require`.
 | `pda.mic_open()` | Revision 39: turns the microphone on (built in or a module's): `true`, or nil and why (`"not allowed"`, `"no microphone"`, `"out of memory"`). The manifest needs `"mic": true`, and the user is asked once. The sound comes to the app's `mic`. Example: `sdk/examples/noise.pda`. |
 | `pda.mic_read([max])` | The samples waiting, the oldest first, as a string of 16-bit numbers (`string.unpack("<i2", s, i)`), 16000 a second. Only the last half second is kept. |
 | `pda.mic_level()`, `pda.mic_close()` | The loudest of the last moment (0–100); turns it off (so does the app stopping). |
+| `pda.play(name [, volume])` | Revision 49: plays a WAV file (IMA ADPCM or 16-bit PCM, one channel) on the speaker, built in or a module's: `name` as for pictures (a file in the app's folder, `"pkg:"` and a path in its package, or the file it was opened with); `volume` 0–100, or left out for the user's speaker volume. `true`, or nil and why (`"no speaker"`, `"not found"`, `"not a sound"`, `"microphone on"` (they share the link), `"out of memory"`, `"not now"` (the device is off)). Returns at once; `played` comes at the end. One at a time: another stops the first. For alerts use `pda.sound`, which follows the user's choices. Example: `sdk/examples/chimes.pda`. |
+| `pda.play_stop()`, `pda.play_position()` | Stops it (no `played`); how far it has played in ms, or nil when nothing plays. It also stops when the app stops. |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.find_target()` | Revision 41: `file, position, text` when the user opened the app by tapping a match in Find (call it in `start`): the file's name, where in it the match is (from 1, for `string.sub`), and what was looked for. Nil when opened any other way. The manifest's `"find"` names the files. |
 | `pda.title_icon(id, spec)` | Revision 42: offers icon `id` (0–3) for the launcher's title row, beside the battery and Wi-Fi: `spec = {bits = 64 hex digits or 32 bytes (16 x 16, two bytes a row, top bit leftmost), label = "its name", text = "a few characters beside it", on = true/false (drawn dark)}`. The user is asked once; `true` if it may show, `false` if not. Call it again to change it; it stays when the app stops and after a restart. `pda.title_icon(id, nil)` takes it away. The user chooses which show and on which side (launcher's Options ▸ Quick Buttons...); when the row is full, each side's icons go into one folder. Example: `sdk/examples/water.pda`. |
@@ -943,3 +946,5 @@ shades of grey fitted to a box) and `pda_gray` (draws them dithered).
 Revision 48 keeps logs and crash reports on the card (`PDA/logs/`): `pda_log` lines go to
 `<id>.log`, a crash to `<id>.crash.txt`; `pda_crash_report` lets a runtime of the app's own (a
 Rust panic handler) write one, and `pda_last_crash` gives the app its last report once.
+Revision 49 plays sounds: `pda_play` (a WAV file on the speaker, `PDA_EVT_PLAYED` at its end),
+`pda_play_stop` and `pda_play_position`.

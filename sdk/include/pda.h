@@ -114,7 +114,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 48
+#define PDA_API_REVISION 49
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -298,6 +298,8 @@ typedef enum {
                                PDA_E_*: the microphone stopped */
     PDA_EVT_REMINDER = 18,  /* revision 44: value: the reminder's slot (pda_reminder_set). It
                                rang while the app was open, or before it started */
+    PDA_EVT_PLAYED = 19,    /* revision 49: value: PDA_OK, the sound from pda_play ended, or a
+                               PDA_E_*: it stopped (the speaker was taken out) */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -1725,6 +1727,22 @@ void pda_gray(int x, int y, int w, int h, const uint8_t *gray);
 #define PDA_CRASH_MAX 4096
 void pda_crash_report(const char *reason);
 int pda_last_crash(char *out, int cap);
+
+/* ---- Revision 49 (2026-12-16) --------------------------------------------------------------- */
+
+/* Playing sounds on the speaker, built in or a module's (pda_feature(PDA_FEAT_SPEAKER)). Not the
+ * system's sounds: for an alert use pda_sound, which follows the user's choices. pda_play plays a
+ * WAV file (IMA ADPCM or 16-bit PCM, one channel, 8,000 to 48,000 samples a second), named as for
+ * pda_ctl_set_picture: a file in the app's folder, "pkg:" and a path in its package, or the file
+ * it was opened with. `volume` 0 to 100, or -1 for the speaker's volume the user set. It returns
+ * at once: PDA_OK, PDA_E_NOENT (no speaker, or no such file), PDA_E_FORMAT, PDA_E_BUSY (the
+ * microphone is open), PDA_E_NOMEM, PDA_E_DENIED (while the device is off: playing needs the
+ * user there) or PDA_E_INVAL. PDA_EVT_PLAYED comes when it ends. One sound at a time: playing
+ * another stops the first. pda_play_stop stops it (no event); pda_play_position gives how far it
+ * has played (ms), or -1 when nothing plays. It stops when the app stops. */
+int pda_play(const char *name, int volume);
+void pda_play_stop(void);
+int pda_play_position(void);
 
 #ifdef __cplusplus
 }

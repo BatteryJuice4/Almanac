@@ -120,6 +120,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/pda_records.c
     ${PDA_FIRMWARE_DIR}/os/pda_docread.c
     ${PDA_FIRMWARE_DIR}/os/pda_mic.c
+    ${PDA_FIRMWARE_DIR}/os/pda_play.c
     ${PDA_FIRMWARE_DIR}/os/remind.c
     ${PDA_FIRMWARE_DIR}/os/open.c
     ${PDA_FIRMWARE_DIR}/os/applog.c

@@ -3351,6 +3351,55 @@ static int l_last_crash(lua_State *L)
     return 1;
 }
 
+/* Revision 49: why playing failed or stopped. */
+void lpda_push_play_error(lua_State *L, int err)
+{
+    bool none = err == PDA_E_NOENT && pda_feature(PDA_FEAT_SPEAKER) == PDA_HERE_NO;
+    lua_pushstring(L, none                  ? "no speaker"
+                      : err == PDA_E_NOENT  ? "not found"
+                      : err == PDA_E_FORMAT ? "not a sound"
+                      : err == PDA_E_BUSY   ? "microphone on"
+                      : err == PDA_E_NOMEM  ? "out of memory"
+                      : err == PDA_E_DENIED ? "not now"
+                      : err == PDA_E_INVAL  ? "bad name"
+                                            : "speaker error");
+}
+
+/* pda.play(name [, volume]) -> true, or nil and why; played(nil | why) when it ends. */
+static int l_play(lua_State *L)
+{
+    const char *name = luaL_checkstring(L, 1);
+    lua_Integer vol = luaL_optinteger(L, 2, -1);
+    luaL_argcheck(L, vol >= -1 && vol <= 100, 2, "volume 0..100");
+    int r = pda_play(name, (int)vol);
+    if (r < 0) {
+        lua_pushnil(L);
+        lpda_push_play_error(L, r);
+        return 2;
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+static int l_play_stop(lua_State *L)
+{
+    (void)L;
+    pda_play_stop();
+    return 0;
+}
+
+/* pda.play_position() -> ms played, or nil when nothing plays. */
+static int l_play_position(lua_State *L)
+{
+    int ms = pda_play_position();
+    if (ms < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, ms);
+    }
+    return 1;
+}
+
 static int l_launch_text(lua_State *L)
 {
     char *buf = lua_newuserdatauv(L, PDA_SHARE_MAX, 0);
@@ -3802,6 +3851,9 @@ int luaopen_pda(lua_State *L)
         {"decode_picture", l_decode_picture}, /* revision 47 */
         {"gray", l_gray},
         {"last_crash", l_last_crash}, /* revision 48 */
+        {"play", l_play},             /* revision 49 */
+        {"play_stop", l_play_stop},
+        {"play_position", l_play_position},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

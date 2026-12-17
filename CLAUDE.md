@@ -934,7 +934,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    48):** `os/applog.c` (`PDA/logs/<id>.log`, `<id>.crash.txt`), `pda_crash_report`,
    `pda_last_crash` (Lua `pda.last_crash`), `sdk/examples/oops.pda`, `tests/ui/crashreport.txt`.
    **Desktop syncs card apps' own files done 2026-12-16:** the manifest's `"sync"` (no `pda.h`
-   change; Desktop's "App files" kind, Studio's App Details).
+   change; Desktop's "App files" kind, Studio's App Details). **Playing sounds done in the
+   simulator 2026-12-16 (revision 49):** `pda_play` (WAV files on the speaker), `PDA_EVT_PLAYED`,
+   `pda_play_stop`, `pda_play_position` (`os/pda_play.c`; Lua `pda.play`, `played`),
+   `sdk/examples/chimes.pda`, `tests/ui/chimes.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

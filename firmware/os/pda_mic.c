@@ -12,6 +12,7 @@
 #include "os/app_perm.h"
 #include "os/audio.h"
 #include "os/part.h"
+#include "os/pda_play.h"
 
 _Static_assert(AUD_RATE == PDA_MIC_RATE, "pda.h promises the rate");
 
@@ -75,6 +76,9 @@ int pda_mic_open(void)
     }
     if (part_src(PDA_FEAT_MICROPHONE) == PDA_HERE_NO) {
         return PDA_E_NOENT;
+    }
+    if (pda_play_on()) {
+        return PDA_E_BUSY; /* one link: a sound plays */
     }
     if (!app_perm_allowed(&s_perm)) {
         return PDA_E_DENIED;
@@ -155,6 +159,11 @@ void pda_mic_remind(void)
     if (s_mem && s_got) {
         evt_post_ctl(EVT_EXP, 0, 0); /* no part's: it reaches the app's loop */
     }
+}
+
+bool pda_mic_on(void)
+{
+    return s_mem != NULL;
 }
 
 void pda_mic_app_stopped(void)

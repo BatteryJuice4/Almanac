@@ -25,6 +25,7 @@
 #include "os/sounds.h"
 #include "os/app_perm.h"
 #include "os/pda_mic.h"
+#include "os/pda_play.h"
 #include "os/part.h"
 #include "os/fs.h"
 #include "os/gps.h"
@@ -268,6 +269,7 @@ void pda_rt_end(void)
     /* Its requests and connections closed, its cookies saved. */
     appnet_app_stopped();
     pda_mic_app_stopped();
+    pda_play_app_stopped();
     app_perm_app_stopped();
     os_app_busy(false);
     snd_stop(); /* its alarm */
@@ -2060,6 +2062,13 @@ static bool pick_time(int *t, bool allow_none)
     return ok;
 }
 
+/* News from the microphone or a sound playing waits: nudge the app's loop (after a dialog). */
+static void media_remind(void)
+{
+    pda_mic_remind();
+    pda_play_remind();
+}
+
 static bool translate(const evt_t *e, pda_event_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -2326,7 +2335,7 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->id = e->ctl.id;
         return true;
     case EVT_EXP:
-        if (pda_mic_owns(e)) {
+        if (pda_mic_owns(e) || pda_play_owns(e)) {
             return false;
         }
         out->type = PDA_EVT_MODULE;
@@ -2363,10 +2372,10 @@ static bool translate(const evt_t *e, pda_event_t *out)
 bool pda_rt_translate(const evt_t *e, pda_event_t *out)
 {
     if (translate(e, out)) {
-        pda_mic_remind(); /* one event at a time */
+        media_remind(); /* one event at a time */
         return true;
     }
-    return pda_mic_news(out);
+    return pda_mic_news(out) || pda_play_news(out);
 }
 
 /* ---- Dialogs, time --------------------------------------------------------------------- */
@@ -2381,7 +2390,7 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
     int r = ui_alert(k, title ? title : "", message ? message : "",
                      buttons && buttons[0] ? buttons : "OK");
     ui_fb_set_clip(&clip);
-    pda_mic_remind();
+    media_remind();
     return r;
 }
 
@@ -2392,7 +2401,7 @@ int pda_alert(pda_alert_kind_t kind, const char *title, const char *message, con
         ui_fb_set_clip(NULL);                                                                      \
         stmt;                                                                                      \
         ui_fb_set_clip(&clip_);                                                                    \
-        pda_mic_remind();                                                                          \
+        media_remind();                                                                          \
     } while (0)
 
 int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigned flags)
@@ -2481,6 +2490,15 @@ int pda_picture_size(const char *name, int *w, int *h)
 }
 
 /* ---- Revision 47 ---- */
+
+int pda_play(const char *name, int volume)
+{
+    char path[160];
+    if (!name || !name[0] || volume > 100 || !image_path(name, path, sizeof(path))) {
+        return PDA_E_INVAL;
+    }
+    return pda_play_path(path, volume);
+}
 
 int pda_picture_decode(const char *name, int box_w, int box_h, uint8_t *gray, int cap, int *w, int *h)
 {

@@ -177,3 +177,6 @@ pda_picture_decode
 pda_gray
 pda_crash_report
 pda_last_crash
+pda_play
+pda_play_stop
+pda_play_position

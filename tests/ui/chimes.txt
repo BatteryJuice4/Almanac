@@ -1,0 +1,38 @@
+# themes: both
+# pda.h revision 49 (sdk/examples/chimes.pda): sounds from the package played on the simulated
+# audio module's speaker: none at first, the bell to its end (played()), the hum stopped part
+# way (pda.play_stop, pda.play_position), softly at the volume asked, and the module taken out.
+copydir sdk/examples/chimes.pda /sd/PDA/apps/chimes.pda
+usb connect
+usb eject
+wait 100
+app chimes
+wait 100
+check chimes_start_$THEME
+tap 22 34                       # Bell: no speaker yet
+wait 50
+check chimes_nospeaker_$THEME
+exp insert audio                # opens Voice Memo
+wait 200
+app chimes
+wait 100
+tap 22 34                       # Bell
+wait 100
+check chimes_playing_$THEME
+wait 900
+audio played 500 700            # 0.6 s
+audio volume 70                 # the user's speaker volume (voice.volume)
+check chimes_ended_$THEME
+tap 14 60                       # Softly
+tap 74 34                       # Hum
+wait 600
+tap 126 34                      # Stop part way
+wait 100
+audio played 300 800
+audio volume 30
+check chimes_stopped_$THEME
+tap 74 34                       # Hum again
+wait 300
+exp remove
+wait 300
+check chimes_removed_$THEME

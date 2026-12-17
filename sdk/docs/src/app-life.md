@@ -162,6 +162,23 @@ collected, so call `collectgarbage()` first for a true figure.
 Use it to choose how much to load at once: a map or a book is read a part at a time when
 `largest` is small. C and Rust apps get the same figures for `pda_malloc`'s memory.
 
+## Playing sounds
+
+From revision 49 an app can play its own sounds on the speaker, where the device has one
+(built in, or the audio module): `pda.play` takes a WAV file, IMA ADPCM or 16-bit PCM with one
+channel, from the app's folder or its package (`"pkg:sounds/bell.wav"`). It returns at once,
+and `played` comes when the sound ends:
+
+```lua
+{{#include ../../examples/chimes.pda/main.lua:play}}
+```
+
+Leave the volume out to play at the speaker volume the user set in Settings ▸ Sounds. One
+sound plays at a time, and it stops when your app stops. The microphone and the speaker share
+one link, so while the microphone is open `pda.play` answers `"microphone on"`. Keep sounds short
+and quiet by default, and to tell the user of something, a timer that ended or a message, use
+`pda.sound` instead: it follows their choices of sound, vibration and quiet hours.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

@@ -27,5 +27,6 @@ bool pda_mic_news(pda_event_t *out);
  * look at. */
 void pda_mic_remind(void);
 void pda_mic_app_stopped(void);
+bool pda_mic_on(void); /* open */
 
 #endif /* PDA_OS_PDA_MIC_H */

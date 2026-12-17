@@ -181,4 +181,7 @@ const pda_api_table_t pda_api_table = {
     pda_gray,
     pda_crash_report,
     pda_last_crash,
+    pda_play,
+    pda_play_stop,
+    pda_play_position,
 };

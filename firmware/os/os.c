@@ -36,6 +36,7 @@
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/pda_mic.h"
+#include "os/pda_play.h"
 #include "os/pkg.h"
 #include "os/find.h"
 #include "os/statusbar.h"
@@ -767,6 +768,7 @@ bool os_sys_handle(const evt_t *e)
         /* Plugging and unplugging; the GPS, keyboard sled and Meshtastic module's traffic;
          * the rest goes to the app. */
         pda_mic_handle(e);
+        pda_play_handle(e);
         return exp_handle(e) || gps_handle(e) || kbd_handle(e) || mesh_handle(e) ||
                fprint_handle(e) || cell_handle(e);
     case EVT_POWER:

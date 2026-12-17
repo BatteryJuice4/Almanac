@@ -895,3 +895,18 @@ int pda_last_crash(char *out, int cap)
 {
     return pda__api->last_crash(out, cap);
 }
+
+int pda_play(const char *name, int volume)
+{
+    return pda__api->play(name, volume);
+}
+
+void pda_play_stop(void)
+{
+    pda__api->play_stop();
+}
+
+int pda_play_position(void)
+{
+    return pda__api->play_position();
+}

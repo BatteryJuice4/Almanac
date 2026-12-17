@@ -703,6 +703,12 @@ static int dispatch(lua_State *L)
         lua_pushinteger(L, e->value);
         n = 1;
         break;
+    case PDA_EVT_PLAYED: /* played(), or played(why) when it stopped */
+        if (e->value < 0) {
+            lpda_push_play_error(L, e->value);
+            n = 1;
+        }
+        break;
     default:
         break;
     }
@@ -852,6 +858,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_REMINDER:
         call("reminder", &pe);
+        break;
+    case PDA_EVT_PLAYED:
+        call("played", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();
