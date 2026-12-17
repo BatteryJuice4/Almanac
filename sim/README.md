@@ -87,7 +87,7 @@ of earlier input.
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
 | `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
-| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space. `#` cannot appear (it starts a comment) |
+| `putfile PATH WORDS...` | Write a file on the simulated storage (`/flash/...`, `/sd/...`) as a PC would over sync (it works while the card is shared, like the PC's own writes), making missing folders; words joined by spaces, `\n` newline, `\s` space, `\t` tab. `#` cannot appear (it starts a comment) |
 | `appendfile PATH WORDS...` | Like `putfile`, but adds the words at the end of the file (for files longer than one script line) |
 | `filehas PATH WORDS...` | Fail unless the file holds the words (as in `putfile`): a log or export an app wrote |
 | `rmfile PATH` | Delete a file on the simulated storage |

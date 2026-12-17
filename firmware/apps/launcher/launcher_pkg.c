@@ -22,6 +22,7 @@
 #include "os/beam_app.h"
 #include "os/part.h"
 #include "os/pkg.h"
+#include "os/glance.h"
 #include "os/statusbar.h"
 #include "os/tr.h"
 #include "ui/form.h"
@@ -157,6 +158,7 @@ static bool delete_pkg(const pkg_info_t *p)
             sb_set_perm(chosen.id, -1);
         }
         sb_forget_app(chosen.id); /* its icons in the title row */
+        glance_forget_app(chosen.id); /* and its glance card */
         launcher_db_forget(chosen.id); /* its category and date */
         if (launcher_db_dirty() && launcher_db_writable()) {
             launcher_db_save();

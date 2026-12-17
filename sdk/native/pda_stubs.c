@@ -950,3 +950,13 @@ int pda_ble_value(void *out, int cap, char *characteristic)
 {
     return pda__api->ble_value(out, cap, characteristic);
 }
+
+int pda_glance_set(const char *text)
+{
+    return pda__api->glance_set(text);
+}
+
+int pda_glances(pda_glance_t *out, int cap)
+{
+    return pda__api->glances(out, cap);
+}

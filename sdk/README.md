@@ -714,6 +714,8 @@ The package folder itself is read-only, and only through `require`.
 | `pda.ble_devices()` | What the last scan found, strongest first: `{{addr = "C4:11:22:33:44:55", name = "Fitness Band", rssi = -68}, ...}`. |
 | `pda.ble_connect(addr)`, `pda.ble_disconnect()` | Connects to a device the last scan found (`ble("connected")` follows); disconnects (no `"gone"` for that). One device at a time, unpaired. |
 | `pda.ble_read(service, characteristic)`, `pda.ble_write(service, characteristic, bytes [, "no response"])`, `pda.ble_subscribe(service, characteristic [, on])` | One operation at a time (`"busy"` while one runs); the answer comes to `ble`. Values are strings of bytes, up to 244. Everything ends when the app stops. |
+| `pda.glance([text])` | Revision 51: the app's glance card: up to two lines (`"\n"` between), 80 bytes, shown above the launcher's icons and by apps such as Today when the user has turned glance cards on in Settings (off at first). Tapping the card opens the app. No text takes it away. Set it whenever it changes, also in a background run; it stays after the app stops. Example: `sdk/examples/fern.pda`. |
+| `pda.glances()` | Revision 51: every app's card, the newest first: `{{app = "fern", name = "Fern", text = "...", changed = t}, ...}`; nil, `"off"` when the user has turned glance cards off. For an app like Today. |
 | `pda.play_stop()`, `pda.play_position()` | Stops it (no `played`); how far it has played in ms, or nil when nothing plays. It also stops when the app stops. |
 | `pda.battery()` | Percent, or nil while unknown (no battery driver yet). |
 | `pda.find_target()` | Revision 41: `file, position, text` when the user opened the app by tapping a match in Find (call it in `start`): the file's name, where in it the match is (from 1, for `string.sub`), and what was looked for. Nil when opened any other way. The manifest's `"find"` names the files. |
@@ -958,3 +960,5 @@ Revision 49 plays sounds: `pda_play` (a WAV file on the speaker, `PDA_EVT_PLAYED
 Revision 50 talks to Bluetooth LE devices: `pda_ble_scan`, `pda_ble_devices`, `pda_ble_connect`,
 `pda_ble_disconnect`, `pda_ble_read`, `pda_ble_write`, `pda_ble_subscribe` and `pda_ble_value`,
 answering in `PDA_EVT_BLE` (the manifest's `"bluetooth": true`, asked once).
+Revision 51 adds glance cards: `pda_glance_set` (the app's card, two short lines) and
+`pda_glances` (all of them, `PDA_E_DENIED` when the user has turned glance cards off).

@@ -28,6 +28,7 @@
 #include "apps/settings/set_pages.h"
 #include "apps/sounds/sounds_app.h"
 #include "apps/weather/weather_app.h"
+#include "os/glance.h"
 #include "apps/welcome/welcome.h"
 #include "apps/wifi/wifi.h"
 #include "apps/words/words.h"
@@ -208,6 +209,21 @@ static void o_nfc(void)
     }
 }
 
+/* Glance cards (os/glance.h): off by default, as some people find them too busy. */
+static void v_glance(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s", glance_on() ? tr("On") : tr("Off"));
+}
+
+static void o_glance(void)
+{
+    static const char *const items[] = {"Off", "Shown in the launcher and Today"};
+    int k = ui_choose("Glance Cards", items, 2, glance_on() ? 1 : 0);
+    if (k >= 0) {
+        glance_set_on(k == 1); /* saved when Settings stops */
+    }
+}
+
 static void o_air(void)
 {
     air_set(!air_on()); /* EVT_NOTIFY draws the row again */
@@ -287,6 +303,7 @@ static const row_t k_rows[] = {
     {SETI_BACKUP, "Backup", v_backup, &backup_app, NULL, NULL, "copy restore save"},
     {0, "Apps and System", NULL, NULL, NULL, NULL, NULL},
     {SETI_APPS, "App Settings", NULL, NULL, settings_apps_dialog, NULL, "preferences"},
+    {SETI_APPS, "Glance Cards", v_glance, NULL, o_glance, NULL, "summary today launcher widgets cards"},
     {SETI_UNDO, "Reset", NULL, &reset_app, NULL, NULL, "defaults factory"},
     {SYS(PDA_ICON_INFO), "About", NULL, &about_app, NULL, NULL, "version almanac license"},
 };

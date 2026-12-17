@@ -81,7 +81,7 @@ static int join_words(char **words, int count, char *text, int cap)
             char ch = *c;
             if (ch == '\\' && c[1]) {
                 c++;
-                ch = *c == 'n' ? '\n' : *c == 's' ? ' ' : *c;
+                ch = *c == 'n' ? '\n' : *c == 's' ? ' ' : *c == 't' ? '\t' : *c;
             }
             text[n++] = ch;
         }
@@ -1477,7 +1477,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         (strcmp(cmd, "rmfile") == 0 && argc == 2)) {
         /* Change storage behind the OS's back, like a PC editing files over USB sync
          * (this works while the card is shared, as the PC's writes do).
-         * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space.
+         * putfile PATH WORDS...: words joined by spaces, \n = newline, \s = space, \t = tab.
          * appendfile PATH WORDS...: the same, added at the end (for long files). */
         bool shared = fs_posix_card_shared();
         fs_posix_share_card(false);

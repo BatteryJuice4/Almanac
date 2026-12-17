@@ -192,4 +192,6 @@ const pda_api_table_t pda_api_table = {
     pda_ble_write,
     pda_ble_subscribe,
     pda_ble_value,
+    pda_glance_set,
+    pda_glances,
 };

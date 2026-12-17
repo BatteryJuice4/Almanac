@@ -21,6 +21,7 @@
 #include "apps/launcher/launcher_db.h"
 #include "hal.h"
 #include "os/cfg.h"
+#include "os/glance.h"
 #include "os/pkg.h"
 #include "os/recent.h"
 #include "os/recid.h"
@@ -45,8 +46,12 @@
 #define CELL_W      (s_w[0].r.w / COLS)
 #define CELL_H      (s_w[0].r.h / ROWS)
 #define HEAD_H      16 /* a category heading row (sorted by category) */
+#define GRID_TOP    (s_w[0].r.y) /* GRID_Y, or lower under the glance cards */
+#define GLANCE_H    48 /* the glance cards' strip (os/glance.h), when the user turned them on */
+#define GLANCE_W    108 /* a card at least */
+#define PAGER_W     14  /* the arrows when there are more cards than fit */
 
-enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_PANEL };
+enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_PANEL, ID_GLANCE };
 enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS, CMD_PANEL };
 
 /* View: the apps shown, in order, laid out in rows (headings and rows of icons). */
@@ -82,6 +87,12 @@ static ui_gadget_t s_grid = {grid_draw, grid_handle};
 static void panel_draw(ui_widget_t *w);
 static bool panel_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_panel = {panel_draw, panel_handle};
+static void glance_draw(ui_widget_t *w);
+static bool glance_handle(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_glance = {glance_draw, glance_handle};
+static bool s_glance_shown;  /* the strip is there (the grid moved down) */
+static int s_glance_first;   /* the first card shown */
+static int s_glance_down = -1; /* the card under the pen; -2, -3: the arrows */
 static bool s_said; /* a line about a switch is showing */
 static void refresh_clock(bool draw);
 static ui_scroll_t s_scroll;
@@ -93,6 +104,8 @@ static ui_widget_t s_w[] = {
      UI_A_RIGHT | UI_A_TALL},
     {ID_CAT, UI_POPUP, 0, {150, 0, 88, 16}, s_cat_text, NULL, 0, &s_cat_list, UI_A_RIGHT},
     {ID_PANEL, UI_GADGET, UI_F_HOLD, {PANEL_X, 0, 120, 15}, NULL, NULL, 0, &s_panel},
+    {ID_GLANCE, UI_GADGET, UI_F_HIDDEN, {1, GRID_Y - 2, 238, GLANCE_H - 5}, NULL, NULL, 0, &s_glance,
+     UI_A_WIDE},
 };
 
 static const ui_menu_item_t s_app_items[] = {
@@ -107,7 +120,7 @@ static const ui_menu_item_t s_opt_items[] = {
 static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 3}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
-static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 4, .menu = &s_menubar};
+static ui_form_t s_form = {.title = s_title, .widgets = s_w, .count = 5, .menu = &s_menubar};
 
 void launcher_format_time(int64_t secs, char *out, int size)
 {
@@ -359,7 +372,7 @@ static bool cell_origin(int i, int *x, int *y)
     if (r < s_top_row) {
         return false;
     }
-    int yy = GRID_Y, vis = visible_rows();
+    int yy = GRID_TOP, vis = visible_rows();
     for (int k = s_top_row; k < r; k++) {
         yy += row_h(k);
     }
@@ -429,7 +442,7 @@ static void grid_draw(ui_widget_t *w)
         }
         return;
     }
-    int y = GRID_Y, vis = visible_rows();
+    int y = GRID_TOP, vis = visible_rows();
     for (int r = s_top_row; r < s_top_row + vis; r++) {
         if (s_rows[r].n == 0) {
             draw_heading(r, y);
@@ -444,10 +457,10 @@ static void grid_draw(ui_widget_t *w)
 
 static int app_at(int x, int y)
 {
-    if (x < GRID_X || y < GRID_Y || x >= GRID_X + COLS * CELL_W) {
+    if (x < GRID_X || y < GRID_TOP || x >= GRID_X + COLS * CELL_W) {
         return -1;
     }
-    int yy = GRID_Y, vis = visible_rows();
+    int yy = GRID_TOP, vis = visible_rows();
     for (int r = s_top_row; r < s_top_row + vis; r++) {
         if (y < yy + row_h(r)) {
             int c = (x - GRID_X) / CELL_W;
@@ -672,6 +685,149 @@ static bool panel_handle(ui_widget_t *w, const evt_t *e)
     return true;
 }
 
+/* ---- Glance cards (os/glance.h) -------------------------------------------------------- */
+
+/* Shows or takes away the strip, moving the grid. */
+static void glance_layout(void)
+{
+    bool want = glance_on() && glance_count() > 0;
+    if (want == s_glance_shown) {
+        return;
+    }
+    int d = want ? GLANCE_H : -GLANCE_H;
+    for (int i = 0; i < 2; i++) { /* the grid and its scroll bar */
+        s_w[i].r.y = (int16_t)(s_w[i].r.y + d);
+        s_w[i].r.h = (int16_t)(s_w[i].r.h - d);
+    }
+    if (want) {
+        s_w[4].flags &= ~UI_F_HIDDEN;
+    } else {
+        s_w[4].flags |= UI_F_HIDDEN;
+    }
+    s_glance_shown = want;
+    s_glance_first = 0;
+}
+
+/* Cards across, and whether the arrows are needed. */
+static int glance_cols(int n, bool *pager)
+{
+    int w = s_w[4].r.w, cols = w / GLANCE_W;
+    *pager = n > cols;
+    if (*pager) {
+        cols = (w - PAGER_W) / GLANCE_W;
+    } else if (n > 0) {
+        cols = n; /* fewer cards share the width */
+    }
+    return cols < 1 ? 1 : cols;
+}
+
+static ui_rect_t glance_card_rect(int k, int cols, bool pager)
+{
+    const ui_rect_t *r = &s_w[4].r;
+    int cw = (r->w - (pager ? PAGER_W : 0)) / cols;
+    return ui_rect(r->x + k * cw, r->y, cw - 2, r->h);
+}
+
+static void glance_draw(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    bool pager;
+    int n = glance_count(), cols = glance_cols(n, &pager);
+    ui_color_t ink = ui_role(UI_ROLE_TEXT), frame = ui_role(UI_ROLE_FRAME);
+    for (int k = 0; k < cols && s_glance_first + k < n; k++) {
+        pda_glance_t g;
+        if (!glance_get(s_glance_first + k, &g)) {
+            break;
+        }
+        ui_rect_t c = glance_card_rect(k, cols, pager);
+        bool sel = s_glance_down == s_glance_first + k;
+        if (sel) {
+            ui_fill_round_rect(c, 4, ui_role(UI_ROLE_SELECT_BG));
+        } else {
+            ui_draw_round_rect(c, 4, frame);
+        }
+        ui_color_t t = sel ? ui_role(UI_ROLE_SELECT_TEXT) : ink;
+        ui_text_draw_trunc(&ui_font_bold, c.x + 4, c.y + 1, g.name, c.w - 8, t);
+        char *line = g.text, *nl = strchr(line, '\n');
+        if (nl) {
+            *nl = '\0';
+        }
+        ui_text_draw_trunc(&ui_font_std, c.x + 4, c.y + 15, line, c.w - 8, t);
+        if (nl) {
+            ui_text_draw_trunc(&ui_font_std, c.x + 4, c.y + 29, nl + 1, c.w - 8, t);
+        }
+    }
+    if (pager) {
+        int x = w->r.x + w->r.w - PAGER_W + 3, h = w->r.h / 2;
+        if (s_glance_first > 0) { /* only the ways there are */
+            ui_draw_arrow_left(x, w->r.y + h / 2 - 4, 8, ink);
+        }
+        if (s_glance_first + cols < n) {
+            ui_draw_arrow_right(x, w->r.y + h + h / 2 - 4, 8, ink);
+        }
+    }
+}
+
+/* The card at x, y; -2 the back arrow, -3 the next one; -1 none. */
+static int glance_at(int x, int y)
+{
+    const ui_rect_t *r = &s_w[4].r;
+    if (!ui_rect_contains(r, x, y)) {
+        return -1;
+    }
+    bool pager;
+    int n = glance_count(), cols = glance_cols(n, &pager);
+    if (pager && x >= r->x + r->w - PAGER_W) {
+        return y < r->y + r->h / 2 ? -2 : -3;
+    }
+    for (int k = 0; k < cols && s_glance_first + k < n; k++) {
+        ui_rect_t c = glance_card_rect(k, cols, pager);
+        if (ui_rect_contains(&c, x, y)) {
+            return s_glance_first + k;
+        }
+    }
+    return -1;
+}
+
+static bool glance_handle(ui_widget_t *w, const evt_t *e)
+{
+    (void)w;
+    int i = glance_at(e->pen.x, e->pen.y);
+    switch (e->type) {
+    case EVT_PEN_DOWN:
+        s_glance_down = i;
+        break;
+    case EVT_PEN_MOVE:
+        if (i != s_glance_down && s_glance_down >= 0) {
+            s_glance_down = -1; /* slid off: nothing */
+        } else {
+            return true;
+        }
+        break;
+    case EVT_PEN_UP: {
+        int was = s_glance_down;
+        s_glance_down = -1;
+        if (was >= 0 && was == i) {
+            ui_form_draw_widget(&s_form, ID_GLANCE);
+            glance_tap(i);
+            return true;
+        }
+        bool pager;
+        int n = glance_count(), cols = glance_cols(n, &pager);
+        if (was == -2 && i == -2 && s_glance_first > 0) {
+            s_glance_first = s_glance_first > cols ? s_glance_first - cols : 0;
+        } else if (was == -3 && i == -3 && s_glance_first + cols < n) {
+            s_glance_first += cols;
+        }
+        break;
+    }
+    default:
+        return false;
+    }
+    ui_form_draw_widget(&s_form, ID_GLANCE);
+    return true;
+}
+
 /* ---- Clock ----------------------------------------------------------------------------- */
 
 /* Redraws the time in the tab and schedules the next refresh at the minute boundary. */
@@ -712,6 +868,8 @@ static void launcher_start(void)
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
     s_panel_down = s_panel_in = -1;
     pkg_refresh(); /* a card inserted, removed, or changed by a sync */
+    glance_layout(); /* after: only installed apps' cards count */
+    s_glance_down = -1;
     launcher_sys_icons(true);
     load_categories();
     load_view_settings();

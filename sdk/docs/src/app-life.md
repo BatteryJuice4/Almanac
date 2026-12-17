@@ -199,6 +199,26 @@ One device at a time, without pairing (most sensors don't pair; one that insists
 `"not allowed"`). Everything ends when your app stops, and nothing runs while the Almanac is off.
 A device that keeps sending uses the battery: unsubscribe or disconnect when the user is done.
 
+## Glance cards
+
+From revision 51 an app can keep a **glance card**: two short lines saying what it has for the
+user ("Water the fern tomorrow", "3 new stories"). The launcher shows the cards above its icons
+and apps such as Today list them, but only if the user has turned glance cards on in Settings:
+they are **off at first**, because some people find them more distracting than useful. Tapping
+a card opens its app.
+
+Set the card whenever what it says changes; setting the same text again does nothing, so
+calling it each time the app starts is fine. It stays after your app stops, and a background
+run (above) can update it:
+
+```lua
+{{#include ../../examples/fern.pda/main.lua:glance}}
+```
+
+Keep it short and calm: what is due, not advertising. `pda.glance()` with no text takes the card
+away; a deleted app's card goes with it. `pda.glances()` lists every app's card (nil, `"off"` when
+the user turned them off), for an app that gathers them.
+
 ## When something goes wrong
 
 An app cannot crash the device. The system stops the app, shows **App Error** with the

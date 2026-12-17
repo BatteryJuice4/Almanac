@@ -945,6 +945,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda_ble_*` and `PDA_EVT_BLE` (`os/pda_ble.c`; Lua `pda.ble_*`, `ble`), the HAL's GATT client
    `hal_bt_gatt_*` (BTstack in `port/rp2350/radio_bt.c`), the manifest's `"bluetooth"`, the fake
    heart-rate band `sim/ble_fake.c`, `sdk/examples/pulse.pda`, `tests/ui/pulse.txt`.
+   **Glance cards done in the simulator 2026-12-16 (revision 51):** `pda_glance_set`, `pda_glances`
+   (`os/glance.c`, `PDA/apps/.glance.txt`; Lua `pda.glance`, `pda.glances`), the launcher's strip
+   above its icons, **Settings ▸ Glance Cards, off by default** (`glance.on`); `sdk/examples/fern.pda`,
+   `tests/ui/glance.txt`. Item 21 is done.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

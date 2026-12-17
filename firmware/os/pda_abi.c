@@ -356,3 +356,11 @@ ABI(PDA_API_REVISION >= 46 && sizeof(pda_memory_t) == 16 && offsetof(pda_memory_
 ABI(PDA_API_REVISION >= 47);
 /* Revision 48: logs and crash reports. */
 ABI(PDA_API_REVISION >= 48 && PDA_CRASH_MAX == 4096);
+/* Revision 49: playing sounds. */
+ABI(PDA_API_REVISION >= 49 && PDA_EVT_PLAYED == 19);
+/* Revision 50: Bluetooth LE devices. */
+ABI(PDA_API_REVISION >= 50 && PDA_EVT_BLE == 20 && PDA_BLE_GONE == 5 && PDA_BLE_MAX == 244 &&
+    sizeof(pda_ble_device_t) == 46 && offsetof(pda_ble_device_t, rssi) == 44);
+/* Revision 51: glance cards. */
+ABI(PDA_API_REVISION >= 51 && PDA_GLANCE_MAX == 80 && sizeof(pda_glance_t) == 160 &&
+    offsetof(pda_glance_t, text) == 64 && offsetof(pda_glance_t, changed) == 152);

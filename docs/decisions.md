@@ -3743,6 +3743,18 @@ GATT client with the required security level lowered to LEVEL_0 while an app's d
 "Fitness Band" is a heart-rate sensor (`sim/ble_fake.c`, script `ble ...`);
 `sdk/examples/pulse.pda`, `tests/ui/pulse.txt`.
 
+**(10) Glance cards: `pda.h` revision 51.** Each card app may keep one card, up to two lines and 80
+bytes (`pda_glance_set`), kept in `PDA/apps/.glance.txt` (`os/glance.c`, format in `glance.h`) so
+it outlives the app and background runs can change it. **Settings ▸ Glance Cards, off by default**
+(user: some people find such cards more overstimulating than useful); while it is off apps still
+set their cards, but the launcher shows none and `pda_glances` answers `PDA_E_DENIED`, so Today
+shows none either. With it on, the launcher shows a strip of cards above its icons (48 pixels,
+the newest first, as many across as fit at 108 pixels or more, arrows for the rest; one card
+alone takes the width), the grid moving down under it; a tap opens the card's app. No
+permission is asked: a card shows only in the launcher, and only if the user wants cards at all.
+No built-in app has a card yet (Today already gathers their news). `sdk/examples/fern.pda`,
+`tests/ui/glance.txt`; the script's `putfile` gains `\t`.
+
 **(6) Desktop syncs card apps' own files: the manifest's `"sync"`.** No `pda.h` change: the device
 only stores the files. `"sync": ["*.md", "notes/*.txt"]` names files in the app's folder
 (`PDA/appdata/<id>/`, paths with `*` and `?`, `*` within a folder; hidden files and `..` never).

@@ -1,0 +1,56 @@
+# themes: both
+# pda.h revision 51 (sdk/examples/fern.pda): a card app's glance card. Glance cards are off at
+# first: the launcher shows none and pda.glances() says so. Turned on in Settings, the launcher
+# shows the card above its icons; tapping it opens the app. Turned off again, it goes.
+settime 2026-12-16T10:00
+copydir sdk/examples/fern.pda /sd/PDA/apps/fern.pda
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+copydir sdk/examples/units.pda /sd/PDA/apps/units.pda
+# Cards two other apps set earlier (the file as glance.h describes it), and one of an app that
+# is no longer installed, which is not shown.
+putfile /sd/PDA/apps/.glance.txt tiles\t1797415200\tBest:\s41\smoves\\nToday's\spuzzle\swaits\ngone\t1797415100\tNot\sshown\nunits\t1797411600\t1\sUSD\s=\s0.95\sEUR\n
+usb connect
+usb eject
+wait 100
+app fern
+wait 100
+check glance_fern_$THEME
+tap 40 86                       # Watered Today
+wait 50
+check glance_watered_$THEME
+key home
+wait 100
+check glance_off_$THEME
+app settings
+wait 100
+type glance
+wait 100
+check glance_find_$THEME
+tap 60 51                       # Glance Cards
+wait 100
+check glance_choose_$THEME
+tap 60 199                      # Shown in the launcher and Today
+tap 34 224                      # OK
+wait 100
+key home
+wait 100
+check glance_on_$THEME
+tap 232 54                      # the next cards
+wait 50
+check glance_next_$THEME
+tap 232 30                      # back
+tap 60 40                       # Fern's card: the newest, first
+wait 100
+check glance_opened_$THEME
+app settings
+wait 100
+type glance
+wait 100
+tap 60 51                       # Glance Cards
+wait 100
+tap 60 183                      # Off
+tap 34 224                      # OK
+wait 100
+key home
+wait 100
+check glance_off_$THEME         # as before

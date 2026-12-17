@@ -188,3 +188,5 @@ pda_ble_read
 pda_ble_write
 pda_ble_subscribe
 pda_ble_value
+pda_glance_set
+pda_glances

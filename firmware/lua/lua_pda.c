@@ -3454,6 +3454,46 @@ static int l_ble_devices(lua_State *L)
     return 1;
 }
 
+/* Revision 51: pda.glance(text) sets the app's glance card (nil or "" takes it away);
+ * pda.glances() lists all apps' cards, newest first, or nil, "off" when the user turned them off. */
+static int l_glance(lua_State *L)
+{
+    const char *t = luaL_optstring(L, 1, NULL);
+    int rc = pda_glance_set(t);
+    if (rc == PDA_E_LIMIT) {
+        return luaL_error(L, "glance: more than %d bytes", PDA_GLANCE_MAX);
+    }
+    lua_pushboolean(L, rc == PDA_OK);
+    return 1;
+}
+
+static int l_glances(lua_State *L)
+{
+    enum { CAP = 32 };
+    pda_glance_t *g = lua_newuserdatauv(L, CAP * sizeof(*g), 0); /* not on the C stack */
+    int n = pda_glances(g, CAP);
+    if (n < 0) {
+        lua_pushnil(L);
+        lua_pushstring(L, "off");
+        return 2;
+    }
+    n = n < CAP ? n : CAP;
+    lua_createtable(L, n, 0);
+    for (int i = 0; i < n; i++) {
+        lua_createtable(L, 0, 4);
+        lua_pushstring(L, g[i].app);
+        lua_setfield(L, -2, "app");
+        lua_pushstring(L, g[i].name);
+        lua_setfield(L, -2, "name");
+        lua_pushstring(L, g[i].text);
+        lua_setfield(L, -2, "text");
+        lua_pushinteger(L, (lua_Integer)g[i].changed);
+        lua_setfield(L, -2, "changed");
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
 static int l_ble_connect(lua_State *L)
 {
     lua_rt_watchdog_pause();
@@ -4029,6 +4069,8 @@ int luaopen_pda(lua_State *L)
         {"ble_read", l_ble_read},
         {"ble_write", l_ble_write},
         {"ble_subscribe", l_ble_subscribe},
+        {"glance", l_glance}, /* revision 51 */
+        {"glances", l_glances},
         {"mic_open", l_mic_open},
         {"mic_close", l_mic_close},
         {"mic_read", l_mic_read},

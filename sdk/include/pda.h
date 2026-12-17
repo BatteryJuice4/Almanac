@@ -74,7 +74,10 @@
  * pda_launch_text, PDA_LAUNCH_OPEN/SHARE; the manifest's "opens" and "receives"); revision 46
  * (2026-12-16) the app's memory (pda_memory); revision 47 (2026-12-16) pictures decoded for the
  * app's own drawing (pda_picture_decode, pda_gray); revision 48 (2026-12-16) logs and crash
- * reports on the card (pda_crash_report, pda_last_crash).
+ * reports on the card (pda_crash_report, pda_last_crash); revision 49 (2026-12-16) playing
+ * sounds (pda_play, pda_play_stop, pda_play_position, PDA_EVT_PLAYED); revision 50 (2026-12-16)
+ * Bluetooth LE devices (pda_ble_*, PDA_EVT_BLE; the manifest's "bluetooth"); revision 51
+ * (2026-12-16) glance cards for Today and the launcher (pda_glance_set, pda_glances).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -114,7 +117,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 50
+#define PDA_API_REVISION 51
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1797,6 +1800,26 @@ int pda_ble_read(const char *service, const char *characteristic);
 int pda_ble_write(const char *service, const char *characteristic, const void *data, int len, int flags);
 int pda_ble_subscribe(const char *service, const char *characteristic, int on);
 int pda_ble_value(void *out, int cap, char *characteristic);
+
+/* Glance cards (revision 51): an app's short summary ("Water the fern on Friday", "3 new
+ * stories"), shown by the launcher above its icons and by apps such as Today, only when the
+ * user has turned glance cards on in Settings (off by default). Each app has one card:
+ * pda_glance_set gives its text, up to two lines ('\n' between) and PDA_GLANCE_MAX bytes
+ * (PDA_E_LIMIT if longer); NULL or "" takes it away. Set it whenever it changes, also from a
+ * background run (revision 44); it stays after the app stops, and tapping the card opens the
+ * app. Setting the same text again changes nothing.
+ * pda_glances fills up to cap of all apps' cards, the most recently changed first, and
+ * returns how many there are, or PDA_E_DENIED when the user has turned glance cards off. */
+#define PDA_GLANCE_MAX 80
+typedef struct {
+    char app[32];                  /* the app's id */
+    char name[32];                 /* its name, as the launcher shows it */
+    char text[PDA_GLANCE_MAX + 1]; /* its card */
+    uint8_t reserved[7];
+    int64_t changed; /* when it was set: local time, as pda_time() */
+} pda_glance_t;
+int pda_glance_set(const char *text);
+int pda_glances(pda_glance_t *out, int cap);
 
 #ifdef __cplusplus
 }
