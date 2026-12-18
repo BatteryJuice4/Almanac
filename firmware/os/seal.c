@@ -21,6 +21,7 @@
 
 static uint8_t s_key[32];
 static bool s_ready;
+static bool s_held; /* seal_hold: the key put aside */
 static bool s_turning_off; /* seal_begin_off: enabled() says no, the key still opens */
 static bool s_known;        /* seal_enabled's answer, read at s_known_at (0: not yet) */
 static uint64_t s_known_at;
@@ -99,7 +100,18 @@ int seal_b64_decode(const char *in, size_t len, uint8_t *out, size_t cap)
 
 bool seal_ready(void)
 {
-    return s_ready;
+    return s_ready && !s_held;
+}
+
+void seal_hold(bool on)
+{
+    if (on != s_held) {
+        s_held = on;
+        s_known_at = 0; /* (a sync works on two folders in turn: read the key file again) */
+        if (s_ready) {
+            s_gen++;
+        }
+    }
 }
 
 unsigned seal_generation(void)
@@ -114,7 +126,7 @@ bool seal_is_sealed(const char *value)
 
 bool seal_text(const char *name, const char *in, size_t len, char *out, size_t cap)
 {
-    if (!s_ready || cap < SEAL_GROW(len)) {
+    if (!seal_ready() || cap < SEAL_GROW(len)) {
         return false;
     }
     /* IV, text and tag at the end of out, then base64 written from its start: each group
@@ -152,7 +164,7 @@ int seal_open(const char *name, const char *sealed, char *out, size_t cap)
     if (cap > 0) {
         out[0] = '\0';
     }
-    if (!s_ready || !seal_is_sealed(sealed) || cap == 0) {
+    if (!seal_ready() || !seal_is_sealed(sealed) || cap == 0) {
         return -1;
     }
     const char *b = sealed + SEAL_MARK_LEN;
@@ -172,7 +184,7 @@ int seal_open_in_place(const char *name, char *value)
         return 0;
     }
     int len = -1;
-    if (s_ready) { /* base64 decodes behind where it reads: in place */
+    if (seal_ready()) { /* base64 decodes behind where it reads: in place */
         size_t blen = strlen(value + SEAL_MARK_LEN);
         memmove(value, value + SEAL_MARK_LEN, blen + 1);
         int n = seal_b64_decode(value, blen, (uint8_t *)value, blen);

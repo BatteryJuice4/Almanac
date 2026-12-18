@@ -65,5 +65,14 @@ removes the key file.
 ## Without the key
 
 A sealed record whose key is not unlocked is **shut**: lists show it masked, it cannot be
-opened, changed, beamed or sent by Phone Sync, and saves copy it byte for byte. Almanac
-Desktop reads shut records as empty for now; a password prompt there comes later.
+opened, changed, beamed or sent by Phone Sync, and saves copy it byte for byte.
+
+## On Almanac Desktop
+
+Desktop runs this same code. A card with encryption on opens with its private records shut;
+**File ▸ Unlock Private Records…** takes the Security password or the recovery code
+(`seal_unlock_password` / `seal_unlock_code`) and the tabs show and edit them, sealed again as
+they are saved. **Lock Private Records** forgets the key, as does closing Desktop or opening
+another card. Every sync (with a folder, over Wi-Fi or Bluetooth, with calendar accounts) runs
+with the key put aside (`seal_hold`), so sealed values travel exactly as they are and nothing is
+written open; the command line unlocks with `$ALMANAC_PRIVATE_PASSWORD` for showing and exporting.

@@ -78,6 +78,15 @@ int main(int argc, char **argv)
     CHECK(!seal_unlock_password("hunter3"));
     CHECK(seal_unlock_password("hunter2"));
     CHECK_EQ(seal_open("FN", out, back, sizeof(back)), 9);
+    /* Held (Desktop's syncs): shut while held, open again after, the key kept. */
+    unsigned gen = seal_generation();
+    seal_hold(true);
+    CHECK(!seal_ready() && seal_generation() != gen);
+    CHECK_EQ(seal_open("FN", out, back, sizeof(back)), -1);
+    CHECK(!seal_text("FN", "Ann", 3, out2, sizeof(out2)));
+    seal_hold(false);
+    CHECK(seal_ready());
+    CHECK_EQ(seal_open("FN", out, back, sizeof(back)), 9);
     seal_forget();
     char typed[40];
     strcpy(typed, shown);

@@ -60,6 +60,10 @@ bool seal_unlock_code(const char *code); /* spaces, dashes and case ignored */
 bool seal_unlock_finger(const uint8_t fkey[32]);
 /* Takes the key out of memory. */
 void seal_forget(void);
+/* Puts the key aside (on) or back (off) without forgetting it: while held, seal_ready() is
+ * false, so records read shut and are written as they were. Almanac Desktop holds it while it
+ * syncs, so sealed values are copied exactly as they are. */
+void seal_hold(bool on);
 
 /* Turns encryption on with the password: a new key, wrapped with the password, the new
  * recovery code (written to code_out, SEAL_CODE_LEN letters) and the fingerprint key if
