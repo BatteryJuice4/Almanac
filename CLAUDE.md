@@ -1040,6 +1040,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `fold_dy`), so a scroll pane gets shorter; `pda_ctl_section` / `pda_section_*` (Lua `pda.section`,
    `section = id`); `sdk/examples/campsite.pda`, `tests/ui/sections.txt`. **The control slot table fills
    `hal_ctl_area()` to the byte: put a new per-kind field in the kind's own struct.**
+   **Field checks done in the simulator 2026-12-18 (revision 60):** `ui/fieldcheck.c` (needed, number, length, email;
+   the mark and message drawn through the form's `field_after` hook), checked when the cursor leaves a field and
+   then as it is mended; `pda_ctl_set_check`, `pda_ctl_set_problem`, `pda_ctl_get_problem`, `pda_form_check` (Lua
+   `check = {...}`, `pda.check`, `pda.problem`, `pda.get_problem`, `pda.check_form`); `sdk/examples/bookclub.pda`,
+   `tests/ui/fieldcheck.txt`, `tests/unit/test_fieldcheck.c`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

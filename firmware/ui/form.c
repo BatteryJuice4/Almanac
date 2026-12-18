@@ -2155,6 +2155,9 @@ static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
         break;
     case UI_FIELD:
         draw_field(f, w);
+        if (f->field_after) {
+            f->field_after(f, w);
+        }
         break;
     case UI_SCROLL:
         draw_scroll(w);

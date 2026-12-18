@@ -4229,3 +4229,25 @@ translations these are first versions that need a native speaker's reading; the 
   struct: the control table's 64 KB is full to the byte.
 - `sdk/examples/campsite.pda` (four sections in a scroll pane), `tests/ui/sections.txt`.
 
+## 2026-12-18: Field checks, as built (item 7, `pda.h` revision 60)
+
+- **When:** a field is checked once the cursor has left it (or `pda_form_check` ran), and from
+  then on after every event, so a message goes as soon as the text is mended. Before that,
+  nothing nags while the user is still typing for the first time. `pda_form_check` puts the cursor
+  in the first field with a problem on the page (above, then left; in a pane, scrolled to it).
+- **What:** needed, a whole number in a range, a length in characters (UTF-8 counted), an email
+  address (something@something.something, no spaces); `ui/fieldcheck.c`, unit-tested by
+  `tests/unit/test_fieldcheck.c`. NUMBER and LENGTH share min/max, so not both. The app's own
+  message (`pda_ctl_set_problem`) goes first and stays until the app clears it. The six messages
+  have rows in `strings.tsv` (all ten languages).
+- **Look:** the field's dotted line becomes a solid 2-pixel line, a "!" in a rounded square at the
+  right of its first line, the message in the small font under the field, running to the app
+  area's right edge so a narrow field's message still fits; drawn in the alert-icon role (red in
+  colour). The form calls a new `field_after` hook after drawing any field, so the mark survives
+  every redraw (typing, scrolling, focus). A message that goes clears its strip and draws again
+  any control under it.
+- **Storage:** 64 checks in a table on the app heap from the first check (the control table has
+  no room left), emptied with the controls.
+- No events: apps that want to know ask `pda_ctl_get_problem`. `sdk/examples/bookclub.pda`,
+  `tests/ui/fieldcheck.txt`.
+

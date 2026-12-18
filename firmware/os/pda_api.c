@@ -41,6 +41,7 @@
 #include "ui/tokens.h"
 #include "ui/steps.h"
 #include "ui/section.h"
+#include "ui/fieldcheck.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -156,6 +157,22 @@ static ui_rect_t s_saved_clip;
 static pda_event_t s_gadget_pen; /* a pen event a gadget took, for the app */
 static bool s_gadget_pending;
 
+/* Revision 60: field checks, on the app heap from the first check. */
+struct check_s {
+    uint16_t id;     /* 0: free */
+    uint8_t flags;   /* UI_CHECK_* */
+    bool armed;      /* checked from now on: the cursor left it, or pda_form_check */
+    bool shown;      /* a problem drawn (and its strip) */
+    int32_t min, max;
+    char own[UI_CHECK_MSG];  /* the app's message, "" for none */
+    char msg[UI_CHECK_MSG];  /* the problem shown */
+};
+typedef struct check_s check_t;
+static void check_after_hook(ui_form_t *f, ui_widget_t *w);
+static check_t *s_checks;
+static uint16_t s_check_focus; /* the field with the cursor at the last look */
+#define CHECKS_MAX 64
+
 static void reset_form(void)
 {
     if (!s_w) {
@@ -170,6 +187,11 @@ static void reset_form(void)
     memset(s_slot, 0, (size_t)s_cap * sizeof(slot_t));
     s_title[0] = '\0';
     s_form = (ui_form_t){.title = NULL, .widgets = s_w, .count = 0, .track = -1};
+    if (s_checks) { /* the controls went: their checks too */
+        memset(s_checks, 0, sizeof(*s_checks) * CHECKS_MAX);
+        s_form.field_after = check_after_hook;
+    }
+    s_check_focus = 0;
 }
 
 /* pda_malloc: chunks from the app heap, which goes when the app stops. */
@@ -231,6 +253,7 @@ static strings_t s_str[2];
 void pda_rt_begin(const char *id, bool any_screen)
 {
     amalloc_reset(&s_mem, mem_grow, 64 * 1024);
+    s_checks = NULL; /* the last app's heap is gone */
     s_app_w = any_screen ? ui_app_width() : PDA_SCREEN_W;
     s_app_h = any_screen ? ui_app_height() : PDA_SCREEN_H;
     reset_form();
@@ -1659,6 +1682,206 @@ int pda_section_set_note(uint16_t id, const char *note)
         DRAW(ui_form_draw_widget(&s_form, id));
     }
     return PDA_OK;
+}
+
+/* ---- Revision 60: field checks ---- */
+
+
+static check_t *check_find(uint16_t id, bool make)
+{
+    if (!s_checks) {
+        if (!make) {
+            return NULL;
+        }
+        s_checks = os_app_alloc_raw(sizeof(check_t) * CHECKS_MAX);
+        if (!s_checks) {
+            return NULL;
+        }
+        memset(s_checks, 0, sizeof(check_t) * CHECKS_MAX);
+    }
+    check_t *free_one = NULL;
+    for (int k = 0; k < CHECKS_MAX; k++) {
+        if (s_checks[k].id == id) {
+            return &s_checks[k];
+        }
+        if (!s_checks[k].id && !free_one) {
+            free_one = &s_checks[k];
+        }
+    }
+    if (make && free_one) {
+        memset(free_one, 0, sizeof(*free_one));
+        free_one->id = id;
+        return free_one;
+    }
+    return NULL;
+}
+
+static bool check_eval(const check_t *c, char *msg, int size)
+{
+    if (c->own[0]) {
+        snprintf(msg, (size_t)size, "%s", c->own);
+        return true;
+    }
+    int i = find(c->id);
+    const ui_field_t *fd = i >= 0 && s_w[i].kind == UI_FIELD ? s_w[i].data : NULL;
+    return ui_check_text(fd ? fd->buf : "", c->flags, c->min, c->max, msg, size);
+}
+
+/* The form's hook: a field drawn, its problem drawn over it. */
+static void check_after_hook(ui_form_t *f, ui_widget_t *w)
+{
+    check_t *c = check_find(w->id, false);
+    if (c && c->shown) {
+        ui_check_draw(w, c->msg);
+    }
+}
+
+/* A problem's strip under field `i` cleared, and whatever shows there drawn again. */
+static void check_clear_strip(int i)
+{
+    ui_rect_t st = ui_check_strip(&s_w[i]);
+    DRAW(ui_fb_fill_rect(st.x, st.y, st.w, st.h, ui_role(UI_ROLE_FORM_BG)));
+    for (int k = 0; k < s_form.count; k++) {
+        if (k != i && s_w[k].id && !(s_w[k].flags & UI_F_HIDDEN) &&
+            ui_rect_intersect(s_w[k].r, st).w > 0 && ui_rect_intersect(s_w[k].r, st).h > 0) {
+            DRAW(ui_form_draw_widget(&s_form, s_w[k].id));
+        }
+    }
+}
+
+/* Every armed check looked at again, drawn where it changed. */
+static void checks_update(void)
+{
+    if (!s_checks) {
+        return;
+    }
+    if (s_form.focus != s_check_focus) { /* the cursor left a field: it is checked from now */
+        check_t *c = check_find(s_check_focus, false);
+        if (c) {
+            c->armed = true;
+        }
+        s_check_focus = s_form.focus;
+    }
+    for (int k = 0; k < CHECKS_MAX; k++) {
+        check_t *c = &s_checks[k];
+        int i = c->id ? find(c->id) : -1;
+        if (i < 0) {
+            c->id = 0;
+            continue;
+        }
+        char msg[UI_CHECK_MSG] = "";
+        bool hidden = (s_w[i].flags & UI_F_HIDDEN) != 0;
+        bool bad = c->armed && !hidden && check_eval(c, msg, sizeof(msg));
+        if (bad == c->shown && (!bad || !strcmp(msg, c->msg))) {
+            continue;
+        }
+        bool was = c->shown;
+        c->shown = bad;
+        snprintf(c->msg, sizeof(c->msg), "%s", msg);
+        if (was && !bad) {
+            check_clear_strip(i);
+        }
+        if (!hidden) {
+            DRAW(ui_form_draw_widget(&s_form, c->id));
+        }
+    }
+}
+
+int pda_ctl_set_check(uint16_t id, uint32_t flags, int32_t min, int32_t max)
+{
+    int i = find(id);
+    uint32_t all = UI_CHECK_REQUIRED | UI_CHECK_NUMBER | UI_CHECK_LENGTH | UI_CHECK_EMAIL;
+    if (i < 0 || s_w[i].kind != UI_FIELD || (flags & ~all) ||
+        ((flags & UI_CHECK_NUMBER) && (flags & UI_CHECK_LENGTH)) ||
+        ((flags & (UI_CHECK_NUMBER | UI_CHECK_LENGTH)) && min > max)) {
+        return PDA_E_INVAL;
+    }
+    check_t *c = check_find(id, flags != 0);
+    if (!c) {
+        return flags ? PDA_E_LIMIT : PDA_OK;
+    }
+    c->flags = (uint8_t)flags;
+    c->min = min;
+    c->max = max;
+    if (!flags && !c->own[0]) {
+        c->armed = false; /* nothing to check: its problem goes */
+    }
+    s_form.field_after = check_after_hook;
+    checks_update();
+    return PDA_OK;
+}
+
+int pda_ctl_set_problem(uint16_t id, const char *message)
+{
+    int i = find(id);
+    if (i < 0 || s_w[i].kind != UI_FIELD) {
+        return PDA_E_INVAL;
+    }
+    check_t *c = check_find(id, message && message[0]);
+    if (!c) {
+        return message && message[0] ? PDA_E_LIMIT : PDA_OK;
+    }
+    snprintf(c->own, sizeof(c->own), "%s", message ? message : "");
+    if (c->own[0]) {
+        c->armed = true;
+    }
+    s_form.field_after = check_after_hook;
+    checks_update();
+    return PDA_OK;
+}
+
+int pda_ctl_get_problem(uint16_t id, char *buf, int size)
+{
+    int i = find(id);
+    if (i < 0 || s_w[i].kind != UI_FIELD) {
+        return PDA_E_INVAL;
+    }
+    check_t *c = check_find(id, false);
+    char msg[UI_CHECK_MSG] = "";
+    bool bad = c && check_eval(c, msg, sizeof(msg));
+    if (buf && size > 0) {
+        snprintf(buf, (size_t)size, "%s", msg);
+    }
+    return bad;
+}
+
+int pda_form_check(void)
+{
+    if (!s_checks) {
+        return 0;
+    }
+    int n = 0;
+    uint16_t first = 0;
+    int first_y = 0x7fff, first_x = 0x7fff;
+    for (int k = 0; k < CHECKS_MAX; k++) {
+        check_t *c = &s_checks[k];
+        int i = c->id ? find(c->id) : -1;
+        if (i < 0 || (s_w[i].flags & UI_F_HIDDEN)) {
+            continue;
+        }
+        c->armed = true;
+        char msg[UI_CHECK_MSG];
+        if (check_eval(c, msg, sizeof(msg))) {
+            n++;
+            int y = s_w[i].r.y - s_slot[i].fold_dy, x = s_w[i].r.x; /* the first on the page */
+            if (y < first_y || (y == first_y && x < first_x)) {
+                first = c->id;
+                first_y = y;
+                first_x = x;
+            }
+        }
+    }
+    if (first) {
+        int i = find(first);
+        if (s_w[i].pane) {
+            ui_pane_reveal(&s_form, &s_w[i]);
+            DRAW(ui_form_draw_widget(&s_form, s_w[i].pane));
+        }
+        DRAW(ui_form_set_focus(&s_form, first));
+    }
+    checks_update();
+    s_check_focus = s_form.focus; /* putting the cursor there does not arm what it left */
+    return n;
 }
 
 /* When the next timeline's "now" line moves (0: none shows one). */
@@ -3273,7 +3496,9 @@ static bool translate(const evt_t *e, pda_event_t *out)
 
 bool pda_rt_translate(const evt_t *e, pda_event_t *out)
 {
-    if (translate(e, out)) {
+    bool r = translate(e, out);
+    checks_update(); /* revision 60: fields checked as the cursor leaves them and as they mend */
+    if (r) {
         media_remind(); /* one event at a time */
         return true;
     }

@@ -87,7 +87,8 @@
  * (PDA_CTL_TIMELINE, pda_ctl_timeline, pda_timeline_*); revision 57 (2026-12-18) token fields
  * (PDA_CTL_TOKENS, pda_ctl_tokens, pda_tokens_*); revision 58 (2026-12-18) step-by-step pages
  * (PDA_CTL_STEPS, pda_ctl_steps, pda_steps_*); revision 59 (2026-12-18) folding sections
- * (PDA_CTL_SECTION, pda_ctl_section, pda_section_*).
+ * (PDA_CTL_SECTION, pda_ctl_section, pda_section_*); revision 60 (2026-12-18) field checks
+ * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -127,7 +128,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 59
+#define PDA_API_REVISION 60
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -702,6 +703,33 @@ int pda_section_open(uint16_t id, bool open); /* no news */
 int pda_section_is_open(uint16_t id);         /* 1, 0, or PDA_E_INVAL */
 int pda_section_set_note(uint16_t id, const char *note); /* NULL or "" for none */
 int pda_section_head_height(void);
+
+/* ---- Revision 60: field checks ----
+ * What a field's text must be. A field is checked when the cursor leaves it, and from then on as
+ * the user types, so a problem goes away as soon as it is mended; pda_form_check() checks every
+ * field at once (for a Save or Next button). A problem shows as a solid underline, a "!" at the
+ * field's right and a short message (in the user's language) in the small font right under the
+ * field: leave pda_font_height(PDA_FONT_SMALL) + 1 pixels free there.
+ *   PDA_CHECK_REQUIRED  something must be typed;
+ *   PDA_CHECK_NUMBER    a whole number from min to max;
+ *   PDA_CHECK_LENGTH    min to max characters (an empty field passes unless REQUIRED);
+ *   PDA_CHECK_EMAIL     an email address.
+ * NUMBER and LENGTH share min and max: not both. flags 0 takes the checks away.
+ * pda_ctl_set_problem gives the app's own message (a name already taken, ...), shown at once and
+ * kept until the app clears it with NULL; it goes before the field's checks. */
+#define PDA_CHECK_REQUIRED 0x01
+#define PDA_CHECK_NUMBER 0x02
+#define PDA_CHECK_LENGTH 0x04
+#define PDA_CHECK_EMAIL 0x08
+#define PDA_PROBLEM_MAX 47
+int pda_ctl_set_check(uint16_t id, uint32_t flags, int32_t min, int32_t max);
+int pda_ctl_set_problem(uint16_t id, const char *message);
+/* 1 and the message if the field's text has a problem now (whether or not it shows yet), 0 if
+ * not. */
+int pda_ctl_get_problem(uint16_t id, char *buf, int size);
+/* Checks every field that has checks, shows their problems, puts the cursor in the first field
+ * with one (scrolled into view in a pane) and returns how many there are. */
+int pda_form_check(void);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

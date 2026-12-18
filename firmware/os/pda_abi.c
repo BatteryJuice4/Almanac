@@ -10,6 +10,7 @@
 #include "ui/tokens.h"
 #include "ui/steps.h"
 #include "ui/section.h"
+#include "ui/fieldcheck.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -399,4 +400,8 @@ ABI(PDA_API_REVISION >= 58 && PDA_CTL_STEPS == 33 && PDA_STEPS_MAX == UI_STEPS_M
 /* Revision 59: folding sections. */
 ABI(PDA_API_REVISION >= 59 && PDA_CTL_SECTION == 34 && PDA_SECTION_OPEN == 1 &&
     PDA_SECTION_ALONE == 2 && PDA_SECTION_NOTE_MAX == UI_SECTION_NOTE - 1);
+/* Revision 60: field checks. */
+ABI(PDA_API_REVISION >= 60 && PDA_CHECK_REQUIRED == UI_CHECK_REQUIRED &&
+    PDA_CHECK_NUMBER == UI_CHECK_NUMBER && PDA_CHECK_LENGTH == UI_CHECK_LENGTH &&
+    PDA_CHECK_EMAIL == UI_CHECK_EMAIL && PDA_PROBLEM_MAX == UI_CHECK_MSG - 1);
 

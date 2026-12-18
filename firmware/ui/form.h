@@ -357,6 +357,8 @@ typedef struct ui_form {
     bool laid_left;         /* laid out left-handed: scroll bars at the left (ui/theme.h) */
     uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
     bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
+    /* 2026-12-18: called after a field is drawn (its owner marks problems: ui/fieldcheck.h) */
+    void (*field_after)(struct ui_form *f, ui_widget_t *w);
 } ui_form_t;
 
 /* Gives the form fresh widgets in design positions (copies of a template made when the app

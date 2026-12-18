@@ -1210,3 +1210,23 @@ int pda_section_head_height(void)
 {
     return pda__api->section_head_height();
 }
+
+int pda_ctl_set_check(uint16_t id, uint32_t flags, int32_t min, int32_t max)
+{
+    return pda__api->ctl_set_check(id, flags, min, max);
+}
+
+int pda_ctl_set_problem(uint16_t id, const char *message)
+{
+    return pda__api->ctl_set_problem(id, message);
+}
+
+int pda_ctl_get_problem(uint16_t id, char *buf, int size)
+{
+    return pda__api->ctl_get_problem(id, buf, size);
+}
+
+int pda_form_check(void)
+{
+    return pda__api->form_check();
+}

@@ -488,6 +488,25 @@ pda.tokens_count(1)
 pda.items(1, {...})                  -- other suggestions; pda.hint(1, "...") another hint
 ```
 
+#### Field checks (revision 60)
+
+Check `pda.API_REVISION >= 60`. What a field's text must be. A field is checked when the cursor
+leaves it, and from then on as the user types, so a problem goes away as soon as it is mended;
+`pda.check_form()` checks every field at once, for a Save or Join button. A problem shows as a
+solid underline, a "!" at the field's right and a short message in the user's language, in the
+small font right under the field: leave `pda.font_height("small") + 1` pixels free there (the
+message may run to the right edge). `sdk/examples/bookclub.pda`.
+
+```lua
+pda.field{id = 2, x = 52, y = 58, w = 50, number = true, check = {number = {12, 120}}}
+pda.check(3, {required = true, email = true})  -- nil takes the checks away
+-- required = true, number = {min, max} (whole numbers), length = {min, max} (characters; an
+-- empty field passes unless required), email = true. number and length: not both.
+local n = pda.check_form()   -- how many have problems; the cursor goes to the first
+pda.problem(4, "That code is taken") -- the app's own message, until pda.problem(4, nil)
+pda.get_problem(2)           -- its message now, or nil (whether or not it shows yet)
+```
+
 #### Folding sections (revision 59)
 
 Check `pda.API_REVISION >= 59`. A heading row (a triangle, the title in bold, a note at the right)
@@ -1102,6 +1121,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 60 adds field checks: `pda_ctl_set_check(id, PDA_CHECK_REQUIRED | _NUMBER | _LENGTH |
+_EMAIL, min, max)`, `pda_ctl_set_problem` (the app's own message), `pda_ctl_get_problem` and
+`pda_form_check`; no events.
 Revision 59 adds folding sections: `pda_ctl_section` (`PDA_CTL_SECTION`, `PDA_SECTION_OPEN`,
 `PDA_SECTION_ALONE`, title borrowed), `pda_section_open`, `_is_open`, `_set_note` and
 `pda_section_head_height`; controls join with `pda_ctl_set_tab(control, section_id, 0)`; news in

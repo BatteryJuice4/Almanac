@@ -1,0 +1,36 @@
+# themes: both
+# Field checks (pda.h revision 60) through the Book Club example (sdk/examples/bookclub.pda):
+# a field checked when the cursor leaves it, its problem gone as soon as it is mended, Join
+# checking every field (the cursor in the first problem), the app's own message, all passing.
+copydir sdk/examples/bookclub.pda /sd/PDA/apps/bookclub.pda
+usb connect
+usb eject
+wait 100
+app bookclub
+wait 50
+check fieldcheck_start_$THEME
+type A
+tap 70 64                       # the cursor leaves Name: too short
+wait 20
+check fieldcheck_left_$THEME
+type 9
+tap 26 172                      # Join: every field checked, the cursor back in Name
+wait 20
+check fieldcheck_join_$THEME
+type da                         # mended as it is typed
+tap 80 64                       # Age
+type \b34
+tap 100 98                      # Email
+type ada@books
+wait 20
+check fieldcheck_mending_$THEME
+type .example
+tap 70 132                      # Code: one the club has already
+type book
+tap 26 172                      # Join: the club's own message
+wait 20
+check fieldcheck_taken_$THEME
+type \b\b\b\bpage               # typing again clears it
+tap 26 172                      # Join: all good
+wait 20
+check fieldcheck_welcome_$THEME

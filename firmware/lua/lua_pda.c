@@ -302,6 +302,7 @@ static void set_items(lua_State *L, int id, int t, int rec)
 }
 
 static void opt_tab(lua_State *L, int id);
+static void set_check(lua_State *L, int id, int t);
 static void set_row_menu(lua_State *L, int id, int t, int rec);
 
 /* A row menu from the Lua table at `t` (revision 15), its strings anchored in record `rec`
@@ -680,6 +681,11 @@ static int add_control(lua_State *L, const char *kind)
             pda_ctl_set_hint((uint16_t)id, hint);
         }
         pda_ctl_set_words((uint16_t)id, field_bool(L, 1, "words", true)); /* revision 34 */
+        lua_getfield(L, 1, "check"); /* revision 60 */
+        if (!lua_isnil(L, -1)) {
+            set_check(L, id, lua_gettop(L));
+        }
+        lua_pop(L, 1);
     }
     if (!strcmp(kind, "list") || !strcmp(kind, "popup") || !strcmp(kind, "field")) {
         lua_getfield(L, 1, "items"); /* a field's: a combo field's choices (revision 10) */
@@ -2231,6 +2237,78 @@ static int l_tokens_clear(lua_State *L)
 static int l_tokens_count(lua_State *L)
 {
     lua_pushinteger(L, pda_tokens_count((uint16_t)tokens_id(L)));
+    return 1;
+}
+
+/* ---- Revision 60: field checks ---- */
+
+/* The checks in the Lua table at `t` ({required=, number={min,max}, length={min,max}, email=})
+ * given to field `id`; nil takes them away. */
+static void set_check(lua_State *L, int id, int t)
+{
+    uint32_t flags = 0;
+    lua_Integer mn = 0, mx = 0;
+    if (!lua_isnil(L, t)) {
+        luaL_checktype(L, t, LUA_TTABLE);
+        if (field_bool(L, t, "required", false)) {
+            flags |= PDA_CHECK_REQUIRED;
+        }
+        if (field_bool(L, t, "email", false)) {
+            flags |= PDA_CHECK_EMAIL;
+        }
+        static const char *const ranges[] = {"number", "length"};
+        for (int r = 0; r < 2; r++) {
+            lua_getfield(L, t, ranges[r]);
+            if (lua_istable(L, -1)) {
+                lua_geti(L, -1, 1);
+                lua_geti(L, -2, 2);
+                mn = luaL_optinteger(L, -2, 0);
+                mx = luaL_optinteger(L, -1, 0x7fffffff);
+                lua_pop(L, 2);
+                flags |= r == 0 ? PDA_CHECK_NUMBER : PDA_CHECK_LENGTH;
+            } else if (!lua_isnil(L, -1)) {
+                luaL_error(L, "check.%s: a table {min, max}", ranges[r]);
+            }
+            lua_pop(L, 1);
+        }
+    }
+    if (pda_ctl_set_check((uint16_t)id, flags, (int32_t)mn, (int32_t)mx) < 0) {
+        luaL_error(L, "check: not a field, number and length both, min over max, or too many");
+    }
+}
+
+/* pda.check(id, {required=, number={min,max}, length={min,max}, email=}|nil) */
+static int l_check(lua_State *L)
+{
+    set_check(L, check_int(L, 1), 2);
+    return 0;
+}
+
+/* pda.problem(id, message|nil): the app's own message under the field */
+static int l_problem(lua_State *L)
+{
+    int id = check_int(L, 1);
+    check_rc(L, pda_ctl_set_problem((uint16_t)id, luaL_optstring(L, 2, NULL)), "problem");
+    return 0;
+}
+
+/* pda.get_problem(id) -> the message, or nil */
+static int l_get_problem(lua_State *L)
+{
+    char msg[PDA_PROBLEM_MAX + 1];
+    int r = pda_ctl_get_problem((uint16_t)check_int(L, 1), msg, sizeof(msg));
+    if (r > 0) {
+        lua_pushstring(L, msg);
+    } else {
+        lua_pushnil(L);
+    }
+    return 1;
+}
+
+/* pda.check_form() -> how many fields have problems (shown, the cursor in the first) */
+static int l_check_form(lua_State *L)
+{
+    lua_pushinteger(L, pda_form_check());
     return 1;
 }
 
@@ -4830,6 +4908,10 @@ int luaopen_pda(lua_State *L)
         {"tokens_count", l_tokens_count},
         {"steps", l_steps}, /* revision 58 */
         {"section", l_section}, /* revision 59 */
+        {"check", l_check}, /* revision 60 */
+        {"problem", l_problem},
+        {"get_problem", l_get_problem},
+        {"check_form", l_check_form},
         {"section_open", l_section_open},
         {"section_is_open", l_section_is_open},
         {"section_note", l_section_note},

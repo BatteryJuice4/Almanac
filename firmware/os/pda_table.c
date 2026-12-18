@@ -244,4 +244,8 @@ const pda_api_table_t pda_api_table = {
     pda_section_is_open,
     pda_section_set_note,
     pda_section_head_height,
+    pda_ctl_set_check,
+    pda_ctl_set_problem,
+    pda_ctl_get_problem,
+    pda_form_check,
 };
