@@ -250,4 +250,9 @@ const pda_api_table_t pda_api_table = {
     pda_form_check,
     pda_field_format,
     pda_field_formats,
+    pda_ctl_set_date_range,
+    pda_ctl_get_date_range,
+    pda_prompt_date_range,
+    pda_date_add,
+    pda_days_between,
 };

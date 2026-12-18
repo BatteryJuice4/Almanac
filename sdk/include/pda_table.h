@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 246
+#define PDA_TABLE_COUNT 251
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -259,6 +259,11 @@ typedef struct pda_api_table {
     int (*form_check)(void);
     int (*field_format)(uint16_t id, uint32_t fmt);
     int (*field_formats)(uint16_t id);
+    int (*ctl_set_date_range)(uint16_t id, int first, int last, int max_days);
+    int (*ctl_get_date_range)(uint16_t id, int *first, int *last);
+    int (*prompt_date_range)(const char *title, int *first, int *last, int max_days);
+    int (*date_add)(int date, int days);
+    int (*days_between)(int a, int b);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

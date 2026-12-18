@@ -6,6 +6,7 @@
 #include "os/dt.h"
 #include "os/os.h"
 #include "os/tz.h"
+#include "os/tr.h"
 #include "ui/form.h"
 
 /* Runs `f` as a modal form: events go to `handle` until it returns false. */
@@ -283,6 +284,298 @@ bool ui_pick_date(const char *title, int *y, int *m, int *d)
         *d = s_d;
     }
     return s_chosen;
+}
+
+/* ---- Date ranges (revision 62) ------------------------------------------------------- */
+
+enum {
+    ID_R_PREV = 1,
+    ID_R_MONTH,
+    ID_R_NEXT,
+    ID_R_FIRST_L,
+    ID_R_LAST_L,
+    ID_R_FIRST,
+    ID_R_LAST,
+    ID_R_GRID,
+    ID_R_OK,
+    ID_R_CANCEL,
+    ID_R_DAYS,
+};
+
+#define R_GRID_Y 82
+#define R_GRID_INDEX 7
+
+static int32_t s_r[2];  /* the first and last day */
+static int s_r_which;   /* the end the next tap sets: 0 first, 1 last */
+static int s_r_max;     /* the longest range, 0: any */
+static int s_ry, s_rm;  /* the month shown */
+static bool s_r_done;
+static int s_r_press = -1;
+static char s_r_month[24], s_r_text[2][16], s_r_days[24];
+
+static void range_grid_draw(ui_widget_t *w);
+static bool range_grid_handle(ui_widget_t *w, const evt_t *e);
+static ui_gadget_t s_range_grid = {range_grid_draw, range_grid_handle};
+
+static ui_widget_t s_range_w[] = {
+    {ID_R_PREV, UI_REPEAT, 0, {40, 21, 22, 18}, "<", &ui_font_bold, 0, NULL, UI_A_HCENTER},
+    {ID_R_MONTH,
+     UI_LABEL,
+     UI_F_CENTER,
+     {64, 22, 112, 16},
+     s_r_month,
+     &ui_font_bold,
+     0,
+     NULL,
+     UI_A_HCENTER},
+    {ID_R_NEXT, UI_REPEAT, 0, {178, 21, 22, 18}, ">", &ui_font_bold, 0, NULL, UI_A_HCENTER},
+    {ID_R_FIRST_L, UI_LABEL, UI_F_CENTER, {12, 42, 104, 11}, "First day", &ui_font_small, 0, NULL,
+     UI_A_HCENTER},
+    {ID_R_LAST_L, UI_LABEL, UI_F_CENTER, {124, 42, 104, 11}, "Last day", &ui_font_small, 0, NULL,
+     UI_A_HCENTER},
+    {ID_R_FIRST, UI_PUSH, UI_F_ON, {12, 55, 104, 20}, s_r_text[0], &ui_font_bold, 1, NULL,
+     UI_A_HCENTER},
+    {ID_R_LAST, UI_PUSH, 0, {124, 55, 104, 20}, s_r_text[1], &ui_font_bold, 1, NULL,
+     UI_A_HCENTER},
+    {ID_R_GRID,
+     UI_GADGET,
+     0,
+     {GRID_X0, R_GRID_Y, 7 * CELL_W, HEAD_H + 6 * CELL_H},
+     NULL,
+     NULL,
+     0,
+     &s_range_grid,
+     UI_A_HCENTER},
+    {ID_R_OK, UI_BUTTON, 0, {4, 220, 40, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_R_CANCEL, UI_BUTTON, 0, {50, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_R_DAYS, UI_LABEL, UI_F_RIGHT, {112, 222, 124, 14}, s_r_days, NULL, 0, NULL, UI_A_BOTTOM},
+};
+
+static ui_form_t s_range_form = {
+    .widgets = s_range_w,
+    .count = (int)(sizeof(s_range_w) / sizeof(s_range_w[0])),
+};
+
+#define R_GRID_X (s_range_w[R_GRID_INDEX].r.x)
+#define R_GRID_TOP (s_range_w[R_GRID_INDEX].r.y)
+
+static ui_rect_t range_day_rect(int day)
+{
+    int i = dt_week_col(dt_weekday(s_ry, s_rm, 1)) + day - 1;
+    return ui_rect(R_GRID_X + (i % 7) * CELL_W, R_GRID_TOP + HEAD_H + (i / 7) * CELL_H, CELL_W,
+                   CELL_H);
+}
+
+static void range_draw_day(int day, bool pressed)
+{
+    ui_rect_t r = range_day_rect(day);
+    int32_t n = dt_days_from_civil(s_ry, s_rm, day);
+    bool end = n == s_r[0] || n == s_r[1];
+    bool inside = n > s_r[0] && n < s_r[1];
+    bool dark = end || pressed;
+    ui_color_t bg = ui_role(UI_ROLE_FORM_BG), fr = ui_role(UI_ROLE_FRAME);
+    ui_fb_fill_rect(r.x, r.y, r.w, r.h, bg);
+    if (inside || (end && s_r[0] != s_r[1])) { /* the band: a line over and under the days */
+        int x0 = n == s_r[0] ? r.x + r.w / 2 : r.x, x1 = n == s_r[1] ? r.x + r.w / 2 : r.x + r.w;
+        ui_fb_hline(x0, r.y + 1, x1 - x0, fr);
+        ui_fb_hline(x0, r.y + r.h - 2, x1 - x0, fr);
+    }
+    if (dark) {
+        ui_fill_round_rect(ui_rect(r.x + 2, r.y + 1, r.w - 4, r.h - 2), 3,
+                           ui_role(UI_ROLE_SELECT_BG));
+    }
+    int ty, tm, td;
+    dt_civil_from_days(dt_day_of(tz_now()), &ty, &tm, &td);
+    if (!dark && ty == s_ry && tm == s_rm && td == day) {
+        ui_fb_rect(r.x + 2, r.y + 1, r.w - 4, r.h - 2, fr);
+    }
+    char t[12];
+    snprintf(t, sizeof(t), "%d", day);
+    ui_draw_text_centered(&ui_font_std, r, t, ui_role(dark ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+}
+
+static void range_grid_draw(ui_widget_t *w)
+{
+    ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
+    for (int c = 0; c < 7; c++) {
+        ui_draw_text_centered(&ui_font_bold,
+                              ui_rect(w->r.x + c * CELL_W, w->r.y, CELL_W, HEAD_H - 2),
+                              ui_wday_letter(dt_col_wday(c)), ui_role(UI_ROLE_TEXT));
+    }
+    ui_fb_hline(w->r.x, w->r.y + HEAD_H - 2, 7 * CELL_W, ui_role(UI_ROLE_FRAME));
+    for (int d = 1; d <= dt_days_in_month(s_ry, s_rm); d++) {
+        range_draw_day(d, false);
+    }
+}
+
+static int range_day_at(int x, int y)
+{
+    for (int d = 1; d <= dt_days_in_month(s_ry, s_rm); d++) {
+        ui_rect_t r = range_day_rect(d);
+        if (ui_rect_contains(&r, x, y)) {
+            return d;
+        }
+    }
+    return -1;
+}
+
+static bool range_grid_handle(ui_widget_t *w, const evt_t *e)
+{
+    (void)w;
+    int d = range_day_at(e->pen.x, e->pen.y);
+    if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE) {
+        if (d != s_r_press) {
+            int old = s_r_press;
+            s_r_press = d;
+            if (old > 0) {
+                range_draw_day(old, false);
+            }
+            if (d > 0) {
+                range_draw_day(d, true);
+            }
+        }
+    } else if (e->type == EVT_PEN_UP) {
+        if (d > 0 && d == s_r_press) {
+            evt_post_ctl(EVT_CTL_SELECT, ID_R_GRID, d);
+        }
+        s_r_press = -1;
+    }
+    return true;
+}
+
+static void range_refresh(void)
+{
+    dt_format_month_year(s_ry, s_rm, s_r_month, sizeof(s_r_month));
+    for (int k = 0; k < 2; k++) {
+        int y, m, d;
+        dt_civil_from_days(s_r[k], &y, &m, &d);
+        dt_format_date_short(y, m, d, s_r_text[k], sizeof(s_r_text[k]));
+    }
+    int n = (int)(s_r[1] - s_r[0] + 1);
+    if (n == 1) {
+        snprintf(s_r_days, sizeof(s_r_days), "%s", tr("1 day"));
+    } else {
+        snprintf(s_r_days, sizeof(s_r_days), tr("%d days"), n);
+    }
+}
+
+static void range_redraw(void)
+{
+    range_refresh();
+    static const uint16_t ids[] = {ID_R_MONTH, ID_R_FIRST, ID_R_LAST, ID_R_GRID, ID_R_DAYS};
+    for (int k = 0; k < 5; k++) {
+        ui_form_draw_widget(&s_range_form, ids[k]);
+    }
+}
+
+static void range_which(int which)
+{
+    s_r_which = which;
+    ui_form_set_on(&s_range_form, ID_R_FIRST, which == 0);
+    ui_form_set_on(&s_range_form, ID_R_LAST, which == 1);
+}
+
+static void range_show(int32_t day)
+{
+    dt_civil_from_days(day, &s_ry, &s_rm, &(int){0});
+}
+
+static void range_step(int dir)
+{
+    s_rm += dir;
+    if (s_rm < 1) {
+        s_rm = 12;
+        s_ry--;
+    } else if (s_rm > 12) {
+        s_rm = 1;
+        s_ry++;
+    }
+    if (s_ry < 1970 || s_ry > 2099) {
+        s_ry = s_ry < 1970 ? 1970 : 2099;
+        s_rm = s_ry == 1970 ? 1 : 12;
+    }
+    range_redraw();
+}
+
+/* Day n tapped: sets the end the buttons say, the other kept in order and in reach. */
+static void range_tap(int32_t n)
+{
+    int max = s_r_max > 0 ? s_r_max : 0x7fffffff;
+    if (s_r_which == 0) {
+        s_r[0] = n;
+        if (s_r[1] < n || s_r[1] - n + 1 > max) {
+            s_r[1] = n;
+        }
+        range_which(1); /* on to the last day */
+    } else if (n < s_r[0]) {
+        s_r[0] = n; /* before the first: it moves there */
+        if (s_r[1] - n + 1 > max) {
+            s_r[1] = n + max - 1;
+        }
+    } else {
+        s_r[1] = n - s_r[0] + 1 > max ? s_r[0] + max - 1 : n;
+    }
+    range_redraw();
+}
+
+static bool range_handle(const evt_t *e)
+{
+    if (e->type == EVT_CTL_REPEAT && (e->ctl.id == ID_R_PREV || e->ctl.id == ID_R_NEXT)) {
+        range_step(e->ctl.id == ID_R_PREV ? -1 : 1);
+        return true;
+    }
+    if (e->type == EVT_CTL_SELECT) {
+        switch (e->ctl.id) {
+        case ID_R_FIRST:
+        case ID_R_LAST: {
+            int which = e->ctl.id == ID_R_LAST;
+            range_which(which);
+            range_show(s_r[which]); /* its month */
+            range_redraw();
+            return true;
+        }
+        case ID_R_GRID:
+            range_tap(dt_days_from_civil(s_ry, s_rm, e->ctl.value));
+            return true;
+        case ID_R_OK:
+            s_r_done = true;
+            return false;
+        case ID_R_CANCEL:
+            return false;
+        default:
+            return true;
+        }
+    }
+    if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+        range_step(e->key.code == KEY_UP ? -1 : 1);
+    }
+    return true;
+}
+
+bool ui_pick_date_range(const char *title, int32_t *first, int32_t *last, int max_days)
+{
+    int32_t lo = dt_days_from_civil(1970, 1, 1), hi = dt_days_from_civil(2099, 12, 31);
+    s_r[0] = *first < lo ? lo : *first > hi ? hi : *first;
+    s_r[1] = *last < s_r[0] ? s_r[0] : *last > hi ? hi : *last;
+    s_r_max = max_days > 0 ? max_days : 0;
+    if (s_r_max && s_r[1] - s_r[0] + 1 > s_r_max) {
+        s_r[1] = s_r[0] + s_r_max - 1;
+    }
+    s_r_done = false;
+    s_r_press = -1;
+    range_show(s_r[0]);
+    bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
+    s_range_form.title = title;
+    s_r_which = 0;
+    s_range_w[5].flags |= UI_F_ON; /* the first day's button chosen */
+    s_range_w[6].flags &= (uint8_t)~UI_F_ON;
+    range_refresh();
+    run_modal(&s_range_form, range_handle, saved);
+    if (s_r_done) {
+        *first = s_r[0];
+        *last = s_r[1];
+    }
+    return s_r_done;
 }
 
 /* ---- Time ------------------------------------------------------------------------------ */

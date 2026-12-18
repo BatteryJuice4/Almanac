@@ -15,6 +15,15 @@
 bool ui_pick_date(const char *title, int *y, int *m, int *d);
 
 /*
+ * Date range picker (pda.h revision 62): a month grid with arrows, the first and last day as
+ * two buttons choosing which one the next tap sets; a tap on the first day goes on to the last,
+ * a tap before the first day moves it; the days between drawn as a band, how many days at the
+ * bottom. Day numbers (dt_days_from_civil), in/out; *last < *first on entry is taken as one day.
+ * max_days (0: any) limits the length. False if cancelled.
+ */
+bool ui_pick_date_range(const char *title, int32_t *first, int32_t *last, int max_days);
+
+/*
  * Time picker for a start and end (minutes after midnight). Hour and minute lists set
  * whichever of the two is selected; moving the start keeps the length. No Time sets
  * *start to -1 (untimed). In/out; on entry *start = -1 offers 9:00-10:00. False if

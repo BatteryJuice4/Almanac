@@ -89,7 +89,8 @@
  * (PDA_CTL_STEPS, pda_ctl_steps, pda_steps_*); revision 59 (2026-12-18) folding sections
  * (PDA_CTL_SECTION, pda_ctl_section, pda_section_*); revision 60 (2026-12-18) field checks
  * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check); revision 61
- * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats).
+ * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats); revision
+ * 62 (2026-12-18) date ranges (PDA_CTL_DATE_RANGE, pda_prompt_date_range, pda_date_add, ...).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -129,7 +130,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 61
+#define PDA_API_REVISION 62
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -477,6 +478,9 @@ typedef enum {
     PDA_CTL_STEPS = 33, /* pages done one after another, Back and Next: pda_ctl_steps() */
     /* Revision 59. */
     PDA_CTL_SECTION = 34, /* a heading that folds the controls under it: pda_ctl_section() */
+    /* Revision 62. */
+    PDA_CTL_DATE_RANGE = 35, /* a first and last day in a dotted frame; a tap opens the range
+                                picker: pda_ctl_set_date_range() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -754,6 +758,24 @@ int pda_form_check(void);
 #define PDA_FMT_QUOTE 0x40
 int pda_field_format(uint16_t id, uint32_t fmt); /* one PDA_FMT_*; PDA_E_NOMEM: no room */
 int pda_field_formats(uint16_t id);              /* PDA_FMT_* bits at the cursor */
+
+/* ---- Revision 62: date ranges ----
+ * Dates here are whole numbers YYYYMMDD (20270612 for 12 June 2027), 1970 to 2099.
+ * PDA_CTL_DATE_RANGE (made with pda_ctl_add) shows a first and last day ("6/12/27 - 6/15/27",
+ * in the user's date style); a tap opens the range picker: a month with arrows, the first and
+ * last day as two buttons choosing which one the next tap sets (a tap on the first day goes on
+ * to the last; a tap before the first moves it), the days between drawn as a band and how many
+ * there are. A new range sends PDA_EVT_CONTROL (value 1). It starts at today, one day long.
+ * max_days (0: any) limits how long a range may be. */
+int pda_ctl_set_date_range(uint16_t id, int first, int last, int max_days);
+int pda_ctl_get_date_range(uint16_t id, int *first, int *last);
+/* The picker by itself: in/out first and last; 1 if chosen, 0 if cancelled. */
+int pda_prompt_date_range(const char *title, int *first, int *last, int max_days);
+/* Day arithmetic on YYYYMMDD dates: the date `days` later (earlier if negative), and how many
+ * days from a to b (b - a: 3 from the 12th to the 15th, so a trip of 3 nights, 4 days). A bad
+ * date gives PDA_E_INVAL (a negative number). */
+int pda_date_add(int date, int days);
+int pda_days_between(int a, int b);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

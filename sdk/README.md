@@ -488,6 +488,34 @@ pda.tokens_count(1)
 pda.items(1, {...})                  -- other suggestions; pda.hint(1, "...") another hint
 ```
 
+#### Date ranges (revision 62)
+
+A first and last day, such as a trip or a booking. Dates are whole numbers `YYYYMMDD`
+(`20270612` for 12 June 2027), so an app needs no date arithmetic of its own.
+
+```lua
+pda.daterange{id = STAY, x = 44, y = 50, w = 150, first = 20270612, last = 20270615, max = 14}
+```
+
+The selector shows both days in the user's date style ("6/12/27 – 6/15/27"; one day shows once).
+A tap opens the range picker: a month with arrows, the **First day** and **Last day** as two
+buttons that choose which one the next tap sets, the days between drawn as a band and how many
+there are at the bottom. A tap on the first day goes on to the last; a tap before the first day
+moves the first. `max = 14` keeps a range to two weeks (a later last day stops at the limit). A new
+range calls `control(id, first, last)`.
+
+| Lua | C | |
+|---|---|---|
+| `pda.daterange{id, x, y, w, first, last, max}` | `pda_ctl_add(id, PDA_CTL_DATE_RANGE, ...)` then `pda_ctl_set_date_range` | starts at today, one day |
+| `pda.date_range(id)` → first, last | `pda_ctl_get_date_range` | |
+| `pda.set_date_range(id, first, last [, max])` | `pda_ctl_set_date_range` | redraws it |
+| `pda.prompt_date_range(title, first, last [, max])` → first, last or nil | `pda_prompt_date_range` | the picker by itself |
+| `pda.date_add(date, days)` | `pda_date_add` | 1970 to 2099 |
+| `pda.days_between(a, b)` | `pda_days_between` | b − a: 3 from the 12th to the 15th |
+
+`sdk/examples/getaway.pda` books a cabin with one (nights and price from `days_between`, "Week
+later" with `date_add`).
+
 #### Rich-text fields (revision 61)
 
 Check `pda.API_REVISION >= 61`. A field made with `rich = true` keeps its text as Markdown,
@@ -1139,6 +1167,10 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 62 adds date ranges: `PDA_CTL_DATE_RANGE` (made with `pda_ctl_add`),
+`pda_ctl_set_date_range(id, first, last, max_days)`, `pda_ctl_get_date_range`,
+`pda_prompt_date_range` (the picker alone) and two helpers on YYYYMMDD dates, `pda_date_add` and
+`pda_days_between`.
 Revision 61 adds rich-text fields: `PDA_CTL_F_RICH` for `pda_ctl_field`, `pda_field_format(id,
 PDA_FMT_BOLD | _ITALIC | _STRIKE | _CODE | _HEADING | _LIST | _QUOTE)` (one at a time) and
 `pda_field_formats` (what is at the cursor).

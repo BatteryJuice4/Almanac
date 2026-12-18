@@ -4277,3 +4277,22 @@ translations these are first versions that need a native speaker's reading; the 
   `strings.tsv`. Memo Pad could turn it on later (a choice for the user).
 - `sdk/examples/notebook.pda`, `tests/ui/richtext.txt`.
 
+## 2026-12-18: Date ranges, as built (item 7, `pda.h` revision 62)
+
+The last of item 7's UI elements.
+- **Dates as YYYYMMDD whole numbers** (`20270612`): readable in a debugger and a file, sorted
+  correctly as numbers, and free of time zones; `pda_date_add` and `pda_days_between` do the day
+  arithmetic apps would otherwise each write. 1970 to 2099, like the date selector. Lua reads them
+  past its usual ±100,000 limit (`check_ymd`).
+- **The picker** (`ui_pick_date_range` in `ui/pick.c`): a month with arrows rather than the date
+  picker's year and twelve month buttons, to make room for the two ends: **First day** and **Last
+  day** as push buttons that say which end the next tap sets. A tap sets the first and goes on to
+  the last; a tap before the first day moves the first (so two taps always make a range, in either
+  order of thinking). The band is a line over and under the days between, from the middle of each
+  end, so it reads in mono; the ends are filled. The count ("4 days") at the bottom.
+- **A limit** (`max_days`): a last day past it stops at the limit, as a booking form would.
+- **The selector** is a `UI_SELECTOR` like the date selector, "first – last" with an en dash, one
+  date when they are the same day. A new range sends `PDA_EVT_CONTROL` value 1; Lua's
+  `control(id, first, last)`.
+- `sdk/examples/getaway.pda`, `tests/ui/daterange.txt`. Four words in `strings.tsv`.
+

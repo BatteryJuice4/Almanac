@@ -1,0 +1,30 @@
+# themes: both
+# Date ranges (pda.h revision 62) through the Getaway example (sdk/examples/getaway.pda): the
+# selector, the range picker (a tap sets the first day and goes on to the last; the band between),
+# another month, the 14-day limit, OK, and the stay moved a week with pda.date_add.
+copydir sdk/examples/getaway.pda /sd/PDA/apps/getaway.pda
+usb connect
+usb eject
+wait 100
+app getaway
+wait 50
+check daterange_start_$THEME
+tap 110 57                      # the selector: the picker at the first day's month
+wait 20
+check daterange_picker_$THEME
+tap 24 159                      # the 20th: the first day, on to the last
+wait 20
+check daterange_first_$THEME
+tap 152 159                     # the 24th: the last day
+wait 20
+check daterange_last_$THEME
+tap 189 30                      # July
+tap 216 123                     # the 10th: past 14 days, so the 3rd
+wait 20
+check daterange_limit_$THEME
+tap 24 229                      # OK
+wait 20
+check daterange_chosen_$THEME
+tap 30 110                      # Week later
+wait 20
+check daterange_later_$THEME

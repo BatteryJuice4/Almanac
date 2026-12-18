@@ -1050,6 +1050,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    greyed); the OS's Format menu after Edit, `PDA_CTL_F_RICH`, `pda_field_format`, `pda_field_formats` (Lua
    `rich = true`, `pda.format_text`, `pda.text_formats`); `sdk/examples/notebook.pda`, `tests/ui/richtext.txt`,
    `tests/unit/test_fieldrich.c`.
+   **Date ranges done in the simulator 2026-12-18 (revision 62):** `ui_pick_date_range` (`ui/pick.c`: First and
+   Last day buttons, a band between, a limit), `PDA_CTL_DATE_RANGE`, `pda_ctl_set/get_date_range`,
+   `pda_prompt_date_range`, `pda_date_add`, `pda_days_between` on YYYYMMDD dates (Lua `pda.daterange`,
+   `pda.date_range`, `pda.date_add`, ...); `sdk/examples/getaway.pda`, `tests/ui/daterange.txt`. Item 7's UI
+   elements are done.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

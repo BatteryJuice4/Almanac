@@ -1240,3 +1240,28 @@ int pda_field_formats(uint16_t id)
 {
     return pda__api->field_formats(id);
 }
+
+int pda_ctl_set_date_range(uint16_t id, int first, int last, int max_days)
+{
+    return pda__api->ctl_set_date_range(id, first, last, max_days);
+}
+
+int pda_ctl_get_date_range(uint16_t id, int *first, int *last)
+{
+    return pda__api->ctl_get_date_range(id, first, last);
+}
+
+int pda_prompt_date_range(const char *title, int *first, int *last, int max_days)
+{
+    return pda__api->prompt_date_range(title, first, last, max_days);
+}
+
+int pda_date_add(int date, int days)
+{
+    return pda__api->date_add(date, days);
+}
+
+int pda_days_between(int a, int b)
+{
+    return pda__api->days_between(a, b);
+}

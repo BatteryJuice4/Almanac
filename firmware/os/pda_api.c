@@ -48,6 +48,7 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/pick.h"
+#include "os/tr.h"
 #include "os/appset.h"
 #include "os/lang.h"
 #include "os/pkg.h"
@@ -97,6 +98,10 @@ typedef struct {
             int16_t year;
             int8_t month, day;
         } date;
+        struct {
+            int32_t first, last; /* day numbers (dt_days_from_civil) */
+            int16_t max;         /* the longest range, 0: any */
+        } dates;                 /* revision 62: a date range selector */
         struct {
             ui_chart_t chart;   /* its values on the app heap */
             uint16_t chart_cap; /* values room there */
@@ -157,6 +162,9 @@ static int s_app_w = PDA_SCREEN_W, s_app_h = PDA_SCREEN_H; /* this app's area */
 static ui_rect_t s_saved_clip;
 static pda_event_t s_gadget_pen; /* a pen event a gadget took, for the app */
 static bool s_gadget_pending;
+
+static void dates_text(slot_t *s); /* revision 62 */
+static void media_remind(void);
 
 /* Revision 60: field checks, on the app heap from the first check. */
 struct check_s {
@@ -585,7 +593,7 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
                                     UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET,
-                                    UI_GADGET,  UI_GADGET,  UI_GADGET};
+                                    UI_GADGET,  UI_GADGET,  UI_GADGET,  UI_SELECTOR};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE ||
         kind == PDA_CTL_TOKENS || kind == PDA_CTL_STEPS || kind == PDA_CTL_SECTION) {
@@ -686,6 +694,12 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
         dt_t t;
         dt_from_secs(tz_now(), &t);
         pda_ctl_set_date(id, t.year, t.month, t.day);
+        break;
+    }
+    case PDA_CTL_DATE_RANGE: { /* revision 62: today, one day */
+        int32_t today = dt_day_of(tz_now());
+        s->dates.first = s->dates.last = today;
+        dates_text(s);
         break;
     }
     case PDA_CTL_TIME:
@@ -918,6 +932,120 @@ int pda_ctl_set_range(uint16_t id, int min, int max, int step)
 static void date_text(slot_t *s)
 {
     dt_format_date_short(s->date.year, s->date.month, s->date.day, s->text, sizeof(s->text));
+}
+
+/* ---- Revision 62: date ranges ---- */
+
+/* YYYYMMDD to a day number; false if it is no date from 1970 to 2099. */
+static bool ymd_days(int ymd, int32_t *days)
+{
+    int y = ymd / 10000, m = ymd / 100 % 100, d = ymd % 100;
+    if (y < 1970 || y > 2099 || m < 1 || m > 12 || d < 1 || d > dt_days_in_month(y, m)) {
+        return false;
+    }
+    *days = dt_days_from_civil(y, m, d);
+    return true;
+}
+
+static int days_ymd(int32_t days)
+{
+    int y, m, d;
+    dt_civil_from_days(days, &y, &m, &d);
+    return y * 10000 + m * 100 + d;
+}
+
+static void dates_text(slot_t *s)
+{
+    int y, m, d;
+    char a[16], b[16];
+    dt_civil_from_days(s->dates.first, &y, &m, &d);
+    dt_format_date_short(y, m, d, a, sizeof(a));
+    if (s->dates.last == s->dates.first) {
+        snprintf(s->text, sizeof(s->text), "%s", a);
+        return;
+    }
+    dt_civil_from_days(s->dates.last, &y, &m, &d);
+    dt_format_date_short(y, m, d, b, sizeof(b));
+    snprintf(s->text, sizeof(s->text), "%s \xE2\x80\x93 %s", a, b); /* an en dash */
+}
+
+int pda_ctl_set_date_range(uint16_t id, int first, int last, int max_days)
+{
+    slot_t *s = slot_of(id, PDA_CTL_DATE_RANGE);
+    int32_t a, b;
+    if (!s || !ymd_days(first, &a) || !ymd_days(last, &b) || b < a || max_days < 0 ||
+        max_days > 32767 || (max_days && b - a + 1 > max_days)) {
+        return PDA_E_INVAL;
+    }
+    s->dates.first = a;
+    s->dates.last = b;
+    s->dates.max = (int16_t)max_days;
+    dates_text(s);
+    if (grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    return PDA_OK;
+}
+
+int pda_ctl_get_date_range(uint16_t id, int *first, int *last)
+{
+    slot_t *s = slot_of(id, PDA_CTL_DATE_RANGE);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    if (first) {
+        *first = days_ymd(s->dates.first);
+    }
+    if (last) {
+        *last = days_ymd(s->dates.last);
+    }
+    return PDA_OK;
+}
+
+static bool pick_range(const char *title, int32_t *a, int32_t *b, int max)
+{
+    ui_rect_t clip = ui_fb_get_clip();
+    ui_fb_set_clip(NULL);
+    bool ok = ui_pick_date_range(title && *title ? title : tr("Dates"), a, b, max);
+    ui_fb_set_clip(&clip);
+    media_remind();
+    return ok;
+}
+
+int pda_prompt_date_range(const char *title, int *first, int *last, int max_days)
+{
+    int32_t a, b;
+    if (!first || !last || !ymd_days(*first, &a) || !ymd_days(*last, &b) || max_days < 0) {
+        return PDA_E_INVAL;
+    }
+    if (!pick_range(title, &a, &b, max_days)) {
+        return 0;
+    }
+    *first = days_ymd(a);
+    *last = days_ymd(b);
+    return 1;
+}
+
+int pda_date_add(int date, int days)
+{
+    int32_t a;
+    if (!ymd_days(date, &a) || days < -100000 || days > 100000) {
+        return PDA_E_INVAL;
+    }
+    int32_t n = a + days;
+    if (n < dt_days_from_civil(1970, 1, 1) || n > dt_days_from_civil(2099, 12, 31)) {
+        return PDA_E_INVAL;
+    }
+    return days_ymd(n);
+}
+
+int pda_days_between(int a, int b)
+{
+    int32_t x, y;
+    if (!ymd_days(a, &x) || !ymd_days(b, &y)) {
+        return PDA_E_INVAL;
+    }
+    return (int)(y - x);
 }
 
 static void time_text(slot_t *s)
@@ -3301,6 +3429,21 @@ static bool translate(const evt_t *e, pda_event_t *out)
             out->value = (int16_t)((e->ctl.value & 0xFF) - 1); /* timeline.c packs them */
             out->x = e->ctl.col;
             out->key = (uint16_t)(e->ctl.value >> 8);
+            return true;
+        }
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_DATE_RANGE) { /* revision 62 */
+            slot_t *s = &s_slot[i];
+            int32_t a = s->dates.first, b = s->dates.last;
+            if (!pick_range(NULL, &a, &b, s->dates.max)) {
+                return false;
+            }
+            s->dates.first = a;
+            s->dates.last = b;
+            dates_text(s);
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = 1;
             return true;
         }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_DATE) {

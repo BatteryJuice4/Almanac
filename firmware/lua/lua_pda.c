@@ -32,6 +32,21 @@ static int check_int(lua_State *L, int idx)
     return v < -100000 ? -100000 : v > 100000 ? 100000 : (int)v;
 }
 
+/* A YYYYMMDD date (revision 62): past check_int's limit; anything else is refused later. */
+static int check_ymd(lua_State *L, int idx)
+{
+    lua_Integer v = luaL_checkinteger(L, idx);
+    return v < 0 || v > 99991231 ? 0 : (int)v;
+}
+
+static int field_ymd(lua_State *L, int t, const char *k, int def)
+{
+    lua_getfield(L, t, k);
+    int v = lua_isnil(L, -1) ? def : check_ymd(L, -1);
+    lua_pop(L, 1);
+    return v;
+}
+
 /* Seconds for a duration or countdown (check_int stops at 100000); out of range stays
  * out of range, for the control to refuse. */
 static int check_secs(lua_State *L, int idx)
@@ -852,6 +867,22 @@ static int simple(lua_State *L, const char *kind, pda_ctl_kind_t k, int dw, int 
             pda_ctl_remove((uint16_t)id);
             forget(L, id);
             return luaL_error(L, "datepicker: bad date");
+        }
+    }
+    if (rc >= 0 && k == PDA_CTL_DATE_RANGE) { /* revision 62: first, last (YYYYMMDD), max */
+        lua_getfield(L, 1, "first");
+        bool given = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+        int first = field_ymd(L, 1, "first", 0);
+        int last = field_ymd(L, 1, "last", first), max = field_int(L, 1, "max", 0);
+        if (!given) {
+            pda_ctl_get_date_range((uint16_t)id, &first, &last);
+            last = first;
+        }
+        if (pda_ctl_set_date_range((uint16_t)id, first, last, max) < 0) {
+            pda_ctl_remove((uint16_t)id);
+            forget(L, id);
+            return luaL_error(L, "daterange: bad first, last or max (dates as YYYYMMDD)");
         }
     }
     if (rc >= 0 && k == PDA_CTL_TIME) {
@@ -2243,6 +2274,68 @@ static int l_tokens_count(lua_State *L)
     return 1;
 }
 
+/* ---- Revision 62: date ranges ---- */
+
+static int l_daterange(lua_State *L)
+{
+    return simple(L, "daterange", PDA_CTL_DATE_RANGE, 140, 16);
+}
+
+/* pda.date_range(id) -> first, last (YYYYMMDD) */
+static int l_date_range(lua_State *L)
+{
+    int first, last;
+    check_rc(L, pda_ctl_get_date_range((uint16_t)check_int(L, 1), &first, &last), "date_range");
+    lua_pushinteger(L, first);
+    lua_pushinteger(L, last);
+    return 2;
+}
+
+/* pda.set_date_range(id, first, last [, max]) */
+static int l_set_date_range(lua_State *L)
+{
+    check_rc(L,
+             pda_ctl_set_date_range((uint16_t)check_int(L, 1), check_ymd(L, 2), check_ymd(L, 3),
+                                    (int)luaL_optinteger(L, 4, 0)),
+             "set_date_range");
+    return 0;
+}
+
+/* pda.prompt_date_range(title, first, last [, max]) -> first, last, or nil if cancelled */
+static int l_prompt_date_range(lua_State *L)
+{
+    int first = check_ymd(L, 2), last = check_ymd(L, 3);
+    int r = pda_prompt_date_range(luaL_optstring(L, 1, NULL), &first, &last,
+                                  (int)luaL_optinteger(L, 4, 0));
+    check_rc(L, r, "prompt_date_range");
+    if (r == 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, first);
+    lua_pushinteger(L, last);
+    return 2;
+}
+
+/* pda.date_add(date, days) -> date; pda.days_between(a, b) -> b - a in days */
+static int l_date_add(lua_State *L)
+{
+    int r = pda_date_add(check_ymd(L, 1), check_int(L, 2));
+    check_rc(L, r, "date_add");
+    lua_pushinteger(L, r);
+    return 1;
+}
+
+static int l_days_between(lua_State *L)
+{
+    int a = check_ymd(L, 1), b = check_ymd(L, 2);
+    if (pda_date_add(a, 0) < 0 || pda_date_add(b, 0) < 0) {
+        return luaL_error(L, "days_between: not dates (YYYYMMDD)");
+    }
+    lua_pushinteger(L, pda_days_between(a, b));
+    return 1;
+}
+
 /* ---- Revision 61: rich-text fields ---- */
 
 static const char *const k_fmt_names[] = {"bold", "italic", "strike", "code",
@@ -2622,6 +2715,12 @@ static void push_date(lua_State *L, int id)
 int lpda_push_control_extra(lua_State *L, int id, int x, int key)
 {
     const char *k = kind_of(L, id);
+    if (k && !strcmp(k, "daterange")) { /* control(id, first, last) */
+        int first, last;
+        pda_ctl_get_date_range((uint16_t)id, &first, &last);
+        lua_pushinteger(L, last);
+        return 1;
+    }
     if (k && !strcmp(k, "table")) {
         lua_pushinteger(L, x + 1);
         return 1;
@@ -2663,6 +2762,10 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         lua_pushboolean(L, 1);
     } else if (!strcmp(k, "date")) {
         push_date(L, id);
+    } else if (!strcmp(k, "daterange")) { /* the first day; the last comes after it */
+        int first, last;
+        pda_ctl_get_date_range((uint16_t)id, &first, &last);
+        lua_pushinteger(L, first);
     } else if (!strcmp(k, "duration") || !strcmp(k, "countdown")) { /* seconds */
         lua_pushinteger(L, pda_ctl_get_value((uint16_t)id));
     } else if (!strcmp(k, "split")) { /* 1 the list, 2 the details, 3 side by side */
@@ -4949,6 +5052,12 @@ int luaopen_pda(lua_State *L)
         {"section", l_section}, /* revision 59 */
         {"check", l_check}, /* revision 60 */
         {"format_text", l_format_text}, /* revision 61 */
+        {"daterange", l_daterange}, /* revision 62 */
+        {"date_range", l_date_range},
+        {"set_date_range", l_set_date_range},
+        {"prompt_date_range", l_prompt_date_range},
+        {"date_add", l_date_add},
+        {"days_between", l_days_between},
         {"text_formats", l_text_formats},
         {"problem", l_problem},
         {"get_problem", l_get_problem},
