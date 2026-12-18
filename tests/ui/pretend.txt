@@ -1,0 +1,56 @@
+# themes: mono
+# Pretend web responses (`web pretend`, sim/web_fake.c; Almanac Studio's Pretend Web): a real
+# address answered from a file, any path under a prefix, a pretended error, and a pretended host
+# answering nothing else; through the Fetch SDK example.
+settime 2026-12-18T09:00
+copydir sdk/examples/fetch.pda /sd/PDA/apps/fetch.pda
+usb connect
+usb eject
+web pretend https://api.example.com/v1/forecast pretend/forecast.json
+web pretend https://api.example.com/v1/down - 503
+web pretend https://api.example.com/files/* pretend/forecast.json text/plain
+wifi join HomeNet secret123
+wait 100
+app fetch
+wait 100
+tap 200 24
+type api.example.com/v1/forecast
+tap 218 24
+wait 50
+tap 30 220                      # Allow
+wait 100
+check pretend_answer_mono
+web asked GET /v1/forecast HTTP/1.1
+
+wait 600                        # not a double tap
+app launcher
+wait 50
+app fetch
+wait 100
+tap 200 24
+type api.example.com/v1/down
+tap 218 24
+wait 100
+check pretend_error_mono
+
+wait 600                        # not a double tap
+app launcher
+wait 50
+app fetch
+wait 100
+tap 200 24
+type api.example.com/files/any/thing.txt
+tap 218 24
+wait 100
+check pretend_prefix_mono
+
+wait 600                        # not a double tap
+app launcher
+wait 50
+app fetch
+wait 100
+tap 200 24
+type api.example.com/nothing
+tap 218 24
+wait 100
+check pretend_none_mono

@@ -46,17 +46,19 @@ static const unsigned char GZ_SQUEEZED[68] = {
 #define CONNS   4
 
 typedef struct {
-    bool used, gemini, gopher;
+    bool used, gemini, gopher, pretend;
     int h;
-    char host[32];
+    char host[64];
     int n;
     char req[REQ_MAX + 1];
 } fconn_t;
 
 typedef struct {
-    char host[16], path[128], type[64];
-    char *body;
+    char host[64], path[128], type[64];
+    char *body; /* (not NULL while used: "" for an empty answer) */
     int len;
+    int status;  /* 200, or the pretended answer's */
+    bool prefix; /* the path ended with '*': anything starting with the rest */
 } served_t;
 #define SERVED_MAX 64
 static served_t s_served[SERVED_MAX];
@@ -65,6 +67,25 @@ static fconn_t s_c[CONNS];
 static char s_last[REQ_MAX + 1];
 static int s_requests;
 static int s_cert_gen[6]; /* www, self, gemini, plain, dav, gopher */
+
+/* `web pretend`: any host answered from files (Almanac Studio's pretend web responses). */
+typedef struct {
+    char host[64];
+    uint16_t port;
+    bool tls;
+} pretend_t;
+#define PRETEND_MAX 16
+static pretend_t s_pretend[PRETEND_MAX];
+
+static const pretend_t *pretended(const char *host, uint16_t port)
+{
+    for (int i = 0; i < PRETEND_MAX; i++) {
+        if (s_pretend[i].host[0] && !strcasecmp(s_pretend[i].host, host) && s_pretend[i].port == port) {
+            return &s_pretend[i];
+        }
+    }
+    return NULL;
+}
 
 static int host_index(const char *host)
 {
@@ -81,17 +102,33 @@ static int host_index(const char *host)
 bool web_fake_match(const char *host, uint16_t port)
 {
     size_t n = strlen(host);
-    return n > 5 && !strcasecmp(host + n - 5, ".test") && strcasecmp(host, "bbs.test") != 0;
+    return (n > 5 && !strcasecmp(host + n - 5, ".test") && strcasecmp(host, "bbs.test") != 0) ||
+           pretended(host, port);
 }
 
 int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uint8_t cert[32],
                      bool *trusted)
 {
     int i = host_index(host);
-    if (i < 0) {
+    bool tls = (flags & HAL_NET_TLS) != 0;
+    const pretend_t *pt = pretended(host, port);
+    if (pt) {
+        if (pt->tls != tls) {
+            return HAL_NET_E_CONNECT;
+        }
+        if (tls) {
+            char seed[96];
+            snprintf(seed, sizeof(seed), "pretend certificate %s", host);
+            sha256_t s;
+            sha256_init(&s);
+            sha256_update(&s, seed, strlen(seed));
+            sha256_final(&s, cert);
+            *trusted = true;
+        }
+        i = 0; /* answered like www.test, from the files only */
+    } else if (i < 0) {
         return HAL_NET_E_DNS;
     }
-    bool tls = (flags & HAL_NET_TLS) != 0;
     bool ok = (i == 0 && ((port == 80 && !tls) || (port == 443 && tls))) ||
               (i == 1 && port == 443 && tls) || (i == 2 && port == 1965 && tls) ||
               (i == 3 && port == 80 && !tls) || (i == 4 && port == 443 && tls) ||
@@ -116,8 +153,9 @@ int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uin
             memset(&s_c[k], 0, sizeof(s_c[k]));
             s_c[k].used = true;
             s_c[k].h = h;
-            s_c[k].gemini = i == 2;
-            s_c[k].gopher = i == 5;
+            s_c[k].pretend = pt != NULL;
+            s_c[k].gemini = i == 2 && !pt;
+            s_c[k].gopher = i == 5 && !pt;
             snprintf(s_c[k].host, sizeof(s_c[k].host), "%s", host);
             return HAL_NET_OK;
         }
@@ -163,14 +201,15 @@ static void send_text(int h, const char *t)
 static void answer(int h, int status, const char *type, const char *extra, const void *body,
                    int len)
 {
-    static const char *const reason[] = {"OK", "Moved", "Not Found"};
+    static const char *const reason[] = {"OK", "Moved", "Not Found", "Error"};
     char head[512];
     int n = snprintf(head, sizeof(head),
                      "HTTP/1.1 %d %s\r\nServer: fake\r\nContent-Type: %s\r\nContent-Length: %d\r\n"
                      "%s\r\n",
                      status,
-                     status == 200   ? reason[0]
+                     status < 300    ? reason[0]
                      : status == 404 ? reason[2]
+                     : status >= 400 ? reason[3]
                                      : reason[1],
                      type, len, extra ? extra : "");
     net_sim_deliver(h, head, n);
@@ -186,7 +225,7 @@ static const served_t *served(const char *host, const char *path)
         const served_t *s = &s_served[i];
         size_t n = strlen(s->path);
         if (s->body && !strcasecmp(s->host, host) && !strncmp(s->path, path, n) &&
-            (path[n] == 0 || path[n] == '\r' || (path[n] == '?' && !strchr(s->path, '?')))) {
+            (s->prefix || path[n] == 0 || path[n] == '\r' || (path[n] == '?' && !strchr(s->path, '?')))) {
             return s;
         }
     }
@@ -206,7 +245,16 @@ static void serve_http(fconn_t *c, const char *req, const char *body, int body_l
     }
     const served_t *sv = served(c->host, path);
     if (sv) {
-        answer(h, 200, sv->type, NULL, sv->body, head ? 0 : sv->len);
+        if (c->pretend) {
+            LOG_I("web", "pretend: %s %s%s: %d", method, c->host, path, sv->status);
+        }
+        answer(h, sv->status, sv->type, NULL, sv->body, head ? 0 : sv->len);
+        return;
+    }
+    if (c->pretend) { /* a pretended host answers only what it was given */
+        static const char t[] = "No pretend answer for this address.\n";
+        LOG_W("web", "pretend: %s %s%s: none, 404", method, c->host, path);
+        answer(h, 404, "text/plain", NULL, t, head ? 0 : (int)sizeof(t) - 1);
         return;
     }
     if (!strcasecmp(c->host, "plain.test")) {
@@ -404,6 +452,7 @@ void web_fake_reset(void)
     memset(s_served, 0, sizeof(s_served));
     memset(s_c, 0, sizeof(s_c));
     memset(s_cert_gen, 0, sizeof(s_cert_gen));
+    memset(s_pretend, 0, sizeof(s_pretend));
     s_requests = 0;
     s_last[0] = '\0';
     dav_fake_reset();
@@ -477,6 +526,129 @@ bool web_fake_command(int argc, char **argv, const char **why)
         }
         return true;
     }
+    if (!strcmp(argv[0], "pretend-clear") && argc == 1) {
+        for (int i = 0; i < SERVED_MAX; i++) {
+            bool mine = false;
+            for (int k = 0; k < PRETEND_MAX; k++) {
+                mine |= s_pretend[k].host[0] && s_served[i].body && !strcasecmp(s_pretend[k].host, s_served[i].host);
+            }
+            if (mine) {
+                free(s_served[i].body);
+                memset(&s_served[i], 0, sizeof(s_served[i]));
+            }
+        }
+        memset(s_pretend, 0, sizeof(s_pretend));
+        return true;
+    }
+    if (!strcmp(argv[0], "pretend") && argc >= 3 && argc <= 5) {
+        /* pretend URL FILE|- [STATUS] [TYPE]: URL is http(s)://host[:port]/path, '*' at its end
+         * matching the rest; the host answers nothing else (404) */
+        const char *u = argv[1];
+        bool tls = !strncasecmp(u, "https://", 8);
+        if (!tls && strncasecmp(u, "http://", 7)) {
+            *why = "web pretend: the address must start with http:// or https://";
+            return false;
+        }
+        u += tls ? 8 : 7;
+        const char *slash = strchr(u, '/');
+        char host[64], path[128];
+        int hl = slash ? (int)(slash - u) : (int)strlen(u);
+        snprintf(host, sizeof(host), "%.*s", hl, u);
+        snprintf(path, sizeof(path), "%s", slash ? slash : "/");
+        uint16_t port = tls ? 443 : 80;
+        char *colon = strchr(host, ':');
+        if (colon) {
+            port = (uint16_t)atoi(colon + 1);
+            *colon = '\0';
+        }
+        if (!host[0] || hl >= (int)sizeof(host)) {
+            *why = "web pretend: no host";
+            return false;
+        }
+        bool prefix = false;
+        size_t pl = strlen(path);
+        if (pl && path[pl - 1] == '*') {
+            path[pl - 1] = '\0';
+            prefix = true;
+        }
+        if (!pretended(host, port)) {
+            int k = 0;
+            while (k < PRETEND_MAX && s_pretend[k].host[0]) {
+                k++;
+            }
+            if (k == PRETEND_MAX) {
+                *why = "web pretend: 16 hosts at most";
+                return false;
+            }
+            snprintf(s_pretend[k].host, sizeof(s_pretend[k].host), "%s", host);
+            s_pretend[k].port = port;
+            s_pretend[k].tls = tls;
+        }
+        int slot = -1;
+        for (int i = 0; i < SERVED_MAX; i++) {
+            if (s_served[i].body && !strcasecmp(s_served[i].host, host) && !strcmp(s_served[i].path, path) &&
+                s_served[i].prefix == prefix) {
+                slot = i;
+                break;
+            }
+            if (!s_served[i].body && slot < 0) {
+                slot = i;
+            }
+        }
+        if (slot < 0) {
+            *why = "web pretend: 64 answers at most";
+            return false;
+        }
+        char *body = NULL;
+        long len = 0;
+        if (strcmp(argv[2], "-")) {
+            FILE *f = fopen(argv[2], "rb");
+            if (!f) {
+                snprintf(msg, sizeof(msg), "web pretend: cannot read %s", argv[2]);
+                *why = msg;
+                return false;
+            }
+            fseek(f, 0, SEEK_END);
+            len = ftell(f);
+            fseek(f, 0, SEEK_SET);
+            body = malloc((size_t)len + 1);
+            len = (long)fread(body, 1, (size_t)len, f);
+            fclose(f);
+        } else {
+            body = calloc(1, 1);
+        }
+        served_t *s = &s_served[slot];
+        free(s->body);
+        memset(s, 0, sizeof(*s));
+        s->body = body;
+        s->len = (int)len;
+        /* [STATUS] [TYPE]: a number is the status, anything else the type */
+        const char *given_type = NULL;
+        s->status = 200;
+        for (int a = 3; a < argc; a++) {
+            if (argv[a][0] >= '0' && argv[a][0] <= '9') {
+                s->status = atoi(argv[a]);
+            } else {
+                given_type = argv[a];
+            }
+        }
+        s->prefix = prefix;
+        snprintf(s->host, sizeof(s->host), "%s", host);
+        snprintf(s->path, sizeof(s->path), "%s", path);
+        const char *ext = strrchr(argv[2], '.');
+        const char *type = given_type                      ? given_type
+                           : ext && !strcmp(ext, ".json")  ? "application/json"
+                           : ext && !strcmp(ext, ".html")  ? "text/html; charset=utf-8"
+                           : ext && !strcmp(ext, ".xml")   ? "application/xml"
+                           : ext && !strcmp(ext, ".png")   ? "image/png"
+                           : ext && !strcmp(ext, ".jpg")   ? "image/jpeg"
+                                                           : "text/plain; charset=utf-8";
+        snprintf(s->type, sizeof(s->type), "%s", type);
+        if (s->status < 100 || s->status > 599) {
+            s->status = 200;
+        }
+        return true;
+    }
     if (!strcmp(argv[0], "serve-dir") && argc == 4) {
         /* serve-dir HOST PREFIX DIR: every file under DIR at PREFIX/<its path> (an app
          * store source, docs/store.md) */
@@ -506,6 +678,8 @@ bool web_fake_command(int argc, char **argv, const char **why)
         }
         served_t *s = &s_served[slot];
         free(s->body);
+        s->status = 200;
+        s->prefix = false;
         fseek(f, 0, SEEK_END);
         s->len = (int)ftell(f);
         fseek(f, 0, SEEK_SET);
@@ -526,6 +700,7 @@ bool web_fake_command(int argc, char **argv, const char **why)
         snprintf(s->type, sizeof(s->type), "%s", type);
         return true;
     }
-    *why = "web: cert HOST | asked TEXT... | requests N | reset | serve HOST PATH FILE [TYPE]";
+    *why = "web: cert HOST | asked TEXT... | requests N | reset | serve HOST PATH FILE [TYPE] | pretend URL FILE "
+           "[STATUS] [TYPE] | pretend-clear";
     return false;
 }

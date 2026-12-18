@@ -138,6 +138,7 @@ screen whose app area is 336 × 336, with its own pictures.
 | `settime 2026-12-25T09:00` | Sets the clock. |
 | `mode mono` / `mode color` | Switches the theme while running. |
 | `power battery 3700` | The battery's voltage, for an app that shows it (2 % and less, about 3500, turns the device off after a minute). |
+| `web pretend URL FILE [STATUS] [TYPE]` | The web address your app asks for answers with FILE (beside the script) instead of going to the internet, so a test gives the same result every time and works offline. A `*` at the end of the address matches anything after it; STATUS is a number such as `503` to try an error, and `-` instead of FILE answers nothing. Any other address on that host answers 404. Wi-Fi must be joined first (`wifi join HomeNet secret123`). |
 | `log TEXT` | Prints a line, to find your place in the output. |
 | `screenshot FILE` | Saves the screen without comparing it. |
 

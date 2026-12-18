@@ -1787,6 +1787,11 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             }
             argv[4] = file;
         }
+        if (!strcmp(argv[1], "pretend") && argc >= 4 && argv[3][0] != '/' && strcmp(argv[3], "-")) {
+            const char *slash = s_path ? strrchr(s_path, '/') : NULL; /* FILE: the script's folder */
+            snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1, slash ? s_path : ".", argv[3]);
+            argv[3] = file;
+        }
         if (!web_fake_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
