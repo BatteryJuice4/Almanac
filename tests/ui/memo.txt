@@ -25,6 +25,7 @@ key menu
 tap 40 42                   # Record > Delete Memo...
 check memo_delete_confirm_$THEME
 tap 30 220                  # OK
+wait 4500                   # "Memo deleted" and its Undo gone (toast.txt has them)
 check memo_list_one_$THEME
 tap 80 28                   # open memo 1, clear it: an empty memo is deleted
 type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b
