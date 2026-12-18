@@ -69,6 +69,13 @@ addresses on that host answer 404, and the console names each pretended answer. 
 is kept in your project's `tests/pretend.txt` (the answers in `tests/pretend/`), as lines a
 test script takes too ([Testing your app](testing.md)); none of it goes to the device.
 
+**Project ▸ Preview Store Page** shows the app the way the device's Store will: Studio
+makes a store with only this app in it, as the store's server would (the list signed with a
+key of Studio's own), adds it to the simulated device's Store as "Studio Preview" and opens
+the Store. Tap the app for its page. The summary and description are the notes beside the
+project (`<id>.md`: the first paragraph is the summary), and what's new is
+`<id>.<version>.changes.md`, the files **Publish to Store...** writes and sends.
+
 ## Forms
 
 The form designer lays out a screen of controls, for Lua, C and Rust apps alike.

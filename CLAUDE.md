@@ -1077,6 +1077,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Pretend web responses 2026-12-18:** the simulator's `web pretend URL FILE [STATUS] [TYPE]` answers any address
    from a file (`sim/web_fake.c`, `tests/ui/pretend.txt`), `simlib_options_t.commands` runs commands before the
    first app; Studio's Device ▸ Pretend Web keeps them in a project's `tests/pretend.txt`.
+   **Screen-test comparison and the Store page preview 2026-12-18:** Studio's comparison views; `simlib_sign`
+   (`sim/ed25519_sign.c`, simulator only: **never sign in the firmware**) signs Studio's one-app preview store.
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,

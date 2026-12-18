@@ -116,7 +116,10 @@ the launcher looks at the card, replacing an installed copy, and the file is rem
 file that isn't a good package is renamed `<name>.failed`. The rules: the files at the
 ZIP's root (or all inside one `<something>.pda/` folder), `manifest.json` among them, no
 name starting with `.`, at most 4 folders deep, 256 files and 4 MB unpacked. This is the
-form the app store will use (`docs/store.md` in the OS repository).
+form the app store will use (`docs/store.md` in the OS repository). Before publishing,
+Almanac Studio's **Project ▸ Preview Store Page** shows the app in the simulated device's
+own Store, listed and with its page, from the same notes and "what's new" files Publish
+sends ([Almanac Studio](studio.md)).
 
 An installed app can also go from one Almanac to another: hold its icon in the launcher
 and choose **Beam...**. Everything in its folder is sent (up to 256 KB, files whose names
