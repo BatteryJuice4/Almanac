@@ -1071,6 +1071,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Encrypted records on Desktop 2026-12-18:** File ▸ Unlock Private Records… (the password or recovery code) opens
    them in its tabs; every sync holds the key aside (`seal_hold`) and copies sealed records as stored
    (`addr_db_export_kept`, `dbk_db_export_kept`, `todo_db_parse` keeping a shut item; `docs/private.md`).
+   **Item 9, Studio: battery cost 2026-12-18:** the Performance dock's battery line (Studio's `battery.cpp`) from
+   `simlib_work_t`'s new `keeps_awake`, `wifi`, `bluetooth`, `background`, `light`, `net_requests`
+   (`os_app_is_busy`, `appnet_requests`); the currents follow `os/battuse.h`: **change both together**.
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,

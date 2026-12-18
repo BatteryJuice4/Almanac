@@ -26,6 +26,8 @@
 bool appnet_handle(const evt_t *e);
 /* Starts requests that waited for a connection; timeouts. */
 void appnet_tick(void);
+/* Web requests card apps started since the start (the simulator's battery estimate). */
+unsigned appnet_requests(void);
 int32_t appnet_wait_ms(void); /* -1: nothing to wait for */
 /* Whether an EVT_APPNET still belongs to the running app (pda_rt_translate). */
 bool appnet_live(uint16_t id);

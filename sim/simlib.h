@@ -70,6 +70,12 @@ typedef struct simlib_work {
     int line;       /* simlib_run_script(): the script's line (0: the app's start) */
     double kinstr;  /* simlib_run_script(), on Linux: thousands of this computer's
                        instructions, nearly the same each run, unlike times; else 0 */
+    /* What draws current besides the work (Studio's battery estimate), as it is now: */
+    bool keeps_awake;      /* the app asked to stay awake (pda_stay_awake): no auto-off */
+    bool wifi, bluetooth;  /* the radios on (Settings, not airplane mode) */
+    bool background;       /* a background run, the screen off */
+    int light;             /* the front light, 0-100 */
+    unsigned net_requests; /* card apps' web requests since the start */
 } simlib_work_t;
 typedef struct {
     void *ctx;

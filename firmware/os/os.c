@@ -354,6 +354,11 @@ void os_app_busy(bool on)
     s_app_busy = on;
 }
 
+bool os_app_is_busy(void)
+{
+    return s_app_busy;
+}
+
 static bool turn_off(bool force)
 {
     if (s_off) {

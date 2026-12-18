@@ -23,6 +23,8 @@
 
 #define TAG "appnet"
 
+static unsigned s_requests; /* requests started since the start (appnet_requests) */
+
 enum { K_FREE, K_REQ, K_CONN };
 
 #define REDIRECTS_MAX 5
@@ -626,6 +628,11 @@ static bool method_ok(const char *m)
 
 static int request(const pda_http_request_t *req, const char *dl_path, uint32_t dl_flags);
 
+unsigned appnet_requests(void)
+{
+    return s_requests;
+}
+
 int pda_http_request(const pda_http_request_t *req)
 {
     return request(req, NULL, 0);
@@ -779,6 +786,7 @@ static int request(const pda_http_request_t *req, const char *dl_path, uint32_t 
         LOG_I(TAG, "downloading %s to %s from %ld", req->url, dl_path, (long)from);
     }
     LOG_I(TAG, "%s %s", req->method ? req->method : "GET", req->url);
+    s_requests++;
     begin(s);
     return s->id;
 }

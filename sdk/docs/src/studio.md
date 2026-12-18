@@ -244,6 +244,15 @@ on the simulated one. You don't need to slow the simulator down for this.
   drawing), the display (sending the picture to the screen, about 41 ms each time) and
   storage (reading and writing files). Click a heading to sort by it.
 
+- **The battery line** above them estimates what the app costs the battery while it is on
+  screen, in milliamps, and how long a charge would last if it were used an hour a day. It
+  counts the processor's work, the time spent waiting between events, each time the app wakes
+  the device (a timer that runs 20 times a second wakes it 20 times), sending the picture to
+  the display, web requests, Wi-Fi, Bluetooth and the front light. When something stands out,
+  it says so: a quick timer, `pda.stay_awake`, many web requests. Background runs are counted
+  apart. The currents are typical figures until the parts are measured, so use it to compare
+  versions of your app rather than as a promise.
+
 A warning marks anything over a quarter of a second, which people notice. In a Lua app an
 error marks anything over 5 seconds, because the device stops an app that is busy that
 long.

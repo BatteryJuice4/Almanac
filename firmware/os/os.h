@@ -112,6 +112,8 @@ bool os_power_off(void);
 /* The card app in front is busy (pda_stay_awake): auto-off waits, until the battery is very
  * low. The power button still turns the device off. Cleared when the app stops. */
 void os_app_busy(bool on);
+/* The card app in front asked to stay awake (pda_stay_awake). */
+bool os_app_is_busy(void);
 /* For modal loops: ms until auto-off is due (-1: never), and the check when it is due
  * (starts turning off and returns true; the modal then sees EVT_APP_STOP). */
 int32_t os_auto_off_wait(void);

@@ -20,6 +20,11 @@
 #include "os/pkg.h"
 #include "os/pda_rt.h"
 #include "os/pkgzip.h"
+#include "os/air.h"
+#include "os/appnet.h"
+#include "os/bt.h"
+#include "os/light.h"
+#include "os/net.h"
 #include "sim.h"
 #include "speed.h"
 #include "ui/theme.h"
@@ -306,6 +311,12 @@ static void work_hook(void)
                  (unsigned)(os_app_heap_mark() + os_app_heap_free())},
         .line = g_sim.script_path ? script_line() : 0,
         .kinstr = t.kinstr,
+        .keeps_awake = os_app_is_busy(),
+        .wifi = net_enabled() && !air_on(),
+        .bluetooth = bt_enabled() && !air_on(),
+        .background = os_background(),
+        .light = light_level(),
+        .net_requests = appnet_requests(),
     };
     if (w.kind == SIMLIB_APP_LUA && lua_rt_alive()) {
         w.lua.used = (unsigned)lua_rt_heap_used(&size);
