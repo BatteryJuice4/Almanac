@@ -7,6 +7,8 @@ tap 24 229                  # New
 type From the device
 usb connect                 # Memo Pad saves and stops; the card goes to the computer
 check usbsync_connected_$THEME
+filehas /sd/PDA/.device.json "format": 1, "time":  # the summary for Desktop's Device page
+filehas /sd/PDA/.device.json "card": {"total_kb":
 putfile /sd/PDA/memos/0002.md Written on the PC\nover USB
 key home                    # Home asks first
 check usbsync_confirm_$THEME

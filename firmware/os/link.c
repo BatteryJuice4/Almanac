@@ -6,6 +6,7 @@
 
 #include "hal.h"
 #include "os/bt.h"
+#include "os/devinfo.h"
 #include "os/os.h"
 #include "ui/form.h"
 
@@ -448,6 +449,18 @@ void link_serve(const link_tp_t *tp)
         reply(link_reply_end(&o, NULL, 0));
         if (s_sync_fn) {
             link_sync_close_by_user();
+            devinfo_save(); /* the card's copy of the summary, for a later USB sync */
+        }
+    } else if (!strcmp(op, "device")) { /* the summary for Desktop's Device page */
+        char *body = (char *)buf + 128; /* after room for the headers */
+        int n = devinfo_build(body, s_tp->cap - 128 - 8);
+        if (n < 0) {
+            reply(link_reply_error(buf, s_tp->cap, "too-big", NULL));
+        } else {
+            link_out_t o;
+            link_reply_begin(&o, buf, s_tp->cap, true);
+            link_reply_int(&o, "format", DEVINFO_VERSION);
+            reply(link_reply_end(&o, body, n));
         }
     } else if (!strcmp(op, "list") || !strcmp(op, "get") || !strcmp(op, "put") ||
                !strcmp(op, "delete")) {

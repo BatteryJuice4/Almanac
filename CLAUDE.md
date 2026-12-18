@@ -1061,7 +1061,13 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    default), `HAL_VERSION` 7 (`hal_net_listen`/`advertise`...), the fake computer `sim/linkpc_fake.c` (script
    `desktop`), `--link-port`; `tests/unit/test_linksec.c`, `tests/ui/desksync.txt`. **`os/link.c` serves any
    transport (`link_tp_t`).**
+   **Desktop's Device page, device side, 2026-12-18:** `os/devinfo.c` (JSON summary: battery and its history,
+   space, OS version, apps) in `PDA/.device.json` at USB sync and after a link sync, and the link's `device` request.
    Untested on hardware.
+**Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
+**tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
+speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
+the writing area optional, everything reachable with keys.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

@@ -89,6 +89,7 @@ and possibly `message:` with text for a person.
 |---|---|---|
 | `hello` | `client:` a name (e.g. "Chrome on Pixel 8") | `name:` the PDA's name, `api: 1`, `kinds: memo contact event todo`, `time:` UTC seconds, `sync: open` or `closed` (battery level comes with the battery hardware) |
 | `time` | `utc:` seconds since 1970 (UTC) | sets the clock |
+| `device` | | `format: 1`; body = the device summary (below), for Almanac Desktop's Device page |
 | `notify` | `app:` (e.g. "Messages"), `title:`; body = the text | shown on the PDA at once and kept in the Phone app's list (the last 10; text cut to 240 bytes) |
 
 ### Sync session
@@ -123,6 +124,26 @@ digits. Positions change when items are added or deleted, so after `put` or `del
 the client lists again before using other ids. A `put` with an `id` replaces that item
 (for contacts and events: the old one is removed and the new one added at the end). A
 `put` of an event whose UID is already in the calendar gets a new UID.
+
+## Device summary
+
+`os/devinfo.c` describes the device in one JSON object (2026-12-18), for Almanac Desktop's Device
+page. It is the body of the `device` answer, and is also written to the card as
+`PDA/.device.json` when USB sync starts and after `sync-end`, so a PC that reads the card gets it.
+
+```json
+{"format": 1, "time": 1797588000, "name": "Almanac", "os": "v0.9-123-gabc", "api": 62,
+ "battery": {"percent": 66, "mv": 3900, "source": "battery", "charging": false, "full": false,
+             "hours_left": 140},
+ "card": {"total_kb": 31154688, "free_kb": 30408704}, "flash": {"total_kb": 8192, "free_kb": 8000},
+ "apps": [{"id": "tally", "name": "Tally", "version": "1.0", "native": false}],
+ "power": [[1797580000, 8, 67], [1797588000, 6, 66]]}
+```
+
+`source` is `battery`, `usb` or `pad`; -1 means not known. `power` is the power history
+(`os/powerlog.h`) of up to the last 14 days, oldest first: time, kind (pda.h's `PDA_PWR_*`: 6 plugged
+in, 7 unplugged, 8 a reading...) and percent; it is cut to what fits the message (the newest kept).
+Readers ignore keys they do not know; a new key does not change `format`.
 
 ## Over Wi-Fi
 

@@ -13,6 +13,7 @@
 
 #include "hal.h"
 #include "os/dbindex.h"
+#include "os/devinfo.h"
 #include "os/late.h"
 #include "os/alarm.h"
 #include "os/pkg.h"
@@ -114,6 +115,7 @@ static void sync_start(void)
 {
     late_settle(NULL); /* changes not in their files yet, */
     dbx_flush(); /* index files not written yet: the computer has the card now */
+    devinfo_save(); /* PDA/.device.json for Desktop's Device page */
     if (!hal_usb_share_card(true)) {
         ui_alert(UI_ALERT_ERROR, "USB Sync", "The memory card could not be read.", "OK");
         leave();

@@ -59,6 +59,12 @@ desktop got Groceries
 desktop send sync-end
 wait 50
 desktop got status: ok
+filehas /sd/PDA/.device.json "name": "Almanac"     # written after a sync too
+desktop send device                                # the summary, any time
+wait 20
+desktop got format: 1
+desktop got "battery": {"percent":
+desktop got "apps": [
 desktop close
 wait 20
 

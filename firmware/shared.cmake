@@ -73,6 +73,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/x25519.c
     ${PDA_FIRMWARE_DIR}/os/linksec.c
     ${PDA_FIRMWARE_DIR}/os/linknet.c
+    ${PDA_FIRMWARE_DIR}/os/devinfo.c
     ${PDA_FIRMWARE_DIR}/os/bench.c
     ${PDA_FIRMWARE_DIR}/os/pda_crypto.c
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c

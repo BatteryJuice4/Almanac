@@ -4319,3 +4319,20 @@ built in the OS; protocol in `docs/link.md` "Over Wi-Fi".
 - Tests: `tests/unit/test_linksec.c` (RFC 7748's vectors, a go-between, replayed and changed
   frames), `tests/ui/desksync.txt` with the fake computer `sim/linkpc_fake.c` (script `desktop`).
 
+## 2026-12-18: A list of devices to come
+
+The user asked for a list of the devices (and kinds of devices) that might run Almanac someday:
+first a **tablet** (a larger screen; little else changes), then a **cellular flip phone** (small
+screen, T9-style keypad, no writing area on the screen, microphone, speaker, buzzer and vibration,
+cellular). Kept in `docs/devices.md` with what the OS has already and what each still needs (keys-only
+use of every app, T9 entry and voice calls for the phone; a panel and layouts for the tablet). No dates.
+
+## 2026-12-18: Desktop's Device page, the device side
+
+Plan item 8's "device page" (battery history, card space, installed apps and updates in one place).
+The device describes itself in one JSON object (`os/devinfo.c`, `docs/link.md` "Device summary"): a
+new file on the card, `PDA/.device.json`, written when USB sync starts and after a sync over the
+link, and a new link request `device` that answers it any time. The power history is cut to 14
+days and to what fits a Bluetooth message. Desktop's page reads the file, asks for a fresh one over
+Wi-Fi or Bluetooth, and finds app updates in the store lists it already has.
+
