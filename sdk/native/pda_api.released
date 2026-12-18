@@ -203,3 +203,4 @@ pda_media_saved_position
 pda_http_download
 pda_http_progress
 pda_doc_remove
+pda_toast
