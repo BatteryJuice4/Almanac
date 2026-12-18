@@ -43,6 +43,13 @@ device's Lua, copies the package onto the simulated device's card and starts the
 The mouse is the stylus; with the device focused, the arrow keys, `H` (Home), `Tab`
 (Menu), `C`, `F` and `P` are its buttons.
 
+**Run ▸ Reload Keeping State** (Ctrl+Shift+F5) starts the app again with your changes and
+brings it back to where it was: the app's own data (`PDA/appdata/<id>/`) and the device's
+settings go back to how they were when the run began, and the run's taps, drags and
+button presses are played again, long pauses shortened. It suits code that changes what
+happens on a screen several taps in. Records on the card (contacts, events...) are not put
+back, so an app that changes them may come back to a different screen.
+
 The console under the editor shows what your app prints. When the app stops with an
 error, the editor opens the file at the line and marks it; clicking an error in the
 console does the same. The command line under the console takes the simulator's script
