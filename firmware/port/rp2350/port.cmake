@@ -77,6 +77,7 @@ if("wifi" IN_LIST PDA_DEVICE_GIVEN)
     target_link_libraries(pda PRIVATE
         pico_cyw43_arch_lwip_sys_freertos  # Wi-Fi (radio_wifi.c)
         pico_lwip_sntp
+        pico_lwip_mdns                    # Wi-Fi sync announced (radio_net.c)
         pico_mbedtls                       # TLS for hal_net_* (radio_net.c)
         pico_btstack_ble                   # Bluetooth LE (radio_bt.c)
         pico_btstack_classic               # headphones: A2DP, AVRCP (radio_a2dp.c)

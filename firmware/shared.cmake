@@ -70,6 +70,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/crypto.c
     ${PDA_FIRMWARE_DIR}/os/sha512.c
     ${PDA_FIRMWARE_DIR}/os/ed25519.c
+    ${PDA_FIRMWARE_DIR}/os/x25519.c
+    ${PDA_FIRMWARE_DIR}/os/linksec.c
+    ${PDA_FIRMWARE_DIR}/os/linknet.c
     ${PDA_FIRMWARE_DIR}/os/bench.c
     ${PDA_FIRMWARE_DIR}/os/pda_crypto.c
     ${PDA_FIRMWARE_DIR}/os/wxwatch.c
@@ -232,6 +235,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/parts/parts.c
     ${PDA_FIRMWARE_DIR}/apps/hwtest/hwtest.c
     ${PDA_FIRMWARE_DIR}/apps/bluetooth/bluetooth.c
+    ${PDA_FIRMWARE_DIR}/apps/desksync/desksync.c
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
     ${PDA_FIRMWARE_DIR}/apps/mesh/mesh.c

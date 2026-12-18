@@ -9,7 +9,9 @@ mesh text ANA Anyone up for a hike tomorrow morning?
 wait 50
 tap 30 220                      # OK
 app settings
-tap 60 227                      # Notifications
+type notifications              # found by name: rows above it may come and go
+wait 20
+tap 60 47                       # Notifications
 wait 50
 check notifyset_on_$THEME
 tap 8 27                        # Clear when an app opens: off

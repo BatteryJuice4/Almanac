@@ -124,6 +124,44 @@ the client lists again before using other ids. A `put` with an `id` replaces tha
 (for contacts and events: the old one is removed and the new one added at the end). A
 `put` of an event whose UID is already in the calendar gets a new UID.
 
+## Over Wi-Fi
+
+Almanac Desktop syncs over Wi-Fi with the same messages (`os/linknet.c`, 2026-12-18). It is off
+until the user turns on **Settings ▸ Desktop Sync** (setting `wifisync.on`). While it is on and
+the device has joined a network, it listens on **TCP port 4744** and announces itself by mDNS as
+service `_almanac-link._tcp`, instance name = the device's name, TXT `id=<device id>` (16 hex
+digits, made once) and `v=1`. Desktop can also be given the address by hand. One computer is
+connected at a time; another gets `error: busy` while a sync session from any transport runs.
+
+**Frames.** Each message is a 4-byte little-endian length and then the message, the same text as
+over Bluetooth but whole: up to 24 KB (`LINKNET_MAX`), which the `hello` reply gives as `max:`.
+
+**Before a session** messages are plain and only these are taken:
+
+| op | sent with | answer |
+|---|---|---|
+| `hello` | | `name`, `device-id`, `api` |
+| `pair` | `client` (the computer's name), `client-id` (16 hex, made once), `key` (its X25519 key, 64 hex) | only while Desktop Sync ▸ Pair Computer... is open, else `error: refused`; `key`, `commit` (64 hex), `device-id`, `name` |
+| `pair-nonce` | `nonce` (32 hex) | `nonce`; the device shows the code |
+| `pair-done` | | when the device's user taps Pair: `status: ok`; Cancel: `error: refused` |
+| `session` | `client-id`, `nonce` | `nonce`, `device-id`, `name`; every later frame is sealed. A computer not paired gets `error: not-paired` |
+
+**Pairing** is numeric comparison with a commitment (as Bluetooth's): the device commits to its
+nonce, `commit = HMAC-SHA256(nonce_dev, "almanac-commit" | key_dev | key_pc)`, before it sees the
+computer's nonce. Both work out `code = SHA-256("almanac-code" | key_pc | key_dev | nonce_pc |
+nonce_dev)`, the first four bytes big-endian mod 1,000,000, shown as "123 456", and **both users
+confirm** that the numbers match. The pairing key is `HMAC-SHA256(X25519 shared secret,
+"almanac-pair" | everything above)`. The device keeps up to four computers in `/flash/linkpc.txt`
+(`device <id>`, then `pc <client-id> <key> <name>` lines); Forget removes one. A go-between gets
+different codes on the two screens.
+
+**A session** has its own keys, `HMAC-SHA256(pairing key, "almanac-pc" | n_pc | n_dev)` for what
+the computer sends and `"almanac-dev"` for what the device sends, from two fresh nonces. Each frame
+is AES-256-GCM: the IV is four zero bytes and the frame's count (from 0, each direction) as 8 bytes
+little-endian, then the ciphertext and the 16-byte tag. A frame that does not open, or comes out of
+order, ends the connection. The cryptography is `os/linksec.c` (X25519 `os/x25519.c`, RFC 7748),
+shared with Desktop and checked by `tests/unit/test_linksec.c`.
+
 ## Versions
 
 The first line carries the protocol version. A PDA answers a request with a higher

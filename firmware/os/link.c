@@ -22,6 +22,41 @@ static void copy_value(char *dst, int cap, const char *v, int n)
     dst[n] = '\0';
 }
 
+bool link_header(const uint8_t *msg, int len, const char *key, char *out, int cap)
+{
+    const char *p = (const char *)msg, *end = p + len;
+    const char *nl = memchr(p, '\n', (size_t)len);
+    size_t kl = strlen(key);
+    while (nl) {
+        p = nl + 1;
+        nl = memchr(p, '\n', (size_t)(end - p));
+        if (!nl) {
+            break;
+        }
+        int n = (int)(nl - p);
+        if (n > 0 && p[n - 1] == '\r') {
+            n--;
+        }
+        if (n == 0) {
+            break; /* the blank line: no more headers */
+        }
+        if ((size_t)n > kl && !memcmp(p, key, kl) && p[kl] == ':') {
+            const char *v = p + kl + 1;
+            while (v < p + n && *v == ' ') {
+                v++;
+            }
+            int vl = (int)(p + n - v);
+            if (vl >= cap) {
+                vl = cap - 1;
+            }
+            memcpy(out, v, (size_t)vl);
+            out[vl] = '\0';
+            return true;
+        }
+    }
+    return false;
+}
+
 bool link_parse(const uint8_t *data, int len, link_req_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -220,6 +255,19 @@ static void show_note(void)
     ui_alert(UI_ALERT_INFO, title, msg, "OK");
 }
 
+/* ---- Transports ------------------------------------------------------------------------ */
+
+static bool bt_connected(void)
+{
+    return hal_bt_phone_state() == HAL_BT_PHONE_CONNECTED;
+}
+
+static const link_tp_t k_bt = {hal_bt_link_request, hal_bt_link_reply, HAL_BT_LINK_MAX, bt_connected,
+                               false};
+static const link_tp_t *s_tp = &k_bt;      /* the request being answered came this way */
+static const link_tp_t *s_wait_tp = &k_bt; /* the waiting sync-start's */
+static const link_tp_t *s_sync_tp;         /* the open session's */
+
 /* ---- Sync session ---------------------------------------------------------------------- */
 
 static const os_app_t *s_sync_app;
@@ -242,31 +290,44 @@ static void reply(int len)
 {
     if (len < 0) { /* did not fit */
         int n = 0;
-        uint8_t *buf = hal_bt_link_request(&n);
-        len = buf ? link_reply_error(buf, HAL_BT_LINK_MAX, "too-big", NULL) : 0;
+        uint8_t *buf = s_tp->request(&n);
+        len = buf ? link_reply_error(buf, s_tp->cap, "too-big", NULL) : 0;
     }
-    hal_bt_link_reply(len);
+    s_tp->reply(len);
 }
 
 static void reply_error(const char *error, const char *message)
 {
     int len = 0;
-    uint8_t *buf = hal_bt_link_request(&len);
+    uint8_t *buf = s_tp->request(&len);
     if (buf) {
-        reply(link_reply_error(buf, HAL_BT_LINK_MAX, error, message));
+        reply(link_reply_error(buf, s_tp->cap, error, message));
     }
+}
+
+bool link_sync_connected(void)
+{
+    return s_sync_tp && s_sync_tp->connected();
+}
+
+bool link_sync_computer(void)
+{
+    return s_sync_tp && s_sync_tp->computer;
 }
 
 void link_sync_open(link_sync_fn fn)
 {
     s_sync_fn = fn;
+    if (s_sync_waiting) {
+        s_tp = s_wait_tp; /* answered the way it came */
+    }
     if (fn && s_sync_waiting) {
         s_sync_waiting = false;
         int len = 0;
-        uint8_t *buf = hal_bt_link_request(&len);
+        uint8_t *buf = s_tp->request(&len);
         if (buf) {
             link_out_t o;
-            link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
+            link_reply_begin(&o, buf, s_tp->cap, true);
             reply(link_reply_end(&o, NULL, 0));
         }
     }
@@ -276,6 +337,7 @@ void link_sync_open(link_sync_fn fn)
             reply_error("no-card", "The PDA could not open its sync screen.");
         }
         s_sync_client[0] = '\0';
+        s_sync_tp = NULL;
     }
 }
 
@@ -293,12 +355,13 @@ static link_req_t s_req;
 static int answer_hello(uint8_t *buf)
 {
     link_out_t o;
-    link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
+    link_reply_begin(&o, buf, s_tp->cap, true);
     link_reply_header(&o, "name", bt_name());
     link_reply_int(&o, "api", LINK_VERSION);
     link_reply_header(&o, "kinds", "memo contact event todo");
     link_reply_int(&o, "time", hal_rtc_get());
     link_reply_header(&o, "sync", s_sync_fn ? "open" : "closed");
+    link_reply_int(&o, "max", s_tp->cap); /* the longest message, 8 KB over Bluetooth */
     return link_reply_end(&o, NULL, 0);
 }
 
@@ -307,19 +370,26 @@ bool link_handle(const evt_t *e)
     if (e->type != EVT_BT || e->ctl.id != HAL_BT_EV_LINK) {
         return false;
     }
+    link_serve(&k_bt);
+    return true;
+}
+
+void link_serve(const link_tp_t *tp)
+{
+    s_tp = tp;
     int len = 0;
-    uint8_t *buf = hal_bt_link_request(&len);
+    uint8_t *buf = s_tp->request(&len);
     if (!buf) {
-        return true;
+        return;
     }
     if (!link_parse(buf, len, &s_req)) {
         LOG_W(TAG, "%d bytes that are not a request; refused", len);
-        reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", NULL));
-        return true;
+        reply(link_reply_error(buf, s_tp->cap, "bad-request", NULL));
+        return;
     }
     if (s_req.version > LINK_VERSION) {
-        reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", "newer protocol"));
-        return true;
+        reply(link_reply_error(buf, s_tp->cap, "bad-request", "newer protocol"));
+        return;
     }
     const char *op = s_req.op;
     LOG_I(TAG, "request: %s %s %s", op, s_req.kind, s_req.id);
@@ -328,13 +398,13 @@ bool link_handle(const evt_t *e)
         reply(answer_hello(buf));
     } else if (!strcmp(op, "time")) {
         if (s_req.utc < 946684800LL) { /* before 2000: not a clock */
-            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", "utc missing"));
-            return true;
+            reply(link_reply_error(buf, s_tp->cap, "bad-request", "utc missing"));
+            return;
         }
         hal_rtc_set(s_req.utc);
         LOG_I(TAG, "clock set from the phone");
         link_out_t o;
-        link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
+        link_reply_begin(&o, buf, s_tp->cap, true);
         reply(link_reply_end(&o, NULL, 0));
         evt_post_simple(EVT_REDRAW); /* clocks on screen */
     } else if (!strcmp(op, "notify")) {
@@ -349,29 +419,32 @@ bool link_handle(const evt_t *e)
         }
         n->time = hal_rtc_get();
         link_out_t o;
-        link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
+        link_reply_begin(&o, buf, s_tp->cap, true);
         reply(link_reply_end(&o, NULL, 0));
         s_show_note = true;
     } else if (!strcmp(op, "sync-start")) {
-        if (s_sync_fn) {
+        if (s_sync_fn && tp != s_sync_tp) {
+            reply(link_reply_error(buf, s_tp->cap, "busy", "Another sync is running."));
+        } else if (s_sync_fn) {
             link_out_t o;
-            link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
+            link_reply_begin(&o, buf, s_tp->cap, true);
             reply(link_reply_end(&o, NULL, 0));
         } else if (!s_sync_app) {
-            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "refused", NULL));
+            reply(link_reply_error(buf, s_tp->cap, "refused", NULL));
         } else if (!hal_fs_mounted("/sd")) {
-            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "no-card", "Insert the memory card."));
+            reply(link_reply_error(buf, s_tp->cap, "no-card", "Insert the memory card."));
         } else {
             snprintf(s_sync_client, sizeof(s_sync_client), "%s",
                      s_req.client[0] ? s_req.client : "Phone");
             s_sync_waiting = true; /* answered by link_sync_open() */
+            s_wait_tp = s_sync_tp = tp;
             const os_app_t *cur = os_current_app();
             s_return_to = cur && cur != s_sync_app ? cur : NULL;
             os_switch_app(s_sync_app);
         }
     } else if (!strcmp(op, "sync-end")) {
         link_out_t o;
-        link_reply_begin(&o, buf, HAL_BT_LINK_MAX, true);
+        link_reply_begin(&o, buf, s_tp->cap, true);
         reply(link_reply_end(&o, NULL, 0));
         if (s_sync_fn) {
             link_sync_close_by_user();
@@ -379,16 +452,18 @@ bool link_handle(const evt_t *e)
     } else if (!strcmp(op, "list") || !strcmp(op, "get") || !strcmp(op, "put") ||
                !strcmp(op, "delete")) {
         if (!s_sync_fn) {
-            reply(link_reply_error(buf, HAL_BT_LINK_MAX, "no-sync", NULL));
+            reply(link_reply_error(buf, s_tp->cap, "no-sync", NULL));
+        } else if (tp != s_sync_tp) { /* the other link's session */
+            reply(link_reply_error(buf, s_tp->cap, "busy", "Another sync is running."));
         } else {
-            reply(s_sync_fn(&s_req, buf, HAL_BT_LINK_MAX));
+            reply(s_sync_fn(&s_req, buf, s_tp->cap));
         }
     } else {
-        reply(link_reply_error(buf, HAL_BT_LINK_MAX, "bad-request", "unknown op"));
+        reply(link_reply_error(buf, s_tp->cap, "bad-request", "unknown op"));
     }
     if (s_show_note) {
         s_show_note = false;
         show_note();
     }
-    return true;
+    return;
 }

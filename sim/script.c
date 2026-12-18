@@ -37,6 +37,7 @@
 #include "mail_fake.h"
 #include "weather_fake.h"
 #include "dav_fake.h"
+#include "linkpc_fake.h"
 #include "web_fake.h"
 #include "nfc_fake.h"
 #include "os/sounds.h"
@@ -44,6 +45,8 @@
 #include "os/nfc_read.h"
 #include "os/nfcbeam.h"
 #include "os/evt.h"
+#include "os/linknet.h"
+#include "os/link.h"
 #include "pda.h"
 #include "os/exp.h"
 #include "os/aud_proto.h"
@@ -224,6 +227,10 @@ int script_failures(void)
 
 /* "term await": waiting in real time for a real server (an SSH test against sshd). */
 static char s_await[200];
+/* "desktop await code|left": a real computer (Almanac Desktop's test) is pairing, or synced and
+ * went; real time, up to 60 s. */
+static int s_desk_await; /* 0, 1 code, 2 left (3: left, after it was seen connected) */
+static uint64_t s_desk_until;
 static uint64_t s_await_until; /* CLOCK_MONOTONIC ms */
 /* "realwait MS": real time for a real server's answers (the app store's server). */
 static uint64_t s_realwait_until;
@@ -1785,6 +1792,21 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "desktop") == 0 && argc == 3 && strcmp(argv[1], "await") == 0) {
+        s_desk_await = strcmp(argv[2], "code") == 0 ? 1 : strcmp(argv[2], "left") == 0 ? 2 : 0;
+        if (!s_desk_await) {
+            fail("%s", "desktop await: code or left");
+        }
+        s_desk_until = real_ms() + 60000;
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "desktop") == 0 && argc >= 2) { /* the fake computer over Wi-Fi */
+        const char *why = "";
+        if (!linkpc_fake_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_POSTED;
+    }
     if (strcmp(cmd, "dav") == 0 && argc >= 2) {
         const char *why = "";
         char file[512];
@@ -2256,6 +2278,26 @@ script_result_t script_step(uint32_t *wait_ms)
             return SCRIPT_WAIT;
         }
         s_realwait_until = 0;
+    }
+    if (s_desk_await) {
+        uint32_t code;
+        char who[40];
+        bool conn = linknet_connected(who, sizeof(who));
+        bool done = s_desk_await == 1 ? linknet_pairing_code(&code, who, sizeof(who))
+                                      : s_desk_await == 3 && !conn;
+        if (s_desk_await == 2 && link_sync_computer()) { /* a sync from a computer began */
+            s_desk_await = 3;
+        }
+        if (done) {
+            s_desk_await = 0;
+        } else if (real_ms() > s_desk_until) {
+            fail("%s", "desktop await: nothing after 60 s");
+            s_desk_await = 0;
+        } else {
+            usleep(10 * 1000);
+            *wait_ms = 10;
+            return SCRIPT_WAIT;
+        }
     }
     if (s_await[0]) {
         if (term_screen_has(s_await)) {

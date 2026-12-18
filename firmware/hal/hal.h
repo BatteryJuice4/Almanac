@@ -470,6 +470,8 @@ enum {
     HAL_NET_EV_SENT,
     HAL_NET_EV_TLS,
     HAL_NET_EV_CLOSED,
+    HAL_NET_EV_ACCEPT, /* HAL_VERSION 7: a connection came in on the port hal_net_listen() opened;
+                          the id's handle is the new connection's, already open */
 };
 #define HAL_NET_EV(id)     ((id) & 0xFF)
 #define HAL_NET_HANDLE(id) ((int)((id) >> 8))
@@ -487,7 +489,7 @@ enum {
     HAL_NET_E_BUSY = -10,     /* no free connection */
     HAL_NET_E_MEM = -11,      /* out of memory */
 };
-#define HAL_NET_MAX  2
+#define HAL_NET_MAX  3 /* 2 before HAL_VERSION 7: one more for a computer syncing */
 /* Handles are below HAL_NET_HANDLES and not reused at once, so events still queued for a
  * closed connection never look like the next one's. */
 #define HAL_NET_HANDLES 256
@@ -513,6 +515,21 @@ void hal_net_close(int h);
  * and whether it chains to a trusted root, names the host and is in date. 0, or
  * HAL_NET_E_CLOSED (no such connection) / HAL_NET_E_TLS (no handshake yet). */
 int hal_net_cert(int h, uint8_t hash[32], bool *trusted);
+
+/*
+ * Listening (HAL_VERSION 7; PDA Link over Wi-Fi, os/linknet.c): one TCP port on the local
+ * network. Each connection that comes in takes a free handle and posts HAL_NET_EV_ACCEPT with
+ * it; it is then used like an opened one. With no free handle it is refused. Listening ends
+ * when Wi-Fi does; listen again after it reconnects. hal_net_peer() gives an accepted
+ * connection's far end ("192.168.1.30"). hal_net_advertise() announces the port on the local
+ * network by multicast DNS (DNS-SD, RFC 6762/6763): `name` as the instance ("Ray's Almanac"),
+ * `service` as "_almanac-link._tcp", with TXT items "key=value" (NUL-separated, ending in an
+ * empty one); NULL name stops. A port without it does nothing (computers type the address).
+ */
+int hal_net_listen(uint16_t port); /* HAL_NET_OK or HAL_NET_E_* */
+void hal_net_unlisten(void);
+bool hal_net_peer(int h, char *out, int cap);
+void hal_net_advertise(const char *name, const char *service, uint16_t port, const char *txt);
 
 /* ---- Expansion connector --------------------------------------------------------------- */
 
@@ -836,6 +853,11 @@ void *hal_mail_area(size_t *size);
  */
 #define HAL_CELL_AREA_BYTES (8u * 1024u)
 void *hal_cell_area(size_t *size);
+
+/* PDA Link over Wi-Fi's buffers (os/linknet.c, HAL_VERSION 7): a message coming in, the one being
+ * answered and the one going out. PSRAM, 8-byte aligned; *size 0 if it failed (no Wi-Fi sync). */
+#define HAL_LINKNET_AREA_BYTES (80u * 1024u)
+void *hal_linknet_area(size_t *size);
 
 /* Memory for the template being used and the list of them (os/templates.c), as above. */
 #define HAL_TPL_AREA_BYTES (6u * 1024u)

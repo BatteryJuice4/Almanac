@@ -19,6 +19,7 @@
 #include "apps/backup/backup_app.h"
 #include "apps/update/update.h"
 #include "apps/bluetooth/bluetooth.h"
+#include "apps/desksync/desksync.h"
 #include "apps/digitizer/digitizer.h"
 #include "apps/icons.h"
 #include "apps/language/language.h"
@@ -45,6 +46,7 @@
 #include "os/dt.h"
 #include "os/find.h"
 #include "os/lang.h"
+#include "os/linknet.h"
 #include "os/lock.h"
 #include "os/notify.h"
 #include "os/pkg.h"
@@ -78,6 +80,16 @@ static void v_wifi(char *out, int cap)
 static void v_bt(char *out, int cap)
 {
     snprintf(out, (size_t)cap, "%s", hal_bt_state() == HAL_BT_OFF ? tr("Off") : tr("On"));
+}
+
+static void v_desksync(char *out, int cap)
+{
+    char who[LINKNET_NAME];
+    if (linknet_connected(who, sizeof(who))) {
+        snprintf(out, (size_t)cap, "%s", who);
+    } else {
+        snprintf(out, (size_t)cap, "%s", linknet_enabled() ? tr("On") : tr("Off"));
+    }
 }
 
 static void v_nfc(char *out, int cap)
@@ -320,6 +332,8 @@ static const row_t k_rows[] = {
     {0, "Connections", NULL, NULL, NULL, NULL, NULL},
     {SYS(PDA_ICON_WIFI), "Wi-Fi", v_wifi, &wifi_app, NULL, NULL, "network internet wireless"},
     {SETI_LINK, "Bluetooth", v_bt, &bluetooth_app, NULL, NULL, "wireless phone"},
+    {SETI_LAPTOP, "Desktop Sync", v_desksync, &desksync_app, NULL, NULL,
+     "computer pc laptop mac windows linux wifi sync pair"},
     {SETI_TAP, "NFC", v_nfc, NULL, o_nfc, hal_nfc_present, "tag tap wake"},
     {SETI_PLANE, "Airplane Mode", v_air, NULL, o_air, NULL, "flight plane radios offline"},
     {0, "Screen and Sound", NULL, NULL, NULL, NULL, NULL},

@@ -31,7 +31,7 @@ extern "C" {
  * one is added that a port must write; docs/porting.md lists what changed. A port says
  * which one it was written for in its port_cfg.h (PORT_HAL_VERSION).
  */
-#define HAL_VERSION 6
+#define HAL_VERSION 7
 #if PORT_HAL_VERSION != HAL_VERSION
 #error "this port was written for another HAL version: see docs/porting.md, HAL versions"
 #endif

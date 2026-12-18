@@ -2,7 +2,7 @@
 #ifndef PDA_PORT_CFG_H
 #define PDA_PORT_CFG_H
 
-#define PORT_HAL_VERSION 6
+#define PORT_HAL_VERSION 7
 #define PORT_NAME        "template"
 
 /* TODO: the section your linker script puts in the big memory (PSRAM), and the one it keeps

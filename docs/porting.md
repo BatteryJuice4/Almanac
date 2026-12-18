@@ -220,6 +220,7 @@ build with another, so nothing changes silently.
 | 4 | 2026-12-16 | a port: nothing, only the number. A Bluetooth radio part of your own: `hal_bt_dev_t`'s `uuids` from the advertisement, and `hal_bt_gatt_*` (apps' devices, a GATT client: `hal/hal.h`); without one, `hal/absent/bt.c` has them |
 | 5 | 2026-12-16 | a port: `port_i2s_open` / `port_i2s_close` (16-bit stereo I2S out from a ring, for an audio DAC: `hal/port.h`); a port with no I2S returns false. A Bluetooth radio part of your own: `hal_bt_audio_*` (headphones: `hal/hal.h`; `hal/absent/bt.c` has none). A sound part of your own: `hal_aout_*` (the built-in speaker and jack; `hal/absent/aout.c` when there is none) |
 | 6 | 2026-12-17 | a port: `port_fw_*` (a second firmware slot for updates over Wi-Fi: `hal/port.h`); a chip without one returns 0 from `port_fw_slot()` and false or nothing from the rest, as `port/template` does |
+| 7 | 2026-12-18 | a port with Wi-Fi of its own: `hal_net_listen`, `hal_net_unlisten`, `hal_net_peer`, `hal_net_advertise` and `HAL_NET_EV_ACCEPT` (a computer syncing over Wi-Fi: `hal/hal.h`), and room for `HAL_NET_MAX` = 3 connections; without Wi-Fi, `hal/absent/wifi.c` has them |
 
 ### What checks it
 

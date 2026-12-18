@@ -54,6 +54,7 @@
 #include "os/mesh.h"
 #include "os/bt.h"
 #include "os/net.h"
+#include "os/linknet.h"
 #include "os/touchcal.h"
 #include "os/tz.h"
 #include "ui/toast.h"
@@ -186,6 +187,7 @@ void os_init(void)
     ui_silk_set_dnd(snd_dnd() && snd_have());
     os_apply_style();
     net_init(); /* the radio back on if the user left Wi-Fi on */
+    linknet_init(); /* listens once Wi-Fi joins, if Sync over Wi-Fi is on */
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
     part_init(); /* what is built in; before the services that use it */
@@ -860,9 +862,11 @@ bool os_sys_handle(const evt_t *e)
     case EVT_MAIL:
         /* Mail's connections and the background weather check's; Mail's news only for
          * the Mail app */
-        return mail_handle(e) || wxwatch_handle(e) || fwupd_handle(e) || appnet_handle(e);
+        return linknet_handle(e) || mail_handle(e) || wxwatch_handle(e) || fwupd_handle(e) ||
+               appnet_handle(e);
     case EVT_WIFI:
         net_handle(e); /* joins the remembered network; the app still sees the event */
+        linknet_handle(e); /* listens while joined, if Sync over Wi-Fi is on */
         return false;
     case EVT_USB:
         gps_handle(e); /* a track's points to the card before the PC has it */

@@ -29,7 +29,7 @@
 #define MEM_SIZE                8000 /* + copies of TCP data sent (port/rp2350/radio_net.c) */
 #define MEMP_NUM_TCP_SEG        16
 #define MEMP_NUM_ARP_QUEUE      8
-#define MEMP_NUM_SYS_TIMEOUT    (LWIP_NUM_SYS_TIMEOUT_INTERNAL + 2) /* + SNTP */
+#define MEMP_NUM_SYS_TIMEOUT    (LWIP_NUM_SYS_TIMEOUT_INTERNAL + 2 + 6) /* + SNTP, mDNS */
 #define PBUF_POOL_SIZE          6 /* 1.5 KB each; enough for scans, DHCP, SNTP */
 
 /* Protocols */
@@ -43,6 +43,11 @@
 #define LWIP_TCP                1
 #define LWIP_DHCP               1
 #define LWIP_DNS                1
+#define LWIP_IGMP               1 /* mDNS joins 224.0.0.251 (Wi-Fi sync, os/linknet.c) */
+#define LWIP_MDNS_RESPONDER     1
+#define MDNS_MAX_SERVICES       1
+#define LWIP_NUM_NETIF_CLIENT_DATA 1
+#define MEMP_NUM_UDP_PCB        6 /* DNS, DHCP, SNTP, mDNS, and room */
 #define DHCP_DOES_ARP_CHECK     0
 #define LWIP_DHCP_DOES_ACD_CHECK 0
 #define TCP_MSS                 1460

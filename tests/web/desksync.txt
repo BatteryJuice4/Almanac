@@ -1,0 +1,21 @@
+# Used by Almanac Desktop's test_linksync (run with PDA_SIM_REAL_NET=1 and --link-port PORT):
+# turn on Desktop Sync, open Pair Computer..., tap Pair once Desktop's pairing shows a code, then
+# serve its encrypted sync until it has synced and left. Not a screenshot test.
+wifi join HomeNet secret123
+wait 100
+app desksync
+wait 50
+tap 136 28                  # On
+wait 50
+tap 102 224                 # Pair Computer...
+wait 50
+desktop await code
+wait 20
+tap 28 224                  # Pair (the test's "user" says the numbers match)
+wait 50
+tap 40 222                  # OK
+wait 50
+app memo
+wait 50
+desktop await left
+wait 50

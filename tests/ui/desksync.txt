@@ -1,0 +1,113 @@
+# themes: both
+# random: repeat
+# Syncing with Almanac Desktop over Wi-Fi (os/linknet.c, docs/link.md "Over Wi-Fi") through
+# Settings > Desktop Sync and the simulator's fake computer (sim/linkpc_fake.c), which runs the
+# same os/linksec.c as Desktop: turning it on, pairing with a code on both screens, a sealed
+# session and a sync, a computer that never paired refused, a pairing cancelled on the device,
+# the computer leaving during a sync, and forgetting it.
+settime 2026-12-18T10:00
+wifi join HomeNet secret123
+wait 100
+app desksync
+wait 50
+check desksync_off_$THEME
+desktop is none
+tap 136 28                      # On: listening, announced on the network
+wait 20
+check desksync_on_$THEME
+tap 102 224                     # Pair Computer...
+wait 20
+check desksync_wait_$THEME
+desktop connect
+desktop pair Ray's laptop
+wait 50
+desktop is code
+desktop code same               # both ends worked out the same number
+check desksync_code_$THEME
+desktop confirm                 # the computer's user said they match
+wait 20
+desktop is waiting              # the device's user must say so too
+tap 28 224                      # Pair
+wait 50
+desktop is paired
+filehas /flash/linkpc.txt Ray's laptop
+check desksync_paired_$THEME
+tap 40 222                      # OK
+wait 20
+check desksync_list_$THEME
+
+# A sealed session and a sync: the Desktop Sync screen, with a laptop
+desktop session
+wait 20
+desktop is session
+desktop send hello client=Ray's\slaptop
+wait 20
+desktop got status: ok
+desktop got kinds: memo contact event todo
+desktop got max: 24576
+desktop send sync-start client=Ray's\slaptop
+wait 100
+desktop got status: ok
+check desksync_syncing_$THEME
+desktop send put kind=memo body Groceries\nmilk\neggs
+wait 20
+desktop got id: 0001.md
+desktop send list kind=memo
+wait 20
+desktop got count: 1
+desktop got Groceries
+desktop send sync-end
+wait 50
+desktop got status: ok
+desktop close
+wait 20
+
+# The computer leaves in the middle of a sync: the device says so and goes back
+desktop connect
+desktop session
+wait 20
+desktop send sync-start client=Ray's\slaptop
+wait 100
+desktop got status: ok
+desktop close
+wait 50
+check desksync_lost_$THEME
+tap 40 222                      # OK
+wait 20
+
+# A computer that never paired is refused
+desktop new-id
+desktop connect
+desktop session
+wait 20
+desktop is refused
+desktop got error: not-paired
+desktop close
+wait 20
+
+# A pairing cancelled on the device
+app desksync
+wait 50
+tap 102 224
+wait 20
+desktop connect
+desktop pair Visitor
+wait 50
+desktop is code
+tap 80 224                      # Cancel
+wait 20
+desktop confirm
+wait 20
+desktop is refused
+desktop got error: refused
+desktop close
+wait 20
+check desksync_cancelled_$THEME
+
+# Forget: the computer must pair again
+tap 192 224                     # Forget... (one computer: asks at once)
+wait 20
+check desksync_forget_$THEME
+tap 30 222                      # Forget
+wait 20
+check desksync_forgot_$THEME

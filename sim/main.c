@@ -14,6 +14,7 @@
 #include "os/pkg.h"
 #include "os/pkgzip.h"
 #include "fs_posix.h"
+#include "net_sim.h"
 #include "os/os.h"
 #include "sim.h"
 #include "speed.h"
@@ -53,6 +54,8 @@ static void usage(const char *argv0)
         "  --repeat-random       the same \"random\" numbers each run (tests of keys and codes)\n"
         "  --builtin gps,camera  parts built into the device (names as `exp insert`)\n"
         "  --without nfc,light   features the device does not have (docs/porting.md)\n"
+        "  --link-port PORT      Wi-Fi sync (Almanac Desktop) on 127.0.0.1:PORT too while the\n"
+        "                        device listens (Settings > Desktop Sync on, Wi-Fi joined)\n"
         "  --psram 8|16          PSRAM areas of the 8 MB test board or the 16 MB Rev 1\n"
         "                        (default 16, or $PDA_SIM_PSRAM; hal/psram_sizes.h)\n"
         "  --device NAME|FILE    the device to be like: rev1 (default), rev0, picoplus2w, pc,\n"
@@ -134,6 +137,7 @@ int main(int argc, char **argv)
         {"lua-heap", required_argument, 0, 'L'},
         {"repeat-random", no_argument, 0, 'Q'},
         {"psram", required_argument, 0, 'M'},
+        {"link-port", required_argument, 0, 'K'},
         {"device", required_argument, 0, 'D'},
         {"speed", required_argument, 0, 'E'},
         {"builtin", required_argument, 0, 'B'},
@@ -230,6 +234,9 @@ int main(int argc, char **argv)
             break;
         case 'Q':
             g_sim.repeat_random = true;
+            break;
+        case 'K':
+            net_sim_listen_real(atoi(optarg));
             break;
         case 'M':
             g_sim.psram_mb = atoi(optarg) == 8 ? 8 : 16;

@@ -1055,6 +1055,12 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda_prompt_date_range`, `pda_date_add`, `pda_days_between` on YYYYMMDD dates (Lua `pda.daterange`,
    `pda.date_range`, `pda.date_add`, ...); `sdk/examples/getaway.pda`, `tests/ui/daterange.txt`. Item 7's UI
    elements are done.
+   **Item 8, Desktop: Wi-Fi sync's device side done in the simulator 2026-12-18:** PDA Link over TCP port 4744,
+   mDNS `_almanac-link._tcp`, pairing with a 6-digit code both users confirm, AES-256-GCM sessions (`os/linksec.c`,
+   `os/x25519.c`, `os/linknet.c`; `docs/link.md` "Over Wi-Fi"), Settings ▸ Desktop Sync (`apps/desksync`, off by
+   default), `HAL_VERSION` 7 (`hal_net_listen`/`advertise`...), the fake computer `sim/linkpc_fake.c` (script
+   `desktop`), `--link-port`; `tests/unit/test_linksec.c`, `tests/ui/desksync.txt`. **`os/link.c` serves any
+   transport (`link_tp_t`).**
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

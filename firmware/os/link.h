@@ -77,6 +77,28 @@ void link_sync_close_by_user(void);
 /* The OS passes EVT_BT here; true if it was used (a request arrived and was answered). */
 bool link_handle(const evt_t *e);
 
+/*
+ * A way requests come (Bluetooth, or a computer over Wi-Fi: os/linknet.c). request() gives
+ * the waiting request in a buffer of cap bytes, which the response is written into and sent
+ * with reply() (len <= 0: none). connected(): the other end is still there.
+ */
+typedef struct link_tp {
+    uint8_t *(*request)(int *len);
+    void (*reply)(int len);
+    int cap;
+    bool (*connected)(void);
+    bool computer; /* a computer over Wi-Fi (the sync screen says so) */
+} link_tp_t;
+
+/* A whole request waits in tp's buffer: answer it. */
+void link_serve(const link_tp_t *tp);
+/* The open session's other end is still connected; it is a computer over Wi-Fi. */
+bool link_sync_connected(void);
+bool link_sync_computer(void);
+/* A header's value in a raw message ("key: value" lines before the blank line): false if
+ * it is not there. */
+bool link_header(const uint8_t *msg, int len, const char *key, char *out, int cap);
+
 /* Recent phone notifications, newest first (os/link.c keeps LINK_NOTES of them). */
 #define LINK_NOTES     10
 #define LINK_NOTE_TEXT 240

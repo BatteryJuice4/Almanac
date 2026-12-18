@@ -59,6 +59,7 @@ The 9-button set is provisional until the enclosure is designed (`firmware/os/ev
 | `--without nfc,light` | features the device does not have (`docs/porting.md`); a script's `part without ...` |
 | `--psram 8\|16` | the PSRAM areas of the 8 MB test board or the 16 MB Rev 1 (default 16, or `$PDA_SIM_PSRAM`; `firmware/hal/psram_sizes.h`) |
 | `--work-log FILE` | What each stretch of work would cost on the device: script line, what it was, app, processor ms, thousands of instructions here (the same each run), display ms, storage ms, pictures. `tools/worklog.py` runs the screen tests with it, lists the dearest and compares two runs (`docs/speed.md`). |
+| `--link-port PORT` | With `PDA_SIM_REAL_NET=1`, Wi-Fi sync (`docs/link.md` "Over Wi-Fi") listens on 127.0.0.1:PORT for a real Almanac Desktop (no mDNS: give Desktop the address) |
 | `--power-log FILE` | Log every simulated idle wait and turning off as `<ms> sleep\|wake\|off\|on <reason>`. |
 | `-v` | Debug logging (events, sleep/wake). |
 
@@ -145,6 +146,12 @@ of earlier input.
 | `phone away` / `phone near` | The paired phone disconnects, or connects again |
 | `phone state none\|connected` | Fail unless the phone is in that state |
 | `phone send OP [key=value]... [body WORDS...]` | The phone sends a PDA Link request (`docs/link.md`); in values and the body `\s` is a space, `\n` a newline, `\t` a tab |
+| `desktop connect` / `desktop close` | A computer (sim/linkpc_fake.c, the same os/linksec.c as Almanac Desktop) connects to Wi-Fi sync, or goes away |
+| `desktop pair [NAME]` / `desktop code same` / `desktop confirm` | It starts pairing (as "Desktop PC" or NAME) and goes on through the nonces; fail unless both ends have the same code; its user says the codes match |
+| `desktop session` / `desktop new-id` | It starts a sealed session with the key it paired with; or forgets it and takes a new client id |
+| `desktop send OP [key=value]... [body WORDS...]` / `desktop got TEXT...` | It sends a message (escapes as for `phone send`); fail unless the last answer contains TEXT |
+| `desktop await code\|left` | Wait (real time, up to 60 s) until a real computer is pairing, or has synced and left (Almanac Desktop's test against `--link-port`) |
+| `desktop is none\|open\|pair\|code\|waiting\|paired\|refused\|session\|gone` | Fail unless the computer is in that state |
 | `phone expect TEXT...` / `phone expect-not TEXT...` | Fail unless the last response contains (or does not contain) TEXT (same escapes) |
 | `phone noreply` | Fail if the last request was answered |
 | `phone socket PORT` | Listen on 127.0.0.1:PORT; one TCP client's requests (u32 little-endian length, then the message) go to the PDA and responses come back framed the same way, until it disconnects (`tests/web/link_test.mjs`) |

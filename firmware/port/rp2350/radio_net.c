@@ -41,6 +41,7 @@
 #include "hal.h"
 #include "hardware/psram.h"
 #include "lwip/dns.h"
+#include "lwip/apps/mdns.h"
 #include "lwip/tcp.h"
 #include "mbedtls/sha256.h"
 #include "mbedtls/ctr_drbg.h"
@@ -105,6 +106,7 @@ typedef struct {
     bool data_posted; /* HAL_NET_EV_DATA posted and the buffer not emptied since */
     bool sent_wanted; /* a write was short: post HAL_NET_EV_SENT when there is room */
     bool closed;      /* HAL_NET_EV_CLOSED posted */
+    bool accepted;    /* came in on the listening port (HAL_VERSION 7) */
     ring_t raw, rx, tx;
 } conn_t;
 
@@ -811,6 +813,26 @@ static bool start(void)
 
 /* ---- hal_net_* ---------------------------------------------------------------------------- */
 
+/* Under s_mx: a free connection, cleared, with a new handle; NULL if none. */
+static conn_t *new_slot(void)
+{
+    int slot = -1;
+    for (int i = 0; i < HAL_NET_MAX && slot < 0; i++)
+        if (s_conn[i].state == C_FREE)
+            slot = i;
+    if (slot < 0)
+        return NULL;
+    conn_t *c = &s_conn[slot];
+    ring_t raw = c->raw, rx = c->rx, tx = c->tx;
+    memset(c, 0, offsetof(conn_t, raw));
+    c->raw = (ring_t){raw.buf, raw.cap, 0, 0};
+    c->rx = (ring_t){rx.buf, rx.cap, 0, 0};
+    c->tx = (ring_t){tx.buf, tx.cap, 0, 0};
+    s_gen = (s_gen + 1) % (HAL_NET_HANDLES / HAL_NET_MAX);
+    c->handle = slot + HAL_NET_MAX * s_gen;
+    return c;
+}
+
 int hal_net_open(const char *host, uint16_t port, unsigned flags)
 {
     if (hal_wifi_state() != HAL_WIFI_CONNECTED)
@@ -820,22 +842,11 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
     if (!start())
         return HAL_NET_E_MEM;
     lock();
-    int slot = -1;
-    for (int i = 0; i < HAL_NET_MAX && slot < 0; i++)
-        if (s_conn[i].state == C_FREE)
-            slot = i;
-    if (slot < 0) {
+    conn_t *c = new_slot();
+    if (!c) {
         unlock();
         return HAL_NET_E_BUSY;
     }
-    conn_t *c = &s_conn[slot];
-    ring_t raw = c->raw, rx = c->rx, tx = c->tx;
-    memset(c, 0, offsetof(conn_t, raw));
-    c->raw = (ring_t){raw.buf, raw.cap, 0, 0};
-    c->rx = (ring_t){rx.buf, rx.cap, 0, 0};
-    c->tx = (ring_t){tx.buf, tx.cap, 0, 0};
-    s_gen = (s_gen + 1) % (HAL_NET_HANDLES / HAL_NET_MAX);
-    c->handle = slot + HAL_NET_MAX * s_gen;
     snprintf(c->host, sizeof(c->host), "%s", host);
     c->port = port;
     c->flags = flags;
@@ -938,3 +949,143 @@ void net_pico_wifi_down(void)
     unlock();
     wake();
 }
+
+/* ---- Listening and mDNS (HAL_VERSION 7; Wi-Fi sync, os/linknet.c) ---------------------- */
+
+static struct tcp_pcb *s_listen;
+static bool s_mdns_init, s_mdns_on;
+
+/* lwIP's core lock held: a computer connected. It takes a free connection, already open. */
+static err_t on_accept(void *arg, struct tcp_pcb *pcb, err_t err)
+{
+    (void)arg;
+    if (err != ERR_OK || !pcb)
+        return ERR_VAL;
+    lock();
+    conn_t *c = new_slot();
+    if (!c) {
+        unlock();
+        tcp_abort(pcb);
+        return ERR_ABRT; /* busy: refused */
+    }
+    c->pcb = pcb;
+    c->state = C_OPEN;
+    c->announced = true; /* HAL_NET_EV_ACCEPT, not OPEN */
+    c->accepted = true;
+    c->tcp_up = true;
+    snprintf(c->host, sizeof(c->host), "%s", ipaddr_ntoa(&pcb->remote_ip));
+    int h = c->handle;
+    unlock();
+    tcp_arg(pcb, (void *)(intptr_t)h);
+    tcp_recv(pcb, on_recv);
+    tcp_sent(pcb, on_sent);
+    tcp_err(pcb, on_err);
+    evt_post_ctl(EVT_NET, (unsigned)HAL_NET_EV_ACCEPT | ((unsigned)h << 8), 0);
+    wake();
+    return ERR_OK;
+}
+
+int hal_net_listen(uint16_t port)
+{
+    if (hal_wifi_state() != HAL_WIFI_CONNECTED)
+        return HAL_NET_E_NO_NET;
+    if (!start())
+        return HAL_NET_E_MEM;
+    hal_net_unlisten();
+    cyw43_arch_lwip_begin();
+    struct tcp_pcb *p = tcp_new_ip_type(IPADDR_TYPE_V4);
+    err_t e = p ? tcp_bind(p, IP_ANY_TYPE, port) : ERR_MEM;
+    if (e == ERR_OK) {
+        s_listen = tcp_listen_with_backlog(p, 1);
+        if (s_listen) {
+            tcp_accept(s_listen, on_accept);
+        } else {
+            tcp_close(p);
+            e = ERR_MEM;
+        }
+    } else if (p) {
+        tcp_close(p);
+    }
+    cyw43_arch_lwip_end();
+    return e == ERR_OK ? HAL_NET_OK : HAL_NET_E_MEM;
+}
+
+void hal_net_unlisten(void)
+{
+    cyw43_arch_lwip_begin();
+    if (s_listen) {
+        tcp_accept(s_listen, NULL);
+        tcp_close(s_listen);
+        s_listen = NULL;
+    }
+    cyw43_arch_lwip_end();
+}
+
+bool hal_net_peer(int h, char *out, int cap)
+{
+    lock();
+    conn_t *c = find(h);
+    bool ok = c && c->accepted;
+    if (ok)
+        snprintf(out, (size_t)cap, "%s", c->host);
+    unlock();
+    return ok;
+}
+
+static char s_txt[64];
+static int s_txt_len;
+
+static void mdns_txt(struct mdns_service *service, void *userdata)
+{
+    (void)userdata;
+    for (int i = 0; i < s_txt_len && s_txt[i];) { /* NUL-separated items, an empty one ends */
+        int n = (int)strlen(s_txt + i);
+        mdns_resp_add_service_txtitem(service, s_txt + i, (u8_t)n);
+        i += n + 1;
+    }
+}
+
+void hal_net_advertise(const char *name, const char *service, uint16_t port, const char *txt)
+{
+    struct netif *nif = &cyw43_state.netif[CYW43_ITF_STA];
+    cyw43_arch_lwip_begin();
+    if (s_mdns_on) {
+        mdns_resp_remove_netif(nif);
+        s_mdns_on = false;
+    }
+    if (name && service) {
+        if (!s_mdns_init) {
+            mdns_resp_init();
+            s_mdns_init = true;
+        }
+        s_txt_len = 0;
+        for (const char *t = txt; t && *t && s_txt_len + (int)strlen(t) + 2 < (int)sizeof(s_txt);
+             t += strlen(t) + 1) {
+            memcpy(s_txt + s_txt_len, t, strlen(t) + 1);
+            s_txt_len += (int)strlen(t) + 1;
+        }
+        s_txt[s_txt_len] = '\0';
+        /* "_almanac-link._tcp": lwIP wants "_almanac-link" and the protocol apart */
+        char svc[32];
+        snprintf(svc, sizeof(svc), "%s", service);
+        char *dot = strstr(svc, "._tcp");
+        if (dot)
+            *dot = '\0';
+        char host[32]; /* a host name from the device's: letters, digits and dashes */
+        int n = 0;
+        for (const char *c = name; *c && n < (int)sizeof(host) - 1; c++)
+            host[n++] = (*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') ? *c
+                        : (*c >= 'A' && *c <= 'Z')                           ? (char)(*c + 32)
+                                                                             : '-';
+        host[n] = '\0';
+        if (mdns_resp_add_netif(nif, n ? host : "almanac") == ERR_OK) {
+            s_mdns_on = true;
+            if (mdns_resp_add_service(nif, name, svc, DNSSD_PROTO_TCP, port, mdns_txt, NULL) < 0)
+                LOG_W(TAG, "mDNS: the service was not added");
+        } else {
+            LOG_W(TAG, "mDNS: could not start");
+        }
+    }
+    cyw43_arch_lwip_end();
+}
+

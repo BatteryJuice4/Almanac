@@ -5,7 +5,7 @@
 #include "hardware/psram.h"
 #include "pico/platform.h"
 
-#define PORT_HAL_VERSION 6
+#define PORT_HAL_VERSION 7
 #define PORT_NAME        "RP2350"
 extern char __flash_binary_start[], __flash_binary_end[]; /* pico-sdk's linker script */
 #define PORT_IS_CONST(p) \

@@ -9,7 +9,7 @@ usb connect
 usb eject
 wait 100
 app settings
-tap 60 191                      # Sounds
+tap 60 209                      # Sounds
 wait 50
 check sounds_page_$THEME        # both at first, no ticks, no quiet hours
 sound was none

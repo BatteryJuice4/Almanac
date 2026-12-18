@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "linkpc_fake.h"
 #include "mail_fake.h"
 #include "telnet_fake.h"
 #include "weather_fake.h"
@@ -24,7 +25,9 @@
 #ifdef PDA_SIM_REAL_NET
 #include <errno.h>
 #include <fcntl.h>
+#include <arpa/inet.h>
 #include <netdb.h>
+#include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -42,6 +45,9 @@ typedef struct {
     bool telnet; /* with fake: the Telnet server (telnet_fake.c), not the mail one */
     bool weather; /* with fake: a forecast server (weather_fake.c) */
     bool web;     /* with fake: a web server or Gemini capsule (web_fake.c) */
+    bool pc;      /* with fake: the fake computer syncing over Wi-Fi (linkpc_fake.c) */
+    bool accepted; /* came in on the listening port (real: no connecting) */
+    char peer[48]; /* hal_net_peer */
     bool tls_any; /* HAL_NET_TLS_ANY */
     uint8_t cert[32]; /* hal_net_cert */
     bool cert_have, cert_trusted;
@@ -269,13 +275,13 @@ static void *conn_thread(void *arg)
 {
     int h = (int)(intptr_t)arg;
     conn_t *c = &s_conn[h % HAL_NET_MAX];
-    int rc = tcp_connect(c);
+    int rc = c->accepted ? HAL_NET_OK : tcp_connect(c);
     if (rc == HAL_NET_OK && c->tls_start)
         rc = tls_handshake(c);
     pthread_mutex_lock(&s_mu);
     bool closing = c->want_close;
     if (!closing)
-        post(h, HAL_NET_EV_OPEN, rc);
+        post(h, c->accepted ? HAL_NET_EV_ACCEPT : HAL_NET_EV_OPEN, rc);
     if (rc != HAL_NET_OK)
         c->ended = true;
     pthread_mutex_unlock(&s_mu);
@@ -416,12 +422,9 @@ static void wake_thread(conn_t *c)
 
 /* ---- hal_net_* -------------------------------------------------------------------------- */
 
-int hal_net_open(const char *host, uint16_t port, unsigned flags)
+/* A free connection, cleared and given a new handle; -1 if none. */
+static int new_conn(void)
 {
-    if (hal_wifi_state() != HAL_WIFI_CONNECTED)
-        return HAL_NET_E_NO_NET;
-    if (!host || !*host || strlen(host) > HAL_NET_HOST_MAX)
-        return HAL_NET_E_DNS;
     int slot = -1;
     pthread_mutex_lock(&s_mu);
     for (int i = 0; i < HAL_NET_MAX; i++)
@@ -431,7 +434,7 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
         }
     if (slot < 0) {
         pthread_mutex_unlock(&s_mu);
-        return HAL_NET_E_BUSY;
+        return -1;
     }
     conn_t *c = &s_conn[slot];
     free(c->pend);
@@ -441,7 +444,24 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
     c->handle = h;
     c->used = true;
     c->rx_len = 0;
+#ifdef PDA_SIM_REAL_NET
+    c->fd = -1;
+    c->wake[0] = c->wake[1] = -1;
+#endif
     pthread_mutex_unlock(&s_mu);
+    return h;
+}
+
+int hal_net_open(const char *host, uint16_t port, unsigned flags)
+{
+    if (hal_wifi_state() != HAL_WIFI_CONNECTED)
+        return HAL_NET_E_NO_NET;
+    if (!host || !*host || strlen(host) > HAL_NET_HOST_MAX)
+        return HAL_NET_E_DNS;
+    int h = new_conn();
+    if (h < 0)
+        return HAL_NET_E_BUSY;
+    conn_t *c = &s_conn[h % HAL_NET_MAX];
 
     c->telnet = c->weather = c->web = false;
     c->tls_any = (flags & HAL_NET_TLS_ANY) != 0;
@@ -537,6 +557,8 @@ int hal_net_write(int h, const void *data, int len)
             weather_fake_recv(h, data, len);
         else if (c->telnet)
             telnet_fake_recv(h, data, len);
+        else if (c->pc)
+            linkpc_fake_recv(h, data, len);
         else
             mail_fake_recv(h, data, len);
         return len;
@@ -608,6 +630,8 @@ void hal_net_close(int h)
             weather_fake_disconnect(h);
         else if (c->telnet)
             telnet_fake_disconnect(h);
+        else if (c->pc)
+            linkpc_fake_disconnect(h);
         else
             mail_fake_disconnect(h);
     }
@@ -637,6 +661,144 @@ int hal_net_cert(int h, uint8_t hash[32], bool *trusted)
     }
     pthread_mutex_unlock(&s_mu);
     return r;
+}
+
+/* ---- Listening (HAL_VERSION 7) --------------------------------------------------------- */
+
+static uint16_t s_listen_port; /* the device listens (0: not) */
+static int s_real_port;        /* net_sim_listen_real(): a real socket too */
+static char s_adv_name[64], s_adv_service[40];
+static uint16_t s_adv_port;
+
+#ifdef PDA_SIM_REAL_NET
+static int s_lfd = -1;
+static pthread_t s_lth;
+static bool s_lth_running;
+
+/* Accepts real computers (Almanac Desktop) on 127.0.0.1 while the device listens. */
+static void *listen_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        struct sockaddr_in a;
+        socklen_t al = sizeof(a);
+        int fd = accept(s_lfd, (struct sockaddr *)&a, &al);
+        if (fd < 0)
+            return NULL; /* closed: no longer listening */
+        int h = new_conn();
+        if (h < 0) {
+            close(fd);
+            continue;
+        }
+        conn_t *c = &s_conn[h % HAL_NET_MAX];
+        c->accepted = true;
+        c->fd = fd;
+        unsigned char *ip = (unsigned char *)&a.sin_addr.s_addr;
+        snprintf(c->peer, sizeof(c->peer), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+        if (pipe(c->wake) != 0) {
+            close(fd);
+            c->used = false;
+            continue;
+        }
+        fcntl(c->wake[0], F_SETFL, O_NONBLOCK);
+        fcntl(c->wake[1], F_SETFL, O_NONBLOCK);
+        if (pthread_create(&c->th, NULL, conn_thread, (void *)(intptr_t)h) != 0) {
+            close(fd);
+            c->used = false;
+            continue;
+        }
+        c->th_running = true;
+    }
+}
+#endif
+
+void net_sim_listen_real(int port)
+{
+    s_real_port = port;
+}
+
+int hal_net_listen(uint16_t port)
+{
+    if (hal_wifi_state() != HAL_WIFI_CONNECTED)
+        return HAL_NET_E_NO_NET;
+    s_listen_port = port;
+#ifdef PDA_SIM_REAL_NET
+    if (s_real_port > 0 && s_lfd < 0) {
+        s_lfd = socket(AF_INET, SOCK_STREAM, 0);
+        int one = 1;
+        setsockopt(s_lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+        struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)s_real_port)};
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (s_lfd < 0 || bind(s_lfd, (struct sockaddr *)&a, sizeof(a)) < 0 ||
+            listen(s_lfd, 2) < 0 ||
+            pthread_create(&s_lth, NULL, listen_thread, NULL) != 0) {
+            fprintf(stderr, "net_sim: cannot listen on 127.0.0.1:%d\n", s_real_port);
+            if (s_lfd >= 0)
+                close(s_lfd);
+            s_lfd = -1;
+        } else {
+            s_lth_running = true;
+            fprintf(stderr, "net_sim: Wi-Fi sync listening on 127.0.0.1:%d\n", s_real_port);
+        }
+    }
+#endif
+    return HAL_NET_OK;
+}
+
+void hal_net_unlisten(void)
+{
+    s_listen_port = 0;
+#ifdef PDA_SIM_REAL_NET
+    if (s_lfd >= 0) {
+        shutdown(s_lfd, SHUT_RDWR);
+        close(s_lfd);
+        s_lfd = -1;
+        if (s_lth_running)
+            pthread_join(s_lth, NULL);
+        s_lth_running = false;
+    }
+#endif
+}
+
+bool hal_net_peer(int h, char *out, int cap)
+{
+    conn_t *c = conn(h);
+    if (!c || !c->accepted)
+        return false;
+    snprintf(out, (size_t)cap, "%s", c->peer);
+    return true;
+}
+
+void hal_net_advertise(const char *name, const char *service, uint16_t port, const char *txt)
+{
+    (void)txt;
+    snprintf(s_adv_name, sizeof(s_adv_name), "%s", name ? name : "");
+    snprintf(s_adv_service, sizeof(s_adv_service), "%s", service ? service : "");
+    s_adv_port = name ? port : 0;
+}
+
+bool net_sim_listening(uint16_t *port, char *name, int cap)
+{
+    if (port)
+        *port = s_listen_port;
+    if (name)
+        snprintf(name, (size_t)cap, "%s", s_adv_name);
+    return s_listen_port != 0;
+}
+
+int net_sim_accept_fake(void)
+{
+    if (!s_listen_port)
+        return HAL_NET_E_CONNECT;
+    int h = new_conn();
+    if (h < 0)
+        return HAL_NET_E_BUSY;
+    conn_t *c = &s_conn[h % HAL_NET_MAX];
+    c->fake = c->pc = c->accepted = true;
+    snprintf(c->peer, sizeof(c->peer), "192.168.1.30");
+    post(h, HAL_NET_EV_ACCEPT, 0);
+    return h;
 }
 
 void net_sim_reset(void)

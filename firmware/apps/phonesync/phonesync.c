@@ -25,6 +25,8 @@
 #include "os/crc32.h"
 #include "os/late.h"
 #include "os/link.h"
+#include "os/linknet.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -66,10 +68,19 @@ static void art_draw(ui_widget_t *w)
     /* Drawn for the widget at (0, 18); it may have moved. */
     int ox = w->r.x, oy = w->r.y - 18;
 
-    /* Phone */
-    ui_draw_round_rect(ui_rect(ox + 52, oy + 28, 30, 56), 4, ink);
-    ui_fb_rect(ox + 56, oy + 34, 22, 38, ink);
-    ui_fill_circle(ox + 67, oy + 78, 2, ink);
+    if (link_sync_computer()) { /* a laptop: screen and keyboard */
+        ui_fb_rect(ox + 36, oy + 34, 50, 34, ink);
+        ui_fb_rect(ox + 40, oy + 38, 42, 26, ink);
+        ui_fb_hline(ox + 30, oy + 70, 62, ink);
+        ui_fb_hline(ox + 28, oy + 74, 66, ink);
+        ui_fb_vline(ox + 28, oy + 70, 5, ink);
+        ui_fb_vline(ox + 93, oy + 70, 5, ink);
+        ui_fb_hline(ox + 52, oy + 72, 18, ink);
+    } else { /* a phone */
+        ui_draw_round_rect(ui_rect(ox + 52, oy + 28, 30, 56), 4, ink);
+        ui_fb_rect(ox + 56, oy + 34, 22, 38, ink);
+        ui_fill_circle(ox + 67, oy + 78, 2, ink);
+    }
     /* Device */
     ui_draw_round_rect(ui_rect(ox + 160, oy + 26, 34, 58), 4, ink);
     ui_fb_rect(ox + 165, oy + 31, 24, 24, ink);
@@ -98,7 +109,10 @@ static void art_draw(ui_widget_t *w)
     snprintf(line, sizeof(line), "Sent %d, received %d, deleted %d", s_sent, s_received, s_deleted);
     ui_text_draw(&ui_font_std, ox + 12, oy + 126, line, ink);
     ui_text_draw(&ui_font_std, ox + 12, oy + 142, s_status, ink);
-    ui_text_draw(&ui_font_small, ox + 12, oy + 170, "Keep the phone nearby until it is done.", ink);
+    ui_text_draw_trunc(&ui_font_small, ox + 12, oy + 170,
+                       link_sync_computer() ? tr("Keep the Almanac on until it is done.")
+                                            : tr("Keep the phone nearby until it is done."),
+                       216, ink);
 }
 
 static void redraw(void)
@@ -527,7 +541,8 @@ static void psync_start(void)
     s_lost = false;
     snprintf(s_status, sizeof(s_status), "Waiting for the phone...");
     s_form.track = -1;
-    if (!hal_fs_mounted("/sd") || hal_bt_phone_state() != HAL_BT_PHONE_CONNECTED) {
+    s_form.title = link_sync_computer() ? "Desktop Sync" : "Phone Sync";
+    if (!hal_fs_mounted("/sd") || !link_sync_connected()) {
         link_sync_open(NULL); /* answers the waiting sync-start with an error */
         leave();
         return;
@@ -552,13 +567,18 @@ static void psync_handle(const evt_t *e)
         redraw();
         return;
     }
-    if (e->type == EVT_BT && e->ctl.id == HAL_BT_EV_PHONE &&
-        e->ctl.value != HAL_BT_PHONE_CONNECTED && !s_lost) {
+    bool phone_gone = e->type == EVT_BT && e->ctl.id == HAL_BT_EV_PHONE &&
+                      e->ctl.value != HAL_BT_PHONE_CONNECTED && !link_sync_computer();
+    bool pc_gone = e->type == EVT_LINKNET && e->ctl.id == LINKNET_EV_GONE && link_sync_computer();
+    if ((phone_gone || pc_gone) && !s_lost) {
         s_lost = true;
+        bool pc = link_sync_computer();
         link_sync_open(NULL);
-        ui_alert(UI_ALERT_WARNING, "Phone Sync",
-                 "The phone went away before the sync was done. What was already sent "
-                 "is saved.",
+        ui_alert(UI_ALERT_WARNING, pc ? "Desktop Sync" : "Phone Sync",
+                 pc ? "The computer went away before the sync was done. What was already sent "
+                      "is saved."
+                    : "The phone went away before the sync was done. What was already sent "
+                      "is saved.",
                  "OK");
         leave();
         return;

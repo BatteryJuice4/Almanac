@@ -4296,3 +4296,26 @@ The last of item 7's UI elements.
   `control(id, first, last)`.
 - `sdk/examples/getaway.pda`, `tests/ui/daterange.txt`. Four words in `strings.tsv`.
 
+## 2026-12-18: Wi-Fi sync for Desktop, as built (device side)
+
+The user's choice of 2026-12-17 (PDA Link over TCP, mDNS, paired once with a code, encrypted)
+built in the OS; protocol in `docs/link.md` "Over Wi-Fi".
+
+- **Cryptography is ours** (`os/x25519.c` on `os/fe25519.h`, the field code moved out of
+  `os/ed25519.c`; `os/linksec.c` for the pairing and the sealed frames, with AES-256-GCM and
+  HMAC-SHA256 from `os/crypto.c`), so Desktop uses the same C through `firmware/shared.cmake`.
+  No new library.
+- **Numeric comparison with a commitment**, both users confirm: six digits, as Bluetooth's. A
+  computer cannot pair unless the device's Pair Computer dialog is open.
+- **HAL_VERSION 7:** `hal_net_listen`, `hal_net_unlisten`, `hal_net_peer`, `hal_net_advertise`,
+  `HAL_NET_EV_ACCEPT`, a third connection (`HAL_NET_MAX` 3) and `hal_linknet_area()` (80 KB of
+  PSRAM: the frames in and out). The RP2350 port uses lwIP's `tcp_listen` and its mDNS responder
+  (`pico_lwip_mdns`, BSD like the rest of lwIP; `LWIP_IGMP`). Untested on hardware.
+- **`os/link.c` serves any transport** (`link_tp_t`; Bluetooth and Wi-Fi): one sync session at a
+  time, the other gets `busy`. The Phone Sync screen says "Desktop Sync" with a laptop for a
+  computer, and tells the user when it goes away.
+- **Settings ▸ Desktop Sync** (`apps/desksync`): On/Off, the address, Pair Computer..., the paired
+  computers (up to four, `/flash/linkpc.txt`) and Forget. Off by default.
+- Tests: `tests/unit/test_linksec.c` (RFC 7748's vectors, a go-between, replayed and changed
+  frames), `tests/ui/desksync.txt` with the fake computer `sim/linkpc_fake.c` (script `desktop`).
+
