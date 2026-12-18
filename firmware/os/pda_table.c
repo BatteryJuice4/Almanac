@@ -248,4 +248,6 @@ const pda_api_table_t pda_api_table = {
     pda_ctl_set_problem,
     pda_ctl_get_problem,
     pda_form_check,
+    pda_field_format,
+    pda_field_formats,
 };

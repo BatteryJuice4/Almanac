@@ -4251,3 +4251,29 @@ translations these are first versions that need a native speaker's reading; the 
 - No events: apps that want to know ask `pda_ctl_get_problem`. `sdk/examples/bookclub.pda`,
   `tests/ui/fieldcheck.txt`.
 
+## 2026-12-18: Rich-text fields, as built (item 7, `pda.h` revision 61)
+
+- **The text stays Markdown, exactly as typed:** no new file format, Memo Pad's `.md` files and
+  Desktop read the same; only the drawing changes. The alternative (hiding the marks, styled runs
+  kept apart from the text) would have needed a format of its own and a field whose cursor maps
+  over hidden characters.
+- **Every character keeps its width:** a field measures with one font, so styles that would change
+  widths (a bigger heading font) were left out. Bold is the line drawn twice a pixel apart,
+  italic the same glyphs slanted (`ui_glyph_draw_slant`), struck a line through, code a box;
+  headings bold; list marks drawn as a bullet and quote marks as a bar over their letters; other
+  marks greyed (half their pixels). Wrapping, the cursor, taps, selection and undo are a plain
+  field's, untouched. `ui/fieldrich.c`, drawn over each line's plain text in `draw_field`.
+- **Reading:** per paragraph; `**`/`__` bold, `*`/`_` italic (not inside words, not with a space
+  inside the mark), `~~`, backticks (nothing inside code), `# `, `- `/`* `/`+ `, `> `; Memo's
+  `- [ ]` boxes stay Memo's. An unclosed mark is plain text. `tests/unit/test_fieldrich.c`.
+- **Commands:** marks around the selection, or taken away when they are just outside it, or
+  inside it at both ends (a double tap chooses the word with its marks), or around the cursor's
+  span; an empty pair at the cursor otherwise. Line kinds go on every line touched, or come off
+  when all have it (another kind is replaced). One undo step each.
+- **Where:** the OS's Format menu after Edit while a rich field has the cursor (B and I as
+  letters unless the app's menus use them; the command stroke works), and
+  `pda_field_format`/`pda_field_formats` for an app's own toolbar. Lua: `rich = true`,
+  `pda.format_text`, `pda.text_formats` (`pda.format` already formats times). Seven menu words in
+  `strings.tsv`. Memo Pad could turn it on later (a choice for the user).
+- `sdk/examples/notebook.pda`, `tests/ui/richtext.txt`.
+

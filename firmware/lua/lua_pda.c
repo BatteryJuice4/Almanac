@@ -628,6 +628,9 @@ static int add_control(lua_State *L, const char *kind)
     if (field_bool(L, 1, "number", false)) {
         flags |= PDA_CTL_F_NUMBER;
     }
+    if (field_bool(L, 1, "rich", false)) { /* revision 61 */
+        flags |= PDA_CTL_F_RICH;
+    }
     int rec = new_record(L, id, kind);
     int rc;
     if (!strcmp(kind, "field")) {
@@ -2237,6 +2240,42 @@ static int l_tokens_clear(lua_State *L)
 static int l_tokens_count(lua_State *L)
 {
     lua_pushinteger(L, pda_tokens_count((uint16_t)tokens_id(L)));
+    return 1;
+}
+
+/* ---- Revision 61: rich-text fields ---- */
+
+static const char *const k_fmt_names[] = {"bold", "italic", "strike", "code",
+                                          "heading", "list", "quote"};
+
+/* pda.format_text(id, "bold"|"italic"|"strike"|"code"|"heading"|"list"|"quote") -> true, or false if
+ * there was no room */
+static int l_format_text(lua_State *L)
+{
+    int id = check_int(L, 1);
+    int k = luaL_checkoption(L, 2, NULL, k_fmt_names);
+    int rc = pda_field_format((uint16_t)id, 1u << k);
+    if (rc == PDA_E_INVAL) {
+        return luaL_error(L, "format_text: not a rich field (rich = true)");
+    }
+    lua_pushboolean(L, rc == PDA_OK);
+    return 1;
+}
+
+/* pda.text_formats(id) -> {bold = true, ...}: what is at the cursor */
+static int l_text_formats(lua_State *L)
+{
+    int f = pda_field_formats((uint16_t)check_int(L, 1));
+    if (f < 0) {
+        return luaL_error(L, "text_formats: not a rich field (rich = true)");
+    }
+    lua_createtable(L, 0, 2);
+    for (int k = 0; k < 7; k++) {
+        if (f & (1 << k)) {
+            lua_pushboolean(L, 1);
+            lua_setfield(L, -2, k_fmt_names[k]);
+        }
+    }
     return 1;
 }
 
@@ -4909,6 +4948,8 @@ int luaopen_pda(lua_State *L)
         {"steps", l_steps}, /* revision 58 */
         {"section", l_section}, /* revision 59 */
         {"check", l_check}, /* revision 60 */
+        {"format_text", l_format_text}, /* revision 61 */
+        {"text_formats", l_text_formats},
         {"problem", l_problem},
         {"get_problem", l_get_problem},
         {"check_form", l_check_form},

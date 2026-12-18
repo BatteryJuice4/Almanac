@@ -171,6 +171,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/steps.c
     ${PDA_FIRMWARE_DIR}/ui/section.c
     ${PDA_FIRMWARE_DIR}/ui/fieldcheck.c
+    ${PDA_FIRMWARE_DIR}/ui/fieldrich.c
     ${PDA_FIRMWARE_DIR}/ui/edit.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c

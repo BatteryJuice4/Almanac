@@ -488,6 +488,24 @@ pda.tokens_count(1)
 pda.items(1, {...})                  -- other suggestions; pda.hint(1, "...") another hint
 ```
 
+#### Rich-text fields (revision 61)
+
+Check `pda.API_REVISION >= 61`. A field made with `rich = true` keeps its text as Markdown,
+exactly as typed (it saves as an open `.md` file), and draws it as it reads while it is edited:
+`**bold**` heavier, `*italic*` (or `_italic_`) slanted, `~~struck~~` through, `` `code` `` boxed,
+`# ` lines as headings, `- ` items with a bullet, `> ` lines with a bar; the marks themselves
+greyed. Every character keeps its width, so the cursor and the wrapping are a plain field's. While
+it has the cursor the OS adds a Format menu after Edit (Bold /B, Italic /I, Strikethrough, Code,
+Heading, List, Quote). `sdk/examples/notebook.pda`.
+
+```lua
+pda.field{id = 1, x = 4, y = 42, w = 232, h = 150, multiline = true, rich = true, max = 2000}
+pda.format_text(1, "bold") -- around the selection (an empty pair at the cursor), or taken
+                           -- away; "italic", "strike", "code", "heading", "list", "quote" (the
+                           -- line kinds go on every line the selection touches). false: no room
+pda.text_formats(1)        -- what is at the cursor: {bold = true, heading = true, ...}
+```
+
 #### Field checks (revision 60)
 
 Check `pda.API_REVISION >= 60`. What a field's text must be. A field is checked when the cursor
@@ -1121,6 +1139,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 61 adds rich-text fields: `PDA_CTL_F_RICH` for `pda_ctl_field`, `pda_field_format(id,
+PDA_FMT_BOLD | _ITALIC | _STRIKE | _CODE | _HEADING | _LIST | _QUOTE)` (one at a time) and
+`pda_field_formats` (what is at the cursor).
 Revision 60 adds field checks: `pda_ctl_set_check(id, PDA_CHECK_REQUIRED | _NUMBER | _LENGTH |
 _EMAIL, min, max)`, `pda_ctl_set_problem` (the app's own message), `pda_ctl_get_problem` and
 `pda_form_check`; no events.

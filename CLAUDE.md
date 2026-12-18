@@ -1045,6 +1045,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    then as it is mended; `pda_ctl_set_check`, `pda_ctl_set_problem`, `pda_ctl_get_problem`, `pda_form_check` (Lua
    `check = {...}`, `pda.check`, `pda.problem`, `pda.get_problem`, `pda.check_form`); `sdk/examples/bookclub.pda`,
    `tests/ui/fieldcheck.txt`, `tests/unit/test_fieldcheck.c`.
+   **Rich-text fields done in the simulator 2026-12-18 (revision 61):** `ui/fieldrich.c`: the text stays Markdown as
+   typed, drawn as it reads with every character's width kept (bold twice a pixel apart, italic slanted, marks
+   greyed); the OS's Format menu after Edit, `PDA_CTL_F_RICH`, `pda_field_format`, `pda_field_formats` (Lua
+   `rich = true`, `pda.format_text`, `pda.text_formats`); `sdk/examples/notebook.pda`, `tests/ui/richtext.txt`,
+   `tests/unit/test_fieldrich.c`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

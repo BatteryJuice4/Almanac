@@ -18,6 +18,7 @@
 #include "ui/silk.h"
 #include "ui/utf8.h"
 #include "ui/form.h"
+#include "ui/fieldrich.h"
 #include "ui/kbd.h"
 #include "ui/stroke.h"
 
@@ -35,6 +36,19 @@ static const ui_menu_item_t k_edit_items[] = {
     {UI_CMD_HELP, "Writing Help", 'G'},
 };
 #define EDIT_ITEMS ((int)(sizeof(k_edit_items) / sizeof(k_edit_items[0])))
+
+/* 2026-12-18: a rich field's own menu, after Edit while it has the cursor (ui/fieldrich.h). */
+static const ui_menu_item_t k_format_items[] = {
+    {UI_CMD_BOLD, "Bold", 'B'},
+    {UI_CMD_ITALIC, "Italic", 'I'},
+    {UI_CMD_STRIKE, "Strikethrough", 0},
+    {UI_CMD_CODE, "Code", 0},
+    {0, NULL, 0},
+    {UI_CMD_HEADING, "Heading", 0},
+    {UI_CMD_LIST, "List", 0},
+    {UI_CMD_QUOTE, "Quote", 0},
+};
+#define FORMAT_ITEMS ((int)(sizeof(k_format_items) / sizeof(k_format_items[0])))
 const ui_menu_t ui_edit_menu = {"Edit", k_edit_items, EDIT_ITEMS};
 
 /* ---- The clipboard and the undo copy ---------------------------------------------- */
@@ -471,6 +485,17 @@ static void changed(ui_form_t *f, ui_widget_t *w)
 
 bool ui_edit_command(ui_form_t *f, uint16_t cmd)
 {
+    if (cmd >= UI_CMD_BOLD && cmd <= UI_CMD_QUOTE) { /* 2026-12-18: a rich field's Format */
+        static const uint8_t fmts[] = {UI_FMT_BOLD,    UI_FMT_ITALIC, UI_FMT_STRIKE, UI_FMT_CODE,
+                                       UI_FMT_HEADING, UI_FMT_LIST,   UI_FMT_QUOTE};
+        ui_widget_t *w = focused_field(f);
+        if (w && ((ui_field_t *)w->data)->rich &&
+            ui_rich_format(w->data, fmts[cmd - UI_CMD_BOLD])) {
+            ui_undo_break();
+            changed(f, w);
+        }
+        return true;
+    }
     if ((cmd < UI_CMD_UNDO || cmd > UI_CMD_REDO) && cmd != UI_CMD_CLIP_HISTORY) {
         return false;
     }
@@ -826,7 +851,7 @@ const ui_menubar_t *ui_form_menus(ui_form_t *f)
 
 static const ui_menubar_t *with_edit(ui_form_t *f)
 {
-    static ui_menu_t menus[8];
+    static ui_menu_t menus[9];
     static ui_menubar_t bar;
     const ui_menubar_t *mb = f->menu;
     if (!has_editable_field(f)) {
@@ -857,8 +882,29 @@ static const ui_menubar_t *with_edit(ui_form_t *f)
     int at = n ? 1 : 0;
     memmove(&menus[at + 1], &menus[at], sizeof(menus[0]) * (size_t)(n - at));
     menus[at] = (ui_menu_t){"Edit", items, EDIT_ITEMS};
+    n++;
+    ui_widget_t *fw = focused_field(f);
+    if (fw && ((ui_field_t *)fw->data)->rich && ((ui_field_t *)fw->data)->editable) {
+        static ui_menu_item_t fitems[FORMAT_ITEMS]; /* the app's letters win here too */
+        memcpy(fitems, k_format_items, sizeof(fitems));
+        for (int k = 0; k < FORMAT_ITEMS; k++) {
+            for (int i = 0; i < n && fitems[k].shortcut; i++) {
+                for (int j = 0; j < menus[i].count; j++) {
+                    char sc = menus[i].items[j].shortcut;
+                    if (menus[i].items[j].label && menus[i].items[j].id != fitems[k].id &&
+                        (sc | 0x20) == (fitems[k].shortcut | 0x20)) {
+                        fitems[k].shortcut = 0;
+                        break;
+                    }
+                }
+            }
+        }
+        memmove(&menus[at + 2], &menus[at + 1], sizeof(menus[0]) * (size_t)(n - at - 1));
+        menus[at + 1] = (ui_menu_t){"Format", fitems, FORMAT_ITEMS};
+        n++;
+    }
     bar.menus = menus;
-    bar.count = (uint8_t)(n + 1);
+    bar.count = (uint8_t)n;
     return &bar;
 }
 

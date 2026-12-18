@@ -1,0 +1,36 @@
+# themes: both
+# Rich-text fields (pda.h revision 61) through the Notebook example (sdk/examples/notebook.pda):
+# Markdown drawn as it reads while it is edited (heading, bold, italic, struck, code, bullets, a
+# quote), the marks greyed; B around a selected word; a line made a heading; the Format menu the
+# OS adds; Italic at the cursor and typing inside the pair; the command stroke's B taking bold off.
+copydir sdk/examples/notebook.pda /sd/PDA/apps/notebook.pda
+usb connect
+usb eject
+wait 100
+app notebook
+wait 50
+check richtext_start_$THEME
+tap 112 66                      # a double tap on "early": the word
+tap 112 66
+tap 12 30                       # B
+wait 20
+check richtext_bold_$THEME
+tap 60 98                       # the "Beans" line
+tap 88 30                       # H: a heading instead of an item
+wait 20
+check richtext_heading_$THEME
+tap 225 146                     # the end of the text
+key menu
+tap 65 8                        # Format, added by the OS while a rich field has the cursor
+wait 20
+check richtext_menu_$THEME
+tap 90 39                       # Italic: an empty pair, the cursor inside
+type soon
+wait 20
+check richtext_italic_$THEME
+tap 112 66                      # "early" again
+tap 112 66
+stroke 40 380 70 350 100 320    # the command stroke...
+write b                         # ...then b: Bold again takes it off
+wait 20
+check richtext_plain_$THEME

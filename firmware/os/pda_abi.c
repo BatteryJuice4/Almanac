@@ -11,6 +11,7 @@
 #include "ui/steps.h"
 #include "ui/section.h"
 #include "ui/fieldcheck.h"
+#include "ui/fieldrich.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -404,4 +405,9 @@ ABI(PDA_API_REVISION >= 59 && PDA_CTL_SECTION == 34 && PDA_SECTION_OPEN == 1 &&
 ABI(PDA_API_REVISION >= 60 && PDA_CHECK_REQUIRED == UI_CHECK_REQUIRED &&
     PDA_CHECK_NUMBER == UI_CHECK_NUMBER && PDA_CHECK_LENGTH == UI_CHECK_LENGTH &&
     PDA_CHECK_EMAIL == UI_CHECK_EMAIL && PDA_PROBLEM_MAX == UI_CHECK_MSG - 1);
+/* Revision 61: rich-text fields. */
+ABI(PDA_API_REVISION >= 61 && PDA_CTL_F_RICH == 0x100u && PDA_FMT_BOLD == UI_FMT_BOLD &&
+    PDA_FMT_ITALIC == UI_FMT_ITALIC && PDA_FMT_STRIKE == UI_FMT_STRIKE &&
+    PDA_FMT_CODE == UI_FMT_CODE && PDA_FMT_HEADING == UI_FMT_HEADING &&
+    PDA_FMT_LIST == UI_FMT_LIST && PDA_FMT_QUOTE == UI_FMT_QUOTE);
 

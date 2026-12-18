@@ -1230,3 +1230,13 @@ int pda_form_check(void)
 {
     return pda__api->form_check();
 }
+
+int pda_field_format(uint16_t id, uint32_t fmt)
+{
+    return pda__api->field_format(id, fmt);
+}
+
+int pda_field_formats(uint16_t id)
+{
+    return pda__api->field_formats(id);
+}

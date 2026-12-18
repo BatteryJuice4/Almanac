@@ -6,6 +6,7 @@
 #include "ui/form_more.h"
 #include "ui/rich.h"
 #include "ui/fieldmarks.h"
+#include "ui/fieldrich.h"
 #include "ui/textcmp.h"
 #include "ui/kana.h"
 #include "ui/silk.h"
@@ -1027,6 +1028,10 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
             const char *ls = fd->buf + s_ls[line];
             int ll = line_len(fd, line);
             ui_text_draw_n(fn, a.x + 1, y + 1, ls, ll, ui_role(UI_ROLE_FIELD_TEXT));
+            if (fd->rich) { /* 2026-12-18: Markdown drawn as it reads, over the plain text */
+                ui_rich_draw_line(fn, fd->buf, fd->len, s_ls[line], ll, a.x, y, lh,
+                                  ui_role(UI_ROLE_FIELD_TEXT));
+            }
             /* In the spacing column after the previous glyph. */
             cx = a.x + (k > 0 ? 1 + ui_text_width_n(fn, ls, k) : 0);
             int sa, sb;

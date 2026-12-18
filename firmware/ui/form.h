@@ -199,6 +199,7 @@ typedef struct {
     bool no_words;    /* no word suggestions or spelling correction (docs/words.md) */
     bool marks; /* check boxes "- [ ]" drawn as boxes, ticked by a tap; [[links]] underlined, a
                    tap posting EVT_FLD_LINK (ui/fieldmarks.h; Memo Pad) */
+    bool rich;  /* 2026-12-18: Markdown drawn as it reads; a Format menu (ui/fieldrich.h) */
 } ui_field_t;
 
 typedef struct {
@@ -477,6 +478,13 @@ enum {
     UI_CMD_REDO,    /* 2026-12-09: multi-step undo's other half */
     UI_CMD_APP_HELP, /* 2026-12-14: the app's Help page (ui_set_help_hooks) */
     UI_CMD_CLIP_HISTORY, /* 2026-12-17: one of the last copies, pasted */
+    UI_CMD_BOLD,         /* 2026-12-18: the Format menu of a rich field (ui/fieldrich.h) */
+    UI_CMD_ITALIC,
+    UI_CMD_STRIKE,
+    UI_CMD_CODE,
+    UI_CMD_HEADING,
+    UI_CMD_LIST,
+    UI_CMD_QUOTE,
 };
 extern const ui_menu_t ui_edit_menu;
 

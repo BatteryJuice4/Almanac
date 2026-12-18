@@ -88,7 +88,8 @@
  * (PDA_CTL_TOKENS, pda_ctl_tokens, pda_tokens_*); revision 58 (2026-12-18) step-by-step pages
  * (PDA_CTL_STEPS, pda_ctl_steps, pda_steps_*); revision 59 (2026-12-18) folding sections
  * (PDA_CTL_SECTION, pda_ctl_section, pda_section_*); revision 60 (2026-12-18) field checks
- * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check).
+ * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check); revision 61
+ * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -128,7 +129,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 60
+#define PDA_API_REVISION 61
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -495,6 +496,7 @@ typedef enum {
 #define PDA_CTL_F_NO_TIME   0x20u /* time selector: the picker offers No Time (rev. 3) */
 #define PDA_CTL_F_PASSWORD  0x40u /* field: one line shown as '*'s (revision 8) */
 #define PDA_CTL_F_NUMBER    0x80u /* field: digits, a leading '-' and one '.' (revision 8) */
+#define PDA_CTL_F_RICH      0x100u /* field: Markdown drawn as it reads, a Format menu (rev. 61) */
 
 /* Adds a control. `text` is copied (labels, buttons, push buttons, check boxes).
  * Fields use pda_ctl_field(), lists and popups pda_ctl_set_items(). */
@@ -730,6 +732,28 @@ int pda_ctl_get_problem(uint16_t id, char *buf, int size);
 /* Checks every field that has checks, shows their problems, puts the cursor in the first field
  * with one (scrolled into view in a pane) and returns how many there are. */
 int pda_form_check(void);
+
+/* ---- Revision 61: rich-text fields ----
+ * A field made with PDA_CTL_F_RICH keeps its text as Markdown, exactly as typed (so it saves as
+ * an open .md file), and draws it as it reads while it is edited: **bold** heavier, *italic*
+ * (or _italic_) slanted, ~~struck~~ through, `code` boxed, "# " lines as headings, "- " items
+ * with a bullet, "> " lines with a bar; the marks themselves greyed. Each character keeps its
+ * width, so the cursor and the wrapping are a plain field's. While it has the cursor the OS adds a
+ * Format menu after Edit (Bold /B, Italic /I, Strikethrough, Code, Heading, List, Quote).
+ * pda_field_format does the same for the app's own buttons: marks put around the selection (an
+ * empty pair at the cursor to type into), or taken away when they are there; a line kind put at
+ * the start of every line the selection touches, or taken away. One step to undo; the field's
+ * change comes as usual. pda_field_formats says what is at the cursor (to show a toolbar's
+ * state). */
+#define PDA_FMT_BOLD 0x01
+#define PDA_FMT_ITALIC 0x02
+#define PDA_FMT_STRIKE 0x04
+#define PDA_FMT_CODE 0x08
+#define PDA_FMT_HEADING 0x10
+#define PDA_FMT_LIST 0x20
+#define PDA_FMT_QUOTE 0x40
+int pda_field_format(uint16_t id, uint32_t fmt); /* one PDA_FMT_*; PDA_E_NOMEM: no room */
+int pda_field_formats(uint16_t id);              /* PDA_FMT_* bits at the cursor */
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

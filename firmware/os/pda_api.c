@@ -42,6 +42,7 @@
 #include "ui/steps.h"
 #include "ui/section.h"
 #include "ui/fieldcheck.h"
+#include "ui/fieldrich.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -1884,6 +1885,40 @@ int pda_form_check(void)
     return n;
 }
 
+/* ---- Revision 61: rich-text fields ---- */
+
+static ui_field_t *rich_field(uint16_t id)
+{
+    int i = find(id);
+    return i >= 0 && s_w[i].kind == UI_FIELD && s_slot[i].field.rich ? &s_slot[i].field : NULL;
+}
+
+int pda_field_format(uint16_t id, uint32_t fmt)
+{
+    ui_field_t *fd = rich_field(id);
+    if (!fd || !fmt || (fmt & (fmt - 1)) || fmt > PDA_FMT_QUOTE) {
+        return PDA_E_INVAL;
+    }
+    if (!ui_rich_format(fd, fmt)) {
+        return fd->editable ? PDA_E_NOMEM : PDA_E_INVAL;
+    }
+    ui_undo_break();
+    if (s_form.focus != id && fd->editable) {
+        DRAW(ui_form_set_focus(&s_form, id)); /* the selection shows where it went */
+    }
+    if (grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    evt_post_ctl(EVT_FLD_CHANGED, id, 0);
+    return PDA_OK;
+}
+
+int pda_field_formats(uint16_t id)
+{
+    ui_field_t *fd = rich_field(id);
+    return fd ? (int)ui_rich_formats_at(fd->buf, fd->len, fd->cursor) : PDA_E_INVAL;
+}
+
 /* When the next timeline's "now" line moves (0: none shows one). */
 static uint64_t tl_due(void)
 {
@@ -2549,7 +2584,8 @@ int pda_ctl_field(uint16_t id, int x, int y, int w, int h, char *buf, int cap, u
                             .multiline = (flags & PDA_CTL_F_MULTILINE) != 0,
                             .editable = !(flags & PDA_CTL_F_READONLY),
                             .secret = (flags & PDA_CTL_F_PASSWORD) != 0,
-                            .numeric = (flags & PDA_CTL_F_NUMBER) != 0};
+                            .numeric = (flags & PDA_CTL_F_NUMBER) != 0,
+                            .rich = (flags & PDA_CTL_F_RICH) != 0};
     s->field.cursor = s->field.len;
     s_w[i] =
         (ui_widget_t){.id = id, .kind = UI_FIELD, .r = clamp_rect(x, y, w, h), .data = &s->field};

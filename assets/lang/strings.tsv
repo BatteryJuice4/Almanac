@@ -1216,3 +1216,10 @@ From %d to %d	De %d a %d	De %d à %d	Von %d bis %d	%d～%d	Da %d a %d	De %d a %d
 Up to %d characters	Hasta %d caracteres	%d caractères au plus	Höchstens %d Zeichen	%d文字以内	Fino a %d caratteri	Até %d caracteres	Maks. znaków: %d	Не більше %d символів	Έως %d χαρακτήρες
 %d to %d characters	De %d a %d caracteres	De %d à %d caractères	%d bis %d Zeichen	%d～%d文字	Da %d a %d caratteri	De %d a %d caracteres	Znaków: od %d do %d	Від %d до %d символів	%d έως %d χαρακτήρες
 Not an email address	No es una dirección de correo	Pas une adresse e-mail	Keine E-Mail-Adresse	メールアドレスではありません	Non è un indirizzo email	Não é um endereço de e-mail	To nie adres e-mail	Це не адреса e-mail	Δεν είναι διεύθυνση email
+Format	Formato	Format	Format	書式	Formato	Formatar	Format	Формат	Μορφή
+Italic	Cursiva	Italique	Kursiv	斜体	Corsivo	Itálico	Kursywa	Курсив	Πλάγια
+Strikethrough	Tachado	Barré	Durchgestrichen	取り消し線	Barrato	Tachado	Przekreślenie	Закреслений	Διακριτή διαγραφή
+Code	Código	Code	Code	コード	Codice	Código	Kod	Код	Κώδικας
+Heading	Título	Titre	Überschrift	見出し	Titolo	Título	Nagłówek	Заголовок	Επικεφαλίδα
+List	Lista	Liste	Liste	リスト	Elenco	Lista	Lista	Список	Λίστα
+Quote	Cita	Citation	Zitat	引用	Citazione	Citação	Cytat	Цитата	Παράθεση
