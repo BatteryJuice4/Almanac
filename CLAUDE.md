@@ -1074,6 +1074,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Item 9, Studio: battery cost 2026-12-18:** the Performance dock's battery line (Studio's `battery.cpp`) from
    `simlib_work_t`'s new `keeps_awake`, `wifi`, `bluetooth`, `background`, `light`, `net_requests`
    (`os_app_is_busy`, `appnet_requests`); the currents follow `os/battuse.h`: **change both together**.
+   **Pretend web responses 2026-12-18:** the simulator's `web pretend URL FILE [STATUS] [TYPE]` answers any address
+   from a file (`sim/web_fake.c`, `tests/ui/pretend.txt`), `simlib_options_t.commands` runs commands before the
+   first app; Studio's Device ▸ Pretend Web keeps them in a project's `tests/pretend.txt`.
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,

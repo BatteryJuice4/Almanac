@@ -61,6 +61,14 @@ fall due. Each background run is marked in the App Log. **Device ▸ Hand to the
 gives the device a link, a file or some text as another app's `pda.open` or `pda.share`
 would, to try your manifest's `"opens"` and `"receives"`.
 
+An app that uses the web can be tried without it. **Device ▸ Pretend Web** lists web
+addresses your app asks for and what the simulated device answers instead of going to the
+internet: text typed there or a file, with a status such as `503` to see how the app copes
+with an error, and a `*` at the end of an address to answer everything under it. Other
+addresses on that host answer 404, and the console names each pretended answer. The list
+is kept in your project's `tests/pretend.txt` (the answers in `tests/pretend/`), as lines a
+test script takes too ([Testing your app](testing.md)); none of it goes to the device.
+
 ## Forms
 
 The form designer lays out a screen of controls, for Lua, C and Rust apps alike.

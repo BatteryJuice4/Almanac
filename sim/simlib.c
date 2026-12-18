@@ -381,8 +381,6 @@ static void set_parts(const simlib_options_t *opt)
     }
 }
 
-static void run_commands(const char *lines);
-
 int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
 {
     if (!opt || !opt->data_dir || !sim_set_panel(opt->panel ? opt->panel : "ls044")) {
@@ -418,7 +416,7 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
         LOG_W(TAG, "no app '%s': starting the launcher", app);
         app = "launcher";
     }
-    run_commands(opt->commands);
+    g_sim.start_commands = opt->commands;
     g_front = &s_front;
     sim_debug_attach(host);
     sim_run_os(app, opt->color);
@@ -433,25 +431,6 @@ int simlib_run(const simlib_options_t *opt, const simlib_host_t *host)
     shell_end();
     s_host = NULL;
     return 0;
-}
-
-/* The options' commands, before the first app: what it asks for at its start is ready. */
-static void run_commands(const char *lines)
-{
-    while (lines && *lines) {
-        const char *end = strchr(lines, '\n');
-        size_t n = end ? (size_t)(end - lines) : strlen(lines);
-        char line[1024];
-        if (n < sizeof(line)) {
-            memcpy(line, lines, n);
-            line[n] = '\0';
-            uint32_t wait_ms;
-            if (line[0] && line[0] != '#') {
-                script_command(line, &wait_ms);
-            }
-        }
-        lines = end ? end + 1 : NULL;
-    }
 }
 
 int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script,
@@ -502,7 +481,7 @@ int simlib_run_script(const simlib_options_t *opt, const simlib_script_t *script
         s_host = NULL;
         return -1;
     }
-    run_commands(opt->commands);
+    g_sim.start_commands = opt->commands;
     g_front = NULL; /* headless */
     if (s_host && s_host->work) {
         speed_count_instructions();

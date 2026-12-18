@@ -16,6 +16,7 @@
 #include "apps/apps.h"
 #include "apps/welcome/welcome.h"
 #include "fs_posix.h"
+#include "os/evt.h"
 #include "os/words.h"
 #include "os/os.h"
 #include "sim.h"
@@ -68,6 +69,41 @@ void sim_prepare_storage(bool clean, bool no_sd)
     fs_posix_set_root(g_sim.data_dir);
 }
 
+/* g_sim.start_commands, once, with the OS up and before the first app: what the app asks for
+ * at its start is ready (Wi-Fi joined, web pretend answers). */
+static void run_start_commands(void)
+{
+    const char *lines = g_sim.start_commands;
+    g_sim.start_commands = NULL;
+    while (lines && *lines) {
+        const char *end = strchr(lines, '\n');
+        size_t n = end ? (size_t)(end - lines) : strlen(lines);
+        char line[1024];
+        if (n < sizeof(line)) {
+            memcpy(line, lines, n);
+            line[n] = '\0';
+            uint32_t wait_ms;
+            if (line[0] && line[0] != '#') {
+                script_command(line, &wait_ms);
+            }
+        }
+        lines = end ? end + 1 : NULL;
+    }
+    /* the radio's news handled now (it joins the network), the rest left for the app */
+    evt_t keep[32], e;
+    int kept = 0;
+    for (int i = 0; i < 256 && evt_poll(&e); i++) {
+        if (e.type == EVT_WIFI || e.type == EVT_NET) {
+            os_sys_handle(&e);
+        } else if (kept < 32) {
+            keep[kept++] = e;
+        }
+    }
+    for (int i = 0; i < kept; i++) {
+        evt_post(&keep[i]);
+    }
+}
+
 void sim_run_os(const char *app_name, bool start_color)
 {
     const os_app_t *first = apps_find(app_name);
@@ -91,6 +127,7 @@ void sim_run_os(const char *app_name, bool start_color)
         if (start_color) {
             ui_theme_set_color(true); /* not saved: a command-line override */
         }
+        run_start_commands();
         speed_work_t boot;
         speed_sync();
         speed_take_work(&boot); /* starting the OS is not the first app's work */

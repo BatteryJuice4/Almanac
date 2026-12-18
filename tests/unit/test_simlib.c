@@ -287,6 +287,7 @@ int main(int argc, char **argv)
                                            "web pretend https://api.example.com/v1/* -"};
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
     CHECK(log_has("commands before the app"));
+    CHECK(log_has("joined HomeNet")); /* joined before the app starts */
     CHECK(log_has("os: starting app 'calc'"));
     CHECK(frame_of_height(400));
     simlib_command("power battery 3300"); /* empty: the next device starts with it */

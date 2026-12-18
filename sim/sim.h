@@ -28,6 +28,8 @@ typedef struct {
     bool repeat_random;   /* --repeat-random: hal_random a fixed sequence (screen tests of keys, codes) */
     int psram_mb;         /* --psram 8|16: which board's PSRAM areas (hal/psram_sizes.h) */
     bool welcome;         /* a fresh device starts with the welcome (--welcome, or a window) */
+    const char *start_commands; /* script command lines run once the OS is up, before the
+                                   first app (simlib_options_t.commands); NULL: none */
     bool restart;         /* script asked for a reboot or power cut: run the OS again */
     FILE *power_log;
     bool off; /* turned off (auto-off or the power button) until a wake source */
