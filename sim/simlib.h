@@ -15,6 +15,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -169,6 +170,13 @@ bool simlib_set_speed(const char *device);
 /* A line about it: "rev1: 27.4x slower than this PC (estimate); 340 ms busy here =
  * 9.3 s on the device", or "...: off". */
 void simlib_speed_text(char *out, int cap);
+
+/* ---- Signing (sim/ed25519_sign.c) ------------------------------------------------------
+ * Ed25519 (RFC 8032) from a 32-byte seed, for a host's own throwaway keys: a signed app list
+ * the device's Store accepts (Studio's Store page preview). Not constant-time; never for keys
+ * that matter. */
+void simlib_sign_key(const uint8_t seed[32], uint8_t pub[32]);
+void simlib_sign(const uint8_t seed[32], const void *msg, size_t len, uint8_t sig[64]);
 
 /* Switches black-and-white / color, as the user's setting would (not saved). */
 void simlib_set_color(bool color);

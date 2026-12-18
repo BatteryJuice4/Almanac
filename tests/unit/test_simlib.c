@@ -8,6 +8,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "os/ed25519.h"
 #include "simlib.h"
 #include "test.h"
 
@@ -226,8 +227,56 @@ static void clear_log(void)
     pthread_mutex_unlock(&s_lock);
 }
 
+static void unhex(const char *h, uint8_t *out)
+{
+    for (size_t i = 0; h[2 * i]; i++) {
+        unsigned v;
+        sscanf(h + 2 * i, "%2x", &v);
+        out[i] = (uint8_t)v;
+    }
+}
+
+/* simlib_sign against RFC 8032 7.1's first two test vectors, and checked by the OS's verifier. */
+static void test_sign(void)
+{
+    static const char *const vec[2][4] = {
+        {"9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+         "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "",
+         "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155"
+         "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"},
+        {"4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+         "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72",
+         "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da"
+         "085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"},
+    };
+    for (int v = 0; v < 2; v++) {
+        uint8_t seed[32], pub[32], want_pub[32], msg[8] = {0}, sig[64], want_sig[64];
+        unhex(vec[v][0], seed);
+        unhex(vec[v][1], want_pub);
+        unhex(vec[v][2], msg);
+        unhex(vec[v][3], want_sig);
+        size_t len = strlen(vec[v][2]) / 2;
+        simlib_sign_key(seed, pub);
+        CHECK(memcmp(pub, want_pub, 32) == 0);
+        simlib_sign(seed, msg, len, sig);
+        CHECK(memcmp(sig, want_sig, 64) == 0);
+        CHECK(ed25519_verify(sig, msg, len, pub));
+    }
+    uint8_t seed[32], pub[32], sig[64];
+    for (int i = 0; i < 32; i++) {
+        seed[i] = (uint8_t)(i * 7 + 3);
+    }
+    static const char text[] = "{\"store\": 1, \"apps\": []}";
+    simlib_sign_key(seed, pub);
+    simlib_sign(seed, text, sizeof(text) - 1, sig);
+    CHECK(ed25519_verify(sig, text, sizeof(text) - 1, pub));
+    sig[40] ^= 1;
+    CHECK(!ed25519_verify(sig, text, sizeof(text) - 1, pub));
+}
+
 int main(int argc, char **argv)
 {
+    test_sign();
     char dir[512];
     snprintf(dir, sizeof(dir), "%s", argc > 1 ? argv[1] : "simlib-data");
 
