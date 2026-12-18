@@ -38,7 +38,14 @@ const help_page_t help_pages[] = {
      "- 1 is the highest priority, 5 the lowest.\n"
      "- An item can have a date, repeat after a while, and be **With** somebody: tap the name to open or text that person.\n"
      "- Ticking a repeating item moves it to its next date and leaves a ticked copy.\n"
-     "- Hold an item for Beam and Delete. **Delete Completed...** in the Record menu clears what is done.\n"},
+     "- Hold an item for Beam and Delete. **Delete Completed...** in the Record menu clears what is done.\n"
+     "\n"
+     "## Sub-items\n"
+     "Hold an item and choose **New Sub-item** (or use **New Sub-item** in the Record menu of an item you\n"
+     "are editing) to break it into steps. They are listed under it, and it shows how many are done: tap\n"
+     "that count to fold them away or show them. Ticking the item ticks its steps; when the item repeats,\n"
+     "its steps start again unticked next time. Hold a step for **Not a Sub-item**, or an item for\n"
+     "**Sub-item of...** to put it under another. Deleting an item deletes its steps with it.\n"},
     {"en", "memo",
      "Notes of any length.\n"
      "\n"

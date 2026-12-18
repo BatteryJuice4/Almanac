@@ -1,0 +1,77 @@
+# themes: both
+# To Do sub-items (todo.json "parent"): New Sub-item from a row's hold menu and from the item
+# form's Record menu, shown indented under their item with how many are done; ticking the item
+# ticks them; a tap on "0/2" folds them away; Not a Sub-item and Sub-item of...; deleting an item
+# with its sub-items; a repeating item unticking its steps for the next time.
+settime 2026-12-13T09:00
+key app3                    # To Do List
+tap 24 229                  # New
+type Pack for the trip
+tap 22 229                  # OK
+down 100 28                 # held: the row's menu
+wait 700
+up 100 28
+wait 50
+check todosub_menu_$THEME
+tap 120 78                  # New Sub-item
+wait 50
+check todosub_form_$THEME
+type Passport
+tap 22 229                  # OK
+tap 100 44                  # Passport: its form
+key menu
+tap 40 58                   # Record > New Sub-item: a sibling
+type Charger
+tap 22 229                  # OK
+tap 24 229                  # New
+type Water the plants
+tap 22 229
+wait 50
+check todosub_list_$THEME
+filehas /sd/PDA/todo.json "text":\s"Charger",\s"done":\sfalse,\s"priority":\s1,\s"parent":\s"
+tap 8 44                    # Passport ticked
+wait 50
+check todosub_one_$THEME
+tap 8 28                    # the item ticked: its sub-items too
+wait 50
+check todosub_all_$THEME
+tap 170 28                  # 2/2: folded away
+wait 50
+check todosub_folded_$THEME
+tap 170 28                  # shown again
+down 100 60                 # Charger held
+wait 700
+up 100 60
+wait 50
+check todosub_submenu_$THEME
+tap 120 127                 # Not a Sub-item
+wait 50
+check todosub_out_$THEME
+down 100 60                 # Charger held again
+wait 700
+up 100 60
+tap 120 127                 # Sub-item of...
+wait 50
+check todosub_pick_$THEME
+type water
+wait 300
+tap 120 56                  # Water the plants: Charger under it
+wait 50
+check todosub_moved_$THEME
+down 100 28                 # Pack for the trip held
+wait 700
+up 100 28
+tap 120 62                  # Delete Item...
+wait 50
+check todosub_delete_$THEME
+tap 26 220                  # OK: Passport goes with it
+wait 50
+check todosub_deleted_$THEME
+filehas /sd/PDA/trash/20261213T090004-todo.jsonl Passport
+app launcher
+putfile /sd/PDA/todo.json [{"id":"w","text":"Weekly tidy","done":false,"priority":1,"due":"2026-12-13","repeat":"FREQ=WEEKLY"},\n{"id":"w1","text":"Dust","done":true,"priority":1,"parent":"w"},\n{"id":"w2","text":"Hoover","done":false,"priority":1,"parent":"w"}]\n
+key app3
+tap 8 28                    # the week's tidy done: its steps start again
+wait 50
+check todosub_repeat_$THEME
+filehas /sd/PDA/todo.json "text":\s"Dust",\s"done":\sfalse

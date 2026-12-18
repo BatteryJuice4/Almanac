@@ -4048,3 +4048,23 @@ the name is matched against memo titles, the first line, case and accents aside)
 - **The Check Box button** (and Record ▸ Check Box, /O) boxes the line with the cursor, or every
   line chosen, or takes the boxes away when the first has one.
 - Record Voice Note's shortcut moved from /V to /R: /V is Edit's Clipboard History since that was added.
+
+## 2026-12-17: To-do sub-items, as built
+
+Item 6 of the 2026-12-17 list. **File format (approved with the plan):** a sub-item is an ordinary
+item in `todo.json` with `"parent": "<the item's id>"`; one level only (a sub-item's own sub-items,
+from another program, are shown as items of their own); a parent missing from the list makes the
+sub-item an item of its own. Older devices and programs ignore the key (and drop it when they write
+the file back). It matches iCalendar's RELATED-TO for to-dos, so DAV Sync can carry it later.
+
+- **Ticking an item ticks its sub-items** (`todo_db_tick`, so every way of ticking does it); a
+  **repeating** item unticks them instead, its steps ready for the next time. Ticking a sub-item does
+  not tick its item: the last step may not be the end of the job.
+- **Shown under their item** in the list, indented with a corner, sorted among themselves as the list
+  is; the item shows "2/5" and a fold mark in a column that is there only when some item has
+  sub-items (lists without them look as before). Folding lasts while To Do is open, not saved.
+- **Made from** a row's hold menu (New Sub-item; Sub-item of... for an item without its own; Not a
+  Sub-item) and the item form's Record ▸ New Sub-item (/I), which keeps the item first. A new one
+  starts with its item's priority and private mark.
+- **Deleting** an item deletes its sub-items too (after saying how many), each into Trash; Delete
+  Completed leaves no sub-item pointing at an item it removed. Beaming one item leaves `parent` out.

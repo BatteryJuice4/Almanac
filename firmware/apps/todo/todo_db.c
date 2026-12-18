@@ -118,6 +118,7 @@ static uint32_t content_sum(const todo_t *t)
     c = crc32_update(c, &t->due, sizeof(t->due));
     c = crc32_update(c, t->repeat, (int)strlen(t->repeat));
     c = crc32_update(c, t->who, (int)strlen(t->who));
+    c = crc32_update(c, t->parent, (int)strlen(t->parent));
     return c ? c : 1; /* 0 means "new" */
 }
 
@@ -154,7 +155,43 @@ int todo_db_purge_done(void)
     }
     int removed = s_count - w;
     s_count = w;
+    for (int i = 0; removed && i < s_count; i++) {
+        if (s_items[i].parent[0] && find_id(s_items[i].parent) < 0) {
+            s_items[i].parent[0] = '\0'; /* its item was done and is gone: one of its own */
+        }
+    }
     return removed;
+}
+
+int todo_db_find(const char *id)
+{
+    return find_id(id);
+}
+
+int todo_db_children(int i, int *done)
+{
+    int n = 0, d = 0;
+    const char *id = i >= 0 && i < s_count ? s_items[i].id : "";
+    for (int k = 0; id[0] && k < s_count; k++) {
+        if (!strcmp(s_items[k].parent, id)) {
+            n++;
+            d += s_items[k].done;
+        }
+    }
+    if (done) {
+        *done = d;
+    }
+    return n;
+}
+
+/* Ticks (or unticks) the sub-items of the item with this ID. */
+static void tick_children(const char *id, bool done)
+{
+    for (int k = 0; id[0] && k < s_count; k++) {
+        if (!strcmp(s_items[k].parent, id)) {
+            s_items[k].done = done;
+        }
+    }
 }
 
 /* ---- Repeating ---- */
@@ -280,6 +317,7 @@ int todo_db_tick(int i, int32_t today)
     }
     int32_t count = 0, next = t->repeat[0] ? next_date(t, today, &count) : TODO_NO_DUE;
     t->done = true;
+    tick_children(t->id, next == TODO_NO_DUE); /* done with it; or its steps again next time */
     if (next == TODO_NO_DUE) {
         t->repeat[0] = '\0'; /* that was the last one */
         return i;
@@ -413,6 +451,12 @@ static bool parse_item(json_t *j, todo_t *t)
             json_get_str(j, r, sizeof(r));
             if (strlen(r) < TODO_REP_MAX) { /* a longer one would be cut: not kept */
                 memcpy(t->repeat, r, strlen(r) + 1);
+            }
+        } else if (!strcmp(key, "parent") && json_peek(j) == JSON_STR) {
+            char id[RECID_MAX + 1];
+            json_get_str(j, id, sizeof(id));
+            if (strlen(id) < RECID_MAX) {
+                memcpy(t->parent, id, strlen(id) + 1);
             }
         } else if (!strcmp(key, "contact") && json_peek(j) == JSON_OBJ) {
             parse_person(j, t);
@@ -571,6 +615,10 @@ static void write_item(fs_writer_t *w, const todo_t *t)
     if (t->repeat[0]) {
         fs_writer_puts(w, ", \"repeat\": ");
         json_write_str(w, t->repeat);
+    }
+    if (t->parent[0]) {
+        fs_writer_puts(w, ", \"parent\": ");
+        json_write_str(w, t->parent);
     }
     if (t->priv) {
         fs_writer_puts(w, ", \"private\": true");

@@ -6,7 +6,8 @@
  * a blank item. Every change is saved at once (the file is small). Items past their due
  * date show "!" after the date. Due dates come from presets or the date picker. Ticking a
  * repeating item off leaves the ticked copy and moves the item to its next date; clearing
- * that check box at once takes it back.
+ * that check box at once takes it back. Sub-items (todo_db.h "parent") are listed indented
+ * under their item, which shows how many are done; a tap there folds them away.
  */
 #include "apps/todo/todo.h"
 
@@ -34,7 +35,7 @@
 
 #define TAG "todo"
 
-enum { CMD_NEW = 1, CMD_PURGE, CMD_DELETE, CMD_BEAM, CMD_ABOUT };
+enum { CMD_NEW = 1, CMD_PURGE, CMD_DELETE, CMD_BEAM, CMD_ABOUT, CMD_NEW_SUB };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -46,12 +47,15 @@ enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW, ID_RO };
 #define COL_CHECK 0
 #define COL_PRIO  1
 #define COL_TEXT  2
-#define COL_DUE   3
+#define COL_SUBS  3 /* an item's sub-items: "2/5" and a fold mark (0 wide without any) */
+#define COL_DUE   4
+#define SUBS_W    30
+#define SUB_INDENT 12
 
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 
-static uint8_t s_cols[] = {17, 13, 0, 42}; /* the text column takes the rest */
-static ui_table_t s_table = {0, 4, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
+static uint8_t s_cols[] = {17, 13, 0, 0, 42}; /* the text column takes the rest */
+static ui_table_t s_table = {0, 5, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
@@ -153,8 +157,9 @@ static ui_widget_t s_item_w[] = {
 };
 
 static const ui_menu_item_t s_item_rec[] = {{CMD_DELETE, "Delete Item...", 'D'},
-                                            {CMD_BEAM, "Beam Item", 'B'}};
-static const ui_menu_t s_item_menus[] = {{"Record", s_item_rec, 2}, {"Options", s_opt_items, 1}};
+                                            {CMD_BEAM, "Beam Item", 'B'},
+                                            {CMD_NEW_SUB, "New Sub-item", 'I'}};
+static const ui_menu_t s_item_menus[] = {{"Record", s_item_rec, 3}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_item_menubar = {s_item_menus, 2};
 
 static ui_form_t s_item_form = {
@@ -187,36 +192,70 @@ static void save(void)
 
 /* ---- List ------------------------------------------------------------------------------ */
 
-/* Rows skip private items in Hide mode (os/priv.h). */
+/* The rows: items in their order, each followed by its sub-items (unless folded); private
+ * items left out in Hide mode (os/priv.h). On the app heap, made again by build_rows(). */
+static int16_t *s_rows; /* TODO_MAX */
+static int16_t *s_pidx; /* TODO_MAX: each item's parent's index, -1 none */
+static int s_nrows;
+static bool s_any_subs; /* some item has sub-items: the column shows */
+static char s_new_parent[RECID_MAX]; /* the item form makes a sub-item of this one */
+
+/* Item i is shown under its parent (one level: a parent is an item of its own). */
+static bool is_sub(int i)
+{
+    int p = s_pidx[i];
+    return p >= 0 && s_pidx[p] < 0;
+}
+
+static void build_rows(void)
+{
+    int n = todo_db_count();
+    s_any_subs = false;
+    for (int i = 0; i < n; i++) {
+        const char *par = todo_db_get(i)->parent;
+        int p = par[0] ? todo_db_find(par) : -1;
+        s_pidx[i] = (int16_t)(p == i ? -1 : p);
+    }
+    s_nrows = 0;
+    for (int i = 0; i < n; i++) {
+        const todo_t *t = todo_db_get(i);
+        if (!priv_listed(t->priv) || is_sub(i)) {
+            continue;
+        }
+        s_rows[s_nrows++] = (int16_t)i;
+        bool kids = false;
+        for (int k = 0; k < n; k++) {
+            if (s_pidx[k] == i && is_sub(k)) {
+                kids = true;
+                if (!t->folded && priv_listed(todo_db_get(k)->priv)) {
+                    s_rows[s_nrows++] = (int16_t)k;
+                }
+            }
+        }
+        s_any_subs |= kids;
+    }
+    s_cols[COL_SUBS] = s_any_subs ? SUBS_W : 0;
+}
+
 static int listed_count(void)
 {
-    int n = 0;
-    for (int i = 0; i < todo_db_count(); i++) {
-        n += priv_listed(todo_db_get(i)->priv);
-    }
-    return n;
+    return s_nrows;
 }
 
 static int row_item(int row)
 {
-    for (int i = 0; i < todo_db_count(); i++) {
-        if (priv_listed(todo_db_get(i)->priv) && row-- == 0) {
-            return i;
-        }
-    }
-    return -1;
+    return row >= 0 && row < s_nrows ? s_rows[row] : -1;
 }
 
 static int item_row(int item)
 {
-    int row = 0;
-    for (int i = 0; item >= 0 && i < todo_db_count(); i++) {
-        if (priv_listed(todo_db_get(i)->priv)) {
-            if (i >= item) {
-                return row;
-            }
-            row++;
+    for (int r = 0; item >= 0 && r < s_nrows; r++) {
+        if (s_rows[r] == item) {
+            return r;
         }
+    }
+    if (item >= 0 && item < todo_db_count() && is_sub(item)) {
+        return item_row(s_pidx[item]); /* folded away: its item */
     }
     return -1;
 }
@@ -251,9 +290,31 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
         snprintf(s, sizeof(s), "%d", t->priority);
         ui_text_draw(f, r.x + 2, ty, s, fg);
         break;
-    case COL_TEXT:
-        ui_text_draw_trunc(f, r.x + 2, ty, t->text, r.w - 4, fg);
+    case COL_TEXT: {
+        int in = is_sub(row_item(row)) ? SUB_INDENT : 0;
+        if (in) { /* a sub-item: a corner from its item */
+            ui_fb_vline(r.x + 4, r.y, r.h / 2, fg);
+            ui_fb_hline(r.x + 4, r.y + r.h / 2, 5, fg);
+        }
+        ui_text_draw_trunc(f, r.x + 2 + in, ty, t->text, r.w - 4 - in, fg);
         break;
+    }
+    case COL_SUBS: {
+        int done, n = todo_db_children(row_item(row), &done);
+        if (n == 0 || is_sub(row_item(row))) {
+            break;
+        }
+        int ay = r.y + r.h / 2 - 2;
+        if (t->folded) {
+            ui_draw_arrow_right(r.x + 2, ay - 1, 5, fg);
+        } else {
+            ui_draw_arrow_down(r.x + 1, ay, 6, fg);
+        }
+        snprintf(s, sizeof(s), "%d/%d", done, n);
+        ui_text_draw_trunc(&ui_font_small, r.x + 9, ui_text_center_y(&ui_font_small, r.y, r.h), s,
+                           r.w - 9, fg);
+        break;
+    }
     case COL_DUE:
         if (t->due != TODO_NO_DUE) {
             int y, m, d;
@@ -295,6 +356,7 @@ static int list_rows(void)
 static void show_list(int select)
 {
     s_form = &s_list_form;
+    build_rows();
     s_table.row_h = (uint8_t)ui_font_body()->line_height; /* taller with Large text */
     s_cols[COL_PRIO] = (uint8_t)(ui_text_large() ? 17 : 13); /* room for a large digit */
     select = item_row(select);
@@ -428,6 +490,12 @@ static void show_item(int index)
         return;
     }
     s_cur = t ? index : -1;
+    if (t) {
+        s_new_parent[0] = '\0';
+    }
+    s_item_form.title = (t ? t->parent[0] && todo_db_find(t->parent) >= 0 : s_new_parent[0] != 0)
+                            ? "Sub-item"
+                            : "To Do Item";
     if (t && t->priv) {
         screenpic_secret();
     }
@@ -465,18 +533,18 @@ static int edit_priority(void)
     return 1;
 }
 
-static void item_ok(void)
+/* Keeps the item form's item. Its index; -1 blank (an emptied item is removed, a blank new
+ * one never added); -2 the list is full. */
+static int item_store(void)
 {
     int at = s_cur;
     bool blank = strspn(s_desc, " \n") == strlen(s_desc);
     if (blank) {
-        /* An emptied item is removed, a blank new one never added. */
         if (s_cur >= 0) {
             todo_db_remove(s_cur);
             save();
         }
-        show_list(at);
-        return;
+        return -1;
     }
     todo_t t;
     memset(&t, 0, sizeof(t));
@@ -498,15 +566,44 @@ static void item_ok(void)
         *todo_db_get(s_cur) = t;
         at = todo_db_resort(s_cur);
     } else {
+        memcpy(t.parent, s_new_parent, sizeof(t.parent));
         at = todo_db_add(&t);
         if (at < 0) {
             ui_alert(UI_ALERT_ERROR, "To Do List", "The list is full.", "OK");
-            show_list(-1);
-            return;
+            return -2;
         }
     }
     save();
-    show_list(at);
+    return at;
+}
+
+static void item_ok(void)
+{
+    int at = item_store();
+    show_list(at == -1 ? s_cur : at);
+}
+
+/* A new sub-item of item `of` (or of its item, when it is a sub-item itself), in the item
+ * form: its priority and private mark to start with. */
+static void new_sub_item(int of)
+{
+    todo_t *p = todo_db_get(of);
+    if (!p || !todo_db_writable()) {
+        return;
+    }
+    if (p->parent[0] && todo_db_find(p->parent) >= 0) {
+        p = todo_db_get(todo_db_find(p->parent)); /* one level: a sibling */
+    }
+    p->folded = false;
+    snprintf(s_new_parent, sizeof(s_new_parent), "%s", p->id);
+    uint8_t prio = p->priority;
+    bool priv = p->priv;
+    show_item(-1);
+    for (int k = 1; k <= 5; k++) {
+        s_item_w[2 + k].flags = k == prio ? UI_F_ON : 0;
+    }
+    s_item_w[13].flags = priv ? UI_F_ON : 0;
+    ui_form_draw(&s_item_form);
 }
 
 static void item_delete(void)
@@ -515,14 +612,31 @@ static void item_delete(void)
         show_list(-1);
         return;
     }
-    if (ui_alert(UI_ALERT_CONFIRM, "Delete Item", "Delete this to do item?", "OK|Cancel") != 0) {
+    int kids = todo_db_children(s_cur, NULL);
+    char msg[96];
+    if (kids > 1) {
+        snprintf(msg, sizeof(msg), tr("Delete this item and its %d sub-items?"), kids);
+    } else if (kids == 1) {
+        snprintf(msg, sizeof(msg), "%s", tr("Delete this item and its sub-item?"));
+    }
+    if (ui_alert(UI_ALERT_CONFIRM, "Delete Item", kids > 0 ? msg : "Delete this to do item?",
+                 "OK|Cancel") != 0) {
         return;
     }
     if (!trash_todo(s_cur) && !trash_gone_for_good()) {
         return;
     }
     int at = s_cur;
+    char id[RECID_MAX];
+    snprintf(id, sizeof(id), "%s", todo_db_get(s_cur)->id);
     todo_db_remove(s_cur);
+    for (int k = todo_db_count() - 1; kids > 0 && k >= 0; k--) { /* its sub-items go with it */
+        if (!strcmp(todo_db_get(k)->parent, id)) {
+            trash_todo(k);
+            todo_db_remove(k);
+            at -= k < at;
+        }
+    }
     save();
     show_list(at < todo_db_count() ? at : todo_db_count() - 1);
 }
@@ -532,6 +646,7 @@ static void new_item(void)
     if (!todo_db_writable()) {
         return;
     }
+    s_new_parent[0] = '\0';
     show_item(-1);
 }
 
@@ -569,26 +684,114 @@ static void beam_item(void)
     t.due = s_edit_due;
     edit_repeat(t.repeat, sizeof(t.repeat));
     memcpy(t.who, s_who, sizeof(t.who));
+    t.parent[0] = '\0'; /* its item is not beamed with it */
     beam_send_fill(BEAM_TODO, t.text, fill_item, &t);
 }
 
-/* Holding an item's row in the list: Beam or Delete it without opening it. */
+/* For "Sub-item of...": the items that can take sub-items. */
+static int16_t *s_pick;
+static int s_pick_n, s_pick_not;
+
+static int parent_fill(void *ctx, const char *text, const char **items, int max, bool *more)
+{
+    (void)ctx;
+    int n = 0;
+    *more = false;
+    for (int i = 0; i < todo_db_count(); i++) {
+        const todo_t *t = todo_db_get(i);
+        if (i == s_pick_not || s_pidx[i] >= 0 || t->shut || !priv_listed(t->priv) ||
+            priv_masked(t->priv) || !ui_find_words(t->text, text)) {
+            continue;
+        }
+        if (n == max) {
+            *more = true;
+            break;
+        }
+        s_pick[n] = (int16_t)i;
+        items[n++] = t->text;
+    }
+    s_pick_n = n;
+    return n;
+}
+
+/* Sub-item of...: item i goes under another item. */
+static void choose_parent(int i)
+{
+    enum { ROWS = 200 };
+    size_t mark = os_app_heap_mark();
+    const char **items = os_app_alloc(ROWS * sizeof(*items));
+    s_pick = os_app_alloc(ROWS * sizeof(*s_pick));
+    char typed[TODO_TEXT_MAX] = "";
+    if (!items || !s_pick) {
+        os_app_heap_release(mark);
+        return;
+    }
+    s_pick_not = i;
+    int row = ui_choose_find("Sub-item of", "An item", items, ROWS, parent_fill, NULL, NULL, typed,
+                             sizeof(typed));
+    int p = row >= 0 && row < s_pick_n ? s_pick[row] : -1;
+    os_app_heap_release(mark);
+    if (p >= 0) {
+        todo_t *pt = todo_db_get(p);
+        pt->folded = false;
+        snprintf(todo_db_get(i)->parent, RECID_MAX, "%s", pt->id);
+        save();
+    }
+    show_list(i);
+}
+
+/* Holding an item's row in the list: Beam or Delete it without opening it, and its place
+ * among sub-items. */
 static void row_menu(int row)
 {
-    static const char *const items[] = {"Beam Item", "Delete Item..."};
+    enum { MENU_BEAM, MENU_DELETE, MENU_NEW_SUB, MENU_SUB_OF, MENU_OUT };
+    const char *items[5];
+    int cmds[5], n = 0;
     int item = row_item(row);
     todo_t *t = todo_db_get(item);
     if (!t || (priv_masked(t->priv) && !priv_unlock()) || shut_says(t)) {
         ui_form_draw(&s_list_form);
         return;
     }
-    int c = ui_table_row_menu(&s_list_form, ID_TABLE, row, items, todo_db_writable() ? 2 : 1);
-    if (c == 0) {
+    bool rw = todo_db_writable();
+    items[n] = "Beam Item";
+    cmds[n++] = MENU_BEAM;
+    if (rw) {
+        items[n] = "Delete Item...";
+        cmds[n++] = MENU_DELETE;
+        items[n] = "New Sub-item";
+        cmds[n++] = MENU_NEW_SUB;
+        if (is_sub(item)) {
+            items[n] = "Not a Sub-item";
+            cmds[n++] = MENU_OUT;
+        } else if (todo_db_children(item, NULL) == 0) {
+            items[n] = "Sub-item of...";
+            cmds[n++] = MENU_SUB_OF;
+        }
+    }
+    int c = ui_table_row_menu(&s_list_form, ID_TABLE, row, items, n);
+    switch (c < 0 ? -1 : cmds[c]) {
+    case MENU_BEAM: {
         todo_t copy = *t;
+        copy.parent[0] = '\0'; /* its item is not there */
         beam_send_fill(BEAM_TODO, copy.text, fill_item, &copy);
-    } else if (c == 1) {
+        break;
+    }
+    case MENU_DELETE:
         s_cur = item;
         item_delete();
+        break;
+    case MENU_NEW_SUB:
+        new_sub_item(item);
+        break;
+    case MENU_SUB_OF:
+        choose_parent(item);
+        break;
+    case MENU_OUT:
+        t->parent[0] = '\0';
+        save();
+        show_list(item);
+        break;
     }
 }
 
@@ -600,6 +803,7 @@ static bool todo_receive(const char *body, int len)
         ui_alert(UI_ALERT_ERROR, beam_alert_title(), "The item could not be read.", "OK");
         return false;
     }
+    t.parent[0] = '\0'; /* an item of its own here */
     if (!todo_db_init() || (todo_db_load(), !todo_db_writable())) {
         ui_alert(UI_ALERT_ERROR, beam_alert_title(), "todo.json cannot be changed right now.", "OK");
         return false;
@@ -760,7 +964,11 @@ void todo_find_setup(void)
 
 static void todo_start(void)
 {
-    if (!todo_db_init()) {
+    s_rows = os_app_alloc(TODO_MAX * sizeof(s_rows[0]));
+    s_pidx = os_app_alloc(TODO_MAX * sizeof(s_pidx[0]));
+    s_nrows = 0;
+    s_new_parent[0] = '\0';
+    if (!s_rows || !s_pidx || !todo_db_init()) {
         ui_alert(UI_ALERT_ERROR, "To Do List", "Not enough memory.", "OK");
         os_switch_app(os_home());
         return;
@@ -815,6 +1023,16 @@ static void todo_handle(const evt_t *e)
         case CMD_BEAM:
             beam_item();
             break;
+        case CMD_NEW_SUB: /* the form's item kept, then a sub-item of it */
+            if (s_form == &s_item_form) {
+                int at = item_store();
+                if (at >= 0) {
+                    new_sub_item(at);
+                } else {
+                    show_list(s_cur);
+                }
+            }
+            break;
         case CMD_PURGE:
             if (todo_db_writable() &&
                 ui_alert(UI_ALERT_CONFIRM, "Delete Completed", "Delete all completed items?",
@@ -844,12 +1062,13 @@ static void todo_handle(const evt_t *e)
             } else if (t && e->ctl.col == COL_CHECK && todo_db_writable() && shut_says(t)) {
                 ui_form_draw(&s_list_form);
             } else if (t && e->ctl.col == COL_CHECK && todo_db_writable()) {
-                bool moves = !t->done && t->repeat[0];
-                int at = t->done ? todo_db_untick(item) : -1;
-                if (moves) {
-                    at = todo_db_tick(item, today());
-                } else if (at < 0) {
-                    t->done = !t->done;
+                int at = -1;
+                if (!t->done) { /* its sub-items with it (todo_db_tick) */
+                    bool moves = t->repeat[0] != '\0';
+                    int r = todo_db_tick(item, today());
+                    at = moves ? r : -1;
+                } else if ((at = todo_db_untick(item)) < 0) {
+                    t->done = false;
                 }
                 save();
                 if (at >= 0) {
@@ -857,6 +1076,10 @@ static void todo_handle(const evt_t *e)
                 } else {
                     ui_form_draw_widget(&s_list_form, ID_TABLE);
                 }
+            } else if (t && e->ctl.col == COL_SUBS && todo_db_children(item, NULL) > 0 &&
+                       !is_sub(item)) {
+                t->folded = !t->folded; /* its sub-items shown or folded away */
+                show_list(item);
             } else if (t && todo_db_writable()) {
                 show_item(item);
             }

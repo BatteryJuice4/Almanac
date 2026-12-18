@@ -49,6 +49,58 @@ static void rules(int unit, int n, int32_t due, const char *rule, const char *te
     CHECK(!strcmp(got, text));
 }
 
+/* Sub-items: "parent" kept through a save, ticked with their item, unticked when it repeats,
+ * set free when their item is deleted as done. */
+static void sub_items(void)
+{
+    while (todo_db_count()) {
+        todo_db_remove(0);
+    }
+    todo_t p = item("Trip", 1, TODO_NO_DUE);
+    int pi = todo_db_add(&p);
+    char pid[RECID_MAX];
+    strcpy(pid, todo_db_get(pi)->id);
+    for (int k = 0; k < 2; k++) {
+        todo_t c = item(k ? "Charger" : "Passport", 2, TODO_NO_DUE);
+        strcpy(c.parent, pid);
+        todo_db_add(&c);
+    }
+    CHECK_EQ(todo_db_save(), 0);
+    CHECK_EQ(todo_db_load(), 3);
+    pi = todo_db_find(pid);
+    CHECK(pi >= 0);
+    int done = -1;
+    CHECK_EQ(todo_db_children(pi, &done), 2);
+    CHECK_EQ(done, 0);
+    char line[TODO_LINE_MAX];
+    CHECK(todo_db_format(todo_db_get(1), line, sizeof(line)) > 0);
+    CHECK(strstr(line, "\"parent\": \"") != NULL);
+    todo_t back;
+    CHECK(todo_db_parse(line, (int)strlen(line), &back));
+    CHECK(!strcmp(back.parent, pid));
+
+    todo_db_tick(pi, day(2026, 12, 13)); /* no rule: its sub-items done too */
+    CHECK_EQ(todo_db_children(pi, &done), 2);
+    CHECK_EQ(done, 2);
+
+    todo_db_get(pi)->done = false; /* a weekly one now: ticking unticks its steps */
+    todo_db_get(pi)->due = day(2026, 12, 13);
+    strcpy(todo_db_get(pi)->repeat, "FREQ=WEEKLY");
+    todo_db_tick(pi, day(2026, 12, 13));
+    pi = todo_db_find(pid);
+    CHECK_EQ(todo_db_children(pi, &done), 2);
+    CHECK_EQ(done, 0);
+    CHECK_EQ(todo_db_get(pi)->due, day(2026, 12, 20));
+
+    todo_db_get(pi)->done = true; /* deleted as done: the steps are items of their own */
+    todo_db_get(pi)->repeat[0] = '\0';
+    CHECK_EQ(todo_db_purge_done(), 2); /* it and the copy its last tick left */
+    CHECK_EQ(todo_db_count(), 2);
+    for (int i = 0; i < todo_db_count(); i++) {
+        CHECK(todo_db_get(i)->parent[0] == '\0');
+    }
+}
+
 static void repeating(void)
 {
     rules(TODO_REP_NONE, 1, 0, "", "Never");
@@ -263,5 +315,6 @@ int main(int argc, char **argv)
     CHECK(todo_db_parse(odd, (int)strlen(odd), &third) && !third.who[0]);
 
     repeating();
+    sub_items();
     TEST_MAIN_END();
 }

@@ -3,7 +3,9 @@
  *
  *   [
  *     {"id": "5f0c...-...", "text": "Order display samples", "done": false, "priority": 1,
- *      "due": "2026-11-20", "changed": "2026-11-24T15:30:00Z"}
+ *      "due": "2026-11-20", "changed": "2026-11-24T15:30:00Z"},
+ *     {"id": "77ab...-...", "text": "Ask for the 4.4\" one", "done": false, "priority": 1,
+ *      "parent": "5f0c...-..."}
  *   ]
  *
  * "priority" is 1 (highest) to 5; "due", "private" and "changed" are optional. "id" is the
@@ -17,6 +19,10 @@
  * that does not know this, is treated the same when the list is opened (todo_db_roll).
  * "contact" is the person it is with, {"id": "<vCard UID>", "name": "Ada Okafor"}
  * (apps/address/people.h).
+ * "parent" is the ID of the item it is a sub-item of (one level: a sub-item has none of its
+ * own). A sub-item whose parent is not in the list is shown as an item of its own. Ticking an
+ * item off ticks its sub-items too; when it repeats instead, they are unticked for the next
+ * time (todo_db_tick). Deleting completed items leaves no sub-item pointing at one gone.
  * Other keys are ignored and are not written back. The list is kept sorted by priority,
  * then due date (undated last), and otherwise keeps file order.
  *
@@ -50,6 +56,8 @@ typedef struct {
     bool priv;        /* "private": true (os/priv.h) */
     char repeat[TODO_REP_MAX]; /* the rule, "" = none */
     char who[PERSON_TEXT + 1]; /* the person it is with (a people.h list of one), or "" */
+    char parent[RECID_MAX];    /* the item it is a sub-item of, or "" */
+    bool folded;               /* its sub-items not shown (not saved) */
     bool shut;          /* private and sealed (os/seal.h), the key not unlocked: its text
                            reads "", it is view only and written back as it was read */
     uint32_t raw_at;    /* shut: its object as read, in the db's pool (+1; 0 = none) */
@@ -74,6 +82,10 @@ int todo_db_resort(int i);
 int todo_db_reseal(void);
 /* Removes completed items; returns how many. */
 int todo_db_purge_done(void);
+/* The item with this ID, or -1. */
+int todo_db_find(const char *id);
+/* Item i's sub-items: how many, and *done of them ticked (may be NULL). */
+int todo_db_children(int i, int *done);
 
 /* Ticks item i off on day `today`. Without a rule, or past its last date, it is just done.
  * With one: see "repeat" above. Returns the index of the item that repeats, or of the one

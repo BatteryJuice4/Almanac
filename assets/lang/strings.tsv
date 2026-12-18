@@ -1184,3 +1184,11 @@ There is no memo called “%s”. Make one?	No hay ninguna nota llamada «%s». 
 Make|Cancel	Crear|Cancelar	Créer|Annuler	Anlegen|Abbrechen	作成|キャンセル
 This memo has no title to link to.	Esta nota no tiene título al que enlazar.	Ce mémo n'a pas de titre auquel lier.	Dieses Memo hat keinen Titel zum Verlinken.	このメモにはリンク先になるタイトルがありません。
 No memo links to this one yet.	Todavía ninguna nota enlaza con esta.	Aucun mémo ne renvoie encore à celui-ci.	Noch kein Memo verlinkt hierher.	このメモにリンクしているメモはまだありません。
+New Sub-item	Nueva subtarea	Nouvelle sous-tâche	Neue Unteraufgabe	新しいサブ項目
+Sub-item	Subtarea	Sous-tâche	Unteraufgabe	サブ項目
+Sub-item of...	Subtarea de...	Sous-tâche de...	Unteraufgabe von...	親の項目...
+Sub-item of	Subtarea de	Sous-tâche de	Unteraufgabe von	親の項目
+Not a Sub-item	No es subtarea	Pas une sous-tâche	Keine Unteraufgabe	サブ項目にしない
+An item	Una tarea	Une tâche	Eine Aufgabe	項目
+Delete this item and its %d sub-items?	¿Eliminar esta tarea y sus %d subtareas?	Supprimer cette tâche et ses %d sous-tâches ?	Diese Aufgabe und ihre %d Unteraufgaben löschen?	この項目と%d個のサブ項目を削除しますか？
+Delete this item and its sub-item?	¿Eliminar esta tarea y su subtarea?	Supprimer cette tâche et sa sous-tâche ?	Diese Aufgabe und ihre Unteraufgabe löschen?	この項目とサブ項目を削除しますか？
