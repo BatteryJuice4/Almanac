@@ -4348,3 +4348,16 @@ recording carries its text along. Desktop's Voice tab lists the recordings with 
 transcribes chosen ones or all without text in the background, lets the text be corrected, and
 makes a memo with a link and the text, as the device's Attach to New Memo does.
 
+
+## 2026-12-18: Calendar and contacts accounts in Desktop
+
+Plan item 8's "CalDAV/CardDAV accounts". Desktop syncs the open folder's Date Book, To Do and
+Address with a CalDAV/CardDAV server itself (Qt Network and Qt Xml, no new library), finding the
+collections through `.well-known`, the principal and its homes. **The rules are DAV Sync's**
+(`../Almanac-Apps/crates/dav/src/plan.rs`), ported line for line, so a record synced by the device
+and by Desktop is treated alike: a change beats a deletion, both copies are kept when both sides
+changed, first syncs are matched by UID with the newer winning. Private records are sent only when
+the account says so; encrypted (sealed) ones never. Passwords are kept in Desktop's settings when
+the user chooses (as mail programs do) or asked for each time. Nothing changed on the device or in
+any file format; a to-do's `"parent"` goes out as `RELATED-TO` (Desktop's import/export too).
+Google's CalDAV (OAuth) is not supported.

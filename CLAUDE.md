@@ -1065,6 +1065,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    space, OS version, apps) in `PDA/.device.json` at USB sync and after a link sync, and the link's `device` request.
    **Voice memo transcripts 2026-12-18:** Desktop transcribes with whisper.cpp on the PC into `PDA/voice/<name>.txt`;
    Voice Memo's Attach to New Memo includes the text, and renaming or deleting a recording carries it (`tests/ui/voicetext.txt`).
+   **Calendar and contacts accounts 2026-12-18:** Desktop syncs Date Book, To Do and Address with CalDAV/CardDAV
+   servers by DAV Sync's rules (its `src/dav.cpp`, `docs/dav.md`; no device change). **A change to the Apps repo's
+   `crates/dav/src/plan.rs` goes into Desktop's `dav.cpp` too.**
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
