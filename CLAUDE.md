@@ -1063,6 +1063,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    transport (`link_tp_t`).**
    **Desktop's Device page, device side, 2026-12-18:** `os/devinfo.c` (JSON summary: battery and its history,
    space, OS version, apps) in `PDA/.device.json` at USB sync and after a link sync, and the link's `device` request.
+   **Voice memo transcripts 2026-12-18:** Desktop transcribes with whisper.cpp on the PC into `PDA/voice/<name>.txt`;
+   Voice Memo's Attach to New Memo includes the text, and renaming or deleting a recording carries it (`tests/ui/voicetext.txt`).
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,

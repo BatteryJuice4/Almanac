@@ -110,6 +110,18 @@ and spaces, parentheses and `%` in the file name are written `%20`, `%28`, `%29`
   their label). **Deleting** it leaves the links (the message says so).
 - On a PC the link opens the file from any Markdown viewer that follows relative links.
 
+## Transcripts
+
+Almanac Desktop turns recordings into text on the PC (its Voice tab; whisper.cpp, nothing sent
+anywhere) and keeps the text beside the recording: `PDA/voice/<name>.txt` for `<name>.wav`,
+plain UTF-8, paragraphs split by blank lines (2026-12-18). On the device, Voice Memo:
+
+- **Attach to New Memo** puts the text after the link, after a blank line.
+- **Renaming** a recording renames its text; **deleting** one deletes its text (Desktop can make
+  it again from the recording, which goes to the Trash).
+
+`tests/ui/voicetext.txt`.
+
 ## Pins (audio module, XIAO ESP32S3)
 
 | XIAO | GPIO | Use |

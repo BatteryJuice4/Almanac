@@ -171,6 +171,19 @@ static void path_of(const char *name, char *out, int cap)
     snprintf(out, (size_t)cap, VOICE_DIR "/%s", name);
 }
 
+/* The recording's text, transcribed by Almanac Desktop: beside it, .txt for .wav (docs/audio.md
+ * "Transcripts"). */
+static void text_path_of(const char *name, char *out, int cap)
+{
+    char st[HAL_FS_PATH_MAX];
+    stem_of(name, st, sizeof(st));
+    size_t n = strlen(st);
+    if (n > 4 && !strcmp(st + n - 4, ".WAV")) {
+        st[n - 4] = '\0';
+    }
+    snprintf(out, (size_t)cap, VOICE_DIR "/%s.txt", st);
+}
+
 /* ---- The list -------------------------------------------------------------------------- */
 
 static bool is_wav(const char *n)
@@ -648,6 +661,12 @@ static void rename_selected(void)
             draw_all();
             return;
         } else {
+            char t_from[HAL_FS_PATH_MAX], t_to[HAL_FS_PATH_MAX];
+            text_path_of(old, t_from, sizeof(t_from));
+            text_path_of(name, t_to, sizeof(t_to));
+            if (hal_fs_stat(t_from, &st) >= 0) {
+                hal_fs_rename(t_from, t_to); /* its text goes with it */
+            }
             relink_memos(old, name);
             load();
             select_row(find_rec(name));
@@ -675,6 +694,9 @@ static void delete_selected(void)
         int at = s_table.sel;
         if (!trash_file(TRASH_VOICE, p, false) && trash_gone_for_good() && hal_fs_remove(p) < 0) {
             ui_alert(UI_ALERT_ERROR, "Delete", "The recording could not be deleted.", "OK");
+        } else {
+            text_path_of(sel, p, sizeof(p));
+            hal_fs_remove(p); /* its text, if Desktop made one: made again from the recording */
         }
         load();
         s_pos_ms = 0;
@@ -691,7 +713,7 @@ static void attach_new_memo(void)
         draw_all();
         return;
     }
-    char *text = os_app_alloc(512);
+    char *text = os_app_alloc(MEMO_TEXT_MAX);
     if (!text || !memo_db_init()) {
         return;
     }
@@ -700,7 +722,25 @@ static void attach_new_memo(void)
     if (voice_link_make(sel, rec_ms(s_table.sel), link, sizeof(link)) < 0) {
         return;
     }
-    snprintf(text, 512, "Voice memo %s\n\n%s\n", st, link);
+    int len = snprintf(text, MEMO_TEXT_MAX, "Voice memo %s\n\n%s\n", st, link);
+    /* With its text after the link, when Almanac Desktop transcribed it. */
+    char tp[HAL_FS_PATH_MAX];
+    text_path_of(sel, tp, sizeof(tp));
+    int fd = hal_fs_open(tp, HAL_FS_READ);
+    if (fd >= 0) {
+        int room = MEMO_TEXT_MAX - 3 - len; /* a blank line before, a newline and the NUL after */
+        int n = room > 0 ? hal_fs_read(fd, text + len + 1, room) : 0;
+        hal_fs_close(fd);
+        while (n > 0 && (text[len + n] == '\n' || text[len + n] == '\r' || text[len + n] == ' ')) {
+            n--;
+        }
+        if (n > 0) {
+            text[len] = '\n';
+            len += 1 + n;
+            text[len++] = '\n';
+            text[len] = '\0';
+        }
+    }
     memo_db_load();
     int i = memo_db_save(-1, text);
     if (i < 0) {

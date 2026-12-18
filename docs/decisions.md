@@ -4336,3 +4336,15 @@ link, and a new link request `device` that answers it any time. The power histor
 days and to what fits a Bluetooth message. Desktop's page reads the file, asks for a fresh one over
 Wi-Fi or Bluetooth, and finds app updates in the store lists it already has.
 
+## 2026-12-18: Voice memos to text in Desktop
+
+Plan item 8's "voice memos (local transcription only)". Desktop uses **whisper.cpp** (MIT, a
+submodule there, CPU only, built optimised even in debug builds) with a Whisper model the user
+downloads once from Hugging Face (Tiny to Small, English-only or any language; Base, English by
+default; or a model file of their own). Nothing recorded leaves the PC. The text is a new file on
+the card, `PDA/voice/<name>.txt` beside the recording (`docs/audio.md` "Transcripts"), so the
+device can use it: Voice Memo's Attach to New Memo includes it, and renaming or deleting a
+recording carries its text along. Desktop's Voice tab lists the recordings with their text,
+transcribes chosen ones or all without text in the background, lets the text be corrected, and
+makes a memo with a link and the text, as the device's Attach to New Memo does.
+

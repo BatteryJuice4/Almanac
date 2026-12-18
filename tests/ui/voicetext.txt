@@ -1,0 +1,28 @@
+# themes: mono
+# A recording's text, transcribed by Almanac Desktop (PDA/voice/<name>.txt, docs/audio.md
+# "Transcripts"): Attach to New Memo puts it after the link; renaming the recording renames it;
+# deleting the recording deletes it.
+settime 2026-12-06T10:15
+exp insert audio                # opens Voice Memo
+wait 100
+tap 30 229                      # Record
+wait 1000
+tap 30 229                      # Stop: 2026-12-06_10-15-00.wav
+putfile /sd/PDA/voice/2026-12-06_10-15-00.txt Remember\sto\sbuy\smilk.\n\nAnd\scall\sthe\splumber.\n\n
+key menu
+tap 40 64                       # Record > Attach to New Memo
+check voicetext_memo_$THEME     # the link, then the text
+filehas /sd/PDA/memos/0001.md (0:01)](../voice/2026-12-06_10-15-00.wav)\n\nRemember\sto\sbuy\smilk.\n\nAnd\scall\sthe\splumber.\n
+app voice
+tap 60 85                       # the recording
+key menu
+tap 40 26                       # Record > Rename...
+type \b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\bShopping\n
+filehas /sd/PDA/voice/Shopping.txt Remember\sto\sbuy\smilk.
+nofile /sd/PDA/voice/2026-12-06_10-15-00.txt
+key menu
+tap 40 44                       # Record > Delete...
+tap 34 220                      # Delete: the recording to the trash, its text gone
+nofile /sd/PDA/voice/Shopping.txt
+nofile /sd/PDA/voice/Shopping.wav
+check voicetext_deleted_$THEME
