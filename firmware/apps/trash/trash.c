@@ -52,6 +52,53 @@ static void path_of(const char *name, char *out, int cap)
 
 static void purge(void);
 
+/* The last delete, for its app's Undo (trash.h). */
+static char s_undo[TRASH_UNDO_MAX][HAL_FS_NAME_MAX]; /* names in TRASH_DIR */
+static char s_undo_from[HAL_FS_PATH_MAX];            /* where the one moved file was */
+static int s_undo_n = -1;                             /* -1: nothing to undo, or too much */
+
+static void undo_note(const char *path, const char *from)
+{
+    if (s_undo_n < 0) {
+        return;
+    }
+    if (s_undo_n >= TRASH_UNDO_MAX || (from && s_undo_from[0])) {
+        s_undo_n = -1; /* too much to keep: no undo */
+        return;
+    }
+    const char *base = strrchr(path, '/');
+    snprintf(s_undo[s_undo_n++], HAL_FS_NAME_MAX, "%s", base ? base + 1 : path);
+    if (from) {
+        snprintf(s_undo_from, sizeof(s_undo_from), "%s", from);
+    }
+}
+
+void trash_undo_begin(void)
+{
+    s_undo_n = 0;
+    s_undo_from[0] = '\0';
+}
+
+bool trash_undo(void)
+{
+    if (s_undo_n <= 0) {
+        s_undo_n = -1;
+        return false;
+    }
+    bool ok = true;
+    for (int i = 0; i < s_undo_n; i++) {
+        char path[HAL_FS_PATH_MAX];
+        path_of(s_undo[i], path, sizeof(path));
+        int rc = s_undo_from[0] && i == 0 && !fs_exists(s_undo_from)
+                     ? hal_fs_rename(path, s_undo_from)
+                 : s_undo_from[0] ? HAL_FS_EEXIST /* a new one has its name: it stays here */
+                                  : hal_fs_remove(path);
+        ok = ok && rc >= 0;
+    }
+    s_undo_n = -1;
+    return ok;
+}
+
 /* A name nothing here has yet: `rest` is what follows the time. */
 static bool new_path(const char *rest, char *out, int cap)
 {
@@ -166,6 +213,8 @@ bool trash_file(trash_kind_t kind, const char *path, bool priv)
     int rc = hal_fs_rename(path, to);
     if (rc < 0) {
         LOG_W(TAG, "%s: not moved (%d)", path, rc);
+    } else {
+        undo_note(to, path);
     }
     return rc >= 0;
 }
@@ -184,13 +233,15 @@ bool trash_sketch(int i)
     return trash_file(TRASH_SKETCH, path, false);
 }
 
+static char s_rec_path[HAL_FS_PATH_MAX]; /* the record file being written */
+
 /* Starts the file for a record; its writer is then filled and committed. */
 static bool record_open(fs_writer_t *w, trash_kind_t kind, bool priv)
 {
-    char rest[48], path[HAL_FS_PATH_MAX];
+    char rest[48];
     purge_daily();
     snprintf(rest, sizeof(rest), "%s%s%s", priv ? PRIVATE : "", s_kind[kind].key, s_kind[kind].ext);
-    return new_path(rest, path, sizeof(path)) && fs_writer_open(w, path) == 0;
+    return new_path(rest, s_rec_path, sizeof(s_rec_path)) && fs_writer_open(w, s_rec_path) == 0;
 }
 
 static bool record_close(fs_writer_t *w, bool ok)
@@ -199,7 +250,11 @@ static bool record_close(fs_writer_t *w, bool ok)
         fs_writer_abort(w);
         return false;
     }
-    return fs_writer_commit(w) == 0;
+    if (fs_writer_commit(w) != 0) {
+        return false;
+    }
+    undo_note(s_rec_path, NULL);
+    return true;
 }
 
 static bool put_todo(fs_writer_t *w, const todo_t *t)

@@ -4100,3 +4100,24 @@ Choices: Italian "tu", Brazilian Portuguese ("você", Ajustes, Excluir), Polish 
 than two forms, so a "%d hours" text uses an abbreviation ("godz.", "год") or "Pozycje: %d", which fit any
 number; a fuller fix would be a plural-aware `tr_n()` (later, if native speakers ask). Like the other
 translations these are first versions that need a native speaker's reading; the Help pages stay English.
+
+## 2026-12-17: Short messages with Undo, as built (item 7, `pda.h` revision 54)
+
+- **The toolkit:** `ui/toast.c` (`ui_toast(text, action, ms)`): a dark bar just above the bottom of
+  the app area, over whatever the app draws, with an action word at its right. 4 s with an action,
+  2.5 s without, at most 10 s. It is drawn again by `ui_fb_flush`'s new overlay hook when the rows
+  under it change, so apps need not know it is there. A tap on the action posts `EVT_TOAST` value 1;
+  its time, a tap beside the action, a new message or a dialog opening give value 0; `EVT_REDRAW`
+  follows either way. Other taps reach the app. Changing apps takes it away silently. A dialog
+  (`ui_fb_save_rows`) closes it first, so the dialog's saved rows never hold the bar; its news comes
+  when the app loop gets events back (`ui_modal_post_missed`).
+- **Built in:** Memo Pad and To Do delete at once as before (after the same question) and then show
+  "Memo deleted" / "Item deleted" with Undo. Undo takes the step back out of Trash:
+  `trash_undo_begin()` before a delete records the files it puts there (up to 16), `trash_undo()`
+  moves a moved file back or removes the record files (To Do puts its items back itself from copies
+  on the app heap, sub-items too). Private memos and shut (encrypted) items: a memo is a file and
+  comes back as it was; a shut to-do gets no Undo (its copy cannot be rewritten). Address and Date
+  Book keep their question only for now.
+- **For apps:** `pda_toast(message, action, ms)` returns an id; `PDA_EVT_TOAST` (id, value). Lua
+  `pda.toast` and the callback `toast(id, used)`; `sdk/examples/crumbs.pda`, `tests/ui/crumbs.txt`,
+  `tests/ui/toast.txt`.

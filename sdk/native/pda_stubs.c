@@ -1025,3 +1025,8 @@ int pda_doc_remove(int kind, const char *name)
 {
     return pda__api->doc_remove(kind, name);
 }
+
+int pda_toast(const char *message, const char *action, int ms)
+{
+    return pda__api->toast(message, action, ms);
+}

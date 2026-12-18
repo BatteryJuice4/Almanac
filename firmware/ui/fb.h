@@ -94,6 +94,11 @@ bool ui_fb_is_dirty(void);
 
 /* Send dirty rows to the display, one hal_lcd_flush() per contiguous run. */
 void ui_fb_flush(void);
+/* Whether row y changed since the last flush. */
+bool ui_fb_row_dirty(int y);
+/* Called by ui_fb_flush before it sends anything: something drawn over every screen (the
+ * toast, ui/toast.h) draws itself again if its rows changed. One at a time; NULL: none. */
+void ui_fb_set_overlay(void (*fn)(void));
 /* The same, but left for later while more events wait (`more`: evt_pending()), so that a
  * pen's points are not held up by a slow display; never for longer than FLUSH_LATEST_MS. */
 #define FLUSH_LATEST_MS 60

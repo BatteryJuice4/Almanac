@@ -139,6 +139,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `reminder(slot)` | Revision 44: reminder `slot` (`pda.remind`) rang, while the app was open or before this start. |
 | `ble(what, ...)` | Revision 50: news from Bluetooth LE devices: `("scanned", n)` (or `nil, why`), `("connected")` (or `why`), `("read", bytes, characteristic)` (or `nil, why`), `("written")` / `("subscribed")` (or `why`), `("value", bytes, characteristic)` for each notification, `("gone")`. |
 | `media(what, value)` | Revision 53, only for the app that started the music player: `"state"` and `"playing"`, `"paused"` or `"stopped"`; `"track"` and the song's place in the list (from 1); `"ended"` (the list played to its end); `"error"` and the song that can't be played (skipped). |
+| `toast(id, used)` | Revision 54: the short message `pda.toast` returned `id` for is gone; `used` is true if its action was tapped. |
 | `played(why)` | Revision 49: the sound from `pda.play` ended (`why` nil), or stopped (`"no speaker"`: the module was taken out; `"speaker error"`). |
 | `mic(waiting, why)` | Revision 39: sound from the microphone (`pda.mic_open`), about 16 times a second: how many samples wait. nil and why when it stopped (the module was taken out). |
 
@@ -666,6 +667,7 @@ Revision 8 dialogs:
 | `pda.prompt_number(title, [label], [value], [min], [max])` | Revision 13. A whole number from `min` to `max` (default: any 32-bit number), typed or tapped on a keypad; its `-` changes the sign when `min` is below 0. A number out of range is not taken: the range shows dark under the field. Returns the number, or nil for Cancel. |
 | `pda.clipboard([text])` | Revision 14. With `text`, puts it on the clipboard every app's Cut, Copy and Paste share (at most 16,383 bytes); without, returns what is there (`""` if nothing). Fields need none of this: their Edit menu and shortcut letters work by themselves. Text an app puts there itself is not kept in Edit ▸ Clipboard History..., which lists only what the user copied or cut in fields. |
 | `pda.status(message, [ms])` | A one-line message on a dark bar along the bottom of the app area for `ms` (default 2000, at most 10000); then the app's `draw()` runs to paint that part again. `pda.status(nil)` takes it away now. |
+| `pda.toast(message, [action], [ms])` | Revision 54. A short message on a dark bar just above the bottom of the app area, over the app, with an action word at its right such as `"Undo"`; `ms` 0 or left out for 4000 with an action, 2500 without (at most 10000). Returns its id; then `toast(id, used)` says whether the action was tapped (`true`) or it went unused (its time ran out, a tap beside the action, a new message or a dialog), and `draw()` runs to paint under it. Taps elsewhere reach the app as usual. The way to delete: at once, keeping what an undo needs, with `pda.toast(name .. " deleted", "Undo")`. Example: `sdk/examples/crumbs.pda`. |
 
 ### Time
 
@@ -981,3 +983,5 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 54 adds short messages with an action such as Undo: `pda_toast(message, action, ms)` returns
+an id, and `PDA_EVT_TOAST` (id, value 1 if the action was tapped, else 0) and `PDA_EVT_REDRAW` follow.

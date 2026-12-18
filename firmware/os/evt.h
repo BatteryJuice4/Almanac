@@ -67,6 +67,8 @@ typedef enum {
     EVT_QUICKNOTE,    /* the pen held still in the writing area: a quick note (os/quicknote.h) */
     EVT_FLD_LINK,     /* a [[link]] tapped in a field with marks: ctl.id, ctl.value = where its
                          name starts (ui/fieldmarks.h) */
+    EVT_TOAST,        /* a short message ended (ui/toast.h): ctl.id = its id, ctl.value = 1 if
+                         its action was tapped, 0 if it went unused */
     EVT_COUNT
 } evt_type_t;
 

@@ -3609,6 +3609,17 @@ static int l_play(lua_State *L)
     return 1;
 }
 
+/* pda.toast(message [, action [, ms]]) -> id: a short message; toast(id, used) follows. */
+static int l_toast(lua_State *L)
+{
+    const char *msg = luaL_checkstring(L, 1);
+    const char *action = luaL_optstring(L, 2, NULL);
+    lua_Integer ms = luaL_optinteger(L, 3, 0);
+    luaL_argcheck(L, ms >= 0 && ms <= 10000, 3, "0..10000 ms");
+    lua_pushinteger(L, pda_toast(msg, action, (int)ms));
+    return 1;
+}
+
 static int l_play_stop(lua_State *L)
 {
     (void)L;
@@ -4301,6 +4312,7 @@ int luaopen_pda(lua_State *L)
         {"download_progress", l_download_progress},
         {"remove_document", l_remove_document},
         {"play_stop", l_play_stop},
+        {"toast", l_toast},           /* revision 54 */
         {"play_position", l_play_position},
         {"ble_scan", l_ble_scan}, /* revision 50 */
         {"ble_devices", l_ble_devices},

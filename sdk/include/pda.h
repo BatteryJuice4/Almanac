@@ -81,7 +81,8 @@
  * revision 52 (2026-12-17) UTC time (pda_time_utc); revision 53 (2026-12-17) music and
  * podcasts: a player that goes on after the app stops (pda_media_*, PDA_EVT_MEDIA), the card's
  * music and podcast folders (PDA_DOC_MUSIC, PDA_DOC_PODCAST, pda_doc_remove) and downloads
- * into a file (pda_http_download, PDA_NET_PROGRESS).
+ * into a file (pda_http_download, PDA_NET_PROGRESS); revision 54 (2026-12-17) short messages
+ * with an action such as Undo (pda_toast, PDA_EVT_TOAST).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -121,7 +122,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 53
+#define PDA_API_REVISION 54
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -311,6 +312,8 @@ typedef enum {
                                See "Bluetooth LE" below */
     PDA_EVT_MEDIA = 21,     /* revision 53: key: PDA_MEDIA_EV_* (what happened), value: as it
                                says. Only for the app that started the music. See "Music" */
+    PDA_EVT_TOAST = 22,     /* revision 54: id: the short message (pda_toast), value: 1 if its
+                               action was tapped, 0 if it went unused. PDA_EVT_REDRAW follows */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -820,6 +823,16 @@ void pda_progress_close(void);
  * at most 10000), then PDA_EVT_REDRAW so the app paints that part again. A new one
  * replaces it. NULL takes it away now. */
 void pda_status(const char *message, int ms);
+
+/* ---- Short messages (revision 54) -------------------------------------------------------
+ * A dark bar just above the bottom of the app area, over the app, for `ms` milliseconds (0:
+ * 4000 with an action, 2500 without; at most 10000), with an action word at its right such
+ * as "Undo" (NULL or "": none). Returns its id (> 0). Then PDA_EVT_TOAST: id = that, value =
+ * 1 if the action was tapped, 0 if it went unused (its time, a tap beside the action, a new
+ * one, a dialog), and PDA_EVT_REDRAW to paint under it. Taps elsewhere reach the app as usual;
+ * the bar goes with the app. The usual way to delete: do it at once, keep what an undo needs,
+ * and offer "Undo"; let it go at value 0. Keep the message short: "Note deleted". */
+int pda_toast(const char *message, const char *action, int ms);
 
 /* ---- Clipboard (revision 14) ------------------------------------------------------------ */
 

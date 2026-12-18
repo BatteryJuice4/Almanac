@@ -59,6 +59,15 @@ bool trash_event(int i);     /* event i of dbk_db: the whole series */
 /* "It can't be kept in Trash...": true = delete it anyway. */
 bool trash_gone_for_good(void);
 
+/* ---- Undo (ui/toast.h, 2026-12-17): an app offers "Undo" after a delete. trash_undo_begin()
+ * before it; what goes into the trash from then on (up to TRASH_UNDO_MAX files) is the step.
+ * trash_undo() takes it out again: a moved file goes back where it was; a record's file is
+ * deleted, as the app puts the record back itself from the copy it kept. False if something
+ * could not be put back (then it stays in the trash) or the step was too big to keep. ---- */
+#define TRASH_UNDO_MAX 16
+void trash_undo_begin(void);
+bool trash_undo(void);
+
 /* ---- The list ---- */
 
 /* Reads the folder into out (newest first; at most cap) and deletes what has been there for

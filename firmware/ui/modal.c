@@ -14,6 +14,7 @@
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
 #include "ui/form.h"
+#include "ui/toast.h"
 
 static void close_saved(bool saved)
 {
@@ -44,6 +45,7 @@ static unsigned s_missed;
 
 void ui_modal_post_missed(void)
 {
+    ui_toast_post_owed(); /* a short message a dialog closed */
     for (unsigned i = 0; i < sizeof(k_news) / sizeof(k_news[0]); i++) {
         if (s_missed & (1u << i)) {
             evt_post_simple((evt_type_t)k_news[i]);

@@ -1,0 +1,61 @@
+# themes: both
+# Short messages with an action (ui/toast.h, pda.h revision 54): deleting a memo shows "Memo
+# deleted" with Undo, which brings it back out of the trash; deleting a to-do and leaving the
+# message alone lets it go; a tap beside the action closes it at once.
+key app4                        # Memo Pad
+tap 24 229                      # New
+write Groceries
+tap 24 229                      # Done
+wait 50
+down 60 27                      # hold its row
+wait 600
+up 60 27
+tap 70 54                       # Delete Memo...
+wait 50
+tap 28 220                      # OK
+wait 50
+check toast_memo_$THEME         # gone, the message with Undo
+tap 210 196                     # Undo
+wait 50
+check toast_memo_back_$THEME    # back in the list, the bar gone
+down 60 27
+wait 600
+up 60 27
+tap 70 54
+wait 50
+tap 28 220
+wait 50
+tap 60 196                      # beside Undo: closed, still deleted
+wait 50
+check toast_memo_closed_$THEME
+settime 2026-12-13T09:00
+key app3                        # To Do List: an item with a sub-item
+tap 24 229                      # New
+type Pack for the trip
+tap 22 229                      # OK
+down 100 28
+wait 700
+up 100 28
+tap 120 78                      # New Sub-item
+type Passport
+tap 22 229
+down 100 28                     # Pack for the trip held
+wait 700
+up 100 28
+tap 120 62                      # Delete Item...
+wait 50
+tap 26 220                      # OK: Passport goes with it
+wait 50
+check toast_todo_$THEME
+tap 210 196                     # Undo: both back, still one under the other
+wait 50
+check toast_todo_back_$THEME
+filehas /sd/PDA/todo.json "text":\s"Passport"
+down 100 28
+wait 700
+up 100 28
+tap 120 62
+wait 50
+tap 26 220
+wait 4500                       # left alone: it goes by itself
+check toast_todo_gone_$THEME

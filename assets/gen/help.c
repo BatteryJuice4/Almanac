@@ -218,7 +218,9 @@ const help_page_t help_pages[] = {
      "\n"
      "- Tap one, then **Put Back** to have it in its app again.\n"
      "- **Put Back All...** and **Empty Trash...** are in the menu.\n"
-     "- After 30 days they are gone for good.\n"},
+     "- After 30 days they are gone for good.\n"
+     "\n"
+     "Just after deleting a memo or a to-do item, **Undo** on the dark bar at the bottom puts it back at once.\n"},
     {"en", "voice",
      "Recordings, when the device or a module has a microphone.\n"
      "\n"

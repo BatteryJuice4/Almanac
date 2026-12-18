@@ -1,0 +1,24 @@
+# themes: both
+# pda.h revision 54 (sdk/examples/crumbs.pda): pda.toast's short message with Undo after a
+# delete; Undo puts the row back; left alone, it goes and app.toast hears it went unused.
+copydir sdk/examples/crumbs.pda /sd/PDA/apps/crumbs.pda
+usb connect
+usb eject
+wait 100
+app crumbs
+wait 50
+down 40 41                      # hold Milk
+wait 600
+up 40 41
+tap 50 66                       # Delete
+wait 50
+check crumbs_deleted_$THEME
+tap 210 196                     # Undo
+wait 50
+check crumbs_back_$THEME
+down 40 55                      # hold Apples
+wait 600
+up 40 55
+tap 50 80
+wait 4500
+check crumbs_gone_$THEME

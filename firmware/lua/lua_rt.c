@@ -721,6 +721,11 @@ static int dispatch(lua_State *L)
             return 0;
         }
         break;
+    case PDA_EVT_TOAST: /* toast(id, used) */
+        lua_pushinteger(L, e->id);
+        lua_pushboolean(L, e->value != 0);
+        n = 2;
+        break;
     default:
         break;
     }
@@ -879,6 +884,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_MEDIA:
         call("media", &pe);
+        break;
+    case PDA_EVT_TOAST:
+        call("toast", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

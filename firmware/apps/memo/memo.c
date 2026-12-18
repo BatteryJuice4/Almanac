@@ -29,6 +29,7 @@
 #include "os/shortcuts.h"
 #include "os/templates.h"
 #include "os/tr.h"
+#include "ui/toast.h"
 #include "ui/form.h"
 #include "ui/fieldmarks.h"
 #include "ui/textcmp.h"
@@ -322,14 +323,22 @@ static int save_current(void)
     return rc;
 }
 
+static uint16_t s_undo_toast;           /* "Memo deleted  Undo" showing (ui/toast.h) */
+static char s_undo_name[MEMO_NAME_MAX]; /* the memo it puts back */
+
 static void delete_current(void)
 {
     if (ui_alert(UI_ALERT_CONFIRM, "Delete Memo", "Delete the current memo?", "OK|Cancel") != 0) {
         return;
     }
     int at = s_cur;
-    if (s_cur >= 0 && !trash_memo(s_cur) && !trash_gone_for_good()) {
+    trash_undo_begin();
+    bool kept = s_cur >= 0 && trash_memo(s_cur);
+    if (s_cur >= 0 && !kept && !trash_gone_for_good()) {
         return;
+    }
+    if (s_cur >= 0) {
+        snprintf(s_undo_name, sizeof(s_undo_name), "%s", memo_db_name(s_cur));
     }
     if (s_cur >= 0 && memo_db_delete(s_cur) < 0) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be deleted.", "OK");
@@ -338,6 +347,24 @@ static void delete_current(void)
     s_dirty = false;
     s_cur = -1;
     show_list(at < memo_db_count() ? at : memo_db_count() - 1);
+    s_undo_toast = kept ? ui_toast("Memo deleted", "Undo", 0) : 0;
+}
+
+/* Undo on "Memo deleted": its file comes back from the trash. */
+static void undo_delete(void)
+{
+    if (!trash_undo()) {
+        ui_toast("It could not be put back.", NULL, 0);
+        return;
+    }
+    memo_db_load();
+    int at = 0;
+    for (int i = 0; i < memo_db_count(); i++) {
+        at = !strcmp(memo_db_name(i), s_undo_name) ? i : at;
+    }
+    if (s_form == &s_list_form) {
+        show_list(at);
+    }
 }
 
 static void new_memo(void)
@@ -902,6 +929,15 @@ void memo_quick_saved(void)
 
 static void memo_handle(const evt_t *e)
 {
+    if (e->type == EVT_TOAST) {
+        if (e->ctl.id == s_undo_toast) {
+            s_undo_toast = 0;
+            if (e->ctl.value) {
+                undo_delete();
+            }
+        }
+        return;
+    }
     if (e->type == EVT_REDRAW) {
         ui_form_draw(s_form);
         ui_form_sync_scrollbars(s_form);

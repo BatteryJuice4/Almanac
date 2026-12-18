@@ -207,4 +207,5 @@ const pda_api_table_t pda_api_table = {
     pda_http_download,
     pda_http_progress,
     pda_doc_remove,
+    pda_toast,
 };

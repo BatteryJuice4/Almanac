@@ -215,6 +215,8 @@ Records deleted in the last 30 days.
 - Tap one, then **Put Back** to have it in its app again.
 - **Put Back All...** and **Empty Trash...** are in the menu.
 - After 30 days they are gone for good.
+
+Just after deleting a memo or a to-do item, **Undo** on the dark bar at the bottom puts it back at once.
 === voice
 Recordings, when the device or a module has a microphone.
 

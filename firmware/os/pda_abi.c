@@ -373,3 +373,5 @@ ABI(PDA_API_REVISION >= 53 && PDA_EVT_MEDIA == 21 && PDA_NET_PROGRESS == 6 && PD
     sizeof(pda_media_tags_t) == 300 && offsetof(pda_media_tags_t, track) == 288 &&
     sizeof(pda_media_status_t) == 24 + 160 + 32 + 300 &&
     offsetof(pda_media_status_t, name) == 24 && offsetof(pda_media_status_t, tags) == 216);
+/* Revision 54: short messages. */
+ABI(PDA_API_REVISION >= 54 && PDA_EVT_TOAST == 22);

@@ -36,6 +36,7 @@
 #include "os/os.h"
 #include "os/qr_act.h"
 #include "os/tz.h"
+#include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
 #include "ui/form_more.h"
@@ -2389,6 +2390,11 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->type = PDA_EVT_REMINDER;
         out->value = (int16_t)e->ctl.id;
         return true;
+    case EVT_TOAST:
+        out->type = PDA_EVT_TOAST;
+        out->id = e->ctl.id;
+        out->value = e->ctl.value;
+        return true;
     default:
         return false;
     }
@@ -2841,6 +2847,14 @@ void pda_status(const char *message, int ms)
                             ui_role(UI_ROLE_TITLE_TEXT)));
     s_status_at = hal_time_ms() + (uint64_t)ms;
     arm_timeout();
+}
+
+int pda_toast(const char *message, const char *action, int ms)
+{
+    if (os_background()) {
+        return 0; /* nobody would see it */
+    }
+    return ui_toast(message ? message : "", action, ms);
 }
 
 int64_t pda_time(void)

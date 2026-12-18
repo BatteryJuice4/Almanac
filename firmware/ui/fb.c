@@ -1,3 +1,4 @@
+#include "ui/toast.h"
 #include "ui/fb.h"
 
 #include "hal.h"
@@ -132,10 +133,25 @@ static inline bool row_dirty(int y)
     return (s_dirty[y >> 5] >> (y & 31)) & 1u;
 }
 
+static void (*s_overlay)(void);
+
+void ui_fb_set_overlay(void (*fn)(void))
+{
+    s_overlay = fn;
+}
+
+bool ui_fb_row_dirty(int y)
+{
+    return y >= 0 && y < s_h && row_dirty(y);
+}
+
 void ui_fb_flush(void)
 {
     if (!s_any_dirty || os_background()) {
         return; /* a background run draws, but nobody sees it: the screen stays dark */
+    }
+    if (s_overlay) {
+        s_overlay(); /* over what was drawn: it marks its own rows */
     }
     bool present = hal_lcd_present();
     int y = 0;
@@ -413,6 +429,7 @@ void ui_fb_clear(ui_color_t c)
 
 bool ui_fb_save_rows(int y0, int y1)
 {
+    ui_toast_dialog(); /* a dialog opens: the short message steps aside first */
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
     if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_MAX_H) {

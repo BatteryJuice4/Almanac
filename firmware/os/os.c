@@ -56,6 +56,7 @@
 #include "os/net.h"
 #include "os/touchcal.h"
 #include "os/tz.h"
+#include "ui/toast.h"
 #include "ui/theme.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -264,6 +265,10 @@ static int32_t next_timeout(void)
     int32_t wx = wxwatch_wait_ms();
     if (wx >= 0 && (t < 0 || wx < t)) {
         t = wx;
+    }
+    int32_t to = ui_toast_wait_ms(); /* a short message's end (ui/toast.h) */
+    if (to >= 0 && (t < 0 || to < t)) {
+        t = to;
     }
     int32_t fp = fprint_wait_ms(); /* the fingerprint reader's answers */
     if (fp >= 0 && (t < 0 || fp < t)) {
@@ -776,6 +781,9 @@ bool os_sys_handle(const evt_t *e)
         return true; /* a macro's turn, or a tap that stopped one */
     }
     snd_handle(e); /* the first tap silences an alarm */
+    if (ui_toast_pen(e)) {
+        return true; /* on the short message's bar (ui/toast.h) */
+    }
     if (s_silk_pen && e->type == EVT_NIL) {
         ui_kbd_tick(); /* a key held on the on-screen keyboard */
         ui_silk_tick();
@@ -935,6 +943,7 @@ static bool card_check(const os_app_t *app)
 /* Runs one app until it is told to stop. */
 static void run_app(const os_app_t *app)
 {
+    ui_toast_reset(); /* the last app's message goes with it */
     if (!card_check(app)) {
         return; /* os_run() goes back to the launcher */
     }
@@ -1012,6 +1021,7 @@ static void run_app(const os_app_t *app)
             }
         }
         battuse_tick();
+        ui_toast_tick(); /* a short message's time is up: its news comes next */
         if (e.type == EVT_QUICKNOTE) { /* only from here: never over a dialog */
             if (s_quick && !s_bg_app) {
                 s_quick();

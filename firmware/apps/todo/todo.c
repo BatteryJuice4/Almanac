@@ -29,6 +29,7 @@
 #include "os/priv.h"
 #include "os/screenpic.h"
 #include "os/tr.h"
+#include "ui/toast.h"
 #include "ui/form.h"
 #include "ui/pick.h"
 #include "pda.h"
@@ -606,6 +607,12 @@ static void new_sub_item(int of)
     ui_form_draw(&s_item_form);
 }
 
+/* Undo after a delete (ui/toast.h): copies of what went, on the app heap. */
+#define UNDO_MAX 16
+static todo_t *s_undo;
+static int s_undo_n;
+static uint16_t s_undo_toast;
+
 static void item_delete(void)
 {
     if (s_cur < 0) {
@@ -623,22 +630,55 @@ static void item_delete(void)
                  "OK|Cancel") != 0) {
         return;
     }
-    if (!trash_todo(s_cur) && !trash_gone_for_good()) {
+    trash_undo_begin();
+    bool kept = trash_todo(s_cur);
+    if (!kept && !trash_gone_for_good()) {
         return;
     }
     int at = s_cur;
     char id[RECID_MAX];
-    snprintf(id, sizeof(id), "%s", todo_db_get(s_cur)->id);
+    const todo_t *t = todo_db_get(s_cur);
+    snprintf(id, sizeof(id), "%s", t->id);
+    /* What Undo puts back: the item and its sub-items, if not too many and none is shut. */
+    s_undo_n = 0;
+    bool can_undo = kept && s_undo && kids < UNDO_MAX && !t->raw_at;
+    if (can_undo) {
+        s_undo[s_undo_n++] = *t;
+    }
     todo_db_remove(s_cur);
     for (int k = todo_db_count() - 1; kids > 0 && k >= 0; k--) { /* its sub-items go with it */
-        if (!strcmp(todo_db_get(k)->parent, id)) {
-            trash_todo(k);
+        const todo_t *c = todo_db_get(k);
+        if (!strcmp(c->parent, id)) {
+            can_undo = can_undo && trash_todo(k) && !c->raw_at;
+            if (can_undo) {
+                s_undo[s_undo_n++] = *c;
+            }
             todo_db_remove(k);
             at -= k < at;
         }
     }
     save();
     show_list(at < todo_db_count() ? at : todo_db_count() - 1);
+    s_undo_toast = can_undo ? ui_toast("Item deleted", "Undo", 0) : 0;
+}
+
+/* Undo on "Item deleted": the item and its sub-items back as they were, out of the trash. */
+static void undo_delete(void)
+{
+    if (!todo_db_writable()) {
+        return;
+    }
+    int first = -1;
+    for (int i = 0; i < s_undo_n; i++) {
+        int k = todo_db_add(&s_undo[i]);
+        first = first < 0 ? k : first;
+    }
+    s_undo_n = 0;
+    trash_undo(); /* the record files: the items are here again */
+    save();
+    if (s_form == &s_list_form) {
+        show_list(first);
+    }
 }
 
 static void new_item(void)
@@ -966,6 +1006,9 @@ static void todo_start(void)
 {
     s_rows = os_app_alloc(TODO_MAX * sizeof(s_rows[0]));
     s_pidx = os_app_alloc(TODO_MAX * sizeof(s_pidx[0]));
+    s_undo = os_app_alloc(UNDO_MAX * sizeof(s_undo[0])); /* NULL: no Undo, deleting still works */
+    s_undo_n = 0;
+    s_undo_toast = 0;
     s_nrows = 0;
     s_new_parent[0] = '\0';
     if (!s_rows || !s_pidx || !todo_db_init()) {
@@ -1004,6 +1047,15 @@ static void todo_start(void)
 
 static void todo_handle(const evt_t *e)
 {
+    if (e->type == EVT_TOAST) {
+        if (e->ctl.id == s_undo_toast) {
+            s_undo_toast = 0;
+            if (e->ctl.value) {
+                undo_delete();
+            }
+        }
+        return;
+    }
     if (e->type == EVT_REDRAW) {
         ui_form_draw(s_form);
         ui_form_sync_scrollbars(s_form);
