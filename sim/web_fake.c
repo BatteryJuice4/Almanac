@@ -602,7 +602,18 @@ bool web_fake_command(int argc, char **argv, const char **why)
         char *body = NULL;
         long len = 0;
         if (strcmp(argv[2], "-")) {
-            FILE *f = fopen(argv[2], "rb");
+            char name[1024]; /* %20 a space, %25 a %: a path with spaces in one word */
+            int o = 0;
+            for (const char *q = argv[2]; *q && o < (int)sizeof(name) - 1; q++) {
+                if (q[0] == '%' && q[1] == '2' && (q[2] == '0' || q[2] == '5')) {
+                    name[o++] = q[2] == '0' ? ' ' : '%';
+                    q += 2;
+                } else {
+                    name[o++] = *q;
+                }
+            }
+            name[o] = '\0';
+            FILE *f = fopen(name, "rb");
             if (!f) {
                 snprintf(msg, sizeof(msg), "web pretend: cannot read %s", argv[2]);
                 *why = msg;
