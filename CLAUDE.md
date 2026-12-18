@@ -1008,7 +1008,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Back, Insert Link..., Linked From..., the Check Box button; no file format change; `tests/ui/memocheck.txt`.
    **To-do sub-items done in the simulator 2026-12-17:** `"parent"` in `todo.json` (one level), shown under their
    item with "2/5" and folding, ticked with it (unticked when it repeats: `todo_db_tick`), deleted with it;
-   `tests/ui/todosub.txt`.
+   `tests/ui/todosub.txt`. **Comfort done in the simulator 2026-12-17:** Settings ▸ Comfort, bold text (the std
+   font drawn with bold letters, `ui/font.c`), larger buttons (taps just outside count, bigger check boxes) and
+   left-handed (scroll bars at the left, the writing area's buttons swapped); `ui_comfort_set`,
+   `tests/ui/comfort.txt`. **Code that draws inside a gadget at fixed positions reads the gadget's rectangle**
+   (left-handed moves it).
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

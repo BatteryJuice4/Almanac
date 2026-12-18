@@ -525,6 +525,9 @@ ui_rect_t ui_rich_area(ui_widget_t *w)
     }
     if (rt->bar) {
         a.w = (int16_t)(a.w - UI_PANE_BAR_W - 1);
+        if (ui_left_handed()) { /* the bar at the left (ui/theme.h) */
+            a.x = (int16_t)(a.x + UI_PANE_BAR_W + 1);
+        }
     }
     return a;
 }

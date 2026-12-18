@@ -1,0 +1,49 @@
+# themes: both
+# Settings > Comfort (ui/theme.h): bold text (the standard font drawn with the bold one's
+# letters), larger buttons (taps just outside a button count; bigger check boxes) and
+# left-handed (scroll bars of lists and text views at the left, the writing area's buttons
+# swapped). Then each in use: Settings, Memo Pad's editor, its Help page, the launcher.
+settime 2026-11-19T09:20
+app settings
+wait 50
+check comfort_row_$THEME
+app setcomfort
+wait 50
+check comfort_page_$THEME
+tap 14 32                   # Bold text
+wait 50
+check comfort_bold_$THEME
+tap 14 80                   # Larger buttons
+wait 50
+check comfort_big_$THEME
+tap 14 128                  # Left-handed
+wait 50
+check comfort_left_$THEME
+tap 28 238                  # 4 pixels below Done: it still counts
+wait 100
+check comfort_settings_$THEME
+key app4                    # Memo Pad
+tap 24 229                  # New
+type One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight
+type \nNine\nTen\nEleven\nTwelve\nThirteen\nFourteen
+wait 50
+check comfort_memo_$THEME   # its scroll bar at the left
+tap 24 229                  # Done: the list
+key menu
+tap 95 9                    # Options
+tap 110 43                  # Help
+wait 50
+check comfort_help_$THEME   # a text view's bar at the left
+tap 24 229                  # Done
+key home
+wait 50
+check comfort_launcher_$THEME
+app setcomfort
+tap 14 128                  # left-handed off: all back where it was
+tap 14 80
+tap 14 32
+key app4
+wait 50
+tap 60 28                   # the memo
+wait 50
+check comfort_memo_back_$THEME

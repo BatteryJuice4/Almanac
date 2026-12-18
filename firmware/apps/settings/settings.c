@@ -102,6 +102,32 @@ static void v_display(char *out, int cap)
     }
 }
 
+static void v_comfort(char *out, int cap)
+{
+    const char *on[3];
+    int n = 0;
+    if (ui_bold_text()) {
+        on[n++] = tr("bold text");
+    }
+    if (ui_big_taps()) {
+        on[n++] = tr("larger buttons");
+    }
+    if (ui_left_handed()) {
+        on[n++] = tr("left-handed");
+    }
+    if (n == 0) {
+        snprintf(out, (size_t)cap, "%s", tr("As it came"));
+        return;
+    }
+    int k = snprintf(out, (size_t)cap, "%s", on[0]);
+    for (int i = 1; i < n && k < cap; i++) {
+        k += snprintf(out + k, (size_t)(cap - k), ", %s", on[i]);
+    }
+    if (out[0] >= 'a' && out[0] <= 'z') {
+        out[0] = (char)(out[0] - 'a' + 'A'); /* "Bold text, left-handed" */
+    }
+}
+
 static void v_sounds(char *out, int cap)
 {
     static const char *const mode[] = {"Off", "Vibrate", "Sound", "Both"};
@@ -298,6 +324,8 @@ static const row_t k_rows[] = {
     {SETI_PLANE, "Airplane Mode", v_air, NULL, o_air, NULL, "flight plane radios offline"},
     {0, "Screen and Sound", NULL, NULL, NULL, NULL, NULL},
     {SETI_SUN, "Display", v_display, &display_app, NULL, NULL, "screen look theme font"},
+    {SETI_COMFORT, "Comfort", v_comfort, &comfort_app, NULL, NULL,
+     "accessibility bold larger buttons left-handed easier"},
     {SETI_SPEAKER, "Sounds", v_sounds, &sounds_app, NULL, NULL, "volume buzzer noise"},
     {SYS(PDA_ICON_CLOCK), "Snooze", v_snooze, NULL, o_snooze, NULL, "alarm later again minutes"},
     {SYS(PDA_ICON_ALARM), "Notifications", v_notify, NULL, notify_app_open_settings, NULL,
@@ -342,6 +370,9 @@ static const sub_t k_subs[] = {
     {"Sound Output", &sounds_app, "headphones speaker earbuds jack audio"},
     {"Bluetooth Headphones", &bluetooth_app, "earbuds speaker audio pair a2dp"},
     {"Large Text", &display_app, "font size bigger reading"},
+    {"Bold Text", &comfort_app, "heavier font letters"},
+    {"Larger Buttons", &comfort_app, "taps bigger check boxes"},
+    {"Left-Handed", &comfort_app, "scroll bars left hand"},
     {"Do Not Disturb", &sounds_app, "quiet silent mute"},
     {"Quiet Hours", &sounds_app, "night silent mute"},
     {"Vibration", &sounds_app, "shake"},

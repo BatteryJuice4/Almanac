@@ -709,6 +709,8 @@ void os_apply_style(void)
     dt_set_tr(tr);
     ui_theme_set_color(cfg_get_bool("display.color", false));
     ui_text_set_large(cfg_get_bool("display.large_text", false));
+    ui_comfort_set(cfg_get_bool("display.bold", false), cfg_get_bool("display.big", false),
+                   cfg_get_bool("display.left", false));
     dt_set_style(cfg_get_bool("clock.h24", false), (int)cfg_get_int("clock.date", DT_MDY),
                  (int)cfg_get_int("clock.week", 0));
 }

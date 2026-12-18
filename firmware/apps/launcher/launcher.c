@@ -39,7 +39,8 @@
 #define DESIGN_ROWS 3
 #define MIN_CELL_W  57
 #define MIN_CELL_H  66
-#define GRID_X      1
+#define GRID_X_DESIGN 1
+#define GRID_X      (s_w[0].r.x) /* the grid gadget: moved by Left-handed (ui/theme.h) */
 #define GRID_Y      22
 #define PANEL_X     75 /* the quick buttons (launcher_panel.c), after the time's tab */
 #define COLS        (s_w[0].r.w / MIN_CELL_W)
@@ -99,7 +100,7 @@ static void refresh_clock(bool draw);
 static ui_scroll_t s_scroll;
 
 static ui_widget_t s_w[] = {
-    {ID_GRID, UI_GADGET, UI_F_HOLD, {GRID_X, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * MIN_CELL_H},
+    {ID_GRID, UI_GADGET, UI_F_HOLD, {GRID_X_DESIGN, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * MIN_CELL_H},
      NULL, NULL, 0, &s_grid, UI_A_FILL},
     {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
@@ -563,7 +564,7 @@ static void update_cat_popup(void)
      * trigger at that row's text: point it back.) */
     ui_widget_t *w = &s_w[2];
     w->text = s_cat_text;
-    int right = s_w[1].r.x + s_w[1].r.w - 2;
+    int right = ui_app_width() - 2; /* the screen's edge (the bar may be at the left) */
     w->r.w = (int16_t)(ui_text_width(&ui_font_std, s_cat_text) + 14);
     w->r.x = (int16_t)(right - w->r.w);
     place_panel();

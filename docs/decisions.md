@@ -4068,3 +4068,24 @@ the file back). It matches iCalendar's RELATED-TO for to-dos, so DAV Sync can ca
   starts with its item's priority and private mark.
 - **Deleting** an item deletes its sub-items too (after saying how many), each into Trash; Delete
   Completed leaves no sub-item pointing at an item it removed. Beaming one item leaves `parent` out.
+
+## 2026-12-17: Comfort settings, as built (item 6)
+
+Settings ▸ Comfort (`comfort_app` in `apps/settings/set_pages.c`), three switches, all off by default,
+kept as `display.bold`, `display.big` and `display.left` and applied by `os_apply_style()` through
+`ui_comfort_set()` (`ui/theme.h`). No `pda.h` change: card apps get them through the toolkit.
+
+- **Bold text:** the standard font is drawn with the bold one's letters. `ui/font.c` swaps the font
+  (`letters()`) wherever glyphs or bits are read, so widths and pictures always agree; the bold font has
+  the same height, so no form moves, but some text is a little wider and may be cut short (it goes
+  through `ui_text_draw_trunc`). Small and large fonts stay as they are.
+- **Larger buttons:** a tap up to 5 pixels outside a button, push button, check box, popup, selector,
+  stepper or scroll bar works it when it lands on nothing else (`hit_widget` in `ui/form.c`: the
+  nearest such control wins), and lifting the pen that close still counts. Plain check boxes are drawn
+  15 pixels instead of 12. Lists, fields and gadgets are not widened: they fill their space already.
+- **Left-handed:** in `ui_form_layout`, a scroll bar at one edge of the screen whose neighbours all reach
+  the other edge (the list or table it scrolls) changes sides with them; anything else beside it keeps
+  it where it is, so forms are never rearranged in ways nobody designed. Text views and styled text
+  views draw their own bar at the left. The writing area's buttons swap sides (Calc and Find by the
+  left hand, Home and Menu by the right; the tall layout's row is reversed). An app that draws at fixed
+  positions inside a gadget must read the gadget's rectangle (the launcher's grid does now).

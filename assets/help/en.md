@@ -280,6 +280,9 @@ How the device works and looks.
 - Each row shows what is chosen now. Tap it to change it, or to open its page.
 - Write in the line at the top to find a setting by name, the settings of your apps too.
 - **App Settings** has the pages of apps that have some.
+- **Comfort** makes the device easier to use: **Bold text** for heavier letters, **Larger
+  buttons** so a tap just beside a button, box or arrow still counts, and **Left-handed** to put
+  scroll bars on the left and swap the writing area's buttons.
 - **Backup** keeps a copy of everything on the card each night.
 - **Power** shows the battery over the last two weeks. **Battery Use...** there lists what used
   it today or over seven days: apps on screen, background checks, Wi-Fi, the light, time off.

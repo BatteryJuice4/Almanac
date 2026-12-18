@@ -3,13 +3,22 @@
 #include <string.h>
 
 #include "ui/fb.h"
+#include "ui/theme.h"
 #include "os/tr.h"
 #include "ui/font_ja.h"
 #include "ui/utf8.h"
 
 /* (A Japanese character is drawn by ui/font_ja.c, after the fonts' own.) */
+/* Bold text (ui/theme.h): the standard font's letters from the bold one. Everything that reads
+ * a font's glyphs or bits goes through this, so sizes and pictures always agree. */
+static inline const ui_font_t *letters(const ui_font_t *f)
+{
+    return f == &ui_font_std && ui_bold_text() ? &ui_font_bold : f;
+}
+
 static const ui_glyph_t *own(const ui_font_t *f, uint32_t cp)
 {
+    f = letters(f);
     /* Nearly all text is ASCII, the first range. */
     if (f->nranges && cp - f->ranges[0].first < f->ranges[0].count) {
         return &f->glyphs[f->ranges[0].index + (cp - f->ranges[0].first)];
@@ -51,7 +60,7 @@ uint32_t ui_char_base(uint32_t cp)
 
 int ui_font_has(const ui_font_t *f, uint32_t cp)
 {
-    return own(f, cp) != NULL || ui_ja_glyph(f, cp) != NULL;
+    return own(f, cp) != NULL || ui_ja_glyph(letters(f), cp) != NULL;
 }
 
 const ui_glyph_t *ui_font_glyph(const ui_font_t *f, uint32_t cp)
@@ -67,7 +76,7 @@ const ui_glyph_t *ui_font_glyph(const ui_font_t *f, uint32_t cp)
     if (cp >= 0x300 && cp <= 0x36F) {
         return NULL;
     }
-    g = ui_ja_glyph(f, cp);
+    g = ui_ja_glyph(letters(f), cp);
     if (g) {
         return g;
     }
@@ -77,6 +86,7 @@ const ui_glyph_t *ui_font_glyph(const ui_font_t *f, uint32_t cp)
 
 void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c)
 {
+    f = letters(f);
     if (g && (g->offset & UI_JA_GLYPH)) {
         ui_ja_draw(f, g, x, y, c);
     } else if (g && g->width) {
@@ -86,6 +96,7 @@ void ui_glyph_draw(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_col
 
 void ui_glyph_draw_slant(const ui_font_t *f, const ui_glyph_t *g, int x, int y, ui_color_t c)
 {
+    f = letters(f);
     if (!g || !g->width || (g->offset & UI_JA_GLYPH)) {
         ui_glyph_draw(f, g, x, y, c);
         return;

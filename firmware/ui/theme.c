@@ -111,6 +111,33 @@ void ui_text_set_large(bool large)
     }
 }
 
+static bool s_bold, s_big, s_left;
+
+void ui_comfort_set(bool bold, bool big, bool left)
+{
+    if (bold != s_bold || big != s_big || left != s_left) {
+        s_bold = bold;
+        s_big = big;
+        s_left = left;
+        evt_post_simple(EVT_REDRAW);
+    }
+}
+
+bool ui_bold_text(void)
+{
+    return s_bold;
+}
+
+bool ui_big_taps(void)
+{
+    return s_big;
+}
+
+bool ui_left_handed(void)
+{
+    return s_left;
+}
+
 bool ui_text_large(void)
 {
     return s_large;

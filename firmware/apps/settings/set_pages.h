@@ -6,6 +6,7 @@
 #include "os/os.h"
 
 extern const os_app_t display_app;  /* "setdisplay" */
+extern const os_app_t comfort_app;  /* "setcomfort": bold text, larger buttons, left-handed */
 extern const os_app_t datetime_app; /* "setdates" */
 extern const os_app_t power_app;    /* "setpower" */
 extern const os_app_t battuse_app;  /* "battuse": Power ▸ Battery Use... */

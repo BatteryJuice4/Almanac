@@ -29,6 +29,7 @@
 
 #define BUTTON_RADIUS   3
 #define CHECK_BOX       12
+#define BIG_CHECK_BOX   15 /* with Larger buttons (ui/theme.h) */
 #define CHECK_GAP       5
 #define POPUP_ARROW_W   7
 #define SCROLL_ARROW_H  9
@@ -99,7 +100,8 @@ static ui_rect_t field_area(const ui_widget_t *w)
         return ui_rect(w->r.x + 3, w->r.y + 2, w->r.w - 6 - UI_MORE_COMBO_W, w->r.h - 4);
     }
     if (w->style == UI_S_FIELD_VIEW) { /* its scroll bar inside the frame, at the right */
-        return ui_rect(w->r.x + 3, w->r.y + 2, w->r.w - 5 - UI_PANE_BAR_W, w->r.h - 4);
+        int l = ui_left_handed() ? UI_PANE_BAR_W + 1 : 0; /* or the left */
+        return ui_rect(w->r.x + 3 + l, w->r.y + 2, w->r.w - 5 - UI_PANE_BAR_W, w->r.h - 4);
     }
     if (w->style != UI_S_FIELD_BOXED && w->style != UI_S_FIELD_SUGGEST) {
         return w->r;
@@ -830,7 +832,8 @@ static void draw_check(ui_widget_t *w, bool pressed)
 {
     const ui_font_t *fn = wfont(w);
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
-    int bx = w->r.x, by = w->r.y + (w->r.h - CHECK_BOX) / 2, box_w = CHECK_BOX;
+    int cb = ui_big_taps() && !w->style ? BIG_CHECK_BOX : CHECK_BOX; /* Larger buttons */
+    int bx = w->r.x, by = w->r.y + (w->r.h - cb) / 2, box_w = cb;
     bool on = w->flags & UI_F_ON;
     ui_color_t fr = ui_role(UI_ROLE_FRAME);
     if (w->style == UI_S_CHECK_RADIO) {
@@ -854,11 +857,12 @@ static void draw_check(ui_widget_t *w, bool pressed)
         ui_draw_round_rect(k, 3, fr);
     } else {
         if (pressed) {
-            ui_fb_fill_rect(bx, by, CHECK_BOX, CHECK_BOX, ui_role(UI_ROLE_SELECT_BG));
+            ui_fb_fill_rect(bx, by, cb, cb, ui_role(UI_ROLE_SELECT_BG));
         }
-        ui_draw_round_rect(ui_rect(bx, by, CHECK_BOX, CHECK_BOX), 1, fr);
+        ui_draw_round_rect(ui_rect(bx, by, cb, cb), 1, fr);
         if (on) {
-            ui_draw_check(bx + 2, by + 2, ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+            ui_draw_check(bx + (cb - 8) / 2, by + (cb - 8) / 2,
+                          ui_role(pressed ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
         }
     }
     if (w->text) {
@@ -911,7 +915,8 @@ static ui_widget_t view_bar(ui_widget_t *w, ui_scroll_t *sb)
                         .page = (int16_t)(vis > 1 ? vis - 1 : 1)};
     return (ui_widget_t){
         .kind = UI_SCROLL,
-        .r = ui_rect(w->r.x + w->r.w - 1 - UI_PANE_BAR_W, w->r.y + 1, UI_PANE_BAR_W, w->r.h - 2),
+        .r = ui_rect(ui_left_handed() ? w->r.x + 1 : w->r.x + w->r.w - 1 - UI_PANE_BAR_W,
+                     w->r.y + 1, UI_PANE_BAR_W, w->r.h - 2),
         .data = sb};
 }
 
@@ -2249,11 +2254,58 @@ void ui_form_set_widgets(ui_form_t *f, ui_widget_t *widgets)
     f->laid_w = f->laid_h = 0;
 }
 
+/* Left-handed (ui/theme.h): a scroll bar at one edge of the screen and what it scrolls, which
+ * reaches the other edge, change sides (each mirrored: x' = W - x - w, its own undoing). A bar
+ * beside anything else stays where it is. */
+static void mirror_bars(ui_form_t *f)
+{
+    int W = ui_app_width();
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *b = &f->widgets[i];
+        if (b->kind != UI_SCROLL || pane_of(f, b)) {
+            continue;
+        }
+        bool at_right = b->r.x + b->r.w >= W - 2, at_left = b->r.x <= 2;
+        if (!at_right && !at_left) {
+            continue;
+        }
+        int n = 0;
+        bool ok = true;
+        int16_t who[8];
+        for (int j = 0; j < f->count && ok; j++) {
+            ui_widget_t *o = &f->widgets[j];
+            if (o == b || pane_of(f, o) || (o->flags & UI_F_HIDDEN) || o->r.y >= b->r.y + b->r.h ||
+                b->r.y >= o->r.y + o->r.h) {
+                continue; /* not beside it */
+            }
+            int gap = at_right ? b->r.x - (o->r.x + o->r.w) : o->r.x - (b->r.x + b->r.w);
+            int far = at_right ? o->r.x : W - (o->r.x + o->r.w);
+            if (gap >= 0 && gap <= 6 && far <= 6 && n < 8) {
+                who[n++] = (int16_t)j; /* what it scrolls: across the rest of the width */
+            } else {
+                ok = false; /* something else beside it: it stays */
+            }
+        }
+        if (!ok || n == 0) {
+            continue;
+        }
+        b->r.x = (int16_t)(W - b->r.x - b->r.w);
+        for (int k = 0; k < n; k++) {
+            ui_widget_t *o = &f->widgets[who[k]];
+            o->r.x = (int16_t)(W - o->r.x - o->r.w);
+        }
+    }
+}
+
 void ui_form_layout(ui_form_t *f)
 {
     int w = ui_app_width(), h = ui_app_height();
-    if (f->laid_w == w && f->laid_h == h) {
+    if (f->laid_w == w && f->laid_h == h && f->laid_left == ui_left_handed()) {
         return;
+    }
+    if (f->laid_left) { /* back as designed first, then laid out again */
+        mirror_bars(f);
+        f->laid_left = false;
     }
     /* Widgets are where the last layout put them (the design, the first time). */
     int dx = w - (f->laid_w ? f->laid_w : UI_DESIGN_W);
@@ -2281,6 +2333,10 @@ void ui_form_layout(ui_form_t *f)
     }
     f->laid_w = (int16_t)w;
     f->laid_h = (int16_t)h;
+    if (ui_left_handed()) {
+        mirror_bars(f);
+        f->laid_left = true;
+    }
 }
 
 /* The forms showing, the top one last: an app's form, a dialog's over it... A dialog's form
@@ -3744,7 +3800,55 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 
 /* ---- Pen tracking ---------------------------------------------------------------------- */
 
+/* Larger buttons (ui/theme.h): how far outside its frame a small control still takes a tap. */
+#define TAP_SLOP 5
+
+static bool slop_kind(const ui_widget_t *w)
+{
+    return w->kind == UI_BUTTON || w->kind == UI_REPEAT || w->kind == UI_PUSH ||
+           w->kind == UI_CHECK || w->kind == UI_POPUP || w->kind == UI_SCROLL ||
+           w->kind == UI_SELECTOR || w->kind == UI_STEPPER;
+}
+
+/* How far (x, y) is outside w's frame (0 inside). */
+static int off_rect(const ui_widget_t *w, int x, int y)
+{
+    int dx = x < w->r.x ? w->r.x - x : x >= w->r.x + w->r.w ? x - (w->r.x + w->r.w - 1) : 0;
+    int dy = y < w->r.y ? w->r.y - y : y >= w->r.y + w->r.h ? y - (w->r.y + w->r.h - 1) : 0;
+    return dx > dy ? dx : dy;
+}
+
+/* The pen is on w: in its frame, or near enough with Larger buttons. */
+static bool pen_on(const ui_widget_t *w, int x, int y)
+{
+    return ui_rect_contains(&w->r, x, y) ||
+           (ui_big_taps() && slop_kind(w) && off_rect(w, x, y) <= TAP_SLOP);
+}
+
+static int hit_widget_exact(ui_form_t *f, int x, int y);
+
 static int hit_widget(ui_form_t *f, int x, int y)
+{
+    int i = hit_widget_exact(f, x, y);
+    if (i >= 0 || !ui_big_taps()) {
+        return i;
+    }
+    int best = -1, best_d = TAP_SLOP + 1; /* on nothing: the nearest small control */
+    for (int k = 0; k < f->count; k++) {
+        ui_widget_t *w = &f->widgets[k];
+        if (!visible(w) || !slop_kind(w) || pane_of(f, w)) {
+            continue;
+        }
+        int d = off_rect(w, x, y);
+        if (d < best_d) {
+            best = k;
+            best_d = d;
+        }
+    }
+    return best;
+}
+
+static int hit_widget_exact(ui_form_t *f, int x, int y)
 {
     /* Panes last: the widgets in one may come before it in the list. */
     for (int k = 0; k < 2 * f->count; k++) {
@@ -4101,8 +4205,9 @@ static ui_widget_t rich_bar(ui_widget_t *w, ui_scroll_t *sb)
                         .page = (int16_t)(a.h > 2 * RICH_STEP ? a.h - RICH_STEP : RICH_STEP)};
     int in = w->style == UI_S_RICH_FRAME ? 1 : 0;
     return (ui_widget_t){.kind = UI_SCROLL,
-                         .r = ui_rect(w->r.x + w->r.w - in - UI_PANE_BAR_W, w->r.y + in,
-                                      UI_PANE_BAR_W, w->r.h - 2 * in),
+                         .r = ui_rect(ui_left_handed() ? w->r.x + in
+                                                       : w->r.x + w->r.w - in - UI_PANE_BAR_W,
+                                      w->r.y + in, UI_PANE_BAR_W, w->r.h - 2 * in),
                          .data = sb};
 }
 
@@ -4941,7 +5046,7 @@ static void pen_move(ui_form_t *f, int x, int y)
 {
     ui_widget_t *w = &f->widgets[f->track];
     hold_moved(x, y);
-    bool inside = ui_rect_contains(&w->r, x, y);
+    bool inside = pen_on(w, x, y);
     switch (w->kind) {
     case UI_BUTTON:
         if (w->style == UI_S_BUTTON_HOLD) {
@@ -5057,7 +5162,7 @@ static void pen_move(ui_form_t *f, int x, int y)
 static void pen_up(ui_form_t *f, int x, int y)
 {
     ui_widget_t *w = &f->widgets[f->track];
-    bool inside = ui_rect_contains(&w->r, x, y);
+    bool inside = pen_on(w, x, y);
     f->track = -1;
     switch (w->kind) {
     case UI_BUTTON:

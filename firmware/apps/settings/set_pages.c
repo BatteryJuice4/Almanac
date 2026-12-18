@@ -90,6 +90,61 @@ static void display_handle(const evt_t *e)
     }
 }
 
+/* ---- Comfort (ui/theme.h) --------------------------------------------------------------- */
+
+enum { C_BOLD = 1, C_BOLD_WHAT, C_BIG, C_BIG_WHAT, C_LEFT, C_LEFT_WHAT, C_DONE };
+
+static ui_widget_t s_comf_w[] = {
+    {C_BOLD, UI_CHECK, 0, {6, 24, 150, 16}, "Bold text", NULL, 0, NULL},
+    {C_BOLD_WHAT, UI_LABEL, 0, {22, 42, 212, 24}, "Heavier letters, easier to read.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {C_BIG, UI_CHECK, 0, {6, 72, 150, 16}, "Larger buttons", NULL, 0, NULL},
+    {C_BIG_WHAT, UI_LABEL, 0, {22, 90, 212, 24},
+     "A tap just outside a button, box or arrow still counts; bigger check boxes.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {C_LEFT, UI_CHECK, 0, {6, 120, 150, 16}, "Left-handed", NULL, 0, NULL},
+    {C_LEFT_WHAT, UI_LABEL, 0, {22, 138, 212, 24},
+     "Scroll bars on the left, and the writing area's buttons swapped.", &ui_font_small, 0, NULL,
+     UI_A_WIDE, UI_S_LABEL_WRAP},
+    DONE_WIDGET(C_DONE),
+};
+static ui_form_t s_comf = {.title = "Comfort", .widgets = s_comf_w, .count = COUNT(s_comf_w)};
+
+static void comfort_show(void)
+{
+    s_comf_w[0].flags = ui_bold_text() ? UI_F_ON : 0;
+    s_comf_w[2].flags = ui_big_taps() ? UI_F_ON : 0;
+    s_comf_w[4].flags = ui_left_handed() ? UI_F_ON : 0;
+    show(&s_comf);
+}
+
+static void comfort_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        comfort_show();
+    } else if (!ui_form_handle(&s_comf, e) && e->type == EVT_CTL_SELECT) {
+        static const char *const keys[] = {[C_BOLD] = "display.bold", [C_BIG] = "display.big",
+                                           [C_LEFT] = "display.left"};
+        if (e->ctl.id == C_BOLD || e->ctl.id == C_BIG || e->ctl.id == C_LEFT) {
+            cfg_set_bool(keys[e->ctl.id], e->ctl.value != 0);
+            cfg_save();
+            ui_comfort_set(cfg_get_bool("display.bold", false), cfg_get_bool("display.big", false),
+                           cfg_get_bool("display.left", false)); /* posts EVT_REDRAW */
+        } else if (e->ctl.id == C_DONE) {
+            os_switch_app(&settings_app);
+        }
+    }
+}
+
+const os_app_t comfort_app = {
+    .name = "setcomfort",
+    .title = "Comfort",
+    .start = comfort_show,
+    .handle = comfort_handle,
+    .flags = OS_APP_HIDDEN,
+    .categories = PDA_CAT_SYSTEM,
+};
+
 const os_app_t display_app = {
     .name = "setdisplay",
     .title = "Display",

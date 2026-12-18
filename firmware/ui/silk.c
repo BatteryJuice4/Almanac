@@ -1,5 +1,6 @@
 #include "os/tr.h"
 #include "ui/silk.h"
+#include "ui/theme.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -185,12 +186,13 @@ bool ui_silk_compact(void)
 
 static ui_rect_t button_rect(int i)
 {
+    bool left = ui_left_handed(); /* the buttons the other way round */
     if (ui_silk_compact()) {
         int h = (ui_silk_height() - 3 * COL_MARGIN) / 2;
-        int x = i < 2 ? COL_MARGIN : ui_fb_width() - COL_MARGIN - COL_W;
+        int x = (i < 2) != left ? COL_MARGIN : ui_fb_width() - COL_MARGIN - COL_W;
         return ui_rect(x, ui_silk_y() + COL_MARGIN + (i & 1) * (h + COL_MARGIN), COL_W, h);
     }
-    return ui_rect(4 + i * (BTN_W + BTN_GAP), BTN_Y, BTN_W, BTN_H);
+    return ui_rect(4 + (left ? 3 - i : i) * (BTN_W + BTN_GAP), BTN_Y, BTN_W, BTN_H);
 }
 
 ui_rect_t ui_silk_write_rect(void)

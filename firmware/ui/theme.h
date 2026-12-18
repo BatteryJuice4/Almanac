@@ -69,4 +69,16 @@ void ui_text_set_large(bool large);
 bool ui_text_large(void);
 const ui_font_t *ui_font_body(void); /* std, or large when the setting is on */
 
+/*
+ * Comfort (Settings ▸ Comfort, 2026-12-17). Each change posts EVT_REDRAW.
+ * Bold text: ui_font_std draws with ui_font_bold's letters (ui/font.c; same sizes, a little
+ * wider). Larger buttons: a tap just outside a button, check box, popup or arrow still works it
+ * (ui/form.c's hit_widget), check boxes are drawn bigger. Left-handed: scroll bars at the left
+ * of their lists and text views (ui_form_layout), the writing area's buttons swapped (ui/silk.c).
+ */
+void ui_comfort_set(bool bold, bool big, bool left);
+bool ui_bold_text(void);
+bool ui_big_taps(void);
+bool ui_left_handed(void);
+
 #endif /* PDA_UI_THEME_H */

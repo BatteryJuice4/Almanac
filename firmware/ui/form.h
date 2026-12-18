@@ -354,6 +354,7 @@ typedef struct ui_form {
     bool track_inside;
     uint8_t last_menu;      /* menu that opens first next time */
     int16_t laid_w, laid_h; /* app area the widgets were laid out for, 0 = not yet */
+    bool laid_left;         /* laid out left-handed: scroll bars at the left (ui/theme.h) */
     uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
     bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
 } ui_form_t;
