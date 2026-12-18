@@ -282,8 +282,11 @@ int main(int argc, char **argv)
 
     /* Second run in the same process: the data is still there, another first app. */
     clear_log();
-    s_opt = (simlib_options_t){.data_dir = dir, .app = "calc", .panel = "jdi027"};
+    s_opt = (simlib_options_t){.data_dir = dir, .app = "calc", .panel = "jdi027",
+                               .commands = "log commands before the app\n# a note\nwifi join HomeNet secret123\n"
+                                           "web pretend https://api.example.com/v1/* -"};
     CHECK_EQ(pthread_create(&t, NULL, run, NULL), 0);
+    CHECK(log_has("commands before the app"));
     CHECK(log_has("os: starting app 'calc'"));
     CHECK(frame_of_height(400));
     simlib_command("power battery 3300"); /* empty: the next device starts with it */

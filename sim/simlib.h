@@ -36,6 +36,8 @@ typedef struct {
     const char *builtin;  /* parts built into the device, as --builtin: "gps,camera"
                              (NULL: none; docs/porting.md) */
     const char *without;  /* features it does not have, as --without: "nfc,light" */
+    const char *commands; /* script commands, one a line, run before the first app starts
+                             ("web pretend ...", "wifi join ..."); NULL: none */
 } simlib_options_t;
 
 typedef struct simlib_stop simlib_stop_t;
