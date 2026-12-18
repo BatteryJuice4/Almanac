@@ -50,7 +50,12 @@ button presses are played again, long pauses shortened. It suits code that chang
 happens on a screen several taps in. Records on the card (contacts, events...) are not put
 back, so an app that changes them may come back to a different screen.
 
-The console under the editor shows what your app prints. When the app stops with an
+The **Card** tab beside Files shows the simulated device's card (its `PDA/` folder) as your
+app writes to it. **App's Folder** goes to your app's own files (`PDA/appdata/<id>/`, where
+`pda.write` puts them); double-click a text file to read or change it, or a picture to see it;
+**Add...** (or dropping files on a folder) puts files there for the app to read.
+
+The console under the editor shows what your app prints. A simulator command typed under it that the device can't run (a typo, a wrong value) says why there, in red. When the app stops with an
 error, the editor opens the file at the line and marks it; clicking an error in the
 console does the same. The command line under the console takes the simulator's script
 commands, such as `settime 2026-12-25T09:00` or `power battery 3700` (`sim/README.md`),

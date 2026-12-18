@@ -310,7 +310,8 @@ int main(int argc, char **argv)
 
     simlib_command("power battery 3600"); /* a script command reaches the fakes */
     CHECK(log_has("battery"));
-    simlib_command("frobnicate"); /* a bad one is reported, not fatal */
+    simlib_command("frobnicate"); /* a bad one is reported in the log, not fatal */
+    CHECK(log_has("command: unknown or malformed command 'frobnicate'"));
     CHECK(log_has("starting app 'launcher'"));
 
     /* the device's command line for the host: a greeting, a command, its answer */

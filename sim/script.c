@@ -242,12 +242,21 @@ static uint64_t real_ms(void)
     return (uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u;
 }
 
+/* A command run by itself (script_command: an embedding app's, Studio's console, start commands)
+ * rather than from a script file: its errors go to the log too, where the app shows them. */
+static bool s_one_command;
+
 static void fail(const char *fmt, const char *a)
 {
     fprintf(stderr, "%s:%d: ", s_path, s_line_no);
     fprintf(stderr, fmt, a);
     fputc('\n', stderr);
     s_failures++;
+    if (s_one_command) {
+        char msg[300];
+        snprintf(msg, sizeof(msg), fmt, a);
+        hal_log(HAL_LOG_ERROR, "command", "%s", msg);
+    }
 }
 
 static const char *const s_color_names[UI_COLOR_COUNT] = {
@@ -2278,7 +2287,10 @@ script_result_t script_command(const char *text, uint32_t *wait_ms)
     if (!s_path) {
         s_path = "(command)";
     }
-    return run_line(argc, argv, wait_ms);
+    s_one_command = true;
+    script_result_t r = run_line(argc, argv, wait_ms);
+    s_one_command = false;
+    return r;
 }
 
 script_result_t script_step(uint32_t *wait_ms)
