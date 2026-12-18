@@ -83,7 +83,8 @@
  * music and podcast folders (PDA_DOC_MUSIC, PDA_DOC_PODCAST, pda_doc_remove) and downloads
  * into a file (pda_http_download, PDA_NET_PROGRESS); revision 54 (2026-12-17) short messages
  * with an action such as Undo (pda_toast, PDA_EVT_TOAST); revision 55 (2026-12-17) editable
- * grids (PDA_CTL_GRID, pda_ctl_grid, pda_grid_*).
+ * grids (PDA_CTL_GRID, pda_ctl_grid, pda_grid_*); revision 56 (2026-12-18) day timelines
+ * (PDA_CTL_TIMELINE, pda_ctl_timeline, pda_timeline_*).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -123,7 +124,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 55
+#define PDA_API_REVISION 56
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -463,6 +464,8 @@ typedef enum {
                            side. Give it the whole app area from pda_screen() */
     /* Revision 55. */
     PDA_CTL_GRID = 30, /* text cells the user types into in place: pda_ctl_grid() */
+    /* Revision 56. */
+    PDA_CTL_TIMELINE = 31, /* a day's hours with items as blocks: pda_ctl_timeline() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -573,6 +576,50 @@ int pda_grid_delete_row(uint16_t id, int row);
 int pda_grid_set_cursor(uint16_t id, int row, int col);
 int pda_grid_get_cursor(uint16_t id, int *row, int *col);
 int pda_grid_lock_column(uint16_t id, int col, bool locked);
+
+/* ---- Revision 56: day timelines ----
+ * A day from first_hour:00 to last_hour:00 (0..24) down the left, the hours in the user's time
+ * style, and items (pda_timeline_add) as blocks across the rest at their times, side by side
+ * where they overlap, the title and the times inside. Times are minutes from midnight
+ * (0..1440; an item's end is after its start). Dragging an empty part scrolls the day. Taps
+ * and drags are rounded to `step` minutes (1..120). The chosen item is drawn dark.
+ * Flags: PDA_TL_NOW draws a line at the time now, kept up to date each minute (for a timeline
+ * of today); PDA_TL_MOVE lets the user drag an item to another time, or its bottom edge to
+ * another end (items with PDA_TL_FIXED stay put).
+ * News: PDA_EVT_CONTROL, key = what happened:
+ *   PDA_TL_TAPPED   an empty time: value = -1, x = that minute (rounded down to the step);
+ *   PDA_TL_CHOSEN   an item: value = its index, x = its start;
+ *   PDA_TL_MOVED    an item dragged: value = its index, x = its new start (its end moved too);
+ *   PDA_TL_RESIZED  its end dragged: value = its index, x = its new end.
+ * The item has its new times already. The functions below draw what they change. */
+#define PDA_TIMELINE_MAX       64 /* items */
+#define PDA_TIMELINE_TITLE_MAX 47 /* bytes of UTF-8 in an item's title */
+#define PDA_TL_NOW   1 /* timeline flags */
+#define PDA_TL_MOVE  2
+#define PDA_TL_MARK  1 /* item flags: a bar at its left, for what matters most */
+#define PDA_TL_FIXED 2 /*   never dragged */
+#define PDA_TL_TAPPED  0
+#define PDA_TL_CHOSEN  1
+#define PDA_TL_MOVED   2
+#define PDA_TL_RESIZED 3
+int pda_ctl_timeline(uint16_t id, int x, int y, int w, int h, int first_hour, int last_hour,
+                     int step, int flags);
+/* Adds an item; returns its index (from 0), which stays its own until one before it is
+ * removed, or PDA_E_LIMIT when it holds PDA_TIMELINE_MAX. */
+int pda_timeline_add(uint16_t id, int start, int end, const char *title, int flags);
+int pda_timeline_set(uint16_t id, int item, int start, int end, const char *title, int flags);
+/* An item's times and title (any pointer may be NULL); returns its flags. */
+int pda_timeline_get(uint16_t id, int item, int *start, int *end, char *title, int cap);
+/* Takes an item out (those after it move down one) or all of them. */
+int pda_timeline_remove(uint16_t id, int item);
+int pda_timeline_clear(uint16_t id);
+int pda_timeline_count(uint16_t id);
+/* The chosen item (-1: none), scrolled into view; pda_timeline_chosen returns it (-1: none,
+ * PDA_E_INVAL: not a timeline). */
+int pda_timeline_choose(uint16_t id, int item);
+int pda_timeline_chosen(uint16_t id);
+/* Scrolls so that `minute` is at the top, as far as the day goes. */
+int pda_timeline_scroll(uint16_t id, int minute);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

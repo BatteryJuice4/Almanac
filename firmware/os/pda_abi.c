@@ -6,6 +6,7 @@
  * checks here.
  */
 #include "ui/grid.h"
+#include "ui/timeline.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -379,3 +380,9 @@ ABI(PDA_API_REVISION >= 54 && PDA_EVT_TOAST == 22);
 /* Revision 55: editable grids. */
 ABI(PDA_API_REVISION >= 55 && PDA_CTL_GRID == 30 && PDA_GRID_CELL_MAX == UI_GRID_CELL - 1 &&
     PDA_GRID_MAX_CELLS == UI_GRID_MAX_CELLS && PDA_GRID_MAX_COLS == UI_GRID_MAX_COLS);
+/* Revision 56: day timelines. */
+ABI(PDA_API_REVISION >= 56 && PDA_CTL_TIMELINE == 31 && PDA_TIMELINE_MAX == UI_TL_MAX &&
+    PDA_TIMELINE_TITLE_MAX == UI_TL_TITLE - 1 && PDA_TL_NOW == UI_TL_NOW &&
+    PDA_TL_MOVE == UI_TL_MOVE && PDA_TL_MARK == UI_TL_MARK && PDA_TL_FIXED == UI_TL_FIXED &&
+    PDA_TL_TAPPED == UI_TL_TAPPED && PDA_TL_CHOSEN == UI_TL_CHOSEN &&
+    PDA_TL_MOVED == UI_TL_MOVED && PDA_TL_RESIZED == UI_TL_RESIZED);

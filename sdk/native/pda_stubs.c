@@ -1080,3 +1080,53 @@ int pda_grid_lock_column(uint16_t id, int col, bool locked)
 {
     return pda__api->grid_lock_column(id, col, locked);
 }
+
+int pda_ctl_timeline(uint16_t id, int x, int y, int w, int h, int first_hour, int last_hour, int step, int flags)
+{
+    return pda__api->ctl_timeline(id, x, y, w, h, first_hour, last_hour, step, flags);
+}
+
+int pda_timeline_add(uint16_t id, int start, int end, const char *title, int flags)
+{
+    return pda__api->timeline_add(id, start, end, title, flags);
+}
+
+int pda_timeline_set(uint16_t id, int item, int start, int end, const char *title, int flags)
+{
+    return pda__api->timeline_set(id, item, start, end, title, flags);
+}
+
+int pda_timeline_get(uint16_t id, int item, int *start, int *end, char *title, int cap)
+{
+    return pda__api->timeline_get(id, item, start, end, title, cap);
+}
+
+int pda_timeline_remove(uint16_t id, int item)
+{
+    return pda__api->timeline_remove(id, item);
+}
+
+int pda_timeline_clear(uint16_t id)
+{
+    return pda__api->timeline_clear(id);
+}
+
+int pda_timeline_count(uint16_t id)
+{
+    return pda__api->timeline_count(id);
+}
+
+int pda_timeline_choose(uint16_t id, int item)
+{
+    return pda__api->timeline_choose(id, item);
+}
+
+int pda_timeline_chosen(uint16_t id)
+{
+    return pda__api->timeline_chosen(id);
+}
+
+int pda_timeline_scroll(uint16_t id, int minute)
+{
+    return pda__api->timeline_scroll(id, minute);
+}

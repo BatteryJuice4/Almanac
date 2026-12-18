@@ -37,6 +37,7 @@
 #include "os/qr_act.h"
 #include "os/tz.h"
 #include "ui/grid.h"
+#include "ui/timeline.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -113,6 +114,7 @@ typedef struct {
             bool dur_seconds;
         };
         ui_split_t split; /* revision 27 */
+        ui_timeline_t *tl; /* revision 56: a timeline and its items, on the app heap */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -549,9 +551,9 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
-                                    UI_LABEL,   UI_SPLIT,    UI_TABLE};
+                                    UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
-        kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID) {
+        kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE) {
         return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
@@ -1143,6 +1145,209 @@ int pda_grid_lock_column(uint16_t id, int col, bool locked)
     }
     s->grid->locked = (uint16_t)(locked ? s->grid->locked | (1u << col)
                                         : s->grid->locked & ~(1u << col));
+    return PDA_OK;
+}
+
+/* ---- Revision 56: day timelines ---- */
+
+static slot_t *tl_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TIMELINE);
+    return s && s->tl ? s : NULL;
+}
+
+static void tl_redraw(slot_t *s)
+{
+    if (grid_shown(widget_of(s)->id)) {
+        DRAW(ui_form_draw_widget(&s_form, widget_of(s)->id));
+    }
+}
+
+/* The time now in minutes from midnight. */
+static int tl_now_min(void)
+{
+    int64_t t = tz_now();
+    int64_t d = t % 86400;
+    return (int)((d < 0 ? d + 86400 : d) / 60);
+}
+
+int pda_ctl_timeline(uint16_t id, int x, int y, int w, int h, int first_hour, int last_hour,
+                     int step, int flags)
+{
+    if (first_hour < 0 || last_hour > 24 || first_hour >= last_hour || step < 1 || step > 120 ||
+        (flags & ~(PDA_TL_NOW | PDA_TL_MOVE))) {
+        return PDA_E_INVAL;
+    }
+    ui_timeline_t *t = os_app_alloc_raw(sizeof(*t));
+    ui_tl_item_t *items = os_app_alloc_raw(sizeof(ui_tl_item_t) * UI_TL_MAX);
+    if (!t || !items) {
+        return PDA_E_NOMEM;
+    }
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_TIMELINE;
+    ui_timeline_init(t, items, first_hour, last_hour, step, flags);
+    if (flags & PDA_TL_NOW) {
+        t->now_min = (int16_t)tl_now_min();
+    }
+    s->tl = t;
+    s_w[i] = (ui_widget_t){.id = id, .kind = UI_GADGET, .r = clamp_rect(x, y, w, h),
+                           .data = &t->gadget};
+    arm_timeout();
+    return PDA_OK;
+}
+
+static bool tl_item_ok(int start, int end, const char *title)
+{
+    return start >= 0 && end <= 1440 && start < end && (!title || strlen(title) <= PDA_TIMELINE_TITLE_MAX);
+}
+
+static void tl_put(ui_tl_item_t *it, int start, int end, const char *title, int flags)
+{
+    it->start = (int16_t)start;
+    it->end = (int16_t)end;
+    it->flags = (uint8_t)(flags & (UI_TL_MARK | UI_TL_FIXED));
+    snprintf(it->title, sizeof(it->title), "%s", title ? title : "");
+}
+
+int pda_timeline_add(uint16_t id, int start, int end, const char *title, int flags)
+{
+    slot_t *s = tl_of(id);
+    if (!s || !tl_item_ok(start, end, title)) {
+        return PDA_E_INVAL;
+    }
+    ui_timeline_t *t = s->tl;
+    if (t->n >= UI_TL_MAX) {
+        return PDA_E_LIMIT;
+    }
+    tl_put(&t->items[t->n], start, end, title, flags);
+    t->n++;
+    tl_redraw(s);
+    return t->n - 1;
+}
+
+int pda_timeline_set(uint16_t id, int item, int start, int end, const char *title, int flags)
+{
+    slot_t *s = tl_of(id);
+    if (!s || item < 0 || item >= s->tl->n || !tl_item_ok(start, end, title)) {
+        return PDA_E_INVAL;
+    }
+    tl_put(&s->tl->items[item], start, end, title, flags);
+    tl_redraw(s);
+    return PDA_OK;
+}
+
+int pda_timeline_get(uint16_t id, int item, int *start, int *end, char *title, int cap)
+{
+    slot_t *s = tl_of(id);
+    if (!s || item < 0 || item >= s->tl->n) {
+        return PDA_E_INVAL;
+    }
+    const ui_tl_item_t *it = &s->tl->items[item];
+    if (start) {
+        *start = it->start;
+    }
+    if (end) {
+        *end = it->end;
+    }
+    if (title && cap > 0) {
+        snprintf(title, (size_t)cap, "%s", it->title);
+    }
+    return it->flags;
+}
+
+int pda_timeline_remove(uint16_t id, int item)
+{
+    slot_t *s = tl_of(id);
+    if (!s || item < 0 || item >= s->tl->n) {
+        return PDA_E_INVAL;
+    }
+    ui_timeline_t *t = s->tl;
+    memmove(&t->items[item], &t->items[item + 1], sizeof(t->items[0]) * (size_t)(t->n - item - 1));
+    t->n--;
+    t->chosen = (int16_t)(t->chosen == item ? -1 : t->chosen > item ? t->chosen - 1 : t->chosen);
+    t->item = -1; /* a drag in progress is forgotten */
+    tl_redraw(s);
+    return PDA_OK;
+}
+
+int pda_timeline_clear(uint16_t id)
+{
+    slot_t *s = tl_of(id);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    s->tl->n = 0;
+    s->tl->chosen = -1;
+    s->tl->item = -1;
+    tl_redraw(s);
+    return PDA_OK;
+}
+
+int pda_timeline_count(uint16_t id)
+{
+    slot_t *s = tl_of(id);
+    return s ? s->tl->n : PDA_E_INVAL;
+}
+
+int pda_timeline_choose(uint16_t id, int item)
+{
+    slot_t *s = tl_of(id);
+    if (!s || item < -1 || item >= s->tl->n) {
+        return PDA_E_INVAL;
+    }
+    s->tl->chosen = (int16_t)item;
+    ui_timeline_reveal(s->tl, widget_of(s), item);
+    tl_redraw(s);
+    return PDA_OK;
+}
+
+int pda_timeline_chosen(uint16_t id)
+{
+    slot_t *s = tl_of(id);
+    return s ? s->tl->chosen : PDA_E_INVAL;
+}
+
+/* When the next timeline's "now" line moves (0: none shows one). */
+static uint64_t tl_due(void)
+{
+    for (int i = 0; i < s_form.count; i++) {
+        if (s_slot[i].kind == PDA_CTL_TIMELINE && s_slot[i].tl &&
+            (s_slot[i].tl->flags & UI_TL_NOW)) {
+            int64_t t = tz_now() % 60;
+            return hal_time_ms() + (uint64_t)(60 - (t < 0 ? t + 60 : t)) * 1000;
+        }
+    }
+    return 0;
+}
+
+/* Each timeline's "now" line where the time is now. */
+static void tl_tick(void)
+{
+    for (int i = 0; i < s_form.count; i++) {
+        slot_t *s = &s_slot[i];
+        if (s->kind == PDA_CTL_TIMELINE && s->tl && (s->tl->flags & UI_TL_NOW)) {
+            int m = tl_now_min();
+            if (m != s->tl->now_min) {
+                s->tl->now_min = (int16_t)m;
+                tl_redraw(s);
+            }
+        }
+    }
+}
+
+int pda_timeline_scroll(uint16_t id, int minute)
+{
+    slot_t *s = tl_of(id);
+    if (!s || minute < 0 || minute > 1440) {
+        return PDA_E_INVAL;
+    }
+    ui_timeline_scroll_to(s->tl, widget_of(s), minute);
+    tl_redraw(s);
     return PDA_OK;
 }
 
@@ -2213,6 +2418,10 @@ static void arm_timeout(void)
     if (tick && (!due || tick < due)) {
         due = tick;
     }
+    tick = tl_due(); /* revision 56: a timeline's "now" line */
+    if (tick && (!due || tick < due)) {
+        due = tick;
+    }
     os_set_timeout(!due ? -1 : due <= now ? 0 : (int32_t)(due - now));
 }
 
@@ -2220,7 +2429,7 @@ void pda_set_timer(int32_t ms)
 {
     s_timer = ms >= 0;
     s_timer_at = hal_time_ms() + (uint64_t)(ms < 0 ? 0 : ms);
-    if (s_status_at || cd_due()) {
+    if (s_status_at || cd_due() || tl_due()) {
         arm_timeout();
     } else {
         os_set_timeout(ms < 0 ? -1 : ms); /* as before revision 8 */
@@ -2307,6 +2516,7 @@ static bool translate(const evt_t *e, pda_event_t *out)
             pda_rt_clip_end();
             return false;
         }
+        tl_tick(); /* revision 56 */
         uint16_t done = cd_tick(); /* revision 26: countdowns show the new second */
         if (done) {
             arm_timeout();
@@ -2385,6 +2595,14 @@ static bool translate(const evt_t *e, pda_event_t *out)
         return true;
     case EVT_CTL_SELECT: {
         int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_TIMELINE && s_slot[i].tl) { /* revision 56 */
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = (int16_t)((e->ctl.value & 0xFF) - 1); /* timeline.c packs them */
+            out->x = e->ctl.col;
+            out->key = (uint16_t)(e->ctl.value >> 8);
+            return true;
+        }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_DATE) {
             slot_t *s = &s_slot[i];
             int y = s->date.year, m = s->date.month, d = s->date.day;

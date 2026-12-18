@@ -1022,6 +1022,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    app offers Undo this way rather than a second question.** **Editable grids done in the simulator 2026-12-17 (revision 55):**
    `ui/grid.c` (a table the toolkit fills, typed into in place), `pda_ctl_grid` / `pda_grid_*` (Lua `pda.grid`,
    `pda.cell`, `control(id, row, col, changed)`); `sdk/examples/scores.pda`, `tests/ui/grid.txt`.
+   **Day timelines done in the simulator 2026-12-18 (revision 56):** `ui/timeline.c` (a gadget: hours down the
+   left, items as blocks side by side where they overlap, a "now" line moved each minute, items dragged to
+   another time or end by steps), `pda_ctl_timeline` / `pda_timeline_*` (Lua `pda.timeline`, `control(id, item,
+   minute, what)`); `sdk/examples/dayplan.pda`, `tests/ui/timeline.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

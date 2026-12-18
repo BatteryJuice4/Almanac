@@ -4140,3 +4140,29 @@ translations these are first versions that need a native speaker's reading; the 
   lock`, `control(id, row, col, changed)`. `sdk/examples/scores.pda`, `tests/ui/grid.txt`. The
   simulator's `type` takes `\t` for Tab now.
 - No built-in app uses it yet; the Sheets card app could move onto it later.
+
+## 2026-12-18: Day timelines, as built (item 7, `pda.h` revision 56)
+
+- **The toolkit:** `ui/timeline.c`: a `UI_GADGET` with its own drawing and pen handling (no new
+  widget kind): the hours of `first_hour`..`last_hour` down the left in the user's time style
+  (`dt_format_hour`), a line each hour and a dotted one each half hour, 26 pixels an hour (the std
+  font's line + 10, so a half hour holds two lines of small text). Items are blocks with the title
+  and, when there is room, their times; a block is drawn at least one line tall, and items that
+  overlap as drawn share the columns of their run (each takes the first free column at its start,
+  the way calendars do). A mark is a bar at the block's left in the accent role. The "now" line is
+  drawn under the blocks so their titles stay readable, with an arrow in the hours' gutter; the
+  OS moves it each minute through the app's timeout (`tl_due`/`tl_tick` beside the countdowns').
+- **The pen:** a drag of more than 4 pixels on an empty part scrolls; a tap there gives the minute
+  under the pen, rounded down to the step. A tap on a block chooses it. With `PDA_TL_MOVE`, dragging
+  a block moves it by whole steps (kept inside the day), its bottom 5 pixels move its end; near the
+  top or bottom edge the day scrolls under it. Fixed items are only chosen. The news is packed into
+  the posted event (item + 1 | what << 8) so two quick gestures never mix.
+- **For apps:** `pda_ctl_timeline` (64 items on the app heap, 47-byte titles), `pda_timeline_add`
+  / `_set` / `_get` / `_remove` / `_clear` / `_count` / `_choose` / `_chosen` / `_scroll`;
+  `PDA_EVT_CONTROL` with value = item or -1, x = minute, key = `PDA_TL_TAPPED` / `_CHOSEN` /
+  `_MOVED` / `_RESIZED` (the item already has its new times). Lua `pda.timeline{...}` (times as
+  minutes or `"H:MM"`), `pda.timeline_*`, `control(id, item, minute, what)` with `what` a word.
+  `sdk/examples/dayplan.pda`, `tests/ui/timeline.txt`.
+- Date Book keeps its own day view for now (its rows, untimed events and repeats are its own);
+  moving it onto the timeline is a later choice.
+

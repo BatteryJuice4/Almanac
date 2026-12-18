@@ -127,7 +127,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55. |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56. |
 | `menu(id)` | A menu command was chosen. |
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
@@ -435,6 +435,35 @@ pda.grid_lock(1, 2, true)            -- column 2 only shown, not typed into
 
 A tap on a title sorts the rows by that column, again the other way (numbers as numbers, words
 ignoring case and accents, empty cells last); `sort(id, col, desc)` follows.
+
+#### Day timelines (revision 56)
+
+Check `pda.API_REVISION >= 56`. A day's hours down the left (in the user's time style) and items
+as blocks at their times, side by side where they overlap, each with its title and, when there is
+room, its times. Dragging an empty part scrolls the day. Times are minutes from midnight or
+`"H:MM"` strings (`"24:00"` is the day's end); taps and drags round to `step` minutes. `now = true`
+draws a line at the time now, moved each minute (for a timeline of today); `move = true` lets the
+user drag an item to another time or its bottom edge to another end (`fixed` items stay put);
+`mark` draws a bar at an item's left. Up to 64 items, 47 bytes a title.
+`sdk/examples/dayplan.pda`.
+
+```lua
+pda.timeline{id = 1, y = 16, h = 176, first = 7, last = 21, step = 15, now = true, move = true,
+             scroll = "8:30", items = {{from = "9:00", to = "10:30", title = "Report", mark = true},
+                                       {from = 720, to = 780, title = "Lunch", fixed = true}}}
+function app.control(id, item, minute, what)
+  -- "tap": item nil, minute = the empty time tapped (rounded down to the step);
+  -- "choose": an item, its start; "move": its new start; "resize": its new end
+end
+local i = pda.timeline_add(1, "14:00", "15:00", "Walk", {mark = true}) -- its number, from 1
+pda.timeline_set(1, i, "14:30", "15:30", "Walk")
+pda.timeline_item(1, i)              -- 870, 930, "Walk", {mark = false, fixed = false}
+pda.timeline_remove(1, i)            -- those after it move down one; pda.timeline_clear(1)
+pda.timeline_count(1)
+pda.timeline_choose(1, 2)            -- drawn dark, scrolled into view; nil: none
+pda.timeline_choose(1)               -- the chosen item, or nil
+pda.timeline_scroll(1, "12:00")      -- noon at the top, as far as the day goes
+```
 
 #### Two sides: a list and its details (revision 27)
 
@@ -1009,6 +1038,10 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 56 adds day timelines: `pda_ctl_timeline` (`PDA_CTL_TIMELINE`, flags `PDA_TL_NOW`,
+`PDA_TL_MOVE`), `pda_timeline_add` / `_set` / `_get` (item flags `PDA_TL_MARK`, `PDA_TL_FIXED`),
+`_remove`, `_clear`, `_count`, `_choose`, `_chosen` and `_scroll`; news in `PDA_EVT_CONTROL` (value =
+the item or -1, x = a minute, key = `PDA_TL_TAPPED`, `_CHOSEN`, `_MOVED` or `_RESIZED`).
 Revision 55 adds editable grids: `pda_ctl_grid` (`PDA_CTL_GRID`), `pda_grid_set` / `_get`,
 `pda_grid_set_rows`, `pda_grid_rows`, `pda_grid_insert_row`, `pda_grid_delete_row`,
 `pda_grid_set_cursor` / `_get_cursor` and `pda_grid_lock_column`; news in `PDA_EVT_CONTROL` (value

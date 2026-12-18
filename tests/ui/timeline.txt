@@ -1,0 +1,47 @@
+# themes: both
+# Day timelines (pda.h revision 56) through the Day Plan example (sdk/examples/dayplan.pda):
+# items side by side where they overlap, the "now" line, a tap on an empty time adds an item,
+# a tap on an item chooses it, an item dragged to another time and its end to another end, a
+# fixed item stays put, dragging an empty part scrolls, Delete takes out the chosen item.
+settime 2026-12-18T10:20
+copydir sdk/examples/dayplan.pda /sd/PDA/apps/dayplan.pda
+usb connect
+usb eject
+wait 100
+app dayplan
+wait 50
+check timeline_start_$THEME
+tap 180 95                      # an empty time, 11:32: an item added at 11:30
+wait 20
+check timeline_added_$THEME
+tap 60 34                       # Standup: chosen
+wait 20
+check timeline_chosen_$THEME
+down 70 62                      # Call Sam, dragged three hours later
+move 70 80
+move 70 110
+move 70 140
+up 70 140
+wait 20
+check timeline_moved_$THEME
+down 180 78                     # Write report's bottom edge, half an hour later
+move 180 84
+move 180 91
+up 180 91
+wait 20
+check timeline_resized_$THEME
+down 180 118                    # Lunch is fixed: dragging it only chooses it
+move 180 135
+move 180 150
+up 180 150
+wait 20
+check timeline_fixed_$THEME
+down 200 170                    # an empty part dragged up: the afternoon
+move 200 150
+move 200 110
+up 200 100
+wait 20
+check timeline_scrolled_$THEME
+tap 24 206                      # Delete: Lunch, the chosen item, goes
+wait 20
+check timeline_deleted_$THEME

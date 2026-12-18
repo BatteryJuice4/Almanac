@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 214
+#define PDA_TABLE_COUNT 224
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -227,6 +227,16 @@ typedef struct pda_api_table {
     int (*grid_set_cursor)(uint16_t id, int row, int col);
     int (*grid_get_cursor)(uint16_t id, int *row, int *col);
     int (*grid_lock_column)(uint16_t id, int col, bool locked);
+    int (*ctl_timeline)(uint16_t id, int x, int y, int w, int h, int first_hour, int last_hour, int step, int flags);
+    int (*timeline_add)(uint16_t id, int start, int end, const char *title, int flags);
+    int (*timeline_set)(uint16_t id, int item, int start, int end, const char *title, int flags);
+    int (*timeline_get)(uint16_t id, int item, int *start, int *end, char *title, int cap);
+    int (*timeline_remove)(uint16_t id, int item);
+    int (*timeline_clear)(uint16_t id);
+    int (*timeline_count)(uint16_t id);
+    int (*timeline_choose)(uint16_t id, int item);
+    int (*timeline_chosen)(uint16_t id);
+    int (*timeline_scroll)(uint16_t id, int minute);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

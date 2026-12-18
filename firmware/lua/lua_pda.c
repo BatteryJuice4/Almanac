@@ -1947,6 +1947,187 @@ static int l_grid_lock(lua_State *L)
     return 0;
 }
 
+/* ---- Revision 56: day timelines ---- */
+
+/* A time: minutes from midnight, or "H:MM" ("24:00" is the day's end). */
+static int tl_minute(lua_State *L, int idx)
+{
+    if (lua_type(L, idx) == LUA_TSTRING) {
+        const char *s = lua_tostring(L, idx);
+        int h, m;
+        char extra;
+        luaL_argcheck(L, sscanf(s, "%d:%d%c", &h, &m, &extra) == 2 && h >= 0 && h <= 24 &&
+                             m >= 0 && m < 60 && h * 60 + m <= 1440,
+                      idx, "a time is minutes or \"H:MM\"");
+        return h * 60 + m;
+    }
+    lua_Integer v = luaL_checkinteger(L, idx);
+    luaL_argcheck(L, v >= 0 && v <= 1440, idx, "a time is 0..1440 minutes");
+    return (int)v;
+}
+
+/* Item flags from an options table at idx ({mark=, fixed=}), or 0. */
+static int tl_flags(lua_State *L, int idx)
+{
+    if (!lua_istable(L, idx)) {
+        return 0;
+    }
+    return (field_bool(L, idx, "mark", false) ? PDA_TL_MARK : 0) |
+           (field_bool(L, idx, "fixed", false) ? PDA_TL_FIXED : 0);
+}
+
+/* An item from the table at idx: {from=, to=, title=, mark=, fixed=}. */
+static int tl_add_from(lua_State *L, int id, int idx)
+{
+    lua_getfield(L, idx, "from");
+    int from = tl_minute(L, -1);
+    lua_getfield(L, idx, "to");
+    int to = tl_minute(L, -1);
+    lua_pop(L, 2);
+    luaL_argcheck(L, to > from, idx, "an item ends after it starts");
+    const char *title = field_str(L, idx, "title", "");
+    return pda_timeline_add((uint16_t)id, from, to, title, tl_flags(L, idx));
+}
+
+/* pda.timeline{id=, x=, y=, w=, h=, first=0, last=24, step=15, now=, move=,
+ * items={{from=, to=, title=, mark=, fixed=}, ...}, scroll=} */
+static int l_timeline(lua_State *L)
+{
+    int id, x, y, w, h;
+    spec(L, "timeline", &id, &x, &y, &w, &h, 228, 200);
+    int first = field_int(L, 1, "first", 0), last = field_int(L, 1, "last", 24);
+    int step = field_int(L, 1, "step", 15);
+    luaL_argcheck(L, first >= 0 && last <= 24 && first < last, 1, "first and last: hours 0..24");
+    luaL_argcheck(L, step >= 1 && step <= 120, 1, "step must be 1..120 minutes");
+    int flags = (field_bool(L, 1, "now", false) ? PDA_TL_NOW : 0) |
+                (field_bool(L, 1, "move", false) ? PDA_TL_MOVE : 0);
+    done(L, id, pda_ctl_timeline((uint16_t)id, x, y, w, h, first, last, step, flags),
+         "timeline");
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "items");
+    if (lua_istable(L, -1)) {
+        int n = (int)luaL_len(L, -1);
+        for (int i = 1; i <= n; i++) {
+            lua_geti(L, -1, i);
+            luaL_argcheck(L, lua_istable(L, -1), 1, "items: a table of items");
+            check_rc(L, tl_add_from(L, id, lua_gettop(L)), "timeline");
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "scroll");
+    if (!lua_isnil(L, -1)) {
+        check_rc(L, pda_timeline_scroll((uint16_t)id, tl_minute(L, -1)), "timeline");
+    }
+    lua_pop(L, 1);
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+static int timeline_id(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "timeline"), 1, "not a timeline");
+    return id;
+}
+
+/* pda.timeline_add(id, from, to, title [, {mark=, fixed=}]) -> item (from 1) */
+static int l_timeline_add(lua_State *L)
+{
+    int id = timeline_id(L);
+    int from = tl_minute(L, 2), to = tl_minute(L, 3);
+    luaL_argcheck(L, to > from, 3, "an item ends after it starts");
+    int rc = pda_timeline_add((uint16_t)id, from, to, luaL_optstring(L, 4, ""), tl_flags(L, 5));
+    if (rc == PDA_E_LIMIT) {
+        return luaL_error(L, "timeline_add: at most %d items", PDA_TIMELINE_MAX);
+    }
+    check_rc(L, rc, "timeline_add");
+    lua_pushinteger(L, rc + 1);
+    return 1;
+}
+
+/* pda.timeline_set(id, item, from, to, title [, {mark=, fixed=}]) */
+static int l_timeline_set(lua_State *L)
+{
+    int id = timeline_id(L);
+    int from = tl_minute(L, 3), to = tl_minute(L, 4);
+    luaL_argcheck(L, to > from, 4, "an item ends after it starts");
+    check_rc(L, pda_timeline_set((uint16_t)id, check_int(L, 2) - 1, from, to,
+                                 luaL_optstring(L, 5, ""), tl_flags(L, 6)),
+             "timeline_set");
+    return 0;
+}
+
+/* pda.timeline_item(id, item) -> from, to, title, {mark=, fixed=} (nil: no such item) */
+static int l_timeline_item(lua_State *L)
+{
+    int id = timeline_id(L);
+    int from, to;
+    char title[PDA_TIMELINE_TITLE_MAX + 1];
+    int fl = pda_timeline_get((uint16_t)id, check_int(L, 2) - 1, &from, &to, title,
+                              (int)sizeof(title));
+    if (fl < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, from);
+    lua_pushinteger(L, to);
+    lua_pushstring(L, title);
+    lua_createtable(L, 0, 2);
+    lua_pushboolean(L, (fl & PDA_TL_MARK) != 0);
+    lua_setfield(L, -2, "mark");
+    lua_pushboolean(L, (fl & PDA_TL_FIXED) != 0);
+    lua_setfield(L, -2, "fixed");
+    return 4;
+}
+
+/* pda.timeline_remove(id, item) / pda.timeline_clear(id) / pda.timeline_count(id) -> n */
+static int l_timeline_remove(lua_State *L)
+{
+    int id = timeline_id(L);
+    check_rc(L, pda_timeline_remove((uint16_t)id, check_int(L, 2) - 1), "timeline_remove");
+    return 0;
+}
+
+static int l_timeline_clear(lua_State *L)
+{
+    check_rc(L, pda_timeline_clear((uint16_t)timeline_id(L)), "timeline_clear");
+    return 0;
+}
+
+static int l_timeline_count(lua_State *L)
+{
+    lua_pushinteger(L, pda_timeline_count((uint16_t)timeline_id(L)));
+    return 1;
+}
+
+/* pda.timeline_choose(id) -> item or nil; pda.timeline_choose(id, item|nil) chooses. */
+static int l_timeline_choose(lua_State *L)
+{
+    int id = timeline_id(L);
+    if (lua_gettop(L) >= 2) {
+        int item = lua_isnil(L, 2) ? 0 : check_int(L, 2);
+        check_rc(L, pda_timeline_choose((uint16_t)id, item - 1), "timeline_choose");
+        return 0;
+    }
+    int c = pda_timeline_chosen((uint16_t)id);
+    if (c < 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, c + 1);
+    }
+    return 1;
+}
+
+/* pda.timeline_scroll(id, time) */
+static int l_timeline_scroll(lua_State *L)
+{
+    int id = timeline_id(L);
+    check_rc(L, pda_timeline_scroll((uint16_t)id, tl_minute(L, 2)), "timeline_scroll");
+    return 0;
+}
+
 /* A table's column titles from the Lua table at `t` (revision 25), as many as its columns
  * (missing ones blank), the strings anchored in record `rec`. */
 static void set_heads(lua_State *L, int id, int t, int rec)
@@ -2084,6 +2265,12 @@ int lpda_push_control_extra(lua_State *L, int id, int x, int key)
         lua_pushinteger(L, x + 1);
         return 1;
     }
+    if (k && !strcmp(k, "timeline")) { /* control(id, item or nil, minute, what) */
+        static const char *const what[] = {"tap", "choose", "move", "resize"};
+        lua_pushinteger(L, x);
+        lua_pushstring(L, what[key < 4 ? key : 0]);
+        return 2;
+    }
     if (k && !strcmp(k, "grid")) { /* control(id, row, column, changed) */
         lua_pushinteger(L, x + 1);
         lua_pushboolean(L, key != 0);
@@ -2117,6 +2304,12 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         }
     } else if (!strcmp(k, "grid")) {
         lua_pushinteger(L, raw + 1); /* the row, from 1 */
+    } else if (!strcmp(k, "timeline")) { /* the item from 1, nil: an empty time */
+        if (raw < 0) {
+            lua_pushnil(L);
+        } else {
+            lua_pushinteger(L, raw + 1);
+        }
     } else if (!strcmp(k, "time") || !strcmp(k, "table")) {
         if (raw < 0) {
             lua_pushnil(L);
@@ -4356,6 +4549,15 @@ int luaopen_pda(lua_State *L)
         {"grid_delete", l_grid_delete},
         {"grid_cursor", l_grid_cursor},
         {"grid_lock", l_grid_lock},
+        {"timeline", l_timeline}, /* revision 56 */
+        {"timeline_add", l_timeline_add},
+        {"timeline_set", l_timeline_set},
+        {"timeline_item", l_timeline_item},
+        {"timeline_remove", l_timeline_remove},
+        {"timeline_clear", l_timeline_clear},
+        {"timeline_count", l_timeline_count},
+        {"timeline_choose", l_timeline_choose},
+        {"timeline_scroll", l_timeline_scroll},
         {"gadget", l_gadget},
         {"datepicker", l_datepicker},
         {"timepicker", l_timepicker},
