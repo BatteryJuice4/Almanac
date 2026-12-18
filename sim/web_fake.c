@@ -460,6 +460,21 @@ void web_fake_reset(void)
 
 bool web_fake_command(int argc, char **argv, const char **why);
 
+/* A path given as one word: %20 a space, %25 a %. */
+static void unspace(const char *in, char *out, size_t cap)
+{
+    size_t o = 0;
+    for (const char *q = in; *q && o + 1 < cap; q++) {
+        if (q[0] == '%' && q[1] == '2' && (q[2] == '0' || q[2] == '5')) {
+            out[o++] = q[2] == '0' ? ' ' : '%';
+            q += 2;
+        } else {
+            out[o++] = *q;
+        }
+    }
+    out[o] = '\0';
+}
+
 static bool serve_dir(const char *host, const char *prefix, const char *dir, const char *rel,
                       const char **why)
 {
@@ -602,17 +617,8 @@ bool web_fake_command(int argc, char **argv, const char **why)
         char *body = NULL;
         long len = 0;
         if (strcmp(argv[2], "-")) {
-            char name[1024]; /* %20 a space, %25 a %: a path with spaces in one word */
-            int o = 0;
-            for (const char *q = argv[2]; *q && o < (int)sizeof(name) - 1; q++) {
-                if (q[0] == '%' && q[1] == '2' && (q[2] == '0' || q[2] == '5')) {
-                    name[o++] = q[2] == '0' ? ' ' : '%';
-                    q += 2;
-                } else {
-                    name[o++] = *q;
-                }
-            }
-            name[o] = '\0';
+            char name[1024];
+            unspace(argv[2], name, sizeof(name));
             FILE *f = fopen(name, "rb");
             if (!f) {
                 snprintf(msg, sizeof(msg), "web pretend: cannot read %s", argv[2]);
@@ -663,7 +669,9 @@ bool web_fake_command(int argc, char **argv, const char **why)
     if (!strcmp(argv[0], "serve-dir") && argc == 4) {
         /* serve-dir HOST PREFIX DIR: every file under DIR at PREFIX/<its path> (an app
          * store source, docs/store.md) */
-        return serve_dir(argv[1], argv[2], argv[3], "", why);
+        char dir[1024];
+        unspace(argv[3], dir, sizeof(dir));
+        return serve_dir(argv[1], argv[2], dir, "", why);
     }
     if (!strcmp(argv[0], "serve") && (argc == 4 || argc == 5)) {
         int slot = -1;

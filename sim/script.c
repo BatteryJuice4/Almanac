@@ -1284,6 +1284,13 @@ static script_result_t mesh_command(int argc, char **argv)
     return SCRIPT_CONTINUE;
 }
 
+/* "/..." or, on Windows, "C:/..." / "C:\\...": not looked for beside the script. */
+static bool absolute_path(const char *p)
+{
+    return p[0] == '/' || p[0] == '\\' ||
+           (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) && p[1] == ':');
+}
+
 static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
 {
     const char *cmd = argv[0];
@@ -1777,7 +1784,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         const char *why = "";
         char file[512];
         if ((!strcmp(argv[1], "serve") || !strcmp(argv[1], "serve-dir")) && argc >= 5 &&
-            argv[4][0] != '/') {
+            !absolute_path(argv[4])) {
             /* FILE as copydir finds folders: the script's folder first, then the repo */
             const char *slash = s_path ? strrchr(s_path, '/') : NULL;
             snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1,
@@ -1787,7 +1794,7 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             }
             argv[4] = file;
         }
-        if (!strcmp(argv[1], "pretend") && argc >= 4 && argv[3][0] != '/' && strcmp(argv[3], "-")) {
+        if (!strcmp(argv[1], "pretend") && argc >= 4 && !absolute_path(argv[3]) && strcmp(argv[3], "-")) {
             const char *slash = s_path ? strrchr(s_path, '/') : NULL; /* FILE: the script's folder */
             snprintf(file, sizeof(file), "%.*s/%s", slash ? (int)(slash - s_path) : 1, slash ? s_path : ".", argv[3]);
             argv[3] = file;
