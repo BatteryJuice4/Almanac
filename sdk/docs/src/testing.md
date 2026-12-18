@@ -167,8 +167,13 @@ the script as `tests/<name>.txt` in your project and plays it back once to make 
 pictures in `tests/ref/`.
 
 **Run** plays the tests again, each on a fresh device, and lists the ones that fail. A
-failed check shows the test's picture, what the run saw, and the pixels that differ. If
-the app is right and the picture is old, **Use the New Picture** keeps the new one.
+failed check shows the test's picture, what the run saw, and the pixels that differ, with
+the part that changed boxed in red. When the change is small, the **View** list helps:
+*Slide Between* puts a divider to drag across one picture, the old on its left and the new
+on its right; *Blink* shows each in turn, so whatever moved jumps; *The Change, Enlarged*
+shows only the boxed part, old beside new. **Previous** and **Next** go through every
+failed picture. If the app is right and the picture is old, **Use the New Picture** keeps
+the new one (and moves to the next), and **Use All New Pictures** keeps them all.
 
 A run also measures what each step would cost on the device, and compares it with the
 figures kept in `tests/ref/<name>.speed`. A step that takes clearly longer than before gets
