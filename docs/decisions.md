@@ -4027,3 +4027,24 @@ could not copy it. Now a hold **on the chosen text** brings it back and the fiel
 and Copy for it (`ui/form.c`: the selection is noted at pen down and restored when the hold fires
 within it). A tap still lets it go at once, as before; a hold elsewhere in the field is a hold
 there (Paste at that place, Select Word), not on the old selection.
+
+## 2026-12-17: Memo checklists and [[links]], as built
+
+Item 6 of the 2026-12-17 list. **No file format change:** memos stay Markdown, and the marks are the
+ones computer note programs already read: GitHub's task lists (`- [ ] `, `- [x] `, also `*`, up to
+eight spaces of indent) and Obsidian's wiki links (`[[Name]]`, `[[Name|shown]]`, `[[Name#heading]]`;
+the name is matched against memo titles, the first line, case and accents aside).
+
+- **In the field, not a separate view:** `ui_field_t.marks` (`ui/fieldmarks.c`) draws the box over
+  the letters `- [ ]` and underlines links, but the text stays as typed, so the cursor, selection,
+  undo and Desktop's copy all work on the same characters. A tap on a box ticks it (one step to
+  undo); a tap on a link posts `EVT_FLD_LINK`; Return carries the box to the next line and on an
+  empty box line ends the list. Only Memo Pad turns it on; apps could have it in a later `pda.h`
+  revision.
+- **A tap on a link opens it** (editing its name: tap just after it, or the arrows). A link to no memo
+  offers to make one titled with the name; **Back** (the Done button's place) walks back up to eight
+  memos. **Insert Link...** chooses a memo by typing; **Linked From...** reads every memo (no index:
+  memos are small and few enough).
+- **The Check Box button** (and Record ▸ Check Box, /O) boxes the line with the cursor, or every
+  line chosen, or takes the boxes away when the first has one.
+- Record Voice Note's shortcut moved from /V to /R: /V is Edit's Clipboard History since that was added.

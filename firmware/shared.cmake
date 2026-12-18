@@ -163,6 +163,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/form.c
     ${PDA_FIRMWARE_DIR}/ui/form_more.c
     ${PDA_FIRMWARE_DIR}/ui/rich.c
+    ${PDA_FIRMWARE_DIR}/ui/fieldmarks.c
     ${PDA_FIRMWARE_DIR}/ui/edit.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c

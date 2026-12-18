@@ -1,0 +1,58 @@
+# themes: both
+# Memo Pad's check boxes and [[links]] (ui/fieldmarks.h, ui_field_t.marks): "- [ ] " lines drawn
+# as boxes and ticked by a tap, Return carrying the box to the next line (and ending the list on
+# an empty one); a tap on a link opens the memo of that title, or makes it after asking; Back
+# returns; Linked From..., Insert Link..., the Check Box button and Undo.
+key app4                    # Memo Pad
+tap 24 229                  # New
+type Shopping\n- [ ] Milk\nEggs\nBread\n\n
+type See [[Recipes]] for the cake.
+wait 50
+check memocheck_typed_$THEME
+tap 8 60                    # the box of Eggs
+wait 50
+check memocheck_ticked_$THEME
+tap 60 92                   # the link: no such memo yet
+wait 50
+check memocheck_ask_$THEME
+tap 33 220                  # Make
+wait 50
+check memocheck_made_$THEME   # titled Recipes, and Done is Back
+type \nFlour, sugar
+tap 24 229                  # Back
+wait 50
+check memocheck_back_$THEME
+tap 60 92                   # the link again: straight there
+key menu
+tap 40 207                  # Record > Linked From...
+wait 50
+check memocheck_linked_$THEME
+tap 60 195                  # Shopping
+tap 26 220                  # OK
+tap 24 229                  # Back, to Recipes
+tap 24 229                  # Back, to Shopping
+tap 24 229                  # Done: the list
+wait 50
+tap 24 229                  # New
+type Plan the cake
+key menu
+tap 40 191                  # Record > Insert Link...
+type rec
+wait 50
+check memocheck_pick_$THEME
+type \n
+wait 50
+check memocheck_inserted_$THEME
+tap 125 229                 # the Check Box button
+wait 50
+check memocheck_boxed_$THEME
+key menu
+tap 82 9                    # Edit
+tap 90 25                   # Undo: the box goes
+wait 50
+check memocheck_undone_$THEME
+tap 24 229                  # Done
+wait 50
+filehas /sd/PDA/memos/0001.md - [x] Eggs
+filehas /sd/PDA/memos/0002.md Recipes
+filehas /sd/PDA/memos/0003.md Plan the cake [[Recipes]]

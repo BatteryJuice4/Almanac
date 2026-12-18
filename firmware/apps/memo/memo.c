@@ -30,12 +30,15 @@
 #include "os/templates.h"
 #include "os/tr.h"
 #include "ui/form.h"
+#include "ui/fieldmarks.h"
+#include "ui/textcmp.h"
 #include "pda.h"
 
 #define TAG         "memo"
 #define AUTOSAVE_MS 3000
 
-enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE, CMD_SEND };
+enum { CMD_NEW = 1, CMD_DELETE, CMD_BEAM, CMD_VOICE, CMD_PLAY, CMD_ABOUT, CMD_TPL_NEW, CMD_TPL_SAVE, CMD_SEND,
+       CMD_BOX, CMD_LINK, CMD_LINKED };
 
 /* ---- List view ------------------------------------------------------------------------- */
 
@@ -82,7 +85,13 @@ static ui_form_t s_list_form = {
 
 /* ---- Edit view ------------------------------------------------------------------------- */
 
-enum { ID_FIELD = 1, ID_FIELD_SCROLL, ID_DONE, ID_DEL, ID_RO, ID_PRIV };
+enum { ID_FIELD = 1, ID_FIELD_SCROLL, ID_DONE, ID_DEL, ID_RO, ID_PRIV, ID_BOX };
+
+/* The Check Box button's picture: a ticked box. */
+static const uint8_t k_box_bits[] = {0xFF, 0xF0, 0x80, 0x10, 0x80, 0x50, 0x80, 0xD0, 0x81, 0x90, 0xA3,
+                                     0x10, 0xB6, 0x10, 0x9C, 0x10, 0x88, 0x10, 0x80, 0x10, 0x80, 0x10,
+                                     0xFF, 0xF0};
+static const ui_bitmap_t k_box_icon = {k_box_bits, 12, 12, 2};
 
 static char *s_text; /* MEMO_TEXT_MAX bytes on the app heap */
 static ui_field_t s_field = {NULL, MEMO_TEXT_MAX, 0, 0, 0, true, true, ID_FIELD_SCROLL};
@@ -103,6 +112,8 @@ static ui_widget_t s_edit_w[] = {
      0,
      NULL, UI_A_BOTTOM | UI_A_RIGHT},
     {ID_PRIV, UI_CHECK, 0, {164, 220, 72, 18}, "Private", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
+    {ID_BOX, UI_BUTTON, 0, {114, 220, 22, 18}, NULL, NULL, 0, (void *)&k_box_icon, UI_A_BOTTOM,
+     UI_S_BUTTON_ICON},
 };
 
 static const ui_menu_item_t s_edit_items[] = {
@@ -111,19 +122,23 @@ static const ui_menu_item_t s_edit_items[] = {
     {CMD_BEAM, "Beam Memo", 'B'},
     {CMD_SEND, "Send To...", 0},
     {0, NULL, 0},
-    {CMD_VOICE, "Record Voice Note", 'V'},
+    {CMD_VOICE, "Record Voice Note", 'R'}, /* V: Edit's Clipboard History */
     {CMD_PLAY, "Play Voice Note", 'L'},
     {0, NULL, 0},
     {CMD_TPL_NEW, "New from Template...", 'T'},
     {CMD_TPL_SAVE, "Save as Template...", 0},
+    {0, NULL, 0},
+    {CMD_BOX, "Check Box", 'O'},
+    {CMD_LINK, "Insert Link...", 0},
+    {CMD_LINKED, "Linked From...", 0},
 };
-static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 10}, {"Options", s_opt_items, 1}};
+static const ui_menu_t s_edit_menus[] = {{"Record", s_edit_items, 14}, {"Options", s_opt_items, 1}};
 static const ui_menubar_t s_edit_menubar = {s_edit_menus, 2};
 
 static ui_form_t s_edit_form = {
     .title = s_edit_title,
     .widgets = s_edit_w,
-    .count = 6,
+    .count = 7,
     .menu = &s_edit_menubar,
 };
 
@@ -133,6 +148,10 @@ static ui_form_t *s_form;
 static int s_cur = -1; /* memo being edited, -1 = new and not yet saved */
 static bool s_dirty;   /* edited since it was loaded */
 static bool s_readonly;
+/* Memos left by following a [[link]] (file names, newest last): Back goes to them. */
+#define BACK_MAX 8
+static char s_back[BACK_MAX][MEMO_NAME_MAX];
+static int s_back_n;
 static char s_open_name[MEMO_NAME_MAX]; /* a memo just received: open it at start */
 static int s_find_open = -1;            /* a memo picked in Find: open it at start */
 static int16_t *s_map; /* MEMO_MAX rows on the app heap: list row -> memo (Hide leaves private ones out) */
@@ -194,6 +213,7 @@ static int list_rows(void)
 static void show_list(int select)
 {
     s_form = &s_list_form;
+    s_back_n = 0;
     s_table.row_h = (uint8_t)ui_font_body()->line_height; /* taller with Large text */
     s_map_n = priv_list_map(s_map, memo_db_count(), is_private);
     select = priv_map_row(s_map, s_map_n, select);
@@ -270,6 +290,8 @@ static void show_edit(int index)
     s_field.top = 0;
     s_edit_w[4].flags = s_readonly ? UI_F_RIGHT : (UI_F_RIGHT | UI_F_HIDDEN);
     s_edit_w[5].flags = s_readonly ? UI_F_HIDDEN : (memo_db_private(index) ? UI_F_ON : 0);
+    s_edit_w[6].flags = s_readonly ? UI_F_HIDDEN : 0;
+    s_edit_w[2].text = s_back_n ? "Back" : "Done";
     set_edit_title();
     s_edit_form.focus = s_readonly ? 0 : ID_FIELD;
     ui_form_draw(&s_edit_form);
@@ -360,6 +382,310 @@ static void save_template(void)
 
 /* ---- Find ---- */
 
+/* ---- Check boxes and [[links]] (ui/fieldmarks.h) ---------------------------------------- */
+
+/* Check Box: the line with the cursor (or every line chosen) gets a box, or loses it. */
+static void toggle_boxes(void)
+{
+    if (s_form != &s_edit_form || s_readonly) {
+        return;
+    }
+    int a = s_field.cursor, b = a, ba, bb;
+    if (s_field.sel_end > s_field.sel_start) {
+        a = s_field.sel_start;
+        b = s_field.sel_end;
+    }
+    int len = (int)strlen(s_text), ls = ui_mark_line_start(s_text, a);
+    int le = b;
+    while (le < len && s_text[le] != '\n') {
+        le++;
+    }
+    bool off = ui_mark_box(s_text, len, ls, &ba, &bb) != UI_BOX_NONE; /* as the first line goes */
+    size_t mark = os_app_heap_mark();
+    int cap = (le - ls) * 2 + 64;
+    char *out = os_app_alloc_raw((size_t)cap);
+    if (!out) {
+        return;
+    }
+    int n = 0, cur = s_field.cursor, moved = 0;
+    for (int p = ls; p <= le && n < cap - 8;) {
+        int e = p;
+        while (e < le && s_text[e] != '\n') {
+            e++;
+        }
+        int box = ui_mark_box(s_text, len, p, &ba, &bb);
+        if (off && box) { /* "- [ ] " goes, the indent stays */
+            int skip = bb - ba + (bb < e && s_text[bb] == ' ');
+            memcpy(out + n, s_text + p, (size_t)(ba - p));
+            n += ba - p;
+            if (p <= cur) {
+                moved -= skip;
+            }
+            p = ba + skip;
+        } else if (!off && !box && (e > p || ls == le)) {
+            int ind = 0;
+            while (p + ind < e && s_text[p + ind] == ' ') {
+                ind++;
+            }
+            memcpy(out + n, s_text + p, (size_t)ind);
+            memcpy(out + n + ind, "- [ ] ", 6);
+            n += ind + 6;
+            if (p <= cur) {
+                moved += 6;
+            }
+            p += ind;
+        }
+        if (e - p > cap - 8 - n) {
+            break;
+        }
+        memcpy(out + n, s_text + p, (size_t)(e - p));
+        n += e - p;
+        if (e < le) {
+            out[n++] = '\n';
+        }
+        p = e + 1;
+    }
+    out[n] = '\0';
+    s_field.sel_start = (uint16_t)ls;
+    s_field.sel_end = (uint16_t)le;
+    s_field.cursor = (uint16_t)le;
+    if (ui_field_put(&s_edit_form, ID_FIELD, out)) {
+        int c = cur + moved;
+        s_field.cursor = (uint16_t)(c < ls ? ls : c);
+        s_field.sel_start = s_field.sel_end = 0;
+        ui_widget_draw(&s_edit_form, &s_edit_w[0], false);
+    }
+    os_app_heap_release(mark);
+}
+
+/* The memo whose title is name (case and accents aside), or -1. */
+static int memo_titled(const char *name)
+{
+    for (int i = 0; i < memo_db_count(); i++) {
+        int k;
+        const char *t = memo_db_title(i);
+        if (*t && !memo_db_shut(i) && ui_str_starts(t, name, &k) && !t[k]) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int memo_named(const char *file)
+{
+    for (int i = 0; i < memo_db_count(); i++) {
+        if (!strcmp(memo_db_name(i), file)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* A link's name: before a '|' (shown text) or '#' (a heading), spaces trimmed. */
+static void link_name(const char *t, int a, int b, char *out, int cap)
+{
+    for (int k = a; k < b; k++) {
+        if (t[k] == '|' || t[k] == '#') {
+            b = k;
+        }
+    }
+    while (a < b && t[a] == ' ') {
+        a++;
+    }
+    while (b > a && t[b - 1] == ' ') {
+        b--;
+    }
+    int n = b - a < cap - 1 ? b - a : cap - 1;
+    memcpy(out, t + a, (size_t)n);
+    out[n] = '\0';
+}
+
+/* A tap on a [[link]]: the memo it names, made after asking if there is none. */
+static void follow_link(int at)
+{
+    int a, b;
+    char name[MEMO_TITLE_MAX];
+    if (!ui_mark_link_at(s_text, (int)strlen(s_text), at, &a, &b)) {
+        return;
+    }
+    link_name(s_text, a, b, name, sizeof(name));
+    if (!name[0]) {
+        return;
+    }
+    int i = memo_titled(name);
+    if (i >= 0 && i == s_cur) {
+        return;
+    }
+    if (i < 0) {
+        char msg[160];
+        snprintf(msg, sizeof(msg), tr("There is no memo called \u201c%s\u201d. Make one?"), name);
+        if (ui_alert(UI_ALERT_CONFIRM, "Memo Pad", msg, "Make|Cancel") != 0) {
+            return;
+        }
+    } else if (priv_masked(memo_db_private(i)) && !priv_unlock()) {
+        ui_form_draw(&s_edit_form);
+        return;
+    }
+    int from = save_current();
+    if (from >= 0) {
+        if (s_back_n == BACK_MAX) {
+            memmove(s_back[0], s_back[1], sizeof(s_back[0]) * (BACK_MAX - 1));
+            s_back_n--;
+        }
+        snprintf(s_back[s_back_n++], MEMO_NAME_MAX, "%s", memo_db_name(from));
+    }
+    if (i < 0) { /* a new memo with the name as its title, saved at once */
+        char *t = s_text;
+        snprintf(t, MEMO_TEXT_MAX, "%s\n", name);
+        int made = memo_db_save(-1, t);
+        if (made < 0) {
+            s_back_n -= from >= 0;
+            ui_alert(UI_ALERT_ERROR, "Memo Pad", "The memo could not be saved. Storage may be full.",
+                     "OK");
+            show_edit(from);
+            return;
+        }
+        show_edit(made);
+        return;
+    }
+    show_edit(memo_titled(name)); /* saving may have moved it */
+}
+
+/* Back: the memo the link was followed from. */
+static void go_back(void)
+{
+    int at = save_current();
+    while (s_back_n > 0) {
+        int i = memo_named(s_back[--s_back_n]);
+        if (i >= 0) {
+            show_edit(i);
+            return;
+        }
+    }
+    show_list(at);
+}
+
+/* For Insert Link... and Linked From...: rows to memos. */
+static int16_t *s_pick;
+static int s_pick_n;
+
+static int link_fill(void *ctx, const char *text, const char **items, int max, bool *more)
+{
+    (void)ctx;
+    int n = 0;
+    *more = false;
+    for (int i = 0; i < memo_db_count(); i++) {
+        const char *t = memo_db_title(i);
+        if (i == s_cur || !*t || memo_db_shut(i) || !priv_findable(memo_db_private(i)) ||
+            !ui_find_words(t, text)) {
+            continue;
+        }
+        if (n == max) {
+            *more = true;
+            break;
+        }
+        s_pick[n] = (int16_t)i;
+        items[n++] = t;
+    }
+    s_pick_n = n;
+    return n;
+}
+
+/* Insert Link...: [[a memo's title]] at the cursor. */
+static void insert_link(void)
+{
+    if (s_form != &s_edit_form || s_readonly) {
+        return;
+    }
+    enum { ROWS = 200 };
+    size_t mark = os_app_heap_mark();
+    const char **items = os_app_alloc(ROWS * sizeof(*items));
+    s_pick = os_app_alloc(ROWS * sizeof(*s_pick));
+    char typed[MEMO_TITLE_MAX] = "";
+    if (!items || !s_pick) {
+        os_app_heap_release(mark);
+        return;
+    }
+    int row = ui_choose_find("Insert Link", "A memo's title", items, ROWS, link_fill, NULL, NULL,
+                             typed, sizeof(typed));
+    char link[MEMO_TITLE_MAX + 8] = "";
+    if (row >= 0 && row < s_pick_n) {
+        int c = s_field.sel_end > s_field.sel_start ? s_field.sel_start : s_field.cursor;
+        bool gap = c > 0 && s_text[c - 1] != ' ' && s_text[c - 1] != '\n'; /* not stuck on a word */
+        snprintf(link, sizeof(link), "%s[[%s]]", gap ? " " : "", memo_db_title(s_pick[row]));
+    }
+    os_app_heap_release(mark);
+    ui_form_draw(&s_edit_form);
+    ui_form_sync_scrollbars(&s_edit_form);
+    if (link[0]) {
+        ui_field_put(&s_edit_form, ID_FIELD, link);
+    }
+}
+
+/* Whether text links to the memo titled title. */
+static bool links_to(const char *text, const char *title)
+{
+    int a, b, from = 0, len = (int)strlen(text);
+    char name[MEMO_TITLE_MAX];
+    while (ui_mark_link_next(text, from, len, &a, &b)) {
+        link_name(text, a + 2, b - 2, name, sizeof(name));
+        int k;
+        if (name[0] && ui_str_starts(title, name, &k) && !title[k]) {
+            return true;
+        }
+        from = b;
+    }
+    return false;
+}
+
+/* Linked From...: the memos that link to this one; one chosen opens. */
+static void linked_from(void)
+{
+    if (s_form != &s_edit_form) {
+        return;
+    }
+    save_current();
+    char title[MEMO_TITLE_MAX];
+    memo_title_of(s_text, title, sizeof(title));
+    enum { ROWS = 64 };
+    size_t mark = os_app_heap_mark();
+    const char **items = os_app_alloc(ROWS * sizeof(*items));
+    s_pick = os_app_alloc(ROWS * sizeof(*s_pick));
+    char *buf = os_app_alloc_raw(MEMO_TEXT_MAX);
+    if (!items || !s_pick || !buf || !title[0]) {
+        os_app_heap_release(mark);
+        if (!title[0]) {
+            ui_alert(UI_ALERT_INFO, "Linked From", "This memo has no title to link to.", "OK");
+        }
+        return;
+    }
+    int n = 0;
+    for (int i = 0; i < memo_db_count() && n < ROWS; i++) {
+        if (i != s_cur && !memo_db_shut(i) && priv_findable(memo_db_private(i)) &&
+            memo_db_read(i, buf, MEMO_TEXT_MAX) >= 0 && links_to(buf, title)) {
+            s_pick[n] = (int16_t)i;
+            items[n++] = memo_db_title(i);
+        }
+    }
+    int row = -1;
+    if (n == 0) {
+        ui_alert(UI_ALERT_INFO, "Linked From", "No memo links to this one yet.", "OK");
+    } else {
+        row = ui_choose("Linked From", items, n, -1);
+    }
+    int go = row >= 0 ? s_pick[row] : -1;
+    os_app_heap_release(mark);
+    if (go < 0) {
+        ui_form_draw(&s_edit_form);
+        ui_form_sync_scrollbars(&s_edit_form);
+        return;
+    }
+    if (s_cur >= 0 && s_back_n < BACK_MAX) {
+        snprintf(s_back[s_back_n++], MEMO_NAME_MAX, "%s", memo_db_name(s_cur));
+    }
+    show_edit(go);
+}
+
 static void memo_search(const char *text, find_hit_fn hit, void *ctx)
 {
     char *buf = os_app_alloc(MEMO_TEXT_MAX);
@@ -440,6 +766,7 @@ static void memo_start(void)
     s_text = os_app_alloc(MEMO_TEXT_MAX);
     s_map = os_app_alloc(MEMO_MAX * sizeof(s_map[0]));
     s_field.buf = s_text;
+    s_field.marks = true;
     if (!s_text || !s_map || !memo_db_init()) {
         ui_alert(UI_ALERT_ERROR, "Memo Pad", "Not enough memory.", "OK");
         os_switch_app(os_home());
@@ -619,6 +946,15 @@ static void memo_handle(const evt_t *e)
         case CMD_ABOUT:
             about();
             break;
+        case CMD_BOX:
+            toggle_boxes();
+            break;
+        case CMD_LINK:
+            insert_link();
+            break;
+        case CMD_LINKED:
+            linked_from();
+            break;
         }
         return;
     }
@@ -652,9 +988,15 @@ static void memo_handle(const evt_t *e)
                 set_edit_title(); /* "New Memo" becomes "Memo n of m" */
                 ui_draw_title(s_edit_title);
             }
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_DONE && s_back_n) {
+            go_back();
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_DONE) {
             int at = save_current();
             show_list(at);
+        } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_BOX) {
+            toggle_boxes();
+        } else if (e->type == EVT_FLD_LINK && e->ctl.id == ID_FIELD) {
+            follow_link(e->ctl.value);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_DEL) {
             delete_current();
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_PRIV) {

@@ -1174,3 +1174,13 @@ Update How Often	Frecuencia de actualización	Fréquence de mise à jour	Wie oft
 Delete the subscription "%s"? Its events leave Date Book.	¿Borrar la suscripción "%s"? Sus eventos saldrán de la Agenda.	Supprimer l'abonnement « %s » ? Ses événements quittent l'Agenda.	Abonnement „%s“ löschen? Seine Termine verschwinden aus dem Kalender.	購読「%s」を削除しますか? その予定は予定表から消えます。
 Delete Subscription	Borrar suscripción	Supprimer l'abonnement	Abonnement löschen	購読を削除
 (no description)	(sin descripción)	(sans description)	(ohne Beschreibung)	(説明なし)
+Check Box	Casilla	Case à cocher	Kontrollkästchen	チェックボックス
+Insert Link...	Insertar enlace...	Insérer un lien...	Link einfügen...	リンクを挿入...
+Linked From...	Enlazada desde...	Liée depuis...	Verlinkt von...	リンク元...
+Insert Link	Insertar enlace	Insérer un lien	Link einfügen	リンクを挿入
+Linked From	Enlazada desde	Liée depuis	Verlinkt von	リンク元
+A memo's title	El título de una nota	Le titre d'un mémo	Titel eines Memos	メモのタイトル
+There is no memo called “%s”. Make one?	No hay ninguna nota llamada «%s». ¿Crearla?	Aucun mémo ne s'appelle « %s ». Le créer ?	Es gibt kein Memo „%s“. Anlegen?	「%s」というメモはありません。作成しますか？
+Make|Cancel	Crear|Cancelar	Créer|Annuler	Anlegen|Abbrechen	作成|キャンセル
+This memo has no title to link to.	Esta nota no tiene título al que enlazar.	Ce mémo n'a pas de titre auquel lier.	Dieses Memo hat keinen Titel zum Verlinken.	このメモにはリンク先になるタイトルがありません。
+No memo links to this one yet.	Todavía ninguna nota enlaza con esta.	Aucun mémo ne renvoie encore à celui-ci.	Noch kein Memo verlinkt hierher.	このメモにリンクしているメモはまだありません。

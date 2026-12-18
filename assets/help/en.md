@@ -46,6 +46,18 @@ Notes of any length.
 - **Quick note:** in any app, hold the pen still in the writing area for a second. Write, then
   **Save**: it becomes a new memo here and the app you were in stays as it was.
 
+## Checklists
+Tap the box button at the bottom (or **Check Box** in the Record menu) to put a box before a line,
+or before every line you have chosen; tap it again to take them away. Tap a box to tick it. Return
+after a box line starts the next with a box; Return on an empty one ends the list. In the file a
+box is written "- [ ]" and a ticked one "- [x]", as many note programs on a computer do.
+
+## Links between memos
+Write a memo's name between double brackets, like [[Recipes]], or use **Insert Link...** in the
+Record menu to choose one. Tap the link to open that memo (if there is none of that name, Memo Pad
+offers to make it), and **Back** to return. **Linked From...** lists the memos that link to the one
+you are reading.
+
 ## Notes you make often
 **Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.
 === calc

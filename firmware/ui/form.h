@@ -197,6 +197,8 @@ typedef struct {
     uint16_t sel_start, sel_end; /* the selection (none if equal); the cursor is at an end */
     const char *hint; /* pda.h revision 25: shown small while the field is empty (or NULL) */
     bool no_words;    /* no word suggestions or spelling correction (docs/words.md) */
+    bool marks; /* check boxes "- [ ]" drawn as boxes, ticked by a tap; [[links]] underlined, a
+                   tap posting EVT_FLD_LINK (ui/fieldmarks.h; Memo Pad) */
 } ui_field_t;
 
 typedef struct {
@@ -386,6 +388,9 @@ void ui_form_set_focus(ui_form_t *f, uint16_t id);
 /* Fields. */
 void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text);
 bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch); /* also handles '\b' */
+/* Puts text at the cursor (in place of the selection) as one step to undo, as an app's own
+ * insertion: no word corrections. False if it doesn't fit. */
+bool ui_field_put(ui_form_t *f, uint16_t id, const char *text);
 int ui_field_line_count(const ui_widget_t *w);
 
 /* Scroll bars. Linked fields/tables (scroll_id) are synced on draw and when they change. */

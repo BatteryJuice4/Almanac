@@ -5,6 +5,7 @@
 #include "ui/form.h"
 #include "ui/form_more.h"
 #include "ui/rich.h"
+#include "ui/fieldmarks.h"
 #include "ui/textcmp.h"
 #include "ui/kana.h"
 #include "ui/silk.h"
@@ -914,6 +915,39 @@ static ui_widget_t view_bar(ui_widget_t *w, ui_scroll_t *sb)
         .data = sb};
 }
 
+/* Marks (ui/fieldmarks.h) on row `line` of a field: its box drawn over "- [ ]", links
+ * underlined. */
+static void draw_marks(const ui_widget_t *w, int line, int ax, int y, int lh)
+{
+    const ui_field_t *fd = w->data;
+    const ui_font_t *fn = wfont(w);
+    int ls = s_ls[line], ll = line_len(fd, line), ba, bb;
+    const char *row = fd->buf + ls;
+    int box = (ls == 0 || fd->buf[ls - 1] == '\n') ? ui_mark_box(fd->buf, fd->len, ls, &ba, &bb)
+                                                    : UI_BOX_NONE;
+    if (box && bb <= ls + ll) {
+        int x0 = ax + (ba > ls ? 1 + ui_text_width_n(fn, row, ba - ls) : 0);
+        int x1 = ax + 1 + ui_text_width_n(fn, row, bb - ls);
+        int s = CHECK_BOX < lh - 2 ? CHECK_BOX : lh - 2;
+        int by = y + (lh - s) / 2;
+        ui_fb_fill_rect(x0, y, x1 - x0, lh - 1, ui_role(UI_ROLE_FORM_BG));
+        ui_draw_round_rect(ui_rect(x0 + 1, by, s, s), 1, ui_role(UI_ROLE_FRAME));
+        if (box == UI_BOX_TICKED) {
+            ui_draw_check(x0 + 1 + (s - 8) / 2, by + (s - 8) / 2, ui_role(UI_ROLE_TEXT));
+        }
+    }
+    int la, lb, from = ls;
+    while (ui_mark_link_next(fd->buf, from, ls + ll, &la, &lb)) {
+        int a0 = la + 2 > ls ? la + 2 : ls, a1 = lb - 2 < ls + ll ? lb - 2 : ls + ll;
+        if (a1 > a0) {
+            int x0 = ax + 1 + ui_text_width_n(fn, row, a0 - ls);
+            int x1 = ax + 1 + ui_text_width_n(fn, row, a1 - ls);
+            ui_fb_hline(x0, y + fn->ascent + 2, x1 - x0, ui_role(UI_ROLE_ACCENT));
+        }
+        from = lb;
+    }
+}
+
 static void draw_field(ui_form_t *f, ui_widget_t *w)
 {
     ui_field_t *fd = w->data;
@@ -999,6 +1033,9 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
                                    ls + l0, l1 - l0, ui_role(UI_ROLE_SELECT_TEXT));
                 }
             }
+        }
+        if (fd->marks && !secret) {
+            draw_marks(w, line, a.x, y, lh);
         }
         int cov = 0;
         const char *sug = focused && !secret && line == cl ? field_suggestion_n(w, &cov) : NULL;
@@ -3187,6 +3224,66 @@ static bool conv_key(ui_form_t *f, unsigned key)
     return true;
 }
 
+bool ui_field_put(ui_form_t *f, uint16_t id, const char *text)
+{
+    ui_widget_t *w = ui_form_get(f, id);
+    if (!w || w->kind != UI_FIELD || !((ui_field_t *)w->data)->editable) {
+        return false;
+    }
+    ui_field_t *fd = w->data;
+    fd->len = (uint16_t)strlen(fd->buf);
+    int a = fd->cursor > fd->len ? fd->len : fd->cursor, b = a, sa, sb;
+    if (ui_field_selection(fd, &sa, &sb)) {
+        a = sa;
+        b = sb;
+    }
+    ui_undo_break();
+    ui_undo_note(fd, false);
+    fd->cursor = (uint16_t)b;
+    bool ok = field_replace(fd, a, b, text, (int)strlen(text));
+    ui_undo_done(fd);
+    ui_undo_break();
+    draw_widget(f, w, false);
+    sync_field_scroll(f, w);
+    if (ok) {
+        evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+    }
+    return ok;
+}
+
+/* Return on a box line: the next line starts with a box too; on a box with nothing after
+ * it, the box goes (the list ends). False: an ordinary Return. */
+static bool field_mark_return(ui_form_t *f, ui_widget_t *w)
+{
+    ui_field_t *fd = w->data;
+    char next[24];
+    bool clear;
+    int ca, cb;
+    int k = ui_mark_continue(fd->buf, fd->len, fd->cursor, next + 1, (int)sizeof(next) - 1,
+                             &clear, &ca, &cb);
+    if (!k && !clear) {
+        return false;
+    }
+    ui_undo_break();
+    ui_undo_note(fd, false);
+    bool ok;
+    if (clear) {
+        ok = field_replace(fd, ca, cb, "", 0);
+        fd->cursor = (uint16_t)ca;
+    } else {
+        next[0] = '\n';
+        ok = field_replace(fd, fd->cursor, fd->cursor, next, k + 1); /* the cursor after it */
+    }
+    ui_undo_done(fd);
+    ui_undo_break();
+    if (ok) {
+        draw_widget(f, w, false);
+        sync_field_scroll(f, w);
+        evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+    }
+    return true;
+}
+
 bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
 {
     ui_widget_t *w = ui_form_get(f, id);
@@ -3261,6 +3358,9 @@ bool ui_field_insert(ui_form_t *f, uint16_t id, unsigned ch)
         }
         if (ch == '\n') {
             kana_finish(f);
+        }
+        if (ch == '\n' && fd->marks && fd->multiline && !sel && field_mark_return(f, w)) {
+            return true;
         }
         if ((ch == '\n' && !fd->multiline) || ch == 0x7F || (ch >= 0x80 && ch < 0xA0) ||
             (ch >= 0xD800 && ch <= 0xDFFF) || ch > 0x10FFFF || (ch < ' ' && ch != '\n')) {
@@ -3506,6 +3606,50 @@ static int conv_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
     return -1;
 }
 
+/* A tap on a field's box ticks it (or not), on a [[link]] posts EVT_FLD_LINK. True if it
+ * was one: the pen is done with (no dragging or hold menu). */
+static bool field_mark_tap(ui_form_t *f, ui_widget_t *w, int n, int px, int py)
+{
+    ui_field_t *fd = w->data;
+    const ui_font_t *fn = wfont(w);
+    ui_rect_t a = field_area(w);
+    int lh = fn->line_height, line = fd->top + (py - a.y) / lh;
+    if (py < a.y || line >= n) {
+        return false;
+    }
+    int ls = s_ls[line], ba, bb;
+    const char *row = fd->buf + ls;
+    int box = (ls == 0 || fd->buf[ls - 1] == '\n') ? ui_mark_box(fd->buf, fd->len, ls, &ba, &bb)
+                                                    : UI_BOX_NONE;
+    if (box && fd->editable) {
+        int x0 = a.x + (ba > ls ? 1 + ui_text_width_n(fn, row, ba - ls) : 0);
+        int x1 = a.x + 1 + ui_text_width_n(fn, row, bb - ls);
+        if (px >= x0 - 2 && px <= x1 + 2) {
+            ui_undo_break();
+            ui_undo_note(fd, false);
+            int cur = fd->cursor;
+            field_replace(fd, bb - 2, bb - 1, box == UI_BOX_OPEN ? "x" : " ", 1);
+            fd->cursor = (uint16_t)cur; /* the same length: the cursor stays */
+            ui_undo_done(fd);
+            ui_undo_break();
+            f->track = -1;
+            if (f->focus != w->id) {
+                ui_form_set_focus(f, w->id);
+            }
+            draw_widget(f, w, false);
+            evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+            return true;
+        }
+    }
+    int at = field_pos_at(w, px, py), la, lb;
+    if (at < fd->len && ui_mark_link_at(fd->buf, fd->len, at, &la, &lb)) {
+        f->track = -1;
+        evt_post_ctl(EVT_FLD_LINK, w->id, la);
+        return true;
+    }
+    return false;
+}
+
 static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
 {
     ui_field_t *fd = w->data;
@@ -3562,7 +3706,9 @@ static void field_tap(ui_form_t *f, ui_widget_t *w, int px, int py)
         }
         return;
     }
-    (void)n;
+    if (fd->marks && field_mark_tap(f, w, n, px, py)) {
+        return;
+    }
     int at = field_pos_at(w, px, py);
     /* A second tap on the same place soon after: the word there. */
     static uint64_t last_ms;

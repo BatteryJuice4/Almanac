@@ -50,6 +50,18 @@ const help_page_t help_pages[] = {
      "- **Quick note:** in any app, hold the pen still in the writing area for a second. Write, then\n"
      "  **Save**: it becomes a new memo here and the app you were in stays as it was.\n"
      "\n"
+     "## Checklists\n"
+     "Tap the box button at the bottom (or **Check Box** in the Record menu) to put a box before a line,\n"
+     "or before every line you have chosen; tap it again to take them away. Tap a box to tick it. Return\n"
+     "after a box line starts the next with a box; Return on an empty one ends the list. In the file a\n"
+     "box is written \"- [ ]\" and a ticked one \"- [x]\", as many note programs on a computer do.\n"
+     "\n"
+     "## Links between memos\n"
+     "Write a memo's name between double brackets, like [[Recipes]], or use **Insert Link...** in the\n"
+     "Record menu to choose one. Tap the link to open that memo (if there is none of that name, Memo Pad\n"
+     "offers to make it), and **Back** to return. **Linked From...** lists the memos that link to the one\n"
+     "you are reading.\n"
+     "\n"
      "## Notes you make often\n"
      "**Save as Template...** in the Record menu keeps a memo to start others from. Where you write {date}, {time} or {day} in one, the new memo has today's.\n"},
     {"en", "calc",
