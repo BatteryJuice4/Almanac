@@ -742,6 +742,10 @@ static void opt_tab(lua_State *L, int id)
         tabs = field_int(L, 1, "steps", 0);
         tab = field_int(L, 1, "step", 0);
     }
+    if (tabs == 0) { /* revision 59: `section = id` */
+        tabs = field_int(L, 1, "section", 0);
+        tab = tabs ? 1 : 0;
+    }
     if (tabs > 0 && tab > 0) {
         check_rc(L, pda_ctl_set_tab((uint16_t)id, (uint16_t)tabs, tab - 1), "tab");
     }
@@ -2230,6 +2234,65 @@ static int l_tokens_count(lua_State *L)
     return 1;
 }
 
+/* ---- Revision 59: folding sections ---- */
+
+/* pda.section{id=, x=, y=, w=, h=, title=, open=, alone=, note=}: h is the heading plus the body,
+ * by default the heading only */
+static int l_section(lua_State *L)
+{
+    int id, x, y, w, h;
+    pda_screen_t sc;
+    pda_screen(&sc);
+    int rec = spec(L, "section", &id, &x, &y, &w, &h, sc.width, pda_section_head_height());
+    const char *title = field_str(L, 1, "title", "");
+    lua_pushstring(L, title);
+    lua_setfield(L, rec, "title_s");
+    uint32_t flags = (field_bool(L, 1, "open", true) ? PDA_SECTION_OPEN : 0) |
+                     (field_bool(L, 1, "alone", false) ? PDA_SECTION_ALONE : 0);
+    done(L, id, pda_ctl_section((uint16_t)id, x, y, w, h, title, flags), "section");
+    const char *note = field_str(L, 1, "note", NULL);
+    if (note) {
+        pda_section_set_note((uint16_t)id, note);
+    }
+    return 1;
+}
+
+static int section_id(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "section"), 1, "not a section");
+    return id;
+}
+
+/* pda.section_open(id, open) / pda.section_is_open(id) -> true/false */
+static int l_section_open(lua_State *L)
+{
+    int id = section_id(L);
+    pda_section_open((uint16_t)id, lua_isnone(L, 2) || lua_toboolean(L, 2));
+    return 0;
+}
+
+static int l_section_is_open(lua_State *L)
+{
+    lua_pushboolean(L, pda_section_is_open((uint16_t)section_id(L)) == 1);
+    return 1;
+}
+
+/* pda.section_note(id, text|nil) */
+static int l_section_note(lua_State *L)
+{
+    int id = section_id(L);
+    pda_section_set_note((uint16_t)id, luaL_optstring(L, 2, ""));
+    return 0;
+}
+
+static int l_section_head_height(lua_State *L)
+{
+    lua_pushinteger(L, pda_section_head_height());
+    return 1;
+}
+
 /* ---- Revision 58: step-by-step pages ---- */
 
 /* pda.steps{id=, x=, y=, w=, h=, titles={...}}: by default the app area under the title */
@@ -2503,6 +2566,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         lua_pushinteger(L, raw + 1); /* the row, from 1 */
     } else if (!strcmp(k, "tokens") || !strcmp(k, "steps")) {
         lua_pushinteger(L, raw + 1); /* the token or the step, from 1 */
+    } else if (!strcmp(k, "section")) {
+        lua_pushboolean(L, raw != 0); /* open */
     } else if (!strcmp(k, "timeline")) { /* the item from 1, nil: an empty time */
         if (raw < 0) {
             lua_pushnil(L);
@@ -4764,6 +4829,11 @@ int luaopen_pda(lua_State *L)
         {"tokens_clear", l_tokens_clear},
         {"tokens_count", l_tokens_count},
         {"steps", l_steps}, /* revision 58 */
+        {"section", l_section}, /* revision 59 */
+        {"section_open", l_section_open},
+        {"section_is_open", l_section_is_open},
+        {"section_note", l_section_note},
+        {"section_head_height", l_section_head_height},
         {"steps_go", l_steps_go},
         {"steps_current", l_steps_current},
         {"steps_ready", l_steps_ready},

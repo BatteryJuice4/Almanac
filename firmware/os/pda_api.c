@@ -40,6 +40,7 @@
 #include "ui/timeline.h"
 #include "ui/tokens.h"
 #include "ui/steps.h"
+#include "ui/section.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -71,6 +72,7 @@ typedef struct {
     uint16_t split_id;   /* revision 27: on a side of this split (0 = none) */
     int8_t side;         /* 0 the list, 1 the details */
     int16_t sx, sy, sw, sh; /* its place and size in the side */
+    int16_t fold_dy;        /* revision 59: moved up this far by closed sections above it */
     union {              /* by kind */
         ui_field_t field;
         ui_list_t list; /* list, popup, tabs */
@@ -119,6 +121,7 @@ typedef struct {
         ui_timeline_t *tl; /* revision 56: a timeline and its items, on the app heap */
         ui_tokens_t *tok;  /* revision 57: a token field and its tokens, on the app heap */
         ui_steps_t *steps; /* revision 58: step-by-step pages, on the app heap */
+        ui_section_t *sec; /* revision 59: a folding section, on the app heap */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -135,6 +138,7 @@ typedef struct {
 static ui_widget_t *s_w;
 static slot_t *s_slot;
 static int s_cap;
+static int s_sections; /* revision 59: sections made (folding only matters with some) */
 _Static_assert(PDA_MAX_CONTROLS * (sizeof(ui_widget_t) + sizeof(slot_t)) + 8 <= HAL_CTL_AREA_BYTES,
                "the controls do not fit hal_ctl_area()");
 static ui_form_t s_form;
@@ -232,6 +236,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     reset_form();
     pda_menu_clear();
     s_timer = false;
+    s_sections = 0;
     snprintf(s_dir, sizeof(s_dir), "%s/%s", FS_APPDATA_DIR, id);
     snprintf(s_id, sizeof(s_id), "%s", id);
     const pkg_t *pk = pkg_find(id);
@@ -556,10 +561,10 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
                                     UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET,
-                                    UI_GADGET,  UI_GADGET};
+                                    UI_GADGET,  UI_GADGET,  UI_GADGET};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE ||
-        kind == PDA_CTL_TOKENS || kind == PDA_CTL_STEPS) {
+        kind == PDA_CTL_TOKENS || kind == PDA_CTL_STEPS || kind == PDA_CTL_SECTION) {
         return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
@@ -1521,6 +1526,141 @@ int pda_steps_body(uint16_t id, int *x, int *y, int *w, int *h)
     return PDA_OK;
 }
 
+/* ---- Revision 59: folding sections ---- */
+
+static void apply_all(void);
+
+static slot_t *sec_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_SECTION);
+    return s && s->sec ? s : NULL;
+}
+
+/* Every control moved to where the closed sections above it put it. Each control remembers how
+ * far it was moved (fold_dy), so its place "as if all were open" is r.y - fold_dy, whatever
+ * scrolled or moved it since. */
+static void fold_relayout(void)
+{
+    if (!s_sections) {
+        return;
+    }
+    for (int i = 0; i < s_form.count; i++) {
+        if (!s_w[i].id) {
+            continue;
+        }
+        int home = s_w[i].r.y - s_slot[i].fold_dy, dy = 0;
+        for (int k = 0; k < s_form.count; k++) {
+            slot_t *c = &s_slot[k];
+            if (k == i || !s_w[k].id || c->kind != PDA_CTL_SECTION || !c->sec || c->sec->open ||
+                s_w[k].pane != s_w[i].pane || s_slot[i].tabs_id == s_w[k].id) {
+                continue;
+            }
+            int bottom = s_w[k].r.y - c->fold_dy + s_w[k].r.h + c->sec->body_h;
+            if (home >= bottom) {
+                dy -= c->sec->body_h;
+            }
+        }
+        if (dy != s_slot[i].fold_dy) {
+            s_w[i].r.y = (int16_t)(s_w[i].r.y + dy - s_slot[i].fold_dy);
+            s_slot[i].fold_dy = (int16_t)dy;
+        }
+    }
+}
+
+int pda_section_head_height(void)
+{
+    return ui_section_head_h();
+}
+
+int pda_ctl_section(uint16_t id, int x, int y, int w, int h, const char *title, uint32_t flags)
+{
+    int hh = ui_section_head_h();
+    if (h < hh || flags & ~(uint32_t)(PDA_SECTION_OPEN | PDA_SECTION_ALONE)) {
+        return PDA_E_INVAL;
+    }
+    ui_section_t *sc = os_app_alloc_raw(sizeof(*sc));
+    if (!sc) {
+        return PDA_E_NOMEM;
+    }
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_SECTION;
+    ui_section_init(sc, title, h - hh, (flags & PDA_SECTION_OPEN) != 0);
+    s->sec = sc;
+    sc->alone = (flags & PDA_SECTION_ALONE) != 0;
+    s_w[i] = (ui_widget_t){.id = id, .kind = UI_GADGET, .r = clamp_rect(x, y, w, hh),
+                           .data = &sc->gadget};
+    s_sections++;
+    return PDA_OK;
+}
+
+/* Opens or closes section `i` (and with ALONE, closes the others); true if anything changed. */
+static bool sec_set(int i, bool open)
+{
+    bool changed = false;
+    if (open && s_slot[i].sec->alone) {
+        for (int k = 0; k < s_form.count; k++) {
+            if (k != i && s_w[k].id && s_slot[k].kind == PDA_CTL_SECTION && s_slot[k].sec &&
+                s_slot[k].sec->alone && s_slot[k].sec->open) {
+                s_slot[k].sec->open = false;
+                changed = true;
+            }
+        }
+    }
+    if (s_slot[i].sec->open != open) {
+        s_slot[i].sec->open = open;
+        changed = true;
+    }
+    if (changed) {
+        apply_all();
+        fold_relayout();
+        int f = s_form.focus ? find(s_form.focus) : -1;
+        if (f >= 0 && (s_w[f].flags & UI_F_HIDDEN)) {
+            ui_form_set_focus(&s_form, 0); /* folded away: no typing into it */
+        }
+        uint16_t pane = s_w[i].pane;
+        if (pane && find(pane) >= 0) {
+            DRAW(ui_form_draw_widget(&s_form, pane));
+        } else {
+            DRAW(ui_form_draw(&s_form));
+        }
+    }
+    return changed;
+}
+
+int pda_section_open(uint16_t id, bool open)
+{
+    slot_t *s = sec_of(id);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    sec_set((int)(s - s_slot), open);
+    return PDA_OK;
+}
+
+int pda_section_is_open(uint16_t id)
+{
+    slot_t *s = sec_of(id);
+    return s ? s->sec->open : PDA_E_INVAL;
+}
+
+int pda_section_set_note(uint16_t id, const char *note)
+{
+    slot_t *s = sec_of(id);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    snprintf(s->sec->note, sizeof(s->sec->note), "%s", note ? note : "");
+    if (grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    return PDA_OK;
+}
+
 /* When the next timeline's "now" line moves (0: none shows one). */
 static uint64_t tl_due(void)
 {
@@ -2015,7 +2155,9 @@ static bool apply_shown(int i)
         slot_t *t = slot_of(s->tabs_id, PDA_CTL_TABS);
         slot_t *st = t ? NULL : slot_of(s->tabs_id, PDA_CTL_STEPS); /* revision 58 */
         int k = find(s->tabs_id); /* revision 27: a tab row hidden hides its tabs' controls */
-        show = ((t && t->list.sel == s->tab) || (st && st->steps && st->steps->cur == s->tab)) &&
+        slot_t *sc = t || st ? NULL : slot_of(s->tabs_id, PDA_CTL_SECTION); /* revision 59 */
+        show = ((t && t->list.sel == s->tab) || (st && st->steps && st->steps->cur == s->tab) ||
+                (sc && sc->sec && sc->sec->open)) &&
                !(s_w[k].flags & UI_F_HIDDEN);
     }
     if (show && s->split_id) { /* revision 27: its side shown */
@@ -2150,7 +2292,9 @@ int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab)
 {
     int i = find(id);
     if (i < 0 || tab < -1 || tab > 255 ||
-        (tab >= 0 && !slot_of(tabs_id, PDA_CTL_TABS) && !slot_of(tabs_id, PDA_CTL_STEPS)) ||
+        (tab >= 0 && !slot_of(tabs_id, PDA_CTL_TABS) && !slot_of(tabs_id, PDA_CTL_STEPS) &&
+         !slot_of(tabs_id, PDA_CTL_SECTION)) ||
+        (tab >= 0 && slot_of(tabs_id, PDA_CTL_SECTION) && slot_of(id, PDA_CTL_SECTION)) ||
         id == tabs_id) {
         return PDA_E_INVAL;
     }
@@ -2573,6 +2717,10 @@ int pda_ctl_get_focus(void)
 
 void pda_form_draw(void)
 {
+    if (s_sections) { /* revision 59: sections' controls hidden and moved before the first draw */
+        apply_all();
+        fold_relayout();
+    }
     DRAW(ui_form_draw(&s_form));
 }
 
@@ -2842,6 +2990,13 @@ static bool translate(const evt_t *e, pda_event_t *out)
         return true;
     case EVT_CTL_SELECT: {
         int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_SECTION && s_slot[i].sec) { /* revision 59 */
+            sec_set(i, !s_slot[i].sec->open);
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = s_slot[i].sec->open;
+            return true;
+        }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_STEPS && s_slot[i].steps) { /* revision 58 */
             ui_steps_t *st = s_slot[i].steps;
             int what;

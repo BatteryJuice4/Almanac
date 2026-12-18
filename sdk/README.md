@@ -127,7 +127,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57; steps the step shown (from 1) and `"next"`, `"back"` or `"done"`, revision 58. |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57; steps the step shown (from 1) and `"next"`, `"back"` or `"done"`, revision 58; sections true when opened, false when closed, revision 59. |
 | `menu(id)` | A menu command was chosen. |
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
@@ -487,6 +487,29 @@ pda.tokens_remove(1, 1)              -- those after it move down one; pda.tokens
 pda.tokens_count(1)
 pda.items(1, {...})                  -- other suggestions; pda.hint(1, "...") another hint
 ```
+
+#### Folding sections (revision 59)
+
+Check `pda.API_REVISION >= 59`. A heading row (a triangle, the title in bold, a note at the right)
+that opens and closes the part of the form under it. Lay the form out as if every section were
+open: a section's `h` is its heading (`pda.section_head_height()`) plus its body, and its controls
+go in the body with `section = id`. While a section is closed its controls are hidden (a field
+there loses the cursor) and the controls under it, in the same pane or outside panes, move up by
+the body's height; they move back when it opens. Best in a scroll pane. `alone = true`: opening it
+closes the other `alone` sections. Sections may not be put in sections. `sdk/examples/campsite.pda`.
+
+```lua
+local hh = pda.section_head_height()
+pda.section{id = 10, pane = 1, x = 0, y = 0, w = 228, h = hh + 48, title = "Where",
+            open = true, note = "Lake"}            -- open (default true), alone, note
+pda.field{id = 11, pane = 1, x = 40, y = hh + 4, w = 184, section = 10}
+pda.section_note(10, "2 of 5")                     -- the note at the right; nil for none
+pda.section_open(10, false)                        -- no callback; pda.section_is_open(10)
+function app.control(id, open) end                 -- the user opened (true) or closed it
+```
+
+Outside a pane the form is drawn again after a fold: an app that draws on the form itself draws
+again in the callback.
 
 #### Step-by-step pages (revision 58)
 
@@ -1079,6 +1102,10 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 59 adds folding sections: `pda_ctl_section` (`PDA_CTL_SECTION`, `PDA_SECTION_OPEN`,
+`PDA_SECTION_ALONE`, title borrowed), `pda_section_open`, `_is_open`, `_set_note` and
+`pda_section_head_height`; controls join with `pda_ctl_set_tab(control, section_id, 0)`; news in
+`PDA_EVT_CONTROL` (value 1 opened, 0 closed).
 Revision 58 adds step-by-step pages: `pda_ctl_steps` (`PDA_CTL_STEPS`, titles borrowed),
 `pda_steps_go`, `_current`, `_set_ready` and `_body`; controls join a step with `pda_ctl_set_tab`;
 news in `PDA_EVT_CONTROL` (value = the step shown, key = `PDA_STEP_NEXT`, `_BACK` or `_DONE`).

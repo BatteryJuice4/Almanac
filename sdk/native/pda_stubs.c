@@ -1185,3 +1185,28 @@ int pda_steps_body(uint16_t id, int *x, int *y, int *w, int *h)
 {
     return pda__api->steps_body(id, x, y, w, h);
 }
+
+int pda_ctl_section(uint16_t id, int x, int y, int w, int h, const char *title, uint32_t flags)
+{
+    return pda__api->ctl_section(id, x, y, w, h, title, flags);
+}
+
+int pda_section_open(uint16_t id, bool open)
+{
+    return pda__api->section_open(id, open);
+}
+
+int pda_section_is_open(uint16_t id)
+{
+    return pda__api->section_is_open(id);
+}
+
+int pda_section_set_note(uint16_t id, const char *note)
+{
+    return pda__api->section_set_note(id, note);
+}
+
+int pda_section_head_height(void)
+{
+    return pda__api->section_head_height();
+}

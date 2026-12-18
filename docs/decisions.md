@@ -4208,3 +4208,24 @@ translations these are first versions that need a native speaker's reading; the 
   translated already. `sdk/examples/partyplan.pda`, `tests/ui/steps.txt`. The welcome screens and
   Settings' set-up pages could use it later.
 
+## 2026-12-18: Folding sections, as built (item 7, `pda.h` revision 59)
+
+- **The toolkit:** `ui/section.c`, a `UI_GADGET` as tall as the heading: a triangle (down open,
+  right closed), the title in bold cut short to fit, a note at the right (apps keep a count there,
+  so a closed section still says something), a line under; dark while pressed.
+- **Folding:** done by `pda_api.c`, which owns the controls. The app lays the form out as if all
+  were open. Each control remembers how far closed sections moved it (`fold_dy` in its slot, which
+  fitted in the slot's padding), so its "all open" place is `r.y - fold_dy` whatever a pane's
+  scrolling or `pda_ctl_move` did since; `fold_relayout` works out every control's move from the
+  closed sections above it in the same pane (or outside panes) and applies the difference. That
+  keeps it right whatever order the app made things in: it runs before the form's first draw and
+  after every fold. A pane measures its content from its visible controls, so it gets shorter by
+  itself. Members join through the tab mechanism (`pda_ctl_set_tab(control, section, 0)`, Lua
+  `section = id`); a section can't join a section.
+- **Focus:** a fold that hides the field with the cursor takes the cursor away (typing went into
+  the hidden field before; the screen test checks it).
+- **One at a time:** `PDA_SECTION_ALONE` closes the other `ALONE` sections on opening, without
+  news for them (the app can ask `pda_section_is_open`). Its flag lives in the section's own
+  struct: the control table's 64 KB is full to the byte.
+- `sdk/examples/campsite.pda` (four sections in a scroll pane), `tests/ui/sections.txt`.
+

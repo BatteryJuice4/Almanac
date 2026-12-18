@@ -9,6 +9,7 @@
 #include "ui/timeline.h"
 #include "ui/tokens.h"
 #include "ui/steps.h"
+#include "ui/section.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -395,4 +396,7 @@ ABI(PDA_API_REVISION >= 57 && PDA_CTL_TOKENS == 32 && PDA_TOKENS_MAX == UI_TOK_M
 /* Revision 58: step-by-step pages. */
 ABI(PDA_API_REVISION >= 58 && PDA_CTL_STEPS == 33 && PDA_STEPS_MAX == UI_STEPS_MAX &&
     PDA_STEP_NEXT == 0 && PDA_STEP_BACK == 1 && PDA_STEP_DONE == 2);
+/* Revision 59: folding sections. */
+ABI(PDA_API_REVISION >= 59 && PDA_CTL_SECTION == 34 && PDA_SECTION_OPEN == 1 &&
+    PDA_SECTION_ALONE == 2 && PDA_SECTION_NOTE_MAX == UI_SECTION_NOTE - 1);
 

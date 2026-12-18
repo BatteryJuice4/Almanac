@@ -86,7 +86,8 @@
  * grids (PDA_CTL_GRID, pda_ctl_grid, pda_grid_*); revision 56 (2026-12-18) day timelines
  * (PDA_CTL_TIMELINE, pda_ctl_timeline, pda_timeline_*); revision 57 (2026-12-18) token fields
  * (PDA_CTL_TOKENS, pda_ctl_tokens, pda_tokens_*); revision 58 (2026-12-18) step-by-step pages
- * (PDA_CTL_STEPS, pda_ctl_steps, pda_steps_*).
+ * (PDA_CTL_STEPS, pda_ctl_steps, pda_steps_*); revision 59 (2026-12-18) folding sections
+ * (PDA_CTL_SECTION, pda_ctl_section, pda_section_*).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -126,7 +127,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 58
+#define PDA_API_REVISION 59
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -472,6 +473,8 @@ typedef enum {
     PDA_CTL_TOKENS = 32, /* short texts as chips, typed in after them: pda_ctl_tokens() */
     /* Revision 58. */
     PDA_CTL_STEPS = 33, /* pages done one after another, Back and Next: pda_ctl_steps() */
+    /* Revision 59. */
+    PDA_CTL_SECTION = 34, /* a heading that folds the controls under it: pda_ctl_section() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -678,6 +681,27 @@ int pda_steps_current(uint16_t id);
 int pda_steps_set_ready(uint16_t id, int step, bool ready);
 /* Where its steps' controls go: under the heading, over the buttons. */
 int pda_steps_body(uint16_t id, int *x, int *y, int *w, int *h);
+
+/* ---- Revision 59: folding sections ----
+ * A heading row (a triangle, the title in bold (borrowed), a note at the right, a line under)
+ * that opens and closes the part of the form under it. Lay the form out as if every section
+ * were open: h is the heading's height plus the body's (pda_section_head_height()), and the
+ * section's controls go in the body and join it with pda_ctl_set_tab(control, section_id, 0).
+ * While a section is closed its controls are hidden and the controls under it (in the same
+ * pane, or outside panes) move up by the body's height, so a long form in a scroll pane gets
+ * shorter; they move back when it opens. Sections may not be put in sections.
+ * A tap on the heading opens or closes it: PDA_EVT_CONTROL with value 1 opened, 0 closed.
+ * PDA_SECTION_ALONE: opening it closes the other ALONE sections (one open at a time), with
+ * no news for them. Outside a pane the form is drawn again after a fold: an app drawing on
+ * the form itself draws again on the news. */
+#define PDA_SECTION_OPEN 0x01 /* starts open */
+#define PDA_SECTION_ALONE 0x02
+#define PDA_SECTION_NOTE_MAX 23
+int pda_ctl_section(uint16_t id, int x, int y, int w, int h, const char *title, uint32_t flags);
+int pda_section_open(uint16_t id, bool open); /* no news */
+int pda_section_is_open(uint16_t id);         /* 1, 0, or PDA_E_INVAL */
+int pda_section_set_note(uint16_t id, const char *note); /* NULL or "" for none */
+int pda_section_head_height(void);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

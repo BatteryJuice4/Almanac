@@ -1,0 +1,30 @@
+# themes: both
+# Folding sections (pda.h revision 59) through the Campsite example (sdk/examples/campsite.pda):
+# sections in a scroll pane, laid out as if all were open; Food starts closed; closing one
+# hides its controls and moves the ones below up (the pane gets shorter), opening it moves them
+# back; the headings' notes count what is ticked; a field folded away loses the cursor.
+copydir sdk/examples/campsite.pda /sd/PDA/apps/campsite.pda
+usb connect
+usb eject
+wait 100
+app campsite
+wait 50
+check sections_start_$THEME
+tap 30 120                      # Tent
+tap 30 160                      # Stove
+wait 20
+check sections_ticked_$THEME
+tap 60 26                       # close Where: Gear and the rest move up
+type abc                        # Site had the cursor: folded away, it takes no typing
+wait 20
+check sections_where_$THEME
+tap 60 50                       # close Gear
+wait 20
+check sections_shut_$THEME
+tap 60 72                       # open Food
+tap 30 92                       # Oats
+wait 20
+check sections_food_$THEME
+tap 60 26                       # open Where again: everything moves back down
+wait 20
+check sections_open_$THEME

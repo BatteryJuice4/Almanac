@@ -239,4 +239,9 @@ const pda_api_table_t pda_api_table = {
     pda_steps_current,
     pda_steps_set_ready,
     pda_steps_body,
+    pda_ctl_section,
+    pda_section_open,
+    pda_section_is_open,
+    pda_section_set_note,
+    pda_section_head_height,
 };

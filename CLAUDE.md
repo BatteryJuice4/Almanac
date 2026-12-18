@@ -1035,6 +1035,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    a strip, Back and Next/Done, Next greyed until a step is ready), controls on steps through `pda_ctl_set_tab`,
    `pda_ctl_steps` / `pda_steps_*` (Lua `pda.steps`, `steps = id, step = n`, `control(id, step, what)`);
    `sdk/examples/partyplan.pda`, `tests/ui/steps.txt`.
+   **Folding sections done in the simulator 2026-12-18 (revision 59):** `ui/section.c` (a heading with a triangle
+   and a note); while closed, its controls hide and those under it move up (`fold_relayout`, each control's
+   `fold_dy`), so a scroll pane gets shorter; `pda_ctl_section` / `pda_section_*` (Lua `pda.section`,
+   `section = id`); `sdk/examples/campsite.pda`, `tests/ui/sections.txt`. **The control slot table fills
+   `hal_ctl_area()` to the byte: put a new per-kind field in the kind's own struct.**
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
