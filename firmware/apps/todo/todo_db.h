@@ -108,7 +108,9 @@ void todo_rep_text(const char *rule, char *out, int cap);
 
 /* Beaming: one item as a JSON object (as in the file). Returns the length, or -1. */
 int todo_db_format(const todo_t *t, char *out, int cap);
-/* Parses one received item. False if it is not an item with text. */
+/* Parses one received item. False if it is not an item with text. A sealed item whose key is
+ * not unlocked (Almanac Desktop syncing a card) is accepted and kept as read in the loaded
+ * list's pool, so todo_db_add() writes it back as it is. */
 bool todo_db_parse(const char *text, int len, todo_t *out);
 
 #endif

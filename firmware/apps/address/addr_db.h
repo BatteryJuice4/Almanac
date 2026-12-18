@@ -134,6 +134,9 @@ void addr_db_remove(int rec);
 /* Beaming: one card as vCard text (stored bytes if unchanged). Returns the length, or
  * -1 if it does not fit in cap. */
 int addr_db_export(int rec, char *out, int cap);
+/* The same for a copy kept elsewhere (Almanac Desktop's sync): a sealed card whose key is not
+ * unlocked is copied as stored, still sealed, where addr_db_export refuses it. */
+int addr_db_export_kept(int rec, char *out, int cap);
 /* The same into an open writer, whatever its size. False if it could not be read. */
 struct fs_writer;
 bool addr_db_write(int rec, struct fs_writer *w);

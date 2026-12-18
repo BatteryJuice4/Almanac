@@ -135,6 +135,9 @@ void dbk_db_close(void);
  * of its series), unchanged events byte for byte. Returns the length, or -1 if it does
  * not fit in cap. */
 int dbk_db_export(int i, char *out, int cap);
+/* The same for a copy kept elsewhere (Almanac Desktop's sync): sealed events whose key is not
+ * unlocked are copied as stored, still sealed, where dbk_db_export leaves them out. */
+int dbk_db_export_kept(int i, char *out, int cap);
 /* The same into an open writer, whatever its size. False if it could not be read. */
 struct fs_writer;
 bool dbk_db_write(int i, struct fs_writer *w);

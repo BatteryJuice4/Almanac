@@ -973,7 +973,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`os/seal.c`, `docs/private.md`): Security ▸ Encrypt, values sealed one at a time with AES-256-GCM,
    the key wrapped by the password, a 24-letter recovery code and a paired finger, forgotten at power-off;
    `tests/unit/test_seal.c`, `tests/ui/encrypt.txt`. **A new kind of record with a Private mark seals its
-   values when `seal_enabled()` and never rewrites a shut one.** Desktop reads them as empty for now. **Music and podcasts done in the simulator 2026-12-17**
+   values when `seal_enabled()` and never rewrites a shut one.** **Music and podcasts done in the simulator 2026-12-17**
    (`docs/music.md`): the OS's player `os/media.c` (MP3 by minimp3, Opus by libopus in fixed point, WAV;
    `os/media_dec.c`, `tests/unit/test_media.c`), playing on through doze, Now Playing (`apps/nowplaying`, the
    title row's note), `pda.h` revision 53 (`pda_media_*`, `PDA_EVT_MEDIA`, `pda_http_download`, music and
@@ -1068,6 +1068,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Calendar and contacts accounts 2026-12-18:** Desktop syncs Date Book, To Do and Address with CalDAV/CardDAV
    servers by DAV Sync's rules (its `src/dav.cpp`, `docs/dav.md`; no device change). **A change to the Apps repo's
    `crates/dav/src/plan.rs` goes into Desktop's `dav.cpp` too.**
+   **Encrypted records on Desktop 2026-12-18:** File ▸ Unlock Private Records… (the password or recovery code) opens
+   them in its tabs; every sync holds the key aside (`seal_hold`) and copies sealed records as stored
+   (`addr_db_export_kept`, `dbk_db_export_kept`, `todo_db_parse` keeping a shut item; `docs/private.md`).
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,

@@ -653,7 +653,27 @@ bool todo_db_parse(const char *text, int len, todo_t *out)
 {
     json_t j;
     json_init(&j, text, (size_t)len);
-    return parse_item(&j, out) && json_at_end(&j) && out->text[0];
+    while (len > 0 && (*text == ' ' || *text == '\t')) {
+        text++, len--;
+    }
+    if (!parse_item(&j, out) || !json_at_end(&j)) {
+        return false;
+    }
+    if (out->shut) { /* sealed, the key not unlocked: kept as read in the list's pool to add */
+        size_t olen = (size_t)(j.p - text);
+        while (olen && (text[olen - 1] == '\n' || text[olen - 1] == '\r' || text[olen - 1] == ' ')) {
+            olen--;
+        }
+        if (!s_shut || olen > UINT16_MAX || s_shut_len + olen > SHUT_POOL) {
+            return false;
+        }
+        memcpy(s_shut + s_shut_len, text, olen);
+        out->raw_at = s_shut_len + 1;
+        out->raw_len = (uint16_t)olen;
+        s_shut_len += (uint32_t)olen;
+        return true;
+    }
+    return out->text[0];
 }
 
 /* After an unlock: shut items read again from what was kept of them. */

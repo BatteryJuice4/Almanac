@@ -2888,10 +2888,12 @@ void dbk_arm_alarm(void)
 
 /* ---- Beaming --------------------------------------------------------------------------- */
 
+static bool s_keep; /* dbk_db_export_kept: shut events copied as stored */
+
 bool dbk_db_write(int i, struct fs_writer *w)
 {
     seal_sync();
-    if (i < 0 || i >= s.n || s.ev[i].shut) {
+    if (i < 0 || i >= s.n || (s.ev[i].shut && !(s_keep && s.ev[i].raw_len))) {
         return false; /* shut: sealed, the key not unlocked (os/seal.h) */
     }
     vt_copy_t c = {.fd = -1};
@@ -2915,6 +2917,10 @@ bool dbk_db_write(int i, struct fs_writer *w)
             continue;
         }
         const dbk_event_t *e = &s.ev[j];
+        if (e->shut && s_keep && e->raw_len) {
+            copy_event(w, &c, e); /* sealed values as they are */
+            continue;
+        }
         if (e->shut) {
             continue;
         }
@@ -2939,6 +2945,14 @@ int dbk_db_export(int i, char *out, int cap)
     }
     int n = fs_writer_mem_end(&w);
     return n < 0 ? -1 : n;
+}
+
+int dbk_db_export_kept(int i, char *out, int cap)
+{
+    s_keep = true;
+    int n = dbk_db_export(i, out, cap);
+    s_keep = false;
+    return n;
 }
 
 /* `line` starts with `what`, ignoring case. */

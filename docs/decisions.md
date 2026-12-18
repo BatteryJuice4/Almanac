@@ -4361,3 +4361,15 @@ the account says so; encrypted (sealed) ones never. Passwords are kept in Deskto
 the user chooses (as mail programs do) or asked for each time. Nothing changed on the device or in
 any file format; a to-do's `"parent"` goes out as `RELATED-TO` (Desktop's import/export too).
 Google's CalDAV (OAuth) is not supported.
+
+## 2026-12-18: Encrypted private records on Desktop
+
+Plan item 8's last part. Desktop runs the device's own sealing code: File ▸ Unlock Private
+Records… takes the Security password or the recovery code, the key stays in memory only (forgotten
+by Lock, quitting or opening another card), and the tabs show and edit the records, sealed again on
+saving. **Every sync holds the key aside** (`seal_hold`, new): records travel sealed exactly as
+stored, never written open into the computer's folder or sent to a calendar server, and the sync's
+checksums stay stable. Doing so found that a card with encryption on could not be synced to a folder
+at all (the beaming exports refuse sealed records), so the database code gained "kept" exports that
+copy them as stored, and `todo_db_parse` keeps a sealed item to add it back as it was. The command
+line opens them with `$ALMANAC_PRIVATE_PASSWORD`.

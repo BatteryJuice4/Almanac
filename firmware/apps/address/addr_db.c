@@ -1325,6 +1325,8 @@ int addr_db_save(void)
 
 /* ---- Beaming --------------------------------------------------------------------------- */
 
+static bool s_keep; /* addr_db_export_kept: a shut card copied as stored */
+
 bool addr_db_write(int rec, struct fs_writer *w)
 {
     if (rec < 0 || rec >= s.n) {
@@ -1336,6 +1338,11 @@ bool addr_db_write(int rec, struct fs_writer *w)
     }
     seal_sync();
     const addr_rec_t *r = &s.rec[rec];
+    if ((r->flags & ADDR_F_SHUT) && s_keep && r->raw_len) {
+        copy_card(w, &c, rec); /* sealed values as they are */
+        vt_copy_close(&c);
+        return true;
+    }
     if (r->flags & ADDR_F_SHUT) {
         vt_copy_close(&c);
         return false; /* sealed, and the key is not unlocked */
@@ -1358,6 +1365,14 @@ int addr_db_export(int rec, char *out, int cap)
     }
     int n = fs_writer_mem_end(&w);
     return n < 0 ? -1 : n;
+}
+
+int addr_db_export_kept(int rec, char *out, int cap)
+{
+    s_keep = true;
+    int n = addr_db_export(rec, out, cap);
+    s_keep = false;
+    return n;
 }
 
 /* Is `line` (len bytes, no line break) this property, ignoring case? */
