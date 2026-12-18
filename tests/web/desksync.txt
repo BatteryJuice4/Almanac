@@ -13,9 +13,6 @@ desktop await code
 wait 20
 tap 28 224                  # Pair (the test's "user" says the numbers match)
 wait 50
-tap 40 222                  # OK
-wait 50
-app memo
-wait 50
+tap 40 222                  # OK (stays on Desktop Sync: leaving would end the sync)
 desktop await left
 wait 50
