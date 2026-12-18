@@ -1130,3 +1130,33 @@ int pda_timeline_scroll(uint16_t id, int minute)
 {
     return pda__api->timeline_scroll(id, minute);
 }
+
+int pda_ctl_tokens(uint16_t id, int x, int y, int w, int h)
+{
+    return pda__api->ctl_tokens(id, x, y, w, h);
+}
+
+int pda_tokens_add(uint16_t id, const char *text)
+{
+    return pda__api->tokens_add(id, text);
+}
+
+int pda_tokens_get(uint16_t id, int i, char *out, int cap)
+{
+    return pda__api->tokens_get(id, i, out, cap);
+}
+
+int pda_tokens_remove(uint16_t id, int i)
+{
+    return pda__api->tokens_remove(id, i);
+}
+
+int pda_tokens_clear(uint16_t id)
+{
+    return pda__api->tokens_clear(id);
+}
+
+int pda_tokens_count(uint16_t id)
+{
+    return pda__api->tokens_count(id);
+}

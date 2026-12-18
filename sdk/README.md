@@ -127,7 +127,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56. |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57. |
 | `menu(id)` | A menu command was chosen. |
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
@@ -463,6 +463,29 @@ pda.timeline_count(1)
 pda.timeline_choose(1, 2)            -- drawn dark, scrolled into view; nil: none
 pda.timeline_choose(1)               -- the chosen item, or nil
 pda.timeline_scroll(1, "12:00")      -- noon at the top, as far as the day goes
+```
+
+#### Token fields (revision 57)
+
+Check `pda.API_REVISION >= 57`. A box of short texts (people, tags, places) drawn as rounded chips
+that wrap from line to line, with room after them to type. A tap on the room types a new one in
+place; Return, Tab, a comma or a semicolon makes it a token and goes on with the next (Return takes
+the suggestion shown); a tap elsewhere keeps what was typed. Backspace with nothing typed chooses
+the last token, and again takes it out. A tap on a token chooses it, drawn dark with an x that
+takes it out; while one is chosen, Backspace takes it out and a letter starts typing. The same text
+(case and accents ignored) is never there twice. Up to 32 tokens, 47 bytes each.
+`sdk/examples/sendnote.pda`.
+
+```lua
+pda.tokens{id = 1, x = 40, y = 18, w = 196, h = 46, tokens = {"Ada Lovelace"},
+           suggest = {"Ada Lovelace", "Ben Okafor"}, hint = "Names, then Return"}
+function app.control(id, index, what, text)  -- what: "add", "remove" or "choose";
+end                                          -- text: the token (nil for "remove")
+pda.tokens_get(1)                    -- {"Ada Lovelace", ...}; pda.tokens_get(1, 2): the second
+pda.tokens_add(1, "Cy Young")        -- its number, or nil if it is there already or full
+pda.tokens_remove(1, 1)              -- those after it move down one; pda.tokens_clear(1)
+pda.tokens_count(1)
+pda.items(1, {...})                  -- other suggestions; pda.hint(1, "...") another hint
 ```
 
 #### Two sides: a list and its details (revision 27)
@@ -1038,6 +1061,10 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 57 adds token fields: `pda_ctl_tokens` (`PDA_CTL_TOKENS`), `pda_tokens_add` / `_get` /
+`_remove` / `_clear` / `_count`, suggestions through `pda_ctl_set_items` and a hint through
+`pda_ctl_set_hint`; news in `PDA_EVT_CONTROL`, one event per change (value = the token's index, key =
+`PDA_TOK_ADDED`, `_REMOVED` or `_CHOSEN`).
 Revision 56 adds day timelines: `pda_ctl_timeline` (`PDA_CTL_TIMELINE`, flags `PDA_TL_NOW`,
 `PDA_TL_MOVE`), `pda_timeline_add` / `_set` / `_get` (item flags `PDA_TL_MARK`, `PDA_TL_FIXED`),
 `_remove`, `_clear`, `_count`, `_choose`, `_chosen` and `_scroll`; news in `PDA_EVT_CONTROL` (value =

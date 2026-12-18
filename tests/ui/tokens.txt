@@ -1,0 +1,41 @@
+# themes: both
+# Token fields (pda.h revision 57) through the Send Note example (sdk/examples/sendnote.pda):
+# typing in place with a suggestion taken by Return and a comma ending a token, Backspace with
+# nothing typed choosing the last token and then taking it out, a tap choosing a token and its x
+# taking it out, Backspace on a chosen token, the hint of an empty field, a second field.
+copydir sdk/examples/sendnote.pda /sd/PDA/apps/sendnote.pda
+usb connect
+usb eject
+wait 100
+app sendnote
+wait 50
+check tokens_start_$THEME
+tap 200 26                      # the room after Ada: typed in place
+type Be                         # "Ben Okafor" suggested
+wait 20
+check tokens_suggest_$THEME
+type \ncy,                      # Return takes the suggestion; a comma ends "cy"
+wait 20
+check tokens_typed_$THEME
+type \b                         # nothing typed: the last token chosen
+wait 20
+check tokens_back_$THEME
+type \b                         # again: taken out
+tap 120 140                     # the note: typing ends
+wait 20
+check tokens_ended_$THEME
+tap 170 30                      # Ben: chosen, with its x
+wait 20
+check tokens_chosen_$THEME
+tap 205 30                      # the x: Ben taken out
+wait 20
+check tokens_removed_$THEME
+tap 80 30                       # Ada chosen, then Backspace: To is empty, its hint shows
+type \b
+wait 20
+check tokens_hint_$THEME
+tap 200 82                      # Tags: typed in place; a tap on Send keeps it
+type home
+tap 24 186
+wait 20
+check tokens_send_$THEME

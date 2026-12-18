@@ -2128,6 +2128,104 @@ static int l_timeline_scroll(lua_State *L)
     return 0;
 }
 
+/* ---- Revision 57: token fields ---- */
+
+/* pda.tokens{id=, x=, y=, w=, h=, tokens={...}, suggest={...}, hint=} */
+static int l_tokens(lua_State *L)
+{
+    int id, x, y, w, h;
+    int rec = spec(L, "tokens", &id, &x, &y, &w, &h, 228, pda_font_height(PDA_FONT_STD) * 2 + 14);
+    done(L, id, pda_ctl_tokens((uint16_t)id, x, y, w, h), "tokens");
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "tokens");
+    if (lua_istable(L, -1)) {
+        int n = (int)luaL_len(L, -1);
+        for (int i = 1; i <= n; i++) {
+            lua_geti(L, -1, i);
+            int rc = pda_tokens_add((uint16_t)id, luaL_tolstring(L, -1, NULL));
+            luaL_argcheck(L, rc >= 0 || rc == PDA_E_EXIST, 1, "tokens: at most 32, none empty");
+            lua_pop(L, 2);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "suggest");
+    if (lua_istable(L, -1)) {
+        set_items(L, id, lua_gettop(L), rec);
+    }
+    lua_pop(L, 1);
+    const char *hint = field_str(L, 1, "hint", NULL);
+    if (hint) {
+        pda_ctl_set_hint((uint16_t)id, hint);
+    }
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+static int tokens_id(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "tokens"), 1, "not a token field");
+    return id;
+}
+
+/* pda.tokens_add(id, text) -> its index (from 1), or nil if it is there already or full */
+static int l_tokens_add(lua_State *L)
+{
+    int id = tokens_id(L);
+    int rc = pda_tokens_add((uint16_t)id, luaL_checkstring(L, 2));
+    if (rc == PDA_E_EXIST || rc == PDA_E_LIMIT) {
+        lua_pushnil(L);
+        return 1;
+    }
+    check_rc(L, rc, "tokens_add");
+    lua_pushinteger(L, rc + 1);
+    return 1;
+}
+
+/* pda.tokens_get(id) -> {"a", "b", ...}; pda.tokens_get(id, i) -> token i (nil: none) */
+static int l_tokens_get(lua_State *L)
+{
+    int id = tokens_id(L);
+    char buf[PDA_TOKEN_MAX + 1];
+    if (!lua_isnoneornil(L, 2)) {
+        if (pda_tokens_get((uint16_t)id, check_int(L, 2) - 1, buf, sizeof(buf)) < 0) {
+            lua_pushnil(L);
+        } else {
+            lua_pushstring(L, buf);
+        }
+        return 1;
+    }
+    int n = pda_tokens_count((uint16_t)id);
+    lua_createtable(L, n > 0 ? n : 0, 0);
+    for (int i = 0; i < n; i++) {
+        pda_tokens_get((uint16_t)id, i, buf, sizeof(buf));
+        lua_pushstring(L, buf);
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
+
+/* pda.tokens_remove(id, i) / pda.tokens_clear(id) / pda.tokens_count(id) -> n */
+static int l_tokens_remove(lua_State *L)
+{
+    int id = tokens_id(L);
+    check_rc(L, pda_tokens_remove((uint16_t)id, check_int(L, 2) - 1), "tokens_remove");
+    return 0;
+}
+
+static int l_tokens_clear(lua_State *L)
+{
+    check_rc(L, pda_tokens_clear((uint16_t)tokens_id(L)), "tokens_clear");
+    return 0;
+}
+
+static int l_tokens_count(lua_State *L)
+{
+    lua_pushinteger(L, pda_tokens_count((uint16_t)tokens_id(L)));
+    return 1;
+}
+
 /* A table's column titles from the Lua table at `t` (revision 25), as many as its columns
  * (missing ones blank), the strings anchored in record `rec`. */
 static void set_heads(lua_State *L, int id, int t, int rec)
@@ -2265,6 +2363,17 @@ int lpda_push_control_extra(lua_State *L, int id, int x, int key)
         lua_pushinteger(L, x + 1);
         return 1;
     }
+    if (k && !strcmp(k, "tokens")) { /* control(id, index, what, text) */
+        static const char *const what[] = {"add", "remove", "choose"};
+        lua_pushstring(L, what[key < 3 ? key : 0]);
+        char buf[PDA_TOKEN_MAX + 1];
+        if (key != PDA_TOK_REMOVED && pda_tokens_get((uint16_t)id, x, buf, sizeof(buf)) >= 0) {
+            lua_pushstring(L, buf);
+        } else {
+            lua_pushnil(L);
+        }
+        return 2;
+    }
     if (k && !strcmp(k, "timeline")) { /* control(id, item or nil, minute, what) */
         static const char *const what[] = {"tap", "choose", "move", "resize"};
         lua_pushinteger(L, x);
@@ -2304,6 +2413,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         }
     } else if (!strcmp(k, "grid")) {
         lua_pushinteger(L, raw + 1); /* the row, from 1 */
+    } else if (!strcmp(k, "tokens")) {
+        lua_pushinteger(L, raw + 1); /* the token, from 1 */
     } else if (!strcmp(k, "timeline")) { /* the item from 1, nil: an empty time */
         if (raw < 0) {
             lua_pushnil(L);
@@ -2466,8 +2577,8 @@ static int l_items(lua_State *L)
     const char *k = kind_of(L, id);
     luaL_argcheck(L,
                   k && (!strcmp(k, "list") || !strcmp(k, "popup") || !strcmp(k, "tabs") ||
-                        !strcmp(k, "toolbar") || !strcmp(k, "field")),
-                  1, "not a list, popup, tabs, toolbar or field");
+                        !strcmp(k, "toolbar") || !strcmp(k, "field") || !strcmp(k, "tokens")),
+                  1, "not a list, popup, tabs, toolbar, field or token field");
     record(L, id);
     set_items(L, id, 2, lua_gettop(L));
     lua_pop(L, 1);
@@ -4558,6 +4669,12 @@ int luaopen_pda(lua_State *L)
         {"timeline_count", l_timeline_count},
         {"timeline_choose", l_timeline_choose},
         {"timeline_scroll", l_timeline_scroll},
+        {"tokens", l_tokens}, /* revision 57 */
+        {"tokens_add", l_tokens_add},
+        {"tokens_get", l_tokens_get},
+        {"tokens_remove", l_tokens_remove},
+        {"tokens_clear", l_tokens_clear},
+        {"tokens_count", l_tokens_count},
         {"gadget", l_gadget},
         {"datepicker", l_datepicker},
         {"timepicker", l_timepicker},

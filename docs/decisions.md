@@ -4166,3 +4166,26 @@ translations these are first versions that need a native speaker's reading; the 
 - Date Book keeps its own day view for now (its rows, untimed events and repeats are its own);
   moving it onto the timeline is a later choice.
 
+## 2026-12-18: Token fields, as built (item 7, `pda.h` revision 57)
+
+- **The toolkit:** `ui/tokens.c`, a `UI_GADGET` like the timeline: chips (rounded, the std font) that
+  wrap from line to line and the room after them; more lines than fit scroll to show the room (or the
+  chosen chip). Typing is the grid's way: a modal loop with a one-line field (`UI_S_FIELD_SUGGEST`,
+  the app's choices from `pda_ctl_set_items`) in the room, so editing, accents and suggestions are a
+  field's. Return, Tab, a comma or a semicolon ends a token; Return takes the suggestion. A chosen
+  chip widens for its x (the layout may move; the user sees where the x went). Duplicates are
+  refused with case and accents ignored (`ui_str_starts` both ways).
+- **Taps while typing:** a tap on a chip of the same box ends the typing and chooses it; a tap
+  outside is handed on. That showed a fault the grid shared: the pen down was posted again behind
+  its own pen up (the simulator's `tap`, and on the device a slow redraw, queue both at once), so a
+  button stayed pressed. `ui_modal_wait_up` / `ui_modal_pass_tap` now wait for the pen up and post
+  both in order (grid.c uses it too); a token field posts the tap after its news, so the app hears
+  of the last token before the button that ended it.
+- **Focus:** a tap on a token field takes the typing focus from fields; while a token is chosen,
+  written characters go to it (Backspace takes it out, a letter starts typing). A tap elsewhere lets
+  the chosen token go.
+- **For apps:** `pda_ctl_tokens`, `pda_tokens_add/get/remove/clear/count`; news one event per change
+  (value = index, key = `PDA_TOK_ADDED/REMOVED/CHOSEN`). Lua `pda.tokens{...}` (`tokens`, `suggest`,
+  `hint`), `pda.tokens_*`, `control(id, index, what, text)`. `sdk/examples/sendnote.pda`,
+  `tests/ui/tokens.txt`. Mail and Messages' recipients could use it later.
+

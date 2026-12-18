@@ -84,7 +84,8 @@
  * into a file (pda_http_download, PDA_NET_PROGRESS); revision 54 (2026-12-17) short messages
  * with an action such as Undo (pda_toast, PDA_EVT_TOAST); revision 55 (2026-12-17) editable
  * grids (PDA_CTL_GRID, pda_ctl_grid, pda_grid_*); revision 56 (2026-12-18) day timelines
- * (PDA_CTL_TIMELINE, pda_ctl_timeline, pda_timeline_*).
+ * (PDA_CTL_TIMELINE, pda_ctl_timeline, pda_timeline_*); revision 57 (2026-12-18) token fields
+ * (PDA_CTL_TOKENS, pda_ctl_tokens, pda_tokens_*).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -124,7 +125,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 56
+#define PDA_API_REVISION 57
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -466,6 +467,8 @@ typedef enum {
     PDA_CTL_GRID = 30, /* text cells the user types into in place: pda_ctl_grid() */
     /* Revision 56. */
     PDA_CTL_TIMELINE = 31, /* a day's hours with items as blocks: pda_ctl_timeline() */
+    /* Revision 57. */
+    PDA_CTL_TOKENS = 32, /* short texts as chips, typed in after them: pda_ctl_tokens() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -620,6 +623,36 @@ int pda_timeline_choose(uint16_t id, int item);
 int pda_timeline_chosen(uint16_t id);
 /* Scrolls so that `minute` is at the top, as far as the day goes. */
 int pda_timeline_scroll(uint16_t id, int minute);
+
+/* ---- Revision 57: token fields ----
+ * A box of short texts (tokens: people, tags, places) drawn as rounded chips that wrap from
+ * line to line, with room after them to type. A tap on the room types a new one in place;
+ * Return, Tab, a comma or a semicolon makes the text a token and goes on with the next; a tap
+ * elsewhere keeps what was typed as one too. Backspace with nothing typed chooses the last
+ * token, and again takes it out. A tap on a token chooses it (drawn dark, with an x that takes
+ * it out); while one is chosen, Backspace takes it out and a letter starts typing. The same
+ * text (case and accents ignored) is never there twice; spaces at the ends are dropped.
+ * pda_ctl_set_items gives choices suggested while typing (borrowed), pda_ctl_set_hint a hint
+ * shown while it is empty. More lines than fit scroll to show where one types.
+ * News, one event per change: PDA_EVT_CONTROL, value = the token's index (from 0), key =
+ *   PDA_TOK_ADDED    the user made a token (it is the last);
+ *   PDA_TOK_REMOVED  the user took the token at that index out (those after it moved down);
+ *   PDA_TOK_CHOSEN   the user chose it.
+ * The functions below draw what they change. */
+#define PDA_TOKENS_MAX 32 /* tokens */
+#define PDA_TOKEN_MAX  47 /* bytes of UTF-8 in a token */
+#define PDA_TOK_ADDED   0
+#define PDA_TOK_REMOVED 1
+#define PDA_TOK_CHOSEN  2
+int pda_ctl_tokens(uint16_t id, int x, int y, int w, int h);
+/* Adds a token; returns its index, PDA_E_EXIST if it is there already, PDA_E_LIMIT when it
+ * holds PDA_TOKENS_MAX, PDA_E_INVAL if empty. */
+int pda_tokens_add(uint16_t id, const char *text);
+/* Copies token i into out; returns its length. */
+int pda_tokens_get(uint16_t id, int i, char *out, int cap);
+int pda_tokens_remove(uint16_t id, int i);
+int pda_tokens_clear(uint16_t id);
+int pda_tokens_count(uint16_t id);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

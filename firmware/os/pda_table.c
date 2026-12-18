@@ -228,4 +228,10 @@ const pda_api_table_t pda_api_table = {
     pda_timeline_choose,
     pda_timeline_chosen,
     pda_timeline_scroll,
+    pda_ctl_tokens,
+    pda_tokens_add,
+    pda_tokens_get,
+    pda_tokens_remove,
+    pda_tokens_clear,
+    pda_tokens_count,
 };

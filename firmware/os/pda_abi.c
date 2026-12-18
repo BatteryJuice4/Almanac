@@ -7,6 +7,7 @@
  */
 #include "ui/grid.h"
 #include "ui/timeline.h"
+#include "ui/tokens.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -386,3 +387,7 @@ ABI(PDA_API_REVISION >= 56 && PDA_CTL_TIMELINE == 31 && PDA_TIMELINE_MAX == UI_T
     PDA_TL_MOVE == UI_TL_MOVE && PDA_TL_MARK == UI_TL_MARK && PDA_TL_FIXED == UI_TL_FIXED &&
     PDA_TL_TAPPED == UI_TL_TAPPED && PDA_TL_CHOSEN == UI_TL_CHOSEN &&
     PDA_TL_MOVED == UI_TL_MOVED && PDA_TL_RESIZED == UI_TL_RESIZED);
+/* Revision 57: token fields. */
+ABI(PDA_API_REVISION >= 57 && PDA_CTL_TOKENS == 32 && PDA_TOKENS_MAX == UI_TOK_MAX &&
+    PDA_TOKEN_MAX == UI_TOK_LEN - 1 && PDA_TOK_ADDED == UI_TOK_ADDED &&
+    PDA_TOK_REMOVED == UI_TOK_REMOVED && PDA_TOK_CHOSEN == UI_TOK_CHOSEN);

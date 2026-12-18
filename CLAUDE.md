@@ -1026,6 +1026,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    left, items as blocks side by side where they overlap, a "now" line moved each minute, items dragged to
    another time or end by steps), `pda_ctl_timeline` / `pda_timeline_*` (Lua `pda.timeline`, `control(id, item,
    minute, what)`); `sdk/examples/dayplan.pda`, `tests/ui/timeline.txt`.
+   **Token fields done in the simulator 2026-12-18 (revision 57):** `ui/tokens.c` (chips typed in place in a
+   modal field, suggestions, Backspace and an x to take them out), `pda_ctl_tokens` / `pda_tokens_*` (Lua
+   `pda.tokens`, `control(id, index, what, text)`); `sdk/examples/sendnote.pda`, `tests/ui/tokens.txt`. **A modal
+   loop ended by a tap meant for something else hands it on with `ui_modal_pass_tap`** (never `evt_post` of the
+   pen down alone: its pen up may be queued already).
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

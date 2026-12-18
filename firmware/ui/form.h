@@ -385,6 +385,8 @@ void ui_form_set_on(ui_form_t *f, uint16_t id, bool on); /* push buttons clear t
 bool ui_form_is_on(ui_form_t *f, uint16_t id);
 void ui_form_set_text(ui_form_t *f, uint16_t id, const char *text);
 void ui_form_set_focus(ui_form_t *f, uint16_t id);
+/* A UI_S_FIELD_SUGGEST field's suggestion for what is typed (the whole choice), or NULL. */
+const char *ui_field_suggestion(const ui_widget_t *w);
 
 /* Fields. */
 void ui_field_set_text(ui_form_t *f, uint16_t id, const char *text);
@@ -639,6 +641,11 @@ void ui_form_key_focus(ui_form_t *f, uint16_t id);
 
 /* For modal loops: next event, with system handling. False = close (app stopping). */
 bool ui_modal_get(evt_t *e, int32_t timeout_ms);
+/* A modal loop ended by a pen down meant for what is under it: waits for that tap's pen up and
+ * posts both, in order, so the pen up never arrives first (2026-12-18). */
+void ui_modal_pass_tap(const evt_t *down);
+/* The waiting half: the tap's pen up into *up (posting nothing). */
+void ui_modal_wait_up(const evt_t *down, evt_t *up);
 /* Whether a dialog took the last event. The app loop calls ui_modal_over() with each of its own. */
 bool ui_modal_open(void);
 void ui_modal_over(void);

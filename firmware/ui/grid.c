@@ -323,7 +323,7 @@ static bool edit(ui_form_t *f, ui_widget_t *w, ui_grid_t *g, uint32_t first)
             break;
         }
         if (e.type == EVT_PEN_DOWN && !ui_rect_contains(&fw[0].r, e.pen.x, e.pen.y)) {
-            evt_post(&e); /* the tap goes on to whatever it was on */
+            ui_modal_pass_tap(&e); /* the tap goes on to whatever it was on */
             break;
         }
         ui_form_handle(&ef, &e);

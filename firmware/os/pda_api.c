@@ -38,6 +38,7 @@
 #include "os/tz.h"
 #include "ui/grid.h"
 #include "ui/timeline.h"
+#include "ui/tokens.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -115,6 +116,7 @@ typedef struct {
         };
         ui_split_t split; /* revision 27 */
         ui_timeline_t *tl; /* revision 56: a timeline and its items, on the app heap */
+        ui_tokens_t *tok;  /* revision 57: a token field and its tokens, on the app heap */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -551,9 +553,11 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
-                                    UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET};
+                                    UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET,
+                                    UI_GADGET};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
-        kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE) {
+        kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE ||
+        kind == PDA_CTL_TOKENS) {
         return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
@@ -1312,6 +1316,119 @@ int pda_timeline_chosen(uint16_t id)
     return s ? s->tl->chosen : PDA_E_INVAL;
 }
 
+/* ---- Revision 57: token fields ---- */
+
+static slot_t *tok_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TOKENS);
+    return s && s->tok ? s : NULL;
+}
+
+int pda_ctl_tokens(uint16_t id, int x, int y, int w, int h)
+{
+    ui_tokens_t *t = os_app_alloc_raw(sizeof(*t));
+    char(*text)[UI_TOK_LEN] = os_app_alloc_raw((size_t)UI_TOK_MAX * UI_TOK_LEN);
+    if (!t || !text) {
+        return PDA_E_NOMEM;
+    }
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_TOKENS;
+    ui_tokens_init(t, text);
+    s->tok = t;
+    s_w[i] = (ui_widget_t){.id = id, .kind = UI_GADGET, .r = clamp_rect(x, y, w, h),
+                           .data = &t->gadget};
+    return PDA_OK;
+}
+
+static void tok_redraw(slot_t *s)
+{
+    ui_tokens_show(s->tok, widget_of(s));
+    if (grid_shown(widget_of(s)->id)) {
+        DRAW(ui_form_draw_widget(&s_form, widget_of(s)->id));
+    }
+}
+
+int pda_tokens_add(uint16_t id, const char *text)
+{
+    slot_t *s = tok_of(id);
+    if (!s || !text) {
+        return PDA_E_INVAL;
+    }
+    const char *p = text;
+    while (*p == ' ') {
+        p++;
+    }
+    if (!*p || strlen(text) > 255) {
+        return PDA_E_INVAL;
+    }
+    if (s->tok->n >= UI_TOK_MAX) {
+        return PDA_E_LIMIT;
+    }
+    int i = ui_tokens_add(s->tok, text);
+    if (i < 0) {
+        return PDA_E_EXIST;
+    }
+    tok_redraw(s);
+    return i;
+}
+
+int pda_tokens_get(uint16_t id, int i, char *out, int cap)
+{
+    slot_t *s = tok_of(id);
+    if (!s || i < 0 || i >= s->tok->n || !out || cap < 1) {
+        return PDA_E_INVAL;
+    }
+    return snprintf(out, (size_t)cap, "%s", s->tok->text[i]);
+}
+
+int pda_tokens_remove(uint16_t id, int i)
+{
+    slot_t *s = tok_of(id);
+    if (!s || i < 0 || i >= s->tok->n) {
+        return PDA_E_INVAL;
+    }
+    ui_tokens_remove(s->tok, i);
+    tok_redraw(s);
+    return PDA_OK;
+}
+
+int pda_tokens_clear(uint16_t id)
+{
+    slot_t *s = tok_of(id);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    s->tok->n = 0;
+    s->tok->chosen = -1;
+    s->tok->top = 0;
+    tok_redraw(s);
+    return PDA_OK;
+}
+
+int pda_tokens_count(uint16_t id)
+{
+    slot_t *s = tok_of(id);
+    return s ? s->tok->n : PDA_E_INVAL;
+}
+
+/* What the user did in a token field, posted one event each: EVT_CTL_SELECT with col 1 and the
+ * news packed into value (what << 8 | index + 1), turned into PDA_EVT_CONTROL by translate. */
+static void tok_post(uint16_t id, const ui_tok_news_t *news, int n)
+{
+    for (int k = 0; k < n; k++) {
+        evt_t e = {.type = EVT_CTL_SELECT};
+        e.ctl.id = id;
+        e.ctl.value = (int16_t)((news[k].what << 8) | (news[k].index + 1));
+        e.ctl.col = 1;
+        evt_post(&e);
+    }
+}
+
 /* When the next timeline's "now" line moves (0: none shows one). */
 static uint64_t tl_due(void)
 {
@@ -1770,7 +1887,14 @@ int pda_ctl_get_sort(uint16_t id, bool *desc)
 
 int pda_ctl_set_hint(uint16_t id, const char *hint)
 {
-    slot_t *s = slot_of(id, PDA_CTL_FIELD);
+    slot_t *s = slot_of(id, PDA_CTL_TOKENS);
+    if (s && s->tok) { /* revision 57: its slot's text holds the hint */
+        snprintf(s->text, sizeof(s->text), "%s", hint ? hint : "");
+        s->tok->hint = s->text[0] ? s->text : NULL;
+        tok_redraw(s);
+        return PDA_OK;
+    }
+    s = slot_of(id, PDA_CTL_FIELD);
     if (!s) {
         return PDA_E_INVAL;
     }
@@ -2230,9 +2354,14 @@ int pda_ctl_set_items(uint16_t id, const char *const *items, int count)
     int i = find(id);
     if (i < 0 ||
         (s_w[i].kind != UI_LIST && s_w[i].kind != UI_POPUP && s_w[i].kind != UI_TABS &&
-         s_w[i].kind != UI_FIELD) ||
+         s_w[i].kind != UI_FIELD && s_slot[i].kind != PDA_CTL_TOKENS) ||
         count < 0 || (count > 0 && !items) || count > 32767) {
         return PDA_E_INVAL;
+    }
+    if (s_slot[i].kind == PDA_CTL_TOKENS) { /* revision 57: suggested while typing */
+        s_slot[i].tok->choices = items;
+        s_slot[i].tok->nchoices = (int16_t)count;
+        return PDA_OK;
     }
     if (s_w[i].kind == UI_FIELD) { /* revision 10: a combo field's choices */
         s_slot[i].ctx = (void *)items;
@@ -2548,6 +2677,16 @@ static bool translate(const evt_t *e, pda_event_t *out)
         return true;
     }
     pda_rt_clip_begin();
+    if (e->type == EVT_PEN_DOWN) { /* revision 57: a tap elsewhere lets a chosen token go */
+        for (int i = 0; i < s_form.count; i++) {
+            slot_t *t = &s_slot[i];
+            if (t->kind == PDA_CTL_TOKENS && t->tok && t->tok->chosen >= 0 &&
+                !ui_rect_contains(&s_w[i].r, e->pen.x, e->pen.y)) {
+                t->tok->chosen = -1;
+                tok_redraw(t);
+            }
+        }
+    }
     s_gadget_pending = false;
     bool used = ui_form_handle(&s_form, e);
     pda_rt_clip_end();
@@ -2581,6 +2720,19 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->type = e->type == EVT_KEY_DOWN ? PDA_EVT_KEY_DOWN : PDA_EVT_KEY_UP;
         return true;
     case EVT_CHAR: {
+        for (int i = 0; i < s_form.count && !s_form.focus; i++) { /* revision 57 */
+            slot_t *t = &s_slot[i];
+            if (t->kind == PDA_CTL_TOKENS && t->tok && t->tok->chosen >= 0 &&
+                !(s_w[i].flags & UI_F_HIDDEN)) { /* a token chosen: writing goes there */
+                ui_tok_news_t news[UI_TOK_MAX + 2];
+                int n = ui_tokens_char(&s_form, &s_w[i], t->tok, e->key.code, news);
+                tok_post(s_w[i].id, news, n);
+                ui_tokens_post_owed(t->tok);
+                if (n > 0 || e->key.code >= ' ' || e->key.code == '\b') {
+                    return false;
+                }
+            }
+        }
         slot_t *g = s_grid_typing ? grid_of(s_grid_typing) : NULL;
         if (g && g->grid->cur_row >= 0 && grid_shown(s_grid_typing) &&
             !s_form.focus) { /* writing goes into the grid's cell */
@@ -2595,6 +2747,24 @@ static bool translate(const evt_t *e, pda_event_t *out)
         return true;
     case EVT_CTL_SELECT: {
         int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_TOKENS && s_slot[i].tok) { /* revision 57 */
+            if (e->ctl.col == 1) { /* news (tok_post) */
+                out->type = PDA_EVT_CONTROL;
+                out->id = e->ctl.id;
+                out->value = (int16_t)((e->ctl.value & 0xFF) - 1);
+                out->x = out->value; /* the Lua runtime reads the token through it */
+                out->key = (uint16_t)(e->ctl.value >> 8);
+                return true;
+            }
+            if (s_form.focus) { /* what is written goes to the tokens now */
+                DRAW(ui_form_set_focus(&s_form, 0));
+            }
+            ui_tok_news_t news[UI_TOK_MAX + 2];
+            int n = ui_tokens_tap(&s_form, &s_w[i], s_slot[i].tok, e->ctl.value, news);
+            tok_post(e->ctl.id, news, n);
+            ui_tokens_post_owed(s_slot[i].tok);
+            return false;
+        }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_TIMELINE && s_slot[i].tl) { /* revision 56 */
             out->type = PDA_EVT_CONTROL;
             out->id = e->ctl.id;

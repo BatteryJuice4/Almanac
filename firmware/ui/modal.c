@@ -1452,3 +1452,24 @@ int ui_pick_symbol(void)
     close_saved(saved);
     return result;
 }
+
+void ui_modal_wait_up(const evt_t *down, evt_t *up)
+{
+    evt_t e;
+    *up = (evt_t){.type = EVT_PEN_UP};
+    up->pen = down->pen;
+    while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_PEN_UP) {
+            *up = e;
+            break;
+        }
+    }
+}
+
+void ui_modal_pass_tap(const evt_t *down)
+{
+    evt_t up;
+    ui_modal_wait_up(down, &up);
+    evt_post(down);
+    evt_post(&up);
+}

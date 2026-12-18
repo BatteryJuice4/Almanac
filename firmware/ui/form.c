@@ -136,6 +136,11 @@ static const char *field_suggestion(const ui_widget_t *w)
     return field_suggestion_n(w, NULL);
 }
 
+const char *ui_field_suggestion(const ui_widget_t *w)
+{
+    return field_suggestion_n(w, NULL);
+}
+
 static void field_set_suggestion(ui_widget_t *w, const char *c)
 {
     ui_field_t *fd = w->data;
