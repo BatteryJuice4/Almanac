@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 204
+#define PDA_TABLE_COUNT 214
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -217,6 +217,16 @@ typedef struct pda_api_table {
     int (*http_progress)(int id, int32_t *done, int32_t *total);
     int (*doc_remove)(int kind, const char *name);
     int (*toast)(const char *message, const char *action, int ms);
+    int (*ctl_grid)(uint16_t id, int x, int y, int w, int h, int rows, int cols, int max_rows, const uint8_t *col_w);
+    int (*grid_set)(uint16_t id, int row, int col, const char *text);
+    int (*grid_get)(uint16_t id, int row, int col, char *out, int cap);
+    int (*grid_set_rows)(uint16_t id, int rows);
+    int (*grid_rows)(uint16_t id);
+    int (*grid_insert_row)(uint16_t id, int row);
+    int (*grid_delete_row)(uint16_t id, int row);
+    int (*grid_set_cursor)(uint16_t id, int row, int col);
+    int (*grid_get_cursor)(uint16_t id, int *row, int *col);
+    int (*grid_lock_column)(uint16_t id, int col, bool locked);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

@@ -5,6 +5,7 @@
  * CLAUDE.md §6) and update the checks. Additions bump PDA_API_REVISION and get new
  * checks here.
  */
+#include "ui/grid.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -375,3 +376,6 @@ ABI(PDA_API_REVISION >= 53 && PDA_EVT_MEDIA == 21 && PDA_NET_PROGRESS == 6 && PD
     offsetof(pda_media_status_t, name) == 24 && offsetof(pda_media_status_t, tags) == 216);
 /* Revision 54: short messages. */
 ABI(PDA_API_REVISION >= 54 && PDA_EVT_TOAST == 22);
+/* Revision 55: editable grids. */
+ABI(PDA_API_REVISION >= 55 && PDA_CTL_GRID == 30 && PDA_GRID_CELL_MAX == UI_GRID_CELL - 1 &&
+    PDA_GRID_MAX_CELLS == UI_GRID_MAX_CELLS && PDA_GRID_MAX_COLS == UI_GRID_MAX_COLS);

@@ -1019,7 +1019,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `ui/toast.c` (`ui_toast`, `EVT_TOAST`, drawn over every screen by `ui_fb_set_overlay`), Undo after deleting
    in Memo Pad and To Do (`trash_undo_begin`/`trash_undo`), `pda_toast` / `PDA_EVT_TOAST` (Lua `pda.toast`,
    `toast(id, used)`); `sdk/examples/crumbs.pda`, `tests/ui/{toast,crumbs}.txt`. **A new delete in a built-in
-   app offers Undo this way rather than a second question.**
+   app offers Undo this way rather than a second question.** **Editable grids done in the simulator 2026-12-17 (revision 55):**
+   `ui/grid.c` (a table the toolkit fills, typed into in place), `pda_ctl_grid` / `pda_grid_*` (Lua `pda.grid`,
+   `pda.cell`, `control(id, row, col, changed)`); `sdk/examples/scores.pda`, `tests/ui/grid.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

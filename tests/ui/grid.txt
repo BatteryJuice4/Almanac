@@ -1,0 +1,41 @@
+# themes: both
+# Editable grids (pda.h revision 55) through the Scores example (sdk/examples/scores.pda): a tap
+# makes a cell current, a second tap edits it in place, Return goes down; writing on a current
+# cell replaces its text; Backspace empties it; the locked Total follows; a column title sorts;
+# Add Player with Tab across.
+copydir sdk/examples/scores.pda /sd/PDA/apps/scores.pda
+usb connect
+usb eject
+wait 100
+app scores
+wait 50
+check grid_start_$THEME
+tap 108 84                      # Cy's round 1: current
+wait 20
+check grid_current_$THEME
+tap 108 84                      # again: typed into in place
+wait 20
+type 8
+check grid_editing_$THEME
+type \n                         # Return: kept (Cy's total follows); the last row: stays
+wait 20
+check grid_typed_$THEME
+tap 108 46                      # Ada's round 1
+type 20\n                       # written straight on: replaces 12, then down to Ben's
+type \b                         # Backspace: Ben's round 1 emptied
+wait 20
+check grid_replaced_$THEME
+tap 216 27                      # Total's title: sorted by it
+wait 20
+check grid_sorted_$THEME
+tap 216 27                      # again: the other way
+wait 20
+check grid_sorted_desc_$THEME
+tap 30 184                      # Add Player: its name cell current
+type Dee\t                      # Tab: across to round 1
+type 5\n
+wait 20
+check grid_added_$THEME
+tap 140 184                     # Clear Round: round 1 (the current cell's)
+wait 20
+check grid_cleared_$THEME

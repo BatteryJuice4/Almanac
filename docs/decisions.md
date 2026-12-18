@@ -4121,3 +4121,22 @@ translations these are first versions that need a native speaker's reading; the 
 - **For apps:** `pda_toast(message, action, ms)` returns an id; `PDA_EVT_TOAST` (id, value). Lua
   `pda.toast` and the callback `toast(id, used)`; `sdk/examples/crumbs.pda`, `tests/ui/crumbs.txt`,
   `tests/ui/toast.txt`.
+
+## 2026-12-17: Editable grids, as built (item 7, `pda.h` revision 55)
+
+- **The toolkit:** `ui/grid.c`: a grid is a `UI_TABLE` whose cells (`ui_grid_t`, 64 bytes each, up
+  to 4096 cells and 16 columns, the caller's memory) the toolkit draws with dotted lines, one cell
+  current. Editing in place is a modal loop with a one-line `ui_field_t` over the cell, so selection,
+  clipboard, undo, accents and word suggestions work as in any field. Return ends and moves down,
+  Tab across (to the next unlocked cell); a tap elsewhere ends it and is posted again. A character
+  written or typed while a grid was the last thing tapped (and no field has the focus) starts an
+  edit replacing the text, the way spreadsheets do, so handwriting fills cells without a second tap;
+  Backspace empties the cell. Numbers are drawn at the right. Titles sort the rows in the toolkit
+  (numbers as numbers, words by `ui_str_collate`, empty cells last; stable), work memory on the app
+  heap. Two helpers in form.c: `ui_table_cell_rect`, `ui_table_show_row`.
+- **For apps:** `pda_ctl_grid` (cells on the app heap) and `pda_grid_*`; `PDA_EVT_CONTROL` with value
+  = row, x = column, key 1 when the user changed the cell (0: the current cell moved). Lua
+  `pda.grid{...}` (with `cells`, `locked`, `heads`), `pda.cell`, `pda.grid_rows/insert/delete/cursor/
+  lock`, `control(id, row, col, changed)`. `sdk/examples/scores.pda`, `tests/ui/grid.txt`. The
+  simulator's `type` takes `\t` for Tab now.
+- No built-in app uses it yet; the Sheets card app could move onto it later.

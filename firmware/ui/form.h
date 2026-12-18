@@ -439,6 +439,10 @@ void ui_list_draw_rows(ui_widget_t *w, int hilite);       /* rows only, frame un
 void ui_list_scroll(ui_widget_t *w, int dir);             /* by a page, dir = -1 / +1 */
 void ui_list_set_sel(ui_form_t *f, uint16_t id, int sel); /* scrolls it into view */
 int ui_table_visible_rows(const ui_widget_t *w);
+/* Where cell (row, col) of table w is on the screen; w = 0 when it is scrolled out of sight. */
+ui_rect_t ui_table_cell_rect(const ui_widget_t *w, int row, int col);
+/* Scrolls table w so that row shows (true if it moved; draw it again then). */
+bool ui_table_show_row(ui_widget_t *w, int row);
 
 /*
  * Modal UI. Each runs its own event loop and returns when done, restoring the screen.

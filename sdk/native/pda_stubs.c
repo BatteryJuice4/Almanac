@@ -1030,3 +1030,53 @@ int pda_toast(const char *message, const char *action, int ms)
 {
     return pda__api->toast(message, action, ms);
 }
+
+int pda_ctl_grid(uint16_t id, int x, int y, int w, int h, int rows, int cols, int max_rows, const uint8_t *col_w)
+{
+    return pda__api->ctl_grid(id, x, y, w, h, rows, cols, max_rows, col_w);
+}
+
+int pda_grid_set(uint16_t id, int row, int col, const char *text)
+{
+    return pda__api->grid_set(id, row, col, text);
+}
+
+int pda_grid_get(uint16_t id, int row, int col, char *out, int cap)
+{
+    return pda__api->grid_get(id, row, col, out, cap);
+}
+
+int pda_grid_set_rows(uint16_t id, int rows)
+{
+    return pda__api->grid_set_rows(id, rows);
+}
+
+int pda_grid_rows(uint16_t id)
+{
+    return pda__api->grid_rows(id);
+}
+
+int pda_grid_insert_row(uint16_t id, int row)
+{
+    return pda__api->grid_insert_row(id, row);
+}
+
+int pda_grid_delete_row(uint16_t id, int row)
+{
+    return pda__api->grid_delete_row(id, row);
+}
+
+int pda_grid_set_cursor(uint16_t id, int row, int col)
+{
+    return pda__api->grid_set_cursor(id, row, col);
+}
+
+int pda_grid_get_cursor(uint16_t id, int *row, int *col)
+{
+    return pda__api->grid_get_cursor(id, row, col);
+}
+
+int pda_grid_lock_column(uint16_t id, int col, bool locked)
+{
+    return pda__api->grid_lock_column(id, col, locked);
+}

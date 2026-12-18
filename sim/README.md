@@ -79,7 +79,7 @@ of earlier input.
 | `setting KEY VALUE` | Sets a system setting as Settings would (e.g. `setting lang ru,en`; a whole number is saved as a number: `setting words 7`) and draws the silkscreen again |
 | `memory` / `memory below KB` | Logs the running app's `pda_malloc` memory (C and Rust apps): in use, the most since it started, the app heap left; `below` fails if the most reached KB |
 | `speed device [NAME\|FILE]` / `speed full` / `speed show` | Run at a device's speed (`docs/speed.md`): built-in `rev1` `rev0` `picoplus2w` `rev1-300` `pc`, or a profile file; `show` logs how much slower it is and the time the work took on the device |
-| `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space. At most 60 characters per command |
+| `type TEXT...` | Text input (`EVT_CHAR`), words joined by one space; `\n` return, `\b` backspace, `\s` space, `\t` Tab. At most 60 characters per command |
 | `wait MS` | Advance time (virtual in headless mode) |
 | `realwait MS` | Wait MS of **real** time, the simulated clock moving with it, for real servers' answers (e.g. the app store's server run on this PC) |
 | `mode mono\|color` | Switch the color mode |

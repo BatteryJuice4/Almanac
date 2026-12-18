@@ -1502,7 +1502,11 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
                 c += len - 1;
                 if (ch == '\\' && c[1]) {
                     c++;
-                    ch = *c == 'n' ? '\n' : *c == 'b' ? '\b' : *c == 's' ? ' ' : (unsigned char)*c;
+                    ch = *c == 'n'   ? '\n'
+                         : *c == 'b' ? '\b'
+                         : *c == 's' ? ' '
+                         : *c == 't' ? '\t' /* 2026-12-17: a Tab, as a keyboard's */
+                                     : (unsigned char)*c;
                 }
                 evt_post_char(ch);
                 posted++;

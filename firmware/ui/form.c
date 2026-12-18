@@ -1387,6 +1387,36 @@ static void draw_table_head(ui_widget_t *w)
     ui_fb_hline(w->r.x, w->r.y + hh - 2, w->r.w, ui_role(UI_ROLE_FRAME));
 }
 
+ui_rect_t ui_table_cell_rect(const ui_widget_t *w, int row, int col)
+{
+    const ui_table_t *t = w->data;
+    int i = row - t->top;
+    if (row < 0 || row >= t->rows || col < 0 || col >= t->cols || i < 0 ||
+        i >= ui_table_visible_rows(w)) {
+        return ui_rect(0, 0, 0, 0);
+    }
+    int cw;
+    int x = table_col_x(w, col, &cw);
+    return ui_rect(x, w->r.y + table_head_h(t) + i * t->row_h, cw, t->row_h);
+}
+
+bool ui_table_show_row(ui_widget_t *w, int row)
+{
+    ui_table_t *t = w->data;
+    int vis = ui_table_visible_rows(w), top = t->top;
+    if (row < top) {
+        top = row;
+    } else if (row >= top + vis) {
+        top = row - vis + 1;
+    }
+    top = top < 0 ? 0 : top;
+    if (top == t->top) {
+        return false;
+    }
+    t->top = (int16_t)top;
+    return true;
+}
+
 static void draw_table(ui_widget_t *w)
 {
     ui_table_t *t = w->data;

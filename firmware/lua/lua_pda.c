@@ -1788,6 +1788,165 @@ static int l_table(lua_State *L)
     return 1;
 }
 
+/* ---- Revision 55: editable grids ---- */
+
+/* pda.grid{id=, x=, y=, w=, h=, cols=, rows=, max_rows=, widths={}, heads={}, cells={{...}},
+ * locked={columns}} */
+static int l_grid(lua_State *L)
+{
+    int id, x, y, w, h;
+    int rec = spec(L, "grid", &id, &x, &y, &w, &h, 228, 132);
+    int cols = field_int(L, 1, "cols", 1), rows = field_int(L, 1, "rows", 0);
+    int max_rows = field_int(L, 1, "max_rows", 0);
+    luaL_argcheck(L, cols >= 1 && cols <= PDA_GRID_MAX_COLS, 1, "cols must be 1..16");
+    uint8_t *cw = NULL;
+    lua_getfield(L, 1, "widths");
+    if (!lua_isnil(L, -1)) {
+        luaL_checktype(L, -1, LUA_TTABLE);
+        cw = lua_newuserdatauv(L, (size_t)cols, 0);
+        lua_setfield(L, rec, "widths");
+        for (int i = 0; i < cols; i++) {
+            lua_geti(L, -1, i + 1);
+            lua_Integer v = lua_isnil(L, -1) ? 0 : luaL_checkinteger(L, -1);
+            cw[i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "cells"); /* rows of texts; there are at least as many rows */
+    if (lua_istable(L, -1)) {
+        int n = (int)luaL_len(L, -1);
+        rows = n > rows ? n : rows;
+    }
+    lua_pop(L, 1);
+    lua_pushinteger(L, cols);
+    lua_setfield(L, rec, "cols");
+    done(L, id, pda_ctl_grid((uint16_t)id, x, y, w, h, rows, cols, max_rows, cw), "grid");
+    lua_pop(L, 1); /* done's id; pushed again below */
+    lua_getfield(L, 1, "cells");
+    if (lua_istable(L, -1)) {
+        int n = (int)luaL_len(L, -1);
+        for (int r = 0; r < n; r++) {
+            lua_geti(L, -1, r + 1);
+            for (int c = 0; lua_istable(L, -1) && c < cols; c++) {
+                lua_geti(L, -1, c + 1);
+                if (!lua_isnil(L, -1)) {
+                    pda_grid_set((uint16_t)id, r, c, luaL_tolstring(L, -1, NULL));
+                    lua_pop(L, 1); /* tolstring's copy */
+                }
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "locked");
+    if (lua_istable(L, -1)) {
+        int n = (int)luaL_len(L, -1);
+        for (int i = 1; i <= n; i++) {
+            lua_geti(L, -1, i);
+            int c = (int)luaL_checkinteger(L, -1);
+            luaL_argcheck(L, c >= 1 && c <= cols, 1, "locked: a column from 1");
+            pda_grid_lock_column((uint16_t)id, c - 1, true);
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "heads");
+    if (!lua_isnil(L, -1)) {
+        set_heads(L, id, lua_gettop(L), rec);
+    }
+    lua_pop(L, 1);
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+static int grid_id(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "grid"), 1, "not a grid");
+    return id;
+}
+
+/* pda.cell(id, row, col) -> text; pda.cell(id, row, col, text) sets it. Rows and columns
+ * from 1. */
+static int l_cell(lua_State *L)
+{
+    int id = grid_id(L);
+    int row = check_int(L, 2) - 1, col = check_int(L, 3) - 1;
+    if (lua_gettop(L) >= 4) {
+        size_t n;
+        const char *s = lua_isnil(L, 4) ? "" : luaL_tolstring(L, 4, &n);
+        check_rc(L, pda_grid_set((uint16_t)id, row, col, s), "cell");
+        return 0;
+    }
+    char buf[PDA_GRID_CELL_MAX + 1];
+    check_rc(L, pda_grid_get((uint16_t)id, row, col, buf, sizeof(buf)), "cell");
+    lua_pushstring(L, buf);
+    return 1;
+}
+
+/* pda.grid_rows(id [, n]) -> rows */
+static int l_grid_rows(lua_State *L)
+{
+    int id = grid_id(L);
+    int rc = lua_isnoneornil(L, 2) ? pda_grid_rows((uint16_t)id)
+                                   : pda_grid_set_rows((uint16_t)id, check_int(L, 2));
+    check_rc(L, rc, "grid_rows");
+    lua_pushinteger(L, rc);
+    return 1;
+}
+
+/* pda.grid_insert(id, row) / pda.grid_delete(id, row) -> rows */
+static int l_grid_insert(lua_State *L)
+{
+    int id = grid_id(L);
+    int rc = pda_grid_insert_row((uint16_t)id, check_int(L, 2) - 1);
+    check_rc(L, rc, "grid_insert");
+    lua_pushinteger(L, rc);
+    return 1;
+}
+
+static int l_grid_delete(lua_State *L)
+{
+    int id = grid_id(L);
+    int rc = pda_grid_delete_row((uint16_t)id, check_int(L, 2) - 1);
+    check_rc(L, rc, "grid_delete");
+    lua_pushinteger(L, rc);
+    return 1;
+}
+
+/* pda.grid_cursor(id) -> row, col (nil: none); pda.grid_cursor(id, row, col) moves it. */
+static int l_grid_cursor(lua_State *L)
+{
+    int id = grid_id(L);
+    if (lua_gettop(L) >= 2) {
+        int row = lua_isnil(L, 2) ? -1 : check_int(L, 2) - 1;
+        int col = lua_isnoneornil(L, 3) ? -1 : check_int(L, 3) - 1;
+        check_rc(L, pda_grid_set_cursor((uint16_t)id, row, col), "grid_cursor");
+        return 0;
+    }
+    int row, col;
+    pda_grid_get_cursor((uint16_t)id, &row, &col);
+    if (row < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, row + 1);
+    lua_pushinteger(L, col + 1);
+    return 2;
+}
+
+/* pda.grid_lock(id, col, locked) */
+static int l_grid_lock(lua_State *L)
+{
+    int id = grid_id(L);
+    check_rc(L, pda_grid_lock_column((uint16_t)id, check_int(L, 2) - 1, lua_toboolean(L, 3)),
+             "grid_lock");
+    return 0;
+}
+
 /* A table's column titles from the Lua table at `t` (revision 25), as many as its columns
  * (missing ones blank), the strings anchored in record `rec`. */
 static void set_heads(lua_State *L, int id, int t, int rec)
@@ -1826,7 +1985,7 @@ static int l_heads(lua_State *L)
     luaL_argcheck(L, lua_isnoneornil(L, 2) || lua_istable(L, 2), 2, "titles must be a table");
     lua_settop(L, 2);
     const char *k = kind_of(L, id);
-    luaL_argcheck(L, k && !strcmp(k, "table"), 1, "not a table");
+    luaL_argcheck(L, k && (!strcmp(k, "table") || !strcmp(k, "grid")), 1, "not a table or grid");
     record(L, id);
     set_heads(L, id, 2, lua_gettop(L));
     pda_ctl_draw((uint16_t)id);
@@ -1918,12 +2077,17 @@ static void push_date(lua_State *L, int id)
     lua_setfield(L, -2, "day");
 }
 
-int lpda_push_control_extra(lua_State *L, int id, int x)
+int lpda_push_control_extra(lua_State *L, int id, int x, int key)
 {
     const char *k = kind_of(L, id);
     if (k && !strcmp(k, "table")) {
         lua_pushinteger(L, x + 1);
         return 1;
+    }
+    if (k && !strcmp(k, "grid")) { /* control(id, row, column, changed) */
+        lua_pushinteger(L, x + 1);
+        lua_pushboolean(L, key != 0);
+        return 2;
     }
     return 0;
 }
@@ -1951,6 +2115,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         } else {
             lua_pushinteger(L, raw);
         }
+    } else if (!strcmp(k, "grid")) {
+        lua_pushinteger(L, raw + 1); /* the row, from 1 */
     } else if (!strcmp(k, "time") || !strcmp(k, "table")) {
         if (raw < 0) {
             lua_pushnil(L);
@@ -4183,6 +4349,13 @@ int luaopen_pda(lua_State *L)
         {"repeatbutton", l_repeat},
         {"scrollbar", l_scrollbar},
         {"table", l_table},
+        {"grid", l_grid},             /* revision 55 */
+        {"cell", l_cell},
+        {"grid_rows", l_grid_rows},
+        {"grid_insert", l_grid_insert},
+        {"grid_delete", l_grid_delete},
+        {"grid_cursor", l_grid_cursor},
+        {"grid_lock", l_grid_lock},
         {"gadget", l_gadget},
         {"datepicker", l_datepicker},
         {"timepicker", l_timepicker},

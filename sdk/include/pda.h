@@ -82,7 +82,8 @@
  * podcasts: a player that goes on after the app stops (pda_media_*, PDA_EVT_MEDIA), the card's
  * music and podcast folders (PDA_DOC_MUSIC, PDA_DOC_PODCAST, pda_doc_remove) and downloads
  * into a file (pda_http_download, PDA_NET_PROGRESS); revision 54 (2026-12-17) short messages
- * with an action such as Undo (pda_toast, PDA_EVT_TOAST).
+ * with an action such as Undo (pda_toast, PDA_EVT_TOAST); revision 55 (2026-12-17) editable
+ * grids (PDA_CTL_GRID, pda_ctl_grid, pda_grid_*).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -122,7 +123,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 54
+#define PDA_API_REVISION 55
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -460,6 +461,8 @@ typedef enum {
                            side) chooses the side shown one at a time (drawn with the next
                            pda_form_draw); pda_ctl_get_value: that side, or 2 when side by
                            side. Give it the whole app area from pda_screen() */
+    /* Revision 55. */
+    PDA_CTL_GRID = 30, /* text cells the user types into in place: pda_ctl_grid() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -538,6 +541,38 @@ int pda_ctl_set_heads(uint16_t id, const char *const *heads);
 int pda_ctl_set_sort(uint16_t id, int col, bool desc);
 int pda_ctl_get_sort(uint16_t id, bool *desc);
 /* Highlighted row of a table (-1 = none), also pda_ctl_set_value(). */
+
+/* ---- Revision 55: editable grids ----
+ * A table whose cells are text the system keeps, with lines between them: rows x cols cells
+ * (room for max_rows rows; 0: rows), col_w as for a table (borrowed). One cell is the current
+ * one, drawn dark. A tap makes a cell current; a tap on the current one, or a letter written or
+ * typed while the grid was tapped last, edits it in place in a one-line field (Edit menu,
+ * undo, accents and word suggestions as in any field). Return ends the edit and moves down,
+ * Tab to the right; a tap elsewhere ends it there. Backspace on a current cell empties it.
+ * Numbers sit at the right of their cells. Locked columns (pda_grid_lock_column) are only
+ * shown. pda_ctl_set_heads gives column titles; a tap on one sorts the rows (numbers as
+ * numbers, words ignoring case and accents, empty cells last) and PDA_EVT_SORT follows.
+ * News: PDA_EVT_CONTROL, value = row, x = column (from 0), key 1 when the user changed that
+ * cell's text, 0 when the current cell moved. pda_ctl_link_scroll works as for tables.
+ * The functions below draw what they change. */
+#define PDA_GRID_CELL_MAX  63   /* bytes of UTF-8 in a cell (one line) */
+#define PDA_GRID_MAX_CELLS 4096 /* max_rows x cols */
+#define PDA_GRID_MAX_COLS  16
+int pda_ctl_grid(uint16_t id, int x, int y, int w, int h, int rows, int cols, int max_rows,
+                 const uint8_t *col_w);
+int pda_grid_set(uint16_t id, int row, int col, const char *text);
+/* Copies the cell's text into out; returns its length. */
+int pda_grid_get(uint16_t id, int row, int col, char *out, int cap);
+/* The row count: a new one (new rows empty; returns it), rows now, a row put in before `row`
+ * (the rest move down) or taken out; these return the new count. */
+int pda_grid_set_rows(uint16_t id, int rows);
+int pda_grid_rows(uint16_t id);
+int pda_grid_insert_row(uint16_t id, int row);
+int pda_grid_delete_row(uint16_t id, int row);
+/* The current cell (-1, -1: none). */
+int pda_grid_set_cursor(uint16_t id, int row, int col);
+int pda_grid_get_cursor(uint16_t id, int *row, int *col);
+int pda_grid_lock_column(uint16_t id, int col, bool locked);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

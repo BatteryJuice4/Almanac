@@ -204,3 +204,13 @@ pda_http_download
 pda_http_progress
 pda_doc_remove
 pda_toast
+pda_ctl_grid
+pda_grid_set
+pda_grid_get
+pda_grid_set_rows
+pda_grid_rows
+pda_grid_insert_row
+pda_grid_delete_row
+pda_grid_set_cursor
+pda_grid_get_cursor
+pda_grid_lock_column

@@ -36,6 +36,7 @@
 #include "os/os.h"
 #include "os/qr_act.h"
 #include "os/tz.h"
+#include "ui/grid.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -77,6 +78,7 @@ typedef struct {
         struct {
             ui_table_t table;
             pda_cell_fn cell;
+            ui_grid_t *grid; /* revision 55: a grid's cells, on the app heap */
         };
         struct {
             ui_gadget_t gadget;
@@ -547,9 +549,9 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_STEPPER, UI_TABS,     UI_BITMAP,   UI_CHART,  UI_ICON,
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
-                                    UI_LABEL,   UI_SPLIT};
+                                    UI_LABEL,   UI_SPLIT,    UI_TABLE};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
-        kind == PDA_CTL_GADGET) {
+        kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID) {
         return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
@@ -796,6 +798,57 @@ static slot_t *slot_of(uint16_t id, int kind)
     return i >= 0 && (kind < 0 || s_slot[i].kind == kind) ? &s_slot[i] : NULL;
 }
 
+/* A table or a grid (revision 55), which is a table the system fills. */
+static slot_t *table_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, -1);
+    return s && (s->kind == PDA_CTL_TABLE || s->kind == PDA_CTL_GRID) ? s : NULL;
+}
+
+static slot_t *grid_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_GRID);
+    return s && s->grid ? s : NULL;
+}
+
+/* The widget of slot s. */
+static ui_widget_t *widget_of(const slot_t *s)
+{
+    return &s_w[s - s_slot];
+}
+
+static uint16_t s_grid_typing; /* the grid tapped last: what is written goes into it */
+static int g_row, g_col; /* the cell a grid's news is about */
+
+static bool grid_shown(uint16_t id)
+{
+    int i = find(id);
+    return i >= 0 && !(s_w[i].flags & UI_F_HIDDEN);
+}
+
+/* What a grid did, for the app: PDA_EVT_CONTROL with value = row, x = column, key 1 when the
+ * user changed the cell's text (0: the current cell moved). */
+static bool grid_news(slot_t *g, int what, pda_event_t *out)
+{
+    uint16_t id = widget_of(g)->id;
+    s_grid_typing = id;
+    if (what == UI_GRID_NOTHING) {
+        return false;
+    }
+    out->type = PDA_EVT_CONTROL;
+    out->id = id;
+    if (what == UI_GRID_CHANGED) {
+        out->value = (int16_t)g_row;
+        out->x = (int16_t)g_col;
+        out->key = 1;
+    } else {
+        out->value = g->grid->cur_row;
+        out->x = g->grid->cur_col;
+        out->key = 0;
+    }
+    return true;
+}
+
 int pda_ctl_set_range(uint16_t id, int min, int max, int step)
 {
     int i = find(id);
@@ -952,6 +1005,144 @@ int pda_ctl_table(uint16_t id, int x, int y, int w, int h, int rows, int cols, i
     s->ctx = ctx;
     s_w[i] =
         (ui_widget_t){.id = id, .kind = UI_TABLE, .r = clamp_rect(x, y, w, h), .data = &s->table};
+    return PDA_OK;
+}
+
+int pda_ctl_grid(uint16_t id, int x, int y, int w, int h, int rows, int cols, int max_rows,
+                 const uint8_t *col_w)
+{
+    max_rows = max_rows > 0 ? max_rows : rows;
+    if (cols < 1 || cols > PDA_GRID_MAX_COLS || rows < 0 || rows > max_rows ||
+        max_rows * cols > PDA_GRID_MAX_CELLS) {
+        return PDA_E_INVAL;
+    }
+    ui_grid_t *g = os_app_alloc_raw(sizeof(*g));
+    char *cells = os_app_alloc_raw((size_t)ui_grid_bytes(max_rows, cols));
+    if (!g || !cells) {
+        return PDA_E_NOMEM;
+    }
+    ui_grid_init(g, cells, rows, cols, max_rows);
+    int rc = pda_ctl_table(id, x, y, w, h, rows, cols, pda_font_height(PDA_FONT_STD) + 3, col_w,
+                           NULL, NULL);
+    if (rc < 0) {
+        return rc;
+    }
+    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    s->kind = PDA_CTL_GRID;
+    s->grid = g;
+    s->table.draw_cell = ui_grid_draw_cell;
+    s->table.ctx = g;
+    return PDA_OK;
+}
+
+int pda_grid_set(uint16_t id, int row, int col, const char *text)
+{
+    slot_t *s = grid_of(id);
+    if (!s || !ui_grid_set(s->grid, row, col, text)) {
+        return PDA_E_INVAL;
+    }
+    ui_rect_t r = ui_table_cell_rect(widget_of(s), row, col);
+    if (r.w > 0 && grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    return PDA_OK;
+}
+
+int pda_grid_get(uint16_t id, int row, int col, char *out, int cap)
+{
+    slot_t *s = grid_of(id);
+    if (!s || row < 0 || row >= s->grid->rows || col < 0 || col >= s->grid->cols || !out ||
+        cap < 1) {
+        return PDA_E_INVAL;
+    }
+    return snprintf(out, (size_t)cap, "%s", ui_grid_get(s->grid, row, col));
+}
+
+/* After the rows changed: the table follows, drawn again. */
+static int grid_rows_changed(slot_t *s, bool ok)
+{
+    if (!ok) {
+        return PDA_E_INVAL;
+    }
+    s->table.rows = s->grid->rows;
+    if (s->table.top > 0 && s->table.top >= s->table.rows) {
+        s->table.top = (int16_t)(s->table.rows > 0 ? s->table.rows - 1 : 0);
+    }
+    ui_form_sync_scrollbars(&s_form);
+    if (grid_shown(widget_of(s)->id)) {
+        DRAW(ui_form_draw_widget(&s_form, widget_of(s)->id));
+    }
+    return s->grid->rows;
+}
+
+int pda_grid_set_rows(uint16_t id, int rows)
+{
+    slot_t *s = grid_of(id);
+    return s ? grid_rows_changed(s, ui_grid_set_rows(s->grid, rows)) : PDA_E_INVAL;
+}
+
+int pda_grid_rows(uint16_t id)
+{
+    slot_t *s = grid_of(id);
+    return s ? s->grid->rows : PDA_E_INVAL;
+}
+
+int pda_grid_insert_row(uint16_t id, int row)
+{
+    slot_t *s = grid_of(id);
+    return s ? grid_rows_changed(s, ui_grid_insert_row(s->grid, row)) : PDA_E_INVAL;
+}
+
+int pda_grid_delete_row(uint16_t id, int row)
+{
+    slot_t *s = grid_of(id);
+    return s ? grid_rows_changed(s, ui_grid_delete_row(s->grid, row)) : PDA_E_INVAL;
+}
+
+int pda_grid_set_cursor(uint16_t id, int row, int col)
+{
+    slot_t *s = grid_of(id);
+    if (!s || row < -1 || row >= s->grid->rows || col < -1 || col >= s->grid->cols) {
+        return PDA_E_INVAL;
+    }
+    if (row < 0 || col < 0) {
+        row = col = -1;
+    }
+    s->grid->cur_row = (int16_t)row;
+    s->grid->cur_col = (int16_t)col;
+    if (row >= 0) {
+        ui_table_show_row(widget_of(s), row);
+        s_grid_typing = id;
+    }
+    if (grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    return PDA_OK;
+}
+
+int pda_grid_get_cursor(uint16_t id, int *row, int *col)
+{
+    slot_t *s = grid_of(id);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    if (row) {
+        *row = s->grid->cur_row;
+    }
+    if (col) {
+        *col = s->grid->cur_col;
+    }
+    return PDA_OK;
+}
+
+int pda_grid_lock_column(uint16_t id, int col, bool locked)
+{
+    slot_t *s = grid_of(id);
+    if (!s || col < 0 || col >= s->grid->cols) {
+        return PDA_E_INVAL;
+    }
+    s->grid->locked = (uint16_t)(locked ? s->grid->locked | (1u << col)
+                                        : s->grid->locked & ~(1u << col));
     return PDA_OK;
 }
 
@@ -1337,7 +1528,7 @@ int pda_ctl_get_checked(uint16_t id, int row)
 
 int pda_ctl_set_heads(uint16_t id, const char *const *heads)
 {
-    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    slot_t *s = table_of(id);
     if (!s) {
         return PDA_E_INVAL;
     }
@@ -1351,7 +1542,7 @@ int pda_ctl_set_heads(uint16_t id, const char *const *heads)
 
 int pda_ctl_set_sort(uint16_t id, int col, bool desc)
 {
-    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    slot_t *s = table_of(id);
     if (!s || col < -1 || col >= s->table.cols) {
         return PDA_E_INVAL;
     }
@@ -1362,7 +1553,7 @@ int pda_ctl_set_sort(uint16_t id, int col, bool desc)
 
 int pda_ctl_get_sort(uint16_t id, bool *desc)
 {
-    slot_t *s = slot_of(id, PDA_CTL_TABLE);
+    slot_t *s = table_of(id);
     if (!s) {
         return PDA_E_INVAL;
     }
@@ -2179,7 +2370,16 @@ static bool translate(const evt_t *e, pda_event_t *out)
         }
         out->type = e->type == EVT_KEY_DOWN ? PDA_EVT_KEY_DOWN : PDA_EVT_KEY_UP;
         return true;
-    case EVT_CHAR:
+    case EVT_CHAR: {
+        slot_t *g = s_grid_typing ? grid_of(s_grid_typing) : NULL;
+        if (g && g->grid->cur_row >= 0 && grid_shown(s_grid_typing) &&
+            !s_form.focus) { /* writing goes into the grid's cell */
+            int what = ui_grid_char(&s_form, widget_of(g), g->grid, e->key.code, &g_row, &g_col);
+            if (what != UI_GRID_NOTHING || e->key.code >= ' ' || e->key.code == '\b') {
+                return grid_news(g, what, out);
+            }
+        }
+    }
         out->type = PDA_EVT_CHAR;
         out->key = e->key.code;
         return true;
@@ -2314,7 +2514,13 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->value = e->ctl.value;
         out->key = (uint16_t)e->ctl.col;
         return true;
-    case EVT_TBL_SORT:
+    case EVT_TBL_SORT: {
+        slot_t *g = grid_of(e->ctl.id);
+        if (g) { /* a grid sorts itself; the app hears of it */
+            ui_grid_sort(g->grid, e->ctl.value, e->ctl.col != 0);
+            DRAW(ui_form_draw_widget(&s_form, e->ctl.id));
+        }
+    }
         out->type = PDA_EVT_SORT;
         out->id = e->ctl.id;
         out->value = e->ctl.value;
@@ -2333,6 +2539,12 @@ static bool translate(const evt_t *e, pda_event_t *out)
         out->value = e->ctl.value;
         return true;
     case EVT_TBL_SELECT: {
+        slot_t *g = grid_of(e->ctl.id);
+        if (g) {
+            return grid_news(g, ui_grid_tap(&s_form, widget_of(g), g->grid, e->ctl.value,
+                                            e->ctl.col, &g_row, &g_col),
+                             out);
+        }
         slot_t *s = slot_of(e->ctl.id, PDA_CTL_TABLE);
         if (s) {
             s->table.sel = e->ctl.value;

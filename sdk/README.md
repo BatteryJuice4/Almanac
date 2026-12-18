@@ -127,7 +127,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based). |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55. |
 | `menu(id)` | A menu command was chosen. |
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
@@ -409,6 +409,32 @@ pda.checkbox{id = 2, pane = 1, x = 8, y = 300, text = "Far down"}
   (`0` is the top). A focused field in it is scrolled into sight when it is focused or
   typed into.
 - `pda.remove(pane)` removes the controls in it too. Panes do not go in panes.
+
+#### Editable grids (revision 55)
+
+Check `pda.API_REVISION >= 55`. A grid is a table whose cells are text the system keeps and the
+user types into in place: a tap makes a cell current (drawn dark), a tap on the current cell or a
+letter written or typed edits it in a one-line field (Edit menu, undo, accents and word
+suggestions as in any field); Return ends the edit and goes down, Tab across, a tap elsewhere
+ends it there; Backspace on a current cell empties it. Numbers sit at the right of their cells.
+Up to 16 columns and 4096 cells (`max_rows` x `cols`), 63 bytes a cell. `sdk/examples/scores.pda`.
+
+```lua
+pda.grid{id = 1, x = 4, y = 20, w = 232, h = 150, cols = 3, max_rows = 20,
+         widths = {0, 40, 40}, heads = {"Item", "Qty", "Price"},  -- titles sort the rows
+         cells = {{"Tea", "2", "3.50"}, {"Milk", "1", "0.90"}}, locked = {3}}
+function app.control(id, row, col, changed)  -- changed: the user typed into (row, col);
+end                                          -- else the current cell moved there
+pda.cell(1, 2, 3)                    -- "0.90"; pda.cell(1, 2, 3, "1.10") changes it
+pda.grid_rows(1)                     -- 2; pda.grid_rows(1, 5) makes it 5 (new rows empty)
+pda.grid_insert(1, 1)                -- an empty row before row 1; pda.grid_delete(1, 1)
+pda.grid_cursor(1)                   -- row, col of the current cell (nil: none)
+pda.grid_cursor(1, 3, 1)             -- make (3, 1) current, scrolled into sight
+pda.grid_lock(1, 2, true)            -- column 2 only shown, not typed into
+```
+
+A tap on a title sorts the rows by that column, again the other way (numbers as numbers, words
+ignoring case and accents, empty cells last); `sort(id, col, desc)` follows.
 
 #### Two sides: a list and its details (revision 27)
 
@@ -983,5 +1009,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 55 adds editable grids: `pda_ctl_grid` (`PDA_CTL_GRID`), `pda_grid_set` / `_get`,
+`pda_grid_set_rows`, `pda_grid_rows`, `pda_grid_insert_row`, `pda_grid_delete_row`,
+`pda_grid_set_cursor` / `_get_cursor` and `pda_grid_lock_column`; news in `PDA_EVT_CONTROL` (value
+= row, x = column, key 1 when the user changed the cell), `pda_ctl_set_heads` for sorting titles.
 Revision 54 adds short messages with an action such as Undo: `pda_toast(message, action, ms)` returns
 an id, and `PDA_EVT_TOAST` (id, value 1 if the action was tapped, else 0) and `PDA_EVT_REDRAW` follow.

@@ -646,7 +646,7 @@ static int dispatch(lua_State *L)
     case PDA_EVT_CONTROL:
         lua_pushinteger(L, e->id);
         lpda_push_control_value(L, e->id, e->value);
-        n = 2 + lpda_push_control_extra(L, e->id, e->x);
+        n = 2 + lpda_push_control_extra(L, e->id, e->x, e->key);
         break;
     case PDA_EVT_MENU:
         lua_pushinteger(L, e->id);
