@@ -39,6 +39,7 @@
 #include "ui/grid.h"
 #include "ui/timeline.h"
 #include "ui/tokens.h"
+#include "ui/steps.h"
 #include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
@@ -117,6 +118,7 @@ typedef struct {
         ui_split_t split; /* revision 27 */
         ui_timeline_t *tl; /* revision 56: a timeline and its items, on the app heap */
         ui_tokens_t *tok;  /* revision 57: a token field and its tokens, on the app heap */
+        ui_steps_t *steps; /* revision 58: step-by-step pages, on the app heap */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -554,10 +556,10 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
                                     UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET,
-                                    UI_GADGET};
+                                    UI_GADGET,  UI_GADGET};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE ||
-        kind == PDA_CTL_TOKENS) {
+        kind == PDA_CTL_TOKENS || kind == PDA_CTL_STEPS) {
         return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
@@ -1429,6 +1431,96 @@ static void tok_post(uint16_t id, const ui_tok_news_t *news, int n)
     }
 }
 
+/* ---- Revision 58: step-by-step pages ---- */
+
+static void apply_tabs(uint16_t tabs_id);
+
+static slot_t *steps_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_STEPS);
+    return s && s->steps ? s : NULL;
+}
+
+int pda_ctl_steps(uint16_t id, int x, int y, int w, int h, const char *const *titles, int count)
+{
+    if (count < 1 || count > PDA_STEPS_MAX || !titles) {
+        return PDA_E_INVAL;
+    }
+    ui_steps_t *st = os_app_alloc_raw(sizeof(*st));
+    if (!st) {
+        return PDA_E_NOMEM;
+    }
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_STEPS;
+    ui_steps_init(st, titles, count);
+    s->steps = st;
+    s_w[i] = (ui_widget_t){.id = id, .kind = UI_GADGET, .r = clamp_rect(x, y, w, h),
+                           .data = &st->gadget};
+    return PDA_OK;
+}
+
+int pda_steps_go(uint16_t id, int step)
+{
+    slot_t *s = steps_of(id);
+    if (!s || step < 0 || step >= s->steps->count) {
+        return PDA_E_INVAL;
+    }
+    s->steps->cur = (int16_t)step;
+    if (grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    apply_tabs(id);
+    return PDA_OK;
+}
+
+int pda_steps_current(uint16_t id)
+{
+    slot_t *s = steps_of(id);
+    return s ? s->steps->cur : PDA_E_INVAL;
+}
+
+int pda_steps_set_ready(uint16_t id, int step, bool ready)
+{
+    slot_t *s = steps_of(id);
+    if (!s || step < 0 || step >= s->steps->count) {
+        return PDA_E_INVAL;
+    }
+    uint32_t bit = 1u << step;
+    uint32_t was = s->steps->not_ready;
+    s->steps->not_ready = ready ? was & ~bit : was | bit;
+    if (was != s->steps->not_ready && step == s->steps->cur && grid_shown(id)) {
+        DRAW(ui_form_draw_widget(&s_form, id));
+    }
+    return PDA_OK;
+}
+
+int pda_steps_body(uint16_t id, int *x, int *y, int *w, int *h)
+{
+    slot_t *s = steps_of(id);
+    if (!s) {
+        return PDA_E_INVAL;
+    }
+    ui_rect_t r = ui_steps_body(widget_of(s));
+    if (x) {
+        *x = r.x;
+    }
+    if (y) {
+        *y = r.y;
+    }
+    if (w) {
+        *w = r.w;
+    }
+    if (h) {
+        *h = r.h;
+    }
+    return PDA_OK;
+}
+
 /* When the next timeline's "now" line moves (0: none shows one). */
 static uint64_t tl_due(void)
 {
@@ -1921,8 +2013,10 @@ static bool apply_shown(int i)
     bool show = !s->hidden;
     if (show && s->tabs_id) {
         slot_t *t = slot_of(s->tabs_id, PDA_CTL_TABS);
+        slot_t *st = t ? NULL : slot_of(s->tabs_id, PDA_CTL_STEPS); /* revision 58 */
         int k = find(s->tabs_id); /* revision 27: a tab row hidden hides its tabs' controls */
-        show = t && t->list.sel == s->tab && !(s_w[k].flags & UI_F_HIDDEN);
+        show = ((t && t->list.sel == s->tab) || (st && st->steps && st->steps->cur == s->tab)) &&
+               !(s_w[k].flags & UI_F_HIDDEN);
     }
     if (show && s->split_id) { /* revision 27: its side shown */
         int k = find(s->split_id);
@@ -2055,7 +2149,8 @@ int pda_ctl_get_side(uint16_t split, int side, int *w, int *h)
 int pda_ctl_set_tab(uint16_t id, uint16_t tabs_id, int tab)
 {
     int i = find(id);
-    if (i < 0 || tab < -1 || tab > 255 || (tab >= 0 && !slot_of(tabs_id, PDA_CTL_TABS)) ||
+    if (i < 0 || tab < -1 || tab > 255 ||
+        (tab >= 0 && !slot_of(tabs_id, PDA_CTL_TABS) && !slot_of(tabs_id, PDA_CTL_STEPS)) ||
         id == tabs_id) {
         return PDA_E_INVAL;
     }
@@ -2747,6 +2842,27 @@ static bool translate(const evt_t *e, pda_event_t *out)
         return true;
     case EVT_CTL_SELECT: {
         int i = find(e->ctl.id);
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_STEPS && s_slot[i].steps) { /* revision 58 */
+            ui_steps_t *st = s_slot[i].steps;
+            int what;
+            if (e->ctl.value == UI_STEPS_BACK && st->cur > 0) {
+                pda_steps_go(e->ctl.id, st->cur - 1);
+                what = PDA_STEP_BACK;
+            } else if (e->ctl.value == UI_STEPS_NEXT && st->cur < st->count - 1) {
+                pda_steps_go(e->ctl.id, st->cur + 1);
+                what = PDA_STEP_NEXT;
+            } else if (e->ctl.value == UI_STEPS_NEXT) {
+                what = PDA_STEP_DONE;
+            } else {
+                return false;
+            }
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = st->cur;
+            out->x = st->cur;
+            out->key = (uint16_t)what;
+            return true;
+        }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_TOKENS && s_slot[i].tok) { /* revision 57 */
             if (e->ctl.col == 1) { /* news (tok_post) */
                 out->type = PDA_EVT_CONTROL;

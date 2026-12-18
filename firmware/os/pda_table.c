@@ -234,4 +234,9 @@ const pda_api_table_t pda_api_table = {
     pda_tokens_remove,
     pda_tokens_clear,
     pda_tokens_count,
+    pda_ctl_steps,
+    pda_steps_go,
+    pda_steps_current,
+    pda_steps_set_ready,
+    pda_steps_body,
 };

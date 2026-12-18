@@ -8,6 +8,7 @@
 #include "ui/grid.h"
 #include "ui/timeline.h"
 #include "ui/tokens.h"
+#include "ui/steps.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -391,3 +392,7 @@ ABI(PDA_API_REVISION >= 56 && PDA_CTL_TIMELINE == 31 && PDA_TIMELINE_MAX == UI_T
 ABI(PDA_API_REVISION >= 57 && PDA_CTL_TOKENS == 32 && PDA_TOKENS_MAX == UI_TOK_MAX &&
     PDA_TOKEN_MAX == UI_TOK_LEN - 1 && PDA_TOK_ADDED == UI_TOK_ADDED &&
     PDA_TOK_REMOVED == UI_TOK_REMOVED && PDA_TOK_CHOSEN == UI_TOK_CHOSEN);
+/* Revision 58: step-by-step pages. */
+ABI(PDA_API_REVISION >= 58 && PDA_CTL_STEPS == 33 && PDA_STEPS_MAX == UI_STEPS_MAX &&
+    PDA_STEP_NEXT == 0 && PDA_STEP_BACK == 1 && PDA_STEP_DONE == 2);
+

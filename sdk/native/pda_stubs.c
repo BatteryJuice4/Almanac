@@ -1160,3 +1160,28 @@ int pda_tokens_count(uint16_t id)
 {
     return pda__api->tokens_count(id);
 }
+
+int pda_ctl_steps(uint16_t id, int x, int y, int w, int h, const char *const *titles, int count)
+{
+    return pda__api->ctl_steps(id, x, y, w, h, titles, count);
+}
+
+int pda_steps_go(uint16_t id, int step)
+{
+    return pda__api->steps_go(id, step);
+}
+
+int pda_steps_current(uint16_t id)
+{
+    return pda__api->steps_current(id);
+}
+
+int pda_steps_set_ready(uint16_t id, int step, bool ready)
+{
+    return pda__api->steps_set_ready(id, step, ready);
+}
+
+int pda_steps_body(uint16_t id, int *x, int *y, int *w, int *h)
+{
+    return pda__api->steps_body(id, x, y, w, h);
+}

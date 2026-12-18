@@ -85,7 +85,8 @@
  * with an action such as Undo (pda_toast, PDA_EVT_TOAST); revision 55 (2026-12-17) editable
  * grids (PDA_CTL_GRID, pda_ctl_grid, pda_grid_*); revision 56 (2026-12-18) day timelines
  * (PDA_CTL_TIMELINE, pda_ctl_timeline, pda_timeline_*); revision 57 (2026-12-18) token fields
- * (PDA_CTL_TOKENS, pda_ctl_tokens, pda_tokens_*).
+ * (PDA_CTL_TOKENS, pda_ctl_tokens, pda_tokens_*); revision 58 (2026-12-18) step-by-step pages
+ * (PDA_CTL_STEPS, pda_ctl_steps, pda_steps_*).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -125,7 +126,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 57
+#define PDA_API_REVISION 58
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -469,6 +470,8 @@ typedef enum {
     PDA_CTL_TIMELINE = 31, /* a day's hours with items as blocks: pda_ctl_timeline() */
     /* Revision 57. */
     PDA_CTL_TOKENS = 32, /* short texts as chips, typed in after them: pda_ctl_tokens() */
+    /* Revision 58. */
+    PDA_CTL_STEPS = 33, /* pages done one after another, Back and Next: pda_ctl_steps() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -653,6 +656,28 @@ int pda_tokens_get(uint16_t id, int i, char *out, int cap);
 int pda_tokens_remove(uint16_t id, int i);
 int pda_tokens_clear(uint16_t id);
 int pda_tokens_count(uint16_t id);
+
+/* ---- Revision 58: step-by-step pages ----
+ * Pages the user goes through in order (setting something up, a form in parts): a heading with
+ * the step's title (titles borrowed), "2 of 4" and a strip of the steps done, and at the bottom
+ * Back (not on the first step) and Next, which is Done on the last. Controls join a step with
+ * pda_ctl_set_tab(control, steps_id, step), as on a tab row, and show only on it; put them in
+ * pda_steps_body's rectangle. A step not ready (pda_steps_set_ready) greys Next or Done until
+ * the app says it is. News: PDA_EVT_CONTROL, value = the step shown now, key =
+ *   PDA_STEP_NEXT  the user went on to it;
+ *   PDA_STEP_BACK  the user went back to it;
+ *   PDA_STEP_DONE  the user tapped Done on the last step (still shown).
+ * pda_steps_go shows a step (drawn now, no news). */
+#define PDA_STEPS_MAX 32
+#define PDA_STEP_NEXT 0
+#define PDA_STEP_BACK 1
+#define PDA_STEP_DONE 2
+int pda_ctl_steps(uint16_t id, int x, int y, int w, int h, const char *const *titles, int count);
+int pda_steps_go(uint16_t id, int step);
+int pda_steps_current(uint16_t id);
+int pda_steps_set_ready(uint16_t id, int step, bool ready);
+/* Where its steps' controls go: under the heading, over the buttons. */
+int pda_steps_body(uint16_t id, int *x, int *y, int *w, int *h);
 
 /* Keeps a scroll bar in step with a field or table (scrolling either moves the other). */
 int pda_ctl_link_scroll(uint16_t id, uint16_t scroll_id);

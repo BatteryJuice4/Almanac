@@ -168,6 +168,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/grid.c
     ${PDA_FIRMWARE_DIR}/ui/timeline.c
     ${PDA_FIRMWARE_DIR}/ui/tokens.c
+    ${PDA_FIRMWARE_DIR}/ui/steps.c
     ${PDA_FIRMWARE_DIR}/ui/edit.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c

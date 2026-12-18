@@ -1,0 +1,33 @@
+# themes: both
+# Step-by-step pages (pda.h revision 58) through the Party Plan example
+# (sdk/examples/partyplan.pda): Next greyed until the step is ready, Next and Back moving between
+# steps with their controls, the strip of steps done, Done on the last step.
+copydir sdk/examples/partyplan.pda /sd/PDA/apps/partyplan.pda
+usb connect
+usb eject
+wait 100
+app partyplan
+wait 50
+check steps_start_$THEME
+tap 212 229                     # Next is greyed: nothing happens
+type Picnic                     # a name: Next ready
+wait 20
+check steps_ready_$THEME
+tap 212 229                     # Next: the day
+wait 20
+check steps_day_$THEME
+tap 212 229                     # Next: the guests
+tap 20 76                       # Ben
+tap 20 120                      # Dee
+wait 20
+check steps_guests_$THEME
+tap 212 229                     # Next: the last step, Done instead of Next
+wait 20
+check steps_last_$THEME
+tap 26 229                      # Back: the guests again, still ticked
+wait 20
+check steps_back_$THEME
+tap 212 229
+tap 212 229                     # Done
+wait 20
+check steps_done_$THEME

@@ -4189,3 +4189,22 @@ translations these are first versions that need a native speaker's reading; the 
   `hint`), `pda.tokens_*`, `control(id, index, what, text)`. `sdk/examples/sendnote.pda`,
   `tests/ui/tokens.txt`. Mail and Messages' recipients could use it later.
 
+## 2026-12-18: Step-by-step pages, as built (item 7, `pda.h` revision 58)
+
+- **The toolkit:** `ui/steps.c`, a `UI_GADGET` over the whole page that draws only its heading (the
+  step's title in bold, "2 of 4", a strip with a piece per step, those reached filled) and its
+  buttons (Back at the left from step 2 on, Next at the right with the default button's thick frame,
+  Done on the last step), drawn by the toolkit's own button code so they look like every other
+  button (and follow Comfort's larger buttons). It does not paint the page between, so the controls
+  stay; they come after it in the form, so taps reach them first (hit tests run from the last
+  control). A step not ready greys Next or Done (half its pixels in the background colour) and
+  taps on it do nothing.
+- **Controls on steps:** the tab row's mechanism: `pda_ctl_set_tab(control, steps_id, step)`
+  (`apply_shown` asks the steps control for its current step), so hiding, showing and the keyboard
+  focus work as for tabs. Lua takes `steps = id, step = n` as well as `tabs`/`tab`.
+- **For apps:** `pda_ctl_steps` (titles borrowed), `pda_steps_go/current/set_ready/body`;
+  `PDA_EVT_CONTROL` with value = the step shown and key = `PDA_STEP_NEXT/BACK/DONE`; Done leaves
+  the last step shown, for the app to save and go on. "Back", "Next", "Done" and "%d of %d" were
+  translated already. `sdk/examples/partyplan.pda`, `tests/ui/steps.txt`. The welcome screens and
+  Settings' set-up pages could use it later.
+

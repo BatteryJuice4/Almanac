@@ -1031,6 +1031,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `pda.tokens`, `control(id, index, what, text)`); `sdk/examples/sendnote.pda`, `tests/ui/tokens.txt`. **A modal
    loop ended by a tap meant for something else hands it on with `ui_modal_pass_tap`** (never `evt_post` of the
    pen down alone: its pen up may be queued already).
+   **Step-by-step pages done in the simulator 2026-12-18 (revision 58):** `ui/steps.c` (a heading with "2 of 4" and
+   a strip, Back and Next/Done, Next greyed until a step is ready), controls on steps through `pda_ctl_set_tab`,
+   `pda_ctl_steps` / `pda_steps_*` (Lua `pda.steps`, `steps = id, step = n`, `control(id, step, what)`);
+   `sdk/examples/partyplan.pda`, `tests/ui/steps.txt`.
    Untested on hardware.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

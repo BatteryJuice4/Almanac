@@ -127,7 +127,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57. |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57; steps the step shown (from 1) and `"next"`, `"back"` or `"done"`, revision 58. |
 | `menu(id)` | A menu command was chosen. |
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
@@ -486,6 +486,24 @@ pda.tokens_add(1, "Cy Young")        -- its number, or nil if it is there alread
 pda.tokens_remove(1, 1)              -- those after it move down one; pda.tokens_clear(1)
 pda.tokens_count(1)
 pda.items(1, {...})                  -- other suggestions; pda.hint(1, "...") another hint
+```
+
+#### Step-by-step pages (revision 58)
+
+Check `pda.API_REVISION >= 58`. Pages the user goes through in order (setting something up, a form
+in parts): a heading with the step's title, "2 of 4" and a strip of the steps done; Back (not on
+the first step) and Next at the bottom, Next being Done on the last step. Controls join a step
+with `steps = id, step = n` (the same as `tabs = id, tab = n`) and show only on it. A step not
+ready greys Next until the app says it is. Up to 32 steps. `sdk/examples/partyplan.pda`.
+
+```lua
+pda.steps{id = 1, titles = {"Name it", "Pick a day", "All set"}}  -- the app area under the title
+local x, y, w, h = pda.steps_body(1) -- where the steps' controls go
+pda.field{id = 2, x = x + 4, y = y + 28, w = w - 8, steps = 1, step = 1}
+pda.steps_ready(1, 1, false)         -- Next greyed on step 1 until pda.steps_ready(1, 1, true)
+function app.control(id, step, what) -- what: "next", "back" (step: the one shown now) or
+end                                  -- "done" (Done tapped on the last step)
+pda.steps_go(1, 2)                   -- show step 2 (no callback); pda.steps_current(1) -> 2
 ```
 
 #### Two sides: a list and its details (revision 27)
@@ -1061,6 +1079,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 58 adds step-by-step pages: `pda_ctl_steps` (`PDA_CTL_STEPS`, titles borrowed),
+`pda_steps_go`, `_current`, `_set_ready` and `_body`; controls join a step with `pda_ctl_set_tab`;
+news in `PDA_EVT_CONTROL` (value = the step shown, key = `PDA_STEP_NEXT`, `_BACK` or `_DONE`).
 Revision 57 adds token fields: `pda_ctl_tokens` (`PDA_CTL_TOKENS`), `pda_tokens_add` / `_get` /
 `_remove` / `_clear` / `_count`, suggestions through `pda_ctl_set_items` and a hint through
 `pda_ctl_set_hint`; news in `PDA_EVT_CONTROL`, one event per change (value = the token's index, key =

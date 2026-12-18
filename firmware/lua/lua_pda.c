@@ -738,6 +738,10 @@ static int l_popup(lua_State *L)
 static void opt_tab(lua_State *L, int id)
 {
     int tabs = field_int(L, 1, "tabs", 0), tab = field_int(L, 1, "tab", 0);
+    if (tabs == 0) { /* revision 58: `steps = id, step = n` says the same */
+        tabs = field_int(L, 1, "steps", 0);
+        tab = field_int(L, 1, "step", 0);
+    }
     if (tabs > 0 && tab > 0) {
         check_rc(L, pda_ctl_set_tab((uint16_t)id, (uint16_t)tabs, tab - 1), "tab");
     }
@@ -2226,6 +2230,85 @@ static int l_tokens_count(lua_State *L)
     return 1;
 }
 
+/* ---- Revision 58: step-by-step pages ---- */
+
+/* pda.steps{id=, x=, y=, w=, h=, titles={...}}: by default the app area under the title */
+static int l_steps(lua_State *L)
+{
+    pda_screen_t sc;
+    pda_screen(&sc);
+    int sw = sc.width, sh = sc.height;
+    int id, x, y, w, h;
+    int rec = spec(L, "steps", &id, &x, &y, &w, &h, sw, sh);
+    if (field_int(L, 1, "y", -1) < 0) {
+        y = 18;
+    }
+    if (field_int(L, 1, "h", -1) < 0) {
+        h = sh - y;
+    }
+    lua_getfield(L, 1, "titles");
+    luaL_argcheck(L, lua_istable(L, -1), 1, "titles: a table of the steps' titles");
+    int n = (int)luaL_len(L, -1);
+    luaL_argcheck(L, n >= 1 && n <= PDA_STEPS_MAX, 1, "titles: 1 to 32 steps");
+    const char **arr = lua_newuserdatauv(L, sizeof(char *) * (size_t)n, 0);
+    lua_setfield(L, rec, "arr");
+    lua_createtable(L, n, 0);
+    for (int i = 1; i <= n; i++) {
+        lua_geti(L, -2, i);
+        luaL_tolstring(L, -1, NULL);
+        arr[i - 1] = lua_tostring(L, -1);
+        lua_rawseti(L, -3, i); /* keep the string */
+        lua_pop(L, 1);
+    }
+    lua_setfield(L, rec, "strings");
+    lua_pop(L, 1);
+    done(L, id, pda_ctl_steps((uint16_t)id, x, y, w, h, arr, n), "steps");
+    return 1;
+}
+
+static int steps_id(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "steps"), 1, "not a steps control");
+    return id;
+}
+
+/* pda.steps_go(id, step) / pda.steps_current(id) -> step (from 1) */
+static int l_steps_go(lua_State *L)
+{
+    int id = steps_id(L);
+    check_rc(L, pda_steps_go((uint16_t)id, check_int(L, 2) - 1), "steps_go");
+    return 0;
+}
+
+static int l_steps_current(lua_State *L)
+{
+    lua_pushinteger(L, pda_steps_current((uint16_t)steps_id(L)) + 1);
+    return 1;
+}
+
+/* pda.steps_ready(id, step, ready) */
+static int l_steps_ready(lua_State *L)
+{
+    int id = steps_id(L);
+    check_rc(L, pda_steps_set_ready((uint16_t)id, check_int(L, 2) - 1, lua_toboolean(L, 3)),
+             "steps_ready");
+    return 0;
+}
+
+/* pda.steps_body(id) -> x, y, w, h: where the steps' controls go */
+static int l_steps_body(lua_State *L)
+{
+    int x, y, w, h;
+    pda_steps_body((uint16_t)steps_id(L), &x, &y, &w, &h);
+    lua_pushinteger(L, x);
+    lua_pushinteger(L, y);
+    lua_pushinteger(L, w);
+    lua_pushinteger(L, h);
+    return 4;
+}
+
 /* A table's column titles from the Lua table at `t` (revision 25), as many as its columns
  * (missing ones blank), the strings anchored in record `rec`. */
 static void set_heads(lua_State *L, int id, int t, int rec)
@@ -2363,6 +2446,11 @@ int lpda_push_control_extra(lua_State *L, int id, int x, int key)
         lua_pushinteger(L, x + 1);
         return 1;
     }
+    if (k && !strcmp(k, "steps")) { /* control(id, step, what) */
+        static const char *const what[] = {"next", "back", "done"};
+        lua_pushstring(L, what[key < 3 ? key : 0]);
+        return 1;
+    }
     if (k && !strcmp(k, "tokens")) { /* control(id, index, what, text) */
         static const char *const what[] = {"add", "remove", "choose"};
         lua_pushstring(L, what[key < 3 ? key : 0]);
@@ -2413,8 +2501,8 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         }
     } else if (!strcmp(k, "grid")) {
         lua_pushinteger(L, raw + 1); /* the row, from 1 */
-    } else if (!strcmp(k, "tokens")) {
-        lua_pushinteger(L, raw + 1); /* the token, from 1 */
+    } else if (!strcmp(k, "tokens") || !strcmp(k, "steps")) {
+        lua_pushinteger(L, raw + 1); /* the token or the step, from 1 */
     } else if (!strcmp(k, "timeline")) { /* the item from 1, nil: an empty time */
         if (raw < 0) {
             lua_pushnil(L);
@@ -4675,6 +4763,11 @@ int luaopen_pda(lua_State *L)
         {"tokens_remove", l_tokens_remove},
         {"tokens_clear", l_tokens_clear},
         {"tokens_count", l_tokens_count},
+        {"steps", l_steps}, /* revision 58 */
+        {"steps_go", l_steps_go},
+        {"steps_current", l_steps_current},
+        {"steps_ready", l_steps_ready},
+        {"steps_body", l_steps_body},
         {"gadget", l_gadget},
         {"datepicker", l_datepicker},
         {"timepicker", l_timepicker},
