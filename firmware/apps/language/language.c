@@ -59,8 +59,8 @@ static ui_widget_t s_w[] = {
     {ID_NOTE,
      UI_LABEL,
      0,
-     {6, 140, 228, 36},
-     "The system speaks English, Spanish, French, German and Japanese so far. What is not translated shows in English.",
+     {6, 136, 228, 72}, /* six small lines: the list of languages is long */
+     "The system speaks English, Spanish, French, German, Italian, Portuguese, Polish, Ukrainian, Greek and Japanese so far. What is not translated shows in English.",
      &ui_font_small,
      0,
      NULL,

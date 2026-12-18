@@ -4089,3 +4089,14 @@ kept as `display.bold`, `display.big` and `display.left` and applied by `os_appl
   views draw their own bar at the left. The writing area's buttons swap sides (Calc and Find by the
   left hand, Home and Menu by the right; the tall layout's row is reversed). An app that draws at fixed
   positions inside a gadget must read the gadget's rectangle (the launcher's grid does now).
+
+## 2026-12-17: Five more system languages, as built (item 6)
+
+Italian, Portuguese, Polish, Ukrainian and Greek are five new columns in `assets/lang/strings.tsv`, all 1,203
+texts each; no code change but the Language page's note, which lists the languages and got taller. About
+160 KB more flash (Greek and Cyrillic letters take two bytes). The fonts already had every letter needed.
+Choices: Italian "tu", Brazilian Portuguese ("você", Ajustes, Excluir), Polish "ty", Ukrainian the polite
+"ви", Greek the plural, as phone systems in those languages mostly do. Polish and Ukrainian count with more
+than two forms, so a "%d hours" text uses an abbreviation ("godz.", "год") or "Pozycje: %d", which fit any
+number; a fuller fix would be a plural-aware `tr_n()` (later, if native speakers ask). Like the other
+translations these are first versions that need a native speaker's reading; the Help pages stay English.

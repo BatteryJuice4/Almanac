@@ -289,12 +289,13 @@ for each built-in app), which is the "OS ready" half of the plan.
 
 ## The system's own screens (2026-12-14)
 
-Almanac's own texts are in English, Spanish, French, German and Japanese. The user's first language that the
+Almanac's own texts are in English, Spanish, French, German, Japanese, and since 2026-12-17 Italian, Portuguese
+(Brazilian), Polish, Ukrainian and Greek. The user's first language that the
 system has is shown (`os/tr.h`); a text without a translation shows in English.
 
 - **The English text in the code is the key.** `assets/lang/strings.tsv` has a row per text and a column per
-  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` (about 70 KB of flash
-  for the four) and checks it: the same `%d`s in the same order, no text twice. A new language is a new column.
+  language (it opens in a spreadsheet); `tools/trconv.py` makes `assets/gen/tr_table.c` (about 260 KB of flash
+  for the nine) and checks it: the same `%d`s in the same order, no text twice. A new language is a new column.
 - **The toolkit translates by itself** (`ui/font.c`): a text that is a constant of the firmware
   (`hal_is_const()`: an address in the flash, on a PC in the program's read-only data) is looked up when it is
   measured and drawn. What the user or a card app wrote is in RAM and never touched: a contact named "Home"
@@ -309,6 +310,8 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   `tools/trconv.py --missing FILE de`. The everyday apps are covered; the texts of the expansion modules' apps,
   Terminal, Store, Mail's details and the Help pages (`assets/help/<language>.md`) are partly or all in English.
 - **First versions:** nobody who speaks these languages natively has read them yet.
+- **Plurals:** the code has one text for one and one for several. Polish and Ukrainian have more forms, so
+  their "several" texts are written to fit any number ("%d godz.", "Pozycje: %d").
 - Numbers and dates follow Settings > Date and Time, not the language (the welcome sets them by the language).
 
 ## Japanese (2026-12-14)

@@ -1,0 +1,78 @@
+# The system in Italian, Portuguese, Polish, Ukrainian and Greek (2026-12-17; os/tr.h,
+# assets/lang/strings.tsv): the launcher, Settings, a to-do's form and Settings > Language.
+settime 2026-11-19T09:20
+putfile /flash/settings.json {"lang":\s"it,en"}
+reboot
+wait 50
+check langs_it_launcher
+app settings
+wait 50
+check langs_it_settings
+app todo
+wait 50
+tap 22 229                  # New
+wait 50
+check langs_it_todo
+app language
+wait 50
+check langs_it_language
+putfile /flash/settings.json {"lang":\s"pt,en"}
+reboot
+wait 50
+check langs_pt_launcher
+app settings
+wait 50
+check langs_pt_settings
+app todo
+wait 50
+tap 22 229                  # New
+wait 50
+check langs_pt_todo
+app language
+wait 50
+check langs_pt_language
+putfile /flash/settings.json {"lang":\s"pl,en"}
+reboot
+wait 50
+check langs_pl_launcher
+app settings
+wait 50
+check langs_pl_settings
+app todo
+wait 50
+tap 22 229                  # New
+wait 50
+check langs_pl_todo
+app language
+wait 50
+check langs_pl_language
+putfile /flash/settings.json {"lang":\s"uk,en"}
+reboot
+wait 50
+check langs_uk_launcher
+app settings
+wait 50
+check langs_uk_settings
+app todo
+wait 50
+tap 22 229                  # New
+wait 50
+check langs_uk_todo
+app language
+wait 50
+check langs_uk_language
+putfile /flash/settings.json {"lang":\s"el,en"}
+reboot
+wait 50
+check langs_el_launcher
+app settings
+wait 50
+check langs_el_settings
+app todo
+wait 50
+tap 22 229                  # New
+wait 50
+check langs_el_todo
+app language
+wait 50
+check langs_el_language
