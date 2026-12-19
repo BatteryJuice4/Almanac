@@ -17,6 +17,7 @@
 #include "hal.h"
 #include "linkpc_fake.h"
 #include "mail_fake.h"
+#include "irc_fake.h"
 #include "telnet_fake.h"
 #include "weather_fake.h"
 #include "web_fake.h"
@@ -43,6 +44,7 @@
 typedef struct {
     bool used, fake;
     bool telnet; /* with fake: the Telnet server (telnet_fake.c), not the mail one */
+    bool irc;    /* with fake: the IRC server (irc_fake.c) */
     bool weather; /* with fake: a forecast server (weather_fake.c) */
     bool web;     /* with fake: a web server or Gemini capsule (web_fake.c) */
     bool pc;      /* with fake: the fake computer syncing over Wi-Fi (linkpc_fake.c) */
@@ -463,8 +465,17 @@ int hal_net_open(const char *host, uint16_t port, unsigned flags)
         return HAL_NET_E_BUSY;
     conn_t *c = &s_conn[h % HAL_NET_MAX];
 
-    c->telnet = c->weather = c->web = false;
+    c->telnet = c->weather = c->web = c->irc = false;
     c->tls_any = (flags & HAL_NET_TLS_ANY) != 0;
+    if (irc_fake_match(host, port)) {
+        c->fake = c->irc = true;
+        int rc = irc_fake_connect(h, port, flags, c->cert, &c->cert_trusted);
+        c->cert_have = rc == HAL_NET_OK && (flags & HAL_NET_TLS);
+        if (rc != HAL_NET_OK)
+            c->ended = true;
+        post(h, HAL_NET_EV_OPEN, rc);
+        return h;
+    }
     if (web_fake_match(host, port)) {
         c->fake = c->web = true;
         int rc = web_fake_connect(h, host, port, flags, c->cert, &c->cert_trusted);
@@ -557,6 +568,8 @@ int hal_net_write(int h, const void *data, int len)
             weather_fake_recv(h, data, len);
         else if (c->telnet)
             telnet_fake_recv(h, data, len);
+        else if (c->irc)
+            irc_fake_recv(h, data, len);
         else if (c->pc)
             linkpc_fake_recv(h, data, len);
         else
@@ -630,6 +643,8 @@ void hal_net_close(int h)
             weather_fake_disconnect(h);
         else if (c->telnet)
             telnet_fake_disconnect(h);
+        else if (c->irc)
+            irc_fake_disconnect(h);
         else if (c->pc)
             linkpc_fake_disconnect(h);
         else
@@ -805,6 +820,7 @@ void net_sim_reset(void)
 {
     weather_fake_reset();
     web_fake_reset();
+    irc_fake_reset();
     for (int i = 0; i < HAL_NET_MAX; i++)
         if (s_conn[i].used)
             hal_net_close(s_conn[i].handle);

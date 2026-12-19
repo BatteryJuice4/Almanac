@@ -38,6 +38,7 @@
 #include "weather_fake.h"
 #include "dav_fake.h"
 #include "linkpc_fake.h"
+#include "irc_fake.h"
 #include "web_fake.h"
 #include "nfc_fake.h"
 #include "os/sounds.h"
@@ -1809,6 +1810,13 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
             argv[3] = file;
         }
         if (!web_fake_command(argc - 1, argv + 1, &why)) {
+            fail("%s", why);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "irc") == 0 && argc >= 2) {
+        const char *why = "";
+        if (!irc_fake_command(argc - 1, argv + 1, &why)) {
             fail("%s", why);
         }
         return SCRIPT_CONTINUE;

@@ -44,6 +44,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/mail_fake.c
     ${PDA_SIMLIB_DIR}/net_sim.c
     ${PDA_SIMLIB_DIR}/telnet_fake.c
+    ${PDA_SIMLIB_DIR}/irc_fake.c
     ${PDA_SIMLIB_DIR}/weather_fake.c
     ${PDA_SIMLIB_DIR}/web_fake.c
     ${PDA_SIMLIB_DIR}/dav_fake.c
