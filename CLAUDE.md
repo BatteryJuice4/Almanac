@@ -1102,7 +1102,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`crates/stocklist`: things in `items.csv` with places, worth, warranties and a low mark; views, a report, a
    shopping list into To Do). **Chat's IRC done 2026-12-19** (`crates/ircchat`: networks, channel and private
    windows, `/commands`, mentions, reconnecting, logs; the simulator's IRC server `irc.test`, `sim/irc_fake.c`, script
-   `irc ...`); Mastodon later. **Graph done 2026-12-19** (`crates/plotmath`: a graphing calculator, six functions of x
+   `irc ...`). **Chat's Mastodon done 2026-12-19** (Chat 1.2, `crates/mastoapi`: sign-in by QR code, timelines, threads,
+   notices, private talks, writing; tested with `web pretend`, never signed in to a real server). **Graph done 2026-12-19** (`crates/plotmath`: a graphing calculator, six functions of x
    written as on paper, trace, zeros, high and low points, meetings, slopes, areas, a table, degrees). **Outliner done 2026-12-19** (`crates/outlinedoc`: Markdown lists with the title as a
    heading, OPML in and out; found that apps' timers waited while the pen was held on a control: fixed). **Pixels done 2026-12-19** (`crates/pixelgrid`: pixel art up
    to 64 x 64 in 16 inks, PNG files with their titles inside, files made elsewhere never written over). **Melody done 2026-12-19** (`crates/stepseq`: a piano and a step
@@ -1111,7 +1112,7 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    Go and Backgammon, against the Almanac or for two) and Number Puzzles (`crates/numgrid`: Sudoku and More or Less,
    made on the device, solved by reasoning alone). Untested on hardware. **Mood and Sleep done
    2026-12-19** (`crates/moodlog`: a face, the night's times, things the day had, a note; trends and what goes with
-   what; a daily reminder). Item 11 is done but for Mastodon in Chat (later).
+   what; a daily reminder). Item 11 is done.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
