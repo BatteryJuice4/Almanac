@@ -1102,7 +1102,8 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    (`crates/stocklist`: things in `items.csv` with places, worth, warranties and a low mark; views, a report, a
    shopping list into To Do). **Chat's IRC done 2026-12-19** (`crates/ircchat`: networks, channel and private
    windows, `/commands`, mentions, reconnecting, logs; the simulator's IRC server `irc.test`, `sim/irc_fake.c`, script
-   `irc ...`); Mastodon later. Untested on hardware.
+   `irc ...`); Mastodon later. **Graph done 2026-12-19** (`crates/plotmath`: a graphing calculator, six functions of x
+   written as on paper, trace, zeros, high and low points, meetings, slopes, areas, a table, degrees). Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
