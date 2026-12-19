@@ -1096,7 +1096,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    reminders always hold the next four dose times, refilled by an hourly background run while off). **Budget done
    2026-12-18** (`crates/budgetbook`: a month's limit per Expenses category, bars with the month's share gone, months
    from any day up to the 28th, limits suggested from three months; the spending is Expenses' own through `pda.h`
-   revision 63, `PDA_REC_EXPENSE` and `pda_records_read`, many records in one call). Untested on hardware.
+   revision 63, `PDA_REC_EXPENSE` and `pda_records_read`, many records in one call). **Workouts done 2026-12-18**
+   (`crates/workoutlog`: workouts from routines or empty, sets as `60x8`, `x20`, `1:30`, `3.2km/18:40` in plain text,
+   last time and the goal shown, the next set filled in, a rest countdown, progress charts). Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
