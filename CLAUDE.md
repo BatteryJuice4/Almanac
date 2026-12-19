@@ -1079,6 +1079,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    first app; Studio's Device ▸ Pretend Web keeps them in a project's `tests/pretend.txt`.
    **Screen-test comparison and the Store page preview 2026-12-18:** Studio's comparison views; `simlib_sign`
    (`sim/ed25519_sign.c`, simulator only: **never sign in the firmware**) signs Studio's one-app preview store.
+   **Also 2026-12-18 (Studio's repo):** Reload Keeping State, the Card and Map docks, simulator command errors in the
+   log (`script.c`'s `s_one_command`), and Studio in the OS's nine languages (short texts; its `i18n/strings.tsv`).
+   Left of item 9: signed downloads and a release (the user decides), Run on Device over USB (needs the board).
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
