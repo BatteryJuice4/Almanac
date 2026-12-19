@@ -3273,7 +3273,15 @@ static bool translate(const evt_t *e, pda_event_t *out)
             pda_rt_clip_begin();
             ui_form_handle(&s_form, e); /* repeating controls */
             pda_rt_clip_end();
-            return false;
+            /* the app's timer still comes while the pen is held on a control (a gadget's
+               hold, timed by the app) */
+            if (!s_timer || hal_time_ms() < s_timer_at) {
+                return false;
+            }
+            s_timer = false;
+            arm_timeout();
+            out->type = PDA_EVT_TIMER;
+            return true;
         }
         tl_tick(); /* revision 56 */
         uint16_t done = cd_tick(); /* revision 26: countdowns show the new second */
