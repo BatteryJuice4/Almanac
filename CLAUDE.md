@@ -1082,6 +1082,10 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    **Also 2026-12-18 (Studio's repo):** Reload Keeping State, the Card and Map docks, simulator command errors in the
    log (`script.c`'s `s_one_command`), and Studio in the OS's nine languages (short texts; its `i18n/strings.tsv`).
    Left of item 9: signed downloads and a release (the user decides), Run on Device over USB (needs the board).
+   **Item 10, existing apps, done 2026-12-18** in `../Almanac-Apps`: Cards 1.1 (FreeCell, Pyramid, Golf), Sky 1.1
+   (a star chart from the Yale Bright Star Catalogue), Maps 1.1 (directions on foot, by bicycle and by car: map file
+   version 3 with the road graph, `crates/omap/src/route.rs`), Bible 1.2 (Listen: recordings in `PDA/music/Bible/`,
+   `tools/getaudio.sh`), DAV Sync sending a to-do's parent as RELATED-TO; Browser's forms were done before (1.3).
    Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
