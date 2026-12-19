@@ -100,6 +100,9 @@ local function expenses()
   add("two rows: " .. tostring(select(2, pda.put_record("expense",
     "2026-12-01,Fun,1.00\n2026-12-02,Fun,2.00"))))
   add("expenses: " .. #pda.records("expense"))
+  local all = pda.read_records("expense")
+  add("read all: " .. #all .. ", first " .. tostring(all[1]))
+  add("from 3: " .. #pda.read_records("expense", 3) .. ", todos " .. #pda.read_records("todo"))
   return table.concat(out, "\n")
 end
 

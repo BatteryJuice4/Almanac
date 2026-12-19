@@ -4,7 +4,7 @@
 # use survive), added without an ID, deleted; bad records refused; Date Book, Address and
 # To Do show the changes; a private event is locked while private records are hidden.
 # Revision 63: Expenses' rows listed, read (the ID in any case), replaced, added with and
-# without an ID, deleted; bad rows refused.
+# without an ID, deleted; bad rows refused; many records read at once (pda.read_records).
 settime 2026-12-09T09:00
 copydir tests/ui/records/data /sd/PDA
 copydir tests/ui/records/rectest.pda /sd/PDA/apps/rectest.pda
@@ -22,7 +22,7 @@ filehas /sd/PDA/datebook.ics SUMMARY:Dentist moved
 filehas /sd/PDA/datebook.ics X-TEST:kept
 filehas /sd/PDA/contacts.vcf X-PET:Biscuit
 filehas /sd/PDA/appdata/rectest/expense.txt expenses: 00000000000000a1 00000000000000a2\na1: 00000000000000a1,2026-12-02,Groceries,42.10,Card,Green\sMarket,"Fruit,\sbread"\nput a1: 00000000000000a1\na1 now: 00000000000000a1,2026-12-02,Groceries,44.60,Card,Green\sMarket,"Fruit,\sbread"\nnew expense id: 16\n
-filehas /sd/PDA/appdata/rectest/expense.txt ,2026-12-09,Meals,4.50,Cash,Corner\sCafe,Tea\nown id kept: 00000000000000b7\ndelete a2: true\na2 again: not found\nnot an expense: invalid argument\ntwo rows: invalid argument\nexpenses: 3\n
+filehas /sd/PDA/appdata/rectest/expense.txt ,2026-12-09,Meals,4.50,Cash,Corner\sCafe,Tea\nown id kept: 00000000000000b7\ndelete a2: true\na2 again: not found\nnot an expense: invalid argument\ntwo rows: invalid argument\nexpenses: 3\nread all: 3, first 00000000000000a1,2026-12-02,Groceries,44.60,Card,Green\sMarket,"Fruit,\sbread"\nfrom 3: 1, todos 2\n
 filehas /sd/PDA/expenses.csv 00000000000000b7,2026-12-08,Fun,-5.00,Cash,Cinema,Refund
 filelacks /sd/PDA/expenses.csv 00000000000000a2
 settime 2026-12-10T09:00

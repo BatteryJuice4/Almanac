@@ -91,7 +91,7 @@
  * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check); revision 61
  * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats); revision
  * 62 (2026-12-18) date ranges (PDA_CTL_DATE_RANGE, pda_prompt_date_range, pda_date_add, ...);
- * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE).
+ * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE), pda_records_read.
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -1686,6 +1686,12 @@ int pda_record_put(int kind, const char *text, int len, char *id_out, int cap);
 /* Deletes the record with this ID (an event with its moved dates). 0, or PDA_E_NOENT,
  * PDA_E_DENIED, PDA_E_FORMAT, PDA_E_IO. */
 int pda_record_delete(int kind, const char *id);
+/* Revision 63: the texts of the records from number `first` on, in pda_records' order, into
+ * out, each ended by a '\0' (a locked one, or one too big for PDA_REC_TEXT_MAX, as an empty
+ * text): how many were written, 0 past the end, or PDA_E_LIMIT if not even the first fits.
+ * For reading many records at once (a budget reading every expense) without the file being
+ * read again for each; call again from first + the number written. */
+int pda_records_read(int kind, int first, char *out, int cap);
 
 /* ---- Reading the card's documents, files in parts (revision 32) ---------------------------
  * Read only: the files of a kind's folder (not its subfolders or hidden files), for apps

@@ -939,6 +939,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.record(kind, id)` | Revision 31: the record as text in its file's format: an iCalendar object (`BEGIN:VCALENDAR`, the zone it uses, the event and its moved dates), one vCard, or a to-do's JSON object as in `todo.json`. Or nil and why (`"not found"`, `"not allowed"`). |
 | `pda.put_record(kind, text)` | Revision 31: adds the record, or replaces the one with the same ID (taken from the text; none: a new ID is given). Lines the device doesn't use (attendees, photos, `X-` lines) are kept. A replaced record moves to the end of its file. Returns the ID, or nil and why (`"invalid argument"` for text that is not one record of that kind). |
 | `pda.delete_record(kind, id)` | Revision 31: deletes the record (an event with its moved dates). True, or nil and why. |
+| `pda.read_records(kind, [first])` | Revision 63: the texts of every record from number `first` (1 by default) on, in `pda.records`' order (`""` for a locked one), or nil and why: one call instead of a `pda.record` for each. |
 | `pda.documents(kind)` | Revision 32: the names of the files in a card folder, read only: `"map"` (`PDA/maps/`, maps made on a computer), `"book"` (`PDA/books/`) or `"track"` (`PDA/tracks/`, the GPS app's GPX tracks; needs `"tracks": true`, and the user is asked once). Not hidden files or subfolders. Revision 53 adds `"music"` (`PDA/music/`) and `"podcast"` (`PDA/podcasts/`): only MP3, Opus and WAV files, with folders in their names (up to three deep, sorted, at most 4000). Or nil and why (`"not allowed"`, `"not found"` when there is no card). |
 | `pda.document_size(kind, name)` | Revision 32: the file's size in bytes, or nil and why. |
 | `pda.read_document(kind, name, [offset, length])` | Revision 32: the file's bytes from `offset` (from 0; default 0), `length` of them (default: to the end, at most 1 MB); `""` at or past the end. Or nil and why (`"not found"`, `"not allowed"`, `"the file can't be read"` for a name with a folder in it). |
@@ -1169,7 +1170,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
 Revision 63 adds Expenses' records: `PDA_REC_EXPENSE` (Lua `"expense"`) for `pda_records` and the
 other record calls, one line of `expenses.csv` each (`id,date,category,amount,payment,vendor,note`;
-leave the ID out to add one), for budget apps; no change times, never private.
+leave the ID out to add one), for budget apps; no change times, never private. And
+`pda_records_read(kind, first, out, cap)` (Lua `pda.read_records(kind, [first])`): many records'
+texts at once, each ended by a `'\0'`, without the file being read again for each.
 Revision 62 adds date ranges: `PDA_CTL_DATE_RANGE` (made with `pda_ctl_add`),
 `pda_ctl_set_date_range(id, first, last, max_days)`, `pda_ctl_get_date_range`,
 `pda_prompt_date_range` (the picker alone) and two helpers on YYYYMMDD dates, `pda_date_add` and

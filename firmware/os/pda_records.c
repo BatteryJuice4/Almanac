@@ -443,6 +443,50 @@ int pda_record_get(int kind, const char *id, char *out, int cap)
     return rc;
 }
 
+int pda_records_read(int kind, int first, char *out, int cap)
+{
+    if (!kind_ok(kind) || first < 0 || !out || cap <= 0) {
+        return PDA_E_INVAL;
+    }
+    if (!allowed()) {
+        return PDA_E_DENIED;
+    }
+    size_t mark = os_app_heap_mark();
+    int rc = open_db(kind, false);
+    if (rc == 0) {
+        int n = 0, at = 0, used = 0, total = count(kind);
+        for (int i = 0; i < total; i++) {
+            if (!rec_id(kind, i)[0]) {
+                continue; /* not listed by pda_records either */
+            }
+            if (at++ < first) {
+                continue;
+            }
+            int room = cap - used - 1;
+            int len = 0;
+            if (!(rec_private(kind, i) && !priv_findable(true))) {
+                len = rec_export(kind, i, out + used, room < PDA_REC_TEXT_MAX ? room : PDA_REC_TEXT_MAX);
+                if (len < 0) {
+                    if (room < PDA_REC_TEXT_MAX) {
+                        break; /* the rest next time */
+                    }
+                    len = 0; /* too big for any buffer: as a locked one */
+                }
+            }
+            if (room < 0) {
+                break;
+            }
+            out[used + len] = '\0';
+            used += len + 1;
+            n++;
+        }
+        rc = n == 0 && at > first ? PDA_E_LIMIT : n;
+        close_db(kind);
+    }
+    os_app_heap_release(mark);
+    return rc;
+}
+
 /* Deletes record `id` if there is one (saved at once): 0, or an error. */
 static int delete_locked(int kind, const char *id, bool must_exist)
 {

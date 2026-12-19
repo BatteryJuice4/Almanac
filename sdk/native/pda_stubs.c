@@ -1265,3 +1265,8 @@ int pda_days_between(int a, int b)
 {
     return pda__api->days_between(a, b);
 }
+
+int pda_records_read(int kind, int first, char *out, int cap)
+{
+    return pda__api->records_read(kind, first, out, cap);
+}

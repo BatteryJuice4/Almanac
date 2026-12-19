@@ -251,3 +251,4 @@ pda_ctl_get_date_range
 pda_prompt_date_range
 pda_date_add
 pda_days_between
+pda_records_read

@@ -1457,6 +1457,36 @@ static int l_put_record(lua_State *L)
     return 1;
 }
 
+/* pda.read_records(kind, [first]) -> the texts of every record from number `first` (1 by
+ * default) on, in pda.records' order ("" for a locked one), or nil + message (revision 63) */
+static int l_read_records(lua_State *L)
+{
+    int kind = rec_kind(L, 1);
+    int first = (int)luaL_optinteger(L, 2, 1) - 1;
+    luaL_argcheck(L, first >= 0, 2, "from 1");
+    int cap = 64 * 1024;
+    char *buf = lua_newuserdatauv(L, (size_t)cap, 0);
+    lua_newtable(L);
+    int n = 0;
+    for (;;) {
+        int rc = pda_records_read(kind, first + n, buf, cap);
+        if (rc < 0) {
+            return rec_fail(L, rc);
+        }
+        if (rc == 0) {
+            break;
+        }
+        const char *p = buf;
+        for (int i = 0; i < rc; i++) {
+            size_t len = strlen(p);
+            lua_pushlstring(L, p, len);
+            lua_rawseti(L, -2, ++n);
+            p += len + 1;
+        }
+    }
+    return 1;
+}
+
 /* pda.delete_record(kind, id) -> true, or nil + message */
 static int l_delete_record(lua_State *L)
 {
@@ -5120,6 +5150,7 @@ int luaopen_pda(lua_State *L)
         {"record", l_record},
         {"put_record", l_put_record},
         {"delete_record", l_delete_record},
+        {"read_records", l_read_records}, /* revision 63 */
         {"get_focus", l_get_focus}, /* revision 28 */
         {"language", l_language}, /* revision 33 */
         {"app_language", l_app_language},

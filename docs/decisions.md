@@ -4383,5 +4383,8 @@ the same permission: a record is one line of `expenses.csv` in its column order 
 end, the ID first (left out to add one). Expenses have no change times and no Private mark; a
 deleted one goes to no Trash, as in the app. The permission question now names expenses too.
 `exp_db_parse_row` reads a row's ID, and `exp_db_put` keeps a new row's own ID when no row has it
-(a scanned code with an ID keeps it as well). No function was added (`pda_api.released`
-unchanged in length) and the file format is unchanged.
+(a scanned code with an ID keeps it as well). The file format is unchanged.
+One function came with it, `pda_records_read(kind, first, out, cap)`: the records calls read
+the file again each time, so reading a thousand expenses one `pda_record_get` at a time would
+read it a thousand times; this gives many records' texts in one call (each ended by a `'\0'`,
+a locked one empty).

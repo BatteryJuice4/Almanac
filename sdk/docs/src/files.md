@@ -151,7 +151,8 @@ line of `expenses.csv`, `id,date,category,amount,payment,vendor,note`, such as
 `3f9a0c21d4e8b765,2026-11-19,Meals,12.50,Card,Corner Cafe,Lunch` (CSV quoting; a negative
 amount is a refund). To add one, leave its ID out: `pda.put_record("expense",
 ",2026-12-09,Meals,4.50,Cash,Corner Cafe,Tea")` returns the new ID. Expenses have no
-change times and are never private.
+change times and are never private. To read them all, `pda.read_records("expense")` gives
+every record's text in one call, rather than a `pda.record` for each.
 
 ## Maps, books and GPS tracks
 
