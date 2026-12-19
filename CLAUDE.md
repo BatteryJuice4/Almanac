@@ -1107,7 +1107,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    heading, OPML in and out; found that apps' timers waited while the pen was held on a control: fixed). **Pixels done 2026-12-19** (`crates/pixelgrid`: pixel art up
    to 64 x 64 in 16 inks, PNG files with their titles inside, files made elsewhere never written over). **Melody done 2026-12-19** (`crates/stepseq`: a piano and a step
    sequencer, four parts in one-bar patterns, our own synthesizer for a speaker, fast turns on the beeper, WAV and
-   MIDI files). Untested on hardware.
+   MIDI files). **Traditional games done 2026-12-19** as two apps: Board Games (`crates/tabletop`: Reversi, Checkers,
+   Go and Backgammon, against the Almanac or for two) and Number Puzzles (`crates/numgrid`: Sudoku and More or Less,
+   made on the device, solved by reasoning alone). Untested on hardware. Left of item 11: the mood/sleep log.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
