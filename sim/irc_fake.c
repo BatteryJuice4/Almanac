@@ -255,6 +255,15 @@ static void sasl_check(const char *b64)
     out(":" SRV " 904 %s :SASL authentication failed", nick);
 }
 
+/* (strcasestr is not on Windows) */
+static bool says_hello(const char *t)
+{
+    while (*t && strncasecmp(t, "hello", 5) != 0) {
+        t++;
+    }
+    return *t != '\0';
+}
+
 static void privmsg(const char *target, const char *text)
 {
     if (target[0] == '#') {
@@ -263,7 +272,7 @@ static void privmsg(const char *target, const char *text)
             out(":" SRV " 404 %s %s :Cannot send to channel", s_nick, target);
             return;
         }
-        if (c->alice && strcasestr(text, "hello")) {
+        if (c->alice && says_hello(text)) {
             out(":alice!alice@users.test PRIVMSG %s :hi %s!", c->name, s_nick);
         }
         return;
