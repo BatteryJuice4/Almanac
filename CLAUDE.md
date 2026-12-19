@@ -1109,7 +1109,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    sequencer, four parts in one-bar patterns, our own synthesizer for a speaker, fast turns on the beeper, WAV and
    MIDI files). **Traditional games done 2026-12-19** as two apps: Board Games (`crates/tabletop`: Reversi, Checkers,
    Go and Backgammon, against the Almanac or for two) and Number Puzzles (`crates/numgrid`: Sudoku and More or Less,
-   made on the device, solved by reasoning alone). Untested on hardware. Left of item 11: the mood/sleep log.
+   made on the device, solved by reasoning alone). Untested on hardware. **Mood and Sleep done
+   2026-12-19** (`crates/moodlog`: a face, the night's times, things the day had, a note; trends and what goes with
+   what; a daily reminder). Item 11 is done but for Mastodon in Chat (later).
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
