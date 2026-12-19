@@ -1091,7 +1091,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    files in `PDA/appdata/wiki/`, `crates/zim`: our own reader and xz decoder, zstd by a copy of ruzstd (MIT) with
    the window cut to the content size; files of up to 2 GB, the system's 32-bit offsets). **Tides done 2026-12-18**
    (`crates/tidecalc`: NOAA's 37 constituents by Schureman's method, matching NOAA's predictions to 3 mm and 90 s;
-   NOAA's 1,374 stations built in, downloaded once by name or nearby, or `.tide` files by hand). Untested on hardware.
+   NOAA's 1,374 stations built in, downloaded once by name or nearby, or `.tide` files by hand). **Medicines done
+   2026-12-18** (`crates/medbook`: doses by time and weekday or as needed, what is left, `taken.csv`; the app's four
+   reminders always hold the next four dose times, refilled by an hourly background run while off). Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
