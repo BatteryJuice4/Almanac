@@ -219,8 +219,8 @@ static void show_info(const os_app_t *app)
             perm[np++] = (perm_t){"Network", "Network", appnet_perm, appnet_set_perm};
         }
         if (p->info.records) {
-            perm[np++] = (perm_t){"Calendar, contacts and to-dos", "Records", pda_records_perm,
-                                  pda_records_set_perm};
+            perm[np++] = (perm_t){"Calendar, contacts, to-dos and expenses", "Records",
+                                  pda_records_perm, pda_records_set_perm};
         }
         if (p->info.tracks) {
             perm[np++] = (perm_t){"GPS tracks", "Tracks", pda_tracks_perm, pda_tracks_set_perm};
@@ -265,8 +265,9 @@ static void show_info(const os_app_t *app)
             char items[6][48];
             const char *list[6];
             for (int i = 0; i < np; i++) {
-                snprintf(items[i], sizeof(items[i]), "%s %s", v[i] > 0 ? "Block" : "Allow",
-                         perm[i].what);
+                /* (a long name, as the records', by its button's word: the list is narrow) */
+                const char *name = strlen(perm[i].what) > 30 ? perm[i].button : perm[i].what;
+                snprintf(items[i], sizeof(items[i]), "%s %s", v[i] > 0 ? "Block" : "Allow", name);
                 list[i] = items[i];
             }
             b = ui_choose("Change", list, np, -1) + 1;

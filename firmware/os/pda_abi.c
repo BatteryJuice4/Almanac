@@ -319,6 +319,7 @@ ABI(sizeof(pda_http_answer_t) == 72);
 ABI(PDA_API_REVISION >= 30 && PDA_DOC_BOOK == 1 && PDA_DOC_TITLE_MAX == 63);
 /* Revision 31: the apps' records. */
 ABI(PDA_API_REVISION >= 31 && PDA_REC_EVENT == 1 && PDA_REC_CONTACT == 2 && PDA_REC_TODO == 3);
+ABI(PDA_API_REVISION >= 63 && PDA_REC_EXPENSE == 4);
 ABI(PDA_REC_ID_MAX == 64 && PDA_REC_TEXT_MAX == 128 * 1024 && PDA_REC_F_BIG == 4);
 ABI(PDA_API_REVISION >= 32 && PDA_DOC_MAP == 2 && PDA_DOC_TRACK == 3);
 ABI(sizeof(pda_rec_info_t) == 80 && offsetof(pda_rec_info_t, changed) == 64 &&

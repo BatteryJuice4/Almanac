@@ -2,7 +2,8 @@
  * pda_records.c — pda.h revision 31: the built-in apps' records for card apps that sync
  * (docs/decisions.md 2026-12-09). Whole records found by their stable IDs (os/recid.h), in
  * the files' own formats, through the apps' own storage code: Date Book (dbk_db), Address
- * (addr_db), To Do (todo_db).
+ * (addr_db), To Do (todo_db), and from revision 63 Expenses (exp_db: one CSV row each, for
+ * budgets; expenses go to no Trash, as in the app).
  *
  * Each call loads what it needs onto the app heap above a mark and gives the memory back
  * before returning, as the summaries do (os/pda_summary.c): the running app's blocks lie
@@ -24,6 +25,7 @@
 
 #include "apps/address/addr_db.h"
 #include "apps/datebook/dbk_db.h"
+#include "apps/expense/expense_db.h"
 #include "apps/todo/todo_db.h"
 #include "apps/trash/trash.h"
 #include "hal.h"
@@ -50,7 +52,8 @@ static bool asks(const pkg_info_t *info)
 
 static const app_perm_t s_perm = {
     "records", PDA_RECORDS_PERM_FILE, "Records",
-    "Let %s read and change your calendar, contacts and to-dos? It could send them elsewhere. "
+    "Let %s read and change your calendar, contacts, to-dos and expenses? It could send them "
+    "elsewhere. "
     "You can change this in the app's Info.",
     asks};
 
@@ -197,7 +200,8 @@ static char *with_uid(const char *text, int len, const char *begin, const char *
 
 static bool kind_ok(int kind)
 {
-    return kind == PDA_REC_EVENT || kind == PDA_REC_CONTACT || kind == PDA_REC_TODO;
+    return kind == PDA_REC_EVENT || kind == PDA_REC_CONTACT || kind == PDA_REC_TODO ||
+           kind == PDA_REC_EXPENSE;
 }
 
 /* Opens the kind's database above the mark: 0, PDA_E_NOENT (no card), PDA_E_FORMAT. */
@@ -214,6 +218,9 @@ static int open_db(int kind, bool for_writing)
         break;
     case PDA_REC_CONTACT:
         ok = addr_db_init() && (rc = addr_db_load()) >= 0 && (!for_writing || addr_db_writable());
+        break;
+    case PDA_REC_EXPENSE:
+        ok = exp_db_init() && (rc = exp_db_load()) >= 0 && (!for_writing || exp_db_writable());
         break;
     default:
         ok = todo_db_init() && (rc = todo_db_load()) >= 0 && (!for_writing || todo_db_writable());
@@ -236,6 +243,7 @@ static int count(int kind)
 {
     return kind == PDA_REC_EVENT     ? dbk_db_count()
            : kind == PDA_REC_CONTACT ? addr_db_count()
+           : kind == PDA_REC_EXPENSE ? exp_db_count()
                                      : todo_db_count();
 }
 
@@ -256,6 +264,15 @@ static const char *rec_id(int kind, int i)
         const char *uid = addr_db_field(i, ADDR_UID);
         return uid ? uid : "";
     }
+    if (kind == PDA_REC_EXPENSE) {
+        static char hex[20];
+        exp_rec_t r;
+        if (!exp_db_get(i, &r) || !r.id) {
+            return ""; /* a new row gets its ID when saved */
+        }
+        snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)r.id);
+        return hex;
+    }
     return todo_db_get(i)->id;
 }
 
@@ -266,6 +283,9 @@ static bool rec_private(int kind, int i)
     }
     if (kind == PDA_REC_CONTACT) {
         return addr_db_private(i);
+    }
+    if (kind == PDA_REC_EXPENSE) {
+        return false;
     }
     return todo_db_get(i)->priv;
 }
@@ -278,6 +298,9 @@ static int rec_export(int kind, int i, char *out, int cap)
     if (kind == PDA_REC_CONTACT) {
         return addr_db_export(i, out, cap);
     }
+    if (kind == PDA_REC_EXPENSE) {
+        return exp_db_format(i, out, cap);
+    }
     return todo_db_format(todo_db_get(i), out, cap);
 }
 
@@ -288,7 +311,8 @@ static int find(int kind, const char *id)
     }
     int n = count(kind);
     for (int i = 0; i < n; i++) {
-        if (!strcmp(rec_id(kind, i), id)) {
+        const char *ri = rec_id(kind, i);
+        if (kind == PDA_REC_EXPENSE ? !strcasecmp(ri, id) : !strcmp(ri, id)) {
             return i;
         }
     }
@@ -299,6 +323,9 @@ static int64_t rec_changed(int kind, int i, const char *text, int len)
 {
     if (kind == PDA_REC_TODO) {
         return todo_db_get(i)->changed;
+    }
+    if (kind == PDA_REC_EXPENSE) {
+        return 0; /* not kept */
     }
     if (kind == PDA_REC_CONTACT) {
         const char *rev = addr_db_field(i, ADDR_REV);
@@ -316,6 +343,7 @@ static int save(int kind)
 {
     int rc = kind == PDA_REC_EVENT     ? dbk_db_save()
              : kind == PDA_REC_CONTACT ? addr_db_save()
+             : kind == PDA_REC_EXPENSE ? exp_db_save()
                                        : todo_db_save();
     return fs_err(rc);
 }
@@ -326,6 +354,8 @@ static void remove_rec(int kind, int i)
         dbk_db_remove(i);
     } else if (kind == PDA_REC_CONTACT) {
         addr_db_remove(i);
+    } else if (kind == PDA_REC_EXPENSE) {
+        exp_db_remove(i);
     } else {
         todo_db_remove(i);
     }
@@ -424,7 +454,8 @@ static int delete_locked(int kind, const char *id, bool must_exist)
         } else if (rec_private(kind, i) && !priv_findable(true)) {
             rc = PDA_E_DENIED;
         } else {
-            if (must_exist) { /* deleted, not replaced: an app can be wrong (apps/trash) */
+            if (must_exist && kind != PDA_REC_EXPENSE) { /* deleted, not replaced: an app can be
+                                                             wrong (apps/trash) */
                 (void)(kind == PDA_REC_EVENT     ? trash_event(i)
                        : kind == PDA_REC_CONTACT ? trash_contact(i)
                                                  : trash_todo(i));
@@ -433,6 +464,37 @@ static int delete_locked(int kind, const char *id, bool must_exist)
             rc = save(kind);
         }
         close_db(kind);
+    }
+    return rc;
+}
+
+/* An expense: one CSV row, its ID first or left out (exp_db_parse_row). */
+static int put_expense(const char *text, int len, char *id_out, int cap)
+{
+    while (len > 0 && (text[len - 1] == '\n' || text[len - 1] == '\r')) {
+        len--;
+    }
+    exp_rec_t r;
+    memset(&r, 0, sizeof(r));
+    if (len <= 0 || memchr(text, '\n', (size_t)len) || !exp_db_parse_row(text, len, &r)) {
+        return PDA_E_INVAL;
+    }
+    int rc = open_db(PDA_REC_EXPENSE, true);
+    if (rc < 0) {
+        return rc;
+    }
+    int i = exp_db_put(exp_db_find_id(r.id), &r);
+    if (i < 0) {
+        return PDA_E_LIMIT;
+    }
+    rc = save(PDA_REC_EXPENSE); /* gives a new row its ID */
+    if (rc == 0) {
+        exp_rec_t got;
+        char hex[20] = "";
+        if (exp_db_get(i, &got)) {
+            snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)got.id);
+        }
+        copy_id(id_out, cap, hex);
     }
     return rc;
 }
@@ -477,8 +539,8 @@ int pda_record_put(int kind, const char *text, int len, char *id_out, int cap)
     }
     size_t mark = os_app_heap_mark();
     int rc;
-    if (kind == PDA_REC_TODO) {
-        rc = put_todo(text, len, id_out, cap);
+    if (kind == PDA_REC_TODO || kind == PDA_REC_EXPENSE) {
+        rc = kind == PDA_REC_TODO ? put_todo(text, len, id_out, cap) : put_expense(text, len, id_out, cap);
         os_app_heap_release(mark);
         return rc;
     }

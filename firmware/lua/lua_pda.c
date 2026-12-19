@@ -1372,7 +1372,7 @@ static int l_read_document(lua_State *L)
 
 static int rec_kind(lua_State *L, int arg)
 {
-    static const char *const kinds[] = {"event", "contact", "todo", NULL};
+    static const char *const kinds[] = {"event", "contact", "todo", "expense", NULL};
     return luaL_checkoption(L, arg, NULL, kinds) + PDA_REC_EVENT;
 }
 

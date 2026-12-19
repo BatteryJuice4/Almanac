@@ -308,7 +308,12 @@ bool exp_db_parse_row(const char *line, int len, exp_rec_t *out)
     if (n > at + 5) {
         snprintf(out->note, sizeof(out->note), "%s", f[at + 5]);
     }
-    return true; /* a new id is given when it is added */
+    /* its ID, when written (up to 16 hex digits): kept by exp_db_put if no row has it */
+    size_t il = at ? strlen(f[0]) : 0;
+    if (il > 0 && il <= 16 && strspn(f[0], "0123456789abcdefABCDEF") == il) {
+        out->id = strtoull(f[0], NULL, 16);
+    }
+    return true; /* a row without an ID gets one when it is added */
 }
 
 static uint64_t new_id(void)
@@ -578,10 +583,76 @@ int exp_db_put(int i, const exp_rec_t *r)
     if (i >= 0 && i < s_n) {
         row.id = s_row[i].id ? s_row[i].id : new_id();
         exp_db_remove(i);
-    } else {
+    } else if (!r->id || exp_db_find_id(r->id) >= 0) {
         row.id = new_id();
     }
     return insert(&row);
+}
+
+int exp_db_find_id(uint64_t id)
+{
+    for (int i = 0; id && i < s_n; i++) {
+        if (s_row[i].id == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* One field into out at *n, quoted as put_field does; false if it doesn't fit. */
+static bool fmt_field(char *out, int cap, int *n, const char *s, bool last)
+{
+    bool quote = strpbrk(s, ",\"\r\n") != NULL || (s[0] == ' ') ||
+                 (s[0] && s[strlen(s) - 1] == ' ');
+    int k = *n;
+    if (quote && k < cap) {
+        out[k++] = '"';
+    }
+    for (const char *p = s; *p; p++) {
+        char c = *p == '\n' || *p == '\r' ? ' ' : *p;
+        if (quote && c == '"') {
+            if (k < cap) {
+                out[k++] = '"';
+            }
+        }
+        if (k < cap) {
+            out[k++] = c;
+        }
+    }
+    if (quote && k < cap) {
+        out[k++] = '"';
+    }
+    if (!last && k < cap) {
+        out[k++] = ',';
+    }
+    *n = k;
+    return k < cap;
+}
+
+int exp_db_format(int i, char *out, int cap)
+{
+    if (i < 0 || i >= s_n || !out || cap <= 0) {
+        return -1;
+    }
+    const row_t *r = &s_row[i];
+    char id[20], date[12], amount[20];
+    snprintf(id, sizeof(id), "%016llx", (unsigned long long)r->id);
+    int y, m, d;
+    dt_civil_from_days(r->date, &y, &m, &d);
+    snprintf(date, sizeof(date), "%04d-%02d-%02d", y, m, d);
+    exp_format_amount(r->cents, false, amount, sizeof(amount));
+    int n = 0;
+    bool ok = fmt_field(out, cap, &n, r->id ? id : "", false) && fmt_field(out, cap, &n, date, false) &&
+              fmt_field(out, cap, &n, sp_get(&s_pool, r->str, S_CATEGORY), false) &&
+              fmt_field(out, cap, &n, amount, false) &&
+              fmt_field(out, cap, &n, sp_get(&s_pool, r->str, S_PAYMENT), false) &&
+              fmt_field(out, cap, &n, sp_get(&s_pool, r->str, S_VENDOR), false) &&
+              fmt_field(out, cap, &n, sp_get(&s_pool, r->str, S_NOTE), true);
+    if (!ok) {
+        return -1;
+    }
+    out[n] = '\0';
+    return n;
 }
 
 void exp_db_remove(int i)

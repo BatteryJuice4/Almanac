@@ -1,7 +1,8 @@
 -- Rec Test (tests/ui/records.txt): pda.h revision 31's records from Lua. The first run
 -- lists, reads, replaces, adds and deletes events, contacts and to-dos; once the script
 -- has hidden private records, the second run finds the private event locked. Results go
--- on the screen and into result.txt / locked.txt for the script's filehas.
+-- on the screen and into result.txt / locked.txt for the script's filehas; revision 63's
+-- expenses into expense.txt only (the screen stays as it was).
 local app = {}
 
 local function ids(list)
@@ -78,6 +79,30 @@ local function first_run()
   return table.concat(out, "\n")
 end
 
+-- revision 63: Expenses' rows
+local function expenses()
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+  local list = assert(pda.records("expense"))
+  add("expenses: " .. ids(list))
+  local a1 = pda.record("expense", "00000000000000a1")
+  add("a1: " .. tostring(a1))
+  add("put a1: " .. tostring(pda.put_record("expense", (a1:gsub("42.10", "44.60")))))
+  add("a1 now: " .. tostring(pda.record("expense", "00000000000000A1")))
+  local new = pda.put_record("expense", ",2026-12-09,Meals,4.50,Cash,Corner Cafe,Tea")
+  add("new expense id: " .. tostring(new and #new))
+  add("new row: " .. tostring(new and pda.record("expense", new)))
+  local mine = pda.put_record("expense", "00000000000000b7,2026-12-08,Fun,-5.00,Cash,Cinema,Refund")
+  add("own id kept: " .. tostring(mine))
+  add("delete a2: " .. tostring(pda.delete_record("expense", "00000000000000a2")))
+  add("a2 again: " .. tostring(select(2, pda.record("expense", "00000000000000a2"))))
+  add("not an expense: " .. tostring(select(2, pda.put_record("expense", "hello"))))
+  add("two rows: " .. tostring(select(2, pda.put_record("expense",
+    "2026-12-01,Fun,1.00\n2026-12-02,Fun,2.00"))))
+  add("expenses: " .. #pda.records("expense"))
+  return table.concat(out, "\n")
+end
+
 local function second_run()
   local out = {}
   local function add(s) out[#out + 1] = s end
@@ -97,6 +122,9 @@ function app.start()
   pda.field{id = 1, x = 2, y = 18, w = 236, h = 220, style = "view", max = 3000, text = text,
             font = "small"}
   pda.write(second and "locked.txt" or "result.txt", text .. "\n")
+  if not second then
+    pda.write("expense.txt", expenses() .. "\n")
+  end
 end
 
 return app

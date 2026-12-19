@@ -69,7 +69,7 @@ hello.pda/
   `pda.connect`): without it those calls answer `"denied"`. With it, the user is asked
   the first time ("Let ... use the network?"), and can change the answer later in the
   launcher (hold the icon ▸ Info). Likewise `"records": true` (revision 31) for apps that
-  read and change Date Book, Address and To Do records (`pda.records` ...): the user is
+  read and change Date Book, Address, To Do and (revision 63) Expenses records (`pda.records` ...): the user is
   asked once, and every record call answers `"not allowed"` without it. And
   `"tracks": true` (revision 32) for apps that read the GPS app's tracks
   (`pda.documents("track")` ...): they show where the user has been, so the user is asked
@@ -935,7 +935,7 @@ The package folder itself is read-only, and only through `require`.
 | `pda.clear_cookies()` | Revision 29: forgets the app's cookies. |
 | `pda.connect(host, port, [{tls=, tofu=}])` | Revision 29: opens a connection; returns its id, or nil and why. News comes to `net(id, what, error)`. `tls = true` for TLS with a trusted certificate; `tofu = true` (TLS too) for services that sign their own, such as Gemini: the first certificate seen for `host:port` is kept, and a different one later fails with `"cert_changed"`. |
 | `pda.send(id, s)`, `pda.receive(id, [max])`, `pda.disconnect(id)` | Revision 29: `send` returns the bytes taken (fewer when the buffer is full: wait for `"sent"`); `receive` what arrived (`""` for nothing yet, up to `max`, 64 KB by default), or nil and `"closed"` once closed and empty; `disconnect` closes it. |
-| `pda.records(kind)` | Revision 31: every record of `kind` (`"event"`, `"contact"`, `"todo"`): a list of `{id =, changed =, sum =, private =, locked =}` in the file's order, or nil and why (`"not allowed"`, `"not found"` when there is no card, `"the file can't be read"`). `id` is the record's stable ID (iCalendar or vCard UID, the to-do's `"id"`), `changed` when it was last changed (UTC seconds, 0 if not known), `sum` a checksum of its text that changes when the record does (wherever it was changed), `locked` a private record while private records are hidden: leave it alone. Needs `"records": true` in the manifest. |
+| `pda.records(kind)` | Revision 31: every record of `kind` (`"event"`, `"contact"`, `"todo"`; from revision 63 `"expense"`, a line of `expenses.csv`): a list of `{id =, changed =, sum =, private =, locked =}` in the file's order, or nil and why (`"not allowed"`, `"not found"` when there is no card, `"the file can't be read"`). `id` is the record's stable ID (iCalendar or vCard UID, the to-do's `"id"`), `changed` when it was last changed (UTC seconds, 0 if not known), `sum` a checksum of its text that changes when the record does (wherever it was changed), `locked` a private record while private records are hidden: leave it alone. Needs `"records": true` in the manifest. |
 | `pda.record(kind, id)` | Revision 31: the record as text in its file's format: an iCalendar object (`BEGIN:VCALENDAR`, the zone it uses, the event and its moved dates), one vCard, or a to-do's JSON object as in `todo.json`. Or nil and why (`"not found"`, `"not allowed"`). |
 | `pda.put_record(kind, text)` | Revision 31: adds the record, or replaces the one with the same ID (taken from the text; none: a new ID is given). Lines the device doesn't use (attendees, photos, `X-` lines) are kept. A replaced record moves to the end of its file. Returns the ID, or nil and why (`"invalid argument"` for text that is not one record of that kind). |
 | `pda.delete_record(kind, id)` | Revision 31: deletes the record (an event with its moved dates). True, or nil and why. |
@@ -1167,6 +1167,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 63 adds Expenses' records: `PDA_REC_EXPENSE` (Lua `"expense"`) for `pda_records` and the
+other record calls, one line of `expenses.csv` each (`id,date,category,amount,payment,vendor,note`;
+leave the ID out to add one), for budget apps; no change times, never private.
 Revision 62 adds date ranges: `PDA_CTL_DATE_RANGE` (made with `pda_ctl_add`),
 `pda_ctl_set_date_range(id, first, last, max_days)`, `pda_ctl_get_date_range`,
 `pda_prompt_date_range` (the picker alone) and two helpers on YYYYMMDD dates, `pda_date_add` and

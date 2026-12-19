@@ -4373,3 +4373,15 @@ checksums stay stable. Doing so found that a card with encryption on could not b
 at all (the beaming exports refuse sealed records), so the database code gained "kept" exports that
 copy them as stored, and `todo_db_parse` keeps a sealed item to add it back as it was. The command
 line opens them with `$ALMANAC_PRIVATE_PASSWORD`.
+
+## 2026-12-18: Expenses' records for card apps (pda.h revision 63)
+
+Plan item 11's Budget card app is built on Expenses rather than keeping spending of its own, so
+nothing is typed twice. Card apps could not read `expenses.csv` (the records API had events,
+contacts and to-dos), so **revision 63 adds one value, `PDA_REC_EXPENSE`**, to the same calls and
+the same permission: a record is one line of `expenses.csv` in its column order without the line
+end, the ID first (left out to add one). Expenses have no change times and no Private mark; a
+deleted one goes to no Trash, as in the app. The permission question now names expenses too.
+`exp_db_parse_row` reads a row's ID, and `exp_db_put` keeps a new row's own ID when no row has it
+(a scanned code with an ID keeps it as well). No function was added (`pda_api.released`
+unchanged in length) and the file format is unchanged.

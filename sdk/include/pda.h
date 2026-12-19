@@ -90,7 +90,8 @@
  * (PDA_CTL_SECTION, pda_ctl_section, pda_section_*); revision 60 (2026-12-18) field checks
  * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check); revision 61
  * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats); revision
- * 62 (2026-12-18) date ranges (PDA_CTL_DATE_RANGE, pda_prompt_date_range, pda_date_add, ...).
+ * 62 (2026-12-18) date ranges (PDA_CTL_DATE_RANGE, pda_prompt_date_range, pda_date_add, ...);
+ * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -130,7 +131,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 62
+#define PDA_API_REVISION 63
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1627,7 +1628,8 @@ int pda_save_document(int kind, const char *title, const char *ext, const void *
                       char *saved, int cap);
 
 /* ---- The built-in apps' records (revision 31) ---------------------------------------------
- * For apps that sync Date Book, Address and To Do with a server or another program: list,
+ * For apps that sync Date Book, Address and To Do with a server or another program (and, from
+ * revision 63, budget apps that read Expenses): list,
  * read, write and delete whole records, found by their stable ID (the iCalendar or vCard
  * UID, the to-do's "id"). Each record is in its file's own format:
  *   PDA_REC_EVENT    an iCalendar object: BEGIN:VCALENDAR, the VTIMEZONE it uses, the
@@ -1636,8 +1638,14 @@ int pda_save_document(int kind, const char *title, const char *ext, const void *
  *   PDA_REC_TODO     one to-do as a JSON object, as in todo.json:
  *                    {"id": "...", "text": "...", "done": false, "priority": 1,
  *                     "due": "2026-12-24", "private": true, "changed": "...Z"}
+ *   PDA_REC_EXPENSE  (revision 63) one expense as a line of expenses.csv, without its line
+ *                    end, in the columns id,date,category,amount,payment,vendor,note:
+ *                    3f9a0c21d4e8b765,2026-11-19,Meals,12.50,Card,Corner Cafe,Lunch
+ *                    (CSV quoting; a negative amount is a refund). To add one, leave the ID
+ *                    out (or the field empty): it gets one. Expenses have no change times
+ *                    (`changed` 0) and are never private; a deleted one goes to no Trash.
  * The app's manifest needs "records": true, and the user is asked once ("Let ... read and
- * change your calendar, contacts and to-dos?"; the answer can be changed in the app's
+ * change your calendar, contacts, to-dos and expenses?"; the answer can be changed in the app's
  * Info); without it every call returns PDA_E_DENIED. Private records are listed, but
  * while private records are hidden or masked (Security) their contents can't be read,
  * changed or deleted (PDA_E_DENIED; PDA_REC_F_LOCKED in the list): a sync app should leave
@@ -1646,6 +1654,7 @@ typedef enum {
     PDA_REC_EVENT = 1,
     PDA_REC_CONTACT = 2,
     PDA_REC_TODO = 3,
+    PDA_REC_EXPENSE = 4, /* revision 63 */
 } pda_rec_kind_t;
 #define PDA_REC_ID_MAX   64           /* bytes of an ID with its terminator */
 #define PDA_REC_TEXT_MAX (128 * 1024) /* records longer than this have no `sum` */

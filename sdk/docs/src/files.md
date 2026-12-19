@@ -127,12 +127,12 @@ the page it shows:
 Only save when the user asks: the file is theirs from then on, and stays when your app is
 deleted.
 
-## The calendar, contacts and to-dos
+## The calendar, contacts, to-dos and expenses
 
 An app that syncs with a server or another program can read and change the built-in
 apps' records (revision 31). Add `"records": true` to the manifest; the user is asked
-once whether your app may "read and change your calendar, contacts and to-dos", and can
-change the answer in its Info.
+once whether your app may "read and change your calendar, contacts, to-dos and expenses",
+and can change the answer in its Info.
 
 `pda.records("event")` (or `"contact"`, `"todo"`) lists every record: its `id` (the
 iCalendar or vCard UID, the to-do's `"id"`), `changed` (UTC seconds, 0 if not known)
@@ -145,6 +145,13 @@ photos, `X-` lines) are kept when a record is replaced.
 
 A private record whose `locked` is true can't be read, changed or deleted while private
 records are hidden (Security): skip it rather than treating it as gone.
+
+From revision 63 the kind `"expense"` gives Expenses' records, for a budget: each is one
+line of `expenses.csv`, `id,date,category,amount,payment,vendor,note`, such as
+`3f9a0c21d4e8b765,2026-11-19,Meals,12.50,Card,Corner Cafe,Lunch` (CSV quoting; a negative
+amount is a refund). To add one, leave its ID out: `pda.put_record("expense",
+",2026-12-09,Meals,4.50,Cash,Corner Cafe,Tea")` returns the new ID. Expenses have no
+change times and are never private.
 
 ## Maps, books and GPS tracks
 

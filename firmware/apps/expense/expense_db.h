@@ -54,10 +54,15 @@ bool exp_db_get(int i, exp_rec_t *out);
 int32_t exp_db_date(int i);
 int32_t exp_db_cents(int i);
 const char *exp_db_category(int i);
-/* Replaces row i, or adds a row if i < 0 (a new ID). Returns its index afterwards, or -1
- * if the list or its text memory is full. */
+/* Replaces row i, or adds a row if i < 0 (with r's own ID when it has one no row has, else a
+ * new one). Returns its index afterwards, or -1 if the list or its text memory is full. */
 int exp_db_put(int i, const exp_rec_t *r);
 void exp_db_remove(int i);
+/* The row with this ID, or -1. */
+int exp_db_find_id(uint64_t id);
+/* Row i as one CSV line in the file's column order, without its line end: its length, or -1
+ * if it doesn't fit in cap (with the terminator) or i is out of range. */
+int exp_db_format(int i, char *out, int cap);
 
 /* Writes the rows dated from..to (inclusive) to path, in the same CSV form. Returns the
  * number of rows written, or a negative error. */
@@ -69,9 +74,10 @@ void exp_format_amount(int32_t cents, bool with_commas, char *out, int cap);
  * separators are skipped when there are two decimals). False if it is not an amount. */
 bool exp_parse_amount(const char *s, int32_t *cents);
 
-/* One row in the file's column order (id,date,category,amount,payment,vendor,note), the
- * id may be left out and trailing columns too (date and amount are required): an
- * expense received in a code (docs/qr.md). False if it cannot be read. */
+/* One row in the file's column order (id,date,category,amount,payment,vendor,note) into out
+ * (its id too, when written); the id may be left out and trailing columns too (date and
+ * amount are required): an expense received in a code (docs/qr.md), or from a card app
+ * (pda_records). False if it cannot be read. */
 bool exp_db_parse_row(const char *line, int len, exp_rec_t *out);
 
 /* One CSV row split into fields (in place; quotes removed). Returns the field count. */
