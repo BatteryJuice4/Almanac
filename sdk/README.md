@@ -192,6 +192,7 @@ white in mono mode.
 | `pda.encrypt(key, text, [aad])` | Revision 21: AES-256-GCM with a 32-byte key and a new random IV each time; returns IV (12 bytes) .. ciphertext .. tag (16). `aad`, if given, is checked but not hidden (a version or record name). |
 | `pda.decrypt(key, box, [aad])` | Revision 21: the text, or nil and `"changed or wrong key"` (or `"too short"`). |
 | `pda.random_bytes(n)` | Revision 21: n random bytes (1 to 4096) for salts and keys. |
+| `pda.app_key()` | Revision 64: a 32-byte key that is this app's own on this device, the same each time, for `pda.encrypt`: what it seals can't be read off the card or on another device. Nothing to type; made from a secret in the internal memory, never on the card or in backups. Keep only what can be had again (a sign-in), and add a password for what must stay shut to somebody holding the device. Or nil and why. |
 | `pda.sha256(s)`, `pda.hmac(key, s)` | Revision 21: 32-byte SHA-256 and HMAC-SHA-256. |
 | `pda.hex(s)`, `pda.unhex(h)` | Revision 21: bytes to lowercase hex and back (nil if `h` is not hex), to keep keys and boxes in text files. |
 | `pda.notify(title, [text])` | Revision 18: adds a notification to the system's list (the bell on the silkscreen) under your app's name. Tapping it opens your app; opening your app clears its notifications. Title up to 39 bytes (not empty), text up to 99, one line. |
@@ -1168,6 +1169,9 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 64 adds `pda_app_key(out)` (Lua `pda.app_key()`): 32 bytes of the app's own, the same each
+time on this device, made from a secret in its internal memory, to seal what should not be read off
+the card.
 Revision 63 adds Expenses' records: `PDA_REC_EXPENSE` (Lua `"expense"`) for `pda_records` and the
 other record calls, one line of `expenses.csv` each (`id,date,category,amount,payment,vendor,note`;
 leave the ID out to add one), for budget apps; no change times, never private. And

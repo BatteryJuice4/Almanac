@@ -91,7 +91,8 @@
  * (pda_ctl_set_check, pda_ctl_set_problem, pda_ctl_get_problem, pda_form_check); revision 61
  * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats); revision
  * 62 (2026-12-18) date ranges (PDA_CTL_DATE_RANGE, pda_prompt_date_range, pda_date_add, ...);
- * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE), pda_records_read.
+ * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE), pda_records_read; revision 64
+ * (2026-12-19) a key of the app's own, kept in the device (pda_app_key).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -131,7 +132,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 63
+#define PDA_API_REVISION 64
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -1462,6 +1463,15 @@ int pda_pick_symbol(void);
 /* Random bytes for keys, salts and IVs (a DRBG reseeded from the hardware's random source
  * on every call). 0, or PDA_E_INVAL for len over PDA_RANDOM_MAX. */
 int pda_random_bytes(void *out, size_t len);
+/* Revision 64: 32 bytes that are the same each time this app asks on this device, and
+ * different for every other app and device: a key for what should not be read off the card
+ * (a token, a saved password), with nothing to type. Made from a secret in the device's
+ * internal memory, which is never on the card or in its backups: on another device, or after
+ * the internal memory was erased, what was sealed with it does not open (PDA_E_AUTH), so
+ * keep only what can be had again. It does not keep out somebody who holds the device
+ * itself: add a password of the user's (pda_pbkdf2_sha256) for that. An app is known by its
+ * package's id. 0, PDA_E_INVAL (out NULL), PDA_E_DENIED (no app runs) or PDA_E_IO. */
+int pda_app_key(uint8_t *out);
 /* SHA-256 and HMAC-SHA-256: 0 (out gets 32 bytes) or PDA_E_INVAL. */
 int pda_sha256(const void *data, size_t len, uint8_t *out);
 int pda_hmac_sha256(const void *key, size_t klen, const void *data, size_t len,

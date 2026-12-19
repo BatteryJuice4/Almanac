@@ -3571,6 +3571,21 @@ static int l_random_bytes(lua_State *L)
     return 1;
 }
 
+/* pda.app_key() -> the app's 32-byte key on this device, or nil + message (revision 64) */
+static int l_app_key(lua_State *L)
+{
+    uint8_t key[32];
+    int rc = pda_app_key(key);
+    if (rc < 0) {
+        lua_pushnil(L);
+        lua_pushstring(L, "the key can't be read");
+        return 2;
+    }
+    lua_pushlstring(L, (const char *)key, sizeof(key));
+    pda_wipe(key, sizeof(key));
+    return 1;
+}
+
 /* pda.sha256(s) -> 32 bytes */
 static int l_sha256(lua_State *L)
 {
@@ -5036,6 +5051,7 @@ int luaopen_pda(lua_State *L)
         {"power_source", l_power_source},
         {"home", l_home},
         {"random_bytes", l_random_bytes},
+        {"app_key", l_app_key}, /* revision 64 */
         {"sha256", l_sha256},
         {"hmac", l_hmac},
         {"pbkdf2", l_pbkdf2},

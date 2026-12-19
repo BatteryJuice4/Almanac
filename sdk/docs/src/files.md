@@ -202,6 +202,24 @@ password needs no separate check. The iteration count is the price of each guess
 someone who copies the file: as high as the user will wait for, measured on the device.
 Never reuse an IV with the same key in C (`pda.encrypt` makes a new one each time).
 
+### Without a password
+
+For a sign-in your app saves (a token, a server's password), `pda.app_key()` (revision 64) gives a
+key with nothing to type:
+
+```lua
+pda.write("token.bin", pda.encrypt(pda.app_key(), token, "token"))
+
+local box = pda.read("token.bin")
+local token = box and pda.decrypt(pda.app_key(), box, "token")
+if not token then sign_in() end              -- another device, or its memory was erased
+```
+
+The key is the same each time your app asks on this device, and different for every other app and
+device. It is made from a secret in the internal memory, so a card that is lost, copied or backed up
+gives nothing away. It does not stop somebody who holds the whole device: for that, mix in a password
+of the user's: `pda.pbkdf2(password, pda.app_key(), 20000)`.
+
 ## Found by the Find button
 
 The Find button on the silkscreen searches memos, contacts and events, and your app's files too, if

@@ -1270,3 +1270,8 @@ int pda_records_read(int kind, int first, char *out, int cap)
 {
     return pda__api->records_read(kind, first, out, cap);
 }
+
+int pda_app_key(uint8_t *out)
+{
+    return pda__api->app_key(out);
+}

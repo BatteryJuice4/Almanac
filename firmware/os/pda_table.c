@@ -256,4 +256,5 @@ const pda_api_table_t pda_api_table = {
     pda_date_add,
     pda_days_between,
     pda_records_read,
+    pda_app_key,
 };

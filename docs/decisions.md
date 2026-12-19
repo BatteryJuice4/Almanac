@@ -4388,3 +4388,21 @@ One function came with it, `pda_records_read(kind, first, out, cap)`: the record
 the file again each time, so reading a thousand expenses one `pda_record_get` at a time would
 read it a thousand times; this gives many records' texts in one call (each ended by a `'\0'`,
 a locked one empty).
+
+## 2026-12-19: Keys kept in the device for card apps (pda.h revision 64), and Chat's account keys sealed
+
+Card apps can only write to the card, so anything they save is as readable as the card. The user asked
+for Chat's Mastodon account key not to be plain text, and chose **both** protections offered: a key from
+the device always, and a password of the user's as well if they want one.
+
+- **`pda_app_key(out)`** (Lua `pda.app_key()`, Rust `pda::crypto::app_key()`): HMAC-SHA-256 of
+  `"almanac app key 1:<id>"` with 32 random bytes in `/flash/appkey.bin`, made the first time an app asks.
+  Each app gets its own key and never the secret. The file is not on the card and not in
+  `os/backup.c`'s list; Settings ▸ Reset doesn't touch it (it has only settings). A failed read gives
+  `PDA_E_IO` and never a new secret. Restoring a card onto another Almanac means signing in again.
+- It protects a card that is lost, copied or backed up. It does **not** protect against somebody with the
+  whole device: the flash chip can be read out over BOOTSEL, and any package with the same id gets the same
+  key. Hence the optional password.
+- **Chat** (its `keys.rs`): the tokens are sealed with a random key, itself sealed in `key.txt` with the app's
+  key, or with HMAC(app key, PBKDF2(password)) when there is a password, so changing the password rewrites
+  one small file, and the password can't be guessed from the card alone.

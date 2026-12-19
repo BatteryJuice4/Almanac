@@ -1,0 +1,37 @@
+# themes: mono
+# An app's own key, kept in the device (pda.h revision 64, pda_app_key): HMAC-SHA-256 of
+# "almanac app key 1:<id>" with the secret in /flash/appkey.bin. A known secret, so the keys
+# are checked against Python's; then one the device makes itself. No pictures.
+copydir tests/ui/appkey/keytest.pda /sd/PDA/apps/keytest.pda
+copydir tests/ui/appkey/keytwo.pda /sd/PDA/apps/keytwo.pda
+putfile /flash/appkey.bin 0123456789abcdef0123456789abcdef
+usb connect
+usb eject
+wait 100
+app keytest
+wait 100
+filehas /sd/PDA/appdata/keytest/result.txt 2c13cb33754608bcdca1b79944c5e1a026c1c98aa7a4e09297c6ee35924ec7fe\nsame twice: true\nsealed\n
+app keytwo
+wait 100
+filehas /sd/PDA/appdata/keytwo/result.txt 997eea37e7453c86860c1b3fd66c9df8112ac04c6aa62707ce6db33f1a3931c4\nsame twice: true\nsealed\n
+# The same key after a restart
+sleep
+app keytest
+wait 100
+filehas /sd/PDA/appdata/keytest/result.txt 2c13cb33754608bcdca1b79944c5e1a026c1c98aa7a4e09297c6ee35924ec7fe\nsame twice: true\nbox: a token\n
+# Another device, or this one erased: a new secret, and the box stays shut
+rmfile /flash/appkey.bin
+app launcher
+app keytest
+wait 100
+filehas /sd/PDA/appdata/keytest/result.txt same twice: true\nbox: shut\n
+filelacks /sd/PDA/appdata/keytest/result.txt 2c13cb33754608bcdca1b79944c5e1a026c1c98aa7a4e09297c6ee35924ec7fe
+# which is kept from then on
+rmfile /sd/PDA/appdata/keytest/box.bin
+app launcher
+app keytest
+wait 100
+sleep
+app keytest
+wait 100
+filehas /sd/PDA/appdata/keytest/result.txt same twice: true\nbox: a token\n
