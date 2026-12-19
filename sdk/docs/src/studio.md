@@ -50,6 +50,11 @@ button presses are played again, long pauses shortened. It suits code that chang
 happens on a screen several taps in. Records on the card (contacts, events...) are not put
 back, so an app that changes them may come back to a different screen.
 
+The **Map** tab beside Files shows your app at a glance: each screen's controls and the
+function each one calls, your functions, every `pda` call (with the permission it needs,
+in red when App Details doesn't have it) and the files it reads and writes. Double-click a
+row to go to its line.
+
 The **Card** tab beside Files shows the simulated device's card (its `PDA/` folder) as your
 app writes to it. **App's Folder** goes to your app's own files (`PDA/appdata/<id>/`, where
 `pda.write` puts them); double-click a text file to read or change it, or a picture to see it;
