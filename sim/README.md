@@ -216,11 +216,11 @@ of earlier input.
 | `cell fail N` / `cell silent on\|off` / `cell is on\|off` | The network refuses the next N texts; the modem stops answering; fail unless the modem is powered (on) or not |
 | `camera reboot` | The module restarts by itself: its session is lost and it sends INFO unasked, as it does on every start. (Its EXP_3V3 going off, when Camera stops, also ends the session: the module is powered only while its app runs.) |
 | (none: always on) | Connections to `bbs.test` port 23 reach the simulator's Telnet bulletin board (`sim/telnet_fake.c`: any login and password; `who`, `colors`, `quit`) |
-| `irc say\|act NICK TARGET TEXT...` | `irc.test` (`sim/irc_fake.c`; 6667 plain, 6697 with TLS, always on): NICK says TEXT (or does it, as `/me`) in TARGET, a channel or the client's nick. A channel's `#` may be left out, since `#` starts a script's comment. alice answers "hello" in a channel and says back what she is told privately; NickServ's password is `secret`; the nick `taken` is in use |
+| `irc say\|act NICK TARGET TEXT...` | `irc.test` (`sim/irc_fake.c`; 6667 plain, 6697 with TLS, always on): NICK says TEXT (or does it, as `/me`) in TARGET, a channel or the client's nick. A channel's `#` may be left out, since `#` starts a script's comment; in TEXT, `%23` stands for `#`. alice and bob are in `#almanac`, bob in `#help`; `LIST` also shows `#maps`, `#offtopic` and `#books`; port 6698 has a self-signed certificate; SASL PLAIN and NickServ take the password `secret`. alice answers "hello" in a channel and says back what she is told privately; NickServ's password is `secret`; the nick `taken` is in use |
 | `irc join\|part NICK CHANNEL`, `irc quit NICK` | Someone comes, goes or quits |
 | `irc ping` | The server pings: the client should PONG (check with `irc asked PONG`) |
 | `irc asked TEXT...` | A line the client sent since `irc reset` holds TEXT |
-| `irc drop`, `irc reset` | The server closes the connection; forget what the client sent |
+| `irc drop`, `irc mute`, `irc reset` | The server closes the connection; stops answering (the connection left open, until the next one); forget what the client sent |
 | `maker volts CH V` | The voltage at the simulated Maker module's input terminal CH (0–3; input 3 has the module's 1:11 divider, so up to ~39 V), read by its ADS1115 (`sim/maker_fake.c`, `docs/maker.md`) |
 | `maker pin N 0\|1\|none` | Something outside drives header pin N (0–7) low or high, or lets go (the pull-up reads 1). An input pin that changes pulls the module's interrupt line, as the TCA9534 does |
 | `maker pin N is 0\|1\|out0\|out1` | Fail unless header pin N shows that level (`out0`/`out1`: driven by the PDA as an output at that level) |
