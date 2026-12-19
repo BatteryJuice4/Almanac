@@ -1,0 +1,22 @@
+# themes: both
+# device: phone
+# The welcome on the flip phone: what its keys do instead of the writing area (docs/phone.md),
+# and the Edit menu without the pen's keyboard and strokes.
+settime 2026-12-19 09:41
+wait 2000
+app welcome
+wait 50
+key soft1
+wait 50
+key soft1
+wait 50
+check flipwelcome_typing_$THEME
+key soft1
+wait 50
+check flipwelcome_edit_$THEME
+key back
+key ok
+wait 50
+key soft1
+wait 50
+check flipwelcome_around_$THEME

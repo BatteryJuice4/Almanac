@@ -123,6 +123,23 @@ void welcome_postpone(void)
     cfg_set_bool(DUE, true);
 }
 
+/* The flip phone's (docs/phone.md): no writing area, no pen. */
+static const char *page_text(int page)
+{
+    if (hal_keypad() == HAL_KEYPAD_PHONE && page == 2) {
+        return "Press a key until the letter you want shows; "
+               "hold it for its number. "
+               "# changes capitals and numbers, * shows the symbols.";
+    }
+    if (hal_keypad() == HAL_KEYPAD_PHONE && page == PAGES - 1) {
+        return "End: your apps. Type a name there to find one.\n"
+               "Left key: what the app can do, and its Help.\n"
+               "Right key: back, or Find from your apps.\n\n"
+               "Hold OK on an app or a row for more. Hold End to turn off.";
+    }
+    return k_text[page];
+}
+
 static void show(void)
 {
     char tags[LANG_MAX][LANG_TAG_MAX + 1];
@@ -140,6 +157,7 @@ static void show(void)
         int p = page_of(s_w[i].id);
         flag(s_w[i].id, UI_F_HIDDEN, p >= 0 && p != s_page);
     }
+    flag(ID_CHART, UI_F_HIDDEN, s_page != 2 || hal_keypad() == HAL_KEYPAD_PHONE); /* the strokes */
     flag(ID_BACK, UI_F_HIDDEN, s_page == 0);
     flag(ID_SKIP, UI_F_HIDDEN, s_page != 0);
     flag(ID_H12, UI_F_ON, !dt_h24());
@@ -147,7 +165,7 @@ static void show(void)
     flag(ID_LOCK, UI_F_DISABLED, !priv_has_password());
     flag(ID_LOCK, UI_F_ON, lock_enabled());
     widget(ID_HEAD)->text = k_head[s_page];
-    widget(ID_TEXT)->text = k_text[s_page];
+    widget(ID_TEXT)->text = page_text(s_page);
     widget(ID_TEXT)->r.h = k_text_h[s_page]; /* (a wrapped label is centered in its room) */
     widget(ID_NEXT)->text = s_page == PAGES - 1 ? "Start" : "Next";
     widget(ID_PASSWORD)->text = priv_has_password() ? "Change Password..." : "Set a Password...";

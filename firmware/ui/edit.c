@@ -881,7 +881,16 @@ static const ui_menubar_t *with_edit(ui_form_t *f)
     /* After the first menu (Record, Message...), as the classic apps had it. */
     int at = n ? 1 : 0;
     memmove(&menus[at + 1], &menus[at], sizeof(menus[0]) * (size_t)(n - at));
-    menus[at] = (ui_menu_t){"Edit", items, EDIT_ITEMS};
+    int count = EDIT_ITEMS;
+    if (hal_keypad() == HAL_KEYPAD_PHONE) { /* no pen: no keyboard to tap, no strokes to show */
+        count = 0;
+        for (int k = 0; k < EDIT_ITEMS; k++) {
+            if (items[k].id != UI_CMD_KEYBOARD && items[k].id != UI_CMD_HELP) {
+                items[count++] = items[k];
+            }
+        }
+    }
+    menus[at] = (ui_menu_t){"Edit", items, (uint8_t)count};
     n++;
     ui_widget_t *fw = focused_field(f);
     if (fw && ((ui_field_t *)fw->data)->rich && ((ui_field_t *)fw->data)->editable) {
