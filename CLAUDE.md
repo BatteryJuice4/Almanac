@@ -1103,7 +1103,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    shopping list into To Do). **Chat's IRC done 2026-12-19** (`crates/ircchat`: networks, channel and private
    windows, `/commands`, mentions, reconnecting, logs; the simulator's IRC server `irc.test`, `sim/irc_fake.c`, script
    `irc ...`). **Chat's Mastodon done 2026-12-19** (Chat 1.2, `crates/mastoapi`: sign-in by QR code, timelines, threads,
-   notices, private talks, writing; tested with `web pretend`, never signed in to a real server). **Graph done 2026-12-19** (`crates/plotmath`: a graphing calculator, six functions of x
+   notices, private talks, writing; tested with `web pretend`, never signed in to a real server). **Its accounts' keys sealed
+   on the card 2026-12-19** (Chat 1.3) through `pda.h` revision 64, `pda_app_key` (a key of the app's own from a secret in
+   `/flash/appkey.bin`; `tests/ui/appkey.txt`), plus an optional password. **A card app that saves a token seals it so.** **Graph done 2026-12-19** (`crates/plotmath`: a graphing calculator, six functions of x
    written as on paper, trace, zeros, high and low points, meetings, slopes, areas, a table, degrees). **Outliner done 2026-12-19** (`crates/outlinedoc`: Markdown lists with the title as a
    heading, OPML in and out; found that apps' timers waited while the pen was held on a control: fixed). **Pixels done 2026-12-19** (`crates/pixelgrid`: pixel art up
    to 64 x 64 in 16 inks, PNG files with their titles inside, files made elsewhere never written over). **Melody done 2026-12-19** (`crates/stepseq`: a piano and a step
