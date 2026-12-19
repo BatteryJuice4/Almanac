@@ -1105,7 +1105,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    `irc ...`); Mastodon later. **Graph done 2026-12-19** (`crates/plotmath`: a graphing calculator, six functions of x
    written as on paper, trace, zeros, high and low points, meetings, slopes, areas, a table, degrees). **Outliner done 2026-12-19** (`crates/outlinedoc`: Markdown lists with the title as a
    heading, OPML in and out; found that apps' timers waited while the pen was held on a control: fixed). **Pixels done 2026-12-19** (`crates/pixelgrid`: pixel art up
-   to 64 x 64 in 16 inks, PNG files with their titles inside, files made elsewhere never written over). Untested on hardware.
+   to 64 x 64 in 16 inks, PNG files with their titles inside, files made elsewhere never written over). **Melody done 2026-12-19** (`crates/stepseq`: a piano and a step
+   sequencer, four parts in one-bar patterns, our own synthesizer for a speaker, fast turns on the beeper, WAV and
+   MIDI files). Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
