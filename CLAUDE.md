@@ -1087,6 +1087,9 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
    version 3 with the road graph, `crates/omap/src/route.rs`), Bible 1.2 (Listen: recordings in `PDA/music/Bible/`,
    `tools/getaudio.sh`), DAV Sync sending a to-do's parent as RELATED-TO; Browser's forms were done before (1.3).
    Untested on hardware.
+   **Item 11, new card apps** (`../Almanac-Apps`, Rust), in the plan's order: **Wiki done 2026-12-18** (Kiwix's ZIM
+   files in `PDA/appdata/wiki/`, `crates/zim`: our own reader and xz decoder, zstd by a copy of ruzstd (MIT) with
+   the window cut to the content size; files of up to 2 GB, the system's 32-bit offsets). Untested on hardware.
 **Devices to come (user, 2026-12-18): `docs/devices.md`**, a list of devices that may run this OS someday: a
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
