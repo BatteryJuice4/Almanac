@@ -1,0 +1,17 @@
+# themes: both
+# A menu, and the keyboard, over a dialog: what is under them comes back (ui_fb_save_rows
+# keeps more than one); before, the dialog's frame and the screen behind it were wiped.
+app memo
+wait 100
+key find
+wait 100
+check dialogmenu_before_$THEME
+key menu
+wait 100
+check dialogmenu_open_$THEME
+tap 200 100
+wait 100
+check dialogmenu_after_$THEME
+tap 40 222                  # the dialog still works
+wait 100
+check dialogmenu_done_$THEME

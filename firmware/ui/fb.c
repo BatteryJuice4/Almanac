@@ -16,7 +16,12 @@ static bool s_color_mode = false;
 
 /* The save-behind buffer is the HAL's (hal_ui_save_area(): PSRAM on boards with it). */
 static uint8_t *s_save;
-static int s_save_y0 = -1, s_save_y1 = -1; /* y0 < 0: slot free */
+#define SAVES 4 /* a menu over a dialog over another */
+static struct {
+    int y0, y1;
+    size_t at; /* in s_save */
+} s_saves[SAVES];
+static int s_save_n; /* how many are kept, the newest last */
 
 /* Clip rectangle as half-open bounds. */
 static int s_cx0, s_cy0, s_cx1 = HAL_LCD_MAX_WIDTH, s_cy1 = HAL_LCD_MAX_HEIGHT;
@@ -85,6 +90,7 @@ void ui_fb_init(void)
                                                                          : HAL_LCD_MAX_HEIGHT;
     s_w &= ~1; /* two pixels per byte */
     s_app_h = ui_app_height_for(s_w, s_h, lcd->pitch_um);
+    s_save_n = 0; /* (a restart in the middle of a dialog) */
     memset(s_fb, (UI_WHITE << 4) | UI_WHITE, sizeof(s_fb));
     ui_fb_set_clip(NULL);
     ui_fb_mark_all_dirty();
@@ -432,33 +438,42 @@ bool ui_fb_save_rows(int y0, int y1)
     ui_toast_dialog(); /* a dialog opens: the short message steps aside first */
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
-    if (s_save_y0 >= 0 || y1 < y0 || y1 - y0 + 1 > UI_APP_MAX_H) {
+    if (s_save_n >= SAVES || y1 < y0 || y1 - y0 + 1 > UI_APP_MAX_H) {
         return false;
     }
-    size_t cap = 0;
+    size_t cap = 0, at = 0, need = (size_t)(y1 - y0 + 1) * s_w / 2;
+    if (s_save_n > 0) { /* after the one before */
+        int l = s_save_n - 1;
+        at = s_saves[l].at + (size_t)(s_saves[l].y1 - s_saves[l].y0 + 1) * s_w / 2;
+    }
     s_save = hal_ui_save_area(&cap);
-    if (!s_save || cap < (size_t)(y1 - y0 + 1) * s_w / 2) {
+    if (!s_save || cap < at + need) {
         return false;
     }
-    memcpy(s_save, &s_fb[y0 * s_w / 2], (size_t)(y1 - y0 + 1) * s_w / 2);
-    s_save_y0 = y0;
-    s_save_y1 = y1;
+    memcpy(s_save + at, &s_fb[y0 * s_w / 2], need);
+    s_saves[s_save_n].y0 = y0;
+    s_saves[s_save_n].y1 = y1;
+    s_saves[s_save_n].at = at;
+    s_save_n++;
     return true;
 }
 
 void ui_fb_peek_rows(void)
 {
-    if (s_save_y0 < 0) {
+    if (s_save_n == 0) {
         return;
     }
-    memcpy(&s_fb[s_save_y0 * s_w / 2], s_save, (size_t)(s_save_y1 - s_save_y0 + 1) * s_w / 2);
-    ui_fb_mark_dirty(s_save_y0, s_save_y1);
+    int l = s_save_n - 1, y0 = s_saves[l].y0, y1 = s_saves[l].y1;
+    memcpy(&s_fb[y0 * s_w / 2], s_save + s_saves[l].at, (size_t)(y1 - y0 + 1) * s_w / 2);
+    ui_fb_mark_dirty(y0, y1);
 }
 
 void ui_fb_restore_rows(void)
 {
     ui_fb_peek_rows();
-    s_save_y0 = s_save_y1 = -1;
+    if (s_save_n > 0) {
+        s_save_n--;
+    }
 }
 
 /* ---- Color mode ------------------------------------------------------------------------ */

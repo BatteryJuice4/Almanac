@@ -38,7 +38,7 @@ AREA(hal_media_area, "media", HAL_MEDIA_AREA_BYTES)
 
 void *hal_ui_save_area(size_t *size)
 {
-    static uint8_t PORT_BIG("ui") area[UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2u];
+    static uint8_t PORT_BIG("ui") area[2u * UI_APP_MAX_H * HAL_LCD_MAX_WIDTH / 2u];
     *size = port_big_ok(area, sizeof(area)) ? sizeof(area) : 0;
     return *size ? area : NULL;
 }

@@ -825,7 +825,8 @@ void *hal_index_cache(size_t *size);
 
 /*
  * The save-behind buffer for ui_fb_save_rows() (menus, dialogs, pickers): at least *size
- * bytes, enough for the whole app area. PSRAM on boards that have it. NULL (and *size 0)
+ * bytes, enough for the whole app area, twice if it can be (a menu or keyboard over a
+ * dialog; with room for one, the one below is repainted). PSRAM on boards that have it. NULL (and *size 0)
  * if the board's PSRAM failed; saving then fails and callers redraw instead.
  */
 void *hal_ui_save_area(size_t *size);

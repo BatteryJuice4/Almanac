@@ -106,12 +106,13 @@ void ui_fb_flush_soon(bool more);
 
 /*
  * Save-behind for modal UI (menus, alerts, popup lists): copies whole rows y0..y1 so they
- * can be put back when the modal closes. One slot, up to ui_app_height() rows. Returns
- * false if the slot is in use or the range is too big; the caller then repaints instead.
+ * can be put back when the modal closes, the newest first (a menu over a dialog). Up to
+ * ui_app_height() rows each, four deep while the HAL's area has room. Returns false if there
+ * is none or the range is too big; the caller then repaints instead.
  */
 bool ui_fb_save_rows(int y0, int y1);
 void ui_fb_restore_rows(void);
-void ui_fb_peek_rows(void); /* put the saved rows back but keep the slot */
+void ui_fb_peek_rows(void); /* put the newest saved rows back but keep them */
 
 /* Color mode (user setting). Switching repaints the whole panel. */
 void ui_set_color_mode(bool color);
