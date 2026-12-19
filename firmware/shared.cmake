@@ -12,6 +12,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/beam.c
     ${PDA_FIRMWARE_DIR}/os/bt.c
     ${PDA_FIRMWARE_DIR}/os/hidkey.c
+    ${PDA_FIRMWARE_DIR}/os/keypad.c
+    ${PDA_FIRMWARE_DIR}/os/lid.c
     ${PDA_FIRMWARE_DIR}/os/vt.c
     ${PDA_FIRMWARE_DIR}/os/telnet.c
     ${PDA_FIRMWARE_DIR}/os/link.c
@@ -179,6 +181,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/edit.c
     ${PDA_FIRMWARE_DIR}/ui/modal.c
     ${PDA_FIRMWARE_DIR}/ui/silk.c
+    ${PDA_FIRMWARE_DIR}/ui/phonebar.c
     ${PDA_FIRMWARE_DIR}/ui/kbd.c
     ${PDA_FIRMWARE_DIR}/ui/pick.c
     ${PDA_FIRMWARE_DIR}/ui/stroke.c

@@ -16,6 +16,7 @@
 #include "apps/find/find.h"
 #include "apps/notify/notify_app.h"
 #include "apps/nowplaying/nowplaying.h"
+#include "ui/phonebar.h"
 #include "apps/store/store_app.h"
 #include "apps/macros/macros.h"
 #include "apps/mail/mailapp.h"
@@ -101,6 +102,14 @@ void apps_setup(void)
     os_bind_key(KEY_APP3, &todo_app);
     os_bind_key(KEY_APP4, &memo_app);
     os_bind_key(KEY_CALC, &calc_app);
+    if (hal_keypad() == HAL_KEYPAD_PHONE) { /* three shortcut keys, and Call */
+        os_bind_key(KEY_APP1, &messages_app);
+        os_bind_key(KEY_APP2, &datebook_app);
+        os_bind_key(KEY_APP3, &nowplaying_app);
+        os_bind_key(KEY_APP4, NULL);
+        os_bind_key(KEY_CALL, &address_app); /* until there are calls (docs/devices.md) */
+        ui_phonebar_set_icons(launcher_phone_icons);
+    }
     os_set_key_choice(set_key_choice); /* Settings > Buttons */
     lua_rt_init(); /* installed apps run on the Lua runtime */
     native_rt_init(); /* and native ones (pda_native.h) */

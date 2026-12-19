@@ -27,6 +27,9 @@ uint16_t ui_toast(const char *text, const char *action, int ms);
 /* Takes it away now (no EVT_TOAST; EVT_REDRAW if one was showing). */
 void ui_toast_hide(void);
 bool ui_toast_shown(void);
+/* With keys (a phone): its action, or NULL; the left soft key works it. */
+const char *ui_toast_action(void);
+bool ui_toast_key(const evt_t *e);
 /* For the OS: a pen event on the bar (true: it was the toast's), the time it has left
  * (-1: none) and its end; ui_toast_reset when apps change. */
 bool ui_toast_pen(const evt_t *e);

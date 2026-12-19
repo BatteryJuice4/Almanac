@@ -23,6 +23,8 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/glance.h"
+#include "os/keypad.h"
+#include "ui/phonebar.h"
 #include "os/pkg.h"
 #include "os/recent.h"
 #include "os/recid.h"
@@ -33,12 +35,23 @@
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
 
+static bool phone(void)
+{
+    return hal_keypad() == HAL_KEYPAD_PHONE;
+}
+
+static bool offered(const os_app_t *a)
+{
+    return !(a->flags & OS_APP_HIDDEN) && !(phone() && (a->flags & OS_APP_NEEDS_PEN));
+}
+
 /* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more
  * cells (at least that size each) and shares out the spare pixels. */
 #define DESIGN_COLS 4
 #define DESIGN_ROWS 3
 #define MIN_CELL_W  57
-#define MIN_CELL_H  66
+#define MIN_CELL_H  (phone() ? 65 : DESIGN_CELL_H) /* a phone's app area has room for four rows */
+#define DESIGN_CELL_H 66
 #define GRID_X_DESIGN 1
 #define GRID_X      (s_w[0].r.x) /* the grid gadget: moved by Left-handed (ui/theme.h) */
 #define GRID_Y      22
@@ -54,7 +67,7 @@
 #define PAGER_W     14  /* the arrows when there are more cards than fit */
 
 enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_PANEL, ID_GLANCE };
-enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS, CMD_PANEL };
+enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS, CMD_PANEL, CMD_SHOW };
 
 /* View: the apps shown, in order, laid out in rows (headings and rows of icons). */
 typedef struct {
@@ -76,6 +89,7 @@ static bool s_recent;      /* Recent for now (Home tapped here): not a saved cho
 static char s_typed[24];   /* letters typed: only the apps they begin a word of */
 static int s_top_row;
 static int s_pressed = -1; /* view index under the pen */
+static int s_cursor;       /* a phone: the icon the arrow keys are on */
 static int s_down = -1;    /* view index the pen went down on */
 static char s_title[32];
 static char s_cat_text[LDB_CAT_NAME_MAX + 8];
@@ -100,9 +114,9 @@ static void refresh_clock(bool draw);
 static ui_scroll_t s_scroll;
 
 static ui_widget_t s_w[] = {
-    {ID_GRID, UI_GADGET, UI_F_HOLD, {GRID_X_DESIGN, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * MIN_CELL_H},
+    {ID_GRID, UI_GADGET, UI_F_HOLD, {GRID_X_DESIGN, GRID_Y, DESIGN_COLS * MIN_CELL_W, DESIGN_ROWS * DESIGN_CELL_H},
      NULL, NULL, 0, &s_grid, UI_A_FILL},
-    {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * MIN_CELL_H}, NULL, NULL, 0, &s_scroll,
+    {ID_SCROLL, UI_SCROLL, 0, {230, GRID_Y, 10, DESIGN_ROWS * DESIGN_CELL_H}, NULL, NULL, 0, &s_scroll,
      UI_A_RIGHT | UI_A_TALL},
     {ID_CAT, UI_POPUP, 0, {150, 0, 88, 16}, s_cat_text, NULL, 0, &s_cat_list, UI_A_RIGHT},
     {ID_PANEL, UI_GADGET, UI_F_HOLD, {PANEL_X, 0, 120, 15}, NULL, NULL, 0, &s_panel},
@@ -119,6 +133,13 @@ static const ui_menu_item_t s_opt_items[] = {
     {CMD_EDIT_CATS, "Edit Categories...", 'E'},
     {CMD_PANEL, "Quick Buttons...", 'Q'},
 };
+static const ui_menu_item_t s_phone_items[] = { /* the category popup can't be tapped */
+    {CMD_SHOW, "Show...", 'W'},
+    {CMD_SORT, "Sort Apps...", 'S'},
+    {CMD_EDIT_CATS, "Edit Categories...", 'E'},
+};
+static const ui_menu_t s_phone_menus[] = {{"Options", s_phone_items, 3}, {"App", s_app_items, 2}};
+static const ui_menubar_t s_phone_menubar = {s_phone_menus, 2};
 static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 3}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
 
@@ -143,7 +164,7 @@ static const os_app_t *app_of(int k)
         return &pkg_get(k - s_builtin)->app;
     }
     for (int i = 0; i < apps_builtin_count; i++) {
-        if (!(apps_builtin[i]->flags & OS_APP_HIDDEN) && k-- == 0) {
+        if (offered(apps_builtin[i]) && k-- == 0) {
             return apps_builtin[i];
         }
     }
@@ -240,7 +261,7 @@ static void build_view(void)
     os_app_heap_release(s_view_mark);
     s_builtin = 0;
     for (int i = 0; i < apps_builtin_count; i++) {
-        s_builtin += !(apps_builtin[i]->flags & OS_APP_HIDDEN);
+        s_builtin += offered(apps_builtin[i]);
     }
     s_all = s_builtin + pkg_count();
     /* Apps the user has not placed go by their own categories (which may make some). */
@@ -392,7 +413,7 @@ static void draw_cell(int index)
     if (index < 0 || index >= s_nview || !cell_origin(index, &x, &y)) {
         return;
     }
-    bool sel = index == s_pressed;
+    bool sel = index == s_pressed || (phone() && index == s_cursor);
     const os_app_t *app = app_of(s_view[index]);
     ui_rect_t r = ui_rect(x + 1, y + 1, CELL_W - 2, CELL_H - 4);
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
@@ -529,6 +550,7 @@ static void set_top_row(int row)
 static void place_panel(void)
 {
     int w = launcher_panel_fit(s_w[2].r.x - 3 - PANEL_X);
+    w = phone() ? 0 : w; /* its status line has the signs */
     s_w[3].r.w = (int16_t)w;
     s_w[3].flags = w ? UI_F_HOLD : UI_F_HIDDEN;
 }
@@ -606,9 +628,13 @@ static void bottom_line(const char *line)
 
 static void draw_all(void)
 {
+    if (phone()) { /* what is typed goes in the title */
+        snprintf(s_title, sizeof(s_title), s_typed[0] ? tr("Apps: %s") : "%s",
+                 s_typed[0] ? s_typed : tr("Applications"));
+    }
     ui_form_draw(&s_form);
     update_scroll();
-    if (s_typed[0]) {
+    if (s_typed[0] && !phone()) {
         char line[64];
         snprintf(line, sizeof(line), s_nview ? tr("Apps: %s   (Return opens the first)") : tr("Apps: %s"), s_typed);
         bottom_line(line);
@@ -837,6 +863,9 @@ static void refresh_clock(bool draw)
 {
     int64_t now = tz_now();
     launcher_format_time(now, s_title, sizeof(s_title));
+    if (phone()) { /* the time is in the status line */
+        snprintf(s_title, sizeof(s_title), "%s", tr("Applications"));
+    }
     if (safe_on()) { /* os/safe.h: card apps are off until a restart; in place of the time */
         snprintf(s_title, sizeof(s_title), "%s", tr("Safe Mode"));
     }
@@ -866,8 +895,92 @@ static void load_categories(void)
     s_view_mark = os_app_heap_mark();
 }
 
+/* A phone: the arrow keys move over the icons, OK opens one. */
+static void cursor_to(int i)
+{
+    int old = s_cursor;
+    s_cursor = i < 0 ? 0 : i >= s_nview ? (s_nview ? s_nview - 1 : 0) : i;
+    int r = s_nview ? row_of(s_cursor) : 0, top = s_top_row;
+    while (r >= s_top_row + visible_rows()) {
+        s_top_row++;
+    }
+    if (r < s_top_row) {
+        s_top_row = r > 0 && s_rows[r - 1].n == 0 ? r - 1 : r; /* with its heading */
+    }
+    if (s_top_row != top) {
+        ui_form_draw_widget(&s_form, ID_GRID);
+        update_scroll();
+    } else if (old != s_cursor) {
+        draw_cell(old);
+        draw_cell(s_cursor);
+    }
+}
+
+static bool phone_key(const evt_t *e)
+{
+    if (e->type == EVT_CHAR && e->key.code == '\n') {
+        if (s_nview) {
+            os_switch_app(app_of(s_view[s_cursor]));
+        }
+        return true;
+    }
+    if (e->type != EVT_KEY_DOWN) {
+        return false;
+    }
+    int r = s_nview ? row_of(s_cursor) : 0, col = s_nview ? s_cursor - s_rows[r].first : 0;
+    switch (e->key.code) {
+    case KEY_LEFT:
+        cursor_to(s_cursor - 1);
+        return true;
+    case KEY_RIGHT:
+        cursor_to(s_cursor + 1);
+        return true;
+    case KEY_UP:
+    case KEY_DOWN: {
+        int d = e->key.code == KEY_UP ? -1 : 1, to = r + d;
+        while (to >= 0 && to < s_nrows && s_rows[to].n == 0) {
+            to += d;
+        }
+        if (s_nview && to >= 0 && to < s_nrows) {
+            cursor_to(s_rows[to].first + (col < s_rows[to].n ? col : s_rows[to].n - 1));
+        }
+        return true;
+    }
+    case KEY_OK: /* held */
+        if (s_nview) {
+            int x, y;
+            if (cell_origin(s_cursor, &x, &y)) {
+                ui_form_set_hold_point(x + CELL_W / 2, y + CELL_H / 2);
+            }
+            if (launcher_app_options(app_of(s_view[s_cursor]))) {
+                os_app_heap_release(s_view_mark);
+                refresh_view(true);
+                cursor_to(s_cursor);
+            }
+        }
+        return true;
+    case KEY_BACK: /* the right soft key, and Back: a letter typed here, else Find */
+        if (s_typed[0]) {
+            evt_post_char('\b');
+        } else {
+            evt_post_key_cooked(KEY_FIND);
+        }
+        return true;
+    default:
+        return false;
+    }
+}
+
 static void launcher_start(void)
 {
+    if (phone()) { /* no quick buttons: their place in the status line (ui/phonebar.h) */
+        s_form.menu = &s_phone_menubar;
+        keypad_want_letters(true); /* they find an app */
+        ui_phonebar_set_names("Menu", "Open", "Find");
+        if (!s_form.laid_h) {
+            s_w[0].r.h = s_w[1].r.h = DESIGN_ROWS * DESIGN_CELL_H + 18; /* to the soft keys */
+        }
+    }
     s_said = s_recent = false;
     s_typed[0] = '\0';
     ui_form_layout(&s_form); /* COLS and ROWS come from the grid size */
@@ -946,6 +1059,13 @@ static void do_command(int cmd)
     case CMD_PANEL:
         launcher_panel_choose(); /* EVT_REDRAW follows */
         break;
+    case CMD_SHOW: {
+        int v = ui_choose("Show", s_cat_items, s_cat_list.count, s_cat_list.sel);
+        if (v >= 0) {
+            evt_post_ctl(EVT_POPUP_SELECT, ID_CAT, v);
+        }
+        break;
+    }
     default:
         break;
     }
@@ -1018,14 +1138,26 @@ static void launcher_handle(const evt_t *e)
         draw_all();
         return;
     }
+    if (phone() && phone_key(e)) {
+        return;
+    }
+    if (e->type == EVT_CHAR) {
+        s_cursor = 0; /* typing starts at the first app again */
+    }
     if (e->type == EVT_CHAR && typed(e->key.code)) {
+        if (phone()) {
+            ui_phonebar_set_names("Menu", "Open", s_typed[0] ? "Clear" : "Find");
+        }
         return;
     }
     if (e->type == EVT_KEY_DOWN && e->key.code == KEY_HOME) {
         /* Home here: everything typed away, else the apps used last, and back. */
-        s_recent = !s_typed[0] && !s_recent && s_filter != LAUNCHER_RECENT;
+        s_recent = !phone() && !s_typed[0] && !s_recent && s_filter != LAUNCHER_RECENT;
         s_typed[0] = '\0';
-        s_top_row = 0;
+        s_top_row = s_cursor = 0;
+        if (phone()) {
+            ui_phonebar_set_names("Menu", "Open", "Find");
+        }
         refresh_view(true);
         return;
     }
@@ -1069,6 +1201,7 @@ static void launcher_handle(const evt_t *e)
             do_command(CMD_EDIT_CATS);
             return;
         }
+        s_cursor = 0;
         s_filter = v == 0                   ? LAUNCHER_ALL
                    : v == 1                 ? LAUNCHER_FAVORITES
                    : v == 2                 ? LAUNCHER_RECENT

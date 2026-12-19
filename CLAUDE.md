@@ -1119,6 +1119,11 @@ done in the simulator. **Next, in this order (user, 2026-11-22, updated 2026-11-
 **tablet** (a larger screen) and a **cellular flip phone** (small screen, T9 keypad, no writing area, microphone,
 speaker, buzzer and vibration, voice calls). Keep new work from closing the door on them: no fixed screen size,
 the writing area optional, everything reachable with keys.
+**The flip phone's layout (user, 2026-12-19; `docs/phone.md`):** started in the simulator: `pda-sim --device phone`,
+the key layer `os/keypad.c`, the status line and soft keys `ui/phonebar.c`, the lid `os/lid.c`, `hal_keypad()` and
+`hal_lid_*`; `tests/ui/flip.txt` (a phone's test has a `# device: phone` line). Left: every app gone through with
+keys only, predictive T9, voice calls. **A new dialog or screen must work with arrows, OK and the soft keys; one
+that is not a form names them with `ui_soft_set()`.** Signing certificates wait until the device is sold (user).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

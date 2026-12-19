@@ -1,5 +1,6 @@
 #include "os/evt.h"
 #include "os/hidkey.h"
+#include "os/keypad.h"
 
 #include <ctype.h>
 #include <string.h>
@@ -74,6 +75,15 @@ bool evt_post_key(evt_type_t type, evt_key_t code)
     return evt_post(&e);
 }
 
+void evt_post_key_cooked(evt_key_t code)
+{
+    evt_t e = {.type = EVT_KEY_DOWN, .pad = EVT_COOKED, .time_ms = (uint32_t)hal_time_ms()};
+    e.key.code = (uint16_t)code;
+    evt_post(&e);
+    e.type = EVT_KEY_UP;
+    evt_post(&e);
+}
+
 bool evt_post_simple(evt_type_t type)
 {
     evt_t e = {.type = (uint16_t)type, .time_ms = (uint32_t)hal_time_ms()};
@@ -108,13 +118,25 @@ bool evt_poll(evt_t *out)
     return ok;
 }
 
+/* evt_poll() without a phone's raw keys: what they mean comes after them. */
+static bool poll_cooked(evt_t *out)
+{
+    while (evt_poll(out)) {
+        if (!keypad_take(out)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void evt_get(evt_t *out, int32_t timeout_ms)
 {
     uint64_t start = hal_time_ms();
     for (;;) {
         uint64_t now = hal_time_ms();
         hidkey_tick(now); /* a held keyboard key repeats */
-        if (evt_poll(out)) {
+        keypad_tick(now); /* and a phone's */
+        if (poll_cooked(out)) {
             return;
         }
         int32_t left = timeout_ms;
@@ -122,13 +144,15 @@ void evt_get(evt_t *out, int32_t timeout_ms)
             uint64_t gone = now - start;
             left = gone >= (uint64_t)timeout_ms ? 0 : (int32_t)((uint64_t)timeout_ms - gone);
         }
-        int32_t rep = hidkey_next_ms(now);
+        int32_t rep = hidkey_next_ms(now), kp = keypad_next_ms(now);
+        rep = kp >= 0 && (rep < 0 || kp < rep) ? kp : rep;
         bool for_repeat = rep >= 0 && (left < 0 || rep < left);
         hal_wait_for_event(for_repeat ? rep : left);
-        if (evt_poll(out)) {
+        if (poll_cooked(out)) {
             return;
         }
-        if (!for_repeat) {
+        if (!for_repeat && (timeout_ms < 0 || hal_time_ms() - start >= (uint64_t)timeout_ms ||
+                            hal_keypad() == HAL_KEYPAD_NONE)) {
             memset(out, 0, sizeof(*out));
             out->type = EVT_NIL;
             out->time_ms = (uint32_t)hal_time_ms();
@@ -171,7 +195,10 @@ static const char *const s_type_names[] = {
 
 static const char *const s_key_names[] = {
     "none", "power", "app1",  "app2", "app3", "app4", "up",
-    "down", "left",  "right", "home", "menu", "calc", "find",
+    "down", "left",  "right",
+    "soft1", "soft2", "ok", "call", "end", "back", "volup", "voldown",
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "star", "hash", "lid",
+    "home", "menu", "calc", "find",
 };
 
 _Static_assert(sizeof(s_type_names) / sizeof(s_type_names[0]) == EVT_COUNT, "event names");

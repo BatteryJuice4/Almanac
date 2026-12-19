@@ -16,6 +16,7 @@
 #include "fs_posix.h"
 #include "net_sim.h"
 #include "os/os.h"
+#include "phone_sim.h"
 #include "sim.h"
 #include "speed.h"
 #include "ui/fb.h"
@@ -59,7 +60,8 @@ static void usage(const char *argv0)
         "  --psram 8|16          PSRAM areas of the 8 MB test board or the 16 MB Rev 1\n"
         "                        (default 16, or $PDA_SIM_PSRAM; hal/psram_sizes.h)\n"
         "  --device NAME|FILE    the device to be like: rev1 (default), rev0, picoplus2w, pc,\n"
-        "                        or a profile file (docs/speed.md); sets --psram too\n"
+        "                        or a profile file (docs/speed.md); sets --psram too;\n"
+        "                        phone: the flip phone, its keys and screens (docs/phone.md)\n"
         "  --speed device|full   run at the device's speed, or as fast as this PC (default;\n"
         "                        F9 in the window switches)\n"
         "  --power-log FILE      log every simulated sleep/wake to FILE\n"
@@ -246,6 +248,9 @@ int main(int argc, char **argv)
             if (!speed_set_device(optarg)) {
                 fprintf(stderr, "--device: one of %s, or a profile file\n", speed_device_names());
                 return 2;
+            }
+            if (!strcmp(optarg, "phone")) {
+                sim_phone_use(); /* its screen, keys and parts too */
             }
             device_given = true;
             break;

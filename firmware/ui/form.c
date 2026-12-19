@@ -564,8 +564,13 @@ static void field_scroll_to_cursor(ui_widget_t *w, int n)
 
 static void draw_widget(ui_form_t *f, ui_widget_t *w, bool pressed);
 
+static void set_active(ui_form_t *f);
+
 void ui_widget_draw(ui_form_t *f, ui_widget_t *w, bool pressed)
 {
+    if (f && hal_keypad() == HAL_KEYPAD_PHONE) {
+        set_active(f); /* a dialog draws its form this way: the keys are for it now */
+    }
     draw_widget(f, w, pressed);
 }
 
@@ -2423,6 +2428,13 @@ void ui_form_forget_all(void)
     s_nactive = 0;
 }
 
+static bool phone(void)
+{
+    return hal_keypad() == HAL_KEYPAD_PHONE;
+}
+
+static void keys_begin(ui_form_t *f);
+
 void ui_form_draw(ui_form_t *f)
 {
     set_active(f);
@@ -2439,6 +2451,9 @@ void ui_form_draw(ui_form_t *f)
         }
     }
     ui_form_sync_scrollbars(f);
+    if (phone()) {
+        keys_begin(f);
+    }
     if (f->kring && f->kfocus) { /* over its neighbours, which may come after it */
         ui_widget_t *k = ui_form_get(f, f->kfocus);
         if (k && visible(k)) {
@@ -2638,7 +2653,8 @@ static bool focus_arrow(ui_form_t *f, ui_widget_t *w, int key)
     switch (w->kind) {
     case UI_LIST: {
         ui_list_t *l = w->data;
-        if ((!up && !down) || l->count <= 0) {
+        if ((!up && !down) || l->count <= 0 ||
+            (phone() && l->sel == (up ? 0 : l->count - 1))) { /* on to the next control */
             return false;
         }
         int s = l->sel < 0 ? 0 : clampi(l->sel + (down ? 1 : -1), 0, l->count - 1);
@@ -2650,7 +2666,7 @@ static bool focus_arrow(ui_form_t *f, ui_widget_t *w, int key)
     }
     case UI_TABLE: {
         ui_table_t *t = w->data;
-        if ((!up && !down) || t->rows <= 0) {
+        if ((!up && !down) || t->rows <= 0 || (phone() && t->sel == (up ? 0 : t->rows - 1))) {
             return false;
         }
         t->sel = (int16_t)(t->sel < 0 ? 0 : clampi(t->sel + (down ? 1 : -1), 0, t->rows - 1));
@@ -2696,6 +2712,9 @@ static bool focus_arrow(ui_form_t *f, ui_widget_t *w, int key)
         return true;
     }
     case UI_STEPPER:
+        if (phone() && (up || down)) {
+            return false;
+        }
         stepper_step(w, up || right ? PART_UP : PART_DOWN);
         draw_widget(f, w, false);
         return true;
@@ -2706,6 +2725,9 @@ static bool focus_arrow(ui_form_t *f, ui_widget_t *w, int key)
         }
         int d = m->day + (left ? -1 : right ? 1 : (w->style & UI_S_MONTH_WEEK) ? 0 : up ? -7 : 7);
         int n = dt_days_in_month(m->year, m->month);
+        if (phone() && (up || down) && (d < 1 || d > n || d == m->day)) {
+            return false;
+        }
         if (w->style & UI_S_MONTH_WEEK) { /* within the week shown */
             int wd = dt_weekday(m->year, m->month, m->day);
             int lo = m->day - wd, hi = m->day + 6 - wd;
@@ -2800,6 +2822,10 @@ void ui_form_set_focus(ui_form_t *f, uint16_t id)
 {
     uint16_t old = f->focus;
     f->focus = id;
+    if (id && phone()) { /* the keys go on from there */
+        f->kfocus = id;
+        f->kring = true;
+    }
     if (old && old != id) {
         ui_form_draw_widget(f, old);
     }
@@ -3572,6 +3598,12 @@ static int16_t s_kept_anchor;
 /* Holding the pen on a row (UI_F_HOLD lists and tables). */
 static uint64_t s_hold_at; /* when the hold is due; 0 = none */
 static int16_t s_hold_x, s_hold_y;
+
+void ui_form_set_hold_point(int x, int y)
+{
+    s_hold_x = (int16_t)x;
+    s_hold_y = (int16_t)y;
+}
 
 void ui_form_hold_point(int *x, int *y)
 {
@@ -5471,6 +5503,8 @@ static void repeat_tick(ui_form_t *f)
     }
 }
 
+static bool phone_key(ui_form_t *f, int key);
+
 bool ui_form_handle(ui_form_t *f, const evt_t *e)
 {
     if (e->type != EVT_NIL && e->type != EVT_REDRAW) {
@@ -5559,7 +5593,10 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         if (conv_key(f, e->key.code)) {
             return true;
         }
-        if (f->kring && f->kfocus && e->key.code >= KEY_UP && e->key.code <= KEY_RIGHT) {
+        if (phone() && phone_key(f, e->key.code)) {
+            return true;
+        }
+        if (f->kring && f->kfocus && !phone() && e->key.code >= KEY_UP && e->key.code <= KEY_RIGHT) {
             ui_widget_t *k = ui_form_get(f, f->kfocus);
             if (k && visible(k) && focus_arrow(f, k, e->key.code)) {
                 return true;
@@ -5723,4 +5760,307 @@ bool ui_form_tap_point(ui_form_t *f, uint16_t id, int row, int col, int *x, int 
         *y = r.y + table_head_h(t) + (row - t->top) * t->row_h + t->row_h / 2;
     }
     return *x >= 0 && *y >= 0 && *x < ui_app_width() && *y < ui_app_height();
+}
+
+/* ---- Keys instead of a pen (form.h) ----------------------------------------------------- */
+
+static const ui_soft_t *s_soft;
+
+void ui_soft_set(const ui_soft_t *names)
+{
+    s_soft = names;
+}
+
+const ui_soft_t *ui_soft(void)
+{
+    return s_soft;
+}
+
+/* The field the keys type into, or NULL. */
+static ui_field_t *typing_field(ui_widget_t **pw)
+{
+    ui_form_t *f = ui_form_active();
+    ui_widget_t *w = f && f->focus && !s_soft ? ui_form_get(f, f->focus) : NULL;
+    if (!w || w->kind != UI_FIELD || !visible(w) || !((ui_field_t *)w->data)->editable) {
+        return NULL;
+    }
+    *pw = w;
+    return w->data;
+}
+
+ui_text_focus_t ui_form_text_focus(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    return !fd             ? UI_TEXT_NONE
+           : fd->numeric   ? UI_TEXT_NUMBER
+           : fd->multiline ? UI_TEXT_SENTENCES
+                           : UI_TEXT_WORDS;
+}
+
+bool ui_form_at_sentence(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    if (!fd) {
+        return false;
+    }
+    int i = fd->cursor;
+    if (i == 0 || fd->buf[i - 1] == '\n') {
+        return true;
+    }
+    bool space = false;
+    while (i > 0 && fd->buf[i - 1] == ' ') {
+        space = true;
+        i--;
+    }
+    return i == 0 || (space && strchr(".!?\n", fd->buf[i - 1]));
+}
+
+bool ui_form_can_rub_out(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    int a, b;
+    return fd && (fd->cursor > 0 || ui_field_selection(fd, &a, &b));
+}
+
+ui_widget_t *ui_form_back_button(ui_form_t *f)
+{
+    static const char *const k[] = {"Cancel", "Back", "Done", "Close"};
+    for (unsigned n = 0; f && n < sizeof(k) / sizeof(k[0]); n++) {
+        for (int i = 0; i < f->count; i++) {
+            ui_widget_t *w = &f->widgets[i];
+            if (w->kind == UI_BUTTON && w->text && !strcmp(w->text, k[n]) && visible(w) &&
+                !(w->flags & UI_F_DISABLED)) {
+                return w;
+            }
+        }
+    }
+    return NULL;
+}
+
+static ui_widget_t *default_button(ui_form_t *f)
+{
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *w = &f->widgets[i];
+        if (w->kind == UI_BUTTON && w->style == UI_S_BUTTON_DEFAULT && visible(w) &&
+            !(w->flags & UI_F_DISABLED)) {
+            return w;
+        }
+    }
+    return NULL;
+}
+
+/* The control the ring is on, or NULL. */
+static ui_widget_t *ringed(ui_form_t *f)
+{
+    ui_widget_t *w = f->kring && f->kfocus ? ui_form_get(f, f->kfocus) : NULL;
+    return w && ui_form_focusable(w) ? w : NULL;
+}
+
+void ui_form_soft_names(ui_form_t *f, const char **left, const char **mid, const char **right)
+{
+    *left = *mid = "";
+    *right = "Back";
+    if (!f) {
+        return;
+    }
+    ui_widget_t *d = default_button(f), *b = ui_form_back_button(f), *w = ringed(f);
+    *left = ui_form_menus(f) ? "Menu" : d ? d->text : "";
+    *right = b ? b->text : "Back";
+    if (!w) {
+        *mid = d ? d->text : "";
+    } else if (w->kind == UI_FIELD) {
+        *mid = ((ui_field_t *)w->data)->multiline ? "" : d ? d->text : "";
+    } else if (w->kind != UI_SLIDER && w->kind != UI_STEPPER && w->kind != UI_TABS) {
+        *mid = "Select";
+    }
+}
+
+/* A list the keys have reached shows which row they are on. */
+static void first_row(ui_widget_t *w)
+{
+    if (w->kind == UI_LIST && !(w->style & UI_S_LIST_DETAILS)) {
+        ui_list_t *l = w->data;
+        if (l->sel < 0 && l->count > 0) {
+            l->sel = l->top;
+        }
+    } else if (w->kind == UI_TABLE) {
+        ui_table_t *t = w->data;
+        if (t->sel >= t->rows) {
+            t->sel = (int16_t)(t->rows - 1);
+        }
+        if (t->sel < 0 && t->rows > 0) {
+            t->sel = t->top;
+        }
+    }
+}
+
+/* Where the keys begin on a form: where they were; the field the app chose; what the screen is
+ * about (its list); the first control there is. */
+static void keys_begin(ui_form_t *f)
+{
+    ui_widget_t *w = f->kfocus ? ui_form_get(f, f->kfocus) : NULL;
+    if (!w || !ui_form_focusable(w)) {
+        w = f->focus ? ui_form_get(f, f->focus) : NULL;
+    }
+    for (int pass = 0; pass < 2 && (!w || !ui_form_focusable(w)); pass++) {
+        for (int i = 0; i < f->count && (!w || !ui_form_focusable(w)); i++) {
+            ui_widget_t *c = &f->widgets[i];
+            bool main = c->kind == UI_LIST || c->kind == UI_TABLE || c->kind == UI_MONTH ||
+                        c->kind == UI_FIELD;
+            w = pass || main ? c : NULL;
+        }
+    }
+    f->kring = w && ui_form_focusable(w);
+    f->kfocus = f->kring ? w->id : 0;
+    if (!f->kring) {
+        return;
+    }
+    if (w->kind == UI_FIELD && f->focus != w->id) {
+        f->focus = w->id;
+    }
+    first_row(w);
+    draw_widget(f, w, false);
+}
+
+/* How far c is from w going that way; -1: it is not that way. */
+static int way_to(const ui_widget_t *w, const ui_widget_t *c, int key)
+{
+    ui_rect_t a = w->r, b = c->r;
+    int along, aside;
+    if (key == KEY_UP || key == KEY_DOWN) {
+        along = key == KEY_DOWN ? b.y + b.h / 2 - (a.y + a.h / 2) : a.y + a.h / 2 - (b.y + b.h / 2);
+        bool beside = b.y < a.y + a.h - 4 && a.y < b.y + b.h - 4;
+        aside = b.x > a.x + a.w ? b.x - a.x - a.w : a.x > b.x + b.w ? a.x - b.x - b.w : 0;
+        if (along <= 0 || beside) {
+            return -1;
+        }
+        along = key == KEY_DOWN ? b.y - (a.y + a.h) : a.y - (b.y + b.h); /* edge to edge */
+    } else {
+        along = key == KEY_RIGHT ? b.x - (a.x + a.w) : a.x - (b.x + b.w);
+        aside = 0;
+        if (b.y >= a.y + a.h - 2 || a.y >= b.y + b.h - 2 || along < -4) {
+            return -1;
+        }
+    }
+    return (along < 0 ? 0 : along) * 2 + aside + (aside ? 4 : 0);
+}
+
+/* Up and Down in a field of several lines; false at its first or last one. */
+static bool cursor_lines(ui_form_t *f, ui_widget_t *w, int dir)
+{
+    ui_field_t *fd = w->data;
+    if (!fd->multiline) {
+        return false;
+    }
+    int n = field_layout(w), cl = cursor_line(fd, n), to = cl + dir;
+    if (to < 0 || to >= n) {
+        return false;
+    }
+    const ui_font_t *fn = wfont(w);
+    int x = ui_text_width_n(fn, fd->buf + s_ls[cl], fd->cursor - s_ls[cl]);
+    int at = s_ls[to], end = s_ls[to] + line_len(fd, to);
+    while (at < end) {
+        int next = utf8_next(fd->buf, at, end);
+        if (ui_text_width_n(fn, fd->buf + s_ls[to], next - s_ls[to]) > x) {
+            break;
+        }
+        at = next;
+    }
+    fd->cursor = (uint16_t)at;
+    fd->sel_start = fd->sel_end = 0;
+    ui_undo_break();
+    draw_widget(f, w, false);
+    sync_field_scroll(f, w);
+    return true;
+}
+
+static bool arrow(ui_form_t *f, int key)
+{
+    ui_widget_t *w = ringed(f);
+    if (!w) {
+        keys_begin(f);
+        return f->kring;
+    }
+    bool updown = key == KEY_UP || key == KEY_DOWN;
+    if (w->kind == UI_FIELD) {
+        if (!updown) {
+            return false; /* the cursor: ui_form_handle */
+        }
+        if (cursor_lines(f, w, key == KEY_UP ? -1 : 1)) {
+            return true;
+        }
+    } else if (focus_arrow(f, w, key)) {
+        return true;
+    }
+    ui_widget_t *best = NULL;
+    int near = 0;
+    for (int i = 0; i < f->count; i++) {
+        ui_widget_t *c = &f->widgets[i];
+        int d = c == w || !ui_form_focusable(c) ? -1 : way_to(w, c, key);
+        if (d >= 0 && (!best || d < near)) {
+            best = c;
+            near = d;
+        }
+    }
+    if (!best) {
+        return false;
+    }
+    first_row(best);
+    ui_form_key_focus(f, best->id);
+    return true;
+}
+
+static bool phone_key(ui_form_t *f, int key)
+{
+    switch (key) {
+    case KEY_UP:
+    case KEY_DOWN:
+    case KEY_LEFT:
+    case KEY_RIGHT:
+        return arrow(f, key);
+    case KEY_SOFT1: {
+        ui_widget_t *d = default_button(f);
+        if (ui_form_menus(f)) {
+            ui_form_menu(f);
+        } else if (d) {
+            evt_post_ctl(EVT_CTL_SELECT, d->id, 0);
+        }
+        return true;
+    }
+    case KEY_BACK: {
+        ui_widget_t *b = ui_form_back_button(f);
+        if (b) {
+            evt_post_ctl(EVT_CTL_SELECT, b->id, 0);
+        }
+        return b != NULL;
+    }
+    case KEY_STAR: {
+        int c = f->focus ? ui_pick_symbol() : 0;
+        if (c) {
+            ui_field_insert(f, f->focus, (unsigned)c);
+        }
+        return true;
+    }
+    case KEY_OK: { /* held: the row's menu */
+        ui_widget_t *w = ringed(f);
+        int x, y, row = !w ? -1 : w->kind == UI_LIST ? ((ui_list_t *)w->data)->sel
+                        : w->kind == UI_TABLE        ? ((ui_table_t *)w->data)->sel
+                                                     : -1;
+        if (row < 0 || !(w->flags & UI_F_HOLD) || !ui_form_tap_point(f, w->id, row, 0, &x, &y)) {
+            return true;
+        }
+        s_hold_x = (int16_t)x;
+        s_hold_y = (int16_t)y;
+        evt_t e = {.type = EVT_ROW_HOLD};
+        e.ctl.id = w->id;
+        e.ctl.value = (int16_t)row;
+        evt_post(&e);
+        return true;
+    }
+    default:
+        return false;
+    }
 }

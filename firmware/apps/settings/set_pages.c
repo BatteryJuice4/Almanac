@@ -312,6 +312,11 @@ static void buttons_show(void)
 {
     for (int i = 0; i < KEYS; i++) {
         const os_app_t *a = set_key_choice(k_keys[i]);
+        if (!os_key_app_default(k_keys[i])) { /* a phone has three */
+            ui_form_get(&s_key, (uint16_t)(B_0 + i))->flags |= UI_F_HIDDEN;
+            ui_form_get(&s_key, (uint16_t)(B_L0 + i))->flags |= UI_F_HIDDEN;
+            continue;
+        }
         a = a ? a : os_key_app_default(k_keys[i]);
         ui_form_get(&s_key, (uint16_t)(B_0 + i))->text = a ? a->title : "None";
     }

@@ -40,6 +40,9 @@
 #include "os/nfcbeam.h"
 #include "os/dbindex.h"
 #include "os/late.h"
+#include "os/keypad.h"
+#include "os/lid.h"
+#include "ui/phonebar.h"
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/pda_mic.h"
@@ -155,11 +158,37 @@ static void request_stop(void)
 static bool s_wake_noted; /* os_resume noted this start in the power history */
 static bool s_safe_told;  /* the safe mode message was shown this start */
 
+/* A phone's side keys: the speaker's volume, also while it is closed. */
+static bool volume_key(uint16_t code)
+{
+    if (code != KEY_VOL_UP && code != KEY_VOL_DOWN) {
+        return false;
+    }
+    int v = cfg_get_int("voice.volume", 70) + (code == KEY_VOL_UP ? 10 : -10);
+    v = v < 0 ? 0 : v > 100 ? 100 : v;
+    cfg_set_int("voice.volume", v);
+    media_volume_changed();
+    if (!hal_lid_closed()) {
+        char s[32];
+        snprintf(s, sizeof(s), tr("Volume %d%%"), v);
+        ui_toast(s, NULL, 0);
+    }
+    return true;
+}
+
+static bool phone(void)
+{
+    return hal_keypad() == HAL_KEYPAD_PHONE;
+}
+
 void os_init(void)
 {
     s_app_heap_used = 0; /* (a restart in the simulator is not a new process) */
     evt_init();
     ui_fb_init();
+    keypad_reset();
+    ui_soft_set(NULL);
+    ui_fb_set_before_flush(phone() ? ui_phonebar_refresh : NULL);
     if (!hal_lcd_init()) {
         LOG_W(TAG, "display not present; running without screen");
     }
@@ -283,6 +312,10 @@ static int32_t next_timeout(void)
             t = ix;
         }
     }
+    int32_t ph = phone() && s_current ? ui_phonebar_wait_ms() : -1; /* its status line's time */
+    if (ph >= 0 && (t < 0 || ph < t)) {
+        t = ph;
+    }
     int32_t cl = cell_wait_ms(); /* the modem's answers */
     if (cl >= 0 && (t < 0 || cl < t)) {
         t = cl;
@@ -331,7 +364,7 @@ void os_power_cut(void)
 /* Work that goes on while the device is "off": it dozes instead (a GPS track, music). */
 static bool keeps_going(void)
 {
-    return gps_recording() || media_playing();
+    return gps_recording() || media_playing() || hal_lid_closed(); /* closed: its small screen */
 }
 
 static bool can_turn_off(void)
@@ -383,11 +416,16 @@ bool os_power_off(void)
     return turn_off(false);
 }
 
+#define LID_OFF_S 30 /* woken while closed (an alarm): as long as this */
+
 int32_t os_auto_off_wait(void)
 {
     int32_t secs = cfg_get_int("power.auto_off", OS_AUTO_OFF_DEFAULT);
     if (s_off || !s_current || !can_turn_off() || s_in_bg) {
         return -1; /* (a background run turns off when it ends) */
+    }
+    if (hal_lid_closed() && (secs <= 0 || secs > LID_OFF_S)) {
+        secs = LID_OFF_S; /* nobody sees the big screen */
     }
     int32_t empty = lowbatt_off_wait(); /* also when the user never wants auto-off */
     if (secs <= 0) {
@@ -529,8 +567,11 @@ static bool doze(void)
     hal_power_doze(true);
     s_in_bg = true; /* no dialogs: nobody sees them */
     powerlog_note(PWRLOG_OFF);
-    battuse_hold_one(BU_BG, gps_recording() ? "GPS" : "Music");
-    LOG_I(TAG, "dozing: %s", gps_recording() ? "a track is recording" : "music is playing");
+    battuse_hold_one(BU_BG, gps_recording() ? "GPS" : media_playing() ? "Music" : "Small screen");
+    LOG_I(TAG, "dozing: %s", gps_recording()   ? "a track is recording"
+                             : media_playing() ? "music is playing"
+                                               : "closed");
+    lid_tick(true);
     bool woke = false;
     while (!woke && keeps_going() && !s_cut && !s_quit) {
         int64_t alarm = alarm_next();
@@ -548,15 +589,23 @@ static bool doze(void)
         }
         wait = empty > 0 && (wait < 0 || empty < wait) ? empty : wait;
         evt_t e;
+        int32_t lid = lid_wait_ms();
+        wait = lid >= 0 && (wait < 0 || lid < wait) ? lid : wait;
         evt_get(&e, wait < 0 || wait > 60000 ? 60000 : wait); /* a minute at most: battuse */
+        mail_tick(); /* texts, mail and alerts come in while it is closed */
+        cell_tick();
+        wxwatch_tick();
         battuse_tick();
         switch (e.type) {
         case EVT_NIL:
             woke = alarm >= 0 && alarm <= hal_rtc_get(); /* an alarm rings when awake */
             break;
         case EVT_PEN_DOWN:
-        case EVT_KEY_DOWN:
             woke = true;
+            break;
+        case EVT_KEY_DOWN:
+            /* the side keys don't wake it while closed */
+            woke = !volume_key(e.key.code) && !hal_lid_closed();
             break;
         case EVT_USB:
             woke = e.ctl.value == HAL_USB_HOST;
@@ -565,13 +614,16 @@ static bool doze(void)
         case EVT_APP_STOP:
         case EVT_PEN_MOVE:
         case EVT_PEN_UP:
-        case EVT_KEY_UP:
         case EVT_REDRAW:
             break; /* nobody to show them to */
+        case EVT_KEY_UP:
+            woke = e.key.code == KEY_LID; /* opened */
+            break;
         default:
             os_sys_handle(&e); /* the module's data, Wi-Fi, plugging... */
             break;
         }
+        lid_tick(false);
     }
     s_in_bg = false;
     hal_power_doze(false);
@@ -720,7 +772,7 @@ void os_apply_style(void)
     tr_refresh();
     dt_set_tr(tr);
     ui_theme_set_color(cfg_get_bool("display.color", false));
-    ui_text_set_large(cfg_get_bool("display.large_text", false));
+    ui_text_set_large(cfg_get_bool("display.large_text", phone())); /* its pixels are small */
     ui_comfort_set(cfg_get_bool("display.bold", false), cfg_get_bool("display.big", false),
                    cfg_get_bool("display.left", false));
     dt_set_style(cfg_get_bool("clock.h24", false), (int)cfg_get_int("clock.date", DT_MDY),
@@ -788,7 +840,7 @@ bool os_sys_handle(const evt_t *e)
         return true; /* a macro's turn, or a tap that stopped one */
     }
     snd_handle(e); /* the first tap silences an alarm */
-    if (ui_toast_pen(e)) {
+    if (ui_toast_pen(e) || (phone() && ui_toast_key(e))) {
         return true; /* on the short message's bar (ui/toast.h) */
     }
     if (s_silk_pen && e->type == EVT_NIL) {
@@ -882,6 +934,10 @@ bool os_sys_handle(const evt_t *e)
         }
         return false;
     case EVT_KEY_DOWN:
+        if (e->key.code == KEY_LID) {
+            os_power_off(); /* closed: the small screen takes over (doze) */
+            return true;
+        }
         if (s_current && (s_current->flags & OS_APP_LOCKED)) {
             return false;
         }
@@ -891,12 +947,15 @@ bool os_sys_handle(const evt_t *e)
             screenpic_take();
             return true;
         }
+        if (volume_key(e->key.code)) {
+            return true;
+        }
         if (e->key.code == KEY_POWER && owns_silkscreen()) {
             os_power_off();
             return true;
         }
         if (e->key.code == KEY_HOME) {
-            if (s_home && s_current == s_home) {
+            if (s_home && s_current == s_home && !(phone() && ui_modal_open())) {
                 return false; /* the launcher's own: its Recent view */
             }
             if (s_home) {
@@ -976,6 +1035,8 @@ static void run_app(const os_app_t *app)
     if (!(app->flags & (OS_APP_HIDDEN | OS_APP_LOCKED)) && !s_bg_app) {
         recent_note(app->name);
     }
+    keypad_want_letters(false);
+    ui_phonebar_set_names(NULL, NULL, NULL);
     if (owns_silkscreen()) {
         ui_silk_reset();
         ui_silk_draw();
@@ -1088,8 +1149,17 @@ static void run_app(const os_app_t *app)
             ui_fb_flush();
             continue;
         }
+        if (phone() && e.type == EVT_KEY_DOWN && e.key.code == KEY_BACK && s_home && app != s_home &&
+            !ui_form_back_button(ui_form_active())) {
+            os_switch_app(s_home); /* no way out of its own: the app closes */
+            continue;
+        }
         if (app->handle) {
             app->handle(&e);
+        }
+        if (phone()) {
+            ui_modal_over(); /* the soft keys are the app's again */
+            lid_tick(false);
         }
         macro_tick(); /* a password question it waited for answered */
         ui_fb_flush_soon(evt_pending() > 0);

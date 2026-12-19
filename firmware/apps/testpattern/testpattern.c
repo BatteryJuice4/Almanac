@@ -76,7 +76,7 @@ static void draw_pattern(void)
     ui_fb_fill_rect(0, ui_silk_y(), ui_fb_width(), 2, UI_BLACK);
 
     /* Silkscreen: button cells plus an ink box on the right. */
-    for (int k = 1; k < KEY_HW_COUNT; k++) {
+    for (int k = 1; k < KEY_SOFT1; k++) {
         draw_cell((evt_key_t)k);
     }
     ui_fb_rect(164, GRID_Y, 68, 3 * CELL_H + 2 * CELL_GAP, UI_CYAN);

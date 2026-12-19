@@ -63,6 +63,7 @@
 #include "os/pkg.h"
 #include "os/tz.h"
 #include "fs_posix.h"
+#include "phone_sim.h"
 #include "sim.h"
 #include "speed.h"
 #include "ui/color.h"
@@ -309,14 +310,14 @@ static void path_join(char *out, size_t n, const char *dir, const char *name, co
 }
 
 /* Compare the panel with tests/ui/ref/<name>.png. */
-static void cmd_check(const char *name)
+/* px: the panel, or the phone's lid screen, pw x ph. */
+static void cmd_check(const char *name, const uint32_t *panel, int pw, int ph)
 {
     char ref[1024];
     path_join(ref, sizeof(ref), g_sim.ref_dir, name, ".png");
-    const uint32_t *panel = sim_panel_pixels();
 
     if (g_sim.update_refs) {
-        if (sim_png_write(ref, panel, hal_lcd_info()->width, hal_lcd_info()->height)) {
+        if (sim_png_write(ref, panel, pw, ph)) {
             LOG_I(TAG, "updated reference %s (review it before committing)", ref);
         } else {
             fail("could not write reference %s", ref);
@@ -327,7 +328,7 @@ static void cmd_check(const char *name)
     int w = 0, h = 0;
     uint32_t *img = sim_png_read(ref, &w, &h);
     int diff = -1;
-    if (img && w == hal_lcd_info()->width && h == hal_lcd_info()->height) {
+    if (img && w == pw && h == ph) {
         diff = 0;
         for (int i = 0; i < w * h; i++) {
             diff += (img[i] & 0xFFFFFF) != (panel[i] & 0xFFFFFF);
@@ -341,7 +342,7 @@ static void cmd_check(const char *name)
     }
     char actual[1024];
     path_join(actual, sizeof(actual), g_sim.out_dir, name, ".actual.png");
-    sim_png_write(actual, panel, hal_lcd_info()->width, hal_lcd_info()->height);
+    sim_png_write(actual, panel, pw, ph);
     if (diff < 0) {
         fail("check: missing or wrong-size reference %s (run with --update-refs)", ref);
     } else {
@@ -1449,7 +1450,24 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "check") == 0 && argc == 2) {
-        cmd_check(expand_theme(argv[1]));
+        cmd_check(expand_theme(argv[1]), sim_panel_pixels(), hal_lcd_info()->width,
+                  hal_lcd_info()->height);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "lid") == 0 && argc == 2 && sim_phone()) { /* the phone: lid close, lid open */
+        sim_phone_lid(strcmp(argv[1], "close") == 0);
+        return SCRIPT_POSTED;
+    }
+    if (strcmp(cmd, "checklid") == 0 && argc == 2 && sim_phone()) {
+        int w, h;
+        const uint32_t *px = sim_phone_lid_pixels(&w, &h);
+        cmd_check(expand_theme(argv[1]), px, w, h);
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "bodyshot") == 0 && argc == 2 && sim_phone()) { /* the whole phone */
+        if (!sim_png_write(argv[1], sim_phone_body(), PHONE_W, PHONE_H)) {
+            fail("bodyshot failed: %s", argv[1]);
+        }
         return SCRIPT_CONTINUE;
     }
     if (strcmp(cmd, "expect_pixel") == 0 && argc == 4 && parse_xy(argv + 1, &x, &y)) {

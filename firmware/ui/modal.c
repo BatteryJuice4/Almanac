@@ -60,6 +60,7 @@ bool ui_modal_get(evt_t *e, int32_t timeout_ms)
         return false; /* nobody is looking: the dialog closes as if cancelled */
     }
     uint64_t start = hal_time_ms();
+    s_open = s_open || hal_keypad() == HAL_KEYPAD_PHONE; /* the soft keys' names ask */
     os_touch_raw_pause(); /* dialogs work in pixels, even over the Digitizer */
     for (;;) {
         ui_fb_flush_soon(evt_pending() > 0); /* catch up with the pen first */
@@ -203,6 +204,13 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
         rec->modal(UI_REC_POPUP, true);
     }
     s_pop_w = &w; /* ui_popup_point() while it is open */
+    static const ui_soft_t k_pop = {"", "Select", "Cancel"};
+    const ui_soft_t *soft = ui_soft();
+    ui_soft_set(&k_pop);
+    if (hal_keypad() == HAL_KEYPAD_PHONE) { /* the keys start on the current choice */
+        hilite = list->sel >= 0 && list->sel < list->count ? list->sel : list->top;
+        ui_list_draw_rows(&w, hilite);
+    }
     while (ui_modal_get(&e, -1)) {
         if (e.type == EVT_PEN_DOWN || e.type == EVT_PEN_MOVE) {
             bool inside = ui_rect_contains(&r, e.pen.x, e.pen.y);
@@ -244,8 +252,11 @@ int ui_popup_list(ui_list_t *list, ui_rect_t r, int max_rows)
         } else if (e.type == EVT_CHAR && e.key.code == '\n' && hilite >= 0) {
             result = hilite;
             break;
+        } else if (e.type == EVT_KEY_DOWN && e.key.code == KEY_BACK) {
+            break;
         }
     }
+    ui_soft_set(soft);
     s_pop_w = NULL;
     if (rec && rec->modal) {
         rec->modal(UI_REC_POPUP, false);
@@ -389,6 +400,16 @@ static int menu_item_at(const ui_menu_t *m, ui_rect_t pr, int x, int y)
     return -1;
 }
 
+/* The next item that can be chosen from `from` on, dir 1 or -1; `from` itself if none. */
+static int menu_next(const ui_menu_t *m, int from, int dir)
+{
+    int i = from;
+    do {
+        i += dir;
+    } while (i >= 0 && i < m->count && !m->items[i].id);
+    return i >= 0 && i < m->count ? i : from;
+}
+
 uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
 {
     if (!mb || mb->count == 0) {
@@ -403,15 +424,37 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
         }
     }
     bool saved = ui_fb_save_rows(0, max_h);
-    int hilite = -1;
+    static const ui_soft_t k_menu = {"", "Select", "Cancel"};
+    const ui_soft_t *soft = ui_soft();
+    ui_soft_set(&k_menu);
+    int hilite = hal_keypad() == HAL_KEYPAD_PHONE ? menu_next(&mb->menus[open], -1, 1) : -1;
     menu_draw(mb, open, hilite);
 
     uint16_t result = 0;
     bool tracking = false;
     evt_t e;
     while (ui_modal_get(&e, -1)) {
-        if (e.type == EVT_KEY_DOWN && e.key.code == KEY_MENU) {
+        if (e.type == EVT_KEY_DOWN &&
+            (e.key.code == KEY_MENU || e.key.code == KEY_SOFT1 || e.key.code == KEY_BACK)) {
             break;
+        }
+        if (e.type == EVT_CHAR && e.key.code == '\n' && hilite >= 0) {
+            result = mb->menus[open].items[hilite].id;
+            break;
+        }
+        if (e.type == EVT_KEY_DOWN && e.key.code >= KEY_UP && e.key.code <= KEY_RIGHT) {
+            /* Arrows: down the menu and along the bar, round. */
+            int k = e.key.code;
+            if (k == KEY_LEFT || k == KEY_RIGHT) {
+                open = (open + (k == KEY_RIGHT ? 1 : mb->count - 1)) % mb->count;
+                hilite = -1;
+                if (saved) {
+                    ui_fb_peek_rows();
+                }
+            }
+            hilite = menu_next(&mb->menus[open], hilite, k == KEY_UP && hilite >= 0 ? -1 : 1);
+            menu_draw(mb, open, hilite);
+            continue;
         }
         if (e.type != EVT_PEN_DOWN && e.type != EVT_PEN_MOVE && e.type != EVT_PEN_UP) {
             continue;
@@ -455,6 +498,7 @@ uint16_t ui_menu_run(const ui_menubar_t *mb, uint8_t *first)
             }
         }
     }
+    ui_soft_set(soft);
     if (first) {
         *first = (uint8_t)open;
     }
@@ -597,6 +641,15 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 
     int result = -1, track = -1;
     bool inside = false;
+    /* With keys: the soft keys are the first and the last button; with more between them the
+     * arrows choose one for OK. */
+    ui_soft_t names = {labels[0], nb > 2 ? "Select" : "", nb > 1 ? labels[nb - 1] : ""};
+    const ui_soft_t *soft = ui_soft();
+    ui_soft_set(&names);
+    int lit = 0;
+    if (hal_keypad() == HAL_KEYPAD_PHONE) {
+        ui_widget_draw(NULL, &btn[lit], true);
+    }
     evt_t e;
     const ui_rec_hooks_t *rec = ui_rec_hooks();
     if (rec && rec->modal) {
@@ -625,10 +678,19 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
             }
             track = -1;
         } else if (e.type == EVT_CHAR && e.key.code == '\n') {
-            result = 0; /* return chooses the default (first) button */
+            result = lit; /* return chooses the default (first) button */
             break;
+        } else if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_SOFT1 || e.key.code == KEY_BACK)) {
+            result = e.key.code == KEY_SOFT1 ? 0 : nb - 1;
+            break;
+        } else if (e.type == EVT_KEY_DOWN && (e.key.code == KEY_LEFT || e.key.code == KEY_RIGHT) &&
+                   hal_keypad() == HAL_KEYPAD_PHONE) {
+            ui_widget_draw(NULL, &btn[lit], false);
+            lit = (lit + (e.key.code == KEY_RIGHT ? 1 : nb - 1)) % nb;
+            ui_widget_draw(NULL, &btn[lit], true);
         }
     }
+    ui_soft_set(soft);
     if (rec && rec->modal) {
         rec->modal(UI_REC_ALERT, false);
     }
@@ -1409,9 +1471,30 @@ int ui_pick_symbol(void)
                           .text = "Cancel"};
     ui_form_t f = {.widgets = &cancel, .count = 1, .track = -1};
     ui_widget_draw(&f, &cancel, false);
-    int result = 0, held = -1;
+    int result = 0, held = -1, key = -1; /* key: the one the arrows are on */
+    static const ui_soft_t k_sym = {"", "Select", "Cancel"};
+    const ui_soft_t *soft = ui_soft();
+    ui_soft_set(&k_sym);
+    if (hal_keypad() == HAL_KEYPAD_PHONE) {
+        sym_cell(g, key = 0, true);
+    }
     evt_t e;
     while (ui_modal_get(&e, -1)) {
+        if (e.type == EVT_KEY_DOWN && e.key.code >= KEY_UP && e.key.code <= KEY_RIGHT) {
+            int k = e.key.code, d = k == KEY_UP ? -SYM_COLS : k == KEY_DOWN ? SYM_COLS : k == KEY_LEFT ? -1 : 1;
+            int to = key < 0 ? 0 : key + d;
+            if (to >= 0 && to < n) {
+                if (key >= 0) {
+                    sym_cell(g, key, false);
+                }
+                sym_cell(g, key = to, true);
+            }
+            continue;
+        }
+        if (e.type == EVT_CHAR && e.key.code == '\n' && key >= 0) {
+            result = (unsigned char)k_symbols[key];
+            break;
+        }
         if (e.type == EVT_PEN_DOWN || (e.type == EVT_PEN_MOVE && held != -2)) {
             int i = sym_at(g, e.pen.x, e.pen.y);
             if (e.type == EVT_PEN_DOWN && i < 0) {
@@ -1448,6 +1531,7 @@ int ui_pick_symbol(void)
             break; /* Cancel */
         }
     }
+    ui_soft_set(soft);
     ui_form_closed(&f);
     close_saved(saved);
     return result;

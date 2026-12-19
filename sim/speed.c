@@ -36,7 +36,10 @@ static const speed_device_t k_devices[] = {
      2000000, 1500, 500, 300, 20000, 100, 200},
     {"rev1-300", "Rev 1 with its RP2350B at 300 MHz (to try; docs/speed.md)", 300, RP2350_RPS * 2,
      false, 16, 2000000, 1500, 500, 300, 20000, 100, 200},
+    {"phone", "Flip phone (docs/phone.md), as fast as Rev 1", 150, RP2350_RPS, false, 16,
+     16000000, 1500, 500, 300, 20000, 100, 200},
 };
+/* (phone, with a later chip: rev1's figures until one is chosen, docs/devices.md) */
 #define REV1 3 /* the default, and what a profile file's missing keys are */
 #define N_DEVICES (sizeof(k_devices) / sizeof(k_devices[0]))
 
@@ -108,7 +111,7 @@ static double wall_s(void)
 
 const char *speed_device_names(void)
 {
-    return "pc, picoplus2w, rev0, rev1, rev1-300";
+    return "pc, picoplus2w, rev0, rev1, rev1-300, phone";
 }
 
 const speed_device_t *speed_device(void)

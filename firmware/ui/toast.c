@@ -148,6 +148,20 @@ void ui_toast_post_owed(void)
     }
 }
 
+const char *ui_toast_action(void)
+{
+    return s_shown && s_action[0] ? s_action : NULL;
+}
+
+bool ui_toast_key(const evt_t *e)
+{
+    if (e->type != EVT_KEY_DOWN || e->key.code != KEY_SOFT1 || !ui_toast_action()) {
+        return false;
+    }
+    close_it(1, true);
+    return true;
+}
+
 bool ui_toast_pen(const evt_t *e)
 {
     if (e->type == EVT_PEN_DOWN) {

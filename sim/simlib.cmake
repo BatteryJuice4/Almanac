@@ -15,6 +15,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/fw_sim.c
     ${PDA_SIMLIB_DIR}/is_const.c
     ${PDA_SIMLIB_DIR}/speed.c
+    ${PDA_SIMLIB_DIR}/phone_sim.c
     ${PDA_SIMLIB_DIR}/boot.c
     ${PDA_SIMLIB_DIR}/../firmware/os/words_builtin.c  # the built-in English word list
     ${PDA_SIMLIB_DIR}/script.c

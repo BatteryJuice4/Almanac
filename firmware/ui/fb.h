@@ -42,6 +42,17 @@ static inline int ui_silk_height(void)
 {
     return ui_fb_height() - ui_app_height();
 }
+/*
+ * A phone (hal_keypad(): keys, no pen) has no writing area. Below its app area is the soft keys'
+ * line, and its status line is at the top of the panel, above the app area: in the coordinates
+ * used here that is the last UI_STATUS_H rows, so row 0 is the app area's first on every device.
+ */
+#define UI_STATUS_H 16
+#define UI_SOFT_H   20
+static inline int ui_status_y(void)
+{
+    return ui_fb_height() - UI_STATUS_H;
+}
 /* Forms are designed for this app area; anchors (form.h) fit them to the real one. */
 #define UI_DESIGN_W 240
 #define UI_DESIGN_H 240
@@ -61,6 +72,13 @@ static inline bool ui_rect_contains(const ui_rect_t *r, int x, int y)
 ui_rect_t ui_rect_intersect(ui_rect_t a, ui_rect_t b);
 
 void ui_fb_init(void);
+/* Draws on px (w x h, 4 bits a pixel, w even) until ui_fb_target(NULL, 0, 0): a phone's lid
+ * screen. Nothing is sent to the panel meanwhile. */
+void ui_fb_target(uint8_t *px, int w, int h);
+/* Called before each flush (a phone's status line and soft keys); NULL: nothing. */
+void ui_fb_set_before_flush(void (*fn)(void));
+/* The phone's pointer, its tip at x, y, drawn over everything; x -1: none. */
+void ui_fb_set_pointer(int x, int y);
 const uint8_t *ui_fb_pixels(void);
 
 void ui_fb_set_pixel(int x, int y, ui_color_t c);

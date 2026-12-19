@@ -88,6 +88,21 @@ typedef enum {
     KEY_DOWN,
     KEY_LEFT,
     KEY_RIGHT,
+    /* A phone's keys (hal_keypad() HAL_KEYPAD_PHONE; docs/phone.md). Apps see few of them:
+     * os/keypad.h turns the rest into letters, Return and the events above. */
+    KEY_SOFT1, /* left soft key, named on the screen above it */
+    KEY_SOFT2,
+    KEY_OK, /* in the middle of the arrows */
+    KEY_CALL,
+    KEY_END,
+    KEY_BACK, /* Back / Clear; from keypad.h: leave this screen */
+    KEY_VOL_UP,
+    KEY_VOL_DOWN,
+    KEY_0,
+    KEY_9 = KEY_0 + 9,
+    KEY_STAR,
+    KEY_HASH,
+    KEY_LID, /* down: the phone was closed, up: opened */
     KEY_HW_COUNT, /* keys below this are physical buttons */
 
     /* Silkscreen soft buttons, drawn by the OS below the app area. */
@@ -104,7 +119,7 @@ typedef enum {
 
 typedef struct {
     uint16_t type; /* evt_type_t */
-    uint16_t pad;
+    uint16_t pad; /* EVT_COOKED, or 0 */
     uint32_t time_ms; /* low 32 bits of hal_time_ms() when posted */
     union {
         struct {
@@ -121,6 +136,8 @@ typedef struct {
     };
 } evt_t;
 
+#define EVT_COOKED 1 /* pad: made by keypad.c, not a raw key */
+
 #define EVT_QUEUE_LEN 64 /* must be a power of two */
 
 void evt_init(void);
@@ -131,6 +148,8 @@ bool evt_post(const evt_t *e);
 /* Convenience wrappers; time_ms is filled in automatically. */
 bool evt_post_pen(evt_type_t type, int x, int y);
 bool evt_post_key(evt_type_t type, evt_key_t code);
+/* Down and up as keypad.c makes them: not a phone's raw key again. */
+void evt_post_key_cooked(evt_key_t code);
 bool evt_post_simple(evt_type_t type);
 /* The hardware buttons down now (bit 1 << key), from the KEY_DOWN / KEY_UP posted so far.
  * Kept by evt_post_key, also before evt_init (a button held while the device starts). */

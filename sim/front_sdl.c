@@ -9,13 +9,15 @@
 #include "apps/ir/ir_code.h"
 #include "os/evt.h"
 #include "os/os.h"
+#include "phone_sim.h"
 #include "sim.h"
 #include "speed.h"
 #include "ui/theme.h"
 
 #define TAG     "sim"
-#define PANEL_W (hal_lcd_info()->width)
-#define PANEL_H (hal_lcd_info()->height)
+/* What the window shows: the panel, or the whole phone. */
+#define PANEL_W (sim_phone() ? PHONE_W : hal_lcd_info()->width)
+#define PANEL_H (sim_phone() ? PHONE_H : hal_lcd_info()->height)
 
 static SDL_Window *s_window;
 static SDL_Renderer *s_renderer;
@@ -213,7 +215,7 @@ static void front_present(void)
     if (!s_window) {
         return;
     }
-    SDL_UpdateTexture(s_texture, NULL, sim_panel_pixels(), PANEL_W * (int)sizeof(uint32_t));
+    SDL_UpdateTexture(s_texture, NULL, sim_phone() ? sim_phone_body() : sim_panel_pixels(), PANEL_W * (int)sizeof(uint32_t));
     SDL_RenderClear(s_renderer);
     SDL_RenderCopy(s_renderer, s_texture, NULL, NULL);
     SDL_RenderPresent(s_renderer);
@@ -267,10 +269,88 @@ static evt_key_t map_key(SDL_Keycode k)
     }
 }
 
+/* ---- The phone: its keys with the mouse or on the PC's keyboard (sim/README.md) ---- */
+
+static int s_mouse_key;
+
+static void phone_press(int key, bool down)
+{
+    if (key != KEY_NONE) {
+        evt_post_key(down ? EVT_KEY_DOWN : EVT_KEY_UP, (evt_key_t)key);
+        front_present();
+    }
+}
+
+static int phone_map(SDL_Keycode k)
+{
+    static const struct {
+        SDL_Keycode sym;
+        int key;
+    } m[] = {
+        {SDLK_UP, KEY_UP}, {SDLK_DOWN, KEY_DOWN}, {SDLK_LEFT, KEY_LEFT}, {SDLK_RIGHT, KEY_RIGHT},
+        {SDLK_RETURN, KEY_OK}, {SDLK_KP_ENTER, KEY_OK}, {SDLK_BACKSPACE, KEY_BACK},
+        {SDLK_F1, KEY_SOFT1}, {SDLK_F2, KEY_SOFT2}, {SDLK_F3, KEY_CALL}, {SDLK_F4, KEY_END},
+        {SDLK_F6, KEY_APP1}, {SDLK_F7, KEY_APP2}, {SDLK_F8, KEY_APP3},
+        {SDLK_PAGEUP, KEY_VOL_UP}, {SDLK_PAGEDOWN, KEY_VOL_DOWN},
+        {SDLK_ASTERISK, KEY_STAR}, {SDLK_KP_MULTIPLY, KEY_STAR}, {SDLK_s, KEY_STAR},
+        {SDLK_HASH, KEY_HASH}, {SDLK_KP_DIVIDE, KEY_HASH}, {SDLK_d, KEY_HASH},
+    };
+    for (size_t i = 0; i < sizeof(m) / sizeof(m[0]); i++) {
+        if (m[i].sym == k) {
+            return m[i].key;
+        }
+    }
+    if (k >= SDLK_0 && k <= SDLK_9) {
+        return KEY_0 + (int)(k - SDLK_0);
+    }
+    if (k >= SDLK_KP_1 && k <= SDLK_KP_9) {
+        return KEY_0 + 1 + (int)(k - SDLK_KP_1);
+    }
+    return k == SDLK_KP_0 ? KEY_0 : KEY_NONE;
+}
+
+/* True: it was the phone's. */
+static bool phone_event(const SDL_Event *ev)
+{
+    switch (ev->type) {
+    case SDL_MOUSEBUTTONDOWN:
+        s_mouse_key = ev->button.button == SDL_BUTTON_LEFT ? sim_phone_key_at(ev->button.x, ev->button.y)
+                                                           : KEY_NONE;
+        phone_press(s_mouse_key, true);
+        return true;
+    case SDL_MOUSEBUTTONUP:
+        phone_press(s_mouse_key, false);
+        s_mouse_key = KEY_NONE;
+        return true;
+    case SDL_MOUSEMOTION:
+        return true;
+    case SDL_KEYDOWN:
+    case SDL_KEYUP: {
+        int key = phone_map(ev->key.keysym.sym);
+        if (ev->key.keysym.sym == SDLK_l) {
+            if (ev->type == SDL_KEYDOWN && !ev->key.repeat) {
+                sim_phone_lid(!hal_lid_closed());
+                front_present();
+            }
+            return true;
+        }
+        if (key != KEY_NONE && !ev->key.repeat && (!hal_lid_closed() || key == KEY_VOL_UP || key == KEY_VOL_DOWN)) {
+            phone_press(key, ev->type == SDL_KEYDOWN);
+        }
+        return key != KEY_NONE;
+    }
+    default:
+        return false;
+    }
+}
+
 /* Returns true if an OS event was posted. */
 static bool handle_sdl_event(const SDL_Event *ev)
 {
     int x, y;
+    if (sim_phone() && phone_event(ev)) {
+        return true;
+    }
     switch (ev->type) {
     case SDL_QUIT:
         os_quit();

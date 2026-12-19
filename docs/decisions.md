@@ -4406,3 +4406,15 @@ the device always, and a password of the user's as well if they want one.
 - **Chat** (its `keys.rs`): the tokens are sealed with a random key, itself sealed in `key.txt` with the app's
   key, or with HMAC(app key, PBKDF2(password)) when there is a password, so changing the password rewrites
   one small file, and the password can't be guessed from the card alone.
+
+## 2026-12-19: The flip phone's layout and its mode in the simulator
+
+- **The user's choices:** a 2.8" 240 × 320 screen; no touch; number keys, two soft keys, a 4-way pad
+  with OK, Call, End, Back, side volume keys and three shortcut keys; a small black-and-white lid
+  screen. Signing certificates for Studio wait until the device is sold.
+- **As built** (`docs/phone.md`): raw keys become the events apps already know (`os/keypad.c`), so
+  apps and `pda.h` did not change. App row 0 stays 0: the status line is kept as the framebuffer's
+  last rows and shown first. A closed phone dozes rather than turning off, so texts arrive.
+- `hal_keypad()` and `hal_lid_*` are new in `hal.h`. `port/common` answers "none" for every port, so
+  `HAL_VERSION` stays as it is.
+- **Not decided:** chip, modem, parts, voice calls.

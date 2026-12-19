@@ -105,6 +105,22 @@ void hal_lcd_set_mode(hal_lcd_mode_t mode);
  */
 void hal_lcd_flush(const uint8_t *fb, int y0, int y1);
 
+/* ---- Keys ------------------------------------------------------------------------------ */
+/*
+ * What the device is worked with besides a pen. With HAL_KEYPAD_PHONE the OS leaves out the
+ * writing area, draws a status line and the soft keys' names, and turns the keys of
+ * evt_key_t's phone part into what apps know (os/keypad.h, docs/phone.md).
+ */
+typedef enum { HAL_KEYPAD_NONE = 0, HAL_KEYPAD_PHONE } hal_keypad_t;
+hal_keypad_t hal_keypad(void);
+
+/* A phone's small outer screen: black and white. False: there is none. */
+bool hal_lid_info(int *width, int *height);
+/* True while the phone is closed. KEY_LID goes down as it closes and up as it opens. */
+bool hal_lid_closed(void);
+/* The whole picture, 4 bits a pixel as hal_lcd_flush's. */
+void hal_lid_flush(const uint8_t *px);
+
 /* ---- Touch ----------------------------------------------------------------------------- */
 /*
  * A resistive panel reports raw readings (0..HAL_TOUCH_RAW_MAX on each axis) that the HAL

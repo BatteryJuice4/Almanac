@@ -16,6 +16,7 @@
 #include "ui/draw.h"
 #include "ui/form.h" /* ui_field_word_before */
 #include "ui/kbd.h"
+#include "ui/phonebar.h"
 #include "ui/stroke.h"
 #include "ui/utf8.h"
 
@@ -305,6 +306,10 @@ static void draw_button(int i, bool pressed)
 
 void ui_silk_draw(void)
 {
+    if (hal_keypad() == HAL_KEYPAD_PHONE) { /* no writing area: its place has the soft keys */
+        ui_phonebar_draw();
+        return;
+    }
     ui_rect_t old = ui_fb_get_clip();
     ui_fb_set_clip(NULL);
     ui_color_t ink = ui_role(UI_ROLE_SILK_INK);

@@ -12,6 +12,12 @@ static uint32_t s_dirty[(HAL_LCD_MAX_HEIGHT + 31) / 32];      /* one bit per row
 static int s_w = HAL_LCD_MAX_WIDTH, s_h = HAL_LCD_MAX_HEIGHT; /* the panel's, from init */
 static int s_app_h = UI_DESIGN_H;
 static bool s_any_dirty;
+/* A phone's status line is above the app area, but row 0 stays the app area's first: the last
+ * s_top rows are the panel's first ones. s_px: what is drawn on (ui_fb_target). */
+static int s_top;
+static uint8_t *s_px = s_fb;
+static void (*s_before)(void);  /* ui_fb_set_before_flush */
+static int s_ptr_x = -1, s_ptr_y; /* the phone's pointer, or -1 */
 static bool s_color_mode = false;
 
 /* The save-behind buffer is the HAL's (hal_ui_save_area(): PSRAM on boards with it). */
@@ -29,6 +35,23 @@ static int s_cx0, s_cy0, s_cx1 = HAL_LCD_MAX_WIDTH, s_cy1 = HAL_LCD_MAX_HEIGHT;
 static inline int clampi(int v, int lo, int hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
+}
+
+/* Where row y is kept: in the panel's order. */
+static inline uint8_t *row_at(int y)
+{
+    int r = y + s_top;
+    return s_px + (r >= s_h ? r - s_h : r) * (s_w / 2);
+}
+
+static inline void put(int x, int y, ui_color_t c)
+{
+    uint8_t *p = &row_at(y)[x >> 1];
+    if (x & 1) {
+        *p = (uint8_t)((*p & 0x0F) | ((c & 0x0F) << 4));
+    } else {
+        *p = (uint8_t)((*p & 0xF0) | (c & 0x0F));
+    }
 }
 
 static inline int mini(int a, int b)
@@ -89,7 +112,10 @@ void ui_fb_init(void)
     s_h = lcd->height > UI_DESIGN_H && lcd->height <= HAL_LCD_MAX_HEIGHT ? lcd->height
                                                                          : HAL_LCD_MAX_HEIGHT;
     s_w &= ~1; /* two pixels per byte */
-    s_app_h = ui_app_height_for(s_w, s_h, lcd->pitch_um);
+    s_px = s_fb;
+    s_top = hal_keypad() == HAL_KEYPAD_PHONE ? UI_STATUS_H : 0;
+    s_app_h = s_top ? s_h - UI_STATUS_H - UI_SOFT_H : ui_app_height_for(s_w, s_h, lcd->pitch_um);
+    s_ptr_x = -1;
     s_save_n = 0; /* (a restart in the middle of a dialog) */
     memset(s_fb, (UI_WHITE << 4) | UI_WHITE, sizeof(s_fb));
     ui_fb_set_clip(NULL);
@@ -105,6 +131,9 @@ const uint8_t *ui_fb_pixels(void)
 
 void ui_fb_mark_dirty(int y0, int y1)
 {
+    if (s_px != s_fb) {
+        return; /* a picture of its own, not the screen */
+    }
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
     if (y0 > y1) {
@@ -151,41 +180,117 @@ bool ui_fb_row_dirty(int y)
     return y >= 0 && y < s_h && row_dirty(y);
 }
 
+void ui_fb_set_before_flush(void (*fn)(void))
+{
+    s_before = fn;
+}
+
+/* ---- Another picture, and the phone's pointer ---- */
+
+static struct {
+    int w, h, top;
+    ui_rect_t clip;
+} s_screen;
+
+void ui_fb_target(uint8_t *px, int w, int h)
+{
+    if (px && s_px == s_fb) {
+        s_screen.w = s_w;
+        s_screen.h = s_h;
+        s_screen.top = s_top;
+        s_screen.clip = ui_fb_get_clip();
+    }
+    if (px) {
+        s_px = px;
+        s_w = w & ~1;
+        s_h = h;
+        s_top = 0;
+        ui_fb_set_clip(NULL);
+    } else if (s_px != s_fb) {
+        s_px = s_fb;
+        s_w = s_screen.w;
+        s_h = s_screen.h;
+        s_top = s_screen.top;
+        ui_fb_set_clip(&s_screen.clip);
+    }
+}
+
+#define PTR_W 10
+#define PTR_H 15
+/* An arrow, our own: its outline and its inside, MSB the leftmost. */
+static const uint16_t k_ptr_ink[PTR_H] = {0x200, 0x300, 0x280, 0x240, 0x220, 0x210, 0x208, 0x204,
+                                          0x202, 0x23F, 0x240, 0x2A0, 0x310, 0x010, 0x00C};
+static const uint16_t k_ptr_in[PTR_H] = {0, 0, 0x100, 0x180, 0x1C0, 0x1E0, 0x1F0, 0x1F8,
+                                         0x1FC, 0x1C0, 0x180, 0x0C0, 0x0C0, 0x060, 0};
+
+void ui_fb_set_pointer(int x, int y)
+{
+    if (s_ptr_x >= 0) {
+        ui_fb_mark_dirty(s_ptr_y, mini(s_ptr_y + PTR_H - 1, s_app_h - 1));
+    }
+    s_ptr_x = x;
+    s_ptr_y = y;
+    if (x >= 0) {
+        ui_fb_mark_dirty(y, mini(y + PTR_H - 1, s_app_h - 1));
+    }
+}
+
+/* Draws it, or puts back what was under it. */
+static void pointer_show(bool on)
+{
+    static uint8_t under[PTR_H][PTR_W];
+    for (int j = 0; j < PTR_H && s_ptr_y + j < s_h; j++) {
+        for (int i = 0; i < PTR_W && s_ptr_x + i < s_w; i++) {
+            int x = s_ptr_x + i, y = s_ptr_y + j;
+            if (on) {
+                under[j][i] = ui_fb_get_pixel(x, y);
+                uint16_t m = (uint16_t)(1u << (PTR_W - 1 - i));
+                if (k_ptr_ink[j] & m) {
+                    put(x, y, UI_BLACK);
+                } else if (k_ptr_in[j] & m) {
+                    put(x, y, UI_WHITE);
+                }
+            } else {
+                put(x, y, under[j][i]);
+            }
+        }
+    }
+}
+
+/* ---- To the panel ---- */
+
 void ui_fb_flush(void)
 {
+    if (s_before && !os_background()) {
+        s_before(); /* the status line and the soft keys' names */
+    }
     if (!s_any_dirty || os_background()) {
         return; /* a background run draws, but nobody sees it: the screen stays dark */
     }
     if (s_overlay) {
         s_overlay(); /* over what was drawn: it marks its own rows */
     }
-    bool present = hal_lcd_present();
-    int y = 0;
-    if (hal_lcd_info()->turned) {
-        int last = s_h - 1;
-        while (!row_dirty(y)) { /* s_any_dirty: there is one */
-            y++;
-        }
-        while (!row_dirty(last)) {
-            last--;
-        }
-        if (present) {
-            hal_lcd_flush(s_fb, y, last);
-        }
-        y = s_h;
+    bool pointer = s_ptr_x >= 0;
+    if (pointer) {
+        ui_fb_mark_dirty(s_ptr_y, mini(s_ptr_y + PTR_H - 1, s_h - 1));
+        pointer_show(true);
     }
-    while (y < s_h) {
-        if (!row_dirty(y)) {
-            y++;
-            continue;
+    bool present = hal_lcd_present(), one = hal_lcd_info()->turned;
+    int first = -1, last = -1; /* of the panel's rows */
+    for (int r = 0; r <= s_h; r++) {
+        int y = r - s_top < 0 ? r - s_top + s_h : r - s_top;
+        if (r < s_h && row_dirty(y)) {
+            first = first < 0 ? r : first;
+            last = r;
+        } else if (first >= 0 && (!one || r == s_h)) {
+            if (present) {
+                hal_lcd_flush(s_fb, first, last);
+            }
+            first = -1;
         }
-        int start = y;
-        while (y < s_h && row_dirty(y)) {
-            y++;
-        }
-        if (present) {
-            hal_lcd_flush(s_fb, start, y - 1);
-        }
+    }
+    if (pointer) {
+        pointer_show(false);
     }
     memset(s_dirty, 0, sizeof(s_dirty));
     s_any_dirty = false;
@@ -233,15 +338,6 @@ static inline bool in_clip(int x, int y)
 
 /* ---- Pixels ---------------------------------------------------------------------------- */
 
-static inline void put(int x, int y, ui_color_t c)
-{
-    uint8_t *p = &s_fb[(y * s_w + x) >> 1];
-    if (x & 1) {
-        *p = (uint8_t)((*p & 0x0F) | ((c & 0x0F) << 4));
-    } else {
-        *p = (uint8_t)((*p & 0xF0) | (c & 0x0F));
-    }
-}
 
 void ui_fb_set_pixel(int x, int y, ui_color_t c)
 {
@@ -263,7 +359,7 @@ void ui_fb_pixels_row(int x, int y, int w, const uint8_t *colors)
     if (x0 & 1) {
         put(x0++, y, *colors++);
     }
-    uint8_t *p = &s_fb[(y * s_w + x0) >> 1];
+    uint8_t *p = &row_at(y)[x0 >> 1];
     for (; x0 + 2 <= x1; x0 += 2, colors += 2) {
         *p++ = (uint8_t)((colors[0] & 0x0F) | colors[1] << 4);
     }
@@ -277,7 +373,7 @@ ui_color_t ui_fb_get_pixel(int x, int y)
     if ((unsigned)x >= (unsigned)s_w || (unsigned)y >= (unsigned)s_h) {
         return UI_WHITE;
     }
-    uint8_t b = s_fb[(y * s_w + x) >> 1];
+    uint8_t b = row_at(y)[x >> 1];
     return (ui_color_t)((x & 1) ? (b >> 4) : (b & 0x0F));
 }
 
@@ -305,7 +401,7 @@ void ui_fb_fill_rect(int x, int y, int w, int h, ui_color_t c)
         }
         int pairs = (x1 - xx) / 2;
         if (pairs > 0) {
-            memset(&s_fb[(yy * s_w + xx) >> 1], pair, (size_t)pairs);
+            memset(&row_at(yy)[xx >> 1], pair, (size_t)pairs);
             xx += pairs * 2;
         }
         if (xx < x1) {
@@ -324,7 +420,7 @@ void ui_fb_fill_dither(int x, int y, int w, int h, ui_color_t c)
     for (int yy = y0; yy < y1; yy++) {
         /* One pixel of each byte: the same nibble all along the row (the width is even). */
         int xx = x0 + ((x0 + yy) & 1);
-        uint8_t *p = &s_fb[(yy * s_w + xx) >> 1];
+        uint8_t *p = &row_at(yy)[xx >> 1];
         uint8_t keep = (xx & 1) ? 0x0F : 0xF0;
         uint8_t ink = (uint8_t)((xx & 1) ? (c & 0x0F) << 4 : c & 0x0F);
         for (int n = (x1 - xx + 1) / 2; n > 0; n--, p++) {
@@ -347,7 +443,7 @@ void ui_fb_bitmap(int x, int y, const uint8_t *bits, int w, int h, int stride, u
     for (int yy = y0; yy < y1; yy++) {
         const uint8_t *row = bits + (yy - y) * stride;
         int bx = x0 - x, left = x1 - x0;
-        uint8_t *p = &s_fb[(yy * s_w + x0) >> 1];
+        uint8_t *p = &row_at(yy)[x0 >> 1];
         if (x0 & 1) {
             if (row[bx >> 3] & (0x80u >> (bx & 7))) {
                 *p = (uint8_t)((*p & 0x0F) | (ink & 0xF0));
@@ -438,7 +534,7 @@ bool ui_fb_save_rows(int y0, int y1)
     ui_toast_dialog(); /* a dialog opens: the short message steps aside first */
     y0 = clampi(y0, 0, s_h - 1);
     y1 = clampi(y1, 0, s_h - 1);
-    if (s_save_n >= SAVES || y1 < y0 || y1 - y0 + 1 > UI_APP_MAX_H) {
+    if (s_save_n >= SAVES || y1 < y0 || (s_top && y1 >= s_h - s_top) || y1 - y0 + 1 > UI_APP_MAX_H) {
         return false;
     }
     size_t cap = 0, at = 0, need = (size_t)(y1 - y0 + 1) * s_w / 2;
@@ -450,7 +546,7 @@ bool ui_fb_save_rows(int y0, int y1)
     if (!s_save || cap < at + need) {
         return false;
     }
-    memcpy(s_save + at, &s_fb[y0 * s_w / 2], need);
+    memcpy(s_save + at, row_at(y0), need);
     s_saves[s_save_n].y0 = y0;
     s_saves[s_save_n].y1 = y1;
     s_saves[s_save_n].at = at;
@@ -464,7 +560,7 @@ void ui_fb_peek_rows(void)
         return;
     }
     int l = s_save_n - 1, y0 = s_saves[l].y0, y1 = s_saves[l].y1;
-    memcpy(&s_fb[y0 * s_w / 2], s_save + s_saves[l].at, (size_t)(y1 - y0 + 1) * s_w / 2);
+    memcpy(row_at(y0), s_save + s_saves[l].at, (size_t)(y1 - y0 + 1) * s_w / 2);
     ui_fb_mark_dirty(y0, y1);
 }
 

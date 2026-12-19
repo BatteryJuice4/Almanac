@@ -812,6 +812,23 @@ uint32_t hal_features(void)
            HAL_FEAT(PDA_FEAT_COLOR) | HAL_FEAT(PDA_FEAT_TOUCH) | HAL_FEAT(PDA_FEAT_CARD) |
            HAL_FEAT(PDA_FEAT_MODULES) | HAL_FEAT(PDA_FEAT_SOUND) | HAL_FEAT(PDA_FEAT_VIBRATE);
 }
+hal_keypad_t hal_keypad(void)
+{
+    return HAL_KEYPAD_NONE;
+}
+bool hal_lid_info(int *width, int *height)
+{
+    *width = *height = 0;
+    return false;
+}
+bool hal_lid_closed(void)
+{
+    return false;
+}
+void hal_lid_flush(const uint8_t *px)
+{
+    (void)px;
+}
 int hal_part_count(void)
 {
     return s_parts_n;

@@ -366,6 +366,31 @@ typedef struct ui_form {
  * starts): the next draw lays them out again for this screen. */
 void ui_form_set_widgets(ui_form_t *f, ui_widget_t *widgets);
 
+/* ---- Keys instead of a pen (a phone: hal_keypad(), os/keypad.h, docs/phone.md) ----
+ * On a phone a form always shows its focus ring. The arrows work the control it is on (a list's
+ * rows, a slider, the cursor in a field) and go on to the nearest control that way when it has no
+ * more use for them; Return works it; KEY_OK (OK held) is the pen held on its row. KEY_SOFT1 opens
+ * the menus, or presses the default button of a form without any; KEY_BACK presses the form's way
+ * out: its Cancel, Back, Done or Close button, whichever comes first in that order. */
+typedef enum {
+    UI_TEXT_NONE = 0,  /* nothing takes text */
+    UI_TEXT_WORDS,     /* a one-line field */
+    UI_TEXT_SENTENCES, /* several lines: sentences begin with a capital */
+    UI_TEXT_NUMBER
+} ui_text_focus_t;
+ui_text_focus_t ui_form_text_focus(void); /* of the form in front */
+bool ui_form_at_sentence(void);           /* the cursor is where a sentence begins */
+bool ui_form_can_rub_out(void);           /* there is a letter before it, or a selection */
+/* The form's way out, NULL if it has none, and the names for the soft keys and OK ("": none). */
+ui_widget_t *ui_form_back_button(ui_form_t *f);
+void ui_form_soft_names(ui_form_t *f, const char **left, const char **mid, const char **right);
+/* A dialog that is not a form names them while it is open (NULL: not any more). */
+typedef struct {
+    const char *left, *mid, *right;
+} ui_soft_t;
+void ui_soft_set(const ui_soft_t *names);
+const ui_soft_t *ui_soft(void);
+
 /* Fits the widgets to the app area by their anchors (once; later calls do nothing unless
  * the app area changed). Draw and handle do it themselves; call it first when the app
  * needs widget positions earlier. */
@@ -510,6 +535,7 @@ bool ui_form_command(ui_form_t *f, unsigned letter);
 #define UI_HOLD_MS 500 /* how long the pen stays still on a row */
 /* Where the pen was held for the last EVT_ROW_HOLD. */
 void ui_form_hold_point(int *x, int *y);
+void ui_form_set_hold_point(int x, int y); /* held with a key instead (a phone) */
 /* A menu of `count` items beside the held point (after EVT_ROW_HOLD). Returns the item
  * chosen, or -1 (a tap outside it). */
 int ui_row_menu(const char *const *items, int count);

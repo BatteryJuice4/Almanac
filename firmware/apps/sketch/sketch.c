@@ -586,6 +586,6 @@ const os_app_t sketch_app = {
     .handle = sketch_handle,
     .stop = sketch_stop,
     .draw_icon = icon_sketch,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_NEEDS_PEN,
     .categories = PDA_CAT_CREATIVE,
 };

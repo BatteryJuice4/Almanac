@@ -1,0 +1,110 @@
+# themes: both
+# device: phone
+# The flip phone (docs/phone.md): its status line and soft keys, the launcher, menus, typing with
+# the number keys, dialogs, the pointer, the lid and its small screen, all with keys only.
+settime 2026-12-19 09:41
+wait 2000
+key down
+key right
+check flip_launcher_$THEME
+key soft1
+wait 50
+check flip_menu_$THEME
+key back
+# held: the app's options
+key ok down
+wait 700
+key ok up
+wait 50
+check flip_options_$THEME
+key soft2
+# letters find an app, Clear takes them back
+key 2
+key 2
+key 2
+wait 1200
+key 2
+wait 1200
+check flip_typed_$THEME
+key back
+key back
+key end
+wait 50
+# typing: two letters on one key wait; the first is a capital
+app memo
+key soft1
+key ok
+wait 50
+key 4
+key 4
+wait 1200
+key 4
+key 4
+key 4
+key 0
+key 5 down
+wait 700
+key 5 up
+key star
+wait 50
+key right
+key down
+check flip_symbols_$THEME
+key ok
+key hash
+wait 50
+check flip_typing_$THEME
+# Back rubs out; nothing left: it leaves
+key back
+key back
+key soft2
+wait 50
+check flip_memo_$THEME
+# a dialog: the soft keys are its buttons
+key soft1
+key down
+key back
+app settings
+key down
+key down
+wait 50
+check flip_settings_$THEME
+key volup
+wait 50
+check flip_volume_$THEME
+# the pointer: * held; OK is the pen
+app datebook
+key star down
+wait 700
+key star up
+key down down
+wait 400
+key down up
+check flip_pointer_$THEME
+key star down
+wait 700
+key star up
+# a shortcut key, and a text while it is closed
+key app1
+wait 50
+key end
+lid close
+wait 200
+checklid flip_lid_$THEME
+cell sms +15551234 Are you coming tonight?
+wait 2000
+power state doze
+checklid flip_lid_text_$THEME
+# the side keys don't wake it; opening does, with the text's sign in the status line
+key voldown
+wait 100
+power state doze
+lid open
+wait 2000
+power state on
+check flip_text_$THEME
+# End held turns it off
+key soft2
+key end down
+wait 1300
+power state off

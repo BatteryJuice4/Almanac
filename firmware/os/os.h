@@ -22,6 +22,7 @@
 #define OS_APP_STAY_AWAKE 0x10u /* never turned off while it runs (USB sync, phone sync) */
 #define OS_APP_MODULE_OPTIONAL 0x20u /* stays open when its expansion module is taken out
                                         (it has other uses: Terminal) */
+#define OS_APP_NEEDS_PEN 0x80u /* no use without a touch screen: a phone doesn't offer it */
 #define OS_APP_RECEIVES 0x40u /* takes text sent to it (Send To: os/open.h, open_take) */
 
 typedef struct {

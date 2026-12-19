@@ -13,7 +13,7 @@ new`); what a device can do reaches apps as features (`part_*`, `pda_feature()`,
 |---|---|---|---|
 | **Almanac** (the handheld) | 4.4" 240 × 320, black and white | stylus, writing area, 9 buttons | Rev 0 / Rev 1 being designed |
 | **Tablet** | larger (around 6"–8") | stylus, writing area, buttons | someday; mostly a new panel |
-| **Flip phone** | small (around 2"–2.8") | T9 keypad, no writing area | someday; new input model and voice calls |
+| **Flip phone** | 2.8" 240 × 320, and a small lid screen | number keys, soft keys, 4-way pad; no touch | someday; layout in the simulator (`docs/phone.md`), voice calls to come |
 
 ## The handheld (now)
 
@@ -81,9 +81,12 @@ writing area on the screen**, a microphone, a speaker, a buzzer and vibration, a
 - **Power:** the modem's standby current sets the battery life; measure it (§3 rule 7).
 - Which apps make sense with keys only, and how the launcher looks on a small screen.
 
-**Open questions for the user** (when the time comes): touch or no touch at all; screen size and
-kind; which chip and modem (4G Cat-1 like the A7670, or another); an outer screen; which built-in
-apps it keeps; whether it takes expansion modules.
+**Decided by the user 2026-12-19** (`docs/phone.md`): a 2.8" 240 × 320 screen, no touch, number keys
+with soft keys, a 4-way pad and three shortcut keys, and a small black-and-white lid screen. Its
+layout, key layer and lid run in the simulator (`pda-sim --device phone`).
+
+**Open questions for the user** (when the time comes): which chip and modem (4G Cat-1 like the
+A7670, or another); which built-in apps it keeps; whether it takes expansion modules.
 
 ## Other ideas
 

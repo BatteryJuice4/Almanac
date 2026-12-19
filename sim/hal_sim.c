@@ -42,6 +42,7 @@
 #include "gps_fake.h"
 #include "env_fake.h"
 #include "maker_fake.h"
+#include "phone_sim.h"
 #include "sim.h"
 #include "speed.h"
 #include "ui/color.h"
@@ -70,6 +71,8 @@ static const sim_panel_t s_panels[] = {
     {{"ls044", 240, 320, 284, false, true}, 68.4f, 90.8f, "Sharp LS044Q7DH01, 4.4\" mono"},
     /* 400 x 240 on 58.8 x 35.28 mm, 0.147 mm pixels (JDI's MIP lineup sheet). */
     {{"jdi027", 240, 400, 147, true, true}, 35.28f, 58.8f, "JDI LPM027M128C, 2.7\" 8-color"},
+    /* The flip phone's main screen (docs/phone.md): a common 2.8" color TFT's size, 43.2 x 57.6 mm. */
+    {{"phone028", 240, 320, 180, true, false}, 43.2f, 57.6f, "2.8\" color TFT, the phone's"},
     /* A denser, bigger-format test panel for layouts beyond 240 x 240 (app area 336 x 336):
      * 536 x 336, about 0.127 mm pixels (check Sharp's datasheet before relying on it). */
     {{"ls032", 336, 536, 127, false, true}, 42.67f, 68.07f, "Sharp LS032B7DD02, 3.16\" mono"},
@@ -134,7 +137,7 @@ bool sim_set_panel(const char *name)
 const char *sim_panel_names(void)
 {
     return "ls044 (4.4\" mono, the default), jdi027 (2.7\" color), or a size: "
-           "320x480, 320x480c for color, 320x480@165 with the pixels' size in 1/1000 mm";
+           "phone028 (the phone's), 320x480, 320x480c for color, 320x480@165 with the pixels' size in 1/1000 mm";
 }
 
 void sim_panel_physical(float *w_mm, float *h_mm, const char **source)
@@ -2061,6 +2064,12 @@ bool hal_touch_set_cal(const int32_t raw[6], const int32_t px[6])
 
 bool sim_post_pen(int type, int x, int y)
 {
+    if (sim_phone()) {
+        if (type == EVT_PEN_DOWN) {
+            LOG_W("sim", "the phone has no touch screen: the tap at %d,%d does nothing", x, y);
+        }
+        return false;
+    }
     if (s_touch_raw) {
         const hal_lcd_info_t *p = hal_lcd_info();
         x = x * HAL_TOUCH_RAW_MAX / (p->width - 1);

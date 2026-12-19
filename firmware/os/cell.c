@@ -163,7 +163,7 @@ bool cell_present(void)
 
 bool cell_on(void)
 {
-    return cfg_get_bool("cell.on", false);
+    return cfg_get_bool("cell.on", hal_keypad() == HAL_KEYPAD_PHONE) /* a phone's: on */;
 }
 
 bool cell_alerts(void)

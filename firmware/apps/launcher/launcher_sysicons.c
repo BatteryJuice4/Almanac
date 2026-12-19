@@ -123,3 +123,8 @@ bool launcher_sys_icons(bool full)
     put(&clock_app, 1, k_timer, "Timer", t, true, alarm_get(ALARM_TIMER) >= 0 && left > 0);
     return shape() != before;
 }
+
+void launcher_phone_icons(bool news)
+{
+    launcher_sys_icons(news);
+}

@@ -328,6 +328,11 @@ typedef struct {
 
 #define SYS(i) ((int8_t)(-1 - (i)))
 
+static bool has_pen(void)
+{
+    return hal_keypad() != HAL_KEYPAD_PHONE;
+}
+
 static const row_t k_rows[] = {
     {0, "Connections", NULL, NULL, NULL, NULL, NULL},
     {SYS(PDA_ICON_WIFI), "Wi-Fi", v_wifi, &wifi_app, NULL, NULL, "network internet wireless"},
@@ -353,7 +358,7 @@ static const row_t k_rows[] = {
     {SYS(PDA_ICON_BATTERY), "Power", v_power, &power_app, NULL, NULL, "battery energy charge"},
     {SETI_BUTTONS, "Buttons", v_buttons, &buttons_app, NULL, NULL, "keys"},
     {SYS(PDA_ICON_LOCK), "Security", v_lock, &security_app, NULL, NULL, "password private lock"},
-    {SETI_TARGET, "Touch Screen", NULL, &digitizer_app, NULL, NULL, "digitizer calibrate pen stylus"},
+    {SETI_TARGET, "Touch Screen", NULL, &digitizer_app, NULL, has_pen, "digitizer calibrate pen stylus"},
     {SETI_CHIP, "Parts", NULL, &parts_app, NULL, NULL, "module built in hardware"},
     {SETI_BACKUP, "Backup", v_backup, &backup_app, NULL, NULL, "copy restore save"},
     {0, "Apps and System", NULL, NULL, NULL, NULL, NULL},

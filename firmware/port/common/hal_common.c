@@ -43,6 +43,33 @@ uint32_t hal_features(void)
     return f;
 }
 
+/* A device whose pins.h defines PDA_KEYPAD_PHONE has a phone's keys (docs/phone.md). Its small
+ * outer screen needs a driver, which no part has yet. */
+hal_keypad_t hal_keypad(void)
+{
+#ifdef PDA_KEYPAD_PHONE
+    return HAL_KEYPAD_PHONE;
+#else
+    return HAL_KEYPAD_NONE;
+#endif
+}
+
+bool hal_lid_info(int *width, int *height)
+{
+    *width = *height = 0;
+    return false;
+}
+
+bool hal_lid_closed(void)
+{
+    return false;
+}
+
+void hal_lid_flush(const uint8_t *px)
+{
+    (void)px;
+}
+
 /* ---- Time, chance ---------------------------------------------------------------------- */
 
 uint64_t hal_time_ms(void)

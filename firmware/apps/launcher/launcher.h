@@ -59,6 +59,8 @@ int launcher_battery_style(void);
 /* The built-in apps' title-row icons brought up to date (launcher_sysicons.c); full also reads
  * Mail's unread count from the card. True if the row's look changed. */
 bool launcher_sys_icons(bool full);
+/* The same for a phone's status line (ui/phonebar.h); news: something came in. */
+void launcher_phone_icons(bool news);
 void launcher_set_battery_style(int style);
 
 /* An app's name in the launcher (its title). */
