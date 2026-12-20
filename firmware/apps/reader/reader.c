@@ -109,7 +109,8 @@ static ui_form_t s_list_form = {.title = "Reader",
                                 .count = 2,
                                 .menu = &s_list_menubar,
                                 .draw = list_draw};
-static ui_form_t s_read_form = {.count = 5, .menu = &s_read_menubar, .kfocus = ID_MARKS};
+static ui_form_t s_read_form = {.count = 5, .menu = &s_read_menubar, .kfocus = ID_MARKS,
+                                 .kgen = UI_KEYS_STAY};
 
 /* ---- State (app heap) ------------------------------------------------------------------ */
 

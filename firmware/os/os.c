@@ -1037,6 +1037,7 @@ static void run_app(const os_app_t *app)
     }
     keypad_want_letters((app->flags & OS_APP_LETTERS) != 0);
     keypad_want_typing(false);
+    ui_keys_fresh();
     ui_phonebar_set_names(NULL, NULL, NULL);
     if (owns_silkscreen()) {
         ui_silk_reset();
@@ -1173,6 +1174,7 @@ static void run_app(const os_app_t *app)
     if (app->stop) {
         app->stop();
     }
+    ui_form_forget_all(); /* its forms may be in memory that is free now */
     /* Raw readings never outlive the app that asked. */
     os_touch_raw(false);
     find_target_stopped(app);

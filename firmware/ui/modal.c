@@ -706,12 +706,13 @@ enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
 /* secret: the field shows one '*' per character; buf gets what was typed. */
 static bool s_prompt_numeric; /* the next prompt's field takes numbers only */
 static bool s_prompt_tel;     /* or a phone number */
+static bool s_prompt_word;    /* or a password that is seldom only digits */
 
 static bool prompt_ask(const char *title, const char *label, char *buf, int cap, bool secret,
                        const char *hint, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
 {
-    bool numeric = s_prompt_numeric, tel = s_prompt_tel || secret;
-    s_prompt_numeric = s_prompt_tel = false;
+    bool numeric = s_prompt_numeric, tel = s_prompt_tel || (secret && !s_prompt_word);
+    s_prompt_numeric = s_prompt_tel = s_prompt_word = false;
     if (by_hook) {
         *by_hook = false;
     }
@@ -874,6 +875,12 @@ bool ui_prompt_tel(const char *title, const char *label, char *buf, int cap)
 bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap)
 {
     return prompt_run(title, label, buf, cap, true, NULL, NULL, NULL, NULL);
+}
+
+bool ui_prompt_password(const char *title, const char *label, char *buf, int cap)
+{
+    s_prompt_word = true;
+    return ui_prompt_secret(title, label, buf, cap);
 }
 
 bool ui_prompt_secret_hook(const char *title, const char *label, const char *hint, char *buf,

@@ -19,8 +19,7 @@ static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e), bool saved, 
 {
     f->focus = 0;
     if (hal_keypad() == HAL_KEYPAD_PHONE) {
-        f->kfocus = at;
-        f->kauto = false;
+        ui_form_keys_at(f, at);
     }
     ui_form_draw(f);
     evt_t e;
@@ -684,8 +683,8 @@ static ui_widget_t s_time_w[] = {
      NULL,
      UI_A_HCENTER},
     {ID_T_END, UI_PUSH, 0, {128, 34, 100, 22}, s_end_text, &ui_font_bold, 1, NULL, UI_A_HCENTER},
-    {ID_T_HOURS, UI_LIST, 0, {40, 64, 70, 146}, NULL, NULL, 0, &s_hours, UI_A_HCENTER | UI_A_TALL},
-    {ID_T_MINS, UI_LIST, 0, {130, 64, 60, 146}, NULL, NULL, 0, &s_mins, UI_A_HCENTER | UI_A_TALL},
+    {ID_T_HOURS, UI_LIST, 0, {40, 64, 70, 146}, NULL, &ui_font_std, 0, &s_hours, UI_A_HCENTER | UI_A_TALL},
+    {ID_T_MINS, UI_LIST, 0, {130, 64, 60, 146}, NULL, &ui_font_std, 0, &s_mins, UI_A_HCENTER | UI_A_TALL},
     {ID_T_OK, UI_BUTTON, 0, {4, 220, 36, 18}, "OK", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_T_CANCEL, UI_BUTTON, 0, {46, 220, 56, 18}, "Cancel", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_T_NONE, UI_BUTTON, 0, {108, 220, 62, 18}, "No Time", NULL, 0, NULL, UI_A_BOTTOM},

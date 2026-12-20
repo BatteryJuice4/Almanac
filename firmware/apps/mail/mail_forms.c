@@ -26,6 +26,7 @@
 #include "os/mail_acct.h"
 #include "os/mime.h"
 #include "os/os.h"
+#include "os/tr.h"
 #include "os/tz.h"
 
 #define TEXT_MAX   8192
@@ -795,7 +796,7 @@ static void show_editor(int i, const mail_acct_t *a)
     snprintf(port, sizeof(port), "%u", (unsigned)a->smtp_port);
     field_load(&e_sport_f, a->smtp_port ? port : "465");
     snprintf(e_pass, sizeof(e_pass), "%s", a->pass);
-    snprintf(e_pass_text, sizeof(e_pass_text), "%s", e_pass[0] ? "********" : "Tap to set");
+    snprintf(e_pass_text, sizeof(e_pass_text), "%s", e_pass[0] ? "********" : tr("Tap to set"));
     ui_form_set_on(&s_edit_form, ID_E_SENT, a->sent_on_server);
     ui_form_show(&s_edit_form, ID_E_DELETE, i >= 0);
     s_edit_form.focus = i < 0 ? ID_E_YOU : 0;
@@ -895,9 +896,9 @@ static void edit_handle(const evt_t *e)
     case ID_E_PASS: {
         char pw[96];
         snprintf(pw, sizeof(pw), "%s", e_pass);
-        if (ui_prompt_secret("Password", "Password or app password:", pw, sizeof(pw))) {
+        if (ui_prompt_password("Password", "Password or app password:", pw, sizeof(pw))) {
             snprintf(e_pass, sizeof(e_pass), "%s", pw);
-            snprintf(e_pass_text, sizeof(e_pass_text), "%s", e_pass[0] ? "********" : "Tap to set");
+            snprintf(e_pass_text, sizeof(e_pass_text), "%s", e_pass[0] ? "********" : tr("Tap to set"));
         }
         mui_show(&s_edit_form);
         break;

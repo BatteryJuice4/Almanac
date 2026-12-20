@@ -148,3 +148,61 @@ key back
 wait 40
 key back
 wait 40
+# Help in the words of the keys; a page without its own for keys is everybody's
+app todo
+wait 60
+key soft1
+wait 40
+key right
+wait 40
+key down
+wait 40
+key ok
+wait 100
+check flipapps_helptodo_$THEME
+key soft2
+key end
+# Thermal: the arrows move the spot; the module taken out while the app is open
+exp remove
+wait 300
+exp insert thermal
+wait 1500
+key up
+key up
+key right
+key right
+wait 400
+check flipapps_thermal_$THEME
+exp remove
+wait 300
+key soft1
+key end
+# Photos: Up and Down
+copydir tests/ui/camera /sd/PDA/photos
+rmfile /sd/PDA/photos/poster.png
+rmfile /sd/PDA/photos/still_life.png
+app photos
+wait 200
+key ok
+wait 300
+key down
+wait 300
+check flipapps_photo_$THEME
+# Comfort has nothing for a pen here; lists of details stay small with Large text
+app setcomfort
+wait 60
+check flipapps_comfort_$THEME
+app parts
+wait 60
+check flipapps_parts_$THEME
+# Reopened, an app's keys begin at its list again, not where they were
+app todo
+wait 60
+key 6
+key ok
+key soft1
+key down
+key end
+app todo
+wait 60
+check flipapps_again_$THEME

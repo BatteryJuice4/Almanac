@@ -553,7 +553,7 @@ static bool month_handle(ui_widget_t *w, const evt_t *e)
     int yy, mm, dd;
     dt_civil_from_days(day, &yy, &mm, &dd);
     if (mm == s_month_m) {
-        s_day_form.kfocus = ID_TABLE; /* where a phone's keys go on */
+        ui_form_keys_at(&s_day_form, ID_TABLE); /* where a phone's keys go on */
         show_day(day);
     }
     return true;

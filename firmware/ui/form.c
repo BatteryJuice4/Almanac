@@ -2442,6 +2442,7 @@ static bool phone(void)
 }
 
 static void keys_begin(ui_form_t *f);
+static uint8_t s_kgen; /* counts app starts */
 
 void ui_form_draw(ui_form_t *f)
 {
@@ -2634,12 +2635,25 @@ static void erase_ring(ui_form_t *f)
     }
 }
 
+void ui_form_keys_at(ui_form_t *f, uint16_t id)
+{
+    f->kfocus = id;
+    f->kauto = false;
+    f->kgen = s_kgen;
+}
+
+void ui_keys_fresh(void)
+{
+    s_kgen = (uint8_t)((s_kgen + 1) % UI_KEYS_STAY);
+}
+
 void ui_form_key_focus(ui_form_t *f, uint16_t id)
 {
     erase_ring(f);
     ui_widget_t *w = id ? ui_form_get(f, id) : NULL;
     f->kfocus = w ? id : 0;
     f->kauto = false;
+    f->kgen = s_kgen;
     if (!w) {
         return;
     }
@@ -6066,6 +6080,7 @@ static void first_row(ui_widget_t *w)
  * about (its list); the first control there is. */
 static void keys_begin(ui_form_t *f)
 {
+    f->kauto = f->kauto || (f->kgen != UI_KEYS_STAY && f->kgen != s_kgen);
     ui_widget_t *w = f->kfocus && !f->kauto ? ui_form_get(f, f->kfocus) : NULL;
     if (!w || !ui_form_focusable(w)) {
         f->kauto = true;
@@ -6079,6 +6094,7 @@ static void keys_begin(ui_form_t *f)
             w = pass || main ? c : NULL;
         }
     }
+    f->kgen = f->kgen == UI_KEYS_STAY ? UI_KEYS_STAY : s_kgen;
     f->kring = w && ui_form_focusable(w);
     f->kfocus = f->kring ? w->id : 0;
     if (!f->kring) {
@@ -6223,6 +6239,13 @@ static bool arrow(ui_form_t *f, int key)
     }
     if (!best) {
         return false;
+    }
+    for (int i = 0; updown && best->kind == UI_BUTTON && i < f->count; i++) {
+        ui_widget_t *c = &f->widgets[i]; /* a field and its button: the field first */
+        if (c != w && c->kind == UI_FIELD && ui_form_focusable(c) && c->r.y < best->r.y + best->r.h &&
+            best->r.y < c->r.y + c->r.h) {
+            best = c;
+        }
     }
     if (key == KEY_DOWN && w->kind == UI_FIELD && best->kind == UI_BUTTON) {
         ui_widget_t *d = default_button(f); /* from what was written, to what goes on */

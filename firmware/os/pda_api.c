@@ -3081,7 +3081,7 @@ int pda_ctl_focus(uint16_t id)
         return PDA_E_INVAL;
     }
     if (s_w[i].kind == UI_FIELD) {
-        s_form.kfocus = id;
+        ui_form_keys_at(&s_form, id);
         DRAW(ui_form_set_focus(&s_form, id));
         return PDA_OK;
     }
@@ -3091,7 +3091,7 @@ int pda_ctl_focus(uint16_t id)
     if (s_form.kring) { /* the keyboard is in use: the ring moves there */
         DRAW(ui_form_key_focus(&s_form, id));
     } else {
-        s_form.kfocus = id;
+        ui_form_keys_at(&s_form, id);
     }
     return PDA_OK;
 }
@@ -3726,7 +3726,7 @@ int pda_prompt(const char *title, const char *label, char *buf, int cap, unsigne
     buf[cap - 1] = '\0';
     bool ok;
     if (flags & PDA_CTL_F_PASSWORD) {
-        WHOLE(ok = ui_prompt_secret(title ? title : "", label, buf, cap));
+        WHOLE(ok = ui_prompt_password(title ? title : "", label, buf, cap));
     } else if (flags & PDA_CTL_F_NUMBER) {
         WHOLE(ok = ui_prompt_number(title ? title : "", label, buf, cap));
     } else {

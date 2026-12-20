@@ -115,6 +115,9 @@ static void comfort_show(void)
     s_comf_w[0].flags = ui_bold_text() ? UI_F_ON : 0;
     s_comf_w[2].flags = ui_big_taps() ? UI_F_ON : 0;
     s_comf_w[4].flags = ui_left_handed() ? UI_F_ON : 0;
+    for (int i = 2; i < 6 && hal_keypad() == HAL_KEYPAD_PHONE; i++) {
+        s_comf_w[i].flags = UI_F_HIDDEN; /* only for a pen */
+    }
     show(&s_comf);
 }
 
@@ -438,7 +441,7 @@ static ui_list_t s_about_list = {s_about_items, 5, -1, 0, NULL};
 static ui_widget_t s_about_w[] = {
     {A_NAME, UI_LABEL, UI_F_CENTER, {4, 22, 232, 22}, "Almanac", &ui_font_large, 0, NULL,
      UI_A_WIDE},
-    {A_LIST, UI_LIST, 0, {6, 52, 228, 82}, NULL, NULL, 0, &s_about_list, UI_A_WIDE,
+    {A_LIST, UI_LIST, 0, {6, 52, 228, 82}, NULL, &ui_font_std, 0, &s_about_list, UI_A_WIDE,
      UI_S_LIST_DETAILS},
     {A_LAW, UI_LABEL, 0, {6, 146, 228, 60},
      "Free software: the GNU General Public License, version 3 or later, with added "

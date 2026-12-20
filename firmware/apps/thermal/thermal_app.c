@@ -27,6 +27,7 @@
 #include "os/os.h"
 #include "os/png_write.h"
 #include "os/thermal.h"
+#include "os/tr.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -48,7 +49,8 @@ enum { CMD_UNITS = 1, CMD_EMIS, CMD_CENTRE, CMD_ABOUT };
 
 static void view_draw(ui_widget_t *w);
 static void read_draw(ui_widget_t *w);
-static ui_gadget_t s_view_g = {view_draw, NULL};
+static bool view_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_view_g = {view_draw, NULL, view_spot, 0};
 static ui_gadget_t s_read_g = {read_draw, NULL};
 
 static const char *const s_rate_items[THERM_RATES] = {"0.5 / s", "1 / s", "2 / s", "4 / s",
@@ -343,15 +345,27 @@ static void idle_status(void)
     if (!s->open) {
         set_status("");
     } else if (s->hold) {
-        set_status("Held. Tap Live to go on.");
+        set_status(tr("Held. Tap Live to go on."));
     } else if (!s->have) {
         set_status("");
     } else {
         char b[64], e[16];
         snprintf(e, sizeof(e), "%d.%02d", s->emis / 100, s->emis % 100);
-        snprintf(b, sizeof(b), "Emissivity %s. Tap to move the spot.", e);
+        snprintf(b, sizeof(b), tr("Emissivity %s. Tap to move the spot."), e);
         set_status(b);
     }
+}
+
+/* A phone's arrows move the spot, two sensor pixels at a time. */
+#define SPOT_STEP 2
+#define SPOT_COLS (THERM_W / SPOT_STEP)
+
+static bool view_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    (void)w;
+    int side = SPOT_STEP * s->scale;
+    *r = ui_rect(s->img.x + i % SPOT_COLS * side, s->img.y + i / SPOT_COLS * side, side, side);
+    return s->have && i < SPOT_COLS * (THERM_H / SPOT_STEP);
 }
 
 static void draw_pic(void)
@@ -677,6 +691,11 @@ static void th_handle(const evt_t *e)
         return;
     }
     if (ui_form_handle(&s->form, e)) {
+        if (e->type == EVT_KEY_DOWN && s->form.kring && s->form.kfocus == ID_VIEW) {
+            s->spot_x = s_view_g.at % SPOT_COLS * SPOT_STEP + SPOT_STEP / 2;
+            s->spot_y = s_view_g.at / SPOT_COLS * SPOT_STEP + SPOT_STEP / 2;
+            draw_pic();
+        }
         drain();
         return;
     }

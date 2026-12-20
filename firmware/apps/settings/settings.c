@@ -376,6 +376,7 @@ typedef struct {
     const char *name;
     const void *page; /* the row's app, or a built-in app's settings page */
     const char *words;
+    bool (*shown)(void);
 } sub_t;
 
 static const sub_t k_subs[] = {
@@ -390,8 +391,8 @@ static const sub_t k_subs[] = {
     {"Bluetooth Headphones", &bluetooth_app, "earbuds speaker audio pair a2dp"},
     {"Large Text", &display_app, "font size bigger reading"},
     {"Bold Text", &comfort_app, "heavier font letters"},
-    {"Larger Buttons", &comfort_app, "taps bigger check boxes"},
-    {"Left-Handed", &comfort_app, "scroll bars left hand"},
+    {"Larger Buttons", &comfort_app, "taps bigger check boxes", has_pen},
+    {"Left-Handed", &comfort_app, "scroll bars left hand", has_pen},
     {"Do Not Disturb", &sounds_app, "quiet silent mute"},
     {"Quiet Hours", &sounds_app, "night silent mute"},
     {"Vibration", &sounds_app, "shake"},
@@ -518,7 +519,7 @@ static int search(const char *text, hit_t *out, int max)
         }
     }
     for (int i = 0; i < SUBS; i++) {
-        if (matches(text, k_subs[i].name, k_subs[i].words)) {
+        if ((!k_subs[i].shown || k_subs[i].shown()) && matches(text, k_subs[i].name, k_subs[i].words)) {
             const row_t *r = row_of(k_subs[i].page);
             const os_app_t *a = k_subs[i].page;
             n = add_hit(out, n, max, REF_SUB + i, r ? r->icon : SETI_APPS, k_subs[i].name,

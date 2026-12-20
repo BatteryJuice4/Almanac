@@ -21,7 +21,7 @@ static int8_t s_feat[PDA_FEAT_COUNT];
 static ui_list_t s_list;
 
 static ui_widget_t s_w[] = {
-    {ID_LIST, UI_LIST, 0, {6, 22, 228, 170}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL,
+    {ID_LIST, UI_LIST, 0, {6, 22, 228, 170}, NULL, &ui_font_std, 0, &s_list, UI_A_WIDE | UI_A_TALL,
      UI_S_LIST_COLUMNS},
     {ID_NOTE, UI_LABEL, 0, {6, 196, 228, 12}, "Tap one for more.", &ui_font_small, 0, NULL,
      UI_A_BOTTOM},

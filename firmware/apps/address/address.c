@@ -240,7 +240,7 @@ static void show_list(int rec)
     s_lookup_field.len = s_lookup_field.cursor = 0;
     /* The pen writes into Look Up; a phone's keys begin on the list, and its letters go there. */
     s_list_form.focus = phone() ? 0 : ID_LOOKUP;
-    s_list_form.kfocus = phone() && s_table.rows > 0 ? ID_TABLE : ID_LOOKUP;
+    ui_form_keys_at(&s_list_form, phone() && s_table.rows > 0 ? ID_TABLE : ID_LOOKUP);
     ui_form_draw(&s_list_form);
 }
 

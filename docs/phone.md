@@ -60,6 +60,8 @@ and Find. Apps with no use without a pen set `OS_APP_NEEDS_PEN` and are not offe
 - A table says which column OK taps in `key_col`. A field for phone numbers sets `tel`: digits first.
 - A hint that says "Tap ..." gets a row in `os/tr_keys.c` with the words for keys; `tr()` uses them on
   the phone, and they are translated like any other text.
+- An app's keys begin at its main control each time it starts; `ui_form_keys_at()` says another.
+- Help: `assets/help/en-keys.md` has the pages that are different with keys.
 - `tests/ui/flipapps.txt` works the built-in apps this way.
 
 ## The lid
@@ -85,10 +87,8 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 
 ## Left to do
 
-- With keys, not yet looked at closely: Mail's reading and writing, Store, NFC, Notifications, Photos,
-  Thermal, Mesh with its module, and some Settings pages. Then the card apps. Day timelines
-  (`ui/timeline.c`) have no `spot` yet, and links in styled text need the pointer.
-- The Help pages still speak of the pen.
+- The card apps with keys. Day timelines (`ui/timeline.c`) have no `spot` yet, and links in styled
+  text need the pointer.
 - Predictive T9 from the word lists; Greek, Cyrillic and kana on the number keys.
 - Voice calls (`docs/devices.md`): they need their own decisions first.
 - The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and

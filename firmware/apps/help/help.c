@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hal.h"
 #include "os/lang.h"
 #include "os/os.h"
 #include "os/tr.h"
@@ -11,27 +12,32 @@
 #include "ui/form.h"
 #include "ui/theme.h"
 
+/* Lang's page about app ("en"; its "-keys" one if keys); NULL if there is none. */
+static const char *page_in(const char *lang, size_t k, bool keys, const char *app)
+{
+    for (int i = 0; i < help_page_count; i++) {
+        if (!strncmp(help_pages[i].lang, lang, k) &&
+            !strcmp(help_pages[i].lang + k, keys ? "-keys" : "") &&
+            !strcmp(help_pages[i].app, app)) {
+            return help_pages[i].text;
+        }
+    }
+    return NULL;
+}
+
 const char *help_text(const char *app)
 {
+    bool keys = hal_keypad() == HAL_KEYPAD_PHONE;
     char tags[LANG_MAX][LANG_TAG_MAX + 1];
     const char *found = NULL;
     int n = lang_user(tags);
     for (int l = 0; l < n && !found; l++) {
         size_t k = strcspn(tags[l], "-"); /* "de-AT" reads "de" */
-        for (int i = 0; i < help_page_count; i++) {
-            if (!strncmp(help_pages[i].lang, tags[l], k) && !help_pages[i].lang[k] &&
-                !strcmp(help_pages[i].app, app)) {
-                found = help_pages[i].text;
-                break;
-            }
-        }
+        found = keys ? page_in(tags[l], k, true, app) : NULL;
+        found = found ? found : page_in(tags[l], k, false, app);
     }
-    for (int i = 0; i < help_page_count && !found; i++) { /* English is first */
-        if (!strcmp(help_pages[i].app, app)) {
-            found = help_pages[i].text;
-        }
-    }
-    return found;
+    found = found || !keys ? found : page_in("en", 2, true, app);
+    return found ? found : page_in("en", 2, false, app);
 }
 
 static const char *page(void)

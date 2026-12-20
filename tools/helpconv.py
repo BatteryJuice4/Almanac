@@ -6,7 +6,8 @@
 
 A file is pages: a line "=== <app>" (the app's name in the code, os_app_t.name) and the text
 under it in the light Markdown of firmware/ui/rich.h. A language may have only some pages:
-the others are shown in English.
+the others are shown in English. <language>-keys.md has the pages that are
+different on a device worked with keys (docs/phone.md), shown there in place of the others.
 """
 import pathlib
 import sys

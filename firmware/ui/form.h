@@ -366,6 +366,7 @@ typedef struct ui_form {
     bool laid_left;         /* laid out left-handed: scroll bars at the left (ui/theme.h) */
     uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
     bool kauto;      /* a phone's: chosen by ui_form_draw, so chosen again at the next one */
+    uint8_t kgen;    /* a phone's: the app start kfocus was chosen in (UI_KEYS_STAY: any) */
     bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
     /* 2026-12-18: called after a field is drawn (its owner marks problems: ui/fieldcheck.h) */
     void (*field_after)(struct ui_form *f, ui_widget_t *w);
@@ -622,6 +623,9 @@ bool ui_prompt(const char *title, const char *label, char *buf, int cap);
 bool ui_prompt_tel(const char *title, const char *label, char *buf, int cap);
 /* The same for a password: shows one '*' per character typed. */
 bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap);
+/* The same for a password made somewhere else (mail, a website): on a phone the keys start with
+ * letters; the device's own password and PINs start with digits. */
+bool ui_prompt_password(const char *title, const char *label, char *buf, int cap);
 /* A secret prompt that something else can answer too (a finger on the fingerprint reader):
  * hook sees every event the dialog gets, and an EVT_NIL at least every 250 ms. It returns
  * 1 to accept (the prompt returns true with *by_hook set and buf as typed), 0 to go on;
@@ -679,6 +683,12 @@ bool ui_progress_event(const evt_t *e);
  * with ui_progress_event and ask ui_progress_cancelled whether Cancel was tapped. */
 void ui_progress_draw(int percent, const char *message);
 bool ui_progress_cancelled(void);
+
+/* Where a phone's keys are the next time the form is drawn. They begin again at the form's main
+ * control when an app starts (ui_keys_fresh). */
+#define UI_KEYS_STAY 0xff
+void ui_form_keys_at(ui_form_t *f, uint16_t id);
+void ui_keys_fresh(void);
 
 /* ---- Keyboard focus (2026-12-09) ----
  * Tab / Shift+Tab (EVT_CH_TAB, EVT_CH_BACKTAB) move a keyboard focus through the controls
