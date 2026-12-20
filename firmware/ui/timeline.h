@@ -43,6 +43,8 @@ typedef struct {
     uint8_t mode;
     int16_t item, py, top0, m0, d_start, d_end;
     bool far;
+    /* a phone's keys: on this item, or (-1) on the empty time at k_min; k_min -1: not yet used */
+    int16_t k_item, k_min;
     /* what the last pen up did */
     uint8_t what;
     int16_t news_item, news_min;

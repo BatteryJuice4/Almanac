@@ -75,6 +75,12 @@ handles them in the order they were pressed.
 
 - Forms do by themselves. Something an app draws in a gadget and the pen can tap gives its places
   one by one in `ui_gadget_t.spot`; the arrows go from one to the next and OK taps it.
+- Or the gadget moves one place itself (`ui_gadget_t.key`), as a day timeline does: Up and Down go to
+  what begins next, an item or an empty half hour, Left and Right to the items beside it.
+- Styled text (`UI_RICH`, also card apps' text views): Up and Down go through the links in the order
+  they are read and turn the page when there are no more in sight; OK follows one, held it offers the
+  text to copy. Left and Right stay the app's (Bible: the chapter before and after).
+- Return in a one-line field goes to the app when neither the field nor a default button uses it.
 - A list with headings between its rows says which they are in `ui_list_t.skip`.
 - A table says which column OK taps in `key_col`. A field for phone numbers sets `tel`: digits first.
 - A hint that says "Tap ..." gets a row in `os/tr_keys.c` with the words for keys; `tr()` uses them on
@@ -138,8 +144,10 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 
 ## Left to do
 
-- The card apps with keys. Day timelines (`ui/timeline.c`) have no `spot` yet, and links in styled
-  text need the pointer.
+- The card apps that draw their own boards, grids and maps (Chess, Board Games, Mines, Cards, Tens,
+  Number Puzzles, Crossword, Mancala, Sheets, Maps, Graph, Pixels, Melody...): the arrows don't reach
+  what they draw, so they need the pointer. `pda.h` has no way yet for an app to name those places.
+  All 42 start and fit the phone's screen; the ones made of controls work (2026-12-20).
 - Kana on the number keys.
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
 - The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and

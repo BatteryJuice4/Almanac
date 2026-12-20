@@ -496,8 +496,12 @@ static int rich_walk(const ui_rich_t *rt, int width, rw_fn fn, void *ctx)
 
 /* ---- Size ---------------------------------------------------------------------------------- */
 
+static void seen_stale(void);
+
 void ui_rich_changed(ui_rich_t *rt)
 {
+    seen_stale();
+    rt->at = 0;
     rt->height = -1;
     rt->bar = -1;
 }
@@ -580,7 +584,8 @@ static bool paint_item(void *ctx, const rw_item_t *it)
     switch (it->kind) {
     case RW_CHAR: {
         bool hl = it->raw >= p->rt->hl_start && it->raw < p->rt->hl_end;
-        bool pressed = it->link && it->link == p->rt->press;
+        bool pressed = it->link && (it->link == p->rt->press ||
+                                    (p->rt->keyed && it->link == p->rt->at));
         ui_color_t fg = it->link ? ui_role(UI_ROLE_ACCENT) : ui_role(UI_ROLE_TEXT);
         if ((it->sty & RS_RED) && !it->link && color) {
             fg = UI_RED;
@@ -699,6 +704,71 @@ int ui_rich_link_at(ui_widget_t *w, int x, int y)
     hit_t h = {rt, a, x, y, 0};
     rich_walk(rt, a.w, hit_item, &h);
     return h.link;
+}
+
+/* The links in sight, found in one walk and kept until the text or its place changes. */
+#define SEEN_MAX 32
+static struct {
+    const ui_rich_t *rt;
+    const char *text;
+    int len, top, n;
+    ui_rect_t a, r[SEEN_MAX];
+    uint16_t link[SEEN_MAX];
+} s_seen;
+
+static void seen_stale(void)
+{
+    s_seen.rt = NULL;
+}
+
+static bool seen_item(void *ctx, const rw_item_t *it)
+{
+    (void)ctx;
+    int x = s_seen.a.x + it->x, y = s_seen.a.y + it->y - s_seen.top;
+    if (y + it->h > s_seen.a.y + s_seen.a.h) {
+        return false;
+    }
+    if (it->kind != RW_CHAR || !it->link || y < s_seen.a.y) {
+        return true;
+    }
+    int k = s_seen.n - 1;
+    if (k >= 0 && s_seen.link[k] == it->link) {
+        if (s_seen.r[k].y == y) {
+            s_seen.r[k].w = (int16_t)(x + it->w - s_seen.r[k].x);
+        }
+        return true;
+    }
+    if (s_seen.n == SEEN_MAX) {
+        return false;
+    }
+    s_seen.r[s_seen.n] = ui_rect(x, y, it->w, it->h);
+    s_seen.link[s_seen.n++] = it->link;
+    return true;
+}
+
+bool ui_rich_seen_link(ui_widget_t *w, int i, ui_rect_t *r, int *n)
+{
+    ui_rich_t *rt = w->data;
+    if (!rt || !rt->text || i < 0) {
+        return false;
+    }
+    ui_rect_t a = ui_rich_area(w);
+    if (s_seen.rt != rt || s_seen.text != rt->text || s_seen.len != rt->len ||
+        s_seen.top != rt->top || memcmp(&s_seen.a, &a, sizeof(a)) != 0) {
+        s_seen.rt = rt;
+        s_seen.text = rt->text;
+        s_seen.len = rt->len;
+        s_seen.top = rt->top;
+        s_seen.a = a;
+        s_seen.n = 0;
+        rich_walk(rt, a.w, seen_item, NULL);
+    }
+    if (i >= s_seen.n) {
+        return false;
+    }
+    *r = s_seen.r[i];
+    *n = s_seen.link[i];
+    return true;
 }
 
 int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap)

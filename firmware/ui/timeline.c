@@ -21,6 +21,8 @@ enum { PEN_NONE, PEN_EMPTY, PEN_ITEM, PEN_END };
 
 static void draw(ui_widget_t *w);
 static bool handle(ui_widget_t *w, const evt_t *e);
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r);
+static bool key(ui_widget_t *w, int k);
 
 static int clampi(int v, int lo, int hi)
 {
@@ -35,7 +37,7 @@ int ui_timeline_hour_h(void)
 void ui_timeline_init(ui_timeline_t *t, ui_tl_item_t *items, int first_hour, int last_hour,
                       int step, int flags)
 {
-    *t = (ui_timeline_t){.gadget = {draw, handle},
+    *t = (ui_timeline_t){.gadget = {.draw = draw, .handle = handle, .spot = spot, .key = key},
                          .items = items,
                          .first_hour = (int8_t)first_hour,
                          .last_hour = (int8_t)last_hour,
@@ -43,7 +45,9 @@ void ui_timeline_init(ui_timeline_t *t, ui_tl_item_t *items, int first_hour, int
                          .flags = (uint8_t)flags,
                          .now_min = -1,
                          .chosen = -1,
-                         .item = -1};
+                         .item = -1,
+                         .k_item = -1,
+                         .k_min = -1};
 }
 
 /* ---- Geometry ---- */
@@ -418,5 +422,154 @@ static bool handle(ui_widget_t *w, const evt_t *e)
     }
     draw(w);
     post(w, t, UI_TL_CHOSEN, i, it->start);
+    return true;
+}
+
+/* ---- A phone's keys ---- */
+
+/* The empty times they stop at: every half hour, or every step when that is longer. */
+static int slot_min(const ui_timeline_t *t)
+{
+    return t->step > 30 ? t->step : 30;
+}
+
+static bool taken(const ui_timeline_t *t, int minute)
+{
+    for (int i = 0; i < t->n; i++) {
+        if (t->items[i].start < minute + slot_min(t) && t->items[i].end > minute) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Puts the keys on what begins at `minute`: its first item, or the empty time. */
+static void keys_to(ui_timeline_t *t, int minute)
+{
+    int8_t col[UI_TL_MAX], cols[UI_TL_MAX];
+    layout(t, col, cols);
+    t->k_min = (int16_t)minute;
+    t->k_item = -1;
+    for (int i = 0; i < t->n; i++) {
+        if (t->items[i].start == minute && (t->k_item < 0 || col[i] < col[t->k_item])) {
+            t->k_item = (int16_t)i;
+        }
+    }
+}
+
+/* Still right after the app changed the items? Else on the first thing in sight. */
+static void keys_check(ui_timeline_t *t, const ui_widget_t *w)
+{
+    if (t->k_item >= t->n || (t->k_item >= 0 && t->items[t->k_item].start != t->k_min) ||
+        (t->k_item < 0 && t->k_min >= 0 && taken(t, t->k_min))) {
+        t->k_item = -1;
+        for (int i = 0; i < t->n; i++) {
+            if (t->k_min >= 0 && t->items[i].start <= t->k_min + slot_min(t) - 1 &&
+                t->items[i].end > t->k_min) {
+                t->k_item = (int16_t)i; /* one just added at the empty time */
+                t->k_min = t->items[i].start;
+                return;
+            }
+        }
+        if (t->k_min >= 0 && !taken(t, t->k_min)) {
+            return;
+        }
+        t->k_min = -1;
+    }
+    if (t->k_min < 0) {
+        int first = minute_at(t, w, w->r.y), best = -1;
+        for (int i = 0; i < t->n; i++) {
+            int s = t->items[i].start;
+            if (s >= first && s < minute_at(t, w, w->r.y + w->r.h - 8) &&
+                (best < 0 || s < t->items[best].start)) {
+                best = i;
+            }
+        }
+        int slot = slot_min(t);
+        keys_to(t, best >= 0 ? t->items[best].start : (first + slot - 1) / slot * slot);
+    }
+}
+
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    ui_timeline_t *t = (ui_timeline_t *)w->data;
+    if (i != 0) {
+        return false;
+    }
+    keys_check(t, w);
+    if (t->k_item >= 0) {
+        int8_t col[UI_TL_MAX], cols[UI_TL_MAX];
+        layout(t, col, cols);
+        *r = block_rect(t, w, t->k_item, col[t->k_item], cols[t->k_item]);
+    } else {
+        int y = y_of(t, w, t->k_min), x = w->r.x + label_w(t);
+        *r = ui_rect(x, y, w->r.w - label_w(t) - BAR_W, y_of(t, w, t->k_min + 30) - y + 1);
+    }
+    ui_rect_t in = ui_rect_intersect(*r, w->r);
+    *r = in.w > 4 && in.h > 4 ? in : ui_rect(w->r.x, w->r.y, w->r.w, 5); /* scrolled away */
+    return true;
+}
+
+/* Scrolls so that the place the keys are on shows. */
+static void keys_show(ui_timeline_t *t, const ui_widget_t *w)
+{
+    if (t->k_item >= 0) {
+        ui_timeline_reveal(t, w, t->k_item);
+        return;
+    }
+    int y0 = y_of(t, w, t->k_min) - w->r.y, y1 = y_of(t, w, t->k_min + 30) + 1 - w->r.y;
+    int by = y0 < 0 ? y0 : y1 > w->r.h ? y1 - w->r.h : 0;
+    t->top = (int16_t)clampi(t->top + by, 0, max_top(t, w));
+}
+
+static bool key(ui_widget_t *w, int k)
+{
+    ui_timeline_t *t = (ui_timeline_t *)w->data;
+    keys_check(t, w);
+    if (k == KEY_OK) {
+        t->chosen = t->k_item;
+        post(w, t, t->k_item >= 0 ? UI_TL_CHOSEN : UI_TL_TAPPED, t->k_item, t->k_min);
+        return true;
+    }
+    if (k == KEY_UP || k == KEY_DOWN) { /* the next thing that begins, an item or an empty time */
+        int dir = k == KEY_DOWN ? 1 : -1, best = -1, slot = slot_min(t);
+        for (int i = 0; i < t->n; i++) {
+            int s = t->items[i].start;
+            if ((s - t->k_min) * dir > 0 && (best < 0 || (best - s) * dir > 0)) {
+                best = s;
+            }
+        }
+        for (int m = t->first_hour * 60; m < t->last_hour * 60; m += slot) {
+            if ((m - t->k_min) * dir > 0 && (best < 0 || (best - m) * dir > 0) && !taken(t, m)) {
+                best = m;
+            }
+        }
+        if (best < t->first_hour * 60 || best >= t->last_hour * 60) {
+            return false;
+        }
+        keys_to(t, best);
+        keys_show(t, w);
+        return true;
+    }
+    if (t->k_item < 0) {
+        return false;
+    }
+    int8_t col[UI_TL_MAX], cols[UI_TL_MAX]; /* Left and Right: the ones beside it */
+    layout(t, col, cols);
+    const ui_tl_item_t *at = &t->items[t->k_item];
+    int dir = k == KEY_RIGHT ? 1 : -1, best = -1;
+    for (int i = 0; i < t->n; i++) {
+        int d = (col[i] - col[t->k_item]) * dir;
+        if (d > 0 && t->items[i].start < at->end && t->items[i].end > at->start &&
+            (best < 0 || d < (col[best] - col[t->k_item]) * dir)) {
+            best = i;
+        }
+    }
+    if (best < 0) {
+        return false;
+    }
+    t->k_item = (int16_t)best;
+    t->k_min = t->items[best].start;
+    keys_show(t, w);
     return true;
 }

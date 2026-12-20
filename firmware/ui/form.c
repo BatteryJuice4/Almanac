@@ -2154,7 +2154,8 @@ static void stepper_step(ui_widget_t *w, int part)
 
 static void draw_pane(ui_form_t *f, ui_widget_t *p);
 static ui_widget_t *pane_of(ui_form_t *f, const ui_widget_t *w);
-static void draw_rich(ui_widget_t *w);
+static bool spot_now(ui_widget_t *w, ui_rect_t *r);
+static void draw_rich(const ui_form_t *f, ui_widget_t *w);
 static void draw_qr(ui_widget_t *w);
 static void draw_image(ui_widget_t *w);
 static void draw_split(const ui_widget_t *w, bool pressed);
@@ -2231,7 +2232,7 @@ static void draw_widget_raw(ui_form_t *f, ui_widget_t *w, bool pressed)
         draw_pane(f, w);
         break;
     case UI_RICH:
-        draw_rich(w);
+        draw_rich(f, w);
         break;
     case UI_QR:
         draw_qr(w);
@@ -2496,6 +2497,10 @@ static int s_tab_at;
 
 static bool spot_rect(const ui_widget_t *w, int i, ui_rect_t *r)
 {
+    if (w->kind == UI_RICH) { /* the links in sight */
+        int n;
+        return ui_rich_seen_link((ui_widget_t *)w, i, r, &n);
+    }
     if (w->kind == UI_GADGET) {
         ui_gadget_t *g = w->data;
         return i >= 0 && g && g->spot && g->spot((ui_widget_t *)w, i, r);
@@ -2517,12 +2522,27 @@ static bool spot_rect(const ui_widget_t *w, int i, ui_rect_t *r)
 
 static int spot_at(const ui_widget_t *w)
 {
+    if (w->kind == UI_RICH) {
+        ui_rich_t *rt = w->data;
+        ui_rect_t r;
+        int n;
+        for (int i = 0; rt && rt->at && ui_rich_seen_link((ui_widget_t *)w, i, &r, &n); i++) {
+            if (n == rt->at) {
+                return i;
+            }
+        }
+        return -1;
+    }
     return w->kind == UI_GADGET ? ((ui_gadget_t *)w->data)->at : s_tab_at;
 }
 
 static void spot_set(ui_widget_t *w, int i)
 {
-    if (w->kind == UI_GADGET) {
+    if (w->kind == UI_RICH) {
+        ui_rect_t r;
+        int n;
+        ((ui_rich_t *)w->data)->at = ui_rich_seen_link(w, i, &r, &n) ? (uint16_t)n : 0;
+    } else if (w->kind == UI_GADGET) {
         ((ui_gadget_t *)w->data)->at = (int16_t)i;
     } else {
         s_tab_at = i;
@@ -2569,6 +2589,11 @@ bool ui_form_focusable(const ui_widget_t *w)
         ui_rect_t r;
         return phone() && spot_rect(w, 0, &r);
     }
+    case UI_RICH: { /* to read on in, and for its links */
+        ui_rect_t r;
+        return phone() && w->data &&
+               (spot_rect(w, 0, &r) || ui_rich_max_top((ui_widget_t *)w) > 0);
+    }
     case UI_TABS: /* not a toolbar's or path's: nothing in them stays chosen */
         return phone() || (w->style != UI_S_TABS_TOOLBAR && w->style != UI_S_TABS_PATH);
     case UI_FIELD:
@@ -2587,6 +2612,9 @@ static ui_rect_t ring_rect(const ui_widget_t *w)
 static void draw_ring(ui_form_t *f, const ui_widget_t *w)
 {
     (void)f;
+    if (w->kind == UI_RICH) {
+        return; /* its link is marked: draw_rich() */
+    }
     ui_rect_t r = ring_rect(w);
     ui_color_t c = ui_role(UI_ROLE_TEXT);
     if (spot_now((ui_widget_t *)w, &r)) { /* a frame around the spot */
@@ -2618,7 +2646,7 @@ static void erase_ring(ui_form_t *f)
     }
     ui_rect_t r = ring_rect(k);
     ui_rect_t old;
-    if (spot_now(k, &old)) {
+    if (spot_now(k, &old) || k->kind == UI_RICH) {
         draw_widget(f, k, false);
         return;
     }
@@ -2706,6 +2734,14 @@ static int way_to(ui_rect_t a, ui_rect_t b, int key);
 static bool focus_press(ui_form_t *f, ui_widget_t *w)
 {
     ui_rect_t s;
+    ui_gadget_t *g = w->kind == UI_GADGET ? w->data : NULL;
+    if (phone() && g && g->key) {
+        bool done = g->key(w, KEY_OK);
+        if (ui_form_active() == f) {
+            draw_widget(f, w, false);
+        }
+        return done;
+    }
     if (spot_now(w, &s)) {
         int x = s.x + s.w / 2, y = s.y + s.h / 2;
         if (pen_down(f, x, y)) {
@@ -2767,6 +2803,23 @@ static bool focus_press(ui_form_t *f, ui_widget_t *w)
 static bool focus_arrow(ui_form_t *f, ui_widget_t *w, int key)
 {
     ui_rect_t from, to;
+    ui_gadget_t *gd = w->kind == UI_GADGET ? w->data : NULL;
+    if (phone() && gd && gd->key) {
+        bool moved = gd->key(w, key);
+        if (moved) {
+            draw_widget(f, w, false);
+        }
+        return moved;
+    }
+    if (w->kind == UI_RICH) { /* its links in the order they are read */
+        int i = spot_now(w, &from) ? spot_at(w) : -1, next = i + (key == KEY_DOWN ? 1 : -1);
+        if (i < 0 || (key != KEY_UP && key != KEY_DOWN) || !spot_rect(w, next, &to)) {
+            return false;
+        }
+        spot_set(w, next);
+        draw_widget(f, w, false);
+        return true;
+    }
     if (spot_now(w, &from)) {
         int best = -1, near = 0;
         for (int i = 0; spot_rect(w, i, &to); i++) {
@@ -4431,7 +4484,7 @@ static ui_widget_t rich_bar(ui_widget_t *w, ui_scroll_t *sb)
                          .data = sb};
 }
 
-static void draw_rich(ui_widget_t *w)
+static void draw_rich(const ui_form_t *f, ui_widget_t *w)
 {
     ui_fb_fill_rect(w->r.x, w->r.y, w->r.w, w->r.h, ui_role(UI_ROLE_FORM_BG));
     if (w->style == UI_S_RICH_FRAME) {
@@ -4441,6 +4494,8 @@ static void draw_rich(ui_widget_t *w)
     if (!rt) {
         return;
     }
+    ui_rect_t at;
+    rt->keyed = f && f->kring && f->kfocus == w->id && spot_now(w, &at);
     ui_rich_paint(w);
     if (rt->bar > 0) {
         ui_scroll_t sb;
@@ -4803,6 +4858,20 @@ static void rich_step(ui_form_t *f, ui_widget_t *w, int part)
                : part == PART_PAGE_DOWN ? sb.page
                                         : 0;
     rich_to(f, w, sb.value + step);
+}
+
+/* The text held: to copy. */
+static void rich_hold_menu(ui_widget_t *w)
+{
+    ui_rich_t *rt = w->data;
+    size_t mark = os_app_heap_mark();
+    int cap = rt->len + 1 + rt->len / 4 + 16; /* bullets and bytes of code points */
+    char *t = os_app_alloc_raw((size_t)cap);
+    if (t) {
+        ui_rich_plain(rt, t, cap);
+        ui_text_hold_menu(t);
+    }
+    os_app_heap_release(mark);
 }
 
 static void rich_pen_down(ui_form_t *f, ui_widget_t *w, int x, int y)
@@ -5615,15 +5684,7 @@ static void repeat_tick(ui_form_t *f)
         } else {
             s_hold_at = 0;
             f->track = -1;
-            ui_rich_t *rt = w->data;
-            size_t mark = os_app_heap_mark();
-            int cap = rt->len + 1 + rt->len / 4 + 16; /* bullets and bytes of code points */
-            char *t = os_app_alloc_raw((size_t)cap);
-            if (t) {
-                ui_rich_plain(rt, t, cap);
-                ui_text_hold_menu(t);
-            }
-            os_app_heap_release(mark);
+            rich_hold_menu(w);
         }
     } else if (w->kind == UI_FIELD && f->track_part == PART_NONE && s_hold_at) {
         uint64_t now = hal_time_ms();
@@ -5742,8 +5803,8 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
             if (fw) {
                 ui_pane_reveal(f, fw); /* typing into it brings it into sight */
             }
-            ui_field_insert(f, f->focus, e->key.code);
-            return true;
+            /* Return that a one-line field has no use for is the app's. */
+            return ui_field_insert(f, f->focus, e->key.code) || e->key.code != '\n';
         }
         return false;
     case EVT_KEY_DOWN:
@@ -6090,12 +6151,15 @@ void ui_form_soft_names(ui_form_t *f, const char **left, const char **mid, const
     }
     ui_widget_t *d = default_button(f), *b = ui_form_back_button(f), *w = ringed(f);
     ui_widget_t *ok = ok_button(f);
+    ui_rect_t at;
     *left = ok ? ok->text : ui_form_menus(f) ? "Menu" : d ? d->text : "";
     *right = b ? b->text : "Back";
     if (!w) {
         *mid = d ? d->text : "";
     } else if (w->kind == UI_FIELD) {
         *mid = ((ui_field_t *)w->data)->multiline ? "" : ok ? ok->text : d ? d->text : "";
+    } else if (w->kind == UI_RICH && !spot_rect(w, 0, &at)) {
+        *mid = d ? d->text : "";
     } else if (w->kind != UI_SLIDER && w->kind != UI_STEPPER &&
                (w->kind != UI_TABS || w->style == UI_S_TABS_TOOLBAR ||
                 w->style == UI_S_TABS_PATH)) {
@@ -6140,7 +6204,8 @@ static void keys_begin(ui_form_t *f)
         for (int i = 0; i < f->count && (!w || !ui_form_focusable(w)); i++) {
             ui_widget_t *c = &f->widgets[i];
             bool main = c->kind == UI_LIST || c->kind == UI_TABLE || c->kind == UI_MONTH ||
-                        c->kind == UI_FIELD;
+                        c->kind == UI_FIELD || c->kind == UI_RICH ||
+                        (c->kind == UI_GADGET && c->data && ((ui_gadget_t *)c->data)->key);
             w = pass || main ? c : NULL;
         }
     }
@@ -6241,6 +6306,15 @@ static bool read_on(ui_form_t *f, const ui_widget_t *best, bool up)
         int part = up ? PART_PAGE_UP : PART_PAGE_DOWN;
         if (w->kind == UI_RICH) {
             rich_step(f, w, part);
+            int last = -1;
+            ui_rect_t r;
+            for (int k = 0; up && ringed(f) == w && spot_rect(w, k, &r); k++) {
+                last = k;
+            }
+            if (last >= 0) { /* going up: in at the last link */
+                spot_set(w, last);
+                draw_widget(f, w, false);
+            }
         } else {
             scroll_do_part(f, w, part);
         }
@@ -6305,7 +6379,9 @@ static bool arrow(ui_form_t *f, int key)
         int at = -1;
         for (int i = 0; spot_rect(best, i, &to); i++) {
             int d = way_to(from, to, key);
-            if (d >= 0 && (at < 0 || d < near)) {
+            if (best->kind == UI_RICH) {
+                at = key == KEY_UP ? i : 0; /* from below: its last link in sight */
+            } else if (d >= 0 && (at < 0 || d < near)) {
                 at = i;
                 near = d;
             }
@@ -6392,6 +6468,12 @@ static bool phone_key(ui_form_t *f, int key)
         }
         if (w && w->kind == UI_FIELD) {
             field_ok_held(f, w);
+            return true;
+        }
+        if (w && w->kind == UI_RICH) {
+            s_hold_x = (int16_t)(w->r.x + w->r.w / 2);
+            s_hold_y = (int16_t)(w->r.y + w->r.h / 3);
+            rich_hold_menu(w);
             return true;
         }
         if (row < 0 || !(w->flags & UI_F_HOLD) || !ui_form_tap_point(f, w->id, row, 0, &x, &y)) {

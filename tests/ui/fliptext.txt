@@ -1,0 +1,53 @@
+# themes: both
+# device: phone
+# The flip phone's keys in text and timelines (docs/phone.md), through SDK examples: a styled text's
+# links in the order they are read, OK following one, pages turned on the way; a day timeline's items
+# and empty times, the ones side by side, an item added where the keys were.
+settime 2026-12-18T10:20
+copydir sdk/examples/dayplan.pda /sd/PDA/apps/dayplan.pda
+copydir sdk/examples/help.pda /sd/PDA/apps/help.pda
+usb connect
+usb eject
+wait 100
+app dayplan
+wait 50
+check fliptext_day0_$THEME
+key down
+wait 40
+key down
+wait 40
+check fliptext_day1_$THEME
+key right
+wait 40
+key ok
+wait 40
+check fliptext_day2_$THEME
+key down
+wait 40
+key down
+wait 40
+key down
+wait 40
+key ok
+wait 40
+check fliptext_day3_$THEME
+app help
+wait 100
+check fliptext_page0_$THEME
+key down
+wait 40
+check fliptext_page1_$THEME
+key down
+wait 40
+check fliptext_page2_$THEME
+key ok
+wait 100
+check fliptext_page3_$THEME
+key down
+wait 40
+check fliptext_page4_$THEME
+key down
+wait 40
+key down
+wait 40
+check fliptext_page5_$THEME

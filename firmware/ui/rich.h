@@ -45,6 +45,9 @@ int ui_rich_max_top(ui_widget_t *w);
 void ui_rich_paint(ui_widget_t *w);
 /* The link (1..) under a point on the screen, 0 if none. */
 int ui_rich_link_at(ui_widget_t *w, int x, int y);
+/* The i-th link in sight: its box (the first line of it) and its number in n; false past the
+ * last. For a phone's keys. */
+bool ui_rich_seen_link(ui_widget_t *w, int i, ui_rect_t *r, int *n);
 /* Copies link n's target (from the text's "(...)") into out; its length, or -1. */
 int ui_rich_link_target(const ui_rich_t *rt, int n, char *out, int cap);
 

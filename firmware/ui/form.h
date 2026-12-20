@@ -260,6 +260,9 @@ typedef struct {
      * false when there are no more. The arrows move a frame between them and OK taps the one
      * framed. NULL: the keys pass it by. */
     bool (*spot)(struct ui_widget *w, int i, ui_rect_t *r);
+    /* Or the gadget keeps one place for the keys itself: spot 0, which this moves for an arrow
+     * (KEY_UP..KEY_RIGHT; false: no further that way) and works for KEY_OK. NULL: as above. */
+    bool (*key)(struct ui_widget *w, int key);
     int16_t at; /* the spot the keys are on; an app may set it before drawing */
 } ui_gadget_t;
 
@@ -313,6 +316,8 @@ typedef struct {
     int16_t bar_w;    /* the width `bar` was worked out for */
     uint16_t hl_start, hl_end; /* found text (offsets in text), none if equal */
     uint16_t press;   /* the link held down (1..), 0 = none */
+    uint16_t at;      /* the link a phone's keys are on (1..) */
+    bool keyed;       /* ... and it shows */
 } ui_rich_t;
 
 typedef struct ui_widget {
