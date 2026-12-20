@@ -4418,3 +4418,17 @@ the device always, and a password of the user's as well if they want one.
 - `hal_keypad()` and `hal_lid_*` are new in `hal.h`. `port/common` answers "none" for every port, so
   `HAL_VERSION` stays as it is.
 - **Not decided:** chip, modem, parts, voice calls.
+
+## 2026-12-19: Voice calls on the flip phone
+
+- **The user's choices:** an incoming call rings and opens the call screen over whatever app is in use;
+  opening the lid answers and closing it hangs up; voicemail and the speakerphone belong in the first version.
+- **Voice never passes through the processor.** The modem's codec goes to the earpiece, speaker and
+  microphone, so calls work while the OS is busy and need no new HAL. A cellular *module* on a handheld
+  therefore has no calls: Calls is offered only with the phone's keys and a modem (`OS_APP_NEEDS_CALLS`).
+- **New file:** `PDA/calls/calls.jsonl` (`docs/phone.md`). No `pda.h` change and no `HAL_VERSION` change.
+- **`+CLCC` is the truth.** The modem reports changes by itself and is asked every 5 s, so one lost line
+  can't leave a finished call on the screen. "NO CARRIER" while two callers are there says nothing about
+  which one left, so then it asks.
+- **Closing a ringing phone silences it** and does not decline, so opening it can still answer.
+- The commands are from the A7670's manual and 3GPP TS 27.007, from memory, untested on a modem.

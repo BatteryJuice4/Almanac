@@ -107,6 +107,24 @@ const help_page_t help_pages[] = {
      "- Choose a channel or a person, write, and tap **Send**.\n"
      "- The list of nodes shows who the radio has heard, and when.\n"
      "- Messages are kept on the card, and new ones show in the notification list.\n"},
+    {"en", "calls",
+     "The phone's calls, newest first. An arrow up is a call you made, an arrow down one you took, a cross one missed or declined.\n"
+     "\n"
+     "- Type a number anywhere and press **Call**. Hold 0 for +. Back rubs out.\n"
+     "- Press **Call** on a call in the list to call back; OK gives its menu.\n"
+     "- Hold 1 to call your voicemail. New messages stand at the top of the list.\n"
+     "\n"
+     "# A call comes in\n"
+     "\n"
+     "It rings over any app. **Call** or OK answers, **End** declines, a volume key silences it. With the phone closed, opening it answers.\n"
+     "\n"
+     "# During a call\n"
+     "\n"
+     "The number keys send tones. The soft keys mute the microphone and put the call away: the Call key shows it again. OK turns the speakerphone on and off. **End**, or closing the phone, hangs up.\n"
+     "\n"
+     "# Emergency calls\n"
+     "\n"
+     "Emergency numbers can be called with no SIM card, and from the lock screen with the Call key.\n"},
     {"en", "messages",
      "Text messages, with a cellular module and a SIM card.\n"
      "\n"

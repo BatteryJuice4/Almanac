@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "os/alarm.h"
 #include "os/battery.h"
+#include "os/call.h"
 #include "os/cell.h"
 #include "os/dt.h"
 #include "os/notify.h"
@@ -19,7 +20,7 @@
 #define LID_MAX 160 /* pixels a side at most */
 
 typedef struct {
-    char time[12], date[24], texts[24], news[40], alarm[16];
+    char time[12], date[24], texts[24], news[40], alarm[16], caller[CALL_NAME_MAX];
     int batt, bars;
 } lid_t;
 
@@ -55,6 +56,9 @@ static void fill(lid_t *l)
     if (a >= 0) {
         dt_from_secs(tz_local(a), &d);
         dt_format_time(d.hour, d.min, l->alarm, sizeof(l->alarm));
+    }
+    if (call_ringing()) {
+        snprintf(l->caller, sizeof(l->caller), "%s", call_who());
     }
     l->batt = battery_percent();
     l->bars = cell_present() && cell_on() ? cell_bars() : -2;
@@ -124,6 +128,17 @@ void lid_tick(bool force)
     ui_fb_target(NULL, 0, 0);
     big(px, px + LID_BYTES, w, 18, l.time);
     ui_fb_target(px, w, h);
+    if (l.caller[0]) {
+        center(&ui_font_std, w, 62, tr("Incoming call"));
+        ui_fb_fill_rect(0, h - 46, w, 28, UI_BLACK);
+        const ui_font_t *f = ui_font_fit(&ui_font_large, l.caller, w - 8);
+        int tw = ui_text_width(f, l.caller);
+        ui_text_draw_trunc(f, tw > w - 8 ? 4 : (w - tw) / 2, ui_text_center_y(f, h - 46, 28), l.caller, w - 8, UI_WHITE);
+        center(&ui_font_small, w, h - 14, tr("Open to answer"));
+        ui_fb_target(NULL, 0, 0);
+        hal_lid_flush(px);
+        return;
+    }
     center(&ui_font_std, w, 62, l.date);
     if (l.texts[0]) {
         center(&ui_font_bold, w, h - 40, l.texts);

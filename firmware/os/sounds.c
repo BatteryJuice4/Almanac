@@ -19,8 +19,14 @@ static const hal_tone_t s_message[] = {{2400, 90, true}, {0, 60, true}, {3200, 1
 static const hal_tone_t s_alarm[] = {{3000, 120, true}, {0, 80, true},  {3000, 120, true},
                                      {0, 80, true},     {3000, 120, true}, {0, 900, false}};
 
+static const hal_tone_t s_call[] = {{2600, 70, true},  {3100, 70, true}, {2600, 70, true}, {3100, 70, true},
+                                    {0, 120, false},   {3100, 140, true}, {2600, 140, true}, {0, 1800, false}};
+_Static_assert(N(s_call) <= HAL_TONES_MAX, "the ring fits");
+#define SND_CALL (-2) /* not one of pda.h's */
+
 static uint64_t s_until;  /* when what plays now ends */
-static bool s_ringing;    /* it is an alarm */
+static bool s_ringing;    /* it is an alarm or a call */
+static bool s_last_ring;  /* the call's */
 static int s_last, s_how; /* snd_last() */
 
 int snd_have(void)
@@ -116,11 +122,11 @@ static void play(int what, const hal_tone_t *t, int n, int times)
     }
     hal_tones(out, n, times);
     s_until = hal_time_ms() + (uint64_t)(ms * times);
-    s_ringing = what == PDA_SOUND_ALARM;
+    s_ringing = what == PDA_SOUND_ALARM || what == SND_CALL;
     static const char *const k_name[] = {"", "key", "message", "alarm"};
     static const char *const k_how[] = {"", "sound", "vibration", "sound and vibration"};
     if (what != PDA_SOUND_KEY) {
-        LOG_I(TAG, "%s: %s", what < 0 ? "beep" : k_name[what], k_how[used]);
+        LOG_I(TAG, "%s: %s", what == SND_CALL ? "call" : what < 0 ? "beep" : k_name[what], k_how[used]);
     }
     s_last = what;
     s_how = used;
@@ -188,6 +194,19 @@ void snd_stop(void)
     s_ringing = false;
 }
 
+void snd_ring(bool on)
+{
+    if (!on) {
+        if (ringing() && s_last_ring) {
+            snd_stop();
+        }
+        s_last_ring = false;
+    } else if (!ringing() && !snd_quiet_now()) {
+        play(SND_CALL, s_call, N(s_call), 40); /* a round is 2.5 s: longer than any network rings */
+        s_last_ring = true;
+    }
+}
+
 void snd_finish(void)
 {
     uint64_t now = hal_time_ms();
@@ -200,7 +219,7 @@ void snd_finish(void)
 void snd_handle(const evt_t *e)
 {
     if ((e->type == EVT_PEN_DOWN || e->type == EVT_KEY_DOWN) && ringing()) {
-        LOG_I(TAG, "alarm silenced");
+        LOG_I(TAG, "silenced");
         snd_stop();
     }
 }

@@ -25,6 +25,28 @@ static void test_decode_known(void)
     CHECK(!sms_decode_deliver("07917283ZZ", &d)); /* not hex */
 }
 
+/* The network's news about voicemail: not a text (TS 23.038 4, TS 23.040 9.2.3.24.2) */
+static void test_voicemail(void)
+{
+    sms_deliver_t d;
+    CHECK(sms_decode_deliver("0004038155F500006221911490000000", &d)); /* an ordinary one first */
+    CHECK_EQ(d.voicemail, -1);
+    CHECK(!d.discard);
+    char hex[SMS_PDU_HEX_MAX];
+    int n = sms_encode_deliver("+15550000", 1765000000, " ", 1, 0, hex, sizeof(hex));
+    CHECK(n > 0);
+    memcpy(hex + n - 20, "C8", 2); /* on, voicemail, discard; no header: how many is not said */
+    CHECK(sms_decode_deliver(hex, &d));
+    CHECK(d.discard);
+    CHECK(d.voicemail > 0);
+    memcpy(hex + n - 20, "C0", 2); /* none left */
+    CHECK(sms_decode_deliver(hex, &d));
+    CHECK_EQ(d.voicemail, 0);
+    memcpy(hex + n - 20, "C9", 2); /* a fax */
+    CHECK(sms_decode_deliver(hex, &d));
+    CHECK_EQ(d.voicemail, -1);
+}
+
 static void test_submit_known(void)
 {
     /* "hellohello" to +46708251358, no validity period: the 7-bit packing is the
@@ -131,6 +153,7 @@ int main(int argc, char **argv)
     test_data_setup(argc, argv);
     test_decode_known();
     test_submit_known();
+    test_voicemail();
     test_roundtrips();
     test_names_and_zones();
     TEST_MAIN_END();

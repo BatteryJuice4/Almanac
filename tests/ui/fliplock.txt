@@ -1,0 +1,57 @@
+# themes: mono
+# device: phone
+# The locked flip phone (os/lock.c, docs/phone.md "Calls"): a call can be answered but not used as a
+# way in, and the Call key dials emergency numbers only.
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Ng;Ana;;;\nFN:Ana\sNg\nTEL;TYPE=CELL:07700\s900123\nEND:VCARD\n
+wait 2500
+app security
+key ok
+wait 100
+type tulip7\n
+wait 100
+type tulip7\n
+wait 100
+key down
+key down
+key ok
+wait 100
+check fliplock_security_$THEME
+key end down
+wait 1500
+key end up
+wait 1000
+power state off
+key ok
+wait 3000
+check fliplock_locked_$THEME
+# a friend's number is refused, an emergency number goes
+key call
+wait 100
+type 07700900123
+key soft1
+wait 200
+check fliplock_refused_$THEME
+key ok
+wait 100
+key call
+wait 100
+type 112
+key soft1
+wait 600
+cell call alerting 112
+check fliplock_sos_$THEME
+key end
+wait 2000
+# somebody calls: answered, hung up, and still locked
+cell ring 07700900123
+wait 300
+check fliplock_ringing_$THEME
+key call
+wait 300
+cell call active 07700900123
+key soft2
+wait 200
+key end
+wait 2500
+cell call none
+check fliplock_locked_$THEME

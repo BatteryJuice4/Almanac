@@ -13,7 +13,7 @@ new`); what a device can do reaches apps as features (`part_*`, `pda_feature()`,
 |---|---|---|---|
 | **Almanac** (the handheld) | 4.4" 240 × 320, black and white | stylus, writing area, 9 buttons | Rev 0 / Rev 1 being designed |
 | **Tablet** | larger (around 6"–8") | stylus, writing area, buttons | someday; mostly a new panel |
-| **Flip phone** | 2.8" 240 × 320, and a small lid screen | number keys, soft keys, 4-way pad; no touch | someday; layout in the simulator (`docs/phone.md`), voice calls to come |
+| **Flip phone** | 2.8" 240 × 320, and a small lid screen | number keys, soft keys, 4-way pad; no touch | someday; layout and voice calls in the simulator (`docs/phone.md`) |
 
 ## The handheld (now)
 
@@ -70,7 +70,7 @@ writing area on the screen**, a microphone, a speaker, a buzzer and vibration, a
   uses keys only, to check each app.
 - **T9 text entry:** multi-tap and predictive (from the word lists; Greek, Cyrillic and kana keypads
   too), a key to switch, numbers held down; in every field.
-- **Voice calls:** a dialer, incoming-call screen, call log, contacts' numbers from Address Book,
+- **Voice calls** (done in the simulator 2026-12-19, `docs/phone.md` "Calls"): a dialer, incoming-call screen, call log, contacts' numbers from Address Book,
   in-call volume and the speakerphone; the modem's own voice path (the A7670's PCM or analog audio)
   joined to the phone's microphone and speaker; emergency numbers; audio routing through
   `aout_*`. A new `docs/` page and decisions first (certification, emergency calls: `docs/licensing.md`).

@@ -1125,7 +1125,11 @@ the key layer `os/keypad.c`, the status line and soft keys `ui/phonebar.c`, the 
 only 2026-12-19** (`ui_gadget_t.spot`, `ui_list_t.skip`, hints for keys in `os/tr_keys.c`: **a new "Tap ..." text gets a
 row there**; `tests/ui/flipapps.txt`). Help in the keys'
 words: `assets/help/en-keys.md`. **Words on the number keys 2026-12-19** (one press a letter, `ui/wordkeys.c`, `words_by_keys`; Greek and Cyrillic
-letters too; `tests/ui/{flipwords,flipalpha}.txt`). Left: card apps, kana on the number keys, voice calls. **A new dialog or screen must work with arrows, OK and the soft keys; one
+letters too; `tests/ui/{flipwords,flipalpha}.txt`). **Voice calls done in the simulator 2026-12-19**
+(user: rings over any app, the lid answers and hangs up, voicemail and speakerphone; `docs/phone.md` "Calls"): the service
+`os/call.c` on `os/cell.c`'s modem, `apps/calls` (list, dialling, the call screen), `PDA/calls/calls.jsonl`, the Call key through
+`call_set_here()`, emergency calls without a SIM and from the lock screen; `tests/ui/flipcalls.txt`, `tests/unit/test_cell.c`.
+Untested on a real modem. Left: card apps, kana on the number keys. **A new dialog or screen must work with arrows, OK and the soft keys; one
 that is not a form names them with `ui_soft_set()`.** Signing certificates wait until the device is sold (user).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

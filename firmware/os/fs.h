@@ -19,6 +19,7 @@
  *   music/          the user's music, MP3 / Opus / WAV, in any folders (os/media.h, docs/music.md)
  *   podcasts/       podcast episodes; .positions.txt keeps where each was left (docs/music.md)
  *   sms/messages.jsonl  text messages, one JSON line each (os/cell.h, docs/cellular.md)
+ *   calls/calls.jsonl   a phone's calls, one JSON line each (os/call.h, docs/phone.md)
  *   books/          Reader's books (.txt .md .epub .html); books/bookmarks/<book>.json their
  *                   places; books/.cache/ EPUB / HTML books as text (a cache, docs/reader.md)
  * Private records (os/priv.h): CLASS:PRIVATE in .ics / .vcf, "private": true in

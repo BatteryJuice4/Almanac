@@ -16,6 +16,9 @@
 #include "apps/address/bday.h"
 #include "apps/icons.h"
 #include "apps/trash/trash.h"
+#include "os/call.h"
+#include "os/sms_pdu.h"
+#include "os/tr.h"
 #include "os/beam.h"
 #include "os/qr_act.h"
 #include "os/find.h"
@@ -701,6 +704,7 @@ static void delete_card(void)
 /* ---- App ------------------------------------------------------------------------------- */
 
 static bool s_open_last; /* a card was just beamed here: open it at start */
+static char s_new_phone[40]; /* Calls: a new card with this number */
 static int s_find_open = -1; /* a card picked in Find: open it at start */
 
 static int fill_card(char *out, int cap, void *ctx)
@@ -830,6 +834,51 @@ void address_find_setup(void)
     find_register(&src);
 }
 
+void address_new_with(const char *phone)
+{
+    snprintf(s_new_phone, sizeof(s_new_phone), "%s", phone);
+    os_switch_app(&address_app);
+}
+
+/* The Call key (os/call.h): this contact's phone, chosen when there are several. */
+static bool call_here(char *num, int cap)
+{
+    int rec = s_form == &s_view_form ? s_rec
+              : s_form == &s_list_form && s_table.sel >= 0 ? addr_db_sorted(row_pos(s_table.sel)) : -1;
+    if (rec < 0 || priv_masked(addr_db_private(rec))) {
+        return false;
+    }
+    static const struct {
+        int f;
+        const char *label;
+    } k[] = {{ADDR_MOBILE, "Mobile:"}, {ADDR_WORK, "Work:"}, {ADDR_HOME, "Home:"}, {ADDR_OTHER, "Other:"}};
+    char value[4][SMS_NUM_MAX], label[4][72];
+    const char *items[4];
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        const char *v = addr_db_field(rec, k[i].f);
+        if (*v && !strchr(v, '@') && strpbrk(v, "0123456789")) {
+            sms_number_clean(v, value[n], sizeof(value[n]));
+            snprintf(label[n], sizeof(label[n]), "%s %.40s", tr(k[i].label), v);
+            items[n] = label[n];
+            n++;
+        }
+    }
+    if (!n) {
+        return false;
+    }
+    int c = 0;
+    if (n > 1) {
+        char name[48];
+        addr_db_full_name(rec, name, sizeof(name));
+        c = ui_choose(name, items, n, 0);
+    }
+    if (c >= 0) {
+        snprintf(num, (size_t)cap, "%s", value[c]);
+    }
+    return true;
+}
+
 static void address_start(void)
 {
     for (int i = 0; i < ADDR_EDIT_FIELDS; i++) {
@@ -856,6 +905,13 @@ static void address_start(void)
         show_list(-1);
     }
     s_open_last = false;
+    call_set_here(call_here);
+    if (s_new_phone[0] && addr_db_writable()) {
+        new_card();
+        snprintf(s_vals[ADDR_MOBILE], VAL_MAX, "%s", s_new_phone);
+        ui_form_draw(&s_edit_form);
+    }
+    s_new_phone[0] = '\0';
     if (!addr_db_writable()) {
         ui_alert(UI_ALERT_WARNING, "Address",
                  "contacts.vcf could not be read in full. The address book is read-only until "

@@ -6,6 +6,7 @@
 #include "apps/bluetooth/bluetooth.h"
 #include "apps/desksync/desksync.h"
 #include "apps/calc/calc.h"
+#include "apps/calls/calls.h"
 #include "apps/clock/clock.h"
 #include "apps/datebook/datebook.h"
 #include "apps/digitizer/digitizer.h"
@@ -71,7 +72,7 @@
 /* Launcher order. Hidden apps (launcher, developer apps) are reachable by name only. */
 const os_app_t *const apps_builtin[] = {
     &datebook_app, &address_app,  &todo_app,      &memo_app,      &calc_app,
-    &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &messages_app, &mail_app,      &terminal_app,      &settings_app,  &security_app,
+    &clock_app,    &ir_app,       &nfc_app,       &mesh_app,      &calls_app, &messages_app, &mail_app,      &terminal_app,      &settings_app,  &security_app,
     &phone_app,    &sketch_app,   &worldclock_app, &weather_app, &air_app, &camera_app, &gps_app, &photos_app, &files_app, &store_app, &macros_app, &trash_app, &voice_app, &thermal_app, &expense_app, &reader_app, &launcher_app, &gallery_app,   &find_app,      &notify_app,   &nowplaying_app, &testpattern_app,
     &sync_app,     &wifi_app,     &language_app, &words_app, &shortcuts_app, &sounds_app, &parts_app, &backup_app, &update_app, &bluetooth_app, &desksync_app, &phonesync_app, &display_app, &comfort_app, &datetime_app, &power_app, &battuse_app, &buttons_app, &about_app, &reset_app, &welcome_app, &digitizer_app, &hwtest_app,
 };
@@ -96,6 +97,7 @@ void apps_setup(void)
     link_set_sync_app(&phonesync_app);
     mesh_set_app(&mesh_app);
     cell_set_app(&messages_app);
+    calls_setup();
     mail_set_app(&mail_app);
     os_bind_key(KEY_APP1, &datebook_app);
     os_bind_key(KEY_APP2, &address_app);
@@ -107,7 +109,7 @@ void apps_setup(void)
         os_bind_key(KEY_APP2, &datebook_app);
         os_bind_key(KEY_APP3, &nowplaying_app);
         os_bind_key(KEY_APP4, NULL);
-        os_bind_key(KEY_CALL, &address_app); /* until there are calls (docs/devices.md) */
+        os_bind_key(KEY_CALL, &calls_app);
         ui_phonebar_set_icons(launcher_phone_icons);
     }
     os_set_key_choice(set_key_choice); /* Settings > Buttons */

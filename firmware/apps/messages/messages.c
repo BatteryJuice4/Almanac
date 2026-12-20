@@ -28,6 +28,7 @@
 #include "os/open.h"
 #include "os/air.h"
 #include "os/part.h"
+#include "os/call.h"
 #include "os/cell.h"
 #include "os/dbindex.h"
 #include "os/dt.h"
@@ -999,6 +1000,17 @@ void messages_open_to(const char *phone)
     os_switch_app(&messages_app);
 }
 
+/* The Call key (os/call.h): the other side of this conversation, or of the one chosen. */
+static bool call_here(char *num, int cap)
+{
+    const char *n = s_chat ? s_num : s_list.sel >= 0 && s_list.sel < s_conv_n ? s_conv[s_list.sel].num : "";
+    if (!n[0] || n[strspn(n, "+0123456789")]) {
+        return false; /* none, or a sender's name */
+    }
+    snprintf(num, (size_t)cap, "%s", n);
+    return true;
+}
+
 static void app_start(void)
 {
     s_conv = os_app_alloc(CONV_MAX * sizeof(conv_t));
@@ -1010,6 +1022,7 @@ static void app_start(void)
     names_load();
     s_conv_n = s_msg_n = s_skip = 0;
     cell_watch(true);
+    call_set_here(call_here);
     cell_clear_unread();
     show_list();
     open_kind_t kind;

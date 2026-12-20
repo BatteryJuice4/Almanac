@@ -1277,3 +1277,59 @@ Calendars from the web, shown beside yours. Choose Add... and give the address.	
 Mark Done	Marcar hecha	Marquer faite	Erledigt	完了にする	Segna fatta	Marcar feita	Oznacz jako zrobione	Позначити виконаним	Ολοκληρώθηκε
 Mark Not Done	Marcar pendiente	Marquer à faire	Nicht erledigt	未完了にする	Segna da fare	Marcar pendente	Oznacz jako niezrobione	Позначити невиконаним	Δεν ολοκληρώθηκε
 Spell...	Deletrear...	Épeler...	Buchstabieren...	1文字ずつ...	Scrivi a lettere...	Soletrar...	Przeliteruj...	По літерах...	Γράμμα γράμμα...
+Call	Llamar	Appeler	Anrufen	電話をかける	Chiama	Ligar	Zadzwoń	Подзвонити	Κλήση
+Calls	Llamadas	Appels	Anrufe	電話	Chiamate	Chamadas	Połączenia	Дзвінки	Κλήσεις
+Calling...	Llamando...	Appel en cours...	Wählt...	発信中...	Chiamata...	Ligando...	Łączenie...	Виклик...	Κλήση...
+Ringing...	Sonando...	Ça sonne...	Es klingelt...	呼び出し中...	Squilla...	Chamando...	Dzwoni...	Дзвонить...	Χτυπάει...
+Incoming call	Llamada entrante	Appel entrant	Eingehender Anruf	着信	Chiamata in arrivo	Chamada recebida	Połączenie przychodzące	Вхідний дзвінок	Εισερχόμενη κλήση
+Call ended	Llamada terminada	Appel terminé	Anruf beendet	通話終了	Chiamata terminata	Chamada encerrada	Koniec połączenia	Дзвінок завершено	Η κλήση τελείωσε
+Busy	Ocupado	Occupé	Besetzt	話し中	Occupato	Ocupado	Zajęte	Зайнято	Κατειλημμένο
+No answer	Sin respuesta	Pas de réponse	Keine Antwort	応答なし	Nessuna risposta	Sem resposta	Brak odpowiedzi	Немає відповіді	Καμία απάντηση
+The call didn't go through	No se pudo llamar	L'appel n'a pas abouti	Anruf nicht möglich	発信できませんでした	Chiamata non riuscita	A chamada falhou	Nie udało się połączyć	Не вдалося подзвонити	Η κλήση δεν έγινε
+Unknown number	Número oculto	Numéro masqué	Unbekannte Nummer	非通知	Numero sconosciuto	Número desconhecido	Nieznany numer	Невідомий номер	Άγνωστος αριθμός
+Missed call: %.40s	Llamada perdida: %.40s	Appel manqué : %.40s	Verpasster Anruf: %.40s	不在着信：%.40s	Chiamata persa: %.40s	Chamada perdida: %.40s	Nieodebrane: %.40s	Пропущений: %.40s	Αναπάντητη: %.40s
+%.36s is calling	Llama %.36s	%.36s appelle	%.36s ruft an	%.36sから着信	%.36s sta chiamando	%.36s está ligando	Dzwoni %.36s	Дзвонить %.36s	Καλεί: %.36s
+Silence	Silenciar	Silence	Stumm	消音	Silenzia	Silenciar	Wycisz	Стишити	Σίγαση
+Answer	Contestar	Répondre	Annehmen	応答	Rispondi	Atender	Odbierz	Відповісти	Απάντηση
+Decline	Rechazar	Refuser	Ablehnen	拒否	Rifiuta	Recusar	Odrzuć	Відхилити	Απόρριψη
+Mute	Sin micro	Micro coupé	Mikro aus	ミュート	Muto	Sem micro	Mikrofon	Мікрофон	Μικρόφωνο
+Unmute	Con micro	Micro actif	Mikro an	ミュート解除	Attiva mic.	Com micro	Włącz mikr.	Увімк. мікр.	Με μικρόφ.
+Muted	Sin micrófono	Micro coupé	Mikrofon aus	ミュート中	Microfono muto	Microfone mudo	Bez mikrofonu	Мікрофон вимк.	Χωρίς μικρόφωνο
+Earpiece	Auricular	Écouteur	Hörer	受話口	Auricolare	Fone	Słuchawka	Динамік	Ακουστικό
+Speakerphone	Altavoz	Haut-parleur	Freisprechen	スピーカー	Vivavoce	Viva-voz	Głośnomówiący	Гучний зв'язок	Ανοιχτή ακρόαση
+Open to answer	Abre para contestar	Ouvrir pour répondre	Zum Annehmen öffnen	開いて応答	Apri per rispondere	Abra para atender	Otwórz, by odebrać	Відкрийте, щоб відповісти	Ανοίξτε για απάντηση
+Call answers, End turns it down.	Llamar contesta, Fin rechaza.	Appel répond, Fin refuse.	Anruf nimmt an, Ende lehnt ab.	通話キーで応答、終話キーで拒否。	Chiama risponde, Fine rifiuta.	Ligar atende, Fim recusa.	Zielony odbiera, Koniec odrzuca.	«Виклик» відповідає, «Кінець» відхиляє.	Κλήση: απάντηση, Τέλος: απόρριψη.
+End hangs up. Closing the phone does too.	Fin cuelga. Cerrar el teléfono también.	Fin raccroche. Fermer le téléphone aussi.	Ende legt auf. Zuklappen auch.	終話キーか、閉じると切れます。	Fine riattacca. Chiudere il telefono anche.	Fim desliga. Fechar o telefone também.	Koniec rozłącza. Zamknięcie też.	«Кінець» завершує. Закриття теж.	Το Τέλος κλείνει. Το κλείσιμο επίσης.
+Type a number, or choose a call.	Escribe un número o elige una llamada.	Tapez un numéro ou choisissez un appel.	Nummer tippen oder Anruf wählen.	番号を入力、または通話を選択。	Scrivi un numero o scegli una chiamata.	Digite um número ou escolha.	Wpisz numer lub wybierz połączenie.	Введіть номер або виберіть дзвінок.	Γράψτε αριθμό ή επιλέξτε κλήση.
+Outgoing	Saliente	Sortant	Gewählt	発信	In uscita	Realizada	Wychodzące	Вихідний	Εξερχόμενη
+Incoming	Entrante	Entrant	Angenommen	着信	In arrivo	Recebida	Przychodzące	Вхідний	Εισερχόμενη
+Missed	Perdida	Manqué	Verpasst	不在着信	Persa	Perdida	Nieodebrane	Пропущений	Αναπάντητη
+Declined	Rechazada	Refusé	Abgelehnt	拒否	Rifiutata	Recusada	Odrzucone	Відхилений	Απορρίφθηκε
+Voicemail	Buzón de voz	Messagerie vocale	Mailbox	留守番電話	Segreteria	Correio de voz	Poczta głosowa	Голосова пошта	Τηλεφωνητής
+New voicemail	Nuevo mensaje de voz	Nouveau message vocal	Neue Mailbox-Nachricht	新しい留守電	Nuovo messaggio vocale	Nova mensagem de voz	Nowa poczta głosowa	Нова голосова пошта	Νέο φωνητικό μήνυμα
+Hold 1 in Calls to hear it.	Mantén 1 en Llamadas para oírlo.	Maintenez 1 dans Appels pour l'écouter.	In Anrufe 1 gedrückt halten.	「電話」で1を長押しして聞く。	Tieni premuto 1 in Chiamate.	Segure 1 em Chamadas para ouvir.	Przytrzymaj 1 w Połączeniach.	Утримуйте 1 у Дзвінках.	Κρατήστε το 1 στις Κλήσεις.
+%d new message	%d mensaje nuevo	%d nouveau message	%d neue Nachricht	新着%d件	%d messaggio nuovo	%d mensagem nova	Nowe: %d	Нових: %d	%d νέο μήνυμα
+%d new messages	%d mensajes nuevos	%d nouveaux messages	%d neue Nachrichten	新着%d件	%d messaggi nuovi	%d mensagens novas	Nowe: %d	Нових: %d	%d νέα μηνύματα
+Call Voicemail	Llamar al buzón	Appeler la messagerie	Mailbox anrufen	留守電にかける	Chiama segreteria	Ligar para o correio de voz	Zadzwoń do poczty	Подзвонити до пошти	Κλήση τηλεφωνητή
+Voicemail Number...	Número del buzón...	Numéro de messagerie...	Mailbox-Nummer...	留守電の番号...	Numero segreteria...	Número do correio de voz...	Numer poczty...	Номер пошти...	Αριθμός τηλεφωνητή...
+Voicemail Number	Número del buzón	Numéro de messagerie	Mailbox-Nummer	留守電の番号	Numero segreteria	Número do correio de voz	Numer poczty	Номер пошти	Αριθμός τηλεφωνητή
+Send Text	Enviar mensaje	Envoyer un SMS	SMS senden	SMSを送る	Invia SMS	Enviar SMS	Wyślij SMS	Надіслати SMS	Αποστολή SMS
+Add to Address	Añadir a Contactos	Ajouter aux contacts	Zu Adressen	連絡先に追加	Aggiungi ai contatti	Adicionar aos contatos	Dodaj do kontaktów	Додати до контактів	Στις επαφές
+Delete All...	Borrar todo...	Tout effacer...	Alle löschen...	すべて削除...	Elimina tutto...	Apagar tudo...	Usuń wszystko...	Видалити все...	Διαγραφή όλων...
+Delete the whole list of calls?	¿Borrar toda la lista de llamadas?	Effacer toute la liste des appels ?	Die ganze Anrufliste löschen?	通話履歴をすべて削除しますか？	Eliminare tutto l'elenco delle chiamate?	Apagar toda a lista de chamadas?	Usunąć całą listę połączeń?	Видалити весь список дзвінків?	Διαγραφή όλης της λίστας κλήσεων;
+This device can't make calls.	Este dispositivo no puede llamar.	Cet appareil ne peut pas appeler.	Dieses Gerät kann nicht telefonieren.	この機器は通話できません。	Questo dispositivo non può chiamare.	Este aparelho não faz chamadas.	To urządzenie nie może dzwonić.	Цей пристрій не може дзвонити.	Αυτή η συσκευή δεν κάνει κλήσεις.
+There is a call already.	Ya hay una llamada.	Un appel est déjà en cours.	Es gibt schon einen Anruf.	すでに通話中です。	C'è già una chiamata.	Já há uma chamada.	Trwa już połączenie.	Уже триває дзвінок.	Υπάρχει ήδη κλήση.
+Codes with * and # can't be sent yet.	Aún no se pueden enviar códigos con * y #.	Les codes avec * et # ne sont pas encore possibles.	Codes mit * und # gehen noch nicht.	*や#のコードはまだ送れません。	I codici con * e # non si possono ancora inviare.	Códigos com * e # ainda não funcionam.	Kodów z * i # nie można jeszcze wysyłać.	Коди з * і # поки не можна надсилати.	Κωδικοί με * και # δεν στέλνονται ακόμη.
+Emergency Call	Llamada de emergencia	Appel d'urgence	Notruf	緊急通報	Chiamata d'emergenza	Chamada de emergência	Połączenie alarmowe	Екстрений виклик	Κλήση έκτακτης ανάγκης
+Only emergency numbers can be called while the phone is locked.	Con el teléfono bloqueado solo se puede llamar a emergencias.	Téléphone verrouillé : seuls les numéros d'urgence sont possibles.	Bei gesperrtem Telefon gehen nur Notrufnummern.	ロック中は緊急番号にのみかけられます。	A telefono bloccato si possono chiamare solo i numeri d'emergenza.	Com o telefone bloqueado, só números de emergência.	Gdy telefon jest zablokowany, można dzwonić tylko na numery alarmowe.	Коли телефон заблоковано, можна дзвонити лише на екстрені номери.	Με κλειδωμένο τηλέφωνο καλούνται μόνο αριθμοί έκτακτης ανάγκης.
+Call going on	Llamada en curso	Appel en cours	Laufender Anruf	通話中	Chiamata in corso	Chamada em curso	Trwa połączenie	Триває дзвінок	Κλήση σε εξέλιξη
+Number:	Número:	Numéro :	Nummer:	番号:	Numero:	Número:	Numer:	Номер:	Αριθμός:
+Write a phone number.	Escribe un número de teléfono.	Écrivez un numéro de téléphone.	Eine Telefonnummer eingeben.	電話番号を入力してください。	Scrivi un numero di telefono.	Digite um número de telefone.	Wpisz numer telefonu.	Введіть номер телефону.	Γράψτε έναν αριθμό τηλεφώνου.
+Starting the modem...	Iniciando el módem...	Démarrage du modem...	Modem startet...	モデムを起動中...	Avvio del modem...	Iniciando o modem...	Uruchamianie modemu...	Запуск модема...	Εκκίνηση μόντεμ...
+Looking for a network...	Buscando red...	Recherche d'un réseau...	Netz wird gesucht...	ネットワークを検索中...	Ricerca della rete...	Procurando rede...	Szukanie sieci...	Пошук мережі...	Αναζήτηση δικτύου...
+No SIM card	Sin tarjeta SIM	Pas de carte SIM	Keine SIM-Karte	SIMカードなし	Nessuna SIM	Sem cartão SIM	Brak karty SIM	Немає SIM-картки	Χωρίς κάρτα SIM
+Cellular is off	La red móvil está apagada	Le réseau mobile est désactivé	Mobilfunk ist aus	モバイル通信はオフ	La rete mobile è spenta	A rede móvel está desligada	Sieć komórkowa wyłączona	Мобільну мережу вимкнено	Το δίκτυο κινητής είναι κλειστό
+The SIM card needs its PIN	La SIM necesita su PIN	La carte SIM demande son PIN	Die SIM-Karte braucht ihre PIN	SIMのPINが必要です	La SIM richiede il PIN	O cartão SIM precisa do PIN	Karta SIM wymaga PIN-u	SIM-картка потребує PIN	Η SIM χρειάζεται το PIN
+The SIM card is blocked	La SIM está bloqueada	La carte SIM est bloquée	Die SIM-Karte ist gesperrt	SIMがロックされています	La SIM è bloccata	O cartão SIM está bloqueado	Karta SIM jest zablokowana	SIM-картку заблоковано	Η SIM είναι κλειδωμένη
+The network refused the SIM	La red rechazó la SIM	Le réseau a refusé la SIM	Das Netz lehnt die SIM ab	SIMが拒否されました	La rete ha rifiutato la SIM	A rede recusou o SIM	Sieć odrzuciła kartę SIM	Мережа відхилила SIM	Το δίκτυο απέρριψε τη SIM
+The modem does not answer	El módem no responde	Le modem ne répond pas	Das Modem antwortet nicht	モデムが応答しません	Il modem non risponde	O modem não responde	Modem nie odpowiada	Модем не відповідає	Το μόντεμ δεν απαντά

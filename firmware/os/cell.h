@@ -9,7 +9,7 @@
  * While Cellular is on the modem stays on, also while the device is off: a text pulls
  * the module INT (the modem's RI line) and wakes the device. Texts arrive on the SIM
  * first and are deleted from it only once saved, so nothing is lost while the PDA
- * restarts or the card is out.
+ * restarts or the card is out. Voice calls, on a phone, are os/call.h's.
  *
  * News comes as EVT_EXP events with these ids, for the app; never used up by the OS.
  */
@@ -89,6 +89,10 @@ void cell_clear_unread(void);
 /* While Messages is open: the signal is asked for every CELL_WATCH_MS. */
 #define CELL_WATCH_MS 30000
 void cell_watch(bool on);
+
+/* For os/call.c: a command for the modem, sent when it is free; call_at_done() hears of it. Works
+ * without a SIM too (emergency calls). */
+void cell_at(const char *cmd);
 
 /* Pure helpers (tested on their own): the AT answers' numbers. */
 int cell_bars_of_csq(int rssi); /* AT+CSQ rssi 0..31, 99 -> bars 0..4, -1 */

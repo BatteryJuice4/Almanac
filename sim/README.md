@@ -214,6 +214,9 @@ of earlier input.
 | `cell sent TO TEXT...` / `cell sentcount N` / `cell stored N` | Fail unless the last whole text sent to TO was TEXT (its parts joined), N whole texts were sent, or N texts are on the SIM |
 | `cell sim in\|none` / `cell pin CODE\|none` | A SIM card in or out; the SIM's PIN (none: no PIN asked). Set them after `exp insert cellular`, which starts with a SIM and no PIN. Three wrong PINs block the SIM |
 | `cell network home\|roaming\|searching\|denied` / `cell signal N` / `cell operator NAME...` | The network the modem is on, the signal (AT+CSQ's 0–31, 99 unknown), the operator's name |
+| `cell ring NUMBER\|hidden` / `cell ringoff` / `cell answer` / `cell busy` / `cell hangup` | Voice calls on the phone (`docs/phone.md`): somebody calls, gives up; the one called answers, is busy; the other side hangs up |
+| `cell call none\|dialing\|alerting\|incoming\|active [NUMBER]` / `cell tones DIGITS` / `cell speaker\|mute on\|off` | Fail unless the modem's call is so, those tones were sent, the speakerphone or mute is so |
+| `cell voicemail N` / `cell vmnumber NUMBER` | The network says N voice messages wait; the SIM's voicemail number (set it before the modem starts) |
 | `cell fail N` / `cell silent on\|off` / `cell is on\|off` | The network refuses the next N texts; the modem stops answering; fail unless the modem is powered (on) or not |
 | `camera reboot` | The module restarts by itself: its session is lost and it sends INFO unasked, as it does on every start. (Its EXP_3V3 going off, when Camera stops, also ends the session: the module is powered only while its app runs.) |
 | (none: always on) | Connections to `bbs.test` port 23 reach the simulator's Telnet bulletin board (`sim/telnet_fake.c`: any login and password; `who`, `colors`, `quit`) |

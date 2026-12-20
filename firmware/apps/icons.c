@@ -198,6 +198,26 @@ void icon_messages(int x, int y, bool sel)
     ui_fb_fill_rect(x + 7, y + 17, 10, 2, txt);
 }
 
+void icon_calls(int x, int y, bool sel)
+{
+    /* A handset held aslant, its two ends thick, and two arcs of sound by the earpiece. */
+    static const uint16_t hs[20] = {0x3800, 0x7c00, 0xfe00, 0xff00, 0xff00, 0x7e00, 0x7c00, 0x3c00, 0x3e00, 0x1f00,
+                                    0x1f80, 0x0fc0, 0x07e6, 0x03ff, 0x01ff, 0x00ff, 0x007f, 0x003e, 0x001c, 0x0000};
+    ui_color_t k = ink(sel, UI_BLACK), s = ink(sel, UI_GREEN);
+    for (int j = 0; j < 20; j++) {
+        for (int i = 0; i < 16; i++) {
+            if (hs[j] & (0x8000u >> i)) {
+                ui_fb_fill_rect(x + 4 + i, y + 8 + j, 1, 1, k);
+            }
+        }
+    }
+    static const int8_t a[][2] = {{0, 0}, {1, 1}, {2, 2}, {2, 3}, {3, 4}, {3, 5}};
+    for (unsigned i = 0; i < sizeof(a) / sizeof(a[0]); i++) {
+        ui_fb_fill_rect(x + 17 + a[i][0], y + 9 + a[i][1], 2, 2, s);
+        ui_fb_fill_rect(x + 21 + a[i][0] * 3 / 2, y + 4 + a[i][1] * 9 / 5, 2, 3, s);
+    }
+}
+
 void icon_macros(int x, int y, bool sel)
 {
     /* A card of steps with a record dot and a play arrow beside it. */

@@ -1,7 +1,8 @@
 # Cellular module: text messages (SMS)
 
 Module idea 9 of `docs/modules.md`. Plug it in, put a SIM card in it, and the **Messages**
-app sends and receives text messages. Text messages only: no calls, no mobile data.
+app sends and receives text messages. Text messages only: no mobile data, and
+calls only on a phone whose modem is wired to its earpiece and microphone (`docs/phone.md` "Calls").
 
 Status (2026-12-07): **done in the simulator**; the module's hardware is not designed yet
 and nothing here has run on a real modem. Figures marked *(check)* come from memory of

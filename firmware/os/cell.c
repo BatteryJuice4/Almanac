@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/call.h"
 #include "os/cfg.h"
 #include "os/part.h"
 #include "os/dbindex.h"
@@ -44,6 +45,8 @@
 #define READS_MAX  24
 #define PENDS_MAX  3
 #define JOIN_MAX   2048
+#define CALL_MS    10000 /* an answer to a call's command */
+#define ATS_MAX    8
 
 typedef enum {
     K_NONE,
@@ -58,11 +61,13 @@ typedef enum {
     K_CMGS, /* waiting for the prompt */
     K_BODY, /* the PDU sent: waiting for +CMGS and OK */
     K_CPOF, /* turning the modem off */
+    K_CALL, /* one of the call's (os/call.c) */
 } kind_t;
 
 static const char *const SETUP[] = {
     "ATE0",                         /* no echo */
     "AT+CMEE=1",                    /* numbered errors */
+    "AT+CLCC=1",                    /* calls report themselves; before the SIM: emergencies */
     "AT+CPIN?",                     /* the SIM: ready, PIN, PUK, none */
     "AT+CMGF=0",                    /* PDU mode */
     "AT+CPMS=\"SM\",\"SM\",\"SM\"", /* texts on the SIM */
@@ -75,9 +80,11 @@ static const char *const SETUP[] = {
     "AT+COPS?",
     "AT+CSQ",
     "AT+CPMS?", /* texts already waiting: how many, how many slots */
+    "AT+CSVM?", /* the voicemail's number */
+    "AT+CLCC",  /* a call already ringing: it woke the device */
 };
 #define SETUP_N   (int)(sizeof(SETUP) / sizeof(SETUP[0]))
-#define SETUP_PIN 2
+#define SETUP_PIN 3
 
 typedef struct {
     bool used;
@@ -133,6 +140,11 @@ static int s_out_part, s_out_parts; /* 0: nothing to send */
 static uint8_t s_out_ref;
 static int s_out_len;
 
+/* The call's commands, in order */
+static char s_at[ATS_MAX][40];
+static int s_at_n;
+static char s_at_now[40]; /* the one sent */
+
 static void post(uint16_t id, int value)
 {
     evt_t e = {.type = EVT_EXP};
@@ -145,6 +157,9 @@ static void set_state(cell_state_t st)
 {
     if (st != s_state) {
         s_state = st;
+        if (st == CELL_OFF || st == CELL_FAILED) {
+            call_modem_gone();
+        }
         post(CELL_EV_STATUS, st);
     }
 }
@@ -276,6 +291,9 @@ static void send_line(kind_t k, const char *cmd, uint32_t timeout)
 
 static void reset(void)
 {
+    s_at_n = 0;
+    s_at_now[0] = '\0';
+    call_modem_gone();
     s_kind = K_NONE;
     s_setup = 0;
     s_setup_done = false;
@@ -414,6 +432,12 @@ static void tell(const char *from, const char *text)
     snprintf(s_alert_from, sizeof(s_alert_from), "%s", from);
     snprintf(s_alert_text, sizeof(s_alert_text), "%.150s%s", text, strlen(text) > 150 ? "..." : "");
     s_alert_pending = cell_alerts(); /* shown by read_uart() when it is done */
+    if (s_alert_pending && call_busy()) { /* in the list, quietly */
+        char title[48];
+        snprintf(title, sizeof(title), "Text from %.24s", from);
+        notify_post(s_app ? s_app->name : "", title, s_alert_text);
+        s_alert_pending = false;
+    }
 }
 
 /* A time stamp from the network, or now if it is clearly wrong. */
@@ -464,6 +488,13 @@ static void queue(int16_t *q, int *n, int slot)
 /* A part read normally: saved if whole, or noted until its others come. */
 static void got_message(int slot, const sms_deliver_t *d)
 {
+    if (d->voicemail >= 0) {
+        call_voicemail(d->voicemail);
+        if (d->discard || !d->text[strspn(d->text, " ")]) { /* only the news */
+            queue(s_dels, &s_del_n, slot);
+            return;
+        }
+    }
     if (d->total <= 1) {
         log_text(d->from, stamp(d->time), d->text, false, false);
         queue(s_dels, &s_del_n, slot);
@@ -555,6 +586,14 @@ static int num_after(const char *s, const char *prefix, int which)
 
 static void next(void);
 
+static void at_done(bool ok)
+{
+    char c[sizeof(s_at_now)];
+    memcpy(c, s_at_now, sizeof(c));
+    s_at_now[0] = '\0';
+    call_at_done(c, ok);
+}
+
 static void setup_step_done(void)
 {
     if (++s_setup >= SETUP_N) {
@@ -620,6 +659,9 @@ static void done_ok(void)
             post(CELL_EV_SENT, 1);
         }
         break;
+    case K_CALL:
+        at_done(true);
+        break;
     case K_CPOF:
         s_off_pending = false;
         part_keep_on(PDA_FEAT_CELLULAR, false);
@@ -677,6 +719,9 @@ static void done_error(int code)
             s_join = -1;
         }
         break;
+    case K_CALL:
+        at_done(false);
+        break;
     case K_CPOF:
         done_ok(); /* off anyway */
         return;
@@ -728,6 +773,18 @@ static void line(const char *l)
     }
     if (!strcmp(l, "ERROR")) {
         done_error(-1);
+        return;
+    }
+    if (call_can() && call_line(l)) {
+        return;
+    }
+    if (!strncmp(l, "+CSVM:", 6)) {
+        const char *q = strchr(l, '"');
+        if (q) {
+            char num[SMS_NUM_MAX];
+            snprintf(num, sizeof(num), "%.*s", (int)strcspn(q + 1, "\""), q + 1);
+            call_sim_vm_number(num);
+        }
         return;
     }
     if (!strncmp(l, "+CME ERROR:", 11) || !strncmp(l, "+CMS ERROR:", 11)) {
@@ -831,6 +888,12 @@ static void next(void)
         send_line(K_CPOF, "AT+CPOF", OFF_MS);
         return;
     }
+    if (s_at_n > 0 && s_state >= CELL_NO_SIM && s_state <= CELL_READY) {
+        memcpy(s_at_now, s_at[0], sizeof(s_at_now));
+        memmove(s_at, s_at + 1, (size_t)(--s_at_n) * sizeof(s_at[0]));
+        send_line(K_CALL, s_at_now, CALL_MS);
+        return;
+    }
     if (s_state == CELL_PIN || s_state == CELL_PUK || s_state == CELL_NO_SIM ||
         s_state == CELL_FAILED) {
         return;
@@ -907,6 +970,16 @@ static void next(void)
     }
 }
 
+void cell_at(const char *cmd)
+{
+    if (s_at_n == ATS_MAX) {
+        LOG_W(TAG, "too many commands: %s is left out", cmd);
+        return;
+    }
+    snprintf(s_at[s_at_n++], sizeof(s_at[0]), "%s", cmd);
+    next();
+}
+
 /* The "> " prompt: the PDU and Ctrl-Z. */
 static void prompt(void)
 {
@@ -943,9 +1016,10 @@ static void read_uart(void)
         }
     }
     next();
-    if (s_alert_pending) {
+    if (s_alert_pending && !call_busy()) { /* not over a call: the list has it */
         show_alert();
     }
+    call_show(); /* somebody is calling */
 }
 
 /* ---- The app's side ---- */
@@ -1164,6 +1238,9 @@ void cell_tick(void)
         break;
     case K_PIN:
         post(CELL_EV_PIN, 0);
+        break;
+    case K_CALL:
+        at_done(false);
         break;
     default:
         break;

@@ -1,0 +1,197 @@
+# themes: both
+# device: phone
+# Voice calls on the flip phone (docs/phone.md "Calls", os/call.c, apps/calls) against the simulated
+# modem: dialling, tones, mute and speakerphone, a call that rings over another app, the lid answering
+# and hanging up, missed and declined calls, somebody else calling meanwhile, voicemail, the Call key
+# in Address and Messages, and emergency calls with no SIM.
+settime 2026-12-19 09:41
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Ng;Ana;;;\nFN:Ana\sNg\nTEL;TYPE=CELL:07700\s900123\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Lee;Sam;;;\nFN:Sam\sLee\nTEL;TYPE=WORK:+1\s555\s0100\nCLASS:PRIVATE\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ben;;;\nFN:Ben\sOkafor\nTEL;TYPE=CELL:+44\s7700\s900456\nTEL;TYPE=HOME:020\s7946\s0000\nEND:VCARD\n
+wait 2500
+key call
+wait 100
+check flipcalls_empty_$THEME
+# 0 held is +; Clear (the right soft key) rubs out
+key 0 down
+wait 700
+key 0 up
+key 4
+key 4
+key 7
+key 7
+key 0
+key 0
+key 9
+key 0
+key 0
+key 4
+key 5
+key 7
+key soft2
+key 6
+wait 50
+check flipcalls_number_$THEME
+key call
+wait 100
+check flipcalls_calling_$THEME
+cell call dialing +447700900456
+wait 500
+check flipcalls_alerting_$THEME
+cell answer
+wait 65000
+# tones, mute, speakerphone
+key 1
+key star
+key 2
+key soft1
+key ok
+wait 300
+cell tones 1*2
+cell mute on
+cell speaker on
+check flipcalls_talking_$THEME
+key volup
+wait 100
+check flipcalls_volume_$THEME
+# at the ear the screen goes dark by itself; the call goes on, and a volume key is the call's
+wait 130000
+power state doze
+cell call active +447700900456
+key voldown
+wait 200
+key ok
+wait 300
+power state on
+cell speaker on
+# put away: the Almanac works as always, the call goes on; the Call key shows it again
+key soft2
+wait 50
+key end down
+wait 50
+key end up
+wait 200
+cell call none
+cell speaker off
+wait 2000
+check flipcalls_list_$THEME
+
+# a call rings over another app, with a menu open; OK answers
+app memo
+key soft1
+wait 50
+cell ring +447700900123
+wait 200
+check flipcalls_ringing_$THEME
+key ok
+wait 200
+cell call active +447700900123
+# put away and back: the memo app's menu is as it was
+key soft2
+wait 100
+check flipcalls_hidden_$THEME
+key back
+key call
+wait 100
+# somebody else meanwhile: missed
+cell ring +15550100
+wait 300
+check flipcalls_second_$THEME
+cell ringoff
+wait 200
+cell hangup
+wait 200
+check flipcalls_ended_$THEME
+wait 2000
+
+# turned down; then one nobody took
+cell ring hidden
+wait 200
+key soft2
+wait 200
+cell call none
+wait 2000
+cell ring +447700900456
+wait 3000
+cell ringoff
+wait 300
+
+# the lid: who is calling; opening answers, closing hangs up
+lid close
+wait 300
+checklid flipcalls_lid_missed_$THEME
+cell ring +447700900123
+wait 300
+checklid flipcalls_lid_$THEME
+key voldown
+wait 100
+lid open
+wait 1500
+cell call active +447700900123
+check flipcalls_opened_$THEME
+lid close
+wait 500
+cell call none
+lid open
+wait 2000
+
+# voicemail: the news, its row, and 1 held calls it
+cell vmnumber 901
+cell voicemail 2
+wait 500
+cell stored 0
+app calls
+wait 100
+check flipcalls_voicemail_$THEME
+key ok
+wait 200
+check flipcalls_vmask_$THEME
+type 901\n
+wait 200
+cell call dialing 901
+key end
+wait 2000
+cell voicemail 0
+wait 500
+key down
+key ok
+wait 50
+check flipcalls_row_$THEME
+key back
+
+# the Call key in Address: one number is called, of several one is chosen
+app address
+wait 100
+key call
+wait 100
+cell call dialing +15550100
+key end
+wait 2000
+key down
+key down
+key call
+wait 100
+check flipcalls_which_$THEME
+key down
+key ok
+wait 100
+cell call dialing 02079460000
+key end
+wait 2000
+
+# no network: it says so; emergency numbers go without a SIM
+sleep
+cell sim none
+wait 4000
+app calls
+wait 100
+check flipcalls_nosim_$THEME
+key 5
+key call
+wait 100
+check flipcalls_refused_$THEME
+key soft2
+key 1
+key 1
+key 2
+key call
+wait 500
+check flipcalls_sos_$THEME

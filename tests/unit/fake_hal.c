@@ -812,9 +812,10 @@ uint32_t hal_features(void)
            HAL_FEAT(PDA_FEAT_COLOR) | HAL_FEAT(PDA_FEAT_TOUCH) | HAL_FEAT(PDA_FEAT_CARD) |
            HAL_FEAT(PDA_FEAT_MODULES) | HAL_FEAT(PDA_FEAT_SOUND) | HAL_FEAT(PDA_FEAT_VIBRATE);
 }
+hal_keypad_t g_fake_keypad = HAL_KEYPAD_NONE;
 hal_keypad_t hal_keypad(void)
 {
-    return HAL_KEYPAD_NONE;
+    return g_fake_keypad;
 }
 bool hal_lid_info(int *width, int *height)
 {

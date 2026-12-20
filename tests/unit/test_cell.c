@@ -9,6 +9,7 @@
 
 #include "cell_fake.h"
 #include "hal.h"
+#include "os/call.h"
 #include "os/cell.h"
 #include "os/cfg.h"
 #include "os/evt.h"
@@ -73,6 +74,7 @@ static void run(int ms)
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_UART, 0);
         pump();
         cell_tick();
+        call_tick();
         pump();
     }
 }
@@ -93,11 +95,11 @@ static bool script(const char *line)
     return ok;
 }
 
-/* The log's lines that contain `has`. */
-static int log_count(const char *has)
+/* A file's lines that contain `has`. */
+static int count_in(const char *path, const char *has)
 {
     fs_reader_t r;
-    if (fs_reader_open(&r, CELL_LOG) < 0) {
+    if (fs_reader_open(&r, path) < 0) {
         return 0;
     }
     static char line[8192];
@@ -107,6 +109,11 @@ static int log_count(const char *has)
     }
     fs_reader_close(&r);
     return c;
+}
+
+static int log_count(const char *has)
+{
+    return count_in(CELL_LOG, has);
 }
 
 static const exp_module_t MODEM = {.flags = EXP_FLAG_UART | EXP_FLAG_INT | EXP_FLAG_APP_POWER,
@@ -294,10 +301,172 @@ static void test_service(void)
     CHECK_EQ(log_count("Hello there"), 1);
 }
 
+/* Voice calls (os/call.c), on a phone. */
+extern hal_keypad_t g_fake_keypad;
+extern int64_t g_fake_rtc;
+static void test_calls(void)
+{
+    static call_rec_t log[40];
+    CHECK(!call_can()); /* a handheld with the module: no */
+    CHECK(call_dial("07700900123") != NULL);
+    g_fake_keypad = HAL_KEYPAD_PHONE;
+    g_fake_rtc = 1797673260;
+    hal_fs_remove(CALL_LOG);
+    cfg_clear();
+    cell_set_alerts(false);
+    plug();
+    cell_set_on(true);
+    run(2000);
+    CHECK_EQ(cell_state(), CELL_READY);
+    CHECK(call_can());
+    CHECK(call_dial("") != NULL);
+    CHECK(call_dial("*100#") != NULL);
+
+    /* made, answered, tones, mute, speaker, the other side ends it */
+    CHECK(call_dial("+44 7700 900123") == NULL);
+    CHECK_EQ(call_state(), CALL_DIALING);
+    CHECK(call_dial("07700900124") != NULL); /* one at a time */
+    run(600);
+    CHECK_EQ(call_state(), CALL_ALERTING);
+    CHECK(script("call alerting +447700900123"));
+    CHECK(script("answer"));
+    run(3200);
+    CHECK_EQ(call_state(), CALL_ACTIVE);
+    CHECK_EQ(call_secs(), 3);
+    call_tone('5');
+    call_tone('#');
+    call_set_muted(true);
+    call_set_speaker(true);
+    run(200);
+    CHECK(script("tones 5#"));
+    CHECK(script("mute on"));
+    CHECK(script("speaker on"));
+    CHECK(script("hangup"));
+    run(50);
+    CHECK_EQ(call_state(), CALL_ENDED);
+    run(CALL_ENDED_MS + 50);
+    CHECK_EQ(call_state(), CALL_NONE);
+    CHECK_EQ(call_log_read(log, 40), 1);
+    CHECK_EQ(log[0].kind, CALL_K_OUT);
+    CHECK_EQ(log[0].secs, 3);
+    CHECK(!strcmp(log[0].num, "+447700900123"));
+
+    /* busy; then rung off before the answer */
+    CHECK(call_dial("07700900124") == NULL);
+    run(600);
+    CHECK(script("busy"));
+    run(50);
+    CHECK(!strcmp(call_status(), "Busy"));
+    run(2000);
+    CHECK(call_dial("07700900125") == NULL);
+    run(600);
+    call_hangup();
+    run(2000);
+    CHECK(script("call none"));
+
+    /* taken; turned down; missed, with the number withheld */
+    CHECK(script("ring +447700900200"));
+    run(50);
+    CHECK(call_ringing());
+    call_answer();
+    run(1100);
+    CHECK_EQ(call_state(), CALL_ACTIVE);
+    CHECK(!call_speaker()); /* each call starts at the ear */
+    /* somebody else meanwhile gives up: missed */
+    CHECK(script("ring 07700900201"));
+    run(50);
+    CHECK(call_waiting() && !strcmp(call_waiting(), "07700900201"));
+    CHECK_EQ(call_state(), CALL_ACTIVE);
+    CHECK(script("ringoff"));
+    run(50);
+    CHECK(!call_waiting());
+    call_lid(true); /* closing the phone hangs up */
+    run(2000);
+    CHECK(script("call none"));
+    CHECK(script("ring 07700900202"));
+    run(50);
+    call_lid(true); /* while ringing it only silences */
+    run(50);
+    CHECK(call_ringing());
+    call_hangup();
+    run(2000);
+    CHECK(script("ring hidden"));
+    run(50);
+    CHECK(script("ringoff"));
+    run(2000);
+    int n = call_log_read(log, 40);
+    CHECK_EQ(n, 7);
+    static const int kind[] = {CALL_K_MISSED, CALL_K_DECLINED, CALL_K_IN, CALL_K_MISSED, CALL_K_OUT, CALL_K_OUT};
+    int in = -1, miss = 0;
+    for (int i = 0; i < n; i++) { /* (the missed one was logged before the call it came in ended) */
+        in = log[i].kind == CALL_K_IN ? i : in;
+        miss += log[i].kind == CALL_K_MISSED;
+    }
+    CHECK_EQ(miss, 2);
+    CHECK(in >= 0 && log[in].secs == 1 && !strcmp(log[in].num, "+447700900200"));
+    CHECK_EQ(log[0].kind, kind[0]);
+    CHECK(!log[0].num[0]);
+    CHECK_EQ(log[1].kind, kind[1]);
+    call_log_remove(&log[1]);
+    CHECK_EQ(call_log_read(log, 40), 6);
+
+    /* one who waits rings here when the first call ends */
+    CHECK(call_dial("07700900123") == NULL);
+    run(600);
+    CHECK(script("answer"));
+    CHECK(script("ring 07700900203"));
+    run(50);
+    call_hangup();
+    run(2000);
+    CHECK(call_ringing());
+    CHECK(!strcmp(call_number(), "07700900203"));
+    CHECK(script("ringoff"));
+    run(2000);
+    CHECK(!call_busy());
+
+    /* voicemail: counted, not saved as a text */
+    int texts = log_count("\"num\"");
+    CHECK(script("voicemail 3"));
+    run(300);
+    CHECK_EQ(call_vm_waiting(), 3);
+    CHECK_EQ(log_count("\"num\""), texts);
+    CHECK(script("stored 0"));
+    CHECK(script("voicemail 0"));
+    run(300);
+    CHECK_EQ(call_vm_waiting(), 0);
+
+    /* the modem stops answering during a call: it ends here too */
+    CHECK(call_dial("07700900123") == NULL);
+    run(600);
+    CHECK(script("answer"));
+    run(100);
+    cell_set_on(false);
+    run(2500);
+    CHECK_EQ(call_state(), CALL_NONE);
+
+    /* emergency: Cellular off and no SIM */
+    CHECK(call_is_emergency("112"));
+    CHECK(!call_is_emergency("1123"));
+    CHECK(script("sim none"));
+    CHECK(call_dial("07700900123") != NULL);
+    CHECK(call_dial("112") == NULL);
+    run(4000);
+    CHECK(script("call alerting 112"));
+    call_hangup();
+    run(2000);
+    CHECK(!call_busy());
+
+    /* the list stays small: the older half goes */
+    call_log_remove(NULL);
+    CHECK_EQ(call_log_read(log, 40), 0);
+    g_fake_keypad = HAL_KEYPAD_NONE;
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_bars();
     test_service();
+    test_calls();
     TEST_MAIN_END();
 }

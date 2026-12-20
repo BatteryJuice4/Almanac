@@ -11,7 +11,7 @@ There is no schematic, no parts list and no chosen chip.
 | Main screen | 2.8", 240 × 320, portrait (pixels about 0.18 mm), usually color. Large text is the default |
 | Touch | None. Everything works with the keys |
 | Keys | 0-9, * and #; two soft keys named on the screen; a 4-way pad with OK in the middle; Call; End/Power; Back; volume on the side; three shortcut keys (Messages, Date Book and Now Playing; Settings ▸ Buttons changes them). No Home or Menu key |
-| Lid screen | About 1.3", black and white: the time, what came in, later who is calling |
+| Lid screen | About 1.3", black and white: the time, what came in, who is calling |
 
 ## The screen
 
@@ -37,13 +37,13 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 | Left soft key | OK in a form with OK and Cancel, else Menu, else the default button. Held: always the menu |
 | Right soft key | The form's way out; an app without one closes |
 | Back | In text, rubs out; with nothing left to rub out, the same as the right soft key |
-| End | The launcher. Held 1.2 s: turns the phone off |
-| Call | Address Book, until there are voice calls |
+| End | Hangs up. Without a call, the launcher. Held 1.2 s: turns the phone off |
+| Call | Answers; during a call shows it again; else calls the contact, conversation or number chosen, or opens Calls |
 | 0-9 in text | Words, one press a letter (below); or the letters on the key in turn (the next key, or 1 s, accepts one). Held: the digit |
 | # in text | abc, Abc, ABC, 123 in turn. A sentence starts with a capital by itself. Held: words, the letters of a Greek or Cyrillic language, Latin letters (setting `keys.kind`) |
 | * in text | Symbols |
 | * held | The pointer: arrows move it, OK is the pen. For anything the keys can't reach yet |
-| Volume | `voice.volume`, also while the phone is closed |
+| Volume | `voice.volume`, also while the phone is closed; silences a ringing phone; the call's own volume during one (`call.volume`) |
 
 In the apps: Left ticks a to-do and OK opens it; Left and Right are the day before and after in
 Date Book and the date dialogs; letters start a new memo, event or to-do, or look up a name in
@@ -83,6 +83,38 @@ handles them in the order they were pressed.
 - Help: `assets/help/en-keys.md` has the pages that are different with keys.
 - `tests/ui/flipapps.txt` works the built-in apps this way.
 
+## Calls
+
+Done in the simulator 2026-12-19, untested on a real modem. The user's choices: an incoming call rings
+and opens over any app; opening the phone answers and closing it hangs up; voicemail and the
+speakerphone are in the first version.
+
+- **`os/call.c`** is the call: its state (from the modem's `+CLCC` lines, asked for every 5 s as well),
+  ringing, answering, tones, mute, speakerphone, volume, voicemail and the list. `os/cell.c` still owns
+  the modem and sends its commands (`cell_at`). Offered only where `call_can()`: a device with the
+  phone's keys and a cellular modem. The voice goes from the modem to the earpiece, speaker and
+  microphone without passing through the processor, so **the schematic must wire the modem's audio to them**.
+- **`apps/calls`**: the list and dialling (`calls.c`; 0 held is +, 1 held calls voicemail) and the call's
+  own screen (`call_screen.c`), which can be put away while the call goes on.
+- An app says what the Call key means on its screen with `call_set_here()` (Address, Messages, Calls).
+- The list is `PDA/calls/calls.jsonl`, one line a call: `{"num":"+447700900123","name":"Ana Ng",
+  "time":1797673260,"kind":"out","secs":65}`; `kind` is `out`, `in`, `missed` or `declined`, `num` is
+  empty when withheld, `secs` is left out when nobody answered. Over 64 KB, the older half goes.
+- Ringing follows Settings ▸ Sounds, quiet hours and Do Not Disturb. Closing a ringing phone only
+  silences it; opening it again answers. Music pauses for the call. Texts during one go to the
+  notification list without a dialog. At the ear the screen goes dark as usual; OK lights it.
+- **Voicemail** is the network's: it sends how many messages wait, and they are heard by calling it.
+  The number comes from the SIM, or from Calls ▸ Voicemail Number....
+- **Emergency numbers** (112, 911, 000, 08, 110, 999, 118, 119) are dialled without a SIM or its PIN,
+  turn Cellular on and airplane mode off, and work from the lock screen with the Call key. What a phone
+  sold to the public must do here is set by law and certification and has not been worked out
+  (`docs/licensing.md`).
+
+Limits: one call at a time (a second caller is shown and logged as missed, or rings here when the first
+call ends); no holding or conference; codes such as `*100#` are refused. A private contact's calls show
+the number only. Waking from fully off to show a caller takes as long as the OS takes to start, which has
+not been measured on the device.
+
 ## The lid
 
 Closing the phone (`KEY_LID` down) turns the main screen off, but the OS keeps running (it dozes, as
@@ -109,6 +141,6 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 - The card apps with keys. Day timelines (`ui/timeline.c`) have no `spot` yet, and links in styled
   text need the pointer.
 - Kana on the number keys.
-- Voice calls (`docs/devices.md`): they need their own decisions first.
+- Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
 - The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.

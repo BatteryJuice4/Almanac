@@ -498,6 +498,9 @@ static bool get_user_data(uint8_t first, uint8_t dcs, int udl, const uint8_t *ud
                 out->ref = (uint16_t)(ud[k + 2] << 8 | ud[k + 3]);
                 out->total = ud[k + 4];
                 out->seq = ud[k + 5];
+            } else if (iei == 0x01 && l == 2 && k + 3 < ud_bytes && (ud[k + 2] & 0x7F) == 0) {
+                out->voicemail = ud[k + 3]; /* TS 23.040 9.2.3.24.2: how many */
+                out->discard = !(ud[k + 2] & 0x80);
             }
             k += 2 + l;
         }
@@ -566,6 +569,11 @@ bool sms_decode_deliver(const char *hex, sms_deliver_t *out)
     out->time = secs - ((t[6] & 0x08) ? -tz : tz) * 900;
     i += 7;
     int udl = b[i++];
+    out->voicemail = -1;
+    if (dcs >= 0xC0 && dcs < 0xF0 && (dcs & 0x03) == 0) { /* TS 23.038: message waiting */
+        out->voicemail = dcs & 0x08 ? 1 : 0;
+        out->discard = dcs < 0xD0;
+    }
     return get_user_data(first, dcs, udl, b + i, n - i, out);
 }
 

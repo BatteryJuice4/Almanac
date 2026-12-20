@@ -1,6 +1,7 @@
 #include "os/aout.h"
 #include "os/macro.h"
 #include "os/mail.h"
+#include "os/call.h"
 #include "os/cell.h"
 #include "os/fprint.h"
 #include "os/lock.h"
@@ -164,6 +165,9 @@ static bool volume_key(uint16_t code)
     if (code != KEY_VOL_UP && code != KEY_VOL_DOWN) {
         return false;
     }
+    if (call_key(code)) { /* a call's own volume, or the ring silenced */
+        return true;
+    }
     int v = cfg_get_int("voice.volume", 70) + (code == KEY_VOL_UP ? 10 : -10);
     v = v < 0 ? 0 : v > 100 ? 100 : v;
     cfg_set_int("voice.volume", v);
@@ -220,6 +224,7 @@ void os_init(void)
     mail_init(); /* accounts; timed checks */
     bt_init();  /* and Bluetooth */
     part_init(); /* what is built in; before the services that use it */
+    call_init();
     cell_init(); /* before exp_init: a modem left on while off stays on */
     exp_init(); /* a module may already be plugged in */
     gps_init(); /* a track that was recording goes on */
@@ -320,6 +325,10 @@ static int32_t next_timeout(void)
     if (cl >= 0 && (t < 0 || cl < t)) {
         t = cl;
     }
+    int32_t ca = call_wait_ms();
+    if (ca >= 0 && (t < 0 || ca < t)) {
+        t = ca;
+    }
     return t > INT32_MAX ? INT32_MAX : (int32_t)t;
 }
 
@@ -364,7 +373,8 @@ void os_power_cut(void)
 /* Work that goes on while the device is "off": it dozes instead (a GPS track, music). */
 static bool keeps_going(void)
 {
-    return gps_recording() || media_playing() || hal_lid_closed(); /* closed: its small screen */
+    return gps_recording() || media_playing() || hal_lid_closed() /* its small screen */ ||
+           call_busy(); /* the screen goes dark at the ear */
 }
 
 static bool can_turn_off(void)
@@ -377,7 +387,7 @@ static bool stay_awake(void)
     if (s_current && (s_current->flags & OS_APP_STAY_AWAKE)) {
         return true; /* USB sync, a phone sync session */
     }
-    return hal_bt_state() == HAL_BT_SENDING || mail_busy(); /* a beam on its way, a mail check */
+    return hal_bt_state() == HAL_BT_SENDING || mail_busy() || call_ringing(); /* a beam on its way, a mail check */
 }
 
 static bool s_app_busy; /* os_app_busy(): the card app in front */
@@ -567,9 +577,11 @@ static bool doze(void)
     hal_power_doze(true);
     s_in_bg = true; /* no dialogs: nobody sees them */
     powerlog_note(PWRLOG_OFF);
-    battuse_hold_one(BU_BG, gps_recording() ? "GPS" : media_playing() ? "Music" : "Small screen");
+    battuse_hold_one(BU_BG, gps_recording() ? "GPS" : media_playing() ? "Music"
+                                : call_busy() ? "Calls" : "Small screen");
     LOG_I(TAG, "dozing: %s", gps_recording()   ? "a track is recording"
                              : media_playing() ? "music is playing"
+                             : call_busy()     ? "a call is going on"
                                                : "closed");
     lid_tick(true);
     bool woke = false;
@@ -591,9 +603,12 @@ static bool doze(void)
         evt_t e;
         int32_t lid = lid_wait_ms();
         wait = lid >= 0 && (wait < 0 || lid < wait) ? lid : wait;
+        int32_t ca = call_wait_ms();
+        wait = ca >= 0 && (wait < 0 || ca < wait) ? ca : wait;
         evt_get(&e, wait < 0 || wait > 60000 ? 60000 : wait); /* a minute at most: battuse */
         mail_tick(); /* texts, mail and alerts come in while it is closed */
         cell_tick();
+        call_tick();
         wxwatch_tick();
         battuse_tick();
         switch (e.type) {
@@ -605,7 +620,12 @@ static bool doze(void)
             break;
         case EVT_KEY_DOWN:
             /* the side keys don't wake it while closed */
+            snd_handle(&e); /* a ringing phone falls silent */
             woke = !volume_key(e.key.code) && !hal_lid_closed();
+            break;
+        case EVT_CHAR: /* a phone's OK and number keys */
+            snd_handle(&e);
+            woke = !hal_lid_closed();
             break;
         case EVT_USB:
             woke = e.ctl.value == HAL_USB_HOST;
@@ -618,12 +638,16 @@ static bool doze(void)
             break; /* nobody to show them to */
         case EVT_KEY_UP:
             woke = e.key.code == KEY_LID; /* opened */
+            if (woke) {
+                call_lid(false); /* answers */
+            }
             break;
         default:
             os_sys_handle(&e); /* the module's data, Wi-Fi, plugging... */
             break;
         }
         lid_tick(false);
+        woke = woke || (call_ringing() && !hal_lid_closed());
     }
     s_in_bg = false;
     hal_power_doze(false);
@@ -828,6 +852,7 @@ bool os_sys_handle(const evt_t *e)
     mail_tick(); /* its timeouts also while a dialog is open */
     fprint_tick();
     cell_tick();
+    call_tick();
     wxwatch_tick(); /* weather alerts in the background, if turned on */
     fwupd_tick();   /* updates over Wi-Fi */
     if (e->type == EVT_PEN_DOWN || e->type == EVT_PEN_MOVE || e->type == EVT_PEN_UP ||
@@ -935,8 +960,12 @@ bool os_sys_handle(const evt_t *e)
         return false;
     case EVT_KEY_DOWN:
         if (e->key.code == KEY_LID) {
+            call_lid(true); /* hangs up */
             os_power_off(); /* closed: the small screen takes over (doze) */
             return true;
+        }
+        if (call_key(e->key.code)) {
+            return true; /* a call's keys, over the lock screen too */
         }
         if (s_current && (s_current->flags & OS_APP_LOCKED)) {
             return false;
@@ -967,6 +996,12 @@ bool os_sys_handle(const evt_t *e)
             if (s_current != key_app(e->key.code)) {
                 os_switch_app(key_app(e->key.code));
             }
+            return true;
+        }
+        return false;
+    case EVT_KEY_UP:
+        if (e->key.code == KEY_LID) {
+            call_lid(false); /* it was awake all the same (a mail check) */
             return true;
         }
         return false;
@@ -1037,6 +1072,8 @@ static void run_app(const os_app_t *app)
     }
     keypad_want_letters((app->flags & OS_APP_LETTERS) != 0);
     keypad_want_typing(false);
+    keypad_want_dial(false);
+    call_set_here(NULL);
     ui_keys_fresh();
     ui_phonebar_set_names(NULL, NULL, NULL);
     if (owns_silkscreen()) {
@@ -1061,6 +1098,7 @@ static void run_app(const os_app_t *app)
         s_safe_told = true; /* once a start, over its first app */
         ui_alert(UI_ALERT_INFO, "Safe Mode", safe_message(), "OK");
     }
+    call_show(); /* a call going on since before: after waking */
     macro_app_started(app); /* recorded, or the macro playing goes on */
     ui_fb_flush();
 
@@ -1105,6 +1143,7 @@ static void run_app(const os_app_t *app)
             mail_tick();
             fprint_tick();
             cell_tick();
+            call_tick();
             wxwatch_tick();
             fwupd_tick();
             appnet_tick();
@@ -1142,6 +1181,7 @@ static void run_app(const os_app_t *app)
         }
         log_event(&e);
         if (os_sys_handle(&e)) {
+            call_show(); /* (after the event is dealt with: its data would wait) */
             ui_fb_flush_soon(evt_pending() > 0);
             continue;
         }
@@ -1152,7 +1192,7 @@ static void run_app(const os_app_t *app)
             continue;
         }
         if (phone() && e.type == EVT_KEY_DOWN && e.key.code == KEY_BACK && s_home && app != s_home &&
-            !ui_form_back_button(ui_form_active())) {
+            !ui_form_back_button(ui_form_active()) && !keypad_dial() /* Calls: it rubs out */) {
             os_switch_app(s_home); /* no way out of its own: the app closes */
             continue;
         }
@@ -1164,6 +1204,9 @@ static void run_app(const os_app_t *app)
             lid_tick(false);
         }
         macro_tick(); /* a password question it waited for answered */
+        if (e.type != EVT_APP_STOP) {
+            call_show();
+        }
         ui_fb_flush_soon(evt_pending() > 0);
         if (e.type == EVT_APP_STOP) {
             s_stop_posted = false;

@@ -44,6 +44,9 @@ void snd_try(int what);  /* the same even in quiet hours: the user is choosing *
 void snd_key(void);      /* a button or key was tapped */
 void snd_beep(int hz, int ms); /* pda_beep: one tone, with sound on only */
 void snd_stop(void);
+/* Somebody is calling: rings until it is turned off (os/call.h). Quiet in quiet hours and with Do Not
+ * Disturb; any key silences it. */
+void snd_ring(bool on);
 /* Waits for a short sound to end (before turning off). */
 void snd_finish(void);
 

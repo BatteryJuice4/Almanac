@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/call.h"
 #include "os/cfg.h"
 #include "os/lang.h"
 #include "os/sounds.h"
@@ -40,6 +41,7 @@ typedef enum { K_WORDS = 0, K_OWN, K_LATIN, K_COUNT } kind_t;
 
 typedef enum { M_LOWER = 0, M_ONCE, M_CAPS, M_DIGITS, M_COUNT } letters_t;
 static letters_t s_mode;
+static bool s_dial;
 static bool s_chosen;  /* # was pressed here: no capital of its own accord */
 static bool s_letters; /* keypad_want_letters() */
 static bool s_typing;  /* keypad_want_typing() */
@@ -80,7 +82,7 @@ static void put_key(uint16_t code)
 void keypad_reset(void)
 {
     s_mode = M_LOWER;
-    s_chosen = s_letters = s_held_done = s_pen = false;
+    s_chosen = s_letters = s_held_done = s_pen = s_dial = false;
     s_tap_key = -1;
     s_held = s_rep = 0;
     keypad_set_pointer(false);
@@ -100,14 +102,28 @@ void keypad_want_typing(bool on)
     }
 }
 
+
+void keypad_want_dial(bool on)
+{
+    s_dial = on;
+}
+
+bool keypad_dial(void)
+{
+    return s_dial;
+}
+
 static bool can_rub_out(void)
 {
-    return ui_form_can_rub_out() || (s_typing && !ui_modal_open());
+    return !s_dial && (ui_form_can_rub_out() || (s_typing && !ui_modal_open()));
 }
 
 /* What digits do now. */
 static ui_text_focus_t focus(void)
 {
+    if (s_dial) {
+        return UI_TEXT_NONE;
+    }
     ui_text_focus_t t = ui_form_text_focus();
     return t == UI_TEXT_NONE && s_letters && !ui_modal_open() ? UI_TEXT_WORDS : t;
 }
@@ -404,6 +420,10 @@ static bool down(uint16_t k)
         put_key(KEY_BACK);
         return true;
     case KEY_END:
+        if (call_busy()) {
+            call_hangup(); /* at once */
+            return true;
+        }
         hold(k, now, KEYPAD_END_HOLD_MS);
         return true;
     case KEY_STAR:
@@ -530,6 +550,8 @@ void keypad_tick(uint64_t now)
         if (t != UI_TEXT_NONE && t != UI_TEXT_NUMBER) {
             next_kind();
         }
+    } else if (s_held >= KEY_0 && s_held <= KEY_9 && s_dial) {
+        put(EVT_KEY_DOWN, (uint16_t)(KEY_WORDS_HELD + s_held - KEY_0));
     } else if (s_held >= KEY_0 && s_held <= KEY_9 && s_word_digit && s_tap_key < 0) {
         put(EVT_KEY_DOWN, (uint16_t)(KEY_WORDS_HELD + s_held - KEY_0));
     } else if (s_tap_key >= 0 && keypad_letter(s_tap_key, s_tap_i) != (uint32_t)('0' + s_tap_key)) {

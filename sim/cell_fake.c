@@ -11,6 +11,11 @@
  * denied`, `cell signal N` (AT+CSQ's 0..31, 99), `cell operator NAME...`, `cell fail N`
  * (the next N texts are refused), `cell silent on|off`, `cell is on|off`. In TEXT, \n is
  * a line break.
+ *
+ * Calls (docs/phone.md): `cell ring NUMBER|hidden` (somebody calls), `cell ringoff` (they give up),
+ * `cell answer` (the one called answers), `cell busy`, `cell hangup` (the other side does), `cell
+ * call none|dialing|alerting|incoming|active [NUMBER]` (fail unless), `cell tones DIGITS`, `cell
+ * speaker|mute on|off`, `cell voicemail N` (N messages wait), `cell vmnumber NUMBER`.
  */
 #include "cell_fake.h"
 
@@ -64,6 +69,17 @@ static int s_out_n;
 static char s_later[256]; /* the answer to a text being sent, at s_later_at */
 static uint64_t s_later_at;
 
+/* The call: the state as +CLCC gives it (0 active, 2 dialing, 3 alerting, 4 incoming, 5 waiting), -1: none */
+typedef struct {
+    int st;
+    bool in;
+    char num[SMS_NUM_MAX];
+} fcall_t;
+static fcall_t s_call[2] = {{.st = -1}, {.st = -1}}; /* its index is 1 more */
+static uint64_t s_call_at; /* the next ring, or the next step of a call made */
+static char s_tones[40], s_vmnum[SMS_NUM_MAX];
+static bool s_spk, s_mic_off;
+
 static void out(const char *s)
 {
     int n = (int)strlen(s);
@@ -95,6 +111,42 @@ static void reg_urc(void)
     if (s_cereg_urc) {
         snprintf(b, sizeof(b), "+CEREG: %d", s_net);
         line(b);
+    }
+}
+
+static void clcc(int i, int st)
+{
+    char b[80];
+    const fcall_t *c = &s_call[i];
+    int n = snprintf(b, sizeof(b), "+CLCC: %d,%d,%d,0,0", i + 1, c->in, st);
+    if (c->num[0]) {
+        snprintf(b + n, sizeof(b) - (size_t)n, ",\"%s\",%d", c->num, c->num[0] == '+' ? 145 : 129);
+    }
+    line(b);
+}
+
+static void call_to(int i, int st)
+{
+    s_call[i].st = st;
+    clcc(i, st);
+    if (st == 0) {
+        line("VOICE CALL: BEGIN");
+    }
+}
+
+static void call_end(int i, const char *how)
+{
+    if (s_call[i].st < 0) {
+        return;
+    }
+    bool talked = s_call[i].st == 0;
+    s_call[i].st = -1;
+    clcc(i, 6);
+    line(talked ? "VOICE CALL: END: 000005" : how);
+    s_spk = s_mic_off = false;
+    if (i == 0 && s_call[1].st >= 0) { /* the one waiting rings now */
+        call_to(1, 4);
+        s_call_at = hal_time_ms();
     }
 }
 
@@ -164,6 +216,9 @@ void sim_cell_plugged(bool on)
     snprintf(s_oper, sizeof(s_oper), "Almanac Mobile");
     memset(s_slot, 0, sizeof(s_slot));
     s_sent_n = s_fail = s_held_n = 0;
+    s_call[0].st = s_call[1].st = -1;
+    s_tones[0] = s_vmnum[0] = '\0';
+    s_spk = s_mic_off = false;
     s_out_n = 0;
     s_later_at = 0;
 }
@@ -182,6 +237,7 @@ void sim_cell_power(bool on)
         s_out_n = 0;
         s_later_at = 0;
     } else if (!on && s_power) {
+        s_call[0].st = s_call[1].st = -1;
         s_running = false;
         s_rdy_at = 0;
         s_out_n = 0;
@@ -310,6 +366,59 @@ static void command(const char *c)
             s_pdu_n = 0;
             out("\r\n> ");
         }
+    } else if (!strcmp(c, "AT+CLCC=1") || !strncmp(c, "AT+CLVL=", 8)) {
+        ok();
+    } else if (!strcmp(c, "AT+CLCC")) {
+        for (int i = 0; i < 2; i++) {
+            if (s_call[i].st >= 0) {
+                clcc(i, s_call[i].st);
+            }
+        }
+        ok();
+    } else if (!strncmp(c, "ATD", 3) && strchr(c, ';')) {
+        char num[SMS_NUM_MAX];
+        snprintf(num, sizeof(num), "%.*s", (int)strcspn(c + 3, ";"), c + 3);
+        bool sos = !strcmp(num, "112") || !strcmp(num, "911");
+        if (s_call[0].st >= 0 || !(registered() || sos)) {
+            line("+CME ERROR: 30"); /* no network service */
+            return;
+        }
+        snprintf(s_call[0].num, sizeof(s_call[0].num), "%s", num);
+        s_call[0].in = false;
+        s_tones[0] = '\0';
+        ok();
+        call_to(0, 2);
+        s_call_at = hal_time_ms() + SEND_MS;
+    } else if (!strcmp(c, "ATA")) {
+        int i = s_call[0].st == 4 ? 0 : s_call[1].st == 4 ? 1 : -1;
+        if (i < 0) {
+            line("NO CARRIER");
+            return;
+        }
+        ok();
+        call_to(i, 0);
+        s_tones[0] = '\0';
+    } else if (!strcmp(c, "AT+CHUP")) {
+        ok();
+        call_end(s_call[0].st >= 0 ? 0 : 1, "NO CARRIER");
+    } else if (!strncmp(c, "AT+VTS=", 7)) {
+        size_t n = strlen(s_tones);
+        if (n + 1 < sizeof(s_tones)) {
+            s_tones[n] = c[8];
+            s_tones[n + 1] = '\0';
+        }
+        ok();
+    } else if (!strncmp(c, "AT+CSDVC=", 9)) {
+        s_spk = c[9] == '3';
+        ok();
+    } else if (!strncmp(c, "AT+CMUT=", 8)) {
+        s_mic_off = c[8] == '1';
+        ok();
+    } else if (!strcmp(c, "AT+CSVM?")) {
+        char b[48];
+        snprintf(b, sizeof(b), "+CSVM: %d,\"%s\",129", s_vmnum[0] != '\0', s_vmnum);
+        line(b);
+        ok();
     } else if (!strcmp(c, "AT+CPOF")) {
         ok();
         s_running = false; /* it says nothing more until its power is cut and comes back */
@@ -392,6 +501,11 @@ int32_t sim_cell_due_ms(void)
     if (s_later_at && s_later_at < due) {
         due = s_later_at;
     }
+    for (int i = 0; i < 2; i++) { /* rings again, or the far end starts to ring */
+        if (s_running && (s_call[i].st == 4 || s_call[i].st == 2) && s_call_at < due) {
+            due = s_call_at;
+        }
+    }
     if (due == UINT64_MAX) {
         return -1;
     }
@@ -418,6 +532,15 @@ void sim_cell_tick(void)
         s_later_at = 0;
         if (s_running) {
             out(s_later);
+        }
+    }
+    if (s_running && now >= s_call_at) {
+        if (s_call[0].st == 2) {
+            call_to(0, 3);
+        } else if (s_call[0].st == 4 || s_call[1].st == 4) {
+            line("RING");
+            s_call_at = now + 5000;
+            sim_link_int(PDA_FEAT_CELLULAR); /* RI */
         }
     }
     if (s_out_n > 0) {
@@ -527,6 +650,82 @@ bool sim_cell_command(int argc, char **argv, const char **why)
             snprintf(msg, sizeof(msg), "cell stored: %d on the SIM", used());
             return false;
         }
+        return true;
+    }
+    if (!strcmp(c, "ring") && argc == 2) {
+        int i = s_call[0].st >= 0 ? 1 : 0;
+        if (!registered() || s_call[i].st >= 0) {
+            snprintf(msg, sizeof(msg), "cell ring: the phone can't be reached");
+            return false;
+        }
+        snprintf(s_call[i].num, sizeof(s_call[i].num), "%s", strcmp(argv[1], "hidden") ? argv[1] : "");
+        s_call[i].in = true;
+        call_to(i, i ? 5 : 4);
+        s_call_at = i ? s_call_at : hal_time_ms();
+        sim_link_int(PDA_FEAT_CELLULAR);
+        return true;
+    }
+    if (!strcmp(c, "ringoff") || !strcmp(c, "hangup") || !strcmp(c, "busy")) {
+        int i = !strcmp(c, "ringoff") && s_call[1].st >= 0 ? 1 : 0;
+        if (s_call[i].st < 0) {
+            snprintf(msg, sizeof(msg), "cell %s: there is no call", c);
+            return false;
+        }
+        call_end(i, !strcmp(c, "busy") ? "BUSY" : "NO CARRIER");
+        return true;
+    }
+    if (!strcmp(c, "answer")) {
+        if (s_call[0].st != 2 && s_call[0].st != 3) {
+            snprintf(msg, sizeof(msg), "cell answer: nobody is being called");
+            return false;
+        }
+        call_to(0, 0);
+        return true;
+    }
+    if (!strcmp(c, "call") && argc >= 2) {
+        static const char *const k[] = {"none", "active", "held", "dialing", "alerting", "incoming"};
+        int st = s_call[0].st >= 0 ? s_call[0].st : s_call[1].st;
+        const char *num = s_call[0].st >= 0 ? s_call[0].num : s_call[1].num;
+        if (strcmp(k[st + 1 < 6 ? st + 1 : 5], argv[1]) || (argc > 2 && strcmp(num, argv[2]))) {
+            snprintf(msg, sizeof(msg), "cell call: it is %s %s", k[st + 1 < 6 ? st + 1 : 5], st < 0 ? "" : num);
+            return false;
+        }
+        return true;
+    }
+    if (!strcmp(c, "tones") && argc == 2) {
+        snprintf(msg, sizeof(msg), "cell tones: %s", s_tones);
+        return !strcmp(s_tones, argv[1]);
+    }
+    if ((!strcmp(c, "speaker") || !strcmp(c, "mute")) && argc == 2) {
+        bool on = c[0] == 's' ? s_spk : s_mic_off;
+        snprintf(msg, sizeof(msg), "cell %s: it is %s", c, on ? "on" : "off");
+        return on == !strcmp(argv[1], "on");
+    }
+    if (!strcmp(c, "vmnumber") && argc == 2) {
+        snprintf(s_vmnum, sizeof(s_vmnum), "%s", argv[1]);
+        return true;
+    }
+    if (!strcmp(c, "voicemail") && argc == 2) { /* the network's message waiting news */
+        int slot = 0;
+        while (slot < SIM_SLOTS && s_slot[slot][0]) {
+            slot++;
+        }
+        if (slot == SIM_SLOTS || !registered()) {
+            snprintf(msg, sizeof(msg), "cell voicemail: could not deliver");
+            return false;
+        }
+        /* a text of one space, made into the news: its coding C0/C8 (TS 23.038) and a header that
+         * says how many wait (TS 23.040 9.2.3.24.2) */
+        int len = sms_encode_deliver("+15550000", hal_rtc_get(), " ", 1, 0, s_slot[slot], SMS_PDU_HEX_MAX);
+        char *h = s_slot[slot];
+        int count = atoi(argv[1]);
+        h[2] = '4'; /* there is a header */
+        memcpy(h + len - 4 - 14 - 2, count ? "C8" : "C0", 2);
+        snprintf(h + len - 4, SMS_PDU_HEX_MAX - (size_t)len, "0604010200%02X00", count & 0xFF);
+        char b[32];
+        snprintf(b, sizeof(b), "+CMTI: \"SM\",%d", slot);
+        line(b);
+        sim_link_int(PDA_FEAT_CELLULAR);
         return true;
     }
     if (!strcmp(c, "sim") && argc == 2) {

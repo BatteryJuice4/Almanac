@@ -53,6 +53,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/wx.c
     ${PDA_FIRMWARE_DIR}/os/wx_city.c
     ${PDA_FIRMWARE_DIR}/os/weather.c
+    ${PDA_FIRMWARE_DIR}/os/call.c
     ${PDA_FIRMWARE_DIR}/os/cell.c
     ${PDA_FIRMWARE_DIR}/os/fprint.c
     ${PDA_FIRMWARE_DIR}/os/lock.c
@@ -217,6 +218,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/address/addr_db.c
     ${PDA_FIRMWARE_DIR}/apps/address/bday.c
     ${PDA_FIRMWARE_DIR}/apps/address/addr_pick.c
+    ${PDA_FIRMWARE_DIR}/apps/address/addr_who.c
     ${PDA_FIRMWARE_DIR}/apps/address/people.c
     ${PDA_FIRMWARE_DIR}/apps/address/people_ui.c
     ${PDA_FIRMWARE_DIR}/apps/settings/settings.c
@@ -245,6 +247,8 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/phonesync/phonesync.c
     ${PDA_FIRMWARE_DIR}/apps/phone/phone.c
     ${PDA_FIRMWARE_DIR}/apps/mesh/mesh.c
+    ${PDA_FIRMWARE_DIR}/apps/calls/calls.c
+    ${PDA_FIRMWARE_DIR}/apps/calls/call_screen.c
     ${PDA_FIRMWARE_DIR}/apps/messages/messages.c
     ${PDA_FIRMWARE_DIR}/apps/weather/weather_app.c
     ${PDA_FIRMWARE_DIR}/apps/weather/wx_icons.c

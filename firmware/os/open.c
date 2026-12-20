@@ -1,6 +1,7 @@
 /*
  * open.c — links, files and text handed to the app that takes them (open.h).
  */
+#include "os/call.h"
 #include "os/open.h"
 
 #include <ctype.h>
@@ -133,7 +134,7 @@ int open_thing(const char *what)
     } else {
         for (int i = 0; i < apps_builtin_count && count < OPEN_CHOICES; i++) {
             const os_app_t *a = apps_builtin[i];
-            if (a->opens && a != me && n && in_list(a->opens, key, n)) {
+            if (a->opens && a != me && !((a->flags & OS_APP_NEEDS_CALLS) && !call_can()) && n && in_list(a->opens, key, n)) {
                 apps[count++] = a;
             }
         }

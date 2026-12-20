@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/call.h"
 #include "os/battery.h"
 #include "os/cell.h"
 #include "os/dt.h"
@@ -203,8 +204,10 @@ void ui_phonebar_refresh(void)
     }
     static int notes = -1;
     static int64_t minute;
-    if (s_icons && (notes != notify_count() || minute != tz_now() / 60)) {
+    static bool calling;
+    if (s_icons && (notes != notify_count() || calling != call_busy() || minute != tz_now() / 60)) {
         bool news = notes != notify_count();
+        calling = call_busy();
         notes = notify_count();
         minute = tz_now() / 60;
         s_icons(news);

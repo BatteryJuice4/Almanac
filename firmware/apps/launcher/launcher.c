@@ -42,7 +42,8 @@ static bool phone(void)
 
 static bool offered(const os_app_t *a)
 {
-    return !(a->flags & OS_APP_HIDDEN) && !(phone() && (a->flags & OS_APP_NEEDS_PEN));
+    return !(a->flags & OS_APP_HIDDEN) && !(phone() && (a->flags & OS_APP_NEEDS_PEN)) &&
+           !(!phone() && (a->flags & OS_APP_NEEDS_CALLS));
 }
 
 /* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more

@@ -7,12 +7,14 @@
 #include <string.h>
 
 #include "hal.h"
+#include "os/call.h"
 #include "os/cfg.h"
 #include "os/dt.h"
 #include "os/exp.h"
 #include "os/part.h"
 #include "os/fprint.h"
 #include "os/priv.h"
+#include "os/tr.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
@@ -171,8 +173,26 @@ static void lock_start(void)
     tick_minute();
 }
 
+/* The Call key on a locked phone: emergency numbers only. */
+static void emergency(void)
+{
+    char n[SMS_NUM_MAX] = "";
+    if (ui_prompt_tel("Emergency Call", "Number:", n, sizeof(n))) {
+        const char *no = call_is_emergency(n) ? call_dial(n) : "Only emergency numbers can be called while the phone is locked.";
+        if (no) {
+            ui_alert(UI_ALERT_INFO, "Emergency Call", no, "OK");
+        }
+        call_show();
+    }
+    ui_form_draw(&s_form);
+}
+
 static void lock_handle(const evt_t *e)
 {
+    if (e->type == EVT_KEY_DOWN && e->key.code == KEY_CALL && call_can()) {
+        emergency();
+        return;
+    }
     if (e->type == EVT_REDRAW) {
         ui_form_draw(&s_form);
         return;

@@ -28,6 +28,8 @@ typedef struct {
     int64_t time;           /* the service centre's time stamp, UTC (seconds since 1970) */
     char text[SMS_PART_UTF8];
     uint16_t ref;       /* concatenation reference; 0 with total 1 */
+    int16_t voicemail;  /* messages waiting in the voicemail: -1 = it says nothing of that */
+    bool discard;       /* only that news: not a text to keep */
     uint8_t total, seq; /* parts in the whole message (1 if not split), this one (1..) */
 } sms_deliver_t;
 

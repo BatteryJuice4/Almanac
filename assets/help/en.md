@@ -103,6 +103,24 @@ Messages over a Meshtastic radio module, without any network.
 - Choose a channel or a person, write, and tap **Send**.
 - The list of nodes shows who the radio has heard, and when.
 - Messages are kept on the card, and new ones show in the notification list.
+=== calls
+The phone's calls, newest first. An arrow up is a call you made, an arrow down one you took, a cross one missed or declined.
+
+- Type a number anywhere and press **Call**. Hold 0 for +. Back rubs out.
+- Press **Call** on a call in the list to call back; OK gives its menu.
+- Hold 1 to call your voicemail. New messages stand at the top of the list.
+
+# A call comes in
+
+It rings over any app. **Call** or OK answers, **End** declines, a volume key silences it. With the phone closed, opening it answers.
+
+# During a call
+
+The number keys send tones. The soft keys mute the microphone and put the call away: the Call key shows it again. OK turns the speakerphone on and off. **End**, or closing the phone, hangs up.
+
+# Emergency calls
+
+Emergency numbers can be called with no SIM card, and from the lock screen with the Call key.
 === messages
 Text messages, with a cellular module and a SIM card.
 

@@ -60,6 +60,11 @@ void keypad_want_letters(bool on);
  * ('\b'). The symbols are the app's: KEY_STAR. */
 void keypad_want_typing(bool on);
 
+/* Numbers are dialled (Calls, the call screen): digits, * and # whatever is under it, and a digit
+ * held is KEY_WORDS_HELD + digit too. */
+void keypad_want_dial(bool on);
+bool keypad_dial(void);
+
 bool keypad_pointer(void);
 void keypad_set_pointer(bool on);
 
