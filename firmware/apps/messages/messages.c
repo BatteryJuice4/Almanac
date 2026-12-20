@@ -933,7 +933,7 @@ static void new_text(void)
     if (r == ADDR_PICK_OTHER && phone[0] && strspn(phone, "+0123456789 ()-.") == strlen(phone)) {
         snprintf(num, sizeof(num), "%.*s", (int)sizeof(num) - 1, phone); /* typed already */
     }
-    if (!ui_prompt("New Text", "To (number):", num, sizeof(num))) {
+    if (!ui_prompt_tel("New Text", "To (number):", num, sizeof(num))) {
         return;
     }
     char clean[SMS_NUM_MAX];

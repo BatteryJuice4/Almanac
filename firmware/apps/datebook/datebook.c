@@ -130,7 +130,8 @@ static bool week_handle(ui_widget_t *w, const evt_t *e);
 static const uint8_t s_cols[] = {44, 0};
 static ui_table_t s_table = {0, 2, 0, -1, ROW_H, s_cols, day_cell, NULL, ID_TABLE_SCROLL};
 static ui_scroll_t s_table_scroll;
-static ui_gadget_t s_week = {week_draw, week_handle};
+static bool week_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_week = {week_draw, week_handle, week_spot, 0};
 static char s_day_title[16];
 
 static ui_widget_t s_day_w[] = {
@@ -388,6 +389,15 @@ static bool week_handle(ui_widget_t *w, const evt_t *e)
     return true;
 }
 
+/* The keys' places: the week before, its days, the week after. */
+static bool week_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    int x = i == 0 ? 0 : WK_ARROW + (i - 1) * WK_CELL;
+    *r = ui_rect(w->r.x + x, w->r.y, i == 0 || i == 8 ? w->r.w - WK_ARROW - 7 * WK_CELL : WK_CELL,
+                 w->r.h);
+    return i <= 8;
+}
+
 static void set_ro_label(ui_widget_t *w)
 {
     w->flags = dbk_db_writable() ? (UI_F_RIGHT | UI_F_HIDDEN) : UI_F_RIGHT;
@@ -429,7 +439,8 @@ static void show_day(int32_t day)
 
 static void month_draw_grid(ui_widget_t *w);
 static bool month_handle(ui_widget_t *w, const evt_t *e);
-static ui_gadget_t s_mgrid = {month_draw_grid, month_handle};
+static bool month_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_mgrid = {month_draw_grid, month_handle, month_spot, 0};
 static char s_month_title[20];
 
 static ui_widget_t s_month_w[] = {
@@ -542,9 +553,19 @@ static bool month_handle(ui_widget_t *w, const evt_t *e)
     int yy, mm, dd;
     dt_civil_from_days(day, &yy, &mm, &dd);
     if (mm == s_month_m) {
+        s_day_form.kfocus = ID_TABLE; /* where a phone's keys go on */
         show_day(day);
     }
     return true;
+}
+
+/* The keys' places: the days, the 1st being 0. */
+static bool month_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    (void)w;
+    int c = i + (int)(dt_days_from_civil(s_month_y, s_month_m, 1) - month_cell_day(0));
+    *r = ui_rect(M_X + (c % 7) * M_CW, M_Y + M_HEAD + (c / 7) * M_CH, M_CW + 1, M_CH + 1);
+    return i < dt_days_in_month(s_month_y, s_month_m);
 }
 
 static void show_month(int y, int m)
@@ -555,6 +576,9 @@ static void show_month(int y, int m)
     }
     s_month_y = y;
     s_month_m = m;
+    int sy, sm, sd;
+    dt_civil_from_days(s_day, &sy, &sm, &sd);
+    s_mgrid.at = (int16_t)(sy == y && sm == m ? sd - 1 : 0);
     s_form = &s_month_form;
     dt_format_month_year(y, m, s_month_title, sizeof(s_month_title));
     ui_form_set_on(&s_month_form, ID_MONV, true);
@@ -1342,6 +1366,7 @@ static void datebook_handle(const evt_t *e)
     }
 
     /* Day and month views. */
+    const bool phone = hal_keypad() == HAL_KEYPAD_PHONE;
     if (e->type == EVT_CTL_SELECT) {
         switch (e->ctl.id) {
         case ID_DAYV:
@@ -1392,7 +1417,27 @@ static void datebook_handle(const evt_t *e)
                 show_event(-1, s_day, r->min, r->min + 60);
             }
         }
-    } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
+    } else if (phone && e->type == EVT_KEY_DOWN &&
+               (e->key.code == KEY_LEFT || e->key.code == KEY_RIGHT)) {
+        /* Nothing further that way on the screen: the day before or after. */
+        int dir = e->key.code == KEY_LEFT ? -1 : 1;
+        if (s_form == &s_day_form) {
+            show_day(s_day + dir);
+        } else if (s_month_form.kfocus == ID_GRID) {
+            int at = s_mgrid.at + dir;
+            if (at < 0) {
+                step_month(-1);
+                s_mgrid.at = (int16_t)(dt_days_in_month(s_month_y, s_month_m) - 1);
+            } else if (at >= dt_days_in_month(s_month_y, s_month_m)) {
+                step_month(1);
+                s_mgrid.at = 0;
+            } else {
+                s_mgrid.at = (int16_t)at;
+            }
+            ui_form_draw_widget(&s_month_form, ID_GRID);
+        }
+    } else if (!phone && e->type == EVT_KEY_DOWN &&
+               (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
         int dir = e->key.code == KEY_UP ? -1 : 1;
         if (s_form == &s_month_form) {
             step_month(dir);
@@ -1428,6 +1473,6 @@ const os_app_t datebook_app = {
     .handle = datebook_handle,
     .stop = datebook_stop,
     .draw_icon = icon_datebook,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_LETTERS,
     .categories = PDA_CAT_ORGANIZER,
 };

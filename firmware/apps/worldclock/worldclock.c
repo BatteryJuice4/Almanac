@@ -30,7 +30,8 @@ static void home_draw(ui_widget_t *w);
 static void rows_draw(ui_widget_t *w);
 static bool rows_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_home = {home_draw, NULL};
-static ui_gadget_t s_rows = {rows_draw, rows_handle};
+static bool rows_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_rows = {rows_draw, rows_handle, rows_spot, 0};
 
 static ui_widget_t s_w[] = {
     {ID_HOME, UI_GADGET, 0, {0, HOME_Y, 240, ROW_Y - HOME_Y}, NULL, NULL, 0, &s_home, UI_A_WIDE},
@@ -180,6 +181,12 @@ static void pick_city(int i)
         save_city(i);
     }
     ui_form_draw(&s_form);
+}
+
+static bool rows_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    *r = ui_rect(w->r.x, w->r.y + i * ROW_H, w->r.w, ROW_H);
+    return i < CITIES;
 }
 
 static bool rows_handle(ui_widget_t *w, const evt_t *e)

@@ -30,6 +30,7 @@ typedef enum { M_LOWER = 0, M_ONCE, M_CAPS, M_DIGITS, M_COUNT } letters_t;
 static letters_t s_mode;
 static bool s_chosen;  /* # was pressed here: no capital of its own accord */
 static bool s_letters; /* keypad_want_letters() */
+static bool s_typing;  /* keypad_want_typing() */
 
 static int s_tap_key = -1; /* the digit key being tapped through, or -1 */
 static int s_tap_i;
@@ -77,6 +78,19 @@ void keypad_want_letters(bool on)
     s_tap_key = -1;
 }
 
+void keypad_want_typing(bool on)
+{
+    s_typing = on;
+    if (on) {
+        s_letters = true;
+    }
+}
+
+static bool can_rub_out(void)
+{
+    return ui_form_can_rub_out() || (s_typing && !ui_modal_open());
+}
+
 /* What digits do now. */
 static ui_text_focus_t focus(void)
 {
@@ -89,14 +103,22 @@ static letters_t mode_now(ui_text_focus_t t)
     if (!s_chosen && s_mode == M_LOWER && t == UI_TEXT_SENTENCES && ui_form_at_sentence()) {
         return M_ONCE;
     }
+    if (t == UI_TEXT_TEL && !s_chosen && s_mode == M_LOWER) {
+        return M_DIGITS;
+    }
     return s_mode;
+}
+
+bool keypad_tapping(void)
+{
+    return s_tap_key >= 0;
 }
 
 const char *keypad_mode_label(void)
 {
     static const char *const k[M_COUNT] = {"abc", "Abc", "ABC", "123"};
     ui_text_focus_t t = focus();
-    if (t == UI_TEXT_NONE || (t == UI_TEXT_WORDS && s_letters && !ui_form_text_focus())) {
+    if (t == UI_TEXT_NONE || (t == UI_TEXT_WORDS && s_letters && !s_typing && !ui_form_text_focus())) {
         return "";
     }
     if (s_tap_key >= 0 && t != UI_TEXT_NUMBER) {
@@ -141,7 +163,9 @@ static void digit(int d, uint64_t now)
         if (m == M_ONCE) {
             s_mode = M_LOWER;
         }
-        s_chosen = false;
+        if (t != UI_TEXT_TEL) {
+            s_chosen = false;
+        }
         type(letter(d, 0), s_tap_upper);
     }
     s_tap_until = now + KEYPAD_TAP_MS;
@@ -247,10 +271,10 @@ static bool down(uint16_t k)
         }
         return true;
     case KEY_SOFT1:
-        put_key(KEY_SOFT1);
+        hold(k, now, KEYPAD_HOLD_MS);
         return true;
     case KEY_BACK:
-        if (ui_form_can_rub_out()) {
+        if (can_rub_out()) {
             put(EVT_CHAR, '\b');
             repeat(k, now);
             return true;
@@ -305,6 +329,9 @@ static void up(uint16_t k)
     case KEY_OK:
         put(EVT_CHAR, '\n');
         break;
+    case KEY_SOFT1:
+        put_key(KEY_SOFT1);
+        break;
     case KEY_END:
         keypad_set_pointer(false);
         put_key(KEY_HOME);
@@ -346,8 +373,16 @@ bool keypad_take(const evt_t *e)
 
 void keypad_tick(uint64_t now)
 {
+    if (s_tap_key >= 0 && now >= s_tap_until) {
+        s_tap_key = -1;
+        s_show = true;
+        if (focus() == UI_TEXT_TEL) { /* the password's last letter is a star now */
+            ui_form_text_redraw();
+            put(EVT_NIL, 0);
+        }
+    }
     if (s_rep && now >= s_rep_at) {
-        if (s_rep == KEY_BACK && !ui_form_can_rub_out()) {
+        if (s_rep == KEY_BACK && !can_rub_out()) {
             s_rep = 0; /* all gone: holding it longer doesn't leave the screen */
         } else {
             s_rep_at = now + (s_ptr && is_arrow(s_rep) ? 30 : KEYPAD_REPEAT_MS);
@@ -360,6 +395,8 @@ void keypad_tick(uint64_t now)
     s_held_done = true;
     if (s_held == KEY_OK) {
         put_key(KEY_OK);
+    } else if (s_held == KEY_SOFT1) {
+        put_key(KEY_MENU);
     } else if (s_held == KEY_END) {
         put_key(KEY_POWER);
     } else if (s_held == KEY_STAR) {
@@ -383,6 +420,9 @@ int32_t keypad_next_ms(uint64_t now)
     }
     if (s_held && !s_held_done && (!at || s_held_at < at)) {
         at = s_held_at;
+    }
+    if (s_tap_key >= 0 && (!at || s_tap_until < at)) {
+        at = s_tap_until;
     }
     return !at ? -1 : at <= now ? 0 : (int32_t)(at - now);
 }

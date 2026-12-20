@@ -35,6 +35,9 @@ const char *tr_language(void)
 
 const char *tr(const char *s)
 {
+    if (s && *s && hal_keypad() == HAL_KEYPAD_PHONE) {
+        s = tr_for_keys(s);
+    }
     if (s_lang < 0 || !s || !*s || (s >= tr_text && s < tr_text + tr_text_len)) {
         return s; /* (or translated already) */
     }
@@ -60,5 +63,5 @@ const char *tr_fixed(const char *s)
     if (tr_log && s && *s && !(s >= tr_text && s < tr_text + tr_text_len)) {
         tr_log(s, hal_is_const(s));
     }
-    return s_lang < 0 || !s || !hal_is_const(s) ? s : tr(s);
+    return !s || !hal_is_const(s) ? s : tr(s);
 }

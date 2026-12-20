@@ -26,6 +26,9 @@ const char *tr(const char *s);
 /* The same, but only for constants of the firmware (for the toolkit). */
 const char *tr_fixed(const char *s);
 
+/* The words for a device worked with keys, of a hint that speaks of the pen (tr() does it). */
+const char *tr_for_keys(const char *s);
+
 /* The user's languages changed (or were read at the start). */
 void tr_refresh(void);
 /* The tag of the language the system shows ("en", "de", ...). */

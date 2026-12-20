@@ -7,7 +7,7 @@
  *   arrows        as they are, repeating while held; with the pointer on they move it
  *   OK            EVT_CHAR '\n'; held: KEY_OK, which is holding the pen on a row. With the
  *                 pointer on: the pen, down and up, so holding and dragging work too
- *   left soft     KEY_SOFT1: Menu, or a dialog's first button
+ *   left soft     KEY_SOFT1: Menu, or a dialog's first button; held: KEY_MENU
  *   right soft    KEY_BACK
  *   Back          rubs out a letter (repeating) while there is one to rub out, else KEY_BACK
  *   End           KEY_HOME; held: KEY_POWER
@@ -36,6 +36,8 @@
 void keypad_reset(void);
 /* A raw event: true if it was used up (what it meant is in the queue). */
 bool keypad_take(const evt_t *e);
+/* A letter is still being chosen (another tap changes it): passwords show it meanwhile. */
+bool keypad_tapping(void);
 void keypad_tick(uint64_t now);
 int32_t keypad_next_ms(uint64_t now); /* until a tick is due, -1 = none */
 
@@ -44,6 +46,10 @@ const char *keypad_mode_label(void);
 
 /* The app in front takes letters without a field of its own (the launcher finds apps by them). */
 void keypad_want_letters(bool on);
+
+/* The app in front is typed into without a field (Terminal): letters, and Back always rubs out
+ * ('\b'). The symbols are the app's: KEY_STAR. */
+void keypad_want_typing(bool on);
 
 bool keypad_pointer(void);
 void keypad_set_pointer(bool on);

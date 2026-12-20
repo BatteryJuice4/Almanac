@@ -105,6 +105,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/cfg.c
     ${PDA_FIRMWARE_DIR}/os/lang.c
     ${PDA_FIRMWARE_DIR}/os/tr.c
+    ${PDA_FIRMWARE_DIR}/os/tr_keys.c
     ${PDA_ROOT_DIR}/assets/gen/tr_table.c
     ${PDA_FIRMWARE_DIR}/os/words.c
     ${PDA_FIRMWARE_DIR}/os/kanji.c

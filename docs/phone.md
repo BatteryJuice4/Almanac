@@ -21,8 +21,8 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 
 - **Status line** (`ui/phonebar.c`): signal, Wi-Fi, Do Not Disturb and the launcher's title-row
   icons at the left; how letters are typed, the battery and the time at the right.
-- **Soft keys**: forms name them by themselves (`ui_form_soft_names()`): Menu or the default button
-  at the left, Select in the middle, the form's Cancel, Done, Close or Back at the right. A dialog
+- **Soft keys**: forms name them by themselves (`ui_form_soft_names()`): OK where a form has OK and
+  Cancel, else Menu or the default button, at the left, Select in the middle, the form's Cancel, Done, Close or Back at the right. A dialog
   that is not a form sets them with `ui_soft_set()`, and the launcher with `ui_phonebar_set_names()`.
   A short message's action (Undo) takes the left one while it shows.
 
@@ -32,9 +32,9 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 
 | Key | Does |
 |---|---|
-| Arrows | Move the ring to the nearest control that way; inside lists, tables and text, move there |
-| OK | Return: works the control with the ring. Held: the row's or icon's menu (the pen held still) |
-| Left soft key | Menu, or the default button where a form has no menu |
+| Arrows | Move the ring to the nearest control that way; inside lists, tables and text, move there; on a page of text, scroll it first |
+| OK | Return: works the control with the ring; in a one-line field, the form's OK or Send. Held: the row's or icon's menu (the pen held still); in text, ticks the box on the line, opens the `[[link]]`, or gives Select, Copy and Paste |
+| Left soft key | OK in a form with OK and Cancel, else Menu, else the default button. Held: always the menu |
 | Right soft key | The form's way out; an app without one closes |
 | Back | In text, rubs out; with nothing left to rub out, the same as the right soft key |
 | End | The launcher. Held 1.2 s: turns the phone off |
@@ -45,8 +45,22 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 | * held | The pointer: arrows move it, OK is the pen. For anything the keys can't reach yet |
 | Volume | `voice.volume`, also while the phone is closed |
 
+In the apps: Left ticks a to-do and OK opens it; Left and Right are the day before and after in
+Date Book and the date dialogs; letters start a new memo, event or to-do, or look up a name in
+Address Book (`OS_APP_LETTERS`); Terminal has a Keys menu for Tab, Esc and Ctrl.
+
 In the launcher the arrows move over the icons, letters find an app, and the soft keys are Menu
-and Find. Apps with no use without a pen set `OS_APP_NEEDS_PEN` and are not offered (Sketch Pad).
+and Find. Apps with no use without a pen set `OS_APP_NEEDS_PEN` and are not offered (Sketch Pad, Macros).
+
+### Making a screen work with the keys
+
+- Forms do by themselves. Something an app draws in a gadget and the pen can tap gives its places
+  one by one in `ui_gadget_t.spot`; the arrows go from one to the next and OK taps it.
+- A list with headings between its rows says which they are in `ui_list_t.skip`.
+- A table says which column OK taps in `key_col`. A field for phone numbers sets `tel`: digits first.
+- A hint that says "Tap ..." gets a row in `os/tr_keys.c` with the words for keys; `tr()` uses them on
+  the phone, and they are translated like any other text.
+- `tests/ui/flipapps.txt` works the built-in apps this way.
 
 ## The lid
 
@@ -71,9 +85,11 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 
 ## Left to do
 
-- Each built-in app gone through with keys only, then the card apps.
+- With keys, not yet looked at closely: Mail's reading and writing, Store, NFC, Notifications, Photos,
+  Thermal, Mesh with its module, and some Settings pages. Then the card apps. Day timelines
+  (`ui/timeline.c`) have no `spot` yet, and links in styled text need the pointer.
+- The Help pages still speak of the pen.
 - Predictive T9 from the word lists; Greek, Cyrillic and kana on the number keys.
 - Voice calls (`docs/devices.md`): they need their own decisions first.
-- Hints that say "Tap ..." reworded for keys.
 - The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.

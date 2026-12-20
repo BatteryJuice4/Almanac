@@ -15,6 +15,8 @@ key soft1
 wait 50
 check flipwelcome_edit_$THEME
 key back
+# the field has the keys first: Down goes on to Next
+key down
 key ok
 wait 50
 key soft1

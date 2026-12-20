@@ -12,9 +12,15 @@
 static void draw(ui_widget_t *w);
 static bool handle(ui_widget_t *w, const evt_t *e);
 
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    *r = w->r;
+    return i == 0;
+}
+
 void ui_section_init(ui_section_t *s, const char *title, int body_h, bool open)
 {
-    *s = (ui_section_t){.gadget = {draw, handle}, .title = title, .body_h = (int16_t)body_h,
+    *s = (ui_section_t){.gadget = {draw, handle, spot, 0}, .title = title, .body_h = (int16_t)body_h,
                         .open = open};
 }
 

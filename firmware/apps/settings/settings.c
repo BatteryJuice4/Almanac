@@ -542,7 +542,8 @@ static int search(const char *text, hit_t *out, int max)
 }
 
 static void draw_row(int i, ui_rect_t r, bool sel);
-static ui_list_t s_list = {s_items, 0, -1, 0, draw_row, NULL};
+static bool is_heading(int i);
+static ui_list_t s_list = {s_items, 0, -1, 0, draw_row, NULL, is_heading};
 static ui_field_t s_field = {.buf = s_find, .cap = sizeof(s_find), .editable = true,
                              .hint = "Find a setting", .no_words = true};
 
@@ -568,6 +569,12 @@ static void draw_icon(int icon, int x, int y, ui_color_t c)
     }
 }
 
+/* A group's name between the rows. */
+static bool is_heading(int i)
+{
+    return !s_find[0] && i < s_n && !k_rows[s_shown[i]].app && !k_rows[s_shown[i]].open;
+}
+
 static void draw_row(int i, ui_rect_t r, bool sel)
 {
     bool found = s_find[0] != '\0';
@@ -576,7 +583,7 @@ static void draw_row(int i, ui_rect_t r, bool sel)
     }
     const row_t *row = found ? NULL : &k_rows[s_shown[i]];
     ui_color_t c = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
-    if (row && !row->app && !row->open) { /* a group's heading */
+    if (row && is_heading(i)) { /* a group's heading */
         ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
         c = ui_role(UI_ROLE_TEXT);
         ui_text_draw(&ui_font_bold, r.x + 6, r.y + r.h - ui_font_bold.line_height - 1, row->name, c);

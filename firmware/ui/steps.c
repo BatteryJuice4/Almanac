@@ -14,10 +14,11 @@
 
 static void draw(ui_widget_t *w);
 static bool handle(ui_widget_t *w, const evt_t *e);
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r);
 
 void ui_steps_init(ui_steps_t *s, const char *const *titles, int count)
 {
-    *s = (ui_steps_t){.gadget = {draw, handle}, .titles = titles, .count = (int16_t)count,
+    *s = (ui_steps_t){.gadget = {draw, handle, spot, 0}, .titles = titles, .count = (int16_t)count,
                       .down = -1, .pressed = -1};
 }
 
@@ -117,6 +118,19 @@ static void draw(ui_widget_t *w)
     draw_button(s, w, UI_STEPS_BACK);
     draw_button(s, w, UI_STEPS_NEXT);
     ui_fb_set_clip(&old);
+}
+
+/* The keys' places: the buttons that show. */
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    const ui_steps_t *s = (const ui_steps_t *)w->data;
+    for (int part = UI_STEPS_BACK; part <= UI_STEPS_NEXT; part++) {
+        if (shown(s, part) && (part == UI_STEPS_BACK || ready(s)) && i-- == 0) {
+            *r = button_rect(s, w, part);
+            return true;
+        }
+    }
+    return false;
 }
 
 static int part_at(const ui_steps_t *s, const ui_widget_t *w, int x, int y)

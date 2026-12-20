@@ -528,6 +528,7 @@ void expense_qr_setup(void)
 
 static void expense_start(void)
 {
+    s_amt_field.numeric = hal_keypad() == HAL_KEYPAD_PHONE; /* its keys type digits, then */
     s_map = os_app_alloc(EXP_MAX * sizeof(int16_t));
     s_t = os_app_alloc(sizeof(*s_t));
     s_list_w = os_app_alloc(sizeof(s_list_w0));

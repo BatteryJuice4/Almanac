@@ -55,8 +55,10 @@ static bool days_handle(ui_widget_t *w, const evt_t *e);
 static void status_draw(ui_widget_t *w);
 static bool status_handle(ui_widget_t *w, const evt_t *e);
 static ui_gadget_t s_now_g = {now_draw, NULL};
-static ui_gadget_t s_days_g = {days_draw, days_handle};
-static ui_gadget_t s_status_g = {status_draw, status_handle};
+static bool days_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static bool status_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_days_g = {days_draw, days_handle, days_spot, 0};
+static ui_gadget_t s_status_g = {status_draw, status_handle, status_spot, 0};
 
 /* The place popup: "Here (GPS)" when there is a fix, then every built-in city */
 #define PLACES_MAX 80
@@ -367,6 +369,21 @@ static bool days_handle(ui_widget_t *w, const evt_t *e)
         s_open_day = i;
     }
     return true;
+}
+
+static bool days_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    int h = w->r.h / WX_DAYS > 26 ? 26 : w->r.h / WX_DAYS < ROW_H ? ROW_H : w->r.h / WX_DAYS;
+    *r = ui_rect(w->r.x, w->r.y + i * h, w->r.w, h);
+    return same_shown() && i < s_wx->f.ndays && r->y + h <= w->r.y + w->r.h;
+}
+
+/* The alert. */
+static bool status_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    int al[WX_ALERTS];
+    *r = ui_rect(w->r.x, w->r.y, w->r.w, 13);
+    return i == 0 && alerts_now(al) > 0;
 }
 
 static bool status_handle(ui_widget_t *w, const evt_t *e)

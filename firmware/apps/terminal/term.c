@@ -24,12 +24,14 @@
 #include "hal.h"
 #include "os/cfg.h"
 #include "os/exp.h"
+#include "os/keypad.h"
 #include "os/part.h"
 #include "os/vt.h"
 #include "pda.h"
 #include "ui/draw.h"
 #include "ui/form.h"
 #include "ui/kbd.h"
+#include "ui/phonebar.h"
 #include "ui/theme.h"
 
 #define SB_LINES 1000
@@ -43,6 +45,14 @@ enum {
     CMD_SERIAL_SET,
     CMD_REMOTE,
     CMD_KEYS,
+    CMD_ESC, /* a phone's Keys menu */
+    CMD_TAB,
+    CMD_CTRL_C,
+    CMD_CTRL_D,
+    CMD_CTRL_Z,
+    CMD_CTRL,
+    CMD_BACK,
+    CMD_FORTH,
     CMD_VIEW0,
     CMD_VIEW1,
     CMD_VIEW2,
@@ -101,6 +111,15 @@ static const ui_menu_item_t s_view_items[] = {
     {CMD_ABOUT, "About Terminal", 0}};
 static const ui_menu_t s_menus[] = {{"Connection", s_conn_items_m, 6}, {"View", s_view_items, 9}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
+
+/* A phone has no pen for the row of keys, and needs the room: a menu instead. */
+static const ui_menu_item_t s_key_items[] = {
+    {CMD_TAB, "Tab", 0},        {CMD_ESC, "Esc", 0},           {CMD_CTRL_C, "Ctrl-C", 0},
+    {CMD_CTRL_D, "Ctrl-D", 0},  {CMD_CTRL_Z, "Ctrl-Z", 0},     {CMD_CTRL, "Ctrl + Letter...", 0},
+    {0, NULL, 0},               {CMD_BACK, "Look Back", 0},    {CMD_FORTH, "Look Forward", 0}};
+static const ui_menu_t s_phone_menus[] = {
+    {"Keys", s_key_items, 9}, {"Connection", s_conn_items_m, 6}, {"View", s_view_items, 9}};
+static const ui_menubar_t s_phone_menubar = {s_phone_menus, 3};
 
 static ui_form_t s_form = {
     .title = "Terminal",
@@ -601,9 +620,24 @@ static ui_form_t s_set_form = {
     .draw = set_draw,
 };
 
+static bool phone(void)
+{
+    return hal_keypad() == HAL_KEYPAD_PHONE;
+}
+
+/* Into the terminal go a phone's letters and OK; its other screens are forms. */
+static void phone_keys(bool typing)
+{
+    if (phone()) {
+        keypad_want_typing(typing);
+        ui_phonebar_set_names(typing ? "Menu" : NULL, "Enter", "Back");
+    }
+}
+
 static void show(ui_form_t *f)
 {
     s_shown = f;
+    phone_keys(f == &s_form);
     ui_form_draw(f);
 }
 
@@ -774,6 +808,12 @@ static void set_view(int v)
 static void term_start(void)
 {
     s_shown = &s_form;
+    if (phone()) {
+        s_form.menu = &s_phone_menubar;
+        s_w[0].r.h = 240 - TOP;
+        s_w[1].flags = UI_F_HIDDEN;
+        phone_keys(true);
+    }
     s_view = (int)cfg_get_int("term.view", 1);
     if (s_view < 0 || s_view > 2)
         s_view = 1;
@@ -827,6 +867,51 @@ static void term_stop(void)
         part_uart_open(PDA_FEAT_SERIAL, 0); /* back to the module's own speed */
     s_serial_open = false;
     s_vt = NULL;
+}
+
+static void look(int lines)
+{
+    int b = s_back + lines;
+    s_back = b < 0 ? 0 : b > s_vt->sb_count ? s_vt->sb_count : b;
+    ui_form_draw_widget(&s_form, ID_TERM);
+}
+
+/* A phone's Keys menu; false: not one of its commands. */
+static bool phone_command(int cmd)
+{
+    int page = term_rect().h / k_views[s_view].ch - 1;
+    char t[8] = "";
+    switch (cmd) {
+    case CMD_TAB:
+        send_key('\t');
+        return true;
+    case CMD_ESC:
+        send("\033", 1);
+        return true;
+    case CMD_CTRL_C:
+        send("\003", 1);
+        return true;
+    case CMD_CTRL_D:
+        send("\004", 1);
+        return true;
+    case CMD_CTRL_Z:
+        send("\032", 1);
+        return true;
+    case CMD_CTRL:
+        if (ui_prompt("Ctrl", "Letter:", t, sizeof(t)) && t[0]) {
+            s_ctrl = true;
+            send_key((uint8_t)t[0] | 0x20);
+        }
+        return true;
+    case CMD_BACK:
+        look(page);
+        return true;
+    case CMD_FORTH:
+        look(-page);
+        return true;
+    default:
+        return false;
+    }
 }
 
 static void term_handle(const evt_t *e)
@@ -885,6 +970,12 @@ static void term_handle(const evt_t *e)
             return;
         }
     }
+    if (phone() && e->type == EVT_KEY_DOWN && e->key.code == KEY_STAR && s_vt) {
+        int c = ui_pick_symbol();
+        if (c)
+            send_key(c);
+        return;
+    }
     if (e->type == EVT_CHAR && s_vt) {
         if (e->key.code == EVT_CH_BACKTAB) {
             send("\x1b[Z", 3); /* Shift+Tab: back-tab */
@@ -903,6 +994,8 @@ static void term_handle(const evt_t *e)
             ui_form_draw_widget(&s_form, ID_CONN);
         break;
     case EVT_MENU:
+        if (s_vt && phone_command(e->ctl.id))
+            break;
         switch (e->ctl.id) {
         case CMD_LOCAL:
             set_conn(CONN_LOCAL, true);

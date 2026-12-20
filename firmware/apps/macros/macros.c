@@ -489,6 +489,6 @@ const os_app_t macros_app = {
     .start = app_start,
     .handle = app_handle,
     .draw_icon = icon_macros,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_NEEDS_PEN, /* it records the pen */
     .categories = PDA_CAT_UTILITIES,
 };

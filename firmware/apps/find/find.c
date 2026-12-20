@@ -41,7 +41,8 @@ static bool s_more; /* more matches than ROWS */
 static char s_status[96];
 
 static void draw_row(int i, ui_rect_t r, bool sel);
-static ui_list_t s_list = {s_items, 0, -1, 0, draw_row};
+static bool is_heading(int i);
+static ui_list_t s_list = {s_items, 0, -1, 0, draw_row, .skip = is_heading};
 static ui_widget_t s_w[] = {
     {ID_STATUS, UI_LABEL, 0, {6, 18, 228, 12}, s_status, &ui_font_small, 0, NULL, UI_A_WIDE},
     {ID_LIST, UI_LIST, 0, {6, 32, 228, 180}, NULL, NULL, 0, &s_list, UI_A_WIDE | UI_A_TALL},
@@ -49,6 +50,11 @@ static ui_widget_t s_w[] = {
     {ID_AGAIN, UI_BUTTON, 0, {62, 218, 76, 16}, "Find Again...", NULL, 0, NULL, UI_A_BOTTOM},
 };
 static ui_form_t s_form = {.title = "Find", .widgets = s_w, .count = 4};
+
+static bool is_heading(int i)
+{
+    return i < s_n && s_rows[i].heading;
+}
 
 static void draw_row(int i, ui_rect_t r, bool sel)
 {

@@ -12,9 +12,16 @@
 /* Runs `f` as a modal form: events go to `handle` until it returns false. */
 /* `saved`: the caller saved the app area before setting the form up (changing a push
  * button draws it at once). */
-static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e), bool saved)
+static void (*s_moved)(void); /* a phone's arrows moved in a list: what is chosen follows */
+
+/* `at`: the control a phone's keys begin on. */
+static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e), bool saved, uint16_t at)
 {
     f->focus = 0;
+    if (hal_keypad() == HAL_KEYPAD_PHONE) {
+        f->kfocus = at;
+        f->kauto = false;
+    }
     ui_form_draw(f);
     evt_t e;
     while (ui_modal_get(&e, -1)) {
@@ -23,6 +30,9 @@ static void run_modal(ui_form_t *f, bool (*handle)(const evt_t *e), bool saved)
             continue;
         }
         if (ui_form_handle(f, &e)) {
+            if (s_moved && e.type == EVT_KEY_DOWN && hal_keypad() == HAL_KEYPAD_PHONE) {
+                s_moved();
+            }
             continue;
         }
         if (!handle(&e)) {
@@ -62,7 +72,8 @@ static char s_year_text[8];
 
 static void grid_draw(ui_widget_t *w);
 static bool grid_handle(ui_widget_t *w, const evt_t *e);
-static ui_gadget_t s_grid = {grid_draw, grid_handle};
+static bool grid_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_grid = {grid_draw, grid_handle, grid_spot, 0};
 
 #define MON(i)                                                                                     \
     {(uint16_t)(ID_D_MON0 + (i)),                                                                  \
@@ -143,6 +154,13 @@ static void draw_day(int day, bool pressed)
     char s[12];
     snprintf(s, sizeof(s), "%d", day);
     ui_draw_text_centered(&ui_font_std, r, s, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+}
+
+static bool grid_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    (void)w;
+    *r = day_rect(i + 1);
+    return i < dt_days_in_month(s_y, s_m);
 }
 
 static void grid_draw(ui_widget_t *w)
@@ -232,8 +250,31 @@ static void step_month(int dir)
     date_redraw();
 }
 
+/* A phone's Left on the 1st and Right on the last day, and the ends of the rows: the next day
+ * that way, in the next month if need be. Returns the month to step to. */
+static int next_day(ui_gadget_t *g, int days, int key)
+{
+    g->at = (int16_t)(g->at + (key == KEY_LEFT ? -1 : 1));
+    return g->at < 0 ? -1 : g->at >= days ? 1 : 0;
+}
+
+static bool sideways(const evt_t *e, const ui_form_t *f, uint16_t grid)
+{
+    return e->type == EVT_KEY_DOWN && (e->key.code == KEY_LEFT || e->key.code == KEY_RIGHT) &&
+           hal_keypad() == HAL_KEYPAD_PHONE && f->kfocus == grid;
+}
+
 static bool date_handle(const evt_t *e)
 {
+    if (sideways(e, &s_date_form, ID_D_GRID)) {
+        int to = next_day(&s_grid, dt_days_in_month(s_y, s_m), e->key.code);
+        if (to) {
+            step_month(to);
+            s_grid.at = (int16_t)(to < 0 ? dt_days_in_month(s_y, s_m) - 1 : 0);
+        }
+        ui_form_draw_widget(&s_date_form, ID_D_GRID);
+        return true;
+    }
     if (e->type == EVT_CTL_REPEAT || (e->type == EVT_CTL_SELECT && e->ctl.id <= ID_D_NEXT)) {
         if (e->type == EVT_CTL_REPEAT && (e->ctl.id == ID_D_PREV || e->ctl.id == ID_D_NEXT)) {
             int y = s_y + (e->ctl.id == ID_D_PREV ? -1 : 1);
@@ -277,7 +318,8 @@ bool ui_pick_date(const char *title, int *y, int *m, int *d)
         s_date_w[3 + i].text = dt_month_short[i];
     }
     date_refresh();
-    run_modal(&s_date_form, date_handle, saved);
+    s_grid.at = (int16_t)(s_d - 1);
+    run_modal(&s_date_form, date_handle, saved, ID_D_GRID);
     if (s_chosen) {
         *y = s_y;
         *m = s_m;
@@ -315,7 +357,8 @@ static char s_r_month[24], s_r_text[2][16], s_r_days[24];
 
 static void range_grid_draw(ui_widget_t *w);
 static bool range_grid_handle(ui_widget_t *w, const evt_t *e);
-static ui_gadget_t s_range_grid = {range_grid_draw, range_grid_handle};
+static bool range_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_range_grid = {range_grid_draw, range_grid_handle, range_spot, 0};
 
 static ui_widget_t s_range_w[] = {
     {ID_R_PREV, UI_REPEAT, 0, {40, 21, 22, 18}, "<", &ui_font_bold, 0, NULL, UI_A_HCENTER},
@@ -392,6 +435,13 @@ static void range_draw_day(int day, bool pressed)
     char t[12];
     snprintf(t, sizeof(t), "%d", day);
     ui_draw_text_centered(&ui_font_std, r, t, ui_role(dark ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+}
+
+static bool range_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    (void)w;
+    *r = range_day_rect(i + 1);
+    return i < dt_days_in_month(s_ry, s_rm);
 }
 
 static void range_grid_draw(ui_widget_t *w)
@@ -520,6 +570,15 @@ static void range_tap(int32_t n)
 
 static bool range_handle(const evt_t *e)
 {
+    if (sideways(e, &s_range_form, ID_R_GRID)) {
+        int to = next_day(&s_range_grid, dt_days_in_month(s_ry, s_rm), e->key.code);
+        if (to) {
+            range_step(to);
+            s_range_grid.at = (int16_t)(to < 0 ? dt_days_in_month(s_ry, s_rm) - 1 : 0);
+        }
+        ui_form_draw_widget(&s_range_form, ID_R_GRID);
+        return true;
+    }
     if (e->type == EVT_CTL_REPEAT && (e->ctl.id == ID_R_PREV || e->ctl.id == ID_R_NEXT)) {
         range_step(e->ctl.id == ID_R_PREV ? -1 : 1);
         return true;
@@ -570,7 +629,8 @@ bool ui_pick_date_range(const char *title, int32_t *first, int32_t *last, int ma
     s_range_w[5].flags |= UI_F_ON; /* the first day's button chosen */
     s_range_w[6].flags &= (uint8_t)~UI_F_ON;
     range_refresh();
-    run_modal(&s_range_form, range_handle, saved);
+    s_range_grid.at = (int16_t)(s_r[0] - dt_days_from_civil(s_ry, s_rm, 1));
+    run_modal(&s_range_form, range_handle, saved, ID_R_GRID);
     if (s_r_done) {
         *first = s_r[0];
         *last = s_r[1];
@@ -680,6 +740,16 @@ static void set_part(int hour, int minute)
     ui_form_draw_widget(&s_time_form, ID_T_END);
 }
 
+static void time_moved(void)
+{
+    int t = s_t[s_which] % 1440;
+    if (s_hours.sel >= 0 && s_hours.sel != t / 60) {
+        set_part(s_hours.sel, -1);
+    } else if (s_mins.sel >= 0 && s_mins.sel != t % 60 / 5) {
+        set_part(-1, s_mins.sel * 5);
+    }
+}
+
 static bool time_handle(const evt_t *e)
 {
     if (e->type == EVT_CTL_SELECT) {
@@ -739,7 +809,9 @@ static bool pick_time(const char *title, int *start, int *end, bool one, bool al
     }
     time_texts();
     time_lists(false);
-    run_modal(&s_time_form, time_handle, saved);
+    s_moved = time_moved;
+    run_modal(&s_time_form, time_handle, saved, ID_T_HOURS);
+    s_moved = NULL;
     if (s_t_done) {
         *start = s_t_none ? -1 : s_t[0];
         *end = s_t_none ? -1 : s_t[1];
@@ -893,7 +965,7 @@ bool ui_pick_duration(const char *title, int32_t *secs, bool with_seconds)
     s_dur_form.title = title;
     dur_set(*secs, false);
     bool saved = ui_fb_save_rows(0, ui_app_height() - 1);
-    run_modal(&s_dur_form, dur_handle, saved);
+    run_modal(&s_dur_form, dur_handle, saved, ID_U_M);
     if (s_dur_done) {
         *secs = dur_value();
     }

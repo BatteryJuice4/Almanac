@@ -221,6 +221,11 @@ static void list_scroll_to(int pos)
     }
 }
 
+static bool phone(void)
+{
+    return hal_keypad() == HAL_KEYPAD_PHONE;
+}
+
 static void show_list(int rec)
 {
     s_form = &s_list_form;
@@ -233,7 +238,9 @@ static void show_list(int rec)
     s_list_w[4].flags = addr_db_writable() ? 0 : UI_F_DISABLED;
     s_lookup[0] = '\0';
     s_lookup_field.len = s_lookup_field.cursor = 0;
-    s_list_form.focus = ID_LOOKUP;
+    /* The pen writes into Look Up; a phone's keys begin on the list, and its letters go there. */
+    s_list_form.focus = phone() ? 0 : ID_LOOKUP;
+    s_list_form.kfocus = phone() && s_table.rows > 0 ? ID_TABLE : ID_LOOKUP;
     ui_form_draw(&s_list_form);
 }
 
@@ -516,6 +523,7 @@ static void edit_goto(int row, bool draw)
     s_efield.buf = s_vals[row];
     /* names, numbers and addresses: no word suggestions or corrections */
     s_efield.no_words = !(row == 2 || row == 3 || row == 9 || row == 10 || row == 13);
+    s_efield.tel = row == ADDR_WORK || row == ADDR_HOME || row == ADDR_MOBILE || row == ADDR_BDAY;
     s_efield.len = (uint16_t)strlen(s_vals[row]);
     s_efield.cursor = s_efield.len;
     s_efield.top = 0;
@@ -865,11 +873,39 @@ static void address_handle(const evt_t *e)
         ui_form_draw(s_form);
         return;
     }
-    if (s_form == &s_edit_form && e->type == EVT_CHAR && e->key.code == '\n') {
+    if (s_form == &s_list_form && phone() && e->type == EVT_CHAR) {
+        if (e->key.code == '\n' && s_list_form.focus == ID_LOOKUP && s_lookup[0]) {
+            if (s_table.sel >= 0) {
+                ui_post_table(ID_TABLE, s_table.sel, 0); /* the one found */
+            }
+            return;
+        }
+        if (e->key.code > ' ' && s_list_form.focus != ID_LOOKUP) {
+            ui_form_key_focus(&s_list_form, ID_LOOKUP); /* letters look up, from anywhere */
+        }
+    }
+    if (s_form == &s_edit_form && s_edit_form.focus == ID_EFIELD && e->type == EVT_CHAR &&
+        e->key.code == '\n') {
         edit_goto(s_erow + 1 < EDIT_ROWS ? s_erow + 1 : 0, true); /* next field */
         return;
     }
-    if (ui_form_handle(s_form, e)) {
+    if (s_form == &s_edit_form && phone() && e->type == EVT_KEY_DOWN) {
+        /* A phone's arrows go from row to row, the field with them. */
+        int to = s_erow + (e->key.code == KEY_UP ? -1 : e->key.code == KEY_DOWN ? 1 : EDIT_ROWS);
+        if (s_edit_form.focus == ID_EFIELD && to >= 0 && to < EDIT_ROWS) {
+            edit_goto(to, true);
+            return;
+        }
+        bool used = ui_form_handle(s_form, e);
+        if (s_form == &s_edit_form && s_edit_form.kfocus == ID_ETABLE) { /* up from the buttons */
+            s_etable.sel = -1;
+            ui_form_key_focus(&s_edit_form, ID_EFIELD);
+            edit_goto(s_erow, true);
+        }
+        if (used) {
+            return;
+        }
+    } else if (ui_form_handle(s_form, e)) {
         return;
     }
     if (e->type == EVT_MENU) {
@@ -988,6 +1024,6 @@ const os_app_t address_app = {
     .handle = address_handle,
     .stop = address_stop,
     .draw_icon = icon_address,
-    .flags = OS_APP_NEEDS_CARD,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_LETTERS,
     .categories = PDA_CAT_ORGANIZER,
 };

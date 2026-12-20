@@ -1035,7 +1035,8 @@ static void run_app(const os_app_t *app)
     if (!(app->flags & (OS_APP_HIDDEN | OS_APP_LOCKED)) && !s_bg_app) {
         recent_note(app->name);
     }
-    keypad_want_letters(false);
+    keypad_want_letters((app->flags & OS_APP_LETTERS) != 0);
+    keypad_want_typing(false);
     ui_phonebar_set_names(NULL, NULL, NULL);
     if (owns_silkscreen()) {
         ui_silk_reset();

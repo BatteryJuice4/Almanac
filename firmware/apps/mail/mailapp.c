@@ -142,7 +142,8 @@ static bool body_handle(ui_widget_t *w, const evt_t *e);
 
 static char s_msg_title[32];
 static ui_scroll_t s_body_scroll;
-static ui_gadget_t s_head_gadget = {head_draw, head_handle};
+static bool head_spot(ui_widget_t *w, int i, ui_rect_t *r);
+static ui_gadget_t s_head_gadget = {head_draw, head_handle, head_spot, 0};
 static ui_gadget_t s_body_gadget = {body_draw, body_handle};
 
 static ui_widget_t s_msg_w[] = {
@@ -554,6 +555,12 @@ static void head_draw(ui_widget_t *w)
                   true);
     }
     ui_fb_hline(r.x, r.y + r.h + 1, r.w, c);
+}
+
+static bool head_spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    *r = w->r;
+    return i == 0;
 }
 
 static bool head_handle(ui_widget_t *w, const evt_t *e)

@@ -109,7 +109,7 @@ static ui_form_t s_list_form = {.title = "Reader",
                                 .count = 2,
                                 .menu = &s_list_menubar,
                                 .draw = list_draw};
-static ui_form_t s_read_form = {.count = 5, .menu = &s_read_menubar};
+static ui_form_t s_read_form = {.count = 5, .menu = &s_read_menubar, .kfocus = ID_MARKS};
 
 /* ---- State (app heap) ------------------------------------------------------------------ */
 
@@ -812,7 +812,10 @@ static void reader_handle(const evt_t *e)
         ui_form_sync_scrollbars(s_form);
         return;
     }
-    if (ui_form_handle(s_form, e)) {
+    /* On a phone Up and Down turn the pages, whatever control the keys are on. */
+    bool turn = hal_keypad() == HAL_KEYPAD_PHONE && s_form == &s_read_form &&
+                e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN);
+    if (!turn && ui_form_handle(s_form, e)) {
         return;
     }
     if (e->type == EVT_MENU) {

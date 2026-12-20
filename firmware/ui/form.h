@@ -199,6 +199,7 @@ typedef struct {
     bool no_words;    /* no word suggestions or spelling correction (docs/words.md) */
     bool marks; /* check boxes "- [ ]" drawn as boxes, ticked by a tap; [[links]] underlined, a
                    tap posting EVT_FLD_LINK (ui/fieldmarks.h; Memo Pad) */
+    bool tel;   /* a phone number or the like: a phone's keys start with digits (# for letters) */
     bool rich;  /* 2026-12-18: Markdown drawn as it reads; a Format menu (ui/fieldrich.h) */
 } ui_field_t;
 
@@ -217,6 +218,7 @@ typedef struct {
     /* UI_S_LIST_CHECKS: bit i (checks[i / 8], LSB first) is row i's mark; NULL: none. A
      * tap toggles it. */
     uint8_t *checks;
+    bool (*skip)(int index); /* rows the arrows pass by (a group's heading), or NULL */
 } ui_list_t;
 
 typedef struct {
@@ -235,6 +237,7 @@ typedef struct {
     const char *const *heads;
     int8_t sort_col; /* -1: none */
     bool sort_desc;
+    int8_t key_col; /* the column Return taps (a check box may come first) */
 } ui_table_t;
 
 /* Slider, progress bar, stepper. Value in [min, max], moved in steps of `step` (>= 1). */
@@ -253,6 +256,11 @@ typedef struct {
     void (*draw)(struct ui_widget *w);
     /* Returns true if it used the event. Pen events are routed while the pen is inside. */
     bool (*handle)(struct ui_widget *w, const evt_t *e);
+    /* For a phone's keys (docs/phone.md), which have no pen: the i-th place in it worth a tap;
+     * false when there are no more. The arrows move a frame between them and OK taps the one
+     * framed. NULL: the keys pass it by. */
+    bool (*spot)(struct ui_widget *w, int i, ui_rect_t *r);
+    int16_t at; /* the spot the keys are on; an app may set it before drawing */
 } ui_gadget_t;
 
 /* A chart's numbers (UI_CHART). min >= max: the range is worked out from the values. */
@@ -357,6 +365,7 @@ typedef struct ui_form {
     int16_t laid_w, laid_h; /* app area the widgets were laid out for, 0 = not yet */
     bool laid_left;         /* laid out left-handed: scroll bars at the left (ui/theme.h) */
     uint16_t kfocus; /* 2026-12-09: the control a keyboard's Tab reached (any kind) */
+    bool kauto;      /* a phone's: chosen by ui_form_draw, so chosen again at the next one */
     bool kring;      /* ... and its focus ring shows (a key was used since the pen) */
     /* 2026-12-18: called after a field is drawn (its owner marks problems: ui/fieldcheck.h) */
     void (*field_after)(struct ui_form *f, ui_widget_t *w);
@@ -376,14 +385,18 @@ typedef enum {
     UI_TEXT_NONE = 0,  /* nothing takes text */
     UI_TEXT_WORDS,     /* a one-line field */
     UI_TEXT_SENTENCES, /* several lines: sentences begin with a capital */
+    UI_TEXT_TEL,       /* digits first: a phone number, a password */
     UI_TEXT_NUMBER
 } ui_text_focus_t;
 ui_text_focus_t ui_form_text_focus(void); /* of the form in front */
+void ui_form_text_redraw(void);           /* that field again (keypad_tapping() changed) */
 bool ui_form_at_sentence(void);           /* the cursor is where a sentence begins */
 bool ui_form_can_rub_out(void);           /* there is a letter before it, or a selection */
 /* The form's way out, NULL if it has none, and the names for the soft keys and OK ("": none). */
 ui_widget_t *ui_form_back_button(ui_form_t *f);
 void ui_form_soft_names(ui_form_t *f, const char **left, const char **mid, const char **right);
+/* A table's cell chosen, as if tapped (EVT_TBL_SELECT). */
+void ui_post_table(uint16_t id, int row, int col);
 /* A dialog that is not a form names them while it is open (NULL: not any more). */
 typedef struct {
     const char *left, *mid, *right;
@@ -605,6 +618,8 @@ int ui_alert(ui_alert_kind_t kind, const char *title, const char *message, const
 /* Modal one-line text entry: `label` (may be NULL) and a field editing `buf` (cap bytes,
  * shown as it is). Return (Enter) or OK: true; Cancel or the app stopping: false. */
 bool ui_prompt(const char *title, const char *label, char *buf, int cap);
+/* The same for a phone number: a phone's keys start with digits. */
+bool ui_prompt_tel(const char *title, const char *label, char *buf, int cap);
 /* The same for a password: shows one '*' per character typed. */
 bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap);
 /* A secret prompt that something else can answer too (a finger on the fingerprint reader):

@@ -56,7 +56,8 @@ enum { ID_TABLE = 1, ID_TABLE_SCROLL, ID_NEW, ID_RO };
 static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel);
 
 static uint8_t s_cols[] = {17, 13, 0, 0, 42}; /* the text column takes the rest */
-static ui_table_t s_table = {0, 5, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL};
+static ui_table_t s_table = {0, 5, 0, -1, ROW_H, s_cols, list_cell, NULL, ID_TABLE_SCROLL,
+                             .key_col = COL_TEXT};
 static ui_scroll_t s_table_scroll;
 
 static ui_widget_t s_list_w[] = {
@@ -281,9 +282,9 @@ static void list_cell(void *ctx, int row, int col, ui_rect_t r, bool sel)
     switch (col) {
     case COL_CHECK: {
         int bx = r.x + 4, by = r.y + (r.h - 10) / 2;
-        ui_fb_rect(bx, by, 10, 10, ui_role(UI_ROLE_FRAME));
+        ui_fb_rect(bx, by, 10, 10, sel ? fg : ui_role(UI_ROLE_FRAME));
         if (t->done) {
-            ui_draw_check(bx + 1, by + 1, ui_role(UI_ROLE_ACCENT));
+            ui_draw_check(bx + 1, by + 1, sel ? fg : ui_role(UI_ROLE_ACCENT));
         }
         break;
     }
@@ -784,9 +785,9 @@ static void choose_parent(int i)
  * among sub-items. */
 static void row_menu(int row)
 {
-    enum { MENU_BEAM, MENU_DELETE, MENU_NEW_SUB, MENU_SUB_OF, MENU_OUT };
-    const char *items[5];
-    int cmds[5], n = 0;
+    enum { MENU_TICK, MENU_BEAM, MENU_DELETE, MENU_NEW_SUB, MENU_SUB_OF, MENU_OUT };
+    const char *items[6];
+    int cmds[6], n = 0;
     int item = row_item(row);
     todo_t *t = todo_db_get(item);
     if (!t || (priv_masked(t->priv) && !priv_unlock()) || shut_says(t)) {
@@ -794,6 +795,10 @@ static void row_menu(int row)
         return;
     }
     bool rw = todo_db_writable();
+    if (rw && hal_keypad() == HAL_KEYPAD_PHONE) { /* no pen for the box */
+        items[n] = t->done ? "Mark Not Done" : "Mark Done";
+        cmds[n++] = MENU_TICK;
+    }
     items[n] = "Beam Item";
     cmds[n++] = MENU_BEAM;
     if (rw) {
@@ -811,6 +816,9 @@ static void row_menu(int row)
     }
     int c = ui_table_row_menu(&s_list_form, ID_TABLE, row, items, n);
     switch (c < 0 ? -1 : cmds[c]) {
+    case MENU_TICK:
+        ui_post_table(ID_TABLE, row, COL_CHECK);
+        break;
     case MENU_BEAM: {
         todo_t copy = *t;
         copy.parent[0] = '\0'; /* its item is not there */
@@ -1142,6 +1150,9 @@ static void todo_handle(const evt_t *e)
         } else if (e->type == EVT_CHAR && e->key.code >= ' ' && todo_db_writable()) {
             new_item(); /* writing on the list starts a new item */
             ui_field_insert(&s_item_form, ID_DESC, e->key.code);
+        } else if (e->type == EVT_KEY_DOWN && e->key.code == KEY_LEFT && s_table.sel >= 0 &&
+                   s_list_form.kfocus == ID_TABLE) {
+            ui_post_table(ID_TABLE, s_table.sel, COL_CHECK); /* a phone's: the box at the left */
         } else if (e->type == EVT_KEY_DOWN && (e->key.code == KEY_UP || e->key.code == KEY_DOWN)) {
             list_page(e->key.code == KEY_UP ? -1 : 1);
         }
@@ -1218,6 +1229,6 @@ const os_app_t todo_app = {
     .handle = todo_handle,
     .stop = todo_stop,
     .draw_icon = icon_todo,
-    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES | OS_APP_LETTERS,
     .categories = PDA_CAT_ORGANIZER,
 };

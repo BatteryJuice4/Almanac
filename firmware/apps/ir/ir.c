@@ -17,6 +17,7 @@
 #include "apps/ir/ir_db.h"
 #include "hal.h"
 #include "os/cfg.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -117,7 +118,7 @@ static void main_draw_extra(ui_form_t *f)
     }
     int y = 40;
     const ui_font_t *font = &ui_font_std;
-    const char *p = hint;
+    const char *p = tr(hint);
     while (*p) {
         int n = ui_text_fit(font, p, ui_app_width() - 20);
         if (p[n] != '\0') { /* break at a space */

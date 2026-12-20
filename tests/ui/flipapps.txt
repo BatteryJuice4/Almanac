@@ -1,0 +1,150 @@
+# themes: both
+# device: phone
+# The built-in apps worked with the flip phone's keys only (docs/phone.md): no pen, no pointer.
+settime 2026-12-19 09:41
+wait 2000
+# Memo Pad: OK held ticks the box on the line and opens a link
+putfile /sd/PDA/memos/0001.md Packing\n- [ ] Tent\n- [x] Stove\nSee [[Other]] too.
+putfile /sd/PDA/memos/0002.md Other\nHello.
+app memo
+wait 100
+key ok
+wait 40
+key up
+wait 40
+key up
+wait 40
+key ok down
+wait 700
+key ok up
+wait 100
+check flipapps_memo_$THEME
+key down
+wait 40
+key down
+wait 40
+key ok down
+wait 700
+key ok up
+wait 100
+check flipapps_memolink_$THEME
+key soft2
+wait 40
+key soft2
+wait 40
+# To Do: letters start an item, Left ticks it, OK opens it, hints speak of keys
+app todo
+wait 100
+check flipapps_todoempty_$THEME
+key 6
+wait 40
+key ok
+wait 40
+key ok
+wait 40
+key soft1
+wait 40
+key left
+wait 40
+check flipapps_todotick_$THEME
+key ok down
+wait 700
+key ok up
+wait 100
+check flipapps_todomenu_$THEME
+key back
+wait 40
+# Date Book: the date and time dialogs
+app datebook
+wait 100
+key 4
+wait 40
+key 4
+wait 40
+key down
+wait 40
+key ok
+wait 40
+wait 60
+key right
+wait 40
+key down
+wait 40
+check flipapps_date_$THEME
+key ok
+wait 40
+wait 60
+key down
+wait 40
+key ok
+wait 40
+wait 60
+key down
+wait 40
+key down
+wait 40
+key right
+wait 40
+key down
+wait 40
+check flipapps_time_$THEME
+key soft1
+wait 40
+check flipapps_event_$THEME
+key soft1
+wait 40
+check flipapps_day_$THEME
+# Settings: the arrows pass the headings by
+app settings
+wait 100
+key down
+wait 40
+key down
+wait 40
+key down
+wait 40
+key down
+wait 40
+key down
+wait 40
+key down
+wait 40
+check flipapps_settings_$THEME
+# World Clock: the cities one by one
+app worldclock
+wait 100
+key down
+wait 40
+check flipapps_cities_$THEME
+# Messages: OK sends
+exp insert cellular
+wait 3000
+cell sms +15550100 Hello there
+wait 500
+check flipapps_alert_$THEME
+key soft2
+wait 40
+app messages
+wait 200
+key ok
+wait 40
+wait 100
+key 8
+wait 40
+key 8
+wait 40
+wait 1200
+key ok
+wait 40
+wait 500
+check flipapps_sent_$THEME
+# Terminal: the Keys menu
+app terminal
+wait 200
+key soft1
+wait 40
+check flipapps_term_$THEME
+key back
+wait 40
+key back
+wait 40

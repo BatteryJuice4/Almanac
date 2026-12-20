@@ -26,6 +26,7 @@ typedef struct {
 
 static void draw(ui_widget_t *w);
 static bool handle(ui_widget_t *w, const evt_t *e);
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r);
 
 static int clampi(int v, int lo, int hi)
 {
@@ -39,7 +40,7 @@ static int line_h(void)
 
 void ui_tokens_init(ui_tokens_t *t, char (*text)[UI_TOK_LEN])
 {
-    *t = (ui_tokens_t){.gadget = {draw, handle}, .text = text, .chosen = -1, .down = -2};
+    *t = (ui_tokens_t){.gadget = {draw, handle, spot, 0}, .text = text, .chosen = -1, .down = -2};
 }
 
 static bool same(const char *a, const char *b)
@@ -207,6 +208,34 @@ static void draw(ui_widget_t *w)
 }
 
 /* ---- The pen ---- */
+
+/* The keys' places: the tokens in sight, the room for a new one, the chosen token's x. */
+static bool spot(ui_widget_t *w, int i, ui_rect_t *r)
+{
+    const ui_tokens_t *t = (const ui_tokens_t *)w->data;
+    place_t p[UI_TOK_MAX], room;
+    layout(t, w, p, &room);
+    for (int k = 0; k <= t->n; k++) {
+        place_t at = k < t->n ? p[k] : room;
+        if (!line_shown(t, w, at.line)) {
+            continue;
+        }
+        *r = rect_of(t, w, at);
+        if (k < t->n && k == t->chosen) {
+            if (i == 0) {
+                r->w = (int16_t)(r->w - X_W - 2);
+            } else if (i == 1) {
+                r->x = (int16_t)(r->x + r->w - X_W - 2);
+                r->w = X_W + 2;
+            }
+            i--;
+        }
+        if (i-- <= 0) {
+            return true;
+        }
+    }
+    return false;
+}
 
 static int part_at(const ui_tokens_t *t, const ui_widget_t *w, int x, int y)
 {

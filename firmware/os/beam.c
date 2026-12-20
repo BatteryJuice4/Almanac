@@ -12,6 +12,7 @@
 #include "os/bt.h"
 #include "os/irbeam.h"
 #include "os/nfcbeam.h"
+#include "os/tr.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -249,7 +250,7 @@ static void scan_done(void)
     if (s_list.count == 0) {
         snprintf(s_status, sizeof(s_status), "No Almanacs found.");
     } else {
-        snprintf(s_status, sizeof(s_status), "Pick one and tap Send.");
+        snprintf(s_status, sizeof(s_status), "%s", tr("Pick one and tap Send."));
     }
 }
 

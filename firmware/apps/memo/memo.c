@@ -1049,7 +1049,7 @@ const os_app_t memo_app = {
     .handle = memo_handle,
     .stop = memo_stop,
     .draw_icon = icon_memo,
-    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES,
+    .flags = OS_APP_NEEDS_CARD | OS_APP_RECEIVES | OS_APP_LETTERS,
     .categories = PDA_CAT_ORGANIZER,
     .open_file = memo_open_file,
 };
