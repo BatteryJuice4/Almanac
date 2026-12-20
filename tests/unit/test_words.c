@@ -176,6 +176,50 @@ static void test_languages(void)
     CHECK(words_known("qqzx", -1)); /* no list: everything is a word */
 }
 
+/* Words on number keys. */
+static const char *by_keys(const char *keys, bool want_part)
+{
+    static char out[10][WORDS_MAX];
+    bool part;
+    int n = words_by_keys(keys, (int)strlen(keys), out, 10, &part);
+    CHECK_EQ(part, want_part);
+    return n ? out[0] : "";
+}
+
+static void test_keys(void)
+{
+    const char *en[] = {"en"};
+    lang_user_set(en, 1);
+    words_set_settings(WORDS_SUGGEST | WORDS_LEARN);
+    words_set_common("the to good home gone ");
+    CHECK_STR(by_keys("843", false), "the");
+    CHECK_STR(by_keys("4663", false), "good");
+    CHECK_STR(by_keys("3668", false), "don't"); /* the apostrophe left out */
+    CHECK_STR(by_keys("36618", false), "don't"); /* or typed */
+    CHECK_STR(by_keys("566366", false), "London");
+    CHECK_STR(by_keys("2233", false), "café");
+    CHECK_STR(by_keys("23288", true), "beaut"); /* the beginning of a longer word */
+    CHECK_STR(by_keys("99999", false), ""); /* no word */
+    char out[10][WORDS_MAX];
+    bool part;
+    int n = words_by_keys("4663", 4, out, 10, &part);
+    CHECK(n >= 4);
+    CHECK_STR(out[1], "home");
+    CHECK_STR(out[2], "gone");
+    words_picked("home"); /* it comes first from now on, also after a restart */
+    CHECK_STR(by_keys("4663", false), "home");
+    words_picked("gone");
+    CHECK_STR(by_keys("4663", false), "gone");
+    words_reload();
+    CHECK_STR(by_keys("4663", false), "gone");
+    words_learn("Hoofle", -1, true); /* a word of the user's own */
+    CHECK_STR(by_keys("466353", false), "Hoofle");
+    CHECK_EQ(words_key_digit(0x3C9), '9'); /* ω */
+    CHECK_EQ(words_key_digit(0x44F), '9'); /* я */
+    CHECK_EQ(words_key_digit(0x456), '4'); /* і */
+    CHECK_EQ(words_key_digit('!'), 0);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -186,5 +230,6 @@ int main(int argc, char **argv)
     test_correct();
     test_mine();
     test_languages();
+    test_keys();
     TEST_MAIN_END();
 }

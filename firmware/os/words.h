@@ -64,6 +64,22 @@ int words_complete(const char *typed, int n, char *out, int cap);
  */
 int words_correct(const char *w, int n, char *out, int cap);
 
+/*
+ * Typing on number keys, one press a letter (docs/phone.md). words_key_digit: the key a folded
+ * letter is on, '2'..'9' (Latin, Greek and Cyrillic), '1' for an apostrophe, 0 for the rest.
+ * words_by_keys: the words the n keys can mean, the likeliest first, at most max; an apostrophe
+ * may be left out. If none has just that many letters, *part is set and out[0] is the
+ * beginning of the likeliest longer word. 0: no word begins so.
+ * words_picked: the user took w though another came first: it comes first from now on (the
+ * last WORDS_PICKS of them, in WORDS_PICKED), if the user lets it learn words.
+ */
+#define WORDS_PICKED WORDS_PATH_DIR "/picked.txt"
+#define WORDS_PICKS  100
+int words_key_digit(uint32_t cp);
+int words_by_keys(const char *keys, int n, char out[][WORDS_MAX], int max, bool *part);
+void words_picked(const char *w);
+void words_set_common(const char *list); /* words in order, a space after each */
+
 /* The user typed w and ended it: a word not known becomes one of theirs the second time
  * (at once with now = true: put back after a correction). Only with WORDS_LEARN on, unless
  * now. */

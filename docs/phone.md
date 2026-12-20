@@ -39,8 +39,8 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 | Back | In text, rubs out; with nothing left to rub out, the same as the right soft key |
 | End | The launcher. Held 1.2 s: turns the phone off |
 | Call | Address Book, until there are voice calls |
-| 0-9 in text | The letters on the key in turn (the next key, or 1 s, accepts one). Held: the digit |
-| # in text | abc, Abc, ABC, 123 in turn. A sentence starts with a capital by itself |
+| 0-9 in text | Words, one press a letter (below); or the letters on the key in turn (the next key, or 1 s, accepts one). Held: the digit |
+| # in text | abc, Abc, ABC, 123 in turn. A sentence starts with a capital by itself. Held: words, the letters of a Greek or Cyrillic language, Latin letters (setting `keys.kind`) |
 | * in text | Symbols |
 | * held | The pointer: arrows move it, OK is the pen. For anything the keys can't reach yet |
 | Volume | `voice.volume`, also while the phone is closed |
@@ -51,6 +51,25 @@ Address Book (`OS_APP_LETTERS`); Terminal has a Keys menu for Tab, Esc and Ctrl.
 
 In the launcher the arrows move over the icons, letters find an app, and the soft keys are Menu
 and Find. Apps with no use without a pen set `OS_APP_NEEDS_PEN` and are not offered (Sketch Pad, Macros).
+
+### Words on the number keys
+
+One press a letter; done 2026-12-19 (`ui/wordkeys.c`, `words_by_keys()` in `os/words.c`,
+`tests/ui/flipwords.txt`). `os/keypad.c` sends the keys on as `KEY_WORDS...` and the field's form
+handles them in the order they were pressed.
+
+- The likeliest word stands in the field, underlined, until a space (0), punctuation (1), an arrow
+  or OK ends it. `*`: the next word it can be. Down: all of them, and Spell... (letter by letter;
+  the word is learnt). `#`: its capitals. Back: the last key taken away.
+- The order: words the user picked before (`PDA/words/picked.txt`, one a line, the newest last, 100
+  at most; only with "Learn new words" on), then our own list of common English words (in
+  `os/words_builtin.c`), then the word lists' ranks.
+- No word has just those letters: the beginning of the likeliest longer one. No word begins so
+  either: the keys' first letters, to be put right with Spell....
+- Where words make no sense (passwords, phone numbers, searches, addresses, Terminal) the keys tap
+  through their letters. Greek and Cyrillic words come from their lists on the card, if there are.
+- Every block of each list whose first letters fit the keys is read at each press. The time that
+  takes on the device has not been measured.
 
 ### Making a screen work with the keys
 
@@ -89,7 +108,7 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 
 - The card apps with keys. Day timelines (`ui/timeline.c`) have no `spot` yet, and links in styled
   text need the pointer.
-- Predictive T9 from the word lists; Greek, Cyrillic and kana on the number keys.
+- Kana on the number keys.
 - Voice calls (`docs/devices.md`): they need their own decisions first.
 - The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.

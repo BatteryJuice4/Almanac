@@ -706,13 +706,15 @@ enum { PROMPT_FIELD = 1, PROMPT_OK, PROMPT_CANCEL };
 /* secret: the field shows one '*' per character; buf gets what was typed. */
 static bool s_prompt_numeric; /* the next prompt's field takes numbers only */
 static bool s_prompt_tel;     /* or a phone number */
+static bool s_prompt_spelled; /* no words on number keys */
 static bool s_prompt_word;    /* or a password that is seldom only digits */
 
 static bool prompt_ask(const char *title, const char *label, char *buf, int cap, bool secret,
                        const char *hint, ui_prompt_hook_t hook, void *ctx, bool *by_hook)
 {
     bool numeric = s_prompt_numeric, tel = s_prompt_tel || (secret && !s_prompt_word);
-    s_prompt_numeric = s_prompt_tel = s_prompt_word = false;
+    bool spelled = s_prompt_spelled;
+    s_prompt_numeric = s_prompt_tel = s_prompt_word = s_prompt_spelled = false;
     if (by_hook) {
         *by_hook = false;
     }
@@ -743,7 +745,7 @@ static bool prompt_ask(const char *title, const char *label, char *buf, int cap,
     int fy = r.y + ALERT_TITLE_H + 8;
     int lw = label ? ui_text_width(&ui_font_bold, label) + 6 : 0;
     ui_field_t field = {.buf = shown, .cap = (uint16_t)cap, .editable = true, .numeric = numeric,
-                        .tel = tel};
+                        .tel = tel, .no_words = spelled};
     field.len = (uint16_t)strlen(shown);
     field.cursor = field.len;
     int by = r.y + r.h - 8 - ALERT_BTN_H;
@@ -864,6 +866,12 @@ static bool prompt_run(const char *title, const char *label, char *buf, int cap,
 bool ui_prompt(const char *title, const char *label, char *buf, int cap)
 {
     return prompt_run(title, label, buf, cap, false, NULL, NULL, NULL, NULL);
+}
+
+bool ui_prompt_spelled(const char *title, const char *label, char *buf, int cap)
+{
+    s_prompt_spelled = true;
+    return ui_prompt(title, label, buf, cap);
 }
 
 bool ui_prompt_tel(const char *title, const char *label, char *buf, int cap)

@@ -127,9 +127,8 @@ void welcome_postpone(void)
 static const char *page_text(int page)
 {
     if (hal_keypad() == HAL_KEYPAD_PHONE && page == 2) {
-        return "Press a key until the letter you want shows; "
-               "hold it for its number. "
-               "# changes capitals and numbers, * shows the symbols.";
+        return "Press each letter's key once; * shows the next word it can be, Down all of "
+               "them. Hold # to tap letter by letter. # alone changes capitals and numbers.";
     }
     if (hal_keypad() == HAL_KEYPAD_PHONE && page == PAGES - 1) {
         return "End: your apps. Type a name there to find one.\n"
@@ -166,7 +165,7 @@ static void show(void)
     flag(ID_LOCK, UI_F_ON, lock_enabled());
     widget(ID_HEAD)->text = k_head[s_page];
     widget(ID_TEXT)->text = page_text(s_page);
-    widget(ID_TEXT)->r.h = k_text_h[s_page]; /* (a wrapped label is centered in its room) */
+    widget(ID_TEXT)->r.h = s_page == 2 && hal_keypad() == HAL_KEYPAD_PHONE ? 80 : k_text_h[s_page]; /* (a wrapped label is centered in its room) */
     widget(ID_NEXT)->text = s_page == PAGES - 1 ? "Start" : "Next";
     widget(ID_PASSWORD)->text = priv_has_password() ? "Change Password..." : "Set a Password...";
     s_form.focus = s_page == P_WRITE ? ID_TRY : 0;
@@ -248,6 +247,7 @@ static void welcome_start(void)
     s_page = 0;
     s_try[0] = '\0';
     s_try_field.len = s_try_field.cursor = 0;
+    s_try_field.no_words = hal_keypad() != HAL_KEYPAD_PHONE;
     show();
 }
 

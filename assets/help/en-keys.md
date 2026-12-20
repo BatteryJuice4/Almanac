@@ -186,7 +186,17 @@ Your apps.
 - **Left and right keys** do what the bottom of the screen says. Held, the left key opens the menu.
 - **OK held** does what else there is to do with a row, an icon or a text.
 - **Back** rubs out a letter, or goes back.
-- **#** changes between small letters, capitals and numbers; the star key shows the symbols. A number key held types its number.
+- **#** changes between small letters, capitals and numbers. A number key held types its number.
+- **#** held changes between words and single letters, below.
+
+## Typing words
+- Press each letter's key once: 4663 is "good". The word is underlined while it can still change; leave apostrophes out.
+- **Star** puts the next word it can be in its place, "home", "gone". **Down** lists them all, with **Spell...** for a word it doesn't know.
+- **0** is a space and **1** a full stop; again for a comma or a question mark. Star shows the symbols when no word is underlined.
+- The word you chose comes first the next time.
+- With **abc** at the top, press a key until the letter you want shows.
+
+## Other keys
 - **Star held** shows a pointer that the arrows move, for what the keys don't reach. Again puts it away.
 === settings
 How the device works and looks.

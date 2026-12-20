@@ -14,6 +14,8 @@
  *   0-9 * #       letters by tapping a key several times in a text field; digits anywhere else
  *                 (in a number field * is the point and # the minus). In text, # changes
  *                 abc / Abc / ABC / 123, * shows the symbols, a digit held types the digit
+ *   # held        words by one press a letter (ui/wordkeys.h) or letters by tapping; for a Greek
+ *                 or Cyrillic language its letters, then Latin ones (setting keys.kind)
  *   * held        the pointer on or off: for what the arrows don't reach
  *   the rest      (Call, volume, shortcuts, the lid) as they are
  *
@@ -36,6 +38,13 @@
 void keypad_reset(void);
 /* A raw event: true if it was used up (what it meant is in the queue). */
 bool keypad_take(const evt_t *e);
+/* For ui/wordkeys.c. The i-th character key 0-9 types (round); what a word begun now has:
+ * 0 small letters, 1 a capital first, 2 capitals; the next of abc, Abc, ABC, 123; a key worked
+ * by tapping through its characters, as without words. */
+uint32_t keypad_letter(int key, int i);
+int keypad_take_capitals(void);
+void keypad_next_mode(void);
+void keypad_tap(int key);
 /* A letter is still being chosen (another tap changes it): passwords show it meanwhile. */
 bool keypad_tapping(void);
 void keypad_tick(uint64_t now);

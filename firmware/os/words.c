@@ -63,6 +63,13 @@ void words_set_settings(unsigned bits)
     cfg_save();
 }
 
+static const char *s_common = "";
+
+void words_set_common(const char *list)
+{
+    s_common = list;
+}
+
 void words_set_builtin(const uint8_t *data, uint32_t len)
 {
     s_builtin = data;
@@ -351,6 +358,25 @@ static void mine_load(void)
     fs_reader_close(&r);
 }
 
+static char (*s_picked)[WORDS_MAX]; /* the oldest first */
+static int s_npicked;
+
+static void picked_load(void)
+{
+    s_npicked = 0;
+    s_picked = area_take(WORDS_PICKS * sizeof(*s_picked));
+    fs_reader_t r;
+    if (!s_picked || fs_reader_open(&r, WORDS_PICKED) != 0) {
+        return;
+    }
+    int n;
+    while (s_npicked < WORDS_PICKS &&
+           (n = fs_reader_line(&r, s_picked[s_npicked], WORDS_MAX)) >= 0) {
+        s_npicked += n > 0;
+    }
+    fs_reader_close(&r);
+}
+
 static void mine_save(void)
 {
     fs_mkdirs(WORDS_PATH_DIR);
@@ -410,6 +436,7 @@ static void load(void)
     s_area = hal_words_area(&s_area_size);
     snprintf(s_lang, sizeof(s_lang), "%s", cfg_get_str("lang", "en"));
     mine_load();
+    picked_load();
     shortcuts_load(area_take(SHORTCUTS_BYTES));
     char tags[LANG_MAX][LANG_TAG_MAX + 1];
     int n = lang_user(tags);
@@ -874,4 +901,284 @@ bool words_forget(const char *w)
         }
     }
     return false;
+}
+
+/* ---- Number keys ------------------------------------------------------------------------- */
+
+int words_key_digit(uint32_t cp)
+{
+    static const char latin[] = "22233344455566677778889999";
+    static const char greek[] = "2223334445556667777888999"; /* α..ω, ς beside σ */
+    static const char cyrillic[] = "22223334444555566667777888899999"; /* а..я */
+    if (cp >= 'a' && cp <= 'z') {
+        return latin[cp - 'a'];
+    }
+    if (cp >= 0x3B1 && cp <= 0x3C9) {
+        return greek[cp - 0x3B1];
+    }
+    if (cp >= 0x430 && cp <= 0x44F) {
+        return cyrillic[cp - 0x430];
+    }
+    switch (cp) {
+    case 0x491: /* ґ */
+        return '2';
+    case 0x451: /* ё */
+    case 0x454: /* є */
+        return '3';
+    case 0x456: /* і */
+    case 0x457: /* ї */
+        return '4';
+    case '\'':
+    case 0x2019:
+        return '1';
+    default:
+        return 0;
+    }
+}
+
+/* How far the folded key k goes with the keys pressed: -1 if it is not on them, 0 if it ends
+ * with the last one, else 1 (a longer word). *cut: letters of it that the keys stand for. */
+static int keys_fit(const uint8_t *k, int kn, const char *keys, int n, int *cut)
+{
+    int at = 0, letters = 0;
+    *cut = -1;
+    for (int i = 0; i < kn;) {
+        int len = 1;
+        uint32_t cp = k[i] < 0x80 ? k[i] : utf8_decode((const char *)k + i, kn - i, &len);
+        i += len > 0 ? len : 1;
+        int d = words_key_digit(cp);
+        if (at == n) {
+            return 1;
+        }
+        if (d == keys[at] && d) {
+            at++;
+        } else if (d != '1') { /* an apostrophe may be left out */
+            return -1;
+        }
+        letters++;
+        *cut = letters;
+    }
+    return at == n ? 0 : -1;
+}
+
+typedef struct {
+    char (*out)[WORDS_MAX];
+    int *score;
+    int n, max;
+} cands_t;
+
+#define KEYS_MAX 16 /* candidates at most */
+
+static void cand_add(cands_t *c, int score, const uint8_t *w, int wn)
+{
+    if (wn >= WORDS_MAX) {
+        return;
+    }
+    int i = 0;
+    while (i < c->n && (strncmp(c->out[i], (const char *)w, (size_t)wn) || c->out[i][wn])) {
+        i++;
+    }
+    if (i < c->n) { /* in two lists: the better place */
+        if (score <= c->score[i]) {
+            return;
+        }
+    } else if (c->n < c->max) {
+        c->n++;
+    } else if (score <= c->score[--i]) {
+        return;
+    }
+    for (; i > 0 && c->score[i - 1] < score; i--) {
+        memcpy(c->out[i], c->out[i - 1], WORDS_MAX);
+        c->score[i] = c->score[i - 1];
+    }
+    memcpy(c->out[i], w, (size_t)wn);
+    c->out[i][wn] = '\0';
+    c->score[i] = score;
+}
+
+/* Where w comes among words with the same keys: picked before, common, else its rank. */
+static int key_score(const char *w, int wn, int rank)
+{
+    for (int i = s_npicked - 1; i >= 0; i--) {
+        if (!strncmp(s_picked[i], w, (size_t)wn) && !s_picked[i][wn]) {
+            return 100000 + i;
+        }
+    }
+    for (const char *p = s_common; *p;) {
+        const char *e = strchr(p, ' ');
+        if (!e) {
+            break;
+        }
+        if (e - p == wn && !memcmp(p, w, (size_t)wn)) {
+            return 50000 - (int)(p - s_common);
+        }
+        p = e + 1;
+    }
+    return rank;
+}
+
+/* The words on the keys in every list: exact ones into c, or the best longer one into b. */
+static void keys_scan(const char *keys, int n, cands_t *c, best_t *b)
+{
+    int cut;
+    for (int i = 0; i < s_nlists; i++) {
+        const wl_t *l = &s_lists[i];
+        s_it.l = l;
+        for (uint32_t bl = 0; bl < l->nblocks; bl++) {
+            const uint8_t *e = first_of(l, bl);
+            if (bl + 1 < l->nblocks) { /* what its words all begin with is not on the keys */
+                const uint8_t *e2 = first_of(l, bl + 1);
+                int same = 0;
+                while (same < e[4] && same < e2[4] && e[5 + same] == e2[5 + same]) {
+                    same++;
+                }
+                while (same > 0 && (e[5 + same - 1] & 0x80)) { /* not half a letter */
+                    same--;
+                }
+                int at = 0;
+                bool off = false;
+                for (int j = 0; j < same && at < n && !off; j++) {
+                    int d = e[5 + j] < 0x80 ? words_key_digit(e[5 + j]) : '1';
+                    if (e[5 + j] >= 0x80) {
+                        break;
+                    }
+                    if (d == keys[at]) {
+                        at++;
+                    } else {
+                        off = d != '1';
+                    }
+                }
+                if (off) {
+                    continue;
+                }
+            }
+            if (!it_block(&s_it, bl)) {
+                break;
+            }
+            for (int k = 0; k < 64 && s_it.p < s_it.end && it_next(&s_it); k++) {
+                int f = keys_fit(s_it.key, s_it.klen, keys, n, &cut);
+                if (n == 1 && f == 0 && s_it.wlen == 1 && s_it.word[0] <= 'Z' &&
+                    s_it.word[0] != 'I') {
+                    continue; /* "W", the letter: not what one key means */
+                }
+                if (f == 0 && c) {
+                    cand_add(c, key_score((const char *)s_it.word, s_it.wlen, s_it.rank) + l->bonus,
+                             s_it.word, s_it.wlen);
+                } else if (f > 0 && b) {
+                    consider(b, s_it.rank + l->bonus, s_it.word, s_it.wlen);
+                }
+            }
+        }
+    }
+    for (int i = 0; i < s_nmine; i++) {
+        const mine_t *m = &s_mine[i];
+        int f = m->count >= 2 ? keys_fit(m->k, m->kn, keys, n, &cut) : -1;
+        int wn = (int)strlen(m->w);
+        if (f == 0 && c) {
+            cand_add(c, key_score(m->w, wn, RANK_MINE + 60), (const uint8_t *)m->w, wn);
+        } else if (f > 0 && b) {
+            consider(b, RANK_MINE, (const uint8_t *)m->w, wn);
+        }
+    }
+}
+
+/* Whether a is b with other capitals. */
+static bool case_same(const char *a, const char *b)
+{
+    while (*a && *b) {
+        int la, lb;
+        if (utf8_lower(utf8_decode(a, -1, &la)) != utf8_lower(utf8_decode(b, -1, &lb))) {
+            return false;
+        }
+        a += la > 0 ? la : 1;
+        b += lb > 0 ? lb : 1;
+    }
+    return *a == *b;
+}
+
+int words_by_keys(const char *keys, int n, char out[][WORDS_MAX], int max, bool *part)
+{
+    ensure();
+    int score[KEYS_MAX];
+    cands_t c = {out, score, 0, max > KEYS_MAX ? KEYS_MAX : max};
+    *part = false;
+    if (n <= 0 || n >= WORDS_MAX / 2 || max <= 0) {
+        return 0;
+    }
+    keys_scan(keys, n, &c, NULL);
+    for (int i = 1; i < c.n; i++) { /* "Good" after "good": # makes that */
+        for (int j = 0; j < i; j++) {
+            if (case_same(out[i], out[j])) {
+                memmove(out[i], out[i + 1], (size_t)(c.n - i - 1) * WORDS_MAX);
+                c.n--;
+                i--;
+                break;
+            }
+        }
+    }
+    if (c.n) {
+        return c.n;
+    }
+    /* the beginning of a longer one: a common word first */
+    best_t b = {0};
+    int cut;
+    uint8_t k[KEY_MAX + 1];
+    for (const char *p = s_common; *p && !b.wn && s_nlists;) {
+        const char *e = strchr(p, ' ');
+        int wn = e ? (int)(e - p) : 0;
+        if (wn > n && wn < WORDS_MAX && keys_fit(k, fold_key(p, wn, k), keys, n, &cut) > 0) {
+            consider(&b, 1, (const uint8_t *)p, wn);
+        }
+        p = e ? e + 1 : "";
+    }
+    if (!b.wn) {
+        keys_scan(keys, n, NULL, &b);
+    }
+    if (!b.wn) {
+        return 0;
+    }
+    keys_fit(k, fold_key(b.w, b.wn, k), keys, n, &cut);
+    int at = 0;
+    for (int j = 0; at < b.wn && j < cut;) { /* as many folded letters of it as were pressed */
+        int len;
+        uint32_t f[2];
+        j += ui_char_fold(utf8_decode(b.w + at, b.wn - at, &len), f);
+        at += len > 0 ? len : 1;
+    }
+    memcpy(out[0], b.w, (size_t)at);
+    out[0][at] = '\0';
+    *part = true;
+    return 1;
+}
+
+void words_picked(const char *w)
+{
+    ensure();
+    if (!s_picked || !(words_settings() & WORDS_LEARN) || !*w || strlen(w) >= WORDS_MAX) {
+        return;
+    }
+    int i = 0;
+    while (i < s_npicked && strcmp(s_picked[i], w)) {
+        i++;
+    }
+    if (i == s_npicked - 1 && s_npicked) {
+        return; /* the last one again */
+    }
+    if (i == s_npicked && s_npicked == WORDS_PICKS) {
+        i = 0; /* the oldest goes */
+    }
+    if (i < s_npicked) {
+        memmove(s_picked[i], s_picked[i + 1], (size_t)(s_npicked - i - 1) * WORDS_MAX);
+        s_npicked--;
+    }
+    snprintf(s_picked[s_npicked++], WORDS_MAX, "%s", w);
+    fs_mkdirs(WORDS_PATH_DIR);
+    fs_writer_t f;
+    if (fs_writer_open(&f, WORDS_PICKED) != 0) {
+        return;
+    }
+    for (int j = 0; j < s_npicked; j++) {
+        fs_writer_printf(&f, "%s\n", s_picked[j]);
+    }
+    fs_writer_commit(&f);
 }

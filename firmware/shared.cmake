@@ -168,6 +168,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/ui/draw.c
     ${PDA_FIRMWARE_DIR}/ui/theme.c
     ${PDA_FIRMWARE_DIR}/ui/form.c
+    ${PDA_FIRMWARE_DIR}/ui/wordkeys.c
     ${PDA_FIRMWARE_DIR}/ui/form_more.c
     ${PDA_FIRMWARE_DIR}/ui/rich.c
     ${PDA_FIRMWARE_DIR}/ui/fieldmarks.c

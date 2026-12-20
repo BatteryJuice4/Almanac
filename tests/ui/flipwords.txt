@@ -1,0 +1,150 @@
+# themes: both
+# device: phone
+# Words on the flip phone's number keys, one press a letter (ui/wordkeys.h, docs/phone.md): the
+# likeliest word, * for the next, Down for all, capitals, rubbing out, spelling a new word.
+settime 2026-12-19 09:41
+wait 2000
+app memo
+key soft1
+key ok
+wait 50
+# Good morning; the underlined word is still being typed
+key 4
+key 6
+key 6
+key 3
+key 0
+key 6
+key 6
+key 7
+key 6
+key 4
+key 6
+key 4
+wait 50
+check flipwords_typing_$THEME
+# its other words
+key 0
+key 4
+key 6
+key 6
+key 3
+key star
+key star
+wait 50
+check flipwords_next_$THEME
+key down
+wait 50
+check flipwords_list_$THEME
+key down
+key ok
+# an apostrophe left out, a full stop, a question; a digit held
+key 0
+key 3
+key 6
+key 6
+key 8
+key 1
+wait 1200
+key 0
+key 9
+key 6
+key 8
+key 1
+key 1
+key 1
+wait 1200
+key 0
+key 7 down
+wait 700
+key 7 up
+wait 50
+check flipwords_marks_$THEME
+# capitals, and Back: one key less, the word follows
+key 0
+key 8
+key 4
+key 3
+key hash
+key hash
+key 0
+key 4
+key 3
+key 5
+key 5
+key back
+wait 50
+check flipwords_caps_$THEME
+# a word in no list: Down, Spell..., its letters by tapping; it is known from then on
+key 0
+key 9
+key 6
+key 7
+key 2
+key 5
+key 2
+key 8
+wait 50
+check flipwords_unknown_$THEME
+key down
+key ok
+wait 50
+check flipwords_spell_$THEME
+key back
+key back
+key back
+key back
+key back
+key back
+key back
+key 9
+key 9
+key 9
+key 9
+wait 1200
+key 6
+key 6
+key 6
+wait 1200
+key 7
+key 7
+key 7
+wait 1200
+key 2
+key 2
+wait 1200
+key 5
+key 5
+key 5
+wait 1200
+key 2
+wait 1200
+key 8
+wait 1200
+key soft1
+wait 50
+check flipwords_spelled_$THEME
+# # held: letters by tapping
+key 0
+key hash down
+wait 700
+key hash up
+wait 50
+key 4
+key 4
+wait 1200
+check flipwords_tap_$THEME
+key hash down
+wait 700
+key hash up
+wait 50
+# an arrow ends the word
+key 0
+key 8
+key 4
+key 3
+key left
+key left
+key 2
+wait 50
+check flipwords_middle_$THEME

@@ -142,6 +142,10 @@ levels (`--scowl DIR`, below). Lists for other languages are copied to the card'
   and ended twice is added to the user's words; a word put back after a correction at
   once. Settings ▸ Words ▸ My Words... lists them, with Delete.
 
+## Number keys
+
+A phone's keys type words from the same lists: `docs/phone.md`.
+
 ## Handwriting
 
 - `ui_stroke_recognize_alts()` gives the best two characters and their scores. When the

@@ -391,6 +391,11 @@ typedef enum {
 } ui_text_focus_t;
 ui_text_focus_t ui_form_text_focus(void); /* of the form in front */
 void ui_form_text_redraw(void);           /* that field again (keypad_tapping() changed) */
+bool ui_form_takes_words(void);           /* ... and it is for words (ui/wordkeys.h) */
+/* Puts s in place of the n bytes before the cursor of f's field w; false if it doesn't fit. */
+bool ui_field_type_over(ui_form_t *f, ui_widget_t *w, int n, const char *s);
+/* Where byte `at` (on the cursor's line) of a field is drawn: its x, and the y under it. */
+void ui_field_place(ui_widget_t *w, int at, int *x, int *y);
 bool ui_form_at_sentence(void);           /* the cursor is where a sentence begins */
 bool ui_form_can_rub_out(void);           /* there is a letter before it, or a selection */
 /* The form's way out, NULL if it has none, and the names for the soft keys and OK ("": none). */
@@ -623,8 +628,10 @@ bool ui_prompt(const char *title, const char *label, char *buf, int cap);
 bool ui_prompt_tel(const char *title, const char *label, char *buf, int cap);
 /* The same for a password: shows one '*' per character typed. */
 bool ui_prompt_secret(const char *title, const char *label, char *buf, int cap);
-/* The same for a password made somewhere else (mail, a website): on a phone the keys start with
- * letters; the device's own password and PINs start with digits. */
+/* For a word letter by letter (no words on number keys). */
+bool ui_prompt_spelled(const char *title, const char *label, char *buf, int cap);
+/* A secret made somewhere else (mail, a website): on a phone the keys start with letters; the
+ * device's own password and PINs start with digits. */
 bool ui_prompt_password(const char *title, const char *label, char *buf, int cap);
 /* A secret prompt that something else can answer too (a finger on the fingerprint reader):
  * hook sees every event the dialog gets, and an EVT_NIL at least every 250 ms. It returns

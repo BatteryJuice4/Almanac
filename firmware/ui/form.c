@@ -6,6 +6,7 @@
 #include "ui/form_more.h"
 #include "ui/rich.h"
 #include "ui/fieldmarks.h"
+#include "ui/wordkeys.h"
 #include "ui/fieldrich.h"
 #include "ui/textcmp.h"
 #include "ui/kana.h"
@@ -1064,6 +1065,12 @@ static void draw_field(ui_form_t *f, ui_widget_t *w)
         }
         if (fd->marks && !secret) {
             draw_marks(w, line, a.x, y, lh);
+        }
+        int typed = focused && !secret && line == cl ? ui_wordkeys_len(fd) : 0;
+        if (typed) { /* a word still being typed on number keys */
+            int from = fd->cursor - typed - s_ls[line];
+            int x0 = a.x + (from > 0 ? 1 + ui_text_width_n(fn, fd->buf + s_ls[line], from) : 0);
+            ui_fb_hline(x0, y + lh - 2, cx - x0, ui_role(UI_ROLE_FIELD_TEXT));
         }
         int cov = 0;
         const char *sug = focused && !secret && line == cl ? field_suggestion_n(w, &cov) : NULL;
@@ -5696,6 +5703,7 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         return true;
     }
     case EVT_CHAR:
+        ui_wordkeys_end(f);
         if (e->key.code == EVT_CH_TAB || e->key.code == EVT_CH_BACKTAB) {
             focus_step(f, e->key.code == EVT_CH_TAB ? 1 : -1);
             return true;
@@ -5740,6 +5748,10 @@ bool ui_form_handle(ui_form_t *f, const evt_t *e)
         return false;
     case EVT_KEY_DOWN:
         if (conv_key(f, e->key.code)) {
+            return true;
+        }
+        if (phone() && ui_form_takes_words() && ui_form_active() == f &&
+            ui_wordkeys_key(f, ui_form_get(f, f->focus), e->key.code)) {
             return true;
         }
         if (phone() && phone_key(f, e->key.code)) {
@@ -5954,6 +5966,44 @@ void ui_form_text_redraw(void)
     if (typing_field(&w)) {
         draw_widget(ui_form_active(), w, false);
     }
+}
+
+bool ui_form_takes_words(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    return fd && !fd->tel && words_field(w) && !kana_on(fd);
+}
+
+bool ui_field_type_over(ui_form_t *f, ui_widget_t *w, int n, const char *s)
+{
+    ui_field_t *fd = w->data;
+    fd->len = (uint16_t)strlen(fd->buf);
+    int a, b, m = (int)strlen(s);
+    if (n == 0 && ui_field_selection(fd, &a, &b)) { /* over what is chosen */
+        fd->cursor = (uint16_t)b;
+        n = b - a;
+    }
+    ui_undo_note(fd, false);
+    bool ok = field_replace(fd, fd->cursor - n, fd->cursor, s, m);
+    ui_undo_done(fd);
+    if (ok) {
+        draw_widget(f, w, false);
+        sync_field_scroll(f, w);
+        evt_post_ctl(EVT_FLD_CHANGED, w->id, 0);
+    }
+    return ok;
+}
+
+void ui_field_place(ui_widget_t *w, int at, int *x, int *y)
+{
+    ui_field_t *fd = w->data;
+    const ui_font_t *fn = wfont(w);
+    int n = field_layout(w), cl = cursor_line(fd, n);
+    ui_rect_t r = field_area(w);
+    at = at < s_ls[cl] ? s_ls[cl] : at;
+    *x = r.x + ui_text_width_n(fn, fd->buf + s_ls[cl], at - s_ls[cl]);
+    *y = r.y + (cl - fd->top + 1) * fn->line_height + 1;
 }
 
 bool ui_form_at_sentence(void)

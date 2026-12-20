@@ -1124,7 +1124,8 @@ the key layer `os/keypad.c`, the status line and soft keys `ui/phonebar.c`, the 
 `hal_lid_*`; `tests/ui/flip.txt` (a phone's test has a `# device: phone` line). **The built-in apps worked with keys
 only 2026-12-19** (`ui_gadget_t.spot`, `ui_list_t.skip`, hints for keys in `os/tr_keys.c`: **a new "Tap ..." text gets a
 row there**; `tests/ui/flipapps.txt`). Help in the keys'
-words: `assets/help/en-keys.md`. Left: card apps, predictive T9, voice calls. **A new dialog or screen must work with arrows, OK and the soft keys; one
+words: `assets/help/en-keys.md`. **Words on the number keys 2026-12-19** (one press a letter, `ui/wordkeys.c`, `words_by_keys`; Greek and Cyrillic
+letters too; `tests/ui/{flipwords,flipalpha}.txt`). Left: card apps, kana on the number keys, voice calls. **A new dialog or screen must work with arrows, OK and the soft keys; one
 that is not a form names them with `ui_soft_set()`.** Signing certificates wait until the device is sold (user).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

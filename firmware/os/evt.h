@@ -110,7 +110,14 @@ typedef enum {
     KEY_MENU,
     KEY_CALC,
     KEY_FIND,
-    KEY_COUNT
+    KEY_COUNT,
+
+    /* From keypad.c to the field being typed into: words on number keys (ui/wordkeys.h). */
+    KEY_WORDS = 0x200,           /* + 0..9: the key */
+    KEY_WORDS_HELD = 0x210,      /* + 0..9: it was held: its digit */
+    KEY_WORDS_STAR = 0x220,
+    KEY_WORDS_HASH,
+    KEY_WORDS_BACK
 } evt_key_t;
 
 /* EVT_CHAR codes for a keyboard's Tab and Shift+Tab (2026-12-09). */

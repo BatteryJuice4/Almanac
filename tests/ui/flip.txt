@@ -30,10 +30,14 @@ key back
 key back
 key end
 wait 50
-# typing: two letters on one key wait; the first is a capital
+# typing by tapping (# held; words: flipwords.txt): two letters on one key wait; the first is a capital
 app memo
 key soft1
 key ok
+wait 50
+key hash down
+wait 700
+key hash up
 wait 50
 key 4
 key 4

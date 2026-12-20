@@ -1,0 +1,75 @@
+# themes: both
+# device: phone
+# Greek and Cyrillic on the flip phone's number keys (docs/phone.md): # held goes through
+# words, the language's letters and Latin letters.
+settime 2026-12-19 09:41
+wait 2000
+setting lang el,en
+app memo
+key soft1
+key ok
+wait 50
+key hash down
+wait 700
+key hash up
+wait 50
+# Και
+key 5
+wait 1200
+key 2
+wait 1200
+key 4
+key 4
+key 4
+wait 1200
+check flipalpha_greek_$THEME
+key hash down
+wait 700
+key hash up
+wait 50
+# Latin
+key 0
+key 6
+key 6
+key 6
+wait 1200
+key 5
+key 5
+wait 1200
+check flipalpha_latin_$THEME
+setting lang uk,en
+key hash down
+wait 700
+key hash up
+wait 50
+key hash down
+wait 700
+key hash up
+wait 50
+# Привіт
+key 0
+key 5
+key 5
+key 5
+key 5
+wait 1200
+key 6
+wait 1200
+key 4
+wait 1200
+key 2
+key 2
+key 2
+wait 1200
+key 4
+key 4
+key 4
+key 4
+key 4
+key 4
+wait 1200
+key 6
+key 6
+key 6
+wait 1200
+check flipalpha_cyr_$THEME

@@ -1,9 +1,12 @@
 /* keypad.c — a phone's keys (keypad.h). */
 #include "os/keypad.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "hal.h"
+#include "os/cfg.h"
+#include "os/lang.h"
 #include "os/sounds.h"
 #include "ui/fb.h"
 #include "ui/form.h"
@@ -26,11 +29,22 @@ static const char *const k_letters[10] = {
     "wxyz9\xc3\xbd\xc3\xbf",                                         /* ý ÿ */
 };
 
+/* Greek and Cyrillic, with the letters of Ukrainian, Russian and Bulgarian together. */
+static const char *const k_greek[10] = {" 0", NULL, "αβγ2ά", "δεζ3έ", "ηθι4ήίϊΐ", "κλμ5", "νξο6ό",
+                                        "πρσς7", "τυφ8ύϋΰ", "χψω9ώ"};
+static const char *const k_cyrillic[10] = {" 0", NULL, "абвг2ґ", "дежз3ёє", "ийкл4ії", "мноп5",
+                                           "рсту6", "фхцч7", "шщъы8", "ьэюя9"};
+
+/* What the number keys type: words, or letters by tapping. */
+typedef enum { K_WORDS = 0, K_OWN, K_LATIN, K_COUNT } kind_t;
+
 typedef enum { M_LOWER = 0, M_ONCE, M_CAPS, M_DIGITS, M_COUNT } letters_t;
 static letters_t s_mode;
 static bool s_chosen;  /* # was pressed here: no capital of its own accord */
 static bool s_letters; /* keypad_want_letters() */
 static bool s_typing;  /* keypad_want_typing() */
+
+static bool s_word_digit; /* the digit down went to ui/wordkeys.c */
 
 static int s_tap_key = -1; /* the digit key being tapped through, or -1 */
 static int s_tap_i;
@@ -109,6 +123,62 @@ static letters_t mode_now(ui_text_focus_t t)
     return s_mode;
 }
 
+/* The letters of the user's first Greek or Cyrillic language, or NULL. */
+static const char *const *own_letters(void)
+{
+    static const char cyrillic[] = " uk ru bg be sr mk ";
+    char tags[LANG_MAX][LANG_TAG_MAX + 1], t[8];
+    int n = lang_user(tags);
+    for (int i = 0; i < n; i++) {
+        snprintf(t, sizeof(t), " %.2s ", tags[i]);
+        if (!strcmp(t, " el ")) {
+            return k_greek;
+        }
+        if (strstr(cyrillic, t)) {
+            return k_cyrillic;
+        }
+    }
+    return NULL;
+}
+
+static bool kind_here(kind_t k)
+{
+    return k == K_LATIN || (k == K_WORDS ? ui_form_takes_words() : own_letters() != NULL);
+}
+
+/* What the user chose last, or where there is no such thing the next one. */
+static kind_t kind_now(void)
+{
+    int k = (int)cfg_get_int("keys.kind", K_WORDS);
+    k = k < 0 || k >= K_COUNT ? K_WORDS : k;
+    while (!kind_here((kind_t)k)) {
+        k = (k + 1) % K_COUNT;
+    }
+    return (kind_t)k;
+}
+
+static void next_kind(void)
+{
+    int was = kind_now(), k = was;
+    do {
+        k = (k + 1) % K_COUNT;
+    } while (!kind_here((kind_t)k));
+    if (k != was) {
+        cfg_set_int("keys.kind", k);
+        s_mode = M_LOWER;
+        s_chosen = false;
+        s_show = true;
+    }
+}
+
+/* Digits go to the word being typed. */
+static bool wordy(void)
+{
+    ui_text_focus_t t = focus();
+    return (t == UI_TEXT_WORDS || t == UI_TEXT_SENTENCES) && ui_form_takes_words() &&
+           kind_now() == K_WORDS && mode_now(t) != M_DIGITS;
+}
+
 bool keypad_tapping(void)
 {
     return s_tap_key >= 0;
@@ -116,7 +186,14 @@ bool keypad_tapping(void)
 
 const char *keypad_mode_label(void)
 {
-    static const char *const k[M_COUNT] = {"abc", "Abc", "ABC", "123"};
+    static const char *const names[][M_COUNT] = {{"abc", "Abc", "ABC", "123"},
+                                                 {"word", "Word", "WORD", "123"},
+                                                 {"αβγ", "Αβγ", "ΑΒΓ", "123"},
+                                                 {"абв", "Абв", "АБВ", "123"}};
+    kind_t kind = kind_now();
+    const char *const *k = names[kind == K_WORDS  ? 1
+                                 : kind == K_LATIN ? 0
+                                 : own_letters() == k_greek ? 2 : 3];
     ui_text_focus_t t = focus();
     if (t == UI_TEXT_NONE || (t == UI_TEXT_WORDS && s_letters && !s_typing && !ui_form_text_focus())) {
         return "";
@@ -128,9 +205,10 @@ const char *keypad_mode_label(void)
 }
 
 /* The i-th character of a key, round. */
-static uint32_t letter(int key, int i)
+uint32_t keypad_letter(int key, int i)
 {
-    const char *s = k_letters[key], *p = s;
+    const char *const *own = kind_now() == K_LATIN ? NULL : own_letters();
+    const char *s = own && own[key] ? own[key] : k_letters[key], *p = s;
     for (; i > 0; i--) {
         p += utf8_next(p, 0, (int)strlen(p));
         if (!*p) {
@@ -145,8 +223,40 @@ static void type(uint32_t c, bool upper)
     put(EVT_CHAR, (uint16_t)(upper ? utf8_upper(c) : c));
 }
 
+int keypad_take_capitals(void)
+{
+    letters_t m = mode_now(focus());
+    if (m == M_ONCE) {
+        s_mode = M_LOWER;
+    }
+    s_chosen = false;
+    s_show = true;
+    return m == M_ONCE ? 1 : m == M_CAPS ? 2 : 0;
+}
+
+void keypad_next_mode(void)
+{
+    s_mode = (letters_t)((mode_now(focus()) + 1) % M_COUNT);
+    s_chosen = true;
+    s_show = true;
+}
+
+void keypad_tap(int key)
+{
+    s_tap_key = key;
+    s_tap_i = 0;
+    s_tap_upper = false;
+    s_tap_until = hal_time_ms() + KEYPAD_TAP_MS;
+    type(keypad_letter(key, 0), false);
+}
+
 static void digit(int d, uint64_t now)
 {
+    s_word_digit = !(s_tap_key == d && now < s_tap_until) && wordy();
+    if (s_word_digit) {
+        put(EVT_KEY_DOWN, (uint16_t)(KEY_WORDS + d));
+        return;
+    }
     ui_text_focus_t t = focus();
     letters_t m = mode_now(t);
     if (t == UI_TEXT_NONE || t == UI_TEXT_NUMBER || m == M_DIGITS) {
@@ -155,7 +265,7 @@ static void digit(int d, uint64_t now)
     }
     if (s_tap_key == d && now < s_tap_until) {
         put(EVT_CHAR, '\b');
-        type(letter(d, ++s_tap_i), s_tap_upper);
+        type(keypad_letter(d, ++s_tap_i), s_tap_upper);
     } else {
         s_tap_key = d;
         s_tap_i = 0;
@@ -166,7 +276,7 @@ static void digit(int d, uint64_t now)
         if (t != UI_TEXT_TEL) {
             s_chosen = false;
         }
-        type(letter(d, 0), s_tap_upper);
+        type(keypad_letter(d, 0), s_tap_upper);
     }
     s_tap_until = now + KEYPAD_TAP_MS;
 }
@@ -223,6 +333,15 @@ static void hold(uint16_t k, uint64_t now, uint32_t ms)
     s_held_done = false;
 }
 
+static void rub_out(void)
+{
+    if (wordy()) {
+        put(EVT_KEY_DOWN, KEY_WORDS_BACK);
+    } else {
+        put(EVT_CHAR, '\b');
+    }
+}
+
 /* One press of a key that repeats. */
 static void press_again(uint16_t k)
 {
@@ -231,7 +350,7 @@ static void press_again(uint16_t k)
     } else if (is_arrow(k)) {
         put(EVT_KEY_DOWN, k);
     } else {
-        put(EVT_CHAR, '\b');
+        rub_out();
     }
 }
 
@@ -275,7 +394,7 @@ static bool down(uint16_t k)
         return true;
     case KEY_BACK:
         if (can_rub_out()) {
-            put(EVT_CHAR, '\b');
+            rub_out();
             repeat(k, now);
             return true;
         }
@@ -290,17 +409,9 @@ static bool down(uint16_t k)
     case KEY_STAR:
         hold(k, now, KEYPAD_HOLD_MS);
         return true;
-    case KEY_HASH: {
-        ui_text_focus_t t = focus();
-        if (t == UI_TEXT_NONE || t == UI_TEXT_NUMBER) {
-            put(EVT_CHAR, t == UI_TEXT_NUMBER ? '-' : '#');
-        } else {
-            s_mode = (letters_t)((mode_now(t) + 1) % M_COUNT);
-            s_chosen = true;
-            s_show = true;
-        }
+    case KEY_HASH:
+        hold(k, now, KEYPAD_HOLD_MS);
         return true;
-    }
     default:
         return false; /* Call, volume, shortcuts, the lid */
     }
@@ -340,8 +451,21 @@ static void up(uint16_t k)
         ui_text_focus_t t = focus();
         if (t == UI_TEXT_NONE || t == UI_TEXT_NUMBER) {
             put(EVT_CHAR, t == UI_TEXT_NUMBER ? '.' : '*');
+        } else if (wordy()) {
+            put(EVT_KEY_DOWN, KEY_WORDS_STAR);
         } else {
             put_key(KEY_STAR); /* the symbols */
+        }
+        break;
+    }
+    case KEY_HASH: {
+        ui_text_focus_t t = focus();
+        if (t == UI_TEXT_NONE || t == UI_TEXT_NUMBER) {
+            put(EVT_CHAR, t == UI_TEXT_NUMBER ? '-' : '#');
+        } else if (wordy()) {
+            put(EVT_KEY_DOWN, KEY_WORDS_HASH);
+        } else {
+            keypad_next_mode();
         }
         break;
     }
@@ -401,7 +525,14 @@ void keypad_tick(uint64_t now)
         put_key(KEY_POWER);
     } else if (s_held == KEY_STAR) {
         keypad_set_pointer(!s_ptr);
-    } else if (s_tap_key >= 0 && letter(s_tap_key, s_tap_i) != (uint32_t)('0' + s_tap_key)) {
+    } else if (s_held == KEY_HASH) {
+        ui_text_focus_t t = focus();
+        if (t != UI_TEXT_NONE && t != UI_TEXT_NUMBER) {
+            next_kind();
+        }
+    } else if (s_held >= KEY_0 && s_held <= KEY_9 && s_word_digit && s_tap_key < 0) {
+        put(EVT_KEY_DOWN, (uint16_t)(KEY_WORDS_HELD + s_held - KEY_0));
+    } else if (s_tap_key >= 0 && keypad_letter(s_tap_key, s_tap_i) != (uint32_t)('0' + s_tap_key)) {
         put(EVT_CHAR, '\b'); /* a digit held: the digit instead of its letter */
         put(EVT_CHAR, (uint16_t)('0' + s_tap_key));
         s_tap_key = -1;
