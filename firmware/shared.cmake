@@ -251,6 +251,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/calls/calls.c
     ${PDA_FIRMWARE_DIR}/apps/calls/call_screen.c
     ${PDA_FIRMWARE_DIR}/apps/messages/messages.c
+    ${PDA_FIRMWARE_DIR}/apps/messages/msg_log.c
     ${PDA_FIRMWARE_DIR}/apps/weather/weather_app.c
     ${PDA_FIRMWARE_DIR}/apps/weather/wx_icons.c
     ${PDA_FIRMWARE_DIR}/apps/mail/mailapp.c

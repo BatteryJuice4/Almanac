@@ -772,12 +772,18 @@ void ui_text_select(const char *title, const char *text)
 
 void ui_text_hold_menu(const char *text)
 {
+    ui_text_hold_menu_more(text, NULL, 0);
+}
+
+int ui_text_hold_menu_more(const char *text, const char *const *more, int n_more)
+{
     if (!text || !*text) {
-        return;
+        return -1;
     }
     char code[12], code_item[40];
     bool has_code = ui_find_code(text, code, sizeof(code));
-    const char *items[3];
+    const char *items[3 + 4];
+    n_more = n_more < 0 ? 0 : n_more > 4 ? 4 : n_more;
     int n = 0, k_code = -1;
     items[n++] = tr("Copy Text");
     if (has_code) {
@@ -787,6 +793,10 @@ void ui_text_hold_menu(const char *text)
     }
     int k_sel = n;
     items[n++] = tr("Select Text...");
+    int k_more = n;
+    for (int i = 0; i < n_more; i++) {
+        items[n++] = more[i];
+    }
     int k = ui_row_menu(items, n);
     if (k == 0) {
         ui_clip_copy(text, (int)strlen(text));
@@ -794,7 +804,10 @@ void ui_text_hold_menu(const char *text)
         ui_clip_copy(code, (int)strlen(code));
     } else if (k == k_sel) {
         ui_text_select("Select Text", text);
+    } else if (k >= k_more && k < n) {
+        return k - k_more;
     }
+    return -1;
 }
 
 /* ---- Menus and command letters ------------------------------------------------------ */

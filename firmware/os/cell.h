@@ -80,6 +80,8 @@ bool cell_enter_pin(const char *pin);
  * False if not ready, already sending, or the text cannot be sent. CELL_EV_SENT follows;
  * the text is saved (as failed if it did not go). */
 bool cell_send(const char *number, const char *text);
+/* Where the new-text alert finds a contact's name for a number (Address Book's address_who). */
+void cell_set_names(bool (*fn)(const char *number, char *name, int cap));
 bool cell_sending(void);
 const char *cell_sending_to(void); /* "" if not sending */
 

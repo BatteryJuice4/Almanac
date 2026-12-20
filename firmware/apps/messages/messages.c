@@ -24,6 +24,8 @@
 #include "apps/address/addr_db.h"
 #include "apps/address/addr_pick.h"
 #include "apps/icons.h"
+#include "apps/messages/msg_log.h"
+#include "apps/trash/trash.h"
 #include "hal.h"
 #include "os/open.h"
 #include "os/air.h"
@@ -42,6 +44,7 @@
 #include "os/tr.h"
 #include "ui/textcmp.h"
 #include "ui/theme.h"
+#include "ui/toast.h"
 #include "pda.h"
 
 #define CONV_MAX 64 /* conversations listed */
@@ -51,7 +54,7 @@
 #define LINE_W   220
 #define MSG_TOP  34
 #define MSG_H    162
-#define LOG_LINE (TEXT_MAX * 2 + 160)
+#define LOG_LINE MSG_LOG_LINE
 #define BLOCK    (8 * 1024)
 #define NAME_MAX 32
 #define NAMES    (CONV_MAX * 2) /* numbers whose name (or none) is known */
@@ -69,17 +72,12 @@ typedef struct {
 
 typedef struct {
     int64_t time;
+    uint32_t at; /* where its line starts in the log */
     bool out, failed;
     char text[TEXT_MAX];
 } msg_t;
 
-typedef struct {
-    char num[SMS_NUM_MAX];
-    int64_t time;
-    bool out, failed, unread;
-    char *text; /* the caller's buffer */
-    int cap;
-} line_t;
+typedef msg_line_t line_t;
 
 typedef struct {
     char num[SMS_NUM_MAX];
@@ -89,7 +87,7 @@ typedef struct {
 /* ---- Forms ----------------------------------------------------------------------------- */
 
 enum { ID_STATUS = 1, ID_LIST, ID_NEW, ID_ONOFF };
-enum { ID_TO = 20, ID_MSGS, ID_SCROLL, ID_TEXT, ID_SEND, ID_DONE };
+enum { ID_TO = 20, ID_MSGS, ID_SCROLL, ID_TEXT, ID_SEND, ID_DONE, ID_COUNT };
 enum { CMD_ONOFF = 1, CMD_PIN, CMD_ALERTS };
 enum { W_ONOFF = 3 };
 enum { WC_SEND = 4 };
@@ -107,13 +105,16 @@ static int s_conv_n, s_msg_n, s_skip;
 static const char *s_items[CONV_MAX];
 static char s_status[64], s_to_text[64], s_num[SMS_NUM_MAX], s_text[CELL_TEXT_MAX + 1];
 static bool s_chat;
-static char s_onoff_label[24], s_alerts_label[24];
+static char s_onoff_label[24], s_alerts_label[24], s_count[40];
+static uint16_t s_undo_toast;               /* "... deleted" with Undo */
+static char s_undo_path[HAL_FS_PATH_MAX];   /* the trash's file of it */
+static bool s_undo_all;                     /* a conversation, not one text */
 
 static void conv_draw(int i, ui_rect_t r, bool sel);
 static ui_list_t s_list = {s_items, 0, -1, 0, conv_draw};
 static ui_widget_t s_lw[] = {
     {ID_STATUS, UI_LABEL, 0, {6, 18, 228, 12}, s_status, &ui_font_small, 0, NULL, UI_A_WIDE},
-    {ID_LIST, UI_LIST, 0, {6, 32, 228, 182}, NULL, NULL, 0, &s_list, UI_A_FILL},
+    {ID_LIST, UI_LIST, UI_F_HOLD, {6, 32, 228, 182}, NULL, NULL, 0, &s_list, UI_A_FILL},
     {ID_NEW, UI_BUTTON, 0, {6, 220, 40, 16}, "New", NULL, 0, NULL, UI_A_BOTTOM},
     {ID_ONOFF, UI_BUTTON, 0, {52, 220, 60, 16}, "Turn On", NULL, 0, NULL, UI_A_BOTTOM},
 };
@@ -147,46 +148,18 @@ static ui_widget_t s_cw[] = {
     {ID_TEXT, UI_FIELD, 0, {6, 201, 182, 14}, NULL, NULL, 0, &s_field, UI_A_BOTTOM | UI_A_WIDE},
     {ID_SEND, UI_BUTTON, 0, {194, 200, 40, 16}, "Send", NULL, 0, NULL, UI_A_BOTTOM | UI_A_RIGHT},
     {ID_DONE, UI_BUTTON, 0, {6, 220, 40, 16}, "Done", NULL, 0, NULL, UI_A_BOTTOM},
+    {ID_COUNT, UI_LABEL, UI_F_HIDDEN, {52, 222, 182, 12}, s_count, &ui_font_small, 0, NULL,
+     UI_A_BOTTOM | UI_A_WIDE},
 };
 static ui_form_t s_chat_form = {
-    .title = "Messages", .widgets = s_cw, .count = 6, .menu = &s_menubar};
+    .title = "Messages", .widgets = s_cw, .count = 7, .menu = &s_menubar};
 
 /* ---- The log --------------------------------------------------------------------------- */
 
 /* One log line: {"num":..,"time":..,["unread":true,]["out":true,]["failed":true,]"text":..} */
 static bool parse(const char *l, int len, line_t *o)
 {
-    json_t j;
-    json_init(&j, l, (size_t)len);
-    if (!json_obj_begin(&j)) {
-        return false;
-    }
-    o->num[0] = '\0';
-    o->time = 0;
-    o->out = o->failed = o->unread = false;
-    if (o->text) {
-        o->text[0] = '\0';
-    }
-    char key[12];
-    int32_t v;
-    while (json_obj_key(&j, key, sizeof(key))) {
-        if (!strcmp(key, "num")) {
-            json_get_str(&j, o->num, sizeof(o->num));
-        } else if (!strcmp(key, "time") && json_get_int(&j, &v)) {
-            o->time = v;
-        } else if (!strcmp(key, "out")) {
-            json_get_bool(&j, &o->out);
-        } else if (!strcmp(key, "failed")) {
-            json_get_bool(&j, &o->failed);
-        } else if (!strcmp(key, "unread")) {
-            json_get_bool(&j, &o->unread);
-        } else if (!strcmp(key, "text") && o->text) {
-            json_get_str(&j, o->text, (size_t)o->cap);
-        } else {
-            json_skip(&j);
-        }
-    }
-    return o->num[0] != '\0';
+    return msg_log_parse(l, len, o);
 }
 
 static void preview(const char *text, char *out, int cap)
@@ -583,6 +556,7 @@ static void load_msgs(void)
             l.cap = sizeof(m->text);
             parse(s_line, n, &l);
             m->time = l.time;
+            m->at = at;
             m->out = l.out;
             m->failed = l.failed;
         }
@@ -800,7 +774,10 @@ static msg_t *msg_at_y(const ui_widget_t *w, int y)
     return NULL;
 }
 
-/* A text held: copy it, its code, or choose some of it. */
+static void delete_texts(const char *num, uint32_t at);
+static void send_again(const msg_t *m);
+
+/* A text held: copy it, its code, or choose some of it; delete it; send a failed one again. */
 static void msg_hold(void)
 {
     int x, y;
@@ -809,7 +786,27 @@ static void msg_hold(void)
     if (!m) {
         return;
     }
-    ui_text_hold_menu(m->text);
+    const char *more[2] = {"Delete Text", "Send Again"};
+    int k = ui_text_hold_menu_more(m->text, more, m->out && m->failed ? 2 : 1);
+    if (k == 0) {
+        delete_texts(s_num, m->at);
+    } else if (k == 1) {
+        send_again(m);
+    }
+}
+
+/* A conversation held in the list. */
+static void conv_hold(int i)
+{
+    if (i < 0 || i >= s_conv_n) {
+        return;
+    }
+    static const char *const items[] = {"Delete Conversation"};
+    if (ui_row_menu(items, 1) == 0) {
+        char num[SMS_NUM_MAX];
+        snprintf(num, sizeof(num), "%s", s_conv[i].num);
+        delete_texts(num, MSG_LOG_ALL);
+    }
 }
 
 /* ---- State ----------------------------------------------------------------------------- */
@@ -843,8 +840,28 @@ static void sync_status(void)
     s_cw[WC_SEND].flags = st == CELL_READY && !cell_sending() && can_reply() ? 0 : UI_F_DISABLED;
 }
 
+/* How many texts what is written makes, and the characters left in the last. */
+static void sync_count(void)
+{
+    ui_widget_t *w = ui_form_get(&s_chat_form, ID_COUNT);
+    int left = 0, parts = s_text[0] && can_reply() ? sms_parts(s_text, NULL, &left) : -1;
+    if (parts < 0) {
+        w->flags |= UI_F_HIDDEN;
+        return;
+    }
+    w->flags &= (uint16_t)~UI_F_HIDDEN;
+    if (parts == 0) {
+        snprintf(s_count, sizeof(s_count), "%s", tr("Too long to send"));
+    } else if (parts == 1) {
+        snprintf(s_count, sizeof(s_count), tr("%d left"), left);
+    } else {
+        snprintf(s_count, sizeof(s_count), tr("%d texts, %d left"), parts, left);
+    }
+}
+
 static void sync_chat(void)
 {
+    sync_count();
     if (s_name[0]) {
         snprintf(s_to_text, sizeof(s_to_text), "To: %.22s  %.20s", s_name, s_num);
     } else {
@@ -966,6 +983,69 @@ static void send(void)
     refresh();
 }
 
+/* Into the trash, with Undo for a while (apps/trash). */
+static void delete_texts(const char *num, uint32_t at)
+{
+    trash_undo_begin();
+    int n = msg_log_remove(num, at, true, s_line);
+    if (n <= 0) {
+        if (n < 0) {
+            ui_alert(UI_ALERT_ERROR, "Messages", "The texts could not be deleted.", "OK");
+        }
+        return;
+    }
+    snprintf(s_undo_path, sizeof(s_undo_path), "%s", trash_last_path());
+    s_undo_all = at == MSG_LOG_ALL;
+    s_undo_toast = ui_toast(s_undo_all ? "Conversation deleted" : "Text deleted", "Undo", 0);
+    if (s_chat && !s_undo_all) {
+        load_convs();
+        load_msgs();
+        refresh();
+    } else {
+        show_list();
+    }
+}
+
+static void undo_delete(void)
+{
+    size_t mark = os_app_heap_mark();
+    char *b = os_app_alloc_raw(LOG_LINE);
+    int rc = b ? msg_log_merge(s_undo_path, s_line, b) : HAL_FS_ENOSPC;
+    os_app_heap_release(mark);
+    if (rc < 0) {
+        ui_alert(UI_ALERT_ERROR, "Messages", "The texts are in the Trash: put them back from there.",
+                 "OK");
+        return;
+    }
+    trash_undo(); /* they are in the log again */
+    load_convs();
+    if (s_chat) {
+        load_msgs();
+        refresh();
+    } else {
+        show_list();
+    }
+}
+
+/* A failed text sent again; the failed copy goes (the new one takes its place at the end). */
+static void send_again(const msg_t *m)
+{
+    char text[TEXT_MAX];
+    snprintf(text, sizeof(text), "%s", m->text);
+    uint32_t at = m->at;
+    if (!cell_send(s_num, text)) {
+        ui_alert(UI_ALERT_ERROR, "Messages",
+                 cell_sending() ? "Another text is being sent. Try again in a moment."
+                                : "No network. The text was not sent.",
+                 "OK");
+        return;
+    }
+    msg_log_remove(s_num, at, false, s_line);
+    load_convs();
+    load_msgs();
+    refresh();
+}
+
 static void command(uint16_t id)
 {
     switch (id) {
@@ -1052,6 +1132,13 @@ static void app_handle(const evt_t *e)
         refresh();
         return;
     }
+    if (e->type == EVT_TOAST && e->ctl.id == s_undo_toast) {
+        s_undo_toast = 0;
+        if (e->ctl.value) {
+            undo_delete();
+        }
+        return;
+    }
     if (part_news(e)) {
         if (e->ctl.id == CELL_EV_SENT && e->ctl.value == 0) {
             ui_alert(UI_ALERT_ERROR, "Messages", "The text could not be sent.", "OK");
@@ -1088,6 +1175,8 @@ static void app_handle(const evt_t *e)
     if (!s_chat) {
         if (e->type == EVT_LST_SELECT && e->ctl.value >= 0 && e->ctl.value < s_conv_n) {
             open_chat(s_conv[e->ctl.value].num);
+        } else if (e->type == EVT_ROW_HOLD && e->ctl.id == ID_LIST) {
+            conv_hold(e->ctl.value);
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_NEW) {
             new_text();
         } else if (e->type == EVT_CTL_SELECT && e->ctl.id == ID_ONOFF) {
@@ -1106,6 +1195,18 @@ static void app_handle(const evt_t *e)
     case EVT_ROW_HOLD:
         if (e->ctl.id == ID_MSGS) {
             msg_hold();
+        }
+        break;
+    case EVT_FLD_CHANGED:
+        if (e->ctl.id == ID_TEXT) {
+            ui_widget_t *w = ui_form_get(&s_chat_form, ID_COUNT);
+            bool was = !(w->flags & UI_F_HIDDEN);
+            sync_count();
+            if (was && (w->flags & UI_F_HIDDEN)) {
+                ui_form_draw(&s_chat_form); /* the label's place cleared */
+            } else if (!(w->flags & UI_F_HIDDEN)) {
+                ui_form_draw_widget(&s_chat_form, ID_COUNT);
+            }
         }
         break;
     case EVT_SCL_CHANGED:

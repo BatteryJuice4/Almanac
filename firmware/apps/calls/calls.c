@@ -453,4 +453,5 @@ void calls_setup(void)
 {
     call_set_screen(call_screen_run);
     call_set_names(address_who);
+    cell_set_names(address_who); /* the new-text alert too */
 }

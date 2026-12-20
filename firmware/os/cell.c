@@ -16,6 +16,7 @@
  * (and is read again at each start); it never blocks other texts.
  */
 #include "os/cell.h"
+#include "os/tr.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -396,6 +397,20 @@ static void log_text(const char *num, int64_t time, const char *text, bool out, 
  * reads the UART again). */
 static char s_alert_from[SMS_NUM_MAX], s_alert_text[160];
 static bool s_alert_pending, s_in_alert;
+static bool (*s_names)(const char *, char *, int);
+
+void cell_set_names(bool (*fn)(const char *number, char *name, int cap))
+{
+    s_names = fn;
+}
+
+/* The contact's name for a number, or the number. */
+static void who(const char *from, char *out, int cap)
+{
+    if (!s_names || !s_names(from, out, cap) || !out[0]) {
+        snprintf(out, (size_t)cap, "%s", from);
+    }
+}
 
 static void show_alert(void)
 {
@@ -405,13 +420,15 @@ static void show_alert(void)
     s_in_alert = true;
     while (s_alert_pending) {
         s_alert_pending = false;
-        char title[48];
-        snprintf(title, sizeof(title), "Text from %.24s", s_alert_from);
+        char title[64], name[40], shown[64];
+        who(s_alert_from, name, sizeof(name));
+        snprintf(title, sizeof(title), "Text from %.30s", name); /* kept in a file: English */
+        snprintf(shown, sizeof(shown), tr("Text from %s"), name);
         notify_post(s_app ? s_app->name : "", title, s_alert_text); /* until it is read */
         snd_play(PDA_SOUND_MESSAGE);
         if (lock_active()) { /* nothing private on the lock screen */
             ui_alert(UI_ALERT_INFO, "Messages", "A new text message.", "OK");
-        } else if (ui_alert(UI_ALERT_INFO, title, s_alert_text, s_app ? "Read|Later" : "OK") == 0 &&
+        } else if (ui_alert(UI_ALERT_INFO, shown, s_alert_text, s_app ? "Read|Later" : "OK") == 0 &&
                    s_app) {
             os_switch_app(s_app);
         }
@@ -433,8 +450,9 @@ static void tell(const char *from, const char *text)
     snprintf(s_alert_text, sizeof(s_alert_text), "%.150s%s", text, strlen(text) > 150 ? "..." : "");
     s_alert_pending = cell_alerts(); /* shown by read_uart() when it is done */
     if (s_alert_pending && call_busy()) { /* in the list, quietly */
-        char title[48];
-        snprintf(title, sizeof(title), "Text from %.24s", from);
+        char title[64], name[40];
+        who(from, name, sizeof(name));
+        snprintf(title, sizeof(title), "Text from %.30s", name);
         notify_post(s_app ? s_app->name : "", title, s_alert_text);
         s_alert_pending = false;
     }

@@ -1,0 +1,60 @@
+# themes: both
+# Messages (apps/messages): a conversation held in the list is deleted, Undo brings it back;
+# a text held is deleted into the Trash (apps/trash, TRASH_TEXTS); a failed text is sent
+# again; the counter under the field (texts and characters left).
+settime 2026-12-20T09:00
+putfile /sd/PDA/sms/messages.jsonl {"num":"+447700900123","time":1797753600,"text":"Are\swe\sstill\son\sfor\slunch?"}\n{"num":"+447700900123","time":1797753800,"out":true,"text":"Yes,\snoon."}\n{"num":"+15550100","time":1797753900,"text":"Your\sparcel\sis\son\sits\sway."}\n{"num":"+447700900123","time":1797754000,"out":true,"failed":true,"text":"Bring\sthe\stickets"}\n
+exp insert cellular
+wait 100
+app messages
+wait 100
+tap 82 228                        # Turn On
+wait 1500
+check msgdel_list_$THEME
+down 100 41                       # hold the first conversation
+wait 600
+up 100 41
+wait 50
+check msgdel_menu_$THEME
+tap 120 52                        # Delete Conversation
+wait 100
+check msgdel_gone_$THEME          # Conversation deleted, Undo
+tap 210 196                       # Undo
+wait 100
+check msgdel_back_$THEME
+tap 100 41                        # open it
+wait 200
+check msgdel_chat_$THEME
+type Twelve\sletters
+wait 50
+check msgdel_count_$THEME         # 1 text, characters left
+down 100 180                      # hold the failed text
+wait 600
+up 100 180
+wait 50
+check msgdel_textmenu_$THEME
+tap 135 229                       # Send Again
+wait 1500
+check msgdel_again_$THEME         # sent now, at the end; the failed copy gone
+down 100 150                      # hold "Yes, noon."
+wait 600
+up 100 150
+wait 50
+check msgdel_textmenu2_$THEME
+tap 130 201                       # Delete Text
+wait 100
+check msgdel_textgone_$THEME      # Text deleted, Undo
+app trash
+wait 100
+check msgdel_trash_$THEME         # the text and the conversation's deleting
+tap 100 28                        # the text: Put Back
+wait 100
+check msgdel_trashask_$THEME
+tap 40 219                        # Put Back
+wait 100
+filehas /sd/PDA/sms/messages.jsonl Yes,\snoon.
+app messages
+wait 100
+tap 100 41
+wait 200
+check msgdel_putback_$THEME       # in its place again, between the others

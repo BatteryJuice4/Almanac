@@ -9,6 +9,7 @@
 #include "apps/address/addr_db.h"
 #include "apps/datebook/dbk_db.h"
 #include "apps/memo/memo_db.h"
+#include "apps/messages/msg_log.h"
 #include "apps/sketch/sketch_db.h"
 #include "apps/todo/todo_db.h"
 #include "os/dt.h"
@@ -36,6 +37,7 @@ static const struct {
     [TRASH_SKETCH] = {"sketch", ".png", "Sketch", SKETCH_DIR},
     [TRASH_PHOTO] = {"photo", "", "Photo", "/sd/PDA/photos"},
     [TRASH_VOICE] = {"voice", ".wav", "Recording", "/sd/PDA/voice"},
+    [TRASH_TEXTS] = {"texts", ".jsonl", "Texts", NULL},
 };
 
 const char *trash_kind_name(int kind)
@@ -257,6 +259,21 @@ static bool record_close(fs_writer_t *w, bool ok)
     return true;
 }
 
+bool trash_begin(trash_kind_t kind, bool priv, fs_writer_t *w)
+{
+    return record_open(w, kind, priv);
+}
+
+bool trash_end(fs_writer_t *w, bool ok)
+{
+    return record_close(w, ok);
+}
+
+const char *trash_last_path(void)
+{
+    return s_rec_path;
+}
+
 static bool put_todo(fs_writer_t *w, const todo_t *t)
 {
     char line[TODO_LINE_MAX]; /* every character escaped */
@@ -454,6 +471,36 @@ static void vtext_title(const trash_item_t *it, const char *path, char *out, int
     }
 }
 
+/* "+44 7700 900123: See you there", or "3 texts: +44 7700 900123". */
+static void texts_title(const char *path, char *out, int cap)
+{
+    fs_reader_t r;
+    char line[LINE_MAX_], text[96], first[96] = "";
+    int n = 0, len;
+    if (fs_reader_open(&r, path) != 0) {
+        return;
+    }
+    while ((len = fs_reader_line(&r, line, sizeof(line))) >= 0) {
+        msg_line_t l = {.text = text, .cap = sizeof(text)};
+        if (len > 0 && msg_log_parse(line, len, &l) && n++ == 0) {
+            snprintf(first, sizeof(first), "%.30s: %.60s", l.num, text);
+            first[utf8_clip(first, (int)strlen(first))] = '\0';
+        }
+    }
+    fs_reader_close(&r);
+    if (n > 1) {
+        char *colon = strchr(first, ':');
+        if (colon) {
+            *colon = '\0';
+        }
+        char both[160];
+        snprintf(both, sizeof(both), tr("%d texts: %s"), n, first);
+        put_title(out, cap, both);
+    } else {
+        put_title(out, cap, first);
+    }
+}
+
 void trash_title(const trash_item_t *it, char *out, int cap)
 {
     char path[HAL_FS_PATH_MAX];
@@ -488,6 +535,8 @@ void trash_title(const trash_item_t *it, char *out, int cap)
                 put_title(out, cap, both);
             }
         }
+    } else if (it->kind == TRASH_TEXTS) {
+        texts_title(path, out, cap);
     } else if (it->kind == TRASH_CONTACT || it->kind == TRASH_EVENT) {
         vtext_title(it, path, out, cap);
     } else {
@@ -580,7 +629,13 @@ int trash_put_back(const trash_item_t *it)
         return file_back(it, from);
     }
     size_t mark = os_app_heap_mark();
-    int rc = it->kind == TRASH_TODO ? todos_back(from) : text_back(it, from);
+    int rc;
+    if (it->kind == TRASH_TEXTS) {
+        char *a = os_app_alloc_raw(MSG_LOG_LINE), *b = os_app_alloc_raw(MSG_LOG_LINE);
+        rc = a && b ? msg_log_merge(from, a, b) : HAL_FS_ENOSPC;
+    } else {
+        rc = it->kind == TRASH_TODO ? todos_back(from) : text_back(it, from);
+    }
     os_app_heap_release(mark);
     return rc < 0 ? rc : trash_delete(it);
 }

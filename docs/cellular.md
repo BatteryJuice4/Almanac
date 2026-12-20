@@ -104,11 +104,19 @@ Almanac Desktop does not sync it yet.
   (+44 7700 900123 and 07700 900123 match on their last 9 digits), shows the contact's
   name, in the list and in the conversation. Address Book is read once for the numbers
   not seen yet and the answers kept while the app runs. Private contacts are never used
-  (as in Mail). The new-text alert still shows the number: it comes from the OS service,
-  which does not read Address Book.
+  (as in Mail). The new-text alert shows the contact's name too (2026-12-20: `cell_set_names`,
+  Address Book's `address_who`, as calls do).
 - **A conversation:** as in Mesh, the newest at the bottom, mine indented to the right
   with "not sent" on a failed one, a field and **Send** (also the Enter stroke). Texts
-  from a sender's name cannot be answered ("From: Bank (no replies)", Send off).
+  from a sender's name cannot be answered ("From: Bank (no replies)", Send off). Under the
+  field, while something is written: the characters left in the text, or how many texts it
+  makes and what is left in the last ("2 texts, 34 left"; `sms_parts`).
+- **Deleting** (2026-12-20): hold a conversation in the list for Delete Conversation, or a text
+  for Delete Text (beside Copy Text and Select Text...). The texts go to the Trash
+  (`apps/messages/msg_log.c`, kind `texts`: the log's own lines in
+  `PDA/trash/<time>-texts.jsonl`) and a message offers Undo; Put Back in Trash merges them
+  into the log again by time. Both write the whole log again (fs_writer_t).
+- **Send Again** on a text that was not sent: it goes again, and the failed copy leaves the log.
 - **Options:** Turn Cellular On/Off, SIM PIN..., Turn Alerts On/Off.
 - **Alerts:** a text that arrives while Messages is closed shows an alert with the sender
   and the text, **Read** opens Messages; on the lock screen it says only "A new text
@@ -145,7 +153,5 @@ Settings keys: `cell.on` (off by default), `cell.alert` (on by default).
 
 - The module's schematic (A7670 variant, power, level shifters, SIM holder, antenna) and
   its PCB, with the sleep current measured.
-- The contact's name in the new-text alert (the OS service would need a phone lookup
-  outside the Address Book app).
 - Sync of `PDA/sms/` with Almanac Desktop (read-only view first).
 - Certification and carriers: `docs/licensing.md`.

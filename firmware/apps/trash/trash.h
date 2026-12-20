@@ -11,6 +11,8 @@
  *   20261213T101503-event.ics             one event with its series' moved dates
  *   20261213T101504-todo.jsonl            to-dos, one JSON object a line (todo_db.h): more
  *                                         than one after Delete Completed
+ *   20261220T101505-texts.jsonl           texts, lines of the texts' log (apps/messages/msg_log.h):
+ *                                         a conversation, or one text
  * Files whose names say something else are left alone.
  */
 #ifndef PDA_APPS_TRASH_H
@@ -20,6 +22,7 @@
 #include <stdint.h>
 
 #include "hal.h"
+#include "os/fs.h"
 #include "os/os.h"
 
 #define TRASH_DIR  "/sd/PDA/trash"
@@ -33,6 +36,7 @@ typedef enum {
     TRASH_SKETCH,
     TRASH_PHOTO,
     TRASH_VOICE,
+    TRASH_TEXTS,
     TRASH_KINDS
 } trash_kind_t;
 
@@ -55,6 +59,10 @@ bool trash_todo(int i);     /* item i of todo_db */
 bool trash_todos_done(void); /* every finished item, as one */
 bool trash_contact(int rec); /* record rec of addr_db */
 bool trash_event(int i);     /* event i of dbk_db: the whole series */
+/* A record file written by the app itself (texts: msg_log.c): begin, put lines into w, end. */
+bool trash_begin(trash_kind_t kind, bool priv, fs_writer_t *w);
+bool trash_end(fs_writer_t *w, bool ok);
+const char *trash_last_path(void); /* the record file written last */
 
 /* "It can't be kept in Trash...": true = delete it anyway. */
 bool trash_gone_for_good(void);
