@@ -11,7 +11,9 @@
 #include "os/sounds.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "ui/kana.h"
 #include "ui/keyspots.h"
+#include "ui/stroke.h"
 #include "ui/utf8.h"
 
 /* ---- Letters ----------------------------------------------------------------------------- */
@@ -36,6 +38,11 @@ static const char *const k_greek[10] = {" 0", NULL, "αβγ2ά", "δεζ3έ", "�
                                         "πρσς7", "τυφ8ύϋΰ", "χψω9ώ"};
 static const char *const k_cyrillic[10] = {" 0", NULL, "абвг2ґ", "дежз3ёє", "ийкл4ії", "мноп5",
                                            "рсту6", "фхцч7", "шщъы8", "ьэюя9"};
+/* Japanese as phones type it: a key a row of the kana table; * gives ゛ ゜ and small kana
+ * (ui_kana_mark), # katakana. */
+static const char *const k_kana[10] = {"わをんー、。？！0", "あいうえおぁぃぅぇぉ1", "かきくけこ2",
+                                       "さしすせそ3", "たちつてとっ4", "なにぬねの5", "はひふへほ6",
+                                       "まみむめも7", "やゆよゃゅょ8", "らりるれろ9"};
 
 /* What the number keys type: words, or letters by tapping. */
 typedef enum { K_WORDS = 0, K_OWN, K_LATIN, K_COUNT } kind_t;
@@ -131,8 +138,15 @@ static ui_text_focus_t focus(void)
     return t == UI_TEXT_NONE && s_letters && !ui_modal_open() ? UI_TEXT_WORDS : t;
 }
 
+static bool kana_now(void);
+
 static letters_t mode_now(ui_text_focus_t t)
 {
+    if (kana_now()) { /* あ, ア, 123: no capitals */
+        return t == UI_TEXT_TEL && !s_chosen && s_mode == M_LOWER ? M_DIGITS
+               : s_mode == M_ONCE                                 ? M_LOWER
+                                                                  : s_mode;
+    }
     if (!s_chosen && s_mode == M_LOWER && t == UI_TEXT_SENTENCES && ui_form_at_sentence()) {
         return M_ONCE;
     }
@@ -153,6 +167,9 @@ static const char *const *own_letters(void)
         if (!strcmp(t, " el ")) {
             return k_greek;
         }
+        if (!strcmp(t, " ja ")) {
+            return k_kana;
+        }
         if (strstr(cyrillic, t)) {
             return k_cyrillic;
         }
@@ -168,12 +185,37 @@ static bool kind_here(kind_t k)
 /* What the user chose last, or where there is no such thing the next one. */
 static kind_t kind_now(void)
 {
-    int k = (int)cfg_get_int("keys.kind", K_WORDS);
+    char tags[LANG_MAX][LANG_TAG_MAX + 1];
+    bool ja = lang_user(tags) > 0 && !strncmp(tags[0], "ja", 2); /* kana first */
+    int k = (int)cfg_get_int("keys.kind", ja ? K_OWN : K_WORDS);
     k = k < 0 || k >= K_COUNT ? K_WORDS : k;
     while (!kind_here((kind_t)k)) {
         k = (k + 1) % K_COUNT;
     }
     return (kind_t)k;
+}
+
+/* The number keys type kana now. */
+static bool kana_now(void)
+{
+    return kind_now() == K_OWN && own_letters() == k_kana;
+}
+
+/* The field's own romaji and kanji follow: kana keys want hiragana (katakana for ア), the others
+ * Latin letters, or "ka" typed by tapping would become か. */
+static void sync_alphabet(void)
+{
+    ui_alphabet_t a = ui_stroke_alphabet(), want;
+    if (kana_now()) {
+        want = mode_now(focus()) == M_CAPS ? UI_ALPHA_KATAKANA : UI_ALPHA_HIRAGANA;
+    } else if (a == UI_ALPHA_HIRAGANA || a == UI_ALPHA_KATAKANA) {
+        want = UI_ALPHA_LATIN;
+    } else {
+        return;
+    }
+    if (a != want) {
+        ui_stroke_set_alphabet(want);
+    }
 }
 
 static void next_kind(void)
@@ -187,6 +229,7 @@ static void next_kind(void)
         s_mode = M_LOWER;
         s_chosen = false;
         s_show = true;
+        sync_alphabet();
     }
 }
 
@@ -208,11 +251,14 @@ const char *keypad_mode_label(void)
     static const char *const names[][M_COUNT] = {{"abc", "Abc", "ABC", "123"},
                                                  {"word", "Word", "WORD", "123"},
                                                  {"αβγ", "Αβγ", "ΑΒΓ", "123"},
-                                                 {"абв", "Абв", "АБВ", "123"}};
+                                                 {"абв", "Абв", "АБВ", "123"},
+                                                 {"あ", "ア", "ア", "123"}};
     kind_t kind = kind_now();
     const char *const *k = names[kind == K_WORDS  ? 1
                                  : kind == K_LATIN ? 0
-                                 : own_letters() == k_greek ? 2 : 3];
+                                 : own_letters() == k_greek ? 2
+                                 : own_letters() == k_kana  ? 4
+                                                            : 3];
     ui_text_focus_t t = focus();
     if (t == UI_TEXT_NONE || (t == UI_TEXT_WORDS && s_letters && !s_typing && !ui_form_text_focus())) {
         return "";
@@ -239,7 +285,12 @@ uint32_t keypad_letter(int key, int i)
 
 static void type(uint32_t c, bool upper)
 {
-    put(EVT_CHAR, (uint16_t)(upper ? utf8_upper(c) : c));
+    if (upper && c >= 0x3041 && c <= 0x3096) {
+        c += 0x60; /* katakana */
+    } else if (upper) {
+        c = utf8_upper(c);
+    }
+    put(EVT_CHAR, (uint16_t)c);
 }
 
 int keypad_take_capitals(void)
@@ -256,8 +307,12 @@ int keypad_take_capitals(void)
 void keypad_next_mode(void)
 {
     s_mode = (letters_t)((mode_now(focus()) + 1) % M_COUNT);
+    if (s_mode == M_ONCE && kana_now()) {
+        s_mode = M_CAPS; /* あ ア 123 */
+    }
     s_chosen = true;
     s_show = true;
+    sync_alphabet();
 }
 
 void keypad_tap(int key)
@@ -282,6 +337,7 @@ static void digit(int d, uint64_t now)
         put(EVT_CHAR, (uint16_t)('0' + d));
         return;
     }
+    sync_alphabet();
     if (s_tap_key == d && now < s_tap_until) {
         put(EVT_CHAR, '\b');
         type(keypad_letter(d, ++s_tap_i), s_tap_upper);
@@ -402,6 +458,10 @@ static bool down(uint16_t k)
     case KEY_DOWN:
     case KEY_LEFT:
     case KEY_RIGHT:
+        if (k == KEY_DOWN && !s_ptr && kana_now() && ui_form_can_convert()) {
+            put(EVT_CHAR, ' '); /* the kana become kanji; Down again for the next way */
+            return true;
+        }
         s_run = 0;
         repeat(k, now);
         press_again(k);
@@ -484,6 +544,8 @@ static void up(uint16_t k)
             put(EVT_CHAR, t == UI_TEXT_NUMBER ? '.' : '*');
         } else if (wordy()) {
             put(EVT_KEY_DOWN, KEY_WORDS_STAR);
+        } else if (kana_now() && ui_form_can_mark()) {
+            put(EVT_CHAR, UI_KANA_MARK); /* は ば ぱ, つ っ づ, や ゃ */
         } else {
             put_key(KEY_STAR); /* the symbols */
         }

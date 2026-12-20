@@ -403,6 +403,11 @@ bool ui_field_type_over(ui_form_t *f, ui_widget_t *w, int n, const char *s);
 void ui_field_place(ui_widget_t *w, int at, int *x, int *y);
 bool ui_form_at_sentence(void);           /* the cursor is where a sentence begins */
 bool ui_form_can_rub_out(void);           /* there is a letter before it, or a selection */
+/* For a phone's keys typing kana: kana before the cursor that Space would make kanji; phrases being
+ * chosen; a kana before the cursor that ゛゜小 (UI_KANA_MARK) changes. */
+bool ui_form_can_convert(void);
+bool ui_form_converting(void);
+bool ui_form_can_mark(void);
 /* The form's way out, NULL if it has none, and the names for the soft keys and OK ("": none). */
 ui_widget_t *ui_form_back_button(ui_form_t *f);
 /* Back on an app's place that keeps every arrow (a map): on to the controls. False: not on one, or

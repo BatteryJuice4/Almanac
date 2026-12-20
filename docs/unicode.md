@@ -329,6 +329,8 @@ system has is shown (`os/tr.h`); a text without a translation shows in English.
   ぱ; つ っ づ; や ゃ), holding a key offers the same forms (、 and 。 offer 「 」 ・ ？ ！ …), ア / あ switches
   katakana and hiragana, the language key goes to the other keyboards. Space makes kanji (below).
   `tests/ui/kanakbd.txt`.
+- **A phone's number keys** (2026-12-20) type kana as Japanese phones do, * for ゛゜小 and Down for kanji: `docs/phone.md`
+  "Kana on the number keys".
 - **The flick keyboard** (`UI_KBD_FLICK`; the user, 2026-12-14), chosen as 日本語 フリック from the language key's
   list: the twelve keys of phones, about 46 x 19 pixels on the 4.4" panel. Touch a key for its first kana, or slide
   left, up, right or down for the rest of its row (か き く け こ); a cross shows them while the pen is down. や

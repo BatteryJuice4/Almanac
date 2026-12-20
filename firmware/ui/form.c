@@ -6103,6 +6103,40 @@ bool ui_form_at_sentence(void)
     return i == 0 || (space && strchr(".!?\n", fd->buf[i - 1]));
 }
 
+/* A phone's keys typing kana (os/keypad.c). */
+bool ui_form_can_convert(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    if (!fd || !kana_on(fd) || conv_on(fd) || !kanji_work() ||
+        ui_stroke_alphabet() != UI_ALPHA_HIRAGANA || s_kana.fd != fd || s_kana.end != fd->cursor ||
+        s_kana.from >= fd->cursor || fd->sel_start != fd->sel_end) {
+        return false;
+    }
+    int q = utf8_prev(fd->buf, fd->cursor);
+    uint32_t cp = utf8_decode(fd->buf + q, fd->cursor - q, NULL);
+    return (cp >= 0x3041 && cp <= 0x3096) || (cp >= 0x30A1 && cp <= 0x30F6) || cp == 0x30FC;
+}
+
+bool ui_form_converting(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    return fd && conv_on(fd);
+}
+
+bool ui_form_can_mark(void)
+{
+    ui_widget_t *w;
+    ui_field_t *fd = typing_field(&w);
+    if (!fd || fd->cursor == 0 || fd->sel_start != fd->sel_end || conv_on(fd)) {
+        return false;
+    }
+    int q = utf8_prev(fd->buf, fd->cursor);
+    uint32_t cp = utf8_decode(fd->buf + q, fd->cursor - q, NULL);
+    return ui_kana_mark(cp) != cp;
+}
+
 bool ui_form_can_rub_out(void)
 {
     ui_widget_t *w;

@@ -535,6 +535,12 @@ const help_page_t help_pages[] = {
      "- The word you chose comes first the next time.\n"
      "- With **abc** at the top, press a key until the letter you want shows.\n"
      "\n"
+     "## Typing Japanese\n"
+     "- With Japanese first in your languages, the keys type kana: each key is a row of the kana table, pressed until the kana you want shows (2 is か き く け こ). **0** has わ を ん ー and 、 。 ？ ！.\n"
+     "- **Star** turns the kana before the cursor into ゛ ゜ and small forms: は ば ぱ, つ っ づ, や ゃ.\n"
+     "- **#** goes from あ to ア (katakana) to 123. **#** held changes to words or Latin letters.\n"
+     "- **Down** turns the kana into kanji when the Japanese dictionary is on the card. Down again for the next way to write it, Left and Right for the other phrases, **OK** to keep it, **Back** for the kana again.\n"
+     "\n"
      "## Other keys\n"
      "- **Star held** shows a pointer that the arrows move, for what the keys don't reach. Again puts it away.\n"},
     {"en-keys", "settings",

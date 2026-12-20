@@ -15,7 +15,8 @@
  *                 (in a number field * is the point and # the minus). In text, # changes
  *                 abc / Abc / ABC / 123, * shows the symbols, a digit held types the digit
  *   # held        words by one press a letter (ui/wordkeys.h) or letters by tapping; for a Greek
- *                 or Cyrillic language its letters, then Latin ones (setting keys.kind)
+ *                 or Cyrillic language its letters, for Japanese kana, then Latin ones (setting
+ *                 keys.kind). Kana: * gives ゛ ゜ and small kana, # あ ア 123, Down makes kanji
  *   * held        the pointer on or off: for what the arrows don't reach
  *   the rest      (Call, volume, shortcuts, the lid) as they are
  *

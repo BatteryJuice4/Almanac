@@ -1135,7 +1135,8 @@ Untested on a real modem. **Links in styled text and day timelines by keys 2026-
 `pda_key_spots/get/go`, `PDA_EVT_SPOT` (Lua `pda.key_spots`, `pda.key_spot`, `spot(place, cell)`; Rust `pda::spots`): a frame
 the arrows move, OK the pen on it, edges that hand the arrows to the app; `tests/ui/flipspots.txt`. **An app that draws what
 the user taps lists it there**, and while the frame is on a place typing and Back go to the app, not to a field. Every card
-app works with the keys (`../Almanac-Apps`, `tests/flip*.txt`). Left: kana on the number keys. **A new dialog or screen must work with arrows, OK and the soft keys; one
+app works with the keys (`../Almanac-Apps`, `tests/flip*.txt`). **Kana on the number keys 2026-12-20** (`k_kana` in
+`os/keypad.c`: rows of the kana table tapped through, * for ゛゜小, # あ / ア / 123, Down makes kanji; `tests/ui/flipkana.txt`). **A new dialog or screen must work with arrows, OK and the soft keys; one
 that is not a form names them with `ui_soft_set()`.** Signing certificates wait until the device is sold (user).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

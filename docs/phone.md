@@ -40,8 +40,9 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 | End | Hangs up. Without a call, the launcher. Held 1.2 s: turns the phone off |
 | Call | Answers; during a call shows it again; else calls the contact, conversation or number chosen, or opens Calls |
 | 0-9 in text | Words, one press a letter (below); or the letters on the key in turn (the next key, or 1 s, accepts one). Held: the digit |
-| # in text | abc, Abc, ABC, 123 in turn. A sentence starts with a capital by itself. Held: words, the letters of a Greek or Cyrillic language, Latin letters (setting `keys.kind`) |
-| * in text | Symbols |
+| # in text | abc, Abc, ABC, 123 in turn (kana: あ, ア, 123). A sentence starts with a capital by itself. Held: words, kana or the letters of a Greek or Cyrillic language, Latin letters (setting `keys.kind`) |
+| * in text | Symbols; typing kana, ゛ ゜ and small kana on the one before the cursor |
+| Down after kana | Kanji (below) |
 | * held | The pointer: arrows move it, OK is the pen. For anything the keys can't reach yet |
 | Volume | `voice.volume`, also while the phone is closed; silences a ringing phone; the call's own volume during one (`call.volume`) |
 
@@ -70,6 +71,25 @@ handles them in the order they were pressed.
   through their letters. Greek and Cyrillic words come from their lists on the card, if there are.
 - Every block of each list whose first letters fit the keys is read at each press. The time that
   takes on the device has not been measured.
+
+### Kana on the number keys
+
+Done 2026-12-20 (`os/keypad.c`'s `k_kana`, `tests/ui/flipkana.txt`), the way Japanese phones type:
+
+- For a user whose languages include Japanese, # held offers kana beside words and Latin letters;
+  with Japanese first, kana are what a field starts with. Each key is a row of the kana table, tapped
+  through as letters are (1 あいうえお and the small vowels, 2 か ... 8 や ゆ よ ゃ ゅ ょ, 9 ら, 0 わ を
+  ん ー 、 。 ？ ！), the digit last; a key held is its digit.
+- `*` gives the kana before the cursor its other forms (`UI_KANA_MARK`, `ui_kana_mark()`: は ば ぱ,
+  つ っ づ); with nothing to change it shows the symbols. `#` goes through あ, ア (katakana) and 123.
+- **Down** converts the kana typed since the last choice, as Space does on a keyboard (`docs/kanji.md`,
+  with `PDA/words/ja.kanji` on the card); while phrases are chosen Down and Up change one, Left and
+  Right move between them, OK keeps them and Back has the kana back. Without the dictionary, Down is
+  an arrow as before.
+- The field's own romaji and conversion follow the alphabet (`ui_stroke_alphabet()`): the keys set
+  hiragana or katakana while they type kana and Latin while they type anything else, so "ka" tapped
+  in Latin letters stays ka.
+- Kana suggestions after two kana or more work as with a keyboard: Right takes the one shown.
 
 ### Making a screen work with the keys
 
@@ -153,7 +173,6 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
   Number Puzzles, Crossword, Mancala, Sheets, Maps, Graph, Pixels, Melody...): the arrows don't reach
   what they draw, so they need the pointer. `pda.h` has no way yet for an app to name those places.
   All 42 start and fit the phone's screen; the ones made of controls work (2026-12-20).
-- Kana on the number keys.
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
 - The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.

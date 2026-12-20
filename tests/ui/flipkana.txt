@@ -1,0 +1,74 @@
+# themes: both
+# device: phone
+# Kana on the flip phone's number keys (docs/phone.md): a key a row of the kana table, tapped
+# through; * gives ゛ ゜ and small kana; Down makes kanji (tests/unit/kanji-src), OK keeps them;
+# # goes from あ to ア to 123.
+settime 2026-12-20 09:41
+copydir tests/unit/ja.kanji /sd/PDA/words/ja.kanji
+setting lang ja,en
+wait 2000
+app memo
+key soft1
+key ok
+wait 50
+# きょうは
+key 2
+key 2
+key 8
+key 8
+key 8
+key star
+key 1
+key 1
+key 1
+key 6
+wait 1200
+check flipkana_kana_$THEME
+key down
+wait 50
+check flipkana_kanji_$THEME
+key ok
+wait 50
+# ア: テスト, then ト becomes ド
+key hash
+wait 50
+key 4
+key 4
+key 4
+key 4
+key 3
+key 3
+key 3
+wait 1200
+key 4
+key 4
+key 4
+key 4
+key 4
+key star
+wait 1200
+check flipkana_katakana_$THEME
+# 123
+key hash
+wait 50
+key 2
+key 0
+wait 1200
+check flipkana_digits_$THEME
+# back to あ, a digit held types the digit
+key hash
+wait 50
+key 5 down
+wait 700
+key 5 up
+wait 50
+# # held: Latin letters, and "ka" tapped stays ka (no romaji)
+key hash down
+wait 700
+key hash up
+wait 50
+key 5
+key 5
+key 2
+wait 1200
+check flipkana_latin_$THEME
