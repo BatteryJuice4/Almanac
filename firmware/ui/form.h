@@ -405,6 +405,9 @@ bool ui_form_at_sentence(void);           /* the cursor is where a sentence begi
 bool ui_form_can_rub_out(void);           /* there is a letter before it, or a selection */
 /* The form's way out, NULL if it has none, and the names for the soft keys and OK ("": none). */
 ui_widget_t *ui_form_back_button(ui_form_t *f);
+/* Back on an app's place that keeps every arrow (a map): on to the controls. False: not on one, or
+ * there are no controls. */
+bool ui_form_leave_spot(ui_form_t *f);
 void ui_form_soft_names(ui_form_t *f, const char **left, const char **mid, const char **right);
 /* A table's cell chosen, as if tapped (EVT_TBL_SELECT). */
 void ui_post_table(uint16_t id, int row, int col);

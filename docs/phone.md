@@ -22,7 +22,7 @@ Row 0 is still the app area's first row in all code: the framebuffer keeps the s
 - **Status line** (`ui/phonebar.c`): signal, Wi-Fi, Do Not Disturb and the launcher's title-row
   icons at the left; how letters are typed, the battery and the time at the right.
 - **Soft keys**: forms name them by themselves (`ui_form_soft_names()`): OK where a form has OK and
-  Cancel, else Menu or the default button, at the left, Select in the middle, the form's Cancel, Done, Close or Back at the right. A dialog
+  Cancel, else Menu or the default button, at the left, Select in the middle, the form's Cancel, Done, Close, Back, Up, List or Games at the right. A dialog
   that is not a form sets them with `ui_soft_set()`, and the launcher with `ui_phonebar_set_names()`.
   A short message's action (Undo) takes the left one while it shows.
 
@@ -80,6 +80,11 @@ handles them in the order they were pressed.
 - Styled text (`UI_RICH`, also card apps' text views): Up and Down go through the links in the order
   they are read and turn the page when there are no more in sight; OK follows one, held it offers the
   text to copy. Left and Right stay the app's (Bible: the chapter before and after).
+- What a card app draws itself (a board, cards, a map) it names with `pda_key_spots` (`pda.h` revision
+  65, `ui/keyspots.c`): single places or grids. The arrows move a frame between them and the controls,
+  and OK is the pen on the frame's middle, so an app that takes the pen needs nothing more. Past a side
+  with more to scroll to, the arrow can be the app's; a map keeps all four, and Back leaves it.
+  `tests/ui/flipspots.txt`.
 - Return in a one-line field goes to the app when neither the field nor a default button uses it.
 - A list with headings between its rows says which they are in `ui_list_t.skip`.
 - A table says which column OK taps in `key_col`. A field for phone numbers sets `tel`: digits first.

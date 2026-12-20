@@ -86,6 +86,22 @@ coordinates. `sdk/examples/hello.pda` has a drawing box; for a self-contained ar
 [gadget](controls.md#gadgets-revision-3) is tidier, because its pen events carry its id
 and the system repaints it for you.
 
+## Devices with keys and no touch screen
+
+Some devices have arrow keys and an OK key instead of a touch screen. Controls work there by
+themselves. For what you draw yourself, say where the pen could tap (revision 65): single places, or
+a grid of equal cells. The system moves a frame over them with the arrows, and OK calls your
+`pen_down` and `pen_up`, so a game played with the pen needs only this, at the end of its drawing:
+
+```lua
+{{#include ../../examples/tiles.pda/main.lua:key_spots}}
+```
+
+With a touch screen the call does nothing. If there is more to scroll to past a side, name it in
+`edges` (`"udlr"`) and the arrow comes to your `key` function there; with all four on one place, such
+as a map, every arrow is yours and the Back key goes on to the controls. Your `spot(place, cell)`
+function hears where the frame went, for a line that says what is under it.
+
 ## Other screen sizes
 
 The app area is 240 × 240 on today's Almanac, and your app always gets exactly that

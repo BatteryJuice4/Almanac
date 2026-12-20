@@ -4432,3 +4432,21 @@ the device always, and a password of the user's as well if they want one.
   which one left, so then it asks.
 - **Closing a ringing phone silences it** and does not decline, so opening it can still answer.
 - The commands are from the A7670's manual and 3GPP TS 27.007, from memory, untested on a modem.
+
+## 2026-12-20: Places for the keys in card apps (`pda.h` revision 65)
+
+The user's choice (asked the same day): a call in the public API, rather than each app drawing its own
+frame, or leaving such apps to the phone's pointer.
+- **`pda_key_spots`**: the app lists what it draws and the pen can tap: rectangles, or grids of equal
+  cells, 64 at most. The system moves a frame with the arrows, between the places and on to the
+  controls by the same rule as between controls.
+- **OK is the pen** at the frame's middle, down while the key is down, so holding works too (a mine
+  flagged, a menu) and apps keep one path for taps.
+- **Edges**: past a side with more to scroll to, the arrow comes to the app as a key. All four on one
+  place is a map; Back then leaves it for the controls.
+- **The frame** is laid over the picture as it is sent (like the pointer), so no app has to redraw
+  under it: two dark pixels between light ones, around the outside of places smaller than 16 pixels.
+- With a touch screen the call does nothing and returns 0. A keyboard's arrows there do not use it yet.
+- `ui/keyspots.c`; `sdk/examples/tiles.pda`, `tests/ui/flipspots.txt` (`tests/ui/keyspots/places.pda`).
+- Found on the way: the ring under a control near row 240 left its bottom line behind in an app given
+  240 rows.

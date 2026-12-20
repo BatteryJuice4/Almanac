@@ -11,6 +11,7 @@
 #include "os/sounds.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "ui/keyspots.h"
 #include "ui/utf8.h"
 
 /* ---- Letters ----------------------------------------------------------------------------- */
@@ -65,6 +66,8 @@ static bool s_ptr;
 static bool s_show; /* the screen changed with no event to tell of it */
 static int s_px, s_py, s_run; /* the pointer, and how many steps it ran without a stop */
 static bool s_pen;            /* OK is down: the pointer is a pen on the screen */
+static int s_pen_x, s_pen_y;  /* where it went down, if not at the pointer */
+static bool s_spot;           /* ... on a place an app drew (ui/keyspots.h) */
 
 static void put(evt_type_t type, uint16_t code)
 {
@@ -304,6 +307,13 @@ bool keypad_pointer(void)
     return s_ptr;
 }
 
+static void pen_lift(void)
+{
+    s_pen = false;
+    evt_post_pen(EVT_PEN_UP, s_spot ? s_pen_x : s_px, s_spot ? s_pen_y : s_py);
+    s_spot = false;
+}
+
 void keypad_set_pointer(bool on)
 {
     if (on && !s_ptr && s_px == 0) { /* where it was last, or the middle */
@@ -312,8 +322,7 @@ void keypad_set_pointer(bool on)
     }
     s_ptr = on;
     if (s_pen) {
-        s_pen = false;
-        evt_post_pen(EVT_PEN_UP, s_px, s_py);
+        pen_lift();
     }
     ui_fb_set_pointer(on ? s_px : -1, on ? s_py : 0);
     s_show = true;
@@ -401,6 +410,9 @@ static bool down(uint16_t k)
         if (s_ptr) {
             s_pen = true;
             evt_post_pen(EVT_PEN_DOWN, s_px, s_py);
+        } else if (ui_spots_tap(&s_pen_x, &s_pen_y)) { /* held, the pen is held */
+            s_pen = s_spot = true;
+            evt_post_pen(EVT_PEN_DOWN, s_pen_x, s_pen_y);
         } else {
             hold(k, now, KEYPAD_HOLD_MS);
         }
@@ -446,8 +458,7 @@ static void up(uint16_t k)
         }
     }
     if (k == KEY_OK && s_pen) {
-        s_pen = false;
-        evt_post_pen(EVT_PEN_UP, s_px, s_py);
+        pen_lift();
     }
     if (k != s_held) {
         return;

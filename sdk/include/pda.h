@@ -92,7 +92,8 @@
  * (2026-12-18) rich-text fields (PDA_CTL_F_RICH, pda_field_format, pda_field_formats); revision
  * 62 (2026-12-18) date ranges (PDA_CTL_DATE_RANGE, pda_prompt_date_range, pda_date_add, ...);
  * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE), pda_records_read; revision 64
- * (2026-12-19) a key of the app's own, kept in the device (pda_app_key).
+ * (2026-12-19) a key of the app's own, kept in the device (pda_app_key). Revision 65 (2026-12-20)
+ * adds places the app draws itself for a device worked with keys (pda_key_spots, PDA_EVT_SPOT).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -132,7 +133,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 64
+#define PDA_API_REVISION 65
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -324,6 +325,9 @@ typedef enum {
                                says. Only for the app that started the music. See "Music" */
     PDA_EVT_TOAST = 22,     /* revision 54: id: the short message (pda_toast), value: 1 if its
                                action was tapped, 0 if it went unused. PDA_EVT_REDRAW follows */
+    PDA_EVT_SPOT = 23,      /* revision 65: the keys moved the frame: id: the place in
+                               pda_key_spots' list, value: its cell (0 for a single place), or
+                               -1: it went to a control */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -2194,6 +2198,37 @@ int pda_http_download(const pda_http_request_t *req, int kind, const char *name,
 int pda_http_progress(int id, int32_t *done, int32_t *total);
 /* Removes a podcast episode (PDA_DOC_PODCAST only): PDA_OK, PDA_E_NOENT, PDA_E_INVAL. */
 int pda_doc_remove(int kind, const char *name);
+
+/* ---- Places for the keys (revision 65) ----------------------------------------------------
+ * A device without a touch screen is worked with arrow keys and OK. The system moves between
+ * controls by itself; what an app draws and the pen can tap (a board's squares, cards, a map) it
+ * names here. The arrows then move a frame, drawn by the system over the app's drawing, from one
+ * place to the next and on to the controls; OK on one gives PDA_EVT_PEN_DOWN and, when it is let
+ * go, PDA_EVT_PEN_UP at its middle, so an app that takes the pen needs nothing more. Call it when
+ * the screen is drawn and again whenever the places move: the list replaces the last one, and the
+ * frame stays on the place and cell with the same numbers. pda_ctl_clear() takes them away.
+ * On devices with a touch screen it does nothing. */
+#define PDA_KEY_SPOTS_MAX 64
+enum { /* pda_key_spot_t.flags: an arrow past this side of the place comes to the app
+          (PDA_EVT_KEY_DOWN) rather than leaving it: there is more to scroll to. All four on a
+          single place: the arrows are the app's (a map); Back goes on to the controls. */
+       PDA_SPOT_F_UP = 1,
+       PDA_SPOT_F_DOWN = 2,
+       PDA_SPOT_F_LEFT = 4,
+       PDA_SPOT_F_RIGHT = 8,
+       PDA_SPOT_F_ARROWS = 15,
+};
+typedef struct {
+    int16_t x, y, w, h;  /* app area; for a grid, the whole of it */
+    uint16_t cols, rows; /* a grid of equal cells, numbered from 0 along the rows; 0 or 1: one */
+    uint16_t flags;      /* PDA_SPOT_F_* */
+} pda_key_spot_t;
+/* 1 if this device is worked with keys (the frame shows), 0 if it has a touch screen; count 0
+ * takes them away. PDA_E_INVAL for an empty rectangle, PDA_E_LIMIT past PDA_KEY_SPOTS_MAX. */
+int pda_key_spots(const pda_key_spot_t *spots, int count);
+/* The place the frame is on, its cell in *cell (may be NULL); -1: on a control, or no frame. */
+int pda_key_spot_get(int *cell);
+int pda_key_spot_go(int spot, int cell); /* PDA_OK, or PDA_E_INVAL: no such place (no event) */
 
 #ifdef __cplusplus
 }

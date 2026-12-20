@@ -726,6 +726,16 @@ static int dispatch(lua_State *L)
         lua_pushboolean(L, e->value != 0);
         n = 2;
         break;
+    case PDA_EVT_SPOT: /* spot(place, cell), both from 1; nil: on a control */
+        if (e->value >= 0) {
+            lua_pushinteger(L, e->id + 1);
+            lua_pushinteger(L, e->value + 1);
+            n = 2;
+        } else {
+            lua_pushnil(L);
+            n = 1;
+        }
+        break;
     default:
         break;
     }
@@ -887,6 +897,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_TOAST:
         call("toast", &pe);
+        break;
+    case PDA_EVT_SPOT:
+        call("spot", &pe);
         break;
     case PDA_EVT_REDRAW:
         redraw();

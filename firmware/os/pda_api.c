@@ -37,6 +37,7 @@
 #include "os/qr_act.h"
 #include "os/tz.h"
 #include "ui/grid.h"
+#include "ui/keyspots.h"
 #include "ui/timeline.h"
 #include "ui/tokens.h"
 #include "ui/steps.h"
@@ -201,6 +202,7 @@ static void reset_form(void)
         s_form.field_after = check_after_hook;
     }
     s_check_focus = 0;
+    ui_spots_clear();
 }
 
 /* pda_malloc: chunks from the app heap, which goes when the app stops. */
@@ -266,6 +268,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     s_app_w = any_screen ? ui_app_width() : PDA_SCREEN_W;
     s_app_h = any_screen ? ui_app_height() : PDA_SCREEN_H;
     reset_form();
+    ui_spots_reset();
     pda_menu_clear();
     s_timer = false;
     s_sections = 0;
@@ -296,6 +299,7 @@ const char *pda_rt_package_dir(void)
 void pda_rt_end(void)
 {
     applog_end();
+    ui_spots_reset();
     if (s_gps) {
         s_gps = false;
         gps_want(false); /* the GPS module off again, unless a track records */
@@ -3088,7 +3092,7 @@ int pda_ctl_focus(uint16_t id)
     if (!ui_form_focusable(&s_w[i]) && !(s_w[i].flags & UI_F_HIDDEN)) {
         return PDA_E_INVAL; /* revision 28: a control the keyboard reaches (hidden: later) */
     }
-    if (s_form.kring) { /* the keyboard is in use: the ring moves there */
+    if (s_form.kring || ui_spots_on(&s_form)) { /* the keys are in use: the ring moves there */
         DRAW(ui_form_key_focus(&s_form, id));
     } else {
         ui_form_keys_at(&s_form, id);
@@ -3252,6 +3256,60 @@ static void media_remind(void)
     pda_play_remind();
     pda_ble_remind();
     pda_media_remind();
+}
+
+/* ---- Places for the keys (revision 65) ---- */
+
+int pda_key_spots(const pda_key_spot_t *spots, int count)
+{
+    if (count < 0 || (count && !spots)) {
+        return PDA_E_INVAL;
+    }
+    if (count > PDA_KEY_SPOTS_MAX) {
+        return PDA_E_LIMIT;
+    }
+    for (int i = 0; i < count; i++) {
+        const pda_key_spot_t *s = &spots[i];
+        if (s->w <= 0 || s->h <= 0 || s->cols > s->w || s->rows > s->h) {
+            return PDA_E_INVAL;
+        }
+    }
+    if (hal_keypad() != HAL_KEYPAD_PHONE) {
+        return 0;
+    }
+    _Static_assert(sizeof(pda_key_spot_t) == sizeof(ui_spot_t) && PDA_KEY_SPOTS_MAX == UI_SPOTS_MAX,
+                   "the same places");
+    DRAW(ui_spots_set(&s_form, (const ui_spot_t *)spots, count));
+    return 1;
+}
+
+int pda_key_spot_get(int *cell)
+{
+    return ui_spots_at(cell);
+}
+
+int pda_key_spot_go(int spot, int cell)
+{
+    if (!ui_spots_go(spot, cell)) {
+        return PDA_E_INVAL;
+    }
+    DRAW(ui_form_key_focus(&s_form, 0));
+    if (s_form.focus) {
+        DRAW(ui_form_set_focus(&s_form, 0)); /* typing goes to the app, not to a field */
+    }
+    return PDA_OK;
+}
+
+static bool spot_news(pda_event_t *out)
+{
+    int at, cell;
+    if (!ui_spots_news(&at, &cell)) {
+        return false;
+    }
+    out->type = PDA_EVT_SPOT;
+    out->id = (uint16_t)(at < 0 ? 0 : at);
+    out->value = (int16_t)(at < 0 ? -1 : cell);
+    return true;
 }
 
 static bool translate(const evt_t *e, pda_event_t *out)
@@ -3689,7 +3747,7 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out)
         media_remind(); /* one event at a time */
         return true;
     }
-    return pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out) || pda_media_news(out);
+    return spot_news(out) || pda_mic_news(out) || pda_play_news(out) || pda_ble_news(out) || pda_media_news(out);
 }
 
 /* ---- Dialogs, time --------------------------------------------------------------------- */

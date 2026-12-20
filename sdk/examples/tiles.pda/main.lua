@@ -79,6 +79,12 @@ local function draw_board()
   for r = 0, size - 1 do
     for c = 0, size - 1 do draw_tile(r, c) end
   end
+  -- ANCHOR: key_spots
+  if pda.key_spots then -- a device with keys and no pen: the arrows go from tile to tile
+    local all = AREA.size // size * size
+    pda.key_spots{{AREA.x - 2, AREA.y - 2, all, all, cols = size, rows = size}}
+  end
+  -- ANCHOR_END: key_spots
 end
 
 local function show_counts()

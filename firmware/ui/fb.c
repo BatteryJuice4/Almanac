@@ -1,4 +1,5 @@
 #include "ui/toast.h"
+#include "ui/keyspots.h"
 #include "ui/fb.h"
 
 #include "hal.h"
@@ -264,12 +265,16 @@ void ui_fb_flush(void)
     if (s_before && !os_background()) {
         s_before(); /* the status line and the soft keys' names */
     }
+    if (!os_background()) {
+        ui_spots_refresh();
+    }
     if (!s_any_dirty || os_background()) {
         return; /* a background run draws, but nobody sees it: the screen stays dark */
     }
     if (s_overlay) {
         s_overlay(); /* over what was drawn: it marks its own rows */
     }
+    ui_spots_draw(true);
     bool pointer = s_ptr_x >= 0;
     if (pointer) {
         ui_fb_mark_dirty(s_ptr_y, mini(s_ptr_y + PTR_H - 1, s_h - 1));
@@ -292,6 +297,7 @@ void ui_fb_flush(void)
     if (pointer) {
         pointer_show(false);
     }
+    ui_spots_draw(false);
     memset(s_dirty, 0, sizeof(s_dirty));
     s_any_dirty = false;
 }

@@ -257,4 +257,7 @@ const pda_api_table_t pda_api_table = {
     pda_days_between,
     pda_records_read,
     pda_app_key,
+    pda_key_spots,
+    pda_key_spot_get,
+    pda_key_spot_go,
 };

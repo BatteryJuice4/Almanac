@@ -1130,8 +1130,12 @@ letters too; `tests/ui/{flipwords,flipalpha}.txt`). **Voice calls done in the si
 `os/call.c` on `os/cell.c`'s modem, `apps/calls` (list, dialling, the call screen), `PDA/calls/calls.jsonl`, the Call key through
 `call_set_here()`, emergency calls without a SIM and from the lock screen; `tests/ui/flipcalls.txt`, `tests/unit/test_cell.c`.
 Untested on a real modem. **Links in styled text and day timelines by keys 2026-12-20** (`ui_gadget_t.key`,
-`ui_rich_seen_link`; `tests/ui/fliptext.txt`): the card apps made of controls work, all 42 fit the screen. Left: card apps
-that draw their own boards (needs a `pda.h` call: ask the user), kana on the number keys. **A new dialog or screen must work with arrows, OK and the soft keys; one
+`ui_rich_seen_link`; `tests/ui/fliptext.txt`): the card apps made of controls work, all 42 fit the screen.
+**Places for the keys on screens apps draw themselves 2026-12-20 (revision 65,** user's choice): `ui/keyspots.c`,
+`pda_key_spots/get/go`, `PDA_EVT_SPOT` (Lua `pda.key_spots`, `pda.key_spot`, `spot(place, cell)`; Rust `pda::spots`): a frame
+the arrows move, OK the pen on it, edges that hand the arrows to the app; `tests/ui/flipspots.txt`. **An app that draws what
+the user taps lists it there**, and while the frame is on a place typing and Back go to the app, not to a field. Every card
+app works with the keys (`../Almanac-Apps`, `tests/flip*.txt`). Left: kana on the number keys. **A new dialog or screen must work with arrows, OK and the soft keys; one
 that is not a form names them with `ui_soft_set()`.** Signing certificates wait until the device is sold (user).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both

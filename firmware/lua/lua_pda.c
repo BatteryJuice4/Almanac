@@ -4497,6 +4497,69 @@ static int l_play(lua_State *L)
     return 1;
 }
 
+/* pda.key_spots({{x, y, w, h [, cols=, rows=, edges="udlr"]}, ...}) -> true if this device is
+ * worked with keys: the places the app draws (revision 65). */
+static int l_key_spots(lua_State *L)
+{
+    pda_key_spot_t s[PDA_KEY_SPOTS_MAX];
+    luaL_checktype(L, 1, LUA_TTABLE);
+    int n = (int)luaL_len(L, 1);
+    luaL_argcheck(L, n <= PDA_KEY_SPOTS_MAX, 1, "at most 64 places");
+    for (int i = 0; i < n; i++) {
+        lua_geti(L, 1, i + 1);
+        luaL_argcheck(L, lua_istable(L, -1), 1, "each place is a table");
+        int v[6], t = lua_gettop(L);
+        for (int k = 0; k < 4; k++) {
+            lua_geti(L, t, k + 1);
+            v[k] = check_int(L, -1);
+            lua_pop(L, 1);
+        }
+        static const char *const names[] = {"cols", "rows"};
+        for (int k = 0; k < 2; k++) {
+            lua_getfield(L, t, names[k]);
+            v[4 + k] = lua_isnil(L, -1) ? 1 : check_int(L, -1);
+            lua_pop(L, 1);
+        }
+        luaL_argcheck(L, v[2] > 0 && v[3] > 0 && v[4] > 0 && v[5] > 0 && v[4] <= v[2] && v[5] <= v[3],
+                      1, "a place needs a width and height, and cells of a pixel or more");
+        lua_getfield(L, t, "edges");
+        unsigned flags = 0;
+        for (const char *c = luaL_optstring(L, -1, ""); *c; c++) {
+            flags |= *c == 'u'   ? PDA_SPOT_F_UP
+                     : *c == 'd' ? PDA_SPOT_F_DOWN
+                     : *c == 'l' ? PDA_SPOT_F_LEFT
+                     : *c == 'r' ? PDA_SPOT_F_RIGHT
+                                 : 0u;
+        }
+        lua_pop(L, 2);
+        s[i] = (pda_key_spot_t){(int16_t)v[0], (int16_t)v[1], (int16_t)v[2],    (int16_t)v[3],
+                                (uint16_t)v[4], (uint16_t)v[5], (uint16_t)flags};
+    }
+    int rc = pda_key_spots(s, n);
+    check_rc(L, rc, "key_spots");
+    lua_pushboolean(L, rc > 0);
+    return 1;
+}
+
+/* pda.key_spot() -> place, cell (from 1), or nil: on a control; pda.key_spot(place [, cell]) puts
+ * the frame there. */
+static int l_key_spot(lua_State *L)
+{
+    if (!lua_isnoneornil(L, 1)) {
+        int rc = pda_key_spot_go(check_int(L, 1) - 1, lua_isnoneornil(L, 2) ? 0 : check_int(L, 2) - 1);
+        lua_pushboolean(L, rc == PDA_OK);
+        return 1;
+    }
+    int cell, at = pda_key_spot_get(&cell);
+    if (at < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, at + 1);
+    lua_pushinteger(L, cell + 1);
+    return 2;
+}
+
 /* pda.toast(message [, action [, ms]]) -> id: a short message; toast(id, used) follows. */
 static int l_toast(lua_State *L)
 {
@@ -5247,6 +5310,8 @@ int luaopen_pda(lua_State *L)
         {"remove_document", l_remove_document},
         {"play_stop", l_play_stop},
         {"toast", l_toast},           /* revision 54 */
+        {"key_spots", l_key_spots},   /* revision 65 */
+        {"key_spot", l_key_spot},
         {"play_position", l_play_position},
         {"ble_scan", l_ble_scan}, /* revision 50 */
         {"ble_devices", l_ble_devices},

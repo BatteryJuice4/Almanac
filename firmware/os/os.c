@@ -1192,7 +1192,8 @@ static void run_app(const os_app_t *app)
             continue;
         }
         if (phone() && e.type == EVT_KEY_DOWN && e.key.code == KEY_BACK && s_home && app != s_home &&
-            !ui_form_back_button(ui_form_active()) && !keypad_dial() /* Calls: it rubs out */) {
+            !ui_form_back_button(ui_form_active()) && !ui_form_leave_spot(ui_form_active()) &&
+            !keypad_dial() /* Calls: it rubs out */) {
             os_switch_app(s_home); /* no way out of its own: the app closes */
             continue;
         }

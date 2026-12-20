@@ -1,0 +1,101 @@
+# themes: both
+# device: phone
+# Places an app draws itself, with the flip phone's keys (pda_key_spots, pda.h revision 65): a
+# frame the arrows move, OK the pen on it; Tiles (sdk/examples) and Places (tests/ui/keyspots).
+settime 2026-12-20T09:00
+copydir sdk/examples/tiles.pda /sd/PDA/apps/tiles.pda
+copydir tests/ui/keyspots/places.pda /sd/PDA/apps/places.pda
+usb connect
+usb eject
+wait 100
+app places
+wait 100
+check flipspots_start_$THEME
+key right
+wait 50
+key ok
+wait 50
+check flipspots_card_$THEME     # on the dark card; the pen went down and up on it
+key right
+wait 20
+key down
+wait 20
+wait 50
+check flipspots_grid_$THEME     # into the grid, at the cell under the card
+key right
+wait 20
+key right
+wait 20
+wait 50
+check flipspots_edge_$THEME     # past its side: the app scrolls it
+key soft1
+wait 100
+key ok
+wait 100
+check flipspots_alert_$THEME    # a dialog: no frame
+key ok
+wait 50
+key right
+wait 20
+key right
+wait 20
+key right
+wait 20
+wait 50
+key right
+wait 50
+check flipspots_map_$THEME      # no more to scroll to: on to the map, which keeps the arrows
+key left
+wait 20
+key down
+wait 20
+key down
+wait 20
+wait 50
+key back
+wait 50
+check flipspots_back_$THEME     # Back leaves the map for the controls
+key down
+wait 20
+key down
+wait 20
+key down
+wait 20
+key down
+wait 20
+key down
+wait 20
+check flipspots_down_$THEME
+key right
+wait 20
+key ok
+wait 20
+check flipspots_goto_$THEME     # the app put the frame on a place, and there is no place 9
+key down
+wait 20
+key down
+wait 20
+key left
+wait 20
+key ok
+wait 20
+check flipspots_none_$THEME     # the places taken away
+key home
+wait 100
+putfile /sd/PDA/appdata/tiles/game.txt 3 5 1,2,3,4,5,6,7,0,8
+app tiles
+wait 100
+check flipspots_tiles_$THEME
+key right
+wait 20
+key right
+wait 20
+key down
+wait 20
+key down
+wait 20
+wait 50
+check flipspots_last_$THEME
+key ok
+wait 100
+check flipspots_solved_$THEME

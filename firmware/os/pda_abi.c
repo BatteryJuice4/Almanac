@@ -6,6 +6,7 @@
  * checks here.
  */
 #include "ui/grid.h"
+#include "ui/keyspots.h"
 #include "ui/timeline.h"
 #include "ui/tokens.h"
 #include "ui/steps.h"
@@ -413,4 +414,8 @@ ABI(PDA_API_REVISION >= 61 && PDA_CTL_F_RICH == 0x100u && PDA_FMT_BOLD == UI_FMT
     PDA_FMT_LIST == UI_FMT_LIST && PDA_FMT_QUOTE == UI_FMT_QUOTE);
 /* Revision 62: date ranges. */
 ABI(PDA_API_REVISION >= 62 && PDA_CTL_DATE_RANGE == 35);
-
+/* Revision 65: places for the keys. */
+ABI(PDA_API_REVISION >= 65 && PDA_EVT_SPOT == 23 && sizeof(pda_key_spot_t) == 14 &&
+    (int)PDA_SPOT_F_UP == (int)UI_SPOT_UP &&
+    (int)PDA_SPOT_F_DOWN == (int)UI_SPOT_DOWN &&
+    (int)PDA_SPOT_F_LEFT == (int)UI_SPOT_LEFT && (int)PDA_SPOT_F_RIGHT == (int)UI_SPOT_RIGHT);

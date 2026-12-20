@@ -1275,3 +1275,18 @@ int pda_app_key(uint8_t *out)
 {
     return pda__api->app_key(out);
 }
+
+int pda_key_spots(const pda_key_spot_t *spots, int count)
+{
+    return pda__api->key_spots(spots, count);
+}
+
+int pda_key_spot_get(int *cell)
+{
+    return pda__api->key_spot_get(cell);
+}
+
+int pda_key_spot_go(int spot, int cell)
+{
+    return pda__api->key_spot_go(spot, cell);
+}
