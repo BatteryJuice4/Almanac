@@ -960,7 +960,11 @@ void fake_board_start(void)
 #endif
     sd_fake_init(&s_card, FAKE_SDHC, 131072);
     s_card_bus = sd_fake_bus(&s_card);
+#ifdef TCA_SD_DET
+    fake_tca_input(TCA_SD_DET, false); /* a card is in */
+#else
     fake_pin_drive(PIN_SD_DET, FAKE_LOW); /* a card is in */
+#endif
 }
 
 /* ---- I2S out: the test plays halves with fake_i2s_run() ---------------------------------- */

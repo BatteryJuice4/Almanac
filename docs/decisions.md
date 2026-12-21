@@ -4618,3 +4618,10 @@ port supports yet. `docs/expansion.md` and `hardware/rev0/README.md` updated.
 `hardware/rev0/sheets/06_buttons.kicad_sch`: the TCA8418 with the 4 x 4 matrix (switch + diode at every
 position, 9 fitted), INT as WAKE_INT on GP3, and its spare pins as the approved plan lists them. Module detect
 moved to ROW5 (`TCA_EXP_DET`; `modules_conn.c` reads it there).
+
+## 2026-12-21: Rev 0 block 7, the microSD card
+
+`hardware/rev0/sheets/07_card.kicad_sch`: a TPS22917 load switch (not the TPS22916: its 0.78 mm WCSP is hard to
+assemble on a carrier), the DM3AT socket in SPI mode with series resistors and pull-ups to the switched supply,
+card detect on the TCA8418's ROW6 with an external 1M pull-up (the TCA8418's own would draw 31 uA with a card
+in). `card_sd.c` reads detect from the TCA8418 (`TCA_SD_DET`).

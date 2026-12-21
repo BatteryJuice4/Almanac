@@ -179,7 +179,7 @@ class Device:
         src = '#include "pins.h"\n#define AS_KEY(pin, key) @key pin key @end\n'
         names = {n.name: n.args for _, n in self.needs}
         names["XPIN_I2C_ADDR"] = ""  # an expander for PORT_XPIN pins
-        names.update({n.instead: "" for _, n in self.needs if n.instead})
+        names.update({alt: "" for _, n in self.needs if n.instead for alt in n.instead.split("|")})
         for name, args in sorted(names.items()):
             # the name in quotes, so it isn't replaced itself
             src += f'#ifdef {name}\n@def "{name}"\n'
@@ -292,12 +292,12 @@ def check(dev):
     missing = {}
     for part, n in dev.needs:
         there = n.name in dev.defined
-        if n.instead and n.instead in dev.defined:
+        if n.instead and any(alt in dev.defined for alt in n.instead.split("|")):
             continue
         if not there and not n.optional:
             missing.setdefault(n.name, (n, []))[1].append(part or "the chip's port")
     for name, (n, who) in missing.items():
-        alt = f" (or #define {n.instead})" if n.instead else ""
+        alt = f" (or #define {' or '.join(n.instead.split('|'))})" if n.instead else ""
         about = f": {n.about}" if n.about else ""
         bad.append(f"pins.h has no {name}{alt}, which {' and '.join(who)} needs{about}")
 
@@ -443,7 +443,7 @@ def self_test():
     bad = False
     for chip in [Chip(c) for c in chips()]:
         every = {n.name for p in chip.parts.values() for n in p.needs} | {n.name for n in chip.needs}
-        every |= {n.instead for p in chip.parts.values() for n in p.needs if n.instead}
+        every |= {alt for p in chip.parts.values() for n in p.needs if n.instead for alt in n.instead.split("|")}
         files = [(p.file, p.needs) for p in chip.parts.values()]
         for f, needs in files:
             text = re.sub(r"/\*.*?\*/|//[^\n]*", "", f.read_text(), flags=re.S)

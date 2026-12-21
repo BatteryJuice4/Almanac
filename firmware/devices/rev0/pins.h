@@ -50,11 +50,10 @@
 #define XPIN_I2C_ADDR 0x20 /* SCPS192E: ADDR low */
 
 /* microSD socket on SPI0 (CLAUDE.md §3: power-gated, off unless in use). */
-#define PIN_SD_MISO 16 /* PROVISIONAL: spi0 RX */
-#define PIN_SD_CS   17 /* PROVISIONAL: driven as a GPIO, not the SPI block's CSn */
-#define PIN_SD_SCK  18 /* PROVISIONAL: spi0 SCK */
-#define PIN_SD_MOSI 19 /* PROVISIONAL: spi0 TX */
-#define PIN_SD_DET  20 /* PROVISIONAL: socket card-detect switch to GND, low = card in */
+#define PIN_SD_MISO 16 /* DRAWN: spi0 RX (SPI0_MISO, shared with the module connector) */
+#define PIN_SD_CS   17 /* DRAWN: driven as a GPIO, not the SPI block's CSn */
+#define PIN_SD_SCK  18 /* DRAWN: spi0 SCK (SPI0_SCK) */
+#define PIN_SD_MOSI 19 /* DRAWN: spi0 TX (SPI0_MOSI) */
 #define PIN_SD_PWR  PORT_XPIN(2) /* DRAWN: the expander's P2, load switch enable, high = on */
 #define PIN_SD_INST 0  /* spi0 */
 
@@ -84,6 +83,9 @@
 #define TCA_EXP_INT    16 /* PROVISIONAL: COL8, module -> PDA, active low, open drain; wakes through
                            * the keypad's INT (block 11 draws it) */
 #define TCA_EXP_DET    5  /* DRAWN (block 6): ROW5, grounded by a module (pulled up in the TCA8418) */
+#define TCA_SD_DET     6  /* DRAWN (block 7): ROW6, the microSD socket's switch to GND, low = card in;
+                           * pulled up by 1 MΩ on the board, not the TCA8418's ~105 kΩ (3 µA, not 31,
+                           * while a card is in) */
 #define EXP_POWER(on)  keys_tca8418_out(TCA_EXP_PWR_EN, (on))
 
 /* NFC front end: ST25R3916B on its own SPI bus (drivers/nfc_st25r3916.c; chosen with the user
@@ -187,6 +189,6 @@
     {TCA_EXP_PWR_EN, TCA_OUT_LOW}, {TCA_EXP_INT, TCA_STATUS_PULLUP},                           \
         {TCA_CHG_STAT1, TCA_STATUS_PULLUP}, {TCA_CHG_STAT2, TCA_STATUS_PULLUP},                \
         {TCA_QI_STAT, TCA_STATUS}, {TCA_VBUS_DET, TCA_STATUS}, {TCA_RTC_INT, TCA_STATUS_PULLUP}, \
-        {TCA_EXP_DET, TCA_STATUS_PULLUP}
+        {TCA_EXP_DET, TCA_STATUS_PULLUP}, {TCA_SD_DET, TCA_STATUS}
 
 #endif /* PDA_DEVICE_PINS_H */

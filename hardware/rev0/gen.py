@@ -268,6 +268,10 @@ def block1(path, page):
     s.term(U, um, "4", "glabel", "TOUCH_PENIRQ", length=7.62, shape="input")
     # Block 6: WAKE_INT on GP3, the TCA8418's INT (and the NFC wake, block 8).
     s.term(U, um, "5", "glabel", "WAKE_INT", length=7.62, shape="input")
+    # Block 7: spi0 to the microSD card (and the module connector, block 11), CS a GPIO.
+    for num, net, shape in (("21", "SPI0_MISO", "input"), ("22", "SD_CS", "output"), ("24", "SPI0_SCK", "output"),
+                            ("25", "SPI0_MOSI", "output")):
+        s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
 
     # Ground's power flag (the battery, through passive parts, is its source); +3V3 is driven by block 2.
     s.power("power:GND", (226.06, 106.68))
@@ -287,7 +291,8 @@ def block1(path, page):
            "roughly 25 + 12 uA (estimate). If it matters, remove R5 and R17 on the module.",
            (30.48, 172.72))
     s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
-           "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake). Each later block wires its own\n"
+           "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake;\n"
+           "7: GP16-19 spi0 and the card). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -829,6 +834,91 @@ def block6(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 7: the microSD card
+
+def block7(path, page):
+    s = Sheet("07_card", PROJECT, path, title="Rev 0: the microSD card", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 7 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"),
+                      ("Power_Management", "TPS22917DBV"), ("Connector", "Micro_SD_Card_Det_Hirose_DM3AT"),
+                      ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+
+    def two(lib, ref, value, at, top, bot, fp, props, dnp=False):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props, in_bom=not dnp, dnp=dnp,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G, V3 = ("gnd",), ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    VSD = lab("SD_3V3")
+
+    # The card's supply: a TPS22917 load switch (SLVSEJ5: 10 nA off, reverse blocking, quick output discharge
+    # through R38 so a switched-off card is really at 0 V), ON from the expander (SD_PWR_EN, pulled
+    # down in block 2 and by the switch's own smart pull-down).
+    L = "Power_Management:TPS22917DBV"
+    u10 = (76.2, 63.5)
+    s.symbol(L, "U10", "TPS22917DBV", u10, footprint="Package_TO_SOT_SMD:SOT-23-6",
+             props={"MPN": "TPS22917DBVR"}, ref_at=(u10[0] - 2.54, u10[1] - 10.16),
+             val_at=(u10[0] + 5.08, u10[1] - 10.16))
+    s.term(L, u10, "1", "3v3", length=5.08)
+    s.term(L, u10, "3", "glabel", "SD_PWR_EN", length=7.62, shape="input")
+    s.term(L, u10, "2", "gnd")
+    s.term(L, u10, "6", "label", "SD_3V3", length=7.62)
+    s.term(L, u10, "5", "label", "SD_QOD", length=7.62)
+    s.term(L, u10, "4", "label", "SD_CT", length=7.62)
+    two("Device:C", "C29", "1nF", (114.3, 91.44), V3, lab("SD_CT"), FP_C0402,
+        {"Note": "not fitted: CT to VIN slows the turn-on if a card's inrush dips +3V3"}, dnp=True)
+    two("Device:R", "R38", "100", (101.6, 91.44), VSD, lab("SD_QOD"), FP_R0402,
+        {"LCSC": "C25076", "Note": "QOD resistor (pin table: VOUT to QOD), discharge through it and RPD"})
+    two("Device:C", "C26", "1uF", (40.64, 91.44), V3, G, FP_C0402, {"LCSC": "C52923", "Note": "at VIN"})
+    two("Device:C", "C27", "10uF", (127.0, 91.44), VSD, G, FP_C0603, {"LCSC": "C19702", "Note": "at the socket"})
+    two("Device:C", "C28", "100nF", (139.7, 91.44), VSD, G, FP_C0402, {"LCSC": "C1525", "Note": "at the socket"})
+    s.label("SD_3V3", (152.4, 86.36), 270)
+    s.symbol("Connector:TestPoint", "TP11", "SD_3V3", (152.4, 86.36), footprint=FP_TP, in_bom=False,
+             ref_at=(154.94, 83.82), val_at=(154.94, 81.28), hide_val=True)
+
+    # The socket (Hirose DM3AT, push-push, with a detect switch) in SPI mode: DAT3 = CS, CMD = MOSI,
+    # DAT0 = MISO. Series resistors on the lines the RP2350 drives; pull-ups to the card's own switched supply
+    # (SD spec: CMD and DAT0-3 pulled up), so none draws while the card is off.
+    J = "Connector:Micro_SD_Card_Det_Hirose_DM3AT"
+    j6 = (279.4, 101.6)
+    s.symbol(J, "J6", "microSD", j6, footprint="Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5",
+             props={"MPN": "DM3AT-SF-PEJM5", "Note": "detect: DET_A to DET_B closed with a card in (check the "
+                    "socket's sheet)"},
+             ref_at=(j6[0] - 2.54, j6[1] - 22.86), val_at=(j6[0] + 7.62, j6[1] - 22.86))
+    for num, net in (("1", "SD_DAT2"), ("2", "SD_DAT3"), ("3", "SD_CMD"), ("5", "SD_CLK"), ("7", "SPI0_MISO"),
+                     ("8", "SD_DAT1"), ("10", "SD_DET")):
+        if net in ("SPI0_MISO", "SD_DET"):
+            s.term(J, j6, num, "glabel", net, length=12.7, shape="output")
+        else:
+            s.term(J, j6, num, "label", net, length=12.7)
+    s.term(J, j6, "4", "label", "SD_3V3", length=12.7)
+    s.power("power:GND", s.term(J, j6, "6", "wire", length=5.08), rot=270)  # sideways: DAT0 is the next row
+    s.term(J, j6, "9", "gnd", length=5.08)
+    s.term(J, j6, "SH", "gnd", length=5.08)
+    for i, (ref, a, b) in enumerate((("R29", "SD_CS", "SD_DAT3"), ("R30", "SPI0_MOSI", "SD_CMD"),
+                                     ("R31", "SPI0_SCK", "SD_CLK"))):
+        two("Device:R", ref, "22", (190.5 + 12.7 * i, 63.5), ("glabel", a, "input"), lab(b), FP_R0402,
+            {"LCSC": "C25092", "Note": "series: damps the edges"})
+    for i, (ref, net) in enumerate((("R32", "SD_DAT3"), ("R33", "SD_CMD"), ("R34", "SPI0_MISO"), ("R35", "SD_DAT1"),
+                                    ("R36", "SD_DAT2"))):
+        t = ("glabel", net, "output") if net == "SPI0_MISO" else lab(net)
+        two("Device:R", ref, "47k", (190.5 + 12.7 * i, 139.7), VSD, t, FP_R0402, {"Note": "to the card's supply"})
+    two("Device:R", "R37", "1M", (254.0, 139.7), V3, ("glabel", "SD_DET", "output"), FP_R0402,
+        {"LCSC": "C26083", "Note": "card detect pull-up (3 uA with a card in)"})
+
+    s.text("Power: the card is off (SD_3V3 at 0 V, discharged by the switch) until the first /sd access and again\n"
+           "SD_IDLE_MS after the last (drivers/card_sd.c); CS, SCK, MOSI are driven low while it is off. Card detect\n"
+           "goes to the TCA8418's ROW6 (block 6), read before each access. spi0 is shared with the module\n"
+           "connector (block 11): while a module uses SPI the card must be powered, or it would be fed through\n"
+           "its inputs (the firmware keeps SPI for the card on Rev 0).", (25.4, 175.26))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -842,6 +932,7 @@ BLOCKS = [
     ("04 Clock", "sheets/04_clock.kicad_sch", block4),
     ("05 Touch", "sheets/05_touch.kicad_sch", block5),
     ("06 Buttons", "sheets/06_buttons.kicad_sch", block6),
+    ("07 Card", "sheets/07_card.kicad_sch", block7),
 ]
 
 

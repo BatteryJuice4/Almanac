@@ -9,7 +9,9 @@
  *   PIN_SD_MISO       spi.miso
  *   PIN_SD_CS         out
  *   PIN_SD_PWR        out                   its load switch, high = on
- *   PIN_SD_DET        in      !PDA_SD_NO_DETECT   the socket's switch, low = a card is in
+ *   PIN_SD_DET        in      !PDA_SD_NO_DETECT|TCA_SD_DET   the socket's switch, low = a card is in
+ *   TCA_SD_DET        tca?                  or the switch on a TCA8418 spare pin (Rev 0), read
+ *                                           before each access like the pin
  *
  * UNTESTED ON HARDWARE (no board available yet). The protocol layers (drivers/sd_spi.c,
  * drivers/fat_vol.c) are tested on the host against a simulated card
@@ -27,6 +29,9 @@
  * SD_RETRY_MS).
  */
 #include "drivers/card.h"
+#ifdef TCA_SD_DET
+#include "drivers/keys_tca8418.h"
+#endif
 #include "drivers/fat_vol.h"
 #include "drivers/sd_spi.h"
 #include "hal.h"
@@ -55,8 +60,11 @@ static unsigned s_fast_hz = PDA_SD_FAST_HZ;
 
 static bool card_in(void)
 {
-#ifdef PDA_SD_NO_DETECT
+#if defined(PDA_SD_NO_DETECT)
     return true;
+#elif defined(TCA_SD_DET)
+    uint32_t lv;
+    return !keys_tca8418_inputs(&lv) || !(lv >> TCA_SD_DET & 1u); /* no TCA8418 yet: try the card */
 #else
     return !port_pin_get(PIN_SD_DET);
 #endif
@@ -214,7 +222,7 @@ void sd_vol_init(void)
 {
     port_pin(PIN_SD_PWR, PORT_LOW);
     park_pins();
-#ifndef PDA_SD_NO_DETECT
+#if !defined(PDA_SD_NO_DETECT) && !defined(TCA_SD_DET)
     port_pin(PIN_SD_DET, PORT_PULLUP);
 #endif
     s_idle = port_timer_new("sd-idle", SD_IDLE_MS, idle_cb);

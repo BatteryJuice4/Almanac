@@ -109,7 +109,7 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
   connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12; EXP_DET, EXP_INT, EXP_PWR_EN: 11; VIB_EN: 10; SD_DET: 7). Every other finding is fixed.
+  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12; EXP_DET, EXP_INT, EXP_PWR_EN: 11; VIB_EN: 10). Every other finding is fixed.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -198,6 +198,17 @@ column (rows are the pulled-up inputs, columns are driven low in turn, SCPS215G 
 EXP_DET, ROW6 SD_DET, ROW7 VBUS_DET, COL4 VIB_EN, COL5 QI_STAT, COL6/7 CHG_STAT2/1, COL8 EXP_INT, COL9
 EXP_PWR_EN. Firmware: `PIN_KEYPAD_INT` 3; module detect on the TCA8418 (`TCA_EXP_DET`, ROW5), which
 `modules_conn.c` now reads from there too (a change posts the detect event as before).
+
+**Block 7 (2026-12-21): done as a draft.** The card's supply through a TI TPS22917 load switch (SOT-23-6 in
+place of the planned TPS22916, whose 0.78 mm chip-scale package is hard to assemble; SLVSEJ5 pin table: 10 nA
+off, reverse blocking, quick output discharge through 100 ohm on QOD), ON from the expander's SD_PWR_EN; 1 uF
+in, 10 uF + 100 nF at the socket, a footprint for a turn-on capacitor (not fitted), test point TP11. A Hirose
+DM3AT push-push socket in SPI mode: 22 ohm in series on CS, MOSI and SCK, 47k pull-ups on CMD and DAT0-3 to the
+card's own switched supply (none draws while it is off). Card detect to the TCA8418's ROW6 with **a 1M pull-up
+on the board** instead of the TCA8418's ~105k (3 uA, not 31 uA, while a card is in). spi0 on GP16-19 is shared
+with the module connector. Firmware: `TCA_SD_DET` (ROW6) in place of `PIN_SD_DET` 20; `card_sd.c` reads it
+before each access; `tools/device.py` takes "or" lists (`!A|B`) in a part's pin list. GP20 is now free for
+the buzzer (block 10).
 
 ## The blocks, in order
 
