@@ -1,0 +1,25 @@
+# themes: mono
+# Scenes (sdk/lua/scene.lua, docs/games.md): a title with a button, a scene running frames that
+# moves on by itself, an end reading what the scenes share; Back to the scene before, the title
+# again with what was kept.
+settime 2026-12-20T09:00
+copydir tests/ui/game/scenes.pda /sd/PDA/apps/scenes.pda
+copydir sdk/lua/scene.lua /sd/PDA/apps/scenes.pda/scene.lua
+usb connect
+usb eject
+wait 100
+app scenes
+wait 300
+check scenes_title_$THEME        # Dot Catcher, Best: 0, a Play button
+tap 120 160
+wait 600
+check scenes_play_$THEME         # caught 1 of 3, the dot moving; no Play button
+wait 1500
+check scenes_over_$THEME         # All 3 caught! Visits: 1, Title and Back
+tap 165 160
+wait 300
+wait 1600
+check scenes_again_$THEME        # Back played again: All 3 caught! Visits: 2
+tap 75 160
+wait 300
+check scenes_best_$THEME         # the title: Best: 3

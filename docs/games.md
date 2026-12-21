@@ -68,3 +68,6 @@ Planned 2026-12-20; built in the order above.
   `pda.load_sheet`, `pda.load_map` ...; `pda.image` was already the picture control). Tests: `tests/ui/game.txt`
   (Hopper, a small platformer drawn by `tests/ui/game/mkhopper.py`, and Game Check, every call), `tests/ui/flipgame.txt`
   (the phone's keys). Untested on hardware: the speed of drawing a full map each frame on the RP2350 is not known.
+- **Scenes done 2026-12-20**: `sdk/lua/scene.lua` (`scene.app`, `go`, `back`, `data`), `tests/ui/game/scenes.pda`,
+  `tests/ui/scenes.txt`. **Studio 2026-12-20**: the map editor (`1ee3690`), the sprite editor (`52aeac7`), Device ▸
+  Game (`a603c27`).

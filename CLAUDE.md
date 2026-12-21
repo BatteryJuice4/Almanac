@@ -1148,8 +1148,10 @@ that is not a form names them with `ui_soft_set()`.** Signing certificates wait 
    from Tiled tilesets, Tiled maps with collisions, paths and a camera, frames (`PDA_EVT_FRAME`) and held buttons
    (`pda_game_pad`: a phone's keys and a PDA's app buttons are the game's while frames run), tunes (MML), saves, high
    scores, particles (`os/game*.c`, `os/png.c`'s full-size row reader; Lua `lua/lua_game.c`, `frame(dt, n)`); the test
-   game `tests/ui/game/` (`mkhopper.py` draws it), `tests/ui/{game,flipgame}.txt`. Untested on hardware. Next: the Rust
-   SDK, Studio's tilemap and sprite editors, scenes, game tools, starters, the guide's chapter.
+   game `tests/ui/game/` (`mkhopper.py` draws it), `tests/ui/{game,flipgame}.txt`. Untested on hardware. **Done
+   2026-12-20 too:** the Rust SDK (`pda::game`), the simulator's `game ...` tools, Studio's map editor (Tiled maps, a grid
+   of any size to snap to), sprite editor and Device ▸ Game, and **scenes** (`sdk/lua/scene.lua`, copied into a package;
+   `tests/ui/scenes.txt`). Next: starters, the guide's chapter.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

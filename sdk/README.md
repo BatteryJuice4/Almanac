@@ -996,8 +996,13 @@ the app stops.
 | `pda.particles(x, y, count, style)` | Throws `count` sparks from `x, y`: `style = {speed, angle, spread, gravity, life, size, color}` (pixels a second, degrees with 0 to the right and 90 up, degrees either side, pixels a second each second, ms, 1-4 pixels, a colour). |
 | `pda.step_particles(dt)`, `pda.draw_particles([cam_x, cam_y])`, `pda.clear_particles()` | Moves them on by `dt` ms (returns how many are left); draws them with the camera taken off. Up to 256 at once. |
 
-A scene module for Lua (`scene.lua`, title, levels and game over switched by name) comes with Almanac
-Studio's game starters. Example: the test game `tests/ui/game/hopper.pda`.
+**Scenes** (`sdk/lua/scene.lua`, copied into the package; Almanac Studio's game starters have it): a
+title, levels and a game over as files `scenes/<name>.lua`, each returning a table of the app's callbacks
+plus `enter(...)` and `leave(to)`. `main.lua` ends `return require("scene").app{first = "title"}` (the
+app's own callbacks in that table come first); `scene.go(name, ...)` starts another (frames stopped and
+controls cleared, then its `enter`, the controls drawn and its `draw`), `scene.back()` the one before,
+`scene.name()`, `scene.forget()`, and `scene.data`, a table they share. Examples: the test games
+`tests/ui/game/hopper.pda` and `tests/ui/game/scenes.pda` (`tests/ui/scenes.txt`).
 
 ## The sandbox
 
