@@ -37,9 +37,9 @@ _SOURCING = {
     # capacitors
     "C3": _src("C15849"), "C7": _src("C59461"), "C18": _src("C28323"), "C19": _src("C16772"),  # B B B B
     "C29": _src("C1523"), ("C52", "C54"): _src("C1567"), ("C44", "C45"): _src("C1548"),  # B B B
-    "C6": _src("C19702"), "C4": _src("C15850"), "C5": _src("C23733"),
+    "C6": _src("C19702"), "C4": _src("C15850"), "C5": _src("C19666"),
     ("C48", "C49"): _src("C14441"),  # P
-    ("C50", "C51"): _src("C12220"), ("C46", "C47"): _src("C501825"), "C37": _src("C107017"),
+    ("C50", "C51"): _src("C12220"), ("C46", "C47"): _src("C501825"), "C37": _src("C1532"),
     # inductors, thermistor, crystal
     "L1": _src("C668312", "DFE201612E-R47M=P2"), "L2": _src("C337891", "DFE201610E-2R2M=P2"),
     "L3": _src("C83438", "SWPA3015S220MT", "Sunlord, 22 uH 0.52 A, 3 x 3 mm: Taiyo Yuden's NR3015T220M is "
@@ -55,7 +55,7 @@ _SOURCING = {
     "U14": _src("C141632"),
     "U15": _src("C52862", note="Vishay marks it not for new designs: fine for Rev 0"),
     # semiconductors
-    ("Q7", "Q8"): _src("C78284"), "D29": _src("C353271"), "D3": _src("C85383"),
+    ("Q7", "Q8"): _src("C78284"), "D29": _src("C353271"), ("D3", "D26", "D27", "D28"): _src("C2827694"),
     "D21": _src("C73929", "IR26-21C/L110/TR8", "Everlight 940 nm, 65 mA DC: R44's ~130 mA pulses at the carrier's "
                 "~1/3 duty average about 45 mA in a burst"),
     ("D24", "D25"): _src("C85364", "SRV05-4-P-T7", "check its pinout matches ProTek's SRV05-4 before ordering"),
@@ -1119,13 +1119,13 @@ def block8(path, page):
 
     caps = [("C30", "10uF", VN, "NFC_3V3 bulk", "C19702", FP_C0603), ("C31", "100nF", VN, "at VDD", "C1525", FP_C0402),
             ("C32", "100nF", VN, "at VDD_TX", "C1525", FP_C0402), ("C33", "100nF", VN, "at VDD_IO", "C1525", FP_C0402),
-            ("C34", "2.2uF", lab("NFC_VRF"), "VDD_RF/VDD_DR", "C23630", FP_C0402),
+            ("C34", "2.2uF", lab("NFC_VRF"), "VDD_RF/VDD_DR", "C12530", FP_C0402),
             ("C35", "10nF", lab("NFC_VRF"), "VDD_RF/VDD_DR", "C15195", FP_C0402),
-            ("C36", "2.2uF", lab("NFC_VAM"), "VDD_AM", "C23630", FP_C0402),
+            ("C36", "2.2uF", lab("NFC_VAM"), "VDD_AM", "C12530", FP_C0402),
             ("C37", "22nF", lab("NFC_VAM"), "VDD_AM (AWS)", "", FP_C0402),
-            ("C38", "2.2uF", lab("NFC_VA"), "VDD_A", "C23630", FP_C0402),
+            ("C38", "2.2uF", lab("NFC_VA"), "VDD_A", "C12530", FP_C0402),
             ("C39", "10nF", lab("NFC_VA"), "VDD_A", "C15195", FP_C0402),
-            ("C40", "2.2uF", lab("NFC_VD"), "VDD_D", "C23630", FP_C0402),
+            ("C40", "2.2uF", lab("NFC_VD"), "VDD_D", "C12530", FP_C0402),
             ("C41", "10nF", lab("NFC_VD"), "VDD_D", "C15195", FP_C0402),
             ("C42", "1uF", lab("NFC_AGDC"), "AGDC", "C52923", FP_C0402),
             ("C43", "10nF", lab("NFC_AGDC"), "AGDC", "C15195", FP_C0402)]
@@ -1283,7 +1283,7 @@ def block9(path, page):
     R("R48", "47", (160.02, 167.64), V3, lab("IRDA_VCC1"), "R2 (supply filter)", lcsc="C25118")
     C("C58", "100nF", (175.26, 167.64), ("flag", "IRDA_VCC1"), G, "C2, at the pins", lcsc="C1525")
     R("R49", "22", (254.0, 167.64), V3, lab("IRDA_VCC2"), "R1: under the IrDA intensity limit", lcsc="C25092")
-    C("C59", "4.7uF", (269.24, 167.64), ("flag", "IRDA_VCC2"), G, "C1", lcsc="C23733", fp=FP_C0603)
+    C("C59", "4.7uF", (269.24, 167.64), ("flag", "IRDA_VCC2"), G, "C1", lcsc="C19666", fp=FP_C0603)
 
     s.text("Power: the LED's supply is on only to send (IR_LED_EN), the receiver only while learning (IR_RX_PWR), the\n"
            "TFDU4101 shut down by SD unless beaming (70 uA idle when on). GP14 is the remote's carrier and IrDA's TXD:\n"
@@ -1520,7 +1520,7 @@ def block11(path, page):
     for i, (ref, net) in enumerate((("D26", "X_MISO"), ("D27", "X_DET"), ("D28", "VBAT"))):
         at = (50.8 + 22.86 * i, 213.36)
         s.symbol("Device:D_TVS", ref, "PESD5V0S1BA", at, rot=270, footprint="Diode_SMD:D_SOD-323",
-                 props={"LCSC": "C85383", "Note": "bidirectional, 5 V"},
+                 props={"LCSC": "C2827694", "Note": "bidirectional, 5 V"},
                  ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
         s.term("Device:D_TVS", at, "1", "glabel", net, rot=270)
         s.term("Device:D_TVS", at, "2", "gnd", rot=270)
