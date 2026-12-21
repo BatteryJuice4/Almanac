@@ -4638,3 +4638,9 @@ the 2N7002 that lets IRQ pull WAKE_INT low (wake on NFC tap).
 receiver fed from the expander, the TFDU4101 from Vishay's recommended circuit. IrDA TXD and the remote LED share
 GP14 on Rev 0 (no pin left): the two PIO drivers take turns (`ir_pio.c`, `irda_pio.c`); IrDA RXD is GP21.
 Rev 1 keeps separate pins.
+
+## 2026-12-21: Rev 0 block 10, buzzer, vibration and wheel
+
+`hardware/rev0/sheets/10_sound.kicad_sch`: a magnetic buzzer on GP20 and the vibration motor on the TCA8418's
+COL4, each through an AO3400A with a diode across the coil; the brightness wheel fed from SENSE_EN into GP26.
+`vibrate_pin.c` can drive a TCA8418 pin (`TCA_VIBRATE`).

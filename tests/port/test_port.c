@@ -227,14 +227,21 @@ static void test_power(void)
     CHECK(!fake_pin_is(PIN_TORCH_FLASH));
 }
 
+#ifdef TCA_VIBRATE
+static bool motor_on(void)
+{
+    return fake_tca_output(TCA_VIBRATE);
+}
+#else
 static bool motor_on(void)
 {
     return fake_pin_is(PIN_VIBRATE);
 }
+#endif
 
 static bool motor_off(void)
 {
-    return !fake_pin_is(PIN_VIBRATE);
+    return !motor_on();
 }
 
 static bool sounding(void)

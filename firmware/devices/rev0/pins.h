@@ -139,17 +139,16 @@
 #define PIN_FRONTLIGHT_PWM  27 /* DRAWN: the TPS61160's CTRL */
 #define PIN_FRONTLIGHT_TWIN 41 /* DRAWN: joined to GP27 by 1 kΩ on the module: kept floating */
 #define LIGHT_PWM_HZ 25000 /* above hearing, in case the driver's inductor sings */
-#define PIN_BUZZER_PWM     37 /* PROVISIONAL, inner pad: piezo buzzer */
+#define PIN_BUZZER_PWM     20 /* DRAWN (block 10): the magnetic buzzer's MOSFET, PWM slice 2 A */
 #define PIN_TOUCH_PENIRQ   2  /* DRAWN: TSC2007 PENIRQ, active low (pulled up inside it); wakes */
 #define PIN_KEYPAD_INT     3  /* DRAWN: TCA8418 INT (open drain, 47k pull-up) and the NFC wake's 2N7002 */
 /* RV-3032-C7 INT (block 4, DRAWN): on the TCA8418's ROW4, below, so it wakes through the keypad's INT. */
 #define PIN_BATT_ADC       42 /* DRAWN: the battery divider on GP28, read as ADC2 (GP42) */
 #define PIN_BATT_ADC_TWIN  28 /* DRAWN: the edge pin, joined to GP42 by 1 kΩ on the module: kept
                                * an input with no pull, or it would load the divider */
-#define PIN_WHEEL_ADC      40 /* PROVISIONAL: the wheel on GP26, read as ADC0 (GP40); block 10 */
-#define PIN_WHEEL_ADC_TWIN 26 /* PROVISIONAL: the edge pin, joined to GP40 by 1 kΩ: kept floating */
+#define PIN_WHEEL_ADC      40 /* DRAWN (block 10): the wheel on GP26, read as ADC0 (GP40) */
+#define PIN_WHEEL_ADC_TWIN 26 /* DRAWN: the edge pin, joined to GP40 by 1 kΩ: kept floating */
 #define PIN_SENSE_EN       PORT_XPIN(7) /* DRAWN: the expander's P7: the divider's switch + wheel */
-#define PIN_VIBRATE        46 /* PROVISIONAL, inner pad: vibration motor MOSFET, high = on */
 /* Rev 0 buttons: a 4 x 4 matrix on the TCA8418 (user, 2026-11-26): ROW0-3 x COL0-3, a
  * diode footprint at every position so any combination works, positions fitted as
  * needed. ROW4-6 and COL4 stay spare (a 5th column makes it 4 x 5 with no new chip).
@@ -173,6 +172,8 @@
  * (BQ25185 STAT1/2 cannot tell "on battery" from "full on USB", SLUSF65B Table 6-2). */
 #define TCA_CHG_STAT1 15 /* PROVISIONAL: BQ25185 STAT1 (open drain) */
 #define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */
+#define TCA_VIBRATE   12 /* DRAWN (block 10): COL4, the vibration motor's MOSFET, high = on
+                          * (drivers/vibrate_pin.c; pulled down on the board) */
 #define TCA_QI_STAT   13 /* PROVISIONAL: Qi receiver "power present" */
 #define TCA_VBUS_DET  7  /* PROVISIONAL: ROW7, USB VBUS through a divider (user, 2026-11-26) */
 #define TCA_RTC_INT   4  /* DRAWN: ROW4, RV-3032-C7 INT (open drain, active low; the TCA8418's
@@ -191,6 +192,6 @@
     {TCA_EXP_PWR_EN, TCA_OUT_LOW}, {TCA_EXP_INT, TCA_STATUS_PULLUP},                           \
         {TCA_CHG_STAT1, TCA_STATUS_PULLUP}, {TCA_CHG_STAT2, TCA_STATUS_PULLUP},                \
         {TCA_QI_STAT, TCA_STATUS}, {TCA_VBUS_DET, TCA_STATUS}, {TCA_RTC_INT, TCA_STATUS_PULLUP}, \
-        {TCA_EXP_DET, TCA_STATUS_PULLUP}, {TCA_SD_DET, TCA_STATUS}
+        {TCA_EXP_DET, TCA_STATUS_PULLUP}, {TCA_SD_DET, TCA_STATUS}, {TCA_VIBRATE, TCA_OUT_LOW}
 
 #endif /* PDA_DEVICE_PINS_H */

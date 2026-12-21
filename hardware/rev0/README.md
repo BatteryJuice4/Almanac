@@ -109,7 +109,7 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
   connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12; EXP_DET, EXP_INT, EXP_PWR_EN: 11; VIB_EN: 10). Every other finding is fixed.
+  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12; EXP_DET, EXP_INT, EXP_PWR_EN: 11). Every other finding is fixed.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -227,6 +227,13 @@ The TFDU4101 from Vishay's recommended circuit (22 ohm + 4.7 uF on the LED, 47 o
 GP14 too, RXD on GP21, SD from the expander (pulled up). **Shared GP14**: `ir_pio.c` takes the pin only to send
 and refuses while IrDA is on; `irda_pio.c` keeps it while on and turns the remote LED's supply off;
 `tools/device.py` allows this one pair. The TFDU4101 footprint is still to draw (no stock one).
+
+**Block 10 (2026-12-21): done as a draft.** The buzzer: a CUI CMT-8504 magnetic transducer from +3V3, an
+AO3400A keyed by GP20's PWM, a 1N4148W across the coil. The vibration motor on J8 (a coin motor glued in the
+case), the same switch keyed by the TCA8418's COL4 (VIB_EN), 100 nF across it. The brightness wheel: a
+100k potentiometer (footprint a placeholder until the case picks the thumbwheel) fed from SENSE_EN, its wiper to
+GP26 with 100 nF. Firmware: `PIN_BUZZER_PWM` 20, `TCA_VIBRATE` 12 (COL4) in place of `PIN_VIBRATE`;
+`vibrate_pin.c` writes the TCA8418 pin, only on a change.
 
 ## The blocks, in order
 

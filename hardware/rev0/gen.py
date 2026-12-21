@@ -308,6 +308,9 @@ def block1(path, page):
     # Block 9: the remote's LED and IrDA TXD on GP14, the IR receiver on GP15, IrDA RXD on GP21.
     for num, net, shape in (("19", "IR_TX", "output"), ("20", "IR_RX", "input"), ("27", "IRDA_RXD", "input")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
+    # Block 10: the buzzer on GP20, the brightness wheel on GP26 (ADC0 through the module's GP40).
+    for num, net, shape in (("26", "BUZZER", "output"), ("31", "WHEEL_ADC", "input")):
+        s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
     for num, net, shape in (("21", "SPI0_MISO", "input"), ("22", "SD_CS", "output"), ("24", "SPI0_SCK", "output"),
                             ("25", "SPI0_MOSI", "output")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
@@ -332,7 +335,8 @@ def block1(path, page):
     s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
            "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake;\n"
            "7: GP16-19 spi0 and the card; 8: GP7, GP10-13 NFC;\n"
-           "9: GP14 IR LED + IrDA TXD, GP15 IR receiver, GP21 IrDA RXD). Each later block wires its own\n"
+           "9: GP14 IR LED + IrDA TXD, GP15 IR receiver, GP21 IrDA RXD;\n"
+           "10: GP20 buzzer, GP26 wheel). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -1211,6 +1215,90 @@ def block9(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 10: sound and feel
+
+def block10(path, page):
+    s = Sheet("10_sound", PROJECT, path, title="Rev 0: buzzer, vibration, brightness wheel", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 10 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"), ("Device", "D"),
+                      ("Device", "Buzzer"), ("Device", "R_Potentiometer"), ("Transistor_FET", "AO3400A"),
+                      ("Connector_Generic", "Conn_01x02")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+
+    def two(lib, ref, value, at, top, bot, fp, props):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G, V3 = ("gnd",), ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+
+    def switch(x, load, drain, gate, src, refs, note):
+        """A load from +3V3 to an AO3400A, a diode across it for the coil's kick, gate resistor and pull-down."""
+        q, rg, rpd, d = refs
+        load(x, drain)
+        dx = x + 35.56
+        s.symbol("Device:D", d, "1N4148W", (dx, 63.5), rot=270, footprint="Diode_SMD:D_SOD-123",
+                 props={"LCSC": "C81598", "Note": "across the coil"}, ref_at=(dx + 2.54, 62.23),
+                 val_at=(dx + 2.54, 64.77))
+        s.term("Device:D", (dx, 63.5), "1", "3v3", rot=270)
+        s.term("Device:D", (dx, 63.5), "2", "label", drain, rot=270)
+        qa = (x - 2.54, 96.52)
+        s.symbol("Transistor_FET:AO3400A", q, "AO3400A", qa, footprint=FP_SOT23, props={"LCSC": "C20917"},
+                 ref_at=(qa[0] + 5.08, qa[1] - 1.27), val_at=(qa[0] + 5.08, qa[1] + 1.27))
+        s.term("Transistor_FET:AO3400A", qa, "3", "label", drain)
+        s.term("Transistor_FET:AO3400A", qa, "2", "gnd")
+        s.term("Transistor_FET:AO3400A", qa, "1", "label", gate, length=5.08)
+        two("Device:R", rg, "100", (x - 27.94, 109.22), src, lab(gate), FP_R0402, {"LCSC": "C25076", "Note": note})
+        two("Device:R", rpd, "100k", (x - 15.24, 114.3), lab(gate), G, FP_R0402,
+            {"LCSC": "C25741", "Note": "off while the pin floats"})
+
+    # The buzzer: a magnetic transducer (CUI CMT-8504, 3.6 V; passive: the PWM gives the tone), keyed by GP20.
+    def buzzer(x, drain):
+        s.symbol("Device:Buzzer", "BZ1", "CMT-8504-100-SMT", (x, 63.5),
+                 footprint="Buzzer_Beeper:MagneticBuzzer_CUI_CMT-8504-100-SMT",
+                 props={"MPN": "CMT-8504-100-SMT", "Note": "check its current at 3.3 V (about 100 mA max)"},
+                 ref_at=(x + 5.08, 60.96), val_at=(x + 5.08, 66.04))
+        s.term("Device:Buzzer", (x, 63.5), "1", "3v3")
+        s.term("Device:Buzzer", (x, 63.5), "2", "label", drain)
+    switch(63.5, buzzer, "BZ_K", "BZ_GATE", glab("BUZZER", "input"), ("Q5", "R50", "R51", "D22"), "gate (GP20 PWM)")
+
+    # The vibration motor (a 10 mm coin motor, about 80 mA at 3 V, glued in the case) on J8, keyed by the
+    # TCA8418's COL4 (VIB_EN, block 6), 100 nF across it against brush noise.
+    def motor(x, drain):
+        s.symbol("Connector_Generic:Conn_01x02", "J8", "vibration motor", (x, 63.5),
+                 footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
+                 props={"Note": "pin 1 the motor's red lead (+)"}, ref_at=(x + 2.54, 60.96), val_at=(x + 2.54, 68.58))
+        s.term("Connector_Generic:Conn_01x02", (x, 63.5), "1", "3v3")
+        s.term("Connector_Generic:Conn_01x02", (x, 63.5), "2", "label", drain, length=7.62)
+        two("Device:C", "C60", "100nF", (x + 53.34, 63.5), V3, lab(drain), FP_C0402,
+            {"LCSC": "C1525", "Note": "across the motor"})
+    switch(152.4, motor, "VIB_K", "VIB_GATE", glab("VIB_EN", "input"), ("Q6", "R52", "R53", "D23"),
+           "gate (TCA8418 COL4)")
+
+    # The brightness wheel: a side thumbwheel potentiometer fed from SENSE_EN (the expander's P7, also the
+    # battery divider's switch) only while it is read; its wiper to GP26, read through the module's GP40.
+    rv = (254.0, 76.2)
+    s.symbol("Device:R_Potentiometer", "RV1", "100k", rv,
+             footprint="Potentiometer_THT:Potentiometer_Alps_RK09K_Single_Horizontal",
+             props={"Note": "placeholder: a side thumbwheel 10k-100k, linear (the case picks the part)"},
+             ref_at=(rv[0] + 3.81, rv[1] - 1.27), val_at=(rv[0] + 3.81, rv[1] + 1.27))
+    s.term("Device:R_Potentiometer", rv, "1", "glabel", "SENSE_EN", shape="input")
+    s.term("Device:R_Potentiometer", rv, "3", "gnd")
+    s.term("Device:R_Potentiometer", rv, "2", "glabel", "WHEEL_ADC", length=7.62, shape="output")
+    two("Device:C", "C61", "100nF", (233.68, 99.06), glab("WHEEL_ADC", "output"), G, FP_C0402,
+        {"LCSC": "C1525", "Note": "at the wiper: holds it for the ADC's sample"})
+
+    s.text("Power: all three are off asleep: the buzzer and motor transistors held off by their pull-downs, the wheel\n"
+           "unpowered (SENSE_EN low, 33 uA at most while read). The buzzer and motor run from +3V3 (TPS63802, 2 A).",
+           (25.4, 160.02))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -1227,6 +1315,7 @@ BLOCKS = [
     ("07 Card", "sheets/07_card.kicad_sch", block7),
     ("08 NFC", "sheets/08_nfc.kicad_sch", block8),
     ("09 Infrared", "sheets/09_infrared.kicad_sch", block9),
+    ("10 Sound", "sheets/10_sound.kicad_sch", block10),
 ]
 
 
