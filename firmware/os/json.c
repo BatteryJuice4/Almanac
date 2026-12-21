@@ -188,8 +188,13 @@ static int hexval(char c)
 }
 
 /* Reads a string at p (out may be NULL to skip). */
+/* On any failure out is left empty (callers use it as a string either way: fuzzing found a
+ * broken string leaving it unterminated). */
 static bool read_str(json_t *j, char *out, size_t cap)
 {
+    if (out && cap) {
+        out[0] = '\0';
+    }
     ws(j);
     if (j->p >= j->end || *j->p != '"') {
         j->err = true;
@@ -214,8 +219,7 @@ static bool read_str(json_t *j, char *out, size_t cap)
             continue;
         }
         if (*j->p++ != '\\') { /* a control character */
-            j->err = true;
-            return false;
+            goto fail;
         }
         if (j->p >= j->end) {
             break;
@@ -248,32 +252,38 @@ static bool read_str(json_t *j, char *out, size_t cap)
             for (int i = 0; i < 4; i++) {
                 int h = j->p < j->end ? hexval(*j->p++) : -1;
                 if (h < 0) {
-                    j->err = true;
-                    return false;
+                    goto fail;
                 }
                 cp = cp << 4 | (uint32_t)h;
             }
             break;
         }
         default:
-            j->err = true;
-            return false;
+            goto fail;
         }
         put_utf8(out, cap, &n, cp);
     }
     if (j->p >= j->end) {
-        j->err = true;
-        return false;
+        goto fail;
     }
     j->p++; /* closing quote */
     if (out && cap) {
         out[n] = '\0';
     }
     return true;
+fail:
+    j->err = true;
+    if (out && cap) {
+        out[0] = '\0';
+    }
+    return false;
 }
 
 bool json_get_str(json_t *j, char *out, size_t cap)
 {
+    if (out && cap) {
+        out[0] = '\0';
+    }
     if (json_peek(j) != JSON_STR) {
         json_skip(j);
         j->err = true;

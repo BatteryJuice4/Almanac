@@ -92,6 +92,11 @@ static void test_addresses(void)
     STREQ(d, "Ann");
     mime_addr_display("<b@y.org>", d, sizeof(d));
     STREQ(d, "b@y.org");
+    /* empty addresses are passed over (fuzzing found these looping for ever) */
+    mime_addr_display("<>, \"\" <>, (), c@z.org", d, sizeof(d));
+    STREQ(d, "c@z.org");
+    mime_addr_display("<> ()", d, sizeof(d));
+    STREQ(d, "");
 }
 
 static void test_dates(void)

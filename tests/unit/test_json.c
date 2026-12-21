@@ -48,10 +48,25 @@ static void test_dec(void)
     CHECK(!ok);
 }
 
+/* A broken string leaves the output empty, never unterminated (found by tools/fuzz.sh). */
+static void test_broken_strings(void)
+{
+    static const char *const bad[] = {"\"abc", "\"ab\\q\"", "\"ab\\u12x4\"", "\"a\tb\"", "12", "\"ab\\"};
+    for (unsigned k = 0; k < sizeof(bad) / sizeof(bad[0]); k++) {
+        char out[8];
+        memset(out, 'x', sizeof(out));
+        json_t j;
+        json_init(&j, bad[k], strlen(bad[k]));
+        CHECK(!json_get_str(&j, out, sizeof(out)));
+        CHECK_EQ(out[0], 0);
+    }
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
     test_dec();
+    test_broken_strings();
 
     /* Object with every value type, nested containers skipped. */
     json_t j = J(" { \"a\": 12, \"b\" : true, \"s\": \"hi\\n\\\"x\\\" \\u00e9\", "

@@ -15,6 +15,15 @@ if(NOT DEFINED CACHE{PDA_UPDATE_KEY})
     file(STRINGS ${PDA_ROOT}/tests/data/update/test.pub PDA_TEST_UPDATE_KEY LIMIT_COUNT 1)
     set(PDA_UPDATE_KEY "${PDA_TEST_UPDATE_KEY}" CACHE STRING "Public key for firmware updates (64 hex digits)")
 endif()
+# Fuzz testing (tools/fuzz.sh): everything built with clang's address and undefined-behaviour
+# checks and libFuzzer's coverage, in its own build folder; only the fuzz_readers target is built.
+option(PDA_FUZZ "Build the fuzz harness (clang only; tools/fuzz.sh)" OFF)
+if(PDA_FUZZ)
+    if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "PDA_FUZZ needs clang: CC=clang")
+    endif()
+    string(APPEND CMAKE_C_FLAGS " -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined,fuzzer-no-link")
+endif()
 include(${PDA_ROOT}/firmware/shared.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/simlib.cmake)
 
@@ -396,3 +405,10 @@ if(TARGET pda_libssh2 AND OpenSSL_FOUND)
     add_test(NAME ssh.sshd COMMAND ${PDA_ROOT}/tests/ssh/sshd_test.sh $<TARGET_FILE:pda-sim>)
     set_tests_properties(ssh.sshd PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240)
 endif()
+
+if(PDA_FUZZ)
+    add_executable(fuzz_readers EXCLUDE_FROM_ALL ${PDA_ROOT}/tests/fuzz/fuzz_readers.c)
+    target_link_libraries(fuzz_readers PRIVATE pda_test_hal)
+    target_link_options(fuzz_readers PRIVATE -fsanitize=address,undefined,fuzzer)
+endif()
+

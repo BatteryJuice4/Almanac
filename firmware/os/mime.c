@@ -522,8 +522,10 @@ bool mime_addr_next(const char **p, char *name, int ncap, char *email, int ecap)
             else if (ncap > 0)
                 name[0] = 0;
         }
-        if (!email[0] && !(name && name[0]))
+        if (!email[0] && !(name && name[0])) {
+            s = e; /* nothing in it: on to the next (found by fuzzing: it looped for ever) */
             continue;
+        }
         return true;
     }
 }
