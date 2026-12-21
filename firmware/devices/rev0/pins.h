@@ -32,8 +32,8 @@
 #define PIN_RADIO_CLK   29
 
 /* Main I2C bus: TSC2007 touch, TCA8418 keypad (Rev 0), RV-3032-C7 RTC. */
-#define PIN_I2C_SDA  4 /* PROVISIONAL */
-#define PIN_I2C_SCL  5 /* PROVISIONAL */
+#define PIN_I2C_SDA  4 /* DRAWN (block 1) */
+#define PIN_I2C_SCL  5 /* DRAWN (block 1) */
 #define PIN_I2C_INST 0 /* i2c0 */
 #define I2C_BAUD_HZ  100000
 
@@ -166,16 +166,16 @@
     X(1, 2, KEY_UP)         \
     X(2, 0, KEY_DOWN)       \
     X(2, 1, KEY_LEFT)       \
-    X(2, 2, KEY_RIGHT)      /* PROVISIONAL: positions to match the schematic */
+    X(2, 2, KEY_RIGHT)      /* DRAWN (block 6): the same positions as gen.py KEYS */
 
 /* On the TCA8418 (spare inputs): charger and wireless-charging status, and USB power
  * (BQ25185 STAT1/2 cannot tell "on battery" from "full on USB", SLUSF65B Table 6-2). */
-#define TCA_CHG_STAT1 15 /* PROVISIONAL: BQ25185 STAT1 (open drain) */
-#define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */
+#define TCA_CHG_STAT1 15 /* DRAWN (blocks 2, 6): COL7, BQ25185 STAT1 (open drain) */
+#define TCA_CHG_STAT2 14 /* DRAWN (blocks 2, 6): COL6, BQ25185 STAT2 (open drain) */
 #define TCA_VIBRATE   12 /* DRAWN (block 10): COL4, the vibration motor's MOSFET, high = on
                           * (drivers/vibrate_pin.c; pulled down on the board) */
 #define TCA_QI_STAT   13 /* DRAWN (block 12): COL5, Qi "power present" (68k/100k from QI_5V, high = on a pad) */
-#define TCA_VBUS_DET  7  /* PROVISIONAL: ROW7, USB VBUS through a divider (user, 2026-11-26) */
+#define TCA_VBUS_DET  7  /* DRAWN (blocks 2, 6): ROW7, USB VBUS through a divider (user, 2026-11-26) */
 #define TCA_RTC_INT   4  /* DRAWN: ROW4, RV-3032-C7 INT (open drain, active low; the TCA8418's
                           * pull-up holds it, also while the board sleeps) */
 
@@ -185,8 +185,7 @@
  * module's INT and the clock's INT are open drain, pulled up here (the module's as before on
  * GP2: an open-drain output does not take power from it). BQ25185 STAT1/2 are open drain: pull-ups on (they sit low only on outside power; the
  * ~105 kΩ internal pull-up is inside the 1 µA leakage budget, SLUSF65B 5.5). The Qi
- * receiver's status and the VBUS divider are driven: no pull-up. PROVISIONAL until the
- * parts' pins are in the schematic.
+ * receiver's status and the VBUS divider are driven: no pull-up. All drawn (blocks 2-12).
  */
 #define TCA_SPARE_PINS                                                                         \
     {TCA_EXP_PWR_EN, TCA_OUT_LOW}, {TCA_EXP_INT, TCA_STATUS_PULLUP},                           \
