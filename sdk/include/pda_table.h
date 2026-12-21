@@ -6,7 +6,7 @@
 
 /* The system's functions, as native apps reach them (pda_native.h). Entries are
  * only ever added at the end; `count` says how many this system has. */
-#define PDA_TABLE_COUNT 256
+#define PDA_TABLE_COUNT 304
 
 typedef struct pda_api_table {
     uint32_t size;     /* sizeof the table as the system built it */
@@ -269,6 +269,54 @@ typedef struct pda_api_table {
     int (*key_spots)(const pda_key_spot_t *spots, int count);
     int (*key_spot_get)(int *cell);
     int (*key_spot_go)(int spot, int cell);
+    int (*image_load)(const char *name);
+    int (*image_size)(int image, int *w, int *h);
+    void (*image_draw)(int image, int sx, int sy, int w, int h, int x, int y, uint32_t flags);
+    void (*image_free)(int image);
+    int (*sheet_load)(const char *name, int frame_w, int frame_h);
+    int (*sheet_info)(int sheet, pda_sheet_info_t *out);
+    void (*sheet_draw)(int sheet, int frame, int x, int y, uint32_t flags);
+    int (*sheet_anim)(int sheet, const char *name);
+    int (*sheet_anim_frame)(int sheet, int anim, uint32_t ms, bool loop);
+    int32_t (*sheet_anim_ms)(int sheet, int anim);
+    int (*sheet_box)(int sheet, int frame, pda_box_t *out);
+    int32_t (*sheet_int)(int sheet, int frame, const char *key);
+    int (*sheet_text)(int sheet, int frame, const char *key, char *out, int cap);
+    int (*map_load)(const char *name);
+    int (*map_info)(int map, pda_map_info_t *out);
+    void (*map_free)(int map);
+    int (*map_layer)(int map, const char *name);
+    int (*map_layer_show)(int map, int layer, bool visible);
+    void (*map_draw)(int map, int layer, int cam_x, int cam_y, int x, int y, int w, int h);
+    uint32_t (*map_tile)(int map, int layer, int col, int row);
+    int (*map_set_tile)(int map, int layer, int col, int row, uint32_t tile);
+    int32_t (*map_tile_int)(int map, uint32_t tile, const char *key);
+    int (*map_tile_text)(int map, uint32_t tile, const char *key, char *out, int cap);
+    int32_t (*map_int)(int map, int object, const char *key);
+    int (*map_text)(int map, int object, const char *key, char *out, int cap);
+    int (*map_object)(int map, int object, pda_map_object_t *out);
+    int (*map_find)(int map, const char *what, int from);
+    int (*map_object_set)(int map, int object, int32_t x, int32_t y, bool visible);
+    bool (*map_solid)(int map, int32_t x, int32_t y);
+    int (*map_move)(int map, pda_box_t *box, int32_t dx, int32_t dy);
+    int (*map_path)(int map, int from_col, int from_row, int to_col, int to_row, int16_t *steps, int max, uint32_t flags);
+    void (*camera_follow)(int map, int32_t x, int32_t y, int view_w, int view_h, int32_t *cam_x, int32_t *cam_y);
+    int (*game_frames)(int fps);
+    uint32_t (*game_pad)(void);
+    bool (*game_pen)(int *x, int *y);
+    int (*tune_play)(int voice, const char *notes, bool loop);
+    void (*tune_stop)(int voice);
+    bool (*tune_playing)(int voice);
+    int (*game_save)(int slot, const void *data, int len);
+    int (*game_load)(int slot, void *out, int cap);
+    uint32_t (*game_saved)(int slot);
+    int (*scores_add)(const char *table, const char *name, int32_t score, uint32_t flags);
+    int (*scores_get)(const char *table, pda_score_t *out, int max, uint32_t flags);
+    int (*particles_emit)(int32_t x, int32_t y, int count, const pda_particle_style_t *style);
+    void (*particles_step)(int ms);
+    void (*particles_draw)(int32_t cam_x, int32_t cam_y);
+    int (*particles_count)(void);
+    void (*particles_clear)(void);
 } pda_api_table_t;
 
 #endif /* PDA_TABLE_H */

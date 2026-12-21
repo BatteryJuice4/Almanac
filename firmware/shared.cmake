@@ -138,6 +138,10 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/pda_mic.c
     ${PDA_FIRMWARE_DIR}/os/pda_play.c
     ${PDA_FIRMWARE_DIR}/os/pda_ble.c
+    ${PDA_FIRMWARE_DIR}/os/game.c
+    ${PDA_FIRMWARE_DIR}/os/game_img.c
+    ${PDA_FIRMWARE_DIR}/os/game_map.c
+    ${PDA_FIRMWARE_DIR}/os/game_tune.c
     ${PDA_FIRMWARE_DIR}/os/glance.c
     ${PDA_FIRMWARE_DIR}/os/remind.c
     ${PDA_FIRMWARE_DIR}/os/open.c
@@ -156,6 +160,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/lua/lua_heap.c
     ${PDA_FIRMWARE_DIR}/lua/lua_rt.c
     ${PDA_FIRMWARE_DIR}/lua/lua_pda.c
+    ${PDA_FIRMWARE_DIR}/lua/lua_game.c
     ${PDA_FIRMWARE_DIR}/drivers/sd_spi.c
     ${PDA_FIRMWARE_DIR}/drivers/fat_vol.c
     ${PDA_ROOT_DIR}/third_party/fatfs/ff.c

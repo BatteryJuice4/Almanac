@@ -1290,3 +1290,243 @@ int pda_key_spot_go(int spot, int cell)
 {
     return pda__api->key_spot_go(spot, cell);
 }
+
+int pda_image_load(const char *name)
+{
+    return pda__api->image_load(name);
+}
+
+int pda_image_size(int image, int *w, int *h)
+{
+    return pda__api->image_size(image, w, h);
+}
+
+void pda_image_draw(int image, int sx, int sy, int w, int h, int x, int y, uint32_t flags)
+{
+    pda__api->image_draw(image, sx, sy, w, h, x, y, flags);
+}
+
+void pda_image_free(int image)
+{
+    pda__api->image_free(image);
+}
+
+int pda_sheet_load(const char *name, int frame_w, int frame_h)
+{
+    return pda__api->sheet_load(name, frame_w, frame_h);
+}
+
+int pda_sheet_info(int sheet, pda_sheet_info_t *out)
+{
+    return pda__api->sheet_info(sheet, out);
+}
+
+void pda_sheet_draw(int sheet, int frame, int x, int y, uint32_t flags)
+{
+    pda__api->sheet_draw(sheet, frame, x, y, flags);
+}
+
+int pda_sheet_anim(int sheet, const char *name)
+{
+    return pda__api->sheet_anim(sheet, name);
+}
+
+int pda_sheet_anim_frame(int sheet, int anim, uint32_t ms, bool loop)
+{
+    return pda__api->sheet_anim_frame(sheet, anim, ms, loop);
+}
+
+int32_t pda_sheet_anim_ms(int sheet, int anim)
+{
+    return pda__api->sheet_anim_ms(sheet, anim);
+}
+
+int pda_sheet_box(int sheet, int frame, pda_box_t *out)
+{
+    return pda__api->sheet_box(sheet, frame, out);
+}
+
+int32_t pda_sheet_int(int sheet, int frame, const char *key)
+{
+    return pda__api->sheet_int(sheet, frame, key);
+}
+
+int pda_sheet_text(int sheet, int frame, const char *key, char *out, int cap)
+{
+    return pda__api->sheet_text(sheet, frame, key, out, cap);
+}
+
+int pda_map_load(const char *name)
+{
+    return pda__api->map_load(name);
+}
+
+int pda_map_info(int map, pda_map_info_t *out)
+{
+    return pda__api->map_info(map, out);
+}
+
+void pda_map_free(int map)
+{
+    pda__api->map_free(map);
+}
+
+int pda_map_layer(int map, const char *name)
+{
+    return pda__api->map_layer(map, name);
+}
+
+int pda_map_layer_show(int map, int layer, bool visible)
+{
+    return pda__api->map_layer_show(map, layer, visible);
+}
+
+void pda_map_draw(int map, int layer, int cam_x, int cam_y, int x, int y, int w, int h)
+{
+    pda__api->map_draw(map, layer, cam_x, cam_y, x, y, w, h);
+}
+
+uint32_t pda_map_tile(int map, int layer, int col, int row)
+{
+    return pda__api->map_tile(map, layer, col, row);
+}
+
+int pda_map_set_tile(int map, int layer, int col, int row, uint32_t tile)
+{
+    return pda__api->map_set_tile(map, layer, col, row, tile);
+}
+
+int32_t pda_map_tile_int(int map, uint32_t tile, const char *key)
+{
+    return pda__api->map_tile_int(map, tile, key);
+}
+
+int pda_map_tile_text(int map, uint32_t tile, const char *key, char *out, int cap)
+{
+    return pda__api->map_tile_text(map, tile, key, out, cap);
+}
+
+int32_t pda_map_int(int map, int object, const char *key)
+{
+    return pda__api->map_int(map, object, key);
+}
+
+int pda_map_text(int map, int object, const char *key, char *out, int cap)
+{
+    return pda__api->map_text(map, object, key, out, cap);
+}
+
+int pda_map_object(int map, int object, pda_map_object_t *out)
+{
+    return pda__api->map_object(map, object, out);
+}
+
+int pda_map_find(int map, const char *what, int from)
+{
+    return pda__api->map_find(map, what, from);
+}
+
+int pda_map_object_set(int map, int object, int32_t x, int32_t y, bool visible)
+{
+    return pda__api->map_object_set(map, object, x, y, visible);
+}
+
+bool pda_map_solid(int map, int32_t x, int32_t y)
+{
+    return pda__api->map_solid(map, x, y);
+}
+
+int pda_map_move(int map, pda_box_t *box, int32_t dx, int32_t dy)
+{
+    return pda__api->map_move(map, box, dx, dy);
+}
+
+int pda_map_path(int map, int from_col, int from_row, int to_col, int to_row, int16_t *steps, int max, uint32_t flags)
+{
+    return pda__api->map_path(map, from_col, from_row, to_col, to_row, steps, max, flags);
+}
+
+void pda_camera_follow(int map, int32_t x, int32_t y, int view_w, int view_h, int32_t *cam_x, int32_t *cam_y)
+{
+    pda__api->camera_follow(map, x, y, view_w, view_h, cam_x, cam_y);
+}
+
+int pda_game_frames(int fps)
+{
+    return pda__api->game_frames(fps);
+}
+
+uint32_t pda_game_pad(void)
+{
+    return pda__api->game_pad();
+}
+
+bool pda_game_pen(int *x, int *y)
+{
+    return pda__api->game_pen(x, y);
+}
+
+int pda_tune_play(int voice, const char *notes, bool loop)
+{
+    return pda__api->tune_play(voice, notes, loop);
+}
+
+void pda_tune_stop(int voice)
+{
+    pda__api->tune_stop(voice);
+}
+
+bool pda_tune_playing(int voice)
+{
+    return pda__api->tune_playing(voice);
+}
+
+int pda_game_save(int slot, const void *data, int len)
+{
+    return pda__api->game_save(slot, data, len);
+}
+
+int pda_game_load(int slot, void *out, int cap)
+{
+    return pda__api->game_load(slot, out, cap);
+}
+
+uint32_t pda_game_saved(int slot)
+{
+    return pda__api->game_saved(slot);
+}
+
+int pda_scores_add(const char *table, const char *name, int32_t score, uint32_t flags)
+{
+    return pda__api->scores_add(table, name, score, flags);
+}
+
+int pda_scores_get(const char *table, pda_score_t *out, int max, uint32_t flags)
+{
+    return pda__api->scores_get(table, out, max, flags);
+}
+
+int pda_particles_emit(int32_t x, int32_t y, int count, const pda_particle_style_t *style)
+{
+    return pda__api->particles_emit(x, y, count, style);
+}
+
+void pda_particles_step(int ms)
+{
+    pda__api->particles_step(ms);
+}
+
+void pda_particles_draw(int32_t cam_x, int32_t cam_y)
+{
+    pda__api->particles_draw(cam_x, cam_y);
+}
+
+int pda_particles_count(void)
+{
+    return pda__api->particles_count();
+}
+
+void pda_particles_clear(void)
+{
+    pda__api->particles_clear();
+}

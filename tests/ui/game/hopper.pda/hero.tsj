@@ -1,0 +1,56 @@
+{
+ "name": "hero",
+ "image": "hero.png",
+ "imagewidth": 64,
+ "imageheight": 16,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "tilecount": 4,
+ "columns": 4,
+ "margin": 0,
+ "spacing": 0,
+ "type": "tileset",
+ "tiles": [
+  {
+   "id": 0,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "stand"
+    }
+   ],
+   "objectgroup": {
+    "objects": [
+     {
+      "id": 1,
+      "x": 4,
+      "y": 1,
+      "width": 8,
+      "height": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": 1,
+   "properties": [
+    {
+     "name": "name",
+     "type": "string",
+     "value": "walk"
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1,
+     "duration": 120
+    },
+    {
+     "tileid": 2,
+     "duration": 120
+    }
+   ]
+  }
+ ]
+}

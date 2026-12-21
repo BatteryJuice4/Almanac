@@ -94,6 +94,10 @@
  * revision 63 (2026-12-18) Expenses' records (PDA_REC_EXPENSE), pda_records_read; revision 64
  * (2026-12-19) a key of the app's own, kept in the device (pda_app_key). Revision 65 (2026-12-20)
  * adds places the app draws itself for a device worked with keys (pda_key_spots, PDA_EVT_SPOT).
+ * Revision 66 (2026-12-20) is for games: pictures kept whole (pda_image_*), sprite sheets
+ * (pda_sheet_*), Tiled maps (pda_map_*), the camera, steady frames (pda_game_frames,
+ * PDA_EVT_FRAME), held buttons (pda_game_pad), tunes (pda_tune_*), saves and high scores,
+ * particles. docs/games.md.
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -133,7 +137,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 65
+#define PDA_API_REVISION 66
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -328,6 +332,9 @@ typedef enum {
     PDA_EVT_SPOT = 23,      /* revision 65: the keys moved the frame: id: the place in
                                pda_key_spots' list, value: its cell (0 for a single place), or
                                -1: it went to a control */
+    PDA_EVT_FRAME = 24,     /* revision 66: the next frame is due (pda_game_frames): x: ms since
+                               the last one (more than a frame's time when the app was late; at
+                               most 250), value: frames since they started (to 32767, then 0) */
 } pda_event_type_t;
 
 /* Keys an app can receive. The power, app and Home buttons belong to the system. */
@@ -2229,6 +2236,210 @@ int pda_key_spots(const pda_key_spot_t *spots, int count);
 /* The place the frame is on, its cell in *cell (may be NULL); -1: on a control, or no frame. */
 int pda_key_spot_get(int *cell);
 int pda_key_spot_go(int spot, int cell); /* PDA_OK, or PDA_E_INVAL: no such place (no event) */
+
+/* ---- Games (revision 66) ------------------------------------------------------------------
+ * docs/games.md; the SDK guide's "Making a game". Names are as for pda_picture_decode: a file in
+ * the app's folder, or "pkg:" and a path in its package. Everything loaded comes from the app's
+ * memory (pda_memory) and goes when the app stops; ids count from 1.
+ *
+ * Pictures: a PNG read once at its full size and drawn as often as needed. A colour screen shows
+ * the panel's colours nearest to the picture's (an ordered dither); a black-and-white one, its
+ * brightness dithered. Pixels less than half opaque are not drawn. */
+#define PDA_IMAGES_MAX 32
+int pda_image_load(const char *name); /* id, PDA_E_NOENT, PDA_E_FORMAT, PDA_E_NOMEM, PDA_E_LIMIT */
+int pda_image_size(int image, int *w, int *h); /* PDA_OK or PDA_E_INVAL */
+enum { /* how to draw a picture, a frame or a tile */
+       PDA_DRAW_FLIP_X = 1, /* mirrored left to right */
+       PDA_DRAW_FLIP_Y = 2, /* upside down */
+       PDA_DRAW_TURN = 4,   /* Tiled's diagonal flip, before the other two: with FLIP_X a quarter
+                               turn clockwise, with FLIP_Y anticlockwise */
+};
+/* The part sx, sy, w x h of the picture with its top left at x, y. */
+void pda_image_draw(int image, int sx, int sy, int w, int h, int x, int y, uint32_t flags);
+void pda_image_free(int image);
+
+/* Sprite sheets: a picture cut into frames of the same size. A Tiled tileset (".tsj", as Tiled
+ * or Almanac Studio saves it): its image, frame size, margin and spacing; its animations, each
+ * named by the "name" property of the tile that has it; each frame's collision box (the first
+ * rectangle drawn in Tiled's collision editor) and properties. Or a PNG and frame_w x frame_h
+ * (ignored for a tileset). Frames count from 0 along the rows. */
+#define PDA_SHEETS_MAX 32
+typedef struct {
+    int16_t frame_w, frame_h;
+    uint16_t frames, cols; /* frames in all, and in a row */
+    uint16_t anims;        /* animations */
+    int16_t image;         /* its picture (pda_image_draw) */
+} pda_sheet_info_t;
+int pda_sheet_load(const char *name, int frame_w, int frame_h); /* id or PDA_E_* as pictures */
+int pda_sheet_info(int sheet, pda_sheet_info_t *out);
+void pda_sheet_draw(int sheet, int frame, int x, int y, uint32_t flags);
+/* An animation by name: its number from 0, or PDA_E_NOENT. */
+int pda_sheet_anim(int sheet, const char *name);
+/* The frame of animation `anim` shown `ms` after it started (looping, or holding its last frame
+ * when loop is false); its whole length in ms with pda_sheet_anim_ms. PDA_E_INVAL for no such. */
+int pda_sheet_anim_frame(int sheet, int anim, uint32_t ms, bool loop);
+int32_t pda_sheet_anim_ms(int sheet, int anim);
+typedef struct {
+    int32_t x, y;
+    int32_t w, h;
+} pda_box_t;
+/* A frame's collision box, from its top left (the whole frame when it has none): PDA_OK. */
+int pda_sheet_box(int sheet, int frame, pda_box_t *out);
+/* A frame's property: a whole number or true/false as 1/0 (0 if not set); text's length into
+ * out (cap bytes), or PDA_E_NOENT. Tiled's "class" (or "type") reads as the property "class". */
+int32_t pda_sheet_int(int sheet, int frame, const char *key);
+int pda_sheet_text(int sheet, int frame, const char *key, char *out, int cap);
+
+/* Maps: Tiled maps (".tmj", orthogonal) with their tilesets (in the map or ".tsj" files beside
+ * it) and pictures. Tile layers (as arrays, or base64, also zlib or gzip compressed), object
+ * layers, image layers (with Tiled's parallax and repeat), each layer's visibility and offset,
+ * Tiled's flips and properties. Infinite maps are refused (PDA_E_FORMAT). */
+#define PDA_MAPS_MAX 8
+typedef struct {
+    int16_t cols, rows;     /* tiles */
+    int16_t tile_w, tile_h; /* pixels */
+    int32_t w, h;           /* pixels: cols * tile_w, rows * tile_h */
+    uint16_t layers, objects;
+} pda_map_info_t;
+int pda_map_load(const char *name); /* id, PDA_E_NOENT, PDA_E_FORMAT, PDA_E_NOMEM, PDA_E_LIMIT */
+int pda_map_info(int map, pda_map_info_t *out);
+void pda_map_free(int map);
+/* A layer by name: its index from 0 in Tiled's order (bottom first), or PDA_E_NOENT. */
+int pda_map_layer(int map, const char *name);
+int pda_map_layer_show(int map, int layer, bool visible); /* PDA_OK or PDA_E_INVAL */
+enum {
+    PDA_MAP_BELOW = -1, /* every visible layer without the property "above": under the sprites */
+    PDA_MAP_ABOVE = -2, /* every visible layer with "above" true: over them (treetops, roofs) */
+};
+/* Draws a layer (or PDA_MAP_BELOW / ABOVE: tile, image and object layers in Tiled's order; an
+ * object layer draws its visible tile objects) into the screen's rectangle x, y, w x h, with
+ * the map's point cam_x, cam_y at its top left. */
+void pda_map_draw(int map, int layer, int cam_x, int cam_y, int x, int y, int w, int h);
+/* The tile at a column and row of a tile layer: 0 for none, else its global id (Tiled's) with
+ * Tiled's flip bits (the top three); 0 outside the map. */
+#define PDA_TILE_FLIPS 0xE0000000u /* 0x80000000 FLIP_X, 0x40000000 FLIP_Y, 0x20000000 TURN */
+uint32_t pda_map_tile(int map, int layer, int col, int row);
+int pda_map_set_tile(int map, int layer, int col, int row, uint32_t tile); /* PDA_OK, E_INVAL */
+/* A tile's property, as pda_sheet_int / pda_sheet_text, by its global id (flips ignored). */
+int32_t pda_map_tile_int(int map, uint32_t tile, const char *key);
+int pda_map_tile_text(int map, uint32_t tile, const char *key, char *out, int cap);
+/* The map's own properties (object -1) and an object's, as above. */
+int32_t pda_map_int(int map, int object, const char *key);
+int pda_map_text(int map, int object, const char *key, char *out, int cap);
+
+/* Objects of the object layers, numbered from 0 in the file's order. x, y is the top left, also
+ * for tile objects (Tiled keeps their bottom left); w, h 0 for a point. */
+typedef struct {
+    char name[32];
+    char type[32]; /* Tiled's class (or type) */
+    int32_t x, y;
+    int32_t w, h;
+    uint32_t tile; /* a tile object's global id with its flips, else 0 */
+    uint16_t id;   /* Tiled's object id */
+    uint8_t layer;
+    uint8_t visible;
+} pda_map_object_t;
+int pda_map_object(int map, int object, pda_map_object_t *out); /* PDA_OK, PDA_E_INVAL */
+/* The next object from `from` on whose name or class is `what`: its number, or PDA_E_NOENT. */
+int pda_map_find(int map, const char *what, int from);
+/* Moves an object, or hides it (a coin picked up): PDA_OK or PDA_E_INVAL. */
+int pda_map_object_set(int map, int object, int32_t x, int32_t y, bool visible);
+
+/* Collisions with the map. A tile is solid when it has the property "solid" true or lies on a
+ * layer named "collision" (whatever its tile, unless "solid" is false there); one with
+ * "platform" true is solid only to what falls onto it from above. Outside the map is open. */
+bool pda_map_solid(int map, int32_t x, int32_t y); /* a pixel of the map */
+enum { PDA_HIT_LEFT = 1, PDA_HIT_RIGHT = 2, PDA_HIT_TOP = 4, PDA_HIT_BOTTOM = 8 };
+/* Moves the box dx across, then dy down (negative: left, up), stopping against solid tiles;
+ * returns the sides of the box that met one. PDA_HIT_BOTTOM also when it ends resting on a solid
+ * tile or a platform without moving down (dy 0): standing on the ground. */
+int pda_map_move(int map, pda_box_t *box, int32_t dx, int32_t dy);
+/* A way between two tiles through tiles that are not solid (A*): the tiles after `from` up to
+ * `to`, as column and row pairs into steps (room for max pairs); returns how many, 0 when from is
+ * to, PDA_E_NOENT when there is no way, PDA_E_LIMIT when it is longer than max. Diagonal steps
+ * with PDA_PATH_DIAGONAL (never past a solid corner). */
+enum { PDA_PATH_DIAGONAL = 1 };
+int pda_map_path(int map, int from_col, int from_row, int to_col, int to_row, int16_t *steps,
+                 int max, uint32_t flags);
+
+/* The camera: where to put the map's top left so that the point x, y stays in the middle third
+ * of a view of view_w x view_h, the view staying inside the map (centred on a smaller map).
+ * *cam_x, *cam_y hold the camera before and get it after. map 0: no map, no limits. */
+void pda_camera_follow(int map, int32_t x, int32_t y, int view_w, int view_h, int32_t *cam_x,
+                       int32_t *cam_y);
+
+/* Frames: PDA_EVT_FRAME fps times a second (1 to 60; 0 stops them). While they run the device
+ * stays on, and the buttons that open apps, the number keys and Back (on a phone) are the game's
+ * (pda_game_pad); the End key or Home still leave. Returns PDA_OK or PDA_E_INVAL. */
+int pda_game_frames(int fps);
+enum { /* pda_game_pad: buttons held now */
+       PDA_PAD_UP = 1,
+       PDA_PAD_DOWN = 2,
+       PDA_PAD_LEFT = 4,
+       PDA_PAD_RIGHT = 8,
+       PDA_PAD_A = 16, /* OK, 5, a PDA's fourth app button, Enter, Space, Z */
+       PDA_PAD_B = 32, /* Back, 0, the third app button, X */
+       PDA_PAD_START = 64, /* # or *, Menu */
+};
+/* The arrows are also a phone's 2, 4, 6, 8 and a PDA's first two app buttons (left, right). */
+uint32_t pda_game_pad(void);
+/* Whether the pen is down, and where (the app area): true or false. */
+bool pda_game_pen(int *x, int *y);
+
+/* Tunes: music written as text and played while the app goes on: notes C D E F G A B with # or
+ * + (sharp) and - (flat), a length after them (1 whole, 2, 4, 8, 16, 32; a dot adds half), R a
+ * rest, O and a number the octave (1-7, 4 by default; < and > one down and up), L the length of
+ * notes without one, T the tempo in quarter notes a minute (32-255, 120), V the loudness (0-15).
+ * Spaces are ignored. Voice 0 is meant for music and 1-2 for effects; with a speaker the three
+ * play together, on a buzzer one at a time (an effect stops the music, which goes on after it).
+ * Silent when the user's sounds are off. PDA_OK, PDA_E_INVAL (a mistake in the notes, or the
+ * voice), PDA_E_LIMIT (over 1,000 notes). */
+#define PDA_TUNE_VOICES 3
+int pda_tune_play(int voice, const char *notes, bool loop);
+void pda_tune_stop(int voice); /* -1: all */
+bool pda_tune_playing(int voice);
+
+/* Saved games: up to 16 KB in each of slots 0-9, in the app's folder ("saves/<slot>.sav"),
+ * written whole or not at all. pda_game_load: bytes read, PDA_E_NOENT, PDA_E_LIMIT (cap too
+ * small); pda_game_saved: when it was saved (Unix time) or 0 for an empty slot; delete with
+ * len 0. */
+#define PDA_SAVE_MAX 16384
+int pda_game_save(int slot, const void *data, int len);
+int pda_game_load(int slot, void *out, int cap);
+uint32_t pda_game_saved(int slot);
+
+/* High scores: tables of the ten best by name (letters, digits, - and _), in the app's folder
+ * ("scores/<table>.txt"). pda_scores_add: the new score's place 1-10, or 0 when it is not among
+ * them; with PDA_SCORES_LOW smaller is better (times). pda_scores_get: how many. */
+#define PDA_SCORES_MAX 10
+enum { PDA_SCORES_LOW = 1 };
+typedef struct {
+    char name[16];
+    int32_t score;
+    uint32_t when; /* Unix time */
+} pda_score_t;
+int pda_scores_add(const char *table, const char *name, int32_t score, uint32_t flags);
+int pda_scores_get(const char *table, pda_score_t *out, int max, uint32_t flags);
+
+/* Particles: sparks, dust and smoke. pda_particles_emit throws count of them from x, y (map or
+ * screen points, as the app draws) in the style given; pda_particles_step moves them on by ms;
+ * pda_particles_draw draws them with cam_x, cam_y taken off (0, 0 for screen points). Up to
+ * PDA_PARTICLES_MAX at once (the oldest go first). */
+#define PDA_PARTICLES_MAX 256
+typedef struct {
+    int16_t speed;     /* pixels a second */
+    int16_t angle;     /* degrees, 0 to the right, 90 up */
+    int16_t spread;    /* degrees either side of it (180: all round) */
+    int16_t gravity;   /* pixels a second each second, + down */
+    int16_t life_ms;   /* how long each lasts (a random quarter less) */
+    uint8_t size;      /* 1-4 pixels square */
+    uint8_t color;     /* pda_color_t */
+} pda_particle_style_t;
+int pda_particles_emit(int32_t x, int32_t y, int count, const pda_particle_style_t *style);
+void pda_particles_step(int ms);
+void pda_particles_draw(int32_t cam_x, int32_t cam_y);
+int pda_particles_count(void);
+void pda_particles_clear(void);
 
 #ifdef __cplusplus
 }

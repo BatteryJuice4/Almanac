@@ -1143,6 +1143,13 @@ that is not a form names them with `ui_soft_set()`.** Signing certificates wait 
 `hal_power_nap()`, the board's waits for Phase 2), the small screen on or off and a side key showing it (`os/lid.c`), and a
 **flashlight** (`os/torch.c`, part `torch_pwm`, `apps/flashlight`, Camera's flash; `docs/phone.md` "Flashlight");
 `tests/ui/{flipclosed,fliptorch,torch}.txt`. Messages sends texts too long for 8 parts as numbered texts (`cell_send_long`).
+24. **Making games (user, 2026-12-20: every suggestion; Tiled's format; the runtime in `pda.h`; plan and order in
+   `docs/games.md`).** **The runtime done in the simulator 2026-12-20 (revision 66):** pictures kept whole, sprite sheets
+   from Tiled tilesets, Tiled maps with collisions, paths and a camera, frames (`PDA_EVT_FRAME`) and held buttons
+   (`pda_game_pad`: a phone's keys and a PDA's app buttons are the game's while frames run), tunes (MML), saves, high
+   scores, particles (`os/game*.c`, `os/png.c`'s full-size row reader; Lua `lua/lua_game.c`, `frame(dt, n)`); the test
+   game `tests/ui/game/` (`mkhopper.py` draws it), `tests/ui/{game,flipgame}.txt`. Untested on hardware. Next: the Rust
+   SDK, Studio's tilemap and sprite editors, scenes, game tools, starters, the guide's chapter.
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

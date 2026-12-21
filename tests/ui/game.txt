@@ -1,0 +1,37 @@
+# themes: both
+# Games (pda.h revision 66, docs/games.md): Hopper (tests/ui/game/, made by its mkhopper.py) draws a
+# Tiled map with a camera, a hero from a tileset with an animation and a collision box, picks up
+# coins (tile objects), sparks, saves and keeps a high score; frames at 30 a second.
+settime 2026-12-20T09:00
+copydir tests/ui/game/hopper.pda /sd/PDA/apps/hopper.pda
+usb connect
+usb eject
+wait 100
+app hopper
+wait 500
+check game_start_$THEME          # standing on the grass by the tree, its top over the hero
+key right down
+wait 1500
+check game_walk_$THEME           # walked right, the camera following
+key app4 down                    # A: a jump onto the planks
+wait 300
+key app4 up
+wait 700
+key right up
+wait 500
+check game_coins_$THEME          # coins picked up from the planks
+key menu                         # Game > Save: the hero's place, and the coins as a high score
+wait 100
+check game_menu_$THEME
+tap 20 24
+wait 100
+filehas /sd/PDA/appdata/hopper/saves/0.sav 2
+filehas /sd/PDA/appdata/hopper/scores/coins.txt Tester
+# every call checked by Game Check (tests/ui/game/gamecheck.pda, a copy of Hopper's files)
+copydir tests/ui/game/gamecheck.pda /sd/PDA/apps/gamecheck.pda
+usb connect
+usb eject
+wait 100
+app gamecheck
+wait 200
+check game_check_$THEME          # every line "ok"

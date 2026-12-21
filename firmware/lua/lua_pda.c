@@ -5340,6 +5340,7 @@ int luaopen_pda(lua_State *L)
         {NULL, NULL},
     };
     luaL_newlib(L, fns);
+    lpda_game_open(L); /* revision 66: lua_game.c */
     static const struct {
         const char *name;
         int value;
@@ -5366,6 +5367,9 @@ int luaopen_pda(lua_State *L)
         {"SCREEN_H", PDA_SCREEN_H},
         {"API_VERSION", PDA_API_VERSION},
         {"API_REVISION", PDA_API_REVISION},
+        {"FLIP_X", (int)0x80000000u}, /* revision 66: Tiled's flips on a tile */
+        {"FLIP_Y", 0x40000000},
+        {"TURN", 0x20000000},
     };
     for (size_t i = 0; i < sizeof(consts) / sizeof(consts[0]); i++) {
         lua_pushinteger(L, consts[i].value);

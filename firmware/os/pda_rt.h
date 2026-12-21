@@ -32,6 +32,11 @@ bool pda_rt_translate(const evt_t *e, pda_event_t *out);
 
 /* The app's data folder ("/sd/PDA/appdata/<id>"). */
 const char *pda_rt_data_dir(void);
+/* A picture's name as apps give it (a file in the app's folder, "pkg:" in its package) as a path:
+ * false if it is not a good name. */
+bool pda_rt_image_path(const char *name, char *out, size_t cap);
+/* Sets the app's next wake-up again (a game's frames or a tune changed: os/game.c). */
+void pda_rt_arm(void);
 
 /* pda_malloc's memory, which is part of the app heap: bytes handed out now and at most,
  * and bytes taken from the app heap for it but free again (for the simulator's host). */

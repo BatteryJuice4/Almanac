@@ -6,6 +6,7 @@
  */
 #include "os/aout.h"
 #include "os/applog.h"
+#include "os/game.h"
 #include "os/open.h"
 #include "os/appnet.h"
 #include "os/pda_docread.h"
@@ -269,6 +270,7 @@ void pda_rt_begin(const char *id, bool any_screen)
     s_app_h = any_screen ? ui_app_height() : PDA_SCREEN_H;
     reset_form();
     ui_spots_reset();
+    game_reset();
     pda_menu_clear();
     s_timer = false;
     s_sections = 0;
@@ -299,6 +301,7 @@ const char *pda_rt_package_dir(void)
 void pda_rt_end(void)
 {
     applog_end();
+    game_reset(); /* frames, tunes, maps and pictures (revision 66) */
     ui_spots_reset();
     if (s_gps) {
         s_gps = false;
@@ -3185,14 +3188,27 @@ static void arm_timeout(void)
     if (tick && (!due || tick < due)) {
         due = tick;
     }
+    tick = game_frame_due(); /* revision 66: a game's next frame, a tune's next note */
+    if (tick && (!due || tick < due)) {
+        due = tick;
+    }
+    tick = game_tune_due();
+    if (tick && (!due || tick < due)) {
+        due = tick;
+    }
     os_set_timeout(!due ? -1 : due <= now ? 0 : (int32_t)(due - now));
+}
+
+void pda_rt_arm(void)
+{
+    arm_timeout();
 }
 
 void pda_set_timer(int32_t ms)
 {
     s_timer = ms >= 0;
     s_timer_at = hal_time_ms() + (uint64_t)(ms < 0 ? 0 : ms);
-    if (s_status_at || cd_due() || tl_due()) {
+    if (s_status_at || cd_due() || tl_due() || game_frame_due() || game_tune_due()) {
         arm_timeout();
     } else {
         os_set_timeout(ms < 0 ? -1 : ms); /* as before revision 8 */
@@ -3342,6 +3358,14 @@ static bool translate(const evt_t *e, pda_event_t *out)
             return true;
         }
         tl_tick(); /* revision 56 */
+        game_tune_tick(); /* revision 66 */
+        if (game_frame_event(out)) {
+            arm_timeout();
+            return true;
+        }
+        if (game_tune_due()) {
+            arm_timeout();
+        }
         uint16_t done = cd_tick(); /* revision 26: countdowns show the new second */
         if (done) {
             arm_timeout();
@@ -3402,6 +3426,7 @@ static bool translate(const evt_t *e, pda_event_t *out)
         if (e->type == EVT_PEN_DOWN && (e->pen.y >= s_app_h || e->pen.x >= s_app_w)) {
             return false;
         }
+        game_pen(e->type, e->pen.x, e->pen.y); /* revision 66: pda_game_pen */
         out->type = e->type == EVT_PEN_DOWN   ? PDA_EVT_PEN_DOWN
                     : e->type == EVT_PEN_MOVE ? PDA_EVT_PEN_MOVE
                                               : PDA_EVT_PEN_UP;
@@ -3832,6 +3857,11 @@ static bool image_path(const char *name, char *out, size_t cap)
     char dir[HAL_FS_PATH_MAX];
     pkg_dir(s_id, dir, sizeof(dir));
     return s_id[0] && (size_t)snprintf(out, cap, "%s/%s", dir, rel) < cap;
+}
+
+bool pda_rt_image_path(const char *name, char *out, size_t cap)
+{
+    return image_path(name, out, cap);
 }
 
 static int image_rc(int rc)

@@ -1,0 +1,20 @@
+# device: phone
+# A game with the phone's keys (pda.h revision 66): 4 and 6 walk, 5 jumps, Back is the game's B
+# and does not leave the game while its frames run (tests/ui/game.txt has the rest).
+settime 2026-12-20T09:00
+copydir tests/ui/game/hopper.pda /sd/PDA/apps/hopper.pda
+usb connect
+usb eject
+wait 100
+app hopper
+wait 500
+key 6 down
+wait 1500
+key 5 down                       # A: jump onto the planks
+wait 300
+key 5 up
+wait 700
+key 6 up
+key back                         # B: the game's, so still in Hopper
+wait 500
+check flipgame_coins

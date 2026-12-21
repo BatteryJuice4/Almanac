@@ -140,6 +140,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `ble(what, ...)` | Revision 50: news from Bluetooth LE devices: `("scanned", n)` (or `nil, why`), `("connected")` (or `why`), `("read", bytes, characteristic)` (or `nil, why`), `("written")` / `("subscribed")` (or `why`), `("value", bytes, characteristic)` for each notification, `("gone")`. |
 | `media(what, value)` | Revision 53, only for the app that started the music player: `"state"` and `"playing"`, `"paused"` or `"stopped"`; `"track"` and the song's place in the list (from 1); `"ended"` (the list played to its end); `"error"` and the song that can't be played (skipped). |
 | `toast(id, used)` | Revision 54: the short message `pda.toast` returned `id` for is gone; `used` is true if its action was tapped. |
+| `frame(dt, n)` | Revision 66: the next frame of a game, while `pda.frames(fps)` runs: `dt` is the ms since the last one (more when the app was late, at most 250), `n` counts frames from 1. Move things by `dt` and draw. |
 | `spot(place, cell)` | Revision 65: on a device worked with keys, the arrows moved the frame to `place` of `pda.key_spots`' list (from 1) and its `cell` (from 1), or to a control (`place` nil). |
 | `played(why)` | Revision 49: the sound from `pda.play` ended (`why` nil), or stopped (`"no speaker"`: the module was taken out; `"speaker error"`). |
 | `mic(waiting, why)` | Revision 39: sound from the microphone (`pda.mic_open`), about 16 times a second: how many samples wait. nil and why when it stopped (the module was taken out). |
@@ -955,6 +956,49 @@ The package folder itself is read-only, and only through `require`.
 | `pda.feature(name)` | Revision 37: where the device has something: `"built-in"`, `"module"`, or nil when it isn't there. Names: `wifi`, `bluetooth`, `nfc`, `remote` (infrared remote control), `irbeam` (infrared beaming), `location`, `camera`, `microphone`, `speaker`, `mesh`, `cellular`, `climate`, `thermal`, `fingerprint`, `keyboard`, `serial`, `color`, `touch`, `light`, `card`, `modules` (the expansion connector); revision 38: `sound` (a buzzer), `vibrate` (a vibration motor). A feature can be there and switched off (Wi-Fi), or have no card in it. Ask for the feature, never for a module's number: some devices have it built in. |
 | `pda.location()` | Revision 6: where the device is, from a built-in GPS or the GPS module. A table `{lat, lon, alt, speed, course, accuracy, sats, time, fix}` (degrees, metres, m/s, UTC seconds; `fix` is `"2d"` or `"3d"`; `alt`, `course` and `accuracy` may be nil) with a current fix; `false, heard` (satellites heard) while it searches; nil without a GPS. The first call turns it on until the app stops; call it from `timer()`, once a second. Example: `sdk/examples/where.pda`. |
 
+### Games
+
+Revision 66 (`docs/games.md`; the guide's "Making a game"). Maps and tilesets are Tiled's JSON files
+(`.tmj`, `.tsj`), made in Almanac Studio or in Tiled. Names are as for pictures: `"pkg:level1.tmj"` in
+your package, or a file in your folder. Positions (x, y, columns, rows) count from 0 as pixels do;
+frames are Tiled's tile numbers (from 0); layers and objects count from 1. Everything loaded goes when
+the app stops.
+
+| Call | What it does |
+|---|---|
+| `pda.load_image(name)` | A PNG kept whole for drawing many times: its id, or nil and why. Colours are matched to the panel's (an ordered dither); a black-and-white screen shows its brightness dithered; pixels less than half opaque are not drawn. |
+| `pda.image_size(id)`, `pda.free_image(id)` | Its width and height; letting it go. |
+| `pda.draw_image(id, x, y, [sx, sy, w, h, [flip]])` | Draws the picture, or its part `sx, sy, w x h`, with its top left at `x, y`. `flip`: `"x"` mirrored, `"y"` upside down, `"t"` Tiled's diagonal flip (with `"x"` a quarter turn clockwise), or a tile number with Tiled's flip bits. |
+| `pda.load_sheet(name, [frame_w, frame_h])` | A sprite sheet: a Tiled tileset (`.tsj`: the picture cut into frames, its animations, collision boxes and properties) or a PNG cut into `frame_w x frame_h` frames. Its id, or nil and why. |
+| `pda.sheet_info(id)` | `{frame_w, frame_h, frames, cols, anims, image}`. |
+| `pda.draw_frame(id, frame, x, y, [flip])` | Draws a frame (from 0) with its top left at `x, y`; `flip` as above. |
+| `pda.anim(id, name)`, `pda.anim_frame(id, anim, ms, [loop])`, `pda.anim_ms(id, anim)` | An animation by name (the `name` property of the tile Tiled keeps it on), or nil; the frame it shows `ms` after it began (looping unless `loop` is false: then it holds its last frame); its whole length. |
+| `pda.frame_box(id, frame)` | The frame's collision box from its top left: `x, y, w, h` (the first rectangle drawn in Tiled's collision editor, else the whole frame). |
+| `pda.frame_prop(id, frame, key)` | A frame's property: a string, number, true/false, or nil. Tiled's class reads as `"class"`. |
+| `pda.load_map(name)` | A Tiled map (`.tmj`, orthogonal; tile layers as arrays or base64 with zlib or gzip, object and image layers, groups; tilesets in the map or `.tsj` files beside it). Its id, or nil and why. |
+| `pda.map_info(id)`, `pda.free_map(id)` | `{cols, rows, tile_w, tile_h, w, h, layers, objects}` (`w`, `h` in pixels); letting it go. |
+| `pda.draw_map(id, cam_x, cam_y, [which, x, y, w, h])` | Draws the map with its point `cam_x, cam_y` at the view's top left; the view is the app area unless given. `which`: `"below"` (the default: every visible layer without the property `above`), `"above"` (those with `above` true, drawn after your sprites: treetops), or one layer (number or name). Object layers draw their visible tile objects; animated tiles move by themselves. |
+| `pda.map_layer(id, name)`, `pda.show_layer(id, layer, [shown])` | A layer's number by name (or nil); showing or hiding it. |
+| `pda.tile(id, layer, col, row)`, `pda.set_tile(id, layer, col, row, tile)` | The tile there (Tiled's global id with its flip bits `pda.FLIP_X`, `pda.FLIP_Y`, `pda.TURN`; 0 none); changing it (a door opening). |
+| `pda.tile_prop(id, tile, key)`, `pda.map_prop(id, key)`, `pda.object_prop(id, object, key)` | Properties of a tile, the map, an object. |
+| `pda.objects(id, [what])` | The objects of the object layers as a list of `{name, type, x, y, w, h, tile, id, layer, visible, index}`; with `what`, those whose name or class (type) it is. `x, y` is the top left, also for tile objects. |
+| `pda.set_object(id, index, x, y, [visible])` | Moves an object, or hides it (`false`: a coin picked up). |
+| `pda.solid(id, x, y)` | Whether the map's pixel is solid: a tile with the property `solid` true, or on a layer named `collision`. Tiles with `platform` true stop only what falls onto them. |
+| `pda.move(id, box, dx, dy)` | Moves `box` (`{x=, y=, w=, h=}`, changed in place) `dx` across then `dy` down, stopping against solid tiles. Returns `{left, right, top, bottom}`, true for the sides that met one; `bottom` also when it rests on the ground without falling. |
+| `pda.path(id, from_col, from_row, to_col, to_row, [diagonal])` | A way through tiles that are not solid: a list of `{col, row}` after the start up to the end (at most 256), or nil when there is none. |
+| `pda.camera(id, x, y, cam_x, cam_y, [view_w, view_h])` | Where the camera goes to keep `x, y` in the middle third of the view, kept inside the map: `cam_x, cam_y`. `id` nil: no map, no limits. |
+| `pda.frames(fps)` | Calls `frame(dt, n)` `fps` times a second (1-60; 0 stops). While frames run the device stays on, and the buttons that open apps, a phone's number keys and Back are the game's. |
+| `pda.pad()`, `pda.held(name)` | The buttons held now: `{up, down, left, right, a, b, start}`. The arrows are also a phone's 2, 4, 6, 8 and a PDA's first two app buttons; A is OK, 5 or the fourth app button; B is Back, 0 or the third; Start is # or *. |
+| `pda.pen()` | Where the pen is while it is down: `x, y`, else nil. |
+| `pda.tune(voice, notes, [loop])`, `pda.tune_stop([voice])`, `pda.tune_playing(voice)` | Plays music written as text on voice 0 (music) or 1-2 (effects): notes `C D E F G A B` with `#`/`+` or `-`, a length after them (1, 2, 4, 8, 16, 32; `.` adds half), `R` a rest, `O4` the octave (1-7), `<` `>` one down or up, `L8` the length of notes without one, `T120` the tempo, `V12` the loudness (0-15). With a speaker the voices play together; on a buzzer one at a time, effects first. Silent when sounds are off. A mistake in the notes is an error. |
+| `pda.save_game(slot, text)`, `pda.load_game(slot)`, `pda.saved(slot)` | Saved games in slots 0-9 (up to 16 KB of text each, written whole or not at all; `nil` deletes); reading one back (nil when empty); when it was saved. |
+| `pda.add_score(table, name, score, [lower_is_better])`, `pda.scores(table)` | High-score tables of the ten best (`table`: letters, digits, `-`, `_`): the new score's place (1-10) or nil; the list of `{name, score, when}`, best first. |
+| `pda.particles(x, y, count, style)` | Throws `count` sparks from `x, y`: `style = {speed, angle, spread, gravity, life, size, color}` (pixels a second, degrees with 0 to the right and 90 up, degrees either side, pixels a second each second, ms, 1-4 pixels, a colour). |
+| `pda.step_particles(dt)`, `pda.draw_particles([cam_x, cam_y])`, `pda.clear_particles()` | Moves them on by `dt` ms (returns how many are left); draws them with the camera taken off. Up to 256 at once. |
+
+A scene module for Lua (`scene.lua`, title, levels and game over switched by name) comes with Almanac
+Studio's game starters. Example: the test game `tests/ui/game/hopper.pda`.
+
 ## The sandbox
 
 Available: the Lua base library, `string`, `table`, `math`, `utf8`, `coroutine`, and
@@ -1172,6 +1216,16 @@ files from `PDA_DOC_MUSIC`, `PDA_DOC_PODCAST` or the app's folder), `pda_media_p
 `_stop`, `_skip`, `_seek`, `_status`, `_tags`, `_saved_position`, news in `PDA_EVT_MEDIA`;
 `pda_http_download` (a big file to the card, `PDA_NET_PROGRESS`, `pda_http_progress`, resuming) and
 `pda_doc_remove` (podcasts). `pda_doc_list` lists `PDA_DOC_MUSIC` and `PDA_DOC_PODCAST` with folders.
+Revision 66 is for games (`docs/games.md`): pictures kept whole (`pda_image_load`, `_size`, `_draw`
+with `PDA_DRAW_FLIP_X`/`_Y`/`_TURN`, `_free`), sprite sheets from Tiled tilesets or a PNG
+(`pda_sheet_load`, `_info`, `_draw`, `_anim`, `_anim_frame`, `_anim_ms`, `_box`, `_int`, `_text`), Tiled
+maps (`pda_map_load`, `_info`, `_free`, `_layer`, `_layer_show`, `_draw` with `PDA_MAP_BELOW`/`_ABOVE`,
+`_tile`, `_set_tile`, `_tile_int`, `_tile_text`, `_int`, `_text`, `_object`, `_find`, `_object_set`),
+collisions (`pda_map_solid`, `pda_map_move` with `pda_box_t` and `PDA_HIT_*`), paths (`pda_map_path`),
+the camera (`pda_camera_follow`), frames (`pda_game_frames`, `PDA_EVT_FRAME`: x = ms since the last,
+value = the count), held buttons (`pda_game_pad`, `PDA_PAD_*`; `pda_game_pen`), tunes
+(`pda_tune_play`, `_stop`, `_playing`), saved games (`pda_game_save`, `_load`, `_saved`), high scores
+(`pda_scores_add`, `_get`) and particles (`pda_particles_emit`, `_step`, `_draw`, `_count`, `_clear`).
 Revision 65 adds places for the keys of a device without a touch screen: `pda_key_spots(spots, count)`
 (`pda_key_spot_t`: a rectangle, `cols` and `rows` of a grid, `PDA_SPOT_F_*`), `pda_key_spot_get`,
 `pda_key_spot_go` and `PDA_EVT_SPOT` (id = the place, value = its cell or -1: on a control).

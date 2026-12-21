@@ -37,6 +37,10 @@ typedef struct {
     uint8_t *gray;
     int fw, fh, oy;
     uint32_t *sum, *cnt;
+    /* or every row whole, as RGBA (png_decode_rows) */
+    png_rgba_fn rows;
+    void *rows_ctx;
+    uint8_t *rgba;
 } png_t;
 
 static uint32_t be32(const uint8_t *p)
@@ -248,9 +252,60 @@ static void light_init(png_t *p)
     }
 }
 
+/* Row y (filters undone) as RGBA, for png_decode_rows. */
+static void row_rgba(png_t *p, const uint8_t *row)
+{
+    static const uint8_t CH[7] = {1, 0, 3, 1, 2, 0, 4};
+    int nch = CH[p->ctype];
+    const int d = p->depth, mask = (1 << d) - 1;
+    uint8_t *o = p->rgba;
+    for (int x = 0; x < p->w; x++, o += 4) {
+        uint16_t raw[4];
+        int r, g, b, a = 255;
+        if (p->ctype == 3) {
+            int i = d == 8 ? row[x] : row[x * d >> 3] >> (8 - d - (x * d & 7)) & mask;
+            r = p->pal[i][0];
+            g = p->pal[i][1];
+            b = p->pal[i][2];
+            a = p->alpha[i];
+        } else if (p->ctype == 0 && d < 8) {
+            int i = row[x * d >> 3] >> (8 - d - (x * d & 7)) & mask;
+            r = g = b = i * 255 / mask;
+            a = p->key && i == p->key_v[0] ? 0 : 255;
+        } else if (p->ctype == 4 || p->ctype == 0) {
+            r = g = b = sample(p, row, x, 0, nch, raw);
+            if (nch == 2) {
+                a = sample(p, row, x, 1, nch, raw + 1);
+            } else if (p->key && raw[0] == p->key_v[0]) {
+                a = 0;
+            }
+        } else {
+            r = sample(p, row, x, 0, nch, raw);
+            g = sample(p, row, x, 1, nch, raw + 1);
+            b = sample(p, row, x, 2, nch, raw + 2);
+            if (nch == 4) {
+                a = sample(p, row, x, 3, nch, raw + 3);
+            } else if (p->key && raw[0] == p->key_v[0] && raw[1] == p->key_v[1] &&
+                       raw[2] == p->key_v[2]) {
+                a = 0;
+            }
+        }
+        o[0] = (uint8_t)r;
+        o[1] = (uint8_t)g;
+        o[2] = (uint8_t)b;
+        o[3] = (uint8_t)a;
+    }
+    p->rows(p->rows_ctx, p->y, p->rgba, p->w);
+    p->y++;
+}
+
 /* Row y (filters undone) into grey, added into its output row. */
 static void row_done(png_t *p, const uint8_t *row)
 {
+    if (p->rows) {
+        row_rgba(p, row);
+        return;
+    }
     int oy = (int)((long)p->y * p->fh / p->h);
     if (oy != p->oy) { /* the output row before is complete */
         for (int x = 0; x < p->fw; x++) {
@@ -378,6 +433,8 @@ int png_size(const char *path, int *w, int *h)
     return rc;
 }
 
+static int run(png_t *p);
+
 int png_decode_fit(const char *path, int box_w, int box_h, uint8_t *gray, int *out_w, int *out_h)
 {
     *out_w = *out_h = 0;
@@ -424,6 +481,20 @@ int png_decode_fit(const char *path, int box_w, int box_h, uint8_t *gray, int *o
     memset(p->sum, 0, (size_t)fw * sizeof(uint32_t));
     memset(p->cnt, 0, (size_t)fw * sizeof(uint32_t));
     memset(gray, 255, (size_t)fw * (size_t)fh);
+    rc = run(p);
+    hal_fs_close(p->fd);
+    if (rc == PNG_OK) {
+        *out_w = fw;
+        *out_h = fh;
+    }
+    os_app_heap_release(mark);
+    return rc;
+}
+
+/* The compressed data, through take(). */
+static int run(png_t *p)
+{
+    int rc;
     /* the zlib header: deflate, no preset dictionary */
     uint8_t zh[2];
     if (read_idat(p, zh, 1) != 1 || read_idat(p, zh + 1, 1) != 1 || (zh[0] & 0x0F) != 8 ||
@@ -437,11 +508,39 @@ int png_decode_fit(const char *path, int box_w, int box_h, uint8_t *gray, int *o
         int zr = inflate_run(&p->z);
         rc = zr == INFLATE_OK && p->y == p->h ? PNG_OK : PNG_EFORMAT;
     }
-    hal_fs_close(p->fd);
-    if (rc == PNG_OK) {
-        *out_w = fw;
-        *out_h = fh;
+    return rc;
+}
+
+int png_decode_rows(const char *path, png_rgba_fn rows, void *ctx, int *out_w, int *out_h)
+{
+    size_t mark = os_app_heap_mark();
+    png_t *p = os_app_alloc(sizeof(png_t));
+    if (!p) {
+        return PNG_EMEM;
     }
+    memset(p, 0, sizeof(*p));
+    int rc = open_png(path, p);
+    if (rc != PNG_OK) {
+        os_app_heap_release(mark);
+        return rc;
+    }
+    p->rows = rows;
+    p->rows_ctx = ctx;
+    p->prev = os_app_alloc((size_t)p->rowbytes + 1);
+    p->cur = os_app_alloc((size_t)p->rowbytes + 1);
+    p->rgba = os_app_alloc((size_t)p->w * 4);
+    if (!p->prev || !p->cur || !p->rgba) {
+        hal_fs_close(p->fd);
+        os_app_heap_release(mark);
+        return PNG_EMEM;
+    }
+    memset(p->prev, 0, (size_t)p->rowbytes + 1);
+    if (out_w) {
+        *out_w = p->w;
+        *out_h = p->h;
+    }
+    rc = run(p);
+    hal_fs_close(p->fd);
     os_app_heap_release(mark);
     return rc;
 }

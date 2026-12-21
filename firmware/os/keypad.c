@@ -7,6 +7,7 @@
 #include "hal.h"
 #include "os/call.h"
 #include "os/cfg.h"
+#include "os/game.h"
 #include "os/lang.h"
 #include "os/sounds.h"
 #include "ui/fb.h"
@@ -579,6 +580,9 @@ bool keypad_take(const evt_t *e)
     }
     if (hal_lid_closed()) {
         return false; /* only the side keys can be reached */
+    }
+    if (game_owns_keys() && (k == KEY_OK || k == KEY_BACK || (k >= KEY_0 && k <= KEY_HASH))) {
+        return true; /* a game's buttons (pda_game_pad reads them held): not letters, not Back */
     }
     if (e->type == EVT_KEY_DOWN) {
         return down(k);

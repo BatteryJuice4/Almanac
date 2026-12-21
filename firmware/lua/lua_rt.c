@@ -721,6 +721,11 @@ static int dispatch(lua_State *L)
             return 0;
         }
         break;
+    case PDA_EVT_FRAME: /* frame(dt, n) */
+        lua_pushinteger(L, e->x);
+        lua_pushinteger(L, e->value);
+        n = 2;
+        break;
     case PDA_EVT_TOAST: /* toast(id, used) */
         lua_pushinteger(L, e->id);
         lua_pushboolean(L, e->value != 0);
@@ -873,6 +878,9 @@ static void handle(const evt_t *e)
         break;
     case PDA_EVT_TIMER:
         call("timer", &pe);
+        break;
+    case PDA_EVT_FRAME: /* revision 66: frame(dt, n) */
+        call("frame", &pe);
         break;
     case PDA_EVT_MODULE:
         call("module", &pe);

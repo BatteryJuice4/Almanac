@@ -37,4 +37,7 @@ void lua_rt_watchdog_resume(void);
 /* The app shows it is alive (pda.progress_set): the callback's time starts again. */
 void lua_rt_watchdog_kick(void);
 
+/* lua_game.c: the games calls (revision 66) into the pda table on the stack's top. */
+void lpda_game_open(lua_State *L);
+
 #endif /* PDA_LUA_RT_INTERNAL_H */

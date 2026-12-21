@@ -1,0 +1,79 @@
+{
+ "name": "tiles",
+ "image": "tiles.png",
+ "imagewidth": 128,
+ "imageheight": 32,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "tilecount": 16,
+ "columns": 8,
+ "margin": 0,
+ "spacing": 0,
+ "type": "tileset",
+ "tiles": [
+  {
+   "id": 0,
+   "properties": [
+    {
+     "name": "solid",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "properties": [
+    {
+     "name": "solid",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "properties": [
+    {
+     "name": "solid",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "properties": [
+    {
+     "name": "platform",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "coin",
+   "animation": [
+    {
+     "tileid": 4,
+     "duration": 200
+    },
+    {
+     "tileid": 5,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "properties": [
+    {
+     "name": "damage",
+     "type": "int",
+     "value": 1
+    }
+   ]
+  }
+ ]
+}

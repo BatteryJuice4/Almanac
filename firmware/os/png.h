@@ -29,4 +29,10 @@ int png_size(const char *path, int *w, int *h);
  * gray (rows of *out_w bytes; box_w * box_h is always enough). */
 int png_decode_fit(const char *path, int box_w, int box_h, uint8_t *gray, int *out_w, int *out_h);
 
+/* Decodes path at full size (games' pictures, os/game_img.c): rows(ctx, y, rgba, w) gets each row
+ * in turn as w pixels of red, green, blue and opacity, 8 bits each; the size in *out_w, *out_h
+ * (may be NULL) before the first row. The rows' memory is the decoder's: copy what is kept. */
+typedef void (*png_rgba_fn)(void *ctx, int y, const uint8_t *rgba, int w);
+int png_decode_rows(const char *path, png_rgba_fn rows, void *ctx, int *out_w, int *out_h);
+
 #endif

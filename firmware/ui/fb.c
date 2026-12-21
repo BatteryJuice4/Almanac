@@ -170,10 +170,16 @@ static inline bool row_dirty(int y)
 }
 
 static void (*s_overlay)(void);
+static void (*s_tools)(void);
 
 void ui_fb_set_overlay(void (*fn)(void))
 {
     s_overlay = fn;
+}
+
+void ui_fb_set_tools_overlay(void (*fn)(void))
+{
+    s_tools = fn;
 }
 
 bool ui_fb_row_dirty(int y)
@@ -270,6 +276,9 @@ void ui_fb_flush(void)
     }
     if (!s_any_dirty || os_background()) {
         return; /* a background run draws, but nobody sees it: the screen stays dark */
+    }
+    if (s_tools) {
+        s_tools(); /* Studio's game tools: collision boxes over the game */
     }
     if (s_overlay) {
         s_overlay(); /* over what was drawn: it marks its own rows */

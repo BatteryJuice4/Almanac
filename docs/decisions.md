@@ -4488,3 +4488,13 @@ The user's choices (after Battery Use showed a closed phone dozing at about 20 m
   buttons there), a side key held a second while closed, the Flashlight app (`apps/flashlight`), and
   Camera's **Flash: On**. Three brightnesses. The part `torch_pwm` and `hal_torch_*`; no `pda.h` change.
   `docs/phone.md` "The lid" and "Flashlight".
+
+## 2026-12-20: Making games (Studio and `pda.h` revision 66)
+
+The user asked for every suggestion made for game makers: a tilemap editor with a resizable grid and
+snapping, a sprite editor with animation, a game runtime on the device (maps, sprites, collisions, the
+camera), a game loop and held buttons, tunes and effects, scenes, game tools in Studio (boxes, frame
+rate, slow motion, frame by frame, recorded keys), saves and high scores, starters and a guide chapter,
+then particles and paths. Their answers: **Tiled's format** for maps and tilesets (`.tmj` / `.tsj`, so maps
+open in Tiled too), the runtime **in `pda.h`** (revision 66: one fast implementation for Lua, C and Rust),
+and the order left to Claude: the runtime first. Plan: `docs/games.md`.

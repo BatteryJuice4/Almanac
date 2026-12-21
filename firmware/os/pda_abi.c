@@ -419,3 +419,9 @@ ABI(PDA_API_REVISION >= 65 && PDA_EVT_SPOT == 23 && sizeof(pda_key_spot_t) == 14
     (int)PDA_SPOT_F_UP == (int)UI_SPOT_UP &&
     (int)PDA_SPOT_F_DOWN == (int)UI_SPOT_DOWN &&
     (int)PDA_SPOT_F_LEFT == (int)UI_SPOT_LEFT && (int)PDA_SPOT_F_RIGHT == (int)UI_SPOT_RIGHT);
+/* Revision 66: games (docs/games.md). */
+ABI(PDA_API_REVISION >= 66 && PDA_EVT_FRAME == 24 && sizeof(pda_box_t) == 16 &&
+    sizeof(pda_sheet_info_t) == 12 && sizeof(pda_map_info_t) == 20 &&
+    sizeof(pda_map_object_t) == 88 && offsetof(pda_map_object_t, x) == 64 &&
+    sizeof(pda_score_t) == 24 && sizeof(pda_particle_style_t) == 12 && PDA_PAD_START == 64 &&
+    PDA_TILE_FLIPS == 0xE0000000u && PDA_HIT_BOTTOM == 8 && PDA_MAP_ABOVE == -2);
