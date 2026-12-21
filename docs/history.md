@@ -1441,3 +1441,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `tools/bringup.py` drives it over USB serial, reads a PPK2 (`ppk2-api`) or asks for each reading, and
    writes `docs/bringup/<date>-<device>.md` and rows in `docs/power-log.md`. Tests: `unit.test_port`
    (`test_bringup`) and `tools.bringup` (a replay, and a live run over a pseudo-terminal). Untested on hardware.
+
+30. **The flip phone's parts on paper (2026-12-21, the overnight plan; `docs/phone-parts.md`):** Cat-1bis modems
+   with VoLTE (1.1-3 mA asleep) against 5G RedCap (voice optional), the chip and screens, standby estimates
+   (1.5-2.9 mA: 500-960 mAh for two weeks of standby, about 1,500 mAh with light use), and the bigger risk:
+   carriers' VoLTE acceptance, to test with the user's SIM on evaluation boards first. Nothing measured.

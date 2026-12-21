@@ -247,7 +247,7 @@ The goal (user, 2026-12-20): **at least two weeks** in standby with the modem on
 arrive at once; the battery's size follows the whole phone's. **VoLTE is required**, and the design
 must suit a 5G-only future (`docs/decisions.md` 2026-12-20).
 
-- **The budget:** the modem idle on LTE, listening every 1.28-2.56 s, about 1-2 mA; the main chip
+- **The budget** (worked through part by part in `docs/phone-parts.md`, 2026-12-21): the modem idle on LTE, listening every 1.28-2.56 s, about 1-2 mA; the main chip
   asleep 0.3 mA; the lid screen about 0.1 mA: 2-2.5 mA in all, so two weeks needs about 850 mAh.
   PSM and long eDRX are not used (they delay calls by minutes). Estimates until a board is measured.
 - **Battery Use** (Settings ▸ Power) counts the modem as **Cellular**: on the network while open or
@@ -296,5 +296,6 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
   phone has a board.
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
 - The parts: chip, modem, main and lid screens (the lid: front-lit e-paper or a memory LCD, both to be tested, above),
-  lid switch. Standby current with the modem on and
-  the lid screen showing sets the battery life, and has not been measured or estimated.
+  lid switch. **Estimated on paper 2026-12-21 (`docs/phone-parts.md`):** 1.5-2.9 mA in standby, so two weeks of
+  standby needs 500-960 mAh and two weeks of light use about 1,500 mAh; a Cat-1bis modem with VoLTE now, RedCap
+  later. Next: the user's carrier, two modem evaluation boards, VoLTE and sleep measured. Nothing measured yet.
