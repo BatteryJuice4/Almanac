@@ -18,6 +18,10 @@
 
 /* ---- Frames ------------------------------------------------------------------------------ */
 
+#define BOXES_MAX 32
+static bool s_boxes_on;
+static pda_box_t s_boxes[BOXES_MAX]; /* the tools: what pda_map_move moved this frame */
+static int s_nboxes;
 static int s_fps;           /* 0: off */
 static uint64_t s_next;     /* when the next is due */
 static uint64_t s_last;     /* when the last was handed out */
@@ -76,6 +80,7 @@ bool game_frame_event(pda_event_t *out)
         s_next = now + period();
     }
     s_step = false;
+    s_nboxes = 0; /* the tools show the boxes moved in the frame that was drawn last */
     s_count = s_count >= 32767 ? 0 : s_count + 1;
     s_fps_count++;
     if (now - s_fps_since >= 1000) {
@@ -119,10 +124,6 @@ void game_tools_step(void)
 
 /* ---- The tools' boxes -------------------------------------------------------------------- */
 
-#define BOXES_MAX 32
-static bool s_boxes_on;
-static pda_box_t s_boxes[BOXES_MAX];
-static int s_nboxes;
 
 void game_map_last_view(int32_t *cx, int32_t *cy);
 
@@ -139,13 +140,14 @@ static void boxes_overlay(void)
                    ui_color_mode() ? UI_RED : UI_BLACK);
     }
     ui_fb_set_clip(&clip);
-    s_nboxes = 0;
 }
 
 void game_tools_boxes(bool on)
 {
+    if (on != s_boxes_on && s_fps) {
+        evt_post_simple(EVT_REDRAW); /* drawn again with them, or without: paused too */
+    }
     s_boxes_on = on;
-    s_nboxes = 0;
     ui_fb_set_tools_overlay(on ? boxes_overlay : NULL);
 }
 
@@ -156,9 +158,7 @@ bool game_tools_boxes_on(void)
 
 void game_note_box(const pda_box_t *b)
 {
-    if (!s_boxes_on) {
-        return;
-    }
+    /* kept with the tools off too, so turning them on while paused shows the last frame's */
     for (int i = 0; i < s_nboxes; i++) { /* the same box moved twice in a frame */
         if (s_boxes[i].x == b->x && s_boxes[i].y == b->y && s_boxes[i].w == b->w && s_boxes[i].h == b->h) {
             return;

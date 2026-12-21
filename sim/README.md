@@ -88,6 +88,7 @@ of earlier input.
 | `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
 | `sound was WHAT [HOW]` | Fail unless the last sound since the last `sound was` is WHAT (`none` `key` `message` `alarm` `beep`), and HOW (`sound` `vibrate` `both`). In the window the PC's speaker plays them, the motor as a low hum |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
+| `game slow N\|pause\|run\|step\|boxes on\|off` / `game fps N` | The game tools (`pda.h` revision 66): frames N times further apart (1 normal, up to 16, the game sees its usual frame time), stopped, going again, one frame on; the collision boxes `pda.move` was given, drawn over the screen. `game fps N`: fail unless the game runs at about N frames a second |
 | `torch is off\|on\|flash\|PCT` / `torch flashed [none]` | Fail unless the flashlight is off, on, firing the photo flash or at PCT / unless the photo flash fired (or didn't) since the last check (the phone has a flashlight; elsewhere `part builtin torch`) |
 | `napped [none]` | Fail unless the closed phone slept in place (`hal_power_nap`, Settings ▸ When Closed: Sleep) since the last check (or didn't) |
 | `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |

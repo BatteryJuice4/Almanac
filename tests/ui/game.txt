@@ -20,6 +20,18 @@ wait 700
 key right up
 wait 500
 check game_coins_$THEME          # coins picked up from the planks
+game fps 30                      # (the game tools: Almanac Studio's Game menu)
+game boxes on
+game pause
+key left down
+wait 500
+check game_boxes_$THEME          # paused: the hero's collision box drawn, still where it was
+game step
+game step
+wait 100
+key left up
+game run
+game boxes off
 key menu                         # Game > Save: the hero's place, and the coins as a high score
 wait 100
 check game_menu_$THEME

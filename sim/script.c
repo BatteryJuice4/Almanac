@@ -46,6 +46,7 @@
 #include "os/nfc_read.h"
 #include "os/nfcbeam.h"
 #include "os/evt.h"
+#include "os/game.h"
 #include "os/linknet.h"
 #include "os/link.h"
 #include "pda.h"
@@ -1380,6 +1381,37 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         seen = sim_naps();
         if (napped != want) {
             fail("napped: it %s", napped ? "slept in place" : "did not sleep in place");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "game") == 0 && argc >= 2) {
+        /* the game tools (pda.h revision 66, os/game.c; Almanac Studio's Game menu):
+         * game slow N | pause | run | step | boxes on|off | fps N (fail unless about N a second) */
+        static int slow = 1;
+        static bool paused;
+        const char *sub = argv[1];
+        if (!strcmp(sub, "slow") && argc == 3) {
+            slow = atoi(argv[2]);
+            game_tools(slow, paused);
+        } else if (!strcmp(sub, "pause") && argc == 2) {
+            paused = true;
+            game_tools(slow, paused);
+        } else if (!strcmp(sub, "run") && argc == 2) {
+            paused = false;
+            game_tools(slow, paused);
+        } else if (!strcmp(sub, "step") && argc == 2) {
+            game_tools_step();
+        } else if (!strcmp(sub, "boxes") && argc == 3 && (!strcmp(argv[2], "on") || !strcmp(argv[2], "off"))) {
+            game_tools_boxes(!strcmp(argv[2], "on"));
+        } else if (!strcmp(sub, "fps") && argc == 3) {
+            int want = atoi(argv[2]), got = game_fps();
+            if (got < want - 1 || got > want + 1) {
+                char msg[64];
+                snprintf(msg, sizeof(msg), "%d frames a second, not %d", got, want);
+                fail("game fps: %s", msg);
+            }
+        } else {
+            fail("game: %s", "slow N | pause | run | step | boxes on|off | fps N");
         }
         return SCRIPT_CONTINUE;
     }
