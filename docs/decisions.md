@@ -1,5 +1,7 @@
 # Decisions
 
+> Since 2026-12-21, "CLAUDE.md §7" in older entries means the roadmap now in `docs/history.md`.
+
 Record of resolved questions. Newest first. Earlier decisions are listed in CLAUDE.md §8.
 
 ## 2026-11-22 — Plan after Phase 8, and the desktop app's toolkit
