@@ -4566,3 +4566,11 @@ for both infrared transmitters) and a question on how the module is powered are 
   IMEI range).
 - **Disk space** (user asked): old Claude Code versions in mise and build caches were cleared before KiCad is
   installed.
+
+## 2026-12-21: Rev 0 schematic block 1 drawn (a draft)
+
+The module and the skeleton (`hardware/rev0/sheets/01_module.kicad_sch`, KiCad 10): the module powered as
+chosen (option A), I2C pull-ups, test points; ERC clean except the GPIOs later blocks wire. Found while drawing:
+the module also pulls 3V3_EN up to VSYS with 100 kΩ, so option A's leak is about 40 µA, not 12 (still below the
+LDO's 60 µA); two resistors on the module can be removed if the measurement says so (`hardware/rev0/README.md`).
+Each later block wires its own pins and changes `pins.h` in the same commit.

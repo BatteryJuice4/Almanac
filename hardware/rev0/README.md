@@ -86,9 +86,12 @@ The user asked for whatever gives the module enough power and draws least; that 
 - **The module's VSYS pin (39) is left unconnected.** Tying it to the charger's output would let USB push
   back into the charger through the module's VBUS diode (D2).
 - **The leak:** the LDO has no reverse protection, so with 3V3 above VSYS a little current flows back through
-  it into VSYS and the module's 150k/75k sense divider (on whenever 3V3 is): about 3.3 V − 0.6 V over 225 kΩ,
-  **about 12 µA** (estimate). *Measure at bring-up*; if it matters, remove the divider's top resistor on the
-  module (we read the battery with our own gated divider on GP28).
+  it into VSYS, and from there through two parts on the module: its 150k/75k sense divider (on whenever 3V3
+  is; about 2.7 V over 225 kΩ, 12 µA) and **its 100 kΩ pull-up from VSYS to 3V3_EN (R5)**, which our low
+  3V3_EN sinks (about 27 µA). **About 40 µA in all** (estimate, found while drawing block 1). *Measure at
+  bring-up*; if it matters, remove R5 and R17 (the divider's top) on the module: both are unused on Rev 0
+  (3V3_EN is tied low by us, the battery is read by our own gated divider on GP28). Even unreworked, it is
+  below the LDO's 60 µA it replaces.
 
 Not chosen: **B**, the charger's output into VSYS and the module's LDO making 3.3 V: its 60 µA always flows,
 3.3 V sags as the battery runs down, and VSYS also gets USB through the module's diode, fighting the charger's
@@ -96,6 +99,27 @@ output unless another diode separates them.
 
 Either way: the charger's input comes from the module's VBUS pin (USB-C on the module) and the Qi receiver's
 5 V, each through its own diode, so neither feeds the other.
+
+## Drawing state
+
+- Files: `rev0.kicad_pro`, the root sheet `rev0.kicad_sch` (one sheet symbol per block), `sheets/NN_*.kicad_sch`,
+  the project's own symbols in `lib/almanac.kicad_sym` (`sym-lib-table`). First drafts come from `gen.py`
+  (helpers in `../tools/kisch.py`); once a sheet is edited in KiCad, edit it there and drop its function from
+  `gen.py`.
+- Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
+  connected" on the module's GPIOs that later blocks wire (24 after block 1). Every other finding is fixed.
+- The kicad-happy plugin is not installed here; reviews so far are by hand (listed per block below).
+
+**Block 1 (2026-12-21): done as a draft.** U1 (the module, KiCad's Pico footprint
+`Module:RaspberryPi_Pico_Common_SMD`: the same 40 castellated pads, no pads under the board), +3V3 into pin 36
+with C1/C2 22 µF at the pin, VSYS open, 3V3_EN to GND through R1 (0 Ω: option B can be tried by removing it),
+VBUS to `VBUS_USB` for block 2, RUN on a test point, I2C0 (GP4/GP5) with R2/R3 4.7 kΩ pull-ups (the module has
+none: Pimoroni's schematic shows its Qw/ST connector without), power flags until block 2 drives +3V3, test
+points TP1-TP6. No pin moves, so `pins.h` is unchanged. Hand review: decoupling at the pin (the module has its
+own on the chip); no external connector in this block (USB is the module's own), so no ESD part; the RM2
+antenna end needs a copper keep-out on every layer at the board's edge (noted on U1, for the layout); the
+leak above. To check later: whether the module's footprint needs a cut-out for parts under it (the Plus 2 W's
+underside), at the layout.
 
 ## The blocks, in order
 

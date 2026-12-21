@@ -1,0 +1,7 @@
+# KiCad's own working files
+*-backups/
+*.kicad_prl
+fp-info-cache
+_autosave-*
+*.lck
+__pycache__/
