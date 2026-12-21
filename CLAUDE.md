@@ -350,10 +350,11 @@ section keeps only the state, the rules and what is open.
 
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both have 8 MB PSRAM and
 the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module. The plain Pico 2 W is dropped. Memory:
-~220 KB of static SRAM free. **PSRAM size profiles** (user, 2026-12-08; `firmware/hal/psram_sizes.h`):
+about 63 KB of static SRAM free (`docs/memory-audit.md`, 2026-12-21). **PSRAM size profiles** (user, 2026-12-08; `firmware/hal/psram_sizes.h`):
 `-DPDA_PSRAM_MB=8` (default: the Pico Plus 2 W and Rev 0; app heap 1.5 MB, Lua arena 1 MB, index cache 1 MB,
-app list 256 KB, word lists 1 MB; 5.7 MB used, ~2.3 MB free for new features) or `16` (Rev 1; 4 MB / 3 MB /
-2 MB / 1 MB / 2 MB; 12.9 MB used). The simulator's `--psram 8|16` (default 16, or `$PDA_SIM_PSRAM`); the tests
+app list 256 KB, word lists 1 MB; **7.3 MB used, only 0.68 MB free** with every other area,
+`docs/memory-audit.md` 2026-12-21) or `16` (Rev 1; 4 MB / 3 MB /
+2 MB / 1 MB / 2 MB; 14.6 MB used). The simulator's `--psram 8|16` (default 16, or `$PDA_SIM_PSRAM`); the tests
 pass with both. No set number of installed apps (user, 2026-11-24).
 
 ### Rules learned while building (each was stated where its feature was built; `docs/history.md`)
