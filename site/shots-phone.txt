@@ -1,0 +1,5 @@
+# device: phone
+# The project page's picture of the flip phone (tools/site.sh).
+settime 2026-11-19T09:20
+wait 50
+bodyshot site/img/phone.png

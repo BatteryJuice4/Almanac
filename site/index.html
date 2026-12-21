@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almanac: a pocket organizer you can build</title>
+<meta name="description" content="Almanac is an open-source handheld organizer: a stylus, a black-and-white screen, battery life in weeks, and apps in Lua, C and Rust.">
+<style>
+  :root { --ink: #111; --paper: #f4f3ee; --line: #111; --muted: #555; --tint: #e6e4da; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #eceae2; --paper: #16160f; --line: #eceae2; --muted: #b5b3aa; --tint: #26261d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  header, main, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 3rem; padding-bottom: 1rem; }
+  .tab { display: inline-block; background: var(--ink); color: var(--paper); font-weight: 700;
+         padding: .15rem .7rem .1rem; border-radius: .35rem .35rem 0 0; letter-spacing: .02em; }
+  h1 { font-size: 2.4rem; line-height: 1.15; margin: 0; padding-top: .6rem; border-top: 3px solid var(--line); }
+  .lede { font-size: 1.2rem; max-width: 40rem; }
+  .note { border: 2px solid var(--line); border-radius: .4rem; padding: .7rem 1rem; max-width: 40rem;
+          background: var(--tint); }
+  h2 { font-size: 1.35rem; margin: 2.5rem 0 .6rem; padding-bottom: .2rem; border-bottom: 2px dotted var(--line); }
+  .shots { display: flex; flex-wrap: wrap; gap: 1.25rem; padding: 0; margin: 1rem 0; list-style: none; }
+  .shots figure { margin: 0; }
+  .shots img { display: block; width: 240px; height: auto; image-rendering: pixelated;
+               border: 2px solid var(--line); border-radius: .3rem; background: #fff; }
+  .shots img.big { width: 288px; }
+  figcaption { font-size: .9rem; color: var(--muted); margin-top: .35rem; max-width: 240px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; }
+  ul.plain { padding-left: 1.1rem; }
+  ul.plain li { margin: .25rem 0; }
+  pre { background: var(--tint); border: 1px solid var(--line); border-radius: .3rem; padding: .8rem 1rem;
+        overflow-x: auto; font-size: .9rem; }
+  footer { padding-top: 2rem; padding-bottom: 3rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <span class="tab">Almanac</span>
+  <h1>A pocket organizer you can build</h1>
+  <p class="lede">A stylus, a sharp black-and-white screen you can read in the sun, and a battery that lasts weeks.
+  Calendar, contacts, notes and to-dos that open instantly and stay on your own memory card, in open formats.</p>
+  <p class="note"><strong>Where it is now:</strong> the system and its apps run in a simulator on a PC. The first
+  board is planned; nothing has been tested on the final hardware yet. "Almanac" is a working name.</p>
+</header>
+
+<main>
+  <h2>What it looks like</h2>
+  <ul class="shots">
+    <li><figure><img src="img/launcher.png" alt="The app launcher: a grid of icons for Address, Air, Calc, Camera, Clock, Date Book, Expenses, Files, GPS, IR Remote, Macros and Mail." width="240" height="320"><figcaption>The launcher, on the 4.4" memory LCD</figcaption></figure></li>
+    <li><figure><img src="img/datebook.png" alt="Date Book's day view for Thursday 19 November: Holiday, a dentist at 10:00 and a call at 2:00." width="240" height="320"><figcaption>Date Book's day view</figcaption></figure></li>
+    <li><figure><img src="img/address.png" alt="Address: a list of two contacts with their phone numbers and a Look Up field." width="240" height="320"><figcaption>Address, with Look Up</figcaption></figure></li>
+    <li><figure><img src="img/calc.png" alt="The calculator showing 87, with Basic, Sci, RPN and Prog modes." width="240" height="320"><figcaption>Calculator: basic, scientific, RPN, programmer</figcaption></figure></li>
+    <li><figure><img src="img/sftp.png" alt="The SFTP app: tabs for Card, Computer and Queue, and the card's Music and PDA folders." width="240" height="320"><figcaption>SFTP: files between a computer and the card</figcaption></figure></li>
+    <li><figure><img class="big" src="img/phone.png" alt="A flip phone running the same system: the launcher on its screen, with soft keys, a direction pad and number keys below." width="288" height="600"><figcaption>The same system on a flip phone, in the simulator</figcaption></figure></li>
+  </ul>
+  <p>The bottom strip is the writing area: you write letters with the stylus there, one stroke each, in an alphabet
+  of our own. Every screen also works with the buttons alone.</p>
+
+  <h2>What it does</h2>
+  <div class="cols">
+    <ul class="plain">
+      <li><strong>The essentials:</strong> Date Book, Address, To Do List, Memo Pad, Calculator, Clock, Expenses,
+      Sketch Pad and Voice Memo.</li>
+      <li><strong>Connected when you want:</strong> Mail, Weather, a web and Gemini reader, sync with your computer
+      and phone, SSH and SFTP over Wi-Fi. The radios are off otherwise.</li>
+      <li><strong>Beaming:</strong> send a contact or an app to another Almanac over infrared, NFC or Bluetooth.</li>
+    </ul>
+    <ul class="plain">
+      <li><strong>Apps:</strong> over 40 more in the Store, from Chess and Maps to a Home Assistant remote, written
+      in Lua, C or Rust against one documented interface.</li>
+      <li><strong>Expansion modules:</strong> plug in a Meshtastic radio, a camera, GPS, a cellular modem or a
+      keyboard.</li>
+      <li><strong>Ten languages,</strong> including Japanese input with kana and kanji.</li>
+    </ul>
+  </div>
+
+  <h2>The hardware</h2>
+  <p>Built around the Raspberry Pi RP2350 with 8-16 MB of PSRAM, a 4.4" Sharp memory LCD with resistive touch,
+  a temperature-compensated clock, microSD, Wi-Fi and Bluetooth, infrared, NFC and wireless charging. The device
+  sleeps whenever it can and wakes instantly on a tap. The first board will carry a Pimoroni Pico Plus 2 W;
+  the parts, costs and plans are all in the repository.</p>
+
+  <h2>Try it</h2>
+  <p>The simulator runs on Linux with SDL2:</p>
+<pre>git clone https://github.com/BatteryJuice4/Almanac.git
+cd Almanac
+cmake -S sim -B build-sim -G Ninja &amp;&amp; cmake --build build-sim
+./build-sim/pda-sim</pre>
+  <p>Then read the <a href="https://github.com/BatteryJuice4/Almanac/blob/main/README.md">README</a>,
+  the <a href="https://github.com/BatteryJuice4/Almanac/blob/main/CONTRIBUTING.md">contributor guide</a> and
+  the <a href="https://github.com/BatteryJuice4/Almanac/blob/main/CHANGELOG.md">changelog</a>.</p>
+
+  <h2>Open source</h2>
+  <p>The system, its desktop companion, the developer studio, the SDKs and the apps are free software under the
+  GPL-3.0-or-later, with added permissions so apps made with the SDK can use any licence. The chip drivers are MIT.
+  Almanac is an original design inspired by the pocket organizers of the late 1990s; it contains none of their
+  code, fonts or artwork.</p>
+</main>
+
+<footer>
+  <p>Almanac (working name). Pictures are from the simulator.</p>
+</footer>
+</body>
+</html>

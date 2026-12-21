@@ -1450,3 +1450,9 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
 31. **Cost review (2026-12-21, the overnight plan; `docs/cost-review.md`):** a sheet of steps in the parts workbook
    ($145.74 → about $131 keeping everything with Rev 1 and batches of 50-100, $113 with NFC/Qi/IrDA as options,
    $87-105 with the 3.16" LS032 panel, which needs larger fonts); $100 needs a choice by the user.
+
+32. **A first public release, prepared (2026-12-21, the overnight plan; nothing tagged or published):**
+   `docs/releasing.md` (version numbers: OS 0.1.0, build number, `pda.h` revision, the release set; the checklist;
+   the user's decisions), `CHANGELOG.md`, `CONTRIBUTING.md`, `NOTICES.txt` from `tools/notices.py` (ctest
+   `tools.notices_up_to_date`), and a one-page project site in `site/` with pictures from the simulator
+   (`tools/site.sh`).

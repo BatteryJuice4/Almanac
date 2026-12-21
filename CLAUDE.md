@@ -346,7 +346,7 @@ section keeps only the state, the rules and what is open.
 - **Waiting for the board (Pimoroni Pico Plus 2 W):** Phase 0's run on the board, Phase 1's drivers on real
   parts, Phase 2 (power: written with the board in hand, `docs/power.md`), sleep-current measurements, core 1
   and the clock on Rev 0, Studio's Run on Device over USB.
-- **Waiting for the user:** signed downloads and releases, signing certificates (when sold), the real store's
+- **Waiting for the user:** signed downloads and releases (prepared: `docs/releasing.md`, `CHANGELOG.md`, `site/`), signing certificates (when sold), the real store's
   address, hosting and key, the Rev 0 schematic's go-ahead, the final chip (§8 item 4).
 - **The plan being worked through:** see the memory notes and the newest entries of `docs/decisions.md`.
 

@@ -294,6 +294,9 @@ if(Python3_FOUND)
     add_test(NAME tools.mkkanji COMMAND sh -c "${Python3_EXECUTABLE} ${PDA_ROOT}/tools/mkkanji.py ${PDA_ROOT}/tests/unit/kanji-src mkkanji.tmp && cmp mkkanji.tmp ${PDA_ROOT}/tests/unit/ja.kanji")
     # Every device's folder, and what the parts say they need (tools/device.py).
     add_test(NAME tools.device COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_device.py)
+    # NOTICES.txt, beside every firmware download (tools/notices.py, docs/releasing.md).
+    add_test(NAME tools.notices_up_to_date COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/notices.py --check)
+    set_tests_properties(tools.notices_up_to_date PROPERTIES SKIP_RETURN_CODE 77)
     # The bring-up kit (docs/bringup.md): the console's bringup on the simulated board, read
     # back by tools/bringup.py, and a live run over a pseudo-terminal.
     add_test(NAME tools.bringup COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_bringup.py

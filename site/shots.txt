@@ -1,0 +1,31 @@
+# The project page's pictures (site/index.html): tools/site.sh runs this on the default panel.
+settime 2026-11-19T09:20
+putfile /sd/PDA/contacts.vcf BEGIN:VCARD\nVERSION:3.0\nN:Okafor;Ada;;;\nFN:Ada\sOkafor\nTEL;TYPE=CELL:555-0142\nEMAIL:ada@example.com\nORG:Field\sStation\sNine\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nN:Berg;Lars;;;\nFN:Lars\sBerg\nTEL;TYPE=WORK:555-7000\nEND:VCARD\n
+putfile /sd/Music/morning.mp3 x
+putfile /sd/Music/evening.mp3 x
+reboot
+wait 50
+screenshot site/img/launcher.png
+key app1
+tap 100 59
+type Dentist
+tap 22 229
+tap 109 229
+tap 75 201
+tap 22 229
+type Call supplier
+tap 22 229
+type Holiday
+tap 22 229
+wait 50
+screenshot site/img/datebook.png
+app address
+wait 50
+screenshot site/img/address.png
+app calc
+type 12*7+3=
+wait 50
+screenshot site/img/calc.png
+app transfer
+wait 50
+screenshot site/img/sftp.png

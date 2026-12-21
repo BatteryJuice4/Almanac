@@ -1,7 +1,8 @@
 # Almanac
 
 A DIY handheld PDA in the spirit of the classic 1-bit stylus PDAs, built on the Raspberry Pi
-RP2350. See `CLAUDE.md` for goals, hardware, rules, and the roadmap.
+RP2350. See `CLAUDE.md` for goals, hardware, rules, and the roadmap; `CONTRIBUTING.md` to help,
+`CHANGELOG.md` for what each release holds, and `docs/releasing.md` for how releases are made.
 
 ## Quick start
 
