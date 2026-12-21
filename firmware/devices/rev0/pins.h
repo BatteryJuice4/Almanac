@@ -75,14 +75,14 @@
 /* Expansion connector (drivers/modules_conn.c, docs/expansion.md). Rev 0 shares buses: I2C is
  * the main bus above (ID EEPROM at I2C_ADDR_ID_EEPROM), SPI is the microSD card's spi0
  * (PIN_SD_SCK/MOSI/MISO) with its own chip select. */
-#define PIN_EXP_UART_TX   0 /* PROVISIONAL: uart0 TX, PDA -> module */
-#define PIN_EXP_UART_RX   1 /* PROVISIONAL: uart0 RX */
-#define PIN_EXP_CS        6 /* PROVISIONAL: the module's SPI chip select, active low */
+#define PIN_EXP_UART_TX   0 /* DRAWN (block 11): uart0 TX, PDA -> module */
+#define PIN_EXP_UART_RX   1 /* DRAWN (block 11): uart0 RX */
+#define PIN_EXP_CS        6 /* DRAWN (block 11): the module's SPI chip select, active low */
 #define PIN_EXP_UART_INST 0 /* uart0 */
 /* On the TCA8418 (Rev 0 has no free GPIO for them). The module's INT moved here at block 5 so
  * the touch PENIRQ has GP2 to itself; the connector's spare EXP_GPIO is not wired on Rev 0. */
-#define TCA_EXP_PWR_EN 17 /* PROVISIONAL: TCA8418 GPIO (COL9): EXP_3V3 load switch, high = on */
-#define TCA_EXP_INT    16 /* PROVISIONAL: COL8, module -> PDA, active low, open drain; wakes through
+#define TCA_EXP_PWR_EN 17 /* DRAWN (block 11): TCA8418 GPIO (COL9): EXP_3V3 load switch, high = on */
+#define TCA_EXP_INT    16 /* DRAWN (block 11): COL8, module -> PDA, active low, open drain; wakes through
                            * the keypad's INT (block 11 draws it) */
 #define TCA_EXP_DET    5  /* DRAWN (block 6): ROW5, grounded by a module (pulled up in the TCA8418) */
 #define TCA_SD_DET     6  /* DRAWN (block 7): ROW6, the microSD socket's switch to GND, low = card in;

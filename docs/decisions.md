@@ -4644,3 +4644,10 @@ Rev 1 keeps separate pins.
 `hardware/rev0/sheets/10_sound.kicad_sch`: a magnetic buzzer on GP20 and the vibration motor on the TCA8418's
 COL4, each through an AO3400A with a diode across the coil; the brightness wheel fed from SENSE_EN into GP26.
 `vibrate_pin.c` can drive a TCA8418 pin (`TCA_VIBRATE`).
+
+## 2026-12-21: Rev 0 block 11, the module connector
+
+`hardware/rev0/sheets/11_modules.kicad_sch`: a 2 x 9 2.54 mm header with a set pin order (`docs/expansion.md`),
+EXP_3V3 from a TPS22917, and the module's lines isolated while it is off (BSS138 switches on I2C, 74LVC125A
+buffers powered from EXP_3V3 on SPI, the UART and INT), so a module never depends on the firmware alone to
+avoid back-powering (CLAUDE.md §3 rule 5). ESD at the connector. Rev 0 has no current limit on EXP_3V3.

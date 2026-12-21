@@ -194,12 +194,27 @@ def tfdu4101():
         bottom=[("8", "GND", P)], width=20.32, keywords="IrDA infrared transceiver")
 
 
+def lvc125():
+    """74LVC125A quad buffer, 3-state, active-low OE (the '125 pinout), TSSOP-14; Ioff: high-Z and no input
+    current with VCC at 0 V (partial power-down, in Nexperia's and TI's data sheets)."""
+    I, O = "input", "tri_state"
+    return make_ic(
+        "74LVC125A", "U", "Package_SO:TSSOP-14_4.4x5mm_P0.65mm", "https://assets.nexperia.com/documents/data-sheet/74LVC125A.pdf",
+        "Quad buffer/line driver, 3-state, 5 V tolerant, Ioff",
+        left=[("1", "~{1OE}", I), ("2", "1A", I), None, ("4", "~{2OE}", I), ("5", "2A", I), None,
+              ("10", "~{3OE}", I), ("9", "3A", I), None, ("13", "~{4OE}", I), ("12", "4A", I)],
+        right=[None, ("3", "1Y", O), None, None, ("6", "2Y", O), None, None, ("8", "3Y", O), None, None,
+               ("11", "4Y", O)],
+        top=[("14", "VCC", "power_in")], bottom=[("7", "GND", "power_in")], width=15.24,
+        keywords="buffer 3-state LVC")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418(), st25r3916b(), tfdu4101()):
+        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418(), st25r3916b(), tfdu4101(), lvc125()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
@@ -260,10 +275,10 @@ def block1(path, page):
     s.glabel("VBUS_USB", (139.7, 76.2), rot=180, shape="output")
     # 3V3_EN (pin 37): held low, the module's LDO off. A 0 ohm link, so option B can be tried by removing it.
     a = p("37")
-    r1 = (a[0] - 7.62, a[1] + 3.81)
-    s.wire(a, (r1[0], a[1]))
+    r1 = (a[0] - 22.86, a[1] - 16.51)  # above the pin rows (GP0/GP1 run below it)
+    s.wire(a, (r1[0], a[1]), s.pin_at("Device:R", r1, "2"))
     res("R1", "0", r1, "C17168", note="option A: 3V3_EN low (remove for option B)")
-    s.power("power:GND", s.pin_at("Device:R", r1, "2"))
+    s.power("power:GND", s.pin_at("Device:R", r1, "1"), rot=180)
     # RUN (pin 30): a test point to reset the module (it has its own pull-up).
     a = p("30")
     s.wire(a, (a[0] - 17.78, a[1]))
@@ -311,6 +326,9 @@ def block1(path, page):
     # Block 10: the buzzer on GP20, the brightness wheel on GP26 (ADC0 through the module's GP40).
     for num, net, shape in (("26", "BUZZER", "output"), ("31", "WHEEL_ADC", "input")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
+    # Block 11: the module connector's UART (uart0, GP0/GP1) and chip select (GP6).
+    for num, net, shape in (("1", "EXP_TX", "output"), ("2", "EXP_RX", "input"), ("9", "EXP_CS", "output")):
+        s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
     for num, net, shape in (("21", "SPI0_MISO", "input"), ("22", "SD_CS", "output"), ("24", "SPI0_SCK", "output"),
                             ("25", "SPI0_MOSI", "output")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
@@ -336,7 +354,7 @@ def block1(path, page):
            "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake;\n"
            "7: GP16-19 spi0 and the card; 8: GP7, GP10-13 NFC;\n"
            "9: GP14 IR LED + IrDA TXD, GP15 IR receiver, GP21 IrDA RXD;\n"
-           "10: GP20 buzzer, GP26 wheel). Each later block wires its own\n"
+           "10: GP20 buzzer, GP26 wheel; 11: GP0/1 module UART, GP6 module CS). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -1299,6 +1317,153 @@ def block10(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 11: the module connector
+
+def block11(path, page):
+    s = Sheet("11_modules", PROJECT, path, title="Rev 0: the module connector", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 11 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("power", "PWR_FLAG"), ("Device", "R"), ("Device", "C"),
+                      ("Device", "D_TVS"), ("Power_Management", "TPS22917DBV"), ("Transistor_FET", "BSS138"),
+                      ("Power_Protection", "SRV05-4"), ("Connector_Generic", "Conn_02x09_Odd_Even")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    B = "almanac:74LVC125A"
+    s.use(B, lvc125())
+
+    def two(lib, ref, value, at, top, bot, fp, props):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G, V3 = ("gnd",), ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+    VX = glab("EXP_3V3")
+    C = lambda ref, v, at, top, bot, note, lcsc="", fp=FP_C0402: two(  # noqa: E731
+        "Device:C", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+    R = lambda ref, v, at, top, bot, note, lcsc="": two(  # noqa: E731
+        "Device:R", ref, v, at, top, bot, FP_R0402, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+
+    # EXP_3V3: a TPS22917 from +3V3, ON from the TCA8418's COL9 (EXP_PWR_EN), held off by 1M while the
+    # TCA8418's pin is still an input. No current limit on Rev 0: the firmware checks the module's stated
+    # current (ID EEPROM byte 12) against what is left.
+    L = "Power_Management:TPS22917DBV"
+    u16 = (50.8, 45.72)
+    s.symbol(L, "U16", "TPS22917DBV", u16, footprint="Package_TO_SOT_SMD:SOT-23-6", props={"MPN": "TPS22917DBVR"},
+             ref_at=(u16[0] - 2.54, u16[1] - 10.16), val_at=(u16[0] + 5.08, u16[1] - 10.16))
+    s.term(L, u16, "1", "3v3", length=5.08)
+    s.term(L, u16, "3", "glabel", "EXP_PWR_EN", length=7.62, shape="input")
+    s.term(L, u16, "2", "gnd")
+    s.term(L, u16, "6", "glabel", "EXP_3V3", length=7.62)
+    s.term(L, u16, "5", "label", "EXP_QOD", length=7.62)
+    s.term(L, u16, "4", "nc")
+    R("R54", "100", (86.36, 45.72), VX, lab("EXP_QOD"), "QOD resistor", lcsc="C25076")
+    R("R55", "1M", (25.4, 71.12), glab("EXP_PWR_EN", "input"), G, "off until the TCA8418 drives it", lcsc="C26083")
+    C("C62", "1uF", (38.1, 71.12), V3, G, "at VIN", lcsc="C52923")
+    C("C63", "10uF", (99.06, 71.12), VX, G, "at the connector", lcsc="C19702", fp=FP_C0603)
+    C("C64", "100nF", (111.76, 71.12), VX, G, "at the connector", lcsc="C1525")
+
+    # I2C: two BSS138 between the main bus and the connector, gates on EXP_3V3, sources on the module's side
+    # (the body diode then blocks the main bus feeding an unpowered module); 4.7k pull-ups to EXP_3V3 there.
+    for k, (q, net, x, rp) in enumerate((("Q7", "I2C_SDA", 152.4, "R56"), ("Q8", "I2C_SCL", 213.36, "R57"))):
+        xs = "X_" + net[4:]
+        qa = (x, 50.8)
+        s.symbol("Transistor_FET:BSS138", q, "BSS138", qa, rot=90, footprint=FP_SOT23,
+                 props={"Note": "Vgs(th) under 1.5 V: on at 3.3 V"},
+                 ref_at=(qa[0] - 3.81, qa[1] - 8.89), val_at=(qa[0] + 3.81, qa[1] - 8.89))
+        s.term("Transistor_FET:BSS138", qa, "3", "glabel", net, rot=90, length=7.62)
+        s.term("Transistor_FET:BSS138", qa, "2", "glabel", xs, rot=90, length=7.62)
+        s.term("Transistor_FET:BSS138", qa, "1", "glabel", "EXP_3V3", rot=90)
+        R(rp, "4.7k", (x + 12.7, 71.12), VX, glab(xs), "pull-up on the module's side", lcsc="C25900")
+
+    # SPI and UART: 74LVC125A buffers powered from EXP_3V3, so with the module off they are high-Z and take no
+    # current from the PDA's pins (Ioff). U17 drives the module; U18 drives MISO only while EXP_CS is low (the
+    # card shares MISO), and RX and INT always.
+    u17 = (279.4, 63.5)
+    s.symbol(B, "U17", "74LVC125A", u17, props={"MPN": "74LVC125APW", "Note": "PDA to module"},
+             ref_at=(u17[0] - 2.54, u17[1] - 20.32), val_at=(u17[0] + 5.08, u17[1] - 20.32))
+    for oe in ("1", "4", "10", "13"):
+        s.term(B, u17, oe, "gnd", length=5.08)
+    for a, y, src, dst in (("2", "3", "SPI0_SCK", "X_SCK"), ("5", "6", "SPI0_MOSI", "X_MOSI"),
+                           ("9", "8", "EXP_CS", "X_CS"), ("12", "11", "EXP_TX", "X_TX")):
+        s.term(B, u17, a, "glabel", src, length=10.16, shape="input")
+        s.term(B, u17, y, "glabel", dst, length=7.62, shape="output")
+    s.term(B, u17, "14", "glabel", "EXP_3V3")
+    s.term(B, u17, "7", "gnd")
+    C("C65", "100nF", (307.34, 40.64), VX, G, "at U17's VCC", lcsc="C1525")
+
+    u18 = (279.4, 139.7)
+    s.symbol(B, "U18", "74LVC125A", u18, props={"MPN": "74LVC125APW", "Note": "module to PDA"},
+             ref_at=(u18[0] - 2.54, u18[1] - 20.32), val_at=(u18[0] + 5.08, u18[1] - 20.32))
+    s.term(B, u18, "1", "glabel", "EXP_CS", length=10.16, shape="input")
+    s.term(B, u18, "4", "gnd", length=5.08)
+    s.term(B, u18, "10", "gnd", length=5.08)
+    s.term(B, u18, "13", "glabel", "EXP_3V3", length=10.16)
+    s.term(B, u18, "12", "gnd", length=5.08)
+    s.term(B, u18, "11", "nc")
+    for a, y, src, dst in (("2", "3", "X_MISO", "SPI0_MISO"), ("5", "6", "X_RX", "EXP_RX"),
+                           ("9", "8", "X_INT", "EXP_INT")):
+        s.term(B, u18, a, "glabel", src, length=10.16, shape="input")
+        s.term(B, u18, y, "glabel", dst, length=7.62, shape="output")
+    s.term(B, u18, "14", "glabel", "EXP_3V3")
+    s.term(B, u18, "7", "gnd")
+    C("C66", "100nF", (307.34, 116.84), VX, G, "at U18's VCC", lcsc="C1525")
+    R("R58", "100k", (203.2, 160.02), glab("X_MISO"), G, "MISO not floating while the module lets go", lcsc="C25741")
+    R("R59", "100k", (215.9, 160.02), VX, glab("X_RX"), "UART idle high", lcsc="C25741")
+    R("R60", "10k", (228.6, 160.02), VX, glab("X_INT"), "the module's open-drain INT", lcsc="C25744")
+
+    # The connector: 2 x 9, 2.54 mm (a test board: easy to wire a module by hand).
+    J = "Connector_Generic:Conn_02x09_Odd_Even"
+    j9 = (88.9, 139.7)
+    s.symbol(J, "J9", "module connector", j9, footprint="Connector_PinHeader_2.54mm:PinHeader_2x09_P2.54mm_Vertical",
+             props={"Note": "pin order in docs/expansion.md; position set with the case"},
+             ref_at=(j9[0] + 1.27, j9[1] - 13.97), val_at=(j9[0] + 1.27, j9[1] + 13.97))
+    pins = {"1": "VBAT", "2": "GND", "3": "EXP_3V3", "4": "EXP_3V3", "5": "GND", "6": "X_DET", "7": "X_SDA",
+            "8": "X_SCL", "9": "X_INT", "10": None, "11": "X_TX", "12": "X_RX", "13": "GND", "14": "X_CS",
+            "15": "X_SCK", "16": "X_MOSI", "17": "X_MISO", "18": "GND"}
+    for num, net in pins.items():
+        if net is None:
+            s.term(J, j9, num, "nc")  # EXP_GPIO: not wired on Rev 0
+        elif net == "GND":  # sideways, clear of the next row
+            s.power("power:GND", s.term(J, j9, num, "wire", length=5.08), rot=270 if int(num) % 2 else 90)
+        elif net == "VBAT":
+            s.term(J, j9, num, "glabel", "VBAT", length=10.16)
+        else:
+            s.term(J, j9, num, "glabel", net, length=10.16)
+
+    # DET: to the TCA8418's ROW5 (pulled up there) through 1k; a module grounds it.
+    R("R61", "1k", (139.7, 177.8), glab("X_DET"), glab("EXP_DET", "output"), "limits an ESD pulse into the TCA8418",
+      lcsc="C11702")
+
+    # ESD at the connector: two SRV05-4 on the module's lines (VP on EXP_3V3: every one of these is in the
+    # module's domain or behind a powered-down buffer, so nothing feeds EXP_3V3 through them), single TVS diodes
+    # on MISO, DET (pulled up from +3V3: kept off EXP_3V3's clamp) and VBAT.
+    S4 = "Power_Protection:SRV05-4"
+    for ref, at, lines in (("D24", (165.1, 215.9), ("X_SDA", "X_SCL", "X_INT", "X_TX")),
+                           ("D25", (243.84, 215.9), ("X_RX", "X_CS", "X_SCK", "X_MOSI"))):
+        s.symbol(S4, ref, "SRV05-4", at, footprint="Package_TO_SOT_SMD:SOT-23-6", props={"MPN": "SRV05-4"},
+                 ref_at=(at[0], at[1] - 10.16), val_at=(at[0], at[1] + 10.16))
+        for num, net in zip(("1", "3", "4", "6"), lines):
+            s.term(S4, at, num, "glabel", net, length=5.08)
+        s.term(S4, at, "5", "glabel", "EXP_3V3")
+        s.term(S4, at, "2", "gnd")
+    for i, (ref, net) in enumerate((("D26", "X_MISO"), ("D27", "X_DET"), ("D28", "VBAT"))):
+        at = (50.8 + 22.86 * i, 213.36)
+        s.symbol("Device:D_TVS", ref, "PESD5V0S1BA", at, rot=270, footprint="Diode_SMD:D_SOD-323",
+                 props={"LCSC": "C85383", "Note": "bidirectional, 5 V"},
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        s.term("Device:D_TVS", at, "1", "glabel", net, rot=270)
+        s.term("Device:D_TVS", at, "2", "gnd", rot=270)
+
+    s.text("Power: EXP_3V3 is off (discharged) unless a module is in and its app needs it; then the buffers and the\n"
+           "I2C switches isolate the module's lines (CLAUDE.md §3 rule 5): an unpowered module takes nothing from the\n"
+           "PDA's buses, and the card can use spi0 with the module off. VBAT is the battery's, unswitched (docs/expansion.md).\n"
+           "EXP_GPIO (pin 10) is not wired on Rev 0.", (25.4, 241.3))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -1316,6 +1481,7 @@ BLOCKS = [
     ("08 NFC", "sheets/08_nfc.kicad_sch", block8),
     ("09 Infrared", "sheets/09_infrared.kicad_sch", block9),
     ("10 Sound", "sheets/10_sound.kicad_sch", block10),
+    ("11 Modules", "sheets/11_modules.kicad_sch", block11),
 ]
 
 

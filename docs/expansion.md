@@ -11,17 +11,39 @@ for more are in `docs/modules.md`.
 |---|---|---|
 | GND | | at least two pins |
 | VBAT | battery | unswitched, for modules with their own regulator; the module must draw nothing from it while EXP_3V3 is off |
-| EXP_3V3 | load switch, enable on a TCA8418 GPIO | off unless a module is in and identified; current limit per the load switch |
+| EXP_3V3 | load switch (TPS22917), enable on the TCA8418's COL9 | off unless a module is in and identified; Rev 0's switch has no current limit: the firmware checks the module's stated current (ID byte 12) |
 | I2C SDA / SCL | GP4 / GP5 (the main I2C bus) | the ID EEPROM at 0x50; modules may add devices that do not clash with the PDA's own (0x34, 0x48, 0x51: `exp_i2c()` refuses them) |
 | SPI SCK / MOSI / MISO | GP18 / GP19 / GP16 (shared with the microSD card, spi0) | |
 | EXP_CS | GP6 | the module's SPI chip select (active low) |
 | UART TX / RX | GP0 / GP1 (uart0) | PDA TX → module RX; 3.3 V levels |
 | EXP_INT | GP2 (Rev 0: the TCA8418's COL8, waking through the keypad's INT) | module → PDA, active low, open drain; wakes the PDA |
-| EXP_DET | GP3 | pulled up on the PDA, tied to GND on the module: low = a module is in; wakes the PDA |
+| EXP_DET | the TCA8418's ROW5 (Rev 0, block 6) | pulled up on the PDA, tied to GND on the module: low = a module is in; wakes the PDA |
 | EXP_GPIO | a TCA8418 GPIO | spare, module-defined. **Not wired on Rev 0** (its TCA8418 pin carries EXP_INT, block 5, 2026-12-21) |
 
-All Rev 0 assignments are PROVISIONAL (`firmware/devices/rev0/pins.h`). Rev 1 (RP2350B) has the
-pins to give every signal its own GPIO.
+Rev 0's assignments are drawn in `hardware/rev0/sheets/11_modules.kicad_sch` (2026-12-21;
+`firmware/devices/rev0/pins.h`). Rev 1 (RP2350B) has the pins to give every signal its own GPIO.
+
+### Rev 0's connector (block 11)
+
+A 2 x 9 pin header, 2.54 mm (a test board: easy to wire a module by hand). Odd pins on one row:
+
+| Pin | Signal | Pin | Signal |
+|---|---|---|---|
+| 1 | VBAT | 2 | GND |
+| 3 | EXP_3V3 | 4 | EXP_3V3 |
+| 5 | GND | 6 | EXP_DET |
+| 7 | I2C SDA | 8 | I2C SCL |
+| 9 | EXP_INT | 10 | EXP_GPIO (not wired on Rev 0) |
+| 11 | UART TX (PDA → module) | 12 | UART RX |
+| 13 | GND | 14 | EXP_CS |
+| 15 | SPI SCK | 16 | SPI MOSI |
+| 17 | SPI MISO | 18 | GND |
+
+The board keeps an unpowered module off its buses by itself: I2C passes through two BSS138
+switches gated by EXP_3V3 (with 4.7k pull-ups to EXP_3V3 on the module's side), and SPI, the
+UART and EXP_INT through 74LVC125A buffers powered from EXP_3V3 (high-Z with their supply off;
+MISO is driven only while EXP_CS is low, since the microSD card shares it). ESD diodes sit at the
+connector.
 
 While no module is identified, EXP_3V3 is off and every signal pin the PDA drives is
 high-impedance, so nothing powers a module through its I/O pins (CLAUDE.md §3 rule 5).

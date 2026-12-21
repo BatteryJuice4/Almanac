@@ -109,7 +109,7 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
   connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12; EXP_DET, EXP_INT, EXP_PWR_EN: 11). Every other finding is fixed.
+  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12). Every other finding is fixed.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -234,6 +234,16 @@ case), the same switch keyed by the TCA8418's COL4 (VIB_EN), 100 nF across it. T
 100k potentiometer (footprint a placeholder until the case picks the thumbwheel) fed from SENSE_EN, its wiper to
 GP26 with 100 nF. Firmware: `PIN_BUZZER_PWM` 20, `TCA_VIBRATE` 12 (COL4) in place of `PIN_VIBRATE`;
 `vibrate_pin.c` writes the TCA8418 pin, only on a change.
+
+**Block 11 (2026-12-21): done as a draft.** EXP_3V3 from a TPS22917 (ON from the TCA8418's COL9, held off by 1M
+until it drives the pin; no current limit on Rev 0), 10 uF + 100 nF at the connector. The connector: a 2 x 9
+2.54 mm header (pin order in `docs/expansion.md`; its position is set with the case). Isolation so that an
+unpowered module takes nothing from the PDA's buses (CLAUDE.md §3 rule 5): I2C through two BSS138 gated by
+EXP_3V3 (sources on the module's side, so the body diodes block), 4.7k pull-ups to EXP_3V3; SCK, MOSI, CS and TX
+through a 74LVC125A powered from EXP_3V3, MISO (enabled by EXP_CS: the card shares MISO), RX and INT back
+through another (Ioff: high-Z and no input current with VCC at 0 V); 100k on MISO, 100k on RX and 10k on INT to
+the module's side. DET to the TCA8418's ROW5 through 1k. ESD: two SRV05-4 (VP on EXP_3V3) and single TVS
+diodes on MISO, DET and VBAT. EXP_GPIO (pin 10) is not wired. No pin changes.
 
 ## The blocks, in order
 
