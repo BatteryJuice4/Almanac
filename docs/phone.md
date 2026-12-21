@@ -279,10 +279,10 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 
 ## Left to do
 
-- The card apps that draw their own boards, grids and maps (Chess, Board Games, Mines, Cards, Tens,
-  Number Puzzles, Crossword, Mancala, Sheets, Maps, Graph, Pixels, Melody...): the arrows don't reach
-  what they draw, so they need the pointer. `pda.h` has no way yet for an app to name those places.
-  All 42 start and fit the phone's screen; the ones made of controls work (2026-12-20).
+- ~~The card apps that draw their own boards, grids and maps~~: done 2026-12-20 with `pda.h` revision 65's key
+  spots (`pda_key_spots`); every card app works with the keys (`../Almanac-Apps`, `tests/flip*.txt`).
+- The lid screen's two options (front-lit e-paper, a memory LCD) in the simulator: its e-paper look, the
+  flat-battery picture and the Lid light setting (planned 2026-12-21, being built).
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
 - The parts: chip, modem, main and lid screens (the lid: front-lit e-paper or a memory LCD, both to be tested, above),
   lid switch. Standby current with the modem on and
