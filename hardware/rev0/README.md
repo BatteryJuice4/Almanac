@@ -107,9 +107,10 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   the project's own symbols in `lib/almanac.kicad_sym` (`sym-lib-table`). First drafts come from `gen.py`
   (helpers in `../tools/kisch.py`); once a sheet is edited in KiCad, edit it there and drop its function from
   `gen.py`.
-- Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
-  connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12). Every other finding is fixed.
+- Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **With all 12 blocks drawn: 0 findings**
+  (2026-12-21). kicad-happy on the whole schematic: 0 errors, 3 warnings, all accepted: 3V3_EN "missing pull-up"
+  (held low on purpose, power option A), BQ25185 TS/MR "missing pull-up" (biased inside the chip, only the NTC
+  to ground: SLUSF65B section 8.3.9), and no local datasheets folder.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -266,6 +267,14 @@ Each is one commit: the block, its reference circuit, ERC clean, review findings
 10. **Sound and feel:** buzzer driver, vibration motor MOSFET and diode, brightness wheel.
 11. **Expansion connector:** its signals, EXP_3V3 load switch, ESD.
 12. **Qi receiver** (part still open, CLAUDE.md §8 item 3).
+
+**Block 12 (2026-12-21): done as a draft.** A ready-made 5 V Qi receiver module (coil and receiver) on J10, a
+JST PH 2-pin: the receiver chip for the final board is still open (CLAUDE.md §8 item 3), and this board only
+needs to test the charging path and the coil's place beside NFC. Its 5 V to QI_5V through a 0 ohm link (remove
+to run without Qi), a 6 V TVS and 10 uF; QI_5V joins USB through D2 (block 2). "Power present": 68k / 100k into
+the TCA8418's COL5 (3.0 V at 5 V; 30 uA only on a pad). The firmware turns NFC listening off while it is high.
+**All 12 blocks are drawn.** Left for the board: footprints still to draw or pick (TFDU4101, RV-3032-C7,
+CPH3225A, the display FPC, the thumbwheel), LCSC numbers left blank, then placement with the case.
 
 Then the layout: the user places and routes the critical parts listed in CLAUDE.md §10.
 

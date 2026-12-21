@@ -1464,6 +1464,73 @@ def block11(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 12: Qi
+
+def block12(path, page):
+    s = Sheet("12_qi", PROJECT, path, title="Rev 0: Qi wireless charging", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 12 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("Device", "R"), ("Device", "C"), ("Device", "D_TVS"),
+                      ("Connector_Generic", "Conn_01x02"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+
+    def two(lib, ref, value, at, top, bot, fp, props):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G = ("gnd",)
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+    lab = lambda n: ("label", n)  # noqa: E731
+
+    # A ready-made Qi receiver module (coil + receiver, 5 V out, about 1 A) on J10: the receiver chip for the final
+    # board is still open (CLAUDE.md §8 item 3); this board tests the charging path, the coil's place over the
+    # battery and NFC beside it. Its 5 V joins USB at the charger's input through D2 (block 2).
+    j10 = (50.8, 76.2)
+    s.symbol("Connector_Generic:Conn_01x02", "J10", "Qi receiver", j10,
+             footprint="Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
+             props={"Note": "a 5 V Qi receiver module, coil centred over the battery (decisions 2026-11-26)"},
+             ref_at=(j10[0] - 2.54, j10[1] - 5.08), val_at=(j10[0] - 2.54, j10[1] + 7.62))
+    s.term("Connector_Generic:Conn_01x02", j10, "1", "label", "QI_IN", length=7.62)
+    s.power("power:GND", s.term("Connector_Generic:Conn_01x02", j10, "2", "wire", length=5.08), rot=270)
+
+    # The module's output to QI_5V through a 0 ohm link (cut it to test without Qi), a TVS (6 V stand-off: the
+    # module may sit at 5.5 V) and 10 uF.
+    two("Device:R", "R62", "0", (101.6, 63.5), lab("QI_IN"), glab("QI_5V", "output"), "Resistor_SMD:R_0805_2012Metric",
+        {"LCSC": "C17477", "Note": "link: remove to run without Qi"})
+    d29 = (88.9, 93.98)
+    s.symbol("Device:D_TVS", "D29", "SMF6.0CA", d29, rot=270, footprint="Diode_SMD:D_SOD-123F",
+             props={"Note": "6 V stand-off, bidirectional"}, ref_at=(d29[0] + 2.54, d29[1] - 1.27),
+             val_at=(d29[0] + 2.54, d29[1] + 1.27))
+    s.term("Device:D_TVS", d29, "1", "label", "QI_IN", rot=270)
+    s.term("Device:D_TVS", d29, "2", "gnd", rot=270)
+    two("Device:C", "C67", "10uF", (76.2, 93.98), lab("QI_IN"), G, FP_C0805, {"LCSC": "C15850", "Note": "10 V+"})
+
+    # "Power present" for the firmware: 68k / 100k from QI_5V to the TCA8418's COL5 (3.0 V at 5 V, over its
+    # 0.7 x VCC threshold down to 3.9 V in; 30 uA only while on a pad).
+    for ref, v, at, props in (("R63", "68k", (139.7, 76.2), {"LCSC": "C36871", "Note": "status divider"}),
+                              ("R64", "100k", (139.7, 96.52), {"LCSC": "C25741"})):
+        s.symbol("Device:R", ref, v, at, footprint=FP_R0402, props=props,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+    s.term("Device:R", (139.7, 76.2), "1", "glabel", "QI_5V", shape="input")
+    s.term("Device:R", (139.7, 96.52), "2", "gnd")
+    mid = (139.7, 86.36)
+    s.wire(s.pin_at("Device:R", (139.7, 76.2), "2"), mid)
+    s.wire(mid, s.pin_at("Device:R", (139.7, 96.52), "1"))
+    s.wire(mid, (152.4, 86.36))
+    s.junction(mid)
+    s.glabel("QI_STAT", (152.4, 86.36), shape="output")
+    s.symbol("Connector:TestPoint", "TP13", "QI_5V", (177.8, 71.12), footprint=FP_TP, in_bom=False,
+             ref_at=(180.34, 68.58), val_at=(180.34, 66.04), hide_val=True)
+    s.glabel("QI_5V", (177.8, 71.12), rot=270)
+
+    s.text("NFC while on a pad: the firmware turns NFC listening and Wake on NFC tap off when QI_STAT is high\n"
+           "(decisions 2026-11-26). Asleep: nothing here draws unless the device is on a pad.", (25.4, 134.62))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -1482,6 +1549,7 @@ BLOCKS = [
     ("09 Infrared", "sheets/09_infrared.kicad_sch", block9),
     ("10 Sound", "sheets/10_sound.kicad_sch", block10),
     ("11 Modules", "sheets/11_modules.kicad_sch", block11),
+    ("12 Qi", "sheets/12_qi.kicad_sch", block12),
 ]
 
 

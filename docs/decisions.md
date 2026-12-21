@@ -4651,3 +4651,10 @@ COL4, each through an AO3400A with a diode across the coil; the brightness wheel
 EXP_3V3 from a TPS22917, and the module's lines isolated while it is off (BSS138 switches on I2C, 74LVC125A
 buffers powered from EXP_3V3 on SPI, the UART and INT), so a module never depends on the firmware alone to
 avoid back-powering (CLAUDE.md §3 rule 5). ESD at the connector. Rev 0 has no current limit on EXP_3V3.
+
+## 2026-12-21: Rev 0 block 12, Qi; the schematic drawn
+
+`hardware/rev0/sheets/12_qi.kicad_sch`: Rev 0 takes a ready-made 5 V Qi receiver module on a connector rather
+than a receiver chip, which is still open for the final board (CLAUDE.md §8 item 3); a divider reports "power
+present" on the TCA8418's COL5. All 12 blocks are drawn: ERC has 0 findings; kicad-happy 0 errors, 3 accepted
+warnings (`hardware/rev0/README.md`).

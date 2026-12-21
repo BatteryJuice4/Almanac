@@ -174,7 +174,7 @@
 #define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */
 #define TCA_VIBRATE   12 /* DRAWN (block 10): COL4, the vibration motor's MOSFET, high = on
                           * (drivers/vibrate_pin.c; pulled down on the board) */
-#define TCA_QI_STAT   13 /* PROVISIONAL: Qi receiver "power present" */
+#define TCA_QI_STAT   13 /* DRAWN (block 12): COL5, Qi "power present" (68k/100k from QI_5V, high = on a pad) */
 #define TCA_VBUS_DET  7  /* PROVISIONAL: ROW7, USB VBUS through a divider (user, 2026-11-26) */
 #define TCA_RTC_INT   4  /* DRAWN: ROW4, RV-3032-C7 INT (open drain, active low; the TCA8418's
                           * pull-up holds it, also while the board sleeps) */
