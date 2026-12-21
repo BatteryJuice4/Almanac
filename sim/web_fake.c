@@ -129,7 +129,8 @@ int web_fake_connect(int h, const char *host, uint16_t port, unsigned flags, uin
     } else if (i < 0) {
         return HAL_NET_E_DNS;
     }
-    bool ok = (i == 0 && ((port == 80 && !tls) || (port == 443 && tls))) ||
+    bool ok = pt != NULL || /* a pretended host answers on the port it was given */
+              (i == 0 && ((port == 80 && !tls) || (port == 443 && tls))) ||
               (i == 1 && port == 443 && tls) || (i == 2 && port == 1965 && tls) ||
               (i == 3 && port == 80 && !tls) || (i == 4 && port == 443 && tls) ||
               (i == 5 && port == 70 && !tls);
