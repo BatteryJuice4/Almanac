@@ -7,6 +7,9 @@
  *   PIN_IRDA_TX       out                   TXD, high = LED on
  *   PIN_IRDA_RX       in                    RXD
  *   PIN_IRDA_SD       out                   SD, high = off (the board pulls it up)
+ *   PIN_IR_TX         out?                  only compared: the same pin as PIN_IRDA_TX means shared
+ *   PIN_IR_LED_EN     out?                  turned off while IrDA has TXD, when TXD is also the
+ *                                           remote-control LED's pin (Rev 0, ir_pio.c)
  *
  * From the TFDU4101 datasheet (Rev. 2.5, 2024-04):
  *   - SD high = shut down (< 1 µA). The board pulls SD up (100 kΩ) so the transceiver is off
@@ -142,6 +145,12 @@ static void hook_irq(PIO pio)
 /* ---- Setup ----------------------------------------------------------------------------- */
 
 static drv_state_t start(void);
+
+/* ir_pio.c asks before it takes a TXD it shares with the remote-control LED. */
+bool irda_pio_owns_tx(void)
+{
+    return s_on;
+}
 const drv_t drv_irda_pio = {"IrDA (TFDU4101)", start};
 
 static drv_state_t start(void)
@@ -208,6 +217,9 @@ void hal_irda_power(bool on)
     }
     s_on = on;
     if (on) {
+#if defined(PIN_IR_TX) && PIN_IR_TX == PIN_IRDA_TX && defined(PIN_IR_LED_EN)
+        port_pin_set(PIN_IR_LED_EN, false); /* the remote LED stays dark while we send */
+#endif
         pio_gpio_init(s_pio_tx, PIN_IRDA_TX); /* the encoder owns TXD (idles low) */
         pio_gpio_init(s_pio_rx, PIN_IRDA_RX);
         gpio_disable_pulls(PIN_IRDA_RX);

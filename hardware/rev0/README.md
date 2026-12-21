@@ -220,6 +220,14 @@ points, set with the real antenna (ST's matching tool) at bring-up. The antenna 
 top of the back). Wake on NFC tap: IRQ turns on Q3 (2N7002, gate pulled down 1M) which pulls WAKE_INT low.
 Test point TP12 on NFC_3V3. The thermal pad size of ST's VFQFPN32 is to check against its drawing.
 
+**Block 9 (2026-12-21): done as a draft.** The remote's 940 nm LED with 15 ohm (about 130 mA peak) from its own
+TPS22917 supply (IR_LED_EN), switched low-side by an AO3400A keyed from GP14 (100 ohm gate, 100k pull-down).
+The 38 kHz receiver (TSOP38238) powered from the expander's IR_RX_PWR through 100 ohm and 1 uF, output to GP15.
+The TFDU4101 from Vishay's recommended circuit (22 ohm + 4.7 uF on the LED, 47 ohm + 100 nF on VCC1), TXD on
+GP14 too, RXD on GP21, SD from the expander (pulled up). **Shared GP14**: `ir_pio.c` takes the pin only to send
+and refuses while IrDA is on; `irda_pio.c` keeps it while on and turns the remote LED's supply off;
+`tools/device.py` allows this one pair. The TFDU4101 footprint is still to draw (no stock one).
+
 ## The blocks, in order
 
 Each is one commit: the block, its reference circuit, ERC clean, review findings fixed or recorded.

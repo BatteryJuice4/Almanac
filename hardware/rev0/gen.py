@@ -182,12 +182,24 @@ def st25r3916b():
         keywords="NFC RFID reader ISO14443 ISO15693 FeliCa")
 
 
+def tfdu4101():
+    """Vishay TFDU4101 IrDA SIR transceiver (data sheet rev. 2.5, pin description)."""
+    P = "power_in"
+    return make_ic(
+        "TFDU4101", "U", "", "https://www.vishay.com/docs/81288/tfdu4101.pdf",
+        "IrDA SIR transceiver, 115.2 kbit/s, shutdown under 1 uA",
+        left=[("6", "VCC1", P), ("1", "VCC2/IRED_A", P), None, ("3", "TXD", "input"), ("4", "RXD", "output"),
+              ("5", "SD", "input")],
+        right=[("2", "IRED_K", "no_connect"), ("7", "NC", "no_connect")],
+        bottom=[("8", "GND", P)], width=20.32, keywords="IrDA infrared transceiver")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418(), st25r3916b()):
+        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418(), st25r3916b(), tfdu4101()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
@@ -293,6 +305,9 @@ def block1(path, page):
     for num, net, shape in (("10", "NFC_IRQ", "input"), ("14", "NFC_SCK", "output"), ("15", "NFC_MOSI", "output"),
                             ("16", "NFC_MISO", "input"), ("17", "NFC_CS", "output")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
+    # Block 9: the remote's LED and IrDA TXD on GP14, the IR receiver on GP15, IrDA RXD on GP21.
+    for num, net, shape in (("19", "IR_TX", "output"), ("20", "IR_RX", "input"), ("27", "IRDA_RXD", "input")):
+        s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
     for num, net, shape in (("21", "SPI0_MISO", "input"), ("22", "SD_CS", "output"), ("24", "SPI0_SCK", "output"),
                             ("25", "SPI0_MOSI", "output")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
@@ -316,7 +331,8 @@ def block1(path, page):
            (30.48, 172.72))
     s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
            "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake;\n"
-           "7: GP16-19 spi0 and the card; 8: GP7, GP10-13 NFC). Each later block wires its own\n"
+           "7: GP16-19 spi0 and the card; 8: GP7, GP10-13 NFC;\n"
+           "9: GP14 IR LED + IrDA TXD, GP15 IR receiver, GP21 IrDA RXD). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -1089,6 +1105,112 @@ def block8(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 9: infrared
+
+def block9(path, page):
+    s = Sheet("09_infrared", PROJECT, path, title="Rev 0: infrared", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 9 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"), ("Device", "LED"),
+                      ("Transistor_FET", "AO3400A"), ("Power_Management", "TPS22917DBV"),
+                      ("Interface_Optical", "TSOP382xx"), ("Connector", "TestPoint"), ("power", "PWR_FLAG")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    T = "almanac:TFDU4101"
+    s.use(T, tfdu4101())
+
+    def two(lib, ref, value, at, top, bot, fp, props, dnp=False):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props, in_bom=not dnp, dnp=dnp,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G, V3 = ("gnd",), ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+    C = lambda ref, v, at, top, bot, note, lcsc="", fp=FP_C0402: two(  # noqa: E731
+        "Device:C", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+    R = lambda ref, v, at, top, bot, note, lcsc="", fp=FP_R0402: two(  # noqa: E731
+        "Device:R", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+
+    # The remote's LED: its supply through a TPS22917 (IR_LED_EN from the expander; on only to send), the
+    # LED and its resistor, an AO3400A low-side switch keyed by the 38 kHz carrier on GP14.
+    L = "Power_Management:TPS22917DBV"
+    u13 = (50.8, 50.8)
+    s.symbol(L, "U13", "TPS22917DBV", u13, footprint="Package_TO_SOT_SMD:SOT-23-6", props={"MPN": "TPS22917DBVR"},
+             ref_at=(u13[0] - 2.54, u13[1] - 10.16), val_at=(u13[0] + 5.08, u13[1] - 10.16))
+    s.term(L, u13, "1", "3v3", length=5.08)
+    s.term(L, u13, "3", "glabel", "IR_LED_EN", length=7.62, shape="input")
+    s.term(L, u13, "2", "gnd")
+    s.term(L, u13, "6", "label", "IR_LED_V", length=7.62)
+    s.term(L, u13, "5", "label", "IR_LED_QOD", length=7.62)
+    s.term(L, u13, "4", "nc")
+    R("R43", "100", (86.36, 50.8), lab("IR_LED_V"), lab("IR_LED_QOD"), "QOD resistor", lcsc="C25076")
+    C("C55", "1uF", (25.4, 78.74), V3, G, "at the switch's VIN", lcsc="C52923")
+    C("C56", "10uF", (99.06, 78.74), lab("IR_LED_V"), G, "carries the LED's pulses", lcsc="C19702", fp=FP_C0603)
+    s.symbol("Device:R", "R44", "15", (127.0, 43.18), footprint="Resistor_SMD:R_0805_2012Metric",
+             props={"Note": "about 130 mA peak at 1.35 V; 0805 for the pulses"},
+             ref_at=(129.54, 41.91), val_at=(129.54, 44.45))
+    s.term("Device:R", (127.0, 43.18), "1", "label", "IR_LED_V")
+    r44_b = s.term("Device:R", (127.0, 43.18), "2", "wire")
+    s.symbol("Device:LED", "D21", "IR 940nm", (127.0, 76.2), rot=90,
+             footprint="LED_SMD:LED_1206_3216Metric",
+             props={"MPN": "Everlight IR19-315C/TR8 or similar, 940 nm, 100 mA+ peak",
+                    "Note": "at the top edge, aimed forward"},
+             ref_at=(133.35, 74.93), val_at=(133.35, 77.47))
+    s.wire(r44_b, s.term("Device:LED", (127.0, 76.2), "2", "wire", rot=90))
+    d21_k = s.term("Device:LED", (127.0, 76.2), "1", "wire", rot=90)
+    q4 = (124.46, 114.3)
+    s.symbol("Transistor_FET:AO3400A", "Q4", "AO3400A", q4, footprint=FP_SOT23, props={"LCSC": "C20917"},
+             ref_at=(q4[0] + 5.08, q4[1] - 1.27), val_at=(q4[0] + 5.08, q4[1] + 1.27))
+    s.wire(d21_k, s.term("Transistor_FET:AO3400A", q4, "3", "wire"))
+    s.term("Transistor_FET:AO3400A", q4, "2", "gnd")
+    s.term("Transistor_FET:AO3400A", q4, "1", "label", "IR_GATE", length=5.08)
+    two("Device:R", "R45", "100", (99.06, 127.0), glab("IR_TX", "input"), lab("IR_GATE"), FP_R0402,
+        {"LCSC": "C25076", "Note": "gate"})
+    R("R46", "100k", (111.76, 132.08), lab("IR_GATE"), G, "off while GP14 floats", lcsc="C25741")
+
+    # The receiver (Vishay TSOP38238, 38 kHz), powered from the expander's IR_RX_PWR through the data sheet's
+    # RC filter; its output (internal pull-up to VS) to GP15, which has no pull while it is off.
+    X = "Interface_Optical:TSOP382xx"
+    u14 = (200.66, 63.5)
+    s.symbol(X, "U14", "TSOP38238", u14, footprint="OptoDevice:Vishay_MINICAST-3Pin",
+             props={"MPN": "TSOP38238", "Note": "or a cheaper 38 kHz receiver with the same pins"},
+             ref_at=(u14[0] - 2.54, u14[1] - 10.16), val_at=(u14[0] + 5.08, u14[1] - 10.16))
+    s.term(X, u14, "1", "glabel", "IR_RX", length=7.62, shape="output")
+    s.term(X, u14, "2", "gnd")
+    s.term(X, u14, "3", "label", "IR_RX_VS", length=5.08)
+    R("R47", "100", (172.72, 50.8), glab("IR_RX_PWR", "input"), lab("IR_RX_VS"), "supply filter (data sheet)",
+      lcsc="C25076")
+    C("C57", "1uF", (187.96, 88.9), ("flag", "IR_RX_VS"), G, "supply filter", lcsc="C52923")
+
+    # IrDA: Vishay TFDU4101 from its recommended circuit (R1 22 ohm, C1 4.7 uF on the LED; R2 47 ohm, C2 100 nF
+    # on VCC1). Always powered: shut down by SD (pulled up 100k in block 2, < 1 uA); TXD is GP14, ignored
+    # while shut down.
+    u15 = (213.36, 139.7)
+    s.symbol(T, "U15", "TFDU4101", u15, props={"MPN": "TFDU4101-TT3", "Note": "footprint to draw from Vishay's "
+             "package drawing; at the top edge beside the remote's LED"},
+             ref_at=(u15[0] - 2.54, u15[1] - 12.7), val_at=(u15[0] + 5.08, u15[1] - 12.7))
+    s.term(T, u15, "6", "label", "IRDA_VCC1", length=7.62)
+    s.term(T, u15, "1", "label", "IRDA_VCC2", length=7.62)
+    s.term(T, u15, "3", "glabel", "IR_TX", length=7.62, shape="input")
+    s.term(T, u15, "4", "glabel", "IRDA_RXD", length=7.62, shape="output")
+    s.term(T, u15, "5", "glabel", "IRDA_SD", length=7.62, shape="input")
+    s.term(T, u15, "2", "nc")
+    s.term(T, u15, "7", "nc")
+    s.term(T, u15, "8", "gnd")
+    R("R48", "47", (160.02, 167.64), V3, lab("IRDA_VCC1"), "R2 (supply filter)", lcsc="C25118")
+    C("C58", "100nF", (175.26, 167.64), ("flag", "IRDA_VCC1"), G, "C2, at the pins", lcsc="C1525")
+    R("R49", "22", (254.0, 167.64), V3, lab("IRDA_VCC2"), "R1: under the IrDA intensity limit", lcsc="C25092")
+    C("C59", "4.7uF", (269.24, 167.64), ("flag", "IRDA_VCC2"), G, "C1", lcsc="C23733", fp=FP_C0603)
+
+    s.text("Power: the LED's supply is on only to send (IR_LED_EN), the receiver only while learning (IR_RX_PWR), the\n"
+           "TFDU4101 shut down by SD unless beaming (70 uA idle when on). GP14 is the remote's carrier and IrDA's TXD:\n"
+           "the drivers take turns (ir_pio.c, irda_pio.c); while IrDA is on the LED's supply is off.",
+           (25.4, 205.74))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -1104,6 +1226,7 @@ BLOCKS = [
     ("06 Buttons", "sheets/06_buttons.kicad_sch", block6),
     ("07 Card", "sheets/07_card.kicad_sch", block7),
     ("08 NFC", "sheets/08_nfc.kicad_sch", block8),
+    ("09 Infrared", "sheets/09_infrared.kicad_sch", block9),
 ]
 
 

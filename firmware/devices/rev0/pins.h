@@ -58,16 +58,18 @@
 #define PIN_SD_INST 0  /* spi0 */
 
 /* Infrared (port/rp2350/ir_pio.c; CLAUDE.md §3: the receiver is powered only while learning). */
-#define PIN_IR_TX     14 /* PROVISIONAL: PIO 38 kHz carrier to the 940 nm LED's MOSFET gate */
-#define PIN_IR_RX     15 /* PROVISIONAL: TSOP38238-style receiver output, low = carrier seen */
+#define PIN_IR_TX     14 /* DRAWN: PIO 38 kHz carrier to the 940 nm LED's MOSFET gate; also IrDA TXD */
+#define PIN_IR_RX     15 /* DRAWN: TSOP38238 receiver output, low = carrier seen (no pulls while off) */
 #define PIN_IR_RX_PWR PORT_XPIN(4) /* DRAWN: the expander's P4 powers the receiver (~0.45 mA) */
 #define PIN_IR_LED_EN PORT_XPIN(5) /* DRAWN: the expander's P5, the 940 nm LED's supply (block 9) */
 
 /* IrDA SIR transceiver, Vishay TFDU4101 (port/rp2350/irda_pio.c; beaming between Almanacs at
  * 115.2 kbit/s, separate from the remote-control IR above). User, 2026-11-26. SD has no
  * internal pull-up: the board pulls it up (100 kΩ to 3V3) so it stays off at boot. */
-#define PIN_IRDA_TX 32 /* PROVISIONAL, inner pad: TXD, high = LED on (PIO SIR encoder) */
-#define PIN_IRDA_RX 33 /* PROVISIONAL, inner pad: RXD, low pulse per 0 bit (PIO decoder) */
+#define PIN_IRDA_TX 14 /* DRAWN: TXD, high = LED on (PIO SIR encoder); shared with PIN_IR_TX: the
+                        * TFDU4101 ignores TXD while shut down, the remote LED's supply is off while
+                        * IrDA is on (ir_pio.c, irda_pio.c) */
+#define PIN_IRDA_RX 21 /* DRAWN: RXD, low pulse per 0 bit (PIO decoder) */
 #define PIN_IRDA_SD PORT_XPIN(6) /* DRAWN: the expander's P6, SD, high = shut down */
 
 /* Expansion connector (drivers/modules_conn.c, docs/expansion.md). Rev 0 shares buses: I2C is

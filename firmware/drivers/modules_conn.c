@@ -52,6 +52,7 @@ static port_uart_t s_uart = {.unit = PIN_EXP_UART_INST,
                              .rxsize = sizeof(s_rx),
                              .arrived = arrived};
 
+#if defined(PIN_EXP_DET) || defined(PIN_EXP_INT)
 static void pin_changed(int pin)
 {
 #ifdef PIN_EXP_DET
@@ -65,6 +66,7 @@ static void pin_changed(int pin)
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_INT, 0);
     }
 }
+#endif
 
 #ifdef EXP_ON_TCA
 /* From the buttons' task when a TCA8418 status pin changed: INT falling is the module's call,

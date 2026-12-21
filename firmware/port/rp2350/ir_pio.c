@@ -5,6 +5,13 @@
  *   PIN_IR_TX         out                   the LED's transistor, high = on
  *   PIN_IR_RX         in                    the receiver's output, low = light seen
  *   PIN_IR_RX_PWR     out                   powers the receiver
+ *   PIN_IR_LED_EN     out?                  the LED's supply, turned on to send (Rev 0's load switch)
+ *   PIN_IRDA_TX       out?                  only compared: the same pin as PIN_IR_TX means shared
+ *
+ * The LED pin may be IrDA's TXD too (Rev 0: PIN_IRDA_TX == PIN_IR_TX, the TFDU4101 ignores TXD
+ * while shut down). Then the PIO takes the pin only to send, never while IrDA is on (refused),
+ * and IrDA turns the LED's supply off when it takes the pin. The supply stays on between sends
+ * (the switch draws 0.5 µA on, TPS22917 data sheet), off again once IrDA is used.
  *
  * UNTESTED ON HARDWARE (no board or IR parts yet). Written against the pico-sdk 2.3.1
  * PIO API and the Vishay TSOP382xx datasheet (active-low output with an internal
@@ -34,6 +41,15 @@
 #include "ir.pio.h"
 #include "os/evt.h"
 #include "pins.h"
+
+#if defined(PIN_IRDA_TX) && PIN_IRDA_TX == PIN_IR_TX
+#define IR_TX_SHARED 1
+/* irda_pio.c's answer, or "no" in a build without it */
+__attribute__((weak)) bool irda_pio_owns_tx(void)
+{
+    return false;
+}
+#endif
 #include "port.h"
 
 #define TAG "ir"
@@ -136,11 +152,19 @@ static bool ir_init(void)
     gpio_init(PIN_IR_RX);
     gpio_disable_pulls(PIN_IR_RX);
 
-    /* LED gate low until the PIO takes it. */
-    gpio_init(PIN_IR_TX);
-    gpio_put(PIN_IR_TX, 0);
-    gpio_set_dir(PIN_IR_TX, GPIO_OUT);
-    gpio_pull_down(PIN_IR_TX);
+#ifdef PIN_IR_LED_EN
+    port_pin(PIN_IR_LED_EN, PORT_LOW);
+#endif
+    /* LED gate low until the PIO takes it (unless IrDA has it: then it is driven already). */
+#ifdef IR_TX_SHARED
+    if (!irda_pio_owns_tx())
+#endif
+    {
+        gpio_init(PIN_IR_TX);
+        gpio_put(PIN_IR_TX, 0);
+        gpio_set_dir(PIN_IR_TX, GPIO_OUT);
+        gpio_pull_down(PIN_IR_TX);
+    }
 
     if (!pio_claim_free_sm_and_add_program_for_gpio_range(&ir_tx_program, &s_tx_pio, &s_tx_sm,
                                                           &s_tx_off, PIN_IR_TX, 1, true) ||
@@ -155,7 +179,9 @@ static bool ir_init(void)
     sm_config_set_sideset_pins(&c, PIN_IR_TX);
     sm_config_set_out_shift(&c, false, false, 32); /* MSB first: bit 31 = mark flag */
     sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
-    pio_gpio_init(s_tx_pio, PIN_IR_TX);
+#ifndef IR_TX_SHARED
+    pio_gpio_init(s_tx_pio, PIN_IR_TX); /* shared: taken in hal_ir_send */
+#endif
     pio_sm_set_consecutive_pindirs(s_tx_pio, s_tx_sm, PIN_IR_TX, 1, true);
     pio_sm_init(s_tx_pio, s_tx_sm, s_tx_off, &c);
     pio_sm_set_enabled(s_tx_pio, s_tx_sm, true);
@@ -195,6 +221,17 @@ bool hal_ir_send(const hal_ir_code_t *code)
     if (!code || code->count == 0 || code->count > HAL_IR_MAX || !ir_init() || hal_ir_busy()) {
         return false;
     }
+#ifdef IR_TX_SHARED
+    if (irda_pio_owns_tx()) {
+        return false; /* the pin is IrDA's while it is on */
+    }
+#endif
+#ifdef PIN_IR_LED_EN
+    port_pin_set(PIN_IR_LED_EN, true);
+#endif
+#ifdef IR_TX_SHARED
+    pio_gpio_init(s_tx_pio, PIN_IR_TX); /* idles low between codes */
+#endif
     s_tx = *code;
     if (s_tx.carrier < 20000 || s_tx.carrier > 60000) {
         s_tx.carrier = 38000;

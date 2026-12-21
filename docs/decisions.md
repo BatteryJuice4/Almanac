@@ -4631,3 +4631,10 @@ in). `card_sd.c` reads detect from the TCA8418 (`TCA_SD_DET`).
 `hardware/rev0/sheets/08_nfc.kicad_sch`: the ST25R3916B from its datasheet's differential circuit, on a
 TPS22917 load switch, with the antenna network's values as starting points to tune with the real antenna, and
 the 2N7002 that lets IRQ pull WAKE_INT low (wake on NFC tap).
+
+## 2026-12-21: Rev 0 block 9, infrared
+
+`hardware/rev0/sheets/09_infrared.kicad_sch`: the remote's LED on its own load switch and an AO3400A, the TSOP38238
+receiver fed from the expander, the TFDU4101 from Vishay's recommended circuit. IrDA TXD and the remote LED share
+GP14 on Rev 0 (no pin left): the two PIO drivers take turns (`ir_pio.c`, `irda_pio.c`); IrDA RXD is GP21.
+Rev 1 keeps separate pins.

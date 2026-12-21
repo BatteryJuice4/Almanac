@@ -311,10 +311,14 @@ def check(dev):
     elif dev.psram not in (8, 16):
         bad.append("PDA_DEVICE_PSRAM_MB must be 8 or 16")
 
+    # Lines two parts may share because their drivers take turns (each says how in its header).
+    shared_ok = {frozenset(("PIN_IR_TX", "PIN_IRDA_TX"))}  # ir_pio.c, irda_pio.c: TXD and the remote's LED
     on, waking = {}, set()
     for pin, what, kind, part, unit in use_pins(dev):
         if pin is None:
             warn.append(f"{what} is not a plain number, so it wasn't checked")
+            continue
+        if pin in on and frozenset((on[pin], what)) in shared_ok:
             continue
         if pin in on:
             bad.append(f"pin {pin} is used twice: {on[pin]} and {what}")
@@ -629,6 +633,8 @@ def write_pins(chip, board, parts, keys):
         for n in needs:
             if n.name in done:
                 continue
+            if n.optional and n.kind not in UNIT_KINDS:
+                continue  # another part may need it: written there, or left out
             done.add(n.name)
             fam, _, sig = n.kind.partition(".")
             v = None
