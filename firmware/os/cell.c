@@ -75,9 +75,11 @@ static const char *const SETUP[] = {
     "AT+CNMI=2,1,0,0,0",            /* a new text: +CMTI with its slot (and RI pulses) */
     "AT+CREG=1",                    /* registration changes as +CREG / +CEREG */
     "AT+CEREG=1",
+    "AT+CIREG=1", /* IMS (VoLTE) registration changes as +CIREGU (3GPP TS 27.007 8.71) */
     "AT+COPS=3,0", /* the operator by its long name */
     "AT+CREG?",
     "AT+CEREG?",
+    "AT+CIREG?",
     "AT+COPS?",
     "AT+CSQ",
     "AT+CPMS?", /* texts already waiting: how many, how many slots */
@@ -118,6 +120,7 @@ static int s_line_n;
 static char s_oper[CELL_OPER_MAX];
 static int s_bars = -1;
 static int s_creg, s_cereg; /* registration: 0 none, 1 home, 2 searching, 3 denied, 5 roaming */
+static int s_ims = -1;      /* IMS (VoLTE) registration: -1 not known, 0 no, 1 yes */
 static bool s_watch, s_want_csq, s_want_reg;
 static uint64_t s_watch_at;
 static int s_unread;
@@ -264,6 +267,11 @@ void cell_clear_unread(void)
     s_unread = 0;
 }
 
+int cell_volte(void)
+{
+    return cell_state() == CELL_READY ? s_ims : -1;
+}
+
 bool cell_sending(void)
 {
     return s_out_parts > 0;
@@ -303,6 +311,7 @@ static void reset(void)
     s_oper[0] = '\0';
     s_bars = -1;
     s_creg = s_cereg = 0;
+    s_ims = -1;
     s_read_n = s_del_n = 0;
     s_cur_slot = -1;
     s_scan_next = s_scan_total = s_scan_left = 0;
@@ -865,6 +874,18 @@ static void line(const char *l)
             s_oper[n] = '\0';
         }
         post(CELL_EV_STATUS, s_state);
+        return;
+    }
+    if (!strncmp(l, "+CIREG:", 7) || !strncmp(l, "+CIREGU:", 8)) {
+        /* the answer to AT+CIREG? is "n,reg_info[,ext_info]"; by itself just "reg_info" */
+        bool u = l[6] == 'U';
+        int ims = num_after(l, u ? "+CIREGU:" : "+CIREG:", u ? 0 : 1);
+        ims = ims == 1;
+        if (ims != s_ims) {
+            s_ims = ims;
+            LOG_I(TAG, "VoLTE %s", ims ? "registered" : "not registered");
+            post(CELL_EV_STATUS, s_state);
+        }
         return;
     }
     if (!strncmp(l, "+CREG:", 6) || !strncmp(l, "+CEREG:", 7)) {

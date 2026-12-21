@@ -8,10 +8,13 @@
 
 #include "hal.h"
 #include "os/bt.h"
+#include "os/call.h"
+#include "os/cell.h"
 #include "os/dt.h"
 #include "os/exp.h"
 #include "os/light.h"
 #include "os/media.h"
+#include "os/part.h"
 #include "os/tz.h"
 
 #define TAG      "battuse"
@@ -96,7 +99,7 @@ static battuse_item_t *item(battuse_kind_t kind, const char *name)
     if (s_day.n < BATTUSE_ITEMS) {
         battuse_item_t *it = &s_day.item[s_day.n++];
         memset(it, 0, sizeof(*it));
-        snprintf(it->name, sizeof(it->name), "%s", name);
+        snprintf(it->name, sizeof(it->name), "%.*s", BATTUSE_NAME - 1, name); /* cut to fit */
         it->kind = (uint8_t)kind;
         return it;
     }
@@ -149,6 +152,9 @@ void battuse_init(void)
             secs = (uint64_t)BATTUSE_DAYS * 86400;
         }
         battuse_add(BU_STANDBY, "Standby", (uint32_t)secs, BATTUSE_MA_STANDBY, 0);
+        if (cell_present() && cell_on()) { /* the modem stays on the network while off */
+            battuse_add(BU_CELL, "Cellular", (uint32_t)secs, BATTUSE_MA_CELL, 0);
+        }
     }
     write_block(&s_day);
 }
@@ -205,8 +211,12 @@ void battuse_tick(void)
     if (media_playing()) {
         battuse_add(BU_MEDIA, "Music", secs, BATTUSE_MA_MEDIA, 0);
     }
+    bool modem = cell_present() && cell_on();
+    if (modem) {
+        battuse_add(BU_CELL, "Cellular", secs, call_busy() ? BATTUSE_MA_CALL : BATTUSE_MA_CELL, 0);
+    }
     const exp_module_t *m = exp_module();
-    if (m && exp_powered()) {
+    if (m && exp_powered() && !(modem && part_src(PDA_FEAT_CELLULAR) == PDA_HERE_MODULE)) {
         battuse_add(BU_MODULE, m->name[0] ? m->name : "Module", secs, BATTUSE_MA_MODULE, 0);
     }
     if (now - s_saved_ms >= (uint64_t)BATTUSE_SAVE_S * 1000u) {
@@ -266,7 +276,7 @@ int battuse_sum(const battuse_day_t *days, int ndays, battuse_sum_t *out, int ma
                 continue;
             }
             s->charge += it->charge;
-            if (it->kind <= BU_STANDBY) {
+            if (it->kind <= BU_CELL) {
                 s->secs[it->kind] += it->secs;
             }
             s->times += it->times;

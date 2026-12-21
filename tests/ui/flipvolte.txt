@@ -1,0 +1,15 @@
+# themes: mono
+# device: phone
+# VoLTE on the flip phone (os/cell.c's cell_volte, docs/phone.md "Battery life"): the modem reports
+# its IMS registration (AT+CIREG, 3GPP TS 27.007); without it Calls warns that calls may not work.
+settime 2026-12-20 09:41
+wait 2500
+key call
+wait 100
+check flipvolte_on_$THEME
+cell volte off
+wait 300
+check flipvolte_off_$THEME
+cell volte on
+wait 300
+check flipvolte_back_$THEME

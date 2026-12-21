@@ -50,6 +50,7 @@ static int s_net = 1; /* 0 searching, 1 home, 3 denied, 5 roaming */
 static int s_csq = 20;
 static char s_oper[32] = "Almanac Mobile";
 static bool s_creg_urc, s_cereg_urc;
+static bool s_volte = true, s_ireg_urc; /* the network's IMS (VoLTE); AT+CIREG=1 */
 static char s_slot[SIM_SLOTS][SMS_PDU_HEX_MAX]; /* "" = empty */
 static sent_t s_sent[SENT_MAX];
 static int s_sent_n, s_fail;
@@ -101,6 +102,8 @@ static void ok(void)
     line("OK");
 }
 
+static bool registered(void);
+
 static void reg_urc(void)
 {
     char b[32];
@@ -110,6 +113,10 @@ static void reg_urc(void)
     }
     if (s_cereg_urc) {
         snprintf(b, sizeof(b), "+CEREG: %d", s_net);
+        line(b);
+    }
+    if (s_ireg_urc) {
+        snprintf(b, sizeof(b), "+CIREGU: %d", registered() && s_volte);
         line(b);
     }
 }
@@ -230,7 +237,7 @@ void sim_cell_power(bool on)
         s_rdy_at = hal_time_ms() + RDY_MS;
         s_running = false;
         s_echo = true;
-        s_creg_urc = s_cereg_urc = false;
+        s_creg_urc = s_cereg_urc = s_ireg_urc = false;
         s_pin_ok = s_pin[0] == '\0';
         s_cmd_n = 0;
         s_cmgs_len = -1;
@@ -413,6 +420,14 @@ static void command(const char *c)
         ok();
     } else if (!strncmp(c, "AT+CMUT=", 8)) {
         s_mic_off = c[8] == '1';
+        ok();
+    } else if (!strncmp(c, "AT+CIREG=", 9)) {
+        s_ireg_urc = c[9] == '1';
+        ok();
+    } else if (!strcmp(c, "AT+CIREG?")) {
+        char b[32];
+        snprintf(b, sizeof(b), "+CIREG: %d,%d", s_ireg_urc, registered() && s_volte);
+        line(b);
         ok();
     } else if (!strcmp(c, "AT+CSVM?")) {
         char b[48];
@@ -735,6 +750,13 @@ bool sim_cell_command(int argc, char **argv, const char **why)
     if (!strcmp(c, "pin") && argc == 2) {
         snprintf(s_pin, sizeof(s_pin), "%s", strcmp(argv[1], "none") ? argv[1] : "");
         s_pin_wrong = 0;
+        return true;
+    }
+    if (!strcmp(c, "volte") && argc == 2 && (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+        s_volte = !strcmp(argv[1], "on");
+        if (s_running && s_ireg_urc && registered()) {
+            line(s_volte ? "+CIREGU: 1" : "+CIREGU: 0");
+        }
         return true;
     }
     if (!strcmp(c, "network") && argc == 2) {

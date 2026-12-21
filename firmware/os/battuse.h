@@ -34,6 +34,8 @@
 #define BATTUSE_MA_MEDIA   150 /* decoding and the sound output */
 #define BATTUSE_MA_MODULE  200 /* a module powered, when it doesn't say */
 #define BATTUSE_MA_STANDBY 3   /* off (the sleep budget, CLAUDE.md §3) */
+#define BATTUSE_MA_CELL    15  /* a modem idle on the network, listening every 1.28-2.56 s */
+#define BATTUSE_MA_CALL    2500 /* a modem in a VoLTE call (docs/phone.md "Battery life") */
 
 typedef enum {
     BU_APP = 1, /* on screen */
@@ -44,6 +46,7 @@ typedef enum {
     BU_MEDIA,
     BU_MODULE,
     BU_STANDBY,
+    BU_CELL,    /* the modem: on the network (on or off), and calls */
 } battuse_kind_t;
 
 typedef struct {
@@ -88,7 +91,7 @@ int battuse_read(battuse_day_t *out, int max);
 typedef struct {
     char name[BATTUSE_NAME];
     uint32_t charge;
-    uint32_t secs[BU_STANDBY + 1]; /* by kind */
+    uint32_t secs[BU_CELL + 1]; /* by kind */
     uint32_t times;
 } battuse_sum_t;
 int battuse_sum(const battuse_day_t *days, int ndays, battuse_sum_t *out, int max, uint64_t *total);

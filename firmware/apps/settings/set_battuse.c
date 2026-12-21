@@ -126,7 +126,7 @@ static void details(int i)
 {
     const battuse_sum_t *s = &s_sum[i];
     char msg[320] = "", d[32], line[96];
-    for (int k = BU_APP; k <= BU_STANDBY; k++) {
+    for (int k = BU_APP; k <= BU_CELL; k++) {
         if (!s->secs[k] && !(k == BU_BG && s->times)) {
             continue;
         }
@@ -139,6 +139,8 @@ static void details(int i)
                      d, (unsigned)s->times);
         } else if (k == BU_STANDBY) {
             snprintf(line, sizeof(line), tr("Off: %s"), d);
+        } else if (k == BU_CELL) {
+            snprintf(line, sizeof(line), tr("On the network: %s"), d);
         } else {
             snprintf(line, sizeof(line), tr("On: %s"), d);
         }

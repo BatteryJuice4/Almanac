@@ -166,7 +166,9 @@ static void num_draw(ui_widget_t *w)
         ui_fb_fill_rect(x + tw + 1, r.y + 8, 2, r.h - 16, ui_role(UI_ROLE_CURSOR));
         return;
     }
-    const char *s = cell_state() == CELL_READY ? "Type a number, or choose a call." : cell_state_text();
+    const char *s = cell_state() != CELL_READY ? cell_state_text()
+                    : cell_volte() == 0          ? "No VoLTE here: calls may not work."
+                                                 : "Type a number, or choose a call.";
     ui_draw_text_centered(&ui_font_std, r, tr(s), fg);
 }
 

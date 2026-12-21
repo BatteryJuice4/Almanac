@@ -154,6 +154,36 @@ Closing the phone (`KEY_LID` down) turns the main screen off, but the OS keeps r
 it does while recording a track), so texts and mail arrive. `os/lid.c` draws the small screen each
 minute and when something on it changes. Opening wakes the phone; the side keys don't.
 
+## Battery life
+
+The goal (user, 2026-12-20): **at least two weeks** in standby with the modem on, so calls and texts
+arrive at once; the battery's size follows the whole phone's. **VoLTE is required**, and the design
+must suit a 5G-only future (`docs/decisions.md` 2026-12-20).
+
+- **The budget:** the modem idle on LTE, listening every 1.28-2.56 s, about 1-2 mA; the main chip
+  asleep 0.3 mA; the lid screen about 0.1 mA: 2-2.5 mA in all, so two weeks needs about 850 mAh.
+  PSM and long eDRX are not used (they delay calls by minutes). Estimates until a board is measured.
+- **Battery Use** (Settings ▸ Power) counts the modem as **Cellular**: on the network while open or
+  closed (`BATTUSE_MA_CELL`, 1.5 mA), and a call at `BATTUSE_MA_CALL` (250 mA). A cellular module on
+  the PDA is counted the same way instead of as a module (`tests/ui/flipbattuse.txt`).
+- **VoLTE:** the modem reports its IMS registration (`AT+CIREG`, 3GPP TS 27.007; `cell_volte()`), and
+  Calls says "No VoLTE here: calls may not work." when it has none (`tests/ui/flipvolte.txt`). The
+  commands are from the standard, untested on a modem; the A7670 manual must confirm them.
+- **Already quiet:** the signal is asked for only while Messages or Calls shows (`cell_watch`), calls
+  are polled (`AT+CLCC`, 5 s) only during one, and nothing uses cellular data (the OS has none).
+- **The big one, not done: a closed phone dozes.** Today closing the lid keeps the main chip awake
+  (`doze()` in `os/os.c`) to run the lid's clock and hear the modem, about 20 mA by Battery Use's
+  estimate: days, not weeks ("Small screen" in `tests/ui/flipbattuse.txt`). Two weeks needs the
+  main chip **asleep** while closed and nothing plays or records, woken by the modem's RI (a call or
+  a text), the lid opening, and an RTC alarm once a minute for the lid's clock (or a lid without
+  the minute). That is a change to the power architecture: **the user decides** (asked 2026-12-20).
+- **Modem sleep** (`AT+CSCLK=1`) needs the modem's DTR wired to the main chip, to wake its UART
+  before a command: a pin to choose with the schematic.
+- **Still to do:** a setting to switch the lid screen off; the fast path from RI to ringing after a
+  wake (under 1 s); measuring idle at good and poor signal, a call, a text and an hour of lid screen
+  with the Power Profiler (`docs/power-log.md`); choosing the modem by measured idle current (SIMCom
+  A7670, Quectel EG915U / EC200U, Fibocom) and checking a RedCap module's for later.
+
 ## In the simulator
 
 `pda-sim --device phone` draws the whole phone; its keys can be clicked. On the PC's keyboard: the

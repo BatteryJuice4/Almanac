@@ -1347,3 +1347,6 @@ The texts are in the Trash: put them back from there.	Los mensajes están en la 
 Texts	Mensajes	Messages	Nachrichten	メッセージ	Messaggi	Mensagens	Wiadomości	Повідомлення	Μηνύματα
 Text from %s	Mensaje de %s	Message de %s	Nachricht von %s	%sからのメッセージ	Messaggio da %s	Mensagem de %s	Wiadomość od %s	Повідомлення від %s	Μήνυμα από %s
 The camera is off	La cámara está apagada	L’appareil photo est éteint	Die Kamera ist aus	カメラはオフです	La fotocamera è spenta	A câmera está desligada	Aparat jest wyłączony	Камеру вимкнено	Η κάμερα είναι κλειστή
+On the network: %s	En la red: %s	Sur le réseau : %s	Im Netz: %s	ネットワーク接続: %s	In rete: %s	Na rede: %s	W sieci: %s	У мережі: %s	Στο δίκτυο: %s
+Cellular	Red móvil	Réseau mobile	Mobilfunk	モバイル通信	Rete mobile	Rede móvel	Sieć komórkowa	Мобільна мережа	Δίκτυο κινητής
+No VoLTE here: calls may not work.	Sin VoLTE aquí: puede que las llamadas no funcionen.	Pas de VoLTE ici : les appels peuvent échouer.	Hier kein VoLTE: Anrufe gehen vielleicht nicht.	ここではVoLTEが使えません。通話できない場合があります。	Niente VoLTE qui: le chiamate potrebbero non funzionare.	Sem VoLTE aqui: as chamadas podem não funcionar.	Brak VoLTE: połączenia mogą nie działać.	Тут немає VoLTE: дзвінки можуть не працювати.	Χωρίς VoLTE εδώ: οι κλήσεις ίσως δεν λειτουργούν.

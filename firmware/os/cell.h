@@ -71,6 +71,9 @@ cell_state_t cell_state(void);
 const char *cell_operator(void);
 int cell_bars(void);
 bool cell_roaming(void);
+/* VoLTE (IMS registration, which voice calls need where 2G and 3G are gone; docs/phone.md
+ * "Battery life"): 1 registered, 0 not, -1 not known (not ready, or the modem won't say). */
+int cell_volte(void);
 /* One line for a status bar: "Almanac Mobile", "No SIM card", "Cellular is off"... */
 const char *cell_state_text(void);
 

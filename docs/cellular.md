@@ -35,6 +35,7 @@ AT+CMGF=0                    PDU mode: we code the messages ourselves (os/sms_pd
 AT+CPMS="SM","SM","SM"       texts are kept on the SIM
 AT+CNMI=2,1,0,0,0            a new text: +CMTI: "SM",<slot> (and a pulse on RI)
 AT+CREG=1, AT+CEREG=1        registration changes reported (+CREG: n / +CEREG: n)
+AT+CIREG=1, AT+CIREG?        IMS (VoLTE) registration (+CIREGU: n; 3GPP TS 27.007 8.71): cell_volte()
 AT+COPS=3,0                  the operator by its long name
 AT+CREG?, AT+CEREG?, AT+COPS?, AT+CSQ, AT+CPMS?
 ```
