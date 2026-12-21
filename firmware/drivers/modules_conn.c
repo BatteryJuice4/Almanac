@@ -3,7 +3,9 @@
  *
  * pins.h:
  *   PIN_EXP_DET         in                  grounded by a module (pulled up here)
- *   PIN_EXP_INT         wake                the module's interrupt, active low (pulled up here)
+ *   PIN_EXP_INT         wake  !TCA_EXP_INT  the module's interrupt, active low (pulled up here)
+ *   TCA_EXP_INT         tca?                or on a TCA8418 spare pin, listed in TCA_SPARE_PINS as
+ *                                           TCA_STATUS_PULLUP: it then wakes through the keypad's INT
  *   PIN_EXP_CS          out                 the module's SPI chip select, active low
  *   PIN_EXP_UART_INST   uart  =0            which of the chip's UARTs
  *   PIN_EXP_UART_TX     uart.tx
@@ -22,6 +24,9 @@
 #include "os/evt.h"
 #include "pins.h"
 #include "port.h"
+#ifdef TCA_EXP_INT
+#include "drivers/keys_tca8418.h"
+#endif
 
 #define TAG       "exp"
 #define SETTLE_MS 10 /* EXP_3V3 rise and the EEPROM's power-up */
@@ -53,6 +58,23 @@ static void pin_changed(int pin)
     }
 }
 
+#ifdef TCA_EXP_INT
+/* From the buttons' task when a TCA8418 status pin changed: INT falling is the module's call. */
+static void tca_changed(void)
+{
+    static bool was_low;
+    uint32_t lv;
+    if (!keys_tca8418_inputs(&lv)) {
+        return;
+    }
+    bool low = !(lv >> TCA_EXP_INT & 1u);
+    if (low && !was_low && s_powered) {
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_INT, 0);
+    }
+    was_low = low;
+}
+#endif
+
 static void hook_pins(void)
 {
     if (s_hooked) {
@@ -60,14 +82,20 @@ static void hook_pins(void)
     }
     s_hooked = true;
     port_pin(PIN_EXP_DET, PORT_PULLUP);
+#ifdef PIN_EXP_INT
     port_pin(PIN_EXP_INT, PORT_PULLUP);
+#endif
     port_pin(PIN_EXP_UART_TX, PORT_FLOAT);
     port_pin(PIN_EXP_UART_RX, PORT_FLOAT);
     port_pin(PIN_EXP_CS, PORT_FLOAT);
     port_pin_watch(PIN_EXP_DET, PORT_FALLS | PORT_RISES, pin_changed);
-    port_pin_watch(PIN_EXP_INT, PORT_FALLS, pin_changed);
     port_pin_watch_on(PIN_EXP_DET, true);
+#ifdef PIN_EXP_INT
+    port_pin_watch(PIN_EXP_INT, PORT_FALLS, pin_changed);
     port_pin_watch_on(PIN_EXP_INT, true);
+#else
+    keys_tca8418_on_status(tca_changed); /* INT on the TCA8418 (pulled up there) */
+#endif
 }
 
 static drv_state_t start(void);
@@ -77,7 +105,9 @@ static drv_state_t start(void)
 {
     hook_pins();
     port_spin_us(50); /* the pull-ups settle */
+#ifdef PIN_EXP_INT
     drv_wake_line(PIN_EXP_INT, false, false, hal_exp_present);
+#endif
     drv_note(&drv_modules_conn, "%s", hal_exp_present() ? "a module is in" : "empty");
     return DRV_PRESENT;
 }

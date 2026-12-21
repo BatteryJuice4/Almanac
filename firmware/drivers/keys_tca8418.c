@@ -23,7 +23,7 @@
  * Status inputs (BQ25185 STAT1/2, Qi, USB VBUS) go into the same queue as GPI events:
  * the chip then reports both edges (SCPS215G 8.3.1.2; its plain GPI interrupt fires on
  * one edge only, 8.6.2.14). Their debounce is off so their levels read true at any time
- * (keys_tca8418_inputs). A change is told to keys_tca8418_on_status()'s function.
+ * (keys_tca8418_inputs). A change is told to the functions given to keys_tca8418_on_status().
  *
  * UNTESTED ON HARDWARE.
  */
@@ -55,7 +55,7 @@ static tca8418_t s_dev = {.bus = &s_bus, .addr = I2C_ADDR_TCA8418};
 static bool s_present;
 static port_lock_t s_lock;
 static port_sem_t s_irq;
-static void (*s_status)(void);
+static void (*s_status[KEYS_TCA8418_LISTENERS])(void);
 
 /* The key code for a chip key number, from KEYPAD_MAP; KEY_NONE if not fitted. */
 static evt_key_t key_code(uint8_t key)
@@ -112,8 +112,8 @@ static void handle_events(void)
             evt_post_key(tca8418_ev_pressed(ev[i]) ? EVT_KEY_DOWN : EVT_KEY_UP, k);
         }
     }
-    if ((status || overflow) && s_status) {
-        s_status(); /* after an overflow, one may have been lost */
+    for (int i = 0; (status || overflow) && i < KEYS_TCA8418_LISTENERS && s_status[i]; i++) {
+        s_status[i](); /* after an overflow, one may have been lost */
     }
 }
 
@@ -190,7 +190,13 @@ static drv_state_t start(void)
 
 void keys_tca8418_on_status(void (*fn)(void))
 {
-    s_status = fn;
+    for (int i = 0; i < KEYS_TCA8418_LISTENERS; i++) {
+        if (!s_status[i] || s_status[i] == fn) {
+            s_status[i] = fn;
+            return;
+        }
+    }
+    LOG_E(TAG, "no room for another status listener");
 }
 
 bool keys_tca8418_out(int pin, bool high)

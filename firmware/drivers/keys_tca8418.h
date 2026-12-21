@@ -21,7 +21,9 @@ bool keys_tca8418_out(int pin, bool high);
 bool keys_tca8418_inputs(uint32_t *levels); /* all 18 pins, bit n = pin n */
 /* Whether a status pin's changes are told (a line that toggles for no good reason). */
 bool keys_tca8418_status_events(int pin, bool on);
-/* fn is called from the buttons' task when a status pin changed. */
+/* fn is called from the buttons' task when a status pin changed; up to KEYS_TCA8418_LISTENERS
+ * parts may ask (each then reads the levels it cares about). */
+#define KEYS_TCA8418_LISTENERS 4
 void keys_tca8418_on_status(void (*fn)(void));
 
 #endif

@@ -4604,3 +4604,11 @@ and the display's SCS stays on GP22 with the buzzer to take GP20.
 Block 4 (`hardware/rev0/sheets/04_clock.kicad_sch`): the RV-3032-C7 with the CPH3225A supercap, as planned
 (application manual 8.3); INT on the TCA8418's ROW4 as the approved pin plan said (`TCA_RTC_INT`), so the
 clock driver can now take its INT from a TCA8418 pin.
+
+## 2026-12-21: Rev 0 block 5, touch; PENIRQ on GP2, the module's INT on the TCA8418
+
+`hardware/rev0/sheets/05_touch.kicad_sch`: the TSC2007 and the touch panel's connector. A change to the
+approved Rev 0 plan, under the user's free hand for Rev 0: PENIRQ takes GP2 alone instead of sharing GP3 with
+the keypad's INT, and the expansion INT moves to the TCA8418's COL8 (the connector's spare EXP_GPIO is not
+wired on Rev 0; Rev 1 keeps both on their own pins). It avoids two drivers sharing one watched pin, which no
+port supports yet. `docs/expansion.md` and `hardware/rev0/README.md` updated.

@@ -47,8 +47,8 @@ make everything fit on Rev 0:
 | Pin | Signal | Was |
 |---|---|---|
 | GP0 / GP1 | Expansion UART TX / RX | same |
-| GP2 | Expansion INT (wakes) | same |
-| **GP3** | **WAKE_INT: TCA8418 INT + TSC2007 PENIRQ + NFC wake** (open drain, pulled up) | module detect (now TCA8418) |
+| **GP2** | **TSC2007 PENIRQ** (wakes; changed at block 5) | expansion INT (now the TCA8418's COL8) |
+| **GP3** | **WAKE_INT: TCA8418 INT + NFC wake** (open drain, pulled up; PENIRQ left it at block 5) | module detect (now TCA8418) |
 | GP4 / GP5 | I2C0 SDA / SCL (also the Qw/ST connector) | same |
 | GP6 | Expansion SPI CS | same |
 | GP7 | NFC IRQ | same |
@@ -67,7 +67,8 @@ make everything fit on Rev 0:
 
 **Expander outputs (8):** display DISP, 5 V boost enable, microSD power, NFC power, IR receiver power, 940 nm LED
 enable, IrDA shutdown, sense enable (battery divider and wheel). **TCA8418 spares:** ROW4 RTC INT, ROW5 module
-detect, ROW6 card detect, COL4 vibration motor (output). The keypad, charger, Qi and VBUS pins stay as they are.
+detect, ROW6 card detect, COL4 vibration motor (output), **COL8 expansion INT** (block 5: in place of the
+connector's spare EXP_GPIO, not wired on Rev 0). The keypad, charger, Qi and VBUS pins stay as they are.
 No pin is left over; a second expander or a TCA8418 column can take later additions.
 
 What this costs: one small chip and its two capacitors; the touch and keypad wake share a line (a key pressed
@@ -178,6 +179,16 @@ Firmware: `TCA_RTC_INT` in pins.h in place of `PIN_RTC_INT`; `clock_rv3032.c` ta
 the board through the keypad's INT, and the RP2350's own timer wakes it on time as well; telling an alarm
 wake from a key press is block 6's job (the shared wake line). The C7 footprint and the supercap's land
 pattern are made at the layout (none in KiCad's library).
+
+**Block 5 (2026-12-21): done as a draft, with a change to the pin plan.** The TSC2007 (SBAS405A Figure 19:
+0.1 uF and 1 uF at VDD/REF; A0, A1 and AUX to GND, address 0x48) and the 4-wire panel's tail on a 1.0 mm
+4-contact FFC connector (J5; the pitch and X+/Y+/X-/Y- order to match the panel chosen). **PENIRQ gets GP2 to
+itself** and the expansion module's INT moves to the TCA8418's COL8, where the connector's spare EXP_GPIO was
+(not wired on Rev 0). Why: sharing GP3 between PENIRQ and the keypad's INT needs two drivers watching one pin
+(the port watches a pin for one driver at a time, and a pen held down keeps the line low under the keypad's
+level interrupt); moving a slow line to the TCA8418 costs nothing that Rev 0 tests. Firmware: `TCA_EXP_INT`
+in pins.h, `modules_conn.c` takes INT from either a pin or the TCA8418 (a module's call then wakes the board
+through the keypad's INT), and the TCA8418 driver tells up to four parts about its status pins.
 
 ## The blocks, in order
 

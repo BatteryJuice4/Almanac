@@ -16,9 +16,9 @@ for more are in `docs/modules.md`.
 | SPI SCK / MOSI / MISO | GP18 / GP19 / GP16 (shared with the microSD card, spi0) | |
 | EXP_CS | GP6 | the module's SPI chip select (active low) |
 | UART TX / RX | GP0 / GP1 (uart0) | PDA TX → module RX; 3.3 V levels |
-| EXP_INT | GP2 | module → PDA, active low, open drain; wakes the PDA |
+| EXP_INT | GP2 (Rev 0: the TCA8418's COL8, waking through the keypad's INT) | module → PDA, active low, open drain; wakes the PDA |
 | EXP_DET | GP3 | pulled up on the PDA, tied to GND on the module: low = a module is in; wakes the PDA |
-| EXP_GPIO | a TCA8418 GPIO | spare, module-defined |
+| EXP_GPIO | a TCA8418 GPIO | spare, module-defined. **Not wired on Rev 0** (its TCA8418 pin carries EXP_INT, block 5, 2026-12-21) |
 
 All Rev 0 assignments are PROVISIONAL (`firmware/devices/rev0/pins.h`). Rev 1 (RP2350B) has the
 pins to give every signal its own GPIO.

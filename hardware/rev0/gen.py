@@ -244,6 +244,8 @@ def block1(path, page):
     # GP27 (its ADC twin GP41 is kept floating by the firmware).
     for num, net in (("11", "LCD_SCLK"), ("12", "LCD_SI"), ("29", "LCD_SCS"), ("32", "FL_PWM")):
         s.term(U, um, num, "glabel", net, length=7.62, shape="output")
+    # Block 5: the touch controller's PENIRQ on GP2 (the module's INT moved to the TCA8418 to make room).
+    s.term(U, um, "4", "glabel", "TOUCH_PENIRQ", length=7.62, shape="input")
 
     # Ground's power flag (the battery, through passive parts, is its source); +3V3 is driven by block 2.
     s.power("power:GND", (226.06, 106.68))
@@ -263,7 +265,7 @@ def block1(path, page):
            "roughly 25 + 12 uA (estimate). If it matters, remove R5 and R17 on the module.",
            (30.48, 172.72))
     s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
-           "3: GP8/GP9/GP22 display, GP27 front light). Each later block wires its own\n"
+           "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -666,6 +668,60 @@ def block4(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 5: touch
+
+def block5(path, page):
+    s = Sheet("05_touch", PROJECT, path, title="Rev 0: touch", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 5 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    T = "Driver_Display:TSC2007xPW"
+    J = "Connector_Generic_MountingPin:Conn_01x04_MountingPin"
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "C"),
+                      ("Connector_Generic_MountingPin", "Conn_01x04_MountingPin"), ("Driver_Display", "TSC2007xPW")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+
+    # The TSC2007 (SBAS405A, Figure 19 and "Layout"): 0.1 uF at VDD/REF, plus 1 uF; address 0x48 (A0 = A1 = 0).
+    u8 = (152.4, 88.9)
+    s.symbol(T, "U8", "TSC2007IPW", u8, footprint="Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
+             props={"MPN": "TSC2007IPWR", "Note": "I2C 0x48 (A0, A1 low)"},
+             ref_at=(u8[0] + 2.54, u8[1] - 16.51), val_at=(u8[0] + 2.54, u8[1] + 16.51))
+    s.term(T, u8, "1", "3v3", length=5.08)
+    s.term(T, u8, "6", "gnd")
+    for num, net in (("2", "TOUCH_XP"), ("3", "TOUCH_YP"), ("4", "TOUCH_XM"), ("5", "TOUCH_YM")):
+        s.term(T, u8, num, "label", net, length=10.16)
+    s.term(T, u8, "10", "glabel", "TOUCH_PENIRQ", length=7.62, shape="output")
+    s.term(T, u8, "11", "glabel", "I2C_SDA", length=7.62)
+    s.term(T, u8, "12", "glabel", "I2C_SCL", length=7.62)
+    s.term(T, u8, "14", "gnd", length=5.08)
+    s.term(T, u8, "13", "gnd", length=7.62)
+    s.term(T, u8, "16", "gnd", length=5.08)
+    for c, v, x, note, fp in (("C23", "100nF", 109.22, "at VDD/REF, close to the pin", FP_C0402),
+                              ("C24", "1uF", 121.92, "bulk (SBAS405A, Layout: 1-10 uF)", FP_C0402)):
+        at = (x, 124.46)
+        s.symbol("Device:C", c, v, at, footprint=fp, props={"LCSC": "C1525" if v == "100nF" else "C52923", "Note": note},
+                 ref_at=(x + 2.54, at[1] - 1.27), val_at=(x + 2.54, at[1] + 1.27))
+        s.term("Device:C", at, "1", "3v3")
+        s.term("Device:C", at, "2", "gnd")
+
+    # The 4-wire panel's tail: 1.0 mm FFC, 4 contacts (the order varies between panels: check the panel's sheet).
+    j5 = (68.58, 88.9)
+    s.symbol(J, "J5", "Touch panel", j5, rot=0,
+             footprint="Connector_FFC-FPC:Molex_200528-0040_1x04-1MP_P1.00mm_Horizontal",
+             props={"MPN": "200528-0040", "Note": "provisional: pitch, contact side and the X+/Y+/X-/Y- order to match "
+                    "the panel chosen"},
+             ref_at=(j5[0] - 2.54, j5[1] - 7.62), val_at=(j5[0] + 3.81, j5[1] + 10.16))
+    for num, net in (("1", "TOUCH_XP"), ("2", "TOUCH_YP"), ("3", "TOUCH_XM"), ("4", "TOUCH_YM")):
+        s.term(J, j5, num, "label", net, length=10.16)
+    s.term(J, j5, "MP", "gnd")
+
+    s.text("PENIRQ (pulled up inside the TSC2007, 50 or 90 kOhm) goes to GP2 alone and wakes the board.\n"
+           "The TSC2007 draws under 1 uA between conversions, so it stays powered. Its enhanced ESD protection\n"
+           "covers the panel lines (the panel sits inside the case; no TVS here). AUX is unused (to GND).",
+           (25.4, 160.02))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -677,6 +733,7 @@ BLOCKS = [
     ("02 Power", "sheets/02_power.kicad_sch", block2),
     ("03 Display", "sheets/03_display.kicad_sch", block3),
     ("04 Clock", "sheets/04_clock.kicad_sch", block4),
+    ("05 Touch", "sheets/05_touch.kicad_sch", block5),
 ]
 
 

@@ -76,6 +76,8 @@ def needs_of(path):
                 instead, _, rest = rest[1:].partition(" ")
             out.append(Need(name, kind, default and default.strip(), instead, rest.strip(),
                             args or ""))
+        elif on and re.match(r" \*\s{6,}\S", line):
+            continue  # the last entry's description, carried on
         elif on:
             break
     return out
