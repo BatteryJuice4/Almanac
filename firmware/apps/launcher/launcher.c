@@ -413,6 +413,50 @@ static bool cell_origin(int i, int *x, int *y)
     return true;
 }
 
+/* Draws t (already translated) need pixels narrower than its width, centred in w from x: a pixel from at most
+ * every other letter gap, picked evenly, then a pixel from each space, so a name a little too wide keeps its
+ * font and a clear gap to the next cell's name. Returns false, drawing nothing, if t cannot lose that much. */
+static bool squeeze_text(const ui_font_t *f, int x, int y, int w, const char *t, int need, ui_color_t c)
+{
+    int len, spaces = 0, gaps = 0, n = 0;
+    for (const char *p = t; utf8_decode(p, -1, &len) != 0; p += len) {
+        uint32_t cp = utf8_decode(p, -1, NULL);
+        const ui_glyph_t *g = ui_font_glyph(f, cp);
+        if (!g) {
+            continue;
+        }
+        if (cp == ' ') {
+            spaces++;
+        } else if (g->advance > g->width && p[len] != '\0') {
+            gaps++;
+        }
+        n++;
+    }
+    int from_gaps = need < gaps / 2 ? need : gaps / 2; /* at most every other gap: letters stay apart */
+    int from_spaces = need - from_gaps;
+    if (n == 0 || from_spaces > spaces) { /* a space keeps all but one pixel: words stay apart */
+        return false;
+    }
+    int tw = ui_text_width(f, t) - need, si = 0, gi = 0;
+    x += (w - tw) / 2;
+    for (uint32_t cp; (cp = utf8_decode(t, -1, &len)) != 0; t += len) {
+        const ui_glyph_t *g = ui_font_glyph(f, cp);
+        if (!g) {
+            continue;
+        }
+        ui_glyph_draw(f, g, x, y, c);
+        int adv = g->advance;
+        if (cp == ' ') {
+            adv -= si++ < from_spaces;
+        } else if (g->advance > g->width && t[len] != '\0') {
+            adv -= (gi + 1) * from_gaps / gaps - gi * from_gaps / gaps; /* evenly: from_gaps of the gaps */
+            gi++;
+        }
+        x += adv;
+    }
+    return true;
+}
+
 static void draw_cell(int index)
 {
     int x, y;
@@ -435,11 +479,15 @@ static void draw_cell(int index)
         icon_generic(ix, iy, sel);
     }
     const ui_font_t *f = &ui_font_std;
-    const char *t = app->label ? app->label : launcher_app_title(app);
-    int tw = ui_text_width(f, t);
-    int maxw = CELL_W + 1; /* may touch the gap between cells */
-    int tx = tw > maxw ? x - 1 : x + (CELL_W - tw) / 2;
-    ui_text_draw_trunc(f, tx, y + 42, t, maxw, ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT));
+    const char *t = tr_fixed(app->label ? app->label : launcher_app_title(app));
+    ui_color_t tc = ui_role(sel ? UI_ROLE_SELECT_TEXT : UI_ROLE_TEXT);
+    int tw = ui_text_width(f, t), ty = y + 42;
+    int room = CELL_W - 4; /* a gap between two cells' names wider than a space: "Date Book" and "Expenses" */
+    if (tw <= room) {
+        ui_text_draw(f, x + (CELL_W - tw) / 2, ty, t, tc);
+    } else if (!squeeze_text(f, x, ty, CELL_W, t, tw - room, tc)) {
+        ui_text_draw_trunc(f, x - 1, ty, t, CELL_W + 1, tc); /* may touch the gap; the small font or cut short */
+    }
 }
 
 static void draw_heading(int r, int y)
