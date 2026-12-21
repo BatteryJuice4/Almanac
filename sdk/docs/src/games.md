@@ -119,6 +119,13 @@ screen changed, and a still screen uses the least battery.
 - **Tunes** are written as text: `pda.tune(1, "T200 O5 C16 G16")` (tempo, octave, notes with
   their lengths). Voice 0 is for music and voices 1 and 2 for effects. On a buzzer they take
   turns; with a speaker they play together. They are silent when the user turned sounds off.
+- **The tune editor**: **Project ▸ New Tune...** makes `sounds/<name>.mml`, a file with up to three
+  voices (`@0`, `@1`, `@2`; lines starting with `;` are notes for you). Studio draws the notes as a
+  piano roll, plays them as the device's speaker does, and can export a WAV. Saving also writes the
+  code your app uses: `require("sounds.theme").play()` in Lua, `#include "../sounds/theme.h"` in C,
+  `include!("../sounds/theme.rs")` in Rust. **Project ▸ New Sound Effect...** (or **Sound Effect...**
+  in the editor) turns a few numbers into a short effect: start from Coin, Jump, Hit, Laser, Power-up,
+  Explosion, Blip or Fall, change the pitches, steps, loudness and roughness, or press **Surprise Me**.
 - **Saved games**: `pda.save_game(slot, text)` keeps up to 16 KB of text in slots 0 to 9.
   `pda.load_game(slot)` gives it back.
 - **High scores**: `pda.add_score(table, name, score)` keeps the ten best and returns the new

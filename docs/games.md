@@ -54,6 +54,10 @@ Scenes are a Lua module (`sdk/lua/scene.lua`: `scene.go`, files `scenes/<name>.l
   placed on the grid or freely, with names and properties. Saved as Tiled's `.tmj` / `.tsj`.
 - **Sprite editor**: frames of a sheet drawn in the pixel editor, named animations with frame times, a
   preview that plays, onion skin, the collision box. Saved as a `.tsj` tileset.
+- **Tune editor** (2026-12-21): `.mml` files with three voices (`@0`-`@2`), read exactly as `os/game_tune.c`
+  reads them, a piano roll, playing as the speaker does, WAV export, and the code for the app written on saving
+  (`sounds/<name>.lua`, `.h` or `.rs`). **Sound-effect maker**: presets (Coin, Jump, Hit, Laser, Power-up,
+  Explosion, Blip, Fall) and a few numbers to a short tune for voice 1 or 2.
 - **Scenes**: the project's maps and `scenes/` in a list, new ones from a template, Run from one.
 - **Game tools** (Device): collision boxes drawn over the game, the frame rate, slow motion, frame by
   frame, the device's real speed; held keys kept in recorded tests.
