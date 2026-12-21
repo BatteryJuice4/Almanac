@@ -34,6 +34,7 @@
 #include "ir.pio.h"
 #include "os/evt.h"
 #include "pins.h"
+#include "port.h"
 
 #define TAG "ir"
 
@@ -131,9 +132,7 @@ static bool ir_init(void)
     s_init = true;
 
     /* Receiver off, its output without pulls (see the header). */
-    gpio_init(PIN_IR_RX_PWR);
-    gpio_put(PIN_IR_RX_PWR, 0);
-    gpio_set_dir(PIN_IR_RX_PWR, GPIO_OUT);
+    port_pin(PIN_IR_RX_PWR, PORT_LOW); /* a GPIO or the expander's pin (hal/port.h PORT_XPIN) */
     gpio_init(PIN_IR_RX);
     gpio_disable_pulls(PIN_IR_RX);
 
@@ -216,7 +215,7 @@ void hal_ir_learn(bool on)
     if (on) {
         s_cap_n = 0;
         s_cap_seen = 0;
-        gpio_put(PIN_IR_RX_PWR, 1);
+        port_pin_set(PIN_IR_RX_PWR, true);
         pio_gpio_init(s_rx_pio, PIN_IR_RX);
         gpio_disable_pulls(PIN_IR_RX); /* the receiver has its own pull-up */
         pio_sm_clear_fifos(s_rx_pio, s_rx_sm);
@@ -234,7 +233,7 @@ void hal_ir_learn(bool on)
         pio_set_irqn_source_enabled(s_rx_pio, 0,
                                     pio_get_rx_fifo_not_empty_interrupt_source(s_rx_sm), false);
         s_learning = false;
-        gpio_put(PIN_IR_RX_PWR, 0);
+        port_pin_set(PIN_IR_RX_PWR, false);
         gpio_init(PIN_IR_RX); /* plain input, no pulls: nothing back-powers the receiver */
         gpio_disable_pulls(PIN_IR_RX);
         LOG_I(TAG, "receiver off");

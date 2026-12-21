@@ -43,6 +43,7 @@
 #include "os/evt.h"
 #include "pico/time.h"
 #include "pins.h"
+#include "port.h"
 
 #define TAG "irda"
 
@@ -145,9 +146,7 @@ const drv_t drv_irda_pio = {"IrDA (TFDU4101)", start};
 
 static drv_state_t start(void)
 {
-    gpio_init(PIN_IRDA_SD); /* shut down (the board's pull-up agrees) */
-    gpio_put(PIN_IRDA_SD, 1);
-    gpio_set_dir(PIN_IRDA_SD, GPIO_OUT);
+    port_pin(PIN_IRDA_SD, PORT_HIGH); /* shut down (the board's pull-up agrees); maybe the expander's */
     gpio_init(PIN_IRDA_TX); /* LED off */
     gpio_put(PIN_IRDA_TX, 0);
     gpio_set_dir(PIN_IRDA_TX, GPIO_OUT);
@@ -191,7 +190,7 @@ static drv_state_t start(void)
     }
     LOG_I(TAG, "ready (tx pio%u sm%u, rx pio%u sm%u)", (unsigned)PIO_NUM(s_pio_tx), s_sm_tx,
           (unsigned)PIO_NUM(s_pio_rx), s_sm_rx);
-    drv_note(&drv_irda_pio, "GP%d-%d on PIO", PIN_IRDA_TX, PIN_IRDA_SD);
+    drv_note(&drv_irda_pio, "GP%d-%d on PIO, SD pin %d", PIN_IRDA_TX, PIN_IRDA_RX, PIN_IRDA_SD);
     return DRV_UNSEEN; /* it has no ID to ask for */
 }
 
@@ -213,7 +212,7 @@ void hal_irda_power(bool on)
         pio_gpio_init(s_pio_rx, PIN_IRDA_RX);
         gpio_disable_pulls(PIN_IRDA_RX);
         pio_sm_set_enabled(s_pio_tx, s_sm_tx, true);
-        gpio_put(PIN_IRDA_SD, 0);
+        port_pin_set(PIN_IRDA_SD, false);
         rx_start();
         return;
     }
@@ -232,7 +231,7 @@ void hal_irda_power(bool on)
     pio_sm_exec(s_pio_tx, s_sm_tx, pio_encode_jmp(s_off_tx));
     gpio_set_function(PIN_IRDA_TX, GPIO_FUNC_SIO); /* driven low (gpio_put above) */
     gpio_set_function(PIN_IRDA_RX, GPIO_FUNC_SIO);
-    gpio_put(PIN_IRDA_SD, 1);
+    port_pin_set(PIN_IRDA_SD, true);
     s_rx_tail = s_rx_head;
     s_posted = false;
 }

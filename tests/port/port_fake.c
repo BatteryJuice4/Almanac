@@ -11,6 +11,7 @@
 #include "drivers/fat_vol.h"
 #include "pins.h"
 #include "port.h"
+#include "xpin.h"
 #include "rv3032.h"
 #include "sd_fake.h"
 #include "tca8418.h"
@@ -294,11 +295,19 @@ static void change(int pin, const port_pin_mode_t *mode, const fake_drive_t *dri
 
 void port_pin(int pin, port_pin_mode_t mode)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_mode(pin - PORT_XPIN_BASE, mode);
+        return;
+    }
     change(pin, &mode, NULL, NULL);
 }
 
 void port_pin_set(int pin, bool high)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_set(pin - PORT_XPIN_BASE, high);
+        return;
+    }
     if (!fake_pin_is_output(pin)) {
         fprintf(stderr, "port_fake: pin %d set, but it is no output\n", pin);
         abort();
@@ -308,6 +317,9 @@ void port_pin_set(int pin, bool high)
 
 bool port_pin_get(int pin)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return xpin_get(pin - PORT_XPIN_BASE);
+    }
     pthread_mutex_lock(&s_pins);
     bool l = level(pin);
     pthread_mutex_unlock(&s_pins);
@@ -316,6 +328,9 @@ bool port_pin_get(int pin)
 
 bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return false;
+    }
     s_pin[pin].when = when;
     s_pin[pin].fn = fn;
     return true;
@@ -323,6 +338,9 @@ bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 
 void port_pin_watch_on(int pin, bool on)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return;
+    }
     change(pin, NULL, NULL, &on);
 }
 

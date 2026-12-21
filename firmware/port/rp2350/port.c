@@ -28,6 +28,7 @@
 #include "pico/rand.h"
 #include "pico/stdlib.h"
 #include "port.h"
+#include "xpin.h"
 #include "rp2350.h"
 #include "semphr.h"
 #include "task.h"
@@ -206,6 +207,10 @@ static volatile unsigned s_watches;
 
 void port_pin(int pin, port_pin_mode_t mode)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_mode(pin - PORT_XPIN_BASE, mode);
+        return;
+    }
     uint p = (uint)pin;
     if (mode == PORT_LOW || mode == PORT_HIGH) {
         gpio_put(p, mode == PORT_HIGH); /* the level first, so the pin never glitches */
@@ -219,11 +224,18 @@ void port_pin(int pin, port_pin_mode_t mode)
 
 void port_pin_set(int pin, bool high)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_set(pin - PORT_XPIN_BASE, high);
+        return;
+    }
     gpio_put((uint)pin, high);
 }
 
 bool port_pin_get(int pin)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return xpin_get(pin - PORT_XPIN_BASE);
+    }
     return gpio_get((uint)pin);
 }
 
@@ -263,6 +275,9 @@ static void pins_irq(void)
 
 bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return false;
+    }
     uint32_t st = port_critical_enter();
     unsigned i = s_watches;
     bool ok = i < WATCHES;
@@ -281,6 +296,9 @@ bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 
 void port_pin_watch_on(int pin, bool on)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return;
+    }
     for (unsigned i = 0; i < s_watches; i++) {
         if (s_watch[i].pin == pin) {
             gpio_acknowledge_irq((uint)pin, GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE);

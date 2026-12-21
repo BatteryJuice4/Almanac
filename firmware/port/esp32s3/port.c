@@ -42,6 +42,7 @@
 #include "hal.h"
 #include "os/sha256.h"
 #include "port.h"
+#include "xpin.h"
 #include "port_s3.h"
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc_caps.h"
@@ -206,6 +207,10 @@ static struct {
 
 void port_pin(int pin, port_pin_mode_t mode)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_mode(pin - PORT_XPIN_BASE, mode);
+        return;
+    }
     gpio_num_t p = (gpio_num_t)pin;
     bool out = mode == PORT_LOW || mode == PORT_HIGH;
     if (out) {
@@ -225,12 +230,19 @@ void port_pin(int pin, port_pin_mode_t mode)
 
 void port_pin_set(int pin, bool high)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_set(pin - PORT_XPIN_BASE, high);
+        return;
+    }
     gpio_set_level((gpio_num_t)pin, high);
     s_mode[pin] = high ? PORT_HIGH : PORT_LOW;
 }
 
 bool port_pin_get(int pin)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return xpin_get(pin - PORT_XPIN_BASE);
+    }
     return gpio_get_level((gpio_num_t)pin) != 0;
 }
 
@@ -245,6 +257,9 @@ static void pin_irq(void *arg)
 
 bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return false;
+    }
     s_watch[pin].when = (uint8_t)when;
     s_watch[pin].fn = fn;
     return gpio_isr_handler_add((gpio_num_t)pin, pin_irq, (void *)(intptr_t)pin) == ESP_OK &&
@@ -253,6 +268,9 @@ bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 
 void port_pin_watch_on(int pin, bool on)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return;
+    }
     if (!s_watch[pin].fn) {
         return;
     }

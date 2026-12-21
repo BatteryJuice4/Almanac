@@ -10,6 +10,8 @@
  *   TCA_VBUS_DET      tca                   USB power, through a divider
  *   PIN_BATT_ADC      adc                   half the battery's voltage
  *   PIN_SENSE_EN      out                   powers the divider and the wheel, high = on
+ *   PIN_BATT_ADC_TWIN in?                   a pin joined to PIN_BATT_ADC on the board, kept
+ *                                           floating (Rev 0: GP28, joined to GP42 by 1 kΩ)
  *
  * Charger: the BQ25185's STAT1/2, the Qi receiver's status and USB VBUS are TCA8418
  * inputs. drivers/keys_tca8418.c calls inputs_changed() when one changes; the power
@@ -19,7 +21,7 @@
  *
  * Battery: a 1 MΩ / 1 MΩ divider on PIN_BATT_ADC, powered through PIN_SENSE_EN only while
  * it is read (§3 rule 4), about once a minute while awake and a few seconds after the
- * power source changes. Schematic notes (PROVISIONAL, check at the schematic):
+ * power source changes. Schematic notes (drawn so on Rev 0, hardware/rev0 block 2):
  *   - PIN_SENSE_EN must switch the HIGH side (battery to the top resistor). A low-side
  *     switch leaves the ADC pin at battery voltage when off, above the RP2350's 3.3 V.
  *   - A 100 nF capacitor from the ADC pin to ground feeds the ADC's sampling from a
@@ -191,6 +193,9 @@ static void tell_battery(int mv)
 static drv_state_t start(void)
 {
     sense_start();
+#ifdef PIN_BATT_ADC_TWIN
+    port_pin(PIN_BATT_ADC_TWIN, PORT_FLOAT); /* no pull to load the divider */
+#endif
     s_changed = port_sem_new();
     if (!s_changed || !port_task("power", power_task, NULL, POWER_STACK, PORT_PRIO_NORMAL)) {
         LOG_E(TAG, "no memory for the power task");

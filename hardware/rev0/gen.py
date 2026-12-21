@@ -15,7 +15,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from kisch import Sheet, lib_symbol, stock, uid, KICAD_SYM  # noqa: E402
+from kisch import Sheet, lib_symbol, make_ic, stock, uid, KICAD_SYM  # noqa: E402
 
 PROJECT = "rev0"
 DATE = "2026-12-21"
@@ -25,6 +25,9 @@ FP_R0402 = "Resistor_SMD:R_0402_1005Metric"
 FP_C0805 = "Capacitor_SMD:C_0805_2012Metric"
 FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
 FP_PICO = "Module:RaspberryPi_Pico_Common_SMD"
+FP_C0402 = "Capacitor_SMD:C_0402_1005Metric"
+FP_C0603 = "Capacitor_SMD:C_0603_1608Metric"
+FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 
 # ---------------------------------------------------------------------------------------------------
 # The project's own symbols (lib/almanac.kicad_sym)
@@ -73,13 +76,41 @@ def pico_plus_2_w():
     return t
 
 
+def bq25185():
+    """TI BQ25185DLH (SLUSF65B Table 4-1; pin 11 is the thermal pad, to GND)."""
+    return make_ic(
+        "BQ25185", "U", "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm",
+        "https://www.ti.com/lit/ds/symlink/bq25185.pdf",
+        "1-cell 1 A standalone linear charger with power path (SYS 4.5 V), 3-18 V input, 25 V tolerant",
+        left=[("10", "IN", "power_in"), None, ("7", "ILIM/VSET", "passive"), ("8", "ISET", "passive"),
+              ("6", "TS/MR", "passive")],
+        right=[("1", "SYS", "power_out"), ("2", "BAT", "passive"), None, ("9", "STAT1", "open_collector"),
+               ("3", "STAT2", "open_collector"), None, ("4", "~{CE}", "input")],
+        bottom=[("5", "GND", "power_in"), None, ("11", "EP", "passive")],
+        keywords="charger lithium power path")
+
+
+def tps63802():
+    """TI TPS63802DLA (SLVSEU9D Table 7-1). VSON-HR 10, 2 x 3 mm: no stock footprint; make it from the
+    data sheet's land pattern at the layout."""
+    return make_ic(
+        "TPS63802", "U", "", "https://www.ti.com/lit/ds/symlink/tps63802.pdf",
+        "2 A buck-boost converter, 1.3-5.5 V in, adjustable out (FB 0.5 V), 11 uA quiescent",
+        left=[("10", "VIN", "power_in"), None, ("1", "EN", "input"), ("2", "MODE", "input")],
+        right=[("6", "VOUT", "power_out"), None, ("4", "FB", "input"), ("5", "PG", "open_collector")],
+        top=[("9", "L1", "passive"), None, ("7", "L2", "passive")],
+        bottom=[("3", "AGND", "power_in"), None, ("8", "GND", "power_in")], width=25.4,
+        keywords="buck-boost regulator")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        f.write(pico_plus_2_w())
-        f.write("\n)\n")
+        for sym in (pico_plus_2_w(), bq25185(), tps63802()):
+            f.write(sym + "\n")
+        f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
         f.write('(sym_lib_table\n  (version 7)\n  (lib (name "almanac") (type "KiCad") '
                 '(uri "${KIPRJMOD}/lib/almanac.kicad_sym") (options "") (descr "Almanac\'s own symbols"))\n)\n')
@@ -168,12 +199,13 @@ def block1(path, page):
     s.wire(a, (a[0] + 5.08, a[1]))
     s.power("power:GND", (a[0] + 5.08, a[1]))
     s.no_connect(p("35"))
+    # Block 2: GP28 reads the battery divider (the ADC is GP42, joined to GP28 through 1 kOhm on the module).
+    s.term(U, um, "34", "glabel", "BATT_ADC", length=7.62, shape="input")
 
-    # Power flags (until block 2 drives these nets) and the rail test points.
-    for net, y, flag_rot in (("+3V3", 86.36, 0), ("GND", 106.68, 180)):
-        s.power("power:" + net, (226.06, y))
-        s.wire((226.06, y), (233.68, y))
-        s.power("power:PWR_FLAG", (233.68, y), rot=flag_rot)
+    # Ground's power flag (the battery, through passive parts, is its source); +3V3 is driven by block 2.
+    s.power("power:GND", (226.06, 106.68))
+    s.wire((226.06, 106.68), (233.68, 106.68))
+    s.power("power:PWR_FLAG", (233.68, 106.68), rot=180)
     s.power("power:+3V3", (251.46, 86.36))
     tp("TP2", "+3V3", (251.46, 86.36), up=False)
     s.glabel("VBUS_USB", (266.7, 86.36), rot=0, shape="input")
@@ -187,20 +219,218 @@ def block1(path, page):
            "3V3_EN pull-up (R5, into our low 3V3_EN) and its 150k/75k VSYS sense divider (R17/R16):\n"
            "roughly 25 + 12 uA (estimate). If it matters, remove R5 and R17 on the module.",
            (30.48, 172.72))
-    s.text("Pins: only those of blocks 1 (power, RUN, I2C) are wired here. Each later block wires its own\n"
+    s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
            (30.48, 195.58))
-    s.text("Test points (docs/bringup.md): TP1 GND, TP2 +3V3, TP3 VBUS_USB, TP4 RUN, TP5 SDA, TP6 SCL.\n"
-           "Later blocks add VBAT, VSYS (charger output) and +5V_LCD.", (30.48, 215.9))
+    s.text("Test points (docs/bringup.md): TP1 GND, TP2 +3V3, TP3 VBUS_USB, TP4 RUN, TP5 SDA, TP6 SCL;\n"
+           "block 2 adds TP7 VBAT and TP8 VSYS, block 3 +5V_LCD.", (30.48, 215.9))
     return s
+
+
+# ---------------------------------------------------------------------------------------------------
+# Block 2: power
+
+def block2(path, page):
+    s = Sheet("02_power", PROJECT, path, title="Rev 0: power", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 2 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("power", "PWR_FLAG"), ("Device", "R"),
+                      ("Device", "C"), ("Device", "L"), ("Device", "D_Schottky"), ("Device", "D_TVS"),
+                      ("Device", "Thermistor_NTC"), ("Connector_Generic", "Conn_01x02"),
+                      ("Transistor_FET", "2N7002"), ("Transistor_FET", "AO3401A"),
+                      ("Interface_Expansion", "TCA6408APW")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:BQ25185", bq25185())
+    s.use("almanac:TPS63802", tps63802())
+
+    def two(lib, ref, value, at, top, bot, fp, props=None, rot=0, length=2.54):
+        """A two-pin part placed upright, pin 1 at the top: top/bot are term() arguments."""
+        dx = 2.54 if rot == 0 else 3.81
+        s.symbol(lib, ref, value, at, rot=rot, footprint=fp, props=props or {},
+                 ref_at=(at[0] + dx, at[1] - 1.27), val_at=(at[0] + dx, at[1] + 1.27))
+        n1, n2 = ("1", "2") if rot == 0 else ("2", "1")
+        for n, t in ((n1, top), (n2, bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, rot=rot, length=length,
+                   shape=t[2] if len(t) > 2 else "bidirectional")
+
+    R = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_R0402: two(  # noqa: E731
+        "Device:R", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+    C = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_C0402: two(  # noqa: E731
+        "Device:C", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x})
+    G = ("gnd",)
+    V3 = ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+
+    # --- Inputs: USB (the module's VBUS) and the Qi receiver (block 12), each through a Schottky diode, so
+    # neither feeds the other (and Qi never feeds a computer's USB port).
+    for ref, net, y in (("D1", "VBUS_USB", 50.8), ("D2", "QI_5V", 68.58)):
+        d = (46.99, y)
+        s.symbol("Device:D_Schottky", ref, "B5819W", d, rot=180, footprint="Diode_SMD:D_SOD-123",
+                 props={"LCSC": "C8598", "Note": "1 A 40 V; about 0.4 V at 0.4 A"},
+                 ref_at=(d[0] - 2.54, d[1] - 2.54), val_at=(d[0] - 2.54, d[1] + 3.81))
+        s.term("Device:D_Schottky", d, "2", "glabel", net, rot=180, length=7.62,
+               shape="input" if net == "QI_5V" else "bidirectional")
+        e = s.term("Device:D_Schottky", d, "1", "label", "VCHG_IN", rot=180, length=5.08)
+        if ref == "D1":  # the diodes are passive: say this net has a source
+            s.wire(e, (e[0], e[1] + 5.08))
+            s.power("power:PWR_FLAG", (e[0], e[1] + 5.08), rot=180)
+    # USB present: VBUS through 100k/150k (3.0 V at 5 V) to the TCA8418's ROW7 (block 6).
+    R("R4", "100k", (33.02, 97.79), glab("VBUS_USB"), glab("VBUS_DET", "output"), lcsc="C25741")
+    R("R5", "150k", (48.26, 97.79), glab("VBUS_DET", "output"), G, note="1%")
+
+    # --- The charger (SLUSF65B section 7.2): 4.2 V, 500 mA input limit (USB 2.0's), 400 mA charge.
+    u2 = (142.24, 63.5)
+    s.symbol("almanac:BQ25185", "U2", "BQ25185", u2, footprint=bq_fp(),
+             props={"MPN": "BQ25185DLHR"}, ref_at=(u2[0] - 13.97, u2[1] - 10.16),
+             val_at=(u2[0] + 2.54, u2[1] - 10.16))
+    B = "almanac:BQ25185"
+    s.term(B, u2, "10", "label", "VCHG_IN")
+    s.term(B, u2, "4", "gnd")
+    s.term(B, u2, "7", "label", "ILIM")
+    s.term(B, u2, "8", "label", "ISET")
+    s.term(B, u2, "1", "glabel", "VSYS", shape="output")
+    s.term(B, u2, "2", "glabel", "VBAT")
+    s.term(B, u2, "9", "glabel", "CHG_STAT1", shape="output")
+    s.term(B, u2, "3", "glabel", "CHG_STAT2", shape="output")
+    s.term(B, u2, "6", "label", "TS")
+    s.term(B, u2, "5", "gnd")
+    s.term(B, u2, "11", "gnd")
+    C("C3", "1uF", (93.98, 87.63), lab("VCHG_IN"), G, note="25 V, X5R, at IN", fp=FP_C0603)
+    R("R6", "18k", (104.14, 87.63), lab("ILIM"), G, note="1%: 4.2 V, ILIM500 (Table 6-1)")
+    R("R7", "750", (114.3, 87.63), lab("ISET"), G, note="1%: 300 A*ohm / 750 = 400 mA (eq. 1)")
+    s.symbol("Device:Thermistor_NTC", "RT1", "10k B3435", (124.46, 87.63), footprint=FP_R0402,
+             props={"MPN": "NCP15XH103F03RC", "Note": "against the battery: charging stops when too hot or "
+                    "cold (SLUSF65B 6.3.9)"})
+    s.term("Device:Thermistor_NTC", (124.46, 87.63), "1", "label", "TS")
+    s.term("Device:Thermistor_NTC", (124.46, 87.63), "2", "gnd")
+    C("C4", "10uF", (167.64, 87.63), glab("VSYS"), G, lcsc="", note="25 V, X5R, at SYS", fp="Capacitor_SMD:C_0805_2012Metric")
+    C("C5", "4.7uF", (180.34, 87.63), glab("VBAT"), G, note="10 V, at BAT", fp=FP_C0603)
+
+    # --- 3.3 V: TPS63802 buck-boost (SLVSEU9D section 10.2), from VSYS, always on.
+    u3 = (241.3, 63.5)
+    T = "almanac:TPS63802"
+    s.symbol(T, "U3", "TPS63802", u3, props={"MPN": "TPS63802DLAR", "Note": "footprint: VSON-HR 2x3 from the "
+             "data sheet's land pattern (none in KiCad's library)"},
+             ref_at=(u3[0] - 7.62, u3[1] - 12.7), val_at=(u3[0] + 2.54, u3[1] - 12.7))
+    s.term(T, u3, "10", "glabel", "VSYS")
+    s.term(T, u3, "1", "glabel", "VSYS")
+    s.term(T, u3, "2", "gnd", length=5.08)
+    s.term(T, u3, "3", "gnd")
+    s.term(T, u3, "8", "gnd")
+    s.term(T, u3, "9", "label", "SW1")
+    s.term(T, u3, "7", "label", "SW2")
+    s.term(T, u3, "6", "3v3", length=5.08)
+    s.term(T, u3, "4", "label", "FB")
+    s.term(T, u3, "5", "nc")
+    two("Device:L", "L1", "0.47uH", (276.86, 60.96), lab("SW1"), lab("SW2"), "Inductor_SMD:L_Murata_DFE201610P",
+        {"MPN": "DFE201612E-R47M", "Note": "Table 10-2: 0.47 uH, 5.5 A sat., 2.0 x 1.6 x 1.2 mm"})
+    R("R8", "511k", (289.56, 60.96), V3, lab("FB"), note="1% (Table 10-5: 3.3 V)")
+    R("R9", "91k", (289.56, 76.2), lab("FB"), G, note="1%; at most 100k (10.2.2.5)")
+    C("C6", "10uF", (226.06, 87.63), glab("VSYS"), G, note="6.3 V+, X5R, at VIN (Table 10-4)", fp=FP_C0603)
+    C("C7", "22uF", (254.0, 87.63), V3, G, note="6.3 V+, X5R, at VOUT (Table 10-3)", fp=FP_C0603)
+
+    # --- The battery (BL-5C style, its own protection circuit), the ESD diode at the connector, and the
+    # meter header: take the jumper off and put the PPK2 in its place (docs/bringup.md).
+    j1 = (38.1, 147.32)
+    s.symbol("Connector_Generic:Conn_01x02", "J1", "Battery", j1, rot=180,
+             footprint="Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
+             props={"Note": "Rev 0: a BL-5C holder's leads; pin 2 = BAT+, pin 1 = GND (check the lead)"},
+             ref_at=(j1[0] - 2.54, j1[1] - 5.08), val_at=(j1[0] - 2.54, j1[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j1, "2", "label", "BAT_CONN", rot=180, length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j1, "1", "gnd", rot=180, length=2.54)
+    two("Device:D_TVS", "D3", "PESD5V0S1BA", (63.5, 152.4), lab("BAT_CONN"), G, "Diode_SMD:D_SOD-323",
+        {"Note": "ESD at the battery connector (CLAUDE.md §10 rule 4); 5 V standoff"}, rot=90)
+    j2 = (83.82, 147.32)
+    s.symbol("Connector_Generic:Conn_01x02", "J2", "Meter", j2, rot=180,
+             footprint="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+             props={"Note": "battery current: jumper fitted normally; PPK2 in series to measure"},
+             ref_at=(j2[0] - 2.54, j2[1] - 5.08), val_at=(j2[0] - 2.54, j2[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j2, "2", "label", "BAT_CONN", rot=180, length=5.08)
+    e = s.term("Connector_Generic:Conn_01x02", j2, "1", "glabel", "VBAT", rot=180, length=15.24)
+    s.power("power:PWR_FLAG", e)  # the battery is VBAT's source
+
+    # --- The battery divider (decisions 2026-11-26): 1M/1M, switched on the battery side by Q1 only while
+    # read (SENSE_EN from the expander), 100 nF at the pin (firmware: 250 ms settle).
+    q1 = (137.16, 147.32)
+    s.symbol("Transistor_FET:AO3401A", "Q1", "AO3401A", q1, rot=180, footprint=FP_SOT23, props={"LCSC": "C15127"},
+             ref_at=(q1[0] - 7.62, q1[1] - 1.27), val_at=(q1[0] - 7.62, q1[1] + 1.27))
+    s.term("Transistor_FET:AO3401A", q1, "2", "glabel", "VBAT", rot=180)
+    s.term("Transistor_FET:AO3401A", q1, "3", "label", "BATT_TOP", rot=180)
+    s.term("Transistor_FET:AO3401A", q1, "1", "label", "BATT_GATE", rot=180)
+    R("R10", "1M", (114.3, 147.32), glab("VBAT"), lab("BATT_GATE"), lcsc="C26083", note="holds Q1 off")
+    q2 = (177.8, 147.32)
+    s.symbol("Transistor_FET:2N7002", "Q2", "2N7002", q2, footprint=FP_SOT23, props={"LCSC": "C8545"},
+             ref_at=(q2[0] + 5.08, q2[1] - 1.27), val_at=(q2[0] + 5.08, q2[1] + 1.27))
+    s.term("Transistor_FET:2N7002", q2, "1", "glabel", "SENSE_EN", shape="input", length=5.08)
+    s.term("Transistor_FET:2N7002", q2, "3", "label", "BATT_GATE")
+    s.term("Transistor_FET:2N7002", q2, "2", "gnd")
+    R("R11", "1M", (200.66, 144.78), lab("BATT_TOP"), glab("BATT_ADC", "output"), lcsc="C26083", note="1%")
+    R("R12", "1M", (213.36, 144.78), glab("BATT_ADC", "output"), G, lcsc="C26083", note="1%")
+    C("C8", "100nF", (226.06, 144.78), glab("BATT_ADC", "output"), G, lcsc="C1525")
+
+    # --- The power switches: a TCA6408A I2C output expander at 0x20 (hardware/rev0/README.md). Its pins start
+    # as inputs, so every enable has a pull-down (1M: a few uA only while that rail is on) and the IrDA
+    # shutdown a pull-up (off until driven low).
+    u4 = (271.78, 160.02)
+    X = "Interface_Expansion:TCA6408APW"
+    s.symbol(X, "U4", "TCA6408APW", u4, footprint="Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
+             props={"MPN": "TCA6408APWR", "Note": "address 0x20 (ADDR low)"},
+             ref_at=(u4[0] - 10.16, u4[1] - 15.24), val_at=(u4[0] + 6.35, u4[1] - 15.24))
+    a, b = s.pin_at(X, u4, "1"), s.pin_at(X, u4, "16")
+    top = a[1] - 5.08
+    s.wire(a, (a[0], top), (b[0], top), b)
+    s.power("power:+3V3", (a[0], top))
+    s.term(X, u4, "8", "gnd")
+    s.term(X, u4, "2", "gnd", length=5.08)
+    s.term(X, u4, "3", "label", "XRESET", length=5.08)
+    R("R21", "10k", (233.68, 165.1), V3, lab("XRESET"), lcsc="C25744", note="RESET to VCCI (SCPS192E pin table)")
+    s.term(X, u4, "13", "nc")
+    s.term(X, u4, "14", "glabel", "I2C_SCL", length=5.08)
+    s.term(X, u4, "15", "glabel", "I2C_SDA", length=5.08)
+    outs = [("4", "LCD_DISP"), ("5", "LCD_BOOST_EN"), ("6", "SD_PWR_EN"), ("7", "NFC_PWR_EN"), ("9", "IR_RX_PWR"),
+            ("10", "IR_LED_EN"), ("11", "IRDA_SD"), ("12", "SENSE_EN")]
+    for num, net in outs:
+        s.term(X, u4, num, "glabel", net, length=5.08, shape="output")
+    for i, (num, net) in enumerate(outs):
+        at = (309.88 + 10.16 * i, 160.02)
+        if net == "IRDA_SD":
+            R(f"R{13 + i}", "100k", at, V3, glab(net, "output"), lcsc="C25741", note="IrDA off at reset")
+        else:
+            R(f"R{13 + i}", "1M", at, glab(net, "output"), G, lcsc="C26083", note="rail off at reset")
+    C("C9", "100nF", (238.76, 139.7), V3, G, lcsc="C1525", note="at VCCI")
+    C("C10", "100nF", (251.46, 139.7), V3, G, lcsc="C1525", note="at VCCP")
+
+    # Rail test points (docs/bringup.md): the battery after the meter header, and the charger's output.
+    s.use("Connector:TestPoint", stock("Connector", "TestPoint"))
+    for ref, net, x in (("TP7", "VBAT", 330.2), ("TP8", "VSYS", 345.44)):
+        s.glabel(net, (x, 63.5), 270)
+        s.symbol("Connector:TestPoint", ref, net, (x, 63.5), footprint=FP_TP, in_bom=False,
+                 ref_at=(x + 2.54, 60.96), val_at=(x + 2.54, 58.42), hide_val=True)
+    s.text("Power path: USB (module VBUS) or Qi 5 V -> D1/D2 -> BQ25185 IN; SYS (4.5 V, or the battery) = VSYS ->\n"
+           "TPS63802 -> +3V3 (the module's 3V3 pin, block 1, and every part). The charger runs the board from the\n"
+           "input while charging. Sleep draw here (typical, from the data sheets): BQ25185 4 uA on battery,\n"
+           "TPS63802 11 uA + its 5.5 uA divider, TCA6408A about 1 uA, Q1/Q2 off. The rails' enables: LCD_DISP,\n"
+           "LCD_BOOST_EN (block 3), SD_PWR_EN (7), NFC_PWR_EN (8), IR_RX_PWR, IR_LED_EN, IRDA_SD (9), SENSE_EN\n"
+           "(battery divider here, wheel in block 10). Charge status to the TCA8418 (block 6): CHG_STAT1/2, VBUS_DET.",
+           (25.4, 205.74))
+    s.text("Layout (user, CLAUDE.md §10): the TPS63802's input and output capacitors and inductor loop; the\n"
+           "BQ25185's thermal pad (vias to ground); the battery connector. Part numbers marked LCSC are JLCPCB\n"
+           "basic parts to confirm in the BOM pass.", (25.4, 236.22))
+    return s
+
+
+def bq_fp():
+    return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
 
 # ---------------------------------------------------------------------------------------------------
 
 BLOCKS = [
     ("01 Module and skeleton", "sheets/01_module.kicad_sch", block1),
+    ("02 Power", "sheets/02_power.kicad_sch", block2),
 ]
 
 

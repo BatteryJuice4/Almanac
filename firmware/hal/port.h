@@ -105,6 +105,12 @@ void port_pin(int pin, port_pin_mode_t mode); /* also takes it back from a bus *
 void port_pin_set(int pin, bool high);        /* an output. Interrupt. */
 bool port_pin_get(int pin);                   /* Interrupt. */
 
+/* Pins on an I2C output expander (pins.h: XPIN_I2C_ADDR; port/common/xpin.c): pin numbers from
+ * PORT_XPIN_BASE are its pins 0-7. port_pin, port_pin_set and port_pin_get take them too, over
+ * I2C: not from an interrupt, and port_pin_watch refuses them. For slow lines only, such as a
+ * part's power switch. Every port hands them to xpin_mode / xpin_set / xpin_get. */
+#include "port_xpin.h" /* PORT_XPIN_BASE, PORT_XPIN(n) */
+
 /* Calls fn (from the interrupt) when the pin does `when`, once it is turned on with
  * port_pin_watch_on(). With PORT_ONCE it turns itself off as it fires, until it is turned
  * on again; a level (PORT_IS_LOW) must have it. One watcher per pin. */

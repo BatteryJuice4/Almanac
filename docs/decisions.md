@@ -4574,3 +4574,14 @@ chosen (option A), I2C pull-ups, test points; ERC clean except the GPIOs later b
 the module also pulls 3V3_EN up to VSYS with 100 kΩ, so option A's leak is about 40 µA, not 12 (still below the
 LDO's 60 µA); two resistors on the module can be removed if the measurement says so (`hardware/rev0/README.md`).
 Each later block wires its own pins and changes `pins.h` in the same commit.
+
+## 2026-12-21: Rev 0 schematic block 2, power (a draft)
+
+`hardware/rev0/sheets/02_power.kicad_sch`: USB and Qi through Schottky diodes into the BQ25185 (4.2 V, 500 mA
+input, 400 mA charge, NTC at the battery), the TPS63802 for 3.3 V, the battery connector with its ESD diode and
+the meter header, the switched battery divider, and the TCA6408A power-switch expander (moved into this block
+from block 6). Firmware in the same commit: expander pins as ordinary pin numbers (`PORT_XPIN`, `hal/port.h`,
+`port/common/xpin.c`), so the drivers needed no change; Rev 0's `pins.h` moves the enables and the battery
+reading; Rev 1 gets its own copy of the earlier map. The display's chip select stays on GP22 and the buzzer is
+to take GP20 (a swap of two plain outputs within the approved plan). Details: `hardware/rev0/README.md`.
+kicad-happy installed (user allowed it) and run; findings triaged there.

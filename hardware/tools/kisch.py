@@ -54,8 +54,37 @@ def lib_symbol(path, name):
     return s[m.start():sexpr_end(s, m.start())]
 
 
+def _props(text):
+    """{name: full property s-expression} of a symbol's own properties (not its units')."""
+    out = {}
+    for m in re.finditer(r'\(property "([^"]*)"', text):
+        out.setdefault(m.group(1), text[m.start():sexpr_end(text, m.start())])
+    return out
+
+
+def flatten(path, name):
+    """A library symbol with any (extends "parent") resolved: the parent's drawing and pins under the
+    child's name, with the child's properties."""
+    text = lib_symbol(path, name)
+    m = re.search(r'\(extends "([^"]*)"\)', text)
+    if not m:
+        return text
+    parent = flatten(path, m.group(1))
+    pname = re.match(r'\(symbol "([^"]*)"', parent).group(1)
+    out = parent.replace('(symbol "%s"' % pname, '(symbol "%s"' % name, 1)
+    out = re.sub(r'\(symbol "%s_(\d+_\d+)"' % re.escape(pname), r'(symbol "%s_\1"' % name, out)
+    child = _props(text)
+    for key, prop in _props(out).items():
+        if key in child:
+            out = out.replace(prop, child.pop(key), 1)
+    if child:  # properties only the child has
+        i = out.index("(property ")
+        out = out[:i] + "\n".join(child.values()) + "\n" + out[i:]
+    return out
+
+
 def stock(lib, name):
-    return lib_symbol(f"{KICAD_SYM}/{lib}.kicad_sym", name)
+    return flatten(f"{KICAD_SYM}/{lib}.kicad_sym", name)
 
 
 def pins_of(text):
@@ -64,7 +93,7 @@ def pins_of(text):
     for m in re.finditer(r"\(pin (\w+) \w+\s*\(at ([-\d.]+) ([-\d.]+) (\d+)\)", text):
         rest = text[m.end():sexpr_end(text, m.start())]
         num = re.search(r'\(number "([^"]*)"', rest).group(1)
-        out.setdefault(num, (float(m.group(2)), float(m.group(3)), m.group(1)))
+        out.setdefault(num, (float(m.group(2)), float(m.group(3)), m.group(1), int(m.group(4))))
     return out
 
 
@@ -105,7 +134,7 @@ class Sheet:
 
     def pin_at(self, lib_id, at, num, rot=0):
         """Where pin num of a symbol placed at `at` (rotation rot) is on the sheet."""
-        x, y, _ = self.libs[lib_id][1][num]
+        x, y = self.libs[lib_id][1][num][:2]
         for _ in range(rot // 90):
             x, y = -y, x
         return (at[0] + x, at[1] - y)
@@ -119,6 +148,7 @@ class Sheet:
         rx, ry = ref_at or (at[0] + 2.54, at[1] - 1.27)
         vx, vy = val_at or (at[0] + 2.54, at[1] + 1.27)
         hide_ref = ref.startswith("#")
+        fa = rot % 180  # field text reads left to right: KiCad turns a field with its symbol
         lines = [
             "(symbol",
             f"  (lib_id {q(lib_id)})",
@@ -129,8 +159,8 @@ class Sheet:
             f"  (on_board {'yes' if on_board else 'no'})",
             f"  (dnp {'yes' if dnp else 'no'})",
             f"  (uuid {q(u)})",
-            f"  (property \"Reference\" {q(ref)} (at {fmt(rx)} {fmt(ry)} 0) {effects(hide=hide_ref, justify='left')})",
-            f"  (property \"Value\" {q(value)} (at {fmt(vx)} {fmt(vy)} 0) {effects(hide=hide_val, justify='left')})",
+            f"  (property \"Reference\" {q(ref)} (at {fmt(rx)} {fmt(ry)} {fa}) {effects(hide=hide_ref, justify='left')})",
+            f"  (property \"Value\" {q(value)} (at {fmt(vx)} {fmt(vy)} {fa}) {effects(hide=hide_val, justify='left')})",
             f"  (property \"Footprint\" {q(footprint)} (at {fmt(at[0])} {fmt(at[1])} 0) {effects(hide=True)})",
             f"  (property \"Datasheet\" {q(props.pop('Datasheet', '~'))} (at {fmt(at[0])} {fmt(at[1])} 0) {effects(hide=True)})",
         ]
@@ -172,6 +202,36 @@ class Sheet:
             ")",
         ])
 
+    def outward(self, lib_id, num, rot=0):
+        """The direction (dx, dy, label rotation) pointing away from a placed symbol's pin."""
+        a = (self.libs[lib_id][1][num][3] + rot + 180) % 360
+        return {0: (1, 0, 0), 90: (0, -1, 90), 180: (-1, 0, 180), 270: (0, 1, 270)}[a]
+
+    def term(self, lib_id, at, num, kind, name=None, rot=0, length=2.54, shape="bidirectional"):
+        """Ends a pin: a short wire out of it, then a power symbol ('gnd', '3v3'), a local label
+        ('label'), a global label ('glabel') or a no-connect flag ('nc', no wire). Returns the end."""
+        p = self.pin_at(lib_id, at, num, rot)
+        if kind == "nc":
+            self.no_connect(p)
+            return p
+        dx, dy, lrot = self.outward(lib_id, num, rot)
+        e = (round((p[0] + dx * length) / 1.27) * 1.27, round((p[1] + dy * length) / 1.27) * 1.27)
+        self.wire(p, e)
+        if kind == "gnd":
+            self.power("power:GND", e)
+        elif kind == "3v3":
+            self.power("power:+3V3", e)
+        elif kind == "label":
+            self.label(name, e, lrot)
+        elif kind == "glabel":
+            self.glabel(name, e, lrot, shape)
+        elif kind == "flag":  # a local label with a power flag (a net no part drives as a source)
+            self.label(name, e, lrot)
+            self.power("power:PWR_FLAG", e, rot=180 if dy > 0 else 0)
+        else:
+            raise ValueError(kind)
+        return e
+
     def wire(self, *pts):
         for a, b in zip(pts, pts[1:]):
             u = uid(self.project, self.name, "wire", a, b)
@@ -189,7 +249,7 @@ class Sheet:
 
     def label(self, name, at, rot=0):
         u = uid(self.project, self.name, "label", name, at)
-        just = "right" if rot == 180 else "left"
+        just = "right" if rot in (180, 270) else "left"
         self.items.append(f"(label {q(name)} (at {fmt(at[0])} {fmt(at[1])} {rot}) "
                           f"(effects (font (size 1.27 1.27)) (justify {just} bottom)) (uuid {q(u)}))")
 
@@ -255,3 +315,59 @@ class Sheet:
         out.append(")")
         with open(file, "w") as f:
             f.write("\n".join(out) + "\n")
+
+
+def make_ic(name, ref, footprint, datasheet, description, left=(), right=(), top=(), bottom=(), width=None,
+            keywords=""):
+    """A plain box symbol for a library: pins given as (number, name, type) lists per side, top to
+    bottom (left, right) or left to right (top, bottom); None leaves a gap. Pins are 2.54 mm long on a
+    2.54 mm pitch; the box is sized to fit."""
+    pitch, plen = 2.54, 2.54
+    rows = max(len(left), len(right), 1)
+    longest = max([len(p[1]) for p in list(left) + list(right) if p] + [2])
+    cols = max(len(top), len(bottom), 1)
+    w = width or max(round((longest * 1.27 * 2 + 5.08) / 2.54) * 2.54, (cols + 1) * pitch)
+    h = (rows + 1) * pitch
+    hw, hh = w / 2, h / 2
+    hw = round(hw / 1.27) * 1.27
+    hh = round(hh / 1.27) * 1.27
+    pins = []
+
+    def pin(num, pname, typ, x, y, ang, hide=False):
+        pins.append(
+            f'(pin {typ} line (at {fmt(x)} {fmt(y)} {ang}) (length {plen}){" (hide yes)" if hide else ""}'
+            f' (name {q(pname)} (effects (font (size 1.27 1.27))))'
+            f' (number {q(num)} (effects (font (size 1.27 1.27)))))')
+
+    def side(lst, n_slots):
+        start = (n_slots - 1) * pitch / 2
+        return [(p, round((start - i * pitch) / 1.27) * 1.27) for i, p in enumerate(lst)]
+
+    for p, y in side(left, rows):
+        if p:
+            pin(p[0], p[1], p[2], -hw - plen, y, 0)
+    for p, y in side(right, rows):
+        if p:
+            pin(p[0], p[1], p[2], hw + plen, y, 180)
+    for p, x in side(top, cols):
+        if p:
+            pin(p[0], p[1], p[2], -x, hh + plen, 270)
+    for p, x in side(bottom, cols):
+        if p:
+            pin(p[0], p[1], p[2], -x, -hh - plen, 90)
+    props = [
+        ("Reference", ref, -hw, hh + 1.27, False, "left"),
+        ("Value", name, hw, hh + 1.27, False, "right"),
+        ("Footprint", footprint, 0, -hh - 5.08, True, None),
+        ("Datasheet", datasheet, 0, -hh - 7.62, True, None),
+        ("Description", description, 0, -hh - 10.16, True, None),
+        ("ki_keywords", keywords, 0, 0, True, None),
+    ]
+    out = [f"(symbol {q(name)}", "  (pin_names (offset 1.016))", "  (exclude_from_sim no) (in_bom yes) (on_board yes)"]
+    for k, v, x, y, hide, just in props:
+        out.append(f"  (property {q(k)} {q(v)} (at {fmt(x)} {fmt(y)} 0) {effects(hide=hide, justify=just)})")
+    out.append(f'  (symbol "{name}_0_1" (rectangle (start {fmt(-hw)} {fmt(hh)}) (end {fmt(hw)} {fmt(-hh)})'
+               ' (stroke (width 0.254) (type default)) (fill (type background))))')
+    out.append(f'  (symbol "{name}_1_1"\n    ' + "\n    ".join(pins) + "\n  )")
+    out.append("  (embedded_fonts no)\n)")
+    return "\n".join(out)

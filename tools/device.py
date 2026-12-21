@@ -176,6 +176,7 @@ class Device:
         """What the C preprocessor makes of each name in pins.h: (values, defined, buttons)."""
         src = '#include "pins.h"\n#define AS_KEY(pin, key) @key pin key @end\n'
         names = {n.name: n.args for _, n in self.needs}
+        names["XPIN_I2C_ADDR"] = ""  # an expander for PORT_XPIN pins
         names.update({n.instead: "" for _, n in self.needs if n.instead})
         for name, args in sorted(names.items()):
             # the name in quotes, so it isn't replaced itself
@@ -214,11 +215,17 @@ class Device:
         return out
 
 
+XPIN_BASE = 100  # hal/port.h PORT_XPIN_BASE: pins from here are an I2C expander's
+
+
 def number(text):
     try:
         return int(text.strip("() ").rstrip("uUlL"), 0)
     except (ValueError, AttributeError):
-        return None
+        pass
+    # PORT_XPIN(n) as the preprocessor leaves it: (100 + (n))
+    m = re.fullmatch(r"\(*\s*(\d+)\s*\+\s*\(*\s*(\d+)\s*\)*", (text or "").strip())
+    return int(m.group(1)) + int(m.group(2)) if m else None
 
 
 def use_pins(dev):
@@ -310,6 +317,14 @@ def check(dev):
         if pin in on:
             bad.append(f"pin {pin} is used twice: {on[pin]} and {what}")
         on[pin] = what
+        if pin >= XPIN_BASE:  # on the I2C expander (hal/port.h PORT_XPIN)
+            if "XPIN_I2C_ADDR" not in dev.defined:
+                bad.append(f"{what} is on the expander (PORT_XPIN), but pins.h has no XPIN_I2C_ADDR")
+            elif not 0 <= pin - XPIN_BASE <= 7:
+                bad.append(f"{what} is on expander pin {pin - XPIN_BASE}; it has pins 0 to 7")
+            elif kind not in ("out", "in"):
+                bad.append(f"{what} is on the expander, which can't be {kind} (only out or in)")
+            continue
         if kind == "wake":
             waking.add(pin)
         if not info:
@@ -344,6 +359,8 @@ def check(dev):
             bad.append(f"{' and '.join(who)} both use {kind}{unit}: each needs its own")
 
     addr = {}
+    if "XPIN_I2C_ADDR" in dev.values:
+        addr[number(dev.values["XPIN_I2C_ADDR"])] = "XPIN_I2C_ADDR"
     for part, n in dev.needs:
         if n.kind == "i2c" and n.name in dev.values:
             a = number(dev.values[n.name])

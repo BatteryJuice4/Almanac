@@ -70,6 +70,12 @@ with tempfile.TemporaryDirectory() as t:
     broken([(r"(PIN_BATT_ADC +)\d+", r"\g<1>35")], "can't be adc")
     broken([(r"(PIN_NFC_INST +)\d+", r"\g<1>0")], "both use spi0")
     broken([(r"^#define PIN_SD_PWR.*\n", "")], "pins.h has no PIN_SD_PWR")
+    # pins on an I2C expander (hal/port.h PORT_XPIN: what the preprocessor makes of PORT_XPIN(2))
+    broken([(r"(PIN_SD_PWR +)\d+", r"\g<1>(100 + (2))")], "no XPIN_I2C_ADDR")
+    broken([(r"^(#define PIN_SD_PWR)", "#define XPIN_I2C_ADDR 0x20\n\\1"),
+            (r"(PIN_TOUCH_PENIRQ +)\d+", r"\g<1>(100 + (3))")], "can't be wake")
+    broken([(r"^(#define PIN_SD_PWR)", "#define XPIN_I2C_ADDR 0x20\n\\1"),
+            (r"(PIN_SD_PWR +)\d+", r"\g<1>(100 + (9))")], "it has pins 0 to 7")
     broken([(r"(I2C_ADDR_TSC2007 +)\w+", r"\g<1>0x51")], "two I2C addresses")
     broken([(r"(TCA_VBUS_DET +)\d+", r"\g<1>0")], "button matrix")
     broken([(r"^#define PIN_SD_DET.*\n", "")], "PDA_SD_NO_DETECT")

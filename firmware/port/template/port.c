@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "port.h"
+#include "xpin.h"
 
 /* ---- 1. The console: printf and one character at a time ----------------------------------- */
 
@@ -247,24 +248,38 @@ bool port_fw_keep(void)
 
 void port_pin(int pin, port_pin_mode_t mode)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_mode(pin - PORT_XPIN_BASE, mode);
+        return;
+    }
     (void)pin;
     (void)mode;
 }
 
 void port_pin_set(int pin, bool high)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        xpin_set(pin - PORT_XPIN_BASE, high);
+        return;
+    }
     (void)pin;
     (void)high;
 }
 
 bool port_pin_get(int pin)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return xpin_get(pin - PORT_XPIN_BASE);
+    }
     (void)pin;
     return true;
 }
 
 bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return false;
+    }
     (void)pin;
     (void)when;
     (void)fn;
@@ -273,6 +288,9 @@ bool port_pin_watch(int pin, unsigned when, void (*fn)(int pin))
 
 void port_pin_watch_on(int pin, bool on)
 {
+    if (pin >= PORT_XPIN_BASE) {
+        return;
+    }
     (void)pin;
     (void)on;
 }

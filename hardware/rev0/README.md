@@ -107,8 +107,12 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   (helpers in `../tools/kisch.py`); once a sheet is edited in KiCad, edit it there and drop its function from
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
-  connected" on the module's GPIOs that later blocks wire (24 after block 1). Every other finding is fixed.
-- The kicad-happy plugin is not installed here; reviews so far are by hand (listed per block below).
+  connected" on the module's GPIOs that later blocks wire (23 after block 2), and "label connected to only one
+  pin" on nets whose other end is a later block (QI_5V: 12; CHG_STAT1/2: 6). Every other finding is fixed.
+- Review: kicad-happy (installed 2026-12-21, v3.0.3):
+  `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
+  hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
+  reviewed by hand only.
 
 **Block 1 (2026-12-21): done as a draft.** U1 (the module, KiCad's Pico footprint
 `Module:RaspberryPi_Pico_Common_SMD`: the same 40 castellated pads, no pads under the board), +3V3 into pin 36
@@ -121,6 +125,31 @@ antenna end needs a copper keep-out on every layer at the board's edge (noted on
 leak above. To check later: whether the module's footprint needs a cut-out for parts under it (the Plus 2 W's
 underside), at the layout.
 
+**Block 2 (2026-12-21): done as a draft.** USB (the module's VBUS) and Qi 5 V each through a B5819W Schottky
+into the BQ25185 (SLUSF65B 7.2: 18k on ILIM/VSET = 4.2 V and 500 mA input, USB 2.0's; 750 ohm on ISET = 400 mA
+charge, 0.4 C for a BL-5C-size cell; CE low; a 10k B3435 NTC against the battery on TS; STAT1/2 to the
+TCA8418, whose own pull-ups hold them, decisions 2026-11-26), VBUS 100k/150k to the TCA8418 (VBUS_DET).
+SYS (4.5 V or the battery) is VSYS into the TPS63802 (SLVSEU9D 10.2: 511k/91k for 3.3 V, 0.47 uH DFE201612E,
+10 uF in, 22 uF out, EN tied to VIN, power-save mode). The battery on J1 (JST PH for Rev 0's holder leads), a
+bidirectional 5 V ESD diode at the connector, and **the meter header J2** in series. The battery divider:
+1M/1M switched on the battery side by an AO3401A (gate pulled up 1M, pulled down by a 2N7002 from SENSE_EN),
+100 nF at GP28. **The TCA6408A expander moved into this block** (its eight outputs are the rails' switches):
+0x20, RESET pulled up 10k, 1M pull-downs on each enable (100k pull-up on IRDA_SD). Test points TP7 VBAT and
+TP8 VSYS. The TPS63802's VSON-HR footprint is not in KiCad's library: made from the data sheet at the layout.
+
+kicad-happy on block 2, triaged: VBAT had no declared source (fixed: a power flag, the battery); the TPS63802
+output estimate of 3.97 V assumes a 0.6 V reference (the data sheet's is 0.5 V: 3.30 V; false); "missing
+pull-ups" on 3V3_EN (tied low on purpose), STAT1/2 (pulled up in the TCA8418) and TS (biased inside the
+BQ25185 for its NTC): accepted; no datasheets folder (the PDFs are TI's, not kept in the repository): the pin
+numbers were checked by hand against SLUSF65B, SLVSEU9D and SCPS192E.
+
+**Pins moved with block 2** (`firmware/devices/rev0/pins.h`, same commit): the enables are the expander's pins
+(`PORT_XPIN(n)`, a new `hal/port.h` feature: pin numbers from 100 go to `port/common/xpin.c` over I2C); the
+battery reads on GP28 (ADC on GP42, GP28 kept floating); the display's SCS sits on GP22 for now (GP28 was its
+provisional pin): **block 3 keeps SCS on GP22 and the buzzer takes GP20 in block 10**, a swap within the plan
+(both plain outputs) since GP20 stays the card-detect line until block 7. Rev 1 keeps the earlier map in its
+own `devices/rev1/pins.h`.
+
 ## The blocks, in order
 
 Each is one commit: the block, its reference circuit, ERC clean, review findings fixed or recorded.
@@ -129,12 +158,12 @@ Each is one commit: the block, its reference circuit, ERC clean, review findings
    flags, the I2C bus with pull-ups, the test points of `docs/bringup.md`.
 2. **Power:** USB VBUS and Qi diode-OR, BQ25185 (SLUSF65B reference circuit), battery connector with ESD and the
    **meter header** in the battery line (a jumper for the PPK2), TPS63802 (its data sheet's layout example),
-   the gated battery divider.
+   the gated battery divider, and the TCA6408A that switches the rails (moved here from block 6).
 3. **Display:** the 10-pin FPC, the TPS61099 5 V boost (adjustable DRV version), EXTCOMIN from the RTC through a
    series resistor; the front light's TPS61160 and four corner LEDs.
 4. **RTC:** RV-3032-C7 with the CPH3225A supercap (the notes in CLAUDE.md §8).
 5. **Touch:** TSC2007 and the 4-wire touch panel connector.
-6. **Buttons and the expander:** TCA8418 4 × 4 matrix, TCA6408A, the shared wake line.
+6. **Buttons:** TCA8418 4 × 4 matrix, the shared wake line (the TCA6408A is drawn in block 2).
 7. **microSD:** socket with card detect, load switch, series resistors.
 8. **NFC:** ST25R3916B with its matching network to the antenna flex connector (ST's reference design), load
    switch, the 2N7002 wake.

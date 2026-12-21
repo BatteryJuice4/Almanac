@@ -2,10 +2,12 @@
  * pins.h — Almanac Rev 0: how it is wired. The only place where its pin numbers are written
  * (CLAUDE.md §2); drivers/ and the port read them from here.
  *
- * STATUS: PROVISIONAL. Only the pins needed for breadboard bring-up on the bare
- * Pico Plus 2 W are assigned (I2C probing, microSD, IR). The full map is decided with the
- * Rev 0 schematic, and any change here must be made together with the schematic
- * (CLAUDE.md §10 rule 6).
+ * STATUS: BEING DRAWN. The Pico Plus 2 W brings out only GP0-22 and GP26-28 (no inner pads;
+ * Pimoroni's schematic, 2026-12-21), so Rev 0 follows the 26-pin plan of hardware/rev0/README.md
+ * (approved by the user 2026-12-21, for Rev 0 only: Rev 1 keeps the earlier map, devices/rev1/).
+ * Each schematic block changes its own lines here, in the same commit (CLAUDE.md §10 rule 6):
+ * lines marked DRAWN match hardware/rev0/sheets/; PROVISIONAL ones are the earlier plan, still to
+ * move with their blocks (an "inner pad" number there does not exist on this module).
  *
  * Reserved pins (do not assign): GP23, GP24, GP25, GP29 are used by the RM2 / CYW43439
  * radio (WL_ON, data, CS, clock), as on the Pico 2 W. The Pico Plus 2 W also uses GP47
@@ -22,6 +24,7 @@
 
 #include "drivers/clock_rv3032.h"
 #include "drivers/keys_tca8418.h"
+#include "port_xpin.h"
 
 #define PIN_RADIO_WL_ON 23
 #define PIN_RADIO_DATA  24
@@ -40,26 +43,33 @@
 #define I2C_ADDR_RV3032    0x51 /* RV-3032-C7 application manual: fixed address */
 #define I2C_ADDR_ID_EEPROM 0x50 /* 24AA02 on expansion modules, A2..A0 = 0 */
 
+/* The power switches: a TI TCA6408A I2C output expander (hardware/rev0 block 2, DRAWN), its pins
+ * 0-7 reached as PORT_XPIN(0-7) through port_pin (hal/port.h; port/common/xpin.c). It starts with
+ * every pin an input; the board's 1 MΩ pull-downs (100 kΩ pull-up on the IrDA's SD) keep each
+ * rail off until the pin is set. */
+#define XPIN_I2C_ADDR 0x20 /* SCPS192E: ADDR low */
+
 /* microSD socket on SPI0 (CLAUDE.md §3: power-gated, off unless in use). */
 #define PIN_SD_MISO 16 /* PROVISIONAL: spi0 RX */
 #define PIN_SD_CS   17 /* PROVISIONAL: driven as a GPIO, not the SPI block's CSn */
 #define PIN_SD_SCK  18 /* PROVISIONAL: spi0 SCK */
 #define PIN_SD_MOSI 19 /* PROVISIONAL: spi0 TX */
 #define PIN_SD_DET  20 /* PROVISIONAL: socket card-detect switch to GND, low = card in */
-#define PIN_SD_PWR  21 /* PROVISIONAL: load switch enable, high = card powered */
+#define PIN_SD_PWR  PORT_XPIN(2) /* DRAWN: the expander's P2, load switch enable, high = on */
 #define PIN_SD_INST 0  /* spi0 */
 
 /* Infrared (port/rp2350/ir_pio.c; CLAUDE.md §3: the receiver is powered only while learning). */
 #define PIN_IR_TX     14 /* PROVISIONAL: PIO 38 kHz carrier to the 940 nm LED's MOSFET gate */
 #define PIN_IR_RX     15 /* PROVISIONAL: TSOP38238-style receiver output, low = carrier seen */
-#define PIN_IR_RX_PWR 22 /* PROVISIONAL: powers the receiver through its RC filter (~0.45 mA) */
+#define PIN_IR_RX_PWR PORT_XPIN(4) /* DRAWN: the expander's P4 powers the receiver (~0.45 mA) */
+#define PIN_IR_LED_EN PORT_XPIN(5) /* DRAWN: the expander's P5, the 940 nm LED's supply (block 9) */
 
 /* IrDA SIR transceiver, Vishay TFDU4101 (port/rp2350/irda_pio.c; beaming between Almanacs at
  * 115.2 kbit/s, separate from the remote-control IR above). User, 2026-11-26. SD has no
  * internal pull-up: the board pulls it up (100 kΩ to 3V3) so it stays off at boot. */
 #define PIN_IRDA_TX 32 /* PROVISIONAL, inner pad: TXD, high = LED on (PIO SIR encoder) */
 #define PIN_IRDA_RX 33 /* PROVISIONAL, inner pad: RXD, low pulse per 0 bit (PIO decoder) */
-#define PIN_IRDA_SD 34 /* PROVISIONAL, inner pad: SD, high = shut down */
+#define PIN_IRDA_SD PORT_XPIN(6) /* DRAWN: the expander's P6, SD, high = shut down */
 
 /* Expansion connector (drivers/modules_conn.c, docs/expansion.md). Rev 0 shares buses: I2C is
  * the main bus above (ID EEPROM at I2C_ADDR_ID_EEPROM), SPI is the microSD card's spi0
@@ -86,7 +96,7 @@
 #define PIN_NFC_CS   13 /* PROVISIONAL: BSS, driven as a GPIO, active low */
 #define PIN_NFC_IRQ  7  /* PROVISIONAL: chip IRQ, active high, push-pull; also drives a 2N7002
                          * pulling PIN_KEYPAD_INT low, which wakes (docs/power.md) */
-#define PIN_NFC_PWR  8  /* PROVISIONAL: load switch enable, high = chip powered */
+#define PIN_NFC_PWR  PORT_XPIN(3) /* DRAWN: the expander's P3, load switch enable, high = on */
 #define PIN_NFC_INST 1  /* spi1 */
 
 /*
@@ -108,11 +118,12 @@
 #define LCD_WHITE_ONE true       /* Sharp's sheet does not state the polarity: to check */
 #define LCD_SCLK_HZ   2000000    /* the most LCP2111038A Table 6-3-1 allows (1 MHz typical) */
 #define LCD_EXTCOMIN(on) clock_rv3032_clkout(on)
-#define PIN_LCD_DISP     9  /* PROVISIONAL: DISP, high = image shown */
+#define PIN_LCD_DISP     PORT_XPIN(0) /* DRAWN: the expander's P0, DISP, high = image shown */
 #define PIN_LCD_SCLK     26 /* PROVISIONAL: SCLK (PIO) */
 #define PIN_LCD_SI       27 /* PROVISIONAL: SI (PIO) */
-#define PIN_LCD_SCS      28 /* PROVISIONAL: SCS, active HIGH (PIO side-set or GPIO) */
-#define PIN_LCD_BOOST_EN 30 /* PROVISIONAL, inner pad: the panel's 5 V boost, high = on */
+#define PIN_LCD_SCS      22 /* PROVISIONAL: SCS, active HIGH, a GPIO; on GP22 (freed by block 2)
+                             * since GP28 reads the battery; block 3 draws it */
+#define PIN_LCD_BOOST_EN PORT_XPIN(1) /* DRAWN: the expander's P1, the panel's 5 V boost, high = on */
 
 /* The front light: 4 white LEDs at the screen's corners in one series string on a TI
  * TPS61160 (CLAUDE.md §8, 2026-11-26): this pin is its CTRL input, high = on, PWM dimming at
@@ -124,9 +135,11 @@
 #define PIN_TOUCH_PENIRQ   38 /* PROVISIONAL, inner pad: TSC2007 PENIRQ, active low; wakes */
 #define PIN_KEYPAD_INT     39 /* PROVISIONAL, inner pad: TCA8418 INT, active low; wakes */
 #define PIN_RTC_INT        44 /* PROVISIONAL, inner pad: RV-3032-C7 INT, active low; wakes */
-#define PIN_BATT_ADC       40 /* PROVISIONAL, inner pad: battery divider (ADC0) */
+#define PIN_BATT_ADC       42 /* DRAWN: the battery divider on GP28, read as ADC2 (GP42) */
+#define PIN_BATT_ADC_TWIN  28 /* DRAWN: the edge pin, joined to GP42 by 1 kΩ on the module: kept
+                               * an input with no pull, or it would load the divider */
 #define PIN_WHEEL_ADC      41 /* PROVISIONAL, inner pad: brightness wheel wiper (ADC1) */
-#define PIN_SENSE_EN       42 /* PROVISIONAL, inner pad: powers the divider + wheel, high = on */
+#define PIN_SENSE_EN       PORT_XPIN(7) /* DRAWN: the expander's P7: the divider's switch + wheel */
 #define PIN_VIBRATE        46 /* PROVISIONAL, inner pad: vibration motor MOSFET, high = on */
 /* Rev 0 buttons: a 4 x 4 matrix on the TCA8418 (user, 2026-11-26): ROW0-3 x COL0-3, a
  * diode footprint at every position so any combination works, positions fitted as

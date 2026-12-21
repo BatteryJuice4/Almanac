@@ -63,7 +63,9 @@ By hand, it is:
    ```
 3. **`pins.h`**: how it is wired, the only place with pin numbers. The list
    "pins.h:" at the top of each part's file says which names it needs; `devices/rev0/pins.h` has
-   one of everything.
+   one of everything. A switch line can sit on an I2C output expander (a TCA6408A or PCA9554):
+   `#define XPIN_I2C_ADDR 0x20` and `PORT_XPIN(n)` for its pin n (`hal/port_xpin.h`); parts use it as
+   any other pin through `port_pin`, but only as a plain output or input, never to wake or for PWM.
 4. Build it, load it, and open its console (USB or serial):
 
    ```bash
