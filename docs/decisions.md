@@ -4594,3 +4594,13 @@ kicad-happy installed (user allowed it) and run; findings triaged there.
 GP8/GP9/GP22, front light GP27; the display's SCS and the buzzer swap GP20 and GP22 (both plain outputs: GP20
 stays the card detect until block 7). The ADC twins of GP26/GP27 are floated by their drivers. Details:
 `hardware/rev0/README.md`.
+
+## 2026-12-21: Rev 0 is mine to decide; block 4, the clock
+
+The user: "Do whatever you think needed (pin and CAD wise) for this first Rev 0 board since it's just for
+testing. Rev 1 is where the exact hardware ... matters more." So Rev 0's blocks go on without a go-ahead each,
+and the display's SCS stays on GP22 with the buzzer to take GP20.
+
+Block 4 (`hardware/rev0/sheets/04_clock.kicad_sch`): the RV-3032-C7 with the CPH3225A supercap, as planned
+(application manual 8.3); INT on the TCA8418's ROW4 as the approved pin plan said (`TCA_RTC_INT`), so the
+clock driver can now take its INT from a TCA8418 pin.

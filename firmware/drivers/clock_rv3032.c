@@ -4,7 +4,10 @@
  *
  * pins.h:
  *   I2C_ADDR_RV3032   i2c     =0x51         fixed in the chip
- *   PIN_RTC_INT       wake                  INT, the alarm, active low
+ *   PIN_RTC_INT       wake    !TCA_RTC_INT  INT, the alarm, active low
+ *   TCA_RTC_INT       tca?                  or INT on a TCA8418 spare pin (list it in
+ *                                           TCA_SPARE_PINS as TCA_STATUS_PULLUP): an alarm then
+ *                                           wakes through the keypad's INT (Rev 0)
  *
  * UNTESTED ON HARDWARE. Without the chip (the bare Pico Plus 2 W) the clock counts from
  * boot as before, and alarms are left to the OS's own timeouts.
@@ -158,9 +161,16 @@ static drv_state_t start(void)
         drv_note(&drv_clock_rv3032, "I2C 0x%02x; time counts from the start", I2C_ADDR_RV3032);
         return DRV_MISSING;
     }
+#ifdef PIN_RTC_INT
     drv_note(&drv_clock_rv3032, "I2C 0x%02x, INT pin %d", I2C_ADDR_RV3032, PIN_RTC_INT);
     port_pin(PIN_RTC_INT, PORT_PULLUP); /* open drain; a board pull-up can replace this */
     drv_wake_line(PIN_RTC_INT, false, true, NULL);
+#else
+    /* INT is a TCA8418 input (keys_tca8418.c sets it up from TCA_SPARE_PINS): the alarm wakes
+     * the device through the keypad's line, and the chip's own timer wakes it on time too
+     * (port/common/power_off.c), so there is no wake line of the clock's here. */
+    drv_note(&drv_clock_rv3032, "I2C 0x%02x, INT on the TCA8418's pin %d", I2C_ADDR_RV3032, TCA_RTC_INT);
+#endif
     drv_before_off(before_off);
     rv3032_config_t c = rv3032_config_default;
     c.backup = RTC_BACKUP;

@@ -108,7 +108,7 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
   connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V: 12; CHG_STAT1/2: 6; RTC_CLKOUT: 4). Every other finding is fixed.
+  pin" on nets whose other end is a later block (QI_5V: 12; CHG_STAT1/2 and RTC_INT: 6). Every other finding is fixed.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -169,6 +169,15 @@ rated for 10-20 mA).
 kicad-happy on block 3: no new warning; it reads the boost's output as 5.008 V (right) and finds both
 switching regulators and the LED driver; "no ESD" on J3 and J4 is accepted (inside the case, not user
 connectors, CLAUDE.md §10 rule 4 covers the external ones).
+
+**Block 4 (2026-12-21): done as a draft.** The RV-3032-C7 (application manual 8.3, a capacitor as the backup):
+100 nF at VDD and at VBACKUP, the Seiko CPH3225A supercap on VBACKUP (charged by the chip's trickle charger, set
+by the firmware), EVI to GND through 10k, test point TP10 on VBACKUP. INT goes to the TCA8418's ROW4 (block 6)
+with the TCA8418's own pull-up, so no resistor here; CLKOUT is the display's EXTCOMIN (through 10k, sheet 3).
+Firmware: `TCA_RTC_INT` in pins.h in place of `PIN_RTC_INT`; `clock_rv3032.c` takes either. An alarm wakes
+the board through the keypad's INT, and the RP2350's own timer wakes it on time as well; telling an alarm
+wake from a key press is block 6's job (the shared wake line). The C7 footprint and the supercap's land
+pattern are made at the layout (none in KiCad's library).
 
 ## The blocks, in order
 

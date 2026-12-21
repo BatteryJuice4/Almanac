@@ -128,12 +128,26 @@ def tps61160():
         keywords="LED driver backlight boost")
 
 
+def rv3032():
+    """Micro Crystal RV-3032-C7 (application manual rev 1.3, 2.1-2.2). C7 package, 3.2 x 1.5 mm, 8 pads: no
+    stock footprint; make it from the manual's recommended land pattern at the layout."""
+    return make_ic(
+        "RV-3032-C7", "U", "", "https://www.microcrystal.com/en/products/real-time-clock-rtc-modules/rv-3032-c7",
+        "Temperature-compensated real-time clock, I2C 0x51, +/-1.5 ppm (0-50 C), 160 nA, backup switchover, "
+        "trickle charger, CLKOUT",
+        left=[("6", "VDD", "power_in"), ("1", "VBACKUP", "passive"), None, ("4", "EVI", "input")],
+        right=[("2", "SDA", "bidirectional"), ("8", "SCL", "input"), None, ("3", "~{INT}", "open_collector"),
+               ("7", "CLKOUT", "output")],
+        bottom=[("5", "VSS", "power_in")], width=20.32,
+        keywords="RTC real time clock TCXO")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160()):
+        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
@@ -596,6 +610,62 @@ def block3(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 4: the clock
+
+def block4(path, page):
+    s = Sheet("04_clock", PROJECT, path, title="Rev 0: the clock", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 4 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"),
+                      ("Device", "C_Polarized"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    U = "almanac:RV-3032-C7"
+    s.use(U, rv3032())
+
+    def two(lib, ref, value, at, top, bot, fp, props=None):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props or {},
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G, V3 = ("gnd",), ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+
+    # The RV-3032-C7 (application manual 8.3: a capacitor as the backup source, charged by the trickle charger).
+    u7 = (139.7, 88.9)
+    s.symbol(U, "U7", "RV-3032-C7", u7, props={"MPN": "RV-3032-C7 32.768kHz 1ppm TA QC", "Note": "footprint: C7 "
+             "package from the manual's land pattern (none in KiCad's library)"},
+             ref_at=(u7[0] - 7.62, u7[1] - 12.7), val_at=(u7[0] + 2.54, u7[1] - 12.7))
+    s.term(U, u7, "6", "3v3", length=5.08)
+    s.term(U, u7, "1", "label", "VBACKUP", length=7.62)
+    s.term(U, u7, "4", "label", "RTC_EVI", length=7.62)
+    s.term(U, u7, "2", "glabel", "I2C_SDA", length=7.62)
+    s.term(U, u7, "8", "glabel", "I2C_SCL", length=7.62)
+    s.term(U, u7, "3", "glabel", "RTC_INT", length=7.62, shape="output")
+    s.term(U, u7, "7", "glabel", "RTC_CLKOUT", length=7.62, shape="output")
+    s.term(U, u7, "5", "gnd")
+    two("Device:C", "C20", "100nF", (91.44, 124.46), V3, G, FP_C0402, {"LCSC": "C1525", "Note": "at VDD (8.3 note 2)"})
+    two("Device:C", "C21", "100nF", (104.14, 124.46), lab("VBACKUP"), G, FP_C0402,
+        {"LCSC": "C1525", "Note": "at VBACKUP (8.3 note 2)"})
+    two("Device:C_Polarized", "C22", "CPH3225A", (119.38, 124.46), lab("VBACKUP"), G, "Capacitor_SMD:C_1210_3225Metric",
+        {"MPN": "CPH3225A", "Note": "Seiko 11 mF 3.3 V supercap, + to VBACKUP; footprint: check Seiko's land pattern "
+         "(decisions 2026-11-25; MS621R cell as the replacement)"})
+    two("Device:R", "R26", "10k", (73.66, 124.46), lab("RTC_EVI"), G, FP_R0402,
+        {"LCSC": "C25744", "Note": "EVI never floating (2.2; 8.2 note 6)"})
+    s.label("VBACKUP", (175.26, 124.46), 270)
+    s.symbol("Connector:TestPoint", "TP10", "VBACKUP", (175.26, 124.46), footprint=FP_TP, in_bom=False,
+             ref_at=(177.8, 121.92), val_at=(177.8, 119.38), hide_val=True)
+
+    s.text("Backup (firmware: drivers/clock_rv3032.c, stored in the chip's EEPROM at first boot): Direct Switching\n"
+           "Mode; the trickle charger fills the CPH3225A from VDD through the chip's diode and 7 kOhm (about 3.05 V,\n"
+           "under its 3.3 V rating; never the charge pump). About 20-32 h of time-keeping without the battery.\n"
+           "INT (open drain) goes to the TCA8418's ROW4 (block 6), whose pull-up holds it: an alarm wakes the board\n"
+           "through the keypad's INT. CLKOUT (1 Hz, off until the firmware starts it) is the display's EXTCOMIN\n"
+           "through 10k on sheet 3. I2C pull-ups are on sheet 1. Draw: 160 nA typical.", (25.4, 160.02))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -606,6 +676,7 @@ BLOCKS = [
     ("01 Module and skeleton", "sheets/01_module.kicad_sch", block1),
     ("02 Power", "sheets/02_power.kicad_sch", block2),
     ("03 Display", "sheets/03_display.kicad_sch", block3),
+    ("04 Clock", "sheets/04_clock.kicad_sch", block4),
 ]
 
 

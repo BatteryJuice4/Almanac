@@ -137,7 +137,7 @@
 #define PIN_BUZZER_PWM     37 /* PROVISIONAL, inner pad: piezo buzzer */
 #define PIN_TOUCH_PENIRQ   38 /* PROVISIONAL, inner pad: TSC2007 PENIRQ, active low; wakes */
 #define PIN_KEYPAD_INT     39 /* PROVISIONAL, inner pad: TCA8418 INT, active low; wakes */
-#define PIN_RTC_INT        44 /* PROVISIONAL, inner pad: RV-3032-C7 INT, active low; wakes */
+/* RV-3032-C7 INT (block 4, DRAWN): on the TCA8418's ROW4, below, so it wakes through the keypad's INT. */
 #define PIN_BATT_ADC       42 /* DRAWN: the battery divider on GP28, read as ADC2 (GP42) */
 #define PIN_BATT_ADC_TWIN  28 /* DRAWN: the edge pin, joined to GP42 by 1 kΩ on the module: kept
                                * an input with no pull, or it would load the divider */
@@ -170,6 +170,8 @@
 #define TCA_CHG_STAT2 14 /* PROVISIONAL: BQ25185 STAT2 (open drain) */
 #define TCA_QI_STAT   13 /* PROVISIONAL: Qi receiver "power present" */
 #define TCA_VBUS_DET  7  /* PROVISIONAL: ROW7, USB VBUS through a divider (user, 2026-11-26) */
+#define TCA_RTC_INT   4  /* DRAWN: ROW4, RV-3032-C7 INT (open drain, active low; the TCA8418's
+                          * pull-up holds it, also while the board sleeps) */
 
 
 /*
@@ -183,6 +185,6 @@
 #define TCA_SPARE_PINS                                                                            \
     {TCA_EXP_PWR_EN, TCA_OUT_LOW}, {TCA_EXP_GPIO, TCA_IN}, {TCA_CHG_STAT1, TCA_STATUS_PULLUP},    \
         {TCA_CHG_STAT2, TCA_STATUS_PULLUP}, {TCA_QI_STAT, TCA_STATUS},                            \
-        {TCA_VBUS_DET, TCA_STATUS}
+        {TCA_VBUS_DET, TCA_STATUS}, {TCA_RTC_INT, TCA_STATUS_PULLUP}
 
 #endif /* PDA_DEVICE_PINS_H */
