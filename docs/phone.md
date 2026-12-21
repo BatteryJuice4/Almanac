@@ -11,7 +11,7 @@ There is no schematic, no parts list and no chosen chip.
 | Main screen | 2.8", 240 × 320, portrait (pixels about 0.18 mm), usually color. Large text is the default |
 | Touch | None. Everything works with the keys |
 | Keys | 0-9, * and #; two soft keys named on the screen; a 4-way pad with OK in the middle; Call; End/Power; Back; volume on the side; three shortcut keys (Messages, Date Book and Now Playing; Settings ▸ Buttons changes them). No Home or Menu key |
-| Lid screen | About 1.3"-1.5", black and white: the time, what came in, who is calling. E-paper preferred (2026-12-21, "The lid screen: e-paper or memory LCD") |
+| Lid screen | About 1.3"-1.5", black and white: the time, what came in, who is calling. Two options (2026-12-21): front-lit e-paper (hoped for) or a memory LCD ("The lid screen: e-paper or memory LCD") |
 | Camera | Built in, on the outside of the lid (2026-12-20): the camera module's board inside, `docs/camera.md` "Built in". No front camera: closed, the lid camera faces the user |
 | Standby | At least two weeks with cellular on, VoLTE required, ready for 5G-only areas later (2026-12-20; "Battery life" below) |
 | Closed | Sleep or Doze, the small screen on or off, a side key showing it: Settings ▸ When Closed (2026-12-20) |
@@ -195,13 +195,16 @@ is the cost of a change:
   hour, or when the phone opens), slow below about 0 °C (the controller reads its own temperature), and no
   light of its own (a front-lit version exists, about $10-13). Fine for a caller's name: 0.3 s.
 
-**Decided (user, 2026-12-21): e-paper, plain and front-lit both tested, and maybe both sold as options**
-(perhaps as kits rather than finished phones). So one firmware runs either: the front light is a part of its
-own (`lid_light_pwm`, a PWM pin and a gated LED supply, off unless lit), listed in the device's parts and
-offered in Settings ▸ Parts for a kit built either way. With it: the lid light comes on with a ringing call, a
-side key showing the screen, or an alarm, for as long as the screen is shown (Settings ▸ When Closed ▸
-**Lid light**: Off / In the dark, by the light sensor or the hour / Always), and Battery Use counts it. A
-memory LCD stays the fallback if e-paper disappoints in testing. Firmware work: an
+**Decided (user, 2026-12-21): two options, both tested, and maybe both sold** (perhaps as kits rather than
+finished phones): **front-lit e-paper**, the one the user hopes to use, and **a memory LCD** (Sharp
+LS013B7DH05 or alike). Plain e-paper without a light is not an option. One firmware runs either: the lid
+panel is a part chosen in the device's parts list and in Settings ▸ Parts (for a kit built either way). The
+memory LCD speaks the same commands as the main PDA's Sharp panel (`third_party/sharp-memory-lcd-driver`), so
+it needs little new code; it goes blank with no power, so only the e-paper keeps the flat-battery picture.
+The e-paper's front light is a part of its own (`lid_light_pwm`, a PWM pin and a gated LED supply, off unless
+lit): it comes on with a ringing call, a side key showing the screen, or an alarm, for as long as the screen
+is shown (Settings ▸ When Closed ▸ **Lid light**: Off / In the dark, by the light sensor or the hour /
+Always; only with the e-paper), and Battery Use counts it. Firmware work for the e-paper: an
 e-paper part driver (SSD1681 over SPI, partial and full refresh, the BUSY pin waited on by interrupt),
 `os/lid.c` grouping its changes and doing the full refresh, and `os/lowbatt.c` drawing a flat-battery picture
 (and "Charge me", in the user's language) on the lid screen just before the phone turns itself off, so it
@@ -281,6 +284,6 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
   what they draw, so they need the pointer. `pda.h` has no way yet for an app to name those places.
   All 42 start and fit the phone's screen; the ones made of controls work (2026-12-20).
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
-- The parts: chip, modem, main and lid screens (the lid: e-paper, plain and front-lit, both to be tested, above),
+- The parts: chip, modem, main and lid screens (the lid: front-lit e-paper or a memory LCD, both to be tested, above),
   lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.
