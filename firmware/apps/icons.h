@@ -40,6 +40,7 @@ void icon_voice(int x, int y, bool selected);
 void icon_thermal(int x, int y, bool selected);
 void icon_photos(int x, int y, bool selected);
 void icon_files(int x, int y, bool selected);
+void icon_transfer(int x, int y, bool selected);
 void icon_store(int x, int y, bool selected);
 void icon_reader(int x, int y, bool selected);
 void icon_gallery(int x, int y, bool selected);

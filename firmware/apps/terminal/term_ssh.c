@@ -3,8 +3,9 @@
  * the firmware's mbedTLS, over hal_net_* (term_net.c opens the connection and passes its
  * events here).
  *
- * libssh2 runs non-blocking: its send/recv callbacks use the connection's buffers and
- * say EAGAIN when they are full or empty, and tssh_pump() takes the session one step
+ * libssh2 runs non-blocking (its memory and I/O are os/ssh_util.c's, shared with File
+ * Transfer): its send/recv callbacks use the connection's buffers and say EAGAIN when they
+ * are full or empty, and tssh_pump() takes the session one step
  * further on every EVT_NET until it waits again. Its memory, like mbedTLS's, comes from
  * the network pool (port/rp2350/radio_net.c; sim/ssh_sim.c).
  *
@@ -34,10 +35,9 @@
 #include "mbedtls/platform.h"
 #include "os/fs.h"
 #include "os/os.h"
+#include "os/ssh_util.h"
 
 #define OUT_MAX 1024
-#define KEY_MAX 8192
-#define KNOWN_FILE "/flash/ssh/known_hosts"
 /* Keepalives: a request every KEEPALIVE_S seconds that the server must answer, so a
  * router keeps the idle connection; nothing heard for DEAD_MS means the server or the
  * way to it is gone (OpenSSH's ServerAliveInterval 60, ServerAliveCountMax 3). */
@@ -59,7 +59,6 @@ enum {
     ST_RUN,
 };
 
-static bool s_lib_ok;
 static LIBSSH2_SESSION *s_sess;
 static LIBSSH2_CHANNEL *s_ch;
 static int s_h = -1;
@@ -75,200 +74,8 @@ static uint8_t *s_out; /* OUT_MAX keys waiting for the channel (app heap) */
 static int s_out_n;
 static bool s_resize;
 static bool s_in_pump;
-static bool s_closing; /* freeing: the connection is treated as gone */
 
-/* ---- Memory and I/O for libssh2 ---------------------------------------------------- */
-
-/*
- * libssh2's memory is mbedTLS's (the network pool): its mbedTLS back end frees some of
- * its own allocations with mbedtls_free() and the other way round, so the two must be
- * one allocator. The pool has no realloc, so the sizes of libssh2's blocks are kept in
- * a table (a block freed by mbedtls_free() leaves a stale entry, replaced when its
- * address comes back).
- */
-#define SIZES_MAX 256
-typedef struct {
-    void *p;
-    size_t n;
-} ssh_size_t;
-static ssh_size_t *s_sizes; /* SIZES_MAX, app heap */
-
-static ssh_size_t *size_slot(void *p, bool make)
-{
-    if (!s_sizes)
-        return NULL;
-    ssh_size_t *free_slot = NULL;
-    for (int i = 0; i < SIZES_MAX; i++) {
-        if (s_sizes[i].p == p)
-            return &s_sizes[i];
-        if (!s_sizes[i].p && !free_slot)
-            free_slot = &s_sizes[i];
-    }
-    if (make && !free_slot) /* full of stale entries: start again */
-        memset(free_slot = s_sizes, 0, sizeof(ssh_size_t) * SIZES_MAX);
-    return make ? free_slot : NULL;
-}
-
-static void *mem_alloc(size_t n)
-{
-    void *p = mbedtls_calloc(1, n ? n : 1);
-    ssh_size_t *sl = p ? size_slot(p, true) : NULL;
-    if (sl) {
-        sl->p = p;
-        sl->n = n;
-    }
-    return p;
-}
-
-static void mem_free(void *p)
-{
-    if (!p)
-        return;
-    ssh_size_t *sl = size_slot(p, false);
-    if (sl)
-        sl->p = NULL;
-    mbedtls_free(p);
-}
-
-static LIBSSH2_ALLOC_FUNC(ssh_alloc)
-{
-    (void)abstract;
-    return mem_alloc(count);
-}
-
-static LIBSSH2_REALLOC_FUNC(ssh_realloc)
-{
-    (void)abstract;
-    if (!ptr)
-        return mem_alloc(count);
-    ssh_size_t *sl = size_slot(ptr, false);
-    if (!sl)
-        return NULL; /* not ours to grow */
-    size_t old = sl->n;
-    void *q = mem_alloc(count);
-    if (!q)
-        return NULL;
-    memcpy(q, ptr, old < count ? old : count);
-    mem_free(ptr);
-    return q;
-}
-
-static LIBSSH2_FREE_FUNC(ssh_free)
-{
-    (void)abstract;
-    mem_free(ptr);
-}
-
-static LIBSSH2_SEND_FUNC(ssh_send)
-{
-    (void)socket, (void)flags, (void)abstract;
-    if (s_closing)
-        return -ECONNRESET;
-    int w = hal_net_write(s_h, buffer, (int)length);
-    if (w < 0)
-        return -ECONNRESET;
-    return w ? w : -EAGAIN;
-}
-
-static uint64_t s_heard; /* when the server last sent anything (hal_time_ms) */
 static void keepalive(void);
-
-static LIBSSH2_RECV_FUNC(ssh_recv)
-{
-    (void)socket, (void)flags, (void)abstract;
-    if (s_closing)
-        return 0;
-    int n = hal_net_read(s_h, buffer, (int)length);
-    if (n > 0)
-        s_heard = hal_time_ms();
-    if (n == HAL_NET_E_CLOSED)
-        return 0; /* the far end closed */
-    if (n < 0)
-        return -ECONNRESET;
-    return n ? n : -EAGAIN;
-}
-
-/* ---- Host keys --------------------------------------------------------------------- */
-
-static void b64(const uint8_t *in, int n, char *out) /* no padding, like OpenSSH */
-{
-    static const char t[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    int k = 0;
-    for (int i = 0; i < n; i += 3) {
-        uint32_t v = (uint32_t)in[i] << 16;
-        if (i + 1 < n)
-            v |= (uint32_t)in[i + 1] << 8;
-        if (i + 2 < n)
-            v |= in[i + 2];
-        out[k++] = t[v >> 18 & 63];
-        out[k++] = t[v >> 12 & 63];
-        if (i + 1 < n)
-            out[k++] = t[v >> 6 & 63];
-        if (i + 2 < n)
-            out[k++] = t[v & 63];
-    }
-    out[k] = 0;
-}
-
-static const char *key_type(int type)
-{
-    switch (type) {
-    case LIBSSH2_HOSTKEY_TYPE_RSA: return "RSA";
-    case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
-    case LIBSSH2_HOSTKEY_TYPE_ECDSA_384:
-    case LIBSSH2_HOSTKEY_TYPE_ECDSA_521: return "ECDSA";
-    case LIBSSH2_HOSTKEY_TYPE_ED25519: return "ED25519";
-    default: return "?";
-    }
-}
-
-/* The line for this host in known_hosts: "host port SHA256:...". Returns true if found,
- * with its fingerprint in fp. */
-static bool known_find(char *fp, int cap)
-{
-    fs_reader_t r;
-    if (fs_reader_open(&r, KNOWN_FILE) < 0)
-        return false;
-    char line[200], want[80];
-    snprintf(want, sizeof(want), "%s %u ", s_host.host, s_host.port);
-    bool found = false;
-    while (!found && fs_reader_line(&r, line, sizeof(line)) >= 0) {
-        if (!strncmp(line, want, strlen(want))) {
-            snprintf(fp, (size_t)cap, "%s", line + strlen(want));
-            found = true;
-        }
-    }
-    fs_reader_close(&r);
-    return found;
-}
-
-/* Saves the host's fingerprint, replacing an old one. */
-static void known_save(const char *fp)
-{
-    size_t mark = os_app_heap_mark();
-    char *old = os_app_alloc(4096);
-    int len = old ? fs_read_file(KNOWN_FILE, old, 4095) : -1;
-    fs_mkdirs("/flash/ssh");
-    fs_writer_t w;
-    if (fs_writer_open(&w, KNOWN_FILE) < 0) {
-        os_app_heap_release(mark);
-        return;
-    }
-    char want[80];
-    snprintf(want, sizeof(want), "%s %u ", s_host.host, s_host.port);
-    if (len > 0) {
-        old[len] = 0;
-        for (char *p = old, *nl; *p; p = nl) {
-            nl = strchr(p, '\n');
-            nl = nl ? nl + 1 : p + strlen(p);
-            if (strncmp(p, want, strlen(want)) && nl > p + 1)
-                fs_writer_printf(&w, "%.*s", (int)(nl - p), p);
-        }
-    }
-    fs_writer_printf(&w, "%s%s\n", want, fp);
-    fs_writer_commit(&w);
-    os_app_heap_release(mark);
-}
 
 /* Questions asked in the terminal, like OpenSSH's: the answer is typed on the line. */
 enum { ASK_NONE, ASK_TRUST, ASK_USER, ASK_PASS, ASK_PHRASE };
@@ -276,7 +83,7 @@ static int s_ask;
 static bool s_ask_echo;
 static char s_line[64];
 static int s_line_n;
-static char s_fp[64]; /* the server's key fingerprint, while asking to trust it */
+static char s_fp[SSH_FP_MAX]; /* the server's key fingerprint, while asking to trust it */
 
 static void ask(int kind, const char *prompt, bool echo)
 {
@@ -289,27 +96,22 @@ static void ask(int kind, const char *prompt, bool echo)
 /* After the handshake: compares the server's key with the saved one, or asks. */
 static void check_host_key(void)
 {
-    size_t len;
-    int type;
-    const char *key = libssh2_session_hostkey(s_sess, &len, &type);
-    const uint8_t *hash = (const uint8_t *)libssh2_hostkey_hash(s_sess, LIBSSH2_HOSTKEY_HASH_SHA256);
+    const char *type = ssh_fingerprint(s_sess, s_fp);
     char saved[80], t[200];
-    snprintf(s_fp, sizeof(s_fp), "SHA256:");
-    if (key && hash)
-        b64(hash, 32, s_fp + 7);
-    if (known_find(saved, sizeof(saved)) && !strcmp(saved, s_fp))
+    bool known = ssh_known_find(s_host.host, s_host.port, saved, sizeof(saved));
+    if (known && !strcmp(saved, s_fp))
         return; /* known: on to logging in */
-    if (known_find(saved, sizeof(saved))) {
+    if (known) {
         snprintf(t, sizeof(t),
                  "\r\n\033[1mWARNING: the server's key has CHANGED.\033[0m\r\n"
                  "Someone may be pretending to be %s.\r\n", s_host.host);
         term_put(t, (int)strlen(t));
-        snprintf(t, sizeof(t), "Saved: %s\r\nNow:   %s %s\r\n", saved, key_type(type), s_fp);
+        snprintf(t, sizeof(t), "Saved: %s\r\nNow:   %s %s\r\n", saved, type, s_fp);
         term_put(t, (int)strlen(t));
         ask(ASK_TRUST, "Trust the new key only if you know why it changed (yes/no)? ", true);
     } else {
         snprintf(t, sizeof(t), "First connection to %s.\r\nIts %s key: %s\r\n", s_host.host,
-                 key_type(type), s_fp);
+                 type, s_fp);
         term_put(t, (int)strlen(t));
         ask(ASK_TRUST, "Trust it (yes/no)? ", true);
     }
@@ -325,7 +127,7 @@ static LIBSSH2_USERAUTH_KBDINT_RESPONSE_FUNC(kbd_answer)
     for (int i = 0; i < num_prompts; i++) {
         const char *a = prompts[i].echo ? s_user : s_pass;
         size_t n = strlen(a);
-        responses[i].text = mem_alloc(n + 1);
+        responses[i].text = ssh_mem_alloc(n + 1);
         if (responses[i].text)
             memcpy(responses[i].text, a, n + 1);
         responses[i].length = responses[i].text ? (unsigned)n : 0;
@@ -334,13 +136,7 @@ static LIBSSH2_USERAUTH_KBDINT_RESPONSE_FUNC(kbd_answer)
 
 static bool offers(const char *m)
 {
-    if (!s_methods)
-        return false;
-    size_t l = strlen(m);
-    for (const char *p = s_methods; (p = strstr(p, m)); p += l)
-        if ((p == s_methods || p[-1] == ',') && (p[l] == 0 || p[l] == ','))
-            return true;
-    return false;
+    return ssh_offers(s_methods, m);
 }
 
 static int s_pass_state; /* ST_AUTH_PASS or ST_AUTH_KBD, after the password is typed */
@@ -368,31 +164,13 @@ static bool next_auth(void)
 /* Tries the host's key. libssh2 return code. */
 static int auth_key(void)
 {
-    char path[64];
-    snprintf(path, sizeof(path), "/flash/ssh/keys/%s", s_host.key);
-    size_t mark = os_app_heap_mark();
-    char *key = os_app_alloc(KEY_MAX);
-    int len = key ? fs_read_file(path, key, KEY_MAX) : -1;
-    if (len <= 0) {
-        os_app_heap_release(mark);
+    bool missing;
+    int rc = ssh_auth_key(s_sess, s_user, s_host.key, s_pass, &missing);
+    if (missing) {
         char t[80];
         snprintf(t, sizeof(t), "[The key %s is missing.]", s_host.key);
         term_say(t);
-        return LIBSSH2_ERROR_FILE;
     }
-    /* The public half, "<name>.pub" (OpenSSH's one-line form): needed for ECDSA keys,
-     * whose public key libssh2's mbedTLS back end cannot work out; RSA keys do without. */
-    char *pub = os_app_alloc(1024);
-    strncat(path, ".pub", sizeof(path) - strlen(path) - 1);
-    int plen = pub ? fs_read_file(path, pub, 1023) : -1;
-    if (plen > 0)
-        while (plen > 0 && (pub[plen - 1] == '\n' || pub[plen - 1] == '\r' || pub[plen - 1] == ' '))
-            plen--;
-    int rc = libssh2_userauth_publickey_frommemory(s_sess, s_user, strlen(s_user),
-                                                   plen > 0 ? pub : NULL, plen > 0 ? (size_t)plen : 0,
-                                                   key, (size_t)len, s_pass);
-    memset(key, 0, (size_t)len);
-    os_app_heap_release(mark);
     return rc;
 }
 
@@ -506,7 +284,6 @@ static int step(void)
         term_say("[Logged in.]");
         s_state = ST_RUN;
         libssh2_keepalive_config(s_sess, 1, KEEPALIVE_S);
-        s_heard = hal_time_ms();
         return 0;
     case ST_RUN: {
         bool moved = false;
@@ -571,7 +348,7 @@ static void keepalive(void)
 {
     if (!s_sess || s_state != ST_RUN)
         return;
-    if (hal_time_ms() - s_heard > DEAD_MS) {
+    if (hal_time_ms() - ssh_heard() > DEAD_MS) {
         fail("The server stopped answering");
         return;
     }
@@ -635,7 +412,7 @@ int tssh_keygen(const char *comment, char *priv, int priv_cap, char *pub, int pu
         n += put_str(blob + n, "nistp256", 8);
         n += put_str(blob + n, point, plen);
         char b[180];
-        b64(blob, n, b);
+        ssh_b64(blob, n, b);
         int pad = (4 - (int)strlen(b) % 4) % 4; /* authorized_keys wants padding */
         snprintf(pub, (size_t)pub_cap, "ecdsa-sha2-nistp256 %s%.*s %s\n", b, pad, "==", comment);
     }
@@ -648,7 +425,7 @@ int tssh_keygen(const char *comment, char *priv, int priv_cap, char *pub, int pu
 
 void tssh_start(void)
 {
-    s_sizes = os_app_alloc(sizeof(ssh_size_t) * SIZES_MAX);
+    ssh_mem_start();
     s_out = os_app_alloc(OUT_MAX);
     s_sess = NULL;
     s_ch = NULL;
@@ -658,11 +435,6 @@ void tssh_start(void)
 
 int tssh_begin(int h, const term_host_t *host)
 {
-    if (!s_lib_ok) {
-        if (libssh2_init(0) != 0)
-            return -1;
-        s_lib_ok = true;
-    }
     s_h = h;
     s_host = *host;
     snprintf(s_user, sizeof(s_user), "%s", host->user);
@@ -674,12 +446,9 @@ int tssh_begin(int h, const term_host_t *host)
     s_ask = ASK_NONE;
     s_out_n = 0;
     s_resize = false;
-    s_sess = libssh2_session_init_ex(ssh_alloc, ssh_free, ssh_realloc, NULL);
+    s_sess = ssh_session_new(h);
     if (!s_sess)
         return -1;
-    libssh2_session_callback_set2(s_sess, LIBSSH2_CALLBACK_SEND, (libssh2_cb_generic *)ssh_send);
-    libssh2_session_callback_set2(s_sess, LIBSSH2_CALLBACK_RECV, (libssh2_cb_generic *)ssh_recv);
-    libssh2_session_set_blocking(s_sess, 0);
     s_state = ST_HANDSHAKE;
     term_say("[Connected. Checking the server...]");
     tssh_pump();
@@ -699,7 +468,7 @@ static void answered(void)
             fail("The server's key was not trusted");
             return;
         }
-        known_save(s_fp);
+        ssh_known_save(s_host.host, s_host.port, s_fp);
         term_say("[The key was saved.]");
         break;
     case ASK_USER:
@@ -768,12 +537,7 @@ void tssh_end(void)
 {
     LIBSSH2_SESSION *sess = s_sess;
     s_sess = NULL;
-    if (sess) {
-        /* the connection is closed next: libssh2 must not wait to say goodbye */
-        s_closing = true;
-        libssh2_session_free(sess);
-        s_closing = false;
-    }
+    ssh_session_free(sess); /* the connection is closed next */
     s_ch = NULL;
     s_state = ST_IDLE;
     s_ask = ASK_NONE;

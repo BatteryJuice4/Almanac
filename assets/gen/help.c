@@ -215,6 +215,16 @@ const help_page_t help_pages[] = {
      "- **Info** says how big a file is and when it changed.\n"
      "\n"
      "Files with a name that starts with a dot are the system's: **Show Hidden Files** lists them. What you delete here is gone, it does not go to Trash.\n"},
+    {"en", "transfer",
+     "Files between a computer and the card, over Wi-Fi.\n"
+     "\n"
+     "- Add the computer with **New Site...** in the popup at the top: its name or address, and your user name there. It needs an SSH server with SFTP (Linux and macOS have one; on Windows, turn on OpenSSH Server). Then **Connect**.\n"
+     "- **Card** shows the card's folders, **Computer** the computer's. Tap a folder to open it; the popup under the tabs goes back up.\n"
+     "- Choose a file or folder and tap **Upload** to send it into the computer's folder shown, or **Download** to bring it into the card's folder shown. Folders go with everything in them.\n"
+     "- **Queue** shows what is being sent and what waits. Hold a row there to cancel it.\n"
+     "- Hold a row on the computer's side to rename it, delete it or make a new folder.\n"
+     "\n"
+     "The password is asked each time and never saved; an SSH key (Terminal > SSH Keys) logs in without one. The first time, the computer's key is shown: trust it only if it is your computer.\n"},
     {"en", "store",
      "Apps for this device.\n"
      "\n"
@@ -471,6 +481,16 @@ const help_page_t help_pages[] = {
      "- **Info** says how big a file is and when it changed.\n"
      "\n"
      "Files with a name that starts with a dot are the system's: **Show Hidden Files** lists them. What you delete here is gone, it does not go to Trash.\n"},
+    {"en-keys", "transfer",
+     "Files between a computer and the card, over Wi-Fi.\n"
+     "\n"
+     "- Add the computer with **New Site...** in the popup at the top: its name or address, and your user name there. It needs an SSH server with SFTP (Linux and macOS have one; on Windows, turn on OpenSSH Server). Then **Connect**.\n"
+     "- **Card** shows the card's folders, **Computer** the computer's; Left and Right move between them and **Queue**. Press OK on a folder to open it.\n"
+     "- Choose a file or folder and use **Upload** to send it into the computer's folder shown, or **Download** to bring it into the card's folder shown. Folders go with everything in them.\n"
+     "- **Queue** shows what is being sent and what waits. Hold OK on a row there to cancel it.\n"
+     "- Hold OK on a row on the computer's side to rename it, delete it or make a new folder.\n"
+     "\n"
+     "The password is asked each time and never saved; an SSH key (Terminal > SSH Keys) logs in without one. The first time, the computer's key is shown: trust it only if it is your computer.\n"},
     {"en-keys", "store",
      "Apps for this device.\n"
      "\n"

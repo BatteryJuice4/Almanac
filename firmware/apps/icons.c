@@ -645,6 +645,37 @@ void icon_files(int x, int y, bool sel)
     ui_fb_hline(x + 5, y + 27, 24, k);
 }
 
+void icon_transfer(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), c = ink(sel, UI_BLUE), g = ink(sel, UI_GREEN);
+    /* A computer's screen at the top right, a memory card at the bottom left, and two arrows
+     * between them, one each way. */
+    ui_fb_fill_rect(x + 15, y + 3, 16, 12, p); /* the screen */
+    ui_fb_rect(x + 15, y + 3, 16, 12, k);
+    ui_fb_fill_rect(x + 17, y + 5, 12, 8, c);
+    ui_fb_fill_rect(x + 22, y + 15, 2, 2, k); /* its stand */
+    ui_fb_hline(x + 19, y + 17, 8, k);
+    /* the card: a cut corner, its contacts */
+    for (int r = 0; r < 14; r++) {
+        int cut = r < 3 ? 3 - r : 0;
+        ui_fb_hline(x + 3 + cut, y + 16 + r, 11 - cut, p);
+    }
+    ui_fb_line(x + 6, y + 16, x + 13, y + 16, k);
+    ui_fb_line(x + 3, y + 19, x + 6, y + 16, k);
+    ui_fb_vline(x + 3, y + 19, 11, k);
+    ui_fb_vline(x + 13, y + 16, 14, k);
+    ui_fb_hline(x + 3, y + 29, 11, k);
+    for (int i = 0; i < 3; i++)
+        ui_fb_vline(x + 6 + i * 2, y + 18, 3, g);
+    /* the arrows: up to the computer, down to the card */
+    ui_fb_line(x + 6, y + 13, x + 12, y + 7, k);
+    ui_fb_hline(x + 9, y + 7, 4, k);
+    ui_fb_vline(x + 12, y + 7, 4, k);
+    ui_fb_line(x + 20, y + 21, x + 26, y + 27, k);
+    ui_fb_hline(x + 23, y + 27, 4, k);
+    ui_fb_vline(x + 26, y + 24, 4, k);
+}
+
 void icon_store(int x, int y, bool sel)
 {
     ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), c = ink(sel, UI_BLUE);

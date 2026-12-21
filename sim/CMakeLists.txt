@@ -407,6 +407,9 @@ endif()
 # simulator's real network (OpenSSL); skipped (77) where sshd is missing.
 if(TARGET pda_libssh2 AND OpenSSL_FOUND)
     add_test(NAME ssh.sshd COMMAND ${PDA_ROOT}/tests/ssh/sshd_test.sh $<TARGET_FILE:pda-sim>)
+    # File Transfer's SFTP against the same kind of server (tests/ssh/sftp_test.sh)
+    add_test(NAME ssh.sftp COMMAND ${PDA_ROOT}/tests/ssh/sftp_test.sh $<TARGET_FILE:pda-sim>)
+    set_tests_properties(ssh.sftp PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
     set_tests_properties(ssh.sshd PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240)
 endif()
 

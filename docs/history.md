@@ -1425,3 +1425,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    dialog with the viewfinder for any app, the camera on only while it is open; Lua `pda.scan_code`. Camera's Scan mode
    shows a barcode's number with Copy. Example `sdk/examples/scanner.pda`, test `tests/ui/scancode.txt`; the module's
    firmware compiles with it (ESP-IDF 5.5). Untested on hardware.
+
+28. **SFTP, a FileZilla-style app (2026-12-21; user: "a filezilla style app for viewing and downloading / uploading
+   files between a computer and the SD card"; `docs/transfer.md`):** `apps/transfer/`: sites in `/flash/transfer.json`,
+   tabs Card / Computer / Queue, folders sent whole, Replace / All / Skip, downloads through `.part`, rename / delete /
+   new folder on the computer, a queue of 256 with cancel. Over libssh2's SFTP, non-blocking; what it shares with
+   Terminal moved to `os/ssh_util.c`; `os_set_timeout_soon()` added so an app's timer does not push back the
+   toolkit's (a held row's). Named SFTP in the launcher ("Transfer" is a bank transfer in the translations). Tests
+   `tests/ui/transfer.txt` and `tests/ssh/sftp_test.sh` (a real OpenSSH server). Untested on hardware.

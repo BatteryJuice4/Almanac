@@ -169,5 +169,9 @@ bool os_sys_handle(const evt_t *e);
  * controls. Never use it for animation: the default is to sleep.
  */
 void os_set_timeout(int32_t ms);
+/* The same, but only when it is sooner than the deadline already set (or none is): for
+ * timers of an app's own beside the toolkit's (a held row's), which an EVT_NIL too early
+ * does no harm to. */
+void os_set_timeout_soon(int32_t ms);
 
 #endif /* PDA_OS_OS_H */

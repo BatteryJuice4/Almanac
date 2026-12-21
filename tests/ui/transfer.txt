@@ -1,0 +1,41 @@
+# themes: both
+# File Transfer (apps/transfer; docs/transfer.md) without a computer: the card's folders, the
+# Computer tab before any site, the site editor (a new site saved to /flash/transfer.json),
+# the empty queue, and Connect without Wi-Fi. tests/ssh/sftp_test.sh tries it against a real
+# SSH server.
+putfile /sd/Music/song.mp3 not really music
+putfile /sd/notes.txt a few words to send
+app transfer
+wait 100
+check transfer_card_$THEME
+tap 60 81                         # Music
+wait 50
+check transfer_music_$THEME
+tap 14 230                        # Up
+wait 50
+tap 120 44                        # Computer
+wait 50
+check transfer_nosite_$THEME
+tap 40 26                         # the site popup: New Site...
+wait 50
+tap 40 26
+wait 50
+type Desk
+tap 150 49                        # Host
+type 192.168.1.20
+tap 150 91                        # User
+type sam
+tap 150 133                       # Folder
+type Documents
+wait 50
+check transfer_site_$THEME
+tap 20 228                        # OK
+wait 50
+filehas /flash/transfer.json "name":"Desk","host":"192.168.1.20","port":22,"user":"sam","key":"","folder":"Documents"
+check transfer_saved_$THEME
+tap 200 44                        # Queue
+wait 50
+check transfer_queue_$THEME
+tap 197 26                        # Connect: no Wi-Fi
+wait 50
+check transfer_nowifi_$THEME

@@ -279,6 +279,13 @@ void os_set_timeout(int32_t ms)
     s_deadline = ms < 0 ? 0 : hal_time_ms() + (uint64_t)ms;
 }
 
+void os_set_timeout_soon(int32_t ms)
+{
+    uint64_t at = hal_time_ms() + (uint64_t)(ms < 0 ? 0 : ms);
+    if (!s_deadline || at < s_deadline)
+        s_deadline = at;
+}
+
 /* Timeout for the next evt_get(): time left until the app's deadline or the next alarm,
  * or forever. */
 static int32_t next_timeout(void)

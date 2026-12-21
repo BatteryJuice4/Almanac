@@ -43,6 +43,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/cam_proto.c
     ${PDA_FIRMWARE_DIR}/os/camera.c
     ${PDA_FIRMWARE_DIR}/os/scan_dlg.c
+    ${PDA_FIRMWARE_DIR}/os/ssh_util.c
     ${PDA_FIRMWARE_DIR}/os/therm_proto.c
     ${PDA_FIRMWARE_DIR}/os/thermal.c
     ${PDA_FIRMWARE_DIR}/os/png_write.c
@@ -296,6 +297,9 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/voice/voice_link.c
     ${PDA_FIRMWARE_DIR}/apps/photos/photos.c
     ${PDA_FIRMWARE_DIR}/apps/files/files.c
+    ${PDA_FIRMWARE_DIR}/apps/transfer/transfer.c
+    ${PDA_FIRMWARE_DIR}/apps/transfer/xfer_sftp.c
+    ${PDA_FIRMWARE_DIR}/apps/transfer/xfer_sites.c
     ${PDA_FIRMWARE_DIR}/apps/store/store_app.c
     ${PDA_FIRMWARE_DIR}/apps/air/air_log.c
     ${PDA_FIRMWARE_DIR}/os/envsense.c

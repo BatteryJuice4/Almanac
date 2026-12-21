@@ -25,6 +25,7 @@ set(PDA_LIBSSH2_SOURCES
     ${PDA_LIBSSH2_DIR}/src/pem.c
     ${PDA_LIBSSH2_DIR}/src/poly1305.c
     ${PDA_LIBSSH2_DIR}/src/session.c
+    ${PDA_LIBSSH2_DIR}/src/sftp.c
     ${PDA_LIBSSH2_DIR}/src/transport.c
     ${PDA_LIBSSH2_DIR}/src/userauth.c
     ${PDA_LIBSSH2_DIR}/src/userauth_kbd_packet.c

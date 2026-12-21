@@ -123,6 +123,16 @@ Everything on the card.
 - **Info** says how big a file is and when it changed.
 
 Files with a name that starts with a dot are the system's: **Show Hidden Files** lists them. What you delete here is gone, it does not go to Trash.
+=== transfer
+Files between a computer and the card, over Wi-Fi.
+
+- Add the computer with **New Site...** in the popup at the top: its name or address, and your user name there. It needs an SSH server with SFTP (Linux and macOS have one; on Windows, turn on OpenSSH Server). Then **Connect**.
+- **Card** shows the card's folders, **Computer** the computer's; Left and Right move between them and **Queue**. Press OK on a folder to open it.
+- Choose a file or folder and use **Upload** to send it into the computer's folder shown, or **Download** to bring it into the card's folder shown. Folders go with everything in them.
+- **Queue** shows what is being sent and what waits. Hold OK on a row there to cancel it.
+- Hold OK on a row on the computer's side to rename it, delete it or make a new folder.
+
+The password is asked each time and never saved; an SSH key (Terminal > SSH Keys) logs in without one. The first time, the computer's key is shown: trust it only if it is your computer.
 === store
 Apps for this device.
 
