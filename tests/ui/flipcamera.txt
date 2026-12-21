@@ -1,0 +1,32 @@
+# themes: both
+# device: phone
+# The flip phone's camera, built in on the outside of the lid (docs/phone.md, docs/camera.md
+# "Built in"): Camera with the keys only: OK takes the photo, Right and Left choose Scan and
+# Photo, the menu opens Photos, where the photo is opened with OK.
+settime 2026-12-20 10:15
+camera picture still_life
+wait 1500
+app camera
+wait 300
+check flipcamera_view_$THEME
+key ok                          # the shutter
+wait 200
+check flipcamera_saved_$THEME
+key right                       # Scan
+wait 300
+check flipcamera_scan_$THEME
+camera code WIFI:T:WPA;S:Cafe Corner;P:espresso42;;
+wait 100
+check flipcamera_wifi_$THEME
+key back                        # Cancel
+wait 100
+key left                        # Photo again
+wait 100
+key soft1                       # Menu: Photos
+wait 100
+check flipcamera_menu_$THEME
+key ok
+wait 300
+key ok                          # the photo
+wait 300
+check flipcamera_photo_$THEME

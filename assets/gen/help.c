@@ -443,6 +443,12 @@ const help_page_t help_pages[] = {
      "- The last forecast stays on the card, so it can be read without a network.\n"
      "\n"
      "**Preferences...** has the units, the city, and the service. Alerts can be looked for while the device is off: see Settings > App Settings.\n"},
+    {"en-keys", "camera",
+     "Pictures, and codes, with the camera on the outside of the lid.\n"
+     "\n"
+     "- **OK** (or Up) takes a picture. **Photos** in the menu shows them.\n"
+     "- **Right** turns to Scan, which reads QR codes: a Wi-Fi network, a person, an event or a link, and you are asked what to do with it. **Left** goes back to taking pictures.\n"
+     "- **Photo Size...** in the menu: bigger ones take longer to store.\n"},
     {"en-keys", "photos",
      "The photos in the card's PDA/photos folder.\n"
      "\n"

@@ -27,10 +27,12 @@
 #include "os/os.h"
 #include "os/qr.h"
 #include "os/qr_act.h"
+#include "os/tr.h"
 #include "os/tz.h"
 #include "ui/draw.h"
 #include "ui/fb.h"
 #include "ui/form.h"
+#include "ui/phonebar.h"
 #include "pda.h"
 
 #define TAG        "camera"
@@ -39,7 +41,7 @@
 #define QUALITY    85
 
 enum { ID_VIEW = 1, ID_PHOTO, ID_SCAN, ID_TAKE, ID_PHOTOS, ID_STATUS };
-enum { CMD_SIZE = 1, CMD_ABOUT };
+enum { CMD_SIZE = 1, CMD_ABOUT, CMD_PHOTOS };
 
 static void view_draw(ui_widget_t *w);
 static ui_gadget_t s_view_g = {view_draw, NULL};
@@ -57,8 +59,9 @@ static ui_widget_t s_w0[] = {
 #define WN (int)(sizeof(s_w0) / sizeof(s_w0[0]))
 
 static const ui_menu_item_t s_opt_items[] = {
-    {CMD_SIZE, "Photo Size...", 0}, {0, NULL, 0}, {CMD_ABOUT, "About Camera", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 3}};
+    {CMD_PHOTOS, "Photos", 0}, {CMD_SIZE, "Photo Size...", 0}, {0, NULL, 0},
+    {CMD_ABOUT, "About Camera", 0}};
+static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 4}};
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static const struct {
@@ -125,7 +128,10 @@ static void view_draw(ui_widget_t *w)
     ui_fb_fill_rect(r.x, r.y, r.w, r.h, ui_role(UI_ROLE_FORM_BG));
     ui_fb_rect(r.x + 4, r.y + 2, r.w - 8, r.h - 4, ui_role(UI_ROLE_FRAME));
     int cy = r.y + r.h / 2;
-    if (exp_state() != EXP_READY || !s->open) {
+    if (part_src(PDA_FEAT_CAMERA) == PDA_HERE_BUILTIN && !s->open) {
+        ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, cy - 7, r.w, 16), tr("The camera is off"),
+                              fg);
+    } else if (part_src(PDA_FEAT_CAMERA) != PDA_HERE_BUILTIN && (exp_state() != EXP_READY || !s->open)) {
         ui_draw_text_centered(&ui_font_bold, ui_rect(r.x, cy - 20, r.w, 16), "No camera module",
                               fg);
         ui_draw_text_centered(&ui_font_std, ui_rect(r.x, cy, r.w, 14),
@@ -167,6 +173,9 @@ static void idle_status(void)
 static void show_mode(void)
 {
     ui_form_show(&s->form, ID_TAKE, !s->scanning);
+    if (hal_keypad() == HAL_KEYPAD_PHONE) { /* OK is the shutter (phone_key) */
+        ui_phonebar_set_names("Menu", s->scanning ? "" : "Take", "Back");
+    }
 }
 
 /* ---- The module ------------------------------------------------------------------------ */
@@ -404,8 +413,51 @@ static void cam_start(void)
     if (s->size < 0 || s->size > 2) {
         s->size = 0;
     }
+    show_mode();
     ui_form_draw(&s->form);
     module_changed();
+}
+
+static void open_photos(void)
+{
+    const os_app_t *photos = apps_find("photos");
+    if (photos) {
+        os_switch_app(photos);
+    }
+}
+
+/* A phone's keys (docs/phone.md): OK or Up takes the photo, Left and Right choose Photo or Scan;
+ * the rest is in the menu. True: done with. */
+static bool phone_key(const evt_t *e)
+{
+    if (hal_keypad() != HAL_KEYPAD_PHONE || ui_modal_open()) {
+        return false;
+    }
+    if (e->type == EVT_CHAR && e->key.code == '\n') {
+        if (!s->scanning) {
+            take();
+        }
+        return true;
+    }
+    if (e->type == EVT_KEY_DOWN) {
+        switch (e->key.code) {
+        case KEY_UP:
+            if (!s->scanning) {
+                take();
+            }
+            return true;
+        case KEY_DOWN:
+            return true;
+        case KEY_LEFT:
+        case KEY_RIGHT:
+            set_mode(e->key.code == KEY_RIGHT);
+            ui_form_set_on(&s->form, s->scanning ? ID_SCAN : ID_PHOTO, true);
+            return true;
+        default:
+            break;
+        }
+    }
+    return false;
 }
 
 static void cam_handle(const evt_t *e)
@@ -425,6 +477,10 @@ static void cam_handle(const evt_t *e)
         }
         return;
     }
+    if (phone_key(e)) {
+        drain();
+        return;
+    }
     if (ui_form_handle(&s->form, e)) {
         return;
     }
@@ -435,10 +491,7 @@ static void cam_handle(const evt_t *e)
         } else if (e->ctl.id == ID_PHOTO || e->ctl.id == ID_SCAN) {
             set_mode(e->ctl.id == ID_SCAN);
         } else if (e->ctl.id == ID_PHOTOS) {
-            const os_app_t *photos = apps_find("photos");
-            if (photos) {
-                os_switch_app(photos);
-            }
+            open_photos();
         }
         break;
     case EVT_KEY_DOWN:
@@ -447,12 +500,14 @@ static void cam_handle(const evt_t *e)
         }
         break;
     case EVT_MENU:
-        if (e->ctl.id == CMD_SIZE) {
+        if (e->ctl.id == CMD_PHOTOS) {
+            open_photos();
+        } else if (e->ctl.id == CMD_SIZE) {
             choose_size();
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Camera",
-                     "Photos from the Camera module are saved as JPEG files in PDA/photos on "
-                     "the card. Scan reads QR codes: Wi-Fi networks, contacts, events and more.",
+                     "Photos are saved as JPEG files in PDA/photos on the card. Scan reads QR "
+                     "codes: Wi-Fi networks, contacts, events and more.",
                      "OK");
             ui_form_draw(&s->form);
         }

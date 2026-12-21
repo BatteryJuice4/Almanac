@@ -83,7 +83,10 @@ writing area on the screen**, a microphone, a speaker, a buzzer and vibration, a
 
 **Decided by the user 2026-12-19** (`docs/phone.md`): a 2.8" 240 × 320 screen, no touch, number keys
 with soft keys, a 4-way pad and three shortcut keys, and a small black-and-white lid screen. Its
-layout, key layer and lid run in the simulator (`pda-sim --device phone`).
+layout, key layer and lid run in the simulator (`pda-sim --device phone`). **Decided 2026-12-20:** a camera
+built in on the outside of the lid (the camera module's board inside: `docs/camera.md` "Built
+in"), and at least two weeks of standby with cellular on, VoLTE required (`docs/phone.md`
+"Battery life").
 
 **Open questions for the user** (when the time comes): which chip and modem (4G Cat-1 like the
 A7670, or another); which built-in apps it keeps; whether it takes expansion modules.

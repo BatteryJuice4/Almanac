@@ -8,6 +8,23 @@ The module does the heavy work: it runs the camera, dithers the viewfinder pictu
 the PDA's screen, compresses photos to JPEG and decodes QR codes. The PDA only draws,
 saves files and acts on decoded text.
 
+## Built in
+
+The flip phone (`docs/phone.md`) has the camera inside, on the **outside of its lid** (user,
+2026-12-20): with the phone open it faces away from the user, like a phone's back camera. It is
+the same small ESP32-S3 board and sensor running this module's firmware (`modules/camera/`),
+on a UART of its own with a power switch, so the link below is unchanged (decided 2026-12-20,
+`docs/decisions.md`: option A). `os/part.c` finds it as a built-in part (`PDA_FEAT_CAMERA`),
+so Camera, Photos, QR codes and `pda.h` need nothing new; it is powered only while Camera runs,
+as the module is, and costs nothing in standby.
+
+With the keys (`apps/camera`'s `phone_key`): OK or Up takes the photo (the middle soft key
+says Take), Right and Left choose Scan and Photo, and Options ▸ Photos opens the viewer. Texts
+say "Camera", not "the Camera module", where both kinds could be meant. The simulator's phone
+has it built in (`pda-sim --device phone`, the same `camera picture` and `camera code`
+commands); test `tests/ui/flipcamera.txt`. Untested on hardware: no phone board or camera
+pins yet.
+
 ## ID EEPROM
 
 | Field | Value |

@@ -198,7 +198,7 @@ static void list_draw(ui_form_t *f)
     ui_draw_text_centered(&ui_font_std, ui_anchor_rect(ui_rect(0, 90, 240, 16), UI_A_WIDE | UI_A_VCENTER),
                           card ? "No photos yet." : "No memory card.", fg);
     ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 110, 240, 11), UI_A_WIDE | UI_A_VCENTER),
-                          card ? "Take some with the Camera module, or copy" : "Insert the card to see photos.", fg);
+                          card ? "Take some with Camera, or copy" : "Insert the card to see photos.", fg);
     if (card) {
         ui_draw_text_centered(&ui_font_small, ui_anchor_rect(ui_rect(0, 122, 240, 11), UI_A_WIDE | UI_A_VCENTER),
                               "pictures to PDA/photos on the card.", fg);
@@ -407,7 +407,7 @@ static void photos_handle(const evt_t *e)
         if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Photos",
                      "Shows the photos in PDA/photos on the card (JPEG or PNG), in black and white. "
-                     "The Camera module saves its photos there.",
+                     "Camera saves its photos there.",
                      "OK");
             ui_form_draw(s_form);
         } else if (s_form == &s_view_form && e->ctl.id == CMD_DELETE) {

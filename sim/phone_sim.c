@@ -76,7 +76,7 @@ void sim_phone_use(void)
     s_phone = true;
     sim_set_panel("phone028");
     sim_part_set("touch,remote,irbeam", false);
-    sim_part_set("cellular,speaker", true);
+    sim_part_set("cellular,speaker,camera", true); /* the camera on the outside of the lid */
 }
 
 /* ---- The HAL ---- */

@@ -4450,3 +4450,20 @@ frame, or leaving such apps to the phone's pointer.
 - `ui/keyspots.c`; `sdk/examples/tiles.pda`, `tests/ui/flipspots.txt` (`tests/ui/keyspots/places.pda`).
 - Found on the way: the ring under a control near row 240 left its bottom line behind in an app given
   240 rows.
+
+## 2026-12-20: The flip phone's camera and its standby time
+
+The user's choices, after a plan was talked through the same day:
+- **Camera: option A**, the camera module's own board (an ESP32-S3 and a 2-5 MP sensor) inside
+  the phone, running `modules/camera/` over a UART with its own power switch. The OS sees it as a
+  built-in part, so nothing in the link, the apps or `pda.h` changes. About $4-6 a phone.
+  Rejected: the sensor wired straight to the main chip (the RP2350 has no camera interface, and the
+  JPEG and QR work would land on it).
+- **On the outside of the lid**: facing away from the user while the phone is open.
+- **Standby: at least two weeks** with the modem listening for calls and texts; the battery's size
+  follows the whole phone's size. PSM and long eDRX are not used (they would delay calls by minutes).
+- **VoLTE is required**: calls without it need 2G or 3G, which are switched off in many countries. A
+  modem without VoLTE on the carriers' lists is ruled out.
+- **Ready for 5G-only areas**: the modem on its own board or a common footprint so a RedCap (5G NR
+  Light, VoNR) module can replace it; `os/cell.c` and `os/call.c` keep to the standard 3GPP AT
+  commands (27.007 / 27.005), with a module's own commands behind a small table; nothing assumes 2G/3G.
