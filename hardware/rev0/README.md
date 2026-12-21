@@ -273,8 +273,18 @@ JST PH 2-pin: the receiver chip for the final board is still open (CLAUDE.md §8
 needs to test the charging path and the coil's place beside NFC. Its 5 V to QI_5V through a 0 ohm link (remove
 to run without Qi), a 6 V TVS and 10 uF; QI_5V joins USB through D2 (block 2). "Power present": 68k / 100k into
 the TCA8418's COL5 (3.0 V at 5 V; 30 uA only on a pad). The firmware turns NFC listening off while it is high.
-**All 12 blocks are drawn.** Left for the board: footprints still to draw or pick (TFDU4101, RV-3032-C7,
-CPH3225A, the display FPC, the thumbwheel), LCSC numbers left blank, then placement with the case.
+**All 12 blocks are drawn.** Left for the board: LCSC numbers left blank, then placement with the case.
+
+**Footprints (2026-12-21): every part on the board has one**, and every symbol pin has its pad (checked from the
+netlist, 233 parts). Our own, in `almanac.pretty` (made by `footprints.py`, listed in `fp-lib-table`), each from
+its maker's land pattern: the TPS63802's VSON-HR 10 (TI SLVSEU9D, DLA0010A), the RV-3032-C7 (Micro Crystal
+manual rev 1.3, 9.1), the TFDU4101 side view with its paste strip (Vishay rev 2.5, Fig. 4; lenses at the board
+edge) and the CPH3225A (Seiko MicroBattery catalogue rev05, page 21; check the + mark on the parts). The panel's
+connector is now the Molex 54548-1071 (stock footprint), a lower-contact 0.5 mm 10-pin as Sharp asks (Sharp's
+Molex 51441 is obsolete); check its stock, and which end is pin 1 against the panel's FPC, at placement. The
+brightness wheel sits in the case and plugs into J11 (JST SH 3-pin), so the board doesn't depend on which
+thumbwheel the case takes (RV1 stays in the BOM, off the board). The generator now gives a placed part its
+library symbol's footprint when none is named (the custom chips had an empty one).
 
 Then the layout: the user places and routes the critical parts listed in CLAUDE.md §10.
 

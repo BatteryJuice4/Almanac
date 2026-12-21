@@ -4658,3 +4658,10 @@ avoid back-powering (CLAUDE.md §3 rule 5). ESD at the connector. Rev 0 has no c
 than a receiver chip, which is still open for the final board (CLAUDE.md §8 item 3); a divider reports "power
 present" on the TCA8418's COL5. All 12 blocks are drawn: ERC has 0 findings; kicad-happy 0 errors, 3 accepted
 warnings (`hardware/rev0/README.md`).
+
+## 2026-12-21: Rev 0 footprints
+
+Every part on the Rev 0 board has a footprint: four of our own from the makers' land patterns
+(`hardware/rev0/almanac.pretty`, `footprints.py`), the panel's connector changed to the Molex 54548-1071 (lower
+contact, as Sharp asks; Sharp's Molex 51441 is obsolete), and the brightness wheel moved to a 3-pin connector so
+the case can take any thumbwheel.

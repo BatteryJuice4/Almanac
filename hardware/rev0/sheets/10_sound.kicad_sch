@@ -1613,6 +1613,193 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Connector_Generic:Conn_01x03"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x03"
+			(at 0 -5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x03_1_1"
+			(rectangle
+				(start -1.27 3.81)
+				(end 1.27 -3.81)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
   )
 (symbol
   (lib_id "Device:Buzzer")
@@ -2011,18 +2198,58 @@
   (unit 1)
   (exclude_from_sim no)
   (in_bom yes)
-  (on_board yes)
+  (on_board no)
   (dnp no)
   (uuid "0f923876-165f-5ac0-b99b-ef1e18cd1580")
   (property "Reference" "RV1" (at 257.81 74.93 0) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Value" "100k" (at 257.81 77.47 0) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Footprint" "Potentiometer_THT:Potentiometer_Alps_RK09K_Single_Horizontal" (at 254 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Footprint" "" (at 254 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 254 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "Note" "placeholder: a side thumbwheel 10k-100k, linear (the case picks the part)" (at 254 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Note" "off the board: a side thumbwheel 10k-100k, linear, wired to J11 (the case picks it)" (at 254 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "3fad7c9a-2d4d-5df0-af60-6084cbedde91"))
   (pin "2" (uuid "15b6d6d7-abe6-5f25-9b37-b3c4767b4211"))
   (pin "3" (uuid "2abd8444-bc0e-51cf-a021-ac01c8faaa75"))
   (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "RV1") (unit 1))))
+)
+(symbol
+  (lib_id "Connector_Generic:Conn_01x03")
+  (at 292.1 73.66 0)
+  (unit 1)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (dnp no)
+  (uuid "ccdddfa8-3742-5408-8b4d-85dd9ee008de")
+  (property "Reference" "J11" (at 294.64 68.58 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "brightness wheel" (at 294.64 81.28 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal" (at 292.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Datasheet" "~" (at 292.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Note" "1 the wheel's top (SENSE_EN), 2 its wiper, 3 GND" (at 292.1 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (pin "1" (uuid "52f06a73-d750-5b3e-a768-ae8e458c1b65"))
+  (pin "2" (uuid "94a55f70-ec63-5067-b259-58ac04ec1cd2"))
+  (pin "3" (uuid "2f7a9020-1fe5-5cec-a721-c0a28d02d7b9"))
+  (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "J11") (unit 1))))
+)
+(wire (pts (xy 287.02 71.12) (xy 279.4 71.12)) (stroke (width 0) (type default)) (uuid "7b48e538-675d-5c2d-b2f8-346b09c517ba"))
+(global_label "SENSE_EN" (shape input) (at 279.4 71.12 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "5b734ae7-a91d-54fe-a3c5-44506803385a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 279.4 71.12 0) (effects (font (size 1.27 1.27)) (hide yes))))
+(wire (pts (xy 287.02 73.66) (xy 279.4 73.66)) (stroke (width 0) (type default)) (uuid "1c4b0bd7-1c33-562e-9d35-06ead72298d7"))
+(global_label "WHEEL_ADC" (shape output) (at 279.4 73.66 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "9c16751c-a3f2-5d3f-85b3-3c152b0f90eb") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 279.4 73.66 0) (effects (font (size 1.27 1.27)) (hide yes))))
+(wire (pts (xy 287.02 76.2) (xy 281.94 76.2)) (stroke (width 0) (type default)) (uuid "a9a2ebd1-e3a1-5cd0-8116-debf47244926"))
+(symbol
+  (lib_id "power:GND")
+  (at 281.94 76.2 270)
+  (unit 1)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (dnp no)
+  (uuid "086b8c84-c12c-5b5b-b8b6-b245c25fbad6")
+  (property "Reference" "#PWR1110" (at 281.94 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Value" "GND" (at 281.94 80.01 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 281.94 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Datasheet" "" (at 281.94 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (pin "1" (uuid "41b5a281-bf4b-5084-9026-724ee3924b70"))
+  (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "#PWR1110") (unit 1))))
 )
 (wire (pts (xy 254 72.39) (xy 254 69.85)) (stroke (width 0) (type default)) (uuid "55fbbe39-8738-527f-a11f-8667cd0f5260"))
 (global_label "SENSE_EN" (shape input) (at 254 69.85 90) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "537db7f7-f040-5afe-aaae-6e0272f40eb9") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 254 69.85 0) (effects (font (size 1.27 1.27)) (hide yes))))
@@ -2035,13 +2262,13 @@
   (in_bom yes)
   (on_board yes)
   (dnp no)
-  (uuid "086b8c84-c12c-5b5b-b8b6-b245c25fbad6")
-  (property "Reference" "#PWR1110" (at 254 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (uuid "8d5ec4d1-f2db-58a0-9278-5fe0d9b293c8")
+  (property "Reference" "#PWR1111" (at 254 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Value" "GND" (at 254 86.36 0) (effects (font (size 1.27 1.27))))
   (property "Footprint" "" (at 254 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "" (at 254 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (pin "1" (uuid "41b5a281-bf4b-5084-9026-724ee3924b70"))
-  (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "#PWR1110") (unit 1))))
+  (pin "1" (uuid "45ef0346-fec6-549d-a2ac-c840f9f45ceb"))
+  (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "#PWR1111") (unit 1))))
 )
 (wire (pts (xy 257.81 76.2) (xy 265.43 76.2)) (stroke (width 0) (type default)) (uuid "d3f0e499-1999-559a-aac3-34df1b670d23"))
 (global_label "WHEEL_ADC" (shape output) (at 265.43 76.2 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "ba50b89d-c75e-54c4-9fa0-7a1cd5ea21f5") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 265.43 76.2 0) (effects (font (size 1.27 1.27)) (hide yes))))
@@ -2075,13 +2302,13 @@
   (in_bom yes)
   (on_board yes)
   (dnp no)
-  (uuid "8d5ec4d1-f2db-58a0-9278-5fe0d9b293c8")
-  (property "Reference" "#PWR1111" (at 233.68 105.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (uuid "61a26582-f360-50af-935f-57c5abaee6b3")
+  (property "Reference" "#PWR1112" (at 233.68 105.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Value" "GND" (at 233.68 109.22 0) (effects (font (size 1.27 1.27))))
   (property "Footprint" "" (at 233.68 105.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "" (at 233.68 105.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (pin "1" (uuid "45ef0346-fec6-549d-a2ac-c840f9f45ceb"))
-  (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "#PWR1111") (unit 1))))
+  (pin "1" (uuid "febc3a97-2952-5dd9-98f2-ef2179ba5f4e"))
+  (instances (project "rev0" (path "/b2137ff7-7007-537d-ac63-e9e0a268f118/7ba621ab-5bc0-5835-b922-014934cf1f58" (reference "#PWR1112") (unit 1))))
 )
 (text "Power: all three are off asleep: the buzzer and motor transistors held off by their pull-downs, the wheel\nunpowered (SENSE_EN low, 33 uA at most while read). The buzzer and motor run from +3V3 (TPS63802, 2 A)." (exclude_from_sim no) (at 25.4 160.02 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "eeb44173-1bf0-56d0-8819-7793219d8f4c"))
   (embedded_fonts no)

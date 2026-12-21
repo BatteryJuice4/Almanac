@@ -144,6 +144,9 @@ class Sheet:
         props = props or {}
         key = ref
         pins = self.libs[lib_id][1]
+        if not footprint:  # the library symbol's own, so a placed part never hides it with an empty one
+            m = re.search(r'\(property "Footprint" "([^"]*)"', self.libs[lib_id][0])
+            footprint = m.group(1) if m else ""
         u = uid(self.project, self.name, "sym", key)
         rx, ry = ref_at or (at[0] + 2.54, at[1] - 1.27)
         vx, vy = val_at or (at[0] + 2.54, at[1] + 1.27)

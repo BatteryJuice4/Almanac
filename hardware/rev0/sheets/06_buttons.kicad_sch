@@ -965,7 +965,7 @@
   (uuid "91dccc6a-79a6-531c-894d-3fd3e0193593")
   (property "Reference" "U9" (at 93.98 66.04 0) (effects (font (size 1.27 1.27)) (justify left)))
   (property "Value" "TCA8418" (at 104.14 66.04 0) (effects (font (size 1.27 1.27)) (justify left)))
-  (property "Footprint" "" (at 101.6 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Footprint" "Package_DFN_QFN:Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm" (at 101.6 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Datasheet" "~" (at 101.6 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "MPN" "TCA8418RTWR" (at 101.6 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "I2C 0x34" (at 101.6 88.9 0) (effects (font (size 1.27 1.27)) (hide yes)))

@@ -91,10 +91,10 @@ def bq25185():
 
 
 def tps63802():
-    """TI TPS63802DLA (SLVSEU9D Table 7-1). VSON-HR 10, 2 x 3 mm: no stock footprint; make it from the
-    data sheet's land pattern at the layout."""
+    """TI TPS63802DLA (SLVSEU9D Table 7-1). VSON-HR 10, 2 x 3 mm: our footprint from the data sheet's land
+    pattern (footprints.py)."""
     return make_ic(
-        "TPS63802", "U", "", "https://www.ti.com/lit/ds/symlink/tps63802.pdf",
+        "TPS63802", "U", "almanac:Texas_DLA0010A_VSON-HR-10_2x3mm_P0.5mm", "https://www.ti.com/lit/ds/symlink/tps63802.pdf",
         "2 A buck-boost converter, 1.3-5.5 V in, adjustable out (FB 0.5 V), 11 uA quiescent",
         left=[("10", "VIN", "power_in"), None, ("1", "EN", "input"), ("2", "MODE", "input")],
         right=[("6", "VOUT", "power_out"), None, ("4", "FB", "input"), ("5", "PG", "open_collector")],
@@ -129,10 +129,10 @@ def tps61160():
 
 
 def rv3032():
-    """Micro Crystal RV-3032-C7 (application manual rev 1.3, 2.1-2.2). C7 package, 3.2 x 1.5 mm, 8 pads: no
-    stock footprint; make it from the manual's recommended land pattern at the layout."""
+    """Micro Crystal RV-3032-C7 (application manual rev 1.3, 2.1-2.2). C7 package, 3.2 x 1.5 mm, 8 pads: our
+    footprint from the manual's land pattern (footprints.py)."""
     return make_ic(
-        "RV-3032-C7", "U", "", "https://www.microcrystal.com/en/products/real-time-clock-rtc-modules/rv-3032-c7",
+        "RV-3032-C7", "U", "almanac:RV-3032-C7", "https://www.microcrystal.com/en/products/real-time-clock-rtc-modules/rv-3032-c7",
         "Temperature-compensated real-time clock, I2C 0x51, +/-1.5 ppm (0-50 C), 160 nA, backup switchover, "
         "trickle charger, CLKOUT",
         left=[("6", "VDD", "power_in"), ("1", "VBACKUP", "passive"), None, ("4", "EVI", "input")],
@@ -186,7 +186,7 @@ def tfdu4101():
     """Vishay TFDU4101 IrDA SIR transceiver (data sheet rev. 2.5, pin description)."""
     P = "power_in"
     return make_ic(
-        "TFDU4101", "U", "", "https://www.vishay.com/docs/81288/tfdu4101.pdf",
+        "TFDU4101", "U", "almanac:Vishay_TFDU4101_SideView", "https://www.vishay.com/docs/81288/tfdu4101.pdf",
         "IrDA SIR transceiver, 115.2 kbit/s, shutdown under 1 uA",
         left=[("6", "VCC1", P), ("1", "VCC2/IRED_A", P), None, ("3", "TXD", "input"), ("4", "RXD", "output"),
               ("5", "SD", "input")],
@@ -601,9 +601,10 @@ def block3(path, page):
     # --- The panel: Sharp LS044Q7DH01 on its 10-pin 0.5 mm FPC (LCP2111038A section 4, 8-1, 9).
     j3 = (88.9, 76.2)
     J = "Connector_Generic_MountingPin:Conn_01x10_MountingPin"
-    s.symbol(J, "J3", "LS044Q7DH01", j3, footprint="Connector_FFC-FPC:Hirose_FH12-10S-0.5SH_1x10-1MP_P0.50mm_Horizontal",
-             props={"MPN": "FH12-10S-0.5SH(55)", "Note": "provisional: the contact side and pin 1 end must match the "
-                    "panel's FPC (Sharp names SMK CFP-4610-0150F / Molex 51441-1093H, lower contact)"},
+    s.symbol(J, "J3", "LS044Q7DH01", j3, footprint="Connector_FFC-FPC:Molex_54548-1071_1x10-1MP_P0.5mm_Horizontal",
+             props={"MPN": "Molex 54548-1071", "Note": "lower (bottom) contact as Sharp asks (LCP2111038A 8-1: SMK "
+                    "CFP-4610-0150F / Molex 51441-1093H, the latter obsolete); check stock, and pin 1's end against "
+                    "the panel's FPC at placement"},
              ref_at=(j3[0] - 2.54, j3[1] - 15.24), val_at=(j3[0] + 3.81, j3[1] + 21.59))
     fpc = [("1", glab("LCD_SCLK", "input")), ("2", glab("LCD_SI", "input")), ("3", glab("LCD_SCS", "input")),
            ("4", glab("LCD_EXTCOMIN")), ("5", glab("LCD_DISP", "input")), ("6", V5), ("7", V5),
@@ -739,7 +740,7 @@ def block4(path, page):
     two("Device:C", "C20", "100nF", (91.44, 124.46), V3, G, FP_C0402, {"LCSC": "C1525", "Note": "at VDD (8.3 note 2)"})
     two("Device:C", "C21", "100nF", (104.14, 124.46), lab("VBACKUP"), G, FP_C0402,
         {"LCSC": "C1525", "Note": "at VBACKUP (8.3 note 2)"})
-    two("Device:C_Polarized", "C22", "CPH3225A", (119.38, 124.46), lab("VBACKUP"), G, "Capacitor_SMD:C_1210_3225Metric",
+    two("Device:C_Polarized", "C22", "CPH3225A", (119.38, 124.46), lab("VBACKUP"), G, "almanac:Seiko_CPH3225A",
         {"MPN": "CPH3225A", "Note": "Seiko 11 mF 3.3 V supercap, + to VBACKUP; footprint: check Seiko's land pattern "
          "(decisions 2026-11-25; MS621R cell as the replacement)"})
     two("Device:R", "R26", "10k", (73.66, 124.46), lab("RTC_EVI"), G, FP_R0402,
@@ -1210,8 +1211,8 @@ def block9(path, page):
     # on VCC1). Always powered: shut down by SD (pulled up 100k in block 2, < 1 uA); TXD is GP14, ignored
     # while shut down.
     u15 = (213.36, 139.7)
-    s.symbol(T, "U15", "TFDU4101", u15, props={"MPN": "TFDU4101-TT3", "Note": "footprint to draw from Vishay's "
-             "package drawing; at the top edge beside the remote's LED"},
+    s.symbol(T, "U15", "TFDU4101", u15, props={"MPN": "TFDU4101-TT3", "Note": "side-view footprint (Vishay Fig. 4): "
+             "lenses at the top edge, beside the remote's LED"},
              ref_at=(u15[0] - 2.54, u15[1] - 12.7), val_at=(u15[0] + 5.08, u15[1] - 12.7))
     s.term(T, u15, "6", "label", "IRDA_VCC1", length=7.62)
     s.term(T, u15, "1", "label", "IRDA_VCC2", length=7.62)
@@ -1242,7 +1243,7 @@ def block10(path, page):
     s.comments = ["Block 10 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
     for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"), ("Device", "D"),
                       ("Device", "Buzzer"), ("Device", "R_Potentiometer"), ("Transistor_FET", "AO3400A"),
-                      ("Connector_Generic", "Conn_01x02")):
+                      ("Connector_Generic", "Conn_01x02"), ("Connector_Generic", "Conn_01x03")):
         s.use(f"{lib}:{name}", stock(lib, name))
 
     def two(lib, ref, value, at, top, bot, fp, props):
@@ -1300,11 +1301,20 @@ def block10(path, page):
 
     # The brightness wheel: a side thumbwheel potentiometer fed from SENSE_EN (the expander's P7, also the
     # battery divider's switch) only while it is read; its wiper to GP26, read through the module's GP40.
+    # On Rev 0 the wheel sits in the case and plugs into J11, so the board doesn't depend on which thumbwheel the
+    # case takes; RV1 is in the BOM but not on the board.
     rv = (254.0, 76.2)
-    s.symbol("Device:R_Potentiometer", "RV1", "100k", rv,
-             footprint="Potentiometer_THT:Potentiometer_Alps_RK09K_Single_Horizontal",
-             props={"Note": "placeholder: a side thumbwheel 10k-100k, linear (the case picks the part)"},
+    s.symbol("Device:R_Potentiometer", "RV1", "100k", rv, on_board=False,
+             props={"Note": "off the board: a side thumbwheel 10k-100k, linear, wired to J11 (the case picks it)"},
              ref_at=(rv[0] + 3.81, rv[1] - 1.27), val_at=(rv[0] + 3.81, rv[1] + 1.27))
+    j11 = (292.1, 73.66)
+    s.symbol("Connector_Generic:Conn_01x03", "J11", "brightness wheel", j11,
+             footprint="Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal",
+             props={"Note": "1 the wheel's top (SENSE_EN), 2 its wiper, 3 GND"},
+             ref_at=(j11[0] + 2.54, j11[1] - 5.08), val_at=(j11[0] + 2.54, j11[1] + 7.62))
+    s.term("Connector_Generic:Conn_01x03", j11, "1", "glabel", "SENSE_EN", length=7.62, shape="input")
+    s.term("Connector_Generic:Conn_01x03", j11, "2", "glabel", "WHEEL_ADC", length=7.62, shape="output")
+    s.power("power:GND", s.term("Connector_Generic:Conn_01x03", j11, "3", "wire", length=5.08), rot=270)
     s.term("Device:R_Potentiometer", rv, "1", "glabel", "SENSE_EN", shape="input")
     s.term("Device:R_Potentiometer", rv, "3", "gnd")
     s.term("Device:R_Potentiometer", rv, "2", "glabel", "WHEEL_ADC", length=7.62, shape="output")
