@@ -63,7 +63,9 @@ Full parts list and cost estimate: `docs/Almanac_Parts_List.xlsx` (rebuilt 2026-
   (Rev 0, with NFC, Qi and IrDA; `docs/Almanac_Parts_List.xlsx`): the 4.4" Sharp panel
   ($66 with its boost) and the Pico Plus 2 W module ($20) are 59 % of it. Savings ideas are
   in the workbook (Rev 1's bare chip, a cheaper display source, NFC / Qi / IrDA as build
-  options, bigger batches); none chosen yet.
+  options, bigger batches); none chosen yet. **Review 2026-12-21** (`docs/cost-review.md`): with
+  the 4.4" and every part kept, about $131 even at batches of 50-100; under $100 needs the user's
+  choice (a smaller screen with larger fonts, fewer built-in parts, or a different target).
   The Meshtastic module is an optional add-on and is not included.
 - Prefer JLCPCB **basic** parts to avoid extended-part fees. Flag any part that adds more
   than ~$1 per unit and suggest a cheaper equivalent before using it.

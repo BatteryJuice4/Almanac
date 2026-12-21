@@ -1446,3 +1446,7 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    with VoLTE (1.1-3 mA asleep) against 5G RedCap (voice optional), the chip and screens, standby estimates
    (1.5-2.9 mA: 500-960 mAh for two weeks of standby, about 1,500 mAh with light use), and the bigger risk:
    carriers' VoLTE acceptance, to test with the user's SIM on evaluation boards first. Nothing measured.
+
+31. **Cost review (2026-12-21, the overnight plan; `docs/cost-review.md`):** a sheet of steps in the parts workbook
+   ($145.74 → about $131 keeping everything with Rev 1 and batches of 50-100, $113 with NFC/Qi/IrDA as options,
+   $87-105 with the 3.16" LS032 panel, which needs larger fonts); $100 needs a choice by the user.
