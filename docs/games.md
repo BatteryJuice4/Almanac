@@ -73,3 +73,8 @@ Planned 2026-12-20; built in the order above.
   Game (`a603c27`).
 - **Starters 2026-12-20** (Studio `08f27e3`: a platform game, a top-down adventure, a box-pushing puzzle, in Lua and
   Rust) and **the guide's chapter** "Making a game" (`sdk/docs/src/games.md`, quoting Hopper and the scenes test app).
+  Rust games keep their scenes as an `enum` in the app (the starters show how) rather than a trait in the SDK: the
+  enum needs nothing new in `pda::game`.
+- **The rest of Studio's part 2026-12-20**: held keys in recorded tests (`37b5d1d`), Project ▸ New Scene... and Run ▸
+  Run from Scene (`2ad2165`; `scene_start.lua` in the installed copy, read by `scene.lua`, `tests/ui/scenestart.txt`),
+  and the frame rate in the Performance dock (`b93ad42`; `simlib_work_t.fps_asked`/`fps`). **The plan is done.**

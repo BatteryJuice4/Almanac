@@ -152,6 +152,10 @@ between visits:
 The OS draws the controls first and then calls `draw`. A scene with buttons clears only
 around them.
 
+In Studio, **Project ▸ New Scene...** makes a scene file from a template, and **Run ▸ Run from
+Scene** starts the game at any scene, so you can try the third level without playing the first
+two.
+
 In Rust the starters keep their scenes as an `enum`, and `pda::game` has the same calls as Lua.
 
 ## Testing a game
@@ -162,6 +166,10 @@ In Studio, **Device ▸ Game** has tools for the simulated device:
   usual frame time.
 - **Pause**, **Go On** and **One Frame**, to step through a collision.
 - **Collision Boxes**: the boxes given to `pda.move`, drawn over the screen.
+
+The **Performance** dock shows how many frames came in the last second, of the number asked
+for. Fewer means each frame takes too long: draw less, or ask for fewer frames. When you record
+a test, a button held down is kept as held, for as long as you held it.
 
 <div class="shots">
 <figure><img class="shot" src="img/game-boxes.png"><figcaption>Collision boxes shown</figcaption></figure>
