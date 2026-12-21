@@ -4665,3 +4665,10 @@ Every part on the Rev 0 board has a footprint: four of our own from the makers' 
 (`hardware/rev0/almanac.pretty`, `footprints.py`), the panel's connector changed to the Molex 54548-1071 (lower
 contact, as Sharp asks; Sharp's Molex 51441 is obsolete), and the brightness wheel moved to a 3-pin connector so
 the case can take any thumbwheel.
+
+## 2026-12-21: Rev 0 LCSC numbers
+
+Every Rev 0 part has an LCSC number (one table in `hardware/rev0/gen.py`) but the module, the panel's connector,
+the backup supercap and the off-board thumbwheel, each noted. Substitutes chosen for stock: the front light's
+inductor (Sunlord SWPA3015S220MT for the obsolete NR3015T220M), the NFC crystal (CL 10 pF, load capacitors 15 pF),
+the IR LED (Everlight IR26-21C), the RV-3032-C7 grade LCSC sells. Details in `hardware/rev0/README.md`.

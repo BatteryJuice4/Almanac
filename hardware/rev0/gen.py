@@ -16,6 +16,64 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 from kisch import Sheet, lib_symbol, make_ic, stock, uid, KICAD_SYM  # noqa: E402
+import kisch  # noqa: E402
+
+# --- Sourcing (2026-12-21): LCSC numbers looked up on JLCPCB's parts search, with stock. B = JLCPCB basic,
+# P = preferred extended (no setup fee either way); the rest are extended (a setup fee per part kind per order).
+def _src(lcsc, mpn=None, note=None):
+    d = {"LCSC": lcsc}
+    if mpn:
+        d["MPN"] = mpn
+    if note:
+        d["Sourcing"] = note
+    return d
+
+_SOURCING = {
+    # resistors (UNI-ROYAL 0402WGF / 0805W8F)
+    "R5": _src("C25755"), "R6": _src("C25762"), "R25": _src("C25089"), "R23": _src("C11512"),  # P P - -
+    ("R27", "R32", "R33", "R34", "R35", "R36"): _src("C25792"),  # B
+    "R24": _src("C25793"), "R8": _src("C64042"), "R7": _src("C25132"), "R9": _src("C4147"),
+    "R44": _src("C17480"),  # P, 0805
+    # capacitors
+    "C3": _src("C15849"), "C7": _src("C59461"), "C18": _src("C28323"), "C19": _src("C16772"),  # B B B B
+    "C29": _src("C1523"), ("C52", "C54"): _src("C1567"), ("C44", "C45"): _src("C1548"),  # B B B
+    "C6": _src("C19702"), "C4": _src("C15850"), "C5": _src("C23733"),
+    ("C48", "C49"): _src("C14441"),  # P
+    ("C50", "C51"): _src("C12220"), ("C46", "C47"): _src("C501825"), "C37": _src("C107017"),
+    # inductors, thermistor, crystal
+    "L1": _src("C668312", "DFE201612E-R47M=P2"), "L2": _src("C337891", "DFE201610E-2R2M=P2"),
+    "L3": _src("C83438", "SWPA3015S220MT", "Sunlord, 22 uH 0.52 A, 3 x 3 mm: Taiyo Yuden's NR3015T220M is "
+               "obsolete; check its pads against the NR-30xx footprint at placement"),
+    ("L4", "L5"): _src("C113132", "LQW18ANR47G00D"),
+    "RT1": _src("C77131", note="Murata marks it not for new designs: fine for Rev 0"),
+    "Y1": _src("C3008209", "NX2016SA-27.12MHZ-EXS00A-CS06346", "CL 10 pF: C44/C45 15 pF"),
+    # chips
+    "U2": _src("C19725033"), "U3": _src("C2845237"), "U4": _src("C206177"), "U5": _src("C2842395"),
+    "U6": _src("C165143"), "U8": _src("C38398"), "U9": _src("C138713"), "U11": _src("C5267436"),
+    ("U10", "U12", "U13", "U16"): _src("C2681320"), ("U17", "U18"): _src("C6059", "74LVC125APW,118"),
+    "U7": _src("C5366550", "RV-3032-C7-32.768KHZ-2.5PPM-TA-QA", "the grade LCSC stocks: fine for Rev 0"),
+    "U14": _src("C141632"),
+    "U15": _src("C52862", note="Vishay marks it not for new designs: fine for Rev 0"),
+    # semiconductors
+    ("Q7", "Q8"): _src("C78284"), "D29": _src("C353271"), "D3": _src("C85383"),
+    "D21": _src("C73929", "IR26-21C/L110/TR8", "Everlight 940 nm, 65 mA DC: R44's ~130 mA pulses at the carrier's "
+                "~1/3 duty average about 45 mA in a burst"),
+    ("D24", "D25"): _src("C85364", "SRV05-4-P-T7", "check its pinout matches ProTek's SRV05-4 before ordering"),
+    # sound, switches, connectors
+    "BZ1": _src("C22359707", "CMT-8504-100-SMT-TR"),
+    tuple(f"SW{i}" for i in range(1, 17)): _src("C116501", "PTS810SJM250SMTRLFS"),
+    "J5": _src("C563728"), "J6": _src("C114218"), ("J1", "J10"): _src("C295747", "S2B-PH-SM4-TB(LF)(SN)"),
+    ("J4", "J7", "J8"): _src("C160402", "SM02B-SRSS-TB(LF)(SN)"), "J11": _src("C160403", "SM03B-SRSS-TB(LF)(SN)"),
+    "J2": _src("C42431798"), "J9": _src("C42372517"),
+    # not at LCSC
+    "J3": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand (or JLCPCB global sourcing)"),
+    "C22": _src("", note="not at LCSC: buy from DigiKey/Mouser and fit by hand"),
+    "U1": _src("", note="from Pimoroni: soldered by hand"),
+    "RV1": _src("", note="off the board: the thumbwheel the case takes"),
+}
+for _k, _v in _SOURCING.items():
+    for _r in (_k if isinstance(_k, tuple) else (_k,)):
+        kisch.PARTS[_r] = _v
 
 PROJECT = "rev0"
 DATE = "2026-12-21"
@@ -1077,14 +1135,14 @@ def block8(path, page):
     # 27.12 MHz crystal (section 4.2.6).
     y1 = (93.98, 147.32)
     s.symbol("Device:Crystal_GND24", "Y1", "27.12MHz", y1, footprint="Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
-             props={"MPN": "NX2016SA-27.12M (CL 8 pF)", "Note": "load capacitors for its CL"},
+             props={"Note": "load capacitors for its CL"},
              ref_at=(y1[0], y1[1] - 6.35), val_at=(y1[0], y1[1] + 6.35))
     s.term("Device:Crystal_GND24", y1, "1", "label", "NFC_XTI", length=5.08)
     s.term("Device:Crystal_GND24", y1, "3", "label", "NFC_XTO", length=5.08)
     s.term("Device:Crystal_GND24", y1, "2", "gnd")
     s.term("Device:Crystal_GND24", y1, "4", "gnd")
-    C("C44", "10pF", (73.66, 162.56), lab("NFC_XTI"), G, "crystal load (tune to CL)", lcsc="C32949")
-    C("C45", "10pF", (114.3, 162.56), lab("NFC_XTO"), G, "crystal load (tune to CL)", lcsc="C32949")
+    C("C44", "15pF", (73.66, 162.56), lab("NFC_XTI"), G, "crystal load, CL 10 pF (tune)")
+    C("C45", "15pF", (114.3, 162.56), lab("NFC_XTO"), G, "crystal load, CL 10 pF (tune)")
 
     # The antenna network, one half per driver: EMC filter L0/C0 (cut-off near 15 MHz), then the series and
     # parallel matching capacitors to the antenna on its flex (J7), and the receiver's coupling capacitors.

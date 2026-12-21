@@ -273,7 +273,17 @@ JST PH 2-pin: the receiver chip for the final board is still open (CLAUDE.md §8
 needs to test the charging path and the coil's place beside NFC. Its 5 V to QI_5V through a 0 ohm link (remove
 to run without Qi), a 6 V TVS and 10 uF; QI_5V joins USB through D2 (block 2). "Power present": 68k / 100k into
 the TCA8418's COL5 (3.0 V at 5 V; 30 uA only on a pad). The firmware turns NFC listening off while it is high.
-**All 12 blocks are drawn.** Left for the board: LCSC numbers left blank, then placement with the case.
+**All 12 blocks are drawn.** Left for the board: placement with the case.
+
+**Sourcing (2026-12-21): every part has an LCSC number** (216 parts, 78 kinds, each checked in stock on
+JLCPCB's parts search: 30 basic, 7 preferred, 41 extended), in one table at the top of `gen.py`. Four have none,
+each with a `Sourcing` note: the module (from Pimoroni), the panel's connector J3 and the CPH3225A (not at LCSC:
+DigiKey or Mouser, fitted by hand) and the thumbwheel (off the board). Changes made while choosing: the front
+light's inductor is now the Sunlord SWPA3015S220MT (Taiyo Yuden's NR3015T220M is obsolete; check its pads at
+placement); the NFC crystal is NDK's in-stock NX2016SA with CL 10 pF, so its load capacitors are now 15 pF; the
+RV-3032-C7 is the grade LCSC stocks; the IR LED is the Everlight IR26-21C. Check the SRV05-4-P-T7's pinout
+against ProTek's before ordering. JLCPCB charges a setup fee for each extended part kind per order (about $3
+each when last checked), so 41 kinds add roughly $120 to an assembled order, not per board.
 
 **Footprints (2026-12-21): every part on the board has one**, and every symbol pin has its pad (checked from the
 netlist, 233 parts). Our own, in `almanac.pretty` (made by `footprints.py`, listed in `fp-lib-table`), each from

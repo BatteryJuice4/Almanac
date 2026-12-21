@@ -14,6 +14,10 @@ KICAD_SYM = "/usr/share/kicad/symbols"
 NS = uuid.UUID("6f1c2a4e-1d1b-4f53-9a41-0a1a2a3a4a5a")
 
 
+# Sourcing by reference (LCSC number, MPN, ...), set by a board's generator: it wins over what the block gave, so
+# the parts are chosen in one table.
+PARTS = {}
+
 def uid(*parts):
     return str(uuid.uuid5(NS, "/".join(str(p) for p in parts)))
 
@@ -141,7 +145,7 @@ class Sheet:
 
     def symbol(self, lib_id, ref, value, at, rot=0, footprint="", props=None, in_bom=True, on_board=True,
                ref_at=None, val_at=None, hide_val=False, dnp=False):
-        props = props or {}
+        props = {**(props or {}), **PARTS.get(ref, {})}
         key = ref
         pins = self.libs[lib_id][1]
         if not footprint:  # the library symbol's own, so a placed part never hides it with an empty one

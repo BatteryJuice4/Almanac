@@ -1850,6 +1850,8 @@
   (property "Datasheet" "~" (at 152.4 127 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "MPN" "Pimoroni Pico Plus 2 W" (at 152.4 127 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (property "Note" "hand-soldered on Rev 0; antenna end over a copper keep-out (all layers) at the board edge" (at 152.4 127 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "LCSC" "" (at 152.4 127 0) (effects (font (size 1.27 1.27)) (hide yes)))
+  (property "Sourcing" "from Pimoroni: soldered by hand" (at 152.4 127 0) (effects (font (size 1.27 1.27)) (hide yes)))
   (pin "1" (uuid "30f5b040-3d55-5e95-9a4c-78ce4d713992"))
   (pin "2" (uuid "33ea590e-531a-5536-872f-154f2a17397e"))
   (pin "3" (uuid "84931328-cf2e-5602-99c2-f91ec2cdfa84"))
