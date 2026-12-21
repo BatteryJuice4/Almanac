@@ -32,7 +32,7 @@ A **release set** is one OS tag plus the Desktop, Studio and SDK versions tested
 ## Before the first public release (the user's decisions)
 - **When**, and whether firmware downloads are offered before the board has run them (the bare Pico Plus 2 W
   could be "works on the bench" first).
-- **The name:** "Almanac" is a placeholder (`docs/licensing.md` §3): announcing under it makes it harder to change.
+- **The name:** Almanac is kept (user, 2026-12-21). Still to do before announcing: the web address and a trademark search (`docs/licensing.md` §3).
 - **Where** the project page and the SDK guide live (GitHub Pages from `site/` and `build-docs/` is the simplest).
 - **Signing:** an update key for `.fwu` files, kept off this machine's repositories; and the Store's catalogue key.
 - **The USB IDs:** the firmware uses Raspberry Pi's VID with the Pico SDK's PID, fine for development boards; a

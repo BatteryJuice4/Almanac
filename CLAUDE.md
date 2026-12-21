@@ -1,8 +1,8 @@
 # CLAUDE.md — Almanac
 
 A DIY handheld PDA in the spirit of the Palm IIIxe, built on the Raspberry Pi RP2350.
-**Almanac** is a placeholder product name (it replaced "Pico PDA", 2026-11-22; see
-`docs/licensing.md`). Users see "Almanac"; the repo folder and some identifiers still say Pico.
+**Almanac** is the product name (it replaced "Pico PDA", 2026-11-22; kept by the user 2026-12-21, the web
+address and trademark search to come; see `docs/licensing.md`). Users see "Almanac"; the repo folder and some identifiers still say Pico.
 This file tells Claude Code what the project is, how it is built, the rules to follow,
 and the order the work should happen in. Keep it up to date as decisions are made.
 
@@ -59,6 +59,9 @@ and the order the work should happen in. Keep it up to date as decisions are mad
 Full parts list and cost estimate: `docs/Almanac_Parts_List.xlsx` (rebuilt 2026-11-26).
 
 ### Cost target
+- **The full device's current price is accepted** (user, 2026-12-21): the 4.4" screen, NFC, Qi and IrDA stay.
+  The **under-$100 target moves to a later, cheaper version** (an "Almanac Lite" with fewer parts built in).
+  The history of the target:
 - **Base device under $100 per unit** at a batch of 10. **Estimate 2026-11-26: ≈ $146**
   (Rev 0, with NFC, Qi and IrDA; `docs/Almanac_Parts_List.xlsx`): the 4.4" Sharp panel
   ($66 with its boost) and the Pico Plus 2 W module ($20) are 59 % of it. Savings ideas are
@@ -347,7 +350,7 @@ section keeps only the state, the rules and what is open.
   parts, Phase 2 (power: written with the board in hand, `docs/power.md`), sleep-current measurements, core 1
   and the clock on Rev 0, Studio's Run on Device over USB.
 - **Waiting for the user:** signed downloads and releases (prepared: `docs/releasing.md`, `CHANGELOG.md`, `site/`), signing certificates (when sold), the real store's
-  address, hosting and key, the Rev 0 schematic's go-ahead, the final chip (§8 item 4).
+  address, hosting and key, the final chip (§8 item 4).
 - **The plan being worked through:** see the memory notes and the newest entries of `docs/decisions.md`.
 
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both have 8 MB PSRAM and

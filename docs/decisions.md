@@ -4515,3 +4515,17 @@ LCD**; **test both**, and both may be sold as options, perhaps as **kits** inste
 e-paper is not an option. One firmware for either: the lid panel is a part chosen in the device's parts list
 and in Settings ▸ Parts; the e-paper's front light is its own part (`lid_light_pwm`).
 
+
+## 2026-12-21: Morning answers: the schematic, US carriers, the price, the name
+
+- **Rev 0 schematic: go ahead** (user). It is drawn block by block, as CLAUDE.md §10 says; the plan and the
+  order of the blocks are in `hardware/rev0/README.md`.
+- **Phone modem: the United States first**, where it will be sold, and **as many carriers as possible**
+  (user). The modem must be certified on AT&T, T-Mobile and Verizon, with VoLTE on each; `docs/phone-parts.md`
+  "For the United States".
+- **Price: the current one is acceptable for the full device** (user). The 4.4" screen stays, and NFC, Qi and
+  IrDA stay built in: they matter to what the device is for. **Cheaper versions come later**, perhaps an
+  "Almanac Lite" with fewer parts built in; `docs/cost-review.md`'s savings are kept for it. The "under
+  $100" target in CLAUDE.md §2 now belongs to that later version.
+- **Name: Almanac is kept** (user); no longer a placeholder. The web address, and the trademark search, come
+  later (`docs/licensing.md`).

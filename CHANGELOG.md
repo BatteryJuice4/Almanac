@@ -49,5 +49,5 @@ Files, Store, Security, Macros, Trash, Find, Settings, Hardware Test.
 
 ### Known limits
 - Untested on hardware: drivers, power figures, radios, speed (the simulator's device speed is an estimate).
-- The final chip and the product name are not chosen; "Almanac" is a placeholder.
+- The final chip is not chosen.
 - Matrix's encrypted rooms are not supported; SFTP has no FTP or FTPS.
