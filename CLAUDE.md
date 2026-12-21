@@ -104,7 +104,9 @@ Full parts list and cost estimate: `docs/Almanac_Parts_List.xlsx` (rebuilt 2026-
 > **to confirm on the board's printed pinout**. RP2350B ADC pins are GP40–47, not GP26–29.
 > **Checked 2026-12-21: the Pico Plus 2 W has no inner pads** (Pimoroni's schematic: only GP0–22 and GP26–28 on
 > the edge, GP26–28 joined to ADC GP40–42 through 1 kΩ). A new plan that fits is proposed in
-> `hardware/rev0/README.md` and waits for the user; `pins.h` is unchanged until then.
+> `hardware/rev0/README.md`, **approved by the user 2026-12-21 for Rev 0 only** (with module power option A:
+> our 3.3 V into its 3V3 pin, 3V3_EN low, VSYS unconnected); `pins.h` changes with the schematic. **Rev 1 keeps
+> the earlier plan** above, every signal on its own RP2350B pin.
 
 ---
 

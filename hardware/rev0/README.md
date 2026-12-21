@@ -28,9 +28,10 @@ From Pimoroni's own schematic and pinout (sources at the end):
 - Size 51 × 21 mm, 8.3 mm tall (the Qw/ST and debug connectors stand on top).
 - The Qw/ST connector carries GP4/GP5 (I2C0); the 3-pin debug connector carries SWD.
 
-## Proposal for the user: a pin plan that fits 26 pins
+## The pin plan that fits 26 pins (approved by the user 2026-12-21, for Rev 0 only)
 
-Needs a decision (CLAUDE.md §6: the pin map). Three changes make everything fit:
+Rev 1, on the bare RP2350B, goes back to the earlier plan with every signal on its own pin. Three changes
+make everything fit on Rev 0:
 
 1. **An 8-bit I2C output expander** (TI TCA6408A or a PCA9554-class part, about $0.30-0.50, address 0x20; check
    JLCPCB basic stock) for the slow on/off lines: they are set once and held, also asleep (its standby current
@@ -73,18 +74,25 @@ What this costs: one small chip and its two capacitors; the touch and keypad wak
 while the pen is down is read when the pen lifts); on/off lines change in about 0.1 ms over I2C instead of at
 once (none of them is timed).
 
-## Question for the user: how the module is powered
+## How the module is powered (chosen 2026-12-21)
 
 The power path (BQ25185 charger with its power path, then the TPS63802 buck-boost) makes 3.3 V on the carrier.
-Two ways to give it to the module:
+The user asked for whatever gives the module enough power and draws least; that is **option A**:
 
-- **A (recommended): our 3.3 V into the module's 3V3 pin, with 3V3_EN held low.** The module's LDO is off, saving
-  its 60 µA (a fifth of the 0.3 mA sleep budget). The LDO has no reverse protection, so a little current may leak
-  back into VSYS and its sense divider (estimated 10-15 µA; *measure at bring-up*). The battery is read by our
-  own gated divider on GP28.
-- **B: the charger's output into VSYS, and the module's LDO makes 3.3 V.** No buck-boost on Rev 0, but the
-  LDO's 60 µA always flows, 3.3 V sags when the battery is low, and VSYS is also fed from USB through the
-  module's diode, which fights the charger's output unless another diode separates them.
+- **Our 3.3 V into the module's 3V3 pin (pin 36), with 3V3_EN (pin 37) tied low.** The module's LDO is off,
+  saving its 60 µA (a fifth of the 0.3 mA sleep budget). The TPS63802 gives up to 2 A, far above the radio's
+  bursts (about 0.3-0.4 A, *check the RM2 datasheet*) plus the rest; it also holds 3.3 V as the battery runs
+  down, which the module's LDO could not. Fit bulk capacitors (about 2 × 22 µF) at the module's 3V3 pin.
+- **The module's VSYS pin (39) is left unconnected.** Tying it to the charger's output would let USB push
+  back into the charger through the module's VBUS diode (D2).
+- **The leak:** the LDO has no reverse protection, so with 3V3 above VSYS a little current flows back through
+  it into VSYS and the module's 150k/75k sense divider (on whenever 3V3 is): about 3.3 V − 0.6 V over 225 kΩ,
+  **about 12 µA** (estimate). *Measure at bring-up*; if it matters, remove the divider's top resistor on the
+  module (we read the battery with our own gated divider on GP28).
+
+Not chosen: **B**, the charger's output into VSYS and the module's LDO making 3.3 V: its 60 µA always flows,
+3.3 V sags as the battery runs down, and VSYS also gets USB through the module's diode, fighting the charger's
+output unless another diode separates them.
 
 Either way: the charger's input comes from the module's VBUS pin (USB-C on the module) and the Qi receiver's
 5 V, each through its own diode, so neither feeds the other.

@@ -93,6 +93,9 @@ A phone approved on all three works with almost any US SIM. UScellular's custome
    devices they have not approved (forum reports, not carrier documents); T-Mobile is reported to be more
    lenient. A phone that is not accepted gets data and texts but **no calls**, since 2G and 3G are gone.
 
+What the phone itself will need (FCC, SAR, hearing aids, 911, PTCRB, each carrier, WEA, an IMEI range) is
+noted for later in `docs/carrier-approval.md`.
+
 So the modem must be **one whose vendor already has VoLTE (not only data) approved on all three**, in a
 voice-capable device class, or the phone will work with only some carriers.
 

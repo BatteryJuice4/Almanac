@@ -4539,3 +4539,30 @@ of the 2026-11-25 plan came from a NuttX page and a `pins.csv` that were wrong f
 26 pins (an 8-bit I2C expander for the slow enables, three inputs onto the TCA8418, a shared wake line, one pin
 for both infrared transmitters) and a question on how the module is powered are in `hardware/rev0/README.md`.
 `pins.h` is unchanged until the user decides.
+
+## 2026-12-21: Rev 0's pin plan and module power approved; small items; names; carrier notes
+
+- **The 26-pin plan in `hardware/rev0/README.md` is approved for Rev 0 only** (user). Rev 0 is the test board;
+  **Rev 1 (the bare RP2350B, GP0-GP47) goes back to the earlier plan** with the 13 signals on their own pins
+  (boost enable, front light, IrDA, buzzer, touch and keypad interrupts, RTC interrupt, battery and wheel ADC,
+  sense enable, vibration), as first hoped. `pins.h` changes with the schematic (CLAUDE.md §10 rule 6):
+  `devices/rev1/pins.h` then keeps today's map instead of including Rev 0's.
+- **Module power: whatever is best for enough power and the least draw** (user). Chosen: **option A**, our
+  3.3 V (the TPS63802, up to 2 A, ample for the radio's bursts of about 0.3-0.4 A) into the module's 3V3 pin,
+  **3V3_EN held low** so its LDO is off (saves its 60 µA), and **the module's VSYS pin left unconnected**
+  (joining it to the charger's output would let USB, through the module's diode, push back into the charger).
+  Bulk capacitors at the module's 3V3 pin for the radio. The leak back through the off LDO into the module's
+  VSYS sense divider (about 12 µA estimated) is measured at bring-up; if it matters, remove one resistor of
+  that divider on the module (we read the battery with our own divider). Details in the README.
+- **"SFTP"** stays the file-transfer app's name (user: "perfect").
+- **Inventory's barcode column** in `items.csv` is approved (user; a file-format addition, written only when
+  used, old files still load).
+- **The meter header** in Rev 0's battery line is approved (user; block 2).
+- **Home Assistant, Matrix and wallabag:** the user asked for other wording to swap in when the device is
+  sold. Options (and Mastodon's) are in `docs/licensing.md` "Names to swap in before selling"; nothing changes
+  until then.
+- **Carrier certification:** notes for later, for when there is time and before the phone is sold:
+  `docs/carrier-approval.md` (FCC, SAR, hearing aids, 911, PTCRB, each carrier's approval and VoLTE, WEA, the
+  IMEI range).
+- **Disk space** (user asked): old Claude Code versions in mise and build caches were cleared before KiCad is
+  installed.
