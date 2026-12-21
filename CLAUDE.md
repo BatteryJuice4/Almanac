@@ -102,6 +102,9 @@ Full parts list and cost estimate: `docs/Almanac_Parts_List.xlsx` (rebuilt 2026-
 > buzzer, GP38 PENIRQ, GP39 keypad INT, GP44 RTC INT, GP40/41 battery/wheel ADC, GP42 sense
 > enable, GP46 vibration); charger and Qi status on TCA8418 inputs. Inner-pad numbers are
 > **to confirm on the board's printed pinout**. RP2350B ADC pins are GP40–47, not GP26–29.
+> **Checked 2026-12-21: the Pico Plus 2 W has no inner pads** (Pimoroni's schematic: only GP0–22 and GP26–28 on
+> the edge, GP26–28 joined to ADC GP40–42 through 1 kΩ). A new plan that fits is proposed in
+> `hardware/rev0/README.md` and waits for the user; `pins.h` is unchanged until then.
 
 ---
 

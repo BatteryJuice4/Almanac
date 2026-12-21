@@ -4529,3 +4529,13 @@ and in Settings ▸ Parts; the e-paper's front light is its own part (`lid_light
   $100" target in CLAUDE.md §2 now belongs to that later version.
 - **Name: Almanac is kept** (user); no longer a placeholder. The web address, and the trademark search, come
   later (`docs/licensing.md`).
+
+## 2026-12-21: The Pico Plus 2 W has no inner pads (a finding; the new pin plan waits for the user)
+
+Starting the Rev 0 schematic, Pimoroni's own schematic and pinout showed that the module brings out **only
+GP0-GP22 and GP26-GP28** on its 40 edge pins. GP30-GP39, GP44 and GP46 are not connected; the "inner pads"
+of the 2026-11-25 plan came from a NuttX page and a `pins.csv` that were wrong for this board (they were marked
+"to confirm"). GP26-GP28 are joined to the ADC pins GP40-GP42 through 1 kΩ. A plan that fits all signals in the
+26 pins (an 8-bit I2C expander for the slow enables, three inputs onto the TCA8418, a shared wake line, one pin
+for both infrared transmitters) and a question on how the module is powered are in `hardware/rev0/README.md`.
+`pins.h` is unchanged until the user decides.
