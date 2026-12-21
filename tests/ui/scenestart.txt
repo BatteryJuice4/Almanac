@@ -1,0 +1,13 @@
+# themes: mono
+# Scenes: Almanac Studio's Run from Scene (sdk/lua/scene.lua): a scene_start.lua in the installed copy
+# starts the app at that scene instead of the first.
+settime 2026-12-20T09:00
+copydir tests/ui/game/scenes.pda /sd/PDA/apps/scenes.pda
+copydir sdk/lua/scene.lua /sd/PDA/apps/scenes.pda/scene.lua
+copydir tests/ui/game/scene_start.lua /sd/PDA/apps/scenes.pda/scene_start.lua
+usb connect
+usb eject
+wait 100
+app scenes
+wait 600
+check scenes_play_$THEME         # straight into the play scene: caught 1 of 3

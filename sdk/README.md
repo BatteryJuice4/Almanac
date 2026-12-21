@@ -1001,7 +1001,8 @@ title, levels and a game over as files `scenes/<name>.lua`, each returning a tab
 plus `enter(...)` and `leave(to)`. `main.lua` ends `return require("scene").app{first = "title"}` (the
 app's own callbacks in that table come first); `scene.go(name, ...)` starts another (frames stopped and
 controls cleared, then its `enter`, the controls drawn and its `draw`), `scene.back()` the one before,
-`scene.name()`, `scene.forget()`, and `scene.data`, a table they share. Examples: the test games
+`scene.name()`, `scene.forget()`, and `scene.data`, a table they share. Almanac Studio's Run ▸ Run from
+Scene starts at another scene by putting `scene_start.lua` into the copy it installs (`tests/ui/scenestart.txt`). Examples: the test games
 `tests/ui/game/hopper.pda` and `tests/ui/game/scenes.pda` (`tests/ui/scenes.txt`).
 
 ## The sandbox

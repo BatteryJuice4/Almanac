@@ -3,7 +3,7 @@ local play = {}
 local x, caught, goal, clock
 
 function play.enter(n)
-  x, caught, goal, clock = 0, 0, n, 0
+  x, caught, goal, clock = 0, 0, n or 3, 0 -- 3 when started here (scenestart.txt)
   pda.frames(20)
 end
 

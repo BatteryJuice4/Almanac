@@ -89,7 +89,10 @@ function scene.app(own)
       base.start(...)
     end
     if not current then
-      scene.go(base.first or "title")
+      -- Almanac Studio's Run from Scene puts scene_start.lua (return "<name>") into the copy it
+      -- installs on the simulated device, never into the package
+      local ok, chosen = pcall(require, "scene_start")
+      scene.go(ok and type(chosen) == "string" and chosen or base.first or "title")
     end
   end
   app.stop = function(...)
