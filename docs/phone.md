@@ -195,7 +195,13 @@ is the cost of a change:
   hour, or when the phone opens), slow below about 0 °C (the controller reads its own temperature), and no
   light of its own (a front-lit version exists, about $10-13). Fine for a caller's name: 0.3 s.
 
-**Leaning e-paper; the part is chosen with the phone's other parts.** Firmware work when it is chosen: an
+**Decided (user, 2026-12-21): e-paper, plain and front-lit both tested, and maybe both sold as options**
+(perhaps as kits rather than finished phones). So one firmware runs either: the front light is a part of its
+own (`lid_light_pwm`, a PWM pin and a gated LED supply, off unless lit), listed in the device's parts and
+offered in Settings ▸ Parts for a kit built either way. With it: the lid light comes on with a ringing call, a
+side key showing the screen, or an alarm, for as long as the screen is shown (Settings ▸ When Closed ▸
+**Lid light**: Off / In the dark, by the light sensor or the hour / Always), and Battery Use counts it. A
+memory LCD stays the fallback if e-paper disappoints in testing. Firmware work: an
 e-paper part driver (SSD1681 over SPI, partial and full refresh, the BUSY pin waited on by interrupt),
 `os/lid.c` grouping its changes and doing the full refresh, and `os/lowbatt.c` drawing a flat-battery picture
 (and "Charge me", in the user's language) on the lid screen just before the phone turns itself off, so it
@@ -275,5 +281,6 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
   what they draw, so they need the pointer. `pda.h` has no way yet for an app to name those places.
   All 42 start and fit the phone's screen; the ones made of controls work (2026-12-20).
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
-- The parts: chip, modem, main and lid screens (the lid: e-paper preferred, above), lid switch. Standby current with the modem on and
+- The parts: chip, modem, main and lid screens (the lid: e-paper, plain and front-lit, both to be tested, above),
+  lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.

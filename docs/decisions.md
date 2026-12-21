@@ -4508,3 +4508,7 @@ stays with no power, readable in sunlight). It costs less than a memory LCD (abo
 power differs by under 1 % of the standby budget. The part is chosen with the phone's other parts. Details and
 the firmware work: `docs/phone.md` "The lid screen: e-paper or memory LCD".
 
+**Then (user, 2026-12-21):** keep the **front-lit** e-paper as an option and **test both**, plain and front-lit;
+both may be sold as options, perhaps as **kits** instead of finished phones. One firmware for either: the
+front light is its own part (`lid_light_pwm`), chosen in the device's parts list and in Settings ▸ Parts.
+
