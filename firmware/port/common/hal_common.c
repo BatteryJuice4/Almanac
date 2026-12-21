@@ -70,6 +70,26 @@ void hal_lid_flush(const uint8_t *px)
     (void)px;
 }
 
+hal_lid_kind_t hal_lid_kind(void)
+{
+    return HAL_LID_MEMORY;
+}
+
+void hal_lid_refresh(const uint8_t *px)
+{
+    hal_lid_flush(px);
+}
+
+bool hal_lid_light_present(void)
+{
+    return false;
+}
+
+void hal_lid_light(int pct)
+{
+    (void)pct;
+}
+
 /* Sleeping in place while dozing: not yet (Phase 2, written with the board in hand). Until then
  * a closed phone set to Sleep waits awake, as Doze does. */
 bool hal_power_nap(int32_t ms)

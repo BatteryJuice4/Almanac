@@ -195,10 +195,15 @@ static bool side_key(uint16_t code)
 }
 
 /* A side key pressed and let go while closed: shows the small screen if it is set off and
- * Settings says so (lid.keywake), else the volume. */
+ * Settings says so (lid.keywake); lights it when it has a light that is off and may be on (the
+ * first press, as a watch's); else the volume. */
 static void side_short(uint16_t code)
 {
     if (!lid_showing() && cfg_get_bool("lid.keywake", true)) {
+        lid_show();
+        return;
+    }
+    if (lid_showing() && lid_light_pct() == 0 && lid_light_allowed()) {
         lid_show();
         return;
     }
@@ -484,6 +489,7 @@ bool os_auto_off_due(void)
     }
     if (lowbatt_off_wait() == 0) {
         LOG_W(TAG, "battery empty");
+        lid_flat_battery(); /* an e-paper lid screen keeps it with no power */
         return turn_off(true); /* whatever is going on */
     }
     if (stay_awake() || (s_app_busy && !lowbatt_saving())) {
@@ -644,6 +650,7 @@ static bool doze(void)
             gps_record_stop(); /* saved; then off for real */
             media_stop();
             torch_set(false);
+            lid_flat_battery();
             break;
         }
         wait = empty > 0 && (wait < 0 || empty < wait) ? empty : wait;

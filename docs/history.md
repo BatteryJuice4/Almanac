@@ -1405,4 +1405,8 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
   after a sync, on Linux, Windows and macOS.
 
 ---
+25. **The lid screen's options in the simulator (2026-12-21; `docs/phone.md` "The lid screen"):** front-lit e-paper
+   or a memory LCD; `hal_lid_kind/refresh/light*`, full refreshes against ghosting, the Lid light setting, the
+   flat-battery picture; `tests/ui/fliplid.txt`. Also 2026-12-21: CLAUDE.md shortened (this file), fuzz testing
+   (`tools/fuzz.sh`; two bugs fixed), the memory audit (`docs/memory-audit.md`).
 

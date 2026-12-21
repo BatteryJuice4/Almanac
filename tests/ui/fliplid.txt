@@ -1,0 +1,40 @@
+# themes: mono
+# device: phone
+# The lid screen as front-lit e-paper (docs/phone.md "The lid screen"; os/lid.c): a full refresh on
+# closing, ghosts after the minute's partial update, the light at night with the first side-key
+# press (Settings ▸ When Closed ▸ Lid light), and the flat-battery picture kept when the battery
+# runs out.
+settime 2026-12-21T21:00
+lid kind epaperlit
+wait 1500
+app setclosed
+wait 200
+check fliplid_page_$THEME        # Lid light: At night (the default)
+lid close
+wait 1000
+lid refreshed 1                  # closing: a full refresh
+lid light is off
+checklid fliplid_closed_$THEME
+key volup                        # dark, the light off: the first press lights it
+wait 300
+lid light is 60
+checklid fliplid_lit_$THEME
+wait 11000
+lid light is off                 # off with the showing
+wait 60000                       # the minute: a partial update, faint ghosts of the old time
+lid refreshed 1
+checklid fliplid_ghost_$THEME
+lid open
+wait 500
+lid close
+wait 1000
+lid refreshed 2                  # closed again: clean
+checklid fliplid_clean_$THEME
+setting lid.light 0
+key volup                        # Off: a side key is the volume again
+wait 300
+lid light is off
+power battery 3450               # empty: it turns itself off after 70 s...
+wait 75000
+checklid fliplid_flat_$THEME     # ...leaving this on the e-paper
+lid refreshed 3

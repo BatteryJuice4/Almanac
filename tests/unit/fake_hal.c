@@ -851,6 +851,26 @@ void hal_lid_flush(const uint8_t *px)
 {
     (void)px;
 }
+
+hal_lid_kind_t hal_lid_kind(void)
+{
+    return HAL_LID_MEMORY;
+}
+
+void hal_lid_refresh(const uint8_t *px)
+{
+    hal_lid_flush(px);
+}
+
+bool hal_lid_light_present(void)
+{
+    return false;
+}
+
+void hal_lid_light(int pct)
+{
+    (void)pct;
+}
 int hal_part_count(void)
 {
     return s_parts_n;

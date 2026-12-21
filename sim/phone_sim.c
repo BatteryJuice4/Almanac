@@ -101,15 +101,106 @@ bool hal_lid_closed(void)
     return s_closed;
 }
 
-void hal_lid_flush(const uint8_t *px)
+/* The lid screen's kind (script `lid kind`): a memory LCD, or e-paper (with or without its front
+ * light). E-paper is drawn as it looks: grey-white paper, dark ink, and faint ghosts where ink was
+ * until a full refresh (hal_lid_refresh) clears them; lit, the paper is warmer. */
+static hal_lid_kind_t s_lid_kind = HAL_LID_MEMORY;
+static bool s_lid_lit_fit;
+static int s_lid_light;
+static uint8_t s_ink[LID_W * LID_H], s_ghost[LID_W * LID_H];
+static unsigned s_lid_full, s_lid_partial;
+
+#define EP_PAPER 0xDADBD0u
+#define EP_LIT   0xF2EDD3u
+#define EP_INK   0x2A2B2Eu
+#define EP_GHOST 0xB9BAB0u
+#define EP_GHOST_LIT 0xD2CDB4u
+
+static void lid_render(void)
 {
     for (int i = 0; i < LID_W * LID_H; i++) {
-        uint8_t c = (i & 1) ? px[i / 2] >> 4 : px[i / 2] & 0x0F;
-        s_lid[i] = ui_color_rgb(ui_color_resolve(c, false));
+        if (s_lid_kind == HAL_LID_MEMORY) {
+            continue; /* drawn by hal_lid_flush in the panel's own colours */
+        }
+        bool lit = s_lid_light > 0;
+        s_lid[i] = s_ink[i] ? EP_INK : s_ghost[i] ? (lit ? EP_GHOST_LIT : EP_GHOST) : (lit ? EP_LIT : EP_PAPER);
     }
     if (g_front) {
         g_front->present();
     }
+}
+
+static void lid_put(const uint8_t *px, bool full)
+{
+    for (int i = 0; i < LID_W * LID_H; i++) {
+        uint8_t c = (i & 1) ? px[i / 2] >> 4 : px[i / 2] & 0x0F;
+        ui_color_t r = ui_color_resolve(c, false);
+        bool ink = r != UI_WHITE;
+        s_ghost[i] = full ? 0 : (uint8_t)(s_ghost[i] || (s_ink[i] && !ink));
+        if (ink) {
+            s_ghost[i] = 0;
+        }
+        s_ink[i] = ink;
+        if (s_lid_kind == HAL_LID_MEMORY) {
+            s_lid[i] = ui_color_rgb(r);
+        }
+    }
+    if (s_lid_kind == HAL_LID_EPAPER) {
+        if (full) {
+            s_lid_full++;
+        } else {
+            s_lid_partial++;
+        }
+    }
+    lid_render();
+}
+
+void hal_lid_flush(const uint8_t *px)
+{
+    lid_put(px, false);
+}
+
+hal_lid_kind_t hal_lid_kind(void)
+{
+    return s_lid_kind;
+}
+
+void hal_lid_refresh(const uint8_t *px)
+{
+    lid_put(px, true);
+}
+
+bool hal_lid_light_present(void)
+{
+    return s_phone && s_lid_kind == HAL_LID_EPAPER && s_lid_lit_fit;
+}
+
+void hal_lid_light(int pct)
+{
+    s_lid_light = hal_lid_light_present() ? (pct < 0 ? 0 : pct > 100 ? 100 : pct) : 0;
+    lid_render();
+}
+
+void sim_lid_kind(hal_lid_kind_t kind, bool lit)
+{
+    s_lid_kind = kind;
+    s_lid_lit_fit = lit;
+    s_lid_light = 0;
+    memset(s_ghost, 0, sizeof(s_ghost));
+    for (int i = 0; i < LID_W * LID_H; i++) { /* the picture as it was, in the new look */
+        s_lid[i] = kind == HAL_LID_MEMORY ? ui_color_rgb(s_ink[i] ? UI_BLACK : UI_WHITE) : s_lid[i];
+    }
+    lid_render();
+}
+
+int sim_lid_light(void)
+{
+    return s_lid_light;
+}
+
+unsigned sim_lid_refreshes(void)
+{
+    return s_lid_full;
 }
 
 void sim_torch_fit(bool on)

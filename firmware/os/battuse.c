@@ -12,6 +12,7 @@
 #include "os/cell.h"
 #include "os/dt.h"
 #include "os/exp.h"
+#include "os/lid.h"
 #include "os/light.h"
 #include "os/media.h"
 #include "os/torch.h"
@@ -211,6 +212,10 @@ void battuse_tick(void)
     }
     if (media_playing()) {
         battuse_add(BU_MEDIA, "Music", secs, BATTUSE_MA_MEDIA, 0);
+    }
+    int lidlight = lid_light_pct();
+    if (lidlight > 0) {
+        battuse_add(BU_LIGHT, "Lid light", secs, (uint32_t)(BATTUSE_MA_LIDLIGHT * lidlight * lidlight / 10000), 0);
     }
     int torch = torch_pct();
     if (torch > 0) {

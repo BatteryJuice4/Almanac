@@ -118,8 +118,20 @@ hal_keypad_t hal_keypad(void);
 bool hal_lid_info(int *width, int *height);
 /* True while the phone is closed. KEY_LID goes down as it closes and up as it opens. */
 bool hal_lid_closed(void);
-/* The whole picture, 4 bits a pixel as hal_lcd_flush's. */
+/* The whole picture, 4 bits a pixel as hal_lcd_flush's. On e-paper a partial update: quick, but
+ * it leaves faint ghosts until the next hal_lid_refresh. */
 void hal_lid_flush(const uint8_t *px);
+/* The lid screen's kind (docs/phone.md "The lid screen"): a memory LCD (blank without power) or
+ * e-paper (keeps its picture without power, slow to change, needs a full refresh now and then). */
+typedef enum { HAL_LID_MEMORY = 0, HAL_LID_EPAPER } hal_lid_kind_t;
+hal_lid_kind_t hal_lid_kind(void);
+/* The whole picture with a full refresh: e-paper flashes for a second or two and loses its
+ * ghosts; a memory LCD just shows it (hal_lid_flush). */
+void hal_lid_refresh(const uint8_t *px);
+/* The lid screen's own front light (front-lit e-paper; part lid_light_pwm): 0 (off, its supply
+ * cut) to 100. hal_lid_light_present() false: there is none and hal_lid_light does nothing. */
+bool hal_lid_light_present(void);
+void hal_lid_light(int pct);
 
 /* ---- Touch ----------------------------------------------------------------------------- */
 /*

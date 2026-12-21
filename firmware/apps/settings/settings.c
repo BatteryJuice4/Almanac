@@ -393,6 +393,11 @@ typedef struct {
     bool (*shown)(void);
 } sub_t;
 
+static bool has_lid_light(void)
+{
+    return hal_lid_light_present();
+}
+
 static const sub_t k_subs[] = {
     {"Remembered Networks", &wifi_app, "forget"},
     {"Look for updates every week", &update_app, "automatic check firmware"},
@@ -420,6 +425,7 @@ static const sub_t k_subs[] = {
     {"Text Shortcuts", &shortcuts_app, "abbreviations phrases expand"},
     {"Small Screen", &closed_app, "lid outer clock", has_lid},
     {"Flashlight Brightness", &closed_app, "torch light", has_lid},
+    {"Lid Light", &closed_app, "front light outer screen dark night", has_lid_light},
     {"Battery History", &power_app, "chart"},
     {"Auto-off", &power_app, "sleep timeout minutes"},
     {"While It Is Off", &power_app, "background wake"},

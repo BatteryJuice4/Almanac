@@ -211,6 +211,16 @@ e-paper part driver (SSD1681 over SPI, partial and full refresh, the BUSY pin wa
 stays there with no power. The simulator gets an e-paper look for the lid (`--lid epaper`: the refresh's
 flash and its time).
 
+**Built in the simulator 2026-12-21:** `hal_lid_kind()`, `hal_lid_refresh()` (a full refresh),
+`hal_lid_light_present()` / `hal_lid_light()` (defaults in `port/common/hal_common.c`: a memory LCD, no light);
+`os/lid.c` puts every picture up through `put()`: on e-paper a full refresh every `LID_REFRESH_EVERY` (60)
+updates and after each closing; the light (`lid.light`: Off, At night 19:00-07:00 by the clock, the default,
+Always) comes on with a ringing call or a showing, and the first side-key press lights it in the dark instead of
+changing the volume; Battery Use counts it ("Lid light", `BATTUSE_MA_LIDLIGHT`); `lid_flat_battery()` draws the
+flat battery and "Charge me" when the battery runs out. The simulator's `lid kind memory|epaper|epaperlit` draws
+e-paper as it looks (paper, ink, ghosts until a full refresh, warmer when lit); `lid refreshed N`, `lid light is
+PCT|off`; `tests/ui/fliplid.txt`.
+
 ## Flashlight
 
 The user's choices (2026-12-20): a white flash LED beside the lens on the outside of the lid (neither
@@ -281,8 +291,9 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
 
 - ~~The card apps that draw their own boards, grids and maps~~: done 2026-12-20 with `pda.h` revision 65's key
   spots (`pda_key_spots`); every card app works with the keys (`../Almanac-Apps`, `tests/flip*.txt`).
-- The lid screen's two options (front-lit e-paper, a memory LCD) in the simulator: its e-paper look, the
-  flat-battery picture and the Lid light setting (planned 2026-12-21, being built).
+- ~~The lid screen's two options in the simulator~~: done 2026-12-21 (below). Left: the e-paper driver itself
+  (SSD1681), the light's part `lid_light_pwm`, and choosing the kind in Settings ▸ Parts for a kit, once the
+  phone has a board.
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
 - The parts: chip, modem, main and lid screens (the lid: front-lit e-paper or a memory LCD, both to be tested, above),
   lid switch. Standby current with the modem on and

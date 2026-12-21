@@ -18,4 +18,22 @@ int32_t lid_wait_ms(void); /* until it changes by itself (the minute, the end of
 bool lid_showing(void);    /* closed, and the small screen shows something */
 void lid_show(void);       /* the small screen for LID_SHOW_MS, though it is set off */
 
+/* E-paper (hal_lid_kind): partial updates leave faint ghosts, so every LID_REFRESH_EVERY of them,
+ * and each time the phone closes, the picture goes up with a full refresh instead. */
+#define LID_REFRESH_EVERY 60 /* the minute's clock: about once an hour */
+
+/* The lid screen's front light (hal_lid_light_present), setting lid.light: 0 off, 1 at night
+ * (LID_NIGHT_FROM to LID_NIGHT_TO by the clock), 2 always. It comes on with a ringing call and
+ * while lid_show() shows the screen, and goes off with them. lid_light_pct(): as it is now. */
+#define LID_LIGHT_PCT  60
+#define LID_NIGHT_FROM 19
+#define LID_NIGHT_TO   7
+int lid_light_pct(void);
+/* The setting allows the light now (there is one, closed, and Always or at night). */
+bool lid_light_allowed(void);
+
+/* The battery is empty and the phone turns itself off: a flat battery and "Charge me" on the lid
+ * screen, with a full refresh. E-paper keeps it there with no power; a memory LCD goes blank. */
+void lid_flat_battery(void);
+
 #endif

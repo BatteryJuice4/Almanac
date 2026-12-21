@@ -1525,6 +1525,32 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         sim_phone_lid(strcmp(argv[1], "close") == 0);
         return SCRIPT_POSTED;
     }
+    if (strcmp(cmd, "lid") == 0 && argc == 3 && sim_phone() && !strcmp(argv[1], "kind")) {
+        /* lid kind memory|epaper|epaperlit: the lid screen fitted (docs/phone.md) */
+        bool ep = !strncmp(argv[2], "epaper", 6);
+        sim_lid_kind(ep ? HAL_LID_EPAPER : HAL_LID_MEMORY, !strcmp(argv[2], "epaperlit"));
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "lid") == 0 && argc >= 3 && sim_phone() && !strcmp(argv[1], "refreshed")) {
+        /* lid refreshed N: the e-paper has had N full refreshes since the start */
+        unsigned want = (unsigned)atoi(argv[2]);
+        if (sim_lid_refreshes() != want) {
+            char msg[48];
+            snprintf(msg, sizeof(msg), "%u, not %u", sim_lid_refreshes(), want);
+            fail("lid refreshed: %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "lid") == 0 && argc == 4 && sim_phone() && !strcmp(argv[1], "light") &&
+        !strcmp(argv[2], "is")) { /* lid light is PCT|off */
+        int want = !strcmp(argv[3], "off") ? 0 : atoi(argv[3]);
+        if (sim_lid_light() != want) {
+            char msg[48];
+            snprintf(msg, sizeof(msg), "%d%%, not %d%%", sim_lid_light(), want);
+            fail("lid light is: %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "checklid") == 0 && argc == 2 && sim_phone()) {
         int w, h;
         const uint32_t *px = sim_phone_lid_pixels(&w, &h);

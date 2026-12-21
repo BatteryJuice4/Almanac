@@ -144,7 +144,7 @@ static void comfort_handle(const evt_t *e)
 
 enum {
     W_LABEL = 1, W_SLEEP, W_DOZE, W_HOW, W_SCREEN, W_SCREEN_WHAT, W_KEY, W_KEY_WHAT, W_RULE,
-    W_BRIGHT, W_LOW, W_MED, W_HIGH, W_HOLD, W_DONE
+    W_BRIGHT, W_LOW, W_MED, W_HIGH, W_HOLD, W_LIGHT, W_L_OFF, W_L_NIGHT, W_L_ALWAYS, W_DONE
 };
 
 static ui_widget_t s_closed_w[] = {
@@ -168,6 +168,11 @@ static ui_widget_t s_closed_w[] = {
     {W_HOLD, UI_LABEL, 0, {6, 204, 228, 24},
      "Hold a side key for a second while closed to turn it on or off.", &ui_font_small, 0, NULL,
      UI_A_WIDE, UI_S_LABEL_WRAP},
+    /* the lid screen's front light (hal_lid_light_present), in the place of W_KEY_WHAT */
+    {W_LIGHT, UI_LABEL, UI_F_RIGHT, {4, 147, 76, 18}, "Lid light:", &ui_font_bold, 0, NULL},
+    {W_L_OFF, UI_PUSH, 0, {86, 147, 40, 18}, "Off", NULL, 4, NULL},
+    {W_L_NIGHT, UI_PUSH, 0, {125, 147, 60, 18}, "At night", NULL, 4, NULL},
+    {W_L_ALWAYS, UI_PUSH, 0, {184, 147, 50, 18}, "Always", NULL, 4, NULL},
     DONE_WIDGET(W_DONE),
 };
 static ui_form_t s_closed = {.title = "When Closed", .widgets = s_closed_w, .count = COUNT(s_closed_w)};
@@ -183,6 +188,17 @@ static void closed_show(void)
     s_closed_w[4].flags = screen ? UI_F_ON : 0;
     s_closed_w[6].flags = (uint8_t)((cfg_get_bool("lid.keywake", true) ? UI_F_ON : 0) |
                                     (screen ? UI_F_DISABLED : 0));
+    bool lit = hal_lid_light_present(); /* then "for 10 seconds" goes into the check box */
+    s_closed_w[W_KEY - 1].text = lit ? "A side key shows it (10 s)" : "A side key shows it";
+    s_closed_w[W_KEY_WHAT - 1].flags = lit ? UI_F_HIDDEN : 0;
+    int mode = cfg_get_int("lid.light", 1);
+    for (int i = W_LIGHT; i <= W_L_ALWAYS; i++) {
+        s_closed_w[i - 1].flags = lit ? 0 : UI_F_HIDDEN;
+    }
+    if (lit) {
+        s_closed_w[W_LIGHT - 1].flags = UI_F_RIGHT;
+        s_closed_w[W_L_OFF - 1 + (mode < 0 ? 0 : mode > 2 ? 2 : mode)].flags = UI_F_ON;
+    }
     bool torch = torch_present();
     for (int i = 8; i < 14; i++) {
         s_closed_w[i].flags = torch ? 0 : UI_F_HIDDEN;
@@ -214,6 +230,11 @@ static void closed_handle(const evt_t *e)
         case W_MED:
         case W_HIGH:
             torch_set_level(e->ctl.id - W_LOW + 1);
+            break;
+        case W_L_OFF:
+        case W_L_NIGHT:
+        case W_L_ALWAYS:
+            cfg_set_int("lid.light", e->ctl.id - W_L_OFF);
             break;
         case W_DONE:
             os_switch_app(&settings_app);

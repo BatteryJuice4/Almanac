@@ -38,6 +38,7 @@
 #define BATTUSE_MA_CALL    2500 /* a modem in a VoLTE call (docs/phone.md "Battery life") */
 #define BATTUSE_MA_NAP     5    /* closed and asleep in place: the chip, PSRAM and the small screen */
 #define BATTUSE_MA_TORCH   1500 /* the flashlight at full (duty = level²) */
+#define BATTUSE_MA_LIDLIGHT 50  /* the lid screen's front light at full (a few small LEDs) */
 
 typedef enum {
     BU_APP = 1, /* on screen */

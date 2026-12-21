@@ -12,6 +12,11 @@ bool sim_phone(void);     /* the simulated device is the phone */
 void sim_phone_use(void); /* --device phone: before the OS starts */
 void sim_phone_lid(bool closed);
 const uint32_t *sim_phone_lid_pixels(int *w, int *h);
+/* The lid screen's kind (script `lid kind memory|epaper|epaperlit`), its light (0-100) and the
+ * e-paper's full refreshes since the start. */
+void sim_lid_kind(hal_lid_kind_t kind, bool lit);
+int sim_lid_light(void);
+unsigned sim_lid_refreshes(void);
 /* The whole phone, 0xRRGGBB, with the keys held down dark. */
 const uint32_t *sim_phone_body(void);
 int sim_phone_key_at(int x, int y); /* KEY_NONE: none there */
