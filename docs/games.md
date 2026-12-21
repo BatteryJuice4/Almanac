@@ -71,3 +71,5 @@ Planned 2026-12-20; built in the order above.
 - **Scenes done 2026-12-20**: `sdk/lua/scene.lua` (`scene.app`, `go`, `back`, `data`), `tests/ui/game/scenes.pda`,
   `tests/ui/scenes.txt`. **Studio 2026-12-20**: the map editor (`1ee3690`), the sprite editor (`52aeac7`), Device ▸
   Game (`a603c27`).
+- **Starters 2026-12-20** (Studio `08f27e3`: a platform game, a top-down adventure, a box-pushing puzzle, in Lua and
+  Rust) and **the guide's chapter** "Making a game" (`sdk/docs/src/games.md`, quoting Hopper and the scenes test app).

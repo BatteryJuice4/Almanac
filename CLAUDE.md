@@ -1151,7 +1151,8 @@ that is not a form names them with `ui_soft_set()`.** Signing certificates wait 
    game `tests/ui/game/` (`mkhopper.py` draws it), `tests/ui/{game,flipgame}.txt`. Untested on hardware. **Done
    2026-12-20 too:** the Rust SDK (`pda::game`), the simulator's `game ...` tools, Studio's map editor (Tiled maps, a grid
    of any size to snap to), sprite editor and Device ▸ Game, and **scenes** (`sdk/lua/scene.lua`, copied into a package;
-   `tests/ui/scenes.txt`). Next: starters, the guide's chapter.
+   `tests/ui/scenes.txt`), Studio's three game starters (platformer, adventure, puzzle; Lua and Rust) and the guide's
+   chapter "Making a game" (`sdk/docs/src/games.md`).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

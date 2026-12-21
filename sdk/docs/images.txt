@@ -160,3 +160,10 @@ when-dots.png           when_de_mono
 
 # Find in card apps (sdk/examples/logbook.pda, tests/ui/findapps.txt)
 find-apps.png           findapps_results_mono
+
+# Making a game (tests/ui/game.txt, tests/ui/scenes.txt)
+game-start.png          game_start_mono
+game-walk.png           game_walk_mono
+game-boxes.png          game_boxes_mono
+scenes-title.png        scenes_title_mono
+scenes-over.png         scenes_over_mono

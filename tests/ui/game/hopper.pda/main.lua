@@ -12,6 +12,7 @@ local function overlaps(a, o)
   return a.x < o.x + o.w and o.x < a.x + a.w and a.y < o.y + o.h and o.y < a.y + a.h
 end
 
+-- ANCHOR: draw
 local function draw()
   pda.clear(pda.WHITE)
   pda.draw_map(map, cam_x, cam_y)
@@ -27,7 +28,9 @@ local function draw()
   pda.fill_rect(0, 0, 70, 12, pda.WHITE)
   pda.text(2, 1, "Coins: " .. coins, "small", pda.BLACK)
 end
+-- ANCHOR_END: draw
 
+-- ANCHOR: start
 function app.start()
   map = assert(pda.load_map("pkg:meadow.tmj"))
   hero = assert(pda.load_sheet("pkg:hero.tsj"))
@@ -40,9 +43,11 @@ function app.start()
   pda.frames(30)
   draw()
 end
+-- ANCHOR_END: start
 
 app.draw = draw
 
+-- ANCHOR: frame
 function app.frame(dt, n)
   clock = clock + dt
   local pad = pda.pad()
@@ -77,13 +82,16 @@ function app.frame(dt, n)
   cam_x, cam_y = pda.camera(map, p.x + p.w // 2, p.y + p.h // 2, cam_x, cam_y)
   draw()
 end
+-- ANCHOR_END: frame
 
+-- ANCHOR: save
 function app.menu(id)
   if id == 1 then -- Save: where the hero is, and the coins
     pda.save_game(0, string.format("%d %d %d", p.x, p.y, coins))
     pda.add_score("coins", "Tester", coins)
   end
 end
+-- ANCHOR_END: save
 
 function app.stop()
   pda.frames(0)

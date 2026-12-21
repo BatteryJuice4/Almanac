@@ -1,3 +1,4 @@
+-- ANCHOR: all
 local scene = require("scene")
 local over = {}
 local got, visits = 0, 0 -- kept between visits: a scene is loaded once
@@ -30,3 +31,4 @@ function over.control(id)
 end
 
 return over
+-- ANCHOR_END: all

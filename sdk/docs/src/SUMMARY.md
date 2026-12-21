@@ -13,6 +13,7 @@
    - [Control reference](control-fields.md)
 - [Menus and alerts](menus.md)
 - [Drawing](drawing.md)
+   - [Making a game](games.md)
 - [Files and data](files.md)
 - [Expansion modules](modules.md)
 - [The network](network.md)
