@@ -9,6 +9,7 @@
 #include "hal.h"
 #include "os/crc32.h"
 #include "os/fs.h"
+#include "os/inflate.h"
 #include "os/png_write.h"
 #include "os/therm_proto.h"
 #include "os/thermal.h"
@@ -263,11 +264,29 @@ static void test_session(void)
 
 /* ---- PNG ------------------------------------------------------------------------------- */
 
+/* What row y holds: ctx is {width, colours, kind}; kind 0 counts, 1 has long runs, 2 is random. */
+typedef struct {
+    int w, n, kind;
+} png_case_t;
+
+static uint8_t png_pixel(const png_case_t *c, int x, int y)
+{
+    if (c->kind == 0) {
+        return (uint8_t)((x + 3 * y) % c->n);
+    }
+    if (c->kind == 1) { /* a screen: blank, with a few lines and blocks */
+        return (uint8_t)((y % 17 == 0 || (x > 40 && x < 90 && y > 20 && y < 60)) ? (y / 17) % c->n : 0);
+    }
+    uint32_t v = (uint32_t)(x * 2654435761u) ^ (uint32_t)(y * 40503u);
+    v ^= v >> 13;
+    return (uint8_t)(v % (uint32_t)c->n);
+}
+
 static void png_row(void *ctx, int y, uint8_t *row)
 {
-    int w = *(int *)ctx;
-    for (int x = 0; x < w; x++) {
-        row[x] = (uint8_t)(x + 3 * y);
+    const png_case_t *c = ctx;
+    for (int x = 0; x < c->w; x++) {
+        row[x] = png_pixel(c, x, y);
     }
 }
 
@@ -276,26 +295,57 @@ static uint32_t be32(const uint8_t *p)
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
 
-/* Reads the PNG back: chunks and CRCs, the stored blocks, Adler-32, every pixel. */
-static void check_png(const char *path, int w, int h)
+typedef struct {
+    const uint8_t *p;
+    int n, at;
+} mem_in_t;
+
+static int mem_read(void *ctx, uint8_t *buf, int cap)
 {
-    static uint8_t buf[300 * 1024];
+    mem_in_t *m = ctx;
+    int k = m->n - m->at < cap ? m->n - m->at : cap;
+    memcpy(buf, m->p + m->at, (size_t)k);
+    m->at += k;
+    return k;
+}
+
+typedef struct {
+    uint8_t *p;
+    int n, cap;
+} mem_out_t;
+
+static int mem_write(void *ctx, const uint8_t *data, int n)
+{
+    mem_out_t *m = ctx;
+    if (m->n + n > m->cap) {
+        return -1;
+    }
+    memcpy(m->p + m->n, data, (size_t)n);
+    m->n += n;
+    return 0;
+}
+
+/* Reads the file back: chunks and their CRCs, the header, the zlib stream through our own
+ * inflate, its Adler-32, and every pixel. Returns the file's size. */
+static int check_png(const char *path, const png_case_t *c, int h, bool want_text)
+{
+    static uint8_t buf[300 * 1024], z[300 * 1024], raw[400 * 1024];
+    static inflate_t inf;
     int fd = hal_fs_open(path, HAL_FS_READ);
     CHECK(fd >= 0);
     int len = hal_fs_read(fd, buf, sizeof(buf));
     hal_fs_close(fd);
     CHECK(len > 8 && !memcmp(buf, "\x89PNG\r\n\x1a\n", 8));
-    static uint8_t z[300 * 1024];
-    int zn = 0, chunks = 0;
+    int zn = 0, chunks = 0, depth = 0;
     bool text = false;
     for (int i = 8; i + 12 <= len;) {
         uint32_t n = be32(buf + i);
         const uint8_t *type = buf + i + 4;
         CHECK_EQ(crc32_update(0, type, (int)n + 4), be32(buf + i + 8 + n));
         if (!memcmp(type, "IHDR", 4)) {
-            CHECK_EQ(be32(type + 4), (uint32_t)w);
+            CHECK_EQ(be32(type + 4), (uint32_t)c->w);
             CHECK_EQ(be32(type + 8), (uint32_t)h);
-            CHECK_EQ(type[12], 8);
+            depth = type[12];
             CHECK_EQ(type[13], 3);
         } else if (!memcmp(type, "IDAT", 4)) {
             memcpy(z + zn, type + 4, n);
@@ -306,39 +356,40 @@ static void check_png(const char *path, int w, int h)
         chunks++;
         i += 12 + (int)n;
     }
-    CHECK(text);
-    CHECK(chunks >= 5);
+    CHECK(chunks >= 4);
+    CHECK_EQ(text, want_text);
+    CHECK_EQ(depth, c->n <= 2 ? 1 : c->n <= 4 ? 2 : c->n <= 16 ? 4 : 8);
     CHECK_EQ(z[0], 0x78);
-    /* stored blocks into raw rows */
-    static uint8_t raw[300 * 1024];
-    int rn = 0, zi = 2, blocks = 0;
-    for (bool last = false; !last;) {
-        last = z[zi] & 1;
-        CHECK_EQ(z[zi] & 6, 0);
-        int bl = z[zi + 1] | z[zi + 2] << 8, nl = z[zi + 3] | z[zi + 4] << 8;
-        CHECK_EQ(bl ^ nl, 0xFFFF);
-        memcpy(raw + rn, z + zi + 5, (size_t)bl);
-        rn += bl;
-        zi += 5 + bl;
-        blocks++;
-    }
-    CHECK_EQ(rn, h * (w + 1));
+    CHECK_EQ((z[0] << 8 | z[1]) % 31, 0);
+    mem_in_t in = {z + 2, zn - 6, 0};
+    mem_out_t out = {raw, 0, (int)sizeof(raw)};
+    memset(&inf, 0, sizeof(inf));
+    inf.read = mem_read;
+    inf.read_ctx = &in;
+    inf.write = mem_write;
+    inf.write_ctx = &out;
+    CHECK_EQ(inflate_run(&inf), INFLATE_OK);
+    int stride = (c->w * depth + 7) / 8;
+    CHECK_EQ(out.n, h * (stride + 1));
     uint32_t a = 1, b = 0;
-    for (int i = 0; i < rn; i++) {
+    for (int i = 0; i < out.n; i++) {
         a = (a + raw[i]) % 65521;
         b = (b + a) % 65521;
     }
-    CHECK_EQ(be32(z + zi), b << 16 | a);
-    CHECK_EQ(zi + 4, zn);
+    CHECK_EQ(be32(z + zn - 4), b << 16 | a);
     int bad = 0;
-    for (int y = 0; y < h; y++) {
-        bad += raw[y * (w + 1)] != 0;
-        for (int x = 0; x < w; x++) {
-            bad += raw[y * (w + 1) + 1 + x] != (uint8_t)(x + 3 * y);
+    for (int y = 0; y < h && out.n == h * (stride + 1); y++) {
+        const uint8_t *r = raw + y * (stride + 1);
+        bad += r[0] != 0;
+        for (int x = 0; x < c->w; x++) {
+            int bit = x * depth;
+            int v = (r[1 + bit / 8] >> (8 - depth - bit % 8)) & ((1 << depth) - 1);
+            bad += v != png_pixel(c, x, y);
         }
     }
     CHECK_EQ(bad, 0);
-    printf("  %s: %d bytes, %d stored block(s)\n", path, len, blocks);
+    printf("  %s: %d bytes for %d x %d, %d bits\n", path, len, c->w, h, depth);
+    return len;
 }
 
 static void test_png(void)
@@ -349,14 +400,35 @@ static void test_png(void)
         pal[3 * i] = pal[3 * i + 1] = pal[3 * i + 2] = (uint8_t)i;
     }
     const char *texts[] = {"Title", "Heat"};
-    int w = 32;
-    CHECK_EQ(png_write_indexed("/sd/PDA/small.png", w, 24, pal, 256, texts, 1, png_row, &w, row),
+    png_case_t c = {32, 256, 0};
+    CHECK_EQ(png_write_indexed("/sd/PDA/small.png", c.w, 24, pal, 256, texts, 1, png_row, &c, row),
              0);
-    check_png("/sd/PDA/small.png", 32, 24);
-    w = 320; /* more than one stored block (77,040 raw bytes) */
-    CHECK_EQ(png_write_indexed("/sd/PDA/big.png", w, 240, pal, 256, texts, 1, png_row, &w, row), 0);
-    check_png("/sd/PDA/big.png", 320, 240);
-    CHECK(png_write_indexed("/sd/PDA/bad.png", 0, 10, pal, 256, NULL, 0, png_row, &w, row) < 0);
+    check_png("/sd/PDA/small.png", &c, 24, true);
+    c = (png_case_t){320, 256, 0}; /* more than 64 KB of rows */
+    CHECK_EQ(png_write_indexed("/sd/PDA/big.png", c.w, 240, pal, 256, texts, 1, png_row, &c, row), 0);
+    check_png("/sd/PDA/big.png", &c, 240, true);
+    /* every depth, odd widths (a part byte at the end), runs and noise */
+    static const int ns[] = {2, 3, 4, 8, 16, 17, 256};
+    static const int ws[] = {1, 7, 13, 240, 333};
+    int files = 0;
+    for (int kind = 0; kind < 3; kind++) {
+        for (unsigned i = 0; i < sizeof(ns) / sizeof(ns[0]); i++) {
+            for (unsigned j = 0; j < sizeof(ws) / sizeof(ws[0]); j++) {
+                c = (png_case_t){ws[j], ns[i], kind};
+                CHECK_EQ(png_write_indexed("/sd/PDA/t.png", c.w, 41, pal, c.n, NULL, 0, png_row, &c,
+                                           row),
+                         0);
+                check_png("/sd/PDA/t.png", &c, 41, false);
+                files++;
+            }
+        }
+    }
+    /* a screen of 8 colours: small now (it was 96 KB) */
+    c = (png_case_t){240, 8, 1};
+    CHECK_EQ(png_write_indexed("/sd/PDA/screen.png", 240, 400, pal, 8, NULL, 0, png_row, &c, row), 0);
+    CHECK(check_png("/sd/PDA/screen.png", &c, 400, false) < 8000);
+    printf("  %d more pictures read back\n", files);
+    CHECK(png_write_indexed("/sd/PDA/bad.png", 0, 10, pal, 256, NULL, 0, png_row, &c, row) < 0);
     CHECK(!fs_exists("/sd/PDA/bad.png"));
 }
 

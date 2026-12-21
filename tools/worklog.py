@@ -30,8 +30,10 @@ def run(args):
             s = os.path.abspath(s)
             head = "".join(open(s).readlines()[:3])
             m = re.search(r"^# panel: ([a-z0-9]+)", head, re.M)
+            d = re.search(r"^# device: ([a-z0-9]+)", head, re.M)  # the phone (docs/phone.md)
+            where = ["--device", d.group(1)] if d else ["--panel", m.group(1) if m else "jdi027"]
             log = os.path.join(tmp, "log")
-            r = subprocess.run([sim, "--headless", "--script", s, "--panel", m.group(1) if m else "jdi027",
+            r = subprocess.run([sim, "--headless", "--script", s, *where,
                                 "--work-log", log, "--out-dir", tmp, "--data-dir", os.path.join(tmp, "data"),
                                 "--clean-data"], cwd=tmp, capture_output=True, text=True)
             if r.returncode:

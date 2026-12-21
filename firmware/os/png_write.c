@@ -36,37 +36,182 @@ static void end(chunk_t *c)
     put_be32(c->w, c->crc);
 }
 
-#define BLOCK 65535u /* the most a stored block holds */
+/* ---- The picture's data: zlib, one fixed-Huffman deflate block (RFC 1951 3.2.6) --------- */
+/* Only repeats of the byte before are looked for (distance 1): pictures of the screen, sketches
+ * and inks are mostly long runs, which this makes a few bytes each, with no window to keep. */
+
+#define OUT_MAX 512 /* compressed bytes put in one IDAT chunk */
 
 typedef struct {
-    chunk_t *c;
-    uint32_t a, b;     /* Adler-32 */
-    uint32_t left;     /* raw bytes still to come */
-    uint32_t in_block; /* room left in the current stored block */
-} zs_t;
+    fs_writer_t *w;
+    uint8_t out[OUT_MAX];
+    int on;
+    uint32_t bits;
+    int nbits;
+    uint32_t a, b; /* Adler-32 */
+    int since_mod; /* bytes since a and b were last taken mod 65521 */
+    int prev;      /* the byte before (-1: none yet) */
+    int run;       /* repeats of prev not yet written */
+} zenc_t;
 
-/* Raw bytes into the stored blocks, starting a block where one is full. */
-static void emit(zs_t *z, const uint8_t *data, uint32_t len)
+static void out_flush(zenc_t *z)
 {
-    while (len > 0) {
-        if (z->in_block == 0) {
-            uint32_t n = z->left < BLOCK ? z->left : BLOCK;
-            uint8_t bh[5] = {z->left <= BLOCK ? 1 : 0, (uint8_t)n, (uint8_t)(n >> 8), (uint8_t)~n,
-                             (uint8_t)(~n >> 8)};
-            put(z->c, bh, 5);
-            z->in_block = n;
-        }
-        uint32_t k = len < z->in_block ? len : z->in_block;
-        put(z->c, data, (int)k);
-        for (uint32_t i = 0; i < k; i++) {
-            z->a = (z->a + data[i]) % 65521;
-            z->b = (z->b + z->a) % 65521;
-        }
-        data += k;
-        len -= k;
-        z->in_block -= k;
-        z->left -= k;
+    if (z->on > 0) {
+        chunk_t c;
+        begin(&c, z->w, "IDAT", (uint32_t)z->on);
+        put(&c, z->out, z->on);
+        end(&c);
+        z->on = 0;
     }
+}
+
+static void out_byte(zenc_t *z, uint8_t v)
+{
+    if (z->on == OUT_MAX) {
+        out_flush(z);
+    }
+    z->out[z->on++] = v;
+}
+
+static void put_bits(zenc_t *z, uint32_t v, int n)
+{
+    z->bits |= v << z->nbits;
+    z->nbits += n;
+    while (z->nbits >= 8) {
+        out_byte(z, (uint8_t)z->bits);
+        z->bits >>= 8;
+        z->nbits -= 8;
+    }
+}
+
+/* A Huffman code: its bits go first-bit-first, the reverse of put_bits' order. */
+static void put_code(zenc_t *z, uint32_t code, int len)
+{
+    uint32_t r = 0;
+    for (int i = 0; i < len; i++) {
+        r = r << 1 | ((code >> i) & 1);
+    }
+    put_bits(z, r, len);
+}
+
+static void put_sym(zenc_t *z, int s)
+{
+    if (s < 144) {
+        put_code(z, 0x30u + (uint32_t)s, 8);
+    } else if (s < 256) {
+        put_code(z, 0x190u + (uint32_t)(s - 144), 9);
+    } else if (s < 280) {
+        put_code(z, (uint32_t)(s - 256), 7);
+    } else {
+        put_code(z, 0xC0u + (uint32_t)(s - 280), 8);
+    }
+}
+
+/* len (3-258) bytes the same as the one before. */
+static void put_repeat(zenc_t *z, int len)
+{
+    static const uint16_t BASE[29] = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
+                                      31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258};
+    static const uint8_t EXTRA[29] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
+                                      2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
+    int i = 28;
+    while (BASE[i] > len) {
+        i--;
+    }
+    put_sym(z, 257 + i);
+    if (EXTRA[i]) {
+        put_bits(z, (uint32_t)(len - BASE[i]), EXTRA[i]);
+    }
+    put_code(z, 0, 5); /* distance 1 */
+}
+
+static void run_flush(zenc_t *z)
+{
+    if (z->run >= 3) {
+        put_repeat(z, z->run);
+    } else {
+        for (int i = 0; i < z->run; i++) {
+            put_sym(z, z->prev);
+        }
+    }
+    z->run = 0;
+}
+
+static void enc_bytes(zenc_t *z, const uint8_t *p, int n)
+{
+    uint32_t a = z->a, b = z->b;
+    for (int i = 0; i < n; i++) {
+        int c = p[i];
+        a += (uint32_t)c;
+        b += a;
+        if (++z->since_mod == 5552) { /* the most before b could overflow */
+            a %= 65521;
+            b %= 65521;
+            z->since_mod = 0;
+        }
+        if (c == z->prev) {
+            if (++z->run == 258) {
+                put_repeat(z, 258);
+                z->run = 0;
+            }
+        } else {
+            run_flush(z);
+            put_sym(z, c);
+            z->prev = c;
+        }
+    }
+    z->a = a;
+    z->b = b;
+}
+
+static void enc_begin(zenc_t *z, fs_writer_t *w)
+{
+    memset(z, 0, sizeof(*z));
+    z->w = w;
+    z->a = 1;
+    z->prev = -1;
+    out_byte(z, 0x78); /* zlib: deflate, 32 KB window */
+    out_byte(z, 0x01);
+    put_bits(z, 1, 1); /* the last block */
+    put_bits(z, 1, 2); /* fixed codes */
+}
+
+static void enc_end(zenc_t *z)
+{
+    run_flush(z);
+    put_sym(z, 256);
+    if (z->nbits > 0) {
+        put_bits(z, 0, 8 - z->nbits);
+    }
+    uint32_t a = z->a % 65521, b = z->b % 65521;
+    out_byte(z, (uint8_t)(b >> 8));
+    out_byte(z, (uint8_t)b);
+    out_byte(z, (uint8_t)(a >> 8));
+    out_byte(z, (uint8_t)a);
+    out_flush(z);
+}
+
+/* Bits a pixel for n colours: 1, 2, 4 or 8. */
+static int depth_for(int n)
+{
+    return n <= 2 ? 1 : n <= 4 ? 2 : n <= 16 ? 4 : 8;
+}
+
+/* w indexes packed in place, the first pixel in the high bits; returns the bytes. */
+static int pack(uint8_t *row, int w, int depth)
+{
+    if (depth == 8) {
+        return w;
+    }
+    int per = 8 / depth, k = 0;
+    for (int x = 0; x < w; x += per) {
+        unsigned acc = 0;
+        for (int j = 0; j < per; j++) {
+            acc = acc << depth | (x + j < w ? row[x + j] & ((1u << depth) - 1) : 0);
+        }
+        row[k++] = (uint8_t)acc;
+    }
+    return k;
 }
 
 int png_write_indexed(const char *path, int w, int h, const uint8_t *palette, int n,
@@ -75,6 +220,7 @@ int png_write_indexed(const char *path, int w, int h, const uint8_t *palette, in
     if (w <= 0 || h <= 0 || n < 1 || n > 256) {
         return HAL_FS_EINVAL;
     }
+    int depth = depth_for(n);
     fs_writer_t fw;
     if (fs_writer_open(&fw, path) < 0) {
         return HAL_FS_EIO;
@@ -90,7 +236,7 @@ int png_write_indexed(const char *path, int w, int h, const uint8_t *palette, in
                         (uint8_t)(h >> 16),
                         (uint8_t)(h >> 8),
                         (uint8_t)h,
-                        8,
+                        (uint8_t)depth,
                         3,
                         0,
                         0,
@@ -109,23 +255,15 @@ int png_write_indexed(const char *path, int w, int h, const uint8_t *palette, in
         put(&c, v, (int)vl);
         end(&c);
     }
-    /* zlib: header, stored blocks of up to 65535 bytes, Adler-32 */
-    uint32_t raw = (uint32_t)h * (uint32_t)(w + 1);
-    uint32_t blocks = (raw + BLOCK - 1) / BLOCK;
-    begin(&c, &fw, "IDAT", 2 + 5 * blocks + raw + 4);
-    static const uint8_t ZHDR[2] = {0x78, 0x01};
-    put(&c, ZHDR, 2);
-    zs_t z = {&c, 1, 0, raw, 0};
+    zenc_t z;
+    enc_begin(&z, &fw);
     static const uint8_t FILTER = 0; /* each row starts with filter "none" */
     for (int y = 0; y < h; y++) {
         fn(ctx, y, row);
-        emit(&z, &FILTER, 1);
-        emit(&z, row, (uint32_t)w);
+        enc_bytes(&z, &FILTER, 1);
+        enc_bytes(&z, row, pack(row, w, depth));
     }
-    uint32_t a = z.a, b = z.b;
-    uint8_t ad[4] = {(uint8_t)(b >> 8), (uint8_t)b, (uint8_t)(a >> 8), (uint8_t)a};
-    put(&c, ad, 4);
-    end(&c);
+    enc_end(&z);
     begin(&c, &fw, "IEND", 0);
     end(&c);
     return fs_writer_commit(&fw);

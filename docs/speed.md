@@ -205,6 +205,23 @@ The second's work is still done, later and in pieces of 8 KB, and once for sever
 Doing nothing costs nothing: in 50 seconds untouched, no built-in app wakes the device (GPS did once a
 second without a module; fixed). The exception is the hidden Hardware Test.
 
+**PNG files written by the device** (2026-12-20): pictures of the screen, ink pads saved by apps
+(`pda_bitmap_save_png`) and the thermal camera's pictures were 8 bits a pixel, stored without
+compression. `os/png_write.c` now uses 1, 2 or 4 bits when the palette allows and a fixed-Huffman
+deflate block of the rows' runs (only repeats of the byte before: no window in memory); read back
+by our own inflate for 107 pictures in `tests/unit/test_thermal.c`. The screen's blink after a
+picture inverts bytes, not pixels (`ui_fb_invert`). Same estimates and caveats as above:
+
+| | Before | After |
+|---|---|---|
+| A picture of the Calculator's screen | 145 + 189 ms, 96 KB | 35 + 22 ms, 11 KB |
+| A mostly blank screen | 96 KB | under 1 KB |
+
+The 2026-12-20 measurement of all the screen tests (7,555 steps, 4.7 billion instructions) found
+nothing else slow by accident: what costs most is meant to (2,000 PBKDF2 rounds a password, the
+microphone example's own pitch finding in Lua, decoding photos). `tools/worklog.py` now runs the
+phone's tests with `--device phone`.
+
 **How to measure:** `tools/worklog.py run --out before.tsv` (an optimized simulator in
 `build-prof`: `cmake -S sim -B build-prof -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo`), change
 something, run again, `diff before.tsv after.tsv`. Trust the instructions; milliseconds move with

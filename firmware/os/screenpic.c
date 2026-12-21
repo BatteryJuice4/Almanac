@@ -44,17 +44,10 @@ static void row_of(void *ctx, int y, uint8_t *row)
 /* The screen in reverse and back: nothing is drawn over what was there. */
 static void blink(void)
 {
-    ui_rect_t clip = ui_fb_get_clip();
-    ui_fb_set_clip(NULL);
     for (int pass = 0; pass < 2; pass++) {
-        for (int y = 0; y < ui_fb_height(); y++) {
-            for (int x = 0; x < ui_fb_width(); x++) {
-                ui_fb_set_pixel(x, y, (ui_color_t)(7 - ui_fb_get_pixel(x, y)));
-            }
-        }
+        ui_fb_invert();
         ui_fb_flush();
     }
-    ui_fb_set_clip(&clip);
 }
 
 void screenpic_take(void)

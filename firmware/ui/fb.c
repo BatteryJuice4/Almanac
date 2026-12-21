@@ -393,6 +393,17 @@ static bool clip_rect(int x, int y, int w, int h, int *x0, int *y0, int *x1, int
     return *x0 < *x1 && *y0 < *y1 && w > 0 && h > 0;
 }
 
+void ui_fb_invert(void)
+{
+    for (int y = 0; y < s_h; y++) { /* 7 - c is c ^ 7 for 0..7: both pixels of a byte at once */
+        uint8_t *r = row_at(y);
+        for (int i = 0; i < s_w / 2; i++) {
+            r[i] ^= 0x77;
+        }
+    }
+    ui_fb_mark_dirty(0, s_h - 1);
+}
+
 void ui_fb_fill_rect(int x, int y, int w, int h, ui_color_t c)
 {
     int x0, y0, x1, y1;

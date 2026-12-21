@@ -86,6 +86,8 @@ void ui_fb_set_pixel(int x, int y, ui_color_t c);
 void ui_fb_pixels_row(int x, int y, int w, const uint8_t *colors);
 ui_color_t ui_fb_get_pixel(int x, int y);
 void ui_fb_fill_rect(int x, int y, int w, int h, ui_color_t c);
+/* Every pixel of the screen c -> 7 - c (black and white swapped), ignoring the clip. */
+void ui_fb_invert(void);
 void ui_fb_hline(int x, int y, int w, ui_color_t c);
 void ui_fb_vline(int x, int y, int h, ui_color_t c);
 void ui_fb_rect(int x, int y, int w, int h, ui_color_t c); /* 1-pixel outline */
