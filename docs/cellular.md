@@ -72,6 +72,12 @@ the concatenation header. Characters outside UCS-2 (emoji) go as UTF-16 surrogat
 two units each, and are joined again when received (most phones do the same; a very old
 phone may show two boxes). Tests: `tests/unit/test_sms.c`.
 
+**Longer than 8 parts** (user, 2026-12-20): Messages sends the message as several texts in a
+row, each numbered "(1/3) " in front and split after a space near its end (`sms_pieces`,
+`sms_piece`; `cell_send_long`), after asking. Up to `CELL_LONG_MAX` (3,500 bytes) and
+`SMS_PIECES_MAX` (20) texts. Each is saved as it goes out; if one fails, it and the ones after
+it are saved as failed, for Send Again. `tests/ui/msglong.txt`.
+
 ## Saved texts: `PDA/sms/messages.jsonl`
 
 One JSON line per text, in the order they arrived or were sent:

@@ -148,6 +148,68 @@ static void test_names_and_zones(void)
     CHECK(!strcmp(c, "+15550109999"));
 }
 
+/* Long messages as numbered texts: each fits, they give back the text, and the count is right. */
+static void check_pieces(const char *text, int max_bytes, int want)
+{
+    int n = sms_pieces(text, max_bytes);
+    CHECK_EQ(n, want);
+    if (n <= 0) {
+        return;
+    }
+    static char joined[8192], one[4200];
+    joined[0] = '\0';
+    int end = 0;
+    for (int i = 1; i <= n; i++) {
+        int at = -1, len = 0;
+        CHECK(sms_piece(text, max_bytes, n, i, &at, &len));
+        CHECK(at >= end);
+        for (int k = end; k < at; k++) {
+            CHECK(text[k] == ' ' || text[k] == '\n'); /* only spaces left out */
+        }
+        int lab = snprintf(one, sizeof(one), "(%d/%d) ", i, n);
+        CHECK(lab + len <= max_bytes);
+        memcpy(one + lab, text + at, (size_t)len);
+        one[lab + len] = '\0';
+        int parts = sms_parts(one, NULL, NULL);
+        CHECK(parts >= 1 && parts <= SMS_PARTS_MAX);
+        strncat(joined, text + at, (size_t)len);
+        end = at + len;
+    }
+    for (int k = end; text[k]; k++) {
+        CHECK(text[k] == ' ' || text[k] == '\n');
+    }
+    CHECK(!sms_piece(text, max_bytes, n, n + 1, &end, &end));
+}
+
+static void test_pieces(void)
+{
+    static char t[8192];
+    /* plain words: 3,000 letters is 3 texts of up to 1,224 septets */
+    t[0] = '\0';
+    while (strlen(t) < 3000) {
+        strcat(t, "words ");
+    }
+    check_pieces(t, 1024, 3);
+    check_pieces(t, 4000, 3);
+    /* one emoji makes it UCS-2 (536 a text) only in the piece that has it */
+    memcpy(t + 2000, "\xF0\x9F\x98\x80", 4);
+    check_pieces(t, 1024, 4);
+    /* Cyrillic: two bytes a letter, 536 characters a text (with the label): 880 bytes */
+    t[0] = '\0';
+    while (strlen(t) < 3000) {
+        strcat(t, "\xD0\xB4\xD0\xB0 ");
+    }
+    check_pieces(t, 1024, 4);
+    /* short: one piece; empty: none; broken UTF-8: none */
+    check_pieces("hello", 1024, 1);
+    check_pieces("", 1024, 0);
+    check_pieces("bad \xC3 byte", 1024, 0);
+    /* no spaces at all: cut anywhere, never inside a character */
+    memset(t, 'x', 2500);
+    t[2500] = '\0';
+    check_pieces(t, 1024, 3);
+}
+
 int main(int argc, char **argv)
 {
     test_data_setup(argc, argv);
@@ -156,5 +218,6 @@ int main(int argc, char **argv)
     test_voicemail();
     test_roundtrips();
     test_names_and_zones();
+    test_pieces();
     TEST_MAIN_END();
 }

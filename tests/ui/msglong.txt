@@ -1,0 +1,51 @@
+# themes: both
+# Messages (apps/messages): a message too long for one text goes as several, numbered (1/2), (2/2)
+# (os/cell.c cell_send_long, os/sms_pdu.c sms_piece): the counter says how many, Send asks first.
+settime 2026-12-20T09:00
+putfile /sd/PDA/sms/messages.jsonl {"num":"+447700900123","time":1797753600,"text":"Send\sme\sthe\swhole\splan?"}\n
+exp insert cellular
+wait 100
+app messages
+wait 100
+tap 82 228                        # Turn On
+wait 1500
+tap 100 41                        # the conversation
+wait 200
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+type Hiking\splan:\smeet\sat\sthe\strailhead\sat\seight,\sbring\swater\s
+wait 100
+check msglong_count_$THEME           # 2 numbered texts
+
+wait 50
+tap 214 208                       # Send
+wait 100
+check msglong_ask_$THEME
+tap 26 220                        # Send
+wait 6000
+cell sentcount 2
+filehas /sd/PDA/sms/messages.jsonl "text":"(1/2)\sHiking\splan:
+filehas /sd/PDA/sms/messages.jsonl "text":"(2/2)\sbring\swater
+check msglong_sent_$THEME

@@ -37,6 +37,15 @@ typedef struct {
  * SMS_PARTS_MAX or not valid UTF-8), and the characters left in the last part. */
 int sms_parts(const char *text, sms_alphabet_t *alpha, int *left);
 
+/* A message too long for one text goes as several, each numbered "(1/3) " in front (user,
+ * 2026-12-20): sms_pieces() says how many (0: more than SMS_PIECES_MAX, or not valid UTF-8),
+ * sms_piece() where piece i (1..n) starts in text and how many bytes of it it takes. Each
+ * piece with its number fits SMS_PARTS_MAX parts and max_bytes, and ends after a space when
+ * one is near; the spaces between pieces are left out. */
+#define SMS_PIECES_MAX 20
+int sms_pieces(const char *text, int max_bytes);
+bool sms_piece(const char *text, int max_bytes, int n, int i, int *start, int *len);
+
 /* One part (1..parts) of a SMS-SUBMIT to number, as hex with "00" first (the SIM's
  * service centre). *tpdu_len: the length AT+CMGS wants (without the SMSC byte). Returns
  * the hex length, or 0 if it cannot be made. */

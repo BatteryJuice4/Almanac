@@ -105,6 +105,7 @@ typedef struct {
     char join_text[JOIN_MAX];         /* a long text being joined */
     char out_text[CELL_TEXT_MAX + 1]; /* the text being sent */
     char out_pdu[SMS_PDU_HEX_MAX];    /* its part being sent */
+    char long_text[CELL_LONG_MAX + 1]; /* a message going as numbered texts (cell_send_long) */
 } area_t;
 _Static_assert(sizeof(area_t) <= HAL_CELL_AREA_BYTES, "the cellular buffers fit their area");
 static area_t *A; /* NULL if the board's PSRAM failed: then the module is not used */
@@ -141,6 +142,7 @@ static int s_join_len;
 /* Sending */
 static char s_out_to[SMS_NUM_MAX];
 static int s_out_part, s_out_parts; /* 0: nothing to send */
+static int s_long_i, s_long_n;      /* the numbered text being sent, of how many; 0: none */
 static uint8_t s_out_ref;
 static int s_out_len;
 
@@ -320,6 +322,7 @@ static void reset(void)
 }
 
 static void fail_send(void);
+static bool start_piece(int i);
 
 /* The modem is powered (EXP_EV_READY) or Cellular was turned on: set it up. */
 static void start(void)
@@ -683,6 +686,11 @@ static void done_ok(void)
             LOG_I(TAG, "text to %s sent", s_out_to);
             log_text(s_out_to, hal_rtc_get(), A->out_text, true, false);
             s_out_parts = 0;
+            if (s_long_n && s_long_i < s_long_n) {
+                start_piece(s_long_i + 1); /* the next numbered text */
+            } else {
+                s_long_n = 0;
+            }
             post(CELL_EV_SENT, 1);
         }
         break;
@@ -762,6 +770,12 @@ static void fail_send(void)
 {
     log_text(s_out_to, hal_rtc_get(), A->out_text, true, true);
     s_out_parts = 0;
+    while (s_long_n && s_long_i < s_long_n) { /* the rest are saved as failed: Send Again */
+        start_piece(s_long_i + 1);
+        s_out_parts = 0;
+        log_text(s_out_to, hal_rtc_get(), A->out_text, true, true);
+    }
+    s_long_n = 0;
     post(CELL_EV_SENT, 0);
 }
 
@@ -1112,6 +1126,60 @@ bool cell_enter_pin(const char *pin)
     return true;
 }
 
+int cell_texts_needed(const char *text)
+{
+    size_t len = strlen(text);
+    if (len <= CELL_TEXT_MAX && sms_parts(text, NULL, NULL) > 0) {
+        return 1;
+    }
+    return len <= CELL_LONG_MAX ? sms_pieces(text, CELL_TEXT_MAX) : 0;
+}
+
+/* Numbered text i of s_long_n into out_text, ready to go part by part. */
+static bool start_piece(int i)
+{
+    int at = 0, len = 0;
+    if (!sms_piece(A->long_text, CELL_TEXT_MAX, s_long_n, i, &at, &len)) {
+        return false;
+    }
+    int lab = snprintf(A->out_text, sizeof(A->out_text), "(%d/%d) ", i, s_long_n);
+    memcpy(A->out_text + lab, A->long_text + at, (size_t)len);
+    A->out_text[lab + len] = '\0';
+    while (lab + len > lab && (A->out_text[lab + len - 1] == ' ' || A->out_text[lab + len - 1] == '\n')) {
+        A->out_text[lab + --len] = '\0'; /* the space it ends after */
+    }
+    s_long_i = i;
+    s_out_parts = sms_parts(A->out_text, NULL, NULL);
+    s_out_part = 1;
+    s_out_ref = (uint8_t)(s_out_ref + 1 + (hal_time_ms() & 7));
+    LOG_I(TAG, "sending to %s: text %d of %d (%d part%s)", s_out_to, i, s_long_n, s_out_parts,
+          s_out_parts == 1 ? "" : "s");
+    return s_out_parts > 0;
+}
+
+bool cell_send_long(const char *number, const char *text)
+{
+    char num[SMS_NUM_MAX];
+    sms_number_clean(number, num, sizeof(num));
+    int n = cell_texts_needed(text);
+    if (n == 1) {
+        return cell_send(number, text);
+    }
+    if (cell_state() != CELL_READY || s_out_parts > 0 || !num[0] || n == 0) {
+        return false;
+    }
+    snprintf(s_out_to, sizeof(s_out_to), "%s", num);
+    snprintf(A->long_text, sizeof(A->long_text), "%s", text);
+    s_long_n = n;
+    if (!start_piece(1)) {
+        s_long_n = 0;
+        s_out_parts = 0;
+        return false;
+    }
+    next();
+    return true;
+}
+
 bool cell_send(const char *number, const char *text)
 {
     char num[SMS_NUM_MAX];
@@ -1155,7 +1223,7 @@ void cell_init(void)
     }
     s_state = CELL_NONE;
     s_off_pending = false;
-    s_out_parts = 0;
+    s_out_parts = s_long_n = 0;
     s_unread = 0;
     reset();
     /* Cellular on: the modem was left on while the device was off (texts wake it). */

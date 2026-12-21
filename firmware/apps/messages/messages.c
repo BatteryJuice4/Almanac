@@ -103,7 +103,8 @@ static int s_names_n;
 static char s_name[NAME_MAX]; /* the open conversation's contact */
 static int s_conv_n, s_msg_n, s_skip;
 static const char *s_items[CONV_MAX];
-static char s_status[64], s_to_text[64], s_num[SMS_NUM_MAX], s_text[CELL_TEXT_MAX + 1];
+static char s_status[64], s_to_text[64], s_num[SMS_NUM_MAX];
+static char *s_text; /* what is being written: CELL_LONG_MAX + 1 bytes on the app heap */
 static bool s_chat;
 static char s_onoff_label[24], s_alerts_label[24], s_count[40];
 static uint16_t s_undo_toast;               /* "... deleted" with Undo */
@@ -131,7 +132,7 @@ static ui_form_t s_list_form = {
 
 static void msgs_draw(ui_widget_t *w);
 static ui_gadget_t s_msgs_g = {msgs_draw, NULL};
-static ui_field_t s_field = {.buf = s_text, .cap = sizeof(s_text), .editable = true};
+static ui_field_t s_field = {.editable = true}; /* .buf: s_text, from app_start */
 static ui_scroll_t s_scroll = {0, 0, 0, 1};
 static ui_widget_t s_cw[] = {
     {ID_TO, UI_LABEL, 0, {6, 18, 228, 14}, s_to_text, &ui_font_bold, 0, NULL, UI_A_WIDE},
@@ -850,7 +851,10 @@ static void sync_count(void)
         return;
     }
     w->flags &= (uint16_t)~UI_F_HIDDEN;
-    if (parts == 0) {
+    int texts = parts == 0 ? cell_texts_needed(s_text) : 1;
+    if (texts > 1) {
+        snprintf(s_count, sizeof(s_count), tr("%d numbered texts"), texts);
+    } else if (parts == 0) {
         snprintf(s_count, sizeof(s_count), "%s", tr("Too long to send"));
     } else if (parts == 1) {
         snprintf(s_count, sizeof(s_count), tr("%d left"), left);
@@ -968,11 +972,22 @@ static void send(void)
     if (!s_text[0]) {
         return;
     }
-    if (sms_parts(s_text, NULL, NULL) == 0) {
+    int texts = cell_texts_needed(s_text);
+    if (texts == 0) {
         ui_alert(UI_ALERT_ERROR, "Messages", "That text is too long to send.", "OK");
         return;
     }
-    if (!cell_send(s_num, s_text)) {
+    if (texts > 1) {
+        char q[240];
+        snprintf(q, sizeof(q), tr("It is too long for one text. Send it as %d texts, numbered (1/%d), (2/%d) and so on?"),
+                 texts, texts, texts);
+        if (ui_alert(UI_ALERT_CONFIRM, "Messages", q, "Send|Cancel") != 0) {
+            ui_form_draw(&s_chat_form);
+            return;
+        }
+        ui_form_draw(&s_chat_form);
+    }
+    if (!(texts > 1 ? cell_send_long(s_num, s_text) : cell_send(s_num, s_text))) {
         ui_alert(UI_ALERT_ERROR, "Messages",
                  cell_sending() ? "Another text is being sent. Try again in a moment."
                                 : "No network. The text was not sent.",
@@ -1099,6 +1114,10 @@ static void app_start(void)
     s_tmp = os_app_alloc(TEXT_MAX);
     s_block = os_app_alloc_raw(BLOCK);
     s_names = os_app_alloc(NAMES * sizeof(name_t));
+    s_text = os_app_alloc(CELL_LONG_MAX + 1);
+    s_text[0] = '\0';
+    s_field.buf = s_text;
+    s_field.cap = CELL_LONG_MAX + 1;
     names_load();
     s_conv_n = s_msg_n = s_skip = 0;
     cell_watch(true);

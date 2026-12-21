@@ -30,6 +30,7 @@
 #define CELL_LOG_IDX "texts"
 #define CELL_LOG_TAG DBX_TAG(1, 0)
 #define CELL_TEXT_MAX 1024 /* bytes of UTF-8 a text sent from here may have */
+#define CELL_LONG_MAX 3500 /* bytes of a message sent as several numbered texts (cell_send_long) */
 #define CELL_OPER_MAX 24
 
 enum {
@@ -83,6 +84,13 @@ bool cell_enter_pin(const char *pin);
  * False if not ready, already sending, or the text cannot be sent. CELL_EV_SENT follows;
  * the text is saved (as failed if it did not go). */
 bool cell_send(const char *number, const char *text);
+/* The texts a message needs: 1 if cell_send() takes it, more for cell_send_long(), 0 if too long
+ * (over CELL_LONG_MAX bytes or SMS_PIECES_MAX texts) or not valid UTF-8. */
+int cell_texts_needed(const char *text);
+/* A message too long for one text, sent as cell_texts_needed() texts one after another, each
+ * numbered "(1/3) " (sms_piece). Each is saved as it goes; CELL_EV_SENT follows each. If one
+ * fails, it and the rest are saved as failed. False as for cell_send(). */
+bool cell_send_long(const char *number, const char *text);
 /* Where the new-text alert finds a contact's name for a number (Address Book's address_who). */
 void cell_set_names(bool (*fn)(const char *number, char *name, int cap));
 bool cell_sending(void);

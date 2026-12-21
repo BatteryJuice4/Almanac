@@ -178,6 +178,102 @@ int sms_parts(const char *text, sms_alphabet_t *alpha, int *left)
     return n;
 }
 
+/* ---- Numbered pieces ---- */
+
+/* How many bytes of text fit after a label of lab characters (GSM, like "(1/3) "): packed as
+ * split() packs parts, in GSM if those characters are all GSM, else in UCS-2. */
+static int fit(const char *text, int lab, int max_bytes)
+{
+    int best = 0;
+    for (int ucs = 0; ucs < 2; ucs++) {
+        int per = ucs ? 67 : 153, single = ucs ? 70 : 160;
+        int parts = 1, used = lab, total = lab, k = 0, k_one = 0;
+        const char *s = text;
+        while (*s) {
+            int32_t c = utf8_next(&s);
+            uint8_t g;
+            if (c < 0) {
+                return 0;
+            }
+            int n = ucs ? (c >= 0x10000 ? 2 : 1) : gsm7_of(c, &g);
+            if (n == 0 || (int)(s - text) > max_bytes) {
+                break; /* not GSM: this way ends here */
+            }
+            total += n;
+            if (total <= single) {
+                k_one = (int)(s - text); /* still one text of single units */
+            }
+            if (used + n > per) {
+                if (++parts > SMS_PARTS_MAX) {
+                    break;
+                }
+                used = 0;
+            }
+            used += n;
+            k = (int)(s - text);
+        }
+        k = k > k_one ? k : k_one;
+        best = k > best ? k : best;
+    }
+    if (text[best] && best > 0) { /* end after a space when one is in the last third */
+        for (int j = best; j > best * 2 / 3; j--) {
+            if (text[j - 1] == ' ' || text[j - 1] == '\n') {
+                return j;
+            }
+        }
+    }
+    return best;
+}
+
+static int digits(int n)
+{
+    return n >= 10 ? 2 : 1;
+}
+
+/* Walks the pieces numbered out of n: the i-th's start and length, or the count when i is 0. */
+static int walk(const char *text, int max_bytes, int n, int want, int *start, int *len)
+{
+    int at = 0, i = 0;
+    while (text[at]) {
+        if (++i > SMS_PIECES_MAX) {
+            return 0;
+        }
+        int lab = 4 + digits(i) + digits(n); /* "(i/n) " */
+        int k = fit(text + at, lab, max_bytes - lab);
+        if (k <= 0) {
+            return 0;
+        }
+        if (i == want) {
+            *start = at;
+            *len = k;
+            return i;
+        }
+        at += k;
+        while (text[at] == ' ' || text[at] == '\n') {
+            at++;
+        }
+    }
+    return want ? 0 : i;
+}
+
+int sms_pieces(const char *text, int max_bytes)
+{
+    int n = 1;
+    for (int tries = 0; tries < 4; tries++) { /* the labels' width depends on the count */
+        int got = walk(text, max_bytes, n, 0, NULL, NULL);
+        if (got == 0 || got == n) {
+            return got;
+        }
+        n = got;
+    }
+    return 0;
+}
+
+bool sms_piece(const char *text, int max_bytes, int n, int i, int *start, int *len)
+{
+    return i >= 1 && i <= n && walk(text, max_bytes, n, i, start, len) == i;
+}
+
 /* ---- Numbers ---- */
 
 void sms_number_clean(const char *in, char *out, int cap)
