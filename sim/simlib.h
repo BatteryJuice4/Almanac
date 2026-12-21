@@ -79,6 +79,9 @@ typedef struct simlib_work {
     bool background;       /* a background run, the screen off */
     int light;             /* the front light, 0-100 */
     unsigned net_requests; /* card apps' web requests since the start */
+    /* A game's frames (pda_game_frames, revision 66): what it asked for and how many came in
+     * the last second, as counted on this computer (slowed by the game tools too). 0: off */
+    int fps_asked, fps;
 } simlib_work_t;
 typedef struct {
     void *ctx;

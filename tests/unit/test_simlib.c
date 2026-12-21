@@ -463,8 +463,10 @@ int main(int argc, char **argv)
           "    print('sum ' .. n)\n"
           "  else\n"
           "    for i = 1, 200 do keep[#keep + 1] = ('x'):rep(1000) .. i end\n"
+          "    pda.frames(25)\n"
           "  end\n"
           "end\n"
+          "function app.frame(dt, n) if n >= 40 then pda.frames(0) end end\n"
           "function app.key(k)\n"
           "  print('looping')\n"
           "  local go = true\n"
@@ -503,6 +505,17 @@ int main(int argc, char **argv)
     CHECK(w2.lua.used > w1.lua.used + 190000);
     CHECK(w2.lua.peak >= w2.lua.used);
     CHECK(w2.cpu_ms < w1.cpu_ms);
+    CHECK_EQ(w1.fps_asked, 0);
+    /* frames (revision 66): what was asked and how many came in the last second */
+    bool counted = false;
+    for (int i = 0; i < 300 && !counted; i++) {
+        pthread_mutex_lock(&s_lock);
+        counted = s_work[SIMLIB_WHY_OTHER].fps_asked == 25 && s_work[SIMLIB_WHY_OTHER].fps >= 20;
+        pthread_mutex_unlock(&s_lock);
+        usleep(10000);
+    }
+    CHECK(counted);
+    usleep(800000); /* its 40 frames end */
     stops = s_stops;
     simlib_key(SIMLIB_KEY_UP, true);
     CHECK(log_has("busy: looping"));

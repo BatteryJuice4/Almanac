@@ -106,6 +106,11 @@ int game_fps(void)
     return s_fps ? s_fps_seen : 0;
 }
 
+int game_fps_asked(void)
+{
+    return s_fps;
+}
+
 void game_tools(int slow, bool paused)
 {
     s_slow = slow < 1 ? 1 : slow > 16 ? 16 : slow;

@@ -86,6 +86,7 @@ void game_tools_step(void);
 void game_tools_boxes(bool on);
 bool game_tools_boxes_on(void);
 int game_fps(void);
+int game_fps_asked(void); /* what the app asked pda_game_frames for, 0: frames off */
 void game_note_box(const pda_box_t *b); /* pda_map_move's boxes, drawn by the tools */
 void game_draw_boxes(int32_t cam_x, int32_t cam_y);
 

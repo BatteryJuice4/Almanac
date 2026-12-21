@@ -22,6 +22,7 @@
 #include "os/pkgzip.h"
 #include "os/air.h"
 #include "os/appnet.h"
+#include "os/game.h"
 #include "os/bt.h"
 #include "os/light.h"
 #include "os/net.h"
@@ -317,6 +318,8 @@ static void work_hook(void)
         .background = os_background(),
         .light = light_level(),
         .net_requests = appnet_requests(),
+        .fps_asked = game_fps_asked(),
+        .fps = game_fps(),
     };
     if (w.kind == SIMLIB_APP_LUA && lua_rt_alive()) {
         w.lua.used = (unsigned)lua_rt_heap_used(&size);
