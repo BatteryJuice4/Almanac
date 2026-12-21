@@ -4625,3 +4625,9 @@ moved to ROW5 (`TCA_EXP_DET`; `modules_conn.c` reads it there).
 assemble on a carrier), the DM3AT socket in SPI mode with series resistors and pull-ups to the switched supply,
 card detect on the TCA8418's ROW6 with an external 1M pull-up (the TCA8418's own would draw 31 uA with a card
 in). `card_sd.c` reads detect from the TCA8418 (`TCA_SD_DET`).
+
+## 2026-12-21: Rev 0 block 8, NFC
+
+`hardware/rev0/sheets/08_nfc.kicad_sch`: the ST25R3916B from its datasheet's differential circuit, on a
+TPS22917 load switch, with the antenna network's values as starting points to tune with the real antenna, and
+the 2N7002 that lets IRQ pull WAKE_INT low (wake on NFC tap).

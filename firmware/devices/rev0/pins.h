@@ -93,12 +93,12 @@
  * nothing drives a powered-off SD card. The chip sits behind a load switch (CLAUDE.md §3:
  * fully off unless in use or "Wake on NFC tap" is on); the switch's enable needs a
  * pull-down on the board so the chip stays off through reset. */
-#define PIN_NFC_SCK  10 /* PROVISIONAL: spi1 SCK */
-#define PIN_NFC_MOSI 11 /* PROVISIONAL: spi1 TX */
-#define PIN_NFC_MISO 12 /* PROVISIONAL: spi1 RX (pulled down: reads 0 with no chip) */
-#define PIN_NFC_CS   13 /* PROVISIONAL: BSS, driven as a GPIO, active low */
-#define PIN_NFC_IRQ  7  /* PROVISIONAL: chip IRQ, active high, push-pull; also drives a 2N7002
-                         * pulling PIN_KEYPAD_INT low, which wakes (docs/power.md) */
+#define PIN_NFC_SCK  10 /* DRAWN: spi1 SCK */
+#define PIN_NFC_MOSI 11 /* DRAWN: spi1 TX */
+#define PIN_NFC_MISO 12 /* DRAWN: spi1 RX (pulled down: reads 0 with no chip) */
+#define PIN_NFC_CS   13 /* DRAWN: BSS, driven as a GPIO, active low */
+#define PIN_NFC_IRQ  7  /* DRAWN: chip IRQ, active high, push-pull; also drives a 2N7002
+                         * pulling PIN_KEYPAD_INT low, which wakes (docs/power.md; Q3 in block 8) */
 #define PIN_NFC_PWR  PORT_XPIN(3) /* DRAWN: the expander's P3, load switch enable, high = on */
 #define PIN_NFC_INST 1  /* spi1 */
 

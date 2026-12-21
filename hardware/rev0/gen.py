@@ -162,12 +162,32 @@ def tca8418():
         keywords="keypad scanner GPIO expander I2C")
 
 
+def st25r3916b():
+    """ST ST25R3916B, VFQFPN32 (DS13541 Rev 8, Table 2; pin 33 is the thermal pad, to GND)."""
+    P, O, I = "power_in", "output", "input"
+    return make_ic(
+        "ST25R3916B", "U", "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.6x3.6mm",
+        "https://www.st.com/resource/en/datasheet/st25r3916b.pdf",
+        "NFC reader/writer, card emulation, 1.4 W output, low-power card detection, SPI or I2C",
+        left=[("8", "VDD", P), ("10", "VDD_TX", P), ("1", "VDD_IO", P), None, ("29", "~{BSS}", I),
+              ("30", "SCLK", I), ("31", "MOSI", I), ("32", "MISO", "tri_state"), ("27", "IRQ", O),
+              ("28", "MCU_CLK", O), ("20", "I2C_EN", I), None, ("5", "XTI", I), ("4", "XTO", O)],
+        right=[("13", "RFO1", O), ("15", "RFO2", O), ("22", "RFI1", I), ("23", "RFI2", I), None,
+               ("9", "VDD_RF", "power_out"), ("14", "VDD_DR", P), ("11", "VDD_AM", "power_out"),
+               ("7", "VDD_A", "power_out"), ("3", "VDD_D", "power_out"), ("24", "AGDC", "passive"), None,
+               ("18", "AAT_A", O), ("19", "AAT_B", O), ("17", "EXT_LM", O), ("2", "TAD1", "passive"),
+               ("25", "TAD2", "passive")],
+        bottom=[("6", "GND_D", P), ("12", "GND_DR1", P), ("16", "GND_DR2", P), ("21", "VSS", P), ("26", "GND_A", P),
+                ("33", "EP", "passive")], width=30.48,
+        keywords="NFC RFID reader ISO14443 ISO15693 FeliCa")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418()):
+        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418(), st25r3916b()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
@@ -269,6 +289,10 @@ def block1(path, page):
     # Block 6: WAKE_INT on GP3, the TCA8418's INT (and the NFC wake, block 8).
     s.term(U, um, "5", "glabel", "WAKE_INT", length=7.62, shape="input")
     # Block 7: spi0 to the microSD card (and the module connector, block 11), CS a GPIO.
+    # Block 8: spi1 and IRQ to the NFC chip.
+    for num, net, shape in (("10", "NFC_IRQ", "input"), ("14", "NFC_SCK", "output"), ("15", "NFC_MOSI", "output"),
+                            ("16", "NFC_MISO", "input"), ("17", "NFC_CS", "output")):
+        s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
     for num, net, shape in (("21", "SPI0_MISO", "input"), ("22", "SD_CS", "output"), ("24", "SPI0_SCK", "output"),
                             ("25", "SPI0_MOSI", "output")):
         s.term(U, um, num, "glabel", net, length=7.62, shape=shape)
@@ -292,7 +316,7 @@ def block1(path, page):
            (30.48, 172.72))
     s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
            "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake;\n"
-           "7: GP16-19 spi0 and the card). Each later block wires its own\n"
+           "7: GP16-19 spi0 and the card; 8: GP7, GP10-13 NFC). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -919,6 +943,152 @@ def block7(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 8: NFC
+
+def block8(path, page):
+    s = Sheet("08_nfc", PROJECT, path, title="Rev 0: NFC", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 8 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"), ("Device", "L"),
+                      ("Device", "Crystal_GND24"), ("Power_Management", "TPS22917DBV"), ("Transistor_FET", "2N7002"),
+                      ("Connector_Generic", "Conn_01x02"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    N = "almanac:ST25R3916B"
+    s.use(N, st25r3916b())
+
+    def two(lib, ref, value, at, top, bot, fp, props, dnp=False, rot=0):
+        dx = 2.54 if rot == 0 else 0
+        dy = 0 if rot == 0 else -3.81
+        s.symbol(lib, ref, value, at, rot=rot, footprint=fp, props=props, in_bom=not dnp, dnp=dnp,
+                 ref_at=(at[0] + dx, at[1] - 1.27 + dy), val_at=(at[0] + dx, at[1] + 1.27 - dy))
+        n1, n2 = ("1", "2") if rot == 0 else ("2", "1")
+        for n, t in ((n1, top), (n2, bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, rot=rot,
+                   shape=t[2] if len(t) > 2 else "bidirectional")
+
+    G, V3 = ("gnd",), ("3v3",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+    VN = lab("NFC_3V3")
+    C = lambda ref, v, at, top, bot, note, lcsc="", fp=FP_C0402, dnp=False: two(  # noqa: E731
+        "Device:C", ref, v, at, top, bot, fp, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x}, dnp=dnp)
+    R = lambda ref, v, at, top, bot, note, lcsc="", dnp=False: two(  # noqa: E731
+        "Device:R", ref, v, at, top, bot, FP_R0402, {k: x for k, x in (("LCSC", lcsc), ("Note", note)) if x}, dnp=dnp)
+
+    # The chip's supply: a TPS22917 load switch (as block 7), ON from the expander's NFC_PWR_EN: fully off
+    # unless reading, listening or "Wake on NFC tap" (CLAUDE.md §3).
+    L = "Power_Management:TPS22917DBV"
+    u12 = (50.8, 50.8)
+    s.symbol(L, "U12", "TPS22917DBV", u12, footprint="Package_TO_SOT_SMD:SOT-23-6", props={"MPN": "TPS22917DBVR"},
+             ref_at=(u12[0] - 2.54, u12[1] - 10.16), val_at=(u12[0] + 5.08, u12[1] - 10.16))
+    s.term(L, u12, "1", "3v3", length=5.08)
+    s.term(L, u12, "3", "glabel", "NFC_PWR_EN", length=7.62, shape="input")
+    s.term(L, u12, "2", "gnd")
+    s.term(L, u12, "6", "label", "NFC_3V3", length=7.62)
+    s.term(L, u12, "5", "label", "NFC_QOD", length=7.62)
+    s.term(L, u12, "4", "nc")
+    R("R41", "100", (86.36, 50.8), VN, lab("NFC_QOD"), "QOD resistor", lcsc="C25076")
+    C("C53", "1uF", (25.4, 78.74), V3, G, "at the switch's VIN", lcsc="C52923")
+    s.label("NFC_3V3", (99.06, 45.72), 270)
+    s.symbol("Connector:TestPoint", "TP12", "NFC_3V3", (99.06, 45.72), footprint=FP_TP, in_bom=False,
+             ref_at=(101.6, 43.18), val_at=(101.6, 40.64), hide_val=True)
+
+    # The ST25R3916B (DS13541 Figure 2, differential antenna; regulators' blocking 2.2 uF + 10 nF, VDD_AM
+    # 2.2 uF + 22 nF, AGDC 1 uF + 10 nF, section 4.2.10). 3.3 V supply mode (the firmware sets sup3V).
+    u11 = (165.1, 127.0)
+    s.symbol(N, "U11", "ST25R3916B", u11, props={"MPN": "ST25R3916B-AQWT", "Note": "check the thermal pad size "
+             "against ST's package drawing"},
+             ref_at=(u11[0] - 7.62, u11[1] - 27.94), val_at=(u11[0] + 2.54, u11[1] - 27.94))
+    for num in ("8", "10", "1"):
+        s.term(N, u11, num, "label", "NFC_3V3", length=10.16)
+    for num, net, shape in (("29", "NFC_CS", "input"), ("30", "NFC_SCK", "input"), ("31", "NFC_MOSI", "input"),
+                            ("32", "NFC_MISO", "output"), ("27", "NFC_IRQ", "output")):
+        s.term(N, u11, num, "glabel", net, length=10.16, shape=shape)
+    s.term(N, u11, "28", "nc")
+    s.term(N, u11, "20", "gnd", length=5.08)  # SPI
+    s.term(N, u11, "5", "label", "NFC_XTI", length=10.16)
+    s.term(N, u11, "4", "label", "NFC_XTO", length=10.16)
+    for num, net in (("13", "NFC_RFO1"), ("15", "NFC_RFO2"), ("22", "NFC_RFI1"), ("23", "NFC_RFI2"),
+                     ("9", "NFC_VRF"), ("14", "NFC_VRF"), ("11", "NFC_VAM"), ("7", "NFC_VA"), ("3", "NFC_VD"),
+                     ("24", "NFC_AGDC")):
+        s.term(N, u11, num, "label", net, length=10.16)
+    for num in ("18", "19", "17", "2", "25"):
+        s.term(N, u11, num, "nc")
+    ends = [s.term(N, u11, num, "wire") for num in ("6", "12", "16", "21", "26", "33")]
+    for a, b in zip(ends, ends[1:]):
+        s.wire(a, b)
+    s.power("power:GND", ends[0])
+
+    caps = [("C30", "10uF", VN, "NFC_3V3 bulk", "C19702", FP_C0603), ("C31", "100nF", VN, "at VDD", "C1525", FP_C0402),
+            ("C32", "100nF", VN, "at VDD_TX", "C1525", FP_C0402), ("C33", "100nF", VN, "at VDD_IO", "C1525", FP_C0402),
+            ("C34", "2.2uF", lab("NFC_VRF"), "VDD_RF/VDD_DR", "C23630", FP_C0402),
+            ("C35", "10nF", lab("NFC_VRF"), "VDD_RF/VDD_DR", "C15195", FP_C0402),
+            ("C36", "2.2uF", lab("NFC_VAM"), "VDD_AM", "C23630", FP_C0402),
+            ("C37", "22nF", lab("NFC_VAM"), "VDD_AM (AWS)", "", FP_C0402),
+            ("C38", "2.2uF", lab("NFC_VA"), "VDD_A", "C23630", FP_C0402),
+            ("C39", "10nF", lab("NFC_VA"), "VDD_A", "C15195", FP_C0402),
+            ("C40", "2.2uF", lab("NFC_VD"), "VDD_D", "C23630", FP_C0402),
+            ("C41", "10nF", lab("NFC_VD"), "VDD_D", "C15195", FP_C0402),
+            ("C42", "1uF", lab("NFC_AGDC"), "AGDC", "C52923", FP_C0402),
+            ("C43", "10nF", lab("NFC_AGDC"), "AGDC", "C15195", FP_C0402)]
+    for i, (ref, v, top, note, lcsc, fp) in enumerate(caps):
+        C(ref, v, (114.3 + 12.7 * i, 190.5), top, G, note, lcsc=lcsc, fp=fp)
+
+    # 27.12 MHz crystal (section 4.2.6).
+    y1 = (93.98, 147.32)
+    s.symbol("Device:Crystal_GND24", "Y1", "27.12MHz", y1, footprint="Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
+             props={"MPN": "NX2016SA-27.12M (CL 8 pF)", "Note": "load capacitors for its CL"},
+             ref_at=(y1[0], y1[1] - 6.35), val_at=(y1[0], y1[1] + 6.35))
+    s.term("Device:Crystal_GND24", y1, "1", "label", "NFC_XTI", length=5.08)
+    s.term("Device:Crystal_GND24", y1, "3", "label", "NFC_XTO", length=5.08)
+    s.term("Device:Crystal_GND24", y1, "2", "gnd")
+    s.term("Device:Crystal_GND24", y1, "4", "gnd")
+    C("C44", "10pF", (73.66, 162.56), lab("NFC_XTI"), G, "crystal load (tune to CL)", lcsc="C32949")
+    C("C45", "10pF", (114.3, 162.56), lab("NFC_XTO"), G, "crystal load (tune to CL)", lcsc="C32949")
+
+    # The antenna network, one half per driver: EMC filter L0/C0 (cut-off near 15 MHz), then the series and
+    # parallel matching capacitors to the antenna on its flex (J7), and the receiver's coupling capacitors.
+    # Values are starting points: they are tuned with the real antenna (ST's NFC matching tool, AN5276).
+    for k, (rfo, rfi, f, ant, y, refs) in enumerate((
+            ("NFC_RFO1", "NFC_RFI1", "NFC_F1", "NFC_ANT1", 50.8, ("L4", "C46", "C48", "C50", "C52")),
+            ("NFC_RFO2", "NFC_RFI2", "NFC_F2", "NFC_ANT2", 88.9, ("L5", "C47", "C49", "C51", "C54")))):
+        lr, c0, cs, cp, crx = refs
+        two("Device:L", lr, "470nH", (241.3, y), lab(f), lab(rfo), "Inductor_SMD:L_0603_1608Metric",
+            {"MPN": "LQW18ANR47G00", "Note": "EMC filter L0 (Isat over 0.5 A)"}, rot=90)
+        C(c0, "270pF", (264.16, y + 10.16), lab(f), G, "EMC filter C0 (tune)")
+        two("Device:C", cs, "68pF", (284.48, y), lab(ant), lab(f), FP_C0402, {"Note": "series matching Cs (tune)"},
+            rot=90)
+        C(cp, "150pF", (304.8, y + 10.16), lab(ant), G, "parallel matching Cp (tune)")
+        two("Device:C", crx, "47pF", (246.38, y + 22.86), lab(rfi), lab(f), FP_C0402,
+            {"Note": "receiver coupling (tune)"}, rot=90)
+    j7 = (337.82, 71.12)
+    s.symbol("Connector_Generic:Conn_01x02", "J7", "NFC antenna", j7,
+             footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
+             props={"Note": "the antenna loop on its flex at the top of the back (decisions 2026-11-26)"},
+             ref_at=(j7[0] + 2.54, j7[1] - 2.54), val_at=(j7[0] + 2.54, j7[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j7, "1", "label", "NFC_ANT1", length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j7, "2", "label", "NFC_ANT2", length=7.62)
+
+    # Wake on NFC tap: IRQ (push-pull, active high, from VDD_IO) also turns on a 2N7002 that pulls WAKE_INT low,
+    # so the chip wakes the board on the keypad's line (docs/power.md). Gate pulled down: off with the chip off.
+    q3 = (60.96, 101.6)
+    s.symbol("Transistor_FET:2N7002", "Q3", "2N7002", q3, footprint=FP_SOT23, props={"LCSC": "C8545"},
+             ref_at=(q3[0] + 5.08, q3[1] - 1.27), val_at=(q3[0] + 5.08, q3[1] + 1.27))
+    s.term("Transistor_FET:2N7002", q3, "1", "glabel", "NFC_IRQ", shape="input", length=7.62)
+    s.term("Transistor_FET:2N7002", q3, "3", "glabel", "WAKE_INT", shape="output")
+    s.term("Transistor_FET:2N7002", q3, "2", "gnd")
+    R("R42", "1M", (38.1, 116.84), glab("NFC_IRQ", "input"), G, "gate pull-down: Q3 off with the chip off",
+      lcsc="C26083")
+
+    s.text("Power: NFC_3V3 is off (discharged) unless the firmware reads, listens or arms Wake on NFC tap; SCLK, MOSI\n"
+           "and BSS are driven low while it is off and IRQ (GP7) has no pull, so nothing feeds the chip. The antenna\n"
+           "loop sits on a flex with its own ferrite at least 10 mm from the Qi coil (block 12). The matching values\n"
+           "(marked tune) are set with the antenna at bring-up. MCU_CLK, AAT_A/B, EXT_LM, TAD1/2 are unused.",
+           (25.4, 223.52))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -933,6 +1103,7 @@ BLOCKS = [
     ("05 Touch", "sheets/05_touch.kicad_sch", block5),
     ("06 Buttons", "sheets/06_buttons.kicad_sch", block6),
     ("07 Card", "sheets/07_card.kicad_sch", block7),
+    ("08 NFC", "sheets/08_nfc.kicad_sch", block8),
 ]
 
 

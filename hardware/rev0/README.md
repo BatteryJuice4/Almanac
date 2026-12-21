@@ -210,6 +210,16 @@ with the module connector. Firmware: `TCA_SD_DET` (ROW6) in place of `PIN_SD_DET
 before each access; `tools/device.py` takes "or" lists (`!A|B`) in a part's pin list. GP20 is now free for
 the buzzer (block 10).
 
+**Block 8 (2026-12-21): done as a draft.** The ST25R3916B (DS13541 Rev 8, Figure 2, differential antenna) on
+its own load switch (a TPS22917 as in block 7, ON from NFC_PWR_EN), in 3.3 V supply mode: 100 nF at VDD,
+VDD_TX and VDD_IO plus 10 uF; the regulators' blocking 2.2 uF + 10 nF (VDD_RF with VDD_DR, VDD_A, VDD_D),
+VDD_AM 2.2 uF + 22 nF, AGDC 1 uF + 10 nF (section 4.2.10); a 27.12 MHz crystal; I2C_EN low (SPI); spi1 on
+GP10-13 and IRQ on GP7. The antenna network per driver: EMC filter (470 nH, 270 pF), series and parallel
+matching capacitors and the receivers' coupling capacitors, **all marked "tune"**: the values are starting
+points, set with the real antenna (ST's matching tool) at bring-up. The antenna connects on J7 (its flex at the
+top of the back). Wake on NFC tap: IRQ turns on Q3 (2N7002, gate pulled down 1M) which pulls WAKE_INT low.
+Test point TP12 on NFC_3V3. The thermal pad size of ST's VFQFPN32 is to check against its drawing.
+
 ## The blocks, in order
 
 Each is one commit: the block, its reference circuit, ERC clean, review findings fixed or recorded.
