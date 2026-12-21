@@ -43,7 +43,7 @@ works best. `docs/decisions.md` 2026-12-20.
   tables `pda_scores_add/get` (plain text).
 - **Particles** (`pda_particles_*`): a pool of dots and squares with speed, spread, gravity and life.
 
-Scenes are a Lua module (`scenes/<name>.lua`, `pda.scene.go`) and a Rust trait, not `pda.h`.
+Scenes are a Lua module (`sdk/lua/scene.lua`: `scene.go`, files `scenes/<name>.lua`) and, in Rust, an `enum` in the app, not `pda.h`.
 
 ## In Studio
 
