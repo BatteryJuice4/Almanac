@@ -73,18 +73,70 @@ of open use (screen lit, about 40 mA *(check)*) about 20 mAh a day: about **850 
 standby. So set B with light use needs about **1,800 mAh**, set A about **1,350 mAh**; **about 1,500 mAh** is the
 sensible target, and it is worth trying to reach set A's modem figure.
 
+## For the United States (user, 2026-12-21)
+
+The phone is sold **in the United States first** and should work with **as many carriers as possible**.
+
+**Three networks cover almost every carrier.** AT&T, Verizon and T-Mobile run the networks; nearly every other
+US carrier (Cricket, Visible, Mint, Metro, Straight Talk, US Mobile and the rest) sells service on one of them.
+A phone approved on all three works with almost any US SIM. UScellular's customers moved to T-Mobile in 2025.
+
+**The bands the modem needs** (LTE): 2, 4/66, 5, 12/17, 13 (Verizon's main band), 14 (AT&T's FirstNet), 25,
+26, 41 and **71 (T-Mobile's rural band; some North America modules lack it)**. Check the exact variant's list.
+
+**Approval happens at two levels, and voice is the hard part:**
+1. **The module** is certified by each carrier (and PTCRB for AT&T and T-Mobile; Verizon runs its own Open
+   Development program). Many modules carry this **for data only**.
+2. **The finished phone** must then be certified too. A pre-certified module makes that much smaller, but it
+   still costs money and lab time (quotes from a test lab, at the schematic of the phone's own board). **VoLTE
+   calls need the carrier's acceptance of the device:** AT&T and Verizon are reported to refuse VoLTE to
+   devices they have not approved (forum reports, not carrier documents); T-Mobile is reported to be more
+   lenient. A phone that is not accepted gets data and texts but **no calls**, since 2G and 3G are gone.
+
+So the modem must be **one whose vendor already has VoLTE (not only data) approved on all three**, in a
+voice-capable device class, or the phone will work with only some carriers.
+
+**Candidates found (2026-12-21, from vendor pages; to confirm with each vendor):**
+
+| Module | Kind | US carriers | VoLTE | Notes |
+|---|---|---|---|---|
+| **Telit LE910C1-NF** | LTE Cat 1 (two antennas), with 3G fallback | AT&T, Verizon, T-Mobile (Telit, 2019) | **Yes, per Telit**; T-Mobile's listing of the related LE910C1-NFX says "Voice: No" | The most proven for voice; Cat 1 uses a second antenna and somewhat more power than Cat-1bis *(check)* |
+| **Quectel EG915Q-NA** | Cat-1bis | Verizon, AT&T, T-Mobile (spec V1.6; earlier versions said "in progress") | **Not stated** | One antenna, low power; ask Quectel about a VoLTE firmware; check band 71 |
+| **Quectel EG916Q-GL** | Cat-1bis, global | Verizon, AT&T; T-Mobile in progress | Not stated | Wider bands (66, 71 not listed: check) |
+| **Sequans GC02S1-NA** | Cat-1bis | AT&T (first Cat-1bis approved, 2024), Verizon, T-Mobile and Canada's three (vendor) | **"Future release"** (2025 product brief) | Watch for its VoLTE firmware |
+| **Quectel EG25-G** | Cat 4 | Verizon, AT&T; T-Mobile reports conflict | Yes (used in the PinePhone) | More power; known VoLTE trouble on some US carriers |
+
+**Today's answer:** no Cat-1bis module was found with VoLTE confirmed on all three US carriers. **The Telit
+LE910C1-NF (Cat 1) is the safest choice for calls now**; the Cat-1bis parts would give longer standby once
+their vendors confirm VoLTE. The standby estimate above assumed Cat-1bis; with a Cat 1 modem, measure before
+sizing the battery.
+
 ## What to do next (before any schematic)
-1. **Choose the user's country and carrier** (a question for the user): it picks the modem's regional variant
-   and decides VoLTE.
-2. **Buy two Cat-1bis evaluation boards** (for example an A7672 and an EG915U/EG800 variant for that region) and
-   wire one at a time to the PDA's expansion connector as the cellular module (`docs/cellular.md`): the OS already
-   speaks to it. Check **VoLTE registration** (`AT+CIREG`, `cell_volte()`) and a real call with the user's SIM.
+1. **Ask the vendors** (Telit, Quectel, Sequans) in writing which module variant and firmware has **VoLTE
+   approved on AT&T, Verizon and T-Mobile for a handset**, and what the phone's own certification would
+   involve. The user's contact details are needed for this; the questions can be written for the user.
+2. **Buy two evaluation modules:** a **Telit LE910C1-NF** and a **Quectel EG915Q-NA**, both sold as Mini PCIe
+   cards, with a USB adapter that has a SIM slot (cheaper than a vendor's evaluation kit). Wire one at a time to
+   the PDA's expansion connector as the cellular module (`docs/cellular.md`), or test them from a PC first: the
+   OS already speaks their AT commands. Test with **a prepaid SIM from each of AT&T, Verizon and T-Mobile**. Check **VoLTE registration** (`AT+CIREG`, `cell_volte()`) and a real call on each network.
 3. **Measure their sleep** with the PPK2 at the network's real paging cycle, good and poor signal, and a call
    (`docs/bringup.md`, `docs/power-log.md`). Choose the modem by these two results.
 4. Measure the chip's nap with PSRAM on the Pico Plus 2 W (Phase 2), then size the battery from the measured
    total and the enclosure.
 
 ## Sources
+- US carriers and VoLTE modules (2026-12-21): Telit, LE910Cx-NF certified by the three largest US operators
+  (https://www.telit.com/press/telit-le910cx-nf-lte-iot-modules-now-certified-by-the-three-largest-u-s-mobile-network-operators/);
+  T-Mobile's LE910C1-NFX listing (https://www.t-mobile.com/business/solutions/iot/device-certification/telit-cinterion-le910c1-nfx);
+  Quectel EG915Q-NA specification (https://www.mouser.com/datasheet/2/1052/Quectel_6_12_2023_EG915Q_NA_LTE_Standard_Specifica-3215347.pdf,
+  https://quectel.com/content/uploads/2024/03/Quectel_EG915Q_Series_LTE_Standard_Specification_V1.6.pdf);
+  Quectel EG916Q-GL specification (https://quectel.com/content/uploads/2024/03/Quectel_EG916Q-GL_LTE_Standard_Specification_V1.1.pdf);
+  Quectel forum on band 71 (https://forums.quectel.com/t/suitability-of-eg21-g-in-rural-us-applications-with-t-mobile/58700);
+  Sequans GC02S1 (https://sequans.com/calliope-gc02s1-the-first-cat-1bis-module-to-receive-the-big-7-certifications/,
+  https://sequans.com/wp-content/uploads/2025/08/PI-GC02S1-8-20250818_WEB.pdf);
+  Quectel forum on the EG25-G and T-Mobile (https://forums.quectel.com/t/t-mobile-sfn-certification-status-for-quectel-eg25-g-module/53504);
+  Verizon Open Development (https://opendevelopment.verizonwireless.com/design-and-build/approved-modules/module/31617);
+  AT&T's list of devices working on its network (https://www.att.com/idpassets/support/pdf/Devices-Working-on-ATT-Network.pdf).
 - Quectel, *Why LTE Cat 1 and Cat 1 bis continue to drive cellular IoT connection growth* (EG915Q-family figures):
   https://www.dataweek.co.za/ex/Quectel_LTE_Cat1.pdf
 - u-blox LENA-R8 data sheet (1.1 mA averaged idle with low power on):
