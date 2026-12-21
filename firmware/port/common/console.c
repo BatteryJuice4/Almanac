@@ -10,6 +10,7 @@
 #include "apps/apps.h"
 #include "apps/ir/ir_code.h"
 #include "boot.h"
+#include "bringup.h"
 #include "drivers/drv.h"
 #include "hal.h"
 #include "os/bench.h"
@@ -25,6 +26,9 @@ static void cmd_help(void)
            "  status          the device's parts, memory\n"
            "  check           the port check: does this device do what the OS needs?\n"
            "                  (docs/porting.md; also in the Hardware Test app)\n"
+           "  bringup [parts|power|all] [seconds] [sleep]\n"
+           "                  each part, then each power state held for the seconds\n"
+           "                  (10); sleep: end in Pstate. For tools/bringup.py (docs/bringup.md)\n"
            "  tap <x> <y>     post a pen tap to the UI loop\n"
            "  key <name>      post a button press (power app1..app4 up down left right\n"
            "                  home menu calc find)\n"
@@ -263,6 +267,22 @@ static void run_command(char *line)
         cmd_bench();
     } else if (!strcmp(argv[0], "check")) {
         cmd_check();
+    } else if (!strcmp(argv[0], "bringup")) {
+        bringup_what_t what = BRINGUP_ALL;
+        int hold_s = 10;
+        bool sleep = false;
+        for (int i = 1; i < argc; i++) {
+            if (!strcmp(argv[i], "parts")) {
+                what = BRINGUP_PARTS;
+            } else if (!strcmp(argv[i], "power")) {
+                what = BRINGUP_POWER;
+            } else if (!strcmp(argv[i], "sleep")) {
+                sleep = true;
+            } else if (strcmp(argv[i], "all")) {
+                hold_s = atoi(argv[i]);
+            }
+        }
+        bringup_run(what, hold_s, sleep);
     } else if (!strcmp(argv[0], "tap") && argc == 3) {
         int x = atoi(argv[1]), y = atoi(argv[2]);
         evt_post_pen(EVT_PEN_DOWN, x, y);

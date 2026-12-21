@@ -5,8 +5,10 @@
  *   test_port boot   the whole firmware from boot_start(), driven by its console and pen
  */
 #include <string.h>
+#include <unistd.h>
 
 #include "boot.h"
+#include "bringup.h"
 #include "drivers/card.h"
 #include "drivers/drv.h"
 #include "drivers/fat_vol.h"
@@ -419,6 +421,56 @@ static int boot(void)
     _Exit(0); /* the firmware's tasks never end */
 }
 
+/* `test_port bringup`: the console's bringup on the simulated board, for tools/bringup.py's
+ * test (ctest tools.bringup); the lines' own checks are in test_bringup. */
+static int bringup_only(void)
+{
+    evt_init();
+    hal_common_init();
+    drv_start_all();
+    hal_fs_init();
+    bringup_run(BRINGUP_ALL, 0, true);
+    fflush(stdout);
+    _Exit(0);
+}
+
+static void test_bringup(void)
+{
+    /* through a pipe of its own: the lines go to stdout */
+    fflush(stdout);
+    FILE *f = tmpfile();
+    CHECK(f != NULL);
+    if (!f) {
+        return;
+    }
+    int keep = dup(1);
+    dup2(fileno(f), 1);
+    bringup_run(BRINGUP_ALL, 0, true);
+    fflush(stdout);
+    dup2(keep, 1);
+    close(keep);
+    rewind(f);
+    char line[256];
+    int parts = 0, states = 0, ends = 0, done = 0, card = 0, sleep_absent = 0;
+    while (fgets(line, sizeof(line), f)) {
+        parts += !strncmp(line, "@part ", 6);
+        states += !strncmp(line, "@state ", 7);
+        ends += !strncmp(line, "@state-end ", 11);
+        done += !strncmp(line, "@done ", 6);
+        card += !strncmp(line, "@test card|ok|64 KB written", 27);
+        sleep_absent += !strncmp(line, "@test sleep|-|", 14); /* the PC's port has no Pstate */
+        CHECK(line[0] == '@' || line[0] == '[');           /* nothing else: the tool reads it */
+    }
+    fclose(f);
+    CHECK_EQ(parts, device_drv_count);
+    CHECK_EQ(states, 5); /* awake, light-50, light-100, card-read, sleep */
+    CHECK_EQ(ends, states);
+    CHECK_EQ(card, 1);
+    CHECK_EQ(sleep_absent, 1);
+    CHECK_EQ(done, 1);
+    CHECK_EQ(g_fake_pwm_duty, 0u); /* the light is left off */
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -427,6 +479,10 @@ int main(int argc, char **argv)
     fake_adc(PIN_WHEEL_ADC, 1000);
     if (argc > 1 && !strcmp(argv[1], "boot")) {
         return boot();
+    }
+    if (argc > 1 && !strcmp(argv[1], "bringup")) {
+        fake_card_format();
+        return bringup_only();
     }
     evt_init();
     hal_common_init();
@@ -441,6 +497,7 @@ int main(int argc, char **argv)
     test_parts();
     test_files();
     test_off();
+    test_bringup();
     fflush(stdout);
     if (g_test_failures) {
         fprintf(stderr, "%d failure(s)\n", g_test_failures);

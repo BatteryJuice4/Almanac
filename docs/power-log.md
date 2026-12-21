@@ -1,7 +1,8 @@
 # Power log
 
 Every change that may affect sleep current is measured with the Power Profiler Kit II
-before it is merged (CLAUDE.md §3 rule 7). Newest first.
+before it is merged (CLAUDE.md §3 rule 7). Newest first. `tools/bringup.py` adds its rows here by itself
+(`docs/bringup.md`).
 
 | Date | Commit | Board / rig | Supply | State | Current | Notes |
 |---|---|---|---|---|---|---|

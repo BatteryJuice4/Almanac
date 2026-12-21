@@ -294,6 +294,10 @@ if(Python3_FOUND)
     add_test(NAME tools.mkkanji COMMAND sh -c "${Python3_EXECUTABLE} ${PDA_ROOT}/tools/mkkanji.py ${PDA_ROOT}/tests/unit/kanji-src mkkanji.tmp && cmp mkkanji.tmp ${PDA_ROOT}/tests/unit/ja.kanji")
     # Every device's folder, and what the parts say they need (tools/device.py).
     add_test(NAME tools.device COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_device.py)
+    # The bring-up kit (docs/bringup.md): the console's bringup on the simulated board, read
+    # back by tools/bringup.py, and a live run over a pseudo-terminal.
+    add_test(NAME tools.bringup COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tests/tools/test_bringup.py
+             $<TARGET_FILE:test_port>)
     # And the system icons, assets/icons/system.txt (tools/iconconv.py).
     add_test(NAME assets.icons_up_to_date
              COMMAND ${Python3_EXECUTABLE} ${PDA_ROOT}/tools/iconconv.py --check)

@@ -1433,3 +1433,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    Terminal moved to `os/ssh_util.c`; `os_set_timeout_soon()` added so an app's timer does not push back the
    toolkit's (a held row's). Named SFTP in the launcher ("Transfer" is a bank transfer in the translations). Tests
    `tests/ui/transfer.txt` and `tests/ssh/sftp_test.sh` (a real OpenSSH server). Untested on hardware.
+
+29. **The bring-up kit (2026-12-21, the overnight plan; `docs/bringup.md`):** the console's `bringup`
+   (`port/common/bringup.c`): every part, the port check, tests that make the parts do something (light ramp,
+   buzzer, motor, wheel, 64 KB through the card, a Wi-Fi scan), then the power states held for a set time,
+   ending in Pstate if asked; `status` now says the last Pstate's length and retained-RAM result.
+   `tools/bringup.py` drives it over USB serial, reads a PPK2 (`ppk2-api`) or asks for each reading, and
+   writes `docs/bringup/<date>-<device>.md` and rows in `docs/power-log.md`. Tests: `unit.test_port`
+   (`test_bringup`) and `tools.bringup` (a replay, and a live run over a pseudo-terminal). Untested on hardware.

@@ -210,8 +210,8 @@ tools/flash.sh            # = picotool load -x build/pda.uf2 -f, then serial con
 ```
 
 Simulator controls and the script language are documented in `sim/README.md`.
-The firmware's USB serial console accepts `help`, `status`, `check` (the port check), `sleep <ms>`, `tap`, `key`,
-`app <name>`, `reboot`, `bootsel`.
+The firmware's USB serial console accepts `help`, `status`, `check` (the port check), `bringup` (every part and
+power state, for `tools/bringup.py`: `docs/bringup.md`), `sleep <ms>`, `tap`, `key`, `app <name>`, `reboot`, `bootsel`.
 
 After editing `assets/fonts/*.font`, run `tools/fontconv.py` (a ctest fails if
 `assets/gen/fonts.c` is stale). The hidden `gallery` app (`--app gallery`) shows every
