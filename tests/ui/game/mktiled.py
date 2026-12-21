@@ -42,13 +42,14 @@ def art():
     x, y = at(2)  # a ledge (a platform)
     d.rectangle([x, y, x + 15, y + 3], fill=BROWN, outline=BLACK)
     d.line([x + 7, y + 4, x + 7, y + 10], fill=BLACK)
-    for i, shift in ((3, 0), (4, 4), (5, 8)):  # water, three frames of waves
-        x, y = at(i)
-        d.rectangle([x, y, x + 15, y + 15], fill=BLUE)
-        for k in range(-8, 16, 8):
-            xs = x + ((k + shift) % 24) - 4
-            d.arc([xs, y + 2, xs + 8, y + 8], 180, 360, fill=CYAN)
-            d.arc([xs + 4, y + 9, xs + 12, y + 15], 180, 360, fill=WHITE)
+    for i, shift in ((3, 0), (4, 4), (5, 8)):  # water, three frames of waves (drawn apart: none spill over)
+        w = Image.new("RGBA", (T, T), BLUE)
+        wd = ImageDraw.Draw(w)
+        for k in range(-8, 24, 8):
+            xs = ((k + shift) % 24) - 8
+            wd.arc([xs, 2, xs + 8, 8], 180, 360, fill=CYAN)
+            wd.arc([xs + 4, 9, xs + 12, 15], 180, 360, fill=WHITE)
+        im.paste(w, at(i))
     for i, r in ((6, 6), (7, 2)):  # a gem, turning
         x, y = at(i)
         d.polygon([(x + 8, y + 2), (x + 8 + r, y + 8), (x + 8, y + 14), (x + 8 - r, y + 8)], fill=YELLOW,
