@@ -4498,3 +4498,13 @@ rate, slow motion, frame by frame, recorded keys), saves and high scores, starte
 then particles and paths. Their answers: **Tiled's format** for maps and tilesets (`.tmj` / `.tsj`, so maps
 open in Tiled too), the runtime **in `pda.h`** (revision 66: one fast implementation for Lua, C and Rust),
 and the order left to Claude: the runtime first. Plan: `docs/games.md`.
+
+## 2026-12-21: The flip phone's lid screen: e-paper preferred
+
+The user asked whether e-paper would suit the phone's screens. **Main screen: no** (typing, scrolling and the
+call timer need fast changes; slow updates, ghosting and the refresh's flash, slow in the cold; the PDA ruled it
+out for the same reasons, 2026-11-24). **Lid screen: e-paper preferred** (user: a flat-battery picture that
+stays with no power, readable in sunlight). It costs less than a memory LCD (about $6 against $7-9.50) and the
+power differs by under 1 % of the standby budget. The part is chosen with the phone's other parts. Details and
+the firmware work: `docs/phone.md` "The lid screen: e-paper or memory LCD".
+

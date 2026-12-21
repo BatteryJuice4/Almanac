@@ -11,7 +11,7 @@ There is no schematic, no parts list and no chosen chip.
 | Main screen | 2.8", 240 × 320, portrait (pixels about 0.18 mm), usually color. Large text is the default |
 | Touch | None. Everything works with the keys |
 | Keys | 0-9, * and #; two soft keys named on the screen; a 4-way pad with OK in the middle; Call; End/Power; Back; volume on the side; three shortcut keys (Messages, Date Book and Now Playing; Settings ▸ Buttons changes them). No Home or Menu key |
-| Lid screen | About 1.3", black and white: the time, what came in, who is calling |
+| Lid screen | About 1.3"-1.5", black and white: the time, what came in, who is calling. E-paper preferred (2026-12-21, "The lid screen: e-paper or memory LCD") |
 | Camera | Built in, on the outside of the lid (2026-12-20): the camera module's board inside, `docs/camera.md` "Built in". No front camera: closed, the lid camera faces the user |
 | Standby | At least two weeks with cellular on, VoLTE required, ready for 5G-only areas later (2026-12-20; "Battery life" below) |
 | Closed | Sleep or Doze, the small screen on or off, a side key showing it: Settings ▸ When Closed (2026-12-20) |
@@ -176,6 +176,32 @@ A side key acts when it is let go while the phone is closed, so that holding one
 (`SIDE_HOLD_MS`) can turn the flashlight on or off instead (`tests/ui/flipclosed.txt`). During a call
 the side keys are its volume at once, as before.
 
+### The lid screen: e-paper or memory LCD
+
+Asked 2026-12-21. The user likes e-paper for the lid screen because it keeps a **flat-battery picture** with
+no power, and reads well **in sunlight**. Both kinds hold a still picture for almost nothing. The difference
+is the cost of a change:
+
+- **Power:** a memory LCD (Sharp LS013B7DH05, 1.26") holds a picture for a few µA and changes instantly. A
+  small e-paper (Good Display GDEY0154D67, 1.54", 200 × 200, SSD1681 controller) uses nothing to hold one and
+  a few mA for about 0.3 s per partial change. With the minute's clock that averages about 20-30 µA against a few µA:
+  under 1 % of the standby budget either way (figures from makers' pages, to check against the datasheets).
+  Without a minute clock (date, missed calls, the battery), e-paper is the cheaper one.
+- **Price (2026-12-21, sellers' pages):** e-paper is cheaper. GDEY0154D67 about $6 each in ones from Good
+  Display, $2.60 at very large volume; the Sharp about $9.50 at 1,120 from Digi-Key (not stocked, 28 weeks),
+  about $7 at 10 from LCSC. E-paper needs a few cents of parts more (the controller's boost: an inductor, a
+  MOSFET, diodes and capacitors); the 1.26" Sharp runs from 3 V with no boost.
+- **Against e-paper:** ghosting from partial changes (a full refresh, with its flash, every so often: once an
+  hour, or when the phone opens), slow below about 0 °C (the controller reads its own temperature), and no
+  light of its own (a front-lit version exists, about $10-13). Fine for a caller's name: 0.3 s.
+
+**Leaning e-paper; the part is chosen with the phone's other parts.** Firmware work when it is chosen: an
+e-paper part driver (SSD1681 over SPI, partial and full refresh, the BUSY pin waited on by interrupt),
+`os/lid.c` grouping its changes and doing the full refresh, and `os/lowbatt.c` drawing a flat-battery picture
+(and "Charge me", in the user's language) on the lid screen just before the phone turns itself off, so it
+stays there with no power. The simulator gets an e-paper look for the lid (`--lid epaper`: the refresh's
+flash and its time).
+
 ## Flashlight
 
 The user's choices (2026-12-20): a white flash LED beside the lens on the outside of the lid (neither
@@ -249,5 +275,5 @@ keypad's extra keys or a lid screen yet (`hal_lid_*` in `port/common/hal_common.
   what they draw, so they need the pointer. `pda.h` has no way yet for an app to name those places.
   All 42 start and fit the phone's screen; the ones made of controls work (2026-12-20).
 - Calls on a real modem: every command, the audio wiring, echo in speakerphone, and what certification asks.
-- The parts: chip, modem, main and lid screens, lid switch. Standby current with the modem on and
+- The parts: chip, modem, main and lid screens (the lid: e-paper preferred, above), lid switch. Standby current with the modem on and
   the lid screen showing sets the battery life, and has not been measured or estimated.
