@@ -78,7 +78,7 @@ Numbers are little-endian. Strings are UTF-8, length-prefixed by a byte.
 | 0x83 | `PHOTO_BEGIN` | size u32, width u16, height u16 |
 | 0x84 | `PHOTO_DATA` | offset u32, then up to 990 bytes of the JPEG file |
 | 0x85 | `PHOTO_END` | CRC-32 (as zlib) of the whole file |
-| 0x86 | `CODE` | symbology u8 (1 = QR, 2 = EAN-13, 3 = Code 128), flags u8 (bit 0: more follows), then a piece of the text; pieces join until one without "more" (≤ 4,096 bytes) |
+| 0x86 | `CODE` | symbology u8 (1 = QR, 2 = EAN-13 (and UPC-A, as 13 digits with a leading 0), 3 = Code 128 (not sent yet), 4 = EAN-8), flags u8 (bit 0: more follows), then a piece of the text; pieces join until one without "more" (≤ 4,096 bytes) |
 | 0xFF | `ERROR` | code u8 (1 camera failed, 2 photo failed, 3 bad request), message (string) |
 
 A frame is split over as many `FRAME` messages as it needs; it is complete when
@@ -128,6 +128,18 @@ another, paced by the `ACK`s, so the viewfinder runs as fast as the PDA draws.
 - Power: the module is on only while the Camera app runs (EEPROM flag bit 4,
   2026-12-05): leaving the app turns it off, opening it powers it up with a fresh session.
   Test: `tests/ui/camera.txt` (`exp power on|off`, `camera reboot`).
-- Not yet: barcodes (quirc reads QR codes only), the module's boot time and current
+- **Product barcodes** (2026-12-21): EAN-13, UPC-A (as EAN-13 with a leading 0) and EAN-8 are
+  read on the module by our own `modules/camera/src/ean.c` (pure C, no allocation; quirc reads
+  QR codes only), on the same grey frames after quirc finds no QR code: lines across the picture
+  both ways and down it (a code held upright), edges at the peaks of the grey's slope, digits by
+  their edge-to-similar-edge distances, a close second choice settled by the check digit, and a
+  code counted only when two lines agree. `tests/unit/test_ean.c` draws codes at odd sizes with
+  blur, ink spread, uneven light and noise, and checks over a sweep that none is ever read wrong
+  (95 % of sharp pictures, a module of 2 pixels or more, are read). The simulator runs the same
+  reader on its pictures while Scan is on (`camera picture parcel`). Camera's Scan mode shows a
+  barcode's number with Copy; any app asks for one with `pda_scan_code` (revision 68,
+  `os/scan_dlg.c`: a dialog with the viewfinder, the camera kept on only while it is open).
+  Test: `tests/ui/scancode.txt`. Code 128 is not read yet.
+- Not yet: Code 128, the module's boot time and current
   measured, and everything on hardware (`modules/camera/README.md` has the bring-up
   checklist).

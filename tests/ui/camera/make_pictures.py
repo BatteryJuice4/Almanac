@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Makes the simulated camera's test pictures (sim/camera_fake.c): NAME.png for the
 viewfinder and NAME.jpg (baseline) as the photo. Original drawings; run from anywhere:
-    python3 tests/ui/camera/make_pictures.py
+    python3 tests/ui/camera/make_pictures.py [NAME...]
 Needs Pillow; the poster's QR code needs `qrencode`."""
 import os
 import subprocess
+import sys
 import tempfile
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -59,10 +60,59 @@ def poster():
     return im
 
 
+# EAN-13's module patterns (ISO/IEC 15420), written out here on their own.
+L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"]
+G = ["0100111", "0110011", "0011011", "0100001", "0011101", "0111001", "0000101", "0010001", "0001001", "0010111"]
+PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"]
+
+
+def ean13_modules(digits):
+    """The 95 modules of a 13-digit code ('1' a bar)."""
+    m = "101"
+    for i, c in enumerate(digits[1:7]):
+        m += (G if PARITY[int(digits[0])][i] == "G" else L)[int(c)]
+    m += "01010"
+    for c in digits[7:]:
+        m += "".join("1" if b == "0" else "0" for b in L[int(c)])
+    return m + "101"
+
+
+def with_check(twelve):
+    s = sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(twelve))
+    return twelve + str((10 - s % 10) % 10)
+
+
+def parcel():
+    """A cardboard box with a shop label: an in-store product code (prefix 200, invented),
+    seen a little soft, as through a small lens."""
+    w, h = 640, 480
+    im = Image.new("RGB", (w, h), (176, 138, 94))
+    d = ImageDraw.Draw(im)
+    for y in range(0, h, 9):  # the cardboard's ribs
+        d.line([(0, y), (w, y + 6)], fill=(166, 128, 86))
+    d.rectangle([110, 90, 530, 390], fill=(246, 244, 236), outline=(90, 80, 60), width=2)
+    for i, y in enumerate((112, 132)):  # "text" lines
+        d.rectangle([140, y, 470 - i * 90, y + 9], fill=(50, 50, 50))
+    code = with_check("200123456789")
+    x0, u = 162, 3  # 3 pixels a module: 285 pixels wide
+    for i, b in enumerate(ean13_modules(code)):
+        if b == "1":
+            d.rectangle([x0 + i * u, 170, x0 + i * u + u - 1, 330], fill=(25, 25, 25))
+    for i, c in enumerate(code):  # the digits under it, as boxes (the font is not ours)
+        d.rectangle([150 + i * 24, 342, 162 + i * 24, 358], fill=(60, 60, 60))
+    return im.filter(ImageFilter.GaussianBlur(0.8))
+
+
 def main():
-    for name, im in (("still_life", still_life()), ("poster", poster())):
+    names = sys.argv[1:]  # some pictures only (the others' files stay as they are)
+    for name, make in (("still_life", still_life), ("poster", poster), ("parcel", parcel)):
+        if names and name not in names:
+            continue
+        im = make()
         im.save(os.path.join(HERE, name + ".png"), optimize=True)
         im.save(os.path.join(HERE, name + ".jpg"), quality=80, progressive=False)
+    if names and "still_life" not in names:
+        return
     # a progressive JPEG (Photos cannot show these) and a damaged one
     still_life().save(os.path.join(HERE, "progressive.jpg"), quality=70, progressive=True)
     data = open(os.path.join(HERE, "still_life.jpg"), "rb").read()

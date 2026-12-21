@@ -1417,3 +1417,11 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    `pda.tiles_set/remove/count`; eight new system icons (bulb, plug, thermometer, blinds, play, fan, door, power).
    The on/off switch it also needed was there already (`PDA_STYLE_CHECK_SWITCH`). Example `sdk/examples/rooms.pda`,
    test `tests/ui/ctltiles.txt`.
+
+27. **Product barcodes and scanning for apps, `pda.h` revision 68 (2026-12-21, for Inventory's barcode scanner; the
+   overnight plan):** our own EAN-13 / UPC-A / EAN-8 reader on the camera module (`modules/camera/src/ean.c`, beside
+   quirc; the protocol's symbology 4 = EAN-8 added), run by the simulator on its pictures too; `tests/unit/test_ean.c`
+   (never a wrong read over a sweep of sizes, blur, ink spread, light and noise). `pda_scan_code` (`os/scan_dlg.c`): a
+   dialog with the viewfinder for any app, the camera on only while it is open; Lua `pda.scan_code`. Camera's Scan mode
+   shows a barcode's number with Copy. Example `sdk/examples/scanner.pda`, test `tests/ui/scancode.txt`; the module's
+   firmware compiles with it (ESP-IDF 5.5). Untested on hardware.

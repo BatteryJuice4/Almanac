@@ -31,6 +31,8 @@
 #include "os/pda_play.h"
 #include "os/pda_ble.h"
 #include "os/part.h"
+#include "os/scan_dlg.h"
+#include "os/cam_proto.h"
 #include "os/fs.h"
 #include "os/gps.h"
 #include "os/png_write.h"
@@ -1580,6 +1582,27 @@ int pda_tiles_count(uint16_t id)
 {
     slot_t *s = tiles_of(id);
     return s ? s->tiles->n : PDA_E_INVAL;
+}
+
+/* ---- Revision 68: scanning a code (os/scan_dlg.c) ---- */
+
+int pda_scan_code(const char *title, int kinds, char *out, int cap)
+{
+    if (!out || cap <= 0 || kinds < 0 || kinds > (PDA_SCAN_QR | PDA_SCAN_PRODUCT)) {
+        return PDA_E_INVAL;
+    }
+    out[0] = '\0';
+    if (!scan_dlg_camera()) {
+        return PDA_E_NOENT;
+    }
+    size_t need = scan_dlg_mem_size();
+    void *mem = amalloc(&s_mem, need);
+    if (!mem) {
+        return PDA_E_NOMEM;
+    }
+    int got = scan_dlg_run(title, kinds, out, cap, mem, need);
+    afree(&s_mem, mem);
+    return got == CAM_SYM_QR ? PDA_CODE_QR : got == CAM_SYM_EAN13 ? PDA_CODE_EAN13 : got == CAM_SYM_EAN8 ? PDA_CODE_EAN8 : 0;
 }
 
 /* ---- Revision 57: token fields ---- */

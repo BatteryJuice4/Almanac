@@ -42,6 +42,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/mesh.c
     ${PDA_FIRMWARE_DIR}/os/cam_proto.c
     ${PDA_FIRMWARE_DIR}/os/camera.c
+    ${PDA_FIRMWARE_DIR}/os/scan_dlg.c
     ${PDA_FIRMWARE_DIR}/os/therm_proto.c
     ${PDA_FIRMWARE_DIR}/os/thermal.c
     ${PDA_FIRMWARE_DIR}/os/png_write.c

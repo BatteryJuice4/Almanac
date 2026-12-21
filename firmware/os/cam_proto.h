@@ -34,7 +34,7 @@ enum {
     CAM_ERROR = 0xFF,
 };
 enum { CAM_FMT_STOP = 0, CAM_FMT_1BIT = 1 };
-enum { CAM_SYM_QR = 1, CAM_SYM_EAN13 = 2, CAM_SYM_CODE128 = 3 };
+enum { CAM_SYM_QR = 1, CAM_SYM_EAN13 = 2, CAM_SYM_CODE128 = 3, CAM_SYM_EAN8 = 4 };
 enum { CAM_ERR_CAMERA = 1, CAM_ERR_PHOTO = 2, CAM_ERR_REQUEST = 3 };
 
 typedef struct {

@@ -27,6 +27,7 @@ set(PDA_SIMCORE_SOURCES
     ${PDA_SIMLIB_DIR}/maker_fake.c
     ${PDA_SIMLIB_DIR}/camera_fake.c
     ${PDA_SIMLIB_DIR}/../modules/camera/src/cammod.c
+    ${PDA_SIMLIB_DIR}/../modules/camera/src/ean.c
     ${PDA_SIMLIB_DIR}/gps_fake.c
     ${PDA_SIMLIB_DIR}/kbd_fake.c
     ${PDA_SIMLIB_DIR}/../modules/keyboard/src/sled.c

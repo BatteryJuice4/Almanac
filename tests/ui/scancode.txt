@@ -1,0 +1,50 @@
+# themes: both
+# Scanning a code for an app (pda_scan_code, revision 68) through the Scanner example
+# (sdk/examples/scanner.pda), with the simulated camera module: the dialog's viewfinder; a
+# product barcode read from the picture by the module's own reader (modules/camera/src/ean.c);
+# a QR code; a barcode shown when a QR code is asked for; Cancel; no camera.
+settime 2026-12-21T10:00
+copydir sdk/examples/scanner.pda /sd/PDA/apps/scanner.pda
+usb connect
+usb eject
+camera picture still_life
+exp insert camera                 # opens Camera
+wait 100
+app scanner                       # the module is off: it is powered only for Camera
+wait 100
+check scancode_start_$THEME
+tap 40 26                         # Scan Barcode: the camera on for the dialog
+wait 200
+check scancode_view_$THEME
+camera picture parcel             # a label with a barcode in front of it
+wait 200
+check scancode_read_$THEME
+tap 160 26                        # Scan Code: a QR code is asked for
+wait 200
+camera code WIFI:T:WPA;S:Cafe Corner;P:espresso42;;
+wait 200
+check scancode_qr_$THEME
+tap 160 26                        # Scan Code, with the barcode in view: not what is asked for
+wait 300
+check scancode_notqr_$THEME
+tap 30 196                        # Cancel
+wait 100
+check scancode_cancel_$THEME
+exp remove
+wait 100
+tap 40 26                         # no camera now
+wait 100
+check scancode_none_$THEME
+# Camera's own Scan mode: a barcode shows its number, to copy
+camera picture still_life
+exp insert camera
+wait 100
+app camera
+wait 100
+tap 66 208                        # Scan
+wait 100
+camera picture parcel
+wait 200
+check scancode_camera_$THEME
+tap 30 220                        # Copy
+wait 100

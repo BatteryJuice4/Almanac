@@ -9,7 +9,8 @@
  * It sends a viewfinder frame when one is asked for and whenever the picture changes
  * (not a steady stream, so headless tests stay deterministic). Scripts: `exp insert
  * camera`, then `camera picture NAME` (tests/ui/camera/NAME.png in the viewfinder,
- * NAME.jpg as the photo), `camera code TEXT` (decoded as soon as Scan is on),
+ * NAME.jpg as the photo; while Scan is on, a product barcode in it is read by the module's
+ * own ean.c), `camera code TEXT` (a QR code, decoded as soon as Scan is on),
  * `camera fail` (the next photo fails), `camera garbage` (a damaged frame) and `camera
  * reboot` (the module restarts by itself: its session is lost, and it sends INFO unasked,
  * as it does whenever it starts). Turning EXP_3V3 off ends the session too; the fake starts
@@ -23,6 +24,7 @@
 
 #include "audio_fake.h"
 #include "cammod.h"
+#include "ean.h"
 #include "hal.h"
 #include "sim.h"
 
@@ -30,6 +32,7 @@ static cammod_t s_mod;
 static bool s_on, s_fail_next;
 static uint8_t *s_grey; /* the picture, grey */
 static int s_pic_w, s_pic_h;
+static int s_pic_gen, s_read_gen = -1; /* the picture's changes; the one last read for codes */
 static uint8_t *s_jpg; /* the photo the next CAPTURE sends */
 static long s_jpg_n;
 
@@ -129,14 +132,30 @@ void sim_camera_from_pda(const uint8_t *data, int len)
 
 int32_t sim_camera_due_ms(void)
 {
+    if (s_on && s_mod.scanning && s_grey && s_read_gen != s_pic_gen) {
+        return 0; /* a picture to read for a barcode */
+    }
     return s_on ? cammod_next_ms(&s_mod, now32()) : -1;
 }
 
 void sim_camera_tick(void)
 {
-    if (s_on) {
-        cammod_tick(&s_mod, now32());
+    if (!s_on) {
+        return;
     }
+    /* while scanning, a new picture is read for a product barcode by the module's own
+     * reader (ean.c), as the module reads its camera's frames */
+    if (!s_mod.scanning) {
+        s_read_gen = -1;
+    } else if (s_grey && s_read_gen != s_pic_gen) {
+        s_read_gen = s_pic_gen;
+        char digits[14];
+        int kind = ean_find(s_grey, s_pic_w, s_pic_h, s_pic_w, digits);
+        if (kind != EAN_NONE) {
+            cammod_code(&s_mod, kind == EAN_13 ? CAM_SYM_EAN13 : CAM_SYM_EAN8, digits, kind, now32());
+        }
+    }
+    cammod_tick(&s_mod, now32());
 }
 
 static void *read_file(const char *path, long *n)
@@ -181,6 +200,7 @@ bool sim_camera_picture(const char *name)
     s_grey = grey;
     s_pic_w = w;
     s_pic_h = h;
+    s_pic_gen++;
     snprintf(path, sizeof(path), "%s/tests/ui/camera/%s.jpg", sim_root_dir(), name);
     free(s_jpg);
     s_jpg = read_file(path, &s_jpg_n);

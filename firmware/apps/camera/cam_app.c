@@ -5,7 +5,7 @@
  * Photo mode: the viewfinder (1 bit per pixel, dithered by the module) and Take, which
  * saves a JPEG to PDA/photos/YYYY-MM-DD_HHMMSS.jpg. Scan mode: codes the module decodes
  * are offered by os/qr_act.c (docs/qr.md); the parts of a multi-part ALMANAC: code are
- * collected first ("2 of 3 read").
+ * collected first ("2 of 3 read"). A product barcode shows its number, to copy.
  *
  * All memory is on the app heap. Settings: "cam.size" (0 large, 1 medium, 2 small).
  */
@@ -238,6 +238,17 @@ static void got_code(void)
         return; /* the same code again, still in front of the camera */
     }
     s->last_code = crc;
+    if (sym == CAM_SYM_EAN13 || sym == CAM_SYM_EAN8) {
+        /* a product barcode: its number, to copy (Inventory and other apps ask for one
+         * themselves with pda_scan_code) */
+        char b[96];
+        snprintf(b, sizeof(b), "%.13s\n(%s)", text, sym == CAM_SYM_EAN8 ? "EAN-8" : n == 13 && text[0] == '0' ? "UPC-A" : "EAN-13");
+        if (ui_alert(UI_ALERT_INFO, tr("Barcode"), b, tr("Copy|OK")) == 0) {
+            ui_clip_set(sym == CAM_SYM_EAN13 && text[0] == '0' ? text + 1 : text, n);
+        }
+        ui_form_draw(&s->form);
+        return;
+    }
     if (qr_classify(text, n) == QR_ALMANAC) {
         qr_alm_t *a = &s->first; /* parsed into the app's memory (it is not small) */
         if (qr_parse_almanac(text, n, a) == QR_OK && a->parts > 1) {

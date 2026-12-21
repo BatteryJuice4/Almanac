@@ -9,7 +9,8 @@
  * Two tasks:
  *   link (core 0)    the UART, cammod and audmod; the only task that sends to the PDA
  *   camera (core 1)  takes grey VGA frames while the viewfinder or Scan is on, keeps the
- *                    newest for the viewfinder and runs quirc on it while scanning
+ *                    newest for the viewfinder and runs quirc (QR codes), then ean.c (product
+ *                    barcodes), on it while scanning
  * A photo stops the camera task, starts the camera again in JPEG mode at the size asked
  * for, takes one frame (after a few for the exposure to settle), and goes back to grey
  * once the file has gone to the PDA.
@@ -36,6 +37,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "quirc.h"
+#include "ean.h"
 
 #define TAG "camera"
 
@@ -73,6 +75,7 @@ static SemaphoreHandle_t s_code_lock;
 static bool s_code_ready;
 static char s_code_text[CAM_CODE_MAX];
 static int s_code_len;
+static uint8_t s_code_sym; /* CAM_SYM_QR, _EAN13 or _EAN8 */
 
 /* The microphone */
 static i2s_chan_handle_t s_mic;
@@ -191,10 +194,24 @@ static void decode(struct quirc *q, const uint8_t *pix)
         if (!s_code_ready) {
             s_code_len = data.payload_len < CAM_CODE_MAX ? data.payload_len : CAM_CODE_MAX;
             memcpy(s_code_text, data.payload, (size_t)s_code_len);
+            s_code_sym = CAM_SYM_QR;
             s_code_ready = true;
         }
         xSemaphoreGive(s_code_lock);
         return; /* one code a frame */
+    }
+    /* no QR code: a product barcode (EAN-13, UPC-A, EAN-8; ean.c) */
+    char digits[14];
+    int kind = ean_find(pix, w, h, w, digits);
+    if (kind != EAN_NONE) {
+        xSemaphoreTake(s_code_lock, portMAX_DELAY);
+        if (!s_code_ready) {
+            s_code_len = kind;
+            memcpy(s_code_text, digits, (size_t)kind);
+            s_code_sym = kind == EAN_13 ? CAM_SYM_EAN13 : CAM_SYM_EAN8;
+            s_code_ready = true;
+        }
+        xSemaphoreGive(s_code_lock);
     }
 }
 
@@ -449,15 +466,17 @@ void app_main(void)
         }
         static char code[CAM_CODE_MAX];
         int code_len = -1;
+        uint8_t code_sym = CAM_SYM_QR;
         xSemaphoreTake(s_code_lock, portMAX_DELAY);
         if (s_code_ready) {
             code_len = s_code_len;
+            code_sym = s_code_sym;
             memcpy(code, s_code_text, (size_t)code_len);
             s_code_ready = false;
         }
         xSemaphoreGive(s_code_lock);
         if (code_len >= 0) {
-            cammod_code(&s_cam, CAM_SYM_QR, code, code_len, now);
+            cammod_code(&s_cam, code_sym, code, code_len, now);
         }
         cammod_tick(&s_cam, now);
         audmod_tick(&s_aud, now);

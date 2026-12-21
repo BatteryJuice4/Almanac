@@ -98,7 +98,8 @@
  * (pda_sheet_*), Tiled maps (pda_map_*), the camera, steady frames (pda_game_frames,
  * PDA_EVT_FRAME), held buttons (pda_game_pad), tunes (pda_tune_*), saves and high scores,
  * particles. docs/games.md. Revision 67 (2026-12-21) adds tiles (PDA_CTL_TILES, pda_ctl_tiles,
- * pda_tiles_*) and home icons (PDA_ICON_BULB ... PDA_ICON_POWER).
+ * pda_tiles_*) and home icons (PDA_ICON_BULB ... PDA_ICON_POWER). Revision 68 (2026-12-21) scans
+ * a code or product barcode with the camera (pda_scan_code).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -138,7 +139,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 67
+#define PDA_API_REVISION 68
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -2483,6 +2484,21 @@ int pda_tiles_get(uint16_t id, int index, pda_ctl_tile_t *out);
 /* Takes tile `index` out (those after it move down one), or all with -1. */
 int pda_tiles_remove(uint16_t id, int index);
 int pda_tiles_count(uint16_t id);
+
+/* ---- Revision 68 (2026-12-21) --------------------------------------------------------------- */
+
+/* Scanning one code with the camera (built in, or the camera module): a dialog with the
+ * viewfinder until a code of the kinds asked for is read, or the user cancels. kinds:
+ * PDA_SCAN_QR, PDA_SCAN_PRODUCT (product barcodes: EAN-13, UPC-A, EAN-8) or both; 0 for any.
+ * Returns the code's kind with its text in out (cap bytes, NUL added, cut to fit): PDA_CODE_QR
+ * (the code's bytes as they are), PDA_CODE_EAN13 (13 digits; a UPC-A is its 12 with a 0 in
+ * front, as shops' systems keep it) or PDA_CODE_EAN8 (8 digits). 0 if the user cancelled (or
+ * the camera was taken away); PDA_E_NOENT if there is no camera (pda_feature(PDA_FEAT_CAMERA)
+ * says so first); PDA_E_NOMEM if the app heap can't hold the viewfinder (about 4 KB). The
+ * camera is powered only while the dialog is open. */
+enum { PDA_SCAN_QR = 1, PDA_SCAN_PRODUCT = 2 };
+enum { PDA_CODE_QR = 1, PDA_CODE_EAN13 = 2, PDA_CODE_EAN8 = 4 };
+int pda_scan_code(const char *title, int kinds, char *out, int cap);
 
 #ifdef __cplusplus
 }

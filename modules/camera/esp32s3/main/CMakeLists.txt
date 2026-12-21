@@ -1,11 +1,12 @@
 # The module's logic and the link's code are the PDA's own (modules/camera/src,
 # modules/audio/src, firmware/os), so both ends always agree. QR codes: quirc (ISC),
-# third_party/quirc.
+# third_party/quirc; product barcodes: our own ean.c.
 set(PDA ${CMAKE_CURRENT_LIST_DIR}/../../../..)
 set(QUIRC ${PDA}/third_party/quirc/lib)
 idf_component_register(
     SRCS main.c
          ${PDA}/modules/camera/src/cammod.c
+         ${PDA}/modules/camera/src/ean.c
          ${PDA}/modules/audio/src/audmod.c
          ${PDA}/firmware/os/adpcm.c
          ${PDA}/firmware/os/aud_proto.c

@@ -2133,6 +2133,32 @@ static int l_tiles_count(lua_State *L)
     return 1;
 }
 
+/* ---- Revision 68: scanning a code ---- */
+
+/* pda.scan_code([title], [kinds]) -> text, kind ("qr", "ean13", "ean8"); or nil and why
+ * ("cancelled", "no camera", "no memory"). kinds: "qr", "product" or "any" (the default). */
+static int l_scan_code(lua_State *L)
+{
+    static const char *const kinds[] = {"any", "qr", "product", NULL};
+    const char *title = luaL_optstring(L, 1, NULL);
+    int k = luaL_checkoption(L, 2, "any", kinds);
+    luaL_Buffer b;
+    char *buf = luaL_buffinitsize(L, &b, 4097); /* on the Lua heap, not in SRAM */
+    lua_rt_watchdog_pause();
+    int r = pda_scan_code(title, k == 1 ? PDA_SCAN_QR : k == 2 ? PDA_SCAN_PRODUCT : 0, buf, 4097);
+    lua_rt_watchdog_resume();
+    if (r > 0) {
+        luaL_pushresultsize(&b, strlen(buf));
+        lua_pushstring(L, r == PDA_CODE_QR ? "qr" : r == PDA_CODE_EAN8 ? "ean8" : "ean13");
+        return 2;
+    }
+    luaL_pushresultsize(&b, 0);
+    lua_pop(L, 1);
+    lua_pushnil(L);
+    lua_pushstring(L, r == 0 ? "cancelled" : r == PDA_E_NOENT ? "no camera" : r == PDA_E_NOMEM ? "no memory" : "failed");
+    return 2;
+}
+
 /* ---- Revision 56: day timelines ---- */
 
 /* A time: minutes from midnight, or "H:MM" ("24:00" is the day's end). */
@@ -5259,6 +5285,7 @@ int luaopen_pda(lua_State *L)
         {"tile", l_tile},
         {"tiles_remove", l_tiles_remove},
         {"tiles_count", l_tiles_count},
+        {"scan_code", l_scan_code},
         {"timeline", l_timeline}, /* revision 56 */
         {"timeline_add", l_timeline_add},
         {"timeline_set", l_timeline_set},

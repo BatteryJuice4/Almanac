@@ -1555,3 +1555,8 @@ int pda_tiles_count(uint16_t id)
 {
     return pda__api->tiles_count(id);
 }
+
+int pda_scan_code(const char *title, int kinds, char *out, int cap)
+{
+    return pda__api->scan_code(title, kinds, out, cap);
+}

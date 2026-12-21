@@ -8,6 +8,8 @@ check photos_empty_$THEME
 copydir tests/ui/camera /sd/PDA/photos      # still_life, progressive, poster, damaged (.jpg)
 rmfile /sd/PDA/photos/poster.png              # the PNG sources of two of them
 rmfile /sd/PDA/photos/still_life.png
+rmfile /sd/PDA/photos/parcel.png              # the barcode test's picture (tests/ui/scancode.txt)
+rmfile /sd/PDA/photos/parcel.jpg
 app photos
 wait 100
 check photos_list_$THEME

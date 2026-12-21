@@ -13,6 +13,7 @@
 #include "ui/section.h"
 #include "ui/fieldcheck.h"
 #include "ui/fieldrich.h"
+#include "os/scan_dlg.h"
 #include <stddef.h>
 
 #include "os/dt.h"
@@ -431,3 +432,5 @@ ABI(PDA_API_REVISION >= 67 && PDA_CTL_TILES == 36 && sizeof(pda_ctl_tile_t) == 4
     PDA_CTL_TILES_MAX == UI_TILES_MAX && (int)PDA_CTL_TILE_ON == (int)UI_TILE_ON &&
     (int)PDA_CTL_TILE_DIM == (int)UI_TILE_DIM && sizeof(((pda_ctl_tile_t *)0)->name) == UI_TILE_NAME &&
     sizeof(((pda_ctl_tile_t *)0)->state) == UI_TILE_STATE);
+/* Revision 68: the scan dialog's kinds are os/scan_dlg.h's, its codes the camera link's */
+ABI((int)PDA_SCAN_QR == (int)SCAN_QR && (int)PDA_SCAN_PRODUCT == (int)SCAN_PRODUCT);

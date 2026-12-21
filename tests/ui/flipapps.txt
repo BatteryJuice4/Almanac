@@ -181,6 +181,8 @@ key end
 copydir tests/ui/camera /sd/PDA/photos
 rmfile /sd/PDA/photos/poster.png
 rmfile /sd/PDA/photos/still_life.png
+rmfile /sd/PDA/photos/parcel.png
+rmfile /sd/PDA/photos/parcel.jpg
 app photos
 wait 200
 key ok

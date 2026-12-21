@@ -439,6 +439,25 @@ pda.grid_lock(1, 2, true)            -- column 2 only shown, not typed into
 A tap on a title sorts the rows by that column, again the other way (numbers as numbers, words
 ignoring case and accents, empty cells last); `sort(id, col, desc)` follows.
 
+#### Scanning a code (revision 68)
+
+Check `pda.API_REVISION >= 68`. A dialog with the camera's viewfinder (the built-in camera or the
+camera module) until a code is read or the user cancels; the camera is on only while it is open.
+Ask for `"product"` (barcodes on goods: EAN-13, UPC-A, EAN-8), `"qr"` or `"any"`; a code of
+another kind is passed over with a word to the user. A UPC-A comes as 13 digits with a 0 in
+front, as shops' systems keep it. With no camera it says so at once (`pda.feature("camera")`
+tells first). `sdk/examples/scanner.pda`. In C: `pda_scan_code(title, PDA_SCAN_PRODUCT, buf,
+sizeof buf)` returns `PDA_CODE_EAN13`, `PDA_CODE_EAN8` or `PDA_CODE_QR`, 0 if cancelled.
+
+```lua
+local text, kind = pda.scan_code("Scan Barcode", "product")
+if text then           -- kind: "ean13", "ean8" or "qr"
+  find_item(text)
+elseif kind == "no camera" then
+  pda.alert("info", "Scan", "There is no camera here.", "OK")
+end                    -- else "cancelled" (or "no memory")
+```
+
 #### Tiles (revision 67)
 
 Check `pda.API_REVISION >= 67`. A grid of things that are on or off at a glance: lights, switches,

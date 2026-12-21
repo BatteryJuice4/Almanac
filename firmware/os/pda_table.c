@@ -313,4 +313,5 @@ const pda_api_table_t pda_api_table = {
     pda_tiles_get,
     pda_tiles_remove,
     pda_tiles_count,
+    pda_scan_code,
 };
