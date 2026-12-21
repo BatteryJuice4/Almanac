@@ -109,7 +109,7 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
   connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V: 12; CHG_STAT1/2 and RTC_INT: 6). Every other finding is fixed.
+  pin" on nets whose other end is a later block (QI_5V and QI_STAT: 12; EXP_DET, EXP_INT, EXP_PWR_EN: 11; VIB_EN: 10; SD_DET: 7). Every other finding is fixed.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -189,6 +189,15 @@ itself** and the expansion module's INT moves to the TCA8418's COL8, where the c
 level interrupt); moving a slow line to the TCA8418 costs nothing that Rev 0 tests. Firmware: `TCA_EXP_INT`
 in pins.h, `modules_conn.c` takes INT from either a pin or the TCA8418 (a module's call then wakes the board
 through the keypad's INT), and the TCA8418 driver tells up to four parts about its status pins.
+
+**Block 6 (2026-12-21): done as a draft.** The TCA8418 (SCPS215G section 9: 0.1 uF at VCC, RESET pulled up
+10k, INT open drain pulled up 47k as WAKE_INT on GP3, which the NFC wake also pulls low in block 8) and the
+4 x 4 matrix of the decision of 2026-11-26: a PTS810 switch and a 1N4148W diode at all 16 positions, row to
+column (rows are the pulled-up inputs, columns are driven low in turn, SCPS215G 9.1.1), the 9 buttons of
+`KEYPAD_MAP` fitted and the other 7 marked not fitted. Its spare pins as in the plan: ROW4 RTC_INT, ROW5
+EXP_DET, ROW6 SD_DET, ROW7 VBUS_DET, COL4 VIB_EN, COL5 QI_STAT, COL6/7 CHG_STAT2/1, COL8 EXP_INT, COL9
+EXP_PWR_EN. Firmware: `PIN_KEYPAD_INT` 3; module detect on the TCA8418 (`TCA_EXP_DET`, ROW5), which
+`modules_conn.c` now reads from there too (a change posts the detect event as before).
 
 ## The blocks, in order
 

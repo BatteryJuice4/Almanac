@@ -953,6 +953,11 @@ void fake_board_start(void)
     fake_rtc_time(9, 41, 0);
     fake_tca_input(TCA_CHG_STAT1, true); /* not charging, nothing plugged in */
     fake_tca_input(TCA_CHG_STAT2, true);
+#ifdef TCA_EXP_DET
+    fake_tca_input(TCA_EXP_DET, true); /* no module; its INT and the clock's INT idle high */
+    fake_tca_input(TCA_EXP_INT, true);
+    fake_tca_input(TCA_RTC_INT, true);
+#endif
     sd_fake_init(&s_card, FAKE_SDHC, 131072);
     s_card_bus = sd_fake_bus(&s_card);
     fake_pin_drive(PIN_SD_DET, FAKE_LOW); /* a card is in */

@@ -4612,3 +4612,9 @@ approved Rev 0 plan, under the user's free hand for Rev 0: PENIRQ takes GP2 alon
 the keypad's INT, and the expansion INT moves to the TCA8418's COL8 (the connector's spare EXP_GPIO is not
 wired on Rev 0; Rev 1 keeps both on their own pins). It avoids two drivers sharing one watched pin, which no
 port supports yet. `docs/expansion.md` and `hardware/rev0/README.md` updated.
+
+## 2026-12-21: Rev 0 block 6, buttons
+
+`hardware/rev0/sheets/06_buttons.kicad_sch`: the TCA8418 with the 4 x 4 matrix (switch + diode at every
+position, 9 fitted), INT as WAKE_INT on GP3, and its spare pins as the approved plan lists them. Module detect
+moved to ROW5 (`TCA_EXP_DET`; `modules_conn.c` reads it there).

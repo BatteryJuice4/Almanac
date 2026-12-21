@@ -275,7 +275,8 @@ static void test_modules(void)
     CHECK(hal_exp_i2c_own(0x34) && hal_exp_i2c_own(0x48) && hal_exp_i2c_own(0x51));
     CHECK(!hal_exp_i2c_own(0x49) && !hal_exp_i2c_own(0x50));
     CHECK(!hal_exp_present());
-    fake_pin_drive(PIN_EXP_DET, FAKE_LOW);
+    fake_tca_input(TCA_EXP_DET, false); /* on the TCA8418 (Rev 0): a GPI event, then the level */
+    fake_key((uint8_t)(97 + TCA_EXP_DET) | 0x80);
     CHECK(next(EVT_EXP, &e));
     CHECK(e.ctl.id == HAL_EXP_EV_DETECT && e.ctl.value == 1);
     CHECK(hal_exp_present());
@@ -375,7 +376,7 @@ static void test_files(void)
 static void test_off(void)
 {
     char keep[8] = "memo";
-    fake_pin_drive(PIN_EXP_DET, FAKE_OPEN); /* no module: its line doesn't count */
+    fake_tca_input(TCA_EXP_DET, true); /* no module */
     CHECK(hal_power_can_off());
     CHECK(!hal_power_off(-1, keep, sizeof(keep))); /* the PC's port says no at the end */
     CHECK_EQ(g_fake_off_calls, 1);

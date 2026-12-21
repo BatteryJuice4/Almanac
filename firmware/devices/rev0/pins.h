@@ -76,7 +76,6 @@
  * (PIN_SD_SCK/MOSI/MISO) with its own chip select. */
 #define PIN_EXP_UART_TX   0 /* PROVISIONAL: uart0 TX, PDA -> module */
 #define PIN_EXP_UART_RX   1 /* PROVISIONAL: uart0 RX */
-#define PIN_EXP_DET       3 /* PROVISIONAL: pulled up here, grounded by a module; wakes */
 #define PIN_EXP_CS        6 /* PROVISIONAL: the module's SPI chip select, active low */
 #define PIN_EXP_UART_INST 0 /* uart0 */
 /* On the TCA8418 (Rev 0 has no free GPIO for them). The module's INT moved here at block 5 so
@@ -84,6 +83,7 @@
 #define TCA_EXP_PWR_EN 17 /* PROVISIONAL: TCA8418 GPIO (COL9): EXP_3V3 load switch, high = on */
 #define TCA_EXP_INT    16 /* PROVISIONAL: COL8, module -> PDA, active low, open drain; wakes through
                            * the keypad's INT (block 11 draws it) */
+#define TCA_EXP_DET    5  /* DRAWN (block 6): ROW5, grounded by a module (pulled up in the TCA8418) */
 #define EXP_POWER(on)  keys_tca8418_out(TCA_EXP_PWR_EN, (on))
 
 /* NFC front end: ST25R3916B on its own SPI bus (drivers/nfc_st25r3916.c; chosen with the user
@@ -137,7 +137,7 @@
 #define LIGHT_PWM_HZ 25000 /* above hearing, in case the driver's inductor sings */
 #define PIN_BUZZER_PWM     37 /* PROVISIONAL, inner pad: piezo buzzer */
 #define PIN_TOUCH_PENIRQ   2  /* DRAWN: TSC2007 PENIRQ, active low (pulled up inside it); wakes */
-#define PIN_KEYPAD_INT     39 /* PROVISIONAL, inner pad: TCA8418 INT, active low; wakes */
+#define PIN_KEYPAD_INT     3  /* DRAWN: TCA8418 INT (open drain, 47k pull-up) and the NFC wake's 2N7002 */
 /* RV-3032-C7 INT (block 4, DRAWN): on the TCA8418's ROW4, below, so it wakes through the keypad's INT. */
 #define PIN_BATT_ADC       42 /* DRAWN: the battery divider on GP28, read as ADC2 (GP42) */
 #define PIN_BATT_ADC_TWIN  28 /* DRAWN: the edge pin, joined to GP42 by 1 kΩ on the module: kept
@@ -186,6 +186,7 @@
 #define TCA_SPARE_PINS                                                                         \
     {TCA_EXP_PWR_EN, TCA_OUT_LOW}, {TCA_EXP_INT, TCA_STATUS_PULLUP},                           \
         {TCA_CHG_STAT1, TCA_STATUS_PULLUP}, {TCA_CHG_STAT2, TCA_STATUS_PULLUP},                \
-        {TCA_QI_STAT, TCA_STATUS}, {TCA_VBUS_DET, TCA_STATUS}, {TCA_RTC_INT, TCA_STATUS_PULLUP}
+        {TCA_QI_STAT, TCA_STATUS}, {TCA_VBUS_DET, TCA_STATUS}, {TCA_RTC_INT, TCA_STATUS_PULLUP}, \
+        {TCA_EXP_DET, TCA_STATUS_PULLUP}
 
 #endif /* PDA_DEVICE_PINS_H */

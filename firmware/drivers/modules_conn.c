@@ -2,7 +2,9 @@
  * modules_conn.c — the expansion connector (hal.h, docs/expansion.md). Any chip.
  *
  * pins.h:
- *   PIN_EXP_DET         in                  grounded by a module (pulled up here)
+ *   PIN_EXP_DET         in    !TCA_EXP_DET  grounded by a module (pulled up here)
+ *   TCA_EXP_DET         tca?                or on a TCA8418 spare pin, listed in TCA_SPARE_PINS as
+ *                                           TCA_STATUS_PULLUP
  *   PIN_EXP_INT         wake  !TCA_EXP_INT  the module's interrupt, active low (pulled up here)
  *   TCA_EXP_INT         tca?                or on a TCA8418 spare pin, listed in TCA_SPARE_PINS as
  *                                           TCA_STATUS_PULLUP: it then wakes through the keypad's INT
@@ -24,7 +26,8 @@
 #include "os/evt.h"
 #include "pins.h"
 #include "port.h"
-#ifdef TCA_EXP_INT
+#if defined(TCA_EXP_INT) || defined(TCA_EXP_DET)
+#define EXP_ON_TCA 1
 #include "drivers/keys_tca8418.h"
 #endif
 
@@ -51,27 +54,43 @@ static port_uart_t s_uart = {.unit = PIN_EXP_UART_INST,
 
 static void pin_changed(int pin)
 {
+#ifdef PIN_EXP_DET
     if (pin == PIN_EXP_DET) {
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, !port_pin_get(PIN_EXP_DET));
-    } else if (s_powered) {
+        return;
+    }
+#endif
+    (void)pin;
+    if (s_powered) {
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_INT, 0);
     }
 }
 
-#ifdef TCA_EXP_INT
-/* From the buttons' task when a TCA8418 status pin changed: INT falling is the module's call. */
+#ifdef EXP_ON_TCA
+/* From the buttons' task when a TCA8418 status pin changed: INT falling is the module's call,
+ * DET changing a module put in or taken out. */
 static void tca_changed(void)
 {
-    static bool was_low;
     uint32_t lv;
     if (!keys_tca8418_inputs(&lv)) {
         return;
     }
+#ifdef TCA_EXP_INT
+    static bool int_low;
     bool low = !(lv >> TCA_EXP_INT & 1u);
-    if (low && !was_low && s_powered) {
+    if (low && !int_low && s_powered) {
         evt_post_ctl(EVT_EXP, HAL_EXP_EV_INT, 0);
     }
-    was_low = low;
+    int_low = low;
+#endif
+#ifdef TCA_EXP_DET
+    static int was_in = -1;
+    int in = !(lv >> TCA_EXP_DET & 1u);
+    if (was_in >= 0 && in != was_in) {
+        evt_post_ctl(EVT_EXP, HAL_EXP_EV_DETECT, in);
+    }
+    was_in = in;
+#endif
 }
 #endif
 
@@ -81,20 +100,26 @@ static void hook_pins(void)
         return;
     }
     s_hooked = true;
+#ifdef PIN_EXP_DET
     port_pin(PIN_EXP_DET, PORT_PULLUP);
+#endif
 #ifdef PIN_EXP_INT
     port_pin(PIN_EXP_INT, PORT_PULLUP);
 #endif
     port_pin(PIN_EXP_UART_TX, PORT_FLOAT);
     port_pin(PIN_EXP_UART_RX, PORT_FLOAT);
     port_pin(PIN_EXP_CS, PORT_FLOAT);
+#ifdef PIN_EXP_DET
     port_pin_watch(PIN_EXP_DET, PORT_FALLS | PORT_RISES, pin_changed);
     port_pin_watch_on(PIN_EXP_DET, true);
+#endif
 #ifdef PIN_EXP_INT
     port_pin_watch(PIN_EXP_INT, PORT_FALLS, pin_changed);
     port_pin_watch_on(PIN_EXP_INT, true);
-#else
-    keys_tca8418_on_status(tca_changed); /* INT on the TCA8418 (pulled up there) */
+#endif
+#ifdef EXP_ON_TCA
+    keys_tca8418_on_status(tca_changed); /* lines on the TCA8418 (pulled up there) */
+    tca_changed();                       /* the levels now, to tell changes from */
 #endif
 }
 
@@ -115,7 +140,12 @@ static drv_state_t start(void)
 bool hal_exp_present(void)
 {
     hook_pins();
+#ifdef PIN_EXP_DET
     return !port_pin_get(PIN_EXP_DET);
+#else
+    uint32_t lv;
+    return keys_tca8418_inputs(&lv) && !(lv >> TCA_EXP_DET & 1u); /* false before the TCA8418 starts */
+#endif
 }
 
 void hal_exp_power(bool on)

@@ -142,12 +142,32 @@ def rv3032():
         keywords="RTC real time clock TCXO")
 
 
+def tca8418():
+    """TI TCA8418RTW (SCPS215G pin functions; pin 25 is the thermal pad, to GND)."""
+    return make_ic(
+        "TCA8418", "U", "Package_DFN_QFN:Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm",
+        "https://www.ti.com/lit/ds/symlink/tca8418.pdf",
+        "I2C keypad scanner, 8 x 10 matrix or 18 GPIO, event FIFO, I2C 0x34",
+        left=[("8", "ROW0", "bidirectional"), ("7", "ROW1", "bidirectional"), ("6", "ROW2", "bidirectional"),
+              ("5", "ROW3", "bidirectional"), ("4", "ROW4", "bidirectional"), ("3", "ROW5", "bidirectional"),
+              ("2", "ROW6", "bidirectional"), ("1", "ROW7", "bidirectional"), None,
+              ("22", "SDA", "bidirectional"), ("23", "SCL", "input"), None,
+              ("24", "~{INT}", "open_collector"), None, ("20", "~{RESET}", "input")],
+        right=[("9", "COL0", "bidirectional"), ("10", "COL1", "bidirectional"), ("11", "COL2", "bidirectional"),
+               ("12", "COL3", "bidirectional"), ("13", "COL4", "bidirectional"), ("14", "COL5", "bidirectional"),
+               ("15", "COL6", "bidirectional"), ("16", "COL7", "bidirectional"), ("17", "COL8", "bidirectional"),
+               ("18", "COL9", "bidirectional")],
+        top=[("21", "VCC", "power_in")],
+        bottom=[("19", "GND", "power_in"), ("25", "EP", "passive")], width=20.32,
+        keywords="keypad scanner GPIO expander I2C")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032()):
+        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160(), rv3032(), tca8418()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
@@ -246,6 +266,8 @@ def block1(path, page):
         s.term(U, um, num, "glabel", net, length=7.62, shape="output")
     # Block 5: the touch controller's PENIRQ on GP2 (the module's INT moved to the TCA8418 to make room).
     s.term(U, um, "4", "glabel", "TOUCH_PENIRQ", length=7.62, shape="input")
+    # Block 6: WAKE_INT on GP3, the TCA8418's INT (and the NFC wake, block 8).
+    s.term(U, um, "5", "glabel", "WAKE_INT", length=7.62, shape="input")
 
     # Ground's power flag (the battery, through passive parts, is its source); +3V3 is driven by block 2.
     s.power("power:GND", (226.06, 106.68))
@@ -265,7 +287,7 @@ def block1(path, page):
            "roughly 25 + 12 uA (estimate). If it matters, remove R5 and R17 on the module.",
            (30.48, 172.72))
     s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
-           "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch). Each later block wires its own\n"
+           "3: GP8/GP9/GP22 display, GP27 front light; 5: GP2 touch; 6: GP3 wake). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
@@ -722,6 +744,91 @@ def block5(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 6: buttons
+
+KEYS = {(0, 0): "POWER", (0, 1): "APP1", (0, 2): "APP2", (1, 0): "APP3", (1, 1): "APP4", (1, 2): "UP",
+        (2, 0): "DOWN", (2, 1): "LEFT", (2, 2): "RIGHT"}  # pins.h KEYPAD_MAP
+
+
+def block6(path, page):
+    s = Sheet("06_buttons", PROJECT, path, title="Rev 0: buttons", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 6 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("power", "+3V3"), ("Device", "R"), ("Device", "C"), ("Device", "D"),
+                      ("Switch", "SW_Push")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    T = "almanac:TCA8418"
+    s.use(T, tca8418())
+
+    # The TCA8418 (SCPS215G section 9): 0.1 uF at VCC, RESET pulled up, INT open drain pulled up (WAKE_INT,
+    # which the NFC wake also pulls low, block 8). Its spare pins carry slow lines from other blocks.
+    u9 = (101.6, 88.9)
+    s.symbol(T, "U9", "TCA8418", u9, props={"MPN": "TCA8418RTWR", "Note": "I2C 0x34"},
+             ref_at=(u9[0] - 7.62, u9[1] - 22.86), val_at=(u9[0] + 2.54, u9[1] - 22.86))
+    s.term(T, u9, "21", "3v3", length=5.08)
+    ea = s.term(T, u9, "25", "wire")
+    eb = s.term(T, u9, "19", "gnd")
+    s.wire(ea, (ea[0], eb[1]), eb) if ea[0] != eb[0] else s.wire(ea, eb)
+    rows = [("8", "KROW0"), ("7", "KROW1"), ("6", "KROW2"), ("5", "KROW3")]
+    for num, net in rows:
+        s.term(T, u9, num, "label", net, length=10.16)
+    for num, net, shape in (("4", "RTC_INT", "input"), ("3", "EXP_DET", "input"), ("2", "SD_DET", "input"),
+                            ("1", "VBUS_DET", "input")):
+        s.term(T, u9, num, "glabel", net, length=10.16, shape=shape)
+    s.term(T, u9, "22", "glabel", "I2C_SDA", length=10.16)
+    s.term(T, u9, "23", "glabel", "I2C_SCL", length=10.16)
+    s.term(T, u9, "24", "glabel", "WAKE_INT", length=10.16, shape="output")
+    s.term(T, u9, "20", "label", "KEY_RESET", length=10.16)
+    for num, net in (("9", "KCOL0"), ("10", "KCOL1"), ("11", "KCOL2"), ("12", "KCOL3")):
+        s.term(T, u9, num, "label", net, length=10.16)
+    for num, net, shape in (("13", "VIB_EN", "output"), ("14", "QI_STAT", "input"), ("15", "CHG_STAT2", "input"),
+                            ("16", "CHG_STAT1", "input"), ("17", "EXP_INT", "input"),
+                            ("18", "EXP_PWR_EN", "output")):
+        s.term(T, u9, num, "glabel", net, length=10.16, shape=shape)
+
+    def two(lib, ref, value, at, top, bot, fp, props):
+        s.symbol(lib, ref, value, at, footprint=fp, props=props,
+                 ref_at=(at[0] + 2.54, at[1] - 1.27), val_at=(at[0] + 2.54, at[1] + 1.27))
+        for n, t in (("1", top), ("2", bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None)
+
+    two("Device:C", "C25", "100nF", (55.88, 139.7), ("3v3",), ("gnd",), FP_C0402, {"LCSC": "C1525", "Note": "at VCC"})
+    two("Device:R", "R27", "47k", (40.64, 139.7), ("3v3",), ("glabel", "WAKE_INT"), FP_R0402,
+        {"Note": "INT is open drain (SCPS215G pin table)"})
+    two("Device:R", "R28", "10k", (25.4, 139.7), ("3v3",), ("label", "KEY_RESET"), FP_R0402,
+        {"LCSC": "C25744", "Note": "RESET pulled up (SCPS215G pin table)"})
+
+    # The 4 x 4 matrix (decisions 2026-11-26): a switch and a diode at every position, the 9 in KEYPAD_MAP
+    # fitted. Rows have the TCA8418's pull-ups and columns are driven low one at a time (SCPS215G 9.1.1),
+    # so each diode points from its row to its column: any combination of keys reads true.
+    for r in range(4):
+        for c in range(4):
+            n = r * 4 + c
+            x, y = 167.64 + c * 50.8, 50.8 + r * 33.02
+            key = KEYS.get((r, c))
+            sw, d = f"SW{n + 1}", f"D{n + 5}"
+            s.symbol("Switch:SW_Push", sw, key or "spare", (x, y), footprint="Button_Switch_SMD:SW_SPST_PTS810",
+                     props={"MPN": "PTS810 SJM 250 SMTR LFS", "Note": f"row {r}, column {c}" +
+                            ("" if key else ": not fitted")}, in_bom=bool(key), dnp=not key,
+                     ref_at=(x, y - 5.08), val_at=(x, y + 3.81))
+            s.term("Switch:SW_Push", (x, y), "1", "label", f"KROW{r}", length=5.08)
+            a = s.pin_at("Switch:SW_Push", (x, y), "2")
+            dpos = (a[0] + 10.16, y)
+            s.symbol("Device:D", d, "1N4148W", dpos, rot=180, footprint="Diode_SMD:D_SOD-123",
+                     props={"LCSC": "C81598", "Note": "row to column"}, in_bom=bool(key), dnp=not key,
+                     ref_at=(dpos[0], y - 3.81), val_at=(dpos[0], y + 3.81))
+            s.wire(a, s.pin_at("Device:D", dpos, "2", 180))
+            s.term("Device:D", dpos, "1", "label", f"KCOL{c}", rot=180, length=5.08)
+
+    s.text("Spare pins: ROW4 RTC_INT (block 4), ROW5 EXP_DET (block 11), ROW6 SD_DET (block 7), ROW7 VBUS_DET\n"
+           "(block 2), COL4 VIB_EN (block 10), COL5 QI_STAT (block 12), COL6/7 CHG_STAT2/1 (block 2), COL8\n"
+           "EXP_INT and COL9 EXP_PWR_EN (block 11). Status inputs use the TCA8418's own pull-ups (pins.h\n"
+           "TCA_SPARE_PINS). Idle: the TCA8418 waits for a row to fall with its oscillator off (SCPS215G 8.4.2.1).\n"
+           "The switches' places on the board follow the enclosure (the layout).", (25.4, 190.5))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -734,6 +841,7 @@ BLOCKS = [
     ("03 Display", "sheets/03_display.kicad_sch", block3),
     ("04 Clock", "sheets/04_clock.kicad_sch", block4),
     ("05 Touch", "sheets/05_touch.kicad_sch", block5),
+    ("06 Buttons", "sheets/06_buttons.kicad_sch", block6),
 ]
 
 
