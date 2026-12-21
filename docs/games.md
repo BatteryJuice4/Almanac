@@ -45,6 +45,13 @@ works best. `docs/decisions.md` 2026-12-20.
 
 Scenes are a Lua module (`sdk/lua/scene.lua`: `scene.go`, files `scenes/<name>.lua`) and, in Rust, an `enum` in the app, not `pda.h`.
 
+**Files from Tiled itself** (2026-12-21): `tests/ui/game/mktiled.py` writes Tiled's own sources (`.tmx`, `.tsx`:
+every layer format, an infinite map, animated tiles, a Wang set, classes, every kind of property, an embedded
+tileset, a group layer, an image layer, flipped tile objects, points, ellipses, polygons, text) and has Tiled
+(1.12.2, `TILED=`) export them as `.tmj` / `.tsj` into `tiledcheck.pda/`; `tests/ui/gametiled.txt` checks them on
+the device (zstd and infinite maps are refused cleanly; a float property is read whole, rounded) and Studio's
+`test_game` reads and writes them back.
+
 ## In Studio
 
 - **Tilemap editor**: a tileset from a PNG with a tile size of any width and height; stamp, fill, rectangle,

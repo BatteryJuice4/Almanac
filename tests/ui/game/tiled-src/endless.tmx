@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" class="level" orientation="orthogonal" renderorder="right-down" width="16" height="16" tilewidth="16" tileheight="16" infinite="1" backgroundcolor="#ffffff" nextlayerid="2" nextobjectid="11">
+ <properties>
+  <property name="title" value="Tiled Check"/>
+  <property name="lives" type="int" value="3"/>
+  <property name="gravity" type="float" value="9.5"/>
+  <property name="hard" type="bool" value="false"/>
+  <property name="tint" type="color" value="#ff336699"/>
+  <property name="music" type="file" value="theme.mml"/>
+ </properties>
+ <tileset firstgid="1" source="stones.tsj"/>
+ <tileset firstgid="17" name="items" tilewidth="16" tileheight="16" tilecount="2" columns="2">
+  <image source="items.png" width="32" height="16"/>
+  <tile id="1" type="chest"><properties><property name="loot" value="key"/></properties></tile>
+ </tileset>
+ <layer id="1" name="ground" width="16" height="16">
+  <data encoding="csv">
+   <chunk x="0" y="0" width="16" height="16">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,9,0,0,0,0,0,0,0,0,0,0,0,0,0,
+11,11,11,11,11,11,11,11,11,11,11,11,0,0,0,0,
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+   </chunk>
+  </data>
+ </layer>
+</map>

@@ -1,0 +1,17 @@
+# themes: both
+# Maps and a tileset saved by Tiled itself (tests/ui/game/mktiled.py, Tiled 1.12.2): Tiled Check
+# (tests/ui/game/tiledcheck.pda) reads each layer format, the properties, objects and animations,
+# then draws the map; its water and gems move with Tiled's animations.
+settime 2026-12-21T09:00
+copydir tests/ui/game/tiledcheck.pda /sd/PDA/apps/tiledcheck.pda
+usb connect
+usb eject
+wait 100
+app tiledcheck
+wait 200
+check gametiled_check_$THEME     # every line "ok"
+tap 120 120
+wait 50
+check gametiled_map_$THEME       # the map: water frame 1, the gems turning
+wait 200
+check gametiled_later_$THEME     # 200 ms on: the next water frame
