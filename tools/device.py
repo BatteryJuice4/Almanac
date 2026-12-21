@@ -530,7 +530,7 @@ def yes(question, default=True):
 
 QUESTIONS = [("display", "Screen"), ("touch", "Touch"), ("clock", "Clock chip"),
              ("power", "Charger and battery"), ("card", "Memory card"), ("light", "Screen light"),
-             ("buzzer", "Buzzer"), ("vibrate", "Vibration motor"),
+             ("buzzer", "Buzzer"), ("vibrate", "Vibration motor"), ("torch", "Flashlight"),
              ("wheel", "Brightness wheel"), ("wifi", "Wi-Fi and Bluetooth"), ("usb", "USB"),
              ("nfc", "NFC"), ("ir", "Infrared remote control"), ("irda", "Infrared beaming"),
              ("modules", "Module connector"), ("native", "Native apps (C and Rust)")]

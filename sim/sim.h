@@ -99,6 +99,7 @@ bool sim_post_pen(int type, int x, int y);
  * light the OS set. */
 void sim_set_wheel(int pct);
 int sim_light(void);
+unsigned sim_naps(void); /* times the closed phone slept in place (hal_power_nap) */
 
 /* Where the repository's files are (copydir's relative folders, the camera's pictures):
  * $PDA_SIM_ROOT, else where the build says. */

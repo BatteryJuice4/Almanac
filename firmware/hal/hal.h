@@ -992,6 +992,12 @@ hal_wake_t hal_power_wake_cause(void);
  * on, e.g. a GPS track recording. The OS keeps running; the board saves what it can
  * (Phase 2: the display's boost off, slower clocks; measured, docs/power-log.md). */
 void hal_power_doze(bool on);
+/* Sleeping in place while dozing (a closed phone set to Sleep, docs/phone.md "Battery life"): the
+ * processor's clocks stop with all memory and pins kept until an event can be had (a key, the lid,
+ * the module's INT or the modem's ring line, USB, the charger, the RTC's alarm) or ms pass (-1: no
+ * limit); then it goes on where it was, and the event is waiting. False if the board can't yet:
+ * the caller waits awake (port/common: Phase 2, with the board in hand). */
+bool hal_power_nap(int32_t ms);
 
 /*
  * Where power comes from (the BQ25185 charger's status pins, a USB VBUS sense line and
@@ -1039,6 +1045,14 @@ void hal_tones(const hal_tone_t *t, int n, int times);
 /* Written by the parts, for port/common/tones.c: a tone from now on (0: none), the motor. */
 void hal_buzzer(int hz);
 void hal_vibrate(bool on);
+
+/* The flashlight (docs/phone.md "Flashlight"): a white LED beside the camera through a flash
+ * driver (SGM3140, AW3641 class), brought by a part (torch_pwm); hal/absent/torch.c says there is
+ * none. The steady light is dimmed by a pulse-width input; the photo flash is a brighter pulse
+ * that the driver itself ends after its safe time. */
+bool hal_torch_present(void);
+void hal_torch_set(int pct);   /* the steady light: 0 off, 1-100 */
+void hal_torch_flash(bool on); /* the photo flash, around one picture */
 
 /* 32 random bits (the RP2350's TRNG; the host's random source in the simulator). */
 uint32_t hal_random(void);

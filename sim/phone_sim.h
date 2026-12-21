@@ -15,5 +15,10 @@ const uint32_t *sim_phone_lid_pixels(int *w, int *h);
 /* The whole phone, 0xRRGGBB, with the keys held down dark. */
 const uint32_t *sim_phone_body(void);
 int sim_phone_key_at(int x, int y); /* KEY_NONE: none there */
+/* The flashlight (hal_torch_*): fitted or not (--builtin torch; the phone has one), and now. */
+void sim_torch_fit(bool on);
+int sim_torch(void);      /* the steady light, 0-100 */
+bool sim_torch_flash(void); /* the photo flash is on */
+unsigned sim_torch_flashes(void); /* photo flashes since the start */
 
 #endif

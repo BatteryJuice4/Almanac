@@ -14,6 +14,8 @@ There is no schematic, no parts list and no chosen chip.
 | Lid screen | About 1.3", black and white: the time, what came in, who is calling |
 | Camera | Built in, on the outside of the lid (2026-12-20): the camera module's board inside, `docs/camera.md` "Built in" |
 | Standby | At least two weeks with cellular on, VoLTE required, ready for 5G-only areas later (2026-12-20; "Battery life" below) |
+| Closed | Sleep or Doze, the small screen on or off, a side key showing it: Settings ▸ When Closed (2026-12-20) |
+| Flashlight | A white flash LED beside the lens on a flash driver, also the photo flash (2026-12-20; "Flashlight" below) |
 
 ## The screen
 
@@ -150,9 +152,49 @@ not been measured on the device.
 
 ## The lid
 
-Closing the phone (`KEY_LID` down) turns the main screen off, but the OS keeps running (it dozes, as
-it does while recording a track), so texts and mail arrive. `os/lid.c` draws the small screen each
+Closing the phone (`KEY_LID` down) turns the main screen off, but the OS keeps running (`doze()` in
+`os/os.c`, as while recording a track), so texts and mail arrive. `os/lid.c` draws the small screen each
 minute and when something on it changes. Opening wakes the phone; the side keys don't.
+
+**Settings ▸ When Closed** (`apps/settings/set_pages.c`, `closed_app`; user, 2026-12-20; only with a lid):
+
+- **When closed: Sleep** (`lid.sleep`, the default) or **Doze**. Sleep: between events the processor
+  sleeps in place, its memory and pins kept (`hal_power_nap()`), woken by the modem, the lid, a side key,
+  USB, the charger, and the RTC for the small screen's minute or an alarm; the minute's wake doubles as
+  the check for mail and alerts (the wait is never over 60 s). It goes back to sleep after each one.
+  Music, a GPS track or a call keep it dozing awake (`closed_sleeps()`). Doze: awake throughout.
+  Nothing restarts, so a call rings at once. The firmware's `hal_power_nap()` says "not yet" until
+  Phase 2 is written with the board (`port/common/hal_common.c`); until then Sleep waits awake and Battery
+  Use counts it so.
+- **Small screen on** (`lid.screen`): off, it is blank, but a ringing call still shows its caller.
+- **A side key shows it** (`lid.keywake`): with the small screen off, a side key pressed and let go
+  shows it for 10 s (`lid_show()`, `LID_SHOW_MS`) instead of changing the volume; the processor wakes
+  for it, draws, and sleeps again. With the screen on, the side keys are the volume as before.
+- **Flashlight**: its brightness (below).
+
+A side key acts when it is let go while the phone is closed, so that holding one for a second
+(`SIDE_HOLD_MS`) can turn the flashlight on or off instead (`tests/ui/flipclosed.txt`). During a call
+the side keys are its volume at once, as before.
+
+## Flashlight
+
+The user's choices (2026-12-20): a white flash LED beside the lens on the outside of the lid (neither
+camera board has one), on a small **flash driver** (SG Micro SGM3140, Awinic AW3641 class, about
+$0.20-0.40) driven by the main chip, so the light needs no camera board powered; turned on by the
+launcher's quick button (a PDA's title row) or the launcher's Options menu (a phone has no quick
+buttons), a side key held a second while closed, the **Flashlight** app, and **Flash: On** in Camera.
+
+- `hal_torch_*` (`hal.h`): the part `torch_pwm` (`drivers/torch_pwm.c`: `PIN_TORCH_PWM` dims the
+  steady light, duty = level²; `PIN_TORCH_FLASH` fires the photo flash, which the driver ends itself),
+  else `hal/absent/torch.c`. Check the chosen part's datasheet: some drivers count pulses for levels.
+- `os/torch.c`: on and off, three brightnesses (`torch.level`: 20, 50, 100 %), the flash for Camera
+  (on before the capture, off when its data starts). While it is on the device dozes instead of turning
+  off (the pin stays driven), and an empty battery turns it off. Battery Use counts it as
+  **Flashlight** (`BATTUSE_MA_TORCH`, 150 mA at full).
+- `apps/flashlight`: a lamp to tap, Turn On / Off, the brightness; offered only where there is a
+  flashlight (`OS_APP_NEEDS_TORCH`). `tests/ui/{fliptorch,torch}.txt`.
+- The simulator's phone has one (`part builtin torch` on a PDA); the closed lid shows the lens and the
+  LED, lit while it is on. Scripts: `torch is off|on|flash|PCT`, `torch flashed [none]`.
 
 ## Battery life
 
@@ -171,16 +213,17 @@ must suit a 5G-only future (`docs/decisions.md` 2026-12-20).
   commands are from the standard, untested on a modem; the A7670 manual must confirm them.
 - **Already quiet:** the signal is asked for only while Messages or Calls shows (`cell_watch`), calls
   are polled (`AT+CLCC`, 5 s) only during one, and nothing uses cellular data (the OS has none).
-- **The big one, not done: a closed phone dozes.** Today closing the lid keeps the main chip awake
-  (`doze()` in `os/os.c`) to run the lid's clock and hear the modem, about 20 mA by Battery Use's
-  estimate: days, not weeks ("Small screen" in `tests/ui/flipbattuse.txt`). Two weeks needs the
-  main chip **asleep** while closed and nothing plays or records, woken by the modem's RI (a call or
-  a text), the lid opening, and an RTC alarm once a minute for the lid's clock (or a lid without
-  the minute). That is a change to the power architecture: **the user decides** (asked 2026-12-20).
+- **A closed phone sleeps** (user, 2026-12-20; "The lid" above): the processor sleeps in place
+  between events instead of dozing awake at about 20 mA, counted as **Asleep, closed** at
+  `BATTUSE_MA_NAP` (0.5 mA: chip, PSRAM, small screen). In `tests/ui/flipbattuse.txt` eight closed hours
+  went from 82 % of the day's use ("Small screen") to 10 %; the modem is now the biggest part. Doze
+  stays as a choice. On the board this needs Phase 2's `hal_power_nap()`: the RP2350's sleep with the
+  system clock stopped, woken by the GPIO lines and the AON timer, SRAM and PSRAM kept (in
+  self-refresh), measured with the Power Profiler.
 - **Modem sleep** (`AT+CSCLK=1`) needs the modem's DTR wired to the main chip, to wake its UART
   before a command: a pin to choose with the schematic.
-- **Still to do:** a setting to switch the lid screen off; the fast path from RI to ringing after a
-  wake (under 1 s); measuring idle at good and poor signal, a call, a text and an hour of lid screen
+- **Still to do:** `hal_power_nap()` on the RP2350 (Phase 2); the modem's RI on a wake line; the fast
+  path from RI to ringing after a wake (under 1 s); measuring idle at good and poor signal, a call, a text and an hour of lid screen
   with the Power Profiler (`docs/power-log.md`); choosing the modem by measured idle current (SIMCom
   A7670, Quectel EG915U / EC200U, Fibocom) and checking a RedCap module's for later.
 

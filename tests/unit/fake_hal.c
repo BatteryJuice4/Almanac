@@ -727,6 +727,27 @@ void hal_power_doze(bool on)
     (void)on;
 }
 
+bool hal_power_nap(int32_t ms)
+{
+    (void)ms;
+    return false;
+}
+
+bool hal_torch_present(void)
+{
+    return false;
+}
+
+void hal_torch_set(int pct)
+{
+    (void)pct;
+}
+
+void hal_torch_flash(bool on)
+{
+    (void)on;
+}
+
 bool hal_power_off(int64_t wake_rtc, const void *keep, size_t len)
 {
     (void)wake_rtc;

@@ -665,3 +665,21 @@ void icon_store(int x, int y, bool sel)
         ui_fb_hline(x + 12 + r, y + 20 + r, 9 - 2 * r, a);
     }
 }
+
+void icon_flashlight(int x, int y, bool sel)
+{
+    ui_color_t k = ink(sel, UI_BLACK), p = paper(sel), c = ink(sel, UI_YELLOW);
+    bool col = ui_theme_is_color() && !sel;
+    /* A torch lying on its side, its head at the right, and rays of light from it. */
+    ui_fb_fill_rect(x + 2, y + 13, 14, 7, p);
+    ui_fb_rect(x + 2, y + 13, 14, 7, k);
+    ui_fb_fill_rect(x + 7, y + 15, 4, 3, k); /* the switch */
+    for (int i = 0; i < 6; i++) { /* the head, widening */
+        ui_fb_vline(x + 16 + i, y + 12 - i / 2, 9 + (i / 2) * 2, k);
+    }
+    ui_fb_vline(x + 22, y + 9, 15, col ? c : k); /* the glass */
+    ui_color_t r = col ? c : k;
+    ui_fb_line(x + 24, y + 16, x + 31, y + 16, r);
+    ui_fb_line(x + 24, y + 12, x + 30, y + 6, r);
+    ui_fb_line(x + 24, y + 20, x + 30, y + 26, r);
+}

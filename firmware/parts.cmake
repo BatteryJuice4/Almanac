@@ -14,8 +14,8 @@ set(PDA_TP ${PDA_FW_DIR}/../third_party)
 
 # The groups of HAL functions that a part can bring (hal/absent/<group>.c is the other
 # choice). Everything else in hal.h is port/common/'s.
-set(PDA_HAL_GROUPS display touch clock light buzzer aout vibrate wheel power ir irda nfc wifi bt modules parts card
-    usb native)
+set(PDA_HAL_GROUPS display touch clock light buzzer aout vibrate torch wheel power ir irda nfc wifi bt modules parts
+    card usb native)
 
 # pda_part(NAME <name> [ABOUT <in a few words>] [GIVES <groups>] [DRV] SOURCES <files> [INCLUDES <dirs>] [WITH <parts>])
 # DRV: its file has a `const drv_t drv_<name>` to start (drivers/drv.h). WITH: parts whose
@@ -58,6 +58,8 @@ pda_part(NAME audio_tlv320dac3100 ABOUT "speaker and headphone jack: TI TLV320DA
     INCLUDES ${PDA_TP}/tlv320dac3100-driver/include)
 pda_part(NAME buzzer_pwm ABOUT "a piezo buzzer on one pin" DRV GIVES buzzer SOURCES ${PDA_FW_DIR}/drivers/buzzer_pwm.c)
 pda_part(NAME vibrate_pin ABOUT "a vibration motor switched by one pin" DRV GIVES vibrate SOURCES ${PDA_FW_DIR}/drivers/vibrate_pin.c)
+pda_part(NAME torch_pwm ABOUT "a flashlight and photo flash: a white LED on a flash driver" DRV GIVES torch
+    SOURCES ${PDA_FW_DIR}/drivers/torch_pwm.c)
 pda_part(NAME wheel_adc ABOUT "brightness wheel" DRV GIVES wheel
     SOURCES ${PDA_FW_DIR}/drivers/wheel_adc.c ${PDA_FW_DIR}/drivers/sense.c)
 pda_part(NAME nfc_st25r3916 ABOUT "ST ST25R3916B NFC" DRV GIVES nfc

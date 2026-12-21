@@ -788,6 +788,23 @@ void hal_wait_for_event(int32_t timeout_ms)
     speed_mark();
 }
 
+/* Sleeping in place (a closed phone set to Sleep): logged as "nap"; the simulated chip waits as
+ * it does for events, so scripts run on meanwhile. */
+static unsigned s_naps;
+
+bool hal_power_nap(int32_t ms)
+{
+    s_naps++;
+    power_log("nap", NULL);
+    hal_wait_for_event(ms);
+    return true;
+}
+
+unsigned sim_naps(void)
+{
+    return s_naps;
+}
+
 /* ---- Turning off (simulated) --------------------------------------------------------- */
 
 static uint8_t s_keep[HAL_POWER_KEEP_MAX]; /* "retained RAM" across turning off */

@@ -214,6 +214,15 @@ static void test_power(void)
     CHECK_EQ(g_fake_pwm_duty, 65535 / 4);
     hal_light_set(0);
     CHECK_EQ(g_fake_pwm_duty, 0);
+    CHECK(hal_torch_present()); /* the flashlight (torch_pwm) */
+    hal_torch_set(50);
+    CHECK_EQ(g_fake_pwm_duty, 65535 / 4);
+    hal_torch_set(0);
+    CHECK_EQ(g_fake_pwm_duty, 0);
+    hal_torch_flash(true);
+    CHECK(fake_pin_is(PIN_TORCH_FLASH));
+    hal_torch_flash(false);
+    CHECK(!fake_pin_is(PIN_TORCH_FLASH));
 }
 
 static bool motor_on(void)

@@ -27,6 +27,7 @@
 #include "os/os.h"
 #include "os/qr.h"
 #include "os/qr_act.h"
+#include "os/torch.h"
 #include "os/tr.h"
 #include "os/tz.h"
 #include "ui/draw.h"
@@ -41,7 +42,7 @@
 #define QUALITY    85
 
 enum { ID_VIEW = 1, ID_PHOTO, ID_SCAN, ID_TAKE, ID_PHOTOS, ID_STATUS };
-enum { CMD_SIZE = 1, CMD_ABOUT, CMD_PHOTOS };
+enum { CMD_SIZE = 1, CMD_ABOUT, CMD_PHOTOS, CMD_FLASH };
 
 static void view_draw(ui_widget_t *w);
 static ui_gadget_t s_view_g = {view_draw, NULL};
@@ -58,10 +59,22 @@ static ui_widget_t s_w0[] = {
 };
 #define WN (int)(sizeof(s_w0) / sizeof(s_w0[0]))
 
-static const ui_menu_item_t s_opt_items[] = {
+/* With a flashlight (os/torch.h), Flash: On or Off comes after Photo Size (setting camera.flash). */
+static ui_menu_item_t s_opt_items[] = {
     {CMD_PHOTOS, "Photos", 0}, {CMD_SIZE, "Photo Size...", 0}, {0, NULL, 0},
-    {CMD_ABOUT, "About Camera", 0}};
-static const ui_menu_t s_menus[] = {{"Options", s_opt_items, 4}};
+    {CMD_ABOUT, "About Camera", 0}, {0, NULL, 0}};
+static ui_menu_t s_menus[] = {{"Options", s_opt_items, 4}};
+
+static void flash_item(void)
+{
+    if (!torch_present()) {
+        return;
+    }
+    s_opt_items[2] = (ui_menu_item_t){CMD_FLASH, cfg_get_bool("camera.flash", false) ? "Flash: On" : "Flash: Off", 0};
+    s_opt_items[3] = (ui_menu_item_t){0, NULL, 0};
+    s_opt_items[4] = (ui_menu_item_t){CMD_ABOUT, "About Camera", 0};
+    s_menus[0].count = 5;
+}
 static const ui_menubar_t s_menubar = {s_menus, 1};
 
 static const struct {
@@ -279,10 +292,12 @@ static void listener(camera_ev_t ev)
         ui_form_draw_widget(&s->form, ID_VIEW);
         break;
     case CAMERA_EV_PHOTO_MORE:
+        torch_flash(false); /* the picture is taken: it is on its way */
         snprintf(b, sizeof(b), "Saving... %d%%", camera_photo_percent());
         set_status(b);
         break;
     case CAMERA_EV_PHOTO_DONE: {
+        torch_flash(false);
         const char *name = strrchr(s->path, '/');
         snprintf(b, sizeof(b), "Saved %.60s", name ? name + 1 : s->path);
         set_status(b);
@@ -290,6 +305,7 @@ static void listener(camera_ev_t ev)
         break;
     }
     case CAMERA_EV_PHOTO_FAIL:
+        torch_flash(false);
         set_status("");
         ui_alert(UI_ALERT_ERROR, "Camera", camera_error(), "OK");
         ui_form_draw(&s->form);
@@ -337,8 +353,11 @@ static void take(void)
         return;
     }
     fs_mkdirs(PHOTOS_DIR);
+    bool flash = torch_present() && cfg_get_bool("camera.flash", false) && !torch_on();
+    torch_flash(flash); /* on before the module takes it; off when its data comes */
     if (!photo_path(s->path, sizeof(s->path)) ||
         !camera_capture(s->path, s_sizes[s->size].w, s_sizes[s->size].h, QUALITY)) {
+        torch_flash(false);
         ui_alert(UI_ALERT_ERROR, "Camera", "The photo could not be started.", "OK");
         ui_form_draw(&s->form);
         return;
@@ -386,6 +405,7 @@ static void drain(void)
 
 static void cam_start(void)
 {
+    flash_item();
     s = os_app_alloc(sizeof(*s));
     int aw = ui_fb_width(), ah = ui_app_height();
     int vw = aw, vh = aw * 3 / 4;
@@ -504,6 +524,11 @@ static void cam_handle(const evt_t *e)
             open_photos();
         } else if (e->ctl.id == CMD_SIZE) {
             choose_size();
+        } else if (e->ctl.id == CMD_FLASH) {
+            cfg_set_bool("camera.flash", !cfg_get_bool("camera.flash", false));
+            cfg_save();
+            flash_item();
+            set_status(cfg_get_bool("camera.flash", false) ? tr("Flash on") : tr("Flash off"));
         } else if (e->ctl.id == CMD_ABOUT) {
             ui_alert(UI_ALERT_INFO, "About Camera",
                      "Photos are saved as JPEG files in PDA/photos on the card. Scan reads QR "
@@ -520,6 +545,7 @@ static void cam_handle(const evt_t *e)
 
 static void cam_stop(void)
 {
+    torch_flash(false);
     if (s && s->open) {
         camera_close();
     }

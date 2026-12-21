@@ -288,6 +288,13 @@ const help_page_t help_pages[] = {
      "- The volume is the same as in Settings ▸ Sounds.\n"
      "- The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.\n"
      "- Buttons on headphones pause and skip too.\n"},
+    {"en", "flashlight",
+     "The white light beside the camera.\n"
+     "\n"
+     "- Tap the big circle, or **Turn On**, to light it; again to put it out.\n"
+     "- **Brightness** chooses Low, Medium or High. High runs the battery down fastest.\n"
+     "- The light stays on when you leave the app. The quick button at the top of the app list turns it on and off too.\n"
+     "- **Flash: On** in Camera's Options menu lights photos with it.\n"},
     {"en", "launcher",
      "Your apps.\n"
      "\n"
@@ -316,6 +323,8 @@ const help_page_t help_pages[] = {
      "  in or connected is used; tap its name to choose another.\n"
      "- **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked\n"
      "  \"Sound\". Up to four are remembered; **Sound:** chooses which one to use.\n"
+     "- **When Closed** (a flip phone): **Sleep** makes the battery last longest, **Doze** keeps it\n"
+     "  ready at once; the small screen on or off, and whether a side key shows it.\n"
      "- **Software Update** installs a new version of the Almanac over Wi-Fi.\n"
      "- **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or\n"
      "  in **safe mode**: card apps, their background runs and reminders stay off until the next\n"
@@ -448,7 +457,8 @@ const help_page_t help_pages[] = {
      "\n"
      "- **OK** (or Up) takes a picture. **Photos** in the menu shows them.\n"
      "- **Right** turns to Scan, which reads QR codes: a Wi-Fi network, a person, an event or a link, and you are asked what to do with it. **Left** goes back to taking pictures.\n"
-     "- **Photo Size...** in the menu: bigger ones take longer to store.\n"},
+     "- **Photo Size...** in the menu: bigger ones take longer to store.\n"
+     "- **Flash: On** in the menu lights the picture with the flashlight.\n"},
     {"en-keys", "photos",
      "The photos in the card's PDA/photos folder.\n"
      "\n"
@@ -516,6 +526,14 @@ const help_page_t help_pages[] = {
      "- The volume is the same as in Settings ▸ Sounds.\n"
      "- The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.\n"
      "- Buttons on headphones pause and skip too.\n"},
+    {"en-keys", "flashlight",
+     "The white light beside the camera, on the outside of the lid.\n"
+     "\n"
+     "- **OK** on **Turn On** lights it; again puts it out.\n"
+     "- **Brightness** chooses Low, Medium or High. High runs the battery down fastest.\n"
+     "- The light stays on when you leave the app. **Flashlight On** in the app list's Options menu turns it on and off too.\n"
+     "- With the phone closed, hold a side key for a second to turn it on or off.\n"
+     "- **Flash: On** in Camera's menu lights photos with it.\n"},
     {"en-keys", "launcher",
      "Your apps.\n"
      "\n"
@@ -556,6 +574,10 @@ const help_page_t help_pages[] = {
      "- Write in the line at the top to find a setting by name, the settings of your apps too.\n"
      "- **App Settings** has the pages of apps that have some.\n"
      "- **Comfort** has **Bold text** for heavier letters.\n"
+     "- **When Closed**: **Sleep** makes the battery last longest (it wakes for calls, texts, the lid,\n"
+     "  a side key, and each minute for the small screen's clock); **Doze** stays awake. **Small screen\n"
+     "  on** or off: off, a side key shows it for 10 seconds if **A side key shows it** is chosen, and a\n"
+     "  call always shows. The flashlight's brightness is chosen here too.\n"
      "- **Backup** keeps a copy of everything on the card each night.\n"
      "- **Power** shows the battery over the last two weeks. **Battery Use...** there lists what used\n"
      "  it today or over seven days: apps on screen, background checks, Wi-Fi, the light, time off.\n"

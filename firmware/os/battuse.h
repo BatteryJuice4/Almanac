@@ -36,6 +36,8 @@
 #define BATTUSE_MA_STANDBY 3   /* off (the sleep budget, CLAUDE.md §3) */
 #define BATTUSE_MA_CELL    15  /* a modem idle on the network, listening every 1.28-2.56 s */
 #define BATTUSE_MA_CALL    2500 /* a modem in a VoLTE call (docs/phone.md "Battery life") */
+#define BATTUSE_MA_NAP     5    /* closed and asleep in place: the chip, PSRAM and the small screen */
+#define BATTUSE_MA_TORCH   1500 /* the flashlight at full (duty = level²) */
 
 typedef enum {
     BU_APP = 1, /* on screen */
@@ -47,6 +49,8 @@ typedef enum {
     BU_MODULE,
     BU_STANDBY,
     BU_CELL,    /* the modem: on the network (on or off), and calls */
+    BU_TORCH,   /* the flashlight */
+    BU_KINDS
 } battuse_kind_t;
 
 typedef struct {
@@ -73,6 +77,7 @@ void battuse_init(void); /* at start: today's block, and the time off since the 
  * background jobs at once), kind BU_APP or BU_BG; n = 0: nobody (nothing is counted for the
  * processor). A BU_BG holder counts one run each time it is set. */
 void battuse_hold(battuse_kind_t kind, const char *const *names, int n);
+/* (BU_STANDBY: a closed phone asleep in place, at BATTUSE_MA_NAP.) */
 void battuse_hold_one(battuse_kind_t kind, const char *name);
 
 /* Adds the time since the last call (often: cheap when under a second has passed). */
@@ -91,7 +96,7 @@ int battuse_read(battuse_day_t *out, int max);
 typedef struct {
     char name[BATTUSE_NAME];
     uint32_t charge;
-    uint32_t secs[BU_CELL + 1]; /* by kind */
+    uint32_t secs[BU_KINDS]; /* by kind */
     uint32_t times;
 } battuse_sum_t;
 int battuse_sum(const battuse_day_t *days, int ndays, battuse_sum_t *out, int max, uint64_t *total);

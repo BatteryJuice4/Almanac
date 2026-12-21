@@ -212,7 +212,7 @@ add_test(NAME unit.test_simlib COMMAND test_simlib ${CMAKE_CURRENT_BINARY_DIR}/u
 #   port_template    with the port to start from, which must keep up with hal/port.h
 include(${PDA_FIRMWARE_DIR}/parts.cmake)
 set(PDA_PARTS lcd_sharp clock_rv3032 touch_tsc2007 keys_tca8418 keys_gpio power_bq25185 light_pwm buzzer_pwm vibrate_pin
-    wheel_adc nfc_st25r3916 modules_conn parts_serial card_sd)
+    torch_pwm wheel_adc nfc_st25r3916 modules_conn parts_serial card_sd)
 set(PDA_PART_NEEDS_power_bq25185 keys_tca8418)
 pda_device(test ${PDA_ROOT}/tests/port/device)
 foreach(t test_port port_template)

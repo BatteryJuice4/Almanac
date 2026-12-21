@@ -2,8 +2,8 @@
 # device: phone
 # What used the battery on the flip phone (os/battuse.h, docs/phone.md "Battery life"): the modem
 # is counted as Cellular, on the network while the phone is open and while it is closed, and at a
-# call's current during a call. Here a five-minute call, then eight hours closed, which dozes today
-# (the main chip awake for the lid screen: "Small screen"; docs/phone.md "Battery life").
+# call's current during a call. Here a five-minute call, then eight hours closed, asleep in place
+# ("Asleep, closed": Settings ▸ When Closed, Sleep; docs/phone.md "Battery life").
 settime 2026-12-20T08:00
 wait 2500
 cell ring +447700900123
@@ -17,7 +17,7 @@ wait 300
 cell call none
 wait 1000
 lid close
-wait 28800000                   # eight hours closed: dozing, the lid's clock each minute
+wait 28800000                   # eight hours closed: asleep, woken each minute for the lid's clock
 lid open
 wait 1500
 app battuse

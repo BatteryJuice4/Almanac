@@ -8,6 +8,7 @@
 #include "os/alarm.h"
 #include "os/battery.h"
 #include "os/call.h"
+#include "os/cfg.h"
 #include "os/cell.h"
 #include "os/dt.h"
 #include "os/notify.h"
@@ -25,6 +26,8 @@ typedef struct {
 } lid_t;
 
 static lid_t s_was;
+static bool s_blank;          /* the small screen is blank (set off) */
+static uint64_t s_show_until; /* lid_show(): shown until then */
 
 #define SMALL_BYTES ((LID_MAX / 2) * 24 / 2)
 #define LID_BYTES   (LID_MAX * LID_MAX / 2)
@@ -96,22 +99,50 @@ static void center(const ui_font_t *f, int w, int y, const char *s)
     ui_text_draw_trunc(f, tw > w - 8 ? 4 : (w - tw) / 2, y, s, w - 8, UI_BLACK);
 }
 
+bool lid_showing(void)
+{
+    int w, h;
+    if (!hal_lid_info(&w, &h) || !hal_lid_closed()) {
+        return false;
+    }
+    return cfg_get_bool("lid.screen", true) || call_ringing() || hal_time_ms() < s_show_until;
+}
+
+void lid_show(void)
+{
+    s_show_until = hal_time_ms() + LID_SHOW_MS;
+    lid_tick(true);
+}
+
 void lid_tick(bool force)
 {
     int w, h;
     if (!hal_lid_info(&w, &h) || !hal_lid_closed() || w > LID_MAX || h > LID_MAX) {
+        s_blank = false;
         return;
     }
-    lid_t l;
-    fill(&l);
-    if (!force && !memcmp(&l, &s_was, sizeof(l))) {
-        return;
-    }
-    s_was = l;
     uint8_t *px = room();
     if (!px) {
         return;
     }
+    if (!lid_showing()) { /* set off: blank, once (a memory LCD keeps it without power) */
+        if (!s_blank || force) {
+            s_blank = true;
+            memset(&s_was, 0, sizeof(s_was));
+            ui_fb_target(px, w, h);
+            ui_fb_clear(UI_WHITE);
+            ui_fb_target(NULL, 0, 0);
+            hal_lid_flush(px);
+        }
+        return;
+    }
+    lid_t l;
+    fill(&l);
+    if (!force && !s_blank && !memcmp(&l, &s_was, sizeof(l))) {
+        return;
+    }
+    s_blank = false;
+    s_was = l;
     ui_fb_target(px, w, h);
     ui_fb_clear(UI_WHITE);
     /* the top line: signal and battery */
@@ -152,9 +183,15 @@ void lid_tick(bool force)
 
 int32_t lid_wait_ms(void)
 {
-    if (!hal_lid_closed()) {
+    if (!lid_showing()) {
         return -1;
     }
     int64_t into = tz_now() % 60;
-    return (int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000);
+    int32_t minute = (int32_t)((60 - (into < 0 ? into + 60 : into)) * 1000);
+    uint64_t now = hal_time_ms();
+    if (!cfg_get_bool("lid.screen", true) && !call_ringing() && now < s_show_until) {
+        int32_t end = (int32_t)(s_show_until - now); /* then it goes blank */
+        return end < minute ? end : minute;
+    }
+    return minute;
 }

@@ -23,6 +23,9 @@
 #define HINGE 356 /* the top half's height */
 
 static bool s_phone, s_closed;
+static bool s_torch_fit, s_flash;
+static int s_torch;
+static unsigned s_flashes; /* photo flashes since the start */
 static uint32_t s_lid[LID_W * LID_H];
 
 typedef struct {
@@ -76,7 +79,7 @@ void sim_phone_use(void)
     s_phone = true;
     sim_set_panel("phone028");
     sim_part_set("touch,remote,irbeam", false);
-    sim_part_set("cellular,speaker,camera", true); /* the camera on the outside of the lid */
+    sim_part_set("cellular,speaker,camera,torch", true); /* the camera on the outside of the lid */
 }
 
 /* ---- The HAL ---- */
@@ -107,6 +110,47 @@ void hal_lid_flush(const uint8_t *px)
     if (g_front) {
         g_front->present();
     }
+}
+
+void sim_torch_fit(bool on)
+{
+    s_torch_fit = on;
+    s_torch = 0;
+    s_flash = false;
+}
+
+int sim_torch(void)
+{
+    return s_torch;
+}
+
+bool sim_torch_flash(void)
+{
+    return s_flash;
+}
+
+bool hal_torch_present(void)
+{
+    return s_torch_fit;
+}
+
+void hal_torch_set(int pct)
+{
+    s_torch = !s_torch_fit ? 0 : pct < 0 ? 0 : pct > 100 ? 100 : pct;
+    if (g_front) {
+        g_front->present();
+    }
+}
+
+void hal_torch_flash(bool on)
+{
+    s_flashes += s_torch_fit && on && !s_flash;
+    s_flash = s_torch_fit && on;
+}
+
+unsigned sim_torch_flashes(void)
+{
+    return s_flashes;
 }
 
 void sim_phone_lid(bool closed)
@@ -174,6 +218,13 @@ const uint32_t *sim_phone_body(void)
     if (s_closed) {
         ui_draw_round_rect(ui_rect(10, 2, PHONE_W - 20, HINGE - 4), 12, UI_BLACK);
         ui_draw_round_rect(ui_rect(LID_X - 8, LID_Y - 8, LID_W + 16, LID_H + 16), 6, UI_BLACK);
+        /* the camera's lens and, beside it, the flash: lit while the flashlight is on */
+        ui_fill_circle(PHONE_W / 2 - 8, 36, 12, UI_BLACK);
+        ui_fill_circle(PHONE_W / 2 - 8, 36, 5, UI_WHITE);
+        ui_rect_t led = ui_rect(PHONE_W / 2 + 14, 30, 16, 12);
+        bool lit = s_torch > 0 || s_flash;
+        ui_fill_round_rect(led, 3, lit ? UI_YELLOW : UI_WHITE);
+        ui_draw_round_rect(led, 3, UI_BLACK);
     } else {
         ui_draw_round_rect(ui_rect(10, 2, PHONE_W - 20, HINGE - 4), 12, UI_BLACK);
         ui_fb_rect(SCR_X - 1, SCR_Y - 1, 242, 322, UI_BLACK);

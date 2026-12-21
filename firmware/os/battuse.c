@@ -14,6 +14,7 @@
 #include "os/exp.h"
 #include "os/light.h"
 #include "os/media.h"
+#include "os/torch.h"
 #include "os/part.h"
 #include "os/tz.h"
 
@@ -191,7 +192,7 @@ void battuse_tick(void)
         secs = TICK_MAX;
     }
     if (s_n && day_ready()) {
-        uint32_t ma = s_kind == BU_APP ? BATTUSE_MA_AWAKE : BATTUSE_MA_BG;
+        uint32_t ma = s_kind == BU_APP ? BATTUSE_MA_AWAKE : s_kind == BU_STANDBY ? BATTUSE_MA_NAP : BATTUSE_MA_BG;
         for (int i = 0; i < s_n; i++) { /* shared: each gets its part of the charge */
             battuse_item_t *it = slot(s_kind, s_names[i]);
             it->secs += secs;
@@ -210,6 +211,10 @@ void battuse_tick(void)
     }
     if (media_playing()) {
         battuse_add(BU_MEDIA, "Music", secs, BATTUSE_MA_MEDIA, 0);
+    }
+    int torch = torch_pct();
+    if (torch > 0) {
+        battuse_add(BU_TORCH, "Flashlight", secs, (uint32_t)(BATTUSE_MA_TORCH * torch * torch / 10000), 0);
     }
     bool modem = cell_present() && cell_on();
     if (modem) {
@@ -276,7 +281,7 @@ int battuse_sum(const battuse_day_t *days, int ndays, battuse_sum_t *out, int ma
                 continue;
             }
             s->charge += it->charge;
-            if (it->kind <= BU_CELL) {
+            if (it->kind < BU_KINDS) {
                 s->secs[it->kind] += it->secs;
             }
             s->times += it->times;

@@ -14,6 +14,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/os/hidkey.c
     ${PDA_FIRMWARE_DIR}/os/keypad.c
     ${PDA_FIRMWARE_DIR}/os/lid.c
+    ${PDA_FIRMWARE_DIR}/os/torch.c
     ${PDA_FIRMWARE_DIR}/os/vt.c
     ${PDA_FIRMWARE_DIR}/os/telnet.c
     ${PDA_FIRMWARE_DIR}/os/link.c
@@ -266,6 +267,7 @@ set(PDA_SHARED_SOURCES
     ${PDA_FIRMWARE_DIR}/apps/find/find.c
     ${PDA_FIRMWARE_DIR}/apps/notify/notify_app.c
     ${PDA_FIRMWARE_DIR}/apps/nowplaying/nowplaying.c
+    ${PDA_FIRMWARE_DIR}/apps/flashlight/flashlight.c
     ${PDA_FIRMWARE_DIR}/apps/macros/macros.c
     ${PDA_FIRMWARE_DIR}/apps/trash/trash.c
     ${PDA_FIRMWARE_DIR}/apps/backup/backup_app.c

@@ -22,6 +22,7 @@
 #include "os/aud_proto.h"
 #include "os/exp.h"
 #include "os/part.h"
+#include "phone_sim.h"
 #include "sim.h"
 #include "thermal_fake.h"
 
@@ -79,6 +80,11 @@ bool sim_part_set(const char *list, bool builtin)
             if (!strcmp(t, "none")) {
                 s_want = 0;
                 sim_aout_fit(false);
+                sim_torch_fit(false);
+                continue;
+            }
+            if (!strcmp(t, "torch")) { /* the flashlight beside the camera (phone_sim.c) */
+                sim_torch_fit(true);
                 continue;
             }
             if (!strcmp(t, "speaker")) { /* a codec with a speaker and a jack (aout_fake.c) */

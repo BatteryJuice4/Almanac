@@ -110,6 +110,7 @@ Pictures, and codes, with the camera on the outside of the lid.
 - **OK** (or Up) takes a picture. **Photos** in the menu shows them.
 - **Right** turns to Scan, which reads QR codes: a Wi-Fi network, a person, an event or a link, and you are asked what to do with it. **Left** goes back to taking pictures.
 - **Photo Size...** in the menu: bigger ones take longer to store.
+- **Flash: On** in the menu lights the picture with the flashlight.
 === photos
 The photos in the card's PDA/photos folder.
 
@@ -177,6 +178,14 @@ The music or podcast that is playing, whichever app started it.
 - The volume is the same as in Settings ▸ Sounds.
 - The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.
 - Buttons on headphones pause and skip too.
+=== flashlight
+The white light beside the camera, on the outside of the lid.
+
+- **OK** on **Turn On** lights it; again puts it out.
+- **Brightness** chooses Low, Medium or High. High runs the battery down fastest.
+- The light stays on when you leave the app. **Flashlight On** in the app list's Options menu turns it on and off too.
+- With the phone closed, hold a side key for a second to turn it on or off.
+- **Flash: On** in Camera's menu lights photos with it.
 === launcher
 Your apps.
 
@@ -217,6 +226,10 @@ How the device works and looks.
 - Write in the line at the top to find a setting by name, the settings of your apps too.
 - **App Settings** has the pages of apps that have some.
 - **Comfort** has **Bold text** for heavier letters.
+- **When Closed**: **Sleep** makes the battery last longest (it wakes for calls, texts, the lid,
+  a side key, and each minute for the small screen's clock); **Doze** stays awake. **Small screen
+  on** or off: off, a side key shows it for 10 seconds if **A side key shows it** is chosen, and a
+  call always shows. The flashlight's brightness is chosen here too.
 - **Backup** keeps a copy of everything on the card each night.
 - **Power** shows the battery over the last two weeks. **Battery Use...** there lists what used
   it today or over seven days: apps on screen, background checks, Wi-Fi, the light, time off.

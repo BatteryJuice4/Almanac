@@ -93,6 +93,7 @@ The parts there are now:
 | `light_pwm`, `wheel_adc` | light, brightness wheel | |
 | `buzzer_pwm` | sound | a passive piezo on a PWM pin |
 | `vibrate_pin` | vibration | a motor switched by a pin |
+| `torch_pwm` | torch | a flashlight and photo flash: a white LED on a flash driver |
 | `nfc_st25r3916` | NFC | ST ST25R3916B |
 | `card_sd` | the card | microSD over SPI |
 | `modules_conn` | the expansion connector | `docs/expansion.md` |

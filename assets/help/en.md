@@ -284,6 +284,13 @@ The music or podcast that is playing, whichever app started it.
 - The volume is the same as in Settings ▸ Sounds.
 - The music goes on when you close the app that started it, and while the screen is off. The note at the top of the app list opens this page.
 - Buttons on headphones pause and skip too.
+=== flashlight
+The white light beside the camera.
+
+- Tap the big circle, or **Turn On**, to light it; again to put it out.
+- **Brightness** chooses Low, Medium or High. High runs the battery down fastest.
+- The light stays on when you leave the app. The quick button at the top of the app list turns it on and off too.
+- **Flash: On** in Camera's Options menu lights photos with it.
 === launcher
 Your apps.
 
@@ -312,6 +319,8 @@ How the device works and looks.
   in or connected is used; tap its name to choose another.
 - **Bluetooth** pairs headphones, earbuds and speakers: **Look**, then tap one marked
   "Sound". Up to four are remembered; **Sound:** chooses which one to use.
+- **When Closed** (a flip phone): **Sleep** makes the battery last longest, **Doze** keeps it
+  ready at once; the small screen on or off, and whether a side key shows it.
 - **Software Update** installs a new version of the Almanac over Wi-Fi.
 - **Reset** puts pages back as they came, and **Restart...** restarts the Almanac, normally or
   in **safe mode**: card apps, their background runs and reminders stay off until the next

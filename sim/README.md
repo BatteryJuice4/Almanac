@@ -88,6 +88,8 @@ of earlier input.
 | `wheel PCT` / `wheel none` | Turn the brightness wheel to PCT (0–100; old name `backlight`), or take it away (no reading: the light starts at the saved level) |
 | `sound was WHAT [HOW]` | Fail unless the last sound since the last `sound was` is WHAT (`none` `key` `message` `alarm` `beep`), and HOW (`sound` `vibrate` `both`). In the window the PC's speaker plays them, the motor as a low hum |
 | `light is PCT` | Fail unless the front light is at PCT (it follows the wheel, and is off while the device is off) |
+| `torch is off\|on\|flash\|PCT` / `torch flashed [none]` | Fail unless the flashlight is off, on, firing the photo flash or at PCT / unless the photo flash fired (or didn't) since the last check (the phone has a flashlight; elsewhere `part builtin torch`) |
+| `napped [none]` | Fail unless the closed phone slept in place (`hal_power_nap`, Settings ▸ When Closed: Sleep) since the last check (or didn't) |
 | `tz ZONE` | Set the device's time zone by IANA name (`tz America/New_York`), as Settings ▸ Time zone does |
 | `settime YYYY-MM-DD[THH:MM[:SS]]` | Set the simulated RTC (local time in the device's zone; UTC until one is chosen in Settings) |
 | `skip 15m\|2h\|1d\|90s` | Move the clock forward by that much, as if the time had gone by, without the running time: alarms, reminders and background runs that fall due happen (each one once, so step through a long time in short skips; Studio's Device ▸ Skip Ahead does) |

@@ -1138,6 +1138,11 @@ the user taps lists it there**, and while the frame is on a place typing and Bac
 app works with the keys (`../Almanac-Apps`, `tests/flip*.txt`). **Kana on the number keys 2026-12-20** (`k_kana` in
 `os/keypad.c`: rows of the kana table tapped through, * for ゛゜小, # あ / ア / 123, Down makes kanji; `tests/ui/flipkana.txt`). **A new dialog or screen must work with arrows, OK and the soft keys; one
 that is not a form names them with `ui_soft_set()`.** Signing certificates wait until the device is sold (user).
+**The phone's camera (built in, outside of the lid), standby and VoLTE 2026-12-20** (`docs/decisions.md`); then (user,
+2026-12-20) **a closed phone sleeps in place** between events (Settings ▸ When Closed: Sleep, the default, or Doze;
+`hal_power_nap()`, the board's waits for Phase 2), the small screen on or off and a side key showing it (`os/lid.c`), and a
+**flashlight** (`os/torch.c`, part `torch_pwm`, `apps/flashlight`, Camera's flash; `docs/phone.md` "Flashlight");
+`tests/ui/{flipclosed,fliptorch,torch}.txt`. Messages sends texts too long for 8 parts as numbered texts (`cell_send_long`).
 Planned item 3 (optional apps from the card) waits for the app store, later.
 **Targets (user, 2026-11-22/24):** Rev 1, tested on a **Pimoroni Pico Plus 2 W** (both
 have 8 MB PSRAM and the RM2 radio on the same pins); Rev 0 uses a Pico Plus 2 W module.

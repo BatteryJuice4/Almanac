@@ -4467,3 +4467,23 @@ The user's choices, after a plan was talked through the same day:
 - **Ready for 5G-only areas**: the modem on its own board or a common footprint so a RedCap (5G NR
   Light, VoNR) module can replace it; `os/cell.c` and `os/call.c` keep to the standard 3GPP AT
   commands (27.007 / 27.005), with a module's own commands behind a small table; nothing assumes 2G/3G.
+
+## 2026-12-20: A closed phone sleeps; the small screen's settings; a flashlight
+
+The user's choices (after Battery Use showed a closed phone dozing at about 20 mA):
+- **Real sleep while closed**, as a **setting**: Settings ▸ When Closed, **Sleep** (the default) or
+  **Doze**. Sleep stops the processor in place between events (`hal_power_nap()`, new in `hal.h`), all
+  memory and pins kept, so nothing restarts and a call rings at once; it wakes for the modem, the lid, a
+  side key, USB, the charger and the RTC (the small screen's minute, alarms). Chosen over turning off
+  with an OS restart (Pstate) each minute and each text: slower to ring and more work each time.
+  Music, a GPS track or a call keep it dozing awake. The board's `hal_power_nap()` waits for Phase 2.
+- **The small screen on or off** while closed (`lid.screen`), and **whether a side key shows it**
+  (`lid.keywake`) for 10 s; a ringing call always shows. With the small screen on, the side keys stay
+  the volume. Two settings rather than one with three choices (the user's pick).
+- **A flashlight**: a white flash LED beside the lens on the outside of the lid with a small flash
+  driver (SGM3140 / AW3641 class) on the main chip's pins, so it works without the camera board on
+  (rejected: on the camera board, which would have to be powered; a plain LED and transistor, dimmer,
+  no flash). Turned on from the launcher's quick button (on a phone, its Options menu: no quick
+  buttons there), a side key held a second while closed, the Flashlight app (`apps/flashlight`), and
+  Camera's **Flash: On**. Three brightnesses. The part `torch_pwm` and `hal_torch_*`; no `pda.h` change.
+  `docs/phone.md` "The lid" and "Flashlight".

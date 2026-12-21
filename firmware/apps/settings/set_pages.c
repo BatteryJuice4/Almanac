@@ -19,6 +19,7 @@
 #include "os/notify.h"
 #include "os/pkg.h"
 #include "os/sounds.h"
+#include "os/torch.h"
 #include "os/tz.h"
 #include "os/words.h"
 #include "os/wxwatch.h"
@@ -138,6 +139,101 @@ static void comfort_handle(const evt_t *e)
         }
     }
 }
+
+/* ---- When Closed (a phone's lid; os/os.c closed_sleeps, os/lid.c, os/torch.c) ------------- */
+
+enum {
+    W_LABEL = 1, W_SLEEP, W_DOZE, W_HOW, W_SCREEN, W_SCREEN_WHAT, W_KEY, W_KEY_WHAT, W_RULE,
+    W_BRIGHT, W_LOW, W_MED, W_HIGH, W_HOLD, W_DONE
+};
+
+static ui_widget_t s_closed_w[] = {
+    {W_LABEL, UI_LABEL, UI_F_RIGHT, {4, 22, 94, 18}, "When closed:", &ui_font_bold, 0, NULL},
+    {W_SLEEP, UI_PUSH, 0, {104, 22, 60, 18}, "Sleep", NULL, 2, NULL},
+    {W_DOZE, UI_PUSH, 0, {163, 22, 60, 18}, "Doze", NULL, 2, NULL},
+    {W_HOW, UI_LABEL, 0, {6, 44, 228, 36}, "", &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {W_SCREEN, UI_CHECK, 0, {6, 84, 200, 16}, "Small screen on", NULL, 0, NULL},
+    {W_SCREEN_WHAT, UI_LABEL, 0, {22, 102, 212, 24},
+     "The time, the date and what has come in. Off: blank, but a call still shows.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {W_KEY, UI_CHECK, 0, {6, 130, 200, 16}, "A side key shows it", NULL, 0, NULL},
+    {W_KEY_WHAT, UI_LABEL, 0, {22, 148, 212, 12}, "For 10 seconds, while it is off.",
+     &ui_font_small, 0, NULL, UI_A_WIDE, UI_S_LABEL_WRAP},
+    {W_RULE, UI_LABEL, 0, {6, 166, 228, 12}, "Flashlight", &ui_font_small, 0, NULL, UI_A_WIDE,
+     UI_S_LABEL_RULE},
+    {W_BRIGHT, UI_LABEL, UI_F_RIGHT, {4, 182, 76, 18}, "Brightness:", &ui_font_bold, 0, NULL},
+    {W_LOW, UI_PUSH, 0, {86, 182, 48, 18}, "Low", NULL, 3, NULL},
+    {W_MED, UI_PUSH, 0, {133, 182, 56, 18}, "Medium", NULL, 3, NULL},
+    {W_HIGH, UI_PUSH, 0, {188, 182, 46, 18}, "High", NULL, 3, NULL},
+    {W_HOLD, UI_LABEL, 0, {6, 204, 228, 24},
+     "Hold a side key for a second while closed to turn it on or off.", &ui_font_small, 0, NULL,
+     UI_A_WIDE, UI_S_LABEL_WRAP},
+    DONE_WIDGET(W_DONE),
+};
+static ui_form_t s_closed = {.title = "When Closed", .widgets = s_closed_w, .count = COUNT(s_closed_w)};
+
+static void closed_show(void)
+{
+    bool sleep = cfg_get_bool("lid.sleep", true), screen = cfg_get_bool("lid.screen", true);
+    s_closed_w[1].flags = sleep ? UI_F_ON : 0;
+    s_closed_w[2].flags = sleep ? 0 : UI_F_ON;
+    s_closed_w[3].text = sleep ? "Lasts longest: it wakes for calls, texts, the lid, a side key, "
+                                 "and each minute for the small screen's clock."
+                               : "Stays awake, ready at once, but the battery lasts days, not weeks.";
+    s_closed_w[4].flags = screen ? UI_F_ON : 0;
+    s_closed_w[6].flags = (uint8_t)((cfg_get_bool("lid.keywake", true) ? UI_F_ON : 0) |
+                                    (screen ? UI_F_DISABLED : 0));
+    bool torch = torch_present();
+    for (int i = 8; i < 14; i++) {
+        s_closed_w[i].flags = torch ? 0 : UI_F_HIDDEN;
+    }
+    if (torch) {
+        s_closed_w[9].flags = UI_F_RIGHT;
+        s_closed_w[9 + torch_level()].flags = UI_F_ON;
+    }
+    show(&s_closed);
+}
+
+static void closed_handle(const evt_t *e)
+{
+    if (e->type == EVT_REDRAW) {
+        closed_show();
+    } else if (!ui_form_handle(&s_closed, e) && e->type == EVT_CTL_SELECT) {
+        switch (e->ctl.id) {
+        case W_SLEEP:
+        case W_DOZE:
+            cfg_set_bool("lid.sleep", e->ctl.id == W_SLEEP);
+            break;
+        case W_SCREEN:
+            cfg_set_bool("lid.screen", e->ctl.value != 0);
+            break;
+        case W_KEY:
+            cfg_set_bool("lid.keywake", e->ctl.value != 0);
+            break;
+        case W_LOW:
+        case W_MED:
+        case W_HIGH:
+            torch_set_level(e->ctl.id - W_LOW + 1);
+            break;
+        case W_DONE:
+            os_switch_app(&settings_app);
+            return;
+        default:
+            return;
+        }
+        cfg_save();
+        closed_show();
+    }
+}
+
+const os_app_t closed_app = {
+    .name = "setclosed",
+    .title = "When Closed",
+    .start = closed_show,
+    .handle = closed_handle,
+    .flags = OS_APP_HIDDEN,
+    .categories = PDA_CAT_SYSTEM,
+};
 
 const os_app_t comfort_app = {
     .name = "setcomfort",

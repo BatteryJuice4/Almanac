@@ -14,6 +14,7 @@
 
 #include "../assets/gen/seticons.h"
 #include "apps/bluetooth/bluetooth.h"
+#include "apps/flashlight/flashlight.h"
 #include "apps/launcher/launcher.h"
 #include "apps/messages/messages.h"
 #include "apps/settings/set_pages.h"
@@ -31,6 +32,7 @@
 #include "os/part.h"
 #include "os/sounds.h"
 #include "os/statusbar.h"
+#include "os/torch.h"
 #include "os/pkg.h"
 #include "pda.h"
 #include "os/tr.h"
@@ -40,11 +42,16 @@
 #include "ui/form_more.h"
 #include "ui/theme.h"
 
-/* Their order in the row; the last ones go when there is no room. */
-enum { LP_WIFI, LP_BT, LP_DND, LP_AIR, LP_SOUND, LP_CELL, LP_COLOR, LP_BATTERY, LP_COUNT };
+/* The bits of "launch.panel" (new ones go at the end: the user's choice is kept by them). */
+enum { LP_WIFI, LP_BT, LP_DND, LP_AIR, LP_SOUND, LP_CELL, LP_COLOR, LP_BATTERY, LP_TORCH, LP_COUNT };
 
 static const char *const k_name[LP_COUNT] = {
-    "Wi-Fi", "Bluetooth", "Do Not Disturb", "Airplane Mode", "Sounds", "Cellular", "Colors", "Battery"};
+    "Wi-Fi", "Bluetooth", "Do Not Disturb", "Airplane Mode", "Sounds", "Cellular", "Colors", "Battery",
+    "Flashlight"};
+
+/* Their order in the row; the last ones go when there is no room. */
+static const uint8_t k_order[LP_COUNT] = {LP_WIFI, LP_BT,    LP_DND,   LP_AIR,    LP_SOUND,
+                                          LP_CELL, LP_TORCH, LP_COLOR, LP_BATTERY};
 
 /* All but Colors, to keep the row short: the user can add it. The battery is always there
  * unless its look is "Hidden" (Settings > Power); its bit is not used any more. */
@@ -78,6 +85,8 @@ static bool here(int b)
         return snd_have() || aout_src() || part_src(PDA_FEAT_MICROPHONE);
     case LP_COLOR:
         return hal_lcd_info()->color;
+    case LP_TORCH:
+        return torch_present();
     default:
         return hal_battery_mv() > 0 && launcher_battery_style() != BATT_HIDDEN;
     }
@@ -133,7 +142,8 @@ int launcher_panel_fit(int w)
 {
     int sys[LP_COUNT], ns = 0;
     bool batt = false;
-    for (int b = 0; b < LP_COUNT; b++) {
+    for (int o = 0; o < LP_COUNT; o++) {
+        int b = k_order[o];
         if (b == LP_BATTERY) {
             batt = here(b);
         } else if ((chosen() & (1 << b)) && here(b)) {
@@ -215,6 +225,8 @@ static bool is_on(int b)
         return snd_dnd();
     case LP_COLOR:
         return ui_theme_is_color();
+    case LP_TORCH:
+        return torch_on();
     default:
         return false; /* not a switch */
     }
@@ -335,6 +347,9 @@ void launcher_panel_draw(ui_rect_t r, int pressed)
         case LP_COLOR:
             ui_fb_bitmap(x, y, k_seticons[SETI_SMALL_SUN], 16, 16, 2, ink);
             break;
+        case LP_TORCH:
+            ui_fb_bitmap(x, y, k_seticons[SETI_SMALL_TORCH], 16, 16, 2, ink);
+            break;
         default:
             draw_battery(c, ink);
             break;
@@ -421,6 +436,9 @@ static void open_page(int b)
     case LP_COLOR:
         settings_open_direct(&display_app);
         break;
+    case LP_TORCH:
+        os_switch_app(&flashlight_app);
+        break;
     default:
         settings_open_direct(&sounds_app);
         break;
@@ -448,6 +466,9 @@ static const char *flip(int b)
     case LP_DND:
         snd_set_dnd(on);
         return on ? "Do Not Disturb: alarms are silent too." : NULL;
+    case LP_TORCH:
+        torch_set(on);
+        break;
     default:
         cfg_set_bool("display.color", on);
         ui_theme_set_color(on); /* posts EVT_REDRAW */
@@ -467,7 +488,7 @@ const char *launcher_panel_tap(int i)
         return NULL;
     }
     int b = s_e[i].what;
-    if (b == LP_AIR || b == LP_DND || b == LP_COLOR) {
+    if (b == LP_AIR || b == LP_DND || b == LP_COLOR || b == LP_TORCH) {
         return flip(b);
     }
     open_page(b);

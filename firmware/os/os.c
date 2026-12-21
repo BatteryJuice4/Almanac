@@ -43,6 +43,7 @@
 #include "os/late.h"
 #include "os/keypad.h"
 #include "os/lid.h"
+#include "os/torch.h"
 #include "ui/phonebar.h"
 #include "os/exp.h"
 #include "os/part.h"
@@ -183,6 +184,24 @@ static bool volume_key(uint16_t code)
 static bool phone(void)
 {
     return hal_keypad() == HAL_KEYPAD_PHONE;
+}
+
+#define SIDE_HOLD_MS 1000 /* a side key held this long while closed: the flashlight on or off */
+
+static bool side_key(uint16_t code)
+{
+    return code == KEY_VOL_UP || code == KEY_VOL_DOWN;
+}
+
+/* A side key pressed and let go while closed: shows the small screen if it is set off and
+ * Settings says so (lid.keywake), else the volume. */
+static void side_short(uint16_t code)
+{
+    if (!lid_showing() && cfg_get_bool("lid.keywake", true)) {
+        lid_show();
+        return;
+    }
+    volume_key(code);
 }
 
 void os_init(void)
@@ -374,8 +393,19 @@ void os_power_cut(void)
 static bool keeps_going(void)
 {
     return gps_recording() || media_playing() || hal_lid_closed() /* its small screen */ ||
-           call_busy(); /* the screen goes dark at the ear */
+           call_busy() /* the screen goes dark at the ear */ || torch_on(); /* its pin stays driven */
 }
+
+/* A closed phone set to Sleep (Settings ▸ Phone, lid.sleep; docs/phone.md "Battery life"), with
+ * nothing playing or recording: the processor sleeps in place between events (hal_power_nap),
+ * woken by the modem, the lid, a side key, the RTC (the small screen's minute, an alarm). */
+static bool closed_sleeps(void)
+{
+    return hal_lid_closed() && cfg_get_bool("lid.sleep", true) && !gps_recording() &&
+           !media_playing() && !call_busy();
+}
+
+static bool s_cant_nap; /* the board can't sleep in place yet: Sleep waits awake */
 
 static bool can_turn_off(void)
 {
@@ -531,6 +561,7 @@ static bool power_off_now(const os_app_t *app)
     r.safe = safe_on();
     safe_clean_stop(); /* turning off is not a crash at start */
     seal_forget(); /* encrypted private records need an unlock again (os/seal.h) */
+    torch_set(false); /* (only an empty battery turns it off with the light on) */
     ui_clip_copies_clear(); /* the clipboard history lasts until the device turns off */
     cfg_save();
     ui_fb_set_clip(NULL);
@@ -577,15 +608,29 @@ static bool doze(void)
     hal_power_doze(true);
     s_in_bg = true; /* no dialogs: nobody sees them */
     powerlog_note(PWRLOG_OFF);
-    battuse_hold_one(BU_BG, gps_recording() ? "GPS" : media_playing() ? "Music"
-                                : call_busy() ? "Calls" : "Small screen");
     LOG_I(TAG, "dozing: %s", gps_recording()   ? "a track is recording"
                              : media_playing() ? "music is playing"
                              : call_busy()     ? "a call is going on"
-                                               : "closed");
+                             : hal_lid_closed() ? (closed_sleeps() ? "closed, asleep" : "closed")
+                                                : "the flashlight is on");
     lid_tick(true);
     bool woke = false;
+    const char *held = NULL;
+    uint16_t side = KEY_NONE; /* a side key pressed while closed: acts when let go, or held */
+    uint64_t side_at = 0;
+    bool side_used = false;
     while (!woke && keeps_going() && !s_cut && !s_quit) {
+        bool nap = !s_cant_nap && closed_sleeps();
+        const char *who = nap               ? "Asleep, closed"
+                          : gps_recording() ? "GPS"
+                          : media_playing() ? "Music"
+                          : call_busy()     ? "Calls"
+                          : hal_lid_closed() ? "Small screen"
+                                            : "Flashlight";
+        if (who != held) { /* who keeps the processor busy (Battery Use) */
+            held = who;
+            battuse_hold_one(nap ? BU_STANDBY : BU_BG, who);
+        }
         int64_t alarm = alarm_next();
         int32_t wait = -1;
         if (alarm >= 0) {
@@ -597,6 +642,7 @@ static bool doze(void)
             LOG_W(TAG, "battery empty: the track ends here");
             gps_record_stop(); /* saved; then off for real */
             media_stop();
+            torch_set(false);
             break;
         }
         wait = empty > 0 && (wait < 0 || empty < wait) ? empty : wait;
@@ -605,7 +651,17 @@ static bool doze(void)
         wait = lid >= 0 && (wait < 0 || lid < wait) ? lid : wait;
         int32_t ca = call_wait_ms();
         wait = ca >= 0 && (wait < 0 || ca < wait) ? ca : wait;
-        evt_get(&e, wait < 0 || wait > 60000 ? 60000 : wait); /* a minute at most: battuse */
+        if (side != KEY_NONE && !side_used) { /* held long enough: the flashlight */
+            uint64_t gone = hal_time_ms() - side_at;
+            int32_t left = gone >= SIDE_HOLD_MS ? 0 : (int32_t)(SIDE_HOLD_MS - gone);
+            wait = wait < 0 || left < wait ? left : wait;
+        }
+        wait = wait < 0 || wait > 60000 ? 60000 : wait; /* a minute at most: battuse, mail */
+        if (nap && wait > 0 && !hal_power_nap(wait)) {
+            s_cant_nap = true; /* the board can't yet: wait awake from now on */
+            nap = false;
+        }
+        evt_get(&e, nap ? 0 : wait);
         mail_tick(); /* texts, mail and alerts come in while it is closed */
         cell_tick();
         call_tick();
@@ -621,6 +677,12 @@ static bool doze(void)
         case EVT_KEY_DOWN:
             /* the side keys don't wake it while closed */
             snd_handle(&e); /* a ringing phone falls silent */
+            if (hal_lid_closed() && side_key(e.key.code) && !call_busy()) {
+                side = e.key.code; /* when let go: the volume or the small screen; held: the light */
+                side_at = hal_time_ms();
+                side_used = false;
+                break;
+            }
             woke = !volume_key(e.key.code) && !hal_lid_closed();
             break;
         case EVT_CHAR: /* a phone's OK and number keys */
@@ -641,10 +703,21 @@ static bool doze(void)
             if (woke) {
                 call_lid(false); /* answers */
             }
+            if (e.key.code == side) {
+                if (!side_used) {
+                    side_short(side);
+                }
+                side = KEY_NONE;
+            }
             break;
         default:
             os_sys_handle(&e); /* the module's data, Wi-Fi, plugging... */
             break;
+        }
+        if (side != KEY_NONE && !side_used && hal_time_ms() - side_at >= SIDE_HOLD_MS &&
+            ((evt_keys_held() >> side) & 1u)) {
+            side_used = true;
+            torch_toggle();
         }
         lid_tick(false);
         woke = woke || (call_ringing() && !hal_lid_closed());

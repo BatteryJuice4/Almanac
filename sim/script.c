@@ -1373,6 +1373,41 @@ static script_result_t run_line(int argc, char **argv, uint32_t *wait_ms)
         }
         return SCRIPT_CONTINUE;
     }
+    if (strcmp(cmd, "napped") == 0 && argc <= 2) {
+        /* napped [none]: the closed phone slept in place (hal_power_nap) since the last check */
+        static unsigned seen;
+        bool napped = sim_naps() != seen, want = argc == 1;
+        seen = sim_naps();
+        if (napped != want) {
+            fail("napped: it %s", napped ? "slept in place" : "did not sleep in place");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "torch") == 0 && argc <= 3 && !strcmp(argv[1], "flashed")) {
+        /* torch flashed [none]: the photo flash fired since the last check */
+        static unsigned seen;
+        bool fired = sim_torch_flashes() != seen, want = argc == 2;
+        seen = sim_torch_flashes();
+        if (fired != want) {
+            fail("torch flashed: it %s", fired ? "flashed" : "did not flash");
+        }
+        return SCRIPT_CONTINUE;
+    }
+    if (strcmp(cmd, "torch") == 0 && argc == 3 && !strcmp(argv[1], "is")) {
+        /* torch is off | on | flash | PCT: the flashlight (phone_sim.c) */
+        int t = sim_torch();
+        bool ok = !strcmp(argv[2], "off")     ? t == 0 && !sim_torch_flash()
+                  : !strcmp(argv[2], "on")    ? t > 0
+                  : !strcmp(argv[2], "flash") ? sim_torch_flash()
+                  : parse_int(argv[2], &x)    ? t == x
+                                              : false;
+        if (!ok) {
+            char msg[40];
+            snprintf(msg, sizeof(msg), "%d%%%s, not %s", t, sim_torch_flash() ? " (flash)" : "", argv[2]);
+            fail("torch is: the flashlight is at %s", msg);
+        }
+        return SCRIPT_CONTINUE;
+    }
     if (strcmp(cmd, "sound") == 0 && argc >= 3 && !strcmp(argv[1], "was")) {
         /* sound was none | key|message|alarm|beep sound|vibrate|both: since the last time */
         static const char *const what[] = {"none", "key", "message", "alarm"};

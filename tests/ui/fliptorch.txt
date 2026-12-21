@@ -1,0 +1,56 @@
+# themes: mono
+# device: phone
+# The flashlight (os/torch.c, docs/phone.md "Flashlight"): the Flashlight app (apps/flashlight) with
+# its brightness, the launcher's Options menu (a phone has no quick buttons), Camera's flash.
+settime 2026-12-20T08:00
+wait 1500
+app flashlight
+wait 200
+check fliptorch_app_$THEME
+key ok                            # Turn On
+wait 100
+torch is 50
+check fliptorch_on_$THEME
+key down                          # Low
+wait 50
+key right
+wait 50
+key right                         # High
+wait 50
+key ok
+wait 100
+torch is 100
+key end                           # the launcher: the light stays on
+wait 300
+torch is 100
+key soft1                         # Menu
+wait 200
+check fliptorch_menu_$THEME       # Options: Flashlight Off
+key down
+wait 50
+key down
+wait 50
+key down                          # Flashlight Off
+wait 50
+key ok
+wait 200
+torch is off
+check fliptorch_said_$THEME
+camera picture still_life
+app camera
+wait 1500
+key soft1                         # Menu
+wait 200
+check fliptorch_cammenu_$THEME    # Flash: Off
+key down
+wait 50
+key down                          # Flash: Off
+wait 50
+key ok                            # now on
+wait 200
+check fliptorch_flashon_$THEME
+torch flashed none
+key ok                            # take a photo
+wait 3000
+torch flashed                     # lit while it was taken
+torch is off                      # and off once its data came

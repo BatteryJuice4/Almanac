@@ -1,0 +1,46 @@
+# themes: mono
+# device: phone
+# A closed phone (docs/phone.md "Battery life" and "Flashlight"): Settings ▸ When Closed; set to
+# Sleep (the default) it sleeps in place between events (os/os.c closed_sleeps, hal_power_nap);
+# the small screen set off is blank and a side key shows it for 10 s (os/lid.c); a side key held
+# a second turns the flashlight on and off (os/torch.c); set to Doze it stays awake.
+settime 2026-12-20T08:00
+wait 1500
+app setclosed
+wait 200
+check flipclosed_page_$THEME
+key down
+wait 50
+check flipclosed_ring_$THEME     # the ring on "Small screen on"
+key ok                           # off
+wait 100
+check flipclosed_off_$THEME      # "A side key shows it" can be chosen now
+lid close
+wait 2000
+napped                           # asleep in place
+checklid flipclosed_blank_$THEME # set off: blank
+key volup                        # a side key: shown for 10 s
+wait 300
+checklid flipclosed_shown_$THEME
+wait 11000
+checklid flipclosed_blank_$THEME # blank again
+key volup down                   # held a second: the flashlight (Medium)
+wait 1200
+torch is 50
+key volup up
+wait 100
+torch is 50
+checklid flipclosed_blank_$THEME # holding it didn't show the screen
+key voldown down                 # and off again
+wait 1200
+key voldown up
+torch is off
+napped                           # (still asleep in place meanwhile)
+setting lid.sleep 0              # Doze
+lid open
+wait 500
+lid close
+wait 2000
+napped none
+lid open
+wait 500

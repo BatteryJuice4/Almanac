@@ -26,6 +26,7 @@
 #define OS_APP_NEEDS_CALLS 0x200u /* only where there are voice calls (os/call.h) */
 #define OS_APP_LETTERS 0x100u /* its list takes letters (writing starts a new record): a phone's
                                  number keys type letters there, not digits */
+#define OS_APP_NEEDS_TORCH 0x400u /* only where there is a flashlight (os/torch.h) */
 #define OS_APP_RECEIVES 0x40u /* takes text sent to it (Send To: os/open.h, open_take) */
 
 typedef struct {

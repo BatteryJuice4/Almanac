@@ -30,8 +30,10 @@
 #include "os/recid.h"
 #include "os/tz.h"
 #include "os/tr.h"
+#include "ui/toast.h"
 #include "ui/draw.h"
 #include "ui/form.h"
+#include "os/torch.h"
 #include "ui/textcmp.h"
 #include "ui/utf8.h"
 
@@ -43,7 +45,8 @@ static bool phone(void)
 static bool offered(const os_app_t *a)
 {
     return !(a->flags & OS_APP_HIDDEN) && !(phone() && (a->flags & OS_APP_NEEDS_PEN)) &&
-           !(!phone() && (a->flags & OS_APP_NEEDS_CALLS));
+           !(!phone() && (a->flags & OS_APP_NEEDS_CALLS)) &&
+           !((a->flags & OS_APP_NEEDS_TORCH) && !torch_present());
 }
 
 /* Designed as 4 x 3 cells of 57 x 66 in the 240 x 240 app area; a bigger area fits more
@@ -68,7 +71,7 @@ static bool offered(const os_app_t *a)
 #define PAGER_W     14  /* the arrows when there are more cards than fit */
 
 enum { ID_GRID = 1, ID_SCROLL, ID_CAT, ID_PANEL, ID_GLANCE };
-enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS, CMD_PANEL, CMD_SHOW };
+enum { CMD_DELETE = 1, CMD_CATEGORY, CMD_SORT, CMD_EDIT_CATS, CMD_PANEL, CMD_SHOW, CMD_TORCH };
 
 /* View: the apps shown, in order, laid out in rows (headings and rows of icons). */
 typedef struct {
@@ -134,12 +137,14 @@ static const ui_menu_item_t s_opt_items[] = {
     {CMD_EDIT_CATS, "Edit Categories...", 'E'},
     {CMD_PANEL, "Quick Buttons...", 'Q'},
 };
-static const ui_menu_item_t s_phone_items[] = { /* the category popup can't be tapped */
+/* A phone has no quick buttons: its flashlight is switched here (the last item, if it has one). */
+static ui_menu_item_t s_phone_items[] = { /* the category popup can't be tapped */
     {CMD_SHOW, "Show...", 'W'},
     {CMD_SORT, "Sort Apps...", 'S'},
     {CMD_EDIT_CATS, "Edit Categories...", 'E'},
+    {CMD_TORCH, "Flashlight On", 'L'},
 };
-static const ui_menu_t s_phone_menus[] = {{"Options", s_phone_items, 3}, {"App", s_app_items, 2}};
+static ui_menu_t s_phone_menus[] = {{"Options", s_phone_items, 3}, {"App", s_app_items, 2}};
 static const ui_menubar_t s_phone_menubar = {s_phone_menus, 2};
 static const ui_menu_t s_menus[] = {{"App", s_app_items, 2}, {"Options", s_opt_items, 3}};
 static const ui_menubar_t s_menubar = {s_menus, 2};
@@ -975,6 +980,8 @@ static bool phone_key(const evt_t *e)
 static void launcher_start(void)
 {
     if (phone()) { /* no quick buttons: their place in the status line (ui/phonebar.h) */
+        s_phone_menus[0].count = torch_present() ? 4 : 3;
+        s_phone_items[3].label = torch_on() ? "Flashlight Off" : "Flashlight On";
         s_form.menu = &s_phone_menubar;
         keypad_want_letters(true); /* they find an app */
         ui_phonebar_set_names("Menu", "Open", "Find");
@@ -1059,6 +1066,11 @@ static void do_command(int cmd)
         break;
     case CMD_PANEL:
         launcher_panel_choose(); /* EVT_REDRAW follows */
+        break;
+    case CMD_TORCH:
+        torch_toggle();
+        s_phone_items[3].label = torch_on() ? "Flashlight Off" : "Flashlight On";
+        ui_toast(torch_on() ? tr("Flashlight on") : tr("Flashlight off"), NULL, 0);
         break;
     case CMD_SHOW: {
         int v = ui_choose("Show", s_cat_items, s_cat_list.count, s_cat_list.sel);

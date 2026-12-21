@@ -114,6 +114,18 @@ static void v_display(char *out, int cap)
     }
 }
 
+static void v_closed(char *out, int cap)
+{
+    snprintf(out, (size_t)cap, "%s%s", cfg_get_bool("lid.sleep", true) ? tr("Sleep") : tr("Doze"),
+             cfg_get_bool("lid.screen", true) ? "" : tr(", small screen off"));
+}
+
+static bool has_lid(void)
+{
+    int w, h;
+    return hal_lid_info(&w, &h);
+}
+
 static void v_comfort(char *out, int cap)
 {
     const char *on[3];
@@ -356,6 +368,8 @@ static const row_t k_rows[] = {
     {SETI_PENCIL, "Words", v_words, &words_app, NULL, NULL, "typing writing dictionary"},
     {0, "Device", NULL, NULL, NULL, NULL, NULL},
     {SYS(PDA_ICON_BATTERY), "Power", v_power, &power_app, NULL, NULL, "battery energy charge"},
+    {SETI_FLIP, "When Closed", v_closed, &closed_app, NULL, has_lid,
+     "lid flip sleep doze small outer screen side key standby flashlight torch"},
     {SETI_BUTTONS, "Buttons", v_buttons, &buttons_app, NULL, NULL, "keys"},
     {SYS(PDA_ICON_LOCK), "Security", v_lock, &security_app, NULL, NULL, "password private lock"},
     {SETI_TARGET, "Touch Screen", NULL, &digitizer_app, NULL, has_pen, "digitizer calibrate pen stylus"},
@@ -404,6 +418,8 @@ static const sub_t k_subs[] = {
     {"Word Suggestions", &words_app, "complete"},
     {"Spelling Correction", &words_app, "autocorrect"},
     {"Text Shortcuts", &shortcuts_app, "abbreviations phrases expand"},
+    {"Small Screen", &closed_app, "lid outer clock", has_lid},
+    {"Flashlight Brightness", &closed_app, "torch light", has_lid},
     {"Battery History", &power_app, "chart"},
     {"Auto-off", &power_app, "sleep timeout minutes"},
     {"While It Is Off", &power_app, "background wake"},

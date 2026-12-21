@@ -1,0 +1,21 @@
+# themes: both
+# The flashlight on a device with a pen (os/torch.c, docs/phone.md "Flashlight"): its quick button
+# in the launcher's title row, a tap switching it (dark while on), the Flashlight app in the grid.
+settime 2026-12-20T09:00
+power battery 3900
+part builtin torch
+app launcher
+wait 100
+check torch_launcher_$THEME
+tap 149 8                      # the flashlight's button
+wait 100
+torch is 50
+check torch_on_$THEME          # dark: on
+tap 149 8
+wait 100
+torch is off
+down 149 8                     # held: its menu
+wait 600
+up 149 8
+wait 50
+check torch_hold_$THEME
