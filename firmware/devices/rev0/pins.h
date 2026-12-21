@@ -108,8 +108,9 @@
  * (GP26-29 are ADC only on the RP2350A).
  */
 
-/* Display: Sharp LS044Q7DH01 memory LCD on its own PIO-driven serial bus (header pins).
- * EXTCOMIN comes from the RTC's 1 Hz CLKOUT (no GPIO); EXTMODE is strapped high. */
+/* Display: Sharp LS044Q7DH01 memory LCD on its own PIO-driven serial bus (hardware/rev0 block 3,
+ * DRAWN). EXTCOMIN comes from the RTC's 1 Hz CLKOUT through 10 kΩ (no GPIO); EXTMODE is tied to
+ * the panel's 5 V. The 5 V is a TPS61099 boost (adjustable, 2 MΩ / 499 kΩ: 5.01 V). */
 #define LCD_NAME      "ls044"
 #define LCD_PANEL_W   320 /* as the spec counts them; turned to portrait by LCD_ROT */
 #define LCD_PANEL_H   240
@@ -119,17 +120,19 @@
 #define LCD_SCLK_HZ   2000000    /* the most LCP2111038A Table 6-3-1 allows (1 MHz typical) */
 #define LCD_EXTCOMIN(on) clock_rv3032_clkout(on)
 #define PIN_LCD_DISP     PORT_XPIN(0) /* DRAWN: the expander's P0, DISP, high = image shown */
-#define PIN_LCD_SCLK     26 /* PROVISIONAL: SCLK (PIO) */
-#define PIN_LCD_SI       27 /* PROVISIONAL: SI (PIO) */
-#define PIN_LCD_SCS      22 /* PROVISIONAL: SCS, active HIGH, a GPIO; on GP22 (freed by block 2)
-                             * since GP28 reads the battery; block 3 draws it */
+#define PIN_LCD_SCLK     8  /* DRAWN: SCLK (PIO) */
+#define PIN_LCD_SI       9  /* DRAWN: SI (PIO) */
+#define PIN_LCD_SCS      22 /* DRAWN: SCS, active HIGH, a GPIO (the plan had GP20, the card detect's
+                             * pin until block 7; the buzzer takes GP20 instead) */
 #define PIN_LCD_BOOST_EN PORT_XPIN(1) /* DRAWN: the expander's P1, the panel's 5 V boost, high = on */
 
 /* The front light: 4 white LEDs at the screen's corners in one series string on a TI
  * TPS61160 (CLAUDE.md §8, 2026-11-26): this pin is its CTRL input, high = on, PWM dimming at
- * 5-100 kHz (SLVS791), under 1 µA while held low. Its CTRL start-up timing (PWM mode, not
- * its one-wire mode) is to check at the schematic. */
-#define PIN_FRONTLIGHT_PWM 31 /* PROVISIONAL, inner pad: front-light LED driver PWM */
+ * 5-100 kHz (SLVS791E), under 1 µA once held low for 2.5 ms. A PWM low time under 260 µs
+ * never selects its one-wire (EasyScale) mode: at 25 kHz it is at most 40 µs. 10 mA at full
+ * duty (20 Ω sense resistor, block 3). */
+#define PIN_FRONTLIGHT_PWM  27 /* DRAWN: the TPS61160's CTRL */
+#define PIN_FRONTLIGHT_TWIN 41 /* DRAWN: joined to GP27 by 1 kΩ on the module: kept floating */
 #define LIGHT_PWM_HZ 25000 /* above hearing, in case the driver's inductor sings */
 #define PIN_BUZZER_PWM     37 /* PROVISIONAL, inner pad: piezo buzzer */
 #define PIN_TOUCH_PENIRQ   38 /* PROVISIONAL, inner pad: TSC2007 PENIRQ, active low; wakes */
@@ -138,7 +141,8 @@
 #define PIN_BATT_ADC       42 /* DRAWN: the battery divider on GP28, read as ADC2 (GP42) */
 #define PIN_BATT_ADC_TWIN  28 /* DRAWN: the edge pin, joined to GP42 by 1 kΩ on the module: kept
                                * an input with no pull, or it would load the divider */
-#define PIN_WHEEL_ADC      41 /* PROVISIONAL, inner pad: brightness wheel wiper (ADC1) */
+#define PIN_WHEEL_ADC      40 /* PROVISIONAL: the wheel on GP26, read as ADC0 (GP40); block 10 */
+#define PIN_WHEEL_ADC_TWIN 26 /* PROVISIONAL: the edge pin, joined to GP40 by 1 kΩ: kept floating */
 #define PIN_SENSE_EN       PORT_XPIN(7) /* DRAWN: the expander's P7: the divider's switch + wheel */
 #define PIN_VIBRATE        46 /* PROVISIONAL, inner pad: vibration motor MOSFET, high = on */
 /* Rev 0 buttons: a 4 x 4 matrix on the TCA8418 (user, 2026-11-26): ROW0-3 x COL0-3, a

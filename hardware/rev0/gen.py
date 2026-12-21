@@ -103,12 +103,37 @@ def tps63802():
         keywords="buck-boost regulator")
 
 
+def tps61099():
+    """TI TPS61099DRV, the adjustable version (SLVSD88M Table 5-1; pin 7 is the thermal pad, to GND)."""
+    return make_ic(
+        "TPS61099", "U", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+        "https://www.ti.com/lit/ds/symlink/tps61099.pdf",
+        "Synchronous boost converter, 0.7-5.5 V in, adjustable out (FB 1.0 V), 1 uA quiescent, true disconnect",
+        left=[("6", "VIN", "power_in"), None, ("4", "EN", "input")],
+        right=[("2", "VOUT", "power_out"), None, ("3", "FB", "input")],
+        top=[("5", "SW", "passive")],
+        bottom=[("1", "GND", "power_in"), ("7", "EP", "passive")], width=15.24,
+        keywords="boost regulator memory LCD")
+
+
+def tps61160():
+    """TI TPS61160DRV (SLVS791E pin functions; pin 7 is the thermal pad, to GND)."""
+    return make_ic(
+        "TPS61160", "U", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+        "https://www.ti.com/lit/ds/symlink/tps61160.pdf",
+        "White LED driver (boost, 38 V open-LED protection), 2.7-18 V in, FB 200 mV, PWM dimming on CTRL",
+        left=[("6", "VIN", "power_in"), None, ("5", "CTRL", "input"), None, ("2", "COMP", "passive")],
+        right=[("4", "SW", "passive"), None, ("1", "FB", "input")],
+        bottom=[("3", "GND", "power_in"), ("7", "EP", "passive")], width=15.24,
+        keywords="LED driver backlight boost")
+
+
 def write_lib():
     os.makedirs(os.path.join(HERE, "lib"), exist_ok=True)
     with open(os.path.join(HERE, "lib", "almanac.kicad_sym"), "w") as f:
         f.write('(kicad_symbol_lib\n  (version 20241209)\n  (generator "almanac_gen")\n'
                 '  (generator_version "10.0")\n')
-        for sym in (pico_plus_2_w(), bq25185(), tps63802()):
+        for sym in (pico_plus_2_w(), bq25185(), tps63802(), tps61099(), tps61160()):
             f.write(sym + "\n")
         f.write(")\n")
     with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
@@ -201,6 +226,10 @@ def block1(path, page):
     s.no_connect(p("35"))
     # Block 2: GP28 reads the battery divider (the ADC is GP42, joined to GP28 through 1 kOhm on the module).
     s.term(U, um, "34", "glabel", "BATT_ADC", length=7.62, shape="input")
+    # Block 3: the display's bus (PIO: SCLK and SI on GP8/GP9, SCS a GPIO on GP22) and the front light's PWM on
+    # GP27 (its ADC twin GP41 is kept floating by the firmware).
+    for num, net in (("11", "LCD_SCLK"), ("12", "LCD_SI"), ("29", "LCD_SCS"), ("32", "FL_PWM")):
+        s.term(U, um, num, "glabel", net, length=7.62, shape="output")
 
     # Ground's power flag (the battery, through passive parts, is its source); +3V3 is driven by block 2.
     s.power("power:GND", (226.06, 106.68))
@@ -219,13 +248,14 @@ def block1(path, page):
            "3V3_EN pull-up (R5, into our low 3V3_EN) and its 150k/75k VSYS sense divider (R17/R16):\n"
            "roughly 25 + 12 uA (estimate). If it matters, remove R5 and R17 on the module.",
            (30.48, 172.72))
-    s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery). Each later block wires its own\n"
+    s.text("Pins: only those of the blocks drawn so far are wired here (1: power, RUN, I2C; 2: GP28 battery;\n"
+           "3: GP8/GP9/GP22 display, GP27 front light). Each later block wires its own\n"
            "pins and changes firmware/devices/rev0/pins.h in the same commit (the plan: hardware/rev0/README.md).\n"
            "Reserved on the module: GP23/24/25/29 (radio), GP43 (VSYS sense), GP45 (BOOT), GP47 (PSRAM CS).\n"
            "USB data stays on the module's own USB-C. SWD is on its 3-pin JST connector.",
            (30.48, 195.58))
     s.text("Test points (docs/bringup.md): TP1 GND, TP2 +3V3, TP3 VBUS_USB, TP4 RUN, TP5 SDA, TP6 SCL;\n"
-           "block 2 adds TP7 VBAT and TP8 VSYS, block 3 +5V_LCD.", (30.48, 215.9))
+           "block 2 adds TP7 VBAT and TP8 VSYS, block 3 TP9 +5V_LCD.", (30.48, 215.9))
     return s
 
 
@@ -422,6 +452,150 @@ def block2(path, page):
     return s
 
 
+# ---------------------------------------------------------------------------------------------------
+# Block 3: the display, its 5 V boost, and the front light
+
+def block3(path, page):
+    s = Sheet("03_display", PROJECT, path, title="Rev 0: the display and the front light", page=page)
+    s.date, s.rev = DATE, "0.1"
+    s.comments = ["Block 3 of 12 (hardware/rev0/README.md)", "Draft: not reviewed, not ordered"]
+    for lib, name in (("power", "GND"), ("Device", "R"), ("Device", "C"), ("Device", "L"),
+                      ("Device", "D_Schottky"), ("Connector_Generic", "Conn_01x02"),
+                      ("Connector_Generic_MountingPin", "Conn_01x10_MountingPin"), ("Connector", "TestPoint")):
+        s.use(f"{lib}:{name}", stock(lib, name))
+    s.use("almanac:TPS61099", tps61099())
+    s.use("almanac:TPS61160", tps61160())
+
+    def two(lib, ref, value, at, top, bot, fp, props=None, rot=0, length=2.54):
+        dx = 2.54 if rot == 0 else 3.81
+        s.symbol(lib, ref, value, at, rot=rot, footprint=fp, props=props or {},
+                 ref_at=(at[0] + dx, at[1] - 1.27), val_at=(at[0] + dx, at[1] + 1.27))
+        n1, n2 = ("1", "2") if rot == 0 else ("2", "1")
+        for n, t in ((n1, top), (n2, bot)):
+            s.term(lib, at, n, t[0], t[1] if len(t) > 1 else None, rot=rot, length=length,
+                   shape=t[2] if len(t) > 2 else "bidirectional")
+
+    def props(lcsc, note, mpn=""):
+        return {k: x for k, x in (("LCSC", lcsc), ("MPN", mpn), ("Note", note)) if x}
+
+    R = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_R0402: two(  # noqa: E731
+        "Device:R", ref, v, at, top, bot, fp, props(lcsc, note))
+    C = lambda ref, v, at, top, bot, lcsc="", note="", fp=FP_C0402: two(  # noqa: E731
+        "Device:C", ref, v, at, top, bot, fp, props(lcsc, note))
+    G = ("gnd",)
+    lab = lambda n: ("label", n)  # noqa: E731
+    glab = lambda n, shape="bidirectional": ("glabel", n, shape)  # noqa: E731
+    V5 = glab("+5V_LCD")  # global labels on this sheet: their text sits on the wire, so 0.5 mm rows stay legible
+
+    def gnd_pair(lib, at, a, b):
+        """Pins a and b to one ground symbol: a's stub, then a wire through b's stub end."""
+        ea = s.term(lib, at, a, "wire")
+        eb = s.term(lib, at, b, "gnd")
+        s.wire(ea, (ea[0], eb[1]), eb) if ea[0] != eb[0] else s.wire(ea, eb)
+
+    # --- The panel: Sharp LS044Q7DH01 on its 10-pin 0.5 mm FPC (LCP2111038A section 4, 8-1, 9).
+    j3 = (88.9, 76.2)
+    J = "Connector_Generic_MountingPin:Conn_01x10_MountingPin"
+    s.symbol(J, "J3", "LS044Q7DH01", j3, footprint="Connector_FFC-FPC:Hirose_FH12-10S-0.5SH_1x10-1MP_P0.50mm_Horizontal",
+             props={"MPN": "FH12-10S-0.5SH(55)", "Note": "provisional: the contact side and pin 1 end must match the "
+                    "panel's FPC (Sharp names SMK CFP-4610-0150F / Molex 51441-1093H, lower contact)"},
+             ref_at=(j3[0] - 2.54, j3[1] - 15.24), val_at=(j3[0] + 3.81, j3[1] + 21.59))
+    fpc = [("1", glab("LCD_SCLK", "input")), ("2", glab("LCD_SI", "input")), ("3", glab("LCD_SCS", "input")),
+           ("4", glab("LCD_EXTCOMIN")), ("5", glab("LCD_DISP", "input")), ("6", V5), ("7", V5),
+           ("8", V5)]
+    for num, t in fpc:
+        s.term(J, j3, num, t[0], t[1] if len(t) > 1 else None, length=10.16,
+               shape=t[2] if len(t) > 2 else "bidirectional")
+    e9 = s.term(J, j3, "9", "wire", length=5.08)
+    e10 = s.term(J, j3, "10", "wire", length=5.08)
+    s.wire(e9, e10)
+    s.wire(e10, (e10[0], e10[1] + 5.08))
+    s.power("power:GND", (e10[0], e10[1] + 5.08))
+    s.term(J, j3, "MP", "gnd")
+    s.text("1 SCLK, 2 SI, 3 SCS (high = selected),\n4 EXTCOMIN, 5 DISP, 6 VDDA, 7 VDD,\n"
+           "8 EXTMODE (high: COM inversion from\nEXTCOMIN), 9 VSS, 10 VSSA", (96.52, 60.96))
+    C("C11", "1uF", (48.26, 111.76), V5, G, lcsc="C52923", note="at VDD (pin 7), section 9", fp=FP_C0402)
+    C("C12", "1uF", (60.96, 111.76), V5, G, lcsc="C52923", note="at VDDA (pin 6), section 9", fp=FP_C0402)
+    C("C13", "100nF", (73.66, 111.76), glab("LCD_DISP", "input"), G, lcsc="C1525", note="at DISP (ESD), section 9")
+    # EXTCOMIN from the RTC's CLKOUT (block 4), set to 1 Hz by the firmware. The resistor limits what flows
+    # into the panel's input while its 5 V is off, and while a fresh RV-3032 still puts out 32.768 kHz.
+    R("R22", "10k", (30.48, 111.76), glab("RTC_CLKOUT", "input"), glab("LCD_EXTCOMIN"), lcsc="C25744",
+      note="series, CLKOUT to EXTCOMIN (CLAUDE.md §8)")
+
+    # --- +5V_LCD: TPS61099 adjustable boost from VSYS (SLVSD88M section 8.2, its memory-LCD example),
+    # enabled by the expander (LCD_BOOST_EN, pulled down in block 2), fully disconnected when off.
+    u5 = (205.74, 71.12)
+    B = "almanac:TPS61099"
+    s.symbol(B, "U5", "TPS61099", u5, props={"MPN": "TPS61099DRVR"},
+             ref_at=(u5[0] - 5.08, u5[1] - 10.16), val_at=(u5[0] + 2.54, u5[1] - 10.16))
+    s.term(B, u5, "6", "glabel", "VSYS", length=7.62)
+    s.term(B, u5, "4", "glabel", "LCD_BOOST_EN", length=7.62, shape="input")
+    s.term(B, u5, "5", "label", "SW_LCD", length=5.08)
+    s.term(B, u5, "2", "glabel", "+5V_LCD", length=7.62)
+    s.term(B, u5, "3", "label", "FB_LCD", length=7.62)
+    gnd_pair(B, u5, "7", "1")
+    two("Device:L", "L2", "2.2uH", (180.34, 50.8), glab("VSYS"), lab("SW_LCD"), "Inductor_SMD:L_Murata_DFE201610P",
+        {"MPN": "DFE201610E-2R2M", "Note": "section 8.2.2.4: 2.2 uH for VOUT above 3 V"})
+    R("R23", "2M", (246.38, 68.58), V5, lab("FB_LCD"), note="1%: 1.0 V x (2M + 499k) / 499k = 5.01 V")
+    s.wire((246.38, 74.93), (246.38, 82.55))  # R23's foot to R24's head
+    R("R24", "499k", (246.38, 88.9), ("wire",), G, note="1%: 2 uA, 40 x the FB leakage at most (50 nA)")
+    C("C14", "10uF", (170.18, 101.6), glab("VSYS"), G, lcsc="C19702", note="10 V+, X5R, at VIN", fp=FP_C0603)
+    C("C15", "10uF", (259.08, 101.6), V5, G, lcsc="C15850", note="10 V+, X5R, at VOUT (2 x 10 uF, Figure 8-1)",
+      fp=FP_C0805)
+    C("C16", "10uF", (271.78, 101.6), V5, G, lcsc="C15850", note="10 V+, X5R, at VOUT", fp=FP_C0805)
+    s.glabel("+5V_LCD", (287.02, 66.04), 270)
+    s.symbol("Connector:TestPoint", "TP9", "+5V_LCD", (287.02, 66.04), footprint=FP_TP, in_bom=False,
+             ref_at=(289.56, 63.5), val_at=(289.56, 60.96), hide_val=True)
+
+    # --- The front light (decisions 2026-11-26): 4 white LEDs in one series string on a TPS61160 (SLVS791E,
+    # the typical application), PWM dimming on CTRL from GP27 (5-100 kHz; the firmware uses 25 kHz). The
+    # string sits at the screen's corners, off the board, on J4.
+    u6 = (205.74, 157.48)
+    F = "almanac:TPS61160"
+    s.symbol(F, "U6", "TPS61160", u6, props={"MPN": "TPS61160DRVR"},
+             ref_at=(u6[0] - 5.08, u6[1] - 12.7), val_at=(u6[0] + 2.54, u6[1] - 12.7))
+    s.term(F, u6, "6", "glabel", "VSYS", length=7.62)
+    s.term(F, u6, "5", "glabel", "FL_PWM", length=7.62, shape="input")
+    s.term(F, u6, "2", "label", "FL_COMP", length=7.62)
+    s.term(F, u6, "4", "label", "FL_SW", length=5.08)
+    s.term(F, u6, "1", "label", "FL_FB", length=7.62)
+    gnd_pair(F, u6, "7", "3")
+    two("Device:L", "L3", "22uH", (180.34, 132.08), glab("VSYS"), lab("FL_SW"),
+        "Inductor_SMD:L_Taiyo-Yuden_NR-30xx", {"MPN": "NR3015T220M", "Note": "8.2.1.2.2: 22 uH (10-22 uH); "
+                                                 "about 0.5 A saturation is plenty for one 10 mA string"})
+    d4 = (241.3, 142.24)
+    s.symbol("Device:D_Schottky", "D4", "B5819W", d4, rot=180, footprint="Diode_SMD:D_SOD-123",
+             props={"LCSC": "C8598", "Note": "40 V, above the 38 V open-LED limit"},
+             ref_at=(d4[0] - 2.54, d4[1] - 2.54), val_at=(d4[0] - 2.54, d4[1] + 3.81))
+    s.term("Device:D_Schottky", d4, "2", "label", "FL_SW", rot=180, length=5.08)
+    s.term("Device:D_Schottky", d4, "1", "label", "FL_OUT", rot=180, length=5.08)
+    C("C17", "1uF", (170.18, 185.42), glab("VSYS"), G, lcsc="C52923", note="25 V, X5R, at VIN (C1)", fp=FP_C0402)
+    C("C18", "1uF", (264.16, 165.1), lab("FL_OUT"), G, note="50 V, X7R (C2): sees the 38 V open-LED limit "
+      "when J4 is unplugged", fp=FP_C0805)
+    C("C19", "220nF", (182.88, 185.42), lab("FL_COMP"), G, note="COMP (C3, section 8.2.1.2.4)")
+    R("R25", "20", (251.46, 180.34), lab("FL_FB"), G, note="1%: 200 mV / 20 ohm = 10 mA at full duty")
+    j4 = (284.48, 157.48)
+    s.symbol("Connector_Generic:Conn_01x02", "J4", "Front light", j4,
+             footprint="Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal",
+             props={"Note": "4 white LEDs in series at the screen's corners: pin 1 anode end, pin 2 cathode end"},
+             ref_at=(j4[0] + 2.54, j4[1] - 2.54), val_at=(j4[0] + 2.54, j4[1] + 5.08))
+    s.term("Connector_Generic:Conn_01x02", j4, "1", "label", "FL_OUT", length=7.62)
+    s.term("Connector_Generic:Conn_01x02", j4, "2", "label", "FL_FB", length=7.62)
+
+    s.text("Display power (LCP2111038A section 6-2): +5V_LCD up (LCD_BOOST_EN), pixel memory cleared, DISP high,\n"
+           "EXTCOMIN running; off in the reverse order (drivers/lcd_sharp.c). The image is kept only while +5V_LCD\n"
+           "is on, so the boost stays on while the device sleeps with the screen showing: panel about 50 uA at 5 V\n"
+           "(still image), TPS61099 about 1 uA, its divider 2 uA. Off: the TPS61099 disconnects its output.\n"
+           "SCLK, SI, SCS are driven low and DISP is pulled low while the panel is off, so nothing back-powers it.",
+           (25.4, 205.74))
+    s.text("Front light: GP27 PWM into CTRL (internal 800k pull-down); CTRL low for 2.5 ms shuts the TPS61160 down\n"
+           "(under 1 uA). LED current 10 mA at full duty (R25 = 10 ohm gives 20 mA if the light is too dim).\n"
+           "The PWM's low time (under 40 us at 25 kHz) stays far below the 260 us that would select EasyScale.\n"
+           "Layout (user, CLAUDE.md §10): both boosts' input and output capacitor loops; the FPC at the panel's tail.",
+           (25.4, 233.68))
+    return s
+
+
 def bq_fp():
     return "Package_DFN_QFN:Texas_DLH0010A_WSON-10-1EP_2.2x2mm_P0.4mm_EP0.9x1.5mm"
 
@@ -431,6 +605,7 @@ def bq_fp():
 BLOCKS = [
     ("01 Module and skeleton", "sheets/01_module.kicad_sch", block1),
     ("02 Power", "sheets/02_power.kicad_sch", block2),
+    ("03 Display", "sheets/03_display.kicad_sch", block3),
 ]
 
 

@@ -58,9 +58,9 @@ make everything fit on Rev 0:
 | GP14 | **IR TX: the 940 nm LED and the IrDA TXD** (PIO) | IR LED only |
 | GP15 | IR receiver output | same |
 | GP16-GP19 | microSD spi0 MISO / CS / SCK / MOSI | same |
-| **GP20** | **Display SCS** | card detect (now TCA8418) |
+| **GP20** | **Buzzer PWM** (swapped with GP22 at block 3) | card detect (now TCA8418) |
 | **GP21** | **IrDA RXD** (PIO) | SD power (now expander) |
-| **GP22** | **Buzzer PWM** | IR receiver power (now expander) |
+| **GP22** | **Display SCS** (swapped with GP20 at block 3) | IR receiver power (now expander) |
 | **GP26** | **Brightness wheel (ADC0, through GP40)** | display SCLK |
 | **GP27** | **Front light PWM** | display SI |
 | **GP28** | **Battery divider (ADC2, through GP42)** | display SCS |
@@ -107,8 +107,8 @@ Either way: the charger's input comes from the module's VBUS pin (USB-C on the m
   (helpers in `../tools/kisch.py`); once a sheet is edited in KiCad, edit it there and drop its function from
   `gen.py`.
 - Check: `kicad-cli sch erc hardware/rev0/rev0.kicad_sch`. **Expected until the blocks are done:** "pin not
-  connected" on the module's GPIOs that later blocks wire (23 after block 2), and "label connected to only one
-  pin" on nets whose other end is a later block (QI_5V: 12; CHG_STAT1/2: 6). Every other finding is fixed.
+  connected" on the module's GPIOs that later blocks wire (19 after block 3), and "label connected to only one
+  pin" on nets whose other end is a later block (QI_5V: 12; CHG_STAT1/2: 6; RTC_CLKOUT: 4). Every other finding is fixed.
 - Review: kicad-happy (installed 2026-12-21, v3.0.3):
   `python3 ~/.claude/plugins/cache/kicad-happy/kicad-happy/3.0.3/skills/kicad/scripts/analyze_schematic.py
   hardware/rev0/rev0.kicad_sch --text --stage schematic`, plus a hand review (per block below). Block 1 was
@@ -149,6 +149,26 @@ battery reads on GP28 (ADC on GP42, GP28 kept floating); the display's SCS sits 
 provisional pin): **block 3 keeps SCS on GP22 and the buzzer takes GP20 in block 10**, a swap within the plan
 (both plain outputs) since GP20 stays the card-detect line until block 7. Rev 1 keeps the earlier map in its
 own `devices/rev1/pins.h`.
+
+**Block 3 (2026-12-21): done as a draft.** The panel's 10-pin 0.5 mm FPC (J3; LCP2111038A sections 4, 8-1, 9:
+1 uF at VDD and at VDDA, 100 nF at DISP, EXTMODE to the 5 V, both grounds and the connector's tabs to GND):
+SCLK and SI on GP8/GP9 (PIO), SCS on GP22, DISP from the expander, EXTCOMIN from the RTC's CLKOUT (block 4)
+through 10k. **+5V_LCD:** the adjustable TPS61099DRV from VSYS (SLVSD88M 8.2, its memory-LCD example: 2.2 uH,
+10 uF in, 2 x 10 uF out), enabled by the expander's LCD_BOOST_EN; the divider is 2M/499k (5.01 V, 2 uA) in
+place of TI's 1M/249k (4 uA): with the FB pin's worst leakage (50 nA) the output stays under 5.12 V, inside
+the panel's 4.8-5.5 V. Test point TP9. **Front light:** TPS61160DRV (SLVS791E typical application: 22 uH,
+B5819W, 1 uF in, 1 uF 50 V out, since unplugging the LEDs lets it rise to the 38 V limit, 220 nF COMP), CTRL
+PWM from GP27, 20 ohm sense resistor = **10 mA at full duty** (a first choice, CLAUDE.md §8 item 1: 10 ohm gives
+20 mA), the four corner LEDs in series off the board on J4 (JST SH 2-pin). GP27's twin GP41 and the wheel's
+twin GP26 are kept floating by their drivers.
+
+To check when the parts arrive: the FPC connector's contact side and pin 1 end against the panel's tail (the
+FH12 footprint is a placeholder for the parts Sharp names); the LED part (white, side-emitting, about 3 V,
+rated for 10-20 mA).
+
+kicad-happy on block 3: no new warning; it reads the boost's output as 5.008 V (right) and finds both
+switching regulators and the LED driver; "no ESD" on J3 and J4 is accepted (inside the case, not user
+connectors, CLAUDE.md §10 rule 4 covers the external ones).
 
 ## The blocks, in order
 

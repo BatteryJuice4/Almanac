@@ -5,6 +5,8 @@
  * pins.h:
  *   PIN_WHEEL_ADC     adc                   the wheel's middle contact
  *   PIN_SENSE_EN      out                   powers the wheel and the divider, high = on
+ *   PIN_WHEEL_ADC_TWIN in?                  a pin joined to PIN_WHEEL_ADC on the board, kept
+ *                                           floating (Rev 0: GP26, joined to GP40 by 1 kΩ)
  *
  * A task reads it WHEEL_EVERY_MS apart while awake (CLAUDE.md §2: "a few times a second
  * while awake, never while asleep"), filters it (drivers/wheel.h: dead bands at both ends,
@@ -55,6 +57,9 @@ const drv_t drv_wheel_adc = {"brightness wheel", start};
 static drv_state_t start(void)
 {
     sense_start();
+#ifdef PIN_WHEEL_ADC_TWIN
+    port_pin(PIN_WHEEL_ADC_TWIN, PORT_FLOAT); /* no pull to load the wheel */
+#endif
     drv_note(&drv_wheel_adc, "pin %d", PIN_WHEEL_ADC);
     if (!port_task("wheel", wheel_task, NULL, WHEEL_STACK, PORT_PRIO_NORMAL)) {
         return DRV_MISSING;

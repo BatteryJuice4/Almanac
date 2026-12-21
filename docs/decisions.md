@@ -4585,3 +4585,12 @@ from block 6). Firmware in the same commit: expander pins as ordinary pin number
 reading; Rev 1 gets its own copy of the earlier map. The display's chip select stays on GP22 and the buzzer is
 to take GP20 (a swap of two plain outputs within the approved plan). Details: `hardware/rev0/README.md`.
 kicad-happy installed (user allowed it) and run; findings triaged there.
+
+## 2026-12-21: Rev 0 schematic block 3, the display and the front light (a draft)
+
+`hardware/rev0/sheets/03_display.kicad_sch`: the LS044Q7DH01's FPC, the TPS61099 5 V boost (2M/499k divider,
+2 uA instead of TI's 4 uA), EXTCOMIN through 10k from the RTC, and the TPS61160 front light at 10 mA full scale
+(20 ohm; the LED current was open, CLAUDE.md §8 item 1: a first choice, easy to change). Pins: display on
+GP8/GP9/GP22, front light GP27; the display's SCS and the buzzer swap GP20 and GP22 (both plain outputs: GP20
+stays the card detect until block 7). The ADC twins of GP26/GP27 are floated by their drivers. Details:
+`hardware/rev0/README.md`.

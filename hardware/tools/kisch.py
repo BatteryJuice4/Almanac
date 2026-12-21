@@ -209,7 +209,8 @@ class Sheet:
 
     def term(self, lib_id, at, num, kind, name=None, rot=0, length=2.54, shape="bidirectional"):
         """Ends a pin: a short wire out of it, then a power symbol ('gnd', '3v3'), a local label
-        ('label'), a global label ('glabel') or a no-connect flag ('nc', no wire). Returns the end."""
+        ('label'), a global label ('glabel'), nothing ('wire': join the end yourself) or a no-connect flag
+        ('nc', no wire). Returns the end."""
         p = self.pin_at(lib_id, at, num, rot)
         if kind == "nc":
             self.no_connect(p)
@@ -225,6 +226,8 @@ class Sheet:
             self.label(name, e, lrot)
         elif kind == "glabel":
             self.glabel(name, e, lrot, shape)
+        elif kind == "wire":  # the stub alone: the caller joins its end to something
+            pass
         elif kind == "flag":  # a local label with a power flag (a net no part drives as a source)
             self.label(name, e, lrot)
             self.power("power:PWR_FLAG", e, rot=180 if dy > 0 else 0)
