@@ -1,0 +1,31 @@
+# themes: both
+# Tiles (pda.h revision 67) through the Rooms example (sdk/examples/rooms.pda): names, states
+# and home icons, dark when on; a tap switches one; a hold tells the app (its details); a dim
+# tile ignores a tap; the rows past the bottom scroll with a drag; All off.
+copydir sdk/examples/rooms.pda /sd/PDA/apps/rooms.pda
+usb connect
+usb eject
+wait 100
+app rooms
+wait 50
+check ctltiles_start_$THEME
+tap 180 30                      # Living room: on
+wait 20
+check ctltiles_tapped_$THEME
+down 60 70                      # Kettle held: its details
+wait 700
+up 60 70
+wait 20
+check ctltiles_held_$THEME
+tap 180 148                     # Porch light is dim: nothing happens
+wait 20
+down 200 180                    # the grid dragged up: the last rows
+move 200 160
+move 200 120
+move 200 90
+up 200 90
+wait 20
+check ctltiles_scrolled_$THEME
+tap 20 200                      # All off
+wait 20
+check ctltiles_alloff_$THEME

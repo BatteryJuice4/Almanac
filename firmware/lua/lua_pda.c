@@ -458,6 +458,7 @@ static const char *const k_icons[] = {
     "alarm", "battery", "lock",   "star",  "mail", "warning", "signal", "wifi",
     "info",  "check",   "cross",  "heart", "home", "search",  "gear",   "calendar",
     "clock", "note",    "person", "trash", "plus", "minus",   "folder", "flag",
+    "bulb",  "plug",    "thermometer", "blinds", "play", "fan", "door",   "power", /* rev 67 */
 };
 
 /* An icon given as a name or a number (at idx); -1 if it is neither. */
@@ -2025,6 +2026,113 @@ static int l_grid_lock(lua_State *L)
     return 0;
 }
 
+/* ---- Revision 67: tiles ---- */
+
+/* A tile from the table at idx: {name=, state=, icon=, on=, dim=}. */
+static void tile_from(lua_State *L, int idx, pda_ctl_tile_t *t)
+{
+    luaL_argcheck(L, lua_istable(L, idx), idx, "a tile is a table");
+    memset(t, 0, sizeof(*t));
+    snprintf(t->name, sizeof(t->name), "%s", field_str(L, idx, "name", ""));
+    snprintf(t->state, sizeof(t->state), "%s", field_str(L, idx, "state", ""));
+    lua_getfield(L, idx, "icon");
+    t->icon = (int8_t)(lua_isnil(L, -1) ? -1 : icon_arg(L, -1));
+    lua_pop(L, 1);
+    t->flags = (uint8_t)((field_bool(L, idx, "on", false) ? PDA_CTL_TILE_ON : 0) |
+                         (field_bool(L, idx, "dim", false) ? PDA_CTL_TILE_DIM : 0));
+}
+
+static int tiles_id(lua_State *L)
+{
+    int id = check_int(L, 1);
+    const char *k = kind_of(L, id);
+    luaL_argcheck(L, k && !strcmp(k, "tiles"), 1, "not tiles");
+    return id;
+}
+
+static int tiles_put(lua_State *L, int id, int index, int idx)
+{
+    pda_ctl_tile_t t;
+    tile_from(L, idx, &t);
+    int rc = pda_tiles_set((uint16_t)id, index, &t);
+    if (rc == PDA_E_LIMIT) {
+        return luaL_error(L, "tiles: at most %d", PDA_CTL_TILES_MAX);
+    }
+    check_rc(L, rc, "tiles");
+    return rc;
+}
+
+/* pda.tiles{id=, x=, y=, w=, h=, cols=2, tiles={{name=, state=, icon=, on=, dim=}, ...}} */
+static int l_tiles(lua_State *L)
+{
+    int id, x, y, w, h;
+    spec(L, "tiles", &id, &x, &y, &w, &h, 228, 200);
+    int cols = field_int(L, 1, "cols", 2);
+    luaL_argcheck(L, cols >= 1 && cols <= 4, 1, "cols must be 1..4");
+    done(L, id, pda_ctl_tiles((uint16_t)id, x, y, w, h, cols), "tiles");
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "tiles");
+    if (lua_istable(L, -1)) {
+        int n = (int)luaL_len(L, -1);
+        for (int i = 1; i <= n; i++) {
+            lua_geti(L, -1, i);
+            tiles_put(L, id, i - 1, lua_gettop(L));
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_pushinteger(L, id);
+    return 1;
+}
+
+/* pda.tiles_set(id, index, {name=, state=, icon=, on=, dim=}): index from 1; count + 1 adds. */
+static int l_tiles_set(lua_State *L)
+{
+    int id = tiles_id(L);
+    tiles_put(L, id, check_int(L, 2) - 1, 3);
+    return 0;
+}
+
+/* pda.tile(id, index) -> {name=, state=, icon=, on=, dim=} or nil */
+static int l_tile(lua_State *L)
+{
+    int id = tiles_id(L);
+    pda_ctl_tile_t t;
+    if (pda_tiles_get((uint16_t)id, check_int(L, 2) - 1, &t) < 0) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_createtable(L, 0, 5);
+    lua_pushstring(L, t.name);
+    lua_setfield(L, -2, "name");
+    lua_pushstring(L, t.state);
+    lua_setfield(L, -2, "state");
+    if (t.icon >= 0 && t.icon < (int)(sizeof(k_icons) / sizeof(k_icons[0]))) {
+        lua_pushstring(L, k_icons[t.icon]);
+        lua_setfield(L, -2, "icon");
+    }
+    lua_pushboolean(L, t.flags & PDA_CTL_TILE_ON);
+    lua_setfield(L, -2, "on");
+    lua_pushboolean(L, t.flags & PDA_CTL_TILE_DIM);
+    lua_setfield(L, -2, "dim");
+    return 1;
+}
+
+/* pda.tiles_remove(id [, index]): one, or all without an index. pda.tiles_count(id) -> n */
+static int l_tiles_remove(lua_State *L)
+{
+    int id = tiles_id(L);
+    int index = lua_isnoneornil(L, 2) ? 0 : check_int(L, 2);
+    check_rc(L, pda_tiles_remove((uint16_t)id, index - 1), "tiles_remove");
+    return 0;
+}
+
+static int l_tiles_count(lua_State *L)
+{
+    lua_pushinteger(L, pda_tiles_count((uint16_t)tiles_id(L)));
+    return 1;
+}
+
 /* ---- Revision 56: day timelines ---- */
 
 /* A time: minutes from midnight, or "H:MM" ("24:00" is the day's end). */
@@ -2777,6 +2885,10 @@ int lpda_push_control_extra(lua_State *L, int id, int x, int key)
         lua_pushstring(L, what[key < 4 ? key : 0]);
         return 2;
     }
+    if (k && !strcmp(k, "tiles")) { /* control(id, tile, "tap" or "hold") */
+        lua_pushstring(L, key == PDA_CTL_TILE_HELD ? "hold" : "tap");
+        return 1;
+    }
     if (k && !strcmp(k, "grid")) { /* control(id, row, column, changed) */
         lua_pushinteger(L, x + 1);
         lua_pushboolean(L, key != 0);
@@ -2814,7 +2926,7 @@ void lpda_push_control_value(lua_State *L, int id, int raw)
         }
     } else if (!strcmp(k, "grid")) {
         lua_pushinteger(L, raw + 1); /* the row, from 1 */
-    } else if (!strcmp(k, "tokens") || !strcmp(k, "steps")) {
+    } else if (!strcmp(k, "tokens") || !strcmp(k, "steps") || !strcmp(k, "tiles")) {
         lua_pushinteger(L, raw + 1); /* the token or the step, from 1 */
     } else if (!strcmp(k, "section")) {
         lua_pushboolean(L, raw != 0); /* open */
@@ -5142,6 +5254,11 @@ int luaopen_pda(lua_State *L)
         {"grid_delete", l_grid_delete},
         {"grid_cursor", l_grid_cursor},
         {"grid_lock", l_grid_lock},
+        {"tiles", l_tiles}, /* revision 67 */
+        {"tiles_set", l_tiles_set},
+        {"tile", l_tile},
+        {"tiles_remove", l_tiles_remove},
+        {"tiles_count", l_tiles_count},
         {"timeline", l_timeline}, /* revision 56 */
         {"timeline_add", l_timeline_add},
         {"timeline_set", l_timeline_set},

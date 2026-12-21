@@ -39,6 +39,7 @@
 #include "os/tz.h"
 #include "ui/grid.h"
 #include "ui/keyspots.h"
+#include "ui/tiles.h"
 #include "ui/timeline.h"
 #include "ui/tokens.h"
 #include "ui/steps.h"
@@ -131,6 +132,7 @@ typedef struct {
         ui_tokens_t *tok;  /* revision 57: a token field and its tokens, on the app heap */
         ui_steps_t *steps; /* revision 58: step-by-step pages, on the app heap */
         ui_section_t *sec; /* revision 59: a folding section, on the app heap */
+        ui_tiles_t *tiles; /* revision 67: tiles, on the app heap */
     };
     void *ctx;                   /* table, gadget */
     const char *const *row_menu; /* revision 15: list or table, borrowed from the app */
@@ -600,10 +602,12 @@ int pda_ctl_add(uint16_t id, pda_ctl_kind_t kind, int x, int y, int w, int h, co
                                     UI_MONTH,   UI_KEYPAD,   UI_SKETCH,   UI_PANE,
                                     UI_RICH,    UI_QR,       UI_IMAGE,    UI_SELECTOR,
                                     UI_LABEL,   UI_SPLIT,    UI_TABLE,    UI_GADGET,
-                                    UI_GADGET,  UI_GADGET,  UI_GADGET,  UI_SELECTOR};
+                                    UI_GADGET,  UI_GADGET,  UI_GADGET,  UI_SELECTOR,
+                                    UI_GADGET};
     if ((unsigned)kind >= sizeof(kinds) || kind == PDA_CTL_FIELD || kind == PDA_CTL_TABLE ||
         kind == PDA_CTL_GADGET || kind == PDA_CTL_GRID || kind == PDA_CTL_TIMELINE ||
-        kind == PDA_CTL_TOKENS || kind == PDA_CTL_STEPS || kind == PDA_CTL_SECTION) {
+        kind == PDA_CTL_TOKENS || kind == PDA_CTL_STEPS || kind == PDA_CTL_SECTION ||
+        kind == PDA_CTL_TILES) {
         return PDA_E_INVAL; /* their own functions */
     }
     int i = new_slot(id);
@@ -1480,6 +1484,102 @@ int pda_timeline_chosen(uint16_t id)
 {
     slot_t *s = tl_of(id);
     return s ? s->tl->chosen : PDA_E_INVAL;
+}
+
+/* ---- Revision 67: tiles ---- */
+
+static slot_t *tiles_of(uint16_t id)
+{
+    slot_t *s = slot_of(id, PDA_CTL_TILES);
+    return s && s->tiles ? s : NULL;
+}
+
+int pda_ctl_tiles(uint16_t id, int x, int y, int w, int h, int cols)
+{
+    if (cols < 1 || cols > 4) {
+        return PDA_E_INVAL;
+    }
+    ui_tiles_t *t = os_app_alloc_raw(sizeof(*t));
+    ui_tile_t *tiles = os_app_alloc_raw(sizeof(ui_tile_t) * UI_TILES_MAX);
+    if (!t || !tiles) {
+        return PDA_E_NOMEM;
+    }
+    int i = new_slot(id);
+    if (i < 0) {
+        return i;
+    }
+    slot_t *s = &s_slot[i];
+    memset(s, 0, sizeof(*s));
+    s->kind = PDA_CTL_TILES;
+    ui_tiles_init(t, tiles, cols);
+    s->tiles = t;
+    s_w[i] = (ui_widget_t){.id = id, .kind = UI_GADGET, .r = clamp_rect(x, y, w, h),
+                           .data = &t->gadget};
+    return PDA_OK;
+}
+
+int pda_tiles_set(uint16_t id, int index, const pda_ctl_tile_t *tile)
+{
+    slot_t *s = tiles_of(id);
+    if (!s || !tile || index < 0 || index > s->tiles->n || tile->icon < -1 ||
+        tile->icon >= ui_sysicon_count || (tile->flags & ~(PDA_CTL_TILE_ON | PDA_CTL_TILE_DIM))) {
+        return PDA_E_INVAL;
+    }
+    ui_tiles_t *t = s->tiles;
+    if (index == t->n && t->n >= UI_TILES_MAX) {
+        return PDA_E_LIMIT;
+    }
+    ui_tile_t *it = &t->tiles[index];
+    snprintf(it->name, sizeof(it->name), "%.*s", (int)sizeof(tile->name), tile->name);
+    snprintf(it->state, sizeof(it->state), "%.*s", (int)sizeof(tile->state), tile->state);
+    it->icon = tile->icon;
+    it->flags = tile->flags;
+    if (index == t->n) {
+        t->n++;
+    }
+    tl_redraw(s);
+    return index;
+}
+
+int pda_tiles_get(uint16_t id, int index, pda_ctl_tile_t *out)
+{
+    slot_t *s = tiles_of(id);
+    if (!s || !out || index < 0 || index >= s->tiles->n) {
+        return PDA_E_INVAL;
+    }
+    const ui_tile_t *it = &s->tiles->tiles[index];
+    memset(out, 0, sizeof(*out));
+    snprintf(out->name, sizeof(out->name), "%s", it->name);
+    snprintf(out->state, sizeof(out->state), "%s", it->state);
+    out->icon = it->icon;
+    out->flags = it->flags;
+    return PDA_OK;
+}
+
+int pda_tiles_remove(uint16_t id, int index)
+{
+    slot_t *s = tiles_of(id);
+    if (!s || index < -1 || index >= s->tiles->n) {
+        return PDA_E_INVAL;
+    }
+    ui_tiles_t *t = s->tiles;
+    if (index < 0) {
+        t->n = 0;
+    } else {
+        memmove(&t->tiles[index], &t->tiles[index + 1],
+                sizeof(t->tiles[0]) * (size_t)(t->n - index - 1));
+        t->n--;
+    }
+    t->down = -1; /* a press in progress is forgotten */
+    t->pressed = false;
+    tl_redraw(s);
+    return PDA_OK;
+}
+
+int pda_tiles_count(uint16_t id)
+{
+    slot_t *s = tiles_of(id);
+    return s ? s->tiles->n : PDA_E_INVAL;
 }
 
 /* ---- Revision 57: token fields ---- */
@@ -3520,6 +3620,13 @@ static bool translate(const evt_t *e, pda_event_t *out)
             out->value = (int16_t)((e->ctl.value & 0xFF) - 1); /* timeline.c packs them */
             out->x = e->ctl.col;
             out->key = (uint16_t)(e->ctl.value >> 8);
+            return true;
+        }
+        if (i >= 0 && s_slot[i].kind == PDA_CTL_TILES) { /* revision 67: the tile, a hold */
+            out->type = PDA_EVT_CONTROL;
+            out->id = e->ctl.id;
+            out->value = e->ctl.value;
+            out->key = e->ctl.col ? PDA_CTL_TILE_HELD : 0;
             return true;
         }
         if (i >= 0 && s_slot[i].kind == PDA_CTL_DATE_RANGE) { /* revision 62 */

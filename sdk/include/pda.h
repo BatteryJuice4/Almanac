@@ -97,7 +97,8 @@
  * Revision 66 (2026-12-20) is for games: pictures kept whole (pda_image_*), sprite sheets
  * (pda_sheet_*), Tiled maps (pda_map_*), the camera, steady frames (pda_game_frames,
  * PDA_EVT_FRAME), held buttons (pda_game_pad), tunes (pda_tune_*), saves and high scores,
- * particles. docs/games.md.
+ * particles. docs/games.md. Revision 67 (2026-12-21) adds tiles (PDA_CTL_TILES, pda_ctl_tiles,
+ * pda_tiles_*) and home icons (PDA_ICON_BULB ... PDA_ICON_POWER).
  * v1 is implemented in firmware/os/pda_api.c and used by the
  * Lua runtime. Nothing below may be removed or change meaning, value or layout without
  * bumping PDA_API_VERSION; firmware/os/pda_abi.c checks this at compile time.
@@ -137,7 +138,7 @@ extern "C" {
 #endif
 
 #define PDA_API_VERSION  1
-#define PDA_API_REVISION 66
+#define PDA_API_REVISION 67
 
 uint32_t pda_api_version(void);
 uint32_t pda_api_revision(void);
@@ -494,6 +495,9 @@ typedef enum {
     /* Revision 62. */
     PDA_CTL_DATE_RANGE = 35, /* a first and last day in a dotted frame; a tap opens the range
                                 picker: pda_ctl_set_date_range() */
+    /* Revision 67. */
+    PDA_CTL_TILES = 36, /* tiles in columns, each a name, a state and an icon, dark when on:
+                           pda_ctl_tiles() */
 } pda_ctl_kind_t;
 
 /* Revision 26: the longest duration or countdown, 99:59:59 in seconds. */
@@ -992,7 +996,16 @@ enum {
     PDA_ICON_MINUS = 21,
     PDA_ICON_FOLDER = 22,
     PDA_ICON_FLAG = 23,
-    PDA_ICON_COUNT = 24, /* more may come in later revisions */
+    /* Revision 67: things in a home. */
+    PDA_ICON_BULB = 24,
+    PDA_ICON_PLUG = 25,
+    PDA_ICON_THERMOMETER = 26,
+    PDA_ICON_BLINDS = 27,
+    PDA_ICON_PLAY = 28,
+    PDA_ICON_FAN = 29,
+    PDA_ICON_DOOR = 30,
+    PDA_ICON_POWER = 31,
+    PDA_ICON_COUNT = 32, /* more may come in later revisions */
 };
 
 /* Revision 10. An ink pad's ink: rows of (w - 2 + 7) / 8 bytes for its w - 2 by h - 2
@@ -2440,6 +2453,36 @@ void pda_particles_step(int ms);
 void pda_particles_draw(int32_t cam_x, int32_t cam_y);
 int pda_particles_count(void);
 void pda_particles_clear(void);
+
+/* ---- Revision 67 (2026-12-21) --------------------------------------------------------------- */
+
+/* Tiles: a grid of things that are on or off at a glance (lights, switches, scenes,
+ * favourites). Each tile has a name, a short state under it ("On", "21.5 °C", "Open") and a
+ * system icon (PDA_ICON_*, -1 none); PDA_CTL_TILE_ON draws it dark, PDA_CTL_TILE_DIM marks one
+ * that can't be used now (a tap does nothing). 1-4 columns; rows that don't fit scroll with a
+ * drag.
+ * A tap posts PDA_EVT_CONTROL with value = the tile and key 0; holding the pen on one posts it
+ * with key 1 (for its details or a menu). On a phone each tile is a place the arrows stop at
+ * and OK taps. The app changes a tile's look itself after a tap (as it learns the new state).
+ * Also new: the system icons PDA_ICON_BULB ... PDA_ICON_POWER. */
+#define PDA_CTL_TILES_MAX 64
+#define PDA_CTL_TILE_HELD 1 /* the event's key for a hold */
+enum { PDA_CTL_TILE_ON = 1, PDA_CTL_TILE_DIM = 2 };
+typedef struct {
+    char name[24];  /* UTF-8, cut short with "..." when too wide */
+    char state[16];
+    int8_t icon;    /* PDA_ICON_*, or -1 */
+    uint8_t flags;  /* PDA_CTL_TILE_ON, PDA_CTL_TILE_DIM */
+    uint8_t pad[2];
+} pda_ctl_tile_t;
+int pda_ctl_tiles(uint16_t id, int x, int y, int w, int h, int cols);
+/* Sets tile `index`, or adds one when index is the count (PDA_E_LIMIT past PDA_CTL_TILES_MAX);
+ * returns the index. */
+int pda_tiles_set(uint16_t id, int index, const pda_ctl_tile_t *tile);
+int pda_tiles_get(uint16_t id, int index, pda_ctl_tile_t *out);
+/* Takes tile `index` out (those after it move down one), or all with -1. */
+int pda_tiles_remove(uint16_t id, int index);
+int pda_tiles_count(uint16_t id);
 
 #ifdef __cplusplus
 }

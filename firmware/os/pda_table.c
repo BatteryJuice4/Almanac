@@ -308,4 +308,9 @@ const pda_api_table_t pda_api_table = {
     pda_particles_draw,
     pda_particles_count,
     pda_particles_clear,
+    pda_ctl_tiles,
+    pda_tiles_set,
+    pda_tiles_get,
+    pda_tiles_remove,
+    pda_tiles_count,
 };

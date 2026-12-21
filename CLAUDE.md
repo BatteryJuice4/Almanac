@@ -336,7 +336,7 @@ section keeps only the state, the rules and what is open.
 
 ### Where things stand (2026-12-21)
 - **Everything that can be done without the parts is done in the simulator:** the OS and its built-in apps,
-  `pda.h` up to revision 66, the Lua runtime and the Rust SDK (`../Almanac-Rust`), card apps in
+  `pda.h` up to revision 67, the Lua runtime and the Rust SDK (`../Almanac-Rust`), card apps in
   `../Almanac-Apps` (new ones in **Rust**, shared code in its `crates/`), Almanac Desktop (`../Almanac-Desktop`),
   Almanac Studio (`../Almanac-Studio`), the store (`../Almanac-Store`), the module firmware that compiles,
   the flip phone's layout (`docs/phone.md`) and the games work (`docs/games.md`). **All of it is untested on

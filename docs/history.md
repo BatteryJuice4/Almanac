@@ -1410,3 +1410,10 @@ desktop webviews have no Web Bluetooth, so it would need native BLE code anyway.
    flat-battery picture; `tests/ui/fliplid.txt`. Also 2026-12-21: CLAUDE.md shortened (this file), fuzz testing
    (`tools/fuzz.sh`; two bugs fixed), the memory audit (`docs/memory-audit.md`).
 
+26. **Tiles and home icons, `pda.h` revision 67 (2026-12-21, for the Home Assistant app; user: "make any needed new UI
+   elements"):** `PDA_CTL_TILES` (`ui/tiles.c`): a grid of tiles in 1-4 columns, each a name, a state and a system icon,
+   dark when on, dotted when it can't be used; a tap or a hold (600 ms) tells the app; rows scroll with a drag; on a
+   phone each tile is a spot. `pda_ctl_tiles`, `pda_tiles_set/get/remove/count`; Lua `pda.tiles{}`, `pda.tile`,
+   `pda.tiles_set/remove/count`; eight new system icons (bulb, plug, thermometer, blinds, play, fan, door, power).
+   The on/off switch it also needed was there already (`PDA_STYLE_CHECK_SWITCH`). Example `sdk/examples/rooms.pda`,
+   test `tests/ui/ctltiles.txt`.

@@ -189,6 +189,7 @@ ABI(offsetof(pda_module_t, reserved) == 63);
 
 /* Revision 8: control styles (the values are the form's, ui/form.h) and dialogs */
 #include "ui/form.h"
+#include "ui/tiles.h"
 ABI(PDA_CTL_F_PASSWORD == 0x40u && PDA_CTL_F_NUMBER == 0x80u && PDA_STYLE_DEFAULT == 0);
 ABI(PDA_STYLE_BUTTON_DEFAULT == UI_S_BUTTON_DEFAULT && PDA_STYLE_BUTTON_DEFAULT == 1);
 ABI(PDA_STYLE_BUTTON_SQUARE == UI_S_BUTTON_SQUARE && PDA_STYLE_BUTTON_SQUARE == 2);
@@ -229,7 +230,7 @@ ABI(PDA_STYLE_CHART_LINE == 0 && PDA_STYLE_CHART_BAR == 1 && PDA_STYLE_CHART_SPA
 ABI(PDA_STYLE_KEYPAD_DIGITS == UI_S_KEYPAD_DIGITS && PDA_STYLE_KEYPAD_PHONE == UI_S_KEYPAD_PHONE &&
     PDA_STYLE_KEYPAD_HEX == UI_S_KEYPAD_HEX && PDA_STYLE_KEYPAD_HEX == 2);
 ABI(PDA_ICON_ALARM == 0 && PDA_ICON_WIFI == 7 && PDA_ICON_HOME == 12 && PDA_ICON_FLAG == 23);
-ABI(PDA_ICON_COUNT == 24);
+ABI(PDA_ICON_COUNT == 32 && PDA_ICON_POWER == 31);
 
 /* Revision 10: the ink pad and more styles */
 ABI(PDA_CTL_SKETCH == 22);
@@ -425,3 +426,8 @@ ABI(PDA_API_REVISION >= 66 && PDA_EVT_FRAME == 24 && sizeof(pda_box_t) == 16 &&
     sizeof(pda_map_object_t) == 88 && offsetof(pda_map_object_t, x) == 64 &&
     sizeof(pda_score_t) == 24 && sizeof(pda_particle_style_t) == 12 && PDA_PAD_START == 64 &&
     PDA_TILE_FLIPS == 0xE0000000u && PDA_HIT_BOTTOM == 8 && PDA_MAP_ABOVE == -2);
+/* Revision 67: tiles. */
+ABI(PDA_API_REVISION >= 67 && PDA_CTL_TILES == 36 && sizeof(pda_ctl_tile_t) == 44 &&
+    PDA_CTL_TILES_MAX == UI_TILES_MAX && (int)PDA_CTL_TILE_ON == (int)UI_TILE_ON &&
+    (int)PDA_CTL_TILE_DIM == (int)UI_TILE_DIM && sizeof(((pda_ctl_tile_t *)0)->name) == UI_TILE_NAME &&
+    sizeof(((pda_ctl_tile_t *)0)->state) == UI_TILE_STATE);

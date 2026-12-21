@@ -1530,3 +1530,28 @@ void pda_particles_clear(void)
 {
     pda__api->particles_clear();
 }
+
+int pda_ctl_tiles(uint16_t id, int x, int y, int w, int h, int cols)
+{
+    return pda__api->ctl_tiles(id, x, y, w, h, cols);
+}
+
+int pda_tiles_set(uint16_t id, int index, const pda_ctl_tile_t *tile)
+{
+    return pda__api->tiles_set(id, index, tile);
+}
+
+int pda_tiles_get(uint16_t id, int index, pda_ctl_tile_t *out)
+{
+    return pda__api->tiles_get(id, index, out);
+}
+
+int pda_tiles_remove(uint16_t id, int index)
+{
+    return pda__api->tiles_remove(id, index);
+}
+
+int pda_tiles_count(uint16_t id)
+{
+    return pda__api->tiles_count(id);
+}

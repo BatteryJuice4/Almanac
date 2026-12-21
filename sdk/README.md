@@ -127,7 +127,7 @@ in a script (followed by `usb connect` / `usb eject`), or copying into
 | `pen_down(x, y, [id])`, `pen_move(x, y, [id])`, `pen_up(x, y, [id])` | The pen touches the app area outside any control, or inside a gadget (then `id` is the gadget's). |
 | `key(name)`, `key_up(name)` | A hardware button: `"up"`, `"down"`, `"left"`, `"right"`, `"menu"`, `"find"`. App and power buttons belong to the OS. The menu button opens your menus if you have any. |
 | `char(c)` | A written or typed character (a one-character UTF-8 string; `"\b"` backspace, `"\n"` return) that no text field took. |
-| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57; steps the step shown (from 1) and `"next"`, `"back"` or `"done"`, revision 58; sections true when opened, false when closed, revision 59. |
+| `control(id, value, [col])` | A control was used: buttons and repeat buttons give `true` (a repeat button again and again while held), check boxes and push buttons their new state, lists, popups and tabs the chosen row or tab (1-based), fields their text after a change, sliders, steppers and scroll bars their new value, date selectors `{year=, month=, day=}`, time selectors minutes after midnight (nil = no time), tables the row and the column (1-based); grids the row, the column and whether the user changed that cell's text (`false`: the current cell moved), revision 55; timelines the item (nil: an empty time), a minute and what happened, `"tap"`, `"choose"`, `"move"` or `"resize"`, revision 56; token fields the token (from 1), `"add"`, `"remove"` or `"choose"`, and its text (nil for `"remove"`), revision 57; steps the step shown (from 1) and `"next"`, `"back"` or `"done"`, revision 58; sections true when opened, false when closed, revision 59; tiles the tile (from 1) and `"tap"` or `"hold"`, revision 67. |
 | `menu(id)` | A menu command was chosen. |
 | `row_moved(id, from, to)` | Revision 16: a `"reorder"` list's row was dragged from row `from` to row `to` (from 1). Move the item in your table and give the list its items again. |
 | `row_menu(id, row, item, [col])` | Revision 15: an item of a list's or table's row menu was chosen (all from 1; `col` for tables). The menu opens when the pen is held still on a row for half a second; give it with the control's `row_menu` field or `pda.row_menu(id, items)`. |
@@ -438,6 +438,30 @@ pda.grid_lock(1, 2, true)            -- column 2 only shown, not typed into
 
 A tap on a title sorts the rows by that column, again the other way (numbers as numbers, words
 ignoring case and accents, empty cells last); `sort(id, col, desc)` follows.
+
+#### Tiles (revision 67)
+
+Check `pda.API_REVISION >= 67`. A grid of things that are on or off at a glance: lights, switches,
+scenes, favourites. Each tile has a name, a short state under it and a system icon; `on` draws it
+dark, `dim` marks one that can't be used now (a tap does nothing). 1 to 4 columns; rows that don't
+fit scroll with a drag. A tap gives `"tap"`, holding the pen on a tile `"hold"` (for its details or
+a menu). The app changes a tile itself once it knows the new state. Up to 64 tiles; 23 bytes a
+name, 15 a state. New icons for them: `bulb`, `plug`, `thermometer`, `blinds`, `play`, `fan`,
+`door`, `power`. `sdk/examples/rooms.pda`.
+
+```lua
+pda.tiles{id = 1, y = 18, h = 174, cols = 2,
+          tiles = {{name = "Kitchen", state = "On", icon = "bulb", on = true},
+                   {name = "Porch", state = "Daytime", icon = "bulb", dim = true}}}
+function app.control(id, tile, how) -- the tile from 1, "tap" or "hold"
+  local t = pda.tile(1, tile)        -- {name=, state=, icon=, on=, dim=}
+  t.on = not t.on
+  t.state = t.on and "On" or "Off"
+  pda.tiles_set(1, tile, t)          -- count + 1 adds one
+end
+pda.tiles_remove(1, 2)               -- those after it move down one; no number: all
+pda.tiles_count(1)
+```
 
 #### Day timelines (revision 56)
 
