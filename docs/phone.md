@@ -12,7 +12,7 @@ There is no schematic, no parts list and no chosen chip.
 | Touch | None. Everything works with the keys |
 | Keys | 0-9, * and #; two soft keys named on the screen; a 4-way pad with OK in the middle; Call; End/Power; Back; volume on the side; three shortcut keys (Messages, Date Book and Now Playing; Settings ▸ Buttons changes them). No Home or Menu key |
 | Lid screen | About 1.3", black and white: the time, what came in, who is calling |
-| Camera | Built in, on the outside of the lid (2026-12-20): the camera module's board inside, `docs/camera.md` "Built in" |
+| Camera | Built in, on the outside of the lid (2026-12-20): the camera module's board inside, `docs/camera.md` "Built in". No front camera: closed, the lid camera faces the user |
 | Standby | At least two weeks with cellular on, VoLTE required, ready for 5G-only areas later (2026-12-20; "Battery life" below) |
 | Closed | Sleep or Doze, the small screen on or off, a side key showing it: Settings ▸ When Closed (2026-12-20) |
 | Flashlight | A white flash LED beside the lens on a flash driver, also the photo flash (2026-12-20; "Flashlight" below) |

@@ -4459,7 +4459,8 @@ The user's choices, after a plan was talked through the same day:
   built-in part, so nothing in the link, the apps or `pda.h` changes. About $4-6 a phone.
   Rejected: the sensor wired straight to the main chip (the RP2350 has no camera interface, and the
   JPEG and QR work would land on it).
-- **On the outside of the lid**: facing away from the user while the phone is open.
+- **On the outside of the lid**: facing away from the user while the phone is open. **No front camera** (user,
+  2026-12-20): with the phone closed the lid camera faces the user.
 - **Standby: at least two weeks** with the modem listening for calls and texts; the battery's size
   follows the whole phone's size. PSM and long eDRX are not used (they would delay calls by minutes).
 - **VoLTE is required**: calls without it need 2G or 3G, which are switched off in many countries. A
