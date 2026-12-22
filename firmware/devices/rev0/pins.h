@@ -115,7 +115,7 @@
 
 /* Display: Sharp LS044Q7DH01 memory LCD on its own PIO-driven serial bus (hardware/rev0 block 3,
  * DRAWN). EXTCOMIN comes from the RTC's 1 Hz CLKOUT through 10 kΩ (no GPIO); EXTMODE is tied to
- * the panel's 5 V. The 5 V is a TPS61099 boost (adjustable, 2 MΩ / 499 kΩ: 5.01 V). */
+ * the panel's 5 V. The 5 V is a TPS61099 boost (adjustable, (1 MΩ + 1 MΩ) / 470 kΩ: 5.26 V). */
 #define LCD_NAME      "ls044"
 #define LCD_PANEL_W   320 /* as the spec counts them; turned to portrait by LCD_ROT */
 #define LCD_PANEL_H   240
